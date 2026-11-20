@@ -50,6 +50,8 @@ Chi tiết và lý do ở [`_session/decisions.md`](_session/decisions.md); dư�
 - **Phạm vi:** 15 module giai đoạn 1 (MOD-01…MOD-15); MOD-16 Hotel Link hoãn (A-05).
 - **SRS:** đọc tại chỗ (A-03); điểm AI chốt hoặc OQ mở ghi ◐, không chặn thiết kế (A-06); thứ tự ưu tiên khi lệch ở mục trên (A-07).
 - **Liên module:** luật B3 + ngoại lệ cho các điểm VW / CMD / GATE / EV của SRS, qua interface do module tầng thấp công bố (A-08).
+- **Khách sạn ↔ đơn vị lõi:** mỗi khách sạn tương ứng một `Department` của lõi, PMS vẫn có bảng `Hotel`, vai trò gắn bằng mã; `Hotel.Code` = mã đơn vị, quản trị tạo đơn vị ở lõi trước, K77 chọn và kiểm (A-56, A-57).
+- **Sự kiện bất đồng bộ (EV):** dùng outbox + job nền dùng chung **thêm vào lõi** (dev tự làm); PMS không dựng outbox riêng (A-55).
 - **Quyền:** `Controller/Action` ở SSO, vai trò quản trị có tất cả quyền (luồng phẳng, D12); mã hành động SRS chỉ để truy vết (A-09).
 - **Khách sạn:** client gửi `HotelId` mỗi request, backend lọc và từ chối khách sạn khác; mọi bảng theo khách sạn có `HotelId`, trừ MOD-01 (A-10).
 - **Quốc tịch:** dùng `Nationality` của lõi; "khách trong nước" = quốc tịch có `IsMainCurrency` (nội tệ), thay cho `IsDomestic` của SRS, không sửa lõi (A-15).
