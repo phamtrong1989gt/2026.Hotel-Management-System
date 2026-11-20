@@ -14,6 +14,21 @@
 | `AdvancedNote` | [AdvancedNote.sql](AdvancedNote.sql) | 3 (2) | MOD-01 | chưa |
 | `ComplaintCategory` | [ComplaintCategory.sql](ComplaintCategory.sql) | 3 (2) | MOD-01 | chưa |
 | `Payment` | [Payment.sql](Payment.sql) | 3 (2) | MOD-01 | chưa |
+| `Hotel` | [Hotel.sql](Hotel.sql) | 3 (2) | MOD-02 | chưa |
+| `Zone` | [Zone.sql](Zone.sql) | 3 (2) | MOD-02 | chưa |
+| `Floor` | [Floor.sql](Floor.sql) | 4 (3) | MOD-02 | chưa |
+| `RoomType` | [RoomType.sql](RoomType.sql) | 3 (2) | MOD-02 | chưa |
+| `Room` | [Room.sql](Room.sql) | 5 (4) | MOD-02 | chưa |
+| `RoomBlock` | [RoomBlock.sql](RoomBlock.sql) | 4 (3) | MOD-02 | chưa |
+| `RoomConnection` | [RoomConnection.sql](RoomConnection.sql) | 2 (1) | MOD-02 | chưa |
+| `RoomAdvancedNote` | [RoomAdvancedNote.sql](RoomAdvancedNote.sql) | 2 (1) | MOD-02 | chưa |
+| `ServiceType` | [ServiceType.sql](ServiceType.sql) | 3 (2) | MOD-02 | chưa |
+| `Service` | [Service.sql](Service.sql) | 6 (5) | MOD-02 | chưa |
+| `Product` | [Product.sql](Product.sql) | 4 (3) | MOD-02 | chưa |
+| `ProductsService` | [ProductsService.sql](ProductsService.sql) | 2 (1) | MOD-02 | chưa |
+| `TaxAndServiceCharge` | [TaxAndServiceCharge.sql](TaxAndServiceCharge.sql) | 2 (1) | MOD-02 | chưa |
+| `HotelServiceBinding` | [HotelServiceBinding.sql](HotelServiceBinding.sql) | 2 (1) | MOD-02 | chưa |
+| `Warehouse` | [Warehouse.sql](Warehouse.sql) | 3 (2) | MOD-02 | chưa |
 
 <!-- Mỗi bảng một dòng, đúng định dạng (công cụ đọc bằng regex ở cột 1–2):
 | `Order` | [Order.sql](Order.sql) | 3 (2) | #1 Order | chưa |
