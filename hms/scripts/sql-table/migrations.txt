@@ -1,0 +1,5 @@
+# Script SUA bang nghiep vu ap SAU script goc (khoa baselineScript trong _contracts/_architecture/sql-table/_config.json), THEO THU TU.
+# Du an moi chua co script goc (baselineScript = null) thi de trong tep nay. Dong bat dau bang # la chu thich.
+# Duong dan LOGIC tinh tu goc kho (kho tach: src/Apps/<Ma>/... nam o repo cua phan mem), mot dong mot script, vi du:  src/Apps/<Ma>/scripts/sql/2026-11-02_them-cot-x.sql
+# QUY TAC: them mot script sua bang nghiep vu thi (1) them dong o day, (2) sua tep bang tuong ung o _contracts/_architecture/sql-table/,
+#          (3) chay scripts/sql-table/verify.ps1 -App <Ma> (o thu muc DU AN, noi tep nay nam) cho den khi khop.
