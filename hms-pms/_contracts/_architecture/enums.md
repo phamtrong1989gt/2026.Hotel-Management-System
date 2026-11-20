@@ -17,6 +17,13 @@
 | `EBatchStatus` | `EBatchStatus` | BatchOperation.Status | 5 | — (chưa có mã) |
 | `EBatchItemResult` | `EBatchItemResult` | BatchOperationItem.Result | 4 | — (chưa có mã) |
 | `EProcessLogAction` | `EProcessLogAction` | cột "Hành động nhật ký" của §3 ở 16_NEW_BusinessFlow.md | 67 | — (chưa có mã) |
+| `ESex` | `ESex` | `Customer.Sex` | 3 | — (chưa có mã) |
+| `EIdentificationType` | `EIdentificationType` | `Customer.IdentificationType` | 5 (cột cho phép trống) | — (chưa có mã) |
+| `EConsentSource` | `EConsentSource` | `CustomerChannelConsent.ConsentSource` | 3 (cột cho phép trống) | — (chưa có mã) |
+| `ENotificationChannel` | `ENotificationChannel` | `CustomerChannelConsent.Channel` (MOD-03), `NotificationTemplate.Channel` (MOD-14) | 3 | — (chưa có mã) |
+| `EHourTierMode` | `EHourTierMode` | `TicketPriceHourSetting.HourTierMode` | 2 | — (chưa có mã) |
+| `ETicketPriceEALCheckInItemType` | `ETicketPriceEALCheckInItemType` | `TicketPriceEALCheckInItem.Type` | 2 | — (chưa có mã) |
+| `ENightAuditAction` | `ENightAuditAction` | `NightAuditLog.Action` | 3 | — (chưa có mã) |
 
 <!-- Mỗi enum thêm một dòng ở bảng trên, ví dụ:
 | `EOrderStatus` | `EOrderStatus` | `Order.Status` | 4 | — (chưa có mã) |
@@ -190,3 +197,61 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | 65 | CreateRoomBlock | K78 — Khoá phòng (hỏng tạm thời hoặc ngừng phục vụ dài hạn; một hoặc nhiều phòng) |
 | 66 | ExtendRoomBlock | K79 — Gia hạn khoá phòng tạm thời: đóng khoá cũ và mở khoá mới cùng lý do trong một giao dịch (khoá mới là hồ sơ ... |
 | 67 | CloseRoomBlock | K80 — Đóng khoá phòng |
+
+### `ESex` — giới tính khách (MOD-03, BR-M03-041, SRS DB Phần E; `tinyint`) ◐ tên giá trị trong mã do AI đặt, SRS chỉ ghi nghĩa tiếng Việt và số
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Male` | Nam |
+| 1 | `Female` | Nữ |
+| 2 | `Other` | Khác |
+
+### `EIdentificationType` — loại giấy tờ của khách (MOD-03, BR-M03-150, D88; `tinyint`, cột cho phép trống) ◐ tên enum và tên giá trị do AI đặt, SRS chỉ ghi nghĩa và số; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| (trống) | — | Khách chưa có số giấy tờ (có số thì phải có loại, BR-M03-151; khách đã ẩn danh hoá hoặc đã gộp có thể còn loại mà không còn số, BR-M03-156) |
+| 0 | `CitizenId` | Căn cước công dân (dùng cho cả căn cước) |
+| 1 | `IdentityCard` | Chứng minh nhân dân |
+| 2 | `Passport` | Hộ chiếu |
+| 3 | `DrivingLicense` | Giấy phép lái xe |
+| 9 | `Other` | Khác |
+
+### `EConsentSource` — nguồn ghi nhận đồng ý nhận thông báo (MOD-03, BR-M03-168, D89; `nvarchar(30)`, cột cho phép trống) ◐ tên enum và tên giá trị trong mã do AI đặt; giá trị lưu là chuỗi mã của SRS; giá trị mới chỉ thêm ở cuối (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| (trống) | — | Dòng mặc định chưa đồng ý, dòng tắt đồng ý và dòng cũ |
+| `HOP_THOAI` | `ConsentDialog` | Hộp thoại Đồng ý nhận thông báo của M03-F04 |
+| `FORM_KHACH` | `GuestForm` | Ô tick ở form thêm khách (M03-F03, qua CMD-09) |
+| `CHECK_IN` | `CheckIn` | Ô tick ở hộp thoại Check-in của MOD-06 (qua CMD-09) |
+
+### `ENotificationChannel` — kênh gửi thông báo (dùng chung MOD-03 và MOD-14, BR-M03-073, BR-M14-004; `tinyint`) ◐ AI ghi chung vì MOD-03 cần trước; tên giá trị trong mã do AI đặt, MOD-14 bổ sung khi viết bảng của nó
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Email` | Gửi qua nhà cung cấp email, cần địa chỉ nhận |
+| 1 | `Sms` | Gửi qua nhà cung cấp SMS, cần số điện thoại |
+| 2 | `Internal` | Kênh nội bộ, hiển thị trong ứng dụng cho quản lý (M14-F06); chỉ MOD-14 dùng, MOD-03 chỉ lưu Email và SMS (CHECK Channel IN (0, 1)) |
+
+### `EHourTierMode` — cách chọn mốc giờ khi tra giá giờ và phụ phí (MOD-04, BR-M04-039, BR-M04-068, CF-18; `tinyint`, mặc định 0) ◐ tên enum và tên giá trị do AI đặt theo quy ước, SRS chỉ ghi nghĩa của từng số; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `SmallestNotBelow` | Chọn mốc có `Hour` nhỏ nhất không nhỏ hơn số giờ tính (mặc định); số giờ tính 0 chọn mốc `Hour` nhỏ nhất (chỉ giá giờ) |
+| 1 | `LargestNotAbove` | Chọn mốc có `Hour` lớn nhất không vượt quá số giờ tính; số giờ tính 0 vẫn chọn mốc `Hour` nhỏ nhất (chỉ giá giờ) |
+
+### `ETicketPriceEALCheckInItemType` — loại mốc phụ phí đến sớm và về muộn (MOD-04, BR-M04-047; `tinyint`; SRS DB Phần E)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `CheckInSom` | Đến sớm: khách đến sớm hơn giờ chuẩn nhận phòng; dịch vụ tính tiền theo mã gán `EAL_IN`; `EalType` 0 của VW-08 |
+| 1 | `CheckOutMuon` | Về muộn: khách trả phòng muộn hơn giờ chuẩn trả phòng; dịch vụ tính tiền theo mã gán `EAL_OUT`; `EalType` 1 của VW-08 |
+
+### `ENightAuditAction` — loại dòng nhật ký đóng ngày (MOD-11, BR-M11-051, mục 2.3 hợp đồng; `tinyint`) ◐ tên enum do AI đặt theo quy ước, SRS chỉ ghi `Action` và ba giá trị; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02) và phải khai nhóm (CR-11)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Close` | Đóng ngày — nhóm Đóng ngày; `Date` là ngày vừa đóng; chỉ dòng này mang cột kết quả kiểm và niêm phong; điều kiện "dòng mới nhất là Close" của GATE-06 viết theo danh sách cho phép (chỉ nhóm Đóng ngày), giá trị chưa khai nhóm bị từ chối an toàn |
+| 1 | `Reopen` | Mở lại ngày — nhóm Mở lại ngày; `Date` là ngày được mở lại; `Note` là lý do bắt buộc |
+| 2 | `SetDate` | Sửa ngày hệ thống — nhóm Sửa ngày; `Date` là ngày mới N, `PreviousDate` là ngày hệ thống trước khi sửa, `Note` là lý do bắt buộc |

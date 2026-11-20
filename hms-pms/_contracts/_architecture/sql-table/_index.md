@@ -33,6 +33,19 @@
 | `BatchOperation` | [BatchOperation.sql](BatchOperation.sql) | 3 (2) | Nền tảng | chưa |
 | `BatchOperationItem` | [BatchOperationItem.sql](BatchOperationItem.sql) | 1 (0) | Nền tảng | chưa |
 | `ContractVersion` | [ContractVersion.sql](ContractVersion.sql) | 1 (0) | Nền tảng | chưa |
+| `PartnerGroup` | [PartnerGroup.sql](PartnerGroup.sql) | 3 (2) | MOD-03 | chưa |
+| `Partner` | [Partner.sql](Partner.sql) | 7 (6) | MOD-03 | chưa |
+| `Customer` | [Customer.sql](Customer.sql) | 6 (5) | MOD-03 | chưa |
+| `CustomerChannelConsent` | [CustomerChannelConsent.sql](CustomerChannelConsent.sql) | 2 (1) | MOD-03 | chưa |
+| `TicketPriceForDay` | [TicketPriceForDay.sql](TicketPriceForDay.sql) | 4 (3) | MOD-04 | chưa |
+| `TicketPriceForHour` | [TicketPriceForHour.sql](TicketPriceForHour.sql) | 5 (4) | MOD-04 | chưa |
+| `TicketPriceForHourItem` | [TicketPriceForHourItem.sql](TicketPriceForHourItem.sql) | 2 (1) | MOD-04 | chưa |
+| `TicketPriceHourSetting` | [TicketPriceHourSetting.sql](TicketPriceHourSetting.sql) | 2 (1) | MOD-04 | chưa |
+| `TicketPriceEALCheckIn` | [TicketPriceEALCheckIn.sql](TicketPriceEALCheckIn.sql) | 5 (4) | MOD-04 | chưa |
+| `TicketPriceEALCheckInItem` | [TicketPriceEALCheckInItem.sql](TicketPriceEALCheckInItem.sql) | 2 (1) | MOD-04 | chưa |
+| `TimeSystem` | [TimeSystem.sql](TimeSystem.sql) | 2 (1) | MOD-11 | chưa |
+| `NightAuditLog` | [NightAuditLog.sql](NightAuditLog.sql) | 3 (2) | MOD-11 | chưa |
+| `NightAuditAvailability` | [NightAuditAvailability.sql](NightAuditAvailability.sql) | 2 (1) | MOD-11 | chưa |
 
 <!-- Mỗi bảng một dòng, đúng định dạng (công cụ đọc bằng regex ở cột 1–2):
 | `Order` | [Order.sql](Order.sql) | 3 (2) | #1 Order | chưa |

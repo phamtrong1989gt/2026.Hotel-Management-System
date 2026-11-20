@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 26 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 39 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -646,6 +646,336 @@ CREATE TABLE dbo.ContractVersion (
 
 -- Dữ liệu khởi tạo: cơ sở dữ liệu mới cài theo hợp đồng 0.4.47 (cơ sở dữ liệu mới bắt đầu trắng, không chuyển dữ liệu cũ).
 INSERT INTO dbo.ContractVersion (Version, AppliedAt, AppliedUser, Note) VALUES ('0.4.47', DATEADD(HOUR, 7, SYSUTCDATETIME()), 0, N'Cài mới theo hợp đồng luồng xuyên module 0.4.47');
+
+-- PartnerGroup — Nhóm nguồn khách (MOD-03, M03-F01). Khoá tra bảng giá mặc định khi đặt phòng; mỗi đối tác thuộc đúng một nhóm cùng khách sạn.
+-- Nguồn: doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code), (HotelId, Name) (BR-M03-005, BR-M03-007): chỉ mục thường, không lọc theo Status; so hoa thường theo collation CSDL (_config.json). Không có enum. HotelId bất biến sau khi tạo (BR-M03-001).
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: bốn nhóm đề xuất (KHACH_LE, DAI_LY, OTA, KHACH_QUEN) do quản trị viên tạo tay ở TỪNG khách sạn với HotelId đã chọn (05_du-lieu.md, XF-01 bước 7); tệp bảng không biết HotelId nào (A-64).
+-- KHÔNG có cột Note dù giao diện cũ có (OQ-M03-001 [CẦN XÁC NHẬN]). Xoá cứng chỉ khi chưa có tham chiếu (BR-M03-013); chỉ mục cột tham chiếu của bảng khác thuộc tệp bảng đó.
+CREATE TABLE dbo.PartnerGroup (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M03-001)
+    Code                          nvarchar(50)    NOT NULL,
+    Name                          nvarchar(200)   NOT NULL,
+    Status                        bit             NOT NULL CONSTRAINT DF_PartnerGroup_Status DEFAULT (1), -- mặc định true (BR-M03-011, OQ-M03-002)
+    IsOta                         bit             NOT NULL CONSTRAINT DF_PartnerGroup_IsOta DEFAULT (0), -- ô tick "Nhóm OTA" (BR-M03-184, D93); dữ liệu có trước nhận false (CR-01); công bố qua VW-09, MOD-09 đọc để đặt người mua hoá đơn
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_PartnerGroup PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_PartnerGroup_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
+    CONSTRAINT CK_PartnerGroup_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_PartnerGroup_HotelId_Code ON dbo.PartnerGroup (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_PartnerGroup_HotelId_Name ON dbo.PartnerGroup (HotelId, Name);
+
+-- Partner — Đối tác (MOD-03, M03-F02). Mỗi đối tác thuộc đúng một nhóm nguồn khách cùng khách sạn (BR-M03-017); là người mua hoá đơn khi lập cho đối tác (BR-M03-038).
+-- Nguồn: doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code) (BR-M03-019). Name KHÔNG duy nhất, chỉ cảnh báo mềm (BR-M03-021). Mỗi khách sạn tối đa MỘT đối tác IsDefault true (BR-M03-035): chỉ mục duy nhất LỌC theo IsDefault = 1 — ngoại lệ có chủ đích của quy ước "không lọc" ở A-60 (◐ SRS không liệt kê trong cột ràng buộc duy nhất; xem qs-MOD-03). Không có enum.
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: đối tác "Khách lẻ" (Code KHACH_LE, IsDefault true) do quản trị viên tạo tay ở TỪNG khách sạn, sau khi có nhóm KHACH_LE (05_du-lieu.md, OQ-M03-035); tệp bảng không biết HotelId nào (A-64). KHÔNG có cột Note (OQ-M03-001 [CẦN XÁC NHẬN]).
+-- KHÔNG đặt CHECK dạng Email / TaxCode / Phone: dữ liệu cũ sai dạng vẫn lưu được khi không đổi (BR-M03-026, BR-M03-171); máy chủ kiểm. Address 200 ký tự theo từ điển dữ liệu (OQ-M03-007 [CẦN XÁC NHẬN]).
+CREATE TABLE dbo.Partner (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M03-001)
+    PartnerGroupId                int             NOT NULL, -- nhóm nguồn khách cùng HotelId, nhóm đang Sử dụng khi chọn mới (BR-M03-017, INV-37); không khoá ngoại
+    Code                          nvarchar(50)    NOT NULL,
+    Name                          nvarchar(200)   NOT NULL,
+    TaxCode                       nvarchar(20)    NULL, -- bằng giới hạn người mua của hoá đơn (BR-M03-170); cảnh báo mềm khi không đủ 10 hoặc 13 chữ số (BR-M03-171)
+    Phone                         nvarchar(20)    NULL,
+    Email                         nvarchar(100)   NULL,
+    Address                       nvarchar(200)   NULL, -- OQ-M03-007
+    IsDefault                     bit             NOT NULL CONSTRAINT DF_Partner_IsDefault DEFAULT (0), -- true = đối tác mặc định "Khách lẻ"; không nhập trên form, hệ thống đặt khi Code là KHACH_LE (BR-M03-035, OQ-M03-035)
+    Status                        bit             NOT NULL CONSTRAINT DF_Partner_Status DEFAULT (1), -- mặc định true (BR-M03-031, OQ-M03-002)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_Partner PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_Partner_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
+    CONSTRAINT CK_Partner_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name))),
+    CONSTRAINT CK_Partner_IsDefault_Status CHECK (IsDefault = 0 OR Status = 1) -- đối tác mặc định không được ngừng sử dụng (BR-M03-036)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Partner_HotelId_Code ON dbo.Partner (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Partner_HotelId_IsDefault ON dbo.Partner (HotelId) WHERE IsDefault = 1; -- tối đa một đối tác mặc định mỗi khách sạn (BR-M03-035)
+CREATE NONCLUSTERED INDEX IX_Partner_PartnerGroupId ON dbo.Partner (PartnerGroupId); -- đếm tham chiếu khi xoá nhóm (BR-M03-013, DC-12)
+CREATE NONCLUSTERED INDEX IX_Partner_HotelId_Name ON dbo.Partner (HotelId, Name); -- tìm trùng mềm theo Name / TaxCode / Phone trong một khách sạn (BR-M03-022)
+CREATE NONCLUSTERED INDEX IX_Partner_HotelId_TaxCode ON dbo.Partner (HotelId, TaxCode);
+CREATE NONCLUSTERED INDEX IX_Partner_HotelId_Phone ON dbo.Partner (HotelId, Phone);
+
+-- Customer — Khách hàng (MOD-03, M03-F03; cột ẩn danh hoá M03-F05, gộp khách M03-F07, sao chép M03-F08). Hồ sơ tách theo khách sạn, không dùng chung (D75, BR-M03-136).
+-- Nguồn: doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md và 04_F03_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: ESex, EIdentificationType (enums.md).
+-- KHÔNG có Code, KHÔNG có cột Status [LỆCH: OQ-M03-003], KHÔNG có ràng buộc duy nhất: hai khách cùng FullName là hợp lệ, trùng giấy tờ / điện thoại chỉ cảnh báo mềm (BR-M03-049, BR-M03-053). Chỉ mục thường cho so trùng và tìm theo số giấy tờ / điện thoại trong một HotelId (BR-M03-050).
+-- IdentificationCard lưu ở dạng đã chuẩn hoá (chữ hoa, bỏ khoảng trắng và dấu gạch ngang; BR-M03-161), KHÔNG mã hoá, KHÔNG có cột dẫn xuất (D90, BR-M03-050, BR-M03-178). Phone lưu đúng như nhập; chuẩn hoá chỉ khi so trùng (BR-M03-162). Email KHÔNG có CHECK dạng: dữ liệu cũ sai dạng vẫn lưu được khi không đổi (BR-M03-046, OQ-M03-047).
+-- Ẩn danh hoá / gộp ghi đè bảy cột FullName, IdentificationCard, Birthday, Phone, Email, Address, Note (BR-M03-088, BR-M03-129) nên sáu cột sau để NULL được; DB KHÔNG đặt CHECK trạng thái đã ẩn danh vì giá trị che và phạm vi che còn chờ pháp chế (Q-05, PC-4, OQ-M03-023). Lý do ẩn danh hoá / gộp lưu ở nhật ký của core, không phải cột ở đây.
+-- ◐ CHECK dưới đây do AI suy từ luật cứng một dòng của SRS (xem qs-MOD-03): CK_Customer_IdentificationCard, CK_Customer_IdDocPair, CK_Customer_Birthday, CK_Customer_IdDocRevision, CK_Customer_MergedIntoId_Self, CK_Customer_MergedIntoId_Anonymized.
+CREATE TABLE dbo.Customer (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M03-001)
+    FullName                      nvarchar(100)   NOT NULL, -- cắt và gộp khoảng trắng khi lưu (BR-M03-164); sau ẩn danh hoá / gộp là "ĐÃ ẨN DANH" (BR-M03-088)
+    Sex                           tinyint         NOT NULL, -- ESex: 0 Nam, 1 Nữ, 2 Khác (BR-M03-041)
+    NationalityId                 int             NOT NULL, -- quốc tịch (bảng lõi Nationality do SSO đồng bộ, A-58); chỉ quốc tịch Sử dụng khi chọn mới; không khoá ngoại
+    IdentificationCard            nvarchar(50)    NULL, -- số giấy tờ đã chuẩn hoá, tối đa 50 ký tự (BR-M03-043, BR-M03-161); NULL = không có số
+    IdentificationType            tinyint         NULL, -- EIdentificationType: 0 Căn cước công dân hoặc căn cước, 1 Chứng minh nhân dân, 2 Hộ chiếu, 3 Giấy phép lái xe, 9 Khác (D88); có số thì phải có loại, không dùng để so trùng (BR-M03-150, BR-M03-151)
+    Phone                         nvarchar(20)    NULL,
+    Email                         nvarchar(100)   NULL,
+    Address                       nvarchar(200)   NULL,
+    Birthday                      datetime2       NULL, -- chỉ dùng phần ngày; không trước 1900-01-01, không sau ngày hôm nay UTC+7 (BR-M03-163: phần "không sau hôm nay" do máy chủ kiểm)
+    GuestClassId                  int             NULL, -- hạng khách (MOD-01), chỉ là nhãn CRM (BR-M03-047); không khoá ngoại
+    CareStaffId                   int             NULL, -- mã người dùng của core, nhân viên chăm sóc (BR-M03-048)
+    Note                          nvarchar(2000)  NULL, -- nội bộ, không công bố qua VW-09; bị che khi ẩn danh hoá và gộp (BR-M03-088)
+    IsAnonymized                  bit             NOT NULL CONSTRAINT DF_Customer_IsAnonymized DEFAULT (0), -- chỉ M03-F05 và M03-F07 đặt true (BR-M03-064); true thì hồ sơ chỉ đọc (BR-M03-061)
+    IdDocRevision                 int             NOT NULL CONSTRAINT DF_Customer_IdDocRevision DEFAULT (0), -- tăng 1 khi đổi số giấy tờ, loại giấy tờ, họ tên, quốc tịch hoặc ngày sinh; ẩn danh hoá và gộp không tăng (BR-M03-109)
+    MergedIntoId                  int             NULL, -- hồ sơ giữ cùng HotelId khi hồ sơ này đã bị gộp; chỉ M03-F07 ghi (BR-M03-129); không khoá ngoại
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL, -- cũng là mốc chống sửa đồng thời của form sửa (BR-M03-166)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_Customer PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_Customer_FullName CHECK (LEN(FullName) > 0 AND FullName = LTRIM(RTRIM(FullName))),
+    CONSTRAINT CK_Customer_Sex CHECK (Sex IN (0, 1, 2)),
+    CONSTRAINT CK_Customer_IdentificationType CHECK (IdentificationType IS NULL OR IdentificationType IN (0, 1, 2, 3, 9)),
+    CONSTRAINT CK_Customer_IdentificationCard CHECK (IdentificationCard IS NULL OR (LEN(IdentificationCard) > 0 AND IdentificationCard = LTRIM(RTRIM(IdentificationCard)))),
+    CONSTRAINT CK_Customer_IdDocPair CHECK ((IdentificationCard IS NOT NULL AND IdentificationType IS NOT NULL) OR (IdentificationCard IS NULL AND (IdentificationType IS NULL OR IsAnonymized = 1))), -- BR-M03-151; ngoại lệ BR-M03-156 / BR-M03-157: hồ sơ đã ẩn danh hoá hoặc bị gộp có thể còn loại mà không còn số (OQ-M03-040)
+    CONSTRAINT CK_Customer_Birthday CHECK (Birthday IS NULL OR Birthday >= '1900-01-01'),
+    CONSTRAINT CK_Customer_IdDocRevision CHECK (IdDocRevision >= 0),
+    CONSTRAINT CK_Customer_MergedIntoId_Self CHECK (MergedIntoId IS NULL OR MergedIntoId <> Id), -- hồ sơ giữ khác hồ sơ bị gộp (BR-M03-126)
+    CONSTRAINT CK_Customer_MergedIntoId_Anonymized CHECK (MergedIntoId IS NULL OR IsAnonymized = 1) -- hồ sơ bị gộp luôn mang IsAnonymized true (BR-M03-129)
+);
+CREATE NONCLUSTERED INDEX IX_Customer_HotelId_IdentificationCard ON dbo.Customer (HotelId, IdentificationCard); -- so trùng và tìm nhanh theo số giấy tờ (BR-M03-050, BR-M03-053, BR-M03-056)
+CREATE NONCLUSTERED INDEX IX_Customer_HotelId_Phone ON dbo.Customer (HotelId, Phone); -- so trùng và tìm nhanh theo điện thoại (BR-M03-053, BR-M03-056)
+CREATE NONCLUSTERED INDEX IX_Customer_MergedIntoId ON dbo.Customer (MergedIntoId); -- hồ sơ giữ có hồ sơ bị gộp trỏ tới thì không xoá được (BR-M03-059, DC-12)
+CREATE NONCLUSTERED INDEX IX_Customer_GuestClassId ON dbo.Customer (GuestClassId); -- đếm tham chiếu khi xoá hạng khách (MOD-01, DC-12) và bộ lọc Hạng khách (BR-M03-058)
+CREATE NONCLUSTERED INDEX IX_Customer_NationalityId ON dbo.Customer (NationalityId); -- bộ lọc Quốc tịch (BR-M03-058) và đếm tham chiếu (DC-12)
+
+-- CustomerChannelConsent — Đồng ý nhận thông báo theo kênh của khách (MOD-03, M03-F04). Thay hai cờ cũ nhận email và nhận SMS; thêm kênh mới không đổi lược đồ (EP-03, BR-M03-073).
+-- Nguồn: doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: ENotificationChannel (dùng chung với MOD-14, ở đây chỉ Email và SMS), EConsentSource (enums.md).
+-- Khoá chính theo SRS là (CustomerId, Channel) — KHÔNG có cột Id (khác quy ước chung, như bảng nối thuần); duy nhất thêm (HotelId, CustomerId, Channel) theo BR-M03-072. HotelId = HotelId của khách, bất biến (BR-M03-136). Có đủ bốn cột kiểm toán vì bảng có màn hình sửa (05_du-lieu.md).
+-- Khách mới có sẵn một dòng mỗi kênh với IsAllowed false (BR-M03-074); kênh chưa có dòng đọc là không đồng ý (BR-M03-075). Ẩn danh hoá xoá mọi dòng của khách và không tạo lại; gộp khách xoá dòng của hồ sơ bị gộp (BR-M03-078): xoá thật, không có cột trạng thái.
+-- ◐ CHECK miền của Channel và ConsentSource (quy tắc enum), và CHECK "tắt đồng ý thì nguồn trống" do AI đặt (xem qs-MOD-03): thêm kênh hoặc nguồn mới sẽ phải nới CHECK bằng script migration (CR-02).
+CREATE TABLE dbo.CustomerChannelConsent (
+    HotelId                       int             NOT NULL, -- bằng HotelId của khách (BR-M03-072); bất biến sau khi tạo
+    CustomerId                    int             NOT NULL, -- khách cùng HotelId, chưa ẩn danh hoá (BR-M03-078); không khoá ngoại
+    Channel                       tinyint         NOT NULL, -- ENotificationChannel: 0 Email, 1 SMS (BR-M03-073); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+    IsAllowed                     bit             NOT NULL CONSTRAINT DF_CustomerChannelConsent_IsAllowed DEFAULT (0), -- false = chưa đồng ý (BR-M03-074)
+    ConsentSource                 nvarchar(30)    NULL, -- EConsentSource: HOP_THOAI (hộp thoại M03-F04), FORM_KHACH (ô tick form thêm khách), CHECK_IN (hộp thoại Check-in MOD-06); trống ở dòng mặc định chưa đồng ý, dòng tắt đồng ý và dòng cũ (BR-M03-168, D89)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_CustomerChannelConsent PRIMARY KEY CLUSTERED (CustomerId, Channel),
+    CONSTRAINT CK_CustomerChannelConsent_Channel CHECK (Channel IN (0, 1)),
+    CONSTRAINT CK_CustomerChannelConsent_ConsentSource CHECK (ConsentSource IS NULL OR ConsentSource IN (N'HOP_THOAI', N'FORM_KHACH', N'CHECK_IN')),
+    CONSTRAINT CK_CustomerChannelConsent_Source_Allowed CHECK (ConsentSource IS NULL OR IsAllowed = 1) -- tắt đồng ý thì nguồn về trống (BR-M03-168)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_CustomerChannelConsent_HotelId_CustomerId_Channel ON dbo.CustomerChannelConsent (HotelId, CustomerId, Channel);
+
+-- TicketPriceForDay — Giá theo ngày: một dòng là giá MỘT ĐÊM của (loại phòng, nhóm nguồn khách) (MOD-04, F01).
+-- Nguồn: doc/modules/MOD-04_bang-gia/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Duy nhất (HotelId, PartnerGroupId, RoomTypeId, Date) (BR-M04-017). Không có enum.
+-- Không có dòng = thiếu giá (GAP-02); xoá thật nên KHÔNG có cột Status (OQ-M04-006). Có đủ bốn cột kiểm toán. PartnerGroupId (MOD-03, INV-37) và RoomTypeId (MOD-02, INV-16) phải cùng HotelId: máy chủ kiểm, không khoá ngoại.
+-- ◐ [CẦN XÁC NHẬN] CHECK giá nguyên đồng 0..9999999999999 (BR-M04-005; OQ-M04-001 còn mở). ◐ CHECK Date chỉ có phần ngày (SRS: "datetime2, chỉ dùng phần ngày"). ◐ DEFAULT (1) của IsNET theo "true khi ghi".
+CREATE TABLE dbo.TicketPriceForDay (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M04-001)
+    PartnerGroupId                int             NOT NULL, -- nhóm nguồn khách của MOD-03, cùng HotelId (BR-M04-077, INV-37)
+    RoomTypeId                    int             NOT NULL, -- loại phòng của MOD-02, cùng HotelId (INV-16)
+    [Date]                        datetime2       NOT NULL, -- ngày của đêm; chỉ dùng phần ngày (◐ CK_TicketPriceForDay_Date)
+    Price                         decimal(15,2)   NOT NULL, -- VND, số nguyên đồng 0..9,999,999,999,999 (BR-M04-005, DC-11); 0 là giá hợp lệ, không phải thiếu giá
+    IsNET                         bit             NULL CONSTRAINT DF_TicketPriceForDay_IsNET DEFAULT (1), -- giá đã gồm thuế phí; hệ thống luôn ghi true (BR-M04-066); trống = theo IsNET của dịch vụ ROOM_DAY (CR-14); dữ liệu cũ giữ nguyên
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_TicketPriceForDay PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_TicketPriceForDay_Date CHECK ([Date] = CAST(CAST([Date] AS date) AS datetime2)),
+    CONSTRAINT CK_TicketPriceForDay_Price CHECK (Price BETWEEN 0 AND 9999999999999 AND Price = FLOOR(Price))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TicketPriceForDay_HotelId_PartnerGroupId_RoomTypeId_Date ON dbo.TicketPriceForDay (HotelId, PartnerGroupId, RoomTypeId, [Date]);
+CREATE NONCLUSTERED INDEX IX_TicketPriceForDay_RoomTypeId ON dbo.TicketPriceForDay (RoomTypeId);
+CREATE NONCLUSTERED INDEX IX_TicketPriceForDay_PartnerGroupId ON dbo.TicketPriceForDay (PartnerGroupId);
+
+-- TicketPriceForHour — Tiêu đề (header) giá theo giờ của (loại phòng, nhóm nguồn khách); các mốc giờ nằm ở TicketPriceForHourItem (MOD-04, F02).
+-- Nguồn: doc/modules/MOD-04_bang-gia/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Không có enum. Không có Code (BR-M04-027); không có Status mà dùng IsActive theo SRS.
+-- Name duy nhất vĩnh viễn trong cùng HotelId, chỉ mục thường, kể cả tiêu đề đã tắt (BR-M04-028, chặt hơn INV-10 của hợp đồng 0.4.44 nên được phép). Tối đa MỘT tiêu đề IsActive = 1 cho mỗi (HotelId, RoomTypeId, PartnerGroupId): chỉ mục duy nhất LỌC theo IsActive (BR-M04-086) — ngoại lệ có chủ đích của quy ước "không lọc" ở A-60.
+-- IsActive luôn 0 khi thêm, chỉ bật được khi đã có mốc (BR-M04-085: mã kiểm, cần bảng mốc). RoomTypeId và PartnerGroupId không đổi sau lần lưu đầu (BR-M04-030). PartnerGroupId (MOD-03, INV-37) và RoomTypeId (MOD-02, INV-16) cùng HotelId: máy chủ kiểm. Có đủ bốn cột kiểm toán.
+CREATE TABLE dbo.TicketPriceForHour (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M04-001)
+    PartnerGroupId                int             NOT NULL, -- nhóm nguồn khách của MOD-03, cùng HotelId (BR-M04-077, INV-37); không đổi sau lần lưu đầu
+    RoomTypeId                    int             NOT NULL, -- loại phòng của MOD-02, cùng HotelId (INV-16); không đổi sau lần lưu đầu
+    Name                          nvarchar(200)   NOT NULL,
+    IsActive                      bit             NOT NULL CONSTRAINT DF_TicketPriceForHour_IsActive DEFAULT (0), -- luôn 0 khi thêm (BR-M04-085); 1 = tham gia tra giá VW-08
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_TicketPriceForHour PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_TicketPriceForHour_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TicketPriceForHour_HotelId_Name ON dbo.TicketPriceForHour (HotelId, Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TicketPriceForHour_HotelId_RoomTypeId_PartnerGroupId_Active ON dbo.TicketPriceForHour (HotelId, RoomTypeId, PartnerGroupId) WHERE IsActive = 1;
+CREATE NONCLUSTERED INDEX IX_TicketPriceForHour_RoomTypeId ON dbo.TicketPriceForHour (RoomTypeId);
+CREATE NONCLUSTERED INDEX IX_TicketPriceForHour_PartnerGroupId ON dbo.TicketPriceForHour (PartnerGroupId);
+
+-- TicketPriceForHourItem — Mốc giờ của giá theo giờ: mỗi mốc có bảy giá theo thứ trong tuần (MOD-04, F02).
+-- Nguồn: doc/modules/MOD-04_bang-gia/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Duy nhất (TicketPriceForHourId, Hour) (BR-M04-034). Không có enum.
+-- KHÔNG có HotelId, KHÔNG có bốn cột kiểm toán, KHÔNG có Status theo SRS (BR-M04-038, OQ-M04-009 còn mở): khách sạn của mốc là khách sạn của tiêu đề cha, mọi truy vấn nối qua TicketPriceForHour (máy chủ kiểm); dấu vết sửa nằm ở AuditLog của core (BR-M04-057).
+-- ◐ [CẦN XÁC NHẬN] CHECK giá nguyên đồng 0..9999999999999 (BR-M04-005; OQ-M04-001 còn mở). ◐ DEFAULT (1) của IsNET theo "true khi ghi".
+CREATE TABLE dbo.TicketPriceForHourItem (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    TicketPriceForHourId          int             NOT NULL, -- tiêu đề cha TicketPriceForHour; không đổi sau khi tạo
+    [Hour]                        int             NOT NULL, -- số giờ của mốc 0..24 (BR-M04-033); 0 hợp lệ; không trùng trong cùng tiêu đề
+    PriceMonday                   decimal(15,2)   NOT NULL, -- VND, số nguyên đồng 0..9,999,999,999,999 (BR-M04-005, BR-M04-035)
+    PriceTuesday                  decimal(15,2)   NOT NULL,
+    PriceWednesday                decimal(15,2)   NOT NULL,
+    PriceThursday                 decimal(15,2)   NOT NULL,
+    PriceFriday                   decimal(15,2)   NOT NULL,
+    PriceSaturday                 decimal(15,2)   NOT NULL,
+    PriceSunday                   decimal(15,2)   NOT NULL,
+    IsNET                         bit             NULL CONSTRAINT DF_TicketPriceForHourItem_IsNET DEFAULT (1), -- giá đã gồm thuế phí; hệ thống luôn ghi true (BR-M04-078); trống (mốc nạp ngoài) = theo IsNET của dịch vụ ROOM_HOUR
+    CONSTRAINT PK_TicketPriceForHourItem PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_TicketPriceForHourItem_Hour CHECK ([Hour] BETWEEN 0 AND 24),
+    CONSTRAINT CK_TicketPriceForHourItem_PriceMonday CHECK (PriceMonday BETWEEN 0 AND 9999999999999 AND PriceMonday = FLOOR(PriceMonday)),
+    CONSTRAINT CK_TicketPriceForHourItem_PriceTuesday CHECK (PriceTuesday BETWEEN 0 AND 9999999999999 AND PriceTuesday = FLOOR(PriceTuesday)),
+    CONSTRAINT CK_TicketPriceForHourItem_PriceWednesday CHECK (PriceWednesday BETWEEN 0 AND 9999999999999 AND PriceWednesday = FLOOR(PriceWednesday)),
+    CONSTRAINT CK_TicketPriceForHourItem_PriceThursday CHECK (PriceThursday BETWEEN 0 AND 9999999999999 AND PriceThursday = FLOOR(PriceThursday)),
+    CONSTRAINT CK_TicketPriceForHourItem_PriceFriday CHECK (PriceFriday BETWEEN 0 AND 9999999999999 AND PriceFriday = FLOOR(PriceFriday)),
+    CONSTRAINT CK_TicketPriceForHourItem_PriceSaturday CHECK (PriceSaturday BETWEEN 0 AND 9999999999999 AND PriceSaturday = FLOOR(PriceSaturday)),
+    CONSTRAINT CK_TicketPriceForHourItem_PriceSunday CHECK (PriceSunday BETWEEN 0 AND 9999999999999 AND PriceSunday = FLOOR(PriceSunday))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TicketPriceForHourItem_TicketPriceForHourId_Hour ON dbo.TicketPriceForHourItem (TicketPriceForHourId, [Hour]);
+
+-- TicketPriceHourSetting — Tham số giá theo giờ của khách sạn (CF-18): cách chọn mốc và số giờ chuyển sang giá ngày (MOD-04, F02).
+-- Nguồn: doc/modules/MOD-04_bang-gia/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: EHourTierMode (◐ tên và tên giá trị do AI đặt, SRS chỉ nêu nghĩa). Duy nhất HotelId: mỗi khách sạn tối đa một dòng (BR-M04-068).
+-- Chưa có dòng nghĩa là dùng mặc định HourTierMode 0 và HourToDayAfterHours trống (CR-07); chỉ tạo hoặc sửa, không có nút xoá (nên không có Status). Có đủ bốn cột kiểm toán.
+CREATE TABLE dbo.TicketPriceHourSetting (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M04-001)
+    HourTierMode                  tinyint         NOT NULL CONSTRAINT DF_TicketPriceHourSetting_HourTierMode DEFAULT (0), -- EHourTierMode: 0 SmallestNotBelow (mốc nhỏ nhất không nhỏ hơn số giờ tính), 1 LargestNotAbove (mốc lớn nhất không vượt quá số giờ tính); chỉ thêm giá trị ở cuối (CR-02); áp cho giá giờ và phụ phí
+    HourToDayAfterHours           int             NULL, -- 1..24; trống = không chuyển sang giá ngày (BR-M04-068, BR-M04-069); chỉ áp cho giá giờ
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_TicketPriceHourSetting PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_TicketPriceHourSetting_HourTierMode CHECK (HourTierMode IN (0, 1)),
+    CONSTRAINT CK_TicketPriceHourSetting_HourToDayAfterHours CHECK (HourToDayAfterHours IS NULL OR HourToDayAfterHours BETWEEN 1 AND 24)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TicketPriceHourSetting_HotelId ON dbo.TicketPriceHourSetting (HotelId);
+
+-- TicketPriceEALCheckIn — Tiêu đề (header) phụ phí đến sớm và về muộn của (loại phòng, nhóm nguồn khách); các mốc nằm ở TicketPriceEALCheckInItem (MOD-04, F03).
+-- Nguồn: doc/modules/MOD-04_bang-gia/05_du-lieu.md và 04_F03_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Không có enum. Không có Code (BR-M04-041); không có Status mà dùng IsActive theo SRS.
+-- Name duy nhất vĩnh viễn trong cùng HotelId, chỉ mục thường, kể cả tiêu đề đã tắt (BR-M04-042, chặt hơn INV-10 của hợp đồng 0.4.44 nên được phép). Tối đa MỘT tiêu đề IsActive = 1 cho mỗi (HotelId, RoomTypeId, PartnerGroupId): chỉ mục duy nhất LỌC theo IsActive (BR-M04-089) — ngoại lệ có chủ đích của quy ước "không lọc" ở A-60.
+-- IsActive luôn 0 khi thêm, chỉ bật được khi đã có mốc ở một trong hai Type (BR-M04-088: mã kiểm, cần bảng mốc). RoomTypeId và PartnerGroupId không đổi sau lần lưu đầu (BR-M04-044). PartnerGroupId (MOD-03, INV-37) và RoomTypeId (MOD-02, INV-16) cùng HotelId: máy chủ kiểm. Có đủ bốn cột kiểm toán.
+CREATE TABLE dbo.TicketPriceEALCheckIn (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M04-001)
+    PartnerGroupId                int             NOT NULL, -- nhóm nguồn khách của MOD-03, cùng HotelId (BR-M04-077, INV-37); không đổi sau lần lưu đầu
+    RoomTypeId                    int             NOT NULL, -- loại phòng của MOD-02, cùng HotelId (INV-16); không đổi sau lần lưu đầu
+    Name                          nvarchar(200)   NOT NULL,
+    IsActive                      bit             NOT NULL CONSTRAINT DF_TicketPriceEALCheckIn_IsActive DEFAULT (0), -- luôn 0 khi thêm (BR-M04-088); 1 = tham gia tra giá VW-08
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_TicketPriceEALCheckIn PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_TicketPriceEALCheckIn_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TicketPriceEALCheckIn_HotelId_Name ON dbo.TicketPriceEALCheckIn (HotelId, Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TicketPriceEALCheckIn_HotelId_RoomTypeId_PartnerGroupId_Active ON dbo.TicketPriceEALCheckIn (HotelId, RoomTypeId, PartnerGroupId) WHERE IsActive = 1;
+CREATE NONCLUSTERED INDEX IX_TicketPriceEALCheckIn_RoomTypeId ON dbo.TicketPriceEALCheckIn (RoomTypeId);
+CREATE NONCLUSTERED INDEX IX_TicketPriceEALCheckIn_PartnerGroupId ON dbo.TicketPriceEALCheckIn (PartnerGroupId);
+
+-- TicketPriceEALCheckInItem — Mốc giờ lệch của phụ phí đến sớm (Type 0) và về muộn (Type 1): mỗi mốc có bảy giá theo thứ trong tuần (MOD-04, F03).
+-- Nguồn: doc/modules/MOD-04_bang-gia/05_du-lieu.md và 04_F03_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Duy nhất (TicketPriceEALCheckInId, Type, Hour) (BR-M04-049): Hour trùng giữa hai Type là hợp lệ. Enum: ETicketPriceEALCheckInItemType.
+-- KHÔNG có HotelId, KHÔNG có bốn cột kiểm toán, KHÔNG có Status theo SRS (BR-M04-053, OQ-M04-009 còn mở): khách sạn của mốc là khách sạn của tiêu đề cha, mọi truy vấn nối qua TicketPriceEALCheckIn (máy chủ kiểm); dấu vết sửa nằm ở AuditLog của core (BR-M04-057).
+-- ◐ [CẦN XÁC NHẬN] CHECK giá nguyên đồng 0..9999999999999 (BR-M04-005; OQ-M04-001 còn mở). ◐ DEFAULT (1) của IsNET theo "true khi ghi".
+CREATE TABLE dbo.TicketPriceEALCheckInItem (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    TicketPriceEALCheckInId       int             NOT NULL, -- tiêu đề cha TicketPriceEALCheckIn; không đổi sau khi tạo
+    [Type]                        tinyint         NOT NULL, -- ETicketPriceEALCheckInItemType: 0 CheckInSom (đến sớm), 1 CheckOutMuon (về muộn); hệ thống tự gán theo bảng đang thao tác, không sửa sau khi lưu (BR-M04-047); chỉ thêm giá trị ở cuối (CR-02)
+    [Hour]                        int             NOT NULL, -- số giờ lệch so với giờ chuẩn 0..24 (BR-M04-048); 0 hợp lệ; không trùng trong cùng tiêu đề và cùng Type
+    PriceMonday                   decimal(15,2)   NOT NULL, -- VND, số nguyên đồng 0..9,999,999,999,999 (BR-M04-005, BR-M04-050)
+    PriceTuesday                  decimal(15,2)   NOT NULL,
+    PriceWednesday                decimal(15,2)   NOT NULL,
+    PriceThursday                 decimal(15,2)   NOT NULL,
+    PriceFriday                   decimal(15,2)   NOT NULL,
+    PriceSaturday                 decimal(15,2)   NOT NULL,
+    PriceSunday                   decimal(15,2)   NOT NULL,
+    IsNET                         bit             NULL CONSTRAINT DF_TicketPriceEALCheckInItem_IsNET DEFAULT (1), -- giá đã gồm thuế phí; hệ thống luôn ghi true (BR-M04-079); trống (mốc nạp ngoài) = theo IsNET của dịch vụ EAL_IN (Type 0) hoặc EAL_OUT (Type 1)
+    CONSTRAINT PK_TicketPriceEALCheckInItem PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_Type CHECK ([Type] IN (0, 1)),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_Hour CHECK ([Hour] BETWEEN 0 AND 24),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_PriceMonday CHECK (PriceMonday BETWEEN 0 AND 9999999999999 AND PriceMonday = FLOOR(PriceMonday)),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_PriceTuesday CHECK (PriceTuesday BETWEEN 0 AND 9999999999999 AND PriceTuesday = FLOOR(PriceTuesday)),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_PriceWednesday CHECK (PriceWednesday BETWEEN 0 AND 9999999999999 AND PriceWednesday = FLOOR(PriceWednesday)),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_PriceThursday CHECK (PriceThursday BETWEEN 0 AND 9999999999999 AND PriceThursday = FLOOR(PriceThursday)),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_PriceFriday CHECK (PriceFriday BETWEEN 0 AND 9999999999999 AND PriceFriday = FLOOR(PriceFriday)),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_PriceSaturday CHECK (PriceSaturday BETWEEN 0 AND 9999999999999 AND PriceSaturday = FLOOR(PriceSaturday)),
+    CONSTRAINT CK_TicketPriceEALCheckInItem_PriceSunday CHECK (PriceSunday BETWEEN 0 AND 9999999999999 AND PriceSunday = FLOOR(PriceSunday))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TicketPriceEALCheckInItem_TicketPriceEALCheckInId_Type_Hour ON dbo.TicketPriceEALCheckInItem (TicketPriceEALCheckInId, [Type], [Hour]);
+
+-- TimeSystem — Ngày hệ thống của khách sạn (MOD-11, F01). Bảng HỆ THỐNG tự quản: KHÔNG có bốn cột kiểm toán, KHÔNG có Status, không có thao tác xoá (BR-M11-004).
+-- Nguồn: doc/modules/MOD-11_dong-ngay/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-10, A-59, A-60 (decisions.md).
+-- Duy nhất: HotelId — đúng MỘT dòng mỗi khách sạn (INV-24, BR-M11-002). Không có enum. Date chỉ đổi qua Đóng ngày, Mở lại ngày (TX-08) và Sửa ngày hệ thống (TX-18); mỗi lần đổi có một dòng nhật ký đóng ngày đi kèm, ghi trong cùng giao dịch.
+-- ClockDate, LagDays là cột TÍNH RA, không lưu (F01). Dòng được tạo khi nhận EV-18 (BR-M11-010), không phải dữ liệu khởi tạo nên không có seed.
+-- ◐ [CẦN XÁC NHẬN] CK_TimeSystem_Date (chỉ ngày thuần, giờ 00:00:00) do AI đặt làm lưới an toàn của BR-M11-003; không đặt cận 2000-01-01 hay cận trên (BR-M11-011 chỉ áp lúc tạo; cận trên theo ngày đồng hồ nên máy chủ kiểm).
+CREATE TABLE dbo.TimeSystem (
+    Id        int          IDENTITY(1,1) NOT NULL, -- nội bộ, không công bố qua VW-01
+    HotelId   int          NOT NULL, -- khách sạn (A-10); đúng một dòng mỗi khách sạn
+    Date      datetime2    NOT NULL, -- ngày hệ thống (business date), ngày thuần: giờ luôn 00:00:00 (BR-M11-003); kiểu datetime2 theo F01
+    CONSTRAINT PK_TimeSystem PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_TimeSystem_Date CHECK (Date = CAST(CAST(Date AS date) AS datetime2))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_TimeSystem_HotelId ON dbo.TimeSystem (HotelId);
+
+-- NightAuditLog — Nhật ký đóng ngày: dòng Đóng ngày, Mở lại ngày, Sửa ngày hệ thống (MOD-11, F02, F03, F04, F05). CHỈ GHI THÊM: không sửa, không xoá qua ứng dụng (INV-01, BR-M11-005).
+-- Nguồn: doc/modules/MOD-11_dong-ngay/05_du-lieu.md (kể cả đoạn cột kết quả kiểm và niêm phong, hợp đồng 0.4.10, 0.4.40) và 04_F02..F05_*.md (bảng Trường dữ liệu). Quy ước chung: A-10, A-59, A-60 (decisions.md).
+-- Biến thể AUD2: chỉ CreatedDate (giờ Việt Nam UTC+7) và UserId (người thực hiện, mã người dùng của core); KHÔNG có CreatedUser, UpdatedDate, UpdatedUser, Status (OQ-M11-006, BR-M11-051). Không có ràng buộc duy nhất: một ngày có thể có nhiều dòng sau nhiều lần đóng và mở lại.
+-- Action: ENightAuditAction (enums.md). Dòng mới nhất của khách sạn là dòng có Id lớn nhất của HotelId đó (BR-M11-033, BR-M11-099). Cột kết quả kiểm và niêm phong chỉ ghi ở dòng Close, trong cùng TX-08; HighWarningCount KHÔNG phải cột (tính từ CheckSummary, OQ-M11-018).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK): CK_NightAuditLog_Date, CK_NightAuditLog_Action, CK_NightAuditLog_Note, CK_NightAuditLog_PreviousDate, CK_NightAuditLog_CloseOnlyColumns, CK_NightAuditLog_SealTransactionCount; hai chỉ mục thường IX_NightAuditLog_HotelId_Id và IX_NightAuditLog_HotelId_Date cho các truy vấn BR-M11-033, BR-M11-054, BR-M11-099.
+CREATE TABLE dbo.NightAuditLog (
+    Id                    int             IDENTITY(1,1) NOT NULL, -- thứ tự dòng mới nhất theo Id (BR-M11-033)
+    HotelId               int             NOT NULL, -- khách sạn (A-10); bất biến sau khi ghi
+    Date                  datetime2       NOT NULL, -- ngày được thao tác, giờ 00:00:00 (BR-M11-003): Close = ngày vừa đóng; Reopen = ngày được mở lại (OQ-M11-002); SetDate = ngày mới N
+    Action                tinyint         NOT NULL, -- ENightAuditAction: 0 Close (Đóng ngày), 1 Reopen (Mở lại ngày), 2 SetDate (Sửa ngày hệ thống); giá trị mới chỉ thêm ở cuối (CR-02)
+    UserId                int             NOT NULL, -- mã người dùng của core (người bấm xác nhận); thay cho CreatedUser (AUD2)
+    CreatedDate           datetime2       NOT NULL, -- thời điểm ghi, giờ Việt Nam UTC+7 (BR-M11-006)
+    Note                  nvarchar(500)   NULL,     -- Close: tuỳ chọn; Reopen và SetDate: lý do bắt buộc (BR-M11-035, BR-M11-069)
+    PreviousDate          date            NULL,     -- ngày hệ thống trước khi sửa; CHỈ dòng SetDate có giá trị (mục 2.3 hợp đồng, BR-M11-071)
+    CheckCount            int             NULL,     -- chỉ dòng Close: số dòng kết quả kiểm đã chạy, theo cặp (mã kiểm, module) (BR-M11-085)
+    WarningCount          int             NULL,     -- chỉ dòng Close: tổng số vướng Cảnh báo cần lý do, Cảnh báo và Cảnh báo cao của lần chạy có hiệu lực trong TX-08
+    CheckSummary          nvarchar(max)   NULL,     -- chỉ dòng Close: các phần ngăn bằng ';', mỗi phần 'mã kiểm:mức:số vướng:số vướng theo người:lý do' (mức R, W, H; BR-M11-085)
+    CheckDurationMs       int             NULL,     -- chỉ dòng Close: thời gian chạy mọi kiểm trong TX-08, mili giây
+    SealTransactionCount  int             NULL,     -- chỉ dòng Close: số giao dịch có DateSystem bằng ngày vừa đóng, kể cả đảo dấu ở trang 100; không âm (BR-M11-086)
+    SealRevenue           decimal(15,2)   NULL,     -- chỉ dòng Close: tổng Total của giao dịch Nature Revenue; giữ dấu lưu theo DC-09 (thường dương)
+    SealPayment           decimal(15,2)   NULL,     -- chỉ dòng Close: tổng Total của giao dịch có Nature là thanh toán; giữ dấu lưu theo DC-09 (thường âm)
+    SealCash              decimal(15,2)   NULL,     -- chỉ dòng Close: tổng Total của giao dịch IsCash true; số ròng, giữ dấu lưu (thường âm)
+    CONSTRAINT PK_NightAuditLog PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_NightAuditLog_Date CHECK (Date = CAST(CAST(Date AS date) AS datetime2)),
+    CONSTRAINT CK_NightAuditLog_Action CHECK (Action IN (0, 1, 2)),
+    CONSTRAINT CK_NightAuditLog_Note CHECK (Action = 0 OR (Note IS NOT NULL AND LEN(LTRIM(RTRIM(Note))) > 0)),
+    CONSTRAINT CK_NightAuditLog_PreviousDate CHECK ((Action = 2 AND PreviousDate IS NOT NULL) OR (Action <> 2 AND PreviousDate IS NULL)),
+    CONSTRAINT CK_NightAuditLog_CloseOnlyColumns CHECK (Action = 0 OR (CheckCount IS NULL AND WarningCount IS NULL AND CheckSummary IS NULL AND CheckDurationMs IS NULL AND SealTransactionCount IS NULL AND SealRevenue IS NULL AND SealPayment IS NULL AND SealCash IS NULL)),
+    CONSTRAINT CK_NightAuditLog_SealTransactionCount CHECK (SealTransactionCount IS NULL OR SealTransactionCount >= 0)
+);
+CREATE NONCLUSTERED INDEX IX_NightAuditLog_HotelId_Id ON dbo.NightAuditLog (HotelId, Id);
+CREATE NONCLUSTERED INDEX IX_NightAuditLog_HotelId_Date ON dbo.NightAuditLog (HotelId, Date);
+
+-- NightAuditAvailability — Số phòng khả dụng theo loại phòng, chốt lúc Đóng ngày (MOD-11, F02). CHỈ GHI THÊM trong TX-08, không sửa, không xoá (INV-01, BR-M11-060).
+-- Nguồn: doc/modules/MOD-11_dong-ngay/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-10, A-59, A-60 (decisions.md).
+-- Duy nhất: (NightAuditLogId, RoomTypeId) — mỗi loại phòng một dòng cho mỗi dòng Close. Không có enum. KHÔNG có bốn cột kiểm toán, KHÔNG có Status, KHÔNG có HotelId (SRS không nêu; khách sạn suy ra từ dòng nhật ký Close mang NightAuditLogId).
+-- Dòng Close trước bản 0.4.0 không có dòng ở bảng này (báo cáo tính trực tiếp). AvailableRooms bằng 0 vẫn ghi dòng. NightAuditLogId là mã dòng Close của nhật ký đóng ngày; RoomTypeId là mã loại phòng cùng khách sạn (kiểm ở máy chủ, không khoá ngoại).
+-- ◐ [CẦN XÁC NHẬN] Khoá chính TỔ HỢP (NightAuditLogId, RoomTypeId) theo SRS ("đề xuất") thay cho Id IDENTITY của A-60 (đã có tiền lệ khoá chính tổ hợp ở các bảng nội bộ khác); CK_NightAuditAvailability_AvailableRooms và IX_NightAuditAvailability_RoomTypeId (cột tham chiếu cho đếm tham chiếu DC-12, A-62 điểm 7) do AI đặt.
+CREATE TABLE dbo.NightAuditAvailability (
+    NightAuditLogId  int  NOT NULL, -- mã dòng Close của nhật ký đóng ngày vừa ghi trong cùng giao dịch (BR-M11-060)
+    RoomTypeId       int  NOT NULL, -- loại phòng của khách sạn có ít nhất một phòng thuộc khu vực cho thuê phòng
+    AvailableRooms   int  NOT NULL, -- số phòng đang sử dụng, thuộc khu vực cho thuê phòng, không có khoá hiệu lực tại ngày vừa đóng; từ 0 trở lên, không sửa sau khi ghi
+    CONSTRAINT PK_NightAuditAvailability PRIMARY KEY CLUSTERED (NightAuditLogId, RoomTypeId),
+    CONSTRAINT CK_NightAuditAvailability_AvailableRooms CHECK (AvailableRooms >= 0)
+);
+CREATE NONCLUSTERED INDEX IX_NightAuditAvailability_RoomTypeId ON dbo.NightAuditAvailability (RoomTypeId);
 
 COMMIT TRANSACTION;
 GO
