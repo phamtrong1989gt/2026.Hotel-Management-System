@@ -13,7 +13,7 @@
   "_guardTables": "Tên bảng (không kèm dbo.) làm 'chốt chặn chạy lại' trong script cài đặt. Rỗng = 2 bảng đầu của sql-table/_index.md.",
   "probeTable": null,
   "_probeTable": "Bảng dùng cho ca phá cố ý của verify.ps1. null = bảng đầu tiên.",
-  "collation": null,
+  "collation": "Vietnamese_100_CI_AS",
   "_collation": "Ví dụ Vietnamese_100_CI_AS. null = không ép collation khi tạo CSDL tạm và không in cảnh báo.",
   "noForeignKeys": true,
   "minCounts": { "COL": 1, "IX": 0, "CK": 0 },

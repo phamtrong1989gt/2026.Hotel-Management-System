@@ -7,6 +7,13 @@
 
 | Bảng | Tệp | Câu (chỉ mục) | Module | Đối chiếu DB |
 |---|---|---|---|---|
+| `SeedLedger` | [SeedLedger.sql](SeedLedger.sql) | 1 (0) | MOD-01 | chưa |
+| `GuestClass` | [GuestClass.sql](GuestClass.sql) | 3 (2) | MOD-01 | chưa |
+| `Unit` | [Unit.sql](Unit.sql) | 3 (2) | MOD-01 | chưa |
+| `BookingStatus` | [BookingStatus.sql](BookingStatus.sql) | 3 (2) | MOD-01 | chưa |
+| `AdvancedNote` | [AdvancedNote.sql](AdvancedNote.sql) | 3 (2) | MOD-01 | chưa |
+| `ComplaintCategory` | [ComplaintCategory.sql](ComplaintCategory.sql) | 3 (2) | MOD-01 | chưa |
+| `Payment` | [Payment.sql](Payment.sql) | 3 (2) | MOD-01 | chưa |
 
 <!-- Mỗi bảng một dòng, đúng định dạng (công cụ đọc bằng regex ở cột 1–2):
 | `Order` | [Order.sql](Order.sql) | 3 (2) | #1 Order | chưa |

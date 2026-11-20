@@ -5,6 +5,7 @@
 
 | Tên trong tài liệu | Tên trong mã | Cột dùng | Số giá trị | Đối chiếu |
 |---|---|---|---|---|
+| `EAdvancedNoteType` | `EAdvancedNoteType` | `AdvancedNote.Type` | 2 (cột cho phép trống) | — (chưa có mã) |
 
 <!-- Mỗi enum thêm một dòng ở bảng trên, ví dụ:
 | `EOrderStatus` | `EOrderStatus` | `Order.Status` | 4 | — (chưa có mã) |
@@ -13,4 +14,10 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 
 ## Chi tiết từng enum
 
-*(chưa có)*
+### `EAdvancedNoteType` — loại ghi chú nâng cao (MOD-01, BR-M01-026; `tinyint`, cột cho phép trống)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| (trống) | — | Chưa phân loại; MOD-02 hiển thị "Chưa phân loại" (BR-M02-054) |
+| 0 | `GuestFacing` | Khách thấy được (giai đoạn 1 chưa có màn hình cho khách) |
+| 1 | `InternalOnly` | Chỉ nhân viên thấy |
