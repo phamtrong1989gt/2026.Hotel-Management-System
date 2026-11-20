@@ -23,9 +23,9 @@
   "flow": {
     "_flow": "Cấu hình scripts/features/check-flow-keys.mjs (luật E: lưu đồ quy trình ↔ danh sách key). Điền CÙNG LÚC với tệp luồng. Mô tả từng khoá ở đầu công cụ. actors: [{ code: ô 'Tác nhân' ở bảng key, label: nhãn ở bảng đếm }]; states: mã trạng thái hồ sơ (rỗng = không kiểm bảng trạng thái); logEnum: tên enum nhật ký trong enums.md; permissionSource: thư mục mã có [AuthorizePermission] (null = chưa kiểm quyền trong mã).",
     "file": "16_NEW_BusinessFlow.md",
-    "actors": [],
-    "states": [],
-    "noRecordRow": null,
+    "actors": [{ "code": "LE_TAN", "label": "Lễ tân" }, { "code": "THU_NGAN", "label": "Thu ngân" }, { "code": "KE_TOAN", "label": "Kế toán" }, { "code": "QUAN_LY", "label": "Quản lý" }, { "code": "Hệ thống", "label": "Hệ thống" }, { "code": "QUAN_LY_KHO", "label": "Quản lý kho" }, { "code": "BUONG_PHONG", "label": "Buồng phòng" }, { "code": "QUAN_TRI", "label": "Quản trị viên" }],
+    "states": ["RR.Booked", "RR.Checkin", "RR.Checkout", "RR.Cancel", "RR.NoShow", "GD.DaGhi", "GD.DaHuy", "PT.DaGhi", "PT.DaDao", "NG.Mo", "CA.Mo", "CA.ChoDuyet", "CA.Dong", "KT.HieuLuc", "KT.ChoXacNhan", "KT.DaXacNhan", "KT.BiTuChoi", "KT.DaHuy", "HD.Draft", "HD.Signed", "HD.Issued", "HD.Cancelled", "HD.Adjusted", "HD.Replaced", "HD.Bo", "KB.ChuaDu", "KB.SanSang", "KB.DaXuat", "KB.Loi", "KB.DaKhaiBao", "KN.Mo", "KN.DangXuLy", "KN.DaXong", "SK.DaGhi", "KK.Nhap", "KK.ChoDuyet", "KK.DaGhi", "KK.TuChoi", "KK.Bo", "BP.Dirty", "BP.Cleaning", "BP.Clean", "BP.Inspected", "BP.DoNotDisturb", "KH.BinhThuong", "KH.AnDanh", "KH.DaGop", "KH.Bo", "TB.DaGhi", "KS.SuDung", "KP.HieuLuc", "KP.Dong"],
+    "noRecordRow": "Chưa có hồ sơ",
     "logEnum": null,
     "permissionSource": null,
     "permissionAttribute": "AuthorizePermission",

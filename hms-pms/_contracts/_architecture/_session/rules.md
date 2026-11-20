@@ -20,7 +20,7 @@
 |---|---|---|
 | B1 | Trước khi sinh một module, với MỖI bảng ở "Bảng liên quan": kiểm **entity**, **cấu hình EF**, **repository**, **`DbSet`** trong DbContext của module chủ, **đăng ký** trong module DI. | 💡 |
 | B2 | Chưa có ⇒ **TẠO** theo `sql-table`. Đã có ⇒ **DÙNG NGUYÊN**, không ghi đè, không sinh lại — để không ảnh hưởng tiến trình của module khác. | 💡 |
-| B3 | Các module cùng cấp **không dùng chung** controller, dịch vụ, DTO, màn hình — chỉ chung lớp entity + repository. Lý do: giao mỗi dev một module, không chờ nhau. | 💡 |
+| B3 | Các module cùng cấp **không dùng chung** controller, dịch vụ, DTO, màn hình — chỉ chung lớp entity + repository. Lý do: giao mỗi dev một module, không chờ nhau. **Ngoại lệ của dự án này ([A-08](decisions.md)):** các điểm hợp đồng liên module mà SRS đã khai (khung nhìn VW, lệnh CMD, cổng GATE, sự kiện EV — `hms-pms/doc/03_luong-xuyen-module.md` mục 3 và 6) là interface do module tầng thấp (chủ) công bố; module tầng cao gọi hoặc đăng ký qua DI; EV bất đồng bộ dùng outbox + job nền. Ngoài các điểm đó B3 giữ nguyên. | ✅ |
 | B4 | "Đã có chưa" kiểm theo **tên lớp + tên bảng trong cấu hình EF** (`ToTable`), không theo tên tệp. Cùng một bảng có hai entity ⇒ lỗi mô hình EF. Nên có một gate kiểm mọi entity có tệp bảng, không trùng bảng, cột / null / độ dài khớp. | 💡 |
 | B5 | Tệp nối chung (đăng ký module, mapping, DbContext, route FE, i18n, nhật ký tài liệu) mỗi module đều sửa ⇒ xung đột khi nhiều dev song song. **Chưa xác định cho dự án này** — xem [shared-files.md](shared-files.md); quyết định khi có từ hai dev trở lên. | ⚠ |
 
