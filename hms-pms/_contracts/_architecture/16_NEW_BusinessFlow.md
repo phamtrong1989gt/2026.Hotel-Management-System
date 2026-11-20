@@ -926,7 +926,7 @@ Mọi chức năng trong `features/` phải nằm **hoặc ở §3 hoặc ở đ
 | F-14-02 | QUAN_TRI | Quy tắc thông báo: xem, thêm, sửa, xoá, sao chép quy tắc chung, xem quy tắc có hiệu lực | Cấu hình |
 | F-14-03 | QUAN_TRI | Cấu hình nhà cung cấp gửi thông báo: thêm, sửa, xoá, kiểm tra kết nối, thiết lập theo khách sạn | Cấu hình |
 | F-14-06 | QUAN_LY | Cảnh báo vận hành nội bộ: xem, đánh dấu đã xem | Đọc; "đã xem" là cờ theo người dùng (A-18), không đổi trạng thái hồ sơ |
-| F-01-01 | QUAN_TRI | Quốc tịch: dùng `Nationality` của lõi, nội tệ `IsMainCurrency`, mã tiền tệ và tỷ giá; xem, thêm, sửa, ngừng / dùng lại | Danh mục dùng chung có cờ Sử dụng (A-18); không thêm cột `IsDomestic` (A-11, A-15) |
+| F-01-01 | QUAN_TRI | Quốc tịch: dùng `Nationality` của lõi (SSO đồng bộ về, A-58); **chỉ xem / tra cứu** trong PMS (mã, tên, đầu số điện thoại, mã tiền tệ, nội tệ `IsMainCurrency`); thêm, sửa, ngừng làm ở SSO | Danh mục hệ thống do SSO sở hữu (A-58); không thêm cột `IsDomestic` (A-11, A-15) |
 | F-01-02 | QUAN_TRI | Hạng khách: xem, thêm, sửa, ngừng / dùng lại | Danh mục dùng chung có cờ Sử dụng |
 | F-01-03 | QUAN_TRI | Đơn vị tính | Danh mục dùng chung có cờ Sử dụng |
 | F-01-04 | QUAN_TRI | Nguồn đặt phòng | Danh mục dùng chung có cờ Sử dụng |
@@ -1002,6 +1002,7 @@ Tài liệu thiết kế cũ (SRS `hms-pms/doc/`) lệch tệp này thì **khôn
 |---|---|---|---|
 | Mọi luồng khác (1…5, 7…13) | *(không có chỗ lệch về luồng hoặc trạng thái so với SRS)* | Chỉ khác ở **cách mô hình hoá của khung**: gộp tác nhân SRS vào 7 tác nhân + Hệ thống (A-16, A-25, A-40, A-46); trạng thái suy từ cờ khi SRS không có máy trạng thái (A-47, A-50, A-53); gom biến thể và nguồn kích hoạt vào một key | A-16…A-54 |
 | Luồng 6 — nhận biết khách trong nước (hạn khai báo CF-04, thẻ quá hạn M07-F05, báo cáo khách trong nước / nước ngoài) | SRS (XF-15 bước 1, VW-10, CF-04, BR-M01-032, 033, 037, 055) dùng cột `Nationality.IsDomestic`, đặt tay được cho nhiều quốc tịch | Quốc tịch có `IsMainCurrency` (nội tệ) của lõi — luôn đúng MỘT bản ghi; **không** thêm cột `IsDomestic` vào lõi; các luật bật / tắt cờ và cảnh báo khi tắt cờ ở BR-M01-032, 033 không áp dụng nguyên văn | A-15 |
+| Quốc tịch (F-01-01, MOD-01) | SRS (M01-F01, BR-M01-043…045, 051…053) mô tả quản lý đủ: thêm, sửa, ngừng, tỷ giá 4 chữ số lẻ, 31 dòng khởi tạo | PMS **chỉ xem / tra cứu**: `Nationality` do SSO đồng bộ về (chế độ Linked) và bị SSO ghi đè; `Exchange` là `decimal(15,0)`; không nạp quốc tịch ở PMS | A-58 (Q-50) |
 
 ## 7. Dùng tệp này khi xử lý tài liệu đặc tả
 
