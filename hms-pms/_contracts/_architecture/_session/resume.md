@@ -53,8 +53,9 @@
 Dev chốt Q-50…Q-52 → **A-58** (quốc tịch và đơn vị do SSO đồng bộ, không có `Nationality.sql`; F-01-01 chỉ xem), **A-59** (`CreatedUser int NOT NULL`, nạp = 0), **A-60** (thứ tự, quy ước bảng, collation `Vietnamese_100_CI_AS` ◐).
 - **MOD-01 xong, đã commit `94c6d77`** (dev duyệt): 7 tệp — `SeedLedger`, `GuestClass`, `Unit`, `BookingStatus`, `AdvancedNote`, `ComplaintCategory`, `Payment`; seed 16 dòng.
 - **MOD-02 xong, dev duyệt (A-62), đã commit:** 15 tệp — `Hotel`, `Zone`, `Floor`, `RoomType`, `Room`, `RoomBlock`, `RoomConnection`, `RoomAdvancedNote`, `ServiceType`, `Service`, `Product`, `ProductsService`, `TaxAndServiceCharge`, `HotelServiceBinding`, `Warehouse`; `_index.md` 22 dòng; `enums.md` thêm 8 enum (`EZoneType`, `EServiceNature`, `EPaymentKind`, `EBillType`, `ERoomBlockType`, `EHousekeepingStatus`, `ETaxServiceChargeType`, `EBindingCode`); `sql/schema.current.sql` sinh lại (22 bảng, 587 dòng, `--check` OK). **Chưa chạy SQL nơi nào.**
+- **Đợt nền tảng xong, dev duyệt (A-63), đã commit:** `CommandRequest`, `BatchOperation`, `BatchOperationItem`, `ContractVersion` (cột AI suy ra, A-63) + enum `EBatchStatus`, `EBatchItemResult`, `EProcessLogAction` (67 giá trị) và `flow.logEnum = EProcessLogAction`; script cài đặt 26 bảng, 652 dòng, `--check` OK. `EventOutbox`, `EventInbox` chưa viết (chờ lõi, A-55).
 - **Đã chốt:** **A-61** — đợt "nền tảng" ngay sau MOD-02 (`CommandRequest`, `BatchOperation`, `BatchOperationItem`, `ContractVersion`); `EventOutbox` và `EventInbox` chờ lõi (A-55). **A-62** — tám điểm MOD-02.
-- **Kế tiếp:** dev duyệt MOD-02 → (Q-53) đợt nền tảng → `enums.md` thêm **enum nhật ký quy trình** (các giá trị cột "Hành động nhật ký" của §3 như `CheckIn`, `PostService`…) rồi đặt `flow.logEnum` ở `_config.json` → **hỏi dev trước khi chạy** `scripts/sql-table/verify.ps1 -App PMS` (cần LocalDB; chưa được cho phép).
+- **Kế tiếp:** dev duyệt MOD-02 → **hỏi dev trước khi chạy** `scripts/sql-table/verify.ps1 -App PMS` (cần LocalDB; chưa được cho phép).
 
 ## Không đụng
 - `_bmad/**` (chỉ ghi `_bmad/_pending/` khi cần `_bmad` đổi), lõi khung (`PTCore.*`, `platform/**`), CSDL thật.

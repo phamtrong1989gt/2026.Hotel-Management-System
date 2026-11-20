@@ -29,6 +29,10 @@
 | `TaxAndServiceCharge` | [TaxAndServiceCharge.sql](TaxAndServiceCharge.sql) | 2 (1) | MOD-02 | chưa |
 | `HotelServiceBinding` | [HotelServiceBinding.sql](HotelServiceBinding.sql) | 2 (1) | MOD-02 | chưa |
 | `Warehouse` | [Warehouse.sql](Warehouse.sql) | 3 (2) | MOD-02 | chưa |
+| `CommandRequest` | [CommandRequest.sql](CommandRequest.sql) | 1 (0) | Nền tảng | chưa |
+| `BatchOperation` | [BatchOperation.sql](BatchOperation.sql) | 3 (2) | Nền tảng | chưa |
+| `BatchOperationItem` | [BatchOperationItem.sql](BatchOperationItem.sql) | 1 (0) | Nền tảng | chưa |
+| `ContractVersion` | [ContractVersion.sql](ContractVersion.sql) | 1 (0) | Nền tảng | chưa |
 
 <!-- Mỗi bảng một dòng, đúng định dạng (công cụ đọc bằng regex ở cột 1–2):
 | `Order` | [Order.sql](Order.sql) | 3 (2) | #1 Order | chưa |

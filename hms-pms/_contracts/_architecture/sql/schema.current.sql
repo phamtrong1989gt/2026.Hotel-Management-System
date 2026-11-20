@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 22 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 26 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -579,6 +579,71 @@ CREATE TABLE dbo.Warehouse (
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_Warehouse_HotelId_Code ON dbo.Warehouse (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_Warehouse_HotelId_Name ON dbo.Warehouse (HotelId, Name);
+
+-- CommandRequest — khoá chống lặp của lệnh ghi (DC-08, INV-19). Bảng NỀN TẢNG ứng dụng: không thuộc module nghiệp vụ, không công bố qua khung nhìn (A-61).
+-- Nguồn: doc/03_luong-xuyen-module.md (DC-08, mục 2.3 dòng "nền tảng ứng dụng"). SRS chỉ nêu: (HotelId, RequestId, kết quả) + cột phụ tuỳ chọn do MODULE CHỦ LỆNH khai (CR-01).
+-- ◐ Tên và kiểu cột dưới đây do AI suy ra từ DC-08 [CẦN XÁC NHẬN] (Q-55). Cột phụ của từng module (vd. ShiftId, CountedCash của lệnh Đóng ca ở MOD-10) THÊM SAU bằng script migration khi tới module đó (CR-01, chỉ thêm).
+-- Chỉ lưu kết quả Thành công và ERR-STATE; ERR-BUSY, ERR-DAY và mọi từ chối khác KHÔNG lưu, để gửi lại cùng RequestId vẫn chạy được (DC-08). Tra RequestId TRƯỚC khi so ExpectedDate / ExpectedStatus / ExpectedLogId hay lấy khoá độc quyền.
+-- Lệnh lô (DC-13): RequestId là của cả lô; lô con tự chia mang RequestId sinh xác định từ (RequestId của lần xác nhận, k).
+CREATE TABLE dbo.CommandRequest (
+    HotelId       int            NOT NULL,
+    RequestId     varchar(64)    NOT NULL, -- ◐ giao diện sinh một lần cho mỗi ý định thao tác; độ dài 64 chứa GUID và khoá sinh xác định của lô con
+    ResultCode    varchar(20)    NOT NULL, -- ◐ 'OK' (Thành công) | 'ERR-STATE'
+    ReasonCode    varchar(50)    NULL,     -- ◐ mã nguyên nhân của ERR-STATE (vd. EXPECTED_CASH_DOI, SO_DEM_KHAC_LAN_XEM)
+    ResultJson    nvarchar(max)  NULL,     -- ◐ kết quả cũ trả lại khi gửi lại cùng RequestId
+    IsUsed        bit            NOT NULL CONSTRAINT DF_CommandRequest_IsUsed DEFAULT (0), -- cờ đã dùng (vd. miễn đếm lại ở XF-12 bước 3)
+    CreatedDate   datetime2      NOT NULL,
+    CONSTRAINT PK_CommandRequest PRIMARY KEY CLUSTERED (HotelId, RequestId),
+    CONSTRAINT CK_CommandRequest_ResultCode CHECK (ResultCode IN ('OK', 'ERR-STATE'))
+);
+
+-- BatchOperation — lô thao tác hàng loạt (DC-13, SM-09, XF-26). Bảng NỀN TẢNG ứng dụng, không thuộc module nghiệp vụ (A-61).
+-- Nguồn: doc/03_luong-xuyen-module.md (DC-13, SM-09, EP-16). SRS nêu: trạng thái SM-09, RequestId của lô, ExpectedDate (trừ lô khách), AcknowledgedWarnings (cảnh báo mềm đã xác nhận), loại thao tác do module chủ đăng ký (EP-16).
+-- ◐ Tên và kiểu cột do AI suy ra [CẦN XÁC NHẬN] (Q-55). Thử lại dòng lỗi cập nhật CHÍNH lô này, không tạo lô mới (DC-13).
+CREATE TABLE dbo.BatchOperation (
+    BatchId               int            IDENTITY(1,1) NOT NULL,
+    HotelId               int            NOT NULL,
+    OperationType         varchar(50)    NOT NULL, -- ◐ loại thao tác: danh sách MỞ do module chủ khai (EP-16, chỉ thêm giá trị, CR-02)
+    Status                tinyint        NOT NULL, -- EBatchStatus (SM-09): 0 AwaitingConfirm, 1 Running, 2 Completed, 3 CompletedWithErrors, 4 StoppedByDayError
+    RequestId             varchar(64)    NULL,     -- mới sinh lúc xác nhận (SM-09: Chờ xác nhận -> Đang chạy); trống khi chưa xác nhận
+    ExpectedDate          date           NULL,     -- ngày hệ thống lúc xác nhận; trống ở lô khách (D75)
+    AcknowledgedWarnings  nvarchar(max)  NULL,     -- cảnh báo mềm đã được xác nhận
+    CreatedDate           datetime2      NOT NULL,
+    CreatedUser           int            NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate           datetime2      NULL,
+    UpdatedUser           int            NULL,
+    CONSTRAINT PK_BatchOperation PRIMARY KEY CLUSTERED (BatchId),
+    CONSTRAINT CK_BatchOperation_Status CHECK (Status BETWEEN 0 AND 4)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_BatchOperation_HotelId_RequestId ON dbo.BatchOperation (HotelId, RequestId) WHERE RequestId IS NOT NULL;
+CREATE NONCLUSTERED INDEX IX_BatchOperation_HotelId_Status ON dbo.BatchOperation (HotelId, Status);
+
+-- BatchOperationItem — một dòng của lô: một phòng-đơn, một phòng hoặc một khách (DC-13, SM-09). Bảng NỀN TẢNG ứng dụng (A-61).
+-- Nguồn: doc/03_luong-xuyen-module.md (DC-08: khoá con (BatchId, số thứ tự dòng của lô); DC-13; SM-09). Không dùng mã phòng-đơn / phòng / khách làm khoá con vì một lô ghi dịch vụ theo số phòng có thể có nhiều dòng cùng phòng-đơn (D91).
+-- ◐ Tên và kiểu cột do AI suy ra [CẦN XÁC NHẬN] (Q-55). Kết quả mới thay kết quả Lỗi của dòng khi Thử lại (DC-13).
+CREATE TABLE dbo.BatchOperationItem (
+    BatchId       int            NOT NULL,
+    ItemNo        int            NOT NULL, -- số thứ tự dòng trong lô (theo mã dòng tăng dần)
+    TargetId      bigint         NOT NULL, -- ◐ mã phòng-đơn, phòng hoặc khách tuỳ loại thao tác của lô
+    Result        tinyint        NOT NULL, -- ◐ EBatchItemResult: 0 NotProcessed (Chưa xử lý), 1 Processed (Đã xử lý), 2 Skipped (Bỏ qua), 3 Error (Lỗi)
+    ResultCode    varchar(50)    NULL,     -- mã lý do (Bỏ qua) hoặc mã lỗi (Lỗi, Chưa xử lý), vd. SO_DU_BILL, ERR-STATE, ERR-BUSY, ERR-DAY — danh sách mở do module chủ khai (SM-09)
+    CONSTRAINT PK_BatchOperationItem PRIMARY KEY CLUSTERED (BatchId, ItemNo),
+    CONSTRAINT CK_BatchOperationItem_Result CHECK (Result BETWEEN 0 AND 3)
+);
+
+-- ContractVersion — phiên bản hợp đồng luồng xuyên module mà dữ liệu đang chạy theo (CR-14). Bảng NỀN TẢNG ứng dụng (A-61).
+-- Nguồn: doc/03_luong-xuyen-module.md (mục 2.3 dòng "nền tảng ứng dụng"; CR-14; hợp đồng đang là 0.4.47). SRS không liệt kê cột.
+-- ◐ Tên và kiểu cột, và dòng khởi tạo, do AI suy ra [CẦN XÁC NHẬN] (Q-55). Mỗi lần nâng hợp đồng thêm MỘT dòng (lịch sử), dòng mới nhất là phiên bản hiện hành.
+CREATE TABLE dbo.ContractVersion (
+    Version       varchar(20)    NOT NULL, -- vd. 0.4.47
+    AppliedAt     datetime2      NOT NULL,
+    AppliedUser   int            NOT NULL, -- 0 = Hệ thống (A-59)
+    Note          nvarchar(500)  NULL,
+    CONSTRAINT PK_ContractVersion PRIMARY KEY CLUSTERED (Version)
+);
+
+-- Dữ liệu khởi tạo: cơ sở dữ liệu mới cài theo hợp đồng 0.4.47 (cơ sở dữ liệu mới bắt đầu trắng, không chuyển dữ liệu cũ).
+INSERT INTO dbo.ContractVersion (Version, AppliedAt, AppliedUser, Note) VALUES ('0.4.47', DATEADD(HOUR, 7, SYSUTCDATETIME()), 0, N'Cài mới theo hợp đồng luồng xuyên module 0.4.47');
 
 COMMIT TRANSACTION;
 GO
