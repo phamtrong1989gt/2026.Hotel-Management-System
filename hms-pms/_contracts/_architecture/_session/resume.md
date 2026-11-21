@@ -1,6 +1,6 @@
 # Resume — kiến trúc nghiệp vụ Property Management System
 
-> **Điểm vào khi mất phiên.** Chạy `node _bmad/tests/arch-session-tool.mjs brief --arch <thư mục _architecture>` (≈ 1K token) rồi đọc tệp này; KHÔNG đọc nguyên [decisions.md](decisions.md) (~150 KB): dùng `get A-45` / `find <từ>` / `open`, hoặc [decisions.index.md](decisions.index.md) (máy sinh). Luật: [rules.md](rules.md); quy ước đã chốt gom ở [conventions.md](conventions.md). Hướng dẫn từng bước: [huong-dan.md](huong-dan.md). Lịch sử cũ của tệp này: [log/2026-11-21_resume-cu-gd0-gd2.md](log/2026-11-21_resume-cu-gd0-gd2.md).
+> **Điểm vào khi mất phiên.** Chạy `node scripts/arch-session/arch-session-tool.mjs brief --app PMS (chạy ở thư mục DỰ ÁN hms)` (≈ 1K token) rồi đọc tệp này; KHÔNG đọc nguyên [decisions.md](decisions.md) (~150 KB): dùng `get A-45` / `find <từ>` / `open`, hoặc [decisions.index.md](decisions.index.md) (máy sinh). Luật: [rules.md](rules.md); quy ước đã chốt gom ở [conventions.md](conventions.md). Hướng dẫn từng bước: [huong-dan.md](huong-dan.md). Lịch sử cũ của tệp này: [log/2026-11-21_resume-cu-gd0-gd2.md](log/2026-11-21_resume-cu-gd0-gd2.md).
 > Cuối mỗi phiên: sửa đè "Tiến độ" và "Việc kế tiếp" (giữ tệp ≤ 8 KB; việc đã xong xoá khỏi đây, đã có ở `decisions.md`), chạy `arch-session-tool index` rồi `check`.
 
 ## Thông tin dự án (dev điền / sửa)

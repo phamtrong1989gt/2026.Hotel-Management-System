@@ -57,5 +57,5 @@ Dev review từng tệp, sửa quy tắc **ở tệp chức năng trước**, r�
 ## Lưu ý
 - `/bmad-create-architecture` và `/bmad-create-prd` **không** phải kiến trúc cả dự án: chúng là bí danh của `/analyst` và `/spec-prep` cho **một module**.
 - Mỗi phiên kết thúc bằng việc cập nhật [`resume.md`](resume.md) — điểm vào khi mất phiên. **Luôn bắt AI ghi quyết định vào `decisions.md`.**
-- **Mở phiên rẻ:** `node <lõi>/_bmad/tests/arch-session-tool.mjs brief --arch <_architecture>` in ≈ 1K token (việc kế tiếp, 5 quyết định mới nhất, câu hỏi mở). Cần chi tiết thì `get A-45`, `find <từ>`, `open`; quy ước đã chốt gom ở [conventions.md](conventions.md). Cuối phiên: `index` rồi `check`.
+- **Mở phiên rẻ:** `node scripts/arch-session/arch-session-tool.mjs brief --app PMS` (chạy ở thư mục DỰ ÁN `hms`) in ≈ 1K token (việc kế tiếp, 5 quyết định mới nhất, câu hỏi mở). Cần chi tiết thì `get A-45`, `find <từ>`, `open`; quy ước đã chốt gom ở [conventions.md](conventions.md). Cuối phiên: `index` rồi `check`.
 - `/arch-init` chỉ **thêm** tệp còn thiếu, không ghi đè; chạy lại không làm mất công việc đã làm.

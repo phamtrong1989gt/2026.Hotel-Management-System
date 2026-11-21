@@ -5,6 +5,8 @@
   "routePrefix": "api/main",
   "uiProposal": "warn",
   "_uiProposal": "Mức báo của check-features khi chức năng có giao diện mà dòng đầu mục Giao diện chưa có nhãn [AI đề xuất / [dev duyệt, hoặc prompt thiếu danh mục màn hình (luật D8, D9): warn (mặc định) | error | off.",
+  "featureChecks": { "C1": "warn", "C2": "warn", "C3": "warn", "C4": "warn", "exempt": { "F-02-01": ["C1"] }, "waitIgnore": ["\\[chờ A-\\d+"] },
+  "_featureChecks": "Bốn phép kiểm nhất quán của check-features (chỉ CẢNH BÁO): C1 bảng dùng mà chưa khai ở tables:, C2 bảng khai mà Tác động bảng không nhắc, C3 nhãn chờ đã cũ, C4 cột không có trong DDL. exempt: F-02-01 miễn C1 CÓ CHỦ ĐÍCH (A-77 mục C7: tables: chỉ khai bảng trực tiếp; mục Tác động bảng nhắc thêm các bảng đếm tham chiếu DC-12).",
   "installScriptName": "schema.current.sql",
   "baselineScript": null,
   "_baselineScript": "Đường dẫn (từ _architecture) tới script GỐC tạo bảng đã chạy ở môi trường thật, nếu có. null = dự án mới: verify.ps1 bỏ CSDL A, chỉ so tệp bảng với script cài đặt sinh ra. Có giá trị thì thêm các script sửa vào scripts/sql-table/migrations.txt.",
