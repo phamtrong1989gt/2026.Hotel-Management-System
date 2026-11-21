@@ -43,7 +43,7 @@ export function relDirs(from, tos, pathApi = path) {
 /**
  * Hàm làm gì: đọc nguồn chuẩn ở lõi — mọi lệnh `.claude/commands/*.md` (nội dung thô) và khối `hooks` của `.claude/settings.json`.
  * @param {string} coreRoot Gốc lõi nền tảng.
- * @returns {{commands: Map<string, Buffer>, hooks: object}} Bảng tên tệp → nội dung; khối hooks. Ném lỗi nếu thiếu thư mục lệnh hoặc settings không phải JSON.
+ * @returns {{commands: Map<string, Buffer>, hooks: object, agents: Map<string, Buffer>}} Bảng tên tệp → nội dung; khối hooks; bảng agent `pt-agent-*.md` ở `.claude/agents` của lõi (không có thư mục ⇒ rỗng, KHÔNG lỗi). Ném lỗi nếu thiếu thư mục lệnh hoặc settings không phải JSON.
  */
 export function loadSource(coreRoot) {
   const dir = path.join(coreRoot, '.claude', 'commands');
@@ -52,7 +52,11 @@ export function loadSource(coreRoot) {
   for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.md')).sort()) commands.set(f, fs.readFileSync(path.join(dir, f)));
   const settingsFile = path.join(coreRoot, '.claude', 'settings.json');
   const hooks = fs.existsSync(settingsFile) ? (JSON.parse(fs.readFileSync(settingsFile, 'utf8')).hooks ?? {}) : {};
-  return { commands, hooks };
+  // Agent chuyên biệt của lõi (chuẩn `_bmad/custom/agents-standard.md`): chỉ tệp `pt-agent-*.md`; agent riêng của máy / dự án khác tên được để yên.
+  const agentDir = path.join(coreRoot, '.claude', 'agents');
+  const agents = new Map();
+  if (fs.existsSync(agentDir)) for (const f of fs.readdirSync(agentDir).filter((n) => n.startsWith('pt-agent-') && n.endsWith('.md')).sort()) agents.set(f, fs.readFileSync(path.join(agentDir, f)));
+  return { commands, hooks, agents };
 }
 
 /**
@@ -141,6 +145,7 @@ export function plan(ctx, opt = {}) {
   if (groupOn) all.push({ name: path.basename(ctx.groupRoot), root: ctx.groupRoot, group: true, groupIsRepo: Boolean(ctx.groupIsRepo) });
   const files = [];
   const commandDirs = [];
+  const agentDirs = [];
   for (const t of all) {
     const others = [ctx.coreRoot, ctx.projectRoot, ...ctx.apps.map((a) => a.root)].filter((r) => path.resolve(r) !== path.resolve(t.root));
     // Thư mục chứa: chỉ cần lõi (dự án + phần mềm nằm ngay dưới nó). Repo phần mềm: lõi + dự án. Dự án: thêm mọi phần mềm.
@@ -149,8 +154,10 @@ export function plan(ctx, opt = {}) {
     files.push({ abs: path.join(t.root, 'CLAUDE.md'), content: renderClaudeMd(t, ctx) });
     for (const [name, buf] of src.commands) files.push({ abs: path.join(t.root, '.claude', 'commands', name), content: buf });
     commandDirs.push({ dir: path.join(t.root, '.claude', 'commands'), names: new Set(src.commands.keys()) });
+    for (const [name, buf] of src.agents) files.push({ abs: path.join(t.root, '.claude', 'agents', name), content: buf });
+    agentDirs.push({ dir: path.join(t.root, '.claude', 'agents'), names: new Set(src.agents.keys()) });
   }
-  return { targets: all, files, commandDirs, skippedGroup: sharedWith.length ? { root: ctx.groupRoot, others: sharedWith } : undefined };
+  return { targets: all, files, commandDirs, agentDirs, skippedGroup: sharedWith.length ? { root: ctx.groupRoot, others: sharedWith } : undefined };
 }
 
 /**
@@ -185,6 +192,11 @@ export function check(p) {
     if (!fs.existsSync(c.dir)) continue;
     for (const n of fs.readdirSync(c.dir).filter((x) => x.endsWith('.md'))) if (!c.names.has(n)) problems.push(`thừa (lõi không có): ${path.join(c.dir, n)}`);
   }
+  // Agent: chỉ canh tệp `pt-agent-*.md` (agent riêng của máy / dự án khác tên không bị báo, không bị xoá).
+  for (const c of p.agentDirs ?? []) {
+    if (!fs.existsSync(c.dir)) continue;
+    for (const n of fs.readdirSync(c.dir).filter((x) => x.startsWith('pt-agent-') && x.endsWith('.md'))) if (!c.names.has(n)) problems.push(`thừa (lõi không có agent này): ${path.join(c.dir, n)}`);
+  }
   return problems;
 }
 
@@ -207,6 +219,10 @@ export function write(p, opt = {}) {
     for (const c of p.commandDirs) {
       if (!fs.existsSync(c.dir)) continue;
       for (const n of fs.readdirSync(c.dir).filter((x) => x.endsWith('.md') && !c.names.has(x))) { fs.rmSync(path.join(c.dir, n)); pruned++; }
+    }
+    for (const c of p.agentDirs ?? []) {
+      if (!fs.existsSync(c.dir)) continue;
+      for (const n of fs.readdirSync(c.dir).filter((x) => x.startsWith('pt-agent-') && x.endsWith('.md') && !c.names.has(x))) { fs.rmSync(path.join(c.dir, n)); pruned++; }
     }
   }
   return { written, pruned };
@@ -294,6 +310,24 @@ export function selftest() {
     fs.writeFileSync(path.join(a1, '.claude', 'commands', 'la.md'), 'thừa\n');
     ok('CA PHÁ: lệnh thừa ⇒ báo thừa, --write KHÔNG xoá', check(p).some((x) => x.startsWith('thừa')) && (write(p), fs.existsSync(path.join(a1, '.claude', 'commands', 'la.md'))));
     ok('--prune xoá lệnh thừa', write(p, { prune: true }).pruned === 1 && check(p).length === 0);
+
+    // --- Agent chuyên biệt `pt-agent-*` (chuẩn _bmad/custom/agents-standard.md): chép, canh thừa, prune; agent khác tên được để yên.
+    fs.mkdirSync(path.join(core, '.claude', 'agents'), { recursive: true });
+    fs.writeFileSync(path.join(core, '.claude', 'agents', 'pt-agent-dev-x.md'), '---\nname: pt-agent-dev-x\n---\nx\n');
+    fs.writeFileSync(path.join(core, '.claude', 'agents', 'khac.md'), 'không phải pt-agent: không chép\n');
+    const pa = plan(ctx);
+    ok('agent: chưa ghi ⇒ báo thiếu pt-agent-dev-x ở từng thư mục đích', check(pa).filter((x) => x.startsWith('thiếu:') && x.includes('pt-agent-dev-x.md')).length === 3);
+    ok('agent: --write chép đủ, chỉ chép pt-agent-*.md', write(pa).written > 0 && check(pa).length === 0 && fs.existsSync(path.join(a1, '.claude', 'agents', 'pt-agent-dev-x.md')) && !fs.existsSync(path.join(a1, '.claude', 'agents', 'khac.md')));
+    fs.writeFileSync(path.join(a1, '.claude', 'agents', 'pt-agent-dev-x.md'), 'sửa tay\n');
+    ok('CA PHÁ: sửa tay agent ở bản sao ⇒ báo lệch', check(pa).some((x) => x.startsWith('lệch so với lõi:') && x.includes('pt-agent-dev-x.md')));
+    write(pa);
+    fs.writeFileSync(path.join(a1, '.claude', 'agents', 'pt-agent-dev-thua.md'), 'thừa\n');
+    fs.writeFileSync(path.join(a1, '.claude', 'agents', 'rieng-cua-may.md'), 'agent riêng của máy\n');
+    ok('CA PHÁ: pt-agent thừa ⇒ báo thừa; agent riêng của máy KHÔNG bị báo', check(pa).some((x) => x.startsWith('thừa (lõi không có agent này)') && x.includes('pt-agent-dev-thua.md')) && !check(pa).some((x) => x.includes('rieng-cua-may')));
+    ok('--prune xoá pt-agent thừa, giữ agent riêng của máy', write(pa, { prune: true }).pruned === 1 && fs.existsSync(path.join(a1, '.claude', 'agents', 'rieng-cua-may.md')) && check(pa).length === 0);
+    fs.rmSync(path.join(core, '.claude', 'agents'), { recursive: true });
+    for (const d of [proj, a1, a2]) fs.rmSync(path.join(d, '.claude', 'agents'), { recursive: true, force: true });
+    ok('lõi không có thư mục agents ⇒ plan vẫn chạy, không đòi agent nào', plan(ctx).files.every((f) => !f.abs.includes(`${path.sep}agents${path.sep}`)) && check(plan(ctx)).length === 0);
     fs.rmSync(path.join(a1, '.claude', 'settings.json'));
     ok('CA PHÁ: thiếu settings.json ⇒ báo thiếu', check(p).some((x) => x.startsWith('thiếu:') && x.includes('settings.json')));
     fs.rmSync(path.join(core, '.claude', 'commands'), { recursive: true });
