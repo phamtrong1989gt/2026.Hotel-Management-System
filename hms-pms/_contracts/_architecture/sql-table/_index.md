@@ -46,6 +46,21 @@
 | `TimeSystem` | [TimeSystem.sql](TimeSystem.sql) | 2 (1) | MOD-11 | chưa |
 | `NightAuditLog` | [NightAuditLog.sql](NightAuditLog.sql) | 3 (2) | MOD-11 | chưa |
 | `NightAuditAvailability` | [NightAuditAvailability.sql](NightAuditAvailability.sql) | 2 (1) | MOD-11 | chưa |
+| `Reservation` | [Reservation.sql](Reservation.sql) | 10 (9) | MOD-06 | chưa |
+| `ReservationRoom` | [ReservationRoom.sql](ReservationRoom.sql) | 6 (5) | MOD-06 | chưa |
+| `ReservationRoomPrice` | [ReservationRoomPrice.sql](ReservationRoomPrice.sql) | 4 (3) | MOD-06 | chưa |
+| `RoomMoveHistory` | [RoomMoveHistory.sql](RoomMoveHistory.sql) | 6 (5) | MOD-06 | chưa |
+| `ReservationRoomCustomer` | [ReservationRoomCustomer.sql](ReservationRoomCustomer.sql) | 3 (2) | MOD-06 | chưa |
+| `StayDeclaration` | [StayDeclaration.sql](StayDeclaration.sql) | 9 (8) | MOD-07 | chưa |
+| `StayDeclarationHistory` | [StayDeclarationHistory.sql](StayDeclarationHistory.sql) | 2 (1) | MOD-07 | chưa |
+| `StayDeclarationExport` | [StayDeclarationExport.sql](StayDeclarationExport.sql) | 2 (1) | MOD-07 | chưa |
+| `StayDeclarationSetting` | [StayDeclarationSetting.sql](StayDeclarationSetting.sql) | 2 (1) | MOD-07 | chưa |
+| `Transaction` | [Transaction.sql](Transaction.sql) | 10 (9) | MOD-08 | chưa |
+| `TransactionItem` | [TransactionItem.sql](TransactionItem.sql) | 4 (3) | MOD-08 | chưa |
+| `FolioPageInfo` | [FolioPageInfo.sql](FolioPageInfo.sql) | 2 (1) | MOD-08 | chưa |
+| `FolioSetting` | [FolioSetting.sql](FolioSetting.sql) | 2 (1) | MOD-08 | chưa |
+| `PartnerReceipt` | [PartnerReceipt.sql](PartnerReceipt.sql) | 5 (4) | MOD-08 | chưa |
+| `PartnerReceiptAllocation` | [PartnerReceiptAllocation.sql](PartnerReceiptAllocation.sql) | 3 (2) | MOD-08 | chưa |
 
 <!-- Mỗi bảng một dòng, đúng định dạng (công cụ đọc bằng regex ở cột 1–2):
 | `Order` | [Order.sql](Order.sql) | 3 (2) | #1 Order | chưa |

@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 39 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 54 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -976,6 +976,538 @@ CREATE TABLE dbo.NightAuditAvailability (
     CONSTRAINT CK_NightAuditAvailability_AvailableRooms CHECK (AvailableRooms >= 0)
 );
 CREATE NONCLUSTERED INDEX IX_NightAuditAvailability_RoomTypeId ON dbo.NightAuditAvailability (RoomTypeId);
+
+-- Reservation — Đơn đặt phòng: phần đầu của đơn (người đặt, đối tác, nhóm nguồn khách, hình thức thanh toán, tạm giữ) (MOD-06, M06-F02; sửa ở F04, ẩn danh người đặt ở F09). Gồm nhiều phòng-đơn (ReservationRoom).
+-- Nguồn: doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md và 04_F02_*.md, 04_F04_*.md (bảng Trường dữ liệu); hợp đồng DC-06, INV-30, mục 2.3. Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: EReservationRoomStatus, ERentalType (enums.md).
+-- Duy nhất: BookingReference toàn hệ thống (DC-06); (HotelId, OnlineCode) khi OnlineCode khác trống (INV-30, BR-M06-170) — chỉ mục LỌC theo SRS (ngoại lệ có chủ đích của quy ước "không lọc" ở A-60, như RoomBlock). KHÔNG có thao tác xoá (BR-M06-005) nên KHÔNG có cột Status kiểu bit.
+-- Status KHÔNG phải cờ sử dụng: là trạng thái của đơn, luôn bằng hàm của các phòng-đơn (BR-M06-004, INV-11), cùng enum với ReservationRoom.Status (BR-M06-003). Chỉ HotelId, PartnerId, PartnerGroupId, OrdererCustomerId trỏ tới bản ghi cùng khách sạn (INV-37): máy chủ kiểm, không khoá ngoại.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-06): DEFAULT (1) của Status; PaymentId cho trống; IsBreakfast (cột của đơn theo bảng Trường F02/F04, 05_du-lieu.md không liệt kê); CK_Reservation_OrdererFullName, CK_Reservation_OnlineCode, CK_Reservation_HoldUntil; chỉ mục thường IX_Reservation_*.
+CREATE TABLE dbo.Reservation (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M06-002)
+    BookingReference              nvarchar(20)    NOT NULL, -- mã đặt phòng BK-<năm>-<số 5 chữ số>, máy chủ cấp, duy nhất toàn hệ thống, mã mờ không ai phân tích (DC-06, BR-M06-028)
+    Status                        tinyint         NOT NULL CONSTRAINT DF_Reservation_Status DEFAULT (1), -- EReservationRoomStatus: 0 NoShow, 1 Booked, 2 Cancel, 3 Checkin, 4 Checkout; hàm của các phòng-đơn (BR-M06-004); ◐ DEFAULT 1 vì đơn mới luôn là Booked
+    PartnerId                     int             NOT NULL, -- đối tác (MOD-03), cùng HotelId (INV-37); đổi chỉ qua M06-F04-CHANGE_PARTNER (BR-M06-118)
+    PartnerGroupId                int             NOT NULL, -- nhóm nguồn khách (MOD-03), cùng HotelId (INV-37); áp giá cho toàn đơn; đổi chỉ qua M06-F04-CHANGE_PRICE_GROUP (BR-M06-053)
+    PaymentId                     int             NULL,     -- hình thức thanh toán dự kiến, nhãn tham khảo (MOD-01, D15, BR-M06-033); bắt buộc khi tạo ở form, trống với dữ liệu nhập từ nguồn khác (mục 2.3 hợp đồng) ◐
+    BookingStatusId               int             NULL,     -- nguồn đặt phòng (MOD-01), nhãn tham khảo, không phải trạng thái đơn (BR-M06-033, OQ-M06-004)
+    OrdererCustomerId             int             NULL,     -- khách người đặt (MOD-03), cùng HotelId (INV-37); giữ nguyên khi ẩn danh hoá, đổi khi nhận EV-30 (BR-M06-105, BR-M06-127)
+    OrdererFullName               nvarchar(100)   NOT NULL, -- họ tên người đặt; bị ghi đè bằng hằng "ĐÃ ẨN DANH" khi nhận EV-24 (BR-M06-105)
+    OrdererPhone                  nvarchar(20)    NULL,     -- lưu nguyên văn; "ít nhất một trong điện thoại và email" kiểm ở lệnh, không ở cột (D88, BR-M06-185, BR-M06-186); trống khi ẩn danh hoá
+    OrdererEmail                  nvarchar(100)   NULL,     -- như OrdererPhone
+    IsVisitors                    bit             NOT NULL CONSTRAINT DF_Reservation_IsVisitors DEFAULT (0), -- true là khách đoàn, ưu tiên phòng thông nhau khi xếp phòng
+    BookingName                   nvarchar(100)   NULL,     -- tên đoàn hoặc sự kiện
+    ColorVisitors                 nvarchar(20)    NULL,     -- màu hiển thị lịch, không phải dữ liệu nghiệp vụ
+    OnlineCode                    nvarchar(100)   NULL,     -- mã đặt phòng bên ngoài / ChannelOrderCode của CMD-08; cắt khoảng trắng đầu cuối, rỗng thì lưu NULL (BR-M06-170, BR-M06-171)
+    RentalType                    tinyint         NOT NULL, -- ERentalType: 0 Day (theo ngày), 1 Hour (theo giờ); đổi chỉ giờ sang ngày, một chiều, qua M06-F04-CHANGE_RENTAL_TYPE (BR-M06-120)
+    AutoMoveToMain                bit             NOT NULL CONSTRAINT DF_Reservation_AutoMoveToMain DEFAULT (0), -- true: mọi ghi tiền của đơn điền sẵn sổ quỹ chung; false: Folio của phòng-đơn (DC-17, BR-M06-116)
+    IsHold                        bit             NOT NULL CONSTRAINT DF_Reservation_IsHold DEFAULT (0), -- tạm giữ phòng (D93): vẫn giữ phòng như Booked nhưng bị chặn Check-in tới khi Xác nhận đặt phòng; chỉ bật được lúc tạo đơn (BR-M06-227)
+    HoldUntil                     datetime2       NULL,     -- hạn nhắc quá hạn của đơn tạm giữ, giờ UTC+7, không tự nhả phòng; chỉ có nghĩa khi IsHold = 1, bỏ cờ thì xoá (BR-M06-227)
+    IsBreakfast                   bit             NOT NULL CONSTRAINT DF_Reservation_IsBreakfast DEFAULT (0), -- ◐ có bữa sáng của đơn; sao sang ReservationRoom.IsBreakfast khi tạo hoặc thêm phòng (BR-M06-029)
+    Note                          nvarchar(2000)  NULL,
+    CreatedDate                   datetime2       NOT NULL, -- ghi một lần lúc tạo đơn; công bố qua VW-04 (BR-M06-177)
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59), vd. đơn do CMD-08 của kênh bán tạo
+    UpdatedDate                   datetime2       NULL,     -- cũng là mốc chống sửa đồng thời ExpectedUpdatedDate (BR-M06-206)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_Reservation PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_Reservation_Status CHECK (Status IN (0, 1, 2, 3, 4)),
+    CONSTRAINT CK_Reservation_RentalType CHECK (RentalType IN (0, 1)),
+    CONSTRAINT CK_Reservation_OrdererFullName CHECK (LEN(OrdererFullName) > 0 AND OrdererFullName = LTRIM(RTRIM(OrdererFullName))), -- ◐ lưới an toàn của BR-M06-021 (họ tên người đặt có giá trị)
+    CONSTRAINT CK_Reservation_OnlineCode CHECK (OnlineCode IS NULL OR (LEN(OnlineCode) > 0 AND OnlineCode = LTRIM(RTRIM(OnlineCode)))), -- ◐ "trống" luôn là NULL, để chỉ mục duy nhất lọc đúng (BR-M06-170)
+    CONSTRAINT CK_Reservation_HoldUntil CHECK (HoldUntil IS NULL OR IsHold = 1) -- ◐ bỏ cờ IsHold thì xoá HoldUntil (BR-M06-227)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Reservation_BookingReference ON dbo.Reservation (BookingReference); -- duy nhất toàn hệ thống (DC-06); tìm đơn theo mã đặt phòng (BR-M06-014)
+CREATE UNIQUE NONCLUSTERED INDEX UX_Reservation_HotelId_OnlineCode ON dbo.Reservation (HotelId, OnlineCode) WHERE OnlineCode IS NOT NULL; -- chốt cuối INV-30 / BR-M06-170: mỗi mã đơn kênh tối đa một đơn trong khách sạn; so hoa thường theo collation CSDL (_config.json); nhiều đơn OnlineCode trống là bình thường
+CREATE NONCLUSTERED INDEX IX_Reservation_HotelId_Status ON dbo.Reservation (HotelId, Status); -- ◐ danh sách đơn theo trạng thái, VW-04 (BR-M06-014)
+CREATE NONCLUSTERED INDEX IX_Reservation_HotelId_CreatedDate ON dbo.Reservation (HotelId, CreatedDate); -- ◐ lọc VW-04 theo khoảng ngày tạo đơn (BR-M06-177)
+CREATE NONCLUSTERED INDEX IX_Reservation_PartnerId ON dbo.Reservation (PartnerId); -- ◐ đếm tham chiếu khi xoá hoặc ngừng đối tác (MOD-03, DC-12) và bộ lọc Đối tác (BR-M06-014)
+CREATE NONCLUSTERED INDEX IX_Reservation_PartnerGroupId ON dbo.Reservation (PartnerGroupId); -- ◐ đếm tham chiếu nhóm nguồn khách (MOD-03, DC-12)
+CREATE NONCLUSTERED INDEX IX_Reservation_PaymentId ON dbo.Reservation (PaymentId); -- ◐ đếm tham chiếu hình thức thanh toán (MOD-01, DC-12)
+CREATE NONCLUSTERED INDEX IX_Reservation_BookingStatusId ON dbo.Reservation (BookingStatusId); -- ◐ đếm tham chiếu nguồn đặt phòng (MOD-01, DC-12)
+CREATE NONCLUSTERED INDEX IX_Reservation_OrdererCustomerId ON dbo.Reservation (OrdererCustomerId); -- ◐ đếm tham chiếu khách (MOD-03, DC-12) và bộ xử lý EV-24, EV-30 tìm đơn theo mã khách (BR-M06-105, BR-M06-127)
+
+-- ReservationRoom — Phòng-đơn: một dòng cho MỖI phòng trong đơn; ĐỐI TƯỢNG GIỮ TRẠNG THÁI của luồng 1 (RR.Booked, RR.Checkin, RR.Checkout, RR.Cancel, RR.NoShow; K01–K12) (MOD-06, M06-F02; xếp phòng F03, sửa F04, Check-in F05, Đổi phòng F06, Check-out F07, Huỷ / NoShow F08, hoàn tác F10, F14, F15).
+-- Nguồn: doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md và 04_F02_*.md, 04_F04_*.md, 04_F05_*.md, 04_F07_*.md (bảng Trường dữ liệu); hợp đồng mục 2.3, INV-15, GAP-46. Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: EReservationRoomStatus, ERentalType (enums.md).
+-- Duy nhất: một phòng tối đa MỘT phòng-đơn Checkin (BR-M06-163, INV-15) — chỉ mục duy nhất LỌC theo Status = 3, ngoại lệ có chủ đích của quy ước "không lọc" ở A-60 (SRS đòi rõ, như RoomBlock). Phần còn lại của INV-15 (hai phòng-đơn Booked / Checkin cùng RoomId không giao khoảng chiếm) KHÔNG biểu diễn được ở DB: máy chủ khoá Room và kiểm (BR-M06-165).
+-- Nights, GuestCount, họ tên khách đại diện, số dư Folio là cột TÍNH RA, không lưu (F04, OQ-M06-041). ExpectedStatus, ExpectedRoomId, ExpectedDate, ExpectedUpdatedDate, RequestId, các Reason là tham số lệnh, không phải cột (BR-M06-206; RequestId lưu ở bảng khoá chống lặp của nền tảng). Không có thao tác xoá (BR-M06-005).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-06): DEFAULT (1) của Status; StdCheckInTime / StdCheckOutTime kiểu time(0); CK_ReservationRoom_Dates, CK_ReservationRoom_RoomId_Checkin; chỉ mục thường IX_ReservationRoom_*.
+CREATE TABLE dbo.ReservationRoom (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    ReservationId                 int             NOT NULL, -- đơn cha; HotelId kế thừa của đơn (BR-M06-002)
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến, chép từ đơn lúc ghi (BR-M06-002); RoomTypeId và RoomId phải cùng HotelId (BR-M06-001): máy chủ kiểm
+    RoomTypeId                    int             NOT NULL, -- loại phòng (MOD-02); đổi qua Đổi phòng (Checkin, F06) và M06-F04-CHANGE_ROOM_TYPE (Booked, BR-M06-052)
+    RoomId                        int             NULL,     -- phòng (MOD-02); trống tới khi xếp phòng; chỉ đổi qua gán phòng (Booked, F03) và Đổi phòng (Checkin, F06) (INV-06); PHẢI có trước Check-in (BR-M06-061)
+    Status                        tinyint         NOT NULL CONSTRAINT DF_ReservationRoom_Status DEFAULT (1), -- EReservationRoomStatus: 0 NoShow, 1 Booked, 2 Cancel, 3 Checkin, 4 Checkout (BR-M06-003); phòng-đơn mới luôn là Booked; ◐ DEFAULT theo "mặc định 1" của F02
+    RentalType                    tinyint         NOT NULL, -- ERentalType: 0 Day (theo ngày), 1 Hour (theo giờ); bằng RentalType của đơn (F04)
+    CheckInTime                   datetime2       NOT NULL, -- ngày giờ nhận dự kiến (Booked: không nhỏ hơn ngày hệ thống khi đổi, BR-M06-048); dữ liệu cũ dùng làm giờ nhận thực khi ActualCheckInTime trống
+    CheckOutTime                  datetime2       NOT NULL, -- ngày giờ trả (dự kiến, cắt lại khi rời sớm hoặc ra trong ngày nhận phòng, BR-M06-159, BR-M06-179); ngày trả sau ngày nhận, riêng 0 đêm thì bằng ngày nhận (BR-M06-023, BR-M06-179)
+    Adults                        int             NOT NULL, -- số khách người lớn mỗi phòng, 0 đến 100 (BR-M06-036, BR-M06-060); mặc định theo RoomType.GuestNumber do máy chủ điền
+    Childrens                     int             NOT NULL CONSTRAINT DF_ReservationRoom_Childrens DEFAULT (0), -- trẻ em, 0 đến 100
+    Babies                        int             NOT NULL CONSTRAINT DF_ReservationRoom_Babies DEFAULT (0), -- em bé, 0 đến 100
+    IsBreakfast                   bit             NOT NULL CONSTRAINT DF_ReservationRoom_IsBreakfast DEFAULT (0), -- có bữa sáng; theo đơn khi thêm phòng (BR-M06-060)
+    Note                          nvarchar(1000)  NULL,     -- 1000 ký tự theo từ điển dữ liệu (OQ-M06-018 còn mở: giao diện cũ cho 2000)
+    IsDefaultPrice                bit             NOT NULL CONSTRAINT DF_ReservationRoom_IsDefaultPrice DEFAULT (1), -- true: giá lấy từ bảng giá; false: giá thủ công (nghĩa theo hợp đồng, OQ-M06-001 đã đóng)
+    Price                         decimal(15,2)   NOT NULL CONSTRAINT DF_ReservationRoom_Price DEFAULT (0), -- VND, số nguyên đồng 0..9,999,999,999,999, LUÔN đã gồm thuế phí (BR-M06-204); chỉ là giá nhập MỘT giá cho mọi đêm khi IsDefaultPrice = 0, KHÔNG phải giá chốt (giá chốt từng đêm ở bảng dòng giá); nhập theo từng đêm thì để 0 (BR-M06-027, BR-M06-054)
+    ActualCheckInTime             datetime2       NULL,     -- giờ vào thực UTC+7, ghi khi Check-in; trống = chưa xảy ra; xoá khi hoàn tác Check-in (BR-M06-068, BR-M06-110); sửa chỉ qua M06-F04-EDIT_ACTUAL_CHECKIN (BR-M06-121)
+    ActualCheckOutTime            datetime2       NULL,     -- giờ rời thực UTC+7, ghi khi Check-out; trống = chưa xảy ra; xoá khi hoàn tác Check-out (BR-M06-124, BR-M06-148)
+    StdCheckInTime                time(0)         NULL,     -- giờ chuẩn nhận phòng của khách sạn sao vào phòng-đơn lúc tạo (CF-07); trống = dùng giờ chuẩn hiện hành (CR-14); ◐ time(0): chỉ giờ phút như Hotel.SettingCheckInTime
+    StdCheckOutTime               time(0)         NULL,     -- giờ chuẩn trả phòng, như StdCheckInTime
+    StatusDateSystem              date            NULL,     -- ngày hệ thống lúc Status đổi lần gần nhất (Check-in, Check-out, Huỷ, NoShow, ba hoàn tác); Đổi phòng KHÔNG ghi; trống = chưa đổi lần nào (BR-M06-012, GAP-06)
+    PrevStatusDateSystem          date            NULL,     -- giá trị cũ của StatusDateSystem ngay trước lần đổi, để hoàn tác khôi phục rồi về trống (BR-M06-012, GAP-43)
+    StatusChangedAt               datetime2       NULL,     -- thời điểm UTC+7 Status đổi gần nhất, ghi cùng StatusDateSystem; hoàn tác Check-in đặt về trống; dùng cho thời hạn CF-48 (BR-M06-012, BR-M06-234, D93; OQ-M06-079 còn mở)
+    CheckInUndoCount              int             NOT NULL CONSTRAINT DF_ReservationRoom_CheckInUndoCount DEFAULT (0), -- số lần hoàn tác Check-in, tăng 1 mỗi lần (BR-M06-110)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- cũng là mốc chống sửa đồng thời; mọi lệnh đổi trạng thái / phòng ghi UpdatedUser và UpdatedDate để MOD-08 lấy ActorUser, ActedAt qua VW-03 (BR-M06-162, BR-M06-206)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_ReservationRoom PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ReservationRoom_Status CHECK (Status IN (0, 1, 2, 3, 4)),
+    CONSTRAINT CK_ReservationRoom_RentalType CHECK (RentalType IN (0, 1)),
+    CONSTRAINT CK_ReservationRoom_Adults CHECK (Adults BETWEEN 0 AND 100),
+    CONSTRAINT CK_ReservationRoom_Childrens CHECK (Childrens BETWEEN 0 AND 100),
+    CONSTRAINT CK_ReservationRoom_Babies CHECK (Babies BETWEEN 0 AND 100),
+    CONSTRAINT CK_ReservationRoom_Price CHECK (Price BETWEEN 0 AND 9999999999999 AND Price = FLOOR(Price)), -- số nguyên đồng (DC-11, BR-M06-027)
+    CONSTRAINT CK_ReservationRoom_CheckInUndoCount CHECK (CheckInUndoCount >= 0),
+    CONSTRAINT CK_ReservationRoom_Dates CHECK (CAST(CheckOutTime AS date) >= CAST(CheckInTime AS date)), -- ◐ chỉ so phần ngày: 0 đêm (ra trong ngày nhận phòng) và thuê giờ cùng ngày hợp lệ, giờ trả có thể nhỏ hơn giờ nhận (BR-M06-048, BR-M06-179)
+    CONSTRAINT CK_ReservationRoom_RoomId_Checkin CHECK (Status <> 3 OR RoomId IS NOT NULL) -- ◐ phòng-đơn Checkin PHẢI có phòng (BR-M06-061)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ReservationRoom_RoomId_Checkin ON dbo.ReservationRoom (RoomId) WHERE Status = 3 AND RoomId IS NOT NULL; -- chốt cuối INV-15 / BR-M06-163, BR-M06-164: một phòng tối đa một phòng-đơn Checkin; người ghi sau nhận ERR-ROOM; áp cho mọi bản ghi hiệu lực, dọn dữ liệu trùng (NA-25) trước khi bật
+CREATE NONCLUSTERED INDEX IX_ReservationRoom_ReservationId ON dbo.ReservationRoom (ReservationId); -- ◐ nạp các phòng-đơn của một đơn, tính lại Status của đơn (BR-M06-004, BR-M06-008)
+CREATE NONCLUSTERED INDEX IX_ReservationRoom_RoomTypeId ON dbo.ReservationRoom (RoomTypeId); -- ◐ đếm tham chiếu loại phòng (MOD-02, DC-12) và tồn theo loại phòng (VW-02, BR-M06-038)
+CREATE NONCLUSTERED INDEX IX_ReservationRoom_RoomId ON dbo.ReservationRoom (RoomId); -- ◐ đếm tham chiếu phòng (MOD-02, DC-12)
+CREATE NONCLUSTERED INDEX IX_ReservationRoom_HotelId_RoomId_Status_CheckInTime_CheckOutTime ON dbo.ReservationRoom (HotelId, RoomId, Status, CheckInTime, CheckOutTime); -- ◐ phòng-đơn giữ phòng theo khoảng ngày (VW-02, VW-03; INV-15 kiểm khoảng chiếm)
+
+-- ReservationRoomPrice — Giá chốt từng đêm của phòng-đơn thuê theo ngày; sổ cái giá CHỈ GHI THÊM (MOD-06, M06-F02; cắt đêm ở F04, F07).
+-- Nguồn: doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md và 04_F02_*.md, 04_F04_*.md (bảng Trường dữ liệu); hợp đồng mục 2.3 (GAP-27, OQ-M06-003). Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: EReservationRoomStatus (enums.md).
+-- Duy nhất: MỘT dòng IsEffective = 1 cho mỗi (ReservationRoomId, Date) (OQ-M06-003) — chỉ mục duy nhất LỌC theo IsEffective = 1 vì đêm bị cắt giữ lại dòng với IsEffective = 0 (không xoá, INV-01); ngoại lệ có chủ đích của quy ước "không lọc" ở A-60. Bảng nhật ký AUD2: chỉ CreatedDate, CreatedUser; không có cột người sửa nên mỗi lần đổi Price / RoomId / IsEffective ghi AuditLog (INV-21).
+-- Chỉ phòng-đơn RentalType ngày có dòng giá (BR-M06-050). Date là ngày thuần, giờ 00:00:00 (F02). Không có thao tác xoá. RoomId của dòng giá trống khi phòng-đơn chưa xếp phòng (XF-02 bước 3, từ điển dữ liệu cũ ghi bắt buộc); HotelId chép từ đơn, bất biến, cùng HotelId của RoomId (BR-M06-002, INV-16).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-06): CK_ReservationRoomPrice_Date (chỉ ngày thuần, như TicketPriceForDay / TimeSystem), CK_ReservationRoomPrice_Price (nguyên đồng 0..9999999999999, như MOD-04); chỉ mục thường IX_ReservationRoomPrice_*.
+CREATE TABLE dbo.ReservationRoomPrice (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    ReservationRoomId             int             NOT NULL, -- phòng-đơn (cùng HotelId)
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến, chép từ đơn lúc ghi (cột mới GAP-27, BR-M06-002)
+    RoomId                        int             NULL,     -- phòng (MOD-02); trống khi chưa xếp phòng; theo phòng của phòng-đơn: đổi khi gán phòng (BR-M06-042) và Đổi phòng, chỉ các đêm từ ngày hệ thống trở đi (BR-M06-071, BR-M06-072)
+    [Date]                        datetime2       NOT NULL, -- ngày của đêm; ngày thuần giờ 00:00:00 (◐ CK_ReservationRoomPrice_Date)
+    Price                         decimal(15,2)   NOT NULL, -- VND, số nguyên đồng 0..9,999,999,999,999 (DC-11); giá chốt của đêm, đã gồm thuế phí khi nhập tay (BR-M06-204); 0 là giá hợp lệ; đổi chỉ từ ngày hệ thống trở đi (BR-M06-053, BR-M06-054)
+    IsEffective                   bit             NOT NULL CONSTRAINT DF_ReservationRoomPrice_IsEffective DEFAULT (1), -- true; false khi đêm bị cắt do sửa ngày, rời sớm hoặc ra trong ngày nhận phòng, không xoá dòng (BR-M06-050, BR-M06-159, BR-M06-179)
+    IsNET                         bit             NULL,     -- giá đã gồm thuế phí; sao từ dòng giá ngày của MOD-04 lúc chốt; trống = theo IsNET của dịch vụ ROOM_DAY (CR-14); giá nhập tay luôn true (BR-M06-204, D66, D91)
+    Status                        tinyint         NOT NULL, -- EReservationRoomStatus: đồng bộ theo phòng-đơn cha (BR-M06-064, BR-M06-080, BR-M06-092); đêm mới ghi cùng trạng thái phòng-đơn (1 Booked khi tạo)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    CONSTRAINT PK_ReservationRoomPrice PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ReservationRoomPrice_Date CHECK ([Date] = CAST(CAST([Date] AS date) AS datetime2)),
+    CONSTRAINT CK_ReservationRoomPrice_Price CHECK (Price BETWEEN 0 AND 9999999999999 AND Price = FLOOR(Price)),
+    CONSTRAINT CK_ReservationRoomPrice_Status CHECK (Status IN (0, 1, 2, 3, 4))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ReservationRoomPrice_ReservationRoomId_Date_Effective ON dbo.ReservationRoomPrice (ReservationRoomId, [Date]) WHERE IsEffective = 1; -- một dòng hiệu lực mỗi đêm (OQ-M06-003, mục 2.3 hợp đồng); lọc vì đêm bị cắt giữ dòng cũ
+CREATE NONCLUSTERED INDEX IX_ReservationRoomPrice_ReservationRoomId ON dbo.ReservationRoomPrice (ReservationRoomId); -- ◐ nạp mọi dòng giá của phòng-đơn kể cả đêm bị cắt (BR-M06-017, VW-03)
+CREATE NONCLUSTERED INDEX IX_ReservationRoomPrice_RoomId ON dbo.ReservationRoomPrice (RoomId); -- ◐ đếm tham chiếu phòng (MOD-02, DC-12)
+
+-- RoomMoveHistory — Lịch sử đổi phòng của phòng-đơn đang ở: mỗi lần Đổi phòng một dòng (MOD-06, M06-F06). CHỈ GHI THÊM, không sửa, không xoá (INV-01, BR-M06-005, BR-M06-074).
+-- Nguồn: doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md và 04_F06_*.md (bảng Trường dữ liệu); hợp đồng mục 2.3 (GAP-27, T37, OQ-M06-021). Quy ước chung: A-58, A-59, A-60 (decisions.md). Không enum, không ràng buộc duy nhất.
+-- Bảng nhật ký AUD2: chỉ CreatedDate, CreatedUser (không có UpdatedDate, UpdatedUser, không Status). HotelId chép từ đơn, bất biến (BR-M06-002); FromRoomId, ToRoomId, FromRoomTypeId, ToRoomTypeId phải cùng HotelId (INV-16): máy chủ kiểm, không khoá ngoại.
+-- MovedDate là thời điểm thật của lần đổi (giờ UTC+7); MovedDateSystem là ngày hệ thống lúc đổi, chỉ để tra cứu — từ hợp đồng 0.4.43 (D91) GATE-06 không đọc cột này vì Đổi phòng không đổi Status hay số liệu tiền (BR-M06-012).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-06): tên và NULL của FromRoomTypeId, ToRoomTypeId (OQ-M06-021 còn mở: hợp đồng không đặt tên cột; dòng cũ trống theo CR-01); MovedDateSystem cho NULL (dòng cũ có thể trống, F06 "bắt buộc với dòng ghi mới" do máy chủ kiểm); CK_RoomMoveHistory_Reason, CK_RoomMoveHistory_Rooms; chỉ mục thường IX_RoomMoveHistory_*.
+CREATE TABLE dbo.RoomMoveHistory (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    ReservationRoomId             int             NOT NULL, -- phòng-đơn được đổi
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của đơn, bất biến (cột mới GAP-27, BR-M06-002)
+    FromRoomId                    int             NOT NULL, -- phòng cũ (MOD-02): bằng RoomId của phòng-đơn ngay trước khi đổi, không được trống (QĐ #33, BR-M06-071, BR-M06-074)
+    ToRoomId                      int             NOT NULL, -- phòng mới (MOD-02): cùng hoặc khác loại phòng, khác phòng cũ (BR-M06-069)
+    FromRoomTypeId                int             NULL,     -- ◐ [CẦN XÁC NHẬN: OQ-M06-021] loại phòng của phòng cũ lúc đổi (MOD-02); dòng cũ trống (CR-01)
+    ToRoomTypeId                  int             NULL,     -- ◐ [CẦN XÁC NHẬN: OQ-M06-021] loại phòng của phòng mới lúc đổi (MOD-02); dòng cũ trống (CR-01)
+    MovedDate                     datetime2       NOT NULL, -- thời điểm đổi theo đồng hồ giờ Việt Nam UTC+7 lúc ghi (BR-M06-071)
+    MovedDateSystem               date            NULL,     -- ngày hệ thống lúc đổi (đọc dưới khoá chia sẻ TimeSystem), chỉ để tra cứu, bất biến; bắt buộc với dòng ghi mới (hợp đồng 0.4.40, T37) nhưng dòng cũ có thể trống (CR-01) ◐
+    Reason                        nvarchar(500)   NOT NULL, -- lý do đổi phòng, bắt buộc ở mọi lần đổi (BR-M06-069, BR-M06-071)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi
+    CreatedUser                   int             NOT NULL, -- người đổi phòng; 0 = Hệ thống (A-59)
+    CONSTRAINT PK_RoomMoveHistory PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_RoomMoveHistory_Reason CHECK (LEN(Reason) > 0 AND Reason = LTRIM(RTRIM(Reason))), -- ◐ "Lý do không được để trống" sau khi cắt khoảng trắng (BR-M06-069)
+    CONSTRAINT CK_RoomMoveHistory_Rooms CHECK (FromRoomId <> ToRoomId) -- ◐ phòng mới khác phòng hiện tại (BR-M06-069)
+);
+CREATE NONCLUSTERED INDEX IX_RoomMoveHistory_ReservationRoomId ON dbo.RoomMoveHistory (ReservationRoomId); -- ◐ xem lịch sử đổi phòng của một phòng-đơn
+CREATE NONCLUSTERED INDEX IX_RoomMoveHistory_FromRoomId ON dbo.RoomMoveHistory (FromRoomId); -- ◐ đếm tham chiếu phòng (MOD-02, DC-12)
+CREATE NONCLUSTERED INDEX IX_RoomMoveHistory_ToRoomId ON dbo.RoomMoveHistory (ToRoomId); -- ◐ đếm tham chiếu phòng (MOD-02, DC-12)
+CREATE NONCLUSTERED INDEX IX_RoomMoveHistory_FromRoomTypeId ON dbo.RoomMoveHistory (FromRoomTypeId); -- ◐ đếm tham chiếu loại phòng (MOD-02, DC-12)
+CREATE NONCLUSTERED INDEX IX_RoomMoveHistory_ToRoomTypeId ON dbo.RoomMoveHistory (ToRoomTypeId); -- ◐ đếm tham chiếu loại phòng (MOD-02, DC-12)
+
+-- ReservationRoomCustomer — Khách trong phòng: mỗi lần gán một khách vào một phòng-đơn là một dòng (MOD-06, M06-F09; nhập từ file ở F13). Bảng NHẬT KÝ AUD2: chỉ CreatedDate, CreatedUser.
+-- Nguồn: doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md và 04_F09_*.md, 04_F13_*.md (bảng Trường dữ liệu); hợp đồng mục 2.3 (GAP-27, D88). Quy ước chung: A-58, A-59, A-60 (decisions.md). Không enum.
+-- KHÔNG có ràng buộc duy nhất ở DB (05_du-lieu.md ghi "Không có"): một khách có nhiều dòng sau khi đã rời, và "khách đang ở (chưa có CheckOutTime) không gán lần hai vào chính phòng-đơn đó" (BR-M06-098) do máy chủ kiểm trong TX-10 dưới khoá ReservationRoom độc quyền. Gỡ khách là ghi CheckOutTime, không xoá dòng (BR-M06-101).
+-- Không có cột người sửa nên mỗi lần sửa giờ hoặc đổi NoIdDocument ghi AuditLog / nhật ký thao tác của core (BR-M06-010, BR-M06-183). HotelId chép từ đơn, bất biến, cùng HotelId của CustomerId (INV-37): máy chủ kiểm, không khoá ngoại. Số giấy tờ, họ tên, ngày sinh KHÔNG lưu ở đây (thuộc hồ sơ khách của MOD-03, BR-M06-018, BR-M06-201).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-06): CK_ReservationRoomCustomer_CheckOutTime (một dòng, BR-M06-216); hai chỉ mục thường IX_ReservationRoomCustomer_*.
+CREATE TABLE dbo.ReservationRoomCustomer (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    ReservationRoomId             int             NOT NULL, -- phòng-đơn Booked hoặc Checkin của đơn đang mở (BR-M06-096, BR-M06-098)
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của đơn, bất biến (cột mới GAP-27, BR-M06-002)
+    CustomerId                    int             NOT NULL, -- khách (MOD-03), chưa ẩn danh hoá, cùng HotelId của đơn (INV-37, BR-M06-173); đổi sang mã khách giữ khi nhận EV-30 (BR-M06-127)
+    CheckInTime                   datetime2       NOT NULL, -- giờ vào riêng của khách (UTC+7); khách gán lúc Booked được đặt bằng ActualCheckInTime khi Check-in, gán lúc Checkin mặc định giờ máy chủ (BR-M06-098, BR-M06-216)
+    CheckOutTime                  datetime2       NULL,     -- giờ rời riêng của khách; trống nghĩa là đang ở (BR-M06-101, BR-M06-216)
+    NoIdDocument                  bit             NOT NULL CONSTRAINT DF_ReservationRoomCustomer_NoIdDocument DEFAULT (0), -- ô tick "Không có giấy tờ" (D88): true cho phép Check-in khi khách chưa có số và loại giấy tờ; giá trị lưu true mà khách đã đủ giấy tờ thì bị bỏ qua và công bố false (BR-M06-182, BR-M06-183); dòng cũ coi như false
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    CONSTRAINT PK_ReservationRoomCustomer PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ReservationRoomCustomer_CheckOutTime CHECK (CheckOutTime IS NULL OR CheckOutTime >= CheckInTime) -- ◐ "Giờ rời không được nhỏ hơn giờ vào" (BR-M06-216); các cận theo giờ hiện tại và giờ trả dự kiến cần đồng hồ hoặc bảng khác nên máy chủ kiểm
+);
+CREATE NONCLUSTERED INDEX IX_ReservationRoomCustomer_ReservationRoomId_CustomerId ON dbo.ReservationRoomCustomer (ReservationRoomId, CustomerId); -- ◐ khách của phòng-đơn và kiểm "đang ở chưa rời" (BR-M06-098); VW-21
+CREATE NONCLUSTERED INDEX IX_ReservationRoomCustomer_CustomerId ON dbo.ReservationRoomCustomer (CustomerId); -- ◐ đếm tham chiếu khách (MOD-03, DC-12), bộ xử lý EV-30 và GATE-11 tìm theo mã khách (BR-M06-104, BR-M06-127)
+
+-- StayDeclaration — Hồ sơ khai báo lưu trú: một dòng cho mỗi khách trong mỗi phòng-đơn, cộng một dòng "thiếu khách" khi phòng-đơn chưa có khách (MOD-07, F01; F02, F03, F06 ghi thêm cột trạng thái, lỗi, dọn dữ liệu cá nhân).
+-- Nguồn: doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: EStayDeclarationStatus, EIdentificationType, EStayDeclarationErrorCode (enums.md). Máy trạng thái SM-07; trạng thái luồng 6 của 16_NEW_BusinessFlow.md: KB.ChuaDu 0, KB.SanSang 1, KB.DaXuat 2, KB.DaKhaiBao 3, KB.Loi 4.
+-- Duy nhất: (HotelId, ReservationRoomId, CustomerId) vĩnh viễn, không lọc (BR-M07-011). CustomerId trống = dòng thiếu khách; chỉ mục duy nhất của SQL Server coi các NULL là bằng nhau nên cùng một lúc chỉ có tối đa một dòng thiếu khách cho mỗi phòng-đơn (BR-M07-012). KHÔNG có cột Status kiểu bit: Status là tinyint theo SM-07 (BR-M07-006). KHÔNG xoá dòng (BR-M07-005, BR-M07-067): hết thời hạn lưu chỉ làm trống cột cá nhân; dòng không còn dùng chỉ đặt IsObsolete.
+-- Cột TÍNH RA, không lưu: GuestKind, Deadline, BirthdayHint, RetentionDueDate, YearsStored (BR-M07-015, BR-M07-041). RequestId (DC-08) lưu ở sổ lệnh của nền tảng, không phải cột ở đây. Số giấy tờ lưu nguyên văn ở IdentificationCard, KHÔNG mã hoá (D90, BR-M07-004). BookingReference (ô tìm của F01) đọc từ đơn qua khung nhìn, không phải cột ở đây.
+-- Dữ liệu cá nhân của khách (Q-05, PC-4, OQ-M07-009, OQ-M07-033): FullName, IdentificationCard, Note, ErrorMessage được làm trống sau khi dọn (BR-M07-050, BR-M07-067). Danh sách cột phải dọn còn chờ pháp chế nên DB KHÔNG đặt CHECK trạng thái đã dọn; chỉ ghi nhận cột theo SRS.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-07): NoIdDocument NOT NULL DEFAULT 0; Status không có DEFAULT; CK_StayDeclaration_ErrorCode, CK_StayDeclaration_ContentVersion, CK_StayDeclaration_ExportedContentVersion, CK_StayDeclaration_DeclaredContentVersion, CK_StayDeclaration_IdDocRevision; bảy chỉ mục thường ngoài chỉ mục duy nhất.
+CREATE TABLE dbo.StayDeclaration (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của phòng-đơn, bất biến sau khi tạo (BR-M07-001)
+    ReservationId                 int             NOT NULL, -- mã đơn của phòng-đơn (MOD-06), đọc từ VW-03; không khoá ngoại (BR-M07-010)
+    ReservationRoomId             int             NOT NULL, -- mã phòng-đơn (MOD-06) đang Checkin hoặc Checkout; không khoá ngoại (BR-M07-010, BR-M07-011)
+    CustomerId                    int             NULL,     -- mã khách (MOD-03) cùng HotelId với hồ sơ (BR-M07-072); NULL = dòng thiếu khách (BR-M07-012); đổi sang khách giữ khi gộp khách (BR-M07-063); không khoá ngoại
+    RoomId                        int             NULL,     -- phòng hiện tại của phòng-đơn (MOD-02), đọc từ VW-03; chỉ để hiển thị (BR-M07-013); không khoá ngoại
+    FullName                      nvarchar(100)   NULL,     -- họ tên khách, nội dung khai báo; làm trống sau khi dọn (BR-M07-013, BR-M07-050); dữ liệu cá nhân
+    NationalityId                 int             NULL,     -- quốc tịch khách (lõi, do SSO đồng bộ, A-58), bản sao lúc làm mới; nội dung khai báo; không bị dọn (BR-M07-050); không khoá ngoại
+    NationalityCode               nvarchar(10)    NULL,     -- bản chép mã quốc tịch để hiển thị; KHÔNG dùng xác định loại khách (BR-M07-014, BR-M07-015)
+    IdentificationCard            nvarchar(50)    NULL,     -- số giấy tờ NGUYÊN VĂN như khi làm mới, không mã hoá, không che (D90, BR-M07-004); NULL sau khi dọn; so trực tiếp để nhận biết đổi (BR-M07-016); dữ liệu cá nhân
+    IdentificationType            tinyint         NULL,     -- EIdentificationType: 0 CitizenId, 1 IdentityCard, 2 Passport, 3 DrivingLicense, 9 Other; NULL khi khách chưa có loại và ở dòng thiếu khách; không phải dữ liệu cá nhân, không bị dọn (BR-M07-087, BR-M07-088)
+    NoIdDocument                  bit             NOT NULL CONSTRAINT DF_StayDeclaration_NoIdDocument DEFAULT (0), -- bản sao cờ Không có giấy tờ của khách trong phòng-đơn (VW-21); false ở dòng thiếu khách; chỉ để hiển thị, không làm ContentVersion tăng (BR-M07-089, BR-M07-097)
+    ArrivedAt                     datetime2       NULL,     -- giờ đến = ActualCheckInTime của phòng-đơn (giờ Việt Nam UTC+7), cho mọi khách và dòng thiếu khách (BR-M07-003, BR-M07-013); NULL = THIEU_NGAY_DEN
+    DepartedOn                    date            NULL,     -- ngày đi: ngày CheckOutTime riêng của khách, hoặc ngày hệ thống lúc Check-out; NULL khi phòng-đơn đang Checkin (BR-M07-013)
+    MissingCodes                  nvarchar(200)   NULL,     -- các mã thiếu ngăn bằng dấu chấm phẩy (THIEU_KHACH; THIEU_GIAY_TO; THIEU_LOAI_GIAY_TO; THIEU_NGAY_DEN; QUOC_TICH_KHONG_TRA_DUOC); NULL hoặc rỗng = dữ liệu đủ; do bộ chuyển đổi định dạng định nghĩa nên danh sách mở, KHÔNG CHECK miền (BR-M07-014, BR-M07-028)
+    IdDocRevision                 int             NULL,     -- bản sao IdDocRevision của khách lúc làm mới, chỉ để hiển thị, KHÔNG dùng so nội dung (BR-M07-016); NULL ở dòng thiếu khách, hồ sơ tạo trước 0.4.0 và sau khi dọn (BR-M07-050)
+    Status                        tinyint         NOT NULL, -- EStayDeclarationStatus (SM-07): 0 Incomplete (Chưa đủ), 1 Ready (Sẵn sàng), 2 Exported (Đã xuất), 3 Declared (Đã khai báo), 4 Error (Lỗi); giá trị thêm sau chỉ thêm ở cuối (CR-02); máy chủ đặt theo LF-M07-02, không DEFAULT ở DB
+    ContentVersion                int             NOT NULL CONSTRAINT DF_StayDeclaration_ContentVersion DEFAULT (1), -- từ 1; tăng 1 mỗi lần làm mới thấy cột nội dung khai báo đổi (BR-M07-016)
+    ExportedContentVersion        int             NULL,     -- ContentVersion lúc xuất file gần nhất (BR-M07-026)
+    DeclaredContentVersion        int             NULL,     -- ContentVersion lúc xác nhận Đã khai báo (BR-M07-035)
+    DeadlineBasisAt               datetime2       NULL,     -- mốc tính hạn khai báo: bằng ArrivedAt khi tạo; đặt lại khi Đã khai báo về Chưa đủ hoặc Khai báo lại (BR-M07-017, BR-M07-041, BR-M07-059)
+    LastExportId                  int             NULL,     -- lô xuất gần nhất chứa hồ sơ (bảng lô xuất của module này); không khoá ngoại (BR-M07-026)
+    ErrorCode                     nvarchar(50)    NULL,     -- EStayDeclarationErrorCode: KHONG_DOC_DUOC_GIAY_TO, LOI_TAO_FILE, CONG_TU_CHOI; NULL sau Thử lại (BR-M07-027, BR-M07-030, BR-M07-038, BR-M07-039)
+    ErrorMessage                  nvarchar(500)   NULL,     -- thông điệp lỗi, KHÔNG chứa số giấy tờ (BR-M07-004, BR-M07-096); làm trống sau khi dọn (BR-M07-050)
+    Note                          nvarchar(500)   NULL,     -- ghi chú lúc xác nhận; thêm tiền tố "Cần huỷ khai báo; " khi Check-in bị hoàn tác (BR-M07-035, BR-M07-058); làm trống sau khi dọn (BR-M07-050)
+    DeclaredAt                    datetime2       NULL,     -- thời điểm xác nhận Đã khai báo (BR-M07-035)
+    DeclaredBy                    int             NULL,     -- mã người dùng của core bấm xác nhận (BR-M07-035)
+    IsObsolete                    bit             NOT NULL CONSTRAINT DF_StayDeclaration_IsObsolete DEFAULT (0), -- true = hồ sơ không còn dùng: phòng-đơn rời Checkin/Checkout, dòng thiếu khách khi đã có khách, hồ sơ của khách bị gộp trùng khoá (BR-M07-005, BR-M07-010, BR-M07-063)
+    IsPersonalDataCleared         bit             NOT NULL CONSTRAINT DF_StayDeclaration_IsPersonalDataCleared DEFAULT (0), -- true sau khi dọn dữ liệu cá nhân (ẩn danh hoá hoặc hết thời hạn lưu CF-25); hồ sơ đã dọn đóng băng với làm mới (BR-M07-018, BR-M07-050, BR-M07-067)
+    PersonalDataClearedAt         datetime2       NULL,     -- thời điểm dọn (BR-M07-050, BR-M07-056)
+    ErasureRequestedAt            datetime2       NULL,     -- thời điểm xử lý EV-24 với hồ sơ Đã khai báo còn trong thời hạn lưu; có giá trị thì đóng băng với làm mới và ẩn khỏi M07-F01, M07-F03, M07-F04 (BR-M07-018, BR-M07-099)
+    CheckinRevertedAt             datetime2       NULL,     -- thời điểm xử lý EV-25 với hồ sơ Đã khai báo; NULL nếu Check-in không bị hoàn tác (BR-M07-058)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59): sự kiện không mang người thực hiện (BR-M07-007)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_StayDeclaration PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StayDeclaration_Status CHECK (Status IN (0, 1, 2, 3, 4)),
+    CONSTRAINT CK_StayDeclaration_IdentificationType CHECK (IdentificationType IS NULL OR IdentificationType IN (0, 1, 2, 3, 9)),
+    CONSTRAINT CK_StayDeclaration_ErrorCode CHECK (ErrorCode IS NULL OR ErrorCode IN (N'KHONG_DOC_DUOC_GIAY_TO', N'LOI_TAO_FILE', N'CONG_TU_CHOI')),
+    CONSTRAINT CK_StayDeclaration_ContentVersion CHECK (ContentVersion >= 1),
+    CONSTRAINT CK_StayDeclaration_ExportedContentVersion CHECK (ExportedContentVersion IS NULL OR ExportedContentVersion >= 1),
+    CONSTRAINT CK_StayDeclaration_DeclaredContentVersion CHECK (DeclaredContentVersion IS NULL OR DeclaredContentVersion >= 1),
+    CONSTRAINT CK_StayDeclaration_IdDocRevision CHECK (IdDocRevision IS NULL OR IdDocRevision >= 0)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_StayDeclaration_HotelId_ReservationRoomId_CustomerId ON dbo.StayDeclaration (HotelId, ReservationRoomId, CustomerId); -- BR-M07-011, BR-M07-012; NULL CustomerId tính là một giá trị
+CREATE NONCLUSTERED INDEX IX_StayDeclaration_HotelId_ArrivedAt ON dbo.StayDeclaration (HotelId, ArrivedAt); -- lọc khoảng ngày đến ở F01, F04, F07; GATE-06, NA-31; tác vụ dọn hết thời hạn lưu (BR-M07-021, BR-M07-054, BR-M07-065, BR-M07-067)
+CREATE NONCLUSTERED INDEX IX_StayDeclaration_HotelId_Status ON dbo.StayDeclaration (HotelId, Status); -- lọc theo trạng thái ở F01, F03, F04, F06; GATE-05, GATE-11 (BR-M07-021, BR-M07-037, BR-M07-044, BR-M07-052)
+CREATE NONCLUSTERED INDEX IX_StayDeclaration_CustomerId ON dbo.StayDeclaration (CustomerId); -- tìm hồ sơ theo khách khi nhận EV-24, EV-29, EV-30 và kiểm GATE-11 (luôn kèm HotelId, BR-M07-001); đếm tham chiếu khi xoá khách (DC-12)
+CREATE NONCLUSTERED INDEX IX_StayDeclaration_ReservationId ON dbo.StayDeclaration (ReservationId); -- gom hồ sơ theo đơn khi Làm mới theo đơn (LF-M07-01); đếm tham chiếu (DC-12)
+CREATE NONCLUSTERED INDEX IX_StayDeclaration_RoomId ON dbo.StayDeclaration (RoomId); -- đếm tham chiếu khi xoá phòng (DC-12)
+CREATE NONCLUSTERED INDEX IX_StayDeclaration_NationalityId ON dbo.StayDeclaration (NationalityId); -- lọc Trong nước / Nước ngoài (GuestKind tính từ NationalityId, BR-M07-015) và đếm tham chiếu (DC-12)
+CREATE NONCLUSTERED INDEX IX_StayDeclaration_LastExportId ON dbo.StayDeclaration (LastExportId); -- tìm hồ sơ của một lô: xoá file sớm khi lô không còn hồ sơ Đã xuất, dọn file của khách (BR-M07-029, BR-M07-051)
+
+-- StayDeclarationHistory — Lịch sử đổi trạng thái của hồ sơ khai báo lưu trú (MOD-07, F01; cũng được F02, F03, F06 ghi). CHỈ GHI THÊM: không sửa, không xoá (BR-M07-002, BR-M07-005).
+-- Nguồn: doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: EStayDeclarationStatus, EStayDeclarationTrigger (enums.md). Máy trạng thái SM-07 (luồng 6, KB.*).
+-- Biến thể AUD2 (05_du-lieu.md): chỉ CreatedDate và CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Không có ràng buộc duy nhất: một hồ sơ có nhiều dòng, một lần làm mới có thể ghi hai dòng liên tiếp (BR-M07-017).
+-- Detail chỉ chứa mã (ví dụ mã thiếu hoặc mã lỗi), KHÔNG chứa họ tên hay số giấy tờ (BR-M07-004); nên bảng không có dữ liệu cá nhân (Q-05) và không bị dọn.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-07): CHECK miền của Trigger (19 mã của SRS) và của FromStatus, ToStatus; chỉ mục IX_StayDeclarationHistory_StayDeclarationId_CreatedDate cho hộp thoại Xem chi tiết (BR-M07-022).
+CREATE TABLE dbo.StayDeclarationHistory (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của hồ sơ, bất biến (BR-M07-001)
+    StayDeclarationId             int             NOT NULL, -- hồ sơ khai báo vừa đổi (bảng hồ sơ của module này); không khoá ngoại
+    FromStatus                    tinyint         NULL,     -- EStayDeclarationStatus; NULL khi hồ sơ mới tạo hoặc khi sự kiện không đổi Status (BR-M07-002, BR-M07-050, BR-M07-058)
+    ToStatus                      tinyint         NOT NULL, -- EStayDeclarationStatus: 0 Incomplete, 1 Ready, 2 Exported, 3 Declared, 4 Error (cùng bảng giá trị với Status của hồ sơ)
+    [Trigger]                     nvarchar(50)    NOT NULL, -- EStayDeclarationTrigger: nguyên nhân đổi (mã sự kiện EV-xx hoặc tên thao tác); Trigger là từ khoá T-SQL nên luôn viết trong ngoặc vuông (BR-M07-002)
+    ExportId                      int             NULL,     -- lô xuất liên quan (bảng lô xuất của module này); chỉ có ở dòng xuất file; không khoá ngoại (BR-M07-026)
+    Detail                        nvarchar(200)   NULL,     -- chỉ chứa mã (ví dụ mã thiếu, mã lỗi); KHÔNG chứa họ tên hay số giấy tờ (BR-M07-002, BR-M07-004)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi (chỉ ghi thêm)
+    CreatedUser                   int             NOT NULL, -- người thực hiện, mã người dùng của core; 0 = Hệ thống (A-59): sự kiện thiếu người thực hiện thì để Hệ thống (BR-M07-007)
+    CONSTRAINT PK_StayDeclarationHistory PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StayDeclarationHistory_FromStatus CHECK (FromStatus IS NULL OR FromStatus IN (0, 1, 2, 3, 4)),
+    CONSTRAINT CK_StayDeclarationHistory_ToStatus CHECK (ToStatus IN (0, 1, 2, 3, 4)),
+    CONSTRAINT CK_StayDeclarationHistory_Trigger CHECK ([Trigger] IN (N'EV-03', N'EV-04', N'EV-08', N'EV-19', N'EV-20', N'EV-24', N'EV-25', N'EV-27', N'EV-28', N'EV-29', N'EV-30', N'REFRESH', N'EXPORT', N'CONFIRM', N'REPORT_ERROR', N'RETRY', N'REDECLARE', N'OBSOLETE', N'RETENTION'))
+);
+CREATE NONCLUSTERED INDEX IX_StayDeclarationHistory_StayDeclarationId_CreatedDate ON dbo.StayDeclarationHistory (StayDeclarationId, CreatedDate); -- danh sách lịch sử của một hồ sơ, thời gian giảm dần (BR-M07-022)
+
+-- StayDeclarationExport — Lô xuất file khai báo lưu trú: mỗi lần Xác nhận xuất (mỗi 500 hồ sơ) là một dòng (MOD-07, F02).
+-- Nguồn: doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md). Enum: EStayDeclarationExportResult (enums.md). Luồng 6 (K45): hồ sơ Sẵn sàng sang Đã xuất.
+-- Biến thể AUD2 (05_du-lieu.md): chỉ CreatedDate và CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Không có ràng buộc duy nhất: mỗi dòng là một lần xuất. Bảng KHÔNG chứa dữ liệu cá nhân; file nằm NGOÀI cơ sở dữ liệu (kho tệp tạm), tên file không chứa dữ liệu cá nhân (BR-M07-029, BR-M07-004).
+-- Hồ sơ trong lô nối với lô bằng cột LastExportId của hồ sơ và ExportId của lịch sử; lô không có cột trỏ ngược. SelectedIds, SelectAllByFilter, RequestId là tham số lệnh, không lưu (RequestId nằm ở sổ lệnh của nền tảng, DC-08).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-07): CK_StayDeclarationExport_Result, _RowCount, _FailedCount, _FormatCode, _ArrivalDateRange và chỉ mục IX_StayDeclarationExport_HotelId_CreatedDate; DEFAULT 0 của RowCount, FailedCount, Result theo cột Mặc định của SRS.
+CREATE TABLE dbo.StayDeclarationExport (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng khách sạn đã chọn, bất biến sau khi tạo (BR-M07-001)
+    ArrivalDateFrom               date            NULL,     -- bộ lọc ngày đến lúc chọn hồ sơ, chỉ lưu để truy vết (BR-M07-024)
+    ArrivalDateTo                 date            NULL,     -- bộ lọc ngày đến lúc chọn hồ sơ, chỉ lưu để truy vết (BR-M07-024)
+    [RowCount]                    int             NOT NULL CONSTRAINT DF_StayDeclarationExport_RowCount DEFAULT (0), -- số hồ sơ đã vào file; RowCount là từ khoá T-SQL nên viết trong ngoặc vuông (BR-M07-031)
+    FailedCount                   int             NOT NULL CONSTRAINT DF_StayDeclarationExport_FailedCount DEFAULT (0), -- số hồ sơ Lỗi trong lô (BR-M07-031)
+    FormatCode                    nvarchar(50)    NOT NULL, -- mã bộ chuyển đổi định dạng đã dùng; lô cũ giữ mã đã dùng khi đổi cấu hình (BR-M07-028, BR-M07-048, BR-M07-093)
+    FileName                      nvarchar(200)   NULL,     -- KhaiBaoLuuTru_<HotelId>_<yyyyMMdd_HHmmss>.<đuôi>; NULL khi chưa có file hoặc dựng lỗi (BR-M07-029)
+    FileExpiresAt                 datetime2       NULL,     -- thời điểm tạo file cộng ExportFileRetentionHours của khách sạn (BR-M07-029, BR-M07-048)
+    FileDeletedAt                 datetime2       NULL,     -- thời điểm xoá file tạm; có giá trị thì không tải được (BR-M07-029, BR-M07-032, BR-M07-051)
+    Result                        tinyint         NOT NULL CONSTRAINT DF_StayDeclarationExport_Result DEFAULT (0), -- EStayDeclarationExportResult: 0 Creating (Đang tạo), 1 Succeeded (Thành công), 2 PartiallySucceeded (Thành công một phần), 3 Failed (Lỗi); giá trị thêm sau chỉ thêm ở cuối (CR-02)
+    ErrorMessage                  nvarchar(500)   NULL,     -- thông điệp lỗi, KHÔNG chứa dữ liệu cá nhân (BR-M07-004, BR-M07-030)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm tạo lô
+    CreatedUser                   int             NOT NULL, -- người bấm Xác nhận xuất, mã người dùng của core (A-59: 0 = Hệ thống)
+    CONSTRAINT PK_StayDeclarationExport PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StayDeclarationExport_Result CHECK (Result IN (0, 1, 2, 3)),
+    CONSTRAINT CK_StayDeclarationExport_RowCount CHECK ([RowCount] >= 0),
+    CONSTRAINT CK_StayDeclarationExport_FailedCount CHECK (FailedCount >= 0),
+    CONSTRAINT CK_StayDeclarationExport_FormatCode CHECK (LEN(FormatCode) > 0 AND FormatCode = LTRIM(RTRIM(FormatCode))),
+    CONSTRAINT CK_StayDeclarationExport_ArrivalDateRange CHECK (ArrivalDateFrom IS NULL OR ArrivalDateTo IS NULL OR ArrivalDateFrom <= ArrivalDateTo) -- bộ lọc: ngày đầu không sau ngày cuối (F01)
+);
+CREATE NONCLUSTERED INDEX IX_StayDeclarationExport_HotelId_CreatedDate ON dbo.StayDeclarationExport (HotelId, CreatedDate); -- danh sách lô của khách sạn, mới nhất trước (M07-F02, BR-M07-032)
+
+-- StayDeclarationSetting — Cấu hình khai báo lưu trú của khách sạn: hạn khai báo và giữ file xuất (CF-04), thời hạn lưu hồ sơ (CF-25), ngưỡng tuổi miễn số giấy tờ (CF-47), bộ chuyển đổi định dạng (MOD-07, F05).
+-- Nguồn: doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md và 04_F05_*.md (bảng Trường dữ liệu); cột khớp mục 2.3 của hợp đồng. Quy ước chung: A-58, A-59, A-60 (decisions.md). Duy nhất HotelId: mỗi khách sạn tối đa một dòng (BR-M07-046). KHÔNG có enum.
+-- Chưa có dòng nghĩa là dùng mặc định của CF-04, CF-25, CF-47 và bộ chuyển đổi mặc định; dòng được tạo khi Lưu lần đầu; chỉ tạo hoặc sửa, không có nút xoá (nên không có Status). Có đủ bốn cột kiểm toán. KHÔNG có cột danh sách mã quốc tịch: khách trong nước nhận biết bằng cờ trong nước của quốc tịch (BR-M07-015).
+-- Giá trị mặc định (23:00, 08:00, 12, 4, 10, 12) và các khoảng còn [CẦN XÁC NHẬN] chờ pháp chế (OQ-M07-002, PC-2, PC-6, PC-10); DEFAULT ở DB lặp lại cột Mặc định của SRS để dòng tạo thiếu giá trị vẫn đúng theo CF-04, CF-25, CF-47.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-07): kiểu time(0) cho hai giờ trong ngày và CHECK giây bằng 0; CHECK khoảng của năm cột số theo BR-M07-047, BR-M07-091; CK_StayDeclarationSetting_NextDayBeforeCutoff theo BR-M07-092; CK_StayDeclarationSetting_FormatCode (trống luôn là NULL).
+CREATE TABLE dbo.StayDeclarationSetting (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); duy nhất trong bảng, bất biến sau khi tạo (BR-M07-001, BR-M07-046)
+    DomesticCutoffTime            time(0)         NOT NULL CONSTRAINT DF_StayDeclarationSetting_DomesticCutoffTime DEFAULT ('23:00'), -- giờ hạn trong ngày của khách Việt Nam, giờ và phút 00:00..23:59 (BR-M07-047, CF-04)
+    DomesticNextDayDeadlineTime   time(0)         NOT NULL CONSTRAINT DF_StayDeclarationSetting_DomesticNextDayDeadlineTime DEFAULT ('08:00'), -- giờ hạn sáng hôm sau của khách Việt Nam đến sau giờ hạn trong ngày; PHẢI sớm hơn DomesticCutoffTime (BR-M07-047, BR-M07-092)
+    ForeignDeadlineHours          int             NOT NULL CONSTRAINT DF_StayDeclarationSetting_ForeignDeadlineHours DEFAULT (12), -- số giờ kể từ lúc nhận phòng của khách nước ngoài: 1..72 (BR-M07-047)
+    ExportFileRetentionHours      int             NOT NULL CONSTRAINT DF_StayDeclarationSetting_ExportFileRetentionHours DEFAULT (4), -- số giờ giữ file xuất: 1..24; đổi chỉ áp cho lô tạo sau (BR-M07-047, BR-M07-048)
+    RecordRetentionYears          int             NOT NULL CONSTRAINT DF_StayDeclarationSetting_RecordRetentionYears DEFAULT (10), -- CF-25: số năm lưu hồ sơ, 1..30 (BR-M07-047, BR-M07-054, BR-M07-067)
+    NoIdAgeThreshold              int             NOT NULL CONSTRAINT DF_StayDeclarationSetting_NoIdAgeThreshold DEFAULT (12), -- CF-47: ngưỡng tuổi miễn số giấy tờ khi khách tick Không có giấy tờ, 0..18; 0 = không miễn khách nào (BR-M07-091, BR-M07-094)
+    FormatCode                    nvarchar(50)    NULL,     -- mã bộ chuyển đổi định dạng file xuất đã cài; NULL = bộ chuyển đổi mặc định chạy thử (BR-M07-093); danh sách mã do máy chủ kiểm, KHÔNG CHECK miền
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_StayDeclarationSetting PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StayDeclarationSetting_DomesticCutoffTime CHECK (DATEPART(SECOND, DomesticCutoffTime) = 0),
+    CONSTRAINT CK_StayDeclarationSetting_DomesticNextDayDeadlineTime CHECK (DATEPART(SECOND, DomesticNextDayDeadlineTime) = 0),
+    CONSTRAINT CK_StayDeclarationSetting_NextDayBeforeCutoff CHECK (DomesticNextDayDeadlineTime < DomesticCutoffTime), -- BR-M07-092 (D89, CF-04)
+    CONSTRAINT CK_StayDeclarationSetting_ForeignDeadlineHours CHECK (ForeignDeadlineHours BETWEEN 1 AND 72),
+    CONSTRAINT CK_StayDeclarationSetting_ExportFileRetentionHours CHECK (ExportFileRetentionHours BETWEEN 1 AND 24),
+    CONSTRAINT CK_StayDeclarationSetting_RecordRetentionYears CHECK (RecordRetentionYears BETWEEN 1 AND 30),
+    CONSTRAINT CK_StayDeclarationSetting_NoIdAgeThreshold CHECK (NoIdAgeThreshold BETWEEN 0 AND 18),
+    CONSTRAINT CK_StayDeclarationSetting_FormatCode CHECK (FormatCode IS NULL OR (LEN(FormatCode) > 0 AND FormatCode = LTRIM(RTRIM(FormatCode))))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_StayDeclarationSetting_HotelId ON dbo.StayDeclarationSetting (HotelId); -- mỗi khách sạn tối đa một dòng (BR-M07-046)
+
+-- Transaction — Sổ giao dịch (sổ cái tiền) của đơn đặt phòng: doanh thu, tiền phòng, phí huỷ, đền bù, giảm giá toàn đơn, thanh toán, đặt cọc, hoàn tiền, công nợ đối tác (MOD-08, F01–F09). SỔ CÁI CHỈ GHI THÊM (INV-01, BR-M08-002): không xoá; mọi cột bất biến trừ bốn cột Page, FolioReservationRoomId, ReferentId, ReferentType (chỉ đổi qua huỷ / chuyển trang / chuyển Folio, XF-08).
+-- Nguồn: doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md (bảng cột của Transaction) và 04_F01..F09_*.md (bảng Trường dữ liệu); hợp đồng 03 DC-04, DC-05, DC-09, DC-11, DC-15, INV-25, INV-28, mục 2.3. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Biến thể AUD2 (BR-M08-111): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status (sổ chỉ ghi thêm). Tên bảng trùng từ khoá T-SQL TRANSACTION nên viết dbo.[Transaction] (mọi chỗ gọi bảng này phải đặt trong ngoặc vuông).
+-- Dấu lưu theo DC-09 (người dùng nhập số dương, hệ thống gán dấu): Revenue Total >= 0; Payment, Deposit, Receivable Total < 0; Refund Total > 0; dòng đảo dấu (CreateCancel) và dòng điều chỉnh (Edit) mang dấu ngược gốc; Quantity âm chỉ ở điều chỉnh, đền bù (COMPENSATION), giảm giá toàn đơn. Cặp giao dịch gốc + đảo dấu ở trang 100 cộng ra 0. Ràng buộc dấu cần đọc hàng khác (cặp huỷ, gốc) nên KHÔNG đặt ở DB — NA-16, NA-17 của Đóng ngày kiểm. Số dư (Balance) luôn tính ra, không lưu cột (INV-02).
+-- Enum: Nature = EServiceNature (0 Revenue, 1 Payment), PaymentKind = EPaymentKind (0 Payment, 1 Deposit, 2 Refund, 3 Receivable), BillType = EBillType (0 Default, 1 BillItems), BindingCode = EBindingCode (MOD-02, đã có ở enums.md); ReferentType = EReferentType, PostMode = EPostMode (MOD-08, enums.md).
+-- Duy nhất: (1) ReferentId của giao dịch ReferentType 1 CreateCancel (INV-25); (2) (UseReservationRoomId, DateSystem, BindingCode) cho giao dịch tiền phòng (INV-28, BR-M08-170, BR-M08-215) — cả hai là chỉ mục LỌC vì SRS đòi rõ điều kiện (ngoại lệ có chủ đích của quy ước "không lọc" ở A-60). Khoá chống lặp (HotelId, RequestId) KHÔNG ở bảng này mà ở bảng nền tảng lệnh (DC-08).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-08): CK_Transaction_Nature_PaymentKind, CK_Transaction_IsCash, CK_Transaction_IsDiscountTrans, CK_Transaction_ShiftId, CK_Transaction_CashShift, CK_Transaction_Referent, CK_Transaction_PaymentRef, CK_Transaction_ChargedToTime, CK_Transaction_HasRealCash, CK_Transaction_WholeVnd, CK_Transaction_Total, CK_Transaction_DateSystem, CK_Transaction_ServiceName; cách viết điều kiện lọc của UX_Transaction_UseReservationRoomId_DateSystem_BindingCode; bảy chỉ mục thường IX_Transaction_*.
+CREATE TABLE dbo.[Transaction] (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10), chép từ đơn lúc ghi, BẤT BIẾN (BR-M08-001, GAP-27)
+    ReservationId                 int             NOT NULL, -- đơn đặt phòng (MOD-06) cùng khách sạn
+    UseReservationRoomId          int             NULL,     -- phòng-đơn phát sinh dịch vụ; trống chỉ khi loại dịch vụ có RequireRoom false (BR-M08-005, BR-M08-039); cùng đơn
+    FolioReservationRoomId        int             NULL,     -- phòng-đơn chịu ghi nợ (Folio); TRỐNG = sổ quỹ chung; cùng đơn; ĐỔI ĐƯỢC qua chuyển Folio (BR-M08-069)
+    RoomId                        int             NULL,     -- snapshot phòng của phòng-đơn phát sinh lúc ghi; không đổi khi đổi phòng (BR-M08-011)
+    ServiceId                     int             NOT NULL, -- dịch vụ (MOD-02) cùng khách sạn
+    ServiceName                   nvarchar(200)   NOT NULL, -- snapshot tên dịch vụ lúc ghi (DC-05)
+    BindingCode                   varchar(50)     NULL,     -- snapshot mã gán EBindingCode của dịch vụ lúc ghi: ROOM_DAY, ROOM_HOUR, EAL_IN, EAL_OUT, CANCEL_FEE, COMPENSATION; trống nếu dịch vụ không được gán
+    IsDiscountTrans               bit             NOT NULL CONSTRAINT DF_Transaction_IsDiscountTrans DEFAULT (0), -- snapshot Service.IsDiscountTrans: true = giảm giá toàn đơn (D69, D70, BR-M08-178)
+    Nature                        tinyint         NOT NULL, -- EServiceNature: 0 Revenue, 1 Payment (gồm mọi PaymentKind); snapshot
+    PaymentKind                   tinyint         NULL,     -- EPaymentKind: 0 Payment, 1 Deposit, 2 Refund, 3 Receivable; trống với Revenue; snapshot
+    IsCash                        bit             NOT NULL CONSTRAINT DF_Transaction_IsCash DEFAULT (0), -- snapshot: thu / chi bằng tiền mặt (vào ca, INV-18); nguồn của SealCash ở Đóng ngày
+    BillType                      tinyint         NOT NULL, -- EBillType: 0 Default, 1 BillItems (có dòng chi tiết); snapshot
+    Page                          int             NOT NULL CONSTRAINT DF_Transaction_Page DEFAULT (1), -- trang (bill) 1..99 theo CF-08; 100 = giao dịch đã huỷ (DC-15); ĐỔI ĐƯỢC qua chuyển trang / huỷ
+    Price                         decimal(15,2)   NOT NULL, -- đơn giá; giao dịch Payment mang dấu của Total (Quantity 1, Price = Total có dấu, BR-M08-052)
+    Quantity                      decimal(15,3)   NOT NULL, -- khác 0; âm chỉ ở điều chỉnh một phần, điều chỉnh sau Check-out, đền bù, giảm giá toàn đơn và dòng đảo dấu (BR-M08-012)
+    TaxRate                       decimal(5,3)    NOT NULL, -- phần trăm; snapshot [LỆCH: OQ-M08-002]
+    ServiceRate                   decimal(5,3)    NOT NULL, -- phần trăm phí phục vụ; snapshot [LỆCH: OQ-M08-002]
+    DiscountRate                  decimal(15,3)   NULL CONSTRAINT DF_Transaction_DiscountRate DEFAULT (0),  -- phần trăm chiết khấu 0..100 (BR-M08-042); trống đọc là 0
+    DiscountPrice                 decimal(15,2)   NULL CONSTRAINT DF_Transaction_DiscountPrice DEFAULT (0), -- số tiền chiết khấu nhập; trống đọc là 0
+    TotalDiscount                 decimal(15,2)   NOT NULL CONSTRAINT DF_Transaction_TotalDiscount DEFAULT (0), -- chiết khấu thực áp dụng, có dấu của Giá × Số lượng
+    TotalFirstTax                 decimal(15,2)   NOT NULL, -- giá gốc thuần sau chiết khấu, trước thuế và phí
+    TotalService                  decimal(15,2)   NOT NULL CONSTRAINT DF_Transaction_TotalService DEFAULT (0), -- phí dịch vụ
+    TotalTax                      decimal(15,2)   NOT NULL CONSTRAINT DF_Transaction_TotalTax DEFAULT (0), -- thuế
+    Total                         decimal(15,2)   NOT NULL, -- = TotalFirstTax + TotalService + TotalTax; mang dấu theo DC-09 (BR-M08-009)
+    IsNET                         bit             NOT NULL, -- true = giá đã gồm thuế và phí; snapshot
+    ReferentId                    int             NULL,     -- giao dịch liên quan (huỷ hoặc điều chỉnh); ĐỔI ĐƯỢC khi huỷ (BR-M08-061)
+    ReferentType                  tinyint         NULL,     -- EReferentType: 0 Cancel, 1 CreateCancel, 2 Edit, 3 Replace; ĐỔI ĐƯỢC khi huỷ
+    DateSystem                    datetime2       NOT NULL, -- ngày hệ thống lúc commit (BR-M08-007); datetime2 nhưng lưu giờ 00:00:00, so sánh theo phần ngày
+    ShiftId                       int             NULL,     -- ca đang mở lúc ghi (MOD-10); trống với Revenue (BR-M08-018, INV-18)
+    PaymentRef                    nvarchar(50)    NULL,     -- mã tham chiếu chuyển khoản / máy POS; chỉ giao dịch Nature Payment; 1..50 ký tự sau khi cắt khoảng trắng (BR-M08-118, BR-M08-188)
+    PostMode                      tinyint         NULL CONSTRAINT DF_Transaction_PostMode DEFAULT (0), -- EPostMode: 0 Normal, 1 Adjustment (dòng của M08-F08); trống đọc là Normal (CR-14); bất biến
+    HasRealCash                   bit             NOT NULL CONSTRAINT DF_Transaction_HasRealCash DEFAULT (1), -- 0 chỉ với dòng đảo dấu / đối ứng của khoản tiền mặt thuộc ca đã đóng mà người thực hiện xác nhận không có tiền mặt thật (BR-M08-193, D89)
+    ChargedToTime                 datetime2       NULL,     -- giờ ra đã dùng để tính tiền (UTC+7); chỉ giao dịch ROOM_HOUR và EAL_OUT (BR-M08-138)
+    TaxFormulaVersion             int             NULL CONSTRAINT DF_Transaction_TaxFormulaVersion DEFAULT (1), -- 1 = công thức hiện hành; trống đọc là 1
+    Note                          nvarchar(500)   NULL,
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi thật (giờ Việt Nam), khác DateSystem
+    CreatedUser                   int             NOT NULL, -- người ghi; 0 = Hệ thống (A-59)
+    CONSTRAINT PK_Transaction PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_Transaction_ServiceName CHECK (LEN(ServiceName) > 0 AND ServiceName = LTRIM(RTRIM(ServiceName))),
+    CONSTRAINT CK_Transaction_BindingCode CHECK (BindingCode IS NULL OR BindingCode IN ('ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION')),
+    CONSTRAINT CK_Transaction_Nature_PaymentKind CHECK ((Nature = 0 AND PaymentKind IS NULL) OR (Nature = 1 AND PaymentKind IN (0, 1, 2, 3))),
+    CONSTRAINT CK_Transaction_IsCash CHECK (IsCash = 0 OR (Nature = 1 AND PaymentKind IN (0, 1, 2))),
+    CONSTRAINT CK_Transaction_IsDiscountTrans CHECK (IsDiscountTrans = 0 OR (Nature = 0 AND BillType = 0)),
+    CONSTRAINT CK_Transaction_BillType CHECK (BillType IN (0, 1)),
+    CONSTRAINT CK_Transaction_Page CHECK (Page BETWEEN 1 AND 100),
+    CONSTRAINT CK_Transaction_Quantity CHECK (Quantity <> 0),
+    CONSTRAINT CK_Transaction_Rates CHECK (TaxRate >= 0 AND ServiceRate >= 0 AND (DiscountRate IS NULL OR DiscountRate BETWEEN 0 AND 100) AND (DiscountPrice IS NULL OR DiscountPrice >= 0)),
+    CONSTRAINT CK_Transaction_WholeVnd CHECK (Price = FLOOR(Price) AND TotalDiscount = FLOOR(TotalDiscount) AND TotalFirstTax = FLOOR(TotalFirstTax) AND TotalService = FLOOR(TotalService) AND TotalTax = FLOOR(TotalTax) AND Total = FLOOR(Total) AND (DiscountPrice IS NULL OR DiscountPrice = FLOOR(DiscountPrice))),
+    CONSTRAINT CK_Transaction_Total CHECK (Total = TotalFirstTax + TotalService + TotalTax),
+    CONSTRAINT CK_Transaction_ReferentType CHECK (ReferentType IS NULL OR ReferentType IN (0, 1, 2, 3)),
+    CONSTRAINT CK_Transaction_Referent CHECK (ReferentType IS NULL OR ReferentId IS NOT NULL),
+    CONSTRAINT CK_Transaction_DateSystem CHECK (DateSystem = CAST(CAST(DateSystem AS date) AS datetime2)),
+    CONSTRAINT CK_Transaction_ShiftId CHECK (Nature = 1 OR ShiftId IS NULL),
+    CONSTRAINT CK_Transaction_CashShift CHECK (IsCash = 0 OR ShiftId IS NOT NULL),
+    CONSTRAINT CK_Transaction_PaymentRef CHECK (PaymentRef IS NULL OR (Nature = 1 AND LEN(PaymentRef) > 0 AND PaymentRef = LTRIM(RTRIM(PaymentRef)))),
+    CONSTRAINT CK_Transaction_PostMode CHECK (PostMode IS NULL OR PostMode IN (0, 1)),
+    CONSTRAINT CK_Transaction_HasRealCash CHECK (HasRealCash = 1 OR (IsCash = 1 AND ReferentType IN (0, 1, 2))), -- dòng đối ứng (Edit) bị huỷ cùng ngày đổi thành Cancel (BR-M08-061) nên gồm cả 0
+    CONSTRAINT CK_Transaction_ChargedToTime CHECK (ChargedToTime IS NULL OR BindingCode IN ('ROOM_HOUR', 'EAL_OUT'))
+);
+-- INV-25: mỗi giao dịch gốc có tối đa MỘT giao dịch đảo dấu (ReferentType 1 CreateCancel trỏ về gốc bằng ReferentId). LỌC theo ReferentType = 1 vì SRS đòi rõ.
+CREATE UNIQUE NONCLUSTERED INDEX UX_Transaction_ReferentId_CreateCancel ON dbo.[Transaction] (ReferentId) WHERE ReferentType = 1;
+-- INV-28, BR-M08-170, BR-M08-215: chốt cuối chặn ghi trùng tiền phòng. Điều kiện SRS: bốn mã tiền phòng, chưa ở trang 100, PostMode Normal hoặc trống, ReferentType không phải Edit.
+-- ◐ Chỉ mục lọc của SQL Server KHÔNG cho OR / ISNULL nên viết PostMode = 0 AND ReferentType IS NULL: với bốn mã tiền phòng chưa ở trang 100 thì ReferentType chỉ có thể trống hoặc Edit (tiền phòng không Huỷ và ghi lại được — BR-M08-148 điều 6; Cancel / CreateCancel luôn ở trang 100), và dòng PostMode trống chỉ do dữ liệu cũ (CR-14, CR-09: không áp cho giao dịch cũ). Dự án chưa có dữ liệu chạy thật nên không thêm điều kiện "tạo sau thời điểm nâng cấp".
+CREATE UNIQUE NONCLUSTERED INDEX UX_Transaction_UseReservationRoomId_DateSystem_BindingCode ON dbo.[Transaction] (UseReservationRoomId, DateSystem, BindingCode) WHERE BindingCode IN ('ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT') AND Page <> 100 AND PostMode = 0 AND ReferentType IS NULL;
+-- BR-M08-181: dạng tổng của VW-05 (khoảng đến 366 ngày) chạy bằng quét chỉ mục; IsCash, ShiftId thêm cho SealCash / SealPayment / SealRevenue / SealTransactionCount của MOD-11 và bộ kiểm NA (BR-M08-172) ◐.
+CREATE NONCLUSTERED INDEX IX_Transaction_HotelId_DateSystem ON dbo.[Transaction] (HotelId, DateSystem) INCLUDE (ReservationId, UseReservationRoomId, Nature, BindingCode, PaymentKind, IsDiscountTrans, IsCash, ShiftId, Total, TotalFirstTax);
+-- BR-M08-180, BR-M08-185: dạng tổng và dạng danh sách theo đơn; thêm Folio và Page cho số dư theo Folio / bill (DC-03, DC-15, BR-M08-004) ◐.
+CREATE NONCLUSTERED INDEX IX_Transaction_HotelId_ReservationId ON dbo.[Transaction] (HotelId, ReservationId, FolioReservationRoomId, Page) INCLUDE (Total);
+CREATE NONCLUSTERED INDEX IX_Transaction_UseReservationRoomId ON dbo.[Transaction] (UseReservationRoomId); -- số giao dịch hiệu lực và giờ ra đã dùng theo phòng-đơn (VW-06, BR-M08-101), kiểm đủ tiền phòng, NA-15 ◐
+CREATE NONCLUSTERED INDEX IX_Transaction_ReferentId ON dbo.[Transaction] (ReferentId); -- tìm dòng điều chỉnh / giao dịch đảo dấu trỏ về gốc (BR-M08-060, BR-M08-102, BR-M08-148) ◐
+CREATE NONCLUSTERED INDEX IX_Transaction_ServiceId ON dbo.[Transaction] (ServiceId); -- đếm tham chiếu khi xoá hoặc đổi thuộc tính khoá của dịch vụ (MOD-02, DC-12) ◐
+CREATE NONCLUSTERED INDEX IX_Transaction_RoomId ON dbo.[Transaction] (RoomId); -- đếm tham chiếu khi xoá phòng (MOD-02, DC-12) ◐
+CREATE NONCLUSTERED INDEX IX_Transaction_ShiftId ON dbo.[Transaction] (ShiftId); -- tiền kỳ vọng của ca (MOD-10 đọc VW-05 theo ShiftId, BR-M08-172) ◐
+
+-- TransactionItem — Dòng chi tiết sản phẩm của một giao dịch dịch vụ BillType 1 (MOD-08, F01, F02, F04, F08). Đổi tên từ BillItem của bản cũ. CHỈ GHI THÊM (INV-01, BR-M08-002): không sửa, không xoá; số lượng âm là dòng đối trừ (huỷ) hoặc điều chỉnh.
+-- Nguồn: doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md (đoạn "Các cột của TransactionItem") và 04_F02_*.md; BR-M08-044, BR-M08-049, BR-M08-062, BR-M08-225; DC-05. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Biến thể AUD2 (BR-M08-111): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Không có ràng buộc duy nhất: một giao dịch có thể có nhiều dòng cùng sản phẩm sau điều chỉnh. Chỉ có khi dịch vụ của giao dịch có BillType 1.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (chi tiết ở qs-MOD-08): CK_TransactionItem_ProductName, CK_TransactionItem_Price, CK_TransactionItem_Total; ba chỉ mục thường IX_TransactionItem_*.
+CREATE TABLE dbo.TransactionItem (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10), BẤT BIẾN (BR-M08-001); cùng khách sạn với giao dịch cha
+    TransactionId                 int             NOT NULL, -- giao dịch cha
+    ProductId                     int             NOT NULL, -- sản phẩm (MOD-02) cùng khách sạn
+    ProductName                   nvarchar(200)   NOT NULL, -- snapshot tên sản phẩm lúc bán (DC-05, bản 0.3.9)
+    WarehouseId                   int             NULL,     -- snapshot kho của dòng bán: chép từ kho của dịch vụ; trống thì kho có mã KHO_CHINH; trống nữa khi khách sạn không có kho này (MOD-12 đọc trống là Kho chính); bất biến (BR-M08-225, hợp đồng 0.4.46, 0.4.47)
+    Quantity                      decimal(10,3)   NOT NULL, -- khác 0; âm khi đối trừ hoặc điều chỉnh (BR-M08-049, BR-M08-062)
+    Price                         decimal(15,2)   NOT NULL, -- giá tại thời điểm bán; dòng đối trừ giữ giá của dòng gốc
+    Total                         decimal(15,2)   NOT NULL, -- = Giá × Số lượng làm tròn về đồng nguyên (BR-M08-044)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    CONSTRAINT PK_TransactionItem PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_TransactionItem_ProductName CHECK (LEN(ProductName) > 0 AND ProductName = LTRIM(RTRIM(ProductName))),
+    CONSTRAINT CK_TransactionItem_Quantity CHECK (Quantity <> 0),
+    CONSTRAINT CK_TransactionItem_Price CHECK (Price >= 0),
+    CONSTRAINT CK_TransactionItem_Total CHECK (Total = FLOOR(Total) AND ABS(Total - Price * Quantity) <= 0.5)
+);
+CREATE NONCLUSTERED INDEX IX_TransactionItem_TransactionId ON dbo.TransactionItem (TransactionId); -- đọc dòng chi tiết của giao dịch; sinh dòng đối trừ khi huỷ (BR-M08-062)
+CREATE NONCLUSTERED INDEX IX_TransactionItem_ProductId ON dbo.TransactionItem (ProductId); -- đếm tham chiếu khi xoá hoặc ngừng sản phẩm (MOD-02, DC-12) ◐
+CREATE NONCLUSTERED INDEX IX_TransactionItem_WarehouseId ON dbo.TransactionItem (WarehouseId); -- đếm tham chiếu khi xoá kho (MOD-02, DC-12) và MOD-12 đọc theo kho (VW-05) ◐
+
+-- FolioPageInfo — Thông tin khách nhập tay của từng bill để in Phiếu thanh toán Folio (MOD-08, F01, F07; D37). KHÔNG thuộc sổ cái: sửa được tới khi Folio đóng sổ, xoá bằng M08-F01-CLEAR_PAGE_INFO (BR-M08-002, BR-M08-112, BR-M08-113).
+-- Nguồn: doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md (đoạn "Các cột của FolioPageInfo") và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Duy nhất (HotelId, ReservationId, FolioReservationRoomId, Page): mỗi bill tối đa một dòng; khoá trống (sổ quỹ chung) tính là MỘT giá trị — chỉ mục duy nhất của SQL Server coi các NULL bằng nhau nên đúng ý SRS. Không có Status. AUD4 (BR-M08-111). Không liên kết hồ sơ khách (D37).
+-- Bản sao dữ liệu cá nhân không có khoá khách: thời hạn lưu, ẩn danh hoá chờ pháp chế [CẦN XÁC NHẬN: OQ-M08-026]. Nhóm cột công bố cho MOD-09 qua VW-22.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (chi tiết ở qs-MOD-08): CK_FolioPageInfo_Page, CK_FolioPageInfo_Trim, CK_FolioPageInfo_NotEmpty.
+CREATE TABLE dbo.FolioPageInfo (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10), bất biến (BR-M08-001)
+    ReservationId                 int             NOT NULL, -- đơn đặt phòng (MOD-06) của khách sạn đã chọn
+    FolioReservationRoomId        int             NULL,     -- phòng-đơn của Folio, cùng đơn; TRỐNG = sổ quỹ chung
+    Page                          int             NOT NULL, -- trang (bill) từ 1 đến CF-08 (cận trên 99); bill ở trang 100 không có thông tin khách
+    ReceiverName                  nvarchar(200)   NULL,     -- tên người nhận bill; đã cắt khoảng trắng đầu cuối
+    ReceiverAddress               nvarchar(500)   NULL,
+    ReceiverTaxCode               nvarchar(20)    NULL,     -- máy chủ chỉ cảnh báo mềm khi không đủ 10 hoặc 13 chữ số
+    ReceiverPhone                 nvarchar(20)    NULL,
+    ReceiverEmail                 nvarchar(100)   NULL,     -- đúng định dạng email nếu có (máy chủ kiểm)
+    Note                          nvarchar(500)   NULL,     -- ghi chú của bill
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- trống đến lần sửa đầu tiên; lệnh lưu so ExpectedUpdatedDate với UpdatedDate (trống thì CreatedDate)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_FolioPageInfo PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_FolioPageInfo_Page CHECK (Page BETWEEN 1 AND 99),
+    CONSTRAINT CK_FolioPageInfo_Trim CHECK (
+        (ReceiverName IS NULL OR (LEN(ReceiverName) > 0 AND ReceiverName = LTRIM(RTRIM(ReceiverName))))
+        AND (ReceiverAddress IS NULL OR (LEN(ReceiverAddress) > 0 AND ReceiverAddress = LTRIM(RTRIM(ReceiverAddress))))
+        AND (ReceiverTaxCode IS NULL OR (LEN(ReceiverTaxCode) > 0 AND ReceiverTaxCode = LTRIM(RTRIM(ReceiverTaxCode))))
+        AND (ReceiverPhone IS NULL OR (LEN(ReceiverPhone) > 0 AND ReceiverPhone = LTRIM(RTRIM(ReceiverPhone))))
+        AND (ReceiverEmail IS NULL OR (LEN(ReceiverEmail) > 0 AND ReceiverEmail = LTRIM(RTRIM(ReceiverEmail))))
+        AND (Note IS NULL OR (LEN(Note) > 0 AND Note = LTRIM(RTRIM(Note))))),
+    CONSTRAINT CK_FolioPageInfo_NotEmpty CHECK (ReceiverName IS NOT NULL OR ReceiverAddress IS NOT NULL OR ReceiverTaxCode IS NOT NULL OR ReceiverPhone IS NOT NULL OR ReceiverEmail IS NOT NULL OR Note IS NOT NULL)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_FolioPageInfo_HotelId_ReservationId_FolioReservationRoomId_Page ON dbo.FolioPageInfo (HotelId, ReservationId, FolioReservationRoomId, Page);
+
+-- FolioSetting — Cấu hình Folio của khách sạn: số trang tối đa (CF-08), số lượng tối đa của một dòng giao dịch (CF-43), cho nhập tay tiền giờ khi thiếu mốc giờ (CF-46) (MOD-08, F10).
+-- Nguồn: doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md (đoạn "Các cột của FolioSetting") và 04_F10_*.md (bảng Trường dữ liệu); BR-M08-109, BR-M08-110, BR-M08-111, BR-M08-195, BR-M08-203. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Mỗi khách sạn TỐI ĐA MỘT dòng: duy nhất HotelId. Thiếu dòng thì mọi chức năng dùng 6, 100 và tắt, KHÔNG tạo dòng tự động (CR-07, BR-M08-111); lưu lần đầu mới tạo dòng. AUD4. Không có Status. Đổi giá trị chỉ áp cho thao tác mới.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (chi tiết ở qs-MOD-08): CK_FolioSetting_MaxPage, CK_FolioSetting_MaxQuantity (SRS không viết CHECK; khoảng lấy từ cột Giới hạn).
+CREATE TABLE dbo.FolioSetting (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến; duy nhất
+    MaxPage                       int             NOT NULL CONSTRAINT DF_FolioSetting_MaxPage DEFAULT (6), -- số trang (bill) tối đa của một Folio, CF-08: số nguyên 1..99 (100 dành cho giao dịch huỷ)
+    MaxQuantity                   decimal(15,3)   NOT NULL CONSTRAINT DF_FolioSetting_MaxQuantity DEFAULT (100), -- số lượng tối đa của một dòng giao dịch, CF-43: 1..9,999.999, tối đa 3 chữ số thập phân
+    AllowManualHourPrice          bit             NOT NULL CONSTRAINT DF_FolioSetting_AllowManualHourPrice DEFAULT (0), -- CF-46: bật = cho nhập tay tiền giờ ở hộp thoại Check-out khi thiếu mốc giờ; mặc định tắt
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- trống đến lần sửa đầu tiên; lệnh lưu so ExpectedUpdatedDate với UpdatedDate (trống thì CreatedDate), BR-M08-212
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_FolioSetting PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_FolioSetting_MaxPage CHECK (MaxPage BETWEEN 1 AND 99),
+    CONSTRAINT CK_FolioSetting_MaxQuantity CHECK (MaxQuantity BETWEEN 1 AND 9999.999)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_FolioSetting_HotelId ON dbo.FolioSetting (HotelId);
+
+-- PartnerReceipt — Phiếu thu công nợ đối tác (Kind 0) và phiếu đảo (Kind 1) (MOD-08, F11; XF-30, CMD-06). CHỈ GHI THÊM (INV-01, BR-M08-128): không sửa, không xoá; sai thì ghi phiếu đảo. Không gắn đơn, không dùng tiền mặt nên KHÔNG có ShiftId.
+-- Nguồn: doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md (đoạn "Các cột của PartnerReceipt") và 04_F11_*.md (bảng Trường dữ liệu); BR-M08-127..134, BR-M08-188, BR-M08-192. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Biến thể AUD2 (BR-M08-111): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Enum: Kind = EPartnerReceiptKind (0 Receipt phiếu thu, 1 Reversal phiếu đảo; enums.md). Không có cột trạng thái: phiếu đã bị đảo nhận biết bằng phiếu Kind 1 trỏ về nó (PT.DaGhi, PT.DaDao).
+-- Duy nhất: ReversesReceiptId (một phiếu thu bị đảo tối đa một lần) — chỉ mục LỌC theo ReversesReceiptId khác trống vì SRS đòi rõ (phiếu thu gốc để trống không bị ràng buộc). Khoá chống lặp (HotelId, RequestId) ở bảng nền tảng lệnh (DC-08), không phải cột của bảng này.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (chi tiết ở qs-MOD-08): CK_PartnerReceipt_Amount, CK_PartnerReceipt_Reverses, CK_PartnerReceipt_PaymentRef, CK_PartnerReceipt_ReverseNote, CK_PartnerReceipt_DateSystem; ba chỉ mục thường IX_PartnerReceipt_*.
+CREATE TABLE dbo.PartnerReceipt (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10), bất biến; PHẢI cùng khách sạn với đối tác (INV-37, BR-M08-127)
+    PartnerId                     int             NOT NULL, -- đối tác (MOD-03) khác đối tác mặc định Khách lẻ
+    ServiceId                     int             NOT NULL, -- dịch vụ Payment (PaymentKind 0) không tiền mặt, cùng khách sạn (BR-M08-131)
+    Kind                          tinyint         NOT NULL CONSTRAINT DF_PartnerReceipt_Kind DEFAULT (0), -- EPartnerReceiptKind: 0 Receipt (phiếu thu), 1 Reversal (phiếu đảo)
+    Amount                        decimal(15,2)   NOT NULL, -- số nguyên đồng lớn hơn 0, LUÔN DƯƠNG, tối đa 9,999,999,999,999
+    PaymentRef                    nvarchar(50)    NULL,     -- mã tham chiếu chuyển khoản; bắt buộc khi dịch vụ RequirePaymentRef; 1..50 ký tự sau khi cắt khoảng trắng; phiếu đảo không có mã
+    ReversesReceiptId             int             NULL,     -- chỉ phiếu đảo (Kind 1): trỏ phiếu thu bị đảo; phiếu thu để trống
+    Note                          nvarchar(500)   NULL,     -- ghi chú; lý do đảo bắt buộc ở phiếu đảo (BR-M08-134)
+    DateSystem                    datetime2       NOT NULL, -- ngày hệ thống lúc commit (BR-M08-007); lưu giờ 00:00:00, so sánh theo phần ngày
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    CONSTRAINT PK_PartnerReceipt PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_PartnerReceipt_Kind CHECK (Kind IN (0, 1)),
+    CONSTRAINT CK_PartnerReceipt_Amount CHECK (Amount > 0 AND Amount <= 9999999999999 AND Amount = FLOOR(Amount)),
+    CONSTRAINT CK_PartnerReceipt_Reverses CHECK ((Kind = 0 AND ReversesReceiptId IS NULL) OR (Kind = 1 AND ReversesReceiptId IS NOT NULL)),
+    CONSTRAINT CK_PartnerReceipt_PaymentRef CHECK (PaymentRef IS NULL OR (Kind = 0 AND LEN(PaymentRef) > 0 AND PaymentRef = LTRIM(RTRIM(PaymentRef)))),
+    CONSTRAINT CK_PartnerReceipt_ReverseNote CHECK (Kind = 0 OR (Note IS NOT NULL AND LEN(LTRIM(RTRIM(Note))) > 0)),
+    CONSTRAINT CK_PartnerReceipt_DateSystem CHECK (DateSystem = CAST(CAST(DateSystem AS date) AS datetime2))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_PartnerReceipt_ReversesReceiptId ON dbo.PartnerReceipt (ReversesReceiptId) WHERE ReversesReceiptId IS NOT NULL;
+CREATE NONCLUSTERED INDEX IX_PartnerReceipt_PartnerId ON dbo.PartnerReceipt (PartnerId); -- công nợ còn lại và dư chưa phân bổ của đối tác (VW-20, BR-M08-129); đếm tham chiếu khi xoá đối tác (MOD-03, DC-12) ◐
+CREATE NONCLUSTERED INDEX IX_PartnerReceipt_ServiceId ON dbo.PartnerReceipt (ServiceId); -- đếm tham chiếu khi xoá hoặc đổi thuộc tính khoá của dịch vụ (MOD-02, DC-12) ◐
+CREATE NONCLUSTERED INDEX IX_PartnerReceipt_HotelId_DateSystem ON dbo.PartnerReceipt (HotelId, DateSystem); -- VW-20 lọc phiếu thu và phiếu đảo theo DateSystem (BR-M08-135) ◐
+
+-- PartnerReceiptAllocation — Phân bổ phiếu thu công nợ đối tác vào giao dịch Receivable (MOD-08, F11; BR-M08-132, BR-M08-133, BR-M08-221). CHỈ GHI THÊM (INV-01): không sửa, không xoá; phiếu đảo KHÔNG có dòng phân bổ riêng — phiếu gốc và phân bổ của nó giữ nguyên nhưng thôi tính vào công nợ.
+-- Nguồn: doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md (dòng bảng và đoạn "Các cột của PartnerReceiptAllocation") và 04_F11_*.md. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Biến thể AUD2 (BR-M08-111): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Duy nhất (PartnerReceiptId, TransactionId): một phiếu phân bổ vào mỗi giao dịch Receivable tối đa một dòng. Dòng phân bổ 0 KHÔNG ghi (Amount luôn > 0, BR-M08-221). Tối đa 200 dòng mỗi phiếu do máy chủ kiểm.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (chi tiết ở qs-MOD-08): CK_PartnerReceiptAllocation_Amount; chỉ mục thường IX_PartnerReceiptAllocation_TransactionId.
+CREATE TABLE dbo.PartnerReceiptAllocation (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10), bất biến; cùng khách sạn với phiếu thu và giao dịch Receivable
+    PartnerReceiptId              int             NOT NULL, -- phiếu thu được phân bổ
+    TransactionId                 int             NOT NULL, -- giao dịch Receivable (Nature Payment, PaymentKind 3) của CÙNG đối tác (máy chủ kiểm, INV-16)
+    Amount                        decimal(15,2)   NOT NULL, -- số nguyên đồng lớn hơn 0 và không vượt phần còn nợ của giao dịch (máy chủ kiểm, BR-M08-132)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    CONSTRAINT PK_PartnerReceiptAllocation PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_PartnerReceiptAllocation_Amount CHECK (Amount > 0 AND Amount <= 9999999999999 AND Amount = FLOOR(Amount))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_PartnerReceiptAllocation_PartnerReceiptId_TransactionId ON dbo.PartnerReceiptAllocation (PartnerReceiptId, TransactionId);
+CREATE NONCLUSTERED INDEX IX_PartnerReceiptAllocation_TransactionId ON dbo.PartnerReceiptAllocation (TransactionId); -- phần còn nợ của từng giao dịch Receivable (VW-20); huỷ Receivable chỉ khi chưa phân bổ (BR-M08-060) ◐
 
 COMMIT TRANSACTION;
 GO
