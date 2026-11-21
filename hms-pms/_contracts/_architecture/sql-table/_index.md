@@ -74,6 +74,25 @@
 | `StockSetting` | [StockSetting.sql](StockSetting.sql) | 2 (1) | MOD-12 | chưa |
 | `StockTransfer` | [StockTransfer.sql](StockTransfer.sql) | 5 (4) | MOD-12 | chưa |
 | `Complaint` | [Complaint.sql](Complaint.sql) | 10 (9) | MOD-13 | chưa |
+| `EInvoice` | [EInvoice.sql](EInvoice.sql) | 12 (11) | MOD-09 | chưa |
+| `EInvoiceItem` | [EInvoiceItem.sql](EInvoiceItem.sql) | 3 (2) | MOD-09 | chưa |
+| `EInvoiceItemSource` | [EInvoiceItemSource.sql](EInvoiceItemSource.sql) | 4 (3) | MOD-09 | chưa |
+| `EInvoiceReservation` | [EInvoiceReservation.sql](EInvoiceReservation.sql) | 4 (3) | MOD-09 | chưa |
+| `EInvoiceTaxSummary` | [EInvoiceTaxSummary.sql](EInvoiceTaxSummary.sql) | 2 (1) | MOD-09 | chưa |
+| `EInvoiceProviderRef` | [EInvoiceProviderRef.sql](EInvoiceProviderRef.sql) | 2 (1) | MOD-09 | chưa |
+| `EInvoiceProviderConfig` | [EInvoiceProviderConfig.sql](EInvoiceProviderConfig.sql) | 2 (1) | MOD-09 | chưa |
+| `EInvoiceProviderConfigValue` | [EInvoiceProviderConfigValue.sql](EInvoiceProviderConfigValue.sql) | 2 (1) | MOD-09 | chưa |
+| `EInvoiceSetting` | [EInvoiceSetting.sql](EInvoiceSetting.sql) | 2 (1) | MOD-09 | chưa |
+| `EInvoiceTaxRateMap` | [EInvoiceTaxRateMap.sql](EInvoiceTaxRateMap.sql) | 2 (1) | MOD-09 | chưa |
+| `EInvoiceProviderLog` | [EInvoiceProviderLog.sql](EInvoiceProviderLog.sql) | 3 (2) | MOD-09 | chưa |
+| `NotificationTemplate` | [NotificationTemplate.sql](NotificationTemplate.sql) | 3 (2) | MOD-14 | chưa |
+| `NotificationRule` | [NotificationRule.sql](NotificationRule.sql) | 3 (2) | MOD-14 | chưa |
+| `NotificationBatchItem` | [NotificationBatchItem.sql](NotificationBatchItem.sql) | 6 (5) | MOD-14 | chưa |
+| `NotificationProviderConfig` | [NotificationProviderConfig.sql](NotificationProviderConfig.sql) | 3 (2) | MOD-14 | chưa |
+| `NotificationHotelSetting` | [NotificationHotelSetting.sql](NotificationHotelSetting.sql) | 2 (1) | MOD-14 | chưa |
+| `NotificationLog` | [NotificationLog.sql](NotificationLog.sql) | 8 (7) | MOD-14 | chưa |
+| `NotificationScheduleState` | [NotificationScheduleState.sql](NotificationScheduleState.sql) | 2 (1) | MOD-14 | chưa |
+| `NotificationAlertSeen` | [NotificationAlertSeen.sql](NotificationAlertSeen.sql) | 2 (1) | MOD-14 | chưa |
 
 <!-- Mỗi bảng một dòng, đúng định dạng (công cụ đọc bằng regex ở cột 1–2):
 | `Order` | [Order.sql](Order.sql) | 3 (2) | #1 Order | chưa |

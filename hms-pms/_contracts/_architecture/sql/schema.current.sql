@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 67 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 86 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -1931,6 +1931,628 @@ CREATE NONCLUSTERED INDEX IX_Complaint_ComplaintCategoryId ON dbo.Complaint (Com
 CREATE NONCLUSTERED INDEX IX_Complaint_RoomId ON dbo.Complaint (RoomId);
 
 -- Không có dữ liệu khởi tạo (khiếu nại do nhân viên ghi, BR-M13-016): không có dòng SeedLedger.
+
+-- EInvoice — Hoá đơn điện tử (đầu hoá đơn: người mua, người bán, mẫu số, ký hiệu, nhà cung cấp, tổng, bằng chữ, vòng đời nháp → ký → phát hành → huỷ / điều chỉnh / thay thế) (MOD-09, F01 lập nháp; F02 ký và phát hành; F03 điều chỉnh, thay thế, huỷ).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F01, F02, F03_*.md (bảng Trường dữ liệu); BR-M09-003, BR-M09-004, BR-M09-043, BR-M09-048, BR-M09-053, BR-M09-067, BR-M09-143, BR-M09-146; hợp đồng 03 SM-02, INV-13, INV-23, mục 2.3. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Trạng thái Status = EInvoiceStatus (tinyint, SM-02, luồng 5 mã HD.*): 0 Draft, 1 Signed, 2 Issued, 3 Cancelled, 4 Adjusted, 5 Replaced. HD.Bo KHÔNG có giá trị lưu: nháp bị xoá CỨNG (BR-M09-033). Từ Signed trở đi nội dung bất biến, chỉ ghi các cột vòng đời (BR-M09-004). Enum khác: EInvoiceType, EInvoiceRelationType, EPaymentMethodType, EInvoiceBuyerSourceType, EInvoiceBuyerIdType, EInvoiceEnvironment (enums.md).
+-- Duy nhất (chỉ mục LỌC vì SRS đòi rõ điều kiện): (HotelId, TemplateNo, SeriesSymbol, InvoiceNumber) khi InvoiceNumber có giá trị; (HotelId, IssueRequestId) khi có giá trị; RelatedInvoiceId của hoá đơn quan hệ đang mở (Draft hoặc Signed). Tiền VND, decimal(15,2) đồng nguyên (DC-11, BR-M09-007). Không khoá ngoại: RelatedInvoiceId trỏ EInvoice, ProviderConfigId trỏ EInvoiceProviderConfig, BuyerSourceId là mã Partner hoặc Customer cùng HotelId (snapshot, BR-M09-110).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoice_BuyerName, _BuyerSource, _BuyerPartner, _BuyerTaxCodeAddress, _BuyerIdType, _BuyerBudgetUnitCode, _WholeVnd, _TotalAmount, _TotalAmountRange, _TotalAmountPositive, _Relation, _RelationReason, _LegalInvoiceDate, _Draft, _Signed, _Issued, _Cancelled, _CancelReason, _IssueRequestId, _IssueAttemptCount; tám chỉ mục thường IX_EInvoice_*; điều kiện lọc Status <= 1 (Draft, Signed) của UX_EInvoice_RelatedInvoiceId_Open.
+CREATE TABLE dbo.EInvoice (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M09-001, INV-16)
+    InvoiceType                   tinyint         NOT NULL CONSTRAINT DF_EInvoice_InvoiceType DEFAULT (0), -- EInvoiceType: 0 GTGT (khấu trừ), 1 BanHang (bán hàng trực tiếp) (BR-M09-029)
+    HasTaxAuthorityCode           bit             NOT NULL CONSTRAINT DF_EInvoice_HasTaxAuthorityCode DEFAULT (1), -- true = hoá đơn có mã của cơ quan thuế (BR-M09-029)
+    InvoiceDate                   datetime2       NOT NULL, -- ngày hệ thống (ngày kinh doanh, VW-01) lúc tạo nháp; không đổi; nghiệp vụ so sánh theo phần ngày (BR-M09-008)
+    LegalInvoiceDate              date            NULL,     -- ngày lập pháp lý = phần ngày của SignedAt; trống ở Draft; bất biến (BR-M09-008, BR-M09-043)
+    Status                        tinyint         NOT NULL CONSTRAINT DF_EInvoice_Status DEFAULT (0), -- EInvoiceStatus (SM-02): 0 Draft (HD.Draft), 1 Signed (HD.Signed), 2 Issued (HD.Issued), 3 Cancelled (HD.Cancelled), 4 Adjusted (HD.Adjusted), 5 Replaced (HD.Replaced); chỉ MOD-09 đổi, không quay lui (BR-M09-003); Draft không khoá bill, Signed + Issued + Adjusted giữ khoá bill
+    TemplateNo                    nvarchar(20)    NULL,     -- mẫu số hoá đơn; bắt buộc từ khi Signed, trống ở Draft; snapshot cấu hình lúc ký (BR-M09-043)
+    SeriesSymbol                  nvarchar(20)    NULL,     -- ký hiệu hoá đơn; bắt buộc từ khi Signed, trống ở Draft; snapshot (BR-M09-043)
+    ProviderCode                  nvarchar(50)    NULL,     -- mã nhà cung cấp (MINVOICE, FAST, VIETTEL); bắt buộc từ khi Signed; snapshot; danh sách bộ chuyển đổi đã cài do máy chủ kiểm (BR-M09-074)
+    ProviderConfigId              int             NULL,     -- cấu hình đã dùng lúc ký (EInvoiceProviderConfig); mọi thao tác sau với nhà cung cấp dùng đúng cấu hình này (BR-M09-043, BR-M09-045); MOD-09 đếm cột này khi sửa cấu hình (BR-M09-072)
+    ProviderEnvironment           tinyint         NULL,     -- EInvoiceEnvironment: 0 Thu (Thử), 1 That (Thật); chụp từ EnvironmentLabel của cấu hình ở lần phát hành đầu cùng lúc lưu IssueRequestId; trống khi chưa phát hành lần nào; bất biến sau khi chụp (BR-M09-117); nội bộ, không công bố VW-12
+    SellerName                    nvarchar(200)   NULL,     -- người bán: CompanyName của khách sạn, trống thì Name; snapshot lúc ký; bắt buộc từ khi Signed (BR-M09-043, BR-M09-109)
+    SellerTaxCode                 nvarchar(50)    NULL,     -- mã số thuế người bán; snapshot lúc ký; bắt buộc từ khi Signed (BR-M09-043)
+    SellerAddress                 nvarchar(1000)  NULL,     -- địa chỉ người bán; snapshot lúc ký; không sửa (BR-M09-043)
+    BuyerName                     nvarchar(200)   NOT NULL, -- tên người mua; thiếu thì không lưu "Hoá đơn chưa có người mua" (BR-M09-028); EV-24 che thành "ĐÃ ẨN DANH" ở nháp (BR-M09-038)
+    BuyerTaxCode                  nvarchar(20)    NULL,     -- mã số thuế người mua; bắt buộc khi BuyerSourceType = 1; có giá trị thì BuyerAddress bắt buộc (BR-M09-143, BR-M09-146)
+    BuyerAddress                  nvarchar(500)   NULL,     -- địa chỉ người mua
+    BuyerIdCard                   nvarchar(20)    NULL,     -- số giấy tờ người mua; lưu nguyên văn, KHÔNG mã hoá, hiện đầy đủ (D90, BR-M09-010, BR-M09-150)
+    BuyerIdType                   tinyint         NULL,     -- EInvoiceBuyerIdType: 1 CitizenId (căn cước hoặc CCCD, BuyerIdCard tối đa 12 ký tự), 2 Passport (hộ chiếu); chỉ có giá trị khi BuyerIdCard có giá trị (BR-M09-129; ràng buộc "có số giấy tờ" để máy chủ kiểm, xem qs-MOD-09 về EV-24)
+    BuyerBudgetUnitCode           nvarchar(7)     NULL,     -- mã đơn vị có quan hệ với ngân sách của người mua: tối đa 7 ký tự chữ và số (BR-M09-129)
+    BuyerEmail                    nvarchar(100)   NULL,     -- định dạng email do máy chủ kiểm (BR-M09-028)
+    BuyerSourceType               tinyint         NOT NULL CONSTRAINT DF_EInvoice_BuyerSourceType DEFAULT (0), -- EInvoiceBuyerSourceType: 0 Manual (nhập tay), 1 Partner (đối tác), 2 Customer (khách) (BR-M09-025, BR-M09-026, BR-M09-027)
+    BuyerSourceId                 int             NULL,     -- mã Partner (BuyerSourceType 1) hoặc Customer (2) cùng HotelId, để truy vết và kiểm GATE-11; không khoá ngoại (snapshot); trống khi nhập tay (BR-M09-037, BR-M09-110)
+    BuyerPersonalDataCleared      bit             NOT NULL CONSTRAINT DF_EInvoice_BuyerPersonalDataCleared DEFAULT (0), -- true khi EV-24 đã che nháp; nháp này không ký được cho tới khi nhập lại người mua (BR-M09-038)
+    NeedsRecheck                  bit             NOT NULL CONSTRAINT DF_EInvoice_NeedsRecheck DEFAULT (0), -- true khi nhận EV-11 mà nháp chứa bill của đơn có ngày hoàn tất bằng ngày được mở lại (BR-M09-036)
+    PaymentMethod                 tinyint         NOT NULL, -- EPaymentMethodType: 0 TienMat (tiền mặt), 1 ChuyenKhoan (chuyển khoản); bắt buộc chọn, điền sẵn khi suy ra được, không có DEFAULT (BR-M09-029, BR-M09-147)
+    LinesMerged                   bit             NOT NULL CONSTRAINT DF_EInvoice_LinesMerged DEFAULT (0), -- true khi nháp dùng tuỳ chọn gộp dòng cùng dịch vụ, cùng đơn giá, cùng thuế suất (BR-M09-098)
+    TotalAmountBeforeTax          decimal(15,2)   NOT NULL, -- tổng tiền trước thuế; tính ra, đồng nguyên (BR-M09-007, BR-M09-024)
+    TotalTaxAmount                decimal(15,2)   NOT NULL, -- tổng tiền thuế; tính ra, đồng nguyên
+    TotalAmount                   decimal(15,2)   NOT NULL, -- tổng tiền = TotalAmountBeforeTax + TotalTaxAmount; hoá đơn thường và thay thế PHẢI > 0, hoá đơn điều chỉnh có thể âm hoặc 0; |TotalAmount| không vượt 9,999,999,999,999 (BR-M09-022, BR-M09-093)
+    AmountInWords                 nvarchar(500)   NOT NULL, -- số tiền bằng chữ tiếng Việt; snapshot, ghi cứng, không tính lại khi đọc (BR-M09-093)
+    RelatedInvoiceId              int             NULL,     -- hoá đơn gốc (EInvoice) cùng HotelId; chỉ có ở hoá đơn điều chỉnh và thay thế; bất biến (BR-M09-067, INV-16); không khoá ngoại
+    RelationType                  tinyint         NULL,     -- EInvoiceRelationType: 0 Adjustment (điều chỉnh), 1 Replacement (thay thế); chỉ có giá trị khi RelatedInvoiceId có giá trị (BR-M09-067)
+    RelationReason                nvarchar(500)   NULL,     -- lý do điều chỉnh hoặc thay thế, từ 5 đến 500 ký tự; bắt buộc khi RelatedInvoiceId có giá trị (BR-M09-002, BR-M09-067)
+    RelationAgreementRef          nvarchar(100)   NULL,     -- số văn bản thoả thuận hoặc thông báo sai sót với người mua; NÊN nhập khi huỷ, thay thế, điều chỉnh hoá đơn đã gửi; với huỷ hoá đơn Issued lưu ở hoá đơn bị huỷ (BR-M09-103)
+    RelationAgreementDate         date            NULL,     -- ngày của văn bản trên; không sau ngày hệ thống (máy chủ kiểm, BR-M09-103)
+    SignedAt                      datetime2       NULL,     -- thời điểm đồng hồ thực lúc ký (giờ Việt Nam UTC+7); bất biến; trống ở Draft (BR-M09-008, BR-M09-043)
+    SignedBy                      int             NULL,     -- người ký, mã người dùng của core (BR-M09-043)
+    InvoiceNumber                 nvarchar(20)    NULL,     -- số hoá đơn: chỉ nhận từ nhà cung cấp, KHÔNG tự sinh; trống đến khi Issued (BR-M09-017, BR-M09-048)
+    LookupCode                    nvarchar(50)    NULL,     -- mã tra cứu công khai của người mua (BR-M09-048)
+    TaxAuthorityCode              nvarchar(50)    NULL,     -- mã của cơ quan thuế; bắt buộc khi HasTaxAuthorityCode true và bộ chuyển đổi khai Trả mã, lúc Issued (BR-M09-048, BR-M09-112)
+    ProviderInvoiceId             nvarchar(100)   NULL,     -- mã chính bên nhà cung cấp theo khai của bộ chuyển đổi; dùng cho Huỷ, Điều chỉnh, Thay thế, Tra cứu; các mã khác ở EInvoiceProviderRef (BR-M09-115)
+    IssueRequestId                nvarchar(50)    NULL,     -- GUID 32 ký tự chữ hoa (0-9, A-F) không dấu gạch; sinh ở lần phát hành đầu, dùng lại mọi lần thử; duy nhất theo HotelId (BR-M09-046, BR-M09-122); khác RequestId của DC-08
+    IssueAttemptCount             int             NOT NULL CONSTRAINT DF_EInvoice_IssueAttemptCount DEFAULT (0), -- số lần bấm Phát hành hoặc Thử lại; từ 0, không vượt EInvoiceSetting.MaxIssueAttempts (máy chủ kiểm, BR-M09-049, BR-M09-051)
+    IssueStartedAt                datetime2       NULL,     -- thời điểm bắt đầu lần gọi đang chạy; trống khi không có lần nào chạy (BR-M09-047)
+    IssueUnknownResult            bit             NOT NULL CONSTRAINT DF_EInvoice_IssueUnknownResult DEFAULT (0), -- true khi lần gọi gần nhất không rõ kết quả (BR-M09-050, BR-M09-051)
+    IssuedAt                      datetime2       NULL,     -- giờ phát hành do nhà cung cấp trả, chính xác tới giây, giờ Việt Nam UTC+7 (BR-M09-048, BR-M09-115)
+    IssuedBy                      int             NULL,     -- người bấm Phát hành hoặc Đối soát dẫn tới Issued (BR-M09-048)
+    CancelledAt                   datetime2       NULL,     -- thời điểm huỷ, giờ Việt Nam UTC+7 (BR-M09-053, BR-M09-059)
+    CancelledBy                   int             NULL,     -- người huỷ, mã người dùng của core
+    CancelReason                  nvarchar(500)   NULL,     -- lý do huỷ, từ 5 đến 500 ký tự; bắt buộc khi Cancelled; huỷ Signed không đối soát được thì ghi thêm việc xác nhận thủ công — máy chủ cắt cho vừa 500 (BR-M09-002, BR-M09-053)
+    CreatedDate                   datetime2       NOT NULL, -- giờ Việt Nam UTC+7
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- chỉ điền khi sửa nháp hoặc đổi cột vòng đời (BR-M09-004)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_EInvoice PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoice_InvoiceType CHECK (InvoiceType IN (0, 1)),
+    CONSTRAINT CK_EInvoice_Status CHECK (Status IN (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT CK_EInvoice_ProviderEnvironment CHECK (ProviderEnvironment IS NULL OR ProviderEnvironment IN (0, 1)),
+    CONSTRAINT CK_EInvoice_PaymentMethod CHECK (PaymentMethod IN (0, 1)),
+    CONSTRAINT CK_EInvoice_BuyerName CHECK (LEN(BuyerName) > 0 AND BuyerName = LTRIM(RTRIM(BuyerName))),
+    CONSTRAINT CK_EInvoice_BuyerSource CHECK ((BuyerSourceType = 0 AND BuyerSourceId IS NULL) OR (BuyerSourceType IN (1, 2) AND BuyerSourceId IS NOT NULL)), -- BR-M09-110: nhập tay thì trống mã nguồn
+    CONSTRAINT CK_EInvoice_BuyerPartner CHECK (BuyerSourceType <> 1 OR (LEN(ISNULL(LTRIM(RTRIM(BuyerTaxCode)), N'')) > 0 AND LEN(ISNULL(LTRIM(RTRIM(BuyerAddress)), N'')) > 0)), -- BR-M09-143 (D88): người mua là đối tác phải có mã số thuế và địa chỉ
+    CONSTRAINT CK_EInvoice_BuyerTaxCodeAddress CHECK (LEN(ISNULL(LTRIM(RTRIM(BuyerTaxCode)), N'')) = 0 OR LEN(ISNULL(LTRIM(RTRIM(BuyerAddress)), N'')) > 0), -- BR-M09-146 (D89): có mã số thuế thì có địa chỉ, mọi nguồn người mua
+    CONSTRAINT CK_EInvoice_BuyerIdType CHECK (BuyerIdType IS NULL OR (BuyerIdType IN (1, 2) AND (BuyerIdType = 2 OR BuyerIdCard IS NULL OR LEN(BuyerIdCard) <= 12))), -- BR-M09-129: loại 1 thì số giấy tờ tối đa 12 ký tự
+    CONSTRAINT CK_EInvoice_BuyerBudgetUnitCode CHECK (BuyerBudgetUnitCode IS NULL OR (LEN(BuyerBudgetUnitCode) > 0 AND BuyerBudgetUnitCode COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[^0-9A-Za-z]%')), -- BR-M09-129: chỉ chữ và số
+    CONSTRAINT CK_EInvoice_WholeVnd CHECK (TotalAmountBeforeTax = FLOOR(TotalAmountBeforeTax) AND TotalTaxAmount = FLOOR(TotalTaxAmount) AND TotalAmount = FLOOR(TotalAmount)), -- BR-M09-007: đồng nguyên
+    CONSTRAINT CK_EInvoice_TotalAmount CHECK (TotalAmount = TotalAmountBeforeTax + TotalTaxAmount),
+    CONSTRAINT CK_EInvoice_TotalAmountRange CHECK (TotalAmount BETWEEN -9999999999999 AND 9999999999999), -- BR-M09-093: tối đa 13 chữ số phần nguyên
+    CONSTRAINT CK_EInvoice_TotalAmountPositive CHECK ((RelationType IS NOT NULL AND RelationType = 0) OR TotalAmount > 0), -- BR-M09-022: chỉ hoá đơn điều chỉnh được âm hoặc 0
+    CONSTRAINT CK_EInvoice_Relation CHECK ((RelatedInvoiceId IS NULL AND RelationType IS NULL) OR (RelatedInvoiceId IS NOT NULL AND RelationType IN (0, 1))), -- BR-M09-067
+    CONSTRAINT CK_EInvoice_RelationReason CHECK (RelatedInvoiceId IS NULL OR LEN(ISNULL(LTRIM(RTRIM(RelationReason)), N'')) >= 5), -- BR-M09-067: bắt buộc, từ 5 ký tự (tối đa 500 do độ dài cột)
+    CONSTRAINT CK_EInvoice_LegalInvoiceDate CHECK (LegalInvoiceDate IS NULL OR LegalInvoiceDate = CAST(SignedAt AS date)), -- BR-M09-008, BR-M09-043: phần ngày của SignedAt
+    CONSTRAINT CK_EInvoice_Draft CHECK (Status <> 0 OR (TemplateNo IS NULL AND SeriesSymbol IS NULL AND ProviderCode IS NULL AND ProviderConfigId IS NULL AND ProviderEnvironment IS NULL AND SellerName IS NULL AND SellerTaxCode IS NULL AND SellerAddress IS NULL AND SignedAt IS NULL AND SignedBy IS NULL AND LegalInvoiceDate IS NULL AND InvoiceNumber IS NULL AND IssueRequestId IS NULL AND IssueAttemptCount = 0 AND IssueStartedAt IS NULL AND IssueUnknownResult = 0 AND IssuedAt IS NULL AND CancelledAt IS NULL)), -- nháp chưa có cột vòng đời (BR-M09-029, BR-M09-043)
+    CONSTRAINT CK_EInvoice_Signed CHECK (Status = 0 OR (TemplateNo IS NOT NULL AND SeriesSymbol IS NOT NULL AND ProviderCode IS NOT NULL AND ProviderConfigId IS NOT NULL AND SellerName IS NOT NULL AND SellerTaxCode IS NOT NULL AND SignedAt IS NOT NULL AND SignedBy IS NOT NULL AND LegalInvoiceDate IS NOT NULL)), -- bắt buộc từ khi Signed (BR-M09-043)
+    CONSTRAINT CK_EInvoice_Issued CHECK ((Status IN (2, 4, 5) AND InvoiceNumber IS NOT NULL AND IssuedAt IS NOT NULL) OR (Status = 1 AND InvoiceNumber IS NULL AND IssuedAt IS NULL) OR Status IN (0, 3)), -- Issued, Adjusted, Replaced có số hoá đơn và giờ phát hành; Signed chưa có (BR-M09-048); Cancelled có hoặc không tuỳ huỷ từ Issued hay Signed
+    CONSTRAINT CK_EInvoice_Cancelled CHECK (Status <> 3 OR (CancelledAt IS NOT NULL AND CancelledBy IS NOT NULL AND CancelReason IS NOT NULL)), -- BR-M09-053, BR-M09-059
+    CONSTRAINT CK_EInvoice_CancelReason CHECK (CancelReason IS NULL OR LEN(LTRIM(RTRIM(CancelReason))) >= 5), -- BR-M09-002: từ 5 ký tự (tối đa 500 do độ dài cột)
+    CONSTRAINT CK_EInvoice_IssueRequestId CHECK (IssueRequestId IS NULL OR (LEN(IssueRequestId) = 32 AND IssueRequestId COLLATE Latin1_General_100_BIN2 NOT LIKE N'%[^0-9A-F]%')), -- BR-M09-046: GUID 32 ký tự chữ hoa không dấu gạch
+    CONSTRAINT CK_EInvoice_IssueAttemptCount CHECK (IssueAttemptCount >= 0)
+);
+-- SM-02 và BR-M09-048: số hoá đơn duy nhất trong (khách sạn, mẫu số, ký hiệu) khi có giá trị. LỌC InvoiceNumber IS NOT NULL vì SRS đòi rõ điều kiện (ngoại lệ có chủ đích của quy ước "không lọc" ở A-60); nháp và Signed chưa số có thể nhiều dòng.
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoice_HotelId_TemplateNo_SeriesSymbol_InvoiceNumber ON dbo.EInvoice (HotelId, TemplateNo, SeriesSymbol, InvoiceNumber) WHERE InvoiceNumber IS NOT NULL;
+-- BR-M09-046: IssueRequestId duy nhất theo khách sạn khi có giá trị. LỌC IS NOT NULL vì SRS đòi rõ.
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoice_HotelId_IssueRequestId ON dbo.EInvoice (HotelId, IssueRequestId) WHERE IssueRequestId IS NOT NULL;
+-- 05_du-lieu.md: mỗi hoá đơn gốc tối đa MỘT hoá đơn quan hệ đang mở (Draft hoặc Signed) theo RelatedInvoiceId. LỌC vì SRS đòi rõ. ◐ Viết Status <= 1 (Draft 0, Signed 1) thay cho IN (0, 1); EInvoiceStatus chỉ thêm giá trị ở cuối (CR-02) nên điều kiện giữ đúng.
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoice_RelatedInvoiceId_Open ON dbo.EInvoice (RelatedInvoiceId) WHERE RelatedInvoiceId IS NOT NULL AND Status <= 1;
+CREATE NONCLUSTERED INDEX IX_EInvoice_HotelId_CreatedDate ON dbo.EInvoice (HotelId, CreatedDate); -- danh sách hoá đơn sắp theo ngày tạo giảm dần, phân trang (BR-M09-084) ◐
+CREATE NONCLUSTERED INDEX IX_EInvoice_HotelId_InvoiceDate ON dbo.EInvoice (HotelId, InvoiceDate); -- bộ lọc khoảng InvoiceDate, VW-12 theo ngày kinh doanh (BR-M09-084) ◐
+CREATE NONCLUSTERED INDEX IX_EInvoice_HotelId_Status_SignedAt ON dbo.EInvoice (HotelId, Status, SignedAt); -- bộ lọc Trạng thái; NA-30 (a) ký trong ngày kinh doanh và (b) Signed quá 24 giờ chưa phát hành (BR-M09-106) ◐
+CREATE NONCLUSTERED INDEX IX_EInvoice_HotelId_LegalInvoiceDate ON dbo.EInvoice (HotelId, LegalInvoiceDate); -- bộ lọc Hết thời hạn lưu: LegalInvoiceDate cộng RetentionYears (BR-M09-091) ◐
+CREATE NONCLUSTERED INDEX IX_EInvoice_HotelId_InvoiceNumber ON dbo.EInvoice (HotelId, InvoiceNumber); -- bộ lọc theo InvoiceNumber không kèm mẫu số, ký hiệu (BR-M09-084) ◐
+CREATE NONCLUSTERED INDEX IX_EInvoice_HotelId_BuyerSourceType_BuyerSourceId ON dbo.EInvoice (HotelId, BuyerSourceType, BuyerSourceId); -- GATE-11, EV-24, EV-30 tìm nháp và hoá đơn theo cặp (HotelId, mã khách) (BR-M09-001, BR-M09-037, BR-M09-038) ◐
+CREATE NONCLUSTERED INDEX IX_EInvoice_RelatedInvoiceId ON dbo.EInvoice (RelatedInvoiceId); -- chuỗi quan hệ: mọi hoá đơn điều chỉnh, thay thế của một hoá đơn gốc, kể cả đã đóng (BR-M09-068); khác chỉ mục duy nhất lọc ở trên chỉ phủ hoá đơn đang mở ◐
+CREATE NONCLUSTERED INDEX IX_EInvoice_ProviderConfigId ON dbo.EInvoice (ProviderConfigId); -- đếm hoá đơn dùng một cấu hình khi sửa hoặc xoá khoá (BR-M09-072, BR-M09-152) ◐
+
+-- EInvoiceItem — Dòng hoá đơn: mỗi giao dịch Revenue của bill là một dòng, hoặc một dòng gộp nhiều giao dịch (MOD-09, F01 lập nháp; chép nguyên cho hoá đơn điều chỉnh, thay thế ở F03).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu); BR-M09-004, BR-M09-007, BR-M09-021, BR-M09-098, BR-M09-108, BR-M09-128; hợp đồng 03 INV-23. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể AUD2 (05_du-lieu.md "Bảng log: chỉ ghi CreatedDate, CreatedUser"): KHÔNG có UpdatedDate, UpdatedUser, Status. Dòng của nháp sửa và xoá được (Mô tả, Mã hàng, Đơn vị tính; bỏ bill); từ Signed bất biến (BR-M09-004). Duy nhất (EInvoiceId, [LineNo]). Enum: TaxRateType = ETaxRateType (enums.md).
+-- Tên cột LineNo trùng từ khoá T-SQL LINENO nên viết [LineNo] (mọi chỗ gọi cột này phải đặt trong ngoặc vuông). Tiền VND decimal(15,2) đồng nguyên (DC-11, BR-M09-007); UnitPrice chỉ để hiển thị nên không ràng buộc đồng nguyên.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceItem_LineNo, _Description, _Unit, _TaxRateType, _WholeVnd, _IsDiscountLine; chỉ mục thường IX_EInvoiceItem_TransactionId.
+CREATE TABLE dbo.EInvoiceItem (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của hoá đơn, bất biến (BR-M09-001)
+    EInvoiceId                    int             NOT NULL, -- hoá đơn cha (EInvoice); không khoá ngoại; xoá cứng cùng nháp (BR-M09-033)
+    [LineNo]                      int             NOT NULL, -- số dòng từ 1, theo thứ tự (ReservationId, Folio với sổ quỹ chung trước, Page, DateSystem, mã giao dịch); dòng gộp theo giao dịch nguồn đầu tiên (BR-M09-021, BR-M09-098)
+    Description                   nvarchar(500)   NOT NULL, -- mô tả dòng, tối đa 500 ký tự; sửa được ở nháp (BR-M09-021, BR-M09-098)
+    ItemCode                      nvarchar(50)    NULL,     -- mã hàng chụp lúc lập nháp từ Service.Code (VW-07) của dịch vụ nguồn; sửa được ở nháp; bắt buộc khi bộ chuyển đổi cần mã hàng (BR-M09-120, BR-M09-128); nội bộ
+    Unit                          nvarchar(50)    NOT NULL, -- đơn vị tính; mặc định tên đơn vị của dịch vụ (VW-10), không đọc được thì "Lần"; sửa được ở nháp (BR-M09-021)
+    Quantity                      decimal(10,3)   NOT NULL, -- Quantity của giao dịch; dòng gộp là tổng Quantity của các giao dịch nguồn; không sửa (BR-M09-021, BR-M09-098)
+    UnitPrice                     decimal(15,2)   NOT NULL, -- AmountBeforeTax chia Quantity làm tròn 2 chữ số, chỉ để hiển thị; không sửa (BR-M09-021)
+    AmountBeforeTax               decimal(15,2)   NOT NULL, -- Total của giao dịch chia (1 + TaxRate/100), làm tròn nửa lên theo giá trị tuyệt đối rồi giữ dấu; dòng gộp là tổng các giao dịch nguồn (BR-M09-007, BR-M09-098)
+    TaxRateType                   tinyint         NOT NULL, -- ETaxRateType: 0 Percent0, 1 Percent5, 2 Percent8, 3 Percent10, 4 KCT_KhongChiuThue, 5 KKKNT_KhongKeKhai; tra từ EInvoiceTaxRateMap, ghi cứng lúc ký (BR-M09-023)
+    TaxAmount                     decimal(15,2)   NOT NULL, -- Total trừ AmountBeforeTax của giao dịch; dòng gộp là tổng các giao dịch nguồn (BR-M09-007, BR-M09-098)
+    TransactionId                 int             NULL,     -- giao dịch nguồn (Transaction, MOD-08) của dòng không gộp, để truy vết đối soát; trống ở dòng gộp (nguồn ở EInvoiceItemSource); không khoá ngoại (BR-M09-021, BR-M09-098)
+    TransactionItemId             int             NULL,     -- dòng sản phẩm của giao dịch (TransactionItem, MOD-08); LUÔN trống ở giai đoạn 1 vì mỗi giao dịch một dòng (BR-M09-021)
+    IsDiscountLine                bit             NOT NULL CONSTRAINT DF_EInvoiceItem_IsDiscountLine DEFAULT (0), -- true khi dòng lấy từ giao dịch có IsDiscountTrans (giảm giá toàn đơn); false ở dòng gộp và mọi dòng khác; để bộ chuyển đổi gửi dòng chiết khấu chuyên dụng (BR-M09-108)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi, giờ Việt Nam UTC+7 (BR-M09-002)
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    CONSTRAINT PK_EInvoiceItem PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceItem_LineNo CHECK ([LineNo] >= 1),
+    CONSTRAINT CK_EInvoiceItem_Description CHECK (LEN(Description) > 0), -- không rỗng; KHÔNG ép đã bỏ khoảng trắng cuối vì mô tả bị cắt ở 500 ký tự có thể kết thúc bằng khoảng trắng (BR-M09-021)
+    CONSTRAINT CK_EInvoiceItem_Unit CHECK (LEN(Unit) > 0),
+    CONSTRAINT CK_EInvoiceItem_TaxRateType CHECK (TaxRateType IN (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT CK_EInvoiceItem_WholeVnd CHECK (AmountBeforeTax = FLOOR(AmountBeforeTax) AND TaxAmount = FLOOR(TaxAmount)), -- BR-M09-007: đồng nguyên
+    CONSTRAINT CK_EInvoiceItem_IsDiscountLine CHECK (IsDiscountLine = 0 OR TransactionId IS NOT NULL) -- BR-M09-108: dòng gộp (TransactionId trống) không là dòng chiết khấu
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceItem_EInvoiceId_LineNo ON dbo.EInvoiceItem (EInvoiceId, [LineNo]); -- mỗi hoá đơn một số dòng một lần (05_du-lieu.md)
+CREATE NONCLUSTERED INDEX IX_EInvoiceItem_TransactionId ON dbo.EInvoiceItem (TransactionId); -- truy vết giao dịch nguồn: kiểm lệch nguồn NA-30 (a), tìm hoá đơn chứa giao dịch (BR-M09-106, M09-F06-VIEW_LOCKS) ◐
+
+-- EInvoiceItemSource — Nguồn của dòng hoá đơn gộp: mỗi giao dịch Revenue nguồn của một dòng gộp là một dòng (MOD-09, F01; bảng kê của dòng gộp và kiểm lệch nguồn NA-30).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu); BR-M09-004, BR-M09-007, BR-M09-098; hợp đồng 03 mục 2.3 (bảng mới), INV-23, NA-30. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể AUD2 (05_du-lieu.md): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Chỉ có dòng cho dòng hoá đơn GỘP (LinesMerged); xoá cùng nháp, bất biến từ Signed. Duy nhất (EInvoiceItemId, TransactionId). Tiền VND decimal(15,2) đồng nguyên (DC-11).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceItemSource_WholeVnd; chỉ mục thường IX_EInvoiceItemSource_EInvoiceId, IX_EInvoiceItemSource_TransactionId.
+CREATE TABLE dbo.EInvoiceItemSource (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của hoá đơn, bất biến (BR-M09-001)
+    EInvoiceId                    int             NOT NULL, -- hoá đơn cha (EInvoice); không khoá ngoại
+    EInvoiceItemId                int             NOT NULL, -- dòng hoá đơn gộp (EInvoiceItem); không khoá ngoại; chỉ có cho dòng gộp (BR-M09-098)
+    TransactionId                 int             NOT NULL, -- giao dịch Revenue nguồn (Transaction, MOD-08) cùng HotelId; không khoá ngoại
+    Quantity                      decimal(10,3)   NOT NULL, -- Quantity của giao dịch nguồn
+    AmountBeforeTax               decimal(15,2)   NOT NULL, -- Total của giao dịch nguồn chia (1 + TaxRate/100), làm tròn nửa lên theo giá trị tuyệt đối rồi giữ dấu (BR-M09-007)
+    TaxAmount                     decimal(15,2)   NOT NULL, -- Total trừ AmountBeforeTax của giao dịch nguồn
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi, giờ Việt Nam UTC+7 (BR-M09-002)
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    CONSTRAINT PK_EInvoiceItemSource PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceItemSource_WholeVnd CHECK (AmountBeforeTax = FLOOR(AmountBeforeTax) AND TaxAmount = FLOOR(TaxAmount)) -- BR-M09-007: đồng nguyên
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceItemSource_EInvoiceItemId_TransactionId ON dbo.EInvoiceItemSource (EInvoiceItemId, TransactionId); -- một giao dịch chỉ vào một dòng gộp một lần (05_du-lieu.md)
+CREATE NONCLUSTERED INDEX IX_EInvoiceItemSource_EInvoiceId ON dbo.EInvoiceItemSource (EInvoiceId); -- nạp mọi nguồn của một hoá đơn: bảng kê dòng gộp, kiểm lệch nguồn NA-30 (a) (BR-M09-098, BR-M09-106) ◐
+CREATE NONCLUSTERED INDEX IX_EInvoiceItemSource_TransactionId ON dbo.EInvoiceItemSource (TransactionId); -- tìm hoá đơn chứa một giao dịch ở dòng gộp (M09-F06-VIEW_LOCKS) ◐
+
+-- EInvoiceReservation — Bill của hoá đơn, kiêm KHOÁ BILL chống xuất trùng: mỗi dòng là một bill (đơn, Folio, trang) nằm trong một hoá đơn (MOD-09, F01 chọn bill; F02 khoá khi ký; F03 chuyển khoá khi thay thế).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F01, F02_*.md (bảng Trường dữ liệu); BR-M09-004, BR-M09-005, BR-M09-043, BR-M09-065; hợp đồng 03 INV-13, DC-15, mục 2.3 (FolioReservationRoomId, Page). Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể theo SRS: KHÔNG có bốn cột kiểm toán và KHÔNG có Status ("Audit: không (có LockedAt)"). IsLocked true khi hoá đơn Signed, Issued hoặc Adjusted; chỉ IsLocked và LockedAt đổi sau Signed (BR-M09-004, BR-M09-005). FolioReservationRoomId trống = sổ quỹ chung; trống tính là MỘT giá trị trong mọi ràng buộc duy nhất vì chỉ mục duy nhất của SQL Server coi hai NULL là bằng nhau (INV-13).
+-- Duy nhất: (EInvoiceId, ReservationId, FolioReservationRoomId, Page) và — chỉ mục LỌC vì SRS đòi rõ điều kiện IsLocked true — (ReservationId, FolioReservationRoomId, Page) (INV-13, ngoại lệ có chủ đích của quy ước "không lọc" ở A-60).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceReservation_Page, CK_EInvoiceReservation_LockedAt; chỉ mục thường IX_EInvoiceReservation_ReservationId_FolioReservationRoomId_Page.
+CREATE TABLE dbo.EInvoiceReservation (
+    Id                            int             IDENTITY(1,1) NOT NULL, -- khoá chính thay thế vì FolioReservationRoomId trống được
+    EInvoiceId                    int             NOT NULL, -- hoá đơn chứa bill (EInvoice); không khoá ngoại; xoá cứng cùng nháp (BR-M09-033)
+    ReservationId                 int             NOT NULL, -- đơn đặt phòng (MOD-06) cùng HotelId với hoá đơn, đơn hoàn tất (DC-16); không khoá ngoại; số đơn của hoá đơn là số ReservationId khác nhau
+    FolioReservationRoomId        int             NULL,     -- phòng-đơn chịu ghi nợ (Folio) của cùng đơn; TRỐNG = sổ quỹ chung (BR-M09-005)
+    Page                          int             NOT NULL, -- trang (bill) từ 1 đến 99 (CF-08); trang 100 là giao dịch đã huỷ, không chọn được (BR-M09-018)
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của hoá đơn và của đơn, bất biến (BR-M09-001)
+    IsLocked                      bit             NOT NULL CONSTRAINT DF_EInvoiceReservation_IsLocked DEFAULT (0), -- true khi hoá đơn Signed, Issued hoặc Adjusted; false khi Draft, Cancelled hoặc Replaced; đặt true khi ký, false khi huỷ hoặc thay thế (BR-M09-005, BR-M09-043, BR-M09-065)
+    LockedAt                      datetime2       NULL,     -- thời điểm gần nhất IsLocked đổi sang true, giờ Việt Nam UTC+7; trống khi chưa từng khoá (BR-M09-005)
+    CONSTRAINT PK_EInvoiceReservation PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceReservation_Page CHECK (Page BETWEEN 1 AND 99),
+    CONSTRAINT CK_EInvoiceReservation_LockedAt CHECK (IsLocked = 0 OR LockedAt IS NOT NULL) -- đang khoá thì đã có thời điểm khoá (BR-M09-005)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceReservation_EInvoiceId_ReservationId_FolioReservationRoomId_Page ON dbo.EInvoiceReservation (EInvoiceId, ReservationId, FolioReservationRoomId, Page); -- mỗi bill tối đa một dòng trong một hoá đơn (05_du-lieu.md)
+-- INV-13, BR-M09-005: mỗi bill nằm trong tối đa MỘT hoá đơn còn hiệu lực. LỌC IsLocked = 1; vi phạm duy nhất lúc đặt IsLocked true thì dừng, không ký.
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceReservation_ReservationId_FolioReservationRoomId_Page_Locked ON dbo.EInvoiceReservation (ReservationId, FolioReservationRoomId, Page) WHERE IsLocked = 1;
+CREATE NONCLUSTERED INDEX IX_EInvoiceReservation_ReservationId_FolioReservationRoomId_Page ON dbo.EInvoiceReservation (ReservationId, FolioReservationRoomId, Page) INCLUDE (EInvoiceId, IsLocked); -- màn Bill chưa lập hoá đơn, Bill đã lập hoá đơn, kiểm bill của đơn đã nằm trong hoá đơn nào, kể cả nháp và đã đóng (BR-M09-095, M09-F06-VIEW_LOCKS) ◐
+
+-- EInvoiceTaxSummary — Tổng hợp thuế của hoá đơn theo từng loại thuế suất: mỗi loại một dòng (MOD-09, F01 lập nháp; ghi cứng lại lần cuối lúc ký ở F02).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu); BR-M09-004, BR-M09-007, BR-M09-024, BR-M09-043; hợp đồng 03 INV-23. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể theo SRS: bảng dẫn xuất 1-1 với hoá đơn cha, KHÔNG audit và KHÔNG có Status ("Audit: không", quy ước từ điển dữ liệu); ghi cứng, không tính lúc đọc (BR-M09-024). Xoá cùng nháp, bất biến từ Signed. Duy nhất (EInvoiceId, TaxRateType). Enum: TaxRateType = ETaxRateType (enums.md). Tiền VND decimal(15,2) đồng nguyên (DC-11).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceTaxSummary_TaxRateType, CK_EInvoiceTaxSummary_WholeVnd.
+CREATE TABLE dbo.EInvoiceTaxSummary (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của hoá đơn, bất biến (BR-M09-001)
+    EInvoiceId                    int             NOT NULL, -- hoá đơn cha (EInvoice); không khoá ngoại
+    TaxRateType                   tinyint         NOT NULL, -- ETaxRateType: 0 Percent0, 1 Percent5, 2 Percent8, 3 Percent10, 4 KCT_KhongChiuThue, 5 KKKNT_KhongKeKhai; mỗi giá trị tối đa một dòng cho mỗi hoá đơn (BR-M09-024)
+    TotalAmountBeforeTax          decimal(15,2)   NOT NULL, -- tổng AmountBeforeTax các dòng cùng mức (BR-M09-024)
+    TotalTaxAmount                decimal(15,2)   NOT NULL, -- tổng TaxAmount các dòng cùng mức (BR-M09-024)
+    CONSTRAINT PK_EInvoiceTaxSummary PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceTaxSummary_TaxRateType CHECK (TaxRateType IN (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT CK_EInvoiceTaxSummary_WholeVnd CHECK (TotalAmountBeforeTax = FLOOR(TotalAmountBeforeTax) AND TotalTaxAmount = FLOOR(TotalTaxAmount)) -- BR-M09-007: đồng nguyên
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceTaxSummary_EInvoiceId_TaxRateType ON dbo.EInvoiceTaxSummary (EInvoiceId, TaxRateType); -- mỗi loại thuế suất tối đa một dòng trong một hoá đơn (05_du-lieu.md)
+
+-- EInvoiceProviderRef — Mã định danh của nhà cung cấp ngoài mã chính EInvoice.ProviderInvoiceId: mỗi dòng một cặp (RefKey, RefValue) do bộ chuyển đổi ghi (MOD-09, F02 ký và phát hành).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu); BR-M09-004, BR-M09-115, BR-M09-123; quyết định D81. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể AUD2 (05_du-lieu.md): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. CHỈ GHI THÊM, không bao giờ sửa hay xoá (BR-M09-004, BR-M09-115): một cặp ghi một lần; ghi lại cùng giá trị thì bỏ qua, ghi giá trị khác thì từ chối (máy chủ kiểm). Duy nhất (EInvoiceId, RefKey). Không công bố VW-12.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceProviderRef_RefKey, CK_EInvoiceProviderRef_RefValue. RefKey không CHECK miền: danh sách khoá do từng bộ chuyển đổi khai (mục 19 của bảng khả năng, BR-M09-111).
+CREATE TABLE dbo.EInvoiceProviderRef (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của hoá đơn, bất biến (BR-M09-001)
+    EInvoiceId                    int             NOT NULL, -- hoá đơn đang phát hành (EInvoice) cùng HotelId; không khoá ngoại
+    RefKey                        nvarchar(50)    NOT NULL, -- tên mã do bộ chuyển đổi đặt theo khai ở mục 19 của bảng khả năng (BR-M09-115, BR-M09-123)
+    RefValue                      nvarchar(500)   NOT NULL, -- mã nhà cung cấp trả; ghi một lần, không sửa, không xoá (BR-M09-115)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi, giờ Việt Nam UTC+7; chỉ ghi thêm
+    CreatedUser                   int             NOT NULL, -- người bấm nút dẫn tới lệnh; 0 = Hệ thống (A-59)
+    CONSTRAINT PK_EInvoiceProviderRef PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceProviderRef_RefKey CHECK (LEN(RefKey) > 0 AND RefKey = LTRIM(RTRIM(RefKey))),
+    CONSTRAINT CK_EInvoiceProviderRef_RefValue CHECK (LEN(RefValue) > 0)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceProviderRef_EInvoiceId_RefKey ON dbo.EInvoiceProviderRef (EInvoiceId, RefKey); -- mỗi khoá một dòng cho một hoá đơn (05_du-lieu.md, BR-M09-115)
+
+-- EInvoiceProviderConfig — Cấu hình nhà cung cấp hoá đơn điện tử của khách sạn: nhà cung cấp, mẫu số, ký hiệu, địa chỉ kết nối, tài khoản, khoảng hiệu lực, nhãn môi trường (MOD-09, F04). Khoá riêng của từng nhà cung cấp ở EInvoiceProviderConfigValue.
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu); BR-M09-012, BR-M09-069 đến BR-M09-074, BR-M09-116, BR-M09-117, BR-M09-150, BR-M09-151; quyết định D81, D90. Enum: EnvironmentLabel = EInvoiceEnvironment (enums.md). Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Không có chỉ mục duy nhất: SRS chỉ đòi khoảng hiệu lực của dòng IsActive không giao nhau trong một khách sạn (BR-M09-070) — cần đọc các dòng khác nên máy chủ kiểm, KHÔNG đặt ở DB. KHÔNG xoá dòng: đóng bằng EffectiveTo hoặc tắt IsActive (BR-M09-071). Đổi nhà cung cấp là thêm dòng mới (BR-M09-119). Trạng thái là IsActive theo SRS (không có Status). AUD4.
+-- ApiSecret lưu NGUYÊN văn, KHÔNG mã hoá, hiện đầy đủ ở màn cấu hình (D90, BR-M09-012, BR-M09-073, BR-M09-150). ApiUsername, ApiSecret, EnvironmentLabel cho phép NULL ở lớp lưu trữ (CR-01, BR-M09-069, BR-M09-117, BR-M09-151); bắt buộc theo bộ chuyển đổi do máy chủ kiểm. ProviderCode chọn trong danh sách bộ chuyển đổi đã cài (MINVOICE, FAST, VIETTEL) do máy chủ kiểm, KHÔNG CHECK miền (BR-M09-074).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceProviderConfig_ProviderCode, _TemplateNo, _SeriesSymbol, _ApiEndpoint, _EnvironmentLabel, _EffectiveTo; chỉ mục thường IX_EInvoiceProviderConfig_HotelId_IsActive_EffectiveFrom.
+CREATE TABLE dbo.EInvoiceProviderConfig (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng khách sạn đã chọn, bất biến sau khi tạo (BR-M09-001)
+    ProviderCode                  nvarchar(50)    NOT NULL, -- mã nhà cung cấp chọn trong danh sách bộ chuyển đổi đã cài, không nhập tự do; khoá sau khi có hoá đơn dùng (BR-M09-069, BR-M09-072, BR-M09-074)
+    TemplateNo                    nvarchar(20)    NOT NULL, -- mẫu số hoá đơn mặc định; khoá sau khi có hoá đơn dùng (BR-M09-069, BR-M09-072)
+    SeriesSymbol                  nvarchar(20)    NOT NULL, -- ký hiệu hoá đơn mặc định; khoá sau khi có hoá đơn dùng (BR-M09-069, BR-M09-072)
+    ApiEndpoint                   nvarchar(500)   NOT NULL, -- địa chỉ kết nối tuyệt đối bắt đầu bằng https:// (ngoại lệ http://localhost hoặc http://127.0.0.1 chỉ khi môi trường Thử), vì tên đăng nhập, khoá và token đi qua địa chỉ này (BR-M09-069)
+    ApiUsername                   nvarchar(200)   NULL,     -- tên đăng nhập; bắt buộc khi bộ chuyển đổi khai bắt buộc (ba bộ đầu tiên đều bắt buộc, BR-M09-151); trống được ở lớp lưu trữ (CR-01)
+    ApiSecret                     nvarchar(1000)  NULL,     -- khoá hoặc mật khẩu, lưu NGUYÊN văn, không mã hoá, hiện đầy đủ; để trống khi sửa nghĩa là xoá khoá (BR-M09-012, BR-M09-073, BR-M09-150, BR-M09-151); trống được ở lớp lưu trữ (CR-01)
+    IsActive                      bit             NOT NULL CONSTRAINT DF_EInvoiceProviderConfig_IsActive DEFAULT (1), -- true = áp dụng; hiệu lực tại T là IsActive true, EffectiveFrom không sau T và (EffectiveTo trống hoặc T trước EffectiveTo) (BR-M09-070)
+    EffectiveFrom                 datetime2       NOT NULL, -- bắt đầu hiệu lực, giờ Việt Nam UTC+7; mặc định lúc tạo (BR-M09-070)
+    EffectiveTo                   datetime2       NULL,     -- kết thúc hiệu lực; trống = đang áp dụng; lớn hơn EffectiveFrom (BR-M09-070)
+    EnvironmentLabel              tinyint         NULL,     -- EInvoiceEnvironment: 0 Thu (Thử), 1 That (Thật); bắt buộc chọn ở màn hình, không có DEFAULT; nhãn trống được coi là Thử (BR-M09-117)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- điền từ lần sửa đầu tiên
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_EInvoiceProviderConfig PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceProviderConfig_ProviderCode CHECK (LEN(ProviderCode) > 0 AND ProviderCode = LTRIM(RTRIM(ProviderCode))),
+    CONSTRAINT CK_EInvoiceProviderConfig_TemplateNo CHECK (LEN(TemplateNo) > 0 AND TemplateNo = LTRIM(RTRIM(TemplateNo))),
+    CONSTRAINT CK_EInvoiceProviderConfig_SeriesSymbol CHECK (LEN(SeriesSymbol) > 0 AND SeriesSymbol = LTRIM(RTRIM(SeriesSymbol))),
+    CONSTRAINT CK_EInvoiceProviderConfig_ApiEndpoint CHECK (ApiEndpoint LIKE N'https://_%' OR ((EnvironmentLabel IS NULL OR EnvironmentLabel = 0) AND (ApiEndpoint LIKE N'http://localhost%' OR ApiEndpoint LIKE N'http://127.0.0.1%'))), -- BR-M09-069: https bắt buộc, ngoại lệ máy cục bộ chỉ khi Thử (nhãn trống tính là Thử, BR-M09-117)
+    CONSTRAINT CK_EInvoiceProviderConfig_EnvironmentLabel CHECK (EnvironmentLabel IS NULL OR EnvironmentLabel IN (0, 1)),
+    CONSTRAINT CK_EInvoiceProviderConfig_EffectiveTo CHECK (EffectiveTo IS NULL OR EffectiveTo > EffectiveFrom) -- BR-M09-070
+);
+CREATE NONCLUSTERED INDEX IX_EInvoiceProviderConfig_HotelId_IsActive_EffectiveFrom ON dbo.EInvoiceProviderConfig (HotelId, IsActive, EffectiveFrom); -- tìm cấu hình hiệu lực tại thời điểm T của khách sạn lúc ký, kiểm khoảng hiệu lực giao nhau, danh sách cấu hình (BR-M09-014, BR-M09-070) ◐
+
+-- EInvoiceProviderConfigValue — Giá trị các khoá RIÊNG của nhà cung cấp trong một cấu hình: mỗi khoá một dòng (MOD-09, F04).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu); BR-M09-012, BR-M09-072, BR-M09-073, BR-M09-116, BR-M09-150, BR-M09-152; quyết định D81, D90. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Duy nhất (ProviderConfigId, KeyName). AUD4, KHÔNG có Status. Value lưu NGUYÊN văn, KHÔNG mã hoá, hiện đầy đủ ở màn cấu hình (D90, BR-M09-012, BR-M09-150). Danh sách KeyName hợp lệ do bộ chuyển đổi của cấu hình khai (BR-M09-111 mục 14) nên máy chủ kiểm, KHÔNG CHECK miền; khoá bắt buộc mà thiếu thì không lưu (máy chủ kiểm, BR-M09-116).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceProviderConfigValue_KeyName.
+CREATE TABLE dbo.EInvoiceProviderConfigValue (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của cấu hình, bất biến sau khi tạo (BR-M09-001)
+    ProviderConfigId              int             NOT NULL, -- cấu hình cha (EInvoiceProviderConfig) cùng HotelId; không khoá ngoại (BR-M09-116)
+    KeyName                       nvarchar(50)    NOT NULL, -- tên khoá riêng, thuộc danh sách khoá của bộ chuyển đổi của cấu hình (BR-M09-116)
+    Value                         nvarchar(2000)  NULL,     -- giá trị khoá, lưu nguyên văn; để trống khi sửa nghĩa là xoá giá trị, riêng khoá bắt buộc thì không lưu (BR-M09-012, BR-M09-116)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- điền từ lần sửa đầu tiên
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_EInvoiceProviderConfigValue PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceProviderConfigValue_KeyName CHECK (LEN(KeyName) > 0 AND KeyName = LTRIM(RTRIM(KeyName)))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceProviderConfigValue_ProviderConfigId_KeyName ON dbo.EInvoiceProviderConfigValue (ProviderConfigId, KeyName); -- mỗi khoá một dòng trong một cấu hình (05_du-lieu.md, BR-M09-116)
+
+-- EInvoiceSetting — Thiết lập hoá đơn điện tử của khách sạn: trần dòng và trần đơn mỗi hoá đơn (CF-14), số ngày cảnh báo lập chậm (CF-23), số lần phát hành tối đa, thời hạn lưu chứng từ (CF-09), có gửi số giấy tờ người mua lên nhà cung cấp (MOD-09, F04).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu); BR-M09-015, BR-M09-051, BR-M09-075, BR-M09-099, BR-M09-102, BR-M09-129; hợp đồng 03 mục 2.3 (0.4.41, D89). Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Mỗi khách sạn TỐI ĐA MỘT dòng: duy nhất HotelId. Chưa có dòng thì dùng mặc định 100, 20, 3, 5, 10, false (CR-07, BR-M09-075) — KHÔNG tạo dòng tự động; tạo khi lưu thiết lập lần đầu. Đổi trần chỉ áp cho lần lập hoặc sửa nháp sau. AUD4, KHÔNG có Status.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceSetting_MaxLinesPerInvoice, _MaxOrdersPerInvoice, _LateInvoiceWarnDays, _MaxIssueAttempts, _RetentionYears (khoảng lấy từ cột Giới hạn; cận dưới 5 năm của RetentionYears chờ kế toán thuế, OQ-M09-065).
+CREATE TABLE dbo.EInvoiceSetting (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); duy nhất trong bảng, bất biến sau khi tạo (BR-M09-001, BR-M09-075)
+    MaxLinesPerInvoice            int             NOT NULL CONSTRAINT DF_EInvoiceSetting_MaxLinesPerInvoice DEFAULT (100), -- CF-14: số dòng tối đa mỗi hoá đơn, 1..500; vượt thì tách nhiều nháp (BR-M09-075, BR-M09-099)
+    MaxOrdersPerInvoice           int             NOT NULL CONSTRAINT DF_EInvoiceSetting_MaxOrdersPerInvoice DEFAULT (20), -- CF-14: số đơn tối đa mỗi hoá đơn, 1..100 (BR-M09-075, BR-M09-099)
+    LateInvoiceWarnDays           int             NULL CONSTRAINT DF_EInvoiceSetting_LateInvoiceWarnDays DEFAULT (3), -- CF-23: số ngày cảnh báo lập hoá đơn chậm, 1..365; TRỐNG = không cảnh báo (BR-M09-075, BR-M09-102)
+    MaxIssueAttempts              int             NOT NULL CONSTRAINT DF_EInvoiceSetting_MaxIssueAttempts DEFAULT (5), -- số lần phát hành tối đa của một hoá đơn, 1..10 (BR-M09-051, BR-M09-075)
+    RetentionYears                int             NOT NULL CONSTRAINT DF_EInvoiceSetting_RetentionYears DEFAULT (10), -- CF-09: số năm lưu chứng từ tính từ LegalInvoiceDate, 1..50; cận dưới 5 năm chờ kế toán thuế (BR-M09-015, BR-M09-075, OQ-M09-065)
+    SendBuyerIdToProvider         bit             NOT NULL CONSTRAINT DF_EInvoiceSetting_SendBuyerIdToProvider DEFAULT (0), -- true thì bộ chuyển đổi khai nhận trường người mua mở rộng mới gửi số giấy tờ người mua lên nhà cung cấp; false thì không gửi (D89, BR-M09-129)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- điền từ lần sửa đầu tiên
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_EInvoiceSetting PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceSetting_MaxLinesPerInvoice CHECK (MaxLinesPerInvoice BETWEEN 1 AND 500),
+    CONSTRAINT CK_EInvoiceSetting_MaxOrdersPerInvoice CHECK (MaxOrdersPerInvoice BETWEEN 1 AND 100),
+    CONSTRAINT CK_EInvoiceSetting_LateInvoiceWarnDays CHECK (LateInvoiceWarnDays IS NULL OR LateInvoiceWarnDays BETWEEN 1 AND 365),
+    CONSTRAINT CK_EInvoiceSetting_MaxIssueAttempts CHECK (MaxIssueAttempts BETWEEN 1 AND 10),
+    CONSTRAINT CK_EInvoiceSetting_RetentionYears CHECK (RetentionYears BETWEEN 1 AND 50)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceSetting_HotelId ON dbo.EInvoiceSetting (HotelId); -- mỗi khách sạn tối đa một dòng (05_du-lieu.md, BR-M09-075)
+
+-- EInvoiceTaxRateMap — Ánh xạ mức thuế suất của giao dịch (TaxRate, phần trăm) sang loại thuế suất của hoá đơn (TaxRateType) theo từng khách sạn (MOD-09, F05).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F05_*.md (bảng Trường dữ liệu); BR-M09-023, BR-M09-078 đến BR-M09-083, BR-M09-130; hợp đồng 03 mục 2.3 (bảng mới), DC-04, GAP-17. Enum: TaxRateType = ETaxRateType (enums.md). Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Duy nhất (HotelId, TaxRate): mỗi mức thuế ánh xạ một loại duy nhất trong khách sạn (BR-M09-078). KHÔNG ánh xạ ngầm và KHÔNG có dữ liệu khởi tạo: nút Thêm ba mức phổ biến chỉ thêm 5, 8, 10 theo thao tác của người dùng, mức 0 do kế toán tự chọn (BR-M09-080). Xoá ánh xạ là xoá CỨNG sau xác nhận (BR-M09-081), nên không có Status. AUD4. Nội bộ, không công bố VW-12.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceTaxRateMap_TaxRate, _TaxRateType, _Pair (cặp hợp lệ của BR-M09-079 nên bảng chỉ nhận mức 0, 5, 8, 10; OQ-M09-003 còn mở).
+CREATE TABLE dbo.EInvoiceTaxRateMap (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng khách sạn đã chọn, bất biến sau khi tạo (BR-M09-001)
+    TaxRate                       decimal(5,3)    NOT NULL, -- mức thuế suất của giao dịch, phần trăm 0..100, tối đa 3 chữ số thập phân (DC-04, GAP-17); không đổi khi sửa (BR-M09-078)
+    TaxRateType                   tinyint         NOT NULL, -- ETaxRateType: 0 Percent0, 1 Percent5, 2 Percent8, 3 Percent10, 4 KCT_KhongChiuThue, 5 KKKNT_KhongKeKhai (BR-M09-078, BR-M09-079)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- điền từ lần sửa đầu tiên
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_EInvoiceTaxRateMap PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceTaxRateMap_TaxRate CHECK (TaxRate BETWEEN 0 AND 100),
+    CONSTRAINT CK_EInvoiceTaxRateMap_TaxRateType CHECK (TaxRateType IN (0, 1, 2, 3, 4, 5)),
+    CONSTRAINT CK_EInvoiceTaxRateMap_Pair CHECK ((TaxRateType = 0 AND TaxRate = 0) OR (TaxRateType = 1 AND TaxRate = 5) OR (TaxRateType = 2 AND TaxRate = 8) OR (TaxRateType = 3 AND TaxRate = 10) OR (TaxRateType IN (4, 5) AND TaxRate = 0)) -- BR-M09-079: Percent0 chỉ với 0; Percent5 với 5; Percent8 với 8; Percent10 với 10; KCT_KhongChiuThue và KKKNT_KhongKeKhai chỉ với 0
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceTaxRateMap_HotelId_TaxRate ON dbo.EInvoiceTaxRateMap (HotelId, TaxRate); -- mỗi mức thuế một ánh xạ trong khách sạn; trùng thì "Mức thuế đã được ánh xạ" (BR-M09-078)
+
+-- EInvoiceProviderLog — Nhật ký gọi nhà cung cấp hoá đơn: mỗi lần ứng dụng gọi API của nhà cung cấp cho một hoá đơn ghi đúng một dòng, thành công hay lỗi (MOD-09, F06 tra cứu; ghi bởi F01 xem trước nháp, F02 ký và phát hành, F03 điều chỉnh, thay thế, huỷ).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F06_*.md (bảng Trường dữ liệu); BR-M09-004, BR-M09-013, BR-M09-015, BR-M09-134. Enum: Action = EInvoiceProviderLogAction (enums.md). Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể AUD2 (05_du-lieu.md): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. CHỈ GHI THÊM, KHÔNG BAO GIỜ sửa hay xoá (BR-M09-004). Không có ràng buộc duy nhất. Từ điển dữ liệu cũ chỉ có CreatedDate; CreatedUser, RequestId, AttemptNo, HotelId do SRS bổ sung [LỆCH: OQ-M09-020, còn mở].
+-- Payload lưu NGUYÊN văn nội dung gửi và nhận, kể cả số giấy tờ người mua, khoá, mật khẩu, token khi có trong nội dung (D90, BR-M09-013) — KHÔNG mã hoá, KHÔNG che; giữ tới hết CF-09, chưa có tác vụ dọn hai cột này (BR-M09-015, OQ-M09-019, chờ pháp chế).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceProviderLog_Action, CK_EInvoiceProviderLog_AttemptNo, CK_EInvoiceProviderLog_RequestPayload; hai chỉ mục thường IX_EInvoiceProviderLog_*.
+CREATE TABLE dbo.EInvoiceProviderLog (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của hoá đơn, bất biến (BR-M09-001)
+    EInvoiceId                    int             NOT NULL, -- hoá đơn gọi nhà cung cấp (EInvoice); không khoá ngoại; Kiểm tra kết nối không gắn hoá đơn nên KHÔNG ghi dòng này (BR-M09-013, BR-M09-118)
+    Action                        tinyint         NOT NULL, -- EInvoiceProviderLogAction: 0 Create, 1 Sign, 2 Send, 3 Cancel, 4 Adjust, 5 Replace, 6 Query, 7 PreviewDraft (xem trước hoá đơn nháp), 8 ViewIssued (xem hoá đơn đã phát hành); giá trị mới chỉ thêm ở cuối (CR-02)
+    RequestId                     nvarchar(50)    NULL,     -- bằng EInvoice.IssueRequestId khi có (BR-M09-013, BR-M09-046); khác RequestId của DC-08
+    AttemptNo                     int             NULL,     -- thứ tự lần gọi của hoá đơn, từ 1 (BR-M09-013)
+    RequestPayload                nvarchar(max)   NULL,     -- nội dung gửi nguyên văn; để trống ở Action 7 và 8 (BR-M09-013, BR-M09-134)
+    ResponsePayload               nvarchar(max)   NULL,     -- nội dung nhận nguyên văn; ở Action 7 và 8 chỉ có dòng tóm tắt, không có nội dung file (BR-M09-013, BR-M09-134)
+    IsSuccess                     bit             NOT NULL, -- true là nhà cung cấp trả thành công (BR-M09-013)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm gọi, giờ Việt Nam UTC+7; chỉ ghi thêm
+    CreatedUser                   int             NOT NULL, -- người bấm nút dẫn tới cuộc gọi; 0 = Hệ thống (A-59)
+    CONSTRAINT PK_EInvoiceProviderLog PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EInvoiceProviderLog_Action CHECK (Action IN (0, 1, 2, 3, 4, 5, 6, 7, 8)),
+    CONSTRAINT CK_EInvoiceProviderLog_AttemptNo CHECK (AttemptNo IS NULL OR AttemptNo >= 1),
+    CONSTRAINT CK_EInvoiceProviderLog_RequestPayload CHECK (Action NOT IN (7, 8) OR RequestPayload IS NULL) -- BR-M09-134: xem file không lưu nội dung gửi
+);
+CREATE NONCLUSTERED INDEX IX_EInvoiceProviderLog_EInvoiceId_CreatedDate ON dbo.EInvoiceProviderLog (EInvoiceId, CreatedDate); -- nhật ký của một hoá đơn; dòng log đầu tiên mang RequestId để tính hết hạn khoá chống trùng (BR-M09-086, BR-M09-122) ◐
+CREATE NONCLUSTERED INDEX IX_EInvoiceProviderLog_HotelId_CreatedDate ON dbo.EInvoiceProviderLog (HotelId, CreatedDate); -- thẻ Nhật ký nhà cung cấp: bộ lọc khoảng ngày, Hành động, Kết quả theo khách sạn (M09-F06-VIEW_LOG) ◐
+
+-- NotificationTemplate — Mẫu thông báo (MOD-14, M14-F01): mỗi mẫu gắn MỘT loại thông báo (TriggerCode) và MỘT kênh (Channel); Subject / BodyTemplate có biến {{Tên}} (BR-M14-013).
+-- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationChannel (dùng chung MOD-03), ENotificationTriggerCode (enums.md).
+-- HotelId trống = mẫu CHUNG cho mọi khách sạn, có giá trị = mẫu riêng (BR-M14-001), bất biến sau khi tạo. Duy nhất (HotelId, Code), vĩnh viễn, tính cả mẫu không hoạt động (BR-M14-008): SQL Server coi các NULL bằng nhau trong chỉ mục duy nhất nên "mẫu chung là một phạm vi" đúng ý SRS.
+-- Xoá thật khi không hoạt động và chưa được tham chiếu (BR-M14-015): máy chủ kiểm bằng DC-12, không đặt ở DB. Bộ 17 mẫu chung mặc định (05_du-lieu.md) do hàm khởi tạo của máy chủ tạo khi nhận EV-18 (BR-M14-019, LF-M14-12) — KHÔNG có INSERT ở tệp này (A-64; xem qs-MOD-14).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): độ dài TriggerCode 50; CK miền TriggerCode; CK cặp (TriggerCode, Channel) theo bảng danh mục loại thông báo; CK Subject theo kênh; KHÔNG đặt CK độ dài BodyTemplate theo kênh vì OQ-M14-012 còn mở; chỉ mục thường IX_NotificationTemplate_HotelId_TriggerCode_Channel.
+CREATE TABLE dbo.NotificationTemplate (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NULL,     -- trống = mẫu chung (BR-M14-001); không khoá ngoại, bất biến sau khi tạo
+    Code                          nvarchar(50)    NOT NULL, -- chữ hoa A-Z, số, gạch dưới (máy chủ chuẩn hoá, BR-M14-106); không đổi sau khi tạo (hàm khởi tạo tìm mẫu theo Code, BR-M14-019)
+    Name                          nvarchar(200)   NOT NULL, -- KHÔNG duy nhất (BR-M14-009)
+    TriggerCode                   nvarchar(50)    NOT NULL, -- ENotificationTriggerCode: một trong 14 loại thông báo (BR-M14-005); không đổi sau khi tạo (BR-M14-010)
+    Channel                       tinyint         NOT NULL, -- ENotificationChannel: 0 Email, 1 SMS, 2 Internal; phải thuộc kênh cho phép của TriggerCode (BR-M14-010); không đổi sau khi tạo
+    Subject                       nvarchar(200)   NULL,     -- một dòng, không ký tự điều khiển; bắt buộc khi Email hoặc Internal, luôn trống (NULL) khi SMS (BR-M14-011)
+    BodyTemplate                  nvarchar(max)   NOT NULL, -- văn bản thuần; tối đa 20000 ký tự Email / 500 SMS / 2000 Internal (BR-M14-012, máy chủ kiểm, OQ-M14-012 còn mở)
+    IsActive                      bit             NOT NULL CONSTRAINT DF_NotificationTemplate_IsActive DEFAULT (1), -- BR-M14-014
+    RowVersion                    rowversion      NOT NULL, -- kiểm sửa đồng thời (BR-M14-106 điểm e); cột nội bộ, không công bố qua khung nhìn (hợp đồng 0.4.41)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59); hàm khởi tạo ghi 0 (BR-M14-110)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_NotificationTemplate PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_NotificationTemplate_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
+    CONSTRAINT CK_NotificationTemplate_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name))),
+    CONSTRAINT CK_NotificationTemplate_TriggerCode CHECK (TriggerCode IN (N'EV-01', N'CHECKIN_REMINDER', N'EV-03', N'CHECKOUT_REMINDER', N'EV-12', N'EV-09', N'BIRTHDAY_GREETING', N'EV-13', N'EV-23', N'EV-20', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32')),
+    CONSTRAINT CK_NotificationTemplate_Channel CHECK (Channel IN (0, 1, 2)),
+    -- Kênh cho phép của từng TriggerCode (bảng danh mục ở 01_quy-tac-chung.md, BR-M14-010): EV-12, EV-20 chỉ Email; sáu loại vận hành chỉ Internal; còn lại Email hoặc SMS
+    CONSTRAINT CK_NotificationTemplate_TriggerCode_Channel CHECK (
+        (TriggerCode IN (N'EV-01', N'CHECKIN_REMINDER', N'EV-03', N'CHECKOUT_REMINDER', N'EV-09', N'BIRTHDAY_GREETING') AND Channel IN (0, 1))
+        OR (TriggerCode IN (N'EV-12', N'EV-20') AND Channel = 0)
+        OR (TriggerCode IN (N'EV-13', N'EV-23', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32') AND Channel = 2)
+    ),
+    CONSTRAINT CK_NotificationTemplate_Subject CHECK ((Channel = 1 AND Subject IS NULL) OR (Channel IN (0, 2) AND Subject IS NOT NULL AND LEN(Subject) > 0)),
+    CONSTRAINT CK_NotificationTemplate_BodyTemplate CHECK (LEN(BodyTemplate) > 0)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationTemplate_HotelId_Code ON dbo.NotificationTemplate (HotelId, Code);
+CREATE NONCLUSTERED INDEX IX_NotificationTemplate_HotelId_TriggerCode_Channel ON dbo.NotificationTemplate (HotelId, TriggerCode, Channel);
+
+-- NotificationRule — Quy tắc thông báo (MOD-14, M14-F02): cho (loại thông báo, kênh) chọn mẫu và, với bốn loại mốc, số nhắc trước (LeadOffset) và giờ gửi (SendAtTime). Thay enum loại sự kiện và hằng số mốc nhắc cũ (EP-03, mục 2.3 hợp đồng).
+-- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationChannel, ENotificationTriggerCode (enums.md).
+-- HotelId trống = quy tắc CHUNG, có giá trị = quy tắc riêng của khách sạn (BR-M14-001). Duy nhất (HotelId, TriggerCode, Channel) kể cả khi Channel trống, vĩnh viễn, tính cả quy tắc không hoạt động (BR-M14-020): các NULL bằng nhau trong chỉ mục duy nhất của SQL Server nên đúng ý SRS.
+-- Dòng ĐĂNG KÝ LOẠI MỐC CỦA MODULE KHÁC (BR-M14-068): TriggerCode là chuỗi loại mốc đó, Channel và TemplateId trống, nên CK miền TriggerCode KHÔNG đặt ở bảng này (chỉ ép luật cho 14 loại của MOD-14). Bộ 17 quy tắc chung mặc định do hàm khởi tạo tạo khi nhận EV-18 (BR-M14-019) — KHÔNG có INSERT ở tệp này (A-64; xem qs-MOD-14), vì mỗi quy tắc cần Id của mẫu ở bảng khác.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): độ dài TriggerCode 50; CK LeadOffset / SendAtTime theo loại; CK Channel và TemplateId cùng có hoặc cùng trống; CK cặp (TriggerCode, Channel); chỉ mục thường IX_NotificationRule_TemplateId (DC-12). Cùng HotelId / TriggerCode / Channel của mẫu (BR-M14-022) cần bảng khác nên máy chủ kiểm.
+CREATE TABLE dbo.NotificationRule (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NULL,     -- trống = quy tắc chung (BR-M14-001); không khoá ngoại, bất biến sau khi tạo
+    TriggerCode                   nvarchar(50)    NOT NULL, -- ENotificationTriggerCode (14 loại) hoặc loại mốc của module khác (BR-M14-068); không đổi sau khi tạo (BR-M14-020)
+    Channel                       tinyint         NULL,     -- ENotificationChannel: 0 Email, 1 SMS, 2 Internal; trống chỉ ở dòng đăng ký loại mốc của module khác (BR-M14-020, BR-M14-068); không đổi sau khi tạo
+    TemplateId                    int             NULL,     -- NotificationTemplate.Id (mẫu hoạt động, cùng TriggerCode và Channel, HotelId trống hoặc cùng HotelId — máy chủ kiểm, BR-M14-022); trống chỉ ở dòng đăng ký của module khác; không khoá ngoại
+    LeadOffset                    int             NULL,     -- số nhắc trước: CHECKIN_REMINDER, BIRTHDAY_GREETING 0..30 ngày; CHECKOUT_REMINDER 15..720 phút; HOLD_UNTIL 15..1440 phút; trống với loại khác (BR-M14-023)
+    SendAtTime                    time(0)         NULL,     -- giờ gửi HH:mm UTC+7: bắt buộc với CHECKIN_REMINDER và BIRTHDAY_GREETING, trống với loại khác của MOD-14 (BR-M14-024)
+    IsActive                      bit             NOT NULL CONSTRAINT DF_NotificationRule_IsActive DEFAULT (1), -- BR-M14-020
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59); hàm khởi tạo ghi 0 (BR-M14-110)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_NotificationRule PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_NotificationRule_TriggerCode CHECK (LEN(TriggerCode) > 0 AND TriggerCode = LTRIM(RTRIM(TriggerCode))),
+    CONSTRAINT CK_NotificationRule_Channel CHECK (Channel IS NULL OR Channel IN (0, 1, 2)),
+    -- Channel và TemplateId cùng có hoặc cùng trống; 14 loại của MOD-14 luôn có cả hai (BR-M14-020, BR-M14-068)
+    CONSTRAINT CK_NotificationRule_Channel_TemplateId CHECK (
+        (Channel IS NOT NULL AND TemplateId IS NOT NULL)
+        OR (Channel IS NULL AND TemplateId IS NULL AND TriggerCode NOT IN (N'EV-01', N'CHECKIN_REMINDER', N'EV-03', N'CHECKOUT_REMINDER', N'EV-12', N'EV-09', N'BIRTHDAY_GREETING', N'EV-13', N'EV-23', N'EV-20', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32'))
+    ),
+    -- Kênh cho phép của từng TriggerCode (bảng danh mục ở 01_quy-tac-chung.md, BR-M14-021): EV-12, EV-20 chỉ Email; sáu loại vận hành chỉ Internal; còn lại Email hoặc SMS; loại mốc của module khác không ép
+    CONSTRAINT CK_NotificationRule_TriggerCode_Channel CHECK (
+        (TriggerCode IN (N'EV-01', N'CHECKIN_REMINDER', N'EV-03', N'CHECKOUT_REMINDER', N'EV-09', N'BIRTHDAY_GREETING') AND Channel IN (0, 1))
+        OR (TriggerCode IN (N'EV-12', N'EV-20') AND Channel = 0)
+        OR (TriggerCode IN (N'EV-13', N'EV-23', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32') AND Channel = 2)
+        OR TriggerCode NOT IN (N'EV-01', N'CHECKIN_REMINDER', N'EV-03', N'CHECKOUT_REMINDER', N'EV-12', N'EV-09', N'BIRTHDAY_GREETING', N'EV-13', N'EV-23', N'EV-20', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32')
+    ),
+    -- LeadOffset: bắt buộc và đúng khoảng với bốn loại mốc; trống với mười loại EV-nn; loại mốc của module khác không ép (BR-M14-023, BR-M14-068)
+    CONSTRAINT CK_NotificationRule_LeadOffset CHECK (
+        CASE
+            WHEN TriggerCode IN (N'CHECKIN_REMINDER', N'BIRTHDAY_GREETING') THEN IIF(LeadOffset BETWEEN 0 AND 30, 1, 0)
+            WHEN TriggerCode = N'CHECKOUT_REMINDER' THEN IIF(LeadOffset BETWEEN 15 AND 720, 1, 0)
+            WHEN TriggerCode = N'HOLD_UNTIL' THEN IIF(LeadOffset BETWEEN 15 AND 1440, 1, 0)
+            WHEN TriggerCode IN (N'EV-01', N'EV-03', N'EV-12', N'EV-09', N'EV-13', N'EV-23', N'EV-20', N'EV-14', N'EV-10', N'EV-32') THEN IIF(LeadOffset IS NULL, 1, 0)
+            ELSE 1
+        END = 1
+    ),
+    -- SendAtTime: bắt buộc với CHECKIN_REMINDER và BIRTHDAY_GREETING; trống với mười hai loại còn lại của MOD-14; giờ phút, giây luôn 0 (BR-M14-024)
+    CONSTRAINT CK_NotificationRule_SendAtTime CHECK (
+        CASE
+            WHEN TriggerCode IN (N'CHECKIN_REMINDER', N'BIRTHDAY_GREETING') THEN IIF(SendAtTime IS NOT NULL AND DATEPART(SECOND, SendAtTime) = 0, 1, 0)
+            WHEN TriggerCode IN (N'EV-01', N'EV-03', N'CHECKOUT_REMINDER', N'EV-12', N'EV-09', N'EV-13', N'EV-23', N'EV-20', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32') THEN IIF(SendAtTime IS NULL, 1, 0)
+            ELSE 1
+        END = 1
+    )
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationRule_HotelId_TriggerCode_Channel ON dbo.NotificationRule (HotelId, TriggerCode, Channel);
+CREATE NONCLUSTERED INDEX IX_NotificationRule_TemplateId ON dbo.NotificationRule (TemplateId);
+
+-- NotificationBatchItem — Vùng đệm của lô (MOD-14, M14-F02): một dòng cho mỗi sự kiện EV-03, EV-09, EV-20 mang BatchId, và cho mỗi EV-20 ngoài lô (gom theo RequestId), chờ EV-26 hoặc lượt chạy kế tiếp của bộ lập lịch gộp thành thông báo (BR-M14-079..082).
+-- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, 01_quy-tac-chung.md (LF-M14-13, LF-M14-16) và 04_F02_*.md (BR-M14-079..082). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Bảng DỮ LIỆU TẠM, không phải nhật ký, không chứa dữ liệu cá nhân; chỉ có CreatedDate (không có CreatedUser, không UpdatedDate / UpdatedUser).
+-- Duy nhất: SourceEventId (EventId của sự kiện dòng; giao lại không ghi hai lần, BR-M14-080). Dòng của lô KHÔNG xoá ngay khi EV-26 xử lý xong mà đánh dấu ConsumedByEventId, xoá thật sau 7 ngày kể từ lúc đánh dấu (BR-M14-082, OQ-M14-048); dòng nhóm RequestId xoá thật sau khi nhóm được gửi. Enum: ENotificationTriggerCode (chỉ EV-03, EV-09, EV-20), EReservationRoomStatus (CancelType: chỉ 0 NoShow và 2 Cancel).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): tên và kiểu cột CancelType (SRS chỉ ghi "loại Cancel hoặc NoShow với EV-09"), RequestId, ConsumedDate (SRS nêu "xoá sau 7 ngày kể từ lúc đánh dấu" nhưng KHÔNG có cột ghi lúc đánh dấu); các CK; bốn chỉ mục thường.
+CREATE TABLE dbo.NotificationBatchItem (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bắt buộc (BR-M14-001); không khoá ngoại
+    BatchId                       nvarchar(50)    NULL,     -- mã lô của sự kiện dòng (DC-13); trống với EV-20 ngoài lô. ◐ kiểu theo NotificationLog.BatchId (SRS nvarchar(50)); BatchOperation.BatchId của nền tảng là int
+    RequestId                     varchar(64)     NULL,     -- mã lần thao tác (DC-08) của EV-20: khoá gom nhóm ngoài lô (BR-M14-079); có thể có cả khi sự kiện mang BatchId (LF-M14-16 bước 3). ◐ kiểu theo CommandRequest.RequestId
+    TriggerCode                   nvarchar(50)    NOT NULL, -- ENotificationTriggerCode: chỉ EV-03, EV-09, EV-20
+    CancelType                    tinyint         NULL,     -- EReservationRoomStatus: chỉ với EV-09, 0 NoShow hoặc 2 Cancel; trống với EV-03 và EV-20. ◐ tên cột và kiểu do AI đặt
+    ReservationId                 int             NOT NULL, -- đơn (MOD-06); không khoá ngoại; cùng HotelId (BR-M14-059, máy chủ kiểm)
+    ReservationRoomId             int             NOT NULL, -- phòng-đơn (MOD-06); không khoá ngoại
+    SourceEventId                 nvarchar(50)    NOT NULL, -- EventId của sự kiện dòng (DC-10); duy nhất
+    ConsumedByEventId             nvarchar(50)    NULL,     -- EventId của EV-26 đã gộp dòng này; trống = chưa gộp (BR-M14-082)
+    ConsumedDate                  datetime2       NULL,     -- ◐ giờ UTC+7 lúc đánh dấu ConsumedByEventId, để xoá thật sau 7 ngày (BR-M14-082); trống khi chưa đánh dấu
+    CreatedDate                   datetime2       NOT NULL, -- giờ UTC+7 lúc ghi; dòng chưa đánh dấu quá 24 giờ được lượt chạy của bộ lập lịch gửi như thao tác đơn lẻ rồi xoá (BR-M14-082)
+    CONSTRAINT PK_NotificationBatchItem PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_NotificationBatchItem_TriggerCode CHECK (TriggerCode IN (N'EV-03', N'EV-09', N'EV-20')),
+    -- EV-09 luôn có loại Cancel hoặc NoShow; EV-03 và EV-20 không có
+    CONSTRAINT CK_NotificationBatchItem_CancelType CHECK ((TriggerCode = N'EV-09' AND CancelType IN (0, 2)) OR (TriggerCode <> N'EV-09' AND CancelType IS NULL)),
+    -- Khoá gom nhóm: EV-03 và EV-09 chỉ vào vùng đệm khi mang BatchId; EV-20 mang BatchId hoặc RequestId (BR-M14-079, BR-M14-080)
+    CONSTRAINT CK_NotificationBatchItem_Group CHECK (BatchId IS NOT NULL OR (TriggerCode = N'EV-20' AND RequestId IS NOT NULL)),
+    CONSTRAINT CK_NotificationBatchItem_SourceEventId CHECK (LEN(LTRIM(RTRIM(SourceEventId))) > 0),
+    -- ConsumedByEventId và ConsumedDate cùng có hoặc cùng trống
+    CONSTRAINT CK_NotificationBatchItem_Consumed CHECK ((ConsumedByEventId IS NULL AND ConsumedDate IS NULL) OR (ConsumedByEventId IS NOT NULL AND ConsumedDate IS NOT NULL))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationBatchItem_SourceEventId ON dbo.NotificationBatchItem (SourceEventId);
+CREATE NONCLUSTERED INDEX IX_NotificationBatchItem_HotelId_BatchId ON dbo.NotificationBatchItem (HotelId, BatchId);
+CREATE NONCLUSTERED INDEX IX_NotificationBatchItem_HotelId_RequestId ON dbo.NotificationBatchItem (HotelId, RequestId);
+CREATE NONCLUSTERED INDEX IX_NotificationBatchItem_HotelId_CreatedDate ON dbo.NotificationBatchItem (HotelId, CreatedDate);
+CREATE NONCLUSTERED INDEX IX_NotificationBatchItem_ConsumedDate ON dbo.NotificationBatchItem (ConsumedDate);
+
+-- NotificationProviderConfig — Cấu hình nhà cung cấp gửi thông báo của một khách sạn theo kênh Email hoặc SMS (MOD-14, M14-F03). Kênh Internal không gửi ra ngoài nên không có cấu hình (BR-M14-040).
+-- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F03_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationChannel (ở đây chỉ 0 Email và 1 SMS).
+-- Tối đa MỘT dòng IsActive = 1 cho mỗi (HotelId, Channel) (BR-M14-043): chỉ mục duy nhất LỌC theo IsActive — ngoại lệ có chủ đích của quy ước "không lọc" ở A-60 vì SRS đòi đúng ràng buộc này (số cấu hình không hoạt động không giới hạn). ApiSecret lưu NGUYÊN VĂN, không mã hoá, không công bố qua khung nhìn (D90, BR-M14-042, BR-M14-111).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): độ dài ProviderCode 50 (SRS ghi "từ 1 đến 50 ký tự"); CK ProviderCode đã cắt khoảng trắng; CK "SMS thì FromAddress trống"; KHÔNG đặt CK dạng JSON của ExtraSettings, dạng ApiEndpoint, ký tự của ProviderCode (máy chủ kiểm, BR-M14-107); chỉ mục thường IX_NotificationProviderConfig_HotelId_Channel.
+CREATE TABLE dbo.NotificationProviderConfig (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bắt buộc, bất biến sau khi tạo (BR-M14-040); không khoá ngoại
+    Channel                       tinyint         NOT NULL, -- ENotificationChannel: 0 Email, 1 SMS (không có Internal); không đổi sau khi tạo
+    ProviderCode                  nvarchar(50)    NOT NULL, -- chuỗi tự do KHÔNG phải enum; máy chủ cắt khoảng trắng, đổi chữ hoa, chỉ A-Z, 0-9, gạch dưới (BR-M14-041, BR-M14-107); mỗi mã ứng với một bộ chuyển đổi (SMTP, SENDGRID, ESMS, SPEEDSMS gợi ý)
+    ApiEndpoint                   nvarchar(500)   NULL,     -- https://… hoặc máy-chủ[:cổng] theo dạng bộ chuyển đổi khai (BR-M14-107 điểm b)
+    ApiUsername                   nvarchar(200)   NULL,
+    ApiSecret                     nvarchar(500)   NULL,     -- nguyên văn, không mã hoá, không che (D90); trống khi sửa = xoá khoá (BR-M14-111)
+    SenderName                    nvarchar(100)   NULL,     -- tên hiển thị người gửi email hoặc tên thương hiệu SMS (BR-M14-044)
+    FromAddress                   nvarchar(200)   NULL,     -- địa chỉ gửi đi của Email; bắt buộc khi Email (máy chủ kiểm, cột trống được theo 05_du-lieu.md), trống khi SMS (BR-M14-107); cột nội bộ, không công bố qua khung nhìn
+    ExtraSettings                 nvarchar(2000)  NULL,     -- JSON: cổng, tên thương hiệu SMS, chế độ bảo mật kết nối (BR-M14-107); cột nội bộ, không công bố qua khung nhìn
+    IsActive                      bit             NOT NULL CONSTRAINT DF_NotificationProviderConfig_IsActive DEFAULT (1), -- BR-M14-043
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_NotificationProviderConfig PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_NotificationProviderConfig_Channel CHECK (Channel IN (0, 1)),
+    CONSTRAINT CK_NotificationProviderConfig_ProviderCode CHECK (LEN(ProviderCode) > 0 AND ProviderCode = LTRIM(RTRIM(ProviderCode))),
+    CONSTRAINT CK_NotificationProviderConfig_FromAddress CHECK (Channel = 0 OR FromAddress IS NULL) -- SMS thì FromAddress trống (BR-M14-107 điểm c)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationProviderConfig_HotelId_Channel_Active ON dbo.NotificationProviderConfig (HotelId, Channel) WHERE IsActive = 1;
+CREATE NONCLUSTERED INDEX IX_NotificationProviderConfig_HotelId_Channel ON dbo.NotificationProviderConfig (HotelId, Channel);
+
+-- NotificationHotelSetting — Tham số gửi thông báo của khách sạn (MOD-14, M14-F03-SETTING_EDIT; CF-13, CF-22, CF-26): ngưỡng gộp đơn đoàn, thử lại, chờ gộp lô, thời gian chờ nhà cung cấp, chu kỳ quét, hạn lưu địa chỉ nhận, cờ gửi thông báo đơn kênh bán.
+-- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, 04_F03_*.md (bảng Trường dữ liệu, BR-M14-083) và mục 2.3 hợp đồng 0.4.41. Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Không có enum. Duy nhất HotelId: mỗi khách sạn tối đa MỘT dòng; thiếu dòng thì máy chủ dùng mặc định (CR-07).
+-- Mọi cột tham số BẮT BUỘC và có DEFAULT theo SRS ("luôn có giá trị", kể cả AddressRetentionDays: dòng cũ trống đọc là 3650 là chuyện của dữ liệu cũ, bảng mới NOT NULL). Không có cột Status: SRS không có (khác Hotel).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): CK khoảng của chín tham số số nguyên (khoảng đã chốt, OQ-M14-016 đã đóng — khác cách MOD-02 ở A-62 điểm 1 vì khoảng của Hotel còn [CẦN XÁC NHẬN]) và CK chéo RetryCount × (RetryIntervalMinutes + ScanIntervalMinutes) ≤ RetryWindowHours × 60 (BR-M14-083). Kiểm chéo cảnh báo của BR-M14-103 (ScanIntervalMinutes so với LeadOffset) cần bảng khác nên máy chủ kiểm.
+CREATE TABLE dbo.NotificationHotelSetting (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bắt buộc, bất biến sau khi tạo; không khoá ngoại
+    GroupThreshold                int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_GroupThreshold DEFAULT (5), -- CF-13: 2..500 phòng-đơn; ngưỡng gộp Check-in đơn đoàn thành một thông báo cho người đặt
+    RetryCount                    int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_RetryCount DEFAULT (3), -- CF-22: 0..10; 0 = không tự thử lại
+    RetryIntervalMinutes          int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_RetryIntervalMinutes DEFAULT (15), -- CF-22: 1..1440 phút
+    RetryWindowHours              int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_RetryWindowHours DEFAULT (24), -- CF-22: 1..168 giờ; tuổi tối đa của chuỗi thử lại tính từ lần gửi đầu
+    BatchWaitRetryCount           int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_BatchWaitRetryCount DEFAULT (5), -- CF-22: 1..20; số lần giao lại EV-26 khi dòng đệm chưa đủ
+    BatchWaitMinutes              int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_BatchWaitMinutes DEFAULT (2), -- CF-22: 1..60 phút; giãn cách giữa các lần giao lại đó
+    ProviderTimeoutSeconds        int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_ProviderTimeoutSeconds DEFAULT (30), -- CF-22: 5..120 giây
+    ScanIntervalMinutes           int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_ScanIntervalMinutes DEFAULT (15), -- CF-22: 5..60 phút; chu kỳ quét của tác vụ theo lịch
+    AddressRetentionDays          int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_AddressRetentionDays DEFAULT (3650), -- CF-26: 90..3650 ngày; hạn lưu địa chỉ nhận trong nhật ký gửi (BR-M14-090)
+    SendChannelOrderNotices       bit             NOT NULL CONSTRAINT DF_NotificationHotelSetting_SendChannelOrderNotices DEFAULT (0), -- BR-M14-105: Tắt thì không gửi thông báo giao dịch cho đơn kênh bán (có OnlineCode)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_NotificationHotelSetting PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_NotificationHotelSetting_GroupThreshold CHECK (GroupThreshold BETWEEN 2 AND 500),
+    CONSTRAINT CK_NotificationHotelSetting_RetryCount CHECK (RetryCount BETWEEN 0 AND 10),
+    CONSTRAINT CK_NotificationHotelSetting_RetryIntervalMinutes CHECK (RetryIntervalMinutes BETWEEN 1 AND 1440),
+    CONSTRAINT CK_NotificationHotelSetting_RetryWindowHours CHECK (RetryWindowHours BETWEEN 1 AND 168),
+    CONSTRAINT CK_NotificationHotelSetting_BatchWaitRetryCount CHECK (BatchWaitRetryCount BETWEEN 1 AND 20),
+    CONSTRAINT CK_NotificationHotelSetting_BatchWaitMinutes CHECK (BatchWaitMinutes BETWEEN 1 AND 60),
+    CONSTRAINT CK_NotificationHotelSetting_ProviderTimeoutSeconds CHECK (ProviderTimeoutSeconds BETWEEN 5 AND 120),
+    CONSTRAINT CK_NotificationHotelSetting_ScanIntervalMinutes CHECK (ScanIntervalMinutes BETWEEN 5 AND 60),
+    CONSTRAINT CK_NotificationHotelSetting_AddressRetentionDays CHECK (AddressRetentionDays BETWEEN 90 AND 3650),
+    -- Kiểm chéo chặn lưu của BR-M14-083: mỗi lần thử lại chỉ chạy ở lượt quét đầu sau giãn cách nên tính thêm một chu kỳ quét (D91)
+    CONSTRAINT CK_NotificationHotelSetting_RetryWindow CHECK (RetryCount * (RetryIntervalMinutes + ScanIntervalMinutes) <= RetryWindowHours * 60)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationHotelSetting_HotelId ON dbo.NotificationHotelSetting (HotelId);
+
+-- NotificationLog — Nhật ký gửi thông báo (MOD-14, M14-F04; cũng là nguồn của cảnh báo vận hành nội bộ M14-F06): mỗi lần xử lý ghi đúng MỘT dòng kết quả Sent, Failed, Skipped hoặc Bounced; thử lại, gửi lại, thư trả lại ghi dòng MỚI nối bằng PreviousLogId.
+-- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, 04_F04_*.md và 04_F06_*.md (bảng Trường dữ liệu, BR-M14-049..059, BR-M14-084..090, BR-M14-102, BR-M14-104). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationChannel, ENotificationLogStatus, ENotificationTriggerCode, ENotificationReasonCode (enums.md).
+-- CHỈ GHI THÊM (INV-01, BR-M14-053): dòng không sửa, không xoá; ba ngoại lệ có AuditLog là ghi đè RecipientAddress và ErrorMessage (EV-24, hết hạn lưu CF-26) và đổi CustomerId khi gộp khách (EV-30). Chỉ có CreatedDate, KHÔNG có CreatedUser, UpdatedDate, UpdatedUser (theo bảng B.8 của nguồn, [LỆCH: OQ-M14-011]); người bấm Gửi lại ghi ở nhật ký thao tác của core. Trạng thái luồng chỉ là TB.DaGhi (A-50): Status là KẾT QUẢ của dòng, không phải trạng thái chuyển.
+-- Duy nhất DedupKey (BR-M14-049). Bảng KHÔNG có Pending (0): Status chỉ 1..4 (BR-M14-052). Cột Reason / NewAddress / FromDate / ToDate / SearchText của F04 là ô nhập hoặc bộ lọc, KHÔNG lưu; NewAlertCount, OnlyHighAlert của F06 là tính ra / bộ lọc, KHÔNG lưu.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): độ dài TriggerCode 50; các CK miền (TriggerCode, Channel, Status, ReasonCode) và CK liên cột suy từ cột "Giới hạn" của F04 / F06 (xem từng dòng); sáu chỉ mục thường cho cột tham chiếu hay tra cứu (SRS không nêu chỉ mục; suy từ BR-M14-057 xem nhật ký, BR-M14-056 và BR-M14-089 tra theo (HotelId, CustomerId), BR-M14-084 chọn dòng Failed để thử lại, BR-M14-015 đếm tham chiếu mẫu bằng DC-12, PreviousLogId nối dòng).
+CREATE TABLE dbo.NotificationLog (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn của phong bì sự kiện hoặc đang quét (BR-M14-059); bất biến sau khi ghi; không khoá ngoại
+    TriggerCode                   nvarchar(50)    NOT NULL, -- ENotificationTriggerCode: một trong 14 loại thông báo (BR-M14-005)
+    Channel                       tinyint         NULL,     -- ENotificationChannel: 0 Email, 1 SMS, 2 Internal; bắt buộc khi Sent / Failed / Bounced; trống được khi Skipped, luôn trống với KHONG_CO_QUY_TAC (BR-M14-052)
+    TemplateId                    int             NULL,     -- NotificationTemplate.Id của quy tắc đã dùng; bắt buộc khi Sent / Failed / Bounced; trống được khi Skipped (BR-M14-052); không khoá ngoại
+    ReservationId                 int             NULL,     -- trống với EV-12, BIRTHDAY_GREETING và năm cảnh báo EV-10, EV-13, EV-14, EV-23, EV-32; cùng HotelId (BR-M14-059, máy chủ kiểm)
+    ReservationRoomId             int             NULL,     -- chỉ có với EV-03 và EV-09; thông báo gộp theo lô lấy phòng-đơn có mã nhỏ nhất (BR-M14-081)
+    EInvoiceId                    int             NULL,     -- chỉ có với EV-12
+    CustomerId                    int             NULL,     -- trống khi người nhận không phải khách có hồ sơ; có giá trị thì khách cùng HotelId với dòng (INV-37, BR-M14-097, máy chủ kiểm); đổi sang mã khách giữ khi nhận EV-30 (BR-M14-089)
+    RecipientAddress              nvarchar(200)   NULL,     -- snapshot địa chỉ lúc gửi; chỉ ghi khi Sent / Failed / Bounced, trống khi Skipped; thành '***' sau EV-24 hoặc hết hạn lưu CF-26 (BR-M14-054, BR-M14-056, BR-M14-090); KHÔNG chứa số giấy tờ (BR-M14-006)
+    IsAddressMasked               bit             NOT NULL CONSTRAINT DF_NotificationLog_IsAddressMasked DEFAULT (0), -- true = RecipientAddress đã thành '***' và ErrorMessage (nếu có) đã bị ghi đè (BR-M14-056, BR-M14-090)
+    Status                        tinyint         NOT NULL, -- ENotificationLogStatus: 1 Sent, 2 Failed, 3 Skipped, 4 Bounced; 0 Pending KHÔNG được ghi (BR-M14-052)
+    ReasonCode                    nvarchar(50)    NULL,     -- ENotificationReasonCode: bắt buộc khi Failed / Skipped / Bounced, trống khi Sent (BR-M14-054, BR-M14-055)
+    ErrorMessage                  nvarchar(1000)  NULL,     -- chỉ khi Failed / Bounced; nguyên văn thông điệp nhà cung cấp, không lọc (BR-M14-112); thành "Đã xoá thông tin cá nhân" khi bị ghi đè
+    ProviderCode                  nvarchar(50)    NULL,     -- chép từ cấu hình lúc gọi nhà cung cấp; trống với Internal và dòng bỏ qua trước bước gọi
+    ProviderMessageId             nvarchar(100)   NULL,     -- mã tin do nhà cung cấp trả khi có
+    SentDate                      datetime2       NULL,     -- giờ UTC+7; chỉ khi Sent (BR-M14-051)
+    RenderedSubject               nvarchar(200)   NULL,     -- chỉ kênh Internal (BR-M14-054); Email và SMS không lưu nội dung đã dựng vì chứa dữ liệu cá nhân
+    RenderedBody                  nvarchar(2000)  NULL,     -- chỉ kênh Internal (BR-M14-054)
+    DedupKey                      nvarchar(300)   NOT NULL, -- <TriggerCode>:<Phạm vi>:<Channel>:<RecipientKey> (BR-M14-049); duy nhất; không hiển thị
+    SourceEventId                 nvarchar(50)    NULL,     -- EventId của sự kiện gây ra dòng này
+    BatchId                       nvarchar(50)    NULL,     -- mã lô của thông báo gộp theo lô (BR-M14-081); trống với thao tác đơn lẻ. ◐ kiểu theo SRS nvarchar(50); BatchOperation.BatchId của nền tảng là int
+    AttemptNo                     int             NOT NULL CONSTRAINT DF_NotificationLog_AttemptNo DEFAULT (1), -- từ 1; 1 = lần gửi đầu, mỗi lần thử lại hoặc Gửi lại bằng tay cộng 1 (BR-M14-052, BR-M14-084, BR-M14-085)
+    PreviousLogId                 int             NULL,     -- NotificationLog.Id của dòng nguồn mà dòng này thử lại / gửi lại / báo Bounced; trống ở lần gửi đầu (BR-M14-084..086); không khoá ngoại
+    IsManualResend                bit             NOT NULL CONSTRAINT DF_NotificationLog_IsManualResend DEFAULT (0), -- true = dòng do Gửi lại hoặc Gửi lại tới địa chỉ khác; không tự thử lại (BR-M14-085)
+    RenderContext                 nvarchar(2000)  NULL,     -- số hoá đơn và mã tra cứu của EV-12 hoặc danh sách mã phòng-đơn của thông báo gộp; không có tên, địa chỉ, số giấy tờ; không hiển thị (BR-M14-054)
+    IsHighAlert                   bit             NOT NULL CONSTRAINT DF_NotificationLog_IsHighAlert DEFAULT (0), -- true chỉ với dòng EV-10 có HighWarningCount lớn hơn 0; ghi một lần, không sửa (BR-M14-094)
+    CreatedDate                   datetime2       NOT NULL, -- giờ UTC+7 lúc ghi (BR-M14-052); KHÔNG có CreatedUser
+    CONSTRAINT PK_NotificationLog PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_NotificationLog_TriggerCode CHECK (TriggerCode IN (N'EV-01', N'CHECKIN_REMINDER', N'EV-03', N'CHECKOUT_REMINDER', N'EV-12', N'EV-09', N'BIRTHDAY_GREETING', N'EV-13', N'EV-23', N'EV-20', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32')),
+    CONSTRAINT CK_NotificationLog_Channel CHECK (Channel IS NULL OR Channel IN (0, 1, 2)),
+    CONSTRAINT CK_NotificationLog_Status CHECK (Status IN (1, 2, 3, 4)),
+    CONSTRAINT CK_NotificationLog_ReasonCode CHECK (ReasonCode IS NULL OR ReasonCode IN (N'KHONG_CO_QUY_TAC', N'KHONG_CO_NHA_CUNG_CAP', N'KHONG_CO_BO_CHUYEN_DOI', N'MAU_KHONG_HOAT_DONG', N'KHONG_CO_NGUOI_NHAN', N'KHONG_CO_DIA_CHI', N'KHONG_DONG_Y', N'DA_AN_DANH', N'DA_DOI_TRANG_THAI', N'NHA_CUNG_CAP_LOI', N'KHONG_DOC_DUOC_DU_LIEU', N'THU_TRA_LAI', N'QUA_HAN', N'DON_KENH_BAN', N'DON_TAM_GIU')),
+    -- ReasonCode: Sent thì trống; Failed, Skipped, Bounced thì bắt buộc (BR-M14-054)
+    CONSTRAINT CK_NotificationLog_Status_ReasonCode CHECK ((Status = 1 AND ReasonCode IS NULL) OR (Status IN (2, 3, 4) AND ReasonCode IS NOT NULL)),
+    -- Channel và TemplateId: Sent, Failed, Bounced luôn có cả hai; chỉ Skipped được trống (BR-M14-052)
+    CONSTRAINT CK_NotificationLog_Channel_TemplateId CHECK (Status = 3 OR (Channel IS NOT NULL AND TemplateId IS NOT NULL)),
+    -- RecipientAddress chỉ ghi khi Sent / Failed / Bounced (BR-M14-054); ErrorMessage chỉ khi Failed / Bounced; SentDate chỉ khi Sent
+    CONSTRAINT CK_NotificationLog_RecipientAddress CHECK (RecipientAddress IS NULL OR Status IN (1, 2, 4)),
+    CONSTRAINT CK_NotificationLog_ErrorMessage CHECK (ErrorMessage IS NULL OR Status IN (2, 4)),
+    CONSTRAINT CK_NotificationLog_SentDate CHECK (SentDate IS NULL OR Status = 1),
+    -- Nội dung đã dựng chỉ lưu ở kênh Internal (BR-M14-054)
+    CONSTRAINT CK_NotificationLog_Rendered CHECK ((RenderedSubject IS NULL AND RenderedBody IS NULL) OR ISNULL(Channel, 255) = 2),
+    CONSTRAINT CK_NotificationLog_AttemptNo CHECK (AttemptNo >= 1),
+    CONSTRAINT CK_NotificationLog_DedupKey CHECK (LEN(LTRIM(RTRIM(DedupKey))) > 0),
+    -- Cờ cảnh báo cao chỉ có ở dòng EV-10 (BR-M14-094)
+    CONSTRAINT CK_NotificationLog_IsHighAlert CHECK (IsHighAlert = 0 OR TriggerCode = N'EV-10')
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationLog_DedupKey ON dbo.NotificationLog (DedupKey);
+CREATE NONCLUSTERED INDEX IX_NotificationLog_HotelId_CreatedDate ON dbo.NotificationLog (HotelId, CreatedDate);
+CREATE NONCLUSTERED INDEX IX_NotificationLog_HotelId_Status_CreatedDate ON dbo.NotificationLog (HotelId, Status, CreatedDate);
+CREATE NONCLUSTERED INDEX IX_NotificationLog_HotelId_CustomerId ON dbo.NotificationLog (HotelId, CustomerId);
+CREATE NONCLUSTERED INDEX IX_NotificationLog_HotelId_ReservationId ON dbo.NotificationLog (HotelId, ReservationId);
+CREATE NONCLUSTERED INDEX IX_NotificationLog_TemplateId ON dbo.NotificationLog (TemplateId);
+CREATE NONCLUSTERED INDEX IX_NotificationLog_PreviousLogId ON dbo.NotificationLog (PreviousLogId);
+
+-- NotificationScheduleState — Trạng thái quét của tác vụ theo lịch (MOD-14, M14-F05): mỗi (khách sạn, loại mốc) MỘT dòng ghi lần quét gần nhất để quản lý xem tác vụ có chạy và có lỗi không.
+-- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F05_*.md (bảng Trường dữ liệu, BR-M14-061, BR-M14-069, BR-M14-114). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationTriggerCode (chỉ bốn loại mốc).
+-- Duy nhất (HotelId, TriggerCode), tạo ở lần quét đầu của khách sạn. KHÔNG có cột audit và KHÔNG có Status (bảng trạng thái hệ thống tự quản, ghi đè được, không phải nhật ký). BusinessDate, ClockNow, ActiveRuleCount của F05 là cột TÍNH RA, không lưu.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): độ dài TriggerCode 50; CK miền bốn loại mốc; CK "HOLD_UNTIL thì DaySkipSince trống" (BR-M14-114).
+CREATE TABLE dbo.NotificationScheduleState (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bắt buộc, bất biến; không khoá ngoại
+    TriggerCode                   nvarchar(50)    NOT NULL, -- ENotificationTriggerCode, chỉ CHECKIN_REMINDER, CHECKOUT_REMINDER, BIRTHDAY_GREETING, HOLD_UNTIL (BR-M14-069)
+    LastScanAt                    datetime2       NULL,     -- giờ UTC+7 của lần quét gần nhất; trống khi chưa quét lần nào
+    LastCandidateCount            int             NULL,     -- số ứng viên tìm được ở lần quét gần nhất
+    LastEmittedCount              int             NULL,     -- số EV-17 đã phát ở lần quét gần nhất
+    LastError                     nvarchar(1000)  NULL,     -- trống nếu lần quét gần nhất không lỗi (BR-M14-061, BR-M14-069, BR-M14-103)
+    DaySkipSince                  datetime2       NULL,     -- giờ UTC+7 của lần quét đầu tiên trong chuỗi liên tiếp bị bỏ ba loại mốc theo ngày hệ thống vì chưa đóng ngày; trống khi lần quét gần nhất không bị bỏ; HOLD_UNTIL luôn trống (BR-M14-114)
+    CONSTRAINT PK_NotificationScheduleState PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_NotificationScheduleState_TriggerCode CHECK (TriggerCode IN (N'CHECKIN_REMINDER', N'CHECKOUT_REMINDER', N'BIRTHDAY_GREETING', N'HOLD_UNTIL')),
+    CONSTRAINT CK_NotificationScheduleState_DaySkipSince CHECK (TriggerCode <> N'HOLD_UNTIL' OR DaySkipSince IS NULL)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationScheduleState_HotelId_TriggerCode ON dbo.NotificationScheduleState (HotelId, TriggerCode);
+
+-- NotificationAlertSeen — Mốc "đã xem tới" cảnh báo vận hành nội bộ của từng người dùng (MOD-14, M14-F06): để hiện huy hiệu "N cảnh báo mới". Mốc theo người dùng, KHÔNG đổi dòng cảnh báo (BR-M14-104, INV-01).
+-- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F06_*.md (bảng Trường dữ liệu, BR-M14-104). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Không có enum.
+-- Duy nhất (HotelId, UserId): mỗi người dùng một dòng cho mỗi khách sạn; ghi đè được (nút Đánh dấu đã xem), nên KHÔNG có cột audit và KHÔNG có Status. Bảng nội bộ, không công bố qua khung nhìn nào (hợp đồng 0.4.41, OQ-M14-034).
+-- [CẦN XÁC NHẬN: OQ-M14-034] cả bảng do bản 0.9 thêm. Không có điểm ◐ do AI tự đặt: LastSeenAt bắt buộc (dòng chỉ được tạo khi người dùng bấm Đánh dấu đã xem; người chưa có dòng được tính từ 7 ngày gần nhất).
+CREATE TABLE dbo.NotificationAlertSeen (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bắt buộc, bất biến; không khoá ngoại
+    UserId                        int             NOT NULL, -- mã người dùng của core (không phải bảng PMS, không khoá ngoại)
+    LastSeenAt                    datetime2       NOT NULL, -- giờ UTC+7 lúc người dùng bấm Đánh dấu đã xem; số cảnh báo mới = số dòng cảnh báo có CreatedDate sau mốc này (BR-M14-104)
+    CONSTRAINT PK_NotificationAlertSeen PRIMARY KEY CLUSTERED (Id)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationAlertSeen_HotelId_UserId ON dbo.NotificationAlertSeen (HotelId, UserId);
 
 COMMIT TRANSACTION;
 GO

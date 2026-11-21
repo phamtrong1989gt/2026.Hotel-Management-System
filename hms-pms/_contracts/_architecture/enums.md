@@ -20,11 +20,11 @@
 | `ESex` | `ESex` | `Customer.Sex` | 3 | — (chưa có mã) |
 | `EIdentificationType` | `EIdentificationType` | `Customer.IdentificationType`, `StayDeclaration.IdentificationType` | 5 (cột cho phép trống) | — (chưa có mã) |
 | `EConsentSource` | `EConsentSource` | `CustomerChannelConsent.ConsentSource` | 3 (cột cho phép trống) | — (chưa có mã) |
-| `ENotificationChannel` | `ENotificationChannel` | `CustomerChannelConsent.Channel` (MOD-03), `NotificationTemplate.Channel` (MOD-14) | 3 | — (chưa có mã) |
+| `ENotificationChannel` | `ENotificationChannel` | `CustomerChannelConsent.Channel` (MOD-03), `NotificationTemplate.Channel`, `NotificationRule.Channel`, `NotificationLog.Channel`, `NotificationProviderConfig.Channel` (chỉ 0 và 1) (MOD-14) | 3 | — (chưa có mã) |
 | `EHourTierMode` | `EHourTierMode` | `TicketPriceHourSetting.HourTierMode` | 2 | — (chưa có mã) |
 | `ETicketPriceEALCheckInItemType` | `ETicketPriceEALCheckInItemType` | `TicketPriceEALCheckInItem.Type` | 2 | — (chưa có mã) |
 | `ENightAuditAction` | `ENightAuditAction` | `NightAuditLog.Action`, `ShiftDayCut.Action` (chỉ 0 và 1) | 3 | — (chưa có mã) |
-| `EReservationRoomStatus` | `EReservationRoomStatus` | `Reservation.Status`, `ReservationRoom.Status`, `ReservationRoomPrice.Status` | 5 | — (chưa có mã) |
+| `EReservationRoomStatus` | `EReservationRoomStatus` | `Reservation.Status`, `ReservationRoom.Status`, `ReservationRoomPrice.Status`, `NotificationBatchItem.CancelType` (chỉ 0 và 2) | 5 | — (chưa có mã) |
 | `ERentalType` | `ERentalType` | `Reservation.RentalType`, `ReservationRoom.RentalType` | 2 | — (chưa có mã) |
 | `EStayDeclarationStatus` | `EStayDeclarationStatus` | `StayDeclaration.Status`, `StayDeclarationHistory.FromStatus` (cột cho phép trống), `StayDeclarationHistory.ToStatus` | 5 | — (chưa có mã) |
 | `EStayDeclarationExportResult` | `EStayDeclarationExportResult` | `StayDeclarationExport.Result` | 4 | — (chưa có mã) |
@@ -43,6 +43,18 @@
 | `EStockCountLineResult` | `EStockCountLineResult` | `StockCountLine.Result` | 5 | — (chưa có mã) |
 | `EComplaintSeverity` | `EComplaintSeverity` | `Complaint.Severity` | 3 | — (chưa có mã) |
 | `EComplaintStatus` | `EComplaintStatus` | `Complaint.Status` | 3 | — (chưa có mã) |
+| `EInvoiceType` | `EInvoiceType` | `EInvoice.InvoiceType` | 2 | — (chưa có mã) |
+| `EInvoiceStatus` | `EInvoiceStatus` | `EInvoice.Status` | 6 | — (chưa có mã) |
+| `EInvoiceRelationType` | `EInvoiceRelationType` | `EInvoice.RelationType` | 2 (cột cho phép trống) | — (chưa có mã) |
+| `ETaxRateType` | `ETaxRateType` | `EInvoiceItem.TaxRateType`, `EInvoiceTaxSummary.TaxRateType`, `EInvoiceTaxRateMap.TaxRateType` | 6 | — (chưa có mã) |
+| `EPaymentMethodType` | `EPaymentMethodType` | `EInvoice.PaymentMethod` | 2 | — (chưa có mã) |
+| `EInvoiceProviderLogAction` | `EInvoiceProviderLogAction` | `EInvoiceProviderLog.Action` | 9 | — (chưa có mã) |
+| `EInvoiceBuyerSourceType` | `EInvoiceBuyerSourceType` | `EInvoice.BuyerSourceType` | 3 | — (chưa có mã) |
+| `EInvoiceBuyerIdType` | `EInvoiceBuyerIdType` | `EInvoice.BuyerIdType` | 2 (cột cho phép trống; giá trị bắt đầu từ 1) | — (chưa có mã) |
+| `EInvoiceEnvironment` | `EInvoiceEnvironment` | `EInvoice.ProviderEnvironment`, `EInvoiceProviderConfig.EnvironmentLabel` | 2 (cả hai cột cho phép trống) | — (chưa có mã) |
+| `ENotificationLogStatus` | `ENotificationLogStatus` | `NotificationLog.Status` | 5 (giá trị 0 Pending không được ghi) | — (chưa có mã) |
+| `ENotificationTriggerCode` | `ENotificationTriggerCode` | `NotificationTemplate.TriggerCode`, `NotificationRule.TriggerCode`, `NotificationLog.TriggerCode`, `NotificationBatchItem.TriggerCode` (chỉ EV-03, EV-09, EV-20), `NotificationScheduleState.TriggerCode` (chỉ bốn loại mốc) | 14 | — (chưa có mã) |
+| `ENotificationReasonCode` | `ENotificationReasonCode` | `NotificationLog.ReasonCode` | 15 (cột cho phép trống) | — (chưa có mã) |
 
 <!-- Mỗi enum thêm một dòng ở bảng trên, ví dụ:
 | `EOrderStatus` | `EOrderStatus` | `Order.Status` | 4 | — (chưa có mã) |
@@ -452,3 +464,133 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | 0 | `Open` | Mới ghi nhận (KN.Mo) — nhóm Chưa xử lý xong; đến InProgress khi có người phụ trách, đến Resolved khi ghi chú kết quả; khi thêm luôn là 0 |
 | 1 | `Resolved` | Đã xử lý xong (KN.DaXong) — nhóm Đã đóng; có `ResolvedNote` và `ResolvedDate`; chỉ mở lại về Open (lý do bắt buộc), không xoá dòng (BR-M13-006) |
 | 2 | `InProgress` | Đang xử lý (KN.DangXuLy) — nhóm Chưa xử lý xong; luôn có `AssignedUserId`; không có đường về Open |
+
+### `EInvoiceType` — loại hoá đơn (MOD-09, BR-M09-029, F01; SRS DB Phần E `EInvoiceType`; `tinyint`, mặc định 0); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `GTGT` | Hoá đơn giá trị gia tăng (khấu trừ) — mặc định |
+| 1 | `BanHang` | Hoá đơn bán hàng (bán hàng trực tiếp) |
+
+### `EInvoiceStatus` — trạng thái hoá đơn điện tử (MOD-09, BR-M09-003, SM-02, luồng 5 mã HD.*, K37–K42; SRS DB Phần E `EInvoiceStatus`; `tinyint`, mặc định 0); nhóm theo CR-11: Còn hiệu lực gồm Signed, Issued, Adjusted (giữ khoá bill, INV-13); Không còn hiệu lực gồm Cancelled, Replaced (mở khoá bill); Draft không khoá bill (giá trị chưa khai nhóm thì từ chối an toàn); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02), phải khai nhóm (CR-11) và sửa CHECK `CK_EInvoice_Status` cùng các CHECK `CK_EInvoice_Draft`, `CK_EInvoice_Signed`, `CK_EInvoice_Issued`, `CK_EInvoice_Cancelled`
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Draft` | Nháp (HD.Draft) — chưa ký, chưa khoá bill, sửa được; ký (K39) sang Signed, xoá (K38) là xoá CỨNG nên sang HD.Bo (KHÔNG có giá trị lưu cho HD.Bo: dòng không còn, BR-M09-033) |
+| 1 | `Signed` | Đã ký (HD.Signed) — nội dung bất biến, đã khoá bill (`IsLocked` true), chưa có `InvoiceNumber`; phát hành (K40) sang Issued, huỷ (K41) sang Cancelled; phát hành lỗi hoặc không rõ kết quả thì giữ Signed |
+| 2 | `Issued` | Đã phát hành (HD.Issued) — nhà cung cấp đã cấp `InvoiceNumber`; còn khoá bill; huỷ (K42) sang Cancelled; phát hành hoá đơn điều chỉnh (K40) sang Adjusted, hoá đơn thay thế (K40) sang Replaced |
+| 3 | `Cancelled` | Đã huỷ (HD.Cancelled) — trạng thái cuối, mở khoá bill; có `CancelledAt`, `CancelledBy`, `CancelReason`; đến từ Signed (K41) hoặc Issued (K42) |
+| 4 | `Adjusted` | Đã điều chỉnh (HD.Adjusted) — hoá đơn gốc đã có ít nhất một hoá đơn điều chỉnh phát hành; còn khoá bill; Adjusted sang Adjusted khi phát hành thêm hoá đơn điều chỉnh (K40); không thay thế hay huỷ được |
+| 5 | `Replaced` | Đã thay thế (HD.Replaced) — trạng thái cuối, hoá đơn gốc đã được hoá đơn thay thế phát hành; mở khoá bill (bill đi theo hoá đơn thay thế, BR-M09-065) |
+
+### `EInvoiceRelationType` — loại quan hệ của hoá đơn với hoá đơn gốc (MOD-09, BR-M09-067, F03; SRS DB Phần E `EInvoiceRelationType`; `tinyint`, cột cho phép trống); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| (trống) | — | Hoá đơn thường, không có hoá đơn gốc (`RelatedInvoiceId` trống) |
+| 0 | `Adjustment` | Hoá đơn điều chỉnh — chỉ thêm dòng lấy từ bill điều chỉnh, tổng có thể âm hoặc 0; khi phát hành hoá đơn gốc sang Adjusted |
+| 1 | `Replacement` | Hoá đơn thay thế — nhận lại bill của hoá đơn gốc, tổng PHẢI lớn hơn 0; khi phát hành hoá đơn gốc sang Replaced |
+
+### `ETaxRateType` — loại thuế suất trên hoá đơn (MOD-09, BR-M09-023, BR-M09-078, BR-M09-079, F05; SRS DB Phần E `ETaxRateType`; `tinyint`); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Percent0` | Thuế suất 0% (chịu thuế) — chỉ ánh xạ với mức `TaxRate` 0 |
+| 1 | `Percent5` | Thuế suất 5% — chỉ ánh xạ với mức 5 |
+| 2 | `Percent8` | Thuế suất 8% — chỉ ánh xạ với mức 8 |
+| 3 | `Percent10` | Thuế suất 10% — chỉ ánh xạ với mức 10 |
+| 4 | `KCT_KhongChiuThue` | Không chịu thuế — chỉ ánh xạ với mức 0 |
+| 5 | `KKKNT_KhongKeKhai` | Không kê khai, không nộp thuế — chỉ ánh xạ với mức 0 |
+
+### `EPaymentMethodType` — hình thức thanh toán ghi trên hoá đơn (MOD-09, BR-M09-029, BR-M09-147, F01; SRS DB Phần E `EPaymentMethodType`; `tinyint`, bắt buộc chọn, không có mặc định); giá trị kết hợp tiền mặt và chuyển khoản chưa có (OQ-M09-063); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `TienMat` | Tiền mặt |
+| 1 | `ChuyenKhoan` | Chuyển khoản |
+
+### `EInvoiceProviderLogAction` — hành động gọi nhà cung cấp ở nhật ký (MOD-09, BR-M09-013, BR-M09-134, F06; SRS DB Phần E `EInvoiceProviderLogAction`; `tinyint`); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Create` | Lệnh tạo nháp ở nhà cung cấp (bộ chuyển đổi hai bước) |
+| 1 | `Sign` | Lệnh ký; lệnh một bước gộp tạo, ký và phát hành cũng ghi Sign (BR-M09-123) |
+| 2 | `Send` | Lệnh gửi riêng |
+| 3 | `Cancel` | Huỷ hoá đơn đã phát hành |
+| 4 | `Adjust` | Phát hành hoá đơn điều chỉnh |
+| 5 | `Replace` | Phát hành hoá đơn thay thế |
+| 6 | `Query` | Tra cứu (đối soát) |
+| 7 | `PreviewDraft` | Xem trước hoá đơn nháp — chỉ dòng tóm tắt, `RequestPayload` trống, không có nội dung file (BR-M09-134) |
+| 8 | `ViewIssued` | Xem hoá đơn đã phát hành — chỉ dòng tóm tắt, `RequestPayload` trống, không có nội dung file (BR-M09-134) |
+
+### `EInvoiceBuyerSourceType` — nguồn người mua của hoá đơn (MOD-09, BR-M09-025, BR-M09-026, BR-M09-027, F01; `tinyint`, mặc định 0) ◐ tên enum và tên giá trị trong mã do AI đặt, SRS chỉ ghi nghĩa tiếng Việt và số; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Manual` | Nhập tay (kể cả giá trị điền sẵn từ thông tin khách của bill, BR-M09-096) — `BuyerSourceId` trống |
+| 1 | `Partner` | Đối tác (MOD-03, VW-09) — `BuyerSourceId` là mã `Partner`; bắt buộc có mã số thuế và địa chỉ (BR-M09-143) |
+| 2 | `Customer` | Khách cá nhân (MOD-03, VW-09) — `BuyerSourceId` là mã `Customer`; nháp bị EV-24 che khi khách ẩn danh hoá (BR-M09-038) |
+
+### `EInvoiceBuyerIdType` — loại giấy tờ của người mua (MOD-09, BR-M09-129, F01; `tinyint`, cột cho phép trống; giá trị bắt đầu từ 1 theo SRS, không có giá trị 0) ◐ tên enum do AI đặt, tên giá trị `CitizenId`, `Passport` lấy theo SRS; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02). KHÁC `EIdentificationType` của khách (MOD-03): ánh xạ hai chiều ở BR-M09-129
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| (trống) | — | Chưa khai loại giấy tờ; số giấy tờ (nếu có) không gửi nhà cung cấp |
+| 1 | `CitizenId` | Căn cước hoặc CCCD — `BuyerIdCard` tối đa 12 ký tự (BR-M09-129) |
+| 2 | `Passport` | Hộ chiếu — `BuyerIdCard` tối đa 20 ký tự |
+
+### `EInvoiceEnvironment` — nhãn môi trường của cấu hình nhà cung cấp và của hoá đơn (MOD-09, BR-M09-117, D81, HD-4, F04; `tinyint`, cột cho phép trống: dòng cấu hình có nhãn trống được coi là Thử; hoá đơn trống khi chưa phát hành lần nào) ◐ tên enum do AI đặt, tên giá trị `Thu`, `That` lấy theo SRS; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Thu` | Thử — hoá đơn phát hành lúc này đi vào môi trường thử của nhà cung cấp, không phải hoá đơn thật; màn hình hiện thanh cảnh báo đỏ |
+| 1 | `That` | Thật |
+
+### `ENotificationLogStatus` — kết quả của một dòng nhật ký gửi thông báo (MOD-14, BR-M14-052, BR-M14-086; `tinyint`) ◐ tên enum và tên giá trị trong mã lấy theo SRS (`DB_CoSoDuLieu.md` Phần E ghi `ENotificationLogStatus`); Pending (0) giữ số nhưng KHÔNG được ghi (dòng không sửa được sau khi ghi) nên CHECK `CK_NotificationLog_Status` chỉ nhận 1 đến 4; Skipped (3) và Bounced (4) là giá trị mới thêm ở cuối (CR-02, CR-11); đây là KẾT QUẢ của dòng, không phải trạng thái chuyển của luồng (luồng chỉ có `TB.DaGhi`, A-50)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Pending` | Đang chờ — giữ số của enum cũ nhưng KHÔNG BAO GIỜ ghi vào nhật ký (BR-M14-052, OQ-M14-007) |
+| 1 | `Sent` | Đã gửi — nhà cung cấp nhận (Email, SMS) hoặc cảnh báo đã tạo (Internal); có `SentDate` với Email và SMS; `ReasonCode` trống |
+| 2 | `Failed` | Gửi lỗi — nhà cung cấp lỗi hoặc quá hạn (`NHA_CUNG_CAP_LOI`) hoặc không đọc được dữ liệu để dựng nội dung (`KHONG_DOC_DUOC_DU_LIEU`); Email và SMS tự thử lại theo `RetryCount` (BR-M14-084) và gửi lại bằng tay (BR-M14-085) |
+| 3 | `Skipped` | Bỏ qua — không gửi vì một trong 12 lý do Skipped của `ENotificationReasonCode`; `Channel` và `TemplateId` trống được; `RecipientAddress` luôn trống |
+| 4 | `Bounced` | Thư trả lại — nhà cung cấp báo thư không tới (`THU_TRA_LAI`, BR-M14-086); ghi dòng MỚI nối `PreviousLogId` tới dòng Sent, không sửa dòng Sent |
+
+### `ENotificationTriggerCode` — loại thông báo (MOD-14, BR-M14-005, bảng "Danh mục loại thông báo" ở `01_quy-tac-chung.md`; `nvarchar(50)`) ◐ tên enum và tên giá trị trong mã do AI đặt (SRS ghi "TriggerCode (thay `ENotificationEventType`)", không đặt tên enum; bảy tên giá trị đầu lấy từ giá trị cũ của `ENotificationEventType`); giá trị lưu là chuỗi mã của SRS, không có số; giá trị mới chỉ thêm ở cuối (CR-02) kèm nhóm, kênh cho phép, người nhận, nguồn kích hoạt (CR-11) và nới CHECK `CK_NotificationTemplate_TriggerCode`, `CK_NotificationLog_TriggerCode` bằng script migration; `NotificationRule.TriggerCode` KHÔNG có CHECK miền vì dòng đăng ký loại mốc của module khác (BR-M14-068) dùng chuỗi ngoài danh sách
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| `EV-01` | `BookingConfirmed` | Đặt phòng thành công (nhóm Giao dịch; Email, SMS; người đặt của đơn; sự kiện EV-01 của MOD-06) |
+| `CHECKIN_REMINDER` | `CheckInReminder` | Nhắc trước ngày Check-in (nhóm Nhắc và tiếp thị; Email, SMS; người đặt; loại mốc của EV-17; `LeadOffset` là số ngày) |
+| `EV-03` | `WelcomeCheckIn` | Chào mừng khi Check-in (nhóm Nhắc và tiếp thị; Email, SMS; từng khách trong phòng-đơn, hoặc người đặt khi gộp lô từ `GroupThreshold` phòng-đơn; sự kiện EV-03 của MOD-06) |
+| `CHECKOUT_REMINDER` | `CheckOutReminder` | Nhắc trước giờ Check-out (nhóm Nhắc và tiếp thị; Email, SMS; người đặt; loại mốc của EV-17; `LeadOffset` là số phút) |
+| `EV-12` | `InvoiceIssued` | Hoá đơn điện tử đã phát hành (nhóm Giao dịch; chỉ Email; người mua; sự kiện EV-12 của MOD-09) |
+| `EV-09` | `ReservationCancelled` | Phòng-đơn bị huỷ hoặc không đến (nhóm Giao dịch; Email, SMS; người đặt; một thông báo cho mỗi lần thao tác huỷ hoặc mỗi lô; gom cả Cancel và NoShow; sự kiện EV-09 của MOD-06) |
+| `BIRTHDAY_GREETING` | `BirthdayGreeting` | Chúc mừng sinh nhật, tuỳ chọn (nhóm Nhắc và tiếp thị; Email, SMS; khách có sinh nhật đang ở khách sạn; loại mốc của EV-17; `LeadOffset` là số ngày) |
+| `EV-13` | `StockNegativeAlert` | Cảnh báo tồn kho âm (nhóm Vận hành; chỉ Internal; sự kiện EV-13 của MOD-12) — mới của bản 0.4.0 |
+| `EV-23` | `NightAuditFailedAlert` | Cảnh báo đóng ngày lỗi (nhóm Vận hành; chỉ Internal; sự kiện EV-23 của MOD-11) — mới của bản 0.4.0 |
+| `EV-20` | `ReservationChanged` | Đơn đã thay đổi (nhóm Giao dịch; chỉ Email; người đặt; mặc định tắt; sự kiện EV-20 của MOD-06) — mới của bản 0.4.0 |
+| `EV-14` | `ShiftDifferenceAlert` | Cảnh báo ca đóng có chênh lệch (nhóm Vận hành; chỉ Internal; sự kiện EV-14 của MOD-10) — mới của bản 0.4.0 |
+| `HOLD_UNTIL` | `HoldUntilAlert` | Nhắc hạn giữ phòng (nhóm Vận hành; chỉ Internal; loại mốc của EV-17; `LeadOffset` là số phút) — mới của bản 0.4.0 |
+| `EV-10` | `NightAuditWarningAlert` | Cảnh báo đóng ngày có cảnh báo (nhóm Vận hành; chỉ Internal; sự kiện EV-10 của MOD-11; dòng nhật ký có `IsHighAlert` khi `HighWarningCount` lớn hơn 0) — mới của bản 0.6 |
+| `EV-32` | `ChannelNoRoomAlert` | Cảnh báo đơn kênh bán hết phòng (nhóm Vận hành; chỉ Internal; sự kiện EV-32 của MOD-16 khi lý do là `HET_PHONG`) — mới của bản 0.7 |
+
+### `ENotificationReasonCode` — lý do của dòng nhật ký Failed, Skipped hoặc Bounced (MOD-14, BR-M14-055; `nvarchar(50)`, cột cho phép trống: Sent luôn trống) ◐ tên enum và tên giá trị trong mã do AI đặt (SRS ghi "`ReasonCode`", không đặt tên enum); giá trị lưu là chuỗi mã của SRS, không có số; giá trị mới chỉ thêm ở cuối (CR-02) và nới CHECK `CK_NotificationLog_ReasonCode` bằng script migration
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| `KHONG_CO_QUY_TAC` | `NoRule` | Skipped — không có quy tắc hoạt động cho loại thông báo (CF-03); `Channel` và `TemplateId` luôn trống |
+| `KHONG_CO_NHA_CUNG_CAP` | `NoProvider` | Skipped — không có cấu hình nhà cung cấp đang hoạt động cho khách sạn và kênh (CF-03) |
+| `KHONG_CO_BO_CHUYEN_DOI` | `NoAdapter` | Skipped — `ProviderCode` chưa có bộ chuyển đổi (BR-M14-041) |
+| `MAU_KHONG_HOAT_DONG` | `TemplateInactive` | Skipped — mẫu không hoạt động hoặc không còn (BR-M14-014) |
+| `KHONG_CO_NGUOI_NHAN` | `NoRecipient` | Skipped — không xác định được người nhận |
+| `KHONG_CO_DIA_CHI` | `NoAddress` | Skipped — địa chỉ trống hoặc sai dạng (BR-M14-100) |
+| `KHONG_DONG_Y` | `NoConsent` | Skipped — khách không đồng ý kênh này, hoặc không có hồ sơ khách để có đồng ý, với nhóm Nhắc và tiếp thị |
+| `DA_AN_DANH` | `Anonymized` | Skipped — khách đã ẩn danh hoá |
+| `DA_DOI_TRANG_THAI` | `StateChanged` | Skipped — đối tượng đã đổi trạng thái từ lúc tới mốc (BR-M14-098) |
+| `NHA_CUNG_CAP_LOI` | `ProviderError` | Failed — nhà cung cấp lỗi hoặc quá thời gian chờ `ProviderTimeoutSeconds` (BR-M14-051) |
+| `KHONG_DOC_DUOC_DU_LIEU` | `DataUnreadable` | Failed — không đọc được dữ liệu để dựng nội dung (BR-M14-050); với kênh Internal hiện ở M14-F06 là "Lỗi dựng nội dung" (BR-M14-104) |
+| `THU_TRA_LAI` | `Bounced` | Bounced — nhà cung cấp báo thư trả lại (BR-M14-086); mới của bản 0.4.0 |
+| `QUA_HAN` | `Expired` | Skipped — đã quá hạn gửi: quá ngày mục tiêu hoặc quá giờ chuẩn trả phòng (BR-M14-098); mới của bản 0.9 |
+| `DON_KENH_BAN` | `ChannelOrder` | Skipped — đơn kênh bán khi `SendChannelOrderNotices` tắt (BR-M14-105); mới của bản 0.9 |
+| `DON_TAM_GIU` | `HeldOrder` | Skipped — EV-01 của đơn tạm giữ (BR-M14-035); mới của bản 0.16 (hợp đồng 0.4.47) |
