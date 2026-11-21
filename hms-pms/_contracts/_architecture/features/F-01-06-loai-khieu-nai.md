@@ -119,3 +119,4 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
 - Đếm tham chiếu qua `Complaint` (MOD-13): bảng đã có ở `sql-table/` (A-72) và được khai ở `tables:` là chỉ đọc; hàm đếm DC-12 tính được khoá ngoại này.
+- OQ-M01-005: SRS còn ghi mở; dev duyệt đợt 1 theo mặc định (A-67). Mặc định đang dùng: Lưu xong đóng hộp thoại và nạp lại danh sách. (Không có OQ-M01-014 vì danh mục không có dữ liệu khởi tạo, R-01-06-11.)

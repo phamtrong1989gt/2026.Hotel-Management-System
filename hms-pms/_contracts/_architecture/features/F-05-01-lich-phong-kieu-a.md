@@ -103,7 +103,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 
 | Tình huống | Mã lỗi | Hành vi |
 |---|---|---|
-| Khách sạn chưa có ngày hệ thống | DAY_NOT_SET | "Khách sạn chưa có ngày hệ thống" thay cho lưới; khoá mọi nút |
+| Khách sạn chưa có ngày hệ thống | NO_SYSTEM_DATE [AI đề xuất tên mã; đã đổi từ DAY_NOT_SET theo C1, Q-73] | "Khách sạn chưa có ngày hệ thống" thay cho lưới; khoá mọi nút |
 | Ngày đầu ngoài khoảng từ D trừ 366 đến D cộng 366 | DATE_OUT_OF_RANGE | "Ngày đầu phải từ [D trừ 366] đến [D cộng 366]"; không nạp; giữ ngày đầu cũ |
 | Khoảng xem khác 7, 15, 31 (gọi thẳng API) | RANGE_INVALID | Từ chối, không nạp [AI đề xuất tên mã] |
 | Truy vấn mang `RoomId`, `ReservationRoomId` hoặc `ReservationId` của khách sạn khác | HOTEL_MISMATCH | Từ chối ở máy chủ, không trả dữ liệu [AI đề xuất tên mã] |

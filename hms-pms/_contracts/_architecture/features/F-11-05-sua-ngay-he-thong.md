@@ -90,7 +90,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 
 | Tình huống | Mã lỗi | Hành vi |
 |---|---|---|
-| Khách sạn chưa có dòng `TimeSystem` | NO_TIME_SYSTEM [AI đề xuất] | "Khách sạn chưa có ngày hệ thống"; khoá Sửa ngày hệ thống; lệnh gọi thẳng bị từ chối |
+| Khách sạn chưa có dòng `TimeSystem` | NO_SYSTEM_DATE [AI đề xuất; đổi từ NO_TIME_SYSTEM theo C1, Q-73] | "Khách sạn chưa có ngày hệ thống"; khoá Sửa ngày hệ thống; lệnh gọi thẳng bị từ chối |
 | N bằng ngày hệ thống hiện tại | NEW_DATE_SAME [AI đề xuất] | "Ngày mới phải khác ngày hệ thống hiện tại [ngày D]."; khoá nút; lệnh gọi thẳng bị từ chối, không ghi |
 | N lớn hơn ngày đồng hồ cộng một ngày | NEW_DATE_TOO_LATE [AI đề xuất] | "Ngày mới [ngày N] lớn hơn ngày hiện tại cộng một ngày [ngày C cộng một]."; khoá nút; từ chối, không ghi |
 | N không lớn hơn ngày Close mới nhất | NEW_DATE_BEFORE_CLOSE [AI đề xuất] | "Ngày mới [ngày N] phải lớn hơn ngày đã đóng gần nhất [ngày L]."; khoá nút; từ chối, không ghi |
@@ -175,6 +175,7 @@ Trạng thái: bảng Vướng trống (chưa vẽ thẻ) cho tới khi N hợp 
 | UI-11-05-8 | Không có Xuất / Nhập Excel và không có nút Lịch sử (điểm chung C3); nhật ký thao tác xem ở F-11-04 | Thêm `Xuất Excel` bảng Vướng: ngoài SRS, cần endpoint `Export` |
 
 ## Còn mở
+- Đã sửa theo soát chéo (Q-73): mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
 - Giao diện: chờ dev duyệt (Q-61); chưa có nhãn `[dev duyệt …]`.
 - Chức năng không có OQ của SRS mở ở chính nó (OQ-M11-003, OQ-M11-010, OQ-M11-011, OQ-M11-013, OQ-M11-015 đã đóng bằng hợp đồng 0.4.1), nên `trang_thai` là `chot`; chỉ giao diện còn chờ duyệt.
 - SRS không đặt cận dưới cho N ngoài "lớn hơn ngày đóng gần nhất" (khi có): EV-18 chặn ngày bắt đầu trước 2000-01-01 (BR-M11-011) nhưng Sửa ngày hệ thống thì không, và `TimeSystem.sql` cũng không đặt cận (Q-60 điểm 14). Đang theo SRS (không cận); nếu dev muốn cùng cận 2000-01-01 thì thêm quy tắc kiểm ở máy chủ và ở giao diện (SRS chưa nêu).

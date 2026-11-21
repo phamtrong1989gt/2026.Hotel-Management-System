@@ -10,6 +10,9 @@ sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F07_
 tables:
   - sql-table/RoomConnection.sql | doc-ghi
   - sql-table/Room.sql | chi-doc
+  - sql-table/RoomType.sql | chi-doc
+  - sql-table/Floor.sql | chi-doc
+  - sql-table/Zone.sql | chi-doc
 enums: []
 open: []
 ---
@@ -74,8 +77,11 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `RoomConnection` | INSERT | `RoomId` (nhỏ hơn), `ConnectedRoomId` (lớn hơn) |
 | `RoomConnection` | DELETE | một dòng theo (`RoomId`, `ConnectedRoomId`) |
 | `Room` | SELECT | `Id`, `HotelId`, `Code`, `RoomTypeId`, `FloorId`, `Status` — kiểm phòng cùng khách sạn, đang Sử dụng; hiện `Code`, loại phòng, tầng của phòng kia |
+| `RoomType` | SELECT | `Id`, `Name` — tên loại phòng của phòng kia để hiển thị (không ghi) |
+| `Floor` | SELECT | `Id`, `ZoneId`, `Name` — tên tầng của phòng kia để hiển thị (không ghi) |
+| `Zone` | SELECT | `Id`, `Name` — tên khu vực cho cột Khu vực của lưới ở mục Giao diện (không ghi) |
 
-Không phát sự kiện. Loại phòng và tầng hiện ở cột là tên đọc từ `RoomType`, `Floor` (hiển thị, không ghi).
+Không phát sự kiện. Loại phòng và tầng hiện ở cột là tên đọc từ `RoomType`, `Floor` (hiển thị, không ghi); ba bảng này được khai ở `tables:` là chỉ đọc.
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`master-detail-dialog` với khối `child-grid`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/master-detail-dialog.md`, `form-dialog.md`, `confirm.md`); cột và nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_phong-thong-nhau`). **SRS chỉ mô tả bằng chữ ("mục Phòng thông nhau trong hộp thoại sửa phòng"), không có mockup**, nên bố cục là thiết kế mới của AI (D10). `master-detail-dialog` chưa có mẫu biên dịch sống (chưa kiểm).
@@ -109,3 +115,4 @@ Không phát sự kiện. Loại phòng và tầng hiện ở cột là tên đ�
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): khai `RoomType`, `Floor` (đọc tên để hiển thị) và `Zone` (cột Khu vực của lưới) ở `tables:` là chỉ đọc.

@@ -21,7 +21,7 @@ CREATE TABLE dbo.Complaint (
     DateSystem                    date            NULL,     -- ngày hệ thống lúc ghi khiếu nại (VW-01), hệ thống điền khi thêm, không đổi; trống khi khách sạn chưa có ngày hệ thống; công bố VW-16 (BR-M13-061)
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
-    UpdatedDate                   datetime2       NULL,     -- trống tới lần ghi đầu tiên sau khi tạo (BR-M13-009); bộ xử lý EV-24 chỉ đặt UpdatedDate, giữ UpdatedUser (OQ-M13-028)
+    UpdatedDate                   datetime2       NULL,     -- trống tới lần ghi đầu tiên sau khi tạo (BR-M13-009); bộ xử lý EV-24 chỉ đặt UpdatedDate, giữ UpdatedUser, và chỉ với khiếu nại CHƯA đóng — khiếu nại đã đóng giữ nguyên UpdatedDate (F-13-01 R-13-01-34, OQ-M13-028)
     UpdatedUser                   int             NULL,
     CONSTRAINT PK_Complaint PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_Complaint_Severity CHECK (Severity IN (0, 1, 2)),

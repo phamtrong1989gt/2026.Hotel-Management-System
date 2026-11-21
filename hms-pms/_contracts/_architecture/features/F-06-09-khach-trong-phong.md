@@ -131,7 +131,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 | EV-24 hoặc EV-30 thiếu `HotelId` trong phong bì | EVENT_HOTEL_MISSING [AI đề xuất tên mã] | Từ chối sự kiện, không đổi đơn nào |
 | EV-24 hoặc EV-30 đã xử lý (`EventId` trùng) | (bỏ qua) | Không che hoặc đổi lần hai; không lỗi |
 | Gửi lại cùng `RequestId` đã Thành công | ERR-DUP | Trả kết quả cũ, không ghi lần hai |
-| Khách sạn chưa có dòng `TimeSystem` (kiểm GATE-11 theo thời hạn lưu) | NO_TIME_SYSTEM [AI đề xuất tên mã] | "Khách sạn chưa có ngày hệ thống"; kiểm trả vướng Chặn cho đơn cần so ngày |
+| Khách sạn chưa có dòng `TimeSystem` (kiểm GATE-11 theo thời hạn lưu) | NO_SYSTEM_DATE [AI đề xuất tên mã; đã đổi từ NO_TIME_SYSTEM theo C1, Q-73] | "Khách sạn chưa có ngày hệ thống"; kiểm trả vướng Chặn cho đơn cần so ngày |
 | Xoá dòng `ReservationRoomCustomer`, ghi hay sửa `Customer` từ MOD-06 | NOT_SUPPORTED | Không có thao tác; gỡ khách chỉ ghi `CheckOutTime` |
 | Dòng khách hoặc phòng-đơn không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 

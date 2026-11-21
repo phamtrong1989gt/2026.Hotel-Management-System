@@ -12,6 +12,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/RoomType.sql | chi-doc
   - sql-table/ReservationRoom.sql | chi-doc
+  - sql-table/ReservationRoomCustomer.sql | chi-doc
 enums: [EReservationRoomStatus, ERentalType]
 open: [Q-70, OQ-M15-021, OQ-M15-033]
 ---
@@ -39,10 +40,10 @@ Chức năng thuộc luồng 13 "Xem dữ liệu" (mục 2.13 và §4 của tệ
 7. Đổi khách sạn hoặc ô lọc rồi bấm Xem lại: quay lại bước 3.
 
 **Xuất và In** (M15-F16-EXPORT, M15-F16-PRINT)
-1. Người dùng bấm `Xuất` hoặc `In` khi báo cáo đang hiện số liệu (chạy ngay, không hộp thoại).
+1. Người dùng bấm `Xuất Excel` hoặc `In` khi báo cáo đang hiện số liệu (chạy ngay, không hộp thoại).
 2. Máy chủ chạy lại truy vấn với đúng bộ lọc của lần Xem gần nhất qua cùng các kiểm tra ở bước 4 và 5; kiểm trần dòng (R-15-16-23).
 3. Ghi một dòng nhật ký thao tác của lõi TRƯỚC khi tạo tệp (R-15-16-25); không ghi được thì dừng, không tạo tệp, không mở bản in.
-4. Xuất: dựng tệp `.xlsx` trả về trình duyệt. In: dựng trang in và mở bản xem trước in của trình duyệt. Máy chủ không lưu tệp.
+4. Xuất: dựng tệp `.xlsx` trả về trình duyệt. In: dựng khung in riêng có đủ các dòng rồi gọi `window.print()` mở bản xem trước in của trình duyệt. Máy chủ không lưu tệp.
 
 ## Quy tắc nghiệp vụ
 | Mã | Quy tắc | Nguồn |
@@ -76,23 +77,24 @@ Chức năng thuộc luồng 13 "Xem dữ liệu" (mục 2.13 và §4 của tệ
 | R-15-16-27 | Chức năng có ba mã hành động `M15-F16-VIEW`, `M15-F16-EXPORT`, `M15-F16-PRINT` (không có VIEW_DETAIL), cả ba khai `default: deny` (CR-13). Người chỉ có quyền xem xem được bảng nhưng Xuất và In bị từ chối. Giai đoạn 1 luồng phẳng: mã có sẵn, chưa phân quyền theo vai trò. | BR-M15-016, CR-13, D12, A-09 |
 
 ## Ngoại lệ & mã lỗi
-Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS.
+Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS. Bộ mã dùng chung của MOD-15 theo C15 (đã đổi tên mã và thêm dòng thiếu theo soát chéo, Q-73).
 
 | Tình huống | Mã lỗi | Hành vi |
 |---|---|---|
 | Chưa chọn khách sạn | HOTEL_REQUIRED | Báo cáo chưa chạy; nút Xem khoá |
 | Khách sạn chưa có ngày hệ thống | NO_SYSTEM_DATE | "Khách sạn chưa có ngày hệ thống"; nút Xem khoá |
-| Ô ngày trống hoặc sai định dạng | DATE_INVALID | "Hãy chọn Từ ngày và Đến ngày" hoặc "Ngày không hợp lệ" ngay dưới ô; không chạy |
+| Ô ngày trống | DATE_REQUIRED [AI đề xuất; tách khỏi DATE_INVALID theo C15, Q-73] | "Hãy chọn Từ ngày và Đến ngày" ngay dưới ô; không chạy |
+| Ô ngày sai định dạng | DATE_INVALID | "Ngày không hợp lệ" ngay dưới ô; không chạy |
 | `Từ ngày` lớn hơn `Đến ngày` | DATE_ORDER | "Từ ngày phải nhỏ hơn hoặc bằng Đến ngày"; không chạy |
 | `Đến ngày` lớn hơn ngày hệ thống | DATE_AFTER_SYSTEM | "Đến ngày không được lớn hơn ngày hệ thống [D]"; không chạy |
 | Khoảng quá 366 ngày | RANGE_TOO_LONG | "Khoảng ngày tối đa là 366 ngày"; không chạy |
 | Tham số ngoài miền khi gọi thẳng API | PARAM_INVALID | "Tham số không hợp lệ"; không trả dữ liệu |
 | `HotelId` ngoài tập đã gán | HOTEL_FORBIDDEN | "Bạn không có quyền xem dữ liệu của khách sạn này."; không trả dữ liệu |
 | Mã loại phòng của khách sạn khác | NOT_FOUND | "Không tìm thấy dữ liệu." cho cả yêu cầu; không bỏ riêng mã sai |
-| Không có phòng-đơn trong kỳ | (rỗng) | "Không có dữ liệu trong khoảng đã chọn", hàng Tổng 0, hai số trung bình "-" |
+| Không có phòng-đơn trong kỳ | (không lỗi) [đã đổi từ "(rỗng)" theo C15, Q-73] | "Không có dữ liệu trong khoảng đã chọn", hàng Tổng 0, hai số trung bình "-" |
 | Truy vấn VW-03 hoặc VW-07 lỗi, quá 60 giây, hoặc tổng các dòng khác hàng Tổng | REPORT_FAILED | "Lỗi tính báo cáo, vui lòng thử lại."; không hiện số nào; Xuất và In khoá |
 | Ghi nhật ký thao tác lỗi | LOG_FAILED | "Không ghi được nhật ký thao tác, vui lòng thử lại."; không tạo tệp, không mở bản in |
-| Kết quả vượt trần khi Xuất hoặc In | RESULT_TOO_LARGE | "Kết quả vượt 50,000 dòng, hãy thu hẹp bộ lọc" (In: 2,000); không tạo tệp, không ghi nhật ký |
+| Xuất vượt 50,000 dòng hoặc In vượt 2,000 dòng | EXPORT_LIMIT, PRINT_LIMIT [đã đổi từ RESULT_TOO_LARGE theo C15, Q-73] | "Kết quả vượt [trần] dòng, hãy thu hẹp bộ lọc"; không tạo tệp hoặc bản in, không ghi nhật ký |
 | Thiếu quyền xuất hoặc in | FORBIDDEN | Từ chối, không ghi nhật ký; người chỉ có quyền xem vẫn xem được |
 
 ## Phạm vi dữ liệu & quyền
@@ -108,7 +110,8 @@ Chức năng chỉ đọc; bảng của module khác đọc QUA khung nhìn củ
 | `TimeSystem` | SELECT (qua VW-01) | `HotelId`, `Date` — ngày hệ thống D làm mặc định bộ lọc ngày và giới hạn `Đến ngày` |
 | `Hotel` | SELECT (qua VW-07) | `Id`, `Code`, `Name`, `Status`, `Address`, `CompanyReportTitle1`, `CompanyReportTitle2`, `Logo` — ô Khách sạn và tiêu đề tệp Xuất, bản In |
 | `RoomType` | SELECT (qua VW-07) | `Id`, `HotelId`, `Code`, `Name`, `Status` — ô Loại phòng và tên loại phòng ở bảng (tra theo `Id`, gồm loại Ngừng sử dụng) |
-| `ReservationRoom` | SELECT (qua VW-03, dạng danh sách) | `Id`, `HotelId`, `RoomTypeId`, `Status`, `RentalType`, `CheckInTime`, `CheckOutTime`, cột tính ra `GuestCount` — phòng-đơn Checkout của kỳ; không ghi |
+| `ReservationRoom` | SELECT (qua VW-03, dạng danh sách) | `Id`, `HotelId`, `RoomTypeId`, `Status`, `RentalType`, `CheckInTime`, `CheckOutTime`, cột tính ra `GuestCount` (đếm từ `ReservationRoomCustomer`, xem dòng dưới) — phòng-đơn Checkout của kỳ; không ghi |
+| `ReservationRoomCustomer` | SELECT (gián tiếp, qua VW-03) | `ReservationRoomId`, `HotelId` — nguồn của cột tính ra `GuestCount` (số khách đang gán cho phòng-đơn, R-15-16-14); MOD-15 KHÔNG đọc trực tiếp bảng này và không đọc `CustomerId`, giờ vào hay giờ rời của khách; khai `chi-doc` vì `GuestCount` đọc qua VW-03 là kết quả đếm của bảng này [AI đề xuất; C7, Q-73] |
 | `adm.Log` (lõi) | INSERT | một dòng cho mỗi lần Xuất hoặc In (khoảng ngày, loại phòng, số dòng; R-15-16-25, R-15-16-26); không có tệp ở `sql-table/` nên không khai ở `tables:` |
 
 Không ghi bảng nghiệp vụ nào, không thêm bảng lưu số liệu báo cáo (BR-M15-004), không dùng `CommandRequest`, `BatchOperation`, không phát hay nhận sự kiện; không có tệp hay bản sao kết quả ở máy chủ.
@@ -116,9 +119,9 @@ Không ghi bảng nghiệp vụ nào, không thêm bảng lưu số liệu báo 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`analytics-dashboard` theo mục "Khuôn chuẩn màn XUẤT SỔ / THỐNG KÊ" của `ux/kinds/analytics-dashboard.md`; `ct-field` chọn nhiều, `ct-date-range`; `g-empty-state`, `g-skeleton`, `g-note` trong `fe-ui-catalog.yaml`); nhãn ô, cột, nút, giới hạn và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu của SRS (`04_F16_so-dem-luu-tru-trung-binh-va-so-khach`) và AC-M15-146…150, 156, 207. **SRS chỉ mô tả bằng chữ (bộ lọc, một bảng, ba nút), không có mockup**, nên bố cục là thiết kế mới của AI (D10); SRS không đòi biểu đồ nên không có. Điểm khung chưa kiểm: nút `In` mở bản xem trước in cho bảng có dòng tiêu đề lặp (chưa thấy tiền lệ in bảng trong khung).
 
-**Màn và luồng.** M1 Báo cáo số đêm lưu trú trung bình và số khách (`analytics-dashboard`, trang, một báo cáo chỉ đọc) → `Xuất` tải tệp `.xlsx` ngay, `In` mở bản xem trước in của trình duyệt. Không có màn thêm, sửa, xoá; không hộp xác nhận (Xuất và In chạy ngay, SRS không có hộp thoại). **Màn xem thông tin (D11):** dòng chỉ có sáu số theo loại phòng, không dữ liệu con, nên không thêm hộp xem một dòng.
+**Màn và luồng.** M1 Báo cáo số đêm lưu trú trung bình và số khách (`analytics-dashboard`, trang, một báo cáo chỉ đọc) → `Xuất Excel` tải tệp `.xlsx` ngay, `In` mở bản xem trước in của trình duyệt. Không có màn thêm, sửa, xoá; không hộp xác nhận (Xuất và In chạy ngay, SRS không có hộp thoại). **Màn xem thông tin (D11):** dòng chỉ có sáu số theo loại phòng, không dữ liệu con, nên không thêm hộp xem một dòng.
 
-**M1 — Báo cáo.** `g-header` tiêu đề trang (UI-15-16-1), hàng lọc, rồi MỘT thẻ báo cáo lấp phần còn lại. Nút `Xuất` và `In` nằm CUỐI hàng lọc, sau `Xem` và `Đặt lại bộ lọc`.
+**M1 — Báo cáo.** `g-header` tiêu đề trang (UI-15-16-1), hàng lọc, rồi MỘT thẻ báo cáo lấp phần còn lại. Nút `Xuất Excel` và `In` nằm CUỐI hàng lọc, sau `Xem` và `Đặt lại bộ lọc`.
 
 *Hàng lọc* (MỘT hàng flex-wrap, ô cỡ `sm`, rộng theo nội dung):
 | Ô (nhãn) | Bắt buộc | Loại ô | Ghi chú |
@@ -126,17 +129,17 @@ Không ghi bảng nghiệp vụ nào, không thêm bảng lưu số liệu báo 
 | Khách sạn | có | `ct-field` chọn một | đứng đầu hàng; kèm nhãn "Ngừng sử dụng" cạnh tên khách sạn đã ngừng; mặc định theo R-15-16-3 |
 | Từ ngày · Đến ngày | có | `ct-date-range` (cùng một hàng) | mặc định đầu tháng chứa D và D; lỗi hiện ngay dưới ô |
 | Loại phòng | không | `ct-field` chọn nhiều | liệt kê cả loại Ngừng sử dụng kèm nhãn; trống = mọi loại; về trống khi đổi khách sạn |
-Cuối hàng: nút `Xem` (chính; khoá khi chưa chọn khách sạn, chưa có ngày hệ thống hoặc đang chạy), nút icon `Đặt lại bộ lọc` (đưa ô lọc về mặc định, giữ khách sạn đang chọn, không chạy lại), `Xuất`, `In`. Dòng chú thích dưới hàng: "Ngày hệ thống: dd/MM/yyyy · Tối đa 366 ngày · Mỗi lần Xuất hoặc In được ghi nhật ký".
+Cuối hàng: nút `Xem` (chính; khoá khi chưa chọn khách sạn, chưa có ngày hệ thống hoặc đang chạy), nút icon `Đặt lại bộ lọc` (đưa ô lọc về mặc định, giữ khách sạn đang chọn, không chạy lại), `Xuất Excel`, `In`. Dòng chú thích dưới hàng: "Ngày hệ thống: dd/MM/yyyy · Tối đa 366 ngày · Mỗi lần Xuất hoặc In được ghi nhật ký".
 
 *Thẻ kết quả*: đầu thẻ "Số đêm lưu trú trung bình và số khách" kèm phụ đề "[Từ] – [Đến] · Số liệu lúc dd/MM/yyyy HH:mm · Ngày hệ thống dd/MM/yyyy". Bảng sáu cột theo SRS: Loại phòng · Số phòng-đơn · Tổng số đêm · Số đêm trung bình · Tổng số khách · Số khách trung bình; số căn phải, hai số trung bình hai chữ số thập phân, mẫu số 0 hiện "-"; hàng Tổng ở chân bảng (in đậm). Dưới hàng Tổng: chú thích "Gồm ngày hệ thống chưa đóng: số liệu của ngày [D] là Tạm tính." (chỉ khi khoảng chứa D) và dòng "Phòng-đơn thuê giờ không tính: N". Chân bảng: tổng số dòng khớp; ô chọn 20 · 50 · 100 dòng chỉ hiện khi có hơn 20 dòng.
 
-*Trạng thái*: theo UI-15-16-5 (rỗng, lỗi, đang tải); tooltip của `Xuất` và `In` khi khoá nêu lý do ("Chưa chạy báo cáo", "Báo cáo đang lỗi").
+*Trạng thái*: theo UI-15-16-6 (rỗng, lỗi, đang tải); tooltip của `Xuất Excel` và `In` khi khoá nêu lý do ("Chưa chạy báo cáo", "Báo cáo đang lỗi").
 
 **Hình phác (M1).**
 ```
  [Số đêm lưu trú trung bình và số khách]                                              [?]
  Khách sạn [Khách sạn A v]  Từ ngày [01/11/2026] Đến ngày [14/11/2026]  Loại phòng [Tất cả v]
- [Xem] [Đặt lại] [Xuất] [In]
+ [Xem] [Đặt lại] [Xuất Excel] [In]
  Ngày hệ thống 14/11/2026 · Tối đa 366 ngày · Mỗi lần Xuất hoặc In được ghi nhật ký
  +-- Số đêm lưu trú trung bình và số khách · 01/11 – 14/11/2026 · Số liệu lúc 14/11/2026 09:30 --+
  | Loại phòng | Số phòng-đơn | Tổng số đêm | Số đêm TB | Tổng số khách | Số khách TB |
@@ -151,21 +154,24 @@ Cuối hàng: nút `Xem` (chính; khoá khi chưa chọn khách sạn, chưa có
 **Điểm cần dev quyết**
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
-| UI-15-16-1 | Bố cục (điểm chung của báo cáo MOD-15): trang `analytics-dashboard` theo khuôn "xuất sổ / thống kê" (`g-header` tiêu đề trang, một hàng lọc, rồi thẻ báo cáo lấp phần còn lại); mỗi báo cáo là MỘT trang riêng, mỗi trang một mục menu dưới nhóm "Báo cáo"; chưa kiểm bằng lượt sinh thật | `list` (máy bảng đầy đủ, lọc ở tiêu đề cột): quen thuộc nhưng báo cáo cần tham số chạy (khách sạn, kỳ…) nên khó khớp; hoặc gom 19 báo cáo vào một trang có hàng tab (luật U21): hàng tab quá dài |
-| UI-15-16-2 | Bộ lọc ngày và khách sạn (điểm chung của báo cáo MOD-15): MỘT hàng lọc flex-wrap, ô cỡ `sm`: ô Khách sạn (`ct-field` chọn một, bắt buộc, đứng đầu hàng), Từ ngày và Đến ngày (`ct-date-range`, cùng một hàng), các ô riêng của báo cáo, rồi nút `Xem` (chính) và nút icon `Đặt lại bộ lọc`; mở màn KHÔNG tự chạy, hiện "Chọn khách sạn và bộ lọc rồi bấm Xem"; lỗi bộ lọc hiện ngay dưới ô khi bấm Xem | Tự chạy một lần khi mở màn nếu đã có khách sạn: nhanh hơn nhưng báo cáo nặng đọc nhiều trang mỗi lần mở màn; hai ô `ct-date` rời: dễ chọn lệch cặp ngày |
-| UI-15-16-3 | Xuất (điểm chung của báo cáo MOD-15): nút `Xuất` (`outlined`, giữ chữ, cuối hàng lọc) chạy ngay, không hộp thoại; ẩn khi không có quyền EXPORT; khoá khi chưa chạy, đang lỗi hoặc đang xử lý (tooltip nêu lý do); toast "Đang tạo tệp…" rồi tải tệp `.xlsx`; vượt 50,000 dòng thì dải `g-note` "Kết quả vượt 50,000 dòng, hãy thu hẹp bộ lọc" | Nút luôn bấm được và báo lỗi khi bấm: thêm một lượt gọi máy chủ không tạo tệp; hộp xác nhận trước khi xuất vì có ghi nhật ký: thêm một bước cho thao tác thường dùng |
-| UI-15-16-4 | In (điểm chung của báo cáo MOD-15): nút `In` (`outlined`, giữ chữ, cạnh `Xuất`) dựng trang in riêng (đầu in: tên, địa chỉ, logo, tiêu đề hai dòng của khách sạn; tên báo cáo, bộ lọc, "Số liệu lúc", người thực hiện; dòng tiêu đề bảng lặp mỗi trang) rồi mở bản xem trước in của trình duyệt; trần 2,000 dòng; khoá như `Xuất`; chưa kiểm khung có khuôn in bảng nhiều trang | In chính màn hình bằng kiểu in: đơn giản nhưng chỉ in trang đang xem, trái BR-M15-014; bỏ nút `In` và dùng tệp Excel |
-| UI-15-16-5 | Trạng thái rỗng, lỗi, đang tải (điểm chung của báo cáo MOD-15): chưa bấm Xem: `g-empty-state` "Chọn khách sạn và bộ lọc rồi bấm Xem"; đang tải: `g-skeleton` lần đầu, giữ dữ liệu cũ kèm vạch tiến trình khi đổi trang; không có dòng: bảng rỗng kèm "Không có dữ liệu trong khoảng đã chọn" và hàng Tổng 0; lỗi hoặc quá 60 giây: dải `g-note` tông lỗi "Lỗi tính báo cáo, vui lòng thử lại." kèm nút `Thử lại`, KHÔNG hiện số nào (kể cả tổng một phần), `Xuất` và `In` khoá | Tải riêng từng khối với trạng thái riêng (một khối lỗi không làm sập khối khác): không dùng vì SRS cấm hiện số một phần |
-| UI-15-16-6 | Hai chú thích của kỳ (Tạm tính khi khoảng chứa D; "Phòng-đơn thuê giờ không tính: N") đặt DƯỚI hàng Tổng, trong cùng thẻ, chữ phụ cỡ nhỏ | Dải `g-note` phía trên bảng: dễ thấy hơn nhưng đẩy bảng xuống và lặp lại mỗi lần xem dù người dùng đã biết |
-| UI-15-16-7 | Chỉ bảng số, KHÔNG biểu đồ (SRS không đòi; mỗi loại phòng chỉ vài dòng, người xem so sánh bằng số) | Thêm biểu đồ cột Số đêm trung bình theo loại phòng (ngx-echarts, trả lời đúng một câu hỏi "loại phòng nào ở lâu nhất"): trực quan hơn nhưng thêm công việc và phải khớp với bảng |
-| UI-15-16-8 | Ô Loại phòng chọn nhiều, liệt kê cả loại Ngừng sử dụng kèm nhãn (xem báo cáo của dữ liệu cũ); chọn nhiều loại thì máy chủ đọc VW-03 mỗi loại một lần rồi cộng | Ô chọn MỘT loại (hoặc tất cả): đơn giản hơn, ít lần đọc hơn nhưng không xem được hai loại cùng lúc |
-| UI-15-16-9 | Hai số trung bình hiện hai chữ số thập phân ngay cạnh tổng tương ứng; hàng Tổng in đậm; mẫu số 0 hiện "-" | Ẩn hai cột Tổng, chỉ hiện hai số trung bình: gọn hơn nhưng mất số liệu để kế toán tự kiểm lại công thức (SRS đòi viết tường minh) |
-| UI-15-16-10 | Không có nút `Lịch sử` của lõi ở đầu trang (báo cáo chỉ đọc; SRS không nêu) | Thêm `Lịch sử` mở nhật ký lõi lọc theo báo cáo để Quản lý xem ai đã xuất hoặc in khi nào: hữu ích kiểm soát nhưng cần quyền xem nhật ký của lõi |
+| UI-15-16-1 | **Điểm chung của báo cáo MOD-15 — loại màn và bố cục.** Trang `analytics-dashboard` theo khuôn "xuất sổ / thống kê" (`g-header` tiêu đề trang, một hàng lọc, rồi thẻ báo cáo lấp phần còn lại); mỗi báo cáo là MỘT trang riêng, mỗi trang một mục menu dưới nhóm "Báo cáo"; chưa kiểm bằng lượt sinh thật | `list` (máy bảng đầy đủ, lọc ở tiêu đề cột): quen thuộc nhưng báo cáo cần tham số chạy (khách sạn, kỳ…) nên khó khớp; hoặc gom 19 báo cáo vào một trang có hàng tab (luật U21): hàng tab quá dài |
+| UI-15-16-2 | **Điểm chung của báo cáo MOD-15 — bộ lọc khách sạn và ngày.** MỘT hàng lọc flex-wrap, ô cỡ `sm`: ô Khách sạn (`ct-field` chọn một, bắt buộc, đứng đầu hàng), Từ ngày và Đến ngày (`ct-date-range`, cùng một hàng), các ô riêng của báo cáo, rồi nút `Xem` (chính) và nút icon `Đặt lại bộ lọc` (giữ khách sạn); lỗi bộ lọc hiện ngay dưới ô khi bấm `Xem` | Hai ô `ct-date` rời: dễ chọn lệch cặp ngày |
+| UI-15-16-3 | **Điểm chung của báo cáo MOD-15 — chạy báo cáo.** Mở màn KHÔNG tự chạy (C13, `analytics-dashboard`): vùng kết quả hiện `g-empty-state` "Chọn khách sạn và bộ lọc rồi bấm Xem"; chỉ bấm `Xem` mới chạy, đổi ô lọc không chạy; `Xem` khoá khi chưa chọn khách sạn, khách sạn chưa có ngày hệ thống hoặc đang chạy; lúc chạy giữ dữ liệu cũ kèm vạch tiến trình và quá 10 giây thêm chữ "Đang tính báo cáo…" [AI đề xuất, Q-73] | Tự chạy một lần khi mở màn nếu đã có khách sạn: nhanh hơn nhưng báo cáo nặng đọc nhiều trang mỗi lần mở màn; hoặc chạy ngay khi đổi ô (bỏ nút `Xem`): mỗi lần đổi ô là một truy vấn tới 366 ngày |
+| UI-15-16-4 | **Điểm chung của báo cáo MOD-15 — Xuất.** Nút `Xuất Excel` (`outlined`, giữ chữ, cuối hàng lọc) chạy ngay, không hộp thoại; ẩn khi không có quyền EXPORT; khoá khi chưa chạy, đang lỗi hoặc đang xử lý (tooltip nêu lý do); toast "Đang tạo tệp…" rồi tải tệp `.xlsx`; vượt 50,000 dòng thì dải `g-note` "Kết quả vượt 50,000 dòng, hãy thu hẹp bộ lọc" | Nút luôn bấm được và báo lỗi khi bấm: thêm một lượt gọi máy chủ không tạo tệp; hộp xác nhận trước khi xuất vì có ghi nhật ký: thêm một bước cho thao tác thường dùng |
+| UI-15-16-5 | **Điểm chung của báo cáo MOD-15 — In.** Nút `In` (`outlined`, giữ chữ, cạnh `Xuất Excel`, ẩn khi không có quyền PRINT) dựng khung in riêng (`@media print`; đầu in: tên, địa chỉ, logo, tiêu đề hai dòng của khách sạn; tên báo cáo, bộ lọc, "Số liệu lúc", người thực hiện; đủ các dòng khớp bộ lọc; dòng tiêu đề bảng lặp mỗi trang) rồi gọi `window.print()` mở bản xem trước in của trình duyệt; trần 2,000 dòng, vượt trần thì dải `g-note` "Kết quả vượt 2,000 dòng, hãy thu hẹp bộ lọc"; khoá như `Xuất Excel`; chưa kiểm khung có khuôn in bảng nhiều trang | In chính màn hình bằng kiểu in: đơn giản nhưng chỉ in trang đang xem, trái BR-M15-014; bỏ nút `In` và dùng tệp Excel |
+| UI-15-16-6 | **Điểm chung của báo cáo MOD-15 — trạng thái rỗng, lỗi, đang tải.** Chưa chọn khách sạn hoặc chưa bấm `Xem`: `g-empty-state` "Chọn khách sạn và bộ lọc rồi bấm Xem"; đang tải: `g-skeleton` lần đầu, giữ dữ liệu cũ kèm vạch tiến trình khi đổi trang, quá 10 giây thêm chữ "Đang tính báo cáo…"; không có dòng: bảng rỗng kèm "Không có dữ liệu trong khoảng đã chọn" và hàng Tổng 0; lỗi hoặc quá 60 giây: `g-error-state` "Lỗi tính báo cáo, vui lòng thử lại." kèm nút `Thử lại`, KHÔNG hiện số nào (kể cả tổng một phần), `Xuất Excel` và `In` khoá; báo vượt trần Xuất hoặc In: dải `g-note` phía trên bảng, không thay bảng | Tải riêng từng khối với trạng thái riêng (một khối lỗi không làm sập khối khác): không dùng vì SRS cấm hiện số một phần |
+| UI-15-16-7 | **Điểm chung của báo cáo MOD-15 — phân trang và hàng Tổng.** Bảng phân trang ở máy chủ 20 / 50 / 100 (mặc định 50) kèm tổng số dòng khớp (ô chọn số dòng chỉ hiện khi có hơn 20 dòng); hàng Tổng nằm ở chân bảng, in đậm, tính trên TOÀN BỘ kết quả của bộ lọc, không chỉ trang đang xem (R-15-16-16, R-15-16-22); số trung bình hai chữ số thập phân, mẫu số 0 hiện "-" | Hàng Tổng chỉ tính trang đang xem: lệch BR-M15-007 và R-15-16-22; luôn hiện ô chọn số dòng: thừa vì mỗi loại phòng một dòng |
+| UI-15-16-8 | Hai chú thích của kỳ (Tạm tính khi khoảng chứa D; "Phòng-đơn thuê giờ không tính: N") đặt DƯỚI hàng Tổng, trong cùng thẻ, chữ phụ cỡ nhỏ | Dải `g-note` phía trên bảng: dễ thấy hơn nhưng đẩy bảng xuống và lặp lại mỗi lần xem dù người dùng đã biết |
+| UI-15-16-9 | Chỉ bảng số, KHÔNG biểu đồ (SRS không đòi; mỗi loại phòng chỉ vài dòng, người xem so sánh bằng số) | Thêm biểu đồ cột Số đêm trung bình theo loại phòng (ngx-echarts, trả lời đúng một câu hỏi "loại phòng nào ở lâu nhất"): trực quan hơn nhưng thêm công việc và phải khớp với bảng |
+| UI-15-16-10 | Ô Loại phòng chọn nhiều, liệt kê cả loại Ngừng sử dụng kèm nhãn (xem báo cáo của dữ liệu cũ); chọn nhiều loại thì máy chủ đọc VW-03 mỗi loại một lần rồi cộng | Ô chọn MỘT loại (hoặc tất cả): đơn giản hơn, ít lần đọc hơn nhưng không xem được hai loại cùng lúc |
+| UI-15-16-11 | Hai số trung bình hiện hai chữ số thập phân ngay cạnh tổng tương ứng; hàng Tổng in đậm; mẫu số 0 hiện "-" | Ẩn hai cột Tổng, chỉ hiện hai số trung bình: gọn hơn nhưng mất số liệu để kế toán tự kiểm lại công thức (SRS đòi viết tường minh) |
+| UI-15-16-12 | Không có nút `Lịch sử` của lõi ở đầu trang (báo cáo chỉ đọc; SRS không nêu) | Thêm `Lịch sử` mở nhật ký lõi lọc theo báo cáo để Quản lý xem ai đã xuất hoặc in khi nào: hữu ích kiểm soát nhưng cần quyền xem nhật ký của lõi |
 
 ## Còn mở
-- Giao diện (Q-70): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-15-16-1…10 (UI-15-16-1…5 là điểm chung của mọi báo cáo MOD-15, nên duyệt cùng nhau).
+- Giao diện (Q-70): đang chờ dev duyệt; chưa duyệt thì không tự chốt mười hai điểm UI-15-16-1…12 (UI-15-16-1…7 là điểm chung của mọi báo cáo MOD-15, nên duyệt cùng nhau).
+- Đã sửa theo soát chéo (Q-73): bộ mã lỗi chung MOD-15 (C15: `DATE_REQUIRED` tách khỏi `DATE_INVALID`, `EXPORT_LIMIT` và `PRINT_LIMIT` thay `RESULT_TOO_LARGE`, "(không lỗi)" thay "(rỗng)"); khai `ReservationRoomCustomer` `chi-doc` cho cột tính ra `GuestCount`; giao diện đổi sang bảy điểm chung (M2): nhãn nút `Xuất Excel`, khung in riêng và `window.print()`, lỗi tính hiện `g-error-state`, chữ chờ sau 10 giây, điểm riêng đánh số lại từ UI-15-16-8.
 - OQ-M15-033 (SRS, chờ quản lý khách sạn xác nhận, phần (d) và (f)): số đêm trung bình tính phòng-đơn Checkout thuê ngày theo ngày trả, KỂ CẢ phòng-đơn 0 đêm và 0 khách trong mẫu số; Số khách trung bình dùng `GuestCount` là số khách đang gán lúc xem (khách đã gỡ không tính). Đang dùng đúng như R-15-16-12 và R-15-16-14.
 - OQ-M15-021 (SRS, hằng số giao diện): trần Xuất 50,000 dòng, trần In 2,000 dòng, ngưỡng 10 giây ở ba lần chạy liên tiếp để thêm bảng đệm và 60 giây là thời gian tối đa một lần Xem hoặc Xuất. Đang dùng đúng các số này (R-15-16-20, R-15-16-23); đổi khi đo thực tế.
 - Hiệu năng (không sửa, để biết): VW-03 lọc theo khoảng ngày trả chưa có chỉ mục bắt đầu bằng `HotelId` (chỉ mục hiện có đặt `RoomId` ở giữa); theo BR-M15-004 chưa đo thì KHÔNG thêm, khi đo vượt ngưỡng thì thêm bằng script `migrate` ở tệp bảng `ReservationRoom` của module chủ (xem `qs-MOD-15` mục 3.2 số 3).
-- Dựa vào khung nhìn của module khác: VW-01 (MOD-11), VW-03 (MOD-06), VW-07 (MOD-02) là hợp đồng của module chủ; `GuestCount` là cột TÍNH RA do khung nhìn VW-03 công bố (đã ghi ở đầu `ReservationRoom.sql`), không có cột lưu.
+- Dựa vào khung nhìn của module khác: VW-01 (MOD-11), VW-03 (MOD-06), VW-07 (MOD-02) là hợp đồng của module chủ; `GuestCount` là cột TÍNH RA do khung nhìn VW-03 công bố (đã ghi ở đầu `ReservationRoom.sql`), không có cột lưu; VW-03 đếm nó từ các dòng khách của phòng-đơn nên `ReservationRoomCustomer` khai `chi-doc` ở `tables:` và ở "Tác động bảng" [AI đề xuất; C7, Q-73].
 - [AI đề xuất]: tên quyền `Reporting/AverageStay*`, các mã lỗi, mốc "Số liệu lúc" của báo cáo không đọc VW-05 (R-15-16-22) và việc Chủ sở hữu dùng theo luồng phẳng (R-15-16-1); GĐ 6 chốt. Nhật ký không chứa dữ liệu cá nhân là [AI đề xuất] theo Q-62 điểm 1.

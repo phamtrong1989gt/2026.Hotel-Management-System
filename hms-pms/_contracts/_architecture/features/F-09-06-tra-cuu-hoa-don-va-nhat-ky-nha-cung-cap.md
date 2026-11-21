@@ -258,3 +258,4 @@ Nạp: `g-skeleton`; lỗi nạp: `g-error-state` + "Thử lại"; hoá đơn kh
 - Các điểm AI tự đặt ở bảng MOD-09 (Q-69, chờ dev duyệt): `CK_EInvoiceProviderLog_Action`, `_AttemptNo`, `_RequestPayload` (xem file không lưu nội dung gửi); hai chỉ mục thường `IX_EInvoiceProviderLog_*`; payload và số giấy tờ lưu nguyên văn (D90).
 - Tên quyền `Controller/Action`, tên mã lỗi kỹ thuật, câu chữ [AI đề xuất] và việc `no-store` là [AI đề xuất]; chốt ở GĐ 6.
 - Đợt (D87): nút Xem hoá đơn (M6) chưa có ở đợt 1; thẻ Nhật ký nhà cung cấp ở đợt 1 chưa có dòng thật (kiểm thử dựng sẵn); NA-30 ở đợt 1 chỉ trả một dòng Đạt (R-09-06-54).
+- Ghi chú theo soát chéo (Q-73): VW-12 phần tổng theo `TaxRateType` chỉ công bố `EInvoiceId`, `TaxRateType`, `TotalAmountBeforeTax`, `TotalTaxAmount` (R-09-06-55); F-15-11 không đọc `HotelId` từ bảng `EInvoiceTaxSummary` (F-15-11 sẽ bỏ cột `HotelId` của bảng này), nên chức năng này không thêm cột; khách sạn của dòng tổng suy ra qua `EInvoiceId` [AI đề xuất].

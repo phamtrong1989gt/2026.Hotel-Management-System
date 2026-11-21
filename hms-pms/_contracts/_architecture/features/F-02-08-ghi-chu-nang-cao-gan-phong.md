@@ -41,7 +41,7 @@ Gắn các nhãn ghi chú nâng cao của MOD-01 (ví dụ "View đẹp", "Gần
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-02-08-1 | Chỉ nhãn có `Status` true ở MOD-01 mới được gắn (đọc qua VW-10); nhãn Ngừng sử dụng không có trong danh sách chọn và bị máy chủ từ chối. | BR-M02-053, VW-10 |
-| R-02-08-2 | Mỗi cặp (phòng, nhãn) chỉ có MỘT dòng (khoá chính ghép `RoomId`, `AdvancedNoteId`): gắn trùng bị từ chối "Phòng đã có ghi chú này". | BR-M02-053 |
+| R-02-08-2 | Mỗi cặp (phòng, nhãn) chỉ có MỘT dòng (khoá chính ghép `RoomId`, `AdvancedNoteId`): gắn trùng bị từ chối "Phòng đã có ghi chú này" (câu của BR-M02-053, cho gắn lẻ ở chức năng này). Gán hàng loạt ở F-02-05 thì phòng đã có nhãn là kết quả Bỏ qua với lý do "Đã gắn ghi chú này" (câu của BR-M02-105, R-02-05-38): SRS dùng hai câu cho hai kết quả khác nhau. | BR-M02-053, BR-M02-105 [AI đề xuất: nêu rõ hai câu của SRS, soát chéo Q-73] |
 | R-02-08-3 | Nhãn đã gắn rồi mới Ngừng sử dụng ở MOD-01 vẫn hiển thị ở phòng đã gắn (chỉ không còn chọn được khi gắn mới). | BR-M02-053 |
 | R-02-08-4 | Một phòng gắn được nhiều nhãn. `Type` của nhãn do MOD-01 quản lý: trống (chưa phân loại), 0 `GuestFacing` (khách thấy được) hoặc 1 `InternalOnly` (chỉ nhân viên thấy). `Type` trống KHÔNG là lỗi: nhãn vẫn gắn, hiển thị và gỡ như mọi nhãn, cột `Type` hiện "Chưa phân loại". | BR-M02-054, EAdvancedNoteType |
 | R-02-08-5 | MOD-02 KHÔNG được suy ra `GuestFacing` hay `InternalOnly` từ giá trị trống và KHÔNG được tự ẩn nhãn theo `Type`; việc ẩn nhãn `InternalOnly` khỏi khách và cách hiển thị nhãn chưa phân loại do module hiển thị thực hiện; giai đoạn 1 chưa có màn hình cho khách. | BR-M02-054 |
@@ -109,3 +109,4 @@ Không phát sự kiện.
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): R-02-08-2 nêu rõ hai câu của SRS cho gắn lẻ (từ chối "Phòng đã có ghi chú này") và gán hàng loạt (Bỏ qua "Đã gắn ghi chú này"), khớp R-02-05-38.

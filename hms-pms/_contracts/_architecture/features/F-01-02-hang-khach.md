@@ -66,6 +66,7 @@ Quản lý danh mục phân hạng khách (ví dụ Thường, VIP, VVIP) gán c
 | R-01-02-16 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M01-014, Q-08 CO-7 |
 | R-01-02-17 | Bảng KHÔNG có `HotelId` và chức năng KHÔNG yêu cầu chọn khách sạn. | BR-M01-015, A-10 |
 | R-01-02-18 | Danh sách phân trang, tìm, lọc Trạng thái, sắp xếp và đếm tổng ở máy chủ: mặc định 50 dòng, tối đa 100 dòng mỗi trang; thứ tự mặc định `Id` giảm dần; danh sách chọn của module khác (VW-10) sắp theo `Name` tăng dần theo bảng so sánh tiếng Việt. | BR-M01-040, BR-M01-050 |
+| R-01-02-19 | Ba dòng khởi tạo do script cài đặt ghi, cùng giao dịch cơ sở dữ liệu với dòng `SeedLedger` tương ứng (`CatalogTable` = `GuestClass`, `SeedKey` = `Code` của dòng khởi tạo, so không phân biệt hoa thường); KHÔNG do màn hình tạo. Khi nạp lại, dòng đã có trong `SeedLedger` thì bỏ qua, kể cả khi bản ghi đã bị xoá hoặc đã đổi `Code` / `Name`, và không ghi đè giá trị nào của bản ghi đang có. Dòng chưa có trong `SeedLedger` mà `Name` trùng bản ghi khác `Code` thì bỏ qua, ghi "trùng tên" vào kết quả nạp và KHÔNG ghi `SeedLedger` (mặc định của SRS, OQ-M01-014 còn mở). | BR-M01-034, BR-M01-035, BR-M01-049, A-58, A-60 [AI đề xuất: tách thành quy tắc riêng theo soát chéo, Q-73] |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS.
@@ -123,3 +124,5 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67); điểm chung C1–C5 và bảng "Điểm cần dev quyết" ở mục Giao diện.
 - Đếm tham chiếu qua `Customer` (MOD-03): bảng đã có ở `sql-table/` (A-68) và được khai ở `tables:` là chỉ đọc; hàm đếm DC-12 tính được khoá ngoại này.
+- OQ-M01-005 (và OQ-M01-014 vì danh mục có dữ liệu khởi tạo): SRS còn ghi mở; dev duyệt đợt 1 theo mặc định (A-67). Mặc định đang dùng: Lưu xong đóng hộp thoại và nạp lại danh sách (OQ-M01-005); dòng khởi tạo "trùng tên" không ghi `SeedLedger`, lần nạp sau thử lại, và không có công cụ xoá `SeedLedger` (OQ-M01-014, R-01-02-19).
+- Đã bổ sung R-01-02-19 theo soát chéo 2026-11-21 (mặc định ◐ của AI, dev duyệt gộp ở bước kế).

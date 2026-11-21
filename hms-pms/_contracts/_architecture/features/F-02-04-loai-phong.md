@@ -10,6 +10,12 @@ sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F04_
 tables:
   - sql-table/RoomType.sql | doc-ghi
   - sql-table/Room.sql | chi-doc
+  - sql-table/ReservationRoom.sql | chi-doc
+  - sql-table/RoomMoveHistory.sql | chi-doc
+  - sql-table/TicketPriceForDay.sql | chi-doc
+  - sql-table/TicketPriceForHour.sql | chi-doc
+  - sql-table/TicketPriceEALCheckIn.sql | chi-doc
+  - sql-table/NightAuditAvailability.sql | chi-doc
 enums: []
 open: []
 ---
@@ -26,7 +32,7 @@ Quản lý các hạng phòng của một khách sạn (ví dụ Standard, Delux
 ## Luồng chính
 **Xem danh sách** (M02-F04-VIEW)
 1. Người dùng mở chức năng: hệ thống hiện trang đầu (50 dòng) loại phòng của khách sạn đang mở, sắp theo `Order` tăng dần rồi `Code` [theo mặc định OQ-M02-022, SRS còn mở nhưng không làm đổi `trang_thai`].
-2. Người dùng tìm theo `Code` hoặc `Name`, lọc Trạng thái (Tất cả, Sử dụng, Không sử dụng), đổi trang / số dòng (tối đa 100) hoặc bấm tiêu đề cột: máy chủ trả trang mới kèm tổng số dòng.
+2. Người dùng tìm theo `Code` hoặc `Name`, lọc Trạng thái (Tất cả, Sử dụng, Ngừng sử dụng), đổi trang / số dòng (tối đa 100) hoặc bấm tiêu đề cột: máy chủ trả trang mới kèm tổng số dòng.
 
 **Thêm** (M02-F04-ADD)
 1. Người dùng bấm Thêm mới: hộp thoại trống; `GuestNumber` điền sẵn 2; `Order` điền sẵn bằng `Order` lớn nhất của các loại phòng cùng khách sạn cộng 1 (1 khi chưa có loại phòng); công tắc Trạng thái bật.
@@ -41,7 +47,7 @@ Quản lý các hạng phòng của một khách sạn (ví dụ Standard, Delux
 4. Ghi: điền `UpdatedDate` / `UpdatedUser`, lõi ghi nhật ký, đóng hộp thoại, nạp lại danh sách.
 
 **Xoá** (M02-F04-DELETE)
-1. Bấm Xoá: hệ thống đếm bản ghi đang tham chiếu (phòng, phòng-đơn kể cả lịch sử, dòng bảng giá) bằng hàm đếm của nền tảng (DC-12).
+1. Bấm Xoá: hệ thống đếm bản ghi đang tham chiếu (phòng, phòng-đơn kể cả lịch sử, lịch sử đổi phòng, dòng bảng giá, dòng số phòng trống đã chốt khi đóng ngày) bằng hàm đếm của nền tảng (DC-12).
 2. Có tham chiếu: chặn "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ bản ghi; người dùng chuyển sang Ngừng sử dụng.
 3. Không có tham chiếu: hộp thoại xác nhận; xác nhận thì xoá thật, lõi ghi nhật ký, nạp lại danh sách; từ chối thì không xoá.
 
@@ -59,8 +65,9 @@ Quản lý các hạng phòng của một khách sạn (ví dụ Standard, Delux
 | R-02-04-9 | Khi mở dòng thêm, `Order` điền sẵn bằng `Order` lớn nhất của các loại phòng cùng khách sạn cộng 1 (1 khi chưa có loại phòng) và người dùng sửa được; hệ thống KHÔNG tự tăng khi lưu và KHÔNG điền lại khi người dùng xoá trắng ô. | BR-M02-031, OQ-M02-050 (đã đóng, D91) |
 | R-02-04-10 | `RoomType` KHÔNG có cột mã loại phòng của kênh bán: ánh xạ nằm ở bảng riêng của module kết nối kênh bán. | D54, OQ-M02-039 (đã đóng) |
 | R-02-04-11 | Chặn Ngừng sử dụng (tắt `Status`) khi loại phòng còn phòng đang Sử dụng; người dùng ngừng sử dụng lần lượt từng phòng rồi mới tới loại phòng. | BR-M02-012, BR-M02-032 |
-| R-02-04-12 | Ngừng sử dụng khi hàm đếm tham chiếu (DC-12) lớn hơn 0 (còn phòng đã Ngừng sử dụng, phòng-đơn lịch sử hoặc dòng bảng giá): hiện cảnh báo nêu số theo từng bảng, chỉ ghi khi người dùng xác nhận, từ chối thì không ghi. | BR-M02-010, DC-12 |
-| R-02-04-13 | Loại phòng chỉ xoá thật khi DC-12 đếm không còn phòng, phòng-đơn (kể cả lịch sử) hay dòng bảng giá nào tham chiếu; ngược lại chặn "Không thể xoá vì đã có N bản ghi khác sử dụng" và chỉ cho Ngừng sử dụng; đếm bằng 0 thì hiện hộp thoại xác nhận rồi xoá thật. | BR-M02-032, BR-M02-010, BR-M02-011 |
+| R-02-04-12 | Ngừng sử dụng khi hàm đếm tham chiếu (DC-12) lớn hơn 0 (còn phòng đã Ngừng sử dụng, phòng-đơn lịch sử, lịch sử đổi phòng, dòng bảng giá hoặc dòng số phòng trống đã chốt khi đóng ngày): hiện cảnh báo nêu số theo từng bảng, chỉ ghi khi người dùng xác nhận, từ chối thì không ghi. | BR-M02-010, DC-12; thêm lịch sử đổi phòng và dòng số phòng trống đã chốt [AI đề xuất: theo `sql-table/`, soát chéo Q-73] |
+| R-02-04-13 | Loại phòng chỉ xoá thật khi DC-12 đếm không còn phòng, phòng-đơn (kể cả lịch sử), lịch sử đổi phòng, dòng bảng giá hay dòng số phòng trống đã chốt khi đóng ngày nào tham chiếu; ngược lại chặn "Không thể xoá vì đã có N bản ghi khác sử dụng" và chỉ cho Ngừng sử dụng; đếm bằng 0 thì hiện hộp thoại xác nhận rồi xoá thật. | BR-M02-032, BR-M02-010, BR-M02-011; thêm lịch sử đổi phòng và dòng số phòng trống đã chốt [AI đề xuất: theo `sql-table/`, soát chéo Q-73] |
+| R-02-04-20 | Danh sách tham chiếu logic (bảng, cột) tới `RoomType` mà DC-12 đếm theo DDL hiện tại gồm: `Room.RoomTypeId`, `ReservationRoom.RoomTypeId`, `RoomMoveHistory.FromRoomTypeId` và `ToRoomTypeId`, `TicketPriceForDay.RoomTypeId`, `TicketPriceForHour.RoomTypeId`, `TicketPriceEALCheckIn.RoomTypeId`, `NightAuditAvailability.RoomTypeId`; nền tảng đăng ký đủ các cột này (A-60: không có khoá ngoại vật lý). | DC-12, A-60 [AI đề xuất: lập danh sách từ `sql-table/`, soát chéo Q-73] |
 | R-02-04-14 | `Status` mặc định true khi thêm. Loại phòng Ngừng sử dụng bị ẩn khỏi danh sách chọn khi tạo phòng, đặt phòng và lập bảng giá nhưng vẫn hiện đúng ở dữ liệu lịch sử đã gắn nó. | BR-M02-009 |
 | R-02-04-15 | Bốn cột kiểm toán: `CreatedDate`, `CreatedUser` tự điền khi tạo; `UpdatedDate`, `UpdatedUser` để trống tới lần sửa đầu tiên rồi tự điền ở mỗi lần sửa; dữ liệu nạp ghi `CreatedUser` = 0. | BR-M02-013, A-59 |
 | R-02-04-16 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M02-004 |
@@ -95,15 +102,19 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `RoomType` | UPDATE | `Code`, `Name`, `GuestNumber`, `Order`, `Status`, `UpdatedDate`, `UpdatedUser` (không đổi `HotelId`) |
 | `RoomType` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu |
 | `Room` | SELECT COUNT | `RoomTypeId` — đếm phòng đang Sử dụng (chặn Ngừng sử dụng) và đếm tham chiếu (DC-12) |
+| `ReservationRoom` (MOD-06) | SELECT COUNT (qua DC-12) | `RoomTypeId` — đếm phòng-đơn kể cả lịch sử |
+| `RoomMoveHistory` (MOD-06) | SELECT COUNT (qua DC-12) | `FromRoomTypeId`, `ToRoomTypeId` — đếm lịch sử đổi phòng |
+| `TicketPriceForDay`, `TicketPriceForHour`, `TicketPriceEALCheckIn` (MOD-04) | SELECT COUNT (qua DC-12) | `RoomTypeId` — đếm dòng bảng giá |
+| `NightAuditAvailability` (MOD-11) | SELECT COUNT (qua DC-12) | `RoomTypeId` — đếm dòng số phòng trống đã chốt khi đóng ngày |
 
-Phòng-đơn (MOD-06) và dòng bảng giá (MOD-04) có khoá ngoại tới `RoomType`; bảng của hai module này đã có ở `sql-table/` (MOD-06 A-70, MOD-04 A-68) nên hàm đếm DC-12 của nền tảng tính chúng; MOD-02 chỉ nhận kết quả đếm và không đọc trực tiếp các bảng đó nên không khai ở `tables:`. Không phát sự kiện.
+Các bảng của module khác tham chiếu tới `RoomType` đã có ở `sql-table/` (MOD-06 A-70, MOD-04 A-68, MOD-11 A-68) nên hàm đếm DC-12 của nền tảng tính chúng, đếm qua danh sách tham chiếu logic (bảng, cột) do nền tảng đăng ký (A-60: không có khoá ngoại vật lý); MOD-02 chỉ nhận kết quả đếm, các bảng đó được khai ở `tables:` là chỉ đọc. Không phát sự kiện.
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F04_loai-phong`); vị trí tab lấy từ bố cục 7 tab ở `00_index` của SRS. **SRS chỉ mô tả bằng chữ (tab, nút, cột), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).
 
 **Màn và luồng.** M1 Danh sách loại phòng (`list`, nội dung của tab 5 "Loại phòng" trong hộp cấu hình khách sạn của F-02-01) → bấm **Thêm mới**, hoặc bấm đúp / nút Sửa trên dòng → M2 Hộp thoại thêm / sửa (`form-dialog`, `dialog-md`, dùng chung) → **Xoá** (hộp sửa hoặc menu dòng) → M3 Xác nhận xoá (`confirm`, `dialog-sm`); đổi công tắc Trạng thái từ bật sang tắt khi chỉ còn tham chiếu đã ngừng → M4 Cảnh báo ngừng sử dụng (`confirm`, `dialog-md`). Tắt công tắc khi còn phòng đang Sử dụng: hộp M2 giữ mở và hiện lỗi chặn. Nút **Lịch sử** mở nhật ký thao tác của lõi. Không có màn xem riêng (danh mục, D11).
 
-**M1 — Danh sách loại phòng.** Đầu trang: tiêu đề, nút `Thêm mới` (chính), `Lịch sử`, trợ giúp. Hàng chip trạng thái: *Tất cả · Sử dụng · Không sử dụng* (kèm số đếm). Lưới (≤ 8 cột hiện mặc định): STT · Thứ tự · Mã · Tên · Sức chứa · Trạng thái (pill có viền) · Ngày tạo · Ngày sửa. Hàng tìm ở tiêu đề cột (Mã, Tên, Sức chứa, Trạng thái); sắp xếp mặc định `Order` tăng dần rồi `Code`; phân trang 50 dòng (tối đa 100). Cột tác vụ: `Sửa`; menu ⋮: `Lịch sử`, `Xoá` (cuối, đỏ). Rỗng chưa có dữ liệu: "Chưa có loại phòng" + nút "Thêm loại phòng"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại".
+**M1 — Danh sách loại phòng.** Đầu trang: tiêu đề, nút `Thêm mới` (chính), `Lịch sử`, trợ giúp. Hàng chip trạng thái: *Tất cả · Sử dụng · Ngừng sử dụng* (kèm số đếm). Lưới (≤ 8 cột hiện mặc định): STT · Thứ tự · Mã · Tên · Sức chứa · Trạng thái (pill có viền) · Ngày tạo · Ngày sửa. Hàng tìm ở tiêu đề cột (Mã, Tên, Sức chứa, Trạng thái); sắp xếp mặc định `Order` tăng dần rồi `Code`; phân trang 50 dòng (tối đa 100). Cột tác vụ: `Sửa`; menu ⋮: `Lịch sử`, `Xoá` (cuối, đỏ). Rỗng chưa có dữ liệu: "Chưa có loại phòng" + nút "Thêm loại phòng"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại".
 
 **M2 — Hộp thoại thêm / sửa (`dialog-md`).** Form 5 ô chia 2 nhóm có tiêu đề. Nhóm "Thông tin chính": Mã* (chữ, ≤ 50), Tên* (chữ, ≤ 200). Nhóm "Thiết lập": Sức chứa* (số nguyên 1–20, điền sẵn 2), Thứ tự* (số nguyên 0–9999, điền sẵn lớn nhất cộng 1; xoá trắng thì Lưu khoá), Trạng thái (công tắc, bật sẵn). Khi công tắc bị chặn vì còn phòng đang Sử dụng: `g-note` nêu số phòng đang Sử dụng. Nút: `Lưu` (chính; khoá khi form chưa hợp lệ hoặc đang xử lý), `Đóng`, `Xoá` (chỉ khi sửa), biểu tượng hợp lệ. Lỗi hiện dưới đúng ô.
 
@@ -136,3 +147,4 @@ Phòng-đơn (MOD-06) và dòng bảng giá (MOD-04) có khoá ngoại tới `Ro
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
 - OQ-M02-022 (SRS, thứ tự sắp xếp mặc định) còn mở nhưng không làm đổi `trang_thai` theo A-65; đang dùng `Order` tăng dần rồi `Code`.
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): DC-12 đếm thêm `NightAuditAvailability.RoomTypeId`, `RoomMoveHistory.FromRoomTypeId` và `ToRoomTypeId` (R-02-04-12, R-02-04-13, R-02-04-20); khai các bảng đó ở `tables:`; nhãn bộ lọc "Ngừng sử dụng".

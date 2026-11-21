@@ -8,7 +8,7 @@ CREATE TABLE dbo.ReservationRoom (
     ReservationId                 int             NOT NULL, -- đơn cha; HotelId kế thừa của đơn (BR-M06-002)
     HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến, chép từ đơn lúc ghi (BR-M06-002); RoomTypeId và RoomId phải cùng HotelId (BR-M06-001): máy chủ kiểm
     RoomTypeId                    int             NOT NULL, -- loại phòng (MOD-02); đổi qua Đổi phòng (Checkin, F06) và M06-F04-CHANGE_ROOM_TYPE (Booked, BR-M06-052)
-    RoomId                        int             NULL,     -- phòng (MOD-02); trống tới khi xếp phòng; chỉ đổi qua gán phòng (Booked, F03) và Đổi phòng (Checkin, F06) (INV-06); PHẢI có trước Check-in (BR-M06-061)
+    RoomId                        int             NULL,     -- phòng (MOD-02); trống tới khi xếp phòng; chỉ đổi qua gán phòng (Booked, F03), Đổi phòng (Checkin, F06) và hai trường hợp đặt về trống: đổi loại phòng ở Sửa đơn (F04) và Hoàn tác Huỷ / NoShow khi phòng đã bị giữ (F15) (INV-06); PHẢI có trước Check-in (BR-M06-061)
     Status                        tinyint         NOT NULL CONSTRAINT DF_ReservationRoom_Status DEFAULT (1), -- EReservationRoomStatus: 0 NoShow, 1 Booked, 2 Cancel, 3 Checkin, 4 Checkout (BR-M06-003); phòng-đơn mới luôn là Booked; ◐ DEFAULT theo "mặc định 1" của F02
     RentalType                    tinyint         NOT NULL, -- ERentalType: 0 Day (theo ngày), 1 Hour (theo giờ); bằng RentalType của đơn (F04)
     CheckInTime                   datetime2       NOT NULL, -- ngày giờ nhận dự kiến (Booked: không nhỏ hơn ngày hệ thống khi đổi, BR-M06-048); dữ liệu cũ dùng làm giờ nhận thực khi ActualCheckInTime trống

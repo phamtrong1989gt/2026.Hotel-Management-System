@@ -144,7 +144,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Hotel` | SELECT | `Id`, `Code`, `Name`, `Status` — tên khách sạn đang mở |
 | `adm.Log` (lõi; không khai ở front matter, A-67) | INSERT | một dòng thao tác mỗi thêm, xoá cấu hình; một dòng mỗi trường đổi khi sửa cấu hình hoặc tham số: "trường: cũ → mới"; `ApiSecret` và `ExtraSettings` chỉ "đã đặt / đã đổi / đã xoá", KHÔNG giá trị; `DepartmentId` = khách sạn |
 
-`CommandRequest` không dùng (SRS không đặt `RequestId` cho các thao tác cấu hình). Việc che địa chỉ nhận ở `NotificationLog` do F-14-04 làm, chức năng này chỉ đếm.
+`CommandRequest` không dùng (SRS không đặt `RequestId` cho các thao tác cấu hình). Việc che địa chỉ nhận ở `NotificationLog` do F-14-04 làm, chức năng này chỉ đếm. Nơi dùng các tham số của `NotificationHotelSetting` khi xử lý sự kiện: `GroupThreshold` ở F-14-02 R-14-02-66, R-14-02-67 (gộp thông báo chào mừng đơn đoàn); `BatchWaitRetryCount` và `BatchWaitMinutes` ở F-14-02 R-14-02-63 (chờ đủ dòng của lô); `SendChannelOrderNotices` ở F-14-02 R-14-02-47 (kiểm ở khung gửi F-14-04 R-14-04-7).
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`settings-page`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/settings-page.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút lấy từ bảng Hành động và nút, bảng Trường dữ liệu của SRS (`04_F03_cau-hinh-nha-cung-cap`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** nên bố cục chi tiết là thiết kế mới của AI (D10). Áp điểm chung C1–C5 của đợt 1 (chip trạng thái, nút Lịch sử, không Xuất / Nhập Excel, một hộp thêm / sửa). Màn xem riêng: không có (hộp sửa đủ, D11).

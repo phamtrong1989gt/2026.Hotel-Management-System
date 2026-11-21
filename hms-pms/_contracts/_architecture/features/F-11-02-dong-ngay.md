@@ -123,7 +123,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 
 | Tình huống | Mã lỗi | Hành vi |
 |---|---|---|
-| Khách sạn chưa có dòng `TimeSystem` | NO_TIME_SYSTEM [AI đề xuất] | "Khách sạn chưa có ngày hệ thống"; khoá Đóng ngày; lệnh gọi thẳng bị từ chối |
+| Khách sạn chưa có dòng `TimeSystem` | NO_SYSTEM_DATE [AI đề xuất; đổi từ NO_TIME_SYSTEM theo C1, Q-73] | "Khách sạn chưa có ngày hệ thống"; khoá Đóng ngày; lệnh gọi thẳng bị từ chối |
 | `ExpectedDate` thiếu hoặc không phải ngày hợp lệ | ERR-INPUT | "Thiếu ngày hệ thống mong đợi hoặc ngày không hợp lệ"; từ chối cả lệnh trước khi lấy khoá; không lưu theo `RequestId` |
 | `RequestId` thiếu | REQUEST_ID_INVALID [AI đề xuất] | "Mã lệnh không hợp lệ"; từ chối cả lệnh, không ghi |
 | `Note` quá 500 ký tự (đo sau khi bỏ khoảng trắng) | NOTE_TOO_LONG [AI đề xuất] | "Ghi chú tối đa 500 ký tự."; từ chối cả lệnh |
@@ -221,6 +221,7 @@ Hai thẻ `g-card--titled` xếp dọc, trang cuộn tự nhiên:
 | UI-11-02-9 | Nhãn nút `Hủy` theo chữ SRS MOD-11 và hộp lõi viết cứng "Hủy"; các tệp khác của dự án có chỗ viết "Huỷ" | Thống nhất "Huỷ" toàn dự án: đổi chữ ở SRS khi sinh mã; hộp lõi không tham số hoá nhãn |
 
 ## Còn mở
+- Đã sửa theo soát chéo (Q-73): mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1). Nhãn phần con của NA-08 ở đây ((a) Chặn, (b) Cảnh báo, R-11-02-12) giữ nguyên; F-10-07 gọi NA-08 theo điều kiện (quá `MaxShiftHours` giờ, CF-24 tắt, CF-24 bật), không theo chữ cái.
 - Giao diện: chờ dev duyệt (Q-61); chưa có nhãn `[dev duyệt …]`.
 - OQ-M11-018 (SRS) — `HighWarningCount` không là cột của `NightAuditLog`: đang theo hợp đồng, tính ra từ các phần mức `H` của `CheckSummary` và mang trong EV-10 (R-11-02-42, R-11-02-45); nếu dev muốn lưu cột thì thêm bằng script migration và đổi `NightAuditLog.sql`.
 - OQ-M11-022 (SRS) — bản lưu tạm kết quả xem trước giữ 60 phút kể từ lần đọc cuối, ở chỗ dùng chung mọi máy chủ ứng dụng (R-11-02-7); chỗ lưu cụ thể (bộ nhớ đệm phân tán hay bảng tạm) chốt ở GĐ 6; lượt Rà soát đang chạy thuộc F-11-06.

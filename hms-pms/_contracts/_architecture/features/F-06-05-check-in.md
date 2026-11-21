@@ -117,7 +117,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Ngày hệ thống đã đổi giữa lúc mở hộp và lúc xác nhận | ERR-DAY | "Ngày hệ thống đã đổi từ [ngày cũ] sang [ngày mới]. Tải lại màn hình rồi làm lại."; dòng lô: lô dừng; không lưu theo `RequestId` |
 | Chờ khoá `TimeSystem` hoặc `Room` quá CF-31 cộng 5 giây | ERR-BUSY | "Hệ thống đang đóng ngày, thử lại sau ít phút."; không ghi gì; Thử lại được |
 | Gửi lại cùng `RequestId` đã Thành công | ERR-DUP | Trả kết quả của lần đầu, không ghi lần hai |
-| Khách sạn chưa có dòng `TimeSystem` | NO_SYSTEM_DATE | "Khách sạn chưa có ngày hệ thống"; khoá lệnh ghi |
+| Khách sạn chưa có dòng `TimeSystem` | NO_SYSTEM_DATE [AI đề xuất tên mã; C1, Q-73] | "Khách sạn chưa có ngày hệ thống"; khoá lệnh ghi |
 | CMD-09 lỗi sau khi Check-in đã commit | CONSENT_NOT_SAVED | Check-in giữ nguyên; "Đã Check-in; chưa ghi được đồng ý nhận thông báo của [họ tên], hãy bật lại ở màn khách" |
 | Phòng-đơn hoặc đơn không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 

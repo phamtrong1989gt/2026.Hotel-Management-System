@@ -112,7 +112,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | GATE-08 không trả được kết quả | GATE_UNAVAILABLE | Tính là vướng mức chặn; "Không kiểm tra được phòng này; hãy thử lại"; không ghi |
 | GATE-08 cảnh báo (đơn Booked trùng, hoặc khoá bắt đầu từ ngày trả) | (cảnh báo) | Vẫn ghi khoá; hộp liệt kê từng đơn (mã đặt phòng, khoảng ngày) kèm lời nhắc xếp lại phòng |
 | Đóng hoặc gia hạn khoá đã đóng | ERR-STATE | "Khoá này đã được đóng", không ghi; tải lại danh sách |
-| Gia hạn khoá `OutOfService` hoặc khoá đã đóng | EXTEND_NOT_ALLOWED | Từ chối, không ghi [AI đề xuất tên mã và câu chữ] |
+| Gia hạn khoá `OutOfService` (nút đã ẩn; gọi thẳng API bị từ chối) | ERR-STATE | Từ chối, không ghi [AI đề xuất câu chữ; dùng chung một mã `ERR-STATE` với dòng trên, không đặt mã riêng, soát chéo Q-73] |
 | Ngày cuối mới không lớn hơn ngày cuối hiện tại hoặc nhỏ hơn ngày hệ thống | NEW_END_INVALID | Lưu khoá ở giao diện; máy chủ từ chối, không ghi [AI đề xuất câu chữ] |
 | Gửi lại cùng `RequestId` đã Thành công | ERR-DUP | Trả kết quả cũ, không ghi lần hai |
 | Chờ khoá `Room` quá (CF-31 cộng 5 giây) | ERR-BUSY | "Hệ thống đang đóng ngày, thử lại sau ít phút"; giữ giá trị đã nhập; không lưu theo `RequestId` |
@@ -180,3 +180,5 @@ Bảng của module khác đã có ở `sql-table/`: ngày hệ thống (MOD-11,
 - `CMD-05` (đầu vào) không có `ExpectedDate`, trong khi BR-M02-107 nêu `ERR-DAY` cho lệnh khoá và gia hạn, và `StartDate` phải không nhỏ hơn ngày hệ thống: SRS chưa nói lệnh so ngày hệ thống lúc mở hộp với lúc lưu bằng `ExpectedDate` hay chỉ kiểm `StartDate` ở máy chủ. Đang theo cách thứ hai (R-02-06-4) và liệt kê `ERR-DAY` ở bảng lỗi theo SRS; GĐ 6 chốt.
 - BR-M02-039 nói khoá `OutOfOrder` có trước hợp đồng 0.4.46 mà `PlannedEndDate` trống thì giữ nguyên; `CK_RoomBlock_PlannedEnd` của `sql-table/RoomBlock.sql` không cho `Type` 0 trống `PlannedEndDate`. Không xung đột ở CSDL mới trắng (không có dữ liệu cũ); chỉ cần lưu ý nếu sau này nạp dữ liệu cũ.
 - Mã hành động của hai nút Thử lại / Tiếp tục thuộc F-02-05 (không thuộc chức năng này).
+- Khi MOD-06 gọi CMD-05 lồng trong luồng của mình (Đổi phòng kèm khoá phòng cũ, R-02-06-25), lệnh chạy trong TX-02 của bên gọi hay mở TX-11 riêng, và có dùng `RequestId` hay không: SRS chưa nói, chốt ở GĐ 6 (không tự đoán).
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): bảng lỗi bỏ mã `EXTEND_NOT_ALLOWED`, mọi trường hợp gia hạn khoá không đạt dùng `ERR-STATE`; định nghĩa `PlannedEndDate` "ngày cuối khoá, tính cả ngày đó" (R-02-06-5, R-02-06-22) giữ nguyên làm chuẩn cho F-06-06.

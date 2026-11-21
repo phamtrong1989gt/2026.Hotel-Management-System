@@ -116,7 +116,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Tình huống | Mã lỗi | Hành vi |
 |---|---|---|
 | `CountedCash` thiếu, âm, có phần thập phân, quá 13 chữ số | COUNTED_CASH_INVALID | "Vui lòng nhập tiền mặt cuối ca đếm thực tế.", khoá nút Xem chênh lệch, không ghi |
-| Người dùng chưa có ca chưa đóng | NO_OPEN_SHIFT [AI đề xuất tên mã] | "Bạn chưa mở ca", khoá nút, không ghi |
+| Người dùng chưa có ca chưa đóng | CA_CHUA_MO [AI đề xuất; đổi từ NO_OPEN_SHIFT theo C2, Q-73] | "Bạn chưa mở ca", khoá nút, không ghi |
 | Không phải chủ ca (gọi thẳng API) | NOT_OWNER [AI đề xuất tên mã] | Từ chối, không trả số nào, không ghi |
 | Ca không còn `Status` 0 (PendingClose hoặc Closed) khi Xem hoặc Đóng | ERR-STATE | "Trạng thái của ca đã thay đổi so với lúc bạn mở màn hình, vui lòng tải lại rồi làm lại."; lưu theo `RequestId`; tải lại màn |
 | Còn khoản Chi tiền mặt chờ xác nhận | PENDING_PAYOUT [AI đề xuất tên mã] | "Còn [n] khoản chi tiền mặt chờ xác nhận, chưa đóng được ca. Hãy nhờ người thứ hai xác nhận hoặc huỷ khoản."; không ghi, không tính đếm lại, không lưu theo `RequestId` |
@@ -212,6 +212,8 @@ Sự kiện EV-14 (ca được đóng) phát qua outbox của lõi [chờ A-55];
 | UI-10-02-10 | Không có Xuất / Nhập Excel và không in ở M1 (in báo cáo bàn giao ở F-10-05); không có nút Lịch sử ở M1 (nhật ký xem ở nhật ký lõi và danh sách ca) | Thêm `Xuất Excel` bảng khoản hoặc nút in tóm tắt: ngoài SRS, cần endpoint `Export` / mẫu in mới |
 
 ## Còn mở
+- Đã sửa theo soát chéo (Q-73): mã lỗi "chưa mở ca" là `CA_CHUA_MO` (C2; trước là `NO_OPEN_SHIFT`), khớp F-10-07 R-10-07-18 và F-10-08.
+- Chưa đối chiếu giữa F-10-02 / F-10-07 và F-15: tệp này (mục Tác động bảng) nêu báo cáo ca của MOD-15 chỉ đọc khung nhìn VW-11, còn F-15-08 và F-15-18 ghi MOD-15 KHÔNG đọc VW-11. Chưa sửa nghĩa; cần đối chiếu và quyết một phía.
 - Giao diện: chờ dev duyệt (Q-67); chưa có nhãn `[dev duyệt …]`.
 - OQ-M10-021 (SRS) — khoản Chi Bị từ chối có còn trừ vào tiền kỳ vọng không: đang dùng mặc định "không trừ" (loại khỏi `TotalPayout`, R-10-02-18); chênh lệch thiếu hiện ra khi đóng ca và chủ ca giải trình. Chốt thì đổi R-10-02-18 và F-10-08 cùng lúc.
 - Q-66 (bảng đợt 4): `CommandRequest` (bảng nền tảng) CHƯA có hai cột phụ `ShiftId` và `CountedCash` của lệnh Đóng ca (SRS nêu để miễn đếm lại ở BR-M10-093); đã có `ReasonCode` và `IsUsed`. Thêm bằng script migration ở GĐ 6 (CR-01, A-63), không sửa `CommandRequest.sql` ở GĐ này. `Shift` và `ShiftCloseRequest` mang các CHECK liên cột chặt (`CK_Shift_ClosedState`, `CK_Shift_CloseActors`, `CK_ShiftCloseRequest_*`) do AI đặt (mặc định của Q-66: chấp nhận như đã viết; dev chưa duyệt).

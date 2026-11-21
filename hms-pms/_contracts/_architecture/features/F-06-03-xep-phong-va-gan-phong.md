@@ -108,7 +108,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Danh sách phòng trống rỗng | (thông báo) | "Không còn phòng trống đúng loại và khoảng ngày" |
 | Chờ khoá `Room` quá CF-31 cộng 5 giây | ERR-BUSY | "Hệ thống đang đóng ngày, thử lại sau ít phút."; giữ hộp thoại; không lưu theo `RequestId` |
 | Gửi lại cùng `RequestId` đã Thành công | ERR-DUP | Trả kết quả của lần đầu, không ghi lần hai, không hiện lỗi |
-| Khách sạn chưa có dòng `TimeSystem` | NO_SYSTEM_DATE | "Khách sạn chưa có ngày hệ thống"; khoá lệnh ghi (BR-M06-006) |
+| Khách sạn chưa có dòng `TimeSystem` | NO_SYSTEM_DATE [AI đề xuất tên mã; C1, Q-73] | "Khách sạn chưa có ngày hệ thống"; khoá lệnh ghi (BR-M06-006) |
 | VW-02 nhận danh sách `RoomId` rỗng hoặc quá 50 | LIST_INVALID | Từ chối, không cắt bớt, không coi là không lọc |
 | Phòng-đơn hoặc phòng không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 

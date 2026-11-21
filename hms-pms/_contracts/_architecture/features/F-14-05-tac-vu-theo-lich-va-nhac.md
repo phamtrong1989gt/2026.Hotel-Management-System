@@ -19,7 +19,7 @@ tables:
   - sql-table/ReservationRoomCustomer.sql | chi-doc
   - sql-table/Customer.sql | chi-doc
 enums: [ENotificationTriggerCode, ENotificationChannel, ENotificationLogStatus, ENotificationReasonCode, EReservationRoomStatus, ERentalType]
-open: [Q-70, OQ-M14-001, OQ-M14-021, OQ-M14-023, OQ-M14-030, OQ-M14-046]
+open: [Q-70, OQ-M14-001, OQ-M14-021, OQ-M14-023, OQ-M14-030, OQ-M14-046, Q-73]
 ---
 
 # F-14-05 — Tác vụ theo lịch và nhắc
@@ -49,7 +49,7 @@ K73 gom ba nguồn kích hoạt (A-50): sự kiện nghiệp vụ, **lịch qué
 4. Với mỗi quy tắc: kiểm cổng giờ rồi tìm ứng viên theo loại (R-14-05-8 đến R-14-05-11).
 5. Bỏ ứng viên đã có dòng nhật ký cùng khoá nhắc; với ứng viên còn lại ghi một EV-17 vào outbox của lõi [chờ A-55] mang `RuleId`, loại mốc, `TargetDate`, mã đối tượng, thời điểm.
 6. Cập nhật `NotificationScheduleState` của (`HotelId`, loại mốc): `LastScanAt`, số ứng viên, số EV-17 đã phát, `LastError`, `DaySkipSince`.
-7. Cùng lượt, KỂ CẢ khi bước 2 bỏ ba loại mốc: chạy tự thử lại thông báo `Failed` (F-14-04), gửi dòng đệm lô quá 24 giờ và các nhóm EV-20 ngoài lô (F-14-02), rồi che địa chỉ hết hạn lưu (F-14-04) ở cuối lượt để không làm trễ quét nhắc; không phụ thuộc ngày hệ thống.
+7. Cùng lượt, KỂ CẢ khi bước 2 bỏ ba loại mốc: chạy tự thử lại thông báo `Failed` (F-14-04), gửi dòng đệm lô quá 24 giờ và các nhóm EV-20 ngoài lô rồi xoá dòng đệm đã gửi và dòng đệm đã gộp quá 7 ngày (`NotificationBatchItem`, F-14-02 R-14-02-57, R-14-02-70, R-14-02-71), rồi che địa chỉ hết hạn lưu (F-14-04) ở cuối lượt để không làm trễ quét nhắc; không phụ thuộc ngày hệ thống.
 
 **Xử lý EV-17 — K73 (LF-M14-08)**
 1. MOD-14 nhận EV-17 do chính mình phát (không đồng bộ); `EventId` đã xử lý thì bỏ qua.
@@ -74,7 +74,7 @@ K73 gom ba nguồn kích hoạt (A-50): sự kiện nghiệp vụ, **lịch qué
 | R-14-05-1 | `NotificationScheduleState` có `HotelId` bắt buộc, không đổi sau khi tạo, và duy nhất cùng `TriggerCode`: mỗi (`HotelId`, `TriggerCode`) thuộc bốn loại mốc có đúng MỘT dòng, tạo ở lần quét đầu của khách sạn. Màn xem chỉ xử lý khách sạn đang mở; mã của khách sạn khác coi như không tìm thấy ("Dữ liệu không tồn tại"), kể cả khi gọi thẳng API. | BR-M14-001, BR-M14-069, A-10, INV-05 |
 | R-14-05-2 | Mọi giờ trong ngày theo UTC+7. So sánh theo ngày dùng ngày hệ thống D của khách sạn (đọc `TimeSystem`); so sánh giờ trong ngày dùng giờ đồng hồ t. Chức năng không đổi ngày hệ thống. | BR-M14-002, BR-M14-061, DC-01, GAP-24 |
 | R-14-05-3 | Tác vụ do bộ lập lịch của nền tảng chạy theo chu kỳ `ScanIntervalMinutes` của TỪNG khách sạn (CF-22, mặc định 15 phút, khoảng 5 đến 60; bộ lập lịch gọi đủ dày để mỗi khách sạn quét đúng chu kỳ của mình) và khi người dùng bấm `Chạy ngay`. Chỉ quét khách sạn đang Sử dụng. Mỗi khách sạn quét độc lập. Khách sạn chưa có dòng tham số thì dùng mặc định (CR-07). | BR-M14-060, CF-22, GAP-35, CR-07 |
-| R-14-05-4 | Cùng lượt chạy của bộ lập lịch, MOD-14 còn chạy tự thử lại thông báo Failed còn trong tuổi tối đa của chuỗi (F-14-04), gửi dòng đệm lô quá 24 giờ và các nhóm EV-20 ngoài lô (F-14-02), rồi che địa chỉ hết hạn lưu theo lô tối đa 1000 dòng (F-14-04) Ở CUỐI lượt. Các việc này chạy kể cả khi ba loại mốc theo ngày hệ thống bị bỏ và không phụ thuộc ngày hệ thống. | BR-M14-060, LF-M14-07 bước 7 |
+| R-14-05-4 | Cùng lượt chạy của bộ lập lịch, MOD-14 còn chạy tự thử lại thông báo Failed còn trong tuổi tối đa của chuỗi (F-14-04), gửi dòng đệm lô quá 24 giờ và các nhóm EV-20 ngoài lô (F-14-02 R-14-02-57, R-14-02-70), xoá thật dòng đệm đã gộp quá 7 ngày (`NotificationBatchItem`, F-14-02 R-14-02-71; SRS nêu hạn xoá nhưng không nêu bước chạy xoá nên đặt ở lượt này [AI đề xuất]), rồi che địa chỉ hết hạn lưu theo lô tối đa 1000 dòng (F-14-04) Ở CUỐI lượt. Các việc này chạy kể cả khi ba loại mốc theo ngày hệ thống bị bỏ và không phụ thuộc ngày hệ thống. | BR-M14-060, LF-M14-07 bước 7, BR-M14-082, Q-73 [AI đề xuất cho bước xoá dòng đệm] |
 | R-14-05-5 | Khách sạn chưa có ngày hệ thống thì bỏ ba loại mốc theo ngày hệ thống (`CHECKIN_REMINDER`, `CHECKOUT_REMINDER`, `BIRTHDAY_GREETING`) và ghi `LastError` "Khách sạn chưa có ngày hệ thống". Màn xem hiện cùng câu và khoá nút `Chạy ngay`. | BR-M14-061, AC-M14-064 |
 | R-14-05-6 | D nhỏ hơn ngày của đồng hồ (khách sạn chưa đóng ngày): bỏ lần quét của ba loại mốc theo ngày hệ thống, ghi `LastError` "Ngày hệ thống nhỏ hơn ngày đồng hồ: chưa đóng ngày" và đặt `DaySkipSince` (R-14-05-23); KHÔNG phát EV-17 của ba loại này cho tới khi D không còn nhỏ hơn ngày đồng hồ. | BR-M14-061, BR-M14-114 |
 | R-14-05-7 | `HOLD_UNTIL` KHÔNG thuộc quy tắc R-14-05-6: quét theo đồng hồ UTC+7 và `HoldUntil` của đơn, không đọc D, nên vẫn quét khi khách sạn chưa đóng ngày. | BR-M14-091, BR-M14-061 |
@@ -197,3 +197,4 @@ Sự kiện EV-17 phát và nhận qua outbox, inbox của lõi [chờ A-55]; ch
 - BR-M14-064 và BR-M14-091 nói đọc qua khung nhìn VW-21, VW-04: PMS chưa có khung nhìn, chức năng đọc trực tiếp `ReservationRoomCustomer`, `Reservation`, `ReservationRoom`; hình dạng truy vấn phân trang chốt ở GĐ 6.
 - Chưa có outbox và inbox của lõi (A-55) cho EV-17; chưa có bộ lập lịch của lõi (chu kỳ riêng từng khách sạn, `ScanIntervalMinutes`): chờ hình dạng ở lõi. Tên quyền và mã lỗi ở bảng Ngoại lệ là [AI đề xuất].
 - Quy tắc kiểm lúc lưu `ScanIntervalMinutes` và `LeadOffset` (hộp xác nhận, không chặn, BR-M14-103) thuộc F-14-02 và F-14-03; chức năng này chỉ ghi `LastError` lúc quét.
+- Đã sửa theo soát chéo (Q-73): thêm vào lượt chạy việc xoá dòng đệm `NotificationBatchItem` (đã gửi, và đã gộp quá 7 ngày) cùng nối tới F-14-02 R-14-02-57, R-14-02-70, R-14-02-71. SRS (BR-M14-082, OQ-M14-048) nêu hạn 7 ngày nhưng không nêu bước chạy nào xoá: đặt ở lượt chạy này là điều AI đề xuất, dev xác nhận.

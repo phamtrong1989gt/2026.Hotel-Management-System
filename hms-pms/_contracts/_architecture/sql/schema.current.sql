@@ -1036,7 +1036,7 @@ CREATE TABLE dbo.ReservationRoom (
     ReservationId                 int             NOT NULL, -- đơn cha; HotelId kế thừa của đơn (BR-M06-002)
     HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến, chép từ đơn lúc ghi (BR-M06-002); RoomTypeId và RoomId phải cùng HotelId (BR-M06-001): máy chủ kiểm
     RoomTypeId                    int             NOT NULL, -- loại phòng (MOD-02); đổi qua Đổi phòng (Checkin, F06) và M06-F04-CHANGE_ROOM_TYPE (Booked, BR-M06-052)
-    RoomId                        int             NULL,     -- phòng (MOD-02); trống tới khi xếp phòng; chỉ đổi qua gán phòng (Booked, F03) và Đổi phòng (Checkin, F06) (INV-06); PHẢI có trước Check-in (BR-M06-061)
+    RoomId                        int             NULL,     -- phòng (MOD-02); trống tới khi xếp phòng; chỉ đổi qua gán phòng (Booked, F03), Đổi phòng (Checkin, F06) và hai trường hợp đặt về trống: đổi loại phòng ở Sửa đơn (F04) và Hoàn tác Huỷ / NoShow khi phòng đã bị giữ (F15) (INV-06); PHẢI có trước Check-in (BR-M06-061)
     Status                        tinyint         NOT NULL CONSTRAINT DF_ReservationRoom_Status DEFAULT (1), -- EReservationRoomStatus: 0 NoShow, 1 Booked, 2 Cancel, 3 Checkin, 4 Checkout (BR-M06-003); phòng-đơn mới luôn là Booked; ◐ DEFAULT theo "mặc định 1" của F02
     RentalType                    tinyint         NOT NULL, -- ERentalType: 0 Day (theo ngày), 1 Hour (theo giờ); bằng RentalType của đơn (F04)
     CheckInTime                   datetime2       NOT NULL, -- ngày giờ nhận dự kiến (Booked: không nhỏ hơn ngày hệ thống khi đổi, BR-M06-048); dữ liệu cũ dùng làm giờ nhận thực khi ActualCheckInTime trống
@@ -1657,7 +1657,7 @@ CREATE UNIQUE NONCLUSTERED INDEX UX_ShiftSetting_HotelId ON dbo.ShiftSetting (Ho
 
 -- ShiftDayCut — Mốc đóng ngày hoặc mở lại ngày ghi vào ca đang mở: dòng ghi khi MOD-10 nhận sự kiện EV-10 (Đóng ngày) và EV-11 (Mở lại ngày) (MOD-10, F07; luồng 3 K36). CHỈ GHI THÊM: không sửa, không xoá (INV-01).
 -- Nguồn: doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md và 04_F07_kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md (bảng Trường dữ liệu); BR-M10-060, 061, 099, 105. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
--- Duy nhất: (HotelId, NightAuditLogId) và EventId (chống xử lý lặp một sự kiện, BR-M10-061) — cả hai là chỉ mục thường. Enum: ENightAuditAction dùng chung với nhật ký đóng ngày của MOD-11, chỉ nhận 0 Close, 1 Reopen (không nhận 2 SetDate).
+-- Duy nhất: (HotelId, NightAuditLogId) và EventId (chống xử lý lặp một sự kiện, BR-M10-061) — cả hai là chỉ mục DUY NHẤT (UX_ShiftDayCut_HotelId_NightAuditLogId, UX_ShiftDayCut_EventId). Enum: ENightAuditAction dùng chung với nhật ký đóng ngày của MOD-11, chỉ nhận 0 Close, 1 Reopen (không nhận 2 SetDate).
 -- Biến thể audit theo SRS: CHỈ CreatedDate; người thực hiện nằm ở CutByUserId (thay CreatedUser, cùng cách nhật ký đóng ngày dùng UserId); KHÔNG có UpdatedDate, UpdatedUser, Status. NightAuditLogId là mã dòng nhật ký đóng ngày do MOD-11 giữ (tham chiếu mềm, không khoá ngoại). BusinessDate và CutByUserId trống được khi phong bì thiếu (BR-M10-105).
 -- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-10): kiểu varchar(64) của EventId; CK_ShiftDayCut_Action, CK_ShiftDayCut_EventId; chỉ mục thường IX_ShiftDayCut_HotelId_CutAt.
 CREATE TABLE dbo.ShiftDayCut (
@@ -1904,7 +1904,7 @@ CREATE TABLE dbo.Complaint (
     DateSystem                    date            NULL,     -- ngày hệ thống lúc ghi khiếu nại (VW-01), hệ thống điền khi thêm, không đổi; trống khi khách sạn chưa có ngày hệ thống; công bố VW-16 (BR-M13-061)
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
-    UpdatedDate                   datetime2       NULL,     -- trống tới lần ghi đầu tiên sau khi tạo (BR-M13-009); bộ xử lý EV-24 chỉ đặt UpdatedDate, giữ UpdatedUser (OQ-M13-028)
+    UpdatedDate                   datetime2       NULL,     -- trống tới lần ghi đầu tiên sau khi tạo (BR-M13-009); bộ xử lý EV-24 chỉ đặt UpdatedDate, giữ UpdatedUser, và chỉ với khiếu nại CHƯA đóng — khiếu nại đã đóng giữ nguyên UpdatedDate (F-13-01 R-13-01-34, OQ-M13-028)
     UpdatedUser                   int             NULL,
     CONSTRAINT PK_Complaint PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_Complaint_Severity CHECK (Severity IN (0, 1, 2)),

@@ -115,7 +115,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Sửa tiền đầu ca: ca đã Closed hoặc PendingClose | ERR-STATE | "Trạng thái của ca đã thay đổi so với lúc bạn mở màn hình, vui lòng tải lại rồi làm lại."; lưu theo `RequestId`; tải lại màn |
 | Sửa tiền đầu ca: thiếu `EditReason` | EDIT_REASON_REQUIRED | "Vui lòng nhập lý do sửa tiền đầu ca.", khoá nút, không ghi |
 | Sửa tiền đầu ca: số mới bằng số hiện tại | NEW_EQUALS_OLD [AI đề xuất tên mã] | "Số mới phải khác số hiện tại.", không ghi `ShiftOpeningEdit` |
-| Sửa tiền đầu ca khi người dùng không có ca chưa đóng | NO_OPEN_SHIFT [AI đề xuất tên mã] | "Bạn chưa mở ca", không ghi |
+| Sửa tiền đầu ca khi người dùng không có ca chưa đóng | CA_CHUA_MO [AI đề xuất; đổi từ NO_OPEN_SHIFT theo C2, Q-73] | "Bạn chưa mở ca", không ghi |
 | Sửa tiền đầu ca của ca người khác (gọi thẳng API) | NOT_OWNER [AI đề xuất tên mã] | Từ chối ở máy chủ, không ghi |
 | Người dùng không có quyền `Shift/Open` hoặc `Shift/EditOpening` | FORBIDDEN [AI đề xuất] | Không dùng được nút; gọi thẳng API bị từ chối |
 | Lõi từ chối ghi nhật ký | LOG_FAILED [AI đề xuất tên mã] | Hoàn tác giao dịch; "Mở ca không thành công, chưa đổi gì. Thử lại hoặc báo quản lý." [AI đề xuất câu chữ] |
@@ -188,6 +188,7 @@ Mọi bảng chức năng này dùng đã có tệp ở `sql-table/`; chức nă
 | UI-10-01-9 | Không có Xuất / Nhập Excel (điểm chung C3) và không có nút Lịch sử ở M1 (nhật ký của ca xem ở danh sách ca F-10-05 và nhật ký lõi); không có màn xem riêng (M1 đã là màn xem, D11) | Thêm nút `Lịch sử` ở đầu M1 mở nhật ký của lõi cho ca hiện tại: tiện hơn nhưng không có trong SRS và thêm quyền xem nhật ký |
 
 ## Còn mở
+- Đã sửa theo soát chéo (Q-73): mã lỗi "chưa mở ca" ở Sửa tiền đầu ca là `CA_CHUA_MO` (C2; trước là `NO_OPEN_SHIFT`), khớp F-10-07 R-10-07-18 và F-10-08.
 - Giao diện: chờ dev duyệt (Q-67); chưa có nhãn `[dev duyệt …]`.
 - OQ-M10-045 (SRS) — `Shift.ShiftDefinitionId` bất biến sau Mở ca và danh sách ca / báo cáo bàn giao chưa hiện tên ca: mặc định của SRS là chưa làm (R-10-01-16); nếu dev muốn sửa ca đã chọn nhầm thì thêm lệnh sửa ca của ca đang mở cho chủ ca hoặc quản lý và cột Ca ở F-10-05, đổi tệp này trước khi sinh mã.
 - Q-66 (bảng đợt 4): `Shift`, `ShiftOpeningEdit`, `ShiftSetting`, `ShiftDefinition` mang nhiều điểm ◐ do AI đặt (mặc định của Q-66: chấp nhận như đã viết; dev chưa duyệt); chức năng này chỉ dựa vào các CHECK `CK_Shift_CreatedUser`, `CK_Shift_OpeningReason`, `CK_ShiftOpeningEdit_*` và hai chỉ mục duy nhất đã có ở tệp bảng. `CommandRequest` ở tệp bảng KHÔNG cần cột phụ cho Mở ca (cột phụ `ShiftId`, `CountedCash` chỉ cho lệnh Đóng ca, xem F-10-02).

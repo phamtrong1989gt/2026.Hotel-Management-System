@@ -112,7 +112,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 
 | Tình huống | Mã lỗi | Hành vi |
 |---|---|---|
-| Khách sạn chưa có ngày hệ thống | DAY_NOT_SET | "Khách sạn chưa có ngày hệ thống" thay cho lưới; khoá mọi nút ghi |
+| Khách sạn chưa có ngày hệ thống | NO_SYSTEM_DATE [AI đề xuất tên mã; đã đổi từ DAY_NOT_SET theo C1, Q-73] | "Khách sạn chưa có ngày hệ thống" thay cho lưới; khoá mọi nút ghi |
 | Truy vấn mang `RoomId`, `ReservationRoomId` hoặc `ReservationId` của khách sạn khác | HOTEL_MISMATCH | Từ chối ở máy chủ, không trả dữ liệu [AI đề xuất tên mã] |
 | Đọc dữ liệu lỗi hoặc quá thời gian | LOAD_FAILED | "Không tải được bảng phòng"; không hiện số sai; nút Thử lại; lần nạp tự động lỗi thì giữ dữ liệu cũ |
 | Gõ Tìm phòng không có phòng khớp | NO_MATCH | "Không có phòng khớp"; không mở nhóm nào |
