@@ -12,6 +12,9 @@ tables:
   - sql-table/TaxAndServiceCharge.sql | doc-ghi
   - sql-table/Warehouse.sql | doc-ghi
   - sql-table/TimeSystem.sql | ghi
+  - sql-table/NotificationTemplate.sql | ghi
+  - sql-table/NotificationRule.sql | ghi
+  - sql-table/Customer.sql | chi-doc
   - sql-table/Zone.sql | chi-doc
   - sql-table/Floor.sql | chi-doc
   - sql-table/RoomType.sql | chi-doc
@@ -22,7 +25,7 @@ tables:
   - sql-table/Product.sql | chi-doc
   - sql-table/HotelServiceBinding.sql | chi-doc
 enums: [EProcessLogAction, ETaxServiceChargeType]
-open: [Q-57, OQ-M02-005, OQ-M02-009, OQ-M02-027, OQ-M02-035, OQ-M02-037, OQ-M02-040, OQ-M02-054]
+open: [OQ-M02-005, OQ-M02-009, OQ-M02-027, OQ-M02-035, OQ-M02-037, OQ-M02-040, OQ-M02-054]
 ---
 
 # F-02-01 — Khách sạn
@@ -35,7 +38,7 @@ Quản lý danh sách khách sạn của công ty và thông tin chung của t�
 - **Chỉ khi thêm:** quản trị đã tạo đơn vị tương ứng ở SSO và SSO đã đồng bộ về `adm.Department` của PMS (đến 5 phút); đơn vị có mã khác rỗng và chưa gắn khách sạn nào (A-57, A-58 mục 5). PMS không ghi `adm.Department`.
 - Danh mục dùng chung của MOD-01 nên có sẵn (XF-01 bước 1) nhưng KHÔNG chặn việc tạo khách sạn.
 - Danh sách khách sạn là dữ liệu chung: không yêu cầu chọn khách sạn. Các tab 2 đến 7 của hộp thoại thuộc phạm vi theo khách sạn đang mở (client gửi `HotelId`, A-10).
-- Chưa có bảng của đợt sau (ngày hệ thống ở MOD-11, bộ mẫu thông báo ở MOD-14) và chưa có `EventOutbox` (A-55): xem mục Tác động bảng và Còn mở (Q-57).
+- Bảng của MOD-11 (`TimeSystem`) và MOD-14 (`NotificationTemplate`, `NotificationRule`) đã có (A-68, A-74); chưa có `EventOutbox` / `EventInbox` (A-55, chờ lõi): xem mục Tác động bảng.
 
 ## Luồng chính
 **Xem danh sách** (M02-F01-VIEW)
@@ -166,8 +169,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Zone`, `Floor`, `RoomType`, `Room`, `RoomBlock`, `ServiceType`, `Service`, `Product`, `Warehouse`, `HotelServiceBinding` | SELECT COUNT (qua DC-12) | `HotelId` — đếm tham chiếu để cảnh báo khi Ngừng sử dụng khách sạn |
 | `adm.Department` (lõi, đồng bộ từ SSO) | SELECT | `Id`, `Code`, `Name`, `Status` — chọn và kiểm đơn vị theo mã khi thêm hoặc đổi `Code`; PMS KHÔNG ghi. Bảng lõi, không nằm ở `sql-table/` nên không khai ở `tables:` |
 | `TimeSystem` (MOD-11) | INSERT do MOD-11 (F-11-01, K22) | MOD-11 tạo đúng một dòng khi nhận EV-18 đồng bộ, cùng giao dịch (R-02-01-33, F-11-01); bảng đã có ở `sql-table/` từ A-68 nên khai ở `tables:`; chống lặp theo `EventId` chờ `EventInbox` của lõi (A-55) |
-| Bộ mẫu và quy tắc thông báo chung (MOD-14) | INSERT do MOD-14 | [chờ đợt 2] — MOD-14 tạo phần còn thiếu khi nhận EV-18 không đồng bộ (Q-57) |
-| Hồ sơ khách và đối tác của MOD-03 (`HotelId` trỏ `Hotel.Id`) | SELECT COUNT (qua DC-12) | [chờ đợt 2] — tính vào cảnh báo Ngừng sử dụng, MOD-02 chỉ nhận kết quả của DC-12 |
+| `NotificationTemplate`, `NotificationRule` (MOD-14, bộ chung `HotelId` NULL) | INSERT do MOD-14 (F-14-01, F-14-02) | MOD-14 nạp phần còn thiếu khi nhận EV-18, chạy lại được, tìm theo `Code` và (`TriggerCode`, `Channel`), không sửa bản đã có, `CreatedUser` = 0; xử lý SAU commit nên lỗi KHÔNG chặn tạo khách sạn (khác `TimeSystem`); bảng đã có từ A-74; chờ outbox / inbox của lõi (A-55) |
+| Hồ sơ khách và đối tác của MOD-03 (`HotelId` trỏ `Hotel.Id`) | SELECT COUNT (qua DC-12) | `Customer`, `Partner` đã có (A-68) — tính vào cảnh báo Ngừng sử dụng, MOD-02 chỉ nhận kết quả của DC-12 |
 | `EventOutbox` (lõi) | INSERT do lõi | Phát EV-18 không đồng bộ qua outbox của lõi [chờ A-55]; PMS không tự dựng bảng này nên không khai ở `tables:` |
 | Nhật ký của lõi (`adm.Log`) | INSERT do lõi | Ghi cùng giao dịch cho mỗi thêm, sửa, Ngừng sử dụng, bật lại, đổi công tắc kết nối kênh bán |
 
@@ -264,7 +267,7 @@ Nhóm lớn nhất ở bố cục wide là Tham số vận hành (13 ô); cân c
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67); M1 đến M6 và mười ba điểm UI-02-01-1…13 ở trên.
-- **Q-57** — bảng của đợt sau: (dev chốt hướng mặc định 2026-11-21, A-67: chờ MOD-11 và MOD-14 cùng đợt 2, K77 không chạy khi chưa có ngày hệ thống; câu vẫn mở tới khi viết xong hai module đó) K77 phải tạo ngày hệ thống (MOD-11, `TimeSystem`) và bộ mẫu thông báo (MOD-14) cùng giao dịch, nhưng `sql-table` của hai module chưa viết nên `tables:` chưa có hai bảng đó (ghi `[chờ đợt 2]` ở Tác động bảng). Việc phát cần thêm: (1) `EventOutbox` chưa có (A-55) nên EV-18 không đồng bộ chỉ ghi nhận là việc phải làm; (2) khi sinh mã đợt 1 mà chưa có MOD-11, điểm EV-18 đồng bộ chưa có bên nhận — cần dev chọn K77 chạy không có ngày hệ thống (ngày bắt đầu bị bỏ) hay chờ MOD-11 cùng đợt; chưa chọn, nên `trang_thai: de-xuat`.
+- ~~**Q-57**~~ — **đã đóng 2026-11-21 (A-75)**: bảng của MOD-11 (A-68) và MOD-14 (A-74) đã có nên `tables:` khai `TimeSystem`, `NotificationTemplate`, `NotificationRule`; K77 vẫn chờ EV-18 có bên nhận đồng bộ (MOD-11, F-11-01) và bên nhận không đồng bộ (MOD-14); còn chờ `EventOutbox` / `EventInbox` của lõi (A-55).
 - **OQ-M02-005** (SRS) — `TaxRate`, `ServiceCharge`, `Percentage` là phần trăm; ba mức mặc định (Tax 8, Tax 10, ServiceCharge 5) do kế toán thuế xác nhận. Đang dùng: bộ ba mức theo dữ liệu khởi tạo của nguồn; thuế suất chỉ 0, 5, 8, 10 (D92).
 - **OQ-M02-009** (SRS) — cách tải `Logo`. Đang dùng: nút chọn ảnh PNG hoặc JPG, lưu đường dẫn; dung lượng do kiến trúc triển khai chọn.
 - **OQ-M02-027** (SRS) — khoảng giá trị của các tham số vận hành (trừ CF-29, CF-31, CF-32, CF-48, CF-49). Đang dùng: các khoảng và mặc định ở R-02-01-14, R-02-01-15, R-02-01-18; trần CF-16 là 9999 và CF-30 là 8760 giờ đã là điều của hợp đồng.

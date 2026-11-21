@@ -18,7 +18,7 @@
 
 | Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
 |---|---|---|---|---|---|
-| [F-02-01](F-02-01-khach-san.md) | Khách sạn | de-xuat | chua-sinh | 13 | Q-57, OQ-M02-005, OQ-M02-009, OQ-M02-027, OQ-M02-035, OQ-M02-037, OQ-M02-040, OQ-M02-054 |
+| [F-02-01](F-02-01-khach-san.md) | Khách sạn | de-xuat | chua-sinh | 16 | OQ-M02-005, OQ-M02-009, OQ-M02-027, OQ-M02-035, OQ-M02-037, OQ-M02-040, OQ-M02-054 |
 | [F-02-02](F-02-02-khu-vuc.md) | Khu vực | de-xuat | chua-sinh | 3 | OQ-M02-013, OQ-M02-051 |
 | [F-02-03](F-02-03-tang.md) | Tầng | de-xuat | chua-sinh | 3 | OQ-M02-028 |
 | [F-02-04](F-02-04-loai-phong.md) | Loại phòng | chot | chua-sinh | 2 | — |
@@ -112,6 +112,17 @@
 | [F-08-10](F-08-10-so-trang-folio-toi-da.md) | Số trang Folio tối đa | de-xuat | chua-sinh | 4 | Q-64, OQ-M08-074 |
 | [F-08-11](F-08-11-thu-cong-no-doi-tac.md) | Thu công nợ đối tác | de-xuat | chua-sinh | 10 | Q-64, OQ-M08-031 |
 
+## #9 `EInvoice` — 6 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-09-01](F-09-01-lap-hoa-don-nhap.md) | Lập hoá đơn nháp | de-xuat | chua-sinh | 24 | Q-70, OQ-M09-001, OQ-M09-002, OQ-M09-003, OQ-M09-011, OQ-M09-013, OQ-M09-014, OQ-M09-015, OQ-M09-019, OQ-M09-021, OQ-M09-022, OQ-M09-023, OQ-M09-026, OQ-M09-033, OQ-M09-034, OQ-M09-037, OQ-M09-039, OQ-M09-044, OQ-M09-055, OQ-M09-057, OQ-M09-060, OQ-M09-061, OQ-M09-063, OQ-M09-064 |
+| [F-09-02](F-09-02-ky-va-phat-hanh.md) | Ký và phát hành | de-xuat | chua-sinh | 19 | Q-70, OQ-M09-001, OQ-M09-002, OQ-M09-011, OQ-M09-018, OQ-M09-019, OQ-M09-036, OQ-M09-040, OQ-M09-041, OQ-M09-042, OQ-M09-043, OQ-M09-044, OQ-M09-045, OQ-M09-046, OQ-M09-047, OQ-M09-048, OQ-M09-049, OQ-M09-050, OQ-M09-051, OQ-M09-053, OQ-M09-054, OQ-M09-068 |
+| [F-09-03](F-09-03-dieu-chinh-thay-the-va-huy-hoa-don-da.md) | Điều chỉnh, thay thế và huỷ hoá đơn đã phát hành | de-xuat | chua-sinh | 23 | Q-70, OQ-M09-001, OQ-M09-003, OQ-M09-019, OQ-M09-027, OQ-M09-041, OQ-M09-042, OQ-M09-043, OQ-M09-050, OQ-M09-054 |
+| [F-09-04](F-09-04-cau-hinh-nha-cung-cap-va-thiet-lap.md) | Cấu hình nhà cung cấp và thiết lập | de-xuat | chua-sinh | 6 | Q-70, OQ-M09-001, OQ-M09-011, OQ-M09-019, OQ-M09-036, OQ-M09-044, OQ-M09-065, OQ-M09-069 |
+| [F-09-05](F-09-05-anh-xa-muc-thue.md) | Ánh xạ mức thuế | de-xuat | chua-sinh | 4 | Q-70, OQ-M09-003, OQ-M09-038 |
+| [F-09-06](F-09-06-tra-cuu-hoa-don-va-nhat-ky-nha-cung-cap.md) | Tra cứu hoá đơn và nhật ký nhà cung cấp | de-xuat | chua-sinh | 15 | Q-70, OQ-M09-001, OQ-M09-019, OQ-M09-020, OQ-M09-055, OQ-M09-056, OQ-M09-057, OQ-M09-058, OQ-M09-059, OQ-M09-068 |
+
 ## #10 `ShiftCash` — 9 chức năng
 
 | Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
@@ -157,3 +168,38 @@
 | [F-13-02](F-13-02-den-bu-bang-tien.md) | Đền bù bằng tiền | de-xuat | chua-sinh | 10 | OQ-M13-011, Q-67 |
 | [F-13-03](F-13-03-theo-doi-xu-ly.md) | Theo dõi xử lý | de-xuat | chua-sinh | 7 | OQ-M13-009, OQ-M13-025, Q-67 |
 | [F-13-04](F-13-04-danh-sach-va-tim-kiem-khieu-nai.md) | Danh sách và tìm kiếm khiếu nại | de-xuat | chua-sinh | 6 | OQ-M13-027, Q-67 |
+
+## #14 `Notification` — 6 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-14-01](F-14-01-mau-thong-bao.md) | Mẫu thông báo | de-xuat | chua-sinh | 4 | OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051, Q-57, Q-69, Q-70 |
+| [F-14-02](F-14-02-quy-tac-thong-bao.md) | Quy tắc thông báo | de-xuat | chua-sinh | 4 | OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-021, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-041, OQ-M14-050, Q-57, Q-69, Q-70 |
+| [F-14-03](F-14-03-cau-hinh-nha-cung-cap.md) | Cấu hình nhà cung cấp gửi thông báo | de-xuat | chua-sinh | 5 | OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-030, OQ-M14-031, OQ-M14-032, OQ-M14-045, Q-69, Q-70 |
+| [F-14-04](F-14-04-gui-thong-bao-va-nhat-ky-gui.md) | Gửi thông báo và nhật ký gửi | de-xuat | chua-sinh | 13 | Q-70, Q-05, OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-022, OQ-M14-035, OQ-M14-038 |
+| [F-14-05](F-14-05-tac-vu-theo-lich-va-nhac.md) | Tác vụ theo lịch và nhắc | de-xuat | chua-sinh | 10 | Q-70, OQ-M14-001, OQ-M14-021, OQ-M14-023, OQ-M14-030, OQ-M14-046 |
+| [F-14-06](F-14-06-canh-bao-van-hanh-noi-bo.md) | Cảnh báo vận hành nội bộ | de-xuat | chua-sinh | 12 | Q-70, OQ-M14-020, OQ-M14-025, OQ-M14-026, OQ-M14-027, OQ-M14-034, OQ-M14-039, OQ-M14-046 |
+
+## #15 `Reporting` — 19 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-15-01](F-15-01-cong-suat-phong-occupancy.md) | Công suất phòng (Occupancy) | de-xuat | chua-sinh | 10 | Q-70, OQ-M15-021, OQ-M15-045, OQ-M15-055, OQ-M15-059 |
+| [F-15-02](F-15-02-adr-gia-phong-binh-quan-thuc-thu.md) | ADR (giá phòng bình quân thực thu) | de-xuat | chua-sinh | 5 | Q-70, OQ-M15-021, OQ-M15-055, OQ-M15-056 |
+| [F-15-03](F-15-03-revpar-doanh-thu-tren-phong-kha-dung.md) | RevPAR (doanh thu trên phòng khả dụng) | de-xuat | chua-sinh | 11 | Q-70, OQ-M15-021, OQ-M15-055, OQ-M15-056 |
+| [F-15-04](F-15-04-doanh-thu-theo-nhom-dich-vu.md) | Doanh thu theo nhóm dịch vụ | de-xuat | chua-sinh | 7 | Q-70, OQ-M15-021, OQ-M15-053, OQ-M15-056 |
+| [F-15-05](F-15-05-so-cong-no-dang-mo-guest-ledger-tien-coc.md) | Sổ công nợ đang mở (Guest Ledger, tiền cọc nhận trước và City Ledger) | de-xuat | chua-sinh | 12 | Q-70, OQ-M15-021, OQ-M15-044, OQ-M15-048 |
+| [F-15-06](F-15-06-danh-sach-khach-den-va-di-arrival-va.md) | Danh sách khách đến và đi (Arrival, Departure) | de-xuat | chua-sinh | 10 | Q-70, OQ-M15-021, OQ-M15-033, OQ-M15-059 |
+| [F-15-07](F-15-07-bao-cao-nhanh-cuoi-ngay-cua-quan-ly.md) | Báo cáo nhanh cuối ngày của quản lý (Daily Flash) | de-xuat | chua-sinh | 12 | Q-70, OQ-M15-021, OQ-M15-033, OQ-M15-053, OQ-M15-055, OQ-M15-056 |
+| [F-15-08](F-15-08-bao-cao-night-audit.md) | Báo cáo Night Audit | de-xuat | chua-sinh | 13 | Q-70, OQ-M15-021, OQ-M15-026, OQ-M15-043, OQ-M15-052, OQ-M15-053, OQ-M15-055, OQ-M15-056 |
+| [F-15-09](F-15-09-ton-kho.md) | Báo cáo tồn kho | de-xuat | chua-sinh | 8 | Q-70, OQ-M15-021, OQ-M15-043 |
+| [F-15-10](F-15-10-dashboard-cua-quan-ly-khach-san.md) | Dashboard của quản lý khách sạn | de-xuat | chua-sinh | 11 | Q-70, OQ-M15-021, OQ-M15-055, OQ-M15-056 |
+| [F-15-11](F-15-11-doi-chieu-doanh-thu-va-hoa-don.md) | Đối chiếu doanh thu và hoá đơn | de-xuat | chua-sinh | 10 | Q-70, OQ-M15-017, OQ-M15-053, OQ-M15-056, OQ-M15-021 |
+| [F-15-12](F-15-12-bao-cao-kiem-soat-noi-bo.md) | Báo cáo kiểm soát nội bộ | de-xuat | chua-sinh | 6 | Q-70, OQ-M15-023, OQ-M15-056, OQ-M15-021 |
+| [F-15-13](F-15-13-doanh-thu-va-so-dem-theo-nhom-nguon-khach-va-doi-tac.md) | Doanh thu và số đêm theo nhóm nguồn khách và đối tác | de-xuat | chua-sinh | 7 | Q-70, OQ-M15-033, OQ-M15-056, OQ-M15-021 |
+| [F-15-14](F-15-14-khach-theo-quoc-tich-va-hang-khach.md) | Khách theo quốc tịch và hạng khách | de-xuat | chua-sinh | 6 | Q-70, OQ-M15-033, OQ-M15-021 |
+| [F-15-15](F-15-15-ty-le-huy-va-noshow.md) | Tỷ lệ huỷ và NoShow | de-xuat | chua-sinh | 8 | Q-70, OQ-M15-033, OQ-M15-059, OQ-M15-056, OQ-M15-021 |
+| [F-15-16](F-15-16-so-dem-luu-tru-trung-binh-va-so-khach.md) | Số đêm lưu trú trung bình và số khách | de-xuat | chua-sinh | 4 | Q-70, OQ-M15-021, OQ-M15-033 |
+| [F-15-17](F-15-17-danh-sach-dich-vu-su-dung.md) | Danh sách dịch vụ sử dụng | de-xuat | chua-sinh | 9 | Q-70, OQ-M15-021, OQ-M15-039, OQ-M15-043, OQ-M15-046, OQ-M15-053, OQ-M15-056 |
+| [F-15-18](F-15-18-bao-cao-thanh-toan-cua-khach.md) | Báo cáo thanh toán của khách | de-xuat | chua-sinh | 8 | Q-70, OQ-M15-021, OQ-M15-039, OQ-M15-046, OQ-M15-052, OQ-M15-056 |
+| [F-15-19](F-15-19-bao-cao-theo-don.md) | Báo cáo theo đơn | de-xuat | chua-sinh | 9 | Q-70, OQ-M15-021, OQ-M15-039, OQ-M15-051, OQ-M15-052 |

@@ -270,7 +270,7 @@ flowchart TB
 
 ### 2.5 Luồng 5 — Hoá đơn điện tử
 
-Chức năng: [F-09-01](features/F-09-01-lap-hoa-don-nhap.md) · [F-09-02](features/F-09-02-ky-va-phat-hanh.md) · [F-09-03](features/F-09-03-dieu-chinh-thay-the-va-huy-hoa-don-da-phat-hanh.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
+Chức năng: [F-09-01](features/F-09-01-lap-hoa-don-nhap.md) · [F-09-02](features/F-09-02-ky-va-phat-hanh.md) · [F-09-03](features/F-09-03-dieu-chinh-thay-the-va-huy-hoa-don-da.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
 
 ```mermaid
 flowchart TB
