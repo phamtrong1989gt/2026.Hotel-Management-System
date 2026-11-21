@@ -1,0 +1,25 @@
+<!-- guest-class.component.html — M1 «Danh sách hạng khách» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: guest-class.chipsLabel · guest-class.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs) — KHÔNG ô tìm nhanh riêng (UI-01-02-1). Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng (PRD §10 «Danh sách»). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="guest-class.emptyFiltered" actionLabel="guest-class.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="workspace_premium" title="guest-class.empty" actionLabel="guest-class.emptyAdd" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'workspace_premium'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="guest-class.chipsLabel" ariaKey="guest-class.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

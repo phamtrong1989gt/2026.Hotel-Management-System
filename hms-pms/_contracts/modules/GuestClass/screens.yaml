@@ -1,0 +1,90 @@
+# SCREEN SPEC — GuestClass (Hạng khách) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 (4 màn, đã [dev duyệt 2026-11-21] — mục Giao diện F-01-02, M1–M4) · prep-prompt.md "── MÀN HÌNH ──".
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (screens) + 2 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B18; KHÔNG business logic).
+
+module: GuestClass
+
+screenCount: 2
+
+uxBrief: "Danh mục dùng chung rất ít dòng, quản trị viên thỉnh thoảng sửa. Xoá hoặc ngừng sử dụng một hạng luôn kiểm tra trước xem có khách hàng đang dùng không."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách hạng khách ──────────────────────────────────────────────
+  # Cột: STT · Mã · Tên · Ghi chú (cắt, rê chuột xem đủ) · Nổi bật (dấu ✓) · Trạng thái (pill có viền) · Ngày tạo · Ngày sửa.
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Trạng thái — KHÔNG ô tìm nhanh riêng (UI-01-02-1, luật L4). Sắp mặc định Id giảm dần (BE). Phân trang 50 dòng (R-01-02-18).
+  # Nút trang: Thêm mới (từ form-dialog) + Lịch sử (lõi). Nút dòng: Sửa (bấm đúp cũng mở). KHÔNG Xuất / Nhập Excel, KHÔNG thao tác hàng loạt (UI-01-02-2).
+  - name: GuestClassList
+    type: list
+    ui: { goal: "Xem, tìm và mở sửa các hạng khách đang có.", emphasis: [code, name] }
+    filterRow: true
+    uses: [SearchPaged, Count]
+    columns:
+      - { field: code, cell: name, sticky: true, find: text }
+      - { field: name, cell: text, find: text }
+      - { field: note, cell: text }
+      - { field: isHighlighted, cell: boolIcon, width: 110 }
+      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [code, name, status]
+    rowActions: [edit]
+    bulkActions: []
+    statusChips: { field: status }
+
+  # ─── M2: Hộp thoại thêm / sửa (dialog-md, dùng chung thêm + sửa) ──────────
+  # Ô: Mã* · Tên* · Ghi chú (nhiều dòng) · Nổi bật (công tắc, tắt sẵn) · Trạng thái (công tắc, bật sẵn). Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa).
+  # 5 ô ⇒ gate C30 buộc ≥ 2 nhóm có tiêu đề: "Thông tin chính" + "Thiết lập" (hình phác M2 không có tiêu đề nhóm — DEVIATION D3).
+  - name: GuestClassForm
+    type: form-dialog
+    ui: { goal: "Thêm hạng khách mới hoặc sửa hạng đang chọn.", emphasis: [code, name] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: GuestClassDTO
+    command: GuestClassCommand
+    uses: [GetById, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        title: "Thông tin chính"
+        nodes:
+          - [ { field: code, control: text },
+              { field: name, control: text } ]
+          - { field: note, control: textarea, rows: 3 }
+      - kind: form
+        title: "Thiết lập"
+        nodes:
+          - [ { field: isHighlighted, control: toggle },
+              { field: status, control: toggle } ]
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
+# M3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong M2 ⇒ gọi CountReferences TRƯỚC; > 0 ⇒ báo "Không thể xoá vì đã có N bản ghi khác sử dụng", KHÔNG hiện hộp này;
+#    = 0 ⇒ hộp xác nhận, đồng ý ⇒ Delete (R-01-02-9; F-01-02 luồng Xoá).
+# M4 Cảnh báo ngừng sử dụng khi còn tham chiếu (confirm, dialog-md, Xác nhận / Từ chối): Lưu ở M2 với Status bật→tắt ⇒ CountReferences; > 0 ⇒ hộp này
+#    "Bản ghi đang được N bản ghi khác sử dụng" + số theo từng bảng; Xác nhận ⇒ Edit; Từ chối ⇒ không ghi, giữ M2 (R-01-02-8, BR-M01-039).
+# `trigger`: khung chỉ có row | page | bulk; cả hai hộp mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (DEVIATION D5).
+extraScreens:
+  - name: GuestClassDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: GuestClassCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: GuestClassDeactivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: GuestClassCommand
+    endpoint: { get: CountReferences, save: Edit }
+    stub: true
+
+supportActions: []

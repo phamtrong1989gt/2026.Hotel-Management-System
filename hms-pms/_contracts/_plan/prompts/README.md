@@ -6,7 +6,7 @@
 
 | # | Module (= thư mục spec = controller) | Loại | Luồng | Tệp | Điều kiện trước | Trạng thái |
 |---|---|---|---|---|---|---|
-| 1 | GuestClass | 📚 | ✅ | [`01-GuestClass.md`](01-GuestClass.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
+| 1 | GuestClass | 📚 | ✅ | [`01-GuestClass.md`](01-GuestClass.md) — **đã sinh 2026-11-21** | không · H2 | ✔ |
 | 2 | MeasureUnit | 📚 | ✅ | [`02-MeasureUnit.md`](02-MeasureUnit.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
 | 3 | BookingStatus | 📚 | ✅ | [`03-BookingStatus.md`](03-BookingStatus.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
 | 4 | AdvancedNote | 📚 | ◐ | `04-AdvancedNote.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H2 | ⬜ |

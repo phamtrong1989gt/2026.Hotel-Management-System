@@ -59,7 +59,7 @@ Module #6/48 · lớp L1 · loại 📚 · luồng ✅ (mọi chức năng đã 
 
 ## Quyền cần seed
 
-- Bộ sinh: `PaymentMethod/Index · Detail · Edit · Delete · Export` · `Import` — chức năng không cho sửa / xoá thì bỏ `Edit` / `Delete` (theo quy tắc `R-…`).
+- Bộ sinh: `PaymentMethod/Index · Detail · Edit · Delete` — KHÔNG `Export` / `Import` (UI-01-07-2: SRS không có xuất / nhập file; dev duyệt); chức năng không cho sửa / xoá thì bỏ `Edit` / `Delete` (theo quy tắc `R-…`).
 - Đăng ký ở SSO (`permission_registry: sso`): script khuôn `sso-register-functions.sql`, `@AppCode = hms` — dev tự chạy. Tên quyền theo `Controller/Action`; mã hành động SRS chỉ là cột truy vết (A-09).
 
 ## Cần kiểm

@@ -1,0 +1,92 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — GuestClass module                            (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## GuestClass (root)                       — single-entity, không con
+##
+## URL pattern (route = api/{module-lower}/{Entity}):
+##   L0:  /api/main/GuestClass/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — GuestClass
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list + form-dialog dual + hàng chip + 2 hộp xác nhận.
+## KHÔNG Export / ImportTemplate / Import / BatchDelete (listStandard.exclude — UI-01-02-2, dev duyệt 2026-11-21).
+
+baseRoute: api/main/GuestClass
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "GuestClassSearchPagedCommand"
+    response: List<GuestClassDTO>
+    note: "Mặc định PageSize 50, tối đa 100, sort Id giảm dần (R-01-02-18, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Trạng thái."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Không sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "GuestClassCountCommand"            # kế thừa GuestClassSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "GuestClassDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-02 luồng Sửa bước 1)."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateGuestClassCommand
+    response: "GuestClassDTO"
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name ⇒ lỗi dưới đúng ô (R-01-02-5). Ghi nhật ký cùng giao dịch (R-01-02-16)."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditGuestClassCommand
+    response: "GuestClassDTO"
+    note: "Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-02-6). Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-02-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "GuestClassDTO"
+    note: "Đếm Customer.GuestClassId (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-02-9, R-01-02-13). Không cascade."
+
+  # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 (đổi Status bật→tắt,
+  # R-01-02-8). Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Index hay Edit].
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<GuestClassReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với Status bật→tắt (M2→M4).
+      **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-01-02-8, R-01-02-9; máy chủ Delete vẫn tự đếm lại.
+      **Performance:** một COUNT trên Customer.GuestClassId (có IX_Customer_GuestClassId).
+      **Edge cases:** đếm toàn hệ thống, không lọc HotelId (danh mục dùng chung, BR-M01-015); chưa có bảng Customer ở CSDL ⇒ model/repository do module tạo (B2), bảng do MOD-03.
+      **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu khách.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# GuestClassDTO / MinGuestClassDTO mặc định luôn có. MinGuestClassDTO mang Id, Code, Name, IsHighlighted, Status cho categoryData (xem module.yaml notes.categoryData).
+dtoVariants:
+  GuestClassReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một hạng khách (hiện chỉ Customer) — cho M3 / M4"
+    fields: [TableName, Count]

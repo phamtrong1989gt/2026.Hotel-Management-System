@@ -18,7 +18,7 @@ Loại: 📚 danh mục (khớp bộ sinh baseline 01) · 🗂 nghiệp vụ CRU
 
 | # | Module (spec = controller) | Loại | Bảng sở hữu (số · cột lớn nhất) | CN | Key | Luồng | Phụ thuộc (phải ✔ trước) | Lớp | TT |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | **GuestClass** | 📚 | 1 (10 cột) | 1 | — | ✅ | — | L1 | ⬜ |
+| 1 | **GuestClass** | 📚 | 1 (10 cột) | 1 | — | ✅ | — | L1 | ✔ |
 | 2 | **MeasureUnit** (Unit) | 📚 | 1 (8 cột) | 1 | — | ✅ | — | L1 | ⬜ |
 | 3 | **BookingStatus** | 📚 | 1 (8 cột) | 1 | — | ✅ | — | L1 | ⬜ |
 | 4 | **AdvancedNote** | 📚 | 1 (9 cột) | 1 | — | ◐ (0/1 chốt) | — | L1 | ⬜ |
@@ -325,7 +325,7 @@ graph LR
 | S5 | ✔ Job nền ở tiến trình RIÊNG `App.Worker` (D-06): lập lịch thông báo F-14-05, nhắc khai báo quá hạn F-07-04, consumer outbox. Cần context riêng cài `I{AppPascal}DbContext`. |
 | S6 | ✘ Không áp dụng — PMS không có bản đồ / toạ độ (đã quét 127 chức năng và 86 bảng). |
 | S7 | **Làm rõ D-01:** CSDL phần mềm chứa nghiệp vụ + bản đồng bộ danh mục SSO (`adm.*`), join / cache được, KHÔNG ghi; vẫn cấm truy cập CSDL SSO / phần mềm khác. Chữ S7 trong prompt `plan-modules` đã sửa theo (`/pending` 2026-11-21, `_bmad/_pending/_done/2026-11-21_Chung_plan-modules-s7-cu-hon-bang-adm-dong-bo`). |
-| S8 | ✔ Từng module một, tuần tự (S8); module sau chỉ phụ thuộc module đã ✔. |
+| S8 | ✔ Từng module một; module sau chỉ phụ thuộc module đã ✔. **Nới theo D-10 (2026-11-21):** nhiều tab song song cho module KHÔNG phụ thuộc cứng nhau, tuần tự hoá tệp nối chung và build (mục 9.0b). |
 | S9 | ✔ Tên mang nội dung + chức năng; `Unit` → `MeasureUnit`, `Payment` → `PaymentMethod` (D-02; bảng giữ tên SRS). |
 | S10 | ✘ Không áp dụng nguyên văn — PMS không chia theo cấp mà theo chức năng; phân quyền bằng gán vai trò → controller (luồng phẳng, D12 / A-09), không `if (role)`. |
 | S11 | ✔ Viết mã trước, kiểm thử sau (hoãn `/test`); gate kiến trúc vẫn phải xanh. Điều nghi vấn ghi ở mục 10. |
@@ -376,6 +376,8 @@ Làm TRONG Main (S1), xong TRƯỚC L1 (trừ H3/H4 chỉ cần trước module 
 | D-07 | 2026-11-21 | **Ranh giới:** giữ `Reservation`, `Shift`, `EInvoice` mỗi cái 5 bảng (cảnh báo R34, không lỗi; chỉ tách khi gate đỏ) · 19 báo cáo MOD-15 gom 3 module (`RevenueReport` 7, `OperationsReport` 6, `GuestReport` 6) · `RoomPlan` và `Housekeeping` không có bảng, làm tay · `RoomBlock` tách khỏi `Room` (controller riêng theo tệp luồng) · `Hotel` giữ K77, F-02-14, F-02-15 (làm tay). | dev (theo mặc định) | ✅ |
 | D-08 | 2026-11-21 | **Chốt danh sách 48 module** như mục 2 (số theo loại mục 1; đối chiếu bảng mục 3, dư 0; key → module đủ 80). | dev | ✅ |
 | D-09 | 2026-11-21 | **Khuôn prompt v2 chặn việc sinh prompt — đã giải quyết.** Thử prompt `GuestClass` khuôn v2 cũ → `check-features` báo 7 lỗi vì khuôn giả định MỘT prompt = MỘT `module_no` của chức năng (PMS có 48 module trên 15 module SRS). `/pending` 2026-11-21 sửa khung (không phải PMS): khoá `plan_no` = số module kế hoạch = tiền tố tệp, `module_no` chỉ là nhóm chức năng; nhiều prompt được chung `module_no`; mỗi chức năng chỉ ở MỘT prompt; dự án cũ không đổi. Cùng prompt `GuestClass` + `plan_no: 1` + bảng `Customer` (chi-doc) → 0 lỗi. Đã sinh **10 prompt** cho module ✅ luồng. | AI (khung) · dev uỷ quyền "toàn quyền" | ✅ |
+| D-10 | 2026-11-21 | **Nới S8: chạy NHIỀU TAB Claude song song, mỗi tab MỘT module — chỉ cho module KHÔNG phụ thuộc cứng nhau.** Dev (2026-11-21): "có thể đồng thời thực hiện nhiều module danh mục không", "mỗi tab Claude chạy 1 module", và xác nhận chuỗi từ `/arch-init` (init SRS) trở đi làm được ở phần mềm vệ tinh (mở tab ở `hms-pms`; lệnh `/…` và 16 agent lấy từ `.claude` đã đồng bộ; `_bmad/…` → `../../0.Core/_bmad/…`, `scripts/…` → `../hms/scripts/…`). Điều kiện (mục 9.0b — AI đề xuất ◐): (1) chỉ song song các module có cột "Phụ thuộc" không trỏ nhau — hiện 8 module độc lập: #1 GuestClass, #2 MeasureUnit, #3 BookingStatus, #5 ComplaintCategory, #6 PaymentMethod, #10 RoomType, #13 ServiceType, #14 Warehouse; (2) bước phỏng vấn + spec song song tự do (mỗi module chỉ ghi vào thư mục của nó); (3) tệp nối chung (BE: `PmsModule.cs`, `IPmsDbContext.cs`, mapping profile, danh sách quyền ở dự án test; FE: `main.routes.ts`, i18n) CHỈ MỘT tab sửa tại một thời điểm; (4) `dotnet build` / `dotnet test` / `npm run check` chạy TUẦN TỰ (một tab một lúc — cùng cây làm việc thì cùng khoá DLL); (5) không tab nào commit (dev commit sau mỗi đợt). Chưa có công cụ khoá — QP-9. | dev (chỉ đạo) · AI (điều kiện ◐) | ✅ |
+| D-11 | 2026-11-21 | **`/gen-module 01` (GuestClass) chạy xong bằng chuỗi agent `pt-agent-*` ở phiên LÕI — thí điểm đạt.** Chuỗi: `dev-spec-writer` → `dev-backend` (+1 lượt sửa) → `gate-test-runner` + `gate-code-reviewer` (BE, độc lập) + `dev-frontend` → `gate-code-reviewer` (FE, độc lập) → điều phối tự rà 4c (`GuestClass/logs/4c-tu-ra.md`). Kết quả: spec lint sạch · BE build Release 0 lỗi / 0 cảnh báo · `App.Tests.PMS` 107 đạt / 0 đỏ (7 gate kiến trúc + bảng quyền R67) · r84 PASS · `entity-reuse-check` 2 ĐỦ · FE tsc / ngc sạch (bản sao — FE chưa `npm install`) · review BE: 0 chặn (2 nên sửa đã sửa) · review FE: 0 chặn, 1 chờ dev (cột Trạng thái icon hay pill — `decisions.md` #25). **Số đo (D-10):** tệp nối chung bộ sinh THẬT SỰ chạm — BE: `PmsModule.cs` (+8 using, registry, `AddRoutedRepository`/`AddRoleService`, `AddOperationalCategoryCache<GuestClass>`), `Persistence/IPmsDbContext.cs` (+2 `DbSet`), `Application/PmsMappingProfile.cs` (MỚI, dùng chung — module sau thêm khối), `Application/PmsCategoryRegistry.cs` (MỚI, 1 registry cho cả project), `README.md` của module, `App.Tests.PMS` (`AppSchemaRulesTests` + README + 7 gate dùng chung, `AppLogObjectIdRulesTests` Allow); FE: `features/main/main.routes.ts` (+10 dòng). Điểm kẹt khung: 11 mục `GAPS`/`DEVIATIONS` từ 3 agent → 4 `_pending` mới (cỡ trang · lỗi trùng không khoá ô · footer xoá · R27 concurrency), 1 mục trùng RD-90, còn lại là lỗi đầu vào / luật bắt buộc / nhiễu. **Còn lại cho coder:** build FE + xem bằng mắt M1–M4, chạy `scripts/sql/2026-11-21_sso-058_guest-class.sql` (SSO) + tạo bảng `dbo.GuestClass` / `dbo.Customer` (MOD-03) + chốt #25 và 6 quyết định nghiệp vụ ở `decisions.md`. | AI (thí điểm) · dev (uỷ quyền "toàn quyền") | ✅ |
 
 ## 9. Gói đầu vào từng module
 
@@ -388,6 +390,16 @@ Làm TRONG Main (S1), xong TRƯỚC L1 (trừ H3/H4 chỉ cần trước module 
 - **Điều kiện hoàn thành:** build 0 lỗi · `/review` + `/fe-review` · gate kiến trúc xanh (`check-features`, `check-flow-keys`) · script SQL đã đăng ký quyền được dev chạy · cập nhật `_session` của module.
 - **Không được làm:** sửa lõi (S1) · chạy song song module khác (S8) · đụng module khác · chạy SQL trên CSDL thật · build production FE từ phiên.
 - **Không có cột `DepartmentId`** trong 86 bảng (PMS dùng `HotelId`) nên không phải thêm truy vấn vào `{AppPascal}DepartmentUsage` — trừ `Hotel` (QP-6).
+
+
+### 9.0b Chạy nhiều tab song song (D-10)
+
+- **Mở tab:** thư mục `hms-pms` (phần mềm vệ tinh), gõ `/gen-module NN`. Lệnh và agent lấy từ `.claude` đã đồng bộ; `.claude/settings.json` đã cấp quyền lõi + dự án. Dịch đường dẫn: `_bmad/…` → `../../0.Core/_bmad/…` (công cụ `_bmad/tests/*` CHẠY Ở thư mục lõi), `scripts/…` → `../hms/scripts/…` (công cụ dự án chạy ở `../hms`).
+- **Chọn module song song:** chỉ những module mà cột "Phụ thuộc" (mục 2) không chứa nhau và `luong` ✅. Hiện: #1, #2, #3, #5, #6, #10, #13, #14. `RoomBlock` (#12) chờ Room (#11); `Product` (#16) chờ Service (#15).
+- **Song song tự do:** `/sql-interview` (bạn duyệt) · `/spec-prep` · `/analyst` · `/spec-lint` — mỗi module chỉ ghi vào `modules/<Tên>/`.
+- **MỘT tab một lúc (tuần tự hoá):** (a) tệp nối chung — BE: `PmsModule.cs`, `Persistence/IPmsDbContext.cs`, `Application/PmsMappingProfile.cs`, `Application/PmsCategoryRegistry.cs`, `README.md` của module, `PmsDepartmentUsage` (nếu chạm), ở `BE/Tests/App.Tests.PMS`: `Architecture/AppLogObjectIdRulesTests.cs` (Allow) + `AppSchemaRulesTests.cs` + `README.md`; FE: `main/main.routes.ts`, tệp i18n vi / en (đã đo ở GuestClass: chỉ `main.routes.ts`; i18n của module nằm trong thư mục module); (b) `dotnet build`, `dotnet test`, `npm run check:all`, `tsc`, `ngc`. Trước khi sửa một tệp nối chung hoặc chạy build, tab ghi dòng "đang sửa nối chung / đang build" vào `logs/gen-module.state.md` của module mình và NHÌN state của module khác; có tab đang giữ thì đợi. **Chưa có công cụ khoá tự động — QP-9.**
+- **Không tab nào commit / push.** Dev commit sau mỗi đợt (gom theo module để hoàn tác dễ).
+- **Điểm cần theo dõi ở đợt đầu:** tệp nối chung nào bộ sinh thật sự sửa; có tệp nào bị tab này đè của tab kia không; thời gian một module (số đo ghi vào chuẩn agent §11).
 
 ### 9.1 GuestClass
 
@@ -1075,6 +1087,7 @@ Làm TRONG Main (S1), xong TRƯỚC L1 (trừ H3/H4 chỉ cần trước module 
 | QP-6 | `Hotel` ↔ `adm.Department`: khi SSO vô hiệu một đơn vị đã có khách sạn thì chặn thế nào (cần `PmsDepartmentUsage` kiểm `Hotel`)? | không thêm (◐) | `Hotel` |
 | QP-7 | Cách đếm `BookingReference` (H5) chưa có trong lõi. | đếm trong giao dịch tạo đơn có khoá `TimeSystem`, chốt ở `/sql-interview` | `Reservation` |
 | QP-8 | Thư mục SRS `hms-pms/doc/` chưa được git theo dõi (repo công khai). | không đẩy trước khi dev quyết | — (trước khi push) |
+| QP-9 | Chạy nhiều tab song song (D-10) chưa có công cụ KHOÁ: tệp nối chung của `App.Modules.PMS` / FE và khoá build (`hms-pms/scripts/` chỉ có `sql/`; BDS từng có `gate-be.ps1` có khoá theo kho, nay không còn ở lõi). | quy ước thủ công ở 9.0b; xếp `_pending` `2026-11-21_Chung_nhieu-tab-song-song-thieu-khoa-build-va-tep-noi-chung` | an toàn khi > 2 tab song song |
 
 **Của kiến trúc (`Q-nn` ở `_architecture/_session/decisions.md`; mã xuất hiện ở `open:` của chức năng):**
 
@@ -1096,4 +1109,4 @@ Ngoài ra 272 mã OQ của SRS còn mở ở `open:` của các tệp chức nă
 
 1. **Điều kiện:** hạ tầng H2 (bảng nền tảng + `SeedLedger`) đã có trong CSDL; script cài đặt `_architecture/sql/schema.current.sql` chạy trên CSDL phần mềm (dev tự chạy, `@DryRun` trước).
 2. **Chạy:** `/gen-module 01` (prompt `prompts/01-GuestClass.md` đã sinh; khuôn v2 đã sửa bằng `plan_no`). `/gen-module` đọc prompt → `/sql-interview` (điểm duyệt duy nhất của dev) → `/spec-prep` → `/scaffold` → `/fe-developer` → `/review` + `/fe-review`.
-3. **Kế tiếp:** `GuestClass` xong ⇒ module ✅ khác không phụ thuộc module ◐ — `MeasureUnit` (#2), `BookingStatus` (#3), `ComplaintCategory` (#5), `PaymentMethod` (#6), `RoomType` (#10), `ServiceType` (#13), `Warehouse` (#14); `RoomBlock` (#12) và `Product` (#16) cần Room (#11) / Service (#15) trước (luồng ◐ — chốt luồng rồi sinh prompt).
+3. **Đã chạy 2026-11-21:** `/gen-module 01` xong — xem D-11. **Kế tiếp:** `GuestClass` xong ⇒ module ✅ khác không phụ thuộc module ◐ — `MeasureUnit` (#2), `BookingStatus` (#3), `ComplaintCategory` (#5), `PaymentMethod` (#6), `RoomType` (#10), `ServiceType` (#13), `Warehouse` (#14); `RoomBlock` (#12) và `Product` (#16) cần Room (#11) / Service (#15) trước (luồng ◐ — chốt luồng rồi sinh prompt).

@@ -1,0 +1,47 @@
+{
+  "guest-class": {
+    "title": "Guest class management",
+    "title-l": "Guest class list",
+    "modal-create": "Create guest class",
+    "modal-edit": "Update guest class",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "note": "Note",
+    "isHighlighted": "Highlighted",
+    "isHighlighted-label": "Highlighted (show a banner when opening an order / check-in)",
+    "isHighlightedTip": "Highlighted class",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "sectionCode": "Main information",
+    "sectionIsHighlighted": "Settings",
+    "codeFormat": "The code may only contain unaccented letters, digits, underscores and hyphens",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} guest classes",
+    "empty": "There are no guest classes yet",
+    "emptyFiltered": "No guest class matches the filter.",
+    "emptyAdd": "Add guest class",
+    "emptyClear": "Clear filter",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "refTable": {
+      "Customer": "Customers"
+    },
+    "confirm": {
+      "delete": {
+        "title": "Delete guest class",
+        "message": "Delete guest class '{{name}}'? This action cannot be undone."
+      },
+      "deactivate": {
+        "title": "Stop using this guest class?",
+        "summary": "This record is used by {{n}} other records",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search and edit the existing guest classes (Regular, VIP, VVIP…). A guest class is only a classification label and does not affect prices.\nSearch by code, name or status right in the column headers; double-click a row to edit it.\nA class marked «Highlighted» shows a banner when an order / check-in is opened.\nA class can only be deleted when no customer uses it; if customers still use it, switch it to Not in use instead."
+  }
+}

@@ -1,0 +1,68 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — GuestClass module                            (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## GuestClass (root, IAggregateRoot)      — single-entity, KHÔNG con (Customer chỉ để đếm tham chiếu, không thuộc aggregate)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — GuestClass (Hạng khách)
+## Nguồn: _architecture/sql-table/GuestClass.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-01-02 R-01-02-1…19
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: GuestClass
+  implements: IAggregateRoot
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # ── Business fields ──
+    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id (R-01-02-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
+    # pattern: nguồn nêu rõ tập ký tự — chữ không dấu, chữ số, `_`, `-` (R-01-02-1, BR-M01-048); trùng không phân biệt hoa thường theo collation (A-60).
+    - { name: Code, type: string, required: true, unique: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-02-1/3, BR-M01-001/002/005/047/048
+    - { name: Name, type: string, required: true, unique: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-01-02-2/4, BR-M01-003/004/005/047
+    - { name: Note, type: string, nullable: true, maxLength: 2000, sqlType: "nvarchar(2000)" }   # R-01-02-10, BR-M01-019
+    - { name: IsHighlighted, type: bool, default: false }   # cờ nổi bật — bit, công bố cho module khác (VW-10); MOD-01 chỉ lưu (R-01-02-12, BR-M01-021)
+    - { name: Status, type: bool, default: true }           # Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-01-02-7, BR-M01-009, A-60) ⇒ KHÔNG stateMachine
+
+    # ── Audit fields (R-01-02-15, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # Enums: không có — Status / IsHighlighted là bit thật (MS_Description không có cặp `n=Nhãn`)
+  enums: []
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # Tắt Xuất / Nhập Excel CÓ CHỦ Ý, dev duyệt 2026-11-21 (UI-01-02-2): SRS MOD-01 không có xuất / nhập file. `bulk` (thao tác hàng loạt) KHÔNG thuộc tập hợp lệ
+  # của exclude (chỉ {export, import} — spec-lint R83 LS3) ⇒ "không hàng loạt" thể hiện bằng KHÔNG khai BatchDelete + bulkActions: [] (DEVIATION D1).
+  listStandard:
+    exclude: [export, import]
+    reason: "SRS MOD-01 không có xuất / nhập file và không có thao tác hàng loạt (UI-01-02-2, dev duyệt 2026-11-21); tìm ở tiêu đề cột thay ô tìm nhanh (UI-01-02-1, luật L4)"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Trạng thái (UI-01-02-1); chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue).
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: Status }
+    defaultSort:
+      - { field: Id, direction: desc, order: 1 }    # R-01-02-18, BR-M01-040
+    sortableFields: [Id, Code, Name, IsHighlighted, Status, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"
+    dbTable: GuestClass
+    dbSchema: dbo
+    # KHÔNG export (listStandard.exclude) ⇒ không khối `export:`.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

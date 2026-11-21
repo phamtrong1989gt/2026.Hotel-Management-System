@@ -13,4 +13,14 @@ import { Routes } from '@angular/router';
 
 export const MAIN_ROUTES: Routes = [
   // (chưa có màn nghiệp vụ nào — /gen-module sẽ thêm khối ở đây)
+
+
+  // ── module 01 GuestClass ──
+  {
+    path: 'guest-class',   // = RouterLink của adm.RoleController GuestClass (script sso-058) — KHÔNG đổi
+    loadComponent: () => import('./guest-class/guest-class.component').then(c => c.GuestClassComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 01 ──
+
 ];

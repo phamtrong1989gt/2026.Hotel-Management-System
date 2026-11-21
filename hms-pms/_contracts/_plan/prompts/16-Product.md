@@ -76,7 +76,7 @@ Màn xem: không có — thông tin xem ngay trong lưới và các hộp thao t
 
 ## Quyền cần seed
 
-- Bộ sinh: `Product/Index · Detail · Edit · Delete · Export` — chức năng không cho sửa / xoá thì bỏ `Edit` / `Delete` (theo quy tắc `R-…`).
+- Bộ sinh: `Product/Index · Detail · Edit · Delete` — KHÔNG `Export` / `Import` (UI-02-11-5: SRS không có xuất / nhập file; dev duyệt); chức năng không cho sửa / xoá thì bỏ `Edit` / `Delete` (theo quy tắc `R-…`).
 - Đăng ký ở SSO (`permission_registry: sso`): script khuôn `sso-register-functions.sql`, `@AppCode = hms` — dev tự chạy. Tên quyền theo `Controller/Action`; mã hành động SRS chỉ là cột truy vết (A-09).
 
 ## Cần kiểm

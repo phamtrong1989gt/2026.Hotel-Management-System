@@ -32,6 +32,7 @@ BE code in the module's projects and its tests, per the command definitions.
 - Never commit, never push, never run SQL against a real database, never write secrets or personal data into logs or files (cite the key name and location only).
 - Other agents may be writing sibling files in parallel; touch only the files in your SCOPE. Where your file meets a sibling's, cite its code (e.g. `F-NN-MM`) instead of copying its rules.
 - Large files: feature and spec files can exceed 30K tokens and a plain read is truncated. Default to `grep -n "^| R-"` and ranged reads (offset/limit); read a whole file only when it is short. State in NOT VERIFIED what you did not read.
+- Framework gaps (standard section 15): when a requirement cannot be expressed in the framework vocabulary, do the nearest workaround INSIDE the framework and report it under GAPS as a hypothesis with what you checked. Never conclude "the framework cannot do it", never write to `_bmad/_pending`, never edit `_bmad/**`; the orchestrator verifies each gap and files it.
 
 ## Procedure
 Read and follow, as the single source of truth, the slash-command definition(s): `.claude/commands/developer.md`, `.claude/commands/method.md`, `.claude/commands/endpoint.md` (and any `_bmad/custom/prompts/*.prompt.md` they point to). Do not restate their content; apply them to the task envelope. Where a command says "ask the developer", return the question under QUESTIONS with a default instead (sub-agents cannot ask the user), and stop at the first blocking question.
@@ -43,6 +44,7 @@ STATUS: done | partial | blocked - <one-line reason>
 FILES: <path> - created|edited - <metrics e.g. R=34, UI=9, columns=12>
 CHECKS: <command> -> <exit code, error/warning counts>   (or "not run: <why>")
 DEVIATIONS: <id> | <source: BR/DC/A-nn> | <what differs> | <default applied> | <who decides>
+GAPS: <id> | <original requirement> | <where you looked: command or file:line> | <nearest in-framework workaround applied> | hypothesis
 ASSUMPTIONS: [AI-PROPOSED] <what you inferred>
 MISSING: [waiting: <tables / keys / inputs not yet available>]
 QUESTIONS: at most 5, each with a default
@@ -55,4 +57,4 @@ NOT VERIFIED: <what you did not check>
 - Re-running with the same envelope must be safe: update your own files in place, never duplicate rows or sections.
 
 ## Version
-1.0.1 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).
+1.0.2 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).

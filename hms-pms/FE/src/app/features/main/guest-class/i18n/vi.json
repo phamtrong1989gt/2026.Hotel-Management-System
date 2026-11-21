@@ -1,0 +1,47 @@
+{
+  "guest-class": {
+    "title": "Quản lý hạng khách",
+    "title-l": "Danh sách hạng khách",
+    "modal-create": "Thêm mới hạng khách",
+    "modal-edit": "Cập nhật hạng khách",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "note": "Ghi chú",
+    "isHighlighted": "Nổi bật",
+    "isHighlighted-label": "Nổi bật (hiện banner khi mở đơn / Check-in)",
+    "isHighlightedTip": "Hạng nổi bật",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "sectionCode": "Thông tin chính",
+    "sectionIsHighlighted": "Thiết lập",
+    "codeFormat": "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} hạng khách",
+    "empty": "Chưa có hạng khách",
+    "emptyFiltered": "Không có hạng khách nào khớp bộ lọc.",
+    "emptyAdd": "Thêm hạng khách",
+    "emptyClear": "Xóa bộ lọc",
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "refTable": {
+      "Customer": "Khách hàng"
+    },
+    "confirm": {
+      "delete": {
+        "title": "Xóa hạng khách",
+        "message": "Xóa hạng khách '{{name}}'? Hành động này không thể hoàn tác."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng hạng khách?",
+        "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm và mở sửa các hạng khách đang có (Thường, VIP, VVIP…). Hạng khách chỉ là nhãn phân loại, không ảnh hưởng giá.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nHạng bật «Nổi bật» sẽ hiện banner khi mở đơn / Check-in.\nChỉ xóa được hạng chưa có khách hàng nào dùng; nếu còn khách đang dùng, hãy chuyển hạng sang Không sử dụng."
+  }
+}

@@ -1,0 +1,399 @@
+---
+module: GuestClass
+modulePrefix: App
+dataContext: B
+version: 1
+bmad_artifact: PRD
+format_version: 1
+generated: 2026-11-21
+generator: /spec-prep
+status: reviewed
+---
+
+# PRD — GuestClass (Hạng khách)
+
+> Đầu vào: `prep-prompt.md` (dev chốt `/sql-interview` 2026-11-21) · chức năng `_architecture/features/F-01-02-hang-khach.md` (giao diện `[dev duyệt 2026-11-21]`, M1–M4) · DDL `_architecture/sql-table/GuestClass.sql`, `Customer.sql` · `_plan/prompts/01-GuestClass.md`.
+> `status: reviewed` vì dev đã nói "chốt" cho mọi điểm của prep-prompt; mọi điều AI suy thêm gắn `[AI-PROPOSED]`, điều nguồn chưa chốt gắn `[NEEDS CONFIRMATION: …]`.
+
+## 0. Executive Summary
+
+- **Mục đích module:** danh mục DÙNG CHUNG phân hạng khách (mặc định Thường, VIP, VVIP) để gán cho khách hàng; chỉ là nhãn CRM, không ảnh hưởng giá (R-01-02-11, BR-M01-020).
+- **Stakeholders:** Quản trị viên (sửa danh mục) · module Khách hàng MOD-03 (gán hạng, đếm tham chiếu) · module Đơn MOD-06 (đọc cờ nổi bật để hiện banner).
+- **Giá trị:** một nguồn hạng khách duy nhất cho mọi khách sạn; cờ nổi bật bật banner khi mở đơn / Check-in mà không phải cấu hình từng khách sạn (R-01-02-12).
+- **Độ phức tạp:** Simple (1 entity, 6 cột nghiệp vụ + 4 cột kiểm toán, không bảng con) — nhưng có một nghiệp vụ đặc biệt: đếm tham chiếu sang bảng `Customer` trước khi xoá / ngừng sử dụng.
+- **Rủi ro chính:** (1) hàm đếm tham chiếu (DC-12) chỉ biết `Customer.GuestClassId`; danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, `MODULES.md`) `[NEEDS CONFIRMATION: QP-5]`; (2) Code sửa được nhưng module khác tham chiếu theo Id (R-01-02-6) nên đổi Code không vỡ liên kết.
+- **Ngoài phạm vi:** Xuất / Nhập Excel, thao tác hàng loạt (UI-01-02-2, dev duyệt 2026-11-21); hiển thị banner nổi bật (thuộc MOD-06, R-01-02-12); giá theo hạng (R-01-02-11); công bố VW-10 bằng giao diện DI (xem §10).
+
+## 1. Mục đích
+
+Quản lý danh mục phân hạng khách (ví dụ Thường, VIP, VVIP). Quản trị viên thêm / sửa / xoá hạng; hạng bật cờ "Nổi bật" là điều kiện để module Đơn hiện banner nổi bật khi mở đơn hoặc Check-in. Danh mục dùng chung toàn hệ thống, KHÔNG có `HotelId` (BR-M01-015, A-10).
+
+## 2. Schema attributes (vocabulary)
+
+```yaml
+audit: standard            # CreatedDate, CreatedUser, UpdatedDate, UpdatedUser (R-01-02-15, A-59)
+naturalKey: (không dùng shorthand Code)   # luật mã khác vocabulary.naturalKey.Code → xem §10
+permission: standard       # Index / Edit / Delete; KHÔNG Export, KHÔNG Import (xem §7)
+volume: small              # vài bản ghi (≪ 5000) → categoryData sqlCache (§11)
+crud: standard             # + Count (hàng chip trạng thái) + CountReferences (đếm tham chiếu)
+```
+
+**Auto-extras** (từ `vocabulary.crud.autoExtras`): `GetByCode` KHÔNG sinh — nơi khác tham chiếu theo Id, không tra theo Code (R-01-02-6) `[AI-PROPOSED]`; `Edit{Entity}StatusCommand` KHÔNG sinh — `Status` là bit bật/tắt đi cùng form sửa, không phải enum (A-60).
+
+## 3. SQL DDL
+
+**Bảng sở hữu:** `GuestClass` · Nguồn DDL: `{app_contracts}/_architecture/sql-table/GuestClass.sql` (bản chép dưới đây chỉ để đọc — nguồn sự thật là tệp bảng, rules.md A3).
+
+```sql
+-- ────────────────────────────────────────────────────────────────────────────
+-- 1. GuestClass — Hạng khách (root, dùng chung, KHÔNG HotelId; BR-M01-015, A-10)
+-- ────────────────────────────────────────────────────────────────────────────
+CREATE TABLE dbo.GuestClass (
+    Id            int            IDENTITY(1,1) NOT NULL,
+    Code          nvarchar(50)   NOT NULL,
+    Name          nvarchar(200)  NOT NULL,
+    Note          nvarchar(2000) NULL,
+    IsHighlighted bit            NOT NULL CONSTRAINT DF_GuestClass_IsHighlighted DEFAULT (0),
+    Status        bit            NOT NULL CONSTRAINT DF_GuestClass_Status DEFAULT (1),
+    CreatedDate   datetime2      NOT NULL,
+    CreatedUser   int            NOT NULL,   -- 0 = Hệ thống (dữ liệu nạp), A-59
+    UpdatedDate   datetime2      NULL,
+    UpdatedUser   int            NULL,
+    CONSTRAINT PK_GuestClass PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_GuestClass_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
+    CONSTRAINT CK_GuestClass_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_Code ON dbo.GuestClass (Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_Name ON dbo.GuestClass (Name);
+-- Dữ liệu khởi tạo THUONG / VIP / VVIP: cuối tệp bảng (R-01-02-14, R-01-02-19) — nạp bằng script cài đặt, KHÔNG bởi module này.
+```
+
+> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ (R-01-02-3, R-01-02-4).
+
+### Bảng dùng chung (tự tạo nếu thiếu)
+
+| Entity | Vai trò | Nguồn DDL | Tạo | Dùng để |
+|---|---|---|---|---|
+| `Customer` | `(lookup, external)` — chỉ đọc, MOD-03 sở hữu | `{app_contracts}/_architecture/sql-table/Customer.sql` | model + repository (B2; hiện CHƯA có) | CHỈ đếm `Customer.GuestClassId` (R-01-02-13, DC-12). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
+| `ApplicationUser` | `(lookup, external)` Core | — | không (lõi) | cột kiểm toán `CreatedUser` / `UpdatedUser` — gắn tên qua dịch vụ ánh xạ người dùng của lõi. |
+
+## 4. Entity tree
+
+```
+GuestClass (root, IAggregateRoot)                 — no children (single-entity)
+└── (đọc) Customer@Main                           — lookup, external, chỉ đếm Customer.GuestClassId (không con, không cascade)
+```
+
+**Atomic API scopes:**
+- Create → INSERT `GuestClass` (+ nhật ký từng trường)
+- Edit → UPDATE `GuestClass` (+ nhật ký từng trường đã đổi); khi `Status` đổi true → false: xem 5.5 / 9.5
+- Delete → REJECT khi còn `Customer` tham chiếu (đếm), ngược lại DELETE thật một dòng; KHÔNG cascade, KHÔNG xoá mềm (R-01-02-9; `GuestClass` không có `IsDeleted`)
+
+## 5. Functions / Endpoints
+
+**Quick nav:** [SearchPaged](#51-searchpaged) · [Count](#52-count) · [GetById](#53-getbyid) · [Create](#54-create) · [Edit](#55-edit) · [Delete](#56-delete) · [CountReferences ⭐](#57-countreferences)
+
+---
+
+### 5.1 SearchPaged
+**`GET /api/main/GuestClass/SearchPaged`** · Permission: Index
+
+**Input fields:**
+| Field | Type | Required | Default | Note |
+|---|---|---|---|---|
+| PageIndex | int | no | 1 | 1-based |
+| PageSize | int | no | **50** (R-01-02-18, BR-M01-040) | tối đa **100** — xem 9.12 |
+| SortBy / SortType | string | no | `Id` / giảm dần | cho phép sắp theo: Id, Code, Name, IsHighlighted, Status, CreatedDate, UpdatedDate |
+| Code | string | no | — | tìm chứa (ô tìm ở tiêu đề cột Mã — UI-01-02-1) |
+| Name | string | no | — | tìm chứa (ô tìm ở tiêu đề cột Tên) |
+| Status | bool | no | — | lọc Sử dụng / Ngừng sử dụng (ô tìm ở cột Trạng thái + hàng chip, xem 5.2) |
+
+**Business behavior — Filter:**
+1. Tìm theo Mã (chứa chuỗi, không phân biệt hoa thường).
+2. Tìm theo Tên (chứa chuỗi, không phân biệt hoa thường).
+3. Lọc theo Trạng thái (một giá trị: Sử dụng hoặc Ngừng sử dụng; bỏ trống = Tất cả).
+4. KHÔNG có ô tìm nhanh riêng ngoài lưới (UI-01-02-1, luật L4).
+
+**Business behavior — Sort:** mặc định `Id` giảm dần (R-01-02-18); cột cho phép sắp như bảng trên; `SortBy` không hợp lệ ⇒ rơi về mặc định, không báo lỗi.
+
+**Outcomes:**
+- Trả danh sách phân trang kèm tổng số dòng và thông tin trang.
+- Cột hiển thị: Mã · Tên · Ghi chú · Nổi bật · Trạng thái · Ngày tạo · Ngày sửa (F-01-02, bảng Tác động bảng — SELECT).
+
+**Edge cases:** [9.12](#912-cỡ-trang-mặc-định-50-tối-đa-100)
+
+---
+
+### 5.2 Count
+**`GET /api/main/GuestClass/Count`** · Permission: Index
+
+**Why exist:** hàng chip trạng thái "Tất cả · Sử dụng · Không sử dụng" kèm số đếm ở đầu danh sách (M1) — số bản ghi theo từng giá trị Trạng thái.
+
+**Input fields:** cùng bộ lọc với SearchPaged, TRỪ cột Trạng thái (chính cột chip) và phân trang.
+
+**Business behavior:**
+1. Áp bộ lọc Mã / Tên đang có (nếu người dùng đã gõ ở tiêu đề cột).
+2. Đếm số bản ghi theo Sử dụng, Không sử dụng; "Tất cả" = tổng hai nhóm.
+
+**Outcomes:** trả hai số đếm (Sử dụng, Không sử dụng) + tổng.
+
+---
+
+### 5.3 GetById
+**`GET /api/main/GuestClass/GetById/{id}`** · Permission: Index
+
+**Input fields:** `id` (int, bắt buộc).
+
+**Business behavior:** nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa (F-01-02 — luồng Sửa bước 1).
+
+**Outcomes:**
+- Có bản ghi → trả đủ Mã, Tên, Ghi chú, Nổi bật, Trạng thái, các cột kiểm toán.
+- Không còn bản ghi → báo "Dữ liệu không tồn tại" (bảng Ngoại lệ của F-01-02).
+
+---
+
+### 5.4 Create
+**`POST /api/main/GuestClass/Create`** · Permission: Edit
+
+**Input fields:**
+| Field | Type | Required | Validation | Nguồn |
+|---|---|---|---|---|
+| Code | string | yes | bỏ khoảng trắng đầu / cuối rồi mới kiểm; ≤ 50; chỉ chữ không dấu, chữ số, `_`, `-`; duy nhất | R-01-02-1, BR-M01-001/047/048 |
+| Name | string | yes | bỏ khoảng trắng đầu / cuối; ≤ 200 (tính sau khi bỏ khoảng trắng); duy nhất | R-01-02-2, BR-M01-003/047 |
+| Note | string | no | ≤ 2000, nhiều dòng | R-01-02-10, BR-M01-019 |
+| IsHighlighted | bool | no | mặc định tắt | R-01-02-12, BR-M01-021 |
+| Status | bool | no | mặc định bật (Sử dụng) | R-01-02-7, BR-M01-009 |
+
+**Business behavior:**
+1. Bỏ khoảng trắng đầu / cuối của Mã và Tên, rồi kiểm bắt buộc, độ dài, tập ký tự của Mã (kiểm ở máy chủ, kể cả gọi thẳng API).
+2. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường.
+3. Điền ngày tạo / người tạo (người đang đăng nhập); người dùng không nhập (R-01-02-15).
+4. Ghi bản ghi; ghi nhật ký thao tác cùng giao dịch (R-01-02-16, A-67).
+5. Hộp thoại đóng và danh sách nạp lại (UI-01-02-3).
+
+**Outcomes:**
+- Hợp lệ → trả bản ghi đã lưu.
+- Mã / Tên rỗng → báo dưới đúng ô "Mã không được để trống" / "Tên không được để trống".
+- Vượt độ dài → "Mã tối đa 50 ký tự" / "Tên tối đa 200 ký tự".
+- Mã sai tập ký tự → "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối".
+- Mã trùng → "Mã đã tồn tại"; Tên trùng → "Tên đã tồn tại" (dưới đúng ô, không ghi — R-01-02-5).
+
+**Edge cases:** [9.1](#91-mã-hoặc-tên-trùng) · [9.3](#93-mã-hoặc-tên-rỗng--vượt-độ-dài--sai-tập-ký-tự)
+
+---
+
+### 5.5 Edit
+**`PUT /api/main/GuestClass/Edit`** · Permission: Edit
+
+**Input fields:** như Create + `Id` (bắt buộc). Không trường nào bị khoá sau khi tạo, kể cả Mã (R-01-02-6, BR-M01-008).
+
+**Business behavior:**
+1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại.
+2. Bỏ khoảng trắng đầu / cuối, kiểm như Create; kiểm trùng LOẠI TRỪ chính bản ghi đang sửa (R-01-02-5).
+3. Ghi người sửa / ngày sửa (R-01-02-15); ghi nhật ký MỘT dòng cho mỗi trường đổi (A-67).
+4. Việc cảnh báo khi `Status` đổi true → false là bước ĐẶT TRƯỚC khi gọi Lưu, ở giao diện (M4, xem 5.7 và [9.5](#95-ngừng-sử-dụng-khi-còn-tham-chiếu)): máy chủ Edit KHÔNG đòi cờ xác nhận `[AI-PROPOSED]`.
+5. Đóng hộp thoại, nạp lại danh sách.
+
+**Outcomes:**
+- Hợp lệ → trả bản ghi đã lưu.
+- Bản ghi không còn → "Dữ liệu không tồn tại".
+- Trùng / sai định dạng → như Create.
+
+**Edge cases:** [9.1](#91-mã-hoặc-tên-trùng) · [9.5](#95-ngừng-sử-dụng-khi-còn-tham-chiếu) · [9.7](#97-sửa-hoặc-xoá-bản-ghi-không-còn)
+
+---
+
+### 5.6 Delete
+**`DELETE /api/main/GuestClass/Delete/{id}`** · Permission: Delete
+
+**Input fields:** `id` (int, bắt buộc).
+
+**Business behavior:**
+1. Nạp bản ghi; không còn ⇒ báo không tồn tại.
+2. Đếm bản ghi `Customer` đang tham chiếu (DC-12, R-01-02-13).
+3. Đếm > 0 ⇒ CHẶN, giữ bản ghi; người dùng chỉ còn cách Ngừng sử dụng (R-01-02-9).
+4. Đếm = 0 ⇒ xoá THẬT một dòng (không xoá mềm), ghi nhật ký cùng giao dịch (R-01-02-16).
+5. Mã / Tên của bản ghi đã xoá thật được dùng lại (R-01-02-4).
+
+**Outcomes:**
+- Xoá được → trả bản ghi vừa xoá; đóng hộp thoại, nạp lại danh sách.
+- Còn tham chiếu → "Không thể xoá vì đã có N bản ghi khác sử dụng" (bảng Ngoại lệ của F-01-02).
+- Không còn → "Dữ liệu không tồn tại".
+
+**Edge cases:** [9.6](#96-xoá-khi-còn-tham-chiếu) · [9.7](#97-sửa-hoặc-xoá-bản-ghi-không-còn) · [9.10](#910-có-khách-gán-hạng-giữa-lúc-đếm-và-lúc-xoá)
+
+---
+
+### 5.7 CountReferences ⭐
+**`GET /api/main/GuestClass/CountReferences/{id}`** · Permission: Index `[AI-PROPOSED]` — xem QUESTION Q1
+
+**Why exist:** F-01-02 buộc giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: (a) Xoá — đếm trước, có tham chiếu thì chặn và KHÔNG hiện xác nhận xoá (luồng Xoá bước 1–3); (b) đổi Trạng thái bật → tắt rồi Lưu — đếm > 0 thì hiện cảnh báo M4 kèm số theo từng bảng, chỉ ghi khi người dùng xác nhận (R-01-02-8, BR-M01-039). Máy chủ Delete vẫn tự đếm lại (không tin giao diện).
+
+**Input fields:** `id` (int, bắt buộc).
+
+**Business behavior:**
+1. Đếm `Customer` có `GuestClassId` = id trên TOÀN hệ thống (danh mục dùng chung, không lọc theo khách sạn — BR-M01-015) `[AI-PROPOSED]`.
+2. Trả danh sách (tên bảng, số lượng) — hiện chỉ có `Customer`; thêm bảng tham chiếu khác về sau không đổi giao diện.
+
+**Outcomes:** trả danh sách tham chiếu và tổng số; tổng = 0 nghĩa là xoá / ngừng sử dụng không bị cản.
+
+**Performance:** một phép đếm có chỉ mục `IX_Customer_GuestClassId` (đã có trong DDL `Customer`).
+**Security:** chỉ đọc, không lộ dữ liệu khách — chỉ số đếm. **Edge cases:** [9.5](#95-ngừng-sử-dụng-khi-còn-tham-chiếu) · [9.6](#96-xoá-khi-còn-tham-chiếu)
+
+## 6. Validation rules
+
+| Field | Rules | Source |
+|---|---|---|
+| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất toàn hệ thống không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-02-1, R-01-02-3, R-01-02-6; BR-M01-001/002/005/008/047/048; DDL `CK_GuestClass_Code`, `UX_GuestClass_Code` |
+| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ 200 (đếm sau khi bỏ khoảng trắng) · duy nhất như Code | R-01-02-2, R-01-02-4; BR-M01-003/004/005/047; DDL `CK_GuestClass_Name`, `UX_GuestClass_Name` |
+| Note | tuỳ chọn · ≤ 2000 · nhiều dòng | R-01-02-10, BR-M01-019 |
+| IsHighlighted | bit · mặc định false | R-01-02-12, BR-M01-021; DDL `DF_GuestClass_IsHighlighted` |
+| Status | bit · mặc định true (Sử dụng) · phân loại bật / tắt, KHÔNG vòng đời | R-01-02-7, BR-M01-009; A-60; DDL `DF_GuestClass_Status` |
+| CreatedDate / CreatedUser | máy chủ điền khi tạo; dữ liệu nạp ghi `CreatedUser = 0` | R-01-02-15, A-59 |
+| UpdatedDate / UpdatedUser | để trống tới lần sửa đầu; máy chủ điền mỗi lần sửa | R-01-02-15 |
+| HotelId | KHÔNG có | R-01-02-17, BR-M01-015, A-10 |
+
+Câu báo lỗi: theo bảng "Ngoại lệ & mã lỗi" của F-01-02 (rỗng, vượt độ dài, sai tập ký tự, trùng, không còn, còn tham chiếu) — câu cụ thể ở 5.4 / 5.6. Mã lỗi kỹ thuật chốt ở GĐ 6; PRD này không đặt mã.
+
+## 7. Permission matrix
+
+Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M01-F02-VIEW/-ADD/-EDIT/-DELETE` của SRS chỉ là cột truy vết.
+
+| Endpoint | Permission |
+|---|---|
+| SearchPaged · Count · GetById · CountReferences | `[AuthorizePermission("Index")]` |
+| Create · Edit | `[AuthorizePermission("Edit")]` |
+| Delete | `[AuthorizePermission("Delete")]` |
+| Export · Import · BatchDelete | KHÔNG có (UI-01-02-2) |
+
+Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `GuestClass/Index`, `GuestClass/Detail`, `GuestClass/Edit`, `GuestClass/Delete` — theo `01-GuestClass.md` "Quyền cần seed". `Detail` được seed theo bộ mặc định nhưng KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) `[AI-PROPOSED]`.
+
+## 8. State machine
+
+_(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụng, không có chuyển trạng thái ràng buộc (A-60). Đổi bật → tắt chỉ kèm bước cảnh báo tham chiếu (9.5); đổi tắt → bật không điều kiện.
+
+## 9. Edge cases
+
+### 9.1 Mã hoặc Tên trùng
+- **Trigger:** thêm / sửa với Mã (hoặc Tên) đã có — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
+- **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_GuestClass_Code`, `UX_GuestClass_Name` bắt race condition.
+- **Handling:** Reject với message "Mã đã tồn tại" / "Tên đã tồn tại" dưới đúng ô; không ghi (R-01-02-5).
+- **Confidence:** ✅ Cert
+- **Why/Alternative considered:** Mã / Tên của bản ghi chỉ ngừng sử dụng KHÔNG được dùng lại; của bản ghi đã xoá thật thì được (R-01-02-4).
+
+### 9.2 Dùng lại Mã / Tên sau khi xoá
+- **Trigger:** tạo hạng mới trùng Mã / Tên với hạng đã xoá thật.
+- **Detection:** chỉ mục duy nhất chỉ xét các dòng còn tồn tại.
+- **Handling:** cho phép (R-01-02-4).
+- **Confidence:** ✅ Cert
+
+### 9.3 Mã hoặc Tên rỗng / vượt độ dài / sai tập ký tự
+- **Trigger:** chuỗi rỗng hoặc toàn khoảng trắng; Mã > 50 hoặc Tên > 200 ký tự (sau khi bỏ khoảng trắng); Mã có khoảng trắng giữa, dấu tiếng Việt hoặc ký tự khác `_` `-`; gọi thẳng API bỏ qua giao diện.
+- **Detection:** Validator-layer ở máy chủ + DB CHECK `CK_GuestClass_Code` / `CK_GuestClass_Name` làm lưới an toàn.
+- **Handling:** Reject với message dưới đúng ô: "Mã không được để trống" / "Tên không được để trống" · "Mã tối đa 50 ký tự" / "Tên tối đa 200 ký tự" · "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối".
+- **Confidence:** ✅ Cert
+
+### 9.4 Đổi Mã khi bản ghi khác đang tham chiếu
+- **Trigger:** sửa Mã của hạng đã gán cho khách.
+- **Detection:** không phát hiện — bản ghi khác lưu `GuestClassId`, không lưu Mã.
+- **Handling:** cho phép; liên kết không vỡ (R-01-02-6, BR-M01-008).
+- **Confidence:** ✅ Cert
+
+### 9.5 Ngừng sử dụng khi còn tham chiếu
+- **Trigger:** sửa, công tắc Trạng thái đổi từ bật sang tắt, bấm Lưu.
+- **Detection:** giao diện gọi đếm tham chiếu (5.7); tổng > 0.
+- **Handling:** hiện cảnh báo M4 "Bản ghi đang được N bản ghi khác sử dụng" kèm số theo từng bảng; Xác nhận ⇒ ghi; Từ chối ⇒ không ghi, giữ hộp thoại sửa (R-01-02-8, BR-M01-039). Tổng = 0 ⇒ ghi thẳng, không cảnh báo.
+- **Confidence:** ✅ Cert (nghiệp vụ) · ⚠️ Verify (máy chủ KHÔNG ép cờ xác nhận — chỉ giao diện chặn; xem 5.5 bước 4)
+- **Why/Alternative considered:** phương án ép cờ xác nhận ở máy chủ (an toàn hơn khi gọi thẳng API) cần thêm trường lệnh — nguồn không nêu, để dev quyết `[NEEDS CONFIRMATION: máy chủ có ép xác nhận khi ngừng sử dụng hạng còn tham chiếu không — mặc định KHÔNG]`.
+
+### 9.6 Xoá khi còn tham chiếu
+- **Trigger:** bấm Xoá trong hộp sửa, còn `Customer` trỏ tới hạng.
+- **Detection:** đếm tham chiếu trước khi hiện xác nhận (giao diện) và đếm lại ở máy chủ khi xoá.
+- **Handling:** Reject với message "Không thể xoá vì đã có N bản ghi khác sử dụng"; giữ bản ghi; người dùng có thể tắt công tắc Trạng thái thay vì xoá (R-01-02-9, BR-M01-011/012).
+- **Confidence:** ✅ Cert
+
+### 9.7 Sửa hoặc xoá bản ghi không còn
+- **Trigger:** hai quản trị viên thao tác cùng bản ghi; bản ghi đã bị xoá.
+- **Detection:** nạp theo Id không thấy.
+- **Handling:** Reject với message "Dữ liệu không tồn tại".
+- **Confidence:** ✅ Cert
+
+### 9.8 Dữ liệu khởi tạo THUONG / VIP / VVIP
+- **Trigger:** cài đặt lần đầu, hoặc nạp lại / nâng cấp.
+- **Detection:** script cài đặt tra `SeedLedger` (`CatalogTable` = `GuestClass`, `SeedKey` = Code, không phân biệt hoa thường).
+- **Handling:** dòng đã có trong `SeedLedger` thì bỏ qua (kể cả đã xoá / đã đổi Code / Name) và không ghi đè; dòng chưa có mà Name trùng bản ghi khác Code ⇒ bỏ qua, ghi "trùng tên" vào kết quả nạp, KHÔNG ghi `SeedLedger` (R-01-02-19, BR-M01-034/035/049, A-58, A-60). Ba dòng là bản ghi thường: sửa, ngừng, xoá được (R-01-02-14).
+- **Confidence:** ⚠️ Verify — mặc định của SRS, OQ-M01-014 còn mở; việc nạp nằm ở script cài đặt (`scripts/sql`), KHÔNG có endpoint trong module này.
+
+### 9.9 Hạng Ngừng sử dụng trong module khác
+- **Trigger:** ô chọn hạng khi TẠO MỚI khách / đơn ở module khác.
+- **Detection:** bản ghi `Status = false`.
+- **Handling:** bị ẩn khỏi ô chọn khi tạo mới; vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-02-7, BR-M01-010). Ô chọn của module khác nạp qua `categoryData` (§11) — bộ nhớ đệm giữ MỌI bản ghi kèm cờ `Status` để bên dùng tự lọc.
+- **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — cách lọc phía module dùng (không phải module này).
+
+### 9.10 Có khách gán hạng giữa lúc đếm và lúc xoá
+- **Trigger:** `Customer` mới trỏ tới hạng ngay sau lần đếm, trước khi xoá.
+- **Detection:** máy chủ đếm lại ngay trước khi xoá, trong cùng giao dịch xoá.
+- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.6. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
+- **Confidence:** ⚠️ Verify
+
+### 9.11 Đếm tham chiếu khi bảng Customer chưa có trong CSDL
+- **Trigger:** triển khai MOD-01 trước khi bảng `Customer` (MOD-03) được tạo.
+- **Detection:** bảng thiếu khi đếm.
+- **Handling:** theo luật B2, model + repository của `Customer` do module này tạo (chỉ đọc); bảng vật lý do script cài đặt của MOD-03. Thứ tự cài đặt: tạo bảng `Customer` trước khi bật Xoá / Ngừng sử dụng `[AI-PROPOSED]`.
+- **Confidence:** ⚠️ Verify
+
+### 9.12 Cỡ trang mặc định 50, tối đa 100
+- **Trigger:** mở danh sách; người dùng đổi số dòng / trang.
+- **Detection:** tham số PageSize ngoài 1…100.
+- **Handling:** mặc định 50 dòng; vượt 100 ⇒ cắt về 100 (R-01-02-18, BR-M01-040, F-01-02 luồng Xem).
+- **Confidence:** ⚠️ Verify — khung hiện mặc định 20 / trần 1000; không có khoá spec riêng cho cỡ trang (xem §10, DEVIATION D2).
+
+## 10. Notes
+
+- **Nguồn quy tắc:** `F-01-02-hang-khach.md` R-01-02-1…19 (dẫn BR-M01-xxx ở cột nguồn từng dòng §6 / §9).
+- **Code là khoá tự nhiên NHƯNG KHÔNG dùng shorthand `naturalKey: Code`:** vocabulary ép `^[a-z0-9-]+$` và `GetByCode`; luật thật của hạng khách khác (cho chữ HOA, `_`; không tra theo Code — R-01-02-1, R-01-02-6). Regex khai tay ở `model.yaml` (`pattern` + `patternMessage`) vì nguồn nêu rõ định dạng (BR-M01-048).
+- **Danh sách (list):** đầu trang: `Thêm mới` (chính), `Lịch sử` (nút lõi), trợ giúp; hàng chip trạng thái; lưới ≤ 8 cột; tìm ở TIÊU ĐỀ CỘT, không ô tìm nhanh (UI-01-02-1); trạng thái hiện bằng pill có viền; rỗng chưa có dữ liệu: "Chưa có hạng khách" + nút "Thêm hạng khách"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại" (F-01-02 mục Giao diện M1).
+- **`listStandard.exclude: [export, import]`** + lý do: SRS MOD-01 không có xuất / nhập file và không có thao tác hàng loạt (UI-01-02-2; dev duyệt 2026-11-21). Prep-prompt ghi `[export, import, bulk]` nhưng chỉ mục `bulk` KHÔNG thuộc tập hợp lệ của khung (`exclude ⊂ {export, import}`, spec-lint R83 LS3) ⇒ khai `[export, import]`, phần "không hàng loạt" thể hiện bằng việc KHÔNG khai `BatchDelete` và `bulkActions: []` (DEVIATION D1).
+- **Cỡ trang 50 / tối đa 100 (R-01-02-18):** khung chưa có khoá spec cho cỡ trang mặc định — ghi tại §5.1 + `module.yaml → notes`; dev FE/BE đặt khi sinh (DEVIATION D2).
+- **Công bố cho module khác (VW-10):** `IsHighlighted` + danh sách chọn sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-02-12, R-01-02-18). Khung chỉ cho `categoryData` (§11) làm "đường công bố" cho FE; giao diện DI `VW-10` giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng hay chỉ categoryData]` (DEVIATION D4).
+- **Hàm đếm tham chiếu DC-12:** hiện chỉ `Customer.GuestClassId` (R-01-02-13); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
+- **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá đều ghi cùng giao dịch (R-01-02-16).
+- **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng; dữ liệu nạp ghi `CreatedDate = giờ UTC + 7` theo tệp bảng.
+- **Quyền SSO & script SQL:** seed quyền (`GuestClass/Index · Detail · Edit · Delete`) và script nạp ba hạng khởi tạo là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`01-GuestClass.md`).
+- **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
+- **Hạng khách KHÔNG ảnh hưởng giá** (R-01-02-11); banner thuộc MOD-06 (R-01-02-12).
+
+## 11. CategoryData
+
+- **Enums:** _(không có)_ — `Status` và `IsHighlighted` là bit thật, không enum.
+- **sqlCache:** `GuestClasses` ← entity `GuestClass`, DTO `MinGuestClassDTO` (Id, Code, Name, IsHighlighted, Status `[AI-PROPOSED]` — để module khác lọc ô chọn và hiện banner), ước tính ≈ 10 dòng (< 5000 ⇒ được cache; `vocabulary.volume: small`). Sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-02-18) — khung chưa có `transform` cho `sqlCache` (conventions `sqlCacheDecisionRules`) ⇒ ghi chú cho `/developer`, không khai khoá lạ.
+- Mọi thao tác thêm / sửa / xoá làm mới bộ nhớ đệm danh mục (cơ chế lõi, R51).
+
+## 12. Screen inventory
+
+**4 màn** (đã `[dev duyệt 2026-11-21]`; chi tiết ở mục Giao diện của F-01-02). Feature dựng ở `features/main/guest-class` (route BE `api/main/GuestClass`).
+
+| Màn hình | Loại | Chức năng | API dùng | Quan hệ |
+|---|---|---|---|---|
+| `GuestClassList` (M1) | `list` | Danh sách phân trang 50 dòng; tìm ở tiêu đề cột (Mã, Tên, Trạng thái); hàng chip trạng thái (Tất cả · Sử dụng · Không sử dụng, kèm số đếm); sắp theo Id giảm dần; nút trang: `Thêm mới`, `Lịch sử`; nút dòng: `Sửa` (bấm đúp dòng cũng mở). **KHÔNG** Xuất Excel, Nhập Excel, thao tác hàng loạt (UI-01-02-2) | SearchPaged, Count | — |
+| `GuestClassForm` (M2) | `form-dialog` · dual · `md` | Thêm / sửa. Nhóm "Thông tin chính": Mã* (chữ, ≤ 50) · Tên* (chữ, ≤ 200) · Ghi chú (nhiều dòng, ≤ 2000). Nhóm "Thiết lập": Nổi bật (công tắc, tắt sẵn; nhãn "Nổi bật (hiện banner khi mở đơn / Check-in)" — UI-01-02-4) · Trạng thái (công tắc, bật sẵn). Nút: `Lưu` (chính), `Đóng`, `Xoá` (chỉ khi sửa) | GetById, Create, Edit, Delete | — |
+| `GuestClassDeleteConfirm` (M3) | `confirm` · `sm` | Xác nhận xoá — CHỈ hiện khi đếm tham chiếu = 0; còn tham chiếu thì hiện lỗi "Không thể xoá vì đã có N bản ghi khác sử dụng" thay cho hộp này | CountReferences, Delete | mở từ nút `Xoá` của M2 |
+| `GuestClassDeactivateConfirm` (M4) | `confirm` · `md` | Cảnh báo ngừng sử dụng khi còn tham chiếu: "Bản ghi đang được N bản ghi khác sử dụng" kèm số theo từng bảng; nút `Xác nhận` / `Từ chối`; Từ chối giữ hộp sửa | CountReferences, Edit | mở khi `Lưu` ở M2 với Trạng thái bật → tắt |
+
+**Bố cục form (bằng lời):** hai hàng — hàng 1: Mã, Tên (hai cột chia đều); hàng 2: Ghi chú (full, nhiều dòng) — nhóm "Thông tin chính". Nhóm "Thiết lập": Nổi bật, Trạng thái (hai công tắc). Form có đúng 5 ô ⇒ buộc ≥ 2 nhóm có tên theo luật SLS 3.4.0 / gate C30 (DEVIATION D3). `Lịch sử` ở M1 là nút lõi (popup nhật ký) — không khai.
+
+**Cột lưới M1:** STT · Mã (đậm, tìm) · Tên (tìm) · Ghi chú (cắt, rê chuột xem đủ) · Nổi bật (dấu ✓) · Trạng thái (pill có viền "Sử dụng" / "Ngừng sử dụng", tìm) · Ngày tạo · Ngày sửa.
+
+**Hàng chip trạng thái:** một cột chính = Trạng thái (bit sử dụng / không sử dụng) ⇒ chip CHỌN ĐƠN, kèm số đếm (5.2).
+
+**Danh sách (R83):** Excel mặc định "có" bị tắt tường minh — `exclude` kèm lý do ở §10.
+
+## 📋 Dev verify checklist
+
+- [x] Mục đích section đúng business intent? (dev đã chốt prep-prompt 2026-11-21)
+- [x] Vocabulary shorthand đúng? (audit standard · permission standard không Export · volume small)
+- [ ] Endpoint **CountReferences** (5.7): quyền Index hay Edit? Có cần máy chủ ép xác nhận khi ngừng sử dụng (9.5)?
+- [ ] Edge cases ⚠️ Verify: 9.5, 9.8, 9.9, 9.10, 9.11, 9.12
+- [ ] CategoryData: `MinGuestClassDTO` có Status + IsHighlighted; thứ tự Name tăng dần do bên dùng sắp?
+
+Đã `status: reviewed` (dev chốt 2026-11-21) → chạy `/analyst Module:GuestClass`.

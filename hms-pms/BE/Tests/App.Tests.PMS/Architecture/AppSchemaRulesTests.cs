@@ -14,13 +14,13 @@ public sealed class AppSchemaRulesTests
 
     /// <summary>
     /// Hàm làm gì: mọi <c>ToTable</c> của module PMS phải khai lược đồ <c>dbo</c> tường minh. Tham số: không. Trả về: không (xUnit). Tác dụng phụ: đọc mã nguồn dưới <c>src/Apps/PMS/BE/Modules</c>.
-    /// <para>KHÔNG đòi <c>mappings</c> không rỗng, vì PMS đang là khung trống (chưa có bảng). Khi có bảng nghiệp vụ đầu tiên, thêm lại dòng
-    /// <c>mappings.Should().NotBeEmpty(...)</c> để bộ quét trỏ nhầm thư mục thì gate đỏ chứ không xanh giả.</para>
+    /// <para>Đòi <c>mappings</c> KHÔNG rỗng từ khi PMS có bảng nghiệp vụ đầu tiên (<c>GuestClass</c>, <c>Customer</c> — 2026-11-21) để bộ quét trỏ nhầm thư mục thì gate đỏ chứ không xanh giả.</para>
     /// </summary>
     [Fact]
     public void BangCuaModuleUngDung_PhaiKhaiLuocDoTuongMinh()
     {
         var mappings = SchemaRulesTests.Mappings("App.Modules.", typeof(AppSchemaRulesTests).Assembly).ToList();
+        mappings.Should().NotBeEmpty("PMS đã có bảng nghiệp vụ — quét ra rỗng nghĩa là bộ quét trỏ nhầm thư mục (xanh giả)");
 
         var offenders = mappings
             .Where(x => x.Schema != AppSchema)
