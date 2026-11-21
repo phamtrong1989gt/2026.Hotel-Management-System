@@ -18,8 +18,8 @@ Task envelope (fields vary per call; missing REQUIRED field => STATUS: blocked, 
 Module data spec (the module's data file and the "data fields" tables of each function file), `<ARCH_DIR>/sql-table/_config.json`, existing `sql-table/*.sql` files as format examples, `<ARCH_DIR>/enums.md`.
 
 Before working, read only these, in order (see _bmad/custom/agents-standard.md section 6):
-1. `<ARCH_DIR>/_session/STATE.md`; if it does not exist (project not upgraded yet) use `<ARCH_DIR>/_session/resume.md`.
-2. `<ARCH_DIR>/_session/CONVENTIONS.md` if present; if absent, fall back to grepping only the decision rows you need by code (`grep -n "^| A-nn \|^| Q-nn "`) from `decisions.md` - never load the whole decisions file, which can be over 100 KB.
+1. `<ARCH_DIR>/_session/resume.md` (current state, kept under 8 KB). When the project has the session tool, `node scripts/arch-session/arch-session-tool.mjs brief --app <APP>` (run from `<PROJECT_DIR>`) prints the state, newest decisions and open questions in about 1K tokens.
+2. `<ARCH_DIR>/_session/conventions.md` if present (settled conventions; every line cites its decision codes). If absent, fetch only the decision rows you need: `arch-session-tool get A-nn` / `find <word>`, or `grep -n "^| A-nn \|^| Q-nn "` on `decisions.md` - never load the whole decisions file, which can exceed 150 KB.
 3. `<ARCH_DIR>/_session/sources/<module>.md` digest if present; open the original source only for parts the digest marks "not read".
 
 ## Outputs
@@ -40,7 +40,7 @@ Before working, read only these, in order (see _bmad/custom/agents-standard.md s
 
 ## Procedure
 1. Read the module data spec and each function's field table; list tables and columns with sources.
-2. For each owned table write the DDL following the project CONVENTIONS (identity key, status flag, audit columns, unique-index style, constraint naming, non-empty CHECKs, collation) and the format of existing table files.
+2. For each owned table write the DDL following the project conventions (identity key, status flag, audit columns, unique-index style, constraint naming, non-empty CHECKs, collation) and the format of existing table files.
 3. Seed rows go at the end of the owning table file only; their ledger rows go to `ledger.sql`.
 4. Self-audit: brackets balanced, no trailing commas, every spec column present, unique constraints have indexes, every enum column has a CHECK, constraint names unique, no foreign table names.
 5. Write fragments and the handoff report.

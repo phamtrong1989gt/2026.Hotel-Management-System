@@ -15,11 +15,11 @@ Find defects the writer agents cannot see in their own work: contradictions betw
 ## Inputs
 Task envelope (fields vary per call; missing REQUIRED field => STATUS: blocked, do not guess):
 `APP`, `MODULE`, `SCOPE` (exact files or ranges; numbers missing from a range are simply absent, never an error), `ARCH_DIR`, `PROJECT_DIR` (directory the project check tools run from), `REVIEW_CODE` (code of the developer-approval question of the UI sections; reviewers inspect UI sections only if `EXTRA` says `ASPECT: ui`), `LANG` (default `vi`), `EXTRA`.
-The files in SCOPE, the flow file, `sql-table/`, `enums.md`, the source specification, `<ARCH_DIR>/_session/CONVENTIONS.md`.
+The files in SCOPE, the flow file, `sql-table/`, `enums.md`, the source specification, `<ARCH_DIR>/_session/conventions.md`.
 
 Before working, read only these, in order (see _bmad/custom/agents-standard.md section 6):
-1. `<ARCH_DIR>/_session/STATE.md`; if it does not exist (project not upgraded yet) use `<ARCH_DIR>/_session/resume.md`.
-2. `<ARCH_DIR>/_session/CONVENTIONS.md` if present; if absent, fall back to grepping only the decision rows you need by code (`grep -n "^| A-nn \|^| Q-nn "`) from `decisions.md` - never load the whole decisions file, which can be over 100 KB.
+1. `<ARCH_DIR>/_session/resume.md` (current state, kept under 8 KB). When the project has the session tool, `node scripts/arch-session/arch-session-tool.mjs brief --app <APP>` (run from `<PROJECT_DIR>`) prints the state, newest decisions and open questions in about 1K tokens.
+2. `<ARCH_DIR>/_session/conventions.md` if present (settled conventions; every line cites its decision codes). If absent, fetch only the decision rows you need: `arch-session-tool get A-nn` / `find <word>`, or `grep -n "^| A-nn \|^| Q-nn "` on `decisions.md` - never load the whole decisions file, which can exceed 150 KB.
 3. `<ARCH_DIR>/_session/sources/<module>.md` digest if present; open the original source only for parts the digest marks "not read".
 
 ## Outputs

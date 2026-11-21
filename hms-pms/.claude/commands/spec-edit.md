@@ -1,5 +1,5 @@
 ---
-description: "Spec edit: mutate spec files (add/modify/remove endpoint) — interactive diff preview, industry-standard conversational editor"
+description: "Spec edit: mutate spec files (add/modify/remove endpoint) — interactive diff preview, industry-standard conversational editor. Bước con của /vibe."
 argument-hint: "<Module + Operation add|modify|remove + Target endpoint + per-op fields>"
 ---
 

@@ -17,7 +17,7 @@ Task envelope (fields vary per call; missing REQUIRED field => STATUS: blocked, 
 `APP`, `MODULE`, `SCOPE` (exact files or ranges; numbers missing from a range are simply absent, never an error), `ARCH_DIR`, `PROJECT_DIR` (directory the project check tools run from), `REVIEW_CODE` (code of the developer-approval question of the UI sections; reviewers inspect UI sections only if `EXTRA` says `ASPECT: ui`), `LANG` (default `vi`), `EXTRA`.
 Module name, the changed files, the open drift entry.
 
-Before working, load the module memory only as the wrapped command prescribes: `{app_contracts}/modules/<Module>/_session/` in the order resume -> context -> top of history -> open drift -> decisions awaiting; run `node _bmad/tests/module-session-check.mjs --module <Module>` and stop to report if it FAILS for edits made after the last check. Project architecture decisions (if relevant) via `<ARCH_DIR>/_session/CONVENTIONS.md` only, never the whole decisions file.
+Before working, load the module memory only as the wrapped command prescribes: `{app_contracts}/modules/<Module>/_session/` in the order resume -> context -> top of history -> open drift -> decisions awaiting; run `node _bmad/tests/module-session-check.mjs --module <Module>` and stop to report if it FAILS for edits made after the last check. Project architecture decisions (if relevant) via `<ARCH_DIR>/_session/conventions.md`, or fetch single rows with `arch-session-tool get A-nn` / `find <word>` - never the whole decisions file.
 
 ## Outputs
 Updated spec files and the closed drift entry, recorded with the module-session tool.

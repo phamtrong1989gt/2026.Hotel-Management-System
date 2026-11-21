@@ -66,12 +66,114 @@ function parseTables(list, errors, where, roles) {
  *  `uiProposal` (luật D8 — `warn` mặc định | `error` | `off`): mức báo khi chức năng có giao diện mà chưa có nhãn đề xuất / duyệt, hoặc prompt chưa có danh mục màn hình (D9). */
 function readConfig(archDir) {
   const p = path.join(archDir, 'sql-table', '_config.json');
-  const def = { routePrefix: 'api/main', uiProposal: 'warn' };
-  try { return { ...def, ...JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) }; } catch { return def; }
+  const def = { routePrefix: 'api/main', uiProposal: 'warn', featureChecks: { ...DEFAULT_FEATURE_CHECKS } };
+  try {
+    const user = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
+    return { ...def, ...user, featureChecks: { ...def.featureChecks, ...(user.featureChecks && typeof user.featureChecks === 'object' ? user.featureChecks : {}) } };
+  } catch { return def; }
+}
+
+// ───── phép kiểm NHẤT QUÁN giữa tệp chức năng và các tệp khác (C1–C4; UNRELEASED 2026-11-21, _pending check-features-khong-bat-loi-nhat-quan)
+// Chỉ CẢNH BÁO (không đổi mã thoát) để dự án đang chạy không đỏ. Bật mặc định; tắt từng phép ở `sql-table/_config.json` → `featureChecks`: {"C1":"off", …}.
+//   C1 bảng dùng mà chưa khai : bảng có tệp `sql-table/` được nhắc ở cột "Bảng" của mục "Tác động bảng" mà không có ở `tables:` (dòng mang nhãn `[chờ …]` để C3 xử lý)
+//   C2 bảng khai mà không nhắc: mỗi dòng `tables:` phải được nhắc ở mục "Tác động bảng"
+//   C3 nhãn chờ đã cũ          : dòng có nhãn chờ đợt / "chưa có tệp ở sql-table" mà nhắc một bảng ĐÃ có tệp (nhãn khớp `waitIgnore`, mặc định `[chờ A-nn]` hạ tầng lõi, được bỏ qua)
+//   C4 cột không có trong DDL  : tên cột (PascalCase, trong dấu `) ở cột "Cột" của một dòng SELECT/INSERT/UPDATE/DELETE phải có trong `sql-table/<Bảng>.sql` (heuristic: phần sau " — ", nội dung trong ngoặc và dòng có "(tính ra)" được bỏ qua)
+const DEFAULT_FEATURE_CHECKS = { C1: 'warn', C2: 'warn', C3: 'warn', C4: 'warn', waitIgnore: ['\\[chờ A-\\d+'] };
+const WAIT_RE = /\[chờ đợt[^\]]*\]|chờ đợt \d|chưa có tệp ở `?sql-table\/?`?|đợt sau chưa có tệp/i;
+const SQL_VERB_RE = /^(SELECT|INSERT|UPDATE|DELETE|MERGE|UPSERT|TRUNCATE)\b/i;
+const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** Các bảng có tệp ở sql-table/ (tên tệp bỏ `.sql`; bỏ tệp bắt đầu bằng `_`). */
+function listSqlTables(archDir) {
+  const d = path.join(archDir, 'sql-table');
+  return new Set(fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.sql') && !f.startsWith('_')).map((f) => f.slice(0, -4)) : []);
+}
+// Tập từ định danh trong DDL của một bảng (đã bỏ chú thích dòng và chú thích khối) — tra có cột hay không.
+const ddlWordCache = new Map();
+function ddlWords(archDir, table) {
+  const key = path.join(archDir, table);
+  if (ddlWordCache.has(key)) return ddlWordCache.get(key);
+  let words = null;
+  try {
+    const t = norm(fs.readFileSync(path.join(archDir, 'sql-table', `${table}.sql`), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--.*$/gm, ' ');
+    words = new Set(t.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []);
+  } catch { words = null; }
+  ddlWordCache.set(key, words);
+  return words;
+}
+/** Các dòng bảng của mục "Tác động bảng": { table (token đầu cột Bảng có tệp), tokens (mọi định danh ở cột Bảng), op, cols, raw }. */
+function impactRows(impact) {
+  const out = [];
+  for (const line of impact.split('\n')) {
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+    if (cells.length < 2 || /^:?-{2,}/.test(cells[0]) || /^Bảng$/i.test(cells[0])) continue;
+    const tokens = [...cells[0].matchAll(/`([^`]+)`/g)].map((m) => m[1].replace(/^dbo\./i, '')).filter((x) => IDENT_RE.test(x));
+    out.push({ tokens, op: cells[1] ?? '', cols: cells.slice(2).join('|'), raw: line });
+  }
+  return out;
+}
+
+function consistencyChecks(where, fm, body, tables, ctx) {
+  const { cfg, archDir, sqlTables, warns } = ctx;
+  const fc = cfg.featureChecks;
+  const exempt = (fc.exempt && fc.exempt[fm.id]) || [];     // miễn trừ có chủ đích theo chức năng, ghi lý do ở decisions của dự án
+  const on = (k) => (fc[k] ?? 'warn') !== 'off' && !exempt.includes(k);
+  const declared = new Set(tables.map((t) => path.basename(t.path, '.sql')));
+  const impact = section(body, 'Tác động bảng') ?? '';
+  const rows = impactRows(impact);
+  const waitIgnore = (Array.isArray(fc.waitIgnore) ? fc.waitIgnore : DEFAULT_FEATURE_CHECKS.waitIgnore).map((s) => { try { return new RegExp(s); } catch { return null; } }).filter(Boolean);
+  const hasWait = (s) => WAIT_RE.test(s) && !waitIgnore.some((re) => re.test(s));
+
+  if (on('C1')) {
+    const seen = new Set();
+    const flag = (tk, where2) => { if (sqlTables.has(tk) && !declared.has(tk) && !seen.has(tk)) { seen.add(tk); warns.push(`${where}: [C1] bảng ${tk} có tệp sql-table/${tk}.sql và được dùng ${where2} nhưng không khai ở tables:`); } };
+    for (const r of rows) {
+      if (hasWait(r.raw)) continue;                       // dòng mang nhãn chờ: C3 xử lý
+      if (!SQL_VERB_RE.test(r.op)) continue;              // "Không đụng" / "Do lõi" / "—": nhắc tới bảng nhưng không dùng
+      for (const tk of r.tokens) flag(tk, `ở "Tác động bảng" (${r.op.split(/\s/)[0]})`);
+    }
+  }
+  if (on('C2')) {
+    for (const name of declared) if (!new RegExp(`(^|[^A-Za-z0-9_])${name}([^A-Za-z0-9_]|$)`).test(impact)) warns.push(`${where}: [C2] bảng ${name} khai ở tables: nhưng mục "Tác động bảng" không nhắc tới`);
+  }
+  if (on('C3')) {
+    const lines = body.split('\n');
+    lines.forEach((l, i) => {
+      if (!hasWait(l)) return;
+      const names = [...new Set([...l.matchAll(/`([^`]+)`/g)].map((m) => m[1].replace(/^dbo\./i, '')).filter((x) => IDENT_RE.test(x) && sqlTables.has(x)))];
+      if (names.length) warns.push(`${where}: [C3] dòng thân ${i + 1} mang nhãn chờ nhưng bảng ${names.join(', ')} ĐÃ có tệp ở sql-table/ — bỏ nhãn chờ`);
+    });
+  }
+  if (on('C4')) {
+    const seen = new Set();
+    for (const r of rows) {
+      const tbs = r.tokens.filter((t) => sqlTables.has(t));
+      if (!tbs.length || !SQL_VERB_RE.test(r.op)) continue;
+      const wordSets = tbs.map((t) => ddlWords(archDir, t)).filter(Boolean);
+      if (!wordSets.length) continue;
+      // Chỉ xét phần LIỆT KÊ CỘT: trước " — ", bỏ nội dung trong ngoặc, tách theo ";" rồi ","; mỗi mục phải CHỈ là một tên trong dấu ` (câu văn có tên cột không tính).
+      const head = r.cols.split(/\s[—–]\s/)[0].replace(/\([^)]*\)/g, ' ');
+      for (const seg of head.split(';')) {
+        if (/tính ra|không lưu/i.test(seg)) continue;     // cột tính ra khi đọc, không lưu
+        for (const part of seg.split(',')) {
+          const m = /^\s*`([A-Z][A-Za-z0-9]*)`\s*\.?\s*$/.exec(part);
+          if (!m) continue;
+          const col = m[1], key = tbs.join('+') + '.' + col;
+          if (wordSets.some((w) => w.has(col)) || seen.has(key)) continue;
+          seen.add(key);
+          warns.push(`${where}: [C4] "Tác động bảng" nhắc cột ${col} của ${tbs.join(' / ')} nhưng sql-table/${tbs[0]}.sql không có cột này (cột tính ra khi đọc ⇒ ghi "tính ra" ở dòng đó)`);
+        }
+      }
+    }
+  }
 }
 
 export function check(archDir, promptsDir) {
   const cfg = readConfig(archDir);
+  ddlWordCache.clear();
+  const sqlTables = listSqlTables(archDir);
   const errors = [];
   const warns = [];
   const featDir = path.join(archDir, 'features');
@@ -113,6 +215,7 @@ export function check(archDir, promptsDir) {
     }
     if (tables.length === 0 && fm.trang_thai !== 'hoan') warns.push(`${where}: không khai bảng nào`);
     for (const e of fm.enums ?? []) if (!enumNames.has(e)) errors.push(`${where}: enum "${e}" không có trong enums.md`);
+    consistencyChecks(where, fm, body, tables, { cfg, archDir, sqlTables, warns });
 
     const hs = headings(body);
     if (JSON.stringify(hs) !== JSON.stringify(FEATURE_SECTIONS)) errors.push(`${where}: các mục thân tệp phải ĐÚNG thứ tự [${FEATURE_SECTIONS.join(' · ')}]; đang có [${hs.join(' · ')}]`);
@@ -354,6 +457,81 @@ function selftest(archDir, promptsDir) {
     if (!hit) ok = false;
     fs.writeFileSync(q2, orig);
   }
+  // ───── C1–C4 (nhất quán, CHỈ CẢNH BÁO): phá ⇒ cảnh báo đúng nhãn; ca thuận ⇒ không tăng; tắt / miễn trừ bằng featureChecks ⇒ không báo
+  const cfgPath = path.join(a, 'sql-table', '_config.json');
+  const sqlNames = listSqlTables(a);
+  const parseF = (f) => { const t = readF(f); const pf = parseFrontMatter(t); return { fm: pf.fm, body: pf.body }; };
+  const declaredOf = (fm) => (fm.tables ?? []).map((x) => path.basename(x.split('|')[0].trim(), '.sql'));
+  const warnCase = (label, file, mutate, tag, needle, o = {}) => {
+    if (!file) { console.log(`  ? bỏ qua "${label}" — dự án chưa có tệp chức năng phù hợp`); return; }
+    const expectHit = o.expectHit !== false;
+    const orig = fs.readFileSync(file, 'utf8');
+    const baseCfg = fs.existsSync(cfgPath) ? fs.readFileSync(cfgPath, 'utf8') : null;
+    const count = () => check(a, p).warns.filter((w) => w.includes(`[${tag}]`));
+    const before = count().length;
+    const mut = mutate(norm(orig));
+    if (mut === norm(orig)) { console.log(`  ✗ "${label}": phép phá không đổi gì (mẫu không khớp) — selftest vô hiệu`); ok = false; return; }
+    fs.writeFileSync(file, mut);
+    if (o.cfg) {
+      let j = {};
+      try { j = JSON.parse((baseCfg ?? '{}').replace(/^﻿/, '')); } catch { j = {}; }
+      const fcBase = j.featureChecks ?? {};
+      j.featureChecks = { ...fcBase, ...o.cfg, exempt: { ...(fcBase.exempt ?? {}), ...(o.cfg.exempt ?? {}) } };   // gộp, không ghi đè miễn trừ sẵn có của dự án
+      fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+      fs.writeFileSync(cfgPath, JSON.stringify(j, null, 2));
+    }
+    const r = check(a, p);
+    const after = r.warns.filter((w) => w.includes(`[${tag}]`));
+    const hit = after.length > before && (!needle || after.some((w) => w.includes(needle)));
+    const good = expectHit ? hit : after.length <= before;
+    const verdict = expectHit ? (hit ? 'bắt được' : 'KHÔNG bắt được') : (good ? 'không báo (đúng)' : 'VẪN báo?!');
+    console.log(`  ${good ? '✓' : '✗'} ${label} → ${verdict} (cảnh báo ${tag}: ${before} → ${after.length}; lỗi ${r.errors.length})`);
+    if (!good || r.errors.length) ok = false;
+    fs.writeFileSync(file, orig);
+    if (o.cfg) { if (baseCfg === null) fs.rmSync(cfgPath, { force: true }); else fs.writeFileSync(cfgPath, baseCfg); }
+  };
+  // chọn tệp / dòng phù hợp trong CHÍNH dự án đang kiểm (không nhắc tên riêng)
+  let c1 = null, c4 = null;
+  for (const f of ff) {
+    const { fm, body } = parseF(f);
+    const dec = declaredOf(fm);
+    for (const r of impactRows(section(body, 'Tác động bảng') ?? '')) {
+      if (!SQL_VERB_RE.test(r.op) || WAIT_RE.test(r.raw)) continue;
+      const tk = r.tokens.find((t) => sqlNames.has(t) && dec.includes(t));
+      if (tk && !c1) c1 = { f, id: fm.id, tk };
+      const words = tk ? ddlWords(a, tk) : null;
+      if (words && !c4) {
+        const head = r.cols.split(/\s[—–]\s/)[0].replace(/\([^)]*\)/g, ' ');
+        for (const seg of head.split(';')) for (const part of seg.split(',')) {
+          const m = /^\s*`([A-Z][A-Za-z0-9]*)`\s*\.?\s*$/.exec(part);
+          if (m && words.has(m[1]) && !c4) c4 = { f, col: m[1], row: r.raw };
+        }
+      }
+    }
+    if (c1 && c4) break;
+  }
+  warnCase('C1 bảng dùng mà bỏ khỏi tables:', c1 && path.join(featDir, c1.f), (t) => t.replace(new RegExp(`^  - sql-table/${c1.tk}\\.sql \\|.*\\n`, 'm'), ''), 'C1', c1 && c1.tk);
+  warnCase('C1 miễn trừ featureChecks.exempt ⇒ không báo', c1 && path.join(featDir, c1.f), (t) => t.replace(new RegExp(`^  - sql-table/${c1.tk}\\.sql \\|.*\\n`, 'm'), ''), 'C1', null, { expectHit: false, cfg: c1 ? { exempt: { [c1.id]: ['C1'] } } : null });
+  // C2: khai thêm một bảng có tệp mà "Tác động bảng" không nhắc
+  let c2 = null;
+  for (const f of ff) {
+    if (!/^tables:\n/m.test(readF(f))) continue;          // cần dạng khối "tables:" + các dòng "  - …" (không phải "tables: []")
+    const { fm, body } = parseF(f);
+    const imp = section(body, 'Tác động bảng') ?? '';
+    const z = [...sqlNames].find((n) => !declaredOf(fm).includes(n) && !new RegExp(`(^|[^A-Za-z0-9_])${n}([^A-Za-z0-9_]|$)`).test(imp));
+    if (z) { c2 = { f, z }; break; }
+  }
+  warnCase('C2 khai bảng mà "Tác động bảng" không nhắc', c2 && path.join(featDir, c2.f), (t) => t.replace(/^tables:\n/m, `tables:\n  - sql-table/${c2.z}.sql | chi-doc\n`), 'C2', c2 && c2.z);
+  // C3: nhãn chờ đợt cạnh một bảng ĐÃ có tệp; nhãn [chờ A-nn] của hạ tầng lõi thì bỏ qua; tắt được bằng featureChecks.C3
+  const t3 = declaredOf(parseF(withTables).fm).find((n) => sqlNames.has(n));
+  const addLine = (line) => (t) => t.replace(/\n## Giao diện/, `\n${line}\n\n## Giao diện`);
+  warnCase('C3 nhãn "[chờ đợt]" mà bảng đã có tệp', t3 ? f1 : null, addLine(`Bảng \`${t3}\` [chờ đợt 9] chưa có tệp ở \`sql-table/\`.`), 'C3', t3);
+  warnCase('C3 nhãn [chờ A-55] hạ tầng lõi ⇒ không báo', t3 ? f1 : null, addLine(`Bảng \`${t3}\` [chờ A-55] chờ outbox của lõi.`), 'C3', null, { expectHit: false });
+  warnCase('C3 tắt bằng featureChecks.C3 = off ⇒ không báo', t3 ? f1 : null, addLine(`Bảng \`${t3}\` [chờ đợt 9] chưa có tệp ở \`sql-table/\`.`), 'C3', null, { expectHit: false, cfg: { C3: 'off' } });
+  // C4: đổi tên một cột trong dòng "Tác động bảng" thành tên không có trong DDL; ghi "tính ra" ở cùng đoạn ⇒ không báo
+  const bad = (suffix) => (t) => t.replace(c4.row, c4.row.replace(`\`${c4.col}\``, `\`ZzKhongCoCot\`${suffix}`));
+  warnCase('C4 cột không có trong DDL', c4 && path.join(featDir, c4.f), bad(''), 'C4', 'ZzKhongCoCot');
+  warnCase('C4 đoạn ghi "tính ra" ⇒ không báo', c4 && path.join(featDir, c4.f), bad(', tính ra khi đọc'), 'C4', null, { expectHit: false });
   fs.rmSync(tmp, { recursive: true, force: true });
   return ok;
 }
