@@ -55,4 +55,4 @@ NOT VERIFIED: <what you did not check>
 - Re-running with the same envelope must be safe: update your own files in place, never duplicate rows or sections.
 
 ## Version
-1.0.3 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).
+1.0.4 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).

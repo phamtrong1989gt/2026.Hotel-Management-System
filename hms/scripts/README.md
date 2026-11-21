@@ -15,8 +15,9 @@ Biến môi trường tuỳ chọn: `PTCORE_PROJECT_ROOT` (phải trỏ đúng d
 | `node scripts/config-sync.mjs [--sync [--dry]] [--json]` | Kiểm các tệp `appsettings.*.json` dùng chung giữa SSO và các phần mềm so với bản mẫu của lõi (luật «phần mềm mới không được thiếu cấu hình» R1–R6); `--sync` chép bản mẫu và sinh tệp khung còn thiếu (không ghi đè). | 0 không lỗi đỏ · 1 còn mục đỏ |
 | `node scripts/sync-claude-dirs.mjs [--write [--prune]] [--group]` | Kiểm / chép `.claude` (lệnh `/…` + hook) và `CLAUDE.md` từ lõi sang dự án và từng repo phần mềm. Mặc định chỉ kiểm. Dự án, lõi và các repo phần mềm phải cùng một ổ đĩa (đường dẫn trong tệp luôn tương đối). | 0 khớp / đã ghi · 1 lệch hoặc lỗi môi trường |
 | `node scripts/fe-node-modules.mjs [--link]` | Canh phụ thuộc của mọi FE phải giống hệt nhau (để dùng chung một bản `node_modules` cài ở lõi); `--link` tạo liên kết `FE/node_modules` cho FE chưa có. Không chạy npm, không xoá gì. | 0 giống hệt · 1 lệch (hoặc `--link` thất bại) · 2 không ở bố cục tách |
+| `node scripts/tab-lock.mjs acquire\|release\|beat\|status\|run …` | Khoá nhẹ cho NHIỀU tab Claude cùng một repo phần mềm (mỗi tab một module độc lập): khoá TỆP nối chung (`--file`) và khoá build (`run --name build -- dotnet test …`). Người sau đợi (`--wait`) hoặc nhận BẬN kèm tên người giữ; khoá chết (tiến trình bị giết / hết hạn) tự dọn. Trạng thái ở thư mục tạm của máy, không vào git. | 0 đạt · 2 sai tham số · 3 BẬN · 4 không phải người giữ · (run) mã của lệnh con |
 
-Mỗi công cụ trên có `--selftest` (dựng kho giả trong thư mục tạm, ca thuận + ca phá; mỗi ca phá phải đỏ): `check-apps`, `check-ports`, `sync-claude-dirs`, `fe-node-modules`, `lib/apps.mjs`, `lib/mini-yaml.mjs`. Mã thoát 0 = mọi ca đúng kỳ vọng.
+Mỗi công cụ trên có `--selftest` (dựng kho giả trong thư mục tạm, ca thuận + ca phá; mỗi ca phá phải đỏ): `check-apps`, `check-ports`, `sync-claude-dirs`, `fe-node-modules`, `tab-lock`, `lib/apps.mjs`, `lib/mini-yaml.mjs`. Mã thoát 0 = mọi ca đúng kỳ vọng.
 
 ## Thư viện dùng chung (`lib/`)
 
