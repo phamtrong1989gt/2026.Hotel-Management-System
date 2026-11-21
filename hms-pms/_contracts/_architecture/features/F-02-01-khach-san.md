@@ -11,6 +11,7 @@ tables:
   - sql-table/Hotel.sql | doc-ghi
   - sql-table/TaxAndServiceCharge.sql | doc-ghi
   - sql-table/Warehouse.sql | doc-ghi
+  - sql-table/TimeSystem.sql | ghi
   - sql-table/Zone.sql | chi-doc
   - sql-table/Floor.sql | chi-doc
   - sql-table/RoomType.sql | chi-doc
@@ -164,7 +165,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Warehouse` | INSERT | một dòng Kho chính: `HotelId`, `Code` (`KHO_CHINH`), `Name` ("Kho chính"), `IsActive` (true), `CreatedDate`, `CreatedUser` |
 | `Zone`, `Floor`, `RoomType`, `Room`, `RoomBlock`, `ServiceType`, `Service`, `Product`, `Warehouse`, `HotelServiceBinding` | SELECT COUNT (qua DC-12) | `HotelId` — đếm tham chiếu để cảnh báo khi Ngừng sử dụng khách sạn |
 | `adm.Department` (lõi, đồng bộ từ SSO) | SELECT | `Id`, `Code`, `Name`, `Status` — chọn và kiểm đơn vị theo mã khi thêm hoặc đổi `Code`; PMS KHÔNG ghi. Bảng lõi, không nằm ở `sql-table/` nên không khai ở `tables:` |
-| `TimeSystem` (MOD-11) | INSERT do MOD-11 | [chờ đợt 2] — MOD-11 tạo đúng một dòng khi nhận EV-18 đồng bộ, cùng giao dịch (Q-57) |
+| `TimeSystem` (MOD-11) | INSERT do MOD-11 (F-11-01, K22) | MOD-11 tạo đúng một dòng khi nhận EV-18 đồng bộ, cùng giao dịch (R-02-01-33, F-11-01); bảng đã có ở `sql-table/` từ A-68 nên khai ở `tables:`; chống lặp theo `EventId` chờ `EventInbox` của lõi (A-55) |
 | Bộ mẫu và quy tắc thông báo chung (MOD-14) | INSERT do MOD-14 | [chờ đợt 2] — MOD-14 tạo phần còn thiếu khi nhận EV-18 không đồng bộ (Q-57) |
 | Hồ sơ khách và đối tác của MOD-03 (`HotelId` trỏ `Hotel.Id`) | SELECT COUNT (qua DC-12) | [chờ đợt 2] — tính vào cảnh báo Ngừng sử dụng, MOD-02 chỉ nhận kết quả của DC-12 |
 | `EventOutbox` (lõi) | INSERT do lõi | Phát EV-18 không đồng bộ qua outbox của lõi [chờ A-55]; PMS không tự dựng bảng này nên không khai ở `tables:` |

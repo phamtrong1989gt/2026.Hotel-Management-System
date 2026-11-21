@@ -49,12 +49,13 @@
 4. **GĐ 4 — danh mục chức năng** *(đợt 1 XONG 2026-11-21, commit `a14d17d`: 23 / 127 tệp)* (`/arch-features`): 127 tệp `F-NN-NN-<slug>.md`, mã `F-<số MOD>-<số Fnn>` giữ số SRS (A-13); đặt `flow.permissionSource` khi có mã controller. **Xong khi `check-flow-keys` và `check-features` báo 0 lỗi** (huong-dan GĐ 4). Khi đó đối chiếu tên quyền `Controller/Action` ở §3 (đề xuất) với mã thật.
 5. **Dọn công cụ làm việc của GĐ 2 khi dev đồng ý:** [gd2-nhap-luong.md](gd2-nhap-luong.md) (nay chỉ còn bản ghi kết quả) và [gd2-ghep-luong.mjs](gd2-ghep-luong.mjs) — cả hai xoá được.
 
-## GĐ 3 xong, GĐ 4 đợt 1 đã viết và dev đã duyệt (2026-11-21)
-- **GĐ 3 đợt 1 xong:** 26 bảng (`sql-table/`: MOD-01 7, MOD-02 15, nền tảng 4), `enums.md` (12 enum + `EProcessLogAction` 67 giá trị), `flow.logEnum` đã đặt, `verify.ps1 -App PMS` thoát mã 0 (A-58…A-64). Commit `495dc40`. Còn lại: `EventOutbox`, `EventInbox` chờ outbox ở lõi (A-55); MOD-03…MOD-15 chưa viết bảng.
-- **GĐ 4 đợt 1 xong, dev đã duyệt theo mặc định (A-67):** 23 tệp ở `features/` — MOD-01 (`SharedCatalog`, 7), MOD-02 (`HotelConfig`, 16); 511 quy tắc; **15 chốt + 8 đề xuất** (8 đề xuất còn OQ của SRS hoặc Q-57). Giao diện đã duyệt (`[dev duyệt 2026-11-21]`). `check-features` 0 lỗi; `check-flow-keys` còn lỗi chờ (104 chức năng chưa viết + đếm §5).
-- **Quyết ở A-67:** nhật ký đổi giá trị từng trường = `adm.Log`, một dòng mỗi trường (Q-58); chấp nhận chín điểm lệch SRS / khung FE (Q-59); **K77 chờ MOD-11 + MOD-14 cùng đợt 2** (Q-57, còn mở tới lúc đó).
-- **Còn mở:** Q-57 (đến khi MOD-11, MOD-14 có `sql-table`), Q-05 (ẩn danh hoá, pháp chế), các OQ của SRS ghi ở `open:` của 8 chức năng `de-xuat`, `EventOutbox`/`EventInbox`.
-- **Kế tiếp:** đợt 2 — `sql-table` rồi chức năng của MOD-03…MOD-15 theo nhịp A-14 (gợi ý: cụm MOD-06/08/11 trước, vì K77 và F-02-01 phụ thuộc MOD-11, MOD-14); đặt `flow.permissionSource` khi có mã controller. **Xong GĐ 4 khi** `check-features` và `check-flow-keys` đều 0 lỗi (cần đủ 127 chức năng).
+## Tiến độ (2026-11-21): GĐ 3 và GĐ 4 xong đợt 1 và đợt 2 — 39 bảng, 39 / 127 chức năng
+- **Thứ tự đợt (A-14, SRS):** đợt 1 = MOD-01, MOD-02 (xong, dev duyệt, A-65…A-67) · **đợt 2 = MOD-03, MOD-04, MOD-11 (đã viết, CHỜ DEV DUYỆT: Q-60, Q-61, Q-62)** · đợt 3 = MOD-06, MOD-08, rồi MOD-05, MOD-07 · đợt 4 = MOD-10, MOD-12, MOD-13 (và hoàn thiện Đóng ngày) · đợt 5 = MOD-09, MOD-14, MOD-15. MOD-16 hoãn (A-05).
+- **GĐ 3 (bảng):** 39 bảng (`sql-table/`: MOD-01 7, MOD-02 15, nền tảng 4, MOD-03 4, MOD-04 6, MOD-11 3), 19 enum, `verify.ps1 -App PMS` thoát KHỚP (A-58…A-64, A-68). Commit đợt 1 `495dc40`, đợt 2 `133eb79`. Còn: bảng MOD-05…MOD-10, MOD-12…MOD-15; `EventOutbox`, `EventInbox` chờ outbox ở lõi (A-55).
+- **GĐ 4 (chức năng):** 39 tệp (23 đợt 1 + 16 đợt 2). Đợt 2 (A-69): 573 quy tắc, 151 điểm giao diện; 2 chốt + 14 đề xuất; module tạm `CustomerPartner`, `RatePlan`, `NightAudit`. `check-features` 0 lỗi; `check-flow-keys` còn lỗi chờ của 88 chức năng chưa viết + dòng đếm §5.
+- **Quyết ở A-67 (đợt 1):** nhật ký đổi giá trị từng trường = `adm.Log`, một dòng mỗi trường; K77 chờ MOD-11 + MOD-14 (Q-57). **Bổ sung đợt 2 (Q-62 điểm 1):** bảy cột cá nhân của `Customer` chỉ ghi "Tên trường: đã đổi".
+- **Còn mở, chờ dev:** Q-57 (nửa MOD-11 đã nối, còn MOD-14 và `EventInbox`), **Q-60** (điểm AI tự đặt ở bảng đợt 2), **Q-61** (duyệt giao diện đợt 2), **Q-62** (điểm lệch đợt 2), Q-05 (ẩn danh hoá, pháp chế), các OQ của SRS ở `open:` của các tệp `de-xuat`.
+- **Kế tiếp:** đợt 3 — `sql-table` rồi chức năng của MOD-06, MOD-08 (cùng phát triển), rồi MOD-05, MOD-07; sau đó đợt 4, 5; rồi `/plan-modules`. **Xong GĐ 4 khi** `check-features` và `check-flow-keys` đều 0 lỗi (cần đủ 127 chức năng); đặt `flow.permissionSource` khi có mã controller.
 
 ## Không đụng
 - `_bmad/**` (chỉ ghi `_bmad/_pending/` khi cần `_bmad` đổi), lõi khung (`PTCore.*`, `platform/**`), CSDL thật.
