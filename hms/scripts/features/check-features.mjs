@@ -4,6 +4,8 @@
 //   node scripts/features/check-features.mjs --index      kiểm rồi ghi features/_index.md
 //   node scripts/features/check-features.mjs --selftest   dựng bản sao + phá cố ý, chứng minh bộ kiểm bắt được từng kiểu lỗi
 //   tuỳ chọn: --app <Mã phần mềm>  --contracts <thư mục hồ sơ hợp đồng>  --arch <thư mục _architecture>  --prompts <thư mục prompts>
+//   node scripts/features/check-features.mjs --suggest <số module> [--features F-NN-MM,…]   in khối bảng / chức năng cho prompt (`--features` thu về đúng các chức năng của MỘT module kế hoạch)
+//   Prompt v2: `plan_no` (tuỳ chọn) = số module KẾ HOẠCH = tiền tố tên tệp; `module_no` = nhóm chức năng `F-NN` mà các chức năng của prompt thuộc về. Nhiều prompt được chung `module_no` (một module SRS chia nhiều module sinh mã).
 // Khuôn: {app_contracts}/_architecture/features/README.md (chức năng) và {app_contracts}/_plan/prompts/README.md (prompt module v2).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -247,6 +249,8 @@ export function check(archDir, promptsDir) {
   const prompts = fs.existsSync(promptsDir) ? fs.readdirSync(promptsDir).filter((f) => /^\d\d-.+\.md$/.test(f)).sort() : [];
   const promptNos = new Set();
   const v2 = [];
+  const planSeen = new Map();                        // plan_no (hai chữ số) → tệp đã dùng
+  const featOwner = new Map();                       // chức năng → tệp prompt đã liệt kê (mỗi chức năng chỉ ở MỘT prompt)
   for (const f of prompts) {
     const parsed = parseFrontMatter(fs.readFileSync(path.join(promptsDir, f), 'utf8'));
     if (!parsed) continue;                          // prompt khuôn cũ (chưa v2) — bỏ qua
@@ -256,7 +260,11 @@ export function check(archDir, promptsDir) {
     for (const k of ['module', 'module_no', 'controller', 'route', 'loai', 'luong', 'trang_thai', 'phu_thuoc', 'features', 'tables']) if (fm[k] === undefined) errors.push(`${where}: thiếu khoá "${k}"`);
     const no = f.slice(0, 2);
     promptNos.add(no);
-    if (String(fm.module_no).padStart(2, '0') !== no) errors.push(`${where}: module_no ${fm.module_no} ≠ số trong tên tệp (${no})`);
+    const usesPlan = fm.plan_no !== undefined;       // có plan_no ⇒ tiền tố tệp = plan_no, module_no chỉ là nhóm chức năng
+    if (usesPlan) {
+      if (String(fm.plan_no).padStart(2, '0') !== no) errors.push(`${where}: plan_no ${fm.plan_no} ≠ số trong tên tệp (${no}) — khi có plan_no, tiền tố tệp = plan_no`);
+      if (planSeen.has(no)) errors.push(`${where}: trùng plan_no ${no} với prompts/${planSeen.get(no)}`); else planSeen.set(no, f);
+    } else if (String(fm.module_no).padStart(2, '0') !== no) errors.push(`${where}: module_no ${fm.module_no} ≠ số trong tên tệp (${no})`);
     if (!f.includes(fm.module)) errors.push(`${where}: tên tệp không chứa tên module "${fm.module}"`);
     if (fm.controller !== fm.module) errors.push(`${where}: controller "${fm.controller}" ≠ module "${fm.module}" (khung buộc MỘT tên: thư mục spec = module = controller)`);
     if (fm.route && fm.route !== `${cfg.routePrefix}/${fm.controller}`) errors.push(`${where}: route "${fm.route}" ≠ ${cfg.routePrefix}/${fm.controller}`);
@@ -270,8 +278,9 @@ export function check(archDir, promptsDir) {
     const listed = new Set(fm.features ?? []);
     const outside = new Set(fm.features_ngoai ?? []);
     for (const id of listed) if (!mine.some((x) => x.id === id)) errors.push(`${where}: chức năng ${id} không có trong features/ của module ${fm.module_no}`);
+    for (const id of listed) { if (featOwner.has(id)) errors.push(`${where}: chức năng ${id} đã liệt kê ở prompts/${featOwner.get(id)} — mỗi chức năng chỉ nằm ở MỘT prompt`); else featOwner.set(id, f); }
     for (const x of mine) {
-      if (!listed.has(x.id) && !outside.has(x.id)) errors.push(`${where}: chức năng ${x.id} của module ${fm.module_no} không nằm ở features cũng không ở features_ngoai`);
+      if (!usesPlan && !listed.has(x.id) && !outside.has(x.id)) errors.push(`${where}: chức năng ${x.id} của module ${fm.module_no} không nằm ở features cũng không ở features_ngoai`);
       if (listed.has(x.id) && (x.status === 'hoan' || x.status === 'cho-quyet')) errors.push(`${where}: chức năng ${x.id} có trang_thai ${x.status} — không được đưa vào features để sinh (đặt ở features_ngoai)`);
       if (outside.has(x.id) && x.status !== 'hoan' && x.status !== 'cho-quyet') errors.push(`${where}: chức năng ${x.id} có trang_thai ${x.status} nhưng bị đặt ở features_ngoai`);
     }
@@ -312,11 +321,14 @@ export function check(archDir, promptsDir) {
     const fnSec = section(body, 'Chức năng') ?? '';
     const fnIds = [...fnSec.matchAll(/^\|\s*(F-\d\d-\d\d)\s*\|/gm)].map((m) => m[1]);
     if (JSON.stringify([...fnIds].sort()) !== JSON.stringify([...new Set([...listed, ...outside])].sort())) errors.push(`${where}: mục "Chức năng" phải liệt kê đúng features + features_ngoai`);
-    v2.push({ file: f, no, fm });
+    v2.push({ file: f, no, fm, usesPlan });
   }
   for (const p of v2) for (const dep of p.fm.phu_thuoc ?? []) {
     const d = String(dep).padStart(2, '0');
-    if (!prompts.some((x) => x.startsWith(d + '-'))) errors.push(`prompts/${p.file}: phu_thuoc ${dep} không có tệp prompt tương ứng`);
+    if (!prompts.some((x) => x.startsWith(d + '-'))) {
+      if (p.usesPlan) warns.push(`prompts/${p.file}: phu_thuoc ${dep} — module kế hoạch #${dep} chưa có tệp prompt (chưa chốt luồng / chưa sinh): module này chưa chạy được tới khi nó xong`);
+      else errors.push(`prompts/${p.file}: phu_thuoc ${dep} không có tệp prompt tương ứng`);
+    }
   }
   if (uiMissing.length) {
     const msg = `${uiMissing.length} chức năng có màn hình / khối / nút mà dòng đầu mục "Giao diện" chưa có nhãn [AI đề xuất …] hoặc [dev duyệt YYYY-MM-DD] (luật D1–D3, D8): ${uiMissing.join(', ')}`;
@@ -532,6 +544,53 @@ function selftest(archDir, promptsDir) {
   const bad = (suffix) => (t) => t.replace(c4.row, c4.row.replace(`\`${c4.col}\``, `\`ZzKhongCoCot\`${suffix}`));
   warnCase('C4 cột không có trong DDL', c4 && path.join(featDir, c4.f), bad(''), 'C4', 'ZzKhongCoCot');
   warnCase('C4 đoạn ghi "tính ra" ⇒ không báo', c4 && path.join(featDir, c4.f), bad(', tính ra khi đọc'), 'C4', null, { expectHit: false });
+  // ───── plan_no: nhiều prompt trên MỘT module_no (UNRELEASED 2026-11-21, _pending khuon-prompt-v2-nhieu-module-tren-mot-module-srs): thuận + phá + dự án cũ không đổi
+  {
+    const pp = path.join(tmp, 'prompts-plan');
+    fs.mkdirSync(pp, { recursive: true });
+    const clear = () => { for (const x of fs.readdirSync(pp)) fs.rmSync(path.join(pp, x), { force: true }); };
+    const okSt = (x) => x.status !== 'hoan' && x.status !== 'cho-quyet';
+    const byMod = new Map();
+    for (const x of check(a, pp).features) { if (!byMod.has(x.module_no)) byMod.set(x.module_no, []); byMod.get(x.module_no).push(x); }
+    const grp = [...byMod.entries()].find(([, l]) => l.filter(okSt).slice(0, 2).length === 2 && l.filter(okSt).slice(0, 2).every((x) => x.tables.length > 0));
+    if (!grp) console.log('  ? bỏ qua ca plan_no — cần một module có ≥ 2 chức năng sinh được, có bảng');
+    else {
+      const [modNo, list] = grp;
+      const gen = list.filter(okSt);
+      const [f1, f2] = gen;
+      const route = readConfig(a).routePrefix;
+      const two = (n) => String(n).padStart(2, '0');
+      const mk = (planNo, name, feats, o = {}) => {
+        const used = new Map();
+        for (const x of feats) for (const t of x.tables) used.set(t.path, (used.get(t.path) ?? false) || t.role !== 'chi-doc');
+        const fmLines = ['---', `module: ${name}`, `module_no: ${modNo}`, ...(planNo ? [`plan_no: ${planNo}`] : []), `controller: ${name}`, `route: ${route}/${name}`, 'loai: danh-muc', 'luong: chot', 'trang_thai: chua-sinh',
+          `phu_thuoc: ${o.phu ?? '[]'}`, `features: [${feats.map((x) => x.id).join(', ')}]`, 'tables:', ...[...used].map(([pth, w]) => `  - ${pth} | ${w ? 'doc-ghi' : 'chi-doc'}`), '---', ''];
+        const body = ['# prompt thử', '', '## Mục tiêu', 'x', '', '## Điều kiện trước', 'x', '', '## SQL', ...[...used.keys()].map((k) => `- ${k}`), '', '## Hint', 'x', '', '## Chức năng', '| Mã | Chức năng | Trạng thái |', '|---|---|---|',
+          ...feats.map((x) => `| ${x.id} | ${x.name} | ${x.status} |`), '', '## Màn hình', '| M1 | x | x | x | x | x |', '', '## Quyền cần seed', 'x', '', '## Cần kiểm', 'x', '', '## Chạy tay sau khi sinh', 'x', '', '## Còn mở', 'x', ''];
+        fs.writeFileSync(path.join(pp, o.file ?? `${two(planNo ?? modNo)}-${name}.md`), [...fmLines, ...body].join('\n'));
+      };
+      const verdict = (label, pred, extra) => { const hit = pred(check(a, pp)); console.log(`  ${hit ? '✓' : '✗'} ${label}${hit ? '' : ' — ' + extra()}`); if (!hit) ok = false; };
+      const showErr = () => check(a, pp).errors.slice(0, 3).join(' | ');
+      clear(); mk(1, 'ModuleA', [f1]); mk(2, 'ModuleB', [f2]);
+      verdict('plan_no thuận: hai prompt cùng module_no, chức năng rời nhau ⇒ 0 lỗi', (r) => r.errors.length === 0, showErr);
+      clear(); mk(1, 'ModuleA', [f1]); mk(2, 'ModuleB', [f1]);
+      verdict('plan_no phá: một chức năng ở HAI prompt ⇒ lỗi "chỉ nằm ở MỘT prompt"', (r) => r.errors.some((e) => e.includes('MỘT prompt')), showErr);
+      clear(); mk(1, 'ModuleA', [f1], { file: '02-ModuleA.md' });
+      verdict('plan_no phá: plan_no ≠ tiền tố tệp ⇒ lỗi', (r) => r.errors.some((e) => e.includes('plan_no 1 ≠ số trong tên tệp')), showErr);
+      clear(); mk(1, 'ModuleA', [f1]); mk(1, 'ModuleB', [f2], { file: '01-ModuleB.md' });
+      verdict('plan_no phá: hai tệp cùng plan_no ⇒ lỗi "trùng plan_no"', (r) => r.errors.some((e) => e.includes('trùng plan_no')), showErr);
+      clear(); mk(1, 'ModuleA', [f1], { phu: '[99]' });
+      verdict('plan_no: phu_thuoc trỏ module chưa có prompt ⇒ CẢNH BÁO (không lỗi)', (r) => r.errors.length === 0 && r.warns.some((w) => w.includes('chưa có tệp prompt')), showErr);
+      // dự án CŨ (không plan_no): luật phủ và phu_thuoc giữ nguyên
+      clear(); mk(null, 'ModuleL', [f1]);
+      verdict('dự án cũ (không plan_no): thiếu chức năng của module ⇒ VẪN lỗi "không nằm ở features"', (r) => r.errors.some((e) => e.includes('không nằm ở features')), showErr);
+      clear(); mk(null, 'ModuleL', gen, { phu: '[99]' });
+      verdict('dự án cũ: phu_thuoc trỏ module không có tệp ⇒ VẪN lỗi', (r) => r.errors.some((e) => e.includes('không có tệp prompt tương ứng')), showErr);
+      if (list.length === gen.length) { clear(); mk(null, 'ModuleL', gen); verdict('dự án cũ: một prompt phủ đủ module ⇒ 0 lỗi (không hồi quy)', (r) => r.errors.length === 0, showErr); }
+      else console.log('  ? bỏ qua ca "dự án cũ phủ đủ" — module đã chọn có chức năng hoan / cho-quyet');
+      clear();
+    }
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   return ok;
 }
@@ -539,7 +598,9 @@ function selftest(archDir, promptsDir) {
 /** In sẵn khối bảng / SQL / Chức năng cho prompt của module `no` (hợp bảng các chức năng đang sinh; vai trò ghi ⇒ doc-ghi). */
 function suggest(archDir, no) {
   const r = check(archDir, '/khong-co');
-  const mine = r.features.filter((f) => String(f.module_no) === String(Number(no)) || String(f.module_no) === String(no));
+  let mine = r.features.filter((f) => String(f.module_no) === String(Number(no)) || String(f.module_no) === String(no));
+  const only = opt('--features', '');             // thu về đúng các chức năng của MỘT module kế hoạch (nhiều prompt trên một module_no)
+  if (only) { const pick = only.split(',').map((x) => x.trim()).filter(Boolean); mine = mine.filter((f) => pick.includes(f.id)); }
   const gen = mine.filter((f) => f.status !== 'hoan' && f.status !== 'cho-quyet');
   const outside = mine.filter((f) => !gen.includes(f));
   const used = new Map();
