@@ -8,13 +8,8 @@ export const GUEST_CLASS_PAGE_SIZE = 50;
 /** Tập ký tự của Mã: chữ không dấu, chữ số, `_`, `-` (model.yaml Code.pattern; R-01-02-1, BR-M01-048). Kiểm trên giá trị ĐÃ cắt khoảng trắng đầu / cuối (BR-M01-047). */
 export const GUEST_CLASS_CODE_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-/**
- * Tiền tố câu lỗi TRÙNG của BE (DuplicateValidator, nhãn từ module.yaml validation.uniqueFields): «Mã hạng khách 'X' đã tồn tại» / «Tên hạng khách 'X' đã tồn tại».
- * `APIResponse` KHÔNG có khoá trường nên màn đặt lỗi dưới đúng ô theo tiền tố (R-01-02-5; decisions #16). [AI-PROPOSED] — đổi nhãn ở module.yaml thì đổi hai hằng này.
- * Câu «Mã hoặc Tên hạng khách đã tồn tại» (hai request đua nhau, chỉ mục duy nhất của CSDL chặn) KHÔNG khớp hằng nào ⇒ hiện bằng thông báo chung.
- */
-export const GUEST_CLASS_DUPLICATE_CODE_PREFIX = 'Mã hạng khách ';
-export const GUEST_CLASS_DUPLICATE_NAME_PREFIX = 'Tên hạng khách ';
+// Lỗi TRÙNG Mã / Tên (R-01-02-5): BE lõi gắn khoá `field` ("Code" / "Name") vào phong bì «Mã hạng khách 'X' đã tồn tại» / «Tên hạng khách 'X' đã tồn tại» (DuplicateValidator) ⇒ `g-dialog-footer` đặt lỗi dưới ĐÚNG ô,
+// KHÔNG còn tách tiền tố câu (hai hằng *_DUPLICATE_*_PREFIX đã gỡ). Câu «Mã hoặc Tên hạng khách đã tồn tại» (hai request đua nhau, chỉ mục duy nhất của CSDL chặn) KHÔNG mang `field` ⇒ hiện bằng thông báo chung.
 
 /** Tham chiếu tối thiểu tới người tạo / người sửa (MinApplicationUserDTO của BE — chỉ Id + tên hiển thị + ảnh). */
 export interface MinUserRef { id: number; displayName: string; avatar?: string | null; }

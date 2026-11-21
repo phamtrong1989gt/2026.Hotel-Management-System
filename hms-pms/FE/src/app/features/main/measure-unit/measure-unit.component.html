@@ -1,0 +1,26 @@
+<!-- measure-unit.component.html — M1 «Danh sách đơn vị tính» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: measure-unit.chipsLabel · measure-unit.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs) — KHÔNG ô tìm nhanh riêng (UI-01-03-1). Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng (PRD §10 «Danh sách»).
+     CTA «Thêm đơn vị tính» của màn rỗng CHỈ hiện khi có quyền Sửa (kinds/list.md L7). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="measure-unit.emptyFiltered" actionLabel="measure-unit.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="straighten" title="measure-unit.empty" [actionLabel]="hasRole(roleKey.Edit) ? 'measure-unit.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'straighten'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="measure-unit.chipsLabel" ariaKey="measure-unit.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

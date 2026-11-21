@@ -16,4 +16,13 @@ public interface IPmsDbContext : IDbContext
 
     /// <summary>Khách hàng (MOD-03) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>GuestClassId</c> (R-01-02-13, DC-12; luật B1–B2).</summary>
     DbSet<Customer> Customers => Set<Customer>();
+
+    /// <summary>Đơn vị tính (MOD-01 · F-01-03) — danh mục dùng chung, bảng <c>dbo.Unit</c>.</summary>
+    DbSet<Unit> Units => Set<Unit>();
+
+    /// <summary>Sản phẩm (MOD-02 · F11) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>UnitId</c> (R-01-03-10, DC-12; luật B1–B2).</summary>
+    DbSet<Product> Products => Set<Product>();
+
+    /// <summary>Dịch vụ (MOD-02 · F10) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>UnitId</c> (R-01-03-10, DC-12; luật B1–B2).</summary>
+    DbSet<Service> Services => Set<Service>();
 }

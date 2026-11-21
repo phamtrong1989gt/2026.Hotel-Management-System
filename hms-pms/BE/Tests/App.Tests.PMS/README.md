@@ -14,6 +14,7 @@ Gate KIẾN TRÚC chuẩn — mỗi lớp là lớp con mỏng của lớp nền
 - `Architecture/CategorySqlMappingCoverageTests` — mọi entity `[CategorySql]` có cặp Mapster → DTO, map được danh sách; enum → enum theo tên.
 - `Architecture/CatalogMutationCacheContractTests` — Create/Edit/Delete của dịch vụ danh mục (dò tự động theo `[CategorySql]`) gọi `ICategoryCacheService.ExecuteAsync(ECacheAction.…)` (R51).
 - `Modules/GuestClass/GuestClassControllersPermissionTests` — bảng quyền R67 của `GuestClassController` (Index ×4 · Edit ×2 · Delete ×1). Module mới: thêm tệp `Modules/{Module}/{Module}ControllersPermissionTests.cs` cùng khuôn.
+- `Modules/MeasureUnit/MeasureUnitControllersPermissionTests` (thêm cùng module #2 — MeasureUnit, 2026-11-21) — bảng quyền R67 của `MeasureUnitController` (Index ×4 · Edit ×2 · Delete ×1; không Export / Import / BatchDelete). Các gate dùng chung ở trên quét CẢ module mới (không khai thêm gì; `AppLogObjectIdRulesTests` không cần dòng `Allow` vì `UnitService` chỉ ghi nhật ký theo Id của chính bản ghi).
 - `RepoPaths` — đường dẫn gốc cho các gate quét mã (dùng chung).
 
 Lõi (`PTCore.Tests`) còn chạy `MultiAppGateRulesTests` canh MỌI phần mềm của dự án: phải có dự án test này, hai gate bố cục / lược đồ và `Mappings` hai đối số.

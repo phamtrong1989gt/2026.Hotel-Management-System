@@ -187,9 +187,9 @@ public partial class GuestClassService : IGuestClassService
                 _repository,
                 (x => x.Code, model.Code, "Mã hạng khách", null),
                 (x => x.Name, model.Name, "Tên hạng khách", null));
-            // [Guard] Trùng Mã / Tên với bản ghi bất kỳ (kể cả Ngừng sử dụng, không phân biệt hoa thường) → từ chối, không ghi (R-01-02-5).
+            // [Guard] Trùng Mã / Tên với bản ghi bất kỳ (kể cả Ngừng sử dụng, không phân biệt hoa thường) → từ chối, không ghi (R-01-02-5). Mang theo khoá trường ("Code" / "Name") để FE đặt lỗi dưới đúng ô.
             if (dup != null)
-                return APIResponseWith<GuestClassDTO>.WithMessage(dup.Status, dup.Message);
+                return APIResponseWith<GuestClassDTO>.WithMessage(dup.Status, dup.Message, dup.Field);
 
             // [Guard] Hook kiểm tra tuỳ biến (Tier 2) — trả lỗi để dừng trước khi ghi.
             var customError = await BeforeCreateValidateAsync(model);
@@ -246,9 +246,9 @@ public partial class GuestClassService : IGuestClassService
                 _repository,
                 (x => x.Code, model.Code, "Mã hạng khách", model.Id),
                 (x => x.Name, model.Name, "Tên hạng khách", model.Id));
-            // [Guard] Trùng Mã / Tên với bản ghi KHÁC (loại trừ chính nó) → từ chối, không ghi (R-01-02-5).
+            // [Guard] Trùng Mã / Tên với bản ghi KHÁC (loại trừ chính nó) → từ chối, không ghi (R-01-02-5). Mang theo khoá trường ("Code" / "Name") để FE đặt lỗi dưới đúng ô.
             if (dup != null)
-                return APIResponseWith<GuestClassDTO>.WithMessage(dup.Status, dup.Message);
+                return APIResponseWith<GuestClassDTO>.WithMessage(dup.Status, dup.Message, dup.Field);
 
             // [Guard] Hook kiểm tra tuỳ biến (Tier 2) — trả lỗi để dừng trước khi ghi.
             var customError = await BeforeEditValidateAsync(model, existing);

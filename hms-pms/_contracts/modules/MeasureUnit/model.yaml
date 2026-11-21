@@ -1,0 +1,72 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — MeasureUnit module                           (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Unit (root, IAggregateRoot)      — single-entity, KHÔNG con (Service / Product chỉ để đếm tham chiếu, không thuộc aggregate)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — MeasureUnit (Đơn vị tính) — entity gốc `Unit` (D-02)
+## Nguồn: _architecture/sql-table/Unit.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-01-03 R-01-03-1…19
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: Unit
+  implements: IAggregateRoot
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # ── Business fields ──
+    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id (R-01-03-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
+    # pattern: nguồn nêu rõ tập ký tự — chữ không dấu, chữ số, `_`, `-` (R-01-03-1, BR-M01-048); trùng không phân biệt hoa thường theo collation (A-60).
+    - { name: Code, type: string, required: true, unique: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-03-1/3, BR-M01-001/002/005/047/048
+    - { name: Name, type: string, required: true, unique: true, maxLength: 100, sqlType: "nvarchar(100)" }   # R-01-03-2/4, BR-M01-003/004/005/047
+    - { name: Status, type: bool, default: true }           # Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-01-03-7, BR-M01-009, A-60) ⇒ KHÔNG stateMachine
+
+    # ── Trường chỉ có ở LỆNH (KHÔNG phải cột của Unit) ──
+    # ConfirmUnitRename: ĐẦU VÀO của lệnh Sửa (R-01-03-12, BR-M01-056) — mặc định false, không lưu, không vào DTO đọc, không là ô trên form (FE đặt true sau hộp M5).
+    # Khung lấy kiểu trường của lệnh từ model.yaml; `commandOnly: true` = trường phụ trợ KHÔNG map cột DB. CreateUnitCommand loại nó, EditUnitCommand giữ — xem api.yaml `commands:` (DEVIATION D1).
+    - { name: ConfirmUnitRename, type: bool, default: false, commandOnly: true }   # R-01-03-12, BR-M01-056
+
+    # ── Audit fields (R-01-03-15, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # Enums: không có — Status là bit thật (MS_Description không có cặp `n=Nhãn`)
+  enums: []
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # Tắt Xuất / Nhập Excel CÓ CHỦ Ý, dev duyệt 2026-11-21 (UI-01-03-2): SRS MOD-01 không có xuất / nhập file. `bulk` (thao tác hàng loạt) KHÔNG thuộc tập hợp lệ
+  # của exclude (chỉ {export, import} — spec-lint R83 LS3) ⇒ "không hàng loạt" thể hiện bằng KHÔNG khai BatchDelete + bulkActions: [].
+  listStandard:
+    exclude: [export, import]
+    reason: "SRS MOD-01 không có xuất / nhập file và không có thao tác hàng loạt (UI-01-03-2, dev duyệt 2026-11-21); tìm ở tiêu đề cột thay ô tìm nhanh (UI-01-03-1, luật L4)"
+    pageSize: { default: 50, max: 100 }     # LS8 — R-01-03-18 / BR-M01-040: mặc định 50 dòng, tối đa 100 (FE đọc default → defaultPageSize; BE đọc default + max → NormalizePageSize)
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Trạng thái (UI-01-03-1); chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue).
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: Status }
+    defaultSort:
+      - { field: Id, direction: desc, order: 1 }    # R-01-03-18, BR-M01-040
+    sortableFields: [Id, Code, Name, Status, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: Unit
+    dbSchema: dbo
+    # KHÔNG export (listStandard.exclude) ⇒ không khối `export:`.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

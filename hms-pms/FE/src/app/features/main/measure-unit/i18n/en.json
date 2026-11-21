@@ -1,0 +1,49 @@
+{
+  "measure-unit": {
+    "title": "Unit of measure management",
+    "title-l": "Unit of measure list",
+    "modal-create": "Create unit of measure",
+    "modal-edit": "Update unit of measure",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "codeFormat": "The code may only contain unaccented letters, digits, underscores and hyphens",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} units of measure",
+    "empty": "There are no units of measure yet",
+    "emptyFiltered": "No unit of measure matches the filter.",
+    "emptyAdd": "Add unit of measure",
+    "emptyClear": "Clear filter",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "refTable": {
+      "Service": "Services",
+      "Product": "Products"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete unit of measure '{{name}}'? This action cannot be undone."
+      },
+      "deactivate": {
+        "title": "Stop using this unit of measure?",
+        "summary": "This record is used by {{n}} other records",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "rename": {
+        "title": "Rename this unit of measure?",
+        "summary": "This unit of measure is used by {{n}} other records:",
+        "line": "• {{table}}: {{n}}",
+        "consequence": "Renaming makes those records show the new name next to the quantities already recorded. Confirm the rename?",
+        "ok": "Confirm rename",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search and edit the existing units of measure (Piece, Bottle, Can, Night, Hour, Portion…). This catalog is shared by services and products.\nSearch by code, name or status right in the column headers; double-click a row to edit it.\nRenaming a unit that services or products are using makes those records show the new name, so it must be confirmed before saving.\nA unit can only be deleted when no service or product uses it; if some still do, switch it to Not in use instead."
+  }
+}

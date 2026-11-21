@@ -18,10 +18,10 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-21 (GEN) · `fp` = `5bd106475ce96daf`
+- Lần kiểm cuối: 2026-11-21 (FIX) · `fp` = `8bd92ab804ac708d`
 - Đã sinh: spec (PRD v1 + module / model / api / screens.yaml) + BE (`App.Modules.PMS`: GuestClass đủ lớp + Customer chỉ model / repo) + script SSO `sso-058` + FE (`features/main/guest-class`, 2026-11-21); test chưa sinh; `/review` (BE) và `/fe-review` chưa chạy; coder chưa dựng / xem FE bằng mắt
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 7 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 8 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 

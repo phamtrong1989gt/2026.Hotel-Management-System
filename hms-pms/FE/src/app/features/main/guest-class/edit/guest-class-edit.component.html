@@ -1,27 +1,17 @@
 <!-- guest-class-edit.component.html — M2 «Hộp thêm / sửa hạng khách» (screens.yaml GuestClassForm: dialog-md, 5 ô chia 2 nhóm có tiêu đề — gate C30; decisions #3).
      <g-dialog-header> (+ [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + hai <section class="g-fg"> (mỗi nhóm một .g-form-row 2 cột) + <g-dialog-footer>.
      Nhãn nhóm qua i18n: sectionCode («Thông tin chính», Suffix = Pascal(field đầu của block) = Code) · sectionIsHighlighted («Thiết lập»).
-     Mã / Tên dùng <ct-textbox> (KHÔNG ct-field — ct-field không có ng-content) để chiếu <mat-error> dưới đúng ô cho: câu «Mã chỉ gồm…» (codeFormat) và lỗi TRÙNG do BE trả (khoá `server`, R-01-02-5).
-     Nút «Xóa» tự dựng ở slot [ng-left] vì M3 phải ĐẾM tham chiếu trước khi hiện hộp xác nhận (footer lõi mở xác nhận trước) — footer KHÔNG nhận [roleDelete] nên tự ẩn nút Xóa của nó. Chỉ khi sửa bản ghi đã có (data.command.id). -->
+     Câu «Mã chỉ gồm…» (codeFormat) KHÔNG cần khối mat-error viết tay: ô Mã khai validator chung `patternWithMessage(…, 'guest-class.codeFormat')` (core/utils) ở .ts — khoá lỗi mang `messageKey` nên `ct-textbox` tự hiện dưới ô. Lỗi TRÙNG Mã / Tên (R-01-02-5) cũng KHÔNG cần mat-error tay: BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và `ct-textbox` tự hiện dưới ô.
+     Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09 — nên màn nào còn phải CHIẾU mat-error cho lỗi khác thì dùng ct-textbox).
+     Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi] — móc lõi `g-dialog-footer` 2.3.0. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="workspace_premium" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
     <section class="g-fg">
       <h3 class="g-h6 g-m-0">{{ 'guest-class.sectionCode' | translate }}</h3>
       <div class="g-form-row">
-        <ct-textbox [options]="controlOptions.code" prefixIcon="tag">
-          @if (form.controls['code'].hasError('codeFormat') && form.controls['code'].touched) {
-            <mat-error>{{ 'guest-class.codeFormat' | translate }}</mat-error>
-          }
-          @if (form.controls['code'].hasError('server')) {
-            <mat-error>{{ form.controls['code'].getError('server') }}</mat-error>
-          }
-        </ct-textbox>
-        <ct-textbox [options]="controlOptions.name" prefixIcon="label">
-          @if (form.controls['name'].hasError('server')) {
-            <mat-error>{{ form.controls['name'].getError('server') }}</mat-error>
-          }
-        </ct-textbox>
+        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
         <ct-field class="g-col-full" type="textarea" [options]="controlOptions.note" [rows]="3" />
       </div>
     </section>
@@ -35,8 +25,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [closeAction]="close.bind(this)">
-  @if (data?.command?.id) {
-    <g-button ng-left [roles-is]="data.roleKey.Delete" color="danger" type="outlined" shape="pill" icon="delete_outline" [loading]="isProcess.deleteProcess" (click)="confirmDelete()">{{ 'button.delete' | translate }}</g-button>
-  }
-</g-dialog-footer>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

@@ -23,4 +23,13 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 01 ──
 
+
+  // ── module 02 MeasureUnit ──
+  {
+    path: 'measure-unit',   // = RouterLink của adm.RoleController MeasureUnit (script sso-059) — KHÔNG đổi
+    loadComponent: () => import('./measure-unit/measure-unit.component').then(c => c.MeasureUnitComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 02 ──
+
 ];

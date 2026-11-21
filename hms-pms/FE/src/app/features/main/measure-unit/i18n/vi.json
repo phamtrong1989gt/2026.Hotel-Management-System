@@ -1,0 +1,49 @@
+{
+  "measure-unit": {
+    "title": "Quản lý đơn vị tính",
+    "title-l": "Danh sách đơn vị tính",
+    "modal-create": "Thêm mới đơn vị tính",
+    "modal-edit": "Cập nhật đơn vị tính",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "codeFormat": "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} đơn vị tính",
+    "empty": "Chưa có đơn vị tính",
+    "emptyFiltered": "Không có đơn vị tính nào khớp bộ lọc.",
+    "emptyAdd": "Thêm đơn vị tính",
+    "emptyClear": "Xóa bộ lọc",
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "refTable": {
+      "Service": "Dịch vụ",
+      "Product": "Sản phẩm"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa đơn vị tính '{{name}}'? Hành động này không thể hoàn tác."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng đơn vị tính?",
+        "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "rename": {
+        "title": "Đổi tên đơn vị tính?",
+        "summary": "Đơn vị tính đang được {{n}} bản ghi khác sử dụng:",
+        "line": "• {{table}}: {{n}}",
+        "consequence": "Đổi tên làm các bản ghi đó hiển thị tên mới đi kèm số lượng đã ghi. Xác nhận đổi tên?",
+        "ok": "Xác nhận đổi tên",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm và mở sửa các đơn vị tính đang có (Cái, Chai, Lon, Đêm, Giờ, Phần…). Danh mục này dùng chung cho dịch vụ và sản phẩm.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nĐổi tên một đơn vị đang được dịch vụ hoặc sản phẩm sử dụng sẽ làm các bản ghi đó hiển thị tên mới, nên cần xác nhận trước khi lưu.\nChỉ xóa được đơn vị chưa có dịch vụ hay sản phẩm nào dùng; nếu còn, hãy chuyển đơn vị sang Ngừng sử dụng."
+  }
+}

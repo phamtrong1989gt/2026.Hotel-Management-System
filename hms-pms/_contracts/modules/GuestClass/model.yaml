@@ -40,6 +40,7 @@ root:
   listStandard:
     exclude: [export, import]
     reason: "SRS MOD-01 không có xuất / nhập file và không có thao tác hàng loạt (UI-01-02-2, dev duyệt 2026-11-21); tìm ở tiêu đề cột thay ô tìm nhanh (UI-01-02-1, luật L4)"
+    pageSize: { default: 50, max: 100 }     # LS8 — R-01-02-18 / BR-M01-040: mặc định 50 dòng, tối đa 100 (thay cho cách vòng ép ở service + override FE)
 
   # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
   # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Trạng thái (UI-01-02-1); chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue).

@@ -68,21 +68,10 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
   }
 
   /**
-   * Đặt cỡ trang mặc định = 50 (R-01-02-18) khi URL chưa mang `pageSize`: lớp nền cố định 20 và không có móc cho cỡ trang mặc định (xem `_session/decisions.md` #2, #12, #21; `_bmad/_pending/2026-11-21_GuestClass_co-trang-mac-dinh-…`). Gọi `super.initParams()` trước (giữ hành vi gốc).
-   * Deep-link / tải lại trang giữ nguyên cỡ trang người dùng đã chọn (URL có `pageSize`).
+   * Cỡ trang MẶC ĐỊNH của màn = 50 (R-01-02-18; spec `model.yaml` root.listStandard.pageSize.default): ghi đè accessor của lớp nền (`BaseMainModuleComponent.defaultPageSize`, platform ui/base 1.12.0) —
+   * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. Deep-link / tải lại giữ cỡ trang người dùng đã chọn (URL có `pageSize`). BE kẹp tối đa 100 (`GuestClassService.NormalizePageSize`).
    */
-  override initParams(): void {
-    super.initParams();
-    if (!new URLSearchParams(location.search).has('pageSize')) this.params.pageSize = GUEST_CLASS_PAGE_SIZE;
-  }
-
-  /**
-   * «Xóa bộ lọc»: đặt lại tham số về mặc định của màn — trang 1, cỡ trang 50 (lớp nền cứng 20) — rồi tải lại bằng `search()` (cùng đường: về trang 1, hàng chip tự về dấu chờ và đếm lại). Tác dụng phụ: thay `params`, gọi mạng.
-   */
-  override setDefaultFind(): void {
-    this.params = { pageIndex: 1, pageSize: GUEST_CLASS_PAGE_SIZE };
-    this.search();
-  }
+  protected override get defaultPageSize(): number { return GUEST_CLASS_PAGE_SIZE; }
 
   // historyPageAction + historyRowAction BẮT BUỘC (gate check:history HIS-01/02); baseHelpAction tự ẩn khi i18n chưa có {prefix}.helpBody.
   // Nút trang theo screens.yaml: Thêm mới (form-dialog) + Lịch sử (lõi) — KHÔNG Xuất Excel / Nhập Excel.

@@ -11,7 +11,8 @@ namespace App.Modules.PMS;
 
 /// <summary>
 /// Module registrar — nghiệp vụ của phần mềm PMS (database vai trò Operational, ca B). Mỗi entity mới: thêm repository (<c>AddRoutedRepository</c>) + dịch vụ (<c>AddRoleService</c>, + cache danh mục nếu có) ở đây — xem <c>README.md</c>.
-/// Hiện có: hợp đồng bắt buộc của lõi (<see cref="IDepartmentUsageChecker"/>) + MOD-01 · F-01-02 Hạng khách (<c>GuestClass</c>) + mô hình chỉ đọc <c>Customer</c> (MOD-03, luật B1–B2).
+/// Hiện có: hợp đồng bắt buộc của lõi (<see cref="IDepartmentUsageChecker"/>) + MOD-01 · F-01-02 Hạng khách (<c>GuestClass</c>) + MOD-01 · F-01-03 Đơn vị tính (<c>MeasureUnit</c>, entity <c>Unit</c>)
+/// + mô hình chỉ đọc <c>Customer</c> (MOD-03), <c>Product</c> · <c>Service</c> (MOD-02) — luật B1–B2.
 /// </summary>
 public static class PmsModule
 {
@@ -26,7 +27,7 @@ public static class PmsModule
     {
         services.AddScoped<IDepartmentUsageChecker, PmsDepartmentUsage>();
 
-        // ── Registry danh mục (1 / module): tự dò [CategorySql] trong namespace Domain → categoryData.GuestClasses ──
+        // ── Registry danh mục (1 / module): tự dò [CategorySql] trong namespace Domain → categoryData.GuestClasses, Units ──
         services.AddScoped<IModuleCategoryRegistry, PmsCategoryRegistry>();
 
         // ── MOD-01 · F-01-02 Hạng khách (GuestClass) ── repository gắn route + dịch vụ nhận ILogService / ITransactionExecutor của Operational + cache danh mục ĐÓNG (bản mở của Platform nhận context Core)
@@ -36,6 +37,15 @@ public static class PmsModule
 
         // ── MOD-03 Khách hàng (Customer) — CHỈ model + repository (luật B1–B2): GuestClass đếm Customer.GuestClassId; dịch vụ / controller do module Khách hàng sinh sau ──
         services.AddRoutedRepository<ICustomerRepository, CustomerRepository>(RepositoryRole.Operational);
+
+        // ── MOD-01 · F-01-03 Đơn vị tính (MeasureUnit; entity gốc Unit) ── cùng khuôn GuestClass: repository gắn route + dịch vụ + cache danh mục ĐÓNG (categoryData.Units)
+        services.AddRoutedRepository<IUnitRepository, UnitRepository>(RepositoryRole.Operational);
+        services.AddRoleService<IUnitService, UnitService>(RepositoryRole.Operational);
+        AddOperationalCategoryCache<Unit>(services);
+
+        // ── MOD-02 Sản phẩm (Product) · Dịch vụ (Service) — CHỈ model + repository (luật B1–B2): MeasureUnit đếm Product.UnitId / Service.UnitId (DC-12); dịch vụ / controller do module Sản phẩm / Dịch vụ sinh sau ──
+        services.AddRoutedRepository<IProductRepository, ProductRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IServiceRepository, ServiceRepository>(RepositoryRole.Operational);
 
         return services;
     }

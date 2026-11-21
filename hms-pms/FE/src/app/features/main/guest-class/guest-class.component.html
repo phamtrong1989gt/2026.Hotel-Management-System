@@ -5,7 +5,7 @@
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="guest-class.emptyFiltered" actionLabel="guest-class.emptyClear" (action)="setDefaultFind()" />
   } @else {
-    <g-empty-state icon="workspace_premium" title="guest-class.empty" actionLabel="guest-class.emptyAdd" (action)="openEditDialogLocal(null)" />
+    <g-empty-state icon="workspace_premium" title="guest-class.empty" [actionLabel]="hasRole(roleKey.Edit) ? 'guest-class.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
   }
 </ng-template>
 <div class="fix-page">

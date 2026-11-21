@@ -6,7 +6,7 @@ controller: MeasureUnit
 route: api/main/MeasureUnit
 loai: danh-muc
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh
 phu_thuoc: []
 features: [F-01-03]
 tables:
