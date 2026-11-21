@@ -49,7 +49,7 @@ Một sơ đồ cho cả hệ thống thì quá rối, nên tách **theo nhóm c
 
 ### 2.1 Luồng 1 — Đặt phòng và lưu trú
 
-Chức năng: [F-06-02](features/F-06-02-tao-don.md) · [F-05-04](features/F-05-04-tao-don-keo-tha.md) · [F-06-03](features/F-06-03-xep-phong-va-gan-phong.md) · [F-06-04](features/F-06-04-sua-don.md) · [F-06-05](features/F-06-05-check-in.md) · [F-06-06](features/F-06-06-doi-phong.md) · [F-06-07](features/F-06-07-check-out.md) · [F-06-08](features/F-06-08-huy-va-noshow.md) · [F-06-10](features/F-06-10-hoan-tac-check-in.md) · [F-06-12](features/F-06-12-xep-phong-tu-dong.md) · [F-06-14](features/F-06-14-hoan-tac-check-out.md) · [F-06-15](features/F-06-15-hoan-tac-huy-hoac-noshow.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
+Chức năng: [F-06-02](features/F-06-02-tao-don.md) · [F-05-04](features/F-05-04-tao-don-keo-tha-cho-khach-vang-lai.md) · [F-06-03](features/F-06-03-xep-phong-va-gan-phong.md) · [F-06-04](features/F-06-04-sua-don.md) · [F-06-05](features/F-06-05-check-in.md) · [F-06-06](features/F-06-06-doi-phong.md) · [F-06-07](features/F-06-07-check-out.md) · [F-06-08](features/F-06-08-huy-va-noshow.md) · [F-06-10](features/F-06-10-hoan-tac-check-in.md) · [F-06-12](features/F-06-12-xep-phong-tu-dong.md) · [F-06-14](features/F-06-14-hoan-tac-check-out.md) · [F-06-15](features/F-06-15-hoan-tac-huy-hoac-noshow.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
 
 ```mermaid
 flowchart TB
@@ -109,7 +109,7 @@ flowchart TB
 
 ### 2.2 Luồng 2 — Ghi tiền: dịch vụ, thanh toán, sổ cái, điều chỉnh
 
-Chức năng: [F-08-02](features/F-08-02-ghi-dich-vu-va-ban-hang.md) · [F-08-03](features/F-08-03-thanh-toan-dat-coc-hoan-tien-va-ghi-cong-no.md) · [F-08-04](features/F-08-04-huy-giao-dich.md) · [F-08-05](features/F-08-05-chuyen-trang-va-chuyen-folio.md) · [F-08-06](features/F-08-06-tinh-tien-phong-hang-loat.md) · [F-08-08](features/F-08-08-dieu-chinh-sau-check-out-hoac-dong-ngay.md) · [F-08-11](features/F-08-11-thu-cong-no-doi-tac.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
+Chức năng: [F-08-02](features/F-08-02-ghi-dich-vu-va-ban-hang-san-pham.md) · [F-08-03](features/F-08-03-thanh-toan-dat-coc-hoan-tien-va-ghi-cong.md) · [F-08-04](features/F-08-04-huy-giao-dich.md) · [F-08-05](features/F-08-05-chuyen-trang-va-chuyen-folio.md) · [F-08-06](features/F-08-06-tinh-tien-phong-hang-loat.md) · [F-08-08](features/F-08-08-dieu-chinh-sau-check-out-hoac-sau-dong.md) · [F-08-11](features/F-08-11-thu-cong-no-doi-tac.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
 
 ```mermaid
 flowchart TB
@@ -319,7 +319,7 @@ flowchart TB
 
 ### 2.6 Luồng 6 — Khai báo lưu trú
 
-Chức năng: [F-07-01](features/F-07-01-danh-sach-khach-can-khai-bao.md) · [F-07-02](features/F-07-02-xuat-file-khai-bao.md) · [F-07-03](features/F-07-03-xac-nhan-xu-ly-loi-va-khai-bao-lai.md) · [F-07-06](features/F-07-06-du-lieu-ca-nhan-khi-an-danh-hoa-va-gop-khach.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
+Chức năng: [F-07-01](features/F-07-01-danh-sach-khach-can-khai-bao.md) · [F-07-02](features/F-07-02-xuat-file-khai-bao.md) · [F-07-03](features/F-07-03-xac-nhan-da-khai-bao-xu-ly-loi-va-khai.md) · [F-07-06](features/F-07-06-du-lieu-ca-nhan-khi-an-danh-hoa-va-gop.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
 
 ```mermaid
 flowchart TB

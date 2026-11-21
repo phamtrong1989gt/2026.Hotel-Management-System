@@ -55,6 +55,63 @@
 | [F-04-02](F-04-02-gia-theo-gio.md) | Giá theo giờ | de-xuat | chua-sinh | 9 | Q-61, OQ-M04-001, OQ-M04-002, OQ-M04-004, OQ-M04-005, OQ-M04-007, OQ-M04-009, OQ-M04-019, OQ-M04-021 |
 | [F-04-03](F-04-03-phu-phi-den-som-va-ve-muon.md) | Phụ phí đến sớm và về muộn | de-xuat | chua-sinh | 6 | Q-61, OQ-M04-001, OQ-M04-002, OQ-M04-004, OQ-M04-005, OQ-M04-007, OQ-M04-009, OQ-M04-021 |
 
+## #5 `RoomBoard` — 4 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-05-01](F-05-01-lich-phong-kieu-a.md) | Lịch phòng (kiểu A) | de-xuat | chua-sinh | 9 | Q-64, OQ-M05-001, OQ-M05-003, OQ-M05-004, OQ-M05-015, OQ-M05-023, OQ-M05-031, OQ-M05-032 |
+| [F-05-02](F-05-02-bang-phong-theo-tang-kieu-b.md) | Bảng phòng theo tầng (kiểu B) | de-xuat | chua-sinh | 13 | Q-64, OQ-M05-001, OQ-M05-004, OQ-M05-015, OQ-M05-020, OQ-M05-023, OQ-M05-029, OQ-M05-031, OQ-M05-032, OQ-M05-040 |
+| [F-05-03](F-05-03-cap-nhat-trang-thai-buong-phong.md) | Cập nhật trạng thái buồng phòng | de-xuat | chua-sinh | 12 | Q-64, OQ-M05-012, OQ-M05-023, OQ-M05-024, OQ-M05-041 |
+| [F-05-04](F-05-04-tao-don-keo-tha-cho-khach-vang-lai.md) | Tạo đơn kéo thả cho khách vãng lai | de-xuat | chua-sinh | 11 | Q-64, OQ-M05-008, OQ-M05-009, OQ-M05-021, OQ-M05-038, OQ-M05-039 |
+
+## #6 `ReservationStay` — 15 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-06-01](F-06-01-xem-va-tim-don.md) | Xem và tìm đơn | de-xuat | chua-sinh | 17 | Q-64, OQ-M06-040, OQ-M06-041, OQ-M06-057, OQ-M06-060 |
+| [F-06-02](F-06-02-tao-don.md) | Tạo đơn | de-xuat | chua-sinh | 21 | Q-64, OQ-M06-002, OQ-M06-004, OQ-M06-041, OQ-M06-078, OQ-M06-080 |
+| [F-06-03](F-06-03-xep-phong-va-gan-phong.md) | Xếp phòng và gán phòng | chot | chua-sinh | 12 | Q-64 |
+| [F-06-04](F-06-04-sua-don.md) | Sửa đơn | de-xuat | chua-sinh | 23 | Q-64, OQ-M06-018, OQ-M06-050, OQ-M06-065, OQ-M06-076, OQ-M06-078, OQ-M06-081 |
+| [F-06-05](F-06-05-check-in.md) | Check-in | de-xuat | chua-sinh | 20 | Q-64, OQ-M06-056 |
+| [F-06-06](F-06-06-doi-phong.md) | Đổi phòng | de-xuat | chua-sinh | 15 | OQ-M06-021, Q-64 |
+| [F-06-07](F-06-07-check-out.md) | Check-out | de-xuat | chua-sinh | 12 | OQ-M06-043, OQ-M06-064, Q-64 |
+| [F-06-08](F-06-08-huy-va-noshow.md) | Huỷ và NoShow | de-xuat | chua-sinh | 13 | OQ-M06-028, OQ-M06-072, OQ-M06-081, Q-64 |
+| [F-06-09](F-06-09-khach-trong-phong.md) | Khách trong phòng | de-xuat | chua-sinh | 10 | OQ-M06-002, OQ-M06-014, OQ-M06-047, OQ-M06-054, OQ-M06-056, OQ-M06-070, OQ-M06-073, Q-64 |
+| [F-06-10](F-06-10-hoan-tac-check-in.md) | Hoàn tác Check-in | de-xuat | chua-sinh | 8 | OQ-M06-079, Q-64 |
+| [F-06-11](F-06-11-thao-tac-hang-loat-tren-phong-don.md) | Thao tác hàng loạt trên phòng-đơn | de-xuat | chua-sinh | 19 | OQ-M06-028, OQ-M06-072, Q-64 |
+| [F-06-12](F-06-12-xep-phong-tu-dong.md) | Xếp phòng tự động | de-xuat | chua-sinh | 14 | OQ-M06-058, Q-64 |
+| [F-06-13](F-06-13-nhap-danh-sach-khach-tu-file.md) | Nhập danh sách khách từ file | de-xuat | chua-sinh | 10 | OQ-M06-020, Q-64 |
+| [F-06-14](F-06-14-hoan-tac-check-out.md) | Hoàn tác Check-out | de-xuat | chua-sinh | 8 | OQ-M06-079, Q-64 |
+| [F-06-15](F-06-15-hoan-tac-huy-hoac-noshow.md) | Hoàn tác Huỷ hoặc NoShow | de-xuat | chua-sinh | 11 | OQ-M06-079, Q-64 |
+
+## #7 `StayDeclaration` — 7 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-07-01](F-07-01-danh-sach-khach-can-khai-bao.md) | Danh sách khách cần khai báo | de-xuat | chua-sinh | 11 | OQ-M07-001, OQ-M07-002, OQ-M07-007, OQ-M07-009, OQ-M07-012, OQ-M07-031, OQ-M07-032, OQ-M07-033, OQ-M07-036, OQ-M07-038, Q-05, Q-64 |
+| [F-07-02](F-07-02-xuat-file-khai-bao.md) | Xuất file khai báo | de-xuat | chua-sinh | 9 | OQ-M07-001, OQ-M07-002, OQ-M07-007, OQ-M07-033, OQ-M07-035, Q-64 |
+| [F-07-03](F-07-03-xac-nhan-da-khai-bao-xu-ly-loi-va-khai.md) | Xác nhận đã khai báo, xử lý lỗi và khai báo lại | de-xuat | chua-sinh | 9 | OQ-M07-002, OQ-M07-009, OQ-M07-012, OQ-M07-033, OQ-M07-034, Q-64 |
+| [F-07-04](F-07-04-nhac-khai-bao-qua-han.md) | Nhắc khai báo quá hạn | de-xuat | chua-sinh | 7 | OQ-M07-002, OQ-M07-007, OQ-M07-033, Q-64 |
+| [F-07-05](F-07-05-han-khai-bao-va-thoi-han-luu.md) | Hạn khai báo và thời hạn lưu | de-xuat | chua-sinh | 4 | Q-64, OQ-M07-001, OQ-M07-002, OQ-M07-007 |
+| [F-07-06](F-07-06-du-lieu-ca-nhan-khi-an-danh-hoa-va-gop.md) | Dữ liệu cá nhân khi ẩn danh hoá và gộp khách | de-xuat | chua-sinh | 6 | Q-64, Q-05, OQ-M07-002, OQ-M07-009, OQ-M07-033, OQ-M07-036, OQ-M07-038 |
+| [F-07-07](F-07-07-danh-sach-khach-luu-tru-giao-cong-an.md) | Danh sách khách lưu trú giao cơ quan công an | de-xuat | chua-sinh | 8 | Q-64, OQ-M07-020, OQ-M07-022, OQ-M07-023, OQ-M07-024, OQ-M07-025, OQ-M07-027, OQ-M07-028 |
+
+## #8 `FolioLedger` — 11 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-08-01](F-08-01-folio-va-so-giao-dich-cua-don.md) | Folio và sổ giao dịch của đơn | de-xuat | chua-sinh | 12 | Q-64, OQ-M08-012, OQ-M08-020, OQ-M08-024, OQ-M08-026, OQ-M08-062, OQ-M08-064 |
+| [F-08-02](F-08-02-ghi-dich-vu-va-ban-hang-san-pham.md) | Ghi dịch vụ và bán hàng sản phẩm | de-xuat | chua-sinh | 18 | Q-64, OQ-M08-001, OQ-M08-002, OQ-M08-010, OQ-M08-011, OQ-M08-032, OQ-M08-070 |
+| [F-08-03](F-08-03-thanh-toan-dat-coc-hoan-tien-va-ghi-cong.md) | Thanh toán, đặt cọc, hoàn tiền và ghi công nợ đối tác | de-xuat | chua-sinh | 11 | Q-64, OQ-M08-034, OQ-M08-054, OQ-M08-055, OQ-M08-075, OQ-M08-076 |
+| [F-08-04](F-08-04-huy-giao-dich.md) | Huỷ giao dịch | de-xuat | chua-sinh | 17 | Q-64, OQ-M08-053, OQ-M08-054, OQ-M08-056, OQ-M08-059 |
+| [F-08-05](F-08-05-chuyen-trang-va-chuyen-folio.md) | Chuyển trang và chuyển Folio | chot | chua-sinh | 8 | Q-64 |
+| [F-08-06](F-08-06-tinh-tien-phong-hang-loat.md) | Tính tiền phòng hàng loạt | de-xuat | chua-sinh | 21 | OQ-M08-001, Q-64 |
+| [F-08-07](F-08-07-phieu-thanh-toan-folio.md) | Phiếu thanh toán Folio | de-xuat | chua-sinh | 9 | OQ-M08-015, OQ-M08-025, OQ-M08-026, OQ-M08-062, Q-64 |
+| [F-08-08](F-08-08-dieu-chinh-sau-check-out-hoac-sau-dong.md) | Điều chỉnh sau Check-out hoặc sau đóng ngày | de-xuat | chua-sinh | 14 | OQ-M08-001, OQ-M08-010, OQ-M08-032, OQ-M08-054, OQ-M08-070, Q-64 |
+| [F-08-09](F-08-09-so-du-va-kiem-tra-dieu-kien-cua-folio.md) | Số dư và kiểm tra điều kiện của Folio | de-xuat | chua-sinh | 15 | Q-64, OQ-M08-019 |
+| [F-08-10](F-08-10-so-trang-folio-toi-da.md) | Số trang Folio tối đa | de-xuat | chua-sinh | 4 | Q-64, OQ-M08-074 |
+| [F-08-11](F-08-11-thu-cong-no-doi-tac.md) | Thu công nợ đối tác | de-xuat | chua-sinh | 10 | Q-64, OQ-M08-031 |
+
 ## #11 `NightAudit` — 6 chức năng
 
 | Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
