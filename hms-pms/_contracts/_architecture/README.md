@@ -9,7 +9,7 @@
 
 | Mục | Vai trò | Ai ghi |
 |---|---|---|
-| `_session/` | Làm việc với kiến trúc: [luật](_session/rules.md) · [quyết định](_session/decisions.md) · [resume](_session/resume.md) (điểm vào khi mất phiên) · [hướng dẫn](_session/huong-dan.md) | dev + AI |
+| `_session/` | Làm việc với kiến trúc: [luật](_session/rules.md) · [quyết định](_session/decisions.md) · [resume](_session/resume.md) (điểm vào khi mất phiên; mở phiên bằng `arch-session-tool brief`) · [quy ước đã chốt](_session/conventions.md) · [chỉ mục quyết định](_session/decisions.index.md) (máy sinh) · [hướng dẫn](_session/huong-dan.md) | dev + AI |
 | `enums.md` | Giá trị và ý nghĩa mọi enum (tên trong tài liệu ↔ tên trong mã) | dev + AI |
 | [`sql-table/`](sql-table/_index.md) | **DDL từng bảng, MỘT tệp một bảng** — nguồn để prompt module ghi đường dẫn thay vì dán `CREATE TABLE` | AI viết, dev duyệt |
 | [`sql/`](sql/README.md) | Script chạy (tạo CSDL một lần): `sql-table/` → script cài đặt hiện hành sinh bằng `node scripts/sql-table/build-install-script.mjs --app <Mã>` | công cụ |
@@ -39,7 +39,7 @@ Ký hiệu trạng thái: ✅ đã chốt · ◐ AI đề xuất, **chờ chủ 
 ## Quy ước
 - **Một sự thật một chỗ:** DDL ở `sql-table/`, enum ở `enums.md`, chức năng ở `features/`. Nơi khác chỉ **trỏ**, không chép.
 - **Khi tài liệu lệch nhau:** ghi nguồn chuẩn của từng loại (CSDL / quy trình / API) ngay dưới đây khi đã chọn. Riêng **luồng và danh sách key theo [`16_NEW_BusinessFlow.md`](16_NEW_BusinessFlow.md)** (luật E7): đặc tả cũ lệch tệp luồng thì không sửa, chỉ ghi chỗ lệch vào mục "Đối chiếu với tài liệu cũ" của tệp luồng.
-- Mỗi phiên kết thúc bằng việc cập nhật [`_session/resume.md`](_session/resume.md); quyết định ghi vào [`_session/decisions.md`](_session/decisions.md).
+- Mỗi phiên kết thúc bằng việc cập nhật [`_session/resume.md`](_session/resume.md) (giữ ≤ 8 KB); quyết định ghi vào [`_session/decisions.md`](_session/decisions.md) (hàng mới ≤ 1500 ký tự; số kế tiếp: `arch-session-tool next`), rồi chạy `arch-session-tool index` và `check`. **Đầu phiên đừng đọc nguyên `decisions.md`** (~150 KB): `brief`, rồi `get A-nn` / `find <từ>`. Công cụ ở lõi: `_bmad/tests/arch-session-tool.mjs --arch <thư mục này>`.
 - Đổi bảng hoặc quy tắc ⇒ sửa **tệp bảng / tệp chức năng trước**, chạy lại `node scripts/features/check-features.mjs --app <Mã>` (và `scripts/sql-table/verify.ps1 -App <Mã>` nếu đổi DDL), rồi mới sửa mã. Đổi **luồng** (thêm / bỏ / đổi đích một bước) ⇒ sửa **tệp luồng trước**, chạy `node scripts/features/check-flow-keys.mjs --app <Mã>` (luật E4).
 
 ## Nguồn chuẩn khi tài liệu lệch nhau
