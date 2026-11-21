@@ -167,7 +167,7 @@ flowchart TB
 
 ### 2.3 Luồng 3 — Ca làm việc
 
-Chức năng: [F-10-01](features/F-10-01-mo-ca.md) · [F-10-02](features/F-10-02-dong-ca.md) · [F-10-03](features/F-10-03-duyet-chenh-lech-ca.md) · [F-10-04](features/F-10-04-dong-ca-cuong-buc.md) · [F-10-07](features/F-10-07-kiem-tra-ca-cho-cong-chan.md) · [F-10-08](features/F-10-08-nop-ket-va-chi-tien-mat-trong-ca.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
+Chức năng: [F-10-01](features/F-10-01-mo-ca.md) · [F-10-02](features/F-10-02-dong-ca.md) · [F-10-03](features/F-10-03-duyet-chenh-lech-ca.md) · [F-10-04](features/F-10-04-dong-ca-cuong-buc.md) · [F-10-07](features/F-10-07-kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md) · [F-10-08](features/F-10-08-nop-ket-va-chi-tien-mat-trong-ca.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
 
 ```mermaid
 flowchart TB
@@ -411,7 +411,7 @@ flowchart TB
 
 ### 2.8 Luồng 8 — Kho: nhập, chuyển, kiểm kê
 
-Chức năng: [F-12-03](features/F-12-03-nhap-kho.md) · [F-12-04](features/F-12-04-dieu-chinh-kiem-ke.md) · [F-12-05](features/F-12-05-ghi-kho-tu-dong-va-doi-soat.md) · [F-12-06](features/F-12-06-duyet-phieu-kiem-ke.md) · [F-12-07](features/F-12-07-chuyen-kho.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
+Chức năng: [F-12-03](features/F-12-03-nhap-kho.md) · [F-12-04](features/F-12-04-dieu-chinh-kiem-ke-phieu-kiem-ke.md) · [F-12-05](features/F-12-05-ghi-kho-tu-dong-va-doi-soat-giao-dich.md) · [F-12-06](features/F-12-06-duyet-phieu-kiem-ke.md) · [F-12-07](features/F-12-07-chuyen-kho.md) *(tệp chức năng viết ở GĐ 4 — tên tệp là gợi ý, link chưa mở được)*
 
 ```mermaid
 flowchart TB

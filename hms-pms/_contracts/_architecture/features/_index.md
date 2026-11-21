@@ -112,6 +112,20 @@
 | [F-08-10](F-08-10-so-trang-folio-toi-da.md) | Số trang Folio tối đa | de-xuat | chua-sinh | 4 | Q-64, OQ-M08-074 |
 | [F-08-11](F-08-11-thu-cong-no-doi-tac.md) | Thu công nợ đối tác | de-xuat | chua-sinh | 10 | Q-64, OQ-M08-031 |
 
+## #10 `ShiftCash` — 9 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-10-01](F-10-01-mo-ca.md) | Mở ca | de-xuat | chua-sinh | 7 | OQ-M10-045, Q-67 |
+| [F-10-02](F-10-02-dong-ca.md) | Đóng ca | de-xuat | chua-sinh | 8 | OQ-M10-021, Q-67 |
+| [F-10-03](F-10-03-duyet-chenh-lech-ca.md) | Duyệt chênh lệch ca | chot | chua-sinh | 7 | Q-67 |
+| [F-10-04](F-10-04-dong-ca-cuong-buc.md) | Đóng ca cưỡng bức | de-xuat | chua-sinh | 7 | OQ-M10-036, Q-67 |
+| [F-10-05](F-10-05-danh-sach-ca-va-bao-cao-ban-giao-ca.md) | Danh sách ca và báo cáo bàn giao ca | de-xuat | chua-sinh | 8 | OQ-M10-030, OQ-M10-036, OQ-M10-045, Q-67 |
+| [F-10-06](F-10-06-nguong-chenh-lech-va-tham-so-kiem-soat.md) | Ngưỡng chênh lệch và tham số kiểm soát ca | de-xuat | chua-sinh | 4 | OQ-M10-030, Q-67 |
+| [F-10-07](F-10-07-kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md) | Kiểm tra ca cho cổng chặn và mốc đóng ngày | de-xuat | chua-sinh | 5 | OQ-M10-043, Q-67 |
+| [F-10-08](F-10-08-nop-ket-va-chi-tien-mat-trong-ca.md) | Nộp két và chi tiền mặt trong ca | de-xuat | chua-sinh | 6 | OQ-M10-021, OQ-M10-022, Q-67 |
+| [F-10-09](F-10-09-danh-muc-ca.md) | Danh mục ca | de-xuat | chua-sinh | 3 | OQ-M10-044, OQ-M10-045, Q-67 |
+
 ## #11 `NightAudit` — 6 chức năng
 
 | Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
@@ -122,3 +136,24 @@
 | [F-11-04](F-11-04-nhat-ky-dong-ngay.md) | Nhật ký đóng ngày | de-xuat | chua-sinh | 2 | Q-61, OQ-M11-002, OQ-M11-006, OQ-M11-007, OQ-M11-018 |
 | [F-11-05](F-11-05-sua-ngay-he-thong.md) | Sửa ngày hệ thống | chot | chua-sinh | 4 | Q-61 |
 | [F-11-06](F-11-06-ra-soat-du-lieu.md) | Rà soát dữ liệu | de-xuat | chua-sinh | 3 | Q-61, OQ-M11-020, OQ-M11-022 |
+
+## #12 `Inventory` — 7 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-12-01](F-12-01-ton-kho-theo-san-pham.md) | Tồn kho theo sản phẩm | de-xuat | chua-sinh | 5 | Q-67, OQ-M12-007, OQ-M12-014 |
+| [F-12-02](F-12-02-so-bien-dong-kho.md) | Sổ biến động kho | de-xuat | chua-sinh | 5 | Q-67, OQ-M12-007 |
+| [F-12-03](F-12-03-nhap-kho.md) | Nhập kho | de-xuat | chua-sinh | 7 | Q-67, OQ-M12-007 |
+| [F-12-04](F-12-04-dieu-chinh-kiem-ke-phieu-kiem-ke.md) | Điều chỉnh kiểm kê (phiếu kiểm kê) | de-xuat | chua-sinh | 10 | Q-67, OQ-M12-007, OQ-M12-011, OQ-M12-013, OQ-M12-019, OQ-M12-023 |
+| [F-12-05](F-12-05-ghi-kho-tu-dong-va-doi-soat-giao-dich.md) | Ghi kho tự động và đối soát giao dịch | de-xuat | chua-sinh | 10 | Q-67, OQ-M12-007, OQ-M12-015 |
+| [F-12-06](F-12-06-duyet-phieu-kiem-ke.md) | Duyệt phiếu kiểm kê | de-xuat | chua-sinh | 10 | Q-67, OQ-M12-007, OQ-M12-018, OQ-M12-019, OQ-M12-023 |
+| [F-12-07](F-12-07-chuyen-kho.md) | Chuyển kho | de-xuat | chua-sinh | 8 | Q-67, OQ-M12-007, OQ-M12-029 |
+
+## #13 `ComplaintCompensation` — 4 chức năng
+
+| Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
+|---|---|---|---|---|---|
+| [F-13-01](F-13-01-ghi-khieu-nai.md) | Ghi khiếu nại | de-xuat | chua-sinh | 9 | OQ-M13-009, OQ-M13-021, OQ-M13-025, OQ-M13-026, Q-67 |
+| [F-13-02](F-13-02-den-bu-bang-tien.md) | Đền bù bằng tiền | de-xuat | chua-sinh | 10 | OQ-M13-011, Q-67 |
+| [F-13-03](F-13-03-theo-doi-xu-ly.md) | Theo dõi xử lý | de-xuat | chua-sinh | 7 | OQ-M13-009, OQ-M13-025, Q-67 |
+| [F-13-04](F-13-04-danh-sach-va-tim-kiem-khieu-nai.md) | Danh sách và tìm kiếm khiếu nại | de-xuat | chua-sinh | 6 | OQ-M13-027, Q-67 |
