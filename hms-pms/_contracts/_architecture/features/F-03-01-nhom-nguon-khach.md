@@ -13,6 +13,7 @@ tables:
   - sql-table/TicketPriceForDay.sql | chi-doc
   - sql-table/TicketPriceForHour.sql | chi-doc
   - sql-table/TicketPriceEALCheckIn.sql | chi-doc
+  - sql-table/Reservation.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: []
 open: [OQ-M03-001, OQ-M03-002, OQ-M03-010, Q-61]
@@ -102,7 +103,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Partner` | SELECT COUNT | `PartnerGroupId` — đếm tham chiếu khi xoá (DC-12) |
 | `TicketPriceForDay`, `TicketPriceForHour`, `TicketPriceEALCheckIn` | SELECT COUNT | `PartnerGroupId` — như trên |
 | `Hotel` | SELECT | `Id`, `Code`, `Name`, `Status` — danh sách chọn ở ô Khách sạn (VW-07) |
-| `Reservation` (MOD-06) | SELECT COUNT | `PartnerGroupId` — đếm tham chiếu [chờ đợt 3/5]; hàm DC-12 trả 0 cho tới khi bảng có |
+| `Reservation` (MOD-06) | SELECT COUNT | `PartnerGroupId` — đếm tham chiếu; bảng đã có ở `sql-table/` (A-70) |
 | `adm.Log` (lõi) | INSERT | một dòng mỗi trường đổi, cùng giao dịch (A-67) |
 
 Chức năng KHÔNG phát sự kiện. Đọc VW-09 của module khác không đổi dữ liệu.
@@ -147,4 +148,4 @@ Chức năng KHÔNG phát sự kiện. Đọc VW-09 của module khác không đ
 - OQ-M03-002 (SRS): `Status` mặc định true và có bộ lọc Trạng thái theo khuôn danh mục; đang dùng mặc định này (R-03-01-10, R-03-01-20).
 - OQ-M03-010 (SRS, dùng chung ba chức năng danh mục): thứ tự sắp xếp mặc định `Id` giảm dần, khớp chứa không phân biệt hoa thường, sau khi lưu đóng hộp và nạp lại danh sách; đang dùng mặc định này.
 - SRS không đòi cảnh báo khi Ngừng sử dụng nhóm còn đối tác hoặc ô giá tham chiếu (khác MOD-01); đang theo SRS [AI đề xuất] (R-03-01-12).
-- Đếm tham chiếu DC-12 chưa thấy `Reservation` (MOD-06) vì bảng chưa có tệp ở `sql-table/` [chờ đợt 3/5]; đếm này trả 0 cho tới khi bảng có.
+- Đếm tham chiếu DC-12 qua `Reservation` (MOD-06): bảng đã có ở `sql-table/` (A-70) và khai ở `tables:` là chỉ đọc.

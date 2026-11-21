@@ -13,7 +13,7 @@ tables:
   - sql-table/NotificationLog.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [ENotificationChannel, ENotificationTriggerCode]
-open: [OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051, Q-57, Q-69, Q-70]
+open: [OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051, Q-69, Q-70]
 ---
 
 # F-14-01 — Mẫu thông báo
@@ -193,7 +193,7 @@ Nhận EV-18 qua `EventInbox` của lõi [chờ A-55]; PMS chưa có bảng này
 
 ## Còn mở
 - Giao diện (Q-70): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-14-01-1…9.
-- **Điểm nối với F-02-01 (K77, Q-57):** khi MOD-14 nhận EV-18 (phát ở bước 2 của XF-01, sau commit của giao dịch tạo khách sạn, không đồng bộ), hàm khởi tạo của máy chủ chỉ BỔ SUNG bộ mẫu chung còn thiếu: mười bảy mẫu `HotelId` NULL, chạy lại được, tìm theo `Code`, không sửa bản đã có, `CreatedUser` = 0 (R-14-01-22…27); phần quy tắc đi kèm ở F-14-02. Lỗi của MOD-14 KHÔNG chặn tạo khách sạn (khác `TimeSystem` của MOD-11 cùng giao dịch). Tác động bảng của K77 bên MOD-14: ghi `NotificationTemplate` và `NotificationRule` (chỉ dòng chung còn thiếu). F-02-01 vẫn ghi phần này là `[chờ đợt 2]`; cần cập nhật F-02-01 (thêm hai bảng vào `tables:`) rồi đóng Q-57. Nhận EV-18 qua outbox và inbox của lõi [chờ A-55].
+- **Điểm nối với F-02-01 (K77, Q-57):** khi MOD-14 nhận EV-18 (phát ở bước 2 của XF-01, sau commit của giao dịch tạo khách sạn, không đồng bộ), hàm khởi tạo của máy chủ chỉ BỔ SUNG bộ mẫu chung còn thiếu: mười bảy mẫu `HotelId` NULL, chạy lại được, tìm theo `Code`, không sửa bản đã có, `CreatedUser` = 0 (R-14-01-22…27); phần quy tắc đi kèm ở F-14-02. Lỗi của MOD-14 KHÔNG chặn tạo khách sạn (khác `TimeSystem` của MOD-11 cùng giao dịch). Tác động bảng của K77 bên MOD-14: ghi `NotificationTemplate` và `NotificationRule` (chỉ dòng chung còn thiếu). F-02-01 nay đã khai hai bảng này ở `tables:` và đã đóng Q-57 (A-75, 2026-11-21); mã Q-57 còn ở `open:` của tệp này cho tới khi người điều phối cập nhật. Nhận EV-18 qua outbox và inbox của lõi [chờ A-55].
 - **Q-69** (điểm AI tự đặt ở bảng MOD-14, chờ dev duyệt) liên quan chức năng này: (a) `NotificationTemplate` có CHECK miền `TriggerCode`, CHECK cặp (`TriggerCode`, `Channel`) và CHECK `Subject` theo kênh, nên thêm loại hoặc kênh mới phải nới CHECK bằng script migration; (b) KHÔNG đặt CHECK độ dài `BodyTemplate` theo kênh vì OQ-M14-012 còn mở; (c) `RowVersion` kiểu `rowversion` (lần đầu ở dự án; đã chạy được với công cụ cài đặt, A-74); (d) dữ liệu khởi tạo do hàm nạp, không `INSERT` ở tệp bảng (A-64); (e) `CreatedUser` NOT NULL = 0 trái BR-M14-110 điểm (b). Đang dùng mặc định "chấp nhận như đã viết".
 - **Cách chạy hàm khởi tạo ngoài EV-18** (một lần cho phạm vi chung khi triển khai bản mới, hoặc ngay sau khi cài đặt trước khi có khách sạn nào): chốt ở GĐ 6 (script nạp riêng hoặc bước khởi động ứng dụng); đang giả định hàm gọi được độc lập với sự kiện.
 - **SRS lệch số mẫu:** "Hậu điều kiện" của M14-F01 ghi "đủ mười sáu mẫu" còn bảng dữ liệu khởi tạo, BR-M14-019 và AC-M14-021 đều là mười bảy; đang theo mười bảy.

@@ -7,12 +7,12 @@
 | Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
 |---|---|---|---|---|---|
 | [F-01-01](F-01-01-quoc-tich.md) | Quốc tịch (chỉ xem) | chot | chua-sinh | 0 | — |
-| [F-01-02](F-01-02-hang-khach.md) | Hạng khách | chot | chua-sinh | 1 | — |
+| [F-01-02](F-01-02-hang-khach.md) | Hạng khách | chot | chua-sinh | 2 | — |
 | [F-01-03](F-01-03-don-vi-tinh.md) | Đơn vị tính | chot | chua-sinh | 3 | — |
-| [F-01-04](F-01-04-nguon-dat-phong.md) | Nguồn đặt phòng | chot | chua-sinh | 1 | — |
+| [F-01-04](F-01-04-nguon-dat-phong.md) | Nguồn đặt phòng | chot | chua-sinh | 2 | — |
 | [F-01-05](F-01-05-ghi-chu-nang-cao.md) | Ghi chú nâng cao | de-xuat | chua-sinh | 2 | OQ-M01-003 |
-| [F-01-06](F-01-06-loai-khieu-nai.md) | Loại khiếu nại | chot | chua-sinh | 1 | — |
-| [F-01-07](F-01-07-hinh-thuc-thanh-toan.md) | Hình thức thanh toán | chot | chua-sinh | 1 | — |
+| [F-01-06](F-01-06-loai-khieu-nai.md) | Loại khiếu nại | chot | chua-sinh | 2 | — |
+| [F-01-07](F-01-07-hinh-thuc-thanh-toan.md) | Hình thức thanh toán | chot | chua-sinh | 2 | — |
 
 ## #2 `HotelConfig` — 16 chức năng
 
@@ -22,26 +22,26 @@
 | [F-02-02](F-02-02-khu-vuc.md) | Khu vực | de-xuat | chua-sinh | 3 | OQ-M02-013, OQ-M02-051 |
 | [F-02-03](F-02-03-tang.md) | Tầng | de-xuat | chua-sinh | 3 | OQ-M02-028 |
 | [F-02-04](F-02-04-loai-phong.md) | Loại phòng | chot | chua-sinh | 2 | — |
-| [F-02-05](F-02-05-phong.md) | Phòng | de-xuat | chua-sinh | 12 | OQ-M02-046 |
-| [F-02-06](F-02-06-khoa-phong.md) | Khoá phòng | chot | chua-sinh | 4 | — |
+| [F-02-05](F-02-05-phong.md) | Phòng | de-xuat | chua-sinh | 13 | OQ-M02-046 |
+| [F-02-06](F-02-06-khoa-phong.md) | Khoá phòng | chot | chua-sinh | 5 | — |
 | [F-02-07](F-02-07-phong-thong-nhau.md) | Phòng thông nhau | chot | chua-sinh | 2 | — |
 | [F-02-08](F-02-08-ghi-chu-nang-cao-gan-phong.md) | Ghi chú nâng cao gắn phòng | chot | chua-sinh | 3 | — |
 | [F-02-09](F-02-09-loai-dich-vu.md) | Loại dịch vụ | chot | chua-sinh | 2 | — |
-| [F-02-10](F-02-10-dich-vu.md) | Dịch vụ (kể cả giá, thuế, phí) | de-xuat | chua-sinh | 8 | OQ-M02-005, OQ-M02-017, OQ-M02-042, OQ-M02-044, OQ-M02-045 |
-| [F-02-11](F-02-11-san-pham-va-lien-ket-voi-dich-vu.md) | Sản phẩm và liên kết với dịch vụ | chot | chua-sinh | 5 | — |
+| [F-02-10](F-02-10-dich-vu.md) | Dịch vụ (kể cả giá, thuế, phí) | de-xuat | chua-sinh | 10 | OQ-M02-005, OQ-M02-017, OQ-M02-042, OQ-M02-044, OQ-M02-045 |
+| [F-02-11](F-02-11-san-pham-va-lien-ket-voi-dich-vu.md) | Sản phẩm và liên kết với dịch vụ | chot | chua-sinh | 9 | — |
 | [F-02-12](F-02-12-gan-dich-vu-cau-hinh.md) | Gán dịch vụ cấu hình | de-xuat | chua-sinh | 3 | OQ-M02-006 |
 | [F-02-13](F-02-13-thue-va-phi.md) | Thuế và phí | de-xuat | chua-sinh | 2 | OQ-M02-005, OQ-M02-007, OQ-M02-008 |
 | [F-02-14](F-02-14-kiem-tra-san-sang-khach-san.md) | Kiểm tra sẵn sàng khách sạn | chot | chua-sinh | 7 | — |
-| [F-02-15](F-02-15-sao-chep-danh-muc-tu-khach-san-khac.md) | Sao chép danh mục từ khách sạn khác | chot | chua-sinh | 9 | — |
-| [F-02-16](F-02-16-danh-muc-kho.md) | Danh mục kho | chot | chua-sinh | 2 | — |
+| [F-02-15](F-02-15-sao-chep-danh-muc-tu-khach-san-khac.md) | Sao chép danh mục từ khách sạn khác | chot | chua-sinh | 10 | — |
+| [F-02-16](F-02-16-danh-muc-kho.md) | Danh mục kho | chot | chua-sinh | 6 | — |
 
 ## #3 `CustomerPartner` — 7 chức năng
 
 | Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
 |---|---|---|---|---|---|
-| [F-03-01](F-03-01-nhom-nguon-khach.md) | Nhóm nguồn khách | de-xuat | chua-sinh | 6 | OQ-M03-001, OQ-M03-002, OQ-M03-010, Q-61 |
-| [F-03-02](F-03-02-doi-tac.md) | Đối tác | de-xuat | chua-sinh | 3 | OQ-M03-001, OQ-M03-002, OQ-M03-005, OQ-M03-006, OQ-M03-007, OQ-M03-010, OQ-M03-011, OQ-M03-035, OQ-M03-047, Q-61 |
-| [F-03-03](F-03-03-khach-hang.md) | Khách hàng | de-xuat | chua-sinh | 7 | Q-61, OQ-M03-003, OQ-M03-005, OQ-M03-008, OQ-M03-010, OQ-M03-011, OQ-M03-023, OQ-M03-024, OQ-M03-031, OQ-M03-038, OQ-M03-045, OQ-M03-047, OQ-M03-048, OQ-M03-049, OQ-M03-050, OQ-M03-054, OQ-M03-055 |
+| [F-03-01](F-03-01-nhom-nguon-khach.md) | Nhóm nguồn khách | de-xuat | chua-sinh | 7 | OQ-M03-001, OQ-M03-002, OQ-M03-010, Q-61 |
+| [F-03-02](F-03-02-doi-tac.md) | Đối tác | de-xuat | chua-sinh | 4 | OQ-M03-001, OQ-M03-002, OQ-M03-005, OQ-M03-006, OQ-M03-007, OQ-M03-010, OQ-M03-011, OQ-M03-035, OQ-M03-047, Q-61 |
+| [F-03-03](F-03-03-khach-hang.md) | Khách hàng | de-xuat | chua-sinh | 11 | Q-61, OQ-M03-003, OQ-M03-005, OQ-M03-008, OQ-M03-010, OQ-M03-011, OQ-M03-023, OQ-M03-024, OQ-M03-031, OQ-M03-038, OQ-M03-045, OQ-M03-047, OQ-M03-048, OQ-M03-049, OQ-M03-050, OQ-M03-054, OQ-M03-055 |
 | [F-03-04](F-03-04-dong-y-nhan-thong-bao.md) | Đồng ý nhận thông báo | de-xuat | chua-sinh | 3 | OQ-M03-024, OQ-M03-046, Q-61 |
 | [F-03-05](F-03-05-an-danh-hoa-khach.md) | Ẩn danh hoá khách | de-xuat | chua-sinh | 6 | Q-05, OQ-M03-023, OQ-M03-032, OQ-M03-040, OQ-M03-049, Q-61 |
 | [F-03-07](F-03-07-gop-khach.md) | Gộp khách | de-xuat | chua-sinh | 3 | Q-61, Q-05, OQ-M03-023, OQ-M03-040, OQ-M03-049 |
@@ -108,7 +108,7 @@
 | [F-08-06](F-08-06-tinh-tien-phong-hang-loat.md) | Tính tiền phòng hàng loạt | de-xuat | chua-sinh | 21 | OQ-M08-001, Q-64 |
 | [F-08-07](F-08-07-phieu-thanh-toan-folio.md) | Phiếu thanh toán Folio | de-xuat | chua-sinh | 9 | OQ-M08-015, OQ-M08-025, OQ-M08-026, OQ-M08-062, Q-64 |
 | [F-08-08](F-08-08-dieu-chinh-sau-check-out-hoac-sau-dong.md) | Điều chỉnh sau Check-out hoặc sau đóng ngày | de-xuat | chua-sinh | 14 | OQ-M08-001, OQ-M08-010, OQ-M08-032, OQ-M08-054, OQ-M08-070, Q-64 |
-| [F-08-09](F-08-09-so-du-va-kiem-tra-dieu-kien-cua-folio.md) | Số dư và kiểm tra điều kiện của Folio | de-xuat | chua-sinh | 15 | Q-64, OQ-M08-019 |
+| [F-08-09](F-08-09-so-du-va-kiem-tra-dieu-kien-cua-folio.md) | Số dư và kiểm tra điều kiện của Folio | de-xuat | chua-sinh | 16 | Q-64, OQ-M08-019 |
 | [F-08-10](F-08-10-so-trang-folio-toi-da.md) | Số trang Folio tối đa | de-xuat | chua-sinh | 4 | Q-64, OQ-M08-074 |
 | [F-08-11](F-08-11-thu-cong-no-doi-tac.md) | Thu công nợ đối tác | de-xuat | chua-sinh | 10 | Q-64, OQ-M08-031 |
 
@@ -133,7 +133,7 @@
 | [F-10-04](F-10-04-dong-ca-cuong-buc.md) | Đóng ca cưỡng bức | de-xuat | chua-sinh | 7 | OQ-M10-036, Q-67 |
 | [F-10-05](F-10-05-danh-sach-ca-va-bao-cao-ban-giao-ca.md) | Danh sách ca và báo cáo bàn giao ca | de-xuat | chua-sinh | 8 | OQ-M10-030, OQ-M10-036, OQ-M10-045, Q-67 |
 | [F-10-06](F-10-06-nguong-chenh-lech-va-tham-so-kiem-soat.md) | Ngưỡng chênh lệch và tham số kiểm soát ca | de-xuat | chua-sinh | 4 | OQ-M10-030, Q-67 |
-| [F-10-07](F-10-07-kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md) | Kiểm tra ca cho cổng chặn và mốc đóng ngày | de-xuat | chua-sinh | 5 | OQ-M10-043, Q-67 |
+| [F-10-07](F-10-07-kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md) | Kiểm tra ca cho cổng chặn và mốc đóng ngày | de-xuat | chua-sinh | 6 | OQ-M10-043, Q-67 |
 | [F-10-08](F-10-08-nop-ket-va-chi-tien-mat-trong-ca.md) | Nộp két và chi tiền mặt trong ca | de-xuat | chua-sinh | 6 | OQ-M10-021, OQ-M10-022, Q-67 |
 | [F-10-09](F-10-09-danh-muc-ca.md) | Danh mục ca | de-xuat | chua-sinh | 3 | OQ-M10-044, OQ-M10-045, Q-67 |
 
@@ -173,8 +173,8 @@
 
 | Mã | Chức năng | Trạng thái | Mã nguồn | Bảng | Còn mở |
 |---|---|---|---|---|---|
-| [F-14-01](F-14-01-mau-thong-bao.md) | Mẫu thông báo | de-xuat | chua-sinh | 4 | OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051, Q-57, Q-69, Q-70 |
-| [F-14-02](F-14-02-quy-tac-thong-bao.md) | Quy tắc thông báo | de-xuat | chua-sinh | 4 | OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-021, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-041, OQ-M14-050, Q-57, Q-69, Q-70 |
+| [F-14-01](F-14-01-mau-thong-bao.md) | Mẫu thông báo | de-xuat | chua-sinh | 4 | OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051, Q-69, Q-70 |
+| [F-14-02](F-14-02-quy-tac-thong-bao.md) | Quy tắc thông báo | de-xuat | chua-sinh | 4 | OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-021, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-041, OQ-M14-050, Q-69, Q-70 |
 | [F-14-03](F-14-03-cau-hinh-nha-cung-cap.md) | Cấu hình nhà cung cấp gửi thông báo | de-xuat | chua-sinh | 5 | OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-030, OQ-M14-031, OQ-M14-032, OQ-M14-045, Q-69, Q-70 |
 | [F-14-04](F-14-04-gui-thong-bao-va-nhat-ky-gui.md) | Gửi thông báo và nhật ký gửi | de-xuat | chua-sinh | 13 | Q-70, Q-05, OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-022, OQ-M14-035, OQ-M14-038 |
 | [F-14-05](F-14-05-tac-vu-theo-lich-va-nhac.md) | Tác vụ theo lịch và nhắc | de-xuat | chua-sinh | 10 | Q-70, OQ-M14-001, OQ-M14-021, OQ-M14-023, OQ-M14-030, OQ-M14-046 |

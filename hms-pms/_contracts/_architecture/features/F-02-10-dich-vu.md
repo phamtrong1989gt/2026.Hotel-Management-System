@@ -16,6 +16,8 @@ tables:
   - sql-table/TaxAndServiceCharge.sql | chi-doc
   - sql-table/HotelServiceBinding.sql | chi-doc
   - sql-table/ProductsService.sql | doc-ghi
+  - sql-table/Transaction.sql | chi-doc
+  - sql-table/TimeSystem.sql | chi-doc
 enums: [EServiceNature, EPaymentKind, EBillType]
 open: [OQ-M02-005, OQ-M02-017, OQ-M02-042, OQ-M02-044, OQ-M02-045]
 ---
@@ -154,7 +156,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `ProductsService` | SELECT COUNT | `ServiceId` — đếm sản phẩm liên kết (khoá `BillType`, nhãn "Chưa gắn sản phẩm") |
 | `ProductsService` | DELETE | các dòng của dịch vụ bị xoá thật, cùng giao dịch |
 | `adm.Log` (lõi; bảng của lõi nên không khai ở front matter, A-67) | INSERT | một dòng cho mỗi trường đổi ở `M02-F10-EDIT_PRICING` (`Price`, `TaxRate`, `ServiceCharge`, `IsNET`) và mỗi lần đổi `IsAllowEditPrice`, `IsDiscountTrans`: "trường: cũ → mới" ở `Action`, `ObjectType` / `ObjectId` là chức năng / bản ghi, `DepartmentId` là khách sạn |
-| `Transaction` (MOD-08), `TimeSystem` (MOD-11) | SELECT | [chờ đợt 2] — `Transaction.ServiceId` là khoá ngoại tới `Service` mà DC-12 đếm; `TimeSystem` cho ngày hệ thống ở nhãn "Chưa hiệu lực" / "Hết hiệu lực" |
+| `Transaction` (MOD-08), `TimeSystem` (MOD-11) | SELECT | bảng đã có ở `sql-table/` (A-70, A-68) — `Transaction.ServiceId` là khoá ngoại tới `Service` mà DC-12 đếm; `TimeSystem` cho ngày hệ thống ở nhãn "Chưa hiệu lực" / "Hết hiệu lực" |
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm`, `multi-tab-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `multi-tab-dialog.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F10_dich-vu`). **SRS không có mockup** nhưng có mô tả bố cục (khung phải của tab 2, cột, nút, nhãn trên dòng), nên phần còn lại là thiết kế mới của AI (D10).

@@ -17,6 +17,7 @@ tables:
   - sql-table/ProductsService.sql | doc-ghi
   - sql-table/HotelServiceBinding.sql | doc-ghi
   - sql-table/Unit.sql | chi-doc
+  - sql-table/Transaction.sql | chi-doc
 enums: [EServiceNature, EPaymentKind, EBillType, ETaxServiceChargeType, EBindingCode]
 open: []
 ---
@@ -28,7 +29,7 @@ Cho quản trị viên dựng nhanh danh mục bán của một khách sạn m�
 
 ## Tiền điều kiện
 - Người dùng đã đăng nhập qua SSO và có vai trò Quản trị viên (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12).
-- Khách sạn đích là khách sạn đang mở trong hộp thoại cấu hình khách sạn: đã có `Id`, `Status` true và **chưa có giao dịch nào** (đếm bảng giao dịch qua DC-12, bảng của MOD-08 [chờ đợt 2]).
+- Khách sạn đích là khách sạn đang mở trong hộp thoại cấu hình khách sạn: đã có `Id`, `Status` true và **chưa có giao dịch nào** (đếm bảng giao dịch qua DC-12; bảng `Transaction` của MOD-08 đã có ở `sql-table/`, A-70).
 - Đã có ít nhất một khách sạn khác để chọn làm nguồn.
 - Nên làm trước khi tạo phòng và gán dịch vụ cấu hình. Nút nằm ở tab 1 của hộp thoại khách sạn (vỏ hộp thuộc chức năng quản lý khách sạn).
 
@@ -111,7 +112,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `ProductsService` | SELECT (nguồn, đích) · INSERT (đích) | `ProductId`, `ServiceId` (ánh xạ qua `Code` sản phẩm và dịch vụ); gồm dòng bù khi chạy lại |
 | `HotelServiceBinding` | SELECT (nguồn, đích) · INSERT (đích) | `BindingCode`, `ServiceId` (ánh xạ qua `Code` dịch vụ), `HotelId`, bốn cột kiểm toán |
 | `Unit` | SELECT | `Id`, `Status` — kiểm đơn vị tính còn Sử dụng |
-| Bảng giao dịch (`Transaction`, MOD-08) | SELECT COUNT qua DC-12 | [chờ đợt 2] — số giao dịch của khách sạn đích; lớn hơn 0 thì chặn cả lệnh; không khai ở `tables:` |
+| Bảng giao dịch (`Transaction`, MOD-08) | SELECT COUNT qua DC-12 | bảng đã có ở `sql-table/` (A-70) — số giao dịch của khách sạn đích; lớn hơn 0 thì chặn cả lệnh; khai ở `tables:` là chỉ đọc |
 | Nhật ký của lõi (`adm.Log`) | INSERT do lõi | Mỗi bản ghi mới và hai cột mặc định của khách sạn đích |
 
 Không ghi vào khách sạn nguồn, không ghi vào bảng của MOD-03, không có bảng lưu kết quả, không phát sự kiện (nên không cần `EventOutbox`, A-55).
@@ -162,4 +163,4 @@ Không ghi vào khách sạn nguồn, không ghi vào bảng của MOD-03, khôn
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67); M1, M2 và bảy điểm UI-02-15-1…7; riêng UI-02-15-1 là `CẦN QUYẾT` vì `wizard` chưa có consumer.
-- Ghi nhận để dev biết (không có mã câu hỏi): (a) bảng giao dịch ở MOD-08 chưa có tệp `sql-table/` (đợt 2) nên điều kiện "chưa có giao dịch" chỉ ghi ở Tác động bảng là `[chờ đợt 2]`; việc đếm do DC-12 làm; (b) SRS hành động không nói nút ở tab 1 khoá hay ẩn khi khách sạn đích Ngừng sử dụng (chỉ tiền điều kiện `Status` true) — đang dùng "khoá kèm tooltip"; (c) BR-M02-122 nói số dòng tự chia lô (DC-14) còn BR-M02-150 (b) nói kết quả không lưu — nên chức năng KHÔNG dùng `BatchOperation` / `BatchOperationItem` của thao tác hàng loạt trên phòng, và phân trang kết quả theo UI-02-15-3.
+- Ghi nhận để dev biết (không có mã câu hỏi): (a) bảng giao dịch ở MOD-08 đã có tệp `sql-table/` (A-70) và khai ở `tables:` là chỉ đọc; điều kiện "chưa có giao dịch" ghi ở Tác động bảng; việc đếm do DC-12 làm; (b) SRS hành động không nói nút ở tab 1 khoá hay ẩn khi khách sạn đích Ngừng sử dụng (chỉ tiền điều kiện `Status` true) — đang dùng "khoá kèm tooltip"; (c) BR-M02-122 nói số dòng tự chia lô (DC-14) còn BR-M02-150 (b) nói kết quả không lưu — nên chức năng KHÔNG dùng `BatchOperation` / `BatchOperationItem` của thao tác hàng loạt trên phòng, và phân trang kết quả theo UI-02-15-3.

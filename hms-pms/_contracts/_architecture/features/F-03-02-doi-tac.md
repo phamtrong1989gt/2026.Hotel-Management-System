@@ -10,6 +10,7 @@ sources: [16_NEW_BusinessFlow §4 §2.12, doc/modules/MOD-03_khach-hang-doi-tac/
 tables:
   - sql-table/Partner.sql | doc-ghi
   - sql-table/PartnerGroup.sql | chi-doc
+  - sql-table/Reservation.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: []
 open: [OQ-M03-001, OQ-M03-002, OQ-M03-005, OQ-M03-006, OQ-M03-007, OQ-M03-010, OQ-M03-011, OQ-M03-035, OQ-M03-047, Q-61]
@@ -123,7 +124,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Partner` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu và không phải đối tác mặc định |
 | `PartnerGroup` | SELECT | `Id`, `HotelId`, `Code`, `Name`, `Status` — ô chọn nhóm (chỉ `Status` true, cùng `HotelId`) và tên nhóm ở danh sách |
 | `Hotel` | SELECT | `Id`, `Code`, `Name`, `Status` — danh sách chọn ở ô Khách sạn (VW-07) |
-| `Reservation` (MOD-06) | SELECT COUNT | `PartnerId` — đếm tham chiếu khi xoá [chờ đợt 3/5]; hàm DC-12 trả 0 cho tới khi bảng có |
+| `Reservation` (MOD-06) | SELECT COUNT | `PartnerId` — đếm tham chiếu khi xoá; bảng đã có ở `sql-table/` (A-70) |
 | `adm.Log` (lõi) | INSERT | một dòng mỗi trường đổi, cùng giao dịch (A-67) |
 
 Tra cứu mã số thuế gọi dịch vụ ngoài, không đọc hay ghi bảng nào. Chức năng KHÔNG phát sự kiện. Hoá đơn (MOD-09) chép snapshot người mua từ VW-09; chức năng này không ghi sang bảng hoá đơn.
@@ -183,5 +184,5 @@ Tra cứu mã số thuế gọi dịch vụ ngoài, không đọc hay ghi bảng
 - OQ-M03-010 (SRS, dùng chung ba chức năng danh mục): chờ 500 ms ở ô tìm nhanh của VW-09, tối đa 20 kết quả, sắp xếp `Id` giảm dần, sau khi lưu đóng hộp và nạp lại danh sách; đang dùng mặc định này.
 - OQ-M03-011 và OQ-M03-047 (SRS): định dạng `Email` (kiểm dạng như khách và MOD-14) và cách xử lý `Email` cũ sai dạng (cảnh báo, không chặn khi không đổi); đang dùng mặc định này (R-03-02-12).
 - OQ-M03-035 (SRS): cách đặt `IsDefault` cho đối tác "Khách lẻ" tạo tay (đặt khi `Code` "KHACH_LE" ở khách sạn chưa có đối tác mặc định, không nút tạo nhanh); đang dùng mặc định này (R-03-02-22).
-- Đếm tham chiếu DC-12 chưa thấy `Reservation` (MOD-06) vì bảng chưa có tệp ở `sql-table/` [chờ đợt 3/5]; trả 0 cho tới khi bảng có.
+- Đếm tham chiếu DC-12 qua `Reservation` (MOD-06): bảng đã có ở `sql-table/` (A-70) và khai ở `tables:` là chỉ đọc.
 - Tác nhân: tệp luồng ghi QUAN_TRI (danh mục cấu hình), SRS ghi Lễ tân, Kế toán, Quản trị viên; theo tệp luồng, luồng phẳng nên chưa lệch hành vi. Khi bật phân quyền cần quyết ai được thêm / sửa đối tác.

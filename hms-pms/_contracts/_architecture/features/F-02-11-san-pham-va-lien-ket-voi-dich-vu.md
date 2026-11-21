@@ -13,6 +13,10 @@ tables:
   - sql-table/Service.sql | chi-doc
   - sql-table/Unit.sql | chi-doc
   - sql-table/Warehouse.sql | doc-ghi
+  - sql-table/TransactionItem.sql | chi-doc
+  - sql-table/StockMovement.sql | chi-doc
+  - sql-table/StockCountLine.sql | chi-doc
+  - sql-table/StockTransfer.sql | chi-doc
 enums: [EBillType]
 open: []
 ---
@@ -119,7 +123,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Warehouse` | SELECT COUNT | `HotelId` — khách sạn đã có kho nào chưa (dự phòng R-02-11-11) |
 | `Warehouse` | INSERT | `HotelId`, `Code` (`KHO_CHINH`), `Name` ("Kho chính"), `IsActive`, `CreatedDate`, `CreatedUser` — chỉ khi lưu sản phẩm `UseWarehouse` true mà khách sạn chưa có kho |
 | `adm.Log` (lõi; bảng của lõi nên không khai ở front matter, A-67) | INSERT | một dòng cho mỗi trường đổi ở `M02-F11-EDIT_PRICING` (`Price`, `ImportPrice`, `UseWarehouse`): "trường: cũ → mới" ở `Action`, `ObjectType` / `ObjectId` là chức năng / bản ghi, `DepartmentId` là khách sạn |
-| `TransactionItem` (MOD-08), `StockMovement`, `StockCountLine`, `StockTransfer` (MOD-12) | SELECT COUNT | [chờ đợt 2] — khoá ngoại tới `Product` mà DC-12 đếm khi xoá, ngừng sử dụng và khoá `UnitId` |
+| `TransactionItem` (MOD-08), `StockMovement`, `StockCountLine`, `StockTransfer` (MOD-12) | SELECT COUNT | bảng đã có ở `sql-table/` (A-70, A-72) — khoá ngoại tới `Product` mà DC-12 đếm khi xoá, ngừng sử dụng và khoá `UnitId` |
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm`, `multi-tab-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `multi-tab-dialog.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F11_san-pham-va-lien-ket-voi-dich-vu`). **SRS không có mockup** nhưng có mô tả vị trí (tab 7 "Mặt hàng"), cột và nút, nên bố cục còn lại là thiết kế mới của AI (D10).

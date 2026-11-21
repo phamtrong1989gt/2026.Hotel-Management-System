@@ -99,7 +99,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Service`, `ServiceType` | SELECT | `Service.ServiceTypeId`; `ServiceType.Name`, `Nature` — nhóm thân phiếu theo loại dịch vụ |
 | `adm.Log` (lõi) | INSERT do lõi | một dòng thao tác mỗi lần IN (R-08-07-14, R-08-07-15), không ghi nội dung phiếu |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: hoá đơn điện tử (MOD-09, nơi lập hoá đơn thay cho phiếu này) [chờ đợt 4/5]. Chức năng không đọc ca (MOD-10), kho (MOD-12) hay hồ sơ khách (`Customer`).
+Bảng hoá đơn điện tử (MOD-09, nơi lập hoá đơn thay cho phiếu này) đã có ở `sql-table/` (A-74) nhưng không khai ở `tables:` vì chức năng không đọc hay ghi bảng đó (lập hoá đơn là việc của F-09-01). Chức năng không đọc ca (MOD-10), kho (MOD-12) hay hồ sơ khách (`Customer`).
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md` mục "Chọn đúng khuôn" và "Footer theo cỡ hộp", `confirm.md`; nút in ở đầu hộp theo mẫu `g-button header-actions icon="print"` ở `fe-codegen-guide.md` mục 12a); nhãn, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F07_phieu-thanh-toan-folio`). **SRS chỉ mô tả bằng chữ, không có mockup** (mẫu in chi tiết còn mở, OQ-M08-015), nên bố cục hộp và trang phiếu là thiết kế mới của AI (D10). Chưa có tiền lệ dựng phiếu in trong khung FE (lõi đã gỡ `ngx-print`; iframe của `report-viewer` bị CSP chặn; mẫu có sẵn chỉ là nút `print` ở đầu hộp và tải PDF do máy chủ dựng ở `fe-patterns.md` B7-B): in bằng `window.print()` với CSS in là "chưa kiểm". Chức năng không phải danh sách nên không xét màn xem (D11).

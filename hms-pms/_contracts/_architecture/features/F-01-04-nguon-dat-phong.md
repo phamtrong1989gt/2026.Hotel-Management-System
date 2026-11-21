@@ -9,6 +9,7 @@ ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-01_danh-muc-dung-chung/04_F04_nguon-dat-phong.md, A-58, A-59, A-60, A-65]
 tables:
   - sql-table/BookingStatus.sql | doc-ghi
+  - sql-table/Reservation.sql | chi-doc
 enums: []
 open: []
 ---
@@ -57,7 +58,7 @@ Quản lý danh mục nguồn đặt phòng (Trực tiếp, Điện thoại, Web
 | R-01-04-8 | Đổi `Status` từ true sang false rồi Lưu: gọi hàm đếm tham chiếu (DC-12); đếm lớn hơn 0 thì hiện cảnh báo "Bản ghi đang được N bản ghi khác sử dụng" kèm số theo từng bảng, chỉ ghi khi người dùng xác nhận, từ chối thì không ghi. | BR-M01-039 |
 | R-01-04-9 | Xoá: đếm tham chiếu trước; đếm lớn hơn 0 thì chặn "Không thể xoá vì đã có N bản ghi khác sử dụng" và chỉ cho Ngừng sử dụng; đếm bằng 0 thì hiện hộp thoại xác nhận rồi xoá thật. | BR-M01-011, BR-M01-012 |
 | R-01-04-10 | Giá trị của `BookingStatus` KHÔNG điều khiển logic hệ thống: đổi nguồn đặt phòng của đơn không đổi trạng thái đơn, giá hay giao dịch. | BR-M01-024 |
-| R-01-04-11 | Chặn xoá khi còn `Reservation` tham chiếu `BookingStatusId`; chỉ được Ngừng sử dụng. Bảng `Reservation` ở MOD-06 (đợt sau). | BR-M01-025, DC-12 |
+| R-01-04-11 | Chặn xoá khi còn `Reservation` tham chiếu `BookingStatusId`; chỉ được Ngừng sử dụng. Bảng `Reservation` ở MOD-06 đã có ở `sql-table/` (A-70). | BR-M01-025, DC-12 |
 | R-01-04-12 | Dữ liệu khởi tạo bốn nguồn: `TRUC_TIEP`, `DIEN_THOAI`, `WEBSITE`, `OTA`; là bản ghi thường. | D88 |
 | R-01-04-13 | Bốn cột kiểm toán: `CreatedDate`, `CreatedUser` tự điền khi tạo (người đang đăng nhập); `UpdatedDate`, `UpdatedUser` để trống tới lần sửa đầu tiên rồi tự điền ở mỗi lần sửa; người dùng không nhập. Dữ liệu nạp khởi tạo ghi `CreatedUser` = 0 (A-59). | BR-M01-013, BR-M01-036, A-59 |
 | R-01-04-14 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M01-014, Q-08 CO-7 |
@@ -87,7 +88,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `BookingStatus` | INSERT | `Code`, `Name`, `Status`, `CreatedDate`, `CreatedUser` |
 | `BookingStatus` | UPDATE | `Code`, `Name`, `Status`, `UpdatedDate`, `UpdatedUser` |
 | `BookingStatus` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu |
-| `Reservation` (MOD-06, `[chờ đợt 2]`) | SELECT COUNT | `BookingStatusId` — đếm tham chiếu khi xoá hoặc ngừng sử dụng |
+| `Reservation` (MOD-06, bảng đã có ở `sql-table/`, A-70) | SELECT COUNT | `BookingStatusId` — đếm tham chiếu khi xoá hoặc ngừng sử dụng |
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F04_nguon-dat-phong`). **SRS không có mockup hay yêu cầu giao diện** nên bố cục là thiết kế mới của AI (D10).
@@ -118,4 +119,4 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
-- Đếm tham chiếu qua `Reservation` chỉ chạy được khi MOD-06 có mặt (đợt sau).
+- Đếm tham chiếu qua `Reservation` (MOD-06): bảng đã có ở `sql-table/` (A-70) và được khai ở `tables:` là chỉ đọc; hàm đếm DC-12 tính được khoá ngoại này.

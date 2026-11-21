@@ -223,7 +223,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là mã SRS khi có (`ERR-*`, m
 | `TimeSystem` | SELECT | `Date` của khách sạn (ngày hệ thống, VW-01, cho `InvoiceDate` và ngày mặc định của bộ lọc) |
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước khi ghi, lưu kết quả Thành công và `ERR-STATE` |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: hàng đợi sự kiện EV-11, EV-24, EV-30 nhận qua inbox của lõi [chờ A-55] (chưa có bảng `EventInbox` ở PMS). Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng `AuditLog`.
+Mọi bảng của MOD-09 và các module nó đọc đã có tệp ở `sql-table/`. Chỉ `EventInbox` của lõi không khai ở `tables:` vì chưa có tệp: hàng đợi sự kiện EV-11, EV-24, EV-30 nhận qua inbox của lõi [chờ A-55] (chưa có bảng `EventInbox` ở PMS). Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng `AuditLog`.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `multi-tab-dialog`, `detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `multi-tab-dialog.md`, `detail-dialog.md`, `confirm.md`, `wizard.md`); cột, ô, nút, thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F01_lap-hoa-don-nhap`). **SRS chỉ mô tả bằng chữ, không có mockup** (D10), nên bố cục chi tiết là thiết kế mới của AI. Điểm khung FE chưa có tiền lệ (chọn bill nhiều trang, dòng không chọn được kèm lý do, lưu một lần ở hộp nhiều tab, nhúng PDF) được nêu ở bảng Điểm cần dev quyết, ghi "chưa kiểm" và kèm phương án thay thế.

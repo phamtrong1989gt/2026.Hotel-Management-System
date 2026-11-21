@@ -17,6 +17,7 @@ tables:
   - sql-table/RoomAdvancedNote.sql | doc-ghi
   - sql-table/AdvancedNote.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
+  - sql-table/TimeSystem.sql | chi-doc
   - sql-table/BatchOperation.sql | doc-ghi
   - sql-table/BatchOperationItem.sql | doc-ghi
   - sql-table/CommandRequest.sql | doc-ghi
@@ -35,7 +36,7 @@ Là danh mục cấu hình, nằm ở bảng "chức năng không đổi trạng
 - Người dùng đã đăng nhập qua SSO và có vai trò Quản trị viên (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12).
 - Khách sạn đang mở đã có `Id` (A-10) và có ít nhất một khu vực loại `Hotel` đang Sử dụng (F-02-02); thiếu thì không mở được hộp thêm, tạo theo dải, nhập từ file. Để Lưu được phòng: khu vực đã chọn có tầng đang Sử dụng (F-02-03) và khách sạn có loại phòng đang Sử dụng (F-02-04).
 - Gán ghi chú hàng loạt cần có ít nhất một ghi chú nâng cao đang Sử dụng ở MOD-01 (F-01-05).
-- Thao tác hàng loạt cần đọc được ngày hệ thống của khách sạn (MOD-11) [chờ đợt 2].
+- Thao tác hàng loạt cần đọc được ngày hệ thống của khách sạn (MOD-11; bảng `TimeSystem` đã có ở `sql-table/`, A-68).
 
 ## Luồng chính
 **Xem danh sách** (M02-F05-VIEW)
@@ -92,7 +93,7 @@ Là danh mục cấu hình, nằm ở bảng "chức năng không đổi trạng
 | R-02-05-7 | Khi tạo phòng, hệ thống đặt `HousekeepingStatus` bằng 0 (Dirty), để trống `HousekeepingNote` và `Status` true. Sau khi tạo, MOD-02 KHÔNG được ghi `HousekeepingStatus`, `HousekeepingNote`, `HousekeepingUpdatedAt`: MOD-05 là chủ duy nhất; ba cột chỉ hiện, không nhập được. | BR-M02-035, SM-04 |
 | R-02-05-8 | `Order` bắt buộc, số nguyên từ 0 đến 9999, không bắt buộc duy nhất, quyết định thứ tự hiển thị; ngoài khoảng bị từ chối "Thứ tự phải là số nguyên từ 0 đến 9999" ở giao diện lẫn máy chủ. Khi thêm lẻ, ô điền sẵn bằng `Order` lớn nhất của các phòng cùng tầng cộng 1 (1 khi tầng chưa có phòng) và sửa được. | BR-M02-036, BR-M02-151 |
 | R-02-05-9 | Đổi `ZoneId`, `FloorId` hoặc `RoomTypeId` của phòng đã có được phép và KHÔNG làm đổi dữ liệu lịch sử (phòng-đơn và giao dịch đã lưu giá trị riêng). Đổi `ZoneId` hoặc `FloorId` không đi qua cổng chặn. | BR-M02-037 |
-| R-02-05-10 | Ngừng sử dụng phòng (tắt `Status`) và đổi `RoomTypeId` đi qua GATE-08 trong một giao dịch TX-11 giữ khoá độc quyền hàng `Room`: phòng đang Checkin thì chặn, không đổi gì (không có khoảng khoá nên luôn chặn); phòng-đơn Booked tương lai trùng khoảng ngày từ ngày hệ thống trở đi thì cảnh báo mềm gộp theo đơn nêu mã đặt phòng và khoảng ngày trùng, vẫn lưu, và đơn bị trùng phải xếp lại phòng ở module đặt phòng. Kiểm tra đăng ký không trả được kết quả tính là vướng mức chặn. Bên đăng ký kiểm tra là MOD-06 [chờ đợt 2]. | BR-M02-037, BR-M02-088, GATE-08, TX-11 |
+| R-02-05-10 | Ngừng sử dụng phòng (tắt `Status`) và đổi `RoomTypeId` đi qua GATE-08 trong một giao dịch TX-11 giữ khoá độc quyền hàng `Room`: phòng đang Checkin thì chặn, không đổi gì (không có khoảng khoá nên luôn chặn); phòng-đơn Booked tương lai trùng khoảng ngày từ ngày hệ thống trở đi thì cảnh báo mềm gộp theo đơn nêu mã đặt phòng và khoảng ngày trùng, vẫn lưu, và đơn bị trùng phải xếp lại phòng ở module đặt phòng. Kiểm tra đăng ký không trả được kết quả tính là vướng mức chặn. Bên đăng ký kiểm tra là MOD-06 (F-06-03, R-06-03-18; bảng của MOD-06 đã có ở `sql-table/`, A-70). | BR-M02-037, BR-M02-088, GATE-08, TX-11 |
 | R-02-05-11 | Cảnh báo mềm của GATE-08 (đơn Booked trùng) và cảnh báo đếm tham chiếu của DC-12 hiện CÙNG hộp thoại, TRƯỚC khi ghi; chỉ ghi khi người dùng xác nhận, không xác nhận thì không ghi, không đổi gì và không phát EV-31. | BR-M02-088, BR-M02-135, BR-M02-010 |
 | R-02-05-12 | Bật lại `Status` true của phòng không đi qua GATE-08 nhưng chỉ được khi khu vực, tầng và loại phòng của phòng đang Sử dụng; không thì từ chối "Hãy dùng lại [khu vực, tầng hoặc loại phòng] [Code] trước". Máy chủ đọc lại `Status` của cha trong chính giao dịch ghi và giữ khoá hàng cha tới khi ghi xong. | BR-M02-152, BR-M02-088 |
 | R-02-05-13 | Sửa phòng cho đổi `Code` khi hàm đếm DC-12 tham chiếu tới phòng bằng 0; lớn hơn 0 (kể cả khiếu nại `Complaint.RoomId`) thì ô `Code` khoá "Không thể đổi vì đã có N bản ghi khác sử dụng". `Code` mới PHẢI duy nhất. MOD-02 KHÔNG đọc bảng khiếu nại, chỉ nhận kết quả của DC-12. | BR-M02-106, BR-M02-159, DC-12 |
@@ -179,11 +180,12 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `RoomAdvancedNote` | SELECT / INSERT / DELETE | `RoomId`, `AdvancedNoteId` — kiểm "đã gắn" khi gán hàng loạt, thêm dòng gắn; xoá các dòng của phòng bị xoá |
 | `AdvancedNote` | SELECT | `Id`, `Code`, `Name`, `Type`, `Status` — ô chọn ghi chú (chỉ đang Sử dụng) |
 | `Hotel` | SELECT | `MaxRoomsPerReservation` (CF-10), `BatchChunkSize` (CF-11), `GateRunTimeoutSeconds` (CF-31) |
+| `TimeSystem` (MOD-11) | SELECT | `Date` — ngày hệ thống (VW-01, DC-01) cho `ExpectedDate` và kiểm ngày của lô (R-02-05-32, R-02-05-34) |
 | `BatchOperation` | INSERT / UPDATE | `HotelId`, `OperationType`, `Status`, `RequestId`, `ExpectedDate`, `AcknowledgedWarnings`, `CreatedDate`, `CreatedUser`, `UpdatedDate`, `UpdatedUser` — tạo lúc xác nhận, cập nhật trạng thái khi chạy, Thử lại, Dừng do `ERR-DAY` |
 | `BatchOperationItem` | INSERT / UPDATE | `BatchId`, `ItemNo`, `TargetId` (= `RoomId`), `Result`, `ResultCode` |
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode`, `ReasonCode`, `ResultJson`, `CreatedDate` — tra `RequestId` trước khi chạy lô, lưu kết quả Thành công và `ERR-STATE` |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: ngày hệ thống (MOD-11, đọc `ExpectedDate` và kiểm ngày) [chờ đợt 2]; phòng-đơn (MOD-06, do GATE-08 của bên đăng ký đọc) [chờ đợt 2]; phòng-đơn, giao dịch (MOD-08), khiếu nại `Complaint.RoomId` (MOD-13) do hàm đếm DC-12 của nền tảng tính [chờ đợt 2]. Sự kiện EV-31 (mỗi phòng), EV-21 (khoá hàng loạt, mỗi phòng một sự kiện loại đặt) và EV-26 (mỗi lần lô kết thúc) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
+Bảng của module khác đã có ở `sql-table/`: ngày hệ thống (MOD-11, `TimeSystem`, đọc `ExpectedDate` và kiểm ngày; A-68) được khai ở `tables:` là chỉ đọc; phòng-đơn (MOD-06, do GATE-08 của bên đăng ký đọc; A-70) chức năng này không đọc trực tiếp; phòng-đơn, giao dịch (MOD-08; A-70), khiếu nại `Complaint.RoomId` (MOD-13; A-72) do hàm đếm DC-12 của nền tảng tính, cũng không khai ở `tables:`. Sự kiện EV-31 (mỗi phòng), EV-21 (khoá hàng loạt, mỗi phòng một sự kiện loại đặt) và EV-26 (mỗi lần lô kết thúc) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `master-detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `master-detail-dialog.md`, `confirm.md`, `wizard.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F05_phong`); vị trí tab lấy từ bố cục 7 tab ở `00_index`. **SRS chỉ mô tả bằng chữ (tab, nút, cột, ô, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai điểm khung FE chưa có tiền lệ được nêu rõ ở bảng điểm cần quyết (chọn theo bộ lọc UI-02-05-6; hộp ba trạng thái thay `wizard` UI-02-05-4); `master-detail-dialog` chưa có mẫu biên dịch sống (UI-02-05-3); mọi điểm "chưa kiểm" là chưa thử qua gate.

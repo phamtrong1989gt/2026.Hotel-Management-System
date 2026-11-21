@@ -42,8 +42,8 @@ Check-out đòi mọi bill bằng 0 (GATE-03; DC-16 cho phòng cuối của đơ
 - Phòng-đơn đang `Checkin` (nhóm Đang ở, luôn có `RoomId`), thuộc khách sạn đang mở (A-10).
 - Khách sạn có dòng `TimeSystem` (MOD-11, VW-01); chưa có thì Check-out bị khoá "Khách sạn chưa có ngày hệ thống".
 - Đọc được số dư và giao dịch tiền phòng qua VW-06, VW-22 của MOD-08 (F-08-09, GATE-03); đọc `Room.HousekeepingUpdatedAt` và các tham số CF-12, CF-17, CF-31 qua VW-07.
-- Bên nhận EV-08: MOD-05 đặt Dirty đồng bộ (K66, F-05-03) [chờ đợt 3]; MOD-07 làm mới khai báo lưu trú không đồng bộ (F-07-01) [chờ đợt 3].
-- Kiểm của MOD-08 đăng ký vào GATE-03 (F-08-09) [chờ đợt 3]; cổng GATE-05 do MOD-11 chạy (F-11-02, F-11-06); cổng GATE-10 do MOD-09 chạy [chờ đợt 5].
+- Bên nhận EV-08: MOD-05 đặt Dirty đồng bộ (K66, F-05-03); MOD-07 làm mới khai báo lưu trú không đồng bộ (F-07-01).
+- Kiểm của MOD-08 đăng ký vào GATE-03 (F-08-09); cổng GATE-05 do MOD-11 chạy (F-11-02, F-11-06); cổng GATE-10 do MOD-09 chạy (F-09-01, R-09-01-5).
 
 ## Luồng chính
 **Check-out — key K07 `CheckOut` (`RR.Checkin` → `RR.Checkout`)** (M06-F07-CHECKOUT)
@@ -166,7 +166,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước mọi so sánh, lưu kết quả Thành công và `ERR-STATE` |
 | `adm.Log` (lõi) | INSERT | nhật ký thao tác và nhật ký đổi giá trị từng trường (A-67), cùng TX-04; lỗi ghi thì TX-04 rollback |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: hoá đơn điện tử (MOD-09, nơi chạy GATE-10 và khoá bill khi hoá đơn còn hiệu lực) [chờ đợt 5]; ca làm việc (MOD-10, khoá `Shift` trong thứ tự khoá chung, Check-out không ghi tiền nên không lấy khoá này) [chờ đợt 4]; hồ sơ khai báo lưu trú (MOD-07 làm mới khi nhận EV-08, MOD-06 không đọc) [chờ đợt 3]. Sự kiện EV-08 phần không đồng bộ phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
+Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tables:` vì chức năng này không đọc hay ghi trực tiếp: hoá đơn điện tử (MOD-09, A-74; nơi chạy GATE-10 và khoá bill khi hoá đơn còn hiệu lực); ca làm việc (MOD-10, A-72; khoá `Shift` trong thứ tự khoá chung, Check-out không ghi tiền nên không lấy khoá này); hồ sơ khai báo lưu trú (MOD-07, A-70; làm mới khi nhận EV-08, MOD-06 không đọc). Sự kiện EV-08 phần không đồng bộ phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`: hộp tự dựng khi có nhiều ô nhập và nhiều nút theo `fe-patterns` §B18, thứ tự thân "hậu quả → đối tượng → ô nhập → footer"); ô, nút, thông điệp lấy từ bảng Trường dữ liệu, Hành động và thông điệp nguyên văn của SRS (`04_F07_check-out`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn, menu hành động của dòng phòng-đơn và nút CHECKOUT ở màn Folio thuộc F-06-01, F-06-04 và F-08-01; màn tính tiền phòng thuộc F-08-06; hộp lô thuộc F-06-11. Năm kiểm đăng ký vào GATE-05 và GATE-10 là thuần BE, hiện ở màn Đóng ngày (F-11-02) và màn lập hoá đơn (MOD-09), không có giao diện ở chức năng này.

@@ -26,7 +26,7 @@ Chức năng này **chỉ chỉnh cờ dữ liệu của hồ sơ khách**, khô
 - Người dùng đã đăng nhập qua SSO và có vai trò Lễ tân (SRS ghi "Lễ tân, Nhân viên chăm sóc khách hàng", gộp vào Lễ tân, A-46; quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12).
 - Khách đã tồn tại trong khách sạn đang mở (A-10) và chưa ẩn danh hoá, chưa bị gộp. Hộp mở từ danh sách khách hoặc hộp sửa khách của F-03-03 nên dùng khách sạn của màn đó.
 - F-03-03 đang xem khách sạn khác khách sạn đang mở (chỉ đọc) thì chức năng này khoá (BR-M03-138).
-- CMD-09 do MOD-06 và F-03-03 gọi, không có màn hình riêng; MOD-06 chưa có [chờ đợt 3/5].
+- CMD-09 do MOD-06 và F-03-03 gọi, không có màn hình riêng; phía MOD-06 gọi ở F-06-05 (R-06-05-24) và F-06-09 (R-06-09-15, R-06-09-16).
 
 ## Luồng chính
 **Xem và đổi đồng ý ở hộp thoại** (M03-F04-VIEW, M03-F04-EDIT)
@@ -135,4 +135,4 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 - SRS lệch nhỏ: AC-M03-172 viết lệnh CMD-09 gửi lại cùng `RequestId` trả `ERR-DUP`, còn hợp đồng DC-08 / INV-19 nói trả kết quả cũ (`ERR-DUP` ở hợp đồng chỉ nghĩa tiền phòng đã ghi); đang theo DC-08 (R-03-04-20) [AI đề xuất].
 - Lưu ở hộp có lấy khoá độc quyền `Customer` hay không SRS không nói (chỉ CMD-09 có TX-25); đang cho hộp chạy cùng cách [AI đề xuất] (R-03-04-14) để không đua với ẩn danh hoá.
 - CMD-09 có `ERR-BUSY` khi chờ khoá `Customer` quá hạn hay không SRS không nêu; đang theo cách chung của lệnh ghi (DC-08) [AI đề xuất].
-- MOD-06 (Check-in, thêm khách) chưa có [chờ đợt 3/5]: người gọi CMD-09 từ MOD-06 và việc ẩn ô tick theo VW-09 làm ở đợt đó.
+- MOD-06 (Check-in, thêm khách) đã có tệp chức năng: người gọi CMD-09 từ MOD-06 và việc ẩn ô tick theo VW-09 nằm ở F-06-05 (R-06-05-24) và F-06-09 (R-06-09-15, R-06-09-16).

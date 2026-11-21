@@ -44,7 +44,7 @@ K08 và K09 cùng một chức năng (như K16 và K18 cùng F-08-04). Ghi phí 
 - Mọi phòng-đơn được chọn đang Booked (nhóm Giữ chỗ), thuộc cùng một đơn của khách sạn đang mở (A-10); khách sạn có dòng `TimeSystem` (MOD-11, VW-01).
 - Số dư bill của Folio từng phòng-đơn được chọn (và của đơn nếu là phòng cuối) đọc được qua VW-06 và VW-22 của MOD-08 (F-08-09, GATE-04); mọi bill phải bằng 0 trước khi huỷ.
 - Muốn thu phí huỷ thì khách sạn đã gán dịch vụ `CANCEL_FEE` (`HotelServiceBinding`, CF-01, F-02-12).
-- Bên nhận sự kiện EV-09: MOD-14 gửi thông báo huỷ nếu cấu hình [chờ đợt 4/5]; MOD-05 đọc VW-02, VW-03 để làm mới sơ đồ phòng [chờ đợt 3].
+- Bên nhận sự kiện EV-09: MOD-14 gửi thông báo huỷ nếu cấu hình (F-14-04); MOD-05 đọc VW-02, VW-03 để làm mới sơ đồ phòng (F-05-01, R-05-01-41).
 
 ## Luồng chính
 **Huỷ hoặc NoShow một phòng-đơn — key K08 `Cancel` (`RR.Booked` → `RR.Cancel`) và K09 `NoShow` (`RR.Booked` → `RR.NoShow`)** (M06-F08-CANCEL, M06-F08-NOSHOW)
@@ -144,7 +144,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 | `BatchOperationItem` | SELECT / INSERT / UPDATE | chỉ khi chạy lô: `BatchId`, `ItemNo`, `TargetId` (mã phòng-đơn), `Result`, `ResultCode` (`SO_DU_BILL`, `CHUA_DEN_NGAY`, `CHI_NGUOI_TAO_HUY`, `ERR-*`); số tiền và mã giao dịch phí huỷ đã ghi của dòng CHƯA có cột (Q-63) |
 | `adm.Log` (lõi) | INSERT | nhật ký thao tác và nhật ký đổi giá trị từng trường (A-67), cùng TX-06; lỗi ghi thì TX-06 rollback |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: thông báo huỷ (MOD-14, nhận EV-09 và EV-26) [chờ đợt 4/5]; hoá đơn điện tử (MOD-09: kiểm GATE-09 của MOD-08 đọc hoá đơn còn hiệu lực) [chờ đợt 5]; ca làm việc (phí huỷ tiền mặt không ghi vào ca ở giai đoạn này vì dịch vụ `CANCEL_FEE` là Revenue) [chờ đợt 4]. Sự kiện EV-09 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
+Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tables:` vì chức năng này không đọc hay ghi trực tiếp: thông báo huỷ (MOD-14, A-74; nhận EV-09 và EV-26); hoá đơn điện tử (MOD-09, A-74; kiểm GATE-09 của MOD-08 đọc hoá đơn còn hiệu lực); ca làm việc (MOD-10, A-72; phí huỷ tiền mặt không ghi vào ca ở giai đoạn này vì dịch vụ `CANCEL_FEE` là Revenue). Sự kiện EV-09 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`: hộp tự dựng khi có nhiều ô nhập và nhiều nút theo `fe-patterns` §B18, thứ tự thân "hậu quả → đối tượng → ô nhập → footer"); ô, nút, thông điệp lấy từ bảng Trường dữ liệu, Hành động và các thông điệp nguyên văn của SRS (`04_F08_huy-va-noshow`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn, menu hành động của dòng phòng-đơn và nút HỦY ĐƠN thuộc F-06-01 và F-06-04; hộp lô (từ 2 phòng-đơn) thuộc F-06-11; màn ghi thanh toán và hoàn tiền thuộc MOD-08 (F-08-03): chức năng này thêm hai mục menu, MỘT hộp xác nhận tự dựng và MỘT hộp nhắc.

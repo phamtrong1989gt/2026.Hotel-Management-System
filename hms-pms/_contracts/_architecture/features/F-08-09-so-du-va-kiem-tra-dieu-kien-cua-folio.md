@@ -21,6 +21,7 @@ tables:
   - sql-table/Service.sql | chi-doc
   - sql-table/HotelServiceBinding.sql | chi-doc
   - sql-table/Product.sql | chi-doc
+  - sql-table/Shift.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [EServiceNature, EPaymentKind, EBindingCode, EReferentType, EPostMode, ERentalType, EReservationRoomStatus, EPartnerReceiptKind]
@@ -36,9 +37,9 @@ Chức năng KHÔNG thuộc key nào: ở tệp luồng `16_NEW_BusinessFlow.md`
 
 ## Tiền điều kiện
 - Khách sạn đang mở ở ngữ cảnh ứng dụng; client gửi `HotelId` mỗi request (A-10). Ngày hệ thống hiện tại của khách sạn đọc được từ MOD-11 (VW-01, `TimeSystem`).
-- Cổng do module khác chạy trong giao dịch của họ và đọc VW-06 trong cùng giao dịch: chủ cổng là MOD-06 (Check-in F-06-05, Check-out F-06-07, huỷ hoặc NoShow F-06-08, hoàn tác Huỷ hoặc NoShow F-06-15, các dòng của lô F-06-11), MOD-11 (Đóng ngày F-11-02, Mở lại ngày F-11-03, Sửa ngày hệ thống F-11-05, Rà soát dữ liệu F-11-06) và MOD-09 (Lập hoá đơn) [chờ đợt 5]. Cổng không đòi quyền riêng của chức năng này.
+- Cổng do module khác chạy trong giao dịch của họ và đọc VW-06 trong cùng giao dịch: chủ cổng là MOD-06 (Check-in F-06-05, Check-out F-06-07, huỷ hoặc NoShow F-06-08, hoàn tác Huỷ hoặc NoShow F-06-15, các dòng của lô F-06-11), MOD-11 (Đóng ngày F-11-02, Mở lại ngày F-11-03, Sửa ngày hệ thống F-11-05, Rà soát dữ liệu F-11-06) và MOD-09 (Lập hoá đơn, F-09-01). Cổng không đòi quyền riêng của chức năng này.
 - Xem trước điều kiện trả phòng cần màn Folio của đơn (F-08-01) đang mở trên Folio phòng của một phòng-đơn Booked hoặc Checkin.
-- Kiểm NA-18 đối chiếu `ShiftId` với ca (MOD-10) [chờ đợt 4]; GATE-10 chỉ là kiểm số dư, điều kiện hoá đơn do MOD-09 làm chủ [chờ đợt 5].
+- Kiểm NA-18 đối chiếu `ShiftId` với ca (MOD-10, bảng `Shift` đã có ở `sql-table/`, A-72); GATE-10 chỉ là kiểm số dư, điều kiện hoá đơn do MOD-09 làm chủ (F-09-01, bảng đã có ở `sql-table/`, A-74).
 
 ## Luồng chính
 **Công bố số dư và bill (VW-06, VW-22)**
@@ -189,10 +190,11 @@ Chức năng chỉ đọc: không INSERT, UPDATE, DELETE bảng nào.
 | `Service` | SELECT | `Id`, `HotelId`, `Status` — dịch vụ gán đã Ngừng sử dụng; NA-18 |
 | `HotelServiceBinding` | SELECT | `HotelId`, `BindingCode`, `ServiceId` — kiểm gán `ROOM_DAY`, `ROOM_HOUR`, `EAL_IN`, `EAL_OUT` (đọc VW-07) |
 | `Product` | SELECT | `Id`, `HotelId` — NA-18 |
+| `Shift` (MOD-10) | SELECT | `Id`, `HotelId` — NA-18 đối chiếu `HotelId` của ca mà `ShiftId` của giao dịch trỏ tới (R-08-09-54) |
 | `TimeSystem` | SELECT | `HotelId`, `Date` — ngày hệ thống hiện tại (VW-01) |
 | `Hotel` | SELECT | `SettingCheckInTime`, `SettingCheckOutTime`, `MinutesBlock`, `GateCheckTimeoutSeconds` (CF-12), `GateRunTimeoutSeconds` (CF-31) |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: ca làm việc (MOD-10, NA-18 đối chiếu `ShiftId`) [chờ đợt 4]; hoá đơn (MOD-09, chủ cổng GATE-10) [chờ đợt 5]. Chức năng không phát và không nhận sự kiện nên không cần outbox [chờ A-55]. Bốn số niêm phong không phải cột (A-70): tính từ `DateSystem`, `Nature`, `IsCash`, `Total`.
+Bảng ca làm việc `Shift` (MOD-10, NA-18 đối chiếu `ShiftId`) đã có ở `sql-table/` (A-72) và đã khai ở `tables:`; bảng hoá đơn (MOD-09, chủ cổng GATE-10) đã có ở `sql-table/` (A-74) nhưng không khai vì chức năng không đọc trực tiếp (GATE-10 của MOD-09 ở F-09-01). Chức năng không phát và không nhận sự kiện nên không cần outbox [chờ A-55]. Bốn số niêm phong không phải cột (A-70): tính từ `DateSystem`, `Nature`, `IsCash`, `Total`.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại khối, bảng nhỏ, trạng thái nạp và lỗi lấy từ khung FE (`blockKinds` `detail`, `readonly-table` trong `fe-ui-catalog.yaml`; thẻ `g-card--titled`, `g-skeleton`, `g-error-state`, `g-note` của `ux/kinds/settings-page.md`, `list.md`, `ops-config-page.md`); nội dung khối lấy từ SRS (`04_F09`, BR-M08-108, AC-M08-117). **SRS không có mockup**: chỉ nêu "khung Điều kiện trả phòng trên thẻ Folio", chỉ đọc, và đề xuất này còn mở (OQ-M08-019), nên bố cục là thiết kế mới của AI (D10). Phần lớn chức năng là BE (khung nhìn và kiểm trong cổng của module khác): vướng của các cổng khác hiện ở màn của chủ cổng (F-06-05, F-06-07, F-06-08, F-06-15 của MOD-06; F-11-02, F-11-03, F-11-05 của MOD-11), KHÔNG có màn của chức năng này. Không có màn xem riêng (D11).
@@ -243,5 +245,5 @@ Mảng màu chỉ ở pill tổng, nhãn mức và pill số dư; không tô n�
 - [AI đề xuất] R-08-09-15: SRS nói "giá chốt của đêm" đọc từ `ReservationRoomPrice` nhưng không nói lọc `IsEffective`; bảng `ReservationRoomPrice` có cột `IsEffective` (đêm bị cắt không còn hiệu lực) nên đang chỉ đọc dòng hiệu lực.
 - [AI đề xuất] R-08-09-2: SRS chỉ ghi "chức năng chỉ đọc, không có dữ liệu nào đổi"; đang hiểu là không ghi cả `adm.Log`. Nhật ký của lõi vẫn ghi cho thao tác ở chủ cổng.
 - Tác nhân SRS khác tệp luồng (SRS: Hệ thống, Lễ tân, Thu ngân; §4 tệp luồng: Thu ngân) — theo tệp luồng, chưa lệch hành vi vì luồng phẳng (D12).
-- Phần Check-out, huỷ, Đóng ngày, Mở lại ngày của kiểm chỉ đầy đủ khi MOD-06, MOD-11 đã đăng ký cổng (đợt 3); kiểm GATE-10 chờ MOD-09 [chờ đợt 5]; NA-18 đối chiếu ca chờ MOD-10 [chờ đợt 4].
+- Phần Check-out, huỷ, Đóng ngày, Mở lại ngày của kiểm chỉ đầy đủ khi MOD-06, MOD-11 đã đăng ký cổng (đợt 3); kiểm GATE-10 do MOD-09 làm chủ (F-09-01, bảng đã có ở `sql-table/`, A-74); NA-18 đối chiếu ca với MOD-10 (bảng `Shift` đã có ở `sql-table/`, A-72).
 - Tên quyền `Folio/CheckoutCondition`, tên các mã lỗi kỹ thuật `LIST_EMPTY`, `LIST_TOO_LONG`, `HOTEL_MISMATCH` là [AI đề xuất]; chốt ở GĐ 6.

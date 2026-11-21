@@ -140,7 +140,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước khi ghi, lưu kết quả Thành công và `ERR-STATE` |
 | `adm.Log` (lõi) | INSERT | Nhật ký thao tác và nhật ký đổi giá trị từng trường (A-67), cùng TX-14; lỗi ghi thì hoàn tác |
 
-Bảng của đợt sau không có: chức năng này không đụng hoá đơn (MOD-09), thông báo (MOD-14) hay báo cáo (MOD-15). `Transaction.ShiftId` do MOD-08 ghi, MOD-10 không ghi. Mở ca không phát sự kiện nên không cần outbox của lõi (A-55).
+Mọi bảng chức năng này dùng đã có tệp ở `sql-table/`; chức năng này không đụng hoá đơn (MOD-09), thông báo (MOD-14) hay báo cáo (MOD-15). `Transaction.ShiftId` do MOD-08 ghi, MOD-10 không ghi. Mở ca không phát sự kiện nên không cần outbox của lõi (A-55).
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog` họ TRANG, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md`, `form-dialog.md`, `confirm.md`); ô, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và Luồng của SRS (`04_F01_mo-ca`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn ca; SRS ghi mọi màn hình, nút và thông điệp của MOD-10 là thiết kế mới của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "trang xem MỘT bản ghi của chính người dùng kèm nút thao tác": M1 mượn khuôn họ TRANG của `detail-dialog`, chưa kiểm template khớp hoàn toàn (D4); nhãn nút chính của hộp (Xác nhận mở ca) chưa kiểm khả năng tham số hoá của `g-dialog-footer`.

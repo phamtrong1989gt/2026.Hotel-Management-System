@@ -9,6 +9,7 @@ ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-01_danh-muc-dung-chung/04_F06_loai-khieu-nai.md, A-58, A-59, A-60, A-65]
 tables:
   - sql-table/ComplaintCategory.sql | doc-ghi
+  - sql-table/Complaint.sql | chi-doc
 enums: []
 open: []
 ---
@@ -56,7 +57,7 @@ Quản lý danh mục loại khiếu nại dùng khi ghi khiếu nại ở MOD-1
 | R-01-06-7 | `Status` mặc định true (Sử dụng) khi thêm. Bản ghi Ngừng sử dụng bị ẩn khỏi danh sách chọn khi tạo mới ở module khác nhưng vẫn hiện đúng ở dữ liệu lịch sử và báo cáo đã gắn nó. | BR-M01-009, BR-M01-010 |
 | R-01-06-8 | Đổi `Status` từ true sang false rồi Lưu: gọi hàm đếm tham chiếu (DC-12); đếm lớn hơn 0 thì hiện cảnh báo "Bản ghi đang được N bản ghi khác sử dụng" kèm số theo từng bảng, chỉ ghi khi người dùng xác nhận, từ chối thì không ghi. | BR-M01-039 |
 | R-01-06-9 | Xoá: đếm tham chiếu trước; đếm lớn hơn 0 thì chặn "Không thể xoá vì đã có N bản ghi khác sử dụng" và chỉ cho Ngừng sử dụng; đếm bằng 0 thì hiện hộp thoại xác nhận rồi xoá thật. | BR-M01-011, BR-M01-012 |
-| R-01-06-10 | Chặn xoá khi còn `Complaint` tham chiếu `ComplaintCategoryId`; chỉ được Ngừng sử dụng. Bảng `Complaint` ở MOD-13 (đợt sau). | BR-M01-028, DC-12 |
+| R-01-06-10 | Chặn xoá khi còn `Complaint` tham chiếu `ComplaintCategoryId`; chỉ được Ngừng sử dụng. Bảng `Complaint` ở MOD-13 đã có ở `sql-table/` (A-72). | BR-M01-028, DC-12 |
 | R-01-06-11 | Danh mục KHÔNG có dữ liệu khởi tạo. Khi chưa có loại khiếu nại nào có `Status` true, MOD-13 không ghi được khiếu nại; quản trị viên PHẢI thêm ít nhất một loại bằng chức năng này trước khi nhân viên ghi khiếu nại. | BR-M01-041, XF-01 bước 1, XF-16 bước 1 |
 | R-01-06-12 | Bốn cột kiểm toán: `CreatedDate`, `CreatedUser` tự điền khi tạo (người đang đăng nhập); `UpdatedDate`, `UpdatedUser` để trống tới lần sửa đầu tiên rồi tự điền ở mỗi lần sửa; người dùng không nhập. Dữ liệu nạp khởi tạo ghi `CreatedUser` = 0 (A-59). | BR-M01-013, BR-M01-036, A-59 |
 | R-01-06-13 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M01-014, Q-08 CO-7 |
@@ -86,7 +87,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `ComplaintCategory` | INSERT | `Code`, `Name`, `Status`, `CreatedDate`, `CreatedUser` |
 | `ComplaintCategory` | UPDATE | `Code`, `Name`, `Status`, `UpdatedDate`, `UpdatedUser` |
 | `ComplaintCategory` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu |
-| `Complaint` (MOD-13, `[chờ đợt 2]`) | SELECT COUNT | `ComplaintCategoryId` — đếm tham chiếu khi xoá hoặc ngừng sử dụng |
+| `Complaint` (MOD-13, bảng đã có ở `sql-table/`, A-72) | SELECT COUNT | `ComplaintCategoryId` — đếm tham chiếu khi xoá hoặc ngừng sử dụng |
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F06_loai-khieu-nai`). **SRS không có mockup hay yêu cầu giao diện** nên bố cục là thiết kế mới của AI (D10).
@@ -117,4 +118,4 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
-- Đếm tham chiếu qua `Complaint` chỉ chạy được khi MOD-13 có mặt (đợt sau).
+- Đếm tham chiếu qua `Complaint` (MOD-13): bảng đã có ở `sql-table/` (A-72) và được khai ở `tables:` là chỉ đọc; hàm đếm DC-12 tính được khoá ngoại này.

@@ -39,7 +39,7 @@ Hoàn tác là hành động nhạy cảm (mục 12 hợp đồng, A-19): lý do
 - Còn trong thời hạn CF-48 phút (`Hotel.CheckInUndoWithinMinutes`, MOD-02 làm chủ, mặc định 15) kể từ `StatusChangedAt`.
 - Phòng-đơn không còn giao dịch hiệu lực nào ở mọi Folio của đơn; số dư tương ứng bằng 0 (đọc VW-06 của MOD-08, F-08-09).
 - Khách sạn có dòng `TimeSystem` (MOD-11, VW-01).
-- Bên nhận sự kiện EV-25: MOD-07 (huỷ hồ sơ khai báo lưu trú chưa khai báo, F-07-01) [chờ đợt 3].
+- Bên nhận sự kiện EV-25: MOD-07 (huỷ hồ sơ khai báo lưu trú chưa khai báo, F-07-01).
 
 ## Luồng chính
 **Hoàn tác Check-in — key K10 `UndoCheckIn` (`RR.Checkin` → `RR.Booked`)** (M06-F10-UNDO_CHECKIN)
@@ -113,7 +113,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước mọi so sánh, lưu kết quả Thành công và `ERR-STATE` |
 | `adm.Log` (lõi) | INSERT | nhật ký thao tác và nhật ký đổi giá trị từng trường (A-67), cùng TX-03; lỗi ghi thì TX-03 rollback |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: hồ sơ khai báo lưu trú `StayDeclaration` do MOD-07 xử lý EV-25 (MOD-06 không đọc) [chờ đợt 3 phần chức năng MOD-07]; thông báo (MOD-14 không nhận EV-25). Sự kiện EV-25 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
+Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tables:` vì chức năng này không đọc hay ghi trực tiếp: hồ sơ khai báo lưu trú `StayDeclaration` (MOD-07, A-70) do MOD-07 xử lý EV-25 (MOD-06 không đọc; F-07-01); thông báo (MOD-14, A-74; MOD-14 không nhận EV-25). Sự kiện EV-25 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`: hàng "Một bản ghi nhạy cảm, cần lý do vào nhật ký" dùng `confirmWithNote`); ô, nút và thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F10_hoan-tac-check-in`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn và menu hành động của dòng phòng-đơn thuộc F-06-01 và F-06-04: chức năng này chỉ thêm MỘT mục menu và MỘT hộp.

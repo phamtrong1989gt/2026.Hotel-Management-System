@@ -11,6 +11,7 @@ tables:
   - sql-table/RoomBlock.sql | doc-ghi
   - sql-table/Room.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
+  - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [ERoomBlockType, EProcessLogAction]
 open: []
@@ -34,8 +35,8 @@ K78 gồm hai cách vào: từng phòng ở chức năng này, hoặc nhiều ph
 ## Tiền điều kiện
 - Người dùng đã đăng nhập qua SSO và có vai trò Quản lý khách sạn (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12).
 - Phòng cần khoá thuộc khách sạn đang mở (A-10). Với K79: khoá `OutOfOrder` chưa đóng. Với K80: khoá chưa đóng.
-- Cần đọc được ngày hệ thống của khách sạn (MOD-11, VW-01, DC-01) [chờ đợt 2].
-- Kiểm tra GATE-08 do bên đăng ký (MOD-06) cung cấp [chờ đợt 2]; khi chưa có bên đăng ký, GATE-08 không có kiểm sẵn (hợp đồng, bảng GATE).
+- Cần đọc được ngày hệ thống của khách sạn (MOD-11, VW-01, DC-01; bảng `TimeSystem` đã có ở `sql-table/`, A-68).
+- Kiểm tra GATE-08 do bên đăng ký (MOD-06, F-06-03, R-06-03-18; bảng của MOD-06 đã có ở `sql-table/`, A-70) cung cấp; khi chưa có bên đăng ký, GATE-08 không có kiểm sẵn (hợp đồng, bảng GATE).
 
 ## Luồng chính
 **Xem danh sách khoá của một phòng** (M02-F06-VIEW)
@@ -77,7 +78,7 @@ K78 gồm hai cách vào: từng phòng ở chức năng này, hoặc nhiều ph
 | R-02-06-10 | Lệnh khoá phòng và lệnh gia hạn mang `RequestId` (DC-08): giao diện sinh MỘT lần cho mỗi ý định thao tác (mở hộp thoại), giữ khi bấm lại, gửi lại hoặc tải lại, nên bấm đúp Lưu không ghi hai khoá; sau kết quả Thành công hoặc `ERR-STATE` giao diện sinh `RequestId` mới. | BR-M02-107, DC-08 |
 | R-02-06-11 | Máy chủ chỉ lưu kết quả Thành công và `ERR-STATE` theo (`HotelId`, `RequestId`) ở `CommandRequest`; gửi lại cùng `RequestId` sau khi lần đầu đã ghi thì trả kết quả cũ (`ERR-DUP`), không ghi lần hai. `ERR-BUSY`, `ERR-DAY` và mọi từ chối khác KHÔNG lưu nên bấm lại vẫn chạy được. Tra `RequestId` TRƯỚC khi lấy khoá độc quyền hàng `Room`. | BR-M02-107, DC-08, CommandRequest.sql |
 | R-02-06-12 | Khoá phòng, gia hạn, đóng khoá, đổi `RoomTypeId` và ngừng sử dụng phòng mỗi lần là MỘT giao dịch TX-11: kiểm GATE-08 rồi ghi, giữ khoá độc quyền hàng `Room`; mã xung đột `ERR-STATE`, `ERR-ROOM`, `ERR-BUSY`. Check-in (TX-03) giữ khoá chia sẻ `Room` nên Check-in và khoá phòng không cùng thành công trên một phòng. | BR-M02-045, TX-11, TX-03 |
-| R-02-06-13 | Khi lưu khoá, MOD-02 chạy GATE-08: chạy mọi kiểm tra đã đăng ký rồi gộp kết quả. Vướng mức chặn (phòng đang Checkin mà khoá bắt đầu trước ngày trả của phòng-đơn đó) thì KHÔNG ghi khoá và hiện nguyên văn thông điệp của bên đăng ký. Chỉ có vướng mức cảnh báo (đơn Booked tương lai trùng khoảng ngày khoá, hoặc khoá bắt đầu từ ngày trả của phòng-đơn Checkin trở đi, khi đó cảnh báo nêu ngày khách trả) thì VẪN ghi khoá, rồi hiện danh sách cảnh báo nêu mã đặt phòng và khoảng ngày trùng của từng đơn kèm lời nhắc xếp lại phòng ở module đặt phòng. Bên đăng ký là MOD-06 [chờ đợt 2]. | BR-M02-041, GATE-08, XF-02 bước 6 |
+| R-02-06-13 | Khi lưu khoá, MOD-02 chạy GATE-08: chạy mọi kiểm tra đã đăng ký rồi gộp kết quả. Vướng mức chặn (phòng đang Checkin mà khoá bắt đầu trước ngày trả của phòng-đơn đó) thì KHÔNG ghi khoá và hiện nguyên văn thông điệp của bên đăng ký. Chỉ có vướng mức cảnh báo (đơn Booked tương lai trùng khoảng ngày khoá, hoặc khoá bắt đầu từ ngày trả của phòng-đơn Checkin trở đi, khi đó cảnh báo nêu ngày khách trả) thì VẪN ghi khoá, rồi hiện danh sách cảnh báo nêu mã đặt phòng và khoảng ngày trùng của từng đơn kèm lời nhắc xếp lại phòng ở module đặt phòng. Bên đăng ký là MOD-06 (F-06-03, R-06-03-18). | BR-M02-041, GATE-08, XF-02 bước 6 |
 | R-02-06-14 | Kiểm tra đã đăng ký mà không trả được kết quả (lỗi, quá thời gian) tính là một vướng mức chặn: KHÔNG ghi khoá và hiện "Không kiểm tra được phòng này; hãy thử lại". | BR-M02-041 |
 | R-02-06-15 | Đóng khoá đặt `ActualEndDate` bằng ngày lớn hơn trong hai ngày: ngày hệ thống của khách sạn lúc đóng (DC-01, không dùng ngày đồng hồ) và ngày của `StartDate`. Khoá chưa bắt đầu (`StartDate` lớn hơn ngày hệ thống) đóng thì `ActualEndDate` bằng ngày của `StartDate`, hiệu lực rỗng; `ActualEndDate` không bao giờ nhỏ hơn `StartDate`. | BR-M02-043, DC-01, RoomBlock.sql |
 | R-02-06-16 | Khoá đã có `ActualEndDate` KHÔNG đóng lại được: báo "Khoá này đã được đóng" (`ERR-STATE`) và không ghi. Đóng khoá chỉ điền `ActualEndDate`, `UpdatedDate`, `UpdatedUser`; `CreatedUser`, `CreatedDate` không đổi. | BR-M02-043, BR-M02-131 |
@@ -132,9 +133,10 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `RoomBlock` | UPDATE | `ActualEndDate`, `UpdatedDate`, `UpdatedUser` — chỉ khi đóng khoá (K80) và phần đóng khoá cũ của gia hạn (K79); không có thao tác sửa nào khác, không DELETE |
 | `Room` | SELECT | `Id`, `HotelId`, `Code`, `ZoneId`, `FloorId`, `RoomTypeId` — kiểm phòng cùng khách sạn, sao `HotelId`, giữ khoá độc quyền hàng `Room` trong TX-11; KHÔNG ghi `HousekeepingStatus` |
 | `Hotel` | SELECT | `GateRunTimeoutSeconds` (CF-31) — thời hạn chờ khoá `Room` |
+| `TimeSystem` (MOD-11) | SELECT | `Date` — ngày hệ thống (VW-01, DC-01) cho `StartDate` mặc định, kiểm ngày và `ActualEndDate` khi đóng khoá (R-02-06-4, R-02-06-15, R-02-06-18) |
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước khi ghi, lưu kết quả Thành công và `ERR-STATE` |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: ngày hệ thống (MOD-11, VW-01) [chờ đợt 2]; phòng-đơn (MOD-06, do GATE-08 của bên đăng ký đọc, MOD-02 không đọc trực tiếp) [chờ đợt 2]. Sự kiện EV-21 (đặt, đóng, gia hạn) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
+Bảng của module khác đã có ở `sql-table/`: ngày hệ thống (MOD-11, VW-01, `TimeSystem`; A-68) được khai ở `tables:` là chỉ đọc; phòng-đơn (MOD-06, do GATE-08 của bên đăng ký đọc, MOD-02 không đọc trực tiếp; A-70) không khai ở `tables:`. Sự kiện EV-21 (đặt, đóng, gia hạn) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F06_khoa-phong`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Lưới trong hộp chưa kiểm template nào của khung khớp hoàn toàn (`child-grid` có `roomId` hay `list-in-dialog`): ghi "chưa kiểm".

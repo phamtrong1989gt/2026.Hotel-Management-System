@@ -107,7 +107,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước khi ghi, lưu kết quả Thành công và `ERR-STATE` |
 | Nhật ký của lõi (`adm.Log`) | INSERT do lõi | nhật ký thao tác và nhật ký đổi giá trị từng trường (A-67), cùng giao dịch; lỗi ghi thì rollback |
 
-Chức năng KHÔNG phát hay nhận sự kiện và không đụng `TimeSystem`, `Transaction`. Hoá đơn (MOD-09) và báo cáo (MOD-15) [chờ đợt 5] không liên quan.
+Chức năng KHÔNG phát hay nhận sự kiện và không đụng `TimeSystem`, `Transaction`. Hoá đơn (MOD-09, bảng đã có ở `sql-table/`, A-74) và báo cáo (MOD-15, không có bảng riêng) không liên quan.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F09_danh-muc-ca`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI (D10). Áp điểm chung C1–C5 của danh mục (Q-56, đã duyệt): chip trạng thái và hàng tìm ở tiêu đề cột, nút `Lịch sử`, không Xuất / Nhập Excel, một `form-dialog` dùng chung thêm và sửa (`md` khi ≤ 5 ô), không màn xem riêng (D11); điểm khác: danh mục này KHÔNG có xoá nên không có hộp xác nhận xoá (R-10-09-3).

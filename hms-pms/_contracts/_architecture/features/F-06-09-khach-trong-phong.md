@@ -35,7 +35,7 @@ Chức năng này KHÔNG thuộc key nào của luồng 1 (tệp luồng `16_NEW
 - Khách thuộc cùng khách sạn với đơn (hồ sơ khách theo khách sạn, D75); khách chưa ẩn danh hoá, chưa bị gộp.
 - Đọc hồ sơ khách qua VW-09, đọc khách của phòng-đơn qua VW-21; lệnh CMD-04 (tạo hoặc tìm khách) và CMD-09 (ghi đồng ý nhận thông báo) do MOD-03 làm chủ (F-03-03, F-03-04).
 - Khách sạn có dòng `TimeSystem` cho các kiểm ngày (GATE-11 theo thời hạn lưu); TX-10 không lấy khoá `TimeSystem`.
-- Bên nhận EV-19: MOD-07 (làm mới khai báo lưu trú, F-07-01) [chờ đợt 3]; phát và nhận sự kiện qua outbox của lõi [chờ A-55].
+- Bên nhận EV-19: MOD-07 (làm mới khai báo lưu trú, F-07-01); phát và nhận sự kiện qua outbox của lõi [chờ A-55].
 
 ## Luồng chính
 **Xem danh sách khách của phòng-đơn** (M06-F09-VIEW)
@@ -158,7 +158,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước mọi so sánh, lưu kết quả Thành công và `ERR-STATE` |
 | `adm.Log` (lõi) | INSERT | nhật ký thao tác và nhật ký đổi giá trị từng trường (A-67), cùng TX-10; nhật ký che `Orderer*` và đổi khách chỉ ghi "Tên trường: đã đổi" cho cột cá nhân (R-06-09-34) |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: hồ sơ khai báo lưu trú `StayDeclaration` do MOD-07 xử lý EV-19 (MOD-06 không đọc) [chờ đợt 3 phần chức năng MOD-07]; nhật ký gửi thông báo của MOD-14 bị che theo EV-24 là việc của MOD-14 [chờ đợt 4/5]. Sự kiện EV-19 (phát), EV-24 và EV-30 (nhận) đi qua outbox và hộp nhận của lõi [chờ A-55]; chưa có bảng `EventOutbox`, `EventInbox` ở PMS nên chống xử lý lặp theo `EventId` chờ lõi.
+Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tables:` vì chức năng này không đọc hay ghi trực tiếp: hồ sơ khai báo lưu trú `StayDeclaration` (MOD-07, A-70) do MOD-07 xử lý EV-19 (MOD-06 không đọc; F-07-01); nhật ký gửi thông báo của MOD-14 (A-74) bị che theo EV-24 là việc của MOD-14 (F-14-04). Sự kiện EV-19 (phát), EV-24 và EV-30 (nhận) đi qua outbox và hộp nhận của lõi [chờ A-55]; chưa có bảng `EventOutbox`, `EventInbox` ở PMS nên chống xử lý lặp theo `EventId` chờ lõi.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`form-dialog`, `detail-dialog`, `confirm`, `list` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `detail-dialog.md`, `confirm.md`); cột, ô, nút, thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F09_khach-trong-phong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn (khối IV) và hộp Cập nhật đơn phòng thuộc F-06-01 và F-06-04: chức năng này đưa vào đó MỘT khối Danh sách khách hàng và các hộp con; nút Nhập từ file thuộc F-06-13. Lưới có ô tick và nút ngay trong dòng chưa kiểm template khung (`child-grid` hay `list-in-dialog`): ghi "chưa kiểm". **Màn xem thông tin (D11):** danh sách khách trong phòng không phải danh mục; một dòng khách có hơn 8 trường, người dùng chủ yếu đối chiếu giấy tờ, có hành động nghiệp vụ gắn dòng (tick, gỡ, sửa giờ), mở từ hộp đơn: thoả ≥ 2 tiêu chí (a), (b), (e), (f) của `detail-dialog.md`, nên đề xuất màn xem M6.

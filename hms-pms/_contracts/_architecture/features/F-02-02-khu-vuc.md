@@ -104,7 +104,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Floor` | SELECT COUNT | `ZoneId` — đếm tầng đang Sử dụng (chặn Ngừng sử dụng) và đếm tham chiếu (DC-12) |
 | `Room` | SELECT COUNT | `ZoneId` — đếm phòng đang Sử dụng, đếm phòng khi đổi `Type`, đếm tham chiếu (DC-12) |
 
-Bảng của đợt sau có khoá ngoại tới `Zone` (nếu có) do hàm đếm DC-12 của nền tảng tính [chờ đợt 2]; MOD-02 chỉ nhận kết quả đếm. Không phát sự kiện.
+Bảng của module khác có khoá ngoại tới `Zone` (nếu có) do hàm đếm DC-12 của nền tảng tính; bảng của các module đó đã có ở `sql-table/` (A-68, A-70, A-72, A-74), theo DDL hiện tại chỉ `Floor` và `Room` mang `ZoneId` và cả hai đã khai ở `tables:`; MOD-02 chỉ nhận kết quả đếm. Không phát sự kiện.
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F02_khu-vuc`); vị trí tab lấy từ bố cục 7 tab ở `00_index` của SRS. **SRS chỉ mô tả bằng chữ (tab, nút, cột), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).

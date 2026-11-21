@@ -172,7 +172,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là mã SRS khi có (`ERR-*`, m
 | `TimeSystem` | SELECT | `Date` của khách sạn (ngày hệ thống, VW-01; kiểm ngày văn bản; khoá chia sẻ đầu tiên trong TX-15) |
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước khi ghi, lưu kết quả Thành công và `ERR-STATE` |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: chức năng này không phát và không nhận sự kiện; EV-12 khi hoá đơn quan hệ được phát hành do F-09-02 phát qua outbox của lõi [chờ A-55]. Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng `AuditLog`.
+Mọi bảng chức năng này dùng đã có tệp ở `sql-table/`. Chức năng này không phát và không nhận sự kiện nên không đụng `EventOutbox` / `EventInbox` của lõi; EV-12 khi hoá đơn quan hệ được phát hành do F-09-02 phát qua outbox của lõi [chờ A-55]. Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng `AuditLog`.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `master-detail-dialog`, `detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `master-detail-dialog.md`, `detail-dialog.md`, `confirm.md`); cột, ô, nút, thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F03_dieu-chinh-thay-the-va-huy-hoa-don-da`). **SRS chỉ mô tả bằng chữ, không có mockup** (D10), nên bố cục chi tiết là thiết kế mới của AI. `master-detail-dialog` hiện CHƯA có mẫu biên dịch sống trong catalog (ghi "scaffold"), nên hộp sửa nháp điều chỉnh nêu rõ điểm "chưa kiểm" ở UI-09-03-3.

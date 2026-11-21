@@ -94,7 +94,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Hotel` | SELECT | `Id`, `Code`, `Name` — tên khách sạn ở tiêu đề hộp thoại |
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước khi ghi, lưu kết quả Thành công và `ERR-STATE` |
 
-Nhật ký thao tác và nhật ký đổi giá trị từng trường ghi vào `adm.Log` của lõi (A-67), không có bảng riêng. Chức năng không phát sự kiện nên không cần outbox [chờ A-55]. Mọi bảng đã có tệp ở `sql-table/`; không có bảng chờ đợt sau.
+Nhật ký thao tác và nhật ký đổi giá trị từng trường ghi vào `adm.Log` của lõi (A-67), không có bảng riêng. Chức năng không phát sự kiện nên không cần outbox [chờ A-55]. Mọi bảng đã có tệp ở `sql-table/`; không có bảng nào còn thiếu tệp.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, ghi chú ô của `settings-page.md`); tên ô, giới hạn, mặc định và thông điệp lấy từ SRS (`04_F10`, bảng Trường dữ liệu; AC-M08-118, 119, 120, 287, 328, 329). **SRS không có mockup** nhưng nói rõ "hộp thoại", "Lưu khoá khi một giá trị chưa hợp lệ hoặc đang xử lý" và nút Đóng, nên bố cục chi tiết là thiết kế mới của AI (D10). Không phải danh mục nên điểm chung C1–C5 (chip trạng thái, Xuất Excel) không áp; nút Lịch sử theo chuẩn khung. Không có màn xem riêng (D11).

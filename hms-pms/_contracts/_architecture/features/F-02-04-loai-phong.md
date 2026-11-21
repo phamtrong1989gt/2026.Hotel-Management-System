@@ -96,7 +96,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `RoomType` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu |
 | `Room` | SELECT COUNT | `RoomTypeId` — đếm phòng đang Sử dụng (chặn Ngừng sử dụng) và đếm tham chiếu (DC-12) |
 
-Phòng-đơn (MOD-06) và dòng bảng giá (MOD-04) có khoá ngoại tới `RoomType`; bảng của hai module này chưa có tệp ở `sql-table/` nên hàm đếm DC-12 của nền tảng tính chúng [chờ đợt 2]; MOD-02 chỉ nhận kết quả đếm. Không phát sự kiện.
+Phòng-đơn (MOD-06) và dòng bảng giá (MOD-04) có khoá ngoại tới `RoomType`; bảng của hai module này đã có ở `sql-table/` (MOD-06 A-70, MOD-04 A-68) nên hàm đếm DC-12 của nền tảng tính chúng; MOD-02 chỉ nhận kết quả đếm và không đọc trực tiếp các bảng đó nên không khai ở `tables:`. Không phát sự kiện.
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F04_loai-phong`); vị trí tab lấy từ bố cục 7 tab ở `00_index` của SRS. **SRS chỉ mô tả bằng chữ (tab, nút, cột), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).

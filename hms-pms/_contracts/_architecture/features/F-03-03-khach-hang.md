@@ -15,6 +15,10 @@ tables:
   - sql-table/GuestClass.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
+  - sql-table/ReservationRoomCustomer.sql | chi-doc
+  - sql-table/Reservation.sql | chi-doc
+  - sql-table/StayDeclaration.sql | chi-doc
+  - sql-table/NotificationLog.sql | chi-doc
 enums: [ESex, EIdentificationType, EConsentSource, ENotificationChannel, EProcessLogAction]
 open: [Q-61, OQ-M03-003, OQ-M03-005, OQ-M03-008, OQ-M03-010, OQ-M03-011, OQ-M03-023, OQ-M03-024, OQ-M03-031, OQ-M03-038, OQ-M03-045, OQ-M03-047, OQ-M03-048, OQ-M03-049, OQ-M03-050, OQ-M03-054, OQ-M03-055]
 ---
@@ -38,7 +42,7 @@ Chức năng là chức năng của hai key ở luồng 10 (tệp luồng `16_NE
 - Khách sạn đang chọn ở ngữ cảnh ứng dụng là khách sạn ghi của chức năng, không đổi trong chức năng (A-10, BR-M03-001).
 - Danh mục Quốc tịch của lõi (A-58) có ít nhất một bản ghi đang Sử dụng; thiếu thì không chọn được `NationalityId` và không tạo được khách.
 - Sửa và xoá cần hồ sơ khách còn tồn tại, thuộc khách sạn đang mở, chưa ẩn danh hoá, chưa bị gộp.
-- Đếm tham chiếu khi xoá (DC-12) cần các bảng của module khác: chưa có thì chỉ đếm được `Customer.MergedIntoId` [chờ đợt 3/5].
+- Đếm tham chiếu khi xoá (DC-12) qua `Customer.MergedIntoId`, `ReservationRoomCustomer.CustomerId`, `Reservation.OrdererCustomerId`, `StayDeclaration.CustomerId`, `NotificationLog.CustomerId` (bảng đã có ở `sql-table/`, A-68, A-70, A-74); chỉ chờ `EventOutbox` / `EventInbox` của lõi (A-55).
 - CMD-04 do MOD-06 gọi kèm `HotelId` của đơn, không có màn riêng ở chức năng này.
 
 ## Luồng chính
@@ -124,7 +128,7 @@ Chức năng là chức năng của hai key ở luồng 10 (tệp luồng `16_NE
 | R-03-03-41 | Bộ lọc của danh sách: Khách sạn, Nhân viên chăm sóc (`CareStaffId`), Hạng khách, Quốc tịch, Giới tính, Đồng ý SMS, Đồng ý email. KHÔNG có bộ lọc Trạng thái (bảng không có cột `Status`) và KHÔNG có bộ lọc theo loại giấy tờ; ô tìm KHÔNG khớp theo loại giấy tờ. | BR-M03-058, BR-M03-154, OQ-M03-003 |
 | R-03-03-42 | Danh sách có các cột: khách sạn, họ tên kèm số giấy tờ nguyên văn, loại giấy tờ (tên loại, trống khi chưa có), ngày sinh và giới tính, điện thoại, email, quốc tịch, hạng khách, nhân viên chăm sóc, đồng ý email, đồng ý SMS, ngày tạo, ngày sửa. Cột loại giấy tờ hiện cả khi xem khách sạn khác và cả với khách đã ẩn danh hoá hoặc bị gộp. | M03-F03-VIEW, BR-M03-154, BR-M03-156 |
 | R-03-03-43 | Danh sách phân trang, lọc, sắp xếp và đếm ở máy chủ (DC-14, mặc định 50 dòng, tối đa 100); thứ tự mặc định `Id` giảm dần; chờ khoảng 500 ms sau lần gõ cuối của ô tìm; sau khi lưu đóng hộp thoại và nạp lại danh sách. | DC-14, OQ-M03-010 [AI đề xuất, theo mặc định của OQ] |
-| R-03-03-44 | CMD-04 mang `RequestId`, `HotelId` của đơn gọi và người thực hiện; thiếu `HotelId` thì từ chối. Gửi lại cùng (`HotelId`, `RequestId`) trả kết quả lần đầu (`ERR-DUP`), không ghi lần hai. Chế độ `Check` không ghi nên không lưu khoá chống lặp. `HotelId` của lệnh là khách sạn của hồ sơ: CMD-04 chỉ tìm khách cùng `HotelId`, ghi `HotelId` đó vào `Customer` và dòng đồng ý mới. | BR-M03-065, BR-M03-070, BR-M03-111, DC-02, DC-08 |
+| R-03-03-44 | CMD-04 mang `RequestId`, `HotelId` của đơn gọi và người thực hiện; thiếu `HotelId` thì từ chối. Gửi lại cùng (`HotelId`, `RequestId`) trả kết quả lần đầu đã lưu (DC-08, INV-19; AC-M03-172 viết `ERR-DUP` — theo DC-08 như R-03-04-20, xem Q-62 điểm 7), không ghi lần hai. Chế độ `Check` không ghi nên không lưu khoá chống lặp. `HotelId` của lệnh là khách sạn của hồ sơ: CMD-04 chỉ tìm khách cùng `HotelId`, ghi `HotelId` đó vào `Customer` và dòng đồng ý mới. | BR-M03-065, BR-M03-070, BR-M03-111, DC-02, DC-08 |
 | R-03-03-45 | CMD-04 nhận thông tin khách cùng các trường như form thêm khách (kể cả `IdentificationType`) và ba tham số trống được: `Mode`, `DuplicatePolicy`, `ForceCreate` (mặc định false). Thiếu `FullName`, `Sex` hoặc `NationalityId`, có số mà thiếu loại, có loại mà thiếu số, loại ngoài năm giá trị, hoặc `Birthday` sai miền thì trả lỗi thiếu trường kèm thông điệp tương ứng, không tạo khách, ở cả `Check` (dòng báo Lỗi) và `Apply`. | BR-M03-066, BR-M03-153, BR-M03-163 |
 | R-03-03-46 | CMD-04 trả `Existing` CHỈ khi có khách cùng `HotelId` của lệnh, chưa ẩn danh hoá, chưa bị gộp, trùng cả `IdentificationCard` (có giá trị) và `NationalityId`: trả `CustomerId` của khách đó (nhiều khách thì `Id` nhỏ nhất), không tạo, bất kể `ForceCreate` và `DuplicatePolicy`, kèm cờ `NameMismatch` khi họ tên gửi vào khác họ tên đang lưu (so không phân biệt hoa thường sau khi cắt và gộp khoảng trắng; cờ không chặn). Kết quả `Existing` KHÔNG ghi đè loại giấy tờ đang lưu của hồ sơ có sẵn. | BR-M03-067, BR-M03-113, BR-M03-153 |
 | R-03-03-47 | CMD-04 trả `Duplicate` kèm tối đa 20 `CustomerId` ứng viên (cùng `HotelId`, chưa ẩn danh hoá, chưa bị gộp) khi không có `Existing` và có (a) trùng `IdentificationCard` nhưng khác `NationalityId` hoặc (b) trùng `Phone` sau chuẩn hoá. Kết quả `Duplicate` ở `Apply` theo `DuplicatePolicy`: `UseExisting` chọn ứng viên `Id` nhỏ nhất và trả `Existing`; `Hold` không tạo, trả `Duplicate`; `ForceCreate` tạo mới, trả `Created`; trống thì theo `ForceCreate` (true như `ForceCreate`, false như `Hold`). | BR-M03-068, BR-M03-112, OQ-M03-031 |
@@ -203,7 +207,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ResultJson`, `CreatedDate` — chỉ CMD-04 chế độ `Apply`; `Check` không ghi |
 | Nhật ký của lõi (`adm.Log`) | INSERT do lõi | Mỗi thêm, xoá, thêm đối tác một dòng; mỗi trường đổi khi sửa một dòng: cột không phải cá nhân "trường: cũ → mới", bảy cột cá nhân chỉ "Tên trường: đã đổi", không giá trị (R-03-03-61) |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: `ReservationRoomCustomer` và `Reservation` (cột `OrdererCustomerId`) của MOD-06, `StayDeclaration` của MOD-07, `NotificationLog` của MOD-14 — chức năng chỉ đếm tham chiếu qua DC-12, trả 0 tới khi có [chờ đợt 3/5]; số đếm lúc này chỉ gồm `Customer.MergedIntoId`. Quốc tịch (`Nationality`, A-58) và người dùng của lõi (`CareStaffId`) là bảng của lõi, chức năng chỉ đọc. Sự kiện EV-29 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
+Các bảng tham chiếu khách của module khác (`ReservationRoomCustomer`, `Reservation` cột `OrdererCustomerId`, `StayDeclaration`, `NotificationLog`) đã có tệp ở `sql-table/` và được khai `chi-doc`: chức năng chỉ đếm tham chiếu qua DC-12, không ghi vào chúng. Quốc tịch (`Nationality`, A-58) và người dùng của lõi (`CareStaffId`) là bảng của lõi, chức năng chỉ đọc. Sự kiện EV-29 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `detail-dialog.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Quy tắc của SRS (`04_F03_khach-hang`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai điểm khung FE chưa kiểm được nêu ở bảng điểm cần quyết (lọc ở cột đang ẩn và cột Đồng ý gộp hai kênh, UI-03-03-3); mọi điểm "chưa kiểm" là chưa thử qua gate.
@@ -265,4 +269,4 @@ Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-t
 - **OQ-M03-055**: đối tác tạo từ khách không liên kết với khách, giữ khi khách ẩn danh hoá, chuyển Ngừng sử dụng thủ công khi hết nợ và hết thời hạn lưu (R-03-03-57); chờ pháp chế.
 - Chức năng SRS tự lệch tệp luồng ở một điểm [AI đề xuất]: BR-M03-061 chỉ nêu khoá Sửa, Đồng ý, Ẩn danh hoá, Gộp với hồ sơ ẩn danh hoá hoặc bị gộp, không nêu Xoá; tệp luồng cho K70 đi từ `KH.BinhThuong`. Đang khoá Xoá với hai hồ sơ này (R-03-03-39).
 - Tên quyền của nút Tạo đối tác từ khách: tệp luồng gom vào K68 (`Customer/Create`), SRS khai thừa kế quyền thêm đối tác (`inherit_from` `M03-F02-ADD`); chốt ở GĐ 6.
-- Bảng của đợt sau (MOD-06, MOD-07, MOD-14) chưa có tệp `sql-table/`; DC-12 đếm 0 cho tới khi có [chờ đợt 3/5].
+- Bảng của MOD-06, MOD-07, MOD-14 đã có tệp `sql-table/` (A-70, A-74) và được khai ở `tables:`; DC-12 đếm đủ các nguồn tham chiếu (đã bỏ nhãn chờ đợt).

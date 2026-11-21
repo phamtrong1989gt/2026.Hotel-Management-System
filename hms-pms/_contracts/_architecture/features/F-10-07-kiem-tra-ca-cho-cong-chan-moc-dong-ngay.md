@@ -10,6 +10,7 @@ sources: [16_NEW_BusinessFlow §2.3 §3 K36, doc/modules/MOD-10_ca-lam-viec/04_F
 tables:
   - sql-table/ShiftDayCut.sql | doc-ghi
   - sql-table/Shift.sql | chi-doc
+  - sql-table/ShiftOpeningEdit.sql | chi-doc
   - sql-table/ShiftCashMovement.sql | chi-doc
   - sql-table/ShiftSetting.sql | chi-doc
   - sql-table/Transaction.sql | chi-doc
@@ -144,6 +145,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `ShiftDayCut` | SELECT | `EventId`, `HotelId`, `NightAuditLogId` (chống lặp lúc nhận); `Id`, `Action`, `BusinessDate`, `CutAt`, `CutByUserId`, `CreatedDate` (lọc `HotelId`, `CutAt`; dòng có `NightAuditLogId` lớn nhất cho GATE-06) |
 | `Shift` | SELECT | `Id`, `HotelId`, `UserId`, `Status`, `OpenedAt`, `ClosedAt`, `CloseKind`, `OpeningCash`, `ExpectedCash`, `CountedCash`, `Difference`, `DifferenceReason`, `ApprovedByUserId`, `ClosedByUserId`, `FirstCountedCash`, `FirstCountedAt`, `ThresholdAtClose`, `ThresholdAtCloseSet`, `ShiftDefinitionId` — kiểm cổng và VW-11; GATE-09 và GATE-07 còn lấy khoá chia sẻ dòng `Shift` của ca đang mở của người thực hiện; KHÔNG ghi cột nào |
 | `ShiftCashMovement` | SELECT | `ShiftId`, `Type`, `Amount`, `IsVoided`, `ApprovalStatus`, `CreatedDate`, `UpdatedDate` — NA-13 tính lại `TotalDrop`, `TotalPayout` và đếm khoản ghi hoặc huỷ sau `FirstCountedAt`; không ghi |
+| `ShiftOpeningEdit` | SELECT | `ShiftId`, `CreatedDate` — NA-13 (c1) đếm cả lần Sửa tiền đầu ca ghi sau `FirstCountedAt` (R-10-07-30; BR-M10-094, BR-M10-095); không ghi |
 | `ShiftSetting` | SELECT | `HotelId`, `AllowOtherShiftCarryOver` (CF-24), `MaxShiftHours` (CF-45), `DifferenceThreshold` (CF-05, chỉ cho ca cũ ở NA-13 (b)); chưa có dòng thì dùng mặc định |
 | `Transaction` | SELECT | qua VW-05 (chỉ đọc): `HotelId`, `Id`, `ShiftId`, `IsCash`, `HasRealCash`, `DateSystem`, `Total`, `CreatedUser`, `CreatedDate`, `ReferentType`, `Page` — NA-11, NA-12, NA-13; MOD-10 không ghi `ShiftId` |
 | `NightAuditLog` | Không đụng | MOD-10 chỉ nhận mã dòng qua sự kiện (`NightAuditLogId`), không đọc bảng |
@@ -151,7 +153,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Nhật ký của lõi (`adm.Log`) | Không ghi riêng cho K36 | Theo §3 K36 không có hành động nhật ký; dòng `ShiftDayCut` là dấu vết |
 | `EventInbox`, `EventOutbox` (lõi) | Do lõi | Nhận EV-10, EV-11 và phát EV-14 [chờ A-55]; PMS chưa có hai bảng này nên không khai ở `tables:` |
 
-Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: báo cáo MOD-15 (sẽ đọc VW-11 qua EP-06) [chờ đợt 5]; hoá đơn (MOD-09) không liên quan đến chức năng này. Bảng `CommandRequest` KHÔNG dùng (R-10-07-38).
+Mọi bảng chức năng này dùng đã có tệp ở `sql-table/` và đã khai ở `tables:`. MOD-15 không có bảng riêng (báo cáo sẽ đọc VW-11 qua EP-06); hoá đơn (MOD-09, bảng đã có ở `sql-table/`, A-74) không liên quan đến chức năng này. Bảng `CommandRequest` KHÔNG dùng (R-10-07-38).
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`list` với tuỳ chọn màn nhật ký `logScreen` / `defaultTimeWindow`, `g-empty-state`, `g-error-state` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_kiem-tra-ca-cho-cong-chan-moc-dong-ngay`, BR-M10-099). **SRS chỉ mô tả bằng chữ (hai ô ngày, bảng Mốc đóng ngày đã nhận, nút Làm mới), không có mockup**, nên bố cục là thiết kế mới của AI (D10). **K36 và các kiểm cổng không có màn của MOD-10**: thông điệp vướng do chủ cổng hiển thị (F-11-02, F-11-03, F-11-05, F-11-06 và các màn ghi tiền của MOD-08); `FixLink` chỉ mở màn của F-10-02, F-10-03, F-10-04, F-10-05 hoặc giao dịch của MOD-08. Phần dưới chỉ là màn XEM nhật ký mốc (M10-F07-VIEW).

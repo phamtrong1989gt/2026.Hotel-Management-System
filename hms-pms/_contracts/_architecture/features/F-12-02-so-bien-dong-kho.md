@@ -102,7 +102,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `adm.User` (lõi) | SELECT | `Id`, `DisplayName` (dự phòng `UserName`) — tên Người tạo. Bảng lõi, không nằm ở `sql-table/` nên không khai ở `tables:` |
 | Mọi bảng | INSERT / UPDATE / DELETE | Không có; chức năng chỉ đọc, không DELETE (INV-01) |
 
-Giao dịch nguồn của dòng Tự sinh mở ở MOD-08 (bảng `Transaction` chỉ do MOD-08 đọc để hiện, chức năng này không đọc). Báo cáo tồn kho và kiểm soát điều chỉnh của MOD-15 đọc sổ qua VW-13, không qua chức năng này; bảng và tệp báo cáo `[chờ đợt 5]`.
+Giao dịch nguồn của dòng Tự sinh mở ở MOD-08 (bảng `Transaction` chỉ do MOD-08 đọc để hiện, chức năng này không đọc). Báo cáo tồn kho và kiểm soát điều chỉnh của MOD-15 đọc sổ qua VW-13, không qua chức năng này (F-15-09, F-15-12); MOD-15 không có bảng riêng.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp, nút, hàng chip và hàng tìm ở cột lấy từ khung FE (`list`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`, `ux/ux-global.md` §4b U21); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F02_so-bien-dong-kho`) và AC-M12-041, 042, 043, 143. **SRS chỉ mô tả bằng chữ (bộ lọc, phân trang, danh sách cột, bốn nút), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Màn xem (D11):** SRS không nêu màn xem một dòng, nhưng bản ghi có 11 trường hiển thị (nhiều hơn 8 cột của lưới) và người dùng chủ yếu đọc và đối chiếu, đạt hai tiêu chí của `detail-dialog.md` — nên đề xuất M2.

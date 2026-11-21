@@ -42,7 +42,7 @@ Xem công nợ, tuổi nợ, bảng Receivable còn nợ, bảng phiếu thu và
 - Đối tác có công nợ còn lại lớn hơn 0 khi lập phiếu thu, khác đối tác mặc định Khách lẻ (`IsDefault` false), cùng `HotelId` với khách sạn đã chọn (D75).
 - Ngày hệ thống hiện tại đọc được từ MOD-11 (VW-01, `TimeSystem`); lệnh ghi mang `ExpectedDate` là ngày người dùng thấy lúc mở hộp thoại.
 - Phiếu đảo cần phiếu thu (`Kind` 0) chưa bị đảo.
-- Các giao dịch Receivable do F-08-03 (ghi công nợ đối tác) và F-08-08 (điều chỉnh) tạo; đối tác đọc qua VW-09 (F-03-02). Phiếu không gắn ca nên không đọc bảng ca (MOD-10) [chờ đợt 4].
+- Các giao dịch Receivable do F-08-03 (ghi công nợ đối tác) và F-08-08 (điều chỉnh) tạo; đối tác đọc qua VW-09 (F-03-02). Phiếu không gắn ca nên không đọc bảng ca (MOD-10; bảng `Shift` đã có ở `sql-table/`, A-72).
 
 ## Luồng chính
 **Xem công nợ đối tác** (M08-F11-VIEW; thao tác chỉ xem, không phải key)
@@ -171,7 +171,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Hotel` | SELECT | `GateRunTimeoutSeconds` (CF-31) — thời hạn chờ khoá `TimeSystem` |
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước khi ghi, lưu kết quả Thành công và `ERR-STATE` |
 
-Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng riêng. Bảng của đợt sau không khai ở `tables:` vì chưa có tệp ở `sql-table/`: ca làm việc (MOD-10) [chờ đợt 4] — phiếu không gắn ca nên chức năng không đọc và không ghi bảng này. Chức năng không phát sự kiện nên không cần outbox [chờ A-55].
+Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng riêng. Bảng ca làm việc (MOD-10) đã có ở `sql-table/` (A-72) nhưng không khai ở `tables:`: phiếu không gắn ca nên chức năng không đọc và không ghi bảng này. Chức năng không phát sự kiện nên không cần outbox [chờ A-55].
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút, trạng thái và thông báo lấy từ khung FE (`list`, `detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` L4, L5, L6, `detail-dialog.md`, `form-dialog.md`, `confirm.md`, khối `stat-card`, `child-grid` của `blockKinds`); tên ô, nút, thông điệp lấy từ SRS (`04_F11`, bảng Hành động và Trường dữ liệu, LF-M08-04). **SRS không có mockup**: có tên các khối (danh sách đối tác, bốn thẻ tuổi nợ, dòng Dư chưa phân bổ, bảng Receivable còn nợ, bảng phiếu thu, hộp thoại chi tiết phiếu, hộp Phiếu thu công nợ có bảng phân bổ) nhưng không có bố cục, nên phần bố cục là thiết kế mới của AI (D10). Màn tính tiền kế toán, không phải danh mục nên điểm chung C1–C5 (chip trạng thái, Xuất Excel) không áp; nút Lịch sử theo chuẩn khung. **Thứ khung chưa có tiền lệ:** lưới phân bổ có ô nhập số trong hộp thu (mục M3) — `master-detail-dialog` chỉ dựng cha rồi con từng thao tác và cấm mảng con trong lệnh cha, `child-grid` không có ô nhập tại chỗ nhiều dòng; kèm phương án thay thế ở bảng điểm (UI-08-11-7); ghi "chưa kiểm template".

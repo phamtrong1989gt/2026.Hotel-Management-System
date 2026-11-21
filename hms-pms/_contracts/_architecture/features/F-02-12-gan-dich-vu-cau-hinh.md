@@ -96,7 +96,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `HotelServiceBinding` | DELETE | một dòng theo `HotelId`, `BindingCode` (Bỏ gán) |
 | `Service` | SELECT | `Id`, `HotelId`, `ServiceTypeId`, `Code`, `Name`, `Price`, `TaxRate`, `ServiceCharge`, `IsNET`, `BillType`, `IsDiscountTrans`, `Status` — danh sách chọn, xem trước thuế phí, kiểm điều kiện gán |
 | `ServiceType` | SELECT | `Id`, `Nature`, `RequireRoom`, `Status` — loại của dịch vụ được gán phải Revenue và gắn phòng |
-| `Transaction` (MOD-08) | — | [chờ đợt 2] — chép `BindingCode` lúc ghi giao dịch; không phải khoá ngoại và không bị sửa khi đổi hoặc bỏ gán |
+| `Transaction` (MOD-08) | — | bảng đã có ở `sql-table/` (A-70) — chép `BindingCode` lúc ghi giao dịch; không phải khoá ngoại và không bị sửa khi đổi hoặc bỏ gán |
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm`, `multi-tab-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `multi-tab-dialog.md`, thẻ `g-card--titled` của `settings-page.md`, `list.md` ngoại lệ `FIND-NA` cho bảng cố định ≤ 10 dòng); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F12_gan-dich-vu-cau-hinh`). **SRS không có mockup** nhưng có mô tả vị trí (tab 1), bảng sáu dòng và nút, nên bố cục còn lại là thiết kế mới của AI (D10).

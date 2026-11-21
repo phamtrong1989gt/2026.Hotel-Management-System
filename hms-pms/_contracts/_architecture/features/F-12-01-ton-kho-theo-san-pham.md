@@ -100,7 +100,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `TimeSystem` | SELECT | `HotelId`, `Date` — ngày hệ thống (VW-01) làm Ngày tra mặc định; bảng của MOD-11 |
 | Mọi bảng | INSERT / UPDATE / DELETE | Không có; chức năng chỉ đọc |
 
-Tồn và Tình trạng không có bảng lưu; nếu thêm bảng đệm tồn (EP-06, R-12-01-22) thì là bảng dựng lại được, chưa có tệp ở `sql-table/` nên không khai ở `tables:`. Báo cáo tồn kho của MOD-15 đọc kho qua VW-13, không qua chức năng này; bảng và tệp báo cáo `[chờ đợt 5]`.
+Tồn và Tình trạng không có bảng lưu; nếu thêm bảng đệm tồn (EP-06, R-12-01-22) thì là bảng dựng lại được, chưa có tệp ở `sql-table/` nên không khai ở `tables:`. Báo cáo tồn kho của MOD-15 đọc kho qua VW-13, không qua chức năng này (F-15-09); MOD-15 không có bảng riêng.
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ, nút, hàng chip và hàng tìm ở cột lấy từ khung FE (`list` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `ux/ux-global.md` §4b U21); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F01_ton-kho-theo-san-pham`) và AC-M12-019, 038, 039, 133, 142. **SRS chỉ mô tả bằng chữ (ô tìm nhanh, ô chọn Ngày tra, bộ lọc Kho, công tắc, bộ lọc Tình trạng, phân trang), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).

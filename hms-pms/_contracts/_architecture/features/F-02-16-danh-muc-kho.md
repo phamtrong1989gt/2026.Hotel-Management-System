@@ -10,6 +10,10 @@ sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F16_
 tables:
   - sql-table/Warehouse.sql | doc-ghi
   - sql-table/Service.sql | chi-doc
+  - sql-table/TransactionItem.sql | chi-doc
+  - sql-table/StockMovement.sql | chi-doc
+  - sql-table/StockCount.sql | chi-doc
+  - sql-table/StockTransfer.sql | chi-doc
 enums: []
 open: []
 ---
@@ -102,7 +106,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Warehouse` | UPDATE | `Code` (trừ Kho chính), `Name`, `IsActive` (trừ Kho chính), `UpdatedDate`, `UpdatedUser` |
 | `Warehouse` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu và không phải Kho chính |
 | `Service` | SELECT COUNT | `WarehouseId` — đếm tham chiếu (DC-12) khi xoá và ngừng sử dụng; `Status`, `Code` — dịch vụ đang Sử dụng chọn kho làm kho xuất (chặn ngừng sử dụng, nêu tối đa 10 mã) |
-| `TransactionItem` (MOD-08), `StockMovement`, `StockCount`, `StockTransfer` (MOD-12) | SELECT COUNT | [chờ đợt 2] — khoá ngoại tới `Warehouse` mà DC-12 đếm khi xoá và ngừng sử dụng (`StockTransfer` có kho nguồn và kho đích) |
+| `TransactionItem` (MOD-08), `StockMovement`, `StockCount`, `StockTransfer` (MOD-12) | SELECT COUNT | bảng đã có ở `sql-table/` (A-70, A-72) — khoá ngoại tới `Warehouse` mà DC-12 đếm khi xoá và ngừng sử dụng (`StockTransfer` có kho nguồn và kho đích) |
 
 Kho chính được tạo cùng khách sạn ở F-02-01 (INSERT `Warehouse`); chức năng này không tạo, chỉ quản lý.
 

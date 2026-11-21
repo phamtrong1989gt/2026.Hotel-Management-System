@@ -9,6 +9,7 @@ ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-01_danh-muc-dung-chung/04_F02_hang-khach.md, A-58, A-59, A-60, A-65]
 tables:
   - sql-table/GuestClass.sql | doc-ghi
+  - sql-table/Customer.sql | chi-doc
 enums: []
 open: []
 ---
@@ -59,7 +60,7 @@ Quản lý danh mục phân hạng khách (ví dụ Thường, VIP, VVIP) gán c
 | R-01-02-10 | `Note` không bắt buộc, tối đa 2000 ký tự, ô nhập nhiều dòng. | BR-M01-019 |
 | R-01-02-11 | Hạng khách KHÔNG ảnh hưởng giá phòng hay giá dịch vụ; chỉ là nhãn CRM. | BR-M01-020 |
 | R-01-02-12 | `IsHighlighted` là cột bit, mặc định false khi thêm, công bố cho module khác qua VW-10; khách thuộc hạng bật cờ thì MOD-06 hiện banner nổi bật khi mở đơn hoặc Check-in. MOD-01 chỉ lưu và công bố cờ, không hiển thị banner. | BR-M01-021, QĐ #5 |
-| R-01-02-13 | Chặn xoá khi còn `Customer` tham chiếu `GuestClassId`; chỉ được Ngừng sử dụng. Bảng `Customer` ở MOD-03 (đợt sau): hàm đếm DC-12 sẽ tính khoá ngoại này khi MOD-03 có mặt. | BR-M01-022, DC-12 |
+| R-01-02-13 | Chặn xoá khi còn `Customer` tham chiếu `GuestClassId`; chỉ được Ngừng sử dụng. Bảng `Customer` ở MOD-03 đã có ở `sql-table/` (A-68): hàm đếm DC-12 tính khoá ngoại này. | BR-M01-022, DC-12 |
 | R-01-02-14 | Dữ liệu khởi tạo ba hạng (`THUONG`, `VIP`, `VVIP`; hai hạng sau bật `IsHighlighted`) nạp bằng script cài đặt, là bản ghi thường: sửa, ngừng, xoá được; nạp lại không ghi đè. | BR-M01-046, D88 |
 | R-01-02-15 | Bốn cột kiểm toán: `CreatedDate`, `CreatedUser` tự điền khi tạo (người đang đăng nhập); `UpdatedDate`, `UpdatedUser` để trống tới lần sửa đầu tiên rồi tự điền ở mỗi lần sửa; người dùng không nhập. Dữ liệu nạp khởi tạo ghi `CreatedUser` = 0 (A-59). | BR-M01-013, BR-M01-036, A-59 |
 | R-01-02-16 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M01-014, Q-08 CO-7 |
@@ -89,7 +90,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `GuestClass` | INSERT | `Code`, `Name`, `Note`, `IsHighlighted`, `Status`, `CreatedDate`, `CreatedUser` |
 | `GuestClass` | UPDATE | `Code`, `Name`, `Note`, `IsHighlighted`, `Status`, `UpdatedDate`, `UpdatedUser` |
 | `GuestClass` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu |
-| `Customer` (MOD-03, `[chờ đợt 2]`) | SELECT COUNT | `GuestClassId` — đếm tham chiếu khi xoá hoặc ngừng sử dụng |
+| `Customer` (MOD-03, bảng đã có ở `sql-table/`, A-68) | SELECT COUNT | `GuestClassId` — đếm tham chiếu khi xoá hoặc ngừng sử dụng |
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F02_hang-khach`). **SRS không có mockup hay yêu cầu giao diện** nên bố cục là thiết kế mới của AI (D10).
@@ -121,4 +122,4 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67); điểm chung C1–C5 và bảng "Điểm cần dev quyết" ở mục Giao diện.
-- Đếm tham chiếu qua `Customer` chỉ chạy được khi MOD-03 có mặt (đợt sau); tới lúc đó hàm đếm trả 0.
+- Đếm tham chiếu qua `Customer` (MOD-03): bảng đã có ở `sql-table/` (A-68) và được khai ở `tables:` là chỉ đọc; hàm đếm DC-12 tính được khoá ngoại này.

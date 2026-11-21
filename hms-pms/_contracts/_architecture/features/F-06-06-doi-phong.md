@@ -46,7 +46,7 @@ Xếp phòng cho phòng-đơn Booked là K04 (F-06-03, F-06-12), không thuộc 
 - Khách sạn có dòng `TimeSystem` (MOD-11, VW-01); chưa có thì chức năng khoá với "Khách sạn chưa có ngày hệ thống".
 - Khách sạn có phòng đang trống trong khoảng còn lại từ ngày hệ thống tới ngày trả dự kiến (R-06-06-5); không có thì hộp hiện "Không còn phòng trống cho khoảng còn lại".
 - Cổng GATE-01 do MOD-06 làm chủ; kiểm của MOD-04 đăng ký vào GATE-01 là việc về sau (EP-05), nên hiện chỉ có kiểm sẵn của MOD-06.
-- Bên nhận đồng bộ EV-04 là MOD-05 (đặt phòng cũ về Dirty, K66 ở F-05-03) [chờ đợt 3: MOD-05 chưa có tệp chức năng].
+- Bên nhận đồng bộ EV-04 là MOD-05 (đặt phòng cũ về Dirty, K66 ở F-05-03).
 
 ## Luồng chính
 **Xem lịch sử đổi phòng** (M06-F06-VIEW)
@@ -147,7 +147,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 | `CommandRequest` | SELECT / INSERT | `HotelId`, `RequestId`, `ResultCode` (`OK` hoặc `ERR-STATE`), `ReasonCode`, `ResultJson`, `CreatedDate` — tra trước mọi so sánh, lưu kết quả Thành công và `ERR-STATE` |
 | `adm.Log` (lõi) | INSERT | nhật ký thao tác và nhật ký đổi giá trị từng trường (A-67), cùng TX-02 |
 
-Sự kiện EV-04 phần không đồng bộ (MOD-07 làm mới khai báo lưu trú) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`. CMD-05 ghi `RoomBlock` do MOD-02 làm chủ, không phải thao tác ghi của chức năng này. Chức năng không đụng bảng nào của đợt 4 hoặc 5 (ca làm việc, hoá đơn, kho, khiếu nại, thông báo).
+Sự kiện EV-04 phần không đồng bộ (MOD-07 làm mới khai báo lưu trú) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`. CMD-05 ghi `RoomBlock` do MOD-02 làm chủ, không phải thao tác ghi của chức năng này. Chức năng không đụng bảng nào của ca làm việc, hoá đơn, kho, khiếu nại, thông báo (MOD-09, MOD-10, MOD-12, MOD-13, MOD-14; các bảng đó đã có ở `sql-table/`, A-72, A-74).
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); ô, nút và thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F06_doi-phong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn (khối thông tin đơn, menu hành động của dòng phòng-đơn, khối IV) thuộc F-06-01 và F-06-04: chức năng này chỉ thêm MỘT mục menu, MỘT hộp nhập, MỘT hộp xác nhận và MỘT khối chỉ đọc. Danh sách phòng trống dùng control chọn của khung; chưa kiểm control có nhóm tiêu đề trong danh sách (ghi "chưa kiểm").

@@ -144,7 +144,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Transaction` | Không đụng | Nộp két và Chi tiền mặt không tạo giao dịch (R-10-08-8) |
 | Nhật ký của lõi (`adm.Log`) | INSERT do lõi | nhật ký thao tác (hành động `AddCashMovement`, `VoidCashMovement`, `ConfirmCashMovement`, `RejectCashMovement`) và nhật ký đổi giá trị từng trường (A-67), cùng giao dịch; lỗi ghi thì rollback |
 
-Hoá đơn (MOD-09) và báo cáo (MOD-15) [chờ đợt 5] không liên quan chức năng này vì khoản không phải giao dịch. Chức năng KHÔNG phát hay nhận sự kiện (không dùng outbox của lõi, A-55).
+Hoá đơn (MOD-09, bảng đã có ở `sql-table/`, A-74) và báo cáo (MOD-15, không có bảng riêng) không liên quan chức năng này vì khoản không phải giao dịch. Chức năng KHÔNG phát hay nhận sự kiện (không dùng outbox của lõi, A-55).
 
 ## Giao diện
 [AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` với `confirmWithNote`, `detail-dialog`, `g-tabs`, `g-note`, `g-empty-state` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `detail-dialog.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F08_nop-ket-va-chi-tien-mat-trong-ca`). **SRS chỉ mô tả bằng chữ (hai bảng, các hộp thoại), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Hai bảng cùng một trang chưa có tiền lệ ở khung (chưa kiểm template hai lưới phân trang riêng trong một trang): xem UI-10-08-1.
