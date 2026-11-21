@@ -30,6 +30,7 @@ A new `YYYY-MM-DD_<topic>.sql` under the app scripts folder.
 - Other agents may be writing sibling files in parallel; touch only the files in your SCOPE. Where your file meets a sibling's, cite its code (e.g. `F-NN-MM`) instead of copying its rules.
 - Large files: feature and spec files can exceed 30K tokens and a plain read is truncated. Default to `grep -n "^| R-"` and ranged reads (offset/limit); read a whole file only when it is short. State in NOT VERIFIED what you did not read.
 - Framework gaps (standard section 15): when a requirement cannot be expressed in the framework vocabulary, do the nearest workaround INSIDE the framework and report it under GAPS as a hypothesis with what you checked. Never conclude "the framework cannot do it", never write to `_bmad/_pending`, never edit `_bmad/**`; the orchestrator verifies each gap and files it.
+- Template output hygiene: after writing any file produced from a template (SQL script, config, code, markdown), grep it for leftover or mangled placeholders (`{{`, `${`, backslashes lost from paths so that `scripts\sql\x` becomes `scriptssql`) and fix them before you report; list that grep in CHECKS.
 
 ## Procedure
 Read and follow, as the single source of truth, the slash-command definition(s): `.claude/commands/migrate.md` (and any `_bmad/custom/prompts/*.prompt.md` they point to). Do not restate their content; apply them to the task envelope. Where a command says "ask the developer", return the question under QUESTIONS with a default instead (sub-agents cannot ask the user), and stop at the first blocking question.
@@ -54,4 +55,4 @@ NOT VERIFIED: <what you did not check>
 - Re-running with the same envelope must be safe: update your own files in place, never duplicate rows or sections.
 
 ## Version
-1.0.2 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).
+1.0.3 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).

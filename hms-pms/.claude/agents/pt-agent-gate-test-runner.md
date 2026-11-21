@@ -31,6 +31,9 @@ No files. A result table in the handoff report: `check | command | result | coun
 - Never commit, never push, never run SQL against a real database, never write secrets or personal data into logs or files (cite the key name and location only).
 - Other agents may be writing sibling files in parallel; touch only the files in your SCOPE. Where your file meets a sibling's, cite its code (e.g. `F-NN-MM`) instead of copying its rules.
 - Large files: feature and spec files can exceed 30K tokens and a plain read is truncated. Default to `grep -n "^| R-"` and ranged reads (offset/limit); read a whole file only when it is short. State in NOT VERIFIED what you did not read.
+- During a gen run (EXTRA says `RUN: gen-module`), `module-session-check` FAIL on S4 (missing keys) or S5 (fingerprint changed since the last history row) is EXPECTED: report it under CHECKS, do not stop, and never write the history row yourself (the orchestrator writes it once, after the independent reviews).
+- Known red baseline (RD-90): core gates hard-wired to the first project's apps (`ActivityLogRulesTests`, `check:platform-sync` PS-05, `check:security` SEC-FE-00, `check:unit`, `fe-reference-check`) fail on a split-repo project for reasons outside the module; report each as `baseline` with the failing name, never as a module defect and never hide it.
+- Core gates for a satellite app run from the core: `PTCORE_PROJECT_ROOT=<PROJECT_DIR> dotnet test <core>/src/Core/Tests/PTCore.Tests/PTCore.Tests.csproj -c Release --no-build --filter <name>`. Run builds and tests one at a time (the core `PTCore.*` obj folders are shared with the app solution); other agents may be building.
 
 ## Procedure
 1. Read the postflight table in `_bmad/custom/module-session-standard.md` (section "Postflight") and select the checks for the layers touched.
@@ -61,4 +64,4 @@ Severity: `blocker` = wrong behaviour or contradicts a recorded decision; `major
 - Re-running with the same envelope must be safe: update your own files in place, never duplicate rows or sections.
 
 ## Version
-1.0.2 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).
+1.0.3 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).

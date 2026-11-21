@@ -29,6 +29,8 @@ No files. Findings in the handoff report: `severity | file:line | rule | evidenc
 - Never commit, never push, never run SQL against a real database, never write secrets or personal data into logs or files (cite the key name and location only).
 - Other agents may be writing sibling files in parallel; touch only the files in your SCOPE. Where your file meets a sibling's, cite its code (e.g. `F-NN-MM`) instead of copying its rules.
 - Large files: feature and spec files can exceed 30K tokens and a plain read is truncated. Default to `grep -n "^| R-"` and ranged reads (offset/limit); read a whole file only when it is short. State in NOT VERIFIED what you did not read.
+- During a gen run (EXTRA says `RUN: gen-module`), `module-session-check` FAIL on S4 (missing keys) or S5 (fingerprint changed since the last history row) is EXPECTED: report it under CHECKS, do not stop, and never write the history row yourself (the orchestrator writes it once, after the independent reviews).
+- Known red baseline (RD-90): core gates hard-wired to the first project's apps (`ActivityLogRulesTests`, `check:platform-sync` PS-05, `check:security` SEC-FE-00, `check:unit`, `fe-reference-check`) fail on a split-repo project for reasons outside the module; report each as `baseline` with the failing name, never as a module defect and never hide it.
 
 ## Procedure
 Read and follow, as the single source of truth, the slash-command definition(s): `.claude/commands/review.md`, `.claude/commands/fe-review.md` (and any `_bmad/custom/prompts/*.prompt.md` they point to). Do not restate their content; apply them to the task envelope. Where a command says "ask the developer", return the question under QUESTIONS with a default instead (sub-agents cannot ask the user), and stop at the first blocking question.
@@ -55,4 +57,4 @@ Severity: `blocker` = wrong behaviour or contradicts a recorded decision; `major
 - Re-running with the same envelope must be safe: update your own files in place, never duplicate rows or sections.
 
 ## Version
-1.0.2 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).
+1.0.3 (standard: _bmad/custom/agents-standard.md; model `sonnet` is provisional, not yet measured).
