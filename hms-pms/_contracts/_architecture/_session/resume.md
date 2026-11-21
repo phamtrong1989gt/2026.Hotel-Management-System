@@ -17,12 +17,13 @@
 - **Quyết đã chốt:** nhật ký đổi giá trị từng trường = `adm.Log`, một dòng mỗi trường (A-67). **Đề xuất mặc định đang áp, CHỜ DEV duyệt (chưa phải quyết định):** cột cá nhân chỉ ghi "Tên trường: đã đổi" (Q-62 điểm 1, mở rộng ở Q-71 điểm 3 và Q-72 điểm 1); bí mật nhà cung cấp không vào nhật ký (Q-71 điểm 2); lọc lý do tự do (Q-72 điểm 2).
 - **Còn mở, chờ dev:** Q-60…Q-71 (bảng, giao diện, điểm lệch của đợt 2 đến 5); **Q-65 điểm 1, Q-68 điểm 1, Q-71 điểm 1: dev quyết có SỬA tệp luồng không** (K43, K44, K45, K61, K63, K36, K56, K73, …); Q-05 (ẩn danh hoá, pháp chế); các OQ của SRS ở `open:` của 107 tệp `de-xuat`; danh sách đưa vào `/security-review` (Q-69, Q-71 điểm 2). Thư mục SRS `hms-pms/doc/` vẫn chưa được git theo dõi (repo công khai) — quyết trước khi push.
 - **Đã làm sau GĐ 4 (2026-11-21):** soát chéo độc lập 127 tệp bằng `pt-agent-arch-reviewer` (A-76, A-77): 2 blocker + 43 major + 70 minor, đã sửa ~85 tệp, bộ kiểm vẫn 0 lỗi; mặc định ◐ chờ dev ở **Q-72, Q-73**.
+- **GĐ 5 — XONG (2026-11-21):** kế hoạch 48 module ở `_plan/MODULES.md` (A-80): 86 bảng mỗi bảng một ô (81 vào module, 5 hạ tầng), 127 chức năng, 80 key mỗi key một module; 10/48 module ✅ luồng, **10 prompt đã sinh**; khung sửa cùng lượt (khuôn prompt v2 `plan_no`, chữ S7).
 
 ## Việc kế tiếp
 1. **Dev duyệt đợt 2 đến 5 và Q-60…Q-73** (bảng, giao diện, điểm lệch; mặc định ◐ đã áp ở từng tệp). Trong đó quyết **có SỬA tệp luồng `../16_NEW_BusinessFlow.md` không** (Q-65 điểm 1, Q-68 điểm 1, Q-71 điểm 1: K43, K44, K45, K61, K63, K36, K56, K73…).
 2. **Quyết K67 / `PrevHousekeepingStatus`** (đề xuất thêm cột `ReservationRoom.PrevHousekeepingStatus` — đổi DDL) và nơi giữ danh sách tham chiếu logic để DC-12 đếm (Q-73 điểm 3).
 3. **Trước khi push:** thư mục SRS `hms-pms/doc/` chưa được git theo dõi trong khi tệp kiến trúc trỏ tới nó (repo GitHub công khai) — quyết có đưa vào repo không.
-4. **GĐ 5:** `/plan-modules` cùng dev chốt danh sách module, thứ tự xây và prompt module (khuôn v2).
+4. **GĐ 6:** kế hoạch ĐÃ chốt ở [`../../_plan/MODULES.md`](../../_plan/MODULES.md) (48 module; A-80). Việc kế: dựng hạ tầng H1–H5 (mục 6 của `MODULES.md`), chạy `/gen-module 01` (GuestClass — module ✅ luồng đầu tiên, 10 prompt đã có ở `_plan/prompts/`); chốt luồng 38 module ◐ rồi `/plan-modules --app PMS --cap-nhat` sinh prompt tiếp.
 5. **Còn phải kiểm lõi / chờ ngoài:** `CreatedUser` của dữ liệu nạp (CO-6, Q-51); xuất file và thời hạn giữ nhật ký (CO-2); API người dùng theo đơn vị (CO-4); Q-05 ẩn danh hoá so với nhật ký bất biến (chờ pháp chế, không chặn); `EventOutbox` / `EventInbox` chờ outbox dùng chung của lõi (A-55); đặt `flow.permissionSource` khi có mã controller.
 6. **Dọn khi dev đồng ý:** [gd2-nhap-luong.md](gd2-nhap-luong.md) và [gd2-ghep-luong.mjs](gd2-ghep-luong.mjs) (công cụ làm việc của GĐ 2, xoá được).
 

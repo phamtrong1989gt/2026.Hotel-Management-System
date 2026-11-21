@@ -6,20 +6,72 @@
 
 | # | Module (= thư mục spec = controller) | Loại | Luồng | Tệp | Điều kiện trước | Trạng thái |
 |---|---|---|---|---|---|---|
+| 1 | GuestClass | 📚 | ✅ | [`01-GuestClass.md`](01-GuestClass.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
+| 2 | MeasureUnit | 📚 | ✅ | [`02-MeasureUnit.md`](02-MeasureUnit.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
+| 3 | BookingStatus | 📚 | ✅ | [`03-BookingStatus.md`](03-BookingStatus.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
+| 4 | AdvancedNote | 📚 | ◐ | `04-AdvancedNote.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H2 | ⬜ |
+| 5 | ComplaintCategory | 📚 | ✅ | [`05-ComplaintCategory.md`](05-ComplaintCategory.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
+| 6 | PaymentMethod | 📚 | ✅ | [`06-PaymentMethod.md`](06-PaymentMethod.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
+| 7 | Hotel | 🗂 | ◐ | `07-Hotel.md` — **chưa sinh** (chờ chốt luồng: (2/3 chốt)) | không · H1 | ⬜ |
+| 8 | Zone | 📚 | ◐ | `08-Zone.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
+| 9 | Floor | 📚 | ◐ | `09-Floor.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #8 · H1 | ⬜ |
+| 10 | RoomType | 📚 | ✅ | [`10-RoomType.md`](10-RoomType.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
+| 11 | Room | 🗂 | ◐ | `11-Room.md` — **chưa sinh** (chờ chốt luồng: (2/3 chốt)) | #8, #9, #10, #4 · H1 | ⬜ |
+| 12 | RoomBlock | 🔁 | ✅ | [`12-RoomBlock.md`](12-RoomBlock.md) — **đã sinh 2026-11-21** | #11 · H1 | ⬜ |
+| 13 | ServiceType | 📚 | ✅ | [`13-ServiceType.md`](13-ServiceType.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
+| 14 | Warehouse | 📚 | ✅ | [`14-Warehouse.md`](14-Warehouse.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
+| 15 | Service | 🗂 | ◐ | `15-Service.md` — **chưa sinh** (chờ chốt luồng: (0/2 chốt)) | #13, #2, #14 · H1 | ⬜ |
+| 16 | Product | 🗂 | ✅ | [`16-Product.md`](16-Product.md) — **đã sinh 2026-11-21** | #2, #15 · H1 | ⬜ |
+| 17 | TaxAndServiceCharge | 📚 | ◐ | `17-TaxAndServiceCharge.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
+| 18 | PartnerGroup | 📚 | ◐ | `18-PartnerGroup.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
+| 19 | Partner | 🗂 | ◐ | `19-Partner.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #18 · H1 | ⬜ |
+| 20 | Customer | 🗂 | ◐ | `20-Customer.md` — **chưa sinh** (chờ chốt luồng: (0/5 chốt)) | #1 · H1 | ⬜ |
+| 21 | TicketPriceForDay | 🗂 | ◐ | `21-TicketPriceForDay.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #18, #10 · H1 | ⬜ |
+| 22 | TicketPriceForHour | 🗂 | ◐ | `22-TicketPriceForHour.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #18, #10 · H1 | ⬜ |
+| 23 | TicketPriceEarlyLate | 🗂 | ◐ | `23-TicketPriceEarlyLate.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #18, #10 · H1 | ⬜ |
+| 24 | NightAudit | 🔁 | ◐ | `24-NightAudit.md` — **chưa sinh** (chờ chốt luồng: (2/6 chốt)) | #10 · H1 | ⬜ |
+| 25 | ShiftDefinition | 📚 | ◐ | `25-ShiftDefinition.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
+| 26 | Shift | 🔁 | ◐ | `26-Shift.md` — **chưa sinh** (chờ chốt luồng: (1/7 chốt)) | #25, #24 · H1 | ⬜ |
+| 27 | ShiftCashMovement | 🔁 | ◐ | `27-ShiftCashMovement.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #26 · H1 | ⬜ |
+| 28 | Reservation | 🔁 | ◐ | `28-Reservation.md` — **chưa sinh** (chờ chốt luồng: (1/15 chốt)) | #19, #18, #6, #3, #20, #10, #11 · H1 | ⬜ |
+| 29 | RoomPlan | 📊 | ◐ | `29-RoomPlan.md` — **chưa sinh** (chờ chốt luồng: (0/3 chốt)) | không | ⬜ |
+| 30 | Housekeeping | 🔁 | ◐ | `30-Housekeeping.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không | ⬜ |
+| 31 | Folio | 🔁 | ◐ | `31-Folio.md` — **chưa sinh** (chờ chốt luồng: (1/10 chốt)) | #28, #11, #15, #26, #16, #14 · H1 | ⬜ |
+| 32 | PartnerReceipt | 🔁 | ◐ | `32-PartnerReceipt.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #19, #15, #31 · H1 | ⬜ |
+| 33 | EInvoiceProvider | 📚 | ◐ | `33-EInvoiceProvider.md` — **chưa sinh** (chờ chốt luồng: (0/2 chốt)) | không · H1 | ⬜ |
+| 34 | EInvoice | 🔁 | ◐ | `34-EInvoice.md` — **chưa sinh** (chờ chốt luồng: (0/3 chốt)) | #31, #28 · H1 | ⬜ |
+| 35 | EInvoiceLog | ⚙ | ◐ | `35-EInvoiceLog.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #34 · H1 | ⬜ |
+| 36 | DeclarationSetting | 📚 | ◐ | `36-DeclarationSetting.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
+| 37 | Declaration | 🔁 | ◐ | `37-Declaration.md` — **chưa sinh** (chờ chốt luồng: (0/6 chốt)) | #28, #20, #11 · H1 | ⬜ |
+| 38 | Stock | 🔁 | ◐ | `38-Stock.md` — **chưa sinh** (chờ chốt luồng: (0/4 chốt)) | #16, #14, #31 · H1 | ⬜ |
+| 39 | StockCount | 🔁 | ◐ | `39-StockCount.md` — **chưa sinh** (chờ chốt luồng: (0/2 chốt)) | #14, #16, #38 · H1 | ⬜ |
+| 40 | StockTransfer | 🔁 | ◐ | `40-StockTransfer.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #14, #16 · H1 | ⬜ |
+| 41 | Complaint | 🔁 | ◐ | `41-Complaint.md` — **chưa sinh** (chờ chốt luồng: (0/4 chốt)) | #28, #11, #5, #31 · H1 | ⬜ |
+| 42 | NotificationTemplate | 📚 | ◐ | `42-NotificationTemplate.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
+| 43 | NotificationRule | 📚 | ◐ | `43-NotificationRule.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
+| 44 | NotificationSetting | 📚 | ◐ | `44-NotificationSetting.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
+| 45 | NotificationLog | ⚙ | ◐ | `45-NotificationLog.md` — **chưa sinh** (chờ chốt luồng: (0/3 chốt)) | #28, #34, #20 · H1 | ⬜ |
+| 46 | RevenueReport | 📊 | ◐ | `46-RevenueReport.md` — **chưa sinh** (chờ chốt luồng: (0/7 chốt)) | không | ⬜ |
+| 47 | OperationsReport | 📊 | ◐ | `47-OperationsReport.md` — **chưa sinh** (chờ chốt luồng: (0/6 chốt)) | không | ⬜ |
+| 48 | GuestReport | 📊 | ◐ | `48-GuestReport.md` — **chưa sinh** (chờ chốt luồng: (0/6 chốt)) | không | ⬜ |
+
+> **Tình trạng 2026-11-21:** kế hoạch chốt ở [`../MODULES.md`](../MODULES.md) (48 module). Khuôn v2 đã sửa (khoá `plan_no` — QP-1 xong): **10 prompt đã sinh** cho module ✅ luồng; 38 module ◐ sinh khi dev chốt luồng (D-03) bằng `/plan-modules --app PMS --cap-nhat`. Tiền tố tệp = số thứ tự ở cột `#` = `plan_no` = mục `9.N` của `MODULES.md`. Chạy: `/gen-module NN` (module đầu: `/gen-module 01`).
+
 
 ## Khuôn prompt module v2
 
 **Front matter** (máy đọc được — `check-features.mjs` kiểm):
 ```
 module:       tên module = tên thư mục spec = `module:` của screens.yaml = tên controller (MỘT tên)
-module_no:    số thứ tự (khớp tiền tố tên tệp)
+module_no:    nhóm chức năng `F-NN` mà các chức năng của prompt thuộc về (khớp tiền tố tên tệp khi KHÔNG có plan_no)
+plan_no:      (tuỳ chọn) số module KẾ HOẠCH = tiền tố tên tệp = mục `9.N` của MODULES.md — dùng khi một module_no chia thành NHIỀU module sinh mã (R34 / S2); có plan_no thì nhiều prompt được chung module_no
 controller:   = module
 route:        api/main/<controller>
 loai:         danh-muc | xem | nghiep-vu | van-hanh
 luong:        chot | cho-quyet          (chỉ sinh prompt cho luồng đã chốt)
 trang_thai:   chua-sinh | da-sinh | tam-dong
-phu_thuoc:    [số module phải xong trước]
-features:     [F-NN-NN, …]              chức năng SẼ sinh (trạng thái chot | de-xuat | khung)
+phu_thuoc:    [số module phải xong trước — plan_no khi có plan_no; module chưa có prompt ⇒ cảnh báo]
+features:     [F-NN-NN, …]              chức năng SẼ sinh (trạng thái chot | de-xuat | khung); mỗi chức năng chỉ ở MỘT prompt
 features_ngoai: [F-NN-NN, …]            chức năng của module KHÔNG sinh (cho-quyet | hoan)
 tables:       - sql-table/<Bảng>.sql | chu-dinh-nghia | doc-ghi | chi-doc
 ```
