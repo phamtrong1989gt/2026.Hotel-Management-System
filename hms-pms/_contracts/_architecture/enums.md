@@ -23,7 +23,7 @@
 | `ENotificationChannel` | `ENotificationChannel` | `CustomerChannelConsent.Channel` (MOD-03), `NotificationTemplate.Channel` (MOD-14) | 3 | — (chưa có mã) |
 | `EHourTierMode` | `EHourTierMode` | `TicketPriceHourSetting.HourTierMode` | 2 | — (chưa có mã) |
 | `ETicketPriceEALCheckInItemType` | `ETicketPriceEALCheckInItemType` | `TicketPriceEALCheckInItem.Type` | 2 | — (chưa có mã) |
-| `ENightAuditAction` | `ENightAuditAction` | `NightAuditLog.Action` | 3 | — (chưa có mã) |
+| `ENightAuditAction` | `ENightAuditAction` | `NightAuditLog.Action`, `ShiftDayCut.Action` (chỉ 0 và 1) | 3 | — (chưa có mã) |
 | `EReservationRoomStatus` | `EReservationRoomStatus` | `Reservation.Status`, `ReservationRoom.Status`, `ReservationRoomPrice.Status` | 5 | — (chưa có mã) |
 | `ERentalType` | `ERentalType` | `Reservation.RentalType`, `ReservationRoom.RentalType` | 2 | — (chưa có mã) |
 | `EStayDeclarationStatus` | `EStayDeclarationStatus` | `StayDeclaration.Status`, `StayDeclarationHistory.FromStatus` (cột cho phép trống), `StayDeclarationHistory.ToStatus` | 5 | — (chưa có mã) |
@@ -33,6 +33,16 @@
 | `EReferentType` | `EReferentType` | `Transaction.ReferentType` | 4 (cột cho phép trống) | — (chưa có mã) |
 | `EPostMode` | `EPostMode` | `Transaction.PostMode` | 2 (cột cho phép trống) | — (chưa có mã) |
 | `EPartnerReceiptKind` | `EPartnerReceiptKind` | `PartnerReceipt.Kind` | 2 | — (chưa có mã) |
+| `EShiftStatus` | `EShiftStatus` | `Shift.Status` | 3 | — (chưa có mã) |
+| `EShiftCloseKind` | `EShiftCloseKind` | `Shift.CloseKind` | 2 (cột cho phép trống) | — (chưa có mã) |
+| `EShiftCloseRequestStatus` | `EShiftCloseRequestStatus` | `ShiftCloseRequest.Status` | 4 | — (chưa có mã) |
+| `EShiftCashMovementType` | `EShiftCashMovementType` | `ShiftCashMovement.Type` | 2 | — (chưa có mã) |
+| `EShiftCashApprovalStatus` | `EShiftCashApprovalStatus` | `ShiftCashMovement.ApprovalStatus` | 3 (cột cho phép trống) | — (chưa có mã) |
+| `EStockMovementType` | `EStockMovementType` | `StockMovement.Type` | 3 | — (chưa có mã) |
+| `EStockCountStatus` | `EStockCountStatus` | `StockCount.Status` | 4 | — (chưa có mã) |
+| `EStockCountLineResult` | `EStockCountLineResult` | `StockCountLine.Result` | 5 | — (chưa có mã) |
+| `EComplaintSeverity` | `EComplaintSeverity` | `Complaint.Severity` | 3 | — (chưa có mã) |
+| `EComplaintStatus` | `EComplaintStatus` | `Complaint.Status` | 3 | — (chưa có mã) |
 
 <!-- Mỗi enum thêm một dòng ở bảng trên, ví dụ:
 | `EOrderStatus` | `EOrderStatus` | `Order.Status` | 4 | — (chưa có mã) |
@@ -358,3 +368,87 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 |---|---|---|
 | 0 | `Receipt` | Phiếu thu công nợ; `ReversesReceiptId` để trống |
 | 1 | `Reversal` | Phiếu đảo: `Amount` bằng phiếu thu gốc, `ReversesReceiptId` trỏ phiếu thu bị đảo, `Note` là lý do bắt buộc |
+
+### `EShiftStatus` — trạng thái ca làm việc (MOD-10, BR-M10-003, SM-05, luồng 3 CA.*; `tinyint`) ◐ tên enum và tên giá trị trong mã lấy theo SRS (`Open`, `Closed`, `PendingClose`); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Open` | Đang mở (CA.Mo) — chủ ca ghi giao dịch tiền mặt, khoản nộp két và chi tiền mặt; mặc định lúc Mở ca; còn là ca chưa đóng (vướng chỉ mục duy nhất BR-M10-004) |
+| 1 | `Closed` | Đã đóng (CA.Dong) — trạng thái cuối, BẤT BIẾN (BR-M10-005, INV-01); lưu `ExpectedCash`, `CountedCash`, `Difference` |
+| 2 | `PendingClose` | Chờ duyệt đóng (CA.ChoDuyet) — chênh lệch vượt ngưỡng CF-05, có một `ShiftCloseRequest` Pending; người thứ hai duyệt (sang Closed) hoặc từ chối / chủ ca rút (về Open); vẫn là ca chưa đóng |
+
+### `EShiftCloseKind` — cách đóng ca (MOD-10, BR-M10-032, BR-M10-043; `tinyint`, cột cho phép trống: trống khi ca chưa đóng) ◐ tên enum và tên giá trị trong mã lấy theo SRS (`Normal`, `Forced`); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| (trống) | — | Ca chưa đóng (Open hoặc PendingClose) |
+| 0 | `Normal` | Đóng thường: chủ ca đóng không cần duyệt, hoặc người thứ hai duyệt yêu cầu đóng (khi đó `ApprovedByUserId` có giá trị) |
+| 1 | `Forced` | Đóng cưỡng bức: quản lý đóng ca Open của người khác quên đóng; `ForceReason` bắt buộc (BR-M10-039, BR-M10-043) |
+
+### `EShiftCloseRequestStatus` — trạng thái yêu cầu đóng ca chờ duyệt (MOD-10, BR-M10-031, BR-M10-035, BR-M10-036; `tinyint`) ◐ tên enum và tên giá trị trong mã lấy theo SRS (`Pending`, `Approved`, `Rejected`, `Withdrawn`); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Pending` | Chờ duyệt — tối đa một yêu cầu Pending mỗi ca; ca ở PendingClose (CA.ChoDuyet) |
+| 1 | `Approved` | Đã duyệt — người thứ hai khác chủ ca duyệt; ca sang Closed; `DecisionNote` là ghi chú duyệt |
+| 2 | `Rejected` | Từ chối — người thứ hai từ chối; ca về Open; `DecisionNote` là lý do từ chối |
+| 3 | `Withdrawn` | Đã rút — chủ ca rút yêu cầu; ca về Open; `DecisionNote` là lý do rút |
+
+### `EShiftCashMovementType` — loại khoản tiền mặt trong ca (MOD-10, BR-M10-066, BR-M10-067; `tinyint`) ◐ tên enum lấy theo quy ước, tên giá trị trong mã lấy theo SRS (`NopKet`, `ChiTienMat`); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `NopKet` | Nộp két — tiền mặt đưa từ két sang két sắt hoặc về kế toán; có ô `Recipient` tuỳ chọn; không áp hạn mức CF-19; vào `TotalDrop` |
+| 1 | `ChiTienMat` | Chi tiền mặt — tiền mặt chi ra kèm lý do; chỉ để đối soát tiền mặt, không tạo giao dịch; vào `TotalPayout` (trừ khoản Bị từ chối); chi vượt hạn mức CF-19 thì chờ người thứ hai xác nhận |
+
+### `EShiftCashApprovalStatus` — trạng thái xác nhận khoản chi vượt hạn mức (MOD-10, BR-M10-079, BR-M10-080, BR-M10-081; `tinyint`, cột cho phép trống; chỉ khoản Chi) ◐ tên enum và tên giá trị trong mã lấy theo SRS (`Pending`, `Confirmed`, `Rejected`); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02); khác `EShiftStatus` (trạng thái ca)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| (trống) | — | Không cần xác nhận: khoản Nộp két, khoản Chi không vượt hạn mức hoặc khi CF-19 trống (KT.HieuLuc) |
+| 0 | `Pending` | Chờ xác nhận (KT.ChoXacNhan) — khoản Chi vượt hạn mức; vẫn tính vào `TotalPayout`; còn khoản này thì chưa đóng được ca (BR-M10-075) |
+| 1 | `Confirmed` | Đã xác nhận (KT.DaXacNhan) — người thứ hai khác người chi xác nhận; tính vào `TotalPayout` như khoản ghi thẳng |
+| 2 | `Rejected` | Bị từ chối (KT.BiTuChoi) — trạng thái cuối, không huỷ được; KHÔNG tính vào `TotalPayout` và `ExpectedCash` (BR-M10-081) |
+
+### `EStockMovementType` — loại dòng sổ kho (MOD-12, BR-M12-004; SRS DB Phần E `EStockMovementType`; `tinyint`); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Import` | Nhập kho: `Quantity` lớn hơn 0, cộng vào tồn. Sinh từ Nhập kho (F03), từ dòng đối ứng khi huỷ hoặc trả hàng (F05) và từ dòng Import của phiếu chuyển kho (F07, kho đích, có `TransferId`) |
+| 1 | `Export` | Xuất kho: `Quantity` lưu số dương, trừ khi tính tồn. Sinh từ bán hàng ở Folio (F05, `ReferenceTransactionItemId` có giá trị) và từ dòng Export của phiếu chuyển kho (F07, kho nguồn, có `TransferId`) |
+| 2 | `Adjustment` | Điều chỉnh kiểm kê: `Quantity` khác 0, có dấu (âm giảm tồn, dương tăng tồn); do phiếu kiểm kê sinh (F04, F06); `Note` bắt buộc |
+
+### `EStockCountStatus` — trạng thái phiếu kiểm kê (MOD-12, BR-M12-049, SM-10 hợp đồng; `tinyint`, mặc định 0) ◐ tên enum do AI đặt theo quy ước, SRS chỉ ghi cột `Status` và bốn giá trị; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Draft` | Nháp (`KK.Nhap`): phiếu sửa được, thêm và bỏ dòng được, xoá được khi không có dòng Đã ghi, Khớp hoặc Bỏ qua (BR-M12-050). Xoá phiếu nháp (`KK.Bo`, K62) là xoá thật cả phiếu lẫn dòng, nên `KK.Bo` KHÔNG có giá trị trong cột `Status` |
+| 1 | `PendingApproval` | Chờ duyệt (`KK.ChoDuyet`): đã gửi vì có dòng cần ghi vượt CF-21 (BR-M12-053); không ghi dòng kho nào cho tới khi duyệt; không sửa, không xoá (BR-M12-050) |
+| 2 | `Posted` | Đã ghi (`KK.DaGhi`): mọi dòng Đã ghi, Khớp hoặc Bỏ qua; trạng thái cuối |
+| 3 | `Rejected` | Từ chối (`KK.TuChoi`): người thứ hai từ chối, không ghi `StockMovement` nào; trạng thái cuối (đếm lại thì lập phiếu mới) |
+
+### `EStockCountLineResult` — kết quả của một dòng phiếu kiểm kê (MOD-12, BR-M12-054, BR-M12-055, SM-10 hợp đồng 0.4.43; `tinyint`, mặc định 0) ◐ tên enum do AI đặt theo quy ước; SRS đặt tên giá trị và số (SM-10); là chi tiết của dòng, KHÔNG phải trạng thái của phiếu nên không có mã `KK.*`; giá trị mới chỉ thêm ở cuối, không đổi số (CR-02)
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `NotPosted` | Chưa ghi: dòng cần ghi, chưa chạy ghi hoặc lệch vượt giới hạn một dòng kho (BR-M12-076) |
+| 1 | `Posted` | Đã ghi: lệch khác 0, đã sinh đúng một dòng Adjustment; `StockMovementId` có giá trị |
+| 2 | `Matched` | Khớp: số đếm bằng tồn lúc ghi, không sinh dòng kho |
+| 3 | `StockChanged` | Tồn đã đổi: tồn lúc ghi khác `ExpectedStock`, KHÔNG ghi; người dùng xem lại rồi Xác nhận tồn mới (BR-M12-055) |
+| 4 | `Skipped` | Bỏ qua do sản phẩm không còn theo dõi kho (thêm ở cuối theo CR-02, hợp đồng 0.4.43); tính như Khớp khi xét trạng thái phiếu |
+
+### `EComplaintSeverity` — mức độ khiếu nại (MOD-13, BR-M13-008, F01; `tinyint`) ◐ tên giá trị trong mã do AI đặt, SRS chỉ ghi nhãn tiếng Việt; bắt buộc, không có mặc định
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Low` | Thấp |
+| 1 | `Medium` | Trung bình |
+| 2 | `High` | Cao — đếm ở thẻ "trong đó mức Cao" của danh sách (BR-M13-047) |
+
+### `EComplaintStatus` — trạng thái khiếu nại (MOD-13, BR-M13-007, SM-08, CR-02, CR-11; `tinyint`) giá trị 2 thêm ở cuối theo CR-02 nên thứ tự số khác thứ tự luồng (Open 0, InProgress 2, Resolved 1); mã trạng thái luồng KN.Mo, KN.DangXuLy, KN.DaXong; nhóm Chưa xử lý xong gồm Open và InProgress, nhóm Đã đóng gồm Resolved (giá trị chưa khai nhóm thì từ chối an toàn); giá trị mới chỉ thêm ở cuối, không đổi số (CR-02), phải khai nhóm (CR-11) và sửa CHECK `CK_Complaint_Status`
+
+| Giá trị | Tên trong mã | Ý nghĩa |
+|---|---|---|
+| 0 | `Open` | Mới ghi nhận (KN.Mo) — nhóm Chưa xử lý xong; đến InProgress khi có người phụ trách, đến Resolved khi ghi chú kết quả; khi thêm luôn là 0 |
+| 1 | `Resolved` | Đã xử lý xong (KN.DaXong) — nhóm Đã đóng; có `ResolvedNote` và `ResolvedDate`; chỉ mở lại về Open (lý do bắt buộc), không xoá dòng (BR-M13-006) |
+| 2 | `InProgress` | Đang xử lý (KN.DangXuLy) — nhóm Chưa xử lý xong; luôn có `AssignedUserId`; không có đường về Open |

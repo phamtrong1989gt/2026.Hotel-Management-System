@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 54 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 67 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -1508,6 +1508,429 @@ CREATE TABLE dbo.PartnerReceiptAllocation (
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_PartnerReceiptAllocation_PartnerReceiptId_TransactionId ON dbo.PartnerReceiptAllocation (PartnerReceiptId, TransactionId);
 CREATE NONCLUSTERED INDEX IX_PartnerReceiptAllocation_TransactionId ON dbo.PartnerReceiptAllocation (TransactionId); -- phần còn nợ của từng giao dịch Receivable (VW-20); huỷ Receivable chỉ khi chưa phân bổ (BR-M08-060) ◐
+
+-- Shift — Ca làm việc: một phiên tiền mặt của MỘT người dùng (chủ ca) ở MỘT khách sạn, từ Mở ca đến Đóng ca (MOD-10, F01, F02, F03, F04, F05, F07).
+-- Nguồn: doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md và 04_F01..F05_*.md (bảng Trường dữ liệu); BR-M10-003, 004, 005, 010, 011, 073, 102, 104, 106. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Duy nhất: tối đa MỘT ca chưa đóng (Status khác 1) mỗi (HotelId, UserId) — chỉ mục duy nhất LỌC theo Status khác 1 vì SRS đòi rõ (INV-18, BR-M10-004), ngoại lệ có chủ đích của quy ước "không lọc" ở A-60. Enum: EShiftStatus (Status), EShiftCloseKind (CloseKind). Luồng 3: 0 Open = CA.Mo, 2 PendingClose = CA.ChoDuyet, 1 Closed = CA.Dong (bất biến, BR-M10-005).
+-- Status là tinyint theo SRS (ba giá trị), KHÔNG phải bit mặc định 1 của A-60. Nhóm cột đóng ca (ClosedAt đến CloseNote, ThresholdAtClose) chỉ có giá trị khi Closed. TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, OpenDuration, PendingPayoutCount là cột TÍNH RA, không lưu; ExpectedCash chỉ lưu lúc đóng (BR-M10-010). RequestId (DC-08) nằm ở sổ lệnh của nền tảng, không phải cột ở đây. Tiền: VND nguyên, decimal(15,2) (DC-11).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-10): CK_Shift_Status, CK_Shift_CloseKind, CK_Shift_CreatedUser, CK_Shift_NonNegative, CK_Shift_WholeVnd, CK_Shift_ClosedState, CK_Shift_ClosedAt, CK_Shift_CloseActors, CK_Shift_Difference, CK_Shift_DifferenceReason, CK_Shift_ForceReason, CK_Shift_ThresholdAtCloseSet, CK_Shift_FirstCounted, CK_Shift_OpeningReason; DF_Shift_Status; bốn chỉ mục thường IX_Shift_*.
+CREATE TABLE dbo.Shift (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M10-001)
+    UserId                        int             NOT NULL, -- chủ ca: mã người dùng của core; bất biến (BR-M10-004, BR-M10-019)
+    Status                        tinyint         NOT NULL CONSTRAINT DF_Shift_Status DEFAULT (0), -- EShiftStatus: 0 Open (đang mở), 1 Closed (đã đóng), 2 PendingClose (chờ duyệt đóng); giá trị mới chỉ thêm ở cuối (CR-02)
+    OpenedAt                      datetime2       NOT NULL, -- giờ máy chủ lúc Mở ca, giờ Việt Nam UTC+7 (BR-M10-006)
+    OpeningCash                   decimal(15,2)   NOT NULL, -- tiền đầu ca, số nguyên từ 0; đổi bằng Sửa tiền đầu ca (mỗi lần có một dòng ở bảng lịch sử sửa tiền đầu ca)
+    OpeningReason                 nvarchar(500)   NULL,     -- lý do khi tiền đầu ca khác số bàn giao lúc Mở ca (BR-M10-022, BR-M10-104)
+    OpenNote                      nvarchar(500)   NULL,
+    ClosedAt                      datetime2       NULL,     -- chỉ khi Closed; giờ Việt Nam UTC+7
+    CloseKind                     tinyint         NULL,     -- EShiftCloseKind: 0 Normal (đóng thường, kể cả qua duyệt), 1 Forced (đóng cưỡng bức); trống khi ca chưa đóng
+    ClosedByUserId                int             NULL,     -- người bấm lệnh làm ca sang Closed: chủ ca (đóng thường), người duyệt (đóng qua duyệt), quản lý (đóng cưỡng bức) (BR-M10-035, BR-M10-043)
+    ApprovedByUserId              int             NULL,     -- người duyệt chênh lệch, khác chủ ca; trống khi không cần duyệt (BR-M10-033)
+    ExpectedCash                  decimal(15,2)   NULL,     -- tiền mặt kỳ vọng, chỉ lưu lúc đóng (BR-M10-010); có thể âm
+    CountedCash                   decimal(15,2)   NULL,     -- tiền đếm thực tế, chỉ lưu lúc đóng
+    Difference                    decimal(15,2)   NULL,     -- CountedCash trừ ExpectedCash, có dấu (BR-M10-011); chỉ lưu lúc đóng
+    DifferenceReason              nvarchar(500)   NULL,     -- bắt buộc khi Difference khác 0 (BR-M10-029); đóng cưỡng bức: bằng ForceReason (F04)
+    ForceReason                   nvarchar(500)   NULL,     -- chỉ khi CloseKind = 1, bắt buộc (BR-M10-040)
+    CloseNote                     nvarchar(500)   NULL,
+    FirstCountedCash              decimal(15,2)   NULL,     -- số đếm của lần Xem chênh lệch đầu của chủ ca (hoặc của lệnh đóng khi còn trống); ghi một lần, không sửa (BR-M10-073)
+    FirstCountedAt                datetime2       NULL,     -- thời điểm ghi FirstCountedCash; mốc đánh dấu khoản ghi sau lần đếm đầu (BR-M10-094, BR-M10-095); ca cũ trống (CR-14)
+    RecountCount                  int             NOT NULL CONSTRAINT DF_Shift_RecountCount DEFAULT (0), -- số lần Xem chênh lệch của chủ ca sau lần đầu (BR-M10-073, CF-20)
+    LastViewedCountedCash         decimal(15,2)   NULL,     -- số đếm của lần Xem chênh lệch thành công gần nhất của chủ ca; nội bộ (BR-M10-102)
+    SuggestedOpeningCash          decimal(15,2)   NULL,     -- số bàn giao máy chủ tính lúc Mở ca; trống khi chưa có số bàn giao (BR-M10-104)
+    ShiftDefinitionId             int             NULL,     -- ca định nghĩa chọn lúc Mở ca (cùng HotelId, đang dùng lúc chọn); bất biến sau Mở ca (BR-M10-113); công bố qua VW-11
+    ThresholdAtClose              decimal(15,2)   NULL,     -- ngưỡng CF-05 đã áp lúc đóng ca (BR-M10-106); trống khi lúc đóng chưa đặt ngưỡng hoặc ca cũ
+    ThresholdAtCloseSet           bit             NOT NULL CONSTRAINT DF_Shift_ThresholdAtCloseSet DEFAULT (0), -- 1 = MOD-10 đã ghi ngưỡng lúc đóng (kể cả khi chưa đặt CF-05); 0 = ca cũ, so CF-05 hiện hành (BR-M10-106)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- bằng UserId lúc Mở ca (BR-M10-019); 0 = Hệ thống (A-59) không xảy ra ở bảng này
+    UpdatedDate                   datetime2       NULL,     -- lần sửa tiền đầu ca hoặc lần đóng đầu tiên
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_Shift PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_Shift_Status CHECK (Status IN (0, 1, 2)),
+    CONSTRAINT CK_Shift_CloseKind CHECK (CloseKind IS NULL OR CloseKind IN (0, 1)),
+    CONSTRAINT CK_Shift_CreatedUser CHECK (CreatedUser = UserId),
+    CONSTRAINT CK_Shift_NonNegative CHECK (OpeningCash >= 0 AND RecountCount >= 0 AND (CountedCash IS NULL OR CountedCash >= 0) AND (FirstCountedCash IS NULL OR FirstCountedCash >= 0) AND (LastViewedCountedCash IS NULL OR LastViewedCountedCash >= 0) AND (SuggestedOpeningCash IS NULL OR SuggestedOpeningCash >= 0) AND (ThresholdAtClose IS NULL OR ThresholdAtClose >= 0)),
+    CONSTRAINT CK_Shift_WholeVnd CHECK (OpeningCash = FLOOR(OpeningCash) AND (ExpectedCash IS NULL OR ExpectedCash = FLOOR(ExpectedCash)) AND (CountedCash IS NULL OR CountedCash = FLOOR(CountedCash)) AND (Difference IS NULL OR Difference = FLOOR(Difference)) AND (FirstCountedCash IS NULL OR FirstCountedCash = FLOOR(FirstCountedCash)) AND (LastViewedCountedCash IS NULL OR LastViewedCountedCash = FLOOR(LastViewedCountedCash)) AND (SuggestedOpeningCash IS NULL OR SuggestedOpeningCash = FLOOR(SuggestedOpeningCash)) AND (ThresholdAtClose IS NULL OR ThresholdAtClose = FLOOR(ThresholdAtClose))),
+    CONSTRAINT CK_Shift_ClosedState CHECK ((Status = 1 AND ClosedAt IS NOT NULL AND CloseKind IS NOT NULL AND ClosedByUserId IS NOT NULL AND ExpectedCash IS NOT NULL AND CountedCash IS NOT NULL AND Difference IS NOT NULL) OR (Status <> 1 AND ClosedAt IS NULL AND CloseKind IS NULL AND ClosedByUserId IS NULL AND ApprovedByUserId IS NULL AND ExpectedCash IS NULL AND CountedCash IS NULL AND Difference IS NULL AND DifferenceReason IS NULL AND ForceReason IS NULL AND CloseNote IS NULL AND ThresholdAtClose IS NULL AND ThresholdAtCloseSet = 0)),
+    CONSTRAINT CK_Shift_ClosedAt CHECK (ClosedAt IS NULL OR ClosedAt >= OpenedAt),
+    CONSTRAINT CK_Shift_CloseActors CHECK (ClosedByUserId IS NULL OR (CloseKind = 1 AND ApprovedByUserId IS NULL AND ClosedByUserId <> UserId) OR (CloseKind = 0 AND ApprovedByUserId IS NULL AND ClosedByUserId = UserId) OR (CloseKind = 0 AND ApprovedByUserId IS NOT NULL AND ApprovedByUserId = ClosedByUserId AND ApprovedByUserId <> UserId)),
+    CONSTRAINT CK_Shift_Difference CHECK (Difference IS NULL OR (CountedCash IS NOT NULL AND ExpectedCash IS NOT NULL AND Difference = CountedCash - ExpectedCash)),
+    CONSTRAINT CK_Shift_DifferenceReason CHECK (Difference IS NULL OR Difference = 0 OR (DifferenceReason IS NOT NULL AND LEN(LTRIM(RTRIM(DifferenceReason))) > 0)),
+    CONSTRAINT CK_Shift_ForceReason CHECK ((ISNULL(CloseKind, 0) = 1 AND ForceReason IS NOT NULL AND LEN(LTRIM(RTRIM(ForceReason))) > 0) OR (ISNULL(CloseKind, 0) = 0 AND ForceReason IS NULL)),
+    CONSTRAINT CK_Shift_ThresholdAtCloseSet CHECK (ThresholdAtClose IS NULL OR ThresholdAtCloseSet = 1),
+    CONSTRAINT CK_Shift_FirstCounted CHECK ((FirstCountedCash IS NULL AND FirstCountedAt IS NULL) OR (FirstCountedCash IS NOT NULL AND FirstCountedAt IS NOT NULL)),
+    CONSTRAINT CK_Shift_OpeningReason CHECK (OpeningReason IS NULL OR LEN(LTRIM(RTRIM(OpeningReason))) > 0)
+);
+-- INV-18, BR-M10-004: tối đa một ca chưa đóng (Open hoặc PendingClose) mỗi (khách sạn, người dùng); ca Closed không bị ràng buộc.
+CREATE UNIQUE NONCLUSTERED INDEX UX_Shift_HotelId_UserId_Open ON dbo.Shift (HotelId, UserId) WHERE Status <> 1;
+-- Danh sách ca (F05: lọc Từ ngày / Đến ngày theo OpenedAt, người dùng, trạng thái) và kiểm GATE-06 "ca mở sau mốc đóng ngày" (BR-M10-060); ca chưa đóng đã có chỉ mục duy nhất lọc ở trên ◐.
+CREATE NONCLUSTERED INDEX IX_Shift_HotelId_OpenedAt ON dbo.Shift (HotelId, OpenedAt);
+CREATE NONCLUSTERED INDEX IX_Shift_HotelId_UserId_OpenedAt ON dbo.Shift (HotelId, UserId, OpenedAt);
+-- Ca Closed gần nhất của khách sạn (két chung CF-44, BR-M10-092) và của một người (số bàn giao đầu ca, BR-M10-022) ◐.
+CREATE NONCLUSTERED INDEX IX_Shift_HotelId_Status_ClosedAt ON dbo.Shift (HotelId, Status, ClosedAt);
+-- Cột tham chiếu ca định nghĩa: đếm số ca làm việc đã chọn (BR-M10-112) và đếm tham chiếu DC-12 ◐.
+CREATE NONCLUSTERED INDEX IX_Shift_HotelId_ShiftDefinitionId ON dbo.Shift (HotelId, ShiftDefinitionId);
+
+-- ShiftOpeningEdit — Lịch sử Sửa tiền đầu ca: mỗi lần sửa thêm đúng một dòng (MOD-10, F01; in ở khối 5c của báo cáo bàn giao ca, F05). CHỈ GHI THÊM: không sửa, không xoá (INV-01, BR-M10-024, BR-M10-045).
+-- Nguồn: doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md và 04_F01_mo-ca.md (bảng Trường dữ liệu); mục 2.3 hợp đồng 0.4.1. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể audit theo SRS: CHỈ CreatedDate và CreatedUser (người sửa); KHÔNG có UpdatedDate, UpdatedUser, Status (bảng chỉ ghi thêm). Không có ràng buộc duy nhất. RequestId (DC-08) nằm ở sổ lệnh của nền tảng, không phải cột ở đây. Tiền: VND nguyên, decimal(15,2) (DC-11).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-10): CK_ShiftOpeningEdit_Cash, CK_ShiftOpeningEdit_Changed, CK_ShiftOpeningEdit_EditReason; chỉ mục thường IX_ShiftOpeningEdit_ShiftId.
+CREATE TABLE dbo.ShiftOpeningEdit (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn của ca (A-10); bất biến (BR-M10-001)
+    ShiftId                       int             NOT NULL, -- ca bị sửa tiền đầu ca (ca còn Open)
+    OldOpeningCash                decimal(15,2)   NOT NULL, -- tiền đầu ca ngay trước lần sửa
+    NewOpeningCash                decimal(15,2)   NOT NULL, -- số nguyên từ 0, tối đa 13 chữ số, khác số cũ (BR-M10-020, BR-M10-024)
+    EditReason                    nvarchar(500)   NOT NULL, -- từ 1 đến 500 ký tự (BR-M10-024, BR-M10-103)
+    CreatedDate                   datetime2       NOT NULL, -- giờ Việt Nam UTC+7 (BR-M10-006)
+    CreatedUser                   int             NOT NULL, -- người sửa (mã người dùng của core)
+    CONSTRAINT PK_ShiftOpeningEdit PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ShiftOpeningEdit_Cash CHECK (OldOpeningCash >= 0 AND OldOpeningCash = FLOOR(OldOpeningCash) AND NewOpeningCash >= 0 AND NewOpeningCash = FLOOR(NewOpeningCash)),
+    CONSTRAINT CK_ShiftOpeningEdit_Changed CHECK (NewOpeningCash <> OldOpeningCash),
+    CONSTRAINT CK_ShiftOpeningEdit_EditReason CHECK (LEN(LTRIM(RTRIM(EditReason))) > 0)
+);
+-- Cột tham chiếu ca (đếm tham chiếu DC-12) và đọc theo ca, sắp theo giờ sửa tăng dần (khối 5c, BR-M10-045) ◐.
+CREATE NONCLUSTERED INDEX IX_ShiftOpeningEdit_ShiftId ON dbo.ShiftOpeningEdit (ShiftId, CreatedDate);
+
+-- ShiftCloseRequest — Yêu cầu đóng ca chờ người thứ hai duyệt: dữ liệu chi tiết của trạng thái PendingClose (MOD-10, F02, F03).
+-- Nguồn: doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md và 04_F02_dong-ca.md, 04_F03_duyet-chenh-lech-ca.md (bảng Trường dữ liệu); BR-M10-030, 031, 033, 034, 035, 036, 037. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Duy nhất: tối đa MỘT yêu cầu chờ duyệt (Status = 0) mỗi ca — chỉ mục duy nhất LỌC theo Status = 0 vì SRS đòi rõ (05_du-lieu.md), ngoại lệ có chủ đích của quy ước "không lọc" ở A-60. Enum: EShiftCloseRequestStatus (Status); luồng 3: yêu cầu Pending ứng với ca CA.ChoDuyet. Dòng chỉ đổi MỘT lần từ Pending sang trạng thái khác, không xoá.
+-- Status là tinyint theo SRS (bốn giá trị), KHÔNG phải bit mặc định 1 của A-60. CreatedUser = chủ ca gửi; UpdatedDate, UpdatedUser = người duyệt, từ chối hoặc chủ ca khi rút (trống khi Pending). RequestId (DC-08) nằm ở sổ lệnh của nền tảng, không phải cột ở đây. Tiền: VND nguyên, decimal(15,2) (DC-11).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-10): CK_ShiftCloseRequest_Status, CK_ShiftCloseRequest_Cash, CK_ShiftCloseRequest_Difference, CK_ShiftCloseRequest_OverThreshold, CK_ShiftCloseRequest_DifferenceReason, CK_ShiftCloseRequest_Decision, CK_ShiftCloseRequest_Actors; DF_ShiftCloseRequest_Status; hai chỉ mục thường IX_ShiftCloseRequest_*.
+CREATE TABLE dbo.ShiftCloseRequest (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn của ca (A-10); bất biến (BR-M10-001)
+    ShiftId                       int             NOT NULL, -- ca PendingClose được yêu cầu đóng
+    Status                        tinyint         NOT NULL CONSTRAINT DF_ShiftCloseRequest_Status DEFAULT (0), -- EShiftCloseRequestStatus: 0 Pending (chờ duyệt), 1 Approved (đã duyệt), 2 Rejected (từ chối), 3 Withdrawn (đã rút); giá trị mới chỉ thêm ở cuối (CR-02)
+    CountedCash                   decimal(15,2)   NOT NULL, -- bản sao tiền đếm lúc gửi (BR-M10-030)
+    ExpectedCash                  decimal(15,2)   NOT NULL, -- bản sao tiền kỳ vọng lúc gửi; Duyệt tính lại và so, khác thì ERR-STATE (BR-M10-035)
+    Difference                    decimal(15,2)   NOT NULL, -- bản sao chênh lệch lúc gửi, có dấu; vượt ngưỡng nên luôn khác 0
+    DifferenceReason              nvarchar(500)   NOT NULL, -- lý do chủ ca nhập (BR-M10-029)
+    CloseNote                     nvarchar(500)   NULL,
+    ThresholdAtRequest            decimal(15,2)   NOT NULL, -- ngưỡng CF-05 tại lúc gửi (BR-M10-030, BR-M10-037)
+    DecisionNote                  nvarchar(500)   NULL,     -- ghi chú duyệt, lý do từ chối hoặc lý do rút; bắt buộc khi Status khác 0 (BR-M10-034)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm gửi yêu cầu, giờ Việt Nam UTC+7
+    CreatedUser                   int             NOT NULL, -- chủ ca gửi yêu cầu (BR-M10-033)
+    UpdatedDate                   datetime2       NULL,     -- thời điểm duyệt, từ chối hoặc rút; trống khi Pending
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_ShiftCloseRequest PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ShiftCloseRequest_Status CHECK (Status IN (0, 1, 2, 3)),
+    CONSTRAINT CK_ShiftCloseRequest_Cash CHECK (CountedCash >= 0 AND CountedCash = FLOOR(CountedCash) AND ExpectedCash = FLOOR(ExpectedCash) AND Difference = FLOOR(Difference) AND ThresholdAtRequest >= 0 AND ThresholdAtRequest = FLOOR(ThresholdAtRequest)),
+    CONSTRAINT CK_ShiftCloseRequest_Difference CHECK (Difference = CountedCash - ExpectedCash),
+    CONSTRAINT CK_ShiftCloseRequest_OverThreshold CHECK (ABS(Difference) > ThresholdAtRequest),
+    CONSTRAINT CK_ShiftCloseRequest_DifferenceReason CHECK (LEN(LTRIM(RTRIM(DifferenceReason))) > 0),
+    CONSTRAINT CK_ShiftCloseRequest_Decision CHECK ((Status = 0 AND DecisionNote IS NULL AND UpdatedDate IS NULL AND UpdatedUser IS NULL) OR (Status IN (1, 2, 3) AND DecisionNote IS NOT NULL AND LEN(LTRIM(RTRIM(DecisionNote))) > 0 AND UpdatedDate IS NOT NULL AND UpdatedUser IS NOT NULL)),
+    CONSTRAINT CK_ShiftCloseRequest_Actors CHECK (Status = 0 OR (Status IN (1, 2) AND UpdatedUser <> CreatedUser) OR (Status = 3 AND UpdatedUser = CreatedUser))
+);
+-- BR-M10-031: tối đa một yêu cầu chờ duyệt mỗi ca; yêu cầu đã duyệt, từ chối hoặc rút không bị ràng buộc.
+CREATE UNIQUE NONCLUSTERED INDEX UX_ShiftCloseRequest_ShiftId_Pending ON dbo.ShiftCloseRequest (ShiftId) WHERE Status = 0;
+-- Đọc mọi yêu cầu của một ca (đếm tham chiếu DC-12) và danh sách yêu cầu chờ duyệt theo khách sạn, phân trang (BR-M10-072) ◐.
+CREATE NONCLUSTERED INDEX IX_ShiftCloseRequest_ShiftId ON dbo.ShiftCloseRequest (ShiftId);
+CREATE NONCLUSTERED INDEX IX_ShiftCloseRequest_HotelId_Status ON dbo.ShiftCloseRequest (HotelId, Status);
+
+-- ShiftSetting — Cấu hình ca của khách sạn: CF-05 ngưỡng chênh lệch, CF-19 hạn mức chi, CF-20 số lần đếm lại, CF-24 ca người khác kéo qua đóng ngày, CF-44 két chung, CF-45 số giờ tối đa của ca (MOD-10, F06).
+-- Nguồn: doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md và 04_F06_nguong-chenh-lech-va-tham-so-kiem-soat.md (bảng Trường dữ liệu); BR-M10-051, 052, 076, 077, 078, 097, 098. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Duy nhất: MỘT dòng mỗi khách sạn (UX_ShiftSetting_HotelId, chỉ mục thường). Không có dòng nghĩa là không ngưỡng, không hạn mức, không giới hạn đếm lại, CF-24 bật, CF-44 Tắt, CF-45 bằng 24 (CR-07) — KHÔNG có dữ liệu khởi tạo. Cột "trống" = không đặt (DifferenceThreshold, PayoutApprovalLimit, MaxRecountCount) hoặc dùng mặc định 24 (MaxShiftHours).
+-- Biến thể audit theo SRS: UpdatedDate NOT NULL, bằng CreatedDate khi tạo dòng, đổi ở mỗi lần Lưu — là phiên bản so sánh ExpectedUpdatedDate (BR-M10-098); UpdatedUser trống cho tới lần sửa đầu. KHÔNG có Status. UseThreshold, UseLimit, UseRecountLimit (công tắc giao diện), ExpectedUpdatedDate, RequestId là tham số lệnh, không phải cột.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-10): CK_ShiftSetting_DifferenceThreshold, CK_ShiftSetting_PayoutApprovalLimit, CK_ShiftSetting_MaxRecountCount, CK_ShiftSetting_MaxShiftHours; DF_ShiftSetting_AllowOtherShiftCarryOver, DF_ShiftSetting_SharedCashDrawer.
+CREATE TABLE dbo.ShiftSetting (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); duy nhất trong bảng, bất biến (BR-M10-051)
+    DifferenceThreshold           decimal(15,2)   NULL,     -- CF-05: số nguyên từ 0; trống là không có ngưỡng; |chênh lệch| lớn hơn ngưỡng thì cần người thứ hai duyệt (BR-M10-030, BR-M10-052)
+    PayoutApprovalLimit           decimal(15,2)   NULL,     -- CF-19: số nguyên từ 0; trống là không đặt hạn mức; khoản Chi lớn hơn hạn mức thì chờ xác nhận (BR-M10-076, BR-M10-079)
+    MaxRecountCount               int             NULL,     -- CF-20: 0..99; 0 = không cho đếm lại; trống là không giới hạn (BR-M10-077)
+    AllowOtherShiftCarryOver      bit             NOT NULL CONSTRAINT DF_ShiftSetting_AllowOtherShiftCarryOver DEFAULT (1), -- CF-24: true = ca của người khác kéo qua đóng ngày với cảnh báo; false = chặn (BR-M10-078)
+    SharedCashDrawer              bit             NOT NULL CONSTRAINT DF_ShiftSetting_SharedCashDrawer DEFAULT (0), -- CF-44: true = số bàn giao đầu ca theo ca Closed gần nhất của khách sạn (BR-M10-092, BR-M10-097)
+    MaxShiftHours                 int             NULL,     -- CF-45: 1..168 giờ; trống hoặc chưa có dòng đọc là 24 (BR-M10-064, BR-M10-097)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm tạo dòng, giờ Việt Nam UTC+7
+    CreatedUser                   int             NOT NULL,
+    UpdatedDate                   datetime2       NOT NULL, -- bằng CreatedDate khi tạo dòng (BR-M10-098)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_ShiftSetting PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ShiftSetting_DifferenceThreshold CHECK (DifferenceThreshold IS NULL OR (DifferenceThreshold >= 0 AND DifferenceThreshold = FLOOR(DifferenceThreshold))),
+    CONSTRAINT CK_ShiftSetting_PayoutApprovalLimit CHECK (PayoutApprovalLimit IS NULL OR (PayoutApprovalLimit >= 0 AND PayoutApprovalLimit = FLOOR(PayoutApprovalLimit))),
+    CONSTRAINT CK_ShiftSetting_MaxRecountCount CHECK (MaxRecountCount IS NULL OR MaxRecountCount BETWEEN 0 AND 99),
+    CONSTRAINT CK_ShiftSetting_MaxShiftHours CHECK (MaxShiftHours IS NULL OR MaxShiftHours BETWEEN 1 AND 168)
+);
+-- BR-M10-051, BR-M10-098: một dòng mỗi khách sạn (chỉ mục thường, không lọc).
+CREATE UNIQUE NONCLUSTERED INDEX UX_ShiftSetting_HotelId ON dbo.ShiftSetting (HotelId);
+
+-- ShiftDayCut — Mốc đóng ngày hoặc mở lại ngày ghi vào ca đang mở: dòng ghi khi MOD-10 nhận sự kiện EV-10 (Đóng ngày) và EV-11 (Mở lại ngày) (MOD-10, F07; luồng 3 K36). CHỈ GHI THÊM: không sửa, không xoá (INV-01).
+-- Nguồn: doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md và 04_F07_kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md (bảng Trường dữ liệu); BR-M10-060, 061, 099, 105. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Duy nhất: (HotelId, NightAuditLogId) và EventId (chống xử lý lặp một sự kiện, BR-M10-061) — cả hai là chỉ mục thường. Enum: ENightAuditAction dùng chung với nhật ký đóng ngày của MOD-11, chỉ nhận 0 Close, 1 Reopen (không nhận 2 SetDate).
+-- Biến thể audit theo SRS: CHỈ CreatedDate; người thực hiện nằm ở CutByUserId (thay CreatedUser, cùng cách nhật ký đóng ngày dùng UserId); KHÔNG có UpdatedDate, UpdatedUser, Status. NightAuditLogId là mã dòng nhật ký đóng ngày do MOD-11 giữ (tham chiếu mềm, không khoá ngoại). BusinessDate và CutByUserId trống được khi phong bì thiếu (BR-M10-105).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-10): kiểu varchar(64) của EventId; CK_ShiftDayCut_Action, CK_ShiftDayCut_EventId; chỉ mục thường IX_ShiftDayCut_HotelId_CutAt.
+CREATE TABLE dbo.ShiftDayCut (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn, lấy từ phong bì sự kiện (DC-10, BR-M10-061)
+    NightAuditLogId               int             NOT NULL, -- mã dòng nhật ký đóng ngày của MOD-11 (mã đối tượng của phong bì); không khoá ngoại
+    Action                        tinyint         NOT NULL, -- ENightAuditAction: 0 Close (từ EV-10), 1 Reopen (từ EV-11)
+    BusinessDate                  date            NULL,     -- ngày vừa đóng (EV-10) hoặc ngày được mở lại (EV-11); trống khi payload thiếu (BR-M10-105)
+    CutAt                         datetime2       NOT NULL, -- thời điểm của phong bì sự kiện, giờ Việt Nam UTC+7
+    CutByUserId                   int             NULL,     -- người đóng ngày hoặc mở lại ngày (mã người dùng của core); trống khi phong bì thiếu (BR-M10-105)
+    EventId                       varchar(64)     NOT NULL, -- EventId của phong bì (DC-10); duy nhất, gặp lại thì bỏ qua
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm MOD-10 ghi dòng
+    CONSTRAINT PK_ShiftDayCut PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ShiftDayCut_Action CHECK (Action IN (0, 1)),
+    CONSTRAINT CK_ShiftDayCut_EventId CHECK (LEN(LTRIM(RTRIM(EventId))) > 0)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ShiftDayCut_HotelId_NightAuditLogId ON dbo.ShiftDayCut (HotelId, NightAuditLogId);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ShiftDayCut_EventId ON dbo.ShiftDayCut (EventId);
+-- Bảng "Mốc đóng ngày trong ca" và nhật ký mốc lọc theo khoảng CutAt của khách sạn (BR-M10-047, BR-M10-099) ◐.
+CREATE NONCLUSTERED INDEX IX_ShiftDayCut_HotelId_CutAt ON dbo.ShiftDayCut (HotelId, CutAt);
+
+-- ShiftCashMovement — Khoản Nộp két và Chi tiền mặt trong ca, chỉ để đối soát tiền mặt của ca, KHÔNG phải giao dịch (MOD-10, F08; luồng 3 K32 đến K35). Không xoá dòng: huỷ khoản là đặt IsVoided khi ca còn Open (BR-M10-069).
+-- Nguồn: doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md và 04_F08_nop-ket-va-chi-tien-mat-trong-ca.md (bảng Trường dữ liệu); BR-M10-066, 067, 068, 069, 079, 080, 081, 103. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Không có ràng buộc duy nhất. Enum: EShiftCashMovementType (Type), EShiftCashApprovalStatus (ApprovalStatus, cột cho phép trống). Trạng thái khoản theo luồng 3 suy từ hai cột: IsVoided = 1 là KT.DaHuy; ngược lại ApprovalStatus trống là KT.HieuLuc, 0 là KT.ChoXacNhan, 1 là KT.DaXacNhan, 2 là KT.BiTuChoi.
+-- Không có Status bit (SRS dùng IsVoided và ApprovalStatus). CreatedUser = chủ ca ghi; UpdatedDate, UpdatedUser = thời điểm và người HUỶ khoản. Ca Closed bất biến (BR-M10-005). RequestId (DC-08) nằm ở sổ lệnh của nền tảng, không phải cột ở đây. Tiền: VND nguyên, decimal(15,2) (DC-11).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-10): CK_ShiftCashMovement_Type, CK_ShiftCashMovement_ApprovalStatus, CK_ShiftCashMovement_Amount, CK_ShiftCashMovement_Reason, CK_ShiftCashMovement_Recipient, CK_ShiftCashMovement_Void, CK_ShiftCashMovement_Decision; DF_ShiftCashMovement_IsVoided; hai chỉ mục thường IX_ShiftCashMovement_*.
+CREATE TABLE dbo.ShiftCashMovement (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn của ca (A-10); bất biến (BR-M10-001)
+    ShiftId                       int             NOT NULL, -- ca Open của chủ ca lúc ghi (BR-M10-066)
+    Type                          tinyint         NOT NULL, -- EShiftCashMovementType: 0 NopKet (Nộp két), 1 ChiTienMat (Chi tiền mặt)
+    Amount                        decimal(15,2)   NOT NULL, -- số nguyên từ 1, tối đa 13 chữ số (BR-M10-067)
+    Reason                        nvarchar(500)   NOT NULL, -- từ 1 đến 500 ký tự sau khi bỏ khoảng trắng đầu và cuối (BR-M10-067, BR-M10-103)
+    Recipient                     nvarchar(200)   NULL,     -- người nhận, CHỈ khoản Nộp két (BR-M10-066); khoản Chi không có
+    IsVoided                      bit             NOT NULL CONSTRAINT DF_ShiftCashMovement_IsVoided DEFAULT (0), -- 1 = đã huỷ: không tính vào TotalDrop, TotalPayout (BR-M10-069)
+    VoidReason                    nvarchar(500)   NULL,     -- bắt buộc khi IsVoided = 1 (BR-M10-069)
+    ApprovalStatus                tinyint         NULL,     -- EShiftCashApprovalStatus: trống = không cần xác nhận (Nộp két, Chi không vượt hạn mức CF-19); 0 Pending (chờ xác nhận), 1 Confirmed (đã xác nhận), 2 Rejected (bị từ chối); chỉ khoản Chi (BR-M10-079)
+    DecidedByUserId               int             NULL,     -- người thứ hai xác nhận hoặc từ chối, khác CreatedUser (BR-M10-080)
+    DecidedAt                     datetime2       NULL,     -- giờ Việt Nam UTC+7
+    DecisionNote                  nvarchar(500)   NULL,     -- bắt buộc khi xác nhận hoặc từ chối (BR-M10-080)
+    CreatedDate                   datetime2       NOT NULL, -- giờ máy chủ lúc ghi, giờ Việt Nam UTC+7
+    CreatedUser                   int             NOT NULL, -- chủ ca (BR-M10-066)
+    UpdatedDate                   datetime2       NULL,     -- thời điểm huỷ khoản
+    UpdatedUser                   int             NULL,     -- người huỷ khoản
+    CONSTRAINT PK_ShiftCashMovement PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ShiftCashMovement_Type CHECK (Type IN (0, 1)),
+    CONSTRAINT CK_ShiftCashMovement_ApprovalStatus CHECK (ApprovalStatus IS NULL OR (ApprovalStatus IN (0, 1, 2) AND Type = 1)),
+    CONSTRAINT CK_ShiftCashMovement_Amount CHECK (Amount >= 1 AND Amount = FLOOR(Amount)),
+    CONSTRAINT CK_ShiftCashMovement_Reason CHECK (LEN(LTRIM(RTRIM(Reason))) > 0),
+    CONSTRAINT CK_ShiftCashMovement_Recipient CHECK (Recipient IS NULL OR (Type = 0 AND LEN(LTRIM(RTRIM(Recipient))) > 0)),
+    CONSTRAINT CK_ShiftCashMovement_Void CHECK ((IsVoided = 0 AND VoidReason IS NULL) OR (IsVoided = 1 AND VoidReason IS NOT NULL AND LEN(LTRIM(RTRIM(VoidReason))) > 0 AND UpdatedDate IS NOT NULL AND UpdatedUser IS NOT NULL AND ISNULL(ApprovalStatus, 0) <> 2)),
+    CONSTRAINT CK_ShiftCashMovement_Decision CHECK ((ISNULL(ApprovalStatus, 0) = 0 AND DecidedByUserId IS NULL AND DecidedAt IS NULL AND DecisionNote IS NULL) OR (ISNULL(ApprovalStatus, 0) IN (1, 2) AND DecidedByUserId IS NOT NULL AND DecidedAt IS NOT NULL AND DecisionNote IS NOT NULL AND LEN(LTRIM(RTRIM(DecisionNote))) > 0 AND DecidedByUserId <> CreatedUser))
+);
+-- Cột tham chiếu ca (đếm tham chiếu DC-12) và đọc các khoản của một ca để tính TotalDrop, TotalPayout, PendingPayoutCount (LF-M10-01 bước 4, BR-M10-075) ◐.
+CREATE NONCLUSTERED INDEX IX_ShiftCashMovement_ShiftId ON dbo.ShiftCashMovement (ShiftId, Type);
+-- Danh sách khoản chi chờ xác nhận của khách sạn, phân trang (BR-M10-072) ◐.
+CREATE NONCLUSTERED INDEX IX_ShiftCashMovement_HotelId_ApprovalStatus ON dbo.ShiftCashMovement (HotelId, ApprovalStatus);
+
+-- ShiftDefinition — Danh mục ca (ca sáng, chiều, đêm...) của khách sạn: nhãn và khoảng giờ gợi ý cho Mở ca, KHÔNG phải lịch phân ca (MOD-10, F09; D93).
+-- Nguồn: doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md và 04_F09_danh-muc-ca.md (bảng Trường dữ liệu); BR-M10-107 đến BR-M10-115. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Duy nhất: (HotelId, Name), không phân biệt hoa thường, tính cả ca Ngừng dùng (BR-M10-108) — chỉ mục thường, không lọc; không phân biệt hoa thường nhờ collation của CSDL (A-60: Vietnamese_100_CI_AS). Không xoá dòng: chỉ Ngừng dùng và Dùng lại (BR-M10-107, BR-M10-111). Không có dữ liệu khởi tạo.
+-- Trạng thái là IsActive (bit, mặc định 1) theo SRS thay cho Status. EndTime nhỏ hơn StartTime là ca qua nửa đêm (BR-M10-109); IsOvernight, UsedCount tính ra, không lưu; ConfirmUsed, ExpectedUpdatedDate, RequestId là tham số lệnh, không phải cột. Biến thể audit theo SRS: UpdatedDate NOT NULL, bằng CreatedDate khi tạo dòng, đổi ở mỗi lần sửa, ngừng dùng, dùng lại (BR-M10-115). Order là từ khoá của T-SQL nên viết [Order].
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-10): kiểu time(0) của StartTime, EndTime; CK_ShiftDefinition_Name, CK_ShiftDefinition_Time, CK_ShiftDefinition_Order; DF_ShiftDefinition_IsActive; chỉ mục thường IX_ShiftDefinition_HotelId_IsActive_Order.
+CREATE TABLE dbo.ShiftDefinition (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến (BR-M10-107)
+    Name                          nvarchar(100)   NOT NULL, -- 1..100 ký tự sau khi cắt khoảng trắng đầu và cuối (BR-M10-108)
+    StartTime                     time(0)         NOT NULL, -- giờ bắt đầu, giờ Việt Nam UTC+7, từ 00:00 đến 23:59, giây luôn 0 (BR-M10-109)
+    EndTime                       time(0)         NOT NULL, -- giờ kết thúc, khác StartTime; nhỏ hơn StartTime là ca qua nửa đêm; khoảng giờ tính từ StartTime đến trước EndTime
+    IsActive                      bit             NOT NULL CONSTRAINT DF_ShiftDefinition_IsActive DEFAULT (1), -- 1 Đang dùng, 0 Ngừng dùng (BR-M10-111)
+    [Order]                       int             NOT NULL, -- 0..9999, cho phép trùng giữa các ca (BR-M10-110)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm tạo dòng, giờ Việt Nam UTC+7
+    CreatedUser                   int             NOT NULL,
+    UpdatedDate                   datetime2       NOT NULL, -- bằng CreatedDate khi tạo dòng (BR-M10-115)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_ShiftDefinition PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_ShiftDefinition_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name))),
+    CONSTRAINT CK_ShiftDefinition_Time CHECK (StartTime <> EndTime AND DATEPART(SECOND, StartTime) = 0 AND DATEPART(SECOND, EndTime) = 0),
+    CONSTRAINT CK_ShiftDefinition_Order CHECK ([Order] BETWEEN 0 AND 9999)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ShiftDefinition_HotelId_Name ON dbo.ShiftDefinition (HotelId, Name);
+-- Ô chọn ca của Mở ca: ca Đang dùng của khách sạn sắp theo [Order], StartTime, Id (BR-M10-110, BR-M10-113) ◐.
+CREATE NONCLUSTERED INDEX IX_ShiftDefinition_HotelId_IsActive_Order ON dbo.ShiftDefinition (HotelId, IsActive, [Order], StartTime);
+
+-- StockMovement — Sổ biến động kho: dòng Nhập kho (Import), Xuất kho (Export) và Điều chỉnh kiểm kê (Adjustment) theo (kho, sản phẩm) (MOD-12, F01, F02, F03, F04, F05, F07). CHỈ GHI THÊM: không sửa, không xoá qua ứng dụng (INV-01, BR-M12-002).
+-- Nguồn: doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md (bảng "Cột của StockMovement") và 04_F02, F03, F05, F07_*.md (bảng Trường dữ liệu); BR-M12-003, BR-M12-004, BR-M12-010, BR-M12-080. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể AUD2 (BR-M12-008): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Tồn KHÔNG lưu: luôn tính ra từ bảng này (BR-M12-003); không có giá vốn (BR-M12-015). Enum: Type = EStockMovementType. Duy nhất (Type, ReferenceTransactionItemId) CHỈ khi ReferenceTransactionItemId không trống (BR-M12-010): chỉ mục LỌC theo SRS, nếu không thì mọi dòng thủ công (cột này trống) đụng nhau.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CreatedUser NOT NULL, 0 = Hệ thống thay cho NULL của SRS (BR-M12-079, A-59); WarehouseId, Date, CreatedDate không DEFAULT; CK_StockMovement_Date, _Quantity, _Note, _Reference, _Transfer; ba chỉ mục thường IX_StockMovement_ProductId, _WarehouseId, _TransferId (ba chỉ mục tính tồn và theo ngày là của SRS, BR-M12-003).
+CREATE TABLE dbo.StockMovement (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến, bằng HotelId của sản phẩm và của kho (BR-M12-001)
+    ProductId                     int             NOT NULL, -- sản phẩm cùng khách sạn có UseWarehouse true lúc ghi (BR-M12-005)
+    WarehouseId                   int             NOT NULL, -- kho mà dòng làm đổi tồn, cùng khách sạn (BR-M12-080); mặc định ứng dụng là Kho chính (KHO_CHINH), không đặt DEFAULT ở DB vì Id của kho khác nhau theo khách sạn
+    Type                          tinyint         NOT NULL, -- EStockMovementType: 0 Import (nhập kho), 1 Export (xuất kho), 2 Adjustment (điều chỉnh kiểm kê); giá trị mới chỉ thêm ở cuối (CR-02)
+    Quantity                      decimal(10,3)   NOT NULL, -- Import và Export lớn hơn 0 (Export lưu số dương, trừ khi tính tồn); Adjustment khác 0 (âm giảm tồn, dương tăng tồn); tối đa 9,999,999.999 theo giá trị tuyệt đối (do kiểu cột)
+    Date                          datetime2       NOT NULL, -- ngày thuần (giờ 00:00:00), bằng ngày hệ thống lúc ghi (BR-M12-006)
+    ReferenceTransactionItemId    int             NULL,     -- dòng chi tiết giao dịch nguồn: chỉ có với dòng Export/Import tự sinh (BR-M12-010); trống với dòng thủ công
+    TransferId                    int             NULL,     -- phiếu chuyển kho: chỉ có với hai dòng (một Export, một Import) của một phiếu chuyển kho (BR-M12-010, BR-M12-087)
+    Note                          nvarchar(500)   NULL,     -- ghi chú; bắt buộc với Adjustment (BR-M12-033)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi, giờ Việt Nam UTC+7 (BR-M12-007)
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59): cũng là giá trị của dòng tự sinh khi phong bì sự kiện thiếu người thực hiện (BR-M12-079)
+    CONSTRAINT PK_StockMovement PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StockMovement_Type CHECK (Type IN (0, 1, 2)),
+    CONSTRAINT CK_StockMovement_Quantity CHECK ((Type IN (0, 1) AND Quantity > 0) OR (Type = 2 AND Quantity <> 0)),
+    CONSTRAINT CK_StockMovement_Date CHECK (Date = CAST(CAST(Date AS date) AS datetime2)),
+    CONSTRAINT CK_StockMovement_Note CHECK (Type <> 2 OR (Note IS NOT NULL AND LEN(LTRIM(RTRIM(Note))) > 0)),
+    CONSTRAINT CK_StockMovement_Reference CHECK (ReferenceTransactionItemId IS NULL OR (Type IN (0, 1) AND TransferId IS NULL)),
+    CONSTRAINT CK_StockMovement_Transfer CHECK (TransferId IS NULL OR Type IN (0, 1))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_StockMovement_Type_ReferenceTransactionItemId ON dbo.StockMovement (Type, ReferenceTransactionItemId) WHERE ReferenceTransactionItemId IS NOT NULL;
+CREATE NONCLUSTERED INDEX IX_StockMovement_HotelId_WarehouseId_ProductId_Date ON dbo.StockMovement (HotelId, WarehouseId, ProductId, Date);
+CREATE NONCLUSTERED INDEX IX_StockMovement_HotelId_ProductId_Date ON dbo.StockMovement (HotelId, ProductId, Date);
+CREATE NONCLUSTERED INDEX IX_StockMovement_HotelId_Date ON dbo.StockMovement (HotelId, Date);
+CREATE NONCLUSTERED INDEX IX_StockMovement_ProductId ON dbo.StockMovement (ProductId);
+CREATE NONCLUSTERED INDEX IX_StockMovement_WarehouseId ON dbo.StockMovement (WarehouseId);
+CREATE NONCLUSTERED INDEX IX_StockMovement_TransferId ON dbo.StockMovement (TransferId);
+
+-- StockCount — Đầu phiếu kiểm kê kho: mỗi phiếu thuộc đúng một kho, gồm nhiều dòng StockCountLine (MOD-12, F04, F06).
+-- Nguồn: doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md (bảng "Cột của StockCount") và 04_F04, F06_*.md (bảng Trường dữ liệu); BR-M12-049, BR-M12-050, BR-M12-053, BR-M12-059 đến BR-M12-062, BR-M12-073, BR-M12-082; SM-10 (hợp đồng). Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Enum: Status = EStockCountStatus (SM-10). KK.Bo của luồng 8 (xoá phiếu nháp, K62) KHÔNG phải giá trị: phiếu Nháp bị xoá thật cùng các dòng của nó. Phiếu không phải sổ cái: chỉ phiếu Nháp sửa và xoá được (BR-M12-050). UpdatedDate cùng Status là dấu so sánh-rồi-ghi (BR-M12-073); HotelId và WarehouseId bất biến sau khi tạo (BR-M12-001, BR-M12-082). Không có ràng buộc duy nhất (một khách sạn có nhiều phiếu Nháp cùng lúc, BR-M12-051).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CK_StockCount_Status, _CountDate, _Reason, _ResolveNote, _Threshold, _Submitted, _Resolved; WarehouseId, CountDate, CreatedDate không DEFAULT; hai chỉ mục thường. Luật "người duyệt khác người lập và người gửi" (BR-M12-059) KHÔNG đặt ở DB vì OQ-M12-018 còn mở.
+CREATE TABLE dbo.StockCount (
+    Id                            int             IDENTITY(1,1) NOT NULL, -- số phiếu (BR-M12-049)
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M12-001)
+    WarehouseId                   int             NOT NULL, -- kho của phiếu, cùng khách sạn; chọn khi lập phiếu, bất biến (BR-M12-082); mặc định ứng dụng là Kho chính, không đặt DEFAULT ở DB
+    Status                        tinyint         NOT NULL CONSTRAINT DF_StockCount_Status DEFAULT (0), -- EStockCountStatus: 0 Draft (Nháp), 1 PendingApproval (Chờ duyệt), 2 Posted (Đã ghi), 3 Rejected (Từ chối); giá trị mới chỉ thêm ở cuối (CR-02)
+    CountDate                     datetime2       NOT NULL, -- ngày thuần (giờ 00:00:00): ngày hệ thống lúc lập phiếu (BR-M12-051)
+    Reason                        nvarchar(400)   NOT NULL, -- lý do kiểm kê, 1 đến 400 ký tự sau khi bỏ khoảng trắng đầu cuối (BR-M12-033)
+    SubmittedUser                 int             NULL,     -- người bấm Ghi phiếu làm phiếu sang Chờ duyệt (BR-M12-053)
+    SubmittedDate                 datetime2       NULL,     -- thời điểm phiếu sang Chờ duyệt (BR-M12-053)
+    ThresholdAtSubmit             decimal(15,2)   NULL,     -- CF-21 lúc phiếu sang Chờ duyệt (BR-M12-053, BR-M12-062); số nguyên đồng từ 0 trở lên
+    ResolvedUser                  int             NULL,     -- người duyệt hoặc từ chối (BR-M12-059)
+    ResolvedDate                  datetime2       NULL,     -- thời điểm duyệt hoặc từ chối (BR-M12-060, BR-M12-061)
+    ResolveNote                   nvarchar(500)   NULL,     -- ghi chú duyệt hoặc lý do từ chối, 1 đến 500 ký tự (BR-M12-060, BR-M12-061)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm lập phiếu, giờ Việt Nam UTC+7 (BR-M12-007)
+    CreatedUser                   int             NOT NULL, -- người lập; 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- đặt khi phiếu hoặc một dòng của phiếu đổi, luôn lớn hơn giá trị cũ (BR-M12-073)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_StockCount PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StockCount_Status CHECK (Status IN (0, 1, 2, 3)),
+    CONSTRAINT CK_StockCount_CountDate CHECK (CountDate = CAST(CAST(CountDate AS date) AS datetime2)),
+    CONSTRAINT CK_StockCount_Reason CHECK (LEN(LTRIM(RTRIM(Reason))) > 0),
+    CONSTRAINT CK_StockCount_ResolveNote CHECK (ResolveNote IS NULL OR LEN(LTRIM(RTRIM(ResolveNote))) > 0),
+    CONSTRAINT CK_StockCount_Threshold CHECK (ThresholdAtSubmit IS NULL OR (ThresholdAtSubmit >= 0 AND ThresholdAtSubmit = ROUND(ThresholdAtSubmit, 0))),
+    CONSTRAINT CK_StockCount_Submitted CHECK ((Status = 0 AND SubmittedUser IS NULL AND SubmittedDate IS NULL AND ThresholdAtSubmit IS NULL) OR (Status IN (1, 3) AND SubmittedUser IS NOT NULL AND SubmittedDate IS NOT NULL AND ThresholdAtSubmit IS NOT NULL) OR Status = 2),
+    CONSTRAINT CK_StockCount_Resolved CHECK ((Status IN (0, 1) AND ResolvedUser IS NULL AND ResolvedDate IS NULL AND ResolveNote IS NULL) OR (Status = 3 AND ResolvedUser IS NOT NULL AND ResolvedDate IS NOT NULL AND ResolveNote IS NOT NULL) OR Status = 2)
+);
+CREATE NONCLUSTERED INDEX IX_StockCount_HotelId_Status_CountDate ON dbo.StockCount (HotelId, Status, CountDate);
+CREATE NONCLUSTERED INDEX IX_StockCount_WarehouseId ON dbo.StockCount (WarehouseId);
+
+-- StockCountLine — Dòng phiếu kiểm kê: mỗi dòng một sản phẩm của phiếu, kèm tồn lúc bắt đầu đếm, số đếm và kết quả ghi (MOD-12, F04, F06).
+-- Nguồn: doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md (bảng "Cột của StockCountLine") và 04_F04, F06_*.md (bảng Trường dữ liệu); BR-M12-030, BR-M12-031, BR-M12-035, BR-M12-052 đến BR-M12-055, BR-M12-081. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Enum: Result = EStockCountLineResult. Duy nhất (StockCountId, ProductId): mỗi sản phẩm tối đa một dòng trong một phiếu (BR-M12-052). ProductId là khoá tham chiếu tới Product nên hàm đếm DC-12 đếm cả bảng này khi xoá sản phẩm. Các cột Lệch dự kiến, Giá trị lệch, Vượt ngưỡng là cột TÍNH RA, không lưu (BR-M12-034).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CK_StockCountLine_Result, _CountedQuantity, _UnitPrice, _StockMovement; UnitPrice không DEFAULT; chỉ mục thường IX_StockCountLine_ProductId. Tên cột do người viết SRS đặt (OQ-M12-011 còn mở).
+CREATE TABLE dbo.StockCountLine (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    StockCountId                  int             NOT NULL, -- phiếu cha
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của phiếu và của sản phẩm (BR-M12-001)
+    ProductId                     int             NOT NULL, -- sản phẩm cùng khách sạn có UseWarehouse true, mọi Status của sản phẩm (BR-M12-030)
+    ExpectedStock                 decimal(15,3)   NOT NULL, -- tồn của (kho của phiếu, sản phẩm) lúc thêm dòng / Lấy lại tồn / Xác nhận tồn mới; có thể âm (BR-M12-052)
+    CountedQuantity               decimal(10,3)   NULL,     -- số đếm từ 0 đến 9,999,999.999; trống đến khi người dùng nhập, bắt buộc khi ghi phiếu (BR-M12-031)
+    UnitPrice                     decimal(15,2)   NOT NULL, -- Product.Price hệ thống chép vào dòng lúc thêm dòng (BR-M12-081); không đổi khi giá bán đổi sau đó
+    Result                        tinyint         NOT NULL CONSTRAINT DF_StockCountLine_Result DEFAULT (0), -- EStockCountLineResult: 0 NotPosted (Chưa ghi), 1 Posted (Đã ghi), 2 Matched (Khớp), 3 StockChanged (Tồn đã đổi), 4 Skipped (Bỏ qua do sản phẩm không còn theo dõi kho); giá trị mới chỉ thêm ở cuối (CR-02)
+    StockAtPosting                decimal(15,3)   NULL,     -- tồn đọc dưới khoá Product ở lần ghi gần nhất (BR-M12-054)
+    Difference                    decimal(15,3)   NULL,     -- số đếm trừ tồn lúc ghi (BR-M12-054); trống khi lệch vượt giới hạn một dòng kho (BR-M12-076)
+    StockMovementId               int             NULL,     -- dòng Adjustment đã ghi; chỉ có khi Result = 1 (BR-M12-035)
+    ResultMessage                 nvarchar(500)   NULL,     -- thông điệp của lần ghi gần nhất (BR-M12-054)
+    Note                          nvarchar(400)   NULL,     -- ghi chú riêng của dòng, tối đa 400 ký tự (BR-M12-033)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm thêm dòng, giờ Việt Nam UTC+7 (BR-M12-007)
+    CreatedUser                   int             NOT NULL, -- người thêm dòng; 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_StockCountLine PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StockCountLine_Result CHECK (Result IN (0, 1, 2, 3, 4)),
+    CONSTRAINT CK_StockCountLine_CountedQuantity CHECK (CountedQuantity IS NULL OR CountedQuantity >= 0),
+    CONSTRAINT CK_StockCountLine_UnitPrice CHECK (UnitPrice >= 0),
+    CONSTRAINT CK_StockCountLine_StockMovement CHECK (StockMovementId IS NULL OR Result = 1)
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_StockCountLine_StockCountId_ProductId ON dbo.StockCountLine (StockCountId, ProductId);
+CREATE NONCLUSTERED INDEX IX_StockCountLine_ProductId ON dbo.StockCountLine (ProductId);
+
+-- StockSetting — Cấu hình kho theo khách sạn: ngưỡng giá trị lệch kiểm kê cần duyệt CF-21 (MOD-12, F06).
+-- Nguồn: doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md (bảng "Cột của StockSetting") và 04_F06_*.md (bảng Trường dữ liệu); BR-M12-062; mục 2.3 hợp đồng 0.4.1, DC-11. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Một dòng mỗi khách sạn: chỉ mục duy nhất theo HotelId. Không có dòng hoặc CountApprovalThreshold trống nghĩa là không có ngưỡng, không phiếu nào cần duyệt (CR-07); MOD-12 KHÔNG đặt giá trị mặc định cho ngưỡng. Không có cột Status (SRS không nêu). Không công bố qua khung nhìn nào.
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CK_StockSetting_Threshold (số nguyên đồng từ 0 trở lên, theo BR-M12-062); CountApprovalThreshold không DEFAULT.
+CREATE TABLE dbo.StockSetting (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); duy nhất (BR-M12-062)
+    CountApprovalThreshold        decimal(15,2)   NULL,     -- CF-21: số nguyên đồng từ 0 trở lên, tối đa 13 chữ số (DC-11); trống = không có ngưỡng; 0 = mọi dòng có lệch khác 0 cần duyệt
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm tạo dòng, giờ Việt Nam UTC+7 (BR-M12-007)
+    CreatedUser                   int             NOT NULL, -- người tạo dòng; 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,
+    UpdatedUser                   int             NULL,     -- người đổi ngưỡng gần nhất (BR-M12-062)
+    CONSTRAINT PK_StockSetting PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StockSetting_Threshold CHECK (CountApprovalThreshold IS NULL OR (CountApprovalThreshold >= 0 AND CountApprovalThreshold = ROUND(CountApprovalThreshold, 0)))
+);
+CREATE UNIQUE NONCLUSTERED INDEX UX_StockSetting_HotelId ON dbo.StockSetting (HotelId);
+
+-- StockTransfer — Phiếu chuyển kho: một sản phẩm từ kho nguồn sang kho đích (MOD-12, F07). CHỈ GHI THÊM: không sửa, không huỷ, không xoá (BR-M12-088).
+-- Nguồn: doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md (bảng "Cột của StockTransfer") và 04_F07_*.md (bảng Trường dữ liệu); BR-M12-086, BR-M12-087, BR-M12-088; hợp đồng 0.4.46 (D93), 0.4.47. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Biến thể AUD2 (BR-M12-008): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status. Mỗi phiếu có đúng hai dòng StockMovement mang TransferId bằng Id của phiếu (Export ở kho nguồn, Import ở kho đích). Không có ràng buộc duy nhất. Tồn kho nguồn đủ để chuyển là luật cần bảng khác: máy chủ kiểm (BR-M12-086).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-12): CK_StockTransfer_Date, _Quantity, _Warehouses; ba chỉ mục thường IX_StockTransfer_ProductId, _FromWarehouseId, _ToWarehouseId (cột tham chiếu, DC-12); chỉ mục (HotelId, Date) là của SRS.
+CREATE TABLE dbo.StockTransfer (
+    Id                            int             IDENTITY(1,1) NOT NULL, -- số phiếu; bằng TransferId của hai dòng kho (BR-M12-087)
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của sản phẩm và của hai kho (BR-M12-001)
+    FromWarehouseId               int             NOT NULL, -- kho nguồn, đang Sử dụng hoặc đã Ngừng sử dụng lúc ghi (BR-M12-086)
+    ToWarehouseId                 int             NOT NULL, -- kho đích, đang Sử dụng lúc ghi, khác kho nguồn (BR-M12-086)
+    ProductId                     int             NOT NULL, -- sản phẩm có UseWarehouse true và Status true lúc ghi (BR-M12-086)
+    Quantity                      decimal(10,3)   NOT NULL, -- lớn hơn 0, tối đa 9,999,999.999 (do kiểu cột); không lớn hơn tồn kho nguồn lúc ghi (máy chủ kiểm)
+    Date                          datetime2       NOT NULL, -- ngày thuần (giờ 00:00:00), bằng ngày hệ thống lúc ghi (BR-M12-006, BR-M12-087)
+    Note                          nvarchar(500)   NULL,     -- ghi chú, tối đa 500 ký tự (BR-M12-087)
+    CreatedDate                   datetime2       NOT NULL, -- thời điểm ghi, giờ Việt Nam UTC+7 (BR-M12-007)
+    CreatedUser                   int             NOT NULL, -- người bấm Lưu; 0 = Hệ thống (A-59)
+    CONSTRAINT PK_StockTransfer PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_StockTransfer_Date CHECK (Date = CAST(CAST(Date AS date) AS datetime2)),
+    CONSTRAINT CK_StockTransfer_Quantity CHECK (Quantity > 0),
+    CONSTRAINT CK_StockTransfer_Warehouses CHECK (FromWarehouseId <> ToWarehouseId)
+);
+CREATE NONCLUSTERED INDEX IX_StockTransfer_HotelId_Date ON dbo.StockTransfer (HotelId, Date);
+CREATE NONCLUSTERED INDEX IX_StockTransfer_ProductId ON dbo.StockTransfer (ProductId);
+CREATE NONCLUSTERED INDEX IX_StockTransfer_FromWarehouseId ON dbo.StockTransfer (FromWarehouseId);
+CREATE NONCLUSTERED INDEX IX_StockTransfer_ToWarehouseId ON dbo.StockTransfer (ToWarehouseId);
+
+-- Complaint — Khiếu nại của khách gắn với một đơn đặt phòng; đền bù và hoàn tiền chỉ được trỏ tới bằng mã giao dịch (MOD-13, F01 ghi khiếu nại, F02 đền bù, F03 theo dõi xử lý, F04 danh sách).
+-- Nguồn: doc/modules/MOD-13_khieu-nai-den-bu/05_du-lieu.md và 04_F01..F04_*.md (bảng Trường dữ liệu); hợp đồng 03 mục 2.3 hàng Complaint, SM-08, DC-12, VW-16. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
+-- Duy nhất (chỉ mục LỌC vì SRS đòi rõ "khi khác trống"): TransactionId, RefundTransactionId — một giao dịch chỉ gắn một khiếu nại; KHÔNG duy nhất theo đơn (một đơn có nhiều khiếu nại). Không xoá dòng (BR-M13-006). Enum: EComplaintStatus (Status), EComplaintSeverity (Severity).
+-- ◐ [CẦN XÁC NHẬN] Do AI đặt (chi tiết ở qs-MOD-13): CK_Complaint_Description, CK_Complaint_Resolved, CK_Complaint_Assigned, CK_Complaint_RoomId; IX_Complaint_ComplaintCategoryId, IX_Complaint_RoomId; tên và thứ tự cột của năm chỉ mục gợi ý; độ dài 2000 của ResolvedNote.
+-- Dữ liệu cá nhân (Q-05, GAP-23): bảng KHÔNG lưu mã khách (BR-M13-001) — khách của khiếu nại suy ra qua đơn; chỉ có hai cột văn bản tự do Description, ResolvedNote (có thể chứa dữ liệu cá nhân, bị ghi đè "ĐÃ ẨN DANH" khi nhận EV-24, BR-M13-052, BR-M13-065; cách che chờ pháp chế, OQ-M13-009).
+CREATE TABLE dbo.Complaint (
+    Id                            int             IDENTITY(1,1) NOT NULL,
+    HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của đơn, BẤT BIẾN sau khi tạo (BR-M13-001)
+    ReservationId                 int             NOT NULL, -- đơn đặt phòng (MOD-06) cùng khách sạn; đổi được khi sửa chỉ nếu TransactionId và RefundTransactionId đều trống (BR-M13-023)
+    ReservationRoomId             int             NULL,     -- phòng-đơn liên quan (MOD-06), thuộc đơn; trống = khiếu nại chung của đơn (BR-M13-019)
+    RoomId                        int             NULL,     -- "Phòng lúc ghi" (MOD-02): hệ thống chép từ phòng của phòng-đơn lúc ghi, không đổi khi đổi phòng về sau; nội bộ, không công bố VW-16; tính vào DC-12 (BR-M13-060, BR-M02-159)
+    ComplaintCategoryId           int             NOT NULL, -- loại khiếu nại (MOD-01 ComplaintCategory); chọn mới thì phải đang Sử dụng (BR-M13-018); MOD-01 đếm cột này (DC-12)
+    Severity                      tinyint         NOT NULL, -- EComplaintSeverity: 0 Thấp, 1 Trung bình, 2 Cao; bắt buộc, không mặc định (BR-M13-008)
+    Description                   nvarchar(2000)  NOT NULL, -- mô tả khiếu nại, 1..2000 ký tự sau khi bỏ khoảng trắng đầu cuối (BR-M13-020); văn bản tự do, bị ghi đè "ĐÃ ẨN DANH" theo BR-M13-052, BR-M13-065
+    Status                        tinyint         NOT NULL CONSTRAINT DF_Complaint_Status DEFAULT (0), -- EComplaintStatus (SM-08): 0 Open (KN.Mo), 1 Resolved (KN.DaXong), 2 InProgress (KN.DangXuLy, thêm ở cuối theo CR-02); khi thêm luôn 0 (BR-M13-007, BR-M13-016)
+    AssignedUserId                int             NULL,     -- người phụ trách: mã người dùng của core; trống chỉ khi chưa phân công, KHÔNG trống khi InProgress (BR-M13-040, BR-M13-041)
+    ResolvedNote                  nvarchar(2000)  NULL,     -- ghi chú kết quả: bắt buộc 1..2000 ký tự khi Resolved, trống ở trạng thái khác (BR-M13-042); mở lại thì xoá (BR-M13-050); văn bản tự do như Description
+    ResolvedDate                  datetime2       NULL,     -- thời điểm đóng theo giờ UTC+7, hệ thống điền; chỉ có giá trị khi Resolved (BR-M13-042, BR-M13-050)
+    TransactionId                 int             NULL,     -- giao dịch đền bù (MOD-08 Transaction, dịch vụ COMPENSATION, Total âm): do MOD-13 ghi từ khiếu nại hoặc gắn từ giao dịch đã ghi ở Folio; về trống khi gỡ gắn (BR-M13-034, BR-M13-058, BR-M13-063)
+    RefundTransactionId           int             NULL,     -- giao dịch hoàn tiền sau Check-out (MOD-08 Transaction, Refund, PostMode Adjustment): MOD-13 chỉ gắn, không ghi tiền; về trống khi gỡ gắn (BR-M13-051, BR-M13-064)
+    DateSystem                    date            NULL,     -- ngày hệ thống lúc ghi khiếu nại (VW-01), hệ thống điền khi thêm, không đổi; trống khi khách sạn chưa có ngày hệ thống; công bố VW-16 (BR-M13-061)
+    CreatedDate                   datetime2       NOT NULL,
+    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    UpdatedDate                   datetime2       NULL,     -- trống tới lần ghi đầu tiên sau khi tạo (BR-M13-009); bộ xử lý EV-24 chỉ đặt UpdatedDate, giữ UpdatedUser (OQ-M13-028)
+    UpdatedUser                   int             NULL,
+    CONSTRAINT PK_Complaint PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_Complaint_Severity CHECK (Severity IN (0, 1, 2)),
+    CONSTRAINT CK_Complaint_Status CHECK (Status IN (0, 1, 2)),
+    CONSTRAINT CK_Complaint_Description CHECK (LEN(Description) > 0 AND Description = LTRIM(RTRIM(Description))),
+    -- ◐ BR-M13-042, BR-M13-050: ResolvedNote và ResolvedDate chỉ có giá trị (và phải có đủ cả hai) khi Resolved; Open và InProgress thì cả hai trống. Ghi đè EV-24 ở khiếu nại Open / InProgress chỉ đổi Description nên không chạm CHECK này.
+    CONSTRAINT CK_Complaint_Resolved CHECK ((Status = 1 AND ResolvedDate IS NOT NULL AND ResolvedNote IS NOT NULL AND LEN(LTRIM(RTRIM(ResolvedNote))) > 0) OR (Status IN (0, 2) AND ResolvedDate IS NULL AND ResolvedNote IS NULL)),
+    -- ◐ BR-M13-040, BR-M13-041: InProgress luôn có người phụ trách (Open và Resolved có thể chưa phân công).
+    CONSTRAINT CK_Complaint_Assigned CHECK (Status <> 2 OR AssignedUserId IS NOT NULL),
+    -- ◐ BR-M13-060: ReservationRoomId trống thì RoomId trống.
+    CONSTRAINT CK_Complaint_RoomId CHECK (RoomId IS NULL OR ReservationRoomId IS NOT NULL)
+);
+-- 05_du-lieu.md: "TransactionId khi khác trống; RefundTransactionId khi khác trống (chỉ mục duy nhất có điều kiện)" — một giao dịch chỉ gắn một khiếu nại (BR-M13-051, BR-M13-058); gỡ gắn đặt cột về trống nên gắn lại được. Lọc theo NOT NULL là ngoại lệ có chủ đích của quy ước "không lọc" ở A-60 (như RoomBlock).
+CREATE UNIQUE NONCLUSTERED INDEX UX_Complaint_TransactionId ON dbo.Complaint (TransactionId) WHERE TransactionId IS NOT NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UX_Complaint_RefundTransactionId ON dbo.Complaint (RefundTransactionId) WHERE RefundTransactionId IS NOT NULL;
+-- Chỉ mục gợi ý của 05_du-lieu.md cho danh sách F04 (BR-M13-044, BR-M13-046, BR-M13-047); tên và thứ tự cột theo đúng gợi ý ◐.
+CREATE NONCLUSTERED INDEX IX_Complaint_HotelId_Status_CreatedDate ON dbo.Complaint (HotelId, Status, CreatedDate); -- bộ lọc Trạng thái mặc định, sắp theo ngày ghi nhận, ba thẻ đếm
+CREATE NONCLUSTERED INDEX IX_Complaint_HotelId_AssignedUserId ON dbo.Complaint (HotelId, AssignedUserId); -- bộ lọc Người phụ trách, công tắc Của tôi, thẻ "giao cho tôi"
+CREATE NONCLUSTERED INDEX IX_Complaint_ReservationId ON dbo.Complaint (ReservationId); -- tìm khiếu nại theo đơn: cảnh báo trùng (BR-M13-062), ô tìm nhanh, GATE-11 và EV-24 (BR-M13-052, BR-M13-053)
+CREATE NONCLUSTERED INDEX IX_Complaint_HotelId_RoomId ON dbo.Complaint (HotelId, RoomId); -- ô tìm nhanh theo phòng lúc ghi (BR-M13-045)
+CREATE NONCLUSTERED INDEX IX_Complaint_HotelId_DateSystem ON dbo.Complaint (HotelId, DateSystem); -- báo cáo theo ngày kinh doanh qua VW-16 (BR-M13-061)
+-- DC-12: MOD-01 đếm khiếu nại theo loại trước khi xoá cứng / Ngừng sử dụng (05_du-lieu.md); MOD-02 đếm theo RoomId khi xoá cứng phòng hoặc đổi thuộc tính khoá (BR-M02-159, 05_du-lieu.md MOD-02) — đếm theo một cột, không kèm HotelId ◐.
+CREATE NONCLUSTERED INDEX IX_Complaint_ComplaintCategoryId ON dbo.Complaint (ComplaintCategoryId);
+CREATE NONCLUSTERED INDEX IX_Complaint_RoomId ON dbo.Complaint (RoomId);
+
+-- Không có dữ liệu khởi tạo (khiếu nại do nhân viên ghi, BR-M13-016): không có dòng SeedLedger.
 
 COMMIT TRANSACTION;
 GO

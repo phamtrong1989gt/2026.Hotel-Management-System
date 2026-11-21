@@ -61,6 +61,19 @@
 | `FolioSetting` | [FolioSetting.sql](FolioSetting.sql) | 2 (1) | MOD-08 | chưa |
 | `PartnerReceipt` | [PartnerReceipt.sql](PartnerReceipt.sql) | 5 (4) | MOD-08 | chưa |
 | `PartnerReceiptAllocation` | [PartnerReceiptAllocation.sql](PartnerReceiptAllocation.sql) | 3 (2) | MOD-08 | chưa |
+| `Shift` | [Shift.sql](Shift.sql) | 6 (5) | MOD-10 | chưa |
+| `ShiftOpeningEdit` | [ShiftOpeningEdit.sql](ShiftOpeningEdit.sql) | 2 (1) | MOD-10 | chưa |
+| `ShiftCloseRequest` | [ShiftCloseRequest.sql](ShiftCloseRequest.sql) | 4 (3) | MOD-10 | chưa |
+| `ShiftSetting` | [ShiftSetting.sql](ShiftSetting.sql) | 2 (1) | MOD-10 | chưa |
+| `ShiftDayCut` | [ShiftDayCut.sql](ShiftDayCut.sql) | 4 (3) | MOD-10 | chưa |
+| `ShiftCashMovement` | [ShiftCashMovement.sql](ShiftCashMovement.sql) | 3 (2) | MOD-10 | chưa |
+| `ShiftDefinition` | [ShiftDefinition.sql](ShiftDefinition.sql) | 3 (2) | MOD-10 | chưa |
+| `StockMovement` | [StockMovement.sql](StockMovement.sql) | 8 (7) | MOD-12 | chưa |
+| `StockCount` | [StockCount.sql](StockCount.sql) | 3 (2) | MOD-12 | chưa |
+| `StockCountLine` | [StockCountLine.sql](StockCountLine.sql) | 3 (2) | MOD-12 | chưa |
+| `StockSetting` | [StockSetting.sql](StockSetting.sql) | 2 (1) | MOD-12 | chưa |
+| `StockTransfer` | [StockTransfer.sql](StockTransfer.sql) | 5 (4) | MOD-12 | chưa |
+| `Complaint` | [Complaint.sql](Complaint.sql) | 10 (9) | MOD-13 | chưa |
 
 <!-- Mỗi bảng một dòng, đúng định dạng (công cụ đọc bằng regex ở cột 1–2):
 | `Order` | [Order.sql](Order.sql) | 3 (2) | #1 Order | chưa |
