@@ -1,0 +1,101 @@
+---
+id: MOD-08
+type: module-spec
+title: Giao dịch, Folio và thanh toán
+version: 0.24
+status: draft
+contract: SRS-FLOWS@0.4.0
+phase: 1
+hotel_scope: per_hotel
+depends_on: [MOD-02, MOD-03, MOD-04, MOD-06, MOD-11]
+used_by: [MOD-09, MOD-10, MOD-12, MOD-13, MOD-15]
+actors: [Lễ tân, Thu ngân, Nhân viên POS, Kế toán, Quản lý, Quản trị viên, Hệ thống]
+functions: [M08-F01, M08-F02, M08-F03, M08-F04, M08-F05, M08-F06, M08-F07, M08-F08, M08-F09, M08-F10, M08-F11]
+sources:
+  - _session/sources/docs/06_GiaoDichHoaDon/00_TongQuan.md.md
+  - _session/sources/docs/06_GiaoDichHoaDon/01_Transaction.md.md
+  - _session/sources/docs/05_DatPhongLuuTru/01_Reservation.md.md
+  - _session/sources/docs/04_BangGia/01_GiaTheoNgay.md.md
+  - _session/sources/docs/04_BangGia/02_GiaTheoGio.md.md
+  - _session/sources/docs/04_BangGia/03_PhuPhiEAL.md.md
+  - _session/sources/docs/DB_CoSoDuLieu.md__1.md
+  - _session/sources/docs/DB_CoSoDuLieu.md__3.md
+  - _session/sources/docs/DB_CoSoDuLieu.md__4.md
+  - _session/sources/docs/DB_CoSoDuLieu.md__5.md
+  - _session/sources/docs/UX_PhanTichManHinh.md__2.md
+  - _session/sources/docs/UX_PhanTichManHinh.md__3.md
+  - _session/sources/docs/M9_QuyTacValidate.md.md
+  - _session/sources/docs/M10_KeToanTaiChinh.md.md
+  - _session/sources/docs/M15_QA_KeHoachKiemThu.md.md
+  - _session/sources/QUYET_DINH_CAN_CHOT.md.md
+updated: 2026-11-20
+---
+
+# MOD-08 Giao dịch, Folio và thanh toán
+
+## 1. Tóm tắt
+
+| Mục | Nội dung |
+|---|---|
+| Mục đích | Ghi mọi khoản phát sinh tiền của đơn đặt phòng (dịch vụ khách dùng, tiền phòng, phí huỷ, đền bù cho khách, giảm giá toàn đơn, thanh toán, đặt cọc, hoàn tiền, công nợ đối tác) vào sổ cái chỉ ghi thêm, chia theo Folio và trang, và tính số dư `Balance` từ sổ cái theo Folio, theo bill (một trang của một Folio, DC-15) và theo đơn. Cho lễ tân, thu ngân, kế toán huỷ giao dịch, huỷ và ghi lại giao dịch ghi sai, chuyển trang, chuyển Folio, điều chỉnh sau Check-out hoặc sau đóng ngày, ghi dịch vụ hàng loạt theo số phòng, nhập thông tin khách của từng bill để in Phiếu thanh toán Folio, và thu công nợ đối tác bằng phiếu thu có phân bổ. Công bố sổ giao dịch (kể cả dạng tổng gom theo đơn hoặc theo phòng-đơn cho khoảng ngày), số dư, bill và công nợ cho module khác, giữ hàm kiểm đơn hoàn tất (DC-16) và đăng ký kiểm tra số dư theo bill và tiền phòng vào các cổng Check-in, Check-out, huỷ, đóng ngày, lập hoá đơn, hoàn tác. |
+| Phạm vi dữ liệu | Theo khách sạn (`per_hotel`). Hai bảng sổ cái `Transaction` và `TransactionItem` (chỉ ghi thêm, mỗi dòng có `HotelId` bất biến), bảng thông tin khách nhập tay của từng bill `FolioPageInfo` (D37), hai bảng phiếu thu công nợ đối tác `PartnerReceipt` và `PartnerReceiptAllocation` (chỉ ghi thêm) và bảng cấu hình `FolioSetting` (số trang Folio tối đa CF-08, số lượng tối đa của một dòng giao dịch CF-43, cho nhập tay tiền giờ khi thiếu mốc giờ CF-46). Folio không phải bảng: là tập giao dịch cùng `FolioReservationRoomId`; bill không phải bảng: là một trang của một Folio, số dư tính ra (DC-15). Mỗi chức năng chỉ xử lý một khách sạn đã chọn, chọn rồi không đổi (D13). Đối tác (MOD-03) thuộc đúng một khách sạn (D75): chức năng công nợ đối tác chỉ làm việc với đối tác cùng `HotelId` (INV-37). |
+| Tác nhân | Lễ tân và Nhân viên POS ghi dịch vụ, ghi dịch vụ hàng loạt và tính tiền phòng; Lễ tân ghi đền bù cho khách thẳng ở Folio khi khách sạn không bắt buộc khiếu nại (CF-29 Tắt, D43); Lễ tân ghi giảm giá toàn đơn bằng dịch vụ giảm giá theo số tiền hoặc phần trăm (D69); Thu ngân ghi thanh toán, đặt cọc, hoàn tiền, công nợ đối tác và thu công nợ đối tác; Kế toán huỷ giao dịch, chuyển Folio, điều chỉnh, thu công nợ đối tác và đảo phiếu thu; Quản lý cấu hình số trang Folio; Hệ thống trả lời kiểm tra cổng và công bố khung nhìn. Vai trò nào dùng mã hành động nào do core cấu hình sau, giai đoạn này luồng phẳng (D12). |
+| Phụ thuộc | `depends_on`: MOD-02 (dịch vụ, loại dịch vụ, thuế, phí, sản phẩm, mã gán cấu hình, giờ chuẩn nhận và trả phòng, `MinutesBlock`, tham số vận hành CF-10, CF-11, CF-12, CF-29 (đền bù có phải qua khiếu nại không, cột `Hotel.CompensationRequiresComplaint`) và CF-31 (thời hạn chờ khoá của `ERR-BUSY`, `Hotel.GateRunTimeoutSeconds`) qua VW-07; cờ `Service.RequirePaymentRef` qua VW-07 để bắt buộc `PaymentRef` khi ghi giao dịch hoặc phiếu thu của dịch vụ thanh toán không tiền mặt, D88), MOD-03 (đối tác mặc định Khách lẻ, cho dịch vụ công nợ đối tác và cho thu công nợ; đọc VW-09 kèm `HotelId` của Folio, đối tác phải cùng khách sạn của Folio, INV-37, D75), MOD-04 (giá tiền phòng theo giờ và phụ phí đến sớm, về muộn qua VW-08, kèm tham số giá giờ CF-18 do MOD-04 áp), MOD-06 (đơn, phòng-đơn, trạng thái, giờ thực và giờ chuẩn, giá từng đêm đã chốt, công tắc `Reservation.AutoMoveToMain`; đọc qua VW-03 và VW-04), MOD-11 (ngày hệ thống qua VW-01; MOD-11 chỉ công bố ngày, MOD-08 đọc lại lúc commit và trả `ERR-DAY`, MOD-11 không đăng ký kiểm vào GATE-09, hợp đồng 0.4.43). MOD-06 và MOD-08 là một nút khi kiểm vòng phụ thuộc (mục 3.1 hợp đồng luồng): MOD-08 đọc dữ liệu đơn của MOD-06; MOD-06 chỉ đi sang MOD-08 qua cổng chặn mà MOD-08 đăng ký, lệnh CMD-02 và đọc VW-06, VW-22. MOD-09, MOD-10, MOD-12 KHÔNG nằm trong `depends_on`: MOD-09 và MOD-10 đăng ký kiểm tra vào cổng GATE-07, GATE-09 do MOD-08 làm chủ và MOD-09 đăng ký vào GATE-12 do MOD-06 làm chủ, MOD-12 nhận EV-05 và EV-06. MOD-04 được khai vì XF-06 bước 2 đọc VW-08; MOD-04 ở tầng 1 nên không tạo vòng (OQ-M08-021 đã đóng). |
+| Được dùng bởi | MOD-06 (đọc VW-06 và VW-22, gọi CMD-02 ghi phí huỷ phòng và commit riêng, host nút Check-out, truyền giờ rời thực thu ở hộp thoại Check-out cho GATE-03 và cho màn tính tiền phòng, đọc giờ ra đã dùng qua VW-06, nhận kiểm tra của MOD-08 ở GATE-02 (cảnh báo mềm đến sớm chưa có phụ phí `EAL_IN`), GATE-03, GATE-04), MOD-09 (đọc VW-05 và VW-22 kể cả thông tin khách của bill, đăng ký kiểm vào GATE-07 và GATE-09), MOD-10 (đọc VW-05 theo `ShiftId`, đăng ký kiểm vào GATE-09 và GATE-07), MOD-12 (nhận EV-05 và EV-06, đọc VW-05), MOD-13 (gọi CMD-02 ghi đền bù từ khiếu nại ở chế độ `Normal`, đọc VW-05 kể cả cột `PostMode` để gắn hoàn tiền của điều chỉnh và giao dịch đền bù đã ghi thẳng ở Folio vào khiếu nại, đọc VW-22), MOD-15 (đọc VW-05, VW-06, VW-20 và VW-22 cho báo cáo doanh thu, sổ công nợ và tuổi nợ; VW-05 có thêm dạng tổng gom theo đơn hoặc theo phòng-đơn cho khoảng ngày tối đa 366 ngày từ hợp đồng 0.4.35, D79, nhận thêm danh sách đơn và có `PaymentKind` ở khoá nhóm từ hợp đồng 0.4.37, D84, cùng dạng danh sách lọc mở rộng kèm cột đơn giá và tổng chiết khấu của dòng; VW-06 và VW-20 nhận tham số `AsOfDate`). MOD-03 chỉ điều hướng giao diện tới chức năng xoá thông tin khách của bill theo đơn (XF-24), không đọc dữ liệu của MOD-08. |
+| Không làm | Không lập hoá đơn điện tử (MOD-09); Phiếu thanh toán Folio không có giá trị hoá đơn (GAP-33). Không đổi trạng thái phòng-đơn: Check-in, Check-out, huỷ, NoShow cùng những hoàn tác thuộc MOD-06, MOD-08 chỉ trả lời kiểm tra số dư theo bill và tiền phòng. Không chốt giá từng đêm (MOD-06), không giữ bảng giá (MOD-04), không cấu hình dịch vụ, thuế, phí (MOD-02). Không ghi kho (MOD-12 tự ghi khi nhận EV-05 và EV-06). Không quản lý ca (MOD-10) và không giữ ngày hệ thống (MOD-11). Không có nút Sửa hay Xoá giao dịch; sửa một giao dịch chỉ bằng Huỷ và ghi lại (M08-F04-REPLACE), tức huỷ giao dịch cũ rồi ghi giao dịch mới trong một thao tác (D46). Không tự tách giữ cọc làm phí huỷ và hoàn cọc: phí huỷ là dịch vụ thường do người dùng nhập, không có chế độ Kết hợp. Không có hạn mức đền bù cấu hình, không người duyệt thứ hai, không mã quyền riêng cho phần đền bù vượt số khách còn nợ vì phần đó không ghi trong hệ thống (D32). Không giữ liên kết giữa giao dịch đền bù và khiếu nại (liên kết là cột của MOD-13), không gọi và không đọc MOD-13 (D23, D43). Không thu công nợ đối tác bằng tiền mặt và không đối soát nâng cao theo đối tác (EP-14, OQ-M08-023). Không gắn trang với khách và không sinh trang theo số khách (D36). Không liên kết thông tin khách nhập tay của bill với hồ sơ khách (D37). Không đa tiền tệ (EP-07). Không phân quyền (core làm). |
+| Bản gần nhất | Bản 0.24 (R13b, hợp đồng 0.4.47, kiểm lại V5 và V6): Kho chính nhận theo kho `Code` `KHO_CHINH` và chép `Warehouse.Id`, khách sạn không có kho này thì để trống và MOD-12 đọc là Kho chính (K5-07, BR-M08-225, `05_du-lieu`, AC-M08-390); dòng điều chỉnh âm chép kho từ dòng chi tiết gốc, AC-M08-391 viết lại cho bán lúc Kho bar, đổi kho dịch vụ và ngừng Kho bar rồi huỷ và điều chỉnh (K5-09); NA-21 (a) miễn thêm phiếu thu gốc đã đảo và ghi rõ phần kho của MOD-12 miễn cặp huỷ (BR-M08-165, AC-M08-393, OQ-M08-077 đã đóng); kiểm hiệu lực mã giảm giá không áp cho giao dịch đảo dấu (BR-M08-224, BR-M08-017, OQ-M08-078 đã đóng); VW-20 lọc phiếu thu và phiếu đảo theo `DateSystem` (BR-M08-135, AC-M08-396); `09_truy-vet` của MOD-08 không có hàng CF-27 hay CF-47 nên không có chữ cũ cần gắn nhãn (K6-08); mã mới AC-M08-396, không đổi số BR. Bản 0.23 (R13, hợp đồng 0.4.46, D92 và D93): Check-in bị chặn khi chưa gán `ROOM_DAY` hoặc `ROOM_HOUR` (kiểm mới của GATE-02, mã `THIEU_GAN_TIEN_PHONG`; NA-06 và NA-24 giữ làm lưới an toàn; BR-M08-222, BR-M08-023, BR-M08-103, BR-M08-168, AC-M08-387, AC-M08-227); dải cảnh báo ngày hệ thống trễ từ hai ngày ở màn Folio (BR-M08-223, AC-M08-388); mã giảm giá có `ValidFrom`, `ValidTo`: hộp thoại chỉ liệt kê mã còn hiệu lực, GATE-09 chặn ngoài khoảng, giao dịch đã ghi giữ nguyên, huỷ không bị kiểm (BR-M08-224, BR-M08-017, BR-M08-176, AC-M08-389, OQ-M08-078); `TransactionItem.WarehouseId` chép từ `Service.WarehouseId`, EV-05 và EV-06 mang kho, VW-05 công bố `ProductName` và `WarehouseId` (BR-M08-225, BR-M08-011, BR-M08-019, BR-M08-044, BR-M08-062, BR-M08-186, AC-M08-390, AC-M08-391); khách bỏ đi còn nợ ghi thành công nợ đối tác cá nhân, thanh toán thay giữ làm lựa chọn khác (BR-M08-226, BR-M08-119, AC-M08-392, OQ-M08-076); tuỳ chọn thanh toán chung bill ở hộp thoại thanh toán theo DC-17 (BR-M08-227, BR-M08-120, AC-M08-395); NA-21 (a) miễn cặp huỷ trang 100, dòng đảo dấu và phiếu đảo của ngày đã Mở lại (BR-M08-165, AC-M08-393, OQ-M08-077); nguồn cờ `IsCash` do MOD-02 bắt buộc chọn rõ (BR-M08-011, AC-M08-394); mọi AC dùng Mở lại ngày đặt CF-30 là 24 giờ (BR-M08-106); mã mới BR-M08-222, BR-M08-223, BR-M08-224, BR-M08-225, BR-M08-226, BR-M08-227, AC-M08-387, AC-M08-388, AC-M08-389, AC-M08-390, AC-M08-391, AC-M08-392, AC-M08-393, AC-M08-394, AC-M08-395, OQ-M08-076, OQ-M08-077, OQ-M08-078. Bản 0.22 (R11, hợp đồng 0.4.45, kiểm lại V2 và V3): cặp huỷ ở trang 100 miễn kiểm dấu NA-16 với mọi `Nature` kể cả dòng đối ứng Payment dương đã huỷ, "đảo dấu" nhận biết theo `ReferentType` (K2-01, BR-M08-160, BR-M08-061, BR-M08-094, AC-M08-384); `IsNET` true cho tiền giờ nhập tay (K2-02, BR-M08-202); MOD-11 không đăng ký GATE-09 (K2-03); thứ tự huỷ phí huỷ, hoàn tác, huỷ khoản cân bill và thông điệp `CON_PHI_HUY` mới (K2-04, BR-M08-124, BR-M08-060, AC-M08-374); đơn từng có Receivable không đổi được đối tác, cột `EverHadReceivable` của VW-06 (K2-05, BR-M08-127, BR-M08-129, BR-M08-101, AC-M08-297, AC-M08-363, AC-M08-364); AC-M08-135 chạy trên bộ mới (K2-06); lệnh thông tin khách và `FolioSetting` không lấy khoá `TimeSystem` (K2-07); mã số thuế đếm như MOD-09 và MOD-03 (K2-08); nhật ký xoá thông tin khách ghi số bill (K2-09); bỏ cờ đơn của CMD-03 (K2-10); cờ `PayOnBehalf` do máy chủ đặt (BR-M08-016, BR-M08-017, BR-M08-119, AC-M08-386); `ERR-LIMIT` của XF-22 (BR-M08-220); dạng gom theo `ShiftId` nhận bộ lọc khoảng 366 ngày (BR-M08-205, AC-M08-385); CF-31 tối đa 295; `RequestId` một lần cho mỗi ý định thao tác; ba AC mới AC-M08-384, AC-M08-385, AC-M08-386. Bản 0.21 (R10b, việc chéo của nhóm G5, hợp đồng 0.4.44 XF-22 bước 2): sửa chữ ở BR-M08-094 điểm (b) và BR-M08-163: dòng bổ sung `ROOM_DAY` của Điều chỉnh sau Check-out chỉ được báo cáo kiểm soát nội bộ của MOD-15 xếp vào nhóm Điều chỉnh, các báo cáo doanh thu vẫn cộng dòng này vào doanh thu phòng của ngày ghi; bỏ câu cũ có thể bị đọc là loại dòng này khỏi doanh thu phòng; AC-M08-366 thêm vế doanh thu; kế toán thuế còn xem điểm này (KT-1, KT-2 ở mục 14 hợp đồng). Bản 0.20 (D91, R10b, hợp đồng 0.4.44): `ExpectedDate` thiếu hoặc không hợp lệ trả `ERR-INPUT` (BR-M08-007, BR-M08-013); `SourceShiftClosed` đúng cả khi ca Chờ duyệt đóng, ngữ cảnh mang danh sách mã giao dịch gốc (BR-M08-193); tham số `ExpectedBillBalances` và khoá `Reservation` độc quyền của hai điểm vào thanh toán (BR-M08-015, BR-M08-119, BR-M08-120); TX-26 và TX-27 cho thông tin khách của bill (BR-M08-113, BR-M08-209); GATE-06 chỉ tính phiếu thu gốc chưa bị đảo (BR-M08-106); Thử lại cập nhật cùng `BatchOperation` và phát EV-26 mới, lô con có `RequestId` xác định, `ERR-BUSY` không dừng lô (BR-M08-122, BR-M08-214); `Minutes` cắt giây và `THIEU_GIA` của giá giờ (BR-M08-077, BR-M08-082); cột `HasDeposit` của VW-22, `RoomHourTotal` của VW-06, khoá nhóm `ServiceId` của VW-05 (BR-M08-101, BR-M08-126, BR-M08-205); đóng OQ-M08-058, OQ-M08-065, OQ-M08-066, OQ-M08-067, OQ-M08-068, OQ-M08-069, OQ-M08-071 và thêm OQ-M08-075; tám AC mới AC-M08-376, AC-M08-377, AC-M08-378, AC-M08-379, AC-M08-380, AC-M08-381, AC-M08-382, AC-M08-383. Bản 0.19 (D91, R10, hợp đồng 0.4.43, duyệt lại R9): một cách đếm ô tiền phòng không tính dòng điều chỉnh một phần, dòng đảo dấu của nó và dòng bổ sung `PostMode` 1 (BR-M08-215); NA-16 cho `Total` 0 và cặp huỷ của dòng điều chỉnh; ngữ cảnh GATE-03 mang `CheckoutDate` và `SameDayCheckout` (thuê ngày ra trong ngày nhận, D83); tặng đêm bằng điều chỉnh là đủ tiền phòng; công nợ đối tác theo `Total` có dấu và đảo dấu Receivable của ngày đã đóng; bỏ mã `M08-F06-MANUAL_HOUR_PRICE` (thay bằng mã nhập tay tiền giờ của MOD-06); thứ tự khoá của TX-21, khoá `Reservation` và `Partner` độc quyền, `ERR-BUSY` cho mọi lệnh ghi, `RequestId` chỉ lưu Thành công và `ERR-STATE`, khoá con của lô theo số thứ tự dòng, `ExpectedDate` bắt buộc, `HasRealCash` theo từng giao dịch gốc; thông tin khách của bill ghi đồng thời và mã số thuế chỉ cảnh báo mềm; thứ tự phân trang của dạng tổng gom; phân bổ phần dư có chặn trần; sửa các AC không khép số. Số liệu: 11 chức năng, 227 quy tắc BR, 396 điều kiện AC, 78 điểm mở OQ (25 mở, 53 đã đóng hoặc đã trả lời) |
+
+## 2. Danh sách chức năng
+
+| Mã chức năng | Tên | Tác nhân | Bảng dữ liệu | Mã hành động |
+|---|---|---|---|---|
+| M08-F01 | Folio và sổ giao dịch của đơn | Lễ tân; Thu ngân; Kế toán | `Transaction`; `TransactionItem`; `FolioPageInfo` | M08-F01-VIEW; M08-F01-VIEW_DETAIL; M08-F01-EDIT_PAGE_INFO; M08-F01-CLEAR_PAGE_INFO |
+| M08-F02 | Ghi dịch vụ và bán hàng sản phẩm | Lễ tân; Nhân viên POS | `Transaction`; `TransactionItem` | M08-F02-ADD; M08-F02-SAVE_AND_NEW; M08-F02-BATCH_ADD; M08-F02-ADJUST_PARTIAL; M08-F02-EDIT_PRICE; M08-F02-ADD_COMPENSATION; M08-F02-ADD_DISCOUNT |
+| M08-F03 | Thanh toán, đặt cọc, hoàn tiền và ghi công nợ đối tác | Lễ tân; Thu ngân | `Transaction` | M08-F03-ADD; M08-F03-SAVE_AND_NEW; M08-F03-AUTO_ZERO; M08-F03-PAY_ON_BEHALF; M08-F03-PAY_ALL_BILLS |
+| M08-F04 | Huỷ giao dịch | Lễ tân; Kế toán | `Transaction`; `TransactionItem` | M08-F04-CANCEL; M08-F04-REPLACE |
+| M08-F05 | Chuyển trang và chuyển Folio | Lễ tân; Kế toán | `Transaction` | M08-F05-MOVE_PAGE; M08-F05-MOVE_FOLIO |
+| M08-F06 | Tính tiền phòng hàng loạt | Lễ tân; Thu ngân | `Transaction` | M08-F06-VIEW_DAY; M08-F06-VIEW_HOUR; M08-F06-VIEW_EAL_IN; M08-F06-VIEW_EAL_OUT; M08-F06-COMMIT |
+| M08-F07 | Phiếu thanh toán Folio | Lễ tân; Thu ngân; Kế toán | `Transaction`; `TransactionItem`; `FolioPageInfo` | M08-F07-VIEW; M08-F07-PRINT |
+| M08-F08 | Điều chỉnh sau Check-out hoặc sau đóng ngày | Kế toán; Quản lý | `Transaction`; `TransactionItem` | M08-F08-VIEW; M08-F08-ADJUST |
+| M08-F09 | Số dư và kiểm tra điều kiện của Folio | Hệ thống; Lễ tân; Thu ngân | `Transaction` | M08-F09-VIEW |
+| M08-F10 | Số trang Folio tối đa (kèm số lượng tối đa của một dòng giao dịch và công tắc nhập tay tiền giờ) | Quản lý; Quản trị viên | `FolioSetting` | M08-F10-VIEW; M08-F10-EDIT |
+| M08-F11 | Thu công nợ đối tác | Thu ngân; Kế toán | `PartnerReceipt`; `PartnerReceiptAllocation` | M08-F11-VIEW; M08-F11-ADD_RECEIPT; M08-F11-REVERSE |
+
+<!-- file-map:start -->
+## Bản đồ file của module (thư mục)
+
+Module này là một thư mục gồm nhiều file nhỏ (D47). Đọc `00_index.md` trước, rồi chỉ đọc file của chức năng cần làm cùng `01_quy-tac-chung.md` và `05_du-lieu.md`. Mã BR, AC, OQ, LF và mã hành động giữ nguyên, không phụ thuộc file. Ghép thành một file để đọc trọn hoặc xuất Word: `node SRS/_session/tools/build-module.js <thư mục module>`.
+
+| File | Nội dung | Đọc khi |
+|---|---|---|
+| `00_index.md` | Khối YAML, tóm tắt, danh sách chức năng, bản đồ file này | Luôn đọc đầu tiên |
+| `01_quy-tac-chung.md` | Mục 3: quy tắc nghiệp vụ chung của module | Làm bất kỳ chức năng nào |
+| `04_F01_folio-va-so-giao-dich-cua-don.md` | M08-F01 Folio và sổ giao dịch của đơn: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F02_ghi-dich-vu-va-ban-hang-san-pham.md` | M08-F02 Ghi dịch vụ và bán hàng sản phẩm: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F03_thanh-toan-dat-coc-hoan-tien-va-ghi-cong.md` | M08-F03 Thanh toán, đặt cọc, hoàn tiền và ghi công nợ đối tác: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F04_huy-giao-dich.md` | M08-F04 Huỷ giao dịch: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F05_chuyen-trang-va-chuyen-folio.md` | M08-F05 Chuyển trang và chuyển Folio: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F06_tinh-tien-phong-hang-loat.md` | M08-F06 Tính tiền phòng hàng loạt: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F07_phieu-thanh-toan-folio.md` | M08-F07 Phiếu thanh toán Folio: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F08_dieu-chinh-sau-check-out-hoac-sau-dong.md` | M08-F08 Điều chỉnh sau Check-out hoặc sau đóng ngày: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F09_so-du-va-kiem-tra-dieu-kien-cua-folio.md` | M08-F09 Số dư và kiểm tra điều kiện của Folio: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F10_so-trang-folio-toi-da.md` | M08-F10 Số trang Folio tối đa: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `04_F11_thu-cong-no-doi-tac.md` | M08-F11 Thu công nợ đối tác: màn hình, nút, trường, luồng và quy tắc của chức năng | Khi làm chức năng này |
+| `05_du-lieu.md` | Mục 5: bảng và cột dữ liệu | Khi cần cấu trúc dữ liệu |
+| `06_tich-hop.md` | Mục 6: tích hợp, đối chiếu hợp đồng luồng, phụ thuộc module khác | Khi làm việc xuyên module |
+| `07_nghiem-thu.md` | Mục 7: điều kiện nghiệm thu chung (không gắn riêng một chức năng) | Khi viết kiểm thử |
+| `07_nghiem-thu_F01.md` | Điều kiện nghiệm thu của M08-F01 (52 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F02.md` | Điều kiện nghiệm thu của M08-F02 (71 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F03.md` | Điều kiện nghiệm thu của M08-F03 (34 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F04.md` | Điều kiện nghiệm thu của M08-F04 (41 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F05.md` | Điều kiện nghiệm thu của M08-F05 (16 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F06.md` | Điều kiện nghiệm thu của M08-F06 (30 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F07.md` | Điều kiện nghiệm thu của M08-F07 (8 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F08.md` | Điều kiện nghiệm thu của M08-F08 (25 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F09.md` | Điều kiện nghiệm thu của M08-F09 (54 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F10.md` | Điều kiện nghiệm thu của M08-F10 (6 dòng AC) | Khi viết kiểm thử chức năng này |
+| `07_nghiem-thu_F11.md` | Điều kiện nghiệm thu của M08-F11 (21 dòng AC) | Khi viết kiểm thử chức năng này |
+| `08_diem-mo.md` | Mục 8: điểm mở (OQ) | Khi duyệt hoặc chốt điểm mở |
+| `09_truy-vet.md` | Mục 9: truy vết nguồn và hợp đồng | Khi đối chiếu nguồn |
+| `10_kiem-tra.md` | Mục 10: danh sách kiểm tra và ô duyệt | Khi duyệt module |
+<!-- file-map:end -->

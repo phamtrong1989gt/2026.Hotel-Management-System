@@ -1,0 +1,17 @@
+---
+part_of: MOD-07
+file: 05_du-lieu.md
+kind: data
+read_first: 00_index.md
+---
+## 5. Dữ liệu
+
+| Bảng | Khoá chính | Tham chiếu | Ràng buộc duy nhất | Audit | Ghi chú |
+|---|---|---|---|---|---|
+| `StayDeclaration` | `Id` | `HotelId` tham chiếu `Hotel.Id` (bắt buộc); `ReservationId` tham chiếu `Reservation.Id` (bắt buộc); `ReservationRoomId` tham chiếu `ReservationRoom.Id` (bắt buộc); `CustomerId` tham chiếu `Customer.Id` (trống được, trống là dòng thiếu khách; khách cùng `HotelId` với hồ sơ, BR-M07-072); `RoomId` tham chiếu `Room.Id`; `NationalityId` tham chiếu `Nationality.Id`; `LastExportId` tham chiếu `StayDeclarationExport.Id` | (`HotelId`, `ReservationRoomId`, `CustomerId`); tối đa một dòng `CustomerId` trống cho mỗi phòng-đơn | AUD4 | Bảng mới do MOD-07 làm chủ (hợp đồng mục 2.1, 2.3). Không xoá dòng (BR-M07-005). Số giấy tờ lưu nguyên văn ở cột `IdentificationCard` (BR-M07-004). Từ 0.4.0 thêm cột `IdDocRevision` và `ErasureRequestedAt` (trống được, CR-01; hồ sơ có `ErasureRequestedAt` không hiện ở M07-F01, M07-F03, M07-F04, BR-M07-099); `GuestKind` tính ra, không lưu. Từ D88 thêm hai cột `IdentificationType` (tinyint, trống được, bản sao loại giấy tờ của khách, là cột nội dung khai báo của bộ chuyển đổi mặc định) và `NoIdDocument` (bit, mặc định false, bản sao cờ Không có giấy tờ của khách trong phòng, chỉ để hiển thị); cả hai không phải dữ liệu cá nhân (BR-M07-087). Cột công bố qua VW-15: `HotelId`, `CustomerId`, `ReservationRoomId`, `ArrivedAt`, `GuestKind`, `NationalityId`, `Status`, `IsObsolete`, `DeclaredAt`, `Deadline`, `IsPersonalDataCleared`; cột khác là nội bộ |
+| `StayDeclarationExport` | `Id` | `HotelId` tham chiếu `Hotel.Id` (bắt buộc) | không có (mỗi dòng là một lần xuất) | AUD2 | Bảng mới, lô xuất file; không chứa dữ liệu cá nhân; file nằm ngoài cơ sở dữ liệu (BR-M07-029); nội bộ, không công bố |
+| `StayDeclarationHistory` | `Id` | `HotelId` tham chiếu `Hotel.Id` (bắt buộc); `StayDeclarationId` tham chiếu `StayDeclaration.Id` (bắt buộc); `ExportId` tham chiếu `StayDeclarationExport.Id` (không bắt buộc) | không có | AUD2 | Bảng mới, chỉ ghi thêm (BR-M07-002); cột `Detail` chỉ chứa mã, không chứa dữ liệu cá nhân; nội bộ, không công bố |
+| `StayDeclarationSetting` | `Id` | `HotelId` tham chiếu `Hotel.Id` (bắt buộc) | `HotelId` | AUD4 | Bảng mới, cấu hình CF-04 và CF-25 của khách sạn (BR-M07-046); từ 0.4.0 thêm cột `RecordRetentionYears`; từ D89 thêm cột `NoIdAgeThreshold` (CF-47) và `FormatCode` (BR-M07-091, BR-M07-093; cả hai nằm ở mục 2.3 hợp đồng 0.4.41); không có cột danh sách mã quốc tịch (khách trong nước nhận biết bằng `Nationality.IsDomestic`); cột khớp mục 2.3 của hợp đồng; nội bộ, không công bố |
+
+AUD4 là bốn cột `CreatedDate`, `CreatedUser`, `UpdatedDate`, `UpdatedUser`. AUD2 là hai cột `CreatedDate`, `CreatedUser` của bảng nhật ký chỉ ghi thêm (quy ước của từ điển dữ liệu: bảng log và sự kiện không có `UpdatedDate`, `UpdatedUser`). Cả bốn bảng có `HotelId` bắt buộc và bất biến (INV-05, INV-16); `HotelId` của hồ sơ bằng `HotelId` của phòng-đơn (BR-M07-001). Dữ liệu khách, phòng-đơn và danh sách khách trong phòng không nằm trong bốn bảng này: MOD-07 đọc qua VW-03, VW-04, VW-21, VW-09, VW-10, VW-18 và chép vào hồ sơ chỉ các cột nội dung khai báo ở BR-M07-013 (số giấy tờ nguyên văn ở `IdentificationCard`, BR-M07-004). Chủ của hồ sơ, lô, lịch sử và cấu hình là MOD-07; module khác không ghi các bảng này. M07-F07 không thêm bảng hay cột: chỉ đọc `StayDeclaration` và ghi nhật ký của core.
+

@@ -1,0 +1,22 @@
+---
+part_of: MOD-06
+file: 07_nghiem-thu_F15.md
+kind: acceptance
+function: M06-F15
+read_first: 00_index.md
+also_read: [04_F15_hoan-tac-huy-hoac-noshow.md]
+---
+# MOD-06 Nghiệm thu M06-F15 Hoàn tác Huỷ hoặc NoShow
+
+| Mã | Cho trước | Khi | Thì | Quy tắc liên quan |
+|---|---|---|---|---|
+| AC-M06-230 | Phòng-đơn Cancel hôm nay (`StatusDateSystem` bằng ngày hệ thống); không còn giao dịch `CANCEL_FEE` hiệu lực; người dùng có mã `M06-F15-UNDO_CANCEL` | Hoàn tác với lý do "Huỷ nhầm" | Phòng-đơn Booked; `StatusDateSystem` khôi phục; đơn tính lại; EV-28 mang loại cũ Cancel và ngày hệ thống; MOD-07 làm mới, MOD-05 không nhận EV-28 và làm mới bằng đọc VW-02, VW-03; `AuditLog` ghi trước và sau kèm lý do | BR-M06-153, BR-M06-154, BR-M06-155 |
+| AC-M06-231 | Phòng-đơn NoShow hôm nay còn giao dịch `CANCEL_FEE` hiệu lực 200,000 và một khoản thanh toán 200,000 cân bill ghi cùng lúc | Hoàn tác; huỷ giao dịch phí huỷ bằng XF-08 cùng ngày (được phép dù Folio đã đóng sổ vì Huỷ hoặc NoShow) rồi hoàn tác lại; sau đó huỷ khoản thanh toán cân bill | Lần đầu bị chặn (MOD-08 đăng ký GATE-12, vướng `CON_PHI_HUY`) với thông điệp nguyên văn "Phòng-đơn còn phí huỷ 200,000; hãy huỷ giao dịch phí huỷ cùng ngày hệ thống trước bằng Huỷ giao dịch rồi hoàn tác lại; sau khi hoàn tác thì huỷ khoản cân bill ghi cùng phí huỷ (công nợ đối tác hoặc thanh toán của phí huỷ) nếu có"; sau khi huỷ thì hoàn tác thành công và Folio mở lại; khoản thanh toán cân bill chỉ huỷ được sau hoàn tác (trước đó bị chặn vì Folio đã đóng sổ), nên thứ tự là huỷ phí huỷ, hoàn tác, huỷ khoản cân bill | BR-M06-153 |
+| AC-M06-232 | Phòng-đơn Cancel hôm qua | Hoàn tác | Bị chặn `ERR-STATE`; khách đến muộn sau khi ngày hệ thống đã đổi thì tạo đơn mới | BR-M06-153 |
+| AC-M06-233 | Phòng-đơn Cancel; trong lúc đó phòng 401 đã bị phòng-đơn Booked khác giữ | Hoàn tác | Phòng-đơn về Booked, `RoomId` đặt trống để xếp lại (huy hiệu Chưa gán phòng), dòng giá từ ngày hệ thống có `RoomId` trống; không phát EV-09 hay EV-01 | BR-M06-154 |
+| AC-M06-234 | Phòng-đơn Cancel là phòng-đơn duy nhất của đơn nên đơn Cancel; ở lần khác bill của đơn nằm trong hoá đơn còn hiệu lực | Hoàn tác từng trường hợp | Đơn về Booked (thứ tự 3); trường hợp có bill trong hoá đơn còn hiệu lực bị MOD-09 chặn | BR-M06-158, BR-M06-153 |
+| AC-M06-235 | Hai phiên cùng hoàn tác một phòng-đơn | Chạy song song | Đúng một phiên thành công, phiên kia nhận `ERR-STATE`; không có phòng-đơn vừa Cancel vừa Booked | BR-M06-154 |
+| AC-M06-239 | Phòng-đơn Cancel hôm nay còn giao dịch `CANCEL_FEE` hiệu lực; phòng-đơn Booked; phòng-đơn Checkin | Bấm Xác nhận hoàn tác không nhập lý do; hoàn tác khi còn `CANCEL_FEE`; tìm mục Hoàn tác ở phòng-đơn Booked và Checkin; chọn nhiều phòng-đơn Cancel để hoàn tác bằng lô | Không lý do thì nút Xác nhận khoá (mã `M06-F15-UNDO_CANCEL`, nhật ký trước và sau kèm lý do khi thành công); còn `CANCEL_FEE` hiệu lực thì bị chặn; phòng-đơn Booked và Checkin không có mục Hoàn tác Huỷ hoặc NoShow; không có loại thao tác hoàn tác trong lô; MOD-06 không ghi hay huỷ giao dịch tiền và không xoá dòng nào | BR-M06-156, BR-M06-157 |
+| AC-M06-253 | Phòng-đơn Cancel đã gửi thông báo huỷ cho người đặt | Hoàn tác Huỷ trong cùng ngày hệ thống | MOD-06 phát EV-28 cho MOD-07; MOD-05 và MOD-14 không nhận EV-28; thông báo huỷ đã gửi không rút lại được | BR-M06-155 |
+| AC-M06-418 | Loại "Deluxe" có 10 phòng Sử dụng, không khoá; đêm 2026-11-20 có 11 phòng-đơn Booked của loại (`HeldRooms` 11); hai phòng-đơn P0 và P1 của loại, không có `RoomId`, ngày nhận 2026-11-20 một đêm, bị Huỷ hôm nay; CF-16 đặt 2 | Hoàn tác Huỷ P0; rồi hoàn tác Huỷ P1; ở một lần khác CF-16 chưa đặt | P0: N bằng 11 + 1 - 10 = 2, không lớn hơn CF-16 (2) nên qua, hộp thoại hiện cảnh báo mềm "Vượt 2 phòng trống", P0 về Booked không có `RoomId` và `HeldRooms` thành 12; P1: N bằng 12 + 1 - 10 = 3, lớn hơn 2 nên chặn `ERR-LIMIT` "Vượt giới hạn đặt quá 2 phòng. Giảm số phòng hoặc liên hệ quản lý.", P1 vẫn Cancel; khi CF-16 chưa đặt thì cả hai qua kèm cảnh báo mềm; phòng-đơn có `RoomId` không áp kiểm này mà theo INV-15 | BR-M06-221, BR-M06-153, BR-M06-154 |
+| AC-M06-419 | Phòng-đơn Booked chưa đổi trạng thái (hai cột ngày trống); ngày hệ thống 2026-11-14 | Huỷ phòng-đơn ngày 2026-11-14; hoàn tác Huỷ trong cùng ngày; chạy GATE-06 của MOD-11 với `FromDate` 2026-11-14 | Sau Huỷ: `StatusDateSystem` 2026-11-14, `PrevStatusDateSystem` trống; sau hoàn tác: `StatusDateSystem` trống (khôi phục từ `PrevStatusDateSystem`) và `PrevStatusDateSystem` trống; MOD-06 không trả vướng GATE-06 cho phòng-đơn này | BR-M06-012, BR-M06-154 |

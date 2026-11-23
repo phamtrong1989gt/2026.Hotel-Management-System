@@ -1,0 +1,20 @@
+---
+part_of: MOD-07
+file: 07_nghiem-thu_F03.md
+kind: acceptance
+function: M07-F03
+read_first: 00_index.md
+also_read: [04_F03_xac-nhan-da-khai-bao-xu-ly-loi-va-khai.md]
+---
+# MOD-07 Nghiệm thu M07-F03 Xác nhận đã khai báo, xử lý lỗi và khai báo lại
+
+| Mã | Cho trước | Khi | Thì | Quy tắc liên quan |
+|---|---|---|---|---|
+| AC-M07-006 | Hồ sơ Đã xuất; hai lễ tân cùng mở M07-F03 | Lễ tân thứ nhất xác nhận thành công, lễ tân thứ hai xác nhận sau | Lệnh thứ hai nhận `ERR-STATE` "Dữ liệu đã thay đổi, vui lòng tải lại rồi làm lại", không đổi gì; hồ sơ chỉ có một dòng lịch sử `CONFIRM` | BR-M07-006 |
+| AC-M07-038 | Hồ sơ Đã xuất đã quá hạn khai báo | Xác nhận đã khai báo | Được chấp nhận; `DeclaredAt` là thời điểm thật; hệ thống không gọi cổng nào | BR-M07-036 |
+| AC-M07-039 | Năm hồ sơ Đã xuất được chọn; một hồ sơ vừa bị người khác báo lỗi | Bấm Xác nhận | Bốn hồ sơ thành Đã khai báo; hồ sơ còn lại gặp `ERR-STATE` và hiện trong bảng kết quả từng dòng kèm lý do, không đổi | BR-M07-037, BR-M07-006 |
+| AC-M07-040 | Hồ sơ Đã xuất | Báo lỗi với lý do trống; với lý do 501 ký tự; với lý do hợp lệ | Hai trường hợp đầu khoá nút Lưu lỗi; trường hợp hợp lệ: `Status` Lỗi, `ErrorCode` `CONG_TU_CHOI`, `ErrorMessage` đã lưu, lịch sử `REPORT_ERROR`; hộp thoại có dòng nhắc không nhập số giấy tờ | BR-M07-038 |
+| AC-M07-042 | Bốn hồ sơ ở Chưa đủ, Sẵn sàng, Lỗi và Đã khai báo | Gọi trực tiếp API xác nhận cho từng hồ sơ; tìm nút hoặc API miễn khai báo | Cả bốn bị từ chối với `ERR-STATE`; không hồ sơ nào thành Đã khai báo; hồ sơ Đã khai báo chỉ rời trạng thái này khi dữ liệu khách đổi hoặc qua Khai báo lại có lý do; không có nút hay API miễn khai báo (OQ-M07-030 đã đóng: xử lý ngoài phần mềm rồi Xác nhận đã khai báo kèm Ghi chú nêu lý do thật) | BR-M07-040, BR-M07-006 |
+| AC-M07-071 | Hồ sơ Đã khai báo mà lễ tân đã bấm Xác nhận nhưng chưa nộp file lên cổng; người dùng có quyền `M07-F03-REDECLARE` | Chọn hồ sơ, bấm Khai báo lại, nhập lý do "Chưa nộp, cổng báo lỗi" rồi Xác nhận khai báo lại; sau đó xuất lại và xác nhận lại | Hồ sơ về Sẵn sàng với `DeadlineBasisAt` là thời điểm khai báo lại; lịch sử có dòng `REDECLARE` (từ Đã khai báo sang Sẵn sàng) không chứa lý do; lý do nằm ở nhật ký thao tác của core kèm nhật ký trước và sau; `DeclaredAt` giữ giá trị lần trước; xuất lại được; xác nhận lại ghi `DeclaredAt` mới; lý do trống hoặc 501 ký tự khoá nút | BR-M07-059, BR-M07-002 |
+| AC-M07-072 | Ba hồ sơ Đã khai báo: một có `CheckinRevertedAt`, một có `ErasureRequestedAt` (không hiện ở M07-F03, BR-M07-099), một đã dọn (`IsPersonalDataCleared` true); một hồ sơ Đã khai báo hợp lệ; một hồ sơ Sẵn sàng | Chọn bốn hồ sơ hiện ở M07-F03 (hồ sơ có `CheckinRevertedAt`, hồ sơ đã dọn, hồ sơ hợp lệ, hồ sơ Sẵn sàng) rồi bấm Khai báo lại với lý do hợp lệ; gọi thẳng API Khai báo lại cho hồ sơ có `ErasureRequestedAt` | Hồ sơ hợp lệ thành Sẵn sàng; hai hồ sơ Đã khai báo còn lại (có `CheckinRevertedAt`, đã dọn) bị loại kèm lý do; hồ sơ Sẵn sàng bị loại với `ERR-STATE`; lệnh API cho hồ sơ có `ErasureRequestedAt` bị loại kèm lý do; bảng kết quả từng dòng; hồ sơ bị loại không đổi | BR-M07-059, BR-M07-037, BR-M07-099 |
+| AC-M07-124 | Hộp thoại xác nhận khai báo đang mở | Nhập `Note` "Khách báo số 079123456789" (số giả); nhập `Note` "Nộp lúc 10:30 ngày 19/11, 2 khách"; nhập `Note` "Mã biên nhận 123456789012" (số giả, là mã biên nhận chứ không phải số giấy tờ) rồi tick "Đây không phải số giấy tờ"; nhập `Note` "Gọi lại 0901234567" (số điện thoại giả, 10 chữ số) rồi tick "Đây không phải số giấy tờ"; gọi thẳng API lưu `Note` có chuỗi 9 chữ số, không kèm cờ xác nhận, rồi có kèm | Ghi chú đầu có chuỗi 9 chữ số liên tiếp hiện "Không nhập số giấy tờ vào ô này" và nút Xác nhận khoá; ghi chú "Nộp lúc 10:30 ngày 19/11, 2 khách" lưu được vì chữ số bị ngắt; hai ghi chú đã tick (mã biên nhận 12 chữ số, số điện thoại 10 chữ số) mở nút Xác nhận và lưu được, vì quy tắc chỉ là vệ sinh nhập liệu và chặn mọi chuỗi từ 9 chữ số liên tiếp cho tới khi người dùng khẳng định đó không phải số giấy tờ (OQ-M07-034); API không kèm cờ bị từ chối với cùng thông điệp, có cờ thì lưu được | BR-M07-096 |

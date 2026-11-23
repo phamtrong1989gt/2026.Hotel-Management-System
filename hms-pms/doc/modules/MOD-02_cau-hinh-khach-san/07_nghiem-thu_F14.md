@@ -1,0 +1,18 @@
+---
+part_of: MOD-02
+file: 07_nghiem-thu_F14.md
+kind: acceptance
+function: M02-F14
+read_first: 00_index.md
+also_read: [04_F14_kiem-tra-san-sang-khach-san.md]
+---
+# MOD-02 Nghiệm thu M02-F14 Kiểm tra sẵn sàng khách sạn
+
+| Mã | Cho trước | Khi | Thì | Quy tắc liên quan |
+|---|---|---|---|---|
+| AC-M02-142 | Khách sạn vừa tạo chỉ có tab 1, chưa có khu vực, loại phòng, phòng, dịch vụ hay gán nào | Bấm Kiểm tra sẵn sàng | Tóm tắt "Còn thiếu 7 điều kiện bắt buộc": `ZONE_HOTEL`, `ROOM_TYPE`, `ROOM`, `PAY_CASH`, `PAY_DEPOSIT`, `PAY_REFUND`, `BIND_ROOM_DAY` là Thiếu và `STD_TIMES` Đạt; năm dòng tuỳ chọn `BIND_ROOM_HOUR`, `BIND_EAL_IN`, `BIND_EAL_OUT`, `BIND_CANCEL_FEE`, `BIND_COMPENSATION` là Chưa gán và không tính vào số Thiếu; mỗi dòng Thiếu có hậu quả và lối tới tab; không ghi dữ liệu nào | BR-M02-114, BR-M02-115, BR-M02-116, BR-M02-117 |
+| AC-M02-143 | Khách sạn đã cấu hình đủ mọi điều kiện bắt buộc, trong nhóm gán dịch vụ chỉ gán `ROOM_DAY` | Bấm Kiểm tra sẵn sàng | Tóm tắt "Đủ điều kiện cấu hình của MOD-02"; năm dòng `BIND_ROOM_HOUR`, `BIND_EAL_IN`, `BIND_EAL_OUT`, `BIND_CANCEL_FEE`, `BIND_COMPENSATION` có kết quả Chưa gán kèm hậu quả (riêng `BIND_CANCEL_FEE`: "ô Phí huỷ bị khoá, chỉ huỷ khi mọi bill của Folio phòng-đơn bằng 0") và không tính vào số Thiếu; hai dòng `REMIND_CASH_FLAG` và `REMIND_COMPANY_INFO` hiện kết quả Chỉ nhắc; bốn dòng `REMIND_PARTNER`, `REMIND_PRICE`, `REMIND_COMPLAINT_TYPE`, `REMIND_NATIONALITY` hiện với kết quả Kiểm ở module khác; hệ thống không đọc dữ liệu của module khác | BR-M02-115, BR-M02-116, BR-M02-117 |
+| AC-M02-144 | Khách sạn có dịch vụ Payment "Tiền mặt" nhưng `IsCash` false, có dịch vụ Deposit và Refund; dịch vụ Payment "Chuyển khoản" có `IsCash` false | Bấm Kiểm tra sẵn sàng; bật `IsCash` cho "Tiền mặt" rồi bấm Kiểm tra lại | Dòng `PAY_CASH` là Thiếu lần đầu và Đạt sau khi bật cờ; hệ thống không đọc bảng giao dịch và không cảnh báo về giao dịch đã ghi | BR-M02-115, BR-M02-114 |
+| AC-M02-145 | Khách sạn còn nhiều điều kiện Thiếu | Mở Kiểm tra sẵn sàng rồi Đóng; sau đó thêm một khu vực ở tab Khu vực | Không bản ghi nào được thêm hay đổi do việc kiểm tra; thêm khu vực vẫn thực hiện được dù còn dòng Thiếu; dữ liệu của MOD-03, MOD-04 và MOD-08 không bị đọc (chỉ có hai dòng nhắc) | BR-M02-114 |
+| AC-M02-202 | Khách sạn đủ điều kiện bắt buộc, `ROOM_DAY` đã gán; dịch vụ Revenue "Phí huỷ" và "Đền bù" cùng `IsNET` true chưa gán; dịch vụ Deposit "Đặt cọc" có `IsCash` false | Bấm Kiểm tra sẵn sàng; gán "Phí huỷ" cho `CANCEL_FEE` và "Đền bù" cho `COMPENSATION`; bấm Kiểm tra lại; đổi `IsCash` của "Đặt cọc" sang true rồi Kiểm tra lại | Lần đầu `BIND_CANCEL_FEE` và `BIND_COMPENSATION` là Chưa gán, tóm tắt vẫn "Đủ điều kiện cấu hình của MOD-02"; sau khi gán cả hai thì Đạt; dòng `REMIND_CASH_FLAG` luôn là Chỉ nhắc ở cả ba lần, không đổi theo giá trị `IsCash` của "Đặt cọc", và chữ nhắc nêu dịch vụ Đặt cọc và Hoàn tiền bằng tiền mặt phải có `IsCash` true | BR-M02-115, BR-M02-116 |
+| AC-M02-251 | Khách sạn có `Address` trống, `CompanyReportTitle1` "CÔNG TY ABC", `CompanyReportTitle2` trống và `Logo` trống; đủ mọi điều kiện bắt buộc | Bấm Kiểm tra sẵn sàng; nhập `Address`, `CompanyReportTitle2` và `Logo` ở tab 1 rồi Lưu; bấm Kiểm tra lại | Dòng `REMIND_COMPANY_INFO` nằm ngay sau `REMIND_CASH_FLAG`, mức Nhắc trong module, kết quả Chỉ nhắc, `TargetTab` 1, `Description` nêu "Chưa nhập: Address, CompanyReportTitle2, Logo"; dòng không tính vào số điều kiện Thiếu (tóm tắt vẫn "Đủ điều kiện cấu hình của MOD-02"); sau khi nhập đủ dòng vẫn Chỉ nhắc với `Description` "Cả bốn thông tin đã có"; chức năng chỉ đọc `Hotel`, không ghi gì và không chặn lưu khách sạn thiếu bốn trường này | BR-M02-116, BR-M02-117, BR-M02-114 |
