@@ -1,0 +1,168 @@
+{
+  "service": {
+    "title": "Service management",
+    "title-l": "Service list",
+    "modal-create": "Add service",
+    "modal-edit": "Update service",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "serviceTypeId": "Service type",
+    "serviceTypeName": "Service type",
+    "unitId": "Unit",
+    "price": "List price",
+    "taxRate": "Tax rate (%)",
+    "taxRateText": "Tax rate (%)",
+    "serviceCharge": "Service charge (%)",
+    "serviceChargeText": "Service charge (%)",
+    "isNET": "Price includes tax and charge",
+    "isNET-label": "Entered price already includes tax and charge",
+    "taxLevelPick": "Pick from tax catalog",
+    "serviceChargeLevelPick": "Pick from charge catalog",
+    "billType": "Billing mode",
+    "billTypeText": "Billing mode",
+    "isAllowEditPrice": "Allow price edit",
+    "isAllowEditPrice-label": "Allow editing the price when posting a transaction",
+    "isDiscountTrans": "Discount transaction",
+    "isDiscountTrans-label": "Whole-order discount service",
+    "warehouseId": "Issuing warehouse",
+    "warehouseName": "Issuing warehouse",
+    "validFrom": "Valid from",
+    "validTo": "Valid until",
+    "isCash": "Goes into the shift cash",
+    "requirePaymentRef": "Payment reference required",
+    "requirePaymentRef-label": "Reference code required",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "sectionMain": "Main information",
+    "sectionPricing": "Price, tax, charge",
+    "sectionBilling": "Transaction posting",
+    "sectionPayment": "Payment",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} services",
+    "empty": "No services yet",
+    "emptyHint": "Add the hotel's services: room charges, guest services and payment methods.",
+    "emptyFiltered": "No service matches the filter.",
+    "emptyAdd": "Add service",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the service list",
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkSetTaxRate": "Change tax rate",
+    "bulkSetServiceCharge": "Change service charge",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected services",
+    "bulkDeleteMessage": "Delete the selected services? Services that have transactions, partner receipts or are bound to a configuration are kept and reported in the per-row result table. This cannot be undone.",
+    "rowChangePricing": "Change price, tax, charge",
+    "pill": {
+      "discount": "Discount transaction",
+      "notYetValid": "Not yet valid",
+      "expired": "Expired",
+      "noProduct": "No product linked"
+    },
+    "billTypeOption": {
+      "0": "Default",
+      "1": "Per product"
+    },
+    "serviceTypePlaceholder": "Pick a service type",
+    "serviceTypeSearch": "Type the service type code or name",
+    "warehouseDefault": "Default: Main warehouse",
+    "warehouseSearch": "Type the warehouse code or name",
+    "pickFromCatalog": "Pick from catalog",
+    "cashPlaceholder": "Pick Yes or No",
+    "pickTypeFirst": "Pick a service type before saving",
+    "priceRange": "Price must be a whole amount from {{min}} to 9,999,999,999,999",
+    "taxRateRange": "Tax rate must be between {{min}} and {{max}}",
+    "serviceChargeRange": "Service charge must be between {{min}} and {{max}}",
+    "validToBeforeFrom": "The end date cannot be before the start date",
+    "note": {
+      "typeLocked": "Cannot be changed after creation",
+      "pickType": "Pick a service type to continue: Revenue types have price, tax and charge; Payment types only have Code, Name and how the money is recorded.",
+      "pricingReadonly": "Price, tax and charge are read-only here. To change them, use the Change price, tax, charge button on the service row.",
+      "warehouse": "The new warehouse only applies to transactions created after saving."
+    },
+    "refTable": {
+      "Transaction": "Transactions",
+      "PartnerReceipt": "Partner receipts",
+      "HotelServiceBinding": "Configuration bindings"
+    },
+    "pricing": {
+      "title": "Change price, tax, charge",
+      "service": "Service",
+      "note": "The new price, tax and charge only apply to transactions created after saving.",
+      "saveLabel": "Save changes",
+      "changeLine": "• {{field}}: {{from}} → {{to}}",
+      "nothingChanged": "Nothing has changed"
+    },
+    "rateBulk": {
+      "hint": "The new value applies to the {{n}} selected services. Payment services have no tax or charge and are skipped.",
+      "cancel": "Close",
+      "next": "Continue"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete service '{{code}}'? It has no transactions, partner receipts or configuration; after deleting, the code and name can be reused."
+      },
+      "deactivate": {
+        "title": "Set service '{{name}}' to Not in use?",
+        "summary": "The service is referenced by {{n}} other records. Once not in use it is hidden from pickers when creating new records; existing data stays as is.\nRecords per table:",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "deactivateBulk": {
+        "title": "Set the selected services to Not in use?",
+        "summary": "The selected services are referenced by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "blockedNote": "— will be blocked (bound to {{n}} configuration; unbind first)",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "taxRate": {
+        "title": "Tax rate not in the catalog?",
+        "message": "The tax rate {{rate}}% is not in the hotel's tax level list; the e-invoice may not be able to map the tax rate type. Save anyway?",
+        "ok": "Confirm",
+        "cancel": "Go back"
+      },
+      "cash": {
+        "title": "This service does not go into the shift cash",
+        "message": "Deposits and Refunds that are not cash are not counted in the shift cash. Save anyway?",
+        "ok": "Confirm",
+        "cancel": "Go back"
+      },
+      "pricing": {
+        "title": "Confirm price, tax, charge change",
+        "message": "Change price, tax, charge of service '{{name}}':",
+        "footer": "The new price, tax and charge only apply to transactions created after saving.",
+        "ok": "Confirm",
+        "cancel": "Cancel"
+      },
+      "rateBulk": {
+        "title": {
+          "taxRate": "Change tax rate in bulk?",
+          "serviceCharge": "Change service charge in bulk?"
+        },
+        "field": {
+          "taxRate": "tax rate",
+          "serviceCharge": "service charge"
+        },
+        "summary": "Change the {{field}} of {{n}} revenue services to {{value}}%.",
+        "nothing": "No revenue service needs a {{field}} change.",
+        "oldNew": "Old → new value: {{old}} → {{value}}%",
+        "skipPayment": "{{n}} payment services will be skipped (they have no {{field}}); the reason shows in the per-row result table.",
+        "unchanged": "{{n}} services are already {{value}}% and stay as they are.",
+        "footer": "The new value only applies to transactions created after saving.",
+        "ok": "Confirm",
+        "cancel": "Cancel"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the services of the hotel you are working in: revenue services (room charges, guest services — with price, tax rate and service charge) and payment methods (cash, transfer, deposit, refund, partner receivable).\nSearch by service type, code, name, unit or status right in the column headers; double-click a row to edit. The other columns (billing mode, issuing warehouse, validity…) can be turned on in the column settings.\nPrice, tax and charge are not edited in the Edit box: use the Change price, tax, charge button on the row (separate permission) — every change asks for confirmation and is logged. Select rows to change tax rate or service charge in bulk (revenue services only).\nA service bound to a configuration cannot be set to Not in use or deleted; a service with transactions or partner receipts can only be set to Not in use (with confirmation), not deleted."
+  }
+}

@@ -1,0 +1,19 @@
+<!-- payment-method-edit.component.html — M2 «Hộp thêm / sửa hình thức thanh toán» (screens.yaml PaymentMethodForm: dialog-md, 3 ô < 5 ⇒ MỘT khối kind:form không tiêu đề, ba hàng xếp dọc như hình phác — gate C30 không buộc chia nhóm).
+     <g-dialog-header> (+ [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + MỘT <section class="g-fg"> (`.g-form-row.g-form-row--1` = 1 cột ⇒ ba ô xếp dọc) + <g-dialog-footer>.
+     Câu «Mã chỉ gồm…» (codeFormat) KHÔNG cần khối mat-error viết tay: ô Mã khai validator chung `patternWithMessage(…, 'payment-method.codeFormat')` (core/utils) ở .ts — `ct-textbox` tự hiện dưới ô. Lỗi TRÙNG Mã / Tên (R-01-07-5) cũng KHÔNG cần mat-error tay:
+     BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và `ct-textbox` tự hiện dưới ô. Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09).
+     Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
+     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-01-07-3) ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="payments" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <div class="g-form-row g-form-row--1">
+        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

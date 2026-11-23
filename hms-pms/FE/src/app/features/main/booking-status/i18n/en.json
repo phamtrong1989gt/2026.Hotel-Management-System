@@ -1,0 +1,52 @@
+{
+  "booking-status": {
+    "title": "Booking source management",
+    "title-l": "Booking source list",
+    "modal-create": "Create booking source",
+    "modal-edit": "Update booking source",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "codeFormat": "The code may only contain unaccented letters, digits, underscores and hyphens",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} booking sources",
+    "empty": "There are no booking sources yet",
+    "emptyFiltered": "No booking source matches the filter.",
+    "emptyAdd": "Add booking source",
+    "emptyClear": "Clear filter",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected booking sources",
+    "bulkDeleteMessage": "Delete the selected booking sources? Sources used by reservations are kept and reported as errors in the per-row result table. This action cannot be undone.",
+    "refTable": {
+      "Reservation": "Reservations"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete booking source '{{name}}'? This action cannot be undone."
+      },
+      "deactivate": {
+        "title": "Stop using this booking source?",
+        "summary": "This record is used by {{n}} other records",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "deactivateBulk": {
+        "title": "Stop using the selected booking sources?",
+        "summary": "The selected sources are used by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the existing booking sources (Direct, Phone, Website, OTA…). This catalog is shared by reservations.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a source that reservations use to Not in use must be confirmed before saving.\nA source can only be deleted when no reservation uses it; if some still do, switch it to Not in use instead."
+  }
+}

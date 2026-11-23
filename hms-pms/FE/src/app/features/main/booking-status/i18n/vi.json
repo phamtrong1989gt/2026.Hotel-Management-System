@@ -1,0 +1,52 @@
+{
+  "booking-status": {
+    "title": "Quản lý nguồn đặt phòng",
+    "title-l": "Danh sách nguồn đặt phòng",
+    "modal-create": "Thêm mới nguồn đặt phòng",
+    "modal-edit": "Cập nhật nguồn đặt phòng",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "codeFormat": "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} nguồn đặt phòng",
+    "empty": "Chưa có nguồn đặt phòng",
+    "emptyFiltered": "Không có nguồn đặt phòng nào khớp bộ lọc.",
+    "emptyAdd": "Thêm nguồn đặt phòng",
+    "emptyClear": "Xóa bộ lọc",
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các nguồn đặt phòng đã chọn",
+    "bulkDeleteMessage": "Xóa các nguồn đặt phòng đã chọn? Nguồn đang có đơn đặt phòng sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "refTable": {
+      "Reservation": "Đơn đặt phòng"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa nguồn đặt phòng '{{name}}'? Hành động này không thể hoàn tác."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng nguồn đặt phòng?",
+        "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các nguồn đặt phòng đã chọn?",
+        "summary": "Các nguồn đã chọn đang được tổng cộng {{n}} bản ghi khác sử dụng:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các nguồn đặt phòng đang có (Trực tiếp, Điện thoại, Website, OTA…). Danh mục này dùng chung cho các đơn đặt phòng.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một nguồn đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xóa được nguồn chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển nguồn sang Ngừng sử dụng."
+  }
+}

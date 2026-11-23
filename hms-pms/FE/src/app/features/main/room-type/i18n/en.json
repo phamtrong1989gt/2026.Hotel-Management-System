@@ -1,0 +1,72 @@
+{
+  "room-type": {
+    "title": "Room type management",
+    "title-l": "Room type list",
+    "modal-create": "Create room type",
+    "modal-edit": "Update room type",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "guestNumber": "Capacity",
+    "order": "Order",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "sectionCode": "Main information",
+    "sectionGuestNumber": "Settings",
+    "integerOnly": "The value must be a whole number",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} room types",
+    "empty": "There are no room types yet",
+    "emptyFiltered": "No room type matches the filter.",
+    "emptyAdd": "Add room type",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the room type list",
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected room types",
+    "bulkDeleteMessage": "Delete the selected room types? Room types still referenced by rooms, reservations or price lists are kept and reported as errors in the per-row result table. This action cannot be undone.",
+    "refTable": {
+      "Room": "Rooms",
+      "ReservationRoom": "Reservation rooms",
+      "RoomMoveHistory": "Room move history",
+      "TicketPriceForDay": "Daily prices",
+      "TicketPriceForHour": "Hourly prices",
+      "TicketPriceEALCheckIn": "Early / late surcharges",
+      "NightAuditAvailability": "Closed availability counts"
+    },
+    "note": {
+      "guestNumber": "A whole number from 1 to 20.",
+      "order": "A whole number from 0 to 9999. When adding, the next number is filled in for you and you can change it.",
+      "childActive": "This room type still has {{n}} rooms in use, so it cannot be set to Not in use yet. Set those rooms to Not in use first, then come back and turn this switch off. To save your other changes now, turn the switch back on."
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete room type '{{name}}'? No room, reservation or price list refers to it; once deleted, its code and name can be reused."
+      },
+      "deactivate": {
+        "title": "Set the room type to Not in use?",
+        "summary": "The room type is referenced by {{n}} other records (rooms already not in use, reservations, room move history, price lists…)",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Set to Not in use",
+        "cancel": "Cancel"
+      },
+      "deactivateBulk": {
+        "title": "Set the selected room types to Not in use?",
+        "summary": "The selected room types are referenced by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}{{note}}",
+        "blockedNote": " — will be blocked ({{a}} rooms still in use)",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the room types (categories such as Standard, Deluxe…) of the hotel you are working in. Room types are the basis for price setup and for guests choosing a category when booking.\nSearch by code, name, capacity or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nA room type that still has rooms in use cannot be set to Not in use; if only other references remain (rooms already not in use, reservations, price lists…), a confirmation is required before saving.\nOnly a room type that no room, reservation or price list refers to can be deleted; otherwise set it to Not in use."
+  }
+}

@@ -1,0 +1,29 @@
+<!-- warehouse.component.html — M1 «Danh mục kho» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: warehouse.chipsLabel · warehouse.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs) — KHÔNG ô tìm nhanh riêng (UI-02-16-5). Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
+     Pill «Kho mặc định» sau Mã của Kho chính do cell lõi `cellName(…, { suffixText })` vẽ (xem .ts) — KHÔNG markup riêng ở đây.
+     Rỗng tách đôi: lọc ra rỗng ⇒ câu riêng + «Xóa bộ lọc»; không lọc mà rỗng ⇒ «Chưa có kho» + nút «Thêm kho» (CHỈ khi có quyền Sửa — kinds/list.md L7). Danh sách thường KHÔNG bao giờ rỗng vì luôn có Kho chính (K77 của Hotel #7 tạo) — nhánh này chỉ để màn
+     không câm khi khách sạn chưa có dòng nào.
+     Lỗi tải (g-error-state có nút «Thử lại» do g-table-template vẽ): [errorTitle] / [errorDescription] là KHOÁ i18n — dòng mô tả nhắc chọn vai trò thuộc khách sạn khi máy chủ báo HOTEL_NOT_ASSIGNED (câu chính nằm ở toast của interceptor chung, xem warehouse.component.ts). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="warehouse.emptyFiltered" actionLabel="warehouse.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="warehouse" title="warehouse.empty" [actionLabel]="hasRole(roleKey.Edit) ? 'warehouse.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'warehouse'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="warehouse.chipsLabel" ariaKey="warehouse.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="warehouse.loadError.title" errorDescription="warehouse.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

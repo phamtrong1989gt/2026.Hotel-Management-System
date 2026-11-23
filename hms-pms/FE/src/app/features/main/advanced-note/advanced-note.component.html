@@ -1,0 +1,48 @@
+<!-- advanced-note.component.html — M1 «Danh sách ghi chú nâng cao» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: advanced-note.chipsLabel · advanced-note.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs) — KHÔNG ô tìm nhanh riêng (UI-01-05-1). Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
+     Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng (PRD §9.9). CTA «Thêm ghi chú nâng cao» của màn rỗng CHỈ hiện khi có quyền Sửa (kinds/list.md L7).
+     CỘT LOẠI (decisions #7, GAP G6 — khung chưa có ô lọc / ô lưới enum cho phép giá trị trống): HAI ng-template bespoke của g-table-template, mọi cột khác giữ ĐÚNG mặc định của lõi:
+       • #cellTpl  — `[content]`: ô lưới Loại TRỐNG (NULL) hiện chữ «Chưa phân loại»; cột khác vẽ <g-cell> y hệt mặc định (kể cả quickFilter). Ô LƯỚI dùng `columnConfigs` ⇒ khoá cột là `type` (không hậu tố).
+       • #findTpl  — `[headerFind]`: ô lọc Loại là ô chọn NHIỀU có thêm mục «Chưa phân loại» (id giả −1, `typeFindOptions`); mục đó được đổi thành `typeUnclassified=true` ở `convertArrayParamsToString` (.ts) cho cả SearchPaged lẫn Count;
+         cột khác vẽ <g-cell-find> y hệt mặc định. Ô chọn KHÔNG khai `placeholder` / `class` để lõi tự đặt «Tất cả» (UI-12: chỉ hàng lọc TRONG CỘT mới bỏ nhãn).
+       ⚠️ Hàng LỌC do lõi dựng từ `findColumnConfigs` — MỖI cột là bản sao có `key: <khoá cột> + '_find'` (base-main-module `updateTableColumns`), và chính bản sao đó được truyền vào `headerFind` ⇒ ở #findTpl phải so `col.key === 'type_find'`
+         (so với `'type'` thì nhánh KHÔNG BAO GIỜ đúng, ô lọc Loại rơi về ô lọc mặc định không có «Chưa phân loại»). Mẫu sống: users.component.html (SSO) `@case ('status_find')`. Tên tham số lọc vẫn lấy qua `getParamKey(col)` (bỏ hậu tố `_find`). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="advanced-note.emptyFiltered" actionLabel="advanced-note.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="sticky_note_2" title="advanced-note.empty" [actionLabel]="hasRole(roleKey.Edit) ? 'advanced-note.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @if (col.key === 'type' && element.type == null) {
+    <span class="g-text--muted">{{ 'advanced-note.typeUnclassified' | translate }}</span>
+  } @else {
+    <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @if (col.key === 'type_find') {
+    <ct-select-for-storage [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="typeFindOptions"
+      [ngModel]="params['type']" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+  } @else {
+    <g-cell-find [col]="col" [type]="col.find_type" [value]="params[getParamKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+      [params]="params" [paramKey]="getParamKey(col)"></g-cell-find>
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'sticky_note_2'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="advanced-note.chipsLabel" ariaKey="advanced-note.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

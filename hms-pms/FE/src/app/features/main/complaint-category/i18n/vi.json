@@ -1,0 +1,53 @@
+{
+  "complaint-category": {
+    "title": "Quản lý loại khiếu nại",
+    "title-l": "Danh sách loại khiếu nại",
+    "modal-create": "Thêm mới loại khiếu nại",
+    "modal-edit": "Cập nhật loại khiếu nại",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "codeFormat": "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} loại khiếu nại",
+    "empty": "Chưa có loại khiếu nại",
+    "emptyHint": "Cần ít nhất một loại đang Sử dụng để nhân viên ghi được khiếu nại",
+    "emptyFiltered": "Không có loại khiếu nại nào khớp bộ lọc.",
+    "emptyAdd": "Thêm loại khiếu nại",
+    "emptyClear": "Xóa bộ lọc",
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các loại khiếu nại đã chọn",
+    "bulkDeleteMessage": "Xóa các loại khiếu nại đã chọn? Loại đang có khiếu nại sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "refTable": {
+      "Complaint": "Khiếu nại"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa loại khiếu nại '{{name}}'? Hành động này không thể hoàn tác."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng loại khiếu nại?",
+        "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các loại khiếu nại đã chọn?",
+        "summary": "Các loại đã chọn đang được tổng cộng {{n}} bản ghi khác sử dụng:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại khiếu nại đang có. Danh mục này dùng chung khi nhân viên ghi khiếu nại; chưa có loại nào đang Sử dụng thì chưa ghi được khiếu nại.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một loại đang có khiếu nại dùng cần xác nhận trước khi lưu.\nChỉ xóa được loại chưa có khiếu nại nào dùng; nếu còn, hãy chuyển loại sang Ngừng sử dụng."
+  }
+}

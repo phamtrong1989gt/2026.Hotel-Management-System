@@ -1,0 +1,20 @@
+<!-- hotel-service-binding.component.html — G1 «Gán dịch vụ cấu hình»: lưới SÁU dòng cố định (KHÔNG phân trang / hàng tìm / chip / chọn dòng — ngoại lệ FIND-NA, UI-02-12-5): ĐẦU màn là ô lọc KHÁCH SẠN (`ct-select-for-api` chọn MỘT, danh sách do máy chủ trả theo quyền — A-88),
+     rồi `g-table-template` (KHÔNG `g-table-footer`: không paginator, không menu hàng loạt). Hàng lọc đặt trong `section.g-fg` + `.g-form-row--4` của lõi (ô chọn chiếm 1/4 bề ngang, không CSS riêng).
+     Rỗng không xảy ra (bảng luôn sáu dòng) — `emptyTpl` chỉ phòng khi máy chủ trả mảng rỗng. Lỗi tải (g-error-state có nút «Thử lại» do g-table-template vẽ): [errorTitle] / [errorDescription] là KHOÁ i18n — dòng mô tả nhắc chọn vai trò thuộc khách sạn khi máy chủ báo HOTEL_NOT_ASSIGNED. -->
+<ng-template #emptyTpl>
+  <g-empty-state icon="link" title="hotel-service-binding.empty" description="hotel-service-binding.emptyHint" />
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'link'" />
+    <section class="g-fg">
+      <div class="g-form-row g-form-row--4">
+        <ct-select-for-api [dataSource]="hotelApiUrl" valueField="id" nameField="displayName" label="hotel-service-binding.hotelFilter" placeholder="hotel-service-binding.hotelPlaceholder" placeholderLabel="hotel-service-binding.hotelSearch"
+                           [filteredOptions]="hotels$" [selectedValue]="hotelId" (valueChange)="onHotelPicked($event)" />
+      </div>
+    </section>
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="hotel-service-binding.loadError.title" errorDescription="hotel-service-binding.loadError.hint"></g-table-template>
+    </div>
+  </div>
+</div>

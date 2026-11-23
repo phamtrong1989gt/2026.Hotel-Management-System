@@ -1,0 +1,28 @@
+<!-- zone.component.html — M1 «Danh sách khu vực» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: zone.chipsLabel · zone.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs) — KHÔNG ô tìm nhanh riêng (UI-02-02-2). Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
+     Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng (PRD §10 «Danh sách»). Chưa có dữ liệu: «Chưa có khu vực» + nút «Thêm khu vực» + dòng nhắc «Cần ít nhất một khu vực loại … để tạo phòng» (`description`, PRD 9.14) — danh mục KHÔNG có dữ liệu khởi tạo (R-02-02-19).
+     CTA «Thêm khu vực» của màn rỗng CHỈ hiện khi có quyền Sửa (kinds/list.md L7).
+     Lỗi tải (g-error-state có nút «Thử lại» do g-table-template vẽ): [errorTitle] / [errorDescription] là KHOÁ i18n — dòng mô tả nhắc chọn vai trò thuộc khách sạn khi máy chủ báo HOTEL_NOT_ASSIGNED (câu chính nằm ở toast của interceptor chung, xem zone.component.ts). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="zone.emptyFiltered" actionLabel="zone.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="holiday_village" title="zone.empty" description="zone.emptyHint" [actionLabel]="hasRole(roleKey.Edit) ? 'zone.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'holiday_village'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="zone.chipsLabel" ariaKey="zone.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="zone.loadError.title" errorDescription="zone.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

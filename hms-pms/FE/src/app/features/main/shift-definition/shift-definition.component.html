@@ -1,0 +1,27 @@
+<!-- shift-definition.component.html — S1 «Danh mục ca» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: shift-definition.chipsLabel · shift-definition.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (Tên, Trạng thái — g-table-template tự vẽ hàng find từ columnConfigs) — KHÔNG ô tìm nhanh riêng (UI-10-09-8). KHÔNG ô chọn dòng / menu hàng loạt / nút Xoá (prep-prompt mục 4–5).
+     Rỗng tách đôi: chưa có dữ liệu «Khách sạn chưa có ca nào. Bấm Thêm ca để tạo ca đầu tiên.» + nút «Thêm ca» (CHỈ khi có quyền Thêm — kinds/list.md L7) / lọc ra rỗng + «Xóa bộ lọc».
+     Lỗi tải (g-error-state có nút «Thử lại» do g-table-template vẽ): [errorTitle] / [errorDescription] là KHOÁ i18n. Nút «Ngừng dùng» / «Dùng lại» ở menu dòng (rowActions) — làm ngay, không hộp xác nhận. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="shift-definition.emptyFiltered" actionLabel="shift-definition.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="schedule" title="shift-definition.empty" [actionLabel]="hasRole(roleKey.Create) ? 'shift-definition.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'schedule'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="shift-definition.chipsLabel" ariaKey="shift-definition.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="shift-definition.loadError.title" errorDescription="shift-definition.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

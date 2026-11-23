@@ -1,0 +1,36 @@
+<!-- floor-edit.component.html — M2 «Hộp thêm / sửa tầng» (screens.yaml FloorForm: dialog-md, 5 ô ≥ 5 ⇒ gate C30 BUỘC chia ≥ 2 nhóm có tiêu đề: «Thông tin chính» (Khu vực* · Mã* · Tên*) và «Thiết lập» (Thứ tự* · Trạng thái);
+     mỗi ô một hàng như hình phác M2 — dialog-md = MỘT cột `.g-form-row--1`). M2 đơn giản (5 ô, không ô phụ thuộc phức tạp) ⇒ KHÔNG nợ UI/UX (dev chốt 2026-11-22).
+     <g-dialog-header> (+ [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + HAI <section class="g-fg"> (tiêu đề `h3.g-h6.g-m-0.g-cluster`: icon `g-icon-baseline` + chữ qua khoá i18n floor.section*) + <g-dialog-footer>.
+     KHU VỰC: hộp THÊM = `ct-select-for-api` DÙNG THẲNG (`ct-field type="select-api"` không nối `[errorText]` — fe-patterns §B27 mục 2): lỗi «bắt buộc» + lỗi máy chủ gắn khoá `zoneId` («Khu vực không tồn tại», PARENT_INACTIVE) hiện qua `zoneError`;
+     danh sách ban đầu = `zoneOptions$` (khu vực đang Sử dụng, tối đa 20), gõ ≥ 2 ký tự để tìm tiếp. Hộp SỬA = ô CHỈ ĐỌC (`zoneName` disabled) + ghi chú «Không đổi được sau khi tạo» (`[note]` của ct-field, lõi 2026-11-22) — khu vực BẤT BIẾN (decisions #1).
+     Lỗi TRÙNG Mã / Tên (R-02-03-6), miền Thứ tự và lỗi ô Trạng thái (PARENT_INACTIVE khi bật lại, CHILD_ACTIVE khi tắt) KHÔNG cần mat-error / `<p>` tay: BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và ct-textbox / ct-numberbox / công tắc TỰ hiện dưới ô.
+     Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09). Ghi chú dưới ô Thứ tự = `<ct-field [note]>` (thay `div.g-field` + `p`; tự ẩn khi ô đang báo lỗi).
+     Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn phòng ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
+     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-02-03-3 đổi theo bộ list chuẩn) ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. [jumpToInvalid]="true": bấm Lưu khi còn ô lỗi ⇒ nhảy tới ô lỗi đầu (ô Khu vực rỗng hiện «bắt buộc»).
+     M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="stairs" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'floor.sectionMain' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1">
+        @if (isCreate) {
+          <ct-select-for-api [dataSource]="zoneApiUrl" valueField="id" nameField="displayName" label="floor.zoneId" placeholder="floor.zonePlaceholder" placeholderLabel="floor.zoneSearch"
+                             [required]="true" [filteredOptions]="zoneOptions$" [selectedValue]="form.get('zoneId')?.value" [errorText]="zoneError" (valueChange)="onZonePicked($event)" />
+        } @else {
+          <ct-field [options]="controlOptions.zoneName" prefixIcon="holiday_village" [note]="'floor.note.zoneLocked'" />
+        }
+        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'floor.sectionSetting' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="number" [options]="controlOptions.order" prefixIcon="format_list_numbered" [note]="isCreate ? 'floor.note.orderCreate' : 'floor.note.orderEdit'" />
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

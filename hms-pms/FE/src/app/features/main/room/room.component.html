@@ -1,0 +1,28 @@
+<!-- room.component.html — M1 «Danh sách phòng» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: room.chipsLabel · room.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs; khoá `<cột>_find` — lessons #1; màn KHÔNG dùng `#findTpl`) — KHÔNG ô tìm nhanh riêng. Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
+     Rỗng tách đôi: chưa có dữ liệu «Chưa có phòng» + nút «Thêm phòng» CHỈ khi có quyền Sửa VÀ khách sạn đã có khu vực loại Hotel đang Sử dụng (kinds/list.md L7; R-02-05-6 — chưa có khu vực ⇒ ẩn nút, dòng mô tả «Hãy tạo khu vực trước»,
+     cờ `noActiveZone` do room.component.ts kiểm bằng SearchZones: null = chưa biết ⇒ ẨN nút + mô tả trung tính; false = có khu vực ⇒ hiện nút; lỗi kiểm ⇒ false) / lọc ra rỗng ⇒ câu riêng + «Xóa bộ lọc».
+     Lỗi tải (g-error-state có nút «Thử lại» do g-table-template vẽ): [errorTitle] / [errorDescription] là KHOÁ i18n — dòng mô tả nhắc chọn vai trò thuộc khách sạn khi máy chủ báo HOTEL_NOT_ASSIGNED (câu chính nằm ở toast của interceptor chung). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="room.emptyFiltered" actionLabel="room.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="meeting_room" title="room.empty" [description]="noActiveZone === true ? 'room.emptyNoZone' : 'room.emptyHint'" [actionLabel]="hasRole(roleKey.Edit) && noActiveZone === false ? 'room.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'meeting_room'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="room.chipsLabel" ariaKey="room.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="room.loadError.title" errorDescription="room.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,89 @@
+{
+  "room-block": {
+    "title": "Block room {{code}}",
+    "modalCreate": "Block room {{code}}",
+    "modalExtend": "Extend block of room {{code}}",
+    "modalBatch": "Block rooms in bulk",
+    "strip": "Room {{code}}",
+    "systemDate": "System date {{date}}",
+    "sysDateFailed": "Could not read the hotel system date, so nothing can be saved yet.",
+    "retry": "Try again",
+    "saveFailed": "Could not save the room block.",
+    "save": "Block room",
+    "extendSave": "Extend",
+    "lockRoom": "Block room",
+    "extend": "Extend",
+    "unlock": "Unblock",
+    "cancel": "Cancel",
+    "type": "Type",
+    "reason": "Reason",
+    "startDate": "Start date",
+    "plannedEndDate": "Planned end date",
+    "actualEndDate": "Closed on",
+    "stateKind": "Status",
+    "createdUser": "Created by",
+    "createdDate": "Created on",
+    "newPlannedEndDate": "New planned end date",
+    "state": {
+      "open": "In effect",
+      "closed": "Closed",
+      "overdue": "Past planned end"
+    },
+    "info": {
+      "room": "Room",
+      "type": "Type",
+      "startDate": "Start date",
+      "plannedEndDate": "Current planned end date"
+    },
+    "note": {
+      "plannedLocked": "A long-term block has no end date",
+      "plannedHint": "The last day the room stays blocked as planned, that day included",
+      "newEndHint": "Must be after the current end date and not before the system date"
+    },
+    "err": {
+      "typeRequired": "Block type is required",
+      "reasonRequired": "Reason is required",
+      "reasonTooLong": "Reason is at most 500 characters",
+      "startRequired": "Start date is required",
+      "startBeforeSystem": "Start date cannot be before the system date",
+      "noSystemDate": "The hotel has no system date yet",
+      "plannedRequired": "A temporary block needs a planned end date; for a long-term block with no known end, choose Out of service",
+      "plannedBeforeStart": "Planned end date cannot be before the start date",
+      "plannedNotAllowed": "A long-term block has no planned end date",
+      "newEndRequired": "New planned end date is required",
+      "newEndNotAfterCurrent": "New end date must be after the current planned end date",
+      "newEndBeforeSystem": "New end date cannot be before the system date",
+      "extendNotAllowed": "Only a temporary out-of-order block can be extended"
+    },
+    "extendHint": "The current block will be closed and a new block of the same type will start on {{date}}; there is no gap in which the room could take guests.",
+    "batchHint": "Rooms selected: {{n}} (at most {{max}}). The same values apply to every room; failed rooms appear in the result table and other rooms are not rolled back.",
+    "batchRun": "Block {{n}} rooms",
+    "batchCancel": "Close",
+    "warn": {
+      "title": "The block was saved, but {{n}} bookings overlap",
+      "noCode": "Booking with no code",
+      "more": "…and {{n}} more bookings",
+      "footer": "Please reassign rooms for these bookings in the booking module. The block stays in effect.",
+      "ok": "Close"
+    },
+    "close": {
+      "title": "Unblock room {{code}}?",
+      "line1": "Unblock “{{type}}” of room {{code}} (started {{start}}; reason: {{reason}}).",
+      "effectDate": "The block will be closed on {{date}} (the server uses the system date; a block that has not started uses its start date).",
+      "effectNoDate": "The block will be closed on the system date (a block that has not started uses its start date).",
+      "after": "The room takes guests again if no other block is in effect. The block stays in the history and cannot be reopened; to block again, add a new block.",
+      "done": "Unblocked",
+      "failed": "Could not unblock"
+    },
+    "empty": "This room has never been blocked",
+    "emptyAdd": "Block room",
+    "emptyFiltered": "No block matches the filter",
+    "emptyClear": "Clear filters",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} blocks",
+    "loadError": {
+      "title": "Could not load the blocks",
+      "hint": "Try again; if it still fails, check that the selected role belongs to a hotel."
+    }
+  }
+}

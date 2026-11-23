@@ -1,0 +1,72 @@
+{
+  "floor": {
+    "title": "Floor management",
+    "title-l": "Floor list",
+    "modal-create": "Create floor",
+    "modal-edit": "Update floor",
+    "id": "ID",
+    "zoneId": "Zone",
+    "zoneName": "Zone",
+    "code": "Code",
+    "name": "Name",
+    "order": "Order",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "sectionMain": "Main information",
+    "sectionSetting": "Settings",
+    "zonePlaceholder": "Select a zone",
+    "zoneSearch": "Search by zone code or name",
+    "integerOnly": "The value must be a whole number",
+    "orderRange": "The order must be a whole number from {{min}} to {{max}}",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} floors",
+    "empty": "There are no floors yet",
+    "emptyHint": "Each floor belongs to a zone of the hotel.",
+    "emptyNoZone": "Create a zone first, then come back to add floors.",
+    "emptyFiltered": "No floor matches the filter.",
+    "emptyAdd": "Add floor",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the floor list",
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected floors",
+    "bulkDeleteMessage": "Delete the selected floors? Floors that still have rooms are kept and reported as errors in the per-row result table. This action cannot be undone.",
+    "refTable": {
+      "Room": "Rooms"
+    },
+    "note": {
+      "zoneLocked": "Cannot be changed after the floor is created.",
+      "orderCreate": "A whole number from 0 to 9999. Pre-filled with the next number of the chosen zone; you can change it.",
+      "orderEdit": "A whole number from 0 to 9999."
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete floor '{{name}}' of zone '{{zone}}'? The floor has no rooms; once deleted, its code and name can be reused."
+      },
+      "deactivate": {
+        "title": "Set floor '{{name}}' to Not in use?",
+        "summary": "The floor is referenced by {{n}} room(s) that are not in use",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Set to Not in use",
+        "cancel": "Cancel"
+      },
+      "deactivateBulk": {
+        "title": "Set the selected floors to Not in use?",
+        "summary": "The selected floors are referenced by {{n}} rooms in total:",
+        "line": "• {{code}} – {{name}}: {{n}} room(s)",
+        "blockedNote": "— will be blocked ({{n}} room(s) still in use)",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add and edit the floors of the hotel you are working in. Each floor belongs to a zone and holds rooms; Order decides the order in which floors are shown.\nSearch by zone, code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to set them In use, set them Not in use or delete them in bulk.\nThe zone of a floor cannot be changed after it is created. You cannot add a floor under a zone that is not in use, and you cannot put a floor back in use while its zone is not in use.\nA floor with rooms in use cannot be set to Not in use; a floor that only has rooms not in use needs your confirmation before saving. Only a floor without any room can be deleted; otherwise set it to Not in use."
+  }
+}

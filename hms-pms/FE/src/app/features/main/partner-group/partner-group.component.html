@@ -1,0 +1,34 @@
+<!-- partner-group.component.html — G1 «Danh sách nhóm đối tác» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: partner-group.chipsLabel · partner-group.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs — kể cả ô lọc Khách sạn) — KHÔNG ô tìm nhanh riêng (luật L4). Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
+     CHẾ ĐỘ CHỈ ĐỌC (R-03-01-2): khi ô lọc Khách sạn chọn khách sạn KHÁC khách sạn của vai trò, dải `g-note` thông tin «Đang xem khách sạn <tên> (chỉ đọc)» hiện NGAY TRÊN lưới; nút ghi được khoá ở .ts (disabled / show).
+     Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng. Chưa có dữ liệu: «Chưa có nhóm đối tác» + nút «Thêm nhóm đối tác» (CHỈ khi có quyền Sửa VÀ không ở chế độ chỉ đọc — kinds/list.md L7) — danh mục KHÔNG có dữ liệu khởi tạo (R-03-01-21).
+     Lỗi tải (g-error-state có nút «Thử lại» do g-table-template vẽ): [errorTitle] / [errorDescription] là KHOÁ i18n — dòng mô tả nhắc chọn vai trò thuộc khách sạn khi máy chủ báo HOTEL_NOT_ASSIGNED. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="partner-group.emptyFiltered" actionLabel="partner-group.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="diversity_3" title="partner-group.empty" description="partner-group.emptyHint" [actionLabel]="hasRole(roleKey.Edit) && !readOnly ? 'partner-group.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'diversity_3'" />
+    @if (readOnly) {
+      <div class="g-note g-note--info" role="status">
+        <mat-icon>visibility</mat-icon>
+        <div class="g-note__body"><span>{{ 'partner-group.readOnlyBanner' | translate: { name: viewedHotelName } }}</span></div>
+      </div>
+    }
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="partner-group.chipsLabel" ariaKey="partner-group.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="partner-group.loadError.title" errorDescription="partner-group.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

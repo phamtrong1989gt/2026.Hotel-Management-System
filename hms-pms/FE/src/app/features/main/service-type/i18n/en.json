@@ -1,0 +1,69 @@
+{
+  "service-type": {
+    "title": "Service type management",
+    "title-l": "Service type list",
+    "modal-create": "Create service type",
+    "modal-edit": "Update service type",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "nature": "Nature",
+    "requireRoom": "Require a room",
+    "requireRoomShort": "Room required",
+    "paymentKind": "Payment kind",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "addButton": "Add type",
+    "sectionNature": "Nature",
+    "sectionCode": "Information",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} service types",
+    "empty": "This hotel has no service types yet",
+    "emptyFiltered": "No service type matches the filter.",
+    "emptyAdd": "Add type",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the service type list",
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "deactivateBlocked": "Cannot stop using this type because {{n}} services are still in use; stop using those services first",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected service types",
+    "bulkDeleteMessage": "Delete the selected service types? Types that still have services are kept and reported as errors in the per-row result table. This action cannot be undone.",
+    "note": {
+      "requireRoom": "Yes: every transaction of this type must be linked to a room. No: the room may be left empty, for example a deposit.",
+      "locked": "{{n}} services already belong to this type, so it cannot be changed; to change it, create a new type and new services.",
+      "lockUnknown": "The number of services of this type could not be checked, so it cannot be changed for now; close the box and open it again."
+    },
+    "refTable": {
+      "Service": "Services"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete service type '{{name}}'? This action cannot be undone."
+      },
+      "deactivate": {
+        "title": "Stop using this service type?",
+        "summary": "This record is used by {{n}} other records",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "deactivateBulk": {
+        "title": "Stop using the selected service types?",
+        "summary": "The selected types are used by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}{{note}}",
+        "blockedNote": " — will be blocked ({{a}} services still in use)",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the service types of the working hotel (Room, Minibar, Cash payment, Deposit, Refund…). Each type tells whether its services are Revenue or Payment, whether a room is required and, for Payment types, whether it is a payment, a deposit, a refund or a partner receivable entry.\nSearch by code, name, nature or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nOnce a type has services, its Nature, Require a room and Payment kind are locked and cannot be changed; to change them, create a new type and new services.\nA type that still has services in use cannot be set to Not in use; a type that still has services (even stopped ones) cannot be deleted."
+  }
+}

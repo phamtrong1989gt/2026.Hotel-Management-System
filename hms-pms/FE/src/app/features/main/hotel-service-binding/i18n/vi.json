@@ -1,0 +1,87 @@
+{
+  "hotel-service-binding": {
+    "title": "Gán dịch vụ cấu hình",
+    "title-l": "Gán dịch vụ cấu hình",
+    "modal-create": "Gán dịch vụ",
+    "modal-edit": "Đổi dịch vụ",
+    "hotelFilter": "Khách sạn",
+    "hotelPlaceholder": "Khách sạn của vai trò hiện tại",
+    "hotelSearch": "Gõ mã hoặc tên khách sạn",
+    "hotelId": "Khách sạn",
+    "serviceId": "Dịch vụ",
+    "servicePlaceholder": "Chọn dịch vụ",
+    "serviceSearch": "Gõ mã hoặc tên dịch vụ",
+    "bindingCode": "Mã cấu hình",
+    "meaning": "Ý nghĩa",
+    "serviceCode": "Mã dịch vụ",
+    "serviceName": "Dịch vụ đã gán",
+    "price": "Giá niêm yết",
+    "taxRateText": "Thuế (%)",
+    "serviceChargeText": "Phí dịch vụ (%)",
+    "consequence": "Khi chưa gán",
+    "unassigned": "Chưa gán",
+    "requiredForReadiness": "Bắt buộc để qua kiểm tra sẵn sàng",
+    "unassignDone": "Đã bỏ gán",
+    "empty": "Chưa có dữ liệu cấu hình",
+    "emptyHint": "Bảng cấu hình luôn có sáu mã; hãy tải lại màn hình.",
+    "loadError": {
+      "title": "Không tải được bảng gán dịch vụ cấu hình",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "rowAssign": "Gán dịch vụ",
+    "rowChange": "Đổi dịch vụ",
+    "rowUnassign": "Bỏ gán",
+    "code": {
+      "ROOM_DAY": {
+        "meaning": "Tiền phòng theo ngày",
+        "consequence": "Chưa tính được tiền phòng theo ngày; không Check-in được phòng-đơn thuê theo ngày."
+      },
+      "ROOM_HOUR": {
+        "meaning": "Tiền phòng theo giờ",
+        "consequence": "Chưa tính được tiền phòng theo giờ; không Check-in được phòng-đơn thuê theo giờ."
+      },
+      "EAL_IN": {
+        "meaning": "Phụ phí đến sớm",
+        "consequence": "Chưa ghi được phụ phí đến sớm."
+      },
+      "EAL_OUT": {
+        "meaning": "Phụ phí về muộn",
+        "consequence": "Chưa ghi được phụ phí về muộn."
+      },
+      "CANCEL_FEE": {
+        "meaning": "Phí huỷ",
+        "consequence": "Ô Phí huỷ của hộp Huỷ hoặc NoShow bị khoá; chỉ huỷ được phòng-đơn khi mọi bill của Folio phòng-đơn bằng 0."
+      },
+      "COMPENSATION": {
+        "meaning": "Đền bù",
+        "consequence": "Không ghi được đền bù (nút Ghi đền bù ở Folio và từ khiếu nại). Dịch vụ này chỉ dùng ở chế độ Normal."
+      }
+    },
+    "dialog": {
+      "titleAssign": "Gán dịch vụ cho {{code}} — {{meaning}}",
+      "titleChange": "Đổi dịch vụ của {{code}} — {{meaning}}"
+    },
+    "note": {
+      "hotelLocked": "Khách sạn lấy theo ô lọc ở đầu màn và không đổi được trong hộp này.",
+      "noEligible": "Chưa có dịch vụ phù hợp cho cấu hình này. Dịch vụ phải là dịch vụ doanh thu thuộc loại có yêu cầu gắn phòng, đang Sử dụng, ghi bill một dòng, không phải Giao dịch Discount và chưa gán cho mã khác; với Phí huỷ và Đền bù cần bật «Giá đã gồm thuế phí».",
+      "pricingReadonly": "Muốn đổi giá, thuế, phí, dùng nút Đổi giá, thuế, phí ở màn Dịch vụ."
+    },
+    "preview": {
+      "price": "Giá niêm yết",
+      "taxRate": "Thuế suất",
+      "serviceCharge": "Phí dịch vụ",
+      "isNET": "Giá đã gồm thuế phí"
+    },
+    "confirm": {
+      "unassign": {
+        "title": "Bỏ gán dịch vụ?",
+        "target": "Mã cấu hình {{code}} đang gán dịch vụ {{service}}.",
+        "history": "Giao dịch đã ghi giữ nguyên dịch vụ cũ.",
+        "ok": "Bỏ gán",
+        "cancel": "Hủy"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Chọn dịch vụ đại diện cho sáu việc hệ thống tự ghi tiền: tiền phòng theo ngày, tiền phòng theo giờ, phụ phí đến sớm, phụ phí về muộn, phí huỷ và đền bù. Làm một lần khi dựng khách sạn rồi hiếm khi sửa.\nChọn khách sạn ở ô lọc đầu màn (hiện chỉ có khách sạn của vai trò). Bấm Gán trên dòng chưa gán, Đổi hoặc Bỏ gán trên dòng đã gán. Tiền phòng theo ngày là mã duy nhất bắt buộc để khách sạn qua kiểm tra sẵn sàng; mã nào chưa gán chỉ chặn đúng việc dùng mã đó.\nĐổi hoặc bỏ gán chỉ có hiệu lực cho giao dịch phát sinh sau; giao dịch đã ghi giữ nguyên dịch vụ cũ. Dịch vụ đang gán thì không ngừng sử dụng hay xóa được ở màn Dịch vụ."
+  }
+}

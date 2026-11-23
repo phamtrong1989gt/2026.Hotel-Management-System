@@ -1,0 +1,169 @@
+// bulk/room-bulk.component.ts — M4a «Đổi loại phòng hàng loạt» và M4b «Gán ghi chú hàng loạt» (screens.yaml extraScreens RoomChangeTypeBulkConfirm / RoomAssignNoteBulkConfirm, dialog-md→lg; UI/UX HOÃN — bản cơ bản theo ux/kinds). MỘT hộp, hai chế độ
+// (`data.kind`): cả hai là hàng loạt «nhập MỘT giá trị» (decisions #14; khung lõi chưa có preset này — GAP nhỏ, phương án gần nhất TRONG khung: hộp nhập + `runBulk` của lớp nền, như Service «Đổi thuế suất»).
+//   • ĐỔI LOẠI PHÒNG: ô Loại phòng mới (SearchRoomTypes — đang Sử dụng) + bảng GATE-08 TỪNG phòng (CheckGate kind ChangeRoomType, nạp NGAY khi mở hộp; không ghi): Hợp lệ / Cảnh báo (gộp theo đơn) / Chặn + thông điệp của bên đăng ký (MOD-06). Có cảnh báo ⇒ ô tích
+//     «Tôi đã đọc N cảnh báo» mở khoá nút chạy (cảnh báo tính là đã xác nhận cho cả lần chạy — R-02-05-36). Phòng Chặn KHÔNG chạy (máy chủ ghi dòng lỗi GATE_BLOCKED); mọi phòng đều Chặn ⇒ khoá nút chạy. Không đọc được cổng ⇒ khoá nút (fail-closed).
+//   • GÁN GHI CHÚ: ô Ghi chú (SearchAdvancedNotes — danh mục dùng chung, đang Sử dụng); KHÔNG qua cổng, KHÔNG sự kiện; phòng đã có ghi chú ⇒ Bỏ qua «Đã gắn ghi chú này» ở bảng kết quả (máy chủ).
+// Hộp KHÔNG ghi gì: «Xác nhận và chạy» chỉ ĐÓNG và trả `{ roomTypeId }` / `{ advancedNoteId }` cho màn danh sách, nơi `runBulk` gọi BatchChangeRoomType / BatchAssignNote (toast / bảng kết quả từng phòng + «thử lại»); «Đóng» ⇒ trả rỗng, KHÔNG ghi.
+// ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
+
+import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Validators } from '@angular/forms';
+import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
+import { serverErrorText } from '@core/utils/server-field-error.util';
+import { SharedModule } from '@ui/shared.module';
+import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
+import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { ROOM_GATE_KIND, RoomCommand, RoomDTO, RoomGateItemDTO, RoomNoteOptionDTO, RoomTypeOptionDTO } from '../room.model';
+import { RoomService } from '../room.service';
+import { gateItemsOf, optionsOf, positiveIntOrNull, summarizeGate } from '../room.util';
+import { GATE_COLUMNS } from './room-bulk.columns';
+
+@Component({
+  selector: 'app-room-bulk',
+  templateUrl: './room-bulk.component.html',
+  imports: [SharedModule, CtSelectForApiComponent],
+  providers: [RoomService],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: true,
+})
+export class RoomBulkComponent
+  extends BaseDialogModuleComponent<RoomDTO, RoomCommand, RoomService>
+  implements OnInit {
+
+  override modulePrefix = 'room';
+
+  readonly columns = GATE_COLUMNS;
+
+  /** Địa chỉ ô chọn Loại phòng mới / Ghi chú (ct-select-for-api tự gọi tìm, nối `?key=`). */
+  readonly roomTypeApiUrl: string;
+  readonly noteApiUrl: string;
+
+  /** Danh sách ban đầu của hai ô chọn (loại phòng đang Sử dụng · ghi chú đang Sử dụng) — nạp MỘT lần; lỗi nạp ⇒ rỗng (interceptor đã báo; vẫn gõ ≥ 2 ký tự để tìm). */
+  roomTypeOptions$: Observable<RoomTypeOptionDTO[]> = of([]);
+  noteOptions$: Observable<RoomNoteOptionDTO[]> = of([]);
+
+  /** Trạng thái lần kiểm cổng: 'idle' (chế độ Gán ghi chú — không kiểm) · 'loading' · 'ready' · 'failed' (phong bì lỗi / lỗi mạng ⇒ khoá nút chạy, fail-closed). */
+  gateState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
+
+  /** Kết quả cổng từng phòng (mảng MỚI mỗi lần nạp — g-simple-table là OnPush) và bộ đếm Hợp lệ / Cảnh báo / Chặn. */
+  gateItems: RoomGateItemDTO[] = [];
+  summary = summarizeGate([]);
+
+  /** Dựng hộp: gắn service + dialogRef vào base và khai form theo chế độ — ô bắt buộc (Loại phòng mới HOẶC Ghi chú) + ô tích đã đọc cảnh báo. `data.roomIds` = Id phòng đã chọn (≤ 100). */
+  constructor(
+    dialogRef: MatDialogRef<RoomBulkComponent>,
+    @Inject(MAT_DIALOG_DATA) public override data: { kind: 'changeType' | 'assignNote'; roomIds: number[]; roleKey: any; modulePrefix: string; moduleName: string },
+    injector: Injector,
+  ) {
+    super(injector, RoomService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
+    this.roomTypeApiUrl = this.service.roomTypeSearchUrl;
+    this.noteApiUrl = this.service.advancedNoteSearchUrl;
+    const changeType = data.kind === 'changeType';
+    this.form = this.fb.group({
+      roomTypeId: [null, changeType ? [Validators.required] : []],        // R-02-05-39 · loại mới đang Sử dụng cùng khách sạn — máy chủ kiểm lại, sai ⇒ từ chối cả lô
+      advancedNoteId: [null, changeType ? [] : [Validators.required]],    // R-02-05-38 · ghi chú đang Sử dụng — máy chủ kiểm lại
+      ack: [false],                                                       // «Tôi đã đọc N cảnh báo» (chỉ có nghĩa khi cổng có Cảnh báo)
+    });
+  }
+
+  /** Khởi tạo hộp: dựng `controlOptions` (nhãn / dấu *), nạp danh sách ban đầu của ô chọn đang dùng và — chế độ Đổi loại phòng — kiểm cổng GATE-08 cho các phòng đã chọn. Không có bản ghi nên base không gọi GetById. */
+  ngOnInit() {
+    this.initFormWithDto();
+    if (this.isChangeType) {
+      this.roomTypeOptions$ = this.service.searchRoomTypes('').pipe(
+        map((res) => (this.responseAdapter.mutation(res).ok ? optionsOf<RoomTypeOptionDTO>(this.responseAdapter.payload<unknown>(res)) : [])),
+        catchError(() => of([] as RoomTypeOptionDTO[])),
+      );
+      void this.loadGate();
+    } else {
+      this.noteOptions$ = this.service.searchAdvancedNotes('').pipe(
+        map((res) => (this.responseAdapter.mutation(res).ok ? optionsOf<RoomNoteOptionDTO>(this.responseAdapter.payload<unknown>(res)) : [])),
+        catchError(() => of([] as RoomNoteOptionDTO[])),
+      );
+    }
+  }
+
+  /** Hộp đang ở chế độ «Đổi loại phòng» (có ô Loại phòng mới + bảng cổng); false ⇒ «Gán ghi chú». */
+  get isChangeType(): boolean {
+    return this.data.kind === 'changeType';
+  }
+
+  /** Số phòng đã chọn (hiện trong dòng hướng dẫn). */
+  get roomCount(): number {
+    return this.data.roomIds.length;
+  }
+
+  /**
+   * Kiểm cổng GATE-08 cho các phòng đã chọn (POST CheckGate, kind ChangeRoomType; R-02-05-36): MỘT lần cho cả tập, KHÔNG ghi. Thành công ⇒ nạp bảng + bộ đếm; phong bì lỗi / lỗi mạng ⇒ `gateState = 'failed'` (khoá nút chạy — fail-closed;
+   * câu của máy chủ hiện bằng toast) và cho «Thử lại». Tác dụng phụ: POST /CheckGate; đặt lại ô tích «đã đọc cảnh báo».
+   */
+  async loadGate(): Promise<void> {
+    this.gateState = 'loading';
+    this.form.get('ack')?.setValue(false);
+    this.cdr.markForCheck();
+    try {
+      const res = await firstValueFrom(this.service.checkGate(this.data.roomIds, ROOM_GATE_KIND.ChangeRoomType));
+      const m = this.responseAdapter.mutation(res);
+      if (!m.ok) { this.gSnack.warn({ title: m.message || this.translate.instant('base.msg-not-data') }); this.gateState = 'failed'; }
+      else {
+        this.gateItems = gateItemsOf(this.responseAdapter.payload<unknown>(res));
+        this.summary = summarizeGate(this.gateItems);
+        this.gateState = 'ready';
+      }
+    } catch {
+      this.gateState = 'failed';   // lỗi mạng / HTTP: interceptor chung đã báo
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Nhãn ô tích «Tôi đã đọc N cảnh báo» (N = số phòng Cảnh báo của lần kiểm cổng). */
+  get ackLabel(): string {
+    return this.translate.instant('room.bulk.ack', { n: this.summary.warning });
+  }
+
+  /** Tiêu đề hộp đã dịch: «Đổi loại phòng hàng loạt» / «Gán ghi chú hàng loạt». */
+  get titleText(): string {
+    return this.translate.instant(this.isChangeType ? 'room.bulkChangeType' : 'room.bulkAssignNote');
+  }
+
+  /** Dòng hướng dẫn dưới tiêu đề: «Loại phòng mới áp cho N phòng đã chọn…» / «Ghi chú được gắn cho N phòng đã chọn…». */
+  get hintText(): string {
+    return this.translate.instant(this.isChangeType ? 'room.bulk.hintType' : 'room.bulk.hintNote', { n: this.roomCount });
+  }
+
+  /**
+   * Nút «Xác nhận và chạy» mở khi: đã chọn giá trị (Loại phòng mới / Ghi chú) VÀ — chế độ Đổi loại — cổng đã kiểm xong (`ready`), còn ít nhất một phòng chạy được (Hợp lệ + Cảnh báo > 0) và, khi có Cảnh báo, đã tích «đã đọc». Hộp KHÔNG ghi: nút chỉ đóng kèm giá trị.
+   */
+  get canConfirm(): boolean {
+    if (!this.isChangeType) return positiveIntOrNull(this.form.get('advancedNoteId')?.value) !== null;
+    return positiveIntOrNull(this.form.get('roomTypeId')?.value) !== null
+      && this.gateState === 'ready'
+      && this.summary.valid + this.summary.warning > 0
+      && (this.summary.warning === 0 || this.form.get('ack')?.value === true);
+  }
+
+  /** Người dùng chọn / xoá Loại phòng mới (hoặc Ghi chú) ở ô chọn: ghi Id vào ô tương ứng (xoá ⇒ null) + đánh dấu đã chạm để hiện «bắt buộc». Tham số: `field` tên ô; `value` giá trị ô chọn phát ra. */
+  onPicked(field: 'roomTypeId' | 'advancedNoteId', value: unknown): void {
+    const ctrl = this.form.get(field);
+    if (!ctrl) return;
+    ctrl.setValue(positiveIntOrNull(value));
+    ctrl.markAsDirty();
+    ctrl.markAsTouched();
+    this.cdr.markForCheck();
+  }
+
+  /** Câu lỗi dưới ô chọn (`ct-select-for-api` KHÔNG phải CVA): lỗi máy chủ (khoá `server`) hoặc «bắt buộc» sau khi chạm ô; '' khi hợp lệ. Tham số: `field` tên ô. */
+  fieldError(field: 'roomTypeId' | 'advancedNoteId'): string {
+    const ctrl = this.form.get(field);
+    const server = serverErrorText(ctrl);
+    if (server) return server;
+    return ctrl?.touched && ctrl.errors?.['required'] ? this.translate.instant('validate.required') : '';
+  }
+
+  /** Bấm «Xác nhận và chạy»: đóng hộp và trả `{ roomTypeId }` / `{ advancedNoteId }` cho màn danh sách (chưa đủ điều kiện ⇒ không làm gì). Tác dụng phụ: đóng hộp; màn danh sách mới gọi API ghi. */
+  confirm(): void {
+    if (!this.canConfirm) { this.form.markAllAsTouched(); return; }
+    this.close(this.isChangeType ? { roomTypeId: positiveIntOrNull(this.form.get('roomTypeId')?.value) } : { advancedNoteId: positiveIntOrNull(this.form.get('advancedNoteId')?.value) });
+  }
+}

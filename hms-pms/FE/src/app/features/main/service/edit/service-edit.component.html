@@ -1,0 +1,98 @@
+<!-- service-edit.component.html — S2 «Hộp thêm / sửa dịch vụ» (screens.yaml ServiceForm: dialog-xl cho CẢ HAI bản chất — GAP G2; ≥ 5 ô ⇒ gate C30 BUỘC chia ≥ 2 nhóm có tiêu đề). UI/UX HOÃN (nợ ui-debt.md, dev chốt 2026-11-22):
+     bản CƠ BẢN theo ux/kinds/form-dialog, KHÔNG CSS riêng, KHÔNG pt-ui. Bốn nhóm `section.g-fg` + tiêu đề `h3.g-h6.g-m-0.g-cluster` (icon `g-icon-baseline` + chữ qua khoá i18n service.section*):
+       1 «Thông tin chính» (luôn hiện) · 2 «Giá, thuế, phí» (CHỈ Doanh thu) · 3 «Cách ghi giao dịch» (CHỈ Doanh thu) · 4 «Thanh toán» (CHỈ Thanh toán). Ô / nhóm không áp dụng cho Bản chất của loại đang chọn bị ẨN bằng `@if` (KHÔNG `[hidden]`, recipe fe-patterns §B25 mục 1).
+     LOẠI DỊCH VỤ: hộp THÊM = `ct-select-for-api` DÙNG THẲNG (`ct-field type="select-api"` không nối `[errorText]` — §B27 mục 2): lỗi «bắt buộc» + lỗi máy chủ qua `serviceTypeError`; hộp SỬA = ô CHỈ ĐỌC (`serviceTypeName` disabled) + ghi chú «Không đổi được sau khi tạo».
+     GIÁ · THUẾ · PHÍ: `ct-field type="money"` (Giá `maxDecimals=0`; Thuế / Phí `maxDecimals=2` hậu tố «%»); hộp SỬA chỉ đọc + g-note «dùng nút Đổi giá, thuế, phí ở dòng»; hộp THÊM có thêm ô «Chọn từ danh mục» (GIÁ TRỊ %, không Id).
+     Ô «Vào tiền mặt của ca» là `ct-field select` + danh sách tĩnh Có / Không bool THẬT, KHÔNG chọn sẵn (§B25 mục 6). Lỗi MÁY CHỦ theo trường của ô chữ / số / chọn / công tắc TỰ hiện dưới ô (khoá `server`) — KHÔNG mat-error / `<p>` tay; riêng `ct-select-for-api` nhận `[errorText]`.
+     Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
+     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. [jumpToInvalid]="true": bấm Lưu khi còn ô lỗi ⇒ nhảy tới ô lỗi đầu. Các hộp xác nhận mềm (M6 · M7 · M8) chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="receipt_long" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'service.sectionMain' | translate }}</span></h3>
+      <div class="g-form-row">
+        @if (isCreate) {
+          <ct-select-for-api class="g-col-full" [dataSource]="serviceTypeApiUrl" valueField="id" nameField="displayName" label="service.serviceTypeId" placeholder="service.serviceTypePlaceholder" placeholderLabel="service.serviceTypeSearch"
+                             [required]="true" [filteredOptions]="typeOptions$" [selectedValue]="form.get('serviceTypeId')?.value" [errorText]="serviceTypeError" (valueChange)="onTypePicked($event)" />
+        } @else {
+          <ct-field class="g-col-full" [options]="controlOptions.serviceTypeName" prefixIcon="category" [note]="'service.note.typeLocked'" />
+        }
+        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+        @if (isRevenue) {
+          <ct-field type="select" [options]="controlOptions.unitId" [dataSource]="unitOptions" />
+        }
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+      </div>
+      @if (!hasType) {
+        <div class="g-note">
+          <mat-icon>info</mat-icon>
+          <div class="g-note__body"><span>{{ 'service.note.pickType' | translate }}</span></div>
+        </div>
+      }
+    </section>
+
+    @if (isRevenue) {
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'service.sectionPricing' | translate }}</span></h3>
+        @if (!isCreate) {
+          <div class="g-note">
+            <mat-icon>info</mat-icon>
+            <div class="g-note__body"><span>{{ 'service.note.pricingReadonly' | translate }}</span></div>
+          </div>
+        }
+        <div class="g-form-row">
+          <ct-field type="money" [options]="controlOptions.price" [maxDecimals]="0" prefixIcon="payments" />
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isNET" /></div>
+          <ct-field type="money" [options]="controlOptions.taxRate" [maxDecimals]="2" currency="%" prefixIcon="percent" />
+          @if (showTaxPick) {
+            <ct-field type="select" [options]="controlOptions.taxLevelPick" [dataSource]="taxLevelOptions!" [placeholder]="'service.pickFromCatalog' | translate" />
+          }
+          <ct-field type="money" [options]="controlOptions.serviceCharge" [maxDecimals]="2" currency="%" prefixIcon="room_service" />
+          @if (showChargePick) {
+            <ct-field type="select" [options]="controlOptions.serviceChargeLevelPick" [dataSource]="chargeLevelOptions!" [placeholder]="'service.pickFromCatalog' | translate" />
+          }
+        </div>
+      </section>
+
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'service.sectionBilling' | translate }}</span></h3>
+        <div class="g-form-row">
+          <ct-field type="select" [options]="controlOptions.billType" [dataSource]="billTypeOptions" />
+          @if (showWarehouse) {
+            <ct-select-for-api [dataSource]="warehouseApiUrl" valueField="id" nameField="displayName" label="service.warehouseId" placeholder="service.warehouseDefault" placeholderLabel="service.warehouseSearch"
+                               [filteredOptions]="warehouseOptions$" [selectedValue]="form.get('warehouseId')?.value" [selectedLabel]="data?.dto?.warehouseName" [errorText]="warehouseError" (valueChange)="onWarehousePicked($event)" />
+          }
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isAllowEditPrice" /></div>
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isDiscountTrans" /></div>
+          @if (showValidity) {
+            <ct-field type="date" [options]="controlOptions.validFrom" />
+            <ct-field type="date" [options]="controlOptions.validTo" />
+          }
+        </div>
+        @if (showWarehouse) {
+          <div class="g-note">
+            <mat-icon>info</mat-icon>
+            <div class="g-note__body"><span>{{ 'service.note.warehouse' | translate }}</span></div>
+          </div>
+        }
+      </section>
+    }
+
+    @if (isPayment) {
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ 'service.sectionPayment' | translate }}</span></h3>
+        <div class="g-form-row">
+          @if (showCash) {
+            <ct-field type="select" [options]="controlOptions.isCash" [dataSource]="yesNoOptions" [isNumber]="false" [placeholder]="'service.cashPlaceholder' | translate" />
+          }
+          @if (showPaymentRef) {
+            <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.requirePaymentRef" /></div>
+          }
+        </div>
+      </section>
+    }
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

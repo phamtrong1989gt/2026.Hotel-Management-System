@@ -1,0 +1,69 @@
+{
+  "service-type": {
+    "title": "Quản lý loại dịch vụ",
+    "title-l": "Danh sách loại dịch vụ",
+    "modal-create": "Thêm mới loại dịch vụ",
+    "modal-edit": "Cập nhật loại dịch vụ",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "nature": "Bản chất",
+    "requireRoom": "Yêu cầu gắn phòng",
+    "requireRoomShort": "Gắn phòng",
+    "paymentKind": "Loại thanh toán",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "addButton": "Thêm loại",
+    "sectionNature": "Bản chất",
+    "sectionCode": "Thông tin",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} loại dịch vụ",
+    "empty": "Khách sạn chưa có loại dịch vụ",
+    "emptyFiltered": "Không có loại dịch vụ nào khớp bộ lọc.",
+    "emptyAdd": "Thêm loại",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách loại dịch vụ",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "deactivateBlocked": "Không thể ngừng sử dụng vì còn {{n}} dịch vụ đang Sử dụng; hãy ngừng sử dụng từng dịch vụ trước",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các loại dịch vụ đã chọn",
+    "bulkDeleteMessage": "Xóa các loại dịch vụ đã chọn? Loại đang có dịch vụ sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "note": {
+      "requireRoom": "Có: mọi giao dịch của loại này phải gắn một phòng. Không: có thể để trống, ví dụ Đặt cọc.",
+      "locked": "Đã có {{n}} dịch vụ thuộc loại này nên không đổi được; muốn đổi hãy tạo loại và dịch vụ mới.",
+      "lockUnknown": "Chưa kiểm tra được số dịch vụ của loại này nên tạm chưa đổi được; hãy đóng hộp rồi mở lại."
+    },
+    "refTable": {
+      "Service": "Dịch vụ"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa loại dịch vụ '{{name}}'? Hành động này không thể hoàn tác."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng loại dịch vụ?",
+        "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các loại dịch vụ đã chọn?",
+        "summary": "Các loại đã chọn đang được tổng cộng {{n}} bản ghi khác sử dụng:",
+        "line": "• {{code}} – {{name}}: {{n}}{{note}}",
+        "blockedNote": " — sẽ bị chặn (còn {{a}} dịch vụ đang Sử dụng)",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại dịch vụ của khách sạn đang làm việc (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…). Mỗi loại cho biết dịch vụ thuộc nhóm Doanh thu hay Thanh toán, có bắt buộc gắn phòng hay không và, với loại Thanh toán, là thanh toán, đặt cọc, hoàn tiền hay ghi công nợ đối tác.\nTìm theo mã, tên, bản chất hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhi loại đã có dịch vụ thì Bản chất, Yêu cầu gắn phòng và Loại thanh toán bị khóa, không đổi được; muốn đổi hãy tạo loại và dịch vụ mới.\nLoại còn dịch vụ đang Sử dụng thì chưa ngừng sử dụng được; loại còn dịch vụ (kể cả đã ngừng) thì chưa xóa được."
+  }
+}

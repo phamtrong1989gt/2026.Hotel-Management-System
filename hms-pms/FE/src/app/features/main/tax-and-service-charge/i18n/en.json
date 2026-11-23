@@ -1,0 +1,52 @@
+{
+  "tax-and-service-charge": {
+    "title": "Tax and service charge levels",
+    "title-l": "Tax and service charge level list",
+    "modal-create": "Add tax / service charge level",
+    "modal-edit": "Edit tax / service charge level",
+    "id": "ID",
+    "type": "Type",
+    "percentage": "Rate (%)",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} levels",
+    "empty": "No tax or service charge levels yet",
+    "emptyFiltered": "No levels match the filter.",
+    "emptyAdd": "Add a level",
+    "emptyClear": "Clear filters",
+    "loadError": {
+      "title": "Could not load the tax and service charge levels",
+      "hint": "If the message says the current role is not linked to a hotel, pick a role that belongs to a hotel and try again."
+    },
+    "defaultPill": "Hotel default",
+    "typeTax": "Tax",
+    "typeServiceCharge": "Service charge",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Out of use",
+    "bulkDelete": "Delete selected",
+    "bulkDeleteTitle": "Delete the selected levels",
+    "bulkDeleteMessage": "Delete the selected levels? A level that is the hotel default is kept and its reason is shown in the per-row result. Services that used a level keep the percentage already saved. This cannot be undone.",
+    "defaultLocked": {
+      "tax": "This level is the hotel default tax rate, so it cannot be edited, stopped or deleted. To change it, first choose another default tax rate on the hotel General information tab.",
+      "serviceCharge": "This level is the hotel default service charge, so it cannot be edited, stopped or deleted. To change it, first choose another default service charge on the hotel General information tab."
+    },
+    "defaultLockedStopped": {
+      "tax": "This level is the hotel default tax rate (currently Out of use), so it cannot be edited or deleted here. To use it again, select it in the list and choose \"Set In use\".",
+      "serviceCharge": "This level is the hotel default service charge (currently Out of use), so it cannot be edited or deleted here. To use it again, select it in the list and choose \"Set In use\"."
+    },
+    "error": {
+      "taxRate": "Tax rate accepts only 0, 5, 8 or 10",
+      "range": "The percentage must be from 0 to 100 with at most 2 decimal places"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete level '{{name}}'? Services that used it keep the percentage already saved."
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, filter, add, edit and import from Excel the tax and service charge levels of the current hotel — the list is used for quick picking when configuring services. Tax accepts only 0, 5, 8 or 10%; service charge is 0 to 100% with at most 2 decimal places.\nFilter by type or status in the column header; double-click a row to edit. Select rows on the page to export, set In use, set Out of use or delete in bulk.\nA level that is the hotel default (tagged \"Hotel default\") cannot be deleted, stopped or have its type or rate changed; to change it, pick another default on the hotel first.\nEditing, stopping or deleting a level does not change the services that used it — they keep the percentage already saved."
+  }
+}

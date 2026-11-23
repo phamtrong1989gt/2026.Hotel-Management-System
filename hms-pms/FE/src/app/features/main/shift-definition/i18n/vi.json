@@ -1,0 +1,59 @@
+{
+  "shift-definition": {
+    "title": "Danh mục ca",
+    "title-l": "Danh sách ca",
+    "modalCreate": "Thêm ca",
+    "modalEdit": "Sửa ca {{name}}",
+    "modal-create": "Thêm ca",
+    "modal-edit": "Cập nhật ca",
+    "id": "ID",
+    "name": "Tên ca",
+    "startTime": "Giờ bắt đầu",
+    "endTime": "Giờ kết thúc",
+    "isOvernight": "Qua nửa đêm",
+    "order": "Thứ tự",
+    "isActive": "Trạng thái",
+    "usedCount": "Số ca làm việc đã chọn",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "add": "Thêm ca",
+    "save": "Lưu",
+    "deactivate": "Ngừng dùng",
+    "reactivate": "Dùng lại",
+    "deactivated": "Đã ngừng dùng ca {{name}}",
+    "reactivated": "Đã dùng lại ca {{name}}",
+    "toggleFailed": "Không đổi được trạng thái ca",
+    "stateChanged": "Ca đã được người khác đổi, vui lòng tải lại rồi làm lại.",
+    "saveFailed": "Không lưu được ca",
+    "chipOn": "Đang dùng",
+    "chipOff": "Ngừng dùng",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} ca",
+    "empty": "Khách sạn chưa có ca nào. Bấm Thêm ca để tạo ca đầu tiên.",
+    "emptyFiltered": "Không có ca nào khớp bộ lọc.",
+    "emptyAdd": "Thêm ca",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách ca",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "err": {
+      "timeInvalid": "Giờ phải từ 00:00 đến 23:59.",
+      "timeEqual": "Giờ kết thúc phải khác giờ bắt đầu.",
+      "orderInvalid": "Thứ tự phải là số nguyên từ {{min}} đến {{max}}."
+    },
+    "note": {
+      "used": "Ca này đã được chọn ở {{n}} ca làm việc.",
+      "overnight": "Ca qua nửa đêm: từ {{start}} tới {{end}} sáng hôm sau",
+      "sameDay": "Ca trong ngày"
+    },
+    "confirmUsed": {
+      "title": "Lưu thay đổi của ca {{name}}?",
+      "message": "Ca này đã được chọn ở {{n}} ca làm việc. Đổi tên hoặc giờ sẽ đổi nhãn hiển thị của các ca đó. Bạn có chắc muốn lưu?",
+      "ok": "Lưu",
+      "cancel": "Hủy"
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Khai danh mục ca của khách sạn đang làm việc (ví dụ Sáng, Chiều, Đêm): tên, giờ bắt đầu, giờ kết thúc và thứ tự. Danh mục chỉ là nhãn và gợi ý khi Mở ca, không phải lịch phân ca. Ca không bị xóa: dùng Ngừng dùng và Dùng lại. Đổi tên hoặc giờ của ca đã được chọn ở ca làm việc sẽ đổi nhãn của các ca đó nên cần xác nhận."
+  }
+}

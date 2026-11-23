@@ -1,0 +1,59 @@
+{
+  "shift-definition": {
+    "title": "Shift catalog",
+    "title-l": "Shift list",
+    "modalCreate": "Add shift",
+    "modalEdit": "Edit shift {{name}}",
+    "modal-create": "Add shift",
+    "modal-edit": "Update shift",
+    "id": "ID",
+    "name": "Shift name",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "isOvernight": "Overnight",
+    "order": "Order",
+    "isActive": "Status",
+    "usedCount": "Working shifts using it",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "add": "Add shift",
+    "save": "Save",
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "deactivated": "Shift {{name}} deactivated",
+    "reactivated": "Shift {{name}} reactivated",
+    "toggleFailed": "Could not change the shift status",
+    "stateChanged": "The shift was changed by someone else. Please reload and try again.",
+    "saveFailed": "Could not save the shift",
+    "chipOn": "In use",
+    "chipOff": "Not in use",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} shifts",
+    "empty": "This hotel has no shifts yet. Click Add shift to create the first one.",
+    "emptyFiltered": "No shift matches the filter.",
+    "emptyAdd": "Add shift",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the shift list",
+      "hint": "If the message says the current role is not tied to a hotel, pick a role that belongs to a hotel and try again."
+    },
+    "err": {
+      "timeInvalid": "Time must be between 00:00 and 23:59.",
+      "timeEqual": "End time must differ from start time.",
+      "orderInvalid": "Order must be a whole number from {{min}} to {{max}}."
+    },
+    "note": {
+      "used": "This shift has been chosen in {{n}} working shifts.",
+      "overnight": "Overnight shift: from {{start}} to {{end}} the next morning",
+      "sameDay": "Same-day shift"
+    },
+    "confirmUsed": {
+      "title": "Save changes to shift {{name}}?",
+      "message": "This shift has been chosen in {{n}} working shifts. Changing the name or hours will change the label shown on those shifts. Are you sure you want to save?",
+      "ok": "Save",
+      "cancel": "Cancel"
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "Define the shift catalog of the current hotel (for example Morning, Afternoon, Night): name, start time, end time and order. The catalog is only a label and a hint when opening a shift, not a roster. Shifts are never deleted: use Deactivate and Reactivate. Changing the name or hours of a shift already chosen by working shifts changes the label of those shifts, so it needs confirmation."
+  }
+}

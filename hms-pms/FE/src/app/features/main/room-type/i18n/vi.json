@@ -1,0 +1,72 @@
+{
+  "room-type": {
+    "title": "Quản lý loại phòng",
+    "title-l": "Danh sách loại phòng",
+    "modal-create": "Thêm mới loại phòng",
+    "modal-edit": "Cập nhật loại phòng",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "guestNumber": "Sức chứa",
+    "order": "Thứ tự",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "sectionCode": "Thông tin chính",
+    "sectionGuestNumber": "Thiết lập",
+    "integerOnly": "Giá trị phải là số nguyên",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} loại phòng",
+    "empty": "Chưa có loại phòng",
+    "emptyFiltered": "Không có loại phòng nào khớp bộ lọc.",
+    "emptyAdd": "Thêm loại phòng",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách loại phòng",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các loại phòng đã chọn",
+    "bulkDeleteMessage": "Xóa các loại phòng đã chọn? Loại phòng còn phòng, đơn đặt phòng hoặc bảng giá tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "refTable": {
+      "Room": "Phòng",
+      "ReservationRoom": "Phòng trong đơn đặt",
+      "RoomMoveHistory": "Lịch sử đổi phòng",
+      "TicketPriceForDay": "Giá theo ngày",
+      "TicketPriceForHour": "Giá theo giờ",
+      "TicketPriceEALCheckIn": "Phụ phí đến sớm, về muộn",
+      "NightAuditAvailability": "Số phòng trống đã chốt"
+    },
+    "note": {
+      "guestNumber": "Số nguyên từ 1 đến 20.",
+      "order": "Số nguyên từ 0 đến 9999. Khi thêm mới được điền sẵn số tiếp theo, bạn có thể sửa.",
+      "childActive": "Loại phòng còn {{n}} phòng đang Sử dụng nên chưa ngừng sử dụng được. Hãy ngừng sử dụng các phòng đó trước, rồi quay lại tắt công tắc này. Muốn lưu các thay đổi khác ngay, hãy bật lại công tắc."
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa loại phòng '{{name}}'? Loại phòng chưa có phòng, đơn hay bảng giá nào tham chiếu; xóa xong mã và tên dùng lại được."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng loại phòng?",
+        "summary": "Loại phòng đang được {{n}} bản ghi khác tham chiếu (phòng đã ngừng sử dụng, đơn đặt phòng, lịch sử đổi phòng, bảng giá…)",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Ngừng sử dụng",
+        "cancel": "Huỷ"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các loại phòng đã chọn?",
+        "summary": "Các loại phòng đã chọn đang được tổng cộng {{n}} bản ghi khác tham chiếu:",
+        "line": "• {{code}} – {{name}}: {{n}}{{note}}",
+        "blockedNote": " — sẽ bị chặn (còn {{a}} phòng đang Sử dụng)",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại phòng (hạng phòng như Standard, Deluxe…) của khách sạn đang làm việc. Loại phòng là cơ sở để cấu hình giá và để khách chọn khi đặt phòng theo hạng.\nTìm theo mã, tên, sức chứa hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhông ngừng sử dụng được loại phòng còn phòng đang Sử dụng; loại phòng chỉ còn tham chiếu khác (phòng đã ngừng, đơn đặt phòng, bảng giá…) thì cần xác nhận trước khi lưu.\nChỉ xóa được loại phòng chưa có phòng, đơn hay bảng giá nào tham chiếu; nếu còn, hãy chuyển loại phòng sang Ngừng sử dụng."
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "room-block": {
+    "title": "Khoá phòng {{code}}",
+    "modalCreate": "Khoá phòng {{code}}",
+    "modalExtend": "Gia hạn khoá phòng {{code}}",
+    "modalBatch": "Khoá phòng hàng loạt",
+    "strip": "Phòng {{code}}",
+    "systemDate": "Ngày hệ thống {{date}}",
+    "sysDateFailed": "Không đọc được ngày hệ thống của khách sạn nên chưa thể lưu.",
+    "retry": "Thử lại",
+    "saveFailed": "Không lưu được khoá phòng.",
+    "save": "Khoá phòng",
+    "extendSave": "Gia hạn",
+    "lockRoom": "Khoá phòng",
+    "extend": "Gia hạn",
+    "unlock": "Mở khoá",
+    "cancel": "Huỷ",
+    "type": "Loại",
+    "reason": "Lý do",
+    "startDate": "Ngày bắt đầu",
+    "plannedEndDate": "Ngày cuối khoá dự kiến",
+    "actualEndDate": "Ngày đóng",
+    "stateKind": "Trạng thái",
+    "createdUser": "Người tạo",
+    "createdDate": "Ngày tạo",
+    "newPlannedEndDate": "Ngày cuối khoá dự kiến mới",
+    "state": {
+      "open": "Đang hiệu lực",
+      "closed": "Đã đóng",
+      "overdue": "Quá hạn dự kiến"
+    },
+    "info": {
+      "room": "Phòng",
+      "type": "Loại",
+      "startDate": "Ngày bắt đầu",
+      "plannedEndDate": "Ngày cuối dự kiến hiện tại"
+    },
+    "note": {
+      "plannedLocked": "Khoá dài hạn không có ngày cuối",
+      "plannedHint": "Ngày cuối cùng phòng còn bị khoá theo kế hoạch, tính cả ngày đó",
+      "newEndHint": "Phải sau ngày cuối hiện tại và không trước ngày hệ thống"
+    },
+    "err": {
+      "typeRequired": "Loại khoá không được để trống",
+      "reasonRequired": "Lý do không được để trống",
+      "reasonTooLong": "Lý do tối đa 500 ký tự",
+      "startRequired": "Ngày bắt đầu không được để trống",
+      "startBeforeSystem": "Ngày bắt đầu không được trước ngày hệ thống",
+      "noSystemDate": "Chưa có ngày hệ thống của khách sạn",
+      "plannedRequired": "Khoá tạm thời phải có ngày cuối khoá dự kiến; khoá dài hạn không biết ngày cuối thì chọn Ngừng phục vụ",
+      "plannedBeforeStart": "Ngày cuối khoá dự kiến không được trước ngày bắt đầu",
+      "plannedNotAllowed": "Khoá dài hạn không có ngày cuối khoá dự kiến",
+      "newEndRequired": "Ngày cuối khoá dự kiến mới không được để trống",
+      "newEndNotAfterCurrent": "Ngày cuối mới phải lớn hơn ngày cuối dự kiến hiện tại",
+      "newEndBeforeSystem": "Ngày cuối mới không được trước ngày hệ thống",
+      "extendNotAllowed": "Chỉ gia hạn được khoá hỏng tạm thời"
+    },
+    "extendHint": "Khoá hiện tại sẽ được đóng và một khoá mới cùng loại bắt đầu từ {{date}}; phòng không có khoảng hở nhận khách.",
+    "batchHint": "Số phòng đã chọn: {{n}} (tối đa {{max}}). Cùng một bộ giá trị được áp cho mọi phòng; phòng lỗi hiện ở bảng kết quả và không hoàn lại phòng khác.",
+    "batchRun": "Khoá {{n}} phòng",
+    "batchCancel": "Đóng",
+    "warn": {
+      "title": "Khoá đã ghi, nhưng có {{n}} đơn đặt phòng trùng",
+      "noCode": "Đơn chưa rõ mã",
+      "more": "…và {{n}} đơn khác",
+      "footer": "Hãy xếp lại phòng cho các đơn này ở module đặt phòng. Khoá vẫn có hiệu lực.",
+      "ok": "Đóng"
+    },
+    "close": {
+      "title": "Mở khoá phòng {{code}}?",
+      "line1": "Mở khoá «{{type}}» của phòng {{code}} (bắt đầu {{start}}; lý do: {{reason}}).",
+      "effectDate": "Khoá được đóng với ngày {{date}} (máy chủ tính theo ngày hệ thống; khoá chưa bắt đầu thì lấy ngày bắt đầu).",
+      "effectNoDate": "Khoá được đóng theo ngày hệ thống (khoá chưa bắt đầu thì lấy ngày bắt đầu).",
+      "after": "Phòng nhận khách trở lại nếu không còn khoá hiệu lực nào khác. Khoá vẫn nằm trong lịch sử và không mở lại được; muốn khoá lại thì thêm khoá mới.",
+      "done": "Đã mở khoá",
+      "failed": "Không mở khoá được"
+    },
+    "empty": "Phòng này chưa từng bị khoá",
+    "emptyAdd": "Khoá phòng",
+    "emptyFiltered": "Không có khoá nào khớp bộ lọc",
+    "emptyClear": "Xóa bộ lọc",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} khoá",
+    "loadError": {
+      "title": "Không tải được danh sách khoá",
+      "hint": "Hãy thử lại; nếu vẫn lỗi, kiểm tra vai trò đang chọn có thuộc một khách sạn."
+    }
+  }
+}

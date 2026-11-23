@@ -1,0 +1,276 @@
+<!-- hotel-edit.component.html — M2 «Hộp thêm khách sạn» (K77) + M3 «Hộp khách sạn»: MỘT mẫu cho cả hai chế độ (isCreate). Hộp thường `dialog-xl` (dev 2026-11-22: không còn toàn màn hình; lg bị chê nhỏ), thân cuộn trong hộp, nút ở FOOTER chuẩn (hộp KHÔNG toàn màn hình ⇒ có `g-dialog-footer`; dev 2026-11-22).
+     Đầu hộp `<g-dialog-header>`: M2 = tiêu đề «Thêm khách sạn» + ×; M3 = «Khách sạn {Tên}» + Lịch sử · Tải lại (`[actions]`) + ×. `[canClose]` hỏi «Bỏ thay đổi chưa lưu?». Chân hộp `<g-dialog-footer>` (chuẩn): Đóng (hỏi bỏ thay đổi khi form đã sửa — `[closeAction]`) · nút chính «Thêm khách sạn» (M2) / «Lưu & đóng» (M3); lưu lỗi ô ⇒ nhảy tới ô đầu tiên (`[jumpToInvalid]`, mở thẻ chứa ô qua `beforeFocusInvalid`).
+     Dải tóm tắt NGAY DƯỚI đầu hộp (E4, UI-02-01-11, -22; lớp lõi `g-card--band`: sát mép, kẻ đáy 1px, lề ngang = lề hộp 20px; mục `ct-info` cột nhãn vừa chữ `labelWidth="0px"` + `dense`, cách nhau `g-gap-6` — dev 2026-11-22): M2 «Khách sạn mới — Phí DV · Thuế (hệ thống đặt)»; M3 chỉ Mã (KHÔNG «Trạng thái» — công tắc Sử dụng đã nằm ở thân; KHÔNG «Kết nối kênh bán» — trạng thái kênh nằm ở thẻ riêng; KHÔNG «Sửa lần cuối» — không cần thiết; dev 2026-11-22);
+     bên phải: chỉ báo «Còn thiếu N trường bắt buộc» / «Đã đủ…» (icon + chữ) + «* Trường bắt buộc».
+     Thân: M2 và M3 CÙNG MỘT thân, in thẳng trong `mat-dialog-content`, KHÔNG thanh tab (dev 2026-11-22, UI-02-01-17: tab 2–7 của SRS là màn riêng nên không còn tab nào ⇒ bỏ tab); M3 chỉ khác M2 ở tiêu đề + nút (đầu hộp / chân hộp).
+     Tám phần (UI-02-01-14, -15) trong MỘT `g-section-accordion`, mỗi phần là thẻ có dòng tóm tắt + dấu «chưa đủ» / «lỗi» (`sections` ở .ts); mã phần = HOTEL_SECTION_IDS = khoá `gSection`; ô nằm trong `.g-form-row` (MỘT HÀNG HAI Ô — dev 2026-11-22: bớt dài theo chiều dọc mà ghi chú đầy đủ không bị cắt; ô dài / ghi chú dài `g-col-full`;
+     ≤ 960px lõi tự về 1 cột); mười ba tham số vận hành ĐÚNG THỨ TỰ SRS đọc ngang từng hàng (UI-02-01-5). GHI CHÚ DƯỚI Ô (dev 2026-11-22, đảo UI-02-01-19): nói TÁC ĐỘNG tới hệ thống của từng cấu hình, ĐỦ CÂU, hiện NGAY dưới ô bằng `.g-field__note`
+     trong luồng (không nổi, không cắt «…», không giấu trong tooltip); câu lặp nhãn thuần tuý thì bỏ; nguồn từng câu ghi ở hotel-edit.component.ts / i18n (hotel.note.*). Khoá i18n: hotel.*.
+     Ô «Đơn vị / Mã» là `ct-select-for-api` dùng THẲNG (host mang lớp `ng-invalid` theo control `code` để «nhảy tới ô lỗi đầu» của luồng lưu tìm thấy ô này — focus-first-invalid chỉ nhận phần tử `.ng-invalid`) (ct-field không truyền danh sách ban đầu / `valueChange` cho điền sẵn Tên); ô giờ là `ct-time` (HH:mm); Mã số thuế / Email / Điện thoại KHÔNG `kind` (cảnh báo MỀM do máy chủ, M4).
+     Ô không tự hiện lỗi máy chủ (đơn vị, giờ, ngày, công tắc, ô chọn) ⇒ chiếu `g-field__note--warn` dưới ô; ô chữ / số tự hiện khoá `server`. Công tắc «Kết nối kênh bán» thuộc `channelForm` RIÊNG (ngoài form Lưu) — gạt ⇒ M6.
+     Thân thẻ đóng của accordion vẫn nằm trong DOM (Material không dỡ) ⇒ ô trong thẻ đóng còn trong form; nhảy-tới-lỗi mở thẻ trước (`beforeFocusInvalid` ở .ts). Hộp Sửa mở sẵn MỌI thẻ (trừ «Thiết lập tiếp theo»: chỉ mở khi vừa tạo) để ghi chú tác động luôn thấy.
+     Hộp Thêm: hai thẻ «Kết nối kênh bán» và «Thuế và phí dịch vụ mặc định» KHOÁ (disabled) — chỉ có dòng tóm tắt (UI-02-01-16).
+     KHOẢNG DỌC (dev 2026-11-22): mọi hàng ô cách nhau --g-space-6 = 24px — MỖI thẻ bọc thân trong MỘT `.g-form` (flex cột, gap 24) + `.g-form-row` (hàng 24 dọc / 12 ngang); đầu thân thẻ MỘT khoảng `g-pt-3` giống nhau ở cả 8 thẻ
+     (để nhãn nổi của hàng đầu không đè tiêu đề thẻ); KHÔNG dùng g-mt / g-mb / g-pt / g-gap để chỉnh khoảng giữa các hàng. -->
+
+<g-dialog-header [data]="data" [title]="headerTitle" [icon]="isCreate ? 'add_business' : 'hotel'" [actions]="headerActions" [roleCheck]="hasRole.bind(this)"
+                 [canClose]="confirmClose" [close]="close.bind(this)" />
+
+@if (loadState === 'ready') {
+  <div class="g-card g-card--band">
+    <div class="g-cluster g-cluster--between">
+      @if (isCreate) {
+        <span class="g-text--sm">{{ 'hotel.stripNew' | translate: { charge: newCharge, tax: newTax } }}</span>
+      } @else {
+        <div class="g-cluster g-gap-6">
+          @for (o of stripItems; track o.label) { <ct-info [options]="o" layout="inline" labelWidth="0px" [dense]="true" /> }
+        </div>
+      }
+      <div class="g-cluster">
+        @if (missingCount > 0) {
+          <div class="g-note g-note--plain g-note--warn">
+            <mat-icon>error_outline</mat-icon>
+            <div class="g-note__body"><span>{{ 'hotel.missingCount' | translate: { n: missingCount } }}</span></div>
+          </div>
+        } @else {
+          <div class="g-note g-note--plain g-note--success">
+            <mat-icon>check_circle</mat-icon>
+            <div class="g-note__body"><span>{{ 'hotel.requiredOk' | translate }}</span></div>
+          </div>
+        }
+        <span class="g-text--sm g-text--muted">{{ 'hotel.requiredHint' | translate }}</span>
+      </div>
+    </div>
+  </div>
+}
+
+<mat-dialog-content>
+  @switch (loadState) {
+    @case ('loading') { <g-skeleton [rows]="7" height="44px" /> }
+    @case ('error') { <g-error-state title="hotel.loadError" description="hotel.loadErrorHint" (retry)="reload(true)" /> }
+    @default {
+      <form [formGroup]="form" class="body-modal g-w-100">
+        @if (deactivated) {
+          <div class="g-note g-note--warn">
+            <mat-icon>info</mat-icon>
+            <div class="g-note__body"><span>{{ 'hotel.deactivatedNote' | translate }}</span></div>
+          </div>
+        }
+        <g-section-accordion [sections]="sections" [openIds]="openIds" (openIdsChange)="openIds = $event">
+
+          <!-- Phần 1: Thông tin khách sạn — định danh + việc bắt buộc (UI-02-01-15, -16). Hộp Sửa thêm ô Trạng thái; hộp Thêm không có (giá trị ở dải tóm tắt) -->
+          <ng-template [gSection]="sec.info">
+            <div class="g-form g-pt-6">
+              <div class="g-form-row">
+                <div class="g-field">
+                  <ct-select-for-api [dataSource]="departmentApiUrl" valueField="code" nameField="code" label="hotel.codeForm" placeholder="hotel.codePlaceholder" placeholderLabel="hotel.codeSearch"
+                                     [required]="true" [filteredOptions]="departmentInitial$" [selectedValue]="form.get('code')?.value" [selectedLabel]="form.get('code')?.value"
+                                     [class.ng-invalid]="!!form.get('code')?.invalid" (valueChange)="onDepartmentPicked($event)" />
+                  @if (codeError) {
+                    <p class="g-field__note g-field__note--warn">{{ codeError }}</p>
+                  } @else if (codeChanged) {
+                    <p class="g-field__note g-field__note--warn">{{ 'hotel.codeChangeWarn' | translate }}</p>
+                  } @else {
+                    <p class="g-field__note">{{ 'hotel.note.code' | translate }}</p>
+                  }
+                </div>
+                <div class="g-field">
+                  <ct-field [options]="controlOptions.name" prefixIcon="label" />
+                  <p class="g-field__note">{{ 'hotel.note.name' | translate }}</p>
+                </div>
+                <div class="g-field">
+                  <ct-field [options]="controlOptions.taxCode" prefixIcon="receipt_long" autocomplete="off" />
+                  <p class="g-field__note">{{ 'hotel.note.taxCode' | translate }}</p>
+                </div>
+                @if (!isCreate) {
+                  <div class="g-field">
+                    <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+                    @if (statusError) {
+                      <p class="g-field__note g-field__note--warn">{{ statusError }}</p>
+                    } @else {
+                      <p class="g-field__note">{{ 'hotel.note.status' | translate }}</p>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </ng-template>
+
+          <!-- Phần 2: Liên hệ và địa chỉ — bản cũ không có ghi chú ở các ô này; không `kind` (cảnh báo MỀM do máy chủ, M4) -->
+          <ng-template [gSection]="sec.contact">
+            <div class="g-form g-pt-6">
+              <div class="g-form-row">
+                <div class="g-field"><ct-field [options]="controlOptions.phone" prefixIcon="call" autocomplete="off" /></div>
+                <div class="g-field"><ct-field [options]="controlOptions.email" prefixIcon="mail" autocomplete="off" /></div>
+                <div class="g-field"><ct-field [options]="controlOptions.fax" prefixIcon="print" autocomplete="off" /></div>
+                <div class="g-field g-col-full"><ct-field type="textarea" [options]="controlOptions.address" [rows]="3" /></div>
+              </div>
+            </div>
+          </ng-template>
+
+          <!-- Phần 3: Công ty và báo cáo — hai ghi chú cũ chỉ lặp nhãn («Tiêu đề dòng 1 / 2 của báo cáo») nên bỏ; Logo giữ ghi chú -->
+          <ng-template [gSection]="sec.company">
+            <div class="g-form g-pt-6">
+              <div class="g-form-row">
+                <div class="g-field g-col-full"><ct-field [options]="controlOptions.companyName" prefixIcon="business" /></div>
+                <div class="g-field"><ct-field [options]="controlOptions.companyReportTitle1" /></div>
+                <div class="g-field"><ct-field [options]="controlOptions.companyReportTitle2" /></div>
+                <div class="g-field g-col-full">
+                  <ct-field [options]="controlOptions.logo" prefixIcon="image" />
+                  <p class="g-field__note">{{ 'hotel.note.logo' | translate }}</p>
+                </div>
+              </div>
+            </div>
+          </ng-template>
+
+          <!-- Phần 4: Giờ chuẩn (+ ngày hệ thống bắt đầu ở hộp Thêm) — R-02-01-10, 11, 12, 27, 28, 29 -->
+          <ng-template [gSection]="sec.hours">
+            <div class="g-form g-pt-6">
+              <div class="g-form-row">
+                <div class="g-field">
+                  <ct-time formControlName="settingCheckInTime" [options]="controlOptions.settingCheckInTime" interval="30 minutes" placeholder="HH:mm" />
+                  <p class="g-field__note" [class.g-field__note--warn]="!!checkInError">{{ checkInNote }}</p>
+                </div>
+                <div class="g-field">
+                  <ct-time formControlName="settingCheckOutTime" [options]="controlOptions.settingCheckOutTime" interval="30 minutes" placeholder="HH:mm" />
+                  <p class="g-field__note" [class.g-field__note--warn]="!!checkOutError">{{ checkOutNote }}</p>
+                </div>
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.minutesBlock" [placeholder]="'hotel.ph.default' | translate: { n: defaults.minutesBlock }" />
+                  <p class="g-field__note">{{ 'hotel.note.minutesBlock' | translate }}</p>
+                </div>
+                @if (isCreate) {
+                  <div class="g-field">
+                    <ct-field type="date" [options]="controlOptions.initialBusinessDate" [minDate]="minStartDate" [maxDate]="maxStartDate" />
+                    <p class="g-field__note" [class.g-field__note--warn]="!!startDateError">{{ startDateNote }}</p>
+                  </div>
+                }
+              </div>
+            </div>
+          </ng-template>
+
+          <!-- Phần 5: Tham số vận hành — MƯỜI BA ô, ĐÚNG THỨ TỰ SRS (UI-02-01-5; AC-M02-158, 162, 165), đọc ngang từng hàng 2 ô. Đơn vị là hậu tố ô số; mặc định là placeholder.
+               Ghi chú: CF-29, 30, 31, 32, 48, 49 NGUYÊN VĂN SRS (BR-M02-123, 126, 128 + 158, 129, 167, 168) kèm tác động của F-02-01 (R-02-01-17…22); CF-10, 11, 12, 15, 16, 17, 27 là chữ AI ghép từ BR-M02-091 + R-02-01-13…16 [cần đối chiếu SRS] -->
+          <ng-template [gSection]="sec.params">
+            <div class="g-form g-pt-6">
+              <div class="g-form-row">
+                <!-- Hàng 1: CF-10 · CF-11 -->
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.maxRoomsPerReservation" [placeholder]="'hotel.ph.default' | translate: { n: defaults.maxRoomsPerReservation }" />
+                  <p class="g-field__note">{{ 'hotel.note.maxRoomsPerReservation' | translate }}</p>
+                </div>
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.batchChunkSize" [placeholder]="'hotel.ph.default' | translate: { n: defaults.batchChunkSize }" />
+                  <p class="g-field__note">{{ 'hotel.note.batchChunkSize' | translate }}</p>
+                </div>
+                <!-- Hàng 2: CF-12 · CF-15 -->
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.gateCheckTimeoutSeconds" [placeholder]="'hotel.ph.default' | translate: { n: defaults.gateCheckTimeoutSeconds }" />
+                  <p class="g-field__note">{{ 'hotel.note.gateCheckTimeoutSeconds' | translate }}</p>
+                </div>
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.guestImportFileRetentionHours" [placeholder]="'hotel.ph.default' | translate: { n: defaults.guestImportFileRetentionHours }" />
+                  <p class="g-field__note">{{ 'hotel.note.guestImportFileRetentionHours' | translate }}</p>
+                </div>
+                <!-- Hàng 3: CF-16 · CF-17 -->
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.overbookingLimit" [placeholder]="'hotel.ph.unlimited' | translate" />
+                  <p class="g-field__note">{{ 'hotel.note.overbookingLimit' | translate }}</p>
+                </div>
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.cleaningBufferMinutes" [placeholder]="'hotel.ph.default' | translate: { n: defaults.cleaningBufferMinutes }" />
+                  <p class="g-field__note">{{ 'hotel.note.cleaningBufferMinutes' | translate }}</p>
+                </div>
+                <!-- Hàng 4: CF-27 · CF-29 -->
+                <div class="g-field">
+                  <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.resetHousekeepingOnDayClose" /></div>
+                  <p class="g-field__note">{{ 'hotel.note.resetHousekeepingOnDayClose' | translate }}</p>
+                </div>
+                <div class="g-field">
+                  <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.compensationRequiresComplaint" /></div>
+                  <p class="g-field__note">{{ 'hotel.note.compensationRequiresComplaint' | translate }}</p>
+                </div>
+                <!-- Hàng 5: CF-30 · CF-31 -->
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.reopenDayWithinHours" [placeholder]="'hotel.ph.unlimited' | translate" />
+                  <p class="g-field__note">{{ 'hotel.note.reopenDayWithinHours' | translate }}</p>
+                </div>
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.gateRunTimeoutSeconds" [placeholder]="'hotel.ph.default' | translate: { n: defaults.gateRunTimeoutSeconds }" />
+                  <p class="g-field__note">{{ 'hotel.note.gateRunTimeoutSeconds' | translate }}</p>
+                  <p class="g-field__note">{{ 'hotel.note.gateRunTimeoutSecondsTx' | translate: { n: gateRunWaitSeconds } }}</p>
+                  <p class="g-field__note">{{ 'hotel.note.gateRunTimeoutSecondsRange' | translate }}</p>
+                </div>
+                <!-- Hàng 6: CF-32 · CF-48 -->
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.dataScanMaxDays" [placeholder]="'hotel.ph.default' | translate: { n: defaults.dataScanMaxDays }" />
+                  <p class="g-field__note">{{ 'hotel.note.dataScanMaxDays' | translate }}</p>
+                </div>
+                <div class="g-field">
+                  <ct-field type="number" [options]="controlOptions.checkInUndoWithinMinutes" [placeholder]="'hotel.ph.default' | translate: { n: defaults.checkInUndoWithinMinutes }" />
+                  <p class="g-field__note">{{ 'hotel.note.checkInUndoWithinMinutes' | translate }}</p>
+                </div>
+                <!-- Hàng 7: CF-49 -->
+                <div class="g-field g-col-full">
+                  <ct-field type="textarea" [options]="controlOptions.bookingTerms" [rows]="4" />
+                  <p class="g-field__note">{{ 'hotel.note.bookingTerms' | translate: { n: (form.get('bookingTerms')?.value ?? '').length } }}</p>
+                </div>
+              </div>
+            </div>
+          </ng-template>
+
+          <!-- Phần 6: Kết nối kênh bán — công tắc NGOÀI form Lưu (R-02-01-40): gạt ⇒ M6 hỏi lý do. Hộp Thêm: thẻ KHOÁ, chỉ có dòng tóm tắt (không dựng ô khoá) -->
+          <ng-template [gSection]="sec.channel">
+            @if (!isCreate) {
+              <div class="g-form g-pt-6">
+                <div class="g-form-row">
+                  <div class="g-field g-col-full">
+                    <div class="ct-toggle-field"><ct-field type="toggle" [options]="channelOptions.channelSyncEnabled" /></div>
+                    <p class="g-field__note">{{ 'hotel.note.channel' | translate }}</p>
+                  </div>
+                </div>
+              </div>
+            }
+          </ng-template>
+
+          <!-- Phần 7: Thuế và phí dịch vụ mặc định — chọn trong các mức ĐANG Sử dụng của CHÍNH khách sạn này (R-02-01-45, 46, 47). Hộp Thêm: thẻ KHOÁ (máy chủ đặt 5% / 10%), chỉ có dòng tóm tắt -->
+          <ng-template [gSection]="sec.rates">
+            @if (!isCreate) {
+              <div class="g-form g-pt-6">
+                <div class="g-form-row">
+                  <div class="g-field">
+                    <ct-field type="select" [options]="controlOptions.defaultServiceCharge" [dataSource]="serviceChargeItems" valueField="value" nameField="name" [isNumber]="false" placeholder="hotel.rateNone" />
+                    <p class="g-field__note" [class.g-field__note--warn]="!!serverError('defaultServiceCharge')">{{ serverError('defaultServiceCharge') || (rateNoteKey('charge') | translate) }}</p>
+                  </div>
+                  <div class="g-field">
+                    <ct-field type="select" [options]="controlOptions.defaultTaxRate" [dataSource]="taxRateItems" valueField="value" nameField="name" [isNumber]="false" placeholder="hotel.rateNone" />
+                    <p class="g-field__note" [class.g-field__note--warn]="!!serverError('defaultTaxRate')">{{ serverError('defaultTaxRate') || (rateNoteKey('tax') | translate) }}</p>
+                  </div>
+                </div>
+              </div>
+            }
+          </ng-template>
+
+          <!-- Phần 8: Thiết lập tiếp theo (chỉ hộp Sửa, khách sạn Sử dụng, có ít nhất một màn người dùng được phép mở) — LIÊN KẾT THUẦN tới màn riêng, KHÔNG gọi API (UI-02-01-18).
+               Màn riêng hiển thị dữ liệu của khách sạn gắn với VAI TRÒ đang dùng (R-02-01-6 / A-83) ⇒ câu nhắc chọn vai trò thuộc đơn vị của khách sạn. -->
+          <ng-template [gSection]="sec.next">
+            <div class="g-form g-pt-6">
+              <div class="g-note g-note--info">
+                <mat-icon>info</mat-icon>
+                <div class="g-note__body"><span>{{ 'hotel.next.lead' | translate: { code: nextCode } }}</span></div>
+              </div>
+              <div class="g-cluster">
+                @for (l of nextLinks; track l.path) {
+                  <g-button size="sm" type="outlined" color="neutral" [icon]="l.icon" [ariaLabel]="'hotel.next.open' | translate: { name: (l.labelKey | translate) }" (click)="openNext(l)">{{ l.labelKey | translate }}</g-button>
+                }
+              </div>
+            </div>
+          </ng-template>
+        </g-section-accordion>
+      </form>
+    }
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isCreate ? data.roleKey?.Create : data.roleKey?.Edit" [saveApi]="saveApi" [hideSaveNew]="true"
+                  [saveLabel]="(isCreate ? 'hotel.createSave' : 'hotel.saveClose') | translate" [saveIcon]="isCreate ? 'add' : 'save'"
+                  [closeAction]="footerClose" [jumpToInvalid]="true" [readonly]="loadState !== 'ready'" />

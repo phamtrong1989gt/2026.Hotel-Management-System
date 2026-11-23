@@ -1,0 +1,53 @@
+{
+  "complaint-category": {
+    "title": "Complaint category management",
+    "title-l": "Complaint category list",
+    "modal-create": "Create complaint category",
+    "modal-edit": "Update complaint category",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "codeFormat": "The code may only contain unaccented letters, digits, underscores and hyphens",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} complaint categories",
+    "empty": "There are no complaint categories yet",
+    "emptyHint": "At least one category must be In use before staff can record a complaint",
+    "emptyFiltered": "No complaint category matches the filter.",
+    "emptyAdd": "Add complaint category",
+    "emptyClear": "Clear filter",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected complaint categories",
+    "bulkDeleteMessage": "Delete the selected complaint categories? Categories used by complaints are kept and reported as errors in the per-row result table. This action cannot be undone.",
+    "refTable": {
+      "Complaint": "Complaints"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete complaint category '{{name}}'? This action cannot be undone."
+      },
+      "deactivate": {
+        "title": "Stop using this complaint category?",
+        "summary": "This record is used by {{n}} other records",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "deactivateBulk": {
+        "title": "Stop using the selected complaint categories?",
+        "summary": "The selected categories are used by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the existing complaint categories. This catalog is shared when staff record complaints; until at least one category is In use, no complaint can be recorded.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a category that complaints use to Not in use must be confirmed before saving.\nA category can only be deleted when no complaint uses it; if some still do, switch it to Not in use instead."
+  }
+}

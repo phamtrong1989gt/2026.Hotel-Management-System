@@ -1,0 +1,63 @@
+{
+  "zone": {
+    "title": "Zone management",
+    "title-l": "Zone list",
+    "modal-create": "Create zone",
+    "modal-edit": "Update zone",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "type": "Type",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} zones",
+    "empty": "There are no zones yet",
+    "emptyHint": "At least one zone of type Guest room area (Hotel) is needed before rooms can be created.",
+    "emptyFiltered": "No zone matches the filter.",
+    "emptyAdd": "Add zone",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the zone list",
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected zones",
+    "bulkDeleteMessage": "Delete the selected zones? Zones that still have floors or rooms are kept and reported as errors in the per-row result table. This action cannot be undone.",
+    "refTable": {
+      "Floor": "Floors",
+      "Room": "Rooms"
+    },
+    "note": {
+      "otherType": "A zone of a type other than Hotel will not appear on the room plan",
+      "childActive": "The zone still has {{floors}} floors and {{rooms}} rooms in use, so it cannot be set to Not in use yet. Set those floors and rooms to Not in use first, then come back and turn this switch off."
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete zone '{{code}}'? The zone has no floors or rooms; once deleted, its code and name can be reused."
+      },
+      "deactivate": {
+        "title": "Set the zone to Not in use?",
+        "summary": "The zone is referenced by {{n}} other records (floors and rooms that are not in use)",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "deactivateBulk": {
+        "title": "Set the selected zones to Not in use?",
+        "summary": "The selected zones are referenced by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}{{note}}",
+        "blockedNote": " — will be blocked ({{a}} floors / rooms still in use)",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the zones of the hotel you are working in (guest room area, kitchen, spa, other). Only zones of type Guest room area (Hotel) that are in use appear on the room plan and can be assigned to rooms.\nSearch by code, name, type or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete in bulk.\nA zone that still has floors or rooms in use cannot be set to Not in use; a zone that only has floors or rooms already not in use needs confirmation before saving.\nOnly a zone with no floors or rooms can be deleted; if some remain, set the zone to Not in use instead."
+  }
+}

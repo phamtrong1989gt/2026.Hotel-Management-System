@@ -1,0 +1,52 @@
+{
+  "payment-method": {
+    "title": "Quản lý hình thức thanh toán",
+    "title-l": "Danh sách hình thức thanh toán",
+    "modal-create": "Thêm mới hình thức thanh toán",
+    "modal-edit": "Cập nhật hình thức thanh toán",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "codeFormat": "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} hình thức thanh toán",
+    "empty": "Chưa có hình thức thanh toán",
+    "emptyFiltered": "Không có hình thức thanh toán nào khớp bộ lọc.",
+    "emptyAdd": "Thêm hình thức thanh toán",
+    "emptyClear": "Xóa bộ lọc",
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các hình thức thanh toán đã chọn",
+    "bulkDeleteMessage": "Xóa các hình thức thanh toán đã chọn? Hình thức đang có đơn đặt phòng sử dụng sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "refTable": {
+      "Reservation": "Đơn đặt phòng"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa hình thức thanh toán '{{name}}'? Hành động này không thể hoàn tác."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng hình thức thanh toán?",
+        "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các hình thức thanh toán đã chọn?",
+        "summary": "Các hình thức đã chọn đang được tổng cộng {{n}} bản ghi khác sử dụng:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các hình thức thanh toán đang có (Tiền mặt, Chuyển khoản, Thẻ…). Danh mục này dùng chung cho các đơn đặt phòng; chỉ là nhãn tham khảo, không làm đổi giao dịch.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một hình thức đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xóa được hình thức chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển hình thức sang Ngừng sử dụng."
+  }
+}

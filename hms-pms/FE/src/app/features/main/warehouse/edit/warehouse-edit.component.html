@@ -1,0 +1,26 @@
+<!-- warehouse-edit.component.html — M2 «Hộp thêm / sửa kho» (screens.yaml WarehouseForm: dialog-md, 3 ô < 5 ⇒ MỘT khối kind:form không tiêu đề, ba hàng xếp dọc như hình phác — gate C30 không buộc chia nhóm; M2 đơn giản ⇒ KHÔNG nợ UI/UX).
+     <g-dialog-header> (+ [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + MỘT <section class="g-fg"> (`.g-form-row.g-form-row--1` = 1 cột ⇒ ba ô xếp dọc) + <g-dialog-footer>.
+     Lỗi MÁY CHỦ theo trường KHÔNG cần mat-error / `<p>` tay (Platform 2.33.0): BE gắn `field` ⇒ `g-dialog-footer` đặt khoá `server` lên ô và `ct-textbox` (Mã, Tên) / `ct-slide-toggle` (Trạng thái) tự hiện dưới ô — gồm trùng Mã / Tên, mã dành riêng KHO_CHINH,
+     MAIN_WAREHOUSE_CODE_LOCKED và câu «Kho đang là kho xuất của dịch vụ …» (USED_BY_ACTIVE_SERVICE; nêu ≤ 10 mã dạng chữ — .ts, `usedByActiveServiceResult`).
+     KHO CHÍNH (GAP G3 — `lockedWhen` chưa có trong SLS): ô Mã + công tắc khoá THẬT từ .ts (`disable()` trước khi dựng controlOptions), dải `g-note` nêu lý do ở ĐẦU hộp, nút «Xoá» ẨN (`[roleDelete]` rỗng ⇒ footer không vẽ nút).
+     Nút «Xoá» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
+     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-02-16-6) ⇒ chỉ còn Đóng · Xoá (khi sửa, kho thường) · Lưu & đóng. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="warehouse" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    @if (isMain) {
+      <div class="g-note g-note--info">
+        <mat-icon>info</mat-icon>
+        <div class="g-note__body"><span>{{ 'warehouse.note.main' | translate }}</span></div>
+      </div>
+    }
+    <section class="g-fg">
+      <div class="g-form-row g-form-row--1">
+        <ct-field [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-field [options]="controlOptions.name" prefixIcon="label" />
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isMain ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

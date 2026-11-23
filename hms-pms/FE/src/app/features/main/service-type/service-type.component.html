@@ -1,0 +1,27 @@
+<!-- service-type.component.html — M1 «Danh sách loại dịch vụ» (biến thể có hàng chip trạng thái của list.component.template.html). MỘT lưới, KHÔNG chia đôi (dev chốt 2026-11-22: khung phải «Dịch vụ» thuộc module #15 chưa có; không `.g-split`, không SPLIT-OK).
+     Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền: statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: service-type.chipsLabel · service-type.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs) — KHÔNG ô tìm nhanh riêng (UI-02-09-5). Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
+     Rỗng tách đôi: chưa có dữ liệu «Khách sạn chưa có loại dịch vụ» + CTA «Thêm loại» CHỈ khi có quyền Sửa (kinds/list.md L7) / lọc ra rỗng ⇒ câu riêng + «Xóa bộ lọc».
+     Lỗi tải (g-error-state có nút «Thử lại» do g-table-template vẽ): errorTitle / errorDescription là KHOÁ i18n — dòng mô tả nhắc chọn vai trò thuộc khách sạn khi máy chủ báo HOTEL_NOT_ASSIGNED (câu chính nằm ở toast của interceptor chung, PRD §9.19; xem service-type.component.ts). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="service-type.emptyFiltered" actionLabel="service-type.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="room_service" title="service-type.empty" [actionLabel]="hasRole(roleKey.Edit) ? 'service-type.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'room_service'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="service-type.chipsLabel" ariaKey="service-type.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="service-type.loadError.title" errorDescription="service-type.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

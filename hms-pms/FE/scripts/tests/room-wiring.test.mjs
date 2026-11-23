@@ -1,0 +1,330 @@
+// =============================================================================
+// room-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của màn Phòng: (1) NỐI DÂY giữa component / mẫu HTML và hàm thuần (đọc mã nguồn bằng chuỗi — component cần Angular nên không dựng được ở đây);
+//   (2) quyết định của dev đã chốt mà một lần sửa vô ý dễ phá: KHÔNG xoá hàng loạt / bật lại hàng loạt (decisions #6; «Khoá phòng» của decisions #3 đã GỠ HOÃN ở #12 RoomBlock — phần thêm đó do room-block-wiring.test.mjs canh), CÓ Xuất + Nhập Excel chuẩn (decisions #5), hàng loạt «nhập MỘT giá trị» chỉ ĐÓNG hộp rồi `runBulk` ghi (decisions #14),
+//   hộp B24 Ngừng sử dụng đi qua `createGuardedBulkConfirm` + xem trước cổng TRƯỚC (lessons #5), lệnh Sửa luôn qua `buildEditPayload` với `confirmWarnings` (lessons #13) và chỉ ghi SAU khi M5 cho phép, khu vực ĐỔI ⇒ xoá Tầng (decisions #11 / #18),
+//   ô Mã khoá FAIL-CLOSED theo phản hồi GetById, ba ô chọn dùng `[errorText]`, hai khối con dùng quyền của controller CON và KHOÁ khi Thêm, KHÔNG route riêng cho RoomConnection / RoomAdvancedNote (decisions #1 / #20), khoá `<cột>_find` (lessons #1);
+//   (3) i18n: mọi khoá `room.*` mà mã dùng đều có thật ở vi.json.
+//   Vì sao đọc chuỗi: đây là cách rẻ nhất để nối «hàm thuần đúng» với «màn có gọi hàm đó» — thiếu bước nối (vd bỏ `summaryParams: { gate }` hay gọi `service.edit` trước khi hỏi «Vẫn lưu») thì test hàm thuần vẫn xanh.
+//   Giới hạn nói thẳng: kiểm CHUỖI mã nguồn, KHÔNG dựng component / hộp / gọi BE; hình dạng thật trên trình duyệt: CHƯA KIỂM.
+//   Đột biến thử trên BẢN SAO (không sửa mã thật): đặt `ROOM_WIRING_DIR` (thư mục module) và `ROOM_WIRING_ROUTES` (main.routes.ts) trỏ tới bản sao đã bị phá.
+//   Chạy: `npm run check:unit` (thuộc chuỗi `npm run check`) hoặc `node --test scripts/tests/room-wiring.test.mjs`.
+// =============================================================================
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP } from './_ts-loader.mjs';
+
+const DIR = process.env.ROOM_WIRING_DIR || join(APP, 'features', 'main', 'room');
+const ROUTES_FILE = process.env.ROOM_WIRING_ROUTES || join(APP, 'features', 'main', 'main.routes.ts');
+const readRaw = (...p) => readFileSync(join(DIR, ...p), 'utf8');
+// Bỏ chú thích khối, chú thích dòng `//` và `<!-- -->` để chỉ soi MÃ (chú thích được phép nhắc tên hàm / nút đã bỏ).
+const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
+const read = (...p) => code(readRaw(...p));
+
+const list = read('room.component.ts');
+const listHtml = read('room.component.html');
+const edit = read('edit', 'room-edit.component.ts');
+const editHtml = read('edit', 'room-edit.component.html');
+const range = read('range', 'room-range.component.ts');
+const rangeHtml = read('range', 'room-range.component.html');
+const bulk = read('bulk', 'room-bulk.component.ts');
+const bulkHtml = read('bulk', 'room-bulk.component.html');
+const service = read('room.service.ts');
+const model = read('room.model.ts');
+const util = read('room.util.ts');
+const connService = read('blocks', 'room-connection.service.ts');
+const noteService = read('blocks', 'room-advanced-note.service.ts');
+const connBlock = read('blocks', 'room-connection-block.component.ts');
+const noteBlock = read('blocks', 'room-note-block.component.ts');
+const connBlockHtml = read('blocks', 'room-connection-block.component.html');
+const noteBlockHtml = read('blocks', 'room-note-block.component.html');
+const connPick = read('blocks', 'room-connection-pick.component.ts');
+const notePick = read('blocks', 'room-note-pick.component.ts');
+const routes = readFileSync(ROUTES_FILE, 'utf8');
+
+/** Danh sách khoá lá của một đối tượng i18n lồng nhau (đường dẫn chấm), đã sắp. */
+const leaves = (obj, prefix = '') => Object.entries(obj).flatMap(([k, v]) => (v !== null && typeof v === 'object' ? leaves(v, `${prefix}${k}.`) : [`${prefix}${k}`])).sort();
+const i18n = (lang) => JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8'));
+/** Thân hàm từ `signature` tới dòng đóng `}` thụt lề `indent` đầu tiên. */
+const bodyOf = (text, signature, indent) => new RegExp(`${signature}[\\s\\S]*?\\n${indent}\\}`).exec(text)?.[0] ?? '';
+/** Mọi tệp .ts / .html dưới thư mục module (đường dẫn tương đối). */
+const walk = (dir = DIR) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
+const allCode = walk().filter((f) => /\.(ts|html)$/.test(f)).map((f) => ({ f, text: code(readFileSync(f, 'utf8')) }));
+
+test('B24 Ngừng sử dụng hàng loạt: createGuardedBulkConfirm + countReferencesBatch + summaryParams.gate; xem trước cổng (CheckGate kind Deactivate) CHẠY TRƯỚC hộp; ghi qua track(batchDeactivate); KHÔNG lọc dòng / blockedBy giả', () => {
+  assert.match(list, /createGuardedBulkConfirm\(\)/);
+  assert.match(list, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)/);
+  assert.match(list, /i18nPrefix: 'room\.confirm\.deactivateBulk'/);
+  assert.match(list, /summaryParams: \{ gate: gateText \}/);
+  assert.match(list, /proceed: \(track\) => this\.runBulk\(label, ids, \(rows\) => track\(this\.service\.batchDeactivate\(rows\)\)\)/);
+  assert.match(list, /this\.service\.checkGate\(ids, ROOM_GATE_KIND\.Deactivate\)/);
+  const body = bodyOf(list, 'async bulkDeactivate\\(\\)', '  ');
+  assert.ok(body.indexOf('previewGate(') > 0 && body.indexOf('previewGate(') < body.indexOf('this.deactivate.run('), 'cổng phải được xem trước TRƯỚC khi hỏi B24');
+  assert.match(body, /if \(gate === null\) return;/, 'không đọc được cổng ⇒ KHÔNG ghi (fail-closed)');
+  assert.ok(!/blockedBy/.test(list), 'Room không có activeCount ⇒ không blockedBy');
+});
+
+test('decisions #6: KHÔNG xoá hàng loạt, KHÔNG bật lại hàng loạt — màn / service / hộp không nhắc nút / hàm / endpoint nào của chúng («Khoá phòng» đã thêm ở #12, xem room-block-wiring.test.mjs)', () => {
+  for (const [name, text] of [['room.component.ts', list], ['room.service.ts', service], ['room-edit.component.ts', edit], ['room-bulk.component.ts', bulk], ['room.component.html', listHtml]]) {
+    assert.ok(!/deleteBulk|bulkDelete|batchDelete|BatchDelete|bulkActivate|batchActivate|BatchActivate/i.test(text), `${name} nhắc xoá / bật lại hàng loạt`);
+  }
+  assert.ok(!/deleteRow\(/.test(list), 'không nút xoá ở dòng — Xoá MỘT phòng nằm ở footer hộp Sửa');
+  assert.match(list, /get rowActions\(\) \{\s*return \[\s*editRow\([^)]*\)[^\]]*this\.historyRowAction,\s*\];/);
+});
+
+test('Menu «Hành động (N)»: Xuất đã chọn · Đổi loại phòng · Gán ghi chú · Ngừng sử dụng (phá huỷ đặt CUỐI), quyền Edit / Export theo hành động', () => {
+  const body = bodyOf(list, 'get bulkActions\\(\\)', '  ');
+  const at = (needle) => body.indexOf(needle);
+  const order = ['exportSelectedBulk(', 'this.bulkChangeType()', 'this.bulkAssignNote()', 'this.bulkDeactivate()'].map(at);
+  assert.ok(order.every((i) => i >= 0), `thiếu mục: ${JSON.stringify(order)}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự mục sai (Ngừng sử dụng phải CUỐI)');
+  assert.match(body, /exportSelectedBulk\(\(\) => this\.exportSelected\(\), this\.roleKey\.Export\)/);
+  assert.equal((body.match(/\{ role: this\.roleKey\.Edit \}/g) ?? []).length, 3);
+});
+
+test('decisions #5: Xuất Excel + Nhập Excel CHUẨN — exportBtn(exportExcel, Export) · importBtn(openImportDialog maxRows 1000, Edit); service KHÔNG tự viết exportRequest / importExcel (dùng của lớp nền)', () => {
+  assert.match(list, /exportBtn\(\(\) => this\.exportExcel\(\), this\.roleKey\.Export\)/);
+  assert.match(list, /importBtn\(\(\) => this\.openImportDialog\(\{ maxRows: 1000 \}\), this\.roleKey\.Edit\)/);
+  assert.ok(!/exportRequest|importExcel|importTemplate|runExport/.test(service + edit + list), 'dùng exportRequest / importTemplate / importExcel CỦA lớp nền, không viết lại');
+});
+
+test('Cột M1 theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Mã → Khu vực → Tầng → Loại phòng → Thứ tự → Buồng phòng → Trạng thái → Ngày tạo → Ngày sửa → thao tác; Thứ tự chỉ để sắp (không find, không order: true)', () => {
+  const at = (needle) => list.indexOf(needle);
+  const order = ['colSelect()', 'colStt()', "col('code'", "col('zoneName'", "col('floorName'", "col('roomTypeName'", "col('order'", "col('housekeepingStatus'", "col('status'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
+  assert.ok(order.every((i) => i >= 0), `thiếu cột: ${JSON.stringify(order)}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
+  const orderCol = /col\('order', \{[^}]*\}\)/.exec(list)?.[0] ?? '';
+  assert.ok(orderCol && !/find:|order: true/.test(orderCol), 'cột Thứ tự không có ô tìm và KHÔNG order: true (sẽ ghi đè thứ tự hai khoá của BE)');
+  assert.match(list, /col\('status', \{[^}]*cellStatus\('active'\)[^}]*findBool\(\)/);
+  assert.match(list, /col\('housekeepingStatus', \{[^}]*sortable: false[^}]*cellCategory\('housekeepingStatuses'/);
+  assert.match(list, /initStatusChips\(\{ param: 'status', boolParam: true, multi: false \}/);
+  assert.match(list, /protected override get defaultPageSize\(\): number \{ return ROOM_PAGE_SIZE; \}/);
+  assert.match(model, /export const ROOM_PAGE_SIZE = 50;/);
+});
+
+test('Ba ô lọc Khu vực / Tầng / Loại phòng: chọn MỘT qua API, đúng tham số zoneId / floorId / roomTypeId, TẮT nút sắp (BE chỉ sắp theo ZoneId… — bấm sắp sẽ rơi im về mặc định)', () => {
+  assert.match(list, /col\('zoneName', \{[^}]*sortable: false[^}]*find: findSelectApi\(ROOM_ZONE_FILTER_API, \{ param: 'zoneId' \}\)/);
+  assert.match(list, /col\('floorName', \{[^}]*sortable: false[^}]*find: findSelectApi\(floorFilterApi\(null\), \{ param: 'floorId' \}\)/);
+  assert.match(list, /col\('roomTypeName', \{[^}]*sortable: false[^}]*find: findSelectApi\(ROOM_TYPE_FILTER_API, \{ param: 'roomTypeId' \}\)/);
+  assert.match(model, /ROOM_ZONE_FILTER_API = 'api\/main\/Room\/SearchZones'/);
+  assert.match(model, /ROOM_FLOOR_FILTER_API = 'api\/main\/Room\/SearchFloors'/);
+  assert.match(model, /ROOM_TYPE_FILTER_API = 'api\/main\/Room\/SearchRoomTypes'/);
+});
+
+test('Ô lọc Tầng dựng lại theo khu vực đang lọc: search() và setDefaultFind() đều gọi syncFloorFilter; hàm đó dùng floorFilterApi + bỏ floorId cũ + updateTableColumns', () => {
+  assert.match(bodyOf(list, 'override search\\(\\)', '  '), /this\.syncFloorFilter\(\);\s*super\.search\(\);/, 'dựng lại ô lọc TRƯỚC khi tải');
+  assert.match(bodyOf(list, 'override setDefaultFind\\(\\)', '  '), /super\.setDefaultFind\(\);\s*this\.syncFloorFilter\(\);/);
+  const body = bodyOf(list, 'private syncFloorFilter\\(\\)', '  ');
+  assert.match(body, /zoneIdFromFilter\(this\.params\['zoneId'\]\)/);
+  assert.match(body, /delete this\.params\['floorId'\]/);
+  assert.match(body, /findSelectApi\(floorFilterApi\(zone\), \{ param: 'floorId' \}\)/);
+  assert.match(body, /this\.updateTableColumns\(\)/);
+  assert.match(util, /\?zoneId=\$\{zoneId\}/);
+});
+
+test('lessons #1: mẫu HTML của lưới KHÔNG tự dựng ô lọc theo `col.key ===` (khoá lọc của lõi là `<cột>_find`); nếu có `#findTpl` thì chỉ so khoá có hậu tố', () => {
+  for (const { f, text } of allCode.filter((x) => x.f.endsWith('.html'))) {
+    for (const m of text.matchAll(/col\.key\s*===\s*'([^']+)'/g)) assert.match(m[1], /_find$/, `${f}: so khoá trần '${m[1]}'`);
+  }
+  assert.ok(!/#findTpl/.test(listHtml));
+  assert.match(listHtml, /<g-table-template \[host\]="this"[^>]*\(rowDblClick\)="openEditDialogLocal\(\$event\)"/);
+});
+
+test('Nút trang: Thêm phòng · Tạo theo dải · Xuất · Nhập · Lịch sử; Thêm / Tạo theo dải ẨN khi chưa có khu vực Hotel (noActiveZone === true); kiểm khu vực bằng SearchZones khi lưới rỗng + chưa lọc', () => {
+  const body = bodyOf(list, 'get pageActions\\(\\)', '  ');
+  assert.match(body, /addBtn\(\(\) => this\.openEditDialogLocal\(null\), this\.roleKey\.Edit\)[^\n]*show: this\.noActiveZone !== true/);
+  assert.match(body, /pageBtn\('view_list', this\.translate\.instant\('room\.range\.open'\), \(\) => this\.openRangeDialog\(\), \{ role: this\.roleKey\.Edit, out: true, show: this\.noActiveZone !== true \}\)/);
+  assert.match(body, /this\.historyPageAction,\s*\.\.\.this\.basePageActions,\s*this\.baseHelpAction/);
+  assert.match(list, /this\.service\.searchZones\(''\)/);
+  assert.match(list, /if \(this\.listData\.length > 0 \|\| this\.hasActiveFilter \|\| !this\.hasRole\(this\.roleKey\.Index\)\) return;/);
+  assert.match(listHtml, /noActiveZone === false \? 'room\.emptyAdd' : ''/);
+});
+
+test('Mở hộp: Thêm = dialog-lg (kèm prefillRoomTypeId từ bộ lọc), Sửa = dialog-xl (còn hai khối con); Tạo theo dải = dialog-xl; hàng loạt = dialog-lg qua openEditDialogAny', () => {
+  assert.match(list, /super\.openEditDialog\(RoomEditComponent, data, data \? 'dialog-xl' : 'dialog-lg', undefined, data \? undefined : \{ prefillRoomTypeId: zoneIdFromFilter\(this\.params\['roomTypeId'\]\) \}\)/);
+  assert.match(list, /super\.openEditDialog\(RoomRangeComponent, null, 'dialog-xl'\)/);
+  assert.equal((list.match(/this\.openEditDialogAny\(RoomBulkComponent, null, 'dialog-lg'/g) ?? []).length, 2);
+});
+
+test('decisions #14 hàng loạt «nhập MỘT giá trị»: màn gọi runBulk với batchChangeRoomType / batchAssignNote SAU khi hộp đóng kèm giá trị; HỘP không gọi API ghi nào', () => {
+  assert.match(bodyOf(list, '\\n  bulkChangeType\\(\\) \\{', '  '), /if \(res\?\.roomTypeId\) this\.runBulk\(label, ids, \(rows\) => this\.service\.batchChangeRoomType\(rows, res\.roomTypeId!\)\)/);
+  assert.match(bodyOf(list, '\\n  bulkAssignNote\\(\\) \\{', '  '), /if \(res\?\.advancedNoteId\) this\.runBulk\(label, ids, \(rows\) => this\.service\.batchAssignNote\(rows, res\.advancedNoteId!\)\)/);
+  assert.ok(!/batch(ChangeRoomType|AssignNote|Deactivate)|createRange|\.create\(|\.edit\(/.test(bulk), 'hộp M4a / M4b không được ghi gì — chỉ đóng kèm giá trị');
+  assert.match(bulk, /this\.service\.checkGate\(this\.data\.roomIds, ROOM_GATE_KIND\.ChangeRoomType\)/);
+  assert.match(bodyOf(bulk, 'get canConfirm\\(\\)', '  '), /this\.gateState === 'ready'[\s\S]*this\.summary\.valid \+ this\.summary\.warning > 0[\s\S]*this\.summary\.warning === 0 \|\| this\.form\.get\('ack'\)\?\.value === true/, 'khoá nút chạy khi cổng chưa đọc được / mọi phòng Chặn / chưa tích «đã đọc cảnh báo»');
+  assert.match(bulk, /this\.close\(this\.isChangeType \? \{ roomTypeId:/);
+  assert.match(bulkHtml, /\(click\)="confirm\(\)"/);
+  assert.ok(!/<g-dialog-footer/.test(bulkHtml), 'hộp không «Lưu» — footer lưu sẽ toast sai nghĩa');
+});
+
+test('lessons #13 / R-02-05-11: Sửa LUÔN dựng thân bằng buildEditPayload(raw, confirmWarnings); Thêm bằng buildCreatePayload; confirmWarnings chỉ = true SAU khi người dùng bấm «Vẫn lưu»; Chặn / Huỷ ⇒ KHÔNG gọi service.edit', () => {
+  assert.match(edit, /firstValueFrom\(this\.service\.create\(buildCreatePayload\(this\.form\.getRawValue\(\)\)\)\)/);
+  const body = bodyOf(edit, 'private async saveEdit\\(\\)', '  ');
+  assert.match(body, /let confirmWarnings = false;/);
+  assert.match(body, /return firstValueFrom\(this\.service\.edit\(buildEditPayload\(raw, confirmWarnings\)\)\);/);
+  const iBlock = body.indexOf("mode === 'block'");
+  const iAsk = body.indexOf('askStillSave(');
+  const iTrue = body.indexOf('confirmWarnings = true');
+  const iEdit = body.indexOf('this.service.edit(');
+  assert.ok(iBlock > 0 && iBlock < iEdit, 'Chặn phải được xử lý TRƯỚC khi ghi');
+  assert.match(body, /if \(mode === 'block'\) \{ await this\.showBlocked\(preview\.gate\); return null; \}/);
+  assert.match(body, /if \(!\(await this\.askStillSave\(preview\.gate, preview\.refs\)\)\) return null;/);
+  assert.ok(iAsk > 0 && iTrue > iAsk && iTrue < iEdit, 'confirmWarnings = true CHỈ sau khi hỏi «Vẫn lưu»');
+  assert.match(body, /if \('failed' in preview\) return this\.errorResult\(preview\.failed\);/, 'không đọc được cổng / không đếm được ⇒ KHÔNG ghi (fail-closed)');
+  assert.match(body, /gateKindsOf\(this\.data\?\.dto, raw\)/);
+  assert.match(body, /saveConfirmMode\(preview\.gate, deactivating, preview\.refTotal\)/);
+  const preview = bodyOf(edit, 'private async previewChange\\(', '  ');
+  assert.match(preview, /this\.service\.checkGate\(\[this\.recordId\], kind\)/);
+  assert.match(preview, /if \(deactivating\) \{[\s\S]*this\.service\.countReferences\(this\.recordId\)/, 'đếm tham chiếu CHỈ khi tắt Trạng thái (R-02-05-15)');
+  assert.match(preview, /mergeGateItems\(lists\)/);
+  assert.match(util, /confirmWarnings: confirmWarnings === true,/);
+  assert.match(model, /export class RoomCommand[\s\S]*confirmWarnings\?: boolean;/);
+});
+
+test('M5 «Vẫn lưu» / Chặn: hộp Chặn CHỈ có nút Đóng (hideCancel); hộp «Vẫn lưu» dùng countConfirmDialogConfig và nhãn i18n room.confirm.save.*', () => {
+  assert.match(bodyOf(edit, 'private async showBlocked\\(', '  '), /hideCancel: true/);
+  const ask = bodyOf(edit, 'private async askStillSave\\(', '  ');
+  assert.match(ask, /\.\.\.countConfirmDialogConfig\(\)/);
+  assert.match(ask, /'room\.confirm\.save\.ok'/);
+  assert.match(ask, /'room\.confirm\.save\.cancel'/);
+  assert.match(ask, /\) === true;|=== true;/, 'chỉ true khi bấm «Vẫn lưu»');
+});
+
+test('decisions #11 / #18: ba ô chọn dùng ct-select-for-api + [errorText]; Tầng dùng floorApiUrl (kèm ?zoneId=); đổi Khu vực ⇒ floorAfterZoneChange xoá Tầng + nạp lại danh sách; KHÔNG dependsOn', () => {
+  for (const name of ['zoneError', 'floorError', 'roomTypeError']) assert.ok(editHtml.includes(`[errorText]="${name}"`), `thiếu [errorText]="${name}"`);
+  assert.equal((editHtml.match(/<ct-select-for-api/g) ?? []).length, 3);
+  assert.match(editHtml, /\[dataSource\]="floorApiUrl"/);
+  assert.ok(!/dependsOn|type="select-api"/.test(editHtml + rangeHtml), 'ct-field select-api không nối errorText; dependsOn chỉ cho select / multi-select');
+  const zone = bodyOf(edit, 'onZonePicked\\(value: unknown\\): void', '  ');
+  assert.match(zone, /floorAfterZoneChange\(zone\.value, next, floor\.value\)/);
+  assert.match(zone, /this\.zoneId\$\.next\(next\)/);
+  assert.match(service, /floorSearchUrl\(zoneId: number \| null\): string \{\s*return zoneId \? `\$\{this\.url\}\/SearchFloors\?zoneId=\$\{zoneId\}`/);
+  assert.match(bodyOf(range, 'onZonePicked\\(value: unknown\\): void', '  '), /floorAfterZoneChange\(zone\.value, next, floor\.value\)/);
+});
+
+test('R-02-05-8 Thứ tự điền sẵn: hộp THÊM gọi GetNextOrder theo TẦNG (switchMap) + canApplyNextOrder (dirty); hộp SỬA KHÔNG gọi', () => {
+  assert.match(edit, /switchMap\(\(floorId\) => this\.service\.getNextOrder\(floorId\)/);
+  assert.match(edit, /canApplyNextOrder\(\{ requestedFloorId: floorId, currentFloorId: this\.form\.get\('floorId'\)\?\.value, orderTouchedByUser: ctrl\.dirty \}\)/);
+  assert.match(edit, /if \(this\.isCreate && id !== null\) this\.nextOrderRequest\$\.next\(id\);/);
+  assert.match(edit, /if \(this\.isCreate\) this\.initCreateMode\(\);/);
+});
+
+test('R-02-05-13 ô Mã: Sửa KHOÁ ngay khi mở (trước initFormWithDto), mở khoá CHỈ khi PHẢN HỒI GetById thành công và referenceCount === 0; đọc từ phản hồi, KHÔNG từ dòng lưới', () => {
+  const init = bodyOf(edit, 'ngOnInit\\(\\)', '  ');
+  assert.ok(init.indexOf("this.form.get('code')?.disable({ emitEvent: false })") >= 0 && init.indexOf("this.form.get('code')?.disable") < init.indexOf('this.initFormWithDto('), 'khoá TRƯỚC khi dựng controlOptions');
+  const after = bodyOf(edit, 'private afterLoaded\\(rs: unknown\\): void', '  ');
+  assert.match(after, /this\.responseAdapter\.mutation\(rs\)\.ok \? this\.responseAdapter\.payload<RoomDTO \| null>\(rs\) : null/);
+  assert.match(after, /if \(count === 0\) code\?\.enable\(\{ emitEvent: false \}\);/);
+  assert.match(after, /this\.updateControlOptionsValueByName\('code'\)/);
+  assert.ok(!/this\.data\?*\.dto\??\.referenceCount/.test(after), 'KHÔNG đọc referenceCount của dòng lưới (mặc định 0 ⇒ mở khoá nhầm)');
+  assert.match(editHtml, /\[note\]="codeNote"/);
+});
+
+test('M2a Xoá: footer chuẩn + [beforeDelete]="checkDelete" (deleteGate đếm CountReferences) + confirmMessage; Thêm mới ⇒ chặn (chưa có Id); lưu xong đóng hộp, nhảy tới ô lỗi', () => {
+  assert.match(editHtml, /<g-dialog-footer [^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[saveApi\]="saveApi"[^>]*\[hideSaveNew\]="true" \[jumpToInvalid\]="true"/);
+  assert.match(editHtml, /\[roleDelete\]="data\.roleKey\.Delete" \[roleEdit\]="data\.roleKey\.Edit"/);
+  assert.match(edit, /this\.refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'room\.deleteBlocked' \}\)/);
+  assert.match(edit, /if \(!id\) return \{ ok: false \};/);
+  assert.match(edit, /beforeFocusInvalid\(\): void \{\s*this\.cdr\.detectChanges\(\);/);
+  assert.match(editHtml, /<g-dialog-header [^>]*\[actions\]="dialogHeaderActions"[^>]*\[roleCheck\]="hasRole\.bind\(this\)"/);
+});
+
+test('decisions #1 / #20 hai khối con: có mặt trong hộp Sửa, KHOÁ thật khi Thêm, quyền theo controller CON (không roleKey của Room), service riêng, KHÔNG route / menu riêng', () => {
+  assert.match(editHtml, /<app-room-connection-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="isCreate"[^>]*\[canView\]="hasRole\(connectionKeys\.Index\)" \[canAdd\]="hasRole\(connectionKeys\.Edit\)" \[canRemove\]="hasRole\(connectionKeys\.Delete\)"/);
+  assert.match(editHtml, /<app-room-note-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="isCreate"[^>]*\[canView\]="hasRole\(noteKeys\.Index\)" \[canAdd\]="hasRole\(noteKeys\.Edit\)" \[canRemove\]="hasRole\(noteKeys\.Delete\)"/);
+  assert.match(edit, /childRoleKeys\(src, 'RoomConnection'\)[\s\S]*childRoleKeys\(src, 'RoomAdvancedNote'\)/);
+  assert.ok(!/\bRoomService\b/.test(connBlock + noteBlock + connPick + notePick), 'khối con gọi service của controller CON');
+  assert.match(connBlock, /providers: \[RoomConnectionService\]/);
+  assert.match(noteBlock, /providers: \[RoomAdvancedNoteService\]/);
+  assert.match(connService, /\/api\/main\/RoomConnection/);
+  assert.match(noteService, /\/api\/main\/RoomAdvancedNote/);
+  assert.match(connService, /removePair\(roomId: number, otherRoomId: number\)[\s\S]*http\.delete[\s\S]*`\$\{this\.url\}\/Delete\/\$\{roomId\}\/\$\{otherRoomId\}`/);
+  assert.match(noteService, /removeNote\(roomId: number, advancedNoteId: number\)[\s\S]*http\.delete[\s\S]*`\$\{this\.url\}\/Delete\/\$\{roomId\}\/\$\{advancedNoteId\}`/);
+  for (const block of [connBlock, noteBlock]) assert.match(block, /const active = this\.canView\(\) && !this\.disabled\(\) && id !== null;/, 'khối khoá / thiếu quyền ⇒ không gọi mạng');
+  for (const html of [connBlockHtml, noteBlockHtml]) {
+    assert.match(html, /@if \(canView\(\)\)/);
+    assert.match(html, /\[disabled\]="disabled\(\) \|\| busy\(\)"/, 'nút Thêm khoá thật khi đang Thêm phòng');
+    assert.match(html, /@if \(canRemove\(\)\)/);
+    assert.match(html, /<g-simple-table /);
+  }
+  assert.ok(!/path: '(room-connection|room-advanced-note|roomconnection|roomadvancednote)'/i.test(routes), 'hai khối con KHÔNG có route riêng');
+  assert.equal((routes.match(/path: 'room',/g) ?? []).length, 1);
+  assert.match(routes, /path: 'room',[\s\S]*?loadComponent: \(\) => import\('\.\/room\/room\.component'\)\.then\(c => c\.RoomComponent\),\s*data: \{ breadcrumb: '' \}/);
+});
+
+test('Hộp con: xác nhận gỡ (M7 / M10) bằng ConfirmationDialogComponent trước khi gọi API; Thêm / Gắn dùng quyền Edit của controller con (data.roleKey = khoá con); lỗi trường hiện dưới ô qua [errorText]', () => {
+  for (const [block, remove] of [[connBlock, 'removePair'], [noteBlock, 'removeNote']]) {
+    const body = bodyOf(block, 'async remove\\(row', '  ');
+    assert.ok(body.indexOf('ConfirmationDialogComponent') > 0 && body.indexOf('ConfirmationDialogComponent') < body.indexOf(`this.service.${remove}(`), 'hỏi xác nhận TRƯỚC khi gỡ');
+    assert.match(body, /if \(ok !== true\) return;/);
+  }
+  assert.match(connBlock, /data: \{ roomId: id, roomCode: this\.roomCode\(\), roleKey: keys,/);
+  assert.match(noteBlock, /data: \{ roomId: id, roomCode: this\.roomCode\(\), roleKey: keys,/);
+  assert.match(connPick, /this\.service\.create\(buildConnectionPayload\(this\.data\.roomId, this\.form\.get\('connectedRoomId'\)\?\.value\)\)/);
+  assert.match(notePick, /this\.service\.create\(buildNotePayload\(this\.data\.roomId, this\.form\.get\('advancedNoteId'\)\?\.value\)\)/);
+  for (const pick of [connPick, notePick]) assert.match(pick, /\[Validators\.required\]/);
+  assert.match(readRaw('blocks', 'room-connection-pick.component.html'), /\[roleEdit\]="data\.roleKey\.Edit"[\s\S]*\[errorText\]="fieldError"|\[errorText\]="fieldError"[\s\S]*\[roleEdit\]="data\.roleKey\.Edit"/);
+});
+
+test('M3 Tạo theo dải: Xem trước (PreviewRange, không ghi) rồi Tạo (CreateRange) — «Xem trước» khoá theo form + isRangePayloadValid, «Tạo» CHỈ khi máy chủ cho (canCreate === true, còn dòng Hợp lệ); phân trang 100; KHÔNG mat-stepper', () => {
+  assert.match(bodyOf(range, 'get canPreview\\(\\): boolean', '  '), /this\.form\.valid && isRangePayloadValid\(this\.payload\(\)\) && !this\.busy/);
+  assert.match(bodyOf(range, 'get canCreate\\(\\): boolean', '  '), /this\.step === 'preview' && this\.result\?\.canCreate === true && \(this\.counts\[ROOM_RANGE_RESULT\.Valid\] \?\? 0\) > 0 && !this\.busy/);
+  assert.match(bodyOf(range, 'async preview\\(\\): Promise<void>', '  '), /this\.service\.previewRange\(this\.payload\(\)\)/);
+  assert.match(bodyOf(range, 'async create\\(\\): Promise<void>', '  '), /if \(!this\.canCreate\) return;[\s\S]*this\.service\.createRange\(this\.payload\(\)\)/);
+  assert.ok(!/createRange/.test(bodyOf(range, 'async preview\\(\\): Promise<void>', '  ')), 'Xem trước KHÔNG được ghi');
+  assert.match(range, /readonly pageSize = ROOM_RANGE_PAGE_SIZE;/);
+  assert.match(model, /ROOM_RANGE_PAGE_SIZE = 100;/);
+  assert.match(rangeHtml, /\[disabled\]="!canPreview"[\s\S]*\[disabled\]="!canCreate"/);
+  assert.ok(!/mat-stepper/.test(rangeHtml + range));
+  assert.match(range, /placeServerFieldError\(this\.form, m\.field, m\.message\)/);
+  assert.match(range, /step: \[1,[\s\S]*digits: \[1,/, 'Bước nhảy và Số chữ số mặc định 1');
+});
+
+test('Service: đủ endpoint của api.yaml, KHÔNG HotelId (A-83), KHÔNG RAW_ERROR; lệnh GHI (CreateRange · Batch*) qua mutation pipe, lệnh ĐỌC (Count · CheckGate · PreviewRange · CountReferences*) qua pipe mặc định', () => {
+  for (const ep of ['/Count', '/GetNextOrder', '/SearchZones', '/SearchFloors', '/SearchRoomTypes', '/SearchAdvancedNotes', '/CountReferences', '/CountReferencesBatch', '/CheckGate', '/PreviewRange', '/CreateRange', '/BatchChangeRoomType', '/BatchAssignNote', '/BatchDeactivate']) {
+    assert.ok(service.includes(ep), `thiếu endpoint ${ep}`);
+  }
+  assert.ok(!/hotelId|HotelId|RAW_ERROR/.test(service + util + edit + list), 'khách sạn do máy chủ suy từ vai trò; 403 do interceptor');
+  assert.match(service, /createRange\([^)]*\)[^{]*\{\s*return this\.applyMutationPipe\(/);
+  for (const read of ['checkGate', 'previewRange', 'countReferences', 'countReferencesBatch', 'count']) assert.match(bodyOf(service, `  ${read}\\(`, '  '), /this\.applyDefaultPipe\(/, `${read} là lệnh ĐỌC`);
+  assert.match(service, /batchChangeRoomType\([^)]*\)[^{]*\{\s*return this\.batchAction\('\/BatchChangeRoomType', buildChangeTypeBody\(ids, roomTypeId\)\)/);
+  assert.match(service, /batchAssignNote\([^)]*\)[^{]*\{\s*return this\.batchAction\('\/BatchAssignNote', buildAssignNoteBody\(ids, advancedNoteId\)\)/);
+  assert.match(service, /batchDeactivate\([^)]*\)[^{]*\{\s*return this\.batchAction\('\/BatchDeactivate', \{ selectedIds: ids, note \}\)/);
+  assert.match(connService, /api\/main\/RoomConnection/);
+});
+
+test('Quyền fail-closed của màn Room: Index · Edit · Delete · Export nhận khoá giả khi controller đã khai mà thiếu hành động; chip cùng quyền Index', () => {
+  assert.match(list, /for \(const a of \['Index', 'Edit', 'Delete', 'Export'\]\) this\.roleKey\[a\] \?\?= `__no-role-\$\{a\}__`;/);
+  assert.match(listHtml, /@if \(hasRole\(roleKey\.Index\)\) \{\s*<g-status-chips/);
+  assert.match(list, /override moduleName = 'Room';/);
+});
+
+test('Luật khung ở HTML: không control / bảng thô (mat-form-field · mat-checkbox · mat-button · <table · mat-error · mat-stepper), mọi nút là g-button, bảng nhỏ là g-simple-table, KHÔNG SCSS riêng', () => {
+  for (const { f, text } of allCode.filter((x) => x.f.endsWith('.html'))) {
+    assert.ok(!/<table|mat-form-field|mat-checkbox|mat-radio|<button|mat-button|mat-raised|<mat-error|mat-stepper|mat-select/.test(text), `${f}: dùng control / bảng thô`);
+  }
+  const styles = walk().filter((f) => /\.s?css$/.test(f));
+  assert.deepEqual(styles, [], 'màn hoãn UI/UX KHÔNG có CSS riêng');
+  assert.ok(!allCode.some(({ f, text }) => f.endsWith('.ts') && /styleUrl|styles:|ChangeDetectionStrategy\.Default/.test(text)));
+});
+
+test('i18n: mọi khoá `room.*` viết nguyên chữ trong mã (ts + html) đều có ở vi.json VÀ en.json; vi / en cùng bộ khoá lá', () => {
+  const vi = i18n('vi');
+  const en = i18n('en');
+  assert.deepEqual(leaves(vi), leaves(en));
+  const used = new Set();
+  for (const { text } of allCode) for (const m of text.matchAll(/['"`](room\.[A-Za-z0-9_.-]+)['"`]/g)) if (!m[1].endsWith('.')) used.add(m[1]);
+  assert.ok(used.size > 60, `đọc được ${used.size} khoá — quá ít, regex có thể hỏng`);
+  // Tiền tố hộp xác nhận lõi (`i18nPrefix`) là NHÓM khoá (title · summary · line · ok · cancel) chứ không phải chữ — kiểm riêng ở room.util.test.mjs (countConfirmI18nKeys).
+  const prefixes = new Set([...list.matchAll(/i18nPrefix: '(room\.[A-Za-z0-9_.]+)'/g)].map((m) => m[1]));
+  assert.ok(prefixes.has('room.confirm.deactivateBulk'));
+  for (const key of used) {
+    for (const [lang, bundle] of [['vi', vi], ['en', en]]) {
+      const v = key.split('.').slice(1).reduce((node, part) => node?.[part], bundle.room);
+      if (prefixes.has(key)) assert.ok(v && typeof v === 'object', `tiền tố ${key} phải là nhóm khoá (${lang})`);
+      else assert.ok(typeof v === 'string' && v.length > 0, `thiếu khoá ${key} (${lang})`);
+    }
+  }
+});

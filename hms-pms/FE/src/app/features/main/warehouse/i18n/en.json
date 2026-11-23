@@ -1,0 +1,68 @@
+{
+  "warehouse": {
+    "title": "Warehouse management",
+    "title-l": "Warehouse list",
+    "modal-create": "Create warehouse",
+    "modal-edit": "Update warehouse",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "isActive": "Status",
+    "isActive-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "mainPill": "Default warehouse",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} warehouses",
+    "empty": "No warehouses yet",
+    "emptyFiltered": "No warehouse matches the filter.",
+    "emptyAdd": "Add warehouse",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the warehouse list",
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "deleteBlocked": "Cannot delete: {{n}} other records use it",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected warehouses",
+    "bulkDeleteMessage": "Delete the selected warehouses? The main warehouse and warehouses still referenced by services, transactions, stock movements, stock counts or transfers are kept and reported in the per-row result table. This action cannot be undone.",
+    "refTable": {
+      "Service": "Services",
+      "TransactionItem": "Transactions",
+      "StockMovement": "Stock movements",
+      "StockCount": "Stock counts",
+      "StockTransfer": "Transfers"
+    },
+    "note": {
+      "main": "The main warehouse is the default warehouse: its code cannot change, it cannot be set out of use and it cannot be deleted",
+      "andMore": "and {{n}} more services",
+      "usedByActiveService": "This warehouse is the issuing warehouse of service {{codes}}{{more}}; change the warehouse of those services first",
+      "usedByActiveServiceCount": "This warehouse is the issuing warehouse of {{n}} services in use; change the warehouse of those services first"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete warehouse '{{code}}'? It has no services, transactions, stock movements, stock counts or transfers; once deleted, its code and name can be reused."
+      },
+      "deactivate": {
+        "title": "Set warehouse '{{name}}' out of use?",
+        "summary": "{{n}} other records reference this warehouse. Once it is out of use it disappears from warehouse pickers when creating new records; existing data stays as it is.\nMove all stock out of this warehouse to another one in MOD-12 first; if stock remains it can still be moved out after the warehouse is out of use.\nRecords per table:",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "deactivateBulk": {
+        "title": "Set {{n}} selected warehouses out of use?",
+        "summary": "The selected warehouses are referenced by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}{{mainNote}}",
+        "blockedNote": "— will be blocked ({{n}} services in use still issue from it)",
+        "mainNote": " — will be blocked (the main warehouse is the default and cannot be set out of use)",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add and edit the warehouses of the hotel you are working in (main warehouse, bar warehouse, floor warehouses…). The default issuing warehouse of services linked to a product is the main warehouse.\nSearch by code, name or status right in the column header; double-click a row to edit it. Select rows on the page to set them in use, set them out of use or delete them in bulk.\nThe main warehouse is the default: its code cannot change, it cannot be set out of use and it cannot be deleted. A warehouse that is the issuing warehouse of a service in use cannot be set out of use; a warehouse still referenced by services, transactions, stock movements, stock counts or transfers needs confirmation before it is set out of use.\nOnly a warehouse with no referencing records can be deleted; if it has any, set it out of use instead."
+  }
+}

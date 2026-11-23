@@ -1,0 +1,103 @@
+// dialogs/room-block-dialog.base.ts — lớp nền TRỪU TƯỢNG (không decorator, như base lõi — fe-patterns §B18) của ba hộp có ô ngày: M2 Khoá phòng · M3 Gia hạn · B6 Khoá hàng loạt.
+// Gom phần CHUNG: nạp NGÀY HỆ THỐNG của khách sạn (GetSystemDate — R-02-06-4: KHÔNG dùng đồng hồ máy) với ba trạng thái loading / ready / failed + «Thử lại»; ngày NHỎ NHẤT chọn được cho ô ngày; đồng bộ ô «Ngày cuối dự kiến»
+// theo Loại (OutOfOrder: bắt buộc · OutOfService: khoá thật + trống — R-02-06-5). Chưa có ngày hệ thống ⇒ hộp KHOÁ Lưu (fail-closed: luật ghi luôn đòi ngày hệ thống, máy chủ cũng từ chối).
+// KHÔNG có vòng đời Angular ở đây (lớp không decorator không được có `ngOnInit`): ba hộp con tự khai `ngOnInit` rồi gọi `loadSystemDate()`.
+
+import { DestroyRef, Injector, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialogRef } from '@angular/material/dialog';
+import { Validators } from '@angular/forms';
+import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { RoomBlockDTO, CreateRoomBlockPayload } from '../room-block.model';
+import { RoomBlockService } from '../room-block.service';
+import { dateOnlyToDate, plannedEndRequired, systemDateOf } from '../room-block.util';
+
+export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<RoomBlockDTO, CreateRoomBlockPayload, RoomBlockService> {
+  override modulePrefix = 'room-block';
+
+  /** Huỷ các lần đăng ký (nạp ngày hệ thống, đổi Loại) khi hộp đóng. */
+  protected readonly destroyRef = inject(DestroyRef);
+
+  /** Ngày hệ thống của khách sạn `yyyy-MM-dd`; null = CHƯA biết (chưa nạp xong hoặc nạp lỗi ⇒ khoá Lưu). */
+  systemDate: string | null = null;
+
+  /** Trạng thái lần nạp ngày hệ thống: loading · ready · failed (hiện `g-note` cảnh báo + «Thử lại»). */
+  dateState: 'loading' | 'ready' | 'failed' = 'loading';
+
+  /** Câu của máy chủ khi nạp ngày hệ thống lỗi (vd «Khách sạn chưa có ngày hệ thống»); '' khi không có. */
+  dateMessage = '';
+
+  /** Ngày NHỎ NHẤT chọn được ở ô ngày (`Date` dựng MỘT lần — mảng / đối tượng mới mỗi vòng kiểm tra thay đổi làm control đọc lại input); undefined khi chưa biết. */
+  minDate: Date | undefined;
+
+  /** Gắn service + dialogRef vào lớp nền của lõi. Tham số: `injector` của hộp con; `dialogRef` hộp đang mở. TOKEN lớp service (base tự `injector.get`) — KHÔNG truyền instance. */
+  constructor(injector: Injector, dialogRef: MatDialogRef<any>) {
+    super(injector, RoomBlockService, dialogRef);
+  }
+
+  /** Ngày nhỏ nhất của ô ngày (chuỗi `yyyy-MM-dd`): mặc định = ngày hệ thống (R-02-06-4); hộp Gia hạn ghi đè (lớn hơn ngày cuối hiện tại — R-02-06-18). Trả về: ngày hoặc null. */
+  protected computeMinDate(): string | null {
+    return this.systemDate;
+  }
+
+  /** Móc gọi SAU khi nạp được ngày hệ thống (hộp con điền ngày bắt đầu mặc định rồi kiểm lại form). Tham số: `date` ngày hệ thống `yyyy-MM-dd`. */
+  protected onSystemDate(date: string): void {
+    void date;
+  }
+
+  /**
+   * Nạp ngày hệ thống (GET /GetSystemDate, quyền Index): thành công ⇒ `ready` + `minDate` + móc `onSystemDate`; phong bì lỗi / không có ngày ⇒ `failed` kèm câu của máy chủ; lỗi mạng ⇒ `failed` với câu chung
+   * (interceptor đã báo). Tác dụng phụ: GET /GetSystemDate; đặt lại câu lỗi cũ trước khi gọi. Gọi lại được từ nút «Thử lại».
+   */
+  loadSystemDate(): void {
+    this.dateState = 'loading';
+    this.dateMessage = '';
+    this.cdr.markForCheck();
+    this.service.getSystemDate().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        const m = this.responseAdapter.mutation(res);
+        const date = m.ok ? systemDateOf(this.responseAdapter.payload<unknown>(res)) : null;
+        if (date) {
+          this.systemDate = date;
+          this.minDate = dateOnlyToDate(this.computeMinDate()) ?? undefined;
+          this.dateState = 'ready';
+          this.onSystemDate(date);
+        } else {
+          this.dateState = 'failed';
+          this.dateMessage = m.message || this.translate.instant('room-block.sysDateFailed');
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.dateState = 'failed';
+        this.dateMessage = this.translate.instant('room-block.sysDateFailed');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /**
+   * Đồng bộ ô «Ngày cuối khoá dự kiến» theo Loại (R-02-06-5): OutOfOrder ⇒ bắt buộc (có dấu *) và mở; OutOfService (hoặc chưa chọn Loại) ⇒ XOÁ giá trị + khoá `disabled` thật. Hộp không có ô này (Gia hạn) ⇒ không làm gì.
+   * Tác dụng phụ: đổi validator / trạng thái khoá của ô, dựng lại `controlOptions.plannedEndDate` (ô chụp `disabled` lúc dựng — fe-codegen-guide §1f) và đánh dấu vẽ lại.
+   */
+  protected syncPlannedEnd(): void {
+    const ctrl = this.form?.get('plannedEndDate');
+    if (!ctrl) return;
+    if (plannedEndRequired(this.form.get('type')?.value)) {
+      ctrl.setValidators([Validators.required]);
+      ctrl.enable({ emitEvent: false });
+    } else {
+      ctrl.clearValidators();
+      ctrl.setValue(null, { emitEvent: false });
+      ctrl.disable({ emitEvent: false });
+    }
+    ctrl.updateValueAndValidity();
+    this.updateControlOptionsValueByName('plannedEndDate');
+    this.cdr.markForCheck();
+  }
+
+  /** Câu lỗi của một khoá lỗi (i18n `room-block.err.<khoá>`); khoá trống ⇒ ''. Tham số: `key` khoá lỗi do `validateBlockForm` / `validateExtendForm` trả. Trả về: câu đã dịch. */
+  protected errorText(key: string | undefined): string {
+    return key ? this.translate.instant(`room-block.err.${key}`) : '';
+  }
+}

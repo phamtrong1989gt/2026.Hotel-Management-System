@@ -1,0 +1,39 @@
+<!-- room-note-block.component.html — khối «Ghi chú nâng cao» trong hộp Sửa phòng (F-02-08 M8–M10). Tiêu đề nhóm = section.g-fg + div.g-fg__head (icon + chữ + g-badge đếm dòng); bảng nhỏ = control lõi `g-simple-table` (cột khai ở room-blocks.columns.ts;
+     KHÔNG <table> viết tay — CTRL-11). Nút Gắn / Gỡ = `g-button` (size sm) và hiện theo quyền của controller RoomAdvancedNote (canAdd / canRemove), không theo quyền Room. Đang THÊM phòng (chưa có Id) ⇒ khối KHOÁ thật: nút Gắn `disabled` + câu «Lưu phòng trước…».
+     Ô tuỳ biến `gSimpleCell`: `type` («Chưa phân loại» khi trống — chữ, không chỉ màu), `status` (nhãn đã ngừng sử dụng VẪN hiện, ghi chữ «Ngừng sử dụng») và `actions` (nút Gỡ icon-only có tên truy cập). Màu / khoảng cách = lớp lõi `g-*`, KHÔNG SCSS riêng. -->
+@if (canView()) {
+  <section class="g-fg">
+    <div class="g-fg__head">
+      <h3 class="g-h6 g-m-0 g-cluster">
+        <mat-icon class="g-icon-baseline">sticky_note_2</mat-icon><span>{{ 'room.note.title' | translate }}</span>
+        @if (!disabled()) { <span class="g-badge">{{ rows().length }}</span> }
+      </h3>
+      @if (canAdd()) {
+        <g-button size="sm" type="outlined" shape="pill" icon="add" [disabled]="disabled() || busy()" (click)="openPick()">{{ 'room.note.add' | translate }}</g-button>
+      }
+    </div>
+    @if (disabled()) {
+      <p class="g-text--xs g-text--muted">{{ 'room.blocks.saveFirst' | translate }}</p>
+    } @else {
+      @if (failed()) {
+        <p class="g-text--xs g-text--muted">
+          {{ 'room.blocks.loadError' | translate }}
+          <g-button type="text" size="sm" icon="refresh" (click)="reload()">{{ 'room.blocks.retry' | translate }}</g-button>
+        </p>
+      }
+      <g-simple-table [columns]="columns" [rows]="rows()" caption="room.note.title" emptyText="room.note.empty">
+        <ng-template gSimpleCell="type" let-row>
+          <span [class.g-text--muted]="row.type === null || row.type === undefined">{{ typeText(row) }}</span>
+        </ng-template>
+        <ng-template gSimpleCell="status" let-row>
+          @if (row.status) { <span>{{ 'room.statusActive' | translate }}</span> } @else { <span class="g-text--muted">{{ 'room.statusInactive' | translate }}</span> }
+        </ng-template>
+        <ng-template gSimpleCell="actions" let-row>
+          @if (canRemove()) {
+            <g-button type="text" color="neutral" iconOnly icon="delete_sweep" [matTooltip]="'room.note.remove' | translate" [ariaLabel]="'room.note.remove' | translate" [disabled]="busy()" (click)="remove(row)" />
+          }
+        </ng-template>
+      </g-simple-table>
+    }
+  </section>
+}

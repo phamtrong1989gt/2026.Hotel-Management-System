@@ -1,0 +1,54 @@
+{
+  "advanced-note": {
+    "title": "Quản lý ghi chú nâng cao",
+    "title-l": "Danh sách ghi chú nâng cao",
+    "modal-create": "Thêm mới ghi chú nâng cao",
+    "modal-edit": "Cập nhật ghi chú nâng cao",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "type": "Loại",
+    "typeUnclassified": "Chưa phân loại",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "codeFormat": "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} ghi chú nâng cao",
+    "empty": "Chưa có ghi chú nâng cao",
+    "emptyFiltered": "Không có ghi chú nâng cao nào khớp bộ lọc.",
+    "emptyAdd": "Thêm ghi chú nâng cao",
+    "emptyClear": "Xóa bộ lọc",
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các ghi chú nâng cao đã chọn",
+    "bulkDeleteMessage": "Xóa các ghi chú nâng cao đã chọn? Ghi chú đang có phòng gắn sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "refTable": {
+      "RoomAdvancedNote": "Ghi chú gắn phòng"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa ghi chú nâng cao '{{name}}'? Hành động này không thể hoàn tác."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng ghi chú nâng cao '{{name}}'?",
+        "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các ghi chú nâng cao đã chọn?",
+        "summary": "Các ghi chú đã chọn đang được tổng cộng {{n}} bản ghi khác sử dụng:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm và sửa các ghi chú nâng cao đang có (ví dụ «Phòng hướng biển», «Cần dọn kỹ»). Danh mục này dùng chung; mỗi ghi chú có thể gán Loại: Khách thấy được, Chỉ nhân viên thấy, hoặc để trống là Chưa phân loại.\nTìm theo mã, tên, loại hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một ghi chú đang được phòng gắn vào cần xác nhận trước khi lưu.\nChỉ xóa được ghi chú chưa có phòng nào gắn; nếu còn, hãy chuyển ghi chú sang Ngừng sử dụng."
+  }
+}

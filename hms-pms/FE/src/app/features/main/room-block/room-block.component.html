@@ -1,0 +1,28 @@
+<!-- room-block.component.html — M1 «Danh sách khoá của MỘT phòng» TRONG HỘP `dialog-xl` (fe-patterns §B17 list-in-dialog + hàng chip trạng thái). Không g-header (trang) — đầu hộp là g-dialog-header (tiêu đề «Khoá phòng [Mã] · [Loại phòng] · [Tầng] · [Khu vực]»,
+     nút trang Khoá phòng · Xuất Excel); thân = hàng chip + bảng (lọc ở TIÊU ĐỀ CỘT, phân trang phía máy chủ) + chân bảng; chân hộp = nút Đóng. UI/UX theo ux/kinds, KHÔNG CSS riêng ⇒ chế độ cao cố định (`isAutoHeightTable = false`), không tệp .scss.
+     Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền: statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event); LUÔN vẽ từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về), chỉ khi có quyền Index (Count cùng quyền).
+     Rỗng tách đôi: chưa từng khoá «Phòng này chưa từng bị khoá» + nút «Khoá phòng» (CHỈ khi có quyền Create) / lọc ra rỗng ⇒ câu riêng + «Xóa bộ lọc». Lỗi tải: g-error-state có nút «Thử lại» do g-table-template vẽ. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="room-block.emptyFiltered" actionLabel="room-block.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="lock_open" title="room-block.empty" [actionLabel]="hasRole(roleKey.Create) ? 'room-block.emptyAdd' : ''" (action)="openLock()" />
+  }
+</ng-template>
+<g-dialog-header [data]="data" [title]="titleText" icon="lock" [actions]="pageActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100 g-stack">
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="room-block.chipsLabel" ariaKey="room-block.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="room-block.loadError.title" errorDescription="room-block.loadError.hint"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" buttonType="button" (click)="close()">{{ 'button.close' | translate }}</g-button>
+</mat-dialog-actions>

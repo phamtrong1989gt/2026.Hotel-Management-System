@@ -1,0 +1,103 @@
+<!-- room-range.component.html — M3 «Hộp Tạo theo dải» (dialog-xl; MỘT hộp đổi nội dung theo ba bước, dải chữ «1 Nhập › 2 Xem trước › 3 Kết quả», KHÔNG mat-stepper). UI/UX HOÃN — bản cơ bản theo ux/kinds, KHÔNG CSS / màu / component riêng.
+     BƯỚC NHẬP: 8 ô ≥ 5 ⇒ gate C30 BUỘC ≥ 2 nhóm có tiêu đề `h3.g-h6.g-m-0.g-cluster`: «Vị trí và loại» (Khu vực* · Tầng* · Loại phòng*) và «Cách đặt mã» (Tiền tố · Số bắt đầu* · Số lượng* · Bước nhảy* · Số chữ số*) + dòng «Mã đầu · mã cuối · số phòng».
+     Ba ô chọn = `ct-select-for-api` DÙNG THẲNG (lỗi qua [errorText] — fe-patterns §B27 mục 2); Tầng PHỤ THUỘC Khu vực (`floorApiUrl` kèm `?zoneId=`, đổi Khu vực ⇒ xoá Tầng). BƯỚC XEM TRƯỚC / KẾT QUẢ dùng CHUNG khối bảng `#rangeTable`:
+     dải tóm tắt + chip lọc theo kết quả (`g-button`) + `g-simple-table` của lõi (KHÔNG <table> viết tay — CTRL-11) phân trang 100 dòng bằng hai nút Trước / Sau. Nhãn kết quả là CHỮ có icon (không chỉ màu).
+     Nút dùng `g-button` (Đóng · Quay lại · Xem trước · Tạo N phòng); KHÔNG `g-dialog-footer` (hộp không «Lưu» theo khuôn footer — Xem trước KHÔNG ghi, Tạo ghi qua CreateRange). -->
+<ng-template #rangeTable>
+  <div class="g-fg__head">
+    <span class="g-text--xs">
+      @if (step === 'preview') { {{ 'room.range.summaryPreview' | translate: { valid: counts[resultKeys.Valid] || 0, skipped: counts[resultKeys.Skipped] || 0, blocked: counts[resultKeys.Blocked] || 0 } }} }
+      @else { {{ 'room.range.summaryResult' | translate: { created: counts[resultKeys.Created] || 0, skipped: counts[resultKeys.Skipped] || 0, failed: counts[resultKeys.Failed] || 0 } }} }
+    </span>
+    <div class="g-cluster g-gap-1">
+      <g-button size="sm" shape="pill" [type]="resultFilter === null ? 'tonal' : 'text'" color="neutral" (click)="setFilter(null)">{{ 'room.range.filterAll' | translate }}</g-button>
+      @for (k of filterKeys; track k) {
+        <g-button size="sm" shape="pill" [type]="resultFilter === k ? 'tonal' : 'text'" color="neutral" (click)="setFilter(k)">{{ resultKey(k) | translate }} ({{ counts[k] }})</g-button>
+      }
+    </div>
+  </div>
+  <g-simple-table [columns]="columns" [rows]="pageRows" caption="room.range.tableCaption" emptyText="room.range.tableEmpty">
+    <ng-template gSimpleCell="result" let-row>
+      @switch (row.result) {
+        @case (resultKeys.Valid) { <span class="g-cluster g-gap-1 g-text--success"><mat-icon class="g-icon-baseline" aria-hidden="true">check_circle</mat-icon><span>{{ resultKey(row.result) | translate }}</span></span> }
+        @case (resultKeys.Created) { <span class="g-cluster g-gap-1 g-text--success"><mat-icon class="g-icon-baseline" aria-hidden="true">check_circle</mat-icon><span>{{ resultKey(row.result) | translate }}</span></span> }
+        @case (resultKeys.Skipped) { <span class="g-cluster g-gap-1 g-text--muted"><mat-icon class="g-icon-baseline" aria-hidden="true">skip_next</mat-icon><span>{{ resultKey(row.result) | translate }}</span></span> }
+        @default { <span class="g-cluster g-gap-1 g-text--error"><mat-icon class="g-icon-baseline" aria-hidden="true">block</mat-icon><span>{{ resultKey(row.result) | translate }}</span></span> }
+      }
+    </ng-template>
+  </g-simple-table>
+  @if (pageCount > 1) {
+    <div class="g-cluster g-gap-2">
+      <g-button type="text" size="sm" icon="chevron_left" [disabled]="page <= 1" (click)="turnPage(-1)">{{ 'room.range.prev' | translate }}</g-button>
+      <span class="g-text--xs g-text--muted">{{ 'room.range.pageOf' | translate: { page: page, pages: pageCount, total: filteredCount } }}</span>
+      <g-button type="text" size="sm" icon="chevron_right" iconPosition="end" [disabled]="page >= pageCount" (click)="turnPage(1)">{{ 'room.range.next' | translate }}</g-button>
+    </div>
+  }
+</ng-template>
+
+<g-dialog-header [data]="data" [title]="'room.range.title' | translate" icon="view_list" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <nav class="g-cluster g-gap-2" [attr.aria-label]="'room.range.steps' | translate">
+    @for (s of steps; track s) {
+      <span [class.g-text--muted]="step !== s" [attr.aria-current]="step === s ? 'step' : null">{{ 'room.range.step.' + s | translate }}</span>
+      @if (!$last) { <mat-icon class="g-icon-baseline" aria-hidden="true">chevron_right</mat-icon> }
+    }
+  </nav>
+  @switch (step) {
+    @case ('input') {
+      <form [formGroup]="form" class="body-modal g-w-100" (ngSubmit)="preview()">
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">apartment</mat-icon><span>{{ 'room.sectionPlace' | translate }}</span></h3>
+          <div class="g-form-row">
+            <ct-select-for-api [dataSource]="zoneApiUrl" valueField="id" nameField="displayName" label="room.zoneId" placeholder="room.zonePlaceholder" placeholderLabel="room.zoneSearch"
+                               [required]="true" [filteredOptions]="zoneOptions$" [selectedValue]="form.get('zoneId')?.value" [errorText]="fieldError('zoneId')" (valueChange)="onZonePicked($event)" />
+            <ct-select-for-api [dataSource]="floorApiUrl" valueField="id" nameField="displayName" label="room.floorId" placeholder="room.floorPlaceholder" placeholderLabel="room.floorSearch"
+                               [required]="true" [filteredOptions]="floorOptions$" [selectedValue]="form.get('floorId')?.value" [errorText]="fieldError('floorId')" (valueChange)="onPicked('floorId', $event)" />
+            <ct-select-for-api [dataSource]="roomTypeApiUrl" valueField="id" nameField="displayName" label="room.roomTypeId" placeholder="room.roomTypePlaceholder" placeholderLabel="room.roomTypeSearch"
+                               [required]="true" [filteredOptions]="roomTypeOptions$" [selectedValue]="form.get('roomTypeId')?.value" [errorText]="fieldError('roomTypeId')" (valueChange)="onPicked('roomTypeId', $event)" />
+          </div>
+        </section>
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">pin</mat-icon><span>{{ 'room.range.sectionCode' | translate }}</span></h3>
+          <div class="g-form-row">
+            <ct-field [options]="controlOptions.prefix" prefixIcon="tag" [note]="'room.range.note.prefix'" />
+            <ct-field type="number" [options]="controlOptions.startNumber" prefixIcon="filter_1" />
+            <ct-field type="number" [options]="controlOptions.count" prefixIcon="format_list_numbered" [note]="'room.range.note.count'" />
+            <ct-field type="number" [options]="controlOptions.step" prefixIcon="stairs" />
+            <ct-field type="number" [options]="controlOptions.digits" prefixIcon="123" [note]="'room.range.note.digits'" />
+          </div>
+          @if (spanText) { <p class="g-text--muted" aria-live="polite">{{ spanText }}</p> }
+        </section>
+      </form>
+    }
+    @case ('preview') {
+      <section class="g-fg">
+        <ng-container [ngTemplateOutlet]="rangeTable" />
+        @if (result && !result.canCreate) {
+          <p class="g-text--xs g-text--error" role="status">{{ 'room.range.blockedHint' | translate }}</p>
+        }
+      </section>
+    }
+    @case ('result') {
+      <section class="g-fg">
+        <ng-container [ngTemplateOutlet]="rangeTable" />
+      </section>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @switch (step) {
+    @case ('input') {
+      <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'room.bulk.cancel' | translate }}</g-button>
+      <g-button shape="pill" raised color="primary" icon="visibility" [loading]="busy" [disabled]="!canPreview" (click)="preview()">{{ 'room.range.preview' | translate }}</g-button>
+    }
+    @case ('preview') {
+      <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'room.bulk.cancel' | translate }}</g-button>
+      <g-button type="outlined" color="neutral" shape="pill" icon="arrow_back" [disabled]="busy" (click)="back()">{{ 'room.range.back' | translate }}</g-button>
+      <g-button shape="pill" raised color="primary" icon="add" [loading]="busy" [disabled]="!canCreate" (click)="create()">{{ 'room.range.create' | translate: { n: validCount } }}</g-button>
+    }
+    @case ('result') {
+      <g-button shape="pill" raised color="primary" icon="check" (click)="close()">{{ 'room.range.done' | translate }}</g-button>
+    }
+  }
+</mat-dialog-actions>

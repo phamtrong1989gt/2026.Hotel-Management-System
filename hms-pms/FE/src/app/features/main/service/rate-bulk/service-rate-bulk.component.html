@@ -1,0 +1,15 @@
+<!-- service-rate-bulk.component.html — hộp NHẬP MỘT giá trị (dialog-md) của «Đổi thuế suất / phí dịch vụ hàng loạt» — 1 ô < 5 ⇒ MỘT khối không tiêu đề (gate C30 không buộc chia nhóm). <g-dialog-header [title]> + MỘT <form class="body-modal">
+     (dòng hướng dẫn + MỘT ô tiền «%») + nút dùng `g-button` (Đóng · Tiếp tục). KHÔNG `g-dialog-footer`: hộp KHÔNG lưu gì (footer lưu sẽ toast «đã lưu» sai nghĩa) — «Tiếp tục» chỉ ĐÓNG và trả `{ value }` cho màn danh sách, nơi mở hộp XÁC NHẬN rồi mới ghi. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="percent" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" (ngSubmit)="confirm()">
+    <p class="g-text--muted">{{ hintText }}</p>
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="money" [options]="controlOptions.rateValue" [label]="fieldKey" [maxDecimals]="2" currency="%" prefixIcon="percent" />
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'service.rateBulk.cancel' | translate }}</g-button>
+  <g-button shape="pill" raised color="primary" icon="arrow_forward" [disabled]="!canContinue" (click)="confirm()">{{ 'service.rateBulk.next' | translate }}</g-button>
+</mat-dialog-actions>

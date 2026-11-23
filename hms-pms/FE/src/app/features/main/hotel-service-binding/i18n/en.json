@@ -1,0 +1,87 @@
+{
+  "hotel-service-binding": {
+    "title": "Configuration service bindings",
+    "title-l": "Configuration service bindings",
+    "modal-create": "Assign service",
+    "modal-edit": "Change service",
+    "hotelFilter": "Hotel",
+    "hotelPlaceholder": "Hotel of the current role",
+    "hotelSearch": "Type the hotel code or name",
+    "hotelId": "Hotel",
+    "serviceId": "Service",
+    "servicePlaceholder": "Pick a service",
+    "serviceSearch": "Type the service code or name",
+    "bindingCode": "Configuration code",
+    "meaning": "Meaning",
+    "serviceCode": "Service code",
+    "serviceName": "Assigned service",
+    "price": "List price",
+    "taxRateText": "Tax (%)",
+    "serviceChargeText": "Service charge (%)",
+    "consequence": "When not assigned",
+    "unassigned": "Not assigned",
+    "requiredForReadiness": "Required to pass the readiness check",
+    "unassignDone": "Unassigned",
+    "empty": "No configuration data",
+    "emptyHint": "The configuration table always has six codes; reload the screen.",
+    "loadError": {
+      "title": "Could not load the configuration service bindings",
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "rowAssign": "Assign service",
+    "rowChange": "Change service",
+    "rowUnassign": "Unassign",
+    "code": {
+      "ROOM_DAY": {
+        "meaning": "Room charge by day",
+        "consequence": "Room charges by day cannot be calculated; single rooms rented by the day cannot be checked in."
+      },
+      "ROOM_HOUR": {
+        "meaning": "Room charge by hour",
+        "consequence": "Room charges by hour cannot be calculated; single rooms rented by the hour cannot be checked in."
+      },
+      "EAL_IN": {
+        "meaning": "Early arrival surcharge",
+        "consequence": "The early arrival surcharge cannot be posted."
+      },
+      "EAL_OUT": {
+        "meaning": "Late departure surcharge",
+        "consequence": "The late departure surcharge cannot be posted."
+      },
+      "CANCEL_FEE": {
+        "meaning": "Cancellation fee",
+        "consequence": "The cancellation fee field of the Cancel or NoShow box is locked; a single room can only be cancelled when every bill of its folio is zero."
+      },
+      "COMPENSATION": {
+        "meaning": "Compensation",
+        "consequence": "Compensation cannot be posted (the Post compensation button on the folio and from complaints). This service is only used in Normal mode."
+      }
+    },
+    "dialog": {
+      "titleAssign": "Assign a service to {{code}} — {{meaning}}",
+      "titleChange": "Change the service of {{code}} — {{meaning}}"
+    },
+    "note": {
+      "hotelLocked": "The hotel follows the filter at the top of the screen and cannot be changed in this box.",
+      "noEligible": "No suitable service for this configuration. The service must be a revenue service of a type that requires a room, in use, billed as one line, not a Discount transaction and not bound to another code; for Cancellation fee and Compensation, Price includes tax and charge must be on.",
+      "pricingReadonly": "To change price, tax or charge, use the Change price, tax, charge button on the Service screen."
+    },
+    "preview": {
+      "price": "List price",
+      "taxRate": "Tax rate",
+      "serviceCharge": "Service charge",
+      "isNET": "Price includes tax and charge"
+    },
+    "confirm": {
+      "unassign": {
+        "title": "Unassign the service?",
+        "target": "Configuration code {{code}} is assigned to service {{service}}.",
+        "history": "Transactions already posted keep the old service.",
+        "ok": "Unassign",
+        "cancel": "Cancel"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "Pick the service that stands for the six things the system posts money for by itself: room charge by day, room charge by hour, early arrival surcharge, late departure surcharge, cancellation fee and compensation. Done once when the hotel is set up, rarely edited afterwards.\nPick the hotel in the filter at the top (for now only the hotel of your role). Press Assign on an unassigned row, Change or Unassign on an assigned row. Room charge by day is the only code required for the hotel to pass the readiness check; any other unassigned code only blocks what needs that code.\nChanging or unassigning only affects transactions posted afterwards; transactions already posted keep the old service. A service that is assigned cannot be set to Not in use or deleted on the Service screen."
+  }
+}

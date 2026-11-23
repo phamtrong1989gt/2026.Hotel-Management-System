@@ -1,0 +1,168 @@
+{
+  "service": {
+    "title": "Quản lý dịch vụ",
+    "title-l": "Danh sách dịch vụ",
+    "modal-create": "Thêm mới dịch vụ",
+    "modal-edit": "Cập nhật dịch vụ",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "serviceTypeId": "Loại dịch vụ",
+    "serviceTypeName": "Loại dịch vụ",
+    "unitId": "Đơn vị tính",
+    "price": "Giá niêm yết",
+    "taxRate": "Thuế suất (%)",
+    "taxRateText": "Thuế suất (%)",
+    "serviceCharge": "Phí dịch vụ (%)",
+    "serviceChargeText": "Phí dịch vụ (%)",
+    "isNET": "Giá đã gồm thuế phí",
+    "isNET-label": "Giá nhập đã gồm thuế và phí",
+    "taxLevelPick": "Chọn từ danh mục thuế",
+    "serviceChargeLevelPick": "Chọn từ danh mục phí",
+    "billType": "Cách ghi bill",
+    "billTypeText": "Cách ghi bill",
+    "isAllowEditPrice": "Cho sửa giá",
+    "isAllowEditPrice-label": "Cho sửa giá khi ghi giao dịch",
+    "isDiscountTrans": "Giao dịch Discount",
+    "isDiscountTrans-label": "Dịch vụ giảm giá toàn đơn",
+    "warehouseId": "Kho xuất khi bán",
+    "warehouseName": "Kho xuất",
+    "validFrom": "Có hiệu lực từ ngày",
+    "validTo": "Có hiệu lực đến ngày",
+    "isCash": "Vào tiền mặt của ca",
+    "requirePaymentRef": "Bắt buộc mã tham chiếu thanh toán",
+    "requirePaymentRef-label": "Bắt buộc mã tham chiếu",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "sectionMain": "Thông tin chính",
+    "sectionPricing": "Giá, thuế, phí",
+    "sectionBilling": "Cách ghi giao dịch",
+    "sectionPayment": "Thanh toán",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} dịch vụ",
+    "empty": "Chưa có dịch vụ",
+    "emptyHint": "Thêm các dịch vụ của khách sạn: tiền phòng, dịch vụ khách dùng và các phương thức thanh toán.",
+    "emptyFiltered": "Không có dịch vụ nào khớp bộ lọc.",
+    "emptyAdd": "Thêm dịch vụ",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách dịch vụ",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkSetTaxRate": "Đổi thuế suất",
+    "bulkSetServiceCharge": "Đổi phí dịch vụ",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các dịch vụ đã chọn",
+    "bulkDeleteMessage": "Xóa các dịch vụ đã chọn? Dịch vụ đã có giao dịch, phiếu thu đối tác hoặc đang gán cấu hình sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "rowChangePricing": "Đổi giá, thuế, phí",
+    "pill": {
+      "discount": "Giao dịch Discount",
+      "notYetValid": "Chưa hiệu lực",
+      "expired": "Hết hiệu lực",
+      "noProduct": "Chưa gắn sản phẩm"
+    },
+    "billTypeOption": {
+      "0": "Mặc định",
+      "1": "Theo từng sản phẩm"
+    },
+    "serviceTypePlaceholder": "Chọn loại dịch vụ",
+    "serviceTypeSearch": "Gõ mã hoặc tên loại dịch vụ",
+    "warehouseDefault": "Mặc định: Kho chính",
+    "warehouseSearch": "Gõ mã hoặc tên kho",
+    "pickFromCatalog": "Chọn từ danh mục",
+    "cashPlaceholder": "Chọn Có hoặc Không",
+    "pickTypeFirst": "Hãy chọn loại dịch vụ trước khi lưu",
+    "priceRange": "Giá phải là số nguyên đồng từ {{min}} đến 9.999.999.999.999",
+    "taxRateRange": "Thuế suất phải từ {{min}} đến {{max}}",
+    "serviceChargeRange": "Phí dịch vụ phải từ {{min}} đến {{max}}",
+    "validToBeforeFrom": "Ngày hết hiệu lực không được trước ngày bắt đầu hiệu lực",
+    "note": {
+      "typeLocked": "Không đổi được sau khi tạo",
+      "pickType": "Chọn loại dịch vụ để nhập tiếp: loại Doanh thu có giá, thuế, phí; loại Thanh toán chỉ có Mã, Tên và cách ghi tiền.",
+      "pricingReadonly": "Giá, thuế, phí chỉ xem ở đây. Muốn đổi, dùng nút Đổi giá, thuế, phí ở dòng dịch vụ.",
+      "warehouse": "Kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu."
+    },
+    "refTable": {
+      "Transaction": "Giao dịch",
+      "PartnerReceipt": "Phiếu thu đối tác",
+      "HotelServiceBinding": "Gán cấu hình"
+    },
+    "pricing": {
+      "title": "Đổi giá, thuế, phí",
+      "service": "Dịch vụ",
+      "note": "Giá, thuế, phí mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu.",
+      "saveLabel": "Lưu thay đổi",
+      "changeLine": "• {{field}}: {{from}} → {{to}}",
+      "nothingChanged": "Chưa đổi giá trị nào"
+    },
+    "rateBulk": {
+      "hint": "Giá trị mới áp cho {{n}} dịch vụ đã chọn. Dịch vụ thanh toán không có thuế, phí nên sẽ được bỏ qua.",
+      "cancel": "Đóng",
+      "next": "Tiếp tục"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa dịch vụ '{{code}}'? Dịch vụ chưa có giao dịch, phiếu thu đối tác hay cấu hình nào; xóa xong mã và tên dùng lại được."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng dịch vụ '{{name}}'?",
+        "summary": "Dịch vụ đang được {{n}} bản ghi khác tham chiếu. Ngừng sử dụng thì dịch vụ ẩn khỏi các ô chọn khi tạo mới, dữ liệu cũ giữ nguyên.\nSố bản ghi theo từng bảng:",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các dịch vụ đã chọn?",
+        "summary": "Các dịch vụ đã chọn đang được tổng cộng {{n}} bản ghi khác tham chiếu:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "blockedNote": "— sẽ bị chặn (đang gán cho {{n}} cấu hình; hãy bỏ gán trước)",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "taxRate": {
+        "title": "Mức thuế chưa có trong danh mục?",
+        "message": "Thuế suất {{rate}}% chưa có trong danh sách mức thuế của khách sạn; hóa đơn điện tử có thể không ánh xạ được loại thuế suất. Vẫn lưu?",
+        "ok": "Xác nhận",
+        "cancel": "Quay lại"
+      },
+      "cash": {
+        "title": "Dịch vụ này không vào tiền mặt của ca",
+        "message": "Đặt cọc và Hoàn tiền không tiền mặt sẽ không được tính vào tiền mặt của ca. Vẫn lưu?",
+        "ok": "Xác nhận",
+        "cancel": "Quay lại"
+      },
+      "pricing": {
+        "title": "Xác nhận đổi giá, thuế, phí",
+        "message": "Đổi giá, thuế, phí của dịch vụ '{{name}}':",
+        "footer": "Giá, thuế, phí mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu.",
+        "ok": "Xác nhận",
+        "cancel": "Hủy"
+      },
+      "rateBulk": {
+        "title": {
+          "taxRate": "Đổi thuế suất hàng loạt?",
+          "serviceCharge": "Đổi phí dịch vụ hàng loạt?"
+        },
+        "field": {
+          "taxRate": "thuế suất",
+          "serviceCharge": "phí dịch vụ"
+        },
+        "summary": "Đổi {{field}} của {{n}} dịch vụ doanh thu thành {{value}}%.",
+        "nothing": "Không có dịch vụ doanh thu nào cần đổi {{field}}.",
+        "oldNew": "Giá trị cũ → mới: {{old}} → {{value}}%",
+        "skipPayment": "{{n}} dịch vụ thanh toán sẽ bị bỏ qua (không có {{field}}); lý do hiện ở bảng kết quả từng dòng.",
+        "unchanged": "{{n}} dịch vụ đã là {{value}}% nên giữ nguyên.",
+        "footer": "Giá trị mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu.",
+        "ok": "Xác nhận",
+        "cancel": "Hủy"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các dịch vụ của khách sạn đang làm việc: dịch vụ doanh thu (tiền phòng, dịch vụ khách dùng — có giá, thuế suất, phí dịch vụ) và phương thức thanh toán (tiền mặt, chuyển khoản, đặt cọc, hoàn tiền, ghi công nợ).\nTìm theo loại dịch vụ, mã, tên, đơn vị hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Cột còn lại (cách ghi bill, kho xuất, hiệu lực…) bật ở «cấu hình cột».\nGiá, thuế, phí không sửa trong hộp Sửa: dùng nút «Đổi giá, thuế, phí» ở dòng (quyền riêng) — mỗi lần đổi đều hỏi xác nhận và ghi nhật ký. Chọn các dòng để đổi thuế suất hoặc phí dịch vụ hàng loạt (chỉ dịch vụ doanh thu).\nDịch vụ đang gán cho cấu hình không ngừng sử dụng hay xóa được; dịch vụ đã có giao dịch hoặc phiếu thu đối tác thì chỉ ngừng sử dụng (có xác nhận), không xóa được."
+  }
+}

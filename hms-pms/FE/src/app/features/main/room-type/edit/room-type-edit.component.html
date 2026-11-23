@@ -1,0 +1,45 @@
+<!-- room-type-edit.component.html — M2 «Hộp thêm / sửa loại phòng» (screens.yaml RoomTypeForm: dialog-md, 5 ô ≥ 5 ⇒ gate C30 BUỘC chia ≥ 2 nhóm có tiêu đề: «Thông tin chính» (Mã* · Tên*) và «Thiết lập» (Sức chứa* · Thứ tự* · Trạng thái);
+     mỗi ô một hàng như hình phác M2 — dialog-md = MỘT cột `.g-form-row--1`). M2 đơn giản (không ô phụ thuộc, không ô chọn danh mục) ⇒ KHÔNG nợ UI/UX (dev chốt 2026-11-22, điểm 4).
+     <g-dialog-header> (+ [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + HAI <section class="g-fg"> (tiêu đề `h3.g-h6.g-m-0.g-cluster`: icon `g-icon-baseline` + chữ qua khoá i18n room-type.section*) + <g-dialog-footer>.
+     Lỗi TRÙNG Mã / Tên (R-02-04-6) và lỗi MIỀN Sức chứa / Thứ tự KHÔNG cần mat-error tay: BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và `ct-textbox` / `ct-numberbox` tự hiện dưới ô. Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09).
+     Ghi chú dưới ô = `.g-field` + `.g-field__note` (UI-10): nhắc miền của Sức chứa / Thứ tự. Công tắc Trạng thái KHÔNG tự hiện khoá `server` (CHILD_ACTIVE gắn ô Trạng thái) ⇒ chiếu `g-field__note--warn`; còn `g-note` nêu SỐ PHÒNG đang Sử dụng
+     khi Lưu bị chặn (R-02-04-11, CountReferences.ActiveCount) — GAP G4 (khoá node `field` không có hint / note) ⇒ DỰNG TAY, cùng cách Zone / hotel-edit «deactivatedNote»; KHÔNG nút chuyển màn.
+     Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
+     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-02-04-3 đổi theo bộ list chuẩn) ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="bed" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'room-type.sectionCode' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1">
+        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'room-type.sectionGuestNumber' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1">
+        <div class="g-field">
+          <ct-field type="number" [options]="controlOptions.guestNumber" prefixIcon="group" />
+          <p class="g-field__note">{{ 'room-type.note.guestNumber' | translate }}</p>
+        </div>
+        <div class="g-field">
+          <ct-field type="number" [options]="controlOptions.order" prefixIcon="format_list_numbered" />
+          <p class="g-field__note">{{ 'room-type.note.order' | translate }}</p>
+        </div>
+        <div class="g-field">
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+          @if (childActiveRooms; as rooms) {
+            <div class="g-note g-note--warn">
+              <mat-icon>info</mat-icon>
+              <div class="g-note__body"><span>{{ 'room-type.note.childActive' | translate: { n: rooms } }}</span></div>
+            </div>
+          } @else if (statusError) {
+            <p class="g-field__note g-field__note--warn">{{ statusError }}</p>
+          }
+        </div>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

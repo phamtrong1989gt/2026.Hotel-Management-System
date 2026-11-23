@@ -1,0 +1,462 @@
+// edit/room-edit.component.ts — M2 «Hộp thêm / sửa phòng» (screens.yaml RoomForm, form-dialog dual) + hộp xác nhận bespoke M5 «Vẫn lưu» (RoomGateConfirm) và M2a Xoá (RoomDeleteConfirm). Gen bởi pt-dev (fe) (extends BaseDialogModuleComponent).
+// UI/UX HOÃN (decisions #9): bản cơ bản theo ux/kinds/form-dialog (E1 — 6 ô nhập < 25 ⇒ hộp thường, KHÔNG toàn màn): THÊM = `dialog-lg`, SỬA = `dialog-xl` (hai khối con bên dưới form). KHÔNG route create / :id, KHÔNG CSS / màu / component riêng.
+//   • KHU VỰC · TẦNG · LOẠI PHÒNG (R-02-05-5/9; decisions #11 — KHÁC Floor.ZoneId, ĐỔI ĐƯỢC khi sửa): ba `ct-select-for-api` DÙNG THẲNG (`ct-field type="select-api"` không nối `errorText`, fe-patterns §B27 mục 2). Tầng PHỤ THUỘC Khu vực bằng
+//     `select-api` + `?zoneId=` (decisions #18 — KHÔNG `dependsOn`); đổi Khu vực ⇒ XOÁ lựa chọn Tầng (hàm thuần `floorAfterZoneChange`) và nạp lại danh sách tầng của khu vực mới; lỗi máy chủ «Tầng không thuộc khu vực đã chọn» hiện dưới ô Tầng.
+//   • THỨ TỰ (R-02-05-8; recipe B25): hộp THÊM gọi GetNextOrder THEO TẦNG mỗi khi tầng đổi, chừng nào người dùng CHƯA gõ / xoá ô Thứ tự (`canApplyNextOrder`, chỉ `dirty`); hộp SỬA KHÔNG gọi.
+//   • MÃ (R-02-05-13; B25 mục 5): hộp SỬA khoá ô Mã NGAY khi mở (fail-closed), mở khoá CHỈ khi GetById trả `referenceCount` = 0; > 0 ⇒ giữ khoá + ghi chú «Không thể đổi vì đã có N bản ghi khác sử dụng».
+//   • BA Ô BUỒNG PHÒNG (R-02-05-7, MOD-05 sở hữu): dải CHỈ XEM `ct-info` ở hộp SỬA (trạng thái · ghi chú · cập nhật lúc); hộp THÊM không hiện (máy chủ đặt Dirty).
+//   • M5 «VẪN LƯU» (R-02-05-10/11/15; decisions #13): SỬA mà đổi Loại phòng / tắt Trạng thái ⇒ CheckGate (mỗi loại thay đổi một lần) + CountReferences (khi tắt) dựng MỘT hộp TRƯỚC khi ghi: có phòng Chặn ⇒ hộp chỉ «Đóng», KHÔNG ghi; có Cảnh báo
+//     hoặc còn tham chiếu khi tắt ⇒ «Vẫn lưu» / «Huỷ» — «Vẫn lưu» gửi `confirmWarnings = true`; ngược lại ghi thẳng (`confirmWarnings = false` TƯỜNG MINH — lessons #13). Máy chủ ép lại ở lệnh Sửa; cảnh báo đếm tham chiếu DC-12 là bước giao diện.
+//   • XOÁ (M2a, R-02-05-14): nút «Xóa» CHUẨN của `g-dialog-footer` + móc lõi `[beforeDelete]` (`refConfirm.deleteGate` đếm CountReferences > 0 ⇒ toast «Không thể xóa vì đã có N bản ghi khác sử dụng», KHÔNG hộp xác nhận) → hộp xác nhận chuẩn → `deleteApi`.
+//   • HAI KHỐI CON (Phòng thông nhau / Ghi chú nâng cao): `app-room-connection-block` + `app-room-note-block`, quyền theo controller CỦA CHÚNG (childRoleKeys), khoá thật khi THÊM; mỗi thao tác lưu riêng (không nằm trong nút Lưu).
+// ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
+
+import { AsyncPipe } from '@angular/common';
+import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Validators } from '@angular/forms';
+import { BehaviorSubject, Observable, Subject, catchError, distinctUntilChanged, firstValueFrom, map, of, shareReplay, switchMap } from 'rxjs';
+import { notBlank, patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
+import { serverErrorText } from '@core/utils/server-field-error.util';
+import { SharedModule } from '@ui/shared.module';
+import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
+import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
+import { countConfirmDialogConfig } from '@ui/dialogs/count-confirm/count-confirm';
+import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
+import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
+import {
+  ROOM_CODE_MAX_LENGTH, ROOM_ORDER_MAX, ROOM_ORDER_MIN,
+  RoomCommand, RoomDTO, RoomFloorOptionDTO, RoomGateKind, RoomTypeOptionDTO, RoomZoneOptionDTO,
+} from '../room.model';
+import { RoomService } from '../room.service';
+import {
+  buildCreatePayload, buildEditPayload, canApplyNextOrder, childRoleKeys, floorAfterZoneChange, gateItemsOf, gateKindsOf, gateLines, isDeactivating, mergeGateItems, nextOrderOf,
+  optionsOf, positiveIntOrNull, referenceRowsOf, referenceTotal, saveConfirmMode, summarizeGate, type ChildRoleKeys,
+} from '../room.util';
+import { RoomConnectionBlockComponent } from '../blocks/room-connection-block.component';
+import { RoomNoteBlockComponent } from '../blocks/room-note-block.component';
+
+@Component({
+  selector: 'app-room-edit',
+  templateUrl: './room-edit.component.html',
+  imports: [SharedModule, AsyncPipe, CtSelectForApiComponent, RoomConnectionBlockComponent, RoomNoteBlockComponent],
+  providers: [RoomService],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: true,
+})
+export class RoomEditComponent
+  extends BaseDialogModuleComponent<RoomDTO, RoomCommand, RoomService>
+  implements OnInit {
+
+  override modulePrefix = 'room';
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Bộ «đếm trước rồi xác nhận» dùng chung của lõi (recipe fe-patterns §B24): dựng ở khởi tạo trường để lấy MatDialog · RESPONSE_ADAPTER · GSnackbarService · TranslateService. Ở đây chỉ dùng `deleteGate` (móc `[beforeDelete]`). */
+  private readonly refConfirm = createCountConfirm();
+
+  /** Địa chỉ ô chọn Khu vực / Loại phòng (ct-select-for-api tự gọi tìm, nối `?key=`). Ô Tầng dùng `floorSearchUrl` (đổi theo khu vực đang chọn). */
+  readonly zoneApiUrl: string;
+  readonly roomTypeApiUrl: string;
+
+  /** Khu vực (loại Hotel, đang Sử dụng) và Loại phòng (đang Sử dụng) ban đầu của hai ô chọn — nạp MỘT lần, chia sẻ. Lỗi nạp ⇒ rỗng (interceptor đã báo; vẫn gõ ≥ 2 ký tự để tìm). */
+  zoneOptions$: Observable<RoomZoneOptionDTO[]> = of([]);
+  roomTypeOptions$: Observable<RoomTypeOptionDTO[]> = of([]);
+
+  /** Khu vực đang chọn (Id) — nguồn của danh sách Tầng: mỗi lần đổi nạp lại tầng của khu vực mới (khu vực trống ⇒ danh sách rỗng, đúng với SearchFloors). */
+  private readonly zoneId$ = new BehaviorSubject<number | null>(null);
+  /** Tầng ban đầu của khu vực đang chọn (đang Sử dụng); `switchMap` huỷ lượt cũ khi người dùng đổi khu vực nhanh. */
+  readonly floorOptions$: Observable<RoomFloorOptionDTO[]> = this.zoneId$.pipe(
+    distinctUntilChanged(),
+    switchMap((zoneId) => (zoneId === null ? of([] as RoomFloorOptionDTO[]) : this.service.searchFloors(zoneId, '').pipe(
+      map((res) => (this.responseAdapter.mutation(res).ok ? optionsOf<RoomFloorOptionDTO>(this.responseAdapter.payload<unknown>(res)) : [])),
+      catchError(() => of([] as RoomFloorOptionDTO[])),
+    ))),
+    shareReplay({ bufferSize: 1, refCount: false }),
+  );
+
+  /** Yêu cầu tính lại Thứ tự điền sẵn theo tầng (Id tầng); `switchMap` huỷ lượt cũ khi người dùng đổi tầng nhanh. */
+  private readonly nextOrderRequest$ = new Subject<number>();
+
+  /** Tổng tham chiếu DC-12 do GetById trả (null = chưa biết / không đọc được ⇒ ô Mã giữ khoá — fail-closed). */
+  referenceCount: number | null = null;
+
+  /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; Trạng thái bật sẵn, Thứ tự trống chờ GetNextOrder, ba khoá ngoại trống chờ người dùng). */
+  constructor(
+    dialogRef: MatDialogRef<RoomEditComponent>,
+    @Inject(MAT_DIALOG_DATA)
+    public override data: { command: RoomCommand; dto: RoomDTO; roleKey: any; modulePrefix: string; moduleName: string; tableColumnSettingKey: string; historyObjectNames?: string[]; prefillRoomTypeId?: number | null },
+    injector: Injector,
+  ) {
+    super(injector, RoomService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
+    this.zoneApiUrl = this.service.zoneSearchUrl;
+    this.roomTypeApiUrl = this.service.roomTypeSearchUrl;
+    this.form = this.fb.group({
+      id: [0],
+      zoneId: [null, [Validators.required]],                                                                                                                       // R-02-05-5/9 · khu vực loại Hotel, đang Sử dụng — máy chủ kiểm lại
+      floorId: [null, [Validators.required]],                                                                                                                      // R-02-05-5/9 · tầng THUỘC khu vực đã chọn — máy chủ kiểm lại
+      roomTypeId: [null, [Validators.required]],                                                                                                                   // R-02-05-5/9 · loại phòng đang Sử dụng
+      code: [null, [Validators.required, notBlank, Validators.maxLength(ROOM_CODE_MAX_LENGTH)]],                                                                   // R-02-05-2/3 · ≤ 50, KHÔNG cột Tên
+      order: [null, [Validators.required, rangeWithMessage(ROOM_ORDER_MIN, ROOM_ORDER_MAX, 'room.orderRange'), patternWithMessage(/^-?\d+$/, 'room.integerOnly')]],   // R-02-05-8 · 0–9999 MỘT câu «từ … đến …»; điền sẵn bằng GetNextOrder khi Thêm
+      status: [true],                                                                                                                                              // R-02-05-10 · mặc định bật (Sử dụng)
+    });
+  }
+
+  /**
+   * Khởi tạo form của hộp: Sửa ⇒ KHOÁ ô Mã NGAY (trước khi dựng `controlOptions` — ảnh chụp `disabled` lúc dựng, fe-codegen-guide §1f; B25 mục 5) rồi nhờ base nạp lại bản MỚI NHẤT bằng GetById (R-02-05 «Sửa» bước 1); nạp xong `afterLoaded`
+   * mở khoá ô Mã khi `referenceCount` = 0 và nạp tầng của khu vực. Thêm ⇒ nối luồng Thứ tự điền sẵn + nạp danh sách khu vực / loại phòng ban đầu.
+   */
+  ngOnInit() {
+    if (!this.isCreate) this.form.get('code')?.disable({ emitEvent: false });
+    this.initFormWithDto(
+      (form, data) => { },
+      (form, rs, data) => this.afterLoaded(rs),
+      RoomCommand,
+    );
+    this.zoneOptions$ = this.loadOptions<RoomZoneOptionDTO>(this.service.searchZones(''));
+    this.roomTypeOptions$ = this.loadOptions<RoomTypeOptionDTO>(this.service.searchRoomTypes(''));
+    this.zoneId$.next(positiveIntOrNull(this.form.get('zoneId')?.value));   // Sửa: dòng lưới đã đổ vào form ⇒ nạp tầng của khu vực hiện tại ngay
+    if (this.isCreate) this.initCreateMode();
+  }
+
+  /** Nạp MỘT danh sách rút gọn cho ô chọn: phong bì lỗi / lỗi mạng ⇒ rỗng; chia sẻ kết quả (không gọi lại khi vẽ lại). Tham số: `source` Observable phong bì của API tìm. Trả về: Observable danh sách đã làm sạch. */
+  private loadOptions<T extends { id: number; code: string; name: string; displayName: string }>(source: Observable<any>): Observable<T[]> {
+    return source.pipe(
+      map((res) => (this.responseAdapter.mutation(res).ok ? optionsOf<T>(this.responseAdapter.payload<unknown>(res)) : [])),
+      catchError(() => of([] as T[])),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+  }
+
+  /** Hộp đang THÊM MỚI (không có bản ghi): điền sẵn Thứ tự theo tầng, hiện gợi ý thiếu khu vực / loại phòng, khoá hai khối con. Hộp Sửa: nạp bản ghi, ô Mã khoá theo tham chiếu. */
+  get isCreate(): boolean {
+    return !this.data?.dto;
+  }
+
+  /** Id phòng đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
+  get recordId(): number {
+    return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
+  }
+
+  // ── QUYỀN HAI KHỐI CON (theo controller CỦA CHÚNG, fail-closed) ───────────────
+
+  /** Khoá quyền của hai controller con, nhớ theo THAM CHIẾU của `categoryData.roleControllers` (getter trả CÙNG đối tượng khi danh mục không đổi — binding `[keys]` không được nhận đối tượng mới mỗi vòng, dev-mode NG0100). */
+  private keysMemo?: { src: unknown; connection: ChildRoleKeys; note: ChildRoleKeys };
+
+  /** Khoá quyền (Index · Edit · Delete) của controller RoomConnection / RoomAdvancedNote đọc từ `categoryData.roleControllers` (thiếu ⇒ khoá giả ⇒ ẩn khối / nút — fail-closed). */
+  get connectionKeys(): ChildRoleKeys { return this.childKeys().connection; }
+
+  /** Khoá quyền (Index · Edit · Delete) của controller RoomAdvancedNote (khối Ghi chú nâng cao); fail-closed như `connectionKeys`. */
+  get noteKeys(): ChildRoleKeys { return this.childKeys().note; }
+
+  /** Dựng (hoặc lấy lại) bộ khoá quyền của hai controller con theo danh mục quyền hiện có. */
+  private childKeys(): { connection: ChildRoleKeys; note: ChildRoleKeys } {
+    const src = this.categoryData?.roleControllers;
+    if (!this.keysMemo || this.keysMemo.src !== src) this.keysMemo = { src, connection: childRoleKeys(src, 'RoomConnection'), note: childRoleKeys(src, 'RoomAdvancedNote') };
+    return this.keysMemo;
+  }
+
+  /** Danh mục loại ghi chú (`advancedNoteTypes`: `{ id, name }`) để khối Ghi chú dịch cột Loại; chưa về ⇒ null. */
+  get noteTypes(): ReadonlyArray<{ id: number; name: string }> | null {
+    const src = this.categoryData?.['advancedNoteTypes'];
+    return Array.isArray(src) ? src : null;
+  }
+
+  // ── NẠP XONG + KHOÁ Ô MÃ ──────────────────────────────────────────────────────
+
+  /**
+   * Hook sau khi GetById về (hộp SỬA): mở khoá ô Mã CHỈ khi phản hồi THÀNH CÔNG và `referenceCount` = 0 (R-02-05-13); phản hồi lỗi / không có số ⇒ giữ khoá (fail-closed — máy chủ vẫn kiểm và trả CODE_LOCKED). Đọc từ PHẢN HỒI, không từ dòng lưới
+   * (dòng lưới có `referenceCount` mặc định 0 ⇒ sẽ mở khoá nhầm). Nạp lại tầng theo khu vực vừa nạp. Tham số: `rs` phong bì GetById. Tác dụng phụ: `enable` ô Mã + cập nhật `controlOptions`.
+   */
+  private afterLoaded(rs: unknown): void {
+    this.zoneId$.next(positiveIntOrNull(this.form.get('zoneId')?.value));
+    const fresh = this.responseAdapter.mutation(rs).ok ? this.responseAdapter.payload<RoomDTO | null>(rs) : null;
+    const count = typeof fresh?.referenceCount === 'number' && Number.isFinite(fresh.referenceCount) && fresh.referenceCount >= 0 ? fresh.referenceCount : null;
+    this.referenceCount = count;
+    const code = this.form.get('code');
+    if (count === 0) code?.enable({ emitEvent: false });
+    this.updateControlOptionsValueByName('code');   // ct-field mở / khoá lại theo ảnh chụp controlOptions — phải cập nhật sau mỗi lần đổi khoá
+    this.cdr.markForCheck();
+  }
+
+  /** Ghi chú dưới ô Mã khi bị khoá vì còn tham chiếu: «Không thể đổi vì đã có N bản ghi khác sử dụng»; chưa biết / không còn tham chiếu ⇒ ''. */
+  get codeNote(): string {
+    return this.referenceCount !== null && this.referenceCount > 0 ? this.translate.instant('room.codeLocked', { n: this.referenceCount }) : '';
+  }
+
+  // ── THÊM: THỨ TỰ ĐIỀN SẴN THEO TẦNG ──────────────────────────────────────────
+
+  /**
+   * Chuẩn bị riêng cho hộp THÊM: nối luồng «đổi tầng ⇒ tính lại Thứ tự» (`switchMap` huỷ lượt cũ; phản hồi lỗi ⇒ bỏ qua, ô để trống) và điền sẵn Loại phòng theo bộ lọc của lưới (khi lọc đúng MỘT loại, và loại đó nằm trong danh sách đang Sử dụng).
+   * Tác dụng phụ: GET /GetNextOrder khi có tầng. Lỗi mạng / HTTP đã được interceptor chung báo ⇒ nuốt tại đây (KHÔNG chặn mở hộp).
+   */
+  private initCreateMode(): void {
+    this.nextOrderRequest$.pipe(
+      switchMap((floorId) => this.service.getNextOrder(floorId).pipe(
+        map((res) => ({ floorId, order: this.responseAdapter.mutation(res).ok ? nextOrderOf(this.responseAdapter.payload<unknown>(res)) : null })),
+        catchError(() => of({ floorId, order: null as number | null })),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(({ floorId, order }) => this.applyNextOrder(floorId, order));
+
+    this.zoneOptions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => { this.zonesEmpty = list.length === 0; this.cdr.markForCheck(); });
+    this.roomTypeOptions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => { this.roomTypesEmpty = list.length === 0; this.cdr.markForCheck(); });
+    const prefill = positiveIntOrNull(this.data?.prefillRoomTypeId);
+    if (prefill !== null) {
+      this.roomTypeOptions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => {
+        const ctrl = this.form.get('roomTypeId');
+        if (ctrl && !ctrl.value && list.some((t) => t.id === prefill)) { ctrl.setValue(prefill); this.cdr.markForCheck(); }   // máy điền ⇒ KHÔNG markAsDirty / markAsTouched
+      });
+    }
+  }
+
+  /**
+   * Điền Thứ tự vừa tính vào ô khi ĐƯỢC PHÉP (`canApplyNextOrder`): người dùng chưa gõ / xoá ô (CHỈ `dirty`) và tầng đang chọn vẫn là tầng đã hỏi. Giá trị đặt bằng `setValue` (máy điền ⇒ ô KHÔNG dirty ⇒ đổi tầng sau vẫn tính lại được).
+   * Phản hồi lỗi / lạ (`order` null) ⇒ không điền. Tham số: `floorId` tầng đã hỏi; `order` Thứ tự điền sẵn hoặc null.
+   */
+  private applyNextOrder(floorId: number, order: number | null): void {
+    const ctrl = this.form.get('order');
+    if (order === null || !ctrl) return;
+    if (!canApplyNextOrder({ requestedFloorId: floorId, currentFloorId: this.form.get('floorId')?.value, orderTouchedByUser: ctrl.dirty })) return;
+    ctrl.setValue(order);
+    this.cdr.markForCheck();
+  }
+
+  // ── BA Ô CHỌN (Khu vực → Tầng · Loại phòng) ──────────────────────────────────
+
+  /** Địa chỉ ô chọn Tầng: kèm `?zoneId=` của khu vực đang chọn (chưa chọn ⇒ không có tham số ⇒ máy chủ trả rỗng). */
+  get floorApiUrl(): string {
+    return this.service.floorSearchUrl(positiveIntOrNull(this.form.get('zoneId')?.value));
+  }
+
+  /**
+   * Người dùng chọn / xoá Khu vực: ghi Id vào ô `zoneId` + đánh dấu đã sửa / đã chạm; ĐỔI sang khu vực khác ⇒ XOÁ lựa chọn Tầng (`floorAfterZoneChange`, decisions #11 / #18 — tầng cũ thuộc khu vực cũ) và nạp lại danh sách tầng theo khu vực mới.
+   * Tham số: `value` giá trị ô chọn phát ra (Id số, '' khi xoá). Tác dụng phụ: GET /SearchFloors (qua `zoneId$`).
+   */
+  onZonePicked(value: unknown): void {
+    const zone = this.form.get('zoneId');
+    const floor = this.form.get('floorId');
+    if (!zone || !floor) return;
+    const next = positiveIntOrNull(value);
+    const keptFloor = floorAfterZoneChange(zone.value, next, floor.value);
+    zone.setValue(next);
+    zone.markAsDirty();
+    zone.markAsTouched();
+    if (keptFloor !== positiveIntOrNull(floor.value)) { floor.setValue(keptFloor); floor.markAsDirty(); }
+    this.zoneId$.next(next);
+    this.cdr.markForCheck();
+  }
+
+  /** Người dùng chọn / xoá Tầng: ghi Id vào ô `floorId`; chọn được tầng ở hộp THÊM ⇒ yêu cầu GetNextOrder để tính lại Thứ tự theo tầng mới (`applyNextOrder`). Tham số: `value` giá trị ô chọn phát ra. */
+  onFloorPicked(value: unknown): void {
+    const floor = this.form.get('floorId');
+    if (!floor) return;
+    const id = positiveIntOrNull(value);
+    floor.setValue(id);
+    floor.markAsDirty();
+    floor.markAsTouched();
+    this.cdr.markForCheck();
+    if (this.isCreate && id !== null) this.nextOrderRequest$.next(id);
+  }
+
+  /** Người dùng chọn / xoá Loại phòng: ghi Id vào ô `roomTypeId` + đánh dấu đã sửa / đã chạm. Tham số: `value` giá trị ô chọn phát ra. */
+  onRoomTypePicked(value: unknown): void {
+    const ctrl = this.form.get('roomTypeId');
+    if (!ctrl) return;
+    ctrl.setValue(positiveIntOrNull(value));
+    ctrl.markAsDirty();
+    ctrl.markAsTouched();
+    this.cdr.markForCheck();
+  }
+
+  /** Câu lỗi dưới một ô chọn (`ct-select-for-api` KHÔNG phải CVA ⇒ phải truyền `[errorText]`): lỗi MÁY CHỦ đã đặt lên ô (khoá `server`) hoặc «bắt buộc» sau khi chạm ô; '' khi hợp lệ. Tham số: `name` tên ô trong form. */
+  private selectError(name: string): string {
+    const ctrl = this.form.get(name);
+    const server = serverErrorText(ctrl);
+    if (server) return server;
+    return ctrl?.touched && ctrl.errors?.['required'] ? this.translate.instant('validate.required') : '';
+  }
+
+  /** Câu lỗi dưới ô Khu vực (lỗi máy chủ «Khu vực không hợp lệ / đã ngừng sử dụng» hoặc «bắt buộc»); '' khi hợp lệ. */
+  get zoneError(): string { return this.selectError('zoneId'); }
+
+  /** Câu lỗi dưới ô Tầng (vd «Tầng không thuộc khu vực đã chọn» khi đổi Khu vực mà giữ Tầng cũ — decisions #11) hoặc «bắt buộc»; '' khi hợp lệ. */
+  get floorError(): string { return this.selectError('floorId'); }
+
+  /** Câu lỗi dưới ô Loại phòng (lỗi máy chủ hoặc «bắt buộc»); '' khi hợp lệ. */
+  get roomTypeError(): string { return this.selectError('roomTypeId'); }
+
+  /** Tên hiển thị của giá trị ĐÃ LƯU (cho ô chọn hiện đúng tên trước khi danh sách nạp xong): chỉ khi ô vẫn giữ giá trị đã lưu; người dùng đổi sang giá trị khác ⇒ null (danh sách tự có mục mới). Tham số: `field` tên ô; `name` tên đã lưu. */
+  private savedLabel(field: 'zoneId' | 'floorId' | 'roomTypeId', name: string | undefined): string | null {
+    const dto = this.data?.dto;
+    return dto && name && positiveIntOrNull(this.form.get(field)?.value) === dto[field] ? name : null;
+  }
+
+  /** Tên Khu vực đã lưu cho ô chọn hiện đúng tên trước khi danh sách nạp xong (null khi người dùng đã đổi khu vực). */
+  get zoneLabel(): string | null { return this.savedLabel('zoneId', this.data?.dto?.zoneName); }
+
+  /** Tên Tầng đã lưu cho ô chọn (null khi người dùng đã đổi tầng / khu vực). */
+  get floorLabel(): string | null { return this.savedLabel('floorId', this.data?.dto?.floorName); }
+
+  /** Tên Loại phòng đã lưu cho ô chọn (null khi người dùng đã đổi loại phòng). */
+  get roomTypeLabel(): string | null { return this.savedLabel('roomTypeId', this.data?.dto?.roomTypeName); }
+
+  /** Hộp THÊM mà khách sạn CHƯA có khu vực / loại phòng đang Sử dụng (danh sách ban đầu rỗng SAU KHI nạp xong) ⇒ cờ để hiện gợi ý «hãy tạo … trước» (R-02-05-6). null = chưa biết (không nháy gợi ý khi đang nạp). */
+  zonesEmpty: boolean | null = null;
+  roomTypesEmpty: boolean | null = null;
+
+  /**
+   * Móc của luồng lưu của `g-dialog-footer` (`[jumpToInvalid]`): bấm Lưu khi form còn ô lỗi ⇒ lõi `markAllAsTouched()`, gọi móc này, CHỜ MỘT KHUNG HÌNH rồi mới tìm ô `.ng-invalid` đầu tiên. Ô chọn (`ct-select-for-api`) chỉ mang lớp
+   * `ng-invalid` khi nhận `[errorText]` ở lần vẽ kế ⇒ móc ép vẽ lại hộp NGAY. Tác dụng phụ: `detectChanges()` của hộp.
+   */
+  beforeFocusInvalid(): void {
+    this.cdr.detectChanges();
+  }
+
+  // ── LƯU (Create / Edit) + M5 «VẪN LƯU» ───────────────────────────────────────
+
+  /**
+   * Lưu CHUẨN của hộp (ghi đè saveApi của base): form hợp lệ ⇒ Thêm gửi `buildCreatePayload`; Sửa đi qua `saveEdit` (cổng GATE-08 + cảnh báo DC-12). Tham số `isEdit` do `g-dialog-footer` cấp. Trả về Promise phong bì để footer toast + đóng
+   * (lỗi mang `field` ⇒ footer đặt lỗi lên đúng ô), hoặc `null` khi người dùng Huỷ / bị Chặn ở M5 — footer không toast, không đóng.
+   */
+  override saveApi = (isEdit: boolean): any => {
+    if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
+    if (!isEdit) return firstValueFrom(this.service.create(buildCreatePayload(this.form.getRawValue())));
+    return this.saveEdit();
+  };
+
+  /**
+   * Ghi MỘT lần Sửa. Đổi Loại phòng / tắt Trạng thái ⇒ M5: CheckGate cho từng loại thay đổi (gộp theo phòng, mức nặng nhất) + CountReferences khi tắt; `saveConfirmMode`: Chặn ⇒ hộp CHỈ-ĐÓNG, trả null (không ghi); Cảnh báo / còn tham chiếu ⇒ hộp
+   * «Vẫn lưu» / «Huỷ» (Huỷ ⇒ null; «Vẫn lưu» ⇒ `confirmWarnings = true`); không vướng ⇒ ghi thẳng. Không đọc được cổng / không đếm được (phong bì lỗi) ⇒ trả phong bì lỗi, KHÔNG ghi (fail-closed); lỗi mạng / HTTP ⇒ ném cho footer bắt.
+   * Tác dụng phụ: POST /CheckGate, GET /CountReferences, mở hộp xác nhận, PUT /Edit.
+   */
+  private async saveEdit(): Promise<any> {
+    const raw = this.form.getRawValue();
+    const kinds = gateKindsOf(this.data?.dto, raw);
+    let confirmWarnings = false;
+    if (kinds.length) {
+      const deactivating = isDeactivating(this.data?.dto?.status, raw['status']);
+      const preview = await this.previewChange(kinds, deactivating);
+      if ('failed' in preview) return this.errorResult(preview.failed);
+      const mode = saveConfirmMode(preview.gate, deactivating, preview.refTotal);
+      if (mode === 'block') { await this.showBlocked(preview.gate); return null; }
+      if (mode === 'confirm') {
+        if (!(await this.askStillSave(preview.gate, preview.refs))) return null;
+        confirmWarnings = true;
+      }
+    }
+    return firstValueFrom(this.service.edit(buildEditPayload(raw, confirmWarnings)));
+  }
+
+  /**
+   * Xem trước M5: CheckGate cho MỖI loại thay đổi (tuần tự, một phòng) rồi gộp, và CountReferences khi đang tắt Trạng thái. Phong bì lỗi của một trong hai ⇒ `{ failed }` (câu của máy chủ hoặc câu «không đọc được»); lỗi mạng ném lên.
+   * Tham số: `kinds` loại thay đổi cần kiểm; `deactivating` lần Lưu tắt Trạng thái. Trả về: kết quả cổng đã gộp + dòng / tổng tham chiếu, hoặc `{ failed }`.
+   */
+  private async previewChange(kinds: RoomGateKind[], deactivating: boolean): Promise<{ gate: ReturnType<typeof mergeGateItems>; refs: ReturnType<typeof referenceRowsOf>; refTotal: number } | { failed: string }> {
+    const lists: ReturnType<typeof gateItemsOf>[] = [];
+    for (const kind of kinds) {
+      const res = await firstValueFrom(this.service.checkGate([this.recordId], kind));
+      const m = this.responseAdapter.mutation(res);
+      if (!m.ok) return { failed: m.message || this.translate.instant('base.msg-not-data') };
+      lists.push(gateItemsOf(this.responseAdapter.payload<unknown>(res)));
+    }
+    let refs: ReturnType<typeof referenceRowsOf> = [];
+    if (deactivating) {
+      const res = await firstValueFrom(this.service.countReferences(this.recordId));
+      const m = this.responseAdapter.mutation(res);
+      if (!m.ok) return { failed: m.message || this.translate.instant('base.msg-not-data') };
+      refs = referenceRowsOf(this.responseAdapter.payload<unknown>(res));
+    }
+    return { gate: mergeGateItems(lists), refs, refTotal: referenceTotal(refs) };
+  }
+
+  /** Hộp «Không lưu được» (M5, phòng bị CHẶN — vd đang Checkin): CHỈ nút «Đóng», nêu nguyên văn thông điệp của bên đăng ký cổng; không ghi. Tham số: `gate` kết quả cổng đã gộp. */
+  private async showBlocked(gate: ReturnType<typeof mergeGateItems>): Promise<void> {
+    const lines = gateLines(summarizeGate(gate).blockedItems, 5, (n) => this.translate.instant('room.confirm.more', { n }));
+    await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, {
+      ...countConfirmDialogConfig(),
+      data: {
+        title: this.translate.instant('room.confirm.blocked.title', { code: this.form.get('code')?.value ?? this.data?.dto?.code ?? '' }),
+        message: lines.join('\n'),
+        variant: 'danger',
+        hideCancel: true,
+        okLabel: this.translate.instant('room.confirm.blocked.ok'),
+      },
+    }).afterClosed(), { defaultValue: false });
+  }
+
+  /**
+   * Hộp «Vẫn lưu» (M5): tiêu đề «Lưu thay đổi phòng [Mã]?», các dòng cảnh báo của cổng (mã đặt phòng · khoảng ngày — nguyên văn của bên đăng ký) và số bản ghi còn tham chiếu theo từng bảng (DC-12) khi tắt Trạng thái; «Vẫn lưu» / «Huỷ».
+   * Tham số: `gate` kết quả cổng đã gộp; `refs` các bảng còn tham chiếu. Trả về: true CHỈ khi bấm «Vẫn lưu» (đóng bằng cách khác ⇒ false).
+   */
+  private async askStillSave(gate: ReturnType<typeof mergeGateItems>, refs: ReturnType<typeof referenceRowsOf>): Promise<boolean> {
+    const more = (n: number) => this.translate.instant('room.confirm.more', { n });
+    const warnings = summarizeGate(gate).warningItems;
+    const lines: string[] = [];
+    if (warnings.length) lines.push(this.translate.instant('room.confirm.save.warnSummary', { n: warnings.length }), ...gateLines(warnings, 5, more), this.translate.instant('room.confirm.save.warnFooter'));
+    if (refs.length) lines.push(this.translate.instant('room.confirm.save.refSummary', { n: referenceTotal(refs) }), ...refs.map((r) => this.translate.instant('room.confirm.save.refLine', { table: this.referenceTableLabel(r.tableName), n: r.count })));
+    return (await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, {
+      ...countConfirmDialogConfig(),
+      data: {
+        title: this.translate.instant('room.confirm.save.title', { code: this.form.get('code')?.value ?? this.data?.dto?.code ?? '' }),
+        message: lines.join('\n'),
+        variant: 'warn',
+        okLabel: this.translate.instant('room.confirm.save.ok'),
+        cancelLabel: this.translate.instant('room.confirm.save.cancel'),
+      },
+    }).afterClosed(), { defaultValue: false })) === true;
+  }
+
+  // ── XOÁ (M2a) ────────────────────────────────────────────────────────────────
+
+  /**
+   * Móc KIỂM TRƯỚC của `g-dialog-footer` (`[beforeDelete]`): `refConfirm.deleteGate` đếm tham chiếu TRƯỚC khi hỏi xác nhận xoá (R-02-05-14). Còn tham chiếu ⇒ `{ ok: false, message }` — footer toast «Không thể xóa vì đã có N bản ghi khác sử dụng», KHÔNG mở
+   * hộp xác nhận, KHÔNG xoá; không còn ⇒ `{ ok: true }` ⇒ hộp xác nhận chuẩn rồi `deleteApi`. Không đếm được ⇒ chặn kèm câu của BE (fail-closed). Chưa có Id (Thêm mới) ⇒ chặn. Tác dụng phụ: gọi CountReferences (Index).
+   */
+  checkDelete = async (): Promise<DeleteGateResult> => {
+    const id = this.recordId;
+    if (!id) return { ok: false };
+    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'room.deleteBlocked' });
+  };
+
+  /** Câu hỏi của hộp xác nhận xoá chuẩn của footer (M2a): nêu Mã phòng + hậu quả «xoá kèm các liên kết phòng thông nhau và ghi chú gắn phòng; mã dùng lại được». */
+  get deleteConfirmMessage(): string {
+    return this.translate.instant('room.confirm.delete.message', { code: this.data?.dto?.code ?? this.form.get('code')?.value ?? '' });
+  }
+
+  /** Nhãn hiển thị của một bảng tham chiếu: tra khoá `room.refTable.<tableName>`; chưa có khoá thì hiện nguyên tên bảng BE trả. Tham số: `tableName`. */
+  private referenceTableLabel(tableName: string): string {
+    const key = `room.refTable.${tableName}`;
+    const label = this.translate.instant(key);
+    return label && label !== key ? label : tableName;
+  }
+
+  // ── DẢI BUỒNG PHÒNG (CHỈ XEM) ────────────────────────────────────────────────
+
+  /** Khoá của bản dải buồng phòng đã dựng thành `factsCache` (để trả CÙNG mảng khi giá trị không đổi — `ct-info` đọc `[options]` mỗi vòng kiểm tra thay đổi). */
+  private factsKey = '';
+  private factsCache: { label: string; value: unknown; type?: string }[] = [];
+
+  /**
+   * Ba dòng CHỈ ĐỌC của dải «Buồng phòng» (R-02-05-7, MOD-05 ghi): Trạng thái (tra categoryData `housekeepingStatuses`) · Ghi chú · Cập nhật lúc. Hộp THÊM ⇒ rỗng. Trả CÙNG mảng khi giá trị không đổi.
+   * Trả về: các dòng nhãn / giá trị cho `ct-info`.
+   */
+  get housekeepingFacts(): { label: string; value: unknown; type?: string }[] {
+    const dto = this.data?.dto;
+    if (!dto) return this.factsCache.length ? (this.factsCache = []) : this.factsCache;
+    const list = this.categoryData?.['housekeepingStatuses'];
+    const statusName = Array.isArray(list) ? list.find((x: any) => x?.id === dto.housekeepingStatus)?.name ?? '' : '';
+    const key = `${dto.housekeepingStatus}|${statusName}|${dto.housekeepingNote ?? ''}|${dto.housekeepingUpdatedAt ?? ''}`;
+    if (key !== this.factsKey) {
+      this.factsKey = key;
+      this.factsCache = [
+        { label: 'room.housekeepingStatus', value: statusName },
+        { label: 'room.housekeepingNote', value: dto.housekeepingNote ?? '' },
+        { label: 'room.housekeepingUpdatedAt', value: dto.housekeepingUpdatedAt ?? null, type: 'datetime' },
+      ];
+    }
+    return this.factsCache;
+  }
+}

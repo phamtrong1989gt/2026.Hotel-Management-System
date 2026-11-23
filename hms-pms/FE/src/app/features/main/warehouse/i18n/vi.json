@@ -1,0 +1,68 @@
+{
+  "warehouse": {
+    "title": "Danh mục kho",
+    "title-l": "Danh sách kho",
+    "modal-create": "Thêm mới kho",
+    "modal-edit": "Cập nhật kho",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "isActive": "Trạng thái",
+    "isActive-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "mainPill": "Kho mặc định",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} kho",
+    "empty": "Chưa có kho",
+    "emptyFiltered": "Không có kho nào khớp bộ lọc.",
+    "emptyAdd": "Thêm kho",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách kho",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các kho đã chọn",
+    "bulkDeleteMessage": "Xóa các kho đã chọn? Kho chính và kho còn dịch vụ, giao dịch, biến động kho, kiểm kê hoặc chuyển kho tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "refTable": {
+      "Service": "Dịch vụ",
+      "TransactionItem": "Giao dịch",
+      "StockMovement": "Biến động kho",
+      "StockCount": "Kiểm kê",
+      "StockTransfer": "Chuyển kho"
+    },
+    "note": {
+      "main": "Kho chính là kho mặc định: mã không đổi được, không ngừng sử dụng, không xóa",
+      "andMore": "và {{n}} dịch vụ khác",
+      "usedByActiveService": "Kho đang là kho xuất của dịch vụ {{codes}}{{more}}; hãy đổi kho của dịch vụ trước",
+      "usedByActiveServiceCount": "Kho đang là kho xuất của {{n}} dịch vụ đang Sử dụng; hãy đổi kho của dịch vụ trước"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa kho '{{code}}'? Kho chưa có dịch vụ, giao dịch, biến động, kiểm kê hay chuyển kho nào; xóa xong mã và tên dùng lại được."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng kho '{{name}}'?",
+        "summary": "Kho đang được {{n}} bản ghi khác tham chiếu. Ngừng sử dụng thì kho ẩn khỏi các ô chọn kho khi tạo mới, dữ liệu cũ giữ nguyên.\nNên chuyển hết tồn của kho sang kho khác ở MOD-12 trước; nếu còn tồn thì vẫn chuyển ra được sau khi kho Ngừng sử dụng.\nSố bản ghi theo từng bảng:",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng {{n}} kho đã chọn?",
+        "summary": "Các kho đã chọn đang được tổng cộng {{n}} bản ghi khác tham chiếu:",
+        "line": "• {{code}} – {{name}}: {{n}}{{mainNote}}",
+        "blockedNote": "— sẽ bị chặn (còn {{n}} dịch vụ đang Sử dụng dùng kho làm kho xuất)",
+        "mainNote": " — sẽ bị chặn (Kho chính là kho mặc định, không ngừng sử dụng được)",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm và sửa các kho của khách sạn đang làm việc (kho chính, kho quầy bar, kho tầng…). Kho xuất mặc định của dịch vụ gắn sản phẩm là Kho chính.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKho chính là kho mặc định: không đổi mã, không ngừng sử dụng, không xóa. Không ngừng sử dụng được kho đang là kho xuất của dịch vụ đang Sử dụng; kho còn dịch vụ, giao dịch, biến động kho, kiểm kê hoặc chuyển kho tham chiếu cần xác nhận trước khi ngừng sử dụng.\nChỉ xóa được kho chưa có bản ghi nào tham chiếu; nếu còn, hãy chuyển kho sang Ngừng sử dụng."
+  }
+}

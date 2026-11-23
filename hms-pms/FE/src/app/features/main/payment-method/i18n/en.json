@@ -1,0 +1,52 @@
+{
+  "payment-method": {
+    "title": "Payment method management",
+    "title-l": "Payment method list",
+    "modal-create": "Create payment method",
+    "modal-edit": "Update payment method",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "codeFormat": "The code may only contain unaccented letters, digits, underscores and hyphens",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} payment methods",
+    "empty": "There are no payment methods yet",
+    "emptyFiltered": "No payment method matches the filter.",
+    "emptyAdd": "Add payment method",
+    "emptyClear": "Clear filter",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected payment methods",
+    "bulkDeleteMessage": "Delete the selected payment methods? Methods used by reservations are kept and reported as errors in the per-row result table. This action cannot be undone.",
+    "refTable": {
+      "Reservation": "Reservations"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete payment method '{{name}}'? This action cannot be undone."
+      },
+      "deactivate": {
+        "title": "Stop using this payment method?",
+        "summary": "This record is used by {{n}} other records",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "deactivateBulk": {
+        "title": "Stop using the selected payment methods?",
+        "summary": "The selected methods are used by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the existing payment methods (Cash, Bank transfer, Card…). This catalog is shared by reservations; it is only a reference label and does not change any transaction.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a payment method that reservations use to Not in use must be confirmed before saving.\nA payment method can only be deleted when no reservation uses it; if some still do, switch it to Not in use instead."
+  }
+}

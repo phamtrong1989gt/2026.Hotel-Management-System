@@ -1,0 +1,52 @@
+{
+  "tax-and-service-charge": {
+    "title": "Quản lý mức thuế phí",
+    "title-l": "Danh sách mức thuế phí",
+    "modal-create": "Thêm mới mức thuế phí",
+    "modal-edit": "Cập nhật mức thuế phí",
+    "id": "ID",
+    "type": "Loại",
+    "percentage": "Mức (%)",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} mức",
+    "empty": "Chưa có mức thuế phí",
+    "emptyFiltered": "Không có mức thuế phí nào khớp bộ lọc.",
+    "emptyAdd": "Thêm mức",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách mức thuế phí",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "defaultPill": "Mặc định của khách sạn",
+    "typeTax": "Thuế",
+    "typeServiceCharge": "Phí dịch vụ",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các mức thuế phí đã chọn",
+    "bulkDeleteMessage": "Xóa các mức thuế phí đã chọn? Mức đang là mặc định của khách sạn sẽ được giữ lại và báo lý do ở bảng kết quả từng dòng. Dịch vụ đã dùng mức nào vẫn giữ nguyên số phần trăm đã lưu. Hành động này không thể hoàn tác.",
+    "defaultLocked": {
+      "tax": "Mức này đang là mức thuế mặc định của khách sạn nên không sửa, không ngừng sử dụng, không xóa được. Muốn đổi, hãy chọn mức thuế mặc định khác ở tab «Thông tin chung» của khách sạn trước.",
+      "serviceCharge": "Mức này đang là mức phí dịch vụ mặc định của khách sạn nên không sửa, không ngừng sử dụng, không xóa được. Muốn đổi, hãy chọn mức phí dịch vụ mặc định khác ở tab «Thông tin chung» của khách sạn trước."
+    },
+    "defaultLockedStopped": {
+      "tax": "Mức này đang là mức thuế mặc định của khách sạn (hiện đang Ngừng sử dụng) nên không sửa, không xóa được ở đây. Muốn dùng lại, chọn mức này ở danh sách rồi bấm «Đặt Sử dụng».",
+      "serviceCharge": "Mức này đang là mức phí dịch vụ mặc định của khách sạn (hiện đang Ngừng sử dụng) nên không sửa, không xóa được ở đây. Muốn dùng lại, chọn mức này ở danh sách rồi bấm «Đặt Sử dụng»."
+    },
+    "error": {
+      "taxRate": "Thuế suất chỉ nhận 0, 5, 8 hoặc 10",
+      "range": "Mức phần trăm phải từ 0 đến 100, tối đa 2 chữ số thập phân"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa mức thuế phí '{{name}}'? Dịch vụ đã dùng mức này giữ nguyên số phần trăm đã lưu."
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, lọc, thêm, sửa và nhập từ Excel các mức thuế và phí dịch vụ của khách sạn đang làm việc — danh sách này để chọn nhanh khi cấu hình dịch vụ. Thuế chỉ nhận 0, 5, 8 hoặc 10%; phí dịch vụ từ 0 đến 100%, tối đa 2 chữ số thập phân.\nLọc theo loại hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nMức đang là mặc định của khách sạn (có nhãn «Mặc định của khách sạn») không xóa, không ngừng sử dụng, không đổi loại hay mức được; muốn đổi, chọn mức mặc định khác ở khách sạn trước.\nSửa, ngừng sử dụng hoặc xóa một mức không làm đổi các dịch vụ đã dùng mức đó — dịch vụ giữ nguyên số phần trăm đã lưu."
+  }
+}

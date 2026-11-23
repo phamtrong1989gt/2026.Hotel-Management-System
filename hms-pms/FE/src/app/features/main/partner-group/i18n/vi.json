@@ -1,0 +1,54 @@
+{
+  "partner-group": {
+    "title": "Quản lý nhóm đối tác",
+    "title-l": "Danh sách nhóm đối tác",
+    "modal-create": "Thêm mới nhóm đối tác",
+    "modal-edit": "Cập nhật nhóm đối tác",
+    "id": "ID",
+    "hotelName": "Khách sạn",
+    "code": "Mã",
+    "name": "Tên",
+    "isOta": "Nhóm OTA",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} nhóm đối tác",
+    "empty": "Chưa có nhóm đối tác",
+    "emptyHint": "Hãy tạo nhóm đầu tiên của khách sạn, ví dụ Khách lẻ, Đại lý, OTA, Khách quen.",
+    "emptyFiltered": "Không có nhóm đối tác nào khớp bộ lọc.",
+    "emptyAdd": "Thêm nhóm đối tác",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách nhóm đối tác",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "readOnlyBanner": "Đang xem khách sạn {{name}} (chỉ đọc)",
+    "readOnlyHint": "Đang xem khách sạn khác — chỉ đọc. Chọn lại khách sạn đang làm việc để thêm, sửa hoặc nhập.",
+    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDeactivateConfirm": "Đặt Ngừng sử dụng {{n}} nhóm đối tác đã chọn? Nhóm ngừng sử dụng sẽ không hiện ở ô chọn khi tạo mới.",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các nhóm đối tác đã chọn",
+    "bulkDeleteMessage": "Xóa các nhóm đối tác đã chọn? Nhóm còn đối tác, đơn đặt phòng hoặc bảng giá tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "note": {
+      "isOta": "Chỉ ảnh hưởng hóa đơn lập sau, không đổi đơn và giá đã có."
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa nhóm đối tác '{{code}}'? Nhóm chưa có đối tác, đơn hay bảng giá nào tham chiếu; xóa xong mã và tên dùng lại được."
+      },
+      "deleteBulk": {
+        "title": "Xóa các nhóm đối tác đã chọn?",
+        "summary": "Các nhóm đối tác đã chọn đang được tổng cộng {{n}} bản ghi khác tham chiếu; những nhóm này sẽ bị chặn khi xóa:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Tiếp tục",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các nhóm đối tác (nhóm nguồn khách: Khách lẻ, Đại lý, OTA…) của khách sạn đang làm việc. Nhóm đánh dấu «Nhóm OTA» để hóa đơn lập sau đặt người mua mặc định theo đối tác của đơn.\nTìm theo khách sạn, mã, tên, cờ OTA hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nChọn khách sạn khác ở cột Khách sạn để xem nhóm của khách sạn đó ở chế độ chỉ đọc; chọn lại khách sạn đang làm việc để thêm, sửa.\nNgừng sử dụng không bị chặn: nhóm chỉ bị ẩn khỏi ô chọn khi tạo mới. Chỉ xóa được nhóm chưa có đối tác, đơn hay bảng giá nào tham chiếu; nếu còn, hãy chuyển nhóm sang Ngừng sử dụng."
+  }
+}

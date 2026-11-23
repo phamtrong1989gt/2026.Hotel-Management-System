@@ -1,0 +1,29 @@
+<!-- service-pricing.component.html — S3 «Hộp Đổi giá, thuế, phí» (screens.yaml ServicePricingForm: dialog-md, 4 ô < 5 ⇒ MỘT khối không tiêu đề, gate C30 không buộc chia nhóm). <g-dialog-header [title]> (tiêu đề dựng riêng — đây KHÔNG phải hộp «Cập nhật dịch vụ»)
+     + MỘT <form class="body-modal"> + <g-dialog-footer> (KHÔNG nút Xóa — không truyền [deleteApi]). Đầu hộp: tên dịch vụ + loại (ct-info chỉ đọc); ghi chú nổi «Giá, thuế, phí mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu» (R-02-10-16, g-note).
+     Giá = `ct-field type="money"` (số nguyên đồng); Thuế / Phí = `type="money"` hậu tố «%» (≤ 2 chữ số thập phân) + ô «Chọn từ danh mục» (lấy GIÁ TRỊ %). Lỗi MÁY CHỦ theo trường tự hiện dưới ô (khoá `server`) — KHÔNG mat-error / `<p>` tay.
+     Nút «Lưu thay đổi» KHOÁ khi form chưa hợp lệ hoặc chưa đổi gì (validator cấp form `unchanged`). Hai hộp xác nhận (M7 thuế suất ngoài danh mục → M5 «cũ → mới») chạy trong `saveApi` (.ts). [hideSaveNew]="true" ⇒ chỉ còn Đóng · Lưu thay đổi. -->
+<g-dialog-header [data]="data" [title]="'service.pricing.title' | translate" icon="payments" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <ct-info [options]="summaryFacts" layout="inline" [dense]="true" />
+    <div class="g-note">
+      <mat-icon>info</mat-icon>
+      <div class="g-note__body"><span>{{ 'service.pricing.note' | translate }}</span></div>
+    </div>
+    <section class="g-fg">
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="money" [options]="controlOptions.price" [maxDecimals]="0" prefixIcon="payments" />
+        <ct-field type="money" [options]="controlOptions.taxRate" [maxDecimals]="2" currency="%" prefixIcon="percent" />
+        @if (showTaxPick) {
+          <ct-field type="select" [options]="controlOptions.taxLevelPick" [dataSource]="taxLevelOptions!" [placeholder]="'service.pickFromCatalog' | translate" />
+        }
+        <ct-field type="money" [options]="controlOptions.serviceCharge" [maxDecimals]="2" currency="%" prefixIcon="room_service" />
+        @if (showChargePick) {
+          <ct-field type="select" [options]="controlOptions.serviceChargeLevelPick" [dataSource]="chargeLevelOptions!" [placeholder]="'service.pickFromCatalog' | translate" />
+        }
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isNET" /></div>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.ChangePricing" [saveApi]="saveApi" [saveLabel]="'service.pricing.saveLabel' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

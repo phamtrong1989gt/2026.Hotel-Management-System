@@ -1,0 +1,49 @@
+<!-- service-type-edit.component.html — M2 «Hộp thêm / sửa loại dịch vụ» (screens.yaml ServiceTypeForm: dialog-lg, 6 ô ≥ 5 ⇒ HAI nhóm có tiêu đề «Bản chất» / «Thông tin» — gate C30; mỗi nhóm một `section.g-fg` + `.g-form-row` 2 cột như hình phác PRD §12).
+     UI/UX HOÃN (dev chốt 2026-11-22): bản CƠ BẢN theo ux/kinds/form-dialog, KHÔNG CSS riêng. <g-dialog-header> (+ [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + <g-dialog-footer>.
+     Nhóm «Bản chất» (đứng đầu, chọn trước — BR-M02-056): hàng 1 = Bản chất* · Gắn phòng*; hàng 2 = Loại thanh toán* CHỈ HIỆN khi Bản chất = Thanh toán (`@if (isPayment)` — không để lỗ trống khi ẩn). Nhóm «Thông tin»: Mã* · Tên* / Trạng thái (công tắc, bật sẵn).
+     Ghi chú dưới ô = `.g-field` + `.g-field__note` (UI-10). Ô CHỌN / công tắc KHÔNG tự hiện lỗi máy chủ (khoá `server`) ⇒ chiếu `g-field__note--warn` dưới ô; ô chữ (Mã / Tên) tự hiện lỗi trùng «… đã tồn tại» (R-02-09-7) — KHÔNG mat-error tay.
+     Ba ô Bản chất · Gắn phòng · Loại thanh toán KHOÁ (disabled) khi loại đã có dịch vụ — ghi chú «Đã có N dịch vụ thuộc loại này nên không đổi được; muốn đổi hãy tạo loại và dịch vụ mới» dưới từng ô khoá (lockNote).
+     Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn dịch vụ ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
+     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-02-09-6) ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="room_service" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0">{{ 'service-type.sectionNature' | translate }}</h3>
+      <div class="g-form-row">
+        <div class="g-field">
+          <ct-field type="select" [options]="controlOptions.nature" [dataSource]="categoryData?.serviceTypeNatures" [optionFormat]="'{name}'" />
+          @if (natureNote) {
+            <p class="g-field__note" [class.g-field__note--warn]="!!serverError('nature')">{{ natureNote }}</p>
+          }
+        </div>
+        <div class="g-field">
+          <ct-field type="select" [options]="controlOptions.requireRoom" [dataSource]="requireRoomOptions" [isNumber]="false" />
+          <p class="g-field__note" [class.g-field__note--warn]="!!serverError('requireRoom')">{{ requireRoomNote }}</p>
+        </div>
+        @if (isPayment) {
+          <div class="g-field g-col-full">
+            <ct-field type="select" [options]="controlOptions.paymentKind" [dataSource]="categoryData?.serviceTypePaymentKinds" [optionFormat]="'{name}'" />
+            @if (paymentKindNote) {
+              <p class="g-field__note" [class.g-field__note--warn]="!!serverError('paymentKind')">{{ paymentKindNote }}</p>
+            }
+          </div>
+        }
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0">{{ 'service-type.sectionCode' | translate }}</h3>
+      <div class="g-form-row">
+        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+        <div class="g-field">
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+          @if (statusError) {
+            <p class="g-field__note g-field__note--warn">{{ statusError }}</p>
+          }
+        </div>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

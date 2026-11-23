@@ -1,0 +1,54 @@
+{
+  "partner-group": {
+    "title": "Partner group management",
+    "title-l": "Partner group list",
+    "modal-create": "Add partner group",
+    "modal-edit": "Update partner group",
+    "id": "ID",
+    "hotelName": "Hotel",
+    "code": "Code",
+    "name": "Name",
+    "isOta": "OTA group",
+    "status": "Status",
+    "status-label": "Active",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} partner groups",
+    "empty": "No partner groups yet",
+    "emptyHint": "Create the first group of the hotel, for example Walk-in, Agent, OTA, Regular guest.",
+    "emptyFiltered": "No partner group matches the filter.",
+    "emptyAdd": "Add partner group",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the partner group list",
+      "hint": "If the message says the current role is not linked to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "readOnlyBanner": "Viewing hotel {{name}} (read only)",
+    "readOnlyHint": "Viewing another hotel — read only. Choose your working hotel again to add, edit or import.",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "bulkActivate": "Set Active",
+    "bulkDeactivate": "Set Inactive",
+    "bulkDeactivateConfirm": "Set the {{n}} selected partner groups to Inactive? Inactive groups no longer appear in pickers when creating new records.",
+    "bulkDelete": "Bulk delete",
+    "bulkDeleteTitle": "Delete the selected partner groups",
+    "bulkDeleteMessage": "Delete the selected partner groups? Groups still used by partners, reservations or price tables are kept and reported in the per-row result table. This cannot be undone.",
+    "note": {
+      "isOta": "Only affects invoices issued afterwards; existing reservations and prices are unchanged."
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete partner group '{{code}}'? No partner, reservation or price table uses it; after deleting, the code and name can be reused."
+      },
+      "deleteBulk": {
+        "title": "Delete the selected partner groups?",
+        "summary": "The selected partner groups are used by {{n}} other records in total; these groups will be blocked from deletion:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Continue",
+        "cancel": "Decline"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the partner groups (guest source groups: Walk-in, Agent, OTA…) of the working hotel. A group marked OTA makes later invoices default the buyer to the reservation's partner.\nSearch by hotel, code, name, OTA flag or status in the column headers; double-click a row to edit. Select rows on the page to export, set Active, set Inactive or bulk delete.\nChoose another hotel in the Hotel column to view its groups read-only; choose your working hotel again to add or edit.\nSetting Inactive is never blocked: the group is only hidden from pickers when creating new records. A group can be deleted only when no partner, reservation or price table uses it; otherwise set it to Inactive."
+  }
+}

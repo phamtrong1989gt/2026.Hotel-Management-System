@@ -1,0 +1,36 @@
+<!-- room-connection-block.component.html — khối «Phòng thông nhau» trong hộp Sửa phòng (F-02-07 M5–M7). Tiêu đề nhóm = section.g-fg + div.g-fg__head (icon + chữ + g-badge đếm dòng); bảng nhỏ = control lõi `g-simple-table` (cột khai ở room-blocks.columns.ts;
+     KHÔNG <table> viết tay — CTRL-11). Nút Thêm / Gỡ = `g-button` (size sm) và hiện theo quyền của controller RoomConnection (canAdd / canRemove), không theo quyền Room. Đang THÊM phòng (chưa có Id) ⇒ khối KHOÁ thật: nút Thêm `disabled` + câu «Lưu phòng trước…».
+     Ô tuỳ biến `gSimpleCell`: `status` (chữ Sử dụng / Ngừng sử dụng của phòng kia — chữ, không chỉ màu) và `actions` (nút Gỡ icon-only có tên truy cập). Màu / khoảng cách = lớp lõi `g-*`, KHÔNG SCSS riêng. -->
+@if (canView()) {
+  <section class="g-fg">
+    <div class="g-fg__head">
+      <h3 class="g-h6 g-m-0 g-cluster">
+        <mat-icon class="g-icon-baseline">meeting_room</mat-icon><span>{{ 'room.connection.title' | translate }}</span>
+        @if (!disabled()) { <span class="g-badge">{{ rows().length }}</span> }
+      </h3>
+      @if (canAdd()) {
+        <g-button size="sm" type="outlined" shape="pill" icon="add" [disabled]="disabled() || busy()" (click)="openPick()">{{ 'room.connection.add' | translate }}</g-button>
+      }
+    </div>
+    @if (disabled()) {
+      <p class="g-text--xs g-text--muted">{{ 'room.blocks.saveFirst' | translate }}</p>
+    } @else {
+      @if (failed()) {
+        <p class="g-text--xs g-text--muted">
+          {{ 'room.blocks.loadError' | translate }}
+          <g-button type="text" size="sm" icon="refresh" (click)="reload()">{{ 'room.blocks.retry' | translate }}</g-button>
+        </p>
+      }
+      <g-simple-table [columns]="columns" [rows]="rows()" caption="room.connection.title" emptyText="room.connection.empty">
+        <ng-template gSimpleCell="status" let-row>
+          @if (row.otherStatus) { <span>{{ 'room.statusActive' | translate }}</span> } @else { <span class="g-text--muted">{{ 'room.statusInactive' | translate }}</span> }
+        </ng-template>
+        <ng-template gSimpleCell="actions" let-row>
+          @if (canRemove()) {
+            <g-button type="text" color="neutral" iconOnly icon="link_off" [matTooltip]="'room.connection.remove' | translate" [ariaLabel]="'room.connection.remove' | translate" [disabled]="busy()" (click)="remove(row)" />
+          }
+        </ng-template>
+      </g-simple-table>
+    }
+  </section>
+}
