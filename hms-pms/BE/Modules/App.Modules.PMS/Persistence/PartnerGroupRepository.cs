@@ -1,0 +1,36 @@
+using System.Linq.Expressions;
+using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
+using App.Modules.PMS.Persistence.HotelScope;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using PTCore.Persistence.Base;
+
+namespace App.Modules.PMS.Persistence;
+
+/// <summary>
+/// Cài đặt <see cref="IPartnerGroupRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1, A-84; đăng ký bằng <c>AddRoutedRepository</c>);
+/// hàm đọc chéo <c>GetAllFromHotelAsync</c> do lớp nền cài sẵn (đường tường minh — không nới bộ lọc mặc định). KHÔNG ghi đè <c>AllowNewHotelWrites</c> / <c>AllowSharedWrites</c> (mặc định đóng).
+/// </summary>
+public class PartnerGroupRepository : HotelScopedRepository<PartnerGroup, IPartnerGroupRepository>, IPartnerGroupRepository
+{
+    /// <summary>
+    /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
+    /// Trả về: không. Tác dụng phụ: không (chưa mở kết nối).
+    /// </summary>
+    /// <param name="context">DbContext của vai trò Operational.</param>
+    /// <param name="cache">Bộ nhớ đệm dùng chung.</param>
+    /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
+    public PartnerGroupRepository(DbContext context, IMemoryCache cache, IHotelContext hotelContext) : base(context, cache, hotelContext)
+    {
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Xuất phát từ <c>ScopedQueryAsync</c> (đã lọc theo khách sạn của request) rồi dùng <c>CountByKeyAsync</c> của lõi (một câu GROUP BY, không nạp dòng vào bộ nhớ); cột <c>Status</c> là bit NOT NULL nên khoá không NULL.</remarks>
+    public async Task<Dictionary<bool, int>> CountByStatusAsync(Expression<Func<PartnerGroup, bool>> predicate, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        var query = await ScopedQueryAsync(ct);
+        return await query.AsNoTracking().Where(predicate).CountByKeyAsync(x => x.Status, ct);
+    }
+}

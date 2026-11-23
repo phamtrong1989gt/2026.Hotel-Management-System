@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"path": "../../../.."
+		},
+		{
+			"name": "PTCore.Persistence",
+			"path": "../../../../../../0.Core/src/Core/Framework/PTCore.Persistence"
+		}
+	],
+	"settings": {}
+}

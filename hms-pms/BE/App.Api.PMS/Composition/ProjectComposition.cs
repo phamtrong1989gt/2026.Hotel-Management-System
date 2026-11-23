@@ -1,6 +1,8 @@
 using System.Reflection;
 using App.Api.PMS.Persistence;
+using Microsoft.EntityFrameworkCore;
 using PTCore.Host.Composition;
+using PTCore.Host.Persistence;
 using PTCore.Modules.Platform.Application.DataSources;
 
 namespace App.Api.PMS.Composition;
@@ -33,6 +35,12 @@ public static class ProjectComposition
     {
         services.AddRoleDbContext<OperationalContext>(DataSourceRole.Operational);
         services.AddScoped<App.Modules.PMS.Persistence.IPmsDbContext>(sp => sp.GetRequiredService<OperationalContext>());
+
+        // Nhà máy DbContext RIÊNG, NHỎ của module Hotel (#7) — dùng bởi IHotelResolver THẬT, bộ đếm tham chiếu DC-12 và PmsDepartmentUsage. CÙNG chuỗi kết nối Operational nhưng KHÔNG phải OperationalContext của request
+        // (README App.Modules.PMS «Ngữ cảnh khách sạn»: resolver đọc Hotel.DepartmentMappingId bằng context RIÊNG, nếu không sẽ lồng bộ lọc vào chính việc phân giải bộ lọc). Singleton: chuỗi kết nối xác định MỘT lần lúc khởi động; mỗi lần dùng tạo một context mới rồi bỏ.
+        services.AddDbContextFactory<App.Modules.PMS.Persistence.HotelLookupDbContext>(
+            (sp, options) => options.UseSqlServer(sp.GetRequiredService<IRoleConnectionResolver>().Get(DataSourceRole.Operational).ConnectionString),
+            ServiceLifetime.Singleton);
         return services;
     }
 

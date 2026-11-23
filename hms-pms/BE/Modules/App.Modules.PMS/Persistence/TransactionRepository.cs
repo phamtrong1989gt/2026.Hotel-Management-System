@@ -1,0 +1,50 @@
+using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
+using App.Modules.PMS.Persistence.HotelScope;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using PTCore.Persistence.Base;
+
+namespace App.Modules.PMS.Persistence;
+
+/// <summary>
+/// Cài đặt <see cref="ITransactionRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1; đăng ký bằng <c>AddRoutedRepository</c>).
+/// </summary>
+public class TransactionRepository : HotelScopedRepository<Transaction, ITransactionRepository>, ITransactionRepository
+{
+    /// <summary>
+    /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
+    /// Trả về: không. Tác dụng phụ: không (chưa mở kết nối).
+    /// </summary>
+    /// <param name="context">DbContext của vai trò Operational.</param>
+    /// <param name="cache">Bộ nhớ đệm dùng chung.</param>
+    /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
+    public TransactionRepository(DbContext context, IMemoryCache cache, IHotelContext hotelContext) : base(context, cache, hotelContext)
+    {
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Xuất phát từ <c>ScopedQueryAsync</c> (đã lọc theo khách sạn của request) rồi <c>CountByKeyAsync</c> của lõi (một câu GROUP BY trên <c>IX_Transaction_ServiceId</c>, không nạp dòng vào bộ nhớ); danh sách Id rỗng ⇒ không truy vấn.</remarks>
+    public async Task<Dictionary<int, int>> CountByServiceAsync(IReadOnlyCollection<int> serviceIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(serviceIds);
+        var ids = serviceIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed) kể cả khi không có Id nào
+        if (ids.Count == 0) return [];
+        return await query.AsNoTracking().Where(x => ids.Contains(x.ServiceId)).CountByKeyAsync(x => x.ServiceId, ct);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>RoomId</c>, xuất phát từ <c>ScopedQueryAsync</c> (đã lọc theo khách sạn của request); hàng <c>RoomId</c> NULL bị loại.</remarks>
+    public async Task<Dictionary<int, int>> CountByRoomAsync(IReadOnlyCollection<int> roomIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(roomIds);
+        var ids = roomIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed) kể cả khi không có Id nào
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking()
+            .Where(x => x.RoomId != null && ids.Contains(x.RoomId!.Value))
+            .CountByKeyAsync(x => x.RoomId!.Value, ct);
+    }
+}

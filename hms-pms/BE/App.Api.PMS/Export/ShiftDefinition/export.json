@@ -1,0 +1,14 @@
+{
+  "SheetName": "Danh sách ca làm việc",
+  "FileName": "DanhSachCaLamViec",
+  "Columns": [
+    { "PropertyName": "Name", "Header": "Tên ca" },
+    { "PropertyName": "StartTime", "Header": "Giờ bắt đầu" },
+    { "PropertyName": "EndTime", "Header": "Giờ kết thúc" },
+    { "PropertyName": "IsOvernight", "Header": "Qua nửa đêm", "Format": "#bool(Có,Không)" },
+    { "PropertyName": "Order", "Header": "Thứ tự" },
+    { "PropertyName": "IsActive", "Header": "Trạng thái", "Format": "#bool(Đang dùng,Ngừng dùng)" },
+    { "PropertyName": "UsedCount", "Header": "Số ca làm việc đã chọn" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

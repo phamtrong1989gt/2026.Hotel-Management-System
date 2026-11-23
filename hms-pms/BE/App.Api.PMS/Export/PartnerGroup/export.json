@@ -1,0 +1,12 @@
+{
+  "SheetName": "Danh sách nhóm đối tác",
+  "FileName": "DanhSachNhomDoiTac",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã" },
+    { "PropertyName": "Name", "Header": "Tên" },
+    { "PropertyName": "IsOta", "Header": "Nhóm OTA", "Format": "#bool(Có,Không)" },
+    { "PropertyName": "Status", "Header": "Trạng thái", "Format": "#bool(Sử dụng,Ngừng sử dụng)" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "UpdatedDate", "Header": "Ngày sửa", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

@@ -1,4 +1,5 @@
 using App.Modules.PMS.Persistence;
+using App.Modules.PMS.Persistence.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using PTCore.Domain.SeedWork;
 using PTCore.Host.Persistence;
@@ -14,10 +15,12 @@ namespace App.Api.PMS.Persistence;
 /// <item>KHÔNG có bảng lõi (người dùng, đơn vị, phân quyền…): module PMS tra chúng qua dịch vụ của lõi, không join chéo database.</item>
 /// <item>Chuỗi kết nối khai ở <c>.env</c> như Core (<c>ConnectionStrings__OperationalConnection</c>; tùy chọn <c>…OperationalReadConnection</c>), xác định một lần lúc khởi động.</item>
 /// </list>
-/// Quy tắc model toàn cục dùng chung với <see cref="CoreDbContext"/> (<see cref="GlobalModelRules"/>). Hiện CHƯA có bảng nghiệp vụ nào (khung trống): thêm bảng = khai <c>DbSet</c> ở <see cref="IPmsDbContext"/> + <c>IEntityTypeConfiguration</c> + DDL.
+/// Quy tắc model toàn cục dùng chung với <see cref="CoreDbContext"/> (<see cref="GlobalModelRules"/>). Thêm bảng = khai <c>DbSet</c> ở <see cref="IPmsDbContext"/> + <c>IEntityTypeConfiguration</c> + DDL.
+/// <para><b>Điểm chặn trung tâm theo khách sạn (H1, A-84):</b> kế thừa <see cref="HotelScopedDbContext"/> — entity cài <c>IHotelScoped</c> / <c>ISharedOrHotelScoped</c> tự có bộ lọc truy vấn theo khách sạn của request, <c>HotelId</c> là concurrency token và mọi lần lưu
+/// được kiểm (xem lớp nền). Context chạy trong POOL (<c>AddRoleDbContext</c> → <c>AddDbContextPool</c>) nên KHÔNG thêm tham số constructor ngoài options; khách sạn của request lấy qua <c>IHttpContextAccessor</c> ở lớp nền.</para>
 /// </summary>
 public class OperationalContext
-    : DbContext,
+    : HotelScopedDbContext,
       IPmsDbContext,
       IAuditLogDbContext,
       IUnitOfWork,
@@ -49,17 +52,20 @@ public class OperationalContext
         builder.ApplyConfigurationsFromAssembly(typeof(IPmsDbContext).Assembly);
 
         GlobalModelRules.Apply(builder);
+
+        // CUỐI CÙNG (sau khi nạp mọi cấu hình entity): bộ lọc theo khách sạn + concurrency token HotelId cho entity IHotelScoped / ISharedOrHotelScoped (A-84 mục 1).
+        ApplyHotelScope(builder);
     }
 
     /// <summary>
     /// Hàm làm gì: lưu mọi thay đổi đang chờ (hợp đồng <see cref="IUnitOfWork"/>). Tham số: <paramref name="cancellationToken"/> — huỷ thao tác. Trả về: luôn <c>true</c> khi lưu xong.
-    /// Tác dụng phụ: ghi vào CSDL Operational.
+    /// Tác dụng phụ: ghi vào CSDL Operational — qua <see cref="HotelScopedDbContext"/> nên mọi entity có phạm vi khách sạn được kiểm trước khi lưu.
     /// </summary>
     /// <param name="cancellationToken">Mã thông báo huỷ.</param>
     /// <returns><c>true</c> khi lưu xong.</returns>
     public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken = default)
     {
-        _ = await base.SaveChangesAsync(cancellationToken);
+        _ = await SaveChangesAsync(cancellationToken);
         return true;
     }
 }

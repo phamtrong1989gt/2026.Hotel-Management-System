@@ -1,0 +1,26 @@
+using App.Modules.PMS.Domain.HotelScope;
+
+namespace App.Modules.PMS.Persistence.HotelScope;
+
+/// <summary>
+/// Đường GHI hẹp, TƯỜNG MINH cho khách sạn MỚI — đối xứng <see cref="ICrossHotelReadRepository{T}"/> (H1b; chỉ K77 «Thêm khách sạn» của module Hotel #7 — PRD Hotel §9.4 GAP G2, R-02-01-30). Ngoài đường này mọi hàm ghi vẫn chỉ ghi được khách sạn của request.
+/// <see cref="HotelScopedRepository{T, TRepo}"/> CÀI giao diện này cho MỌI repository có phạm vi, nhưng chỉ giao diện repository của entity mà K77 phải ghi (<c>TaxAndServiceCharge</c>, <c>Warehouse</c>) khai thêm <c>ICrossHotelWriteRepository&lt;T&gt;</c> thì dịch vụ mới gọi được;
+/// gate <c>HotelScopeArchitectureTests</c> chỉ cho <c>HotelService</c> nhắc tới <c>AddForNewHotelAsync</c>.
+/// </summary>
+/// <typeparam name="T">Entity theo khách sạn dạng <see cref="IHotelScoped"/> (dạng <see cref="ISharedOrHotelScoped"/> không dùng được).</typeparam>
+public interface ICrossHotelWriteRepository<T> where T : class
+{
+    /// <summary>
+    /// Hàm làm gì: thêm (INSERT) MỘT bản ghi con mang <c>HotelId</c> của khách sạn <paramref name="newHotel"/> — khách sạn VỪA được thêm trong CHÍNH giao dịch đang mở của request này. Tham số: <paramref name="newHotel"/> — entity <c>Hotel</c> vừa <c>SaveChanges</c> (đã có Id);
+    /// <paramref name="entity"/> — bản ghi con (<c>HotelId</c> client / mapper đặt bị bỏ, repository đặt lại = Id khách sạn mới); <paramref name="cancellationToken"/> — token huỷ.
+    /// Tác dụng phụ: đánh dấu Added trong bộ theo dõi (chưa lưu — lưu bằng <c>SaveChangesAsync</c> cùng giao dịch) và cấp giấy phép MỘT LẦN cho đúng thực thể này.
+    /// <para><b>Ném:</b> <see cref="InvalidOperationException"/> khi KHÔNG có giao dịch CSDL đang mở (K77 phải là MỘT giao dịch — <c>ITransactionExecutor</c>), khi <paramref name="newHotel"/> chưa có Id (chưa lưu), khi thực thể đã được cấp phép; <see cref="HotelAccessDeniedException"/> (⇒ 403) khi
+    /// <paramref name="newHotel"/> KHÔNG phải khách sạn vừa INSERT trong giao dịch hiện tại của request này (Id có từ trước, Id lạ, giao dịch khác) — repository kiểm bằng sổ do context ghi nhận chứ không tin tham số; <see cref="NotSupportedException"/> khi entity không phải <see cref="IHotelScoped"/>.</para>
+    /// <para><b>KHÔNG</b> cho sửa / xoá / đọc hàng của khách sạn khác; bộ lọc đọc không đổi (bản ghi vừa ghi vẫn KHÔNG thấy được từ khách sạn của request). Điểm chặn trung tâm kiểm LẠI lúc lưu: chỉ <c>Added</c>, <c>HotelId</c> không đổi, đúng giao dịch.</para>
+    /// </summary>
+    /// <param name="newHotel">Khách sạn mới vừa lưu trong giao dịch này.</param>
+    /// <param name="entity">Bản ghi con sẽ INSERT.</param>
+    /// <param name="cancellationToken">Mã thông báo huỷ.</param>
+    /// <returns>Tác vụ hoàn tất khi đã đánh dấu Added.</returns>
+    Task AddForNewHotelAsync(IHotelRoot newHotel, T entity, CancellationToken cancellationToken = default);
+}

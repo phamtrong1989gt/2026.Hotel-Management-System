@@ -1,27 +1,30 @@
 using System.ComponentModel.DataAnnotations;
+using PTCore.Common;
 using Microsoft.EntityFrameworkCore;
+using App.Modules.PMS.Domain.HotelScope;
 using PTCore.Domain.SeedWork;
 
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Dịch vụ (MOD-02 · F10) — bảng DO MODULE KHÁC SỞ HỮU; ở module MeasureUnit chỉ là mô hình CHỈ ĐỌC để đếm tham chiếu <c>Service.UnitId</c> (R-01-03-10, DC-12, luật B1–B2).
-/// KHÔNG có controller, dịch vụ, DTO ở đây (việc của MOD-02). Bảng vật lý do script cài đặt của MOD-02 tạo; hồ sơ tách theo khách sạn (<see cref="HotelId"/>, A-10, BR-M02-002).
-/// <para>Cột theo <c>_architecture/sql-table/Service.sql</c>; kiểu <c>tinyint</c> có enum thì dùng <see cref="EBillType"/> (enums.md — tên giá trị do AI đặt, ◐). Bảng KHÔNG có khoá ngoại vật lý (A-60).
-/// <see cref="UnitId"/> cho phép NULL (dịch vụ Nature 1) — hàng NULL không tính vào số đếm tham chiếu.</para>
+/// Dịch vụ (MOD-02 · F-02-10, module Service #15) — danh mục dịch vụ CỤ THỂ của MỘT khách sạn (Revenue / Payment). Entity THEO KHÁCH SẠN (<see cref="HotelId"/>, A-10, BR-M02-002): cài <see cref="IHotelScoped"/>,
+/// repository kế thừa <c>HotelScopedRepository</c>; KHÔNG <c>[CategorySql]</c> / cache danh mục (A-84 mục 4). Trước module #15 đây là mô hình CHỈ ĐỌC để các module khác đếm <c>Service.UnitId</c> / <c>ServiceTypeId</c> / <c>WarehouseId</c> (DC-12, luật B1–B2).
+/// <para>Cột theo <c>_architecture/sql-table/Service.sql</c>; kiểu <c>tinyint</c> có enum thì dùng <see cref="EBillType"/> (enums.md). Bảng KHÔNG có khoá ngoại vật lý (A-60). <see cref="UnitId"/> cho phép NULL (dịch vụ Nature 1) — hàng NULL không tính vào số đếm tham chiếu.
+/// Mã duy nhất theo <c>(HotelId, Code)</c> và Tên duy nhất theo <c>(HotelId, Name)</c> (R-02-10-3).</para>
 /// </summary>
-public class Service : IAggregateRoot
+public class Service : IAggregateRoot, IHotelScoped
 {
     /// <summary>Khoá chính (IDENTITY).</summary>
     public int Id { get; set; }
 
-    /// <summary>Khách sạn (A-10) — bất biến sau khi tạo (BR-M02-002).</summary>
+    /// <summary>Khách sạn (A-10) — repository đặt từ ngữ cảnh; bất biến sau khi tạo (BR-M02-002).</summary>
     public int HotelId { get; set; }
 
     /// <summary>Loại dịch vụ cùng khách sạn — không đổi khi sửa.</summary>
     public int ServiceTypeId { get; set; }
 
     /// <summary>Mã dịch vụ — duy nhất trong khách sạn.</summary>
+    [SearchDefaultSort(order: 1, direction: "asc")]
     [MaxLength(50)]
     public string Code { get; set; } = string.Empty;
 
@@ -36,7 +39,7 @@ public class Service : IAggregateRoot
     [Precision(15, 2)]
     public decimal Price { get; set; }
 
-    /// <summary>Thuế suất — chỉ 0, 5, 8, 10 (D92, BR-M02-163).</summary>
+    /// <summary>Thuế suất (%) — tự do 0..100, tối đa 2 chữ số thập phân (A-87, dev 2026-11-22; thay luật «chỉ 0, 5, 8, 10» CHO RIÊNG Service); DDL <c>CK_Service_TaxRate</c>.</summary>
     [Precision(5, 2)]
     public decimal TaxRate { get; set; }
 

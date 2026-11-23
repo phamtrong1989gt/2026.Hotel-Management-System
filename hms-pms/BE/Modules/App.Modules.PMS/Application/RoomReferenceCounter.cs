@@ -1,0 +1,62 @@
+using App.Modules.PMS.Persistence;
+
+namespace App.Modules.PMS.Application;
+
+/// <summary>Cài đặt <see cref="IRoomReferenceCounter"/>: gọi <c>CountByRoomAsync</c> của bảy repository (mỗi bảng một câu GROUP BY — R-02-05-14, DC-12). Hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG đếm.</summary>
+public sealed class RoomReferenceCounter : IRoomReferenceCounter
+{
+    private readonly IReservationRoomRepository _reservationRooms;
+    private readonly IReservationRoomPriceRepository _prices;
+    private readonly IRoomMoveHistoryRepository _moves;
+    private readonly IStayDeclarationRepository _declarations;
+    private readonly IRoomBlockRepository _blocks;
+    private readonly ITransactionRepository _transactions;
+    private readonly IComplaintRepository _complaints;
+
+    /// <summary>Hàm làm gì: khởi tạo bộ đếm với bảy repository tham chiếu phòng. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <param name="reservationRooms">Phòng-đơn.</param>
+    /// <param name="prices">Dòng giá theo phòng.</param>
+    /// <param name="moves">Lịch sử đổi phòng.</param>
+    /// <param name="declarations">Khai báo lưu trú.</param>
+    /// <param name="blocks">Khoá phòng.</param>
+    /// <param name="transactions">Giao dịch.</param>
+    /// <param name="complaints">Khiếu nại.</param>
+    public RoomReferenceCounter(
+        IReservationRoomRepository reservationRooms,
+        IReservationRoomPriceRepository prices,
+        IRoomMoveHistoryRepository moves,
+        IStayDeclarationRepository declarations,
+        IRoomBlockRepository blocks,
+        ITransactionRepository transactions,
+        IComplaintRepository complaints)
+    {
+        _reservationRooms = reservationRooms;
+        _prices = prices;
+        _moves = moves;
+        _declarations = declarations;
+        _blocks = blocks;
+        _transactions = transactions;
+        _complaints = complaints;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Tập rỗng ⇒ kết quả rỗng, không đọc CSDL. Thứ tự bảng cố định theo <see cref="RoomReferenceCounts"/> (phòng-đơn trước, khiếu nại sau cùng).</remarks>
+    public async Task<RoomReferenceCounts> CountAsync(IReadOnlyCollection<int> roomIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(roomIds);
+        var ids = roomIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new RoomReferenceCounts([]);
+
+        return new RoomReferenceCounts(
+        [
+            (RoomReferenceCounts.TableReservationRoom, await _reservationRooms.CountByRoomAsync(ids, ct)),
+            (RoomReferenceCounts.TableReservationRoomPrice, await _prices.CountByRoomAsync(ids, ct)),
+            (RoomReferenceCounts.TableRoomMoveHistory, await _moves.CountByRoomAsync(ids, ct)),
+            (RoomReferenceCounts.TableStayDeclaration, await _declarations.CountByRoomAsync(ids, ct)),
+            (RoomReferenceCounts.TableRoomBlock, await _blocks.CountByRoomAsync(ids, ct)),
+            (RoomReferenceCounts.TableTransaction, await _transactions.CountByRoomAsync(ids, ct)),
+            (RoomReferenceCounts.TableComplaint, await _complaints.CountByRoomAsync(ids, ct)),
+        ]);
+    }
+}

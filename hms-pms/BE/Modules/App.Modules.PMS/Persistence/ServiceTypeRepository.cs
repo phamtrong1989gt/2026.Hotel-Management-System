@@ -1,0 +1,35 @@
+using System.Linq.Expressions;
+using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
+using App.Modules.PMS.Persistence.HotelScope;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using PTCore.Persistence.Base;
+
+namespace App.Modules.PMS.Persistence;
+
+/// <summary>
+/// Cài đặt <see cref="IServiceTypeRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1, A-84; gắn vai trò + route qua <c>AddRoutedRepository</c>).
+/// KHÔNG bật <c>AllowNewHotelWrites</c> / <c>AllowSharedWrites</c> (đường ghi hẹp chỉ dành K77 của module Hotel). Phụ thuộc: <see cref="DbContext"/> của vai trò Operational (<c>OperationalContext</c>), <see cref="IMemoryCache"/>, <see cref="IHotelContext"/>.
+/// </summary>
+public class ServiceTypeRepository : HotelScopedRepository<ServiceType, IServiceTypeRepository>, IServiceTypeRepository
+{
+    /// <summary>
+    /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
+    /// Trả về: không. Tác dụng phụ: không (chưa mở kết nối).
+    /// </summary>
+    /// <param name="context">DbContext của vai trò Operational.</param>
+    /// <param name="cache">Bộ nhớ đệm dùng chung.</param>
+    /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
+    public ServiceTypeRepository(DbContext context, IMemoryCache cache, IHotelContext hotelContext) : base(context, cache, hotelContext)
+    {
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Bắt đầu từ <c>ScopedQueryAsync</c> (truy vấn gốc đã lọc theo khách sạn — KHÔNG dùng <c>_context</c> trực tiếp, gate <c>HotelScopeArchitectureTests</c>) rồi dùng <c>CountByKeyAsync</c> của lõi (một câu GROUP BY, không nạp dòng vào bộ nhớ); cột <c>Status</c> là bit NOT NULL nên khoá không NULL.</remarks>
+    public async Task<Dictionary<bool, int>> CountByStatusAsync(Expression<Func<ServiceType, bool>> predicate, CancellationToken ct = default)
+    {
+        var scoped = await ScopedQueryAsync(ct);
+        return await scoped.Where(predicate).CountByKeyAsync(x => x.Status, ct);
+    }
+}

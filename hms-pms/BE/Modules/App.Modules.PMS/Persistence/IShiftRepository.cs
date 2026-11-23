@@ -1,0 +1,22 @@
+using App.Modules.PMS.Domain;
+using PTCore.Persistence.Base;
+using PTCore.Persistence.Sources;
+
+namespace App.Modules.PMS.Persistence;
+
+/// <summary>
+/// Repository của <see cref="Shift"/> (ca B — Operational, gắn route; entity THEO KHÁCH SẠN — kế thừa <c>HotelScopedRepository</c>) — TỐI THIỂU, CHỈ ĐỌC ở module Danh mục ca (#25): đếm số ca làm việc đã chọn mỗi ca định nghĩa (R-10-09-12 / 13, DC-12).
+/// Module #26 (Shift) sở hữu bảng và thêm hàm ghi; KHÔNG ghi cột nào của <c>Shift</c> ở đây (R-10-09-14).
+/// </summary>
+public interface IShiftRepository : IEntityBaseRepository<Shift>, IRoutedRepository<IShiftRepository>
+{
+    /// <summary>
+    /// Hàm làm gì: đếm số ca làm việc CÙNG khách sạn theo từng <c>ShiftDefinitionId</c> trong tập <paramref name="definitionIds"/> (kể cả ca đã đóng — R-10-09-12) bằng MỘT câu GROUP BY.
+    /// Tham số: <paramref name="definitionIds"/> — Id các ca định nghĩa cần đếm; <paramref name="ct"/> — token huỷ.
+    /// Trả về: từ điển «ShiftDefinitionId → số ca» chỉ gồm Id CÓ ca làm việc (Id không có ⇒ không có khoá, coi là 0). Tác dụng phụ: một lần đọc CSDL (chỉ mục <c>IX_Shift_HotelId_ShiftDefinitionId</c>), không ghi; ngữ cảnh khách sạn rỗng ⇒ ném (fail-closed).
+    /// </summary>
+    /// <param name="definitionIds">Id các ca định nghĩa.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số ca làm việc theo từng ca định nghĩa.</returns>
+    Task<Dictionary<int, int>> CountByShiftDefinitionAsync(IReadOnlyCollection<int> definitionIds, CancellationToken ct = default);
+}

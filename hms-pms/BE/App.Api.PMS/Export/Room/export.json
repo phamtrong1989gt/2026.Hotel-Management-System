@@ -1,0 +1,15 @@
+{
+  "SheetName": "Danh sách phòng",
+  "FileName": "DanhSachPhong",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã phòng" },
+    { "PropertyName": "ZoneName", "Header": "Khu vực" },
+    { "PropertyName": "FloorName", "Header": "Tầng" },
+    { "PropertyName": "RoomTypeName", "Header": "Loại phòng" },
+    { "PropertyName": "Order", "Header": "Thứ tự" },
+    { "PropertyName": "HousekeepingStatus", "Header": "Buồng phòng" },
+    { "PropertyName": "Status", "Header": "Trạng thái", "Format": "#bool(Sử dụng,Ngừng sử dụng)" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "UpdatedDate", "Header": "Ngày sửa", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

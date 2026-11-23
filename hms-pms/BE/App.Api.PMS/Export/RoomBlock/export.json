@@ -1,0 +1,14 @@
+{
+  "SheetName": "Danh sách khoá phòng",
+  "FileName": "DanhSachKhoaPhong",
+  "Columns": [
+    { "PropertyName": "Type", "Header": "Loại khoá" },
+    { "PropertyName": "Reason", "Header": "Lý do" },
+    { "PropertyName": "StartDate", "Header": "Ngày bắt đầu", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "PlannedEndDate", "Header": "Ngày cuối dự kiến", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "ActualEndDate", "Header": "Ngày đóng", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "State", "Header": "Trạng thái" },
+    { "PropertyName": "CreatedUserObject.DisplayName", "Header": "Người tạo" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

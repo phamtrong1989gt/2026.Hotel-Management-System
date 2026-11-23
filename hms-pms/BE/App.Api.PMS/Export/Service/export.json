@@ -1,0 +1,24 @@
+{
+  "SheetName": "Danh sách dịch vụ",
+  "FileName": "DanhSachDichVu",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã" },
+    { "PropertyName": "Name", "Header": "Tên" },
+    { "PropertyName": "ServiceTypeName", "Header": "Loại dịch vụ" },
+    { "PropertyName": "UnitName", "Header": "Đơn vị" },
+    { "PropertyName": "Price", "Header": "Giá" },
+    { "PropertyName": "TaxRate", "Header": "Thuế (%)" },
+    { "PropertyName": "ServiceCharge", "Header": "Phí dịch vụ (%)" },
+    { "PropertyName": "IsNET", "Header": "Giá đã gồm thuế phí", "Format": "#bool(Có,Không)" },
+    { "PropertyName": "BillType", "Header": "Cách ghi bill" },
+    { "PropertyName": "IsAllowEditPrice", "Header": "Cho sửa giá", "Format": "#bool(Có,Không)" },
+    { "PropertyName": "IsDiscountTrans", "Header": "Giao dịch Discount", "Format": "#bool(Có,Không)" },
+    { "PropertyName": "IsCash", "Header": "Vào tiền mặt", "Format": "#bool(Có,Không)" },
+    { "PropertyName": "WarehouseName", "Header": "Kho xuất" },
+    { "PropertyName": "ValidFrom", "Header": "Hiệu lực từ", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "ValidTo", "Header": "Hiệu lực đến", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "Status", "Header": "Trạng thái", "Format": "#bool(Sử dụng,Ngừng sử dụng)" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "UpdatedDate", "Header": "Ngày sửa", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

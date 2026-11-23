@@ -1,0 +1,15 @@
+{
+  "SheetName": "Danh sách khách sạn",
+  "FileName": "DanhSachKhachSan",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã" },
+    { "PropertyName": "Name", "Header": "Tên" },
+    { "PropertyName": "TaxCode", "Header": "Mã số thuế" },
+    { "PropertyName": "Address", "Header": "Địa chỉ" },
+    { "PropertyName": "Phone", "Header": "Điện thoại" },
+    { "PropertyName": "Email", "Header": "Email" },
+    { "PropertyName": "Status", "Header": "Trạng thái", "Format": "#bool(Sử dụng,Ngừng sử dụng)" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "UpdatedDate", "Header": "Ngày sửa", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

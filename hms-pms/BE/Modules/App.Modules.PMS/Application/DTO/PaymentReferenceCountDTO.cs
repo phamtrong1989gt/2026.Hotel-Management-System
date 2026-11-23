@@ -1,0 +1,14 @@
+namespace App.Modules.PMS.Application.DTO;
+
+/// <summary>
+/// Số tham chiếu tới một hình thức thanh toán theo TỪNG bảng (GET CountReferences) — cho hộp xác nhận xoá (M3) và cảnh báo ngừng sử dụng (M4) (R-01-07-8, R-01-07-9, R-01-07-11, DC-12).
+/// Hiện có MỘT bảng: <c>Reservation</c> (<c>PaymentId</c>, hàng NULL không tính); thêm bảng tham chiếu khác về sau không đổi giao diện.
+/// </summary>
+public class PaymentReferenceCountDTO
+{
+    /// <summary>Tên bảng đang tham chiếu (<c>Reservation</c>).</summary>
+    public string TableName { get; set; } = string.Empty;
+
+    /// <summary>Số bản ghi của bảng đó đang trỏ tới hình thức thanh toán.</summary>
+    public int Count { get; set; }
+}

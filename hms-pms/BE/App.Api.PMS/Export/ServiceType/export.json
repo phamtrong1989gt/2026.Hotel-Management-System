@@ -1,0 +1,14 @@
+{
+  "SheetName": "Danh sách loại dịch vụ",
+  "FileName": "DanhSachLoaiDichVu",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã" },
+    { "PropertyName": "Name", "Header": "Tên" },
+    { "PropertyName": "Nature", "Header": "Bản chất" },
+    { "PropertyName": "RequireRoom", "Header": "Gắn phòng", "Format": "#bool(Có,Không)" },
+    { "PropertyName": "PaymentKind", "Header": "Loại thanh toán" },
+    { "PropertyName": "Status", "Header": "Trạng thái", "Format": "#bool(Sử dụng,Ngừng sử dụng)" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "UpdatedDate", "Header": "Ngày sửa", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

@@ -1,0 +1,31 @@
+using App.Modules.PMS.Domain;
+using PTCore.Persistence.Base;
+using PTCore.Persistence.Sources;
+
+namespace App.Modules.PMS.Persistence;
+
+/// <summary>
+/// Repository của <see cref="Transaction"/> (entity THEO KHÁCH SẠN — kế thừa <c>HotelScopedRepository</c>) — bảng của MOD-08; ở module Dịch vụ CHỈ ĐỌC để đếm <c>Transaction.ServiceId</c> (DC-12: xoá chặn, khoá <c>IsCash</c>, cảnh báo Ngừng sử dụng — R-02-10-26/35/37).
+/// Không có dịch vụ / controller đi kèm ở đây; module Giao dịch dùng NGUYÊN repository này (không ghi đè phần đã có).
+/// </summary>
+public interface ITransactionRepository : IEntityBaseRepository<Transaction>, IRoutedRepository<ITransactionRepository>
+{
+    /// <summary>
+    /// Hàm làm gì: đếm giao dịch theo từng dịch vụ bằng MỘT câu GROUP BY (nền của đếm tham chiếu DC-12 của Dịch vụ — một dòng lẫn theo lô), CHỈ trong khách sạn của request (repository có phạm vi).
+    /// Tham số: <paramref name="serviceIds"/> — các Id dịch vụ cần đếm; <paramref name="ct"/> — token huỷ.
+    /// Trả về: từ điển «ServiceId → số giao dịch» chỉ gồm dịch vụ CÓ giao dịch. Tác dụng phụ: một lần đọc CSDL, không ghi; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c> (fail-closed).
+    /// </summary>
+    /// <param name="serviceIds">Các Id dịch vụ cần đếm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số giao dịch theo từng Id dịch vụ có tham chiếu.</returns>
+    Task<Dictionary<int, int>> CountByServiceAsync(IReadOnlyCollection<int> serviceIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm giao dịch theo từng phòng bằng MỘT câu GROUP BY trên <c>RoomId</c> (nền của đếm tham chiếu DC-12 của module Phòng — R-02-05-14), CHỈ trong phạm vi của repository (có phạm vi khách sạn khi entity theo khách sạn).
+    /// Tham số: <paramref name="roomIds"/> — các Id phòng cần đếm; <paramref name="ct"/> — token huỷ. Trả về: từ điển «RoomId → số dòng» chỉ gồm phòng CÓ dòng (hàng <c>RoomId</c> NULL bị loại). Tác dụng phụ: một lần đọc CSDL, không ghi.
+    /// </summary>
+    /// <param name="roomIds">Các Id phòng cần đếm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số dòng theo từng Id phòng có tham chiếu.</returns>
+    Task<Dictionary<int, int>> CountByRoomAsync(IReadOnlyCollection<int> roomIds, CancellationToken ct = default);
+}

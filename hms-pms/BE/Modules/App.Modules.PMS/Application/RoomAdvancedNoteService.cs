@@ -1,0 +1,206 @@
+using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using PTCore.Application;
+using PTCore.Common;
+using PTCore.Domain.Core;
+using PTCore.Persistence.Base;
+
+namespace App.Modules.PMS.Application;
+
+/// <summary>
+/// Dịch vụ ghi chú nâng cao gắn phòng (MOD-02 · F-02-08; module <c>RoomAdvancedNote</c>) — bảng nối thuần KHÔNG <c>Id</c> / <c>HotelId</c>: phạm vi khách sạn THỪA HƯỞNG từ <c>Room</c> (R-02-08-7) — phòng nạp bằng <c>IRoomRepository</c> CÓ PHẠM VI (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô).
+/// Nhãn là danh mục DÙNG CHUNG (<c>AdvancedNote</c>, chỉ đọc, KHÔNG lọc khách sạn). Chỉ nhãn đang Sử dụng được gắn mới (R-02-08-1); nhãn đã gắn rồi mới Ngừng sử dụng vẫn hiện (R-02-08-3); mỗi cặp (phòng, nhãn) một dòng (R-02-08-2); chỉ gắn / gỡ, không sửa (R-02-08-8).
+/// Mỗi thao tác sinh MỘT dòng nhật ký theo PHÒNG (đối tượng <c>Room</c>) cùng giao dịch (R-02-08-9); KHÔNG phát sự kiện. MOD-02 KHÔNG suy diễn hay ẩn nhãn theo <c>Type</c> (R-02-08-5).
+/// </summary>
+public class RoomAdvancedNoteService : IRoomAdvancedNoteService
+{
+    /// <summary>Số nhãn tối đa của ô chọn [AI-PROPOSED: danh mục ghi chú nhỏ — không phân trang].</summary>
+    private const int MaxOptions = 50;
+
+    private const string MSG_DUPLICATE = "Phòng đã có ghi chú này";
+    private const string MSG_NOTE_INACTIVE = "Chỉ gắn được ghi chú đang sử dụng";
+
+    private readonly ILogger _logger;
+    private readonly IRoomAdvancedNoteRepository _repository;
+    private readonly IRoomRepository _roomRepository;
+    private readonly IAdvancedNoteRepository _noteRepository;
+    private readonly ILogService _logService;
+    private readonly ITransactionExecutor _transaction;
+
+    /// <summary>Hàm làm gì: khởi tạo dịch vụ với repository bảng nối + phòng (có phạm vi) + nhãn (chỉ đọc) + nhật ký + giao dịch. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <param name="logger">Log kỹ thuật.</param>
+    /// <param name="repository">Repository bảng nối phòng — ghi chú.</param>
+    /// <param name="roomRepository">Repository phòng (có phạm vi).</param>
+    /// <param name="noteRepository">Repository ghi chú nâng cao (danh mục dùng chung).</param>
+    /// <param name="logService">Nhật ký thao tác.</param>
+    /// <param name="transaction">Bộ chạy giao dịch.</param>
+    public RoomAdvancedNoteService(
+        ILogger<RoomAdvancedNoteService> logger,
+        IRoomAdvancedNoteRepository repository,
+        IRoomRepository roomRepository,
+        IAdvancedNoteRepository noteRepository,
+        ILogService logService,
+        ITransactionExecutor transaction)
+    {
+        _logger = logger;
+        _repository = repository;
+        _roomRepository = roomRepository;
+        _noteRepository = noteRepository;
+        _logService = logService;
+        _transaction = transaction;
+    }
+
+    /// <summary>
+    /// Hàm làm gì: các nhãn đã gắn cho một phòng — Mã, Tên, Loại (trống = «Chưa phân loại»), kể cả nhãn đã Ngừng sử dụng (R-02-08-3). Tham số: <paramref name="command"/> — phòng đang mở; <paramref name="ct"/> — token huỷ.
+    /// Trả về: danh sách sắp theo Mã. Tác dụng phụ: chỉ đọc. Phòng khách sạn khác ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại».
+    /// </summary>
+    /// <param name="command">Phòng đang mở.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Danh sách nhãn đã gắn.</returns>
+    public async Task<APIResponse<List<RoomAdvancedNoteDTO>>> GetByRoom(RoomAdvancedNoteListCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            if (command.RoomId is not > 0)
+                return APIResponseWith<List<RoomAdvancedNoteDTO>>.WithMessage(false, "Phòng không được để trống", nameof(RoomAdvancedNoteListCommand.RoomId));
+            var roomId = command.RoomId.Value;
+            if (await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct) is null)   // khách sạn khác ⇒ 403
+                return APIResponseWith<List<RoomAdvancedNoteDTO>>.WithMessage(false, ResponseMessages.NotFound, nameof(RoomAdvancedNoteListCommand.RoomId));
+
+            var rows = await _repository.GetByRoomAsync(roomId, ct);
+            var ids = rows.Select(x => x.AdvancedNoteId).Distinct().ToList();
+            var notes = ids.Count == 0 ? [] : (await _noteRepository.GetByIdsAsync(ids, ct)).ToDictionary(x => x.Id);
+            var items = rows
+                .Where(x => notes.ContainsKey(x.AdvancedNoteId))
+                .Select(x => ToDto(roomId, notes[x.AdvancedNoteId]))
+                .OrderBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            return APIResponseWith<List<RoomAdvancedNoteDTO>>.StatusOk(items);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<RoomAdvancedNoteDTO>>(ex); }
+    }
+
+    /// <summary>
+    /// Hàm làm gì: ô chọn nhãn — CHỈ nhãn đang Sử dụng và CHƯA gắn cho phòng (R-02-08 «Gắn nhãn» bước 1; R-02-08-1); tìm Mã / Tên chứa từ khoá, tối đa 50 mục, sắp theo Mã. Tham số: <paramref name="command"/> — phòng + từ khoá; <paramref name="ct"/> — token huỷ.
+    /// Trả về: danh sách rút gọn. Tác dụng phụ: chỉ đọc. Phòng khách sạn khác ⇒ 403.
+    /// </summary>
+    /// <param name="command">Phòng đang mở + từ khoá.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Nhãn được phép chọn.</returns>
+    public async Task<APIResponse<List<RoomAdvancedNoteOptionDTO>>> SearchNotes(RoomAdvancedNoteLookupCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            if (command.RoomId is not > 0)
+                return APIResponseWith<List<RoomAdvancedNoteOptionDTO>>.WithMessage(false, "Phòng không được để trống", nameof(RoomAdvancedNoteLookupCommand.RoomId));
+            var roomId = command.RoomId.Value;
+            if (await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct) is null)   // khách sạn khác ⇒ 403
+                return APIResponseWith<List<RoomAdvancedNoteOptionDTO>>.WithMessage(false, ResponseMessages.NotFound, nameof(RoomAdvancedNoteLookupCommand.RoomId));
+
+            var attached = (await _repository.GetByRoomAsync(roomId, ct)).Select(x => x.AdvancedNoteId).ToList();
+            var key = (command.Key ?? string.Empty).Trim().ToLower();
+            var notes = await _noteRepository.SearchTopAsync(
+                MaxOptions,
+                x => x.Status && !attached.Contains(x.Id) && (key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key)),
+                q => q.OrderBy(x => x.Code),
+                cancellationToken: ct);
+            return APIResponseWith<List<RoomAdvancedNoteOptionDTO>>.StatusOk(
+                notes.Select(x => new RoomAdvancedNoteOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name, Type = x.Type, DisplayName = $"{x.Code} - {x.Name}" }).ToList());
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<RoomAdvancedNoteOptionDTO>>(ex); }
+    }
+
+    /// <summary>Gắn MỘT nhãn cho phòng.</summary>
+    /// <param name="model">Phòng + nhãn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Dòng vừa gắn; hoặc lỗi dưới ô.</returns>
+    /// <remarks>
+    /// [Rule] Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2; câu của gắn LẺ —
+    /// gán hàng loạt dùng «Đã gắn ghi chú này»). Một phòng gắn được nhiều nhãn, kể cả <c>GuestFacing</c> / <c>InternalOnly</c> / chưa phân loại (R-02-08-4).
+    /// [Side-effect] INSERT <c>dbo.RoomAdvancedNote</c> + MỘT dòng <c>adm.Log</c> theo phòng cùng giao dịch (R-02-08-9); KHÔNG phát sự kiện.
+    /// </remarks>
+    public async Task<APIResponse<RoomAdvancedNoteDTO>> Create(CreateRoomAdvancedNoteCommand model, CancellationToken ct = default)
+    {
+        try
+        {
+            if (model.RoomId is not > 0)
+                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, "Phòng không được để trống", nameof(CreateRoomAdvancedNoteCommand.RoomId));
+            if (model.AdvancedNoteId is not > 0)
+                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, "Ghi chú không được để trống", nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId));
+            var roomId = model.RoomId.Value;
+            var noteId = model.AdvancedNoteId.Value;
+
+            var room = await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct);   // khách sạn khác ⇒ 403
+            if (room is null)
+                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, "Phòng không tồn tại", nameof(CreateRoomAdvancedNoteCommand.RoomId));
+            var note = await _noteRepository.GetByIdAsync(noteId, cancellationToken: ct);
+            if (note is null || !note.Status)
+                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_NOTE_INACTIVE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId));
+            if (await _repository.AnyAsync(x => x.RoomId == roomId && x.AdvancedNoteId == noteId, ct))
+                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId));
+
+            await _transaction.ExecuteInTransactionAsync(async () =>
+            {
+                await _repository.AddAsync(new RoomAdvancedNote { RoomId = roomId, AdvancedNoteId = noteId }, ct);
+                await _logService.AddLogAsync("Room", room.Id, $"Gắn ghi chú: {ChangeLogText.Empty} → {ChangeLogText.Quote(note.Code)}");
+                await _repository.SaveChangesAsync(ct);
+            }, cancellationToken: ct);
+
+            return APIResponseWith<RoomAdvancedNoteDTO>.StatusOk(ToDto(roomId, note));
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId));
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<RoomAdvancedNoteDTO>(ex); }
+    }
+
+    /// <summary>Gỡ MỘT nhãn khỏi phòng (xoá thật dòng nối — R-02-08-6).</summary>
+    /// <param name="roomId">Phòng đang mở.</param>
+    /// <param name="advancedNoteId">Nhãn cần gỡ.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Dòng vừa gỡ; hoặc «Dữ liệu không tồn tại» khi nhãn không còn gắn (đã bị gỡ bởi người khác).</returns>
+    /// <remarks>
+    /// [Rule] Không đếm tham chiếu; KHÔNG đổi bản ghi <c>AdvancedNote</c> của MOD-01. Phòng khách sạn khác ⇒ 403.
+    /// [Side-effect] DELETE <c>dbo.RoomAdvancedNote</c> + MỘT dòng <c>adm.Log</c> theo phòng cùng giao dịch.
+    /// </remarks>
+    public async Task<APIResponse<RoomAdvancedNoteDTO>> Delete(int roomId, int advancedNoteId, CancellationToken ct = default)
+    {
+        try
+        {
+            var room = await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct);   // khách sạn khác ⇒ 403
+            if (room is null)
+                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound);
+            var row = await _repository.FirstOrDefaultAsync(x => x.RoomId == roomId && x.AdvancedNoteId == advancedNoteId, asNoTracking: false, cancellationToken: ct);
+            if (row is null)
+                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound);
+            var note = await _noteRepository.GetByIdAsync(advancedNoteId, cancellationToken: ct);
+
+            await _transaction.ExecuteInTransactionAsync(async () =>
+            {
+                _repository.Delete(row);
+                await _logService.AddLogAsync("Room", room.Id, $"Gỡ ghi chú: {ChangeLogText.Quote(note?.Code)} → {ChangeLogText.Empty}");
+                await _repository.SaveChangesAsync(ct);
+            }, cancellationToken: ct);
+
+            return APIResponseWith<RoomAdvancedNoteDTO>.StatusOk(note is null ? new RoomAdvancedNoteDTO { RoomId = roomId, AdvancedNoteId = advancedNoteId } : ToDto(roomId, note));
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _logger.LogInformation("Ghi chú {NoteId} của phòng {RoomId} không còn khi gỡ (đã bị gỡ bởi người khác) — trả 'Dữ liệu không tồn tại'.", advancedNoteId, roomId);
+            return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<RoomAdvancedNoteDTO>(ex); }
+    }
+
+    /// <summary>Hàm làm gì: ánh xạ nhãn sang DTO dòng đã gắn của một phòng. Trả về: DTO. Tác dụng phụ: không.</summary>
+    /// <param name="roomId">Phòng.</param>
+    /// <param name="note">Nhãn.</param>
+    /// <returns>Dòng DTO.</returns>
+    private static RoomAdvancedNoteDTO ToDto(int roomId, AdvancedNote note)
+        => new() { RoomId = roomId, AdvancedNoteId = note.Id, Code = note.Code, Name = note.Name, Type = note.Type, Status = note.Status };
+}
