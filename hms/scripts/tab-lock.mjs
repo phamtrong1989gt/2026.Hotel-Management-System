@@ -175,13 +175,20 @@ export async function main(argv) {
     let code = 1;
     const release = () => releaseLock({ dir, name, owner, force: false });
     // Windows: `npm` / `dotnet` cần shell (tệp .cmd); đường dẫn tệp thật (vd node.exe có dấu cách) chạy trực tiếp để KHÔNG vỡ vì dấu cách. Đối số có dấu cách: người gọi tự bọc nháy.
-    const useShell = process.platform === 'win32' && !fs.existsSync(o.rest[0]);
+    // Tệp thật KHÔNG phải .exe (vd `node_modules/.bin/ngc` là shim sh không đuôi, trên Windows chỉ bản `.cmd` cạnh nó chạy được — trước đây thoát 127,
+    // _pending 2026-11-21 `tab-lock-run-khong-chay-shim-node-modules-bin`) ⇒ dùng bản .cmd qua shell.
+    let cmd0 = o.rest[0];
+    let useShell = process.platform === 'win32' && !fs.existsSync(cmd0);
+    if (process.platform === 'win32' && !useShell && !/\.(exe|com)$/i.test(cmd0)) {
+      if (/\.(cmd|bat)$/i.test(cmd0)) { cmd0 = path.resolve(cmd0); useShell = true; }
+      else if (fs.existsSync(cmd0 + '.cmd')) { cmd0 = path.resolve(cmd0 + '.cmd'); useShell = true; }
+    }
     // Bọc nháy cả đối số có ký tự shell | & < > ^ ( ) % (vd bộ lọc dotnet "A|B" — không bọc thì cmd hiểu `|` là đường ống).
     const quote = (a) => (/[\s"|&<>^()%]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
     // Qua shell: ghép MỘT chuỗi lệnh (đối số có dấu cách được bọc nháy) — truyền mảng đối số cùng `shell: true` bị Node cảnh báo DEP0190.
     const child = useShell
-      ? spawn(o.rest.map(quote).join(' '), { stdio: 'inherit', shell: true, cwd: process.cwd() })
-      : spawn(o.rest[0], o.rest.slice(1), { stdio: 'inherit', cwd: process.cwd() });
+      ? spawn([cmd0, ...o.rest.slice(1)].map(quote).join(' '), { stdio: 'inherit', shell: true, cwd: process.cwd() })
+      : spawn(cmd0, o.rest.slice(1), { stdio: 'inherit', cwd: process.cwd() });
     const forward = () => { try { child.kill(); } catch { /* đã thoát */ } };
     process.on('SIGINT', forward); process.on('SIGTERM', forward);
     code = await new Promise((res) => { child.on('exit', (c) => res(c ?? 1)); child.on('error', () => res(127)); });
@@ -264,6 +271,17 @@ export async function selftest() {
 
   r = run(env, ['run', '--name', 'quote', '--repo', repo, '--', 'echo', 'a|b&c']);
   check('run qua shell: đối số có | và & KHÔNG bị shell hiểu là đường ống / nối lệnh', r.status === 0 && r.stdout.includes('a|b&c'), `${r.status} ${r.stdout} ${r.stderr}`);
+
+  // shim `.bin/<tool>` (tệp sh không đuôi + bản .cmd cạnh nó; đường dẫn có dấu cách): chạy được qua `run` (Windows; nơi khác không có khái niệm này)
+  if (process.platform === 'win32') {
+    const sd = fs.mkdtempSync(path.join(os.tmpdir(), 'tl shim '));
+    fs.mkdirSync(path.join(sd, 'bin'));
+    fs.writeFileSync(path.join(sd, 'bin', 'tool'), '#!/bin/sh\necho shim-sh\n');
+    fs.writeFileSync(path.join(sd, 'bin', 'tool.cmd'), '@echo shim-cmd\r\n');
+    r = run(env, ['run', '--name', 'shim', '--repo', repo, '--', path.join(sd, 'bin', 'tool')]);
+    check('run: shim .bin không đuôi (có bản .cmd cạnh) chạy được, không thoát 127', r.status === 0 && r.stdout.includes('shim-cmd'), `${r.status} ${r.stdout} ${r.stderr}`);
+    fs.rmSync(sd, { recursive: true, force: true });
+  }
 
   // hai tiến trình xin CÙNG khoá cùng lúc: đúng MỘT thắng
   const two = await Promise.all([0, 1].map((i) => new Promise((res) => {

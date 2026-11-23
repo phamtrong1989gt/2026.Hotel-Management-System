@@ -26,3 +26,4 @@ Chi tiết, cách công cụ nhận diện nhau và danh sách việc còn mở:
 - Nguồn chuẩn của `.claude` là LÕI. Sửa ở lõi, rồi chạy ở thư mục dự án: `node scripts/sync-claude-dirs.mjs --write` (kiểm: `node scripts/sync-claude-dirs.mjs`). Đừng sửa tay bản sao.
 - Cổng và công cụ cấp dự án chạy từ thư mục dự án (`node scripts/…`); công cụ của khung BMAD chạy từ thư mục lõi.
 - Hook của dự án chặn lệnh dựng FE (`npm run build`, `ng build`) từ phiên Claude: coder tự build ở terminal; kiểm kiểu bằng `ngc --noEmit` thì được.
+- SQL: phiên chính (điều phối) được TỰ chạy SQL lên CSDL dev cục bộ theo mục «SQL — quyền thường trực» của `CLAUDE.md` ở LÕI (sao lưu mới → `@DryRun` → thật → SELECT kiểm; hỏi lại một lần khi máy chủ khác hoặc việc không hoàn tác được); agent con vẫn không chạy SQL.

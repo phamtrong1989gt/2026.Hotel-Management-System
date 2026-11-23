@@ -3,6 +3,7 @@
 //   node scripts/features/check-features.mjs [--app BDS]  kiểm; exit 1 nếu có lỗi
 //   node scripts/features/check-features.mjs --index      kiểm rồi ghi features/_index.md
 //   node scripts/features/check-features.mjs --selftest   dựng bản sao + phá cố ý, chứng minh bộ kiểm bắt được từng kiểu lỗi
+//   node scripts/features/check-features.mjs --ready [--app X]   CỔNG «TÀI LIỆU ĐỦ» của /gen-module (R1–R5; exit 1 = CHƯA SẴN SÀNG ⇒ gen-module DỪNG) — UNRELEASED 2026-11-21
 //   tuỳ chọn: --app <Mã phần mềm>  --contracts <thư mục hồ sơ hợp đồng>  --arch <thư mục _architecture>  --prompts <thư mục prompts>
 //   node scripts/features/check-features.mjs --suggest <số module> [--features F-NN-MM,…]   in khối bảng / chức năng cho prompt (`--features` thu về đúng các chức năng của MỘT module kế hoạch)
 //   Prompt v2: `plan_no` (tuỳ chọn) = số module KẾ HOẠCH = tiền tố tên tệp; `module_no` = nhóm chức năng `F-NN` mà các chức năng của prompt thuộc về. Nhiều prompt được chung `module_no` (một module SRS chia nhiều module sinh mã).
@@ -11,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { contractsDirFor } from './contracts-dir.mjs';
 
 const root =path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -498,7 +500,7 @@ function selftest(archDir, promptsDir) {
     const good = expectHit ? hit : after.length <= before;
     const verdict = expectHit ? (hit ? 'bắt được' : 'KHÔNG bắt được') : (good ? 'không báo (đúng)' : 'VẪN báo?!');
     console.log(`  ${good ? '✓' : '✗'} ${label} → ${verdict} (cảnh báo ${tag}: ${before} → ${after.length}; lỗi ${r.errors.length})`);
-    if (!good || r.errors.length) ok = false;
+    if (!good || (r.errors.length && !o.allowErrors)) ok = false;   // allowErrors: phép phá kéo theo lỗi chéo HỢP LỆ (vd C2 thêm bảng vào tables: ⇒ prompt v2 thiếu bảng)
     fs.writeFileSync(file, orig);
     if (o.cfg) { if (baseCfg === null) fs.rmSync(cfgPath, { force: true }); else fs.writeFileSync(cfgPath, baseCfg); }
   };
@@ -533,7 +535,7 @@ function selftest(archDir, promptsDir) {
     const z = [...sqlNames].find((n) => !declaredOf(fm).includes(n) && !new RegExp(`(^|[^A-Za-z0-9_])${n}([^A-Za-z0-9_]|$)`).test(imp));
     if (z) { c2 = { f, z }; break; }
   }
-  warnCase('C2 khai bảng mà "Tác động bảng" không nhắc', c2 && path.join(featDir, c2.f), (t) => t.replace(/^tables:\n/m, `tables:\n  - sql-table/${c2.z}.sql | chi-doc\n`), 'C2', c2 && c2.z);
+  warnCase('C2 khai bảng mà "Tác động bảng" không nhắc', c2 && path.join(featDir, c2.f), (t) => t.replace(/^tables:\n/m, `tables:\n  - sql-table/${c2.z}.sql | chi-doc\n`), 'C2', c2 && c2.z, { allowErrors: true });
   // C3: nhãn chờ đợt cạnh một bảng ĐÃ có tệp; nhãn [chờ A-nn] của hạ tầng lõi thì bỏ qua; tắt được bằng featureChecks.C3
   const t3 = declaredOf(parseF(withTables).fm).find((n) => sqlNames.has(n));
   const addLine = (line) => (t) => t.replace(/\n## Giao diện/, `\n${line}\n\n## Giao diện`);
@@ -591,8 +593,132 @@ function selftest(archDir, promptsDir) {
       clear();
     }
   }
+  // ───── cổng «tài liệu đủ» (--ready): baseline SẠCH + ca phá (UNRELEASED 2026-11-21)
+  {
+    const planDir = path.dirname(p);
+    const stub = (file, text) => { if (!fs.existsSync(file)) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); } };
+    stub(path.join(planDir, 'MODULES.md'), '# stub\n');
+    stub(path.join(p, 'README.md'), '# stub\n');
+    const featDirT = path.join(a, 'features');
+    const allF = fs.readdirSync(featDirT).filter((x) => /^F-\d\d-\d\d/.test(x)).map((x) => path.join(featDirT, x));
+    for (const x of allF) fs.writeFileSync(x, fs.readFileSync(x, 'utf8').replace(/^trang_thai: de-xuat\s*$/m, 'trang_thai: chot'));
+    const allP = fs.existsSync(p) ? fs.readdirSync(p).filter((x) => /^\d\d-.*\.md$/.test(x)).map((x) => path.join(p, x)) : [];
+    for (const x of allP) fs.writeFileSync(x, fs.readFileSync(x, 'utf8').replace(/^luong: cho-quyet\s*$/m, 'luong: chot'));
+    const rd = () => readiness(a, p, { session: false });
+    const base = rd();
+    const baseOk = base.ok || allP.length === 0;     // dự án chưa có prompt v2 ⇒ R3 đỏ là đúng, không tính hỏng selftest
+    console.log(`  ${baseOk ? '✓' : '✗'} --ready baseline: tài liệu đủ ⇒ SẴN SÀNG${baseOk ? '' : ' — ' + base.errors.slice(0, 3).join(' | ')}`);
+    if (!baseOk) ok = false;
+    const flip = (label, file, from, to, expect) => {
+      if (!file) { console.log(`  ? bỏ qua "${label}" — không có tệp phù hợp`); return; }
+      const orig = fs.readFileSync(file, 'utf8');
+      const mut = orig.replace(from, to);
+      if (mut === orig) { console.log(`  ✗ "${label}": phép phá không đổi gì — selftest vô hiệu`); ok = false; return; }
+      fs.writeFileSync(file, mut);
+      const rr = rd();
+      const hit = !rr.ok && rr.errors.some((e) => e.startsWith(expect));
+      console.log(`  ${hit ? '✓' : '✗'} phá --ready "${label}" → ${hit ? 'CHƯA SẴN SÀNG (' + expect + ')' : 'KHÔNG bắt được'}`);
+      if (!hit) ok = false;
+      fs.writeFileSync(file, orig);
+    };
+    const chotF = allF.find((x) => /^trang_thai: chot\s*$/m.test(fs.readFileSync(x, 'utf8')));
+    flip('một chức năng thành de-xuat', chotF, /^trang_thai: chot\s*$/m, 'trang_thai: de-xuat', 'R2');
+    flip('một prompt thành luong: cho-quyet', allP[0], /^luong: chot\s*$/m, 'luong: cho-quyet', 'R3');
+    const readmeP = path.join(p, 'README.md');
+    const readmeText = fs.readFileSync(readmeP, 'utf8');
+    fs.rmSync(readmeP);
+    { const rr = rd(); const hit = !rr.ok && rr.errors.some((e) => e.startsWith('R4')); console.log(`  ${hit ? '✓' : '✗'} phá --ready "thiếu prompts/README.md" → ${hit ? 'CHƯA SẴN SÀNG (R4)' : 'KHÔNG bắt được'}`); if (!hit) ok = false; }
+    fs.writeFileSync(readmeP, readmeText);
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   return ok;
+}
+
+/**
+ * CỔNG «TÀI LIỆU ĐỦ» cho /gen-module (UNRELEASED 2026-11-21; dev: «gen xong doc cho phần mềm mới được chạy gen-module»).
+ * `/gen-module` Bước 0 chạy `check-features.mjs --ready`: chưa SẴN SÀNG ⇒ DỪNG, không sinh mã cho BẤT KỲ module nào của phần mềm.
+ *   R1  kiểm khuôn (check) 0 lỗi
+ *   R2  không còn chức năng `de-xuat` (AI đề xuất, dev CHƯA chốt — luật arch-features: chỉ `chot` khi dev nói «chốt»)
+ *   R3  có prompt module v2, không prompt nào `luong: cho-quyet`, mọi chức năng (trừ `hoan`) thuộc MỘT prompt (features hoặc features_ngoai)
+ *   R4  đủ tệp kế hoạch / kiến trúc: _plan/MODULES.md · _plan/prompts/README.md · _architecture/sql-table/_config.json · enums.md
+ *   R5  phiên kiến trúc nhất quán (`scripts/arch-session/arch-session-tool.mjs check` — 0 lỗi; thiếu công cụ ⇒ cảnh báo)
+ *   Cảnh báo (không chặn): chức năng `cho-quyet` (chờ quyết) · câu hỏi còn mở được nhắc ở `open` (vd Q-05 chờ pháp chế)
+ */
+export function readiness(archDir, promptsDir, opts = {}) {
+  const r = check(archDir, promptsDir);
+  const errors = [], warns = [], good = [];
+  const ids = (list) => { const s = list.slice(0, 8).join(', '); return list.length > 8 ? `${s} … (+${list.length - 8})` : s; };
+  const planDir = path.resolve(promptsDir, '..');
+
+  // R1
+  if (r.errors.length) errors.push(`R1 kiểm khuôn: ${r.errors.length} lỗi (chạy check-features không kèm --ready để xem chi tiết)`);
+  else good.push('R1 kiểm khuôn: 0 lỗi');
+
+  // R2
+  const by = {};
+  for (const f of r.features) by[f.status] = (by[f.status] ?? 0) + 1;
+  const draft = r.features.filter((f) => f.status === 'de-xuat').map((f) => f.id);
+  if (draft.length) errors.push(`R2 ${draft.length} chức năng còn «de-xuat» (AI đề xuất, dev chưa chốt): ${ids(draft)} → chạy /arch-features, dev nói «chốt»`);
+  else good.push(`R2 chức năng: ${by.chot ?? 0}/${r.features.length} đã chốt, 0 đề xuất`);
+  const waiting = r.features.filter((f) => f.status === 'cho-quyet').map((f) => f.id);
+  if (waiting.length) warns.push(`${waiting.length} chức năng «cho-quyet» (nằm ngoài phạm vi sinh mã): ${ids(waiting)}`);
+
+  // R3
+  if (r.v2.length === 0) {
+    errors.push('R3 chưa có prompt module v2 nào (_plan/prompts/NN-*.md) → chạy /plan-modules');
+  } else {
+    const waitingPrompts = r.v2.filter((x) => x.fm.luong === 'cho-quyet').map((x) => x.file);
+    if (waitingPrompts.length) errors.push(`R3 ${waitingPrompts.length} prompt còn «luong: cho-quyet»: ${ids(waitingPrompts)} → làm rõ luồng với dev`);
+    const covered = new Set();
+    for (const x of r.v2) for (const id of [...(x.fm.features ?? []), ...(x.fm.features_ngoai ?? [])]) covered.add(id);
+    const orphan = r.features.filter((f) => f.status !== 'hoan' && !covered.has(f.id));
+    const uncovered = orphan.filter((f) => f.tables.length > 0).map((f) => f.id);
+    const noTable = orphan.filter((f) => f.tables.length === 0).map((f) => f.id);
+    if (noTable.length) warns.push(`${noTable.length} chức năng không khai bảng và không thuộc prompt nào (gen-module sinh theo bảng ⇒ không sinh): ${ids(noTable)} — ghi rõ «dùng lại lõi / ngoài phạm vi sinh mã» ở _plan/MODULES.md`);
+    if (uncovered.length) errors.push(`R3 ${uncovered.length} chức năng chưa thuộc prompt nào: ${ids(uncovered)} → chạy /plan-modules`);
+    if (!waitingPrompts.length && !uncovered.length) good.push(`R3 prompt: ${r.v2.length} · luong chốt · mọi chức năng có bảng (trừ hoan) đã thuộc một prompt`);
+  }
+
+  // R4
+  const must = [
+    [path.join(planDir, 'MODULES.md'), '_plan/MODULES.md'],
+    [path.join(promptsDir, 'README.md'), '_plan/prompts/README.md'],
+    [path.join(archDir, 'sql-table', '_config.json'), '_architecture/sql-table/_config.json'],
+    [path.join(archDir, 'enums.md'), '_architecture/enums.md'],
+  ];
+  const missing = must.filter(([p]) => !fs.existsSync(p)).map(([, label]) => label);
+  if (missing.length) errors.push(`R4 thiếu tệp: ${missing.join(', ')} → chạy /arch-init hoặc /plan-modules`);
+  else good.push('R4 đủ tệp kế hoạch / kiến trúc (MODULES.md · prompts/README.md · sql-table/_config.json · enums.md)');
+
+  // R5
+  if (opts.session !== false) {
+    const tool = path.join(root, 'scripts', 'arch-session', 'arch-session-tool.mjs');
+    if (!fs.existsSync(tool)) warns.push('R5 không thấy scripts/arch-session/arch-session-tool.mjs — bỏ qua kiểm phiên kiến trúc');
+    else {
+      const appIdx = argv.indexOf('--app');
+      const args = [tool, 'check', ...(appIdx >= 0 && argv[appIdx + 1] ? ['--app', argv[appIdx + 1]] : [])];
+      const s = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 60000 });
+      if (s.status !== 0) errors.push(`R5 phiên kiến trúc: arch-session-tool check thoát ${s.status} → ${(s.stdout + s.stderr).trim().split('\n').slice(-2).join(' | ')}`);
+      else good.push('R5 phiên kiến trúc: arch-session-tool check 0 lỗi');
+    }
+  }
+
+  // cảnh báo: câu hỏi còn mở nhắc ở `open`
+  const openQ = new Map();
+  for (const f of r.features) for (const q of f.open ?? []) openQ.set(q, (openQ.get(q) ?? 0) + 1);
+  if (openQ.size) warns.push(`câu hỏi còn mở (dev chấp nhận đi tiếp bằng mặc định): ${[...openQ].map(([q, n]) => `${q} (${n} chức năng)`).join(', ')}`);
+
+  return { ok: errors.length === 0, errors, warns, good, counts: by, prompts: r.v2.length };
+}
+
+function printReady(rr, label) {
+  console.log(`CỔNG TÀI LIỆU cho /gen-module — ${label}`);
+  for (const g of rr.good) console.log('  ✔ ' + g);
+  for (const w of rr.warns) console.log('  ! ' + w);
+  for (const e of rr.errors) console.log('  ✗ ' + e);
+  console.log(rr.ok
+    ? `KẾT LUẬN: SẴN SÀNG cho /gen-module (cảnh báo: ${rr.warns.length})`
+    : `KẾT LUẬN: CHƯA SẴN SÀNG — ${rr.errors.length} lỗi. /gen-module KHÔNG được chạy cho bất kỳ module nào cho tới khi tài liệu đủ.`);
 }
 
 /** In sẵn khối bảng / SQL / Chức năng cho prompt của module `no` (hợp bảng các chức năng đang sinh; vai trò ghi ⇒ doc-ghi). */
@@ -622,6 +748,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const promptsDir = path.resolve(opt('--prompts', path.join(contractsDir, '_plan', 'prompts')));
   if (argv.includes('--suggest')) { suggest(archDir, opt('--suggest', '0')); process.exit(0); }
   if (argv.includes('--selftest')) { const ok = selftest(archDir, promptsDir); console.log(ok ? 'SELFTEST: bộ kiểm bắt được mọi kiểu phá' : 'SELFTEST: HỎNG'); process.exit(ok ? 0 : 1); }
+  if (argv.includes('--ready')) { const rr = readiness(archDir, promptsDir, { session: true }); printReady(rr, path.basename(path.dirname(archDir)) === '_contracts' ? path.basename(path.dirname(path.dirname(archDir))) : contractsDir); process.exit(rr.ok ? 0 : 1); }
   const r = check(archDir, promptsDir);
   console.log(`chức năng: ${r.features.length} · prompt v2: ${r.v2.length} · lỗi: ${r.errors.length} · cảnh báo: ${r.warns.length}`);
   for (const w of r.warns) console.log('  ! ' + w);

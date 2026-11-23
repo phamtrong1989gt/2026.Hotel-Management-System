@@ -21,6 +21,9 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { PLATFORM_ROOT, PROJECT_ROOT, apps, isSplit } from './lib/workspace.mjs';
 
+/** Tệp agent của LÕI cần đồng bộ: bộ mới 1.1.0 (`pt-dev` · `pt-ui` · `pt-rev` · `pt-arch`) và tên cũ `pt-agent-*` (đã xoá khỏi lõi 2026-11-22; còn nhận dạng để `--prune` dọn bản sao thừa ở nơi khác). Agent riêng của máy / dự án khác tên được để yên. */
+const isCoreAgent = (name) => /^pt-(dev|ui|rev|arch)\.md$/.test(name) || (name.startsWith('pt-agent-') && name.endsWith('.md'));
+
 /** Dấu hiệu ghi ở đầu mỗi `CLAUDE.md` do công cụ sinh — để người sửa tay biết tệp này là bản sinh. */
 const GENERATED = '<!-- Tệp SINH bởi scripts/sync-claude-dirs.mjs ở thư mục dự án — sửa công cụ rồi chạy lại, đừng sửa tay. -->';
 
@@ -55,7 +58,7 @@ export function loadSource(coreRoot) {
   // Agent chuyên biệt của lõi (chuẩn `_bmad/custom/agents-standard.md`): chỉ tệp `pt-agent-*.md`; agent riêng của máy / dự án khác tên được để yên.
   const agentDir = path.join(coreRoot, '.claude', 'agents');
   const agents = new Map();
-  if (fs.existsSync(agentDir)) for (const f of fs.readdirSync(agentDir).filter((n) => n.startsWith('pt-agent-') && n.endsWith('.md')).sort()) agents.set(f, fs.readFileSync(path.join(agentDir, f)));
+  if (fs.existsSync(agentDir)) for (const f of fs.readdirSync(agentDir).filter((n) => isCoreAgent(n)).sort()) agents.set(f, fs.readFileSync(path.join(agentDir, f)));
   return { commands, hooks, agents };
 }
 
@@ -124,6 +127,7 @@ export function renderClaudeMd(me, ctx) {
         '- Cổng và công cụ cấp dự án chạy từ thư mục dự án (`node scripts/…`); công cụ của khung BMAD chạy từ thư mục lõi.',
       ]),
     '- Hook của dự án chặn lệnh dựng FE (`npm run build`, `ng build`) từ phiên Claude: coder tự build ở terminal; kiểm kiểu bằng `ngc --noEmit` thì được.',
+    '- SQL: phiên chính (điều phối) được TỰ chạy SQL lên CSDL dev cục bộ theo mục «SQL — quyền thường trực» của `CLAUDE.md` ở LÕI (sao lưu mới → `@DryRun` → thật → SELECT kiểm; hỏi lại một lần khi máy chủ khác hoặc việc không hoàn tác được); agent con vẫn không chạy SQL.',
     '',
   ].join('\n');
 }
@@ -195,7 +199,7 @@ export function check(p) {
   // Agent: chỉ canh tệp `pt-agent-*.md` (agent riêng của máy / dự án khác tên không bị báo, không bị xoá).
   for (const c of p.agentDirs ?? []) {
     if (!fs.existsSync(c.dir)) continue;
-    for (const n of fs.readdirSync(c.dir).filter((x) => x.startsWith('pt-agent-') && x.endsWith('.md'))) if (!c.names.has(n)) problems.push(`thừa (lõi không có agent này): ${path.join(c.dir, n)}`);
+    for (const n of fs.readdirSync(c.dir).filter((x) => isCoreAgent(x))) if (!c.names.has(n)) problems.push(`thừa (lõi không có agent này): ${path.join(c.dir, n)}`);
   }
   return problems;
 }
@@ -222,7 +226,7 @@ export function write(p, opt = {}) {
     }
     for (const c of p.agentDirs ?? []) {
       if (!fs.existsSync(c.dir)) continue;
-      for (const n of fs.readdirSync(c.dir).filter((x) => x.startsWith('pt-agent-') && x.endsWith('.md') && !c.names.has(x))) { fs.rmSync(path.join(c.dir, n)); pruned++; }
+      for (const n of fs.readdirSync(c.dir).filter((x) => isCoreAgent(x) && !c.names.has(x))) { fs.rmSync(path.join(c.dir, n)); pruned++; }
     }
   }
   return { written, pruned };

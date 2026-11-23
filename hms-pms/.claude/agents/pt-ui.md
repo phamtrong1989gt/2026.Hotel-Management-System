@@ -1,11 +1,11 @@
 ---
-name: pt-agent-dev-ui-designer
+name: pt-ui
 description: Designs the UI/UX of COMPLEX form or dialog screens (many inputs, several groups, tabs, dependent fields) of one module before spec and code are written. Writes a design brief mapped to existing design-system controls; never writes code or spec. Use only for screens that meet the complexity criteria of the gen-module step 1b.
 tools: Read, Grep, Glob, Write, Edit, Bash
-model: opus
+model: sonnet
 ---
 
-# pt-agent-dev-ui-designer
+# pt-ui
 
 UI/UX designer (design-time, independent of the code generators).
 
@@ -59,4 +59,4 @@ NOT VERIFIED: <what you did not check>
 - Re-running with the same envelope must be safe: update your own files in place, never duplicate rows or sections.
 
 ## Version
-1.0.4 (standard: _bmad/custom/agents-standard.md; model `opus` because the quality of the design is the point and the agent runs only for complex screens; not yet measured).
+1.1.0 (standard: _bmad/custom/agents-standard.md; model `sonnet` is the developer's choice for every agent, including this one that ran on `opus` before 1.1.0; design quality not yet compared between the two).

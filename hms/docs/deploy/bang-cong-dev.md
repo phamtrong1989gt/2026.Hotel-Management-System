@@ -14,5 +14,5 @@ Mọi dịch vụ dev dùng **https** (`localhost` luôn https — D-CORE-96); c
 
 | Thành phần | BE http | BE https | FE (Angular) | Tên miền dev | Ghi chú |
 |---|---|---|---|---|---|
-| PMS — máy coder | 5700 | 5701 | 4900 | — | ĐỀ XUẤT khối 57xx, coder chưa duyệt (chế độ Linked) |
+| PMS — máy coder | 5700 | 5701 | 4900 | `pms.dev.localhost` (chỉ khi FE qua gateway) | ĐỀ XUẤT khối 57xx, coder chưa duyệt (chế độ Linked). FE gọi THẲNG API `https://localhost:5701` (`npm start` / `start:linked`) hoặc QUA gateway `https://pms.dev.localhost:5201` (`npm run start:gateway`, định tuyến theo host → BE https 5701; route `pms` ở gateway do coder thêm) |
 | PMS — stack agent | 5710 | 5711 | 4910 | — | Chưa có stack agent riêng |
