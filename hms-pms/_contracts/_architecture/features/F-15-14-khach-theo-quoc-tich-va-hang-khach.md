@@ -4,7 +4,7 @@ name: Khách theo quốc tịch và hạng khách
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F14_khach-theo-quoc-tich-va-hang-khach.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F14.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu.md, doc/modules/MOD-15_bao-cao-dashboard/08_diem-mo.md, A-09, A-10, A-15, A-54, A-58, A-59, A-67, A-74, Q-62, Q-70, OQ-M15-021, OQ-M15-033, BR-M15-001, BR-M15-002, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-063, BR-M15-115, BR-M15-116, BR-M15-117, BR-M15-118, BR-M15-119, BR-M15-160, D75, D78, D79, D90, VW-01, VW-03, VW-07, VW-09, VW-10, VW-21, DC-14, SM-01, INV-05, INV-22, INV-37, EV-30]
 tables:
@@ -15,7 +15,7 @@ tables:
   - sql-table/Customer.sql | chi-doc
   - sql-table/GuestClass.sql | chi-doc
 enums: [EReservationRoomStatus]
-open: [Q-70, OQ-M15-033, OQ-M15-021]
+open: []
 ---
 
 # F-15-14 — Khách theo quốc tịch và hạng khách
@@ -130,7 +130,7 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | Mọi bảng nghiệp vụ | INSERT / UPDATE / DELETE | Không có |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê", khối `stat-card` (`.g-stat-tiles` và `card-stat`), `readonly-table` có `paging`, `ct-field` loại `choice`, `ct-date-range`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux/kinds/list.md` L6, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC-M15-135…139, 152, 205, 221 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — dòng của bảng là số đếm theo quốc tịch hoặc hạng chứ không phải một bản ghi, và SRS cấm hộp chi tiết, ô tìm khách và danh sách khách (BR-M15-115). Bảy điểm UI-15-14-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-14-8…13 riêng của báo cáo này.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê", khối `stat-card` (`.g-stat-tiles` và `card-stat`), `readonly-table` có `paging`, `ct-field` loại `choice`, `ct-date-range`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux/kinds/list.md` L6, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC-M15-135…139, 152, 205, 221 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — dòng của bảng là số đếm theo quốc tịch hoặc hạng chứ không phải một bản ghi, và SRS cấm hộp chi tiết, ô tìm khách và danh sách khách (BR-M15-115). Bảy điểm UI-15-14-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-14-8…13 riêng của báo cáo này.
 
 **Màn và luồng.** M1 Khách theo quốc tịch và hạng khách (`analytics-dashboard`, chỉ đọc, một trang): hàng lọc → khối tổng hợp 5 ô số → card báo cáo (MỘT bảng, đổi cột theo ô Xem theo). Không có hộp thoại, không có hộp xác nhận, không có hành động trên dòng.
 
@@ -179,10 +179,10 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | UI-15-14-13 | Không có biểu đồ (SRS chỉ đòi khối số và bảng) | Thêm biểu đồ tròn Trong nước, Nước ngoài, Đã ẩn danh hoá (ba phần, đúng giới hạn ≤ 6 phần của khung) cạnh khối tổng hợp (ngoài SRS; cần `echarts.use` và thêm vùng bố cục) |
 
 ## Còn mở
-- Giao diện (Q-70): M1 và mười ba điểm UI-15-14-1…13 ở trên (UI-15-14-1…7 là điểm chung của báo cáo MOD-15), chờ dev duyệt (D2).
+- Giao diện: M1 và mười ba điểm UI-15-14-1…13 ở trên (UI-15-14-1…7 là điểm chung của báo cáo MOD-15), dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - **OQ-M15-033** (SRS) — các định nghĩa do người viết SRS chọn cho bốn báo cáo thống kê, chờ Quản lý khách sạn xác nhận; phần của F-15-14 là (b) và (f): khách đã ẩn danh hoá vào một dòng riêng không chia theo quốc tịch và hạng; khách lưu trú tính theo khoảng ngày của phòng-đơn Checkin và Checkout kể cả thuê giờ (khách trả phòng đúng `Từ ngày` vẫn tính); khách của phòng-đơn tính theo giờ vào và giờ rời riêng của khách, khách đã gỡ không tính, số khách là số đã gán. Đang dùng đúng các định nghĩa này (R-15-14-11, R-15-14-13, R-15-14-19).
 - **OQ-M15-021** (SRS) — trần Xuất 50,000 dòng, trần In 2,000 dòng và mốc 60 giây là hằng số giao diện do người viết đề xuất (R-15-14-36); ngưỡng 10 giây thêm bảng đệm (EP-06) chưa đo.
-- Đã sửa theo soát chéo (Q-73): bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất (và In nếu có) báo bằng dải `g-note`, điểm riêng đánh số lại từ UI-15-14-8.
+- Đã sửa theo soát chéo: bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất (và In nếu có) báo bằng dải `g-note`, điểm riêng đánh số lại từ UI-15-14-8.
 - Vì còn các câu trên nên `trang_thai: de-xuat`.
 - **Điểm lệch cờ khách trong nước (đã chốt ở A-15, A-58, ghi để đối chiếu với tài liệu cũ):** SRS (VW-10, `05_du-lieu.md`, BR-M15-117, BR-M15-118, cột "Trong nước" của bảng Trường dữ liệu) ghi `Nationality.IsDomestic`; lõi KHÔNG có cột này mà có `Nationality.IsMainCurrency` ("Nội tệ", luôn đúng MỘT bản ghi, `VN`). Đang dùng: `IsMainCurrency` (R-15-14-16), nên chỉ MỘT quốc tịch là "trong nước" (SRS cho đặt cờ ở nhiều quốc tịch là chỗ lỏng của SRS, không giữ); không ảnh hưởng DDL (bảng lõi, không tạo tệp); khách thuộc quốc tịch trong nước nhưng ở dòng "Đã ẩn danh hoá" không vào Khách trong nước. Dữ liệu khởi tạo `VN` mang `IsMainCurrency` = 1 là việc của SSO (A-58 (4)), PMS chỉ đọc.
 - Ghi nhận lệch để dev biết (không có mã câu hỏi): (a) `Nationality` là bảng của lõi nên báo cáo đọc `adm.Nationality.Name` và `IsMainCurrency` qua VW-10; tên cột lõi chưa kiểm ngoài script `adm`; (b) `GuestClass` là danh mục dùng chung không có `HotelId` (MOD-01), còn `Customer.GuestClassId` theo hồ sơ khách của khách sạn đang xem, nên hạng hiện đúng tên dùng chung; (c) danh sách cột cố định của VW-09 (BR-M15-160) gồm `FullName` dù F-15-14 không hiện họ tên: chấp nhận theo SRS, có thể bỏ `FullName` khỏi lời gọi của báo cáo này để giảm dữ liệu cá nhân đi qua máy chủ [AI đề xuất]; (d) `AC-M15-225` (số giấy tờ không lọt vào báo cáo) được `04_F14` liệt kê trong mục Nghiệm thu nhưng nằm ở `07_nghiem-thu.md` chung, không ở `07_nghiem-thu_F14.md`; (e) hiệu năng (AC-M15-182): `ReservationRoom` chưa có chỉ mục bắt đầu bằng `HotelId` cho khoảng ngày trả (VW-03 lọc ngày trả); theo BR-M15-004 chưa đo thì không thêm chỉ mục; (f) người xem: SRS gán Quản lý khách sạn và Chủ sở hữu, tệp luồng ghi `QUAN_LY` (A-54), chưa lệch hành vi vì luồng phẳng; (g) tên người dùng của Người thực hiện đọc `adm.User.DisplayName`, tên cột lõi chưa kiểm; (h) `Controller/Action` của ba quyền là tên đề xuất, chốt ở GĐ 6.

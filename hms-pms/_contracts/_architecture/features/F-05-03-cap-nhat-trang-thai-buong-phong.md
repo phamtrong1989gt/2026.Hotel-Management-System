@@ -4,7 +4,7 @@ name: Cập nhật trạng thái buồng phòng
 module: RoomBoard
 module_no: 5
 actor: BUONG_PHONG — Buồng phòng
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.9 §3, doc/modules/MOD-05_so-do-phong/04_F03_cap-nhat-trang-thai-buong-phong.md, doc/modules/MOD-05_so-do-phong/01_quy-tac-chung.md, doc/modules/MOD-05_so-do-phong/05_du-lieu.md, doc/modules/MOD-05_so-do-phong/06_tich-hop.md, doc/modules/MOD-05_so-do-phong/08_diem-mo.md, doc/modules/MOD-05_so-do-phong/07_nghiem-thu_F03.md, A-09, A-10, A-18, A-43, A-44, A-45, A-55, A-59, A-60, A-61, A-63, A-67, A-70, Q-36, Q-62, Q-64, OQ-M05-012, OQ-M05-023, OQ-M05-024, OQ-M05-041, BR-M05-001, BR-M05-014, BR-M05-016, BR-M05-043, BR-M05-044, BR-M05-045, BR-M05-046, BR-M05-047, BR-M05-048, BR-M05-049, BR-M05-050, BR-M05-051, BR-M05-053, BR-M05-054, BR-M05-055, BR-M05-056, BR-M05-086, BR-M05-087, BR-M05-088, BR-M05-089, BR-M05-090, BR-M05-091, BR-M05-092, BR-M05-093, BR-M05-105, BR-M05-107, BR-M05-108, DC-01, DC-02, DC-08, DC-10, DC-13, DC-14, CR-12, CR-13, EP-16, EV-04, EV-08, EV-10, EV-16, EV-26, EV-27, TX-02, TX-04, TX-12, TX-16, SM-04, SM-09, GAP-15, INV-05, INV-16]
 tables:
@@ -21,7 +21,7 @@ tables:
   - sql-table/BatchOperationItem.sql | doc-ghi
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EHousekeepingStatus, EProcessLogAction, EBatchStatus, EBatchItemResult]
-open: [Q-64, OQ-M05-012, OQ-M05-023, OQ-M05-024, OQ-M05-041]
+open: [Q-05]
 ---
 
 # F-05-03 — Cập nhật trạng thái buồng phòng
@@ -182,7 +182,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Sự kiện: EV-16 (mỗi lần `HousekeepingStatus` đổi, mang `BatchId` khi là dòng của lô) và EV-26 (mỗi lần lô sang trạng thái cuối) phát qua outbox của lõi [chờ A-55]; EV-10 nhận kèm khoá `EventId` qua `EventInbox` [chờ A-55]. Chưa có bảng `EventOutbox` hay `EventInbox` ở PMS nên không khai ở `tables:`. Lô buồng phòng cần hai cột phụ mà tệp bảng nền tảng chưa có [chờ GĐ 6, thêm bằng script migration theo CR-01]: trạng thái đích của lô (để Thử lại và Tiếp tục chạy đúng giá trị) ở `BatchOperation`, và giá trị mong đợi hoặc giá trị đang hiện của từng dòng ở `BatchOperationItem` (để bảng kết quả hiện "Trạng thái hiện tại" cho dòng `ERR-STATE`).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: (a) nhãn, ô, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và quy tắc của SRS (`04_F03_cap-nhat-trang-thai-buong-phong`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`; mã `platform/ui/dialogs`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (hộp thoại, ô chọn, nút, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Khung có `form-dialog` (nhập một bản ghi), `confirm`, `ct-field`, `ct-choice-group` (nhóm nút 2 đến 5 giá trị); lô của khung (`confirmBulk` và `BulkResultDialog`) chỉ có hai kết quả Thành công và Lỗi, nên hộp lô tự dựng như F-02-05 (UI-05-03-4). Mọi điểm "chưa kiểm" là chưa thử qua gate. K66 và K67 là việc của hệ thống, KHÔNG có màn.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn, ô, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và quy tắc của SRS (`04_F03_cap-nhat-trang-thai-buong-phong`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`; mã `platform/ui/dialogs`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (hộp thoại, ô chọn, nút, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Khung có `form-dialog` (nhập một bản ghi), `confirm`, `ct-field`, `ct-choice-group` (nhóm nút 2 đến 5 giá trị); lô của khung (`confirmBulk` và `BulkResultDialog`) chỉ có hai kết quả Thành công và Lỗi, nên hộp lô tự dựng như F-02-05 (UI-05-03-4). Mọi điểm "chưa kiểm" là chưa thử qua gate. K66 và K67 là việc của hệ thống, KHÔNG có màn.
 
 **Màn và luồng.** M1 Hộp cập nhật buồng phòng của MỘT phòng (`form-dialog`, `dialog-md`, chỉ Sửa; mở bằng nhấp đúp tên phòng ở Lịch hoặc nút `Đổi trạng thái buồng phòng` ở Bảng phòng). M2 Năm nút đổi nhanh trên hàng phòng ở chế độ gọn của Bảng phòng (không mở hộp). M3 Hộp đặt trạng thái cho nhiều phòng (`form-dialog`, `dialog-xl`, hai trạng thái: Chọn rồi Kết quả; mở từ thanh thao tác của Bảng phòng, hoặc từ khung lô của hộp đơn MOD-06). Từ M3: `Tiếp tục` → M4 Xác nhận tiếp tục lô (`confirm`, `dialog-md`). Nút `Lịch sử` ở đầu M1 mở nhật ký của lõi. Không có màn xem riêng (D11): M1 đã là hộp chỉ xem được khi thiếu quyền ghi.
 
@@ -228,13 +228,13 @@ Sự kiện: EV-16 (mỗi lần `HousekeepingStatus` đổi, mang `BatchId` khi 
 | UI-05-03-10 | Thông báo thành công của M1 "Đã cập nhật buồng phòng [Mã]" dùng thông báo nhanh; SRS không nêu câu thành công của M1 [AI đề xuất câu chữ] | Không thông báo, chỉ nạp lại màn: ít nhiễu nhưng người dùng không biết đã lưu |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64), gồm mười điểm ở bảng trên, đặc biệt UI-05-03-4 (hộp lô tự dựng) và UI-05-03-9 (lô đang chạy mà người dùng đóng hộp).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười điểm ở bảng trên, đặc biệt UI-05-03-4 (hộp lô tự dựng) và UI-05-03-9 (lô đang chạy mà người dùng đóng hộp).
 - OQ-M05-012 (SRS, hành vi cũ của màn cập nhật): màn bản cũ dở dang (nút Lưu không chạy, ba giá trị Sạch, Bẩn, Bảo trì); đang dùng "không giữ hành vi cũ, thiết kế mới theo SM-04 và GAP-15 (năm giá trị, chuyển tự do)".
 - OQ-M05-023 (SRS, DoNotDisturb): đang dùng giá trị thứ năm DoNotDisturb với trạng thái hiển thị "Không làm phiền", ô đếm và hộp chọn tương ứng.
 - OQ-M05-024 (SRS, `HousekeepingUpdatedAt` khi đổi riêng ghi chú): đang dùng "không đổi cột này khi chỉ đổi ghi chú" (ảnh hưởng điều kiện đặt Dirty của EV-08).
 - OQ-M05-041 (SRS, Mở lại ngày có trả phòng đã đặt Dirty ở EV-10 không): đang dùng "không hoàn tác" (mặc định đơn giản nhất của hợp đồng 0.4.44), chờ người dùng xem.
 - Ô "sang" của K65 ở §3 ghi `BP.Cleaning` và ô "từ → sang" của K67 ghi `BP.Dirty` → `BP.Clean` (xem Mục tiêu): tệp này nhắc đúng §3 và giải thích là trường hợp tiêu biểu; nếu dev muốn §3 phản ánh "đích do người dùng chọn" (K65) và "giá trị trước Check-out" (K67) thì sửa tệp luồng trước, `check-flow-keys` sẽ đối chiếu lại.
-- SRS (BR-M05-016) đòi nhật ký thao tác cho việc đặt Dirty hoặc trả trạng thái khi nhận sự kiện, còn §3 ghi hành động nhật ký "—" cho K66 và K67: đang theo §3 (không giá trị `EProcessLogAction`) và ghi dòng đổi giá trị ở `adm.Log` (R-05-03-36); nếu dev muốn có hành động nhật ký cho hai key này thì thêm giá trị vào `EProcessLogAction` và sửa §3 trước. Cũng nằm trong số điểm lệch giống K22 (Q-62 điểm 2).
+- SRS (BR-M05-016) đòi nhật ký thao tác cho việc đặt Dirty hoặc trả trạng thái khi nhận sự kiện, còn §3 ghi hành động nhật ký "—" cho K66 và K67: đang theo §3 (không giá trị `EProcessLogAction`) và ghi dòng đổi giá trị ở `adm.Log` (R-05-03-36); nếu dev muốn có hành động nhật ký cho hai key này thì thêm giá trị vào `EProcessLogAction` và sửa §3 trước. Cũng nằm trong số điểm lệch giống K22 (A-81 điểm 2).
 - Nhật ký `HousekeepingNote`: đang dùng "cũ → mới" như cột thường vì không thuộc bảy cột cá nhân của `Customer` (R-05-03-37) [AI đề xuất]; nếu pháp chế (Q-05) coi ghi chú có thể chứa dữ liệu cá nhân thì đổi sang "Tên trường: đã đổi".
 - Lô buồng phòng cần hai cột phụ ở bảng nền tảng (trạng thái đích của lô, giá trị mong đợi của dòng): thêm bằng script migration ở GĐ 6 (CR-01); chưa sửa `BatchOperation.sql` và `BatchOperationItem.sql`.
 - EV-16, EV-26 và việc nhận EV-10 (khoá `EventId`) phát hoặc nhận qua outbox của lõi [chờ A-55]; chưa có `EventOutbox` hay `EventInbox` ở PMS.

@@ -4,7 +4,7 @@ name: Đóng ca
 module: ShiftCash
 module_no: 10
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.3 §3 K27 K28, doc/modules/MOD-10_ca-lam-viec/04_F02_dong-ca.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/06_tich-hop.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F02.md, A-09, A-10, A-28, A-29, A-30, A-55, A-59, A-60, A-63, A-67, A-72, Q-62, Q-66, Q-67, DC-08, TX-14, TX-05, TX-07, INV-18, XF-12, SM-05, CF-05, CF-20, CF-31, CR-07, EV-14, GATE-09, OQ-M10-021]
 tables:
@@ -17,7 +17,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EShiftStatus, EShiftCloseKind, EShiftCloseRequestStatus, EShiftCashMovementType, EShiftCashApprovalStatus, EProcessLogAction]
-open: [OQ-M10-021, Q-67]
+open: []
 ---
 
 # F-10-02 — Đóng ca
@@ -158,7 +158,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Sự kiện EV-14 (ca được đóng) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`. Người nhận EV-14 là thông báo (MOD-14, F-14-06; bảng đã có ở `sql-table/`, A-74), MOD-10 không đọc dữ liệu của MOD-14. Báo cáo bàn giao ca (in) thuộc F-10-05; báo cáo ca của MOD-15 chỉ đọc khung nhìn VW-11 (MOD-15 đã có tệp F-15-*; F-15-08 và F-15-18 ghi không đọc VW-11: chưa đối chiếu).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog` họ TRANG, `child-grid`, `readonly-table`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md`, `confirm.md`, `form-dialog.md`); ô, nút, cột và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và Luồng của SRS (`04_F02_dong-ca`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn ca; SRS ghi màn hình, nút và thông điệp là thiết kế mới của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "trang nhập số đếm, xem kết quả đối soát rồi đóng": M1 mượn khuôn họ TRANG của `detail-dialog` kèm khối `child-grid` chỉ xem và `readonly-table`, chưa kiểm template khớp hoàn toàn (D4); nhãn nút và nhãn ô của hộp lõi `confirmWithNote` chưa kiểm khả năng đổi.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog` họ TRANG, `child-grid`, `readonly-table`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md`, `confirm.md`, `form-dialog.md`); ô, nút, cột và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và Luồng của SRS (`04_F02_dong-ca`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn ca; SRS ghi màn hình, nút và thông điệp là thiết kế mới của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "trang nhập số đếm, xem kết quả đối soát rồi đóng": M1 mượn khuôn họ TRANG của `detail-dialog` kèm khối `child-grid` chỉ xem và `readonly-table`, chưa kiểm template khớp hoàn toàn (D4); nhãn nút và nhãn ô của hộp lõi `confirmWithNote` chưa kiểm khả năng đổi.
 
 **Màn và luồng.** M1 Màn Đóng ca (trang, ba thẻ xếp dọc) có bốn trạng thái: Đang mở (đếm và đối soát) · Chờ duyệt đóng · Vừa đóng (báo cáo tóm tắt) · Chưa mở ca. Từ M1: bấm **Đóng ca** → M2 Hộp xác nhận đóng ca (`confirm`, `dialog-md`); bấm **Rút yêu cầu đóng ca** (chỉ ở trạng thái Chờ duyệt đóng) → M3 Hộp rút yêu cầu (`confirmWithNote`, `dialog-md`). Lối phụ: liên kết sang ghi khoản nộp két / chi (F-10-08), sang Mở ca (F-10-01) khi chưa có ca, sang báo cáo bàn giao ca (F-10-05) sau khi đóng. Không có màn xem riêng: M1 đã là màn xem (D11).
 
@@ -212,12 +212,12 @@ Sự kiện EV-14 (ca được đóng) phát qua outbox của lõi [chờ A-55];
 | UI-10-02-10 | Không có Xuất / Nhập Excel và không in ở M1 (in báo cáo bàn giao ở F-10-05); không có nút Lịch sử ở M1 (nhật ký xem ở nhật ký lõi và danh sách ca) | Thêm `Xuất Excel` bảng khoản hoặc nút in tóm tắt: ngoài SRS, cần endpoint `Export` / mẫu in mới |
 
 ## Còn mở
-- Đã sửa theo soát chéo (Q-73): mã lỗi "chưa mở ca" là `CA_CHUA_MO` (C2; trước là `NO_OPEN_SHIFT`), khớp F-10-07 R-10-07-18 và F-10-08.
+- Đã sửa theo soát chéo: mã lỗi "chưa mở ca" là `CA_CHUA_MO` (C2; trước là `NO_OPEN_SHIFT`), khớp F-10-07 R-10-07-18 và F-10-08.
 - Chưa đối chiếu giữa F-10-02 / F-10-07 và F-15: tệp này (mục Tác động bảng) nêu báo cáo ca của MOD-15 chỉ đọc khung nhìn VW-11, còn F-15-08 và F-15-18 ghi MOD-15 KHÔNG đọc VW-11. Chưa sửa nghĩa; cần đối chiếu và quyết một phía.
-- Giao diện: chờ dev duyệt (Q-67); chưa có nhãn `[dev duyệt …]`.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M10-021 (SRS) — khoản Chi Bị từ chối có còn trừ vào tiền kỳ vọng không: đang dùng mặc định "không trừ" (loại khỏi `TotalPayout`, R-10-02-18); chênh lệch thiếu hiện ra khi đóng ca và chủ ca giải trình. Chốt thì đổi R-10-02-18 và F-10-08 cùng lúc.
-- Q-66 (bảng đợt 4): `CommandRequest` (bảng nền tảng) CHƯA có hai cột phụ `ShiftId` và `CountedCash` của lệnh Đóng ca (SRS nêu để miễn đếm lại ở BR-M10-093); đã có `ReasonCode` và `IsUsed`. Thêm bằng script migration ở GĐ 6 (CR-01, A-63), không sửa `CommandRequest.sql` ở GĐ này. `Shift` và `ShiftCloseRequest` mang các CHECK liên cột chặt (`CK_Shift_ClosedState`, `CK_Shift_CloseActors`, `CK_ShiftCloseRequest_*`) do AI đặt (mặc định của Q-66: chấp nhận như đã viết; dev chưa duyệt).
+- A-81 (bảng đợt 4): `CommandRequest` (bảng nền tảng) CHƯA có hai cột phụ `ShiftId` và `CountedCash` của lệnh Đóng ca (SRS nêu để miễn đếm lại ở BR-M10-093); đã có `ReasonCode` và `IsUsed`. Thêm bằng script migration ở GĐ 6 (CR-01, A-63), không sửa `CommandRequest.sql` ở GĐ này. `Shift` và `ShiftCloseRequest` mang các CHECK liên cột chặt (`CK_Shift_ClosedState`, `CK_Shift_CloseActors`, `CK_ShiftCloseRequest_*`) do AI đặt (mặc định của A-81: chấp nhận như đã viết; dev chưa duyệt).
 - Ngoài `open:` nhưng ghi để theo dõi: OQ-M10-034 (huỷ chéo ca, giao dịch tiền mặt thuộc ca đang mở của người khác: dòng đảo dấu vào ca người huỷ như tiền thật, không có ô `HasRealCash`; ảnh hưởng tiền kỳ vọng nhưng thuộc MOD-08, hành vi hiện giữ nguyên, R-10-02-19); OQ-M10-036 (đếm mù của đóng cưỡng bức, thuộc F-10-04); OQ-M10-022 (kế thừa quyền của mã xác nhận khoản chi, thuộc F-10-08).
 - R-10-02-42 là điều AI suy ra [AI đề xuất]: SRS chưa nói khi gọi thẳng API không qua Xem chênh lệch mà rơi vào Chờ duyệt đóng thì `FirstCountedCash` ghi lúc nào; đang theo LF-M10-02 bước 6 (ghi lúc ca sang Closed). Dev xác nhận hoặc đổi sang ghi ngay lúc gửi yêu cầu.
 - SRS ghi tác nhân Lễ tân và Thu ngân, tệp luồng chốt Thu ngân (A-28); `actor` theo tệp luồng.
-- Q-62 điểm 1 (dữ liệu cá nhân trong nhật ký) không áp dụng: chức năng không ghi cột cá nhân của khách.
+- A-81 điểm 1 (dữ liệu cá nhân trong nhật ký) không áp dụng: chức năng không ghi cột cá nhân của khách.

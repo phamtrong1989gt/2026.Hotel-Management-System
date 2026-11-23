@@ -1,0 +1,143 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Floor module                                 (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Floor (root, IAggregateRoot, IHotelScoped)          — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-83, A-84)
+## (đọc) Zone@Main  — lookup, external, IHotelScoped: nạp ô chọn Khu vực + kiểm Floor.ZoneId cùng khách sạn / đang Sử dụng (R-02-03-2, R-02-03-11)
+## (đọc) Room@Main  — lookup, external, IHotelScoped: chỉ ĐẾM Room.FloorId (R-02-03-12/13/14, DC-12)
+##
+## Atomic API scopes:
+##   Create        → INSERT Floor (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò (A-83); ZoneId phải cùng khách sạn + đang Sử dụng
+##   Edit          → UPDATE Floor (+ nhật ký MỘT dòng mỗi trường đổi); HotelId / ZoneId KHÔNG đổi; Status false→true cần khu vực cha đang Sử dụng (R-02-03-11); true→false chặn khi còn phòng đang Sử dụng (R-02-03-12)
+##   Delete        → REJECT khi còn Room tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-02-03-14)
+##   BatchDelete   → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), dòng khác vẫn xoá
+##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng; BatchActivate: dòng dưới khu vực Ngừng sử dụng bị chặn (PARENT_INACTIVE); BatchDeactivate: dòng còn phòng đang Sử dụng bị chặn (CHILD_ACTIVE)
+##   (KHÔNG Export / ImportTemplate / Import — dev chốt 2026-11-22)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Floor (Tầng)
+## Nguồn: PRD.md v1 · F-02-03-tang (R-02-03-1…19, BR-M02-xxx) · prep-prompt.md (dev chốt 2026-11-22) · _plan/prompts/09-Floor.md · conventions.md §3 (H1, A-83, A-84, A-85)
+## Tạo bởi: pt-agent-dev-spec-writer (spec-prep → analyst)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Floor` ⇒ KHÔNG khai `rootEntity` (R9: khai khi trùng name là thừa).
+
+module:
+  name: Floor                            # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền Floor/Index|Detail|Edit|Delete (KHÔNG Export)
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: Floor
+  description: "Danh mục tầng của MỘT khu vực trong khách sạn đang mở — cấp trung gian giữa khu vực và phòng; thứ tự hiển thị do Order quyết định (F-02-03). Mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-02-03-1); ZoneId là khu vực cùng khách sạn đang Sử dụng và KHÔNG đổi sau khi tạo (R-02-03-2, R-02-03-11). Mã duy nhất theo khách sạn, Tên duy nhất theo (khách sạn, khu vực) (R-02-03-4, R-02-03-6). Ngừng sử dụng chặn khi còn phòng đang Sử dụng (R-02-03-12); xoá chặn khi còn phòng tham chiếu (R-02-03-14). Có ô chọn dòng + thao tác hàng loạt; KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ menu hàng loạt, KHÔNG Xuất / Nhập Excel) + form-dialog dual (GetById/GetNextOrder/Create/Edit/Delete) + hàng chip (Count)
+# + ô chọn / ô lọc Khu vực (SearchZones, SearchActiveZones) + đếm tham chiếu (CountReferences một dòng, CountReferencesBatch nhiều dòng cho M6).
+# Bộ list chuẩn TRỪ Excel (dev chốt 2026-11-22): batchDelete / batchActivate / batchDeactivate; KHÔNG export / import.
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Zone (MOD-02 F02) + Room (MOD-02 F05): bảng của module KHÁC, CHỈ ĐỌC. Zone: nạp ô chọn + kiểm ZoneId (R-02-03-2/11). Room: ĐẾM Room.FloorId (R-02-03-12/13/14, DC-12).
+# Cả hai ĐÃ CÓ model + EF + repository (Zone #8 tạo Zone / Floor / Room; RoomType #10 dùng Room) ⇒ DÙNG NGUYÊN, KHÔNG sinh lại, KHÔNG ghi đè (entity-reuse-check trước khi tạo); chỉ THÊM MỘT hàm đọc `CountByFloorAsync` vào IRoomRepository / RoomRepository.
+# Cả hai có cột HotelId ⇒ IHotelScoped + repository kế thừa HotelScopedRepository<T, TRepo> (H1 — conventions §3, A-84); KHÔNG [CategorySql] / ICategoryCacheService.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: Zone
+    modulePrefix: App
+    moduleName: Main
+    repo: IZoneRepository
+  - entity: Room
+    modulePrefix: App
+    moduleName: Main
+    repo: IRoomRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# `Code` duy nhất THEO KHÁCH SẠN, vĩnh viễn, không phân biệt hoa thường, kể cả Ngừng sử dụng (R-02-03-4, R-02-03-7; BR-M02-005/007/008; OQ-M02-028; A-60). Nhãn cho câu của DuplicateValidator
+# ("{nhãn} 'X' đã tồn tại", Field = Code) — khác câu rút gọn «Mã đã tồn tại» của R-02-03-7 (cùng ý, cùng đặt dưới đúng ô) [AI-PROPOSED]. DuplicateValidator chạy trên IFloorRepository CÓ PHẠM VI ⇒ so trong khách sạn đang làm việc.
+# `Name` duy nhất theo (HotelId, ZoneId) — KHÔNG khai ở đây: uniqueFields kiểm Tên trên CẢ khách sạn (sai: hai khu vực được cùng có «Tầng 5»); `compositeUnique` sẽ sinh thêm chỉ mục (ZoneId, Name) không có HotelId (lệch DDL).
+# ⇒ dịch vụ tự pre-check theo điều kiện `ZoneId == … && Name == …` (loại trừ chính bản ghi khi sửa), báo dưới ô Tên (Field = Name) — xem notes.unique, GAP G6. Chỉ mục: model.yaml indexes.
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã tầng"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# enums: RỖNG — Floor KHÔNG có cột Type (R-02-03-10); Status là bit thật.
+# sqlCache: RỖNG — entity THEO KHÁCH SẠN KHÔNG được [CategorySql] / ICategoryCacheService (cache lõi theo tên kiểu, dùng chung mọi khách sạn — conventions §3 mục 4, A-84; prep-prompt «NGUỒN DỮ LIỆU»).
+# Prompt 09-Floor.md viết «ô chọn nạp qua categoryData» — lệch (DEVIATION D6); ô chọn / ô lọc Khu vực nạp qua SearchZones / SearchActiveZones của FloorController.
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    Floor là root DUY NHẤT (sở hữu). Zone và Room chỉ là bảng chi-doc: Zone nạp ô chọn + kiểm khoá ngoại, Room đếm tham chiếu (DC-12, R-02-03-12/13/14). Danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, MODULES.md) —
+    tạm: hàm đếm của dịch vụ biết đúng MỘT tham chiếu Room.FloorId (F-02-03 «Tác động bảng») [NEEDS CONFIRMATION: QP-5]. Model + EF + IFloorRepository của Floor ĐÃ CÓ (chuỗi Zone #8): DÙNG NGUYÊN, chỉ THÊM service / controller / DTO / lệnh / test.
+  naming: |
+    Tên module / controller / thư mục spec / entity = Floor. Controller FloorController (route api/main/Floor);
+    IFloorService / FloorService / IFloorRepository (đã có) / FloorDTO / FloorSearchPagedCommand / FloorCountCommand / FloorNextOrderCommand / FloorZoneLookupCommand / CreateFloorCommand / EditFloorCommand /
+    FloorNextOrderDTO / FloorZoneOptionDTO / FloorReferenceCountDTO / FloorBatchReferenceCountDTO. KHÔNG enum, KHÔNG ImportService, KHÔNG Export/Floor/export.json.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1, conventions §3 / A-83 / A-84 / A-85): Floor cài IHotelScoped (cột HotelId int NOT NULL); IFloorRepository kế thừa HotelScopedRepository<Floor, IFloorRepository> (đã có; AddRoutedRepository như repository PMS).
+    HotelId = khách sạn của vai trò đang dùng (IHotelContext), KHÔNG do client gửi — giá trị gửi lên bị bỏ; bất biến sau khi tạo (R-02-03-1). Hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403 (HotelAccessDeniedException); hàm theo điều kiện chỉ LỌC.
+    Đơn vị chưa gán khách sạn ⇒ fail-closed (HotelContextRequiredException). Dịch vụ KHÔNG tiêm IPmsDbContext / gọi Database() / UnitOfWork.SaveEntitiesAsync(); KHÔNG UpdateWhereAsync / ExecuteUpdate (nạp rồi cập nhật theo dõi + SaveChangesAsync).
+    Khoá ngoại ZoneId → Zone (cũng IHotelScoped): Create kiểm bằng `await zoneRepo.RequireSameHotelAsync(zoneId)` (khác khách sạn ⇒ 403, không tồn tại ⇒ HotelReferenceNotFoundException — A-84 §2); KHÔNG bỏ kết quả của ExistsInSameHotelAsync. Room (chi-doc) đếm qua IRoomRepository có phạm vi
+    (không IgnoreQueryFilters). KHÔNG phát sự kiện (F-02-03).
+  zoneLookup: |
+    ĐÃ chốt (điều phối 2026-11-22): ô chọn / ô lọc Khu vực nạp bằng endpoint đọc RÚT GỌN CÓ PHẠM VI đặt TRONG FloorController — KHÔNG sửa ZoneController / spec Zone. Hai hàm: SearchZones (Index; ô lọc cột Khu vực — MỌI khu vực của khách sạn kể cả Ngừng sử dụng, vì tầng còn nằm dưới khu vực đã ngừng)
+    và SearchActiveZones (Index; ô chọn ở hộp THÊM — CHỈ Status = true, R-02-03-11) — tách làm hai vì ô tìm của khung chỉ gửi `key` [AI-PROPOSED]. Cả hai nhận `key` (Mã / Tên chứa; trống ⇒ đầu danh sách theo Mã), tối đa 20 mục, trả { Id, Code, Name, DisplayName = «Mã - Tên» } qua IZoneRepository CÓ PHẠM VI.
+    Máy chủ vẫn kiểm lại ZoneId ở Create (RequireSameHotelAsync + Status) — không tin ô chọn.
+  zoneImmutable: |
+    ZoneId BẤT BIẾN sau khi tạo (R-02-03-2; model.yaml ZoneId immutable ⇒ R56 bỏ khỏi EditFloorCommand) — LỆCH prep-prompt («KHÔNG nêu cấm ⇒ cho đổi»), áp theo F-02-03 (DEVIATION D1, QUESTION Q1): Room.sql «FloorId — tầng thuộc ZoneId», đổi khu vực của tầng đang có phòng làm lệch khu vực của phòng.
+    Hộp Sửa: ô Khu vực chỉ đọc (readonlyWhenEdit). Mã lỗi ZONE_IMMUTABLE của F-02-03 không có đường kích hoạt vì lệnh Sửa không mang ZoneId — giá trị lạ bị bỏ qua (DEVIATION D5).
+  parentGuard: |
+    Quan hệ cha-con với Zone (R-02-03-11): (a) Create: khu vực phải Status = true, ngược lại PARENT_INACTIVE «Khu vực [Mã] đã ngừng sử dụng»; (b) Edit / BatchActivate: Status false→true chỉ khi khu vực cha Status = true, ngược lại PARENT_INACTIVE «Hãy dùng lại khu vực [Mã] trước»
+    (hàng loạt: chặn THEO DÒNG, trạng thái các khu vực của cả lô đọc bằng MỘT truy vấn GetByIdsAsync). Chiều ngược lại (Zone ngừng khi còn tầng ĐANG Sử dụng ⇒ CHILD_ACTIVE) ĐÃ làm ở Zone #8. «Giữ khoá hàng khu vực tới khi ghi xong» (R-02-03-11) không làm được (A-85) ⇒ đọc lại Status khu vực trong cùng giao dịch ghi (GAP G2, DEVIATION D4).
+  unique: |
+    Code: DuplicateValidator.ValidateFields trên IFloorRepository có phạm vi (uniqueFields) — duy nhất theo khách sạn. Name: duy nhất theo (HotelId, ZoneId) ⇒ pre-check tự viết `AnyAsync(x => x.ZoneId == zoneId && x.Name == name [&& x.Id != id])` trên repository có phạm vi (HotelId do phạm vi tự thêm; CI do collation — A-60), báo «Tên đã tồn tại» dưới ô Tên (Field = Name).
+    Edit: Tên kiểm theo khu vực HIỆN CỦA tầng (bất biến). Chỉ mục DDL UX_Floor_HotelId_Code / UX_Floor_HotelId_ZoneId_Name là lưới an toàn TOCTOU (catch IsUniqueViolation ⇒ câu chung). Câu trùng Mã là câu của lõi (DuplicateValidator) — như các module trước (decisions.md).
+  referenceCount: |
+    CountReferences/{id} trả [{ TableName, Count, ActiveCount }] chỉ cho Room khi Count > 0 — FE lấy Count làm N cho IN_USE; ActiveCount (Room.Status = 1) nuôi câu chặn CHILD_ACTIVE dưới công tắc Trạng thái (R-02-03-12) và quyết định M4 (R-02-03-13); đếm TRONG khách sạn của vai trò [AI-PROPOSED].
+    PHẠM VI TRƯỚC, ĐẾM SAU (A-84 §3): nạp tầng qua ExistsAsync có phạm vi — Id khách sạn khác ⇒ 403, Id không còn ⇒ danh sách rỗng. Delete tự đếm lại ở máy chủ và chặn khi tổng > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-02-03-14).
+    Edit tự kiểm lại: Status true→false khi còn Room.Status = 1 ⇒ CHILD_ACTIVE (R-02-03-12). Edit KHÔNG đòi cờ xác nhận khi chỉ còn phòng đã ngừng: bước cảnh báo M4 (R-02-03-13) là của giao diện [AI-PROPOSED; NEEDS CONFIRMATION: có ép xác nhận ở máy chủ không — mặc định KHÔNG].
+    Câu CHILD_ACTIVE nêu số phòng đang Sử dụng, KHÔNG kèm lối chuyển màn Phòng (dev chốt 2026-11-22 — lối «Ngừng sử dụng các phòng của tầng» làm ở phần 2 cùng #11, backlog).
+  roomRepository: |
+    THÊM vào IRoomRepository / RoomRepository (do chuỗi Zone #8 tạo; chỉ THÊM, không đổi thành viên khác — điều phối chốt): `CountByFloorAsync(IReadOnlyCollection<int> floorIds, ct)` → từ điển FloorId → (tổng, đang Sử dụng), MỘT GROUP BY theo FloorId (IX_Room_FloorId),
+    CHỈ trong khách sạn của request (repository có phạm vi). Khuôn CountByZoneAsync / CountByRoomTypeAsync; kiểu giá trị trả về do BE chọn [AI-PROPOSED]. Dùng cho CountReferences, CountReferencesBatch, Delete, BatchDelete, Edit (CHILD_ACTIVE), BatchDeactivate.
+  referenceCountBatch: |
+    CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count, ActiveRoomCount }] cho các dòng ĐANG Sử dụng có số tham chiếu > 0 — nuôi hộp M6; MỘT truy vấn gom cho cả lô [AI-PROPOSED:
+    prep-prompt nêu hành vi chứ không nêu hàm]. Nạp qua GetByIdsAsync có phạm vi: BẤT KỲ Id khách sạn khác ⇒ 403 CẢ LÔ; Id không còn ⇒ bỏ qua. M6 tính MỌI dòng trong danh sách vào tổng, KỂ CẢ dòng ActiveRoomCount > 0 (nêu «sẽ bị chặn (còn N phòng đang Sử dụng)» ở chính dòng);
+    BatchDeactivate vẫn chặn CHILD_ACTIVE ở bảng kết quả hàng loạt dù đã xác nhận [điều phối 2026-11-22; thống nhất Zone #8 / RoomType #10 / ServiceType #13]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6.
+  nextOrder: |
+    GetNextOrder?zoneId (GET, quyền Index) trả { Order } = Order lớn nhất của MỌI tầng cùng khu vực (kể cả Ngừng sử dụng) + 1; khu vực chưa có tầng ⇒ 1; lớn nhất = 9999 ⇒ trả 9999 (trần miền) — R-02-03-9 [AI-PROPOSED: tên hàm, quyền, phép tính
+    kể cả Ngừng sử dụng, trần 9999]. ZoneId đi qua RequireSameHotelAsync (khác khách sạn ⇒ 403). Chỉ ĐỌC; lưu KHÔNG tự tăng, KHÔNG điền lại khi người dùng xoá trắng ô. SLS không có `default` động cho field node ⇒ FE gọi hàm này khi mở hộp THÊM và mỗi lần đổi khu vực
+    chừng nào Thứ tự CHƯA sửa tay (UI-02-03-5 [AI đề xuất], dev duyệt 2026-11-21) (GAP G3).
+  fieldRanges: |
+    Order 0–9999 (R-02-03-8) kiểm ở giao diện LẪN máy chủ; thuộc tính lệnh Order / ZoneId là int? + [Required] (+ [Range] cho Order) để client bỏ trường bị TỪ CHỐI (không âm thầm 0) — cùng cách RoomType #10 / Hotel.Status #7 [AI-PROPOSED].
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom đếm Room.FloorId MỘT truy vấn cho cả lô: dòng còn tham chiếu ⇒ IN_USE, dòng không còn / khách sạn khác ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
+    BatchActivate (quyền Edit): đặt Status = true từng dòng, bỏ qua dòng đã Sử dụng; preflight ParentZoneActive (Validate gom, MỘT truy vấn trạng thái khu vực cho cả lô): dòng dưới khu vực Ngừng sử dụng ⇒ PARENT_INACTIVE (R-02-03-11).
+    BatchDeactivate (quyền Edit): đặt Status = false từng dòng, bỏ qua dòng đã ngừng; preflight NoActiveChildren (Validate gom, đếm Room.Status = 1 theo FloorId): dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-03-12). Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId.
+    Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). Không có cache danh mục để làm mới (entity theo khách sạn — không sqlCache).
+    Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; nguồn đòi từng dòng như thao tác đơn (A-67) ⇒ DEVIATION D2 ở báo cáo bàn giao [điều phối chốt 2026-11-22: giữ MỘT dòng tổng kết].
+  noExcel: |
+    KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22: «ko có xuất nhập excel») ⇒ model.yaml listStandard.exclude: [export, import] + reason; KHÔNG action Export / ImportTemplate / Import, KHÔNG khối backend.export, KHÔNG Export/Floor/export.json, KHÔNG FloorImportService, KHÔNG quyền Export / Import,
+    KHÔNG nút Xuất / Nhập ở M1, KHÔNG «Xuất đã chọn» ở menu hàng loạt, KHÔNG màn M5. Trái prompt 09-Floor.md («Quyền cần seed … Export · Import») và luật A-81 («SRS không đòi ≠ cấm») nhưng dev nói rõ nên được tắt (DEVIATION D6).
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-02-03-18) — khai ở model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize, BE đọc `default` + `max` → NormalizePageSize.
+    Mặc định sort Order tăng dần rồi Code tăng dần (R-02-03-18; OQ-M02-022 còn mở — dùng mặc định).
+  categoryData: |
+    KHÔNG enum, KHÔNG sqlCache: entity theo khách sạn (A-84 mục 4). Ô chọn / ô lọc Khu vực nạp qua SearchZones / SearchActiveZones (zoneLookup). Module Phòng nạp ô chọn tầng qua API có phạm vi của nó
+    (tầng Ngừng sử dụng bị ẩn khi tạo phòng mới nhưng vẫn hiện ở dữ liệu lịch sử — R-02-03-15).
+  seed: |
+    KHÔNG có dữ liệu khởi tạo cho Floor (R-02-03-19, A-58): KHÔNG seed, KHÔNG SeedLedger. Quản trị viên tự tạo tầng của từng khu vực (rỗng ⇒ "Chưa có tầng"; chưa có khu vực đang Sử dụng ⇒ nút khoá kèm "Hãy tạo khu vực trước").
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-03-17, A-67), DepartmentId = khách sạn. CreatedUser = 0 chỉ cho dữ liệu nạp (A-59) — Floor không có nạp.

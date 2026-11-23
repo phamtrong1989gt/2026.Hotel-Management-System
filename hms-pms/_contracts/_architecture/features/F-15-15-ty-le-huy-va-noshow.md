@@ -4,7 +4,7 @@ name: Tỷ lệ huỷ và NoShow
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F15_ty-le-huy-va-noshow.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F15.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu.md, doc/modules/MOD-15_bao-cao-dashboard/08_diem-mo.md, A-09, A-10, A-54, A-59, A-67, A-74, Q-62, Q-70, OQ-M15-021, OQ-M15-033, OQ-M15-056, OQ-M15-059, BR-M15-001, BR-M15-002, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-029, BR-M15-038, BR-M15-052, BR-M15-120, BR-M15-121, BR-M15-122, BR-M15-123, BR-M15-124, BR-M15-125, BR-M15-129, BR-M15-159, CF-01, CR-11, D75, D78, D79, D89, GAP-37, VW-01, VW-03, VW-04, VW-05, VW-07, VW-09, SM-01, NA-03, DC-05, DC-14, INV-05, INV-12, INV-25, INV-37]
 tables:
@@ -17,7 +17,7 @@ tables:
   - sql-table/PartnerGroup.sql | chi-doc
   - sql-table/Transaction.sql | chi-doc
 enums: [EServiceNature, EBindingCode, EReservationRoomStatus, ERentalType]
-open: [Q-70, OQ-M15-033, OQ-M15-059, OQ-M15-056, OQ-M15-021]
+open: []
 ---
 
 # F-15-15 — Tỷ lệ huỷ và NoShow
@@ -134,7 +134,7 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | Mọi bảng nghiệp vụ | INSERT / UPDATE / DELETE | Không có |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê", `readonly-table` có `paging`, `ct-field` loại `choice` và `multi-select`, `ct-date-range`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC-M15-140…145, 153…155, 206, 224, 239, 248 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — mỗi dòng là số tổng hợp theo loại phòng hoặc nhóm nguồn khách, SRS không có hộp chi tiết. Bảy điểm UI-15-15-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-15-8…14 riêng của báo cáo này.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê", `readonly-table` có `paging`, `ct-field` loại `choice` và `multi-select`, `ct-date-range`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC-M15-140…145, 153…155, 206, 224, 239, 248 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — mỗi dòng là số tổng hợp theo loại phòng hoặc nhóm nguồn khách, SRS không có hộp chi tiết. Bảy điểm UI-15-15-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-15-8…14 riêng của báo cáo này.
 
 **Màn và luồng.** M1 Tỷ lệ huỷ và NoShow (`analytics-dashboard`, chỉ đọc, một trang): hàng lọc → card báo cáo (MỘT bảng, đổi cột đầu theo ô Xem theo). Không có hộp thoại, không có hộp xác nhận, không có hành động trên dòng.
 
@@ -179,11 +179,11 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | UI-15-15-14 | Không tô nổi dòng có tỷ lệ cao và không có biểu đồ (SRS không đặt ngưỡng và chỉ đòi bảng) | Biểu đồ cột ngang tỷ lệ huỷ và không đến theo dòng (ngoài SRS; cần `echarts.use`); hoặc ngưỡng cảnh báo cấu hình được để tô nổi (ngoài SRS, thêm tham số khách sạn và quy tắc) |
 
 ## Còn mở
-- Giao diện (Q-70): M1 và mười bốn điểm UI-15-15-1…14 ở trên (UI-15-15-1…7 là điểm chung của báo cáo MOD-15), chờ dev duyệt (D2).
+- Giao diện: M1 và mười bốn điểm UI-15-15-1…14 ở trên (UI-15-15-1…7 là điểm chung của báo cáo MOD-15), dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - **OQ-M15-033** (SRS) — các định nghĩa do người viết SRS chọn cho bốn báo cáo thống kê, chờ Quản lý khách sạn xác nhận; phần của F-15-15 là (c) và (e): phí huỷ tính theo ngày ghi sổ, không theo ngày nhận; ngày đặt là ngày tạo đơn theo VW-04 (phần ngày của `CreatedDate` theo giờ UTC+7, không phải ngày hệ thống D) và phòng-đơn thêm vào đơn sau ngày đặt vẫn tính theo ngày đặt của đơn. Đang dùng đúng các định nghĩa này (R-15-15-13, R-15-15-18, R-15-15-34).
 - **OQ-M15-059** (SRS) — phòng-đơn của đơn tạm giữ (`IsHold` true) được đếm như Booked ở mẫu số của tỷ lệ, chưa có nhãn riêng; số "đã đặt" có thể cao hơn thực tế vì đơn tạm giữ chưa chắc thành đặt phòng. Đang dùng: đếm như Booked, chưa tách; nếu cần tách thì thêm nhãn "Tạm giữ" đọc `IsHold` của VW-04 (R-15-15-12).
 - **OQ-M15-056** (SRS) — phần ngày hệ thống D của kỳ chứa D đọc lặp tối đa 5 lượt (R-15-15-25); số lượt là đề xuất của người viết SRS.
 - **OQ-M15-021** (SRS) — trần Xuất 50,000 dòng, trần In 2,000 dòng và mốc 60 giây là hằng số giao diện do người viết đề xuất (R-15-15-31); ngưỡng 10 giây thêm bảng đệm (EP-06) chưa đo.
-- Đã sửa theo soát chéo (Q-73): bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất (và In nếu có) báo bằng dải `g-note`, điểm riêng đánh số lại từ UI-15-15-8.
+- Đã sửa theo soát chéo: bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất (và In nếu có) báo bằng dải `g-note`, điểm riêng đánh số lại từ UI-15-15-8.
 - Vì còn các câu trên nên `trang_thai: de-xuat`.
 - Ghi nhận lệch để dev biết (không có mã câu hỏi): (a) `IsHold` của đơn có trong `Reservation.sql` (cột `IsHold`, `HoldUntil`) nên OQ-M15-059 làm được ngay khi dev muốn tách; (b) mã `BR-M15-159` (đọc theo lô mã đơn) mà BR-M15-125 và BR-M15-129 dẫn ra được định nghĩa ở `04_F17`, không ở `04_F15`; (c) hiệu năng (AC-M15-182): dạng đếm nhóm theo ngày nhận của VW-03 và dạng tổng gom theo `UseReservationRoomId` của VW-05 chưa có chỉ mục phủ riêng (xem `qs-MOD-15` điểm 3.2 số 3); theo BR-M15-004 chưa đo thì không thêm chỉ mục; (d) `Transaction.UseReservationRoomId` luôn có giá trị với dịch vụ gán `CANCEL_FEE` (`RequireRoom` true) nên phí huỷ luôn gán được cho một loại phòng; nhóm giao dịch cấp cả đơn (mã phòng-đơn trống) không thuộc `CANCEL_FEE` và bị bỏ; (e) người xem: SRS gán Quản lý khách sạn và Chủ sở hữu, tệp luồng ghi `QUAN_LY` (A-54), chưa lệch hành vi vì luồng phẳng; (f) tên người dùng của Người thực hiện đọc `adm.User.DisplayName`, tên cột lõi chưa kiểm ngoài script `adm`; (g) `Controller/Action` của ba quyền là tên đề xuất, chốt ở GĐ 6.

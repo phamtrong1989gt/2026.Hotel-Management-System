@@ -4,7 +4,7 @@ name: Huỷ và NoShow
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §3 K08 K09, doc/modules/MOD-06_dat-phong-luu-tru/04_F08_huy-va-noshow.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F08.md, A-09, A-10, A-18, A-55, A-59, A-60, A-63, A-67, Q-62, Q-63, DC-01, DC-08, DC-13, DC-15, DC-16, DC-17, XF-11, TX-05, TX-06, EV-09, GATE-04, CMD-02, CMD-08, INV-17, INV-27, CF-01, CF-08, CR-13, OQ-M06-028, OQ-M06-072, OQ-M06-081]
 tables:
@@ -22,7 +22,7 @@ tables:
   - sql-table/BatchOperation.sql | doc-ghi
   - sql-table/BatchOperationItem.sql | doc-ghi
 enums: [EReservationRoomStatus, EBindingCode, EPaymentKind, EBatchStatus, EBatchItemResult, EProcessLogAction]
-open: [OQ-M06-028, OQ-M06-072, OQ-M06-081, Q-64]
+open: []
 ---
 
 # F-06-08 — Huỷ và NoShow
@@ -147,7 +147,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tables:` vì chức năng này không đọc hay ghi trực tiếp: thông báo huỷ (MOD-14, A-74; nhận EV-09 và EV-26); hoá đơn điện tử (MOD-09, A-74; kiểm GATE-09 của MOD-08 đọc hoá đơn còn hiệu lực); ca làm việc (MOD-10, A-72; phí huỷ tiền mặt không ghi vào ca ở giai đoạn này vì dịch vụ `CANCEL_FEE` là Revenue). Sự kiện EV-09 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`: hộp tự dựng khi có nhiều ô nhập và nhiều nút theo `fe-patterns` §B18, thứ tự thân "hậu quả → đối tượng → ô nhập → footer"); ô, nút, thông điệp lấy từ bảng Trường dữ liệu, Hành động và các thông điệp nguyên văn của SRS (`04_F08_huy-va-noshow`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn, menu hành động của dòng phòng-đơn và nút HỦY ĐƠN thuộc F-06-01 và F-06-04; hộp lô (từ 2 phòng-đơn) thuộc F-06-11; màn ghi thanh toán và hoàn tiền thuộc MOD-08 (F-08-03): chức năng này thêm hai mục menu, MỘT hộp xác nhận tự dựng và MỘT hộp nhắc.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`: hộp tự dựng khi có nhiều ô nhập và nhiều nút theo `fe-patterns` §B18, thứ tự thân "hậu quả → đối tượng → ô nhập → footer"); ô, nút, thông điệp lấy từ bảng Trường dữ liệu, Hành động và các thông điệp nguyên văn của SRS (`04_F08_huy-va-noshow`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn, menu hành động của dòng phòng-đơn và nút HỦY ĐƠN thuộc F-06-01 và F-06-04; hộp lô (từ 2 phòng-đơn) thuộc F-06-11; màn ghi thanh toán và hoàn tiền thuộc MOD-08 (F-08-03): chức năng này thêm hai mục menu, MỘT hộp xác nhận tự dựng và MỘT hộp nhắc.
 
 **Màn và luồng.** M1 Mục "Hủy phòng" và "Khách không đến" ở menu hành động của dòng phòng-đơn Booked, và hai mục cùng tên ở nút HỦY ĐƠN (áp cho mọi phòng-đơn Booked của đơn; từ 2 phòng-đơn trở lên mở hộp lô F-06-11) → M2 Hộp xác nhận huỷ hoặc NoShow (hộp tự dựng trên `BaseDialogModuleComponent`, `dialog-lg`) → từ M2 bấm Mở màn hình thanh toán và hoàn tiền thì mở màn của MOD-08 chồng lên (không đóng M2) → Xác nhận thành công thì đóng, toast, nạp lại hộp thoại đơn. Đóng M2 khi đã ghi phí mà chưa huỷ → M3 Hộp nhắc (`confirm`, `dialog-md`). Không có màn xem riêng: M2 đã hiện đủ thông tin (D11).
 
@@ -183,10 +183,10 @@ Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tabl
 | UI-06-08-8 | Không có Xuất / Nhập Excel và không có nút `Lịch sử` ở M2 (điểm chung C3) | Thêm `Lịch sử` ở đầu hộp: nhật ký của lõi đã có ở hộp thoại đơn |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); chưa có nhãn `[dev duyệt …]`.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M06-028 (SRS) — mục 12 hợp đồng đòi mã hành động riêng cho Huỷ hoặc NoShow từ 2 phòng-đơn trở lên (hoặc phòng-đơn có `CheckInUndoCount` lớn hơn 0), phiếu không khai mã mới: đang dùng hai mã sẵn có `M06-F08-CANCEL` và `M06-F08-NOSHOW` kèm quy tắc lý do bắt buộc (R-06-08-22); nếu lõi cần quyền riêng thì thêm hai mã (CR-04).
 - OQ-M06-072 (SRS) — dòng lô đã ghi phí huỷ rồi Thử lại không ghi lại phí (dùng lại `RequestId` xác định theo `BatchId`, mã phòng-đơn, `FEE`); muốn đổi số phí đã ghi phải huỷ giao dịch phí bằng XF-08 rồi dùng nút Ghi phí huỷ của hộp đơn lẻ. Đang chấp nhận (R-06-08-25); thêm nút "Ghi lại phí" cho dòng lô nếu dev muốn.
 - OQ-M06-081 (SRS) — Xác nhận đặt phòng (F-06-04) ai có quyền sửa đơn cũng làm được nên giới hạn "chỉ người tạo hoặc quản trị viên huỷ đơn tạm giữ" (R-06-08-29) đi vòng được (xác nhận rồi huỷ như đơn thường). Đang không thêm giới hạn: nhật ký của lõi ghi người xác nhận nên truy được.
-- Q-63 — khoảng trống bảng nền tảng: `BatchOperationItem` thiếu cột số tiền phí huỷ đã ghi, mã giao dịch phí huỷ (và mã khách cho lô nhập khách), `BatchOperation` thiếu `ReservationId` của đơn chứa lô; chưa sửa `sql-table/`; các cột cần thêm đã được liệt kê ở mục Tác động bảng của F-06-11 và thêm bằng script migration theo CR-01 khi sinh mã (R-06-08-25). Chức năng này chỉ cần hai cột đó ở đường lô. Đã sửa theo soát chéo (Q-73): trỏ F-06-11 thay cho câu "khi viết F-06-11" đã cũ; nhật ký đổi giá trị thêm `PrevStatusDateSystem` (A-67); mã lỗi chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
+- A-81 — khoảng trống bảng nền tảng: `BatchOperationItem` thiếu cột số tiền phí huỷ đã ghi, mã giao dịch phí huỷ (và mã khách cho lô nhập khách), `BatchOperation` thiếu `ReservationId` của đơn chứa lô; chưa sửa `sql-table/`; các cột cần thêm đã được liệt kê ở mục Tác động bảng của F-06-11 và thêm bằng script migration theo CR-01 khi sinh mã (R-06-08-25). Chức năng này chỉ cần hai cột đó ở đường lô. Đã sửa theo soát chéo: trỏ F-06-11 thay cho câu "khi viết F-06-11" đã cũ; nhật ký đổi giá trị thêm `PrevStatusDateSystem` (A-67); mã lỗi chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
 - Quyền của lệnh Ghi phí huỷ qua CMD-02: SRS chỉ nêu mã `M06-F08-CHARGE_CANCEL_FEE` của MOD-06; chưa nêu MOD-08 có kiểm thêm quyền ghi dịch vụ (`Folio/PostService`, K13) hay không. Đang cho rằng MOD-06 kiểm mã của mình và CMD-02 chạy dưới danh nghĩa người dùng đó [AI đề xuất]; GĐ 6 chốt.
 - Hợp đồng XF-11 chỉ ghi phí huỷ cho phòng-đơn Booked; huỷ đơn có `ReservationRoomCustomer` đã gán khách không xoá khách khỏi phòng-đơn (dòng giữ nguyên, nhóm Cuối chỉ đọc theo F-06-09).

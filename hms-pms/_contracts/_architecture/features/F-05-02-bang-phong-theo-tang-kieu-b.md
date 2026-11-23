@@ -4,7 +4,7 @@ name: Bảng phòng theo tầng (kiểu B)
 module: RoomBoard
 module_no: 5
 actor: BUONG_PHONG — Buồng phòng
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.9 §4, doc/modules/MOD-05_so-do-phong/04_F02_bang-phong-theo-tang-kieu-b.md, doc/modules/MOD-05_so-do-phong/01_quy-tac-chung.md, doc/modules/MOD-05_so-do-phong/05_du-lieu.md, doc/modules/MOD-05_so-do-phong/06_tich-hop.md, doc/modules/MOD-05_so-do-phong/08_diem-mo.md, doc/modules/MOD-05_so-do-phong/07_nghiem-thu_F02.md, A-09, A-10, A-45, A-59, A-67, A-70, Q-64, OQ-M05-001, OQ-M05-004, OQ-M05-013, OQ-M05-015, OQ-M05-020, OQ-M05-023, OQ-M05-029, OQ-M05-031, OQ-M05-032, OQ-M05-040, BR-M05-001, BR-M05-004, BR-M05-005, BR-M05-012, BR-M05-035, BR-M05-037, BR-M05-040, BR-M05-079, BR-M05-080, BR-M05-081, BR-M05-082, BR-M05-083, BR-M05-097, BR-M05-098, BR-M05-099, BR-M05-103, BR-M05-106, BR-M05-111, DC-01, DC-02, DC-14, VW-01, VW-02, VW-03, VW-04, VW-07, VW-09, VW-10, VW-21, GATE-05, NA-35, GAP-34, INV-05, SM-04]
 tables:
@@ -22,7 +22,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [EHousekeepingStatus, ERoomBlockType, EZoneType, EReservationRoomStatus, ERentalType]
-open: [Q-64, OQ-M05-001, OQ-M05-004, OQ-M05-015, OQ-M05-020, OQ-M05-023, OQ-M05-029, OQ-M05-031, OQ-M05-032, OQ-M05-040]
+open: []
 ---
 
 # F-05-02 — Bảng phòng theo tầng (kiểu B)
@@ -156,7 +156,7 @@ Chức năng chỉ đọc; các khung nhìn VW-01, VW-02, VW-03, VW-04, VW-07, V
 Không ghi bảng nào, không phát sự kiện, không ghi `adm.Log`; kiểm NA-35 cũng không ghi (R-05-02-38). Không có bảng của đợt sau mà chức năng này đụng (MOD-05 không có bảng riêng, A-70).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: (a) nhãn, ô lọc, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và quy tắc của SRS (`04_F02_bang-phong-theo-tang-kieu-b`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `detail-dialog`, `confirm`, `list` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `detail-dialog.md`, `list.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (ô đếm, ô lọc, nút, bảng chi tiết, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn, ô lọc, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và quy tắc của SRS (`04_F02_bang-phong-theo-tang-kieu-b`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `detail-dialog`, `confirm`, `list` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `detail-dialog.md`, `list.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (ô đếm, ô lọc, nút, bảng chi tiết, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).
 
 **Khung FE chưa có lưới thẻ phòng chọn được.** Đã đọc `fe-ui-catalog.yaml` và `ux/kinds`: `list` là bảng dòng cột cố định có phân trang (chọn dòng và bulk bar là `g-table-footer` của list, `R-fe.19`); `readonly-table` chỉ xem; `media-gallery` có lưới thẻ nhưng cho ảnh và video; `stat-card` / `g-stat-tiles` là ô số bấm được (`analytics-dashboard`); `ct-choice-group` là nhóm nút phân đoạn 2 đến 5 giá trị; `detail-dialog` có `ct-info` cho bảng chi tiết. Chưa có control "lưới thẻ có ô chọn, nhóm thu gọn, nạp theo nhóm" và chưa có chuẩn màn hình nhỏ ngoài ba bố cục theo bề ngang của form dài (`form-dialog.md`, chuẩn E2). Vì vậy M1 là trang bespoke theo khuôn `analytics-dashboard` (cùng hướng với F-04-01) cộng một khối lưới thẻ phòng tự dựng (cần ngoại lệ có tên, chưa kiểm gate); phương án thay thế ở UI-05-02-1. Mọi điểm "chưa kiểm" là chưa thử qua gate.
 
@@ -211,7 +211,7 @@ Không ghi bảng nào, không phát sự kiện, không ghi `adm.Log`; kiểm N
 | UI-05-02-11 | Không `Lịch sử`, không Xuất / Nhập Excel (màn chỉ đọc; điểm chung C3); không màn xem riêng ngoài M2 (D11) | Thêm `Xuất Excel` lưới đang lọc: ngoài SRS, cần endpoint `Export` |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64), gồm mười một điểm ở bảng trên, đặc biệt UI-05-02-1 (khung FE chưa có lưới thẻ phòng chọn được) và UI-05-02-4 (chế độ gọn cho màn nhỏ).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười một điểm ở bảng trên, đặc biệt UI-05-02-1 (khung FE chưa có lưới thẻ phòng chọn được) và UI-05-02-4 (chế độ gọn cho màn nhỏ).
 - OQ-M05-001 (SRS, cơ chế thời gian thực): đang dùng tự nạp lại tối đa 30 giây khi màn hiển thị; đẩy tức thời làm ở bản sau.
 - OQ-M05-004 (SRS, trạng thái Đã đặt): đang dùng Đã đặt khi VW-02 báo phòng bị giữ ở đêm D; phòng chỉ có Booked ngày nhận sau D hiện Trống.
 - OQ-M05-015 (SRS, phạm vi ô đếm): đang dùng "sau bộ lọc Khu vực, Tầng, Loại phòng, không phụ thuộc phần đã nạp, nhóm đang mở, hộp chọn và ô Mã đặt phòng".

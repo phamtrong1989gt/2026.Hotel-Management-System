@@ -4,7 +4,7 @@ name: Dashboard của quản lý khách sạn
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F10_dashboard-cua-quan-ly-khach-san.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/06_tich-hop.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F10.md, A-09, A-10, A-54, A-74, Q-70, BR-M15-001, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-016, BR-M15-079, BR-M15-080, BR-M15-081, BR-M15-082, BR-M15-083, BR-M15-084, BR-M15-085, BR-M15-086, BR-M15-090, BR-M15-152, XF-13, XF-15, XF-31, SM-07, OQ-M15-021, OQ-M15-055, OQ-M15-056]
 tables:
@@ -20,7 +20,7 @@ tables:
   - sql-table/HotelServiceBinding.sql | chi-doc
   - sql-table/StayDeclaration.sql | chi-doc
 enums: [EReservationRoomStatus, ERentalType, ENightAuditAction, EServiceNature, EBindingCode, EStayDeclarationStatus]
-open: [Q-70, OQ-M15-021, OQ-M15-055, OQ-M15-056]
+open: []
 ---
 
 # F-15-10 — Dashboard của quản lý khách sạn
@@ -117,7 +117,7 @@ Chức năng không ghi bảng PMS nào và không ghi nhật ký của lõi. M�
 Chức năng KHÔNG đọc `Service`, `ServiceType`, `Reservation`, `Customer`, `Partner`, `Zone` và không ghi `adm.Log` (không Xuất, không In).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ, dải trạng thái, ô số, bảng chỉ xem và trạng thái lấy từ khung FE (`analytics-dashboard` trong `fe-ui-catalog.yaml`, blockKind `stat-card`, `readonly-table`; `ux/kinds/analytics-dashboard.md` mục Khung chuẩn và Hành vi, `ux/ux-global.md` U22); ô, thẻ, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc BR-M15-079 đến BR-M15-086, BR-M15-090, BR-M15-152 của SRS (`04_F10_dashboard-cua-quan-ly-khach-san`) và AC-M15-081 đến AC-M15-086, 104, 105, 160, 200. **SRS chỉ mô tả bằng chữ, không có mockup** (bản cũ chỉ có khung Dashboard trống, `dashboard.component.html` rỗng, không có gì để kế thừa), nên bố cục chi tiết là thiết kế mới của AI (D10). Màn thuộc đúng loại `analytics-dashboard`; chưa kiểm template nào khớp hoàn toàn và catalog ghi blockKind `status-band` "chỉ ở ops-config-page" nên chưa kiểm gate (D4); phương án thay thế ở UI-15-10-8, UI-15-10-9.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ, dải trạng thái, ô số, bảng chỉ xem và trạng thái lấy từ khung FE (`analytics-dashboard` trong `fe-ui-catalog.yaml`, blockKind `stat-card`, `readonly-table`; `ux/kinds/analytics-dashboard.md` mục Khung chuẩn và Hành vi, `ux/ux-global.md` U22); ô, thẻ, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc BR-M15-079 đến BR-M15-086, BR-M15-090, BR-M15-152 của SRS (`04_F10_dashboard-cua-quan-ly-khach-san`) và AC-M15-081 đến AC-M15-086, 104, 105, 160, 200. **SRS chỉ mô tả bằng chữ, không có mockup** (bản cũ chỉ có khung Dashboard trống, `dashboard.component.html` rỗng, không có gì để kế thừa), nên bố cục chi tiết là thiết kế mới của AI (D10). Màn thuộc đúng loại `analytics-dashboard`; chưa kiểm template nào khớp hoàn toàn và catalog ghi blockKind `status-band` "chỉ ở ops-config-page" nên chưa kiểm gate (D4); phương án thay thế ở UI-15-10-8, UI-15-10-9.
 
 **Màn và luồng.** M1 Dashboard của quản lý khách sạn (TRANG chỉ đọc, `analytics-dashboard`, đứng đầu nhóm menu Báo cáo, UI-15-10-15). Từ thẻ Tỷ lệ lấp đầy, ADR, RevPAR: nút `Xem chi tiết` → báo cáo Công suất phòng, ADR hoặc RevPAR của MOD-15 (điều hướng, mang khách sạn và khoảng ngày). Từ thẻ Khai báo quá hạn: nút `Xem danh sách` → màn danh sách khai báo lưu trú của MOD-07 (bộ lọc quá hạn). Không có hộp thoại, màn thêm, sửa, xoá, hộp xác nhận, Xuất hay In; không có màn xem riêng: Dashboard đã là màn xem (D11).
 
@@ -172,9 +172,9 @@ Trạng thái: chưa chọn khách sạn: `g-empty-state` "Chọn khách sạn �
 | UI-15-10-15 | Dashboard đứng đầu nhóm menu Báo cáo và KHÔNG tự động làm trang chủ sau đăng nhập (SRS: Dashboard là ưu tiên số 1 của GM nhưng không nói trang chủ) | Đặt làm trang chủ của vai trò Quản lý và Chủ sở hữu: GM thấy ngay khi đăng nhập nhưng cần gắn vai trò với trang chủ, ngoài SRS |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-70); chưa có nhãn `[dev duyệt …]`. Bảy điểm UI-15-10-1…7 là điểm chung của báo cáo MOD-15, sẽ gộp với các báo cáo khác của MOD-15 khi dev duyệt.
-- [CẦN XÁC NHẬN: Q-73 điểm C13] Quy ước C13 của soát chéo: báo cáo MOD-15 KHÔNG tự chạy khi mở màn. Dashboard giữ tự nạp khi mở màn vì SRS BR-M15-079 quy định ("Dashboard nạp khi mở"); mặc định đang dùng: giữ tự nạp (R-15-10-6, UI-15-10-3); nếu dev muốn Dashboard cũng chỉ nạp khi bấm `Làm mới` thì đổi hai chỗ này.
-- Đã sửa theo soát chéo (Q-73) [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, `PARAM_INVALID`, `NO_SYSTEM_DATE`, `DATE_AFTER_SYSTEM`; ba dòng "không phải lỗi" ghi "(không lỗi)"); điều kiện "-" khi chưa gán `ROOM_DAY` khớp F-15-02 (R-15-10-10, C11; bỏ vế "X có Phòng bán" của BR-M15-081); nhãn số liệu theo một thứ tự xét, có "Chưa có số chốt" khi ngày có Close mà không có dòng lưu và "Tạm tính" cho ngày đã mở lại với một câu (R-15-10-14, R-15-10-7; C12, C14); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-10-3 và điểm phân trang UI-15-10-7; UI-15-10-4 và UI-15-10-5 ghi "Không áp dụng cho Dashboard").
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81). Bảy điểm UI-15-10-1…7 là điểm chung của báo cáo MOD-15, sẽ gộp với các báo cáo khác của MOD-15 (dev đã duyệt theo mặc định ngày 2026-11-21 (A-81)).
+- [CẦN XÁC NHẬN: A-81 điểm C13] Quy ước C13 của soát chéo: báo cáo MOD-15 KHÔNG tự chạy khi mở màn. Dashboard giữ tự nạp khi mở màn vì SRS BR-M15-079 quy định ("Dashboard nạp khi mở"); mặc định đang dùng: giữ tự nạp (R-15-10-6, UI-15-10-3); nếu dev muốn Dashboard cũng chỉ nạp khi bấm `Làm mới` thì đổi hai chỗ này.
+- Đã sửa theo soát chéo [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, `PARAM_INVALID`, `NO_SYSTEM_DATE`, `DATE_AFTER_SYSTEM`; ba dòng "không phải lỗi" ghi "(không lỗi)"); điều kiện "-" khi chưa gán `ROOM_DAY` khớp F-15-02 (R-15-10-10, C11; bỏ vế "X có Phòng bán" của BR-M15-081); nhãn số liệu theo một thứ tự xét, có "Chưa có số chốt" khi ngày có Close mà không có dòng lưu và "Tạm tính" cho ngày đã mở lại với một câu (R-15-10-14, R-15-10-7; C12, C14); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-10-3 và điểm phân trang UI-15-10-7; UI-15-10-4 và UI-15-10-5 ghi "Không áp dụng cho Dashboard").
 - OQ-M15-021 (SRS) — hằng số do người viết SRS đề xuất, ở đây chỉ dùng 60 giây cho một lần nạp (R-15-10-20); trần Xuất, In không áp vì Dashboard không có Xuất, In; mặc định đang dùng: 60 giây, đổi khi đo thực tế.
 - OQ-M15-055 (SRS) — Phòng bán dùng ngày của `CheckInTime` (ngày nhận theo đơn), kể cả cho phòng-đêm lũy kế tháng (R-15-10-7): mặc định đang dùng là `CheckInTime` không đổi khi Check-in; chờ MOD-06 xác nhận cách xử lý Check-in lệch ngày nhận.
 - OQ-M15-056 (SRS) — đọc lặp phần ngày D của VW-05, tối đa 5 lượt (R-15-10-19): chỉ gặp khi Ngày xem bằng D; mặc định đang dùng là 5 lượt, hết thì báo lỗi; đề nghị hợp đồng cho VW-05 một cách đọc nhất quán không cần lặp.

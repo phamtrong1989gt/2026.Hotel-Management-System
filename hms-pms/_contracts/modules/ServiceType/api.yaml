@@ -1,0 +1,191 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — ServiceType module                           (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## ServiceType (root)                      — single-entity, không con; controller = ServiceType; THEO KHÁCH SẠN (H1)
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/ServiceType/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — ServiceType
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual + hàng chip + 3 hộp xác nhận (M3 xoá, M4 ngừng sử dụng, M6 ngừng sử dụng hàng loạt)
+## + hộp Nhập Excel của LÕI (M5) + hộp xoá hàng loạt / kết quả của LÕI. Mẫu: BookingStatus #3 (cùng 14 action).
+## KHÁC BookingStatus: (1) MỌI hàm chỉ thấy / ghi bản ghi của khách sạn đang làm việc (H1 — HotelId suy từ vai trò, A-83; client KHÔNG gửi HotelId); (2) đếm tham chiếu đếm `Service.ServiceTypeId` (DC-12) và
+## trả thêm số dịch vụ ĐANG Sử dụng (ActiveCount) cho luật chặn R-02-09-16; (3) Create / Edit có luật chéo trường Nature ↔ PaymentKind ↔ RequireRoom (R-02-09-8…10) và khoá ba thuộc tính khi đã có dịch vụ (R-02-09-12/13).
+## Số action = 14 (≤ 15, R35).
+
+baseRoute: api/main/ServiceType
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "ServiceTypeSearchPagedCommand"
+    response: List<ServiceTypeDTO>
+    note: "Chỉ loại dịch vụ của khách sạn đang làm việc (H1 — lọc theo HotelId của vai trò, A-83). Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Code tăng dần (R-02-09-22). Tìm ở tiêu đề cột Mã / Tên (chứa), Bản chất (chọn nhiều), Trạng thái."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "ServiceTypeCountCommand"            # kế thừa ServiceTypeSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "ServiceTypeDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\"; thuộc khách sạn khác ⇒ từ chối (H1 — 403, không lộ dữ liệu; F-02-09 HOTEL_MISMATCH). Số tham chiếu để khoá ba ô KHÔNG nằm trong DTO: giao diện gọi CountReferences/{id} ngay khi mở hộp sửa [AI-PROPOSED — prep-prompt 4 / UI-02-09-4]."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateServiceTypeCommand
+    response: "ServiceTypeDTO"
+    note: |
+      Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (R-02-09-2/3); HotelId lấy từ ngữ cảnh khách sạn của vai trò (client không gửi — R-02-09-1, A-83); Status mặc định true (R-02-09-15).
+      Nature bắt buộc ∈ {0, 1} (R-02-09-8); RequireRoom bắt buộc chọn (`bool?` + [Required] — KHÔNG `required bool`, KHÔNG mặc định; R-02-09-9); PaymentKind bắt buộc 0..3 khi Nature = 1 và PHẢI trống khi Nature = 0,
+      thiếu / thừa / ngoài miền ⇒ "Loại thanh toán không hợp lệ" dưới ô Loại thanh toán (R-02-09-10). Luật chéo trường cài ở lệnh (IValidatableObject, Field = PaymentKind) để lượt «Kiểm tra» của Nhập Excel cũng bắt [AI-PROPOSED].
+      Trùng Code / Name trong khách sạn (không phân biệt hoa thường, kể cả Ngừng sử dụng) ⇒ lỗi dưới đúng ô "Mã đã tồn tại" / "Tên đã tồn tại" (R-02-09-4/5/7; kiểm bằng repository CÓ PHẠM VI + UX_ServiceType_HotelId_* làm lưới an toàn).
+      Ghi nhật ký cùng giao dịch (R-02-09-21). Cũng là đường ghi MỖI DÒNG của Nhập Excel.
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditServiceTypeCommand
+    response: "ServiceTypeDTO"
+    note: |
+      Kiểm như Create, loại trừ chính bản ghi; HotelId bất biến (R-02-09-1). Sửa / xoá bản ghi khách sạn khác ⇒ từ chối (H1).
+      (a) Đổi Nature / RequireRoom / PaymentKind khi DC-12 đếm Service.ServiceTypeId > 0 (kể cả dịch vụ đã Ngừng sử dụng) ⇒ CHẶN, KEY_ATTRIBUTE_LOCKED, Field = thuộc tính bị đổi:
+          "Không thể đổi vì đã có N bản ghi khác sử dụng; hãy tạo loại dịch vụ và dịch vụ mới với thuộc tính cần dùng" kèm bảng + số lượng; kiểm ở máy chủ kể cả gọi thẳng API (R-02-09-12/13). Loại chưa có dịch vụ ⇒ đổi tự do.
+      (b) Status true → false: còn dịch vụ Status = true ⇒ CHẶN, HAS_ACTIVE_CHILD, Field = Status, nêu số dịch vụ còn Sử dụng ("Không thể ngừng sử dụng vì còn N dịch vụ đang Sử dụng; hãy ngừng sử dụng từng dịch vụ trước" — câu do AI soạn [AI-PROPOSED]) (R-02-09-16).
+          Không còn nhưng DC-12 > 0 ⇒ cảnh báo M4 là bước của GIAO DIỆN (R-02-09-17); máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION — mặc định không, như #3].
+          Status false → true: không điều kiện cha (R-02-09-18).
+      Lệnh Sửa: `Status` · `RequireRoom` kiểu `bool?` + [Required] + guard `is null` (KHÔNG `= true`, KHÔNG `required bool` — Newtonsoft của host; probe edit-command-bool-default).
+      Điền UpdatedDate / UpdatedUser; nhật ký MỘT dòng mỗi trường đổi (R-02-09-20/21).
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "ServiceTypeDTO"
+    note: "Đếm Service.ServiceTypeId (DC-12, mọi dịch vụ kể cả đã ngừng); > 0 ⇒ chặn IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-09-19). Không cascade. Mã / tên đã xoá thật dùng lại được (R-02-09-6)."
+
+  # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi mở hộp / hiện xác nhận: (1) mở hộp Sửa — khoá ba ô thuộc tính khoá kèm lý do (R-02-09-12); (2) M3 xoá (> 0 thì chặn, không hiện xác nhận — R-02-09-19);
+  # (3) M4 Lưu với Status bật→tắt: ActiveCount > 0 ⇒ báo chặn ngay, ActiveCount = 0 và Count > 0 ⇒ hiện M4 (R-02-09-16/17).
+  # Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Index hay Edit — mặc định Index như #3].
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<ServiceTypeReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi (a) ngay khi mở hộp Sửa (cùng lúc GetById) để khoá ba ô; (b) khi bấm Xoá (M2→M3); (c) khi Lưu với Status bật→tắt (M2→M4).
+      **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi (R-02-09-12/17/19); máy chủ Edit / Delete vẫn tự đếm lại (không tin giao diện).
+      **Performance:** hai COUNT trên Service.ServiceTypeId (tổng + Status = true) — có IX_Service_ServiceTypeId.
+      **Edge cases:** chỉ trả bảng có số đếm > 0 (hiện chỉ Service); danh sách tham chiếu logic chưa chốt nơi giữ ⇒ [NEEDS CONFIRMATION: QP-5]; loại thuộc khách sạn khác ⇒ từ chối (H1); không còn ⇒ rỗng.
+      **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu dịch vụ.
+
+  # Đếm tham chiếu THEO LÔ cho M6 (đặt Ngừng sử dụng hàng loạt): các dòng ĐANG Sử dụng trong số đã chọn; trả mỗi dòng có số đếm > 0. POST vì danh sách Id dài (như Export chế độ SelectedIds).
+  # [AI-PROPOSED] — prep-prompt nêu hành vi (một hộp chung), không nêu hàm; quyền Index [NEEDS CONFIRMATION: Index hay Edit].
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest                 # PTCore.Domain.Core — NON-generic; chỉ dùng SelectedIds (không DryRun / ConfirmIrreversible)
+    response: "List<ServiceTypeBatchReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm `Đặt Ngừng sử dụng` ở menu hàng loạt, TRƯỚC khi gọi BatchDeactivate: tổng đếm > 0 ⇒ hiện MỘT hộp M6 nêu tổng + số từng dòng (dòng có ActiveCount > 0 ghi rõ «sẽ bị chặn»); = 0 ⇒ gọi thẳng BatchDeactivate.
+      **Why exist:** cần số của TỪNG dòng cho hộp chung; gọi CountReferences/{id} N lần (≤ 100) là N cuộc gọi.
+      **Performance:** hai COUNT … GROUP BY ServiceTypeId trên Service (tổng + Status = true), chỉ xét dòng Status = true của khách sạn đang làm việc; quá maxBatchSize (100) ⇒ từ chối như hàm lô khác.
+      **Security:** chỉ số đếm theo dòng; id của khách sạn khác không thấy (H1 — lọc, không 403).
+
+  # ─── THAO TÁC HÀNG LOẠT — quyền theo hành động đơn ──────────────────────────
+  # ICrudServiceSplit đã khai BatchDeleteAsync ⇒ service LUÔN cài; endpoint sinh khi khai dưới đây. BatchActivate / BatchDeactivate = batch EXTRAS (I{X}Service tự khai).
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
+    response: BatchActionResult
+    note: |
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). `Validate` (R53.R) đếm Service.ServiceTypeId MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE
+      "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn / thuộc khách sạn khác ⇒ NOT_FOUND (H1: BatchActionExecutor không thấy bản ghi khách sạn khác); dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng).
+      Nhật ký lô: MỘT dòng tổng kết (executor) — DEVIATION D6 / GAP G6.
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true từng dòng, KHÔNG điều kiện cha (R-02-09-18); dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: |
+      Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng còn dịch vụ ĐANG Sử dụng ⇒ HAS_ACTIVE_CHILD (chặn riêng dòng đó, `Validate` gom MỘT truy vấn — R-02-09-16), dòng khác vẫn xử lý.
+      Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này.
+
+  # ─── EXPORT (R-02-09-22 + prep-prompt; v5.0.0) — block `export` ở model.yaml root.backend ───
+  # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp) | SelectedIds ("Xuất đã chọn"). Chỉ bản ghi của khách sạn đang làm việc.
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index
+    body: ExportRequest<ServiceTypeSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/ServiceType/export.json (v5.0.0 action-based): Mã · Tên · Bản chất · Gắn phòng · Loại thanh toán · Trạng thái · Ngày tạo · Ngày sửa
+
+  # ─── IMPORT Excel (khung lõi CatalogImportBase — A1-31) ────────────────────
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit
+    response: file/xlsx                # ImportResultHelper.Template(excel, import) — mẫu sáu cột Mã · Tên · Bản chất · Gắn phòng · Loại thanh toán · Trạng thái, sinh từ ImportSpec
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit                   # nhập = thêm dòng (qua IServiceTypeService.Create — cùng guard, đi QUA lớp H1)
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: |
+      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới). Mỗi dòng áp R-02-09-2…10: Mã / Tên bắt buộc + độ dài; Bản chất bắt buộc;
+      Gắn phòng BẮT BUỘC (Có / Không — cột `Required`, vì ô trống bool bị khung quy thành "Không"); Loại thanh toán BẮT BUỘC khi Bản chất = Thanh toán và PHẢI trống khi Doanh thu (luật chéo trường ở IValidatableObject của lệnh
+      — khung chạy DataAnnotations cả ở dryRun); Trạng thái trống = true (DefaultValue "1"). Trùng Code / Name với CSDL (CÙNG khách sạn — repository có phạm vi) VÀ giữa các dòng trong tệp (BuildImportSpec(dryRun) → WithDuplicateCheck, R85).
+      HotelId lấy từ ngữ cảnh request, tệp không có cột khách sạn. Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu" (IMPORT_FILE_INVALID); lỗi dòng ⇒ IMPORT_ROW_INVALID.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# Tập suy ra từ model.yaml (R56): CreateServiceTypeCommand = [Code, Name, Nature, RequireRoom, PaymentKind, Status]; EditServiceTypeCommand = [Id, Code, Name, Nature, RequireRoom, PaymentKind, Status].
+# (HotelId: serverComputed + immutable ⇒ không có trong lệnh nào.) Không có trường commandOnly (không luật xác nhận phụ) ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# ═════════════════════════════════════════════════════════════════════════════
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# ServiceTypeDTO / MinServiceTypeDTO mặc định luôn có. KHÔNG dùng MinServiceTypeDTO cho categoryData (entity theo khách sạn — A-84 mục 3); ô chọn loại dịch vụ của module Dịch vụ (#15) nạp qua API CÓ PHẠM VI (làm cùng #15, backlog).
+dtoVariants:
+  ServiceTypeReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một loại dịch vụ (hiện chỉ Service) kèm số dòng ĐANG Sử dụng — cho khoá ba thuộc tính khi sửa, M3 xoá, M4 ngừng sử dụng"
+    fields: [TableName, Count, ActiveCount]
+  ServiceTypeBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số đếm > 0) kèm số dịch vụ đang Sử dụng — cho M6 ngừng sử dụng hàng loạt"
+    fields: [Id, Code, Name, Count, ActiveCount]

@@ -115,4 +115,4 @@ Không phát sự kiện. Loại phòng và tầng hiện ở cột là tên đ�
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
-- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): khai `RoomType`, `Floor` (đọc tên để hiển thị) và `Zone` (cột Khu vực của lưới) ở `tables:` là chỉ đọc.
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, dev đã duyệt gộp theo mặc định ngày 2026-11-21 (A-81)): khai `RoomType`, `Floor` (đọc tên để hiển thị) và `Zone` (cột Khu vực của lưới) ở `tables:` là chỉ đọc.

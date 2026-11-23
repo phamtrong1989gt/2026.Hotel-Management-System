@@ -4,14 +4,14 @@ name: Nhật ký đóng ngày
 module: NightAudit
 module_no: 11
 actor: KE_TOAN — Kế toán
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.4 §4, doc/modules/MOD-11_dong-ngay/04_F04_nhat-ky-dong-ngay.md, doc/modules/MOD-11_dong-ngay/01_quy-tac-chung.md, doc/modules/MOD-11_dong-ngay/05_du-lieu.md, doc/modules/MOD-11_dong-ngay/07_nghiem-thu_F04.md, doc/modules/MOD-11_dong-ngay/08_diem-mo.md, A-09, A-10, A-59, A-60, A-67, A-68, Q-60, Q-61, OQ-M11-002, OQ-M11-006, OQ-M11-007, OQ-M11-018, BR-M11-001, BR-M11-005, BR-M11-006, BR-M11-050, BR-M11-051, BR-M11-052, BR-M11-053, BR-M11-054, BR-M11-085, BR-M11-086, BR-M11-090, VW-14, DC-14, INV-01]
 tables:
   - sql-table/NightAuditLog.sql | chi-doc
   - sql-table/NightAuditAvailability.sql | chi-doc
 enums: [ENightAuditAction]
-open: [Q-61, OQ-M11-002, OQ-M11-006, OQ-M11-007, OQ-M11-018]
+open: []
 ---
 
 # F-11-04 — Nhật ký đóng ngày
@@ -100,7 +100,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Mọi bảng | INSERT / UPDATE / DELETE | Không có; chức năng chỉ đọc, không DELETE (INV-01) |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list` với tuỳ chọn `logScreen`, `detail-dialog`, `readonly-table` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F04_nhat-ky-dong-ngay`) và AC-M11-064, 104, 137, 173, 194. **SRS chỉ mô tả bằng chữ (bảng nhật ký, hai ô ngày, bộ lọc Loại, phân trang), không có mockup**, nên bố cục là thiết kế mới của AI (D10). **Màn xem (D11):** SRS không nêu màn xem một dòng, nhưng tệp luồng §4 ghi `Detail` và bản ghi đạt hai tiêu chí của `detail-dialog.md` — (a) 15 trường hiển thị, nhiều hơn 8 cột của lưới; (b) người dùng chủ yếu đọc và đối chiếu (nhất là `CheckSummary` tách từng dòng không vừa một ô lưới) — nên đề xuất M2.
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list` với tuỳ chọn `logScreen`, `detail-dialog`, `readonly-table` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F04_nhat-ky-dong-ngay`) và AC-M11-064, 104, 137, 173, 194. **SRS chỉ mô tả bằng chữ (bảng nhật ký, hai ô ngày, bộ lọc Loại, phân trang), không có mockup**, nên bố cục là thiết kế mới của AI (D10). **Màn xem (D11):** SRS không nêu màn xem một dòng, nhưng tệp luồng §4 ghi `Detail` và bản ghi đạt hai tiêu chí của `detail-dialog.md` — (a) 15 trường hiển thị, nhiều hơn 8 cột của lưới; (b) người dùng chủ yếu đọc và đối chiếu (nhất là `CheckSummary` tách từng dòng không vừa một ô lưới) — nên đề xuất M2.
 
 **Màn và luồng.** M1 Danh sách nhật ký đóng ngày (`list`, chỉ đọc) → bấm đúp hoặc nút `Xem` trên dòng → M2 Hộp xem một dòng (`detail-dialog`, `dialog-xl`, có footer chỉ nút `Đóng`). Không có màn thêm, sửa, xoá, không có hộp xác nhận.
 
@@ -151,10 +151,10 @@ Dòng Đóng ngày cũ: thay ba nhóm cuối bằng `g-note` "Chưa có dữ li�
 | UI-11-04-10 | Rỗng và lọc-rỗng dùng cùng câu SRS; khi đang lọc thêm nút "Xóa bộ lọc" | Hai câu riêng (khung `list` đề xuất): lệch chữ SRS |
 
 ## Còn mở
-- Giao diện (Q-61): M1, M2 và mười điểm UI-11-04-1…10 ở trên, chờ dev duyệt (D2).
+- Giao diện: M1, M2 và mười điểm UI-11-04-1…10 ở trên, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - **OQ-M11-002** (SRS) — `Date` của dòng Mở lại ngày là ngày được mở lại hay ngày hệ thống ngay trước khi lùi. Đang dùng: ngày được mở lại, bằng `Date` của dòng Đóng ngày mà nó hoàn tác, khớp EV-11 (R-11-04-8, R-11-04-22).
-- **OQ-M11-006** (SRS) — `NightAuditLog` dùng `UserId` thay `CreatedUser`. Đang dùng: giữ `UserId` theo từ điển dữ liệu, không thêm `CreatedUser` (R-11-04-6); đã gom ở Q-60 điểm 15 (lệch A-59).
+- **OQ-M11-006** (SRS) — `NightAuditLog` dùng `UserId` thay `CreatedUser`. Đang dùng: giữ `UserId` theo từ điển dữ liệu, không thêm `CreatedUser` (R-11-04-6); đã gom ở A-81 điểm 15 (lệch A-59).
 - **OQ-M11-007** (SRS) — thứ tự mặc định và bộ lọc của danh sách. Đang dùng: `Id` giảm dần, bộ lọc khoảng ngày `Date` và Loại, phân trang DC-14 (R-11-04-18, R-11-04-19).
 - **OQ-M11-018** (SRS) — `HighWarningCount` không có cột ở hợp đồng. Đang dùng: không thêm cột, tính ra từ các phần mức `H` của `CheckSummary` (R-11-04-14).
 - Vì còn các câu trên nên `trang_thai: de-xuat`.
-- Ghi nhận lệch để dev biết (không có mã câu hỏi): (a) `NightAuditAvailability` không có `HotelId` (lệch A-10, Q-60 điểm 11): VW-14 phải lọc khách sạn qua dòng Đóng ngày (R-11-04-24); (b) `NightAuditLog.Date` là `datetime2` (CHECK chỉ có ngày) còn `PreviousDate` là `date`, đúng chữ SRS (Q-60 điểm 12); (c) SRS gán chức năng cho Kế toán và Quản lý, tệp luồng chỉ ghi `KE_TOAN` (chưa lệch hành vi vì luồng phẳng); (d) SRS không nêu màn xem một dòng, M2 là đề xuất theo D11 và `Detail` của tệp luồng; (e) SRS nói "hiện tên người dùng theo core": đang đọc `adm.User.DisplayName`, tên cột lõi chưa kiểm ngoài script `adm`; (f) hai bảng `NightAuditLog` và `NightAuditAvailability` đều đã có `sql-table/`, các chức năng ghi (F-11-02, F-11-03, F-11-05) chưa viết nên mã hành động ghi ở §3 (K23 đến K25) chỉ nhắc, không khai ở đây.
+- Ghi nhận lệch để dev biết (không có mã câu hỏi): (a) `NightAuditAvailability` không có `HotelId` (lệch A-10, A-81 điểm 11): VW-14 phải lọc khách sạn qua dòng Đóng ngày (R-11-04-24); (b) `NightAuditLog.Date` là `datetime2` (CHECK chỉ có ngày) còn `PreviousDate` là `date`, đúng chữ SRS (A-81 điểm 12); (c) SRS gán chức năng cho Kế toán và Quản lý, tệp luồng chỉ ghi `KE_TOAN` (chưa lệch hành vi vì luồng phẳng); (d) SRS không nêu màn xem một dòng, M2 là đề xuất theo D11 và `Detail` của tệp luồng; (e) SRS nói "hiện tên người dùng theo core": đang đọc `adm.User.DisplayName`, tên cột lõi chưa kiểm ngoài script `adm`; (f) hai bảng `NightAuditLog` và `NightAuditAvailability` đều đã có `sql-table/`, các chức năng ghi (F-11-02, F-11-03, F-11-05) chưa viết nên mã hành động ghi ở §3 (K23 đến K25) chỉ nhắc, không khai ở đây.

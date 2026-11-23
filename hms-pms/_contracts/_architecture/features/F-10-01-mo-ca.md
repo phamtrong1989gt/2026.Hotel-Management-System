@@ -4,7 +4,7 @@ name: Mở ca
 module: ShiftCash
 module_no: 10
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.3 §3 K26, doc/modules/MOD-10_ca-lam-viec/04_F01_mo-ca.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/06_tich-hop.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F01.md, A-09, A-10, A-28, A-29, A-30, A-59, A-60, A-62, A-67, A-72, Q-62, Q-66, Q-67, DC-08, TX-14, INV-18, XF-12, SM-05, CF-31, CF-44, CF-45, OQ-M10-045]
 tables:
@@ -16,7 +16,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EShiftStatus, EProcessLogAction]
-open: [OQ-M10-045, Q-67]
+open: []
 ---
 
 # F-10-01 — Mở ca
@@ -143,7 +143,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Mọi bảng chức năng này dùng đã có tệp ở `sql-table/`; chức năng này không đụng hoá đơn (MOD-09), thông báo (MOD-14) hay báo cáo (MOD-15). `Transaction.ShiftId` do MOD-08 ghi, MOD-10 không ghi. Mở ca không phát sự kiện nên không cần outbox của lõi (A-55).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog` họ TRANG, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md`, `form-dialog.md`, `confirm.md`); ô, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và Luồng của SRS (`04_F01_mo-ca`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn ca; SRS ghi mọi màn hình, nút và thông điệp của MOD-10 là thiết kế mới của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "trang xem MỘT bản ghi của chính người dùng kèm nút thao tác": M1 mượn khuôn họ TRANG của `detail-dialog`, chưa kiểm template khớp hoàn toàn (D4); nhãn nút chính của hộp (Xác nhận mở ca) chưa kiểm khả năng tham số hoá của `g-dialog-footer`.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog` họ TRANG, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md`, `form-dialog.md`, `confirm.md`); ô, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và Luồng của SRS (`04_F01_mo-ca`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn ca; SRS ghi mọi màn hình, nút và thông điệp của MOD-10 là thiết kế mới của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "trang xem MỘT bản ghi của chính người dùng kèm nút thao tác": M1 mượn khuôn họ TRANG của `detail-dialog`, chưa kiểm template khớp hoàn toàn (D4); nhãn nút chính của hộp (Xác nhận mở ca) chưa kiểm khả năng tham số hoá của `g-dialog-footer`.
 
 **Màn và luồng.** M1 Màn Mở ca (trang, "Ca của tôi", chỉ đọc kèm nút) → bấm **Mở ca** → M2 Hộp Mở ca (`form-dialog` create-only, `dialog-md`); bấm **Sửa tiền đầu ca** → M3 Hộp sửa tiền đầu ca (`form-dialog` edit-only, `dialog-md`). Thành công thì đóng hộp, toast, M1 tải lại. Lối phụ trên M1: khi ca PendingClose hoặc cần đóng ca, liên kết văn bản sang màn Đóng ca (F-10-02). Không có màn xem riêng: M1 đã là màn xem (D11).
 
@@ -188,10 +188,10 @@ Mọi bảng chức năng này dùng đã có tệp ở `sql-table/`; chức nă
 | UI-10-01-9 | Không có Xuất / Nhập Excel (điểm chung C3) và không có nút Lịch sử ở M1 (nhật ký của ca xem ở danh sách ca F-10-05 và nhật ký lõi); không có màn xem riêng (M1 đã là màn xem, D11) | Thêm nút `Lịch sử` ở đầu M1 mở nhật ký của lõi cho ca hiện tại: tiện hơn nhưng không có trong SRS và thêm quyền xem nhật ký |
 
 ## Còn mở
-- Đã sửa theo soát chéo (Q-73): mã lỗi "chưa mở ca" ở Sửa tiền đầu ca là `CA_CHUA_MO` (C2; trước là `NO_OPEN_SHIFT`), khớp F-10-07 R-10-07-18 và F-10-08.
-- Giao diện: chờ dev duyệt (Q-67); chưa có nhãn `[dev duyệt …]`.
+- Đã sửa theo soát chéo: mã lỗi "chưa mở ca" ở Sửa tiền đầu ca là `CA_CHUA_MO` (C2; trước là `NO_OPEN_SHIFT`), khớp F-10-07 R-10-07-18 và F-10-08.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M10-045 (SRS) — `Shift.ShiftDefinitionId` bất biến sau Mở ca và danh sách ca / báo cáo bàn giao chưa hiện tên ca: mặc định của SRS là chưa làm (R-10-01-16); nếu dev muốn sửa ca đã chọn nhầm thì thêm lệnh sửa ca của ca đang mở cho chủ ca hoặc quản lý và cột Ca ở F-10-05, đổi tệp này trước khi sinh mã.
-- Q-66 (bảng đợt 4): `Shift`, `ShiftOpeningEdit`, `ShiftSetting`, `ShiftDefinition` mang nhiều điểm ◐ do AI đặt (mặc định của Q-66: chấp nhận như đã viết; dev chưa duyệt); chức năng này chỉ dựa vào các CHECK `CK_Shift_CreatedUser`, `CK_Shift_OpeningReason`, `CK_ShiftOpeningEdit_*` và hai chỉ mục duy nhất đã có ở tệp bảng. `CommandRequest` ở tệp bảng KHÔNG cần cột phụ cho Mở ca (cột phụ `ShiftId`, `CountedCash` chỉ cho lệnh Đóng ca, xem F-10-02).
+- A-81 (bảng đợt 4): `Shift`, `ShiftOpeningEdit`, `ShiftSetting`, `ShiftDefinition` mang nhiều điểm ◐ do AI đặt (mặc định của A-81: chấp nhận như đã viết; dev chưa duyệt); chức năng này chỉ dựa vào các CHECK `CK_Shift_CreatedUser`, `CK_Shift_OpeningReason`, `CK_ShiftOpeningEdit_*` và hai chỉ mục duy nhất đã có ở tệp bảng. `CommandRequest` ở tệp bảng KHÔNG cần cột phụ cho Mở ca (cột phụ `ShiftId`, `CountedCash` chỉ cho lệnh Đóng ca, xem F-10-02).
 - Ngoài `open:` nhưng ghi để theo dõi: OQ-M10-044 (lịch phân ca hoãn, thuộc F-10-09; Mở ca chỉ gợi ý và gắn nhãn ca), OQ-M10-034 (huỷ chéo ca và dòng đảo dấu `HasRealCash`, ảnh hưởng tiền kỳ vọng nên liên quan F-10-02 và MOD-08, không đổi hành vi Mở ca).
 - SRS ghi tác nhân "Lễ tân; Thu ngân", tệp luồng chốt `THU_NGAN` (A-28); `actor` của tệp này theo tệp luồng. Cảnh báo ca mở quá 24 giờ ở SRS (BR-M10-025) đọc là `MaxShiftHours` giờ theo BR-M10-064 (R-10-01-30).
 - Nhãn "Ghi sau lần đếm đầu" của lần sửa tiền đầu ca do F-10-05 in (tính từ `FirstCountedAt`); chức năng này chỉ ghi `ShiftOpeningEdit.CreatedDate`, không thêm cột đánh dấu.

@@ -1,0 +1,127 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — PartnerGroup module                          (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## PartnerGroup (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Partner / Reservation / TicketPrice* không khai ở đây (bảng ngoài, chỉ đếm tham chiếu — xem module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — PartnerGroup (Nhóm đối tác)
+## Nguồn: _architecture/sql-table/PartnerGroup.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-03-01 R-03-01-1…22
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: PartnerGroup
+  # IHotelScoped (Domain/HotelScope — H1, conventions §3 / A-84): entity có cột HotelId ⇒ cài IHotelScoped; repository kế thừa HotelScopedRepository<PartnerGroup, IPartnerGroupRepository>.
+  # KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4); KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext (A-84 mục 1, 5).
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83) lúc tạo (serverComputed ⇒ không phải trường nhập của entity; immutable ⇒ bất biến sau khi tạo) — R-03-01-1, BR-M03-001.
+    # Lệnh Thêm / Sửa CÓ `HotelId` (int?, chỉ là LỰA CHỌN đối chiếu — A-88, khối `commands:` ở api.yaml) nhưng KHÔNG BAO GIỜ ghi vào entity.
+    # KHÔNG `unique: true` và KHÔNG `fk:` (không khoá ngoại vật lý — A-60).
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-03-01-1; A-10, A-83, A-84; DDL PartnerGroup.HotelId
+
+    # ── Business fields ──
+    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable — R-03-01-9) — module khác tham chiếu theo Id. Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (R-03-01-3).
+    # KHÔNG khai `pattern` (R-03-01-3: SRS không đặt tập ký tự). Duy nhất theo (HotelId, Code): xem `indexes` + module.yaml validation.uniqueFields — KHÔNG `unique: true` ở trường.
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-03-01-3/5/7/8, BR-M03-004/005
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-03-01-4/6/7/8, BR-M03-006/007
+    # Status: bit Sử dụng / Ngừng sử dụng, KHÔNG vòng đời ⇒ KHÔNG stateMachine. Mặc định true CHỈ khi THÊM (R-03-01-10) — lệnh Sửa KHÔNG có mặc định cho bool (probe edit-command-bool-default).
+    - { name: Status, type: bool, default: true }   # R-03-01-10/12, BR-M03-011/012; DDL DF_PartnerGroup_Status
+    # IsOta: ô tick «Nhóm OTA», mặc định false, sửa MỌI lúc (R-03-01-16, BR-M03-184, D93); lệnh Sửa: bool? + [Required] (lessons #13). Nhật ký một dòng khi đổi (R-03-01-19).
+    - { name: IsOta, type: bool, default: false }   # R-03-01-16/17; DDL DF_PartnerGroup_IsOta
+
+    # ── Audit fields (R-03-01-18, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  # Duy nhất THEO KHÁCH SẠN: (HotelId, Code) và (HotelId, Name), chỉ mục thường không lọc Status (DDL; R-03-01-5/6, A-60). Khai ở `indexes` (không `unique: true` ở trường)
+  # để EF / script SQL sinh ĐÚNG cặp cột; kiểm trùng + lỗi dưới đúng ô đi qua DuplicateValidator trên repository có phạm vi khách sạn.
+  indexes:
+    - { name: UX_PartnerGroup_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_PartnerGroup_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # KHÔNG khai `exclude`: module CÓ Xuất + Nhập Excel + ô chọn dòng + hàng loạt (dev chốt 2026-11-23, prep-prompt mục 2 — trái UI-03-01-3) ⇒ không cần `reason`.
+  listStandard:
+    pageSize: { default: 50, max: 100 }     # LS8 — R-03-01-20: mặc định 50 dòng, tối đa 100
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # Thao tác hàng loạt xử lý TỪNG dòng độc lập. Chỉ chọn trong trang hiện tại ⇒ trần lô = cỡ trang tối đa 100.
+  # BatchDelete: preset Delete (xoá THẬT; ConfirmIrreversible = ô "Tôi hiểu…" của lõi). Dòng còn tham chiếu (5 bảng, mọi trạng thái) bị loại TRƯỚC bởi `Validate` (IN_USE); dòng hợp lệ vẫn xoá.
+  # BatchActivate / BatchDeactivate: bật / tắt cờ `Status` BOOL từng dòng, quyền Edit như bản đơn (R67 / R53.A). Tầng 3 (tuỳ chỉnh) vì bộ đặt sẵn đòi `Status` enum. BatchDeactivate KHÔNG chặn, KHÔNG preflight (R-03-01-12).
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R53.G — = cỡ trang tối đa (R-03-01-20)
+    auditSummary: true              # R53.E — executor ghi MỘT dòng adm.Log tổng kết cho cả lô (DEVIATION D2: nguồn đòi từng dòng — A-67)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate
+        description: "Đặt Sử dụng hàng loạt (Status = true), không cần xác nhận"
+        atomic: false
+        irreversible: false
+        permission: Edit            # R67 / R53.A — như bản đơn (Edit); KHÔNG quyền riêng
+        mutation:
+          - { field: Status, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == true"
+      - name: Deactivate            # → BatchDeactivate
+        description: "Đặt Ngừng sử dụng hàng loạt (Status = false) — KHÔNG chặn, KHÔNG cảnh báo đếm tham chiếu (R-03-01-12); chỉ cần xác nhận thường ở giao diện"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Khách sạn (chọn MỘT, ô lọc select-api), Mã, Tên, Nhóm OTA (bool), Trạng thái; chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue).
+  # HotelId = ô lọc ĐỌC CHÉO: là tham số của lệnh tìm nhưng KHÔNG là điều kiện cột (dịch vụ xử lý riêng — module.yaml notes.crossHotelRead; [SearchIgnore] ở lệnh).
+  search:
+    filters:
+      - { field: HotelId }
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: IsOta }
+      - { field: Status }
+    defaultSort:
+      - { field: Id, direction: desc, order: 1 }    # R-03-01-20 (OQ-M03-010) — fallback Id DESC của lõi
+    sortableFields: [Id, Code, Name, IsOta, Status, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: PartnerGroup
+    dbSchema: dbo
+
+    # ─── EXPORT SPEC (prep-prompt; R47) ─────────────────────────────────────
+    # Cột: Mã · Tên · Nhóm OTA · Trạng thái · Ngày tạo · Ngày sửa (không STT, không "Người tạo" ⇒ không cột tra cứu, R47.K không áp) [AI-PROPOSED].
+    # `Status` và `IsOta` là bool THẬT ⇒ #bool(...) hợp lệ. Chỉ dùng khoá lõi 6.0.0 đọc được (R47.H): sheetName · fileName · columns[property/header/format].
+    export:
+      enabled: true
+      sheetName: "Danh sách nhóm đối tác"
+      fileName: "DanhSachNhomDoiTac"
+      columns:
+        - { property: Code,        header: "Mã" }
+        - { property: Name,        header: "Tên" }
+        - { property: IsOta,       header: "Nhóm OTA",   format: "#bool(Có,Không)" }
+        - { property: Status,      header: "Trạng thái", format: "#bool(Sử dụng,Ngừng sử dụng)" }
+        - { property: CreatedDate, header: "Ngày tạo",   format: "dd/MM/yyyy HH:mm" }
+        - { property: UpdatedDate, header: "Ngày sửa",   format: "dd/MM/yyyy HH:mm" }
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

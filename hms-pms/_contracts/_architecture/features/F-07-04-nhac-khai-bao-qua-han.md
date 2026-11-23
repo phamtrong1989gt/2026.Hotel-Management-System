@@ -4,7 +4,7 @@ name: Nhắc khai báo quá hạn
 module: StayDeclaration
 module_no: 7
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.6 §4, doc/modules/MOD-07_khai-bao-luu-tru/04_F04_nhac-khai-bao-qua-han.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/06_tich-hop.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F04.md, doc/modules/MOD-07_khai-bao-luu-tru/08_diem-mo.md, A-09, A-10, A-15, A-36, A-55, A-58, A-60, A-63, A-70, Q-05, Q-62, Q-63, BR-M07-001, BR-M07-003, BR-M07-004, BR-M07-006, BR-M07-007, BR-M07-012, BR-M07-015, BR-M07-020, BR-M07-041, BR-M07-042, BR-M07-043, BR-M07-044, BR-M07-045, BR-M07-046, BR-M07-064, BR-M07-070, BR-M07-071, BR-M07-094, BR-M07-095, BR-M07-099, CF-04, CF-12, CF-31, DC-01, DC-14, GATE-05, NA-05, NA-31, XF-13, XF-15, XF-33, D48, D49]
 tables:
@@ -16,7 +16,7 @@ tables:
   - sql-table/Room.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [EStayDeclarationStatus, EReservationRoomStatus]
-open: [OQ-M07-002, OQ-M07-007, OQ-M07-033, Q-64]
+open: [Q-05]
 ---
 
 # F-07-04 — Nhắc khai báo quá hạn
@@ -124,7 +124,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng không INSERT, UPDATE hay DELETE bảng nào và không ghi `adm.Log`. Kết quả hai kiểm đóng ngày trả cho MOD-11 (chủ cổng), MOD-11 ghi vào `NightAuditLog` ở F-11-02, không phải ở đây.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`list` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`); cột, bộ lọc, nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F04_nhac-khai-bao-qua-han`); thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai thứ khung chưa có tiền lệ sống, ghi "chưa kiểm": hai lưới trong một màn và dải thẻ đếm bấm được để lọc.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`list` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`); cột, bộ lọc, nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F04_nhac-khai-bao-qua-han`); thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai thứ khung chưa có tiền lệ sống, ghi "chưa kiểm": hai lưới trong một màn và dải thẻ đếm bấm được để lọc.
 
 **Màn và luồng.** M1 Nhắc khai báo quá hạn (`list`, chỉ đọc) đứng ở hàng tab của module (cùng F-07-01, F-07-02, F-07-03); trong màn có ô chuyển hai lưới "Hồ sơ cần nhắc" và "Phòng đang ở chưa có hồ sơ (N)". Bấm ô thẻ đếm → áp bộ lọc tương ứng vào lưới. Bấm `Mở Làm mới dữ liệu` (chỉ ở lưới phòng đang ở) → chuyển sang màn F-07-01 với khoảng ngày; `Mở danh sách khách` → F-07-01; `Mở xuất file` → F-07-02. **Màn xem (D11):** hồ sơ nhiều trường hơn lưới và được mở từ đường dẫn của kiểm đóng ngày (tiêu chí a, f), nhưng đã có hộp chi tiết chỉ đọc M2 của F-07-01 nên bấm đúp dòng hồ sơ mở lại hộp đó (UI-07-04-7), không dựng màn xem riêng.
 
@@ -150,7 +150,7 @@ Chức năng không INSERT, UPDATE hay DELETE bảng nào và không ghi `adm.Lo
   3  John O'Neil       Nước ngoài  15/11 02:10      303   Đã xuất     15/11 14:10       Còn 3 giờ 55 phút
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-64)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-07-04-1 | Hai lưới (hồ sơ cần nhắc, phòng đang ở chưa có hồ sơ) trong MỘT màn bằng ô chuyển segmented chỉ dựng đầu tab (tiền lệ `port-statistics`; chưa kiểm cho lưới thứ hai đứng sau ô chuyển); "thẻ" của SRS hiểu là một lưới con | Thẻ Phòng đang ở là hộp `dialog-xl` mở từ nút trên đầu trang (thêm một lớp); hoặc một lưới gộp có cột "Loại" (trộn hai tập có cột khác nhau) |
@@ -164,10 +164,10 @@ Chức năng không INSERT, UPDATE hay DELETE bảng nào và không ghi `adm.Lo
 | UI-07-04-9 | Dòng thiếu khách hiện họ tên "Chưa có khách" kèm giờ Check-in thực, pill Loại khách "Chưa có khách" và luôn có hạn (R-07-04-6) | Gộp dòng thiếu khách vào lưới phòng đang ở chưa có hồ sơ (sai: hai tập khác nhau, một đã có hồ sơ, một chưa) |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-64** (đợt 3 MOD-07); điểm khung chưa kiểm: UI-07-04-1 (hai lưới một màn), UI-07-04-2 (dải thẻ đếm bấm được), UI-07-04-5 (chip một lựa chọn mặc định).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 3 MOD-07); điểm khung chưa kiểm: UI-07-04-1 (hai lưới một màn), UI-07-04-2 (dải thẻ đếm bấm được), UI-07-04-5 (chip một lựa chọn mặc định).
 - **OQ-M07-002** (PC-3): hạn khai báo (23:00 cùng ngày hoặc 08:00 hôm sau cho khách Việt Nam, 12 giờ cho khách nước ngoài) và hạn của phần khai báo lại (tính từ thời điểm đổi hoặc khai báo lại) có đúng theo Luật Cư trú 2020 và Luật Xuất nhập cảnh 2014 không; đang dùng mặc định CF-04 của hợp đồng, chờ pháp chế xác nhận.
 - **OQ-M07-007** (PC-1, PC-2): khách tick Không có giấy tờ mà không có ngày sinh hoặc từ ngưỡng tuổi trở lên giữ Chưa đủ nhưng không tính quá hạn sau Check-out (R-07-04-11); ngưỡng tuổi và giấy tờ thay thế chờ pháp chế.
-- **OQ-M07-033** (liên quan Q-05, Q-62): số giấy tờ nguyên văn (D90) hiện ở lưới nhắc nhưng không có trong thông điệp, chi tiết của hai kiểm đóng ngày hay nhật ký; pháp chế có yêu cầu thời hạn hoặc cách xoá khác thì đổi.
+- **OQ-M07-033** (liên quan Q-05, A-81): số giấy tờ nguyên văn (D90) hiện ở lưới nhắc nhưng không có trong thông điệp, chi tiết của hai kiểm đóng ngày hay nhật ký; pháp chế có yêu cầu thời hạn hoặc cách xoá khác thì đổi.
 - Nhắc chỉ hiển thị trong ứng dụng (OQ-M07-011 đã đóng theo người điều phối): nếu sau này cần gửi nhắc quá hạn qua MOD-14 thì thêm MOD-07 làm bên phát sự kiện mới và MOD-14 đăng ký nhận; chưa làm ở giai đoạn 1.
 - Tên quyền `Declaration/Overdue` và tên mã lỗi `HOTEL_MISMATCH`, `RANGE_INVALID` là [AI đề xuất], chốt ở GĐ 6; mã vướng `KHAI_BAO_QUA_HAN`, `KHAI_BAO_THIEU_HO_SO`, `KIEM_TRA_LOI`, `QUA_THOI_GIAN` theo hợp đồng.
 - Số giây `GateCheckTimeoutSeconds` (CF-12), `GateRunTimeoutSeconds` (CF-31) đọc qua khung nhìn khách sạn (VW-07) của MOD-02; chưa có outbox / inbox của lõi (A-55) nhưng chức năng này không phát hay nhận sự kiện nên không bị chặn.

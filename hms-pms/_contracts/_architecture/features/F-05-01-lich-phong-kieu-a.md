@@ -4,7 +4,7 @@ name: Lịch phòng (kiểu A)
 module: RoomBoard
 module_no: 5
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.9 §4, doc/modules/MOD-05_so-do-phong/04_F01_lich-phong-kieu-a.md, doc/modules/MOD-05_so-do-phong/01_quy-tac-chung.md, doc/modules/MOD-05_so-do-phong/05_du-lieu.md, doc/modules/MOD-05_so-do-phong/06_tich-hop.md, doc/modules/MOD-05_so-do-phong/08_diem-mo.md, doc/modules/MOD-05_so-do-phong/07_nghiem-thu_F01.md, A-09, A-10, A-45, A-59, A-67, A-70, Q-64, OQ-M05-001, OQ-M05-003, OQ-M05-004, OQ-M05-015, OQ-M05-023, OQ-M05-031, OQ-M05-032, BR-M05-001, BR-M05-004, BR-M05-005, BR-M05-012, BR-M05-013, BR-M05-018, BR-M05-019, BR-M05-021, BR-M05-022, BR-M05-024, BR-M05-025, BR-M05-029, BR-M05-076, BR-M05-077, BR-M05-103, BR-M05-106, DC-01, DC-02, DC-14, VW-01, VW-02, VW-03, VW-04, VW-07, VW-09, GAP-34, INV-05, INV-15, SM-04]
 tables:
@@ -18,7 +18,7 @@ tables:
   - sql-table/Partner.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
 enums: [EHousekeepingStatus, ERoomBlockType, EZoneType, EReservationRoomStatus, ERentalType]
-open: [Q-64, OQ-M05-001, OQ-M05-003, OQ-M05-004, OQ-M05-015, OQ-M05-023, OQ-M05-031, OQ-M05-032]
+open: []
 ---
 
 # F-05-01 — Lịch phòng (kiểu A)
@@ -136,7 +136,7 @@ Chức năng chỉ đọc; các khung nhìn VW-01, VW-02, VW-03, VW-04, VW-07, V
 Không ghi bảng nào, không phát sự kiện, không ghi `adm.Log`. Không có bảng của đợt sau mà chức năng này đụng (MOD-05 không có bảng riêng, A-70).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: (a) nhãn, nút, ô lọc và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và quy tắc của SRS (`04_F01_lich-phong-kieu-a`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, ô đếm, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `list.md`, `confirm.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (nút, ô, nhãn, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn, nút, ô lọc và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và quy tắc của SRS (`04_F01_lich-phong-kieu-a`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, ô đếm, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `list.md`, `confirm.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (nút, ô, nhãn, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).
 
 **Khung FE chưa có kiểu lịch phòng, nhưng đã cài sẵn thư viện.** Đã đọc `fe-ui-catalog.yaml`, `ux/kinds` và `docs/ui-gap-report.md`: `screenKinds` và `blockKinds` không có lịch, lịch tài nguyên (hàng là phòng, cột là ngày, thanh trải nhiều ngày) hay lưới kéo chọn ô. Mục C2 "Calendar / Scheduler" của `ui-gap-report` ghi chưa có: thư viện `angular-calendar@0.32.2` (kèm `angular-draggable-droppable` và `angular-resizable-element`) đã cài và đã khai `CalendarModule.forRoot` ở cấu hình ứng dụng lõi, nhưng 0 tài liệu, 0 wrapper, 0 màn dùng; thư viện chỉ có chế độ xem tháng, tuần, ngày (sự kiện kéo và đổi cỡ được), KHÔNG có chế độ mỗi hàng một tài nguyên như phòng. Mục C1 "Kanban" ghi CDK DragDrop (`@angular/cdk` 22, gói `drag-drop` đã cài) sẵn để dựng nhưng chưa có mẫu. Trong `src/Core/FE/platform` và `modules` không tệp nào dùng `mwl-calendar`, `cdkDrag` hay `dragula`. `list` khai cột cố định lúc thiết kế và phân trang; `readonly-table` / `g-simple-table` là bảng chỉ xem, không chọn ô, không ô tuỳ biến tương tác (ngoại lệ phân trang và chọn dòng chỉ ở `analytics-dashboard`, không cho lưới nhiều thanh); `ct-date` chỉ chọn một ngày (date, month, year); `ct-tree-view` có kéo thả nhưng cho cây CRUD. `R-fe.19` ghi lô của `list` "KHÔNG drag-select" (D-03; phạm vi là lô chọn dòng của list, không phải lưới lịch, nhưng nghĩa là kéo chọn ô là việc chưa có tiền lệ). Vì vậy M1 dựng như một trang bespoke theo khuôn `analytics-dashboard` (cùng hướng với lưới ma trận ở F-04-01) cộng MỘT control lưới lịch phòng tự dựng bằng lưới CSS và sự kiện con trỏ (phần kéo có thể dựa CDK DragDrop): cần ngoại lệ có tên "lưới lịch tài nguyên theo ngày" và chưa kiểm qua gate; phương án thay thế ở UI-05-01-1 và UI-05-01-2. Mọi điểm "chưa kiểm" là chưa thử qua gate.
 
@@ -182,7 +182,7 @@ Không ghi bảng nào, không phát sự kiện, không ghi `adm.Log`. Không c
 | UI-05-01-10 | Không màn xem riêng (D11); tooltip tám mục và hộp sửa đơn của MOD-06 thay màn xem | Thêm hộp "Chi tiết phòng" như Bảng phòng: trùng F-05-02, ngoài SRS |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64), gồm mười điểm ở bảng trên, đặc biệt UI-05-01-1 và UI-05-01-2 (khung FE chưa có lưới lịch phòng và chưa có kéo chọn).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười điểm ở bảng trên, đặc biệt UI-05-01-1 và UI-05-01-2 (khung FE chưa có lưới lịch phòng và chưa có kéo chọn).
 - OQ-M05-001 (SRS, cơ chế thời gian thực): đang dùng tự nạp lại tối đa 30 giây khi màn hiển thị cộng nạp ngay sau thao tác; đẩy tức thời làm ở bản sau.
 - OQ-M05-003 (SRS, phần trăm công suất): bản cũ tính phần trăm phòng còn trống, báo cáo Occupancy của M18 tính khác; đang dùng Giữ chia Tổng nhân 100 (tỷ lệ phòng bị giữ).
 - OQ-M05-004 (SRS, trạng thái Đã đặt): đang dùng Đã đặt khi VW-02 báo phòng bị giữ ở đêm D (không chỉ ngày nhận bằng D như bản cũ).

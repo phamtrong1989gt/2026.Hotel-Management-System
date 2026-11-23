@@ -1,0 +1,171 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Hotel module                                 (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Hotel (root, IAggregateRoot, IHotelRoot)  — single-entity, KHÔNG con, KHÔNG HotelId (R-02-01-48, A-10) ⇒ KHÔNG IHotelScoped; IHotelRoot = marker H1b cho K77 (A-86)
+## (ghi) TaxAndServiceCharge     — external, IHotelScoped: K77 sao ba mức thuế phí mặc định; hai ô chọn mức mặc định đọc các dòng Percentage đang Sử dụng
+## (ghi) Warehouse               — external, IHotelScoped: K77 tạo Kho chính KHO_CHINH
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Hotel (Khách sạn) — entity gốc DUY NHẤT `Hotel`
+## Nguồn: _architecture/sql-table/Hotel.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-02-01 R-02-01-1…53
+## TaxAndServiceCharge + Warehouse KHÔNG khai ở đây (bảng ngoài, chỉ model + repository — xem module.yaml relatedTables).
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: Hotel
+  # IHotelRoot { int Id } (Domain/HotelScope — marker H1b, A-86 ◐; CHỈ entity Hotel, gate canh): K77 dùng ICrossHotelWriteRepository<T>.AddForNewHotelAsync(hotel, …) để ghi TaxAndServiceCharge / Warehouse cho khách sạn VỪA TẠO.
+  implements: IAggregateRoot, IHotelRoot
+  fields:
+    # Id PHẢI do CSDL cấp (IDENTITY / ValueGeneratedOnAdd — gate H1b kiểm trên mô hình EF) và KHÔNG có trong CreateHotelCommand / EditHotelCommand (H1 chỉ ghi nhận khách sạn có Id TẠM trước khi lưu).
+    - { name: Id, type: int, key: true }
+
+    # ── Định danh (R-02-01-1…5) ──
+    # Code = mã adm.Department; SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) nhưng đổi Code là nối sang đơn vị khác ⇒ kiểm lại + cập nhật DepartmentMappingId + cảnh báo M4 (R-02-01-5).
+    # Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm và lưu (DDL CK_Hotel_Code); duy nhất vĩnh viễn không phân biệt hoa thường kể cả Ngừng sử dụng (UX_Hotel_Code, A-60).
+    # KHÔNG khai `pattern`: nguồn không nêu tập ký tự (mã do SSO cấp cho đơn vị, R-02-01-4).
+    - { name: Code, type: string, required: true, unique: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-01-1/3/4/5, BR-M02-005/007/008, A-56/57/83
+    # DepartmentMappingId = adm.Department.Id của đơn vị mang mã Code — MÁY CHỦ tự điền khi thêm / đổi Code; KHÔNG có trong lệnh (R-02-01-4).
+    # UX_Hotel_DepartmentMappingId (mỗi đơn vị gắn đúng MỘT khách sạn) khai ở `indexes` dưới; KHÔNG `unique: true` ở trường vì không có thuộc tính lệnh để DuplicateValidator đọc.
+    - { name: DepartmentMappingId, type: int, serverComputed: true }   # R-02-01-4, A-83 (thay A-57 mục 1); IHotelResolver đọc cột này (R-02-01-6)
+    - { name: Name, type: string, required: true, unique: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-01-2/3, BR-M02-006/007/008; điền sẵn từ tên đơn vị ở giao diện, sửa được
+    - { name: TaxCode, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-01-7 — cảnh báo mềm khi không đủ 10 / 13 chữ số (KHÔNG chặn), BR-M02-022
+
+    # ── Liên hệ và pháp lý (R-02-01-8) — không bắt buộc ──
+    # Email / Phone sai dạng ⇒ cảnh báo mềm (M4), KHÔNG chặn ⇒ KHÔNG `pattern` ở đây (pattern = lỗi cứng).
+    - { name: Address, type: "string?", maxLength: 1000, sqlType: "nvarchar(1000)" }
+    - { name: Phone, type: "string?", maxLength: 20, sqlType: "nvarchar(20)" }
+    - { name: Email, type: "string?", maxLength: 100, sqlType: "nvarchar(100)" }
+    - { name: Fax, type: "string?", maxLength: 100, sqlType: "nvarchar(100)" }
+    - { name: CompanyName, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
+    - { name: CompanyReportTitle1, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
+    - { name: CompanyReportTitle2, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
+    # Logo lưu ĐƯỜNG DẪN tệp (≤ 200); tải lên bằng File API (R-02-01-9, OQ-M02-009 mở, UI-02-01-8). Dung lượng tối đa do kiến trúc triển khai chọn.
+    - { name: Logo, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
+
+    # ── Giờ chuẩn + phút ân hạn (R-02-01-10…12) ──
+    # varchar(10) ở DDL nhưng chỉ nhận HH:mm (5 ký tự) ⇒ maxLength 5 (≤ cột — R78); KHÔNG mặc định; mọi giờ theo giờ Việt Nam UTC+7.
+    - { name: SettingCheckInTime, type: string, required: true, maxLength: 5, sqlType: "varchar(10)", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", patternMessage: "Giờ phải có dạng HH:mm từ 00:00 đến 23:59" }   # R-02-01-10, BR-M02-017/020; DDL CK_Hotel_CheckInTime
+    - { name: SettingCheckOutTime, type: string, required: true, maxLength: 5, sqlType: "varchar(10)", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", patternMessage: "Giờ phải có dạng HH:mm từ 00:00 đến 23:59" }   # R-02-01-10; DDL CK_Hotel_CheckOutTime
+    - { name: MinutesBlock, type: int, required: true, default: 10, range: [0, 60] }   # R-02-01-12 "Phút ân hạn phải từ 0 đến 60"; DDL DF_Hotel_MinutesBlock + CK_Hotel_MinutesBlock
+
+    # ── MƯỜI BA tham số vận hành — ĐÚNG THỨ TỰ SRS (UI-02-01-5, AC-M02-158/162/165) (R-02-01-13…22) ──
+    # KHÔNG tham số nào bắt buộc nhập. Miền giá trị do MÁY CHỦ kiểm (DDL không có CHECK khoảng, OQ-M02-027). Sáu cột `NOT NULL DEFAULT` (MaxRoomsPerReservation, BatchChunkSize,
+    # GateCheckTimeoutSeconds, GuestImportFileRetentionHours, CleaningBufferMinutes, ResetHousekeepingOnDayClose): ô để TRỐNG ⇒ máy chủ lưu GIÁ TRỊ MẶC ĐỊNH, KHÔNG báo bắt buộc (R-02-01-13)
+    # ⇒ thuộc tính tương ứng của lệnh Thêm / Sửa là NULLABLE (`int?` / `bool?`) dù cột thực thể NOT NULL — mặc định áp ở dịch vụ, KHÔNG ở khai báo thuộc tính lệnh.
+    - { name: MaxRoomsPerReservation, type: int, default: 100, range: [1, 500] }          # CF-10, R-02-01-14
+    - { name: BatchChunkSize, type: int, default: 50, range: [10, 100] }                  # CF-11, R-02-01-14
+    - { name: GateCheckTimeoutSeconds, type: int, default: 15, range: [5, 120] }          # CF-12, R-02-01-14 (giây)
+    - { name: GuestImportFileRetentionHours, type: int, default: 24, range: [1, 72] }     # CF-15, R-02-01-14 (giờ)
+    - { name: OverbookingLimit, type: "int?", range: [0, 9999] }                          # CF-16, R-02-01-15: trống = KHÔNG giới hạn (mặc định), 0 = không cho đặt vượt tồn
+    - { name: CleaningBufferMinutes, type: int, default: 0, range: [0, 240] }             # CF-17, R-02-01-14 (phút)
+    - { name: ResetHousekeepingOnDayClose, type: bool, default: true }                    # CF-27, R-02-01-16: mặc định BẬT khi thêm; MOD-02 chỉ lưu + công bố, KHÔNG ghi Room.HousekeepingStatus
+    - { name: CompensationRequiresComplaint, type: "bool?", default: false }              # CF-29, R-02-01-17: trống đọc là Tắt
+    - { name: ReopenDayWithinHours, type: "int?", default: 0, range: [0, 8760] }          # CF-30, R-02-01-18: 0 = không cho Mở lại ngày; xoá trắng ô = KHÔNG giới hạn thời gian (⇒ giữ NULL, KHÔNG đổi về mặc định)
+    - { name: GateRunTimeoutSeconds, type: "int?", default: 60, range: [5, 295] }         # CF-31, R-02-01-19: KHÔNG nhỏ hơn GateCheckTimeoutSeconds (so theo giá trị HIỆU LỰC: trống tính 60 / 15) — kiểm chéo trường ở dịch vụ
+    - { name: DataScanMaxDays, type: "int?", default: 31, range: [1, 366] }               # CF-32, R-02-01-20 (ngày, tính cả hai đầu); trống đọc là 31
+    - { name: CheckInUndoWithinMinutes, type: "int?", default: 15, range: [1, 1440] }     # CF-48, R-02-01-21 (không nhận 0); trống đọc là 15
+    - { name: BookingTerms, type: "string?", maxLength: 2000, sqlType: "nvarchar(2000)" } # CF-49, R-02-01-22: tính cả xuống dòng; ô chỉ có khoảng trắng / xuống dòng ⇒ lưu TRỐNG; giữ nguyên xuống dòng
+
+    # ReservationRetentionYears (CF-28): CÓ ở Hotel + công bố qua VW-07, CHƯA có ô nhập ở giao diện (chờ pháp chế, OQ-M02-035) — lệnh Thêm / Sửa NHẬN cột này qua API (R-02-01-23).
+    - { name: ReservationRetentionYears, type: "int?", default: 10, range: [1, 50] }     # R-02-01-23 "Thời hạn lưu đơn phải từ 1 đến 50 năm"; trống đọc là 10
+
+    # ── Kết nối kênh bán — CHỈ action ChannelSync được ghi (R-02-01-40…43) ──
+    # serverComputed ⇒ KHÔNG có trong lệnh Thêm / Sửa (máy chủ BỎ QUA giá trị gửi thẳng — R-02-01-40). Lệnh của action ChannelSync khai ở api.yaml commandVariants.
+    - { name: ChannelSyncEnabled, type: "bool?", default: false, serverComputed: true }   # CF-33; trống đọc là Tắt
+    - { name: ChannelSyncChangedAt, type: "DateTime?", serverComputed: true, sqlType: "datetime2" }   # giờ Việt Nam của lần đổi ChannelSyncEnabled gần nhất (R-02-01-42)
+
+    # ── Mức thuế phí mặc định (R-02-01-45…47) ──
+    # Khi THÊM: máy chủ đặt DefaultServiceCharge = 5 và DefaultTaxRate = 10 trong K77 (R-02-01-31) ⇒ KHÔNG nhận từ lệnh Thêm (xem api.yaml commands). Khi SỬA: chọn trong các Percentage đang Sử dụng
+    # của TaxAndServiceCharge CÙNG khách sạn theo đúng Type (R-02-01-45); ngoài danh sách ⇒ "Chọn mức đang Sử dụng của khách sạn này". DefaultTaxRate chỉ nhận 0 / 5 / 8 / 10 (R-02-01-46) — `range` chỉ chặn cận,
+    # máy chủ kiểm tập {0,5,8,10} (DDL CK_Hotel_DefaultTaxRate).
+    - { name: DefaultServiceCharge, type: "decimal?", sqlType: "decimal(5,3)", range: [0, 100] }   # CF-42; DDL CK_Hotel_DefaultServiceCharge
+    - { name: DefaultTaxRate, type: "decimal?", sqlType: "decimal(5,3)", range: [0, 10] }          # CF-42, D92, BR-M02-163; "Thuế suất chỉ nhận 0, 5, 8 hoặc 10"
+
+    # ── Trạng thái (R-02-01-35, 36, 38, 39) ──
+    # Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời ⇒ KHÔNG stateMachine. KHÔNG xoá khách sạn (R-02-01-36).
+    # LỆNH SỬA: `Status` là `bool?` + [Required] + guard `is null` (KHÔNG `required bool`, KHÔNG mặc định `= true` — host dùng Newtonsoft: client bỏ trường sẽ lặng lẽ BẬT LẠI khách sạn đang Ngừng sử dụng).
+    # LỆNH THÊM: KHÔNG nhận Status — máy chủ đặt true (R-02-01-30, 35).
+    - { name: Status, type: bool, default: true }
+
+    # ── Trường CHỈ-Ở-LỆNH (commandOnly) — KHÔNG map cột DB, KHÔNG lưu ở Hotel, KHÔNG vào DTO đọc ──
+    # InitialBusinessDate: ngày hệ thống bắt đầu, CHỈ khi THÊM; chuyển cho MOD-11 qua EV-18 (R-02-01-27/28/33). Bắt buộc; máy chủ lấy phần ngày theo UTC+7 trước khi so (R-02-01-28).
+    - { name: InitialBusinessDate, type: DateTime, required: true, commandOnly: true }
+    # ConfirmWarnings: cờ xác nhận CẢNH BÁO MỀM của lần lưu (MST / email / điện thoại / ngày lùi > 31 ngày / đổi Code) — mặc định false; chưa xác nhận ⇒ máy chủ TỪ CHỐI kèm danh sách cảnh báo (R-02-01-53) [AI-PROPOSED: tên].
+    - { name: ConfirmWarnings, type: bool, default: false, commandOnly: true }
+    # ConfirmDeactivate: cờ xác nhận NGỪNG SỬ DỤNG khi còn bản ghi tham chiếu (M5) — mặc định false; CHỈ lệnh Sửa (R-02-01-37, 53) [AI-PROPOSED: tách khỏi ConfirmWarnings vì M4 và M5 là hai hộp khác nhau].
+    - { name: ConfirmDeactivate, type: bool, default: false, commandOnly: true }
+    # ChannelSyncReason: lý do bật / tắt kết nối kênh bán, 1–500 ký tự sau khi bỏ khoảng trắng — CHỈ lệnh của action ChannelSync (R-02-01-41).
+    - { name: ChannelSyncReason, type: string, maxLength: 500, commandOnly: true }
+
+    # ── Audit fields (R-02-01-49, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # Enums: không có — Status là bit thật; ETaxServiceChargeType thuộc TaxAndServiceCharge (bảng ngoài, enum khai inline ở TaxAndServiceCharge.cs khi /developer tạo model — R64)
+  enums: []
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  # UX_Hotel_Code / UX_Hotel_Name sinh từ `unique: true`. UX_Hotel_DepartmentMappingId khai tường minh (trường serverComputed không đi qua DuplicateValidator).
+  indexes:
+    - { name: UX_Hotel_DepartmentMappingId, pattern: uniqueIndex, columns: [DepartmentMappingId], unique: true }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # Xuất Excel: CÓ (R83 LS1; xuất toàn bộ khớp bộ lọc + tìm, và "Xuất đã chọn" theo Id) — dev chốt 2026-11-22 (prep-prompt; đảo UI-02-01-3 của bản duyệt 2026-11-21).
+  # Nhập Excel: TẮT CÓ CHỦ Ý (dev chốt 2026-11-22): tạo khách sạn là giao dịch K77 (Hotel + ba mức thuế phí + Kho chính + EV-18, R-02-01-30), nhập Excel không thay được.
+  # KHÔNG endpoint Delete / BatchDelete (R-02-01-36) và KHÔNG bật-tắt hàng loạt (Ngừng sử dụng cần xác nhận riêng cho TỪNG khách sạn — R-02-01-37, 38) ⇒ không `batchActions`.
+  listStandard:
+    exclude: [import]
+    reason: "Tạo khách sạn là giao dịch K77 (Hotel + 3 mức thuế phí + Kho chính + EV-18, R-02-01-30); nhập Excel không thay được - dev chốt 2026-11-22"
+    pageSize: { default: 50, max: 100 }     # LS8 — R-02-01-51: mặc định 50 dòng, tối đa 100
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Mã số thuế, Điện thoại, Email (UI-02-01-2; đúng năm cột mà "ô tìm nhanh" của SRS quét — R-02-01-51); Địa chỉ KHÔNG tìm; KHÔNG ô tìm nhanh riêng (luật L4).
+  # Chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue).
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: TaxCode, mode: contains }
+      - { field: Phone, mode: contains }
+      - { field: Email, mode: contains }
+      - { field: Status }
+    defaultSort:
+      - { field: Code, direction: asc, order: 1 }    # R-02-01-51 (mặc định của SRS cho các danh sách còn lại, OQ-M02-022 mở — chung cả module)
+    sortableFields: [Code, Name, TaxCode, Address, Phone, Email, Status, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: Hotel
+    dbSchema: dbo
+
+    # ─── EXPORT SPEC (R47) ──────────────────────────────────────────────────
+    # Cột = các cột lưới M1 + Ngày tạo / Ngày sửa (hai cột ẩn mặc định của lưới) [AI-PROPOSED: nguồn F-02-01 không nêu cột xuất — UI-02-01-3 bản duyệt cũ "không Xuất"; không đưa tham số vận hành / công ty / logo].
+    # Không STT, không "Người tạo" ⇒ không cột tra cứu ⇒ không cần IExportRowsEnricher (R47.K không áp). `Status` là bool THẬT ⇒ #bool(...) hợp lệ (R47.B.1).
+    # Chỉ khoá lõi 6.0.0 đọc được (R47.H): sheetName · fileName · columns[property/header/format]. export.json / export.xlsx ở {app_api}/Export/Hotel/ (thư mục theo TÊN CONTROLLER `Hotel`, khớp tên entity).
+    export:
+      enabled: true
+      sheetName: "Danh sách khách sạn"
+      fileName: "DanhSachKhachSan"
+      columns:
+        - { property: Code,        header: "Mã" }
+        - { property: Name,        header: "Tên" }
+        - { property: TaxCode,     header: "Mã số thuế" }
+        - { property: Address,     header: "Địa chỉ" }
+        - { property: Phone,       header: "Điện thoại" }
+        - { property: Email,       header: "Email" }
+        - { property: Status,      header: "Trạng thái", format: "#bool(Sử dụng,Ngừng sử dụng)" }
+        - { property: CreatedDate, header: "Ngày tạo",   format: "dd/MM/yyyy HH:mm" }
+        - { property: UpdatedDate, header: "Ngày sửa",   format: "dd/MM/yyyy HH:mm" }
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity). TaxAndServiceCharge / Warehouse là bảng NGOÀI (doc-ghi), không thuộc aggregate Hotel.
+# ═════════════════════════════════════════════════════════════════════════════

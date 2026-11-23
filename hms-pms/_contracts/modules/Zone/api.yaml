@@ -1,0 +1,180 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Zone module                                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Zone (root)                             — single-entity, không con; controller = Zone; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/Zone/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — Zone
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual + hàng chip + 3 hộp xác nhận (M3 xoá, M4 ngừng sử dụng, M6 ngừng sử dụng hàng loạt)
+## + hộp Nhập Excel của LÕI (M5) + hộp xoá hàng loạt / kết quả của LÕI.
+## Bộ list chuẩn ĐẦY ĐỦ (dev chốt 2026-11-22): CÓ Export · ImportTemplate · Import · BatchDelete · BatchActivate · BatchDeactivate. KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83).
+## Số action = 14 (≤ 15, R35). KHÔNG action «Ngừng sử dụng các phòng của khu vực» (dev chốt 2026-11-22 — làm ở phần 2 cùng module Phòng #11).
+
+baseRoute: api/main/Zone
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "ZoneSearchPagedCommand"
+    response: List<ZoneDTO>
+    note: "Chỉ khu vực của khách sạn đang làm việc (R-02-02-1). Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Code tăng dần (R-02-02-18). Tìm ở tiêu đề cột Mã / Tên / Loại (chọn nhiều) / Trạng thái."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "ZoneCountCommand"            # kế thừa ZoneSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "ZoneDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-02-02 luồng Sửa bước 1); bản ghi khách sạn khác ⇒ từ chối, không trả dữ liệu (R-02-02-1, HOTEL_MISMATCH)."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateZoneCommand
+    response: "ZoneDTO"
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (R-02-02-2/3); Type kiểm miền 0..3 bằng Enum.IsDefined, mặc định Other (R-02-02-7); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-02-02-6). HotelId = khách sạn của vai trò (KHÔNG có trong lệnh). Ghi nhật ký cùng giao dịch (R-02-02-17). Cảnh báo mềm Type = Other là bước của giao diện (R-02-02-8). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditZoneCommand
+    response: "ZoneDTO"
+    note: |
+      Kiểm như Create, loại trừ chính bản ghi; Code sửa được; HotelId KHÔNG đổi (R-02-02-1). Thứ tự [AI-PROPOSED]: NOT_FOUND → định dạng → miền Type → trùng →
+      (Type ĐỔI sang khác Hotel khi còn Room mọi trạng thái ⇒ ZONE_HAS_ROOMS "Khu vực đang có phòng, không thể đổi sang loại khác Hotel", field Type — R-02-02-10) →
+      (Status true → false khi còn Floor / Room đang Sử dụng ⇒ CHILD_ACTIVE, nêu số tầng + số phòng, field Status — R-02-02-11).
+      Cảnh báo ngừng sử dụng khi chỉ còn tham chiếu đã ngừng (R-02-02-13) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Lệnh Sửa KHÔNG có giá trị mặc định cho Status / Type.
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "ZoneDTO"
+    note: "Đếm Floor.ZoneId + Room.ZoneId (mọi trạng thái, DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-02-14). Không cascade, không xoá mềm."
+
+  # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận), M4 (đổi Status bật→tắt, R-02-02-13) và g-note CHILD_ACTIVE của M2 (R-02-02-11).
+  # Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Index hay Edit].
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<ZoneReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với Status bật→tắt (M2→M4 hoặc g-note CHILD_ACTIVE).
+      **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-02-02-11, R-02-02-13, R-02-02-14; máy chủ Delete / Edit vẫn tự đếm lại.
+      **Performance:** hai COUNT (Floor, Room) theo ZoneId (IX_Floor_ZoneId, IX_Room_ZoneId).
+      **Edge cases:** chỉ trong khách sạn của vai trò (repository có phạm vi); trả bảng có tổng > 0 kèm số đang Sử dụng (ActiveCount); chưa có bảng Floor / Room ở CSDL ⇒ model/repository do module tạo (B2), bảng do module Tầng / Phòng.
+      **Lỗi (hàm THEO ID — A-84 §3, [điều phối 2026-11-22]):** đếm chỉ chạy SAU khi khu vực được nạp qua repository có phạm vi (ExistsAsync): Id của khách sạn KHÁC ⇒ 403 (HotelAccessDeniedException, HOTEL_MISMATCH — R-02-02-1), không đếm; Id không còn ⇒ danh sách rỗng.
+      **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu tầng / phòng; không dò được số đếm của khách sạn khác.
+
+  # Đếm tham chiếu THEO LÔ cho M6: các dòng ĐANG Sử dụng trong số đã chọn; trả mỗi dòng có số tham chiếu > 0. POST vì danh sách Id dài (như Export chế độ SelectedIds).
+  # [AI-PROPOSED] — prep-prompt nêu hành vi (tổng + số từng dòng), không nêu hàm; quyền Index (đọc nông) [NEEDS CONFIRMATION: Index hay Edit].
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest                 # PTCore.Domain.Core — NON-generic; chỉ dùng SelectedIds (không DryRun / ConfirmIrreversible)
+    response: "List<ZoneBatchReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm `Đặt Ngừng sử dụng` ở menu hàng loạt, TRƯỚC khi gọi BatchDeactivate: danh sách trả về KHÔNG rỗng ⇒ hiện MỘT hộp M6 nêu tổng + số từng dòng; rỗng ⇒ gọi thẳng BatchDeactivate.
+      **Why exist:** hộp chung cần số của từng dòng; gọi CountReferences/{id} N lần (≤ 100) là N cuộc gọi.
+      **Performance:** hai COUNT ... GROUP BY ZoneId (Floor, Room); chỉ xét dòng Status = true; quá maxBatchSize (100) ⇒ từ chối như hàm lô khác.
+      **Edge cases:** M6 tính MỌI dòng trong danh sách vào tổng, KỂ CẢ dòng ActiveCount > 0; dòng đó nêu «sẽ bị chặn» ở chính dòng, và BatchDeactivate vẫn chặn CHILD_ACTIVE ở bảng kết quả hàng loạt dù đã xác nhận [điều phối 2026-11-22; thống nhất RoomType #10 / ServiceType #13].
+      **Lỗi (hàm THEO ID — A-84 §3, [điều phối 2026-11-22]):** đếm chỉ chạy SAU khi các dòng được nạp qua repository có phạm vi (GetByIdsAsync): SelectedIds có BẤT KỲ Id của khách sạn KHÁC ⇒ 403 cả lô (HotelAccessDeniedException, HOTEL_MISMATCH — R-02-02-1), không trả một phần, không đếm; Id không còn ⇒ bỏ qua.
+      **Security:** chỉ số đếm theo dòng, trong khách sạn của vai trò; Id khách sạn khác bị từ chối trước khi đếm.
+
+  # ─── THAO TÁC HÀNG LOẠT — quyền theo hành động đơn ─────────────────────────
+  # ICrudServiceSplit đã khai BatchDeleteAsync ⇒ service LUÔN cài; endpoint sinh khi khai dưới đây. BatchActivate / BatchDeactivate = batch EXTRAS (I{X}Service tự khai).
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
+    response: BatchActionResult
+    note: |
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). `Validate` (R53.R) đếm Floor.ZoneId + Room.ZoneId mỗi bảng MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE
+      "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn (hoặc khách sạn khác) ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng) — R-02-02-14.
+      Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D2.
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng còn tầng / phòng đang Sử dụng ⇒ CHILD_ACTIVE (nêu số tầng + số phòng; các dòng khác vẫn xử lý — R-02-02-11, Validate gom MỘT truy vấn mỗi bảng). Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này."
+
+  # ─── EXPORT (v5.0.0) — block `export` ở model.yaml root.backend ───────────
+  # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp) | SelectedIds ("Xuất đã chọn").
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index
+    body: ExportRequest<ZoneSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/Zone/export.json (v5.0.0 action-based): Mã · Tên · Loại · Trạng thái · Ngày tạo · Ngày sửa; chỉ khách sạn của vai trò
+
+  # ─── IMPORT Excel (khung lõi CatalogImportBase — A1-31) ────────────────────
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit                   # R67 — Import / ImportTemplate ⇒ Edit; prompt 08 liệt kê `Import` nhưng khung KHÔNG có quyền Import riêng (DEVIATION D4)
+    response: file/xlsx                # ImportResultHelper.Template(excel, import) — mẫu bốn cột Mã · Tên · Loại · Trạng thái, sinh từ ImportSpec
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit                   # nhập = thêm dòng (qua IZoneService.Create — cùng guard, cùng phạm vi khách sạn)
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: |
+      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới — không cập nhật bản ghi có sẵn). Mỗi dòng áp R-02-02-2…7, trùng Code / Name với CSDL
+      CỦA KHÁCH SẠN vai trò VÀ giữa các dòng trong tệp (BuildImportSpec(dryRun) → WithDuplicateCheck trên IZoneRepository có phạm vi, R85). Loại trống = Khác (DefaultValue "3"); Trạng thái trống = true (DefaultValue "1").
+      HotelId KHÔNG có trong tệp — máy chủ gán từ vai trò (đi qua H1; bước BE phải có test). Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu"; lỗi dòng ⇒ theo câu của luật vi phạm.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# Tập suy ra từ model.yaml (R56): CreateZoneCommand = [Code, Name, Type, Status]; EditZoneCommand = [Id, Code, Name, Type, Status]
+# (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai). Không có trường commandOnly (không luật xác nhận phụ) ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# ═════════════════════════════════════════════════════════════════════════════
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# ZoneDTO mặc định luôn có. KHÔNG MinZoneDTO / categoryData sqlCache (entity theo khách sạn — A-84 mục 4).
+dtoVariants:
+  ZoneReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một khu vực (Floor, Room; tổng + số đang Sử dụng) — cho M3 / M4 và g-note CHILD_ACTIVE"
+    fields: [TableName, Count, ActiveCount]
+  ZoneBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số tham chiếu > 0; kèm số đang Sử dụng) — cho M6 ngừng sử dụng hàng loạt"
+    fields: [Id, Code, Name, Count, ActiveCount]

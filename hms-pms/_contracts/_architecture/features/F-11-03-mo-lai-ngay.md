@@ -4,7 +4,7 @@ name: Mở lại ngày
 module: NightAudit
 module_no: 11
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.4 §3 K24, doc/modules/MOD-11_dong-ngay/04_F03_mo-lai-ngay.md, doc/modules/MOD-11_dong-ngay/01_quy-tac-chung.md, doc/modules/MOD-11_dong-ngay/05_du-lieu.md, doc/modules/MOD-11_dong-ngay/06_tich-hop.md, doc/modules/MOD-11_dong-ngay/07_nghiem-thu_F03.md, A-09, A-10, A-25, A-26, A-55, A-59, A-67, A-68, Q-60, Q-61, DC-08, GATE-06, TX-08, EV-11, CF-30, OQ-M11-002, OQ-M11-031]
 tables:
@@ -13,7 +13,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [ENightAuditAction, EProcessLogAction]
-open: [OQ-M11-002, OQ-M11-031, Q-61]
+open: []
 ---
 
 # F-11-03 — Mở lại ngày
@@ -137,7 +137,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 `NightAuditAvailability` KHÔNG đổi (Mở lại ngày không thêm, sửa hay xoá dòng nào, BR-M11-064) nên không khai ở `tables:`. Bảng của các module khác đã có ở `sql-table/` (A-70, A-72, A-74) nhưng không khai thêm vì MOD-11 không đọc trực tiếp (chỉ chạy kiểm do module sở hữu dữ liệu đăng ký): giao dịch, phiếu thu công nợ (MOD-08, F-08-09); phòng-đơn và `StatusDateSystem`, `RoomMoveHistory` (MOD-06); biến động kho ở mọi kho (MOD-12, F-12-05); ca làm việc và dòng mốc đóng ngày của MOD-10 (bảng `Shift*`, `ShiftDayCut`; F-10-07 R-10-07-33); hoá đơn điện tử (MOD-09, F-09-02). Sự kiện EV-11 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `confirm.md`, `ux-global.md`); ô, cột, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F03_mo-lai-ngay`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn Mở lại ngày; SRS ghi mọi nút là đề xuất của SRS mới), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "màn kiểm điều kiện trước khi thực hiện": M1 mượn khuôn `analytics-dashboard` (dải trạng thái, bảng chỉ xem có phân trang), chưa kiểm template nào khớp hoàn toàn (D4); M2 dùng hộp `confirmWithNote` của lõi, có giới hạn đã đọc ở `confirm.md` (nhãn ô và nút phụ viết cứng).
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `confirm.md`, `ux-global.md`); ô, cột, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F03_mo-lai-ngay`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn Mở lại ngày; SRS ghi mọi nút là đề xuất của SRS mới), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "màn kiểm điều kiện trước khi thực hiện": M1 mượn khuôn `analytics-dashboard` (dải trạng thái, bảng chỉ xem có phân trang), chưa kiểm template nào khớp hoàn toàn (D4); M2 dùng hộp `confirmWithNote` của lõi, có giới hạn đã đọc ở `confirm.md` (nhãn ô và nút phụ viết cứng).
 
 **Màn và luồng.** M1 Màn Mở lại ngày (trang, `analytics-dashboard` mượn khuôn, tự chạy xem trước khi mở) → bấm **Mở lại ngày** (chỉ khi đủ điều kiện) → M2 Hộp cảnh báo trách nhiệm (`confirmWithNote`, `dialog-md`) → Xác nhận thành công thì đóng hộp, toast, M1 tải lại (nút khoá vì dòng mới nhất là Reopen); thất bại thì M3. Lối phụ: liên kết Xem đầy đủ của từng kiểm, liên kết mở chỗ sửa của module đăng ký kiểm, liên kết sang Nhật ký đóng ngày (F-11-04) và sang cấu hình khách sạn (F-02-01) khi CF-30 bằng 0 (theo quyền). Không có màn xem riêng: M1 đã là màn xem (D11).
 
@@ -177,11 +177,11 @@ Trạng thái: lần đầu `g-skeleton` kèm "Đang kiểm tra điều kiện m
 | UI-11-03-8 | Không có Xuất / Nhập Excel và không có nút Lịch sử (điểm chung C3); nhật ký thao tác xem ở F-11-04 | Thêm `Xuất Excel` bảng Vướng: ngoài SRS, cần endpoint `Export` |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-61); chưa có nhãn `[dev duyệt …]`.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M11-002 (SRS) — `Date` của dòng Reopen là ngày được mở lại (ngày hệ thống sau khi lùi, bằng `Date` của dòng Close bị mở lại), khớp EV-11 (R-11-03-24); phương án khác của SRS là ngày hệ thống ngay trước khi lùi. Đang theo mặc định của SRS và `NightAuditLog.sql` (chỉ CHECK giờ 00:00:00, không chặn phương án nào).
 - OQ-M11-031 (SRS) — CF-30 mặc định 0 giờ (D93): Mở lại ngày mặc định không dùng được, màn báo "Không cho mở lại" và nêu cách bật; dev giữ mặc định 0 hay đặt số giờ khác khi tạo khách sạn (F-02-01, `Hotel.ReopenDayWithinHours` DEFAULT 0 đã có ở `sql-table/Hotel.sql`). Mọi điều kiện nghiệm thu dùng Mở lại ngày của SRS đặt rõ CF-30 lớn hơn 0.
-- Ngoài `open:` nhưng ghi để theo dõi, không đổi quy tắc của chức năng này: OQ-M11-006 (cột người thực hiện của `NightAuditLog` là `UserId`, lệch A-59, Q-60 điểm 15); OQ-M11-030 (hợp đồng chưa nêu độ dài `RequestId`, `CommandRequest.RequestId` hiện `varchar(64)`); OQ-M11-027 (dòng "Core" ở `06_tich-hop` ghi nhật ký của lõi trong cùng TX-08 cho cả Đóng ngày và Mở lại ngày, chờ lõi xác nhận cách cam kết, CO-7; nếu lõi từ chối ghi thì Mở lại ngày rollback và KHÔNG phát EV-23).
+- Ngoài `open:` nhưng ghi để theo dõi, không đổi quy tắc của chức năng này: OQ-M11-006 (cột người thực hiện của `NightAuditLog` là `UserId`, lệch A-59, A-81 điểm 15); OQ-M11-030 (hợp đồng chưa nêu độ dài `RequestId`, `CommandRequest.RequestId` hiện `varchar(64)`); OQ-M11-027 (dòng "Core" ở `06_tich-hop` ghi nhật ký của lõi trong cùng TX-08 cho cả Đóng ngày và Mở lại ngày, chờ lõi xác nhận cách cam kết, CO-7; nếu lõi từ chối ghi thì Mở lại ngày rollback và KHÔNG phát EV-23).
 - SRS nêu thông điệp "Khách sạn này không cho mở lại ngày…" ở BR-M11-075 và AC-M11-200 gồm câu thứ ba "Quản trị viên khách sạn nhập Thời hạn mở lại ngày lớn hơn 0 giờ…", còn AC-M11-109 chỉ hai câu đầu: đang theo bản đầy đủ (R-11-03-8).
 - SRS gán Mở lại ngày cho Quản lý (GM) (D34); luồng phẳng giai đoạn 1 cho vai trò quản trị có mọi quyền nên Quản trị viên vẫn dùng được.
 - Kiểm của MOD-10 cho GATE-06 đã có ở F-10-07 (R-10-07-24…34; riêng GATE-06: R-10-07-33 cho Mở lại ngày, R-10-07-34 cho Sửa ngày hệ thống); kiểm của MOD-08, MOD-12, MOD-09 ở F-08-09, F-12-05, F-09-02. Module nào chưa đăng ký thì cổng chỉ chạy kiểm sẵn và các kiểm đã đăng ký (Tiền điều kiện).
-- Đã sửa theo soát chéo (Q-73): (a) ngữ cảnh GATE-06 nay gồm `FromDate`, loại thao tác và `LastCloseAt` (R-11-03-14) kèm ngoại lệ "chỉ xét ngày từ `FromDate`" cho kiểm của MOD-10 và MOD-09; (b) R-11-03-18 thêm trường hợp khách sạn có dòng Close từ trước `ShiftDayCut` (vướng không tự hết); (c) mã lỗi chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1). Tên `LastCloseAt` và việc truyền loại thao tác là [AI đề xuất]; hợp đồng MOD-11 / MOD-10 chưa nêu tên tham số.
+- Đã sửa theo soát chéo: (a) ngữ cảnh GATE-06 nay gồm `FromDate`, loại thao tác và `LastCloseAt` (R-11-03-14) kèm ngoại lệ "chỉ xét ngày từ `FromDate`" cho kiểm của MOD-10 và MOD-09; (b) R-11-03-18 thêm trường hợp khách sạn có dòng Close từ trước `ShiftDayCut` (vướng không tự hết); (c) mã lỗi chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1). Tên `LastCloseAt` và việc truyền loại thao tác là [AI đề xuất]; hợp đồng MOD-11 / MOD-10 chưa nêu tên tham số.

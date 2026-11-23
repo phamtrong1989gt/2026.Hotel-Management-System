@@ -1,0 +1,161 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — RoomType module                              (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## RoomType (root, IAggregateRoot, IHotelScoped)       — single-entity, KHÔNG con; THEO KHÁCH SẠN (có cột HotelId — H1, A-83, A-84)
+## (đọc) Room@Main                    — lookup, external, IHotelScoped: đếm Room.RoomTypeId + đếm phòng ĐANG Sử dụng (Status = 1) — R-02-04-11, R-02-04-13, R-02-04-20
+## (đọc) ReservationRoom@Main         — lookup, external, IHotelScoped: đếm RoomTypeId (phòng-đơn kể cả lịch sử)
+## (đọc) RoomMoveHistory@Main         — lookup, external, IHotelScoped: đếm FromRoomTypeId + ToRoomTypeId (int NULL — hàng NULL không tính)
+## (đọc) TicketPriceForDay@Main · TicketPriceForHour@Main · TicketPriceEALCheckIn@Main — lookup, external, IHotelScoped: đếm RoomTypeId
+## (đọc) NightAuditAvailability@Main  — lookup, external, KHÔNG HotelId, khoá chính ghép (NightAuditLogId, RoomTypeId): đếm RoomTypeId
+##
+## Atomic API scopes:
+##   Create        → INSERT RoomType với HotelId suy từ vai trò (+ nhật ký từng trường, A-67)
+##   Edit          → UPDATE RoomType (+ nhật ký MỘT dòng mỗi trường đổi); HotelId KHÔNG đổi; Status true→false: CHẶN khi còn phòng đang Sử dụng (R-02-04-11)
+##   Delete        → REJECT khi DC-12 > 0 trên 8 cột (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-02-04-13)
+##   BatchDelete   → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), dòng khác vẫn xoá (prep-prompt «HÀNG LOẠT»)
+##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng; BatchDeactivate loại dòng còn phòng đang Sử dụng (CHILD_ACTIVE)
+##   Import        → INSERT từng dòng hợp lệ của tệp Excel qua Create (prep-prompt «NHẬP EXCEL»)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — RoomType (Loại phòng) — MOD-02, #10
+## Nguồn: PRD.md v1 · F-02-04-loai-phong (R-02-04-1…20, BR-M02-xxx) · _plan/prompts/10-RoomType.md · MODULES.md §9.10 · prep-prompt.md (dev chốt 2026-11-22) · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-agent-dev-spec-writer (spec-prep → analyst)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `RoomType` ⇒ KHÔNG khai `rootEntity` (R9: khai khi trùng name là thừa).
+
+module:
+  name: RoomType                         # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền RoomType/Index|Detail|Edit|Delete|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — danh mục THEO KHÁCH SẠN (có HotelId, R-02-04-1, A-10)
+  dbSchema: dbo
+  dbTable: RoomType
+  description: "Danh mục các hạng phòng (Standard, Deluxe…) của MỘT khách sạn: đơn vị cấu hình giá (MOD-04) và thứ khách chọn khi đặt phòng theo hạng (MOD-06); độc lập với khu vực và tầng. Theo khách sạn: HotelId suy từ vai trò, bất biến, bản ghi khách sạn khác bị từ chối (R-02-04-1). Mã / Tên duy nhất THEO khách sạn (R-02-04-4). Ngừng sử dụng bị chặn khi còn phòng đang Sử dụng (R-02-04-11); xoá chặn khi còn tham chiếu ở 7 bảng (R-02-04-13, R-02-04-20). Có Xuất / Nhập Excel và thao tác hàng loạt (dev chốt 2026-11-22)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual (GetById/GetNextOrder/Create/Edit/Delete) + hàng chip (Count)
+# + đếm tham chiếu (CountReferences một dòng, CountReferencesBatch nhiều dòng cho M6).
+# Cùng bộ list chuẩn ĐẦY ĐỦ như BookingStatus #3 (dev chốt 2026-11-22, đảo UI-02-04-3 / điểm chung C3).
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Bảy bảng của module KHÁC, CHỈ ĐỌC để đếm tham chiếu (DC-12, R-02-04-13, R-02-04-20). Model + repository CHƯA có ⇒ /developer TỰ TẠO từ
+# _architecture/sql-table/{Entity}.sql (rules.md B1–B2; PRD §3 "Bảng dùng chung"); KHÔNG controller / dịch vụ / DTO; không sửa DDL.
+# `Room`: do chuỗi Zone (#8) tạo TRƯỚC ⇒ có rồi thì DÙNG NGUYÊN, KHÔNG sinh lại, KHÔNG ghi đè (entity-reuse-check trước khi tạo; prep-prompt điểm 5).
+# Entity CÓ cột HotelId (Room, ReservationRoom, RoomMoveHistory, TicketPriceForDay, TicketPriceForHour, TicketPriceEALCheckIn) ⇒ cài IHotelScoped + repository kế thừa
+# HotelScopedRepository<,> (H1 — conventions §3 mục 1; gate HotelScopeArchitectureTests). NightAuditAvailability KHÔNG có HotelId (và khoá chính ghép) ⇒ KHÔNG IHotelScoped.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: Room
+    modulePrefix: App
+    moduleName: Main
+    repo: IRoomRepository
+  - entity: ReservationRoom
+    modulePrefix: App
+    moduleName: Main
+    repo: IReservationRoomRepository
+  - entity: RoomMoveHistory
+    modulePrefix: App
+    moduleName: Main
+    repo: IRoomMoveHistoryRepository
+  - entity: TicketPriceForDay
+    modulePrefix: App
+    moduleName: Main
+    repo: ITicketPriceForDayRepository
+  - entity: TicketPriceForHour
+    modulePrefix: App
+    moduleName: Main
+    repo: ITicketPriceForHourRepository
+  - entity: TicketPriceEALCheckIn
+    modulePrefix: App
+    moduleName: Main
+    repo: ITicketPriceEALCheckInRepository
+  - entity: NightAuditAvailability
+    modulePrefix: App
+    moduleName: Main
+    repo: INightAuditAvailabilityRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất THEO khách sạn, không phân biệt hoa thường, kể cả loại phòng Ngừng sử dụng (R-02-04-4, R-02-04-5; BR-M02-005/006/007). Bộ kiểm trùng chạy trên repository CÓ PHẠM VI
+# (HotelScopedRepository) ⇒ phạm vi khách sạn lấy từ ngữ cảnh. Chỉ mục (HotelId, Code) / (HotelId, Name): model.yaml `indexes` (KHÔNG `unique: true` ở trường — sẽ sinh chỉ mục một cột, lệch DDL).
+# Nhãn lấy cho câu của DuplicateValidator ("{nhãn} 'X' đã tồn tại", Field = Code / Name) — khác câu rút gọn "Mã đã tồn tại" / "Tên đã tồn tại" của R-02-04-6 (cùng ý, cùng đặt dưới đúng ô) [AI-PROPOSED].
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã loại phòng"
+    - field: Name
+      label: "Tên loại phòng"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# KHÔNG sqlCache: RoomType là bảng THEO KHÁCH SẠN — cache danh mục của lõi theo tên kiểu, dùng chung mọi khách sạn nên entity IHotelScoped KHÔNG được [CategorySql] /
+# ICategoryCacheService<T> (conventions §3 mục 4, A-84). Ô chọn loại phòng cho Phòng / Đặt phòng / Bảng giá nạp qua API có phạm vi — làm ở module dùng (khác prompt module 10-RoomType.md
+# "ô chọn nạp qua categoryData": prompt viết trước H1).
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    RoomType là root DUY NHẤT (sở hữu). Bảy bảng còn lại chỉ là chi-doc để đếm tham chiếu (DC-12); danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, MODULES.md; `sql-table/_config.json` chưa có khoá) —
+    tạm: hàm đếm biết đúng 8 cột của R-02-04-20 [NEEDS CONFIRMATION: QP-5]. Không có máy trạng thái (Status là bit phân loại, A-60).
+  naming: |
+    Tên module / controller / thư mục spec / entity = RoomType. Controller RoomTypeController (route api/main/RoomType); IRoomTypeService / RoomTypeService / IRoomTypeRepository / RoomTypeDTO / MinRoomTypeDTO /
+    RoomTypeSearchPagedCommand / RoomTypeCountCommand / CreateRoomTypeCommand / EditRoomTypeCommand / RoomTypeNextOrderDTO / RoomTypeReferenceCountDTO / RoomTypeBatchReferenceCountDTO / RoomTypeImportService.
+  hotelScope: |
+    H1 (A-83, A-84; conventions §3 mục 1–5): (1) RoomType cài IHotelScoped; RoomTypeRepository kế thừa HotelScopedRepository<RoomType, IRoomTypeRepository>; HotelId do máy chủ đặt từ khách sạn đang mở (suy từ vai trò, A-83),
+    KHÔNG có trong lệnh Thêm / Sửa (model.yaml serverComputed) và bất biến (immutable); Id loại phòng của khách sạn khác ⇒ từ chối (R-02-04-1) — hàm THEO ID (GetById / Edit / Delete / CountReferences qua ExistsAsync / CountReferencesBatch qua GetByIdsAsync) ⇒ 403 HotelAccessDeniedException, KHÔNG trả rỗng / bỏ qua (A-84 §3; điều phối 2026-11-22). (2) KHÔNG [CategorySql] / ICategoryCacheService. (3) Dịch vụ KHÔNG tiêm IPmsDbContext /
+    gọi Database() / UnitOfWork.SaveEntitiesAsync(); mỗi phép đếm tham chiếu là hàm của repository tương ứng. (4) KHÔNG UpdateWhereAsync / ExecuteUpdate — bật / tắt hàng loạt NẠP bản ghi có phạm vi rồi cập nhật THEO DÕI + SaveChangesAsync.
+    (5) Module này không nhận khoá ngoại ghi tới entity theo khách sạn khác ⇒ không cần RequireSameHotelAsync.
+  referenceCount: |
+    PHẠM VI TRƯỚC, ĐẾM SAU (A-84 §3; điều phối 2026-11-22): CountReferences(id) nạp loại phòng qua ExistsAsync có phạm vi — Id khách sạn khác ⇒ 403 (HotelAccessDeniedException), Id không còn ⇒ danh sách rỗng; CountReferencesBatch qua GetByIdsAsync có phạm vi —
+    BẤT KỲ Id khách sạn khác ⇒ 403 CẢ LÔ, Id không còn ⇒ bỏ qua. Đếm chỉ chạy SAU khi bản ghi đã qua phạm vi ⇒ không lộ số của khách sạn khác (kể cả NightAuditAvailability không có HotelId). GetNextOrder theo khách sạn của vai trò.
+    CountReferences/{id} trả [{ TableName, Count, ActiveCount }] cho bảng có số đếm > 0 (Room · ReservationRoom · RoomMoveHistory · TicketPriceForDay · TicketPriceForHour · TicketPriceEALCheckIn · NightAuditAvailability);
+    FE cộng ra tổng N. ActiveCount = số phòng đang Sử dụng (Room.Status = 1), CHỈ điền ở phần tử Room [AI-PROPOSED]. Các bảng có HotelId đếm trong khách sạn đang mở (loại phòng và bảng tham chiếu cùng khách sạn);
+    NightAuditAvailability đếm theo RoomTypeId (RoomType.Id duy nhất toàn hệ thống) [AI-PROPOSED]. RoomMoveHistory đếm theo HÀNG: dòng có From HOẶC To = Id tính MỘT [AI-PROPOSED; điều phối chốt 2026-11-22].
+    8 truy vấn đếm có chỉ mục IX_*_RoomTypeId (đã có trong DDL cả 7 bảng): mỗi bảng MỘT, riêng RoomMoveHistory chạy HAI GROUP BY (From / To); CountReferences = 1 ExistsAsync + 8; CountReferencesBatch = 1–2 truy vấn nạp + 8 [điều phối chốt 2026-11-22]. Delete / Edit tự đếm lại ở máy chủ: Delete chặn khi > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-02-04-13);
+    Edit chặn CHILD_ACTIVE khi còn Room.Status = 1 (R-02-04-11). Edit KHÔNG đòi cờ xác nhận khi đổi Status true→false mà còn tham chiếu khác: bước cảnh báo M4 (R-02-04-12) là của giao diện
+    [AI-PROPOSED; điều phối chốt 2026-11-22: máy chủ KHÔNG ép xác nhận, như BookingStatus #3]. Thứ tự kiểm của Edit (TẦNG DỊCH VỤ): NOT_FOUND / 403 → Status bắt buộc (lệnh Sửa không có mặc định bool) → miền GuestNumber / Order → trùng Code / Name → CHILD_ACTIVE; qua HTTP [ApiController] chạy [Required] / [Range] / [MaxLength] TRƯỚC nên lỗi định dạng / miền có thể trả 400 (ModelState) đứng trước NOT_FOUND / 403 — không rò dữ liệu khách sạn khác. CHILD_ACTIVE: "Loại phòng còn N phòng đang Sử dụng, không thể ngừng sử dụng" [AI-PROPOSED, F-02-04].
+  referenceCountBatch: |
+    CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count, ActiveRoomCount }] cho các dòng ĐANG Sử dụng có số đếm > 0 — nuôi hộp M6; gom MỘT truy vấn GROUP BY mỗi bảng cho cả lô
+    [AI-PROPOSED: prep-prompt nêu hành vi chứ không nêu hàm; quyền Index — điều phối chốt 2026-11-22]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6.
+  nextOrder: |
+    GetNextOrder (GET, quyền Index) trả { Order } = Order lớn nhất của MỌI loại phòng cùng khách sạn (kể cả Ngừng sử dụng) + 1; chưa có ⇒ 1; lớn nhất = 9999 ⇒ trả 9999 (trần miền) — R-02-04-9 [AI-PROPOSED: tên hàm, quyền, phép tính
+    kể cả Ngừng sử dụng, trần 9999]. Chỉ ĐỌC; lưu KHÔNG tự tăng, KHÔNG điền lại khi người dùng xoá trắng ô. SLS không có `default` động cho field node ⇒ FE gọi hàm này khi mở hộp THÊM (GAP G1).
+  fieldRanges: |
+    GuestNumber 1–20 (R-02-04-7) và Order 0–9999 (R-02-04-8) kiểm ở giao diện LẪN máy chủ; thuộc tính lệnh là int? + [Required] + [Range] để client bỏ trường bị TỪ CHỐI (không âm thầm 0) — cùng cách Hotel.Status của #7 [AI-PROPOSED].
+    Mặc định 2 của Sức chứa là giá trị điền sẵn (giao diện, nhập Excel), KHÔNG phải mặc định ngầm của máy chủ.
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…"; Validate gom đếm 8 cột theo MỘT truy vấn mỗi bảng: dòng còn tham chiếu ⇒ IN_USE, dòng không còn / khách sạn khác ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
+    BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId;
+    BatchDeactivate: Validate (R53.R) gom MỘT truy vấn đếm Room.Status = 1 — dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-04-11), các dòng khác vẫn đổi.
+    Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). KHÔNG làm mới cache danh mục (entity theo khách sạn không có cache — R51 không áp).
+    Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; nguồn đòi từng dòng như thao tác đơn ⇒ DEVIATION D2 ở báo cáo bàn giao [điều phối chốt 2026-11-22: giữ MỘT dòng tổng kết].
+  import: |
+    Nhập Excel qua khung lõi CatalogImportBase<CreateRoomTypeCommand> (Application/Import/RoomTypeImportService.cs, đăng ký keyed "RoomType" = tên controller; quyền Edit — khung #3).
+    Năm cột Mã · Tên · Sức chứa (trống ⇒ DefaultValue "2" [AI-PROPOSED — prep-prompt; chờ coder chốt — nghiệp vụ]) · Thứ tự (BẮT BUỘC, KHÔNG mặc định — R-02-04-9 «không tự điền lại») · Trạng thái (trống ⇒ DefaultValue "1" = Sử dụng).
+    BuildImportSpec(dryRun) gọi WithDuplicateCheck cho Code và Name (R85 / RD-76 — KHÔNG RD-76-OPTOUT: repository có phạm vi nên "duy nhất theo khách sạn" lấy từ ngữ cảnh) — kiểm trùng CSDL VÀ giữa các dòng trong tệp.
+    ĐƯỜNG QUA H1 (prep-prompt điểm 2): mỗi dòng ghi qua IRoomTypeService.Create (cùng guard với hộp Thêm; HotelId từ ngữ cảnh) và WithDuplicateCheck nhận IEntityBaseRepository<RoomType> mà HotelScopedRepository đã cài ⇒ theo ĐỌC MÃ khung đi qua được,
+    KHÔNG exclude [import]. [NOT VERIFIED: chưa biên dịch / chạy — bước BE xác nhận bằng test nhập thật; không qua ⇒ model.yaml listStandard.exclude: [import] + GAP + DEVIATION].
+    Chỉ THÊM mới, mỗi dòng qua Create (nhật ký từng trường như thêm tay). Trần số dòng = mặc định khung (2000).
+  export: |
+    Xuất qua Export (quyền Export, ExportRequest<RoomTypeSearchPagedCommand>): chế độ bộ lọc (TOÀN BỘ khớp bộ lọc + thứ tự đang sắp, trong khách sạn đang mở) và chế độ SelectedIds ("Xuất đã chọn"); cột Mã · Tên · Sức chứa · Thứ tự · Trạng thái ·
+    Ngày tạo · Ngày sửa [AI-PROPOSED: prep-prompt] — cấu hình ở model.yaml root.backend.export. Không có cột tra cứu ⇒ không cần IExportRowsEnricher (R47.K không áp).
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-02-04-17) — khai ở model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8). Mặc định sort Order tăng dần rồi Code tăng dần.
+  channel: |
+    RoomType KHÔNG có cột mã loại phòng của kênh bán (R-02-04-10, D54, OQ-M02-039): ánh xạ nằm ở bảng riêng của module kết nối kênh bán — module này không khai gì.
+  events: |
+    KHÔNG phát sự kiện (R-02-04-18): Ngừng sử dụng chỉ được khi không còn phòng đang Sử dụng nên không đổi số phòng cho thuê (EV-31 chỉ phát từ chức năng Phòng). KHÔNG dữ liệu khởi tạo / script nạp (R-02-04-19).
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-04-16, A-67), DepartmentId = khách sạn. CreatedUser = 0 cho dữ liệu nạp (A-59).

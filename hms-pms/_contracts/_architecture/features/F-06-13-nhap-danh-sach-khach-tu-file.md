@@ -4,7 +4,7 @@ name: Nhập danh sách khách từ file
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §3 §4, doc/modules/MOD-06_dat-phong-luu-tru/04_F13_nhap-danh-sach-khach-tu-file.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F13.md, features/F-02-05-phong.md, A-09, A-10, A-18, A-55, A-58, A-59, A-61, A-63, A-67, A-70, Q-62, Q-63, DC-08, DC-13, DC-14, CMD-04, XF-23, XF-26, TX-10, TX-16, EV-19, EV-26, VW-09, VW-21, CF-15, OQ-M06-020, OQ-M06-073]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/BatchOperationItem.sql | doc-ghi
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, EBatchStatus, EBatchItemResult, ESex, EIdentificationType]
-open: [OQ-M06-020, Q-64]
+open: []
 ---
 
 # F-06-13 — Nhập danh sách khách từ file
@@ -143,7 +143,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là mã theo SRS (`BR-M06-192`)
 Tệp tạm của lần nhập nằm ở chỗ tạm của máy chủ, KHÔNG phải bảng (R-06-13-18). Chức năng không đụng tới bảng của ca, hoá đơn, kho, khiếu nại, thông báo; các bảng đó đã có ở `sql-table/` (A-72, A-74) và không khai ở `tables:`. Sự kiện EV-19 (mỗi dòng đã gán) và EV-26 (mỗi lần lô kết thúc) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS. Hồ sơ khách do MOD-03 ghi (F-03-03, K68) qua CMD-04.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `wizard.md`); khuôn "hộp nhập hàng loạt ba trạng thái" lấy từ F-02-05 M3 (đã duyệt Q-56); tên cột, ô và nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F13`); thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Hộp nhập chung của lõi (`GImportDialog`) đã đọc: chỉ nhận `.xlsx`, hai mức Hợp lệ hoặc Lỗi, không ô chọn chính sách trùng, gọi API `import(file, dryRun)` của danh mục; vì vậy KHÔNG đủ cho chức năng này (xem UI-06-13-1).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `wizard.md`); khuôn "hộp nhập hàng loạt ba trạng thái" lấy từ F-02-05 M3 (đã duyệt Q-56); tên cột, ô và nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F13`); thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Hộp nhập chung của lõi (`GImportDialog`) đã đọc: chỉ nhận `.xlsx`, hai mức Hợp lệ hoặc Lỗi, không ô chọn chính sách trùng, gọi API `import(file, dryRun)` của danh mục; vì vậy KHÔNG đủ cho chức năng này (xem UI-06-13-1).
 
 **Màn và luồng.** Điểm vào: nút `Nhập danh sách khách` ở thanh hành động bảng Danh sách phòng của hộp thoại đơn (F-06-01), cạnh `Thao tác hàng loạt` của F-06-11; chỉ hiện khi đơn có phòng-đơn Booked hoặc Checkin. M1 Hộp nhập danh sách khách (`form-dialog`, `dialog-2xl`) có ba trạng thái: 1 Chọn tệp › 2 Xem trước › 3 Kết quả (dải chữ, không dùng `mat-stepper`). Từ trạng thái 2: bấm `Áp dụng` → M2 Xác nhận (`confirm`, `dialog-md`) → chạy lô → trạng thái 3. Từ dòng `Hold` ở trạng thái 3: nút `Chọn hồ sơ` mở F-06-09 chồng lên (không đóng M1). Không có màn xem riêng (D11): bảng xem trước và kết quả nằm trong hộp.
 
@@ -183,11 +183,11 @@ Tệp tạm của lần nhập nằm ở chỗ tạm của máy chủ, KHÔNG ph
 | UI-06-13-11 | Không có Xuất file kết quả (SRS không đòi và file xuất của MOD-06 không được chứa số giấy tờ); `Sao chép danh sách lỗi` chỉ chép số dòng, mã và thông điệp | Thêm `Xuất danh sách lỗi` (csv không có cột số giấy tờ): thêm endpoint |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, đợt 3 (Q-64); mọi điểm "chưa kiểm" là chưa thử qua gate.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), đợt 3; mọi điểm "chưa kiểm" là chưa thử qua gate.
 - **OQ-M06-020 (SRS, mở, chờ pháp chế):** thời hạn lưu tệp nhập danh sách khách ở chỗ tạm. Mặc định SRS: 24 giờ theo CF-15 (`Hotel.GuestImportFileRetentionHours`), xoá sớm khi lô kết thúc mà mọi dòng đã ở kết quả cuối (không còn Lỗi, `Hold`, Chưa xử lý); không lưu số giấy tờ ở bảng của MOD-06, kể cả `BatchOperationItem` (R-06-13-18, R-06-13-19).
 - OQ-M06-073 (SRS, mở, thuộc F-06-09): hỏi có đổi cận giờ vào và giờ rời của khách (BR-M06-216) không, mặc định giữ nguyên. Cận của cột Giờ vào ở chức năng này (BR-M06-200, câu OQ-M06-059 đã đóng) cùng quy tắc với BR-M06-216 nên đổi theo nếu dev đổi cận; không đưa vào `open:` vì câu hỏi thuộc F-06-09.
-- **Q-63, cột bảng nền tảng:** cột cần thêm bằng script migration khi sinh mã (CR-01), không sửa `sql-table/`: `BatchOperation.ReservationId int NULL`; `BatchOperationItem.CustomerId int NULL` (mã khách đã gán). Cột do AI đề xuất thêm [AI đề xuất]: `BatchOperation.ParamsJson nvarchar(max) NULL` (chính sách trùng, khoá tệp tạm), `BatchOperationItem.HotelId int NOT NULL`, `BatchOperationItem.ResultDetail nvarchar(500) NULL`; và `BatchOperationItem.TargetId` đổi sang cho phép NULL. Bảng nền tảng không có cột nào cho họ tên, số giấy tờ, ngày sinh và sẽ không có.
-- Mã kết quả của dòng `Hold`: `EBatchItemResult` chỉ có bốn giá trị (Chưa xử lý, Đã xử lý, Bỏ qua, Lỗi) mà SRS (BR-M06-142, BR-M06-201) coi `Hold` là trạng thái riêng (không phải Đã xử lý, Bỏ qua, Lỗi hay Chưa xử lý cần chạy lại). Đang lưu `Hold` ở `Result` = 2 (Bỏ qua) kèm `ResultCode` = `HOLD` (đã sửa theo soát chéo, Q-73, theo C9; trước đó là `Result` = 0), Thử lại bỏ qua mã này, bảng kết quả tách dòng này thành "Chờ quyết định" và lô vẫn tính Hoàn tất khi chỉ còn dòng `Hold` [AI đề xuất]; không đổi CHECK của `EBatchItemResult`; GĐ 6 chốt hoặc thêm giá trị `Held` (chỉ thêm giá trị, CR-02).
+- **A-81, cột bảng nền tảng:** cột cần thêm bằng script migration khi sinh mã (CR-01), không sửa `sql-table/`: `BatchOperation.ReservationId int NULL`; `BatchOperationItem.CustomerId int NULL` (mã khách đã gán). Cột do AI đề xuất thêm [AI đề xuất]: `BatchOperation.ParamsJson nvarchar(max) NULL` (chính sách trùng, khoá tệp tạm), `BatchOperationItem.HotelId int NOT NULL`, `BatchOperationItem.ResultDetail nvarchar(500) NULL`; và `BatchOperationItem.TargetId` đổi sang cho phép NULL. Bảng nền tảng không có cột nào cho họ tên, số giấy tờ, ngày sinh và sẽ không có.
+- Mã kết quả của dòng `Hold`: `EBatchItemResult` chỉ có bốn giá trị (Chưa xử lý, Đã xử lý, Bỏ qua, Lỗi) mà SRS (BR-M06-142, BR-M06-201) coi `Hold` là trạng thái riêng (không phải Đã xử lý, Bỏ qua, Lỗi hay Chưa xử lý cần chạy lại). Đang lưu `Hold` ở `Result` = 2 (Bỏ qua) kèm `ResultCode` = `HOLD` (đã sửa theo soát chéo, A-81, theo C9; trước đó là `Result` = 0), Thử lại bỏ qua mã này, bảng kết quả tách dòng này thành "Chờ quyết định" và lô vẫn tính Hoàn tất khi chỉ còn dòng `Hold` [AI đề xuất]; không đổi CHECK của `EBatchItemResult`; GĐ 6 chốt hoặc thêm giá trị `Held` (chỉ thêm giá trị, CR-02).
 - Cách đếm "Thứ tự phòng-đơn" (số thứ tự từ 1 của phòng-đơn trong đơn): SRS không nêu thứ tự; đang đếm trên mọi phòng-đơn của đơn theo mã phòng-đơn tăng dần (R-06-13-5) [AI đề xuất]; AC-M06-345 chỉ có một ví dụ.
 - Thứ tự chạy theo số thứ tự dòng của tệp thay vì "theo mã phòng-đơn" của BR-M06-131 vì một phòng-đơn có thể có nhiều dòng khách (R-06-13-23) [AI đề xuất].
 - `BatchOperation` tạo lúc xác nhận Áp dụng hay đã có từ lúc xem trước (SM-09 `EBatchStatus` 0): đang theo cách thứ nhất [AI đề xuất], giống F-06-11 và F-02-05; GĐ 6 chốt. `ExpectedDate` có ở lô này (SRS F13) dù cột `BatchOperation.ExpectedDate` ghi "trống ở lô khách (D75)": "lô khách" ở DDL là lô ẩn danh hoá khách của MOD-03, không phải lô nhập khách vào phòng-đơn.

@@ -4,7 +4,7 @@ name: Đối chiếu doanh thu và hoá đơn
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F11_doi-chieu-doanh-thu-va-hoa-don.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F11.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu.md, doc/modules/MOD-15_bao-cao-dashboard/08_diem-mo.md, A-09, A-10, A-54, A-59, A-67, A-74, Q-62, Q-70, OQ-M15-017, OQ-M15-021, OQ-M15-053, OQ-M15-056, BR-M15-001, BR-M15-002, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-091, BR-M15-092, BR-M15-093, BR-M15-094, BR-M15-095, BR-M15-096, BR-M15-097, BR-M15-098, BR-M15-099, BR-M15-154, XF-14, XF-20, VW-01, VW-03, VW-04, VW-05, VW-07, VW-09, VW-12, VW-22, DC-05, DC-15, DC-16, INV-13, INV-17, INV-23, D87]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/EInvoiceReservation.sql | chi-doc
   - sql-table/EInvoiceTaxSummary.sql | chi-doc
 enums: [EServiceNature, EReservationRoomStatus, EInvoiceStatus, ETaxRateType]
-open: [Q-70, OQ-M15-017, OQ-M15-053, OQ-M15-056, OQ-M15-021]
+open: []
 ---
 
 # F-15-11 — Đối chiếu doanh thu và hoá đơn
@@ -141,7 +141,7 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | Mọi bảng nghiệp vụ | INSERT / UPDATE / DELETE | Không có |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê" và mục "nhiều báo cáo cạnh nhau (lưới card)", `readonly-table` có `paging`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và điều kiện nghiệm thu AC-M15-106…113, 201 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — mỗi dòng là số tổng hợp theo nhóm thuế suất hoặc một bill, SRS không có hộp chi tiết và không cần màn xem một dòng. Bảy điểm UI-15-11-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-11-8…13 riêng của báo cáo này.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê" và mục "nhiều báo cáo cạnh nhau (lưới card)", `readonly-table` có `paging`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và điều kiện nghiệm thu AC-M15-106…113, 201 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — mỗi dòng là số tổng hợp theo nhóm thuế suất hoặc một bill, SRS không có hộp chi tiết và không cần màn xem một dòng. Bảy điểm UI-15-11-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-11-8…13 riêng của báo cáo này.
 
 **Màn và luồng.** M1 Đối chiếu doanh thu và hoá đơn (`analytics-dashboard`, chỉ đọc, một trang): hàng lọc → card 1 "Đối chiếu theo nhóm thuế suất" → card 2 "Bill chưa có hoá đơn". Nút `Mở màn lập hoá đơn` chuyển sang màn của MOD-09. Không có hộp thoại, không có hộp xác nhận (báo cáo không ghi).
 
@@ -196,8 +196,8 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | UI-15-11-13 | Nút `Mở màn lập hoá đơn` ở đầu card 2, chỉ hiện khi vai trò mở được màn đích của MOD-09; đích là màn M2 "Bill chưa lập hoá đơn" của MOD-09 (F-09-01 R-09-01-56, thẻ riêng của hàng tab; quyền xem `EInvoice/Index` [AI đề xuất tên]); đường dẫn (route) cụ thể chưa chốt, ghi giữ chỗ cho tới khi sinh mã MOD-09 | Bấm dòng bill để mở đơn ở MOD-06 (ngoài SRS, cần quyền xem đơn); hoặc bỏ nút tới khi MOD-09 có màn |
 
 ## Còn mở
-- Giao diện (Q-70): M1 và mười ba điểm UI-15-11-1…13 ở trên (UI-15-11-1…7 là điểm chung của báo cáo MOD-15), chờ dev duyệt (D2).
-- Đã sửa theo soát chéo (Q-73): bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); bỏ đọc `EInvoiceTaxSummary.HotelId`, khách sạn lấy qua `EInvoice.HotelId` (R-15-11-11); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất báo bằng dải `g-note`, điểm riêng đánh số lại UI-15-11-8…13; nút `Mở màn lập hoá đơn` trỏ tới F-09-01.
+- Giao diện: M1 và mười ba điểm UI-15-11-1…13 ở trên (UI-15-11-1…7 là điểm chung của báo cáo MOD-15), dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
+- Đã sửa theo soát chéo: bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); bỏ đọc `EInvoiceTaxSummary.HotelId`, khách sạn lấy qua `EInvoice.HotelId` (R-15-11-11); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất báo bằng dải `g-note`, điểm riêng đánh số lại UI-15-11-8…13; nút `Mở màn lập hoá đơn` trỏ tới F-09-01.
 - **OQ-M15-017** (SRS, kế toán thuế KT-2) — (a) ghép nhóm thuế suất theo tên giá trị `ETaxRateType`, (b) cắt kỳ hoá đơn theo `LegalInvoiceDate` (ngày đồng hồ lúc ký) còn sổ cái cắt theo `DateSystem`, (c) chỉ tính hoá đơn Issued và Adjusted. Đang dùng đúng ba cách này (R-15-11-11, R-15-11-12, R-15-11-13, R-15-11-14); mặc định của SRS: nếu kế toán thuế đổi cách cắt kỳ hoặc tính hoá đơn Signed thì sửa BR-M15-093.
 - **OQ-M15-053** (SRS) — Tổng cộng của một dòng khác tổng ba khoản đã lưu: đang dùng "hiện số kèm dải cảnh báo và nhãn Lệch [n] đồng", chỉ phép kiểm cộng sai mới chặn (R-15-11-16); kế toán chưa xác nhận.
 - **OQ-M15-056** (SRS) — phần ngày hệ thống D của kỳ chứa D đọc lặp tối đa 5 lượt (R-15-11-25); số lượt là đề xuất của người viết SRS.

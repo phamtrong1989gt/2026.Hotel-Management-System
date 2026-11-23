@@ -4,7 +4,7 @@ name: Đổi phòng
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §3 K06, doc/modules/MOD-06_dat-phong-luu-tru/04_F06_doi-phong.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F06.md, A-09, A-10, A-19, A-55, A-59, A-60, A-62, A-63, A-67, Q-62, Q-63, DC-01, DC-08, XF-09, TX-02, EV-04, GATE-01, GATE-06, CMD-05, INV-06, INV-07, INV-15, OQ-M06-021]
 tables:
@@ -24,7 +24,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, ERentalType, ERoomBlockType, EHousekeepingStatus, EProcessLogAction]
-open: [OQ-M06-021, Q-64]
+open: []
 ---
 
 # F-06-06 — Đổi phòng
@@ -150,7 +150,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 Sự kiện EV-04 phần không đồng bộ (MOD-07 làm mới khai báo lưu trú) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`. CMD-05 ghi `RoomBlock` do MOD-02 làm chủ, không phải thao tác ghi của chức năng này. Chức năng không đụng bảng nào của ca làm việc, hoá đơn, kho, khiếu nại, thông báo (MOD-09, MOD-10, MOD-12, MOD-13, MOD-14; các bảng đó đã có ở `sql-table/`, A-72, A-74).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); ô, nút và thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F06_doi-phong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn (khối thông tin đơn, menu hành động của dòng phòng-đơn, khối IV) thuộc F-06-01 và F-06-04: chức năng này chỉ thêm MỘT mục menu, MỘT hộp nhập, MỘT hộp xác nhận và MỘT khối chỉ đọc. Danh sách phòng trống dùng control chọn của khung; chưa kiểm control có nhóm tiêu đề trong danh sách (ghi "chưa kiểm").
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); ô, nút và thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F06_doi-phong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn (khối thông tin đơn, menu hành động của dòng phòng-đơn, khối IV) thuộc F-06-01 và F-06-04: chức năng này chỉ thêm MỘT mục menu, MỘT hộp nhập, MỘT hộp xác nhận và MỘT khối chỉ đọc. Danh sách phòng trống dùng control chọn của khung; chưa kiểm control có nhóm tiêu đề trong danh sách (ghi "chưa kiểm").
 
 **Màn và luồng.** M1 Mục "Đổi phòng" ở menu hành động của dòng phòng-đơn trong hộp thoại đơn (chỉ hiện khi phòng-đơn `Checkin`) → M2 Hộp Đổi phòng (`form-dialog`, `dialog-lg`) → bấm Xác nhận đổi → M3 Hộp xác nhận (`confirm`, `dialog-md`) → thành công thì đóng cả hai hộp, toast, nạp lại hộp thoại đơn. M4 Khối Lịch sử đổi phòng chỉ đọc ở khối IV của hộp thoại đơn. Không có màn xem riêng: khối M4 đã hiện đủ cột (D11).
 
@@ -189,10 +189,10 @@ Sự kiện EV-04 phần không đồng bộ (MOD-07 làm mới khai báo lưu t
 | UI-06-06-8 | Không có Xuất / Nhập Excel và không có nút Lịch sử riêng cho hộp Đổi phòng (điểm chung C3) | Thêm `Xuất Excel` lịch sử đổi phòng: ngoài SRS, cần endpoint `Export` |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); chưa có nhãn `[dev duyệt …]`.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M06-021 (SRS) — hợp đồng nêu `RoomMoveHistory` ghi loại phòng cũ và loại phòng mới nhưng không đặt tên cột: đang dùng `FromRoomTypeId` và `ToRoomTypeId` (khoá ngoài tới `RoomType` theo A-60 chỉ là chỉ mục thường, cho NULL vì dòng cũ trống theo CR-01; dòng ghi mới luôn có giá trị, R-06-06-13). Nếu hợp đồng đặt tên khác thì đổi `RoomMoveHistory.sql` bằng script migration.
-- Q-63 điểm 3 — SRS tự mâu thuẫn: bảng Trường của F06 ghi hai cột loại phòng và `MovedDateSystem` "bắt buộc: có" trong khi mục 5 ghi "dòng cũ trống": bảng chọn cho NULL; dòng ghi mới do máy chủ bắt buộc.
+- A-81 điểm 3 — SRS tự mâu thuẫn: bảng Trường của F06 ghi hai cột loại phòng và `MovedDateSystem` "bắt buộc: có" trong khi mục 5 ghi "dòng cũ trống": bảng chọn cho NULL; dòng ghi mới do máy chủ bắt buộc.
 - Lệnh Đổi phòng không mang `ExpectedDate` (SRS chỉ liệt kê `ExpectedStatus`, `ExpectedRoomId`), khác hoàn tác và dòng lô; đang theo SRS (R-06-06-32): nếu hợp đồng muốn `ERR-DAY` cho Đổi phòng thì thêm tham số và mã lỗi.
 - Phần "đủ giá đêm" khi `PriceMode` 1 và phần tra thử bảng giá giờ do MOD-06 tự gọi VW-08 của MOD-04 ngay trong GATE-01; kiểm do MOD-04 đăng ký vào GATE-01 (EP-05) là việc về sau nên không nằm trong chức năng này.
 - Mã hành động của Khoá phòng cũ và quyền của CMD-05 thuộc F-02-06 (không thuộc chức năng này).
-- Đã sửa theo soát chéo (Q-73): tên và nghĩa của ngày truyền cho CMD-05 là "ngày cuối khoá dự kiến, tính cả ngày đó" (C8, khớp R-02-06-5 của F-02-06) thay cho "ngày mở lại dự kiến"; mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
+- Đã sửa theo soát chéo: tên và nghĩa của ngày truyền cho CMD-05 là "ngày cuối khoá dự kiến, tính cả ngày đó" (C8, khớp R-02-06-5 của F-02-06) thay cho "ngày mở lại dự kiến"; mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).

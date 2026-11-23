@@ -1,0 +1,121 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — AdvancedNote module                          (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## AdvancedNote (root, IAggregateRoot)  — single-entity, KHÔNG con (RoomAdvancedNote chỉ để đếm tham chiếu, không thuộc aggregate); DÙNG CHUNG, KHÔNG HotelId
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — AdvancedNote (Ghi chú nâng cao)
+## Nguồn: _architecture/sql-table/AdvancedNote.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-01-05 R-01-05-1…23 (trừ 19, 20) · enums.md EAdvancedNoteType
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: AdvancedNote
+  # Danh mục DÙNG CHUNG: KHÔNG IHotelScoped, KHÔNG HotelId (R-01-05-17, BR-M01-015, A-10); repository thường (không HotelScopedRepository).
+  implements: IAggregateRoot
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # ── Business fields ──
+    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id (R-01-05-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
+    # pattern: nguồn nêu rõ tập ký tự — chữ không dấu, chữ số, `_`, `-` (R-01-05-1, BR-M01-048); trùng không phân biệt hoa thường theo collation (A-60).
+    - { name: Code, type: string, required: true, unique: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-05-1/3, BR-M01-001/002/005/047/048
+    - { name: Name, type: string, required: true, unique: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-01-05-2/4, BR-M01-003/004/005/047 — ≤ 200
+
+    # Type: enum EAdvancedNoteType (byte) CHO PHÉP TRỐNG (NULL = «Chưa phân loại») — không bắt buộc, KHÔNG mặc định; chỉ nhận trống / 0 / 1, máy chủ kiểm miền bằng Enum.IsDefined (số ngoài miền vẫn deserialize được) — TYPE_INVALID.
+    # R-01-05-10, BR-M01-026; DDL CK_AdvancedNote_Type (Type IS NULL OR Type IN (0, 1)). Field flow-style (C19). Tiền lệ cột enum NULL: ServiceType.PaymentKind.
+    - { name: Type, type: "EAdvancedNoteType?" }   # R-01-05-10/12, BR-M01-026
+
+    # Status: bit phân loại Sử dụng / Ngừng sử dụng, KHÔNG vòng đời ⇒ KHÔNG stateMachine. Mặc định true CHỈ khi THÊM (R-01-05-7) — lệnh Sửa KHÔNG có giá trị mặc định cho bool
+    # (probe edit-command-bool-default: bỏ trường sẽ lặng lẽ BẬT LẠI bản ghi đang Ngừng sử dụng).
+    - { name: Status, type: bool, default: true }           # R-01-05-7/8, BR-M01-009/039, A-60; DDL DF_AdvancedNote_Status
+
+    # KHÔNG có trường chỉ-ở-lệnh (commandOnly): F-01-05 không có luật xác nhận đổi tên ⇒ lệnh Create / Edit suy hoàn toàn từ fields[] (R56).
+
+    # ── Audit fields (R-01-05-15, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # ─── ENUMS (R5 — E{ExactEntityName}{Concept}; R64 inline trong AdvancedNote.cs; R6 displayName tiếng Việt) ───
+  # enums.md ghi EAdvancedNoteType (đúng R5: AdvancedNote + Type) ⇒ KHÔNG đổi tên. [CategoryEnum] ⇒ vào categoryData (module.yaml categoryData.enums, key AdvancedNoteTypes).
+  # Giá trị TRỐNG (NULL) = «Chưa phân loại» KHÔNG phải thành viên enum (DDL: NULL hoặc 0 / 1) — xem module.yaml notes.unclassified (GAP G6).
+  enums:
+    - name: EAdvancedNoteType
+      baseType: byte
+      description: "Loại ghi chú nâng cao (MOD-01, BR-M01-026; DDL AdvancedNote.Type tinyint NULL): trống = chưa phân loại; giai đoạn 1 chưa có màn hình cho khách dùng giá trị này"
+      values:
+        - { name: GuestFacing,  value: 0, displayName: "Khách thấy được" }
+        - { name: InternalOnly, value: 1, displayName: "Chỉ nhân viên thấy" }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # TẮT Xuất Excel + Nhập Excel CÓ CHỦ Ý — DEV CHỐT 2026-11-22 (prep-prompt «DEV CHỐT 2026-11-22» mục 1: «Đồng ý và ko có xuất nhập excel»), đảo UI-01-05-2 đã duyệt 2026-11-21. spec-lint R83 LS3w (WARN) chỉ cho tắt export khi DEV duyệt ⇒ `reason` ghi «Dev duyệt 2026-11-22 (chốt)» + dòng #1 ở _session/decisions.md; WARN LS3w còn lại là tín hiệu thiết kế của probe (không phụ thuộc chữ trong reason).
+  # `exclude` ⊂ {export, import}; thao tác hàng loạt (ô chọn dòng + BatchDelete / BatchActivate / BatchDeactivate) VẪN CÓ — `bulk` không thuộc tập `exclude` nên không ảnh hưởng (khác GuestClass / MeasureUnit tắt cả hàng loạt bằng cách bỏ BatchDelete).
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev duyệt 2026-11-22 (chốt): không xuất / nhập Excel cho Ghi chú nâng cao, đảo UI-01-05-2; GIỮ ô chọn dòng + hàng loạt (Đặt Sử dụng, Đặt Ngừng sử dụng, Xoá hàng loạt); tìm ở tiêu đề cột (UI-01-05-1)"
+    pageSize: { default: 50, max: 100 }     # LS8 — R-01-05-18 / BR-M01-040: mặc định 50 dòng, tối đa 100 (FE đọc default → defaultPageSize; BE đọc default + max → NormalizePageSize)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # Thao tác hàng loạt xử lý TỪNG dòng độc lập, kết quả từng dòng ở bảng kết quả hàng loạt (R-01-05-21). Chỉ chọn trong trang hiện tại ⇒ trần lô = cỡ trang tối đa 100. KHÔNG có «Xuất đã chọn» (dev chốt 2026-11-22), KHÔNG đổi Loại hàng loạt.
+  # BatchDelete: preset Delete (xoá THẬT; ConfirmIrreversible = ô "Tôi hiểu…" của lõi — R-01-05-22). Dòng còn RoomAdvancedNote tham chiếu bị loại TRƯỚC bởi `Validate` (IN_USE), giữ nguyên;
+  #   dòng hợp lệ vẫn xoá (BatchActionExecutor: dòng Validate lỗi bị loại, không rollback lô). Đối xứng Delete đơn (R57): cùng phép đếm RoomAdvancedNote.AdvancedNoteId (DC-12), gom MỘT truy vấn cho cả lô.
+  # BatchActivate / BatchDeactivate: bật / tắt cờ `Status` BOOL từng dòng, quyền Edit như bản đơn (R-01-05-21, R-01-05-23; R67/R53.A). Dùng tầng 3 (tuỳ chỉnh) vì bộ đặt sẵn Activate / Deactivate
+  #   của khung đòi `Status` là enum byte 2 giá trị E{Entity}Status (batch-action-presets.yaml requiresFieldType) mà ở đây Status là bit — tiền lệ CityService / NationalityService của lõi, cùng cách BookingStatus (#3); KHÔNG phải lỗi khung.
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R53.G — = cỡ trang tối đa (R-01-05-18); ≤ 200 ⇒ không dính R53.Q
+    auditSummary: true              # R53.E — executor ghi MỘT dòng adm.Log tổng kết cho cả lô (dev chốt 2026-11-22; xem DEVIATION D2: nguồn đòi từng dòng — R-01-05-21)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate
+        description: "Đặt Sử dụng hàng loạt (Status = true), không cần xác nhận (R-01-05-23)"
+        atomic: false
+        irreversible: false
+        permission: Edit            # R67 / R53.A — như bản đơn (Edit); KHÔNG quyền riêng
+        mutation:
+          - { field: Status, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == true"
+      - name: Deactivate            # → BatchDeactivate
+        description: "Đặt Ngừng sử dụng hàng loạt (Status = false); bước cảnh báo tham chiếu M6 là của giao diện (R-01-05-23, R-01-05-8) — máy chủ không ép cờ xác nhận [AI-PROPOSED]"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Loại (ô chọn một hoặc nhiều giá trị, có «Chưa phân loại» — R-01-05-12, OQ-M01-003 chốt theo mặc định), Trạng thái (UI-01-05-1, UI-01-05-4) — KHÔNG ô tìm nhanh riêng (luật L4).
+  # Chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue). Loại là enum ⇒ ô lọc select CHỌN NHIỀU (multiValue) — tên thuộc tính lọc = tên cột `Type` (KHÔNG `TypeIn`; SearchBuilder khớp theo tên).
+  # Lựa chọn «Chưa phân loại» (Type IS NULL) KHÔNG diễn đạt được trong `multiValue` của khung (List<enum> không chứa NULL) ⇒ GAP G6; phương án gần nhất: module.yaml notes.unclassified (c).
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: Type, multiValue: true }
+      - { field: Status }
+    defaultSort:
+      - { field: Id, direction: desc, order: 1 }    # R-01-05-18, BR-M01-040
+    sortableFields: [Id, Code, Name, Type, Status, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: AdvancedNote
+    dbSchema: dbo
+    # KHÔNG export (listStandard.exclude, dev chốt 2026-11-22) ⇒ không khối `export:`.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

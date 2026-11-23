@@ -4,7 +4,7 @@ name: Điều chỉnh sau Check-out hoặc sau đóng ngày
 module: FolioLedger
 module_no: 8
 actor: KE_TOAN — Kế toán
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.2 §2.15 §3 K19, doc/modules/MOD-08_giao-dich-folio/04_F08_dieu-chinh-sau-check-out-hoac-sau-dong.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/06_tich-hop.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F08.md, A-09, A-10, A-18, A-22, A-23, A-24, A-55, A-59, A-60, A-62, A-67, A-70, Q-15, Q-62, Q-63, Q-64, OQ-M08-001, OQ-M08-010, OQ-M08-032, OQ-M08-054, OQ-M08-070, DC-04, DC-08, DC-09, DC-16, GATE-05, GATE-06, GATE-07, GATE-09, TX-05, EV-05, XF-22, XF-14, XF-33, INV-01, INV-04, INV-12, INV-17, NA-06, NA-16, NA-19, NA-21, NA-34, BR-M08-093, BR-M08-094, BR-M08-095, BR-M08-096, BR-M08-097, BR-M08-098, BR-M08-099, BR-M08-100, BR-M08-106, BR-M08-136, BR-M08-163, BR-M08-171, BR-M08-188, BR-M08-191, BR-M08-193, BR-M08-194, BR-M08-195, BR-M08-196, BR-M08-200, BR-M08-215, BR-M08-216, BR-M08-217, BR-M08-218, BR-M08-220]
 tables:
@@ -24,7 +24,7 @@ tables:
   - sql-table/CommandRequest.sql | doc-ghi
   - sql-table/Shift.sql | chi-doc
 enums: [EProcessLogAction, EPostMode, EReferentType, EBindingCode, EServiceNature, EPaymentKind, EBillType, EReservationRoomStatus, EPartnerReceiptKind]
-open: [OQ-M08-001, OQ-M08-010, OQ-M08-032, OQ-M08-054, OQ-M08-070, Q-64]
+open: []
 ---
 
 # F-08-08 — Điều chỉnh sau Check-out hoặc sau đóng ngày
@@ -156,7 +156,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng KHÔNG ghi và KHÔNG đọc `NightAuditLog` (MOD-11): niêm phong của ngày đã đóng không đổi (R-08-08-31). Bảng `Shift` của MOD-10 (A-72) được khai `chi-doc` ở `tables:` và ở bảng trên vì TX-05 lấy khoá chia sẻ `Shift` trực tiếp khi có dòng tiền mặt (R-08-08-27); kiểm ca còn lại và khối "Sửa sổ" do MOD-10. Bảng của MOD-09, MOD-12 và MOD-13 đã có ở `sql-table/` (A-74) nhưng không khai ở `tables:` vì chức năng không đọc hay ghi trực tiếp: hoá đơn điện tử (MOD-09, GATE-09 chặn ghi vào bill trong hoá đơn; hoá đơn điều chỉnh lấy bill điều chỉnh làm dòng chênh lệch); kho (MOD-12 nhận EV-05, số lượng âm sinh dòng Import); khiếu nại (MOD-13 gắn hoàn tiền). Sự kiện của chức năng đều đồng bộ qua hợp đồng (EV-05), không phát sự kiện bất đồng bộ.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md` mục "Chuẩn EDIT FULL MODAL", `confirm.md`, `list.md`; tham chiếu `master-detail-dialog.md` để loại trừ); nhãn nút, ô, cột và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F08_dieu-chinh-sau-check-out-hoac-sau-dong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Điểm chưa có tiền lệ trong khung FE (nêu kèm phương án thay thế): bảng NHẬP nhiều dòng (ba loại dòng) trong `form-dialog` kèm xem trước số dư từng bill tính ở máy chủ; ô chọn trong bảng nhập có tuỳ chọn khoá từng mục — "chưa kiểm" template nào khớp hoàn toàn.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md` mục "Chuẩn EDIT FULL MODAL", `confirm.md`, `list.md`; tham chiếu `master-detail-dialog.md` để loại trừ); nhãn nút, ô, cột và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F08_dieu-chinh-sau-check-out-hoac-sau-dong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Điểm chưa có tiền lệ trong khung FE (nêu kèm phương án thay thế): bảng NHẬP nhiều dòng (ba loại dòng) trong `form-dialog` kèm xem trước số dư từng bill tính ở máy chủ; ô chọn trong bảng nhập có tuỳ chọn khoá từng mục — "chưa kiểm" template nào khớp hoàn toàn.
 
 **Màn và luồng.** Từ màn Folio (F-08-01) bấm **ĐIỀU CHỈNH SAU CHECK-OUT**: máy chủ kiểm điều kiện mở; không thoả → M4 Thông báo không mở được (`confirm` chỉ nút Đóng); thoả → M1 Màn điều chỉnh (`form-dialog` `dialog-fullscreen` kiểu EDIT FULL MODAL: nút ở đầu hộp, không footer). Trong M1: chọn gốc ở khối "Giao dịch của đơn" tạo dòng ở bảng "Dòng điều chỉnh"; bấm **Xác nhận điều chỉnh** → M2 Xác nhận (`confirm`, `dialog-md`) → ghi → đóng M1, màn Folio nạp lại. Vướng từ máy chủ → `g-note` tông lỗi ở đầu thân M1, giữ mọi dòng đã nhập. Không có màn xem riêng (màn nghiệp vụ một việc, D11).
 
@@ -205,15 +205,15 @@ Rỗng: khối 2 "Chọn giao dịch ở trên hoặc bấm Thêm dòng bổ sun
 | UI-08-08-10 | Không có Xuất / Nhập Excel; không có "Lưu và thêm mới" (một lần điều chỉnh là một lệnh) | Thêm xuất Excel danh sách dòng điều chỉnh: ngoài SRS, thêm endpoint `Export` |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); mười điểm ở bảng "Điểm cần dev quyết" áp mặc định cho tới khi duyệt.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); mười điểm ở bảng "Điểm cần dev quyết" áp mặc định cho tới khi duyệt.
 - **OQ-M08-001** (chờ kế toán thuế, GAP-17): làm tròn thuế phí và cách tách ngược khi `IsNET` true — ảnh hưởng `Total` của dòng bổ sung và cách chia thành phần của dòng điều chỉnh (AC-M08-010…013 nằm trong danh sách nghiệm thu của chức năng). Đang dùng mặc định của SRS.
 - **OQ-M08-010** (SRS còn mở): điều chỉnh một phần giới hạn bằng số lượng còn lại, dùng snapshot giá và thuế của giao dịch gốc, chiết khấu theo tỷ lệ (R-08-08-5, R-08-08-9). Đang dùng mặc định của SRS.
 - **OQ-M08-032** (chờ kế toán thuế, KT-1): thuế trên phần giảm của điều chỉnh theo phần trăm hoặc số tiền, và hoá đơn đã phát hành (hoá đơn điều chỉnh lấy bill điều chỉnh làm dòng chênh lệch). Mặc định: thuế theo tỷ lệ của giao dịch gốc; hoá đơn xử lý theo XF-22 và XF-14 bước 5 (R-08-08-7, R-08-08-9).
 - **OQ-M08-054** (SRS còn mở): dòng đối ứng của đảo dấu thanh toán có chép `PaymentRef` của giao dịch gốc không. Mặc định: không chép, để trống và không bị kiểm cờ (R-08-08-17), vì chép làm cảnh báo trùng (`HotelId`, `ServiceId`, `PaymentRef`) nổ giữa gốc và dòng đối ứng.
 - **OQ-M08-070** (SRS còn mở): sai sót của lần điều chỉnh và của giảm giá hoặc đền bù ở đơn đã hoàn tất — không hoàn tác được một lần đảo dấu nhầm; giảm giá toàn đơn hoặc đền bù ghi THIẾU ở đơn đã hoàn tất không ghi thêm được vì chế độ `Adjustment` cấm `COMPENSATION` và `IsDiscountTrans`. Mặc định: chưa làm, chấp nhận xử lý ngoài phần mềm (D85) vì tình huống hiếm, có lý do bắt buộc và nhật ký; nếu cần thì sửa hợp đồng XF-22 (R-08-08-21, R-08-08-22).
 - Điểm nối MOD-11: dòng điều chỉnh làm vướng Mở lại ngày và Sửa ngày hệ thống (GATE-06) và không bù được thiếu tiền phòng của ngày đã đóng (NA-06, NA-19); đã ghi ở R-08-08-31, R-08-08-32 theo SRS (BR-M08-106, BR-M08-163, BR-M08-171). Hai tệp F-11-03 và F-11-05 mô tả cổng GATE-06 từ phía MOD-11.
-- Tác nhân: SRS ghi Kế toán và Quản lý; tệp luồng gán Kế toán (A-22, Q-15); theo tệp luồng.
+- Tác nhân: SRS ghi Kế toán và Quản lý; tệp luồng gán Kế toán (A-22, A-22); theo tệp luồng.
 - Cách soạn nhật ký (`AdjustTransaction` một dòng thao tác cộng một dòng mỗi giao dịch mới) là thiết kế của AI theo A-67 (R-08-08-29), chờ chốt ở GĐ 6.
 - Kiểm bill trong hoá đơn (MOD-09), ca (MOD-10), kho (MOD-12) và khiếu nại (MOD-13) chỉ có khi các module đó đăng ký kiểm hoặc nhận sự kiện (F-09-06, F-10-07, F-12-05, MOD-13 ở F-13-*); bảng của bốn module đã có ở `sql-table/` (A-74, A-72).
 - Tên tệp ở §2.2 của tệp luồng ghi `F-08-08-dieu-chinh-sau-check-out-hoac-dong-ngay.md` (tên gợi ý); tệp thật là `F-08-08-dieu-chinh-sau-check-out-hoac-sau-dong.md` theo tên tệp SRS — liên kết ở tệp luồng chưa mở được cho tới khi sửa tên gợi ý.
-- Đã sửa theo soát chéo (Q-73): mã ca `NO_OPEN_SHIFT` thành `CA_CHUA_MO` và thêm `CA_CHO_DUYET` (C2); `INVOICE_LOCKED` thành `BILL_TRONG_HOA_DON` (C3); khai `Shift` là `chi-doc` (C7); thêm enum `EPartnerReceiptKind`; `Price` của dòng cân Payment, Receivable mang dấu của `Total` (F-08-03 R-08-03-5, Q-63 điểm 14); bổ sung `HotelId`, `CreatedDate`, `CreatedUser` cho INSERT `TransactionItem` [AI đề xuất].
+- Đã sửa theo soát chéo: mã ca `NO_OPEN_SHIFT` thành `CA_CHUA_MO` và thêm `CA_CHO_DUYET` (C2); `INVOICE_LOCKED` thành `BILL_TRONG_HOA_DON` (C3); khai `Shift` là `chi-doc` (C7); thêm enum `EPartnerReceiptKind`; `Price` của dòng cân Payment, Receivable mang dấu của `Total` (F-08-03 R-08-03-5, A-81 điểm 14); bổ sung `HotelId`, `CreatedDate`, `CreatedUser` cho INSERT `TransactionItem` [AI đề xuất].

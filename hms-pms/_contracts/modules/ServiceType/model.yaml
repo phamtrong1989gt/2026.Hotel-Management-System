@@ -1,0 +1,161 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — ServiceType module                           (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## ServiceType (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId) ⇒ H1 (A-84): repository kế thừa HotelScopedRepository<,>
+## (đọc) Service — lookup, external, chỉ ĐẾM Service.ServiceTypeId (R-02-09-12/16/19, DC-12); model + repository ĐÃ CÓ ⇒ dùng nguyên, KHÔNG khai ở đây
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — ServiceType (Loại dịch vụ)
+## Nguồn: _architecture/sql-table/ServiceType.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-02-09 R-02-09-1…23 · enums.md (EServiceNature / EPaymentKind — xem DEVIATION D1 ở PRD §10)
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: ServiceType
+  # IHotelScoped { int HotelId } (Domain/HotelScope — H1, A-84, conventions.md §3): entity có cột `HotelId` ⇒ cài giao diện này; repository kế thừa HotelScopedRepository<ServiceType, IServiceTypeRepository>.
+  # KHÔNG [CategorySql] / ICategoryCacheService (cache lõi theo TÊN KIỂU, dùng chung mọi khách sạn ⇒ lộ chéo — A-84 mục 3); KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext.
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: khách sạn sở hữu — MÁY CHỦ tự đặt từ ngữ cảnh khách sạn của vai trò (A-83), client KHÔNG gửi (R-02-09-1); bất biến sau khi tạo (BR-M02-002).
+    # serverComputed + immutable ⇒ KHÔNG có trong CreateServiceTypeCommand / EditServiceTypeCommand (R56). Không `fk:` (không hydrate tên khách sạn). Không `unique:` (duy nhất theo CẶP — xem `indexes`).
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-09-1, A-10, A-83, A-84
+
+    # ── Business fields ──
+    # Code / Name: bỏ khoảng trắng đầu / cuối ở máy chủ trước khi kiểm và lưu (R-02-09-2/3; DDL CK_ServiceType_Code / _Name). KHÔNG khai `pattern`: nguồn không đặt tập ký tự (F-02-09 "Còn mở").
+    # SỬA ĐƯỢC sau khi tạo (KHÔNG immutable). KHÔNG `unique: true` (sẽ sinh chỉ mục MỘT cột sai phạm vi): duy nhất theo (HotelId, Code) / (HotelId, Name) — khai ở `indexes`; bước kiểm trùng có nhãn ở module.yaml validation.uniqueFields.
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }    # R-02-09-2/4/7, BR-M02-005/151, A-60
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-09-3/5/7, BR-M02-006/151, A-60
+
+    # Nature: enum phân loại 2 giá trị (KHÔNG máy trạng thái), BẮT BUỘC, KHÔNG mặc định — là ô chọn đầu tiên của hộp thoại (R-02-09-8, BR-M02-056). Ba thuộc tính khoá (Nature · RequireRoom · PaymentKind) xem ghi chú bên dưới.
+    - { name: Nature, type: EServiceTypeNature }   # R-02-09-8 — đổi bị chặn khi đã có dịch vụ (R-02-09-12/13)
+
+    # RequireRoom: BẮT BUỘC chọn Có / Không, KHÔNG điền sẵn khi Nature = Revenue (điền sẵn false khi Nature = Payment — việc của giao diện) (R-02-09-9, BR-M02-056/154).
+    # LỆNH THÊM / SỬA: thuộc tính `bool?` + [Required] + guard `is null` ở dịch vụ — KHÔNG `required bool`, KHÔNG khởi tạo mặc định (host dùng Newtonsoft: client bỏ trường mà `required bool` lặng lẽ cho `false`; prep-prompt dev chốt 2026-11-22).
+    # Cột thực thể vẫn `bit NOT NULL` (kiểu `bool`).
+    - { name: RequireRoom, type: bool, required: true }   # R-02-09-9 — đổi bị chặn khi đã có dịch vụ
+
+    # PaymentKind: NULL khi Nature = Revenue, BẮT BUỘC 0..3 khi Nature = Payment (mặc định Payment = 0 ở giao diện) (R-02-09-10, BR-M02-057, A-62; DDL CK_ServiceType_PaymentKind).
+    # Kiểm CHÉO TRƯỜNG ở máy chủ (thiếu / thừa / ngoài miền ⇒ "Loại thanh toán không hợp lệ", dưới ô Loại thanh toán): model.yaml không có khoá điều kiện chéo trường — xem PRD §6 và api.yaml note (lệnh cài IValidatableObject để lượt «Kiểm tra» của Nhập Excel cũng bắt).
+    # Giá trị mới chỉ thêm ở CUỐI enum, không đổi số cũ (R-02-09-11). Đổi bị chặn khi đã có dịch vụ (R-02-09-12/13).
+    - { name: PaymentKind, type: "EServiceTypePaymentKind?" }   # R-02-09-10/11/14, A-62
+
+    # Status: Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-02-09-15, BR-M02-009, A-60) ⇒ KHÔNG stateMachine; mặc định true CHỈ khi THÊM (lệnh Sửa: `bool?` + [Required], KHÔNG `= true` — probe edit-command-bool-default).
+    - { name: Status, type: bool, default: true }
+
+    # ── Audit fields (R-02-09-20, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # ─── ENUMS (R5 — E{ExactEntityName}{Concept}; R64 inline trong ServiceType.cs; R6 displayName tiếng Việt) ───
+  # enums.md ghi EServiceNature / EPaymentKind (◐, "tên enum do AI đặt"); R5 (ERROR) đòi tên chứa tên entity ⇒ đổi tên (DEVIATION D1 — dev quyết).
+  # displayName = nhãn ở lưới + ô chọn (MỘT nhãn cho cả hai): Revenue "Doanh thu" (F-02-09 M1; ô chọn M2 ghi "Dịch vụ khách dùng (doanh thu)" — chú thích dưới ô, DEVIATION D5).
+  enums:
+    - name: EServiceTypeNature
+      baseType: byte
+      description: "Bản chất loại dịch vụ (enums.md EServiceNature; DDL ServiceType.Nature tinyint)"
+      values:
+        - { name: Revenue, value: 0, displayName: "Doanh thu" }
+        - { name: Payment, value: 1, displayName: "Thanh toán" }
+    - name: EServiceTypePaymentKind
+      baseType: byte
+      description: "Dấu thanh toán của loại Payment (enums.md EPaymentKind; DDL ServiceType.PaymentKind tinyint NULL; chỉ thêm giá trị ở CUỐI — R-02-09-11)"
+      values:
+        - { name: Payment, value: 0, displayName: "Thanh toán" }
+        - { name: Deposit, value: 1, displayName: "Đặt cọc" }
+        - { name: Refund, value: 2, displayName: "Hoàn tiền" }
+        - { name: Receivable, value: 3, displayName: "Ghi công nợ đối tác" }
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  # Duy nhất THƯỜNG theo cặp, KHÔNG lọc Status, so hoa thường theo collation (R-02-09-4/5/6, A-60): tên ĐÚNG như DDL (R79 so EF ↔ baseline).
+  indexes:
+    - { name: UX_ServiceType_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_ServiceType_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # KHÔNG khai `exclude`: module này CÓ Xuất Excel + Nhập Excel + ô chọn dòng + menu hàng loạt (dev chốt 2026-11-22, trái UI-02-09-5 / điểm chung C3 của bản duyệt 2026-11-21; luật A-81) ⇒ không cần `reason`.
+  # Nhập Excel đi qua IServiceTypeService.Create (service + repository CÓ PHẠM VI, trong request HTTP có ngữ cảnh khách sạn) nên KHÔNG ra ngoài lớp H1 ⇒ không có cớ `exclude: [import]` (xem GAP ở PRD §10).
+  listStandard:
+    pageSize: { default: 50, max: 100 }     # LS8 — R-02-09-22: mặc định 50 dòng, tối đa 100 (FE đọc default → defaultPageSize; BE đọc default + max → NormalizePageSize)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # TỪNG dòng độc lập; quyền như hành động đơn (BatchDelete = Delete; Activate / Deactivate = Edit — R67 / R53.A). Chỉ chọn trong trang hiện tại ⇒ trần lô = cỡ trang tối đa 100.
+  # BatchDelete: preset Delete (xoá THẬT; ConfirmIrreversible = ô "Tôi hiểu…" của lõi). `Validate` đếm Service.ServiceTypeId MỘT truy vấn gom (kể cả dịch vụ đã Ngừng): còn tham chiếu ⇒ IN_USE, dòng khác vẫn xoá (R-02-09-19 theo từng dòng).
+  # BatchActivate / BatchDeactivate: bật / tắt cờ `Status` BOOL — tầng 3 (tuỳ chỉnh) vì bộ đặt sẵn Activate / Deactivate đòi `Status` enum byte (GAP khung cùng #3).
+  #   Activate: không điều kiện cha (R-02-09-18). Deactivate: `preflight: CanDeactivate` = `Validate` gom MỘT truy vấn đếm Service.Status = true theo ServiceTypeId — còn dịch vụ ĐANG Sử dụng ⇒ HAS_ACTIVE_CHILD (R-02-09-16), dòng khác vẫn xử lý.
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R53.G — = cỡ trang tối đa; ≤ 200 ⇒ không dính R53.Q
+    auditSummary: true              # R53.E — executor ghi MỘT dòng adm.Log tổng kết cho cả lô (DEVIATION D6: nguồn đòi từng trường theo từng dòng — kế thừa #3 D2)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate
+        description: "Đặt Sử dụng hàng loạt (Status = true), không cần xác nhận, không điều kiện cha (R-02-09-18)"
+        atomic: false
+        irreversible: false
+        permission: Edit            # R67 / R53.A — như bản đơn; KHÔNG quyền riêng
+        mutation:
+          - { field: Status, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == true"
+      - name: Deactivate            # → BatchDeactivate
+        description: "Đặt Ngừng sử dụng hàng loạt (Status = false); dòng còn dịch vụ ĐANG Sử dụng bị chặn HAS_ACTIVE_CHILD (R-02-09-16); bước cảnh báo tham chiếu M6 là của giao diện (R-02-09-17)"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        preflight: CanDeactivate
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT: Mã, Tên (chứa), Bản chất (ô chọn nhiều Revenue / Payment), Trạng thái (UI-02-09-5; R-02-09-22 "tìm, lọc Bản chất và Trạng thái") — KHÔNG ô tìm nhanh riêng (luật L4).
+  # Gắn phòng / Loại thanh toán CHỈ hiển thị, không có ô lọc (nguồn không đòi). Chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue).
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: Nature, multiValue: true }     # enum ⇒ ô lọc select CHỌN NHIỀU mặc định (R87 / C33)
+      - { field: Status }
+    defaultSort:
+      - { field: Code, direction: asc, order: 1 }    # R-02-09-22 (mặc định của SRS, OQ-M02-022)
+    sortableFields: [Code, Name, Nature, RequireRoom, PaymentKind, Status, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: ServiceType
+    dbSchema: dbo
+
+    # ─── EXPORT SPEC (R-02-09-22 + prep-prompt; R47) ────────────────────────
+    # Cột Mã · Tên · Bản chất · Gắn phòng · Loại thanh toán · Trạng thái · Ngày tạo · Ngày sửa [AI-PROPOSED: nguồn F-02-09 không nêu cột xuất — UI-02-09-5 bản duyệt cũ "không Xuất"; prep-prompt dev chốt 2026-11-22 nêu tám cột này].
+    # Không STT, không "Người tạo" ⇒ không cột tra cứu ⇒ không cần IExportRowsEnricher (R47.K không áp). Nature / PaymentKind là ENUM ⇒ KHÔNG khai `format` (ExcelExportService tự lấy [Display(Name)]; `#bool` trên enum = ô trống — R47.B.1).
+    # RequireRoom / Status là bool THẬT ⇒ #bool(...) hợp lệ. Chỉ khoá lõi 6.0.0 đọc được (R47.H): sheetName · fileName · columns[property/header/format]. export.json / export.xlsx ở {app_api}/Export/ServiceType/.
+    export:
+      enabled: true
+      sheetName: "Danh sách loại dịch vụ"
+      fileName: "DanhSachLoaiDichVu"
+      columns:
+        - { property: Code,        header: "Mã" }
+        - { property: Name,        header: "Tên" }
+        - { property: Nature,      header: "Bản chất" }
+        - { property: RequireRoom, header: "Gắn phòng", format: "#bool(Có,Không)" }
+        - { property: PaymentKind, header: "Loại thanh toán" }
+        - { property: Status,      header: "Trạng thái", format: "#bool(Sử dụng,Ngừng sử dụng)" }
+        - { property: CreatedDate, header: "Ngày tạo",   format: "dd/MM/yyyy HH:mm" }
+        - { property: UpdatedDate, header: "Ngày sửa",   format: "dd/MM/yyyy HH:mm" }
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity). Service (bảng của F-02-10) chỉ để ĐẾM tham chiếu, không thuộc aggregate.
+# ═════════════════════════════════════════════════════════════════════════════

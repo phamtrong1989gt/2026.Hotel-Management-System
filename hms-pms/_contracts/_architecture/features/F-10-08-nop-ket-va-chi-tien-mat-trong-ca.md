@@ -4,7 +4,7 @@ name: Nộp két và chi tiền mặt trong ca
 module: ShiftCash
 module_no: 10
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.3 §2.14 §2.15 §3 K32 K33 K34 K35, doc/modules/MOD-10_ca-lam-viec/04_F08_nop-ket-va-chi-tien-mat-trong-ca.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F08.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-16, A-18, A-59, A-60, A-67, A-72, Q-21, Q-66, BR-M10-001, BR-M10-002, BR-M10-003, BR-M10-005, BR-M10-006, BR-M10-007, BR-M10-010, BR-M10-014, BR-M10-015, BR-M10-016, BR-M10-017, BR-M10-018, BR-M10-065, BR-M10-066, BR-M10-067, BR-M10-068, BR-M10-069, BR-M10-070, BR-M10-071, BR-M10-072, BR-M10-075, BR-M10-079, BR-M10-080, BR-M10-081, BR-M10-082, BR-M10-094, BR-M10-103, OQ-M10-021, OQ-M10-022, SM-05, TX-14, INV-18, CF-19, CF-31, DC-08, DC-11, DC-14]
 tables:
@@ -15,7 +15,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EShiftCashMovementType, EShiftCashApprovalStatus, EShiftStatus, EProcessLogAction]
-open: [OQ-M10-021, OQ-M10-022, Q-67]
+open: []
 ---
 
 # F-10-08 — Nộp két và chi tiền mặt trong ca
@@ -147,7 +147,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Hoá đơn (MOD-09, bảng đã có ở `sql-table/`, A-74) và báo cáo (MOD-15, không có bảng riêng) không liên quan chức năng này vì khoản không phải giao dịch. Chức năng KHÔNG phát hay nhận sự kiện (không dùng outbox của lõi, A-55).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` với `confirmWithNote`, `detail-dialog`, `g-tabs`, `g-note`, `g-empty-state` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `detail-dialog.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F08_nop-ket-va-chi-tien-mat-trong-ca`). **SRS chỉ mô tả bằng chữ (hai bảng, các hộp thoại), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Hai bảng cùng một trang chưa có tiền lệ ở khung (chưa kiểm template hai lưới phân trang riêng trong một trang): xem UI-10-08-1.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` với `confirmWithNote`, `detail-dialog`, `g-tabs`, `g-note`, `g-empty-state` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `detail-dialog.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F08_nop-ket-va-chi-tien-mat-trong-ca`). **SRS chỉ mô tả bằng chữ (hai bảng, các hộp thoại), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Hai bảng cùng một trang chưa có tiền lệ ở khung (chưa kiểm template hai lưới phân trang riêng trong một trang): xem UI-10-08-1.
 
 **Màn và luồng.** M1 Trang Nộp két và chi tiền mặt (`list`, hai tab ở đầu trang: **Khoản của ca** và **Chi chờ xác nhận (n)**; mỗi tab một lưới phân trang riêng) → bấm **Nộp két** hoặc **Chi tiền mặt** → M2 Hộp ghi khoản (`form-dialog`, `dialog-md`, một hộp cho hai loại) → bấm `Huỷ khoản` trên dòng ở tab 1 → M3 Hộp huỷ khoản (`confirm` có ghi chú bắt buộc, `confirmWithNote`) → bấm `Xác nhận` hoặc `Từ chối` trên dòng ở tab 2 → M4 Hộp xác nhận hoặc từ chối khoản chi (`confirm` có ghi chú bắt buộc, `confirmWithNote`) → bấm đúp dòng hoặc nút `Xem` → M5 Hộp xem khoản (`detail-dialog`, `dialog-xl`, chỉ đọc). Không có nút Sửa và Xoá khoản.
 
@@ -191,8 +191,8 @@ Hoá đơn (MOD-09, bảng đã có ở `sql-table/`, A-74) và báo cáo (MOD-1
 | UI-10-08-9 | Chưa có ca: `g-empty-state` "Bạn chưa mở ca" kèm nút "Mở ca" đi tới F-10-01; hai nút Nộp két và Chi tiền mặt khoá kèm tooltip | Chỉ chữ "Bạn chưa mở ca", không nút đi tới Mở ca: đúng chữ SRS, người dùng phải tự tìm mục Mở ca |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất M1…M5 và chín điểm UI-10-08-1…9 ở trên, chờ dev duyệt (D2).
+- Giao diện: đề xuất M1…M5 và chín điểm UI-10-08-1…9 ở trên, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - **OQ-M10-021 (mở).** Khoản Chi Bị từ chối có còn trừ vào tiền kỳ vọng không? Hợp đồng chỉ nói khoản Chờ xác nhận tính vào tiền kỳ vọng vì tiền đã ra. Mặc định đang dùng (cũng là chữ của tệp luồng §2.15): KHÔNG trừ, khoản Bị từ chối bị loại khỏi `TotalPayout` và `ExpectedCash`, chênh lệch thiếu hiện ra khi đóng ca và chủ ca giải trình; khoản Đã xác nhận tính như khoản ghi thẳng (R-10-08-11, R-10-08-17).
 - **OQ-M10-022 (mở).** `M10-F08-CONFIRM` và `M10-F08-REJECT` khai `inherit_from` theo `M10-F03-APPROVE` và `M10-F03-REJECT` (cùng vai trò duyệt chênh lệch ca xác nhận được khoản Chi) hay dùng `default: deny`. Mặc định đang dùng: `inherit_from`. Ở PMS quyền đăng ký theo `Controller/Action` ở SSO (A-09) nên GĐ 6 chốt cách cấp mặc định cho hai quyền `ShiftCashMovement/Confirm` và `ShiftCashMovement/Reject`; luồng phẳng cấp tất cả (D12).
-- Ghi nhận lệch để dev biết (không có mã câu hỏi, chức năng theo tệp luồng): (a) SRS ghi tác nhân ghi và huỷ khoản là "Lễ tân; Thu ngân (chủ ca)", tệp luồng gán Thu ngân cho K32 và K33 (A-16, Q-21); chưa lệch hành vi vì luồng phẳng (D12); (b) hai đường chặn khi ca không còn `Open`: SRS ghi "Ca đang chờ duyệt đóng, chưa ghi được khoản này." khi ca đã `PendingClose` lúc mở lệnh (BR-M10-066) và `ERR-STATE` khi ca đổi trạng thái trong lúc chờ khoá hoặc đã `Closed` (BR-M10-070, AC-M10-061, AC-M10-062); chức năng theo cả hai (R-10-08-2); (c) `Recipient` trống phải lưu NULL vì `CK_ShiftCashMovement_Recipient` không cho chuỗi rỗng, SRS chỉ nói "trống được" (R-10-08-6); (d) `UpdatedDate`, `UpdatedUser` của bảng là của việc HUỶ khoản, không phải của xác nhận hay từ chối (R-10-08-32); (e) cột `RequestId` có trong bảng Trường dữ liệu của SRS nhưng ở `CommandRequest` của nền tảng chứ không ở `ShiftCashMovement` (ghi trong `ShiftCashMovement.sql`); chức năng này không cần cột phụ của `CommandRequest` (cột phụ là của Đóng ca, Q-66).
-- Q-66 (đã gom ở `decisions.md`, dev duyệt sau): năm CHECK liên cột ở DB trong đó `CK_ShiftCashMovement_Decision`; tiền `decimal(15,2)` kèm CHECK số nguyên đồng; không có `Status` bit.
+- Ghi nhận lệch để dev biết (không có mã câu hỏi, chức năng theo tệp luồng): (a) SRS ghi tác nhân ghi và huỷ khoản là "Lễ tân; Thu ngân (chủ ca)", tệp luồng gán Thu ngân cho K32 và K33 (A-16, A-28); chưa lệch hành vi vì luồng phẳng (D12); (b) hai đường chặn khi ca không còn `Open`: SRS ghi "Ca đang chờ duyệt đóng, chưa ghi được khoản này." khi ca đã `PendingClose` lúc mở lệnh (BR-M10-066) và `ERR-STATE` khi ca đổi trạng thái trong lúc chờ khoá hoặc đã `Closed` (BR-M10-070, AC-M10-061, AC-M10-062); chức năng theo cả hai (R-10-08-2); (c) `Recipient` trống phải lưu NULL vì `CK_ShiftCashMovement_Recipient` không cho chuỗi rỗng, SRS chỉ nói "trống được" (R-10-08-6); (d) `UpdatedDate`, `UpdatedUser` của bảng là của việc HUỶ khoản, không phải của xác nhận hay từ chối (R-10-08-32); (e) cột `RequestId` có trong bảng Trường dữ liệu của SRS nhưng ở `CommandRequest` của nền tảng chứ không ở `ShiftCashMovement` (ghi trong `ShiftCashMovement.sql`); chức năng này không cần cột phụ của `CommandRequest` (cột phụ là của Đóng ca, A-81).
+- A-81 (đã gom ở `decisions.md`, dev duyệt sau): năm CHECK liên cột ở DB trong đó `CK_ShiftCashMovement_Decision`; tiền `decimal(15,2)` kèm CHECK số nguyên đồng; không có `Status` bit.

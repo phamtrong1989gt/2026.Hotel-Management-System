@@ -6,7 +6,7 @@ controller: RoomBlock
 route: api/main/RoomBlock
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-11-23 (D-26 ở MODULES.md); khoá hàng loạt + hộp mở từ màn Room
 phu_thuoc: [11]
 features: [F-02-06]
 tables:
@@ -30,7 +30,7 @@ Module #12/48 · lớp L2 · loại 🔁 · luồng ✅ (mọi chức năng đã
 ## Điều kiện trước
 
 - Hạ tầng: **H2** (bảng nền tảng + `SeedLedger`) đã có trong CSDL; **H1** `HotelContext` (lọc `HotelId`, A-10) đã dựng; **H3** cổng sự kiện `IEventPublisher` (chức năng nhắc EV).
-- Module phải ✔ trước (phụ thuộc cứng): #11 Room (luồng ◐ — chưa có prompt; làm xong luồng rồi mới chạy module này).
+- Module phải ✔ trước (phụ thuộc cứng): #11 Room (prompt `11-Room.md`).
 - Bảng của module khác chức năng này dùng (`CommandRequest`, `Hotel`, `Room`, `TimeSystem`): **có thì dùng nguyên, chưa có thì tạo phần thiếu** (model + repository — rules.md B1–B2); không sở hữu, không sửa DDL.
 
 ## SQL
@@ -87,4 +87,4 @@ Màn xem: không có — thông tin xem ngay trong lưới và các hộp thao t
 ## Còn mở
 
 - Không có mã mở ở tệp chức năng.
-- Điểm cần dev quyết ở giao diện: bảng "Điểm cần dev quyết" của mục Giao diện (đợt 1 đã duyệt theo mặc định ở A-67; đợt khác chờ Q-60…Q-73).
+- Điểm cần dev quyết ở giao diện: bảng "Điểm cần dev quyết" của mục Giao diện đã duyệt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21).

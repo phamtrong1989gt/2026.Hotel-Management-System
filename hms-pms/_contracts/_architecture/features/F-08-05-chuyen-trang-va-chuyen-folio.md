@@ -17,7 +17,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EProcessLogAction, EReferentType, EPostMode, EReservationRoomStatus, EServiceNature, EPaymentKind, EBindingCode]
-open: [Q-64]
+open: []
 ---
 
 # F-08-05 — Chuyển trang và chuyển Folio
@@ -127,7 +127,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Bảng hoá đơn điện tử (MOD-09) đã có ở `sql-table/` (A-74) nhưng không khai ở `tables:` vì chức năng không đọc trực tiếp: GATE-07 chạy kiểm của MOD-09 cho bill nguồn và đích (F-09-06). Sự kiện EV-07 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS. Chức năng KHÔNG đọc ca (MOD-10), kho (MOD-12) và `FolioPageInfo`.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `list.md`, `confirm.md`); nhãn nút, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F05_chuyen-trang-va-chuyen-folio`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai điểm chưa kiểm template: ô chọn Folio có tô màu theo trạng thái phòng-đơn và khoá từng mục không chọn được; chọn dòng vượt một trang của lưới (xem UI-08-05-3).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `list.md`, `confirm.md`); nhãn nút, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F05_chuyen-trang-va-chuyen-folio`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai điểm chưa kiểm template: ô chọn Folio có tô màu theo trạng thái phòng-đơn và khoá từng mục không chọn được; chọn dòng vượt một trang của lưới (xem UI-08-05-3).
 
 **Màn và luồng.** Hộp chuyển KHÔNG có màn danh sách riêng: mở từ lưới giao dịch của màn Folio (F-08-01, `list` có cột chọn): chọn dòng → thanh "Hành động (N)" → "Chuyển trang" mở M1 hoặc "Chuyển FOLIO" mở M2. M1 và M2 là MỘT `form-dialog` `dialog-md` ở hai chế độ (UI-08-05-1). Thành công → toast, đóng hộp, màn Folio nạp lại. Vướng → `g-note` tông lỗi ở đầu thân hộp liệt kê, giữ mọi giá trị đã nhập. Không có hộp xác nhận thứ hai (UI-08-05-5). Không có màn xem riêng (không phải danh sách, D11).
 
@@ -163,9 +163,9 @@ Bảng hoá đơn điện tử (MOD-09) đã có ở `sql-table/` (A-74) nhưng 
 | UI-08-05-9 | Không có Xuất / Nhập Excel ở hộp chuyển (không phải danh mục, SRS không đòi) | Thêm xuất danh sách giao dịch đã chuyển: ngoài SRS |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); chín điểm ở bảng "Điểm cần dev quyết" áp mặc định cho tới khi duyệt.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chín điểm ở bảng "Điểm cần dev quyết" áp mặc định cho tới khi duyệt.
 - Chức năng không còn điểm mở nào của SRS ở chính nó (`trang_thai: chot`): mọi OQ liên quan BR-M08-067…074, 197, 198, 213 đã đóng (OQ-M08-005 đã đóng bằng hợp đồng 0.3.9).
 - SRS nhắc "AuditLog" và "EventOutbox": theo A-67 nhật ký đổi giá trị ghi vào `adm.Log` của lõi, theo A-55 EV-07 phát qua outbox của lõi (chưa có thiết kế, chưa có bảng ở PMS) — đã ghi ở R-08-05-21, R-08-05-22.
 - Tác nhân: SRS ghi Lễ tân và Kế toán, tệp luồng gán Thu ngân (A-22); theo tệp luồng.
 - Kiểm bill trong hoá đơn (GATE-07, MOD-09) và kiểm ca (MOD-10) chỉ có khi các module đó đăng ký kiểm (MOD-09 ở F-09-06, MOD-10 ở F-10-07); bảng của hai module đã có ở `sql-table/` (A-74, A-72).
-- Đã sửa theo soát chéo (Q-73): dẫn kiểm GATE-07 của MOD-09 tới F-09-06 R-09-06-44 (không phải R-09-06-54); mã vướng `INVOICE_LOCKED` thành `BILL_TRONG_HOA_DON` và câu báo lỗi là "thông điệp của bên đăng ký (MOD-09)" (C3) [AI đề xuất].
+- Đã sửa theo soát chéo: dẫn kiểm GATE-07 của MOD-09 tới F-09-06 R-09-06-44 (không phải R-09-06-54); mã vướng `INVOICE_LOCKED` thành `BILL_TRONG_HOA_DON` và câu báo lỗi là "thông điệp của bên đăng ký (MOD-09)" (C3) [AI đề xuất].

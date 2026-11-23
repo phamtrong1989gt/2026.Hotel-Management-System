@@ -4,7 +4,7 @@ name: Khu vực
 module: HotelConfig
 module_no: 2
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F02_khu-vuc.md, doc/modules/MOD-02_cau-hinh-khach-san/01_quy-tac-chung.md, A-10, A-59, A-60, A-65, OQ-M02-013, OQ-M02-051]
 tables:
@@ -12,7 +12,7 @@ tables:
   - sql-table/Floor.sql | chi-doc
   - sql-table/Room.sql | chi-doc
 enums: [EZoneType]
-open: [OQ-M02-013, OQ-M02-051]
+open: []
 ---
 
 # F-02-02 — Khu vực
@@ -145,4 +145,4 @@ Bảng của module khác tham chiếu tới `Zone` (nếu có) do hàm đếm D
 - **OQ-M02-013** (SRS) — có cho đổi `Type` của khu vực đang có phòng sang loại khác Hotel không: đang dùng mặc định "chặn cứng với thông báo nêu lý do" (R-02-02-10); chờ dev xác nhận. Vì còn câu này nên `trang_thai: de-xuat`.
 - **OQ-M02-051** (SRS) — cảnh báo "khác Hotel" chỉ cho loại Other hay cả Kitchen và SPA: đang dùng mặc định "chỉ Other" (R-02-02-8); chờ dev xác nhận.
 - OQ-M02-022 (SRS, thứ tự sắp xếp mặc định của danh sách) còn mở nhưng không làm đổi `trang_thai` theo A-65; đang dùng `Code` tăng dần.
-- Đã sửa theo soát chéo 2026-11-21 (Q-73, mặc định ◐ của AI): nhãn bộ lọc "Ngừng sử dụng"; DC-12 đếm qua danh sách tham chiếu logic, không phải khoá ngoại vật lý (A-60).
+- Đã sửa theo soát chéo 2026-11-21 (A-81, mặc định ◐ của AI): nhãn bộ lọc "Ngừng sử dụng"; DC-12 đếm qua danh sách tham chiếu logic, không phải khoá ngoại vật lý (A-60).

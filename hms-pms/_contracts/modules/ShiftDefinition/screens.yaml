@@ -1,0 +1,90 @@
+# SCREEN SPEC — ShiftDefinition (Danh mục ca) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: prep-prompt.md «DEV CHỐT 2026-11-23» (THẮNG mục Giao diện cũ) + F-10-09 mục Giao diện (đã [dev duyệt 2026-11-21]: M1, M2, M3, UI-10-09-1…9) · PRD.md §12.
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (screens) + 1 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns; KHÔNG business logic).
+# Hộp Nhập Excel (S3) = hộp của LÕI (GImportDialog) ⇒ KHÔNG khai thành màn; mở bởi nút «Nhập Excel» của S1 qua `uses`.
+# MÀN RIÊNG trong menu «Ca làm việc» (route FE `shift-definition`). Mọi màn ĐƠN GIẢN (hộp 4 ô) ⇒ KHÔNG nợ UI/UX, KHÔNG ui-debt.md.
+
+module: ShiftDefinition
+
+screenCount: 2
+
+uxBrief: "Danh mục ca của khách sạn đang làm việc, vài dòng (Sáng · Chiều · Đêm); quản lý thêm khi dựng khách sạn rồi hiếm khi sửa. Ca đã được chọn ở ca làm việc thì đổi tên hoặc giờ phải xác nhận vì nhãn của các ca đó đổi theo. Không xoá ca: chỉ Ngừng dùng / Dùng lại, làm ngay không hỏi."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── S1: Danh sách ca ─────────────────────────────────────────────────────
+  # Cột: STT · Tên · Giờ bắt đầu (HH:mm) · Giờ kết thúc (HH:mm) · Qua nửa đêm (Có / Không — IsOvernight TÍNH RA) · Thứ tự · Trạng thái (pill «Đang dùng» / «Ngừng dùng» — UI-10-09-1) · Số ca làm việc đã chọn (UsedCount TÍNH RA) · Ngày tạo · Ngày sửa (ẩn mặc định).
+  # KHÔNG ô chọn dòng / hàng loạt (prep-prompt mục 5; mỗi lệnh ghi cần ExpectedUpdatedDate riêng) ⇒ bulkActions: [] (DEVIATION D1). KHÔNG nút Xoá (R-10-09-3).
+  # Tìm ở TIÊU ĐỀ CỘT Tên (chữ) và Trạng thái (chọn, đồng bộ chip) — KHÔNG ô tìm nhanh riêng (UI-10-09-8). Sắp mặc định Order, StartTime, Id tăng dần (BE; R-10-09-21). Phân trang 50, tối đa 100.
+  # Nút trang: Thêm ca (từ form-dialog) · Xuất Excel (Export) · Nhập Excel (ImportTemplate + Import → hộp lõi S3) · Làm mới · Lịch sử (nút lõi, không khai).
+  # Nút dòng: Sửa (bấm đúp cũng mở) · Ngừng dùng (dòng Đang dùng) · Dùng lại (dòng Ngừng dùng) — làm NGAY, không hộp xác nhận (UI-10-09-3); lệnh mang RequestId + ExpectedUpdatedDate của dòng.
+  # Hàng chip: MỘT cột chính = Trạng thái (IsActive bool, chọn đơn): Tất cả · Đang dùng · Ngừng dùng.
+  # Rỗng chưa có dữ liệu: "Khách sạn chưa có ca nào. Bấm Thêm ca để tạo ca đầu tiên." + nút «Thêm ca» (nội dung FE).
+  # Cột Qua nửa đêm / Số ca đã chọn: tính ra, KHÔNG có ô lọc (UI-10-09-8). Cột Giờ: chuỗi HH:mm từ DTO.
+  - name: ShiftDefinitionList
+    type: list
+    ui: { goal: "Xem, tìm, nhập / xuất Excel, ngừng dùng và dùng lại ca làm việc của khách sạn đang làm việc.", emphasis: [name, startTime, endTime] }
+    filterRow: true
+    uses: [SearchPaged, Count, Export, ImportTemplate, Import, DeactivateShiftDefinition, ReactivateShiftDefinition]
+    columns:
+      - { field: name, cell: name, sticky: true, find: text }
+      - { field: startTime, cell: text, width: 130 }
+      - { field: endTime, cell: text, width: 130 }
+      - { field: isOvernight, cell: boolText, width: 140 }
+      - { field: order, cell: text, width: 110 }
+      - { field: isActive, cell: boolPill, onText: "Đang dùng", offText: "Ngừng dùng", find: bool, width: 150 }
+      - { field: usedCount, cell: text, width: 190 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [name, isActive]
+    rowActions: [edit, toggle]
+    bulkActions: []
+    statusChips: { field: isActive }
+
+  # ─── S2: Hộp thêm / sửa ca (dialog-md, dùng chung thêm + sửa) ──────────────
+  # Ô (lưới hai cột, 4 ô < 5 ⇒ gate C30 KHÔNG buộc chia nhóm; MỘT khối kind:form): Tên* (hàng đầy, ≤ 100) · Giờ bắt đầu* · Giờ kết thúc* (HH:mm, 24 giờ) · Thứ tự* (0..9999; điền sẵn GetNextOrder khi Thêm).
+  # Nút: Lưu (chính; khoá khi form chưa hợp lệ / khi Sửa chưa đổi gì / đang xử lý) · Hủy. KHÔNG nút Xoá, KHÔNG công tắc Trạng thái (đổi bằng nút ở dòng), KHÔNG «Lưu và thêm mới».
+  # FE dựng TAY (không có khoá trong screens.yaml — GAP G1): (a) ô giờ = ct-field type="time" (lõi Platform 2.33.0, giá trị chuỗi HH:mm; `control: text` bên dưới là nhãn gần nhất của từ vựng SLS);
+  #   (b) dòng chỉ đọc «Ca qua nửa đêm: từ [giờ bắt đầu] tới [giờ kết thúc] sáng hôm sau» / «Ca trong ngày» tính từ hàm thuần isOvernight (UI-10-09-9);
+  #   (c) khi Sửa ca đã được chọn: g-note thông tin «Ca này đã được chọn ở [n] ca làm việc.» (UsedCount từ GetById); lỗi ERR-STATE / USED_CONFIRM_REQUIRED hiện g-note tông lỗi ở đầu thân, giữ giá trị;
+  #   (d) FE sinh MỘT RequestId khi mở hộp, giữ khi bấm lại, sinh MỚI sau ERR-STATE; nhớ UpdatedDate (NGUYÊN chuỗi) làm ExpectedUpdatedDate (R-10-09-15 / 16).
+  - name: ShiftDefinitionForm
+    type: form-dialog
+    ui: { goal: "Thêm ca mới hoặc sửa tên, giờ, thứ tự của ca đang chọn.", emphasis: [name, startTime, endTime] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: ShiftDefinitionDTO
+    command: ShiftDefinitionCommand
+    uses: [GetById, GetNextOrder, CreateShiftDefinition, Edit]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: name, control: text }
+          - { field: startTime, control: text }
+          - { field: endTime, control: text }
+          - { field: order, control: number }
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
+# M3 Xác nhận đổi nhãn ca đã dùng (confirm, dialog-md, Lưu / Hủy): Lưu ở S2 khi Sửa ĐỔI Tên / Giờ bắt đầu / Giờ kết thúc và ca có UsedCount > 0 (UsedCount lấy từ GetById lúc mở hộp) ⇒
+#    tiêu đề «Lưu thay đổi của ca [Tên]?», nội dung «Ca này đã được chọn ở [n] ca làm việc. Đổi tên hoặc giờ sẽ đổi nhãn hiển thị của các ca đó. Bạn có chắc muốn lưu?»; Lưu ⇒ Edit với ConfirmUsed = true;
+#    Hủy ⇒ không ghi, giữ S2 (R-10-09-13). Chỉ đổi Thứ tự ⇒ KHÔNG hiện hộp. Máy chủ vẫn đòi ConfirmUsed (USED_CONFIRM_REQUIRED) khi gọi thẳng API.
+# `trigger`: khung có row | page | bulk. M3 mở từ hộp Sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (cùng GAP của Zone / GuestClass).
+extraScreens:
+  - name: ShiftDefinitionUsedConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: ShiftDefinitionCommand
+    endpoint: { get: GetById, save: Edit }
+    stub: true
+
+supportActions: []

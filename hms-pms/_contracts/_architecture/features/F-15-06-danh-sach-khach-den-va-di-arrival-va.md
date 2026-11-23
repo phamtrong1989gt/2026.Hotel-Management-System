@@ -4,7 +4,7 @@ name: Danh sách khách đến và đi (Arrival, Departure)
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F06_danh-sach-khach-den-va-di-arrival-va.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/06_tich-hop.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F06.md, A-09, A-10, A-54, A-67, A-74, Q-62, Q-70, BR-M15-001, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-051, BR-M15-052, BR-M15-053, BR-M15-054, BR-M15-055, BR-M15-056, BR-M15-057, BR-M15-058, BR-M15-063, BR-M15-088, BR-M15-160, OQ-M15-021, OQ-M15-033, OQ-M15-059]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/Partner.sql | chi-doc
   - sql-table/Transaction.sql | chi-doc
 enums: [EReservationRoomStatus, ERentalType, EHousekeepingStatus]
-open: [Q-70, OQ-M15-021, OQ-M15-033, OQ-M15-059]
+open: []
 ---
 
 # F-15-06 — Danh sách khách đến và đi (Arrival, Departure)
@@ -130,7 +130,7 @@ Chức năng không ghi bảng PMS nào. Mọi truy vấn kèm `HotelId`.
 Chức năng KHÔNG đọc `Zone`, `Product`, `StayDeclaration`, `NightAuditLog`. Không có bảng của đợt sau.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ, hàng lọc, trạng thái và nút lấy từ khung FE (`analytics-dashboard` khuôn «xuất sổ / thống kê», `readonly-table paging: true` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `ux/kinds/list.md`, `ux/kinds/detail-dialog.md` mục "Khi nào CÓ màn xem thông tin", `ux/ux-global.md`); bộ lọc, cột, nhãn và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F06_danh-sach-khach-den-va-di-arrival-va`) và AC-M15-053 đến AC-M15-060, 099, 100, 197, 246, 247. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có mẫu báo cáo «hai thẻ + khối tổng hợp + bảng phân trang + gom theo đơn»; chưa kiểm template nào khớp hoàn toàn (D4): M1 mượn khuôn xuất sổ / thống kê của `analytics-dashboard`, phương án thay thế là `list` (UI-15-06-8).
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ, hàng lọc, trạng thái và nút lấy từ khung FE (`analytics-dashboard` khuôn «xuất sổ / thống kê», `readonly-table paging: true` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `ux/kinds/list.md`, `ux/kinds/detail-dialog.md` mục "Khi nào CÓ màn xem thông tin", `ux/ux-global.md`); bộ lọc, cột, nhãn và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F06_danh-sach-khach-den-va-di-arrival-va`) và AC-M15-053 đến AC-M15-060, 099, 100, 197, 246, 247. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có mẫu báo cáo «hai thẻ + khối tổng hợp + bảng phân trang + gom theo đơn»; chưa kiểm template nào khớp hoàn toàn (D4): M1 mượn khuôn xuất sổ / thống kê của `analytics-dashboard`, phương án thay thế là `list` (UI-15-06-8).
 
 **Màn và luồng.** M1 Danh sách khách đến và đi (TRANG chỉ đọc, `analytics-dashboard` mượn khuôn, nằm trong nhóm menu Báo cáo). Bấm Mở đơn trên một dòng → hộp thoại đơn của MOD-06 (điều hướng, không thuộc F-15-06). Bật Gom theo đơn: bấm dòng đơn → M2 hộp xem phòng-đơn của đơn (UI-15-06-12). Xuất → tải tệp `.xlsx`; In → dựng khung in riêng có đủ dòng rồi gọi `window.print()` (bản xem trước in của trình duyệt). Không có màn thêm, sửa, xoá và không có hộp xác nhận. Màn xem thông tin riêng: KHÔNG đề xuất (D11, UI-15-06-14).
 
@@ -188,8 +188,8 @@ Trạng thái đặc biệt: chưa chạy (mới mở màn hoặc chưa chọn k
 | UI-15-06-14 | KHÔNG có màn xem thông tin riêng (D11): bản ghi nhiều trường và chủ yếu để đọc, nhưng SRS đã có lối xem chi tiết là nút Mở đơn sang hộp thoại đơn của MOD-06 | Thêm hộp xem nhanh khách của dòng (đủ tên khách thay cho "và N khách khác"): ngoài SRS, thêm một mã hành động và một endpoint |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-70); chưa có nhãn `[dev duyệt …]`. Bảy điểm UI-15-06-1…7 là điểm chung của báo cáo MOD-15, sẽ gộp với các báo cáo khác của MOD-15 khi dev duyệt.
-- Đã sửa theo soát chéo (Q-73) [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, dùng `PARAM_INVALID` cho tham số sai và `NO_SYSTEM_DATE` cho khách sạn chưa có ngày hệ thống); KHÔNG tự chạy khi mở màn (R-15-06-34, C13); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-06-3 và điểm phân trang UI-15-06-7, tách Xuất và In ở UI-15-06-4 và UI-15-06-5, nút Xuất Excel và In chuyển xuống cuối hàng lọc, vượt trần báo bằng dải `g-note`); chuỗi nhật ký ô Tìm kiếm "Tìm kiếm: có nhập" (R-15-06-29, M3).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81). Bảy điểm UI-15-06-1…7 là điểm chung của báo cáo MOD-15, sẽ gộp với các báo cáo khác của MOD-15 (dev đã duyệt theo mặc định ngày 2026-11-21 (A-81)).
+- Đã sửa theo soát chéo [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, dùng `PARAM_INVALID` cho tham số sai và `NO_SYSTEM_DATE` cho khách sạn chưa có ngày hệ thống); KHÔNG tự chạy khi mở màn (R-15-06-34, C13); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-06-3 và điểm phân trang UI-15-06-7, tách Xuất và In ở UI-15-06-4 và UI-15-06-5, nút Xuất Excel và In chuyển xuống cuối hàng lọc, vượt trần báo bằng dải `g-note`); chuỗi nhật ký ô Tìm kiếm "Tìm kiếm: có nhập" (R-15-06-29, M3).
 - OQ-M15-021 (SRS) — ba hằng số do người viết SRS đề xuất: trần Xuất 50,000 dòng, trần In 2,000 dòng, 60 giây cho một lần Xem hoặc Xuất (R-15-06-26, R-15-06-27, R-15-06-30); mặc định đang dùng: chọn trần số dòng, không chạy nền, không lưu tệp; đổi khi đo thực tế.
 - OQ-M15-033 (SRS) — định nghĩa "khách của phòng-đơn tại Ngày" theo giờ vào và giờ rời riêng của khách, khách đã gỡ không tính, khách gỡ trong Ngày vẫn tính (R-15-06-15): mặc định đang dùng là định nghĩa của SRS, chờ quản lý khách sạn xác nhận.
 - OQ-M15-059 (SRS) — phòng-đơn Booked của đơn tạm giữ đếm như Booked ở thẻ Khách đến (R-15-06-17), chưa có nhãn riêng: mặc định đang dùng là đếm như Booked; nếu cần tách thì thêm nhãn "Tạm giữ" đọc `IsHold` của VW-04.

@@ -4,7 +4,7 @@ name: Đền bù bằng tiền
 module: ComplaintCompensation
 module_no: 13
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.7 §3 K55, doc/modules/MOD-13_khieu-nai-den-bu/04_F02_den-bu-bang-tien.md, doc/modules/MOD-13_khieu-nai-den-bu/01_quy-tac-chung.md, doc/modules/MOD-13_khieu-nai-den-bu/05_du-lieu.md, doc/modules/MOD-13_khieu-nai-den-bu/06_tich-hop.md, doc/modules/MOD-13_khieu-nai-den-bu/07_nghiem-thu_F02.md, A-09, A-10, A-18, A-37, A-38, A-39, A-59, A-60, A-62, A-67, Q-30, Q-62, Q-66, DC-08, DC-09, GATE-09, CMD-02, TX-05, XF-16, D32, D43, OQ-M13-011]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EComplaintStatus, EProcessLogAction, EReservationRoomStatus, EBindingCode]
-open: [OQ-M13-011, Q-67]
+open: []
 ---
 
 # F-13-02 — Đền bù bằng tiền
@@ -163,7 +163,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 Bảng hoá đơn (MOD-09, GATE-09 chặn ghi vào bill nằm trong hoá đơn còn hiệu lực, F-09-06) đã có ở `sql-table/` (A-74) nhưng không khai ở `tables:` vì chức năng không đọc trực tiếp. Bảng `Shift` (MOD-10) và `TransactionItem` (MOD-08) đã có tệp nhưng chức năng không đụng: đền bù là dịch vụ Revenue nên không đòi ca mở và không có dòng sản phẩm. Chức năng không phát hay nhận sự kiện nào của MOD-13 (EV-05 do MOD-08 phát) nên không cần outbox của lõi [chờ A-55].
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `detail-dialog.md`); ô, nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F02_den-bu-bang-tien`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Khối Đền bù nằm TRONG chi tiết khiếu nại (M1 của F-13-03, `detail-dialog`): chức năng này không dựng màn riêng, chỉ mô tả khối và các hộp con. Lưới chọn giao dịch trong hộp chưa kiểm template của khung (`list-in-dialog` hay `child-grid`): ghi "chưa kiểm". Nút nằm trong khối (không ở đầu hộp chi tiết) chưa có tiền lệ trong `detail-dialog.md` (hành động chuẩn nằm ở đầu hộp): xem UI-13-02-2.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `detail-dialog.md`); ô, nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F02_den-bu-bang-tien`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Khối Đền bù nằm TRONG chi tiết khiếu nại (M1 của F-13-03, `detail-dialog`): chức năng này không dựng màn riêng, chỉ mô tả khối và các hộp con. Lưới chọn giao dịch trong hộp chưa kiểm template của khung (`list-in-dialog` hay `child-grid`): ghi "chưa kiểm". Nút nằm trong khối (không ở đầu hộp chi tiết) chưa có tiền lệ trong `detail-dialog.md` (hành động chuẩn nằm ở đầu hộp): xem UI-13-02-2.
 
 **Màn và luồng.** Khối Đền bù (M1, trong chi tiết F-13-03) → `Ghi đền bù` → M2 Hộp ghi đền bù (`form-dialog`, `dialog-lg`) → `Xác nhận ghi đền bù` → M3 Hộp xác nhận ghi đền bù (`confirm`, `dialog-md`). Khối Đền bù → `Gắn đền bù đã ghi` → M4 Hộp gắn đền bù đã ghi (`form-dialog`, `dialog-xl`) → `Xác nhận gắn đền bù` → M5 Hộp xác nhận gắn (`confirm`, `dialog-md`). Khối Đền bù → `Gỡ gắn đền bù` → M6 Hộp gỡ gắn đền bù (`confirm` có lý do, `dialog-md`). Màn xem thông tin (D11): khối Đền bù là một phần của chi tiết khiếu nại (F-13-03), không dựng màn xem riêng.
 
@@ -198,7 +198,7 @@ Bảng hoá đơn (MOD-09, GATE-09 chặn ghi vào bill nằm trong hoá đơn c
                                    (hợp lệ ✓)   [Đóng]  [Xác nhận ghi đền bù]
 ```
 
-**Điểm cần dev quyết** (chờ duyệt theo Q-67)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-13-02-1 | Sau `Xác nhận ghi đền bù` hiện thêm hộp xác nhận M3 "Bạn có muốn ghi đền bù cho khiếu nại này không?" (đúng SRS vì ghi tiền vào sổ cái) | Bỏ M3, đổi nút của M2 thành `Ghi đền bù`: nhanh hơn một bước; lệch SRS và lệch chữ "Xác nhận" của SRS; `confirm.md` cấm hai lớp xác nhận chồng nhau nên đây là ngoại lệ có chủ đích cần dev duyệt |
@@ -210,11 +210,11 @@ Bảng hoá đơn (MOD-09, GATE-09 chặn ghi vào bill nằm trong hoá đơn c
 | UI-13-02-7 | Ô lý do đền bù, lý do gắn và lý do gỡ gắn có dòng nhắc "Không nhập số giấy tờ của khách" [AI đề xuất] vì lý do ghi nguyên văn vào `adm.Log` (không xoá, không che) | Bỏ dòng nhắc nếu pháp chế (OQ-M13-009) xác nhận không cần: số giấy tờ gõ vào lý do nằm lại vĩnh viễn trong nhật ký |
 
 ## Còn mở
-- Đã sửa theo soát chéo (Q-73): mã vướng GATE-09 của đền bù vượt số còn nợ là `COMPENSATION_CAP` (C4) và của bill trong hoá đơn là `BILL_TRONG_HOA_DON` (C3), thay cho `GATE_BLOCKED` chung; Folio đã đóng sổ tách thành dòng riêng `FOLIO_CLOSED` theo F-08-02. Thông điệp không đổi.
-- Giao diện: chờ dev duyệt theo Q-67 (mặc định ở bảng "Điểm cần dev quyết"); chưa duyệt thì AI không tự chốt các điểm giao diện còn mở.
+- Đã sửa theo soát chéo: mã vướng GATE-09 của đền bù vượt số còn nợ là `COMPENSATION_CAP` (C4) và của bill trong hoá đơn là `BILL_TRONG_HOA_DON` (C3), thay cho `GATE_BLOCKED` chung; Folio đã đóng sổ tách thành dòng riêng `FOLIO_CLOSED` theo F-08-02. Thông điệp không đổi.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) theo A-81 (mặc định ở bảng "Điểm cần dev quyết"); chưa duyệt thì AI không tự chốt các điểm giao diện còn mở.
 - OQ-M13-011 (mở): thuế suất và tính chất kế toán của khoản đền bù; dùng một dịch vụ `COMPENSATION` hay nhiều dịch vụ theo từng thuế suất (kế toán thuế xác nhận cùng GAP-17, KT-1 ở mục 14 hợp đồng). Mặc định đang dùng: một dịch vụ `IsNET` true, thuế do kế toán thuế cấu hình, không có mặc định của hệ thống, số tiền nhập mỗi lần.
 - OQ-M13-009 (mở, xem F-13-01 và F-13-03): chức năng này không ghi `Description` hay `ResolvedNote`. Điểm liên quan: lý do đền bù (ở `Transaction.Note`), lý do gắn và lý do gỡ gắn là chữ nhân viên nhập, ghi nguyên văn vào `adm.Log` theo SRS; chữ này có thể chứa dữ liệu cá nhân nhưng SRS chỉ đặt dòng nhắc cho `Description`, `ResolvedNote` và lý do mở lại (BR-M13-014). Chờ pháp chế (PC-4) xác nhận có áp quy tắc "đã đổi" hay dòng nhắc cho ba loại lý do này không; mặc định: chỉ có dòng nhắc [AI đề xuất].
 - Tệp luồng §3 không có hành động nhật ký riêng cho gắn và gỡ gắn đền bù (A-18, A-38: không là key) trong khi gỡ gắn là hành động nhạy cảm (lý do bắt buộc, nhật ký trước và sau). Tệp này ghi nhật ký trường `TransactionId` qua `adm.Log` mà không thêm giá trị `EProcessLogAction`; dev quyết có thêm giá trị cho gắn và gỡ gắn không (nếu thêm thì sửa tệp luồng và `enums.md` trước).
-- Tác nhân: SRS cho Lễ tân và Quản lý cùng dùng mọi mã hành động; tệp luồng chốt `LE_TAN` cho K55 (A-37, Q-30).
-- Kiểu ngày: `Complaint.DateSystem` là `date` còn `Transaction.DateSystem` là `datetime2` (Q-66 điểm 12); chức năng này chỉ so ngày hệ thống ở MOD-08 nên không ảnh hưởng.
+- Tác nhân: SRS cho Lễ tân và Quản lý cùng dùng mọi mã hành động; tệp luồng chốt `LE_TAN` cho K55 (A-37, A-37).
+- Kiểu ngày: `Complaint.DateSystem` là `date` còn `Transaction.DateSystem` là `datetime2` (A-81 điểm 12); chức năng này chỉ so ngày hệ thống ở MOD-08 nên không ảnh hưởng.
 - Tên quyền `Complaint/LinkCompensation`, `Complaint/UnlinkCompensation`, `Complaint/Detail` là gợi ý [AI đề xuất], chốt ở GĐ 6.

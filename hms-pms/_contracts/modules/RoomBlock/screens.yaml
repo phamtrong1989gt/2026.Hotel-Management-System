@@ -1,0 +1,117 @@
+# SCREEN SPEC — RoomBlock (Khoá phòng) — format SLS 3.1.0
+# NGUỒN: F-02-06 (M1–M5) + F-02-05 (R-02-05-40: khoá hàng loạt) + prep-prompt «DEV CHỐT 2026-11-23» (A-91): KHÔNG route / menu riêng. MỌI màn ĐƠN GIẢN (M2 bốn ô · M3 hai ô · B6 bốn ô + bảng kết quả lõi · M4 / M5 xác nhận · M1 lưới ≤ 8 cột hiện)
+# ⇒ KHÔNG nợ UI/UX, KHÔNG ui-debt.md, KHÔNG CSS riêng; sinh theo ux/kinds (list-in-dialog / form-dialog / confirm). [dev duyệt 2026-11-21 — A-67]
+# M1 là danh sách TRONG HỘP `dialog-xl` mở từ menu ⋮ «Khoá phòng» của dòng phòng ở màn Room (#11) — fe-patterns B17 (`list-in-dialog`); khai ở `screens` (không `extraScreens`) vì hàng chip trạng thái (statusChips, C38) chỉ cho màn list top-level.
+# Đầu hộp «Khoá phòng [Mã] · [Loại phòng] · [Tầng] · [Khu vực]» lấy từ DÒNG PHÒNG màn Room truyền sang (không gọi API riêng). B6 mở từ THANH HÀNG LOẠT của màn Room — FE sửa THÊM `features/main/room` (+ i18n), KHÔNG đổi hành vi cũ.
+module: RoomBlock
+
+screenCount: 4
+
+uxBrief: "Quản lý khách sạn xem khoá của MỘT phòng (mới nhất trước; chip Tất cả · Đang hiệu lực · Đã đóng), khoá phòng (hỏng tạm thời phải có ngày cuối dự kiến; ngừng phục vụ dài hạn thì không), gia hạn khoá hỏng tạm thời, mở khoá (đóng khoá) có xác nhận, xuất Excel. Khoá chỉ thêm và đóng, không sửa / xoá. Sau khi ghi, nếu cổng đặt phòng cảnh báo đơn trùng thì hiện hộp liệt kê từng đơn (khoá vẫn hiệu lực). Quản trị viên khoá nhiều phòng một lần từ màn Phòng với MỘT bộ giá trị."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách khoá của MỘT phòng (list-in-dialog, dialog-xl) — cột: STT · Loại · Lý do · Ngày bắt đầu · Ngày cuối dự kiến · Ngày đóng · Trạng thái (Đang hiệu lực / «Quá hạn dự kiến» khi IsOverdue / Đã đóng) · Người tạo (Ngày tạo ẩn).
+  # Chip Tất cả · Đang hiệu lực · Đã đóng (mặc định Tất cả); sắp StartDate giảm dần rồi Id giảm dần. Lọc ở tiêu đề cột: Loại (chọn) · Trạng thái (chip). Nút trang: Khoá phòng (M2) · Xuất Excel · Đóng. Nút DÒNG: «Gia hạn» (M3 — CHỈ OutOfOrder chưa đóng) · «Mở khoá» (M4 — CHỈ chưa đóng; nhãn «Mở khoá», UI-02-06-2).
+  # KHÔNG ô chọn dòng / hàng loạt (R-02-05-43) ⇒ batchActions.presets rỗng (DEVIATION D2); KHÔNG nút Sửa / Xoá (R-02-06-6) ⇒ rowActions rỗng (hai nút dòng là hành động tên riêng của extraScreens / form-dialog, không thuộc [edit|delete|detail|toggle]). RoomId đi kèm MỌI lần gọi (cố định theo hộp, không là ô lọc).
+  - name: RoomBlockList
+    type: list
+    ui: { goal: "Xem khoá của một phòng, khoá thêm, gia hạn hoặc mở khoá, xuất Excel.", emphasis: [type, state] }
+    filterRow: true
+    uses: [SearchPaged, Count, Export]
+    columns:
+      - { field: type, cell: category, key: roomBlockTypes, find: select, width: 150 }
+      - { field: reason, cell: text, width: 260 }
+      - { field: startDate, cell: date, width: 130 }
+      - { field: plannedEndDate, cell: date, width: 150 }
+      - { field: actualEndDate, cell: date, width: 130 }
+      - { field: state, cell: category, key: roomBlockStates, find: select, width: 170 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+    filters: [type, state]
+    rowActions: []
+    bulkActions: [export]
+    filterGaps:
+      - { field: RoomId, reason: "Cố định theo hộp (phòng của dòng đang mở ở màn Room) — không phải ô lọc người dùng nhập" }
+    statusChips: { field: state, multi: false }
+
+  # ─── M2: Hộp khoá phòng (form-dialog create, dialog-md) — Loại* (OutOfOrder / OutOfService) · Lý do* (≤ 500, textarea) · Ngày bắt đầu* (mặc định ngày hệ thống — GetSystemDate; KHÔNG cho chọn ngày trước đó; chỉ NGÀY, ghi 00:00 — UI-02-06-4) ·
+  # Ngày cuối khoá dự kiến (BẮT BUỘC khi OutOfOrder; ẨN / khoá và xoá giá trị khi OutOfService). Giữ MỘT RequestId cho mỗi lần mở hộp (sinh mới sau Thành công / ERR-STATE — R-02-06-10). Lỗi chặn (kể cả thông điệp GATE-08 nguyên văn) hiện `g-note` đầu thân, GIỮ giá trị.
+  # Thành công có Warnings ⇒ mở M5 SAU khi ghi. Biểu tượng hợp lệ báo đủ / thiếu; nút «Lưu khoá» khoá khi chưa hợp lệ.
+  - name: RoomBlockForm
+    type: form-dialog
+    ui: { goal: "Khoá một phòng: chọn loại, nhập lý do và ngày.", emphasis: [type, reason] }
+    mode: create
+    dialog: { size: md, variant: primary }
+    dto: RoomBlockDTO
+    command: CreateRoomBlockCommand
+    uses: [GetSystemDate, CreateRoomBlock]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: type, control: select, source: categoryData, key: roomBlockTypes }
+          - { field: reason, control: textarea, rows: 3 }
+          - { field: startDate, control: date }
+          - { field: plannedEndDate, control: date, visibleWhen: "type == 0" }
+
+  # ─── M3: Hộp gia hạn (form-dialog create, dialog-md) — Lý do* (KẾ THỪA của khoá cũ, sửa được, ≤ 500) · Ngày cuối khoá dự kiến mới* (lớn hơn ngày cuối hiện tại và không trước ngày hệ thống — R-02-06-18; không đạt ⇒ khoá nút Lưu).
+  # MỘT RequestId mới cho mỗi lần mở (R-02-06-10). Thành công có Warnings ⇒ mở M5.
+  - name: RoomBlockExtendForm
+    type: form-dialog
+    ui: { goal: "Gia hạn một khoá hỏng tạm thời: nhập ngày cuối mới.", emphasis: [newPlannedEndDate] }
+    mode: create
+    dialog: { size: md, variant: primary }
+    dto: RoomBlockDTO
+    command: ExtendRoomBlockCommand
+    uses: [ExtendRoomBlock]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: reason, control: textarea, rows: 3 }
+          - { field: newPlannedEndDate, control: date }
+
+  # ─── B6: Hộp khoá phòng HÀNG LOẠT (form-dialog create, dialog-md + bảng kết quả lõi) — mở từ thanh hàng loạt của màn Room: cùng bốn ô như M2 + dòng «Số phòng đã chọn: N» (tối đa 100) ; xác nhận MỘT lần (runBulk / confirmBulk của lõi);
+  # KHÔNG ô RequestId (khoá idempotency của lô ghép hash bộ giá trị — lessons #12). Kết quả từng phòng (Hợp lệ / Lỗi kèm thông điệp: GATE_BLOCKED · GATE_UNAVAILABLE · ERR-STATE) hiện ở bảng kết quả chuẩn của lõi; BatchCreate quyền RIÊNG (Quản trị viên).
+  - name: RoomBlockBatchForm
+    type: form-dialog
+    ui: { goal: "Khoá nhiều phòng đã chọn với cùng một bộ giá trị.", emphasis: [type, reason] }
+    mode: create
+    dialog: { size: md, variant: primary }
+    dto: RoomBlockDTO
+    command: RoomBlockBatchCreateRequest
+    uses: [GetSystemDate, BatchCreate]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: type, control: select, source: categoryData, key: roomBlockTypes }
+          - { field: reason, control: textarea, rows: 3 }
+          - { field: startDate, control: date }
+          - { field: plannedEndDate, control: date, visibleWhen: "type == 0" }
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận / thông báo (STUB) ───────────────────────────
+# M4 Xác nhận Mở khoá (confirm, dialog-md, warn): «Mở khoá [Loại] của phòng [Mã] (bắt đầu [ngày])?» — Từ chối thì không đóng; xác nhận gọi CloseRoomBlock (ERR-STATE «Khoá này đã được đóng» ⇒ tải lại danh sách). Dùng confirm của lõi (ux/kinds/confirm.md).
+# M5 Hộp cảnh báo đơn đặt phòng trùng (confirm thông báo, dialog-md): hiện SAU khi ghi (UI-02-06-3) — liệt kê từng dòng Data.Warnings của CreateRoomBlock / ExtendRoomBlock (mã đặt phòng · khoảng ngày trùng · câu của bên đăng ký) + lời nhắc xếp lại phòng ở module đặt phòng; CHỈ nút Đóng; khoá vẫn hiệu lực.
+extraScreens:
+  - name: RoomBlockCloseConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: CloseRoomBlockCommand
+    endpoint: { save: CloseRoomBlock }
+    stub: true
+  - name: RoomBlockWarningNotice
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: CreateRoomBlockCommand
+    endpoint: { get: CreateRoomBlock }
+    stub: true
+
+supportActions: [Count, GetSystemDate]

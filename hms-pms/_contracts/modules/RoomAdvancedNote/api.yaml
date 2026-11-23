@@ -1,0 +1,56 @@
+# API CONTRACT — RoomAdvancedNote (Ghi chú nâng cao gắn phòng) — MOD-02 · F-02-08 (Quản lý khách sạn); 4 endpoint; mỗi action ĐÚNG MỘT quyền (R67 / R73)
+baseRoute: api/main/RoomAdvancedNote
+
+root:
+  - action: GetByRoom
+    method: GET
+    route: GetByRoom
+    permission: Index
+    query: "RoomAdvancedNoteListCommand"      # RoomId (bắt buộc)
+    response: List<RoomAdvancedNoteDTO>
+    note: "Các nhãn đã gắn cho phòng: Mã, Tên, Loại (trống = «Chưa phân loại») và Status hiện tại của nhãn; nhãn đã gắn rồi mới Ngừng sử dụng VẪN hiện (R-02-08-3). Không ô tìm, không lọc Trạng thái. Phòng khách sạn khác ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại». KHÔNG phân trang [AI-PROPOSED]."
+
+  - action: SearchNotes
+    method: GET
+    route: SearchNotes
+    permission: Index
+    query: "RoomAdvancedNoteLookupCommand"    # RoomId (bắt buộc) · Key
+    response: List<RoomAdvancedNoteOptionDTO>
+    note: "Ô chọn nhãn của hộp Gắn (M9): CHỈ nhãn đang Sử dụng (đọc qua VW-10) và CHƯA gắn cho phòng; tìm Mã / Tên; tối đa 50 mục, sắp theo Mã [AI-PROPOSED]."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateRoomAdvancedNoteCommand       # RoomId · AdvancedNoteId (int? + [Required])
+    response: RoomAdvancedNoteDTO
+    note: "Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2). Ghi MỘT dòng nối; nhật ký theo phòng cùng giao dịch; KHÔNG sự kiện."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{roomId}/{advancedNoteId}
+    permission: Delete
+    params: [roomId: int, advancedNoteId: int]
+    response: RoomAdvancedNoteDTO
+    note: "Gỡ một nhãn (R-02-08-6): xoá thật dòng nối, không đếm tham chiếu, KHÔNG đổi bản ghi AdvancedNote; nhãn không còn gắn ⇒ «Dữ liệu không tồn tại»; phòng khách sạn khác ⇒ 403. Hộp xác nhận gỡ (M10) là bước giao diện."
+
+commandVariants:
+  RoomAdvancedNoteListCommand:
+    purpose: "Phòng đang mở (query string)"
+    fields: [RoomId]
+  RoomAdvancedNoteLookupCommand:
+    purpose: "Ô chọn nhãn: phòng đang mở + từ khoá"
+    fields: [RoomId, Key]
+
+commands:
+  CreateRoomAdvancedNoteCommand:
+    fields: [RoomId, AdvancedNoteId]
+    reason: "Hai Id là int? + [Required] — nút Lưu khoá khi chưa chọn nhãn (không âm thầm 0)."
+
+dtoVariants:
+  RoomAdvancedNoteDTO:
+    purpose: "Một nhãn đã gắn cho phòng: RoomId · AdvancedNoteId · Code · Name · Type · Status"
+    fields: [RoomId, AdvancedNoteId, Code, Name, Type, Status]
+  RoomAdvancedNoteOptionDTO:
+    purpose: "Một nhãn của ô chọn: Id · Code · Name · Type · DisplayName"
+    fields: [Id, Code, Name, Type, DisplayName]

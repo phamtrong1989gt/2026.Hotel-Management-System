@@ -4,7 +4,7 @@ name: Ghi khiếu nại
 module: ComplaintCompensation
 module_no: 13
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.7 §3 K51 K56, doc/modules/MOD-13_khieu-nai-den-bu/04_F01_ghi-khieu-nai.md, doc/modules/MOD-13_khieu-nai-den-bu/01_quy-tac-chung.md, doc/modules/MOD-13_khieu-nai-den-bu/05_du-lieu.md, doc/modules/MOD-13_khieu-nai-den-bu/06_tich-hop.md, doc/modules/MOD-13_khieu-nai-den-bu/07_nghiem-thu_F01.md, A-09, A-10, A-18, A-37, A-38, A-39, A-55, A-58, A-59, A-60, A-62, A-67, Q-30, Q-62, Q-66, DC-08, DC-10, GATE-11, EV-15, EV-24, OQ-M13-009, OQ-M13-021, OQ-M13-025, OQ-M13-026]
 tables:
@@ -18,7 +18,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EComplaintSeverity, EComplaintStatus, EProcessLogAction, EReservationRoomStatus]
-open: [OQ-M13-009, OQ-M13-021, OQ-M13-025, OQ-M13-026, Q-67]
+open: []
 ---
 
 # F-13-01 — Ghi khiếu nại
@@ -161,7 +161,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 Bảng của lõi không khai ở `tables:` vì chưa có tệp ở `sql-table/`: hàng đợi sự kiện `EventOutbox` (ghi EV-15) và hộp nhận `EventInbox` (nhận EV-24) — phát và nhận sự kiện qua outbox của lõi [chờ A-55]; chưa có hai bảng này ở PMS. Nhật ký vận hành cho phong bì EV-24 lỗi chưa có nơi ghi đã chốt [chờ A-55].
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); ô, nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F01_ghi-khieu-nai`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** (nguồn cũ không có màn ghi khiếu nại: bố cục hộp, ô tìm đơn, mức độ là thiết kế mới), nên bố cục chi tiết là thiết kế mới của AI (D10). Tạo và sửa dùng chung MỘT `form-dialog` (điểm chung C5). Control chọn đơn có tìm kiếm từ xa chưa kiểm với khung: ghi "chưa kiểm". Phần hệ thống của chức năng (K56, kiểm GATE-11) KHÔNG có màn hay nút: vướng GATE-11 hiện ở hộp xác nhận ẩn danh hoá và gộp khách của MOD-03 (F-03-05, F-03-07).
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); ô, nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F01_ghi-khieu-nai`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** (nguồn cũ không có màn ghi khiếu nại: bố cục hộp, ô tìm đơn, mức độ là thiết kế mới), nên bố cục chi tiết là thiết kế mới của AI (D10). Tạo và sửa dùng chung MỘT `form-dialog` (điểm chung C5). Control chọn đơn có tìm kiếm từ xa chưa kiểm với khung: ghi "chưa kiểm". Phần hệ thống của chức năng (K56, kiểm GATE-11) KHÔNG có màn hay nút: vướng GATE-11 hiện ở hộp xác nhận ẩn danh hoá và gộp khách của MOD-03 (F-03-05, F-03-07).
 
 **Màn và luồng.** M1 Hộp Ghi khiếu nại / Sửa khiếu nại (`form-dialog`, `dialog-lg`), mở từ nút `Ghi khiếu nại` ở danh sách (F-13-04) hoặc nút `Sửa` ở chi tiết khiếu nại (F-13-03) → `Lưu`: thêm thành công thì đóng hộp và mở chi tiết khiếu nại vừa ghi (F-13-03); sửa thành công thì đóng và nạp lại chi tiết. Máy chủ trả cảnh báo trùng → M2 Hộp cảnh báo trùng (`confirm` tự dựng, `dialog-md`) → `Vẫn ghi` gửi lại lệnh. Không có nút Xoá khiếu nại (R-13-01-22). Màn xem thông tin (D11): chi tiết khiếu nại là M1 của F-13-03, chức năng này không dựng màn xem riêng.
 
@@ -188,7 +188,7 @@ Bảng của lõi không khai ở `tables:` vì chưa có tệp ở `sql-table/`
                                           (hợp lệ ✓)   [Đóng]  [Lưu]
 ```
 
-**Điểm cần dev quyết** (chờ duyệt theo Q-67)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-13-01-1 | Chọn đơn bằng ô chọn có tìm kiếm từ xa NGAY TRONG hộp M1 (gõ từ 2 ký tự, tối đa 20 gợi ý). Control chưa kiểm với khung (`chưa kiểm`: `findSelectApi` hay ô gợi ý khác) | Hộp chọn đơn riêng (lưới trong hộp, có ô tìm và phân trang): rõ hơn khi hơn 20 đơn nhưng thêm một bước và một màn |
@@ -199,14 +199,14 @@ Bảng của lõi không khai ở `tables:` vì chưa có tệp ở `sql-table/`
 | UI-13-01-6 | Dòng nhắc "Không nhập số giấy tờ của khách" hiện dưới ô Mô tả (từ khoá NÊN, hệ thống không dò nội dung) | Bỏ dòng nhắc nếu pháp chế (OQ-M13-025) xác nhận không cần: người dùng có thể gõ số giấy tờ vào mô tả, số này chỉ bị ghi đè khi ẩn danh hoá |
 
 ## Còn mở
-- Đã sửa theo soát chéo (Q-73): R-13-01-13 nêu `Complaint.RoomId` là tham chiếu logic do nền tảng đăng ký cho hàm đếm DC-12, không viết "khoá ngoại" (C6, A-60).
-- Giao diện: chờ dev duyệt theo Q-67 (mặc định ở bảng "Điểm cần dev quyết"); chưa duyệt thì AI không tự chốt các điểm giao diện còn mở.
+- Đã sửa theo soát chéo: R-13-01-13 nêu `Complaint.RoomId` là tham chiếu logic do nền tảng đăng ký cho hàm đếm DC-12, không viết "khoá ngoại" (C6, A-60).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) theo A-81 (mặc định ở bảng "Điểm cần dev quyết"); chưa duyệt thì AI không tự chốt các điểm giao diện còn mở.
 - OQ-M13-009 (mở, chờ pháp chế PC-4 và lõi CO-2, CO-3): cách che và phạm vi ghi đè của K56. Mặc định đang dùng: ghi đè `Description` của mọi khiếu nại của khách (kể cả chưa đóng) và `ResolvedNote` của khiếu nại đã đóng bằng "ĐÃ ẨN DANH"; GATE-11 vẫn chỉ cảnh báo; lô hết thời hạn lưu không có kiểm khiếu nại chưa đóng; MOD-13 không truyền nội dung `Description` và `ResolvedNote` cho lõi; nếu lõi tự chép chênh lệch thì nội dung nằm vĩnh viễn trong `adm.Log` (ngoại lệ pháp lý).
 - OQ-M13-021 (mở): cảnh báo trùng là kiểm lúc ghi, không phải ràng buộc duy nhất; hai lệnh khác `RequestId` chạy đúng cùng lúc có thể tạo hai khiếu nại. Mặc định: không khoá theo đơn.
 - OQ-M13-025 (mở): sau D90, quy tắc "không nhập số giấy tờ vào văn bản tự do" giữ làm dòng nhắc từ khoá NÊN. Mặc định: giữ dòng nhắc, hệ thống không dò và không từ chối.
 - OQ-M13-026: SRS (`08_diem-mo.md`) ghi đã đóng theo mặc định D91, nhưng BR-M13-068 vẫn gắn thẻ `[CẦN XÁC NHẬN]`; giữ ở `open:` để dev xác nhận. Mặc định: MOD-13 không đăng ký GATE-06; khiếu nại giữ `DateSystem` cũ sau Mở lại ngày.
-- Lệch tệp luồng và SRS (không sửa ở đây): tệp luồng §3 ghi hành động nhật ký của K56 là `—` (và K22, K50 tương tự ở Q-65), trong khi SRS BR-M13-005 đòi lõi ghi nhật ký việc ghi đè (người thực hiện, thời điểm, mã khách, mã khiếu nại, không chép nội dung cũ). Tệp này theo tệp luồng (không có giá trị `EProcessLogAction` cho K56) và ghi thêm dòng nhật ký trường theo SRS [AI đề xuất]; dev quyết có thêm giá trị `EProcessLogAction` cho K56 không (nếu thêm thì sửa tệp luồng và `enums.md` trước).
+- Lệch tệp luồng và SRS (không sửa ở đây): tệp luồng §3 ghi hành động nhật ký của K56 là `—` (và K22, K50 tương tự ở A-81), trong khi SRS BR-M13-005 đòi lõi ghi nhật ký việc ghi đè (người thực hiện, thời điểm, mã khách, mã khiếu nại, không chép nội dung cũ). Tệp này theo tệp luồng (không có giá trị `EProcessLogAction` cho K56) và ghi thêm dòng nhật ký trường theo SRS [AI đề xuất]; dev quyết có thêm giá trị `EProcessLogAction` cho K56 không (nếu thêm thì sửa tệp luồng và `enums.md` trước).
 - Nơi ghi "nhật ký vận hành" cho phong bì EV-24 thiếu mã khách hoặc thời điểm phát: SRS không nêu nơi chứa, PMS chưa có bảng nhật ký vận hành; giả định dùng nhật ký ứng dụng của lõi [chờ A-55].
-- Tác nhân: SRS cho Lễ tân và Quản lý cùng dùng mọi mã hành động; tệp luồng chốt `LE_TAN` cho K51 (A-37, Q-30); quyền của Quản lý do SSO cấu hình sau.
+- Tác nhân: SRS cho Lễ tân và Quản lý cùng dùng mọi mã hành động; tệp luồng chốt `LE_TAN` cho K51 (A-37, A-37); quyền của Quản lý do SSO cấu hình sau.
 - Tên quyền `Complaint/Edit` và `Complaint/Index` chỉ là gợi ý [AI đề xuất], chốt ở GĐ 6.
 - Không có hàng loạt, xuất file hay in ở chức năng này (SRS "Không làm"); EV-15 chưa có module nhận (EP-04), MOD-14 không tham gia.

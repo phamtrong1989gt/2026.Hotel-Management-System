@@ -4,7 +4,7 @@ name: Duyệt phiếu kiểm kê
 module: Inventory
 module_no: 12
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.8 §3, doc/modules/MOD-12_kho-toi-thieu/04_F06_duyet-phieu-kiem-ke.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F06.md, A-09, A-10, A-16, A-18, A-59, A-60, A-67, Q-33, Q-66, Q-67, OQ-M12-007, OQ-M12-018, OQ-M12-019, OQ-M12-023, XF-18, TX-13, SM-10, CF-21, DC-08, DC-14, ND-4]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EStockCountStatus, EStockCountLineResult, EStockMovementType, EProcessLogAction]
-open: [Q-67, OQ-M12-007, OQ-M12-018, OQ-M12-019, OQ-M12-023]
+open: []
 ---
 
 # F-12-06 — Duyệt phiếu kiểm kê
@@ -159,7 +159,7 @@ Mã `ERR-*` theo hợp đồng liên module; tên mã còn lại là gợi ý [A
 Chức năng không phát sự kiện nên không đụng `EventOutbox` / `EventInbox` (chờ outbox ở lõi, A-55). Không có bảng của đợt sau.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: (a) nhãn cột, ô, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F06_duyet-phieu-kiem-ke`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`, `form-dialog.md`, `confirm.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Chỗ khung FE chỉ khớp một phần: hộp xác nhận có ghi chú của lõi (`confirmWithNote`) viết cứng nhãn ô "Ghi chú (bắt buộc)" và nút phụ "Hủy" (nút phụ khớp SRS, nhãn ô không khớp "Ghi chú duyệt" và "Lý do từ chối"); cách thay thế ở UI-12-06-2. Mọi điểm "chưa kiểm" là chưa thử qua gate.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn cột, ô, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F06_duyet-phieu-kiem-ke`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`, `form-dialog.md`, `confirm.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Chỗ khung FE chỉ khớp một phần: hộp xác nhận có ghi chú của lõi (`confirmWithNote`) viết cứng nhãn ô "Ghi chú (bắt buộc)" và nút phụ "Hủy" (nút phụ khớp SRS, nhãn ô không khớp "Ghi chú duyệt" và "Lý do từ chối"); cách thay thế ở UI-12-06-2. Mọi điểm "chưa kiểm" là chưa thử qua gate.
 
 **Màn và luồng.** M1 Danh sách phiếu để duyệt (`list`, trang; có dải ngưỡng CF-21 và nút `Đặt ngưỡng`) → bấm đúp hoặc `Mở phiếu` → M2 Màn phiếu để duyệt (`detail-dialog`, `dialog-fullscreen`, chỉ đọc, hành động ở đầu hộp). Từ M2: **Duyệt** → M3 Hộp duyệt (`confirm` có ghi chú, `dialog-md`); **Từ chối** → M4 Hộp từ chối (`confirm` có ghi chú, `dialog-md`). Từ M1: **Đặt ngưỡng** → M5 Hộp đặt ngưỡng (`form-dialog`, `dialog-md`). Nút **Lịch sử** mở nhật ký thao tác của lõi. Màn xem (D11) có: phiếu nhiều trường, dòng con 1-N, người dùng đọc để quyết định, hành động Duyệt và Từ chối gắn bản ghi, nên M2 là màn xem riêng (không gộp với màn phiếu của F-12-04 vì ở đây chỉ đọc và có cột tồn hiện tại).
 
@@ -200,7 +200,7 @@ Chức năng không phát sự kiện nên không đụng `EventOutbox` / `Event
 | UI-12-06-10 | Pill "Quá ngày" cạnh Ngày đếm khi `CountDate` nhỏ hơn ngày hệ thống (phiếu chỉ còn Từ chối được), dùng chữ và màu cam | Không pill, chỉ khoá nút Duyệt trong M2 và nói ở dòng hướng dẫn: người duyệt phải mở từng phiếu mới biết |
 
 ## Còn mở
-- Giao diện: toàn bộ mục Giao diện chờ dev duyệt (Q-67); đổi nhãn đầu mục thành `[dev duyệt YYYY-MM-DD]` khi duyệt.
+- Giao diện: toàn bộ mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M12-007 (mở): thứ tự mặc định (Chờ duyệt, `SubmittedDate` tăng dần, 50 dòng mỗi trang) do người viết SRS đề xuất; đang dùng mặc định đó (R-12-06-31, UI-12-06-6).
 - OQ-M12-018 (mở, nối với ND-4 ở mục 14 hợp đồng 0.4.41): khách sạn chỉ có một người có mã Duyệt, hoặc người đó cũng là người lập hoặc người gửi: phiếu Chờ duyệt không thoát được bằng Duyệt hay Từ chối và NA-27 báo mỗi lần Đóng ngày. Đang giữ chặt: Duyệt và Từ chối đều cần người thứ hai, hiện dòng hướng dẫn (R-12-06-6); cho người lập hoặc người gửi tự Từ chối sẽ đổi SM-10 và nhóm người có mã Duyệt ở core, sửa BR-M12-059 và BR-M12-078 cùng lúc.
 - OQ-M12-019 (mở): CF-21 so từng dòng, không có ngưỡng tổng giá trị lệch của cả phiếu; phiếu 62 dòng mỗi dòng dưới ngưỡng, hoặc mọi phiếu khi chưa đặt CF-21, được một người ghi mà không cần người thứ hai; đang giữ theo hợp đồng 0.4.41 (R-12-06-28).

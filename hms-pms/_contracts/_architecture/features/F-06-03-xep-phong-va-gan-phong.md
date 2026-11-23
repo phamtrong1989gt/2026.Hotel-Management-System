@@ -21,7 +21,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, ERentalType, EHousekeepingStatus, EProcessLogAction]
-open: [Q-64]
+open: []
 ---
 
 # F-06-03 — Xếp phòng và gán phòng
@@ -135,7 +135,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng không đụng bảng nào chưa có tệp ở `sql-table/`. Bên đăng ký thêm vào GATE-01 (MOD-04, EP-05) là về sau, không có bảng. Sự kiện EV-02 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); tên nút, ô và thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F03_xep-phong-va-gan-phong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Chưa kiểm: ô chọn có nhóm "thông nhau" và hai dòng chữ phụ trong `ct-field type="select"` (control có tìm sẵn, chưa kiểm `optionFormat` đủ ba cột).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); tên nút, ô và thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F03_xep-phong-va-gan-phong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Chưa kiểm: ô chọn có nhóm "thông nhau" và hai dòng chữ phụ trong `ct-field type="select"` (control có tìm sẵn, chưa kiểm `optionFormat` đủ ba cột).
 
 **Màn và luồng.** Chức năng không có trang riêng: mở từ mục **Xếp phòng** ở menu ⋮ của dòng phòng-đơn Booked trong bảng Danh sách phòng (M2 của F-06-01), hoặc từ ô **Phòng** của hộp thoại cập nhật đơn phòng (F-06-04). M1 Hộp xếp phòng (`form-dialog`, `dialog-md`) → bấm `Gán phòng` thành công thì đóng và nạp lại bảng; lỗi chặn hiện ngay trong hộp. Không có màn xem riêng (D11): chức năng là một hộp chọn một giá trị. VW-02 và GATE-08 là máy chủ, không màn (MOD-05 hiện kết quả trên sơ đồ phòng, F-05-01 và F-05-02).
 
@@ -169,7 +169,7 @@ Chức năng không đụng bảng nào chưa có tệp ở `sql-table/`. Bên �
 | UI-06-03-5 | Thông báo thành công bằng toast, không hộp xác nhận (gán và sửa tự do khi Booked, hoàn tác bằng gán lại) | Hộp xác nhận khi sửa sang phòng khác ("Đổi từ 201 sang 203?"): thêm một lớp xác nhận cho việc không phá huỷ (khung cấm xác nhận thao tác vô hại) |
 
 ## Còn mở
-- Giao diện (Q-64): chờ dev duyệt năm điểm ở bảng trên; chưa kiểm template khung cho ô chọn có nhóm và dòng phụ.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) năm điểm ở bảng trên; chưa kiểm template khung cho ô chọn có nhóm và dòng phụ.
 - Bên đăng ký thêm vào GATE-01 (MOD-04: số đêm tối thiểu, ràng buộc giá, EP-05, EP-12) chưa có ở giai đoạn 1; khi MOD-04 đăng ký thì thông điệp Chặn của họ hiện nguyên văn ở hộp xếp phòng (R-06-03-13).
 - EV-02 chưa có bên nhận (MOD-05 đọc VW-02, VW-03); phát qua outbox của lõi [chờ A-55].
 - OQ-M06-058 (thuật toán gợi ý xếp phòng tự động chưa tối ưu) thuộc F-06-12, không thuộc chức năng này.

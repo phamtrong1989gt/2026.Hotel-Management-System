@@ -4,7 +4,7 @@ name: Khách hàng
 module: CustomerPartner
 module_no: 3
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.10 §3, doc/modules/MOD-03_khach-hang-doi-tac/04_F03_khach-hang.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md, A-09, A-10, A-15, A-46, A-47, A-48, A-55, A-58, A-59, A-60, A-62, A-67, A-68, Q-40, Q-60, DC-02, DC-08, DC-12, DC-14, CMD-04, CMD-09, VW-09, VW-18, EV-29, INV-05, INV-37, D75, D76, D88, D89, D90, D91, D93]
 tables:
@@ -20,7 +20,7 @@ tables:
   - sql-table/StayDeclaration.sql | chi-doc
   - sql-table/NotificationLog.sql | chi-doc
 enums: [ESex, EIdentificationType, EConsentSource, ENotificationChannel, EProcessLogAction]
-open: [Q-61, OQ-M03-003, OQ-M03-005, OQ-M03-008, OQ-M03-010, OQ-M03-011, OQ-M03-023, OQ-M03-024, OQ-M03-031, OQ-M03-038, OQ-M03-045, OQ-M03-047, OQ-M03-048, OQ-M03-049, OQ-M03-050, OQ-M03-054, OQ-M03-055]
+open: [Q-05]
 ---
 
 # F-03-03 — Khách hàng
@@ -210,7 +210,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Các bảng tham chiếu khách của module khác (`ReservationRoomCustomer`, `Reservation` cột `OrdererCustomerId`, `StayDeclaration`, `NotificationLog`) đã có tệp ở `sql-table/` và được khai `chi-doc`: chức năng chỉ đếm tham chiếu qua DC-12, không ghi vào chúng. Quốc tịch (`Nationality`, A-58) và người dùng của lõi (`CareStaffId`) là bảng của lõi, chức năng chỉ đọc. Sự kiện EV-29 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `detail-dialog.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Quy tắc của SRS (`04_F03_khach-hang`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai điểm khung FE chưa kiểm được nêu ở bảng điểm cần quyết (lọc ở cột đang ẩn và cột Đồng ý gộp hai kênh, UI-03-03-3); mọi điểm "chưa kiểm" là chưa thử qua gate.
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `detail-dialog.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Quy tắc của SRS (`04_F03_khach-hang`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai điểm khung FE chưa kiểm được nêu ở bảng điểm cần quyết (lọc ở cột đang ẩn và cột Đồng ý gộp hai kênh, UI-03-03-3); mọi điểm "chưa kiểm" là chưa thử qua gate.
 
 **Màn và luồng.** M1 Danh sách khách (`list`, lưới có hộp chọn) → **Thêm mới** hoặc bấm đúp / `Sửa` → M2 Hộp khách (`form-dialog`, `dialog-lg`); Lưu có khách trùng → M3 Cảnh báo trùng (`confirm` tự dựng, `dialog-lg`, hai chế độ thêm / sửa); từ M2 chế độ sửa bấm `Xoá` → M4 Xác nhận xoá (`confirm`, `dialog-sm`) hoặc báo còn tham chiếu (toast `warn`, giữ M2); menu ⋮ dòng `Tạo đối tác từ khách này` → M5 Hộp đối tác (`form-dialog`, `dialog-lg`) → M6 Cảnh báo đối tác trùng (`confirm` tự dựng, `dialog-md`). Menu ⋮ còn lối mở hộp của chức năng khác (Đồng ý nhận thông báo, Gộp khách, Ẩn danh hoá), thanh công cụ có `Ẩn danh hoá theo lô` và `Sao chép về khách sạn của tôi`: chỉ là nút, hộp thuộc chức năng đó. **Màn xem (D11):** hồ sơ có 13 ô nhập (> 8, tiêu chí a), có hành động nghiệp vụ gắn bản ghi (e) và được mở từ MOD-06 để sửa (f) nên đạt; vì sửa là thao tác chính, đề xuất GỘP xem và sửa MỘT hộp M2 có chế độ chỉ đọc (UI-03-03-4), không dựng màn xem riêng.
 
@@ -237,7 +237,7 @@ Các bảng tham chiếu khách của module khác (`ReservationRoomCustomer`, `
                                                           [Xoá]  [Đóng] [Lưu]
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-61)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-03-03-1 | Ô Khách sạn của SRS (BR-M03-138, D76) là **cột "Khách sạn" có ô lọc chọn MỘT ở tiêu đề cột**, mặc định khách sạn đang mở; chọn khách sạn khác thì màn chỉ đọc kèm dải nhãn. Lý do: luật L4 của khung FE (ô tìm hay nút phạm vi dựng riêng ngoài lưới bị cấm); cột chiếm một trong 8 cột mặc định. Cùng cách với danh sách Nhóm nguồn khách của module | Ô chọn khách sạn đặt ở hàng công cụ trên lưới: đúng chữ SRS nhưng trái L4, cần ngoại lệ có tên (chưa kiểm gate UL15). Dùng bộ chọn khách sạn toàn cục của ứng dụng (A-10) và bỏ ô lọc: mất việc xem hồ sơ khách sạn khác (D76) |
@@ -252,7 +252,7 @@ Các bảng tham chiếu khách của module khác (`ReservationRoomCustomer`, `
 | UI-03-03-10 | Tạo đối tác từ khách là mục ở menu ⋮ của dòng; sau khi lưu có nút "Mở Đối tác" trong toast | Đặt nút riêng trên dòng (dòng đã nhiều thao tác); chuyển thẳng sang màn Đối tác sau khi lưu (mất ngữ cảnh danh sách khách) |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-61** (đợt 2 MOD-03); điểm khung FE chưa kiểm là UI-03-03-3 (lọc ở cột đang ẩn, ô lọc hai kênh trong một cột); ô Khách sạn theo cột như danh sách Nhóm nguồn khách (UI-03-03-1); đề xuất gộp xem và sửa một hộp ở UI-03-03-4.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 2 MOD-03); điểm khung FE chưa kiểm là UI-03-03-3 (lọc ở cột đang ẩn, ô lọc hai kênh trong một cột); ô Khách sạn theo cột như danh sách Nhóm nguồn khách (UI-03-03-1); đề xuất gộp xem và sửa một hộp ở UI-03-03-4.
 - **OQ-M03-003** (lệch SRS): `Customer` không có cột `Status` nên không có Ngừng sử dụng, không có bộ lọc Trạng thái; mặc định đang dùng: không thêm cột, chặn xoá khi có tham chiếu, yêu cầu xoá dữ liệu cá nhân dùng ẩn danh hoá. Nếu thêm `Status` phải sửa `Customer.sql`, thêm bộ lọc và ẩn khách Ngừng sử dụng khỏi tìm nhanh.
 - **OQ-M03-005**: tiêu chí trùng và hộp Vẫn lưu / Quay lại khi sửa chưa được nguồn nêu; đang dùng: trùng khi `IdentificationCard` hoặc `Phone` đổi, loại trừ chính hồ sơ (R-03-03-31).
 - **OQ-M03-008**: `CareStaffId` không bắt buộc (nguồn cũ bắt buộc); đang dùng không bắt buộc.

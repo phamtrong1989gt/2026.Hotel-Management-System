@@ -1,0 +1,38 @@
+---
+module: HotelServiceBinding
+project: PMS          # App.Modules.PMS
+feModule: main        # features/main/hotel-service-binding
+# scope = glob (từ gốc 1.DzonAI) của DẤU VÂN TAY fp — chuẩn §4. Luôn loại: _session/**, logs/**, bin/**, obj/**, node_modules/**. Dòng bắt đầu `!` = glob LOẠI TRỪ (vd tệp tên ghép của module khác lọt vào `*{M}*`)
+# (Khối dưới chỉ là MẪU: `module-session-tool init` GHI ĐÈ bằng scope sinh từ tên module + mọi entity trong model.yaml. Tệp dùng chung / DTO tên riêng thêm tay; kiểm: `scope-gaps`.)
+scope:
+  - _contracts/modules/HotelServiceBinding/**
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*HotelServiceBinding*
+  - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/Service/HotelServiceBindingTests.cs
+  - src/Apps/PMS/FE/src/app/features/main/hotel-service-binding/**
+  - src/Apps/PMS/scripts/sql/*sso-072*
+  - src/Apps/PMS/FE/scripts/tests/hotel-service-binding*
+---
+
+# Context — HotelServiceBinding
+
+## Ý nghĩa module
+
+Gán dịch vụ cấu hình: sáu mã cố định (ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION) mỗi mã trỏ tới MỘT dịch vụ Revenue của khách sạn để hệ thống tự ghi tiền. Màn riêng route `hotel-service-binding`, ô lọc Khách sạn do máy chủ trả theo quyền (A-88); `hotelId` chỉ là lựa chọn — khác tập được phép ⇒ 403. Module anh em của #15 Service (cùng lượt sinh).
+
+## Đã sinh và đã vibe
+
+| Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
+|---|---|---|
+| Spec | PRD.md + module / model / api / screens.yaml, 2026-11-22 (5 action, 1 bảng cố định 6 dòng + 1 hộp Gán / Đổi + 1 hộp xác nhận Bỏ gán) | — |
+| BE | `/developer` 2026-11-22: `HotelServiceBindingService` + `HotelServiceBindingController` (5 endpoint) + `HotelServiceBinding` / `HotelServiceBindingCodes` / EF / repository (khoá tổ hợp, `IHotelScoped`); dùng chung điểm nối với module Service | — |
+| FE | `pt-dev` PHASES fe 2026-11-22: `features/main/hotel-service-binding` (9 tệp: lưới SÁU dòng cố định + ô lọc Khách sạn · hộp Gán / Đổi (Khách sạn chọn sẵn + khoá) · xác nhận Bỏ gán · i18n vi = en 57 khoá) + route `hotel-service-binding`; 9 + 12 ca node (`hotel-service-binding.util` · `-wiring`) | — |
+| Test | `Modules/Service/HotelServiceBindingTests` (8 ca) + `ServiceControllersPermissionTests.BangQuyen_HotelServiceBinding` | — |
+
+## Điểm nối dùng chung đã sửa
+
+Xem `modules/Service/_session/context.md` (cùng lượt, cùng điểm nối: `PmsModule.cs`, `IPmsDbContext.cs`, README, script `sso-072`).
+
+## Việc còn mở
+
+- Pha FE (giao riêng): `features/main/hotel-service-binding`.
+- Q-75 — một đơn vị nhiều khách sạn (quyết định kiến trúc riêng).

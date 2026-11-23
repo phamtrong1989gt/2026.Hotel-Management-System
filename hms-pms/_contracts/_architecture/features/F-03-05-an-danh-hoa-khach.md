@@ -4,7 +4,7 @@ name: Ẩn danh hoá khách
 module: CustomerPartner
 module_no: 3
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.10 §3, doc/modules/MOD-03_khach-hang-doi-tac/04_F05_an-danh-hoa-khach.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, K71, A-09, A-10, A-18, A-46, A-55, A-56, A-59, A-60, A-67, A-68, Q-05, Q-08, Q-40, Q-60, XF-24, GATE-10, GATE-11, EV-24, EV-26, TX-09, TX-16, DC-08, DC-13, DC-14, SM-09, EP-16, INV-14, INV-22, D32, D75, D90, D91, OQ-M03-023, OQ-M03-032, OQ-M03-040, OQ-M03-049]
 tables:
@@ -15,7 +15,7 @@ tables:
   - sql-table/CommandRequest.sql | doc-ghi
   - sql-table/Hotel.sql | chi-doc
 enums: [EProcessLogAction, EBatchStatus, EBatchItemResult, EIdentificationType]
-open: [Q-05, OQ-M03-023, OQ-M03-032, OQ-M03-040, OQ-M03-049, Q-61]
+open: [Q-05]
 ---
 
 # F-03-05 — Ẩn danh hoá khách
@@ -137,7 +137,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Phát EV-24 (mỗi khách) và EV-26 (mỗi lô) qua outbox của lõi [chờ A-55]; KHÔNG khai bảng `EventOutbox`. Bảng của module khác (`Reservation`, `ReservationRoomCustomer`, hoá đơn, hồ sơ khai báo, khiếu nại, nhật ký gửi thông báo, `FolioPageInfo`) chức năng này KHÔNG đọc và KHÔNG ghi: kiểm qua GATE-11, dọn bản sao do module chủ khi nhận EV-24; bảng của các module đó đã có ở `sql-table/` (A-70, A-72, A-74) và bên nhận EV-24 đã có tệp chức năng (F-06-09, F-07-06, F-09-01, F-13-01, F-14-04).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md` — mục "Thứ tự thân hộp xác nhận tự dựng", `wizard.md` — vì sao không dùng); nút, ô, thông điệp và các bước lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F05_an-danh-hoa-khach`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI (D10). Hai điểm khung FE chưa có tiền lệ được nêu ở bảng điểm cần quyết (chọn tất cả theo bộ lọc UI-03-05-8; hộp ba trạng thái thay `wizard` UI-03-05-7); mọi điểm "chưa kiểm" là chưa thử qua gate. Chức năng thao tác (không phải danh mục), nhưng màn M1 chỉ là lối chọn khách nên không đề xuất màn xem thông tin (D11: sửa hồ sơ ở F-03-03).
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md` — mục "Thứ tự thân hộp xác nhận tự dựng", `wizard.md` — vì sao không dùng); nút, ô, thông điệp và các bước lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F05_an-danh-hoa-khach`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI (D10). Hai điểm khung FE chưa có tiền lệ được nêu ở bảng điểm cần quyết (chọn tất cả theo bộ lọc UI-03-05-8; hộp ba trạng thái thay `wizard` UI-03-05-7); mọi điểm "chưa kiểm" là chưa thử qua gate. Chức năng thao tác (không phải danh mục), nhưng màn M1 chỉ là lối chọn khách nên không đề xuất màn xem thông tin (D11: sửa hồ sơ ở F-03-03).
 
 **Màn và luồng.**
 - Vào trực tiếp từ menu: M0 Chọn khách sạn (`form-dialog`, `dialog-sm`) → M1 Danh sách khách (`list`) của khách sạn đã chọn. Mở từ dòng khách của F-03-03 thì bỏ M0 và M1 (dùng khách sạn của danh sách đó).
@@ -184,12 +184,12 @@ Phát EV-24 (mỗi khách) và EV-26 (mỗi lô) qua outbox của lõi [chờ A-
 | UI-03-05-12 | Không có Xuất / Nhập Excel (điểm chung C3); "Sao chép danh sách lỗi" ở kết quả lô là thao tác duy nhất ra ngoài màn | Thêm `Xuất Excel` kết quả lô: cần endpoint `Export` và quyết định mã khách có được xuất không |
 
 ## Còn mở
-- Giao diện (Q-61): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-03-05-1…12.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-03-05-1…12.
 - ⚠ Q-05 (pháp chế, Nghị định 13/2023; GAP-23, PC-4, CO-3): ẩn danh hoá mâu thuẫn với nhật ký bất biến của lõi — giá trị cũ của các lần thêm và sửa khách trước đó (họ tên, điện thoại, email, địa chỉ, ngày sinh, số giấy tờ nguyên văn) vẫn nằm trong `adm.Log` sau khi khách được ẩn danh hoá. Tệp này viết đúng SRS (ghi đè bảy cột, nhật ký chỉ ghi ai, khi nào, khách nào, R-03-05-18 đến R-03-05-20), không tự quyết phần còn lại. Hướng giảm thiểu đã kiểm ở lõi (Q-05, Q-08): nhật ký do người gọi soạn chuỗi nên các chức năng sửa khách (F-03-03, F-03-07) không nên đưa nội dung cột cá nhân vào chuỗi nhật ký (chỉ ghi "đã đổi"); điều này lệch quy tắc nhật ký chung A-67 ("cũ → mới" cho mọi trường) và chờ dev xác nhận.
 - OQ-M03-023 (SRS, chờ pháp chế PC-4, PC-11): bản sao dữ liệu cá nhân ở module khác và bản sao không có khoá khách (người mua nhập tay, ghi chú đơn, văn bản tự do của khiếu nại, `FolioPageInfo`); hồ sơ khai báo Đã khai báo giữ tới hết CF-25; khiếu nại chưa đóng bị ghi đè mô tả; core có cho hành động không ghi giá trị cũ không (CO-3: PMS tự soạn chuỗi nên làm được ở mã PMS). Đang dùng mặc định D91 của SRS.
 - OQ-M03-032 (SRS): cách lấy tập khách ứng viên của ẩn danh hoá theo lô; đang dùng "Tạo trước ngày" + trang 50 theo `Id` tăng dần, module đăng ký trả lời trong CF-12 giây (R-03-05-29, R-03-05-31).
 - OQ-M03-040 (SRS): ẩn danh hoá và gộp khách có xoá `IdentificationType` cùng số giấy tờ không; đang giữ loại theo hợp đồng (R-03-05-14); nếu pháp chế muốn xoá thì sửa BR-M03-156, BR-M03-157, dòng VW-09 và CHECK `CK_Customer_IdDocPair` ở DB.
-- OQ-M03-049 (SRS): nhật ký trước và sau của lõi ghi số giấy tờ nguyên văn như mọi cột (D90); người dùng có cho phép số giấy tờ nằm trong nhật ký của lõi không và pháp chế (PC-4) yêu cầu gì thêm; các chức năng khác (F-03-03, F-03-07, F-03-08) cũng chỉ ghi "Tên trường: đã đổi" cho bảy cột cá nhân (R-03-03-61, R-03-08-24; Q-62 điểm 1) và lần ẩn danh hoá không chép giá trị cũ (R-03-05-19); lệch D90 và SRS, chờ pháp chế (Q-05).
+- OQ-M03-049 (SRS): nhật ký trước và sau của lõi ghi số giấy tờ nguyên văn như mọi cột (D90); người dùng có cho phép số giấy tờ nằm trong nhật ký của lõi không và pháp chế (PC-4) yêu cầu gì thêm; các chức năng khác (F-03-03, F-03-07, F-03-08) cũng chỉ ghi "Tên trường: đã đổi" cho bảy cột cá nhân (R-03-03-61, R-03-08-24; A-81 điểm 1) và lần ẩn danh hoá không chép giá trị cũ (R-03-05-19); lệch D90 và SRS, chờ pháp chế (Q-05).
 - `UpdatedDate`, `UpdatedUser` của `Customer` được điền khi ẩn danh hoá là [AI đề xuất] (R-03-05-16): SRS không nêu riêng; dev xác nhận khi duyệt.
 - Mã hành động của nút Thử lại dòng lỗi (và việc tiếp tục lô ngắt giữa chừng): SRS gom Thử lại vào hành động `M03-F05-ANONYMIZE_BATCH` nhưng SM-09 yêu cầu module chủ khai mã riêng kế thừa quyền; đang dùng quyền của chính thao tác theo lô [AI đề xuất].
 - `BatchOperation` được tạo lúc người dùng xác nhận (SRS: Chờ xác nhận → Đang chạy ở bước 4 của luồng lô) hay đã có dòng Chờ xác nhận từ lúc lập danh sách: đang theo cách thứ nhất, như F-02-05 [AI đề xuất]; GĐ 6 chốt.

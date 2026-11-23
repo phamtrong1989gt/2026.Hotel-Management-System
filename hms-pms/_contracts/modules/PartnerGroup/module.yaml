@@ -1,0 +1,144 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — PartnerGroup module                           (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## PartnerGroup (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Partner@Main            — chi-doc, IHotelScoped, chỉ ĐẾM Partner.PartnerGroupId (R-03-01-13, DC-12)
+## (đọc) Reservation@Main        — chi-doc (repository thường), chỉ ĐẾM Reservation.PartnerGroupId
+## (đọc) TicketPriceForDay / TicketPriceForHour / TicketPriceEALCheckIn @Main — chi-doc, IHotelScoped, chỉ ĐẾM PartnerGroupId
+## (lookup) Hotel@Main           — ô lọc Khách sạn (chỉ Status = true — VW-07)
+##
+## Atomic API scopes:
+##   Create        → INSERT PartnerGroup (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò (A-83); lệnh mang HotelId khác ⇒ 403
+##   Edit          → UPDATE PartnerGroup (+ nhật ký MỘT dòng mỗi trường đổi, kể cả IsOta); Ngừng sử dụng KHÔNG chặn, KHÔNG đếm (R-03-01-12)
+##   Delete        → REJECT khi còn tham chiếu (đếm ở dịch vụ, KHÔNG có FK / cascade); ngược lại DELETE thật một dòng (R-03-01-13/14)
+##   BatchDelete   → như Delete nhưng TỪNG dòng; BatchActivate / BatchDeactivate → UPDATE Status từng dòng (KHÔNG chặn)
+##   Import        → INSERT từng dòng hợp lệ của tệp Excel qua Create (cùng guard, cùng phạm vi khách sạn)
+##   SearchPaged / Count → đọc khách sạn của vai trò; ĐỌC CHÉO tường minh CHỈ-ĐỌC khi HotelId khác (R-03-01-2)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — PartnerGroup (Nhóm đối tác)
+## Nguồn: PRD.md v1 · F-03-01-nhom-nguon-khach (R-03-01-1…22, BR-M03-xxx) · prep-prompt.md (dev chốt 2026-11-23) · A-93 · _plan/prompts/18-PartnerGroup.md
+## Tạo bởi: analyst (generate-spec-from-sql)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `PartnerGroup` ⇒ KHÔNG khai `rootEntity` (R9).
+
+module:
+  name: PartnerGroup                     # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền PartnerGroup/Index|Detail|Edit|Delete|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: PartnerGroup
+  description: "Danh mục nhóm đối tác (nhóm nguồn khách) của MỘT khách sạn: Khách lẻ, Đại lý, OTA… — khoá tra bảng giá khi đặt phòng và nhóm mà mỗi đối tác thuộc về; cờ IsOta cho hoá đơn OTA (R-03-01-16). Mọi thao tác GHI chỉ trong khách sạn của vai trò, HotelId bất biến (R-03-01-1); ô lọc Khách sạn cho XEM nhóm của khách sạn khác ở chế độ CHỈ ĐỌC (R-03-01-2). Ngừng sử dụng không bị chặn, không cảnh báo (R-03-01-12); xoá chặn khi còn đối tác / đơn / bảng giá tham chiếu (R-03-01-13); có Xuất / Nhập Excel và thao tác hàng loạt."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count)
+# + ô lọc Khách sạn (SearchHotels) + đếm tham chiếu (CountReferences một dòng, CountReferencesBatch nhiều dòng cho xoá hàng loạt).
+# Bộ list chuẩn ĐẦY ĐỦ (dev chốt 2026-11-23 — prep-prompt mục 2, trái UI-03-01-3): export / import / batchDelete / batchActivate / batchDeactivate.
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Partner (MOD-03 F02) · Reservation (MOD-06) · TicketPriceForDay / TicketPriceForHour / TicketPriceEALCheckIn (MOD-04): bảng của module KHÁC, CHỈ ĐỌC để ĐẾM PartnerGroupId (R-03-01-13, DC-12).
+# Partner: model + repository CHƯA có ⇒ /developer TỰ TẠO tối thiểu từ _architecture/sql-table/Partner.sql (rules.md B1–B2; KHÔNG controller / dịch vụ / DTO; module #19 sẽ sở hữu).
+# Reservation + ba bảng giá: ĐÃ có — dùng nguyên, CHỈ THÊM phương thức đếm CountByPartnerGroupAsync vào repository của chúng.
+# Hotel: ĐÃ có (IHotelRepository; Hotel KHÔNG có HotelId nên đọc mọi khách sạn) — chỉ để dựng ô lọc Khách sạn.
+# Partner + ba bảng giá + PartnerGroup có cột HotelId ⇒ IHotelScoped + HotelScopedRepository<T, TRepo> (H1 — conventions §3, A-84); KHÔNG [CategorySql] / ICategoryCacheService.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: Partner
+    modulePrefix: App
+    moduleName: Main
+    repo: IPartnerRepository
+  - entity: Reservation
+    modulePrefix: App
+    moduleName: Main
+    repo: IReservationRepository
+  - entity: TicketPriceForDay
+    modulePrefix: App
+    moduleName: Main
+    repo: ITicketPriceForDayRepository
+  - entity: TicketPriceForHour
+    modulePrefix: App
+    moduleName: Main
+    repo: ITicketPriceForHourRepository
+  - entity: TicketPriceEALCheckIn
+    modulePrefix: App
+    moduleName: Main
+    repo: ITicketPriceEALCheckInRepository
+  - entity: Hotel
+    modulePrefix: App
+    moduleName: Main
+    repo: IHotelRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất THEO KHÁCH SẠN, vĩnh viễn, không phân biệt hoa thường, kể cả Ngừng sử dụng (R-03-01-5/6/8; BR-M03-005/007; A-60). Nhãn cho câu của DuplicateValidator ("{nhãn} 'X' đã tồn tại", Field = Code / Name)
+# — khác câu rút gọn "Mã đã tồn tại" / "Tên đã tồn tại" của R-03-01-8 (cùng ý, cùng đặt dưới đúng ô) [AI-PROPOSED]. DuplicateValidator chạy trên IPartnerGroupRepository CÓ PHẠM VI ⇒ so trong khách sạn của vai trò;
+# chỉ mục (HotelId, Code) / (HotelId, Name): xem model.yaml indexes.
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã nhóm đối tác"
+    - field: Name
+      label: "Tên nhóm đối tác"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# KHÔNG enum (entity không có enum). sqlCache: RỖNG — entity THEO KHÁCH SẠN KHÔNG được [CategorySql] / ICategoryCacheService (A-84 mục 4).
+# Prompt 18-PartnerGroup.md có thể viết «ô chọn nạp qua categoryData» — lệch (DEVIATION D1); ô chọn nhóm của Partner / bảng giá nạp qua API có phạm vi ở module đó.
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    PartnerGroup là root DUY NHẤT (sở hữu). Partner / Reservation / TicketPriceForDay / TicketPriceForHour / TicketPriceEALCheckIn chỉ là bảng chi-doc để đếm PartnerGroupId (R-03-01-13, DC-12);
+    danh sách tham chiếu logic chưa chốt nơi giữ (QP-5) — tạm: hàm đếm của dịch vụ biết đúng năm tham chiếu (F-03-01 «Tác động bảng») [NEEDS CONFIRMATION: QP-5].
+  naming: |
+    Tên module / controller / thư mục spec / entity = PartnerGroup. Controller PartnerGroupController (route api/main/PartnerGroup);
+    IPartnerGroupService / PartnerGroupService / IPartnerGroupRepository / PartnerGroupDTO / PartnerGroupHotelOptionDTO / PartnerGroupSearchPagedCommand / PartnerGroupCountCommand / CreatePartnerGroupCommand / EditPartnerGroupCommand /
+    PartnerGroupReferenceCountDTO / PartnerGroupBatchReferenceCountDTO / PartnerGroupImportService.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1, conventions §3 / A-83 / A-84): PartnerGroup cài IHotelScoped (cột HotelId int NOT NULL); IPartnerGroupRepository kế thừa HotelScopedRepository<PartnerGroup, IPartnerGroupRepository> (AddRoutedRepository).
+    HotelId = khách sạn của vai trò đang dùng (IHotelContext), KHÔNG do client quyết — giá trị `hotelId` ở lệnh Thêm / Sửa chỉ là LỰA CHỌN để đối chiếu (A-88): khác khách sạn của vai trò ⇒ RecordViolation + HotelAccessDeniedException ⇒ 403 (HOTEL_MISMATCH), không ghi;
+    KHÔNG BAO GIỜ ghi vào entity (Mapster Ignore HotelId); bất biến sau khi tạo (R-03-01-1). Hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403; hàm theo điều kiện chỉ LỌC. Đơn vị chưa gán khách sạn ⇒ fail-closed (HotelContextRequiredException).
+    Dịch vụ KHÔNG tiêm IPmsDbContext / gọi Database() / UnitOfWork.SaveEntitiesAsync(); KHÔNG UpdateWhereAsync / ExecuteUpdate (nạp rồi cập nhật theo dõi + SaveChangesAsync). Partner / bảng giá (chi-doc) đếm qua repository có phạm vi; Reservation (repository thường) đếm theo Id nhóm đã được nạp qua repository có phạm vi.
+  crossHotelRead: |
+    ĐỌC CHÉO khách sạn (R-03-01-2; A-93 mục 1; Q-74(b)) CHỈ ĐỌC: IPartnerGroupRepository khai thêm ICrossHotelReadRepository<PartnerGroup> (đường TƯỜNG MINH của H1, HotelScopedRepository đã cài hàm GetAllFromHotelAsync); KHÔNG nới repository mặc định, KHÔNG sửa HotelContext.
+    SearchPaged / Count nhận `HotelId` (tham số lọc, bỏ qua khi dựng điều kiện — SearchIgnore): trống hoặc = khách sạn của vai trò ⇒ đường có phạm vi thường; khác ⇒ kiểm Hotel tồn tại và Status = true (không thì từ chối «Khách sạn không hợp lệ», field HotelId),
+    rồi GetAllFromHotelAsync(HotelId, điều kiện) + sắp + cắt trang TRONG BỘ NHỚ (không phân trang ở hàm lõi; vài nhóm mỗi khách sạn) [AI-PROPOSED]. Quyền = Index (như đọc thường). Mọi lệnh GHI KHÔNG đi đường này.
+    NỢ BẢO MẬT lõi (A-84 vòng ba mục 6a): hàm không kiểm quyền ở khách sạn nguồn — hợp lệ giai đoạn 1 (D12 luồng phẳng); từ giai đoạn phân quyền theo khách sạn PHẢI kiểm vai trò ở đơn vị nguồn trước khi gọi (ghi backlog.md).
+  referenceCount: |
+    CountReferences/{id} trả [{ bảng, tổng }] cho bảng có tổng > 0 (Partner, Reservation, TicketPriceForDay, TicketPriceForHour, TicketPriceEALCheckIn) — FE cộng ra tổng N cho IN_USE; đếm TRONG khách sạn của vai trò.
+    Delete tự đếm lại ở máy chủ trong giao dịch xoá và chặn khi tổng > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-03-01-13). Edit KHÔNG đếm (Ngừng sử dụng không chặn — R-03-01-12).
+  referenceCountBatch: |
+    CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count }] cho MỌI dòng đã chọn (mọi trạng thái) có tổng > 0 — nuôi hộp đếm-trước của «Xoá hàng loạt» (createGuardedBulkConfirm, recipe B24);
+    MỘT truy vấn gom mỗi bảng cho cả lô [AI-PROPOSED: prep-prompt nêu hành vi, không nêu hàm]. Danh sách rỗng ⇒ giao diện đi thẳng bước xoá hàng loạt của lõi. Khác Zone: KHÔNG phục vụ Ngừng sử dụng.
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom đếm 5 bảng mỗi bảng MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không còn / khách sạn khác ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
+    BatchActivate / BatchDeactivate (quyền Edit): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId; BatchDeactivate KHÔNG chặn, KHÔNG đếm (R-03-01-12).
+    maxBatchSize 100 = cỡ trang tối đa. Không có cache danh mục để làm mới. Nhật ký lô: executor ghi MỘT dòng tổng kết; nguồn đòi từng dòng như thao tác đơn (A-67) ⇒ DEVIATION D2 [NEEDS CONFIRMATION].
+  import: |
+    Nhập Excel qua khung lõi CatalogImportBase<CreatePartnerGroupCommand> (Application/Import/PartnerGroupImportService.cs, đăng ký keyed "PartnerGroup" = tên controller; quyền Edit — R67).
+    Bốn cột Mã · Tên · Nhóm OTA · Trạng thái (trống ⇒ IsOta = 0, Status = 1). BuildImportSpec(dryRun) gọi WithDuplicateCheck cho Code và Name trên IPartnerGroupRepository CÓ PHẠM VI (R85) — kiểm trùng TRONG khách sạn của vai trò VÀ giữa các dòng trong tệp.
+    Mỗi dòng ghi bằng IPartnerGroupService.Create (HotelId từ vai trò — tệp KHÔNG có cột khách sạn); bước BE có test (dryRun báo trùng đúng khách sạn; dòng ghi mang HotelId của vai trò). Chỉ THÊM mới.
+  export: |
+    Xuất qua Export (quyền Export, ExportRequest<PartnerGroupSearchPagedCommand>): chế độ bộ lọc (kể cả xem khách sạn khác — chỉ đọc, qua SearchPagedAsync) và chế độ SelectedIds ("Xuất đã chọn", CHỈ khách sạn của vai trò, Id khách sạn khác ⇒ 403);
+    cột Mã · Tên · Nhóm OTA · Trạng thái · Ngày tạo · Ngày sửa — cấu hình ở model.yaml root.backend.export. Không cột tra cứu ⇒ không cần IExportRowsEnricher (R47.K không áp).
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-03-01-20) — model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8); mặc định sắp Id giảm dần (fallback của lõi khi entity không có [SearchDefaultSort]).
+  categoryData: |
+    KHÔNG enum, KHÔNG sqlCache: entity theo khách sạn (A-84 mục 4). Ô chọn nhóm cho Partner / bảng giá nạp qua API CÓ PHẠM VI ở module đó (chỉ nhóm Status = true — R-03-01-11).
+  seed: |
+    KHÔNG có dữ liệu khởi tạo cho PartnerGroup (R-03-01-21): KHÔNG seed, KHÔNG SeedLedger; quản trị viên tự tạo nhóm của từng khách sạn (KHACH_LE, DAI_LY, OTA, KHACH_QUEN chỉ là gợi ý).
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-03-01-19, A-67), DepartmentId = khách sạn; IsOta cũng một dòng. CreatedUser = 0 chỉ cho dữ liệu nạp (A-59) — PartnerGroup không có nạp.

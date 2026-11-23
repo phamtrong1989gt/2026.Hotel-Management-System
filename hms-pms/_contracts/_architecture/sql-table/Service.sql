@@ -1,7 +1,7 @@
 -- Service — Dịch vụ (MOD-02, F10).
 -- Nguồn: doc/modules/MOD-02_cau-hinh-khach-san/05_du-lieu.md và 04_F10_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
 -- KHÔNG có cờ dùng kho (chuyển sang Product.UseWarehouse, BR-M02-068). Dịch vụ thuộc loại Nature 1 (Payment): UnitId trống, Price, TaxRate, ServiceCharge = 0, IsNET, IsAllowEditPrice, IsDiscountTrans = false (BR-M02-154) — ràng buộc theo loại cha do máy chủ kiểm (cần đọc ServiceType).
--- IsCash không có mặc định (D92, BR-M02-162): nhập bắt buộc khi thêm. TaxRate chỉ 0, 5, 8, 10 (D92, BR-M02-163). WarehouseId trống = Kho chính (BR-M02-166). ValidFrom / ValidTo chỉ cho dịch vụ giảm giá (BR-M02-165).
+-- IsCash không có mặc định (D92, BR-M02-162): nhập bắt buộc khi thêm. TaxRate tự do 0..100, tối đa 2 chữ số thập phân (dev 2026-11-22 nới D92 / BR-M02-163 CHO RIÊNG Service; Hotel.DefaultTaxRate và TaxAndServiceCharge vẫn 0, 5, 8, 10). WarehouseId trống = Kho chính (BR-M02-166). ValidFrom / ValidTo chỉ cho dịch vụ giảm giá (BR-M02-165).
 CREATE TABLE dbo.Service (
     Id                            int             IDENTITY(1,1) NOT NULL,
     HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M02-002)
@@ -10,7 +10,7 @@ CREATE TABLE dbo.Service (
     Name                          nvarchar(200)   NOT NULL,
     UnitId                        int             NULL, -- tham chiếu Unit của MOD-01; trống ở dịch vụ Nature 1
     Price                         decimal(15,2)   NOT NULL CONSTRAINT DF_Service_Price DEFAULT (0), -- giá niêm yết 0..9,999,999,999,999
-    TaxRate                       decimal(5,2)    NOT NULL CONSTRAINT DF_Service_TaxRate DEFAULT (0), -- 0, 5, 8, 10
+    TaxRate                       decimal(5,2)    NOT NULL CONSTRAINT DF_Service_TaxRate DEFAULT (0), -- 0..100, tự do (dev 2026-11-22)
     ServiceCharge                 decimal(5,2)    NOT NULL CONSTRAINT DF_Service_ServiceCharge DEFAULT (0), -- 0..100
     IsNET                         bit             NOT NULL CONSTRAINT DF_Service_IsNET DEFAULT (0), -- true = giá nhập đã gồm thuế và phí
     BillType                      tinyint         NOT NULL CONSTRAINT DF_Service_BillType DEFAULT (0), -- EBillType: 0 Default, 1 BillItems (ghi theo từng sản phẩm)
@@ -30,7 +30,7 @@ CREATE TABLE dbo.Service (
     CONSTRAINT CK_Service_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_Service_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name))),
     CONSTRAINT CK_Service_Price CHECK (Price >= 0),
-    CONSTRAINT CK_Service_TaxRate CHECK (TaxRate IN (0, 5, 8, 10)),
+    CONSTRAINT CK_Service_TaxRate CHECK (TaxRate BETWEEN 0 AND 100),
     CONSTRAINT CK_Service_ServiceCharge CHECK (ServiceCharge BETWEEN 0 AND 100),
     CONSTRAINT CK_Service_BillType CHECK (BillType IN (0, 1)),
     CONSTRAINT CK_Service_DiscountBill CHECK (NOT (IsDiscountTrans = 1 AND BillType = 1)),

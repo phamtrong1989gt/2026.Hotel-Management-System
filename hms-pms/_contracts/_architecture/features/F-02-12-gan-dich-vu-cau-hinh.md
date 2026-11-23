@@ -4,7 +4,7 @@ name: Gán dịch vụ cấu hình
 module: HotelConfig
 module_no: 2
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F12_gan-dich-vu-cau-hinh.md, A-10, A-59, A-60, A-62, A-65, OQ-M02-006]
 tables:
@@ -12,7 +12,7 @@ tables:
   - sql-table/Service.sql | chi-doc
   - sql-table/ServiceType.sql | chi-doc
 enums: [EBindingCode, EServiceNature, EBillType]
-open: [OQ-M02-006]
+open: []
 ---
 
 # F-02-12 — Gán dịch vụ cấu hình
@@ -100,6 +100,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 
 ## Giao diện
 [dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm`, `multi-tab-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `multi-tab-dialog.md`, thẻ `g-card--titled` của `settings-page.md`, `list.md` ngoại lệ `FIND-NA` cho bảng cố định ≤ 10 dòng); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F12_gan-dich-vu-cau-hinh`). **SRS không có mockup** nhưng có mô tả vị trí (tab 1), bảng sáu dòng và nút, nên bố cục còn lại là thiết kế mới của AI (D10).
+
+**Dev chốt 2026-11-22 (ghi đè UI-02-12-1):** hộp khách sạn không còn tab ⇒ «Gán dịch vụ cấu hình» là **MÀN RIÊNG route `hotel-service-binding`** (menu «Cấu hình khách sạn»): lưới sáu dòng cố định; ĐẦU màn có ô lọc **Khách sạn** (danh sách do máy chủ trả theo quyền — hiện đúng khách sạn của vai trò, H1 / A-83); hộp Gán / Đổi có ô **Khách sạn chọn sẵn theo ô lọc và KHOÁ** (dev: «chọn hotel ở list, ấn thêm mới thì chọn sẵn hotel ấy và select disable đi»); mục đích: tra cứu được dữ liệu khách sạn khác khi H1 cho phép nhiều khách sạn cho một đơn vị (hiện `UX_Hotel_DepartmentMappingId` = 1 đơn vị ↔ 1 khách sạn nên danh sách chỉ có MỘT khách sạn; việc nới là quyết định kiến trúc riêng — xem `Q-75` ở `_session/decisions.md`). Lưới vẫn cố định sáu dòng, không Excel.
 
 **Màn và luồng.** Chức năng là một thẻ trong tab 1 "Thông tin chung" của hộp thoại cấu hình khách sạn (`multi-tab-dialog`, `dialog-fullscreen`, do F-02-01 dựng), đặt dưới nhóm "Thuế và phí dịch vụ mặc định" của khách sạn. M1 Thẻ "Gán dịch vụ cấu hình" (`g-card--titled` chứa lưới ngắn cố định sáu dòng) → bấm **Gán** hoặc **Đổi** trên dòng → M2 Hộp thoại chọn dịch vụ (`form-dialog`, `dialog-md`, dùng chung cho gán và đổi) → Lưu → về M1; bấm **Bỏ gán** → M3 Xác nhận bỏ gán (`confirm`, `dialog-md`, nút Bỏ gán / Huỷ). Nút **Lịch sử** ở đầu thẻ mở nhật ký thao tác của lõi. Không có màn xem riêng (D11). Lưới sáu dòng cố định thuộc ngoại lệ `FIND-NA` của khung (không hàng tìm, không phân trang); thẻ cấu hình nằm trong tab của hộp lớn là khuôn chưa có mẫu sống chạy được (chưa kiểm bằng gate).
 

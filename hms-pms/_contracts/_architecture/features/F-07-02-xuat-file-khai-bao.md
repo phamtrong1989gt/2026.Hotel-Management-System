@@ -4,7 +4,7 @@ name: Xuất file khai báo
 module: StayDeclaration
 module_no: 7
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.6 §3 K45, doc/modules/MOD-07_khai-bao-luu-tru/04_F02_xuat-file-khai-bao.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/06_tich-hop.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F02.md, doc/modules/MOD-07_khai-bao-luu-tru/08_diem-mo.md, A-09, A-10, A-34, A-35, A-55, A-59, A-60, A-63, A-67, A-70, Q-05, Q-62, Q-63, BR-M07-001, BR-M07-002, BR-M07-003, BR-M07-004, BR-M07-005, BR-M07-006, BR-M07-007, BR-M07-008, BR-M07-009, BR-M07-024, BR-M07-025, BR-M07-026, BR-M07-027, BR-M07-028, BR-M07-029, BR-M07-030, BR-M07-031, BR-M07-032, BR-M07-033, BR-M07-034, BR-M07-048, BR-M07-051, BR-M07-058, BR-M07-068, BR-M07-087, BR-M07-093, BR-M07-094, BR-M07-099, DC-08, DC-14, GAP-11, GAP-31, CF-04, VW-18, SM-07, XF-15]
 tables:
@@ -18,7 +18,7 @@ tables:
   - sql-table/Room.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EStayDeclarationStatus, EStayDeclarationExportResult, EStayDeclarationErrorCode, EStayDeclarationTrigger, EIdentificationType, EProcessLogAction]
-open: [OQ-M07-001, OQ-M07-002, OQ-M07-007, OQ-M07-033, OQ-M07-035, Q-64]
+open: [Q-05]
 ---
 
 # F-07-02 — Xuất file khai báo
@@ -142,7 +142,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Kho tệp tạm của ứng dụng | Ghi / đọc / xoá file | File khai báo tạm; không nằm trong cơ sở dữ liệu; không phải bảng nên không khai ở `tables:` |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `confirm`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `confirm.md`, `detail-dialog.md`); cột, bộ lọc, nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F02_xuat-file-khai-bao`); thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai thứ khung chưa có tiền lệ sống, ghi "chưa kiểm": chọn "tất cả theo bộ lọc" qua nhiều trang (khung chỉ chọn trong trang hiện tại) và hai lưới trong một màn.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `confirm`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `confirm.md`, `detail-dialog.md`); cột, bộ lọc, nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F02_xuat-file-khai-bao`); thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hai thứ khung chưa có tiền lệ sống, ghi "chưa kiểm": chọn "tất cả theo bộ lọc" qua nhiều trang (khung chỉ chọn trong trang hiện tại) và hai lưới trong một màn.
 
 **Màn và luồng.** M1 Xuất file khai báo (`list`) đứng ở hàng tab của module (cùng F-07-01, F-07-03, F-07-04) với ô chuyển hai lưới "Hồ sơ đủ điều kiện xuất" và "Lô đã xuất". Chọn hồ sơ rồi bấm `Xuất file khai báo` (hoặc `Xuất tất cả theo bộ lọc`) → M2 Hộp xác nhận xuất (`confirm` tự dựng, `dialog-md`) → Xác nhận → M3 Kết quả xuất (hộp tự dựng, `dialog-lg`) → `Mở xác nhận đã khai báo` chuyển sang màn F-07-03. Lưới Lô đã xuất có nút `Tải file` trên dòng. **Màn xem (D11):** hồ sơ nhiều trường hơn lưới và mở từ nơi khác (tiêu chí a, f), nhưng đã có hộp chi tiết M2 của F-07-01 nên bấm đúp dòng hồ sơ mở lại hộp đó (UI-07-02-8); lô xuất chỉ có tám trường, lưới đã hiện đủ nên không dựng màn xem lô.
 
@@ -172,7 +172,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
                                               [Hủy] [Xác nhận xuất]
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-64)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-07-02-1 | Hai lưới (hồ sơ đủ điều kiện, lô đã xuất) trong MỘT màn bằng ô chuyển segmented chỉ dựng đầu tab (tiền lệ `port-statistics`; chưa kiểm cho lưới có hộp chọn) | Lô đã xuất là hộp `dialog-2xl` mở từ nút `Lô đã xuất` (thêm một lớp, khó tải file lại sau khi xuất); hai màn riêng ở hàng tab (thêm một tab) |
@@ -186,12 +186,12 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | UI-07-02-9 | Số giấy tờ nguyên văn hiện ở dòng phụ cột Họ tên (D90, BR-M07-004) để Lễ tân đối chiếu trước khi xuất; không che | Che một phần số ở lưới này (trái D90) hoặc bỏ số khỏi lưới (Lễ tân không đối chiếu được) |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-64** (đợt 3 MOD-07); hai điểm khung chưa có tiền lệ: UI-07-02-1 (hai lưới một màn) và UI-07-02-2 (chọn theo bộ lọc qua nhiều trang).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 3 MOD-07); hai điểm khung chưa có tiền lệ: UI-07-02-1 (hai lưới một màn) và UI-07-02-2 (chọn theo bộ lọc qua nhiều trang).
 - **Tệp luồng thiếu cạnh trạng thái (cần dev quyết, chưa sửa):** K45 chỉ ghi `KB.SanSang → KB.DaXuat · KB.DaXuat → KB.DaXuat`, trong khi SRS cho lệnh xuất tự chuyển hồ sơ `KB.DaXuat → KB.Loi` (`KHONG_DOC_DUOC_GIAY_TO`, `LOI_TAO_FILE`, ghi lịch sử `EXPORT`); cạnh này ở tệp luồng chỉ gắn K47 (Lễ tân báo lỗi). Đang theo SRS (R-07-02-8, R-07-02-18); đề nghị thêm cạnh vào K45 hoặc ghi chú ở §5 (luật E4: sửa tệp luồng trước khi sinh mã).
 - **OQ-M07-001** (định dạng file của cổng, chưa có lược đồ hay file mẫu): bộ chuyển đổi mặc định chỉ chạy thử, tên phần tử là tên tạm, ngày sinh, giới tính, thị thực và ngày nhập cảnh chưa có; giới hạn 500 hồ sơ mỗi lô là mặc định; thêm cột vào bộ chuyển đổi kéo theo thêm trường vào `ChangedFields` của EV-29 và bản chụp hồ sơ.
 - **OQ-M07-002**: thời gian giữ file (mặc định 4 giờ, tối đa 24 giờ) chờ pháp chế; đang dùng mặc định của CF-04.
 - **OQ-M07-007**: hồ sơ được miễn số giấy tờ theo tuổi ghi số giấy tờ trống và loại "Không có giấy tờ" vào file; ngưỡng tuổi và giấy tờ thay thế chờ pháp chế (PC-1, PC-2).
-- **OQ-M07-033** (liên quan Q-05, Q-62): số giấy tờ nguyên văn nằm trong file tạm trong thời hạn giữ file; nhật ký của lõi và lịch sử không chứa số; pháp chế có yêu cầu thời hạn hay cách xoá khác thì đổi cấu hình.
+- **OQ-M07-033** (liên quan Q-05, A-81): số giấy tờ nguyên văn nằm trong file tạm trong thời hạn giữ file; nhật ký của lõi và lịch sử không chứa số; pháp chế có yêu cầu thời hạn hay cách xoá khác thì đổi cấu hình.
 - **OQ-M07-035**: Xuất và tải file vẫn được coi là hành động nhạy cảm có nhật ký dù lý do cũ (file chứa số đầy đủ) đã bỏ ở D90; mặc định giữ hai mã `M07-F02-EXPORT`, `M07-F02-DOWNLOAD`.
 - Cách ghi `RequestId` của lệnh nhiều lô vào `CommandRequest` (khoá con theo số thứ tự lô, độ dài cột `RequestId` 64) là suy luận từ DC-08 và ghi chú của `CommandRequest.sql` [AI đề xuất], chốt ở GĐ 6.
 - Chưa có outbox / inbox của lõi (A-55): chức năng này không phát hay nhận sự kiện nên không bị chặn.

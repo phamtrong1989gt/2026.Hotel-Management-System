@@ -4,7 +4,7 @@ name: Thu công nợ đối tác
 module: FolioLedger
 module_no: 8
 actor: KE_TOAN — Kế toán
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.2 §3, doc/modules/MOD-08_giao-dich-folio/04_F11_thu-cong-no-doi-tac.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/06_tich-hop.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F11.md, doc/modules/MOD-08_giao-dich-folio/08_diem-mo.md, A-09, A-10, A-22, A-23, A-24, A-55, A-59, A-60, A-62, A-67, A-70, Q-62, Q-63, OQ-M08-031, DC-01, DC-08, DC-09, DC-14, GATE-06, TX-19, CMD-06, XF-21, XF-30, VW-01, VW-09, VW-20, INV-01, INV-02, INV-16, INV-19, INV-37, EP-14, CF-31, D13, D21, D75, D85, D88, D89, D91]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EPartnerReceiptKind, EServiceNature, EPaymentKind, EProcessLogAction]
-open: [Q-64, OQ-M08-031]
+open: []
 ---
 
 # F-08-11 — Thu công nợ đối tác
@@ -174,7 +174,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng riêng. Bảng ca làm việc (MOD-10) đã có ở `sql-table/` (A-72) nhưng không khai ở `tables:`: phiếu không gắn ca nên chức năng không đọc và không ghi bảng này. Chức năng không phát sự kiện nên không cần outbox [chờ A-55].
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút, trạng thái và thông báo lấy từ khung FE (`list`, `detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` L4, L5, L6, `detail-dialog.md`, `form-dialog.md`, `confirm.md`, khối `stat-card`, `child-grid` của `blockKinds`); tên ô, nút, thông điệp lấy từ SRS (`04_F11`, bảng Hành động và Trường dữ liệu, LF-M08-04). **SRS không có mockup**: có tên các khối (danh sách đối tác, bốn thẻ tuổi nợ, dòng Dư chưa phân bổ, bảng Receivable còn nợ, bảng phiếu thu, hộp thoại chi tiết phiếu, hộp Phiếu thu công nợ có bảng phân bổ) nhưng không có bố cục, nên phần bố cục là thiết kế mới của AI (D10). Màn tính tiền kế toán, không phải danh mục nên điểm chung C1–C5 (chip trạng thái, Xuất Excel) không áp; nút Lịch sử theo chuẩn khung. **Thứ khung chưa có tiền lệ:** lưới phân bổ có ô nhập số trong hộp thu (mục M3) — `master-detail-dialog` chỉ dựng cha rồi con từng thao tác và cấm mảng con trong lệnh cha, `child-grid` không có ô nhập tại chỗ nhiều dòng; kèm phương án thay thế ở bảng điểm (UI-08-11-7); ghi "chưa kiểm template".
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút, trạng thái và thông báo lấy từ khung FE (`list`, `detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` L4, L5, L6, `detail-dialog.md`, `form-dialog.md`, `confirm.md`, khối `stat-card`, `child-grid` của `blockKinds`); tên ô, nút, thông điệp lấy từ SRS (`04_F11`, bảng Hành động và Trường dữ liệu, LF-M08-04). **SRS không có mockup**: có tên các khối (danh sách đối tác, bốn thẻ tuổi nợ, dòng Dư chưa phân bổ, bảng Receivable còn nợ, bảng phiếu thu, hộp thoại chi tiết phiếu, hộp Phiếu thu công nợ có bảng phân bổ) nhưng không có bố cục, nên phần bố cục là thiết kế mới của AI (D10). Màn tính tiền kế toán, không phải danh mục nên điểm chung C1–C5 (chip trạng thái, Xuất Excel) không áp; nút Lịch sử theo chuẩn khung. **Thứ khung chưa có tiền lệ:** lưới phân bổ có ô nhập số trong hộp thu (mục M3) — `master-detail-dialog` chỉ dựng cha rồi con từng thao tác và cấm mảng con trong lệnh cha, `child-grid` không có ô nhập tại chỗ nhiều dòng; kèm phương án thay thế ở bảng điểm (UI-08-11-7); ghi "chưa kiểm template".
 
 **Màn và luồng.** M1 Danh sách công nợ đối tác (`list`, mức khách sạn) → bấm đúp hoặc nút `Xem` trên dòng → M2 Hộp công nợ của đối tác (`detail-dialog` kiểu trang, `dialog-fullscreen`, không footer) → bấm **Thu công nợ** → M3 Hộp Phiếu thu công nợ (`form-dialog`, `dialog-2xl`) → bấm **Xác nhận thực hiện** → M4 Xác nhận thu (`confirm`, `dialog-md`) → ghi xong về M2. Trong M2, tab Phiếu thu: bấm dòng → M6 Chi tiết phiếu (`detail-dialog`, `dialog-xl`); bấm **Đảo phiếu** trên dòng → M5 Hộp lý do đảo phiếu (`confirmWithNote`, `dialog-md`). Không có thêm, sửa, xoá phiếu. Chi tiết của một dòng mở bằng hộp, không dựng khối dưới lưới (L5).
 
@@ -231,9 +231,9 @@ Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng ri�
 | UI-08-11-11 | M6 chi tiết phiếu chỉ đọc, không có nút ghi; `Đảo phiếu` chỉ ở dòng tab Phiếu thu của M2 | Thêm `Đảo phiếu` ở đầu M6 để người dùng xem phân bổ trước khi đảo |
 
 ## Còn mở
-- Giao diện (Q-64): đề xuất ở mục Giao diện chờ dev duyệt, gồm mười một điểm UI-08-11-1…11; mặc định đang dùng là cột "Đề xuất mặc định"; nên xem kỹ UI-08-11-7 (lưới phân bổ chưa có tiền lệ khung). Q-63 (điểm AI tự đặt ở bảng MOD-08: các CHECK `CK_PartnerReceipt_*`, `CK_PartnerReceiptAllocation_Amount` và chỉ mục thường) đang chờ dev xem.
+- Giao diện: đề xuất ở mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười một điểm UI-08-11-1…11; mặc định đang dùng là cột "Đề xuất mặc định"; nên xem kỹ UI-08-11-7 (lưới phân bổ chưa có tiền lệ khung). A-81 (điểm AI tự đặt ở bảng MOD-08: các CHECK `CK_PartnerReceipt_*`, `CK_PartnerReceiptAllocation_Amount` và chỉ mục thường) đang chờ dev xem.
 - OQ-M08-031 (SRS còn mở): thu công nợ có được vượt công nợ còn lại (đối tác trả trước) không. Mặc định đang dùng: CHẶN, số tiền phiếu không vượt công nợ còn lại; dư chưa phân bổ chỉ phát sinh khi người dùng phân bổ ít hơn số tiền phiếu (R-08-11-19). Nếu dev cho thu vượt thì phải bỏ chặn ở R-08-11-19, R-08-11-30 và đổi cách tính công nợ âm (công nợ còn lại thành số âm).
-- SRS lệch A-67: BR-M08-020 và BR-M08-134 nói phiếu đảo ghi `AuditLog` "trước và sau" kèm lý do; theo A-67 nhật ký ghi vào `adm.Log`, một dòng thao tác mỗi phiếu (R-08-11-49, R-08-11-50). Nội dung chuỗi nhật ký và việc không chép tên, điện thoại, email, địa chỉ, mã số thuế của đối tác (R-08-11-51, theo tinh thần Q-62) là [AI đề xuất].
+- SRS lệch A-67: BR-M08-020 và BR-M08-134 nói phiếu đảo ghi `AuditLog` "trước và sau" kèm lý do; theo A-67 nhật ký ghi vào `adm.Log`, một dòng thao tác mỗi phiếu (R-08-11-49, R-08-11-50). Nội dung chuỗi nhật ký và việc không chép tên, điện thoại, email, địa chỉ, mã số thuế của đối tác (R-08-11-51, theo tinh thần A-81) là [AI đề xuất].
 - Tác nhân SRS (Thu ngân, Kế toán) khác tệp luồng (KE_TOAN, A-22) — theo tệp luồng, chưa lệch hành vi vì luồng phẳng (D12).
 - SRS dùng hai cách nói: danh sách đối tác "có công nợ khác 0" (luồng bước 1) và "công nợ còn lại lớn hơn 0 khi lập phiếu thu" (tiền điều kiện). Vì thu không vượt công nợ và Receivable đã phân bổ không huỷ hay đảo dấu được (R-08-11-39), công nợ không xuống dưới 0; đang hiểu hai cách nói là một.
 - Bước xác nhận sau XÁC NHẬN THỰC HIỆN (M4) và phép phân trang bảng phân bổ ở máy khách là suy từ SRS [AI đề xuất]; GĐ 6 chốt cách nhận lệnh có tối đa 200 dòng phân bổ.

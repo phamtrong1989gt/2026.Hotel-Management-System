@@ -1,0 +1,148 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — AdvancedNote module                          (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## AdvancedNote (root)                     — single-entity, không con; controller = AdvancedNote
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/AdvancedNote/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — AdvancedNote
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list (+ menu hàng loạt, KHÔNG Xuất / Nhập Excel) + form-dialog dual + hàng chip + 3 hộp xác nhận (M3 xoá, M4 ngừng sử dụng, M6 ngừng sử dụng hàng loạt)
+## + hộp xoá hàng loạt / kết quả của LÕI. KHÔNG hộp Nhập Excel (M5) — dev chốt 2026-11-22.
+## KHÁC BookingStatus: KHÔNG Export · ImportTemplate · Import (listStandard.exclude: [export, import] — dev chốt 2026-11-22, đảo UI-01-05-2; R-01-05-19, R-01-05-20 không sinh mã); KHÔNG quyền Export.
+## GIỮ BatchDelete · BatchActivate · BatchDeactivate + CountReferences / CountReferencesBatch. KHÔNG trường lệnh phụ (không luật xác nhận đổi tên).
+## Số action = 11 (≤ 15, R35).
+
+baseRoute: api/main/AdvancedNote
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "AdvancedNoteSearchPagedCommand"
+    response: List<AdvancedNoteDTO>
+    note: "Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Id giảm dần (R-01-05-18, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Loại (chọn nhiều, có «Chưa phân loại» — R-01-05-12; module.yaml notes.unclassified, GAP G6) / Trạng thái. Danh mục dùng chung: KHÔNG lọc HotelId (R-01-05-17)."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Không sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "AdvancedNoteCountCommand"            # kế thừa AdvancedNoteSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "AdvancedNoteDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-05 luồng Sửa bước 1)."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateAdvancedNoteCommand
+    response: "AdvancedNoteDTO"
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); Type không bắt buộc, chỉ nhận trống / 0 / 1 (ngoài miền ⇒ \"Loại không hợp lệ\", TYPE_INVALID — R-01-05-10); trùng Code / Name ⇒ lỗi dưới đúng ô (R-01-05-5). Ghi nhật ký cùng giao dịch (R-01-05-16). «Lưu và tạo mới tiếp» (R-01-05-13) cũng gọi hàm này — là việc của giao diện (làm trống form, giữ hộp)."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditAdvancedNoteCommand
+    response: "AdvancedNoteDTO"
+    note: "Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-05-6). KHÔNG có cờ xác nhận đổi tên. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-05-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "AdvancedNoteDTO"
+    note: "Đếm RoomAdvancedNote.AdvancedNoteId (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-05-9, R-01-05-11). Không cascade."
+
+  # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 (đổi Status bật→tắt, R-01-05-8).
+  # Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED — theo khuôn #3 / #5 / #6, đã chốt 2026-11-21 ở đó] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2).
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<AdvancedNoteReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với Status bật→tắt (M2→M4).
+      **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-01-05-8, R-01-05-9; máy chủ Delete vẫn tự đếm lại.
+      **Performance:** một COUNT trên RoomAdvancedNote.AdvancedNoteId (có IX_RoomAdvancedNote_AdvancedNoteId).
+      **Edge cases:** đếm toàn hệ thống (danh mục dùng chung; bảng nối KHÔNG có HotelId); mỗi hàng nối (một phòng gắn nhãn) = một tham chiếu; chưa có bảng RoomAdvancedNote ở CSDL ⇒ model/repository do module tạo (B2), bảng do MOD-02.
+      **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu phòng.
+
+  # Đếm tham chiếu THEO LÔ cho M6 (R-01-05-23): các dòng ĐANG Sử dụng trong số đã chọn; trả mỗi dòng có số đếm > 0. POST vì danh sách Id dài.
+  # [AI-PROPOSED] — prep-prompt nêu hành vi (tổng + số từng dòng), không nêu hàm; quyền Index (đọc nông) theo khuôn #3 / #5 / #6.
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest                 # PTCore.Domain.Core — NON-generic; chỉ dùng SelectedIds (không DryRun / ConfirmIrreversible)
+    response: "List<AdvancedNoteBatchReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm `Đặt Ngừng sử dụng` ở menu hàng loạt, TRƯỚC khi gọi BatchDeactivate: tổng đếm > 0 ⇒ hiện MỘT hộp M6 nêu tổng + số từng dòng; = 0 ⇒ gọi thẳng BatchDeactivate.
+      **Why exist:** R-01-05-23 — hộp chung cần số của từng dòng; gọi CountReferences/{id} N lần (≤ 100) là N cuộc gọi.
+      **Performance:** một COUNT ... GROUP BY AdvancedNoteId trên RoomAdvancedNote (IX_RoomAdvancedNote_AdvancedNoteId); chỉ xét dòng Status = true; quá maxBatchSize (100) ⇒ từ chối như hàm lô khác.
+      **Security:** chỉ số đếm theo dòng.
+
+  # ─── THAO TÁC HÀNG LOẠT (R-01-05-21…23) — quyền theo hành động đơn ──────────
+  # ICrudServiceSplit đã khai BatchDeleteAsync ⇒ service LUÔN cài; endpoint sinh khi khai dưới đây. BatchActivate / BatchDeactivate = batch EXTRAS (I{X}Service tự khai).
+  # KHÔNG «Xuất đã chọn» (dev chốt 2026-11-22) ⇒ không có Export nào.
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
+    response: BatchActionResult
+    note: |
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi — R-01-05-22). `Validate` (R53.R) đếm RoomAdvancedNote.AdvancedNoteId MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE
+      "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng). Làm mới cache danh mục sau lô (R53.I).
+      Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D2.
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận (R-01-05-23)."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND. Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này (R-01-05-23)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# Tập suy ra từ model.yaml (R56): CreateAdvancedNoteCommand = [Code, Name, Type, Status]; EditAdvancedNoteCommand = [Id, Code, Name, Type, Status].
+# Không có trường commandOnly nào (không luật xác nhận đổi tên) ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# ═════════════════════════════════════════════════════════════════════════════
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# AdvancedNoteDTO / MinAdvancedNoteDTO mặc định luôn có. MinAdvancedNoteDTO mang Id, Code, Name, Type, Status cho categoryData (xem module.yaml notes.categoryData).
+dtoVariants:
+  AdvancedNoteReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một ghi chú nâng cao (hiện chỉ RoomAdvancedNote) — cho M3 / M4"
+    fields: [TableName, Count]
+  AdvancedNoteBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số đếm > 0) — cho M6 ngừng sử dụng hàng loạt"
+    fields: [Id, Code, Name, Count]

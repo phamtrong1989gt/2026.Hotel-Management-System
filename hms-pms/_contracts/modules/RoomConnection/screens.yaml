@@ -1,0 +1,44 @@
+# SCREEN SPEC — RoomConnection (Phòng thông nhau) — format SLS 3.1.0
+# NGUỒN: F-02-07 (M5–M7) + prep-prompt Room «DEV CHỐT 2026-11-22» mục 1 / 10: KHÔNG màn / route / menu riêng — khối «Phòng thông nhau» là lưới nhỏ (cột: Mã · Khu vực · Tầng · Loại phòng + nút Gỡ) NẰM TRONG hộp Sửa phòng của module Room (RoomForm),
+# gọi GetByRoom / Create / Delete của controller RoomConnection; nút Thêm / Gỡ hiện theo quyền RoomConnection/Edit · Delete (KHÔNG theo quyền Room). Thiết kế UI/UX của khối HOÃN (ui-debt.md).
+module: RoomConnection
+
+screenCount: 1
+
+uxBrief: "Khối nhỏ trong hộp Sửa phòng: những phòng có cửa thông nhau với phòng đang mở, dùng làm thông tin ưu tiên khi xếp phòng cho đơn đoàn (không chặn thao tác nào). Thêm một phòng chọn từ danh sách chỉ gồm phòng đang sử dụng chưa thông nhau; gỡ có hộp xác nhận."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # M6: Hộp chọn phòng (form-dialog, dialog-sm compact): MỘT ô «Phòng» (select-api có tìm theo mã, phân trang ở máy chủ — SearchRooms); nút Lưu khoá khi chưa chọn phòng / đang xử lý. Lỗi máy chủ hiện dưới ô.
+  - name: RoomConnectionForm
+    type: form-dialog
+    ui: { goal: "Chọn một phòng để thông nhau với phòng đang mở.", emphasis: [connectedRoomId] }
+    mode: create
+    dialog: { size: sm, variant: primary }
+    dto: RoomConnectionDTO
+    command: CreateRoomConnectionCommand
+    uses: [GetByRoom, SearchRooms, Create]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: connectedRoomId, control: select-api, apiUrl: api/main/RoomConnection/SearchRooms, filterParam: roomId }
+
+relations: []
+
+# M7: Xác nhận gỡ (confirm, dialog-sm): «Gỡ phòng thông nhau [Mã]?» + «Đơn đã xếp phòng không đổi»; nút Gỡ (cảnh báo) / Huỷ ⇒ Delete. GetByRoom nuôi lưới nhỏ trong hộp Sửa phòng (không phải màn riêng).
+extraScreens:
+  - name: RoomConnectionDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: warn }
+    trigger: row
+    command: CreateRoomConnectionCommand
+    endpoint: { save: Delete }
+    stub: true
+
+supportActions: []

@@ -6,7 +6,7 @@ controller: BookingStatus
 route: api/main/BookingStatus
 loai: danh-muc
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh
 phu_thuoc: []
 features: [F-01-04]
 tables:
@@ -41,6 +41,7 @@ Module #3/48 · lớp L1 · loại 📚 · luồng ✅ (mọi chức năng đã 
 
 - Spec `BookingStatus`: MỘT entity `BookingStatus` (8 cột).
 - Quy ước chung PMS (`../../_architecture/_session/conventions.md`): schema `dbo`, `Id int IDENTITY`, `Status bit`, KHÔNG khoá ngoại vật lý, 4 cột kiểm toán AUD4 (`CreatedUser int NOT NULL`, ghi `0` = Hệ thống cho dữ liệu nạp), collation `Vietnamese_100_CI_AS` ◐ (A-59, A-60).
+- Màn danh sách CÓ: Xuất Excel, Nhập Excel, ô chọn dòng (`colSelect`) + menu "Hành động (N)" (Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt) — R-01-04-18…22 (dev chốt 2026-11-21).
 - Quy tắc nghiệp vụ: các dòng `R-…` của `F-01-04-nguon-dat-phong` (`../../_architecture/features/`) — nguồn chuẩn; mã lỗi và nhật ký theo từng dòng.
 - Nhật ký đổi giá trị: `adm.Log` một dòng mỗi trường (A-67). Danh mục dùng chung nên không lọc theo khách sạn.
 
@@ -56,10 +57,12 @@ Module #3/48 · lớp L1 · loại 📚 · luồng ✅ (mọi chức năng đã 
 |---|---|---|---|---|---|
 | M1 | Danh sách nguồn đặt phòng | danh sách | list | F-01-04 | [dev duyệt 2026-11-21] chi tiết ở mục Giao diện của F-01-04 (M1) |
 | M2 | Hộp thoại thêm / sửa (dialog-md) | hộp thoại | form-dialog | F-01-04 | [dev duyệt 2026-11-21] chi tiết ở mục Giao diện của F-01-04 (M2) |
+| M5 | Nhập Excel | hộp thoại nhập (lõi) | import-dialog | F-01-04 | [dev duyệt 2026-11-21] chi tiết ở mục Giao diện của F-01-04 (M5) |
+| M6 | Xác nhận đặt Ngừng sử dụng hàng loạt | xác nhận | confirm | F-01-04 | [dev duyệt 2026-11-21] chi tiết ở mục Giao diện của F-01-04 (M6) |
 
 ## Quyền cần seed
 
-- Bộ sinh: `BookingStatus/Index · Detail · Edit · Delete` — KHÔNG `Export` / `Import` (UI-01-04-2: SRS không có xuất / nhập file; dev duyệt); chức năng không cho sửa / xoá thì bỏ `Edit` / `Delete` (theo quy tắc `R-…`).
+- Bộ sinh: `BookingStatus/Index · Detail · Edit · Delete · Export` — nhập Excel dùng quyền `Edit`; hành động hàng loạt theo quyền hành động đơn (Xoá = `Delete`, Đặt Sử dụng / Ngừng sử dụng = `Edit`, Xuất đã chọn = `Export`). Dev chốt 2026-11-21 (`/gen-module 03`) CÓ xuất / nhập / hàng loạt, đảo UI-01-04-2 cũ.
 - Đăng ký ở SSO (`permission_registry: sso`): script khuôn `sso-register-functions.sql`, `@AppCode = hms` — dev tự chạy. Tên quyền theo `Controller/Action`; mã hành động SRS chỉ là cột truy vết (A-09).
 
 ## Cần kiểm

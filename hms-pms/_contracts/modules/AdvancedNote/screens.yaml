@@ -1,0 +1,110 @@
+# SCREEN SPEC — AdvancedNote (Ghi chú nâng cao) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 (đã [dev duyệt 2026-11-21] — mục Giao diện F-01-05, M1–M2 + M6; M5 BỎ theo dev chốt 2026-11-22) · prep-prompt.md "── MÀN HÌNH ──" + khối «DEV CHỐT 2026-11-22».
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (screens) + 3 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B18 / recipe B24; KHÔNG business logic).
+# Hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi mục menu của M1 qua `uses`.
+# MÀN RIÊNG trong menu (route FE `advanced-note`, dev chốt 2026-11-22). KHÔNG Xuất Excel / Nhập Excel / «Xuất đã chọn» / màn M5 (dev chốt 2026-11-22: «Đồng ý và ko có xuất nhập excel»).
+
+module: AdvancedNote
+
+screenCount: 2
+
+uxBrief: "Danh mục dùng chung ít dòng, chưa có dữ liệu khởi tạo: quản trị viên tự thêm các nhãn ghi chú gắn phòng (ví dụ «Phòng hướng biển», «Cần dọn kỹ») và gán Loại hiển thị cho khách hay chỉ nhân viên; thỉnh thoảng sửa, đổi trạng thái nhiều dòng một lúc. Ngừng sử dụng hoặc xoá một nhãn luôn kiểm tra trước xem phòng nào đang gắn nhãn đó không."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách ghi chú nâng cao ────────────────────────────────────────
+  # Cột: ô chọn dòng (colSelect — ĐẦU TIÊN, do bulkActions không rỗng) · STT · Mã · Tên · Loại · Trạng thái · Ngày tạo · Ngày sửa.
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Loại (chọn một hoặc nhiều giá trị, có «Chưa phân loại»), Trạng thái — KHÔNG ô tìm nhanh riêng (UI-01-05-1, UI-01-05-4, luật L4). Sắp mặc định Id giảm dần (BE). Phân trang 50 dòng, tối đa 100 (R-01-05-18; model.yaml listStandard.pageSize).
+  # Nút trang: Thêm mới (từ form-dialog) · Lịch sử (nút lõi, không khai). KHÔNG Xuất Excel / Nhập Excel (dev chốt 2026-11-22). Nút dòng: Sửa (bấm đúp cũng mở).
+  # Menu "Hành động (N)" + "✕ Bỏ chọn" (chỉ trang hiện tại): Đặt Sử dụng (BatchActivate, quyền Edit) · Đặt Ngừng sử dụng (BatchDeactivate, quyền Edit; M6 khi còn tham chiếu)
+  #   · Xoá hàng loạt (BatchDelete, quyền Delete — mục phá huỷ đặt CUỐI). bulkActions: custom (hai nút bật / tắt Status — bulkBtn) · delete. KHÔNG `export` (KHÔNG «Xuất đã chọn»). KHÔNG đổi Loại hàng loạt (R-01-05-21).
+  # Cột Loại: enum object-backed ⇒ cell category + key advancedNoteTypes CÙNG key với ô lọc (C15 / C16). Giá trị TRỐNG hiện «Chưa phân loại» + lựa chọn «Chưa phân loại» ở ô lọc: FE / BE dựng tay,
+  #   KHÔNG có khoá trong screens.yaml (GAP G6 — module.yaml notes.unclassified).
+  # Cột Trạng thái: cột icon (`cell: status`, `preset: active`, `find: bool`) — dev chốt 2026-11-22 (như #8 / #10 / #13); F-01-05 M1 viết "pill có viền «Sử dụng» / «Ngừng sử dụng»" ⇒ DEVIATION D3.
+  # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Loại là phân loại (không phải trạng thái) nên không phải cột chip.
+  # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa M2).
+  # Rỗng chưa có dữ liệu: "Chưa có ghi chú nâng cao" + nút "Thêm ghi chú nâng cao" (nội dung FE — F-01-05 M1; R-01-05-14 không có dữ liệu khởi tạo).
+  - name: AdvancedNoteList
+    type: list
+    ui: { goal: "Xem, tìm và thao tác nhiều dòng ghi chú nâng cao đang có.", emphasis: [code, name] }
+    filterRow: true
+    uses: [SearchPaged, Count, BatchDelete, BatchActivate, BatchDeactivate]
+    columns:
+      - { field: code, cell: name, sticky: true, find: text }
+      - { field: name, cell: text, find: text }
+      - { field: type, cell: category, key: advancedNoteTypes, find: select, width: 190 }
+      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [code, name, type, status]
+    rowActions: [edit]
+    bulkActions: [custom, delete]
+    statusChips: { field: status }
+
+  # ─── M2: Hộp thoại thêm / sửa (dialog-md, dùng chung thêm + sửa) ──────────
+  # Ô: Mã* · Tên* · Loại (ô chọn: Chưa phân loại · Khách thấy được · Chỉ nhân viên thấy; TRỐNG sẵn, không mặc định) · Trạng thái (công tắc, bật sẵn). Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa) · «Lưu và tạo mới tiếp» (CHỈ khi thêm — R-01-05-13).
+  # 4 ô (< 5) ⇒ gate C30 KHÔNG buộc chia nhóm: MỘT khối kind:form không tiêu đề, bốn hàng xếp dọc như hình phác M2 (M2 đơn giản ⇒ KHÔNG nợ UI/UX).
+  # «Lưu và tạo mới tiếp»: là nút «Lưu và thêm mới» MẶC ĐỊNH của footer lõi ở chế độ thêm (mode: dual) — KHÔNG có khoá trong screens.yaml. Footer lõi đưa form về giá trị lúc mở (Mã, Tên, Loại trống; Trạng thái bật) và giữ hộp mở;
+  #   R-01-05-13 chỉ nói «làm trống Mã và Tên» (không nói giữ Loại / Trạng thái) ⇒ DEVIATION D4 (nhãn «Lưu và thêm mới» của lõi + hành vi đặt lại toàn form) [NEEDS CONFIRMATION: Q2].
+  # Ô Loại cho BỎ CHỌN (đưa về trống = «Chưa phân loại»): FE dựng tay (placeholder của ô trống) — GAP G6.
+  - name: AdvancedNoteForm
+    type: form-dialog
+    ui: { goal: "Thêm ghi chú nâng cao mới hoặc sửa ghi chú đang chọn.", emphasis: [code, name] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: AdvancedNoteDTO
+    command: AdvancedNoteCommand
+    uses: [GetById, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: code, control: text }
+          - { field: name, control: text }
+          - { field: type, control: select, source: categoryData, key: advancedNoteTypes }
+          - { field: status, control: toggle }
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
+# M3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong M2 ⇒ gọi CountReferences TRƯỚC; > 0 ⇒ báo "Không thể xoá vì đã có N bản ghi khác sử dụng", KHÔNG hiện hộp này;
+#    = 0 ⇒ hộp xác nhận, đồng ý ⇒ Delete (R-01-05-9, R-01-05-11; F-01-05 luồng Xoá).
+# M4 Cảnh báo ngừng sử dụng khi còn tham chiếu (confirm, dialog-md, Xác nhận / Từ chối): Lưu ở M2 với Status bật→tắt ⇒ CountReferences; > 0 ⇒ hộp này
+#    "Bản ghi đang được N bản ghi khác sử dụng" + số theo từng bảng; Xác nhận ⇒ Edit; Từ chối ⇒ không ghi, giữ M2 (R-01-05-8, BR-M01-039).
+# M6 Xác nhận đặt Ngừng sử dụng hàng loạt (confirm, dialog-md, Xác nhận / Từ chối): chọn dòng → "Đặt Ngừng sử dụng" ⇒ CountReferencesBatch (các dòng ĐANG Sử dụng đã chọn); tổng > 0 ⇒ MỘT hộp chung nêu
+#    TỔNG số bản ghi đang tham chiếu + số của TỪNG dòng; Xác nhận ⇒ BatchDeactivate cho mọi dòng đã chọn; Từ chối ⇒ không ghi gì; tổng = 0 ⇒ KHÔNG hiện hộp, gọi thẳng BatchDeactivate
+#    (R-01-05-23, R-01-05-8; UI-01-05-5). Luồng giao diện = recipe B24 của fe-patterns (đếm TRƯỚC, FAIL-CLOSED; helper lõi `createGuardedBulkConfirm` / `createCountConfirm` ở `@ui/dialogs/count-confirm`) — khung ĐÃ có phương án này, KHÔNG phải điểm kẹt.
+#    AdvancedNote KHÔNG có «con đang dùng chặn» (không `blockedBy`) ⇒ đường mặc định như #3 / #5 / #6.
+# Hộp xoá hàng loạt / kết quả từng dòng: hộp của LÕI — không khai ở đây. KHÔNG có M5 Nhập Excel.
+# `trigger`: khung có row | page | bulk. M3 / M4 mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (cùng #1 / #2 / #3); M6 mở từ menu hàng loạt ⇒ `bulk`.
+# `command` của M6 = BatchActionRequest (command NGOÀI module của lõi — fe-ui-catalog externalCommand: khai FULL tên class).
+extraScreens:
+  - name: AdvancedNoteDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: AdvancedNoteCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: AdvancedNoteDeactivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: AdvancedNoteCommand
+    endpoint: { get: CountReferences, save: Edit }
+    stub: true
+  - name: AdvancedNoteDeactivateBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: bulk
+    command: BatchActionRequest
+    endpoint: { get: CountReferencesBatch, save: BatchDeactivate }
+    stub: true
+
+supportActions: []

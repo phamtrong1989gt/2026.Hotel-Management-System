@@ -4,7 +4,7 @@ name: Đối tác
 module: CustomerPartner
 module_no: 3
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4 §2.12, doc/modules/MOD-03_khach-hang-doi-tac/04_F02_doi-tac.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, A-10, A-56, A-59, A-60, A-65, A-67, A-68, Q-60, DC-12, DC-14, VW-09, XF-01, XF-14, GATE-09, INV-10, INV-37, D75, D76, D88, D89, D93, OQ-M03-001, OQ-M03-002, OQ-M03-005, OQ-M03-006, OQ-M03-007, OQ-M03-010, OQ-M03-011, OQ-M03-035, OQ-M03-047]
 tables:
@@ -13,7 +13,7 @@ tables:
   - sql-table/Reservation.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: []
-open: [OQ-M03-001, OQ-M03-002, OQ-M03-005, OQ-M03-006, OQ-M03-007, OQ-M03-010, OQ-M03-011, OQ-M03-035, OQ-M03-047, Q-61]
+open: []
 ---
 
 # F-03-02 — Đối tác
@@ -130,7 +130,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Tra cứu mã số thuế gọi dịch vụ ngoài, không đọc hay ghi bảng nào. Chức năng KHÔNG phát sự kiện. Hoá đơn (MOD-09) chép snapshot người mua từ VW-09; chức năng này không ghi sang bảng hoá đơn.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột, ô và thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F02_doi-tac`). Điểm chung C1–C5 của màn danh mục (đã duyệt đợt 1, Q-56) áp dụng. **SRS chỉ mô tả bằng chữ (nút, cột, ô, thông điệp), không có mockup**, nên bố cục là thiết kế mới của AI (D10).
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột, ô và thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F02_doi-tac`). Điểm chung C1–C5 của màn danh mục (đã duyệt đợt 1, Q-56) áp dụng. **SRS chỉ mô tả bằng chữ (nút, cột, ô, thông điệp), không có mockup**, nên bố cục là thiết kế mới của AI (D10).
 
 **Màn và luồng.** M1 Danh sách đối tác (`list`) → bấm **Thêm mới**, hoặc bấm đúp / nút Sửa trên dòng → M2 Hộp thoại thêm / sửa (`form-dialog`, `dialog-lg`, dùng chung) → bấm **Lưu** có đối tác trùng mềm → M4 Cảnh báo trùng (`confirm` tự dựng, `dialog-lg`); bấm **Xoá** trong hộp sửa → M3 Xác nhận xoá (`confirm`, `dialog-sm`). Trong M2: nút kính lúp cạnh ô Mã số thuế gọi tra cứu và điền ô, không mở hộp mới. Nút **Lịch sử** ở đầu trang mở nhật ký thao tác của lõi. Đổi bộ lọc cột Khách sạn sang khách sạn khác → M1 chỉ đọc. Không có màn xem riêng (danh mục, D11).
 
@@ -175,7 +175,7 @@ Tra cứu mã số thuế gọi dịch vụ ngoài, không đọc hay ghi bảng
 | UI-03-02-13 | Chế độ chỉ đọc: nút ghi khoá (hiện nhưng không bấm được) kèm dải nhãn `g-note` | Ẩn nút ghi khi chỉ đọc |
 
 ## Còn mở
-- Giao diện (Q-61): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-03-02-1…13.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-03-02-1…13.
 - OQ-M03-001 (SRS): bỏ chủ đích hay sót ô `Note`; mặc định không thêm cột (R-03-02-32).
 - OQ-M03-002 (SRS): `Status` mặc định true; có bộ lọc Trạng thái, KHÔNG có bộ lọc theo nhóm; đang dùng mặc định này.
 - OQ-M03-005 (SRS): tiêu chí trùng đối tác (`Name` hoặc `TaxCode` hoặc `Phone`) và hộp cảnh báo khi sửa (Vẫn lưu / Quay lại) chưa được nguồn nêu; đang dùng mặc định của SRS (R-03-02-8, -10).

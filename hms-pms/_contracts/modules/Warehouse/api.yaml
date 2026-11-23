@@ -1,0 +1,156 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Warehouse module                             (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Warehouse (root)                        — single-entity, không con; controller = Warehouse; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/Warehouse/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — Warehouse
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list (+ menu hàng loạt, KHÔNG Xuất / Nhập Excel) + form-dialog dual + hàng chip + 3 hộp xác nhận (M3 xoá, M4 ngừng sử dụng, M6 ngừng sử dụng hàng loạt)
+## + hộp xoá hàng loạt / kết quả của LÕI.
+## Bộ list chuẩn THU GỌN (dev chốt 2026-11-22; model.yaml listStandard.exclude: [export, import]): KHÔNG Export · ImportTemplate · Import; CÓ BatchDelete · BatchActivate · BatchDeactivate.
+## KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). Số action = 11 (≤ 15, R35).
+
+baseRoute: api/main/Warehouse
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "WarehouseSearchPagedCommand"
+    response: List<WarehouseDTO>
+    note: "Chỉ kho của khách sạn đang làm việc (R-02-16-1). Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Code tăng dần (R-02-16-19). Tìm ở tiêu đề cột Mã / Tên / Trạng thái (tham số lọc IsActive)."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm — M1). Cột chip = IsActive (bool) ⇒ CountByKeyAsync(x => x.IsActive) + StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "WarehouseCountCommand"       # kế thừa WarehouseSearchPagedCommand; bỏ qua cột chip (IsActive) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "WarehouseDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-02-16 luồng Sửa bước 1); bản ghi khách sạn khác ⇒ từ chối, không trả dữ liệu (R-02-16-1, HOTEL_MISMATCH)."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateWarehouseCommand
+    response: "WarehouseDTO"
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (R-02-16-2); trùng Code / Name TRONG khách sạn (không phân biệt hoa thường, kể cả kho Ngừng sử dụng) ⇒ lỗi dưới đúng ô (R-02-16-3/4); Code = KHO_CHINH (kể cả kho_chinh) bị từ chối như trùng Mã — mã dành riêng, kể cả khi khách sạn chưa có dòng Kho chính (R-02-16-5) [AI-PROPOSED]. HotelId = khách sạn của vai trò (KHÔNG có trong lệnh). IsActive mặc định true. Ghi nhật ký cùng giao dịch, MỘT dòng mỗi trường (R-02-16-18). Kho chính KHÔNG tạo được ở đây (K77 làm — R-02-16-6)."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditWarehouseCommand
+    response: "WarehouseDTO"
+    note: |
+      Kiểm như Create, loại trừ chính bản ghi; HotelId KHÔNG đổi (R-02-16-1). Thứ tự [AI-PROPOSED]: NOT_FOUND → định dạng → (Kho chính: ĐỔI Code ⇒ MAIN_WAREHOUSE_CODE_LOCKED "Mã của Kho chính không đổi được", field Code — R-02-16-8) → trùng →
+      (IsActive true → false: (a) Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE "Kho chính là kho mặc định, không ngừng sử dụng được", field IsActive; (b) kho là kho xuất của ≥ 1 dịch vụ Status true ⇒ USED_BY_ACTIVE_SERVICE
+      "Kho đang là kho xuất của dịch vụ [Code]; hãy đổi kho của dịch vụ trước" — nêu TỐI ĐA 10 mã dịch vụ đầu theo Code, vượt 10 thêm «và N dịch vụ khác», field IsActive — R-02-16-11).
+      Cảnh báo ngừng sử dụng khi còn tham chiếu khác (DC-12 > 0, R-02-16-12) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION: Q2]. Bật lại (false → true) không điều kiện (R-02-16-13).
+      Lệnh Sửa KHÔNG có giá trị mặc định cho IsActive. Kho thường: Code / Name sửa được, đổi không đổi tham chiếu (R-02-16-9).
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "WarehouseDTO"
+    note: "Kho chính ⇒ chặn MAIN_WAREHOUSE_NO_DELETE \"Kho chính là kho mặc định, không xoá được\" KỂ CẢ khi chưa có tham chiếu (R-02-16-8). Đếm Service.WarehouseId + TransactionItem.WarehouseId + StockMovement.WarehouseId + StockCount.WarehouseId + StockTransfer (FromWarehouseId HOẶC ToWarehouseId) — mọi trạng thái, DC-12; > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-16-14). Không cascade, không xoá mềm."
+
+  # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận), M4 (đổi IsActive bật→tắt, R-02-16-12) và thông báo chặn «kho xuất của dịch vụ» ở M2 (R-02-16-11b, UI-02-16-3).
+  # Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Q1 — Index hay Edit].
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<WarehouseReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với IsActive bật→tắt (M2→M4 hoặc thông báo chặn kho xuất của dịch vụ).
+      **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-02-16-11, R-02-16-12, R-02-16-14; máy chủ Delete / Edit vẫn tự đếm lại.
+      **Performance:** năm COUNT theo WarehouseId (IX_Service_WarehouseId, IX_TransactionItem_WarehouseId, IX_StockMovement_WarehouseId, IX_StockCount_WarehouseId, IX_StockTransfer_FromWarehouseId + IX_StockTransfer_ToWarehouseId).
+      **Edge cases:** chỉ trong khách sạn của vai trò (repository có phạm vi); trả bảng có tổng > 0 — riêng dòng Service kèm ActiveCount (dịch vụ Status = true) + ActiveCodes (≤ 10 mã theo Code) [AI-PROPOSED — hình dạng DTO]; StockTransfer đếm hàng có kho là nguồn HOẶC đích; chưa có bảng ở CSDL ⇒ model/repository do module tạo (B2), bảng do MOD-08 / MOD-12.
+      **Lỗi (hàm THEO ID — A-84 §3):** đếm chỉ chạy SAU khi kho được nạp qua repository có phạm vi (ExistsAsync): Id của khách sạn KHÁC ⇒ 403 (HotelAccessDeniedException, HOTEL_MISMATCH — R-02-16-1), không đếm; Id không còn ⇒ danh sách rỗng.
+      **Security:** chỉ trả số đếm theo bảng + mã dịch vụ của khách sạn đang làm việc, không lộ dữ liệu bản ghi; không dò được số đếm của khách sạn khác.
+
+  # Đếm tham chiếu THEO LÔ cho M6: các dòng ĐANG Sử dụng trong số đã chọn; trả mỗi dòng có số tham chiếu > 0 HOẶC là Kho chính HOẶC có dịch vụ đang dùng làm kho xuất. POST vì danh sách Id dài.
+  # [AI-PROPOSED] — prep-prompt nêu hành vi (tổng + số từng dòng + «sẽ bị chặn (…)»), không nêu hàm; quyền Index (đọc nông) [NEEDS CONFIRMATION: Q1].
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest                 # PTCore.Domain.Core — NON-generic; chỉ dùng SelectedIds (không DryRun / ConfirmIrreversible)
+    response: "List<WarehouseBatchReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm `Đặt Ngừng sử dụng` ở menu hàng loạt, TRƯỚC khi gọi BatchDeactivate: danh sách trả về KHÔNG rỗng ⇒ hiện MỘT hộp M6 nêu tổng + số từng dòng; rỗng ⇒ gọi thẳng BatchDeactivate.
+      **Why exist:** hộp chung cần số của từng dòng; gọi CountReferences/{id} N lần (≤ 100) là N cuộc gọi.
+      **Performance:** `COUNT ... GROUP BY WarehouseId` mỗi bảng (Service kèm đếm Status = true); chỉ xét dòng IsActive = true; quá maxBatchSize (100) ⇒ từ chối như hàm lô khác.
+      **Edge cases:** M6 tính MỌI dòng trong danh sách vào tổng, KỂ CẢ dòng sẽ bị chặn (IsMain, hoặc ActiveCount > 0); dòng đó nêu «sẽ bị chặn (…)» ở chính dòng (lý do: Kho chính · còn N dịch vụ đang dùng làm kho xuất), và BatchDeactivate vẫn chặn ở bảng kết quả hàng loạt dù đã xác nhận [điều phối 2026-11-22; thống nhất Zone #8 / RoomType #10 / ServiceType #13]. IsMain = Code KHO_CHINH (không phân biệt hoa thường).
+      **Lỗi (hàm THEO ID — A-84 §3):** đếm chỉ chạy SAU khi các dòng được nạp qua repository có phạm vi (GetByIdsAsync): SelectedIds có BẤT KỲ Id của khách sạn KHÁC ⇒ 403 cả lô (HotelAccessDeniedException, HOTEL_MISMATCH — R-02-16-1), không trả một phần, không đếm; Id không còn ⇒ bỏ qua.
+      **Security:** chỉ số đếm theo dòng, trong khách sạn của vai trò; Id khách sạn khác bị từ chối trước khi đếm.
+
+  # ─── THAO TÁC HÀNG LOẠT — quyền theo hành động đơn ─────────────────────────
+  # ICrudServiceSplit đã khai BatchDeleteAsync ⇒ service LUÔN cài; endpoint sinh khi khai dưới đây. BatchActivate / BatchDeactivate = batch EXTRAS (I{X}Service tự khai).
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
+    response: BatchActionResult
+    note: |
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). `Validate` (R53.R): Kho chính ⇒ MAIN_WAREHOUSE_NO_DELETE "Kho chính là kho mặc định, không xoá được"; đếm Service + TransactionItem + StockMovement + StockCount + StockTransfer mỗi bảng MỘT truy vấn gom:
+      dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn (hoặc khách sạn khác) ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng) — R-02-16-8, R-02-16-14.
+      Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D7.
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt IsActive = true từng dòng; dòng đã Sử dụng (gồm Kho chính) ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận (R-02-16-13)."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt IsActive = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE; dòng là kho xuất của dịch vụ đang Sử dụng ⇒ USED_BY_ACTIVE_SERVICE (nêu ≤ 10 mã; các dòng khác vẫn xử lý — R-02-16-8, R-02-16-11, Validate gom MỘT truy vấn). Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION: Q2]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này."
+
+  # KHÔNG Export / ImportTemplate / Import — dev chốt 2026-11-22 (model.yaml listStandard.exclude: [export, import]); KHÔNG quyền Export.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# Tập suy ra từ model.yaml (R56): CreateWarehouseCommand = [Code, Name, IsActive]; EditWarehouseCommand = [Id, Code, Name, IsActive]
+# (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai). Không có trường commandOnly (không luật xác nhận phụ) ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# ═════════════════════════════════════════════════════════════════════════════
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# WarehouseDTO mặc định luôn có (Id, Code, Name, IsActive + audit; KHÔNG HotelId). KHÔNG MinWarehouseDTO / categoryData sqlCache (entity theo khách sạn — A-84 mục 4).
+dtoVariants:
+  WarehouseReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một kho (Service, TransactionItem, StockMovement, StockCount, StockTransfer; tổng + số dịch vụ đang Sử dụng + ≤ 10 mã dịch vụ đang dùng làm kho xuất ở dòng Service) — cho M3 / M4 và thông báo chặn kho xuất của dịch vụ [AI-PROPOSED]"
+    fields: [TableName, Count, ActiveCount, ActiveCodes]
+  WarehouseBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (dòng đang Sử dụng có số tham chiếu > 0, hoặc là Kho chính, hoặc có dịch vụ đang dùng làm kho xuất; kèm số dịch vụ đang dùng làm kho xuất + cờ Kho chính) — cho M6 ngừng sử dụng hàng loạt [AI-PROPOSED]"
+    fields: [Id, Code, Name, Count, ActiveCount, IsMain]

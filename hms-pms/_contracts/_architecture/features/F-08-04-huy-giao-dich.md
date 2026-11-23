@@ -4,7 +4,7 @@ name: Huỷ giao dịch
 module: FolioLedger
 module_no: 8
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.2 §3, doc/modules/MOD-08_giao-dich-folio/04_F04_huy-giao-dich.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/08_diem-mo.md, A-09, A-10, A-22, A-23, A-24, A-55, A-59, A-60, A-62, A-67, A-70, Q-62, Q-63, Q-64, DC-01, DC-08, DC-15, CMD-02, CMD-03, GATE-07, GATE-09, TX-07, TX-21, EV-05, EV-06, XF-08, XF-28, XF-32, SM-06, INV-01, INV-12, INV-13, INV-18, INV-21, INV-25, BR-M08-001, BR-M08-002, BR-M08-003, BR-M08-007, BR-M08-011, BR-M08-013, BR-M08-014, BR-M08-015, BR-M08-018, BR-M08-019, BR-M08-020, BR-M08-021, BR-M08-025, BR-M08-059, BR-M08-060, BR-M08-061, BR-M08-062, BR-M08-063, BR-M08-064, BR-M08-065, BR-M08-066, BR-M08-136, BR-M08-137, BR-M08-145, BR-M08-147, BR-M08-148, BR-M08-149, BR-M08-150, BR-M08-151, BR-M08-152, BR-M08-153, BR-M08-154, BR-M08-155, BR-M08-156, BR-M08-188, BR-M08-189, BR-M08-193, BR-M08-194, BR-M08-218, BR-M08-224, OQ-M08-053, OQ-M08-054, OQ-M08-056, OQ-M08-059]
 tables:
@@ -27,7 +27,7 @@ tables:
   - sql-table/CommandRequest.sql | doc-ghi
   - sql-table/Shift.sql | chi-doc
 enums: [EServiceNature, EPaymentKind, EBillType, EBindingCode, EReferentType, EPostMode, EReservationRoomStatus, EProcessLogAction, EPartnerReceiptKind]
-open: [Q-64, OQ-M08-053, OQ-M08-054, OQ-M08-056, OQ-M08-059]
+open: []
 ---
 
 # F-08-04 — Huỷ giao dịch
@@ -179,7 +179,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Ca làm việc `Shift` (MOD-10, A-72) được khai `chi-doc` ở `tables:` và ở bảng trên vì TX-07 và TX-21 lấy khoá chia sẻ `Shift` trực tiếp (kiểm ca còn lại qua GATE-07 và GATE-09: `SourceShiftClosed`, `ShiftId`). Bảng của MOD-09 và MOD-12 đã có ở `sql-table/` (A-74) và chức năng này kiểm gián tiếp nên không khai thêm ở `tables:`: hoá đơn (MOD-09, bill trong hoá đơn còn hiệu lực qua GATE-07 và GATE-09); kho và sổ kho (MOD-12 nhận EV-06 và EV-05, tự ghi dòng đảo vào `StockMovement`; `Warehouse` đã khai ở `tables:`). Sự kiện: EV-06 (và EV-05 của Huỷ và ghi lại) đồng bộ cho MOD-12 trong cùng giao dịch (lời gọi trực tiếp, không qua outbox). Nhật ký thao tác (trước và sau của ba cột gốc, lý do) ghi vào `adm.Log` của lõi (A-67), không có bảng `AuditLog` riêng.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`confirm`, `form-dialog`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md` mục "Chọn đúng loại hộp" và "Thứ tự thân hộp xác nhận tự dựng", `form-dialog.md`, `ux-global.md`); ô, nút, khung Thay đổi và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F04_huy-giao-dich`, phân tích hộp thoại huỷ giao dịch của bản cũ). **SRS chỉ mô tả bằng chữ, không có mockup hình** (D10), nên bố cục là thiết kế mới của AI. Khung FE chưa có tiền lệ cho: hộp xác nhận có bảng giao dịch kèm một ô chọn Có hoặc Không cho từng dòng, và hộp sửa có khung "Thay đổi" cập nhật tức thời cạnh form (nhãn "Đã đổi", "Cũ: …", nút Khôi phục cạnh từng ô); mỗi thứ nêu phương án thay thế và ghi "chưa kiểm".
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`confirm`, `form-dialog`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md` mục "Chọn đúng loại hộp" và "Thứ tự thân hộp xác nhận tự dựng", `form-dialog.md`, `ux-global.md`); ô, nút, khung Thay đổi và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F04_huy-giao-dich`, phân tích hộp thoại huỷ giao dịch của bản cũ). **SRS chỉ mô tả bằng chữ, không có mockup hình** (D10), nên bố cục là thiết kế mới của AI. Khung FE chưa có tiền lệ cho: hộp xác nhận có bảng giao dịch kèm một ô chọn Có hoặc Không cho từng dòng, và hộp sửa có khung "Thay đổi" cập nhật tức thời cạnh form (nhãn "Đã đổi", "Cũ: …", nút Khôi phục cạnh từng ô); mỗi thứ nêu phương án thay thế và ghi "chưa kiểm".
 
 **Màn và luồng.** Mọi hộp mở từ màn Folio (F-08-01 M1) qua menu Hành động. M1 Hộp Huỷ giao dịch (hộp xác nhận tự dựng trên `BaseDialogModuleComponent`, `dialog-lg`) → thành công: toast và màn Folio nạp lại. M2 Hộp Huỷ và ghi lại (`form-dialog`, `dialog-2xl`, hai cột: form bên trái, khung Thay đổi bên phải) → bấm LƯU → M3 Hộp xác nhận huỷ và ghi lại (`confirm`, `dialog-md`) → thành công: M4 thông báo kết quả (toast kèm danh sách thay đổi) và màn Folio nạp lại. M5 Hộp "Không sửa được" (`confirm` chỉ thông báo, `dialog-md`, chỉ nút Đóng) khi giao dịch không đủ điều kiện Huỷ và ghi lại. Không có màn xem riêng: danh sách giao dịch ở F-08-01 (D11).
 
@@ -219,7 +219,7 @@ Ca làm việc `Shift` (MOD-10, A-72) được khai `chi-doc` ở `tables:` và 
 | UI-08-04-8 | Không có Xuất Excel và không có nút Lịch sử ở hai hộp; xem nhật ký huỷ ở màn nhật ký của lõi (điểm chung C2, C3) | Thêm nút `Lịch sử` mở nhật ký của giao dịch gốc ở hộp chi tiết giao dịch (F-08-01 M2) |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); các điểm UI-08-04-1 đến UI-08-04-8 ở bảng trên, mặc định đang dùng là cột "Đề xuất mặc định".
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); các điểm UI-08-04-1 đến UI-08-04-8 ở bảng trên, mặc định đang dùng là cột "Đề xuất mặc định".
 - OQ-M08-053: Huỷ và ghi lại một giao dịch thanh toán không tiền mặt chưa có `PaymentRef` (ghi trước khi cờ bật) mà người dùng chỉ sửa ô khác có bắt nhập mã không; đang dùng "không bắt: chỉ kiểm cờ khi đổi dịch vụ hoặc đổi mã so với giao dịch cũ" (R-08-04-41).
 - OQ-M08-054: giao dịch đảo dấu của huỷ và dòng đối ứng của Đảo dấu thanh toán có chép `PaymentRef` của gốc không; đang dùng "không chép, để trống, không bị kiểm cờ" để cảnh báo trùng (`HotelId`, `ServiceId`, `PaymentRef`) không nổ giữa gốc và dòng đảo dấu (R-08-04-13).
 - OQ-M08-056: Huỷ và ghi lại giao dịch tiền mặt của ca đã đóng có ô "Có trả hoặc nhận tiền mặt thật" không; đang dùng "không có ô, đảo dấu luôn `HasRealCash` 1", muốn sửa sổ không có tiền thật thì Huỷ giao dịch rồi ghi lại bằng hai bước (R-08-04-20); nối ND-3 ở mục 14 hợp đồng 0.4.41, chờ người dùng.
@@ -228,4 +228,4 @@ Ca làm việc `Shift` (MOD-10, A-72) được khai `chi-doc` ở `tables:` và 
 - Hai tên quyền K16 và K18 theo tệp luồng; không có quyền riêng cho "Huỷ nhiều giao dịch" hay cho ô `HasRealCash`.
 - Lệnh CMD-03 (huỷ, chuyển trang, chuyển Folio) dùng chung giữa F-08-04 và F-08-05; chức năng này chỉ mô tả phần huỷ (GATE-07 `Operation` huỷ). Phần chuyển trang và Folio thuộc F-08-05 (K17).
 - Bảng nền tảng: `BatchOperation` và `BatchOperationItem` không dùng ở chức năng này (huỷ tối đa 200 giao dịch là MỘT lệnh nguyên tử, không phải lô DC-13); không có khoảng trống cột nào cho chức năng này.
-- Đã sửa theo soát chéo (Q-73): mã vướng hoá đơn `INVOICE_LOCKED` thành `GIAO_DICH_TRONG_HOA_DON` và câu báo lỗi GATE-07 là "thông điệp của bên đăng ký (MOD-09)" (C3); mã ca `SHIFT_REQUIRED` thành `CA_CHUA_MO` và thêm `CA_CHO_DUYET` (C2); khai `Shift` là `chi-doc` (C7); thêm enum `EPartnerReceiptKind` vì chức năng đọc `PartnerReceipt.Kind` [AI đề xuất].
+- Đã sửa theo soát chéo: mã vướng hoá đơn `INVOICE_LOCKED` thành `GIAO_DICH_TRONG_HOA_DON` và câu báo lỗi GATE-07 là "thông điệp của bên đăng ký (MOD-09)" (C3); mã ca `SHIFT_REQUIRED` thành `CA_CHUA_MO` và thêm `CA_CHO_DUYET` (C2); khai `Shift` là `chi-doc` (C7); thêm enum `EPartnerReceiptKind` vì chức năng đọc `PartnerReceipt.Kind` [AI đề xuất].

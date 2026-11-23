@@ -1,0 +1,122 @@
+# SCREEN SPEC — Floor (Tầng) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 (đã [dev duyệt 2026-11-21] — mục Giao diện F-02-03, M1–M4; M6 thêm theo quyết định dev 2026-11-22, BỎ M5 Nhập Excel) · prep-prompt.md "── MÀN HÌNH ──".
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (screens) + 3 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B18 / recipe B24; KHÔNG business logic).
+# Hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi mục menu của M1 qua `uses`.
+# MÀN RIÊNG trong menu (route FE `floor`, dev chốt 2026-11-22) — KHÔNG phải tab 4 của hộp khách sạn (UI-02-03-7 phương án khác). KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22).
+# KHÔNG nút / hộp «Ngừng sử dụng các phòng của tầng» (dev chốt 2026-11-22; làm ở phần 2 cùng module Phòng #11).
+
+module: Floor
+
+screenCount: 2
+
+uxBrief: "Danh mục tầng của khách sạn đang làm việc, mỗi tầng thuộc một khu vực; quản trị viên thêm vài tầng cho mỗi khu vực khi dựng khách sạn rồi hiếm khi sửa. Tìm theo khu vực, mã, tên; Thứ tự điền sẵn theo khu vực đang chọn. Ngừng sử dụng hay xoá một tầng luôn kiểm tra trước xem phòng có đang dùng không; không bật lại được tầng khi khu vực đã ngừng."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách tầng ────────────────────────────────────────────────────
+  # Cột (đúng thứ tự prep-prompt): ô chọn dòng (colSelect — ĐẦU TIÊN, do bulkActions không rỗng) · STT · Khu vực · Thứ tự · Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa (8 cột hiện, không ẩn cột nào).
+  # Tìm ở TIÊU ĐỀ CỘT Khu vực, Mã, Tên, Trạng thái — KHÔNG ô tìm nhanh riêng (UI-02-03-3, luật L4); Thứ tự chỉ để sắp, không có ô tìm. Sắp mặc định Order tăng dần rồi Code (BE, R-02-03-18) —
+  #   KHÔNG khai `order: true` ở cột Thứ tự (sẽ ghi đè thứ tự hai khoá của BE bằng một khoá). Phân trang 50 dòng, tối đa 100 (R-02-03-18; model.yaml listStandard.pageSize).
+  # Cột Khu vực: hiện TÊN khu vực (thuộc tính phẳng `zoneName` do dịch vụ gắn). Ô lọc = `select-api` (gõ tìm qua SearchZones, CHỌN MỘT, tham số `zoneId`) — F-02-03 / prep-prompt viết «lọc chọn nhiều ở tiêu đề cột»;
+  #   khu vực phụ thuộc khách sạn nên KHÔNG vào categoryData (A-84 mục 4) ⇒ không có `find: select` chọn nhiều cho khoá ngoại tới danh mục theo khách sạn (GAP G1, DEVIATION D3). Khi lưới đang lọc đúng MỘT khu vực,
+  #   hộp THÊM điền sẵn khu vực đó (R-02-03-2 / UI-02-03-2) — FE tự làm (không có khoá trong screens.yaml).
+  # Nút trang: Thêm mới (từ form-dialog) · Lịch sử (nút lõi, không khai) — KHÔNG Xuất / Nhập Excel. Nút dòng: Sửa (bấm đúp cũng mở).
+  # Menu "Hành động (N)" + "✕ Bỏ chọn" (chỉ trang hiện tại): Đặt Sử dụng (BatchActivate, quyền Edit; dòng dưới khu vực ngừng bị chặn theo dòng) · Đặt Ngừng sử dụng (BatchDeactivate, quyền Edit; M6 khi còn phòng tham chiếu)
+  #   · Xoá hàng loạt (BatchDelete, quyền Delete — mục phá huỷ đặt CUỐI). bulkActions: custom (hai nút bật / tắt Status — bulkBtn) · delete — KHÔNG `export` (không «Xuất đã chọn»).
+  # Cột Trạng thái: cell bool chuẩn của khung (icon ✓ / ✗, preset active) — dev chốt «cột icon» (prep-prompt) như Zone #8 / RoomType #10; F-02-03 M1 viết «pill có viền» ⇒ DEVIATION D9 (không `boolPill`).
+  # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Khu vực là phân loại (không phải trạng thái) nên không phải cột chip.
+  # Rỗng chưa có dữ liệu: "Chưa có tầng" + nút "Thêm tầng" (khoá kèm "Hãy tạo khu vực trước" khi khách sạn chưa có khu vực đang Sử dụng); rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại" (F-02-03 M1; nội dung FE).
+  # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa M2; F-02-03 M1 «menu ⋮: … Xoá» đổi theo — DEVIATION D8).
+  - name: FloorList
+    type: list
+    ui: { goal: "Xem, tìm và thao tác nhiều dòng tầng của khách sạn đang làm việc, theo khu vực.", emphasis: [code, name] }
+    filterRow: true
+    uses: [SearchPaged, Count, SearchZones, BatchDelete, BatchActivate, BatchDeactivate]
+    columns:
+      - { field: zoneName, cell: text, find: select-api, apiUrl: api/main/Floor/SearchZones, filterParam: zoneId, width: 180 }
+      - { field: order, cell: text, width: 110 }
+      - { field: code, cell: name, find: text }
+      - { field: name, cell: text, find: text }
+      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [zoneId, code, name, status]
+    rowActions: [edit]
+    bulkActions: [custom, delete]
+    statusChips: { field: status }
+
+  # ─── M2: Hộp thoại thêm / sửa (dialog-md, dùng chung thêm + sửa) ──────────
+  # 5 ô (≥ 5) ⇒ gate C30 BUỘC chia ≥ 2 nhóm có tiêu đề: «Thông tin chính» (Khu vực* · Mã* · Tên*) và «Thiết lập» (Thứ tự* · Trạng thái); mỗi ô một hàng như hình phác M2 (dialog-md = một cột). M2 đơn giản ⇒ KHÔNG nợ UI/UX.
+  # Khu vực*: ô chọn tìm qua API (select-api → SearchActiveZones: CHỈ khu vực đang Sử dụng của khách sạn); CHỈ ĐỌC khi sửa (`readonlyWhenEdit` — khu vực KHÔNG đổi sau khi tạo, R-02-03-2; dòng gợi ý «Không đổi được sau khi tạo»;
+  #   LỆCH prep-prompt «cho đổi khi sửa» — DEVIATION D1, QUESTION Q1). FE điền sẵn theo bộ lọc khu vực của lưới nếu lọc đúng MỘT khu vực (không có khoá — GAP G3).
+  # Thứ tự: số nguyên 0–9999, điền sẵn = lớn nhất của khu vực + 1 — GIÁ TRỊ ĐỘNG từ GetNextOrder khi mở hộp THÊM và mỗi lần đổi khu vực chừng nào chưa sửa tay (field node chỉ có `default` tĩnh ⇒ GAP G3; FE gọi hàm rồi
+  #   `patchValue`; chế độ sửa KHÔNG gọi), xoá trắng thì Lưu khoá và KHÔNG điền lại (R-02-03-9). Miền kiểm ở giao diện (từ model.yaml range) LẪN máy chủ. Trạng thái: công tắc, bật sẵn.
+  # Tắt công tắc khi còn phòng đang Sử dụng ⇒ `g-note` dưới công tắc nêu số phòng (CountReferences.ActiveCount / thông điệp CHILD_ACTIVE của máy chủ), hộp giữ mở, KHÔNG nút chuyển màn Phòng (R-02-03-12; dev chốt 2026-11-22; GAP G9 — FE dựng tay);
+  #   bật công tắc dưới khu vực đang ngừng ⇒ lỗi PARENT_INACTIVE «Hãy dùng lại khu vực [Mã] trước» dưới công tắc (R-02-03-11). Lỗi hiện dưới đúng ô. Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa).
+  # `uses`: GetNextOrder + SearchActiveZones thuộc form-dialog này.
+  - name: FloorForm
+    type: form-dialog
+    ui: { goal: "Thêm tầng mới vào một khu vực hoặc sửa tầng đang chọn.", emphasis: [code, name] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: FloorDTO
+    command: FloorCommand
+    uses: [GetById, GetNextOrder, SearchActiveZones, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        title: "Thông tin chính"
+        nodes:
+          - { field: zoneId, control: select-api, apiUrl: api/main/Floor/SearchActiveZones, readonlyWhenEdit: true }
+          - { field: code, control: text }
+          - { field: name, control: text }
+      - kind: form
+        title: "Thiết lập"
+        nodes:
+          - { field: order, control: number }
+          - { field: status, control: toggle, default: true }
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
+# M3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong M2 ⇒ gọi CountReferences TRƯỚC; > 0 ⇒ báo "Không thể xoá vì đã có N bản ghi khác sử dụng", KHÔNG hiện hộp này;
+#    = 0 ⇒ hộp «Xoá tầng [Tên] của [Khu vực]?» + hậu quả «Tầng chưa có phòng nào; xoá xong mã và tên dùng lại được», nút Xoá / Huỷ; đồng ý ⇒ Delete (R-02-03-14; F-02-03 luồng Xoá).
+# M4 Cảnh báo ngừng sử dụng khi còn tham chiếu (confirm, dialog-md, Ngừng sử dụng / Huỷ): Lưu ở M2 với Status bật→tắt ⇒ CountReferences (đếm TRƯỚC, fail-closed — recipe B24): còn phòng đang Sử dụng (ActiveCount > 0) ⇒ KHÔNG mở hộp này,
+#    báo chặn dưới công tắc; ngược lại tổng > 0 ⇒ hộp «Ngừng sử dụng tầng [Tên]?» nêu số phòng còn tham chiếu (Phòng n); Ngừng sử dụng ⇒ Edit; Huỷ ⇒ không ghi, giữ M2 (R-02-03-12, R-02-03-13); tổng = 0 ⇒ Edit thẳng.
+# M6 Xác nhận đặt Ngừng sử dụng hàng loạt (confirm, dialog-md, Xác nhận / Từ chối): chọn dòng → "Đặt Ngừng sử dụng" ⇒ CountReferencesBatch (các dòng ĐANG Sử dụng đã chọn); danh sách đếm không rỗng ⇒ MỘT hộp chung nêu
+#    TỔNG số phòng đang tham chiếu (tính CẢ dòng còn phòng đang Sử dụng) + số của TỪNG dòng, dòng còn phòng đang Sử dụng nêu thêm «sẽ bị chặn (còn N phòng đang Sử dụng)» [điều phối 2026-11-22; thống nhất Zone / RoomType / ServiceType];
+#    Xác nhận ⇒ BatchDeactivate cho mọi dòng đã chọn (dòng còn phòng đang Sử dụng vẫn bị máy chủ chặn CHILD_ACTIVE, hiện ở bảng kết quả); Từ chối ⇒ không ghi gì; danh sách đếm rỗng ⇒ KHÔNG hiện hộp, gọi thẳng BatchDeactivate (R-02-03-13).
+#    Khung chỉ có bulk-toggle (StatusListBase: hộp ghi chú) chứ không có bước xác nhận theo số tham chiếu ⇒ hộp bespoke này là phương án gần nhất (GAP G5, như Zone / RoomType).
+# Hộp xoá hàng loạt / kết quả từng dòng: hộp của LÕI — không khai ở đây. KHÔNG M5 Nhập Excel (dev chốt 2026-11-22).
+# `trigger`: khung có row | page | bulk. M3 / M4 mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (cùng GAP của Zone / RoomType); M6 mở từ menu hàng loạt ⇒ `bulk`.
+# `command` của M6 = BatchActionRequest (command NGOÀI module của lõi — fe-ui-catalog externalCommand: khai FULL tên class).
+extraScreens:
+  - name: FloorDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: FloorCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: FloorDeactivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: FloorCommand
+    endpoint: { get: CountReferences, save: Edit }
+    stub: true
+  - name: FloorDeactivateBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: bulk
+    command: BatchActionRequest
+    endpoint: { get: CountReferencesBatch, save: BatchDeactivate }
+    stub: true
+
+supportActions: []

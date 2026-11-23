@@ -4,7 +4,7 @@ name: Thanh toán, đặt cọc, hoàn tiền và ghi công nợ đối tác
 module: FolioLedger
 module_no: 8
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.2 §3, doc/modules/MOD-08_giao-dich-folio/04_F03_thanh-toan-dat-coc-hoan-tien-va-ghi-cong.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/08_diem-mo.md, A-09, A-10, A-22, A-23, A-24, A-55, A-59, A-60, A-62, A-67, A-70, Q-63, Q-64, DC-01, DC-04, DC-08, DC-09, DC-15, DC-16, DC-17, CMD-02, GATE-09, TX-05, EV-05, XF-07, XF-21, XF-30, INV-01, INV-17, INV-18, INV-37, BR-M08-001, BR-M08-002, BR-M08-003, BR-M08-004, BR-M08-005, BR-M08-006, BR-M08-007, BR-M08-008, BR-M08-009, BR-M08-010, BR-M08-011, BR-M08-012, BR-M08-013, BR-M08-014, BR-M08-015, BR-M08-016, BR-M08-017, BR-M08-018, BR-M08-019, BR-M08-020, BR-M08-021, BR-M08-022, BR-M08-025, BR-M08-026, BR-M08-027, BR-M08-050, BR-M08-051, BR-M08-052, BR-M08-053, BR-M08-054, BR-M08-055, BR-M08-056, BR-M08-057, BR-M08-058, BR-M08-117, BR-M08-118, BR-M08-119, BR-M08-120, BR-M08-136, BR-M08-188, BR-M08-190, BR-M08-194, BR-M08-195, BR-M08-208, BR-M08-226, BR-M08-227, OQ-M08-034, OQ-M08-054, OQ-M08-055, OQ-M08-075, OQ-M08-076]
 tables:
@@ -21,7 +21,7 @@ tables:
   - sql-table/CommandRequest.sql | doc-ghi
   - sql-table/Shift.sql | chi-doc
 enums: [EServiceNature, EPaymentKind, EPostMode, EReservationRoomStatus, EProcessLogAction]
-open: [Q-64, OQ-M08-034, OQ-M08-054, OQ-M08-055, OQ-M08-075, OQ-M08-076]
+open: []
 ---
 
 # F-08-03 — Thanh toán, đặt cọc, hoàn tiền và ghi công nợ đối tác
@@ -165,7 +165,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Ca làm việc `Shift` (MOD-10, A-72) được khai `chi-doc` ở `tables:` và ở bảng trên vì TX-05 lấy khoá chia sẻ `Shift` trực tiếp (tiền kỳ vọng của ca do MOD-10 tính từ `IsCash`, `ShiftId`, `Total`). Bảng hoá đơn của MOD-09 đã có ở `sql-table/` (A-74) nhưng chức năng này chỉ hỏi qua GATE-09 (bill trong hoá đơn còn hiệu lực) và không đọc trực tiếp nên không khai ở `tables:`. Sự kiện: EV-05 đồng bộ cho MOD-12 trong cùng giao dịch (lời gọi trực tiếp, không qua outbox, không sinh dòng kho). Nhật ký thao tác ghi vào `adm.Log` của lõi (A-67), không có bảng `AuditLog` riêng.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `ux-global.md`); ô, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F03_thanh-toan-dat-coc-hoan-tien-va-ghi-cong`, phân tích hộp thoại thanh toán của bản cũ). **SRS chỉ mô tả bằng chữ, không có mockup hình** (D10), nên bố cục là thiết kế mới của AI. Khung FE chưa có tiền lệ cho: bảng bill trong hộp có ô chọn dịch vụ theo loại dòng (Payment hay Refund) kèm số tiền chỉ đọc, và ô số tiền kèm nút icon "Tính số dư về 0"; hai thứ này nêu phương án thay thế và ghi "chưa kiểm".
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `ux-global.md`); ô, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F03_thanh-toan-dat-coc-hoan-tien-va-ghi-cong`, phân tích hộp thoại thanh toán của bản cũ). **SRS chỉ mô tả bằng chữ, không có mockup hình** (D10), nên bố cục là thiết kế mới của AI. Khung FE chưa có tiền lệ cho: bảng bill trong hộp có ô chọn dịch vụ theo loại dòng (Payment hay Refund) kèm số tiền chỉ đọc, và ô số tiền kèm nút icon "Tính số dư về 0"; hai thứ này nêu phương án thay thế và ghi "chưa kiểm".
 
 **Màn và luồng.** Mọi hộp mở từ màn Folio (F-08-01 M1) hoặc từ MOD-06 (khi huỷ hoặc Check-out còn số dư, chọn sẵn bill có số dư). M1 Hộp Thanh toán / Đặt cọc / Hoàn tiền / Công nợ (MỘT `form-dialog` `dialog-lg`, tiêu đề và danh sách phương thức đổi theo nút bấm; nút LƯU & ĐÓNG, LƯU & THÊM MỚI) → xác nhận M4; có cảnh báo trùng mã thì M5. M2 Hộp Thanh toán thay khách bỏ đi (`form-dialog`, `dialog-lg`, mở từ mục của menu Hành động) → M4. M3 Hộp Thanh toán các bill còn số dư (`form-dialog`, `dialog-xl`, mở từ nút hoặc từ liên kết ở M1) → xác nhận ngay bằng nút XÁC NHẬN THỰC HIỆN rồi hộp xác nhận M4. M4 Hộp xác nhận ghi (`confirm`, `dialog-sm`, "Bạn có muốn tạo không?"). M5 Hộp cảnh báo trùng mã tham chiếu (`confirm`, `dialog-md`, hai nút `Vẫn ghi` và `Quay lại`). Không có màn xem riêng: danh sách giao dịch ở F-08-01 (D11).
 
@@ -207,14 +207,14 @@ Ca làm việc `Shift` (MOD-10, A-72) được khai `chi-doc` ở `tables:` và 
 | UI-08-03-8 | Mọi lỗi máy chủ hiện `g-note` tông lỗi ở đầu thân hộp, giữ giá trị đã nhập; `ERR-DAY` hiện nút "Tải lại ngày" rồi người dùng xác nhận lại | Đóng hộp và toast lỗi: mất dữ liệu đã nhập |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); các điểm UI-08-03-1 đến UI-08-03-8 ở bảng trên, mặc định đang dùng là cột "Đề xuất mặc định".
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); các điểm UI-08-03-1 đến UI-08-03-8 ở bảng trên, mặc định đang dùng là cột "Đề xuất mặc định".
 - OQ-M08-034: chờ kế toán thuế (KT-12) về ghi nhận tổn thất khi nhân viên tự trả thay khách bỏ đi; đang dùng "ghi thanh toán thật kèm lý do, không có loại Xoá nợ" (R-08-03-26).
 - OQ-M08-054: giao dịch đảo dấu của huỷ và dòng đối ứng của Đảo dấu thanh toán có chép `PaymentRef` của giao dịch gốc không; đang dùng "không chép, để trống, không kiểm cờ" (R-08-03-17). Phần ghi đảo dấu thuộc F-08-04 và F-08-08.
 - OQ-M08-055: ô Mã tham chiếu của ghi công nợ cần nhập mã gì (số chứng từ hoặc số hợp đồng do khách sạn quy định); đang dùng chuỗi tự do 1 đến 50 ký tự và cờ mặc định bật theo D88; hợp đồng 0.4.41 ghi ND-1 chờ người dùng, nếu chọn tắt thì chỉ đổi mặc định cờ ở MOD-02.
 - OQ-M08-075: hợp đồng 0.4.44 (CMD-02) chưa nêu mã khi lệnh PAY_ALL_BILLS thiếu `ExpectedBillBalances` hoặc thiếu cặp của một bill; đang dùng `ERR-INPUT` (R-08-03-29), đề nghị hợp đồng nêu rõ.
 - OQ-M08-076: có cần màn hoặc nút gộp ba bước ghi nợ khách bỏ đi (MOD-03, MOD-06, MOD-08) và vai trò nào được làm; đang dùng "chưa làm màn gộp, ba thao tác riêng theo thứ tự" (R-08-03-32).
-- SRS lệch với `sql-table/`: BR-M08-195 nói `Price` "không âm" trong khi `Price` của giao dịch Payment mang dấu của `Total` (BR-M08-052); `Transaction.sql` ghi rõ "`Price` của Payment mang dấu âm" và không đặt CHECK dấu (Q-63 điểm 14, NA-16 và NA-17 kiểm). Đang theo `Price` có dấu cho Payment (R-08-03-5).
+- SRS lệch với `sql-table/`: BR-M08-195 nói `Price` "không âm" trong khi `Price` của giao dịch Payment mang dấu của `Total` (BR-M08-052); `Transaction.sql` ghi rõ "`Price` của Payment mang dấu âm" và không đặt CHECK dấu (A-81 điểm 14, NA-16 và NA-17 kiểm). Đang theo `Price` có dấu cho Payment (R-08-03-5).
 - Tác nhân SRS (Lễ tân, Thu ngân) khác tệp luồng (Thu ngân, A-22); chưa lệch hành vi vì luồng phẳng (D12), cần quyết khi bật phân quyền.
 - Tên quyền `Folio/PostPaymentOnBehalf` và `Folio/PostPaymentAllBills` là đề xuất, chưa có ở tệp luồng (chỉ có K15 `Folio/PostPayment`).
 - Giao dịch Receivable đã có phân bổ của phiếu thu chưa bị đảo không huỷ được (BR-M08-136); quy tắc chặn đó và việc đọc `PartnerReceiptAllocation` thuộc F-08-04 (huỷ) và F-08-11 (phiếu thu), chức năng này không đọc bảng phân bổ.
-- Đã sửa theo soát chéo (Q-73): mã ca đổi `SHIFT_REQUIRED` thành `CA_CHUA_MO` và thêm `CA_CHO_DUYET` (C2); mã vướng hoá đơn `GATE_BLOCKED` thành `BILL_TRONG_HOA_DON` (C3); khai `Shift` là `chi-doc` vì TX-05 lấy khoá chia sẻ trực tiếp (C7) [AI đề xuất].
+- Đã sửa theo soát chéo: mã ca đổi `SHIFT_REQUIRED` thành `CA_CHUA_MO` và thêm `CA_CHO_DUYET` (C2); mã vướng hoá đơn `GATE_BLOCKED` thành `BILL_TRONG_HOA_DON` (C3); khai `Shift` là `chi-doc` vì TX-05 lấy khoá chia sẻ trực tiếp (C7) [AI đề xuất].

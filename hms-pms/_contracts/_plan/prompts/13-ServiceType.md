@@ -6,7 +6,7 @@ controller: ServiceType
 route: api/main/ServiceType
 loai: danh-muc
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-11-22 (D-22 ở MODULES.md)
 phu_thuoc: []
 features: [F-02-09]
 tables:
@@ -72,10 +72,10 @@ Module #13/48 · lớp L2 · loại 📚 · luồng ✅ (mọi chức năng đã
 
 - Seed quyền SSO (mục "Quyền cần seed"); dev chạy script, không chạy trên CSDL thật khi chưa duyệt.
 - Kiểm: người dùng khách sạn A KHÔNG đọc / sửa được bản ghi khách sạn B (A-10 — test M15 số 4 của SRS).
-- Xoá: chặn khi còn bảng khác tham chiếu (DC-12) — danh sách tham chiếu logic chưa chốt nơi giữ (QP-5 ở `MODULES.md`), tạm theo từng quy tắc `R-…` của chức năng.
+- Xoá: chặn khi còn bảng khác tham chiếu (DC-12) — danh sách tham chiếu logic: mặc định `sql-table/_config.json` (dev chốt theo mặc định, A-81; QP-5 ở `MODULES.md`), tạm theo từng quy tắc `R-…` của chức năng.
 - Cập nhật `MODULES.md` mục 2 (cột TT), 8, 10 bằng `/plan-modules --app PMS --cap-nhat`.
 
 ## Còn mở
 
 - Không có mã mở ở tệp chức năng.
-- Điểm cần dev quyết ở giao diện: bảng "Điểm cần dev quyết" của mục Giao diện (đợt 1 đã duyệt theo mặc định ở A-67; đợt khác chờ Q-60…Q-73).
+- Điểm cần dev quyết ở giao diện: bảng "Điểm cần dev quyết" của mục Giao diện đã duyệt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21).

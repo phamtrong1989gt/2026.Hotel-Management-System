@@ -1,0 +1,90 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — ShiftDefinition module                       (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## ShiftDefinition (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Shift không khai ở đây (bảng ngoài của module #26, chỉ đếm UsedCount — xem module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — ShiftDefinition (Danh mục ca)
+## Nguồn: _architecture/sql-table/ShiftDefinition.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §2/§6 · F-10-09 R-10-09-1…23
+
+# Hai cột TÍNH RA khi đọc (KHÔNG lưu): IsOvernight (R-10-09-7), UsedCount (R-10-09-12) — nằm ở ShiftDefinitionDTO (serverComputed), KHÔNG ở entity.
+root:
+  entity: ShiftDefinition
+  # IHotelScoped (H1, conventions §3 / A-84): entity có cột HotelId ⇒ cài IHotelScoped; repository kế thừa HotelScopedRepository<ShiftDefinition, IShiftDefinitionRepository>.
+  # KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4); KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext.
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-10-09-2 — máy chủ gán từ vai trò (A-83), bất biến; KHÔNG có trong lệnh
+    - { name: Name, type: string, required: true, maxLength: 100, sqlType: "nvarchar(100)" }   # R-10-09-4 / 5 — 1..100 sau trim; duy nhất (HotelId, Name) KHÔNG phân biệt hoa thường, tính cả Ngừng dùng
+    - { name: StartTime, type: TimeOnly, required: true, sqlType: "time(0)" }   # R-10-09-6 — HH:mm 00:00..23:59, giây 0; lệnh / DTO dùng chuỗi "HH:mm" (máy chủ tự kiểm định dạng)
+    - { name: EndTime, type: TimeOnly, required: true, sqlType: "time(0)" }     # R-10-09-6 / 7 — khác StartTime; nhỏ hơn StartTime = ca qua nửa đêm
+    - { name: IsActive, type: bool, default: true }   # R-10-09-10 — Đang dùng / Ngừng dùng; CHỈ đổi bằng lệnh Ngừng dùng / Dùng lại (KHÔNG có trong lệnh Sửa)
+    - { name: Order, type: int, required: true, sqlType: "int" }   # R-10-09-9 — 0..9999, cho phép trùng; mặc định max + 1 (GetNextOrder)
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int, audit: true }
+    # UpdatedDate NOT NULL = CreatedDate khi tạo (R-10-09-16 / 18; lệch AUD4 dev đã duyệt) — là mốc ExpectedUpdatedDate của khoá lạc quan.
+    - { name: UpdatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?", audit: true }
+    # Trường CHỈ-Ở-LỆNH (không lưu): ConfirmUsed (R-10-09-13), ExpectedUpdatedDate (R-10-09-16), RequestId (R-10-09-15) — khai ở api.yaml `commands:`.
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  indexes:
+    - { name: UX_ShiftDefinition_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }   # R-10-09-5 — chỉ mục thường, KHÔNG lọc; không phân biệt hoa thường nhờ collation (A-60)
+    - { name: IX_ShiftDefinition_HotelId_IsActive_Order, pattern: compositeIndex, columns: [HotelId, IsActive, Order, StartTime] }   # ô chọn ca của Mở ca (BR-M10-110 / 113)
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # CÓ Xuất Excel + Nhập Excel (prep-prompt mục 5); KHÔNG ô chọn dòng / hàng loạt (mỗi lệnh ghi cần ExpectedUpdatedDate riêng) ⇒ `presets: []` + DEVIATION D1.
+  listStandard:
+    pageSize: { default: 50, max: 100 }     # R-10-09-21 (DC-14)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # KHÔNG thao tác hàng loạt (prep-prompt mục 5): mỗi lệnh ghi mang ExpectedUpdatedDate + RequestId riêng ⇒ không có khung lô; không xoá (R-10-09-3).
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Mỗi lệnh ghi cần ExpectedUpdatedDate + RequestId riêng; danh mục KHÔNG xoá (R-10-09-3) — prep-prompt mục 5, A-94 mục 3"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Tên (chứa) và Trạng thái (UI-10-09-8). Chip trạng thái dùng cột IsActive (bool ⇒ chọn đơn).
+  search:
+    filters:
+      - { field: Name, mode: contains }
+      - { field: IsActive }
+    defaultSort:
+      - { field: Order, direction: asc, order: 1 }        # R-10-09-21 / BR-M10-110
+      - { field: StartTime, direction: asc, order: 2 }
+      - { field: Id, direction: asc, order: 3 }           # «mã tăng dần»
+    sortableFields: [Id, Name, StartTime, EndTime, IsActive, Order, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn; mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: ShiftDefinition
+    dbSchema: dbo
+
+    # ─── EXPORT SPEC (R47) ──────────────────────────────────────────────────
+    # Cột: Tên · Giờ bắt đầu · Giờ kết thúc · Qua nửa đêm · Thứ tự · Trạng thái · Số ca làm việc đã chọn · Ngày tạo (không cột tra cứu ⇒ R47.K không áp [AI-PROPOSED]).
+    # StartTime / EndTime là chuỗi "HH:mm" ở DTO; IsOvernight / IsActive là bool THẬT ⇒ #bool(...) hợp lệ.
+    export:
+      enabled: true
+      sheetName: "Danh sách ca làm việc"
+      fileName: "DanhSachCaLamViec"
+      columns:
+        - { property: Name,        header: "Tên ca" }
+        - { property: StartTime,   header: "Giờ bắt đầu" }
+        - { property: EndTime,     header: "Giờ kết thúc" }
+        - { property: IsOvernight, header: "Qua nửa đêm", format: "#bool(Có,Không)" }
+        - { property: Order,       header: "Thứ tự" }
+        - { property: IsActive,    header: "Trạng thái", format: "#bool(Đang dùng,Ngừng dùng)" }
+        - { property: UsedCount,   header: "Số ca làm việc đã chọn" }
+        - { property: CreatedDate, header: "Ngày tạo", format: "dd/MM/yyyy HH:mm" }
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

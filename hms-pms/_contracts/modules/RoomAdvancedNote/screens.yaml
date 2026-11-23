@@ -1,0 +1,44 @@
+# SCREEN SPEC — RoomAdvancedNote (Ghi chú nâng cao gắn phòng) — format SLS 3.1.0
+# NGUỒN: F-02-08 (M8–M10) + prep-prompt Room «DEV CHỐT 2026-11-22» mục 1 / 10: KHÔNG màn / route / menu riêng — khối «Ghi chú nâng cao» là lưới nhỏ (cột: Mã · Tên · Loại («Chưa phân loại» khi trống) + nút Gỡ) NẰM TRONG hộp Sửa phòng của module Room (RoomForm),
+# gọi GetByRoom / Create / Delete của controller RoomAdvancedNote; nút Gắn / Gỡ hiện theo quyền RoomAdvancedNote/Edit · Delete. Thiết kế UI/UX của khối HOÃN (ui-debt.md).
+module: RoomAdvancedNote
+
+screenCount: 1
+
+uxBrief: "Khối nhỏ trong hộp Sửa phòng: các nhãn ghi chú (hướng biển, cần dọn kỹ, chỉ nhân viên thấy…) đã gắn cho phòng đang mở. Gắn một nhãn chọn từ danh sách nhãn đang dùng chưa gắn; gỡ có hộp xác nhận; nhãn đã gắn rồi mới ngừng dùng vẫn hiện."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # M9: Hộp chọn nhãn (form-dialog, dialog-sm compact): MỘT ô «Ghi chú» (select-api có tìm — SearchNotes); nút Lưu khoá khi chưa chọn nhãn / đang xử lý. Lỗi máy chủ hiện dưới ô.
+  - name: RoomAdvancedNoteForm
+    type: form-dialog
+    ui: { goal: "Chọn một ghi chú nâng cao để gắn cho phòng đang mở.", emphasis: [advancedNoteId] }
+    mode: create
+    dialog: { size: sm, variant: primary }
+    dto: RoomAdvancedNoteDTO
+    command: CreateRoomAdvancedNoteCommand
+    uses: [GetByRoom, SearchNotes, Create]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: advancedNoteId, control: select-api, apiUrl: api/main/RoomAdvancedNote/SearchNotes, filterParam: roomId }
+
+relations: []
+
+# M10: Xác nhận gỡ (confirm, dialog-sm): «Gỡ ghi chú [Mã] khỏi phòng?» + «Ghi chú ở danh mục chung còn nguyên»; nút Gỡ (cảnh báo) / Huỷ ⇒ Delete. GetByRoom nuôi lưới nhỏ trong hộp Sửa phòng (không phải màn riêng).
+extraScreens:
+  - name: RoomAdvancedNoteDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: warn }
+    trigger: row
+    command: CreateRoomAdvancedNoteCommand
+    endpoint: { save: Delete }
+    stub: true
+
+supportActions: []

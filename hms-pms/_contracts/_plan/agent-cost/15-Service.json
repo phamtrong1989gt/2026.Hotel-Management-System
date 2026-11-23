@@ -1,0 +1,460 @@
+{
+ "agents": 3,
+ "turns": 498,
+ "calls": 627,
+ "written": 777725,
+ "byTool": {
+  "Read": {
+   "bytes": 885349,
+   "n": 80
+  },
+  "Bash": {
+   "bytes": 1140275,
+   "n": 404
+  },
+  "Write": {
+   "bytes": 24503,
+   "n": 120
+  },
+  "Edit": {
+   "bytes": 2897,
+   "n": 16
+  },
+  "SubagentHandback": {
+   "bytes": 564,
+   "n": 6
+  },
+  "Grep": {
+   "bytes": 1939,
+   "n": 1
+  }
+ },
+ "bash": {
+  "grep / rg": {
+   "bytes": 758938,
+   "n": 254
+  },
+  "cat / sed / head / tail (đọc tệp bằng shell)": {
+   "bytes": 215100,
+   "n": 52
+  },
+  "cổng kiểm của khung / công cụ": {
+   "bytes": 74415,
+   "n": 28
+  },
+  "dotnet test / build": {
+   "bytes": 54878,
+   "n": 42
+  },
+  "ls / find / wc": {
+   "bytes": 3776,
+   "n": 3
+  },
+  "node test FE": {
+   "bytes": 30140,
+   "n": 24
+  },
+  "Bash khác": {
+   "bytes": 3028,
+   "n": 1
+  }
+ },
+ "greps": {
+  "kiến trúc _architecture": {
+   "bytes": 82569,
+   "n": 13
+  },
+  "mã BE Modules": {
+   "bytes": 227497,
+   "n": 51
+  },
+  "test BE": {
+   "bytes": 83650,
+   "n": 35
+  },
+  "spec module": {
+   "bytes": 34945,
+   "n": 18
+  },
+  "luật _bmad": {
+   "bytes": 37395,
+   "n": 11
+  },
+  "LÕI FE platform": {
+   "bytes": 123067,
+   "n": 52
+  },
+  "LÕI BE Framework": {
+   "bytes": 24259,
+   "n": 18
+  },
+  "khác": {
+   "bytes": 46386,
+   "n": 21
+  },
+  "mã FE features": {
+   "bytes": 96034,
+   "n": 33
+  },
+  "test FE": {
+   "bytes": 5075,
+   "n": 3
+  }
+ },
+ "reads": {
+  "spec của CHÍNH module": {
+   "bytes": 84427,
+   "n": 11
+  },
+  "sổ bài học": {
+   "bytes": 10904,
+   "n": 2
+  },
+  "kế hoạch _plan / khác trong _contracts": {
+   "bytes": 6246,
+   "n": 1
+  },
+  "KIẾN TRÚC _architecture (tệp chức năng · DDL · quyết định)": {
+   "bytes": 73066,
+   "n": 5
+  },
+  "LUẬT _bmad": {
+   "bytes": 169676,
+   "n": 8
+  },
+  "spec module ANH EM": {
+   "bytes": 46297,
+   "n": 4
+  },
+  "mã BE module ANH EM": {
+   "bytes": 19932,
+   "n": 1
+  },
+  "mã BE của CHÍNH module": {
+   "bytes": 148978,
+   "n": 10
+  },
+  "test BE của chính module": {
+   "bytes": 18137,
+   "n": 2
+  },
+  "TÓM TẮT sinh từ mã (fe-platform-api · fe-control-inputs · be-core-api)": {
+   "bytes": 28261,
+   "n": 1
+  },
+  "mã FE module ANH EM": {
+   "bytes": 116188,
+   "n": 18
+  },
+  "test FE module anh em": {
+   "bytes": 30725,
+   "n": 3
+  },
+  "LÕI FE platform (mã nguồn)": {
+   "bytes": 90892,
+   "n": 10
+  },
+  "test FE của chính module": {
+   "bytes": 774,
+   "n": 1
+  },
+  "khác": {
+   "bytes": 5218,
+   "n": 1
+  },
+  "mã FE của CHÍNH module": {
+   "bytes": 40846,
+   "n": 3
+  }
+ },
+ "top": {
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Service/prep-prompt.md": {
+   "bytes": 15068,
+   "n": 2
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_plan/lessons.md": {
+   "bytes": 10904,
+   "n": 2
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Service/logs/gen-module.state.md": {
+   "bytes": 7106,
+   "n": 2
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_plan/prompts/15-Service.md": {
+   "bytes": 6246,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_architecture/features/F-02-10-dich-vu.md": {
+   "bytes": 40793,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_architecture/sql-table/Service.sql": {
+   "bytes": 4632,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_architecture/sql-table/HotelServiceBinding.sql": {
+   "bytes": 1535,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_architecture/features/F-02-12-gan-dich-vu-cau-hinh.md": {
+   "bytes": 18897,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_architecture/_session/conventions.md": {
+   "bytes": 7209,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/prompts/analyst.prompt.md": {
+   "bytes": 20565,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/prompts/developer.prompt.md": {
+   "bytes": 13000,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/api.yaml": {
+   "bytes": 13348,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/screens.yaml": {
+   "bytes": 8511,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/model.yaml": {
+   "bytes": 11527,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/module.yaml": {
+   "bytes": 12911,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.cs": {
+   "bytes": 19932,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Persistence/ServiceRepository.cs": {
+   "bytes": 115,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Tests/App.Tests.PMS/Modules/Service/ServiceServiceRig.cs": {
+   "bytes": 18137,
+   "n": 2
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Service/screens.yaml": {
+   "bytes": 12443,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Service/api.yaml": {
+   "bytes": 15561,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Service/PRD.md": {
+   "bytes": 12029,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/HotelServiceBinding/screens.yaml": {
+   "bytes": 3561,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/HotelServiceBinding/api.yaml": {
+   "bytes": 4338,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Service/ui-debt.md": {
+   "bytes": 1960,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Service/model.yaml": {
+   "bytes": 12361,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/fe/docs/fe-control-inputs.md": {
+   "bytes": 28261,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone.component.ts": {
+   "bytes": 13292,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone.component.html": {
+   "bytes": 2616,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone.service.ts": {
+   "bytes": 5331,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone.model.ts": {
+   "bytes": 4356,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/edit/zone-edit.component.ts": {
+   "bytes": 13740,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/edit/zone-edit.component.html": {
+   "bytes": 3661,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone-references.util.ts": {
+   "bytes": 3957,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/i18n/vi.json": {
+   "bytes": 3336,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/fe/docs/fe-patterns.md": {
+   "bytes": 26483,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/fe/custom/skills/fe-developer.md": {
+   "bytes": 33286,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/floor/floor.component.ts": {
+   "bytes": 10427,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/floor/floor.component.html": {
+   "bytes": 2794,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/floor/floor.model.ts": {
+   "bytes": 4814,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/floor/edit/floor-edit.component.html": {
+   "bytes": 4247,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/floor/edit/floor-edit.component.ts": {
+   "bytes": 20622,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/service-type/edit/service-type-edit.component.html": {
+   "bytes": 4105,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/service-type/edit/service-type-edit.component.ts": {
+   "bytes": 8748,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/scripts/tests/floor-wiring.test.mjs": {
+   "bytes": 17115,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/scripts/tests/_ts-loader.mjs": {
+   "bytes": 5395,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/scripts/tests/warehouse-i18n.test.mjs": {
+   "bytes": 8215,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/src/Core/FE/platform/ui/base/base-main-module.component.ts": {
+   "bytes": 36196,
+   "n": 3
+  },
+  "E:/CongViec/0.Core/src/Core/FE/platform/core/base/base-crud.service.ts": {
+   "bytes": 2944,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/src/Core/FE/platform/ui/table/g-cell/cell.model.ts": {
+   "bytes": 11161,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/src/Core/FE/platform/ui/base/table-builders.ts": {
+   "bytes": 11351,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/src/Core/FE/platform/core/base/response-adapter.ts": {
+   "bytes": 5701,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/src/Core/FE/platform/ui/base/base-dialog-module.component.ts": {
+   "bytes": 12522,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/floor/floor.service.ts": {
+   "bytes": 6063,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/src/Core/FE/platform/ui/forms/ct-select-for-api/ct-select-for-api.component.ts": {
+   "bytes": 9411,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/service-type/i18n/vi.json": {
+   "bytes": 3773,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/src/Core/FE/platform/ui/table/g-table-template/g-table-template.component.ts": {
+   "bytes": 1606,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/main.routes.ts": {
+   "bytes": 306,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/scripts/tests/hotel-service-binding-wiring.test.mjs": {
+   "bytes": 774,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/skills/review.md": {
+   "bytes": 61155,
+   "n": 2
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ServiceService.cs": {
+   "bytes": 30133,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ServiceService.Rules.cs": {
+   "bytes": 17107,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ServiceRules.cs": {
+   "bytes": 4461,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ServiceService.Batch.cs": {
+   "bytes": 14977,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ServiceService.Helpers.cs": {
+   "bytes": 18052,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/Import/ServiceImportService.cs": {
+   "bytes": 7934,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ServiceService.Read.cs": {
+   "bytes": 17842,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Controllers/ServiceController.cs": {
+   "bytes": 14305,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/HotelServiceBindingService.cs": {
+   "bytes": 24052,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/.claude/commands/fe-review.md": {
+   "bytes": 5218,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/fe/custom/skills/fe-review.md": {
+   "bytes": 15187,
+   "n": 2
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/service/service.component.ts": {
+   "bytes": 22034,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/service/edit/service-edit.component.ts": {
+   "bytes": 18812,
+   "n": 2
+  }
+ }
+}

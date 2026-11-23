@@ -4,7 +4,7 @@ name: Tạo đơn
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §3, doc/modules/MOD-06_dat-phong-luu-tru/04_F02_tao-don.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, A-09, A-10, A-13, A-18, A-55, A-59, A-60, A-62, A-67, Q-62, Q-63, Q-64, OQ-M06-002, OQ-M06-004, OQ-M06-041, OQ-M06-078, OQ-M06-080, BR-M06-021, BR-M06-022, BR-M06-023, BR-M06-024, BR-M06-025, BR-M06-026, BR-M06-027, BR-M06-028, BR-M06-029, BR-M06-030, BR-M06-031, BR-M06-032, BR-M06-033, BR-M06-034, BR-M06-035, BR-M06-036, BR-M06-116, BR-M06-117, BR-M06-166, BR-M06-167, BR-M06-170, BR-M06-171, BR-M06-172, BR-M06-185, BR-M06-188, BR-M06-204, BR-M06-222, BR-M06-227, DC-06, DC-08, DC-17, GATE-01, TX-01, XF-02, XF-03, CMD-01, CMD-04, CMD-08, EV-01, EV-02, INV-15, INV-26, INV-30, INV-37, D15, D66, D88, D89, D91, D93]
 tables:
@@ -30,7 +30,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, ERentalType, EBindingCode, EProcessLogAction]
-open: [Q-64, OQ-M06-002, OQ-M06-004, OQ-M06-041, OQ-M06-078, OQ-M06-080]
+open: []
 ---
 
 # F-06-02 — Tạo đơn
@@ -166,7 +166,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Bảng bộ đếm của `BookingReference` (số thứ tự theo năm toàn hệ thống, không tiêu số khi giao dịch lỗi) CHƯA có tệp ở `sql-table/` [chờ GĐ 6: chọn bảng đếm hay cách khác]; không khai ở `tables:`. Sự kiện EV-01, EV-02 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai. Đồng ý nhận thông báo, hồ sơ khách và ghi cọc thuộc MOD-03, MOD-08 (đã có bảng), chức năng này không ghi các bảng đó.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ (D10): loại màn, cỡ hộp thoại, nút, thứ tự nhóm ô và thông báo lấy từ khung FE (`form-dialog` kể cả mục «Chuẩn EDIT FULL MODAL», `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `master-detail-dialog.md`); ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F02_tao-don`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ `reservation-create.component` không nằm trong thư mục SRS), nên bố cục chi tiết là thiết kế mới của AI. **Chưa có tiền lệ trong khung:** lưới các dòng loại phòng có ô nhập tại chỗ (số phòng, người lớn, ngày riêng, giá) trong một form tạo cha-con MỘT giao dịch — khung `master-detail-dialog` chỉ còn `two-phase` (lưu cha rồi thêm con; chế độ gom `staged` đã gỡ ở R88 v2) nên không dùng; phương án thay thế nêu ở UI-06-02-2. Chưa kiểm: `ct-datetime` có nhận min theo ngày hệ thống không; `ct-checkbox`, `ct-choice-group` trong hàng bảng.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): loại màn, cỡ hộp thoại, nút, thứ tự nhóm ô và thông báo lấy từ khung FE (`form-dialog` kể cả mục «Chuẩn EDIT FULL MODAL», `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `master-detail-dialog.md`); ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F02_tao-don`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ `reservation-create.component` không nằm trong thư mục SRS), nên bố cục chi tiết là thiết kế mới của AI. **Chưa có tiền lệ trong khung:** lưới các dòng loại phòng có ô nhập tại chỗ (số phòng, người lớn, ngày riêng, giá) trong một form tạo cha-con MỘT giao dịch — khung `master-detail-dialog` chỉ còn `two-phase` (lưu cha rồi thêm con; chế độ gom `staged` đã gỡ ở R88 v2) nên không dùng; phương án thay thế nêu ở UI-06-02-2. Chưa kiểm: `ct-datetime` có nhận min theo ngày hệ thống không; `ct-checkbox`, `ct-choice-group` trong hàng bảng.
 
 **Màn và luồng.** M1 Form tạo đơn (`form-dialog`, cỡ `fullscreen`, «Chuẩn EDIT FULL MODAL»: form có từ 25 ô nhập; mọi hành động ở đầu hộp, không footer), mở từ nút `Thêm mới` ở M1 của F-06-01 → bấm `Nhập giá tay` ở một dòng mở M2 Hộp giá nhập tay (`form-dialog`, `dialog-lg`) → bấm `Thêm mới người đặt` mở M3 Hộp khách người đặt (dùng lại form khách của F-03-03, `form-dialog` `dialog-lg`; hộp "khách trùng" của CMD-04 là `confirm` liệt kê ứng viên, do F-03-03 mô tả) → ĐẶT PHÒNG & ĐÓNG đóng M1 và nạp lại danh sách (F-06-01); ĐẶT PHÒNG & CẬP NHẬT đóng M1 và mở hộp thoại đơn vừa tạo (M2 của F-06-01). Lệnh CMD-01 theo phòng không có màn ở MOD-06 (hộp tạo đơn kéo thả thuộc F-05-04). Không có màn xem riêng (D11): đơn xem ở F-06-01.
 
@@ -206,7 +206,7 @@ Bảng bộ đếm của `BookingReference` (số thứ tự theo năm toàn h�
 | UI-06-02-9 | Dải số tính ra (Tổng chưa thuế phí, Tổng ước tính, Cọc gợi ý) đặt dưới lưới phần 3, chỉ đọc; ô Cọc theo % không ghi giao dịch | Gộp Cọc vào bước sau (ghi cọc ở F-08-03 ngay khi mở hộp thoại đơn): bỏ ô cọc ở form tạo, lệch SRS (BR-M06-117) |
 
 ## Còn mở
-- Giao diện (Q-64): chờ dev duyệt chín điểm ở bảng trên; điểm UI-06-02-2 là thứ khung chưa có tiền lệ (lưới dòng loại phòng có ô nhập trong form tạo một giao dịch).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) chín điểm ở bảng trên; điểm UI-06-02-2 là thứ khung chưa có tiền lệ (lưới dòng loại phòng có ô nhập trong form tạo một giao dịch).
 - **OQ-M06-002** (đang mở ở SRS): có cảnh báo khi số khách vượt sức chứa `RoomType.GuestNumber` không? Mặc định đang dùng: cảnh báo mềm khi `Adults` cộng `Childrens` lớn hơn `GuestNumber` (không tính `Babies`), vẫn cho lưu (R-06-02-26).
 - **OQ-M06-004** (đang mở ở SRS): Nguồn đặt phòng (`BookingStatusId`) bắt buộc hay không? Mặc định đang dùng: không bắt buộc, nhãn tham khảo (R-06-02-22); bản cũ bắt buộc [LỆCH].
 - **OQ-M06-041** (đang mở ở SRS): thuê giờ qua nửa đêm có đếm vào mỗi đêm ở VW-03 và số đêm là 0 hay 1? Mặc định: giữ nghĩa hợp đồng, đếm vào mỗi đêm; `Nights` 0 là cột tính ra không công bố (R-06-02-6).
@@ -215,6 +215,6 @@ Bảng bộ đếm của `BookingReference` (số thứ tự theo năm toàn h�
 - Cách cấp số thứ tự `BK-<năm>-<số>` "không tiêu số khi giao dịch lỗi" (DC-06) cần một bộ đếm trong cùng giao dịch; `sql-table/` chưa có bảng đếm (SEQUENCE sẽ tiêu số khi hoàn lại). GĐ 6 chọn cách làm; chưa khai bảng.
 - SRS CMD-01 không có `ExpectedDate` nên tạo đơn không có `ERR-DAY`; đang theo SRS (R-06-02-16).
 - CMD-08 (kênh bán, MOD-16) là hoãn ở giai đoạn 1 (A-13); chức năng giữ quy tắc công bố ở R-06-02-35 nhưng chưa sinh mã; dev quyết nếu muốn dựng sớm.
-- Q-63 (điểm AI tự đặt ở bảng MOD-06, dev duyệt sau): không có cột `ReservationRoom.Nights`; giữ `Reservation.IsBreakfast`; ba chỉ mục duy nhất LỌC (`OnlineCode`, một phòng một Checkin, một dòng giá hiệu lực mỗi đêm); tệp đã theo các điểm này.
-- Nhật ký `adm.Log` của chức năng KHÔNG ghi giá trị họ tên, điện thoại, email người đặt [AI đề xuất, thống nhất Q-62 điểm 1]; SRS (BR-M06-010) chỉ nói nhật ký ghi người thực hiện và `HotelId`.
-- Đã sửa theo soát chéo (Q-73): R-06-02-31 ghi rõ `AllocationMode` = 1 dùng danh sách `RoomId` thay cho `Count` (điều kiện "tổng `Count` từ 1" của R-06-02-3 không áp dụng); R-06-02-12 ghi mã quyền giá thủ công theo chế độ (`M05-F04-SET_MANUAL_PRICE` do MOD-05 kiểm khi `AllocationMode` = 1, `M06-F02-SET_MANUAL_PRICE` cho các chế độ còn lại).
+- A-81 (điểm AI tự đặt ở bảng MOD-06, dev duyệt sau): không có cột `ReservationRoom.Nights`; giữ `Reservation.IsBreakfast`; ba chỉ mục duy nhất LỌC (`OnlineCode`, một phòng một Checkin, một dòng giá hiệu lực mỗi đêm); tệp đã theo các điểm này.
+- Nhật ký `adm.Log` của chức năng KHÔNG ghi giá trị họ tên, điện thoại, email người đặt [AI đề xuất, thống nhất A-81 điểm 1]; SRS (BR-M06-010) chỉ nói nhật ký ghi người thực hiện và `HotelId`.
+- Đã sửa theo soát chéo: R-06-02-31 ghi rõ `AllocationMode` = 1 dùng danh sách `RoomId` thay cho `Count` (điều kiện "tổng `Count` từ 1" của R-06-02-3 không áp dụng); R-06-02-12 ghi mã quyền giá thủ công theo chế độ (`M05-F04-SET_MANUAL_PRICE` do MOD-05 kiểm khi `AllocationMode` = 1, `M06-F02-SET_MANUAL_PRICE` cho các chế độ còn lại).

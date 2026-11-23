@@ -1,0 +1,64 @@
+# SCREEN SPEC — HotelServiceBinding (Gán dịch vụ cấu hình) — format SLS 3.1.0
+# NGUỒN: F-02-12 (M1–M3) + «Dev chốt 2026-11-22» (màn riêng route `hotel-service-binding`, ô lọc Khách sạn — A-88, KHÔNG Excel) · prep-prompt Service mục 2.
+# Lưới cố định SÁU dòng: không hàng tìm, không phân trang, không chip trạng thái (không có Status) — ngoại lệ FIND-NA của khung (UI-02-12-5).
+module: HotelServiceBinding
+
+screenCount: 2
+
+uxBrief: "Màn cấu hình hiếm dùng: chọn dịch vụ đại diện cho sáu việc hệ thống tự ghi tiền (tiền phòng ngày / giờ, phụ phí đến sớm / về muộn, phí huỷ, đền bù). Quản trị viên làm một lần khi dựng khách sạn rồi hiếm khi sửa; thiếu tiền phòng theo ngày thì khách sạn chưa sẵn sàng hoạt động. Mỗi dòng nói rõ hậu quả khi chưa gán."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── G1: Bảng gán (sáu dòng) — đầu màn: ô lọc Khách sạn (SearchHotels, chọn sẵn khách sạn của vai trò). Cột: STT · Mã · Ý nghĩa · Dịch vụ đã gán · Giá · Thuế (%) · Phí dịch vụ (%) · thao tác (Gán / Đổi / Bỏ gán).
+  # Dòng chưa gán: pill «Chưa gán» + câu hậu quả (R-02-12-12); ROOM_DAY chưa gán thêm pill «Bắt buộc để qua kiểm tra sẵn sàng». Nút trang: Lịch sử (lõi). KHÔNG Excel. Cột «Ý nghĩa» / hậu quả là chữ của FE (i18n) — DTO chỉ mang BindingCode.
+  - name: HotelServiceBindingList
+    type: list
+    ui: { goal: "Xem sáu dịch vụ cấu hình của khách sạn và gán, đổi, bỏ gán từng mã.", emphasis: [bindingCode, serviceName] }
+    filterRow: false
+    uses: [GetBindings, SearchHotels, DeleteBinding]
+    columns:
+      - { field: bindingCode, cell: name, sticky: true }
+      - { field: serviceCode, cell: text }
+      - { field: serviceName, cell: text }
+      - { field: price, cell: text, width: 130 }
+      - { field: taxRate, cell: text, width: 100 }
+      - { field: serviceCharge, cell: text, width: 120 }
+    filters: []
+    rowActions: [edit]
+    bulkActions: []
+
+  # ─── G2: Hộp Gán / Đổi dịch vụ (dialog-md, dùng chung) — Khách sạn (chọn sẵn theo ô lọc, KHOÁ) · Dịch vụ* (select-api có tìm, SearchEligibleServices theo mã đang gán).
+  # Khối chỉ đọc dưới ô: Giá · Thuế suất · Phí dịch vụ · Giá đã gồm thuế phí (R-02-12-13, UI-02-12-2) + ghi chú «Muốn đổi, dùng nút Đổi giá, thuế, phí ở màn Dịch vụ». Lỗi máy chủ hiện dưới ô Dịch vụ, giữ hộp.
+  - name: HotelServiceBindingForm
+    type: form-dialog
+    ui: { goal: "Chọn dịch vụ cho một mã cấu hình của khách sạn.", emphasis: [serviceId] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: HotelServiceBindingDTO
+    command: SaveHotelServiceBindingCommand
+    uses: [SaveBinding, SearchEligibleServices]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: hotelId, control: select-api, apiUrl: api/main/HotelServiceBinding/SearchHotels, readonlyWhenEdit: true }
+          - { field: serviceId, control: select-api, apiUrl: api/main/HotelServiceBinding/SearchEligibleServices }
+
+relations: []
+
+# G3: Xác nhận Bỏ gán (confirm, dialog-md): hậu quả của mã đứng đầu (R-02-12-12) + «Giao dịch đã ghi giữ nguyên dịch vụ cũ»; nút Bỏ gán (cảnh báo) / Huỷ ⇒ DeleteBinding.
+extraScreens:
+  - name: HotelServiceBindingDeleteConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: SaveHotelServiceBindingCommand
+    endpoint: { save: DeleteBinding }
+    stub: true
+
+supportActions: []

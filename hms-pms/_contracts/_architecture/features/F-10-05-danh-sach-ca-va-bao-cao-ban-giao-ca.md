@@ -4,7 +4,7 @@ name: Danh sách ca và báo cáo bàn giao ca
 module: ShiftCash
 module_no: 10
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.3 §4, doc/modules/MOD-10_ca-lam-viec/04_F05_danh-sach-ca-va-bao-cao-ban-giao-ca.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/06_tich-hop.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F05.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-59, A-60, A-67, Q-62, Q-64, Q-66, Q-67, OQ-M10-030, OQ-M10-036, OQ-M10-045, BR-M10-044, BR-M10-045, BR-M10-046, BR-M10-047, BR-M10-048, BR-M10-049, BR-M10-050, BR-M10-096, BR-M10-100, DC-14, VW-05, VW-07, GAP-03, GAP-39, INV-05]
 tables:
@@ -17,7 +17,7 @@ tables:
   - sql-table/Transaction.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [EShiftStatus, EShiftCloseKind, EShiftCloseRequestStatus, EShiftCashMovementType, EShiftCashApprovalStatus, ENightAuditAction, EPaymentKind, EReferentType]
-open: [OQ-M10-030, OQ-M10-036, OQ-M10-045, Q-67]
+open: []
 ---
 
 # F-10-05 — Danh sách ca và báo cáo bàn giao ca
@@ -128,7 +128,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng chỉ đọc: không INSERT, UPDATE hay DELETE bảng nào, không ghi nhật ký của lõi, không phát sự kiện (nên không cần outbox [chờ A-55]). Mọi bảng đã có tệp ở `sql-table/`; không có bảng nào còn thiếu tệp.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog` cỡ `fullscreen`, `multi-tab-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md` mục "Footer theo cỡ hộp" và "`ct-info` trong hộp / tab CHỈ ĐỌC"); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F05`) cùng AC-M10-031…036, 106, 115, 120, 129…132. **SRS không có mockup** (nguồn cũ không có màn ca; "bố cục danh sách và báo cáo là thiết kế mới của người viết") nên bố cục chi tiết là thiết kế mới của AI (D10). **Màn xem (D11):** SRS đã nêu màn báo cáo bàn giao ca mở từ nút Xem (`M10-F05-VIEW_DETAIL`), nên M2 theo SRS, không phải đề xuất thêm. In bằng `window.print()` theo tiền lệ F-08-07 (Q-64 điểm 5; lõi đã gỡ `ngx-print`); **chưa kiểm template khung có phiếu in** (vùng in và CSS in là thiết kế mới). Không phải danh mục nên điểm chung C1–C5 không áp.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog` cỡ `fullscreen`, `multi-tab-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md` mục "Footer theo cỡ hộp" và "`ct-info` trong hộp / tab CHỈ ĐỌC"); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F05`) cùng AC-M10-031…036, 106, 115, 120, 129…132. **SRS không có mockup** (nguồn cũ không có màn ca; "bố cục danh sách và báo cáo là thiết kế mới của người viết") nên bố cục chi tiết là thiết kế mới của AI (D10). **Màn xem (D11):** SRS đã nêu màn báo cáo bàn giao ca mở từ nút Xem (`M10-F05-VIEW_DETAIL`), nên M2 theo SRS, không phải đề xuất thêm. In bằng `window.print()` theo tiền lệ F-08-07 (Q-64 điểm 5; lõi đã gỡ `ngx-print`); **chưa kiểm template khung có phiếu in** (vùng in và CSS in là thiết kế mới). Không phải danh mục nên điểm chung C1–C5 không áp.
 
 **Màn và luồng.** M1 Danh sách ca (`list`, chỉ đọc) → bấm đúp hoặc nút `Xem` trên dòng → M2 Báo cáo bàn giao ca (`detail-dialog`, `dialog-fullscreen`, hai tab: *Báo cáo*, *Giao dịch của ca*) → nút `In báo cáo` → hộp thoại in của trình duyệt (không phải màn của ứng dụng) → đóng M2 (×) về M1. Không có thêm, sửa, xoá, không có hộp xác nhận.
 
@@ -177,7 +177,7 @@ Chức năng chỉ đọc: không INSERT, UPDATE hay DELETE bảng nào, không 
 | UI-10-05-12 | Nút icon `Tải lại` ở đầu M2 để làm mới bản tạm của ca chưa đóng (số tính lúc xem) [AI đề xuất, SRS không nêu] | Không có nút: người dùng phải đóng và mở lại báo cáo để thấy giao dịch mới |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất ở mục Giao diện chờ dev duyệt, gồm mười hai điểm UI-10-05-1…12; mặc định đang dùng là cột "Đề xuất mặc định".
+- Giao diện: đề xuất ở mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười hai điểm UI-10-05-1…12; mặc định đang dùng là cột "Đề xuất mặc định".
 - **OQ-M10-030** (SRS còn mở) — nguồn danh sách người dùng được gán cho khách sạn (bộ lọc Người dùng; cũng dùng cho cảnh báo khách sạn một người ở F-10-06): lõi chưa xác minh có cung cấp. Đang dùng: danh sách của lõi khi có, nguồn dự phòng là mọi người có ít nhất một ca ở khách sạn (đọc từ `Shift`) (R-10-05-6).
 - **OQ-M10-036** (SRS còn mở) — quản lý thấy `ExpectedCash` của ca chưa đóng ở danh sách này (luồng phẳng D12) nên đếm mù của đóng cưỡng bức (F-10-04) chỉ bảo vệ trong hộp thoại. Đang dùng (SRS giữ): không ẩn với quản lý (R-10-05-9).
 - **OQ-M10-045** (SRS còn mở) — danh sách ca và báo cáo chưa hiện hay lọc theo ca định nghĩa (`Shift.ShiftDefinitionId`, F-10-09) và `ShiftDefinitionId` bất biến sau Mở ca. Đang dùng: chưa làm (R-10-05-35); nếu cần thì thêm cột Ca, ô lọc ở M1 và dòng ở khối 1, sửa tệp này trước.

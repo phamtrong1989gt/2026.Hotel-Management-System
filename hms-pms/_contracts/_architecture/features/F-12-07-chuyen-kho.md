@@ -4,7 +4,7 @@ name: Chuyển kho
 module: Inventory
 module_no: 12
 actor: QUAN_LY_KHO — Quản lý kho
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.8 §3, doc/modules/MOD-12_kho-toi-thieu/04_F07_chuyen-kho.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F07.md, doc/modules/MOD-12_kho-toi-thieu/08_diem-mo.md, A-09, A-10, A-40, A-41, A-55, A-59, A-67, A-72, Q-62, Q-66, Q-67, OQ-M12-007, OQ-M12-029, OQ-M12-031, BR-M12-001, BR-M12-002, BR-M12-003, BR-M12-004, BR-M12-005, BR-M12-006, BR-M12-008, BR-M12-009, BR-M12-010, BR-M12-011, BR-M12-012, BR-M12-013, BR-M12-014, BR-M12-016, BR-M12-044, BR-M12-080, BR-M12-086, BR-M12-087, BR-M12-088, BR-M12-089, DC-08, DC-14, INV-09, INV-20, TX-28, EV-13, CR-13]
 tables:
@@ -17,7 +17,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EStockMovementType, EProcessLogAction]
-open: [Q-67, OQ-M12-007, OQ-M12-029]
+open: []
 ---
 
 # F-12-07 — Chuyển kho
@@ -150,7 +150,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Sự kiện EV-13 (tồn kho đích nhỏ hơn 0 sau dòng Import) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`. Bảng thông báo và nhật ký gửi của MOD-14, nơi bên nhận EV-13 ghi cảnh báo tồn âm (F-14-06), đã có ở `sql-table/` (A-74) nhưng không khai ở `tables:` vì chức năng này không đọc và không ghi các bảng đó.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `detail-dialog.md`); cột, bộ lọc, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_chuyen-kho`) và AC-M12-154…160, 166, 167. **SRS chỉ mô tả bằng chữ (danh sách phiếu, hộp thoại Chuyển kho, các ô tồn chỉ đọc), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Màn xem (D11):** SRS không nêu màn xem một phiếu, nhưng phiếu có 9 trường hiển thị (nhiều hơn 8 cột của lưới), người dùng chủ yếu đọc và đối chiếu, và có dữ liệu con (hai dòng sổ kho của phiếu), đạt ba tiêu chí của `detail-dialog.md` — nên đề xuất M3.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `detail-dialog.md`); cột, bộ lọc, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_chuyen-kho`) và AC-M12-154…160, 166, 167. **SRS chỉ mô tả bằng chữ (danh sách phiếu, hộp thoại Chuyển kho, các ô tồn chỉ đọc), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Màn xem (D11):** SRS không nêu màn xem một phiếu, nhưng phiếu có 9 trường hiển thị (nhiều hơn 8 cột của lưới), người dùng chủ yếu đọc và đối chiếu, và có dữ liệu con (hai dòng sổ kho của phiếu), đạt ba tiêu chí của `detail-dialog.md` — nên đề xuất M3.
 
 **Màn và luồng.** M1 Danh sách phiếu chuyển kho (`list`, chỉ đọc, nằm trong hàng tab chung của module Kho, xem UI-12-01-1) → bấm `Chuyển kho` → M2 Hộp Chuyển kho (`form-dialog`, `dialog-lg`); bấm đúp hoặc nút `Xem` trên dòng → M3 Hộp xem phiếu (`detail-dialog`, `dialog-lg`, footer chỉ nút `Đóng`). M2 cũng mở từ nút `Chuyển kho` trên dòng sản phẩm của F-12-01 và ở F-12-02 (UI-12-07-10). Không có màn sửa, huỷ, xoá phiếu; không có hộp xác nhận (UI-12-07-5).
 
@@ -197,7 +197,7 @@ Lỗi theo ô (đúng thông điệp ở R-12-07-4…13): "Kho nguồn và kho �
 | UI-12-07-12 | Mở từ hàng tab chung của module Kho (xem UI-12-01-1), không có tiêu đề trang riêng | Mỗi màn có tiêu đề trang và thanh chuyển màn riêng: tốn thêm một hàng chiều cao |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất của AI ở mục Giao diện, chờ dev duyệt trước khi `/gen-module` chạy MOD-12; duyệt xong đổi nhãn thành `[dev duyệt YYYY-MM-DD]` và bỏ `Q-67` khỏi `open:`.
+- Giao diện: đề xuất của AI ở mục Giao diện, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M12-007 (SRS, mở): giá trị mặc định của giao diện — thứ tự sắp xếp (ngày giảm dần rồi số phiếu giảm dần), 50 dòng mỗi trang, hộp Chuyển kho đóng hay giữ mở sau khi lưu. Đang dùng mặc định của SRS (R-12-07-26, UI-12-07-4).
 - OQ-M12-029 (SRS, mở): có cần phiếu chuyển kho nhiều dòng (nhiều sản phẩm một phiếu) không. Đang dùng mặc định của SRS: mỗi phiếu một sản phẩm, chuyển cả xe hàng nhiều mặt là nhiều phiếu (R-12-07-3); phiếu nhiều dòng cần hợp đồng đổi `StockTransfer` thành đầu phiếu và dòng phiếu. `UI-12-07-4` (nút chuyển tiếp) là cách giảm thao tác trong lúc chờ.
 - SRS lệch: LF-M12-13 bước 1 nói hộp Chuyển kho mở được từ M12-F02 nhưng bảng nút của M12-F02 (F-12-02) không có nút Chuyển kho; đã đề xuất thêm nút ở F-12-02 (UI-12-07-10), không sửa SRS. Hai lối vào còn lại (M12-F01 và nút của chính chức năng) khớp SRS.

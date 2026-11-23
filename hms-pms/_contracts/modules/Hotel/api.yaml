@@ -1,0 +1,186 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Hotel module                                 (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Hotel (root)                            — single-entity, không con; controller = Hotel
+## (ghi, không controller) TaxAndServiceCharge · Warehouse — bảng ngoài, chỉ model + repository (B2), K77 ghi bản ghi con
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/Hotel/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — Hotel
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list (+ Xuất Excel + Xuất đã chọn) + form-dialog thêm (K77) + hộp khách sạn (tab 1) + 3 hộp xác nhận bespoke
+## (M4 cảnh báo mềm · M5 ngừng sử dụng · M6 lý do kênh bán). KHÔNG Delete / BatchDelete (R-02-01-36), KHÔNG Import / ImportTemplate (listStandard.exclude), KHÔNG bật-tắt hàng loạt.
+## Số action = 10 (≤ 15, R35).
+##
+## ⚠️ TÊN ACTION `CreateHotel` (KHÔNG `Create`) — GAP G1: dev chốt QUYỀN RIÊNG `Hotel/Create` (F-02-01 "K77 ứng với Hotel/Create ở tệp luồng"; prep-prompt), nhưng bảng R67
+##    (probes/r67-permission.awk want()) ÉP action tên `Create` ⇒ quyền `Edit`. Phương án gần nhất TRONG khung: đặt tên action khác bảng (`CreateHotel` — cũng là tên hành động nhật ký của K77, R-02-01-50)
+##    với `permission: Create` khai tường minh (R84 RA2) ⇒ quyền SSO vẫn là `Hotel/Create`. Lệnh vẫn là `CreateHotelCommand` (= Create{Entity}Command).
+## ⚠️ KHÔNG `permission: X:Y`; mỗi action ĐÚNG MỘT `permission:` (R67 / R73).
+
+baseRoute: api/main/Hotel
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "HotelSearchPagedCommand"
+    response: List<HotelDTO>
+    note: "Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sắp Code tăng dần (R-02-01-51). Hiện MỌI khách sạn kể cả Ngừng sử dụng (R-02-01-39). Hotel KHÔNG có HotelId ⇒ controller KHÔNG lọc theo khách sạn của vai trò (R-02-01-48, D12). Tìm ở tiêu đề cột Mã / Tên / Mã số thuế / Điện thoại / Email; Địa chỉ không tìm."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "HotelCountCommand"                    # kế thừa HotelSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail                            # R67: GetById nhận Index HOẶC Detail; dev chốt bộ quyền Index · Detail · Edit · Export · Create (prep-prompt)
+    params: [id: int]
+    response: "HotelDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp khách sạn; không còn ⇒ \"Dữ liệu không tồn tại\" (F-02-01 luồng Sửa bước 1). DTO mang đủ cột của tab 1 (kể cả ChannelSyncEnabled / ChannelSyncChangedAt cho dải tóm tắt + công tắc kênh bán). KHÔNG nhúng danh sách con (R88)."
+
+  # ─── K77 — THÊM KHÁCH SẠN ──────────────────────────────────────────────────
+  - action: CreateHotel
+    method: POST
+    route: CreateHotel
+    permission: Create                            # quyền RIÊNG Hotel/Create (dev chốt; dev chấp nhận tên action CreateHotel — GAP G1 ghi nợ) — KHÔNG dùng Edit; đường ghi hẹp H1b KHÔNG tự kiểm quyền người gọi
+    body: CreateHotelCommand
+    response: "HotelDTO"
+    note: |
+      K77 = MỘT giao dịch (R-02-01-30, ITransactionExecutor): kiểm → ghi Hotel (Status true; Code = mã đơn vị, DepartmentMappingId = Id đơn vị) → ba dòng TaxAndServiceCharge của khách sạn MỚI
+      (Tax 8 · Tax 10 · ServiceCharge 5, Status true — R-02-01-31) → DefaultServiceCharge 5 / DefaultTaxRate 10 → Kho chính (Code KHO_CHINH, Name "Kho chính", IsActive true — R-02-01-32)
+      → phát EV-18 (HotelId + InitialBusinessDate) qua IEventPublisher (R-02-01-33; H3 bản đầu GHI LOG, chưa bên nhận) → nhật ký adm.Log hành động `CreateHotel` (R-02-01-50). Bất kỳ phần nào lỗi ⇒ KHÔNG tạo gì.
+      Kiểm (lỗi dưới đúng ô, không ghi): bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm bắt buộc / độ dài / miền giá trị (R-02-01-1…23); trùng Code / Name ⇒ câu của DuplicateValidator (nhãn = module.yaml validation.uniqueFields[].label,
+      kèm Field = Code / Name — R-02-01-3); Code phải có ĐÚNG MỘT adm.Department mang mã đó, mã khác rỗng, Status true, chưa gắn khách sạn nào — chưa có ⇒ "Chưa có đơn vị mang mã này ở SSO — hãy tạo đơn vị rồi chờ đồng bộ" (R-02-01-4;
+      câu chữ [AI-PROPOSED]); ngày hệ thống bắt đầu (InitialBusinessDate): thiếu ⇒ "Ngày hệ thống bắt đầu là bắt buộc"; > ngày đồng hồ UTC+7 cộng một ngày ⇒ CHẶN; < 2000-01-01 ⇒ CHẶN (R-02-01-27/28); GateRunTimeoutSeconds ≥ GateCheckTimeoutSeconds (R-02-01-19).
+      Cảnh báo mềm (MST không đủ 10 / 13 chữ số, Email, Điện thoại, ngày lùi > 31 ngày — R-02-01-7/8/29): ConfirmWarnings ≠ true ⇒ TỪ CHỐI, Status = false, Field = "ConfirmWarnings", Message = danh sách cảnh báo, MỖI DÒNG MỘT cảnh báo
+      [AI-PROPOSED: khuôn trả danh sách — khung chưa có kiểu phản hồi riêng]; giao diện mở M4, "Vẫn lưu" gọi lại với ConfirmWarnings = true (R-02-01-53).
+      Ô trống của sáu cột NOT NULL có DEFAULT ⇒ lưu mặc định, không báo bắt buộc (R-02-01-13). KHÔNG nhận Status / DefaultServiceCharge / DefaultTaxRate / ChannelSync* (máy chủ đặt; R-02-01-40). KHÔNG khoá chống lặp RequestId (R-02-01-52).
+      Xoá bộ nhớ đệm IHotelResolver theo đơn vị của khách sạn mới SAU khi ghi (README PMS HotelScope; prep-prompt). Bản ghi con mang HotelId của khách sạn MỚI ≠ ngữ cảnh khách sạn hiện tại ⇒ ghi bằng ICrossHotelWriteRepository<T>.AddForNewHotelAsync (H1b, A-86 ◐ — GAP G2 ĐÃ GIẢI): Hotel (IHotelRoot, Id IDENTITY không trong lệnh) AddAsync → SaveChanges → AddForNewHotelAsync ×3 TaxAndServiceCharge + ×1 Warehouse → đặt DefaultServiceCharge/DefaultTaxRate → SaveChanges → EV-18 + AddLogAsync → commit, trong MỘT ExecuteInTransactionAsync (delegate KHÔNG nuốt lỗi, KHÔNG savepoint); người gọi duy nhất Application/HotelService.cs. K77 kiểm đơn vị CHƯA gán khách sạn nào + UNIQUE DepartmentMappingId (PRD §10 CHECKLIST 7 điều).
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditHotelCommand
+    response: "HotelDTO"
+    note: |
+      Kiểm như CreateHotel, loại trừ chính bản ghi; KHÔNG có InitialBusinessDate, KHÔNG bước EV-18 (R-02-01-27, R-02-01-30). Điền UpdatedDate / UpdatedUser; nhật ký adm.Log MỘT dòng mỗi trường đổi, Action = "trường: cũ → mới" (R-02-01-26, A-67).
+      `Status` của lệnh là `bool?` + [Required] + guard `is null` (KHÔNG `required bool`, KHÔNG `= true`; host dùng Newtonsoft) — thiếu ⇒ từ chối, không lặng lẽ bật lại khách sạn.
+      Đổi Code ⇒ kiểm lại như R-02-01-4 và cập nhật DepartmentMappingId theo đơn vị mới; đây là CẢNH BÁO MỀM (cần ConfirmWarnings) vì vai trò gắn theo `{mã vai trò}-{mã đơn vị}` đổi theo (R-02-01-5) [AI-PROPOSED: ép ở máy chủ]; xoá bộ nhớ đệm IHotelResolver của đơn vị cũ VÀ mới.
+      Status true → false (Ngừng sử dụng): (1) ChannelSyncEnabled đang true ⇒ CHẶN "Hãy tắt kết nối kênh bán trước khi ngừng sử dụng khách sạn", không ghi (R-02-01-38); (2) đếm tham chiếu DC-12 (xem CountReferences) — tổng > 0 mà ConfirmDeactivate ≠ true ⇒ TỪ CHỐI,
+      Field = "ConfirmDeactivate", kèm số theo từng bảng (R-02-01-37, 53); ngừng sử dụng KHÔNG phát sự kiện (R-02-01-36). Bật lại false → true: không điều kiện.
+      KHÔNG ghi ChannelSyncEnabled / ChannelSyncChangedAt dù lệnh gửi thẳng mang giá trị khác (máy chủ bỏ qua — R-02-01-40). DefaultServiceCharge / DefaultTaxRate: mức Sử dụng đúng Type của TaxAndServiceCharge CÙNG khách sạn này (đọc qua ICrossHotelReadRepository vì
+      khách sạn đang sửa có thể ≠ ngữ cảnh khách sạn của vai trò) hoặc trống; ngoài danh sách ⇒ "Chọn mức đang Sử dụng của khách sạn này"; DefaultTaxRate ∉ {0,5,8,10} ⇒ "Thuế suất chỉ nhận 0, 5, 8 hoặc 10" (R-02-01-45/46).
+      Không còn bản ghi ⇒ "Dữ liệu không tồn tại". Giá trị mới của tham số vận hành chỉ áp cho thao tác sau lúc lưu (R-02-01-25).
+
+  # ─── CÔNG TẮC KẾT NỐI KÊNH BÁN (M02-F01-SETTING_EDIT) ──────────────────────
+  - action: ChannelSync
+    method: POST
+    route: ChannelSync
+    permission: ChannelSync                       # hành động NHẠY CẢM tách quyền (R-02-01-44, R67 "tên riêng chỉ khi coder chốt" — dev chốt); `default: deny` KHÔNG biểu diễn được ở api.yaml ⇒ GAP G3 (dev chấp nhận, ghi nợ)
+    body: HotelChannelSyncCommand
+    response: "HotelDTO"
+    note: |
+      Gạt công tắc ở tab 1 của khách sạn ĐÃ có Id (R-02-01-40) ⇒ hộp M6 có ô lý do 1–500 ký tự sau khi bỏ khoảng trắng; máy chủ từ chối lý do trống / quá 500 kể cả gọi thẳng API (R-02-01-41).
+      Giá trị KHÁC giá trị hiện có (cột trống đọc là Tắt): MỘT giao dịch ghi ChannelSyncEnabled + ChannelSyncChangedAt (giờ Việt Nam, mỗi lần đổi một lần, cả bật lẫn tắt) + UpdatedDate + UpdatedUser;
+      nhật ký MỘT dòng adm.Log cho MỖI trường đổi (ChannelSyncEnabled, ChannelSyncChangedAt), Action = "trường: cũ → mới", kèm lý do (chỗ đặt lý do trong dòng nhật ký chốt ở GĐ 6) (R-02-01-42, A-67).
+      Giá trị BẰNG giá trị hiện có ⇒ thành công, KHÔNG ghi gì, không nhật ký, không đổi ChannelSyncChangedAt (NO_CHANGE) [AI-PROPOSED: thành công, không phải lỗi]. KHÔNG gọi module nào, KHÔNG sửa / xoá / phát sự kiện về dữ liệu đã có,
+      KHÔNG lưu mã hay thông tin kết nối của nhà cung cấp kênh bán (R-02-01-43). Dùng được cả khi khách sạn Ngừng sử dụng (để tắt — OQ-M02-040). Không còn bản ghi ⇒ "Dữ liệu không tồn tại".
+
+  # ─── ĐẾM THAM CHIẾU DC-12 (SPECIAL) ────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp M5 (đổi Status bật → tắt). Quyền Index (đọc nông, chỉ số đếm; cùng tiền lệ PaymentMethod) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2).
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<HotelReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi Lưu ở hộp khách sạn với Status bật → tắt (M3 → M5), TRƯỚC khi gọi Edit; tổng > 0 ⇒ mở M5 nêu số theo từng bảng, = 0 ⇒ gọi thẳng Edit. Edit vẫn TỰ đếm lại ở máy chủ (R-02-01-37, 53).
+      **Why exist:** DC-12 phải gọi được TRƯỚC thao tác ghi để cảnh báo.
+      **Behavior:** trả [{ bảng, số lượng }] CHỈ cho bảng có số đếm > 0; đếm theo `HotelId = {id}` trên MỌI bảng mang cột HotelId ở sql-table/ (trừ chính Hotel): 70 bảng (R-02-01-37; PRD §10 liệt kê cách lấy danh sách — QP-5 chưa chốt nơi giữ).
+      Quy tắc cha–con (còn bản ghi con đang Sử dụng thì không ngừng được) KHÔNG áp cho khách sạn. MẪU / quy tắc chung của MOD-14 (HotelId trống) không tính cho khách sạn nào.
+      **Performance:** 70 phép đếm trên cột HotelId — gom theo lô, mỗi lần mở M5 một lần; đếm bằng truy vấn, KHÔNG cần model của module khác (prep-prompt). Cần đường đọc đếm ngoài bộ lọc phạm vi của H1 — GAP G4.
+      **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu của bảng. Khách sạn không còn ⇒ "Dữ liệu không tồn tại".
+
+  # ─── Ô CHỌN HỖ TRỢ (plumbing — nguồn của ô chọn trong hộp Thêm / hộp khách sạn) ─────────────────
+  # Ô «Đơn vị / Mã»: adm.Department của lõi (đồng bộ từ SSO), PMS CHỈ ĐỌC — chỉ đơn vị mã khác rỗng, Status true, CHƯA gắn khách sạn (R-02-01-4); khi sửa, đơn vị đang gắn chính khách sạn đó vẫn liệt kê.
+  # Quyền Index (danh bạ đơn vị đọc nông) [AI-PROPOSED; NEEDS CONFIRMATION: Index / Create / Edit — một action chỉ mang MỘT quyền mà dùng ở cả hộp Thêm lẫn đổi Code ở hộp Sửa].
+  - action: SearchDepartments
+    method: GET
+    route: SearchDepartments
+    permission: Index
+    query: "HotelDepartmentLookupCommand"
+    response: "List<HotelDepartmentOptionDTO>"
+    note: "Tìm đơn vị theo mã hoặc tên chứa Key (trống ⇒ trả đầu danh sách theo Code), tối đa 20 mục. Chọn xong giao diện điền sẵn Tên (sửa được). Chỉ mục mà không có khách sạn nào đang giữ DepartmentMappingId = đơn vị đó (trừ HotelId được truyền). Không ghi, không lộ cột ngoài Code / Name / Id đơn vị."
+
+  # Hai ô «Phí dịch vụ mặc định» / «Thuế mặc định»: các Percentage đang Sử dụng của TaxAndServiceCharge CỦA KHÁCH SẠN ĐANG MỞ (R-02-01-45); Tax chỉ 0 / 5 / 8 / 10, mức Tax khác (dữ liệu có trước) KHÔNG hiện (R-02-01-46).
+  # KHÔNG cache danh mục (entity theo khách sạn — README HotelScope); nạp theo nhu cầu khi mở hộp. Đọc chéo khách sạn qua ICrossHotelReadRepository<TaxAndServiceCharge>.GetAllFromHotelAsync.
+  - action: GetDefaultRateOptions
+    method: GET
+    route: GetDefaultRateOptions/{id}
+    permission: Detail                            # cùng quyền với GetById (cùng nhịp mở hộp) [AI-PROPOSED]
+    params: [id: int]
+    response: "HotelDefaultRateOptionsDTO"
+    note: "id = Id KHÁCH SẠN đang mở (không phải ngữ cảnh khách sạn của vai trò). Trả hai danh sách: ServiceCharges (Type ServiceCharge, Percentage 0..100) và TaxRates (Type Tax, Percentage ∈ {0,5,8,10}), chỉ mức Status = true; giao diện thêm mục «Không chọn». Khách sạn không còn ⇒ \"Dữ liệu không tồn tại\"."
+
+  # ─── EXPORT (R-02-01-51 + prep-prompt; v5.0.0) — block `export` ở model.yaml root.backend ───
+  # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + tìm + thứ tự đang sắp) | SelectedIds ("Xuất đã chọn").
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index
+    body: ExportRequest<HotelSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/Hotel/export.json (thư mục theo TÊN CONTROLLER): Mã · Tên · Mã số thuế · Địa chỉ · Điện thoại · Email · Trạng thái · Ngày tạo · Ngày sửa
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — LỆCH tập suy ra (R56)
+# Tập suy ra từ model.yaml = fields[] TRỪ key / audit / serverComputed (+ commandOnly vào CẢ Thêm lẫn Sửa). Ở đây lệch vì: Thêm KHÔNG nhận Status / DefaultServiceCharge / DefaultTaxRate (máy chủ đặt 5 / 10 / true — K77)
+# và KHÔNG nhận ConfirmDeactivate / ChannelSyncReason; Sửa KHÔNG nhận InitialBusinessDate / ChannelSyncReason. Kiểu thuộc tính: sáu cột NOT NULL có DEFAULT là NULLABLE ở lệnh (trống ⇒ mặc định — R-02-01-13).
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreateHotelCommand:
+    fields: [Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, InitialBusinessDate, ConfirmWarnings]
+    reason: "K77: máy chủ đặt Status true, DefaultServiceCharge 5, DefaultTaxRate 10 (R-02-01-30/31) nên không nhận; thêm InitialBusinessDate (chỉ khi thêm, R-02-01-27) + ConfirmWarnings (R-02-01-53); ChannelSync* không nhận (R-02-01-40)"
+  EditHotelCommand:
+    fields: [Id, Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, DefaultServiceCharge, DefaultTaxRate, Status, ConfirmWarnings, ConfirmDeactivate]
+    reason: "Sửa nhận hai ô mức mặc định + Status (bool? [Required]) + hai cờ xác nhận ConfirmWarnings / ConfirmDeactivate (R-02-01-45, 53); KHÔNG InitialBusinessDate (R-02-01-27) và KHÔNG ChannelSync* / ChannelSyncReason (R-02-01-40)"
+
+# ═════════════════════════════════════════════════════════════════════════════
+# COMMAND VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+commandVariants:
+  HotelChannelSyncCommand:
+    purpose: "Bật / tắt kết nối kênh bán của một khách sạn kèm lý do (M02-F01-SETTING_EDIT, R-02-01-41). ChannelSyncEnabled là bool? + [Required] — thiếu ⇒ từ chối, không mặc định."
+    fields: [Id, ChannelSyncEnabled, ChannelSyncReason]
+  HotelDepartmentLookupCommand:
+    purpose: "Tham số tìm đơn vị cho ô «Đơn vị / Mã» (query string): Key = chuỗi tìm theo mã / tên; HotelId = khách sạn đang sửa (đơn vị của chính nó vẫn liệt kê), trống khi thêm"
+    fields: [Key, HotelId]
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# HotelDTO (mirror đủ cột) mặc định luôn có; KHÔNG MinHotelDTO / categoryData trong lượt này (xem module.yaml categoryData).
+dtoVariants:
+  HotelReferenceCountDTO:
+    purpose: "Số bản ghi tham chiếu một khách sạn theo từng bảng (chỉ bảng có số đếm > 0) — cho hộp M5 ngừng sử dụng (R-02-01-37)"
+    fields: [TableName, Count]
+  HotelDepartmentOptionDTO:
+    purpose: "Một đơn vị chọn được cho ô «Đơn vị / Mã»: mã (giá trị ô — lệnh mang Code), tên (điền sẵn Tên khách sạn), Id đơn vị (chỉ để hiển thị / đối chiếu)"
+    fields: [Code, Name, DepartmentId]
+  HotelRateOptionDTO:
+    purpose: "Một mức thuế / phí đang Sử dụng của TaxAndServiceCharge — mục của ô chọn «Phí dịch vụ mặc định» / «Thuế mặc định»"
+    fields: [Id, Percentage]
+  HotelDefaultRateOptionsDTO:
+    purpose: "Hai danh sách mức mặc định chọn được của MỘT khách sạn: ServiceCharges (Type ServiceCharge) và TaxRates (Type Tax, chỉ 0 / 5 / 8 / 10)"
+    fields: [ServiceCharges, TaxRates]

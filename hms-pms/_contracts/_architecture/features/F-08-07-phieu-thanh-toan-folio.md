@@ -4,7 +4,7 @@ name: Phiếu thanh toán Folio
 module: FolioLedger
 module_no: 8
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-08_giao-dich-folio/04_F07_phieu-thanh-toan-folio.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F07.md, A-09, A-10, A-55, A-60, A-67, A-70, Q-62, Q-63, Q-64, OQ-M08-015, OQ-M08-025, OQ-M08-026, OQ-M08-062, DC-03, GAP-33, INV-14, KT-10, D37, D90, BR-M08-001, BR-M08-004, BR-M08-008, BR-M08-088, BR-M08-089, BR-M08-090, BR-M08-091, BR-M08-092, BR-M08-112, BR-M08-114]
 tables:
@@ -18,7 +18,7 @@ tables:
   - sql-table/Service.sql | chi-doc
   - sql-table/ServiceType.sql | chi-doc
 enums: [EServiceNature, EPaymentKind, EBillType, EReservationRoomStatus]
-open: [OQ-M08-015, OQ-M08-025, OQ-M08-026, OQ-M08-062, Q-64]
+open: []
 ---
 
 # F-08-07 — Phiếu thanh toán Folio
@@ -102,7 +102,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Bảng hoá đơn điện tử (MOD-09, nơi lập hoá đơn thay cho phiếu này) đã có ở `sql-table/` (A-74) nhưng không khai ở `tables:` vì chức năng không đọc hay ghi bảng đó (lập hoá đơn là việc của F-09-01). Chức năng không đọc ca (MOD-10), kho (MOD-12) hay hồ sơ khách (`Customer`).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md` mục "Chọn đúng khuôn" và "Footer theo cỡ hộp", `confirm.md`; nút in ở đầu hộp theo mẫu `g-button header-actions icon="print"` ở `fe-codegen-guide.md` mục 12a); nhãn, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F07_phieu-thanh-toan-folio`). **SRS chỉ mô tả bằng chữ, không có mockup** (mẫu in chi tiết còn mở, OQ-M08-015), nên bố cục hộp và trang phiếu là thiết kế mới của AI (D10). Chưa có tiền lệ dựng phiếu in trong khung FE (lõi đã gỡ `ngx-print`; iframe của `report-viewer` bị CSP chặn; mẫu có sẵn chỉ là nút `print` ở đầu hộp và tải PDF do máy chủ dựng ở `fe-patterns.md` B7-B): in bằng `window.print()` với CSS in là "chưa kiểm". Chức năng không phải danh sách nên không xét màn xem (D11).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md` mục "Chọn đúng khuôn" và "Footer theo cỡ hộp", `confirm.md`; nút in ở đầu hộp theo mẫu `g-button header-actions icon="print"` ở `fe-codegen-guide.md` mục 12a); nhãn, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc của SRS (`04_F07_phieu-thanh-toan-folio`). **SRS chỉ mô tả bằng chữ, không có mockup** (mẫu in chi tiết còn mở, OQ-M08-015), nên bố cục hộp và trang phiếu là thiết kế mới của AI (D10). Chưa có tiền lệ dựng phiếu in trong khung FE (lõi đã gỡ `ngx-print`; iframe của `report-viewer` bị CSP chặn; mẫu có sẵn chỉ là nút `print` ở đầu hộp và tải PDF do máy chủ dựng ở `fe-patterns.md` B7-B): in bằng `window.print()` với CSS in là "chưa kiểm". Chức năng không phải danh sách nên không xét màn xem (D11).
 
 **Màn và luồng.** M1 Hộp phiếu thanh toán Folio (`detail-dialog` `dialog-xl`, chỉ đọc) mở từ nút **IN PHIẾU** của màn Folio (F-08-01). Từ M1: nút `In phiếu` → hộp thoại in của trình duyệt (không phải màn của ứng dụng); nút `Thông tin khách` → hộp thông tin khách của bill ở F-08-01 (chỉ xem khi Folio đã đóng sổ); nút `Đóng`. Không có hộp xác nhận (chỉ đọc, không phá huỷ).
 
@@ -140,11 +140,11 @@ Bảng hoá đơn điện tử (MOD-09, nơi lập hoá đơn thay cho phiếu n
 | UI-08-07-9 | Folio chưa có giao dịch: xem trước hiện "Folio này chưa có giao dịch", nút `In phiếu` khoá | Cho in phiếu rỗng (số còn lại 0): vô ích nhưng không bất ngờ cho người quen bản cũ |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); chín điểm ở bảng "Điểm cần dev quyết" áp mặc định cho tới khi duyệt.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chín điểm ở bảng "Điểm cần dev quyết" áp mặc định cho tới khi duyệt.
 - **OQ-M08-015** (SRS còn mở): cơ chế in và mẫu in Phiếu thanh toán Folio (cửa sổ in của trình duyệt hay xuất PDF; bố cục, khổ giấy, logo). Đang dùng mặc định của SRS: xem trước trong hộp thoại, in bằng hộp thoại in của trình duyệt (có thể lưu PDF); mẫu theo nội dung ở R-08-07-6…9; khổ A4 dọc, không logo [AI đề xuất].
 - **OQ-M08-025** (chờ kế toán thuế, KT-10): phiếu thu và phiếu chi tiền mặt có số liên tục — dùng phiếu của hệ thống hay của phần mềm kế toán ngoài. Đang dùng mặc định: chưa làm, dùng Phiếu thanh toán Folio (không giá trị hoá đơn).
 - **OQ-M08-026** (chờ pháp chế, PC-11): `FolioPageInfo` là bản sao dữ liệu cá nhân không có khoá khách — thời hạn lưu, có che khi ẩn danh hoá khách không, nhật ký giữ giá trị cũ. Chức năng chỉ đọc và in dữ liệu này; mặc định của SRS: giữ theo thời hạn lưu của đơn, ẩn danh hoá bằng chức năng xoá thông tin khách của bill theo đơn (thuộc F-08-01).
 - **OQ-M08-062** (SRS còn mở): theo D90 số giấy tờ lưu nguyên văn ở màn của MOD-03 nhưng phiếu và `FolioPageInfo` vẫn không có số giấy tờ vì là phạm vi nội dung của phiếu. Mặc định: không thêm; nếu muốn in số giấy tờ thì thêm cột nhập tay `ReceiverIdCard` (≤ 50 ký tự, nguyên văn) vào `FolioPageInfo` và một dòng vào phiếu, không đọc từ hồ sơ khách. `FolioPageInfo.sql` hiện chưa có cột này.
-- Nhật ký lần in: SRS nói "core ghi nhật ký thao tác theo mã `M08-F07-PRINT`"; theo A-67 ghi vào `adm.Log` và theo Q-62 không ghi giá trị cá nhân (R-08-07-14, R-08-07-15) [AI đề xuất]; việc lệnh ghi nhận in chạy TRƯỚC khi mở hộp in (và chặn in khi lõi lỗi) là thiết kế của AI, chờ dev ở UI-08-07-3.
+- Nhật ký lần in: SRS nói "core ghi nhật ký thao tác theo mã `M08-F07-PRINT`"; theo A-67 ghi vào `adm.Log` và theo A-81 không ghi giá trị cá nhân (R-08-07-14, R-08-07-15) [AI đề xuất]; việc lệnh ghi nhận in chạy TRƯỚC khi mở hộp in (và chặn in khi lõi lỗi) là thiết kế của AI, chờ dev ở UI-08-07-3.
 - Tên quyền `Folio/ReceiptView`, `Folio/ReceiptPrint` là đề xuất của AI vì §4 của tệp luồng không ghi quyền cho chức năng không đổi trạng thái; chốt ở GĐ 6.
 - Tác nhân: SRS ghi Lễ tân, thu ngân, kế toán; tệp luồng §4 gán Thu ngân; theo tệp luồng.

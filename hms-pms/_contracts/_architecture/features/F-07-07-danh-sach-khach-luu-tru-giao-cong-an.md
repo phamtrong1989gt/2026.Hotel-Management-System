@@ -4,7 +4,7 @@ name: Danh sách khách lưu trú giao cơ quan công an
 module: StayDeclaration
 module_no: 7
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.6 §4, doc/modules/MOD-07_khai-bao-luu-tru/04_F07_danh-sach-khach-luu-tru-giao-cong-an.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F07.md, A-09, A-10, A-15, A-36, A-58, A-59, A-67, A-70, Q-29, Q-62, Q-63, D12, D13, D21, D23, D32, D75, D84, D88, D90, D91, VW-01, VW-03, VW-07, VW-09, VW-10, VW-18, VW-21, CR-04, CR-11, CR-13, CR-14, DC-01, DC-07, DC-14, INV-05, INV-37, GAP-24, PC-1, PC-2, OQ-M07-020, OQ-M07-022, OQ-M07-023, OQ-M07-024, OQ-M07-025, OQ-M07-027, OQ-M07-028]
 tables:
@@ -17,7 +17,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
 enums: [EStayDeclarationStatus, EIdentificationType, ESex, EReservationRoomStatus]
-open: [Q-64, OQ-M07-020, OQ-M07-022, OQ-M07-023, OQ-M07-024, OQ-M07-025, OQ-M07-027, OQ-M07-028]
+open: []
 ---
 
 # F-07-07 — Danh sách khách lưu trú giao cơ quan công an
@@ -127,7 +127,7 @@ Chức năng chỉ đọc; các bảng của module khác đọc QUA khung nhìn
 Không ghi `StayDeclarationHistory`, `StayDeclarationExport` hay bảng nghiệp vụ nào; không phát sự kiện; không có tệp hay bản sao danh sách ở máy chủ.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`analytics-dashboard` theo mục "Khuôn chuẩn màn XUẤT SỔ / THỐNG KÊ" của `ux/kinds/analytics-dashboard.md`, khối `readonly-table` có `paging` và `actions: [Export]`, `g-empty-state`, `g-note` trong `fe-ui-catalog.yaml`; `list.md` L2 và L6); nhãn ô, cột, nút, giới hạn và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_danh-sach-khach-luu-tru-giao-cong-an`) và AC-M07-093…139. **SRS chỉ mô tả bằng chữ (bộ lọc, bảng mười một cột, ba nút), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: nút `In` mở bản xem trước in của trình duyệt cho bảng nhiều trang có dòng tiêu đề lặp (chưa thấy tiền lệ in bảng trong khung), và khối `readonly-table` có hàng chứa tới mười một cột với cột Họ và tên cố định.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`analytics-dashboard` theo mục "Khuôn chuẩn màn XUẤT SỔ / THỐNG KÊ" của `ux/kinds/analytics-dashboard.md`, khối `readonly-table` có `paging` và `actions: [Export]`, `g-empty-state`, `g-note` trong `fe-ui-catalog.yaml`; `list.md` L2 và L6); nhãn ô, cột, nút, giới hạn và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_danh-sach-khach-luu-tru-giao-cong-an`) và AC-M07-093…139. **SRS chỉ mô tả bằng chữ (bộ lọc, bảng mười một cột, ba nút), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: nút `In` mở bản xem trước in của trình duyệt cho bảng nhiều trang có dòng tiêu đề lặp (chưa thấy tiền lệ in bảng trong khung), và khối `readonly-table` có hàng chứa tới mười một cột với cột Họ và tên cố định.
 
 **Màn và luồng.** M1 Danh sách khách lưu trú (`analytics-dashboard`, trang, một báo cáo chỉ đọc) → `Xuất Excel` tải tệp `.xlsx` ngay; `In` mở bản xem trước in của trình duyệt. Không có hộp xác nhận (SRS: chạy ngay, không hộp thoại, BR-M07-098), không có màn thêm, sửa, xoá. **Màn xem thông tin (D11):** bản ghi 11 trường (đạt tiêu chí a) và người dùng chủ yếu đọc (đạt tiêu chí b), nhưng đề xuất KHÔNG thêm hộp xem một khách: mười một cột đã đủ mọi trường và không có dữ liệu con; hộp xem thêm sẽ là lối đọc số giấy tờ thứ tư ngoài ba hành động đã khai (BR-M07-086, BR-M07-098) — xem UI-07-07-4.
 
@@ -182,7 +182,7 @@ Cuối hàng: nút `Xem` (chính; khoá khi ô ngày đang dùng trống, Từ n
 | UI-07-07-11 | Màn đứng chung hàng tab đầu trang của module "Khai báo lưu trú" (theo UI-07-01-1, luật U21: không tiêu đề trang riêng); tập tab cuối cùng chốt ở cấp module | Mục menu riêng cho danh sách giao công an với `g-header` tiêu đề: tách một báo cáo dữ liệu cá nhân nhạy cảm (ba quyền `default: deny`) khỏi các màn thao tác hằng ngày, thêm một mục menu |
 
 ## Còn mở
-- Giao diện (Q-64): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-07-07-1…11.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-07-07-1…11.
 - OQ-M07-020 (SRS, chờ pháp chế, mục 14 hợp đồng): cơ quan công an địa phương có yêu cầu mẫu danh sách riêng (tên cột, thứ tự cột, thêm cột như nơi thường trú, lý do lưu trú, giờ đến) không. Đang dùng mười một cột của R-07-07-28 theo thứ tự đó.
 - OQ-M07-022 (SRS): trần 5.000 dòng mỗi lần Xuất Excel và In có đủ cho khách đoàn không, hay cần trần cao hơn hoặc xuất nhiều tệp. Đang dùng hằng số 5.000, vượt thì thu hẹp bộ lọc (R-07-07-31).
 - OQ-M07-023 (SRS, PC-1, PC-2): trẻ em chưa có giấy tờ và khách không mang giấy tờ có hiện trong danh sách giao công an không, và có hiện giấy tờ thay thế không. Đang vẫn hiện dòng, ô giấy tờ "Không có giấy tờ" khi khách tick và trống khi không tick (R-07-07-22).
@@ -192,4 +192,4 @@ Cuối hàng: nút `Xem` (chính; khoá khi ô ngày đang dùng trống, Từ n
 - OQ-M07-028 (SRS): phòng-đơn Check-in mà chưa gán khách không có dòng; đang không có dòng, phòng-đơn chưa có khách nhắc ở F-07-04 (R-07-07-7).
 - Lệch SRS khi đọc theo A-15: SRS lọc Trong nước, Nước ngoài bằng `Nationality.IsDomestic` (nhiều quốc tịch đặt tay được); theo A-15 chỉ quốc tịch nội tệ `IsMainCurrency` là trong nước (R-07-07-12); đã ghi ở §6 của tệp luồng.
 - Dựa vào khung nhìn của module khác: VW-03, VW-21 (MOD-06), VW-09, VW-18 (MOD-03), VW-10, VW-07, VW-01 (MOD-01, MOD-02, MOD-11) là hợp đồng của module chủ; tệp chức năng của MOD-06 đã công bố đủ ba cột cần dùng: `CheckOutTime` riêng của khách và `NoIdDocument` ở VW-21 (F-06-01, R-06-01-25), `StatusDateSystem` ở VW-03 (F-06-01, R-06-01-21).
-- Tên quyền `Declaration/GuestListIndex`, `Declaration/GuestListExport`, `Declaration/GuestListPrint`, các mã lỗi và việc phản hồi không cho đệm (R-07-07-3) là [AI đề xuất]; GĐ 6 chốt. Các điểm AI tự đặt ở bảng của MOD-07 (chỉ mục `IX_StayDeclaration_HotelId_ArrivedAt` và các CHECK) đã gom ở Q-63.
+- Tên quyền `Declaration/GuestListIndex`, `Declaration/GuestListExport`, `Declaration/GuestListPrint`, các mã lỗi và việc phản hồi không cho đệm (R-07-07-3) là [AI đề xuất]; GĐ 6 chốt. Các điểm AI tự đặt ở bảng của MOD-07 (chỉ mục `IX_StayDeclaration_HotelId_ArrivedAt` và các CHECK) đã gom ở A-81.

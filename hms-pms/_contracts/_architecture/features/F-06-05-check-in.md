@@ -4,7 +4,7 @@ name: Check-in
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §3, doc/modules/MOD-06_dat-phong-luu-tru/04_F05_check-in.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, A-09, A-10, A-18, A-19, A-55, A-59, A-62, A-67, Q-62, Q-63, Q-64, OQ-M06-056, BR-M06-012, BR-M06-018, BR-M06-019, BR-M06-061, BR-M06-062, BR-M06-063, BR-M06-064, BR-M06-065, BR-M06-066, BR-M06-067, BR-M06-068, BR-M06-163, BR-M06-181, BR-M06-187, BR-M06-188, BR-M06-193, BR-M06-196, BR-M06-230, BR-M06-231, BR-M06-232, BR-M06-234, DC-01, DC-08, DC-18, GATE-02, INV-11, INV-15, INV-27, TX-03, XF-04, EV-03, CMD-09, D88, D89, D91, D92, D93]
 tables:
@@ -29,7 +29,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, ERentalType, EHousekeepingStatus, EBindingCode, EIdentificationType, EConsentSource, ENotificationChannel, EProcessLogAction]
-open: [Q-64, OQ-M06-056]
+open: []
 ---
 
 # F-06-05 — Check-in
@@ -152,7 +152,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Sự kiện EV-03 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`. Hồ sơ khai báo lưu trú (MOD-07, `StayDeclaration`) do MOD-07 nhận EV-03 và làm mới, F-06-05 không ghi bảng đó.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ (D10): loại màn, cỡ hộp thoại, nút, thứ tự thân hộp xác nhận và thông báo lấy từ khung FE (`confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`, `form-dialog.md`); tên nút, ô tick và thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F05_check-in`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Chưa kiểm: hộp xác nhận tự dựng gồm khối cảnh báo, danh sách khách có ô tick và hai nút (hộp lõi `confirmWithNote` chỉ có một ô ghi chú, không có danh sách ô tick); ghi "chưa kiểm" cho `ct-checkbox` trong hàng bảng khách của hộp.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): loại màn, cỡ hộp thoại, nút, thứ tự thân hộp xác nhận và thông báo lấy từ khung FE (`confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`, `form-dialog.md`); tên nút, ô tick và thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F05_check-in`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Chưa kiểm: hộp xác nhận tự dựng gồm khối cảnh báo, danh sách khách có ô tick và hai nút (hộp lõi `confirmWithNote` chỉ có một ô ghi chú, không có danh sách ô tick); ghi "chưa kiểm" cho `ct-checkbox` trong hàng bảng khách của hộp.
 
 **Màn và luồng.** Chức năng không có trang riêng: bắt đầu từ mục **Khách đã CheckIn** ở menu ⋮ (biểu tượng bánh răng) của dòng phòng-đơn Booked trong bảng Danh sách phòng (M2 của F-06-01); cùng lệnh được gọi từ sơ đồ phòng của MOD-05. Bấm mục này: máy chủ chạy các kiểm Chặn trước (R-06-05-4, R-06-05-10) → nếu chặn thì M1 Thông báo chặn Check-in (`confirm` thông báo, `dialog-md`, nút `Đóng`; kèm nút `Mở khách trong phòng` khi chặn vì khách) → nếu đạt thì M2 Hộp xác nhận Check-in (`dialog-md`, hộp tự dựng theo khung `confirm`) → bấm `Tiếp tục Check-in` thành công thì đóng và nạp lại bảng. Không có màn xem riêng (D11): chức năng là một hành động có hộp xác nhận.
 
@@ -187,10 +187,10 @@ Sự kiện EV-03 phát qua outbox của lõi [chờ A-55]; chưa có bảng `Ev
 | UI-06-05-6 | Hộp xác nhận tự dựng (không dùng `confirmWithNote` vì cần danh sách khách có ô tick); cỡ `dialog-md`, bảng khách ≤ 8 cột | Mở rộng hộp lõi `confirmWithNote` thêm vùng tuỳ biến: thuộc việc lõi (R-fe.27), hỏi dev, AI không tự chạm |
 
 ## Còn mở
-- Giao diện (Q-64): chờ dev duyệt sáu điểm ở bảng trên; điểm UI-06-05-1 nêu chỗ SRS tự lệch giữa luồng bước 3 và BR-M06-193 về việc có luôn hiện hộp xác nhận hay không.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) sáu điểm ở bảng trên; điểm UI-06-05-1 nêu chỗ SRS tự lệch giữa luồng bước 3 và BR-M06-193 về việc có luôn hiện hộp xác nhận hay không.
 - **OQ-M06-056** (đang mở ở SRS): khách đã đồng ý nhận thông báo ở một kênh thì ô tick ở hộp Check-in hiện hay ẩn? Mặc định đang dùng: ô hiện khi còn ít nhất một kênh chưa đồng ý, tick thì gọi cả hai lệnh CMD-09 và kênh đã bật giữ nguyên giá trị; ô ẩn khi cả hai kênh đã đồng ý (R-06-05-24).
 - OQ-M06-079 (thuộc F-06-14 và F-06-15; chưa đóng): `StatusChangedAt` sau hoàn tác Check-out hoặc hoàn tác Huỷ hoặc NoShow ghi giờ hoàn tác hay giữ giá trị cũ; chức năng này ghi `StatusChangedAt` lúc Check-in theo mặc định "giờ đổi trạng thái gần nhất" (R-06-05-18).
 - SRS không nói Check-in có điền `Reservation.UpdatedDate`, `UpdatedUser` khi trạng thái đơn đổi hay không; đang chọn KHÔNG điền [AI đề xuất] để `ExpectedUpdatedDate` của người đang sửa đơn (F-06-04) không bị `ERR-STATE` oan; GĐ 6 chốt.
-- Nhật ký `adm.Log` của chức năng KHÔNG ghi họ tên hay số giấy tờ khách [AI đề xuất, thống nhất với Q-62 điểm 1]; SRS không nêu nội dung nhật ký của Check-in ngoài "nhật ký thao tác do core ghi kèm người thực hiện" (BR-M06-010).
+- Nhật ký `adm.Log` của chức năng KHÔNG ghi họ tên hay số giấy tờ khách [AI đề xuất, thống nhất với A-81 điểm 1]; SRS không nêu nội dung nhật ký của Check-in ngoài "nhật ký thao tác do core ghi kèm người thực hiện" (BR-M06-010).
 - EV-03 chưa có bên nhận ở PMS (MOD-07, MOD-14 nhận); phát qua outbox của lõi [chờ A-55].
 - Hộp xác nhận cần danh sách ô tick theo từng khách: hộp lõi `confirmWithNote` không đủ; hộp tự dựng cần kiểm bằng `/gen-module` (UI-06-05-6).

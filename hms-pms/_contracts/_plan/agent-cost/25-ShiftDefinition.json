@@ -1,0 +1,228 @@
+{
+ "agents": 1,
+ "turns": 264,
+ "calls": 310,
+ "written": 361192,
+ "byTool": {
+  "Bash": {
+   "bytes": 657672,
+   "n": 214
+  },
+  "Read": {
+   "bytes": 145425,
+   "n": 20
+  },
+  "Write": {
+   "bytes": 14399,
+   "n": 70
+  },
+  "Edit": {
+   "bytes": 822,
+   "n": 5
+  },
+  "SubagentHandback": {
+   "bytes": 94,
+   "n": 1
+  }
+ },
+ "bash": {
+  "cat / sed / head / tail (đọc tệp bằng shell)": {
+   "bytes": 175288,
+   "n": 40
+  },
+  "cổng kiểm của khung / công cụ": {
+   "bytes": 129110,
+   "n": 31
+  },
+  "grep / rg": {
+   "bytes": 318778,
+   "n": 99
+  },
+  "ls / find / wc": {
+   "bytes": 1425,
+   "n": 1
+  },
+  "dotnet test / build": {
+   "bytes": 23853,
+   "n": 35
+  },
+  "node test FE": {
+   "bytes": 8377,
+   "n": 6
+  },
+  "tsc / ngc": {
+   "bytes": 841,
+   "n": 2
+  }
+ },
+ "greps": {
+  "luật _bmad": {
+   "bytes": 42809,
+   "n": 8
+  },
+  "mã BE Modules": {
+   "bytes": 80948,
+   "n": 18
+  },
+  "test BE": {
+   "bytes": 29144,
+   "n": 11
+  },
+  "spec module": {
+   "bytes": 6019,
+   "n": 6
+  },
+  "khác": {
+   "bytes": 40739,
+   "n": 22
+  },
+  "kiến trúc _architecture": {
+   "bytes": 1017,
+   "n": 2
+  },
+  "LÕI BE Framework": {
+   "bytes": 30454,
+   "n": 9
+  },
+  "mã FE features": {
+   "bytes": 41102,
+   "n": 8
+  },
+  "LÕI FE platform": {
+   "bytes": 38583,
+   "n": 14
+  },
+  "test FE": {
+   "bytes": 7963,
+   "n": 1
+  }
+ },
+ "reads": {
+  "spec của CHÍNH module": {
+   "bytes": 9455,
+   "n": 6
+  },
+  "sổ bài học": {
+   "bytes": 7369,
+   "n": 1
+  },
+  "KIẾN TRÚC _architecture (tệp chức năng · DDL · quyết định)": {
+   "bytes": 7209,
+   "n": 1
+  },
+  "LUẬT _bmad": {
+   "bytes": 33565,
+   "n": 2
+  },
+  "mã BE module ANH EM": {
+   "bytes": 15479,
+   "n": 1
+  },
+  "spec module ANH EM": {
+   "bytes": 61848,
+   "n": 6
+  },
+  "mã FE module ANH EM": {
+   "bytes": 12518,
+   "n": 2
+  },
+  "khác": {
+   "bytes": 3493,
+   "n": 3
+  },
+  "test FE của chính module": {
+   "bytes": 1391,
+   "n": 2
+  }
+ },
+ "top": {
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/ShiftDefinition/prep-prompt.md": {
+   "bytes": 6357,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_plan/lessons.md": {
+   "bytes": 7369,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/ShiftDefinition/logs/gen-module.state.md": {
+   "bytes": 1604,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_architecture/_session/conventions.md": {
+   "bytes": 7209,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/prompts/analyst.prompt.md": {
+   "bytes": 20565,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/prompts/developer.prompt.md": {
+   "bytes": 13000,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/RoomBlockService.Helpers.cs": {
+   "bytes": 15479,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/RoomBlock/module.yaml": {
+   "bytes": 9336,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/screens.yaml": {
+   "bytes": 8511,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/api.yaml": {
+   "bytes": 13348,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/RoomBlock/model.yaml": {
+   "bytes": 8381,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/RoomBlock/PRD.md": {
+   "bytes": 10745,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/model.yaml": {
+   "bytes": 11527,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/ShiftDefinition/_session/decisions.md": {
+   "bytes": 628,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/room-block/form/room-block-form.component.ts": {
+   "bytes": 9109,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/room-block/room-block.component.ts": {
+   "bytes": 3409,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/ShiftDefinition/_session/context.md": {
+   "bytes": 345,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/ShiftDefinition/_session/backlog.md": {
+   "bytes": 217,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/ShiftDefinition/_session/resume.md": {
+   "bytes": 304,
+   "n": 1
+  },
+  "$S/be-full.log": {
+   "bytes": 1297,
+   "n": 2
+  },
+  "$S/mutate-be.mjs": {
+   "bytes": 2196,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/scripts/tests/shift-definition-wiring.test.mjs": {
+   "bytes": 1391,
+   "n": 2
+  }
+ }
+}

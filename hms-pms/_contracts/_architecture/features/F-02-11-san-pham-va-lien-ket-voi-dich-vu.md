@@ -164,6 +164,6 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67); sáu điểm UI-02-11-1 đến -6 ở trên.
 - Nơi lưu nhật ký đổi giá trị từng trường — **đã chốt 2026-11-21 (A-67)**: dùng `adm.Log` của lõi, mỗi trường đổi một dòng, `DepartmentId` là khách sạn; không thêm bảng, không sửa lõi.
-- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): DC-12 đếm qua danh sách tham chiếu logic, không phải khoá ngoại vật lý (R-02-11-6, R-02-11-19, A-60); nhãn bộ lọc "Ngừng sử dụng".
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, dev đã duyệt gộp theo mặc định ngày 2026-11-21 (A-81)): DC-12 đếm qua danh sách tham chiếu logic, không phải khoá ngoại vật lý (R-02-11-6, R-02-11-19, A-60); nhãn bộ lọc "Ngừng sử dụng".
 - Ghi chú, không phải câu hỏi mở của chức năng (không đưa vào `open:` theo A-65): SRS (`08_diem-mo`) còn ghi **OQ-M02-001** (`Product.Status` thêm mới) ở trạng thái mở với mặc định "thêm cột `Status` bit, mặc định true" — `sql-table/Product.sql` đã có cột này và tệp theo đúng mặc định đó; **OQ-M02-022** (thứ tự sắp xếp mặc định) cũng còn mở, tệp dùng `Code` tăng dần.
 - SRS chưa nói rõ khi sửa sản phẩm mà một dịch vụ đã liên kết từ trước nay Ngừng sử dụng: tệp theo chữ BR-M02-073 (mọi dịch vụ trong danh sách phải đang Sử dụng nên lần Lưu kế tiếp bị từ chối cho tới khi bỏ liên kết đó) [AI đề xuất].

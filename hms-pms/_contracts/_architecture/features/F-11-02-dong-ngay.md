@@ -4,7 +4,7 @@ name: Đóng ngày
 module: NightAudit
 module_no: 11
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.4 §3 K23, doc/modules/MOD-11_dong-ngay/04_F02_dong-ngay.md, doc/modules/MOD-11_dong-ngay/01_quy-tac-chung.md, doc/modules/MOD-11_dong-ngay/05_du-lieu.md, doc/modules/MOD-11_dong-ngay/06_tich-hop.md, doc/modules/MOD-11_dong-ngay/07_nghiem-thu_F02.md, A-09, A-10, A-25, A-26, A-27, A-55, A-59, A-60, A-63, A-67, A-68, Q-60, Q-61, DC-08, GATE-05, TX-08, EV-10, EV-23, OQ-M11-018, OQ-M11-022, OQ-M11-027, OQ-M11-030, OQ-M11-032]
 tables:
@@ -18,7 +18,7 @@ tables:
   - sql-table/RoomBlock.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [ENightAuditAction, EProcessLogAction]
-open: [OQ-M11-018, OQ-M11-022, OQ-M11-027, OQ-M11-030, OQ-M11-032, Q-61]
+open: []
 ---
 
 # F-11-02 — Đóng ngày
@@ -170,7 +170,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 Bảng của các module khác đã có ở `sql-table/` (A-70, A-72, A-74) nhưng không khai thêm ở `tables:` vì MOD-11 KHÔNG đọc trực tiếp (chỉ chạy kiểm do module sở hữu dữ liệu đăng ký): đơn đặt phòng, phòng-đơn, `RoomMoveHistory` (MOD-06, NA-02, NA-03, NA-04, NA-25, NA-26; F-06-07); giao dịch, sổ cái, phiếu thu, giá chốt (MOD-08, NA-06, NA-07, NA-15 đến NA-24, NA-34; F-08-09) và bốn số niêm phong; hồ sơ khai báo lưu trú (MOD-07, NA-05, NA-31; F-07-04); trạng thái buồng phòng và khoá phòng quá hạn (MOD-05, NA-35; F-05-02; MOD-05 không có bảng riêng); ca làm việc (MOD-10, NA-08, NA-11 đến NA-14; bảng `Shift*`, `ShiftDayCut`; F-10-07); kho (MOD-12, NA-21 phần kho, NA-27 đến NA-29; F-12-05); hoá đơn điện tử (MOD-09, NA-30; F-09-06); đơn kênh (MOD-16, NA-36) [giai đoạn 2]. Sự kiện EV-10 và EV-23 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS; hàm đếm DC-18 của NA-33 cũng chờ A-55. Bản lưu tạm của lượt xem trước KHÔNG là bảng nghiệp vụ (chỗ lưu dùng chung các máy chủ ứng dụng).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `confirm.md`, `form-dialog.md`, `ux-global.md`); ô, cột, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F02_dong-ngay`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn Đóng ngày; SRS ghi mọi nút và nội dung hộp xác nhận là đề xuất của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "màn kết quả kiểm trước khi thực hiện": M1 mượn khuôn `analytics-dashboard` (dải trạng thái, hàng ô số, bảng chỉ xem có phân trang), chưa kiểm template nào khớp hoàn toàn (D4); M2 là hộp tự dựng theo `fe-patterns` §B18 vì cần số ô lý do thay đổi theo kết quả kiểm.
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `confirm.md`, `form-dialog.md`, `ux-global.md`); ô, cột, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F02_dong-ngay`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn Đóng ngày; SRS ghi mọi nút và nội dung hộp xác nhận là đề xuất của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "màn kết quả kiểm trước khi thực hiện": M1 mượn khuôn `analytics-dashboard` (dải trạng thái, hàng ô số, bảng chỉ xem có phân trang), chưa kiểm template nào khớp hoàn toàn (D4); M2 là hộp tự dựng theo `fe-patterns` §B18 vì cần số ô lý do thay đổi theo kết quả kiểm.
 
 **Màn và luồng.** M1 Màn Đóng ngày (trang, `analytics-dashboard` mượn khuôn, tự chạy xem trước khi mở) → bấm **Đóng ngày** (chỉ khi không còn vướng Chặn) → M2 Hộp xác nhận đóng ngày (hộp tự dựng trên `BaseDialogModuleComponent`, `dialog-xl`) → Xác nhận thành công thì đóng hộp, hiện toast, M1 tải lại với ngày mới; thất bại thì M3 (thông báo lỗi trong hộp hoặc đóng hộp tuỳ mã). Lối phụ trên M1: liên kết sang màn tính tiền phòng của MOD-08 (dòng `THIEU_TIEN_PHONG`), liên kết mở chỗ sửa của module sở hữu dữ liệu, liên kết Xem đầy đủ của từng kiểm. Không có màn xem riêng: M1 đã là màn xem (D11).
 
@@ -221,13 +221,13 @@ Hai thẻ `g-card--titled` xếp dọc, trang cuộn tự nhiên:
 | UI-11-02-9 | Nhãn nút `Hủy` theo chữ SRS MOD-11 và hộp lõi viết cứng "Hủy"; các tệp khác của dự án có chỗ viết "Huỷ" | Thống nhất "Huỷ" toàn dự án: đổi chữ ở SRS khi sinh mã; hộp lõi không tham số hoá nhãn |
 
 ## Còn mở
-- Đã sửa theo soát chéo (Q-73): mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1). Nhãn phần con của NA-08 ở đây ((a) Chặn, (b) Cảnh báo, R-11-02-12) giữ nguyên; F-10-07 gọi NA-08 theo điều kiện (quá `MaxShiftHours` giờ, CF-24 tắt, CF-24 bật), không theo chữ cái.
-- Giao diện: chờ dev duyệt (Q-61); chưa có nhãn `[dev duyệt …]`.
+- Đã sửa theo soát chéo: mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1). Nhãn phần con của NA-08 ở đây ((a) Chặn, (b) Cảnh báo, R-11-02-12) giữ nguyên; F-10-07 gọi NA-08 theo điều kiện (quá `MaxShiftHours` giờ, CF-24 tắt, CF-24 bật), không theo chữ cái.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M11-018 (SRS) — `HighWarningCount` không là cột của `NightAuditLog`: đang theo hợp đồng, tính ra từ các phần mức `H` của `CheckSummary` và mang trong EV-10 (R-11-02-42, R-11-02-45); nếu dev muốn lưu cột thì thêm bằng script migration và đổi `NightAuditLog.sql`.
 - OQ-M11-022 (SRS) — bản lưu tạm kết quả xem trước giữ 60 phút kể từ lần đọc cuối, ở chỗ dùng chung mọi máy chủ ứng dụng (R-11-02-7); chỗ lưu cụ thể (bộ nhớ đệm phân tán hay bảng tạm) chốt ở GĐ 6; lượt Rà soát đang chạy thuộc F-11-06.
 - OQ-M11-027 (SRS) — nhật ký của lõi ghi trong cùng TX-08, lõi từ chối thì rollback và EV-23 `GHI_LOI`: chờ lõi xác nhận (CO-7); theo A-67 nhật ký đổi giá trị ghi vào `adm.Log`, một dòng mỗi trường đổi; cách ghi lý do từng mã kiểm vào `adm.Log` (một dòng mỗi mã kiểm cùng `ObjectId`) là [AI đề xuất].
 - OQ-M11-030 (SRS) — độ dài tối đa của `RequestId` hợp đồng chưa nêu: SRS không giới hạn, nhưng `CommandRequest.RequestId` ở `sql-table/` là `varchar(64)` (đủ GUID); nếu hợp đồng đặt độ dài khác thì sửa bảng nền tảng bằng script migration.
 - OQ-M11-032 (SRS) — NA-03 `KHACH_CHUA_DEN` là Chặn từ hợp đồng 0.4.46: mặc định giữ Chặn, không nút bỏ qua (R-11-02-22); khách sạn nhiều đơn chưa đến mỗi tối mất thêm một bước NoShow.
-- Ngoài `open:` nhưng ghi để theo dõi: OQ-M11-006 (cột người thực hiện là `UserId`, lệch A-59, Q-60 điểm 15; F-11-02 ghi `UserId` của người bấm Xác nhận); OQ-M11-024 (thông điệp NA-27 của MOD-12, MOD-11 hiển thị nguyên văn); OQ-M11-031 (CF-30 mặc định 0, thuộc F-11-03; ở đây chỉ dùng cho dòng nhắc ở hộp xác nhận, UI-11-02-7).
+- Ngoài `open:` nhưng ghi để theo dõi: OQ-M11-006 (cột người thực hiện là `UserId`, lệch A-59, A-81 điểm 15; F-11-02 ghi `UserId` của người bấm Xác nhận); OQ-M11-024 (thông điệp NA-27 của MOD-12, MOD-11 hiển thị nguyên văn); OQ-M11-031 (CF-30 mặc định 0, thuộc F-11-03; ở đây chỉ dùng cho dòng nhắc ở hộp xác nhận, UI-11-02-7).
 - Phần Đóng ngày hoàn thiện ở đợt 4 (SRS `00_danh-sach-module`): tới khi MOD-06, MOD-07, MOD-08, MOD-10, MOD-12 (và MOD-05, MOD-09) đăng ký đủ kiểm, NA-32 chặn đóng ngày theo thiết kế; dòng nhắc "Khách sạn này không cho mở lại ngày" là bổ sung của AI (UI-11-02-7), SRS không có.
-- SRS ghi tác nhân Đóng ngày là "nhân viên ca đêm (lễ tân hoặc thu ngân)"; tệp luồng chốt Lễ tân ca đêm (A-25). `NightAuditAvailability` không có `HotelId` (Q-60 điểm 11): lọc theo khách sạn qua dòng Close mang `NightAuditLogId`.
+- SRS ghi tác nhân Đóng ngày là "nhân viên ca đêm (lễ tân hoặc thu ngân)"; tệp luồng chốt Lễ tân ca đêm (A-25). `NightAuditAvailability` không có `HotelId` (A-81 điểm 11): lọc theo khách sạn qua dòng Close mang `NightAuditLogId`.

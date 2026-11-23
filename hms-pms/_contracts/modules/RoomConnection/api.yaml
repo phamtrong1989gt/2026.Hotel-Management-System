@@ -1,0 +1,56 @@
+# API CONTRACT — RoomConnection (Phòng thông nhau) — MOD-02 · F-02-07 (Quản lý khách sạn); 4 endpoint; mỗi action ĐÚNG MỘT quyền (R67 / R73)
+baseRoute: api/main/RoomConnection
+
+root:
+  - action: GetByRoom
+    method: GET
+    route: GetByRoom
+    permission: Index
+    query: "RoomConnectionListCommand"        # RoomId (bắt buộc)
+    response: List<RoomConnectionDTO>
+    note: "Các phòng đang thông nhau với phòng đang mở — đọc CẢ HAI chiều của cặp (R-02-07-9); mỗi dòng: mã, khu vực, tầng, loại phòng, trạng thái của phòng kia (R-02-07 «Xem danh sách»). Không ô tìm, không lọc Trạng thái. Phòng khách sạn khác ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại». Khối nhỏ, KHÔNG phân trang [AI-PROPOSED: một phòng ít khi quá vài cặp]."
+
+  - action: SearchRooms
+    method: GET
+    route: SearchRooms
+    permission: Index
+    query: "RoomConnectionLookupCommand"      # RoomId (bắt buộc) · Key (mã) · PageIndex · PageSize
+    response: List<RoomConnectionRoomOptionDTO>
+    note: "Ô chọn phòng của hộp Thêm (M6): CHỈ phòng đang Sử dụng, cùng khách sạn, khác phòng đang mở, chưa thông nhau với nó; tìm theo mã; PHÂN TRANG + đếm ở máy chủ (mặc định 50, tối đa 100 — R-02-07-11, DC-14); sắp Order rồi Code. DisplayName = «Mã - Tầng - Loại phòng»."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateRoomConnectionCommand         # RoomId · ConnectedRoomId (int? + [Required])
+    response: RoomConnectionDTO
+    note: "Thứ tự kiểm: bắt buộc → nối chính nó ⇒ SELF_CONNECT «Một phòng không thể thông nhau với chính nó» (R-02-07-3) → CẢ HAI phòng cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-07-4) → phòng ĐƯỢC CHỌN đang Sử dụng ⇒ ROOM_INACTIVE «Chỉ chọn được phòng đang sử dụng» (R-02-07-5) → cặp đã có theo cả hai chiều ⇒ DUPLICATE «Hai phòng này đã thông nhau» (R-02-07-1). Ghi MỘT dòng, RoomId nhỏ trước; nhật ký theo phòng đang mở cùng giao dịch; KHÔNG sự kiện."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{roomId}/{otherRoomId}
+    permission: Delete
+    params: [roomId: int, otherRoomId: int]
+    response: RoomConnectionDTO
+    note: "Gỡ một cặp (R-02-07-7): xoá thật dòng nối, không đếm tham chiếu, đơn đã xếp phòng không đổi; hai Id theo thứ tự bất kỳ; cặp / phòng không còn ⇒ «Dữ liệu không tồn tại»; phòng khách sạn khác ⇒ 403. Hộp xác nhận gỡ (M7) là bước giao diện."
+
+commandVariants:
+  RoomConnectionListCommand:
+    purpose: "Phòng đang mở (query string)"
+    fields: [RoomId]
+  RoomConnectionLookupCommand:
+    purpose: "Ô chọn phòng của hộp Thêm: phòng đang mở + từ khoá mã + trang"
+    fields: [RoomId, Key]
+
+commands:
+  CreateRoomConnectionCommand:
+    fields: [RoomId, ConnectedRoomId]
+    reason: "Hai Id là int? + [Required] (không âm thầm 0); máy chủ tự sắp thứ tự cặp (R-02-07-1)."
+
+dtoVariants:
+  RoomConnectionDTO:
+    purpose: "Một phòng thông nhau của phòng đang mở: RoomId (phòng đang mở) · OtherRoomId · Code · ZoneName · FloorName · RoomTypeName · OtherStatus"
+    fields: [RoomId, OtherRoomId, Code, ZoneName, FloorName, RoomTypeName, OtherStatus]
+  RoomConnectionRoomOptionDTO:
+    purpose: "Một phòng của ô chọn: Id · Code · FloorName · RoomTypeName · DisplayName"
+    fields: [Id, Code, FloorName, RoomTypeName, DisplayName]

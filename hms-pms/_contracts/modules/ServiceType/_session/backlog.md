@@ -1,0 +1,13 @@
+# Backlog — ServiceType
+
+Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
+
+- [ ] Ô chọn loại dịch vụ cho module Dịch vụ (#15): API CÓ PHẠM VI (`MinServiceTypeDTO` đã có + ánh xạ; lọc `Status = true` khi tạo mới, trả cả Ngừng sử dụng khi tra lịch sử — R-02-09-15) — làm cùng #15 · VIBE · BE/FE.
+- [ ] #15 Service chuyển `IHotelScoped` ⇒ `ServiceRepository.CountByServiceTypeAsync` (đang `_context.Set<Service>()`) phải viết lại bằng `ScopedQueryAsync`; gate `HotelScopeArchitectureTests` sẽ đỏ nếu quên (hàm hiện đếm theo Id loại, không lọc khách sạn — vẫn đúng vì Id duy nhất toàn bảng) · VIBE · BE.
+- [ ] Khung phải «Dịch vụ của loại đang chọn» (F-02-10) ghép vào màn `service-type` khi #15 có · VIBE · FE.
+- [ ] Tab 2 «Mã giao dịch - Dịch vụ» của hộp khách sạn (phần 2 của Hotel #7) · SPEC/VIBE · FE.
+- [ ] Danh sách tham chiếu logic DC-12 (QP-5): khi module khác (Transaction MOD-08…) thêm cột `ServiceTypeId`, thêm MỘT khối ở `CountReferenceItemsAsync` / `GetUsageAsync` · VIBE · BE.
+- [x] `ExcelImportService.Convert` gọi `Enum.IsDefined(Type, int)` ném với enum nền `byte` (số 0/1 của cột enum bị báo «giá trị không hợp lệ») — đề xuất cho LÕI: dùng `Enum.IsDefined(t, Enum.ToObject(t, n))` hoặc so theo `Convert.ToInt64`; tới lúc đó mỗi cột enum `byte` tự khai `Resolver` · LÕI · BE.
+- [ ] **FE: dùng tính năng lõi Platform 2.33.0** — VIBE — FE: bỏ khối `<p g-field__note--warn>` tay, `titleParams` cho M4, token `INLINE_FORBIDDEN_CODES`; chuyển helper `ListStandard` / `ChangeLogText` (BE); sau khi lõi sửa nhập enum byte: bỏ nhánh số của `ResolveEnum`.
+- [ ] **UI/UX M2 (nợ):** `/ui-design ServiceType --tra-no` — màn phức tạp (ô phụ thuộc), xem `ui-debt.md`; tiêu đề nhóm `h3` thiếu `g-cluster` (+ icon) như mẫu Hotel.
+- Đóng 2026-11-22: mục FE đã sinh; mục LÕI `ExcelImportService.Convert` (enum nền `byte` + ô số) đã sửa ở lõi (`_pending/_done`) — nhánh số của `Resolver` riêng của module còn lại là nợ nhỏ, bỏ khi dev chạy `/vibe`.

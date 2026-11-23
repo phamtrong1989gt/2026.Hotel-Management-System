@@ -1,0 +1,93 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Service module                               (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Service (root, IAggregateRoot, IHotelScoped)            — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) ServiceType@Main · Warehouse@Main · TaxAndServiceCharge@Main — IHotelScoped, chỉ ĐỌC / kiểm cùng khách sạn
+## (đọc) Unit@Main (dùng chung, categoryData.Units) · Hotel@Main (Default*, không phạm vi)
+## (đọc) HotelServiceBinding@Main — chặn ngừng / xoá / đổi BillType / IsNET khi đang gán (module HotelServiceBinding sở hữu)
+## (đọc / ghi hẹp) ProductsService@Main — đếm (khoá BillType, nhãn «Chưa gắn sản phẩm») + xoá cùng dịch vụ
+## (đọc) Transaction@Main · PartnerReceipt@Main — chỉ ĐẾM Service ServiceId (DC-12); TimeSystem@Main — ngày hệ thống cho nhãn hiệu lực
+##
+## Atomic API scopes:
+##   Create        → INSERT Service (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò
+##   Edit          → UPDATE (thuộc tính thường; KHÔNG Price/TaxRate/ServiceCharge/IsNET/ServiceTypeId) + nhật ký MỘT dòng mỗi trường đổi
+##   ChangePricing → UPDATE Price/TaxRate/ServiceCharge/IsNET (quyền riêng ChangePricing) + nhật ký MỘT dòng mỗi trường
+##   Delete        → REJECT khi đang gán cấu hình / còn Transaction, PartnerReceipt tham chiếu; ngược lại DELETE thật + xoá ProductsService của dịch vụ
+##   Batch*        → từng dòng độc lập; SetTaxRate / SetServiceCharge nhập MỘT giá trị cho cả lô
+##   Import        → INSERT từng dòng hợp lệ qua Create (cùng guard, cùng phạm vi khách sạn)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Service (Dịch vụ)
+## Nguồn: PRD.md v1 · F-02-10-dich-vu (R-02-10-1…41, BR-M02-xxx) · prep-prompt.md (dev chốt 2026-11-22) · _plan/prompts/15-Service.md · A-83/A-84/A-85/A-87/A-88
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Service` ⇒ KHÔNG khai `rootEntity` (R9).
+
+module:
+  name: Service                          # = thư mục spec = controller = screens.yaml module (C34); quyền Service/Index|Detail|Edit|Delete|Export|ChangePricing
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main
+  dataContext: B                          # Operational — THEO KHÁCH SẠN
+  dbSchema: dbo
+  dbTable: Service
+  description: "Danh mục dịch vụ CỤ THỂ của MỘT khách sạn: Revenue (giá niêm yết, thuế suất, phí dịch vụ, cờ hành vi) và Payment (phương thức thanh toán). Mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-02-10-1). Ô hiện theo Nature của loại cha (R-02-10-7); đổi giá / thuế / phí là hành động nhạy cảm riêng (ChangePricing, R-02-10-15…17); IsCash và BillType là thuộc tính khoá (R-02-10-20/26); ngừng / xoá chặn khi đang gán cấu hình (R-02-10-36) và xoá chặn khi còn tham chiếu (R-02-10-37); có Xuất / Nhập Excel và thao tác hàng loạt kể cả đổi thuế / phí."
+
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# ServiceType · Unit · Warehouse · Hotel · TaxAndServiceCharge · HotelServiceBinding: model + repository ĐÃ CÓ (dùng nguyên; HotelServiceBinding do module HotelServiceBinding sinh cùng lượt).
+# ProductsService · TimeSystem · Transaction · PartnerReceipt: CHƯA có ⇒ /developer TỰ TẠO model + EF + repository từ _architecture/sql-table/*.sql (luật B1–B2); KHÔNG controller / dịch vụ / DTO; không sửa DDL.
+relatedTables:
+  - { entity: ServiceType,          modulePrefix: App, moduleName: Main, repo: IServiceTypeRepository }
+  - { entity: Unit,                 modulePrefix: App, moduleName: Main, repo: IUnitRepository }
+  - { entity: Warehouse,            modulePrefix: App, moduleName: Main, repo: IWarehouseRepository }
+  - { entity: Hotel,                modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+  - { entity: TaxAndServiceCharge,  modulePrefix: App, moduleName: Main, repo: ITaxAndServiceChargeRepository }
+  - { entity: HotelServiceBinding,  modulePrefix: App, moduleName: Main, repo: IHotelServiceBindingRepository }
+  - { entity: ProductsService,      modulePrefix: App, moduleName: Main, repo: IProductsServiceRepository }
+  - { entity: Transaction,          modulePrefix: App, moduleName: Main, repo: ITransactionRepository }
+  - { entity: PartnerReceipt,       modulePrefix: App, moduleName: Main, repo: IPartnerReceiptRepository }
+  - { entity: TimeSystem,           modulePrefix: App, moduleName: Main, repo: ITimeSystemRepository }
+
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã dịch vụ"
+    - field: Name
+      label: "Tên dịch vụ"
+
+# enum EBillType → BillTypes (nhãn «Mặc định» · «Theo từng sản phẩm»); EServiceTypeNature / EServiceTypePaymentKind đã vào categoryData ở module ServiceType.
+# sqlCache: RỖNG — entity THEO KHÁCH SẠN (A-84 mục 4).
+categoryData:
+  enums:
+    - key: BillTypes
+      enumType: EBillType
+      idType: byte
+  sqlCache: []
+
+notes:
+  root: |
+    Service là root DUY NHẤT của module (sở hữu). `Service` đã tồn tại ở PMS là mô hình chỉ đọc của module MeasureUnit / ServiceType / Warehouse — module này CHUYỂN nó sang IHotelScoped + HotelScopedRepository
+    (A-84 mục 6b) và thêm hàm vào IServiceRepository (không đổi hàm cũ). Hệ quả đã biết: MeasureUnit đếm `Service.UnitId` chỉ thấy khách sạn đang chọn (nợ: cần hàm đếm liên khách sạn tường minh) — ghi backlog module.
+  hotelScope: |
+    HotelId = khách sạn của vai trò (IHotelContext); hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403; khoá ngoại ServiceTypeId / WarehouseId kiểm bằng RequireSameHotelAsync (A-84 mục 2).
+    Đơn vị tính (`Unit`, dùng chung) KHÔNG có HotelId nên chỉ kiểm tồn tại + đang Sử dụng. Đơn vị chưa gán khách sạn ⇒ fail-closed (HotelContextRequiredException).
+  pricing: |
+    ChangePricing (quyền riêng): đổi Price / TaxRate / ServiceCharge / IsNET của dịch vụ Revenue; một dòng adm.Log mỗi trường đổi; không đổi gì ⇒ không ghi. IsNET → false bị chặn khi dịch vụ đang gán CANCEL_FEE / COMPENSATION (R-02-10-18).
+    Đổi hàng loạt (BatchSetTaxRate / BatchSetServiceCharge, quyền ChangePricing): MỘT giá trị 0–100 (≤ 2 chữ số thập phân) cho mọi dòng chọn; dòng Payment bỏ qua (PAYMENT_SERVICE); nhật ký lô = MỘT dòng tổng kết.
+  referenceCount: |
+    CountReferences/{id}: [{ bảng, tổng, ActiveCount }] cho Transaction + PartnerReceipt (DC-12) và HotelServiceBinding (dòng gán, kèm BindingCode); ActiveCount = số tham chiếu CHẶN ngừng sử dụng (chỉ dòng gán). ProductsService KHÔNG tính (R-02-10-37).
+    Delete / Edit / BatchDelete tự đếm lại trong giao dịch ghi.
+  import: |
+    Nhập Excel qua CatalogImportBase<CreateServiceCommand> (ServiceImportService, keyed "Service", quyền Edit): cột Mã · Tên · Mã loại dịch vụ · Mã đơn vị · Giá · Thuế · Phí · Giá đã gồm thuế phí · Trạng thái;
+    mỗi dòng ghi qua Create (cùng guard, HotelId từ vai trò; dryRun kiểm trùng Mã / Tên trong khách sạn).
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-10-17/21/22/39, A-67), DepartmentId = khách sạn.

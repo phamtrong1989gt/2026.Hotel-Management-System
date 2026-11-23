@@ -4,7 +4,7 @@ name: Số dư và kiểm tra điều kiện của Folio
 module: FolioLedger
 module_no: 8
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.2 §4, doc/modules/MOD-08_giao-dich-folio/04_F09_so-du-va-kiem-tra-dieu-kien-cua-folio.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F09.md, doc/modules/MOD-08_giao-dich-folio/08_diem-mo.md, A-09, A-10, A-22, A-24, A-55, A-59, A-60, A-67, A-70, Q-63, OQ-M08-019, DC-01, DC-14, DC-15, DC-16, DC-17, GATE-02, GATE-03, GATE-04, GATE-05, GATE-06, GATE-10, GATE-12, VW-01, VW-03, VW-06, VW-07, VW-22, XF-10, XF-11, XF-13, XF-28, XF-33, INV-02, INV-17, INV-29, CF-07, CF-12, CF-31, CF-46, NA-06, NA-07, NA-15, NA-16, NA-17, NA-18, NA-19, NA-20, NA-21, NA-22, NA-23, NA-24, NA-34, D33, D49, D91]
 tables:
@@ -25,7 +25,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [EServiceNature, EPaymentKind, EBindingCode, EReferentType, EPostMode, ERentalType, EReservationRoomStatus, EPartnerReceiptKind]
-open: [Q-64, OQ-M08-019]
+open: []
 ---
 
 # F-08-09 — Số dư và kiểm tra điều kiện của Folio
@@ -197,7 +197,7 @@ Chức năng chỉ đọc: không INSERT, UPDATE, DELETE bảng nào.
 Bảng ca làm việc `Shift` (MOD-10, NA-18 đối chiếu `ShiftId`) đã có ở `sql-table/` (A-72) và đã khai ở `tables:`; bảng hoá đơn (MOD-09, chủ cổng GATE-10) đã có ở `sql-table/` (A-74) nhưng không khai vì chức năng không đọc trực tiếp (GATE-10 của MOD-09 ở F-09-01). Chức năng không phát và không nhận sự kiện nên không cần outbox [chờ A-55]. Bốn số niêm phong không phải cột (A-70): tính từ `DateSystem`, `Nature`, `IsCash`, `Total`.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại khối, bảng nhỏ, trạng thái nạp và lỗi lấy từ khung FE (`blockKinds` `detail`, `readonly-table` trong `fe-ui-catalog.yaml`; thẻ `g-card--titled`, `g-skeleton`, `g-error-state`, `g-note` của `ux/kinds/settings-page.md`, `list.md`, `ops-config-page.md`); nội dung khối lấy từ SRS (`04_F09`, BR-M08-108, AC-M08-117). **SRS không có mockup**: chỉ nêu "khung Điều kiện trả phòng trên thẻ Folio", chỉ đọc, và đề xuất này còn mở (OQ-M08-019), nên bố cục là thiết kế mới của AI (D10). Phần lớn chức năng là BE (khung nhìn và kiểm trong cổng của module khác): vướng của các cổng khác hiện ở màn của chủ cổng (F-06-05, F-06-07, F-06-08, F-06-15 của MOD-06; F-11-02, F-11-03, F-11-05 của MOD-11), KHÔNG có màn của chức năng này. Không có màn xem riêng (D11).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại khối, bảng nhỏ, trạng thái nạp và lỗi lấy từ khung FE (`blockKinds` `detail`, `readonly-table` trong `fe-ui-catalog.yaml`; thẻ `g-card--titled`, `g-skeleton`, `g-error-state`, `g-note` của `ux/kinds/settings-page.md`, `list.md`, `ops-config-page.md`); nội dung khối lấy từ SRS (`04_F09`, BR-M08-108, AC-M08-117). **SRS không có mockup**: chỉ nêu "khung Điều kiện trả phòng trên thẻ Folio", chỉ đọc, và đề xuất này còn mở (OQ-M08-019), nên bố cục là thiết kế mới của AI (D10). Phần lớn chức năng là BE (khung nhìn và kiểm trong cổng của module khác): vướng của các cổng khác hiện ở màn của chủ cổng (F-06-05, F-06-07, F-06-08, F-06-15 của MOD-06; F-11-02, F-11-03, F-11-05 của MOD-11), KHÔNG có màn của chức năng này. Không có màn xem riêng (D11).
 
 **Màn và luồng.** M1 Khung "Điều kiện trả phòng" là MỘT khối chỉ đọc nằm trong thẻ Folio của màn Folio của đơn (F-08-01; vị trí chính xác do F-08-01 chốt), hiện khi Folio phòng của phòng-đơn Booked hoặc Checkin được mở. Không có hộp thoại, không có nút ghi. Từ dòng vướng có lối mở chồng sang hộp ghi thanh toán, hoàn tiền (F-08-03) hoặc màn tính tiền phòng (F-08-06); đóng hộp đó thì khối tự tải lại.
 
@@ -239,7 +239,7 @@ Mảng màu chỉ ở pill tổng, nhãn mức và pill số dư; không tô n�
 | UI-08-09-7 | Phòng-đơn đã Checkout, Cancel, NoShow và sổ quỹ chung: ẩn khối (đúng SRS "chỉ hiện với Folio phòng … thuộc nhóm giữ chỗ hoặc đang ở") | Hiện số dư từng bill ở chế độ chỉ xem cho cả Folio đã đóng sổ (không có vướng để xử lý, trùng thông tin với bảng giao dịch của F-08-01) |
 
 ## Còn mở
-- Giao diện (Q-64): đề xuất ở mục Giao diện chờ dev duyệt, gồm bảy điểm UI-08-09-1…7; mặc định đang dùng là cột "Đề xuất mặc định". Q-63 (điểm AI tự đặt ở bảng MOD-08, trong đó DDL không đặt CHECK dấu theo DC-09 nên NA-16 là kiểm duy nhất của dấu) đang chờ dev xem.
+- Giao diện: đề xuất ở mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm bảy điểm UI-08-09-1…7; mặc định đang dùng là cột "Đề xuất mặc định". A-81 (điểm AI tự đặt ở bảng MOD-08, trong đó DDL không đặt CHECK dấu theo DC-09 nên NA-16 là kiểm duy nhất của dấu) đang chờ dev xem.
 - OQ-M08-019 (SRS còn mở): có thêm khung xem trước "Điều kiện trả phòng" trên thẻ Folio không. Mặc định đang dùng: CÓ, chỉ đọc, kết quả tham khảo (R-08-09-67); nếu dev bác thì bỏ khối M1, phần còn lại của chức năng (VW-06, VW-22, kiểm của cổng) không đổi.
 - SRS lệch nhẹ ở BR-M08-108: bảng Hành động nói "nếu Check-out hoặc huỷ ngay bây giờ" còn quy tắc chỉ dẫn các kiểm của Check-out (BR-M08-103). Đang theo [AI đề xuất] ở R-08-09-68 (Booked chạy kiểm huỷ); dev xác nhận cùng OQ-M08-019.
 - [AI đề xuất] R-08-09-15: SRS nói "giá chốt của đêm" đọc từ `ReservationRoomPrice` nhưng không nói lọc `IsEffective`; bảng `ReservationRoomPrice` có cột `IsEffective` (đêm bị cắt không còn hiệu lực) nên đang chỉ đọc dòng hiệu lực.
@@ -247,4 +247,4 @@ Mảng màu chỉ ở pill tổng, nhãn mức và pill số dư; không tô n�
 - Tác nhân SRS khác tệp luồng (SRS: Hệ thống, Lễ tân, Thu ngân; §4 tệp luồng: Thu ngân) — theo tệp luồng, chưa lệch hành vi vì luồng phẳng (D12).
 - Phần Check-out, huỷ, Đóng ngày, Mở lại ngày của kiểm chỉ đầy đủ khi MOD-06, MOD-11 đã đăng ký cổng (đợt 3); kiểm GATE-10 do MOD-09 làm chủ (F-09-01, bảng đã có ở `sql-table/`, A-74); NA-18 đối chiếu ca với MOD-10 (bảng `Shift` đã có ở `sql-table/`, A-72).
 - Tên quyền `Folio/CheckoutCondition`, tên các mã lỗi kỹ thuật `LIST_EMPTY`, `LIST_TOO_LONG`, `HOTEL_MISMATCH` là [AI đề xuất]; chốt ở GĐ 6.
-- Đã sửa theo soát chéo (Q-73): lý do của NA-20 là 10 đến 500 ký tự do MOD-11 thu (C5), lệch BR-M08-164 (1 đến 500) [AI đề xuất].
+- Đã sửa theo soát chéo: lý do của NA-20 là 10 đến 500 ký tự do MOD-11 thu (C5), lệch BR-M08-164 (1 đến 500) [AI đề xuất].

@@ -147,4 +147,4 @@ Các bảng của module khác tham chiếu tới `RoomType` đã có ở `sql-t
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
 - OQ-M02-022 (SRS, thứ tự sắp xếp mặc định) còn mở nhưng không làm đổi `trang_thai` theo A-65; đang dùng `Order` tăng dần rồi `Code`.
-- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): DC-12 đếm thêm `NightAuditAvailability.RoomTypeId`, `RoomMoveHistory.FromRoomTypeId` và `ToRoomTypeId` (R-02-04-12, R-02-04-13, R-02-04-20); khai các bảng đó ở `tables:`; nhãn bộ lọc "Ngừng sử dụng".
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, dev đã duyệt gộp theo mặc định ngày 2026-11-21 (A-81)): DC-12 đếm thêm `NightAuditAvailability.RoomTypeId`, `RoomMoveHistory.FromRoomTypeId` và `ToRoomTypeId` (R-02-04-12, R-02-04-13, R-02-04-20); khai các bảng đó ở `tables:`; nhãn bộ lọc "Ngừng sử dụng".

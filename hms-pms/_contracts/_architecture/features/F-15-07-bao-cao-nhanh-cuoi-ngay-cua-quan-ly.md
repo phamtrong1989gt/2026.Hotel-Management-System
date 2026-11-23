@@ -4,7 +4,7 @@ name: Báo cáo nhanh cuối ngày của quản lý (Daily Flash)
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F07_bao-cao-nhanh-cuoi-ngay-cua-quan-ly.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/06_tich-hop.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F07.md, A-09, A-10, A-54, A-67, A-74, Q-70, BR-M15-001, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-016, BR-M15-059, BR-M15-060, BR-M15-061, BR-M15-062, BR-M15-063, BR-M15-064, BR-M15-065, OQ-M15-021, OQ-M15-033, OQ-M15-053, OQ-M15-055, OQ-M15-056]
 tables:
@@ -21,7 +21,7 @@ tables:
   - sql-table/ServiceType.sql | chi-doc
   - sql-table/HotelServiceBinding.sql | chi-doc
 enums: [EReservationRoomStatus, ERentalType, ENightAuditAction, EServiceNature, EBindingCode]
-open: [Q-70, OQ-M15-021, OQ-M15-033, OQ-M15-053, OQ-M15-055, OQ-M15-056]
+open: []
 ---
 
 # F-15-07 — Báo cáo nhanh cuối ngày của quản lý (Daily Flash)
@@ -128,7 +128,7 @@ Chức năng không ghi bảng PMS nào. Mọi truy vấn kèm `HotelId`.
 Chức năng KHÔNG đọc `Reservation` (SRS nêu VW-04 ở phần nguồn nhưng không quy tắc nào dùng), `Customer`, `Partner`, `Zone`, `RoomType`.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ, dải trạng thái, ô số và nút lấy từ khung FE (`analytics-dashboard` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md` mục Khung chuẩn và Hành vi, `ux/ux-global.md`); ô, khối và thông điệp lấy từ bảng Hành động, Trường dữ liệu, quy tắc BR-M15-059 đến BR-M15-065 của SRS (`04_F07_bao-cao-nhanh-cuoi-ngay-cua-quan-ly`) và AC-M15-061 đến AC-M15-067, 159, 198, 234, 236, 251, 254. **SRS chỉ mô tả bằng chữ, không có mockup** (ngoài thứ tự khối của bản In, BR-M15-065), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có mẫu «một báo cáo một trang in được» và catalog ghi blockKind `status-band` "chỉ ở ops-config-page": chưa kiểm template nào khớp hoàn toàn và chưa kiểm gate (D4); phương án thay thế ở UI-15-07-8 và UI-15-07-9.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ, dải trạng thái, ô số và nút lấy từ khung FE (`analytics-dashboard` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md` mục Khung chuẩn và Hành vi, `ux/ux-global.md`); ô, khối và thông điệp lấy từ bảng Hành động, Trường dữ liệu, quy tắc BR-M15-059 đến BR-M15-065 của SRS (`04_F07_bao-cao-nhanh-cuoi-ngay-cua-quan-ly`) và AC-M15-061 đến AC-M15-067, 159, 198, 234, 236, 251, 254. **SRS chỉ mô tả bằng chữ, không có mockup** (ngoài thứ tự khối của bản In, BR-M15-065), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có mẫu «một báo cáo một trang in được» và catalog ghi blockKind `status-band` "chỉ ở ops-config-page": chưa kiểm template nào khớp hoàn toàn và chưa kiểm gate (D4); phương án thay thế ở UI-15-07-8 và UI-15-07-9.
 
 **Màn và luồng.** M1 Báo cáo nhanh cuối ngày (TRANG chỉ đọc, `analytics-dashboard` không biểu đồ, nằm trong nhóm menu Báo cáo). Xuất → tải tệp `.xlsx` một trang tính; In → dựng khung in riêng một trang khổ dọc rồi gọi `window.print()` (bản xem trước in). Không có hộp thoại, màn thêm, sửa, xoá hay hộp xác nhận; không có màn xem riêng: trang đã là màn xem (D11). Không có lối đi sang báo cáo khác.
 
@@ -181,13 +181,13 @@ Trạng thái: chưa chạy (mới mở màn hoặc chưa chọn khách sạn; b
 | UI-15-07-13 | Nhãn ngày đã mở lại chưa đóng lại hiện "Tạm tính" kèm MỘT câu "Số liệu tạm tính cho tới khi đóng lại ngày." (ngoài SRS của F07, cùng nghĩa và cùng câu với BR-M15-068 của F-15-08; C14, Q-73) | Giữ đúng chữ SRS (chỉ ba nhãn): ngày vừa mở lại sẽ hiện "Đã chốt" dù số còn đổi, dễ gây hiểu nhầm |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-70); chưa có nhãn `[dev duyệt …]`.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M15-021 (SRS) — ba hằng số do người viết SRS đề xuất: trần Xuất 50,000 dòng, trần In 2,000 dòng, 60 giây cho một lần Xem hoặc Xuất (R-15-07-23, R-15-07-25); mặc định đang dùng: chọn trần số dòng, không chạy nền, không lưu tệp; đổi khi đo thực tế.
 - OQ-M15-033 (SRS) — định nghĩa "khách của phòng-đơn tại ngày X" theo giờ vào và giờ rời riêng, khách đã gỡ không tính (R-15-07-18): mặc định đang dùng là định nghĩa của SRS, chờ quản lý khách sạn xác nhận.
 - OQ-M15-053 (SRS) — Tổng cộng khác tổng ba khoản đã lưu (dữ liệu chuyển lệch một đồng): mặc định đang dùng là hiện số kèm dải cảnh báo, KHÔNG chặn (R-15-07-15); nếu kế toán muốn chặn thì đổi BR-M15-011 (b) về như bản trước.
 - OQ-M15-055 (SRS) — Phòng bán và Phòng đến dùng ngày của `CheckInTime` (ngày nhận theo đơn) (R-15-07-10, R-15-07-16): mặc định đang dùng là `CheckInTime` không đổi khi Check-in; chờ MOD-06 xác nhận cách xử lý Check-in lệch ngày nhận.
 - OQ-M15-056 (SRS) — đọc lặp phần ngày D của VW-05, tối đa 5 lượt (R-15-07-21): mặc định đang dùng là 5 lượt, hết thì báo lỗi; đề nghị hợp đồng cho VW-05 một cách đọc nhất quán không cần lặp.
 - **Lệch SRS với hợp đồng VW-05 (chưa có mã OQ, đề nghị mở một OQ mới, cùng câu hỏi với F-15-04):** bảng Top 5 của SRS có cột Số lượng (tổng `Quantity` theo dịch vụ, BR-M15-064) nhưng dạng tổng gom của VW-05 (hợp đồng mục VW-05, BR-M08-205 a, `05_du-lieu.md` của MOD-15) chỉ trả `Total`, `TotalFirstTax`, `TotalService`, `TotalTax` và số dòng giao dịch, không trả tổng `Quantity`. Mặc định đang dùng: ẨN cột Số lượng ở Top 5 trong lúc chờ [AI đề xuất]; phương án: mở OQ mới hoặc đề nghị MOD-08 thêm cột `TotalQuantity` cho dạng tổng gom (cột chỉ thêm, CR-01) rồi hiện lại cột.
-- Đã sửa theo soát chéo (Q-73) [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, `DATE_AFTER_SYSTEM`, `PARAM_INVALID`, `NO_SYSTEM_DATE`, tách `EXPORT_LIMIT` và `PRINT_LIMIT`; ba dòng "không phải lỗi" ghi "(không lỗi)"); nhãn trạng thái số liệu theo một thứ tự xét, có "Chưa có số chốt" khi ngày có Close mà không có dòng lưu và "Tạm tính" cho ngày đã mở lại với một câu (R-15-07-7, R-15-07-9; C12, C14); điều kiện "-" khi chưa gán `ROOM_DAY` khớp F-15-02 (R-15-07-12, C11; bỏ vế "ngày X có Phòng bán" của BR-M15-061); KHÔNG tự chạy khi mở màn (R-15-07-31, C13); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-07-3 và điểm phân trang UI-15-07-7, tách Xuất và In ở UI-15-07-4 và UI-15-07-5, hai nút chuyển xuống cuối hàng lọc, vượt trần báo bằng dải `g-note`). SRS F07 không có nhãn "Lệch [n] đồng" (chỉ có dải cảnh báo, BR-M15-062) nên không thêm nhãn.
+- Đã sửa theo soát chéo [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, `DATE_AFTER_SYSTEM`, `PARAM_INVALID`, `NO_SYSTEM_DATE`, tách `EXPORT_LIMIT` và `PRINT_LIMIT`; ba dòng "không phải lỗi" ghi "(không lỗi)"); nhãn trạng thái số liệu theo một thứ tự xét, có "Chưa có số chốt" khi ngày có Close mà không có dòng lưu và "Tạm tính" cho ngày đã mở lại với một câu (R-15-07-7, R-15-07-9; C12, C14); điều kiện "-" khi chưa gán `ROOM_DAY` khớp F-15-02 (R-15-07-12, C11; bỏ vế "ngày X có Phòng bán" của BR-M15-061); KHÔNG tự chạy khi mở màn (R-15-07-31, C13); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-07-3 và điểm phân trang UI-15-07-7, tách Xuất và In ở UI-15-07-4 và UI-15-07-5, hai nút chuyển xuống cuối hàng lọc, vượt trần báo bằng dải `g-note`). SRS F07 không có nhãn "Lệch [n] đồng" (chỉ có dải cảnh báo, BR-M15-062) nên không thêm nhãn.
 - Ngoài `open:` nhưng ghi để theo dõi: SRS F07 nêu VW-04 ở phần Nguồn nhưng không quy tắc nào đọc `Reservation` (nên không khai ở `tables:`); SRS F07 (BR-M15-060) chưa nói nhãn của ngày đã mở lại chưa đóng lại, `[AI đề xuất]` ở R-15-07-7 và UI-15-07-13.
 - Tên quyền `Reporting/DailyFlashIndex`, `Reporting/DailyFlashExport`, `Reporting/DailyFlashPrint` và chuỗi hành động nhật ký Xuất, In là [AI đề xuất], chốt ở GĐ 6.

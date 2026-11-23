@@ -1,0 +1,212 @@
+{
+ "agents": 1,
+ "turns": 220,
+ "calls": 260,
+ "written": 310174,
+ "byTool": {
+  "Bash": {
+   "bytes": 564442,
+   "n": 192
+  },
+  "Read": {
+   "bytes": 134388,
+   "n": 18
+  },
+  "Write": {
+   "bytes": 9521,
+   "n": 44
+  },
+  "Edit": {
+   "bytes": 849,
+   "n": 5
+  },
+  "SubagentHandback": {
+   "bytes": 94,
+   "n": 1
+  }
+ },
+ "bash": {
+  "cat / sed / head / tail (đọc tệp bằng shell)": {
+   "bytes": 259739,
+   "n": 48
+  },
+  "cổng kiểm của khung / công cụ": {
+   "bytes": 100740,
+   "n": 38
+  },
+  "grep / rg": {
+   "bytes": 164162,
+   "n": 72
+  },
+  "dotnet test / build": {
+   "bytes": 36491,
+   "n": 31
+  },
+  "node test FE": {
+   "bytes": 2616,
+   "n": 2
+  },
+  "Bash khác": {
+   "bytes": 694,
+   "n": 1
+  }
+ },
+ "greps": {
+  "kiến trúc _architecture": {
+   "bytes": 7958,
+   "n": 1
+  },
+  "spec module": {
+   "bytes": 10873,
+   "n": 11
+  },
+  "luật _bmad": {
+   "bytes": 30040,
+   "n": 10
+  },
+  "mã BE Modules": {
+   "bytes": 18553,
+   "n": 11
+  },
+  "khác": {
+   "bytes": 17083,
+   "n": 8
+  },
+  "test BE": {
+   "bytes": 37611,
+   "n": 13
+  },
+  "LÕI BE Framework": {
+   "bytes": 21885,
+   "n": 8
+  },
+  "mã FE features": {
+   "bytes": 16743,
+   "n": 7
+  },
+  "LÕI FE platform": {
+   "bytes": 3416,
+   "n": 3
+  }
+ },
+ "reads": {
+  "mã BE module ANH EM": {
+   "bytes": 72586,
+   "n": 8
+  },
+  "spec module ANH EM": {
+   "bytes": 5582,
+   "n": 2
+  },
+  "test BE module anh em / kiến trúc": {
+   "bytes": 13429,
+   "n": 1
+  },
+  "khác": {
+   "bytes": 13595,
+   "n": 9
+  },
+  "mã FE module ANH EM": {
+   "bytes": 48276,
+   "n": 7
+  }
+ },
+ "top": {
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.cs": {
+   "bytes": 19932,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.Batch.cs": {
+   "bytes": 7601,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.Read.cs": {
+   "bytes": 12982,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.Helpers.cs": {
+   "bytes": 8617,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Controllers/ZoneController.cs": {
+   "bytes": 12218,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/Import/ZoneImportService.cs": {
+   "bytes": 7789,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/_session/resume.md": {
+   "bytes": 3750,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Tests/App.Tests.PMS/Modules/Zone/ZoneServiceRig.cs": {
+   "bytes": 13429,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/PRD.md": {
+   "bytes": 1832,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/PmsModule.cs": {
+   "bytes": 1306,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/PmsMappingProfile.cs": {
+   "bytes": 2141,
+   "n": 1
+  },
+  "C:/Users/TRONG/AppData/Local/Temp/claude/d0b4138471d324a2/fed4802a-78e9-424c-ae28-827de27a9637/tasks/b74xrq0mf.output": {
+   "bytes": 2177,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/.claude/commands/fe-developer.md": {
+   "bytes": 5469,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone.component.ts": {
+   "bytes": 13292,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone.component.html": {
+   "bytes": 2616,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/edit/zone-edit.component.ts": {
+   "bytes": 13740,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/edit/zone-edit.component.html": {
+   "bytes": 3661,
+   "n": 1
+  },
+  "C:/Users/TRONG/AppData/Local/Temp/claude/d0b4138471d324a2/fed4802a-78e9-424c-ae28-827de27a9637/tasks/bn2z7g231.output": {
+   "bytes": 3685,
+   "n": 4
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/warehouse/edit/warehouse-edit.component.ts": {
+   "bytes": 11708,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/warehouse/edit/warehouse-edit.component.html": {
+   "bytes": 2700,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/main.routes.ts": {
+   "bytes": 559,
+   "n": 1
+  },
+  "C:/Users/TRONG/AppData/Local/Temp/claude/d0b4138471d324a2/fed4802a-78e9-424c-ae28-827de27a9637/tasks/bmspgg2l0.output": {
+   "bytes": 92,
+   "n": 1
+  },
+  "C:/Users/TRONG/AppData/Local/Temp/claude/d0b4138471d324a2/fed4802a-78e9-424c-ae28-827de27a9637/scratchpad/checkall.out": {
+   "bytes": 2085,
+   "n": 1
+  },
+  "C:/Users/TRONG/AppData/Local/Temp/claude/d0b4138471d324a2/fed4802a-78e9-424c-ae28-827de27a9637/tasks/bmx88o806.output": {
+   "bytes": 87,
+   "n": 1
+  }
+ }
+}

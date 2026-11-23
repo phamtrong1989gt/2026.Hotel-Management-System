@@ -4,7 +4,7 @@ name: Danh mục ca
 module: ShiftCash
 module_no: 10
 actor: QUAN_LY — Quản lý
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.3 §2.15 §4, doc/modules/MOD-10_ca-lam-viec/04_F09_danh-muc-ca.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F09.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-18, A-59, A-60, A-67, A-72, Q-56, Q-66, BR-M10-001, BR-M10-005, BR-M10-006, BR-M10-014, BR-M10-016, BR-M10-072, BR-M10-103, BR-M10-107, BR-M10-108, BR-M10-109, BR-M10-110, BR-M10-111, BR-M10-112, BR-M10-113, BR-M10-114, BR-M10-115, OQ-M10-044, OQ-M10-045, DC-08, INV-19, CR-04, CR-13, D93]
 tables:
@@ -12,7 +12,7 @@ tables:
   - sql-table/Shift.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: []
-open: [OQ-M10-044, OQ-M10-045, Q-67]
+open: []
 ---
 
 # F-10-09 — Danh mục ca
@@ -49,6 +49,8 @@ Chức năng nằm ở §4 của tệp luồng (`16_NEW_BusinessFlow.md` mục 2
 3. Ca Ngừng dùng không còn ở ô chọn ca của Mở ca; mọi ca làm việc đã chọn ca đó giữ nguyên `ShiftDefinitionId` (kể cả ca đang mở).
 
 ## Quy tắc nghiệp vụ
+> **Giai đoạn bộ sinh #25 (dev chốt 2026-11-23 — `_session/decisions.md` A-94):** lớp dùng chung `CommandRequestGuard` mới; `ExpectedUpdatedDate` + `ConfirmUsed`; CÓ Xuất + Nhập Excel, KHÔNG chọn dòng / hàng loạt / xoá. Quy tắc dưới đây GIỮ NGUYÊN làm nguồn chân lý.
+
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-10-09-1 | Chức năng KHÔNG thuộc key nào: nằm ở §4 của tệp luồng (tác nhân `QUAN_LY`, "danh mục có cờ Sử dụng"). Thêm, sửa, ngừng dùng, dùng lại không đổi trạng thái hồ sơ quy trình và không có hành động nhật ký của key (`EProcessLogAction`). | 16_NEW_BusinessFlow §4, A-18 |
@@ -110,7 +112,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng KHÔNG phát hay nhận sự kiện và không đụng `TimeSystem`, `Transaction`. Hoá đơn (MOD-09, bảng đã có ở `sql-table/`, A-74) và báo cáo (MOD-15, không có bảng riêng) không liên quan.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F09_danh-muc-ca`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI (D10). Áp điểm chung C1–C5 của danh mục (Q-56, đã duyệt): chip trạng thái và hàng tìm ở tiêu đề cột, nút `Lịch sử`, không Xuất / Nhập Excel, một `form-dialog` dùng chung thêm và sửa (`md` khi ≤ 5 ô), không màn xem riêng (D11); điểm khác: danh mục này KHÔNG có xoá nên không có hộp xác nhận xoá (R-10-09-3).
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F09_danh-muc-ca`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI (D10). Áp điểm chung C1–C5 của danh mục (Q-56, đã duyệt): chip trạng thái và hàng tìm ở tiêu đề cột, nút `Lịch sử`, không Xuất / Nhập Excel, một `form-dialog` dùng chung thêm và sửa (`md` khi ≤ 5 ô), không màn xem riêng (D11); điểm khác: danh mục này KHÔNG có xoá nên không có hộp xác nhận xoá (R-10-09-3).
 
 **Màn và luồng.** M1 Danh sách ca (`list`) → bấm **Thêm ca**, hoặc bấm đúp / nút `Sửa` trên dòng → M2 Hộp thêm / sửa ca (`form-dialog`, `dialog-md`, dùng chung) → Lưu khi sửa ca đã được chọn và đổi tên hoặc giờ → M3 Xác nhận đổi nhãn ca đã dùng (`confirm`, `dialog-md`, nút Lưu / Hủy). `Ngừng dùng` và `Dùng lại` là nút trên dòng, làm ngay, không hộp xác nhận. Nút **Lịch sử** ở đầu trang mở nhật ký thao tác (popup lịch sử của lõi).
 
@@ -150,7 +152,7 @@ Chức năng KHÔNG phát hay nhận sự kiện và không đụng `TimeSystem`
 | UI-10-09-9 | Hộp M2 hiện dòng chỉ đọc "Ca qua nửa đêm…" và (khi sửa) dải "Ca này đã được chọn ở [n] ca làm việc" để người dùng thấy trước ảnh hưởng | Không hiện hai dòng này (hộp gọn hơn): người dùng chỉ biết ca qua nửa đêm khi xem cột ở danh sách và chỉ biết ca đã dùng khi gặp hộp xác nhận |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất M1, M2, M3 và chín điểm UI-10-09-1…9 ở trên, chờ dev duyệt (D2).
+- Giao diện: đề xuất M1, M2, M3 và chín điểm UI-10-09-1…9 ở trên, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - **OQ-M10-044 (mở).** Lịch phân ca (ai làm ca nào ngày nào) chưa làm ở giai đoạn 1: danh mục chỉ gắn nhãn và gợi ý khi Mở ca; cần lịch phân ca, và báo cáo lệch giữa ca được phân với ca thực tế, ở giai đoạn sau không? Mặc định đang dùng (hoãn theo D93, người dùng xem): không làm ở giai đoạn 1 (R-10-09-3, R-10-09-23).
 - **OQ-M10-045 (mở).** `Shift.ShiftDefinitionId` bất biến sau Mở ca và danh sách ca cùng báo cáo bàn giao ca (F-10-05) chưa hiện hay lọc theo ca định nghĩa; có cần sửa ca đã chọn nhầm và hiện cột Ca ở danh sách và báo cáo không? Mặc định đang dùng: chưa làm, mã ca bất biến sau Mở ca; nếu cần thì thêm lệnh sửa ca của ca đang mở cho chủ ca hoặc quản lý và thêm cột ở F-10-05 (R-10-09-14, R-10-09-23).
-- Ghi nhận lệch để dev biết (không có mã câu hỏi, chức năng theo SRS và tệp luồng): (a) điểm chung C4 của danh mục nói "xoá qua `confirm`", còn danh mục ca KHÔNG có xoá (BR-M10-107) nên không có hộp xoá; (b) nhãn trạng thái của SRS này là "Đang dùng / Ngừng dùng", khác nhãn chuẩn "Sử dụng / Ngừng sử dụng" của C1 (UI-10-09-1); (c) `UpdatedDate` của `ShiftDefinition` là NOT NULL, bằng `CreatedDate` khi tạo dòng, lệch AUD4 của A-59 (Q-66 điểm 3, dev duyệt sau); (d) tên cột `Order` là từ khoá T-SQL nên viết `[Order]` ở bảng; (e) SRS khai quyền bằng `inherit_from` của lõi SRS, ở PMS quyền là `Controller/Action` ở SSO (A-09) nên cách kế thừa do SSO cấu hình, luồng phẳng cấp tất cả (R-10-09-22); (f) `UsedCount` tính bằng chỉ mục `IX_Shift_HotelId_ShiftDefinitionId` của `Shift` (đã có).
+- Ghi nhận lệch để dev biết (không có mã câu hỏi, chức năng theo SRS và tệp luồng): (a) điểm chung C4 của danh mục nói "xoá qua `confirm`", còn danh mục ca KHÔNG có xoá (BR-M10-107) nên không có hộp xoá; (b) nhãn trạng thái của SRS này là "Đang dùng / Ngừng dùng", khác nhãn chuẩn "Sử dụng / Ngừng sử dụng" của C1 (UI-10-09-1); (c) `UpdatedDate` của `ShiftDefinition` là NOT NULL, bằng `CreatedDate` khi tạo dòng, lệch AUD4 của A-59 (A-81 điểm 3, dev duyệt sau); (d) tên cột `Order` là từ khoá T-SQL nên viết `[Order]` ở bảng; (e) SRS khai quyền bằng `inherit_from` của lõi SRS, ở PMS quyền là `Controller/Action` ở SSO (A-09) nên cách kế thừa do SSO cấu hình, luồng phẳng cấp tất cả (R-10-09-22); (f) `UsedCount` tính bằng chỉ mục `IX_Shift_HotelId_ShiftDefinitionId` của `Shift` (đã có).

@@ -4,7 +4,7 @@ name: Cấu hình nhà cung cấp gửi thông báo
 module: Notification
 module_no: 14
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4 §2.11, doc/modules/MOD-14_thong-bao-tu-dong/04_F03_cau-hinh-nha-cung-cap.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, A-09, A-10, A-18, A-49, A-51, A-56, A-59, A-60, A-62, A-67, A-68, A-74, Q-62, Q-69, Q-70, DC-07, DC-14, CF-03, CF-13, CF-22, CF-26, CR-07, CR-13, EP-03, INV-05, D90, OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-030, OQ-M14-031, OQ-M14-032, OQ-M14-045]
 tables:
@@ -14,7 +14,7 @@ tables:
   - sql-table/NotificationLog.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [ENotificationChannel]
-open: [OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-030, OQ-M14-031, OQ-M14-032, OQ-M14-045, Q-69, Q-70]
+open: []
 ---
 
 # F-14-03 — Cấu hình nhà cung cấp gửi thông báo
@@ -147,7 +147,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 `CommandRequest` không dùng (SRS không đặt `RequestId` cho các thao tác cấu hình). Việc che địa chỉ nhận ở `NotificationLog` do F-14-04 làm, chức năng này chỉ đếm. Nơi dùng các tham số của `NotificationHotelSetting` khi xử lý sự kiện: `GroupThreshold` ở F-14-02 R-14-02-66, R-14-02-67 (gộp thông báo chào mừng đơn đoàn); `BatchWaitRetryCount` và `BatchWaitMinutes` ở F-14-02 R-14-02-63 (chờ đủ dòng của lô); `SendChannelOrderNotices` ở F-14-02 R-14-02-47 (kiểm ở khung gửi F-14-04 R-14-04-7).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`settings-page`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/settings-page.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút lấy từ bảng Hành động và nút, bảng Trường dữ liệu của SRS (`04_F03_cau-hinh-nha-cung-cap`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** nên bố cục chi tiết là thiết kế mới của AI (D10). Áp điểm chung C1–C5 của đợt 1 (chip trạng thái, nút Lịch sử, không Xuất / Nhập Excel, một hộp thêm / sửa). Màn xem riêng: không có (hộp sửa đủ, D11).
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`settings-page`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/settings-page.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút lấy từ bảng Hành động và nút, bảng Trường dữ liệu của SRS (`04_F03_cau-hinh-nha-cung-cap`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** nên bố cục chi tiết là thiết kế mới của AI (D10). Áp điểm chung C1–C5 của đợt 1 (chip trạng thái, nút Lịch sử, không Xuất / Nhập Excel, một hộp thêm / sửa). Màn xem riêng: không có (hộp sửa đủ, D11).
 
 **Màn và luồng.** M1 Trang "Cấu hình thông báo" của khách sạn đang mở (`settings-page`, không máy bảng, hai thẻ `g-card--titled`): thẻ "Nhà cung cấp gửi thông báo" (lưới con + nút Thêm ở đầu thẻ) và thẻ "Tham số gửi thông báo" (form, một nút Lưu tham số). Bấm **Thêm**, hoặc bấm đúp / nút Sửa trên dòng → M2 Hộp thêm / sửa cấu hình (`form-dialog`, `dialog-lg`, dùng chung) → bấm **Kiểm tra kết nối** → kết quả hiện ngay trong M2 (M3, không mở hộp mới) → bấm **Xoá** trong M2 → M4 Xác nhận xoá (`confirm`, `dialog-md`). Lưu cấu hình chưa có bộ chuyển đổi, hạ hạn lưu địa chỉ nhận, hoặc chu kỳ quét lớn so với số nhắc → M5 Xác nhận cảnh báo (`confirm`, `dialog-md`, Xác nhận / Từ chối).
 
@@ -194,9 +194,9 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | UI-14-03-9 | Không có Xuất / Nhập Excel và không in (SRS: không xuất file, không in; điểm chung C3) | Thêm `Xuất Excel` theo chuẩn list: thêm endpoint `Export`; không nên cho cột Khoá API vào tệp xuất |
 
 ## Còn mở
-- Giao diện (Q-70): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-14-03-1…9.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-14-03-1…9.
 - **Bí mật, đưa vào `/security-review`** (cấu hình có thể chứa khoá API): (1) nhật ký `adm.Log` KHÔNG ghi giá trị `ApiSecret` và `ExtraSettings` (R-14-03-19, `[AI đề xuất]`) — LỆCH SRS (BR-M14-003, CO-3 hợp đồng 0.4.42, AC-M14-049 đòi ghi nguyên văn cũ và mới): dev xác nhận, và hợp đồng cần sửa; `adm.Log` chỉ ghi thêm nên không rút lại được nên chọn không ghi từ đầu; (2) `ApiSecret` lưu nguyên văn không mã hoá và hiện nguyên văn ở lưới và hộp sửa (D90, R-14-03-16): xem lại nơi lưu (cột, bản sao lưu), nơi trả (API, khung nhìn), bản chụp màn hình; (3) `NotificationLog.ErrorMessage` nguyên văn thông điệp của nhà cung cấp có thể lặp lại khoá API (AC-M14-049, BR-M14-112 cố ý không lọc) và hiện ở nhật ký gửi (F-14-04); (4) `ExtraSettings` là JSON tự do có thể chứa mật khẩu hay khoá; (5) `ApiEndpoint` do quản trị nhập rồi máy chủ gọi tới (Kiểm tra kết nối và lúc gửi): nguy cơ SSRF (gọi vào địa chỉ nội bộ), chưa có quy tắc chặn vì SMTP nội bộ cũng là cách dùng hợp lệ; (6) máy chủ không đưa `ApiSecret` vào nhật ký kỹ thuật (R-14-03-20, `[AI đề xuất]`); (7) nhà cung cấp có thể đặt ở nước ngoài (OQ-M14-031).
-- **Q-69** (điểm AI tự đặt ở bảng MOD-14, chờ dev duyệt) liên quan chức năng này: `NotificationHotelSetting` có chín CHECK khoảng và CHECK chéo thử lại (khác `Hotel` ở A-62 điểm 1; muốn sửa khoảng bằng cấu hình thì bỏ CHECK khoảng, giữ CHECK chéo); mười cột tham số đều NOT NULL kèm DEFAULT; `NotificationProviderConfig` có CHECK `ProviderCode` không rỗng, CHECK "SMS thì `FromAddress` NULL", chỉ mục duy nhất lọc `IsActive` = 1 (ngoại lệ có chủ đích của quy ước không lọc ở A-60); KHÔNG CHECK `ISJSON`, dạng `ApiEndpoint`, ký tự `ProviderCode` (máy chủ kiểm); `ApiSecret` lưu nguyên văn theo D90. Đang dùng mặc định "chấp nhận như đã viết".
+- **A-81** (điểm AI tự đặt ở bảng MOD-14, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81)) liên quan chức năng này: `NotificationHotelSetting` có chín CHECK khoảng và CHECK chéo thử lại (khác `Hotel` ở A-62 điểm 1; muốn sửa khoảng bằng cấu hình thì bỏ CHECK khoảng, giữ CHECK chéo); mười cột tham số đều NOT NULL kèm DEFAULT; `NotificationProviderConfig` có CHECK `ProviderCode` không rỗng, CHECK "SMS thì `FromAddress` NULL", chỉ mục duy nhất lọc `IsActive` = 1 (ngoại lệ có chủ đích của quy ước không lọc ở A-60); KHÔNG CHECK `ISJSON`, dạng `ApiEndpoint`, ký tự `ProviderCode` (máy chủ kiểm); `ApiSecret` lưu nguyên văn theo D90. Đang dùng mặc định "chấp nhận như đã viết".
 - **OQ-M14-011** (SRS, mở): `SenderName` và ràng buộc một cấu hình hoạt động cho mỗi (khách sạn, kênh) do người viết thêm; nhà cung cấp email và SMS cụ thể chưa chọn, chọn lúc triển khai thật. Đang giữ như đã viết; danh sách bộ chuyển đổi (mã, `EndpointKind`, trường bắt buộc, có `Verify`) là dữ liệu ở mã chốt ở GĐ 6, hiện chưa có bộ nào.
 - **OQ-M14-015** (SRS, mở): giới hạn tốc độ gửi, cách nhà cung cấp báo thư trả lại và khoá chống lặp qua `MessageKey` chưa biết cho tới khi chọn nhà cung cấp; bộ chuyển đổi khai các điều này, MOD-14 gửi tuần tự theo giới hạn đó.
 - **OQ-M14-019** (SRS, mở, chờ pháp chế PC-6): hạn lưu địa chỉ nhận (mặc định 3650 ngày, tối thiểu 90) và cách che bản sao không gắn khách; đang theo mặc định của SRS.

@@ -4,7 +4,7 @@ name: Mẫu thông báo
 module: Notification
 module_no: 14
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4 §2.11 §2.12, doc/modules/MOD-14_thong-bao-tu-dong/04_F01_mau-thong-bao.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, A-09, A-10, A-18, A-49, A-51, A-55, A-56, A-59, A-60, A-64, A-67, A-68, A-74, Q-57, Q-69, Q-70, DC-07, DC-12, DC-14, CR-10, EV-18, INV-05, OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051]
 tables:
@@ -13,7 +13,7 @@ tables:
   - sql-table/NotificationLog.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [ENotificationChannel, ENotificationTriggerCode]
-open: [OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051, Q-69, Q-70, Q-73]
+open: []
 ---
 
 # F-14-01 — Mẫu thông báo
@@ -149,7 +149,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Nhận EV-18 qua `EventInbox` của lõi [chờ A-55]; PMS chưa có bảng này và không khai ở `tables:`. `CommandRequest` không dùng (SRS không đặt `RequestId` cho các thao tác mẫu).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `detail-dialog.md`); cột, ô, nút lấy từ bảng Hành động và nút, bảng Trường dữ liệu của SRS (`04_F01_mau-thong-bao`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** nên bố cục chi tiết là thiết kế mới của AI (D10). Áp điểm chung C1–C5 của đợt 1 (chip trạng thái, nút Lịch sử, không Xuất / Nhập Excel, một hộp thêm / sửa, tìm ở tiêu đề cột). Màn xem riêng: không có (đã có hộp sửa và hộp xem trước, D11).
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`, `detail-dialog.md`); cột, ô, nút lấy từ bảng Hành động và nút, bảng Trường dữ liệu của SRS (`04_F01_mau-thong-bao`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** nên bố cục chi tiết là thiết kế mới của AI (D10). Áp điểm chung C1–C5 của đợt 1 (chip trạng thái, nút Lịch sử, không Xuất / Nhập Excel, một hộp thêm / sửa, tìm ở tiêu đề cột). Màn xem riêng: không có (đã có hộp sửa và hộp xem trước, D11).
 
 **Màn và luồng.** M0 Chọn phạm vi (khi vào màn: hai chip "Chung" và tên khách sạn đang mở; chưa chọn thì lưới chưa tải) → M1 Danh sách mẫu (`list`) → bấm **Thêm mới**, hoặc bấm đúp / nút Sửa trên dòng → M2 Hộp thêm / sửa mẫu (`form-dialog`, `dialog-lg`, dùng chung cho thêm và sửa) → bấm **Xem trước** → M3 Hộp xem trước (`detail-dialog`, `dialog-lg`, MỞ CHỒNG lên M2, không đóng M2) → bấm **Xoá** trong M2 → M4 Xác nhận xoá (`confirm`, `dialog-md`). Ở phạm vi một khách sạn, nút **Tạo bản riêng từ mẫu chung** (đầu trang) → M5 Hộp chọn mẫu chung (`form-dialog`, `dialog-xl`, lưới chọn một dòng; lưới trong hộp chưa kiểm template nào của khung khớp hoàn toàn: `child-grid` hay `list-in-dialog`, ghi "chưa kiểm") → tạo xong mở M2 ở chế độ sửa. Lưu mẫu chung, tắt mẫu đang được dùng, mẫu nhắc thiếu `{{OptOutText}}` → M6 Xác nhận cảnh báo (`confirm`, `dialog-md`, nút Xác nhận / Từ chối).
 
@@ -192,9 +192,9 @@ Nhận EV-18 qua `EventInbox` của lõi [chờ A-55]; PMS chưa có bảng này
 | UI-14-01-9 | Không có Xuất / Nhập Excel và không in (SRS: không xuất file, không in; điểm chung C3) | Thêm `Xuất Excel` theo chuẩn list: thêm endpoint `Export` |
 
 ## Còn mở
-- Giao diện (Q-70): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-14-01-1…9.
-- **Điểm nối với F-02-01 (K77, Q-57):** khi MOD-14 nhận EV-18 (phát ở bước 2 của XF-01, sau commit của giao dịch tạo khách sạn, không đồng bộ), hàm khởi tạo của máy chủ chỉ BỔ SUNG bộ mẫu chung còn thiếu: mười bảy mẫu `HotelId` NULL, chạy lại được, tìm theo `Code`, không sửa bản đã có, `CreatedUser` = 0 (R-14-01-22…27); phần quy tắc đi kèm ở F-14-02. Lỗi của MOD-14 KHÔNG chặn tạo khách sạn (khác `TimeSystem` của MOD-11 cùng giao dịch). Tác động bảng của K77 bên MOD-14: ghi `NotificationTemplate` và `NotificationRule` (chỉ dòng chung còn thiếu). F-02-01 nay đã khai hai bảng này ở `tables:` và đã đóng Q-57 (A-75, 2026-11-21). Nhận EV-18 qua outbox và inbox của lõi [chờ A-55]. EV-18 giữ "sau commit, không đồng bộ" (R-14-01-25; đã nối Q-73 theo soát chéo).
-- **Q-69** (điểm AI tự đặt ở bảng MOD-14, chờ dev duyệt) liên quan chức năng này: (a) `NotificationTemplate` có CHECK miền `TriggerCode`, CHECK cặp (`TriggerCode`, `Channel`) và CHECK `Subject` theo kênh, nên thêm loại hoặc kênh mới phải nới CHECK bằng script migration; (b) KHÔNG đặt CHECK độ dài `BodyTemplate` theo kênh vì OQ-M14-012 còn mở; (c) `RowVersion` kiểu `rowversion` (lần đầu ở dự án; đã chạy được với công cụ cài đặt, A-74); (d) dữ liệu khởi tạo do hàm nạp, không `INSERT` ở tệp bảng (A-64); (e) `CreatedUser` NOT NULL = 0 trái BR-M14-110 điểm (b). Đang dùng mặc định "chấp nhận như đã viết".
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-14-01-1…9.
+- **Điểm nối với F-02-01 (K77, A-75):** khi MOD-14 nhận EV-18 (phát ở bước 2 của XF-01, sau commit của giao dịch tạo khách sạn, không đồng bộ), hàm khởi tạo của máy chủ chỉ BỔ SUNG bộ mẫu chung còn thiếu: mười bảy mẫu `HotelId` NULL, chạy lại được, tìm theo `Code`, không sửa bản đã có, `CreatedUser` = 0 (R-14-01-22…27); phần quy tắc đi kèm ở F-14-02. Lỗi của MOD-14 KHÔNG chặn tạo khách sạn (khác `TimeSystem` của MOD-11 cùng giao dịch). Tác động bảng của K77 bên MOD-14: ghi `NotificationTemplate` và `NotificationRule` (chỉ dòng chung còn thiếu). F-02-01 nay đã khai hai bảng này ở `tables:` và đã đóng A-75 (A-75, 2026-11-21). Nhận EV-18 qua outbox và inbox của lõi [chờ A-55]. EV-18 giữ "sau commit, không đồng bộ" (R-14-01-25; đã nối A-81 theo soát chéo).
+- **A-81** (điểm AI tự đặt ở bảng MOD-14, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81)) liên quan chức năng này: (a) `NotificationTemplate` có CHECK miền `TriggerCode`, CHECK cặp (`TriggerCode`, `Channel`) và CHECK `Subject` theo kênh, nên thêm loại hoặc kênh mới phải nới CHECK bằng script migration; (b) KHÔNG đặt CHECK độ dài `BodyTemplate` theo kênh vì OQ-M14-012 còn mở; (c) `RowVersion` kiểu `rowversion` (lần đầu ở dự án; đã chạy được với công cụ cài đặt, A-74); (d) dữ liệu khởi tạo do hàm nạp, không `INSERT` ở tệp bảng (A-64); (e) `CreatedUser` NOT NULL = 0 trái BR-M14-110 điểm (b). Đang dùng mặc định "chấp nhận như đã viết".
 - **Cách chạy hàm khởi tạo ngoài EV-18** (một lần cho phạm vi chung khi triển khai bản mới, hoặc ngay sau khi cài đặt trước khi có khách sạn nào): chốt ở GĐ 6 (script nạp riêng hoặc bước khởi động ứng dụng); đang giả định hàm gọi được độc lập với sự kiện.
 - **SRS lệch số mẫu:** "Hậu điều kiện" của M14-F01 ghi "đủ mười sáu mẫu" còn bảng dữ liệu khởi tạo, BR-M14-019 và AC-M14-021 đều là mười bảy; đang theo mười bảy.
 - **OQ-M14-010** (SRS, mở): nội dung mẫu mặc định do người viết soạn, khách sạn sửa được; chưa có người xác nhận nội dung. Đang dùng nguyên văn bảng khởi tạo.

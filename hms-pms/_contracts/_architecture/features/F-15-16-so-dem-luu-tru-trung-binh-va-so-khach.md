@@ -4,7 +4,7 @@ name: Số đêm lưu trú trung bình và số khách
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F16_so-dem-luu-tru-trung-binh-va-so-khach.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F16.md, doc/modules/MOD-15_bao-cao-dashboard/08_diem-mo.md, A-09, A-10, A-54, A-59, A-67, A-74, Q-62, Q-70, D12, D21, D78, D79, VW-01, VW-03, VW-07, SM-01, XF-10, XF-20, DC-01, DC-07, DC-14, INV-05, INV-16, CR-13, GAP-35, BR-M15-001, BR-M15-002, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-028, BR-M15-052, BR-M15-126, BR-M15-127, BR-M15-128, OQ-M15-021, OQ-M15-033]
 tables:
@@ -14,7 +14,7 @@ tables:
   - sql-table/ReservationRoom.sql | chi-doc
   - sql-table/ReservationRoomCustomer.sql | chi-doc
 enums: [EReservationRoomStatus, ERentalType]
-open: [Q-70, OQ-M15-021, OQ-M15-033]
+open: []
 ---
 
 # F-15-16 — Số đêm lưu trú trung bình và số khách
@@ -117,7 +117,7 @@ Chức năng chỉ đọc; bảng của module khác đọc QUA khung nhìn củ
 Không ghi bảng nghiệp vụ nào, không thêm bảng lưu số liệu báo cáo (BR-M15-004), không dùng `CommandRequest`, `BatchOperation`, không phát hay nhận sự kiện; không có tệp hay bản sao kết quả ở máy chủ.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`analytics-dashboard` theo mục "Khuôn chuẩn màn XUẤT SỔ / THỐNG KÊ" của `ux/kinds/analytics-dashboard.md`; `ct-field` chọn nhiều, `ct-date-range`; `g-empty-state`, `g-skeleton`, `g-note` trong `fe-ui-catalog.yaml`); nhãn ô, cột, nút, giới hạn và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu của SRS (`04_F16_so-dem-luu-tru-trung-binh-va-so-khach`) và AC-M15-146…150, 156, 207. **SRS chỉ mô tả bằng chữ (bộ lọc, một bảng, ba nút), không có mockup**, nên bố cục là thiết kế mới của AI (D10); SRS không đòi biểu đồ nên không có. Điểm khung chưa kiểm: nút `In` mở bản xem trước in cho bảng có dòng tiêu đề lặp (chưa thấy tiền lệ in bảng trong khung).
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`analytics-dashboard` theo mục "Khuôn chuẩn màn XUẤT SỔ / THỐNG KÊ" của `ux/kinds/analytics-dashboard.md`; `ct-field` chọn nhiều, `ct-date-range`; `g-empty-state`, `g-skeleton`, `g-note` trong `fe-ui-catalog.yaml`); nhãn ô, cột, nút, giới hạn và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu của SRS (`04_F16_so-dem-luu-tru-trung-binh-va-so-khach`) và AC-M15-146…150, 156, 207. **SRS chỉ mô tả bằng chữ (bộ lọc, một bảng, ba nút), không có mockup**, nên bố cục là thiết kế mới của AI (D10); SRS không đòi biểu đồ nên không có. Điểm khung chưa kiểm: nút `In` mở bản xem trước in cho bảng có dòng tiêu đề lặp (chưa thấy tiền lệ in bảng trong khung).
 
 **Màn và luồng.** M1 Báo cáo số đêm lưu trú trung bình và số khách (`analytics-dashboard`, trang, một báo cáo chỉ đọc) → `Xuất Excel` tải tệp `.xlsx` ngay, `In` mở bản xem trước in của trình duyệt. Không có màn thêm, sửa, xoá; không hộp xác nhận (Xuất và In chạy ngay, SRS không có hộp thoại). **Màn xem thông tin (D11):** dòng chỉ có sáu số theo loại phòng, không dữ liệu con, nên không thêm hộp xem một dòng.
 
@@ -168,10 +168,10 @@ Cuối hàng: nút `Xem` (chính; khoá khi chưa chọn khách sạn, chưa có
 | UI-15-16-12 | Không có nút `Lịch sử` của lõi ở đầu trang (báo cáo chỉ đọc; SRS không nêu) | Thêm `Lịch sử` mở nhật ký lõi lọc theo báo cáo để Quản lý xem ai đã xuất hoặc in khi nào: hữu ích kiểm soát nhưng cần quyền xem nhật ký của lõi |
 
 ## Còn mở
-- Giao diện (Q-70): đang chờ dev duyệt; chưa duyệt thì không tự chốt mười hai điểm UI-15-16-1…12 (UI-15-16-1…7 là điểm chung của mọi báo cáo MOD-15, nên duyệt cùng nhau).
-- Đã sửa theo soát chéo (Q-73): bộ mã lỗi chung MOD-15 (C15: `DATE_REQUIRED` tách khỏi `DATE_INVALID`, `EXPORT_LIMIT` và `PRINT_LIMIT` thay `RESULT_TOO_LARGE`, "(không lỗi)" thay "(rỗng)"); khai `ReservationRoomCustomer` `chi-doc` cho cột tính ra `GuestCount`; giao diện đổi sang bảy điểm chung (M2): nhãn nút `Xuất Excel`, khung in riêng và `window.print()`, lỗi tính hiện `g-error-state`, chữ chờ sau 10 giây, điểm riêng đánh số lại từ UI-15-16-8.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt mười hai điểm UI-15-16-1…12 (UI-15-16-1…7 là điểm chung của mọi báo cáo MOD-15, nên duyệt cùng nhau).
+- Đã sửa theo soát chéo: bộ mã lỗi chung MOD-15 (C15: `DATE_REQUIRED` tách khỏi `DATE_INVALID`, `EXPORT_LIMIT` và `PRINT_LIMIT` thay `RESULT_TOO_LARGE`, "(không lỗi)" thay "(rỗng)"); khai `ReservationRoomCustomer` `chi-doc` cho cột tính ra `GuestCount`; giao diện đổi sang bảy điểm chung (M2): nhãn nút `Xuất Excel`, khung in riêng và `window.print()`, lỗi tính hiện `g-error-state`, chữ chờ sau 10 giây, điểm riêng đánh số lại từ UI-15-16-8.
 - OQ-M15-033 (SRS, chờ quản lý khách sạn xác nhận, phần (d) và (f)): số đêm trung bình tính phòng-đơn Checkout thuê ngày theo ngày trả, KỂ CẢ phòng-đơn 0 đêm và 0 khách trong mẫu số; Số khách trung bình dùng `GuestCount` là số khách đang gán lúc xem (khách đã gỡ không tính). Đang dùng đúng như R-15-16-12 và R-15-16-14.
 - OQ-M15-021 (SRS, hằng số giao diện): trần Xuất 50,000 dòng, trần In 2,000 dòng, ngưỡng 10 giây ở ba lần chạy liên tiếp để thêm bảng đệm và 60 giây là thời gian tối đa một lần Xem hoặc Xuất. Đang dùng đúng các số này (R-15-16-20, R-15-16-23); đổi khi đo thực tế.
 - Hiệu năng (không sửa, để biết): VW-03 lọc theo khoảng ngày trả chưa có chỉ mục bắt đầu bằng `HotelId` (chỉ mục hiện có đặt `RoomId` ở giữa); theo BR-M15-004 chưa đo thì KHÔNG thêm, khi đo vượt ngưỡng thì thêm bằng script `migrate` ở tệp bảng `ReservationRoom` của module chủ (xem `qs-MOD-15` mục 3.2 số 3).
-- Dựa vào khung nhìn của module khác: VW-01 (MOD-11), VW-03 (MOD-06), VW-07 (MOD-02) là hợp đồng của module chủ; `GuestCount` là cột TÍNH RA do khung nhìn VW-03 công bố (đã ghi ở đầu `ReservationRoom.sql`), không có cột lưu; VW-03 đếm nó từ các dòng khách của phòng-đơn nên `ReservationRoomCustomer` khai `chi-doc` ở `tables:` và ở "Tác động bảng" [AI đề xuất; C7, Q-73].
-- [AI đề xuất]: tên quyền `Reporting/AverageStay*`, các mã lỗi, mốc "Số liệu lúc" của báo cáo không đọc VW-05 (R-15-16-22) và việc Chủ sở hữu dùng theo luồng phẳng (R-15-16-1); GĐ 6 chốt. Nhật ký không chứa dữ liệu cá nhân là [AI đề xuất] theo Q-62 điểm 1.
+- Dựa vào khung nhìn của module khác: VW-01 (MOD-11), VW-03 (MOD-06), VW-07 (MOD-02) là hợp đồng của module chủ; `GuestCount` là cột TÍNH RA do khung nhìn VW-03 công bố (đã ghi ở đầu `ReservationRoom.sql`), không có cột lưu; VW-03 đếm nó từ các dòng khách của phòng-đơn nên `ReservationRoomCustomer` khai `chi-doc` ở `tables:` và ở "Tác động bảng" [AI đề xuất; C7, A-81].
+- [AI đề xuất]: tên quyền `Reporting/AverageStay*`, các mã lỗi, mốc "Số liệu lúc" của báo cáo không đọc VW-05 (R-15-16-22) và việc Chủ sở hữu dùng theo luồng phẳng (R-15-16-1); GĐ 6 chốt. Nhật ký không chứa dữ liệu cá nhân là [AI đề xuất] theo A-81 điểm 1.

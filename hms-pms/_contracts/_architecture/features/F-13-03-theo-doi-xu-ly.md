@@ -4,7 +4,7 @@ name: Theo dõi xử lý
 module: ComplaintCompensation
 module_no: 13
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.7 §3 K52 K53 K54, doc/modules/MOD-13_khieu-nai-den-bu/04_F03_theo-doi-xu-ly.md, doc/modules/MOD-13_khieu-nai-den-bu/01_quy-tac-chung.md, doc/modules/MOD-13_khieu-nai-den-bu/05_du-lieu.md, doc/modules/MOD-13_khieu-nai-den-bu/06_tich-hop.md, doc/modules/MOD-13_khieu-nai-den-bu/07_nghiem-thu_F03.md, A-09, A-10, A-18, A-37, A-38, A-39, A-57, A-59, A-62, A-67, Q-30, Q-62, Q-66, DC-08, SM-08, XF-16, XF-22, EV-24, GAP-20, GAP-23, GAP-42, D32, D43, D89, D91, OQ-M13-009, OQ-M13-025]
 tables:
@@ -16,7 +16,7 @@ tables:
   - sql-table/Transaction.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EComplaintStatus, EComplaintSeverity, EProcessLogAction, EReservationRoomStatus, EPostMode, EPaymentKind]
-open: [OQ-M13-009, OQ-M13-025, Q-67]
+open: []
 ---
 
 # F-13-03 — Theo dõi xử lý
@@ -155,7 +155,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 Danh sách người dùng để phân công do lõi cung cấp (không phải bảng của PMS, không có ở `sql-table/`). Chức năng không phát hay nhận sự kiện nên không cần outbox của lõi [chờ A-55].
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md`, `form-dialog.md`, `confirm.md`); ô, nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F03_theo-doi-xu-ly`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Chi tiết khiếu nại thoả tiêu chí màn xem thông tin (D11: nhiều hơn 8 trường, người dùng chủ yếu đọc và đối chiếu, có dữ liệu con là phòng-đơn của đơn, đền bù và hoàn tiền, có hành động nghiệp vụ gắn bản ghi, mở từ danh sách và từ hộp ghi khiếu nại) và SRS đã có `M13-F03-VIEW`, nên đề xuất M1 dưới đây là màn xem chung của module. Lưới chọn giao dịch trong hộp chưa kiểm template của khung (`list-in-dialog` hay `child-grid`): ghi "chưa kiểm".
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md`, `form-dialog.md`, `confirm.md`); ô, nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F03_theo-doi-xu-ly`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Chi tiết khiếu nại thoả tiêu chí màn xem thông tin (D11: nhiều hơn 8 trường, người dùng chủ yếu đọc và đối chiếu, có dữ liệu con là phòng-đơn của đơn, đền bù và hoàn tiền, có hành động nghiệp vụ gắn bản ghi, mở từ danh sách và từ hộp ghi khiếu nại) và SRS đã có `M13-F03-VIEW`, nên đề xuất M1 dưới đây là màn xem chung của module. Lưới chọn giao dịch trong hộp chưa kiểm template của khung (`list-in-dialog` hay `child-grid`): ghi "chưa kiểm".
 
 **Màn và luồng.** M1 Chi tiết khiếu nại (`detail-dialog`, `dialog-xl`, khuôn hồ sơ gọn), mở từ danh sách (F-13-04: bấm đúp hoặc nút `Xem chi tiết`) hoặc ngay sau khi ghi khiếu nại (F-13-01). Từ M1: `Phân công` → M2 Hộp phân công (`form-dialog`, `dialog-md`); `Bắt đầu xử lý` ghi trực tiếp, không hộp; `Đã xử lý xong` → M3 Hộp đã xử lý xong (`form-dialog`, `dialog-md`); `Mở lại` → M4 Hộp mở lại (`form-dialog`, `dialog-md`); `Gắn hoàn tiền` → M5 Hộp gắn hoàn tiền (`form-dialog`, `dialog-xl`); `Gỡ gắn hoàn tiền` → M6 Hộp gỡ gắn hoàn tiền (`confirm` có lý do, `dialog-md`). `Sửa` mở hộp của F-13-01; `Ghi đền bù`, `Gắn đền bù đã ghi`, `Gỡ gắn đền bù` mở hộp của F-13-02. Thành công thì đóng hộp con và nạp lại M1.
 
@@ -195,7 +195,7 @@ Danh sách người dùng để phân công do lõi cung cấp (không phải b�
  Ghi lúc 21/11/2026 22:10 bởi letan01                                    [Đóng]
 ```
 
-**Điểm cần dev quyết** (chờ duyệt theo Q-67)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-13-03-1 | Chi tiết là hộp `dialog-xl` khuôn hồ sơ gọn (`ct-info table bordered`, footer chỉ `Đóng`); đủ cho mười lăm trường và hai khối con | `dialog-fullscreen` kiểu trang (cột trái hồ sơ, cột phải tab Đền bù và Hoàn tiền): rộng hơn khi sau này thêm dòng thời gian; hộp fullscreen không có footer, mọi nút ở đầu hộp |
@@ -209,12 +209,12 @@ Danh sách người dùng để phân công do lõi cung cấp (không phải b�
 | UI-13-03-9 | Hiển thị nguyên chữ "ĐÃ ẨN DANH" ở Mô tả, Cách xử lý và Người đặt khi đã che, không thêm biểu tượng hay chú thích | Thêm pill "Đã ẩn danh hoá" cạnh trường bị che: dễ hiểu hơn, cần cờ máy chủ trả về (hợp đồng không thêm cột cờ) |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt theo Q-67 (mặc định ở bảng "Điểm cần dev quyết"); chưa duyệt thì AI không tự chốt các điểm giao diện còn mở.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) theo A-81 (mặc định ở bảng "Điểm cần dev quyết"); chưa duyệt thì AI không tự chốt các điểm giao diện còn mở.
 - OQ-M13-009 (mở, chờ pháp chế PC-4 và lõi CO-2, CO-3): có che cả `ResolvedNote` nhập khi đóng và có kiểm cả khách của phòng-đơn (không chỉ người đặt) không; cách che và phạm vi. Mặc định đang dùng: đóng khiếu nại mà họ tên người đặt đọc qua VW-04 hoặc `Description` đã là "ĐÃ ẨN DANH" thì ghi đè luôn `Description` và `ResolvedNote`; mở lại chỉ ghi lý do mở lại và việc hai cột đã bị xoá, không chép nội dung cũ; MOD-13 không truyền nội dung hai cột cho lõi; việc lõi tự chép giá trị cũ (nếu có) là ngoại lệ chờ PC-4.
 - OQ-M13-025 (mở): dòng nhắc "không nhập số giấy tờ" ở ô cách xử lý và lý do mở lại (từ khoá NÊN). Mặc định: giữ dòng nhắc, hệ thống không dò và không từ chối.
 - Lệch tệp luồng và SRS (không sửa ở đây): tệp luồng gom K52 `KN.Mo` → `KN.DangXuLy` thành MỘT key "nhận xử lý và chỉ định người phụ trách" còn SRS tách `M13-F03-ASSIGN` (không đổi trạng thái, dùng được cả khi InProgress để đổi người) và `M13-F03-START` (cần có người phụ trách). Tệp này coi phân công là thao tác con của K52 (A-38) và chỉ ghi dòng nhật ký trường cho phân công, hành động `StartComplaint` chỉ ghi khi đổi sang `KN.DangXuLy` [AI đề xuất]; dev quyết có ghi `StartComplaint` cho cả lần đổi người phụ trách không.
 - Gắn và gỡ gắn hoàn tiền không có giá trị `EProcessLogAction` ở §3 (A-18, A-38) trong khi gỡ gắn là hành động nhạy cảm (lý do bắt buộc, nhật ký trước và sau); tệp này ghi nhật ký trường `RefundTransactionId` qua `adm.Log`. Dev quyết có thêm giá trị `EProcessLogAction` cho gắn và gỡ gắn không (nếu thêm thì sửa tệp luồng và `enums.md` trước).
 - Lý do mở lại và lý do gỡ gắn là chữ nhân viên nhập, ghi nguyên văn vào `adm.Log` (SRS BR-M13-005) trong khi nhật ký không xoá và không che; chữ này có thể chứa dữ liệu cá nhân. SRS chỉ đặt dòng nhắc cho lý do mở lại (BR-M13-014); chờ pháp chế (PC-4) quyết có áp quy tắc "đã đổi" hay dòng nhắc cho lý do gỡ gắn không. Mặc định: ghi nguyên văn, có dòng nhắc [AI đề xuất].
 - Danh sách người dùng của lõi để phân công theo khách sạn phụ thuộc API tra người dùng theo đơn vị (CO-4) mà A-57 ghi "chưa kiểm ở lõi"; luồng phẳng giai đoạn 1 gồm mọi người dùng nên chưa chặn.
-- Tác nhân: SRS cho Lễ tân và Quản lý cùng dùng mọi mã hành động; tệp luồng chốt `LE_TAN` cho K52 đến K54 (A-37, Q-30).
+- Tác nhân: SRS cho Lễ tân và Quản lý cùng dùng mọi mã hành động; tệp luồng chốt `LE_TAN` cho K52 đến K54 (A-37, A-37).
 - Tên quyền `Complaint/Detail`, `Complaint/Assign`, `Complaint/LinkRefund`, `Complaint/UnlinkRefund` chỉ là gợi ý [AI đề xuất], chốt ở GĐ 6.

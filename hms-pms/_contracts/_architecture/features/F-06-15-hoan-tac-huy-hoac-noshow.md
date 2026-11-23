@@ -4,7 +4,7 @@ name: Hoàn tác Huỷ hoặc NoShow
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §3 K12, doc/modules/MOD-06_dat-phong-luu-tru/04_F15_hoan-tac-huy-hoac-noshow.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F15.md, A-09, A-10, A-18, A-19, A-55, A-59, A-67, A-70, Q-62, DC-08, GATE-12, GATE-07, XF-28, TX-06, EV-28, INV-06, INV-11, INV-15, INV-27, SM-01, OQ-M06-079]
 tables:
@@ -20,7 +20,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, EBindingCode, EProcessLogAction]
-open: [OQ-M06-079, Q-64]
+open: []
 ---
 
 # F-06-15 — Hoàn tác Huỷ hoặc NoShow
@@ -128,7 +128,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là mã theo hợp đồng (`ER
 Bảng hoá đơn (MOD-09, A-74) và thông báo (MOD-14, A-74; không nhận EV-28) đã có ở `sql-table/` nhưng không khai ở `tables:` vì chức năng này không đọc trực tiếp: kiểm GATE-12 bill nằm trong hoá đơn còn hiệu lực do MOD-09 chạy (F-09-06, R-09-06-46). Sự kiện EV-28 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS. Chức năng không dùng bảng lô (`BatchOperation`, `BatchOperationItem`): hoàn tác không chạy theo lô.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`, mục "Cần ô nhập / nội dung giàu" và "Thứ tự thân hộp xác nhận tự dựng"); nút, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F15`); thông điệp `CON_PHI_HUY` và cảnh báo "Vượt [N] phòng trống" lấy nguyên văn SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Cùng khuôn với hộp hoàn tác Check-out (F-06-14); khác ở: nêu loại cũ, có cảnh báo tồn "Vượt [N] phòng trống" ngay trong hộp (SRS BR-M06-221), có báo trước phòng đã bị giữ, và chặn `CON_PHI_HUY` kèm lối sang Folio. Hộp lõi `confirmWithNote` đã đọc (`platform/ui/dialogs/batch-confirm`): ghi chú tối đa 500 ký tự, nhãn cứng "Ghi chú (bắt buộc)" và nút phụ cứng "Hủy" (SRS: ô Lý do, nút Huỷ).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`, mục "Cần ô nhập / nội dung giàu" và "Thứ tự thân hộp xác nhận tự dựng"); nút, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F15`); thông điệp `CON_PHI_HUY` và cảnh báo "Vượt [N] phòng trống" lấy nguyên văn SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Cùng khuôn với hộp hoàn tác Check-out (F-06-14); khác ở: nêu loại cũ, có cảnh báo tồn "Vượt [N] phòng trống" ngay trong hộp (SRS BR-M06-221), có báo trước phòng đã bị giữ, và chặn `CON_PHI_HUY` kèm lối sang Folio. Hộp lõi `confirmWithNote` đã đọc (`platform/ui/dialogs/batch-confirm`): ghi chú tối đa 500 ký tự, nhãn cứng "Ghi chú (bắt buộc)" và nút phụ cứng "Hủy" (SRS: ô Lý do, nút Huỷ).
 
 **Màn và luồng.** Điểm vào là mục "Hoàn tác Huỷ hoặc NoShow" ở menu ⋮ của dòng phòng-đơn Cancel hoặc NoShow trong bảng Danh sách phòng của hộp thoại đơn (F-06-01); không có nút ở nơi khác (SRS chỉ nêu menu dòng). M1 Hộp hoàn tác Huỷ hoặc NoShow (`confirm` tự dựng, `dialog-md`). Từ M1: Xác nhận thành công → đóng, toast, nạp lại hộp thoại đơn; lỗi → ở lại M1 giữ lý do; nút `Mở Folio` trong khối chặn `CON_PHI_HUY` điều hướng sang màn Folio của MOD-08 (F-08-01). Không có màn xem riêng (D11).
 
@@ -166,11 +166,11 @@ Trạng thái: nạp kiểm trước `g-skeleton`, lỗi nạp `g-error-state` +
 | UI-06-15-7 | Chỉ có mục menu ở dòng phòng-đơn của hộp thoại đơn; KHÔNG có nút ở danh sách đơn hay sơ đồ phòng (MOD-05 làm mới sơ đồ bằng đọc VW) | Thêm lối tắt ở danh sách đơn (F-06-01 M1): cần endpoint đếm phòng-đơn hoàn tác được cho từng đơn |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, đợt 3 (Q-64); mọi điểm "chưa kiểm" là chưa thử qua gate.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), đợt 3; mọi điểm "chưa kiểm" là chưa thử qua gate.
 - **OQ-M06-079 (SRS, mở):** `StatusChangedAt` sau hoàn tác Huỷ hoặc NoShow (và hoàn tác Check-out) ghi giờ hoàn tác hay giữ giá trị cũ; ảnh hưởng thời hạn CF-48 nếu sau đó hoàn tác Check-in. Mặc định SRS: ghi giờ hoàn tác (đúng nghĩa "đổi gần nhất"), thời hạn hoàn tác Check-in tính từ lần đổi trạng thái cuối (R-06-15-11).
 - BR-M06-039 (hàm gán phòng: không khoá hiệu lực, phòng đang Sử dụng, cùng loại) được SRS liệt kê "cùng áp dụng" nhưng BR-M06-154 chỉ nêu kiểm lại INV-15 ("phòng đã bị phòng-đơn khác giữ thì đặt `RoomId` trống"); INV-15 ghi điều kiện khoá phòng chỉ kiểm lúc tạo, gán, đổi, sửa ngày. Đang theo chữ BR-M06-154: chỉ trùng lịch làm đặt `RoomId` trống, phòng bị khoá hoặc ngừng sử dụng sau khi huỷ giữ `RoomId` và mang chỉ báo "cần xếp lại" [AI đề xuất]; GĐ 6 xác nhận.
 - Hoàn tác NoShow của phòng-đơn có ngày nhận đã qua đưa phòng-đơn về Booked với ngày nhận cũ; Check-in sau đó cần ngày nhận bằng ngày hệ thống (BR-M06-061) nên lễ tân sửa ngày bằng F-06-04 trước [AI đề xuất, hệ quả của quy tắc có sẵn].
 - Báo trước phòng đã bị giữ và toast `Xếp phòng` (UI-06-15-3), kiểm trước khi mở hộp (UI-06-15-2), nút `Mở Folio` và tên mã `REASON_REQUIRED`, `NO_SYSTEM_DATE` là [AI đề xuất]; SRS chỉ chạy GATE-12 khi bấm Xác nhận và nêu cảnh báo "Vượt [N] phòng trống" ở hộp.
 - `ExpectedDate` bắt buộc ở lệnh hoàn tác của MOD-06 dù hợp đồng chỉ đòi ở CMD-02 và dòng lô (SRS BR-M06-154): theo SRS.
 - Hoá đơn (MOD-09, F-09-06) và thông báo (MOD-14, không nhận EV-28): nội dung kiểm tra GATE-12 phía MOD-09 và việc không rút thông báo huỷ do các chức năng đó quy định.
-- Đã sửa theo soát chéo (Q-73): nhật ký đổi giá trị (R-06-15-17) thêm `StatusChangedAt` cho khớp R-06-15-11 (A-67).
+- Đã sửa theo soát chéo: nhật ký đổi giá trị (R-06-15-17) thêm `StatusChangedAt` cho khớp R-06-15-11 (A-67).

@@ -4,7 +4,7 @@ name: Danh sách khách cần khai báo
 module: StayDeclaration
 module_no: 7
 actor: Hệ thống — Hệ thống
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.6 §3 K43 K44, doc/modules/MOD-07_khai-bao-luu-tru/04_F01_danh-sach-khach-can-khai-bao.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/06_tich-hop.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F01.md, doc/modules/MOD-07_khai-bao-luu-tru/08_diem-mo.md, A-09, A-10, A-15, A-34, A-35, A-36, A-55, A-58, A-59, A-60, A-63, A-67, A-70, Q-05, Q-62, Q-63, BR-M07-001, BR-M07-002, BR-M07-003, BR-M07-004, BR-M07-005, BR-M07-006, BR-M07-007, BR-M07-010, BR-M07-011, BR-M07-012, BR-M07-013, BR-M07-014, BR-M07-015, BR-M07-016, BR-M07-017, BR-M07-018, BR-M07-019, BR-M07-020, BR-M07-021, BR-M07-022, BR-M07-023, BR-M07-057, BR-M07-058, BR-M07-060, BR-M07-061, BR-M07-062, BR-M07-065, BR-M07-072, BR-M07-087, BR-M07-088, BR-M07-089, BR-M07-094, BR-M07-097, BR-M07-099, BR-M07-100, BR-M07-101, BR-M07-102, DC-14, GATE-06, TX-17, VW-15, EV-03, EV-04, EV-08, EV-19, EV-20, EV-25, EV-27, EV-28, EV-29]
 tables:
@@ -20,7 +20,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
 enums: [EStayDeclarationStatus, EStayDeclarationErrorCode, EStayDeclarationTrigger, EIdentificationType, EReservationRoomStatus]
-open: [OQ-M07-001, OQ-M07-002, OQ-M07-007, OQ-M07-009, OQ-M07-012, OQ-M07-031, OQ-M07-032, OQ-M07-033, OQ-M07-036, OQ-M07-038, Q-05, Q-64]
+open: [Q-05]
 ---
 
 # F-07-01 — Danh sách khách cần khai báo
@@ -181,7 +181,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `EventInbox` (lõi) | SELECT / INSERT do lõi | Nhận biết `EventId` đã xử lý của EV-03, EV-04, EV-08, EV-19, EV-20, EV-25, EV-27, EV-28, EV-29 [chờ A-55]; PMS chưa có bảng này nên không khai ở `tables:` |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`, `confirm.md`); cột, bộ lọc, nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F01_danh-sach-khach-can-khai-bao`); thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Điểm chung C1–C5 của danh mục (chip trạng thái, nút Lịch sử, không Xuất Excel, form dùng chung, tìm ở tiêu đề cột) chỉ áp phần phù hợp với màn nghiệp vụ chỉ đọc. Ô lọc ở cột đang ẩn, chip lọc nhanh bật / tắt và dải thẻ đếm L6 chưa kiểm qua gate của khung (ghi "chưa kiểm" ở bảng Điểm cần dev quyết).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`, `confirm.md`); cột, bộ lọc, nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F01_danh-sach-khach-can-khai-bao`); thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Điểm chung C1–C5 của danh mục (chip trạng thái, nút Lịch sử, không Xuất Excel, form dùng chung, tìm ở tiêu đề cột) chỉ áp phần phù hợp với màn nghiệp vụ chỉ đọc. Ô lọc ở cột đang ẩn, chip lọc nhanh bật / tắt và dải thẻ đếm L6 chưa kiểm qua gate của khung (ghi "chưa kiểm" ở bảng Điểm cần dev quyết).
 
 **Màn và luồng.** M1 Danh sách khách cần khai báo (`list`), đứng ở hàng tab đầu trang chung của module (cùng F-07-02, F-07-03, F-07-04; luật U21 nên không có tiêu đề trang riêng). Bấm đúp dòng hoặc `Xem chi tiết` → M2 Hộp chi tiết hồ sơ (`detail-dialog`, `dialog-xl`, chỉ đọc, footer chỉ nút `Đóng`). Bấm `Làm mới dữ liệu` → M3 Kết quả làm mới (`confirm` kiểu thông báo, `dialog-md`, chỉ nút `Đóng`). Bấm `Xuất file khai báo` → chuyển sang màn F-07-02 mang bộ lọc. Bấm ô thẻ đếm quá hạn → chuyển sang màn F-07-04 đã lọc. **Màn xem (D11):** hồ sơ nhiều hơn 30 trường (tiêu chí a), người dùng chủ yếu đối chiếu (b) và hộp được mở từ nơi khác (f: đường dẫn của kiểm đóng ngày); SRS đã nêu rõ hộp Xem chi tiết (BR-M07-022) nên đây là M2, không đề xuất thêm màn nào khác.
 
@@ -210,7 +210,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
   3  Bé B              Không có giấy tờ        Nước ngoài  14/11/2026 16:05  302   Chưa đủ      Thiếu giấy tờ · Nhập ngày sinh …
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-64)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-07-01-1 | Bốn chức năng F-07-01…04 là các màn cùng MỘT hàng tab đầu trang của module "Khai báo lưu trú" (luật U21: không `g-header` tiêu đề riêng); tập tab cuối cùng chốt ở cấp module cùng F-07-05…07 | Mỗi chức năng một mục menu riêng với `g-header` (bớt một hàng tab, thêm một hàng tiêu đề lặp tên mục) |
@@ -225,17 +225,17 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | UI-07-01-10 | Nhãn "Cần huỷ khai báo" là nhãn nhỏ cạnh pill Trạng thái (không thêm cột Ghi chú mặc định); lời nhắc ngày sinh là dòng chữ phụ xám ở ô Mục còn thiếu | Cột Ghi chú riêng hiện mặc định (vượt trần 8); đưa lời nhắc ngày sinh vào `title` (không thấy khi không rê chuột) |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-64** (đợt 3 MOD-07); điểm khung FE chưa kiểm: lọc khoảng ngày bằng `initParams`, chip lọc nhanh bật / tắt, dải thẻ đếm L6 (UI-07-01-2, -3, -5).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 3 MOD-07); điểm khung FE chưa kiểm: lọc khoảng ngày bằng `initParams`, chip lọc nhanh bật / tắt, dải thẻ đếm L6 (UI-07-01-2, -3, -5).
 - **Tệp luồng lệch SRS (cần dev quyết, chưa sửa):** (1) K43 chỉ ghi `— → KB.ChuaDu` còn LF-M07-02 bước 1 cho hồ sơ mới đủ dữ liệu vào thẳng `KB.SanSang`; đang theo SRS (R-07-01-18, R-07-01-24); nếu giữ tệp luồng thì phải tạo hồ sơ ở `KB.ChuaDu` rồi đổi ngay sang `KB.SanSang` bằng K44. (2) K44 ghi quyền "—" và tác nhân Hệ thống nhưng SRS có nút Làm mới (`M07-F01-REFRESH`) cho Lễ tân; đang đề xuất quyền `Declaration/Refresh` [AI đề xuất]; cần thêm quyền vào tệp luồng hoặc coi nút là không cần quyền riêng. (3) Tệp luồng mục 2.6 liên kết `F-07-03-xac-nhan-xu-ly-loi-va-khai-bao-lai.md` khác tên tệp thật của chức năng F-07-03 (`F-07-03-xac-nhan-da-khai-bao-xu-ly-loi-va-khai.md`).
 - **OQ-M07-001** (định dạng file của cổng, chưa có lược đồ): ảnh hưởng cột nội dung khai báo (`ContentVersion`, R-07-01-16, R-07-01-17) và bộ mã `MissingCodes` (R-07-01-13); đang dùng bộ chuyển đổi mặc định chạy thử với năm cột; số phòng và ngày đi không thuộc nội dung nên đổi chúng không đưa hồ sơ Đã khai báo về Chưa đủ.
 - **OQ-M07-002** (PC-3): có phải khai báo lại khi đổi phòng hoặc Check-out sớm; đang dùng: không, hạn của phần khai báo lại tính từ thời điểm làm mới phát hiện thay đổi.
 - **OQ-M07-007** (PC-1, PC-2): khách không giấy tờ và trẻ em; đang dùng ngưỡng tuổi `NoIdAgeThreshold` mặc định 12 theo ngày sinh, không có ngày sinh hoặc từ ngưỡng thì giữ Chưa đủ.
 - **OQ-M07-009**, **OQ-M07-036** (PC-4 câu (e), (f)): hồ sơ `KB.DaKhaiBao` của khách yêu cầu xoá giữ nguyên văn tới hết CF-25 nhưng ẩn khỏi ba màn thường; việc cơ quan có thẩm quyền xem nội dung đó xử lý ngoài phần mềm (D85); danh sách cột phải dọn chờ pháp chế.
 - **OQ-M07-012** (PC-9): hồ sơ đã khai báo mà Check-in bị hoàn tác chỉ được giữ kèm ghi chú "Cần huỷ khai báo", MOD-07 không có chức năng huỷ khai báo đã nộp.
-- **OQ-M07-031**: dòng thiếu khách giữ làm lưới an toàn có chủ đích; đã có câu trả lời của MOD-06: CẤM gỡ khách cuối cùng khỏi phòng-đơn đang Checkin (F-06-09 R-06-09-19); giữ dòng thiếu khách chỉ như lưới an toàn cho dữ liệu cũ (sửa theo soát chéo, Q-73).
+- **OQ-M07-031**: dòng thiếu khách giữ làm lưới an toàn có chủ đích; đã có câu trả lời của MOD-06: CẤM gỡ khách cuối cùng khỏi phòng-đơn đang Checkin (F-06-09 R-06-09-19); giữ dòng thiếu khách chỉ như lưới an toàn cho dữ liệu cũ (sửa theo soát chéo, A-81).
 - **OQ-M07-032**: tắt cờ Không có giấy tờ ở hồ sơ đã Đã xuất hoặc Đã khai báo mà chưa nhập số giấy tờ thì hồ sơ giữ `Status`; chờ pháp chế.
-- **OQ-M07-033** và **Q-05** (liên quan Q-62): số giấy tờ lưu nguyên văn (D90) trong hồ sơ tới hết CF-25; nhật ký của lõi chỉ ghi "Tên trường: đã đổi" cho cột cá nhân của hồ sơ nên không giữ giá trị cũ (R-07-01-45); lệch cách ghi nguyên văn của SRS ở nhật ký, chờ pháp chế.
+- **OQ-M07-033** và **Q-05** (liên quan A-81): số giấy tờ lưu nguyên văn (D90) trong hồ sơ tới hết CF-25; nhật ký của lõi chỉ ghi "Tên trường: đã đổi" cho cột cá nhân của hồ sơ nên không giữ giá trị cũ (R-07-01-45); lệch cách ghi nguyên văn của SRS ở nhật ký, chờ pháp chế.
 - **OQ-M07-038**: kiểm GATE-06 vẫn đếm hồ sơ có `ErasureRequestedAt` dù không hiện ở màn này; chấp nhận có điều kiện vì sửa ngày hệ thống chỉ dùng khi chưa có dữ liệu nghiệp vụ.
 - Chưa có `EventInbox` của lõi (A-55): việc nhận và chống lặp `EventId` của chín loại sự kiện chờ thiết kế outbox / inbox ở lõi.
 - Tên hành động nhật ký của nút Làm mới, tên quyền `Declaration/Index`, `Declaration/Detail`, `Declaration/Refresh` và tên mã lỗi là [AI đề xuất], chốt ở GĐ 6.
-- Đã sửa theo soát chéo (Q-73): (1) R-07-01-33 ghi `CreatedUser` bằng 0 thay cho "để trống" của SRS (A-59); (2) R-07-01-23 mở rộng ngoại lệ "không đổi `Status` thì không ghi dòng" cho dòng `EV-24`, `EV-25`, `EV-28`, `EV-30` và `OBSOLETE`; (3) thêm R-07-01-51: ghi một dòng `OBSOLETE` (`FromStatus` trống) mỗi khi `IsObsolete` đổi mà không do EV-25, EV-28, EV-30 [AI đề xuất, mặc định chờ dev duyệt].
+- Đã sửa theo soát chéo: (1) R-07-01-33 ghi `CreatedUser` bằng 0 thay cho "để trống" của SRS (A-59); (2) R-07-01-23 mở rộng ngoại lệ "không đổi `Status` thì không ghi dòng" cho dòng `EV-24`, `EV-25`, `EV-28`, `EV-30` và `OBSOLETE`; (3) thêm R-07-01-51: ghi một dòng `OBSOLETE` (`FromStatus` trống) mỗi khi `IsObsolete` đổi mà không do EV-25, EV-28, EV-30 [AI đề xuất, mặc định dev đã duyệt theo mặc định ngày 2026-11-21 (A-81)].

@@ -1,0 +1,67 @@
+## API Spec — HotelServiceBinding (Gán dịch vụ cấu hình). baseRoute = api/main/HotelServiceBinding. Số action = 5 (≤ 15). KHÔNG tham số HotelId bắt buộc — `hotelId` (nếu có) chỉ là LỰA CHỌN, máy chủ kiểm thuộc tập được phép (A-88).
+baseRoute: api/main/HotelServiceBinding
+
+root:
+  - action: GetBindings
+    method: GET
+    route: GetBindings
+    permission: Index
+    query: "HotelServiceBindingBoardCommand"     # HotelId (tuỳ chọn)
+    response: "List<HotelServiceBindingDTO>"
+    note: "Bảng SÁU dòng cố định theo thứ tự ROOM_DAY, ROOM_HOUR, EAL_IN, EAL_OUT, CANCEL_FEE, COMPENSATION (R-02-12-19): dòng chưa gán có ServiceId null; dòng đã gán mang Mã, Tên, Giá, Thuế, Phí, IsNET của dịch vụ. HotelId ngoài tập được phép ⇒ 403."
+
+  - action: SearchHotels
+    method: GET
+    route: SearchHotels
+    permission: Index
+    response: "List<HotelServiceBindingHotelOptionDTO>"
+    note: "Danh sách khách sạn ĐƯỢC PHÉP của người dùng do MÁY CHỦ trả (A-88): hiện CHỈ khách sạn của vai trò (H1 / A-83; Q-75 mở). Mục: Id · Code · Name · DisplayName."
+
+  - action: SearchEligibleServices
+    method: GET
+    route: SearchEligibleServices
+    permission: Index
+    query: "HotelServiceBindingServiceLookupCommand"   # BindingCode (bắt buộc), HotelId, Key
+    response: "List<HotelServiceBindingServiceOptionDTO>"
+    note: "R-02-12-10: dịch vụ thoả R-02-12-4 (cùng khách sạn, Revenue + RequireRoom, Status true), IsDiscountTrans false, BillType 0, chưa gán cho mã khác (dịch vụ đang gán cho CHÍNH mã này vẫn hiện); CANCEL_FEE / COMPENSATION chỉ hiện thêm dịch vụ IsNET true. Tối đa 50 mục, lọc từ khoá Mã / Tên, Mã tăng dần. Mỗi mục kèm Giá · Thuế · Phí · IsNET để xem trước (R-02-12-13)."
+
+  - action: SaveBinding
+    method: POST
+    route: SaveBinding
+    permission: Edit
+    body: SaveHotelServiceBindingCommand
+    response: "HotelServiceBindingDTO"
+    note: "Gán (dòng chưa gán) hoặc Đổi (dòng đã gán) — MỘT lệnh: kiểm lại R-02-12-2…8 ở máy chủ (REQUIRED · BINDING_CODE_INVALID · SERVICE_NOT_ELIGIBLE · SERVICE_BILL_ITEMS · SERVICE_DISCOUNT · SERVICE_ISNET_REQUIRED · SERVICE_ALREADY_BOUND · HOTEL_MISMATCH ⇒ 403). Chọn lại chính dịch vụ đang gán ⇒ không đổi gì, không nhật ký. Đổi: giải phóng dịch vụ cũ trong cùng giao dịch, điền UpdatedDate / UpdatedUser. Có nhật ký."
+
+  - action: DeleteBinding
+    method: DELETE
+    route: DeleteBinding/{bindingCode}
+    permission: Delete
+    params: [bindingCode: string]
+    query: "HotelServiceBindingBoardCommand"
+    response: "HotelServiceBindingDTO"
+    note: "Bỏ gán một mã (R-02-12-16): xoá dòng, nhật ký; dòng không còn ⇒ \"Dữ liệu không tồn tại\". Hộp xác nhận nêu hậu quả của mã là bước giao diện."
+
+commands:
+  SaveHotelServiceBindingCommand:
+    fields: [HotelId, BindingCode, ServiceId]
+    reason: "HotelId là LỰA CHỌN (A-88), không phải giá trị tin cậy: máy chủ kiểm thuộc tập khách sạn được phép; BindingCode / ServiceId bắt buộc (nullable + [Required] ở lệnh — thiếu ⇒ REQUIRED, không mặc định)."
+
+commandVariants:
+  HotelServiceBindingBoardCommand:
+    purpose: "Tham số xem bảng / bỏ gán (query string): HotelId (tuỳ chọn — trống = khách sạn của vai trò)"
+    fields: [HotelId]
+  HotelServiceBindingServiceLookupCommand:
+    purpose: "Tham số ô chọn dịch vụ ở hộp Gán / Đổi (query string): BindingCode (bắt buộc) · HotelId (tuỳ chọn) · Key"
+    fields: [BindingCode, HotelId, Key]
+
+dtoVariants:
+  HotelServiceBindingDTO:
+    purpose: "Một dòng của bảng sáu mã: BindingCode · ServiceId · ServiceCode · ServiceName · Price · TaxRate · ServiceCharge · IsNET · IsAssigned · CreatedDate · UpdatedDate"
+    fields: [BindingCode, ServiceId, ServiceCode, ServiceName, Price, TaxRate, ServiceCharge, IsNET, IsAssigned, CreatedDate, UpdatedDate]
+  HotelServiceBindingHotelOptionDTO:
+    purpose: "Một khách sạn được phép: Id · Code · Name · DisplayName · IsCurrent"
+    fields: [Id, Code, Name, DisplayName, IsCurrent]
+  HotelServiceBindingServiceOptionDTO:
+    purpose: "Một dịch vụ đủ điều kiện gán: Id · Code · Name · DisplayName · ServiceTypeName · Price · TaxRate · ServiceCharge · IsNET"
+    fields: [Id, Code, Name, DisplayName, ServiceTypeName, Price, TaxRate, ServiceCharge, IsNET]

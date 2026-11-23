@@ -4,7 +4,7 @@ name: Báo cáo tồn kho
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F09_ton-kho.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/06_tich-hop.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F09.md, features/F-12-01-ton-kho-theo-san-pham.md, A-09, A-10, A-54, A-67, A-72, A-74, Q-70, BR-M15-001, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-073, BR-M15-074, BR-M15-075, BR-M15-076, BR-M15-077, BR-M15-078, INV-09, INV-20, GAP-09, GAP-18, OQ-M15-021, OQ-M15-043]
 tables:
@@ -17,7 +17,7 @@ tables:
   - sql-table/TransactionItem.sql | chi-doc
   - sql-table/Transaction.sql | chi-doc
 enums: [EStockMovementType]
-open: [Q-70, OQ-M15-021, OQ-M15-043]
+open: []
 ---
 
 # F-15-09 — Báo cáo tồn kho
@@ -127,7 +127,7 @@ Chức năng không ghi bảng PMS nào. Mọi truy vấn kèm `HotelId`.
 Chức năng KHÔNG đọc `StockCount`, `StockCountLine`, `StockTransfer`, `StockSetting` (báo cáo phiếu kiểm kê là F-15-12) và không có bảng của đợt sau.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ, hàng lọc, bảng chỉ xem phân trang, hộp chi tiết và trạng thái lấy từ khung FE (`analytics-dashboard` khuôn «xuất sổ / thống kê», `readonly-table paging: true` và `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `ux/kinds/list.md`, `ux/kinds/detail-dialog.md`, `ux/ux-global.md`); bộ lọc, cột, nhãn và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc BR-M15-073 đến BR-M15-078 của SRS (`04_F09_ton-kho`) và AC-M15-075 đến AC-M15-080, 103, 228, 235, 242, 249. **SRS chỉ mô tả bằng chữ, không có mockup** (bản cũ chưa có báo cáo này), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có mẫu báo cáo «bảng tồn theo kỳ có hộp chi tiết»; chưa kiểm template nào khớp hoàn toàn (D4): M1 mượn khuôn xuất sổ / thống kê, phương án thay thế là `list` (UI-15-09-8).
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ, hàng lọc, bảng chỉ xem phân trang, hộp chi tiết và trạng thái lấy từ khung FE (`analytics-dashboard` khuôn «xuất sổ / thống kê», `readonly-table paging: true` và `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `ux/kinds/list.md`, `ux/kinds/detail-dialog.md`, `ux/ux-global.md`); bộ lọc, cột, nhãn và thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc BR-M15-073 đến BR-M15-078 của SRS (`04_F09_ton-kho`) và AC-M15-075 đến AC-M15-080, 103, 228, 235, 242, 249. **SRS chỉ mô tả bằng chữ, không có mockup** (bản cũ chưa có báo cáo này), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có mẫu báo cáo «bảng tồn theo kỳ có hộp chi tiết»; chưa kiểm template nào khớp hoàn toàn (D4): M1 mượn khuôn xuất sổ / thống kê, phương án thay thế là `list` (UI-15-09-8).
 
 **Màn và luồng.** M1 Báo cáo tồn kho (TRANG chỉ đọc, `analytics-dashboard` mượn khuôn, nằm trong nhóm menu Báo cáo) → bấm con số Tồn cuối kỳ của một dòng → M2 Hộp biến động kho của sản phẩm (`detail-dialog` cỡ `xl`, chỉ đọc) → `Đóng` về M1. Xuất → tải `.xlsx` bảng chính; In → dựng khung in riêng bảng chính rồi gọi `window.print()` (bản xem trước in). Không có màn thêm, sửa, xoá, không hộp xác nhận. Không có màn xem riêng của sản phẩm: M2 là lối xem chi tiết duy nhất (D11).
 
@@ -184,8 +184,8 @@ Trạng thái: chưa chạy (mới mở màn hoặc chưa chọn khách sạn; b
 | UI-15-09-14 | Pill Cảnh báo có chữ và biểu tượng (không dựa riêng màu); "Bình thường" để trống đúng SRS; dòng phụ Tối thiểu, Tối đa luôn hiện để người xem thấy ngưỡng | Cột Tồn tối thiểu và Tồn tối đa riêng (ẩn mặc định, bật được trong cấu hình cột): đúng SRS hơn nhưng thêm cột |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-70); chưa có nhãn `[dev duyệt …]`. Bảy điểm UI-15-09-1…7 là điểm chung của báo cáo MOD-15, sẽ gộp với các báo cáo khác của MOD-15 khi dev duyệt.
-- Đã sửa theo soát chéo (Q-73) [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, `PARAM_INVALID`, `NO_SYSTEM_DATE`, `DATE_AFTER_SYSTEM`; tách dòng ngày thành `DATE_REQUIRED`, `DATE_INVALID`, `DATE_ORDER` và `RANGE_TOO_LONG` cho khoảng quá 366 ngày, không còn gộp vào `DATE_INVALID`); KHÔNG tự chạy khi mở màn (R-15-09-32, C13); chuỗi nhật ký ô Tìm kiếm "Tìm kiếm: có nhập" (R-15-09-29, M3); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-09-3 và điểm phân trang UI-15-09-7, tách Xuất và In ở UI-15-09-4 và UI-15-09-5, hai nút chuyển xuống cuối hàng lọc, `ct-date-range` cho khoảng ngày, vượt trần báo bằng dải `g-note`).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81). Bảy điểm UI-15-09-1…7 là điểm chung của báo cáo MOD-15, sẽ gộp với các báo cáo khác của MOD-15 (dev đã duyệt theo mặc định ngày 2026-11-21 (A-81)).
+- Đã sửa theo soát chéo [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, `PARAM_INVALID`, `NO_SYSTEM_DATE`, `DATE_AFTER_SYSTEM`; tách dòng ngày thành `DATE_REQUIRED`, `DATE_INVALID`, `DATE_ORDER` và `RANGE_TOO_LONG` cho khoảng quá 366 ngày, không còn gộp vào `DATE_INVALID`); KHÔNG tự chạy khi mở màn (R-15-09-32, C13); chuỗi nhật ký ô Tìm kiếm "Tìm kiếm: có nhập" (R-15-09-29, M3); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-09-3 và điểm phân trang UI-15-09-7, tách Xuất và In ở UI-15-09-4 và UI-15-09-5, hai nút chuyển xuống cuối hàng lọc, `ct-date-range` cho khoảng ngày, vượt trần báo bằng dải `g-note`).
 - OQ-M15-021 (SRS) — ba hằng số do người viết SRS đề xuất: trần Xuất 50,000 dòng, trần In 2,000 dòng, 60 giây cho một lần Xem hoặc Xuất (R-15-09-25, R-15-09-27, R-15-09-28); mặc định đang dùng: chọn trần số dòng, không chạy nền, không lưu tệp; đổi khi đo thực tế.
 - OQ-M15-043 (SRS) — pháp chế: cột Ghi chú văn bản tự do ở hộp chi tiết (R-15-09-23, UI-15-09-13): mặc định đang dùng là hiện ở màn, không xuất, không in; chưa áp thành quy tắc cứng.
 - Ngoài `open:` nhưng ghi để theo dõi: OQ-M15-057 (ô Kho, Tình trạng theo từng kho, ngưỡng của sản phẩm không theo kho) đã đóng ở SRS, đã áp ở R-15-09-13, R-15-09-17, R-15-09-18. Mọi số tồn và Tình trạng là số của VW-13 (MOD-12) nên điểm mở của F-12-01 về tồn theo ngày tra (OQ-M12-007, OQ-M12-014) nếu đổi thì báo cáo này đổi theo, MOD-15 không tự tính lại.

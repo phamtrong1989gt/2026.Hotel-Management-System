@@ -8,54 +8,54 @@
 |---|---|---|---|---|---|---|
 | 1 | GuestClass | 📚 | ✅ | [`01-GuestClass.md`](01-GuestClass.md) — **đã sinh 2026-11-21** | không · H2 | ✔ |
 | 2 | MeasureUnit | 📚 | ✅ | [`02-MeasureUnit.md`](02-MeasureUnit.md) — **đã sinh 2026-11-21** | không · H2 | ✔ |
-| 3 | BookingStatus | 📚 | ✅ | [`03-BookingStatus.md`](03-BookingStatus.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
-| 4 | AdvancedNote | 📚 | ◐ | `04-AdvancedNote.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H2 | ⬜ |
-| 5 | ComplaintCategory | 📚 | ✅ | [`05-ComplaintCategory.md`](05-ComplaintCategory.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
-| 6 | PaymentMethod | 📚 | ✅ | [`06-PaymentMethod.md`](06-PaymentMethod.md) — **đã sinh 2026-11-21** | không · H2 | ⬜ |
-| 7 | Hotel | 🗂 | ◐ | `07-Hotel.md` — **chưa sinh** (chờ chốt luồng: (2/3 chốt)) | không · H1 | ⬜ |
-| 8 | Zone | 📚 | ◐ | `08-Zone.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
-| 9 | Floor | 📚 | ◐ | `09-Floor.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #8 · H1 | ⬜ |
-| 10 | RoomType | 📚 | ✅ | [`10-RoomType.md`](10-RoomType.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
-| 11 | Room | 🗂 | ◐ | `11-Room.md` — **chưa sinh** (chờ chốt luồng: (2/3 chốt)) | #8, #9, #10, #4 · H1 | ⬜ |
-| 12 | RoomBlock | 🔁 | ✅ | [`12-RoomBlock.md`](12-RoomBlock.md) — **đã sinh 2026-11-21** | #11 · H1 | ⬜ |
-| 13 | ServiceType | 📚 | ✅ | [`13-ServiceType.md`](13-ServiceType.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
-| 14 | Warehouse | 📚 | ✅ | [`14-Warehouse.md`](14-Warehouse.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
-| 15 | Service | 🗂 | ◐ | `15-Service.md` — **chưa sinh** (chờ chốt luồng: (0/2 chốt)) | #13, #2, #14 · H1 | ⬜ |
+| 3 | BookingStatus | 📚 | ✅ | [`03-BookingStatus.md`](03-BookingStatus.md) — **đã sinh 2026-11-21** | không · H2 | ✔ |
+| 4 | AdvancedNote | 📚 | ✅ | [`04-AdvancedNote.md`](04-AdvancedNote.md) — **đã sinh 2026-11-21** | không · H2 | ✔ 2026-11-22 (D-23) |
+| 5 | ComplaintCategory | 📚 | ✅ | [`05-ComplaintCategory.md`](05-ComplaintCategory.md) — **đã sinh 2026-11-21** | không · H2 | ✔ |
+| 6 | PaymentMethod | 📚 | ✅ | [`06-PaymentMethod.md`](06-PaymentMethod.md) — **đã sinh 2026-11-21** | không · H2 | ✔ |
+| 7 | Hotel | 🗂 | ✅ | [`07-Hotel.md`](07-Hotel.md) — **đã sinh 2026-11-21** | không · H1 | ✔ phần 1 (D-20) |
+| 8 | Zone | 📚 | ✅ | [`08-Zone.md`](08-Zone.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-22 (D-22) |
+| 9 | Floor | 📚 | ✅ | [`09-Floor.md`](09-Floor.md) — **đã sinh 2026-11-21** | #8 · H1 | ✔ 2026-11-22 (D-23) |
+| 10 | RoomType | 📚 | ✅ | [`10-RoomType.md`](10-RoomType.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-22 (D-22) |
+| 11 | Room | 🗂 | ✅ | [`11-Room.md`](11-Room.md) — **đã sinh 2026-11-21** | #8, #9, #10, #4 · H1 | ✔ 2026-11-23 (D-25) |
+| 12 | RoomBlock | 🔁 | ✅ | [`12-RoomBlock.md`](12-RoomBlock.md) — **đã sinh 2026-11-21** | #11 · H1 | ✔ 2026-11-23 (D-26) |
+| 13 | ServiceType | 📚 | ✅ | [`13-ServiceType.md`](13-ServiceType.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-22 (D-22) |
+| 14 | Warehouse | 📚 | ✅ | [`14-Warehouse.md`](14-Warehouse.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-22 (D-23) |
+| 15 | Service | 🗂 | ✅ | [`15-Service.md`](15-Service.md) — **đã sinh 2026-11-21** | #13, #2, #14 · H1 | ✔ 2026-11-22 (D-24) |
 | 16 | Product | 🗂 | ✅ | [`16-Product.md`](16-Product.md) — **đã sinh 2026-11-21** | #2, #15 · H1 | ⬜ |
-| 17 | TaxAndServiceCharge | 📚 | ◐ | `17-TaxAndServiceCharge.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
-| 18 | PartnerGroup | 📚 | ◐ | `18-PartnerGroup.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
-| 19 | Partner | 🗂 | ◐ | `19-Partner.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #18 · H1 | ⬜ |
-| 20 | Customer | 🗂 | ◐ | `20-Customer.md` — **chưa sinh** (chờ chốt luồng: (0/5 chốt)) | #1 · H1 | ⬜ |
-| 21 | TicketPriceForDay | 🗂 | ◐ | `21-TicketPriceForDay.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #18, #10 · H1 | ⬜ |
-| 22 | TicketPriceForHour | 🗂 | ◐ | `22-TicketPriceForHour.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #18, #10 · H1 | ⬜ |
-| 23 | TicketPriceEarlyLate | 🗂 | ◐ | `23-TicketPriceEarlyLate.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #18, #10 · H1 | ⬜ |
-| 24 | NightAudit | 🔁 | ◐ | `24-NightAudit.md` — **chưa sinh** (chờ chốt luồng: (2/6 chốt)) | #10 · H1 | ⬜ |
-| 25 | ShiftDefinition | 📚 | ◐ | `25-ShiftDefinition.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
-| 26 | Shift | 🔁 | ◐ | `26-Shift.md` — **chưa sinh** (chờ chốt luồng: (1/7 chốt)) | #25, #24 · H1 | ⬜ |
-| 27 | ShiftCashMovement | 🔁 | ◐ | `27-ShiftCashMovement.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #26 · H1 | ⬜ |
-| 28 | Reservation | 🔁 | ◐ | `28-Reservation.md` — **chưa sinh** (chờ chốt luồng: (1/15 chốt)) | #19, #18, #6, #3, #20, #10, #11 · H1 | ⬜ |
-| 29 | RoomPlan | 📊 | ◐ | `29-RoomPlan.md` — **chưa sinh** (chờ chốt luồng: (0/3 chốt)) | không | ⬜ |
-| 30 | Housekeeping | 🔁 | ◐ | `30-Housekeeping.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không | ⬜ |
-| 31 | Folio | 🔁 | ◐ | `31-Folio.md` — **chưa sinh** (chờ chốt luồng: (1/10 chốt)) | #28, #11, #15, #26, #16, #14 · H1 | ⬜ |
-| 32 | PartnerReceipt | 🔁 | ◐ | `32-PartnerReceipt.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #19, #15, #31 · H1 | ⬜ |
-| 33 | EInvoiceProvider | 📚 | ◐ | `33-EInvoiceProvider.md` — **chưa sinh** (chờ chốt luồng: (0/2 chốt)) | không · H1 | ⬜ |
-| 34 | EInvoice | 🔁 | ◐ | `34-EInvoice.md` — **chưa sinh** (chờ chốt luồng: (0/3 chốt)) | #31, #28 · H1 | ⬜ |
-| 35 | EInvoiceLog | ⚙ | ◐ | `35-EInvoiceLog.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #34 · H1 | ⬜ |
-| 36 | DeclarationSetting | 📚 | ◐ | `36-DeclarationSetting.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
-| 37 | Declaration | 🔁 | ◐ | `37-Declaration.md` — **chưa sinh** (chờ chốt luồng: (0/6 chốt)) | #28, #20, #11 · H1 | ⬜ |
-| 38 | Stock | 🔁 | ◐ | `38-Stock.md` — **chưa sinh** (chờ chốt luồng: (0/4 chốt)) | #16, #14, #31 · H1 | ⬜ |
-| 39 | StockCount | 🔁 | ◐ | `39-StockCount.md` — **chưa sinh** (chờ chốt luồng: (0/2 chốt)) | #14, #16, #38 · H1 | ⬜ |
-| 40 | StockTransfer | 🔁 | ◐ | `40-StockTransfer.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | #14, #16 · H1 | ⬜ |
-| 41 | Complaint | 🔁 | ◐ | `41-Complaint.md` — **chưa sinh** (chờ chốt luồng: (0/4 chốt)) | #28, #11, #5, #31 · H1 | ⬜ |
-| 42 | NotificationTemplate | 📚 | ◐ | `42-NotificationTemplate.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
-| 43 | NotificationRule | 📚 | ◐ | `43-NotificationRule.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
-| 44 | NotificationSetting | 📚 | ◐ | `44-NotificationSetting.md` — **chưa sinh** (chờ chốt luồng: (0/1 chốt)) | không · H1 | ⬜ |
-| 45 | NotificationLog | ⚙ | ◐ | `45-NotificationLog.md` — **chưa sinh** (chờ chốt luồng: (0/3 chốt)) | #28, #34, #20 · H1 | ⬜ |
-| 46 | RevenueReport | 📊 | ◐ | `46-RevenueReport.md` — **chưa sinh** (chờ chốt luồng: (0/7 chốt)) | không | ⬜ |
-| 47 | OperationsReport | 📊 | ◐ | `47-OperationsReport.md` — **chưa sinh** (chờ chốt luồng: (0/6 chốt)) | không | ⬜ |
-| 48 | GuestReport | 📊 | ◐ | `48-GuestReport.md` — **chưa sinh** (chờ chốt luồng: (0/6 chốt)) | không | ⬜ |
+| 17 | TaxAndServiceCharge | 📚 | ✅ | [`17-TaxAndServiceCharge.md`](17-TaxAndServiceCharge.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-23 (D-27) |
+| 18 | PartnerGroup | 📚 | ✅ | [`18-PartnerGroup.md`](18-PartnerGroup.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-23 (D-28) |
+| 19 | Partner | 🗂 | ✅ | [`19-Partner.md`](19-Partner.md) — **đã sinh 2026-11-21** | #18 · H1 | ⬜ |
+| 20 | Customer | 🗂 | ✅ | [`20-Customer.md`](20-Customer.md) — **đã sinh 2026-11-21** | #1 · H1 | ⬜ |
+| 21 | TicketPriceForDay | 🗂 | ✅ | [`21-TicketPriceForDay.md`](21-TicketPriceForDay.md) — **đã sinh 2026-11-21** | #18, #10 · H1 | ⬜ |
+| 22 | TicketPriceForHour | 🗂 | ✅ | [`22-TicketPriceForHour.md`](22-TicketPriceForHour.md) — **đã sinh 2026-11-21** | #18, #10 · H1 | ⬜ |
+| 23 | TicketPriceEarlyLate | 🗂 | ✅ | [`23-TicketPriceEarlyLate.md`](23-TicketPriceEarlyLate.md) — **đã sinh 2026-11-21** | #18, #10 · H1 | ⬜ |
+| 24 | NightAudit | 🔁 | ✅ | [`24-NightAudit.md`](24-NightAudit.md) — **đã sinh 2026-11-21** | #10 · H1 | ⬜ |
+| 25 | ShiftDefinition | 📚 | ✅ | [`25-ShiftDefinition.md`](25-ShiftDefinition.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-23 (D-29) |
+| 26 | Shift | 🔁 | ✅ | [`26-Shift.md`](26-Shift.md) — **đã sinh 2026-11-21** | #25, #24 · H1 | ⬜ |
+| 27 | ShiftCashMovement | 🔁 | ✅ | [`27-ShiftCashMovement.md`](27-ShiftCashMovement.md) — **đã sinh 2026-11-21** | #26 · H1 | ⬜ |
+| 28 | Reservation | 🔁 | ✅ | [`28-Reservation.md`](28-Reservation.md) — **đã sinh 2026-11-21** | #19, #18, #6, #3, #20, #10, #11 · H1 | ⬜ |
+| 29 | RoomPlan | 📊 | ✅ | [`29-RoomPlan.md`](29-RoomPlan.md) — **đã sinh 2026-11-21** | không | ⬜ |
+| 30 | Housekeeping | 🔁 | ✅ | [`30-Housekeeping.md`](30-Housekeeping.md) — **đã sinh 2026-11-21** | không | ⬜ |
+| 31 | Folio | 🔁 | ✅ | [`31-Folio.md`](31-Folio.md) — **đã sinh 2026-11-21** | #28, #11, #15, #26, #16, #14 · H1 | ⬜ |
+| 32 | PartnerReceipt | 🔁 | ✅ | [`32-PartnerReceipt.md`](32-PartnerReceipt.md) — **đã sinh 2026-11-21** | #19, #15, #31 · H1 | ⬜ |
+| 33 | EInvoiceProvider | 📚 | ✅ | [`33-EInvoiceProvider.md`](33-EInvoiceProvider.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
+| 34 | EInvoice | 🔁 | ✅ | [`34-EInvoice.md`](34-EInvoice.md) — **đã sinh 2026-11-21** | #31, #28 · H1 | ⬜ |
+| 35 | EInvoiceLog | ⚙ | ✅ | [`35-EInvoiceLog.md`](35-EInvoiceLog.md) — **đã sinh 2026-11-21** | #34 · H1 | ⬜ |
+| 36 | DeclarationSetting | 📚 | ✅ | [`36-DeclarationSetting.md`](36-DeclarationSetting.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
+| 37 | Declaration | 🔁 | ✅ | [`37-Declaration.md`](37-Declaration.md) — **đã sinh 2026-11-21** | #28, #20, #11 · H1 | ⬜ |
+| 38 | Stock | 🔁 | ✅ | [`38-Stock.md`](38-Stock.md) — **đã sinh 2026-11-21** | #16, #14, #31 · H1 | ⬜ |
+| 39 | StockCount | 🔁 | ✅ | [`39-StockCount.md`](39-StockCount.md) — **đã sinh 2026-11-21** | #14, #16, #38 · H1 | ⬜ |
+| 40 | StockTransfer | 🔁 | ✅ | [`40-StockTransfer.md`](40-StockTransfer.md) — **đã sinh 2026-11-21** | #14, #16 · H1 | ⬜ |
+| 41 | Complaint | 🔁 | ✅ | [`41-Complaint.md`](41-Complaint.md) — **đã sinh 2026-11-21** | #28, #11, #5, #31 · H1 | ⬜ |
+| 42 | NotificationTemplate | 📚 | ✅ | [`42-NotificationTemplate.md`](42-NotificationTemplate.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
+| 43 | NotificationRule | 📚 | ✅ | [`43-NotificationRule.md`](43-NotificationRule.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
+| 44 | NotificationSetting | 📚 | ✅ | [`44-NotificationSetting.md`](44-NotificationSetting.md) — **đã sinh 2026-11-21** | không · H1 | ⬜ |
+| 45 | NotificationLog | ⚙ | ✅ | [`45-NotificationLog.md`](45-NotificationLog.md) — **đã sinh 2026-11-21** | #28, #34, #20 · H1 | ⬜ |
+| 46 | RevenueReport | 📊 | ✅ | [`46-RevenueReport.md`](46-RevenueReport.md) — **đã sinh 2026-11-21** | không | ⬜ |
+| 47 | OperationsReport | 📊 | ✅ | [`47-OperationsReport.md`](47-OperationsReport.md) — **đã sinh 2026-11-21** | không | ⬜ |
+| 48 | GuestReport | 📊 | ✅ | [`48-GuestReport.md`](48-GuestReport.md) — **đã sinh 2026-11-21** | không | ⬜ |
 
-> **Tình trạng 2026-11-21:** kế hoạch chốt ở [`../MODULES.md`](../MODULES.md) (48 module). Khuôn v2 đã sửa (khoá `plan_no` — QP-1 xong): **10 prompt đã sinh** cho module ✅ luồng; 38 module ◐ sinh khi dev chốt luồng (D-03) bằng `/plan-modules --app PMS --cap-nhat`. Tiền tố tệp = số thứ tự ở cột `#` = `plan_no` = mục `9.N` của `MODULES.md`. Chạy: `/gen-module NN` (module đầu: `/gen-module 01`).
+> **Tình trạng 2026-11-21:** kế hoạch chốt ở [`../MODULES.md`](../MODULES.md) (48 module). Khuôn v2 đã sửa (khoá `plan_no` — QP-1 xong): **48/48 prompt đã sinh** — 10 prompt đợt đầu cho module ✅ luồng + 38 prompt sinh sau khi dev chốt theo mặc định toàn bộ (A-81, D-15). Việc kế: SINH MÃ từng module bằng `/gen-module NN` (thứ tự theo lớp / phụ thuộc, `MODULES.md` mục 4); cột «Trạng thái» ⬜ = chưa sinh mã.
 
 
 ## Khuôn prompt module v2

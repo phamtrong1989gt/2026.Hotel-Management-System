@@ -1,0 +1,118 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Hotel module                                 (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Hotel (root, IAggregateRoot)                       — single-entity, KHÔNG con, KHÔNG HotelId ⇒ KHÔNG IHotelScoped (R-02-01-48, A-10)
+## (ghi) TaxAndServiceCharge@Main — external, IHotelScoped: K77 sao ba mức thuế phí; hai ô chọn mức mặc định đọc các dòng Percentage đang Sử dụng
+## (ghi) Warehouse@Main           — external, IHotelScoped: K77 tạo Kho chính KHO_CHINH
+## (đọc) adm.Department (lõi)     — chỉ đọc: chọn / kiểm đơn vị khi thêm hoặc đổi Code (R-02-01-4, R-02-01-5)
+##
+## Atomic API scopes:
+##   CreateHotel → K77, MỘT giao dịch (ITransactionExecutor): INSERT Hotel → SaveChanges (Id IDENTITY) → AddForNewHotelAsync ×4 (3 TaxAndServiceCharge + 1 Warehouse; H1b, A-86) → SaveChanges → EV-18 (IEventPublisher) + nhật ký `CreateHotel` → commit (R-02-01-30…33, 50)
+##   Edit        → UPDATE Hotel (+ nhật ký MỘT dòng mỗi trường đổi); Status true→false: chặn nếu ChannelSyncEnabled, ngược lại đếm DC-12 + cờ ConfirmDeactivate (R-02-01-37, 38)
+##   ChannelSync → UPDATE ChannelSyncEnabled + ChannelSyncChangedAt + UpdatedDate/UpdatedUser, lý do bắt buộc (R-02-01-40…44)
+##   KHÔNG Delete / BatchDelete / Import / bật-tắt hàng loạt (R-02-01-36)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Hotel (Khách sạn) — MOD-02, #7
+## Nguồn: PRD.md v1 · F-02-01-khach-san (R-02-01-1…53, BR-M02-xxx) · _plan/prompts/07-Hotel.md · MODULES.md §9.7 / §6 (H1, H3) · prep-prompt.md (dev chốt 2026-11-22)
+## Tạo bởi: pt-agent-dev-spec-writer (spec-prep → analyst)
+##
+## PHẠM VI LƯỢT NÀY: F-02-01 trọn (M1 · M2 · M3 CHỈ tab 1 · M4 · M5 · M6) + IHotelResolver THẬT + H3 tối thiểu. HOÃN: F-02-14 Kiểm tra sẵn sàng · F-02-15 Sao chép danh mục · nút
+## «Kiểm tra sẵn sàng» / «Sao chép danh mục từ khách sạn khác» · tab 2–7 của M3 · EV-18 chưa có bên nhận (MOD-11 #24) ⇒ chưa tạo TimeSystem.
+
+module:
+  name: Hotel                            # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền Hotel/Index|Detail|Edit|Export|Create|ChannelSync; = tên entity gốc ⇒ KHÔNG khai rootEntity (R9)
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — Hotel là dữ liệu CHUNG toàn công ty, KHÔNG HotelId (R-02-01-48, A-10)
+  dbSchema: dbo
+  dbTable: Hotel
+  description: "Quản lý danh sách khách sạn của công ty và thông tin chung của từng khách sạn: liên hệ và pháp lý, giờ chuẩn nhận / trả phòng, phút ân hạn, mười ba tham số vận hành, công tắc kết nối kênh bán, mức thuế phí mặc định. Thêm khách sạn (K77) là MỘT giao dịch: khách sạn + ba mức thuế phí mặc định + Kho chính + EV-18 (R-02-01-30). Mỗi khách sạn tương ứng một đơn vị (adm.Department) nối bằng DepartmentMappingId; KHÔNG có chức năng Xoá, chỉ Ngừng sử dụng (R-02-01-36). Có Xuất Excel; không Nhập Excel (K77 không nhập hàng loạt được)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ Xuất / Xuất đã chọn + hàng chip) + form-dialog thêm K77 + hộp khách sạn (GetById / Edit / ChannelSync) + đếm tham chiếu + hai ô chọn hỗ trợ.
+# `create` KHÔNG khai: thêm khách sạn là action tuỳ biến CreateHotel (quyền riêng Create, giao dịch nhiều bảng) — xem api.yaml GAP G1; `delete` KHÔNG khai (R-02-01-36).
+rootFeatures:
+  - searchPaged
+  - getById
+  - edit
+  - export
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# TaxAndServiceCharge (MOD-02 F13) + Warehouse (MOD-02 F16): bảng NGOÀI (doc-ghi, external) — CHƯA có model / repository ⇒ /developer TỰ TẠO từ {app_contracts}/_architecture/sql-table/{Entity}.sql
+# (rules.md B1–B2; PRD §3 "Bảng dùng chung (tự tạo nếu thiếu)"): CHỈ model + repository, KHÔNG controller / dịch vụ / DTO; KHÔNG sửa DDL. Cả hai có cột HotelId ⇒ cài IHotelScoped + repository kế thừa
+# HotelScopedRepository<T, TRepo> (H1 — conventions §3, A-84); KHÔNG [CategorySql] / ICategoryCacheService (entity theo khách sạn).
+# H1b (A-86 ◐, vòng hai): TÊN TỆP CỨNG theo gate — Persistence/TaxAndServiceChargeRepository.cs và Persistence/WarehouseRepository.cs, MỖI cái `protected override bool AllowNewHotelWrites => true;` và giao diện khai thêm
+# ICrossHotelWriteRepository<T> (K77 ghi qua AddForNewHotelAsync); ITaxAndServiceChargeRepository khai thêm ICrossHotelReadRepository<TaxAndServiceCharge> (hai ô mức mặc định đọc chéo khách sạn đang mở). Chủ chức năng của chúng (F-02-13 / F-02-16) là module KHÁC, sinh sau — khi đó dùng nguyên.
+# adm.Department (lõi) + ApplicationUser: KHÔNG khai (bảng lõi — gắn tên người dùng qua IUserMappingService, R26; đọc đơn vị qua dịch vụ / thư mục đơn vị của lõi, PMS không ghi).
+# Customer · Product · Service · Unit (ĐÃ CÓ — prep-prompt) và 13 bảng khác của prompt: KHÔNG khai — DC-12 đếm bằng TRUY VẤN (không cần model của module khác); Unit không có HotelId nên không thuộc DC-12.
+relatedTables:
+  - entity: TaxAndServiceCharge
+    modulePrefix: App
+    moduleName: Main
+    repo: ITaxAndServiceChargeRepository
+  - entity: Warehouse
+    modulePrefix: App
+    moduleName: Main
+    repo: IWarehouseRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất vĩnh viễn, không phân biệt hoa thường, kể cả khách sạn Ngừng sử dụng (R-02-01-1, R-02-01-2; BR-M02-005…008). Nhãn lấy cho câu của DuplicateValidator ("{nhãn} 'X' đã tồn tại", Field = Code / Name)
+# — khác câu rút gọn "Mã đã tồn tại" / "Tên đã tồn tại" của R-02-01-3 (cùng ý, cùng đặt dưới đúng ô) [AI-PROPOSED]. UX_Hotel_DepartmentMappingId: xem model.yaml indexes.
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã khách sạn"
+    - field: Name
+      label: "Tên khách sạn"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# KHÔNG đưa Hotel vào categoryData lượt này: prompt / prep-prompt không đòi ô chọn khách sạn ở module khác; công bố cột cho module khác (VW-07, A-08) là giao diện DI ngoài 4 tệp spec — xem notes.vw07.
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    Hotel là root DUY NHẤT (sở hữu). KHÔNG có cột HotelId ⇒ entity KHÔNG cài IHotelScoped, repository KHÔNG kế thừa HotelScopedRepository; controller KHÔNG lọc theo khách sạn của vai trò — ai có quyền Hotel/Edit
+    sửa được MỌI khách sạn (R-02-01-48, D12; dev chốt 2026-11-22). TaxAndServiceCharge / Warehouse là bảng ngoài theo khách sạn (IHotelScoped) — xem relatedTables.
+    Khách sạn ↔ đơn vị: Hotel.Code = adm.Department.Code, Hotel.DepartmentMappingId = adm.Department.Id (A-83); PMS KHÔNG ghi adm.Department. Cột này nuôi IHotelResolver (notes.hotelResolver).
+  hotelResolver: |
+    IHotelResolver THẬT (thay NotConfiguredHotelResolver của H1; Domain/HotelScope/IHotelResolver.cs): ResolveHotelIdAsync(departmentId) trả Hotel.Id của hàng có DepartmentMappingId = departmentId, hoặc null (đơn vị chưa gán ⇒ mọi entity có phạm vi bị chặn).
+    RÀNG BUỘC của H1: đọc bằng DbContext / kết nối RIÊNG — KHÔNG OperationalContext của request, KHÔNG entity IHotelScoped / ISharedOrHotelScoped (nếu không: vòng lặp bộ lọc hoặc «second operation»). Cache bộ nhớ THEO ĐƠN VỊ, tối đa 5 phút
+    (prep-prompt; README PMS: «resolver thật nên tự cache»); XOÁ cache của đơn vị liên quan khi K77 (đơn vị mới) và khi đổi Code / DepartmentMappingId (đơn vị cũ + mới). Cache theo tiến trình ⇒ nhiều bản chạy có thể lệch tối đa 5 phút [AI-PROPOSED: ghi nhận, chấp nhận].
+    Đăng ký DI đè bản mặc định: AddScoped<IHotelResolver, …>() (trước hay sau AddPmsModule đều thắng). Test: đơn vị chưa gán ⇒ null ⇒ bị chặn; cache trúng; xoá cache. Đây KHÔNG phải màn / endpoint ⇒ không có dòng ở api.yaml / screens.yaml.
+  createHotel: |
+    K77 = MỘT giao dịch (ITransactionExecutor): INSERT Hotel → 3 TaxAndServiceCharge (Tax 8 · Tax 10 · ServiceCharge 5, Status true) → DefaultServiceCharge 5 / DefaultTaxRate 10 → Warehouse (KHO_CHINH / "Kho chính", IsActive true) → IEventPublisher.EV-18 → nhật ký adm.Log `CreateHotel`.
+    CreatedUser của bản ghi con = người đang đăng nhập (R-02-01-49 [AI đề xuất]). Mức thuế phí thực tế do kế toán thuế xác nhận (OQ-M02-005 mở).
+    GAP G2 ĐÃ GIẢI (vòng hai; dev chọn «Bổ sung đường ghi hẹp vào H1» — A-86 ◐, README PMS mục «GHI HẸP cho khách sạn MỚI», conventions §3): bản ghi con mang HotelId của khách sạn MỚI (≠ ngữ cảnh request, hoặc rỗng khi là khách sạn ĐẦU TIÊN) ghi bằng
+    ICrossHotelWriteRepository<T>.AddForNewHotelAsync(IHotelRoot newHotel, T entity, ct) — chỉ INSERT, chỉ trong CÙNG giao dịch với Hotel vừa insert. Hotel cài IHotelRoot { int Id } (model.yaml implements), Id IDENTITY và KHÔNG có trong CreateHotelCommand;
+    người gọi DUY NHẤT Application/HotelService.cs (gate HotelScopeArchitectureTests cứng tên). Mẫu: ExecuteInTransactionAsync → AddAsync(hotel) → SaveChangesAsync → AddForNewHotelAsync ×3 mức thuế + ×1 Kho chính → đặt DefaultServiceCharge 5 / DefaultTaxRate 10 → SaveChangesAsync → EV-18 + AddLogAsync → commit.
+    CHECKLIST 7 điều của người cài K77 (PRD §10): Id IDENTITY không trong lệnh · [AuthorizePermission("Create")] · UNIQUE DepartmentMappingId + kiểm đơn vị chưa gán · delegate KHÔNG nuốt lỗi · AddLogAsync CÙNG giao dịch · KHÔNG savepoint · bản ghi con chỉ điền khoá do máy chủ tạo.
+    Phát EV-18 qua H3 tối thiểu (IEventPublisher / IEventHandler trong Main, D-04; bản đầu GHI LOG, chưa outbox — A-55 chờ lõi): chưa có bên nhận ⇒ KHÔNG tạo TimeSystem; không bảng EventOutbox / EventInbox (R-02-01-34).
+  departmentUsage: |
+    Lõi chỉ nhận MỘT bản cài IDepartmentUsageChecker (Persistence/PmsDepartmentUsage.cs) để DepartmentService chặn xoá đơn vị còn được dùng: khi sinh module này PHẢI thêm Hotel.DepartmentMappingId vào đó (GetUsedDepartmentIdsAsync / GetUsageAsync)
+    — hiện luôn trả rỗng (chưa bảng nào tham chiếu đơn vị) [AI-PROPOSED: phát hiện khi đọc README / mã; không có trong F-02-01].
+  referenceCount: |
+    DC-12 (R-02-01-37): đếm theo HotelId = Id khách sạn trên MỌI bảng sql-table/ mang cột HotelId (trừ Hotel) — 70 bảng (đếm ngày 2026-11-22: tệp có `HotelId int`). Danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 (MODULES.md) ghi `sql-table/_config.json`
+    nhưng tệp đó CHƯA có khoá nào cho danh sách ⇒ [NEEDS CONFIRMATION: QP-5] — tạm suy từ DDL lúc sinh mã. Đếm bằng truy vấn (không model module khác), một COUNT mỗi bảng, bỏ bảng 0; MOD-02 không tự viết câu đếm cho bảng module khác ngoài phép đếm số lượng này.
+    ⚠️ GAP G4: bộ lọc phạm vi của H1 chỉ cho thấy khách sạn của ngữ cảnh, README cấm IgnoreQueryFilters / Database() / ExecuteSql ngoài lớp nền ⇒ bộ đọc đếm ở Persistence dùng kết nối RIÊNG (cùng cách IHotelResolver), CHỈ trả số đếm theo bảng — dev chọn phương án này (vòng hai); danh sách bảng tạm suy từ DDL, QP-5 chờ dev.
+  softWarnings: |
+    Cảnh báo mềm gộp MỘT hộp M4 (UI-02-01-9): Mã số thuế (bỏ khoảng trắng và gạch nối mà không đủ 10 hoặc 13 chữ số — R-02-01-7), Email sai dạng, Điện thoại sai dạng (R-02-01-8), ngày hệ thống bắt đầu lùi > 31 ngày (R-02-01-29),
+    đổi Code của khách sạn đã có (R-02-01-5 [AI-PROPOSED: ép ở máy chủ]). Lệnh mang ConfirmWarnings (bit, commandOnly, mặc định false, KHÔNG lưu ở Hotel); chưa true ⇒ máy chủ TỪ CHỐI (Status = false, Field = "ConfirmWarnings", Message = mỗi dòng một cảnh báo).
+    Ngừng sử dụng khi còn tham chiếu là hộp RIÊNG M5 với cờ ConfirmDeactivate (chỉ lệnh Sửa). Máy chủ kiểm lại mọi cảnh báo kể cả gọi thẳng API (R-02-01-53).
+  operationalParams: |
+    Mười ba tham số vận hành + ReservationRetentionYears: miền giá trị do MÁY CHỦ kiểm (model.yaml range), DDL không có CHECK khoảng. Sáu cột NOT NULL có DEFAULT ⇒ thuộc tính lệnh NULLABLE, trống ⇒ lưu mặc định (R-02-01-13).
+    Kiểm chéo: GateRunTimeoutSeconds ≥ GateCheckTimeoutSeconds theo giá trị HIỆU LỰC (trống tính 60 / 15), kể cả khi chỉ sửa GateCheckTimeoutSeconds (R-02-01-19). BookingTerms: ô chỉ khoảng trắng / xuống dòng ⇒ lưu trống (R-02-01-22).
+    MOD-02 chỉ LƯU và CÔNG BỐ các tham số — KHÔNG chạy kiểm / ghi Room, NightAuditLog, ReservationRoom, giao dịch hay khiếu nại (R-02-01-16…23).
+  vw07: |
+    Cột công bố cho module khác qua VW-07 (R-02-01 mục Phạm vi dữ liệu): giao diện DI giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec và KHÔNG thuộc phạm vi lượt này ⇒ [NEEDS CONFIRMATION: VW-07 làm ở lượt nào / interface DI riêng hay categoryData] (cùng điểm mở với VW-10 của #1…#6).
+  audit: |
+    Nhật ký adm.Log MỘT dòng mỗi trường đổi, Action = "trường: cũ → mới", cùng giao dịch với bản ghi (R-02-01-26, 42, 50; A-67); thêm khách sạn = hành động `CreateHotel`. ConfirmWarnings / ConfirmDeactivate / ChannelSyncReason / InitialBusinessDate không phải cột Hotel
+    ⇒ không có dòng nhật ký riêng (lý do kênh bán đi kèm dòng của ChannelSyncEnabled). CreatedUser = 0 cho dữ liệu nạp (A-59).
+  permission: |
+    Quyền theo Controller/Action ở SSO (A-09): Hotel/Index (SearchPaged · Count · CountReferences · SearchDepartments) · Hotel/Detail (GetById · GetDefaultRateOptions) · Hotel/Edit (Edit) · Hotel/Export (Export) · Hotel/Create (CreateHotel — riêng, tệp luồng §3)
+    · Hotel/ChannelSync (ChannelSync — nhạy cảm, `default: deny` chưa biểu diễn được — GAP G3; dev chấp nhận, ghi nợ). KHÔNG Delete, KHÔNG Import. Script đăng ký SSO `sso-NNN` (`@AppCode = hms`) dev tự chạy; script chỉ INSERT hành động, KHÔNG cấp cho vai trò (D12: luồng phẳng).
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-02-01-51) — model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8). Mặc định sắp Code tăng dần.

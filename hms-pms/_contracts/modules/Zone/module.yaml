@@ -1,0 +1,131 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Zone module                                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Zone (root, IAggregateRoot, IHotelScoped)          — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Floor@Main — lookup, external, IHotelScoped, chỉ ĐẾM Floor.ZoneId (R-02-02-11/13/14, DC-12)
+## (đọc) Room@Main  — lookup, external, IHotelScoped, chỉ ĐẾM Room.ZoneId (R-02-02-10/11/13/14, DC-12)
+##
+## Atomic API scopes:
+##   Create        → INSERT Zone (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò (A-83)
+##   Edit          → UPDATE Zone (+ nhật ký MỘT dòng mỗi trường đổi); chặn đổi Type khi còn phòng (R-02-02-10), chặn Ngừng sử dụng khi còn tầng / phòng đang Sử dụng (R-02-02-11)
+##   Delete        → REJECT khi còn Floor / Room tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-02-02-14)
+##   BatchDelete   → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), dòng khác vẫn xoá
+##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng; BatchDeactivate: dòng còn tầng / phòng đang Sử dụng bị chặn (CHILD_ACTIVE)
+##   Import        → INSERT từng dòng hợp lệ của tệp Excel qua Create (cùng guard, cùng phạm vi khách sạn)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Zone (Khu vực)
+## Nguồn: PRD.md v1 · F-02-02-khu-vuc (R-02-02-1…19, BR-M02-xxx) · prep-prompt.md (dev chốt 2026-11-22) · _plan/prompts/08-Zone.md · MODULES.md §9.8
+## Tạo bởi: analyst (generate-spec-from-sql)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Zone` ⇒ KHÔNG khai `rootEntity` (R9: khai khi trùng name là thừa).
+
+module:
+  name: Zone                             # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền Zone/Index|Detail|Edit|Delete|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: Zone
+  description: "Danh mục khu vực của MỘT khách sạn (khu phòng nghỉ, bếp, SPA, khu khác) gắn cho tầng và phòng; chỉ khu vực loại Hotel đang Sử dụng mới gán được cho phòng và hiện trên sơ đồ phòng (R-02-02-9). Mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-02-02-1). Chặn đổi loại khi còn phòng (R-02-02-10), chặn ngừng sử dụng khi còn tầng / phòng đang Sử dụng (R-02-02-11), xoá chặn khi còn tầng / phòng tham chiếu (R-02-02-14); có Xuất / Nhập Excel và thao tác hàng loạt."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count)
+# + đếm tham chiếu (CountReferences một dòng, CountReferencesBatch nhiều dòng cho M6).
+# Bộ list chuẩn ĐẦY ĐỦ (dev chốt 2026-11-22, trái UI-02-02-3): export / import / batchDelete / batchActivate / batchDeactivate.
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Floor (MOD-02 F03) + Room (MOD-02 F05): bảng của module KHÁC, CHỈ ĐỌC để ĐẾM (Floor.ZoneId, Room.ZoneId — R-02-02-10/11/13/14, DC-12). Model + repository CHƯA có ⇒ /developer TỰ TẠO từ
+# _architecture/sql-table/Floor.sql và Room.sql (rules.md B1–B2; PRD §3 "Bảng dùng chung"); KHÔNG controller / dịch vụ / DTO; không sửa DDL. Chuỗi Zone TẠO TRƯỚC (module #10 RoomType dùng lại Room).
+# Cả hai có cột HotelId ⇒ cài IHotelScoped + repository kế thừa HotelScopedRepository<T, TRepo> (H1 — conventions §3, A-84); KHÔNG [CategorySql] / ICategoryCacheService.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: Floor
+    modulePrefix: App
+    moduleName: Main
+    repo: IFloorRepository
+  - entity: Room
+    modulePrefix: App
+    moduleName: Main
+    repo: IRoomRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất THEO KHÁCH SẠN, vĩnh viễn, không phân biệt hoa thường, kể cả Ngừng sử dụng (R-02-02-4, R-02-02-5; BR-M02-005/006/007; A-60). Nhãn cho câu của DuplicateValidator ("{nhãn} 'X' đã tồn tại", Field = Code / Name)
+# — khác câu rút gọn "Mã đã tồn tại" / "Tên đã tồn tại" của R-02-02-6 (cùng ý, cùng đặt dưới đúng ô) [AI-PROPOSED]. DuplicateValidator chạy trên IZoneRepository CÓ PHẠM VI ⇒ so trong khách sạn đang làm việc;
+# chỉ mục (HotelId, Code) / (HotelId, Name): xem model.yaml indexes (GAP G5).
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã khu vực"
+    - field: Name
+      label: "Tên khu vực"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# enums: EZoneType → ZoneTypes (nuôi ô lọc Loại + ô chọn Loại; enum không phụ thuộc khách sạn).
+# sqlCache: RỖNG — entity THEO KHÁCH SẠN KHÔNG được [CategorySql] / ICategoryCacheService (cache lõi theo tên kiểu, dùng chung mọi khách sạn — conventions §3 mục 4, A-84; prep-prompt «NGUỒN DỮ LIỆU»).
+# Prompt 08-Zone.md viết «ô chọn nạp qua categoryData» — lệch (DEVIATION D1); ô chọn khu vực của Tầng / Phòng nạp qua API có phạm vi, làm ở module đó.
+categoryData:
+  enums:
+    - key: ZoneTypes
+      enumType: EZoneType
+      idType: byte
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    Zone là root DUY NHẤT (sở hữu). Floor và Room chỉ là bảng chi-doc để đếm (DC-12, R-02-02-10/11/13/14); danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, MODULES.md) —
+    tạm: hàm đếm của dịch vụ biết đúng hai tham chiếu Floor.ZoneId, Room.ZoneId (F-02-02 «Tác động bảng») [NEEDS CONFIRMATION: QP-5].
+  naming: |
+    Tên module / controller / thư mục spec / entity = Zone. Controller ZoneController (route api/main/Zone);
+    IZoneService / ZoneService / IZoneRepository / ZoneDTO / MinZoneDTO (nếu cần) / ZoneSearchPagedCommand / ZoneCountCommand / CreateZoneCommand / EditZoneCommand /
+    ZoneReferenceCountDTO / ZoneBatchReferenceCountDTO / ZoneImportService; enum EZoneType (E{Entity}{Concept}).
+  hotelScope: |
+    THEO KHÁCH SẠN (H1, conventions §3 / A-83 / A-84): Zone cài IHotelScoped (cột HotelId int NOT NULL); IZoneRepository kế thừa HotelScopedRepository<Zone, IZoneRepository> (đăng ký bằng AddRoutedRepository như repository PMS).
+    HotelId = khách sạn của vai trò đang dùng (IHotelContext), KHÔNG do client gửi — giá trị gửi lên bị bỏ; bất biến sau khi tạo (R-02-02-1). Hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403 (HotelAccessDeniedException); hàm theo điều kiện chỉ LỌC.
+    Đơn vị chưa gán khách sạn ⇒ fail-closed (HotelContextRequiredException). Dịch vụ KHÔNG tiêm IPmsDbContext / gọi Database() / UnitOfWork.SaveEntitiesAsync(); KHÔNG UpdateWhereAsync / ExecuteUpdate (nạp rồi cập nhật theo dõi + SaveChangesAsync).
+    Floor / Room (chi-doc) cũng IHotelScoped: đếm qua IFloorRepository / IRoomRepository có phạm vi (không IgnoreQueryFilters). Không lọc chéo khách sạn. KHÔNG phát sự kiện (F-02-02).
+  referenceCount: |
+    CountReferences/{id} trả [{ bảng, tổng, số đang Sử dụng }] cho bảng có tổng > 0 (Floor, Room) — FE cộng ra tổng N cho IN_USE; số đang Sử dụng nuôi g-note CHILD_ACTIVE (R-02-02-11); đếm TRONG khách sạn của vai trò [AI-PROPOSED].
+    Delete tự đếm lại ở máy chủ và chặn khi tổng > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-02-02-14). Edit tự kiểm lại: (a) đổi Type sang khác Hotel khi còn Room (mọi trạng thái) ⇒ ZONE_HAS_ROOMS (R-02-02-10); (b) Status true→false khi còn Floor / Room đang Sử dụng ⇒ CHILD_ACTIVE (R-02-02-11).
+    Edit KHÔNG đòi cờ xác nhận khi chỉ còn tham chiếu đã ngừng: bước cảnh báo M4 (R-02-02-13) là của giao diện [AI-PROPOSED; NEEDS CONFIRMATION: có ép xác nhận ở máy chủ không — mặc định KHÔNG].
+    Câu CHILD_ACTIVE nêu số tầng + số phòng đang Sử dụng, KHÔNG kèm lối chuyển màn Phòng (dev chốt 2026-11-22 — lối «Ngừng sử dụng các phòng của khu vực» làm ở phần 2 cùng #11, backlog).
+  referenceCountBatch: |
+    CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count, ActiveCount }] cho các dòng ĐANG Sử dụng có số tham chiếu > 0 — nuôi hộp M6; MỘT truy vấn gom mỗi bảng cho cả lô [AI-PROPOSED:
+    prep-prompt nêu hành vi chứ không nêu hàm]. M6 tính MỌI dòng trong danh sách vào tổng, KỂ CẢ dòng ActiveCount > 0 (nêu «sẽ bị chặn» ở chính dòng); BatchDeactivate vẫn chặn CHILD_ACTIVE ở bảng kết quả hàng loạt dù đã xác nhận [điều phối 2026-11-22; thống nhất RoomType #10 / ServiceType #13]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6.
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom đếm Floor + Room mỗi bảng MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không còn ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
+    BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId; BatchDeactivate thêm Validate NoActiveChildren (CHILD_ACTIVE).
+    Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). Không có cache danh mục để làm mới (entity theo khách sạn — không sqlCache).
+    Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; nguồn đòi từng dòng như thao tác đơn (A-67) ⇒ DEVIATION D2 ở báo cáo bàn giao [NEEDS CONFIRMATION].
+  import: |
+    Nhập Excel qua khung lõi CatalogImportBase<CreateZoneCommand> (Application/Import/ZoneImportService.cs, đăng ký keyed "Zone" = tên controller; quyền Edit — R67, không quyền Import riêng).
+    Bốn cột Mã · Tên · Loại · Trạng thái (Loại trống ⇒ giá trị mặc định "3" = Khác; Trạng thái trống ⇒ "1" = Sử dụng; Loại nhận tên / nhãn / số 0–3 theo ImportHints.EnumChoices). BuildImportSpec(dryRun) gọi WithDuplicateCheck cho Code và Name
+    trên IZoneRepository CÓ PHẠM VI (R85 / RD-76) — kiểm trùng CSDL TRONG khách sạn của vai trò VÀ giữa các dòng trong tệp.
+    ĐI QUA H1: mỗi dòng ghi bằng IZoneService.Create (repository có phạm vi, HotelId từ vai trò — tệp KHÔNG có cột khách sạn); đây là suy luận từ mã CatalogImportBase + HotelScopedRepository, CHƯA chạy — bước BE PHẢI có test (dryRun báo trùng đúng khách sạn;
+    dòng ghi mang HotelId của vai trò). Nếu không qua được ⇒ đổi model.yaml listStandard.exclude: [import] + GAPS + DEVIATIONS (điều kiện của quyết định 2, prep-prompt).
+    Chỉ THÊM mới, mỗi dòng qua Create (nhật ký + CreatedDate / CreatedUser như thêm tay). Trần số dòng = mặc định khung (2000). Nhật ký từng trường vì đi qua Create đơn.
+  export: |
+    Xuất qua Export (quyền Export, ExportRequest<ZoneSearchPagedCommand>): chế độ bộ lọc (TOÀN BỘ khớp bộ lọc + thứ tự đang sắp) và chế độ SelectedIds ("Xuất đã chọn"), CHỈ khách sạn của vai trò; cột Mã · Tên · Loại · Trạng thái · Ngày tạo · Ngày sửa
+    — cấu hình ở model.yaml root.backend.export. Không có cột tra cứu ⇒ không cần IExportRowsEnricher (R47.K không áp).
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-02-02-18) — khai ở model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize,
+    BE đọc `default` + `max` → NormalizePageSize. Mặc định sort Code tăng dần (R-02-02-18; OQ-M02-022 còn mở — dùng mặc định).
+  categoryData: |
+    Chỉ enum EZoneType → key ZoneTypes (nhãn Khu phòng nghỉ · Bếp · SPA · Khác). KHÔNG sqlCache: entity theo khách sạn (A-84 mục 4). Ô chọn khu vực cho Tầng / Phòng nạp qua API CÓ PHẠM VI ở module đó
+    (chỉ khu vực Type = Hotel và Status = true cho phòng — R-02-02-9; khu vực Ngừng sử dụng bị ẩn khi tạo mới nhưng vẫn hiện ở dữ liệu lịch sử — R-02-02-15).
+  seed: |
+    KHÔNG có dữ liệu khởi tạo cho Zone (R-02-02-19, A-58): KHÔNG seed, KHÔNG SeedLedger. Quản trị viên tự tạo khu vực của từng khách sạn (rỗng ⇒ "Chưa có khu vực" + nhắc cần ít nhất một khu vực loại Hotel để tạo phòng).
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-02-17, A-67), DepartmentId = khách sạn. CreatedUser = 0 chỉ cho dữ liệu nạp (A-59) — Zone không có nạp.

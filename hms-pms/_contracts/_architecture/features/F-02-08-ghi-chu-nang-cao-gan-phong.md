@@ -109,4 +109,4 @@ Không phát sự kiện.
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
-- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): R-02-08-2 nêu rõ hai câu của SRS cho gắn lẻ (từ chối "Phòng đã có ghi chú này") và gán hàng loạt (Bỏ qua "Đã gắn ghi chú này"), khớp R-02-05-38.
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, dev đã duyệt gộp theo mặc định ngày 2026-11-21 (A-81)): R-02-08-2 nêu rõ hai câu của SRS cho gắn lẻ (từ chối "Phòng đã có ghi chú này") và gán hàng loạt (Bỏ qua "Đã gắn ghi chú này"), khớp R-02-05-38.

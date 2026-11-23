@@ -4,7 +4,7 @@ name: Phụ phí đến sớm và về muộn
 module: RatePlan
 module_no: 4
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-04_bang-gia/04_F03_phu-phi-den-som-va-ve-muon.md, doc/modules/MOD-04_bang-gia/01_quy-tac-chung.md, doc/modules/MOD-04_bang-gia/05_du-lieu.md, doc/modules/MOD-04_bang-gia/08_diem-mo.md, A-09, A-10, A-55, A-59, A-60, A-67, A-68, Q-60, DC-12, DC-14, EV-22, VW-08, CF-18]
 tables:
@@ -15,7 +15,7 @@ tables:
   - sql-table/PartnerGroup.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [ETicketPriceEALCheckInItemType, EHourTierMode]
-open: [Q-61, OQ-M04-001, OQ-M04-002, OQ-M04-004, OQ-M04-005, OQ-M04-007, OQ-M04-009, OQ-M04-021]
+open: []
 ---
 
 # F-04-03 — Phụ phí đến sớm và về muộn
@@ -159,7 +159,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 SRS không dùng lô DC-13 hay `CommandRequest` (DC-08) cho chức năng này nên không khai ba bảng đó. Giao dịch ghi phụ phí (MOD-08) là bên gọi VW-08, bảng của module đó đã có ở `sql-table/` (A-70); hàm đếm DC-12 tính khoá ngoại của module khác tới hai bảng phụ phí (theo DDL hiện tại không bảng nào của module khác có khoá ngoại tới hai bảng này). Sự kiện EV-22 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: (a) nhãn, ô, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F03_phu-phi-den-som-va-ve-muon`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `master-detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `master-detail-dialog.md`, `form-dialog.md`, `confirm.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (nút, cột, ô, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Ba điểm khung FE chưa có tiền lệ được nêu ở bảng điểm cần quyết: sửa tại chỗ trên dòng mốc (UI-04-03-4), bảng con không phân trang (UI-04-03-5), hai bảng con trong cùng một hộp (UI-04-03-6); `master-detail-dialog` chưa có mẫu biên dịch sống (UI-04-03-3); mọi điểm "chưa kiểm" là chưa thử qua gate.
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn, ô, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F03_phu-phi-den-som-va-ve-muon`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `master-detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `master-detail-dialog.md`, `form-dialog.md`, `confirm.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (nút, cột, ô, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Ba điểm khung FE chưa có tiền lệ được nêu ở bảng điểm cần quyết: sửa tại chỗ trên dòng mốc (UI-04-03-4), bảng con không phân trang (UI-04-03-5), hai bảng con trong cùng một hộp (UI-04-03-6); `master-detail-dialog` chưa có mẫu biên dịch sống (UI-04-03-3); mọi điểm "chưa kiểm" là chưa thử qua gate.
 
 **Màn và luồng.** M1 Danh sách tiêu đề phụ phí (`list`). Từ M1: **Thêm mới**, hoặc bấm đúp / `Sửa` trên dòng → M2 Hộp tiêu đề phụ phí (`master-detail-dialog`, `dialog-xl`, dùng chung thêm và sửa; sau Lưu lần đầu hộp giữ mở ở chế độ sửa). Từ M2: **Thêm mốc** hoặc `Sửa` trên dòng mốc của một trong hai bảng → M3 Hộp mốc giờ lệch (`form-dialog`, `dialog-lg`); giá bất thường → M5 Xác nhận giá bất thường (`confirm`); bật tiêu đề khi có tiêu đề bật khác → M4 Xác nhận bật tiêu đề (`confirm`); `Xoá` mốc → M6 (`confirm`, sm); `Xoá` tiêu đề → M7 (`confirm`, sm). Nút **Lịch sử** mở nhật ký thao tác của lõi. Không có màn xem riêng (D11): bản ghi 4 trường, sửa là thao tác chính nên hộp M2 gộp xem và sửa.
 
@@ -207,7 +207,7 @@ SRS không dùng lô DC-13 hay `CommandRequest` (DC-08) cho chức năng này n�
 | UI-04-03-12 | M1 là một mục menu riêng "Phụ phí đến sớm và về muộn" trong nhóm "Bảng giá" của khách sạn đang mở (khách sạn lấy từ ngữ cảnh A-10, thay "chọn khách sạn khi vào chức năng" của SRS D13) | Gom ba chức năng bảng giá thành một trang ba tab; vị trí menu do dev chốt |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-61), gồm mười hai điểm ở bảng trên.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười hai điểm ở bảng trên.
 - OQ-M04-001 (SRS, khoảng giá hợp lệ): đang dùng số nguyên đồng 0 đến 9999999999999, giá 0 hợp lệ kèm cảnh báo mềm, CHECK ở `TicketPriceEALCheckInItem`; còn mở nên F-04-03 là `de-xuat`.
 - OQ-M04-002 (SRS, tiêu đề gắn với nhóm nguồn khách thế nào): đang dùng nhóm bắt buộc khi tạo, khoá cùng loại phòng sau lần lưu đầu, tối đa một tiêu đề đang bật mỗi bộ ba (chỉ mục duy nhất lọc `IsActive` = 1), bật thì tự tắt tiêu đề đang bật khác sau hộp xác nhận.
 - OQ-M04-004 (SRS, thứ trong tuần của phụ phí): đang dùng ngày hệ thống lúc ghi tiền do MOD-08 truyền vào.

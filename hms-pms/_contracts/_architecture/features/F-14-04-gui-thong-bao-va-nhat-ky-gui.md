@@ -4,7 +4,7 @@ name: Gửi thông báo và nhật ký gửi
 module: Notification
 module_no: 14
 actor: Hệ thống — Hệ thống
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.11 §3 K73 K74 K75 K76, doc/modules/MOD-14_thong-bao-tu-dong/04_F04_gui-thong-bao-va-nhat-ky-gui.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, doc/modules/MOD-14_thong-bao-tu-dong/06_tich-hop.md, doc/modules/MOD-14_thong-bao-tu-dong/07_nghiem-thu_F04.md, doc/modules/MOD-14_thong-bao-tu-dong/08_diem-mo.md, A-09, A-10, A-18, A-49, A-50, A-51, A-55, A-59, A-60, A-67, A-74, Q-05, Q-42, Q-43, Q-62, Q-69, Q-70, BR-M14-001, BR-M14-002, BR-M14-003, BR-M14-004, BR-M14-005, BR-M14-006, BR-M14-007, BR-M14-048, BR-M14-049, BR-M14-050, BR-M14-051, BR-M14-052, BR-M14-053, BR-M14-054, BR-M14-055, BR-M14-056, BR-M14-057, BR-M14-058, BR-M14-059, BR-M14-084, BR-M14-085, BR-M14-086, BR-M14-087, BR-M14-088, BR-M14-089, BR-M14-090, BR-M14-097, BR-M14-098, BR-M14-099, BR-M14-100, BR-M14-101, BR-M14-102, BR-M14-109, BR-M14-112, XF-17, XF-24, XF-29, LF-M14-01, LF-M14-02, LF-M14-11, LF-M14-14, LF-M14-17, LF-M14-18, INV-01, INV-05, INV-16, INV-22, INV-37, CF-22, CF-26, CR-05, CR-12, CR-13, DC-10, DC-14, D75, D89, D90, D91, GAP-12, GAP-23, PC-5, PC-6, PC-12, OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-022, OQ-M14-035, OQ-M14-038]
 tables:
@@ -22,7 +22,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
 enums: [ENotificationChannel, ENotificationLogStatus, ENotificationTriggerCode, ENotificationReasonCode, EProcessLogAction, EReservationRoomStatus]
-open: [Q-70, Q-05, OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-022, OQ-M14-035, OQ-M14-038]
+open: [Q-05]
 ---
 
 # F-14-04 — Gửi thông báo và nhật ký gửi
@@ -207,7 +207,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Bảng `EInvoice` không khai ở `tables:`: `EInvoiceId` chỉ là mã tham chiếu chép từ sự kiện EV-12, MOD-14 KHÔNG đọc `EInvoice` (BR-M14-038, VW-12 không dùng). Vùng đệm và gộp lô (`NotificationBatchItem`), chọn quy tắc, xác định người nhận và kiểm đồng ý thuộc F-14-02 (R-14-02-31…71; bảng `NotificationBatchItem` khai ở đó): chức năng này chỉ chạy khung gửi cho từng cặp (quy tắc, người nhận) mà F-14-02 giao. Sự kiện EV-01, EV-03, EV-09, EV-12, EV-20, EV-26, EV-24, EV-30 nhận qua hàng đợi nhận của lõi [chờ A-55]; chưa có bảng `EventInbox` ở PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` mục "Màn nhật ký / lịch sử", L4, L5; `detail-dialog.md`; `confirm.md`); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F04_gui-thong-bao-va-nhat-ky-gui`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Phần gửi tự động (K73, K75, K76) là chức năng thuần BE, không có giao diện. Màn xem (D11) đã có: hộp Chi tiết M2 do chính SRS đòi (bản ghi hơn 8 trường, mở từ danh sách, có hành động gắn bản ghi), nên không dựng thêm màn xem riêng.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` mục "Màn nhật ký / lịch sử", L4, L5; `detail-dialog.md`; `confirm.md`); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F04_gui-thong-bao-va-nhat-ky-gui`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Phần gửi tự động (K73, K75, K76) là chức năng thuần BE, không có giao diện. Màn xem (D11) đã có: hộp Chi tiết M2 do chính SRS đòi (bản ghi hơn 8 trường, mở từ danh sách, có hành động gắn bản ghi), nên không dựng thêm màn xem riêng.
 
 **Màn và luồng.** M1 Nhật ký gửi thông báo (`list`, chỉ đọc) đứng ở hàng tab của module (cùng F-14-01…F-14-06). Bấm đúp một dòng hoặc nút `Xem` ở cột tác vụ → M2 Chi tiết dòng nhật ký (`detail-dialog`, `dialog-xl`, footer chỉ `Đóng`). Từ M2: `Gửi lại` → M3 Xác nhận gửi lại (`confirm`, `dialog-md`); `Gửi lại tới địa chỉ khác` → M4 Hộp gửi tới địa chỉ khác (`form-dialog`, `dialog-md`); nút `Lịch sử` ở đầu hộp mở nhật ký thao tác của lõi chồng lên hộp. M2 hiện liên kết "Dòng nguồn #" và "Dòng nối tiếp #" mở lại M2 của dòng đó. Không có nút Thêm, Sửa, Xoá, Nhập Excel.
 
@@ -248,7 +248,7 @@ Bảng `EInvoice` không khai ở `tables:`: `EInvoiceId` chỉ là mã tham chi
                                          [Hủy] [Xác nhận gửi]
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-70)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-14-04-1 | M1 không có Xuất Excel, Nhập Excel; chỉ đọc, hàng tab của module (SRS: "Không xuất file, không in"; bộ `list` chuẩn đòi Xuất Excel nên cần dev duyệt ngoại lệ `listStandard.exclude` kèm dòng ở `decisions.md`) | Thêm Xuất Excel nhật ký: ngoài SRS và đưa địa chỉ nhận ra tệp (dữ liệu cá nhân), cần thêm endpoint `Export` và quyền riêng |
@@ -265,8 +265,8 @@ Bảng `EInvoice` không khai ở `tables:`: `EInvoiceId` chỉ là mã tham chi
 | UI-14-04-12 | Hai cột Hoá đơn và Lần gửi ẩn mặc định để lưới còn 8 cột (luật ≤ 8 cột); cả hai hiện trong M2 | Hiện cả 10 cột mặc định (trái luật); bỏ cột Mã đặt phòng khỏi mặc định vì ô tìm đã có |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-70** (đợt 5 MOD-14). Điểm khung chưa kiểm: UI-14-04-3 (chip trạng thái cùng khoảng ngày bắt buộc), UI-14-04-7 (`confirmWithNote` khi tắt ô ghi chú), hộp M2 mở lại chính nó qua liên kết dòng nguồn.
-- **Q-05 và Q-62** (K76): SRS (BR-M14-056, BR-M14-089, BR-M14-090) đòi `AuditLog` ghi `NewValue` là `***` hoặc hằng văn bản; đang ghi `adm.Log` "RecipientAddress: đã đổi" và "ErrorMessage: đã đổi" không giá trị (R-14-04-49), cùng cách với Q-62 điểm 1 [AI đề xuất]. Tệp luồng §3 không đặt hành động `EProcessLogAction` cho K76 (ghi "—"): nhật ký ở đây là nhật ký đổi giá trị từng trường của A-67, không phải hành động quy trình. Dev xác nhận. Điểm chờ pháp chế nguyên văn: nhật ký lõi không xoá được nên `Reason` của Gửi lại tới địa chỉ khác (văn bản tự do) có thể mang dữ liệu cá nhân (R-14-04-42 chặn bằng máy chủ).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 5 MOD-14). Điểm khung chưa kiểm: UI-14-04-3 (chip trạng thái cùng khoảng ngày bắt buộc), UI-14-04-7 (`confirmWithNote` khi tắt ô ghi chú), hộp M2 mở lại chính nó qua liên kết dòng nguồn.
+- **Q-05 và A-81** (K76): SRS (BR-M14-056, BR-M14-089, BR-M14-090) đòi `AuditLog` ghi `NewValue` là `***` hoặc hằng văn bản; đang ghi `adm.Log` "RecipientAddress: đã đổi" và "ErrorMessage: đã đổi" không giá trị (R-14-04-49), cùng cách với A-81 điểm 1 [AI đề xuất]. Tệp luồng §3 không đặt hành động `EProcessLogAction` cho K76 (ghi "—"): nhật ký ở đây là nhật ký đổi giá trị từng trường của A-67, không phải hành động quy trình. Dev xác nhận. Điểm chờ pháp chế nguyên văn: nhật ký lõi không xoá được nên `Reason` của Gửi lại tới địa chỉ khác (văn bản tự do) có thể mang dữ liệu cá nhân (R-14-04-42 chặn bằng máy chủ).
 - **OQ-M14-011**: `RecipientAddress` trống được ở dòng Skipped (nguồn ghi bắt buộc) và nhật ký gửi chỉ có `CreatedDate`, không có `CreatedUser` (lệch AUD4 của A-59, theo bảng B.8 của nguồn); người bấm Gửi lại ghi ở `adm.Log`.
 - **OQ-M14-015**: nhà cung cấp email và SMS chưa chọn: giới hạn tốc độ gửi (R-14-04-27), cách báo thư trả lại (phản hồi trực tiếp, gọi ngược hay truy vấn; chưa có điểm vào cụ thể cho K75) và khả năng khoá chống lặp qua `MessageKey` (R-14-04-26). Chọn khi triển khai thật.
 - **OQ-M14-019** (PC-6): dòng không mang `CustomerId` không bị EV-24 che, chỉ theo hạn lưu CF-26 (mặc định 3650 ngày, tối thiểu 90); pháp chế nêu hạn đúng (R-14-04-46, R-14-04-47). `ErrorMessage` nguyên văn kèm khoá và địa chỉ nhà cung cấp lặp lại hiện cho người xem nhật ký (D90): nên đưa vào `/security-review`.
@@ -274,5 +274,5 @@ Bảng `EInvoice` không khai ở `tables:`: `EInvoiceId` chỉ là mã tham chi
 - **OQ-M14-035**: ba module có ba định nghĩa email; MOD-14 giữ định nghĩa của R-14-04-16, MOD-06 đã khớp, MOD-03 chưa nêu điều kiện dấu chấm không ở đầu hay cuối; địa chỉ lưu trước đó có thể bị Skipped `KHONG_CO_DIA_CHI`.
 - **OQ-M14-038**: Gửi lại tới địa chỉ khác cho dòng Skipped nhóm giao dịch và dòng Sent (R-14-04-36); đang theo mặc định SRS (có).
 - Tệp luồng §3 ghi K74 MỘT quyền `NotificationLog/Resend`, SRS khai hai mã hành động (UI-14-04-10); theo tệp luồng. Tên quyền `NotificationLog/Index`, `NotificationLog/Detail` và các mã lỗi ở bảng Ngoại lệ là [AI đề xuất], chốt ở GĐ 6.
-- Sự kiện đến và đi qua hàng đợi của lõi [chờ A-55]; BR-M14-088 nêu `EventInbox` giữ thông báo chưa tới lượt: chờ hình dạng hàng đợi nhận ở lõi. Che hết hạn lưu một lượt có thể ghi tới 2000 dòng `adm.Log` (1000 dòng, hai cột): cân nhắc ghi gộp khi sinh mã (cùng nỗi lo Q-62 điểm 6).
-- Phần xử lý sự kiện thuộc F-14-02 (R-14-02-31…71): chọn quy tắc, người nhận, kiểm đồng ý (kể cả cờ đồng ý tại Check-in cho tin chào mừng, OQ-M14-043), vùng đệm và gộp lô `NotificationBatchItem`, nhóm EV-20 ngoài lô. Chức năng này giữ khung gửi, tự thử lại, gửi lại, thư trả lại và che địa chỉ; mẫu, tham số `RetryCount`, `AddressRetentionDays` thuộc F-14-01, F-14-03 (đã sửa phân công theo soát chéo, Q-73).
+- Sự kiện đến và đi qua hàng đợi của lõi [chờ A-55]; BR-M14-088 nêu `EventInbox` giữ thông báo chưa tới lượt: chờ hình dạng hàng đợi nhận ở lõi. Che hết hạn lưu một lượt có thể ghi tới 2000 dòng `adm.Log` (1000 dòng, hai cột): cân nhắc ghi gộp khi sinh mã (cùng nỗi lo A-81 điểm 6).
+- Phần xử lý sự kiện thuộc F-14-02 (R-14-02-31…71): chọn quy tắc, người nhận, kiểm đồng ý (kể cả cờ đồng ý tại Check-in cho tin chào mừng, OQ-M14-043), vùng đệm và gộp lô `NotificationBatchItem`, nhóm EV-20 ngoài lô. Chức năng này giữ khung gửi, tự thử lại, gửi lại, thư trả lại và che địa chỉ; mẫu, tham số `RetryCount`, `AddressRetentionDays` thuộc F-14-01, F-14-03 (đã sửa phân công theo soát chéo, A-81).

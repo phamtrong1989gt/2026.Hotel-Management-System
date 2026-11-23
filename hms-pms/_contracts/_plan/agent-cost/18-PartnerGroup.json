@@ -1,0 +1,212 @@
+{
+ "agents": 1,
+ "turns": 192,
+ "calls": 262,
+ "written": 324479,
+ "byTool": {
+  "Read": {
+   "bytes": 205417,
+   "n": 23
+  },
+  "Bash": {
+   "bytes": 511797,
+   "n": 177
+  },
+  "Write": {
+   "bytes": 11907,
+   "n": 58
+  },
+  "Edit": {
+   "bytes": 568,
+   "n": 3
+  },
+  "SubagentHandback": {
+   "bytes": 94,
+   "n": 1
+  }
+ },
+ "bash": {
+  "cat / sed / head / tail (đọc tệp bằng shell)": {
+   "bytes": 136078,
+   "n": 35
+  },
+  "cổng kiểm của khung / công cụ": {
+   "bytes": 81009,
+   "n": 21
+  },
+  "grep / rg": {
+   "bytes": 250107,
+   "n": 85
+  },
+  "dotnet test / build": {
+   "bytes": 35580,
+   "n": 32
+  },
+  "node test FE": {
+   "bytes": 9023,
+   "n": 4
+  }
+ },
+ "greps": {
+  "luật _bmad": {
+   "bytes": 39669,
+   "n": 13
+  },
+  "kiến trúc _architecture": {
+   "bytes": 14598,
+   "n": 4
+  },
+  "mã BE Modules": {
+   "bytes": 57741,
+   "n": 15
+  },
+  "spec module": {
+   "bytes": 18325,
+   "n": 8
+  },
+  "mã FE features": {
+   "bytes": 25275,
+   "n": 6
+  },
+  "test BE": {
+   "bytes": 27782,
+   "n": 11
+  },
+  "LÕI BE Framework": {
+   "bytes": 25817,
+   "n": 8
+  },
+  "khác": {
+   "bytes": 11393,
+   "n": 5
+  },
+  "LÕI FE platform": {
+   "bytes": 23336,
+   "n": 13
+  },
+  "test FE": {
+   "bytes": 6171,
+   "n": 2
+  }
+ },
+ "reads": {
+  "spec của CHÍNH module": {
+   "bytes": 10098,
+   "n": 6
+  },
+  "sổ bài học": {
+   "bytes": 7369,
+   "n": 1
+  },
+  "LUẬT _bmad": {
+   "bytes": 33565,
+   "n": 2
+  },
+  "spec module ANH EM": {
+   "bytes": 46297,
+   "n": 4
+  },
+  "mã BE module ANH EM": {
+   "bytes": 61350,
+   "n": 5
+  },
+  "test BE module anh em / kiến trúc": {
+   "bytes": 13429,
+   "n": 1
+  },
+  "mã FE module ANH EM": {
+   "bytes": 33309,
+   "n": 4
+  }
+ },
+ "top": {
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/PartnerGroup/prep-prompt.md": {
+   "bytes": 5551,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/_plan/lessons.md": {
+   "bytes": 7369,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/PartnerGroup/logs/gen-module.state.md": {
+   "bytes": 3599,
+   "n": 2
+  },
+  "E:/CongViec/0.Core/_bmad/custom/prompts/analyst.prompt.md": {
+   "bytes": 20565,
+   "n": 1
+  },
+  "E:/CongViec/0.Core/_bmad/custom/prompts/developer.prompt.md": {
+   "bytes": 13000,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/module.yaml": {
+   "bytes": 12911,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/model.yaml": {
+   "bytes": 11527,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/api.yaml": {
+   "bytes": 13348,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/Zone/screens.yaml": {
+   "bytes": 8511,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Controllers/ZoneController.cs": {
+   "bytes": 12218,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.cs": {
+   "bytes": 19932,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.Read.cs": {
+   "bytes": 12982,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.Batch.cs": {
+   "bytes": 7601,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Modules/App.Modules.PMS/Application/ZoneService.Helpers.cs": {
+   "bytes": 8617,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/BE/Tests/App.Tests.PMS/Modules/Zone/ZoneServiceRig.cs": {
+   "bytes": 13429,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone.component.ts": {
+   "bytes": 13292,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/zone.component.html": {
+   "bytes": 2616,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/edit/zone-edit.component.ts": {
+   "bytes": 13740,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/FE/src/app/features/main/zone/edit/zone-edit.component.html": {
+   "bytes": 3661,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/PartnerGroup/_session/backlog.md": {
+   "bytes": 189,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/PartnerGroup/_session/context.md": {
+   "bytes": 70,
+   "n": 1
+  },
+  "E:/CongViec/Hotel Management System/hms-pms/_contracts/modules/PartnerGroup/_session/resume.md": {
+   "bytes": 689,
+   "n": 1
+  }
+ }
+}

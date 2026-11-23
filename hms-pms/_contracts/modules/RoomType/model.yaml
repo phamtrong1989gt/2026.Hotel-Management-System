@@ -1,0 +1,142 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — RoomType module                              (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## RoomType (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; CÓ cột HotelId ⇒ theo khách sạn (R-02-04-1, A-10, A-83, A-84)
+## (đọc) 7 bảng chi-doc (Room · ReservationRoom · RoomMoveHistory · TicketPriceForDay · TicketPriceForHour · TicketPriceEALCheckIn · NightAuditAvailability) KHÔNG khai ở đây — xem module.yaml relatedTables
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — RoomType (Loại phòng)
+## Nguồn: _architecture/sql-table/RoomType.sql (kiểu cột CHÉP NGUYÊN VĂN, 11 cột) · PRD.md v1 §3/§6 · F-02-04 R-02-04-1…20 · prep-prompt.md (dev chốt 2026-11-22)
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: RoomType
+  # IHotelScoped { int HotelId } (Domain/HotelScope; H1, A-84 mục 1): điểm chặn trung tâm OperationalContext (bộ lọc truy vấn HotelScope + HotelId làm concurrency token + kiểm lúc lưu);
+  # repository kế thừa HotelScopedRepository<RoomType, IRoomTypeRepository>; KHÔNG [CategorySql] / ICategoryCacheService (conventions §3 mục 4); KHÔNG IPmsDbContext ở dịch vụ; KHÔNG UpdateWhereAsync / ExecuteUpdate.
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: máy chủ đặt từ khách sạn đang mở (suy từ vai trò, A-83) — client KHÔNG gửi ⇒ serverComputed (KHÔNG có trong lệnh Thêm / Sửa, R56); bất biến sau khi tạo (BR-M02-002) ⇒ immutable.
+    # Id loại phòng của khách sạn khác ⇒ H1 từ chối, kể cả gọi thẳng API (R-02-04-1).
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-04-1, BR-M02-001/002, A-10, A-83
+
+    # ── Business fields ──
+    # Code / Name: bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm và lưu (BR-M02-151; DDL CK_RoomType_Code / CK_RoomType_Name); SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) [AI-PROPOSED: nguồn không đặt luật bất biến, nơi khác tham chiếu theo Id].
+    # KHÔNG `pattern`: F-02-04 không đặt luật tập ký tự (R-02-04-2). KHÔNG `unique: true` ở trường: duy nhất THEO (HotelId, Code) / (HotelId, Name) — khai ở `indexes` dưới (R79: `unique: true` sinh chỉ mục MỘT cột, lệch DDL);
+    # kiểm trùng trước khi lưu ở module.yaml validation.uniqueFields (R48).
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }    # R-02-04-2/4/5/6, BR-M02-005/151
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }  # R-02-04-3/4/5/6, BR-M02-006/151 — ≤ 200
+
+    # GuestNumber: sức chứa mặc định, bắt buộc, số nguyên 1–20; điền sẵn 2 ở giao diện / nhập Excel; kiểm ở giao diện LẪN máy chủ (R-02-04-7, BR-M02-030/151; DDL DF_RoomType_GuestNumber + CK_RoomType_GuestNumber).
+    # Thuộc tính lệnh phải TỪ CHỐI khi client không gửi (int? + [Required]; PRD §10) — không âm thầm 0.
+    - { name: GuestNumber, type: int, required: true, default: 2, range: [1, 20] }   # R-02-04-7 "Sức chứa phải là số nguyên từ 1 đến 20"
+    # Order: thứ tự hiển thị, bắt buộc, số nguyên 0–9999, KHÔNG bắt buộc duy nhất; điền sẵn = lớn nhất + 1 qua GetNextOrder (giá trị ĐỘNG — không biểu diễn bằng `default` tĩnh), KHÔNG tự tăng khi lưu, KHÔNG điền lại khi xoá trắng
+    # (R-02-04-8, R-02-04-9, BR-M02-031/151; DDL CK_RoomType_Order). KHÔNG khai `default` (chỉ giao diện điền sẵn; nhập Excel BẮT BUỘC). Tên cột trùng từ khoá SQL — DDL viết [Order].
+    - { name: Order, type: int, required: true, range: [0, 9999] }                   # R-02-04-8 "Thứ tự phải là số nguyên từ 0 đến 9999"
+    # Mặc định true CHỈ khi THÊM (R-02-04-14); lệnh SỬA KHÔNG có giá trị mặc định cho bool (probe edit-command-bool-default — client bỏ trường không được lặng lẽ BẬT LẠI loại phòng đang Ngừng sử dụng).
+    - { name: Status, type: bool, default: true }           # Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-02-04-14, BR-M02-009, A-60) ⇒ KHÔNG stateMachine; true→false: chặn khi còn phòng đang Sử dụng (R-02-04-11) + cảnh báo khi còn tham chiếu (R-02-04-12)
+
+    # KHÔNG có trường chỉ-ở-lệnh (commandOnly): F-02-04 không có luật xác nhận phụ phía máy chủ ⇒ lệnh Create / Edit suy hoàn toàn từ fields[] (R56): Create = [Code, Name, GuestNumber, Order, Status];
+    # Edit = [Id, Code, Name, GuestNumber, Order, Status] (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai).
+
+    # ── Audit fields (R-02-04-15, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # Enums: không có — Status là bit thật (MS_Description không có cặp `n=Nhãn`)
+  enums: []
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  # Hai chỉ mục duy nhất THƯỜNG theo (HotelId, …), KHÔNG lọc theo Status (R-02-04-4, A-60): tên khớp DDL để R79 so EF ↔ baseline. Khách sạn khác dùng cùng Mã / Tên được.
+  indexes:
+    - { name: UX_RoomType_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_RoomType_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # KHÔNG khai `exclude`: module này CÓ Xuất Excel + Nhập Excel (dev chốt 2026-11-22, đảo UI-02-04-3 / điểm chung C3 / dòng «KHÔNG Export / Import» của prompt module) và CÓ ô chọn dòng + menu hàng loạt
+  # (Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt) ⇒ không cần `reason`. Nhập Excel đi qua H1 theo ĐỌC MÃ (module.yaml notes.import); nếu bước BE chứng minh không qua ⇒ `exclude: [import]` + `reason` + GAP.
+  listStandard:
+    pageSize: { default: 50, max: 100 }     # LS8 — R-02-04-17: mặc định 50 dòng, tối đa 100 (FE đọc default → defaultPageSize; BE đọc default + max → NormalizePageSize)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # Thao tác hàng loạt xử lý TỪNG dòng độc lập, kết quả từng dòng ở bảng kết quả hàng loạt. Chỉ chọn trong trang hiện tại ⇒ trần lô = cỡ trang tối đa 100.
+  # BatchDelete: preset Delete (xoá THẬT; ConfirmIrreversible = ô "Tôi hiểu…" của lõi). Dòng còn tham chiếu (DC-12 trên 8 cột) bị loại TRƯỚC bởi `Validate` (IN_USE), giữ nguyên; dòng hợp lệ vẫn xoá.
+  #   Đối xứng Delete đơn (R57): cùng phép đếm 8 cột (R-02-04-13, R-02-04-20), gom MỘT truy vấn mỗi bảng cho cả lô.
+  # BatchActivate / BatchDeactivate: bật / tắt cờ `Status` BOOL từng dòng, quyền Edit như bản đơn (R67 / R53.A). Dùng tầng 3 (tuỳ chỉnh) vì bộ đặt sẵn Activate / Deactivate của khung đòi `Status` là enum byte 2 giá trị
+  #   E{Entity}Status — ở đây Status là bit (GAP G2, như #3). BatchDeactivate: `Validate` (R53.R) gom MỘT truy vấn đếm Room.Status = 1 — dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-04-11), dòng khác vẫn đổi.
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R53.G — = cỡ trang tối đa (R-02-04-17); ≤ 200 ⇒ không dính R53.Q
+    auditSummary: true              # R53.E — executor ghi MỘT dòng adm.Log tổng kết cho cả lô (xem DEVIATION D2: nguồn đòi từng dòng như thao tác đơn)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate
+        description: "Đặt Sử dụng hàng loạt (Status = true), không cần xác nhận (prep-prompt «HÀNG LOẠT»)"
+        atomic: false
+        irreversible: false
+        permission: Edit            # R67 / R53.A — như bản đơn (Edit); KHÔNG quyền riêng
+        mutation:
+          - { field: Status, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == true"
+      - name: Deactivate            # → BatchDeactivate
+        description: "Đặt Ngừng sử dụng hàng loạt (Status = false); dòng còn phòng đang Sử dụng bị CHILD_ACTIVE (R-02-04-11); bước cảnh báo tham chiếu M6 là của giao diện (R-02-04-12) — máy chủ không ép cờ xác nhận [AI-PROPOSED]"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Sức chứa, Trạng thái (UI-02-04-2); chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue). Thứ tự KHÔNG có ô tìm (chỉ sắp).
+  # Sức chứa: khớp đúng giá trị (cột số nguyên).
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: GuestNumber }
+      - { field: Status }
+    defaultSort:
+      - { field: Order, direction: asc, order: 1 }    # R-02-04-17: Order tăng dần rồi Code (OQ-M02-022 mở nhưng không đổi trang_thai)
+      - { field: Code, direction: asc, order: 2 }
+    sortableFields: [Id, Order, Code, Name, GuestNumber, Status, CreatedDate, UpdatedDate]   # Id: mã cho sắp theo Id (khớp Zone) [điều phối 2026-11-22]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: RoomType
+    dbSchema: dbo
+
+    # ─── EXPORT SPEC (prep-prompt «XUẤT EXCEL»; R47) ────────────────────────
+    # Cột: Mã · Tên · Sức chứa · Thứ tự · Trạng thái · Ngày tạo · Ngày sửa [AI-PROPOSED: prep-prompt; không STT, không "Người tạo" ⇒ không cột tra cứu, R47.K không áp].
+    # `Status` là bool THẬT ⇒ #bool(...) hợp lệ (R47.B.1). Chỉ dùng khoá lõi 6.0.0 đọc được (R47.H): sheetName · fileName · columns[property/header/format].
+    # `export.xlsx` (mẫu có tiêu đề + độ rộng) do dev cung cấp ở {app_api}/Export/RoomType/ — chưa có ⇒ lõi sinh trang tính trần (R47.G WARN); khi có, khai startRow/startColumn khớp mẫu.
+    export:
+      enabled: true
+      sheetName: "Danh sách loại phòng"
+      fileName: "DanhSachLoaiPhong"
+      columns:
+        - { property: Code,        header: "Mã" }
+        - { property: Name,        header: "Tên" }
+        - { property: GuestNumber, header: "Sức chứa" }
+        - { property: Order,       header: "Thứ tự" }
+        - { property: Status,      header: "Trạng thái", format: "#bool(Sử dụng,Ngừng sử dụng)" }
+        - { property: CreatedDate, header: "Ngày tạo",   format: "dd/MM/yyyy HH:mm" }
+        - { property: UpdatedDate, header: "Ngày sửa",   format: "dd/MM/yyyy HH:mm" }
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

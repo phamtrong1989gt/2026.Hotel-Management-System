@@ -4,7 +4,7 @@ name: Sao chép hồ sơ khách từ khách sạn khác
 module: CustomerPartner
 module_no: 3
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.10 §3, doc/modules/MOD-03_khach-hang-doi-tac/04_F08_sao-chep-ho-so-khach-tu-khach-san-khac.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md, A-10, A-46, A-47, A-48, A-59, A-60, A-67, A-68, Q-40, Q-60, D75, D76, D77, D88, D90, D91, DC-02, DC-07, DC-08, INV-05, INV-37, CF-11, VW-07, PC-13]
 tables:
@@ -13,7 +13,7 @@ tables:
   - sql-table/CommandRequest.sql | doc-ghi
   - sql-table/Hotel.sql | chi-doc
 enums: [ESex, EIdentificationType, ENotificationChannel, EProcessLogAction]
-open: [Q-61, OQ-M03-037, OQ-M03-049]
+open: [Q-05]
 ---
 
 # F-03-08 — Sao chép hồ sơ khách từ khách sạn khác
@@ -114,7 +114,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Không ghi vào khách sạn nguồn, không ghi `Partner`, `PartnerGroup`, không dùng `BatchOperation` và không phát sự kiện (nên không cần `EventOutbox`, A-55). `Nationality` (lõi, A-58) không đọc: `NationalityId` chép nguyên.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `wizard` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `wizard.md`); nút, bảng và thông điệp lấy từ bảng Hành động và Luồng của SRS (`04_F08`). **SRS có mô tả bằng chữ** (nút ở thanh công cụ danh sách, hộp thoại nêu nguồn, đích, số khách, nút Xem trước và Áp dụng, ô chọn Bỏ qua hoặc Vẫn tạo, bảng kết quả, nút Đóng) **nhưng không có mockup hay hình vẽ**, nên bố cục là thiết kế mới của AI (D10).
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `wizard` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `wizard.md`); nút, bảng và thông điệp lấy từ bảng Hành động và Luồng của SRS (`04_F08`). **SRS có mô tả bằng chữ** (nút ở thanh công cụ danh sách, hộp thoại nêu nguồn, đích, số khách, nút Xem trước và Áp dụng, ô chọn Bỏ qua hoặc Vẫn tạo, bảng kết quả, nút Đóng) **nhưng không có mockup hay hình vẽ**, nên bố cục là thiết kế mới của AI (D10).
 
 **Về `wizard`.** Chức năng đúng hình dạng quy trình nhiều bước phụ thuộc nhau của `wizard.md` (xác nhận → xem trước → áp dụng → kết quả; tác dụng phụ chỉ ở bước áp dụng). Nhưng `fe-ui-catalog.yaml` và `wizard.md` ghi: hiện 0 module nghiệp vụ dùng `wizard`, `mat-stepper` chưa có wrapper `g-*`, và trước khi sinh phải xác nhận có consumer thật, nếu chưa thì ghi `CẦN QUYẾT` thay vì dựng. Vì vậy đề xuất mặc định KHÔNG dựng `wizard` mà dùng `form-dialog` dạng khối tuần tự (một hộp, ba khối hiện lần lượt), là thứ khung có sẵn; `wizard` ghi thành điểm `CẦN QUYẾT` UI-03-08-1.
 
@@ -143,10 +143,10 @@ Không ghi vào khách sạn nguồn, không ghi `Partner`, `PartnerGroup`, khô
                                                    [Quay lại]  [Áp dụng]  [Đóng]
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-61)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
-| UI-03-08-1 | **CẦN QUYẾT.** Dùng `form-dialog` dạng khối tuần tự (A Xác nhận → B Xem trước → C Kết quả) trong một hộp `dialog-xl`, footer tự dựng; không dựng `wizard` vì khung chưa có consumer và `mat-stepper` chưa có wrapper `g-*` | Dựng `wizard` ba bước (`mat-stepper`, bước cuối không sửa lại): trở thành consumer đầu tiên, cần dev xác nhận và thêm wrapper ở lõi (việc của dev, không tự sửa `src/Core/FE`); chưa kiểm bằng gate nào |
+| UI-03-08-1 | **Đã quyết theo mặc định (dev 2026-11-21, A-81).** Dùng `form-dialog` dạng khối tuần tự (A Xác nhận → B Xem trước → C Kết quả) trong một hộp `dialog-xl`, footer tự dựng; không dựng `wizard` vì khung chưa có consumer và `mat-stepper` chưa có wrapper `g-*` | Dựng `wizard` ba bước (`mat-stepper`, bước cuối không sửa lại): trở thành consumer đầu tiên, cần dev xác nhận và thêm wrapper ở lõi (việc của dev, không tự sửa `src/Core/FE`); chưa kiểm bằng gate nào |
 | UI-03-08-2 | Lối vào là nút ở thanh công cụ danh sách khách cùng hộp chọn trong lưới (đúng SRS); chọn dòng chỉ trong trang hiện tại, nên một lần sao tối đa một trang (50 dòng, và CF-11 của đích) | Giữ lựa chọn qua nhiều trang (ngoài khung `list`, cần thêm cơ chế giữ chọn); thêm nút "Sao chép tất cả khớp bộ lọc" (ngoài SRS, vượt CF-11) |
 | UI-03-08-3 | Hộp `dialog-xl` mở với `disableClose`, đóng bị khoá khi đang xử lý | Cỡ `2xl` cho bảng rộng hơn; hộp `fullscreen` không footer: quá lớn cho tối đa 100 dòng |
 | UI-03-08-4 | Xem trước và Kết quả trả trọn trong phản hồi và hiện hết (tối đa CF-11 ≤ 100 dòng), không phân trang | Phân trang 50 dòng ở trình duyệt (thêm thao tác, không cần vì tối đa 100 dòng) |
@@ -156,7 +156,7 @@ Không ghi vào khách sạn nguồn, không ghi `Partner`, `PartnerGroup`, khô
 | UI-03-08-8 | Không có ô lý do, không Xuất Excel kết quả, không nút "Dừng" khi đang chạy (SRS: lý do không bắt buộc, không xuất file; mỗi khách một giao dịch, không có đường huỷ giữa chừng) | Thêm "Sao chép danh sách lỗi" hoặc `Xuất Excel` kết quả (ngoài SRS); thêm "Dừng" cần cơ chế dừng ở máy chủ, các khách đã ghi vẫn giữ |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-61** (đợt 2 MOD-03), tám điểm UI-03-08-1…8; riêng UI-03-08-1 là `CẦN QUYẾT` vì `wizard` chưa có consumer.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 2 MOD-03), tám điểm UI-03-08-1…8; riêng UI-03-08-1 là `CẦN QUYẾT` vì `wizard` chưa có consumer.
 - **OQ-M03-037** (pháp chế PC-13): cơ sở pháp lý khi hai khách sạn là hai pháp nhân khác nhau và việc bản sao có ghi nguồn. Mặc định đang dùng: cho phép, ghi nhật ký khách sạn nguồn, mã nguồn, khách sạn đích, mã đích; không sao đồng ý nhận thông báo và khách đã ẩn danh hoá; bản sao không ghi nguồn vì không có cột liên kết. PC-8 (hồ sơ dùng chung giữa các khách sạn) đã đóng theo D93 (chuỗi chung pháp nhân).
-- **OQ-M03-049** (liên quan Q-05): tệp luồng ghi K69 "không ghi số giấy tờ" ở nhật ký, nhưng SRS (D90, BR-M03-062) đòi nhật ký thêm bản ghi `Customer` ghi số giấy tờ nguyên văn như mọi cột; chờ pháp chế. Theo A-67 chuỗi nhật ký do PMS soạn nên đang dùng hướng giảm thiểu của Q-05: dòng thêm bản ghi của bản sao KHÔNG chứa giá trị bảy cột cá nhân (R-03-08-24, thống nhất R-03-03-61); dev xác nhận ở Q-62.
+- **OQ-M03-049** (liên quan Q-05): tệp luồng ghi K69 "không ghi số giấy tờ" ở nhật ký, nhưng SRS (D90, BR-M03-062) đòi nhật ký thêm bản ghi `Customer` ghi số giấy tờ nguyên văn như mọi cột; chờ pháp chế. Theo A-67 chuỗi nhật ký do PMS soạn nên đang dùng hướng giảm thiểu của Q-05: dòng thêm bản ghi của bản sao KHÔNG chứa giá trị bảy cột cá nhân (R-03-08-24, thống nhất R-03-03-61); dev xác nhận ở A-81.
 - Ghi nhận để dev biết (không có mã câu hỏi): (a) SRS không nói rõ kết quả Xem trước và bảng kết quả có lưu hay không; đang trả trọn trong phản hồi và lưu `ResultJson` ở `CommandRequest` chỉ để trả lại khi gửi lại cùng `RequestId` (R-03-08-17) [AI đề xuất]; (b) `DepartmentId` của dòng nhật ký sao chép đặt là khách sạn đích (R-03-08-23) [AI đề xuất]; (c) chọn tất cả trên trang có thể vượt CF-11 khi CF-11 nhỏ hơn cỡ trang (CF-11 trong `Hotel.BatchChunkSize` là 10 đến 100): khi đó Xem trước khoá và người dùng bỏ bớt dòng; (d) giai đoạn 1 luồng phẳng nên "tập khách sạn người dùng được gán" là mọi khách sạn Sử dụng (A-10, D12).

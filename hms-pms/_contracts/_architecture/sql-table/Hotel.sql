@@ -1,11 +1,12 @@
 -- Hotel — Khách sạn (MOD-02, F01).
 -- Nguồn: doc/modules/MOD-02_cau-hinh-khach-san/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- KHÔNG có HotelId, KHÔNG có cột múi giờ, KHÔNG có thao tác xoá (GAP-35). Code = mã Department của lõi, nối bằng MÃ, không khoá ngoại (A-56, A-57); Code và Name duy nhất toàn hệ thống, vĩnh viễn (BR-M02-005..008).
+-- KHÔNG có HotelId, KHÔNG có cột múi giờ, KHÔNG có thao tác xoá (GAP-35). Code = mã Department (hiển thị / nhập liệu); khách sạn ↔ đơn vị nối bằng `DepartmentMappingId` = `adm.Department.Id`, không khoá ngoại (A-83, thay A-57 mục 1); HotelId của request SUY từ đây; Code và Name duy nhất toàn hệ thống, vĩnh viễn (BR-M02-005..008).
 -- Tham số vận hành (13 cột): khoảng giá trị còn [CẦN XÁC NHẬN] (OQ-M02-027, OQ-M02-037, OQ-M02-035) nên KHÔNG đặt CHECK khoảng ở DB; máy chủ kiểm (BR-M02-091, BR-M02-093, BR-M02-151). Khoảng theo SRS ghi cạnh từng cột.
 -- Cột "trống đọc là X" theo SRS (CR-01) cho phép NULL và có DEFAULT; DefaultTaxRate / DefaultServiceCharge do mã đặt khi tạo khách sạn (10 và 5), nên không có DEFAULT ở DB.
 CREATE TABLE dbo.Hotel (
     Id                            int             IDENTITY(1,1) NOT NULL,
     Code                          nvarchar(50)    NOT NULL, -- = mã Department (A-57)
+    DepartmentMappingId           int             NOT NULL, -- Id của Department ở lõi (adm.Department.Id), KHÔNG khoá ngoại; mỗi đơn vị gắn đúng một khách sạn; HotelId của request suy từ cột này (A-83)
     Name                          nvarchar(200)   NOT NULL,
     TaxCode                       nvarchar(50)    NOT NULL,
     Address                       nvarchar(1000)  NULL,
@@ -52,4 +53,5 @@ CREATE TABLE dbo.Hotel (
     CONSTRAINT CK_Hotel_DefaultServiceCharge CHECK (DefaultServiceCharge IS NULL OR DefaultServiceCharge BETWEEN 0 AND 100)
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_Hotel_Code ON dbo.Hotel (Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Hotel_DepartmentMappingId ON dbo.Hotel (DepartmentMappingId);
 CREATE UNIQUE NONCLUSTERED INDEX UX_Hotel_Name ON dbo.Hotel (Name);

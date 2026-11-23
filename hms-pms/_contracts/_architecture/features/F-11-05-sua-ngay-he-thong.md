@@ -13,7 +13,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [ENightAuditAction, EProcessLogAction]
-open: [Q-61]
+open: []
 ---
 
 # F-11-05 — Sửa ngày hệ thống
@@ -134,7 +134,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 `NightAuditAvailability` KHÔNG đổi (Sửa ngày hệ thống không ghi dòng nào) nên không khai ở `tables:`. Bảng của các module khác đã có ở `sql-table/` (A-70, A-72, A-74) nhưng không khai thêm vì MOD-11 không đọc trực tiếp (chỉ chạy kiểm do module sở hữu dữ liệu đăng ký): giao dịch (MOD-08, F-08-09), phòng-đơn và `StatusDateSystem` (MOD-06), hồ sơ khai báo lưu trú (MOD-07, F-07-01); ca làm việc (MOD-10, bảng `Shift*`, `ShiftDayCut`; F-10-07), biến động kho (MOD-12, F-12-05); hoá đơn điện tử (MOD-09, F-09-02). Chức năng không phát sự kiện nên không dùng outbox của lõi.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `confirm.md`, `ux-global.md`); ô, cột, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F05_sua-ngay-he-thong`). **SRS chỉ mô tả bằng chữ, không có mockup** (SRS cũ không có chức năng sửa ngày hệ thống; SRS ghi mọi nút, thông điệp và hộp thoại là đề xuất của SRS mới), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "màn chọn giá trị rồi kiểm điều kiện": M1 mượn khuôn `analytics-dashboard` (dải trạng thái, bảng chỉ xem có phân trang) cộng một ô ngày, chưa kiểm template nào khớp hoàn toàn (D4); M2 dùng hộp `confirmWithNote` của lõi, có giới hạn đã đọc ở `confirm.md` (nhãn ô và nút phụ viết cứng).
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`analytics-dashboard`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md`, `confirm.md`, `ux-global.md`); ô, cột, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F05_sua-ngay-he-thong`). **SRS chỉ mô tả bằng chữ, không có mockup** (SRS cũ không có chức năng sửa ngày hệ thống; SRS ghi mọi nút, thông điệp và hộp thoại là đề xuất của SRS mới), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE chưa có kiểu "màn chọn giá trị rồi kiểm điều kiện": M1 mượn khuôn `analytics-dashboard` (dải trạng thái, bảng chỉ xem có phân trang) cộng một ô ngày, chưa kiểm template nào khớp hoàn toàn (D4); M2 dùng hộp `confirmWithNote` của lõi, có giới hạn đã đọc ở `confirm.md` (nhãn ô và nút phụ viết cứng).
 
 **Màn và luồng.** M1 Màn Sửa ngày hệ thống (trang; chọn ngày mới N → tự chạy xem trước) → bấm **Sửa ngày hệ thống** (chỉ khi N hợp lệ và không vướng) → M2 Hộp xác nhận sửa ngày (`confirmWithNote`, `dialog-md`) → Xác nhận thành công thì đóng hộp, toast, M1 tải lại với ngày mới; thất bại thì M3. Lối phụ: liên kết Xem đầy đủ của từng kiểm, liên kết mở chỗ sửa của module đăng ký kiểm, liên kết sang Nhật ký đóng ngày (F-11-04). Không có màn xem riêng: M1 đã là màn xem (D11).
 
@@ -175,11 +175,11 @@ Trạng thái: bảng Vướng trống (chưa vẽ thẻ) cho tới khi N hợp 
 | UI-11-05-8 | Không có Xuất / Nhập Excel và không có nút Lịch sử (điểm chung C3); nhật ký thao tác xem ở F-11-04 | Thêm `Xuất Excel` bảng Vướng: ngoài SRS, cần endpoint `Export` |
 
 ## Còn mở
-- Đã sửa theo soát chéo (Q-73): mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
-- Giao diện: chờ dev duyệt (Q-61); chưa có nhãn `[dev duyệt …]`.
+- Đã sửa theo soát chéo: mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - Chức năng không có OQ của SRS mở ở chính nó (OQ-M11-003, OQ-M11-010, OQ-M11-011, OQ-M11-013, OQ-M11-015 đã đóng bằng hợp đồng 0.4.1), nên `trang_thai` là `chot`; chỉ giao diện còn chờ duyệt.
-- SRS không đặt cận dưới cho N ngoài "lớn hơn ngày đóng gần nhất" (khi có): EV-18 chặn ngày bắt đầu trước 2000-01-01 (BR-M11-011) nhưng Sửa ngày hệ thống thì không, và `TimeSystem.sql` cũng không đặt cận (Q-60 điểm 14). Đang theo SRS (không cận); nếu dev muốn cùng cận 2000-01-01 thì thêm quy tắc kiểm ở máy chủ và ở giao diện (SRS chưa nêu).
+- SRS không đặt cận dưới cho N ngoài "lớn hơn ngày đóng gần nhất" (khi có): EV-18 chặn ngày bắt đầu trước 2000-01-01 (BR-M11-011) nhưng Sửa ngày hệ thống thì không, và `TimeSystem.sql` cũng không đặt cận (A-81 điểm 14). Đang theo SRS (không cận); nếu dev muốn cùng cận 2000-01-01 thì thêm quy tắc kiểm ở máy chủ và ở giao diện (SRS chưa nêu).
 - SRS ghi nhật ký của lõi là `AuditLog`; theo A-67 chỉ có `adm.Log` của lõi, MỘT dòng mỗi trường đổi (R-11-05-25). Cách đối chiếu "lỗi ghi nhật ký là lỗi của TX-18" với cam kết của lõi chờ CO-7 (OQ-M11-027, nêu ở F-11-02).
-- Ngoài `open:` nhưng ghi để theo dõi, không đổi quy tắc của chức năng này: OQ-M11-006 (cột người thực hiện của `NightAuditLog` là `UserId`, lệch A-59, Q-60 điểm 15); OQ-M11-030 (hợp đồng chưa nêu độ dài `RequestId`, `CommandRequest.RequestId` hiện `varchar(64)`).
-- SRS gán tác nhân "quản trị viên hoặc quản lý" (D34); tệp luồng chốt Quản lý (A-25, Q-18); luồng phẳng giai đoạn 1 khiến Quản trị viên vẫn dùng được, cần quyết lại khi bật phân quyền.
+- Ngoài `open:` nhưng ghi để theo dõi, không đổi quy tắc của chức năng này: OQ-M11-006 (cột người thực hiện của `NightAuditLog` là `UserId`, lệch A-59, A-81 điểm 15); OQ-M11-030 (hợp đồng chưa nêu độ dài `RequestId`, `CommandRequest.RequestId` hiện `varchar(64)`).
+- SRS gán tác nhân "quản trị viên hoặc quản lý" (D34); tệp luồng chốt Quản lý (A-25, A-25); luồng phẳng giai đoạn 1 khiến Quản trị viên vẫn dùng được, cần quyết lại khi bật phân quyền.
 - Phần Sửa ngày hệ thống hoàn thiện ở đợt 4 (SRS `00_danh-sach-module`), khi MOD-06, MOD-07, MOD-08, MOD-10, MOD-12, MOD-09 đã đăng ký kiểm vào GATE-06; trước đó cổng chỉ chạy kiểm sẵn của MOD-11 (khách sạn mới chưa có dữ liệu nên sửa được ngay).

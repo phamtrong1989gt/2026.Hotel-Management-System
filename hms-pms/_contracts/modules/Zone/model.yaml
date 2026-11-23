@@ -1,0 +1,148 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Zone module                                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Zone (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Floor / Room không khai ở đây (bảng ngoài, chỉ đếm tham chiếu — xem module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Zone (Khu vực)
+## Nguồn: _architecture/sql-table/Zone.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-02-02 R-02-02-1…19 · enums.md EZoneType
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: Zone
+  # IHotelScoped (Domain/HotelScope — H1, conventions §3 / A-84): entity có cột HotelId ⇒ cài IHotelScoped; repository kế thừa HotelScopedRepository<Zone, IZoneRepository>.
+  # KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4); KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext (A-84 mục 1, 5).
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83) lúc tạo; KHÔNG có trong lệnh Thêm / Sửa (serverComputed ⇒ R56 bỏ khỏi cả hai; immutable ⇒ bất biến sau khi tạo) — R-02-02-1, BR-M02-001/002.
+    # KHÔNG `unique: true` và KHÔNG `fk:` (không khoá ngoại vật lý — A-60). Id khách sạn do HotelScopedRepository ghi / lọc, giá trị client gửi bị bỏ.
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-02-1; A-10, A-83, A-84; DDL Zone.HotelId
+
+    # ── Business fields ──
+    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id. Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M02-151).
+    # KHÔNG khai `pattern`: F-02-02 KHÔNG có luật tập ký tự của Code (khác BookingStatus). Duy nhất theo (HotelId, Code): xem `indexes` + module.yaml validation.uniqueFields — KHÔNG `unique: true` ở trường (GAP G5).
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-02-2/4/5/6, BR-M02-005/008/151
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-02-3/4/5/6, BR-M02-006/008/151 — ≤ 200
+    # Type: enum EZoneType (byte, MẶC ĐỊNH Other = 3) — bắt buộc, máy chủ kiểm miền 0..3 bằng Enum.IsDefined (giá trị số ngoài miền vẫn deserialize được) — R-02-02-7, BR-M02-023.
+    # Lệnh Thêm: thuộc tính mặc định Other (không để default(enum) = Hotel). Đổi sang khác Hotel khi còn phòng ⇒ chặn (R-02-02-10, ZONE_HAS_ROOMS). Field flow-style (C19).
+    - { name: Type, type: EZoneType, default: Other }   # R-02-02-7/8/10, BR-M02-023/024/026; DDL DF_Zone_Type, CK_Zone_Type
+    # Status: bit phân loại Sử dụng / Ngừng sử dụng, KHÔNG vòng đời ⇒ KHÔNG stateMachine. Mặc định true CHỈ khi THÊM (R-02-02-15) — lệnh Sửa KHÔNG có giá trị mặc định cho bool
+    # (probe edit-command-bool-default: bỏ trường sẽ lặng lẽ BẬT LẠI khu vực đang Ngừng sử dụng).
+    - { name: Status, type: bool, default: true }   # R-02-02-11/13/15, BR-M02-009/010/012; DDL DF_Zone_Status
+
+    # KHÔNG có trường chỉ-ở-lệnh (commandOnly): F-02-02 không có luật xác nhận đổi tên / cờ xác nhận ở máy chủ ⇒ lệnh Create / Edit suy hoàn toàn từ fields[] (R56).
+
+    # ── Audit fields (R-02-02-16, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # Enums — EZoneType (enums.md; MOD-02, BR-M02-023): E{ExactEntityName}{Concept}; mọi giá trị có displayName tiếng Việt.
+  # [CategoryEnum] ⇒ vào categoryData (module.yaml categoryData.enums, key ZoneTypes) — nuôi ô lọc cột Loại + ô chọn Loại ở hộp Thêm / Sửa.
+  enums:
+    - name: EZoneType
+      baseType: byte
+      description: "Loại khu vực (MOD-02, BR-M02-023): chỉ Hotel hiện trên sơ đồ phòng và gán được cho phòng; mặc định Other"
+      values:
+        - { name: Hotel,   value: 0, displayName: "Khu phòng nghỉ" }
+        - { name: Kitchen, value: 1, displayName: "Bếp" }
+        - { name: SPA,     value: 2, displayName: "SPA" }
+        - { name: Other,   value: 3, displayName: "Khác" }
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  # Duy nhất THEO KHÁCH SẠN: (HotelId, Code) và (HotelId, Name), chỉ mục thường không lọc Status (DDL; R-02-02-4, A-60).
+  # Khai ở `indexes` (không `unique: true` ở trường) để EF / script SQL sinh ĐÚNG cặp cột; kiểm trùng + lỗi dưới đúng ô đi qua DuplicateValidator
+  # trên repository có phạm vi khách sạn (module.yaml validation.uniqueFields) — so sánh tự giới hạn trong khách sạn đang làm việc (GAP G5).
+  indexes:
+    - { name: UX_Zone_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_Zone_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # KHÔNG khai `exclude`: module này CÓ Xuất Excel + Nhập Excel (dev chốt 2026-11-22, trái UI-02-02-3 / điểm chung C3 — luật A-81) và CÓ ô chọn dòng + menu hàng loạt
+  # (Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt) ⇒ không cần `reason`. Điều kiện của quyết định 2 (prep-prompt): nếu CatalogImportBase không qua được H1 ⇒ exclude: [import] + GAP (PRD 9.17).
+  listStandard:
+    pageSize: { default: 50, max: 100 }     # LS8 — R-02-02-18: mặc định 50 dòng, tối đa 100 (FE đọc default → defaultPageSize; BE đọc default + max → NormalizePageSize)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # Thao tác hàng loạt xử lý TỪNG dòng độc lập, kết quả từng dòng ở bảng kết quả hàng loạt. Chỉ chọn trong trang hiện tại ⇒ trần lô = cỡ trang tối đa 100.
+  # BatchDelete: preset Delete (xoá THẬT; ConfirmIrreversible = ô "Tôi hiểu…" của lõi). Dòng còn Floor / Room tham chiếu (mọi trạng thái) bị loại TRƯỚC bởi `Validate` (IN_USE), giữ nguyên;
+  #   dòng hợp lệ vẫn xoá (BatchActionExecutor: dòng Validate lỗi bị loại, không rollback lô). Đối xứng Delete đơn (R57): cùng phép đếm (DC-12, R-02-02-14), gom MỘT truy vấn mỗi bảng cho cả lô.
+  # BatchActivate / BatchDeactivate: bật / tắt cờ `Status` BOOL từng dòng, quyền Edit như bản đơn (R67 / R53.A). Dùng tầng 3 (tuỳ chỉnh) vì bộ đặt sẵn Activate / Deactivate của khung đòi
+  #   `Status` là enum byte 2 giá trị kiểu EXxxStatus (GAP G2). BatchDeactivate THÊM `preflight` NoActiveChildren: dòng còn tầng / phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-02-11) — cài bằng `Validate`
+  #   gom MỘT truy vấn mỗi bảng (R53.R), không N lần Preflight; dòng khác trong lô vẫn xử lý.
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R53.G — = cỡ trang tối đa (R-02-02-18); ≤ 200 ⇒ không dính R53.Q
+    auditSummary: true              # R53.E — executor ghi MỘT dòng adm.Log tổng kết cho cả lô (xem DEVIATION D2: nguồn đòi từng dòng — A-67)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate
+        description: "Đặt Sử dụng hàng loạt (Status = true), không cần xác nhận"
+        atomic: false
+        irreversible: false
+        permission: Edit            # R67 / R53.A — như bản đơn (Edit); KHÔNG quyền riêng
+        mutation:
+          - { field: Status, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == true"
+      - name: Deactivate            # → BatchDeactivate
+        description: "Đặt Ngừng sử dụng hàng loạt (Status = false); dòng còn tầng / phòng đang Sử dụng bị chặn CHILD_ACTIVE (R-02-02-11); bước cảnh báo tham chiếu M6 là của giao diện (R-02-02-13) — máy chủ không ép cờ xác nhận [AI-PROPOSED]"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        preflight: NoActiveChildren # cài bằng Validate gom (R53.R): đếm Floor + Room đang Sử dụng theo ZoneId qua repository có phạm vi
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Loại (chọn nhiều), Trạng thái (UI-02-02-2); chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue).
+  # Loại là enum ⇒ ô lọc select CHỌN NHIỀU (multiValue) — tên thuộc tính lọc = tên cột `Type` (KHÔNG `TypeIn`).
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: Type, multiValue: true }
+      - { field: Status }
+    defaultSort:
+      - { field: Code, direction: asc, order: 1 }    # R-02-02-18 (mặc định của SRS, OQ-M02-022 còn mở — dùng mặc định)
+    sortableFields: [Id, Code, Name, Type, Status, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: Zone
+    dbSchema: dbo
+
+    # ─── EXPORT SPEC (prep-prompt; R47) ─────────────────────────────────────
+    # Cột theo ĐÚNG danh sách của prep-prompt: Mã · Tên · Loại · Trạng thái · Ngày tạo · Ngày sửa (không STT, không "Người tạo" ⇒ không cột tra cứu, R47.K không áp) [AI-PROPOSED].
+    # `Type` là enum ⇒ KHÔNG khai format (ExcelExportService tự lấy nhãn [Display(Name)]; #bool cho enum = ô trống — R47.B.1). `Status` là bool THẬT ⇒ #bool(...) hợp lệ.
+    # Chỉ dùng khoá lõi 6.0.0 đọc được (R47.H): sheetName · fileName · columns[property/header/format]. `export.xlsx` do dev cung cấp ở {app_api}/Export/Zone/ — chưa có ⇒ lõi sinh trang tính trần (R47.G WARN).
+    export:
+      enabled: true
+      sheetName: "Danh sách khu vực"
+      fileName: "DanhSachKhuVuc"
+      columns:
+        - { property: Code,        header: "Mã" }
+        - { property: Name,        header: "Tên" }
+        - { property: Type,        header: "Loại" }
+        - { property: Status,      header: "Trạng thái", format: "#bool(Sử dụng,Ngừng sử dụng)" }
+        - { property: CreatedDate, header: "Ngày tạo",   format: "dd/MM/yyyy HH:mm" }
+        - { property: UpdatedDate, header: "Ngày sửa",   format: "dd/MM/yyyy HH:mm" }
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,120 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — TaxAndServiceCharge module                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## TaxAndServiceCharge (root, IAggregateRoot, IHotelScoped)   — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Hotel@Main — lookup, external, IHotelRoot, chỉ ĐỌC DefaultTaxRate / DefaultServiceCharge để nhận ra mức mặc định (R-02-13-10)
+##
+## Atomic API scopes:
+##   Create        → INSERT TaxAndServiceCharge (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò (A-83)
+##   Edit          → UPDATE TaxAndServiceCharge (+ nhật ký MỘT dòng mỗi trường đổi); mức mặc định của khách sạn: đổi Type / Percentage hoặc tắt Status bị chặn (R-02-13-10)
+##   Delete        → DELETE thật một dòng (số tham chiếu LUÔN 0 — R-02-13-8); mức mặc định của khách sạn bị chặn (R-02-13-10)
+##   BatchDelete   → như Delete nhưng TỪNG dòng: dòng là mức mặc định bị loại (DEFAULT_LEVEL_LOCKED), dòng khác vẫn xoá
+##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng; BatchDeactivate: dòng là mức mặc định bị chặn (DEFAULT_LEVEL_LOCKED)
+##   Import        → INSERT từng dòng hợp lệ của tệp Excel qua Create (cùng guard, cùng phạm vi khách sạn)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — TaxAndServiceCharge (Mức thuế phí)
+## Nguồn: PRD.md v1 · F-02-13-thue-va-phi (R-02-13-1…16, BR-M02-xxx) · prep-prompt.md (DEV CHỐT 2026-11-23) · A-92 · _plan/prompts/17-TaxAndServiceCharge.md
+## Tạo bởi: pt-dev (gen-module, PHASES spec,be,fe)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `TaxAndServiceCharge` ⇒ KHÔNG khai `rootEntity` (R9: khai khi trùng name là thừa).
+
+module:
+  name: TaxAndServiceCharge              # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền TaxAndServiceCharge/Index|Detail|Edit|Delete|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: TaxAndServiceCharge
+  description: "Danh mục mức thuế và phí dịch vụ của MỘT khách sạn (thuế chỉ 0 / 5 / 8 / 10; phí dịch vụ 0–100, tối đa 2 chữ số thập phân) — chỉ là danh sách chọn nhanh / đầu vào của công thức thuế phí (công thức thuộc MOD-08). Mức đang là mặc định của khách sạn không xoá, không ngừng, không đổi được (R-02-13-10). Mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-02-13-1). Màn RIÊNG route tax-and-service-charge (A-92)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count) + hộp xác nhận xoá (không đếm tham chiếu).
+# Bộ list chuẩn ĐẦY ĐỦ (dev chốt 2026-11-23): export / import / batchDelete / batchActivate / batchDeactivate.
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Hotel (MOD-02 F01): bảng của module KHÁC (#7), CHỈ ĐỌC hai cột DefaultTaxRate / DefaultServiceCharge để nhận ra mức mặc định (R-02-13-10). Model + repository ĐÃ CÓ (IHotelRepository) — dùng nguyên.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: Hotel
+    modulePrefix: App
+    moduleName: Main
+    repo: IHotelRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# KHÔNG uniqueFields: bảng KHÔNG có Code / Name (R-02-13-5). Duy nhất theo CẶP (HotelId, Type, Percentage) — kiểm ở dịch vụ bằng repository có phạm vi (xem notes.duplicate);
+# DuplicateValidator của lõi chỉ nhận MỘT cột chuỗi nên không khai ở đây (GAP G1).
+validation:
+  uniqueFields: []
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# enums: ETaxServiceChargeType → TaxServiceChargeTypes (nuôi ô lọc Loại + ô chọn Loại + pill cột Loại; enum không phụ thuộc khách sạn).
+# sqlCache: RỖNG — entity THEO KHÁCH SẠN KHÔNG được [CategorySql] / ICategoryCacheService (cache lõi theo tên kiểu, dùng chung mọi khách sạn — conventions §3 mục 4, A-84).
+categoryData:
+  enums:
+    - key: TaxServiceChargeTypes
+      enumType: ETaxServiceChargeType
+      idType: byte
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    TaxAndServiceCharge là root DUY NHẤT (sở hữu). Hotel chỉ là bảng chi-doc để nhận ra mức mặc định (R-02-13-10). Mức là danh sách chọn nhanh: dịch vụ lưu SỐ phần trăm vào Service.TaxRate / Service.ServiceCharge,
+    KHÔNG có khoá ngoại tới bảng này (R-02-13-7) ⇒ số tham chiếu luôn 0, KHÔNG có CountReferences / CountReferencesBatch, KHÔNG hộp đếm B24 (prep-prompt mục 3).
+  naming: |
+    Tên module / controller / thư mục spec / entity = TaxAndServiceCharge. Controller TaxAndServiceChargeController (route api/main/TaxAndServiceCharge; tên quyền TaxAndServiceCharge/…);
+    ITaxAndServiceChargeService / TaxAndServiceChargeService / ITaxAndServiceChargeRepository (ĐÃ CÓ) / TaxAndServiceChargeDTO / TaxAndServiceChargeSearchPagedCommand / TaxAndServiceChargeCountCommand /
+    CreateTaxAndServiceChargeCommand / EditTaxAndServiceChargeCommand / TaxAndServiceChargeImportService / TaxAndServiceChargeRules (hàm thuần); enum ETaxServiceChargeType (ĐÃ CÓ — tên enum theo enums.md, khác tên entity).
+  hotelScope: |
+    THEO KHÁCH SẠN (H1, conventions §3 / A-83 / A-84): TaxAndServiceCharge cài IHotelScoped (cột HotelId int NOT NULL); TaxAndServiceChargeRepository kế thừa HotelScopedRepository<,> (ĐÃ CÓ từ #7; BẬT thêm đường ghi hẹp
+    cho K77 — H1b — KHÔNG đụng). HotelId = khách sạn của vai trò đang dùng (IHotelContext), KHÔNG do client gửi — giá trị gửi lên bị bỏ; bất biến sau khi tạo (R-02-13-1).
+    Hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403 (HotelAccessDeniedException); hàm theo điều kiện chỉ LỌC. Đơn vị chưa gán khách sạn ⇒ fail-closed (HotelContextRequiredException).
+    Dịch vụ KHÔNG tiêm IPmsDbContext / gọi Database() / UnitOfWork.SaveEntitiesAsync(); KHÔNG UpdateWhereAsync / ExecuteUpdate (nạp rồi cập nhật theo dõi + SaveChangesAsync). KHÔNG phát sự kiện.
+  percentageDomain: |
+    Miền Percentage THEO Type (R-02-13-3/4/11, D92): Tax ∈ {0, 5, 8, 10} (hằng HotelDefaults.AllowedTaxRates, câu «Thuế suất chỉ nhận 0, 5, 8 hoặc 10»); ServiceCharge ∈ [0, 100], ≤ 2 chữ số thập phân
+    (câu «Mức phần trăm phải từ 0 đến 100, tối đa 2 chữ số thập phân»). KHÔNG nới thuế tự do (Service.TaxRate tự do 0–100 là việc của Service #15). Hàm thuần TaxAndServiceChargeRules.ValidatePercentage — dùng chung Thêm / Sửa / Nhập.
+    CK của DDL là lưới an toàn; máy chủ kiểm TRƯỚC (R-02-13-11). Lệnh Thêm / Sửa mang Type và Percentage kiểu nullable + [Required] (lessons #13) — FE gửi ĐỦ trường.
+  defaultLevel: |
+    «Mức mặc định của khách sạn» = mức Type Tax có Percentage = Hotel.DefaultTaxRate, hoặc mức Type ServiceCharge có Percentage = Hotel.DefaultServiceCharge, TRONG cùng khách sạn (R-02-13-10; hai cột mặc định không phải khoá ngoại ⇒ so theo cặp).
+    Hàm thuần TaxAndServiceChargeRules.IsHotelDefault(type, percentage, defaultTax, defaultServiceCharge) — có test; DTO mang IsHotelDefault (tính ở máy chủ, KHÔNG cột) cho pill «Mặc định của khách sạn» + khoá ô ở FE.
+    Chặn: Delete / BatchDelete · tắt Status (Edit / BatchDeactivate) · đổi Type hoặc Percentage (Edit) ⇒ DEFAULT_LEVEL_LOCKED, không ghi. Bật lại Status (false → true) và Edit không đổi trường nào KHÔNG bị chặn.
+    Hotel.Default* null ⇒ không có mức mặc định loại đó. Đọc Hotel của khách sạn ĐANG LÀM VIỆC qua IHotelRepository (không phạm vi, theo Id lấy từ IHotelContext) — MỘT lần mỗi lời gọi / mỗi lô.
+  duplicate: |
+    Trùng cặp (Type, Percentage) trong khách sạn (R-02-13-6, OQ-M02-008): kiểm bằng repository CÓ PHẠM VI (AnyAsync, loại trừ chính bản ghi khi sửa) sau khi miền hợp lệ; câu «Mức này đã tồn tại», khoá trường Percentage.
+    Khe hở hai request cùng ghi ⇒ chỉ mục duy nhất UX_TaxAndServiceCharge_HotelId_Type_Percentage chặn, bắt IsUniqueViolation ⇒ cùng câu. Nhập Excel: lượt «Kiểm tra» tự báo trùng cặp (CSDL + giữa các dòng trong tệp) — WithDuplicateCheck
+    của lõi chỉ nhận cột chuỗi ⇒ RD-76-OPTOUT có lý do + bộ nhập tự kiểm cặp (GAP G1).
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…"; Validate gom MỘT lần đọc Hotel: dòng là mức mặc định ⇒ DEFAULT_LEVEL_LOCKED, dòng không còn ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
+    BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId;
+    BatchDeactivate thêm Validate NotDefaultLevel (DEFAULT_LEVEL_LOCKED). maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). KHÔNG hộp xác nhận hàng loạt theo số tham chiếu (số tham chiếu luôn 0).
+    Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; nguồn đòi từng dòng như thao tác đơn (A-67) ⇒ decisions #8 [NEEDS CONFIRMATION].
+  import: |
+    Nhập Excel qua khung lõi CatalogImportBase<CreateTaxAndServiceChargeCommand> (Application/Import/TaxAndServiceChargeImportService.cs, đăng ký keyed "TaxAndServiceCharge" = tên controller; quyền Edit — R67, không quyền Import riêng).
+    Hai cột Loại · Mức (%) (prep-prompt mục 3; Status luôn true — R-02-13-9). Loại nhận tên (Tax / ServiceCharge) / nhãn (Thuế / Phí dịch vụ) / số 0–1 theo ImportHints.EnumChoices. Mức nhận số (dấu chấm hoặc phẩy thập phân); miền theo Loại qua Create.
+    MỘT đường đọc ô cho CẢ «Kiểm tra» và «Nhập»: hai cột có Resolver ngay trong GetImportSpec (đọc CHỮ của ô, Mức chuẩn hoá bằng bản sao ExcelImportService.NormalizeNumber); ô có «%» bị từ chối ở cả hai lượt; lượt «Kiểm tra» chỉ thêm bước kiểm cặp bọc quanh chính hai resolver đó (test cùng-một-tệp-hai-lượt so từng dòng — lessons #3).
+    ĐI QUA H1: mỗi dòng ghi bằng ITaxAndServiceChargeService.Create (repository có phạm vi, HotelId từ vai trò — tệp KHÔNG có cột khách sạn). Chỉ THÊM mới; trùng cặp ⇒ lỗi dòng. Trần số dòng = mặc định khung (2000).
+  export: |
+    Xuất qua Export (quyền Export, ExportRequest<TaxAndServiceChargeSearchPagedCommand>): chế độ bộ lọc (TOÀN BỘ khớp bộ lọc + thứ tự đang sắp) và chế độ SelectedIds ("Xuất đã chọn"), CHỈ khách sạn của vai trò;
+    cột Loại · Mức (%) · Trạng thái · Ngày tạo · Ngày sửa — cấu hình ở model.yaml root.backend.export. Không có cột tra cứu ⇒ không cần IExportRowsEnricher (R47.K không áp).
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-02-13-15) — khai ở model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize,
+    BE đọc `default` + `max` → ListStandard.ClampPageSize. Mặc định sort Type rồi Percentage tăng dần (R-02-13-15; entity [SearchDefaultSort] order 1, 2).
+  categoryData: |
+    Chỉ enum ETaxServiceChargeType → key TaxServiceChargeTypes (nhãn Thuế · Phí dịch vụ). KHÔNG sqlCache: entity theo khách sạn (A-84 mục 4). Ô chọn mức của Service (#15) nạp qua API CÓ PHẠM VI ở module đó
+    (SearchTaxLevels / SearchChargeLevels — chỉ mức Status = true, R-02-13-7).
+  seed: |
+    KHÔNG có dữ liệu khởi tạo ở module này: ba mức mặc định (thuế 8, thuế 10, phí dịch vụ 5) do K77 (module Hotel #7) tạo cùng khách sạn (R-02-13-12) — không thuộc thao tác của chức năng này.
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-13-14, A-67), DepartmentId = khách sạn. CreatedUser = 0 chỉ cho dữ liệu nạp (A-59) — dòng K77 ghi người đang đăng nhập.

@@ -1,0 +1,123 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Warehouse module                             (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Warehouse (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Service / StockCount / StockMovement / StockTransfer / TransactionItem không khai ở đây (bảng ngoài, chỉ đếm tham chiếu — xem module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Warehouse (Danh mục kho)
+## Nguồn: _architecture/sql-table/Warehouse.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-02-16 R-02-16-1…19 · prep-prompt.md (dev chốt 2026-11-22)
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: Warehouse
+  # IHotelScoped (Domain/HotelScope — H1, conventions §3 / A-84): entity có cột HotelId ⇒ cài IHotelScoped; repository kế thừa HotelScopedRepository<Warehouse, IWarehouseRepository>.
+  # KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4); KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext (A-84 mục 1, 5).
+  # Entity ĐÃ CÓ (Domain/Warehouse.cs — Hotel #7 tạo cho K77): DÙNG NGUYÊN, KHÔNG ghi đè; khối dưới là HỢP ĐỒNG khớp mã có sẵn (kiểm lại bằng R79 / entity-reuse-check).
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83) lúc tạo; KHÔNG có trong lệnh Thêm / Sửa (serverComputed ⇒ R56 bỏ khỏi cả hai; immutable ⇒ bất biến sau khi tạo) — R-02-16-1, BR-M02-001/002.
+    # KHÔNG `unique: true` và KHÔNG `fk:` (không khoá ngoại vật lý — A-60). Id khách sạn do HotelScopedRepository ghi / lọc, giá trị client gửi bị bỏ.
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-16-1; A-10, A-83, A-84; DDL Warehouse.HotelId
+
+    # ── Business fields ──
+    # Code: kho thường SỬA ĐƯỢC (không immutable ở mức trường); Kho chính (Code KHO_CHINH — mã dành riêng, R-02-16-5) KHOÁ ở dịch vụ (MAIN_WAREHOUSE_CODE_LOCKED, R-02-16-8).
+    # Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (R-02-16-2). KHÔNG khai `pattern` (F-02-16 không có luật tập ký tự). Duy nhất theo (HotelId, Code): xem `indexes` + module.yaml validation.uniqueFields — KHÔNG `unique: true` ở trường (GAP G5).
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-16-2/3/4/5/8/9, BR-M02-005/169/170; DDL CK_Warehouse_Code
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }  # R-02-16-2/3/4/8, BR-M02-006/170 — ≤ 200; Name của Kho chính sửa được
+    # IsActive (KHÔNG `Status` — R-02-16-10, DDL DF_Warehouse_IsActive): bit phân loại Sử dụng / Ngừng sử dụng, KHÔNG vòng đời ⇒ KHÔNG stateMachine. Mặc định true CHỈ khi THÊM — lệnh Sửa KHÔNG có giá trị mặc định
+    # cho bool (probe edit-command-bool-default: bỏ trường sẽ lặng lẽ BẬT LẠI kho đang Ngừng sử dụng). Kho chính luôn true (R-02-16-8); true → false bị chặn theo R-02-16-11 (xem api.yaml Edit).
+    - { name: IsActive, type: bool, default: true }   # R-02-16-8/10/11/12/13, BR-M02-009/012/171; DDL DF_Warehouse_IsActive
+
+    # KHÔNG có trường chỉ-ở-lệnh (commandOnly): F-02-16 không có luật xác nhận đổi tên / cờ xác nhận ở máy chủ ⇒ lệnh Create / Edit suy hoàn toàn từ fields[] (R56).
+
+    # ── Audit fields (R-02-16-17, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # Enums: không có — IsActive là bit thật (DDL không có cặp `n=Nhãn`)
+  enums: []
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  # Duy nhất THEO KHÁCH SẠN: (HotelId, Code) và (HotelId, Name), chỉ mục thường không lọc IsActive (DDL; R-02-16-3, A-60).
+  # Khai ở `indexes` (không `unique: true` ở trường) để EF / script SQL sinh ĐÚNG cặp cột; kiểm trùng + lỗi dưới đúng ô đi qua DuplicateValidator
+  # trên repository có phạm vi khách sạn (module.yaml validation.uniqueFields) — so sánh tự giới hạn trong khách sạn đang làm việc (GAP G5).
+  indexes:
+    - { name: UX_Warehouse_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_Warehouse_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # Tắt Xuất / Nhập Excel CÓ CHỦ Ý, DEV DUYỆT 2026-11-22 (prep-prompt «DEV CHỐT» mục 2: «ko có xuất nhập excel»; UI-02-16-5 / điểm chung C1, C3): trái luật A-81 «SRS không đòi ≠ cấm» nhưng dev đã nói tường minh.
+  # `exclude` chỉ nhận tập con của {export, import} (R83 LS3) — KHÔNG có khoá «bulk»: hàng loạt VẪN CÓ (Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt) nên KHÔNG tắt gì khác.
+  # LS3w (WARN) «tắt Xuất cần dev duyệt» — ĐÃ có duyệt, ghi ở `reason` + _session/decisions.md. KHÔNG khối backend.export (không Xuất).
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev chốt 2026-11-22 (dev duyệt): không Xuất / Nhập Excel cho danh mục kho (UI-02-16-5); vẫn giữ ô chọn dòng + hàng loạt; tìm ở tiêu đề cột thay ô tìm nhanh (luật L4)"
+    pageSize: { default: 50, max: 100 }     # LS8 — R-02-16-19: mặc định 50 dòng, tối đa 100 (FE đọc default → defaultPageSize; BE đọc default + max → NormalizePageSize)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # Thao tác hàng loạt xử lý TỪNG dòng độc lập, kết quả từng dòng ở bảng kết quả hàng loạt. Chỉ chọn trong trang hiện tại ⇒ trần lô = cỡ trang tối đa 100.
+  # BatchDelete: preset Delete (xoá THẬT; ConfirmIrreversible = ô "Tôi hiểu…" của lõi). `Validate` (R53.R) loại TRƯỚC: Kho chính (MAIN_WAREHOUSE_NO_DELETE) và dòng còn bản ghi tham chiếu ở năm bảng (IN_USE) — MỘT truy vấn gom mỗi bảng;
+  #   dòng hợp lệ vẫn xoá (BatchActionExecutor: dòng Validate lỗi bị loại, không rollback lô). Đối xứng Delete đơn (R57): cùng phép đếm (DC-12, R-02-16-14).
+  # BatchActivate / BatchDeactivate: bật / tắt cờ `IsActive` BOOL từng dòng, quyền Edit như bản đơn (R67 / R53.A). Dùng tầng 3 (tuỳ chỉnh) vì bộ đặt sẵn Activate / Deactivate của khung gắn cứng cột `Status` kiểu enum byte
+  #   2 giá trị (batch-action-presets.yaml fieldDetect "Status"; R53.A.2) mà cột của module này là `IsActive` bool (GAP G2). BatchDeactivate THÊM `preflight` NotMainOrServiceExport (cài bằng `Validate` gom, R53.R): dòng Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE;
+  #   kho là kho xuất của dịch vụ đang Sử dụng ⇒ USED_BY_ACTIVE_SERVICE (nêu ≤ 10 mã) — R-02-16-8, R-02-16-11; dòng khác trong lô vẫn xử lý.
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R53.G — = cỡ trang tối đa (R-02-16-19); ≤ 200 ⇒ không dính R53.Q
+    auditSummary: true              # R53.E — executor ghi MỘT dòng adm.Log tổng kết cho cả lô (điều phối chốt 2026-11-22; DEVIATION D7: nguồn đòi từng dòng — A-67)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate
+        description: "Đặt Sử dụng hàng loạt (IsActive = true), không cần xác nhận; Kho chính luôn Sử dụng nên bỏ qua"
+        atomic: false
+        irreversible: false
+        permission: Edit            # R67 / R53.A — như bản đơn (Edit); KHÔNG quyền riêng
+        mutation:
+          - { field: IsActive, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.IsActive == true"
+      - name: Deactivate            # → BatchDeactivate
+        description: "Đặt Ngừng sử dụng hàng loạt (IsActive = false); dòng Kho chính bị chặn MAIN_WAREHOUSE_NO_DEACTIVATE, dòng là kho xuất của dịch vụ đang Sử dụng bị chặn USED_BY_ACTIVE_SERVICE (R-02-16-8, R-02-16-11); bước cảnh báo tham chiếu M6 là của giao diện (R-02-16-12) — máy chủ không ép cờ xác nhận [AI-PROPOSED]"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        preflight: NotMainOrServiceExport  # cài bằng Validate gom (R53.R): so mã KHO_CHINH + đếm Service Status = true theo WarehouseId qua IServiceRepository (MỘT GROUP BY cho cả lô)
+        mutation:
+          - { field: IsActive, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.IsActive == false"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Trạng thái (UI-02-16-5); chip trạng thái dùng cột IsActive (bool ⇒ chọn đơn, KHÔNG multiValue).
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: IsActive }
+    defaultSort:
+      - { field: Code, direction: asc, order: 1 }    # R-02-16-19 (mặc định của SRS, OQ-M02-022 còn mở — dùng mặc định)
+    sortableFields: [Id, Code, Name, IsActive, CreatedDate, UpdatedDate]
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: Warehouse
+    dbSchema: dbo
+    # KHÔNG khối `export:` — module KHÔNG Xuất Excel (dev chốt 2026-11-22; listStandard.exclude chứa export).
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

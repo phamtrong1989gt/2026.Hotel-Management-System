@@ -4,7 +4,7 @@ name: Ghi kho tự động và đối soát giao dịch
 module: Inventory
 module_no: 12
 actor: Hệ thống — Hệ thống
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.8 §3 K59, doc/modules/MOD-12_kho-toi-thieu/04_F05_ghi-kho-tu-dong-va-doi-soat-giao-dich.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F05.md, A-08, A-09, A-10, A-16, A-18, A-55, A-59, A-60, A-67, Q-66, Q-67, OQ-M12-007, OQ-M12-015, EV-05, EV-06, EV-13, GATE-05, GATE-06, XF-05, XF-08, XF-13, XF-22, XF-31, XF-32, XF-33, TX-05, TX-07, TX-21, VW-05, VW-13, DC-10, DC-14, INV-01, INV-20, GAP-09, GAP-18]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/NightAuditLog.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [EStockMovementType, EReferentType, EStockCountStatus]
-open: [Q-67, OQ-M12-007, OQ-M12-015]
+open: []
 ---
 
 # F-12-05 — Ghi kho tự động và đối soát giao dịch
@@ -174,7 +174,7 @@ Mã `ERR-*` theo hợp đồng liên module; mã vướng `GHI_SAI_NGAY`, `KIEM_
 Bảng và cơ chế của lõi không khai ở `tables:` vì chưa có tệp ở `sql-table/`: sự kiện EV-13 phát qua outbox của lõi [chờ A-55] (chưa có bảng `EventOutbox` ở PMS); EV-05, EV-06 nhận qua cơ chế sự kiện của lõi [chờ A-55] (chưa có `EventInbox`). Màn đối soát và tab Kiểm toàn vẹn kho không có bảng riêng: kết quả kiểm tính khi xem, không lưu.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: (a) nhãn cột, bộ lọc, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F05_ghi-kho-tu-dong-va-doi-soat-giao-dich`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`; mục `uiComponentNotes.gTabsHeaderOnly`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Phần tự động (K59, GATE-05, GATE-06, VW-13) KHÔNG có màn hay nút. Chỗ khung FE chưa có tiền lệ hoặc chưa kiểm: hai tab trong một trang chỉ dựng đầu tab (`g-tabs` header-only, lõi chưa có input `headerOnly`) và nút Xuất Excel bắt buộc của list chuẩn (R83) trái SRS "không xuất file"; cách thay thế ở UI-12-05-1 và UI-12-05-7.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn cột, bộ lọc, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F05_ghi-kho-tu-dong-va-doi-soat-giao-dich`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`; mục `uiComponentNotes.gTabsHeaderOnly`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Phần tự động (K59, GATE-05, GATE-06, VW-13) KHÔNG có màn hay nút. Chỗ khung FE chưa có tiền lệ hoặc chưa kiểm: hai tab trong một trang chỉ dựng đầu tab (`g-tabs` header-only, lõi chưa có input `headerOnly`) và nút Xuất Excel bắt buộc của list chuẩn (R83) trái SRS "không xuất file"; cách thay thế ở UI-12-05-1 và UI-12-05-7.
 
 **Màn và luồng.** Trang "Đối soát kho" có hai tab đầu trang: **Dòng kho tự sinh** → M1 Đối soát dòng kho tự sinh (`list`, chỉ đọc); **Kiểm toàn vẹn kho** → M3 Kiểm toàn vẹn kho (`list`, chỉ đọc). Từ M1: bấm đúp một dòng → M2 Chi tiết dòng kho (`detail-dialog`, `dialog-xl`, chỉ đọc); nút **Xem giao dịch** mở giao dịch nguồn ở MOD-08. Từ M3: bấm đúp một dòng → M4 Chi tiết vướng (`detail-dialog`, `dialog-md`, chỉ đọc); nút **Mở chỗ sửa** mở F-12-01, F-12-02, F-12-04 hoặc F-12-06 đã lọc. Màn xem (D11): dòng đối soát có 12 trường (nhiều hơn lưới hiện mặc định) và người dùng chủ yếu đối chiếu nên đề xuất M2; vướng kiểm có Thông điệp dài kèm hành động Mở chỗ sửa nên đề xuất M4. Không có màn tạo, sửa hay xoá nào.
 
@@ -213,12 +213,12 @@ Bảng và cơ chế của lõi không khai ở `tables:` vì chưa có tệp �
 | UI-12-05-10 | Thứ tự và cỡ trang mặc định theo OQ-M12-007: `Date` giảm dần rồi `Id` giảm dần (M1), Mã kiểm tăng dần rồi Thời điểm ghi giảm dần (M3), 50 dòng mỗi trang | Đổi thứ tự hoặc 20 dòng mỗi trang theo bản 0.3.x của SRS; chờ dev trả lời OQ-M12-007 |
 
 ## Còn mở
-- Đã sửa theo soát chéo (Q-73): R-12-05-34 (NA-29) lấy ngày D từ `Transaction.DateSystem` của giao dịch chứa dòng chi tiết, vì `TransactionItem` không có cột `DateSystem`.
-- Giao diện: toàn bộ mục Giao diện chờ dev duyệt (Q-67); đổi nhãn đầu mục thành `[dev duyệt YYYY-MM-DD]` khi duyệt.
+- Đã sửa theo soát chéo: R-12-05-34 (NA-29) lấy ngày D từ `Transaction.DateSystem` của giao dịch chứa dòng chi tiết, vì `TransactionItem` không có cột `DateSystem`.
+- Giao diện: toàn bộ mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M12-007 (mở): thứ tự sắp xếp mặc định và 50 dòng mỗi trang của màn đối soát và tab Kiểm toàn vẹn kho do người viết SRS đề xuất; đang dùng đúng mặc định đó (R-12-05-23, R-12-05-38, UI-12-05-10).
 - OQ-M12-015 (mở): cờ `UseWarehouse` đổi trong ngày D và MOD-12 không lưu lịch sử cờ nên NA-29 có thể cho vướng giả mức Cảnh báo; đang chấp nhận (kiểm theo cờ tại lúc kiểm, thông điệp không nêu lý do cờ); lưu lịch sử cờ là mở rộng sau (R-12-05-35).
 - **EV-05, EV-06 nhận thế nào [chờ A-55]:** SRS và BR-M12-041 coi EV-05, EV-06 là sự kiện ĐỒNG BỘ, bộ xử lý của MOD-12 chạy trong cùng giao dịch cơ sở dữ liệu của MOD-08 (hợp đồng liên module, A-08 và B3: interface của module tầng thấp đăng ký qua DI). Quyết định đợt 4 nêu EV-05, EV-06 nhận qua inbox của lõi [chờ A-55]. Hai cách này khác nhau ở độ nguyên tử với giao dịch ghi tiền (BR-M12-041 đòi lỗi MOD-12 làm hỏng cả giao dịch ghi tiền): chưa chọn; quy tắc R-12-05-4 đến R-12-05-19 không đổi, chỉ cơ chế đăng ký đổi. EV-13 (không đồng bộ) phát qua outbox của lõi cùng giao dịch ghi dòng kho.
 - Tệp luồng §3: K59 ghi tác nhân Hệ thống, quyền "—", hành động nhật ký "—", tình trạng `he-thong`; SRS chỉ nêu "không ghi nhật ký riêng cho dòng tự sinh" (BR-M12-009). Khớp nhau. Phần xem (đối soát, tab Kiểm toàn vẹn kho) không là key và tệp luồng §4 chỉ nêu F-12-01, F-12-02 là chỉ đọc, còn F-12-05 "đã ở K59": cần quyền xem cho phần này (đề xuất `StockReconciliation/Index`, `StockIntegrity/Index` [AI đề xuất]) mà tệp luồng chưa khai.
 - Tệp luồng ghi K59 gom "ba nguồn ghi tự động" (bán, huỷ hoặc trả hàng một phần, thay thế); SRS còn phần GATE-05, GATE-06, VW-13 và hai màn xem chung F-12-05 mà tệp luồng không nhắc. Đang giữ đúng SRS (cả ba nằm ở chức năng này) vì điểm giao nhau với F-11-02 (Đóng ngày), F-11-03 (Mở lại ngày), F-11-05 (Sửa ngày hệ thống) và F-11-06 (Rà soát dữ liệu) là hợp đồng GATE.
-- `StockMovement.CreatedUser` NOT NULL với 0 là Hệ thống thay cho "để trống" của BR-M12-079 (Q-66 điểm 6); đã áp ở R-12-05-18.
+- `StockMovement.CreatedUser` NOT NULL với 0 là Hệ thống thay cho "để trống" của BR-M12-079 (A-81 điểm 6); đã áp ở R-12-05-18.
 - VW-13: tên cột công bố của `StockCount`, `StockCountLine` do người viết SRS đặt, chờ hợp đồng (OQ-M12-011, mở; thuộc F-12-04) [mặc định đang dùng tên ở `sql-table/`].

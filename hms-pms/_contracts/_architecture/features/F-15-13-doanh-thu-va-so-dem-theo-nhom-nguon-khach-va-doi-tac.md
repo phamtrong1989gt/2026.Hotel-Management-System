@@ -4,7 +4,7 @@ name: Doanh thu và số đêm theo nhóm nguồn khách và đối tác
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F13_doanh-thu-va-so-dem-theo-nhom-nguon-khach-va-doi-tac.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F13.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu.md, doc/modules/MOD-15_bao-cao-dashboard/08_diem-mo.md, A-09, A-10, A-54, A-59, A-67, A-74, Q-62, Q-70, OQ-M15-021, OQ-M15-033, OQ-M15-056, BR-M15-001, BR-M15-002, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-024, BR-M15-026, BR-M15-036, BR-M15-038, BR-M15-109, BR-M15-110, BR-M15-111, BR-M15-112, BR-M15-113, BR-M15-114, BR-M15-156, D75, D78, D79, D83, VW-01, VW-03, VW-04, VW-05, VW-07, VW-09, DC-05, DC-14, INV-12, INV-25, INV-37]
 tables:
@@ -16,7 +16,7 @@ tables:
   - sql-table/PartnerGroup.sql | chi-doc
   - sql-table/Transaction.sql | chi-doc
 enums: [EServiceNature, EReservationRoomStatus, ERentalType]
-open: [Q-70, OQ-M15-033, OQ-M15-056, OQ-M15-021]
+open: []
 ---
 
 # F-15-13 — Doanh thu và số đêm theo nhóm nguồn khách và đối tác
@@ -127,7 +127,7 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | Mọi bảng nghiệp vụ | INSERT / UPDATE / DELETE | Không có |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê", `readonly-table` có `paging`, `ct-field` loại `choice`, `multi-select`, `ct-date-range`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC-M15-129…134, 151, 161, 203, 204 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — mỗi dòng là số tổng hợp theo nhóm hoặc đối tác, SRS không có hộp chi tiết và không cần màn xem một dòng. Bảy điểm UI-15-13-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-13-8…13 riêng của báo cáo này.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê", `readonly-table` có `paging`, `ct-field` loại `choice`, `multi-select`, `ct-date-range`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC-M15-129…134, 151, 161, 203, 204 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — mỗi dòng là số tổng hợp theo nhóm hoặc đối tác, SRS không có hộp chi tiết và không cần màn xem một dòng. Bảy điểm UI-15-13-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-13-8…13 riêng của báo cáo này.
 
 **Màn và luồng.** M1 Doanh thu và số đêm theo nhóm nguồn khách và đối tác (`analytics-dashboard`, chỉ đọc, một trang): hàng lọc → card báo cáo (MỘT bảng, đổi cột theo ô Xem theo). Không có hộp thoại, không có hộp xác nhận.
 
@@ -173,10 +173,10 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | UI-15-13-13 | Không có biểu đồ (SRS chỉ đòi bảng) | Thêm biểu đồ cột ngang top nhóm theo Doanh thu cạnh bảng (ngoài SRS; cần `echarts.use` và thêm vùng bố cục; nhiều hơn 6 nhóm thì dùng cột, không dùng tròn) |
 
 ## Còn mở
-- Giao diện (Q-70): M1 và mười ba điểm UI-15-13-1…13 ở trên (UI-15-13-1…7 là điểm chung của báo cáo MOD-15), chờ dev duyệt (D2).
+- Giao diện: M1 và mười ba điểm UI-15-13-1…13 ở trên (UI-15-13-1…7 là điểm chung của báo cáo MOD-15), dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - **OQ-M15-033** (SRS) — các định nghĩa do người viết SRS chọn cho bốn báo cáo thống kê, chờ Quản lý khách sạn xác nhận; phần của F-15-13 là (a): nhóm nguồn khách và đối tác lấy của ĐƠN, không lấy nhóm mặc định của đối tác; nhóm của đơn là nhóm áp giá nên khách lẻ được cho giá công ty tính vào nhóm "Công ty", và đổi nhóm hay đối tác của đơn làm số của kỳ đã đóng đổi theo thời điểm xem. Đang dùng đúng định nghĩa này (R-15-13-12, R-15-13-14, R-15-13-31).
 - **OQ-M15-056** (SRS) — phần ngày hệ thống D của kỳ chứa D đọc lặp tối đa 5 lượt (R-15-13-24); số lượt là đề xuất của người viết SRS.
 - **OQ-M15-021** (SRS) — trần Xuất 50,000 dòng, trần In 2,000 dòng và mốc 60 giây là hằng số giao diện do người viết đề xuất (R-15-13-29); ngưỡng 10 giây thêm bảng đệm (EP-06) chưa đo.
-- Đã sửa theo soát chéo (Q-73): bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất (và In nếu có) báo bằng dải `g-note`, điểm riêng đánh số lại từ UI-15-13-8.
+- Đã sửa theo soát chéo: bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất (và In nếu có) báo bằng dải `g-note`, điểm riêng đánh số lại từ UI-15-13-8.
 - Vì còn các câu trên nên `trang_thai: de-xuat`.
 - Ghi nhận lệch để dev biết (không có mã câu hỏi): (a) hiệu năng (AC-M15-182): VW-05 dạng tổng gom theo `ReservationId` và VW-03 dạng đếm nhóm chưa có chỉ mục phủ riêng (xem `qs-MOD-15` điểm 3.2 số 3); theo BR-M15-004 chưa đo thì không thêm chỉ mục; (b) `Partner.PartnerGroupId` (nhóm mặc định của đối tác) có trong `Partner.sql` nhưng báo cáo này KHÔNG dùng (R-15-13-12); `Reservation.PartnerGroupId` mới là nguồn; (c) F-15-13 phải khớp F-15-04 (hàng Tổng Doanh thu) và F-15-02 (Phòng-đêm bán) khi hai ô lọc để trống (R-15-13-11): hai chức năng đó do tác tử khác viết, cần soát chéo khi gộp; (d) người xem: SRS gán Quản lý khách sạn, Chủ sở hữu và Kế toán, tệp luồng ghi `QUAN_LY` (A-54), chưa lệch hành vi vì luồng phẳng; (e) tên người dùng của Người thực hiện đọc `adm.User.DisplayName`, tên cột lõi chưa kiểm ngoài script `adm`; (f) `Controller/Action` của ba quyền là tên đề xuất, chốt ở GĐ 6.

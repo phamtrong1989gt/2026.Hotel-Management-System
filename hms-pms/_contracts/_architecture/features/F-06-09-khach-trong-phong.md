@@ -4,7 +4,7 @@ name: Khách trong phòng
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §4 F-06-09, doc/modules/MOD-06_dat-phong-luu-tru/04_F09_khach-trong-phong.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F09.md, A-09, A-10, A-55, A-58, A-59, A-60, A-67, Q-05, Q-62, Q-63, D75, D88, D89, D90, D91, DC-08, DC-10, DC-16, CMD-04, CMD-09, GATE-11, EV-19, EV-24, EV-30, TX-10, VW-09, VW-21, INV-37, CF-28, CF-47, OQ-M06-002, OQ-M06-014, OQ-M06-047, OQ-M06-054, OQ-M06-056, OQ-M06-070, OQ-M06-073]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, EIdentificationType, ESex, ENotificationChannel, EConsentSource]
-open: [OQ-M06-002, OQ-M06-014, OQ-M06-047, OQ-M06-054, OQ-M06-056, OQ-M06-070, OQ-M06-073, Q-64]
+open: [Q-05]
 ---
 
 # F-06-09 — Khách trong phòng
@@ -161,7 +161,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tables:` vì chức năng này không đọc hay ghi trực tiếp: hồ sơ khai báo lưu trú `StayDeclaration` (MOD-07, A-70) do MOD-07 xử lý EV-19 (MOD-06 không đọc; F-07-01); nhật ký gửi thông báo của MOD-14 (A-74) bị che theo EV-24 là việc của MOD-14 (F-14-04). Sự kiện EV-19 (phát), EV-24 và EV-30 (nhận) đi qua outbox và hộp nhận của lõi [chờ A-55]; chưa có bảng `EventOutbox`, `EventInbox` ở PMS nên chống xử lý lặp theo `EventId` chờ lõi.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`form-dialog`, `detail-dialog`, `confirm`, `list` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `detail-dialog.md`, `confirm.md`); cột, ô, nút, thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F09_khach-trong-phong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn (khối IV) và hộp Cập nhật đơn phòng thuộc F-06-01 và F-06-04: chức năng này đưa vào đó MỘT khối Danh sách khách hàng và các hộp con; nút Nhập từ file thuộc F-06-13. Lưới có ô tick và nút ngay trong dòng chưa kiểm template khung (`child-grid` hay `list-in-dialog`): ghi "chưa kiểm". **Màn xem thông tin (D11):** danh sách khách trong phòng không phải danh mục; một dòng khách có hơn 8 trường, người dùng chủ yếu đối chiếu giấy tờ, có hành động nghiệp vụ gắn dòng (tick, gỡ, sửa giờ), mở từ hộp đơn: thoả ≥ 2 tiêu chí (a), (b), (e), (f) của `detail-dialog.md`, nên đề xuất màn xem M6.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`form-dialog`, `detail-dialog`, `confirm`, `list` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `detail-dialog.md`, `confirm.md`); cột, ô, nút, thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F09_khach-trong-phong`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn (khối IV) và hộp Cập nhật đơn phòng thuộc F-06-01 và F-06-04: chức năng này đưa vào đó MỘT khối Danh sách khách hàng và các hộp con; nút Nhập từ file thuộc F-06-13. Lưới có ô tick và nút ngay trong dòng chưa kiểm template khung (`child-grid` hay `list-in-dialog`): ghi "chưa kiểm". **Màn xem thông tin (D11):** danh sách khách trong phòng không phải danh mục; một dòng khách có hơn 8 trường, người dùng chủ yếu đối chiếu giấy tờ, có hành động nghiệp vụ gắn dòng (tick, gỡ, sửa giờ), mở từ hộp đơn: thoả ≥ 2 tiêu chí (a), (b), (e), (f) của `detail-dialog.md`, nên đề xuất màn xem M6.
 
 **Màn và luồng.** M1 Khối Danh sách khách hàng ở khối IV của hộp thoại đơn (chỉ đọc, kèm nút) → bấm `Thêm khách hàng` (menu: Chọn khách có sẵn, Thêm mới) → M2 Hộp chọn khách có sẵn (`form-dialog`, `dialog-md`) hoặc M3 Hộp thêm khách mới (`form-dialog`, `dialog-lg`) → CMD-04 trả `Existing` hoặc `Duplicate` thì M4 Hộp trùng hồ sơ (hộp tự dựng, `dialog-lg`) → gán xong thì đóng, nạp lại M1. Trên dòng: `Cập nhật giờ` → M5 Hộp cập nhật giờ (`form-dialog`, `dialog-md`); `Xóa khỏi phòng` → M7 Hộp gỡ khách (`confirm` tự dựng, `dialog-md`); ô tick Không có giấy tờ → M8 Hộp ghi chú (`confirmWithNote`, ghi chú tuỳ chọn); `Xem` → M6 Hộp xem thông tin khách trong phòng (`detail-dialog`, `dialog-lg`, chỉ đọc); `Mở hồ sơ khách` → màn khách của MOD-03 (F-03-03) mở chồng.
 
@@ -214,7 +214,7 @@ Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tabl
 | UI-06-09-10 | Không có Xuất Excel ở M1 (điểm chung C3; SRS không đòi); nhập danh sách khách từ file là nút của F-06-13 đặt ở đầu khối | Thêm `Xuất Excel` danh sách khách: ngoài SRS, số giấy tờ đầy đủ nên cần quyền và nhật ký riêng |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); chưa có nhãn `[dev duyệt …]`.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M06-002 (SRS) — cảnh báo khi số khách vượt sức chứa `RoomType.GuestNumber`: đang dùng cảnh báo mềm theo hai điều kiện riêng (R-06-09-28); chưa người dùng xác nhận.
 - OQ-M06-014 (SRS) — cách che `Reservation.Orderer*` khi nhận EV-24 chờ pháp chế (GAP-23): đang ghi đè `OrdererFullName` bằng "ĐÃ ẨN DANH", để trống `OrdererPhone` và `OrdererEmail`, giữ `OrdererCustomerId`, không che `BookingName` và `Note` (R-06-09-33). Cùng điểm chờ pháp chế Q-05 của MOD-03.
 - OQ-M06-047 (SRS) — ô tick Không có giấy tờ áp cho mọi khách hay chỉ trẻ em: đang áp mọi khách, không giới hạn tuổi, mỗi lần tick ghi nhật ký (R-06-09-23); ngưỡng tuổi chờ pháp chế (PC-1) và do MOD-07 quyết (CF-47).
@@ -222,7 +222,7 @@ Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tabl
 - OQ-M06-056 (SRS) — ô tick đồng ý nhận thông báo hiện hay ẩn khi khách đã đồng ý ở một kênh: ở hộp Check-in (F-06-05) ô hiện khi còn ít nhất một kênh chưa đồng ý; ở form thêm khách mới của chức năng này ô luôn hiện (R-06-09-15).
 - OQ-M06-070 (SRS) — khách mới tick đồng ý mà chưa có email hoặc điện thoại: đang không gọi CMD-09 cho kênh thiếu và báo bằng câu cố định (R-06-09-16).
 - OQ-M06-073 (SRS) — cận giờ vào và giờ rời của khách (R-06-09-17): giữ cận như BR-M06-216.
-- Q-62 điểm 1: mọi nhật ký của chức năng KHÔNG ghi giá trị cũ, mới của cột cá nhân (R-06-09-34); SRS của MOD-06 không nêu cách ghi nhật ký khi che `Orderer*`, nên áp hướng thống nhất đã chọn cho MOD-03 [AI đề xuất].
+- A-81 điểm 1: mọi nhật ký của chức năng KHÔNG ghi giá trị cũ, mới của cột cá nhân (R-06-09-34); SRS của MOD-06 không nêu cách ghi nhật ký khi che `Orderer*`, nên áp hướng thống nhất đã chọn cho MOD-03 [AI đề xuất].
 - OQ-M06-057 (SRS, ngoài `open:`): số giấy tờ có thêm ở file xuất danh sách phòng-đơn và thông điệp chặn Check-in không; mặc định không (thuộc F-06-01 và F-06-05), chức năng này chỉ hiện số giấy tờ đầy đủ ở khối Danh sách khách hàng theo D90.
-- Chống gán hai lần cho cùng khách đang ở một phòng-đơn dựa vào khoá `ReservationRoom` độc quyền của TX-10 và kiểm của máy chủ, vì `ReservationRoomCustomer.sql` không có chỉ mục duy nhất lọc khách đang ở (Q-63 điểm 4).
+- Chống gán hai lần cho cùng khách đang ở một phòng-đơn dựa vào khoá `ReservationRoom` độc quyền của TX-10 và kiểm của máy chủ, vì `ReservationRoomCustomer.sql` không có chỉ mục duy nhất lọc khách đang ở (A-81 điểm 4).
 - Chống xử lý lặp EV-24 và EV-30 theo `EventId` chờ bảng `EventInbox` hoặc cơ chế tương đương của lõi (A-55).

@@ -4,7 +4,7 @@ name: Nhóm nguồn khách
 module: CustomerPartner
 module_no: 3
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4 §2.12, doc/modules/MOD-03_khach-hang-doi-tac/04_F01_nhom-nguon-khach.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, A-10, A-56, A-59, A-60, A-65, A-67, A-68, Q-60, DC-12, VW-09, XF-01, INV-10, INV-37, D75, D76, D93, OQ-M03-001, OQ-M03-002, OQ-M03-010, OQ-M03-035, OQ-M03-036]
 tables:
@@ -16,7 +16,7 @@ tables:
   - sql-table/Reservation.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: []
-open: [OQ-M03-001, OQ-M03-002, OQ-M03-010, Q-61]
+open: []
 ---
 
 # F-03-01 — Nhóm nguồn khách
@@ -52,6 +52,8 @@ Quản lý danh mục nhóm nguồn khách (kênh bán) của MỘT khách sạn
 3. Không có tham chiếu: hộp thoại xác nhận; xác nhận thì xoá thật, lõi ghi nhật ký, đóng hộp thoại, nạp lại danh sách; từ chối thì giữ hộp thoại sửa.
 
 ## Quy tắc nghiệp vụ
+> **Giai đoạn bộ sinh #18 (dev chốt 2026-11-23 — `_session/decisions.md` A-93):** ô Khách sạn ở bộ lọc = đọc chéo tường minh CHỈ-ĐỌC (ghi chỉ ở khách sạn của vai trò, 403 nếu khác); danh sách chuẩn đầy đủ; Ngừng sử dụng không cảnh báo đếm. Quy tắc dưới đây GIỮ NGUYÊN làm nguồn chân lý.
+
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-03-01-1 | Mọi thao tác ghi chỉ xử lý khách sạn đang mở: máy chủ đối chiếu `HotelId` của lệnh với `HotelId` của bản ghi và từ chối khi sai (kể cả gọi thẳng API); `HotelId` bất biến sau khi tạo. | BR-M03-001, BR-M03-136, A-10 |
@@ -109,7 +111,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng KHÔNG phát sự kiện. Đọc VW-09 của module khác không đổi dữ liệu.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F01_nhom-nguon-khach`). Điểm chung C1–C5 của màn danh mục (đã duyệt đợt 1, Q-56) áp dụng. **SRS chỉ mô tả bằng chữ (nút, cột, ô, thông điệp), không có mockup**, nên bố cục là thiết kế mới của AI (D10).
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F01_nhom-nguon-khach`). Điểm chung C1–C5 của màn danh mục (đã duyệt đợt 1, Q-56) áp dụng. **SRS chỉ mô tả bằng chữ (nút, cột, ô, thông điệp), không có mockup**, nên bố cục là thiết kế mới của AI (D10).
 
 **Màn và luồng.** M1 Danh sách nhóm nguồn khách (`list`) → bấm **Thêm mới**, hoặc bấm đúp / nút Sửa trên dòng → M2 Hộp thoại thêm / sửa (`form-dialog`, `dialog-md`, dùng chung cho thêm và sửa) → bấm **Xoá** trong hộp sửa → M3 Xác nhận xoá (`confirm`, `dialog-sm`). Nút **Lịch sử** ở đầu trang mở nhật ký thao tác của lõi. Đổi bộ lọc cột Khách sạn sang khách sạn khác → M1 sang chế độ chỉ đọc. Không có màn xem riêng (danh mục, D11).
 
@@ -143,7 +145,7 @@ Chức năng KHÔNG phát sự kiện. Đọc VW-09 của module khác không đ
 | UI-03-01-8 | Sắp xếp mặc định `Id` giảm dần như SRS OQ-M03-010 | Sắp theo `Code` tăng dần: dễ dò nhóm khi khách sạn có nhiều nhóm |
 
 ## Còn mở
-- Giao diện (Q-61): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-03-01-1…8.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-03-01-1…8.
 - OQ-M03-001 (SRS): bỏ chủ đích hay sót ô `Note` của nhóm; mặc định theo từ điển dữ liệu: không thêm cột (R-03-01-22).
 - OQ-M03-002 (SRS): `Status` mặc định true và có bộ lọc Trạng thái theo khuôn danh mục; đang dùng mặc định này (R-03-01-10, R-03-01-20).
 - OQ-M03-010 (SRS, dùng chung ba chức năng danh mục): thứ tự sắp xếp mặc định `Id` giảm dần, khớp chứa không phân biệt hoa thường, sau khi lưu đóng hộp và nạp lại danh sách; đang dùng mặc định này.

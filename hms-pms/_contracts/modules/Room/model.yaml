@@ -1,0 +1,110 @@
+# MODEL — Room (Phòng) — MOD-02 · F-02-05; DDL: _architecture/sql-table/Room.sql; THEO KHÁCH SẠN (H1, A-83/84/85)
+# Room ĐÃ CÓ model + EF + IRoomRepository (chuỗi Zone #8 / Floor #9 / RoomType #10): DÙNG NGUYÊN, KHÔNG ghi đè — module #11 chỉ THÊM CountByStatusAsync + GetMaxOrderByFloorAsync và gắn [CategoryEnum] cho EHousekeepingStatus.
+
+root:
+  entity: Room
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-05-1; A-10, A-83, A-84; DDL Room.HotelId
+    - { name: ZoneId, type: int, required: true, fk: Zone }                 # R-02-05-5/9 — ĐỔI ĐƯỢC khi sửa (KHÁC Floor.ZoneId); loại Hotel, đang Sử dụng; IX_Room_ZoneId
+    - { name: FloorId, type: int, required: true, fk: Floor }               # R-02-05-5/9 — thuộc ZoneId; đổi Khu vực ⇒ chọn lại Tầng; IX_Room_FloorId
+    - { name: RoomTypeId, type: int, required: true, fk: RoomType }         # R-02-05-5/9/10 — đổi loại qua GATE-08; IX_Room_RoomTypeId
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-05-2/3/4 — duy nhất theo (HotelId, Code), KHÔNG cột Name; khoá khi DC-12 > 0 (R-02-05-13)
+    - { name: HousekeepingStatus, type: EHousekeepingStatus, default: Dirty, serverComputed: true }   # R-02-05-7 — MOD-05 sở hữu; MOD-02 chỉ đặt Dirty khi tạo, KHÔNG ghi sau đó
+    - { name: HousekeepingNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", serverComputed: true }   # R-02-05-7 — MOD-05; chỉ hiện
+    - { name: HousekeepingUpdatedAt, type: "DateTime?", sqlType: "datetime2", serverComputed: true }              # R-02-05-7 — MOD-05; chỉ hiện
+    - { name: Order, type: int, required: true, range: [0, 9999] }          # R-02-05-8 «Thứ tự phải là số nguyên từ 0 đến 9999»; điền sẵn = lớn nhất cùng tầng + 1
+    - { name: Status, type: bool, default: true }                           # R-02-05-10/12/15 — Ngừng sử dụng / bật lại; DDL DF_Room_Status
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  enums:
+    - name: EHousekeepingStatus
+      type: byte
+      description: "Trạng thái buồng phòng (BR-M02-035; MOD-05 ghi): Dirty 0 · Cleaning 1 · Clean 2 · Inspected 3 · DoNotDisturb 4 — MOD-02 chỉ đặt Dirty khi tạo phòng"
+      values:
+        - { name: Dirty,        value: 0, displayName: "Bẩn" }
+        - { name: Cleaning,     value: 1, displayName: "Đang dọn" }
+        - { name: Clean,        value: 2, displayName: "Đã dọn" }
+        - { name: Inspected,    value: 3, displayName: "Đã kiểm tra" }
+        - { name: DoNotDisturb, value: 4, displayName: "Không làm phiền" }
+
+  lookupHydration:
+    - { field: ZoneId, relation: FK, target: Zone, mode: id-only }
+    - { field: FloorId, relation: FK, target: Floor, mode: id-only }
+    - { field: RoomTypeId, relation: FK, target: RoomType, mode: id-only }
+
+  indexes:
+    - { name: UX_Room_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }   # R-02-05-3 — KHÔNG lọc Status (kể cả phòng Ngừng sử dụng)
+    - { name: IX_Room_ZoneId, pattern: compositeIndex, columns: [ZoneId] }
+    - { name: IX_Room_FloorId, pattern: compositeIndex, columns: [FloorId] }
+    - { name: IX_Room_RoomTypeId, pattern: compositeIndex, columns: [RoomTypeId] }
+
+  listStandard:
+    pageSize: { default: 50, max: 100 }      # R-02-05-19 — mặc định 50, tối đa 100; Xuất Excel + Nhập Excel CÓ (A-90 mục 5/6)
+  detailExport: { enabled: false, reason: "Danh mục phẳng; hai khối con (Phòng thông nhau, Ghi chú nâng cao) nằm trong hộp Sửa, không xuất riêng" }
+
+  # Hàng loạt CHUẨN của lõi — CHỈ BA thao tác (A-90 mục 2). KHÔNG preset Delete: SRS cấm xoá hàng loạt / bật lại hàng loạt (R-02-05-43, OQ-M02-046) — lệch bộ list chuẩn CÓ CHỦ ĐÍCH (DEVIATION D2).
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R53.G — = cỡ trang tối đa (R-02-05-19)
+    auditSummary: true              # R53.E — executor ghi MỘT dòng adm.Log tổng kết cho cả lô
+    presets: []
+    actions:
+      - name: ChangeRoomType        # → BatchChangeRoomType (RoomBatchChangeTypeRequest: BatchActionRequest + RoomTypeId — «nhập MỘT giá trị», lessons #12)
+        description: "Đổi loại phòng hàng loạt (R-02-05-39): loại mới đang Sử dụng cùng khách sạn; GATE-08 MỘT lần cho cả tập; phòng đã đúng loại ⇒ bỏ qua; EV-31 DOI_LOAI_PHONG từng phòng"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        preflight: RoomChangeGate   # cài bằng Validate gom (R53.R): IRoomChangeGate.CheckAsync MỘT lần — Chặn ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE
+        mutation:
+          - { field: RoomTypeId, value: input }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.RoomTypeId == value"
+      - name: AssignNote            # → BatchAssignNote (RoomBatchAssignNoteRequest: BatchActionRequest + AdvancedNoteId)
+        description: "Gán MỘT ghi chú nâng cao đang Sử dụng (R-02-05-38): phòng đã có ⇒ Bỏ qua «Đã gắn ghi chú này»; KHÔNG qua GATE-08, KHÔNG xoá ghi chú đã gắn"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: RoomAdvancedNote, value: input }     # thêm MỘT dòng nối (RoomId, AdvancedNoteId); không đổi cột của Room
+      - name: Deactivate            # → BatchDeactivate
+        description: "Ngừng sử dụng hàng loạt (R-02-05-39): GATE-08 MỘT lần; phòng đã ngừng ⇒ bỏ qua; EV-31 NGUNG_SU_DUNG từng phòng; cảnh báo tham chiếu là hộp B24 của giao diện"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        preflight: RoomChangeGate
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+
+  search:
+    filters:
+      - { field: ZoneId }
+      - { field: FloorId }
+      - { field: RoomTypeId }
+      - { field: Code, mode: contains }
+      - { field: Status }
+    defaultSort:
+      - { field: Order, direction: asc, order: 1 }    # R-02-05-19: Order tăng dần rồi Code (OQ-M02-022)
+      - { field: Code, direction: asc, order: 2 }
+    sortableFields: [Id, Order, Code, ZoneId, FloorId, RoomTypeId, Status, CreatedDate, UpdatedDate]
+
+  export:
+    enabled: true                    # A-90 mục 6 — cột: Mã · Khu vực · Tầng · Loại phòng · Thứ tự · Buồng phòng · Trạng thái · Ngày tạo / sửa (tên tra cứu qua IExportRowsEnricher)
+
+  import:
+    enabled: true                    # A-90 mục 5 — hộp Nhập Excel CHUẨN (xlsx): Code · ZoneCode · FloorCode · RoomTypeCode · Order; ≤ 1000 dòng; quyền Edit
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: Room
+    dbSchema: dbo

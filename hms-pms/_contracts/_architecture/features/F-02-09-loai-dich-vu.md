@@ -145,4 +145,4 @@ Hiện chỉ `Service.ServiceTypeId` là cột tham chiếu có tệp bảng t�
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67); sáu điểm UI-02-09-1 đến -6 ở trên.
 - Ghi chú, không phải câu hỏi mở của chức năng: SRS (`08_diem-mo`) còn ghi **OQ-M02-022** (thứ tự sắp xếp mặc định của danh sách) ở trạng thái mở; tệp này dùng mặc định của SRS (`Code` tăng dần) và không đưa vào `open:` theo A-65. SRS MOD-02 không nêu tập ký tự của `Code` (MOD-01 có, BR-M01-048); tệp không đặt thêm quy tắc tập ký tự.
-- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): R-02-09-14 chỉ áp câu "thiếu `PaymentKind` hiểu là 0" cho dữ liệu cũ; DC-12 đếm qua danh sách tham chiếu logic, không phải khoá ngoại vật lý (A-60); nhãn bộ lọc "Ngừng sử dụng".
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, dev đã duyệt gộp theo mặc định ngày 2026-11-21 (A-81)): R-02-09-14 chỉ áp câu "thiếu `PaymentKind` hiểu là 0" cho dữ liệu cũ; DC-12 đếm qua danh sách tham chiếu logic, không phải khoá ngoại vật lý (A-60); nhãn bộ lọc "Ngừng sử dụng".

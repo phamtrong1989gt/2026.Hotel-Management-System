@@ -1,0 +1,254 @@
+# API CONTRACT — Room (Phòng) — MOD-02 · F-02-05 (Quản trị viên); bộ sinh #11 (A-90, prep-prompt «DEV CHỐT 2026-11-22»)
+# Nguồn: _architecture/features/F-02-05-phong.md (R-02-05-*, KHÔNG chép lại — trích mã) · prep-prompt.md · conventions §3 (H1, A-83/84/85) · be-core-api.md.
+# 22 endpoint (≤ 25 — R35): đọc ×10 (Index) · ghi ×10 (Edit) · Delete ×1 · Export ×1. Phần Phòng thông nhau (F-02-07) / Ghi chú nâng cao gắn phòng (F-02-08) tách sang controller RoomConnection / RoomAdvancedNote (A-90 mục 1).
+# KHÔNG làm (A-90): xoá hàng loạt / bật lại hàng loạt (R-02-05-43), khoá phòng hàng loạt (R-02-05-40 → #12), khung lô DC-13 (R-02-05-31…37, 41, 42).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+
+baseRoute: api/main/Room
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "RoomSearchPagedCommand"
+    response: List<RoomDTO>
+    note: "Mọi phòng của khách sạn đang làm việc (R-02-05-1), PageSize mặc định 50 / tối đa 100, sắp Order tăng dần rồi Code (R-02-05-19, OQ-M02-022). Lọc: ZoneId · FloorId · RoomTypeId · Code (chứa) · Status. Tên khu vực / tầng / loại phòng gắn phẳng (ZoneName · FloorName · RoomTypeName) theo lô — KHÔNG truy vấn trả toàn bộ phòng. Ba cột buồng phòng chỉ hiện (R-02-05-7)."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "RoomCountCommand"            # kế thừa RoomSearchPagedCommand; BỎ lọc Status (cột chip) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: RoomDTO
+    note: "Nạp lại bản ghi MỚI NHẤT trước khi mở hộp Sửa; kèm ReferenceCount (tổng tham chiếu DC-12) để khoá ô Mã khi > 0 (R-02-05-13). Không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403."
+
+  - action: GetNextOrder
+    method: GET
+    route: GetNextOrder
+    permission: Index
+    query: "RoomNextOrderCommand"        # FloorId (bắt buộc)
+    response: RoomNextOrderDTO
+    note: "Thứ tự điền sẵn = Order lớn nhất của các phòng CÙNG TẦNG (kể cả Ngừng sử dụng) + 1, tối đa 9999; tầng chưa có phòng ⇒ 1 (R-02-05-8). Tầng khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô Tầng."
+
+  - action: SearchZones
+    method: GET
+    route: SearchZones
+    permission: Index
+    query: "RoomLookupCommand"
+    response: List<RoomZoneOptionDTO>
+    note: "Ô lọc / ô chọn Khu vực: CHỈ khu vực loại Hotel ĐANG Sử dụng của khách sạn (R-02-05-5); tìm Mã / Tên; tối đa 20 mục [AI-PROPOSED]. Có phạm vi — KHÔNG sửa ZoneController."
+
+  - action: SearchFloors
+    method: GET
+    route: SearchFloors
+    permission: Index
+    query: "RoomFloorLookupCommand"      # ZoneId · Key · ActiveOnly (mặc định true)
+    response: List<RoomFloorOptionDTO>
+    note: "Ô chọn Tầng PHỤ THUỘC Khu vực (R-02-05-5): chỉ tầng của khu vực đã chọn, đang Sử dụng; chưa chọn khu vực ⇒ rỗng. FE xoá lựa chọn Tầng khi đổi Khu vực."
+
+  - action: SearchRoomTypes
+    method: GET
+    route: SearchRoomTypes
+    permission: Index
+    query: "RoomLookupCommand"
+    response: List<RoomTypeLookupDTO>
+    note: "Ô lọc / ô chọn Loại phòng (đang Sử dụng của khách sạn) và hộp hàng loạt «Đổi loại phòng»."
+
+  - action: SearchAdvancedNotes
+    method: GET
+    route: SearchAdvancedNotes
+    permission: Index
+    query: "RoomLookupCommand"
+    response: List<RoomNoteOptionDTO>
+    note: "Ô chọn Ghi chú của hộp hàng loạt «Gán ghi chú»: danh mục DÙNG CHUNG (không lọc khách sạn), chỉ ghi chú đang Sử dụng (R-02-05-38)."
+
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: List<RoomReferenceCountDTO>
+    note: "Đếm tham chiếu DC-12 của MỘT phòng ở bảy bảng (ReservationRoom · ReservationRoomPrice · RoomMoveHistory (From + To, một hàng một lần) · StayDeclaration · RoomBlock · Transaction · Complaint) — chỉ bảng có số > 0 (R-02-05-14). Hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG tính. Phạm vi TRƯỚC, đếm SAU: khách sạn khác ⇒ 403."
+
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest             # chỉ SelectedIds
+    response: List<RoomBatchReferenceCountDTO>
+    note: "Hộp B24 «Ngừng sử dụng hàng loạt» (R-02-05-15): các phòng ĐANG Sử dụng còn tham chiếu {Id, Code, Count}; MỘT lượt gom; Id khách sạn khác ⇒ 403 cả lô; quá 100 ⇒ từ chối."
+
+  - action: CheckGate
+    method: POST
+    route: CheckGate
+    permission: Edit
+    body: RoomGateCheckCommand           # RoomIds (1–100) + Kind (ChangeRoomType | Deactivate)
+    response: List<RoomGateItemDTO>
+    note: "Xem trước GATE-08 (R-02-05-11, R-02-05-36): chạy IRoomChangeGate MỘT lần cho cả tập, KHÔNG ghi. Mỗi phòng Hợp lệ / Cảnh báo / Chặn + thông điệp của bên đăng ký (MOD-06 #28). Bản mặc định «chưa có bên đăng ký ⇒ mọi phòng Hợp lệ» (A-90 mục 4). Quyền Edit vì là bước của thao tác GHI."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateRoomCommand
+    response: RoomDTO
+    note: |
+      Thứ tự kiểm: Mã (bắt buộc, ≤ 50, đã trim) + Order 0..9999 → ba khoá ngoại qua RequireSameHotelAsync (khác khách sạn ⇒ 403; không tồn tại ⇒ lỗi dưới ô) → tầng THUỘC khu vực, khu vực loại Hotel, ba cha đang Sử dụng (R-02-05-5) → trùng Mã theo khách sạn, không phân biệt hoa thường, kể cả phòng Ngừng sử dụng (R-02-05-3/4).
+      HousekeepingStatus = Dirty, ba cột buồng phòng còn lại trống (R-02-05-7). Một giao dịch: ghi Room + nhật ký từng trường (A-67) + EV-31 THEM_PHONG (R-02-05-16). HotelId do repository gán từ vai trò.
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditRoomCommand
+    response: RoomDTO
+    note: |
+      Khu vực · Tầng · Loại phòng ĐỔI ĐƯỢC (R-02-05-5/9 — KHÁC Floor.ZoneId bất biến); đổi Khu vực mà giữ Tầng cũ ⇒ lỗi dưới ô Tầng. Mã đổi mà DC-12 > 0 ⇒ CODE_LOCKED «Không thể đổi vì đã có N bản ghi khác sử dụng» (R-02-05-13).
+      Đổi loại / tắt Trạng thái ⇒ GATE-08 TRONG giao dịch ghi: Chặn ⇒ không ghi (lỗi dưới ô RoomTypeId / Status); Cảnh báo mà ConfirmWarnings ≠ true ⇒ không ghi (lỗi dưới ô ConfirmWarnings nêu cảnh báo — R-02-05-10/11). Bật lại: cha phải đang Sử dụng, đọc lại trong giao dịch, KHÔNG qua cổng (R-02-05-12).
+      EV-31 theo thứ tự DOI_LOAI_PHONG rồi NGUNG_SU_DUNG / SU_DUNG_LAI (R-02-05-17); KHÔNG phát khi chỉ đổi Mã / Thứ tự / khu vực / tầng (R-02-05-18). Không trường nào đổi ⇒ không ghi. Lệnh: Status / khoá ngoại / Order là kiểu «chưa chọn» + [Required] (lessons #13).
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: RoomDTO
+    note: "Đếm lại DC-12 trong giao dịch xoá; > 0 ⇒ IN_USE «Không thể xoá vì đã có N bản ghi khác sử dụng». = 0 ⇒ xoá thật phòng CÙNG các dòng RoomConnection (cả hai chiều) và RoomAdvancedNote (R-02-05-14); EV-31 XOA_PHONG chỉ khi phòng đang Sử dụng (R-02-05-16/18)."
+
+  - action: PreviewRange
+    method: POST
+    route: PreviewRange
+    permission: Edit
+    body: RoomRangeCommand
+    response: RoomRangeResultDTO
+    note: "Tạo theo dải — XEM TRƯỚC, KHÔNG ghi (R-02-05-21…25): mã = tiền tố + (số bắt đầu + k × bước) đệm số 0; Hợp lệ / Bỏ qua (mã đã có, không phân biệt hoa thường, kể cả Ngừng sử dụng; trùng trong dải) / Chặn (cha sai, mã > 50, Order > 9999). Số lượng 1–1000 (RANGE_TOO_LARGE «Tối đa 1000 phòng mỗi lần»). Trả toàn bộ dòng; FE phân trang 100."
+
+  - action: CreateRange
+    method: POST
+    route: CreateRange
+    permission: Edit
+    body: RoomRangeCommand
+    response: RoomRangeResultDTO
+    note: "Tạo theo dải — KIỂM LẠI ở máy chủ; có dòng Chặn ⇒ không tạo phòng nào; chỉ có Bỏ qua ⇒ tạo phần Hợp lệ (R-02-05-26). Chạy theo lô con, MỖI phòng một giao dịch riêng + EV-31 THEM_PHONG (BatchId trống); phòng lỗi không hoàn lại phòng khác (R-02-05-27). Không BatchOperation / RequestId / Thử lại."
+
+  - action: BatchChangeRoomType
+    method: POST
+    route: BatchChangeRoomType
+    permission: Edit
+    body: RoomBatchChangeTypeRequest     # BatchActionRequest + RoomTypeId — «nhập MỘT giá trị» (lessons #12: khoá idempotency ghép giá trị)
+    response: BatchActionResult
+    note: "Hàng loạt CHUẨN (A-90 mục 2): loại phòng mới đang Sử dụng cùng khách sạn (sai ⇒ từ chối cả lô); GATE-08 MỘT lần cho phòng thực sự đổi — Chặn / cổng hỏng ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE; Cảnh báo ⇒ vẫn chạy (xác nhận MỘT lần). Phòng đã đúng loại ⇒ coi là xong. EV-31 DOI_LOAI_PHONG từng phòng."
+
+  - action: BatchAssignNote
+    method: POST
+    route: BatchAssignNote
+    permission: Edit
+    body: RoomBatchAssignNoteRequest     # BatchActionRequest + AdvancedNoteId
+    response: BatchActionResult
+    note: "Gắn MỘT ghi chú đang Sử dụng cho mọi phòng chọn (R-02-05-38); phòng đã có ⇒ dòng ALREADY_ATTACHED «Đã gắn ghi chú này» (Bỏ qua); KHÔNG qua GATE-08, KHÔNG sự kiện, KHÔNG xoá ghi chú đã gắn."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Ngừng sử dụng hàng loạt (R-02-05-39): GATE-08 MỘT lần cho phòng đang Sử dụng; Chặn ⇒ dòng lỗi; phòng đã ngừng ⇒ coi là xong. EV-31 NGUNG_SU_DUNG từng phòng. Bước cảnh báo tham chiếu (CountReferencesBatch + MỘT hộp B24 — R-02-05-15) là của giao diện; máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED]. Nhật ký lô = MỘT dòng tổng kết."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: ExportRequest<RoomSearchPagedCommand>
+    response: file/xlsx                  # cột từ {app_api}/Export/Room/export.json; chỉ khách sạn của vai trò; «Xuất đã chọn» điền tên qua IExportRowsEnricher (lessons #11)
+
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit                     # R67 — Import / ImportTemplate ⇒ Edit (khung không có quyền Import riêng — DEVIATION như Zone)
+    response: file/xlsx
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: "Nhập Excel CHUẨN (A-90 mục 5): cột Code · ZoneCode · FloorCode · RoomTypeCode · Order, ≤ 1000 dòng. Chạy thử báo từng dòng (trùng Mã trong khách sạn kể cả Ngừng sử dụng, tầng không thuộc khu vực của dòng, khu vực không phải Hotel…); Order trống ⇒ tự tăng theo tầng, vượt 9999 ⇒ lỗi dòng (R-02-05-23). Mỗi dòng đi qua Create."
+
+commands:
+  CreateRoomCommand:
+    fields: [ZoneId, FloorId, RoomTypeId, Code, Order, Status]
+    reason: "Không HotelId (A-83) và không cột buồng phòng (R-02-05-7); ba khoá ngoại + Order là int? + [Required] (không âm thầm 0); Code cắt khoảng trắng ở setter."
+  EditRoomCommand:
+    fields: [Id, ZoneId, FloorId, RoomTypeId, Code, Order, Status, ConfirmWarnings]
+    reason: "Khu vực / Tầng / Loại phòng đổi được (R-02-05-9). Status = bool? + [Required] (lessons #13). ConfirmWarnings = bool? tuỳ chọn: xác nhận cảnh báo mềm GATE-08 (R-02-05-11)."
+
+commandVariants:
+  RoomSearchPagedCommand:
+    purpose: "Tham số danh sách: ZoneId · FloorId · RoomTypeId · Code (chứa) · Status + PageIndex · PageSize · SortBy · SortType"
+    fields: [ZoneId, FloorId, RoomTypeId, Code, Status]
+  RoomCountCommand:
+    purpose: "Như RoomSearchPagedCommand — dịch vụ BỎ lọc Status khi đếm chip"
+    fields: [ZoneId, FloorId, RoomTypeId, Code, Status]
+  RoomNextOrderCommand:
+    purpose: "Tầng cần tính Thứ tự điền sẵn"
+    fields: [FloorId]
+  RoomLookupCommand:
+    purpose: "Từ khoá ô chọn rút gọn (Mã / Tên chứa)"
+    fields: [Key]
+  RoomFloorLookupCommand:
+    purpose: "Ô chọn Tầng phụ thuộc Khu vực"
+    fields: [ZoneId, Key, ActiveOnly]
+  RoomGateCheckCommand:
+    purpose: "Xem trước GATE-08: tập phòng + loại thay đổi (ERoomChangeKind: ChangeRoomType · Deactivate)"
+    fields: [RoomIds, Kind]
+  RoomRangeCommand:
+    purpose: "Thông số Tạo theo dải (Xem trước và Tạo dùng chung): khu vực / tầng / loại phòng, tiền tố ≤ 40, số bắt đầu ≥ 0, số lượng 1–1000, bước nhảy ≥ 1, số chữ số 1–20"
+    fields: [ZoneId, FloorId, RoomTypeId, Prefix, StartNumber, Count, Step, Digits]
+  RoomBatchChangeTypeRequest:
+    purpose: "BatchActionRequest + RoomTypeId (loại phòng mới)"
+    fields: [SelectedIds, RoomTypeId, IdempotencyKey]
+  RoomBatchAssignNoteRequest:
+    purpose: "BatchActionRequest + AdvancedNoteId (ghi chú cần gắn)"
+    fields: [SelectedIds, AdvancedNoteId, IdempotencyKey]
+
+dtoVariants:
+  RoomNextOrderDTO:
+    purpose: "Thứ tự điền sẵn khi mở hộp THÊM / đổi tầng (R-02-05-8)"
+    fields: [Order]
+  RoomZoneOptionDTO:
+    purpose: "Khu vực rút gọn (loại Hotel, đang Sử dụng) cho ô lọc / ô chọn (DisplayName = «Mã - Tên»)"
+    fields: [Id, Code, Name, DisplayName]
+  RoomFloorOptionDTO:
+    purpose: "Tầng rút gọn theo khu vực cho ô chọn Tầng"
+    fields: [Id, ZoneId, Code, Name, DisplayName]
+  RoomTypeLookupDTO:
+    purpose: "Loại phòng rút gọn (đang Sử dụng) cho ô lọc / ô chọn / hộp «Đổi loại phòng»"
+    fields: [Id, Code, Name, DisplayName]
+  RoomNoteOptionDTO:
+    purpose: "Ghi chú nâng cao đang Sử dụng cho hộp «Gán ghi chú» (Type trống = Chưa phân loại)"
+    fields: [Id, Code, Name, Type, DisplayName]
+  RoomReferenceCountDTO:
+    purpose: "Một dòng «bảng — số dòng tham chiếu» của một phòng (DC-12) — cho hộp Xoá / cảnh báo Ngừng sử dụng"
+    fields: [TableName, Count]
+  RoomBatchReferenceCountDTO:
+    purpose: "Phòng ĐANG Sử dụng còn tham chiếu và tổng số — cho hộp B24 hàng loạt"
+    fields: [Id, Code, Count]
+  RoomGateItemDTO:
+    purpose: "Kết quả GATE-08 của một phòng: Hợp lệ (0) / Cảnh báo (1) / Chặn (2) + thông điệp"
+    fields: [RoomId, Code, Verdict, Message]
+  RoomRangeItemDTO:
+    purpose: "Một dòng bảng Xem trước / kết quả Tạo theo dải: VALID · SKIPPED · BLOCKED (xem trước); CREATED · SKIPPED · FAILED (sau Tạo)"
+    fields: [Index, Code, Order, Result, Reason]
+  RoomRangeResultDTO:
+    purpose: "Toàn bộ dòng (≤ 1000) + ValidCount · SkippedCount · BlockedCount + CanCreate"
+    fields: [Items, ValidCount, SkippedCount, BlockedCount, CanCreate]

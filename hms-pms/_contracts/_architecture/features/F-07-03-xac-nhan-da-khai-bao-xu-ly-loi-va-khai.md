@@ -4,7 +4,7 @@ name: Xác nhận đã khai báo, xử lý lỗi và khai báo lại
 module: StayDeclaration
 module_no: 7
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.6 §3 K46 K47 K48 K49, doc/modules/MOD-07_khai-bao-luu-tru/04_F03_xac-nhan-da-khai-bao-xu-ly-loi-va-khai.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/06_tich-hop.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F03.md, doc/modules/MOD-07_khai-bao-luu-tru/08_diem-mo.md, A-09, A-10, A-34, A-35, A-36, A-55, A-59, A-60, A-63, A-67, A-70, Q-05, Q-62, Q-63, BR-M07-001, BR-M07-002, BR-M07-003, BR-M07-004, BR-M07-005, BR-M07-006, BR-M07-007, BR-M07-008, BR-M07-009, BR-M07-017, BR-M07-035, BR-M07-036, BR-M07-037, BR-M07-038, BR-M07-039, BR-M07-040, BR-M07-041, BR-M07-050, BR-M07-058, BR-M07-059, BR-M07-096, BR-M07-099, DC-08, DC-14, GAP-11, SM-07, XF-15, D85, D91]
 tables:
@@ -18,7 +18,7 @@ tables:
   - sql-table/Room.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EStayDeclarationStatus, EStayDeclarationErrorCode, EStayDeclarationTrigger, EProcessLogAction]
-open: [OQ-M07-002, OQ-M07-009, OQ-M07-012, OQ-M07-033, OQ-M07-034, Q-64]
+open: [Q-05]
 ---
 
 # F-07-03 — Xác nhận đã khai báo, xử lý lỗi và khai báo lại
@@ -142,7 +142,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `adm.Log` (lõi) | INSERT do lõi | Một dòng hành động mỗi hồ sơ đổi trạng thái; lý do Khai báo lại kèm nhật ký trước và sau; không ghi họ tên, số giấy tờ hay nội dung `Note`, `ErrorMessage` (R-07-03-23) |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `confirm.md`, `form-dialog.md`); cột, bộ lọc, nút, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F03_xac-nhan-da-khai-bao-xu-ly-loi-va-khai`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp lõi `confirmWithNote` không có ô tick "Đây không phải số giấy tờ" và nút phụ viết cứng "Hủy" nên ba hộp có ô văn bản là hộp tự dựng (chưa kiểm template khung khớp hoàn toàn).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`list`, `confirm`, `form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `confirm.md`, `form-dialog.md`); cột, bộ lọc, nút, ô và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F03_xac-nhan-da-khai-bao-xu-ly-loi-va-khai`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp lõi `confirmWithNote` không có ô tick "Đây không phải số giấy tờ" và nút phụ viết cứng "Hủy" nên ba hộp có ô văn bản là hộp tự dựng (chưa kiểm template khung khớp hoàn toàn).
 
 **Màn và luồng.** M1 Xác nhận đã khai báo (`list`, có hộp chọn) đứng ở hàng tab của module (cùng F-07-01, F-07-02, F-07-04). Chọn hồ sơ rồi bấm một mục của menu "Hành động (N)": `Xác nhận đã khai báo` → M2 Hộp xác nhận (`confirm` tự dựng, `dialog-md`); `Báo lỗi` → M3 Hộp báo lỗi (`confirm` tự dựng có ô nhập, `dialog-md`); `Thử lại` → chạy ngay, không hộp; `Khai báo lại` → M4 Hộp khai báo lại (`confirm` tự dựng, `dialog-md`). Mọi lệnh xong → M5 Kết quả từng dòng (hộp tự dựng, `dialog-lg`) khi có hồ sơ bị loại, nếu không thì toast. Nút `Mở xuất file` chuyển sang màn F-07-02. **Màn xem (D11):** hồ sơ nhiều trường hơn lưới và mở từ nơi khác, nhưng đã có hộp chi tiết chỉ đọc M2 của F-07-01 nên bấm đúp dòng mở lại hộp đó (UI-07-03-8), không dựng màn xem riêng.
 
@@ -176,7 +176,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
                                           [Hủy] [Xác nhận]
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-64)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-07-03-1 | Một màn `list` có hộp chọn với bốn lệnh trong menu "Hành động (N)" (khung chọn dòng chuẩn, mục nhạy cảm Khai báo lại ở cuối); ba hộp có ô nhập là hộp `confirm` tự dựng vì `confirmWithNote` không có ô tick số giấy tờ và nút phụ viết cứng "Hủy" (chưa kiểm template khung) | Bốn nút ở `pageActions` thay menu (dễ bấm nhầm khi chưa chọn); dùng `confirmWithNote` và mất cảnh báo số giấy tờ ở ô lý do |
@@ -190,11 +190,11 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | UI-07-03-9 | Không có Xuất Excel, Nhập Excel hay nút Lịch sử của danh mục ở màn này (SRS không đòi; chuẩn `list` đòi Xuất Excel nên cần dev duyệt ngoại lệ `listStandard.exclude`); lịch sử đổi trạng thái xem ở hộp chi tiết F-07-01 | Thêm `Lịch sử` ở đầu trang mở nhật ký lõi lọc bốn hành động của luồng 6; thêm Xuất Excel (ngoài SRS, lộ số giấy tờ ra tệp) |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-64** (đợt 3 MOD-07); điểm khung chưa kiểm: UI-07-03-1 (template hộp tự dựng), UI-07-03-2 (chip ghép hai trạng thái bằng `initParams`).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 3 MOD-07); điểm khung chưa kiểm: UI-07-03-1 (template hộp tự dựng), UI-07-03-2 (chip ghép hai trạng thái bằng `initParams`).
 - **OQ-M07-002** (PC-3): hạn của phần khai báo lại (sau khi dữ liệu khách đổi hoặc sau Khai báo lại) tính từ thời điểm đổi hoặc thời điểm khai báo lại theo cùng quy tắc CF-04; chờ pháp chế xác nhận hạn và có phải khai báo lại khi đổi phòng hoặc Check-out sớm.
 - **OQ-M07-009** (PC-4 câu (e)): hồ sơ Đã khai báo có `ErasureRequestedAt` giữ nguyên văn nhưng ẩn khỏi màn này (BR-M07-099); chờ pháp chế xác nhận cách ẩn có đủ không.
 - **OQ-M07-012** (PC-9): hồ sơ có `CheckinRevertedAt` không Khai báo lại được, xử lý thủ công ngoài hệ thống; chờ pháp chế.
-- **OQ-M07-033** (liên quan Q-05, Q-62): số giấy tờ nguyên văn hiện ở lưới; nhật ký của lõi không ghi nội dung `Note`, `ErrorMessage` dù SRS chỉ cấm số giấy tờ trong nhật ký (R-07-03-23, [AI đề xuất] theo cách thống nhất ở Q-62); lý do Khai báo lại vẫn ghi nguyên văn vào nhật ký lõi theo mục 12 hợp đồng, bị chặn số giấy tờ bằng R-07-03-20; văn bản tự do trong `adm.Log` không xoá được nên còn nguy cơ chứa dữ liệu cá nhân, chờ pháp chế (Q-05).
+- **OQ-M07-033** (liên quan Q-05, A-81): số giấy tờ nguyên văn hiện ở lưới; nhật ký của lõi không ghi nội dung `Note`, `ErrorMessage` dù SRS chỉ cấm số giấy tờ trong nhật ký (R-07-03-23, [AI đề xuất] theo cách thống nhất ở A-81); lý do Khai báo lại vẫn ghi nguyên văn vào nhật ký lõi theo mục 12 hợp đồng, bị chặn số giấy tờ bằng R-07-03-20; văn bản tự do trong `adm.Log` không xoá được nên còn nguy cơ chứa dữ liệu cá nhân, chờ pháp chế (Q-05).
 - **OQ-M07-034**: giữ cảnh báo "Không nhập số giấy tờ vào ô này" ở Ghi chú, thông điệp lỗi và lý do Khai báo lại (vệ sinh nhập liệu, không phải biện pháp bảo mật); mặc định giữ.
 - OQ-M07-030 (lối miễn khai báo) ĐÃ ĐÓNG: giai đoạn 1 không có lối miễn trong phần mềm (R-07-03-11); muốn thêm thì thêm hành động nhạy cảm `M07-F03-WAIVE` và đổi SM-07 ở hợp đồng, rồi sửa tệp luồng trước (luật E4).
 - **Trần số hồ sơ mỗi lệnh** (R-07-03-27) SRS không nêu; đang theo hồ sơ đã chọn trong trang (tối đa 100) [AI đề xuất]; xử lý hàng nghìn hồ sơ một lần sẽ cần chọn theo bộ lọc (chưa có ở SRS).

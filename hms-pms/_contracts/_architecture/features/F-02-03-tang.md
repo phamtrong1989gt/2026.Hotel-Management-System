@@ -4,7 +4,7 @@ name: Tầng
 module: HotelConfig
 module_no: 2
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F03_tang.md, doc/modules/MOD-02_cau-hinh-khach-san/01_quy-tac-chung.md, A-10, A-59, A-60, A-65, OQ-M02-028]
 tables:
@@ -12,7 +12,7 @@ tables:
   - sql-table/Zone.sql | chi-doc
   - sql-table/Room.sql | chi-doc
 enums: []
-open: [OQ-M02-028]
+open: []
 ---
 
 # F-02-03 — Tầng
@@ -146,4 +146,4 @@ Bảng của module khác tham chiếu tới `Floor` (nếu có) do hàm đếm 
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67).
 - **OQ-M02-028** (SRS) — `Floor.Code` duy nhất theo khách sạn hay theo khu vực: đang dùng mặc định "theo khách sạn" (đúng DDL `UX_Floor_HotelId_Code`; `Name` duy nhất theo khu vực, `UX_Floor_HotelId_ZoneId_Name`); đổi sang theo khu vực thì phải sửa chỉ mục ở `sql-table/Floor.sql` và R-02-03-4. Vì còn câu này nên `trang_thai: de-xuat`.
 - OQ-M02-022 (SRS, thứ tự sắp xếp mặc định) còn mở nhưng không làm đổi `trang_thai` theo A-65; đang dùng `Order` tăng dần rồi `Code`.
-- Đã sửa theo soát chéo 2026-11-21 (Q-73, mặc định ◐ của AI): nhãn bộ lọc "Ngừng sử dụng"; DC-12 đếm qua danh sách tham chiếu logic, không phải khoá ngoại vật lý (A-60).
+- Đã sửa theo soát chéo 2026-11-21 (A-81, mặc định ◐ của AI): nhãn bộ lọc "Ngừng sử dụng"; DC-12 đếm qua danh sách tham chiếu logic, không phải khoá ngoại vật lý (A-60).

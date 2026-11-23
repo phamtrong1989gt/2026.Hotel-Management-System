@@ -1,0 +1,195 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — RoomType module                              (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## RoomType (root)                         — single-entity, không con; controller = RoomType; THEO KHÁCH SẠN (H1)
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/RoomType/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — RoomType
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual + hàng chip + 3 hộp xác nhận (M3 xoá, M4 ngừng sử dụng, M6 ngừng sử dụng hàng loạt)
+## + hộp Nhập Excel của LÕI (M5) + hộp xoá hàng loạt / kết quả của LÕI.
+## Cùng bộ chuẩn ĐẦY ĐỦ như BookingStatus #3 (dev chốt 2026-11-22): CÓ Export · ImportTemplate · Import · BatchDelete · BatchActivate · BatchDeactivate. KHÁC #3: thêm GetNextOrder (Order điền sẵn);
+## đếm tham chiếu trên 8 cột của 7 bảng; Ngừng sử dụng chặn khi còn phòng đang Sử dụng; mọi hàm chỉ trong khách sạn đang mở (client KHÔNG gửi HotelId — A-83).
+## Số action = 15 (≤ 15, R35 — sát trần).
+
+baseRoute: api/main/RoomType
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`. Phạm vi khách sạn: lớp H1 (HotelScopedRepository + OperationalContext) — Id của khách sạn khác bị từ chối (R-02-04-1).
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "RoomTypeSearchPagedCommand"
+    response: List<RoomTypeDTO>
+    note: "Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Order tăng dần rồi Code (R-02-04-17). Hiện MỌI loại phòng của khách sạn đang mở kể cả Ngừng sử dụng. Tìm ở tiêu đề cột Mã / Tên / Sức chứa / Trạng thái."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "RoomTypeCountCommand"            # kế thừa RoomTypeSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index                        # R67: GetById nhận Index HOẶC Detail; theo #3 dùng Index (Detail vẫn seed nhưng không endpoint nào dùng) [AI-PROPOSED]
+    params: [id: int]
+    response: "RoomTypeDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\"; Id của khách sạn khác ⇒ 403 HotelAccessDeniedException (R-02-04-1; A-84 §3; [điều phối 2026-11-22]; F-02-04 luồng Sửa bước 1)."
+
+  # GetNextOrder — Order ĐIỀN SẴN khi mở hộp THÊM (R-02-04-9). [AI-PROPOSED] tên hàm + quyền Index (đọc nông): prep-prompt nêu hành vi, không nêu hàm. Hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2).
+  - action: GetNextOrder
+    method: GET
+    route: GetNextOrder
+    permission: Index
+    response: "RoomTypeNextOrderDTO"
+    note: |
+      **Use case:** FE gọi khi MỞ hộp THÊM (M2, chế độ thêm) để điền sẵn ô Thứ tự (R-02-04-9); không gọi ở chế độ sửa.
+      **Business:** Order lớn nhất của MỌI loại phòng cùng khách sạn (kể cả Ngừng sử dụng) + 1; chưa có loại phòng ⇒ 1; lớn nhất = 9999 ⇒ trả 9999 (trần miền 0–9999) [AI-PROPOSED].
+      **Edge cases:** chỉ ĐỌC, KHÔNG tự tăng khi lưu, KHÔNG điền lại khi người dùng xoá trắng ô (R-02-04-9); hai hộp mở cùng lúc có thể nhận cùng số — Order không bắt buộc duy nhất (R-02-04-8).
+      **Security:** chỉ trả một số nguyên của khách sạn đang mở; khách sạn suy từ vai trò, không nhận HotelId.
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateRoomTypeCommand
+    response: "RoomTypeDTO"
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (R-02-04-2/3); GuestNumber 1–20 và Order 0–9999 kiểm ở MÁY CHỦ, bỏ trống ⇒ từ chối (R-02-04-7/8); trùng Code / Name trong khách sạn ⇒ lỗi dưới đúng ô (R-02-04-4/6). HotelId do máy chủ đặt (KHÔNG trong lệnh). Ghi nhật ký cùng giao dịch (R-02-04-16). KHÔNG phát sự kiện (R-02-04-18). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditRoomTypeCommand
+    response: "RoomTypeDTO"
+    note: "Thứ tự kiểm Ở TẦNG DỊCH VỤ [điều phối 2026-11-22; mã BE đã áp] — qua HTTP, [ApiController] chạy [Required] / [Range] / [MaxLength] của lệnh TRƯỚC nên lỗi định dạng / miền có thể trả 400 (ModelState) đứng trước NOT_FOUND / 403, không rò dữ liệu khách sạn khác: NOT_FOUND / 403 (hàm THEO ID có phạm vi — Id khách sạn khác ⇒ 403 HotelAccessDeniedException, A-84 §3) → Status BẮT BUỘC (lệnh Sửa không có mặc định bool) → miền GuestNumber 1–20 / Order 0–9999 (cùng bắt buộc + độ dài Code / Name) → trùng Code / Name loại trừ chính bản ghi → CHILD_ACTIVE. HotelId KHÔNG đổi (R-02-04-1). Status true→false: còn Room.Status = 1 ⇒ CHẶN CHILD_ACTIVE nêu số phòng «Loại phòng còn N phòng đang Sử dụng, không thể ngừng sử dụng» (R-02-04-11; câu chữ [AI-PROPOSED] như F-02-04) — máy chủ luôn kiểm; còn tham chiếu khác ⇒ cảnh báo M4 là bước của giao diện — máy chủ không ép cờ xác nhận [AI-PROPOSED; điều phối chốt 2026-11-22]."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "RoomTypeDTO"
+    note: "Nạp bằng hàm THEO ID có phạm vi: Id khách sạn khác ⇒ 403, không còn ⇒ NOT_FOUND (A-84 §3). Đếm DC-12 trên 8 cột (R-02-04-13, R-02-04-20); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng. Không cascade."
+
+  # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 / chặn CHILD_ACTIVE (đổi Status bật→tắt, R-02-04-11/12).
+  # Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED; điều phối chốt 2026-11-22] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2).
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<RoomTypeReferenceCountDTO>"
+    note: |
+      **Phạm vi trước, đếm sau (A-84 §3, [điều phối 2026-11-22]):** kiểm loại phòng qua ExistsAsync CÓ PHẠM VI — Id khách sạn khác ⇒ 403 HotelAccessDeniedException; Id không còn ⇒ danh sách RỖNG (không báo lỗi). Phép đếm chỉ chạy SAU khi bản ghi đã qua phạm vi ⇒ không lộ số của khách sạn khác, kể cả NightAuditAvailability (không có HotelId).
+      **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với Status bật→tắt (M2→M4 / chặn CHILD_ACTIVE ở công tắc).
+      **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-02-04-11, R-02-04-12, R-02-04-13; máy chủ Edit / Delete vẫn tự đếm lại.
+      **Business:** đếm 8 cột của 7 bảng — Room.RoomTypeId, ReservationRoom.RoomTypeId, RoomMoveHistory.FromRoomTypeId + ToRoomTypeId (đếm theo HÀNG: From HOẶC To = Id tính MỘT [điều phối chốt 2026-11-22]),
+      TicketPriceForDay / TicketPriceForHour / TicketPriceEALCheckIn .RoomTypeId, NightAuditAvailability.RoomTypeId (R-02-04-20). Trả MỘT phần tử { TableName, Count, ActiveCount } cho mỗi bảng có Count > 0; ActiveCount = số phòng đang Sử dụng (Room.Status = 1), CHỈ ở phần tử Room [AI-PROPOSED].
+      **Performance:** 8 truy vấn đếm có chỉ mục IX_*_RoomTypeId (đã có trong DDL cả 7 bảng) — mỗi bảng MỘT, riêng RoomMoveHistory chạy HAI (From / To); tổng = 1 ExistsAsync + 8 [điều phối chốt 2026-11-22].
+      **Edge cases:** bảng có HotelId đếm trong khách sạn đang mở (loại phòng và bảng tham chiếu cùng khách sạn); NightAuditAvailability không có HotelId — đếm theo RoomTypeId (RoomType.Id duy nhất); RoomMoveHistory From / To NULL không tính; chưa có bảng chi-doc ở CSDL ⇒ model/repository do module tạo (B2), bảng do module sở hữu.
+      **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu phòng / đơn / giá.
+
+  # Đếm tham chiếu THEO LÔ cho M6: các dòng ĐANG Sử dụng trong số đã chọn; trả mỗi dòng có số đếm > 0. POST vì danh sách Id dài (như Export chế độ SelectedIds).
+  # [AI-PROPOSED] — prep-prompt nêu hành vi (tổng + số từng dòng), không nêu hàm; quyền Index (đọc nông) [điều phối chốt 2026-11-22].
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest                 # PTCore.Domain.Core — NON-generic; chỉ dùng SelectedIds (không DryRun / ConfirmIrreversible)
+    response: "List<RoomTypeBatchReferenceCountDTO>"
+    note: |
+      **Phạm vi trước, đếm sau (A-84 §3, [điều phối 2026-11-22]):** nạp các Id đã chọn qua GetByIdsAsync CÓ PHẠM VI — BẤT KỲ Id khách sạn khác ⇒ 403 HotelAccessDeniedException CẢ LÔ (không trả số nào); Id không còn ⇒ bỏ qua. Đếm chỉ chạy SAU khi cả lô đã qua phạm vi ⇒ không lộ số của khách sạn khác.
+      **Use case:** FE gọi khi bấm `Đặt Ngừng sử dụng` ở menu hàng loạt, TRƯỚC khi gọi BatchDeactivate: tổng đếm > 0 ⇒ hiện MỘT hộp M6 nêu tổng + số từng dòng; = 0 ⇒ gọi thẳng BatchDeactivate.
+      **Why exist:** hộp chung cần số của từng dòng; gọi CountReferences/{id} N lần (≤ 100) là N cuộc gọi.
+      **Performance:** 8 truy vấn đếm GROUP BY RoomTypeId cho cả lô (IX_*_RoomTypeId) — mỗi bảng MỘT, riêng RoomMoveHistory chạy HAI GROUP BY (From / To); tổng = 1–2 truy vấn nạp + 8 [điều phối chốt 2026-11-22]; chỉ xét dòng Status = true; quá maxBatchSize (100) ⇒ từ chối như hàm lô khác.
+      **Business:** trả { Id, Code, Name, Count, ActiveRoomCount } cho dòng có Count > 0; ActiveRoomCount = số Room.Status = 1 (dòng này sẽ bị CHILD_ACTIVE ở BatchDeactivate) [AI-PROPOSED].
+      **Security:** chỉ số đếm theo dòng; Id của khách sạn khác ⇒ 403 cả lô (KHÔNG bỏ qua âm thầm).
+
+  # ─── THAO TÁC HÀNG LOẠT — quyền theo hành động đơn (prep-prompt «HÀNG LOẠT») ──
+  # ICrudServiceSplit đã khai BatchDeleteAsync ⇒ service LUÔN cài; endpoint sinh khi khai dưới đây. BatchActivate / BatchDeactivate = batch EXTRAS (I{X}Service tự khai).
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
+    response: BatchActionResult
+    note: |
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). `Validate` (R53.R) đếm 8 cột theo MỘT truy vấn gom mỗi bảng: dòng còn tham chiếu ⇒ IN_USE
+      "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn / khác khách sạn ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng). Không có cache danh mục để làm mới (entity theo khách sạn).
+      Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D2.
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-04-11; Validate gom MỘT truy vấn đếm Room.Status = 1), dòng khác vẫn đổi. Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; điều phối chốt 2026-11-22]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này."
+
+  # ─── EXPORT (prep-prompt «XUẤT EXCEL»; v5.0.0) — block `export` ở model.yaml root.backend ───
+  # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp, trong khách sạn đang mở) | SelectedIds ("Xuất đã chọn").
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index
+    body: ExportRequest<RoomTypeSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/RoomType/export.json (v5.0.0 action-based): Mã · Tên · Sức chứa · Thứ tự · Trạng thái · Ngày tạo · Ngày sửa
+
+  # ─── IMPORT Excel (prep-prompt «NHẬP EXCEL»; khung lõi CatalogImportBase — A1-31) ────────
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit
+    response: file/xlsx                # ImportResultHelper.Template(excel, import) — mẫu năm cột Mã · Tên · Sức chứa · Thứ tự · Trạng thái, sinh từ ImportSpec
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit                   # nhập = thêm dòng (qua IRoomTypeService.Create — cùng guard, cùng lớp H1); khung #3 dùng Edit (khung KHÔNG sinh quyền Import riêng)
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: |
+      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới — không cập nhật bản ghi có sẵn), vào khách sạn đang mở. Mỗi dòng áp R-02-04-2…8, trùng Code / Name với CSDL
+      của khách sạn đó VÀ giữa các dòng trong tệp (BuildImportSpec(dryRun) → WithDuplicateCheck, R85). Sức chứa trống = 2 (DefaultValue "2"); Thứ tự BẮT BUỘC (trống ⇒ lỗi dòng, KHÔNG tự điền); Trạng thái trống = true (DefaultValue "1").
+      Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu" (IMPORT_FILE_INVALID); lỗi dòng ⇒ IMPORT_ROW_INVALID.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# Tập suy ra từ model.yaml (R56): CreateRoomTypeCommand = [Code, Name, GuestNumber, Order, Status]; EditRoomTypeCommand = [Id, Code, Name, GuestNumber, Order, Status].
+# HotelId là serverComputed + immutable ⇒ KHÔNG có ở cả hai lệnh. Không có trường commandOnly ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# GuestNumber / Order: thuộc tính lệnh int? + [Required] + [Range] để client bỏ trường bị từ chối (xem model.yaml).
+# ═════════════════════════════════════════════════════════════════════════════
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# RoomTypeDTO / MinRoomTypeDTO mặc định luôn có. KHÔNG dùng MinRoomTypeDTO cho categoryData (entity theo khách sạn không có cache danh mục — module.yaml categoryData.sqlCache rỗng).
+dtoVariants:
+  RoomTypeNextOrderDTO:
+    purpose: "Giá trị Thứ tự điền sẵn khi mở hộp THÊM (lớn nhất + 1 của khách sạn đang mở) — cho M2"
+    fields: [Order]
+  RoomTypeReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một loại phòng (Room, ReservationRoom, RoomMoveHistory, TicketPriceForDay, TicketPriceForHour, TicketPriceEALCheckIn, NightAuditAvailability); ActiveCount = số phòng đang Sử dụng, chỉ ở phần tử Room — cho M3 / M4"
+    fields: [TableName, Count, ActiveCount]
+  RoomTypeBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số đếm > 0; ActiveRoomCount = số phòng đang Sử dụng của dòng) — cho M6 ngừng sử dụng hàng loạt"
+    fields: [Id, Code, Name, Count, ActiveRoomCount]

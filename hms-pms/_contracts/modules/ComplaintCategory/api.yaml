@@ -1,0 +1,172 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — ComplaintCategory module                     (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## ComplaintCategory (root)                — single-entity, không con; controller = ComplaintCategory
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/ComplaintCategory/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — ComplaintCategory
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual + hàng chip + 3 hộp xác nhận (M3 xoá, M4 ngừng sử dụng, M6 ngừng sử dụng hàng loạt)
+## + hộp Nhập Excel của LÕI (M5) + hộp xoá hàng loạt / kết quả của LÕI.
+## Cùng khuôn BookingStatus (#3): CÓ Export · ImportTemplate · Import · BatchDelete · BatchActivate · BatchDeactivate (dev chốt 2026-11-21 — F-01-06 R-01-06-16…20). KHÔNG có trường lệnh phụ (không luật xác nhận đổi tên).
+## Số action = 14 (≤ 15, R35).
+
+baseRoute: api/main/ComplaintCategory
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "ComplaintCategorySearchPagedCommand"
+    response: List<ComplaintCategoryDTO>
+    note: "Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Id giảm dần (R-01-06-15, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Trạng thái."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Không sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "ComplaintCategoryCountCommand"            # kế thừa ComplaintCategorySearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "ComplaintCategoryDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-06 luồng Sửa bước 1)."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateComplaintCategoryCommand
+    response: "ComplaintCategoryDTO"
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name ⇒ lỗi dưới đúng ô (R-01-06-5). Ghi nhật ký cùng giao dịch (R-01-06-13). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditComplaintCategoryCommand
+    response: "ComplaintCategoryDTO"
+    note: "Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-06-6). KHÔNG có cờ xác nhận đổi tên. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-06-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "ComplaintCategoryDTO"
+    note: "Đếm Complaint.ComplaintCategoryId (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-06-9, R-01-06-10). Không cascade."
+
+  # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 (đổi Status bật→tắt, R-01-06-8).
+  # Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Index hay Edit].
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<ComplaintCategoryReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với Status bật→tắt (M2→M4).
+      **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-01-06-8, R-01-06-9; máy chủ Delete vẫn tự đếm lại.
+      **Performance:** một COUNT trên Complaint.ComplaintCategoryId (có IX_Complaint_ComplaintCategoryId — chỉ mục do AI đặt ◐ trong DDL của MOD-13, chờ dev xác nhận).
+      **Edge cases:** đếm toàn hệ thống, không lọc HotelId (danh mục dùng chung, BR-M01-015); Complaint.ComplaintCategoryId là int NOT NULL; chưa có bảng Complaint ở CSDL ⇒ model/repository do module tạo (B2), bảng do MOD-13.
+      **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu khiếu nại.
+
+  # Đếm tham chiếu THEO LÔ cho M6 (R-01-06-20): các dòng ĐANG Sử dụng trong số đã chọn; trả mỗi dòng có số đếm > 0. POST vì danh sách Id dài (như Export chế độ SelectedIds).
+  # [AI-PROPOSED] — prep-prompt nêu hành vi (tổng + số từng dòng), không nêu hàm; quyền Index (đọc nông) [NEEDS CONFIRMATION: Index hay Edit].
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest                 # PTCore.Domain.Core — NON-generic; chỉ dùng SelectedIds (không DryRun / ConfirmIrreversible)
+    response: "List<ComplaintCategoryBatchReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm `Đặt Ngừng sử dụng` ở menu hàng loạt, TRƯỚC khi gọi BatchDeactivate: tổng đếm > 0 ⇒ hiện MỘT hộp M6 nêu tổng + số từng dòng; = 0 ⇒ gọi thẳng BatchDeactivate.
+      **Why exist:** R-01-06-20 — hộp chung cần số của từng dòng; gọi CountReferences/{id} N lần (≤ 100) là N cuộc gọi.
+      **Performance:** một COUNT ... GROUP BY ComplaintCategoryId trên Complaint (IX_Complaint_ComplaintCategoryId); chỉ xét dòng Status = true; quá maxBatchSize (100) ⇒ từ chối như hàm lô khác.
+      **Security:** chỉ số đếm theo dòng.
+
+  # ─── THAO TÁC HÀNG LOẠT (R-01-06-18…20) — quyền theo hành động đơn ──────────
+  # ICrudServiceSplit đã khai BatchDeleteAsync ⇒ service LUÔN cài; endpoint sinh khi khai dưới đây. BatchActivate / BatchDeactivate = batch EXTRAS (I{X}Service tự khai).
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
+    response: BatchActionResult
+    note: |
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi — R-01-06-19). `Validate` (R53.R) đếm Complaint.ComplaintCategoryId MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE
+      "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng). Làm mới cache danh mục sau lô (R53.I).
+      Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D2 / GAP G5.
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận (R-01-06-20)."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND. Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này (R-01-06-20)."
+
+  # ─── EXPORT (R-01-06-16; v5.0.0) — block `export` ở model.yaml root.backend ───
+  # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp) | SelectedIds ("Xuất đã chọn", R-01-06-18).
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index (R-01-06-16)
+    body: ExportRequest<ComplaintCategorySearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/ComplaintCategory/export.json (v5.0.0 action-based): Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa
+
+  # ─── IMPORT Excel (R-01-06-17; khung lõi CatalogImportBase — A1-31) ────────
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit
+    response: file/xlsx                # ImportResultHelper.Template(excel, import) — mẫu ba cột Mã · Tên · Trạng thái, sinh từ ImportSpec
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit                   # nhập = thêm dòng (qua IComplaintCategoryService.Create — cùng guard); R-01-06-17
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: |
+      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới — không cập nhật bản ghi có sẵn). Mỗi dòng áp R-01-06-1…5, trùng Code / Name với CSDL VÀ giữa
+      các dòng trong tệp (BuildImportSpec(dryRun) → WithDuplicateCheck, R85). Status trống = true (DefaultValue "1"). Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu" (IMPORT_FILE_INVALID); lỗi dòng ⇒ IMPORT_ROW_INVALID.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# Tập suy ra từ model.yaml (R56): CreateComplaintCategoryCommand = [Code, Name, Status]; EditComplaintCategoryCommand = [Id, Code, Name, Status].
+# Không có trường commandOnly nào (không luật xác nhận đổi tên) ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# ═════════════════════════════════════════════════════════════════════════════
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# ComplaintCategoryDTO / MinComplaintCategoryDTO mặc định luôn có. MinComplaintCategoryDTO mang Id, Code, Name, Status cho categoryData (xem module.yaml notes.categoryData).
+dtoVariants:
+  ComplaintCategoryReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một loại khiếu nại (hiện chỉ Complaint) — cho M3 / M4"
+    fields: [TableName, Count]
+  ComplaintCategoryBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số đếm > 0) — cho M6 ngừng sử dụng hàng loạt"
+    fields: [Id, Code, Name, Count]

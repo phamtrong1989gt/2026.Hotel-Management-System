@@ -1,0 +1,10 @@
+# Backlog — AdvancedNote
+
+Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
+
+- [x] BE: sinh script đăng ký quyền SSO `AdvancedNote/Index · Detail · Edit · Delete` (KHÔNG Export) — `scripts/sql/2026-11-22_sso-069_advanced-note.sql`, khuôn `sso-register-functions.sql`, `@AppCode = hms`, để r84 RA3 xanh — SPEC / BE
+- [ ] Tệp KIẾN TRÚC lệch dev chốt 2026-11-22 (không Xuất / Nhập Excel): `_architecture/features/F-01-05-ghi-chu-nang-cao.md` (R-01-05-19, R-01-05-20, «Xuất đã chọn» ở R-01-05-21, nút Xuất / Nhập ở M1, M5, quyền Export), `_plan/prompts/04-AdvancedNote.md` (M5, «Quyền cần seed» Export), `MODULES.md` §9.4 — điều phối / dev cập nhật; spec module KHÔNG sửa — SPEC
+- [ ] Đề xuất cho LÕI (không tự vá): (a) khoá khai «ô chọn / ô lọc enum cho phép giá trị trống» (nhãn + lựa chọn «Chưa phân loại» → `IS NULL`) cho categoryData enum + `multiValue` (GAP G6) — LÕI; (b) `sqlCache` có `transform` sắp Name tiếng Việt — LÕI; (c) nút «Lưu và thêm mới» của footer cho khai tuỳ chọn «giữ lại giá trị ô X» — LÕI — **Kết quả Bước 6 (2026-11-22):** đã báo `_pending` cho (a) ô lọc enum cho giá trị trống (`loc-cot-enum-cho-gia-tri-trong-null-chua-phan-loai`), (b) `sqlCache` không có khoá sắp theo tên (`categorysql-khong-nhan-tham-so-sap-xep-…`; thật ra do `EntityDiscovery.cs` truyền `transform = null`), (c) `ct-select-for-storage` `[placeholder]` không qua translate, (d) tài liệu `[headerFind]` thiếu hậu tố `_find` — trạng thái từng GAP ở `decisions.md`.
+- [ ] **XEM BẰNG MẮT (chưa ai mở trình duyệt):** màn danh sách + hộp M2 + hộp M3 / M4 / M6; mọi điều «CHƯA thấy bằng mắt» ở `logs`/báo cáo FE chốt ở đây · VIBE · FE
+- [ ] **Chờ dev chọn:** nhãn nút hộp M4 chưa thống nhất giữa các module (Zone / ServiceType «Xác nhận / Từ chối» ↔ Floor / RoomType «Ngừng sử dụng / Huỷ») — chọn MỘT rồi sửa các module lệch · SPEC · FE
+- [ ] **Sửa chữ spec:** câu báo trùng Mã / Tên là câu CỦA LÕI («{nhãn} 'X' đã tồn tại», khoá trường `Code` / `Name`) — sửa PRD / tệp chức năng cho khớp thay vì câu rút gọn · SPEC · spec

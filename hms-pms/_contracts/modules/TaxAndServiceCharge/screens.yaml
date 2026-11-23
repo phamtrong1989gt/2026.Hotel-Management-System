@@ -1,0 +1,91 @@
+# SCREEN SPEC — TaxAndServiceCharge (Mức thuế phí) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 · F-02-13 (giao diện [dev duyệt 2026-11-21] — mục UI-02-13; DEV CHỐT 2026-11-23: MÀN RIÊNG thay hộp mở từ khung dịch vụ) · prep-prompt.md "── MÀN HÌNH ──" (T1–T4) · A-92.
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (screens) + 1 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns; KHÔNG business logic).
+# Hộp Nhập Excel (T4) và hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (GImportDialog · bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi nút / mục menu của T1 qua `uses`.
+# MÀN RIÊNG trong menu «Cấu hình khách sạn» (route FE `tax-and-service-charge`, dev chốt 2026-11-23) — KHÔNG hộp mở từ khung dịch vụ, KHÔNG «Chọn nhanh» (Service #15 đã có «Chọn từ danh mục»).
+# Mọi màn ĐƠN GIẢN (T2 ba ô) ⇒ KHÔNG nợ UI/UX, KHÔNG ui-debt.md, KHÔNG CSS riêng; sinh theo ux/kinds.
+
+module: TaxAndServiceCharge
+
+screenCount: 2
+
+uxBrief: "Danh mục mức thuế và phí dịch vụ của khách sạn đang làm việc, rất ít dòng (ba mức mặc định + vài mức thêm); quản trị viên hiếm khi sửa. Mức đang là mặc định của khách sạn được đánh dấu và khoá, không xoá, không ngừng, không đổi được. Số tham chiếu luôn 0 nên xoá chỉ cần xác nhận thường."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── T1: Danh sách mức thuế phí ───────────────────────────────────────────
+  # Cột: ô chọn dòng (colSelect — ĐẦU TIÊN, do bulkActions không rỗng) · STT · Loại (pill) · Mức (%) · Trạng thái · Ngày tạo · Ngày sửa.
+  # KHÔNG ô tìm theo mã / tên (bảng không có Code, Name — R-02-13-5). Lọc ở TIÊU ĐỀ CỘT Loại (ô chọn) + Trạng thái (UI-02-13; luật L4) — KHÔNG ô tìm nhanh riêng. Sắp mặc định Loại rồi Mức tăng dần (BE; R-02-13-15).
+  # Phân trang 50 dòng, tối đa 100 (model.yaml listStandard.pageSize).
+  # Nút trang: Thêm mới (từ form-dialog) · Xuất Excel (Export) · Nhập Excel (ImportTemplate + Import → hộp lõi T4) · Lịch sử (nút lõi, không khai). Nút dòng: Sửa (bấm đúp cũng mở).
+  # Menu "Hành động (N)" + "✕ Bỏ chọn" (chỉ trang hiện tại): Xuất đã chọn (Export, quyền Export) · Đặt Sử dụng (BatchActivate, quyền Edit) · Đặt Ngừng sử dụng (BatchDeactivate, quyền Edit)
+  #   · Xoá hàng loạt (BatchDelete, quyền Delete — mục phá huỷ đặt CUỐI). bulkActions: export · custom (hai nút bật / tắt Status — bulkBtn) · delete.
+  # KHÔNG hộp xác nhận «Đặt Ngừng sử dụng hàng loạt» theo số tham chiếu (số tham chiếu luôn 0 — R-02-13-8; prep-prompt mục 3): bấm là gọi thẳng; dòng là mức mặc định của khách sạn bị bảng kết quả từng dòng báo DEFAULT_LEVEL_LOCKED.
+  # Cột Loại: enum object-backed ⇒ cell category + key taxServiceChargeTypes CÙNG key với ô lọc (C15 / C16) — pill nhãn «Thuế» / «Phí dịch vụ».
+  # Cột Mức (%): số phần trăm (cell name — chữ đậm, rộng 260px); pill nhỏ «Mặc định của khách sạn» ở dòng có IsHotelDefault = true (R-02-13-10; prep-prompt mục 4) = `suffixText` của cell lõi, nằm TRONG ô Mức, KHÔNG thêm cột (mã: cellName(undefined, { suffixText: { field: 'defaultLabel', color: 'info' } }) + afterLoadData).
+  # Cột Trạng thái: cell bool chuẩn của khung (icon ✓ / ✗, preset active) như Zone / BookingStatus.
+  # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Loại là phân loại (không phải trạng thái) nên không phải cột chip.
+  # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa T2; nút ẨN khi mức là mặc định của khách sạn — R-02-13-10).
+  # Rỗng chưa có dữ liệu: "Chưa có mức thuế phí" + nút "Thêm mức" (nội dung FE).
+  - name: TaxAndServiceChargeList
+    type: list
+    ui: { goal: "Xem, lọc, nhập / xuất Excel và thao tác nhiều dòng mức thuế và phí dịch vụ của khách sạn đang làm việc.", emphasis: [type, percentage] }
+    filterRow: true
+    uses: [SearchPaged, Count, Export, ImportTemplate, Import, BatchDelete, BatchActivate, BatchDeactivate]
+    columns:
+      - { field: type, cell: category, key: taxServiceChargeTypes, find: select, width: 160 }
+      - { field: percentage, cell: name, width: 260 }   # cell lõi `cellName(…, { suffixText })` + pill «Mặc định của khách sạn» đọc trường `defaultLabel` do afterLoadData gắn (SLS không khai được suffixText — dựng ở mã, GAP G2); chữ đậm số phần trăm; KHÔNG ô lọc
+      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [type, status]
+    rowActions: [edit]
+    bulkActions: [export, custom, delete]
+    statusChips: { field: status }
+
+  # ─── T2: Hộp thoại thêm / sửa (dialog-md, dùng chung thêm + sửa) ──────────
+  # Ô: Loại* (ô chọn Thuế / Phí dịch vụ) · Mức (%)* · Trạng thái (công tắc, bật sẵn). Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa; ẨN khi mức là mặc định của khách sạn).
+  # 3 ô (< 5) ⇒ gate C30 KHÔNG buộc chia nhóm: MỘT khối kind:form không tiêu đề, ba hàng xếp dọc (T2 đơn giản ⇒ KHÔNG nợ UI/UX).
+  # FE dựng TAY (screens.yaml không khai được ô phụ thuộc — cùng GAP với ServiceType recipe B25): (a) ô Mức (%) ĐỔI KIỂU theo Loại — Loại = Thuế ⇒ ô chọn 0% · 5% · 8% · 10% (R-02-13-3); Loại = Phí dịch vụ ⇒ ô số 0–100,
+  #   tối đa 2 chữ số thập phân (R-02-13-4); ĐỔI Loại ⇒ ô Mức làm trống (UI-02-13); chưa chọn Loại ⇒ ô Mức khoá. Hàm thuần có test (miền Mức theo Loại).
+  # (b) khi sửa mức LÀ MẶC ĐỊNH của khách sạn: ô Loại · Mức · Trạng thái KHOÁ THẬT + ghi chú nêu lý do theo Loại (R-02-13-10; chữ của máy chủ: «Mức này đang là mức … mặc định của khách sạn, chọn mức mặc định khác ở tab 1 trước»), nút Xoá ẨN và nút Lưu ẨN (g-dialog-footer [readonly] — chỉ còn Đóng).
+  # (c) lệnh Sửa gửi ĐỦ Type + Percentage + Status (lessons #13; test payload). Lỗi máy chủ theo trường (Percentage: TAX_RATE_INVALID / PERCENT_RANGE / DUPLICATE_LEVEL) đặt dưới ô Mức.
+  - name: TaxAndServiceChargeForm
+    type: form-dialog
+    ui: { goal: "Thêm mức thuế / phí dịch vụ mới hoặc sửa mức đang chọn.", emphasis: [type, percentage] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: TaxAndServiceChargeDTO
+    command: TaxAndServiceChargeCommand
+    uses: [GetById, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: type, control: select, source: categoryData, key: taxServiceChargeTypes }
+          - { field: percentage, control: money }   # ĐỔI KIỂU THEO LOẠI (FE dựng tay, chú thích (a) ở trên): Loại = Phí dịch vụ ⇒ ct-field money (≤ 2 chữ số thập phân, hậu tố %) — khai ở đây; Loại = Thuế ⇒ ct-field select 0% · 5% · 8% · 10% (SLS không khai được ô đổi kiểu — GAP G2)
+          - { field: status, control: toggle }
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
+# T3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong T2 ⇒ hộp xác nhận thường «Xoá mức thuế phí?»; thân nêu «Dịch vụ đã dùng mức này giữ nguyên số phần trăm đã lưu» (R-02-13-8);
+#    KHÔNG gọi đếm tham chiếu (luôn 0). Đồng ý ⇒ Delete; máy chủ vẫn chặn mức mặc định (R-02-13-10). Dùng hộp chuẩn của lõi (xác nhận xoá một dòng) như Zone M3.
+# T4 Nhập Excel + hộp xoá hàng loạt / kết quả từng dòng: hộp của LÕI — không khai ở đây.
+# `trigger`: khung có row | page | bulk. T3 mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (cùng GAP của GuestClass / Zone).
+extraScreens:
+  - name: TaxAndServiceChargeDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: TaxAndServiceChargeCommand
+    endpoint: { save: Delete }
+    stub: true
+
+supportActions: []

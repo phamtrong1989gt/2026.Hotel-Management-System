@@ -214,12 +214,13 @@ INSERT INTO dbo.Payment (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N
 
 -- Hotel — Khách sạn (MOD-02, F01).
 -- Nguồn: doc/modules/MOD-02_cau-hinh-khach-san/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- KHÔNG có HotelId, KHÔNG có cột múi giờ, KHÔNG có thao tác xoá (GAP-35). Code = mã Department của lõi, nối bằng MÃ, không khoá ngoại (A-56, A-57); Code và Name duy nhất toàn hệ thống, vĩnh viễn (BR-M02-005..008).
+-- KHÔNG có HotelId, KHÔNG có cột múi giờ, KHÔNG có thao tác xoá (GAP-35). Code = mã Department (hiển thị / nhập liệu); khách sạn ↔ đơn vị nối bằng `DepartmentMappingId` = `adm.Department.Id`, không khoá ngoại (A-83, thay A-57 mục 1); HotelId của request SUY từ đây; Code và Name duy nhất toàn hệ thống, vĩnh viễn (BR-M02-005..008).
 -- Tham số vận hành (13 cột): khoảng giá trị còn [CẦN XÁC NHẬN] (OQ-M02-027, OQ-M02-037, OQ-M02-035) nên KHÔNG đặt CHECK khoảng ở DB; máy chủ kiểm (BR-M02-091, BR-M02-093, BR-M02-151). Khoảng theo SRS ghi cạnh từng cột.
 -- Cột "trống đọc là X" theo SRS (CR-01) cho phép NULL và có DEFAULT; DefaultTaxRate / DefaultServiceCharge do mã đặt khi tạo khách sạn (10 và 5), nên không có DEFAULT ở DB.
 CREATE TABLE dbo.Hotel (
     Id                            int             IDENTITY(1,1) NOT NULL,
     Code                          nvarchar(50)    NOT NULL, -- = mã Department (A-57)
+    DepartmentMappingId           int             NOT NULL, -- Id của Department ở lõi (adm.Department.Id), KHÔNG khoá ngoại; mỗi đơn vị gắn đúng một khách sạn; HotelId của request suy từ cột này (A-83)
     Name                          nvarchar(200)   NOT NULL,
     TaxCode                       nvarchar(50)    NOT NULL,
     Address                       nvarchar(1000)  NULL,
@@ -266,6 +267,7 @@ CREATE TABLE dbo.Hotel (
     CONSTRAINT CK_Hotel_DefaultServiceCharge CHECK (DefaultServiceCharge IS NULL OR DefaultServiceCharge BETWEEN 0 AND 100)
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_Hotel_Code ON dbo.Hotel (Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Hotel_DepartmentMappingId ON dbo.Hotel (DepartmentMappingId);
 CREATE UNIQUE NONCLUSTERED INDEX UX_Hotel_Name ON dbo.Hotel (Name);
 
 -- Zone — Khu vực (MOD-02, F02).
@@ -446,7 +448,7 @@ CREATE UNIQUE NONCLUSTERED INDEX UX_ServiceType_HotelId_Name ON dbo.ServiceType 
 -- Service — Dịch vụ (MOD-02, F10).
 -- Nguồn: doc/modules/MOD-02_cau-hinh-khach-san/05_du-lieu.md và 04_F10_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
 -- KHÔNG có cờ dùng kho (chuyển sang Product.UseWarehouse, BR-M02-068). Dịch vụ thuộc loại Nature 1 (Payment): UnitId trống, Price, TaxRate, ServiceCharge = 0, IsNET, IsAllowEditPrice, IsDiscountTrans = false (BR-M02-154) — ràng buộc theo loại cha do máy chủ kiểm (cần đọc ServiceType).
--- IsCash không có mặc định (D92, BR-M02-162): nhập bắt buộc khi thêm. TaxRate chỉ 0, 5, 8, 10 (D92, BR-M02-163). WarehouseId trống = Kho chính (BR-M02-166). ValidFrom / ValidTo chỉ cho dịch vụ giảm giá (BR-M02-165).
+-- IsCash không có mặc định (D92, BR-M02-162): nhập bắt buộc khi thêm. TaxRate tự do 0..100, tối đa 2 chữ số thập phân (dev 2026-11-22 nới D92 / BR-M02-163 CHO RIÊNG Service; Hotel.DefaultTaxRate và TaxAndServiceCharge vẫn 0, 5, 8, 10). WarehouseId trống = Kho chính (BR-M02-166). ValidFrom / ValidTo chỉ cho dịch vụ giảm giá (BR-M02-165).
 CREATE TABLE dbo.Service (
     Id                            int             IDENTITY(1,1) NOT NULL,
     HotelId                       int             NOT NULL, -- khách sạn (A-10); bất biến sau khi tạo (BR-M02-002)
@@ -455,7 +457,7 @@ CREATE TABLE dbo.Service (
     Name                          nvarchar(200)   NOT NULL,
     UnitId                        int             NULL, -- tham chiếu Unit của MOD-01; trống ở dịch vụ Nature 1
     Price                         decimal(15,2)   NOT NULL CONSTRAINT DF_Service_Price DEFAULT (0), -- giá niêm yết 0..9,999,999,999,999
-    TaxRate                       decimal(5,2)    NOT NULL CONSTRAINT DF_Service_TaxRate DEFAULT (0), -- 0, 5, 8, 10
+    TaxRate                       decimal(5,2)    NOT NULL CONSTRAINT DF_Service_TaxRate DEFAULT (0), -- 0..100, tự do (dev 2026-11-22)
     ServiceCharge                 decimal(5,2)    NOT NULL CONSTRAINT DF_Service_ServiceCharge DEFAULT (0), -- 0..100
     IsNET                         bit             NOT NULL CONSTRAINT DF_Service_IsNET DEFAULT (0), -- true = giá nhập đã gồm thuế và phí
     BillType                      tinyint         NOT NULL CONSTRAINT DF_Service_BillType DEFAULT (0), -- EBillType: 0 Default, 1 BillItems (ghi theo từng sản phẩm)
@@ -475,7 +477,7 @@ CREATE TABLE dbo.Service (
     CONSTRAINT CK_Service_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_Service_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name))),
     CONSTRAINT CK_Service_Price CHECK (Price >= 0),
-    CONSTRAINT CK_Service_TaxRate CHECK (TaxRate IN (0, 5, 8, 10)),
+    CONSTRAINT CK_Service_TaxRate CHECK (TaxRate BETWEEN 0 AND 100),
     CONSTRAINT CK_Service_ServiceCharge CHECK (ServiceCharge BETWEEN 0 AND 100),
     CONSTRAINT CK_Service_BillType CHECK (BillType IN (0, 1)),
     CONSTRAINT CK_Service_DiscountBill CHECK (NOT (IsDiscountTrans = 1 AND BillType = 1)),
@@ -1055,6 +1057,7 @@ CREATE TABLE dbo.ReservationRoom (
     StatusDateSystem              date            NULL,     -- ngày hệ thống lúc Status đổi lần gần nhất (Check-in, Check-out, Huỷ, NoShow, ba hoàn tác); Đổi phòng KHÔNG ghi; trống = chưa đổi lần nào (BR-M06-012, GAP-06)
     PrevStatusDateSystem          date            NULL,     -- giá trị cũ của StatusDateSystem ngay trước lần đổi, để hoàn tác khôi phục rồi về trống (BR-M06-012, GAP-43)
     StatusChangedAt               datetime2       NULL,     -- thời điểm UTC+7 Status đổi gần nhất, ghi cùng StatusDateSystem; hoàn tác Check-in đặt về trống; dùng cho thời hạn CF-48 (BR-M06-012, BR-M06-234, D93; OQ-M06-079 còn mở)
+    PrevHousekeepingStatus        tinyint         NULL,     -- EHousekeepingStatus (0..4) của phòng ngay TRƯỚC khi Check-out đặt Dirty: Check-out đọc Room.HousekeepingStatus qua VW-07 dưới khoá Room độc quyền rồi ghi cột này cùng TX-04; hoàn tác Check-out (K11 → EV-27 → K67) mang giá trị này rồi đặt về trống; trống = chưa Check-out hoặc đã hoàn tác (A-81, Q-73 điểm 3; thêm cột nhờ script migration CR-01 khi sinh mã)
     CheckInUndoCount              int             NOT NULL CONSTRAINT DF_ReservationRoom_CheckInUndoCount DEFAULT (0), -- số lần hoàn tác Check-in, tăng 1 mỗi lần (BR-M06-110)
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
@@ -1068,6 +1071,7 @@ CREATE TABLE dbo.ReservationRoom (
     CONSTRAINT CK_ReservationRoom_Babies CHECK (Babies BETWEEN 0 AND 100),
     CONSTRAINT CK_ReservationRoom_Price CHECK (Price BETWEEN 0 AND 9999999999999 AND Price = FLOOR(Price)), -- số nguyên đồng (DC-11, BR-M06-027)
     CONSTRAINT CK_ReservationRoom_CheckInUndoCount CHECK (CheckInUndoCount >= 0),
+    CONSTRAINT CK_ReservationRoom_PrevHousekeepingStatus CHECK (PrevHousekeepingStatus IS NULL OR PrevHousekeepingStatus BETWEEN 0 AND 4), -- cùng miền EHousekeepingStatus của Room (A-81)
     CONSTRAINT CK_ReservationRoom_Dates CHECK (CAST(CheckOutTime AS date) >= CAST(CheckInTime AS date)), -- ◐ chỉ so phần ngày: 0 đêm (ra trong ngày nhận phòng) và thuê giờ cùng ngày hợp lệ, giờ trả có thể nhỏ hơn giờ nhận (BR-M06-048, BR-M06-179)
     CONSTRAINT CK_ReservationRoom_RoomId_Checkin CHECK (Status <> 3 OR RoomId IS NOT NULL) -- ◐ phòng-đơn Checkin PHẢI có phòng (BR-M06-061)
 );

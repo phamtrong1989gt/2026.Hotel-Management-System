@@ -1,0 +1,107 @@
+# API CONTRACT — RoomBlock (Khoá phòng) — MOD-02 · F-02-06 (Quản lý khách sạn) + khoá hàng loạt (Quản trị viên); bộ sinh #12 (A-91, prep-prompt «DEV CHỐT 2026-11-23»)
+# Nguồn: _architecture/features/F-02-06-khoa-phong.md (R-02-06-*, KHÔNG chép lại — trích mã) · F-02-05 (R-02-05-36 / 40 / 44) · prep-prompt.md · conventions §3 (H1, A-83/84/85) · be-core-api.md.
+# 8 endpoint (≤ 25 — R35): đọc ×3 (Index) · ghi ×4 (Create · Extend · Close · BatchCreate) · Export ×1. KHÔNG Edit / Delete (R-02-06-6); KHÔNG Import; KHÔNG GetById (hộp M1 là danh sách, không có hộp chi tiết).
+# KHÔNG làm (A-91 mục 5): TX-11 / ERR-BUSY / ERR-DAY (R-02-06-12 phần khoá hàng, R-02-06-26); khung lô DC-13 (R-02-05-31…37, 41).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). QUYỀN RIÊNG (dev chốt A-91): action tên chuẩn `Create` bị bảng R67 ép về `Edit` (probes/r67-permission.awk:25) ⇒ đặt tên action `CreateRoomBlock`
+# (cũng là tên hành động nhật ký K78) + `permission: Create` KHAI TƯỜNG MINH, cùng khuôn `Hotel/CreateHotel` (GAP khung — dev chấp nhận). `ExtendRoomBlock` / `CloseRoomBlock` / `BatchCreate` là tên lạ ⇒ R67 không soi mức; quyền SSO = RoomBlock/Extend · Close · BatchCreate.
+
+baseRoute: api/main/RoomBlock
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "RoomBlockSearchPagedCommand"
+    response: List<RoomBlockDTO>
+    note: "Khoá của MỘT phòng (RoomId bắt buộc; phòng khách sạn khác ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại» dưới ô RoomId) — R-02-06-1 / 28. Lọc: Type · State (Open = ActualEndDate trống · Closed = đã có ActualEndDate; trống = Tất cả). PageSize mặc định 50 / tối đa 100; sắp StartDate giảm dần rồi Id giảm dần (mới nhất trước); cột sắp cho phép: Id · Type · StartDate · PlannedEndDate · ActualEndDate · CreatedDate. DTO mang ba cột TÍNH RA EffectiveFrom · EffectiveTo · IsOverdue + State (R-02-06-22 / 23; ngày hệ thống đọc một lần cho cả trang) và CreatedUserObject."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "RoomBlockCountCommand"            # kế thừa RoomBlockSearchPagedCommand; BỎ lọc State (cột chip) + phân trang
+    response: "List<StatusCountDTO<ERoomBlockState>>"
+    note: "Hàng chip Tất cả · Đang hiệu lực · Đã đóng (StatusCountBuilder.BuildAllValues); đếm trong phạm vi RoomId + lọc Type đang bật, MỘT câu GROUP BY (CountByClosedAsync)."
+
+  - action: GetSystemDate
+    method: GET
+    route: GetSystemDate
+    permission: Index
+    response: RoomBlockSystemDateDTO
+    note: "Ngày hệ thống của khách sạn đang làm việc (TimeSystem, 00:00) cho ô «Ngày bắt đầu» mặc định và chặn chọn ngày trước đó ở hộp M2 / M3 / B6 [AI-PROPOSED — SRS nói «mặc định ngày hệ thống» nhưng không nêu API đọc]. Chưa có dòng TimeSystem ⇒ lỗi NO_SYSTEM_DATE «Khách sạn chưa có ngày hệ thống»."
+
+  - action: CreateRoomBlock
+    method: POST
+    route: CreateRoomBlock
+    permission: Create                          # quyền RIÊNG RoomBlock/Create (K78) — tên action khác bảng R67 (Create ⇒ Edit); xem đầu tệp
+    body: CreateRoomBlockCommand                # RoomId · Type · Reason · StartDate · PlannedEndDate · RequestId
+    response: RoomBlockSaveResultDTO
+    note: "K78 (R-02-06-1…5, 9…11, 13, 14, 24, 25, 27). Thứ tự: hình dạng lệnh → tra RequestId (đã OK ⇒ trả kết quả cũ, ERR-DUP, không ghi lần hai; đã ERR-STATE ⇒ trả đúng câu cũ) → phòng cùng khách sạn (RequireSameHotelAsync) → ngày hệ thống → luật Type / Reason / StartDate / PlannedEndDate → khoá cùng loại đang hiệu lực ⇒ ERR-STATE «Phòng đã có khoá loại này đang hiệu lực» (LƯU) → GATE-08 CheckBlockAsync (Chặn ⇒ không ghi + thông điệp nguyên văn; cổng hỏng ⇒ «Không kiểm tra được phòng này; hãy thử lại») → GIAO DỊCH: ghi RoomBlock (HotelId sao từ Room; CreatedDate / CreatedUser) + nhật ký CreateRoomBlock + EV-21 «đặt» + CommandRequest OK. Chỉ mục duy nhất vỡ đồng thời ⇒ ERR-STATE. Cảnh báo của cổng ⇒ VẪN ghi, Data.Warnings liệt kê từng đơn (hộp M5). KHÔNG lưu RequestId cho từ chối khác."
+
+  - action: ExtendRoomBlock
+    method: POST
+    route: ExtendRoomBlock
+    permission: Extend                          # quyền RIÊNG RoomBlock/Extend (K79)
+    body: ExtendRoomBlockCommand                # Id · Reason · NewPlannedEndDate · RequestId
+    response: RoomBlockSaveResultDTO
+    note: "K79 (R-02-06-9…11, 13, 14, 17…21, 24). Khoá không tồn tại / khách sạn khác ⇒ NOT_FOUND / 403; đã đóng ⇒ ERR-STATE «Khoá này đã được đóng»; Type = OutOfService ⇒ ERR-STATE «Chỉ gia hạn được khoá hỏng tạm thời» [AI-PROPOSED câu chữ] (cả hai LƯU theo RequestId); Reason kế thừa của khoá cũ, sửa được, bắt buộc ≤ 500; ngày mới phải > PlannedEndDate hiện tại và ≥ ngày hệ thống (NEW_END_INVALID, không lưu). GATE-08 cho khoá mới (StartDate = ngày hệ thống, hoặc StartDate cũ khi khoá cũ chưa bắt đầu). GIAO DỊCH: ĐỌC LẠI khoá cũ ĐẦU giao dịch (đã đóng bởi người khác ⇒ ERR-STATE «Khoá này đã được đóng», lưu theo RequestId, không ghi gì) → ĐÓNG khoá cũ (ActualEndDate theo R-02-06-15, Updated*) và LƯU TRƯỚC → ghi khoá mới cùng Type + Reason (CreatedUser / CreatedDate của người gia hạn) → nhật ký → ĐÚNG MỘT EV-21 «gia hạn» → CommandRequest OK."
+
+  - action: CloseRoomBlock
+    method: POST
+    route: CloseRoomBlock
+    permission: Close                           # quyền RIÊNG RoomBlock/Close (K80)
+    body: CloseRoomBlockCommand                 # Id
+    response: RoomBlockDTO
+    note: "K80 (R-02-06-15 / 16 / 24). Khoá không tồn tại ⇒ NOT_FOUND; khách sạn khác ⇒ 403; đã có ActualEndDate ⇒ ERR-STATE «Khoá này đã được đóng» (không ghi). ActualEndDate = ngày LỚN HƠN trong hai ngày: ngày hệ thống của khách sạn và ngày của StartDate (khoá chưa bắt đầu ⇒ ngày StartDate, hiệu lực rỗng); chỉ điền ActualEndDate · UpdatedDate · UpdatedUser; nhật ký CloseRoomBlock + EV-21 «đóng» cùng giao dịch. Lệnh KHÔNG mang RequestId (R-02-06-10 chỉ cho khoá và gia hạn) nên ERR-STATE không lưu. ActualEndDate được ĐỌC LẠI trong giao dịch ghi: hai người «Mở khoá» cùng lúc ⇒ người sau nhận ERR-STATE, chỉ MỘT EV-21 «đóng» + MỘT dòng nhật ký."
+
+  - action: BatchCreate
+    method: POST
+    route: BatchCreate
+    permission: BatchCreate                     # quyền RIÊNG RoomBlock/BatchCreate (Quản trị viên — A-91 mục 1; R-02-05-40)
+    body: RoomBlockBatchCreateRequest           # BatchActionRequest (SelectedIds = ID PHÒNG) + Type · Reason · StartDate · PlannedEndDate — «nhập MỘT bộ giá trị» (lessons #12)
+    response: BatchActionResult
+    note: "Hàng loạt CHUẨN (R-02-05-36 / 40 / 44; A-91 mục 1): bộ giá trị kiểm theo ĐÚNG luật và thông điệp của F-02-06 (R-02-06-2…5) TRƯỚC khi chạm phòng nào (sai ⇒ lỗi cả lô); tối đa 100 phòng / lô; GATE-08 CheckBlockAsync MỘT lần cho cả tập — Chặn / cổng hỏng ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE; Cảnh báo ⇒ vẫn ghi (xác nhận MỘT lần; chỉ ghi log máy chủ, BatchActionResult không có chỗ cho cảnh báo); phòng đã có khoá cùng loại ⇒ dòng lỗi ERR-STATE «Phòng đã có khoá loại này đang hiệu lực». MỖI phòng một giao dịch: RoomBlock (HotelId sao từ Room) + nhật ký CreateRoomBlock (K78) + EV-21 «đặt»; phòng lỗi không hoàn lại phòng khác. Khoá idempotency ghép hash bộ giá trị. KHÔNG CommandRequest (khung lô DC-13 hoãn). Thân PerRow tự bọc giao dịch (executor lõi không bọc) ⇒ nhật ký / EV-21 lỗi sau lần lưu đầu ⇒ khoá của phòng đó bị huỷ, dòng kết quả = EXECUTION_FAILED."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: ExportRequest<RoomBlockSearchPagedCommand>
+    response: file/xlsx                         # cột từ {app_api}/Export/RoomBlock/export.json; «Xuất đã chọn» điền Người tạo + ba cột tính ra qua IExportRowsEnricher (lessons #11); RoomId bắt buộc trong Search
+
+commandVariants:
+  RoomBlockSearchPagedCommand:
+    purpose: "Tham số danh sách khoá của MỘT phòng: RoomId (bắt buộc) · Type · State + PageIndex · PageSize · SortBy · SortType"
+    fields: [RoomId, Type, State]
+  RoomBlockCountCommand:
+    purpose: "Như RoomBlockSearchPagedCommand — dịch vụ BỎ lọc State khi đếm chip"
+    fields: [RoomId, Type, State]
+  RoomBlockBatchCreateRequest:
+    purpose: "BatchActionRequest + bộ giá trị khoá (Type · Reason · StartDate · PlannedEndDate); Type là ERoomBlockType? + [Required] (lessons #13)"
+    fields: [SelectedIds, Type, Reason, StartDate, PlannedEndDate, IdempotencyKey]
+
+commands:
+  CreateRoomBlockCommand:
+    fields: [RoomId, Type, Reason, StartDate, PlannedEndDate, RequestId]
+    reason: "RoomId · Type · StartDate là kiểu `?` + [Required] (không âm thầm 0 / OutOfOrder — lessons #13); Reason ≤ 500 (trim ở dịch vụ); RequestId bắt buộc ≤ 64 (R-02-06-10); KHÔNG HotelId (suy từ vai trò)."
+  ExtendRoomBlockCommand:
+    fields: [Id, Reason, NewPlannedEndDate, RequestId]
+    reason: "Id · NewPlannedEndDate là `?` + [Required]; Reason kế thừa của khoá cũ (FE điền sẵn) sửa được, bắt buộc ≤ 500; RequestId bắt buộc ≤ 64 (R-02-06-10)."
+  CloseRoomBlockCommand:
+    fields: [Id]
+    reason: "Chỉ Id (`?` + [Required]); không RequestId (R-02-06-10)."
+
+dtoVariants:
+  RoomBlockDTO:
+    purpose: "Một khoá của danh sách / kết quả đóng: Id · RoomId · Type · Reason · StartDate · PlannedEndDate · ActualEndDate · State · EffectiveFrom · EffectiveTo · IsOverdue + CreatedDate · CreatedUser · CreatedUserObject · UpdatedDate · UpdatedUser · UpdatedUserObject (State / EffectiveFrom / EffectiveTo / IsOverdue TÍNH RA khi đọc — R-02-06-22 / 23)"
+    fields: [Id, RoomId, Type, Reason, StartDate, PlannedEndDate, ActualEndDate, State, EffectiveFrom, EffectiveTo, IsOverdue, CreatedDate, CreatedUser, CreatedUserObject, UpdatedDate, UpdatedUser, UpdatedUserObject]
+  RoomBlockSaveResultDTO:
+    purpose: "Kết quả K78 / K79: Block (khoá mới) · Warnings (cảnh báo GATE-08 từng đơn cho hộp M5; rỗng khi không có) · IsDuplicate (true khi trả lại kết quả cũ của cùng RequestId) · ResultCode («OK» | «ERR-DUP»)"
+    fields: [Block, Warnings, IsDuplicate, ResultCode]
+  RoomBlockWarningDTO:
+    purpose: "MỘT dòng của hộp cảnh báo M5: ReservationCode (mã đặt phòng) · FromDate · ToDate (khoảng ngày trùng) · Message (câu của bên đăng ký, vd ngày khách trả)"
+    fields: [ReservationCode, FromDate, ToDate, Message]
+  RoomBlockSystemDateDTO:
+    purpose: "Ngày hệ thống của khách sạn (00:00)"
+    fields: [Date]

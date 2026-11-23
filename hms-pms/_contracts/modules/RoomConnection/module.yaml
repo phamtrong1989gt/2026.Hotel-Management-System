@@ -1,0 +1,36 @@
+## ENTITY TREE — RoomConnection module (v3.0.0 pattern)
+## RoomConnection (root, IAggregateRoot) — bảng nối thuần, model + repository TẠO MỚI ở lượt #11; Room chỉ xoá dòng nối khi xoá phòng
+## (đọc) Room · RoomType · Floor · Zone @Main — lookup, external, IHotelScoped: kiểm HAI phòng cùng khách sạn (GetByIdAsync có phạm vi) + tên hiển thị
+## Atomic API scopes: Create → INSERT một cặp (RoomId nhỏ trước) + nhật ký theo phòng · Delete → DELETE một cặp + nhật ký (xoá thật, không đếm tham chiếu)
+## Nguồn: PRD.md · F-02-07-phong-thong-nhau (R-02-07-1…11) · prep-prompt Room «DEV CHỐT 2026-11-22» mục 1 / 10 · decisions A-90
+
+module:
+  name: RoomConnection
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: RoomConnection
+  description: "Phòng thông nhau của MỘT phòng (F-02-07, Quản lý khách sạn): xem (cả hai chiều của cặp), thêm một cặp (RoomId nhỏ trước, kiểm trùng theo cặp không thứ tự, không nối chính nó, phòng chọn đang Sử dụng, cùng khách sạn), gỡ. Khối NẰM TRONG hộp Sửa phòng — không route / menu FE riêng."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: Room,     modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: RoomType, modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: Floor,    modulePrefix: App, moduleName: Main, repo: IFloorRepository }
+  - { entity: Zone,     modulePrefix: App, moduleName: Main, repo: IZoneRepository }
+
+categoryData:
+  enums: []
+  sqlCache: []
+
+notes:
+  root: |
+    RoomConnection là root DUY NHẤT của module; khoá ghép (RoomId, ConnectedRoomId) ⇒ KHÔNG hàm theo Id; đọc / xoá bằng điều kiện. Repository thường (RoutedEntityRepository) — bảng KHÔNG có HotelId.
+  hotelScope: |
+    Phạm vi thừa hưởng từ Room (R-02-07-4): mọi hàm nạp phòng bằng IRoomRepository CÓ PHẠM VI (GetByIdAsync): phòng khách sạn khác ⇒ HotelAccessDeniedException ⇒ 403; không còn ⇒ lỗi dưới ô. KHÔNG UpdateWhereAsync / ExecuteUpdate.
+  ordering: |
+    Cặp lưu RoomId = min, ConnectedRoomId = max (R-02-07-1/2); thêm kiểm trùng theo CẢ HAI chiều; xoá nhận hai Id theo thứ tự bất kỳ; đọc theo phòng X tra RoomId = X HOẶC ConnectedRoomId = X (R-02-07-9) rồi đảo về phía người dùng (RoomConnectionDTO.RoomId = phòng đang mở, OtherRoomId = phòng kia).
+  log: |
+    Nhật ký adm.Log ghi theo PHÒNG ĐANG MỞ (đối tượng «Room», Id = phòng đó) — bảng nối không có Id riêng (R-02-07-10); hiện ở «Lịch sử» của phòng.

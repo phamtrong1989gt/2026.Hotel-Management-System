@@ -4,7 +4,7 @@ name: Số trang Folio tối đa
 module: FolioLedger
 module_no: 8
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.2 §4, doc/modules/MOD-08_giao-dich-folio/04_F10_so-trang-folio-toi-da.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/07_nghiem-thu_F10.md, doc/modules/MOD-08_giao-dich-folio/08_diem-mo.md, A-09, A-10, A-22, A-59, A-60, A-67, A-70, Q-63, OQ-M08-074, DC-08, CF-08, CF-43, CF-46, CR-07, D36, D89, D91]
 tables:
@@ -13,7 +13,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: []
-open: [Q-64, OQ-M08-074]
+open: []
 ---
 
 # F-08-10 — Số trang Folio tối đa
@@ -97,7 +97,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Nhật ký thao tác và nhật ký đổi giá trị từng trường ghi vào `adm.Log` của lõi (A-67), không có bảng riêng. Chức năng không phát sự kiện nên không cần outbox [chờ A-55]. Mọi bảng đã có tệp ở `sql-table/`; không có bảng nào còn thiếu tệp.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, ghi chú ô của `settings-page.md`); tên ô, giới hạn, mặc định và thông điệp lấy từ SRS (`04_F10`, bảng Trường dữ liệu; AC-M08-118, 119, 120, 287, 328, 329). **SRS không có mockup** nhưng nói rõ "hộp thoại", "Lưu khoá khi một giá trị chưa hợp lệ hoặc đang xử lý" và nút Đóng, nên bố cục chi tiết là thiết kế mới của AI (D10). Không phải danh mục nên điểm chung C1–C5 (chip trạng thái, Xuất Excel) không áp; nút Lịch sử theo chuẩn khung. Không có màn xem riêng (D11).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, ghi chú ô của `settings-page.md`); tên ô, giới hạn, mặc định và thông điệp lấy từ SRS (`04_F10`, bảng Trường dữ liệu; AC-M08-118, 119, 120, 287, 328, 329). **SRS không có mockup** nhưng nói rõ "hộp thoại", "Lưu khoá khi một giá trị chưa hợp lệ hoặc đang xử lý" và nút Đóng, nên bố cục chi tiết là thiết kế mới của AI (D10). Không phải danh mục nên điểm chung C1–C5 (chip trạng thái, Xuất Excel) không áp; nút Lịch sử theo chuẩn khung. Không có màn xem riêng (D11).
 
 **Màn và luồng.** M1 Hộp Cấu hình Folio (`form-dialog`, `dialog-md`, chế độ chỉ sửa, mở từ mục "Số trang Folio tối đa" trong cấu hình của khách sạn) → bấm **Lưu** → đóng hộp và toast. Không có thêm, không có xoá, không có "Lưu và thêm mới". Lỗi `ERR-STATE` hoặc chặn giảm `MaxPage` hiện trong chính hộp.
 
@@ -135,7 +135,7 @@ Chân hộp `g-dialog-footer`: `Đóng` (phụ) và `Lưu` (chính; khoá khi fo
 | UI-08-10-7 | Nút `Lịch sử` ở đầu hộp (nhật ký của lõi), không Xuất / Nhập Excel | Bỏ nút Lịch sử (mất tra cứu ai đổi cấu hình khi nào) |
 
 ## Còn mở
-- Giao diện (Q-64): đề xuất ở mục Giao diện chờ dev duyệt, gồm bảy điểm UI-08-10-1…7; mặc định đang dùng là cột "Đề xuất mặc định". Q-63 (điểm AI tự đặt ở bảng MOD-08, trong đó hai CHECK `CK_FolioSetting_MaxPage`, `CK_FolioSetting_MaxQuantity` là lưới an toàn do AI đặt) đang chờ dev xem.
+- Giao diện: đề xuất ở mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm bảy điểm UI-08-10-1…7; mặc định đang dùng là cột "Đề xuất mặc định". A-81 (điểm AI tự đặt ở bảng MOD-08, trong đó hai CHECK `CK_FolioSetting_MaxPage`, `CK_FolioSetting_MaxQuantity` là lưới an toàn do AI đặt) đang chờ dev xem.
 - OQ-M08-074 (SRS còn mở): giảm `MaxPage` bị chặn bởi giao dịch của cả đơn đã hoàn tất từ lâu, khách sạn lâu năm có thể không giảm được; chỉ tính đơn chưa hoàn tất có được không. Mặc định đang dùng: giữ nguyên, tính mọi đơn (R-08-10-6). Muốn đổi phải sửa BR-M08-031 cho thẻ Trang liệt kê cả trang vượt `MaxPage`.
 - SRS lệch A-67: BR-M08-203, BR-M08-212 và AC-M08-287, AC-M08-328 nói ghi `AuditLog` giá trị cũ và mới; theo A-67 nhật ký đổi giá trị ghi vào `adm.Log`, một dòng mỗi trường (R-08-10-16). Cách ghi lần lưu đầu (tạo dòng) là [AI đề xuất].
 - Tác nhân SRS (Quản lý, Quản trị viên) khác tệp luồng §4 (QUAN_TRI) — theo tệp luồng, chưa lệch hành vi vì luồng phẳng (D12).

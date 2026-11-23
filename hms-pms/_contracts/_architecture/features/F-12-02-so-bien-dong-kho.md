@@ -4,7 +4,7 @@ name: Sổ biến động kho
 module: Inventory
 module_no: 12
 actor: QUAN_LY_KHO — Quản lý kho
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.8 §4, doc/modules/MOD-12_kho-toi-thieu/04_F02_so-bien-dong-kho.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F02.md, doc/modules/MOD-12_kho-toi-thieu/08_diem-mo.md, A-09, A-10, A-41, A-42, A-59, A-72, Q-66, Q-67, OQ-M12-007, BR-M12-001, BR-M12-002, BR-M12-004, BR-M12-005, BR-M12-006, BR-M12-007, BR-M12-008, BR-M12-010, BR-M12-016, BR-M12-021, BR-M12-022, BR-M12-023, BR-M12-024, BR-M12-079, BR-M12-080, BR-M12-084, BR-M12-087, DC-14, INV-01, INV-20]
 tables:
@@ -14,7 +14,7 @@ tables:
   - sql-table/Unit.sql | chi-doc
   - sql-table/TransactionItem.sql | chi-doc
 enums: [EStockMovementType]
-open: [Q-67, OQ-M12-007]
+open: []
 ---
 
 # F-12-02 — Sổ biến động kho
@@ -105,7 +105,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Giao dịch nguồn của dòng Tự sinh mở ở MOD-08 (bảng `Transaction` chỉ do MOD-08 đọc để hiện, chức năng này không đọc). Báo cáo tồn kho và kiểm soát điều chỉnh của MOD-15 đọc sổ qua VW-13, không qua chức năng này (F-15-09, F-15-12); MOD-15 không có bảng riêng.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp, nút, hàng chip và hàng tìm ở cột lấy từ khung FE (`list`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`, `ux/ux-global.md` §4b U21); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F02_so-bien-dong-kho`) và AC-M12-041, 042, 043, 143. **SRS chỉ mô tả bằng chữ (bộ lọc, phân trang, danh sách cột, bốn nút), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Màn xem (D11):** SRS không nêu màn xem một dòng, nhưng bản ghi có 11 trường hiển thị (nhiều hơn 8 cột của lưới) và người dùng chủ yếu đọc và đối chiếu, đạt hai tiêu chí của `detail-dialog.md` — nên đề xuất M2.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút, hàng chip và hàng tìm ở cột lấy từ khung FE (`list`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `detail-dialog.md`, `ux/ux-global.md` §4b U21); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F02_so-bien-dong-kho`) và AC-M12-041, 042, 043, 143. **SRS chỉ mô tả bằng chữ (bộ lọc, phân trang, danh sách cột, bốn nút), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Màn xem (D11):** SRS không nêu màn xem một dòng, nhưng bản ghi có 11 trường hiển thị (nhiều hơn 8 cột của lưới) và người dùng chủ yếu đọc và đối chiếu, đạt hai tiêu chí của `detail-dialog.md` — nên đề xuất M2.
 
 **Màn và luồng.** M1 Danh sách sổ biến động (`list`, chỉ đọc, nằm trong hàng tab chung của module Kho, xem UI-12-01-1) → bấm đúp hoặc nút `Xem` trên dòng → M2 Hộp xem một dòng (`detail-dialog`, `dialog-lg`, footer chỉ nút `Đóng`). Từ M1: `Nhập kho` → hộp F-12-03; `Chuyển kho` → hộp F-12-07 (UI-12-02-5); `Phiếu kiểm kê` → danh sách phiếu F-12-04; menu ⋮ của dòng: `Xem tồn` → F-12-01 đã lọc theo sản phẩm, `Xem giao dịch` (dòng Tự sinh) → giao dịch ở MOD-08. Không có màn thêm, sửa, xoá, không có hộp xác nhận.
 
@@ -154,8 +154,8 @@ Nạp: `g-skeleton`; không còn dòng: `g-empty-state` "Dữ liệu không tồ
 | UI-12-02-10 | Menu ⋮ của trang chứa `Phiếu kiểm kê` (đã có tab riêng trong hàng tab chung của module Kho, UI-12-01-1), hai nút chính `Nhập kho` và `Chuyển kho` hiện ngoài (tối đa hai nút chính cạnh hàng tab) | Nút `Phiếu kiểm kê` hiện ngoài đúng chữ SRS "Luôn hiện": ba nút cạnh hàng tab, trùng với tab |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất của AI ở mục Giao diện, chờ dev duyệt trước khi `/gen-module` chạy MOD-12; duyệt xong đổi nhãn thành `[dev duyệt YYYY-MM-DD]` và bỏ `Q-67` khỏi `open:`.
+- Giao diện: đề xuất của AI ở mục Giao diện, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M12-007 (SRS, mở): giá trị mặc định của giao diện — thứ tự sắp xếp của sổ và số dòng mỗi trang. Đang dùng mặc định của SRS: `Date` giảm dần rồi `Id` giảm dần, 50 dòng mỗi trang (R-12-02-13); do chính người viết SRS đề xuất (BR-M12-024).
 - SRS lệch: bảng nút của M12-F02 không có nút Chuyển kho trong khi LF-M12-13 bước 1 nói hộp Chuyển kho mở được từ M12-F02; đã đề xuất thêm nút (R-12-02-19, UI-12-02-5), không sửa SRS.
-- `StockMovement.CreatedUser` ở DDL là `NOT NULL`, 0 = Hệ thống (A-59, Q-66 điểm 6), trong khi SRS (BR-M12-008, BR-M12-079, `05_du-lieu`) cho NULL ở dòng tự sinh thiếu người thực hiện: màn hiện "Hệ thống" cho giá trị 0 (R-12-02-16); điểm này đã gom ở Q-66, chờ dev duyệt.
+- `StockMovement.CreatedUser` ở DDL là `NOT NULL`, 0 = Hệ thống (A-59, A-81 điểm 6), trong khi SRS (BR-M12-008, BR-M12-079, `05_du-lieu`) cho NULL ở dòng tự sinh thiếu người thực hiện: màn hiện "Hệ thống" cho giá trị 0 (R-12-02-16); điểm này đã gom ở A-81, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - Khung nhìn VW-13, VW-07, VW-10 là của hợp đồng liên module, chưa có mã; việc đọc khung nhìn hay đọc thẳng bảng chốt ở GĐ 6. Nút `Xem giao dịch` mở màn của MOD-08 (F-08-01, chức năng xem sổ giao dịch của đơn): đích mở cụ thể chốt khi GĐ 6 ghép hai module; `TransactionItem` chỉ dùng để suy `TransactionId` [AI đề xuất].

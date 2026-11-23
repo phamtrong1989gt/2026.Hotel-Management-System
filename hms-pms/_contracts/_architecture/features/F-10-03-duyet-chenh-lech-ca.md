@@ -16,7 +16,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EShiftStatus, EShiftCloseKind, EShiftCloseRequestStatus, EShiftCashMovementType, EShiftCashApprovalStatus, EProcessLogAction]
-open: [Q-67]
+open: []
 ---
 
 # F-10-03 — Duyệt chênh lệch ca
@@ -128,7 +128,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng KHÔNG đọc `ShiftSetting`: việc cần duyệt dựa vào `ThresholdAtRequest` đã lưu trên yêu cầu (R-10-03-11). Sự kiện EV-14 (khi Duyệt) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`. Người nhận EV-14 là thông báo (MOD-14, F-14-06; bảng đã có ở `sql-table/`, A-74); MOD-10 không đọc dữ liệu của MOD-14.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `confirm` qua `confirmWithNote`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `confirm.md`, `detail-dialog.md`); cột, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và Luồng của SRS (`04_F03_duyet-chenh-lech-ca`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn ca; SRS ghi màn hình, trạng thái yêu cầu và thông điệp là thiết kế mới của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp lõi `confirmWithNote` chưa kiểm khả năng đổi nhãn ô ghi chú (D4); khai chip trạng thái mặc định "Chờ duyệt" thay vì "Tất cả" chưa kiểm với `statusChips`.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `confirm` qua `confirmWithNote`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `confirm.md`, `detail-dialog.md`); cột, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và Luồng của SRS (`04_F03_duyet-chenh-lech-ca`). **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ không có màn ca; SRS ghi màn hình, trạng thái yêu cầu và thông điệp là thiết kế mới của người viết), nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp lõi `confirmWithNote` chưa kiểm khả năng đổi nhãn ô ghi chú (D4); khai chip trạng thái mặc định "Chờ duyệt" thay vì "Tất cả" chưa kiểm với `statusChips`.
 
 **Màn xem thông tin (D11).** Danh sách yêu cầu không phải danh mục; bản ghi có 13 trường (nhiều hơn lưới hiện mặc định), người dùng chủ yếu đọc để quyết định, quyền xem khác quyền duyệt, có hành động gắn bản ghi (Duyệt, Từ chối) và có thể mở từ Đóng ngày: đạt các tiêu chí (a), (b), (d), (e), (f) của `detail-dialog.md`, nên đề xuất M4 Xem yêu cầu (dev bác thì bỏ M4 và ghi `Màn xem: không có — dev bỏ YYYY-MM-DD`).
 
@@ -174,9 +174,9 @@ Chức năng KHÔNG đọc `ShiftSetting`: việc cần duyệt dựa vào `Thre
 | UI-10-03-10 | Không có Xuất / Nhập Excel (điểm chung C3) và không có nút Lịch sử trên dòng (nhật ký của ca xem ở danh sách ca F-10-05 và nhật ký lõi) | Thêm `Xuất Excel` danh sách yêu cầu hoặc nút `Lịch sử` mở nhật ký lõi của ca: ngoài SRS, thêm endpoint `Export` và quyền xem nhật ký |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-67); chưa có nhãn `[dev duyệt …]`.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - SRS lệch nhỏ giữa các chỗ của chính nó: AC-M10-020 ghi thông điệp thiếu ghi chú là "Vui lòng nhập ghi chú." còn BR-M10-034 và bảng Hành động ghi "Vui lòng nhập ghi chú duyệt."; đang theo BR-M10-034 (R-10-03-5).
 - Ngoài `open:` nhưng ghi để theo dõi: OQ-M10-022 (SRS, mở) — mã `M10-F08-CONFIRM` và `M10-F08-REJECT` khai `inherit_from` từ `M10-F03-APPROVE` và `M10-F03-REJECT` (R-10-03-6): mặc định `inherit_from`, dev chốt hay đổi `default: deny` khi core bật phân quyền; giai đoạn 1 luồng phẳng nên chưa ảnh hưởng. OQ-M10-021 (khoản chi Bị từ chối có còn trừ tiền kỳ vọng) quyết cách tính `ExpectedCash` mà Duyệt tính lại, thuộc F-10-02 và F-10-08; Duyệt chỉ so số tính lại với số của yêu cầu nên không đổi hành vi dù OQ chốt theo hướng nào.
 - R-10-03-19 (ẩn `ExpectedCash` và `Difference` ở dòng của chính chủ ca) và R-10-03-12 (`FirstCountedCash` ghi lúc Duyệt khi còn trống) là điều AI suy ra [AI đề xuất]: SRS BR-M10-065 chỉ liệt kê "các màn khác" của chủ ca nói chung và không nhắc riêng màn Duyệt; BR-M10-073 chỉ nhắc lệnh Đóng ca và Đóng cưỡng bức. Dev xác nhận hoặc bỏ.
 - Khi ca PendingClose mà chủ ca là người duy nhất có quyền duyệt (ca đêm, quản lý vắng) thì chỉ còn đường chủ ca rút yêu cầu rồi quản lý đóng cưỡng bức (BR-M10-039, F-10-04); khi core bật phân quyền nên cấp `M10-F03-APPROVE` cho vai trò đóng ngày (ghi nhận ở SRS, chưa áp dụng ở giai đoạn 1).
-- SRS ghi tác nhân Quản lý, khớp tệp luồng (A-28); Q-62 điểm 1 (dữ liệu cá nhân trong nhật ký) không áp dụng: chức năng không ghi cột cá nhân của khách.
+- SRS ghi tác nhân Quản lý, khớp tệp luồng (A-28); A-81 điểm 1 (dữ liệu cá nhân trong nhật ký) không áp dụng: chức năng không ghi cột cá nhân của khách.

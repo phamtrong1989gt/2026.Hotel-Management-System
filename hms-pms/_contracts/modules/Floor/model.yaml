@@ -1,0 +1,143 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Floor module                                 (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Floor (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84); khoá ngoại LOGIC ZoneId → Zone cùng khách sạn
+## (đọc) Zone / Room không khai ở đây (bảng ngoài, chỉ đọc / đếm tham chiếu — xem module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Floor (Tầng)
+## Nguồn: _architecture/sql-table/Floor.sql (kiểu cột CHÉP NGUYÊN VĂN, 11 cột) · PRD.md v1 §3/§6 · F-02-03 R-02-03-1…19 · prep-prompt.md (dev chốt 2026-11-22)
+## Model + EF + IFloorRepository ĐÃ CÓ trong mã (chuỗi Zone #8): DÙNG NGUYÊN, KHÔNG ghi đè — spec này mô tả đúng thực thể đó.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ROOT ENTITY (Level 0)
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  entity: Floor
+  # IHotelScoped (Domain/HotelScope — H1, conventions §3 / A-84): entity có cột HotelId ⇒ cài IHotelScoped; repository kế thừa HotelScopedRepository<Floor, IFloorRepository>.
+  # KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4); KHÔNG UpdateWhereAsync / ExecuteUpdate (A-85); dịch vụ KHÔNG tiêm IPmsDbContext (A-84 mục 1, 5).
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83) lúc tạo; KHÔNG có trong lệnh Thêm / Sửa (serverComputed ⇒ R56 bỏ khỏi cả hai; immutable ⇒ bất biến sau khi tạo) — R-02-03-1, BR-M02-001/002.
+    # KHÔNG `unique: true` và KHÔNG `fk:` (không khoá ngoại vật lý — A-60). Id khách sạn do HotelScopedRepository ghi / lọc, giá trị client gửi bị bỏ.
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-03-1; A-10, A-83, A-84; DDL Floor.HotelId
+
+    # ZoneId: khu vực CÙNG khách sạn, ĐANG Sử dụng khi thêm (R-02-03-2, R-02-03-11; BR-M02-003/027/152). `fk: Zone` = quan hệ LOGIC theo tên (không khoá ngoại vật lý — A-60).
+    # `immutable: true` ⇒ KHÔNG có trong EditFloorCommand (R56) — khu vực KHÔNG đổi sau khi tạo, kể cả khi sửa (R-02-03-2; LỆCH prep-prompt «cho đổi» — DEVIATION D1, QUESTION Q1).
+    # Thuộc tính lệnh Thêm: int? + [Required] (client bỏ trường ⇒ bị từ chối, không âm thầm 0). Máy chủ kiểm `RequireSameHotelAsync(ZoneId)` + Status (A-84 §2, module.yaml notes.parentGuard).
+    - { name: ZoneId, type: int, required: true, immutable: true, fk: Zone }   # R-02-03-2, R-02-03-11; DDL Floor.ZoneId, IX_Floor_ZoneId
+
+    # ── Business fields ──
+    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — Room tham chiếu theo Id. Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M02-151).
+    # KHÔNG khai `pattern`: F-02-03 KHÔNG có luật tập ký tự của Code. Duy nhất theo HotelId (KHÔNG theo khu vực — OQ-M02-028 theo mặc định): xem `indexes` + module.yaml validation.uniqueFields — KHÔNG `unique: true` ở trường (sinh chỉ mục MỘT cột lệch DDL).
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }    # R-02-03-3/4/7, BR-M02-005/008/151
+    # Name: duy nhất theo (HotelId, ZoneId) — KHÔNG theo khách sạn; kiểm trùng do dịch vụ tự viết (module.yaml notes.unique, GAP G6).
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }  # R-02-03-5/6/7, BR-M02-006/095/151, INV-10 — ≤ 200
+
+    # Order: thứ tự hiển thị, bắt buộc, số nguyên 0–9999, KHÔNG bắt buộc duy nhất; điền sẵn = lớn nhất của khu vực + 1 qua GetNextOrder (giá trị ĐỘNG — không biểu diễn bằng `default` tĩnh), KHÔNG tự tăng khi lưu, KHÔNG điền lại khi xoá trắng
+    # (R-02-03-8, R-02-03-9, BR-M02-028/151; DDL CK_Floor_Order). KHÔNG khai `default`. Tên cột trùng từ khoá SQL — DDL viết [Order].
+    - { name: Order, type: int, required: true, range: [0, 9999] }                   # R-02-03-8 "Thứ tự phải là số nguyên từ 0 đến 9999"
+    # Status: bit phân loại Sử dụng / Ngừng sử dụng, KHÔNG vòng đời ⇒ KHÔNG stateMachine. Mặc định true CHỈ khi THÊM (R-02-03-15) — lệnh Sửa KHÔNG có giá trị mặc định cho bool
+    # (probe edit-command-bool-default: bỏ trường sẽ lặng lẽ BẬT LẠI tầng đang Ngừng sử dụng). Bật lại cần khu vực cha đang Sử dụng (R-02-03-11); tắt chặn khi còn phòng đang Sử dụng (R-02-03-12).
+    - { name: Status, type: bool, default: true }   # R-02-03-11/12/13/15, BR-M02-009/010/012/152; DDL DF_Floor_Status
+
+    # KHÔNG có trường chỉ-ở-lệnh (commandOnly): F-02-03 không có luật xác nhận phụ phía máy chủ ⇒ lệnh Create / Edit suy hoàn toàn từ fields[] (R56):
+    # CreateFloorCommand = [ZoneId, Code, Name, Order, Status]; EditFloorCommand = [Id, Code, Name, Order, Status] (HotelId serverComputed + immutable; ZoneId immutable ⇒ KHÔNG có ở Edit).
+
+    # ── Audit fields (R-02-03-16, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # Enums: không có — Status là bit thật (MS_Description không có cặp `n=Nhãn`); Floor KHÔNG có cột Type (R-02-03-10)
+  enums: []
+
+  # ─── TRA CỨU TÊN KHU VỰC (R26) ─────────────────────────────────────────────
+  # Lưới và hộp Sửa cần TÊN khu vực. Khu vực là entity THEO KHÁCH SẠN, spec Zone KHÔNG có Min DTO và không được sửa ⇒ DTO mang thuộc tính chuỗi PHẲNG `ZoneName` do dịch vụ gắn theo lô
+  # (MỘT truy vấn IZoneRepository.GetByIdsAsync cho cả trang — không N+1), theo tiền lệ `ParentName` của Department (spec-lint R47.A); KHÔNG `ZoneObject` / MinZoneDTO ⇒ mode id-only (GAP G7).
+  lookupHydration:
+    - { field: ZoneId, relation: FK, target: Zone, mode: id-only }
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  # Duy nhất THEO KHÁCH SẠN: (HotelId, Code); duy nhất THEO KHU VỰC: (HotelId, ZoneId, Name); chỉ mục thường IX_Floor_ZoneId nuôi đếm tham chiếu của Zone (DC-12). Tất cả KHÔNG lọc Status (DDL; R-02-03-4/6, A-60).
+  # Khai ở `indexes` (không `unique: true` ở trường, không `compositeUnique`) để EF / script SQL sinh ĐÚNG cặp cột và TÊN khớp DDL (R79) — FloorConfiguration ĐÃ CÓ khớp hệt.
+  indexes:
+    - { name: UX_Floor_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_Floor_HotelId_ZoneId_Name, pattern: uniqueIndex, columns: [HotelId, ZoneId, Name], unique: true }
+    - { name: IX_Floor_ZoneId, pattern: compositeIndex, columns: [ZoneId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # TẮT Xuất / Nhập Excel CÓ CHỦ Ý, dev chốt tường minh 2026-11-22 («ko có xuất nhập excel»; khớp UI-02-03-4 / điểm chung C3 «không có»). Trái luật A-81 «SRS không đòi ≠ cấm» nhưng dev đã nói rõ ⇒ được tắt
+  # (spec-lint R83 LS3w báo WARN vì tắt Xuất — chấp nhận, ghi decisions.md). CÓ ô chọn dòng + hàng loạt (Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt) ⇒ `bulk` KHÔNG thuộc tập của exclude, khai bằng batchActions bên dưới.
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev chốt 2026-11-22: «ko có xuất nhập excel» (khớp UI-02-03-4 / điểm chung C3); danh mục tầng ít dòng, tạo tay từng khu vực"
+    pageSize: { default: 50, max: 100 }     # LS8 — R-02-03-18: mặc định 50 dòng, tối đa 100 (FE đọc default → defaultPageSize; BE đọc default + max → NormalizePageSize)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # Thao tác hàng loạt xử lý TỪNG dòng độc lập, kết quả từng dòng ở bảng kết quả hàng loạt. Chỉ chọn trong trang hiện tại ⇒ trần lô = cỡ trang tối đa 100.
+  # BatchDelete: preset Delete (xoá THẬT; ConfirmIrreversible = ô "Tôi hiểu…" của lõi). Dòng còn Room tham chiếu (mọi trạng thái) bị loại TRƯỚC bởi `Validate` (IN_USE), giữ nguyên;
+  #   dòng hợp lệ vẫn xoá (BatchActionExecutor: dòng Validate lỗi bị loại, không rollback lô). Đối xứng Delete đơn (R57): cùng phép đếm (DC-12, R-02-03-14), gom MỘT truy vấn cho cả lô.
+  # BatchActivate / BatchDeactivate: bật / tắt cờ `Status` BOOL từng dòng, quyền Edit như bản đơn (R67 / R53.A). Dùng tầng 3 (tuỳ chỉnh) vì bộ đặt sẵn Activate / Deactivate của khung đòi
+  #   `Status` là enum byte 2 giá trị kiểu EXxxStatus (GAP G4). BatchActivate THÊM `preflight` ParentZoneActive: dòng dưới khu vực Ngừng sử dụng ⇒ PARENT_INACTIVE (R-02-03-11);
+  #   BatchDeactivate THÊM `preflight` NoActiveChildren: dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-03-12) — cả hai cài bằng `Validate` gom MỘT truy vấn cho cả lô (R53.R), không N lần Preflight; dòng khác trong lô vẫn xử lý.
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R53.G — = cỡ trang tối đa (R-02-03-18); ≤ 200 ⇒ không dính R53.Q
+    auditSummary: true              # R53.E — executor ghi MỘT dòng adm.Log tổng kết cho cả lô (xem DEVIATION D2: nguồn đòi từng dòng — A-67)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate
+        description: "Đặt Sử dụng hàng loạt (Status = true), không cần xác nhận; dòng dưới khu vực đang Ngừng sử dụng bị chặn theo dòng «Hãy dùng lại khu vực [Mã] trước» (R-02-03-11)"
+        atomic: false
+        irreversible: false
+        permission: Edit            # R67 / R53.A — như bản đơn (Edit); KHÔNG quyền riêng
+        preflight: ParentZoneActive # cài bằng Validate gom (R53.R): đọc Status các khu vực của cả lô qua IZoneRepository có phạm vi (GetByIdsAsync)
+        mutation:
+          - { field: Status, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == true"
+      - name: Deactivate            # → BatchDeactivate
+        description: "Đặt Ngừng sử dụng hàng loạt (Status = false); dòng còn phòng đang Sử dụng bị chặn CHILD_ACTIVE (R-02-03-12); bước cảnh báo tham chiếu M6 là của giao diện (R-02-03-13) — máy chủ không ép cờ xác nhận [AI-PROPOSED]"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        preflight: NoActiveChildren # cài bằng Validate gom (R53.R): đếm Room đang Sử dụng theo FloorId qua IRoomRepository.CountByFloorAsync (repository có phạm vi)
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # Tìm ở TIÊU ĐỀ CỘT Khu vực, Mã, Tên, Trạng thái (UI-02-03-2/3); chip trạng thái dùng cột Status (bool ⇒ chọn đơn, KHÔNG multiValue). Thứ tự KHÔNG có ô tìm (chỉ sắp).
+  # Khu vực: lọc CHỌN MỘT qua `select-api` (BE `int? ZoneId`, KHÔNG multiValue — F-02-03 viết «chọn nhiều»; khung không có lọc chọn nhiều cho khoá ngoại tới danh mục theo khách sạn — GAP G1).
+  search:
+    filters:
+      - { field: ZoneId }
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: Status }
+    defaultSort:
+      - { field: Order, direction: asc, order: 1 }    # R-02-03-18: Order tăng dần rồi Code (OQ-M02-022 mở nhưng không đổi trang_thai)
+      - { field: Code, direction: asc, order: 2 }
+    sortableFields: [Id, Order, Code, Name, ZoneId, Status, CreatedDate, UpdatedDate]   # Id: mã cho sắp theo Id (khớp Zone / RoomType)
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # BACKEND BLOCK (BE-only)
+  # ═══════════════════════════════════════════════════════════════════════════
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC theo khuôn (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: Floor
+    dbSchema: dbo
+    # KHÔNG export (listStandard.exclude) ⇒ không khối `export:`.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (single-entity)
+# ═════════════════════════════════════════════════════════════════════════════

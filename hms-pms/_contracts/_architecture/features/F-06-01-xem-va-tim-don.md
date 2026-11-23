@@ -4,7 +4,7 @@ name: Xem và tìm đơn
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §4, doc/modules/MOD-06_dat-phong-luu-tru/04_F01_xem-va-tim-don.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, A-09, A-10, A-18, A-55, A-56, A-59, A-67, Q-62, Q-63, Q-64, OQ-M06-040, OQ-M06-041, OQ-M06-057, OQ-M06-060, BR-M06-014, BR-M06-015, BR-M06-016, BR-M06-017, BR-M06-018, BR-M06-019, BR-M06-020, BR-M06-115, BR-M06-174, BR-M06-175, BR-M06-176, BR-M06-177, BR-M06-178, BR-M06-202, BR-M06-203, BR-M06-223, BR-M06-224, BR-M06-229, DC-06, DC-14, INV-05, INV-15, VW-03, VW-04, VW-21, D75, D79, D80, D89, D90, D91, D93]
 tables:
@@ -26,7 +26,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
 enums: [EReservationRoomStatus, ERentalType]
-open: [Q-64, OQ-M06-040, OQ-M06-041, OQ-M06-057, OQ-M06-060]
+open: []
 ---
 
 # F-06-01 — Xem và tìm đơn
@@ -138,7 +138,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Số dư Folio và bill thuộc MOD-08 (bảng đã có, chỉ đọc). Chức năng không đụng bảng nào chưa có tệp ở `sql-table/`; không phát sự kiện nên không có `EventOutbox`.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `filter-popup`, `master-detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `master-detail-dialog.md`, `detail-dialog.md`, `filter-popup.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F01_xem-va-tim-don`). **SRS chỉ mô tả bằng chữ, không có mockup** (SRS nhắc giao diện cũ `reservation` và `reservation-edit` nhưng mã đó không nằm trong thư mục SRS), nên bố cục chi tiết là thiết kế mới của AI. Chưa kiểm: `master-detail-dialog` chưa có mẫu biên dịch sống (catalog ghi RD-19) và cỡ `fullscreen` cho loại này chưa có tiền lệ; ô Tìm kiếm chung khớp nhiều trường không nằm ở tiêu đề cột.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `filter-popup`, `master-detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `master-detail-dialog.md`, `detail-dialog.md`, `filter-popup.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F01_xem-va-tim-don`). **SRS chỉ mô tả bằng chữ, không có mockup** (SRS nhắc giao diện cũ `reservation` và `reservation-edit` nhưng mã đó không nằm trong thư mục SRS), nên bố cục chi tiết là thiết kế mới của AI. Chưa kiểm: `master-detail-dialog` chưa có mẫu biên dịch sống (catalog ghi RD-19) và cỡ `fullscreen` cho loại này chưa có tiền lệ; ô Tìm kiếm chung khớp nhiều trường không nằm ở tiêu đề cột.
 
 **Màn và luồng.** M1 Danh sách đơn (`list`, trang chính) → bấm `Thêm mới` mở form tạo đơn (F-06-02) → bấm Cập nhật hoặc nhấp đúp dòng mở M2 Hộp thoại đơn (`master-detail-dialog`, cỡ `fullscreen`) → trong M2 các hành động mở hộp của chức năng khác (F-06-03 đến F-06-11, F-06-14, F-06-15) → `Xuất danh sách phòng-đơn` mở M4 Xác nhận xuất (`confirm` có ghi chú, `dialog-md`). M1 có nút Bộ lọc ngày mở M3 Bộ lọc nâng cao (`filter-popup`). **Màn xem (D11):** SRS đã gộp xem và sửa trong M2 (BR-M06-016, chế độ chỉ đọc theo trạng thái), nên không dựng màn xem riêng.
 
@@ -179,11 +179,11 @@ Số dư Folio và bill thuộc MOD-08 (bảng đã có, chỉ đọc). Chức n
 | UI-06-01-9 | Xuất danh sách phòng-đơn qua hộp `confirmWithNote` (lý do tuỳ chọn, ≤ 500 ký tự khớp giới hạn hộp lõi) | Tải thẳng không hộp: nhanh hơn nhưng không có chỗ ghi lý do và lưu ý "không chứa số giấy tờ" |
 
 ## Còn mở
-- Giao diện (Q-64): chờ dev duyệt chín điểm ở bảng trên; điểm UI-06-01-1 là điểm khung lớn nhất (`master-detail-dialog` fullscreen chưa có mẫu biên dịch sống).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) chín điểm ở bảng trên; điểm UI-06-01-1 là điểm khung lớn nhất (`master-detail-dialog` fullscreen chưa có mẫu biên dịch sống).
 - **OQ-M06-040** (đang mở ở SRS): hai bộ lọc khoảng ngày nhận và khoảng ngày trả của VW-03 có áp cho dạng đếm nhóm không? Mặc định: chỉ áp cho truy vấn phân trang và phần đếm theo trạng thái; dạng đếm nhóm chạy theo khoảng ngày giao bắt buộc; chờ xác nhận ở hợp đồng.
 - **OQ-M06-041** (đang mở ở SRS): phòng-đơn thuê giờ qua nửa đêm có đếm vào mỗi đêm ở dạng đếm nhóm, số đêm 0 hay 1? Mặc định: giữ nghĩa hợp đồng, đếm vào mỗi đêm trong [ngày nhận, ngày trả); `Nights` bằng 0 là cột tính ra không công bố; quy ước đổi được.
 - **OQ-M06-057** (đang mở ở SRS): file xuất danh sách phòng-đơn và thông điệp chặn Check-in có thêm số giấy tờ không? Mặc định: không, giữ phạm vi hiện có (họ tên khách đại diện); số giấy tờ đã có ở khối Danh sách khách hàng và D90 không đòi thêm.
 - **OQ-M06-060** (đang mở ở SRS): ô Tìm kiếm có quy đổi +84 thành 0 khi so điện thoại không? Mặc định: không, chỉ bỏ ký tự không phải chữ số rồi so chứa.
 - SRS cột "người tạo" và "người sửa" ghi người nhưng bảng chỉ lưu `CreatedUser`, `UpdatedUser` là số (A-59): tên người dùng lấy từ lõi theo mã, 0 hiện "Hệ thống" [AI đề xuất]; GĐ 6 chốt cách tra tên.
 - EV-24 và EV-30 (che họ tên, điện thoại, email người đặt khi khách ẩn danh hoá hoặc bị gộp, OQ-M06-014) thuộc F-06-09 và F-03-05; chức năng này hiện đúng giá trị đang lưu ở danh sách, không che thêm.
-- Theo Q-63 (điểm AI tự đặt ở bảng MOD-06, dev duyệt sau): không có cột `ReservationRoom.Nights` (số đêm tính ra), giữ cột `Reservation.IsBreakfast`; danh sách và bảng Danh sách phòng đã theo hai điểm này.
+- Theo A-81 (điểm AI tự đặt ở bảng MOD-06, dev duyệt sau): không có cột `ReservationRoom.Nights` (số đêm tính ra), giữ cột `Reservation.IsBreakfast`; danh sách và bảng Danh sách phòng đã theo hai điểm này.

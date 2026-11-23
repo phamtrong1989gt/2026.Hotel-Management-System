@@ -4,7 +4,7 @@ name: Danh sách dịch vụ sử dụng
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F17_danh-sach-dich-vu-su-dung.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F17.md, doc/modules/MOD-15_bao-cao-dashboard/08_diem-mo.md, A-09, A-10, A-54, A-59, A-67, A-74, Q-62, Q-70, D12, D21, D66, D83, D84, D89, D91, VW-01, VW-03, VW-04, VW-05, VW-07, XF-05, XF-08, XF-20, DC-01, DC-04, DC-05, DC-07, DC-09, DC-14, DC-15, INV-04, INV-05, INV-07, INV-12, INV-16, INV-25, CR-13, GAP-35, BR-M15-001, BR-M15-002, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-110, BR-M15-130, BR-M15-131, BR-M15-132, BR-M15-133, BR-M15-134, BR-M15-157, BR-M15-159, OQ-M15-021, OQ-M15-037, OQ-M15-039, OQ-M15-043, OQ-M15-046, OQ-M15-049, OQ-M15-053, OQ-M15-056]
 tables:
@@ -18,7 +18,7 @@ tables:
   - sql-table/Transaction.sql | chi-doc
   - sql-table/TransactionItem.sql | chi-doc
 enums: [EServiceNature, EBillType, EReferentType]
-open: [Q-70, OQ-M15-021, OQ-M15-039, OQ-M15-043, OQ-M15-046, OQ-M15-053, OQ-M15-056]
+open: []
 ---
 
 # F-15-17 — Danh sách dịch vụ sử dụng
@@ -141,7 +141,7 @@ Chức năng chỉ đọc; bảng của module khác đọc QUA khung nhìn củ
 Không ghi bảng nghiệp vụ nào, không thêm bảng lưu số liệu báo cáo (BR-M15-004), không dùng `CommandRequest`, `BatchOperation`, không phát hay nhận sự kiện; không có tệp hay bản sao kết quả ở máy chủ.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`analytics-dashboard` theo mục "Khuôn chuẩn màn XUẤT SỔ / THỐNG KÊ" của `ux/kinds/analytics-dashboard.md`; hộp xem `detail-dialog` cỡ `xl` chỉ đọc theo `ux/kinds/detail-dialog.md` (bảng "Footer theo cỡ hộp", `ct-info` `table` + `bordered`); `ct-field` chọn nhiều, `ct-checkbox`, `ct-date-range`, khối `readonly-table` có `paging` và `actions`, `g-empty-state`, `g-skeleton`, `g-note` trong `fe-ui-catalog.yaml`); nhãn ô, cột, nút, giới hạn và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu của SRS (`04_F17_danh-sach-dich-vu-su-dung`) và AC-M15-162…167, 208, 209, 218, 223, 230, 250. **SRS chỉ mô tả bằng chữ (bộ lọc, bảng 17 cột, hàng Tổng, ba nút), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: nút `In` cho bảng nhiều cột có dòng tiêu đề lặp (chưa thấy tiền lệ in bảng trong khung); dòng con mở rộng trong khối `readonly-table` (chưa thấy tiền lệ hàng mở rộng); bảng 17 cột phải cuộn ngang.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`analytics-dashboard` theo mục "Khuôn chuẩn màn XUẤT SỔ / THỐNG KÊ" của `ux/kinds/analytics-dashboard.md`; hộp xem `detail-dialog` cỡ `xl` chỉ đọc theo `ux/kinds/detail-dialog.md` (bảng "Footer theo cỡ hộp", `ct-info` `table` + `bordered`); `ct-field` chọn nhiều, `ct-checkbox`, `ct-date-range`, khối `readonly-table` có `paging` và `actions`, `g-empty-state`, `g-skeleton`, `g-note` trong `fe-ui-catalog.yaml`); nhãn ô, cột, nút, giới hạn và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu của SRS (`04_F17_danh-sach-dich-vu-su-dung`) và AC-M15-162…167, 208, 209, 218, 223, 230, 250. **SRS chỉ mô tả bằng chữ (bộ lọc, bảng 17 cột, hàng Tổng, ba nút), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: nút `In` cho bảng nhiều cột có dòng tiêu đề lặp (chưa thấy tiền lệ in bảng trong khung); dòng con mở rộng trong khối `readonly-table` (chưa thấy tiền lệ hàng mở rộng); bảng 17 cột phải cuộn ngang.
 
 **Màn và luồng.** M1 Báo cáo danh sách dịch vụ sử dụng (`analytics-dashboard`, trang, một báo cáo chỉ đọc) → bấm đúp một dòng (hoặc nút `Xem` của dòng) mở M2 Xem giao dịch (`detail-dialog` `dialog-xl`, chỉ đọc, footer chỉ có `Đóng`); `Xuất Excel` tải tệp `.xlsx` ngay, `In` mở bản xem trước in. Không có màn thêm, sửa, xoá; không hộp xác nhận (Xuất và In chạy ngay, SRS không có hộp thoại). **Màn xem thông tin (D11):** giao dịch có 17 trường hơn số cột hiện mặc định của lưới (a), người dùng chủ yếu đọc và đối chiếu (b), có dữ liệu con 1-N là các dòng sản phẩm (c) nên ĐẠT tiêu chí; đề xuất M2, dùng lại dòng đã nạp ở M1 (không gọi máy chủ thêm, không ghi nhật ký, không mã hành động mới) — xem UI-15-17-17.
 
@@ -218,8 +218,8 @@ Cuối hàng: nút `Xem` (chính; khoá khi chưa chọn khách sạn, chưa có
 | UI-15-17-18 | Không có nút `Lịch sử` của lõi ở đầu trang (báo cáo chỉ đọc; SRS không nêu) | Thêm `Lịch sử` mở nhật ký lõi lọc theo báo cáo để Quản lý xem ai đã xuất hoặc in khi nào: hữu ích kiểm soát nhưng cần quyền xem nhật ký của lõi |
 
 ## Còn mở
-- Giao diện (Q-70): đang chờ dev duyệt; chưa duyệt thì không tự chốt mười tám điểm UI-15-17-1…18 (UI-15-17-1…7 là điểm chung của mọi báo cáo MOD-15, nên duyệt cùng nhau).
-- Đã sửa theo soát chéo (Q-73): bộ mã lỗi chung MOD-15 (C15: `DATE_REQUIRED` tách khỏi `DATE_INVALID`, `EXPORT_LIMIT` và `PRINT_LIMIT` thay `RESULT_TOO_LARGE`, "(không lỗi)" thay "(rỗng)" và "(cảnh báo)"); nhật ký Xuất và In của ô Mã đơn hoặc số phòng chỉ ghi "Tìm kiếm: có nhập" (M3, R-15-17-38; trước đây ghi giá trị khi khớp đúng một đơn hoặc phòng); giao diện đổi sang bảy điểm chung (M2): nhãn nút `Xuất Excel`, khung in riêng và `window.print()`, lỗi tính hiện `g-error-state`, chữ chờ sau 10 giây, điểm riêng đánh số lại từ UI-15-17-8.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt mười tám điểm UI-15-17-1…18 (UI-15-17-1…7 là điểm chung của mọi báo cáo MOD-15, nên duyệt cùng nhau).
+- Đã sửa theo soát chéo: bộ mã lỗi chung MOD-15 (C15: `DATE_REQUIRED` tách khỏi `DATE_INVALID`, `EXPORT_LIMIT` và `PRINT_LIMIT` thay `RESULT_TOO_LARGE`, "(không lỗi)" thay "(rỗng)" và "(cảnh báo)"); nhật ký Xuất và In của ô Mã đơn hoặc số phòng chỉ ghi "Tìm kiếm: có nhập" (M3, R-15-17-38; trước đây ghi giá trị khi khớp đúng một đơn hoặc phòng); giao diện đổi sang bảy điểm chung (M2): nhãn nút `Xuất Excel`, khung in riêng và `window.print()`, lỗi tính hiện `g-error-state`, chữ chờ sau 10 giây, điểm riêng đánh số lại từ UI-15-17-8.
 - OQ-M15-039 (a) (SRS, chờ kế toán và quản lý khách sạn xác nhận): gắn nhãn "Đã huỷ" cho mọi giao dịch ở trang 100 không phải loại đảo dấu. Đang dùng như R-15-17-16.
 - OQ-M15-043 (SRS, chờ pháp chế): cột Ghi chú văn bản tự do có thể chứa họ tên hoặc số điện thoại khách đã ẩn danh hoá. Đang dùng đề xuất của OQ: hiện ở màn, không xuất và không in (R-15-17-22); SRS chưa áp vào quy tắc nên phần "không xuất, không in" là [AI đề xuất].
 - OQ-M15-046 (SRS, chờ lõi): danh sách người dùng cho ô Người ghi theo khách sạn đang chọn, kể cả người đã khoá. Đang giả định lõi cung cấp (R-15-17-10).
@@ -228,4 +228,4 @@ Cuối hàng: nút `Xem` (chính; khoá khi chưa chọn khách sạn, chưa có
 - OQ-M15-021 (SRS, hằng số giao diện): trần Xuất 50,000 dòng, trần In 2,000 dòng, ngưỡng 10 giây ở ba lần chạy liên tiếp để thêm bảng đệm và 60 giây là thời gian tối đa một lần Xem hoặc Xuất. Đang dùng đúng các số này (R-15-17-32, R-15-17-35, R-15-17-36).
 - Hiệu năng (không sửa, để biết): `IX_Transaction_HotelId_DateSystem` chưa phủ `ServiceId`, `TaxRate`, `CreatedUser`, `TotalService`, `TotalTax`, nên lọc theo dịch vụ hoặc người ghi trên 120,000 giao dịch sẽ tra thêm dòng gốc; theo BR-M15-004 chưa đo thì KHÔNG thêm, khi AC-M15-230 đo chậm thì thêm bằng script `migrate` ở tệp bảng `Transaction` của module chủ (xem `qs-MOD-15` mục 3.2 số 3).
 - Dựa vào khung nhìn của module khác: VW-01 (MOD-11), VW-03, VW-04 (MOD-06), VW-05 (MOD-08), VW-07 (MOD-02) là hợp đồng của module chủ; `RepresentativeGuestName` là cột TÍNH RA của VW-03 (đã ghi ở đầu `ReservationRoom.sql`), `IsNET`, `HasRealCash`, `ProductName` đã có ở `Transaction.sql`, `TransactionItem.sql`.
-- [AI đề xuất]: tên quyền `Reporting/ServiceUsage*`, các mã lỗi, chuỗi không khớp ở ô Mã đơn hoặc số phòng cho kết quả rỗng (R-15-17-9), "Hệ thống" cho `CreatedUser` 0 (R-15-17-21) và quy tắc nhật ký không chứa dữ liệu cá nhân (R-15-17-38, theo Q-62 điểm 1); GĐ 6 chốt.
+- [AI đề xuất]: tên quyền `Reporting/ServiceUsage*`, các mã lỗi, chuỗi không khớp ở ô Mã đơn hoặc số phòng cho kết quả rỗng (R-15-17-9), "Hệ thống" cho `CreatedUser` 0 (R-15-17-21) và quy tắc nhật ký không chứa dữ liệu cá nhân (R-15-17-38, theo A-81 điểm 1); GĐ 6 chốt.

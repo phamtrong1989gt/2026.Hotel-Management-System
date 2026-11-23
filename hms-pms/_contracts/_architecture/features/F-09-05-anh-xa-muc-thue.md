@@ -4,7 +4,7 @@ name: Ánh xạ mức thuế
 module: EInvoice
 module_no: 9
 actor: KE_TOAN — Kế toán
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.5 §4, doc/modules/MOD-09_hoa-don-dien-tu/04_F05_anh-xa-muc-thue.md, doc/modules/MOD-09_hoa-don-dien-tu/01_quy-tac-chung.md, doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md, doc/modules/MOD-09_hoa-don-dien-tu/06_tich-hop.md, doc/modules/MOD-09_hoa-don-dien-tu/07_nghiem-thu_F05.md, A-09, A-10, A-31, A-33, A-59, A-60, A-67, Q-56, Q-69, Q-70, DC-04, DC-08, DC-21, CR-07, CR-09, GAP-17, D81, D92, VW-05, BR-M09-023, BR-M09-040, OQ-M09-003, OQ-M09-038]
 tables:
@@ -13,7 +13,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [ETaxRateType]
-open: [Q-70, OQ-M09-003, OQ-M09-038]
+open: []
 ---
 
 # F-09-05 — Ánh xạ mức thuế
@@ -116,7 +116,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Không đọc hay ghi bảng hoá đơn (`EInvoice`, `EInvoiceItem`, `EInvoiceTaxSummary`): hoá đơn đã ký không đổi khi sửa hoặc xoá ánh xạ. Mọi bảng của chức năng đã có tệp ở `sql-table/`.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` và khối `readonly-table` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F05`) và AC-M09-089…096, 190, 256. **SRS chỉ mô tả bằng chữ (danh sách, khung chưa ánh xạ, hộp thêm và sửa, hộp xác nhận), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Đây là màn cấu hình dạng danh mục nên áp điểm chung đã duyệt ở đợt 1 (Q-56): **(C1)** KHÔNG có chip trạng thái vì bảng không có `Status` (xoá cứng); **(C2)** nút `Lịch sử` có; **(C3)** KHÔNG Xuất / Nhập Excel; **(C4)** thêm và sửa dùng chung MỘT `form-dialog` (`md` vì ≤ 5 ô), xoá qua `confirm`; **(C5)** không màn xem riêng (D11: hai cột dữ liệu, lưới hiện đủ).
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` và khối `readonly-table` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F05`) và AC-M09-089…096, 190, 256. **SRS chỉ mô tả bằng chữ (danh sách, khung chưa ánh xạ, hộp thêm và sửa, hộp xác nhận), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Đây là màn cấu hình dạng danh mục nên áp điểm chung đã duyệt ở đợt 1 (Q-56): **(C1)** KHÔNG có chip trạng thái vì bảng không có `Status` (xoá cứng); **(C2)** nút `Lịch sử` có; **(C3)** KHÔNG Xuất / Nhập Excel; **(C4)** thêm và sửa dùng chung MỘT `form-dialog` (`md` vì ≤ 5 ô), xoá qua `confirm`; **(C5)** không màn xem riêng (D11: hai cột dữ liệu, lưới hiện đủ).
 
 **Màn và luồng.** M1 Màn Ánh xạ mức thuế (`list`, đứng một mình nên có `g-header`) gồm khung "Mức thuế chưa ánh xạ" phía trên lưới và lưới ánh xạ → bấm **Thêm ánh xạ** hoặc `Sửa` trên dòng (hoặc bấm đúp dòng) → M2 Hộp ánh xạ (`form-dialog`, `dialog-md`, một hộp cho thêm và sửa); trong hộp Sửa bấm **Xoá** → M3 Hộp xác nhận xoá (`confirm`, `dialog-sm`); bấm **Thêm ba mức phổ biến** (nút đầu trang) → chạy ngay, kết quả bằng toast. Từ F-09-01, vướng `MUC_THUE_CHUA_ANH_XA` có nút mở M1.
 
@@ -163,11 +163,12 @@ Không đọc hay ghi bảng hoá đơn (`EInvoice`, `EInvoiceItem`, `EInvoiceTa
 | UI-09-05-9 | Xoá chỉ ở chân hộp Sửa (đúng SRS), không có xoá ở dòng hay hàng loạt | Thêm nút xoá ở cột tác vụ: nhanh hơn nhưng lệch SRS ("Chỉ hiện khi sửa") |
 
 ## Còn mở
-- Giao diện (Q-70): đề xuất ở mục Giao diện chờ dev duyệt, gồm chín điểm UI-09-05-1…9; mặc định đang dùng là cột "Đề xuất mặc định".
+- **[dev 2026-11-22, A-89]** `Service.TaxRate` nay NHẬP TỰ DO 0–100 (A-87); dev chấp nhận hệ quả: hoá đơn điện tử lấy NGUYÊN thuế suất của dịch vụ, mức không nằm trong 0 / 5 / 8 / 10 thì người dùng sửa tay trên hoá đơn trước khi phát hành. Khi sinh MOD-09, thiết kế đường xử lý «mức lạ» (cảnh báo + cho sửa tay), không từ chối cứng; `CK_EInvoiceTaxRateMap_*` giữ nguyên.
+- Giao diện: đề xuất ở mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm chín điểm UI-09-05-1…9; mặc định đang dùng là cột "Đề xuất mặc định".
 - **OQ-M09-003** (SRS còn mở, đánh dấu `[LỆCH]` ở BR-M09-078) — công thức thuế phí cần kế toán thuế xác nhận (GAP-17): đơn vị `TaxRate` là phần trăm; riêng ánh xạ, mức 0 là `Percent0`, `KCT_KhongChiuThue` hay `KKKNT_KhongKeKhai` và chỉ gán được MỘT loại cho mọi dịch vụ (báo cáo kiểm lại R10 K4-06 đặt mức TRUNG, có thể sai pháp lý trên hoá đơn). Đang dùng: phần trăm; so sánh `TaxRate` đến 3 chữ số thập phân; không ánh xạ ngầm mức 0; mức 0 mặc định `Percent0`; thuế suất dịch vụ chỉ 0, 5, 8, 10 (D92); nếu kế toán thuế cần hai loại ở mức 0 thì thêm cột `ServiceId` tuỳ chọn vào `EInvoiceTaxRateMap` (duy nhất theo `HotelId`, `TaxRate` và `ServiceId` khi có), chưa làm, không đổi hợp đồng.
 - **OQ-M09-038** (SRS còn mở) ◐ — nghĩa của hai mã thuế -1 và -2: ghi chú chép từ tài liệu M-Invoice trong mã người dùng là -1 không chịu thuế và -2 không kê khai nộp thuế, tài liệu Viettel S-Invoice ghi ngược lại, chưa có bằng chứng chạy thật. Đang dùng: `MINVOICE` gửi `KCT_KhongChiuThue` là -1 và `KKKNT_KhongKeKhai` là -2 theo ghi chú đã chép; `VIETTEL` và `FAST` chưa khai hai loại này nên bước Ký chặn (R-09-05-18); chờ HD-1 và HD-3.
-- **SRS tự lệch (không sửa ở đây):** AC-M09-091 ghi nhập mức 100 và 8,123 là "hợp lệ", nhưng BR-M09-079 và CHECK `CK_EInvoiceTaxRateMap_Pair` chỉ cho cặp 0, 5, 8, 10; hai giá trị đó đúng về miền (R-09-05-3) nhưng không có `TaxRateType` nào khớp nên vẫn không lưu được (R-09-05-7). Mặc định theo BR-M09-079 (và Q-69 điểm 3 giữ CHECK này); nếu muốn nhận mức lạ thì phải đổi BR-M09-079, CHECK và AC-M09-091 cùng lúc.
+- **SRS tự lệch (không sửa ở đây):** AC-M09-091 ghi nhập mức 100 và 8,123 là "hợp lệ", nhưng BR-M09-079 và CHECK `CK_EInvoiceTaxRateMap_Pair` chỉ cho cặp 0, 5, 8, 10; hai giá trị đó đúng về miền (R-09-05-3) nhưng không có `TaxRateType` nào khớp nên vẫn không lưu được (R-09-05-7). Mặc định theo BR-M09-079 (và A-81 điểm 3 giữ CHECK này); nếu muốn nhận mức lạ thì phải đổi BR-M09-079, CHECK và AC-M09-091 cùng lúc.
 - Tác nhân: SRS ghi Kế toán và Quản trị viên, tệp luồng §4 chỉ ghi `KE_TOAN`; theo tệp luồng (luồng phẳng nên chưa lệch hành vi).
 - Câu "Không có mức nào cần thêm", thông báo "Mức thuế phải từ 0 đến 100…" và tên quyền `Controller/Action` ở mục "Phạm vi dữ liệu & quyền" là [AI đề xuất]; tên mã lỗi kỹ thuật cũng vậy, chốt ở GĐ 6.
 - Thêm ba mức phổ biến là một lệnh nhiều dòng trong một giao dịch (R-09-05-10): SRS không nêu có dùng lô DC-13 hay không; đang không dùng (chỉ ba dòng); GĐ 6 xác nhận.
-- Các điểm AI tự đặt ở bảng MOD-09 (Q-69, chờ dev duyệt): `CK_EInvoiceTaxRateMap_TaxRate`, `_TaxRateType` và `_Pair` (bảng chỉ nhận 0, 5, 8, 10).
+- Các điểm AI tự đặt ở bảng MOD-09 (A-81, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81)): `CK_EInvoiceTaxRateMap_TaxRate`, `_TaxRateType` và `_Pair` (bảng chỉ nhận 0, 5, 8, 10).

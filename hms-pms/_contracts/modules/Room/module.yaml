@@ -1,0 +1,98 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Room module                                   (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## Room (root, IAggregateRoot, IHotelScoped)         — single-entity; THEO KHÁCH SẠN (HotelId — H1, A-83, A-84); model + EF + repository ĐÃ CÓ (Zone #8 / Floor #9 / RoomType #10)
+## (đọc) Zone · Floor · RoomType @Main — lookup, external, IHotelScoped: ô chọn + kiểm khoá ngoại cùng khách sạn (RequireSameHotelAsync)
+## (đọc) AdvancedNote @Main            — lookup, external, danh mục DÙNG CHUNG (không HotelId): ô chọn của hàng loạt «Gán ghi chú»
+## (ghi cùng phòng) RoomAdvancedNote   — bảng nối (RoomId, AdvancedNoteId), repository ĐÃ CÓ; hàng loạt gán ghi chú THÊM dòng; xoá phòng xoá dòng (module RoomAdvancedNote sở hữu luật gắn lẻ — F-02-08)
+## (ghi cùng phòng) RoomConnection     — bảng nối (RoomId < ConnectedRoomId), model + repository TẠO MỚI ở #11; xoá phòng xoá dòng cả hai chiều (module RoomConnection sở hữu luật — F-02-07)
+## (đọc để ĐẾM DC-12) ReservationRoom · ReservationRoomPrice* · RoomMoveHistory · StayDeclaration* · RoomBlock* · Transaction · Complaint — chi-doc; (*) model + EF + repository TẠO MỚI ở #11 (không controller / dịch vụ / DTO)
+##
+## Atomic API scopes:
+##   Create        → INSERT Room (HousekeepingStatus = Dirty) + nhật ký từng trường (A-67) + EV-31 THEM_PHONG — một giao dịch
+##   Edit          → UPDATE Room (khu vực / tầng / loại / mã / thứ tự / trạng thái) + nhật ký MỘT dòng mỗi trường đổi; GATE-08 khi đổi loại / tắt; EV-31 theo R-02-05-16/17; KHÔNG ghi cột buồng phòng
+##   Delete        → REJECT khi DC-12 > 0; ngược lại DELETE thật Room + RoomConnection + RoomAdvancedNote của phòng + EV-31 XOA_PHONG (phòng đang Sử dụng)
+##   PreviewRange / CreateRange → Tạo theo dải (không ghi / mỗi phòng một giao dịch)
+##   BatchChangeRoomType · BatchAssignNote · BatchDeactivate → hàng loạt CHUẨN của lõi (KHÔNG khung lô DC-13)
+##   Export · ImportTemplate · Import → Excel chuẩn (≤ 1000 dòng)
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Room (Phòng)
+## Nguồn: PRD.md v1 · F-02-05-phong (R-02-05-1…45, BR-M02-xxx) · prep-prompt.md (dev chốt 2026-11-22) · _plan/prompts/11-Room.md · conventions.md §3 (H1, A-83, A-84, A-85) · decisions A-90
+## Tạo bởi: pt-dev (gen-module #11, pha spec + be)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Room` ⇒ KHÔNG khai `rootEntity`.
+
+module:
+  name: Room                             # = tên thư mục spec = tên controller = screens.yaml module; quyền Room/Index|Detail|Edit|Delete|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: Room
+  description: "Danh mục phòng vật lý của MỘT khách sạn (khu vực · tầng · loại phòng · số phòng · thứ tự · trạng thái) — Quản trị viên thêm lẻ, tạo theo dải, nhập Excel, sửa (qua cổng GATE-08 khi đổi loại / ngừng), xoá khi chưa có tham chiếu, thao tác hàng loạt (đổi loại, gán ghi chú, ngừng sử dụng) (F-02-05). Hai khối con — Phòng thông nhau (F-02-07) và Ghi chú nâng cao (F-02-08) — là module RoomConnection / RoomAdvancedNote NẰM TRONG hộp Sửa phòng (A-90 mục 1)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# list + Xuất / Nhập Excel + ba thao tác hàng loạt (KHÔNG xoá / bật lại hàng loạt — R-02-05-43) + form-dialog dual + Tạo theo dải.
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Tất cả chỉ ĐỌC (trừ hai bảng nối ghi cùng phòng) và ĐÃ CÓ model + repository, trừ ba bảng chi-doc mới của #11 (ReservationRoomPrice · RoomBlock · StayDeclaration) và RoomConnection.
+relatedTables:
+  - { entity: Zone,                 modulePrefix: App, moduleName: Main, repo: IZoneRepository }
+  - { entity: Floor,                modulePrefix: App, moduleName: Main, repo: IFloorRepository }
+  - { entity: RoomType,             modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: AdvancedNote,         modulePrefix: App, moduleName: Main, repo: IAdvancedNoteRepository }
+  - { entity: RoomAdvancedNote,     modulePrefix: App, moduleName: Main, repo: IRoomAdvancedNoteRepository }
+  - { entity: RoomConnection,       modulePrefix: App, moduleName: Main, repo: IRoomConnectionRepository }
+  - { entity: ReservationRoom,      modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }
+  - { entity: ReservationRoomPrice, modulePrefix: App, moduleName: Main, repo: IReservationRoomPriceRepository }
+  - { entity: RoomMoveHistory,      modulePrefix: App, moduleName: Main, repo: IRoomMoveHistoryRepository }
+  - { entity: StayDeclaration,      modulePrefix: App, moduleName: Main, repo: IStayDeclarationRepository }
+  - { entity: RoomBlock,            modulePrefix: App, moduleName: Main, repo: IRoomBlockRepository }
+  - { entity: Transaction,          modulePrefix: App, moduleName: Main, repo: ITransactionRepository }
+  - { entity: Complaint,            modulePrefix: App, moduleName: Main, repo: IComplaintRepository }
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# `Code` duy nhất THEO KHÁCH SẠN, không phân biệt hoa thường, kể cả Ngừng sử dụng (R-02-05-3/4; A-60). Câu của DuplicateValidator «Mã phòng 'X' đã tồn tại» (Field = Code) — khác câu rút gọn «Mã đã tồn tại» của SRS (cùng ý) [AI-PROPOSED].
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã phòng"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# enum EHousekeepingStatus (nhãn cột Buồng phòng) nhờ [CategoryEnum] (registry tự dò) — KHÔNG sqlCache: entity theo khách sạn (A-84 mục 4).
+categoryData:
+  enums:
+    - key: HousekeepingStatuses
+      enumType: EHousekeepingStatus
+      idType: byte
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    Room là root DUY NHẤT của module (sở hữu). RoomConnection / RoomAdvancedNote là hai module anh em (controller riêng, thư mục spec riêng) nhưng ghi / xoá CÙNG phòng. Phạm vi A-90: 3 controller; hàng loạt CHUẨN (BA thao tác); KHÔNG khung lô DC-13; KHÔNG khoá phòng hàng loạt (→ #12).
+  hotelScope: |
+    THEO KHÁCH SẠN (H1 — conventions §3 / A-83 / A-84 / A-85): Room cài IHotelScoped; IRoomRepository kế thừa HotelScopedRepository (ĐÃ CÓ). HotelId = khách sạn của vai trò, KHÔNG do client gửi. ZoneId / FloorId / RoomTypeId kiểm bằng RequireSameHotelAsync (khác khách sạn ⇒ 403, không tồn tại ⇒ lỗi dưới ô).
+    KHÔNG UpdateWhereAsync / ExecuteUpdate (nạp bản ghi có phạm vi rồi cập nhật THEO DÕI); KHÔNG [CategorySql] / cache danh mục; dịch vụ KHÔNG tiêm IPmsDbContext.
+  gate: |
+    GATE-08 = giao diện IRoomChangeGate (Application/RoomChange): CheckAsync(roomIds, kind, ct) → RoomGateResult (Hợp lệ / Cảnh báo / Chặn + thông điệp). Bản mặc định AllowAllRoomChangeGate «chưa có bên đăng ký ⇒ mọi phòng Hợp lệ, ghi log» — LỆCH chữ R-02-05-10 «không trả được ⇒ chặn» có chủ đích (A-90 mục 4);
+    nhưng cổng NÉM ngoại lệ / trả null thì dịch vụ coi MỌI phòng là Chặn (GATE_UNAVAILABLE). MOD-06 (#28) đăng ký bản thật. Gọi ở: Edit (đổi loại / tắt Trạng thái), BatchChangeRoomType, BatchDeactivate, CheckGate (xem trước).
+  events: |
+    EV-31 (RoomChangedEvent: THEM_PHONG · NGUNG_SU_DUNG · SU_DUNG_LAI · DOI_LOAI_PHONG · XOA_PHONG; BatchId luôn trống) phát qua IEventPublisher SẴN CÓ (H3; hiện LoggingEventPublisher; outbox [chờ A-55]); TX-11 = giao dịch thường (không ERR-BUSY — cần Đóng ngày #24).
+  referenceCount: |
+    DC-12 qua IRoomReferenceCounter: bảy bảng, MỖI bảng một GROUP BY (CountByRoomAsync); RoomMoveHistory tính theo HÀNG (From + To một lần); RoomConnection / RoomAdvancedNote KHÔNG tính. Dùng cho Delete (IN_USE), khoá ô Mã (CODE_LOCKED), CountReferences / CountReferencesBatch, RoomDTO.ReferenceCount (GetById).
+  repositoryAdditions: |
+    THÊM (không ghi đè): IRoomRepository.CountByStatusAsync · GetMaxOrderByFloorAsync; CountByRoomAsync ở IReservationRoomRepository · IRoomMoveHistoryRepository · ITransactionRepository · IComplaintRepository; repository MỚI IReservationRoomPriceRepository · IRoomBlockRepository · IStayDeclarationRepository · IRoomConnectionRepository;
+    IRoomAdvancedNoteRepository.GetByRoomAsync · GetRoomIdsWithNoteAsync.
+  rangeAndImport: |
+    Tạo theo dải: PreviewRange (không ghi) + CreateRange (kiểm lại; mỗi phòng một giao dịch; lô con CF-11 = hằng 50 = mặc định Hotel.BatchChunkSize). Nhập Excel: RoomImportService (CatalogImportBase<RoomImportRow>, keyed «Room»), cột Code · ZoneCode · FloorCode · RoomTypeCode · Order, MaxRows 1000; Order trống ⇒ tự tăng theo tầng.

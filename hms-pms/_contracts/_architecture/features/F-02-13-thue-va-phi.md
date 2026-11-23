@@ -4,14 +4,14 @@ name: Thuế và phí
 module: HotelConfig
 module_no: 2
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F13_thue-va-phi.md, A-10, A-59, A-60, A-62, A-65, OQ-M02-005, OQ-M02-007, OQ-M02-008]
 tables:
   - sql-table/TaxAndServiceCharge.sql | doc-ghi
   - sql-table/Hotel.sql | chi-doc
 enums: [ETaxServiceChargeType]
-open: [OQ-M02-005, OQ-M02-007, OQ-M02-008]
+open: []
 ---
 
 # F-02-13 — Thuế và phí
@@ -46,6 +46,8 @@ Quản lý danh sách các mức phần trăm thuế và phí dịch vụ của 
 2. Các mức khác: không có khoá ngoại tới mức nên số tham chiếu luôn bằng 0; hiện hộp thoại xác nhận; xác nhận thì xoá thật, lõi ghi nhật ký, đóng hộp thoại, nạp lại danh sách; từ chối thì giữ hộp thoại sửa.
 
 ## Quy tắc nghiệp vụ
+> **Giai đoạn bộ sinh #17 (dev chốt 2026-11-23 — `_session/decisions.md` A-92):** MÀN RIÊNG route `tax-and-service-charge` thay cho hộp mở từ khung dịch vụ (bỏ «Chọn nhanh»); giữ thuế 0 / 5 / 8 / 10; danh sách chuẩn đầy đủ (Xuất · Nhập · hàng loạt). Quy tắc dưới đây GIỮ NGUYÊN làm nguồn chân lý.
+
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-02-13-1 | Mọi truy vấn và lệnh mang `HotelId` của khách sạn đang mở; máy chủ từ chối bản ghi của khách sạn khác (kể cả gọi thẳng API). `HotelId` không đổi sau khi tạo. | BR-M02-001, BR-M02-002, A-10 |
@@ -58,7 +60,7 @@ Quản lý danh sách các mức phần trăm thuế và phí dịch vụ của 
 | R-02-13-8 | Sửa, Ngừng sử dụng hoặc xoá một mức không đổi dịch vụ đã có và không đổi giao dịch đã ghi. Vì không có khoá ngoại nên số tham chiếu luôn bằng 0: xoá tự do sau hộp xác nhận, Ngừng sử dụng chỉ ẩn mức khỏi danh sách chọn nhanh [OQ-M02-007: giữ mặc định này]. | BR-M02-086, BR-M02-010, OQ-M02-007 |
 | R-02-13-9 | `Status` mặc định true (Sử dụng) khi thêm. Mức Ngừng sử dụng bị ẩn khỏi danh sách chọn nhanh khi tạo mới và vẫn hiển thị đúng ở danh sách mức. | BR-M02-009 |
 | R-02-13-10 | Mức đang là mặc định của khách sạn (mức `Type` Tax có `Percentage` bằng `Hotel.DefaultTaxRate`, hoặc mức `Type` ServiceCharge có `Percentage` bằng `Hotel.DefaultServiceCharge`) KHÔNG được xoá, KHÔNG được Ngừng sử dụng và KHÔNG được đổi `Type` hay `Percentage`: máy chủ từ chối, không ghi gì, báo "Mức này đang là mức thuế mặc định của khách sạn, chọn mức mặc định khác ở tab 1 trước" (hoặc "mức phí dịch vụ mặc định"). Kiểm theo cặp (`Type`, `Percentage`) trong cùng khách sạn vì hai cột mặc định không phải khoá ngoại. | BR-M02-138, BR-M02-136, CF-42 |
-| R-02-13-11 | Thuế suất chỉ nhận 0, 5, 8, 10 áp cho `TaxAndServiceCharge.Percentage` của mức Tax (cùng `Service.TaxRate` và `Hotel.DefaultTaxRate`); phí dịch vụ không đổi (0 đến 100). Bảng có CHECK cùng điều kiện ở CSDL làm lưới an toàn; máy chủ vẫn kiểm trước. | BR-M02-163, A-62 |
+| R-02-13-11 | Thuế suất chỉ nhận 0, 5, 8, 10 áp cho `TaxAndServiceCharge.Percentage` của mức Tax (cùng `Hotel.DefaultTaxRate`; `Service.TaxRate` tự do 0–100 từ 2026-11-22 — dev, xem R-02-10-10); phí dịch vụ không đổi (0 đến 100). Bảng có CHECK cùng điều kiện ở CSDL làm lưới an toàn; máy chủ vẫn kiểm trước. | BR-M02-163, A-62 |
 | R-02-13-12 | Ba mức mặc định khi thêm khách sạn (thuế 8, thuế 10, phí dịch vụ 5) do F-02-01 tạo trong cùng giao dịch; khách sạn chỉnh được ở chức năng này (trừ mức đang là mặc định). Không có màn hình quản lý bộ mức mặc định của hệ thống. | BR-M02-016, GAP-10, OQ-M02-003 (đã đóng) |
 | R-02-13-13 | Bốn cột kiểm toán: `CreatedDate`, `CreatedUser` tự điền khi tạo (người đang đăng nhập); `UpdatedDate`, `UpdatedUser` để trống tới lần sửa đầu tiên rồi tự điền ở mỗi lần sửa; người dùng không nhập. `CreatedUser` luôn có giá trị (dữ liệu nạp ghi 0). | BR-M02-013, A-59 |
 | R-02-13-14 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M02-004, Q-08 CO-7 |
@@ -135,5 +137,5 @@ Không có cột nào của `Service` hay bảng khác tham chiếu tới `TaxAn
 - **OQ-M02-007** (SRS) — điều kiện xoá mức ("đang được khách sạn hoặc dịch vụ tham chiếu" nhưng không có khoá ngoại). Đang dùng: không có tham chiếu nên xoá tự do sau xác nhận; Ngừng sử dụng chỉ ẩn mức khỏi danh sách chọn nhanh.
 - **OQ-M02-008** (SRS) — có chặn thêm hai mức cùng (`Type`, `Percentage`) không. Đang dùng: chặn ("Mức này đã tồn tại"); khớp chỉ mục duy nhất của `sql-table/TaxAndServiceCharge.sql`.
 - Vì còn ba câu OQ trên nên `trang_thai: de-xuat`.
-- Đã sửa theo soát chéo 2026-11-21 (Q-73, mặc định ◐ của AI): DC-12 nói theo danh sách tham chiếu logic, không phải khoá ngoại vật lý (A-60); nhãn bộ lọc "Ngừng sử dụng".
+- Đã sửa theo soát chéo 2026-11-21 (A-81, mặc định ◐ của AI): DC-12 nói theo danh sách tham chiếu logic, không phải khoá ngoại vật lý (A-60); nhãn bộ lọc "Ngừng sử dụng".
 - Ghi chú: SRS (`08_diem-mo`) còn ghi OQ-M02-022 (thứ tự sắp xếp mặc định) ở trạng thái mở; bảng này không có `Code` nên tệp dùng thứ tự `Type` rồi `Percentage` [AI đề xuất].

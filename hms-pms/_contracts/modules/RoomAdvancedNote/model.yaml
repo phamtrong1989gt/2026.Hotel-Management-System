@@ -1,0 +1,24 @@
+# MODEL — RoomAdvancedNote (Ghi chú nâng cao gắn phòng) — MOD-02 · F-02-08; DDL: _architecture/sql-table/RoomAdvancedNote.sql
+# Bảng nối THUẦN: KHÔNG Id, KHÔNG HotelId, KHÔNG cột kiểm toán (R-02-08-9, BR-M02-013); khoá chính GHÉP (RoomId, AdvancedNoteId). Phạm vi khách sạn THỪA HƯỞNG từ Room (R-02-08-7); nhãn là danh mục DÙNG CHUNG (AdvancedNote, chỉ đọc).
+# Model + EF + IRoomAdvancedNoteRepository ĐÃ CÓ (module AdvancedNote #4 tạo để đếm) — DÙNG NGUYÊN, chỉ THÊM GetByRoomAsync · GetRoomIdsWithNoteAsync.
+
+root:
+  entity: RoomAdvancedNote
+  implements: IAggregateRoot
+  fields:
+    - { name: RoomId, type: int, key: true, required: true, fk: Room }                   # R-02-08-2/7
+    - { name: AdvancedNoteId, type: int, key: true, required: true, fk: AdvancedNote }   # R-02-08-1/2; IX_RoomAdvancedNote_AdvancedNoteId (đếm tham chiếu ở module AdvancedNote)
+
+  indexes:
+    - { name: IX_RoomAdvancedNote_AdvancedNoteId, pattern: compositeIndex, columns: [AdvancedNoteId] }
+
+  listStandard:
+    exclude: [export, import]
+    reason: "Khối con nằm trong hộp Sửa phòng, không có màn danh sách / Excel riêng (A-90 mục 1; F-02-08: không ô tìm, không lọc Trạng thái)"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"
+    dbTable: RoomAdvancedNote
+    dbSchema: dbo

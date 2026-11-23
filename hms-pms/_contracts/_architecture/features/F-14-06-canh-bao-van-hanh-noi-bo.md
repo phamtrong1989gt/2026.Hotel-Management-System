@@ -4,7 +4,7 @@ name: Cảnh báo vận hành nội bộ
 module: Notification
 module_no: 14
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.11 §3 K73 §4, doc/modules/MOD-14_thong-bao-tu-dong/04_F06_canh-bao-van-hanh-noi-bo.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, doc/modules/MOD-14_thong-bao-tu-dong/06_tich-hop.md, doc/modules/MOD-14_thong-bao-tu-dong/07_nghiem-thu_F06.md, doc/modules/MOD-14_thong-bao-tu-dong/08_diem-mo.md, A-09, A-10, A-18, A-49, A-50, A-51, A-55, A-60, A-67, A-74, Q-42, Q-43, Q-44, Q-62, Q-69, Q-70, BR-M14-001, BR-M14-002, BR-M14-003, BR-M14-004, BR-M14-005, BR-M14-006, BR-M14-007, BR-M14-072, BR-M14-073, BR-M14-074, BR-M14-075, BR-M14-076, BR-M14-077, BR-M14-091, BR-M14-092, BR-M14-093, BR-M14-094, BR-M14-095, BR-M14-096, BR-M14-104, BR-M14-109, BR-M14-114, LF-M14-08, LF-M14-09, LF-M14-10, LF-M14-15, LF-M14-19, LF-M14-20, XF-12 bước 5, XF-13 bước 5 và 6, XF-17 bước 4, XF-18 bước 4, XF-36 bước 1, EV-10, EV-13, EV-14, EV-23, EV-32, INV-01, INV-16, CF-03, CR-12, DC-10, DC-14, D12, D48, D53, OQ-M14-020, OQ-M14-025, OQ-M14-026, OQ-M14-027, OQ-M14-034, OQ-M14-039, OQ-M14-046]
 tables:
@@ -21,7 +21,7 @@ tables:
   - sql-table/RoomType.sql | chi-doc
   - sql-table/Reservation.sql | chi-doc
 enums: [ENotificationTriggerCode, ENotificationChannel, ENotificationLogStatus, ENotificationReasonCode]
-open: [Q-70, OQ-M14-020, OQ-M14-025, OQ-M14-026, OQ-M14-027, OQ-M14-034, OQ-M14-039, OQ-M14-046]
+open: []
 ---
 
 # F-14-06 — Cảnh báo vận hành nội bộ
@@ -140,7 +140,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Không ghi `adm.Log` (R-14-06-26). Sự kiện EV-10, EV-13, EV-14, EV-23, EV-32 nhận qua hàng đợi nhận của lõi [chờ A-55]; chưa có bảng `EventInbox` ở PMS. Việc quét, phát EV-17 và xử lý `HOLD_UNTIL` thuộc F-14-05; khung gửi và ghi dòng nhật ký thuộc F-14-04.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` mục L1, L4, L5, L6; `detail-dialog.md`); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F06_canh-bao-van-hanh-noi-bo`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Phần tạo cảnh báo (K73) là thuần BE, không có giao diện. Hai thứ khung chưa có tiền lệ sống ghi "chưa kiểm": huy hiệu số trên tab của hàng tab module, và dải thông tin `g-note` trên đầu lưới `list`. Màn xem (D11): SRS đòi "bấm một dòng để xem đủ nội dung" nên có hộp M2.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `detail-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` mục L1, L4, L5, L6; `detail-dialog.md`); cột, bộ lọc, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F06_canh-bao-van-hanh-noi-bo`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Phần tạo cảnh báo (K73) là thuần BE, không có giao diện. Hai thứ khung chưa có tiền lệ sống ghi "chưa kiểm": huy hiệu số trên tab của hàng tab module, và dải thông tin `g-note` trên đầu lưới `list`. Màn xem (D11): SRS đòi "bấm một dòng để xem đủ nội dung" nên có hộp M2.
 
 **Màn và luồng.** M1 Cảnh báo vận hành (`list`, chỉ đọc) đứng ở hàng tab của module (cùng F-14-01…F-14-06), kèm huy hiệu "N" ở tab. Bấm đúp một dòng hoặc nút `Xem` ở cột tác vụ → M2 Nội dung cảnh báo (`detail-dialog`, `dialog-md`, footer chỉ `Đóng`, chỉ đọc, không có hành động xử lý). `Đánh dấu đã xem` và `Làm mới` ở thanh nút của M1, không mở hộp (không xác nhận vì không phá huỷ và vô hại). Không có nút Thêm, Sửa, Xoá, Xuất Excel, Nhập Excel.
 
@@ -165,7 +165,7 @@ Không ghi `adm.Log` (R-14-06-26). Sự kiện EV-10, EV-13, EV-14, EV-23, EV-32
   3    20/11 17:00    Sắp hết hạn giữ phòng                      Sắp hết hạn giữ phòng: BK-2026-00012                   [Xem]
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-70)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-14-06-1 | M1 là `list` chỉ đọc ở hàng tab của module, mới nhất trước, đúng chữ SRS "danh sách cảnh báo" | Màn tổng quan dạng thẻ (dashboard) gom theo loại: đẹp hơn nhưng ngoài SRS và cần endpoint đếm theo loại |
@@ -181,7 +181,7 @@ Không ghi `adm.Log` (R-14-06-26). Sự kiện EV-10, EV-13, EV-14, EV-23, EV-32
 | UI-14-06-11 | Khoảng ngày là ô lọc của cột Thời điểm, bắt buộc, mặc định 7 ngày (`defaultTimeWindow`); "Xóa bộ lọc" về lại 7 ngày chứ không mở cả bảng | Ô lọc ngày riêng ngoài lưới đúng chữ SRS (trái L4); mặc định hôm nay |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-70** (đợt 5 MOD-14). Điểm khung chưa kiểm: UI-14-06-2 (huy hiệu số trên tab), UI-14-06-6 (dải `g-note` trên lưới `list`).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 5 MOD-14). Điểm khung chưa kiểm: UI-14-06-2 (huy hiệu số trên tab), UI-14-06-6 (dải `g-note` trên lưới `list`).
 - **Tệp luồng §3 và §4** (luật E4, dev quyết): K73 ở §3 chỉ liệt kê F-14-04 · F-14-05 mà tạo cảnh báo vận hành nội bộ là nguồn kích hoạt thứ ba của K73 và SRS giao việc đó cho chức năng này; §4 ghi F-14-06 "xem, đánh dấu đã xem". Tệp này nhận phần quy tắc tạo cảnh báo của SRS (R-14-06-4 đến R-14-06-17) và nêu K73 nhưng KHÔNG thêm key; dev quyết có thêm F-14-06 vào cột "Chức năng" của K73 hay giữ như hiện tại. Tệp luồng §2.11 ghi "K73 gom ba nguồn kích hoạt (A-23)" nhưng A-23 là quyết định của luồng 2; quyết định đúng là A-50.
 - **OQ-M14-020** (phần a, b còn mở; phần c đã đóng): cảnh báo EV-14 nêu mã ca, mã người dùng của core (không tra tên) và chênh lệch có dấu; đang theo mặc định (R-14-06-9). Phần (a) (EV-20 có gửi mọi loại sửa không) thuộc F-14-02.
 - **OQ-M14-025**: cảnh báo EV-10 không có ngưỡng cấu hình (báo khi `WarningCount` lớn hơn 0), nội dung không có chi tiết từng kiểm; khách sạn không muốn nhận dùng quy tắc riêng không hoạt động (R-14-06-10).

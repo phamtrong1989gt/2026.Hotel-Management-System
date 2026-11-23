@@ -4,7 +4,7 @@ name: Sửa đơn
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §3, doc/modules/MOD-06_dat-phong-luu-tru/04_F04_sua-don.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, A-09, A-10, A-18, A-20, A-55, A-59, A-62, A-67, Q-62, Q-63, Q-64, OQ-M06-018, OQ-M06-050, OQ-M06-065, OQ-M06-076, OQ-M06-078, OQ-M06-081, BR-M06-046, BR-M06-047, BR-M06-048, BR-M06-049, BR-M06-050, BR-M06-051, BR-M06-052, BR-M06-053, BR-M06-054, BR-M06-055, BR-M06-056, BR-M06-057, BR-M06-058, BR-M06-059, BR-M06-060, BR-M06-116, BR-M06-118, BR-M06-119, BR-M06-120, BR-M06-121, BR-M06-168, BR-M06-171, BR-M06-172, BR-M06-186, BR-M06-188, BR-M06-190, BR-M06-206, BR-M06-207, BR-M06-222, BR-M06-228, BR-M06-235, DC-08, DC-17, GATE-01, INV-01, INV-06, INV-15, INV-21, INV-26, TX-01, XF-21, EV-01, EV-20, CR-13, D85, D88, D89, D91, D93]
 tables:
@@ -32,7 +32,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, ERentalType, EBindingCode, EPaymentKind, EProcessLogAction]
-open: [Q-64, OQ-M06-018, OQ-M06-050, OQ-M06-065, OQ-M06-076, OQ-M06-078, OQ-M06-081]
+open: []
 ---
 
 # F-06-04 — Sửa đơn
@@ -174,7 +174,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng không đụng bảng nào chưa có tệp ở `sql-table/`. Sự kiện EV-01 (Xác nhận đặt phòng) và EV-20 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ (D10): loại màn, cỡ hộp thoại, nút, thứ tự thân hộp xác nhận và thông báo lấy từ khung FE (`master-detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/master-detail-dialog.md`, `form-dialog.md`, `confirm.md`); ô, nút, thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F04_sua-don`). **SRS chỉ mô tả bằng chữ, không có mockup** (mã bản cũ `reservation-edit`, `reservation-room-item-edit` không nằm trong thư mục SRS), nên bố cục chi tiết là thiết kế mới của AI. Chưa kiểm: `master-detail-dialog` chưa có mẫu biên dịch sống; hộp `confirmWithNote` của lõi giới hạn ghi chú 500 ký tự (khớp lý do tối đa 500) nhưng nhãn nút phụ "Hủy" viết cứng; `facts` liệt kê đêm bị loại cần kiểm có nhận danh sách dài không.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): loại màn, cỡ hộp thoại, nút, thứ tự thân hộp xác nhận và thông báo lấy từ khung FE (`master-detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/master-detail-dialog.md`, `form-dialog.md`, `confirm.md`); ô, nút, thông điệp lấy từ bảng Hành động, Trường dữ liệu và BR của SRS (`04_F04_sua-don`). **SRS chỉ mô tả bằng chữ, không có mockup** (mã bản cũ `reservation-edit`, `reservation-room-item-edit` không nằm trong thư mục SRS), nên bố cục chi tiết là thiết kế mới của AI. Chưa kiểm: `master-detail-dialog` chưa có mẫu biên dịch sống; hộp `confirmWithNote` của lõi giới hạn ghi chú 500 ký tự (khớp lý do tối đa 500) nhưng nhãn nút phụ "Hủy" viết cứng; `facts` liệt kê đêm bị loại cần kiểm có nhận danh sách dài không.
 
 **Màn và luồng.** Khối I và II của hộp thoại đơn (M2 của F-06-01, `master-detail-dialog` cỡ `fullscreen`) là form sửa tại chỗ; hành động ghi của đơn ở đầu hộp: `LƯU` (lưu rồi nạp lại hộp, giữ mở), `LƯU & ĐÓNG` (lưu rồi đóng hộp và nạp lại danh sách). Từ bảng Danh sách phòng (khối III): `Thêm phòng` → M1 Hộp thêm đơn phòng (`form-dialog`, `dialog-lg`); `Cập nhật` hoặc nhấp đúp dòng → M2 Hộp cập nhật đơn phòng (`form-dialog`, `dialog-lg`) → các nút nhạy cảm trong M2 và ở khối thông tin đơn mở M3 Hộp xác nhận có lý do (`confirm` có ghi chú, `dialog-md`), M4 Hộp đổi loại phòng (`form-dialog`, `dialog-md`), M5 Hộp sửa giờ vào thực (`form-dialog`, `dialog-md`), M6 Hộp xác nhận ngắn (`confirm`, `dialog-sm`: Xác nhận đặt phòng, đổi hoặc xoá mã đặt phòng ngoài). Không có màn xem riêng (D11): đơn xem ở F-06-01 (gộp xem và sửa một hộp).
 
@@ -214,7 +214,7 @@ Chức năng không đụng bảng nào chưa có tệp ở `sql-table/`. Sự k
 | UI-06-04-9 | Báo lỗi tập trung ở `g-note` đầu thân hộp và giữ giá trị đã nhập; lỗi `ERR-STATE`, `ERR-DAY` có nút `Tải lại` | Toast lỗi: nhẹ hơn nhưng mất thông điệp dài (ví dụ liệt kê đêm thiếu giá) |
 
 ## Còn mở
-- Giao diện (Q-64): chờ dev duyệt chín điểm ở bảng trên; UI-06-04-1 và UI-06-01-1 (F-06-01) là cặp điểm khung nối nhau về hộp thoại đơn một hộp cho xem và sửa.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) chín điểm ở bảng trên; UI-06-04-1 và UI-06-01-1 (F-06-01) là cặp điểm khung nối nhau về hộp thoại đơn một hộp cho xem và sửa.
 - **OQ-M06-018** (đang mở ở SRS): `Note` của phòng-đơn 1000 hay 2000 ký tự? Mặc định đang dùng: 1000 theo từ điển dữ liệu và `ReservationRoom.Note nvarchar(1000)`.
 - **OQ-M06-050** (đang mở ở SRS): đơn đã trống cả điện thoại và email từ trước (đơn kênh bán, đơn bị che theo EV-24, dữ liệu nhập từ nguồn khác) sửa trường khác có bị chặn không? Mặc định đang dùng: không chặn, chỉ chặn khi lần sửa làm trống cả hai trong khi trước đó ít nhất một ô có giá trị; không có cảnh báo nhắc nhập (R-06-04-6).
 - **OQ-M06-065** (đang mở ở SRS): cận của giờ vào thực khi sửa. Mặc định đang dùng: không trước 00:00 ngày nhận và không sau giờ hiện tại UTC+7; khách gán lúc Booked là dòng có `CreatedDate` không sau `ActualCheckInTime` cũ (R-06-04-22).
@@ -222,7 +222,7 @@ Chức năng không đụng bảng nào chưa có tệp ở `sql-table/`. Sự k
 - **OQ-M06-078** (đang mở ở SRS): có cho bật tạm giữ ở đơn đã tạo không? Mặc định: không (R-06-04-24).
 - **OQ-M06-081** (đang mở ở SRS): có giới hạn Xác nhận đặt phòng cho người tạo hoặc quản trị viên không? Mặc định: không thêm giới hạn, nhật ký ghi người xác nhận (R-06-04-24).
 - OQ-M06-002 (cảnh báo vượt sức chứa `GuestNumber`) thuộc F-06-02; F-06-04 dùng lại cảnh báo mềm đó (R-06-04-26).
-- Nhật ký `adm.Log` của chức năng: ba cột người đặt chỉ ghi "đã đổi" [AI đề xuất theo Q-62 điểm 1, lệch cách nói chung của SRS]; `Note`, `BookingName` của đơn ghi "cũ → mới" vì không là bản chép của bảy cột cá nhân của `Customer` — nếu dev coi ghi chú là dữ liệu cá nhân thì đổi thành "đã đổi" (R-06-04-30).
+- Nhật ký `adm.Log` của chức năng: ba cột người đặt chỉ ghi "đã đổi" [AI đề xuất theo A-81 điểm 1, lệch cách nói chung của SRS]; `Note`, `BookingName` của đơn ghi "cũ → mới" vì không là bản chép của bảy cột cá nhân của `Customer` — nếu dev coi ghi chú là dữ liệu cá nhân thì đổi thành "đã đổi" (R-06-04-30).
 - Phần "hộp xác nhận có lý do" dùng hộp lõi `confirmWithNote` (giới hạn ghi chú 500 ký tự, nhãn "Hủy" cứng): nếu cần danh sách đêm bị loại dài thì hộp tự dựng; AI không tự chạm lõi (R-fe.27).
 - CMD-08 `Modify` (MOD-16 hoãn) giữ ở R-06-04-32 theo SRS nhưng chưa sinh mã ở giai đoạn 1 (A-13).
-- Q-63 (điểm AI tự đặt ở bảng MOD-06, dev duyệt sau): không có cột `ReservationRoom.Nights`; giữ `Reservation.IsBreakfast`; `RoomMoveHistory` và các cột NULL không thuộc chức năng này; tệp đã theo các điểm trên.
+- A-81 (điểm AI tự đặt ở bảng MOD-06, dev duyệt sau): không có cột `ReservationRoom.Nights`; giữ `Reservation.IsBreakfast`; `RoomMoveHistory` và các cột NULL không thuộc chức năng này; tệp đã theo các điểm trên.

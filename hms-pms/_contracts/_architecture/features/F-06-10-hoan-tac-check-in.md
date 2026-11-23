@@ -4,7 +4,7 @@ name: Hoàn tác Check-in
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §2.15 §3 K10, doc/modules/MOD-06_dat-phong-luu-tru/04_F10_hoan-tac-check-in.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F10.md, A-09, A-10, A-19, A-55, A-59, A-60, A-67, Q-62, DC-01, DC-08, DC-15, XF-25, TX-03, EV-25, GATE-06, GATE-12, INV-11, INV-27, CF-48, CR-13, OQ-M06-079]
 tables:
@@ -17,7 +17,7 @@ tables:
   - sql-table/Transaction.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, EProcessLogAction]
-open: [OQ-M06-079, Q-64]
+open: []
 ---
 
 # F-06-10 — Hoàn tác Check-in
@@ -116,7 +116,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (mã `ERR-*` 
 Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tables:` vì chức năng này không đọc hay ghi trực tiếp: hồ sơ khai báo lưu trú `StayDeclaration` (MOD-07, A-70) do MOD-07 xử lý EV-25 (MOD-06 không đọc; F-07-01); thông báo (MOD-14, A-74; MOD-14 không nhận EV-25). Sự kiện EV-25 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`: hàng "Một bản ghi nhạy cảm, cần lý do vào nhật ký" dùng `confirmWithNote`); ô, nút và thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F10_hoan-tac-check-in`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn và menu hành động của dòng phòng-đơn thuộc F-06-01 và F-06-04: chức năng này chỉ thêm MỘT mục menu và MỘT hộp.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`: hàng "Một bản ghi nhạy cảm, cần lý do vào nhật ký" dùng `confirmWithNote`); ô, nút và thông điệp lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F10_hoan-tac-check-in`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại đơn và menu hành động của dòng phòng-đơn thuộc F-06-01 và F-06-04: chức năng này chỉ thêm MỘT mục menu và MỘT hộp.
 
 **Màn và luồng.** M1 Mục "Hoàn tác Check-in" ở menu hành động của dòng phòng-đơn trong hộp thoại đơn (chỉ hiện khi phòng-đơn `Checkin` và `StatusDateSystem` bằng ngày hệ thống) → M2 Hộp hoàn tác (`confirmWithNote`, `dialog-md`) → Xác nhận thành công thì đóng hộp, toast, nạp lại hộp thoại đơn; thất bại thì giữ hộp. Không có màn xem riêng và không có danh sách: chức năng là một thao tác trên dòng (D11).
 
@@ -144,9 +144,9 @@ Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tabl
 | UI-06-10-6 | Không có Xuất / Nhập Excel; không có nút `Lịch sử` ở hộp (điểm chung C3) | Thêm `Lịch sử` ở đầu hộp: nhật ký của lõi đã có ở hộp thoại đơn |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); chưa có nhãn `[dev duyệt …]`.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M06-079 (SRS) — `StatusChangedAt` sau hoàn tác Check-out (F-06-14) hoặc hoàn tác Huỷ hoặc NoShow (F-06-15) ghi giờ hoàn tác hay giữ giá trị cũ: ảnh hưởng thời hạn CF-48 nếu sau đó hoàn tác Check-in. Đang dùng mặc định "ghi giờ hoàn tác" (đúng nghĩa "đổi gần nhất"): thời hạn tính từ lần đổi trạng thái cuối (R-06-10-4).
 - SRS (`00_index`) ghi tác nhân "Quản lý; Lễ tân" và F10 "Lễ tân, và quản lý"; tệp luồng chốt Lễ tân (A-19). Theo tệp luồng; chưa lệch hành vi vì luồng phẳng (D12).
 - PC-9 (chờ pháp chế): hồ sơ khai báo đã khai báo khi hoàn tác Check-in thì MOD-07 giữ nguyên và ghi chú "Cần huỷ khai báo" (việc của MOD-07, không thuộc chức năng này).
 - Mã hành động nhật ký `UndoCheckIn` ở `EProcessLogAction` giá trị 9 (K10) đã có ở `enums.md`.
-- Đã sửa theo soát chéo (Q-73): R-06-10-5 ghi rõ phòng-đơn về `Checkin` qua K11 (hoàn tác Check-out, F-06-14) thì `StatusChangedAt` là giờ hoàn tác và hạn CF-48 tính từ đó (OQ-M06-079); mã lỗi chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
+- Đã sửa theo soát chéo: R-06-10-5 ghi rõ phòng-đơn về `Checkin` qua K11 (hoàn tác Check-out, F-06-14) thì `StatusChangedAt` là giờ hoàn tác và hạn CF-48 tính từ đó (OQ-M06-079); mã lỗi chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).

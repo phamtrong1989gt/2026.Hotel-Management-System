@@ -1,0 +1,136 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — ServiceType module                           (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## ServiceType (root, IAggregateRoot, IHotelScoped)    — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Service@Main — lookup, external, chỉ ĐẾM Service.ServiceTypeId (R-02-09-12/16/19, DC-12); model + repository ĐÃ CÓ (entity-reuse-check: ĐỦ) ⇒ dùng nguyên
+##
+## Atomic API scopes:
+##   Create        → INSERT ServiceType (HotelId từ ngữ cảnh khách sạn) (+ nhật ký từng trường, A-67)
+##   Edit          → UPDATE ServiceType (+ nhật ký MỘT dòng mỗi trường đổi); chặn đổi Nature / RequireRoom / PaymentKind khi đã có dịch vụ (R-02-09-12/13); chặn Status true→false khi còn dịch vụ Status = true (R-02-09-16)
+##   Delete        → REJECT khi còn Service tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-02-09-19)
+##   BatchDelete   → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), dòng khác vẫn xoá
+##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng; Deactivate chặn riêng dòng còn dịch vụ đang Sử dụng (HAS_ACTIVE_CHILD)
+##   Import        → INSERT từng dòng hợp lệ của tệp Excel qua Create (đi QUA lớp H1 — cùng đường với hộp Thêm)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — ServiceType (Loại dịch vụ) — MOD-02, #13
+## Nguồn: PRD.md v1 · F-02-09-loai-dich-vu (R-02-09-1…23, BR-M02-xxx) · _plan/prompts/13-ServiceType.md · MODULES.md §9.13 · prep-prompt.md (dev chốt 2026-11-22)
+## Tạo bởi: pt-agent-dev-spec-writer (spec-prep → analyst)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `ServiceType` ⇒ KHÔNG khai `rootEntity` (R9: khai khi trùng name là thừa).
+## PHẠM VI LƯỢT NÀY: F-02-09 trọn (M1–M4 + M5–M6 chuẩn khung) ở MÀN RIÊNG. HOÃN: khung phải «Dịch vụ của loại đang chọn» (F-02-10, module #15 CHƯA có) · tab 2 «Mã giao dịch - Dịch vụ» của hộp khách sạn (phần 2 của Hotel #7).
+
+module:
+  name: ServiceType                      # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền ServiceType/Index|Detail|Edit|Delete|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — loại dịch vụ THEO KHÁCH SẠN (HotelId — R-02-09-1, A-10)
+  dbSchema: dbo
+  dbTable: ServiceType
+  description: "Loại dịch vụ và loại thanh toán của MỘT khách sạn (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…). Loại quyết định bản chất (Nature: Revenue / Payment), việc mọi dịch vụ thuộc loại có BẮT BUỘC gắn phòng hay không (RequireRoom) và, với thanh toán, dấu của số tiền (PaymentKind). Ba thuộc tính đó KHOÁ khi đã có dịch vụ (R-02-09-12). Mọi truy vấn / lệnh chỉ trong khách sạn đang làm việc (HotelId suy từ vai trò — A-83). Không có bảng nhóm dịch vụ (R-02-09-14) và không có dữ liệu khởi tạo (R-02-09-23). Có Xuất / Nhập Excel và thao tác hàng loạt (dev chốt 2026-11-22)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count)
+# + đếm tham chiếu (CountReferences một dòng, CountReferencesBatch nhiều dòng cho M6). Cùng bộ với BookingStatus #3.
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Service: bảng của F-02-10 (module #15), CHỈ ĐỌC để ĐẾM Service.ServiceTypeId (DC-12) và Service.Status (chặn ngừng sử dụng — R-02-09-16). Model + repository ĐÃ CÓ (Domain/Service.cs + IServiceRepository / ServiceRepository —
+# entity-reuse-check 2026-11-22: ĐỦ) ⇒ DÙNG NGUYÊN, KHÔNG sinh lại; KHÔNG controller / dịch vụ / DTO; không sửa DDL. Cần thêm vào IServiceRepository MỘT hàm đọc gom nhóm cho thao tác hàng loạt
+# (đếm tổng + đếm Status = true theo từng ServiceTypeId bằng GROUP BY) — chỉ THÊM hàm đọc, không đổi hành vi có sẵn [AI-PROPOSED]; hàm chuẩn CountAsync(predicate) dùng cho một dòng.
+# Service hiện CHƯA IHotelScoped (nợ H1: «chuyển sang IHotelScoped khi module chủ #15 sinh» — README PMS); ServiceTypeId là Id duy nhất toàn bảng ⇒ đếm theo Id không lẫn khách sạn kể cả trước khi chuyển.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: Service
+    modulePrefix: App
+    moduleName: Main
+    repo: IServiceRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất vĩnh viễn THEO KHÁCH SẠN, không phân biệt hoa thường, kể cả bản ghi Ngừng sử dụng (R-02-09-4/5; BR-M02-005/006; A-60). Kiểm bằng repository CÓ PHẠM VI (lọc HotelId tự động) — nhãn cho câu của DuplicateValidator
+# ("{nhãn} 'X' đã tồn tại", Field = Code / Name) — khác câu rút gọn "Mã đã tồn tại" / "Tên đã tồn tại" của R-02-09-7 (cùng ý, cùng đặt dưới đúng ô) [AI-PROPOSED]. Chỉ mục thật: model.yaml indexes (cặp HotelId + cột).
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã loại dịch vụ"
+    - field: Name
+      label: "Tên loại dịch vụ"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# Entity THEO KHÁCH SẠN KHÔNG được cache danh mục (A-84 mục 3, conventions.md §3): categoryData chạy theo TÊN KIỂU, dùng chung mọi khách sạn ⇒ lộ chéo. Prompt module (13-ServiceType.md «Cần kiểm»: «ô chọn nạp qua
+# categoryData») bị prep-prompt dev chốt 2026-11-22 ghi đè: KHÔNG [CategorySql] / ICategoryCacheService; ô chọn loại dịch vụ cho module khác (Dịch vụ #15) nạp qua API CÓ PHẠM VI (làm cùng #15 — backlog).
+# CHỈ enum (tĩnh, không phải dữ liệu khách sạn) vào categoryData để ô chọn / cột hiện nhãn tiếng Việt.
+categoryData:
+  enums:
+    - key: ServiceTypeNatures
+      enumType: EServiceTypeNature
+      idType: byte
+    - key: ServiceTypePaymentKinds
+      enumType: EServiceTypePaymentKind
+      idType: byte
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    ServiceType là root DUY NHẤT (sở hữu). Service chỉ là bảng chi-doc để đếm tham chiếu (DC-12); danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, MODULES.md) — tạm: hàm đếm của dịch vụ biết đúng một tham chiếu
+    Service.ServiceTypeId [NEEDS CONFIRMATION: QP-5]. Khi module khác thêm cột tham chiếu tới ServiceType (vd Transaction.ServiceTypeId, MOD-08) thì danh sách đăng ký thêm cột đó (F-02-09 «Tác động bảng»).
+  hotelScope: |
+    H1 (A-84, conventions.md §3): entity cài IHotelScoped; IServiceTypeRepository kế thừa HotelScopedRepository<ServiceType, IServiceTypeRepository>; đăng ký AddRoutedRepository. HotelId KHÔNG do client gửi — suy từ vai trò (A-83); lệnh KHÔNG có HotelId.
+    Hàm THEO ID (GetById / Find / Exists) mà bản ghi ở khách sạn KHÁC ⇒ 403 (HotelAccessDeniedException); truy vấn THEO ĐIỀU KIỆN (SearchPaged / Count / kiểm trùng) chỉ LỌC. Ngữ cảnh rỗng (đơn vị chưa gán khách sạn) ⇒ HOTEL_NOT_ASSIGNED (400).
+    KHÔNG UpdateWhereAsync / ExecuteUpdate (BatchActivate / BatchDeactivate đi qua BatchActionExecutor — nạp + cập nhật THEO DÕI); KHÔNG tiêm IPmsDbContext / gọi Database(); khoá ngoại tới entity theo khách sạn: KHÔNG có (ServiceType không tham chiếu entity khác).
+  naming: |
+    Tên module / controller / thư mục spec / entity = ServiceType. Controller ServiceTypeController (route api/main/ServiceType);
+    IServiceTypeService / ServiceTypeService / IServiceTypeRepository / ServiceTypeDTO / MinServiceTypeDTO / ServiceTypeSearchPagedCommand / ServiceTypeCountCommand /
+    CreateServiceTypeCommand / EditServiceTypeCommand / ServiceTypeReferenceCountDTO / ServiceTypeBatchReferenceCountDTO / ServiceTypeImportService.
+    Enum EServiceTypeNature / EServiceTypePaymentKind inline trong Domain/ServiceType.cs (R64) — tên khác enums.md (EServiceNature / EPaymentKind) vì R5 (PRD §10, DEVIATION D1).
+  categoryEnums: |
+    R63: categoryData.enums khai hai enum ⇒ Application/PmsCategoryRegistry (ĐÃ CÓ) đăng ký thêm EServiceTypeNature / EServiceTypePaymentKind và mỗi enum gắn [CategoryEnum] (khoá FE tự suy: serviceTypeNatures / serviceTypePaymentKinds — khớp screens.yaml).
+    Không khai sqlCache (entity theo khách sạn). Khoá `serviceTypeRequireRooms` ở screens.yaml (ô Gắn phòng) KHÔNG phải enum / danh mục BE — danh sách tĩnh Có = true / Không = false do FE cấp (GAP G3, PRD §10).
+  crossFieldRules: |
+    Luật chéo trường (R-02-09-8…10): Nature ∈ {0,1}; RequireRoom bắt buộc chọn; PaymentKind bắt buộc ∈ {0..3} khi Nature = 1, PHẢI trống khi Nature = 0 ⇒ "Loại thanh toán không hợp lệ" (Field = PaymentKind). Cài MỘT lần ở lệnh (IValidatableObject)
+    để hộp Thêm / Sửa, Create / Edit gọi thẳng API VÀ lượt «Kiểm tra» (dryRun) của Nhập Excel dùng chung (khung ExcelImportService chạy Validator.TryValidateObject cả ở dryRun) [AI-PROPOSED]; CHECK CK_ServiceType_PaymentKind của CSDL là lưới an toàn cuối.
+  lockedAttributes: |
+    Ba thuộc tính khoá (R-02-09-12/13): ở Edit, nạp bản ghi cũ, so Nature / RequireRoom / PaymentKind — có đổi thì đếm DC-12; > 0 ⇒ KEY_ATTRIBUTE_LOCKED "Không thể đổi vì đã có N bản ghi khác sử dụng; hãy tạo loại dịch vụ và dịch vụ mới với thuộc tính cần dùng"
+    kèm bảng + số lượng, Field = thuộc tính bị đổi, không ghi. Đếm lại trong CÙNG giao dịch với lúc ghi (có tham chiếu mới giữa lúc đếm và ghi — PRD §9.11). Giao diện khoá sẵn ba ô khi mở hộp Sửa (CountReferences — PRD §12).
+  referenceCount: |
+    CountReferences/{id} trả [{ TableName, Count, ActiveCount }] chỉ cho bảng có Count > 0 (hiện Service) — FE cộng Count ra tổng N; ActiveCount = số dịch vụ Status = true (nuôi luật chặn R-02-09-16 + nhãn «còn N dịch vụ đang Sử dụng») [AI-PROPOSED].
+    Edit (Status true→false) và Delete tự đếm lại ở máy chủ: Edit chặn HAS_ACTIVE_CHILD khi ActiveCount > 0 (KHÔNG cờ xác nhận — cảnh báo M4 là bước của giao diện); Delete chặn IN_USE khi Count > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-02-09-19).
+  referenceCountBatch: |
+    CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count, ActiveCount }] cho các dòng ĐANG Sử dụng có Count > 0 — nuôi hộp M6; HAI truy vấn gom GROUP BY cho cả lô (tổng + Status = true) [AI-PROPOSED:
+    prep-prompt nêu hành vi chứ không nêu hàm]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6.
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom đếm Service MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không thấy (kể cả khách sạn khác) ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
+    BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId; Deactivate chặn riêng dòng còn dịch vụ ĐANG Sử dụng (R-02-09-16).
+    Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). BatchActionExecutor đi qua OperationalContext có phạm vi ⇒ tự lọc / chặn khách sạn khác.
+    Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; chức năng nguồn KHÔNG nêu thao tác hàng loạt (dev thêm 2026-11-22) nên chuẩn «từng trường mỗi dòng» (A-67) không làm được trong khung ⇒ DEVIATION D6 / GAP G6 [NEEDS CONFIRMATION].
+  import: |
+    Nhập Excel qua khung lõi CatalogImportBase<CreateServiceTypeCommand> (Application/Import/ServiceTypeImportService.cs, đăng ký keyed "ServiceType" = tên controller; quyền Edit — như #3, KHÔNG quyền Import riêng).
+    Sáu cột Mã · Tên · Bản chất · Gắn phòng · Loại thanh toán · Trạng thái: Bản chất nhận tên enum / nhãn / số (khung ImportHints.EnumChoices); Gắn phòng BẮT BUỘC (Required — ô trống bool bị khung quy thành "Không", nên không để trống); Loại thanh toán
+    trống khi Doanh thu (luật chéo trường ở lệnh); Trạng thái trống ⇒ "1". BuildImportSpec(dryRun) gọi WithDuplicateCheck cho Code và Name (R85 / RD-76) bằng repository CÓ PHẠM VI ⇒ chỉ so trong khách sạn đang làm việc, VÀ giữa các dòng trong tệp.
+    Chỉ THÊM mới, mỗi dòng qua Create (cùng guard + HotelId từ ngữ cảnh + nhật ký + CreatedDate / CreatedUser). Trần số dòng = mặc định khung (2000). Đi QUA lớp H1 nên KHÔNG đặt exclude [import] (prep-prompt quyết định 2).
+  export: |
+    Xuất qua Export (quyền Export, ExportRequest<ServiceTypeSearchPagedCommand>): chế độ bộ lọc (TOÀN BỘ khớp bộ lọc + thứ tự đang sắp) và chế độ SelectedIds ("Xuất đã chọn"); cột Mã · Tên · Bản chất · Gắn phòng · Loại thanh toán · Trạng thái · Ngày tạo · Ngày sửa
+    — cấu hình ở model.yaml root.backend.export. Không có cột tra cứu ⇒ không cần IExportRowsEnricher (R47.K không áp). Chỉ bản ghi của khách sạn đang làm việc.
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-02-09-22) — model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize, BE đọc `default` + `max` → NormalizePageSize. Mặc định sort Code tăng dần.
+  hiddenWhenDeactivated: |
+    R-02-09-15: loại Ngừng sử dụng bị ẩn khỏi ô chọn khi TẠO MỚI ở module khác (Dịch vụ F-02-10…) và vẫn hiển thị đúng ở dữ liệu lịch sử. Không có ô chọn nào ở module này; API có phạm vi cho #15 (lọc Status = true khi tạo mới, trả cả Ngừng sử dụng khi tra lịch sử)
+    làm cùng #15 [AI-PROPOSED — backlog].
+  seed: |
+    KHÔNG có dữ liệu khởi tạo (R-02-09-23): quản trị viên tự tạo loại dịch vụ lúc cấu hình ban đầu (ít nhất một loại Revenue có RequireRoom; các loại Payment, Deposit, Refund; tuỳ chọn Receivable). KHÔNG endpoint seed, KHÔNG script nạp trong module này.
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-09-21, A-67), DepartmentId = khách sạn. CreatedUser = 0 cho dữ liệu nạp (A-59).
+  permission: |
+    Quyền theo Controller/Action ở SSO (A-09): ServiceType/Index (SearchPaged · Count · GetById · CountReferences · CountReferencesBatch) · ServiceType/Edit (Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import) · ServiceType/Delete (Delete · BatchDelete)
+    · ServiceType/Export (Export, gồm «Xuất đã chọn») · ServiceType/Detail (bộ seed mặc định, KHÔNG endpoint nào dùng — màn xem riêng không có: danh mục, D11). Script đăng ký SSO `sso-NNN` (`@AppCode = hms`) do bước BE dựng, dev tự chạy; script chỉ INSERT hành động, KHÔNG cấp cho vai trò (D12: luồng phẳng).

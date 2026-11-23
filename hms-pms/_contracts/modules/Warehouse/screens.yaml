@@ -1,0 +1,111 @@
+# SCREEN SPEC — Warehouse (Danh mục kho) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 (đã [dev duyệt 2026-11-21] — mục Giao diện F-02-16, M1–M4; M6 thêm theo quyết định dev 2026-11-22; BỎ M5 Nhập Excel) · prep-prompt.md "── MÀN HÌNH ──".
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (screens) + 3 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B18 / §B24; KHÔNG business logic).
+# Hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi mục menu của M1 qua `uses`.
+# KHÔNG Xuất Excel, KHÔNG Nhập Excel, KHÔNG M5, KHÔNG «Xuất đã chọn» (dev chốt 2026-11-22: «ko có xuất nhập excel»; model.yaml listStandard.exclude: [export, import]).
+# MÀN RIÊNG trong menu «Cấu hình khách sạn» (route FE `warehouse`, dev chốt 2026-11-22) — M1 là MÀN LƯỚI, KHÔNG phải hộp `dialog-lg` mở từ nút «Danh mục kho» ở tab 7 của hộp khách sạn (UI-02-16-1).
+# Cột trạng thái tên `IsActive` (camelCase `isActive` ở FE; R-02-16-10) — KHÔNG `status`.
+
+module: Warehouse
+
+screenCount: 2
+
+uxBrief: "Danh mục kho của khách sạn đang làm việc, rất ít dòng; quản lý kho thêm vài kho khi dựng khách sạn rồi hiếm khi sửa. Kho chính là kho mặc định, luôn có, không đổi mã, không ngừng sử dụng, không xoá. Ngừng sử dụng hay xoá một kho luôn kiểm tra trước xem kho có đang là kho xuất của dịch vụ hay còn phát sinh dữ liệu không."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách kho ─────────────────────────────────────────────────────
+  # Cột: ô chọn dòng (colSelect — ĐẦU TIÊN, do bulkActions không rỗng) · STT · Mã (kho KHO_CHINH kèm pill «Kho mặc định») · Tên · Trạng thái · Ngày tạo · Ngày sửa.
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Trạng thái — KHÔNG ô tìm nhanh riêng (UI-02-16-5, luật L4). Sắp mặc định Code tăng dần (BE; R-02-16-19). Phân trang 50 dòng, tối đa 100 (model.yaml listStandard.pageSize).
+  # Nút trang: Thêm mới (từ form-dialog) · Lịch sử (nút lõi, không khai). KHÔNG Xuất / Nhập Excel. Nút dòng: Sửa (bấm đúp cũng mở).
+  # Menu "Hành động (N)" + "✕ Bỏ chọn" (chỉ trang hiện tại): Đặt Sử dụng (BatchActivate, quyền Edit) · Đặt Ngừng sử dụng (BatchDeactivate, quyền Edit; M6 khi danh sách đếm không rỗng)
+  #   · Xoá hàng loạt (BatchDelete, quyền Delete — mục phá huỷ đặt CUỐI). bulkActions: custom (hai nút bật / tắt IsActive — bulkBtn) · delete. KHÔNG export. Dòng Kho chính / kho xuất của dịch vụ đang dùng BỊ CHẶN theo dòng (kết quả hàng loạt nêu lý do).
+  # Cột Trạng thái: cell bool chuẩn của khung (icon ✓ / ✗, preset active) trên cột dữ liệu `isActive` (dev chốt cột icon); F-02-16 M1 viết "pill có viền «Sử dụng» / «Ngừng sử dụng»" ⇒ điểm mở CHUNG
+  #   [NEEDS CONFIRMATION: icon hay pill chữ — nếu đổi: cell: boolPill + onText/offText, chữ nguyên văn không qua i18n (R-fe.22)] (DEVIATION D5).
+  # Pill «Kho mặc định» ở cột Mã: khung KHÔNG có khoá «pill theo dữ liệu dòng» ⇒ FE dựng tay trong ô tự viết (nhận biết bằng Code = KHO_CHINH) (GAP G3, PRD §12).
+  # Hàng chip: MỘT cột chính = Trạng thái (bool `isActive`, chọn đơn) — cột duy nhất kiểu trạng thái.
+  # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa M2, ẩn ở Kho chính — đúng F-02-16 M2).
+  # Rỗng do lọc: câu riêng + «Xóa bộ lọc»; lỗi tải: «Thử lại» (không có trạng thái rỗng «chưa có dữ liệu» — luôn có Kho chính).
+  - name: WarehouseList
+    type: list
+    ui: { goal: "Xem, tìm và thao tác nhiều dòng kho của khách sạn đang làm việc.", emphasis: [code, name] }
+    filterRow: true
+    uses: [SearchPaged, Count, BatchDelete, BatchActivate, BatchDeactivate]
+    columns:
+      - { field: code, cell: name, sticky: true, find: text }
+      - { field: name, cell: text, find: text }
+      - { field: isActive, cell: status, preset: active, find: bool, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [code, name, isActive]
+    rowActions: [edit]
+    bulkActions: [custom, delete]
+    statusChips: { field: isActive }
+
+  # ─── M2: Hộp thoại thêm / sửa (dialog-md, dùng chung thêm + sửa) ──────────
+  # Ô: Mã* · Tên* · Trạng thái (công tắc `isActive`, bật sẵn). Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa kho thường).
+  # 3 ô (< 5) ⇒ gate C30 KHÔNG buộc chia nhóm: MỘT khối kind:form không tiêu đề, ba hàng xếp dọc như hình phác M2 (M2 đơn giản ⇒ KHÔNG nợ UI/UX).
+  # FE dựng TAY (không có khoá trong screens.yaml — GAP G3; cùng _pending ServiceType_slc-thieu-visiblewhen… `lockedWhen`): (a) Kho chính (Code = KHO_CHINH): ô Mã + công tắc Trạng thái khoá thật (disabled) kèm lý do,
+  #   dải g-note «Kho chính là kho mặc định: mã không đổi được, không ngừng sử dụng, không xoá», ẨN nút Xoá (UI-02-16-2); (b) khi sửa kho thường: tắt công tắc bị chặn vì kho xuất của dịch vụ ⇒ thông báo lỗi trong hộp nêu ≤ 10 mã dịch vụ dạng nhãn
+  #   kèm «và N dịch vụ khác» (CountReferences — ActiveCount / ActiveCodes; KHÔNG liên kết điều hướng — UI-02-16-3), giữ hộp.
+  - name: WarehouseForm
+    type: form-dialog
+    ui: { goal: "Thêm kho mới hoặc sửa kho đang chọn.", emphasis: [code, name] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: WarehouseDTO
+    command: WarehouseCommand
+    uses: [GetById, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: code, control: text }
+          - { field: name, control: text }
+          - { field: isActive, control: toggle }
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
+# M3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong M2 (không có ở Kho chính) ⇒ gọi CountReferences TRƯỚC; tổng > 0 ⇒ báo "Không thể xoá vì đã có N bản ghi khác sử dụng", KHÔNG hiện hộp này;
+#    = 0 ⇒ hộp xác nhận "Xoá kho [Mã]?" (nêu "Kho chưa có dịch vụ, giao dịch, biến động, kiểm kê hay chuyển kho nào; xoá xong mã và tên dùng lại được"), đồng ý ⇒ Delete (R-02-16-14; F-02-16 luồng Xoá).
+# M4 Cảnh báo ngừng sử dụng khi còn tham chiếu (confirm, dialog-md, Xác nhận / Từ chối): Lưu ở M2 với IsActive bật→tắt ⇒ CountReferences; Kho chính hoặc còn dịch vụ ĐANG Sử dụng dùng làm kho xuất ⇒ KHÔNG hiện hộp này (máy chủ chặn,
+#    thông báo trong M2); còn tham chiếu khác (tổng > 0, không bị chặn) ⇒ hộp này "Ngừng sử dụng kho?" + hậu quả (kho ẩn khỏi các ô chọn kho khi tạo mới, dữ liệu cũ giữ nguyên) + số theo từng bảng (Dịch vụ n · Giao dịch n · Biến động kho n ·
+#    Kiểm kê n · Chuyển kho n) + dòng nhắc chuyển tồn ở MOD-12; Xác nhận ⇒ Edit; Từ chối ⇒ không ghi, giữ M2 (R-02-16-12, UI-02-16-4).
+# M6 Xác nhận đặt Ngừng sử dụng hàng loạt (confirm, dialog-md, Xác nhận / Từ chối): chọn dòng → "Đặt Ngừng sử dụng" ⇒ CountReferencesBatch (các dòng ĐANG Sử dụng đã chọn); danh sách đếm không rỗng ⇒ MỘT hộp chung nêu
+#    TỔNG số bản ghi đang tham chiếu (tính CẢ dòng sẽ bị chặn) + số của TỪNG dòng, dòng bị chặn (Kho chính · kho xuất của dịch vụ đang Sử dụng) nêu thêm «sẽ bị chặn (…)» [điều phối 2026-11-22]; Xác nhận ⇒ BatchDeactivate cho mọi dòng đã chọn
+#    (dòng bị chặn vẫn bị máy chủ chặn, hiện ở bảng kết quả); Từ chối ⇒ không ghi gì; danh sách đếm rỗng ⇒ KHÔNG hiện hộp, gọi thẳng BatchDeactivate (R-02-16-12). Khung chỉ có bulk-toggle (StatusListBase: hộp ghi chú) chứ không có bước
+#    xác nhận theo số tham chiếu ⇒ hộp bespoke này là phương án gần nhất (GAP G4; helper lõi createGuardedBulkConfirm, recipe B24).
+# Hộp xoá hàng loạt / kết quả từng dòng: hộp của LÕI — không khai ở đây. KHÔNG M5 (không Nhập Excel).
+# `trigger`: khung có row | page | bulk. M3 / M4 mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (cùng GAP của Zone / GuestClass / MeasureUnit / BookingStatus); M6 mở từ menu hàng loạt ⇒ `bulk`.
+# `command` của M6 = BatchActionRequest (command NGOÀI module của lõi — fe-ui-catalog externalCommand: khai FULL tên class).
+extraScreens:
+  - name: WarehouseDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: WarehouseCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: WarehouseDeactivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: WarehouseCommand
+    endpoint: { get: CountReferences, save: Edit }
+    stub: true
+  - name: WarehouseDeactivateBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: bulk
+    command: BatchActionRequest
+    endpoint: { get: CountReferencesBatch, save: BatchDeactivate }
+    stub: true
+
+supportActions: []

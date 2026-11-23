@@ -1,0 +1,135 @@
+# API CONTRACT — ShiftDefinition (Danh mục ca) — MOD-10 · F-10-09 (Quản lý khách sạn); bộ sinh #25 (A-94, prep-prompt «DEV CHỐT 2026-11-23»)
+# Nguồn: _architecture/features/F-10-09-danh-muc-ca.md (R-10-09-*, KHÔNG chép lại — trích mã) · prep-prompt.md · conventions §3 (H1, A-83/84/85) · be-core-api.md.
+# 11 endpoint (≤ 25 — R35): đọc ×4 (Index) · ghi ×4 (Create · Edit · Deactivate · Reactivate) · Export ×1 · Nhập ×2 (ImportTemplate · Import). KHÔNG Delete / BatchDelete / Batch* (R-10-09-3; prep-prompt mục 4–5).
+# KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). KHÔNG ERR-BUSY / ERR-DAY / khoá TimeSystem (R-10-09-20).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). QUYỀN RIÊNG theo prep-prompt: action tên chuẩn `Create` / `Deactivate` bị bảng R67 ép về `Edit` ⇒ đặt tên action
+# `CreateShiftDefinition` / `DeactivateShiftDefinition` / `ReactivateShiftDefinition` + `permission:` KHAI TƯỜNG MINH (cùng khuôn `CreateRoomBlock` #12 · `Hotel/CreateHotel`; GAP khung — dev chấp nhận).
+# `Import` / `ImportTemplate` bị bảng R67 buộc về `Edit` (DEVIATION D2). `Edit` giữ tên chuẩn (permission Edit).
+
+baseRoute: api/main/ShiftDefinition
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "ShiftDefinitionSearchPagedCommand"
+    response: List<ShiftDefinitionDTO>
+    note: "Chỉ ca của khách sạn đang làm việc (R-10-09-2), kể cả Ngừng dùng. Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize); sort Order, StartTime, Id tăng dần (R-10-09-21). Mỗi dòng mang IsOvernight + UsedCount TÍNH RA (một GROUP BY trên Shift cho cả trang)."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Đang dùng · Ngừng dùng). Cột chip = IsActive (bool ⇒ StatusCountBuilder.BuildBool).
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "ShiftDefinitionCountCommand"   # kế thừa ShiftDefinitionSearchPagedCommand; bỏ qua cột chip (IsActive) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "ShiftDefinitionDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT trước khi mở hộp Sửa (F-10-09 luồng Sửa bước 1); UpdatedDate trả về là ExpectedUpdatedDate của lệnh; UsedCount cho hộp xác nhận. Không còn ⇒ \"Dữ liệu không tồn tại\"; ca khách sạn khác ⇒ 403 (HOTEL_MISMATCH — R-10-09-2)."
+
+  # Thứ tự điền sẵn của hộp THÊM (R-10-09-9) — [AI-PROPOSED] cùng khuôn RoomType #10 (prep-prompt nêu hành vi, không nêu hàm).
+  - action: GetNextOrder
+    method: GET
+    route: GetNextOrder
+    permission: Index
+    response: "ShiftDefinitionNextOrderDTO"
+    note: "Order lớn nhất của MỌI ca cùng khách sạn (kể cả Ngừng dùng) + 1; chưa có ca nào ⇒ 1; đã 9999 ⇒ 9999. Chỉ ĐỌC — lưu KHÔNG tự tăng."
+
+  - action: CreateShiftDefinition
+    method: POST
+    route: CreateShiftDefinition
+    permission: Create                       # quyền RIÊNG ShiftDefinition/Create (prep-prompt «QUYỀN»); tên action khác bảng R67 (Create ⇒ Edit)
+    body: CreateShiftDefinitionCommand
+    response: "ShiftDefinitionSaveResultDTO"
+    note: |
+      Thứ tự kiểm [AI-PROPOSED]: hình dạng RequestId → tra RequestId (ERR-DUP / ERR-STATE) → Tên (NAME_LENGTH) → giờ (TIME_INVALID · TIME_EQUAL) → Thứ tự (ORDER_INVALID) → trùng Tên (NAME_DUPLICATE) → ghi.
+      Tên bỏ khoảng trắng đầu / cuối rồi kiểm (R-10-09-4 / 5); Order bỏ trống ⇒ max + 1; IsActive = true; UpdatedDate = CreatedDate (R-10-09-18). HotelId = khách sạn của vai trò (KHÔNG trong lệnh). Một giao dịch: ca + nhật ký (một dòng mỗi trường) + CommandRequest(OK).
+      Từ chối KHÔNG phải ERR-STATE KHÔNG lưu theo RequestId (R-10-09-15). Cũng là đường ghi MỖI DÒNG của Nhập Excel.
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditShiftDefinitionCommand
+    response: "ShiftDefinitionSaveResultDTO"
+    note: |
+      Thứ tự kiểm [AI-PROPOSED]: hình dạng RequestId → tra RequestId → nạp ca (403 / NOT_FOUND) → ExpectedUpdatedDate lệch ⇒ ERR-STATE (LƯU) → kiểm đầu vào như Create (loại trừ chính ca) → không đổi gì ⇒ trả ca hiện có, KHÔNG ghi →
+      đổi Name / StartTime / EndTime của ca có UsedCount > 0 mà ConfirmUsed ≠ true ⇒ USED_CONFIRM_REQUIRED (KHÔNG lưu) → ghi (UpdatedDate = AppClock.Now, UpdatedUser) + nhật ký MỘT dòng mỗi trường ĐỔI + CommandRequest(OK). Chỉ đổi Order ⇒ không cần ConfirmUsed.
+      Edit KHÔNG đổi IsActive / HotelId (bất biến / lệnh riêng). Order, ExpectedUpdatedDate là `?` + [Required] (lessons #13).
+
+  - action: DeactivateShiftDefinition
+    method: POST
+    route: DeactivateShiftDefinition
+    permission: Deactivate                   # quyền RIÊNG ShiftDefinition/Deactivate
+    body: SetShiftDefinitionActiveCommand
+    response: "ShiftDefinitionSaveResultDTO"
+    note: "KHÔNG hộp xác nhận (UI-10-09-3). RequestId → ca (403 / NOT_FOUND) → ExpectedUpdatedDate → ca ĐÃ Ngừng dùng ⇒ ERR-STATE (LƯU, «Ca này đã ngừng dùng.») → IsActive = false + UpdatedDate/User + nhật ký «Trạng thái: Đang dùng → Ngừng dùng» + CommandRequest(OK). Không đổi ShiftDefinitionId của ca làm việc (R-10-09-11 / 14)."
+
+  - action: ReactivateShiftDefinition
+    method: POST
+    route: ReactivateShiftDefinition
+    permission: Reactivate                   # quyền RIÊNG ShiftDefinition/Reactivate
+    body: SetShiftDefinitionActiveCommand
+    response: "ShiftDefinitionSaveResultDTO"
+    note: "Đối xứng Deactivate: ca ĐANG dùng ⇒ ERR-STATE (LƯU, «Ca này đang dùng.»); IsActive = true; nhật ký «Trạng thái: Ngừng dùng → Đang dùng»."
+
+  # ─── EXPORT (v5.0.0) — block `export` ở model.yaml root.backend ───────────
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index
+    body: ExportRequest<ShiftDefinitionSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/ShiftDefinition/export.json; chỉ khách sạn của vai trò (prep-prompt mục 5: KHÔNG ô chọn dòng ⇒ chế độ Search)
+
+  # ─── IMPORT Excel (khung lõi CatalogImportBase — A1-31) ────────────────────
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit                   # R67 — Import / ImportTemplate ⇒ Edit (DEVIATION D2)
+    response: file/xlsx                # mẫu bốn cột Tên · Giờ bắt đầu · Giờ kết thúc · Thứ tự, sinh từ ImportSpec
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: |
+      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua CreateShiftDefinition (CHỈ THÊM mới) với RequestId sinh MỚI mỗi dòng ⇒ CÙNG kiểm đầu vào (R-10-09-4…9), cùng nhật ký, cùng phạm vi khách sạn.
+      Trùng Tên với CSDL CỦA KHÁCH SẠN vai trò (kể cả ca Ngừng dùng) VÀ giữa các dòng trong tệp (BuildImportSpec(dryRun) → WithDuplicateCheck trên IShiftDefinitionRepository có phạm vi, R85). Thứ tự trống ⇒ max + 1. HotelId KHÔNG có trong tệp.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — LỆCH suy diễn model.yaml (RequestId · ExpectedUpdatedDate · ConfirmUsed là trường chỉ-ở-lệnh)
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreateShiftDefinitionCommand:
+    fields: [Name, StartTime, EndTime, Order, RequestId]
+    reason: "Name · StartTime · EndTime là chuỗi (máy chủ tự kiểm định dạng HH:mm — TIME_INVALID, không lỗi giải mã JSON); Order `int?` (trống ⇒ max + 1, chỉ ý nghĩa cho Nhập Excel); RequestId bắt buộc ≤ 64 (R-10-09-15); KHÔNG HotelId / IsActive (Thêm luôn Đang dùng)."
+  EditShiftDefinitionCommand:
+    fields: [Id, Name, StartTime, EndTime, Order, ExpectedUpdatedDate, ConfirmUsed, RequestId]
+    reason: "Id · Order · ExpectedUpdatedDate là kiểu `?` + [Required] (không âm thầm 0 / mặc định — lessons #13); ConfirmUsed `bool` KHÔNG mặc định true — thiếu ⇒ false (R-10-09-13); RequestId bắt buộc ≤ 64; KHÔNG IsActive / HotelId."
+  SetShiftDefinitionActiveCommand:
+    fields: [Id, ExpectedUpdatedDate, RequestId]
+    reason: "Dùng chung cho Deactivate / Reactivate (chỉ đổi IsActive — hướng do ENDPOINT quyết định, không do client gửi: tránh cờ bool bị bỏ trường thì lặng lẽ đảo — lessons #13)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# ShiftDefinitionDTO mặc định luôn có (Id · Name · StartTime "HH:mm" · EndTime "HH:mm" · IsActive · Order · IsOvernight · UsedCount · CreatedDate/User/UserObject · UpdatedDate/User/UserObject).
+# KHÔNG MinShiftDefinitionDTO / categoryData sqlCache (entity theo khách sạn — A-84 mục 4).
+dtoVariants:
+  ShiftDefinitionDTO:
+    purpose: "Một ca của danh sách / hộp Sửa: Id · Name · StartTime · EndTime (chuỗi HH:mm) · IsActive · Order · IsOvernight (tính ra) · UsedCount (tính ra) + CreatedDate · CreatedUser · CreatedUserObject · UpdatedDate (KHÔNG null — mốc ExpectedUpdatedDate) · UpdatedUser · UpdatedUserObject"
+    fields: [Id, Name, StartTime, EndTime, IsActive, Order, IsOvernight, UsedCount, CreatedDate, CreatedUser, CreatedUserObject, UpdatedDate, UpdatedUser, UpdatedUserObject]
+  ShiftDefinitionSaveResultDTO:
+    purpose: "Kết quả lệnh ghi: Item (ca sau khi ghi) · IsDuplicate (true khi trả lại kết quả cũ của cùng RequestId) · ResultCode («OK» | «ERR-DUP» | «ERR-STATE») — cùng khuôn RoomBlockSaveResultDTO (#12)"
+    fields: [Item, IsDuplicate, ResultCode]
+  ShiftDefinitionNextOrderDTO:
+    purpose: "Thứ tự điền sẵn của hộp THÊM (R-10-09-9)"
+    fields: [Order]

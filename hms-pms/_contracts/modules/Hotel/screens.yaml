@@ -1,0 +1,201 @@
+# SCREEN SPEC — Hotel (Khách sạn) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 (đã [dev duyệt 2026-11-21] — mục Giao diện F-02-01, M1–M6, UI-02-01-1…13) · prep-prompt.md "── MÀN HÌNH ──" (dev chốt 2026-11-22).
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 3 màn top-level (screens) + 3 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B18 / recipe B24; KHÔNG business logic).
+# PHẠM VI LƯỢT NÀY: M3 CHỈ tab 1 «Thông tin chung». HOÃN (KHÔNG khai): tab 2–7, nút «Kiểm tra sẵn sàng», nút «Sao chép danh mục từ khách sạn khác», khung «Gán dịch vụ cấu hình» (F-02-14, F-02-15, module sau).
+# BƯỚC 1b UI/UX = HOÃN (M2 / M3 ≈ 32 ô, 6 nhóm; KHÔNG có ui-design.md) — dùng nguyên thiết kế đã duyệt của F-02-01; nợ UI ghi ui-debt. Điểm khung không biểu diễn được: xem GAP G5–G9 ở báo cáo bàn giao + PRD §12.
+
+module: Hotel
+
+screenCount: 3
+
+uxBrief: "Danh sách khách sạn của cả công ty, ít dòng. Quản trị viên thỉnh thoảng thêm khách sạn mới (một giao dịch tạo luôn mức thuế phí mặc định và Kho chính) rồi chỉnh thông tin chung và tham số vận hành. Ngừng sử dụng luôn kiểm tra trước các bản ghi tham chiếu. Công tắc kết nối kênh bán đứng ngoài nút Lưu và luôn hỏi lý do."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách khách sạn ───────────────────────────────────────────────
+  # Cột: ô chọn dòng (colSelect — ĐẦU TIÊN, do bulkActions không rỗng) · STT · Mã · Tên · Mã số thuế · Địa chỉ · Điện thoại · Email · Trạng thái · (Ngày tạo, Ngày sửa — ẨN mặc định ở cấu hình cột, GAP G9).
+  # Tìm ở TIÊU ĐỀ CỘT Mã, Tên, Mã số thuế, Điện thoại, Email — Địa chỉ KHÔNG tìm; KHÔNG ô tìm nhanh riêng (UI-02-01-2, luật L4). Sắp mặc định Code tăng dần (BE, R-02-01-51). Phân trang 50, tối đa 100 (model.yaml listStandard.pageSize).
+  # Nút trang: Thêm mới (mở M2) · Xuất Excel (Export) · Lịch sử (nút lõi, không khai). Nút dòng: Sửa (bấm đúp cũng mở M3). Chọn dòng ⇒ menu "Hành động (N)" chỉ có «Xuất đã chọn» (Export, quyền Export).
+  # KHÔNG Nhập Excel, KHÔNG Xoá, KHÔNG «Đặt Sử dụng / Ngừng sử dụng» hàng loạt (prep-prompt). bulkActions: [export].
+  # Cột Trạng thái: pill có viền «Sử dụng» / «Ngừng sử dụng» ĐÚNG như F-02-01 M1 đã duyệt (boolPill; chữ nguyên văn, không qua i18n — R-fe.22) — KHÁC các module danh mục #1…#6 dùng icon (điểm mở chung của họ).
+  # Rỗng chưa có dữ liệu: "Chưa có khách sạn" + "Khách sạn tương ứng một đơn vị ở SSO — tạo đơn vị ở SSO trước" + nút "Thêm khách sạn"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại" (F-02-01 M1).
+  - name: HotelList
+    type: list
+    ui: { goal: "Xem, tìm, lọc theo trạng thái và xuất Excel danh sách khách sạn của công ty.", emphasis: [code, name] }
+    filterRow: true
+    uses: [SearchPaged, Count, Export]
+    columns:
+      - { field: code, cell: name, sticky: true, find: text }
+      - { field: name, cell: text, find: text }
+      - { field: taxCode, cell: text, find: text }
+      - { field: address, cell: text }
+      - { field: phone, cell: text, find: text }
+      - { field: email, cell: text, find: text }
+      - { field: status, cell: boolPill, onText: "Sử dụng", offText: "Ngừng sử dụng", find: bool, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [code, name, taxCode, phone, email, status]
+    rowActions: [edit]
+    bulkActions: [export]
+    statusChips: { field: status }
+
+  # ─── M2: Hộp THÊM khách sạn — K77 (dialog-fullscreen, KHÔNG footer) ────────────
+  # Chuẩn EDIT FULL MODAL (≥ 25 ô nhập ⇒ fullscreen, không footer — fe-ui-catalog dialogSizes; ux/kinds/form-dialog.md): đầu hộp có tiêu đề «Thêm khách sạn», nút phụ Đóng (hỏi «Bỏ thay đổi chưa lưu?» khi đã sửa)
+  # và MỘT nút chính «Thêm khách sạn» (khoá khi form chưa hợp lệ / đang xử lý) + biểu tượng hợp lệ; dải tóm tắt «Khách sạn mới — Trạng thái: Sử dụng · Kết nối kênh bán: Tắt» + «* Trường bắt buộc» (UI-02-01-1).
+  # Lưu thành công ⇒ toast «Đã thêm khách sạn» và mở NGAY M3 trên khách sạn vừa tạo (R-02-01-35; UI-02-01-1). Hộp này CHÍNH LÀ thân tab 1 của M3 dùng ở chế độ thêm — FE dùng MỘT thành phần tab 1 cho cả hai.
+  # Mặc định hiện sẵn: giờ nhận / trả TRỐNG · MinutesBlock 10 · ngày hệ thống bắt đầu = hôm nay UTC+7 · mười ba tham số ở giá trị mặc định (model.yaml default) · hai ô thuế phí mặc định khoá hiện 5% và 10% ·
+  # công tắc Trạng thái bật + khoá · công tắc Kết nối kênh bán khoá Tắt kèm chú thích «Bật được sau khi tạo khách sạn». Bốn ô khoá (status · channelSyncEnabled · defaultServiceCharge · defaultTaxRate) KHÔNG nằm trong
+  # CreateHotelCommand — chỉ để hiển thị cho giống M3 (GAP G5: field node không có khoá «khoá theo chế độ thêm»; G6: công tắc kênh bán ngoài form).
+  # Ô «Đơn vị / Mã» = select-api tới SearchDepartments (đơn vị mã khác rỗng, Status true, chưa gắn khách sạn); giá trị ô = Code (mã đơn vị), chọn xong điền sẵn Tên — valueField code · nameField name (GAP G7).
+  # Ô Logo: control `text` giữ đường dẫn; UI-02-01-8 đòi tải ảnh PNG/JPG + xem trước (ct-upload-file) — GAP G8. Ô giờ: control `text` kiểm HH:mm theo model.yaml pattern — ctFieldTypes không có `time` (GAP G8).
+  # Mã số thuế / Email / Điện thoại: KHÔNG khai kind (ctTextKinds email·phone·taxCode) vì kind kiểm CỨNG (invalid) còn nguồn đòi cảnh báo MỀM (R-02-01-7, 8) — máy chủ trả cảnh báo, M4 xác nhận.
+  - name: HotelCreateForm
+    type: form-dialog
+    ui: { goal: "Thêm khách sạn mới gắn với một đơn vị ở SSO; một lần lưu tạo luôn mức thuế phí mặc định và Kho chính.", emphasis: [code, name, taxCode, settingCheckInTime, settingCheckOutTime], brief: "Hộp toàn màn hình không footer; nút Thêm khách sạn nằm ở đầu hộp; sáu nhóm xếp cột cạnh nhau khi màn rộng." }
+    mode: create-only
+    dialog: { size: fullscreen, variant: primary }
+    dto: HotelDTO
+    command: CreateHotelCommand
+    uses: [CreateHotel, SearchDepartments]
+    nodes:
+      - kind: form
+        title: "Thông tin khách sạn"
+        nodes:
+          - { field: code, control: select-api, apiUrl: api/main/Hotel/SearchDepartments }
+          - { field: name, control: text }
+          - [ { field: taxCode, control: text }, { field: phone, control: text } ]
+          - [ { field: email, control: text }, { field: fax, control: text } ]
+          - { field: address, control: textarea, rows: 3 }
+          - { field: status, control: toggle, default: true }
+      - kind: form
+        title: "Công ty và báo cáo"
+        nodes:
+          - { field: companyName, control: text }
+          - [ { field: companyReportTitle1, control: text }, { field: companyReportTitle2, control: text } ]
+          - { field: logo, control: text }
+      - kind: form
+        title: "Giờ chuẩn và ngày hệ thống"
+        nodes:
+          - [ { field: settingCheckInTime, control: text }, { field: settingCheckOutTime, control: text } ]
+          - { field: minutesBlock, control: number, default: 10 }
+          - { field: initialBusinessDate, control: date }
+      - kind: form
+        title: "Tham số vận hành"
+        nodes:
+          - [ { field: maxRoomsPerReservation, control: number, default: 100 }, { field: batchChunkSize, control: number, default: 50 } ]
+          - [ { field: gateCheckTimeoutSeconds, control: number, default: 15 }, { field: guestImportFileRetentionHours, control: number, default: 24 } ]
+          - [ { field: overbookingLimit, control: number }, { field: cleaningBufferMinutes, control: number, default: 0 } ]
+          - [ { field: resetHousekeepingOnDayClose, control: toggle, default: true }, { field: compensationRequiresComplaint, control: toggle, default: false } ]
+          - [ { field: reopenDayWithinHours, control: number, default: 0 }, { field: gateRunTimeoutSeconds, control: number, default: 60 } ]
+          - [ { field: dataScanMaxDays, control: number, default: 31 }, { field: checkInUndoWithinMinutes, control: number, default: 15 } ]
+          - { field: bookingTerms, control: textarea, rows: 4 }
+      - kind: form
+        title: "Kết nối kênh bán"
+        nodes:
+          - { field: channelSyncEnabled, control: toggle, default: false }
+      - kind: form
+        title: "Thuế và phí dịch vụ mặc định"
+        nodes:
+          - [ { field: defaultServiceCharge, control: select-api, apiUrl: api/main/Hotel/GetDefaultRateOptions }, { field: defaultTaxRate, control: select-api, apiUrl: api/main/Hotel/GetDefaultRateOptions } ]
+
+  # ─── M3: Hộp khách sạn (multi-tab-dialog, dialog-fullscreen, KHÔNG footer) — CHỈ TAB 1 «Thông tin chung» ───
+  # Mở từ M1 (bấm đúp / nút Sửa) ở tab 1 và từ M2 sau khi lưu thành công. Đầu hộp: «Khách sạn {Tên}» + pill Trạng thái; bên phải «Lịch sử» (nút lõi), «Tải lại», nút chính «Lưu» — CHỈ khi ở tab 1 (UI-02-01-4);
+  # đóng bằng × hỏi «Bỏ thay đổi chưa lưu?» khi tab 1 đã sửa (canClose). Dải tóm tắt: Mã · Trạng thái · Kết nối kênh bán (pill, kèm thời điểm đổi gần nhất) · Sửa lần cuối (UI-02-01-11).
+  # Tab 2–7 (Mã giao dịch - Dịch vụ · Khu vực · Tầng · Loại phòng · Phòng · Mặt hàng) KHÔNG dựng lượt này — mỗi module sau tự thêm tab của mình (MỘT dòng ở tệp nối chung, có khoá). Khách sạn Ngừng sử dụng: chỉ tab 1 dùng được, `g-note` «Khách sạn đã ngừng sử dụng …».
+  # QUY ƯỚC TAB (fe-patterns §B1): MỖI block cấp 1 có `title` = MỘT TAB ⇒ MỘT block cấp 1 «Thông tin chung» = tab 1; sáu nhóm là block `form` LỒNG BÊN TRONG (title = nhãn nhóm) — khung chưa có khoá phân biệt «tab» với «nhóm» (GAP G9').
+  # Công tắc «Kết nối kênh bán» KHÔNG nằm trong form / lệnh Lưu (R-02-01-40): khai là block `detail` (hiển thị pill + thời điểm đổi); thao tác gạt mở M6 (extraScreens HotelChannelSyncConfirm → ChannelSync) — công tắc tương tác ngoài form KHÔNG biểu diễn được (GAP G6).
+  # Tab 1 có TẢI HAI ô chọn mức mặc định theo khách sạn ĐANG MỞ (≠ ngữ cảnh khách sạn của vai trò) — GetDefaultRateOptions/{id} (GAP G7). `code` sửa được (UI-02-01-7) ⇒ đổi Code là cảnh báo M4.
+  - name: HotelDialog
+    type: multi-tab-dialog
+    ui: { goal: "Xem và sửa thông tin chung, giờ chuẩn, tham số vận hành và mức thuế phí mặc định của một khách sạn.", emphasis: [code, name, status, settingCheckInTime, settingCheckOutTime], brief: "Hộp toàn màn hình không footer; nút Lưu ở đầu hộp và chỉ hiện ở tab Thông tin chung; công tắc kết nối kênh bán nằm ngoài nút Lưu." }
+    dialog: { size: fullscreen, variant: primary }
+    dto: HotelDTO
+    command: EditHotelCommand
+    uses: [GetById, Edit, SearchDepartments, GetDefaultRateOptions]
+    nodes:
+      - kind: form
+        title: "Thông tin chung"
+        nodes:
+          - kind: form
+            title: "Thông tin khách sạn"
+            nodes:
+              - { field: code, control: select-api, apiUrl: api/main/Hotel/SearchDepartments }
+              - { field: name, control: text }
+              - [ { field: taxCode, control: text }, { field: phone, control: text } ]
+              - [ { field: email, control: text }, { field: fax, control: text } ]
+              - { field: address, control: textarea, rows: 3 }
+              - { field: status, control: toggle }
+          - kind: form
+            title: "Công ty và báo cáo"
+            nodes:
+              - { field: companyName, control: text }
+              - [ { field: companyReportTitle1, control: text }, { field: companyReportTitle2, control: text } ]
+              - { field: logo, control: text }
+          - kind: form
+            title: "Giờ chuẩn"
+            nodes:
+              - [ { field: settingCheckInTime, control: text }, { field: settingCheckOutTime, control: text } ]
+              - { field: minutesBlock, control: number }
+          - kind: form
+            title: "Tham số vận hành"
+            nodes:
+              - [ { field: maxRoomsPerReservation, control: number }, { field: batchChunkSize, control: number } ]
+              - [ { field: gateCheckTimeoutSeconds, control: number }, { field: guestImportFileRetentionHours, control: number } ]
+              - [ { field: overbookingLimit, control: number }, { field: cleaningBufferMinutes, control: number } ]
+              - [ { field: resetHousekeepingOnDayClose, control: toggle }, { field: compensationRequiresComplaint, control: toggle } ]
+              - [ { field: reopenDayWithinHours, control: number }, { field: gateRunTimeoutSeconds, control: number } ]
+              - [ { field: dataScanMaxDays, control: number }, { field: checkInUndoWithinMinutes, control: number } ]
+              - { field: bookingTerms, control: textarea, rows: 4 }
+          - kind: detail
+            title: "Kết nối kênh bán"
+            nodes:
+              - { field: channelSyncEnabled }
+              - { field: channelSyncChangedAt }
+          - kind: form
+            title: "Thuế và phí dịch vụ mặc định"
+            nodes:
+              - [ { field: defaultServiceCharge, control: select-api, apiUrl: api/main/Hotel/GetDefaultRateOptions }, { field: defaultTaxRate, control: select-api, apiUrl: api/main/Hotel/GetDefaultRateOptions } ]
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
+# M4 Cảnh báo trước khi lưu (confirm, dialog-md, «Vẫn lưu» / «Quay lại sửa»): gộp MỌI cảnh báo mềm của lần lưu, mỗi cảnh báo một dòng — «Mã số thuế không đủ 10 hoặc 13 chữ số, hãy kiểm tra lại», «Email không đúng dạng»,
+#    «Số điện thoại không đúng dạng», «Ngày hệ thống bắt đầu [N] lùi [x] ngày so với hôm nay» (câu do AI đặt, SRS chỉ đòi «nêu số ngày lệch»), và khi đổi Code của khách sạn đã có thêm dòng R-02-01-5 (UI-02-01-9).
+#    Mở khi CreateHotel / Edit trả «chưa xác nhận cảnh báo» (Status = false, Field = ConfirmWarnings, Message = danh sách); «Vẫn lưu» gọi lại với ConfirmWarnings = true; «Quay lại sửa» giữ hộp. Một hộp dùng cho cả M2 (CreateHotel) lẫn M3 (Edit).
+# M5 Cảnh báo Ngừng sử dụng (confirm, dialog-md, «Ngừng sử dụng» / «Huỷ»): tiêu đề «Ngừng sử dụng khách sạn?», nêu hậu quả (khách sạn bị ẩn khỏi danh sách chọn khách sạn của các chức năng riêng theo khách sạn; báo cáo vẫn xem được)
+#    + bảng «bảng — số bản ghi tham chiếu» từ CountReferences. Luồng = recipe B24 (đếm TRƯỚC, FAIL-CLOSED): Lưu ở M3 với Status bật → tắt ⇒ nếu ChannelSyncEnabled = true KHÔNG mở M5 mà báo lỗi «Hãy tắt kết nối kênh bán trước khi ngừng sử dụng
+#    khách sạn» ở công tắc Trạng thái và đặt công tắc về Bật; ngược lại CountReferences; > 0 ⇒ M5, «Ngừng sử dụng» ⇒ Edit với ConfirmDeactivate = true; = 0 ⇒ Edit thẳng (R-02-01-37, 38, 53).
+# M6 Lý do kết nối kênh bán (confirm, dialog-md — confirmWithNote của khung): gạt công tắc ở tab 1 ⇒ phần `facts` (khách sạn, giá trị hiện tại → giá trị mới), câu hậu quả đứng đầu theo hướng bật / tắt (R-02-01-41), ô lý do bắt buộc ≤ 500 ký tự,
+#    nút chính «Xác nhận» khoá khi lý do trống / đang xử lý; đóng hộp thì công tắc về giá trị cũ. Nhãn ô «Ghi chú (bắt buộc)» và nút phụ «Hủy» do khung viết cứng (khác chữ «Lý do» / «Đóng» của SRS — UI-02-01-10).
+# `trigger`: khung có row | page | bulk. M4 / M5 / M6 mở từ hộp của MỘT khách sạn ⇒ `row` [AI-PROPOSED] (cùng #1…#6). `command` của M6 = HotelChannelSyncCommand (api.yaml commandVariants).
+extraScreens:
+  - name: HotelWarningConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: EditHotelCommand
+    endpoint: { save: Edit }
+    stub: true
+  - name: HotelDeactivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: EditHotelCommand
+    endpoint: { get: CountReferences, save: Edit }
+    stub: true
+  - name: HotelChannelSyncConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: HotelChannelSyncCommand
+    endpoint: { save: ChannelSync }
+    stub: true
+
+supportActions: []

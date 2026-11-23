@@ -4,7 +4,7 @@ name: Nhập kho
 module: Inventory
 module_no: 12
 actor: QUAN_LY_KHO — Quản lý kho
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.8 §3, doc/modules/MOD-12_kho-toi-thieu/04_F03_nhap-kho.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F03.md, doc/modules/MOD-12_kho-toi-thieu/08_diem-mo.md, A-09, A-10, A-40, A-41, A-55, A-59, A-67, A-72, Q-62, Q-66, Q-67, OQ-M12-007, BR-M12-001, BR-M12-005, BR-M12-006, BR-M12-011, BR-M12-012, BR-M12-013, BR-M12-014, BR-M12-016, BR-M12-025, BR-M12-026, BR-M12-027, BR-M12-028, BR-M12-029, BR-M12-080, BR-M12-083, DC-08, INV-09, INV-20, GAP-18, TX-13, EV-13]
 tables:
@@ -16,7 +16,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EStockMovementType, EProcessLogAction]
-open: [Q-67, OQ-M12-007]
+open: []
 ---
 
 # F-12-03 — Nhập kho
@@ -124,7 +124,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Sự kiện EV-13 (tồn nhỏ hơn 0 sau dòng ghi) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS nên không khai ở `tables:`. Bảng thông báo và nhật ký gửi của MOD-14, nơi bên nhận EV-13 ghi cảnh báo tồn âm (F-14-06), đã có ở `sql-table/` (A-74) nhưng không khai ở `tables:` vì chức năng này không đọc và không ghi các bảng đó.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`form-dialog`, `dialog-md` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`); ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Quy tắc của SRS (`04_F03_nhap-kho`) cùng AC-M12-001…009, 134, 144. **SRS chỉ mô tả bằng chữ (hộp thoại, các ô, biểu tượng hợp lệ), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Chức năng không có màn danh sách riêng: hộp mở từ F-12-01 và F-12-02.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp, nút và thông báo lấy từ khung FE (`form-dialog`, `dialog-md` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`); ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Quy tắc của SRS (`04_F03_nhap-kho`) cùng AC-M12-001…009, 134, 144. **SRS chỉ mô tả bằng chữ (hộp thoại, các ô, biểu tượng hợp lệ), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Chức năng không có màn danh sách riêng: hộp mở từ F-12-01 và F-12-02.
 
 **Màn và luồng.** M1 Hộp Nhập kho (`form-dialog`, `dialog-md`), mở từ nút `Nhập kho` trên dòng sản phẩm của F-12-01 (sản phẩm điền sẵn; kho điền sẵn là kho của dòng khi đang xem theo từng kho) hoặc nút `Nhập kho` ở đầu F-12-02. Lưu thành công → đóng hộp, toast, nạp lại danh sách nơi mở (mặc định SRS, OQ-M12-007). Không có màn sửa, xoá, không có hộp xác nhận (UI-12-03-4); dòng đã ghi chỉ xem được ở F-12-02.
 
@@ -169,9 +169,9 @@ Lỗi chặn từ máy chủ (`ERR-DAY`, `ERR-BUSY`, `ERR-INPUT`, lỗi ghi) hi�
 | UI-12-03-8 | Không có `Xuất Excel`, `Nhập Excel`, `Lịch sử` (không phải danh mục; SRS không xuất file, mỗi lần lưu một dòng; điểm chung C3) | Nhập Excel nhiều dòng một lúc: ngoài SRS, cần phiếu nhập nhiều dòng và hợp đồng đổi (00_index "Không làm") |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất của AI ở mục Giao diện, chờ dev duyệt trước khi `/gen-module` chạy MOD-12; duyệt xong đổi nhãn thành `[dev duyệt YYYY-MM-DD]` và bỏ `Q-67` khỏi `open:`.
+- Giao diện: đề xuất của AI ở mục Giao diện, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M12-007 (SRS, mở): giá trị mặc định của giao diện — ở chức năng này là hộp Nhập kho đóng hay giữ mở sau khi lưu thành công. Đang dùng mặc định của SRS: đóng hộp và nạp lại danh sách (R-12-03-24, UI-12-03-2).
 - `ERR-STATE` không xảy ra ở Nhập kho (lệnh không mang `ExpectedStock` hay `ExpectedStatus`): bảng `CommandRequest` chỉ lưu `OK` ở lệnh này; `ERR-DUP` không phải mã lưu mà là cách hợp đồng gọi việc trả kết quả cũ khi gửi lại cùng `RequestId`.
-- `StockMovement.CreatedUser` ở DDL là `NOT NULL`, 0 = Hệ thống (A-59, Q-66 điểm 6), trong khi SRS cho NULL ở dòng tự sinh thiếu người thực hiện (BR-M12-079). Không ảnh hưởng chức năng này: dòng Nhập kho luôn có người bấm Lưu. Điểm này đã gom ở Q-66, chờ dev duyệt.
+- `StockMovement.CreatedUser` ở DDL là `NOT NULL`, 0 = Hệ thống (A-59, A-81 điểm 6), trong khi SRS cho NULL ở dòng tự sinh thiếu người thực hiện (BR-M12-079). Không ảnh hưởng chức năng này: dòng Nhập kho luôn có người bấm Lưu. Điểm này đã gom ở A-81, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - `StockMovement` không có CHECK ràng buộc ngày hệ thống hay kho đang Sử dụng (cần bảng khác): hai luật đó do máy chủ kiểm (R-12-03-4, R-12-03-7); `CK_StockMovement_Date` chỉ bảo đảm ngày thuần.
 - Phát EV-13 qua outbox của lõi [chờ A-55]; việc gộp cảnh báo tồn âm trong một ngày hệ thống là của MOD-14 (F-14-06, R-14-06-7); bảng thông báo đã có ở `sql-table/` (A-74).

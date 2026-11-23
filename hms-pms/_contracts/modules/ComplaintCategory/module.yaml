@@ -1,0 +1,120 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — ComplaintCategory module                     (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## ComplaintCategory (root, IAggregateRoot)           — single-entity, KHÔNG con
+## (đọc) Complaint@Main — lookup, external, chỉ ĐẾM Complaint.ComplaintCategoryId (R-01-06-10, DC-12)
+##
+## Atomic API scopes:
+##   Create        → INSERT ComplaintCategory (+ nhật ký từng trường, A-67)
+##   Edit          → UPDATE ComplaintCategory (+ nhật ký MỘT dòng mỗi trường đổi)
+##   Delete        → REJECT khi còn Complaint tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-01-06-9, R-01-06-10)
+##   BatchDelete   → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), dòng khác vẫn xoá (R-01-06-19)
+##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng (R-01-06-20)
+##   Import        → INSERT từng dòng hợp lệ của tệp Excel qua Create (R-01-06-17)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — ComplaintCategory (Loại khiếu nại)
+## Nguồn: PRD.md v1 · F-01-06-loai-khieu-nai (R-01-06-1…20, BR-M01-xxx) · _plan/prompts/05-ComplaintCategory.md · MODULES.md §9.5
+## Tạo bởi: analyst (generate-spec-from-sql)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `ComplaintCategory` ⇒ KHÔNG khai `rootEntity` (R9: khai khi trùng name là thừa).
+
+module:
+  name: ComplaintCategory                # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền ComplaintCategory/Index|Edit|Delete|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — danh mục dùng chung, KHÔNG HotelId (BR-M01-015, A-10)
+  dbSchema: dbo
+  dbTable: ComplaintCategory
+  description: "Danh mục dùng chung loại khiếu nại, dùng khi ghi khiếu nại ở MOD-13 (Khiếu nại và đền bù); không có HotelId (R-01-06-14); KHÔNG có dữ liệu khởi tạo — chưa có loại Sử dụng nào thì MOD-13 chưa ghi được khiếu nại (R-01-06-11, BR-M01-041). Xoá chặn khi còn Complaint tham chiếu (R-01-06-9, R-01-06-10); có Xuất / Nhập Excel và thao tác hàng loạt (R-01-06-16…20)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count)
+# + đếm tham chiếu (CountReferences một dòng, CountReferencesBatch nhiều dòng cho M6).
+# Cùng khuôn BookingStatus (#3): CÓ export / import / batch (dev chốt 2026-11-21 — F-01-06 R-01-06-16…20); KHÁC: KHÔNG có dữ liệu khởi tạo.
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Complaint: bảng của MOD-13, CHỈ ĐỌC để đếm Complaint.ComplaintCategoryId (R-01-06-10; cột int NOT NULL — không có hàng NULL). Model + repository CHƯA có ⇒ /developer TỰ TẠO từ
+# _architecture/sql-table/Complaint.sql (rules.md B1–B2; PRD §3 "Bảng dùng chung"); KHÔNG controller / dịch vụ / DTO; không sửa DDL.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: Complaint
+    modulePrefix: App
+    moduleName: Main
+    repo: IComplaintRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất vĩnh viễn, không phân biệt hoa thường, kể cả bản ghi Ngừng sử dụng (R-01-06-3, R-01-06-4; BR-M01-002/004/005)
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã loại khiếu nại"
+    - field: Name
+      label: "Tên loại khiếu nại"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# Ô chọn loại khiếu nại ở MOD-13 (Complaint) nạp qua categoryData (05-ComplaintCategory.md "Cần kiểm"; R-01-06-7).
+categoryData:
+  enums: []
+  sqlCache:
+    - key: ComplaintCategories
+      entity: ComplaintCategory
+      dto: MinComplaintCategoryDTO
+      estimatedRows: 20                 # [AI-PROPOSED] danh mục nhỏ, không dữ liệu khởi tạo — nguồn không nêu số dòng
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    ComplaintCategory là root DUY NHẤT (sở hữu). Complaint chỉ là bảng chi-doc để đếm tham chiếu (DC-12); danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, MODULES.md; mặc định
+    `sql-table/_config.json` theo A-81, làm khi sinh mã — hiện tệp đó chưa có mục cho ComplaintCategory) — tạm: hàm đếm của dịch vụ biết đúng một tham chiếu Complaint.ComplaintCategoryId [NEEDS CONFIRMATION: QP-5].
+    `Status` ở đây là cờ phân loại Sử dụng / Ngừng sử dụng, KHÔNG phải trạng thái xử lý khiếu nại (Complaint.Status = EComplaintStatus thuộc MOD-13) — không có máy trạng thái.
+  naming: |
+    Tên module / controller / thư mục spec / entity = ComplaintCategory. Controller ComplaintCategoryController (route api/main/ComplaintCategory);
+    IComplaintCategoryService / ComplaintCategoryService / IComplaintCategoryRepository / ComplaintCategoryDTO / MinComplaintCategoryDTO / ComplaintCategorySearchPagedCommand / ComplaintCategoryCountCommand /
+    CreateComplaintCategoryCommand / EditComplaintCategoryCommand / ComplaintCategoryReferenceCountDTO / ComplaintCategoryBatchReferenceCountDTO / ComplaintCategoryImportService.
+  referenceCount: |
+    CountReferences/{id} trả [{ bảng, số lượng }] cho bảng có số đếm > 0 (Complaint) — FE cộng ra tổng N; đếm ComplaintCategoryId trên TOÀN hệ thống (danh mục dùng chung — KHÔNG lọc HotelId; BR-M01-015) [AI-PROPOSED].
+    Complaint.ComplaintCategoryId là int NOT NULL — không có hàng NULL cần loại. Delete tự đếm lại ở máy chủ và chặn khi > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-01-06-9).
+    Complaint không bao giờ bị xoá dòng (Complaint.sql, BR-M13-006) ⇒ loại khiếu nại đã được dùng chỉ còn cách Ngừng sử dụng [AI-PROPOSED — quan sát từ tệp bảng MOD-13].
+    Edit KHÔNG đòi cờ xác nhận khi đổi Status true→false: bước cảnh báo M4 (R-01-06-8) là của giao diện [AI-PROPOSED; NEEDS CONFIRMATION: có ép xác nhận ở máy chủ không — mặc định KHÔNG].
+    KHÔNG có luật xác nhận đổi tên: không có trường lệnh phụ, không commandOnly.
+  referenceCountBatch: |
+    CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count }] cho các dòng ĐANG Sử dụng có số đếm > 0 — nuôi hộp M6 (R-01-06-20); MỘT truy vấn gom cho cả lô [AI-PROPOSED:
+    prep-prompt nêu hành vi chứ không nêu hàm]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6.
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom đếm Complaint MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không còn ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá) — R-01-06-19.
+    BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId — R-01-06-20.
+    Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). Sau lô: làm mới cache danh mục (R51 / R53.I).
+    Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; nguồn (R-01-06-18) đòi từng dòng như thao tác đơn ⇒ DEVIATION D2 / GAP G5 ở báo cáo bàn giao [NEEDS CONFIRMATION].
+  import: |
+    Nhập Excel qua khung lõi CatalogImportBase<CreateComplaintCategoryCommand> (Application/Import/ComplaintCategoryImportService.cs, đăng ký keyed "ComplaintCategory" = tên controller; quyền Edit — R-01-06-17).
+    Ba cột Mã · Tên · Trạng thái (Trạng thái trống ⇒ giá trị mặc định "1" = Sử dụng). BuildImportSpec(dryRun) gọi WithDuplicateCheck cho Code và Name (R85 / RD-76) — kiểm trùng CSDL VÀ giữa các dòng trong tệp.
+    Chỉ THÊM mới, mỗi dòng qua Create (cùng guard với hộp Thêm; nhật ký + CreatedDate / CreatedUser như thêm tay). Trần số dòng = mặc định khung (2000). Nhật ký từng trường vì đi qua Create đơn.
+  export: |
+    Xuất qua Export (quyền Export, ExportRequest<ComplaintCategorySearchPagedCommand>): chế độ bộ lọc (TOÀN BỘ khớp bộ lọc + thứ tự đang sắp) và chế độ SelectedIds ("Xuất đã chọn"); cột Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa
+    (R-01-06-16) — cấu hình ở model.yaml root.backend.export. Không có cột tra cứu ⇒ không cần IExportRowsEnricher (R47.K không áp).
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-01-06-15, BR-M01-040) — khai ở model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize,
+    BE đọc `default` + `max` → NormalizePageSize. Mặc định sort Id giảm dần.
+  categoryData: |
+    MinComplaintCategoryDTO mang Id, Code, Name, Status [AI-PROPOSED] — bộ nhớ đệm giữ MỌI bản ghi (kể cả Ngừng sử dụng) để dữ liệu lịch sử vẫn tra được tên (R-01-06-7);
+    MOD-13 tự ẩn bản ghi Status = false khỏi ô chọn GHI MỚI khiếu nại. Thứ tự Name tăng dần theo bảng so sánh tiếng Việt (R-01-06-15): khung chưa có transform cho sqlCache.
+    Mỗi Create/Edit/Delete/Import/Batch* làm mới cache danh mục sau khi lưu (R51; lô: ECacheAction.Reload).
+  vw10: |
+    VW-10 (danh sách chọn cho module khác, R-01-06-15): chỉ có categoryData là đường công bố trong khung; interface DI VW-10 (A-08)
+    ngoài 4 tệp spec [NEEDS CONFIRMATION: VW-10 là interface DI riêng hay chỉ categoryData].
+  seed: |
+    KHÔNG có dữ liệu khởi tạo (R-01-06-11, BR-M01-041): không script nạp, không dòng SeedLedger. Chưa có loại Sử dụng nào ⇒ MOD-13 chưa ghi được khiếu nại; quản trị viên thêm bằng màn này (hoặc Nhập Excel).
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-01-06-13, A-67).

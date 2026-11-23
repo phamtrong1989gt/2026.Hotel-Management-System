@@ -4,7 +4,7 @@ name: Đồng ý nhận thông báo
 module: CustomerPartner
 module_no: 3
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4 §2.10, doc/modules/MOD-03_khach-hang-doi-tac/04_F04_dong-y-nhan-thong-bao.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, A-09, A-10, A-18, A-46, A-56, A-59, A-60, A-67, A-68, Q-60, DC-08, VW-09, CMD-09, TX-25, GAP-12, EP-03, INV-19, INV-37, D75, D89, OQ-M03-024, OQ-M03-046]
 tables:
@@ -12,7 +12,7 @@ tables:
   - sql-table/Customer.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [ENotificationChannel, EConsentSource]
-open: [OQ-M03-024, OQ-M03-046, Q-61]
+open: []
 ---
 
 # F-03-04 — Đồng ý nhận thông báo
@@ -101,7 +101,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Ẩn danh hoá (F-03-05) và gộp khách (F-03-07) xoá dòng đồng ý; hai chức năng đó khai bảng và cột của chúng ở tệp riêng. Chức năng KHÔNG phát sự kiện.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`); ô và nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F04_dong-y-nhan-thong-bao`). **SRS chỉ mô tả bằng chữ (hộp thoại hai kênh, công tắc, người đổi và thời điểm đổi), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Chức năng không có danh sách, thêm, xoá riêng nên không có màn `list`; không có màn xem riêng (D11: hộp là cả thao tác xem và sửa, danh sách khách nằm ở F-03-03).
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`); ô và nút lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F04_dong-y-nhan-thong-bao`). **SRS chỉ mô tả bằng chữ (hộp thoại hai kênh, công tắc, người đổi và thời điểm đổi), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Chức năng không có danh sách, thêm, xoá riêng nên không có màn `list`; không có màn xem riêng (D11: hộp là cả thao tác xem và sửa, danh sách khách nằm ở F-03-03).
 
 **Màn và luồng.** M1 Hộp Đồng ý nhận thông báo (`form-dialog`, `dialog-md`), mở bằng nút "Đồng ý nhận thông báo" trên dòng khách của danh sách khách hoặc trong hộp sửa khách của F-03-03 (hộp mở chồng, KHÔNG đóng hộp sửa khách). Lưu thành công → đóng M1, toast "Đã lưu đồng ý nhận thông báo". Không có hộp xác nhận. CMD-09 không có màn.
 
@@ -129,7 +129,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | UI-03-04-7 | Footer chỉ `Lưu` và `Đóng` (ẩn "Lưu và thêm mới", "Xoá" của `g-dialog-footer`); lưu xong đóng hộp và danh sách khách nạp lại hai cột đồng ý | Giữ hộp mở sau khi lưu: không hợp (mỗi khách một lần) |
 
 ## Còn mở
-- Giao diện (Q-61): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-03-04-1…7.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-03-04-1…7.
 - OQ-M03-024 (SRS, chờ pháp chế PC-5, GAP-12): khách mới mặc định chưa đồng ý; thông báo giao dịch được miễn kiểm đồng ý; mẫu thông báo nhắc và tiếp thị nên có liên kết hoặc hướng dẫn từ chối (việc của MOD-14); một ô tick cho hai kênh ở form thêm khách và hộp Check-in có đủ cụ thể theo mục đích không (pháp chế bảo tách thì tách thành hai ô, chỉ đổi giao diện vì CMD-09 đã nhận một kênh mỗi lệnh). Đang dùng mặc định theo D89.
 - OQ-M03-046 (SRS, chờ pháp chế): đường nhận yêu cầu từ chối từ liên kết trong tin (MOD-14 giai đoạn sau) và sức chứng minh của `ConsentSource` khi bị hỏi (lễ tân ghi theo lời khách có đủ làm bằng chứng không); đang chỉ lưu nguồn đồng ý.
 - SRS lệch nhỏ: AC-M03-172 viết lệnh CMD-09 gửi lại cùng `RequestId` trả `ERR-DUP`, còn hợp đồng DC-08 / INV-19 nói trả kết quả cũ (`ERR-DUP` ở hợp đồng chỉ nghĩa tiền phòng đã ghi); đang theo DC-08 (R-03-04-20) [AI đề xuất].

@@ -4,7 +4,7 @@ name: Phòng
 module: HotelConfig
 module_no: 2
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F05_phong.md, doc/modules/MOD-02_cau-hinh-khach-san/01_quy-tac-chung.md, A-10, A-55, A-59, A-60, A-61, A-63, A-65, DC-08, DC-12, DC-13, DC-14]
 tables:
@@ -28,7 +28,7 @@ tables:
   - sql-table/Transaction.sql | chi-doc
   - sql-table/Complaint.sql | chi-doc
 enums: [EZoneType, EHousekeepingStatus, ERoomBlockType, EBatchStatus, EBatchItemResult, EProcessLogAction]
-open: [OQ-M02-046]
+open: []
 ---
 
 # F-02-05 — Phòng
@@ -88,6 +88,8 @@ Là danh mục cấu hình, nằm ở bảng "chức năng không đổi trạng
 6. Kết thúc: bảng kết quả từng phòng. Thử lại chỉ chạy các dòng Lỗi trong cùng `BatchOperation`. Ngày hệ thống lệch `ExpectedDate` giữa chừng thì lô Dừng do `ERR-DAY` và tiếp tục sau khi người dùng xác nhận ngày mới. Mỗi lần lô sang trạng thái cuối phát một EV-26.
 
 ## Quy tắc nghiệp vụ
+> **Giai đoạn bộ sinh #11 (dev chốt 2026-11-22 — `_session/decisions.md` A-90):** bộ sinh KHÔNG làm R-02-05-31…37, 41, 42 (khung lô DC-13 · `BatchOperation` · `ERR-DAY` · EV-26 · `ERR-BUSY`) và R-02-05-40 (khoá hàng loạt → module #12 RoomBlock); bốn thao tác hàng loạt rút còn BA (đổi loại · gán ghi chú · ngừng sử dụng) chạy bằng hàng loạt chuẩn của lõi; GATE-08 qua `IRoomChangeGate` (chưa có bên đăng ký ⇒ cho qua); «Nhập từ file» dùng hộp Nhập Excel chuẩn (xlsx) thay CSV. Quy tắc dưới đây GIỮ NGUYÊN làm nguồn chân lý cho giai đoạn đầy đủ.
+
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-02-05-1 | Mọi thao tác chỉ xử lý khách sạn đang mở: máy chủ đối chiếu `HotelId` của lệnh với bản ghi và từ chối khi sai (kể cả gọi thẳng API); `HotelId` không đổi sau khi tạo. | BR-M02-001, BR-M02-002, A-10 |
@@ -254,4 +256,4 @@ Bảng của module khác đã có ở `sql-table/` và được khai ở `table
 - Mã hành động của nút Thử lại và Tiếp tục (sau `ERR-DAY`) của lô: SM-09 yêu cầu module chủ khai mã riêng kế thừa quyền của thao tác (ví dụ MOD-05 khai `M05-F03-RESUME_BULK`), nhưng bảng Hành động của `04_F05` không có hai mã này. Ghi nhận để SRS bổ sung; trong lúc chờ, hai nút dùng quyền của chính thao tác hàng loạt [AI đề xuất].
 - `BatchOperation` được tạo lúc người dùng xác nhận (LF-M02-07 bước 4, BR-M02-103) hay đã có dòng ở trạng thái Chờ xác nhận từ lúc xem trước (SM-09 và `EBatchStatus` 0): đang theo cách thứ nhất [AI đề xuất]; GĐ 6 chốt.
 - Khoá phòng hàng loạt do Quản trị viên chạy (BR-M02-103) trong khi key K78 ở tệp luồng có tác nhân Quản lý; chưa lệch hành vi vì luồng phẳng (D12), nhưng khi bật phân quyền cần quyết ai được `M02-F05-BULK_BLOCK`.
-- Đã sửa theo soát chéo 2026-11-21 (Q-73, mặc định ◐ của AI): DC-12 đếm thêm `ReservationRoomPrice.RoomId`, `RoomMoveHistory.FromRoomId` và `ToRoomId`, `StayDeclaration.RoomId` (R-02-05-14) và các bảng đó khai ở `tables:` là chỉ đọc; khoá hàng loạt ghi nhật ký quy trình `CreateRoomBlock` cho mỗi `RoomBlock` (R-02-05-40, R-02-05-44); R-02-05-38 nêu rõ hai câu của SRS (Bỏ qua "Đã gắn ghi chú này" và từ chối "Phòng đã có ghi chú này"); nhãn bộ lọc "Ngừng sử dụng".
+- Đã sửa theo soát chéo 2026-11-21 (A-81, mặc định ◐ của AI): DC-12 đếm thêm `ReservationRoomPrice.RoomId`, `RoomMoveHistory.FromRoomId` và `ToRoomId`, `StayDeclaration.RoomId` (R-02-05-14) và các bảng đó khai ở `tables:` là chỉ đọc; khoá hàng loạt ghi nhật ký quy trình `CreateRoomBlock` cho mỗi `RoomBlock` (R-02-05-40, R-02-05-44); R-02-05-38 nêu rõ hai câu của SRS (Bỏ qua "Đã gắn ghi chú này" và từ chối "Phòng đã có ghi chú này"); nhãn bộ lọc "Ngừng sử dụng".

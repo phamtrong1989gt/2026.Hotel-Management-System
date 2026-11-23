@@ -1,0 +1,90 @@
+# SCREEN SPEC — PartnerGroup (Nhóm đối tác) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 (đã [dev duyệt 2026-11-21] — mục Giao diện F-03-01, M1–M3; hộp Nhập / xoá hàng loạt + ô lọc Khách sạn CHỈ-ĐỌC thêm theo DEV CHỐT 2026-11-23, A-93) · prep-prompt.md "── MÀN HÌNH ──" (G1–G4).
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (screens) + 1 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B24 `createCountConfirm.deleteGate`; KHÔNG business logic).
+# Hộp Nhập Excel (G4) và hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (GImportDialog · bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi nút / mục menu của G1 qua `uses`.
+# MÀN RIÊNG trong menu (route FE `partner-group`). Mọi màn ĐƠN GIẢN (M2 bốn ô) ⇒ KHÔNG nợ UI/UX, KHÔNG ui-debt.md, KHÔNG CSS riêng.
+
+module: PartnerGroup
+
+screenCount: 2
+
+uxBrief: "Danh mục nhóm đối tác (Khách lẻ, Đại lý, OTA…) của khách sạn đang làm việc, rất ít dòng; quản trị viên tạo vài nhóm khi dựng khách sạn rồi hiếm khi sửa. Xem được nhóm của khách sạn khác ở chế độ chỉ đọc để đối chiếu. Xoá luôn kiểm tra trước xem đối tác, đơn, bảng giá có đang dùng không; ngừng sử dụng thì không cần kiểm."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── G1: Danh sách nhóm đối tác ────────────────────────────────────────────
+  # Cột: ô chọn dòng (colSelect — ĐẦU TIÊN, do bulkActions không rỗng) · STT · Khách sạn · Mã · Tên · Nhóm OTA · Trạng thái · Ngày tạo · Ngày sửa.
+  # Tìm ở TIÊU ĐỀ CỘT — KHÔNG ô tìm nhanh riêng (luật L4). Sắp mặc định Id giảm dần (BE; R-03-01-20). Phân trang 50 dòng, tối đa 100 (model.yaml listStandard.pageSize).
+  # Ô lọc KHÁCH SẠN (R-03-01-2; A-93 mục 1): khung KHÔNG có ô lọc ngoài cột (L4) ⇒ nearest in-framework = cột «Khách sạn» với ô lọc `select-api` (chọn MỘT, nguồn SearchHotels — mọi khách sạn Sử dụng), để trống = khách sạn đang mở (máy chủ suy ra từ vai trò)
+  #   (GAP G1; prep-prompt G1 không liệt kê cột này — DEVIATION D6). Chọn khách sạn KHÁC khách sạn đang mở ⇒ CHẾ ĐỘ CHỈ ĐỌC (FE dựng tay — khung không có khoá): dải g-note «Đang xem khách sạn <tên> (chỉ đọc)» + khoá Thêm mới · Sửa · hàng loạt · Nhập Excel;
+  #   Xuất Excel theo bộ lọc vẫn dùng được; đổi về khách sạn đang mở ⇒ mở lại nút ghi.
+  # Nút trang: Thêm mới (từ form-dialog) · Xuất Excel (Export) · Nhập Excel (ImportTemplate + Import → hộp lõi G4) · Lịch sử (nút lõi, không khai). Nút dòng: Sửa (bấm đúp cũng mở).
+  # Menu "Hành động (N)" + "✕ Bỏ chọn" (chỉ trang hiện tại): Xuất đã chọn (Export) · Đặt Sử dụng (BatchActivate) · Đặt Ngừng sử dụng (BatchDeactivate — KHÔNG cảnh báo đếm, R-03-01-12; xác nhận thường)
+  #   · Xoá hàng loạt (BatchDelete — đếm trước bằng CountReferencesBatch qua createGuardedBulkConfirm; mục phá huỷ đặt CUỐI). bulkActions: export · custom (hai nút bật / tắt Status — bulkBtn) · delete.
+  # Cột Nhóm OTA: cờ bool THẬT ⇒ cell boolIcon (✓ / ✗) cùng khuôn GuestClass; F-03-01 M1 viết «pill xám OTA khi true» ⇒ điểm mở [NEEDS CONFIRMATION: icon hay pill chữ] (DEVIATION D7).
+  # Cột Trạng thái: cell bool chuẩn của khung (icon ✓ / ✗, preset active) như Zone / GuestClass; F-03-01 M1 viết «pill có viền» — điểm mở CHUNG (D7).
+  # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Nhóm OTA là cờ phân loại, không phải trạng thái.
+  # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá MỘT bản ghi = nút Xoá ở footer hộp Sửa G2).
+  # Rỗng chưa có dữ liệu: "Chưa có nhóm đối tác" + nút "Thêm nhóm đối tác" (nội dung FE — PRD 9.10).
+  - name: PartnerGroupList
+    type: list
+    ui: { goal: "Xem, tìm, nhập / xuất Excel và thao tác nhiều dòng nhóm đối tác của khách sạn đang làm việc; xem (chỉ đọc) nhóm của khách sạn khác.", emphasis: [code, name] }
+    filterRow: true
+    uses: [SearchPaged, Count, SearchHotels, Export, ImportTemplate, Import, CountReferencesBatch, BatchDelete, BatchActivate, BatchDeactivate]
+    columns:
+      - { field: hotelName, cell: text, find: select-api, apiUrl: api/main/PartnerGroup/SearchHotels, filterParam: hotelId, width: 200 }
+      - { field: code, cell: name, sticky: true, find: text }
+      - { field: name, cell: text, find: text }
+      - { field: isOta, cell: boolIcon, find: bool, width: 130 }
+      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [hotelId, code, name, isOta, status]
+    rowActions: [edit]
+    bulkActions: [export, custom, delete]
+    statusChips: { field: status }
+
+  # ─── G2: Hộp thoại thêm / sửa (dialog-md, dùng chung thêm + sửa) ──────────
+  # Ô: Mã* · Tên* · Nhóm OTA (ô tick, mặc định không tick; chú thích dưới ô «Chỉ ảnh hưởng hoá đơn lập sau, không đổi đơn và giá đã có» — FE dựng tay) · Trạng thái (công tắc, bật sẵn). Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa).
+  # 4 ô (< 5) ⇒ gate C30 KHÔNG buộc chia nhóm: MỘT khối kind:form không tiêu đề (đơn giản ⇒ KHÔNG nợ UI/UX).
+  # KHÔNG ô Ghi chú (R-03-01-22). KHÔNG hộp xác nhận khi đổi cờ OTA / tắt Trạng thái (R-03-01-12, R-03-01-16).
+  - name: PartnerGroupForm
+    type: form-dialog
+    ui: { goal: "Thêm nhóm đối tác mới hoặc sửa nhóm đang chọn.", emphasis: [code, name] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: PartnerGroupDTO
+    command: PartnerGroupCommand
+    uses: [GetById, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: code, control: text }
+          - { field: name, control: text }
+          - { field: isOta, control: checkbox }
+          - { field: status, control: toggle }
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận bespoke (STUB) ──────────────────────────────
+# G3 Xác nhận xoá (confirm, dialog-sm): bấm Xoá trong G2 ⇒ gọi CountReferences TRƯỚC (createCountConfirm.deleteGate); tổng > 0 ⇒ báo "Không thể xoá vì đã có N bản ghi khác sử dụng", KHÔNG hiện hộp này;
+#    = 0 ⇒ hộp xác nhận "Xoá nhóm đối tác [Tên]?" (nêu "Nhóm chưa có đối tác, đơn hay bảng giá nào tham chiếu; xoá xong mã và tên dùng lại được"), đồng ý ⇒ Delete (R-03-01-13/14).
+# G4 Nhập Excel + hộp xoá hàng loạt / kết quả từng dòng: hộp của LÕI — không khai ở đây.
+# `trigger`: khung có row | page | bulk. G3 mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (cùng GAP của Zone / GuestClass).
+extraScreens:
+  - name: PartnerGroupDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: PartnerGroupCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+
+supportActions: []

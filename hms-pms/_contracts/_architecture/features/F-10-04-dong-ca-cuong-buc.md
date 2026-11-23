@@ -4,7 +4,7 @@ name: Đóng ca cưỡng bức
 module: ShiftCash
 module_no: 10
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.3 §3 K31, doc/modules/MOD-10_ca-lam-viec/04_F04_dong-ca-cuong-buc.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/06_tich-hop.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F04.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-55, A-56, A-59, A-60, A-63, A-67, Q-62, Q-66, Q-67, OQ-M10-036, BR-M10-039, BR-M10-040, BR-M10-041, BR-M10-042, BR-M10-043, DC-08, DC-14, TX-14, GATE-05, EV-14, XF-12, XF-13, SM-05, INV-18, GAP-28, CF-05, CF-20, CF-24, CF-45]
 tables:
@@ -16,7 +16,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EShiftStatus, EShiftCloseKind, EShiftCashMovementType, EShiftCashApprovalStatus, EProcessLogAction]
-open: [OQ-M10-036, Q-67]
+open: []
 ---
 
 # F-10-04 — Đóng ca cưỡng bức
@@ -130,7 +130,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Nhật ký thao tác và nhật ký đổi giá trị ghi vào `adm.Log` của lõi (A-67), không có bảng riêng. EV-14 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS. Không INSERT `ShiftCloseRequest`: đóng cưỡng bức không đi qua yêu cầu duyệt. Mọi bảng đã có tệp ở `sql-table/`; không có bảng nào còn thiếu tệp.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog` dựng tay theo hộp xác nhận có ô nhập, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md` mục "Thứ tự thân hộp xác nhận TỰ DỰNG"); cột, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F04`) cùng AC-M10-025…030, 087, 121. **SRS chỉ mô tả bằng chữ (bảng, hộp thoại, các nút), không có mockup** nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại có ô nhập tiền và hai bước nên KHÔNG dùng được `confirmWithNote` của lõi (một ô ghi chú, nhãn cứng "Ghi chú" và nút "Hủy"): dựng hộp riêng; **chưa kiểm template khung nào khớp hoàn toàn**. Không phải danh mục nên điểm chung C1–C5 (chip Sử dụng, Xuất Excel) không áp. Màn xem (D11): bảng Ca chưa đóng đã đủ cột SRS, hộp đóng đã hiện chủ ca, giờ mở, tiền đầu ca, nên không đề xuất màn xem riêng.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog` dựng tay theo hộp xác nhận có ô nhập, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md` mục "Thứ tự thân hộp xác nhận TỰ DỰNG"); cột, ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F04`) cùng AC-M10-025…030, 087, 121. **SRS chỉ mô tả bằng chữ (bảng, hộp thoại, các nút), không có mockup** nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại có ô nhập tiền và hai bước nên KHÔNG dùng được `confirmWithNote` của lõi (một ô ghi chú, nhãn cứng "Ghi chú" và nút "Hủy"): dựng hộp riêng; **chưa kiểm template khung nào khớp hoàn toàn**. Không phải danh mục nên điểm chung C1–C5 (chip Sử dụng, Xuất Excel) không áp. Màn xem (D11): bảng Ca chưa đóng đã đủ cột SRS, hộp đóng đã hiện chủ ca, giờ mở, tiền đầu ca, nên không đề xuất màn xem riêng.
 
 **Màn và luồng.** M1 Ca chưa đóng (`list`, chỉ đọc) → bấm `Đóng cưỡng bức` trên dòng (hoặc mở từ vướng `CA_CON_MO` kèm `ShiftId`) → M2 Hộp đóng cưỡng bức (hộp dựng tay trên khung `form-dialog`, `dialog-lg`, hai bước trong CÙNG một hộp) → `Xác nhận đóng cưỡng bức` → đóng hộp, toast và dải gợi ý quay lại Đóng ngày. Không có hộp xác nhận thứ hai (nút Xác nhận chính là xác nhận; `confirm.md` cấm hai lớp chồng nhau), không thêm, sửa hay xoá ca.
 
@@ -181,10 +181,10 @@ Nhật ký thao tác và nhật ký đổi giá trị ghi vào `adm.Log` của l
 | UI-10-04-10 | Mở từ vướng `CA_CON_MO` kèm `ShiftId` thì mở thẳng hộp M2 của ca đó (ít thao tác; ngoài chữ SRS, R-10-04-31) | Mở M1 và tô sáng dòng của ca, người dùng tự bấm `Đóng cưỡng bức` (đúng chữ SRS "mở chức năng") |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất ở mục Giao diện chờ dev duyệt, gồm mười điểm UI-10-04-1…10; mặc định đang dùng là cột "Đề xuất mặc định".
+- Giao diện: đề xuất ở mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười điểm UI-10-04-1…10; mặc định đang dùng là cột "Đề xuất mặc định".
 - **OQ-M10-036** (SRS còn mở) — đếm mù của đóng cưỡng bức chỉ bảo vệ trong hộp thoại: quản lý thấy `ExpectedCash` của ca chưa đóng ở Danh sách ca (F-10-05, luồng phẳng D12) nên có thể nhập số đếm trùng rồi đóng với chênh lệch 0. Mặc định đang dùng (SRS giữ): không ẩn số kỳ vọng với quản lý; quản lý là người thứ hai đáng tin, đóng cưỡng bức có lý do bắt buộc và nhật ký ghi từng lần Xem kèm số đã nhập; kiểm soát phát hiện còn lại là NA-13 (c2) với số đếm đầu của chủ ca (R-10-04-21, R-10-04-13). Vì còn câu này nên `trang_thai: de-xuat`.
 - Điểm SRS tự lệch nhẹ: luồng bước 7 nói ca đã `Closed` hoặc đã `PendingClose` thì `ERR-STATE`, còn BR-M10-039 và AC-M10-028 nói ca `PendingClose` bị CHẶN kèm thông điệp riêng. Đang dùng: ca `PendingClose` có sẵn lúc gọi bị chặn bằng thông điệp BR-M10-039 (không lưu theo `RequestId`); ca đổi trạng thái giữa lúc mở hộp và lúc lưu thì `ERR-STATE` (R-10-04-5, bảng lỗi). GĐ 6 chốt mã.
-- `CommandRequest.sql` chưa có hai cột phụ `ShiftId` và `CountedCash` của lệnh Đóng ca mà SRS nêu (BR-M10-014, BR-M10-093); với đóng cưỡng bức chỉ cần `ReasonCode` nên chưa chặn việc sinh mã, nhưng cần script migration khi làm F-10-02 (Q-66).
+- `CommandRequest.sql` chưa có hai cột phụ `ShiftId` và `CountedCash` của lệnh Đóng ca mà SRS nêu (BR-M10-014, BR-M10-093); với đóng cưỡng bức chỉ cần `ReasonCode` nên chưa chặn việc sinh mã, nhưng cần script migration khi làm F-10-02.
 - Điểm giao nhau cần các chức năng khác thống nhất: F-10-02 (Đóng ca của chủ ca, Xem chênh lệch của chủ ca ghi vào ca, CF-20), F-10-03 (ca `PendingClose` là lối ra khi chủ ca vắng, R-10-04-5), F-10-07 (vướng `CA_CON_MO` và `FixLink` mở chức năng này kèm `ShiftId`), F-10-08 (xác nhận hoặc từ chối khoản Chi chờ xác nhận mở đường cho đóng cưỡng bức), F-11-02 (Đóng ngày kiểm lại sau khi đóng).
 - `OQ-M10-022` (SRS còn mở, thuộc F-10-08): mã `M10-F08-CONFIRM` và `M10-F08-REJECT` kế thừa quyền duyệt hay `default: deny`; không đổi hành vi của chức năng này, ghi để dev biết khi cấp quyền cho vai trò đóng ngày (R-10-04-5).
 - Tên quyền `Shift/UnclosedIndex`, tên các mã lỗi kỹ thuật và câu chữ đánh dấu [AI đề xuất] chốt ở GĐ 6; cách nhật ký ghi lần Xem chênh lệch (không có giá trị riêng ở `EProcessLogAction` vì không phải key) là [AI đề xuất].

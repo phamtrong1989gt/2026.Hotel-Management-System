@@ -1,0 +1,139 @@
+# SCREEN SPEC — Room (Phòng) — format SLS 3.1.0
+# NGUỒN: F-02-05 (M1–M4) + prep-prompt «DEV CHỐT 2026-11-22» (A-90): MỘT màn phòng `features/main/room` (route `room`); hai khối con Phòng thông nhau (F-02-07 M5–M7) / Ghi chú nâng cao (F-02-08 M8–M10) NẰM TRONG hộp Sửa phòng, gọi service của controller RIÊNG
+# (RoomConnection / RoomAdvancedNote — spec riêng), KHÔNG route / menu riêng. M2 (lưới con trong form + ô Tầng phụ thuộc Khu vực) và M3 (nhiều bước) là màn PHỨC TẠP ⇒ thiết kế UI/UX HOÃN (nợ ui-debt.md): sinh bản cơ bản theo ux/kinds, KHÔNG CSS riêng.
+module: Room
+
+screenCount: 3
+
+uxBrief: "Danh mục phòng của khách sạn đang làm việc: quản trị viên dựng cả trăm phòng một lần (Tạo theo dải, Nhập Excel) rồi hiếm khi sửa; thêm lẻ cho phòng mới. Tìm theo mã, lọc khu vực · tầng · loại phòng · trạng thái; chọn nhiều dòng để đổi loại phòng, gán ghi chú hoặc ngừng sử dụng. Đổi loại / ngừng sử dụng có thể bị cổng đặt phòng chặn hoặc cảnh báo — hộp phải nêu rõ từng phòng. Hộp Sửa chứa thêm hai khối nhỏ: phòng thông nhau và ghi chú nâng cao."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách phòng — cột: Mã · Khu vực · Tầng · Loại phòng · Thứ tự · Buồng phòng (chỉ hiện) · Trạng thái (+ ngày tạo / sửa). Lọc ở tiêu đề cột (khoá <cột>_find — lessons #1): Khu vực / Tầng / Loại phòng chọn MỘT, Mã tìm, Trạng thái (chip).
+  # Nút trang: Thêm phòng · Tạo theo dải (M3) · Xuất Excel · Nhập Excel · Lịch sử. Hàng loạt: Đổi loại phòng · Gán ghi chú · Ngừng sử dụng (hộp B24 createGuardedBulkConfirm — lessons #5). KHÔNG xoá hàng loạt / bật lại hàng loạt (R-02-05-43).
+  - name: RoomList
+    type: list
+    ui: { goal: "Xem, tìm, nhập / xuất Excel và thao tác nhiều dòng phòng của khách sạn đang làm việc.", emphasis: [code, roomTypeName] }
+    filterRow: true
+    uses: [SearchPaged, Count, SearchZones, SearchFloors, SearchRoomTypes, SearchAdvancedNotes, CountReferencesBatch, CheckGate, PreviewRange, CreateRange, Export, ImportTemplate, Import, BatchChangeRoomType, BatchAssignNote, BatchDeactivate]
+    columns:
+      - { field: code, cell: name, sticky: true, find: text }
+      - { field: zoneName, cell: text, find: select-api, apiUrl: api/main/Room/SearchZones, filterParam: zoneId, width: 160 }
+      - { field: floorName, cell: text, find: select-api, apiUrl: api/main/Room/SearchFloors, filterParam: floorId, width: 140 }
+      - { field: roomTypeName, cell: text, find: select-api, apiUrl: api/main/Room/SearchRoomTypes, filterParam: roomTypeId, width: 160 }
+      - { field: order, cell: text, width: 100 }
+      - { field: housekeepingStatus, cell: category, key: housekeepingStatuses, width: 140 }
+      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+    filters: [zoneId, floorId, roomTypeId, code, status]
+    rowActions: [edit]
+    bulkActions: [export, custom]
+    statusChips: { field: status }
+
+  # ─── M2: Thêm / Sửa phòng (form-dialog dual) — Khu vực* (chỉ loại Hotel, đang Sử dụng) → Tầng* (nạp lại theo khu vực, XOÁ lựa chọn cũ khi đổi) · Loại phòng* · Mã* (khoá khi ReferenceCount > 0 — «Không thể đổi vì đã có N bản ghi khác sử dụng») ·
+  # Thứ tự* (điền sẵn = lớn nhất cùng tầng + 1, 0–9999) · Trạng thái. Ba ô buồng phòng CHỈ HIỆN (MOD-05 sở hữu). Khi SỬA: hai khối con (Phòng thông nhau — RoomConnection.GetByRoom / Create / Delete; Ghi chú nâng cao — RoomAdvancedNote.GetByRoom / Create / Delete,
+  # mỗi khối có hộp chọn nhỏ + xác nhận gỡ) và nút Xoá (hộp xác nhận đếm tham chiếu). Hai khối con là lưới nhỏ KHÔNG phân trang (GetByRoom) [AI-PROPOSED — UI hoãn]; nút Thêm / Gỡ của chúng hiện theo quyền của controller con (Edit / Delete của RoomConnection / RoomAdvancedNote), KHÔNG theo quyền Room.
+  - name: RoomForm
+    type: form-dialog
+    ui: { goal: "Thêm phòng mới hoặc sửa phòng đang chọn; khi sửa còn quản lý phòng thông nhau và ghi chú nâng cao của phòng.", emphasis: [code, roomTypeId] }
+    mode: dual
+    dialog: { size: lg, variant: primary }
+    dto: RoomDTO
+    command: RoomCommand
+    uses: [GetById, GetNextOrder, SearchZones, SearchFloors, SearchRoomTypes, CheckGate, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        title: "Thông tin chính"
+        nodes:
+          - { field: zoneId, control: select-api, apiUrl: api/main/Room/SearchZones }
+          - { field: floorId, control: select-api, apiUrl: api/main/Room/SearchFloors, filterParam: zoneId }
+          - { field: roomTypeId, control: select-api, apiUrl: api/main/Room/SearchRoomTypes }
+          - { field: code, control: text }
+          - { field: order, control: number }
+          - { field: status, control: toggle, default: true }
+      - kind: form
+        title: "Buồng phòng (chỉ xem)"
+        nodes:
+          - { field: housekeepingStatus, control: select, source: categoryData, key: housekeepingStatuses, readonly: true }
+          - { field: housekeepingNote, control: text, readonly: true }
+          - { field: housekeepingUpdatedAt, control: date, readonly: true }
+
+  # ─── M3: Tạo theo dải (form-dialog nhiều bước — bước 1: khu vực / tầng / loại phòng + tiền tố, số bắt đầu, số lượng 1–1000, bước nhảy, số chữ số; bước 2: bảng xem trước Hợp lệ / Bỏ qua / Chặn (phân trang 100, không ghi); bước 3: bảng kết quả).
+  # Nút «Xem trước» khoá khi form chưa hợp lệ; «Tạo» khoá khi còn dòng Chặn. Gọi PreviewRange rồi CreateRange (máy chủ kiểm lại).
+  - name: RoomRangeForm
+    type: form-dialog
+    ui: { goal: "Tạo nhiều phòng liên tiếp cho một tầng, xem trước từng mã trước khi ghi.", emphasis: [prefix, count] }
+    mode: create
+    dialog: { size: lg, variant: primary }
+    dto: RoomRangeResultDTO
+    command: RoomRangeCommand
+    uses: [SearchZones, SearchFloors, SearchRoomTypes, PreviewRange, CreateRange]
+    nodes:
+      - kind: form
+        title: "Vị trí"
+        nodes:
+          - { field: zoneId, control: select-api, apiUrl: api/main/Room/SearchZones }
+          - { field: floorId, control: select-api, apiUrl: api/main/Room/SearchFloors, filterParam: zoneId }
+          - { field: roomTypeId, control: select-api, apiUrl: api/main/Room/SearchRoomTypes }
+      - kind: form
+        title: "Dải mã phòng"
+        nodes:
+          - { field: prefix, control: text }
+          - { field: startNumber, control: number }
+          - { field: count, control: number }
+          - { field: step, control: number }
+          - { field: digits, control: number }
+
+relations: []
+
+# ─── extraScreens — hộp xác nhận / hộp hàng loạt bespoke (STUB) ───────────────
+# M4a Đổi loại phòng (bulk, dialog-md): ô Loại phòng mới (SearchRoomTypes) + bảng GATE-08 từng phòng (CheckGate kind ChangeRoomType) + kết quả từng phòng (BatchChangeRoomType). Dùng helper hàng loạt của lõi (runBulk / confirmBulk) — xác nhận MỘT lần.
+# M4b Gán ghi chú (bulk, dialog-md): ô Ghi chú (SearchAdvancedNotes) + kết quả từng phòng («Đã gắn ghi chú này» = Bỏ qua).
+# M4c Ngừng sử dụng hàng loạt (bulk, dialog-md, B24 — createGuardedBulkConfirm): CountReferencesBatch + CheckGate kind Deactivate + BatchDeactivate. Helper LỌC dòng đếm 0 ⇒ hộp không hiện khi chỉ có dòng 0 tham chiếu (lessons #5).
+# M2a Xoá (confirm, dialog-sm, danger): hộp xác nhận ĐẾM tham chiếu (CountReferences): > 0 ⇒ chặn «Không thể xoá vì đã có N bản ghi khác sử dụng» + nêu số theo bảng; = 0 ⇒ xác nhận rồi Delete.
+# M2b Ngừng sử dụng / đổi loại khi Sửa (confirm, dialog-md, warn): CountReferences (cảnh báo DC-12) + CheckGate (Hợp lệ / Cảnh báo / Chặn) CÙNG MỘT hộp, TRƯỚC khi ghi; «Vẫn lưu» gọi Edit với ConfirmWarnings = true.
+extraScreens:
+  - name: RoomChangeTypeBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: primary }
+    trigger: bulk
+    command: BatchActionRequest
+    endpoint: { get: CheckGate, save: BatchChangeRoomType }
+    stub: true
+  - name: RoomAssignNoteBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: primary }
+    trigger: bulk
+    command: BatchActionRequest
+    endpoint: { save: BatchAssignNote }
+    stub: true
+  - name: RoomDeactivateBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: bulk
+    command: BatchActionRequest
+    endpoint: { get: CountReferencesBatch, save: BatchDeactivate }
+    stub: true
+  - name: RoomDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: RoomCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: RoomGateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: RoomCommand
+    endpoint: { get: CountReferences, save: Edit }
+    stub: true
+
+supportActions: [GetNextOrder, CheckGate, SearchAdvancedNotes, ImportTemplate, Import]

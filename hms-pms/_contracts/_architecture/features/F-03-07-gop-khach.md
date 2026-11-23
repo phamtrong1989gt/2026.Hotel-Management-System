@@ -4,7 +4,7 @@ name: Gộp khách
 module: CustomerPartner
 module_no: 3
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.10 §3, doc/modules/MOD-03_khach-hang-doi-tac/04_F07_gop-khach.md, doc/modules/MOD-03_khach-hang-doi-tac/01_quy-tac-chung.md, doc/modules/MOD-03_khach-hang-doi-tac/05_du-lieu.md, A-10, A-46, A-47, A-55, A-59, A-60, A-62, A-67, A-68, Q-05, Q-40, Q-60, XF-29, CMD-07, GATE-11, TX-20, TX-10, EV-30, DC-02, DC-08, DC-10, INV-05, INV-37, D75, D76, D90, D91, CO-3]
 tables:
@@ -12,7 +12,7 @@ tables:
   - sql-table/CustomerChannelConsent.sql | doc-ghi
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EIdentificationType, ENotificationChannel, EConsentSource, EProcessLogAction]
-open: [Q-61, Q-05, OQ-M03-023, OQ-M03-040, OQ-M03-049]
+open: [Q-05]
 ---
 
 # F-03-07 — Gộp khách
@@ -121,7 +121,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Bảng của module khác đã có ở `sql-table/` (A-70, A-72, A-74) nhưng không khai ở `tables:` vì chức năng này không đọc hay ghi trực tiếp: GATE-11 đọc dữ liệu phòng-đơn (MOD-06), hồ sơ khai báo lưu trú (MOD-07), hoá đơn nháp (MOD-09), khiếu nại (MOD-13) qua bên đăng ký, MOD-03 KHÔNG đọc trực tiếp; module nhận EV-30 tự ghi bảng của mình (MOD-06, MOD-07, MOD-09, MOD-14). EV-30 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `detail-dialog.md`); ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_gop-khach`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Bảng so sánh ba cột (nhãn · hồ sơ A · hồ sơ B) và việc chọn hồ sơ giữ ngay trên cột là phần AI đề xuất thêm để người dùng chọn hồ sơ giữ có căn cứ; chưa kiểm template của khung (`readonly-table` hay `ct-info`): ghi "chưa kiểm".
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`, `detail-dialog.md`); ô, nút và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_gop-khach`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Bảng so sánh ba cột (nhãn · hồ sơ A · hồ sơ B) và việc chọn hồ sơ giữ ngay trên cột là phần AI đề xuất thêm để người dùng chọn hồ sơ giữ có căn cứ; chưa kiểm template của khung (`readonly-table` hay `ct-info`): ghi "chưa kiểm".
 
 **Màn và luồng.** Hộp mở từ nút `Gộp khách` ở dòng khách (menu ⋮ của danh sách Khách hàng): M1 Hộp gộp khách (`form-dialog`, `dialog-xl`) → bấm `Tiếp tục` → GATE-11 chặn: vướng hiện ngay trong M1; không chặn: M2 Hộp xác nhận gộp (`confirm` tự dựng, `dialog-lg`) → `Xác nhận gộp` → xong, đóng cả hai hộp. Không có danh sách riêng và không có màn xem (D11 không áp dụng: tiện ích một thao tác mở từ danh sách).
 
@@ -147,7 +147,7 @@ Bảng của module khác đã có ở `sql-table/` (A-70, A-72, A-74) nhưng kh
  M2 (lg) Gộp khách không hoàn tác ...           [Huỷ]  [Xác nhận gộp]
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-61)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-03-07-1 | M1 ở `dialog-xl` có bảng so sánh ba cột chỉ đọc kèm chọn hồ sơ giữ ngay trên cột (phần AI đề xuất thêm; chưa kiểm template `readonly-table` hay `ct-info`) | `dialog-lg` chỉ ba điều khiển (ô chọn hồ sơ còn lại, lựa chọn hồ sơ giữ, lý do) đúng chữ SRS: người dùng không thấy khác biệt hai hồ sơ trước khi chọn giữ; hoặc hai khối `ct-info` cạnh nhau thay bảng ba cột |
@@ -160,7 +160,7 @@ Bảng của module khác đã có ở `sql-table/` (A-70, A-72, A-74) nhưng kh
 | UI-03-07-8 | Không có Xuất Excel, không nút `Hoàn tác` hay `Tách` (SRS, BR-M03-133) | Thêm xuất bảng so sánh ra file: ngoài SRS và lộ số giấy tờ ra tệp |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-61** (đợt 2 MOD-03), tám điểm UI-03-07-1…8; chưa kiểm template của khung cho bảng so sánh ba cột (UI-03-07-1).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 2 MOD-03), tám điểm UI-03-07-1…8; chưa kiểm template của khung cho bảng so sánh ba cột (UI-03-07-1).
 - **Q-05** (⚠ chờ pháp chế, Nghị định 13/2023): gộp cũng ghi đè bảy cột cá nhân như ẩn danh hoá, nhưng nhật ký của lõi vẫn giữ giá trị cũ của các lần thêm và sửa trước (R-03-07-24), và giá trị che, phạm vi che chưa chốt nên DB không đặt CHECK trạng thái ẩn danh (R-03-07-18). Hướng giảm thiểu của Q-05 (PMS không ghi giá trị cột cá nhân vào chuỗi nhật ký) đã áp cho CHÍNH lần gộp (R-03-07-23); phần nhật ký cũ do chức năng Khách hàng ghi theo SRS (nguyên văn, D90) vẫn là ngoại lệ.
 - **OQ-M03-023**: tương tự Q-05 ở phía SRS và core (PC-4, PC-11, CO-3). Mặc định đang dùng: lần gộp không chép giá trị cũ; bản sao dữ liệu cá nhân không có khoá khách giữ theo thời hạn lưu của module chủ và không tự che.
 - **OQ-M03-040**: ẩn danh hoá và gộp có xoá `IdentificationType` không. Mặc định đang dùng: giữ loại (R-03-07-15); nếu pháp chế muốn xoá thì sửa quy tắc này và `CK_Customer_IdDocPair` (bỏ ngoại lệ) cùng dòng VW-09 của hợp đồng.

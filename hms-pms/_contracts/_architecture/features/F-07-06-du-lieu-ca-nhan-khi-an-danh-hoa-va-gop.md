@@ -4,7 +4,7 @@ name: Dữ liệu cá nhân khi ẩn danh hoá và gộp khách
 module: StayDeclaration
 module_no: 7
 actor: Hệ thống — Hệ thống
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.6 §2.14 §2.15 §3 §4 (K50), doc/modules/MOD-07_khai-bao-luu-tru/04_F06_du-lieu-ca-nhan-khi-an-danh-hoa-va-gop.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F06.md, K50, A-09, A-10, A-34, A-35, A-55, A-58, A-59, A-60, A-63, A-67, A-70, Q-05, Q-08, Q-62, Q-63, XF-24, XF-29, XF-15, EV-24, EV-29, EV-30, GATE-11, GATE-06, TX-09, TX-17, TX-20, CF-04, CF-12, CF-25, DC-10, DC-14, CR-12, INV-05, INV-22, INV-37, D75, D90, D91, GAP-23, PC-4, OQ-M07-002, OQ-M07-009, OQ-M07-033, OQ-M07-036, OQ-M07-038]
 tables:
@@ -15,7 +15,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: [EStayDeclarationStatus, EStayDeclarationTrigger]
-open: [Q-64, Q-05, OQ-M07-002, OQ-M07-009, OQ-M07-033, OQ-M07-036, OQ-M07-038]
+open: [Q-05]
 ---
 
 # F-07-06 — Dữ liệu cá nhân khi ẩn danh hoá và gộp khách
@@ -141,7 +141,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Nhận EV-24, EV-30 (và chống lặp theo `EventId`) dùng inbox của lõi [chờ A-55]; chưa có bảng `EventInbox` ở PMS nên không khai ở `tables:`. Chức năng KHÔNG đọc và KHÔNG ghi bảng của module khác (`Customer`, `Reservation`, `ReservationRoom`, `ReservationRoomCustomer`, hoá đơn, khiếu nại): đọc dữ liệu khách để làm mới thuộc F-07-01; bản sao ở module khác do module chủ tự xử lý khi nhận EV-24 (MOD-06 ở F-06-09, MOD-09 ở F-09-01, MOD-13 ở F-13-01); bảng của ba module đó đã có ở `sql-table/` (A-70, A-74, A-72).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`list` với `colStt`, `findSelect`, `findDateRange`, `cellPill`, `g-empty-state` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` mục Khung chuẩn, L4 và L5); cột, bộ lọc, thứ tự và câu chữ lấy từ bảng Hành động, Trường dữ liệu và BR-M07-056 của SRS (`04_F06_du-lieu-ca-nhan-khi-an-danh-hoa-va-gop`), AC-M07-057, 058, 131. **SRS chỉ mô tả bằng chữ (ba thẻ, bộ lọc, cột từng thẻ), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: thanh chuyển giữa ba màn `list` cùng một chức năng (có tiền lệ "màn là MỘT trong nhiều màn của module", chưa kiểm cho ba thẻ cột khác nhau). **Màn xem thông tin (D11):** không đề xuất — mỗi dòng 5–6 cột đã hiện hết trên lưới, không có họ tên hay số giấy tờ, không có dữ liệu con nên không đạt hai tiêu chí của `detail-dialog.md`. Phần xử lý sự kiện, kiểm GATE-11 và tác vụ K50 không có giao diện.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`list` với `colStt`, `findSelect`, `findDateRange`, `cellPill`, `g-empty-state` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md` mục Khung chuẩn, L4 và L5); cột, bộ lọc, thứ tự và câu chữ lấy từ bảng Hành động, Trường dữ liệu và BR-M07-056 của SRS (`04_F06_du-lieu-ca-nhan-khi-an-danh-hoa-va-gop`), AC-M07-057, 058, 131. **SRS chỉ mô tả bằng chữ (ba thẻ, bộ lọc, cột từng thẻ), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: thanh chuyển giữa ba màn `list` cùng một chức năng (có tiền lệ "màn là MỘT trong nhiều màn của module", chưa kiểm cho ba thẻ cột khác nhau). **Màn xem thông tin (D11):** không đề xuất — mỗi dòng 5–6 cột đã hiện hết trên lưới, không có họ tên hay số giấy tờ, không có dữ liệu con nên không đạt hai tiêu chí của `detail-dialog.md`. Phần xử lý sự kiện, kiểm GATE-11 và tác vụ K50 không có giao diện.
 
 **Màn và luồng.** Ba màn `list` chỉ đọc của cùng chức năng. Chúng đứng ở hàng tab đầu trang chung của module "Khai báo lưu trú" (UI-07-01-1; luật U21 nên không có tiêu đề trang riêng); để hàng tab của module không dài thêm ba mục, ba màn gom dưới MỘT mục tab "Dữ liệu cá nhân" có hàng tab con (UI-07-06-1): M1 **Đã dọn** → M2 **Chờ dọn khi hết thời hạn lưu** → M3 **Hết thời hạn lưu**. Không có màn thêm, sửa, xoá; không có hộp xác nhận; không có nút trên dòng.
 
@@ -178,8 +178,8 @@ Không có Xuất Excel, Nhập Excel, Thêm mới, Sửa, Xoá; không có nút
 | UI-07-06-7 | Không có Xuất / Nhập Excel (điểm chung C3) và không có nút `Lịch sử` của lõi; cột Trạng thái dùng pill màu theo quy ước §7 của khung | Thêm `Xuất Excel` danh sách hồ sơ hết thời hạn: cần endpoint `Export`, mã hành động và xét xuất mã khách có phải dữ liệu cá nhân không |
 
 ## Còn mở
-- Giao diện (Q-64): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-07-06-1…7.
-- ⚠ Q-05 (pháp chế, Nghị định 13/2023; GAP-23, PC-4): hồ sơ Đã khai báo của khách đã yêu cầu ẩn danh hoá vẫn giữ nguyên văn họ tên và số giấy tờ trong `StayDeclaration` tới hết CF-25 (chỉ đánh dấu `ErasureRequestedAt` và ẩn khỏi ba màn thường), cộng với nhật ký lõi của MOD-03 còn giá trị cũ ở các lần sửa trước đó (F-03-05 R-03-05-20). Tệp viết đúng SRS và không tự quyết; hướng giảm thiểu đã đưa vào R-07-06-26: từ nay nhật ký không ghi giá trị cá nhân (lệch quy tắc nhật ký chung A-67 "cũ → mới", chờ dev xác nhận ở Q-62 điểm 1).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-07-06-1…7.
+- ⚠ Q-05 (pháp chế, Nghị định 13/2023; GAP-23, PC-4): hồ sơ Đã khai báo của khách đã yêu cầu ẩn danh hoá vẫn giữ nguyên văn họ tên và số giấy tờ trong `StayDeclaration` tới hết CF-25 (chỉ đánh dấu `ErasureRequestedAt` và ẩn khỏi ba màn thường), cộng với nhật ký lõi của MOD-03 còn giá trị cũ ở các lần sửa trước đó (F-03-05 R-03-05-20). Tệp viết đúng SRS và không tự quyết; hướng giảm thiểu đã đưa vào R-07-06-26: từ nay nhật ký không ghi giá trị cá nhân (lệch quy tắc nhật ký chung A-67 "cũ → mới", chờ dev xác nhận ở A-81 điểm 1).
 - OQ-M07-009 (SRS, chờ pháp chế PC-4 câu (e)): giữ hồ sơ Đã khai báo tới hết CF-25 rồi dọn có đúng pháp luật không; cột nào phải xoá và cột nào giữ (GAP-23); cách ẩn ở ba màn thường (D91) có đủ không. Đang dùng mặc định của SRS (R-07-06-6, R-07-06-7, R-07-06-20).
 - OQ-M07-002 (SRS): `RecordRetentionYears` 10 năm có đúng luật không; hồ sơ chưa Đã khai báo hết thời hạn lưu không tự dọn mà chờ ẩn danh hoá khách (R-07-06-22). Đang dùng mặc định.
 - OQ-M07-033 (SRS, PC-4, PC-6): số giấy tờ nguyên văn giữ tới hết CF-25 rồi dọn (D90) hay pháp chế yêu cầu thời hạn hoặc cách xoá khác (R-07-06-33).
@@ -187,5 +187,5 @@ Không có Xuất Excel, Nhập Excel, Thêm mới, Sửa, Xoá; không có nút
 - OQ-M07-038 (SRS, nối PC-4 câu (e)): hồ sơ có `ErasureRequestedAt` vẫn tính vào vướng của GATE-06 khi sửa ngày hệ thống; đang chấp nhận có điều kiện (R-07-06-31).
 - Chống lặp sự kiện theo `EventId` cần inbox của lõi, và việc nhận EV-24, EV-30 cần outbox của lõi [chờ A-55]; GATE-11 chỉ chạy kiểm của MOD-07 khi MOD-03 gọi (F-03-05, F-03-07). Bên đăng ký khác (MOD-06 ở F-06-09, MOD-09 ở F-09-01, MOD-13 ở F-13-01) và việc dọn bản sao ở module khác do module chủ tự làm: ba module này đã có tệp chức năng và bảng ở `sql-table/` (A-70, A-74, A-72).
 - SRS tự lệch hoặc chưa nêu, đang dùng mặc định [AI đề xuất]: (a) bộ lọc "Mã khách, Từ ngày dọn, Đến ngày dọn" của SRS không nói áp cho thẻ nào ngoài thẻ Đã dọn (UI-07-06-2); (b) thẻ Hết thời hạn lưu không nêu thứ tự và có hiện dòng thiếu khách hay không (R-07-06-29, UI-07-06-6); (c) `ErrorCode` không nằm trong bốn cột bị dọn (R-07-06-7); (d) khách sạn chưa có ngày hệ thống ở tác vụ nền (R-07-06-21); (e) EV-29 không có bộ xử lý riêng ở F06 của SRS nên chỉ ghi quy tắc đóng băng ở đây, việc làm mới thuộc F-07-01 (R-07-06-10).
-- Các điểm AI tự đặt ở `StayDeclaration.sql` và `StayDeclarationHistory.sql` (không CHECK trạng thái đã dọn, CHECK miền `Trigger`, chỉ mục thường) đã gom ở Q-63; tệp này theo đúng chúng. Tên quyền `Declaration/ErasureIndex` và các mã lỗi là [AI đề xuất]; GĐ 6 chốt.
+- Các điểm AI tự đặt ở `StayDeclaration.sql` và `StayDeclarationHistory.sql` (không CHECK trạng thái đã dọn, CHECK miền `Trigger`, chỉ mục thường) đã gom ở A-81; tệp này theo đúng chúng. Tên quyền `Declaration/ErasureIndex` và các mã lỗi là [AI đề xuất]; GĐ 6 chốt.
 - Tên tệp: tệp luồng §2.6 gợi ý `F-07-06-du-lieu-ca-nhan-khi-an-danh-hoa-va-gop-khach.md` (liên kết chưa mở được); tệp này dùng tên `…-gop.md` theo tên thư mục SRS, đổi lại nếu dev muốn khớp tệp luồng.

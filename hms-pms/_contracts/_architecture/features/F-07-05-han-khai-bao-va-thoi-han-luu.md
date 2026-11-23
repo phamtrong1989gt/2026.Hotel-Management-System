@@ -4,7 +4,7 @@ name: Hạn khai báo và thời hạn lưu
 module: StayDeclaration
 module_no: 7
 actor: QUAN_TRI — Quản trị viên
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.6 §4, doc/modules/MOD-07_khai-bao-luu-tru/04_F05_han-khai-bao-va-thoi-han-luu.md, doc/modules/MOD-07_khai-bao-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-07_khai-bao-luu-tru/05_du-lieu.md, doc/modules/MOD-07_khai-bao-luu-tru/07_nghiem-thu_F05.md, A-09, A-10, A-15, A-36, A-55, A-58, A-59, A-60, A-63, A-67, A-70, Q-62, Q-63, CF-04, CF-25, CF-47, DC-08, DC-14, GAP-31, CR-07, PC-2, PC-6, PC-10, D13, D89, D93, OQ-M07-001, OQ-M07-002, OQ-M07-007]
 tables:
@@ -13,7 +13,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: []
-open: [Q-64, OQ-M07-001, OQ-M07-002, OQ-M07-007]
+open: []
 ---
 
 # F-07-05 — Hạn khai báo và thời hạn lưu
@@ -100,7 +100,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Chức năng không đọc và không ghi bảng của module khác ngoài những bảng trên. Việc tính hạn, giữ file, dọn hồ sơ dùng các tham số này nằm ở F-07-01, F-07-02, F-07-04 và F-07-06.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`settings-page`, `list.md` L6 cho dải ô số, `confirm`/`g-note` trong `fe-ui-catalog.yaml`; `ux/kinds/settings-page.md`, `ux/kinds/form-dialog.md` mục "Nhóm ô"); nhãn ô, giới hạn và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC của SRS (`04_F05_han-khai-bao-va-thoi-han-luu`, `07_nghiem-thu_F05`). **SRS chỉ mô tả bằng chữ (bảng bảy tham số, ba số, nút Sửa / Lưu / Hủy), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: ô giờ `ct-time` (selector lẻ, không nằm trong `ct-field`; chuỗi `HH:mm`, trống là `''`) và hành vi nút Lưu bật khi form chưa đổi (khung `settings-page` mặc định khoá Lưu khi chưa đổi). Màn xem thông tin (D11): không áp dụng — màn đã là trang xem và sửa chung, không có bản ghi nhiều trường cần mở riêng.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`settings-page`, `list.md` L6 cho dải ô số, `confirm`/`g-note` trong `fe-ui-catalog.yaml`; `ux/kinds/settings-page.md`, `ux/kinds/form-dialog.md` mục "Nhóm ô"); nhãn ô, giới hạn và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC của SRS (`04_F05_han-khai-bao-va-thoi-han-luu`, `07_nghiem-thu_F05`). **SRS chỉ mô tả bằng chữ (bảng bảy tham số, ba số, nút Sửa / Lưu / Hủy), không có mockup**, nên bố cục là thiết kế mới của AI (D10). Điểm khung chưa kiểm: ô giờ `ct-time` (selector lẻ, không nằm trong `ct-field`; chuỗi `HH:mm`, trống là `''`) và hành vi nút Lưu bật khi form chưa đổi (khung `settings-page` mặc định khoá Lưu khi chưa đổi). Màn xem thông tin (D11): không áp dụng — màn đã là trang xem và sửa chung, không có bản ghi nhiều trường cần mở riêng.
 
 **Màn và luồng.** M1 Trang "Hạn khai báo và thời hạn lưu" (`settings-page`, trang, không phải hộp thoại) gồm hai thẻ: thẻ "Hạn khai báo và thời hạn lưu" (một `form`, bảy ô, ba nhóm, MỘT nút Lưu) và thẻ "Số khách theo loại" (chỉ đọc). Không có hộp xác nhận (cấu hình không phá huỷ, có hiệu lực ngay); không có màn thêm hay xoá vì mỗi khách sạn chỉ một hàng.
 
@@ -158,10 +158,10 @@ Nạp: `g-skeleton`; lỗi nạp: `g-error-state` + "Thử lại".
 | UI-07-05-9 | Màn đứng chung hàng tab đầu trang của module "Khai báo lưu trú" (theo UI-07-01-1, luật U21: không tiêu đề trang riêng); tập tab cuối cùng chốt ở cấp module | Mục menu riêng "Cấu hình khai báo lưu trú" với `g-header` tiêu đề: tách cấu hình (Quản trị viên) khỏi các màn thao tác của Lễ tân, thêm một mục menu |
 
 ## Còn mở
-- Giao diện (Q-64): đang chờ dev duyệt; chưa duyệt thì không tự chốt các điểm UI-07-05-1…9.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); chưa duyệt thì không tự chốt các điểm UI-07-05-1…9.
 - OQ-M07-002 (SRS, chờ pháp chế; PC-6, PC-10, GAP-31): hạn khai báo (23:00, 08:00, 12 giờ), giữ file tối đa 24 giờ và thời hạn lưu 10 năm có đúng Luật Cư trú 2020 và Luật Xuất nhập cảnh 2014 không; có phải khai báo lại khi đổi phòng hoặc Check-out sớm không. Đang dùng mặc định của hợp đồng (R-07-05-3, R-07-05-11).
 - OQ-M07-007 (SRS, chờ pháp chế; PC-2): ngưỡng tuổi 12 (đổi từ 14 theo D93) và việc dùng ngày sinh để miễn số giấy tờ của khách tick "Không có giấy tờ". Đang dùng 12 (R-07-05-8).
 - OQ-M07-001 (SRS, PC-1): còn thiếu lược đồ hoặc file mẫu của cổng nên bộ chuyển đổi duy nhất là bộ mặc định chạy thử; `FormatCode` chỉ có một giá trị (R-07-05-10).
 - Lệch SRS khi đọc theo A-15: SRS (BR-M07-047, BR-M07-069) nhận biết khách trong nước bằng `Nationality.IsDomestic` đặt tay được cho nhiều quốc tịch và dùng ba số theo loại để phát hiện cờ đặt sai; theo A-15 luôn có đúng một quốc tịch nội tệ (`IsMainCurrency`) nên "cờ đặt sai" không còn, ba số vẫn hữu ích để thấy khách có quốc tịch không tra được (R-07-05-16, R-07-05-17). Đã ghi ở §6 của tệp luồng (A-15); dev xác nhận khi duyệt.
 - Cách ghi nhật ký lần Lưu đầu (R-07-05-19) và tên quyền `Declaration/SettingIndex`, `Declaration/SettingUpdate` là [AI đề xuất]; GĐ 6 chốt tên quyền và mã lỗi.
-- Các điểm AI tự đặt ở `StayDeclarationSetting.sql` (kiểu `time(0)` kèm CHECK giây bằng 0, CHECK khoảng của năm cột số, CHECK thứ tự hai giờ, sáu `DEFAULT`) đã gom ở Q-63; tệp này theo đúng chúng.
+- Các điểm AI tự đặt ở `StayDeclarationSetting.sql` (kiểu `time(0)` kèm CHECK giây bằng 0, CHECK khoảng của năm cột số, CHECK thứ tự hai giờ, sáu `DEFAULT`) đã gom ở A-81; tệp này theo đúng chúng.

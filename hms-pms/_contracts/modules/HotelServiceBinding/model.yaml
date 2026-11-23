@@ -1,0 +1,37 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — HotelServiceBinding module                   (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## HotelServiceBinding (root, IAggregateRoot, IHotelScoped) — KHOÁ CHÍNH TỔ HỢP (HotelId, BindingCode), KHÔNG cột Id; THEO KHÁCH SẠN (H1, A-84)
+## (đọc) Service · ServiceType — bảng của module Service (dịch vụ gán phải đủ điều kiện R-02-12-4…8)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — HotelServiceBinding (Gán dịch vụ cấu hình)
+## Nguồn: _architecture/sql-table/HotelServiceBinding.sql (kiểu cột CHÉP NGUYÊN VĂN) · F-02-12 R-02-12-1…19 · prep-prompt Service «DEV CHỐT 2026-11-22» mục 2
+
+root:
+  entity: HotelServiceBinding
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    # Khoá chính TỔ HỢP (HotelId, BindingCode): không có Id (DDL). HotelId do máy chủ gán từ vai trò (A-83); màn Gán nhận `hotelId` chỉ như LỰA CHỌN, máy chủ kiểm thuộc tập được phép, khác ⇒ 403 (A-88).
+    - { name: HotelId, type: int, key: true, serverComputed: true, immutable: true }      # R-02-12-1
+    - { name: BindingCode, type: string, key: true, required: true, maxLength: 20, immutable: true, sqlType: "varchar(20)" }   # R-02-12-2/3 — sáu mã cố định; mã mới chỉ thêm ở cuối
+    - { name: ServiceId, type: int, required: true }                                                                          # R-02-12-4…8; duy nhất (HotelId, ServiceId)
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  indexes:
+    - { name: UX_HotelServiceBinding_HotelId_ServiceId, pattern: uniqueIndex, columns: [HotelId, ServiceId], unique: true }   # R-02-12-3
+
+  # Bảng cố định SÁU dòng: không hàng tìm, không phân trang, không Excel (UI-02-12-5, prep-prompt mục 3) ⇒ không có SearchPaged / Export / Import.
+  listStandard:
+    exclude: [export, import]
+    reason: "Bảng cố định sáu dòng theo BindingCode, không phân trang / không Excel (R-02-12-19; dev chốt 2026-11-22 «Màn Gán: KHÔNG Excel»)"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"
+    dbTable: HotelServiceBinding
+    dbSchema: dbo

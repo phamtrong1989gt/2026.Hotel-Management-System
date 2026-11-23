@@ -4,7 +4,7 @@ name: Báo cáo Night Audit
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F08_bao-cao-night-audit.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/06_tich-hop.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F08.md, features/F-11-02-dong-ngay.md, features/F-11-04-nhat-ky-dong-ngay.md, features/F-11-06-ra-soat-du-lieu.md, features/F-10-07-kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md, A-09, A-10, A-26, A-54, A-59, A-67, A-68, A-74, Q-60, Q-70, BR-M15-001, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-016, BR-M15-066, BR-M15-067, BR-M15-068, BR-M15-069, BR-M15-070, BR-M15-071, BR-M15-072, BR-M15-089, BR-M15-106, BR-M15-107, BR-M15-108, BR-M15-153, OQ-M15-021, OQ-M15-026, OQ-M15-043, OQ-M15-052, OQ-M15-053, OQ-M15-055, OQ-M15-056]
 tables:
@@ -22,7 +22,7 @@ tables:
   - sql-table/HotelServiceBinding.sql | chi-doc
   - sql-table/PartnerReceipt.sql | chi-doc
 enums: [EReservationRoomStatus, ERentalType, ENightAuditAction, EServiceNature, EPaymentKind, EBindingCode, EReferentType, EPartnerReceiptKind]
-open: [Q-70, OQ-M15-021, OQ-M15-026, OQ-M15-043, OQ-M15-052, OQ-M15-053, OQ-M15-055, OQ-M15-056]
+open: []
 ---
 
 # F-15-08 — Báo cáo Night Audit
@@ -137,7 +137,7 @@ Chức năng không ghi bảng PMS nào. Mọi truy vấn kèm `HotelId`.
 Chức năng KHÔNG đọc `ShiftDayCut`, `Shift*` (MOD-10), `StockMovement`, `Customer`, `Partner`, `StayDeclaration`. Người dùng của lõi (tên người đóng ngày, người ghi) tra qua lõi, không phải bảng PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ, hàng lọc, lưới thẻ, thanh «Đi tới», ô số, bảng chỉ xem và trạng thái lấy từ khung FE (`analytics-dashboard` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md` mục «Nhiều báo cáo cạnh nhau (lưới card)» và Hành vi; `ux/ux-global.md`); khối, cột, thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc BR-M15-066 đến BR-M15-072, BR-M15-089, BR-M15-106 đến BR-M15-108, BR-M15-153 của SRS (`04_F08_bao-cao-night-audit`) và AC-M15-068 đến AC-M15-074, 101, 102, 121 đến 126, 199, 227, 237, 241, 253. **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ chưa có báo cáo này), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE có khuôn lưới thẻ cho nhiều báo cáo ngang hàng nhưng chưa có mẫu «báo cáo tám khối cộng bảng phân trang 17 cột»; chưa kiểm template nào khớp hoàn toàn (D4).
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ, hàng lọc, lưới thẻ, thanh «Đi tới», ô số, bảng chỉ xem và trạng thái lấy từ khung FE (`analytics-dashboard` trong `fe-ui-catalog.yaml`; `ux/kinds/analytics-dashboard.md` mục «Nhiều báo cáo cạnh nhau (lưới card)» và Hành vi; `ux/ux-global.md`); khối, cột, thông điệp lấy từ bảng Hành động, Trường dữ liệu và quy tắc BR-M15-066 đến BR-M15-072, BR-M15-089, BR-M15-106 đến BR-M15-108, BR-M15-153 của SRS (`04_F08_bao-cao-night-audit`) và AC-M15-068 đến AC-M15-074, 101, 102, 121 đến 126, 199, 227, 237, 241, 253. **SRS chỉ mô tả bằng chữ, không có mockup** (giao diện cũ chưa có báo cáo này), nên bố cục chi tiết là thiết kế mới của AI (D10). Khung FE có khuôn lưới thẻ cho nhiều báo cáo ngang hàng nhưng chưa có mẫu «báo cáo tám khối cộng bảng phân trang 17 cột»; chưa kiểm template nào khớp hoàn toàn (D4).
 
 **Màn và luồng.** M1 Báo cáo Night Audit (TRANG chỉ đọc, `analytics-dashboard` dạng lưới thẻ, nằm trong nhóm menu Báo cáo). Xuất → tải tệp `.xlsx` nhiều trang tính; In → dựng khung in riêng (không có bảng giao dịch) rồi gọi `window.print()` (bản xem trước in). Không có hộp thoại chi tiết, không thêm, sửa, xoá, không hộp xác nhận. Không có màn xem riêng: trang đã là màn xem (D11). Lối phụ: liên kết văn bản sang Nhật ký đóng ngày (F-11-04) ở đầu trang, theo quyền (UI-15-08-17).
 
@@ -198,8 +198,8 @@ Trạng thái: chưa chạy (mới mở màn hoặc chưa chọn khách sạn; b
 | UI-15-08-17 | Đầu trang có liên kết văn bản "Nhật ký đóng ngày" sang F-11-04 (chỉ hiện khi người dùng có quyền mở màn đó); không có nút chạy lại kiểm hay mở lại ngày | Bỏ liên kết: tách hẳn khỏi MOD-11 nhưng kế toán phải tự tìm màn Nhật ký đóng ngày |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-70); chưa có nhãn `[dev duyệt …]`. Bảy điểm UI-15-08-1…7 là điểm chung của báo cáo MOD-15, sẽ gộp với các báo cáo khác của MOD-15 khi dev duyệt.
-- Đã sửa theo soát chéo (Q-73) [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, `PARAM_INVALID`, `NO_SYSTEM_DATE`; các dòng "không phải lỗi" ghi "(không lỗi)"; dòng lệch một đồng ghi "(không lỗi) — hiển thị ghi chú "Lệch [n] đồng"", OQ-M15-053); Phòng khả dụng nhóm số chốt chỉ khi dòng Close/Reopen mới nhất là Close (R-15-08-11; C12, C14) và R-15-08-8 là gốc của phép xét và câu "Tạm tính" của ngày đã mở lại; điều kiện "-" khi chưa gán `ROOM_DAY` khớp F-15-02 (R-15-08-12, C11; bỏ vế "ngày có Phòng bán" của BR-M15-061); KHÔNG tự chạy khi mở màn (R-15-08-35, C13); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-08-3 và điểm phân trang UI-15-08-7, tách Xuất và In ở UI-15-08-4 và UI-15-08-5, hai nút chuyển xuống cuối hàng lọc, vượt trần báo bằng dải `g-note`).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81). Bảy điểm UI-15-08-1…7 là điểm chung của báo cáo MOD-15, sẽ gộp với các báo cáo khác của MOD-15 (dev đã duyệt theo mặc định ngày 2026-11-21 (A-81)).
+- Đã sửa theo soát chéo [AI đề xuất]: bộ mã lỗi chung MOD-15 (C15; thêm dòng HOTEL_REQUIRED, `PARAM_INVALID`, `NO_SYSTEM_DATE`; các dòng "không phải lỗi" ghi "(không lỗi)"; dòng lệch một đồng ghi "(không lỗi) — hiển thị ghi chú "Lệch [n] đồng"", OQ-M15-053); Phòng khả dụng nhóm số chốt chỉ khi dòng Close/Reopen mới nhất là Close (R-15-08-11; C12, C14) và R-15-08-8 là gốc của phép xét và câu "Tạm tính" của ngày đã mở lại; điều kiện "-" khi chưa gán `ROOM_DAY` khớp F-15-02 (R-15-08-12, C11; bỏ vế "ngày có Phòng bán" của BR-M15-061); KHÔNG tự chạy khi mở màn (R-15-08-35, C13); giao diện đổi sang bảy điểm chung (thêm điểm chạy báo cáo UI-15-08-3 và điểm phân trang UI-15-08-7, tách Xuất và In ở UI-15-08-4 và UI-15-08-5, hai nút chuyển xuống cuối hàng lọc, vượt trần báo bằng dải `g-note`).
 - OQ-M15-021 (SRS) — ba hằng số do người viết SRS đề xuất: trần Xuất 50,000 dòng, trần In 2,000 dòng, 60 giây cho một lần Xem hoặc Xuất (R-15-08-27, R-15-08-30, R-15-08-31); mặc định đang dùng: chọn trần số dòng, không chạy nền, không lưu tệp; đổi khi đo thực tế.
 - OQ-M15-026 (SRS) — cột Số trên báo cáo và cột Đối chiếu Khớp hoặc Lệch ở khối (h) do người viết SRS thêm, hợp đồng chỉ yêu cầu hiển thị cột niêm phong (R-15-08-20): mặc định đang dùng là giữ, chỉ hiển thị, không chặn; muốn bỏ thì giữ bốn số niêm phong.
 - OQ-M15-043 (SRS) — pháp chế: cột Ghi chú văn bản tự do (R-15-08-24, UI-15-08-12): mặc định đang dùng là hiện ở màn, KHÔNG xuất, KHÔNG in; chưa áp thành quy tắc cứng.
@@ -207,6 +207,6 @@ Trạng thái: chưa chạy (mới mở màn hoặc chưa chọn khách sạn; b
 - OQ-M15-053 (SRS) — Tổng cộng khác tổng ba khoản đã lưu: mặc định đang dùng là hiện số kèm dải cảnh báo và nhãn "Lệch [n] đồng", KHÔNG chặn (R-15-08-13); phép kiểm cộng sai vẫn chặn; nếu kế toán muốn chặn thì đổi BR-M15-011 (b).
 - OQ-M15-055 (SRS) — Phòng bán và Phòng đến dùng ngày của `CheckInTime` (R-15-08-11): mặc định đang dùng là `CheckInTime` không đổi khi Check-in; chờ MOD-06 xác nhận cách xử lý Check-in lệch ngày nhận.
 - OQ-M15-056 (SRS) — đọc lặp phần ngày D của VW-05, tối đa 5 lượt (R-15-08-26): chỉ gặp khi ngày đã mở lại chưa đóng lại; mặc định đang dùng là 5 lượt, hết thì báo lỗi.
-- Ngoài `open:` nhưng ghi để theo dõi: OQ-M11-006 (cột người đóng ngày của `NightAuditLog` là `UserId`, lệch A-59, Q-60 điểm 15; báo cáo tra tên theo `UserId`); OQ-M11-018 (`HighWarningCount` không là cột, tính từ các phần mức `H` của `CheckSummary`, R-15-08-18); OQ-M15-018, OQ-M15-025, OQ-M15-058 đã đóng ở SRS.
+- Ngoài `open:` nhưng ghi để theo dõi: OQ-M11-006 (cột người đóng ngày của `NightAuditLog` là `UserId`, lệch A-59, A-81 điểm 15; báo cáo tra tên theo `UserId`); OQ-M11-018 (`HighWarningCount` không là cột, tính từ các phần mức `H` của `CheckSummary`, R-15-08-18); OQ-M15-018, OQ-M15-025, OQ-M15-058 đã đóng ở SRS.
 - Tác nhân và bảng: tệp luồng ghi `QUAN_LY`, SRS ghi Kế toán và Quản lý khách sạn (không đổi hành vi ở luồng phẳng). `ShiftDayCut` (MOD-10, F-10-07, mốc đóng ngày ghi vào ca) cùng chủ đề đóng ngày nhưng SRS MOD-15 KHÔNG đọc bảng này (số theo ca đọc từ `ShiftId` của VW-05, không đọc VW-11), nên KHÔNG khai ở `tables:`; nếu dev muốn báo cáo hiện mốc đóng ngày trong ca thì phải thêm khung nhìn và sửa SRS.
 - Tên quyền `Reporting/NightAuditReportIndex`, `Reporting/NightAuditReportExport`, `Reporting/NightAuditReportPrint` và chuỗi hành động nhật ký Xuất, In là [AI đề xuất], chốt ở GĐ 6.

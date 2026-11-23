@@ -4,7 +4,7 @@ name: Tạo đơn kéo thả cho khách vãng lai
 module: RoomBoard
 module_no: 5
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §3 K02, doc/modules/MOD-05_so-do-phong/04_F04_tao-don-keo-tha-cho-khach-vang-lai.md, doc/modules/MOD-05_so-do-phong/01_quy-tac-chung.md, doc/modules/MOD-05_so-do-phong/05_du-lieu.md, doc/modules/MOD-05_so-do-phong/06_tich-hop.md, doc/modules/MOD-05_so-do-phong/08_diem-mo.md, doc/modules/MOD-05_so-do-phong/07_nghiem-thu_F04.md, A-09, A-10, A-18, A-59, A-67, A-70, Q-62, Q-64, OQ-M05-008, OQ-M05-009, OQ-M05-021, OQ-M05-038, OQ-M05-039, BR-M05-001, BR-M05-016, BR-M05-027, BR-M05-057, BR-M05-058, BR-M05-059, BR-M05-060, BR-M05-061, BR-M05-062, BR-M05-063, BR-M05-064, BR-M05-065, BR-M05-066, BR-M05-067, BR-M05-068, BR-M05-069, BR-M05-070, BR-M05-071, BR-M05-072, BR-M05-073, BR-M05-094, BR-M05-095, BR-M05-100, BR-M05-101, BR-M05-103, BR-M05-104, BR-M05-105, BR-M05-109, BR-M05-110, CMD-01, GATE-01, TX-01, XF-03, DC-01, DC-06, DC-08, DC-11, INV-05, INV-14, INV-15, INV-16, INV-19, INV-21, INV-26, INV-37, VW-01, VW-02, VW-07, VW-09, VW-10, CR-13, GAP-02]
 tables:
@@ -20,7 +20,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
 enums: [ERentalType, EReservationRoomStatus, EProcessLogAction]
-open: [Q-64, OQ-M05-008, OQ-M05-009, OQ-M05-021, OQ-M05-038, OQ-M05-039]
+open: [Q-05]
 ---
 
 # F-05-04 — Tạo đơn kéo thả cho khách vãng lai
@@ -152,7 +152,7 @@ Vai trò `chi-doc` ở front matter: MOD-05 không tự ghi bảng nào; việc 
 `CommandRequest` (khoá chống lặp `RequestId`, DC-08) do CMD-01 của MOD-06 ghi, không khai ở đây vì MOD-05 không đụng trực tiếp. EV-01, EV-02 do MOD-06 phát qua outbox của lõi [chờ A-55]; MOD-05 không phát và không nhận sự kiện nào ở chức năng này.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: (a) nhãn, ô, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và quy tắc của SRS (`04_F04_tao-don-keo-tha-cho-khach-vang-lai`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (ô, nút, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại là `form-dialog` thường có tiền lệ trong khung; phần chưa có tiền lệ là LỐI VÀO bằng kéo chọn ô của Lịch phòng (xem F-05-01, UI-05-01-1 và UI-05-01-2: khung chưa có wrapper lưới lịch và chưa có mẫu kéo chọn dù đã cài `angular-calendar` và CDK DragDrop) và ô chọn màu (UI-05-04-5). Mọi điểm "chưa kiểm" là chưa thử qua gate.
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn, ô, nút và thông điệp lấy từ bảng Hành động và nút, Trường dữ liệu và quy tắc của SRS (`04_F04_tao-don-keo-tha-cho-khach-vang-lai`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (ô, nút, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). Hộp thoại là `form-dialog` thường có tiền lệ trong khung; phần chưa có tiền lệ là LỐI VÀO bằng kéo chọn ô của Lịch phòng (xem F-05-01, UI-05-01-1 và UI-05-01-2: khung chưa có wrapper lưới lịch và chưa có mẫu kéo chọn dù đã cài `angular-calendar` và CDK DragDrop) và ô chọn màu (UI-05-04-5). Mọi điểm "chưa kiểm" là chưa thử qua gate.
 
 **Màn và luồng.** M0 Chọn ô ở Lịch phòng (F-05-01; kéo hoặc bấm-bấm, thêm phòng bằng Ctrl hoặc công tắc "Chọn nhiều phòng") → M1 Hộp tạo đơn từ sơ đồ phòng (`form-dialog`, `dialog-xl`, chỉ tạo). Từ M1: `Lưu` → đóng, Lịch nạp lại, thông báo nhanh "Đã tạo đơn [BookingReference]"; `Lưu và mở đơn` → thêm M2 Hộp sửa đơn của MOD-06 cho đơn vừa tạo (M2 mở form thêm khách M3 của MOD-06, điền sẵn thông tin người đặt). Không có màn xem riêng (D11): đây là hộp tạo; sau khi tạo, đơn xem ở Lịch và hộp sửa đơn của MOD-06. Không có nút `Lịch sử` (hộp tạo mới, chưa có bản ghi) và không Xuất / Nhập Excel.
 
@@ -192,13 +192,13 @@ Vai trò `chi-doc` ở front matter: MOD-05 không tự ghi bảng nào; việc 
 | UI-05-04-10 | Thông báo thành công "Đã tạo đơn [BookingReference]" là thông báo nhanh; sau đó Lịch nạp lại và hiện thanh đơn mới | Hộp xác nhận có nút "Mở đơn": thêm một lớp hộp, trái chữ "đóng hộp thoại, nạp lại Lịch" của Lưu |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64), gồm mười điểm ở bảng trên, đặc biệt UI-05-04-1 (lối vào bằng kéo chọn ô phụ thuộc UI-05-01-1 và UI-05-01-2 của Lịch phòng) và UI-05-04-5 (ô chọn màu).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười điểm ở bảng trên, đặc biệt UI-05-04-1 (lối vào bằng kéo chọn ô phụ thuộc UI-05-01-1 và UI-05-01-2 của Lịch phòng) và UI-05-04-5 (ô chọn màu).
 - OQ-M05-008 (SRS, nguồn đặt phòng): đang dùng KHÔNG bắt buộc, theo từ điển dữ liệu (form bản cũ bắt buộc và điền sẵn giá trị đầu; CMD-01 không liệt kê).
 - OQ-M05-009 (SRS, nhóm nguồn khách khi tạo đơn kéo thả): đang dùng chỉ đọc, điền theo nhóm của đối tác; đổi nhóm sau khi tạo bằng XF-21 bước 4 (có lý do và nhật ký).
 - OQ-M05-021 (SRS, nhiều phòng): đang dùng số khách nhập một lần áp cho mọi phòng-đơn (`Adults` theo phòng đầu tiên), một giá thủ công cho mọi đêm của mọi phòng, `IsVisitors` luôn false, đoàn lớn dùng form theo hạng phòng của MOD-06.
 - OQ-M05-038 (SRS, giờ mặc định khi thuê giờ): đang dùng ô đầu là D thì giờ hiện tại cắt giây, ô đầu sau D thì giờ chuẩn nhận phòng, giờ trả bằng giờ nhận cộng 1 giờ.
 - OQ-M05-039 (SRS, bảng màu `ColorVisitors`): đang dùng đúng tám màu của BR-M05-110; Lịch vẽ mọi mã `#RRGGBB` hợp lệ do nguồn khác ghi.
-- Quan hệ với MOD-06: danh sách tham số CMD-01 ở chế độ theo phòng, thông điệp và mã lỗi (`ERR-ROOM`, `ERR-LIMIT`, `THIEU_MOC_GIO`, lỗi nhập) do MOD-06 làm chủ; đã đối chiếu R-05-04-21 với R-06-02-31 của F-06-02: khớp (MOD-05 không gửi `OrdererCustomerId`, `AutoMoveToMain`, `HoldUntil`, `IsHold`, `ManualPrices`); nhật ký `Create` (R-05-04-33) khớp R-06-02-33 (đã sửa theo soát chéo, Q-73).
+- Quan hệ với MOD-06: danh sách tham số CMD-01 ở chế độ theo phòng, thông điệp và mã lỗi (`ERR-ROOM`, `ERR-LIMIT`, `THIEU_MOC_GIO`, lỗi nhập) do MOD-06 làm chủ; đã đối chiếu R-05-04-21 với R-06-02-31 của F-06-02: khớp (MOD-05 không gửi `OrdererCustomerId`, `AutoMoveToMain`, `HoldUntil`, `IsHold`, `ManualPrices`); nhật ký `Create` (R-05-04-33) khớp R-06-02-33 (đã sửa theo soát chéo, A-81).
 - Vai trò bảng `chi-doc` của `Reservation`, `ReservationRoom` ở front matter là chủ ý (MOD-05 không ghi, BR-M05-014); việc INSERT do CMD-01 (MOD-06). Nếu dev muốn thể hiện F-05-04 "ghi" hai bảng này thì prompt module của MOD-05 phải chuyển hai bảng sang `doc-ghi` và trái BR-M05-014.
-- Nhật ký không ghi giá trị cá nhân của người đặt (R-05-04-34) là [AI đề xuất] áp Q-62 điểm 1 cho bản chép ở đơn, chờ pháp chế (Q-05).
+- Nhật ký không ghi giá trị cá nhân của người đặt (R-05-04-34) là [AI đề xuất] áp A-81 điểm 1 cho bản chép ở đơn, chờ pháp chế (Q-05).
 - Tên module tạm `RoomBoard`; `/plan-modules` đổi lại nếu cần.

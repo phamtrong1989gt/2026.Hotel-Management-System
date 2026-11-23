@@ -1,0 +1,161 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Warehouse module                             (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Warehouse (root, IAggregateRoot, IHotelScoped)       — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) Service@Main         — lookup, external; chỉ ĐẾM Service.WarehouseId + lấy ≤ 10 mã dịch vụ đang dùng làm kho xuất (R-02-16-11/12/14, DC-12)
+## (đọc) StockCount@Main      — lookup, external, IHotelScoped; chỉ ĐẾM StockCount.WarehouseId
+## (đọc) StockMovement@Main   — lookup, external, IHotelScoped; chỉ ĐẾM StockMovement.WarehouseId
+## (đọc) StockTransfer@Main  — lookup, external, IHotelScoped; chỉ ĐẾM StockTransfer.FromWarehouseId + ToWarehouseId (HAI cột kho)
+## (đọc) TransactionItem@Main — lookup, external, IHotelScoped; chỉ ĐẾM TransactionItem.WarehouseId
+##
+## Atomic API scopes:
+##   Create        → INSERT Warehouse (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò (A-83); KHÔNG tạo được Kho chính (K77 / Hotel #7 làm)
+##   Edit          → UPDATE Warehouse (+ nhật ký MỘT dòng mỗi trường đổi); Kho chính (Code KHO_CHINH): khoá Code, chặn IsActive true→false (R-02-16-8); kho thường: chặn IsActive true→false khi là kho xuất của dịch vụ Status true (R-02-16-11b)
+##   Delete        → REJECT khi là Kho chính (R-02-16-8) hoặc còn bản ghi tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-02-16-14)
+##   BatchDelete   → như Delete nhưng TỪNG dòng: Kho chính bị loại, dòng còn tham chiếu bị loại (IN_USE), dòng khác vẫn xoá
+##   BatchActivate / BatchDeactivate → UPDATE IsActive + UpdatedDate/UpdatedUser từng dòng; BatchDeactivate: dòng Kho chính hoặc kho xuất của dịch vụ đang Sử dụng bị chặn
+## (KHÔNG Export / ImportTemplate / Import — dev chốt 2026-11-22)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Warehouse (Danh mục kho) — MOD-02, #14
+## Nguồn: PRD.md v1 · F-02-16-danh-muc-kho (R-02-16-1…19, BR-M02-xxx) · prep-prompt.md (dev chốt 2026-11-22) · _plan/prompts/14-Warehouse.md · MODULES.md §9.14
+## Tạo bởi: pt-agent-dev-spec-writer (spec-prep → analyst)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Warehouse` ⇒ KHÔNG khai `rootEntity` (R9: khai khi trùng name là thừa).
+## PHẠM VI LƯỢT NÀY: F-02-16 trọn (M1–M4 + M6 hàng loạt) ở MÀN RIÊNG. BỎ: Xuất / Nhập Excel + M5 (dev chốt). HOÃN: hộp «Danh mục kho» nhúng tab 7 của hộp khách sạn (phần 2 của Hotel #7).
+
+module:
+  name: Warehouse                        # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền Warehouse/Index|Detail|Edit|Delete (KHÔNG Export)
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — kho THEO KHÁCH SẠN (HotelId — R-02-16-1, A-10)
+  dbSchema: dbo
+  dbTable: Warehouse
+  description: "Danh mục kho của MỘT khách sạn (Kho chính, kho quầy bar, kho tầng). Mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-02-16-1); Code / Name duy nhất theo khách sạn, không phân biệt hoa thường, kể cả kho Ngừng sử dụng (R-02-16-3). Kho chính (Code KHO_CHINH — mã dành riêng, do K77 của Hotel tạo): khoá Code, không ngừng sử dụng, không xoá (R-02-16-5/8). Kho thường: ngừng sử dụng bị chặn khi là kho xuất của dịch vụ đang Sử dụng (R-02-16-11), cảnh báo khi còn tham chiếu (R-02-16-12); xoá chặn khi còn tham chiếu ở Service / TransactionItem / StockMovement / StockCount / StockTransfer (R-02-16-14, DC-12). Cột trạng thái là IsActive (không Status). Có ô chọn dòng + hàng loạt; KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22). Chỉ lưu danh mục: KHÔNG ghi kho / tồn / sự kiện (R-02-16-15)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12): list (+ menu hàng loạt, KHÔNG Xuất / Nhập Excel) + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count)
+# + đếm tham chiếu (CountReferences một dòng, CountReferencesBatch nhiều dòng cho M6).
+# Bộ list chuẩn thu gọn (dev chốt 2026-11-22, listStandard.exclude: [export, import]): batchDelete · batchActivate · batchDeactivate; KHÔNG export / import.
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Service (F-02-10, module #15): CHỈ ĐỌC để ĐẾM Service.WarehouseId (DC-12) và để lấy Service.Code / Service.Status (chặn ngừng sử dụng, nêu ≤ 10 mã — R-02-16-11b). Model + repository ĐÃ CÓ
+# (Domain/Service.cs + IServiceRepository / ServiceRepository — entity-reuse-check 2026-11-22) ⇒ DÙNG NGUYÊN, KHÔNG sinh lại; KHÔNG controller / dịch vụ / DTO; không sửa DDL.
+# Cần THÊM vào IServiceRepository hai hàm đọc (chỉ THÊM, không đổi hành vi có sẵn — điều phối chốt 2026-11-22): CountByWarehouseAsync (MỘT GROUP BY → tổng + đang Sử dụng theo WarehouseId)
+# và lấy ≤ 10 mã dịch vụ đang Status true có WarehouseId = kho (+ tổng đang Sử dụng). Service hiện CHƯA IHotelScoped (nợ H1); đếm theo WarehouseId (Id duy nhất toàn bảng) CHỈ SAU khi kho đã nạp qua repository có phạm vi.
+# StockCount / StockMovement / StockTransfer (MOD-12) + TransactionItem (MOD-08): bảng của module KHÁC, CHỈ ĐỌC để ĐẾM. Model + repository CHƯA có ⇒ /developer TỰ TẠO từ
+# _architecture/sql-table/{Entity}.sql (rules.md B1–B2; PRD §3 "Bảng dùng chung"); KHÔNG controller / dịch vụ / DTO; không sửa DDL. Cả bốn có cột HotelId ⇒ cài IHotelScoped +
+# repository kế thừa HotelScopedRepository<T, TRepo> (H1 — conventions §3, A-84); KHÔNG [CategorySql] / ICategoryCacheService. StockTransfer đếm HAI cột (FromWarehouseId, ToWarehouseId).
+# Module MOD-08 / MOD-12 sinh SAU phải DÙNG NGUYÊN model + repository này (entity-reuse-check).
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: Service
+    modulePrefix: App
+    moduleName: Main
+    repo: IServiceRepository
+  - entity: StockCount
+    modulePrefix: App
+    moduleName: Main
+    repo: IStockCountRepository
+  - entity: StockMovement
+    modulePrefix: App
+    moduleName: Main
+    repo: IStockMovementRepository
+  - entity: StockTransfer
+    modulePrefix: App
+    moduleName: Main
+    repo: IStockTransferRepository
+  - entity: TransactionItem
+    modulePrefix: App
+    moduleName: Main
+    repo: ITransactionItemRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất THEO KHÁCH SẠN, vĩnh viễn, không phân biệt hoa thường, kể cả kho Ngừng sử dụng (R-02-16-3, R-02-16-4; BR-M02-005/006/007/170; A-60). Nhãn cho câu của DuplicateValidator
+# ("{nhãn} 'X' đã tồn tại", Field = Code / Name) — khác câu rút gọn "Mã đã tồn tại" / "Tên đã tồn tại" của R-02-16-4 (cùng ý, cùng đặt dưới đúng ô) [AI-PROPOSED; điều phối: câu của lõi].
+# DuplicateValidator chạy trên IWarehouseRepository CÓ PHẠM VI ⇒ so trong khách sạn đang làm việc; chỉ mục (HotelId, Code) / (HotelId, Name): xem model.yaml indexes (GAP G5).
+# Mã dành riêng KHO_CHINH (R-02-16-5): ngoài DuplicateValidator còn kiểm tường minh ở dịch vụ — kho KHÁC Kho chính dùng mã này (kể cả "kho_chinh") bị từ chối như trùng Mã, kể cả khi khách sạn chưa có dòng Kho chính [AI-PROPOSED].
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã kho"
+    - field: Name
+      label: "Tên kho"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# Entity THEO KHÁCH SẠN KHÔNG được cache danh mục (A-84 mục 4, conventions.md §3): categoryData chạy theo TÊN KIỂU, dùng chung mọi khách sạn ⇒ lộ chéo. Prompt module (14-Warehouse.md «Cần kiểm»: «ô chọn nạp
+# qua categoryData») bị prep-prompt dev chốt 2026-11-22 (NGUỒN DỮ LIỆU) ghi đè — DEVIATION D1: KHÔNG [CategorySql] / ICategoryCacheService; module KHÔNG có enum. Ô chọn kho của Dịch vụ / MOD-08 / MOD-12
+# (VW-07, R-02-16-16) = việc của module dùng, nạp qua API CÓ PHẠM VI ở module đó.
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    Warehouse là root DUY NHẤT (sở hữu). Service / StockCount / StockMovement / StockTransfer / TransactionItem chỉ là bảng chi-doc để đếm tham chiếu (DC-12); danh sách tham chiếu logic chưa chốt nơi giữ
+    (QP-5, MODULES.md) — tạm: hàm đếm của dịch vụ biết đúng năm tham chiếu (Service.WarehouseId, TransactionItem.WarehouseId, StockMovement.WarehouseId, StockCount.WarehouseId, StockTransfer.FromWarehouseId + ToWarehouseId)
+    theo F-02-16 «Tác động bảng» [NEEDS CONFIRMATION: QP-5]. Khi module khác thêm cột tham chiếu tới Warehouse thì danh sách đăng ký thêm cột đó.
+  existingEntity: |
+    Model Warehouse (Domain/Warehouse.cs, hằng MainWarehouseCode = "KHO_CHINH"), WarehouseConfiguration, IWarehouseRepository / WarehouseRepository ĐÃ CÓ (Hotel #7 tạo cho K77; WarehouseRepository bật AllowNewHotelWrites — H1b) ⇒ DÙNG NGUYÊN,
+    KHÔNG ghi đè, KHÔNG đổi đường ghi hẹp; chỉ THÊM IWarehouseService / WarehouseService / WarehouseController / DTO / lệnh / test (+ hàm đọc nếu cần). Chú thích xml của Domain/Warehouse.cs nói «bảng do module khác sở hữu» —
+    cập nhật chữ khi module này ra mã (chỉ chú thích, không đổi hành vi).
+  hotelScope: |
+    H1 (A-84, conventions.md §3): Warehouse cài IHotelScoped; IWarehouseRepository kế thừa HotelScopedRepository<Warehouse, IWarehouseRepository>; đăng ký AddRoutedRepository (đã có). HotelId KHÔNG do client gửi — suy từ vai trò (A-83);
+    lệnh KHÔNG có HotelId. Hàm THEO ID (GetById / Find / Exists / GetByIds) mà bản ghi ở khách sạn KHÁC ⇒ 403 (HotelAccessDeniedException); truy vấn THEO ĐIỀU KIỆN (SearchPaged / Count / kiểm trùng) chỉ LỌC.
+    Ngữ cảnh rỗng (đơn vị chưa gán khách sạn) ⇒ fail-closed (HotelContextRequiredException). KHÔNG UpdateWhereAsync / ExecuteUpdate (BatchActivate / BatchDeactivate đi qua BatchActionExecutor — nạp + cập nhật THEO DÕI);
+    KHÔNG tiêm IPmsDbContext / gọi Database() / UnitOfWork.SaveEntitiesAsync(); khoá ngoại tới entity theo khách sạn: KHÔNG có (Warehouse không tham chiếu entity khác).
+    StockCount / StockMovement / StockTransfer / TransactionItem (chi-doc) cũng IHotelScoped: đếm qua repository có phạm vi (không IgnoreQueryFilters). Không lọc chéo khách sạn. KHÔNG phát sự kiện (R-02-16-15).
+  naming: |
+    Tên module / controller / thư mục spec / entity = Warehouse. Controller WarehouseController (route api/main/Warehouse);
+    IWarehouseService / WarehouseService / IWarehouseRepository (đã có) / WarehouseDTO / WarehouseSearchPagedCommand / WarehouseCountCommand / CreateWarehouseCommand / EditWarehouseCommand /
+    WarehouseReferenceCountDTO / WarehouseBatchReferenceCountDTO. Không enum. KHÔNG MinWarehouseDTO (không có categoryData; ô chọn kho của module khác — VW-07 — làm ở module đó).
+    HotelId KHÔNG vào WarehouseDTO (client không gửi / không cần đọc) [AI-PROPOSED].
+  statusColumn: |
+    Cột trạng thái tên IsActive (R-02-16-10, DDL DF_Warehouse_IsActive) — KHÔNG Status. DTO / lệnh / bộ lọc (tham số bool? IsActive) / hàng chip (statusChips.field = isActive, Count đếm x => x.IsActive rồi StatusCountBuilder.BuildBool
+    → List<StatusCountDTO<EFlagStatus>>) đều dùng ĐÚNG tên IsActive. Lệnh Thêm: IsActive mặc định true; lệnh Sửa KHÔNG có giá trị mặc định cho bool (probe edit-command-bool-default). Bộ đặt sẵn Activate / Deactivate
+    của batch-action-presets gắn cứng cột Status kiểu enum ⇒ hàng loạt khai tầng 3 (model.yaml batchActions.actions, đột biến IsActive) — GAP G2.
+  mainWarehouse: |
+    Kho chính = kho có Code "KHO_CHINH" (không phân biệt hoa thường; hằng Warehouse.MainWarehouseCode) — KHÔNG có cột đánh dấu; mỗi khách sạn có đúng một, do K77 (Hotel #7, đã làm — module này KHÔNG tạo lại, R-02-16-6) tạo cùng giao dịch với khách sạn.
+    Máy chủ: Edit đổi Code ⇒ MAIN_WAREHOUSE_CODE_LOCKED (Field Code); Edit / BatchDeactivate IsActive true→false ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE (Field IsActive; không đếm gì thêm); Delete / BatchDelete ⇒ MAIN_WAREHOUSE_NO_DELETE
+    (kể cả khi chưa có tham chiếu). Name sửa được. Giao diện nhận biết bằng cùng mã: pill «Kho mặc định» ở lưới, khoá ô Mã + công tắc, g-note, ẨN nút Xoá ở hộp Sửa (FE dựng tay — GAP G3). BatchActivate: Kho chính luôn Sử dụng ⇒ bỏ qua idempotent.
+  referenceCount: |
+    CountReferences/{id} trả [{ TableName, Count, ActiveCount, ActiveCodes }] chỉ cho bảng có Count > 0 (Service, TransactionItem, StockMovement, StockCount, StockTransfer) — FE cộng Count ra tổng N cho IN_USE; riêng dòng Service
+    mang ActiveCount (số dịch vụ Status = true, nuôi luật chặn R-02-16-11b) và ActiveCodes (≤ 10 mã dịch vụ đang dùng làm kho xuất, theo Code); bảng khác ActiveCount = 0, ActiveCodes rỗng [AI-PROPOSED — hình dạng DTO]. StockTransfer đếm hàng có FromWarehouseId = id HOẶC ToWarehouseId = id.
+    Edit (IsActive true→false) tự kiểm lại ở máy chủ theo thứ tự (a) Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE (b) Service ActiveCount > 0 ⇒ USED_BY_ACTIVE_SERVICE "Kho đang là kho xuất của dịch vụ [Code]; hãy đổi kho của dịch vụ trước" (≤ 10 mã + «và N dịch vụ khác»);
+    (c) tổng DC-12 > 0 ⇒ cảnh báo M4 là bước của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION: Q2]. Delete tự đếm lại và chặn khi Kho chính hoặc tổng > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-02-16-14). Đếm TRONG khách sạn của vai trò.
+  referenceCountBatch: |
+    CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count, ActiveCount, IsMain }] cho các dòng ĐANG Sử dụng thoả MỘT trong: Count > 0 · IsMain · ActiveCount > 0 — nuôi hộp M6; MỘT truy vấn gom mỗi bảng cho cả lô [AI-PROPOSED:
+    prep-prompt nêu hành vi chứ không nêu hàm]. M6 tính MỌI dòng trong danh sách vào tổng, KỂ CẢ dòng sẽ bị chặn (Kho chính · ActiveCount > 0) và nêu «sẽ bị chặn (…)» ở chính dòng; BatchDeactivate vẫn chặn ở bảng kết quả hàng loạt dù đã xác nhận
+    [điều phối 2026-11-22; thống nhất Zone #8 / RoomType #10 / ServiceType #13]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6.
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom: Kho chính ⇒ MAIN_WAREHOUSE_NO_DELETE; đếm năm bảng mỗi bảng MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không thấy (kể cả khách sạn khác) ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
+    BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt IsActive = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId; BatchDeactivate chặn riêng dòng Kho chính
+    (MAIN_WAREHOUSE_NO_DEACTIVATE) và dòng là kho xuất của dịch vụ đang Sử dụng (USED_BY_ACTIVE_SERVICE) bằng Validate gom (R53.R).
+    Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). BatchActionExecutor đi qua OperationalContext có phạm vi ⇒ tự lọc / chặn khách sạn khác.
+    Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô (điều phối chốt 2026-11-22; DEVIATION D7) — nguồn đòi từng dòng như thao tác đơn (A-67).
+  noExcel: |
+    KHÔNG Xuất Excel, KHÔNG Nhập Excel (dev chốt 2026-11-22: «ko có xuất nhập excel»; UI-02-16-5): model.yaml root.listStandard.exclude: [export, import] (+ reason có «dev duyệt 2026-11-22» — R83 LS3 / LS3w); KHÔNG khối backend.export, KHÔNG
+    Export/Warehouse/export.json, KHÔNG endpoint Export / ImportTemplate / Import, KHÔNG quyền Export, KHÔNG ImportService, KHÔNG màn M5. Còn ô chọn dòng + hàng loạt (mục «Xuất đã chọn» KHÔNG có).
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-02-16-19) — model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize, BE đọc `default` + `max` → NormalizePageSize. Mặc định sort Code tăng dần.
+  hiddenWhenDeactivated: |
+    R-02-16-10: kho Ngừng sử dụng bị ẩn khỏi mọi ô chọn kho khi TẠO MỚI ở module khác (ô kho xuất của Dịch vụ, ô chọn kho MOD-12), trừ ô Kho nguồn của Chuyển kho (F-12-07, nhãn «(đã ngừng)»). Không có ô chọn nào ở module này; API có phạm vi cho #15 / MOD-08 / MOD-12
+    (VW-07, R-02-16-16) làm ở module đó [AI-PROPOSED — backlog].
+  seed: |
+    KHÔNG có dữ liệu khởi tạo ở module này: Kho chính do K77 (Hotel #7) tạo cùng khách sạn (R-02-16-6); dự phòng tạo Kho chính khi lưu sản phẩm UseWarehouse (R-02-16-7) là việc của module Sản phẩm. KHÔNG endpoint seed, KHÔNG SeedLedger, KHÔNG script nạp.
+  audit: |
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-16-18, A-67), DepartmentId = khách sạn. CreatedUser = 0 chỉ cho dữ liệu nạp bằng script (A-59); Kho chính do ứng dụng tạo ghi người đang đăng nhập (R-02-16-17).
+  permission: |
+    Quyền theo Controller/Action ở SSO (A-09): Warehouse/Index (SearchPaged · Count · GetById · CountReferences · CountReferencesBatch) · Warehouse/Edit (Create · Edit · BatchActivate · BatchDeactivate) · Warehouse/Delete (Delete · BatchDelete)
+    · Warehouse/Detail (bộ seed mặc định, KHÔNG endpoint nào dùng — màn xem riêng không có: danh mục, D11). KHÔNG Warehouse/Export. Script đăng ký SSO `scripts/sql/2026-11-22_sso-071_warehouse.sql` (`@AppCode = hms`; nhóm menu CHKS «Cấu hình khách sạn» đã có)
+    do bước BE dựng, dev tự chạy; script chỉ INSERT hành động, KHÔNG cấp cho vai trò (D12: luồng phẳng). Nhóm menu / icon / thứ tự do script quyết theo mẫu các module cùng nhóm (điều phối chốt, ghi decisions.md).

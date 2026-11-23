@@ -45,6 +45,16 @@ Quản lý danh mục loại khiếu nại dùng khi ghi khiếu nại ở MOD-1
 2. Có tham chiếu: chặn "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ bản ghi; người dùng có thể tắt công tắc Trạng thái thay vì xoá.
 3. Không có tham chiếu: hộp thoại xác nhận; xác nhận thì xoá thật, lõi ghi nhật ký, đóng hộp thoại, nạp lại danh sách; từ chối thì giữ hộp thoại sửa.
 
+**Xuất Excel** (M01-F06-EXPORT)
+1. Bấm Xuất Excel: máy chủ tạo tệp gồm TOÀN BỘ bản ghi khớp bộ lọc / tìm kiếm đang áp (không chỉ trang đang xem), cột Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa.
+
+**Nhập Excel** (M01-F06-IMPORT)
+1. Bấm Nhập Excel: hộp thoại có nút tải tệp mẫu, chọn tệp, hệ thống kiểm toàn bộ trước (báo lỗi theo số dòng), người dùng xác nhận thì mới ghi.
+
+**Thao tác hàng loạt** (M01-F06-BULK)
+1. Chọn nhiều dòng bằng ô chọn ở đầu lưới (trong trang hiện tại), mở menu "Hành động (N)": Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt.
+2. Xử lý theo từng dòng; kết quả từng dòng (thành công / lỗi và lý do) hiện ở bảng kết quả.
+
 ## Quy tắc nghiệp vụ
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
@@ -63,6 +73,11 @@ Quản lý danh mục loại khiếu nại dùng khi ghi khiếu nại ở MOD-1
 | R-01-06-13 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M01-014, Q-08 CO-7 |
 | R-01-06-14 | Bảng KHÔNG có `HotelId` và chức năng KHÔNG yêu cầu chọn khách sạn. | BR-M01-015, A-10 |
 | R-01-06-15 | Danh sách phân trang, tìm, lọc Trạng thái, sắp xếp và đếm tổng ở máy chủ: mặc định 50 dòng, tối đa 100 dòng mỗi trang; thứ tự mặc định `Id` giảm dần; danh sách chọn của module khác (VW-10) sắp theo `Name` tăng dần theo bảng so sánh tiếng Việt. | BR-M01-040, BR-M01-050 |
+| R-01-06-16 | Xuất Excel xuất TOÀN BỘ bản ghi khớp bộ lọc và tìm kiếm đang áp, theo thứ tự đang sắp, cột Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa; cần quyền `Export` (quyền riêng, không dùng `Index`). | dev 2026-11-21 (gen-module 03 → áp cho module #5 theo lệnh "như #3 cho cả 5"), R83 |
+| R-01-06-17 | Nhập Excel (cần quyền `Edit`): tệp mẫu có ba cột Mã · Tên · Trạng thái; hệ thống kiểm toàn bộ tệp trước khi ghi, mỗi dòng áp đúng R-01-06-1 đến R-01-06-5 (bỏ khoảng trắng đầu / cuối, tập ký tự, độ dài, không trùng `Code` / `Name` với CSDL VÀ giữa các dòng trong tệp, kể cả bản ghi Ngừng sử dụng); `Status` để trống = true. Chỉ THÊM mới, không cập nhật bản ghi có sẵn; lỗi báo kèm số dòng; mỗi bản ghi nhập ghi nhật ký như thêm tay (R-01-06-13) và điền `CreatedDate` / `CreatedUser`. | dev 2026-11-21 (gen-module 03 → áp cho module #5 theo lệnh "như #3 cho cả 5"), RD-74 |
+| R-01-06-18 | Thao tác hàng loạt xử lý TỪNG dòng, độc lập nhau, kết quả từng dòng hiện ở bảng kết quả hàng loạt; mỗi dòng đổi ghi nhật ký như thao tác đơn (R-01-06-13); theo quyền của hành động đơn tương ứng (Xoá = `Delete`, Đặt Sử dụng / Ngừng sử dụng = `Edit`, Xuất đã chọn = `Export`). | dev 2026-11-21 (gen-module 03 → áp cho module #5 theo lệnh "như #3 cho cả 5") |
+| R-01-06-19 | Xoá hàng loạt: kiểm tham chiếu từng dòng theo R-01-06-9; dòng còn `Complaint` tham chiếu thì chặn (IN_USE) và giữ nguyên, các dòng khác vẫn xoá; hộp xác nhận có ô "Tôi hiểu…" (mục phá huỷ của menu hàng loạt). | dev 2026-11-21 (gen-module 03 → áp cho module #5 theo lệnh "như #3 cho cả 5"), R-01-06-9 |
+| R-01-06-20 | Đặt Ngừng sử dụng hàng loạt: đếm tham chiếu các dòng đang Sử dụng đã chọn; tổng đếm lớn hơn 0 thì hiện MỘT hộp xác nhận chung nêu tổng số bản ghi đang tham chiếu và số theo từng dòng (R-01-06-8); xác nhận thì áp cho mọi dòng đã chọn, từ chối thì không ghi gì. Đặt Sử dụng hàng loạt không cần xác nhận. | dev 2026-11-21 (gen-module 03 → áp cho module #5 theo lệnh "như #3 cho cả 5"), R-01-06-8 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS.
@@ -75,10 +90,13 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Trùng `Code` hoặc `Name` | DUPLICATE | "Mã đã tồn tại" / "Tên đã tồn tại" dưới đúng trường, không ghi |
 | Sửa hoặc xoá bản ghi không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 | Xoá khi còn tham chiếu | IN_USE | "Không thể xoá vì đã có N bản ghi khác sử dụng"; chỉ cho Ngừng sử dụng |
+| Nhập Excel: dòng sai định dạng / trùng (trong CSDL hoặc trong tệp) | IMPORT_ROW_INVALID | báo theo số dòng và đúng mã lỗi của dòng (REQUIRED / LENGTH / CODE_CHARSET / DUPLICATE); chưa xác nhận thì không ghi dòng nào |
+| Nhập Excel: tệp rỗng hoặc sai mẫu | IMPORT_FILE_INVALID | "Tệp không đúng mẫu hoặc không có dữ liệu", không ghi |
+| Hàng loạt: dòng không còn / còn tham chiếu | NOT_FOUND / IN_USE | ghi lý do vào kết quả của dòng đó; các dòng khác vẫn xử lý |
 
 ## Phạm vi dữ liệu & quyền
 - Quản trị viên thấy và sửa mọi bản ghi; không lọc theo khách sạn (danh mục dùng chung).
-- Quyền theo `Controller/Action` ở SSO (A-09). Mã truy vết SRS (không dùng làm tên quyền): M01-F06-VIEW, -ADD, -EDIT, -DELETE.
+- Quyền theo `Controller/Action` ở SSO (A-09). Mã truy vết SRS (không dùng làm tên quyền): M01-F06-VIEW, -ADD, -EDIT, -DELETE. Xuất / nhập / hàng loạt do dev thêm 2026-11-21 (chưa có mã SRS): quyền `Export` / `Edit` / `Delete` theo R-01-06-16…R-01-06-18.
 
 ## Tác động bảng
 | Bảng | Thao tác | Cột |
@@ -86,22 +104,26 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `ComplaintCategory` | SELECT | `Id`, `Code`, `Name`, `Status`, `CreatedDate`, `UpdatedDate` |
 | `ComplaintCategory` | INSERT | `Code`, `Name`, `Status`, `CreatedDate`, `CreatedUser` |
 | `ComplaintCategory` | UPDATE | `Code`, `Name`, `Status`, `UpdatedDate`, `UpdatedUser` |
-| `ComplaintCategory` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu |
+| `ComplaintCategory` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu (cũng áp cho từng dòng của xoá hàng loạt) |
+| `ComplaintCategory` | INSERT (nhập Excel) | `Code`, `Name`, `Status`, `CreatedDate`, `CreatedUser` — mỗi dòng hợp lệ của tệp |
+| `ComplaintCategory` | UPDATE (đặt Sử dụng / Ngừng sử dụng hàng loạt) | `Status`, `UpdatedDate`, `UpdatedUser` |
 | `Complaint` (MOD-13, bảng đã có ở `sql-table/`, A-72) | SELECT COUNT | `ComplaintCategoryId` — đếm tham chiếu khi xoá hoặc ngừng sử dụng |
 
 ## Giao diện
-[dev duyệt 2026-11-21] (Q-56, theo mặc định: chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F06_loai-khieu-nai`). **SRS không có mockup hay yêu cầu giao diện** nên bố cục là thiết kế mới của AI (D10).
+[dev duyệt 2026-11-21] (Q-56, theo mặc định; riêng xuất / nhập Excel, ô chọn dòng và hành động hàng loạt: dev chốt 2026-11-21 (UI-01-06-2 và UI-01-06-4): chấp nhận điểm chung C1–C5 và các điểm đề xuất của từng bảng) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `confirm.md`); cột và ô lấy từ bảng Trường dữ liệu của SRS (`04_F06_loai-khieu-nai`). **SRS không có mockup hay yêu cầu giao diện** nên bố cục là thiết kế mới của AI (D10).
 
-**Màn và luồng.** M1 Danh sách loại khiếu nại (`list`) → bấm **Thêm mới**, hoặc bấm đúp / nút Sửa trên dòng → M2 Hộp thoại thêm / sửa (`form-dialog`, `dialog-md`, dùng chung cho thêm và sửa) → bấm **Xoá** trong hộp thoại sửa → M3 Xác nhận xoá (`confirm`, `dialog-sm`); đổi công tắc Trạng thái từ bật sang tắt khi còn tham chiếu → M4 Cảnh báo ngừng sử dụng (`confirm`, `dialog-md`, nút Xác nhận / Từ chối). Nút **Lịch sử** ở đầu trang mở nhật ký thao tác (popup lịch sử của lõi). Không có màn xem riêng (danh mục, D11).
+**Màn và luồng.** M1 Danh sách loại khiếu nại (`list`) → bấm **Thêm mới**, hoặc bấm đúp / nút Sửa trên dòng → M2 Hộp thoại thêm / sửa (`form-dialog`, `dialog-md`, dùng chung cho thêm và sửa) → bấm **Xoá** trong hộp thoại sửa → M3 Xác nhận xoá (`confirm`, `dialog-sm`); đổi công tắc Trạng thái từ bật sang tắt khi còn tham chiếu → M4 Cảnh báo ngừng sử dụng (`confirm`, `dialog-md`, nút Xác nhận / Từ chối). Nút **Lịch sử** ở đầu trang mở nhật ký thao tác (popup lịch sử của lõi). Nút **Nhập Excel** mở M5 Nhập Excel (hộp thoại nhập của lõi: tải tệp mẫu, chọn tệp, kiểm trước, nhập sau). Chọn dòng bằng ô chọn rồi mở menu **Hành động (N)**: Xuất đã chọn tải tệp ngay; Đặt Sử dụng ghi ngay; Đặt Ngừng sử dụng mở M6 (`confirm`, `dialog-md`) khi còn tham chiếu; Xoá hàng loạt mở hộp xác nhận có ô "Tôi hiểu…" của lõi; mọi thao tác hàng loạt xong thì hiện bảng kết quả từng dòng (hộp kết quả hàng loạt của lõi). Không có màn xem riêng (danh mục, D11).
 
-**M1 — Danh sách loại khiếu nại.** Đầu trang: tiêu đề, nút `Thêm mới` (chính), `Lịch sử`, trợ giúp. Hàng chip trạng thái: *Tất cả · Sử dụng · Không sử dụng* (kèm số đếm). Lưới (≤ 8 cột hiện mặc định): STT · Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa. Hàng tìm ở tiêu đề cột (Mã, Tên, Trạng thái); sắp xếp mặc định `Id` giảm dần; phân trang 50 dòng (tối đa 100). Trạng thái hiện bằng pill có viền ("Sử dụng" / "Ngừng sử dụng"). Rỗng chưa có dữ liệu: "Chưa có loại khiếu nại" + nút "Thêm loại khiếu nại"; riêng chức năng này, ở trạng thái rỗng thêm dòng nhắc "Cần ít nhất một loại đang Sử dụng để nhân viên ghi được khiếu nại" (BR-M01-041); rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại".
+**M1 — Danh sách loại khiếu nại.** Đầu trang: tiêu đề, nút `Thêm mới` (chính), `Xuất Excel`, `Nhập Excel`, `Lịch sử`, trợ giúp. Cột đầu là ô chọn dòng (trước STT); chọn xong hiện menu "Hành động (N)" và "✕ Bỏ chọn". Hàng chip trạng thái: *Tất cả · Sử dụng · Không sử dụng* (kèm số đếm). Lưới (≤ 8 cột hiện mặc định): STT · Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa. Hàng tìm ở tiêu đề cột (Mã, Tên, Trạng thái); sắp xếp mặc định `Id` giảm dần; phân trang 50 dòng (tối đa 100). Trạng thái hiện bằng pill có viền ("Sử dụng" / "Ngừng sử dụng"). Rỗng chưa có dữ liệu: "Chưa có loại khiếu nại" + nút "Thêm loại khiếu nại"; riêng chức năng này, ở trạng thái rỗng thêm dòng nhắc "Cần ít nhất một loại đang Sử dụng để nhân viên ghi được khiếu nại" (BR-M01-041); rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại".
 
 **M2 — Hộp thoại thêm / sửa (`dialog-md`).** Ô: Mã* (chữ, ≤ 50), Tên* (chữ, ≤ 200), Trạng thái (công tắc, bật sẵn). Nút: `Lưu` (chính; khoá khi form chưa hợp lệ hoặc đang xử lý), `Đóng` (luôn hiện), `Xoá` (chỉ khi sửa; khoá khi đang xử lý), biểu tượng hợp lệ. Lỗi hiện dưới đúng ô; khi thêm, công tắc Trạng thái bật sẵn.
+
+**M5 — Nhập Excel** (hộp thoại nhập của lõi, không tự thiết kế): tải tệp mẫu (Mã · Tên · Trạng thái), chọn tệp, bảng kiểm lỗi theo số dòng, nút xác nhận nhập. **M6 — Xác nhận đặt Ngừng sử dụng hàng loạt** (`confirm`, `dialog-md`, Xác nhận / Từ chối): nêu tổng số bản ghi đang tham chiếu và số của từng dòng.
 
 **Hình phác (M1 / M2).**
 ```
  M1                                              M2 (md)
- [Thêm mới] [Lịch sử]    Tất cả | Sử dụng | Ngừng     Loại khiếu nại
+ [Thêm mới][Xuất][Nhập][Lịch sử]  Tất cả | Sử dụng | Ngừng     Loại khiếu nại
  (rỗng)  Chưa có loại khiếu nại.                      Mã*   [ ON_AO ]
          Cần ít nhất một loại đang Sử dụng             Tên*  [ Ồn ào ]
          để ghi được khiếu nại.  [Thêm loại khiếu nại] Trạng thái (●)
@@ -112,7 +134,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-01-06-1 | Tìm ở **tiêu đề cột** (Mã, Tên) — thay "ô tìm nhanh" chung của SRS (LF-M01-01 bước 2); tìm theo `Code` hoặc `Name` vẫn làm được | Thêm một ô "Tìm nhanh" chung: trái luật L4 của khung FE (cấm ô tìm riêng ngoài lưới), cần ngoại lệ có tên |
-| UI-01-06-2 | Không có Xuất / Nhập Excel (SRS MOD-01: không có xuất file hay in) | Thêm `Xuất Excel` theo chuẩn list của khung FE (R83): thêm endpoint `Export` |
+| UI-01-06-2 | **CÓ** Xuất Excel, Nhập Excel, ô chọn dòng và menu "Hành động (N)" (Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt) — dev chọn 2026-11-21 (gen-module 03, áp "như #3"), thay mặc định "không có" của SRS MOD-01 | Bỏ xuất / nhập / hàng loạt: theo mặc định cũ (`listStandard.exclude: [export, import]` + lý do) |
+| UI-01-06-4 | Đặt Ngừng sử dụng hàng loạt: MỘT hộp xác nhận chung nêu tổng số bản ghi còn tham chiếu (R-01-06-20) — dev chốt 2026-11-21 | Xác nhận từng dòng (nhiều hộp) hoặc bỏ qua dòng còn tham chiếu và chỉ ngừng các dòng khác |
 | UI-01-06-3 | Lưu xong đóng hộp thoại và nạp lại danh sách (SRS OQ-M01-005 đang mở) | Giữ hộp thoại mở để nhập tiếp: thêm nút "Lưu và tạo mới tiếp" |
 
 

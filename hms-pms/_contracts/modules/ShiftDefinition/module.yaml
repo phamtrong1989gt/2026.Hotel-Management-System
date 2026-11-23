@@ -1,0 +1,75 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — ShiftDefinition module                       (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## ShiftDefinition (root, IAggregateRoot, IHotelScoped) — single-entity; THEO KHÁCH SẠN (HotelId — H1, A-83, A-84); model + EF + repository TẠO MỚI ở #25 (sở hữu)
+## (đọc) Shift @Main                    — chi-doc, IHotelScoped: model + EF + repository TỐI THIỂU (Id · HotelId · ShiftDefinitionId) CHỈ để đếm UsedCount; module #26 sở hữu — KHÔNG controller / dịch vụ / DTO
+## (ghi — nền tảng) CommandRequest      — chống gửi trùng (DC-08): model + EF + repository ĐÃ CÓ từ #12; dùng nguyên qua lớp dùng chung MỚI CommandRequestGuard
+##
+## Atomic API scopes:
+##   CreateShiftDefinition → [tra RequestId] → kiểm đầu vào + trùng Tên → INSERT ShiftDefinition (UpdatedDate = CreatedDate) + nhật ký (một dòng mỗi trường) + INSERT CommandRequest(OK) — một giao dịch
+##   Edit                  → [tra RequestId] → nạp + ExpectedUpdatedDate + kiểm đầu vào + ConfirmUsed → UPDATE + nhật ký (một dòng mỗi trường ĐỔI) + CommandRequest(OK) — một giao dịch; ERR-STATE lưu CommandRequest riêng
+##   Deactivate / ReactivateShiftDefinition → [tra RequestId] → nạp + ExpectedUpdatedDate + trạng thái → UPDATE IsActive + nhật ký IsActive + CommandRequest(OK) — một giao dịch
+##   Không Delete (R-10-09-3); không hàng loạt; không ERR-BUSY / ERR-DAY / khoá TimeSystem / khoá Shift (R-10-09-20).
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — ShiftDefinition (Danh mục ca)
+## Nguồn: PRD.md v1 · F-10-09 (R-10-09-1…23) · prep-prompt.md (dev chốt 2026-11-23) · _plan/prompts/25-ShiftDefinition.md · conventions.md §3 (H1, A-83, A-84, A-85) · decisions A-94
+## Tạo bởi: pt-dev (gen-module #25, pha spec + be + fe)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `ShiftDefinition` ⇒ KHÔNG khai `rootEntity`.
+
+module:
+  name: ShiftDefinition                   # = tên thư mục spec = tên controller = screens.yaml module; quyền ShiftDefinition/Index|Create|Edit|Deactivate|Reactivate|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: ShiftDefinition
+  description: "Danh mục ca của MỘT khách sạn (F-10-09, Quản lý khách sạn): xem danh sách (chip Tất cả · Đang dùng · Ngừng dùng), thêm ca, sửa ca (có khoá lạc quan ExpectedUpdatedDate và xác nhận ConfirmUsed khi đổi tên / giờ của ca đã được chọn), Ngừng dùng / Dùng lại, Xuất + Nhập Excel. KHÔNG xoá, KHÔNG hàng loạt. Chống gửi trùng bằng RequestId + CommandRequest (lớp dùng chung CommandRequestGuard). Ca chỉ là nhãn + gợi ý giờ khi Mở ca — không lịch phân ca."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures:
+  - searchPaged
+  - getById
+  - export
+  - import
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: Shift,          modulePrefix: App, moduleName: Main, repo: IShiftRepository }            # chi-doc: đếm UsedCount theo ShiftDefinitionId (module #26 sở hữu)
+  - { entity: CommandRequest, modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }   # doc-ghi: ĐÃ CÓ từ #12
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất (HotelId, Name) — KHÔNG phân biệt hoa thường, tính cả ca Ngừng dùng (R-10-09-5). Câu báo trùng của SRS «Đã có ca tên [tên] ở khách sạn này.» KHÁC câu của
+# DuplicateValidator lõi ⇒ dịch vụ tự kiểm bằng repository.AnyAsync (cùng ý, đúng câu SRS); chốt cuối = chỉ mục UX_ShiftDefinition_HotelId_Name (IsUniqueViolation).
+validation:
+  uniqueFields: []
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# KHÔNG enum, KHÔNG sqlCache (entity theo khách sạn — A-84 mục 4).
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    ShiftDefinition là root DUY NHẤT (sở hữu). Shift là bảng chi-doc của module #26 (chỉ đếm); CommandRequest là bảng nền tảng doc-ghi. Phạm vi A-94: MỘT controller (11 endpoint ≤ 25); CÓ Xuất + Nhập Excel; KHÔNG xoá / chọn dòng / hàng loạt.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1 — conventions §3 / A-83 / A-84 / A-85): ShiftDefinition + Shift cài IHotelScoped; repository kế thừa HotelScopedRepository. HotelId = khách sạn của vai trò, KHÔNG do client gửi; ca của khách sạn khác ⇒ 403 (GetById / lệnh theo Id) — kể cả gọi thẳng API.
+    KHÔNG UpdateWhereAsync / ExecuteUpdate (nạp bản ghi có phạm vi, sửa, lưu); KHÔNG [CategorySql] / cache danh mục; dịch vụ KHÔNG tiêm IPmsDbContext.
+  idempotency: |
+    DC-08 (R-10-09-15): MỌI lệnh ghi (Create · Edit · Deactivate · Reactivate) mang RequestId (string ≤ 64, FE sinh MỘT lần mỗi ý định, giữ khi bấm lại; ERR-STATE ⇒ sinh MỚI). Lớp DÙNG CHUNG MỚI CommandRequestGuard (Application/, CHỈ THÊM — mang đúng hành vi đã review của RoomBlock #12):
+    tra (HotelId, RequestId) TRƯỚC khi ghi — đã OK ⇒ kết quả cũ (Status true, IsDuplicate, ResultCode «ERR-DUP»), không ghi lần hai; đã ERR-STATE ⇒ đúng câu cũ; CHỈ lưu OK (cùng giao dịch với dòng) và ERR-STATE (giao dịch riêng, nuốt IsUniqueViolation do lần gửi song song);
+    ResultJson chỉ Id + trường nghiệp vụ (KHÔNG CreatedUserObject / UpdatedUserObject — dựng lại khi phát lại); mọi từ chối khác KHÔNG lưu. Hai lệnh đồng thời cùng RequestId: bên thua — vỡ khoá chính khi ghi OK (IsUniqueViolation), mất cuộc đua cập nhật (concurrency token UpdatedDate) hay thấy mốc đã đổi lúc nạp — LUÔN tra lại và phát lại kết quả ĐÃ LƯU của bên thắng (OK ⇒ ERR-DUP); CommandRequestGuard.RejectStateAsync nuốt vỡ khoá chính rồi tra lại, KHÔNG dựng ERR-STATE mới đè lên thành công (decisions #24).
+    KHÔNG sửa RoomBlock (đổi #12 sang lớp chung = việc /vibe sau).
+  optimisticLock: |
+    R-10-09-16: Edit · Deactivate · Reactivate mang ExpectedUpdatedDate = UpdatedDate lúc mở màn (datetime2, giữ NGUYÊN chuỗi); lệch ⇒ ERR-STATE «Ca đã được người khác đổi, vui lòng tải lại rồi làm lại.» (lưu theo RequestId). UpdatedDate = CreatedDate khi tạo, đổi ở MỖI lần ghi.
+  usedConfirm: |
+    R-10-09-13: Edit đổi Name / StartTime / EndTime của ca có UsedCount > 0 mà ConfirmUsed ≠ true ⇒ USED_CONFIRM_REQUIRED «Ca đã được dùng, hãy xác nhận lại.» (KHÔNG lưu). UsedCount = COUNT Shift cùng khách sạn có ShiftDefinitionId = ca (kể cả ca đã đóng), đọc lại TRONG giao dịch ghi. ConfirmUsed là tham số lệnh, không lưu.
+  computed: |
+    IsOvernight (EndTime < StartTime) và UsedCount TÍNH RA khi đọc (R-10-09-7 / 12) bằng hàm THUẦN ShiftDefinitionRules (có test). Khoảng giờ nửa mở [StartTime, EndTime) dùng cho gợi ý ở Mở ca (R-10-09-8) — module #26 / F-10-01 tự gọi ShiftDefinitionRules.Contains.
+  transactionLimit: |
+    Giao dịch thường (KHÔNG khoá TimeSystem / Shift; KHÔNG ERR-BUSY / ERR-DAY — R-10-09-20). Chốt cuối cho «hai ca cùng tên đồng thời» = chỉ mục duy nhất ⇒ DbUpdateException.IsUniqueViolation().
+  repositoryAdditions: |
+    MỚI: IShiftDefinitionRepository (CountByStatusAsync · GetMaxOrderAsync) · IShiftRepository (CountByShiftDefinitionAsync — chỉ đọc) · DbSet ShiftDefinitions + Shifts · CommandRequestGuard (Application/). ĐÃ CÓ dùng nguyên: ICommandRequestRepository.

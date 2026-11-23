@@ -4,7 +4,7 @@ name: Xếp phòng tự động
 module: ReservationStay
 module_no: 6
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.1 §3 K04, doc/modules/MOD-06_dat-phong-luu-tru/04_F12_xep-phong-tu-dong.md, doc/modules/MOD-06_dat-phong-luu-tru/01_quy-tac-chung.md, doc/modules/MOD-06_dat-phong-luu-tru/05_du-lieu.md, doc/modules/MOD-06_dat-phong-luu-tru/07_nghiem-thu_F12.md, A-09, A-10, A-18, A-55, A-59, A-61, A-63, A-67, A-70, Q-63, DC-08, DC-13, DC-14, VW-19, XF-02, XF-26, TX-02, TX-16, GATE-01, EV-02, EV-26, INV-06, INV-15, OQ-M06-058]
 tables:
@@ -23,7 +23,7 @@ tables:
   - sql-table/BatchOperationItem.sql | doc-ghi
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EReservationRoomStatus, EBatchStatus, EBatchItemResult, EProcessLogAction]
-open: [OQ-M06-058, Q-64]
+open: []
 ---
 
 # F-06-12 — Xếp phòng tự động
@@ -135,7 +135,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là mã theo hợp đồng (`ER
 Chức năng không đụng tới bảng nào của ca (MOD-10), hoá đơn (MOD-09), kho, khiếu nại, thông báo; các bảng đó đã có ở `sql-table/` (A-72, A-74) và không khai ở `tables:`. Sự kiện EV-02 (mỗi phòng đã gán) và EV-26 (mỗi lần lô kết thúc) phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS. VW-02, VW-03 (MOD-05 làm mới sơ đồ phòng) đọc lại từ `ReservationRoom` sau khi gán.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); tên cột, ô và nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F12`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Bảng kết quả sau khi áp dụng dùng đúng bảng kết quả của hộp lô F-06-11 (Thử lại, Tiếp tục, tab nhật ký); điểm khung FE chưa có tiền lệ là ô chọn phòng ngay trong dòng bảng của hộp `form-dialog` (chưa kiểm cách dựng ô chọn trong ô lưới; phương án thay thế ở UI-06-12-2).
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md`, `confirm.md`); tên cột, ô và nút lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F12`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI. Bảng kết quả sau khi áp dụng dùng đúng bảng kết quả của hộp lô F-06-11 (Thử lại, Tiếp tục, tab nhật ký); điểm khung FE chưa có tiền lệ là ô chọn phòng ngay trong dòng bảng của hộp `form-dialog` (chưa kiểm cách dựng ô chọn trong ô lưới; phương án thay thế ở UI-06-12-2).
 
 **Màn và luồng.** Điểm vào: nút `Gợi ý xếp phòng` ở thanh hành động bảng Danh sách phòng của hộp thoại đơn (F-06-01), cạnh `Thao tác hàng loạt` của F-06-11, hiện kèm số phòng-đơn chưa có phòng. M1 Hộp gợi ý xếp phòng (`form-dialog`, `dialog-xl`) có hai trạng thái: 1 Gợi ý › 2 Kết quả. Từ trạng thái 1: bấm `Áp dụng gợi ý` → M2 Xác nhận (`confirm`, `dialog-sm`) → chạy lô → trạng thái 2. Từ dòng Lỗi hoặc dòng thiếu phòng: nút `Xếp phòng tay` mở hộp xếp phòng của F-06-03 chồng lên (không đóng M1). Không có màn xem riêng (D11): gợi ý là một bảng trong hộp.
 
@@ -170,9 +170,9 @@ Chức năng không đụng tới bảng nào của ca (MOD-10), hoá đơn (MOD
 | UI-06-12-7 | Nút `Gợi ý lại` và `Xếp phòng tay` ở trạng thái Kết quả cho dòng `ERR-ROOM` (Thử lại cùng phòng sẽ lại `ERR-ROOM` nếu phòng còn bị giữ) | Chỉ có `Thử lại N dòng lỗi` của khung lô, người dùng tự đóng hộp rồi gán tay |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, đợt 3 (Q-64); mọi điểm "chưa kiểm" là chưa thử qua gate.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), đợt 3; mọi điểm "chưa kiểm" là chưa thử qua gate.
 - **OQ-M06-058 (SRS, mở):** thuật toán gợi ý tham lam theo mã phòng-đơn có thể báo thiếu phòng dù còn cách xếp hợp lệ (ví dụ phòng 501 trống 5 đêm, phòng 502 trống 3 đêm, P1 cần 3 đêm đứng trước P2 cần 5 đêm). Mặc định SRS: giai đoạn 1 giữ thuật toán hiện có, lễ tân sửa tay dòng gợi ý rồi gán phòng còn thiếu bằng F-06-03; giai đoạn sau thêm ghép cực đại hoặc sắp phòng-đơn theo khoảng ở dài trước (R-06-12-9).
-- **Q-63, cột bảng nền tảng:** lô của chức năng dùng chung cột cần thêm với F-06-11 (cột cần thêm bằng script migration khi sinh mã, CR-01, không sửa `sql-table/`): `BatchOperation.ReservationId int NULL`; do AI đề xuất `BatchOperationItem.HotelId int NOT NULL`, `BatchOperationItem.ItemParamsJson nvarchar(1000) NULL` (cột dùng chung với F-06-11: ở đây là `RoomId` phòng được chọn của dòng, ở F-06-11 là tham số của dòng Thêm nhiều phòng) và `BatchOperationItem.ResultDetail nvarchar(500) NULL` (đơn đang giữ phòng). Đã sửa theo soát chéo (Q-73): đồng bộ danh sách cột với F-06-11 (thêm `HotelId`, ghi rõ hai nghĩa của `ItemParamsJson`).
+- **A-81, cột bảng nền tảng:** lô của chức năng dùng chung cột cần thêm với F-06-11 (cột cần thêm bằng script migration khi sinh mã, CR-01, không sửa `sql-table/`): `BatchOperation.ReservationId int NULL`; do AI đề xuất `BatchOperationItem.HotelId int NOT NULL`, `BatchOperationItem.ItemParamsJson nvarchar(1000) NULL` (cột dùng chung với F-06-11: ở đây là `RoomId` phòng được chọn của dòng, ở F-06-11 là tham số của dòng Thêm nhiều phòng) và `BatchOperationItem.ResultDetail nvarchar(500) NULL` (đơn đang giữ phòng). Đã sửa theo soát chéo: đồng bộ danh sách cột với F-06-11 (thêm `HotelId`, ghi rõ hai nghĩa của `ItemParamsJson`).
 - Thứ tự duyệt phòng: hợp đồng (VW-19) chỉ ghi "theo `Room.Order` trong cùng tầng", SRS (BR-M06-138, BR-M06-041) thêm `Floor.Order` trước và mã phòng làm khoá phụ; đang theo SRS.
 - `BatchOperation` tạo lúc người dùng xác nhận Áp dụng hay đã có từ lúc xem gợi ý (SM-09, `EBatchStatus` 0): đang theo cách thứ nhất [AI đề xuất]; không có bước "Xem trước" riêng của lô cho chức năng này vì gợi ý là xem trước; GĐ 6 chốt (cùng câu hỏi ở F-06-11).
 - Tên quyền `Reservation/SuggestRooms` và việc Thử lại cùng phòng cho dòng `ERR-ROOM` là [AI đề xuất]; SRS không nêu Thử lại riêng cho lô xếp phòng, theo khung lô.

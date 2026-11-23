@@ -4,7 +4,7 @@ name: Folio và sổ giao dịch của đơn
 module: FolioLedger
 module_no: 8
 actor: THU_NGAN — Thu ngân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.2 §4, doc/modules/MOD-08_giao-dich-folio/04_F01_folio-va-so-giao-dich-cua-don.md, doc/modules/MOD-08_giao-dich-folio/01_quy-tac-chung.md, doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md, doc/modules/MOD-08_giao-dich-folio/08_diem-mo.md, A-09, A-10, A-22, A-24, A-55, A-59, A-60, A-67, A-70, Q-62, Q-63, Q-64, DC-01, DC-02, DC-03, DC-08, DC-14, DC-15, DC-16, DC-17, INV-01, INV-02, INV-05, VW-01, VW-04, VW-05, VW-07, VW-22, TX-26, TX-27, XF-24, BR-M08-001, BR-M08-002, BR-M08-003, BR-M08-004, BR-M08-006, BR-M08-007, BR-M08-013, BR-M08-014, BR-M08-021, BR-M08-028, BR-M08-029, BR-M08-030, BR-M08-031, BR-M08-032, BR-M08-033, BR-M08-034, BR-M08-035, BR-M08-036, BR-M08-037, BR-M08-112, BR-M08-113, BR-M08-114, BR-M08-137, BR-M08-172, BR-M08-179, BR-M08-180, BR-M08-181, BR-M08-182, BR-M08-183, BR-M08-184, BR-M08-185, BR-M08-186, BR-M08-187, BR-M08-194, BR-M08-205, BR-M08-206, BR-M08-209, BR-M08-210, BR-M08-223, OQ-M08-012, OQ-M08-020, OQ-M08-024, OQ-M08-026, OQ-M08-062, OQ-M08-064]
 tables:
@@ -21,7 +21,7 @@ tables:
   - sql-table/TimeSystem.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EServiceNature, EPaymentKind, EReferentType, EPostMode, EBindingCode, EReservationRoomStatus]
-open: [Q-64, OQ-M08-012, OQ-M08-020, OQ-M08-024, OQ-M08-026, OQ-M08-062, OQ-M08-064]
+open: []
 ---
 
 # F-08-01 — Folio và sổ giao dịch của đơn
@@ -148,7 +148,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Nhật ký thao tác (R-08-01-29, R-08-01-30) ghi vào `adm.Log` của lõi (A-67), không có bảng `AuditLog` riêng của PMS. Bảng của MOD-10 và MOD-09 đã có ở `sql-table/` (A-72, A-74) và chức năng này chỉ đọc gián tiếp nên không khai ở `tables:`: ca làm việc `Shift` (MOD-10, `ShiftId` chỉ hiển thị mã); hoá đơn (MOD-09, bill nằm trong hoá đơn còn hiệu lực khoá các nút ghi). Phát sự kiện: chức năng này không phát sự kiện.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-64] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md` mục "Chọn đúng khuôn" và "Footer theo cỡ hộp", `multi-tab-dialog.md` mục "Khung 1·2", `form-dialog.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F01_folio-va-so-giao-dich-cua-don`, phân tích màn "Giao dịch theo đơn" của bản cũ). **SRS chỉ mô tả bằng chữ, không có mockup hình** (D10), nên cách chia vùng, tên nhóm nút và bố cục là thiết kế mới của AI. Khung FE chưa có tiền lệ cho ba thứ của màn này: danh sách Folio dạng thẻ có ba công tắc dư nợ, thẻ Trang theo số trang cấu hình (1 đến 99 cộng HỦY) và bảng giao dịch nhóm thu gọn theo loại dịch vụ có hộp chọn nhóm; mỗi thứ nêu phương án thay thế ở bảng điểm cần dev quyết và ghi "chưa kiểm".
+[dev duyệt 2026-11-21] (Q-64, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`detail-dialog`, `form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/detail-dialog.md` mục "Chọn đúng khuôn" và "Footer theo cỡ hộp", `multi-tab-dialog.md` mục "Khung 1·2", `form-dialog.md`, `confirm.md`); cột, ô, nút và thông điệp lấy từ bảng "Hành động và nút", "Trường dữ liệu" và "Luồng" của SRS (`04_F01_folio-va-so-giao-dich-cua-don`, phân tích màn "Giao dịch theo đơn" của bản cũ). **SRS chỉ mô tả bằng chữ, không có mockup hình** (D10), nên cách chia vùng, tên nhóm nút và bố cục là thiết kế mới của AI. Khung FE chưa có tiền lệ cho ba thứ của màn này: danh sách Folio dạng thẻ có ba công tắc dư nợ, thẻ Trang theo số trang cấu hình (1 đến 99 cộng HỦY) và bảng giao dịch nhóm thu gọn theo loại dịch vụ có hộp chọn nhóm; mỗi thứ nêu phương án thay thế ở bảng điểm cần dev quyết và ghi "chưa kiểm".
 
 **Màn và luồng.** M1 Màn Folio của đơn (`detail-dialog` kiểu TRANG, hộp toàn màn hình `dialog-fullscreen`, không footer, nút hành động ở đầu hộp) → bấm **Xem chi tiết** trên một dòng giao dịch → M2 Hộp chi tiết giao dịch (`detail-dialog`, `dialog-xl`, chỉ đọc, footer chỉ có "Đóng"); bấm **Thông tin khách** ở thẻ Trang → M3 Hộp Thông tin khách của bill (`form-dialog`, `dialog-lg`); chọn **Xoá thông tin khách của đơn** → M4 Hộp xoá thông tin khách (`confirm` có ghi chú bắt buộc, `dialog-md`). Các nút ghi, huỷ, chuyển, tính tiền phòng, in và điều chỉnh mở hộp của chức năng khác (F-08-02 đến F-08-08), chức năng này chỉ đặt nút và khoá hoặc mở theo R-08-01-18. Nút CHECKOUT mở hộp của MOD-06 (F-06-07). Không có màn xem riêng: M1 đã là màn xem (D11).
 
@@ -199,11 +199,11 @@ Thân hộp chia hai cột (cột trái hẹp cố định, cột phải rộng;
 | UI-08-01-10 | Không có Xuất Excel ở màn Folio (SRS không đòi); không có nút Lịch sử riêng ở M1 vì M1 không sửa bản ghi nào (nhật ký xem ở màn nhật ký của lõi) | Thêm nút `Xuất Excel` cho bảng giao dịch (thêm endpoint `Export`, hộp chọn 200 dòng không đổi) hoặc nút Lịch sử mở nhật ký của đơn |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-64); các điểm UI-08-01-1 đến UI-08-01-10 ở bảng trên, mặc định đang dùng là cột "Đề xuất mặc định".
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81); các điểm UI-08-01-1 đến UI-08-01-10 ở bảng trên, mặc định đang dùng là cột "Đề xuất mặc định".
 - OQ-M08-012: chín ô tổng hợp cứng của bản cũ (theo mã nhóm 101 đến 108) thay bằng sáu ô theo mã gán và `Nature` cộng bảng tổng theo loại dịch vụ (R-08-01-13); đang dùng cách này, chờ người dùng xác nhận.
 - OQ-M08-020: chờ kế toán và pháp chế xác nhận lưu trữ sổ cái theo năm tài chính và thời hạn lưu 10 năm; giai đoạn 1 không phân vùng, không có chức năng xoá hay lưu trữ sổ cái.
 - OQ-M08-024: ngưỡng "đơn lớn" 20 phòng-đơn và chu kỳ làm mới 60 giây (danh sách) và 30 giây (ô tổng hợp); đang dùng đề xuất của SRS (R-08-01-15).
-- OQ-M08-026: chờ pháp chế (PC-11) về thời hạn lưu `FolioPageInfo`, việc che khi ẩn danh hoá khách và nhật ký giữ giá trị cũ; đang dùng "giữ theo thời hạn lưu của đơn, ẩn danh hoá bằng xoá thông tin khách theo đơn". Tệp này ghi nhật ký lưu chỉ "Tên trường: đã đổi" theo Q-62 điểm 1 (R-08-01-29) `[AI đề xuất]`, lệch ý "không che" của SRS nếu pháp chế muốn giữ nguyên văn.
+- OQ-M08-026: chờ pháp chế (PC-11) về thời hạn lưu `FolioPageInfo`, việc che khi ẩn danh hoá khách và nhật ký giữ giá trị cũ; đang dùng "giữ theo thời hạn lưu của đơn, ẩn danh hoá bằng xoá thông tin khách theo đơn". Tệp này ghi nhật ký lưu chỉ "Tên trường: đã đổi" theo A-81 điểm 1 (R-08-01-29) `[AI đề xuất]`, lệch ý "không che" của SRS nếu pháp chế muốn giữ nguyên văn.
 - OQ-M08-062: thêm số giấy tờ vào thông tin khách của bill hay không; đang dùng "không thêm" (phiếu không phải hoá đơn).
 - OQ-M08-064: VW-22 có trả cả bill chỉ có thông tin khách (chưa có giao dịch) hay không; đang dùng "không".
 - SRS lệch với `sql-table/`: BR-M08-029 và AC nêu "tên phòng" để tìm Folio, nhưng `Room` không có cột tên (`Room.sql` ghi "KHÔNG có Name"); đang dùng chỉ mã phòng (R-08-01-5).

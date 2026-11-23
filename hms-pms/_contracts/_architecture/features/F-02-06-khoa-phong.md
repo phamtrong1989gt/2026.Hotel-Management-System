@@ -64,6 +64,8 @@ K78 gồm hai cách vào: từng phòng ở chức năng này, hoặc nhiều ph
 3. Phòng không còn khoá hiệu lực nào khác thì khả dụng trở lại; MOD-05 thấy qua đọc VW-07.
 
 ## Quy tắc nghiệp vụ
+> **Giai đoạn bộ sinh #12 (dev chốt 2026-11-23 — `_session/decisions.md` A-91):** KHOÁ HÀNG LOẠT (R-02-05-40) làm ở module này bằng `RoomBlock/BatchCreate` (hàng loạt chuẩn lõi); chống gửi trùng bằng `RequestId` + `CommandRequest` (R-02-06-10 / 11); GATE-08 qua `IRoomChangeGate.CheckBlockAsync` (chưa có bên đăng ký ⇒ cho qua, lệch chữ R-02-06-14 có chủ đích); KHÔNG làm TX-11 / `ERR-BUSY` / `ERR-DAY` (R-02-06-12 phần giữ khoá hàng, R-02-06-26) — thay bằng chỉ mục duy nhất + giao dịch thường; CÓ Xuất Excel, KHÔNG Nhập Excel. Quy tắc dưới đây GIỮ NGUYÊN làm nguồn chân lý cho giai đoạn đầy đủ.
+
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-02-06-1 | Mọi thao tác chỉ xử lý khách sạn đang mở; `HotelId` của `RoomBlock` được sao từ `Room` lúc ghi và không đổi; phòng của khoá phải cùng khách sạn, máy chủ từ chối khi sai (kể cả gọi thẳng API). | BR-M02-001, BR-M02-002, BR-M02-003, BR-M02-047, A-10 |
@@ -181,4 +183,4 @@ Bảng của module khác đã có ở `sql-table/`: ngày hệ thống (MOD-11,
 - BR-M02-039 nói khoá `OutOfOrder` có trước hợp đồng 0.4.46 mà `PlannedEndDate` trống thì giữ nguyên; `CK_RoomBlock_PlannedEnd` của `sql-table/RoomBlock.sql` không cho `Type` 0 trống `PlannedEndDate`. Không xung đột ở CSDL mới trắng (không có dữ liệu cũ); chỉ cần lưu ý nếu sau này nạp dữ liệu cũ.
 - Mã hành động của hai nút Thử lại / Tiếp tục thuộc F-02-05 (không thuộc chức năng này).
 - Khi MOD-06 gọi CMD-05 lồng trong luồng của mình (Đổi phòng kèm khoá phòng cũ, R-02-06-25), lệnh chạy trong TX-02 của bên gọi hay mở TX-11 riêng, và có dùng `RequestId` hay không: SRS chưa nói, chốt ở GĐ 6 (không tự đoán).
-- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, chờ dev duyệt gộp): bảng lỗi bỏ mã `EXTEND_NOT_ALLOWED`, mọi trường hợp gia hạn khoá không đạt dùng `ERR-STATE`; định nghĩa `PlannedEndDate` "ngày cuối khoá, tính cả ngày đó" (R-02-06-5, R-02-06-22) giữ nguyên làm chuẩn cho F-06-06.
+- Đã sửa theo soát chéo 2026-11-21 (mặc định ◐ của AI, dev đã duyệt gộp theo mặc định ngày 2026-11-21 (A-81)): bảng lỗi bỏ mã `EXTEND_NOT_ALLOWED`, mọi trường hợp gia hạn khoá không đạt dùng `ERR-STATE`; định nghĩa `PlannedEndDate` "ngày cuối khoá, tính cả ngày đó" (R-02-06-5, R-02-06-22) giữ nguyên làm chuẩn cho F-06-06.

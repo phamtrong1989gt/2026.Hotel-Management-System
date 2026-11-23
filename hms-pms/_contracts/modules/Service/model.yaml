@@ -1,0 +1,174 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Service module                               (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Service (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) ServiceType / Unit / Warehouse / Hotel / TaxAndServiceCharge / HotelServiceBinding / ProductsService / Transaction / PartnerReceipt / TimeSystem — bảng ngoài (module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Service (Dịch vụ)
+## Nguồn: _architecture/sql-table/Service.sql (kiểu cột CHÉP NGUYÊN VĂN; CK_Service_TaxRate BETWEEN 0 AND 100 — A-87) · PRD.md v1 · F-02-10 R-02-10-1…41 · enums.md EBillType
+
+root:
+  entity: Service
+  # IHotelScoped (H1, conventions §3 / A-84): entity có HotelId ⇒ IHotelScoped; repository kế thừa HotelScopedRepository<Service, IServiceRepository> (ĐÃ có — chuyển từ RoutedEntityRepository).
+  # KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4); KHÔNG UpdateWhereAsync / ExecuteUpdate (A-85); dịch vụ KHÔNG tiêm IPmsDbContext.
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò (A-83); KHÔNG có trong lệnh (serverComputed ⇒ R56 bỏ khỏi Thêm / Sửa); bất biến sau khi tạo — R-02-10-1, BR-M02-002.
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }
+
+    # ServiceTypeId: chọn khi THÊM, KHOÁ khi sửa (R-02-10-5) ⇒ immutable (R56 bỏ khỏi lệnh Sửa). KHÔNG `fk:` (không khoá ngoại vật lý — A-60); kiểm cùng khách sạn bằng RequireSameHotelAsync.
+    - { name: ServiceTypeId, type: int, required: true, immutable: true }   # R-02-10-5, BR-M02-061/003/152
+
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }     # R-02-10-2/3/4 — duy nhất theo (HotelId, Code)
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-10-2/3/4 — duy nhất theo (HotelId, Name)
+    - { name: UnitId, type: "int?" }                                                           # R-02-10-8: bắt buộc ở Nature 0 (đơn vị đang Sử dụng), trống ở Nature 1
+
+    # Price / TaxRate / ServiceCharge / IsNET: nhập khi THÊM; sau đó CHỈ đổi qua ChangePricing (R-02-10-15) ⇒ lệnh Sửa KHÔNG mang (khai trong api.yaml commands.EditServiceCommand).
+    - { name: Price, type: decimal, sqlType: "decimal(15,2)", range: { min: 0, max: 9999999999999 } }          # R-02-10-9 (số nguyên đồng; PRICE_RANGE)
+    - { name: TaxRate, type: decimal, sqlType: "decimal(5,2)", range: { min: 0, max: 100 } }                   # R-02-10-10 — tự do 0–100 (A-87); TAX_RATE_INVALID
+    - { name: ServiceCharge, type: decimal, sqlType: "decimal(5,2)", range: { min: 0, max: 100 } }             # R-02-10-11; SERVICE_CHARGE_RANGE
+    - { name: IsNET, type: bool }                                                                              # R-02-10-14
+
+    - { name: BillType, type: EBillType, default: Default }                                                    # R-02-10-19/20; DDL CK_Service_BillType
+    - { name: IsAllowEditPrice, type: bool, default: false }                                                   # R-02-10-21 (đổi ⇒ nhật ký)
+    - { name: IsDiscountTrans, type: bool, default: false }                                                    # R-02-10-22/23 (đổi ⇒ nhật ký)
+    # IsCash: KHÔNG mặc định khi THÊM (D92, R-02-10-24) ⇒ lệnh Thêm mang bool? bắt buộc ở Payment kind 0/1/2; lệnh Sửa không mang ⇒ giữ giá trị đang lưu. Là thuộc tính KHOÁ (R-02-10-26).
+    - { name: IsCash, type: bool }
+    - { name: RequirePaymentRef, type: bool }                                                                  # R-02-10-28/29: máy chủ suy theo Nature + IsCash
+    - { name: WarehouseId, type: "int?" }                                                                      # R-02-10-30/31: chỉ khi BillType 1; trống = Kho chính
+    - { name: ValidFrom, type: "DateOnly?", sqlType: "date" }                                                  # R-02-10-32: chỉ khi IsDiscountTrans
+    - { name: ValidTo, type: "DateOnly?", sqlType: "date" }
+    # Status: bit Sử dụng / Ngừng sử dụng, KHÔNG vòng đời ⇒ KHÔNG stateMachine. Mặc định true CHỈ khi THÊM (R-02-10-35); lệnh Sửa KHÔNG có mặc định cho bool.
+    - { name: Status, type: bool, default: true }
+
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  enums:
+    - name: EBillType
+      baseType: byte
+      description: "Cách ghi bill của dịch vụ (BR-M02-062): Default = một dòng theo dịch vụ; BillItems = theo từng sản phẩm gắn dịch vụ (ProductsService)"
+      values:
+        - { name: Default,   value: 0, displayName: "Mặc định" }
+        - { name: BillItems, value: 1, displayName: "Theo từng sản phẩm" }
+
+  # ─── CHỈ MỤC (R82) — khớp DDL; duy nhất theo khách sạn, KHÔNG lọc Status (A-60) ──
+  indexes:
+    - { name: UX_Service_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_Service_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
+    # Chỉ mục thường IX_Service_ServiceTypeId / IX_Service_UnitId / IX_Service_WarehouseId (đếm tham chiếu DC-12) đã khai ở ServiceConfiguration (EF) — không phải chỉ mục duy nhất nên không khai ở đây (R82 IX3).
+
+  # ─── DANH SÁCH CHUẨN (R83) — ĐỦ bộ: Xuất + Nhập + chọn dòng + hàng loạt (dev: «buộc phải có nhập xuất excel») ──
+  listStandard:
+    pageSize: { default: 50, max: 100 }     # R-02-10-40
+  # LS6: hộp M2 > 12 ô ⇒ mặc định có ExportDetail; danh mục PHẲNG không có danh sách con, mọi thuộc tính một dịch vụ đã có ở cột Xuất Excel (cả cột ẩn mặc định) ⇒ tắt [NEEDS CONFIRMATION: dev duyệt].
+  detailExport: { enabled: false, reason: "Danh mục phẳng, không có danh sách con; mọi thuộc tính của một dịch vụ đã có trong Xuất Excel danh sách (dev duyệt khi review)" }
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # Tầng 3 (tuỳ chỉnh): Status là bool (GAP G2 của Zone). BatchSetTaxRate / BatchSetServiceCharge nhập MỘT giá trị cho cả lô — khung chưa có preset «nhập một giá trị» ⇒ yêu cầu lô mang thêm `Value`
+  # (lớp dẫn xuất BatchActionRequest) + BatchActionConfig tự viết; nhật ký lô = MỘT dòng tổng kết (executor) — GAP G1.
+  batchActions:
+    enabled: true
+    maxBatchSize: 100
+    auditSummary: true
+    presets: [Delete]
+    actions:
+      - name: Activate
+        description: "Đặt Sử dụng hàng loạt; dòng có loại cha / kho xuất đang Ngừng sử dụng bị chặn (R-02-10-6/31)"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: Status, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == true"
+      - name: Deactivate
+        description: "Đặt Ngừng sử dụng hàng loạt; dòng đang gán cấu hình bị chặn BOUND_TO_CONFIG (R-02-10-36); cảnh báo còn tham chiếu là bước giao diện (R-02-10-35)"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        preflight: NotBoundToConfig
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+      - name: SetTaxRate
+        description: "Đổi thuế suất hàng loạt (một giá trị 0–100); chỉ Revenue — Payment bỏ qua kèm lý do (PAYMENT_SERVICE)"
+        atomic: false
+        irreversible: false
+        permission: ChangePricing
+        mutation:
+          - { field: TaxRate, value: input }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.TaxRate == value"
+      - name: SetServiceCharge
+        description: "Đổi phí dịch vụ hàng loạt (một giá trị 0–100); chỉ Revenue — Payment bỏ qua kèm lý do (PAYMENT_SERVICE)"
+        atomic: false
+        irreversible: false
+        permission: ChangePricing
+        mutation:
+          - { field: ServiceCharge, value: input }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.ServiceCharge == value"
+
+  # ─── SEARCH SPEC — tìm ở TIÊU ĐỀ CỘT (UI-02-10-8) ──────────────────────────
+  search:
+    filters:
+      - { field: ServiceTypeId }                       # select-api, chọn MỘT (prep-prompt mục 1; GAP G3 của Floor — khoá ngoại theo khách sạn)
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: UnitId, multiValue: true }            # Đơn vị: chọn nhiều từ categoryData.Units
+      - { field: Status }
+    defaultSort:
+      - { field: Code, direction: asc, order: 1 }
+    sortableFields: [Id, Code, Name, Price, TaxRate, ServiceCharge, BillType, Status, CreatedDate, UpdatedDate]
+
+  # Cột «Loại dịch vụ» / «Kho xuất» / «Đơn vị» hiện TÊN: DTO mang thuộc tính chuỗi PHẲNG (ServiceTypeName / WarehouseName / UnitName) do dịch vụ gắn theo lô (không N+1), mode id-only (như Floor.ZoneName).
+  lookupHydration:
+    - { field: ServiceTypeId, relation: FK, target: ServiceType, mode: id-only }
+    - { field: WarehouseId, relation: FK, target: Warehouse, mode: id-only }
+    - { field: UnitId, relation: FK, target: Unit, mode: id-only }
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (S1, D1 2026-11-01)
+    dbTable: Service
+    dbSchema: dbo
+
+    # EXPORT — cột theo prep-prompt (một bộ chung, kể cả cột ẩn mặc định): Mã · Tên · Loại dịch vụ · Đơn vị · Giá · Thuế · Phí · Giá đã gồm thuế phí · Cách ghi bill · Cho sửa giá · Giao dịch Discount · Vào tiền mặt · Kho xuất · Hiệu lực · Trạng thái.
+    # Bool THẬT dùng #bool(...); enum BillType để TRỐNG format (ExcelExportService lấy nhãn [Display] — R47.B.1).
+    export:
+      enabled: true
+      sheetName: "Danh sách dịch vụ"
+      fileName: "DanhSachDichVu"
+      columns:
+        - { property: Code,             header: "Mã" }
+        - { property: Name,             header: "Tên" }
+        - { property: ServiceTypeName,  header: "Loại dịch vụ" }
+        - { property: UnitName,         header: "Đơn vị" }
+        - { property: Price,            header: "Giá" }
+        - { property: TaxRate,          header: "Thuế (%)" }
+        - { property: ServiceCharge,    header: "Phí dịch vụ (%)" }
+        - { property: IsNET,            header: "Giá đã gồm thuế phí", format: "#bool(Có,Không)" }
+        - { property: BillType,         header: "Cách ghi bill" }
+        - { property: IsAllowEditPrice, header: "Cho sửa giá", format: "#bool(Có,Không)" }
+        - { property: IsDiscountTrans,  header: "Giao dịch Discount", format: "#bool(Có,Không)" }
+        - { property: IsCash,           header: "Vào tiền mặt", format: "#bool(Có,Không)" }
+        - { property: WarehouseName,    header: "Kho xuất" }
+        - { property: ValidFrom,        header: "Hiệu lực từ", format: "dd/MM/yyyy" }
+        - { property: ValidTo,          header: "Hiệu lực đến", format: "dd/MM/yyyy" }
+        - { property: Status,           header: "Trạng thái", format: "#bool(Sử dụng,Ngừng sử dụng)" }
+        - { property: CreatedDate,      header: "Ngày tạo", format: "dd/MM/yyyy HH:mm" }
+        - { property: UpdatedDate,      header: "Ngày sửa", format: "dd/MM/yyyy HH:mm" }
+
+# CHILDREN — không có (single-entity)

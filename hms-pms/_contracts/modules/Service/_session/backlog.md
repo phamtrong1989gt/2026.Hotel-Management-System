@@ -1,0 +1,17 @@
+# Backlog — Service
+
+Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
+
+- [ ] **MeasureUnit — đếm tham chiếu `Service.UnitId` LIÊN KHÁCH SẠN** — LÕI / FIX — BE: sau khi `Service` chuyển sang `IHotelScoped`, `UnitService.CountReferenceItemsAsync` chỉ thấy khách sạn của request (BR-M01-015: đếm toàn hệ thống) và ném khi đơn vị chưa gán khách sạn; cần hàm đếm TƯỜNG MINH liên khách sạn (A-84 mục 6b). KHÔNG sửa ở lượt #15 (module khác).
+- [ ] **Hàng loạt «nhập MỘT giá trị» — preset của khung** — LÕI — BE + FE: hiện dùng lớp dẫn xuất `ServiceBatchRateRequest` + `BatchActionConfig` tự viết (GAP G1); đề xuất preset `SetValue` ở `batch-action-presets.yaml` + hộp FE nhập một giá trị.
+- [ ] **Lọc chọn NHIỀU theo API cho khoá ngoại theo khách sạn** — LÕI — FE: cột «Loại dịch vụ» dùng `select-api` chọn MỘT (đã báo `_pending` ở prep-prompt).
+- [ ] **`dialog.size` theo `Nature`** — LÕI — FE: khung chỉ cho MỘT cỡ cố định ⇒ `dialog-xl` cho cả Revenue và Payment (GAP G2).
+- [ ] **Hộp M2 — thiết kế UI/UX** — VIBE — FE: HOÃN theo dev chốt 2026-11-22 (`ui-debt.md`).
+- [x] **FE dịch vụ + gán cấu hình** — gen-module — FE: XONG 2026-11-22 (`pt-dev` PHASES fe).
+- [ ] **Chỉ mục lọc / bao phủ của `Transaction`** — SPEC — BE: module MOD-08 bổ sung khi sinh; ở #15 chỉ khai `IX_Transaction_ServiceId` / `RoomId` / `ReferentId`.
+- [ ] **XEM BẰNG MẮT** lưới Dịch vụ · hộp M2 (Revenue / Payment) · hộp Đổi giá · hộp đổi thuế / phí hàng loạt · màn Gán; sắp theo cột Thuế / Phí (`sortby=taxRate`) · VIBE · FE
+- [ ] **TEST thêm:** guard `Edit` khi `BillType` / `IsAllowEditPrice` / `IsDiscountTrans` = null ở TẦNG DỊCH VỤ (`ServiceService.cs:251-256`); test TRỰC TIẾP cho nhánh `continue` mới ở `HotelScopedDbContext.cs:287` (chỉ phủ gián tiếp bởi hai ca «xen giữa») · VIBE · BE test
+- [ ] **FE dọn nhỏ:** `formatVnNumber` / `formatPercent` chép ở hai nơi (`service-payload.util.ts`, `hotel-service-binding.util.ts`), dựng bằng `Intl.NumberFormat` thay vì `formatNumber(v, 'vi-VN')` (fe-codegen-guide §10); `col('taxRateText', { field: 'taxRate' })` thay `override handleSortData` · cột ma ở «cấu hình cột» đã lưu của bản FE cũ (bấm «Khôi phục mặc định») · VIBE · FE
+- [ ] **Tài liệu spec:** `api.yaml` / PRD ghi ba trường lệnh Sửa nay BẮT BUỘC (nullable + `[Required]`) — đã thêm một dòng ở `api.yaml`; PRD chưa · SPEC
+- [ ] **`deleteGate` một khoá** `service.deleteBlocked` (câu «đang được gán cho cấu hình [BindingCode]» của máy chủ không tới FE) — chấp nhận hoặc đề xuất lõi cho `deleteGate` nhận BindingCode · LÕI
+- [ ] **Kết quả Bước 6 (2026-11-22):** đã báo `_pending` — preset hàng loạt «nhập MỘT giá trị» · khoá idempotency · `ct-select-for-api` thiếu `disabled` · cột ẩn mặc định; lọc chọn nhiều theo API và `dialog.size` theo Nature đã có ở prompt / ghi nhận cũ.

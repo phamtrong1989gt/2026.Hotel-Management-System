@@ -1,0 +1,186 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — PartnerGroup module                          (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## PartnerGroup (root)                     — single-entity, không con; controller = PartnerGroup; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/PartnerGroup/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — PartnerGroup
+## DEMAND-DRIVEN từ screens.yaml: list (+ Xuất / Nhập Excel + menu hàng loạt + ô lọc Khách sạn) + form-dialog dual + hàng chip + hộp xác nhận xoá (G3)
+## + hộp Nhập Excel của LÕI (G4) + hộp xoá hàng loạt / kết quả của LÕI.
+## Bộ list chuẩn ĐẦY ĐỦ (dev chốt 2026-11-23): CÓ Export · ImportTemplate · Import · BatchDelete · BatchActivate · BatchDeactivate.
+## Số action = 15 (≤ 25, R35). Khách sạn: `HotelId` chỉ xuất hiện ở SearchPaged / Count (đọc chéo CHỈ-ĐỌC) và ở lệnh Thêm / Sửa như LỰA CHỌN đối chiếu (A-88); máy chủ suy khách sạn GHI từ vai trò (A-83).
+
+baseRoute: api/main/PartnerGroup
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "PartnerGroupSearchPagedCommand"
+    response: List<PartnerGroupDTO>
+    note: "Mặc định khách sạn của vai trò (R-03-01-1). `HotelId` khác ⇒ ĐỌC CHÉO tường minh CHỈ-ĐỌC (ICrossHotelReadRepository.GetAllFromHotelAsync; chỉ khách sạn Sử dụng — R-03-01-2; module.yaml notes.crossHotelRead). Mặc định PageSize 50, tối đa 100, sort Id giảm dần (R-03-01-20). Tìm ở tiêu đề cột Khách sạn / Mã / Tên / Nhóm OTA / Trạng thái."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "PartnerGroupCountCommand"      # kế thừa PartnerGroupSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+    note: "Cùng quy tắc đọc chéo như SearchPaged (HotelId khác ⇒ đếm bằng GetAllFromHotelAsync)."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "PartnerGroupDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\"; bản ghi khách sạn khác ⇒ 403, không trả dữ liệu (R-03-01-1, HOTEL_MISMATCH). KHÔNG dùng để đọc chéo."
+
+  # Danh sách khách sạn cho ô lọc Khách sạn (VW-07): mọi khách sạn Sử dụng + khách sạn của vai trò (IsCurrent). Quyền Index.
+  - action: SearchHotels
+    method: GET
+    route: SearchHotels
+    permission: Index
+    query: "key: string?"
+    response: "List<PartnerGroupHotelOptionDTO>"
+    note: "Tối đa 10 mục khớp `key` (Mã / Tên, không phân biệt hoa thường; trống = 10 đầu theo Mã). Chỉ Status = true (VW-07), trừ khách sạn của vai trò luôn có mặt (IsCurrent). Dạng {id, displayName} cho ô lọc select-api của khung."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreatePartnerGroupCommand
+    response: "PartnerGroupDTO"
+    note: "`HotelId` (nếu có) khác khách sạn của vai trò ⇒ 403 (A-88). Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (R-03-01-3/4); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-03-01-8). IsOta mặc định false, Status mặc định true. HotelId = khách sạn của vai trò (KHÔNG ghi từ lệnh). Ghi nhật ký cùng giao dịch (R-03-01-19). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditPartnerGroupCommand
+    response: "PartnerGroupDTO"
+    note: |
+      Thứ tự [AI-PROPOSED]: `HotelId` lệnh ≠ khách sạn vai trò (403) → NOT_FOUND / bản ghi khách sạn khác (403) → bắt buộc IsOta / Status → định dạng → trùng loại trừ chính nó.
+      Code sửa được; HotelId KHÔNG đổi (R-03-01-1); IsOta đổi mọi lúc (R-03-01-16). Tắt Status KHÔNG chặn, KHÔNG đếm (R-03-01-12). Lệnh Sửa KHÔNG có giá trị mặc định cho Status / IsOta (bool? + [Required] — lessons #13).
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "PartnerGroupDTO"
+    note: "Đếm lại Partner / Reservation / TicketPriceForDay / ForHour / EALCheckIn .PartnerGroupId (mọi trạng thái, DC-12) trong giao dịch xoá; > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-03-01-13/14). Không cascade, không xoá mềm."
+
+  # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
+  # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xoá (G3). KHÔNG dùng cho Ngừng sử dụng (R-03-01-12).
+  # Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Index hay Edit].
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<PartnerGroupReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (G2→G3) để chặn «Không thể xoá vì đã có N bản ghi khác sử dụng» trước khi hỏi xác nhận.
+      **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi; máy chủ Delete vẫn tự đếm lại.
+      **Performance:** 5 COUNT theo PartnerGroupId (IX_Partner_PartnerGroupId, IX_Reservation_PartnerGroupId, IX_TicketPrice*_PartnerGroupId).
+      **Lỗi (hàm THEO ID — A-84 §3):** đếm chỉ chạy SAU khi nhóm được nạp qua repository có phạm vi (ExistsAsync): Id của khách sạn KHÁC ⇒ 403, không đếm; Id không còn ⇒ danh sách rỗng.
+      **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu bảng khác.
+
+  # Đếm tham chiếu THEO LÔ cho hộp đếm-trước của «Xoá hàng loạt» (createGuardedBulkConfirm): MỌI dòng đã chọn có số tham chiếu > 0. POST vì danh sách Id dài.
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest                 # PTCore.Domain.Core — NON-generic; chỉ dùng SelectedIds
+    response: "List<PartnerGroupBatchReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm `Xoá hàng loạt`, TRƯỚC hộp xoá của lõi: danh sách trả về KHÔNG rỗng ⇒ hộp cảnh báo nêu tổng + số từng dòng (các dòng đó sẽ bị chặn IN_USE ở bảng kết quả); rỗng ⇒ đi thẳng hộp xoá của lõi.
+      **Lỗi (hàm THEO ID):** SelectedIds có BẤT KỲ Id của khách sạn KHÁC ⇒ 403 cả lô (GetByIdsAsync có phạm vi); Id không còn ⇒ bỏ qua. Rỗng / quá 100 ⇒ từ chối như hàm lô khác.
+      **Performance:** MỘT truy vấn gom GROUP BY mỗi bảng cho cả lô.
+
+  # ─── THAO TÁC HÀNG LOẠT — quyền theo hành động đơn ─────────────────────────
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc. `Validate` đếm 5 bảng mỗi bảng MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\", dòng không còn (hoặc khách sạn khác) ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá (R57 đối xứng Delete đơn). Nhật ký lô: MỘT dòng tổng kết (DEVIATION D2)."
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A)
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx (R53.O)."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND. KHÔNG chặn, KHÔNG đếm, KHÔNG cờ xác nhận ở máy chủ (R-03-01-12; prep-prompt mục 2)."
+
+  # ─── EXPORT (v5.0.0) — block `export` ở model.yaml root.backend ───────────
+  # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp, kể cả HotelId khác — chỉ đọc) | SelectedIds ("Xuất đã chọn", khách sạn của vai trò).
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index
+    body: ExportRequest<PartnerGroupSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/PartnerGroup/export.json: Mã · Tên · Nhóm OTA · Trạng thái · Ngày tạo · Ngày sửa
+
+  # ─── IMPORT Excel (khung lõi CatalogImportBase — A1-31) ────────────────────
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit                   # R67 — Import / ImportTemplate ⇒ Edit; khung KHÔNG có quyền Import riêng (DEVIATION D4)
+    response: file/xlsx                # ImportResultHelper.Template(excel, import) — mẫu bốn cột Mã · Tên · Nhóm OTA · Trạng thái
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit                   # nhập = thêm dòng (qua IPartnerGroupService.Create — cùng guard, cùng phạm vi khách sạn)
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: |
+      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới). Mỗi dòng áp R-03-01-3…8, trùng Code / Name với CSDL CỦA KHÁCH SẠN vai trò VÀ giữa các dòng trong tệp
+      (BuildImportSpec(dryRun) → WithDuplicateCheck trên IPartnerGroupRepository có phạm vi, R85). Nhóm OTA trống = 0; Trạng thái trống = 1. HotelId KHÔNG có trong tệp — máy chủ gán từ vai trò (đi qua H1; bước BE có test).
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — LỆCH suy diễn (R56): thêm `HotelId` (int?) vào cả hai lệnh ghi.
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreatePartnerGroupCommand:
+    fields: [HotelId, Code, Name, IsOta, Status]
+    reason: "HotelId (int?) = khách sạn giao diện đang XEM, chỉ để đối chiếu với khách sạn của vai trò (khác ⇒ 403 — A-88, R-03-01-1, exceptions HOTEL_MISMATCH); KHÔNG ghi vào entity (HotelId serverComputed + immutable)"
+  EditPartnerGroupCommand:
+    fields: [Id, HotelId, Code, Name, IsOta, Status]
+    reason: "như Create — HotelId chỉ đối chiếu, không đổi khách sạn của bản ghi (bất biến, R-03-01-1)"
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# PartnerGroupDTO mặc định luôn có (kèm HotelId + HotelName để cột Khách sạn của lưới). KHÔNG MinPartnerGroupDTO / categoryData sqlCache (entity theo khách sạn — A-84 mục 4).
+dtoVariants:
+  PartnerGroupHotelOptionDTO:
+    purpose: "Một khách sạn của ô lọc Khách sạn (VW-07): Id, Code, Name, DisplayName 'Mã - Tên' + IsCurrent (= khách sạn của vai trò, lưới mở khoá nút ghi)"
+    fields: [Id, Code, Name, DisplayName, IsCurrent]
+  PartnerGroupReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một nhóm (Partner, Reservation, TicketPriceForDay, TicketPriceForHour, TicketPriceEALCheckIn; chỉ bảng có tổng > 0) — cho hộp xoá G3"
+    fields: [TableName, Count]
+  PartnerGroupBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng có tổng > 0) — cho hộp đếm-trước của xoá hàng loạt"
+    fields: [Id, Code, Name, Count]

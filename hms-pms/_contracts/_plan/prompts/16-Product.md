@@ -34,7 +34,7 @@ Module #16/48 · lớp L2 · loại 🗂 · luồng ✅ (mọi chức năng đã
 ## Điều kiện trước
 
 - Hạ tầng: **H2** (bảng nền tảng + `SeedLedger`) đã có trong CSDL; **H1** `HotelContext` (lọc `HotelId`, A-10) đã dựng.
-- Module phải ✔ trước (phụ thuộc cứng): #2 MeasureUnit, #15 Service (luồng ◐ — chưa có prompt; làm xong luồng rồi mới chạy module này).
+- Module phải ✔ trước (phụ thuộc cứng): #2 MeasureUnit (prompt `02-MeasureUnit.md`) · #15 Service (prompt `15-Service.md`).
 - Bảng của module khác chức năng này dùng (`Service`, `StockCountLine`, `StockMovement`, `StockTransfer`, `TransactionItem`, `Unit`, `Warehouse`): **có thì dùng nguyên, chưa có thì tạo phần thiếu** (model + repository — rules.md B1–B2); không sở hữu, không sửa DDL.
 
 ## SQL
@@ -94,4 +94,4 @@ Màn xem: không có — thông tin xem ngay trong lưới và các hộp thao t
 ## Còn mở
 
 - Không có mã mở ở tệp chức năng.
-- Điểm cần dev quyết ở giao diện: bảng "Điểm cần dev quyết" của mục Giao diện (đợt 1 đã duyệt theo mặc định ở A-67; đợt khác chờ Q-60…Q-73).
+- Điểm cần dev quyết ở giao diện: bảng "Điểm cần dev quyết" của mục Giao diện đã duyệt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21).

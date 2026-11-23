@@ -4,7 +4,7 @@ name: Ngưỡng chênh lệch và tham số kiểm soát ca
 module: ShiftCash
 module_no: 10
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.3 §4, doc/modules/MOD-10_ca-lam-viec/04_F06_nguong-chenh-lech-va-tham-so-kiem-soat.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/06_tich-hop.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F06.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-56, A-59, A-60, A-67, Q-62, Q-66, Q-67, OQ-M10-030, BR-M10-051, BR-M10-052, BR-M10-053, BR-M10-076, BR-M10-077, BR-M10-078, BR-M10-097, BR-M10-098, DC-08, CF-05, CF-19, CF-20, CF-24, CF-44, CF-45, CR-07, CR-09]
 tables:
@@ -13,7 +13,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: []
-open: [OQ-M10-030, Q-67]
+open: []
 ---
 
 # F-10-06 — Ngưỡng chênh lệch và tham số kiểm soát ca
@@ -103,7 +103,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Nhật ký thao tác và nhật ký đổi giá trị ghi vào `adm.Log` của lõi (A-67), không có bảng riêng. Số người dùng của lõi được gán cho khách sạn lấy từ lõi (không phải bảng của PMS). Chức năng không phát sự kiện nên không cần outbox [chờ A-55]. Mọi bảng đã có tệp ở `sql-table/`; không có bảng nào còn thiếu tệp.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nhóm ô, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md` mục "Nhóm ô", `confirm.md`, ghi chú ô của `settings-page.md`); tên ô, giới hạn, mặc định và thông điệp lấy từ SRS (`04_F06`, bảng Hành động và Trường dữ liệu; AC-M10-038…041, 074, 076, 077, 078, 111, 112, 133). **SRS không có mockup** nhưng nói rõ "hộp thoại", công tắc, nút Lưu khoá khi chưa hợp lệ và nút Hủy, nên bố cục chi tiết là thiết kế mới của AI (D10). Không phải danh mục nên điểm chung C1–C5 (chip trạng thái, Xuất Excel) không áp; nút Lịch sử theo chuẩn khung. Không có màn xem riêng (D11). Khung `settings-page` lưu theo nhóm, mỗi nhóm một nút, nên không dùng: SRS đòi sáu giá trị lưu chung một lần (BR-M10-097) với một `ExpectedUpdatedDate`.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nhóm ô, nút và thông báo lấy từ khung FE (`form-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/form-dialog.md` mục "Nhóm ô", `confirm.md`, ghi chú ô của `settings-page.md`); tên ô, giới hạn, mặc định và thông điệp lấy từ SRS (`04_F06`, bảng Hành động và Trường dữ liệu; AC-M10-038…041, 074, 076, 077, 078, 111, 112, 133). **SRS không có mockup** nhưng nói rõ "hộp thoại", công tắc, nút Lưu khoá khi chưa hợp lệ và nút Hủy, nên bố cục chi tiết là thiết kế mới của AI (D10). Không phải danh mục nên điểm chung C1–C5 (chip trạng thái, Xuất Excel) không áp; nút Lịch sử theo chuẩn khung. Không có màn xem riêng (D11). Khung `settings-page` lưu theo nhóm, mỗi nhóm một nút, nên không dùng: SRS đòi sáu giá trị lưu chung một lần (BR-M10-097) với một `ExpectedUpdatedDate`.
 
 **Màn và luồng.** M1 Hộp ngưỡng và tham số kiểm soát ca (`form-dialog`, `dialog-lg`, chế độ chỉ sửa, mở từ mục "Ngưỡng và tham số kiểm soát ca" trong cấu hình của khách sạn) → bấm **Lưu** → (nếu khách sạn một người và CF-05 hoặc CF-19 có giá trị) M2 Hộp cảnh báo khách sạn ít người (`confirm`, `dialog-md`) → xác nhận → đóng hộp và toast. Không có thêm, không có xoá, không có "Lưu và thêm mới". Lỗi `ERR-STATE` hiện trong chính hộp.
 
@@ -151,10 +151,10 @@ Nhật ký thao tác và nhật ký đổi giá trị ghi vào `adm.Log` của l
 | UI-10-06-11 | Khi bật CF-44, dải `g-note` cảnh báo "Khách sạn cần hai ca chồng giờ thì để Tắt" [AI đề xuất câu chữ; nêu hệ quả BR-M10-092 (f)] | Không dải: gọn hơn nhưng quản lý chỉ biết khi Mở ca của người thứ hai bị chặn |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất ở mục Giao diện chờ dev duyệt, gồm mười một điểm UI-10-06-1…11; mặc định đang dùng là cột "Đề xuất mặc định".
+- Giao diện: đề xuất ở mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười một điểm UI-10-06-1…11; mặc định đang dùng là cột "Đề xuất mặc định".
 - **OQ-M10-030** (SRS còn mở) — cảnh báo khi lưu CF-05 hoặc CF-19 ở khách sạn một người cần đọc số người dùng của lõi được gán cho khách sạn; lõi chưa xác minh có cung cấp. Đang dùng: danh sách của lõi khi có, nguồn dự phòng là số người dùng khác nhau có ít nhất một ca ở khách sạn (đọc từ `Shift`), không nguồn nào thì bỏ cảnh báo (R-10-06-18). Vì còn câu này nên `trang_thai: de-xuat`.
 - SRS lệch A-67: BR-M10-016, AC-M10-040 và BR-M10-053 nói nhật ký "trước và sau" của lõi; theo A-67 nhật ký đổi giá trị ghi vào `adm.Log`, một dòng mỗi trường (R-10-06-20). Cách ghi lần lưu đầu (tạo dòng) là [AI đề xuất].
-- `ShiftSetting.UpdatedDate` NOT NULL là biến thể lệch bốn cột kiểm toán của A-59 theo SRS (R-10-06-19); đã gom ở Q-66 điểm 3.
+- `ShiftSetting.UpdatedDate` NOT NULL là biến thể lệch bốn cột kiểm toán của A-59 theo SRS (R-10-06-19); đã gom ở A-81 điểm 3.
 - SRS mô tả "Mục đích" và nhan đề chức năng cho bốn tham số (CF-05, CF-19, CF-20, CF-24) nhưng bảng Hành động và Trường dữ liệu đã thêm CF-44 và CF-45 từ hợp đồng 0.4.40: tệp này viết đủ sáu tham số; tên chức năng giữ nguyên.
 - SRS không nói lệnh Lưu có nằm trong TX-14 hay không (BR-M10-015 không liệt kê "Lưu ngưỡng", `06_tich-hop` cũng không xếp F06 vào TX-14): đang dùng là không (R-10-06-17), GĐ 6 xác nhận.
 - Lưu mà không đổi gì (R-10-06-22) và không có thao tác xoá dòng (R-10-06-23) là [AI đề xuất]: SRS không nêu.

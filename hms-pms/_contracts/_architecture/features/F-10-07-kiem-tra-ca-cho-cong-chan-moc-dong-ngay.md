@@ -4,7 +4,7 @@ name: Kiểm tra ca cho cổng chặn và mốc đóng ngày
 module: ShiftCash
 module_no: 10
 actor: Hệ thống — Hệ thống
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.3 §3 K36, doc/modules/MOD-10_ca-lam-viec/04_F07_kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md, doc/modules/MOD-10_ca-lam-viec/01_quy-tac-chung.md, doc/modules/MOD-10_ca-lam-viec/05_du-lieu.md, doc/modules/MOD-10_ca-lam-viec/07_nghiem-thu_F07.md, doc/modules/MOD-10_ca-lam-viec/08_diem-mo.md, A-09, A-10, A-55, A-59, A-60, A-67, A-72, Q-66, BR-M10-001, BR-M10-005, BR-M10-006, BR-M10-008, BR-M10-054, BR-M10-055, BR-M10-056, BR-M10-057, BR-M10-058, BR-M10-059, BR-M10-060, BR-M10-061, BR-M10-062, BR-M10-063, BR-M10-064, BR-M10-065, BR-M10-072, BR-M10-083, BR-M10-084, BR-M10-085, BR-M10-086, BR-M10-087, BR-M10-088, BR-M10-089, BR-M10-090, BR-M10-095, BR-M10-099, BR-M10-105, OQ-M10-043, GATE-05, GATE-06, GATE-07, GATE-09, EV-10, EV-11, EV-14, VW-05, VW-11, INV-01, INV-05, INV-18, XF-13, XF-33, EP-12, DC-10, CR-12]
 tables:
@@ -15,7 +15,7 @@ tables:
   - sql-table/ShiftSetting.sql | chi-doc
   - sql-table/Transaction.sql | chi-doc
 enums: [ENightAuditAction, EShiftStatus, EShiftCloseKind, EShiftCashApprovalStatus]
-open: [OQ-M10-043, Q-67]
+open: []
 ---
 
 # F-10-07 — Kiểm tra ca cho cổng chặn và mốc đóng ngày
@@ -156,7 +156,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Mọi bảng chức năng này dùng đã có tệp ở `sql-table/` và đã khai ở `tables:`. MOD-15 không có bảng riêng (báo cáo sẽ đọc VW-11 qua EP-06); hoá đơn (MOD-09, bảng đã có ở `sql-table/`, A-74) không liên quan đến chức năng này. Bảng `CommandRequest` KHÔNG dùng (R-10-07-38).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`list` với tuỳ chọn màn nhật ký `logScreen` / `defaultTimeWindow`, `g-empty-state`, `g-error-state` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_kiem-tra-ca-cho-cong-chan-moc-dong-ngay`, BR-M10-099). **SRS chỉ mô tả bằng chữ (hai ô ngày, bảng Mốc đóng ngày đã nhận, nút Làm mới), không có mockup**, nên bố cục là thiết kế mới của AI (D10). **K36 và các kiểm cổng không có màn của MOD-10**: thông điệp vướng do chủ cổng hiển thị (F-11-02, F-11-03, F-11-05, F-11-06 và các màn ghi tiền của MOD-08); `FixLink` chỉ mở màn của F-10-02, F-10-03, F-10-04, F-10-05 hoặc giao dịch của MOD-08. Phần dưới chỉ là màn XEM nhật ký mốc (M10-F07-VIEW).
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, nút và thông báo lấy từ khung FE (`list` với tuỳ chọn màn nhật ký `logScreen` / `defaultTimeWindow`, `g-empty-state`, `g-error-state` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F07_kiem-tra-ca-cho-cong-chan-moc-dong-ngay`, BR-M10-099). **SRS chỉ mô tả bằng chữ (hai ô ngày, bảng Mốc đóng ngày đã nhận, nút Làm mới), không có mockup**, nên bố cục là thiết kế mới của AI (D10). **K36 và các kiểm cổng không có màn của MOD-10**: thông điệp vướng do chủ cổng hiển thị (F-11-02, F-11-03, F-11-05, F-11-06 và các màn ghi tiền của MOD-08); `FixLink` chỉ mở màn của F-10-02, F-10-03, F-10-04, F-10-05 hoặc giao dịch của MOD-08. Phần dưới chỉ là màn XEM nhật ký mốc (M10-F07-VIEW).
 
 **Màn và luồng.** M1 Danh sách mốc đóng ngày đã nhận (`list` chỉ đọc). Không có màn thêm, sửa, xoá, không có hộp xác nhận; không có màn xem riêng vì bản ghi chỉ sáu trường hiển thị, lưới đã hiện đủ (D11, cùng cách với danh sách chỉ đọc).
 
@@ -182,11 +182,11 @@ Mọi bảng chức năng này dùng đã có tệp ở `sql-table/` và đã kh
 | UI-10-07-6 | Nút `Làm mới` đúng nhãn SRS ở đầu trang | Dùng nhãn "Tải lại" theo khung FE: lệch chữ SRS (cùng điểm với UI-11-01-4) |
 
 ## Còn mở
-- Đã sửa theo soát chéo (Q-73): R-10-07-24 gọi ba trường hợp của NA-08 theo điều kiện (quá giờ, CF-24 tắt, CF-24 bật) thay cho (a), (b), (c) để khỏi lệch nhãn với F-11-02 (NA-08 chỉ có (a) Chặn và (b) Cảnh báo); ngữ cảnh GATE-06 nêu thêm loại thao tác (khớp F-11-03 R-11-03-14).
+- Đã sửa theo soát chéo: R-10-07-24 gọi ba trường hợp của NA-08 theo điều kiện (quá giờ, CF-24 tắt, CF-24 bật) thay cho (a), (b), (c) để khỏi lệch nhãn với F-11-02 (NA-08 chỉ có (a) Chặn và (b) Cảnh báo); ngữ cảnh GATE-06 nêu thêm loại thao tác (khớp F-11-03 R-11-03-14).
 - Chưa đối chiếu giữa F-10-02 / F-10-07 và F-15: tệp này (Mục tiêu, bước công bố VW-11, R-10-07-35, mục Tác động bảng) nêu MOD-15 sẽ đọc VW-11 qua EP-06, còn F-15-08 và F-15-18 ghi MOD-15 KHÔNG đọc VW-11. Chưa sửa nghĩa; cần đối chiếu và quyết một phía.
-- Giao diện (Q-67): đề xuất M1 và sáu điểm UI-10-07-1…6 ở trên, chờ dev duyệt (D2).
+- Giao diện: đề xuất M1 và sáu điểm UI-10-07-1…6 ở trên, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - **OQ-M10-043 (mở).** Khách sạn đã có dòng Close ở `NightAuditLog` từ trước khi MOD-10 có `ShiftDayCut`: Mở lại ngày luôn nhận vướng `CA_CHUA_NHAN_SU_KIEN` cho tới khi có Đóng ngày mới (R-10-07-33). Mặc định đang dùng (việc triển khai): nạp `ShiftDayCut` từ `NightAuditLog` của khách sạn đang chạy (dòng Close và Reopen; `CutByUserId` là `UserId`, `CutAt` là `CreatedDate`) trước khi bật MOD-10; không nạp thì khách sạn đó chỉ Mở lại ngày được sau lần Đóng ngày kế tiếp. Chưa có script nạp ở `sql-table/`; GĐ 6 chốt.
 - **A-55 — sự kiện qua lõi.** Nhận EV-10, EV-11 và phát EV-14 dùng hàng đợi sự kiện của lõi (`EventInbox`, `EventOutbox`, chưa có); chống lặp đang dựa vào hai chỉ mục duy nhất của `ShiftDayCut` (R-10-07-3). Hình dạng nhận sự kiện (đăng ký bên nhận, thử lại) do lõi chốt.
 - Ghi nhận lệch để dev biết (không có mã câu hỏi, chức năng theo SRS và tệp luồng): (a) tệp luồng §3 K36 ghi "Ghi mốc đóng ngày vào ca đang mở (nhận EV-10)", còn SRS và `ShiftDayCut.sql` ghi một dòng cho cả EV-10 lẫn EV-11 theo khách sạn, không gắn ca và không sửa `Shift` nào; chức năng theo SRS (EV-11 cũng thuộc K36); (b) K36 không có hành động nhật ký và không quyền, phần xem nhật ký mốc chưa có tên quyền ở tệp luồng (R-10-07-38, tên `ShiftDayCut/Index` là [AI đề xuất]); (c) tệp luồng §2.3 gợi ý tên tệp `F-10-07-kiem-tra-ca-cho-cong-chan.md`, tên tệp thật là `F-10-07-kiem-tra-ca-cho-cong-chan-moc-dong-ngay.md`; (d) `F-11-06-ra-soat-du-lieu.md` (R-11-06-15) ghi NA-13 xét "ca đóng khi ngày hệ thống là D", còn SRS MOD-10 (BR-M10-087, BR-M10-089) xét ca có `ClosedAt` trong khoảng (`DayStartAt`, `DayEndAt`] do chủ cổng truyền; chức năng này theo SRS MOD-10.
-- Q-66 (đã gom ở `decisions.md`, dev duyệt sau): `ShiftDayCut.Action` dùng lại `ENightAuditAction` chỉ nhận 0 và 1; `EventId` là `varchar(64)`; không có `CreatedUser`.
+- A-81 (đã gom ở `decisions.md`, dev duyệt sau): `ShiftDayCut.Action` dùng lại `ENightAuditAction` chỉ nhận 0 và 1; `EventId` là `varchar(64)`; không có `CreatedUser`.
 - Mặc định đang dùng cho phần không có OQ: kiểm ca của GATE-05 chạy theo thứ tự và mức ở R-10-07-24…31; mức vướng của từng kiểm khớp F-11-02 R-11-02-12.

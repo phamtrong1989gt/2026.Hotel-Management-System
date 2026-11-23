@@ -4,7 +4,7 @@ name: Báo cáo kiểm soát nội bộ
 module: Reporting
 module_no: 15
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.13 §4, doc/modules/MOD-15_bao-cao-dashboard/04_F12_bao-cao-kiem-soat-noi-bo.md, doc/modules/MOD-15_bao-cao-dashboard/01_quy-tac-chung.md, doc/modules/MOD-15_bao-cao-dashboard/05_du-lieu.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu_F12.md, doc/modules/MOD-15_bao-cao-dashboard/07_nghiem-thu.md, doc/modules/MOD-15_bao-cao-dashboard/08_diem-mo.md, A-09, A-10, A-54, A-59, A-67, A-74, Q-62, Q-70, OQ-M15-021, OQ-M15-023, OQ-M15-056, BR-M15-001, BR-M15-002, BR-M15-003, BR-M15-004, BR-M15-005, BR-M15-006, BR-M15-007, BR-M15-008, BR-M15-009, BR-M15-010, BR-M15-011, BR-M15-012, BR-M15-013, BR-M15-014, BR-M15-015, BR-M15-016, BR-M15-025, BR-M15-072, BR-M15-100, BR-M15-101, BR-M15-102, BR-M15-103, BR-M15-104, BR-M15-105, BR-M15-155, XF-08, XF-16, XF-18, XF-20, XF-22, VW-01, VW-05, VW-07, VW-13, DC-05, DC-07, DC-09, SM-10, INV-20, D32, D83]
 tables:
@@ -15,7 +15,7 @@ tables:
   - sql-table/StockCount.sql | chi-doc
   - sql-table/StockCountLine.sql | chi-doc
 enums: [EServiceNature, EBindingCode, EReferentType, EPostMode, EStockMovementType, EStockCountStatus, EStockCountLineResult]
-open: [Q-70, OQ-M15-023, OQ-M15-056, OQ-M15-021]
+open: []
 ---
 
 # F-15-12 — Báo cáo kiểm soát nội bộ
@@ -130,7 +130,7 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | Mọi bảng nghiệp vụ | INSERT / UPDATE / DELETE | Không có |
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê" và mục "nhiều báo cáo cạnh nhau (lưới card)", `readonly-table` có `paging`, `ct-field type="choice"`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC-M15-114…119, 202, 233, 243, 244 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — mỗi dòng là số tổng hợp theo (người, tháng, tuần), SRS không có hộp chi tiết. Bảy điểm UI-15-12-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-12-8…13 riêng của báo cáo này.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ (D10): bố cục, cỡ, nút và trạng thái lấy từ khung FE (`analytics-dashboard` — khuôn "xuất sổ / thống kê" và mục "nhiều báo cáo cạnh nhau (lưới card)", `readonly-table` có `paging`, `ct-field type="choice"`, `g-note`, `g-empty-state`, `g-error-state`, `g-loading` trong `fe-ui-catalog.yaml`, `ux/kinds/analytics-dashboard.md`, `ux-global.md` §1); cột, bộ lọc và thông điệp lấy từ bảng Hành động, Trường dữ liệu và AC-M15-114…119, 202, 233, 243, 244 của SRS. **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục là thiết kế mới của AI. **Màn xem (D11):** không áp dụng — mỗi dòng là số tổng hợp theo (người, tháng, tuần), SRS không có hộp chi tiết. Bảy điểm UI-15-12-1…7 là **điểm chung của báo cáo MOD-15** (cùng số và cách diễn đạt ở mọi tệp F-15-xx để dễ gộp; đổi từ năm sang bảy điểm theo soát chéo, Q-73); UI-15-12-8…13 riêng của báo cáo này.
 
 **Màn và luồng.** M1 Báo cáo kiểm soát nội bộ (`analytics-dashboard`, chỉ đọc, một trang): hàng lọc → card 1 "Đền bù và điều chỉnh" → card 2 "Điều chỉnh kiểm kê". Không có hộp thoại, không có hộp xác nhận, không có nút duyệt, chặn hay cảnh báo giao dịch.
 
@@ -181,10 +181,10 @@ Toàn bộ là SELECT qua khung nhìn công bố (VW-xx); chức năng không IN
 | UI-15-12-13 | Chú thích "Báo cáo chỉ gồm đền bù, điều chỉnh doanh thu và điều chỉnh kiểm kê; không gồm huỷ giao dịch, giảm giá toàn đơn và hoàn tiền." là `g-note--info` dưới bảng card 1, giữ trong tệp Xuất | Đặt ở đầu card: dễ thấy hơn nhưng đẩy bảng xuống; hoặc biểu tượng "i" cạnh tiêu đề card (gọn, dễ bỏ sót) |
 
 ## Còn mở
-- Giao diện (Q-70): M1 và mười ba điểm UI-15-12-1…13 ở trên (UI-15-12-1…7 là điểm chung của báo cáo MOD-15), chờ dev duyệt (D2).
+- Giao diện: M1 và mười ba điểm UI-15-12-1…13 ở trên (UI-15-12-1…7 là điểm chung của báo cáo MOD-15), dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - **OQ-M15-023** (SRS) — phiếu chỉ nêu tên báo cáo kiểm soát nội bộ, không nêu định nghĩa: người ghi là `CreatedUser`; điều chỉnh là `ReferentType` Edit hoặc `PostMode` Adjustment, không phải đền bù; tỷ lệ lấy Giảm trừ (tổng `Total`, D83) chia doanh thu phòng; tuần bắt đầu thứ Hai; giá trị điều chỉnh kiểm kê theo `StockCountLine.UnitPrice` đã chép lúc ghi (phần giá đã chốt ở hợp đồng 0.4.46). Đang dùng đúng các định nghĩa này (R-15-12-11, R-15-12-16, R-15-12-18, R-15-12-26); Quản lý khách sạn xác nhận hoặc đổi.
 - **OQ-M15-056** (SRS) — phần ngày hệ thống D của kỳ chứa D đọc lặp tối đa 5 lượt (R-15-12-29); số lượt là đề xuất của người viết SRS.
 - **OQ-M15-021** (SRS) — trần Xuất 50,000 dòng và mốc 60 giây là hằng số giao diện do người viết đề xuất (R-15-12-37); ngưỡng 10 giây thêm bảng đệm (EP-06) chưa đo.
-- Đã sửa theo soát chéo (Q-73): bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất (và In nếu có) báo bằng dải `g-note`, điểm riêng đánh số lại từ UI-15-12-8.
+- Đã sửa theo soát chéo: bộ mã lỗi chung MOD-15 (C15: `DATE_ORDER`, `DATE_AFTER_SYSTEM`, thêm `HOTEL_REQUIRED`, `DATE_REQUIRED`, `FORBIDDEN`); giao diện đổi sang bảy điểm chung (M2): ô khoảng ngày `ct-date-range`, chữ chờ sau 10 giây, vượt trần Xuất (và In nếu có) báo bằng dải `g-note`, điểm riêng đánh số lại từ UI-15-12-8.
 - Vì còn các câu trên nên `trang_thai: de-xuat`.
 - Ghi nhận lệch để dev biết (không có mã câu hỏi): (a) BR-M15-006 xếp M15-F12 vào nhóm "chức năng một ngày" (xoá trắng ô ngày thì lấy mặc định; câu lỗi "Ngày không được lớn hơn ngày hệ thống [D]"), trong khi bảng Trường dữ liệu và AC-M15-114 của chính F12 là khoảng ngày bắt buộc với câu "Đến ngày không được lớn hơn ngày hệ thống [D]"; đang dùng: theo F12 (khoảng ngày, hai ô bắt buộc); (a2) `00_index.md` liệt kê `Product` trong bảng đọc của F12 và BR-M15-100, BR-M15-104 nói phần kiểm kê đọc "VW-13 và VW-07", nhưng không quy tắc nào của F12 dùng cột `Product` hay cột VW-07 nào ngoài khách sạn (BR-M15-155 còn ghi rõ KHÔNG đọc `Product.Price`), nên `Product` không khai ở `tables:`; (b) SRS ghi "Huỷ và ghi lại (`ReferentType` 3)", còn `enums.md` đặt tên giá trị này là `Replace` (3) — tệp này dùng tên ở `enums.md`; (c) `PostMode` trống đọc là Normal (`enums.md`), nên bộ lọc "tập hai" phải nhận cả dòng trống; (d) hiệu năng (AC-M15-182): `IX_Transaction_HotelId_DateSystem` chưa phủ `CreatedUser`, `TotalService`, `TotalTax` và chưa có chỉ mục theo `BindingCode`, `PostMode`, `ReferentType` cho ba bộ lọc của phần Đền bù và điều chỉnh; theo BR-M15-004 chưa đo thì không thêm chỉ mục; (e) người xem: SRS gán Quản lý khách sạn và Chủ sở hữu, tệp luồng ghi `QUAN_LY` (A-54), chưa lệch hành vi vì luồng phẳng; (f) tên người dùng đọc `adm.User.DisplayName`, tên cột lõi chưa kiểm ngoài script `adm`; OQ-M15-046 (danh sách người dùng theo khách sạn, kể cả người đã khoá) cũng chưa xác minh ở lõi; (g) `Controller/Action` của hai quyền là tên đề xuất, chốt ở GĐ 6.

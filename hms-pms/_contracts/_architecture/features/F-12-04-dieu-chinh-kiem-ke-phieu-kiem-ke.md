@@ -4,7 +4,7 @@ name: Điều chỉnh kiểm kê (phiếu kiểm kê)
 module: Inventory
 module_no: 12
 actor: QUAN_LY_KHO — Quản lý kho
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.8 §3, doc/modules/MOD-12_kho-toi-thieu/04_F04_dieu-chinh-kiem-ke-phieu-kiem-ke.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F04.md, A-09, A-10, A-16, A-18, A-55, A-59, A-60, A-67, Q-66, Q-67, OQ-M12-007, OQ-M12-011, OQ-M12-013, OQ-M12-019, OQ-M12-023, XF-18, TX-13, SM-10, CF-21, DC-08, DC-14, INV-01, INV-20]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/CommandRequest.sql | doc-ghi
 enums: [EStockCountStatus, EStockCountLineResult, EStockMovementType, EProcessLogAction]
-open: [Q-67, OQ-M12-007, OQ-M12-011, OQ-M12-013, OQ-M12-019, OQ-M12-023]
+open: []
 ---
 
 # F-12-04 — Điều chỉnh kiểm kê (phiếu kiểm kê)
@@ -191,7 +191,7 @@ Mã `ERR-*` theo hợp đồng liên module; tên mã còn lại là gợi ý [A
 Mọi bảng chức năng này dùng đã có tệp ở `sql-table/`; không có bảng nào khác cần cho chức năng này. Chức năng không phát sự kiện nên không đụng `EventOutbox`; EV-13 chỉ do dòng Export, Import làm tồn âm (F-12-05, phát qua outbox của lõi [chờ A-55]), không do dòng `Adjustment`.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: (a) nhãn cột, ô, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F04_dieu-chinh-kiem-ke-phieu-kiem-ke`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `master-detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `master-detail-dialog.md`, `confirm.md`, `detail-dialog.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (ô, nút, cột, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Hai chỗ khung FE chưa có tiền lệ**: (1) `master-detail-dialog` là "scaffold, CHƯA có mẫu biên dịch sống" và `child-grid` chỉ sửa từng dòng bằng hộp riêng, KHÔNG có ô nhập số ngay trong lưới (SRS cần nhập số đếm tại chỗ cho cả trăm dòng rồi Lưu nháp theo trang); (2) "Lưu nháp" nhiều dòng một lần là một lệnh gửi nhiều dòng, trong khi khung `child-grid` lưu từng thao tác của từng dòng. Cách thay thế ở UI-12-04-2. Mọi điểm "chưa kiểm" là chưa thử qua gate.
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn cột, ô, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F04_dieu-chinh-kiem-ke-phieu-kiem-ke`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list`, `form-dialog`, `master-detail-dialog`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `form-dialog.md`, `master-detail-dialog.md`, `confirm.md`, `detail-dialog.md`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (ô, nút, cột, thông điệp), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Hai chỗ khung FE chưa có tiền lệ**: (1) `master-detail-dialog` là "scaffold, CHƯA có mẫu biên dịch sống" và `child-grid` chỉ sửa từng dòng bằng hộp riêng, KHÔNG có ô nhập số ngay trong lưới (SRS cần nhập số đếm tại chỗ cho cả trăm dòng rồi Lưu nháp theo trang); (2) "Lưu nháp" nhiều dòng một lần là một lệnh gửi nhiều dòng, trong khi khung `child-grid` lưu từng thao tác của từng dòng. Cách thay thế ở UI-12-04-2. Mọi điểm "chưa kiểm" là chưa thử qua gate.
 
 **Màn và luồng.** M1 Danh sách phiếu kiểm kê (`list`, trang) → **Lập phiếu** → M2 Hộp lập phiếu (`form-dialog`, `dialog-md`) → tạo xong mở M3 Hộp phiếu kiểm kê (`master-detail-dialog`, `dialog-3xl`, gộp xem và sửa theo trạng thái phiếu); bấm một dòng của M1 mở thẳng M3. Từ M3: **Ghi phiếu** → M4 Xác nhận ghi phiếu (`confirm`, `dialog-md`); **Xác nhận tồn mới và ghi lại** → M5 Xác nhận tồn mới (`confirm`, `dialog-lg`); **Xoá phiếu nháp** → M6 Xác nhận xoá phiếu nháp (`confirm`, `dialog-md`, nguy hiểm). Nút **Lịch sử** mở nhật ký thao tác của lõi. Màn xem phiếu (D11) đạt tiêu chí (nhiều trường, dòng con 1-N, hành động gắn bản ghi) nhưng sửa là thao tác chính nên gộp xem và sửa MỘT hộp M3 có chế độ đọc theo trạng thái, không dựng màn xem riêng.
 
@@ -236,14 +236,14 @@ Mọi bảng chức năng này dùng đã có tệp ở `sql-table/`; không có
 | UI-12-04-10 | Thông báo vàng "Tồn đã đổi" đặt ở dòng (nền vàng + biểu tượng + chữ) và tóm tắt ở `g-note` đầu hộp, không chỉ dựa vào màu | Chỉ tô vàng: gọn nhưng người mù màu không phân biệt |
 
 ## Còn mở
-- Giao diện: toàn bộ mục Giao diện chờ dev duyệt (Q-67); đổi nhãn đầu mục thành `[dev duyệt YYYY-MM-DD]` khi duyệt.
+- Giao diện: toàn bộ mục Giao diện dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M12-007 (mở): thứ tự mặc định của danh sách phiếu `CreatedDate` giảm dần, 50 dòng mỗi trang, hộp thoại đóng và danh sách nạp lại sau khi lập phiếu; đang dùng mặc định này (R-12-04-44, UI-12-04-8).
-- OQ-M12-011 (mở): tên cột `StockCount` và `StockCountLine` do người viết SRS đặt, chờ hợp đồng; đang dùng đúng tên ở `sql-table/StockCount.sql`, `StockCountLine.sql` (Q-66); hợp đồng đặt khác thì module đổi theo.
+- OQ-M12-011 (mở): tên cột `StockCount` và `StockCountLine` do người viết SRS đặt, chờ hợp đồng; đang dùng đúng tên ở `sql-table/StockCount.sql`, `StockCountLine.sql`; hợp đồng đặt khác thì module đổi theo.
 - OQ-M12-013 (mở): không tạo kho riêng cho từng tủ minibar; người kiểm kê đếm cả tủ phòng; đang dùng mặc định này (R-12-04-46).
 - OQ-M12-019 (mở): CF-21 so từng dòng, không có ngưỡng tổng giá trị lệch của cả phiếu; phiếu 62 dòng mỗi dòng dưới ngưỡng, hoặc mọi phiếu khi chưa đặt CF-21, được một người ghi mà không cần người thứ hai; đang giữ theo hợp đồng 0.4.41 (R-12-04-22).
 - OQ-M12-023 (mở): phiếu Nháp lập hôm trước, qua ngày mới gửi duyệt: đang chặn gửi duyệt khi có dòng vượt ngưỡng (R-12-04-24); phương án khác là cho Lấy lại tồn đặt lại `CountDate` về ngày hệ thống.
 - Tệp luồng §3 chưa nêu: (1) kết cục thứ ba của K61 (phiếu giữ `KK.Nhap` khi còn dòng Tồn đã đổi, lệch vượt giới hạn hoặc dòng lỗi); (2) đường `KK.Nhap` → `KK.DaGhi` do lệnh Bỏ dòng (R-12-04-19), tệp luồng chỉ gắn chuyển này với K61 Ghi phiếu; (3) K61 Ghi phiếu khi không còn dòng cần ghi chỉ tính trạng thái. Đang coi cả ba là phần của K61 và ghi nhật ký `PostStockCount` [AI đề xuất]; dev quyết có sửa tệp luồng không (luật E4).
-- Tệp luồng ghi K60 là "— → `KK.Nhap`" và K62 "`KK.Nhap` → `KK.Bo`", còn `StockCount.Status` chỉ có bốn giá trị (không có `KK.Bo`): xoá thật phiếu nháp (Q-66 điểm 10); không phải chỗ lệch cần sửa, chỉ nhắc để GĐ 6 không thêm giá trị 4 vào enum.
+- Tệp luồng ghi K60 là "— → `KK.Nhap`" và K62 "`KK.Nhap` → `KK.Bo`", còn `StockCount.Status` chỉ có bốn giá trị (không có `KK.Bo`): xoá thật phiếu nháp (A-81 điểm 10); không phải chỗ lệch cần sửa, chỉ nhắc để GĐ 6 không thêm giá trị 4 vào enum.
 - Thao tác con (Lưu nháp, Thêm dòng, Bỏ dòng, Lấy lại tồn) chỉ có nhật ký thao tác, không có mã `EProcessLogAction` (R-12-04-42) và dùng quyền `StockCount/Edit` [AI đề xuất]; tệp luồng không có key cho các thao tác này (A-18).
 - SRS (BR-M12-056) ghi Ghi phiếu có lý do bắt buộc chính là lý do kiểm kê của phiếu; không có ô lý do riêng ở M4. Đang theo SRS.
 - Phiếu Chờ duyệt không có người thứ hai (OQ-M12-018) và việc duyệt thuộc F-12-06; chức năng này chỉ gửi phiếu sang `KK.ChoDuyet`.

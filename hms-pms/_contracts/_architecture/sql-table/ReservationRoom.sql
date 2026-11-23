@@ -27,6 +27,7 @@ CREATE TABLE dbo.ReservationRoom (
     StatusDateSystem              date            NULL,     -- ngày hệ thống lúc Status đổi lần gần nhất (Check-in, Check-out, Huỷ, NoShow, ba hoàn tác); Đổi phòng KHÔNG ghi; trống = chưa đổi lần nào (BR-M06-012, GAP-06)
     PrevStatusDateSystem          date            NULL,     -- giá trị cũ của StatusDateSystem ngay trước lần đổi, để hoàn tác khôi phục rồi về trống (BR-M06-012, GAP-43)
     StatusChangedAt               datetime2       NULL,     -- thời điểm UTC+7 Status đổi gần nhất, ghi cùng StatusDateSystem; hoàn tác Check-in đặt về trống; dùng cho thời hạn CF-48 (BR-M06-012, BR-M06-234, D93; OQ-M06-079 còn mở)
+    PrevHousekeepingStatus        tinyint         NULL,     -- EHousekeepingStatus (0..4) của phòng ngay TRƯỚC khi Check-out đặt Dirty: Check-out đọc Room.HousekeepingStatus qua VW-07 dưới khoá Room độc quyền rồi ghi cột này cùng TX-04; hoàn tác Check-out (K11 → EV-27 → K67) mang giá trị này rồi đặt về trống; trống = chưa Check-out hoặc đã hoàn tác (A-81, Q-73 điểm 3; thêm cột nhờ script migration CR-01 khi sinh mã)
     CheckInUndoCount              int             NOT NULL CONSTRAINT DF_ReservationRoom_CheckInUndoCount DEFAULT (0), -- số lần hoàn tác Check-in, tăng 1 mỗi lần (BR-M06-110)
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
@@ -40,6 +41,7 @@ CREATE TABLE dbo.ReservationRoom (
     CONSTRAINT CK_ReservationRoom_Babies CHECK (Babies BETWEEN 0 AND 100),
     CONSTRAINT CK_ReservationRoom_Price CHECK (Price BETWEEN 0 AND 9999999999999 AND Price = FLOOR(Price)), -- số nguyên đồng (DC-11, BR-M06-027)
     CONSTRAINT CK_ReservationRoom_CheckInUndoCount CHECK (CheckInUndoCount >= 0),
+    CONSTRAINT CK_ReservationRoom_PrevHousekeepingStatus CHECK (PrevHousekeepingStatus IS NULL OR PrevHousekeepingStatus BETWEEN 0 AND 4), -- cùng miền EHousekeepingStatus của Room (A-81)
     CONSTRAINT CK_ReservationRoom_Dates CHECK (CAST(CheckOutTime AS date) >= CAST(CheckInTime AS date)), -- ◐ chỉ so phần ngày: 0 đêm (ra trong ngày nhận phòng) và thuê giờ cùng ngày hợp lệ, giờ trả có thể nhỏ hơn giờ nhận (BR-M06-048, BR-M06-179)
     CONSTRAINT CK_ReservationRoom_RoomId_Checkin CHECK (Status <> 3 OR RoomId IS NOT NULL) -- ◐ phòng-đơn Checkin PHẢI có phòng (BR-M06-061)
 );

@@ -4,7 +4,7 @@ name: Tác vụ theo lịch và nhắc
 module: Notification
 module_no: 14
 actor: Hệ thống — Hệ thống
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.11 §3 K73, doc/modules/MOD-14_thong-bao-tu-dong/04_F05_tac-vu-theo-lich-va-nhac.md, doc/modules/MOD-14_thong-bao-tu-dong/01_quy-tac-chung.md, doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, doc/modules/MOD-14_thong-bao-tu-dong/06_tich-hop.md, doc/modules/MOD-14_thong-bao-tu-dong/07_nghiem-thu_F05.md, doc/modules/MOD-14_thong-bao-tu-dong/08_diem-mo.md, A-09, A-10, A-18, A-49, A-50, A-51, A-55, A-60, A-67, A-74, Q-42, Q-43, Q-44, Q-62, Q-69, Q-70, BR-M14-001, BR-M14-002, BR-M14-003, BR-M14-004, BR-M14-005, BR-M14-006, BR-M14-007, BR-M14-060, BR-M14-061, BR-M14-062, BR-M14-063, BR-M14-064, BR-M14-065, BR-M14-066, BR-M14-067, BR-M14-068, BR-M14-069, BR-M14-070, BR-M14-071, BR-M14-091, BR-M14-098, BR-M14-103, BR-M14-114, LF-M14-07, LF-M14-08, XF-13 bước 7, XF-17 bước 3, EV-17, EP-13, DC-01, DC-14, GAP-24, GAP-35, GAP-36, CF-07, CF-22, CR-02, CR-05, CR-06, CR-07, CR-11, CR-12, INV-05, D12, D93, OQ-M14-001, OQ-M14-021, OQ-M14-023, OQ-M14-030, OQ-M14-046]
 tables:
@@ -19,7 +19,7 @@ tables:
   - sql-table/ReservationRoomCustomer.sql | chi-doc
   - sql-table/Customer.sql | chi-doc
 enums: [ENotificationTriggerCode, ENotificationChannel, ENotificationLogStatus, ENotificationReasonCode, EReservationRoomStatus, ERentalType]
-open: [Q-70, OQ-M14-001, OQ-M14-021, OQ-M14-023, OQ-M14-030, OQ-M14-046, Q-73]
+open: []
 ---
 
 # F-14-05 — Tác vụ theo lịch và nhắc
@@ -145,7 +145,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Sự kiện EV-17 phát và nhận qua outbox, inbox của lõi [chờ A-55]; chưa có bảng `EventOutbox`, `EventInbox` ở PMS. Việc ghi dòng nhật ký Sent, Failed của lần gửi nhắc thuộc F-14-04; dòng cảnh báo `HOLD_UNTIL` hiện ở F-14-06.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-70] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`ops-config-page`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/ops-config-page.md`, `confirm.md`); ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F05_tac-vu-theo-lich-va-nhac`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10); SRS nói "bảng bốn dòng, mỗi dòng một loại mốc", đề xuất dưới đây trình bày bốn dòng đó dưới dạng bốn thẻ của `ops-config-page` (phương án bảng ở UI-14-05-1). Khung `ops-config-page` chưa có tiền lệ cho màn mà thẻ không có nút Cấu hình riêng: ghi "chưa kiểm". Màn xem (D11): bốn dòng trạng thái quét đã hiện đủ, không dựng màn xem riêng.
+[dev duyệt 2026-11-21] (Q-70, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`ops-config-page`, `confirm` trong `fe-ui-catalog.yaml`; `ux/kinds/ops-config-page.md`, `confirm.md`); ô, nút và thông điệp lấy từ bảng Hành động, Trường dữ liệu và Luồng của SRS (`04_F05_tac-vu-theo-lich-va-nhac`). **SRS chỉ mô tả bằng chữ, không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10); SRS nói "bảng bốn dòng, mỗi dòng một loại mốc", đề xuất dưới đây trình bày bốn dòng đó dưới dạng bốn thẻ của `ops-config-page` (phương án bảng ở UI-14-05-1). Khung `ops-config-page` chưa có tiền lệ cho màn mà thẻ không có nút Cấu hình riêng: ghi "chưa kiểm". Màn xem (D11): bốn dòng trạng thái quét đã hiện đủ, không dựng màn xem riêng.
 
 **Màn và luồng.** M1 Tác vụ theo lịch và nhắc (`ops-config-page`, `isStaticData`) đứng ở hàng tab của module (cùng F-14-01…F-14-06). Bấm `Chạy ngay` ở dải trạng thái → M2 Xác nhận chạy ngay (`confirm`, `dialog-md`). Không có màn xem riêng, không có nút Thêm, Sửa, Xoá, Xuất Excel, Nhập Excel.
 
@@ -173,7 +173,7 @@ Sự kiện EV-17 phát và nhận qua outbox, inbox của lõi [chờ A-55]; ch
    ✓ 00:35 · 2 ứng viên · 2 nhắc đã tạo
 ```
 
-**Điểm cần dev quyết** (chờ dev duyệt, Q-70)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-14-05-1 | M1 là `ops-config-page` (dải trạng thái + bốn thẻ, mỗi loại mốc một thẻ) để người quản lý biết trong vài giây "ổn hay không" và vì sao; chưa kiểm tiền lệ thẻ không có nút `Cấu hình` | Một lưới `list` cố định bốn dòng đúng chữ SRS (cột `TriggerCode`, quy tắc, `LastScanAt`, ứng viên, EV-17 đã phát, `LastError`; ngoại lệ `FIND-NA` cho bảng ngắn; không Thêm, Xuất, Lịch sử): đơn giản hơn nhưng không có dải mức tổng |
@@ -187,14 +187,14 @@ Sự kiện EV-17 phát và nhận qua outbox, inbox của lõi [chờ A-55]; ch
 | UI-14-05-9 | Không có Xuất Excel, Nhập Excel, Lịch sử (chức năng chỉ đọc kèm một lệnh chạy, SRS không đòi, R-14-05-30 không ghi nhật ký thao tác) | Thêm `Lịch sử` để biết ai bấm `Chạy ngay` (cần ghi `adm.Log` cho `RUN_NOW`, ngoài SRS) |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt, câu **Q-70** (đợt 5 MOD-14). Điểm khung chưa kiểm: UI-14-05-1 (`ops-config-page` khi thẻ không có `Cấu hình`), UI-14-05-6 (đồng bộ hay polling).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) (đợt 5 MOD-14). Điểm khung chưa kiểm: UI-14-05-1 (`ops-config-page` khi thẻ không có `Cấu hình`), UI-14-05-6 (đồng bộ hay polling).
 - **OQ-M14-001**: phạm vi nhắc sinh nhật (khách đang ở hay mọi khách có sinh nhật), `LeadOffset` 0 ngày, quy tắc chung mặc định KHÔNG hoạt động; đang theo mặc định (khách đang ở).
 - **OQ-M14-021**: `HOLD_UNTIL` mặc định hoạt động, `LeadOffset` 60 phút, kênh Internal; khoá nhắc theo ngày của `HoldUntil` nên đổi hạn trong cùng ngày không nhắc lại (R-14-05-12). Đang theo mặc định.
 - **OQ-M14-023**: giờ chuẩn của nhắc trả phòng dùng `StdCheckOutTime` của phòng-đơn, trống thì giờ chuẩn hiện hành của khách sạn; đơn nhiều phòng-đơn nhắc khi ít nhất một phòng-đơn thoả điều kiện (R-14-05-9). Đang theo mặc định.
 - **OQ-M14-030** (PC-5): giờ yên tĩnh và trần số tin mỗi khách mỗi ngày chưa quy định (R-14-05-18); SRS đề xuất `QuietFrom`, `QuietTo` vào `NotificationHotelSetting` nhưng bảng ở `sql-table/` chưa có hai cột này; chờ pháp chế rồi thêm bằng migration (CR-01).
 - **OQ-M14-046**: dải thông tin "chưa đóng ngày" và ngưỡng hai chu kỳ quét (R-14-05-23) do người viết SRS đề xuất; muốn cảnh báo Internal mỗi ngày một lần thì thêm một loại thông báo ở cuối danh mục (CR-02).
-- Tệp luồng §3 để K73 hành động nhật ký "—" và quyền "—" nhưng SRS có hai thao tác của người dùng (xem, `Chạy ngay`) cần quyền; cùng loại với K44 và nút Làm mới ở Q-65 điểm 1. Đang đặt tên quyền [AI đề xuất] (R-14-05-29); dev quyết có sửa tệp luồng (luật E4).
+- Tệp luồng §3 để K73 hành động nhật ký "—" và quyền "—" nhưng SRS có hai thao tác của người dùng (xem, `Chạy ngay`) cần quyền; cùng loại với K44 và nút Làm mới ở A-81 điểm 1. Đang đặt tên quyền [AI đề xuất] (R-14-05-29); dev quyết có sửa tệp luồng (luật E4).
 - BR-M14-064 và BR-M14-091 nói đọc qua khung nhìn VW-21, VW-04: PMS chưa có khung nhìn, chức năng đọc trực tiếp `ReservationRoomCustomer`, `Reservation`, `ReservationRoom`; hình dạng truy vấn phân trang chốt ở GĐ 6.
 - Chưa có outbox và inbox của lõi (A-55) cho EV-17; chưa có bộ lập lịch của lõi (chu kỳ riêng từng khách sạn, `ScanIntervalMinutes`): chờ hình dạng ở lõi. Tên quyền và mã lỗi ở bảng Ngoại lệ là [AI đề xuất].
 - Quy tắc kiểm lúc lưu `ScanIntervalMinutes` và `LeadOffset` (hộp xác nhận, không chặn, BR-M14-103) thuộc F-14-02 và F-14-03; chức năng này chỉ ghi `LastError` lúc quét.
-- Đã sửa theo soát chéo (Q-73): thêm vào lượt chạy việc xoá dòng đệm `NotificationBatchItem` (đã gửi, và đã gộp quá 7 ngày) cùng nối tới F-14-02 R-14-02-57, R-14-02-70, R-14-02-71. SRS (BR-M14-082, OQ-M14-048) nêu hạn 7 ngày nhưng không nêu bước chạy nào xoá: đặt ở lượt chạy này là điều AI đề xuất, dev xác nhận.
+- Đã sửa theo soát chéo: thêm vào lượt chạy việc xoá dòng đệm `NotificationBatchItem` (đã gửi, và đã gộp quá 7 ngày) cùng nối tới F-14-02 R-14-02-57, R-14-02-70, R-14-02-71. SRS (BR-M14-082, OQ-M14-048) nêu hạn 7 ngày nhưng không nêu bước chạy nào xoá: đặt ở lượt chạy này là điều AI đề xuất, dev xác nhận.

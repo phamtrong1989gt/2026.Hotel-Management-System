@@ -4,7 +4,7 @@ name: Giá theo ngày
 module: RatePlan
 module_no: 4
 actor: QUAN_LY — Quản lý khách sạn
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-04_bang-gia/04_F01_gia-theo-ngay.md, doc/modules/MOD-04_bang-gia/01_quy-tac-chung.md, doc/modules/MOD-04_bang-gia/05_du-lieu.md, doc/modules/MOD-04_bang-gia/08_diem-mo.md, A-09, A-10, A-55, A-59, A-60, A-67, A-68, Q-60, DC-12, DC-14, EV-22, VW-08]
 tables:
@@ -12,7 +12,7 @@ tables:
   - sql-table/RoomType.sql | chi-doc
   - sql-table/PartnerGroup.sql | chi-doc
 enums: []
-open: [Q-61, OQ-M04-001, OQ-M04-005, OQ-M04-006, OQ-M04-015, OQ-M04-018, OQ-M04-021]
+open: []
 ---
 
 # F-04-01 — Giá theo ngày
@@ -162,7 +162,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 SRS không dùng lô DC-13 (`BatchOperation`, `BatchOperationItem`) cho Áp dụng và Sao chép giá: mỗi lệnh là MỘT giao dịch, tối đa số loại phòng nhân 92 ô; cũng không dùng `CommandRequest` (DC-08): Áp dụng chống gửi lặp bằng kiểm lệch giá (R-04-01-25), Sao chép giá bằng `PreviewDigest` (R-04-01-37), nên không khai ba bảng này. Hàm đếm DC-12 tính các khoá ngoại của module khác tới `TicketPriceForDay` (theo DDL hiện tại không bảng nào của module khác có khoá ngoại tới bảng này). Giá từng đêm của đơn (`ReservationRoomPrice`, MOD-06) và giao dịch tiền phòng (MOD-08) là bảng của module khác, đã có ở `sql-table/` (A-70), MOD-04 không ghi. Sự kiện EV-22 phát qua outbox của lõi [chờ A-55]; chưa có bảng `EventOutbox` ở PMS.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-61] Căn cứ: (a) nhãn, nhóm ô, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F01_gia-theo-ngay`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`confirm`, `form-dialog`, `analytics-dashboard`, `list` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`, `form-dialog.md`, `analytics-dashboard.md`, `settings-page.md`, `list.md`; mã `platform/ui/simple-table`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (ô, nút, thông điệp, "lưới loại phòng và ngày"), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Khung FE KHÔNG có kiểu lưới ma trận loại phòng × ngày**: `list` khai cột cố định lúc thiết kế và có phân trang; `readonly-table` / `g-simple-table` là bảng chỉ đọc nhận `columns` mới khi dữ liệu đổi nhưng "không dùng cho lưới chính có lọc / chọn dòng / sửa tại chỗ"; số cột ngày (1 đến 92) và số ô nhập Giá riêng (theo số loại phòng đã chọn) chỉ biết lúc chạy, trong khi tệp khai báo màn khai trường và cột cố định. Cách thay thế ở UI-04-01-1 và UI-04-01-2; mọi điểm "chưa kiểm" là chưa thử qua gate.
+[dev duyệt 2026-11-21] (Q-61, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: (a) nhãn, nhóm ô, nút và thông điệp lấy từ bảng Trường dữ liệu, Hành động và quy tắc của SRS (`04_F01_gia-theo-ngay`, `01_quy-tac-chung`); (b) loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`confirm`, `form-dialog`, `analytics-dashboard`, `list` trong `fe-ui-catalog.yaml`; `ux/kinds/confirm.md`, `form-dialog.md`, `analytics-dashboard.md`, `settings-page.md`, `list.md`; mã `platform/ui/simple-table`); (c) luồng và quy tắc lấy từ chính chức năng. **SRS chỉ mô tả bằng chữ (ô, nút, thông điệp, "lưới loại phòng và ngày"), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10). **Khung FE KHÔNG có kiểu lưới ma trận loại phòng × ngày**: `list` khai cột cố định lúc thiết kế và có phân trang; `readonly-table` / `g-simple-table` là bảng chỉ đọc nhận `columns` mới khi dữ liệu đổi nhưng "không dùng cho lưới chính có lọc / chọn dòng / sửa tại chỗ"; số cột ngày (1 đến 92) và số ô nhập Giá riêng (theo số loại phòng đã chọn) chỉ biết lúc chạy, trong khi tệp khai báo màn khai trường và cột cố định. Cách thay thế ở UI-04-01-1 và UI-04-01-2; mọi điểm "chưa kiểm" là chưa thử qua gate.
 
 **Màn và luồng.** M1 Giá theo ngày (trang riêng: hàng lọc, khối nhập giá, lưới; loại gần nhất trong khung là `analytics-dashboard` tĩnh). Từ M1: **Sao chép giá** → M2 Hộp sao chép giá (`form-dialog`, `dialog-xl`) → **Áp dụng sao chép** → M5 Xác nhận sao chép (`confirm`, `dialog-md`); **Áp dụng** → M3 Xác nhận áp dụng (`confirm`, `dialog-md`); **Xoá giá** → M4 Xác nhận xoá giá (`confirm`, `dialog-md`, nguy hiểm). Nút **Lịch sử** mở nhật ký thao tác của lõi. Không có màn xem riêng (D11): lưới đã là màn đọc, không có bản ghi nhiều trường hay dữ liệu con 1-N để xem riêng.
 
@@ -208,7 +208,7 @@ SRS không dùng lô DC-13 (`BatchOperation`, `BatchOperationItem`) cho Áp dụ
 | UI-04-01-10 | M1 là một mục menu riêng "Giá theo ngày" trong nhóm "Bảng giá" của khách sạn đang mở (khách sạn lấy từ ngữ cảnh A-10, thay "chọn khách sạn khi vào chức năng" của SRS D13) | Gom ba chức năng bảng giá thành một trang ba tab: chưa kiểm `g-tabs` chứa lưới ma trận; vị trí menu do dev chốt |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt (Q-61), gồm mười điểm ở bảng trên, đặc biệt UI-04-01-1 và UI-04-01-2 (khung FE chưa có lưới ma trận).
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81), gồm mười điểm ở bảng trên, đặc biệt UI-04-01-1 và UI-04-01-2 (khung FE chưa có lưới ma trận).
 - OQ-M04-001 (SRS, khoảng giá hợp lệ): đang dùng số nguyên đồng 0 đến 9999999999999, giá 0 hợp lệ kèm cảnh báo mềm, CHECK ở `TicketPriceForDay`; còn mở nên F-04-01 là `de-xuat`.
 - OQ-M04-005 (SRS, hiệu lực theo khoảng thời gian): đang dùng "không có hiệu lực theo thời gian" (giá gắn ngày cụ thể, sửa là ghi đè).
 - OQ-M04-006 (SRS, hiển thị và xoá ô chưa có giá): đang dùng Tìm kiếm chỉ đọc, ô trống khác giá 0, thêm nút Xoá giá (`M04-F01-DELETE`).

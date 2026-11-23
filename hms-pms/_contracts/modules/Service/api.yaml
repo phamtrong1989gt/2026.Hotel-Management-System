@@ -1,0 +1,249 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Service module                               (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Service (root) — single-entity, không con; controller = Service; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/Service/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — Service
+## DEMAND-DRIVEN từ screens.yaml: list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual (M2) + form-dialog Đổi giá, thuế, phí (M4) + 5 hộp xác nhận + hộp Nhập Excel / xoá hàng loạt của LÕI.
+## KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). Số action = 22 (≤ 25, R35; > 15 ⇒ WARN chấp nhận — DEVIATION D1: màn Gán là module HotelServiceBinding).
+
+baseRoute: api/main/Service
+
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "ServiceSearchPagedCommand"
+    response: List<ServiceDTO>
+    note: "Mọi dịch vụ của khách sạn đang làm việc (R-02-10-1), mặc định PageSize 50 / tối đa 100, sort Code tăng dần (R-02-10-40). Lọc ở tiêu đề cột: Loại dịch vụ (ServiceTypeId, chọn MỘT) · Mã · Tên · Đơn vị (UnitIds, chọn nhiều) · Trạng thái. Mỗi dòng mang ServiceTypeName / UnitName / WarehouseName (phẳng, gắn theo lô), Nature / PaymentKind của loại cha và các nhãn IsNotYetValid / IsExpired (so ngày TimeSystem — R-02-10-33) / NoProduct (BillType 1, 0 dòng ProductsService — R-02-10-19)."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "ServiceCountCommand"            # kế thừa ServiceSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "ServiceDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403 (R-02-10-1)."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateServiceCommand
+    response: "ServiceDTO"
+    note: |
+      Thứ tự kiểm [AI-PROPOSED]: loại cha (cùng khách sạn, đang Sử dụng — R-02-10-5/6) → ô theo Nature (R-02-10-7/8: Payment ép Price 0 · UnitId trống · TaxRate 0 · ServiceCharge 0 · IsNET false · BillType Default · IsAllowEditPrice / IsDiscountTrans false · kho / ngày trống) →
+      miền Price / TaxRate / ServiceCharge (R-02-10-9/10/11) → IsDiscountTrans (R-02-10-22/23) → ngày hiệu lực (R-02-10-32) → kho xuất (R-02-10-30) → IsCash (R-02-10-24/25) → trùng Mã rồi Tên trong khách sạn (R-02-10-3/4). RequirePaymentRef suy theo R-02-10-28.
+      HotelId = khách sạn của vai trò (KHÔNG có trong lệnh). Ghi nhật ký cùng giao dịch (R-02-10-39). Cảnh báo mềm thuế suất ngoài danh mục (R-02-10-13) và Đặt cọc / Hoàn tiền không tiền mặt (R-02-10-27) là bước của giao diện. Cũng là đường ghi MỖI DÒNG của Nhập Excel.
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditServiceCommand
+    response: "ServiceDTO"
+    note: |
+      KHÔNG mang ServiceTypeId / Price / TaxRate / ServiceCharge / IsNET (R-02-10-5/15). Thứ tự kiểm [AI-PROPOSED]: NOT_FOUND → ô theo Nature → khoá thuộc tính (IsCash R-02-10-26 · BillType R-02-10-20) → DISCOUNT_CONFLICT (R-02-10-23) → ngày / kho → trùng Mã / Tên (loại trừ chính nó) →
+      `BillType` / `IsAllowEditPrice` / `IsDiscountTrans` / `Status` là BẮT BUỘC (nullable + [Required]) — thiếu ⇒ từ chối dưới ô, KHÔNG mặc định ngầm (bài học #13; điều phối bổ sung 2026-11-22 sau review).
+      Status: tắt khi đang gán cấu hình ⇒ BOUND_TO_CONFIG (R-02-10-36); bật lại cần loại cha + kho xuất đang Sử dụng (R-02-10-6/31). Lệnh sửa không gửi IsCash / RequirePaymentRef ⇒ giữ giá trị đang lưu. Không trường nào đổi ⇒ không ghi / không nhật ký.
+
+  - action: ChangePricing
+    method: PUT
+    route: ChangePricing
+    permission: ChangePricing            # quyền RIÊNG của hành động nhạy cảm (R-02-10-16); R67 không có hàng cho tên này nên khai tường minh
+    body: ChangeServicePricingCommand
+    response: "ServiceDTO"
+    note: |
+      Chỉ dịch vụ Revenue đã có Id (R-02-10-16). Kiểm Price / TaxRate / ServiceCharge như Create; IsNET → false khi đang gán CANCEL_FEE / COMPENSATION ⇒ BOUND_KEEP_ISNET (R-02-10-18).
+      Không trường nào đổi ⇒ không ghi / không nhật ký. Ghi: MỘT dòng adm.Log mỗi trường đổi "trường: cũ → mới" (R-02-10-17), dòng nhật ký TRƯỚC lần lưu. Hộp xác nhận «Giá, thuế, phí mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu» là bước giao diện (R-02-10-16).
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "ServiceDTO"
+    note: "Đang gán cấu hình ⇒ BOUND_TO_CONFIG (R-02-10-36); đếm Transaction.ServiceId + PartnerReceipt.ServiceId (DC-12) > 0 ⇒ IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT dịch vụ cùng các dòng ProductsService trong MỘT giao dịch (R-02-10-37). Không cascade khác, không xoá mềm."
+
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<ServiceReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (M2→xác nhận) và khi Lưu với Status bật→tắt (cảnh báo số lượng theo từng bảng — R-02-10-35). **Edge:** chỉ trong khách sạn của vai trò; trả bảng có tổng > 0: Transaction · PartnerReceipt · HotelServiceBinding (kèm BindingCode;
+      ActiveCount = số tham chiếu CHẶN ngừng sử dụng, chỉ dòng gán). ProductsService KHÔNG tính (R-02-10-37). Id khách sạn khác ⇒ 403; không còn ⇒ danh sách rỗng. **Security:** chỉ số đếm, không lộ dữ liệu.
+
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest
+    response: "List<ServiceBatchReferenceCountDTO>"
+    note: "Cho hộp xác nhận «Đặt Ngừng sử dụng» hàng loạt (recipe B24): các dòng ĐANG Sử dụng đã chọn có số tham chiếu > 0 (kèm ActiveCount chặn). Quá 100 dòng ⇒ từ chối. SelectedIds có Id khách sạn khác ⇒ 403 cả lô."
+
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc. Validate gom: đang gán cấu hình ⇒ BOUND_TO_CONFIG; còn Transaction / PartnerReceipt ⇒ IN_USE; dòng hợp lệ vẫn xoá cùng ProductsService. Nhật ký lô: MỘT dòng tổng kết (executor)."
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua; loại cha Ngừng sử dụng ⇒ PARENT_INACTIVE_REENABLE; kho xuất Ngừng sử dụng ⇒ WAREHOUSE_INACTIVE_REENABLE. KHÔNG cần xác nhận."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = false từng dòng; dòng đã ngừng ⇒ bỏ qua; đang gán cấu hình ⇒ BOUND_TO_CONFIG. Bước cảnh báo tham chiếu (CountReferencesBatch + MỘT hộp chung) là của giao diện; máy chủ KHÔNG ép cờ xác nhận."
+
+  - action: BatchSetTaxRate
+    method: POST
+    route: BatchSetTaxRate
+    permission: ChangePricing
+    body: ServiceBatchRateRequest        # BatchActionRequest + Value (decimal?) — khung chưa có hàng loạt «nhập một giá trị» (GAP G1)
+    response: BatchActionResult
+    note: "Đặt TaxRate = Value cho mọi dòng chọn. Value ngoài 0–100 hoặc > 2 chữ số thập phân ⇒ từ chối cả lô (TAX_RATE_INVALID), không ghi. Dòng Payment ⇒ bỏ qua kèm lý do PAYMENT_SERVICE; dòng đã đúng Value ⇒ bỏ qua. Nhật ký lô = MỘT dòng tổng kết."
+
+  - action: BatchSetServiceCharge
+    method: POST
+    route: BatchSetServiceCharge
+    permission: ChangePricing
+    body: ServiceBatchRateRequest
+    response: BatchActionResult
+    note: "Như BatchSetTaxRate nhưng cho ServiceCharge (SERVICE_CHARGE_RANGE)."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: ExportRequest<ServiceSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/Service/export.json (model.yaml root.backend.export); chỉ khách sạn của vai trò
+
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit                   # R67 — Import / ImportTemplate ⇒ Edit (khung không có quyền Import riêng — DEVIATION D4 như Zone)
+    response: file/xlsx
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: "dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới). Trùng Mã / Tên với CSDL CỦA KHÁCH SẠN VÀ giữa các dòng trong tệp (WithDuplicateCheck trên repository có phạm vi, R85). HotelId KHÔNG có trong tệp — máy chủ gán từ vai trò (đi qua H1; có test)."
+
+  # ─── Ô CHỌN / TRA CỨU (đọc nông, quyền Index) ───────────────────────────────
+  - action: SearchServiceTypes
+    method: GET
+    route: SearchServiceTypes
+    permission: Index
+    query: "ServiceTypeLookupCommand"    # Key, ActiveOnly
+    response: "List<ServiceTypeOptionDTO>"
+    note: "Loại dịch vụ của khách sạn đang mở theo Mã tăng dần (≤ 50 mục), lọc từ khoá theo Mã / Tên; ActiveOnly = true cho ô chọn của hộp THÊM (R-02-10-5/6); ô lọc ở tiêu đề cột dùng ActiveOnly = false. Mỗi mục mang Nature / PaymentKind / RequireRoom / Status để giao diện dựng bố cục hộp M2 (R-02-10-7)."
+
+  - action: SearchWarehouses
+    method: GET
+    route: SearchWarehouses
+    permission: Index
+    query: "ServiceWarehouseLookupCommand"
+    response: "List<ServiceWarehouseOptionDTO>"
+    note: "Kho đang Sử dụng của khách sạn (≤ 50 mục, Mã tăng dần); giao diện thêm mục «Mặc định: Kho chính» (WarehouseId trống — R-02-10-30)."
+
+  - action: SearchTaxLevels
+    method: GET
+    route: SearchTaxLevels
+    permission: Index
+    query: "ServiceRateLookupCommand"
+    response: "List<ServiceRateLevelDTO>"
+    note: "Mức Tax đang Sử dụng của khách sạn (TaxAndServiceCharge, Type = Tax) theo Percentage tăng dần — trả GIÁ TRỊ (Percentage), KHÔNG lưu Id (prep-prompt mục 5). Nuôi ô «Chọn từ danh mục» của Thuế suất và cảnh báo mềm M7 (R-02-10-13)."
+
+  - action: SearchChargeLevels
+    method: GET
+    route: SearchChargeLevels
+    permission: Index
+    query: "ServiceRateLookupCommand"
+    response: "List<ServiceRateLevelDTO>"
+    note: "Như SearchTaxLevels nhưng Type = ServiceCharge — nuôi ô «Chọn từ danh mục» của Phí dịch vụ."
+
+  - action: GetCreateDefaults
+    method: GET
+    route: GetCreateDefaults
+    permission: Index
+    response: "ServiceCreateDefaultsDTO"
+    note: "Hotel.DefaultTaxRate / DefaultServiceCharge của khách sạn đang làm việc (null khi cột trống ⇒ ô để trống) — điền sẵn lúc mở hộp THÊM dịch vụ Revenue (R-02-10-12). Không hồi tố, không áp cho dịch vụ đã có."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — LỆCH tập suy ra (R56)
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreateServiceCommand:
+    fields: [ServiceTypeId, Code, Name, UnitId, Price, TaxRate, ServiceCharge, IsNET, BillType, IsAllowEditPrice, IsDiscountTrans, IsCash, RequirePaymentRef, WarehouseId, ValidFrom, ValidTo, Status]
+    reason: "Tập suy ra từ model.yaml; Price / TaxRate / ServiceCharge / IsNET / IsCash / RequirePaymentRef là nullable ở lệnh (thiếu ⇒ máy chủ báo REQUIRED hoặc suy theo Nature, không mặc định lặng lẽ); HotelId serverComputed không có."
+  EditServiceCommand:
+    fields: [Id, Code, Name, UnitId, BillType, IsAllowEditPrice, IsDiscountTrans, IsCash, RequirePaymentRef, WarehouseId, ValidFrom, ValidTo, Status]
+    reason: "Sửa KHÔNG mang ServiceTypeId (bất biến — R-02-10-5) và KHÔNG mang Price / TaxRate / ServiceCharge / IsNET (đổi qua ChangePricing — R-02-10-15); IsCash / RequirePaymentRef là bool? (không gửi ⇒ giữ giá trị đang lưu); Status bool? [Required]."
+
+commandVariants:
+  ChangeServicePricingCommand:
+    purpose: "Đổi giá, thuế, phí của MỘT dịch vụ Revenue (M02-F10-EDIT_PRICING, R-02-10-15…17). Cả bốn ô bắt buộc (nullable + [Required] — thiếu ⇒ từ chối, không mặc định)."
+    fields: [Id, Price, TaxRate, ServiceCharge, IsNET]
+  ServiceBatchRateRequest:
+    purpose: "Thân của BatchSetTaxRate / BatchSetServiceCharge: BatchActionRequest (SelectedIds, ConfirmIrreversible, DryRun…) + Value — MỘT giá trị 0–100 (≤ 2 chữ số thập phân) áp cho mọi dòng chọn."
+    fields: [SelectedIds, Value, ConfirmIrreversible, DryRun, IdempotencyKey, Note]
+  ServiceTypeLookupCommand:
+    purpose: "Tham số ô chọn loại dịch vụ (query string): Key = từ khoá Mã / Tên; ActiveOnly = chỉ loại đang Sử dụng"
+    fields: [Key, ActiveOnly]
+  ServiceWarehouseLookupCommand:
+    purpose: "Tham số ô chọn kho xuất (query string): Key = từ khoá Mã / Tên"
+    fields: [Key]
+  ServiceRateLookupCommand:
+    purpose: "Tham số ô «Chọn từ danh mục» mức thuế / phí (query string): Key = từ khoá theo giá trị (tuỳ chọn)"
+    fields: [Key]
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS — ServiceDTO mặc định luôn có. KHÔNG MinServiceDTO / categoryData sqlCache (entity theo khách sạn — A-84 mục 4).
+# ═════════════════════════════════════════════════════════════════════════════
+dtoVariants:
+  ServiceReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một dịch vụ (Transaction · PartnerReceipt · HotelServiceBinding) — ActiveCount = số tham chiếu chặn Ngừng sử dụng (dòng gán); BindingCode khi là dòng gán"
+    fields: [TableName, Count, ActiveCount, BindingCode]
+  ServiceBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số đếm > 0) — cho hộp ngừng sử dụng hàng loạt"
+    fields: [Id, Code, Name, Count, ActiveCount, BindingCode]
+  ServiceTypeOptionDTO:
+    purpose: "Một mục ô chọn loại dịch vụ: Id · Code · Name · DisplayName · Nature · PaymentKind · RequireRoom · Status"
+    fields: [Id, Code, Name, DisplayName, Nature, PaymentKind, RequireRoom, Status]
+  ServiceWarehouseOptionDTO:
+    purpose: "Một mục ô chọn kho xuất: Id · Code · Name · DisplayName"
+    fields: [Id, Code, Name, DisplayName]
+  ServiceRateLevelDTO:
+    purpose: "Một mức thuế / phí của khách sạn: Percentage · DisplayName (không Id — chỉ lấy giá trị)"
+    fields: [Percentage, DisplayName]
+  ServiceCreateDefaultsDTO:
+    purpose: "Mức mặc định của khách sạn để điền sẵn lúc thêm dịch vụ Revenue: DefaultTaxRate · DefaultServiceCharge (null khi trống)"
+    fields: [DefaultTaxRate, DefaultServiceCharge]

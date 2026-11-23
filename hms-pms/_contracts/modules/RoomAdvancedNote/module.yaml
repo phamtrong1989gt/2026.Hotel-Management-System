@@ -1,0 +1,36 @@
+## ENTITY TREE — RoomAdvancedNote module (v3.0.0 pattern)
+## RoomAdvancedNote (root, IAggregateRoot) — bảng nối thuần; model + repository ĐÃ CÓ (module AdvancedNote #4); controller / dịch vụ / DTO là của lượt #11
+## (đọc) Room @Main — lookup, external, IHotelScoped: kiểm phòng thuộc khách sạn đang mở · (đọc) AdvancedNote @Main — danh mục DÙNG CHUNG, chỉ đọc (Code · Name · Type · Status)
+## Atomic API scopes: Create → INSERT một dòng nối + nhật ký theo phòng · Delete → DELETE một dòng + nhật ký (xoá thật, không đếm tham chiếu; bản ghi AdvancedNote còn nguyên)
+## Nguồn: PRD.md · F-02-08-ghi-chu-nang-cao-gan-phong (R-02-08-1…11) · prep-prompt Room «DEV CHỐT 2026-11-22» mục 1 / 10 · decisions A-90
+
+module:
+  name: RoomAdvancedNote
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: RoomAdvancedNote
+  description: "Ghi chú nâng cao gắn phòng (F-02-08, Quản lý khách sạn): xem các nhãn đã gắn cho một phòng (kể cả nhãn đã Ngừng sử dụng), gắn một nhãn đang Sử dụng, gỡ. Khối NẰM TRONG hộp Sửa phòng — không route / menu FE riêng. Gán nhãn cho nhiều phòng một lần là hàng loạt của module Room (R-02-08-10)."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: Room,         modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: AdvancedNote, modulePrefix: App, moduleName: Main, repo: IAdvancedNoteRepository }
+
+categoryData:
+  enums: []
+  sqlCache: []
+
+notes:
+  root: |
+    RoomAdvancedNote là root DUY NHẤT; khoá ghép (RoomId, AdvancedNoteId) ⇒ KHÔNG hàm theo Id. Repository thường — bảng KHÔNG có HotelId.
+  hotelScope: |
+    Phạm vi thừa hưởng từ Room (R-02-08-7): phòng nạp bằng IRoomRepository CÓ PHẠM VI (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô). Nhãn là danh mục DÙNG CHUNG nên KHÔNG lọc khách sạn. KHÔNG UpdateWhereAsync / ExecuteUpdate.
+  messages: |
+    Gắn LẺ trùng ⇒ «Phòng đã có ghi chú này» (câu BR-M02-053); gán HÀNG LOẠT ở module Room dùng «Đã gắn ghi chú này» (câu BR-M02-105) — SRS dùng hai câu cho hai kết quả khác nhau (R-02-08-2). Nhãn Ngừng sử dụng / không còn ⇒ «Chỉ gắn được ghi chú đang sử dụng» (NOTE_INACTIVE).
+  type: |
+    MOD-02 KHÔNG suy diễn GuestFacing / InternalOnly từ giá trị trống và KHÔNG tự ẩn nhãn theo Type (R-02-08-5); cột Type trống hiện «Chưa phân loại» (R-02-08-4).
+  log: |
+    Nhật ký adm.Log ghi theo PHÒNG (đối tượng «Room», Id = phòng) — bảng nối không có Id riêng (R-02-08-9).

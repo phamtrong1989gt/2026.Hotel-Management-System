@@ -4,7 +4,7 @@ name: Tồn kho theo sản phẩm
 module: Inventory
 module_no: 12
 actor: QUAN_LY_KHO — Quản lý kho
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.8 §4, doc/modules/MOD-12_kho-toi-thieu/04_F01_ton-kho-theo-san-pham.md, doc/modules/MOD-12_kho-toi-thieu/01_quy-tac-chung.md, doc/modules/MOD-12_kho-toi-thieu/05_du-lieu.md, doc/modules/MOD-12_kho-toi-thieu/07_nghiem-thu_F01.md, doc/modules/MOD-12_kho-toi-thieu/08_diem-mo.md, A-09, A-10, A-41, A-42, A-55, A-72, Q-66, Q-67, OQ-M12-005, OQ-M12-007, OQ-M12-014, OQ-M12-030, BR-M12-001, BR-M12-003, BR-M12-005, BR-M12-006, BR-M12-013, BR-M12-014, BR-M12-016, BR-M12-017, BR-M12-018, BR-M12-019, BR-M12-020, BR-M12-045, BR-M12-064, BR-M12-080, BR-M12-084, DC-14, INV-09, INV-20, VW-13, EP-06]
 tables:
@@ -14,7 +14,7 @@ tables:
   - sql-table/Unit.sql | chi-doc
   - sql-table/TimeSystem.sql | chi-doc
 enums: [EStockMovementType]
-open: [Q-67, OQ-M12-007, OQ-M12-014]
+open: []
 ---
 
 # F-12-01 — Tồn kho theo sản phẩm
@@ -103,7 +103,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 Tồn và Tình trạng không có bảng lưu; nếu thêm bảng đệm tồn (EP-06, R-12-01-22) thì là bảng dựng lại được, chưa có tệp ở `sql-table/` nên không khai ở `tables:`. Báo cáo tồn kho của MOD-15 đọc kho qua VW-13, không qua chức năng này (F-15-09); MOD-15 không có bảng riêng.
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ, nút, hàng chip và hàng tìm ở cột lấy từ khung FE (`list` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `ux/ux-global.md` §4b U21); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F01_ton-kho-theo-san-pham`) và AC-M12-019, 038, 039, 133, 142. **SRS chỉ mô tả bằng chữ (ô tìm nhanh, ô chọn Ngày tra, bộ lọc Kho, công tắc, bộ lọc Tình trạng, phân trang), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ, nút, hàng chip và hàng tìm ở cột lấy từ khung FE (`list` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`, `ux/ux-global.md` §4b U21); cột, bộ lọc và thông điệp lấy từ bảng Hành động và Trường dữ liệu của SRS (`04_F01_ton-kho-theo-san-pham`) và AC-M12-019, 038, 039, 133, 142. **SRS chỉ mô tả bằng chữ (ô tìm nhanh, ô chọn Ngày tra, bộ lọc Kho, công tắc, bộ lọc Tình trạng, phân trang), không có mockup**, nên bố cục chi tiết là thiết kế mới của AI (D10).
 
 **Màn và luồng.** M1 Danh sách tồn kho (`list`, chỉ đọc, nằm trong hàng tab chung của module Kho, xem UI-12-01-1). Từ menu ⋮ của dòng: `Xem biến động` → F-12-02 đã lọc theo sản phẩm; `Nhập kho` → hộp của F-12-03; `Chuyển kho` → hộp của F-12-07; `Kiểm kê` → màn lập phiếu của F-12-04. Không có màn thêm, sửa, xoá; không có hộp xác nhận.
 
@@ -139,7 +139,7 @@ Trạng thái đặc biệt: khách sạn chưa có ngày hệ thống: `g-note`
 | UI-12-01-9 | KHÔNG có `Xuất Excel`, `Nhập Excel`, `Lịch sử` (SRS: không xuất file, không in; báo cáo tồn kho thuộc MOD-15; màn chỉ đọc không có dòng nhật ký riêng; điểm chung C2, C3) | Thêm `Xuất Excel` theo chuẩn list: thêm endpoint `Export` và mã hành động, ngoài SRS và trùng việc của MOD-15 |
 
 ## Còn mở
-- Giao diện (Q-67): đề xuất của AI ở mục Giao diện, chờ dev duyệt trước khi `/gen-module` chạy MOD-12; duyệt xong đổi nhãn thành `[dev duyệt YYYY-MM-DD]` và bỏ `Q-67` khỏi `open:`.
+- Giao diện: đề xuất của AI ở mục Giao diện, dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M12-007 (SRS, mở): giá trị mặc định của giao diện — thứ tự sắp xếp của danh sách tồn, số dòng mỗi trang. Đang dùng mặc định của SRS: `Code` tăng dần, 50 dòng mỗi trang (R-12-01-18).
 - OQ-M12-014 (SRS, mở): ngưỡng thời gian nào của việc tính tồn từ sổ thì thêm bảng đệm dựng lại được (EP-06). Đang dùng mặc định của SRS: giai đoạn 1 tính trực tiếp từ sổ có chỉ mục, người triển khai đo trên dữ liệu thật rồi quyết (R-12-01-22).
 - SRS lệch luật khung FE: SRS nêu "ô tìm nhanh" riêng; luật L4 của khung đòi ô tìm ở tiêu đề cột. Đang theo L4 (UI-12-01-4, R-12-01-17); SRS không sửa.

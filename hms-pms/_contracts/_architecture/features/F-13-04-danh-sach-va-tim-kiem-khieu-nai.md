@@ -4,7 +4,7 @@ name: Danh sách và tìm kiếm khiếu nại
 module: ComplaintCompensation
 module_no: 13
 actor: LE_TAN — Lễ tân
-trang_thai: de-xuat
+trang_thai: chot
 ma: chua-sinh
 sources: [16_NEW_BusinessFlow §2.7 §4, doc/modules/MOD-13_khieu-nai-den-bu/04_F04_danh-sach-va-tim-kiem-khieu-nai.md, doc/modules/MOD-13_khieu-nai-den-bu/01_quy-tac-chung.md, doc/modules/MOD-13_khieu-nai-den-bu/05_du-lieu.md, doc/modules/MOD-13_khieu-nai-den-bu/06_tich-hop.md, doc/modules/MOD-13_khieu-nai-den-bu/07_nghiem-thu_F04.md, A-09, A-10, A-37, A-39, Q-30, Q-66, DC-14, VW-03, VW-04, VW-05, VW-07, VW-10, D21, D31, D89, D91, OQ-M13-027]
 tables:
@@ -15,7 +15,7 @@ tables:
   - sql-table/Room.sql | chi-doc
   - sql-table/Transaction.sql | chi-doc
 enums: [EComplaintSeverity, EComplaintStatus, EReservationRoomStatus]
-open: [OQ-M13-027, Q-67]
+open: []
 ---
 
 # F-13-04 — Danh sách và tìm kiếm khiếu nại
@@ -95,7 +95,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý (tên có [AI
 Danh sách người dùng của lõi để lọc Người phụ trách không phải bảng của PMS. Chức năng chỉ đọc nên không có `CommandRequest`, không phát hay nhận sự kiện (không cần outbox của lõi [chờ A-55]).
 
 ## Giao diện
-[AI đề xuất — chờ dev duyệt, Q-67] Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`; chi tiết mở bằng `detail-dialog`); bộ lọc, cột, thẻ đếm lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F04_danh-sach-va-tim-kiem-khieu-nai`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** (nguồn cũ không có màn danh sách khiếu nại: bộ lọc, ô tìm, thẻ đếm và thứ tự mặc định là thiết kế mới của người viết SRS), nên bố cục chi tiết là thiết kế mới của AI (D10). Hai điểm SRS lệch luật list của khung (`list.md` L1, L4): công tắc "Của tôi" và ô tìm nhanh riêng ngoài lưới; AI đề xuất bám khung và nêu phương án giữ nguyên SRS ở bảng quyết. Bộ lọc ở tiêu đề cột ẩn mặc định chưa kiểm với khung: ghi "chưa kiểm".
+[dev duyệt 2026-11-21] (Q-67, theo mặc định: chấp nhận các điểm đề xuất và điểm chung ở decisions.md; A-81) Căn cứ: loại màn, cỡ hộp thoại, nút và thông báo lấy từ khung FE (`list` trong `fe-ui-catalog.yaml`; `ux/kinds/list.md`; chi tiết mở bằng `detail-dialog`); bộ lọc, cột, thẻ đếm lấy từ bảng Trường dữ liệu và Hành động của SRS (`04_F04_danh-sach-va-tim-kiem-khieu-nai`), thông điệp lấy từ SRS. **SRS chỉ mô tả bằng chữ, không có mockup** (nguồn cũ không có màn danh sách khiếu nại: bộ lọc, ô tìm, thẻ đếm và thứ tự mặc định là thiết kế mới của người viết SRS), nên bố cục chi tiết là thiết kế mới của AI (D10). Hai điểm SRS lệch luật list của khung (`list.md` L1, L4): công tắc "Của tôi" và ô tìm nhanh riêng ngoài lưới; AI đề xuất bám khung và nêu phương án giữ nguyên SRS ở bảng quyết. Bộ lọc ở tiêu đề cột ẩn mặc định chưa kiểm với khung: ghi "chưa kiểm".
 
 **Màn và luồng.** M1 Danh sách khiếu nại (`list`, trang chính của module); từ M1: bấm đúp một dòng hoặc nút `Xem chi tiết` → M1 của F-13-03 (`detail-dialog`, `dialog-xl`); nút `Ghi khiếu nại` → M1 của F-13-01 (`form-dialog`, `dialog-lg`); sau khi thêm hoặc sửa thành công M1 nạp lại. Không có màn xem riêng cho danh sách (chi tiết là màn của F-13-03, D11). Không có nút Xuất, Nhập, Xoá hay thao tác hàng loạt (SRS "Không làm"; điểm chung C3).
 
@@ -120,7 +120,7 @@ Danh sách người dùng của lõi để lọc Người phụ trách không ph
  Hiển thị 1-20 / 45                                         10 | 20 | 50   < 1 2 3 >
 ```
 
-**Điểm cần dev quyết** (chờ duyệt theo Q-67)
+**Điểm cần dev quyết** (dev đã duyệt cả bảng theo mặc định 2026-11-21, A-81)
 | Mã | Đề xuất mặc định | Phương án khác (hệ quả) |
 |---|---|---|
 | UI-13-04-1 | Ô tìm nhanh đặt Ở TIÊU ĐỀ cột Mã đặt phòng, ánh xạ từ khoá chung (luật list L4); không dựng ô «Tìm» riêng ngoài lưới | Giữ ô «Tìm» riêng phía trên lưới như SRS: người dùng thấy ngay, nhưng lệch luật L4 (máy canh UL15 cảnh báo) |
@@ -132,7 +132,7 @@ Danh sách người dùng của lõi để lọc Người phụ trách không ph
 | UI-13-04-7 | Ba thẻ đếm là dải `g-stat-tile` luôn đủ ba ô, mặc định "0" rồi điền (luật list L6) | Ba thẻ chỉ hiện khi API về xong: khung nhảy khi số đến, lệch L6 |
 
 ## Còn mở
-- Giao diện: chờ dev duyệt theo Q-67 (mặc định ở bảng "Điểm cần dev quyết"); chưa duyệt thì AI không tự chốt các điểm giao diện còn mở.
+- Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81) theo A-81 (mặc định ở bảng "Điểm cần dev quyết"); chưa duyệt thì AI không tự chốt các điểm giao diện còn mở.
 - OQ-M13-027: SRS (`08_diem-mo.md`) ghi đã đóng theo mặc định D91, nhưng BR-M13-067 vẫn gắn thẻ `[CẦN XÁC NHẬN]` và `10_kiem-tra.md` còn mục "người dùng xem mặc định D91" chưa tick; giữ ở `open:` để dev xác nhận. Mặc định: trần 1.000 khiếu nại cho bộ lọc Có đền bù (Có và Đã huỷ), tối đa 10 lần đọc VW-05, vượt thì bắt chọn khoảng ngày hẹp hơn hoặc thêm bộ lọc.
 - Lệch SRS và khung FE (không sửa ở đây): SRS đòi công tắc "Của tôi", ô tìm nhanh riêng, ô chọn Trạng thái và nút Xoá bộ lọc luôn hiện; luật list L1 và L4 của khung cấm ô «Tìm» ngoài lưới và nút phạm vi «Của tôi». AI đề xuất bám khung (UI-13-04-1, UI-13-04-2, UI-13-04-3, UI-13-04-5); dev quyết.
 - Tên quyền `Complaint/Index` chỉ là gợi ý [AI đề xuất], chốt ở GĐ 6; tác nhân §4 ghi Lễ tân trong khi SRS cho Lễ tân và Quản lý cùng xem (D12 luồng phẳng).

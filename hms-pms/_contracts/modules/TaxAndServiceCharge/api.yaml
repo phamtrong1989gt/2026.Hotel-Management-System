@@ -1,0 +1,145 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — TaxAndServiceCharge module                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## TaxAndServiceCharge (root)              — single-entity, không con; controller = TaxAndServiceCharge; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/TaxAndServiceCharge/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — TaxAndServiceCharge
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual + hàng chip + hộp xác nhận xoá (KHÔNG đếm tham chiếu) + hộp Nhập Excel của LÕI + hộp xoá hàng loạt / kết quả của LÕI.
+## Bộ list chuẩn ĐẦY ĐỦ (dev chốt 2026-11-23, A-92): CÓ Export · ImportTemplate · Import · BatchDelete · BatchActivate · BatchDeactivate. KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83).
+## Số action = 12 (≤ 15, R35). KHÔNG CountReferences / CountReferencesBatch: số tham chiếu luôn 0 (R-02-13-8, không khoá ngoại). KHÔNG action «Chọn nhanh» (bỏ — A-92 mục 1).
+
+baseRoute: api/main/TaxAndServiceCharge
+
+# ═════════════════════════════════════════════════════════════════════════════
+# LEVEL 0 — root endpoints
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+# ═════════════════════════════════════════════════════════════════════════════
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "TaxAndServiceChargeSearchPagedCommand"
+    response: List<TaxAndServiceChargeDTO>
+    note: "Chỉ mức của khách sạn đang làm việc (R-02-13-1). Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sắp Type rồi Percentage tăng dần (R-02-13-15). Lọc Loại (danh sách; rỗng = Tất cả) + Trạng thái. KHÔNG tìm theo mã / tên (R-02-13-5). Mỗi dòng mang IsHotelDefault (R-02-13-10) — MỘT lần đọc Hotel cho cả trang."
+
+  # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Ngừng sử dụng, kèm số đếm). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "TaxAndServiceChargeCountCommand"   # kế thừa TaxAndServiceChargeSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "TaxAndServiceChargeDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-02-13 luồng Sửa bước 1); bản ghi khách sạn khác ⇒ 403, không trả dữ liệu (R-02-13-1, HOTEL_MISMATCH). Mang IsHotelDefault (R-02-13-10)."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateTaxAndServiceChargeCommand
+    response: "TaxAndServiceChargeDTO"
+    note: |
+      Thứ tự kiểm [AI-PROPOSED]: Type bắt buộc + miền 0..1 (TYPE_INVALID «Loại không hợp lệ», field Type — R-02-13-2) → Percentage bắt buộc + miền THEO Type (TAX_RATE_INVALID «Thuế suất chỉ nhận 0, 5, 8 hoặc 10» /
+      PERCENT_RANGE «Mức phần trăm phải từ 0 đến 100, tối đa 2 chữ số thập phân», field Percentage — R-02-13-3/4/11) → trùng cặp (Type, Percentage) trong khách sạn (DUPLICATE_LEVEL «Mức này đã tồn tại», field Percentage — R-02-13-6).
+      Status mặc định true (R-02-13-9). HotelId = khách sạn của vai trò (KHÔNG có trong lệnh). Ghi nhật ký cùng giao dịch, MỘT dòng mỗi trường (R-02-13-14, A-67); CreatedDate / CreatedUser do máy chủ điền (R-02-13-13).
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditTaxAndServiceChargeCommand
+    response: "TaxAndServiceChargeDTO"
+    note: |
+      Thứ tự kiểm [AI-PROPOSED]: NOT_FOUND (bản ghi khách sạn khác ⇒ 403) → định dạng (bắt buộc Type / Percentage / Status) → miền Type → miền Percentage theo Type → không trường nào đổi ⇒ trả bản ghi hiện có →
+      (mức LÀ MẶC ĐỊNH của khách sạn mà đổi Type / Percentage hoặc Status true → false ⇒ DEFAULT_LEVEL_LOCKED «Mức này đang là mức thuế mặc định của khách sạn, chọn mức mặc định khác ở tab 1 trước»
+      (hoặc «mức phí dịch vụ mặc định»), field = trường bị chặn — R-02-13-10; chạy TRONG giao dịch ghi, TRƯỚC kiểm trùng) → trùng cặp LOẠI TRỪ chính bản ghi (DUPLICATE_LEVEL). Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có. HotelId KHÔNG đổi (R-02-13-1).
+      Lệnh Sửa KHÔNG có giá trị mặc định cho Type / Percentage / Status (lessons #13). Dịch vụ đã dùng mức cũ giữ nguyên số phần trăm đã lưu (R-02-13-8).
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "TaxAndServiceChargeDTO"
+    note: "Xoá THẬT một dòng — KHÔNG đếm tham chiếu (luôn 0, R-02-13-8). Mức LÀ MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED (R-02-13-10), không ghi. Không còn ⇒ \"Dữ liệu không tồn tại\". Khách sạn khác ⇒ 403. Nhật ký một dòng cùng giao dịch."
+
+  # ─── THAO TÁC HÀNG LOẠT — quyền theo hành động đơn ─────────────────────────
+  # ICrudServiceSplit đã khai BatchDeleteAsync ⇒ service LUÔN cài; endpoint sinh khi khai dưới đây. BatchActivate / BatchDeactivate = batch EXTRAS (I{X}Service tự khai).
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
+    response: BatchActionResult
+    note: |
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). `Validate` (R53.R) đọc Hotel MỘT lần cho cả lô: dòng LÀ MỨC MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED
+      cùng câu như Delete đơn (giữ nguyên), dòng không còn (hoặc khách sạn khác) ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. KHÔNG đếm tham chiếu (luôn 0). Cùng luật với Delete đơn (R57 đối xứng) — R-02-13-10.
+      Nhật ký lô: MỘT dòng tổng kết (executor) — xem decisions #8.
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng LÀ MỨC MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED (các dòng khác vẫn xử lý — R-02-13-10, Validate gom MỘT lần đọc Hotel). KHÔNG hộp xác nhận theo số tham chiếu (luôn 0)."
+
+  # ─── EXPORT (v5.0.0) — block `export` ở model.yaml root.backend ───────────
+  # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp) | SelectedIds ("Xuất đã chọn").
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index
+    body: ExportRequest<TaxAndServiceChargeSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/TaxAndServiceCharge/export.json: Loại · Mức (%) · Trạng thái · Ngày tạo · Ngày sửa; chỉ khách sạn của vai trò
+
+  # ─── IMPORT Excel (khung lõi CatalogImportBase — A1-31) ────────────────────
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit                   # R67 — Import / ImportTemplate ⇒ Edit; prep-prompt ghi `Import(=Edit)`, khung KHÔNG có quyền Import riêng
+    response: file/xlsx                # ImportResultHelper.Template(excel, import) — mẫu hai cột Loại · Mức (%), sinh từ ImportSpec
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit                   # nhập = thêm dòng (qua ITaxAndServiceChargeService.Create — cùng guard, cùng phạm vi khách sạn)
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: |
+      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi (kể cả miền Mức theo Loại và trùng cặp (Type, Percentage) với CSDL CỦA KHÁCH SẠN vai trò VÀ giữa các dòng trong tệp — bộ nhập tự kiểm cặp, GAP G1);
+      dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới — không cập nhật bản ghi có sẵn). Tệp KHÔNG có cột Trạng thái — mức nhập vào luôn Sử dụng (R-02-13-9). MỘT đường đọc ô cho CẢ hai lượt (resolver chữ + chuẩn hoá số của lõi): ô có «%» bị từ chối ở cả «Kiểm tra» lẫn «Nhập»; hai lượt cho CÙNG kết quả từng dòng trên cùng tệp. HotelId KHÔNG có trong tệp — máy chủ gán từ vai trò (đi qua H1; bước BE có test).
+      Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu"; lỗi dòng ⇒ theo câu của luật vi phạm.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# Tập suy ra từ model.yaml (R56): CreateTaxAndServiceChargeCommand = [Type, Percentage, Status]; EditTaxAndServiceChargeCommand = [Id, Type, Percentage, Status]
+# (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai). Type / Percentage kiểu nullable + [Required] ở CẢ HAI lệnh; Status mặc định true chỉ ở lệnh Thêm, nullable + [Required] ở lệnh Sửa (lessons #13).
+# Không có trường commandOnly ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# ═════════════════════════════════════════════════════════════════════════════
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+# TaxAndServiceChargeDTO mặc định luôn có (Id, Type, Percentage, Status, kiểm toán + CreatedUserObject / UpdatedUserObject) và THÊM IsHotelDefault (bool, tính ở máy chủ — R-02-13-10).
+# KHÔNG MinTaxAndServiceChargeDTO / categoryData sqlCache (entity theo khách sạn — A-84 mục 4).
+dtoVariants: {}
