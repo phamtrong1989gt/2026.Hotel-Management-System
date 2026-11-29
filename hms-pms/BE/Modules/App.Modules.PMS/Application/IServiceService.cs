@@ -74,6 +74,11 @@ public interface IServiceService :
     /// <returns>Tối đa 50 kho theo Mã tăng dần.</returns>
     Task<APIResponse<List<ServiceWarehouseOptionDTO>>> SearchWarehouses(ServiceWarehouseLookupCommand command, CancellationToken ct = default);
 
+    /// <summary>Đơn vị tính CỦA KHÁCH SẠN đang làm việc cho ô chọn «Đơn vị tính» và ô lọc cột Đơn vị (R-02-10-8, R-01-03-18; A-97).</summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>MỌI đơn vị của khách sạn (kể cả Ngừng sử dụng, kèm <c>Status</c>), Tên tăng dần theo bảng so sánh tiếng Việt.</returns>
+    Task<APIResponse<List<MinUnitDTO>>> SearchUnits(CancellationToken ct = default);
+
     /// <summary>Mức Tax đang Sử dụng của khách sạn (chỉ giá trị) cho ô «Chọn từ danh mục» thuế suất.</summary>
     /// <param name="command">Từ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

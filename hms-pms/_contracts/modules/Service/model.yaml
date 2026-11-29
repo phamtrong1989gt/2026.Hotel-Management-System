@@ -126,7 +126,7 @@ root:
       - { field: ServiceTypeId }                       # select-api, chọn MỘT (prep-prompt mục 1; GAP G3 của Floor — khoá ngoại theo khách sạn)
       - { field: Code, mode: contains }
       - { field: Name, mode: contains }
-      - { field: UnitId, multiValue: true }            # Đơn vị: chọn nhiều từ categoryData.Units
+      - { field: UnitId, multiValue: true }            # Đơn vị: chọn nhiều từ SearchUnits (đơn vị của khách sạn — A-97)
       - { field: Status }
     defaultSort:
       - { field: Code, direction: asc, order: 1 }

@@ -1,8 +1,8 @@
 namespace App.Modules.PMS.Application.DTO;
 
 /// <summary>
-/// DTO rút gọn của loại khiếu nại cho gói <c>categoryData.ComplaintCategories</c> (<c>[CategorySql(DtoTypeName = "MinComplaintCategoryDTO")]</c>) — ô chọn loại khiếu nại ở module khác (Complaint của MOD-13; R-01-06-7, VW-10).
-/// Gói giữ MỌI bản ghi, kể cả Ngừng sử dụng, để dữ liệu lịch sử vẫn tra được tên; bên dùng tự ẩn <see cref="Status"/> = false khỏi ô chọn GHI MỚI khiếu nại.
+/// DTO rút gọn của loại khiếu nại cho Ô CHỌN ở module khác (Complaint của MOD-13; R-01-06-7, R-01-06-15, VW-10) — nạp qua API CÓ PHẠM VI khách sạn do module dùng mở (MOD-13 chưa sinh), KHÔNG qua <c>categoryData</c> (A-84 mục 4, A-97).
+/// Danh sách trả MỌI bản ghi của khách sạn, kể cả Ngừng sử dụng, để dữ liệu lịch sử vẫn tra được tên; bên dùng tự ẩn <see cref="Status"/> = false khỏi ô chọn GHI MỚI khiếu nại.
 /// Không mang cột kiểm toán — màn quản trị dùng <see cref="ComplaintCategoryDTO"/>.
 /// </summary>
 public class MinComplaintCategoryDTO

@@ -1,0 +1,47 @@
+using System.Linq.Expressions;
+using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence;
+using PTCore.Common;
+
+namespace App.Modules.PMS.Application;
+
+/// <summary>
+/// Dựng điều kiện lọc DANH SÁCH khách từ lệnh tìm — dùng chung cho lưới (SearchPaged) và Xuất Excel nên «theo bộ lọc» cho đúng tập dòng đang thấy (R-03-03-40/41/62).
+/// </summary>
+public static class CustomerListFilter
+{
+    /// <summary>
+    /// Hàm làm gì: ghép bộ lọc cột (nhân viên chăm sóc, hạng khách, quốc tịch, giới tính), ô tìm nhanh và hai bộ lọc đồng ý (kênh chưa có dòng = không đồng ý — R-03-04-4).
+    /// Tham số: <paramref name="command"/> — lệnh tìm; <paramref name="consents"/> — repository đồng ý; <paramref name="crossHotelId"/> — khách sạn đang đọc chéo, null = khách sạn của vai trò; <paramref name="ct"/> — token huỷ.
+    /// Trả về: biểu thức lọc (KHÔNG gồm lọc khách sạn — việc của repository). Tác dụng phụ: tối đa hai lần đọc bảng đồng ý.
+    /// </summary>
+    /// <param name="command">Lệnh tìm.</param>
+    /// <param name="consents">Repository đồng ý.</param>
+    /// <param name="crossHotelId">Khách sạn đọc chéo.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Điều kiện.</returns>
+    public static async Task<Expression<Func<Customer, bool>>> BuildAsync(CustomerSearchPagedCommand command, ICustomerChannelConsentRepository consents, int? crossHotelId, CancellationToken ct)
+    {
+        var predicate = SearchBuilder.BuildPredicate<Customer, CustomerSearchPagedCommand>(command);
+        if (!string.IsNullOrWhiteSpace(command.FullName))
+            predicate = CustomerQueries.And(predicate, CustomerQueries.QuickSearch(command.FullName));
+
+        (bool? Wanted, ENotificationChannel Channel)[] filters = [(command.ConsentEmail, ENotificationChannel.Email), (command.ConsentSms, ENotificationChannel.Sms)];
+        foreach (var (wanted, channel) in filters)
+        {
+            if (wanted is not { } allowed)
+                continue;
+            var ids = await AllowedCustomerIdsAsync(consents, channel, crossHotelId, ct);
+            predicate = CustomerQueries.And(predicate, allowed ? x => ids.Contains(x.Id) : x => !ids.Contains(x.Id));
+        }
+        return predicate;
+    }
+
+    private static async Task<List<int>> AllowedCustomerIdsAsync(ICustomerChannelConsentRepository consents, ENotificationChannel channel, int? crossHotelId, CancellationToken ct)
+    {
+        if (crossHotelId is { } hotelId)
+            return (await consents.GetAllFromHotelAsync(hotelId, x => x.Channel == channel && x.IsAllowed, ct)).Select(x => x.CustomerId).ToList();   // CHỈ ĐỌC
+        return await consents.SearchAsync(x => x.Channel == channel && x.IsAllowed, select: x => x.CustomerId, cancellationToken: ct);
+    }
+}

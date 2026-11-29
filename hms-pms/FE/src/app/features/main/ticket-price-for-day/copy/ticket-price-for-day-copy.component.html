@@ -1,0 +1,74 @@
+<!-- copy/ticket-price-for-day-copy.component.html — M2 «Sao chép giá»: ba section.g-fg «Nguồn» · «Đích» · «Điều chỉnh» + vùng xem trước (tóm tắt, bảng 8 cột, phân trang máy chủ). Chân hộp: Đóng · Xem trước · Áp dụng sao chép. -->
+<g-dialog-header [data]="data" [title]="'ticket-price-for-day.copyAction' | translate" icon="content_copy" [close]="close.bind(this)" [canClose]="canClose" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">output</mat-icon><span>{{ 'ticket-price-for-day.sectionSource' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--3">
+        <ct-field type="select" [options]="controlOptions.sourcePartnerGroupId" [dataSource]="groupSelect" />
+        <ct-date [options]="controlOptions.sourceFromDate" />
+        <ct-date [options]="controlOptions.sourceToDate" />
+      </div>
+    </section>
+
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">input</mat-icon><span>{{ 'ticket-price-for-day.sectionTarget' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--3">
+        <ct-field type="select" [options]="controlOptions.targetPartnerGroupId" [dataSource]="groupSelect" />
+        <ct-date [options]="controlOptions.targetFromDate" />
+        <ct-field type="multi-select" [options]="controlOptions.roomTypeIds" [dataSource]="roomChoices" optionFormat="{code} - {name}" />
+      </div>
+      @if (targetTo) {
+        <span class="g-text--sm g-text--muted">{{ 'ticket-price-for-day.targetTo' | translate: { date: targetTo } }}</span>
+      }
+    </section>
+
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'ticket-price-for-day.sectionAdjust' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--3">
+        <ct-field type="choice" [options]="controlOptions.adjustMode" [dataSource]="adjustModes" [hideLabel]="true" [ariaLabel]="'ticket-price-for-day.adjustMode' | translate" />
+        @if (hasAdjust) {
+          <ct-field type="choice" [options]="controlOptions.adjustDirection" [dataSource]="directions" [hideLabel]="true" [ariaLabel]="'ticket-price-for-day.adjustDirection' | translate" />
+          @if (form.get('adjustMode')?.value === percentMode) {
+            <ct-field type="number" [options]="controlOptions.adjustValue" suffixIcon="percent" />
+          } @else {
+            <ct-field type="money" [options]="controlOptions.adjustValue" [maxDecimals]="2" [allowNegative]="true" />
+          }
+        }
+        <ct-field type="choice" [options]="controlOptions.overwriteMode" [dataSource]="overwriteModes" [hideLabel]="true" [ariaLabel]="'ticket-price-for-day.overwriteMode' | translate" />
+      </div>
+    </section>
+  </form>
+
+  @if (isLoadingPreview && !preview) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (preview) {
+    <section class="g-fg">
+      <div class="g-cluster" role="status">
+        <span class="g-badge g-badge--success">{{ 'ticket-price-for-day.copy.created' | translate: { n: preview.createCount } }}</span>
+        <span class="g-badge g-badge--info">{{ 'ticket-price-for-day.copy.updated' | translate: { n: preview.updateCount } }}</span>
+        <span class="g-badge">{{ 'ticket-price-for-day.copy.skipped' | translate: { n: skipCount } }}</span>
+        <span class="g-badge" [class.g-badge--error]="errorCount > 0">{{ 'ticket-price-for-day.copy.errors' | translate: { n: errorCount } }}</span>
+      </div>
+      @if (blockReason; as reason) {
+        <div class="g-note g-note--warn"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ reason.key | translate: reason.params }}</span></div></div>
+      }
+      <g-simple-table [columns]="columns" [rows]="preview.items" ariaLabel="ticket-price-for-day.copy.tableLabel" dense>
+        <ng-template gSimpleCell="status" let-row="row">
+          <span [class]="statusView(row).css">{{ statusView(row).key | translate }}</span>
+          @if (row.newPrice === 0) {
+            <span class="g-text--xs g-text--warn">{{ 'ticket-price-for-day.zeroPrice' | translate }}</span>
+          }
+        </ng-template>
+      </g-simple-table>
+      <mat-paginator [length]="preview.totalRows" [pageSize]="preview.pageSize" [pageIndex]="preview.pageIndex - 1" [pageSizeOptions]="pageSizes" [disabled]="isLoadingPreview" (page)="changePage($event)" showFirstLastButtons></mat-paginator>
+    </section>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="isApplying" (click)="close()">{{ 'ticket-price-for-day.close' | translate }}</g-button>
+  <g-button [type]="preview ? 'outlined' : 'filled'" shape="pill" icon="visibility" [loading]="isLoadingPreview" [disabled]="isApplying" (click)="loadPreview()">{{ 'ticket-price-for-day.copy.preview' | translate }}</g-button>
+  <g-button [type]="preview ? 'filled' : 'outlined'" shape="pill" icon="content_copy" [loading]="isApplying" [disabled]="!canApply" (click)="applyCopy()">{{ 'ticket-price-for-day.copy.apply' | translate }}</g-button>
+</mat-dialog-actions>

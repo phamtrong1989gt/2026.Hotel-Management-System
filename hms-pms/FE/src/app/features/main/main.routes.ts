@@ -10,6 +10,7 @@
 //     không đổi để gộp nhánh không xung đột.
 // Đứng TRƯỚC route '**' của pages.routes.ts (đã đảm bảo ở nơi mount).
 import { Routes } from '@angular/router';
+import { unsavedChangesGuard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 
 export const MAIN_ROUTES: Routes = [
   // (chưa có màn nghiệp vụ nào — /gen-module sẽ thêm khối ở đây)
@@ -145,6 +146,14 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 15 ──
 
+  // ── module 16 Product ──
+  {
+    path: 'product',   // = RouterLink của adm.RoleController Product (script sso-078) — KHÔNG đổi
+    loadComponent: () => import('./product/product.component').then(c => c.ProductComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 16 ──
+
   // ── module 17 TaxAndServiceCharge ──
   {
     path: 'tax-and-service-charge',   // = RouterLink của adm.RoleController TaxAndServiceCharge (script sso-075) — KHÔNG đổi
@@ -161,6 +170,58 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 18 ──
 
+  // ── module 19 Partner ──
+  {
+    path: 'partner',   // = RouterLink của adm.RoleController Partner (script sso-079) — KHÔNG đổi
+    loadComponent: () => import('./partner/partner.component').then(c => c.PartnerComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 19 ──
+
+  // ── module 20 Customer ──
+  {
+    path: 'customer',   // = RouterLink của adm.RoleController Customer (script sso-081) — KHÔNG đổi
+    loadComponent: () => import('./customer/customer.component').then(c => c.CustomerComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 20 ──
+
+
+  // ── module 21 TicketPriceForDay ──
+  {
+    path: 'ticket-price-for-day',   // = RouterLink của adm.RoleController TicketPriceForDay (script sso-083) — KHÔNG đổi
+    loadComponent: () => import('./ticket-price-for-day/ticket-price-for-day.component').then(c => c.TicketPriceForDayComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 21 ──
+
+
+  // ── module 22 TicketPriceForHour ──
+  {
+    path: 'ticket-price-for-hour',   // = RouterLink của adm.RoleController TicketPriceForHour (script sso-084) — KHÔNG đổi
+    loadComponent: () => import('./ticket-price-for-hour/ticket-price-for-hour.component').then(c => c.TicketPriceForHourComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 22 ──
+
+
+  // ── module 23 TicketPriceEarlyLate ──
+  {
+    path: 'ticket-price-early-late',   // = RouterLink của adm.RoleController TicketPriceEarlyLate (script sso-085) — KHÔNG đổi
+    loadComponent: () => import('./ticket-price-early-late/ticket-price-early-late.component').then(c => c.TicketPriceEarlyLateComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 23 ──
+
+
+  // ── module 24 NightAudit ──
+  {
+    path: 'night-audit',   // = RouterLink của adm.RoleController NightAudit (script sso-080) — KHÔNG đổi; trang một thẻ + tự mở hộp «Ngày hệ thống» (F-11-01 M1)
+    loadComponent: () => import('./night-audit/night-audit.component').then(c => c.NightAuditComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 24 ──
+
 
   // ── module 25 ShiftDefinition ──
   {
@@ -169,5 +230,61 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   // ── hết module 25 ──
+
+  // ── module 36 DeclarationSetting ──
+  {
+    path: 'declaration-setting',   // = RouterLink của adm.RoleController DeclarationSetting (script sso-087) — KHÔNG đổi
+    loadComponent: () => import('./declaration-setting/declaration-setting.component').then(c => c.DeclarationSettingComponent),
+    canDeactivate: [(page: import('./declaration-setting/declaration-setting.component').DeclarationSettingComponent) => page.canLeave()],   // rời trang khi còn sửa dở ⇒ hỏi bỏ thay đổi (F-07-05)
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 36 ──
+
+  // ── module 40 StockTransfer ──
+  {
+    path: 'stock-transfer',   // = RouterLink của adm.RoleController StockTransfer (script sso-088) — KHÔNG đổi
+    loadComponent: () => import('./stock-transfer/stock-transfer.component').then(c => c.StockTransferComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 40 ──
+
+  // ── module 33 EInvoiceProvider ──
+  {
+    path: 'einvoice-provider',   // = RouterLink của adm.RoleController EInvoiceProvider (script sso-089) — KHÔNG đổi
+    loadComponent: () => import('./einvoice-provider/einvoice-provider.component').then(c => c.EInvoiceProviderComponent),
+    canDeactivate: [(page: import('./einvoice-provider/einvoice-provider.component').EInvoiceProviderComponent) => page.canLeave()],   // rời trang khi thiết lập còn sửa dở ⇒ hỏi bỏ thay đổi
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'einvoice-tax-rate-map',   // = RouterLink của adm.RoleController EInvoiceTaxRateMap (script sso-089) — KHÔNG đổi
+    loadComponent: () => import('./einvoice-tax-rate-map/einvoice-tax-rate-map.component').then(c => c.EInvoiceTaxRateMapComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 33 ──
+
+  // ── module 44 NotificationSetting ──
+  {
+    path: 'notification-setting',   // = RouterLink của adm.RoleController NotificationSetting (script sso-092) — KHÔNG đổi
+    loadComponent: () => import('./notification-setting/notification-setting.component').then(c => c.NotificationSettingComponent),
+    canDeactivate: [unsavedChangesGuard],   // rời trang khi còn sửa dở ⇒ hỏi bỏ thay đổi (guard của lõi)
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 44 ──
+
+  // ── module 42 NotificationTemplate ──
+  {
+    path: 'notification-template',   // = RouterLink của adm.RoleController NotificationTemplate (script sso-091) — KHÔNG đổi
+    loadComponent: () => import('./notification-template/notification-template.component').then(c => c.NotificationTemplateComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 42 ──
+
+  // ── module 43 NotificationRule ──
+  {
+    path: 'notification-rule',   // = RouterLink của adm.RoleController NotificationRule (script sso-093) — KHÔNG đổi
+    loadComponent: () => import('./notification-rule/notification-rule.component').then(c => c.NotificationRuleComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 43 ──
 
 ];

@@ -1,0 +1,101 @@
+# SCREEN SPEC — TicketPriceForDay (Giá theo ngày) — format SLS 3.1.0
+# NGUỒN: F-04-01 mục «Giao diện» (dev duyệt 2026-11-21, UI-04-01-1…10; A-98) + _session/decisions.md DEV CHỐT 1, 2, 5.
+# Lưới ma trận (hàng loại phòng × cột ngày sinh lúc chạy): từ vựng khai cột cố định ⇒ khối readonly-table chỉ khai cột đầu; cột ngày sinh trong mã (DEV CHỐT 1).
+# M2: bảng xem trước phân trang nằm TRONG form-dialog (UI-04-01-5) — form-dialog chỉ nhận block form nên cột bảng xem trước ghi ở chú thích màn.
+module: TicketPriceForDay
+
+screenCount: 2
+
+uxBrief: "Quản lý khách sạn xem giá từng đêm theo loại phòng của một nhóm nguồn khách, tính thử (Lưu tạm) rồi Áp dụng, xoá giá, hoặc chép giá sang nhóm / khoảng ngày khác."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # M1: hàng lọc (có nút Tìm kiếm — UI-04-01-3) → khối «Giá mới» (chỉ sau Tìm kiếm) → lưới chỉ đọc. Ô đổi: viền + biểu tượng, tooltip «Giá hiện có → giá mới»; ô bất thường thêm biểu tượng cảnh báo; T7 / CN nền khác; ô chưa có giá «—» (R-04-01-9, 11, 16, 21).
+  # Bị từ chối vì loại phòng đã ngừng (R-04-01-51): thông báo nhanh câu của máy chủ, xoá lưới + Lưu tạm, nạp lại ô chọn, bỏ loại đã ngừng khỏi ô Loại phòng.
+  # Khác bản duyệt, dev chấp nhận 2026-11-28 (bảng lõi): cột loại phòng không dính trái, tiêu đề ngày một dòng, nền T7 / CN chỉ phủ nội dung ô.
+  - name: TicketPriceForDayBoard
+    type: analytics-dashboard
+    ui: { goal: "Xem và sửa hàng loạt giá từng đêm theo loại phòng của một nhóm nguồn khách.", emphasis: [fromDate, toDate, roomTypeIds, partnerGroupId] }
+    uses: [Grid, Apply, DeletePrices]
+    nodes:
+      - kind: form
+        name: filter
+        nodes:
+          - [ { field: fromDate, control: date },
+              { field: toDate, control: date },
+              { field: roomTypeIds, control: multi-select },
+              { field: partnerGroupId, control: select, key: partnerGroups } ]
+      - kind: readonly-table
+        title: "Lưới giá theo ngày"
+        dto: DayPriceGridRowDTO
+        uses: [Grid]
+        actions: [Apply, DeletePrices]
+        columns:
+          - { field: name }
+
+  # M2: dialog-xl, ba nhóm Nguồn · Đích · Điều chỉnh + vùng xem trước (cột: STT · Loại phòng · Ngày nguồn · Ngày đích · Giá nguồn · Giá đích hiện có · Giá mới · Trạng thái; phân trang máy chủ 50, tối đa 100). Nút Xem trước · Áp dụng sao chép · Đóng (R-04-01-30…37). HOÃN thiết kế UI/UX (DEV CHỐT 5).
+  # Bị từ chối vì loại phòng đã ngừng (R-04-01-51): hộp không đóng, xoá bảng xem trước, nạp lại ô chọn, bỏ loại đã ngừng, câu báo dưới ô Loại phòng.
+  # Dev chấp nhận 2026-11-28: lựa chọn «Bỏ qua ô đã có giá» · «Ghi đè ô đã có giá», ẩn ba nhãn nhóm nút (vẫn có tên cho trình đọc màn hình).
+  - name: TicketPriceForDayCopyForm
+    type: form-dialog
+    mode: create-only
+    ui: { goal: "Chép giá ngày sang nhóm / khoảng ngày khác, xem trước từng ô rồi mới ghi.", emphasis: [sourcePartnerGroupId, targetPartnerGroupId] }
+    dialog: { size: xl, variant: primary }
+    dto: DayPriceCopyPreviewDTO
+    command: CopyDayPriceCommand
+    uses: [CopyPreview, CopyApply]
+    nodes:
+      - kind: form
+        title: "Nguồn"
+        nodes:
+          - { field: sourcePartnerGroupId, control: select, key: partnerGroups }
+          - [ { field: sourceFromDate, control: date },
+              { field: sourceToDate, control: date } ]
+      - kind: form
+        title: "Đích"
+        nodes:
+          - [ { field: targetPartnerGroupId, control: select, key: partnerGroups },
+              { field: targetFromDate, control: date } ]
+          - { field: roomTypeIds, control: multi-select }
+      - kind: form
+        title: "Điều chỉnh"
+        nodes:
+          - [ { field: adjustMode, control: choice },
+              { field: adjustDirection, control: choice, visibleWhen: "adjustMode in [1, 2]" } ]
+          # adjustValue: kiểu phần trăm = ô số (number, ≤ 2 lẻ); kiểu số tiền FE đổi sang ô tiền ct-money cùng form control. Ba nhóm nút ẩn nhãn (U15) — tên lựa chọn tự đủ nghĩa.
+          - [ { field: adjustValue, control: number, visibleWhen: "adjustMode in [1, 2]", requiredWhen: "adjustMode in [1, 2]" },
+              { field: overwriteMode, control: choice } ]
+
+relations: []
+
+extraScreens:
+  # M3: «Áp dụng giá mới cho N ô?» + câu giá mới chỉ áp cho đơn tạo sau lúc này; có ô bất thường thêm số ô và ba ô đầu (R-04-01-11, 23).
+  - name: TicketPriceForDayApplyConfirm
+    type: confirm
+    trigger: page
+    command: ApplyDayPriceCommand
+    endpoint: { save: Apply }
+    stub: true
+  # M4: «Xoá giá N ô?» — nguy hiểm, nút xoá không nhận tiêu điểm mặc định (R-04-01-27).
+  - name: TicketPriceForDayDeleteConfirm
+    type: confirm
+    trigger: page
+    command: DeleteDayPriceCommand
+    endpoint: { save: DeletePrices }
+    stub: true
+  # M5: «Áp dụng sao chép giá?» — số ô tạo mới, cập nhật (R-04-01-37).
+  - name: TicketPriceForDayCopyConfirm
+    type: confirm
+    trigger: page
+    command: ApplyCopyDayPriceCommand
+    endpoint: { save: CopyApply }
+    stub: true
+
+supportActions:
+  - { action: Options, purpose: "Nạp ô chọn loại phòng và nhóm nguồn khách (kèm cờ chưa có giá) lúc mở màn, mở hộp M2 và sau mỗi lần ghi thành công (R-04-01-39a)" }

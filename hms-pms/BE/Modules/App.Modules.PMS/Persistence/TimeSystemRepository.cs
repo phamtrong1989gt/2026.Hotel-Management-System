@@ -23,6 +23,10 @@ public class TimeSystemRepository : HotelScopedRepository<TimeSystem, ITimeSyste
     }
 
     /// <inheritdoc />
+    /// <remarks>[Rule] Bên nhận EV-18 (MOD-11) tạo dòng ngày hệ thống cho khách sạn MỚI trong giao dịch K77 — mặc định đóng ở lớp nền, mở riêng ở đây (H1b; R-11-01-3).</remarks>
+    protected override bool AllowNewHotelWrites => true;
+
+    /// <inheritdoc />
     /// <remarks>[Rule] Xuất phát từ <c>ScopedQueryAsync</c> (đã lọc theo khách sạn của request); ép <c>DateTime?</c> để khách sạn chưa có dòng trả <c>null</c> thay vì ném lỗi.</remarks>
     public async Task<DateTime?> GetBusinessDateAsync(CancellationToken ct = default)
     {

@@ -1,13 +1,14 @@
 # SCREEN SPEC — MeasureUnit (Đơn vị tính) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: PRD.md §12 (5 màn, đã [dev duyệt 2026-11-21] — mục Giao diện F-01-03, M1–M5) · prep-prompt.md "── MÀN HÌNH ──".
 # Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# A-97 (2026-11-26): danh mục THEO KHÁCH SẠN — máy chủ lọc theo vai trò; màn không đổi bố cục, không ô chọn khách sạn; đổi vai trò thì tải lại lưới.
 # 2 màn top-level (screens) + 3 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B18; KHÔNG business logic).
 
 module: MeasureUnit
 
 screenCount: 2
 
-uxBrief: "Danh mục dùng chung rất ít dòng (sáu đơn vị khởi tạo), quản trị viên thỉnh thoảng thêm hoặc sửa. Đổi tên, ngừng sử dụng hoặc xoá một đơn vị luôn kiểm tra trước xem dịch vụ hay sản phẩm có đang dùng không."
+uxBrief: "Danh mục đơn vị tính của khách sạn đang mở (mỗi khách sạn một danh mục, không ô chọn khách sạn), rất ít dòng, quản trị viên thỉnh thoảng thêm hoặc sửa. Đổi tên, ngừng sử dụng hoặc xoá một đơn vị luôn kiểm tra trước xem dịch vụ hay sản phẩm của khách sạn có đang dùng không."
 
 feDomain:
   parent: features

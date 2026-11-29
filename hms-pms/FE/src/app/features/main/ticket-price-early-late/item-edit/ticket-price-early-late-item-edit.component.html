@@ -1,0 +1,21 @@
+<!-- M3 «Hộp mốc giờ lệch»: hai nhóm «Mốc» và «Giá theo thứ trong tuần» (bảy ô theo thứ tự cột của bảng). Lỗi máy chủ «Mốc giờ đã tồn tại» do footer đặt lên ô Giờ. -->
+<g-dialog-header [data]="data" [title]="dialogTitle" icon="schedule" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">schedule</mat-icon><span>{{ 'ticket-price-early-late.sectionHour' | translate }}</span></h3>
+      <div class="g-form-row">
+        <ct-field type="number" [options]="controlOptions.hour" prefixIcon="schedule" />
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'ticket-price-early-late.sectionPriceSunday' | translate }}</span></h3>
+      <div class="g-form-row">
+        @for (field of priceFields; track field) {
+          <ct-field type="money" [options]="controlOptions[field]" [maxDecimals]="2" [allowNegative]="true" prefixIcon="payments" [note]="zeroNote(field)" />
+        }
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [hideSaveNew]="true" [saveLabel]="'ticket-price-early-late.save' | translate" [closeAction]="close.bind(this)" />

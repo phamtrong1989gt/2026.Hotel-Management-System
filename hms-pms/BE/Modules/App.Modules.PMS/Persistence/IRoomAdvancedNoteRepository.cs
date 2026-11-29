@@ -13,7 +13,7 @@ public interface IRoomAdvancedNoteRepository : IEntityBaseRepository<RoomAdvance
 {
     /// <summary>
     /// Hàm làm gì: đếm hàng nối ghi chú — phòng theo từng ghi chú nâng cao bằng MỘT câu GROUP BY trên <c>AdvancedNoteId</c> (nền của đếm tham chiếu theo lô — R-01-05-22/23, DC-12).
-    /// Danh mục dùng chung và bảng nối KHÔNG có <c>HotelId</c> nên đếm TRÊN TOÀN HỆ THỐNG, không lọc khách sạn.
+    /// Bảng nối KHÔNG có <c>HotelId</c>: phạm vi khách sạn đi theo ghi chú — bên gọi chỉ truyền Id ghi chú đã nạp qua repository CÓ PHẠM VI (ghi chú theo khách sạn — A-97, R-01-05-11).
     /// Tham số: <paramref name="advancedNoteIds"/> — các Id ghi chú cần đếm; <paramref name="ct"/> — token huỷ.
     /// Trả về: từ điển «AdvancedNoteId → số hàng nối» chỉ gồm ghi chú CÓ tham chiếu (cột <c>AdvancedNoteId</c> là int NOT NULL nên không có hàng NULL cần loại). Tác dụng phụ: một lần đọc CSDL, không ghi.
     /// </summary>

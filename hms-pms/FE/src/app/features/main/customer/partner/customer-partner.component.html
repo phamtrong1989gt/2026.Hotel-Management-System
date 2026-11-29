@@ -1,0 +1,39 @@
+<!-- customer-partner.component.html — M5 «Tạo đối tác từ khách» (dialog-lg, 7 ô, 2 nhóm). Ô nhóm dùng ct-select-for-api thẳng (cần danh sách ban đầu); lỗi qua [errorText]. Chân hộp: Đóng · Lưu. Cảnh báo mềm MST / Địa chỉ = [note] + noteMode="warn" (R-03-02-13). -->
+<g-dialog-header [data]="data" [title]="'customer.partner.title' | translate" icon="handshake" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    @if (blocked) {
+      <div class="g-note g-note--warn" role="alert">
+        <mat-icon>warning</mat-icon>
+        <div class="g-note__body">
+          <span>{{ 'customer.partner.blocked' | translate }}</span>
+          <g-button type="text" color="primary" size="sm" icon="refresh" (click)="loadCustomer()">{{ 'customer.retry' | translate }}</g-button>
+        </div>
+      </div>
+    }
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">category</mat-icon><span>{{ 'customer.partner.sectionType' | translate }}</span></h3>
+      <div class="g-form-row">
+        <div class="g-field">
+          <ct-select-for-api [dataSource]="groupApiUrl" valueField="id" nameField="displayName" label="customer.partner.partnerGroupId" placeholder="customer.partner.groupPlaceholder" placeholderLabel="customer.partner.groupSearch"
+                             [required]="true" [filteredOptions]="groupOptions$" [selectedValue]="form.get('partnerGroupId')?.value" [errorText]="groupError" (valueChange)="onGroupPicked($event)" />
+          @if (noActiveGroup) {
+            <p class="g-field__note g-field__note--warn">{{ 'customer.partner.noGroup' | translate }}</p>
+          }
+        </div>
+        <ct-field [options]="controlOptions.code" prefixIcon="tag" />
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'customer.partner.sectionInfo' | translate }}</span></h3>
+      <div class="g-form-row">
+        <ct-field [options]="controlOptions.name" autocomplete="off" prefixIcon="label" />
+        <ct-field [options]="controlOptions.phone" autocomplete="off" prefixIcon="call" />
+        <ct-field [options]="controlOptions.taxCode" autocomplete="off" prefixIcon="receipt_long" [note]="softWarnings.taxCode" noteMode="warn" />
+        <ct-field [options]="controlOptions.email" autocomplete="off" prefixIcon="mail" />
+        <ct-field class="g-col-full" [options]="controlOptions.address" autocomplete="off" prefixIcon="home" [note]="softWarnings.address" noteMode="warn" />
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [readonly]="blocked || !ready" [roleEdit]="data.partnerEditRole + ''" [saveApi]="saveApi" [saveLabel]="'customer.save' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

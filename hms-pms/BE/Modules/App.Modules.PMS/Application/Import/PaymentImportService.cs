@@ -9,7 +9,7 @@ namespace App.Modules.PMS.Application.Import;
 
 /// <summary>
 /// Nhập Excel hình thức thanh toán (MOD-01 · F-01-07 — R-01-07-20, A1-31) qua khung lõi <see cref="CatalogImportBase{TCreateCmd}"/>: MỘT spec (ba cột Mã · Tên · Trạng thái ↔ <see cref="CreatePaymentCommand"/>) + <c>Create</c> của
-/// <see cref="IPaymentService"/> — mọi guard (cắt khoảng trắng, tập ký tự Mã, trùng Mã / Tên với CSDL, nhật ký + CreatedDate / CreatedUser) đi CÙNG MỘT đường với hộp Thêm (api.yaml <c>Import</c>). CHỈ THÊM mới, không cập nhật bản ghi có sẵn.
+/// <see cref="IPaymentService"/> — mọi guard (cắt khoảng trắng, tập ký tự Mã, trùng Mã / Tên với CSDL, nhật ký + CreatedDate / CreatedUser) đi CÙNG MỘT đường với hộp Thêm (api.yaml <c>Import</c>). CHỈ THÊM mới vào khách sạn của vai trò (tệp không có cột khách sạn; kiểm trùng qua repository có phạm vi nên chỉ trong khách sạn đó — R-01-07-20, A-97), không cập nhật bản ghi có sẵn.
 /// <para>Đăng ký keyed <c>"PaymentMethod"</c> (= tên CONTROLLER, như <c>"Users"</c> ở lõi Identity và <c>"Department"</c> ở lõi Category — không theo tên entity <c>Payment</c>) ở <c>PmsModule</c>; controller nhận bằng <c>[FromKeyedServices("PaymentMethod")]</c> [AI-PROPOSED — GAP G2].
 /// Quyền Edit (nhập = thêm dòng). Trần số dòng = mặc định khung (2000). Khung nhập từng dòng hợp lệ khi <c>dryRun = false</c>, bỏ qua dòng lỗi (Q3: mặc định (A-81), chờ dev xác nhận).</para>
 /// </summary>
@@ -41,13 +41,13 @@ public sealed class PaymentImportService : CatalogImportBase<CreatePaymentComman
         TemplateFileName = "mau-nhap-hinh-thuc-thanh-toan",
         Notes =
         [
-            "Mẫu nhập Hình thức thanh toán — giữ nguyên dòng tiêu đề; cột (*) bắt buộc; mã và tên không được trùng dòng đã có (kể cả hình thức đang ngừng sử dụng).",
+            "Mẫu nhập Hình thức thanh toán — giữ nguyên dòng tiêu đề; cột (*) bắt buộc; mã và tên không được trùng dòng đã có của khách sạn đang mở (kể cả hình thức đang ngừng sử dụng).",
             "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối. Trạng thái: 1 = Sử dụng, 0 = Ngừng sử dụng; bỏ trống = 1.",
         ],
         Columns =
         [
-            new() { Header = "Mã", Property = nameof(CreatePaymentCommand.Code), Required = true, Example = "VI_DIEN_TU", Note = "Tối đa 50 ký tự, duy nhất" },
-            new() { Header = "Tên", Property = nameof(CreatePaymentCommand.Name), Required = true, Example = "Ví điện tử", Note = "Tối đa 200 ký tự, duy nhất" },
+            new() { Header = "Mã", Property = nameof(CreatePaymentCommand.Code), Required = true, Example = "VI_DIEN_TU", Note = "Tối đa 50 ký tự, duy nhất trong khách sạn" },
+            new() { Header = "Tên", Property = nameof(CreatePaymentCommand.Name), Required = true, Example = "Ví điện tử", Note = "Tối đa 200 ký tự, duy nhất trong khách sạn" },
             new() { Header = "Trạng thái", Property = nameof(CreatePaymentCommand.Status), Example = "1", Note = "1/0 · trống = 1", DefaultValue = "1" },
         ],
     };

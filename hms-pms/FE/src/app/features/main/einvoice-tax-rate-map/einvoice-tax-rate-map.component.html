@@ -1,0 +1,91 @@
+<!-- einvoice-tax-rate-map.component.html — M1 «Ánh xạ mức thuế» (F-09-05 mục Giao diện M1): đầu trang → dải ghi chú → khung «Mức thuế chưa ánh xạ» (thu gọn được, TRÊN lưới — UI-09-05-2) → lưới (không phân trang, không hàng tìm).
+     Không SCSS riêng (UI/UX phức tạp HOÃN — ui-debt.md). -->
+<ng-template #emptyTpl>
+  <g-empty-state icon="percent" title="einvoice-tax-rate-map.empty" [actionLabel]="canCreate ? 'einvoice-tax-rate-map.add' : ''" (action)="openMap(null)" />
+  @if (canSeed) {
+    <div class="g-cluster g-cluster--center">
+      <g-button type="outlined" icon="playlist_add" [loading]="seeding" (click)="seed()">{{ 'einvoice-tax-rate-map.seed' | translate }}</g-button>
+    </div>
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('taxRate') {
+      <span>{{ formatRate(element.taxRate) }}</span>
+    }
+    @case ('taxRateType') {
+      <span class="g-badge">{{ 'einvoice-tax-rate-map.type.' + element.taxRateType | translate }}</span>
+    }
+    @default {
+      @if (col.key === 'updatedDate' && !element.updatedDate) {
+        <span class="g-text--muted">—</span>
+      } @else {
+        <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+      }
+    }
+  }
+</ng-template>
+
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'percent'" />
+
+    <div class="g-stack">
+      <div class="g-note g-note--info" role="status">
+        <mat-icon>info</mat-icon>
+        <div class="g-note__body"><span>{{ 'einvoice-tax-rate-map.intro' | translate }}</span></div>
+      </div>
+
+      @if (overview) {
+        <section class="g-card g-card--titled">
+          <div class="g-card__header">
+            <div class="g-stack g-stack--xs g-min-w-0">
+              <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">rule</mat-icon><span>{{ 'einvoice-tax-rate-map.unmappedTitle' | translate: { count: unmappedCount } }}</span></h3>
+              @if (!unmappedCount) {
+                <p class="g-card__subtitle">{{ 'einvoice-tax-rate-map.allMapped' | translate }}</p>
+              }
+            </div>
+            @if (unmappedCount) {
+              <g-button type="text" size="sm" [icon]="unmappedOpen ? 'expand_less' : 'expand_more'" [attr.aria-expanded]="unmappedOpen" (click)="collapsedByUser = !collapsedByUser">
+                {{ (unmappedOpen ? 'einvoice-tax-rate-map.collapse' : 'einvoice-tax-rate-map.expand') | translate }}
+              </g-button>
+            }
+          </div>
+          @if (unmappedOpen) {
+            <div class="g-card__body">
+              <table class="g-table-bordered g-table-striped g-table-compact g-w-100">
+                <thead>
+                  <tr>
+                    <th>{{ 'einvoice-tax-rate-map.taxRate' | translate }}</th>
+                    <th>{{ 'einvoice-tax-rate-map.transactionCount' | translate }}</th>
+                    <th>{{ 'base.action' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of overview.unmapped; track row.taxRate) {
+                    <tr>
+                      <td>{{ formatRate(row.taxRate) }}</td>
+                      <td>{{ row.transactionCount }}</td>
+                      <td>
+                        @if (!row.canMap) {
+                          <span class="g-text--muted">{{ 'einvoice-tax-rate-map.editByHand' | translate }}</span>
+                        } @else if (canCreate) {
+                          <g-button type="text" size="sm" icon="add" (click)="openMap(null, row.taxRate)">{{ 'einvoice-tax-rate-map.add' | translate }}</g-button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+
+      <div class="tParentLoading">
+        <!-- FIND-NA: tối đa bốn dòng (một dòng mỗi mức 0 / 5 / 8 / 10), không phân trang (R-09-05-17; F-09-05 mục Giao diện M1) -->
+        <g-table-template [host]="this" [content]="cellTpl" [emptyTemplate]="emptyTpl" [isShowFindRow]="false" errorTitle="einvoice-tax-rate-map.loadError" (rowDblClick)="openMap($event)"></g-table-template>
+      </div>
+    </div>
+  </div>
+</div>

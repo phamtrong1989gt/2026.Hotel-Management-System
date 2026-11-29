@@ -44,6 +44,6 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search and edit the existing units of measure (Piece, Bottle, Can, Night, Hour, Portion…). This catalog is shared by services and products.\nSearch by code, name or status right in the column headers; double-click a row to edit it.\nRenaming a unit that services or products are using makes those records show the new name, so it must be confirmed before saving.\nA unit can only be deleted when no service or product uses it; if some still do, switch it to Not in use instead."
+    "helpBody": "View, search and edit the units of measure of the current hotel (for example Piece, Bottle, Can, Night, Hour, Portion). Each hotel has its own list, used by that hotel's services and products.\nSearch by code, name or status right in the column headers; double-click a row to edit it.\nRenaming a unit that services or products are using makes those records show the new name, so it must be confirmed before saving.\nA unit can only be deleted when no service or product uses it; if some still do, switch it to Not in use instead."
   }
 }

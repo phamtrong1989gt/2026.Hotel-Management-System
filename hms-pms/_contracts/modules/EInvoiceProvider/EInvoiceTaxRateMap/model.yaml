@@ -1,0 +1,34 @@
+## Model Spec — EInvoiceTaxRateMap (controller thứ hai của module EInvoiceProvider)
+## Nguồn: _architecture/sql-table/EInvoiceTaxRateMap.sql · F-09-05
+
+root:
+  entity: EInvoiceTaxRateMap
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                                  # R-09-05-1
+    - { name: TaxRate, type: decimal, required: true, immutable: true, sqlType: "decimal(5,3)" }           # R-09-05-3 / 13
+    - { name: TaxRateType, type: ETaxRateType, enum: ETaxRateType, required: true, sqlType: "tinyint" }    # R-09-05-5 / 6
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?", audit: true }
+
+  indexes:
+    - { name: UX_EInvoiceTaxRateMap_HotelId_TaxRate, pattern: uniqueIndex, columns: [HotelId, TaxRate], unique: true }   # R-09-05-4
+
+  listStandard:
+    exclude: [export, import]
+    reason: "Tối đa bốn dòng, không phân trang, không Excel (R-09-05-17, DEV CHỐT 5)"
+
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Không xoá hàng loạt (R-09-05-14)"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"
+    dbTable: EInvoiceTaxRateMap
+    dbSchema: dbo

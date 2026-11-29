@@ -1,5 +1,5 @@
 /* =====================================================================
-   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 86 bang nghiep vu (schema dbo)
+   schema.current.sql — Property Management System: SCHEMA HIEN HANH cua 85 bang nghiep vu (schema dbo)
    TEP SINH TU DONG tu _contracts/_architecture/sql-table/<Bang>.sql bang scripts/sql-table/build-install-script.mjs — KHONG sua tay; sua tep bang roi chay lai.
    - KHONG tao FOREIGN KEY (khoa ngoai ngam dinh). Chay MOT LAN tren DB MOI, collation khuyen nghi Vietnamese_100_CI_AS:
        sqlcmd -S <server> -d <db> -E -C -I -b -f 65001 -i schema.current.sql
@@ -38,30 +38,16 @@ CREATE TABLE dbo.SeedLedger (
     CONSTRAINT CK_SeedLedger_CatalogTable CHECK (CatalogTable IN (N'GuestClass', N'Unit', N'BookingStatus', N'Payment'))
 );
 
--- Dòng sổ của MỌI dòng dữ liệu khởi tạo đã nạp ở các tệp GuestClass, Unit, BookingStatus, Payment (BR-M01-049). Chỉ ghi vào bảng này nên không phụ thuộc tệp bảng khác.
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'GuestClass', N'THUONG', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'GuestClass', N'VIP', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'GuestClass', N'VVIP', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Unit', N'CAI', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Unit', N'CHAI', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Unit', N'LON', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Unit', N'DEM', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Unit', N'GIO', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Unit', N'PHAN', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'BookingStatus', N'TRUC_TIEP', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'BookingStatus', N'DIEN_THOAI', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'BookingStatus', N'WEBSITE', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'BookingStatus', N'OTA', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Payment', N'TIEN_MAT', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Payment', N'CHUYEN_KHOAN', DATEADD(HOUR, 7, SYSUTCDATETIME()));
-INSERT INTO dbo.SeedLedger (CatalogTable, SeedKey, SeededAt) VALUES (N'Payment', N'THE', DATEADD(HOUR, 7, SYSUTCDATETIME()));
+-- Dev chốt 2026-11-26: sáu danh mục MOD-01 theo KHÁCH SẠN nên script cài đặt KHÔNG còn nạp dòng khởi tạo (chưa có khách sạn) ⇒ KHÔNG ghi sổ ở đây.
+-- «Khách sạn mới tự tạo danh mục mặc định» làm SAU; lượt đó quyết DDL bảng này (đề xuất: thêm HotelId, khoá chính (HotelId, CatalogTable, SeedKey) — khoá hiện tại chỉ đủ cho một khách sạn).
 
--- GuestClass — Hạng khách (MOD-01, M01-F02). Dùng chung, KHÔNG có HotelId (BR-M01-015, A-10).
+-- GuestClass — Hạng khách (MOD-01, M01-F02). Theo khách sạn: HotelId bắt buộc, bất biến sau khi tạo, không khoá ngoại (dev chốt 2026-11-26, thay BR-M01-015 và phần danh mục của A-10; A-60).
 -- Nguồn: doc/modules/MOD-01_danh-muc-dung-chung/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- Duy nhất vĩnh viễn của Code và Name, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng (BR-M01-002, BR-M01-004): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code), (HotelId, Name), không phân biệt hoa thường (BR-M01-002, BR-M01-004; phạm vi duy nhất đổi thành theo khách sạn: dev chốt 2026-11-26): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
 -- Máy chủ vẫn bỏ khoảng trắng đầu/cuối và kiểm tập ký tự của Code (BR-M01-047, BR-M01-048); CHECK dưới đây chỉ là lưới an toàn.
 CREATE TABLE dbo.GuestClass (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (dev chốt 2026-11-26); bắt buộc, bất biến sau khi tạo, không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Note          nvarchar(2000) NULL,   -- BR-M01-019
@@ -75,21 +61,22 @@ CREATE TABLE dbo.GuestClass (
     CONSTRAINT CK_GuestClass_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_GuestClass_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_Code ON dbo.GuestClass (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_Name ON dbo.GuestClass (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Code ON dbo.GuestClass (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Name ON dbo.GuestClass (HotelId, Name);
 
--- Dữ liệu khởi tạo (D88, XF-01 bước 1, CR-10; BR-M01-034, BR-M01-036, BR-M01-049): ba hạng, BR-M01-046.
--- Mỗi dòng nạp MỘT lần; dòng SeedLedger tương ứng ghi ở SeedLedger.sql (cùng script cài đặt, cùng giao dịch; tệp bảng không tham chiếu tệp khác để ghép được theo thứ tự bất kỳ). Thứ tự nạp quyết định Id tăng dần. Chạy lại / nâng cấp thêm dòng: script riêng ở scripts/sql (tra SeedLedger trước khi tạo).
-INSERT INTO dbo.GuestClass (Code, Name, IsHighlighted, Status, CreatedDate, CreatedUser) VALUES (N'THUONG', N'Thường', 0, 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.GuestClass (Code, Name, IsHighlighted, Status, CreatedDate, CreatedUser) VALUES (N'VIP', N'VIP', 1, 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.GuestClass (Code, Name, IsHighlighted, Status, CreatedDate, CreatedUser) VALUES (N'VVIP', N'VVIP', 1, 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
+-- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-046), theo thứ tự nạp; cả ba dòng Status = 1, Note trống:
+--   1. Code THUONG, Name "Thường", IsHighlighted 0
+--   2. Code VIP,    Name "VIP",    IsHighlighted 1
+--   3. Code VVIP,   Name "VVIP",   IsHighlighted 1
 
--- Unit — Đơn vị tính (MOD-01, M01-F03). Dùng chung, KHÔNG có HotelId (BR-M01-015, A-10).
+-- Unit — Đơn vị tính (MOD-01, M01-F03). Theo khách sạn: HotelId bắt buộc, bất biến sau khi tạo, không khoá ngoại (dev chốt 2026-11-26, thay BR-M01-015 và phần danh mục của A-10; A-60).
 -- Nguồn: doc/modules/MOD-01_danh-muc-dung-chung/05_du-lieu.md và 04_F03_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- Duy nhất vĩnh viễn của Code và Name, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng (BR-M01-002, BR-M01-004): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code), (HotelId, Name), không phân biệt hoa thường (BR-M01-002, BR-M01-004; phạm vi duy nhất đổi thành theo khách sạn: dev chốt 2026-11-26): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
 -- Máy chủ vẫn bỏ khoảng trắng đầu/cuối và kiểm tập ký tự của Code (BR-M01-047, BR-M01-048); CHECK dưới đây chỉ là lưới an toàn.
 CREATE TABLE dbo.Unit (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (dev chốt 2026-11-26); bắt buộc, bất biến sau khi tạo, không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(100)  NOT NULL,
     Status        bit            NOT NULL CONSTRAINT DF_Unit_Status DEFAULT (1),
@@ -101,24 +88,25 @@ CREATE TABLE dbo.Unit (
     CONSTRAINT CK_Unit_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_Unit_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_Unit_Code ON dbo.Unit (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_Unit_Name ON dbo.Unit (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Unit_HotelId_Code ON dbo.Unit (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Unit_HotelId_Name ON dbo.Unit (HotelId, Name);
 
--- Dữ liệu khởi tạo (D88, XF-01 bước 1, CR-10; BR-M01-034, BR-M01-036, BR-M01-049): sáu đơn vị.
--- Mỗi dòng nạp MỘT lần; dòng SeedLedger tương ứng ghi ở SeedLedger.sql (cùng script cài đặt, cùng giao dịch; tệp bảng không tham chiếu tệp khác để ghép được theo thứ tự bất kỳ). Thứ tự nạp quyết định Id tăng dần. Chạy lại / nâng cấp thêm dòng: script riêng ở scripts/sql (tra SeedLedger trước khi tạo).
-INSERT INTO dbo.Unit (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'CAI', N'Cái', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.Unit (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'CHAI', N'Chai', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.Unit (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'LON', N'Lon', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.Unit (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'DEM', N'Đêm', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.Unit (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'GIO', N'Giờ', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.Unit (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'PHAN', N'Phần', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
+-- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-034, 06_tich-hop.md), theo thứ tự nạp; cả sáu dòng Status = 1:
+--   1. Code CAI,  Name "Cái"
+--   2. Code CHAI, Name "Chai"
+--   3. Code LON,  Name "Lon"
+--   4. Code DEM,  Name "Đêm"
+--   5. Code GIO,  Name "Giờ"
+--   6. Code PHAN, Name "Phần"
 
--- BookingStatus — Nguồn đặt phòng (nhãn tham khảo, không điều khiển logic, BR-M01-024) (MOD-01, M01-F04). Dùng chung, KHÔNG có HotelId (BR-M01-015, A-10).
+-- BookingStatus — Nguồn đặt phòng (nhãn tham khảo, không điều khiển logic, BR-M01-024) (MOD-01, M01-F04). Theo khách sạn: HotelId bắt buộc, bất biến sau khi tạo, không khoá ngoại (dev chốt 2026-11-26, thay BR-M01-015 và phần danh mục của A-10; A-60).
 -- Nguồn: doc/modules/MOD-01_danh-muc-dung-chung/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- Duy nhất vĩnh viễn của Code và Name, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng (BR-M01-002, BR-M01-004): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code), (HotelId, Name), không phân biệt hoa thường (BR-M01-002, BR-M01-004; phạm vi duy nhất đổi thành theo khách sạn: dev chốt 2026-11-26): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
 -- Máy chủ vẫn bỏ khoảng trắng đầu/cuối và kiểm tập ký tự của Code (BR-M01-047, BR-M01-048); CHECK dưới đây chỉ là lưới an toàn.
 CREATE TABLE dbo.BookingStatus (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (dev chốt 2026-11-26); bắt buộc, bất biến sau khi tạo, không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Status        bit            NOT NULL CONSTRAINT DF_BookingStatus_Status DEFAULT (1),
@@ -130,22 +118,23 @@ CREATE TABLE dbo.BookingStatus (
     CONSTRAINT CK_BookingStatus_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_BookingStatus_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_Code ON dbo.BookingStatus (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_Name ON dbo.BookingStatus (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_HotelId_Code ON dbo.BookingStatus (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_HotelId_Name ON dbo.BookingStatus (HotelId, Name);
 
--- Dữ liệu khởi tạo (D88, XF-01 bước 1, CR-10; BR-M01-034, BR-M01-036, BR-M01-049): bốn nguồn.
--- Mỗi dòng nạp MỘT lần; dòng SeedLedger tương ứng ghi ở SeedLedger.sql (cùng script cài đặt, cùng giao dịch; tệp bảng không tham chiếu tệp khác để ghép được theo thứ tự bất kỳ). Thứ tự nạp quyết định Id tăng dần. Chạy lại / nâng cấp thêm dòng: script riêng ở scripts/sql (tra SeedLedger trước khi tạo).
-INSERT INTO dbo.BookingStatus (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'TRUC_TIEP', N'Trực tiếp', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.BookingStatus (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'DIEN_THOAI', N'Điện thoại', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.BookingStatus (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'WEBSITE', N'Website', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.BookingStatus (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'OTA', N'OTA', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
+-- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-034, 06_tich-hop.md), theo thứ tự nạp; cả bốn dòng Status = 1:
+--   1. Code TRUC_TIEP,  Name "Trực tiếp"
+--   2. Code DIEN_THOAI, Name "Điện thoại"
+--   3. Code WEBSITE,    Name "Website"
+--   4. Code OTA,        Name "OTA"
 
--- AdvancedNote — Ghi chú nâng cao (MOD-01, M01-F05). Dùng chung, KHÔNG có HotelId (BR-M01-015, A-10).
+-- AdvancedNote — Ghi chú nâng cao (MOD-01, M01-F05). Theo khách sạn: HotelId bắt buộc, bất biến sau khi tạo, không khoá ngoại (dev chốt 2026-11-26, thay BR-M01-015 và phần danh mục của A-10; A-60).
 -- Nguồn: doc/modules/MOD-01_danh-muc-dung-chung/05_du-lieu.md và 04_F05_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- Duy nhất vĩnh viễn của Code và Name, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng (BR-M01-002, BR-M01-004): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code), (HotelId, Name), không phân biệt hoa thường (BR-M01-002, BR-M01-004; phạm vi duy nhất đổi thành theo khách sạn: dev chốt 2026-11-26): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
 -- Máy chủ vẫn bỏ khoảng trắng đầu/cuối và kiểm tập ký tự của Code (BR-M01-047, BR-M01-048); CHECK dưới đây chỉ là lưới an toàn.
 CREATE TABLE dbo.AdvancedNote (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (dev chốt 2026-11-26); bắt buộc, bất biến sau khi tạo, không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Type          tinyint        NULL,   -- EAdvancedNoteType (enums.md): trống; 0 GuestFacing; 1 InternalOnly (BR-M01-026)
@@ -159,17 +148,18 @@ CREATE TABLE dbo.AdvancedNote (
     CONSTRAINT CK_AdvancedNote_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_AdvancedNote_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_AdvancedNote_Code ON dbo.AdvancedNote (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_AdvancedNote_Name ON dbo.AdvancedNote (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_AdvancedNote_HotelId_Code ON dbo.AdvancedNote (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_AdvancedNote_HotelId_Name ON dbo.AdvancedNote (HotelId, Name);
 
 -- Không có dữ liệu khởi tạo (quản trị viên tự tạo).
 
--- ComplaintCategory — Loại khiếu nại (MOD-01, M01-F06). Dùng chung, KHÔNG có HotelId (BR-M01-015, A-10).
+-- ComplaintCategory — Loại khiếu nại (MOD-01, M01-F06). Theo khách sạn: HotelId bắt buộc, bất biến sau khi tạo, không khoá ngoại (dev chốt 2026-11-26, thay BR-M01-015 và phần danh mục của A-10; A-60).
 -- Nguồn: doc/modules/MOD-01_danh-muc-dung-chung/05_du-lieu.md và 04_F06_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- Duy nhất vĩnh viễn của Code và Name, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng (BR-M01-002, BR-M01-004): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code), (HotelId, Name), không phân biệt hoa thường (BR-M01-002, BR-M01-004; phạm vi duy nhất đổi thành theo khách sạn: dev chốt 2026-11-26): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
 -- Máy chủ vẫn bỏ khoảng trắng đầu/cuối và kiểm tập ký tự của Code (BR-M01-047, BR-M01-048); CHECK dưới đây chỉ là lưới an toàn.
 CREATE TABLE dbo.ComplaintCategory (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (dev chốt 2026-11-26); bắt buộc, bất biến sau khi tạo, không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Status        bit            NOT NULL CONSTRAINT DF_ComplaintCategory_Status DEFAULT (1),
@@ -181,17 +171,18 @@ CREATE TABLE dbo.ComplaintCategory (
     CONSTRAINT CK_ComplaintCategory_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_ComplaintCategory_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_ComplaintCategory_Code ON dbo.ComplaintCategory (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_ComplaintCategory_Name ON dbo.ComplaintCategory (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ComplaintCategory_HotelId_Code ON dbo.ComplaintCategory (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ComplaintCategory_HotelId_Name ON dbo.ComplaintCategory (HotelId, Name);
 
 -- Không có dữ liệu khởi tạo (BR-M01-041: chưa có loại Sử dụng thì MOD-13 chưa ghi được khiếu nại).
 
--- Payment — Hình thức thanh toán (nhãn tham khảo, D15, BR-M01-029) (MOD-01, M01-F07). Dùng chung, KHÔNG có HotelId (BR-M01-015, A-10).
+-- Payment — Hình thức thanh toán (nhãn tham khảo, D15, BR-M01-029) (MOD-01, M01-F07). Theo khách sạn: HotelId bắt buộc, bất biến sau khi tạo, không khoá ngoại (dev chốt 2026-11-26, thay BR-M01-015 và phần danh mục của A-10; A-60).
 -- Nguồn: doc/modules/MOD-01_danh-muc-dung-chung/05_du-lieu.md và 04_F07_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- Duy nhất vĩnh viễn của Code và Name, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng (BR-M01-002, BR-M01-004): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code), (HotelId, Name), không phân biệt hoa thường (BR-M01-002, BR-M01-004; phạm vi duy nhất đổi thành theo khách sạn: dev chốt 2026-11-26): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
 -- Máy chủ vẫn bỏ khoảng trắng đầu/cuối và kiểm tập ký tự của Code (BR-M01-047, BR-M01-048); CHECK dưới đây chỉ là lưới an toàn.
 CREATE TABLE dbo.Payment (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (dev chốt 2026-11-26); bắt buộc, bất biến sau khi tạo, không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Status        bit            NOT NULL CONSTRAINT DF_Payment_Status DEFAULT (1),
@@ -203,14 +194,14 @@ CREATE TABLE dbo.Payment (
     CONSTRAINT CK_Payment_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_Payment_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_Code ON dbo.Payment (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_Name ON dbo.Payment (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_HotelId_Code ON dbo.Payment (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_HotelId_Name ON dbo.Payment (HotelId, Name);
 
--- Dữ liệu khởi tạo (D88, XF-01 bước 1, CR-10; BR-M01-034, BR-M01-036, BR-M01-049): ba hình thức.
--- Mỗi dòng nạp MỘT lần; dòng SeedLedger tương ứng ghi ở SeedLedger.sql (cùng script cài đặt, cùng giao dịch; tệp bảng không tham chiếu tệp khác để ghép được theo thứ tự bất kỳ). Thứ tự nạp quyết định Id tăng dần. Chạy lại / nâng cấp thêm dòng: script riêng ở scripts/sql (tra SeedLedger trước khi tạo).
-INSERT INTO dbo.Payment (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'TIEN_MAT', N'Tiền mặt', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.Payment (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'CHUYEN_KHOAN', N'Chuyển khoản', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.Payment (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'THE', N'Thẻ', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
+-- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-034, 06_tich-hop.md), theo thứ tự nạp; cả ba dòng Status = 1:
+--   1. Code TIEN_MAT,     Name "Tiền mặt"
+--   2. Code CHUYEN_KHOAN, Name "Chuyển khoản"
+--   3. Code THE,          Name "Thẻ"
 
 -- Hotel — Khách sạn (MOD-02, F01).
 -- Nguồn: doc/modules/MOD-02_cau-hinh-khach-san/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
@@ -2154,9 +2145,9 @@ CREATE TABLE dbo.EInvoiceProviderRef (
 CREATE UNIQUE NONCLUSTERED INDEX UX_EInvoiceProviderRef_EInvoiceId_RefKey ON dbo.EInvoiceProviderRef (EInvoiceId, RefKey); -- mỗi khoá một dòng cho một hoá đơn (05_du-lieu.md, BR-M09-115)
 
 -- EInvoiceProviderConfig — Cấu hình nhà cung cấp hoá đơn điện tử của khách sạn: nhà cung cấp, mẫu số, ký hiệu, địa chỉ kết nối, tài khoản, khoảng hiệu lực, nhãn môi trường (MOD-09, F04). Khoá riêng của từng nhà cung cấp ở EInvoiceProviderConfigValue.
--- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu); BR-M09-012, BR-M09-069 đến BR-M09-074, BR-M09-116, BR-M09-117, BR-M09-150, BR-M09-151; quyết định D81, D90. Enum: EnvironmentLabel = EInvoiceEnvironment (enums.md). Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu); BR-M09-012, BR-M09-069 đến BR-M09-074, BR-M09-116, BR-M09-117, BR-M09-150, BR-M09-151; quyết định D81, D90, A-100. Enum: EnvironmentLabel = EInvoiceEnvironment (enums.md). Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
 -- Không có chỉ mục duy nhất: SRS chỉ đòi khoảng hiệu lực của dòng IsActive không giao nhau trong một khách sạn (BR-M09-070) — cần đọc các dòng khác nên máy chủ kiểm, KHÔNG đặt ở DB. KHÔNG xoá dòng: đóng bằng EffectiveTo hoặc tắt IsActive (BR-M09-071). Đổi nhà cung cấp là thêm dòng mới (BR-M09-119). Trạng thái là IsActive theo SRS (không có Status). AUD4.
--- ApiSecret lưu NGUYÊN văn, KHÔNG mã hoá, hiện đầy đủ ở màn cấu hình (D90, BR-M09-012, BR-M09-073, BR-M09-150). ApiUsername, ApiSecret, EnvironmentLabel cho phép NULL ở lớp lưu trữ (CR-01, BR-M09-069, BR-M09-117, BR-M09-151); bắt buộc theo bộ chuyển đổi do máy chủ kiểm. ProviderCode chọn trong danh sách bộ chuyển đổi đã cài (MINVOICE, FAST, VIETTEL) do máy chủ kiểm, KHÔNG CHECK miền (BR-M09-074).
+-- ApiSecretEnc: khoá hoặc mật khẩu MÃ HOÁ bằng cột mã hoá của lõi (AES-256-GCM, khoá chủ Crypto__PartnerKeyEncryptionKey), KHÔNG hiện lại ở màn cấu hình (A-100, thay D90 và BR-M09-073, BR-M09-150 ở điểm lưu và hiển thị). ApiUsername, ApiSecretEnc, EnvironmentLabel cho phép NULL ở lớp lưu trữ (CR-01, BR-M09-069, BR-M09-117, BR-M09-151); bắt buộc theo bộ chuyển đổi do máy chủ kiểm. ProviderCode chọn trong danh sách bộ chuyển đổi đã cài (MINVOICE, FAST, VIETTEL) do máy chủ kiểm, KHÔNG CHECK miền (BR-M09-074).
 -- ◐ [CẦN XÁC NHẬN] Do AI đặt từ luật của SRS (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceProviderConfig_ProviderCode, _TemplateNo, _SeriesSymbol, _ApiEndpoint, _EnvironmentLabel, _EffectiveTo; chỉ mục thường IX_EInvoiceProviderConfig_HotelId_IsActive_EffectiveFrom.
 CREATE TABLE dbo.EInvoiceProviderConfig (
     Id                            int             IDENTITY(1,1) NOT NULL,
@@ -2166,7 +2157,7 @@ CREATE TABLE dbo.EInvoiceProviderConfig (
     SeriesSymbol                  nvarchar(20)    NOT NULL, -- ký hiệu hoá đơn mặc định; khoá sau khi có hoá đơn dùng (BR-M09-069, BR-M09-072)
     ApiEndpoint                   nvarchar(500)   NOT NULL, -- địa chỉ kết nối tuyệt đối bắt đầu bằng https:// (ngoại lệ http://localhost hoặc http://127.0.0.1 chỉ khi môi trường Thử), vì tên đăng nhập, khoá và token đi qua địa chỉ này (BR-M09-069)
     ApiUsername                   nvarchar(200)   NULL,     -- tên đăng nhập; bắt buộc khi bộ chuyển đổi khai bắt buộc (ba bộ đầu tiên đều bắt buộc, BR-M09-151); trống được ở lớp lưu trữ (CR-01)
-    ApiSecret                     nvarchar(1000)  NULL,     -- khoá hoặc mật khẩu, lưu NGUYÊN văn, không mã hoá, hiện đầy đủ; để trống khi sửa nghĩa là xoá khoá (BR-M09-012, BR-M09-073, BR-M09-150, BR-M09-151); trống được ở lớp lưu trữ (CR-01)
+    ApiSecretEnc                  varbinary(3072) NULL,     -- khoá hoặc mật khẩu (bản rõ tối đa 1000 ký tự) mã hoá bằng cột mã hoá của lõi, không hiện lại; NULL = chưa đặt (BR-M09-012, BR-M09-151, A-100); trống được ở lớp lưu trữ (CR-01)
     IsActive                      bit             NOT NULL CONSTRAINT DF_EInvoiceProviderConfig_IsActive DEFAULT (1), -- true = áp dụng; hiệu lực tại T là IsActive true, EffectiveFrom không sau T và (EffectiveTo trống hoặc T trước EffectiveTo) (BR-M09-070)
     EffectiveFrom                 datetime2       NOT NULL, -- bắt đầu hiệu lực, giờ Việt Nam UTC+7; mặc định lúc tạo (BR-M09-070)
     EffectiveTo                   datetime2       NULL,     -- kết thúc hiệu lực; trống = đang áp dụng; lớn hơn EffectiveFrom (BR-M09-070)
@@ -2186,15 +2177,15 @@ CREATE TABLE dbo.EInvoiceProviderConfig (
 CREATE NONCLUSTERED INDEX IX_EInvoiceProviderConfig_HotelId_IsActive_EffectiveFrom ON dbo.EInvoiceProviderConfig (HotelId, IsActive, EffectiveFrom); -- tìm cấu hình hiệu lực tại thời điểm T của khách sạn lúc ký, kiểm khoảng hiệu lực giao nhau, danh sách cấu hình (BR-M09-014, BR-M09-070) ◐
 
 -- EInvoiceProviderConfigValue — Giá trị các khoá RIÊNG của nhà cung cấp trong một cấu hình: mỗi khoá một dòng (MOD-09, F04).
--- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu); BR-M09-012, BR-M09-072, BR-M09-073, BR-M09-116, BR-M09-150, BR-M09-152; quyết định D81, D90. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
--- Duy nhất (ProviderConfigId, KeyName). AUD4, KHÔNG có Status. Value lưu NGUYÊN văn, KHÔNG mã hoá, hiện đầy đủ ở màn cấu hình (D90, BR-M09-012, BR-M09-150). Danh sách KeyName hợp lệ do bộ chuyển đổi của cấu hình khai (BR-M09-111 mục 14) nên máy chủ kiểm, KHÔNG CHECK miền; khoá bắt buộc mà thiếu thì không lưu (máy chủ kiểm, BR-M09-116).
+-- Nguồn: doc/modules/MOD-09_hoa-don-dien-tu/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu); BR-M09-012, BR-M09-072, BR-M09-073, BR-M09-116, BR-M09-150, BR-M09-152; quyết định D81, D90, A-100. Quy ước chung: A-10, A-59, A-60, A-64 (decisions.md).
+-- Duy nhất (ProviderConfigId, KeyName). AUD4, KHÔNG có Status. ValueEnc MÃ HOÁ bằng cột mã hoá của lõi (AES-256-GCM), KHÔNG hiện lại ở màn cấu hình, áp cho MỌI khoá riêng (A-100, thay D90 và BR-M09-150 ở điểm lưu và hiển thị). Danh sách KeyName hợp lệ do bộ chuyển đổi của cấu hình khai (BR-M09-111 mục 14) nên máy chủ kiểm, KHÔNG CHECK miền; khoá bắt buộc mà thiếu thì không lưu (máy chủ kiểm, BR-M09-116).
 -- ◐ [CẦN XÁC NHẬN] Do AI đặt (SRS không viết CHECK; chi tiết ở qs-MOD-09): CK_EInvoiceProviderConfigValue_KeyName.
 CREATE TABLE dbo.EInvoiceProviderConfigValue (
     Id                            int             IDENTITY(1,1) NOT NULL,
     HotelId                       int             NOT NULL, -- khách sạn (A-10); bằng HotelId của cấu hình, bất biến sau khi tạo (BR-M09-001)
     ProviderConfigId              int             NOT NULL, -- cấu hình cha (EInvoiceProviderConfig) cùng HotelId; không khoá ngoại (BR-M09-116)
     KeyName                       nvarchar(50)    NOT NULL, -- tên khoá riêng, thuộc danh sách khoá của bộ chuyển đổi của cấu hình (BR-M09-116)
-    Value                         nvarchar(2000)  NULL,     -- giá trị khoá, lưu nguyên văn; để trống khi sửa nghĩa là xoá giá trị, riêng khoá bắt buộc thì không lưu (BR-M09-012, BR-M09-116)
+    ValueEnc                      varbinary(6144) NULL,     -- giá trị khoá (bản rõ tối đa 2000 ký tự) mã hoá bằng cột mã hoá của lõi; NULL = chưa đặt hoặc đã xoá, riêng khoá bắt buộc thì máy chủ không cho trống (BR-M09-012, BR-M09-116, A-100)
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
     UpdatedDate                   datetime2       NULL,     -- điền từ lần sửa đầu tiên
@@ -2277,12 +2268,12 @@ CREATE NONCLUSTERED INDEX IX_EInvoiceProviderLog_HotelId_CreatedDate ON dbo.EInv
 
 -- NotificationTemplate — Mẫu thông báo (MOD-14, M14-F01): mỗi mẫu gắn MỘT loại thông báo (TriggerCode) và MỘT kênh (Channel); Subject / BodyTemplate có biến {{Tên}} (BR-M14-013).
 -- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F01_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationChannel (dùng chung MOD-03), ENotificationTriggerCode (enums.md).
--- HotelId trống = mẫu CHUNG cho mọi khách sạn, có giá trị = mẫu riêng (BR-M14-001), bất biến sau khi tạo. Duy nhất (HotelId, Code), vĩnh viễn, tính cả mẫu không hoạt động (BR-M14-008): SQL Server coi các NULL bằng nhau trong chỉ mục duy nhất nên "mẫu chung là một phạm vi" đúng ý SRS.
--- Xoá thật khi không hoạt động và chưa được tham chiếu (BR-M14-015): máy chủ kiểm bằng DC-12, không đặt ở DB. Bộ 17 mẫu chung mặc định (05_du-lieu.md) do hàm khởi tạo của máy chủ tạo khi nhận EV-18 (BR-M14-019, LF-M14-12) — KHÔNG có INSERT ở tệp này (A-64; xem qs-MOD-14).
+-- A-101 (2026-11-29): mẫu THEO KHÁCH SẠN, HotelId bắt buộc, bất biến sau khi tạo; không còn mẫu chung (thay phần «chung» của BR-M14-001). Duy nhất (HotelId, Code), vĩnh viễn, tính cả mẫu không hoạt động (BR-M14-008).
+-- Xoá thật khi không hoạt động và chưa được tham chiếu (BR-M14-015): máy chủ kiểm bằng DC-12, không đặt ở DB. Bộ 17 mẫu mặc định (05_du-lieu.md) nạp cho từng khách sạn đang có bằng script SQL (A-101; khách sạn mới làm sau) — KHÔNG có INSERT ở tệp này (A-64).
 -- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): độ dài TriggerCode 50; CK miền TriggerCode; CK cặp (TriggerCode, Channel) theo bảng danh mục loại thông báo; CK Subject theo kênh; KHÔNG đặt CK độ dài BodyTemplate theo kênh vì OQ-M14-012 còn mở; chỉ mục thường IX_NotificationTemplate_HotelId_TriggerCode_Channel.
 CREATE TABLE dbo.NotificationTemplate (
     Id                            int             IDENTITY(1,1) NOT NULL,
-    HotelId                       int             NULL,     -- trống = mẫu chung (BR-M14-001); không khoá ngoại, bất biến sau khi tạo
+    HotelId                       int             NOT NULL, -- khách sạn (A-10, A-101); không khoá ngoại, bất biến sau khi tạo
     Code                          nvarchar(50)    NOT NULL, -- chữ hoa A-Z, số, gạch dưới (máy chủ chuẩn hoá, BR-M14-106); không đổi sau khi tạo (hàm khởi tạo tìm mẫu theo Code, BR-M14-019)
     Name                          nvarchar(200)   NOT NULL, -- KHÔNG duy nhất (BR-M14-009)
     TriggerCode                   nvarchar(50)    NOT NULL, -- ENotificationTriggerCode: một trong 14 loại thông báo (BR-M14-005); không đổi sau khi tạo (BR-M14-010)
@@ -2314,15 +2305,15 @@ CREATE NONCLUSTERED INDEX IX_NotificationTemplate_HotelId_TriggerCode_Channel ON
 
 -- NotificationRule — Quy tắc thông báo (MOD-14, M14-F02): cho (loại thông báo, kênh) chọn mẫu và, với bốn loại mốc, số nhắc trước (LeadOffset) và giờ gửi (SendAtTime). Thay enum loại sự kiện và hằng số mốc nhắc cũ (EP-03, mục 2.3 hợp đồng).
 -- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F02_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationChannel, ENotificationTriggerCode (enums.md).
--- HotelId trống = quy tắc CHUNG, có giá trị = quy tắc riêng của khách sạn (BR-M14-001). Duy nhất (HotelId, TriggerCode, Channel) kể cả khi Channel trống, vĩnh viễn, tính cả quy tắc không hoạt động (BR-M14-020): các NULL bằng nhau trong chỉ mục duy nhất của SQL Server nên đúng ý SRS.
--- Dòng ĐĂNG KÝ LOẠI MỐC CỦA MODULE KHÁC (BR-M14-068): TriggerCode là chuỗi loại mốc đó, Channel và TemplateId trống, nên CK miền TriggerCode KHÔNG đặt ở bảng này (chỉ ép luật cho 14 loại của MOD-14). Bộ 17 quy tắc chung mặc định do hàm khởi tạo tạo khi nhận EV-18 (BR-M14-019) — KHÔNG có INSERT ở tệp này (A-64; xem qs-MOD-14), vì mỗi quy tắc cần Id của mẫu ở bảng khác.
+-- A-101 (2026-11-29): quy tắc THEO KHÁCH SẠN, HotelId bắt buộc; không còn quy tắc chung. Duy nhất (HotelId, TriggerCode, Channel) kể cả khi Channel trống, vĩnh viễn, tính cả quy tắc không hoạt động (BR-M14-020).
+-- Dòng ĐĂNG KÝ LOẠI MỐC CỦA MODULE KHÁC (BR-M14-068): TriggerCode là chuỗi loại mốc đó, Channel và TemplateId trống, nên CK miền TriggerCode KHÔNG đặt ở bảng này (chỉ ép luật cho 14 loại của MOD-14). Dòng đăng ký đó cũng theo khách sạn (A-101; giai đoạn 1 chưa có dòng nào). Bộ 17 quy tắc mặc định của từng khách sạn nạp khi sinh #43 — KHÔNG có INSERT ở tệp này (A-64), vì mỗi quy tắc cần Id của mẫu ở bảng khác.
 -- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): độ dài TriggerCode 50; CK LeadOffset / SendAtTime theo loại; CK Channel và TemplateId cùng có hoặc cùng trống; CK cặp (TriggerCode, Channel); chỉ mục thường IX_NotificationRule_TemplateId (DC-12). Cùng HotelId / TriggerCode / Channel của mẫu (BR-M14-022) cần bảng khác nên máy chủ kiểm.
 CREATE TABLE dbo.NotificationRule (
     Id                            int             IDENTITY(1,1) NOT NULL,
-    HotelId                       int             NULL,     -- trống = quy tắc chung (BR-M14-001); không khoá ngoại, bất biến sau khi tạo
+    HotelId                       int             NOT NULL, -- khách sạn (A-10, A-101); không khoá ngoại, bất biến sau khi tạo
     TriggerCode                   nvarchar(50)    NOT NULL, -- ENotificationTriggerCode (14 loại) hoặc loại mốc của module khác (BR-M14-068); không đổi sau khi tạo (BR-M14-020)
     Channel                       tinyint         NULL,     -- ENotificationChannel: 0 Email, 1 SMS, 2 Internal; trống chỉ ở dòng đăng ký loại mốc của module khác (BR-M14-020, BR-M14-068); không đổi sau khi tạo
-    TemplateId                    int             NULL,     -- NotificationTemplate.Id (mẫu hoạt động, cùng TriggerCode và Channel, HotelId trống hoặc cùng HotelId — máy chủ kiểm, BR-M14-022); trống chỉ ở dòng đăng ký của module khác; không khoá ngoại
+    TemplateId                    int             NULL,     -- NotificationTemplate.Id (mẫu hoạt động, cùng TriggerCode, Channel và HotelId — máy chủ kiểm, BR-M14-022, A-101); trống chỉ ở dòng đăng ký của module khác; không khoá ngoại
     LeadOffset                    int             NULL,     -- số nhắc trước: CHECKIN_REMINDER, BIRTHDAY_GREETING 0..30 ngày; CHECKOUT_REMINDER 15..720 phút; HOLD_UNTIL 15..1440 phút; trống với loại khác (BR-M14-023)
     SendAtTime                    time(0)         NULL,     -- giờ gửi HH:mm UTC+7: bắt buộc với CHECKIN_REMINDER và BIRTHDAY_GREETING, trống với loại khác của MOD-14 (BR-M14-024)
     IsActive                      bit             NOT NULL CONSTRAINT DF_NotificationRule_IsActive DEFAULT (1), -- BR-M14-020
@@ -2400,34 +2391,6 @@ CREATE NONCLUSTERED INDEX IX_NotificationBatchItem_HotelId_RequestId ON dbo.Noti
 CREATE NONCLUSTERED INDEX IX_NotificationBatchItem_HotelId_CreatedDate ON dbo.NotificationBatchItem (HotelId, CreatedDate);
 CREATE NONCLUSTERED INDEX IX_NotificationBatchItem_ConsumedDate ON dbo.NotificationBatchItem (ConsumedDate);
 
--- NotificationProviderConfig — Cấu hình nhà cung cấp gửi thông báo của một khách sạn theo kênh Email hoặc SMS (MOD-14, M14-F03). Kênh Internal không gửi ra ngoài nên không có cấu hình (BR-M14-040).
--- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md và 04_F03_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Enum: ENotificationChannel (ở đây chỉ 0 Email và 1 SMS).
--- Tối đa MỘT dòng IsActive = 1 cho mỗi (HotelId, Channel) (BR-M14-043): chỉ mục duy nhất LỌC theo IsActive — ngoại lệ có chủ đích của quy ước "không lọc" ở A-60 vì SRS đòi đúng ràng buộc này (số cấu hình không hoạt động không giới hạn). ApiSecret lưu NGUYÊN VĂN, không mã hoá, không công bố qua khung nhìn (D90, BR-M14-042, BR-M14-111).
--- ◐ [CẦN XÁC NHẬN] Do AI đặt (xem qs-MOD-14): độ dài ProviderCode 50 (SRS ghi "từ 1 đến 50 ký tự"); CK ProviderCode đã cắt khoảng trắng; CK "SMS thì FromAddress trống"; KHÔNG đặt CK dạng JSON của ExtraSettings, dạng ApiEndpoint, ký tự của ProviderCode (máy chủ kiểm, BR-M14-107); chỉ mục thường IX_NotificationProviderConfig_HotelId_Channel.
-CREATE TABLE dbo.NotificationProviderConfig (
-    Id                            int             IDENTITY(1,1) NOT NULL,
-    HotelId                       int             NOT NULL, -- khách sạn (A-10); bắt buộc, bất biến sau khi tạo (BR-M14-040); không khoá ngoại
-    Channel                       tinyint         NOT NULL, -- ENotificationChannel: 0 Email, 1 SMS (không có Internal); không đổi sau khi tạo
-    ProviderCode                  nvarchar(50)    NOT NULL, -- chuỗi tự do KHÔNG phải enum; máy chủ cắt khoảng trắng, đổi chữ hoa, chỉ A-Z, 0-9, gạch dưới (BR-M14-041, BR-M14-107); mỗi mã ứng với một bộ chuyển đổi (SMTP, SENDGRID, ESMS, SPEEDSMS gợi ý)
-    ApiEndpoint                   nvarchar(500)   NULL,     -- https://… hoặc máy-chủ[:cổng] theo dạng bộ chuyển đổi khai (BR-M14-107 điểm b)
-    ApiUsername                   nvarchar(200)   NULL,
-    ApiSecret                     nvarchar(500)   NULL,     -- nguyên văn, không mã hoá, không che (D90); trống khi sửa = xoá khoá (BR-M14-111)
-    SenderName                    nvarchar(100)   NULL,     -- tên hiển thị người gửi email hoặc tên thương hiệu SMS (BR-M14-044)
-    FromAddress                   nvarchar(200)   NULL,     -- địa chỉ gửi đi của Email; bắt buộc khi Email (máy chủ kiểm, cột trống được theo 05_du-lieu.md), trống khi SMS (BR-M14-107); cột nội bộ, không công bố qua khung nhìn
-    ExtraSettings                 nvarchar(2000)  NULL,     -- JSON: cổng, tên thương hiệu SMS, chế độ bảo mật kết nối (BR-M14-107); cột nội bộ, không công bố qua khung nhìn
-    IsActive                      bit             NOT NULL CONSTRAINT DF_NotificationProviderConfig_IsActive DEFAULT (1), -- BR-M14-043
-    CreatedDate                   datetime2       NOT NULL,
-    CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
-    UpdatedDate                   datetime2       NULL,
-    UpdatedUser                   int             NULL,
-    CONSTRAINT PK_NotificationProviderConfig PRIMARY KEY CLUSTERED (Id),
-    CONSTRAINT CK_NotificationProviderConfig_Channel CHECK (Channel IN (0, 1)),
-    CONSTRAINT CK_NotificationProviderConfig_ProviderCode CHECK (LEN(ProviderCode) > 0 AND ProviderCode = LTRIM(RTRIM(ProviderCode))),
-    CONSTRAINT CK_NotificationProviderConfig_FromAddress CHECK (Channel = 0 OR FromAddress IS NULL) -- SMS thì FromAddress trống (BR-M14-107 điểm c)
-);
-CREATE UNIQUE NONCLUSTERED INDEX UX_NotificationProviderConfig_HotelId_Channel_Active ON dbo.NotificationProviderConfig (HotelId, Channel) WHERE IsActive = 1;
-CREATE NONCLUSTERED INDEX IX_NotificationProviderConfig_HotelId_Channel ON dbo.NotificationProviderConfig (HotelId, Channel);
-
 -- NotificationHotelSetting — Tham số gửi thông báo của khách sạn (MOD-14, M14-F03-SETTING_EDIT; CF-13, CF-22, CF-26): ngưỡng gộp đơn đoàn, thử lại, chờ gộp lô, thời gian chờ nhà cung cấp, chu kỳ quét, hạn lưu địa chỉ nhận, cờ gửi thông báo đơn kênh bán.
 -- Nguồn: doc/modules/MOD-14_thong-bao-tu-dong/05_du-lieu.md, 04_F03_*.md (bảng Trường dữ liệu, BR-M14-083) và mục 2.3 hợp đồng 0.4.41. Quy ước chung: A-58, A-59, A-60, A-64 (decisions.md). Không có enum. Duy nhất HotelId: mỗi khách sạn tối đa MỘT dòng; thiếu dòng thì máy chủ dùng mặc định (CR-07).
 -- Mọi cột tham số BẮT BUỘC và có DEFAULT theo SRS ("luôn có giá trị", kể cả AddressRetentionDays: dòng cũ trống đọc là 3650 là chuyện của dữ liệu cũ, bảng mới NOT NULL). Không có cột Status: SRS không có (khác Hotel).
@@ -2441,7 +2404,7 @@ CREATE TABLE dbo.NotificationHotelSetting (
     RetryWindowHours              int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_RetryWindowHours DEFAULT (24), -- CF-22: 1..168 giờ; tuổi tối đa của chuỗi thử lại tính từ lần gửi đầu
     BatchWaitRetryCount           int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_BatchWaitRetryCount DEFAULT (5), -- CF-22: 1..20; số lần giao lại EV-26 khi dòng đệm chưa đủ
     BatchWaitMinutes              int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_BatchWaitMinutes DEFAULT (2), -- CF-22: 1..60 phút; giãn cách giữa các lần giao lại đó
-    ProviderTimeoutSeconds        int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_ProviderTimeoutSeconds DEFAULT (30), -- CF-22: 5..120 giây
+    ProviderTimeoutSeconds        int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_ProviderTimeoutSeconds DEFAULT (30), -- CF-22: 5..120 giây; KHÔNG dùng từ A-101 (gửi qua lõi), không hiện ở màn
     ScanIntervalMinutes           int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_ScanIntervalMinutes DEFAULT (15), -- CF-22: 5..60 phút; chu kỳ quét của tác vụ theo lịch
     AddressRetentionDays          int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_AddressRetentionDays DEFAULT (3650), -- CF-26: 90..3650 ngày; hạn lưu địa chỉ nhận trong nhật ký gửi (BR-M14-090)
     SendChannelOrderNotices       bit             NOT NULL CONSTRAINT DF_NotificationHotelSetting_SendChannelOrderNotices DEFAULT (0), -- BR-M14-105: Tắt thì không gửi thông báo giao dịch cho đơn kênh bán (có OnlineCode)

@@ -1,0 +1,59 @@
+<!-- product.component.html — M1 «Danh sách sản phẩm» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
+     statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: product.chipsLabel · product.chipAria.
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template vẽ hàng find từ columnConfigs) — KHÔNG ô tìm nhanh riêng. #findTpl (`[headerFind]`) CHỈ vẽ riêng ô lọc Đơn vị — khoá hàng lọc của lõi là `<cột>_find` ⇒ `unitId_find`: chọn nhiều trong đơn vị tính của khách sạn (A-97); cột khác vẽ <g-cell-find> y hệt mặc định. Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
+     Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng. Chưa có dữ liệu: «Chưa có sản phẩm» + câu «Bỏ qua nếu khách sạn không bán hàng hoá» + nút «Thêm sản phẩm» CHỈ khi có quyền Sửa (L7).
+     Lỗi tải (g-error-state có «Thử lại» do g-table-template vẽ): dòng mô tả nhắc chọn vai trò thuộc khách sạn khi máy chủ báo HOTEL_NOT_ASSIGNED.
+     #cellTpl (`[content]`): ba ô vẽ riêng, mọi cột khác vẽ <g-cell> y hệt mặc định (ô lưới dùng khoá cột KHÔNG hậu tố `_find`):
+       • serviceNames — sản phẩm không còn dịch vụ liên kết (`hasNoService`) hiện pill cảnh báo «Chưa gắn dịch vụ» (R-02-11-21); còn lại là chuỗi tên dịch vụ;
+       • minimumInventory / maximumInventory — số kiểu Việt Nam ≤ 2 chữ số thập phân; không khai ⇒ «—». -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="product.emptyFiltered" actionLabel="product.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="inventory_2" title="product.empty" description="product.emptyHint" [actionLabel]="hasRole(roleKey.Edit) ? 'product.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('serviceNames') {
+      @if (element.hasNoService) {
+        <span class="g-status g-status--warn" [attr.title]="'product.noService' | translate">{{ 'product.noService' | translate }}</span>
+      } @else {
+        <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+      }
+    }
+    @case ('minimumInventory') {
+      <span [attr.title]="inventoryText(element.minimumInventory)">{{ inventoryText(element.minimumInventory) || '—' }}</span>
+    }
+    @case ('maximumInventory') {
+      <span [attr.title]="inventoryText(element.maximumInventory)">{{ inventoryText(element.maximumInventory) || '—' }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @if (col.key === 'unitId_find') {
+    <ct-select-for-storage [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="unitFilterOptions"
+      [ngModel]="params['unitIds']" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+  } @else {
+    <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+      [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'inventory_2'" />
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi Count về ⇒ lưới không nhảy); chỉ khi có quyền Index (Count cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="product.chipsLabel" ariaKey="product.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="product.loadError.title" errorDescription="product.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

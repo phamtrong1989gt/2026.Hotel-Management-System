@@ -33,7 +33,7 @@ Model + EF + repository TẠO MỚI ở #11: `RoomConnection` (sở hữu — mo
 |---|---|---|
 | SearchPaged · Count · GetById | Index | R-02-05-19; GetById kèm `ReferenceCount` (khoá ô Mã — R-02-05-13) |
 | GetNextOrder | Index | R-02-05-8 (lớn nhất cùng tầng + 1; 9999 trần) |
-| SearchZones · SearchFloors · SearchRoomTypes · SearchAdvancedNotes | Index | ô chọn có phạm vi (R-02-05-5, R-02-05-38); Tầng phụ thuộc Khu vực |
+| SearchZones · SearchFloors · SearchRoomTypes · SearchAdvancedNotes | Index | ô chọn có phạm vi (R-02-05-5, R-02-05-38; ghi chú theo khách sạn — A-97); Tầng phụ thuộc Khu vực |
 | CountReferences · CountReferencesBatch | Index | R-02-05-14/15, DC-12, recipe B24 |
 | CheckGate | Edit | R-02-05-11/36 — xem trước GATE-08, không ghi |
 | Create | Edit | R-02-05-2…8, 16 (EV-31 THEM_PHONG) |
@@ -54,6 +54,7 @@ Model + EF + repository TẠO MỚI ở #11: `RoomConnection` (sở hữu — mo
 - **Tạo theo dải (R-02-05-21…27):** mã = tiền tố (≤ 40) + (số bắt đầu + k × bước) đệm số 0 tới đủ số chữ số; số lượng 1–1000 (RANGE_TOO_LARGE «Tối đa 1000 phòng mỗi lần»); Order phòng thứ k = lớn nhất cùng tầng + 1 + k (không phụ thuộc dòng Bỏ qua [AI-PROPOSED]); Bỏ qua = mã đã có (kể cả Ngừng sử dụng, không phân biệt hoa thường) hoặc trùng trong dải; Chặn = cha sai / mã > 50 / Order > 9999. Có Chặn ⇒ không tạo phòng nào; mỗi phòng một giao dịch; lô con CF-11 = hằng 50.
 - **Nhập Excel (A-90 mục 5):** cột Code · ZoneCode · FloorCode · RoomTypeCode · Order, ≤ 1000 dòng; quyền Edit; Order trống ⇒ tự tăng theo tầng, vượt 9999 ⇒ lỗi dòng. Tiêu đề cột của tệp mẫu dùng chữ tiếng Việt như Service / Zone (DEVIATION D6).
 - **Hàng loạt (A-90 mục 2):** CHỈ Đổi loại phòng · Gán ghi chú · Ngừng sử dụng; tối đa 100 phòng một lô (= cỡ trang); mỗi phòng một giao dịch; phòng lỗi không hoàn lại phòng khác; nhật ký lô = MỘT dòng tổng kết. Gán ghi chú: phòng đã có ⇒ Bỏ qua «Đã gắn ghi chú này» (R-02-05-38; gắn lẻ ở F-02-08 dùng «Phòng đã có ghi chú này»).
+- **Ghi chú nâng cao theo khách sạn (A-97, 2026-11-26; R-02-05-38):** ô chọn chỉ nhãn đang Sử dụng của khách sạn đang mở; máy chủ kiểm nhãn cùng khách sạn với các phòng TRƯỚC khi chạy lô — nhãn của khách sạn khác ⇒ từ chối CẢ thao tác (403), không ghi dòng nào; nhãn không còn ⇒ «Ghi chú không tồn tại» dưới ô.
 - **Không làm ở #11:** R-02-05-31…37, 41, 42 (khung lô DC-13, `RequestId`, Thử lại, `ERR-DAY`, EV-26, `ERR-BUSY`); R-02-05-40 (khoá phòng hàng loạt → #12 RoomBlock); xoá hàng loạt / bật lại hàng loạt (R-02-05-43, OQ-M02-046).
 
 ## 7. Permission matrix

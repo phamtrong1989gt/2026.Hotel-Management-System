@@ -1,0 +1,235 @@
+// =============================================================================
+// einvoice-provider-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của module #33 «Cấu hình hoá đơn điện tử»: NỐI DÂY giữa component / mẫu HTML / service / route / i18n và hàm thuần:
+//   (1) service: baseUrl, tám đường dẫn, lệnh ghi qua mutation pipe, không xoá / Excel / kiểm tra kết nối; lớp HTTP lõi giữ nguyên null và "";
+//   (2) trang: quyền fail-closed khớp script SSO, cột, không sắp / không hàng tìm, thiết lập (đọc lại + gộp, mã theo ý định, rời trang);
+//   (3) hộp cấu hình: ô khoá mở trống, không bao giờ đổ giá trị; mã theo ý định (ghi trước, khép khi rõ), ERR-DUP, M3 / M4, mốc đối chiếu, khoá form khi gửi, xoá khoá khi đóng;
+//   (4) KHÔNG rò khoá: không console / kho / URL; (5) route + RouterLink; (6) i18n vi / en cùng khoá, đủ khoá dùng.
+// Giới hạn: đọc chuỗi — KHÔNG dựng component / gọi BE / xem trình duyệt.
+// Đột biến thử trên BẢN SAO: đặt `EINVOICE_PROVIDER_WIRING_DIR` (thư mục module), `EINVOICE_PROVIDER_WIRING_ROUTES`.
+// Chạy: `node --test scripts/tests/einvoice-provider-wiring.test.mjs`.
+// =============================================================================
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP, ROOT } from './_ts-loader.mjs';
+
+const DIR = process.env.EINVOICE_PROVIDER_WIRING_DIR || join(APP, 'features', 'main', 'einvoice-provider');
+const ROUTES_FILE = process.env.EINVOICE_PROVIDER_WIRING_ROUTES || join(APP, 'features', 'main', 'main.routes.ts');
+const CORE = join(ROOT, '..', '..', '..', '0.Core', 'src', 'Core', 'FE', 'platform');
+const SQL = join(ROOT, '..', 'scripts', 'sql', '2026-11-28_sso-089_einvoice-provider.sql');
+// Bỏ chú thích khối, chú thích dòng `//` và `<!-- -->` để chỉ soi MÃ.
+const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
+const raw = (...p) => readFileSync(join(...p), 'utf8');
+const read = (...p) => code(raw(...p));
+
+const model = read(DIR, 'einvoice-provider.model.ts');
+const util = read(DIR, 'einvoice-provider.util.ts');
+const service = read(DIR, 'einvoice-provider.service.ts');
+const page = read(DIR, 'einvoice-provider.component.ts');
+const pageHtml = read(DIR, 'einvoice-provider.component.html');
+const form = read(DIR, 'form', 'einvoice-provider-form.component.ts');
+const formHtml = read(DIR, 'form', 'einvoice-provider-form.component.html');
+const capability = read(DIR, 'capability', 'einvoice-provider-capability.component.ts');
+const capabilityHtml = read(DIR, 'capability', 'einvoice-provider-capability.component.html');
+const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
+const en = JSON.parse(raw(DIR, 'i18n', 'en.json'));
+
+const leaves = (node, prefix = '') => Object.entries(node).flatMap(([k, v]) => (typeof v === 'object' ? leaves(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
+/** Thân một phương thức (đếm ngoặc từ dòng khai). */
+function body(source, signature) {
+  const start = source.indexOf(signature);
+  assert.ok(start >= 0, `không thấy ${signature}`);
+  const open = source.indexOf('{', start + signature.length - 1);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(open, i + 1);
+  }
+  throw new Error(`không khớp ngoặc ${signature}`);
+}
+const before = (text, a, b) => { assert.ok(text.indexOf(a) >= 0, a); assert.ok(text.indexOf(b) >= 0, b); assert.ok(text.indexOf(a) < text.indexOf(b), `${a} phải đứng trước ${b}`); };
+
+test('service: baseUrl, đường dẫn đúng hợp đồng; ba lệnh ghi qua mutation pipe; không xoá / Excel / kiểm tra kết nối', () => {
+  assert.match(service, /serverAPI \+ '\/api\/main\/EInvoiceProvider'/);
+  for (const path of ['/GetOverview', '/GetById/', '/GetAdapters', '/GetSetting', '/CreateEInvoiceProvider', '/Edit', '/EditSetting']) assert.ok(service.includes(path), path);
+  assert.match(service, /applyMutationPipe\(this\.http\.post<[^;]+?\+ '\/CreateEInvoiceProvider', payload\)\)/);
+  assert.match(service, /applyMutationPipe\(this\.http\.put<[^;]+?\+ '\/Edit', payload\)\)/);
+  assert.match(service, /applyMutationPipe\(this\.http\.put<[^;]+?\+ '\/EditSetting', payload\)\)/);
+  assert.doesNotMatch(service, /\/(Delete|Export|Import|BatchDelete|TestConnection)\b/);
+  assert.doesNotMatch(service, /HttpParams|params:/, 'không đưa gì lên URL ngoài Id');
+});
+
+test('lớp HTTP lõi gửi thân lệnh bằng JSON.stringify không bộ lọc ⇒ null (giữ) và "" (xoá) đến máy chủ nguyên vẹn', () => {
+  const crypto = raw(CORE, 'core', 'http', 'crypto.interceptor.ts');
+  assert.match(crypto, /data: JSON\.stringify\(req\.body \?\? \{\}\)/);
+});
+
+test('không rò khoá: module không ghi console, không ghi kho trình duyệt trực tiếp; kho chỉ đi qua RequestIntent với dấu không chứa giá trị', () => {
+  for (const [name, text] of Object.entries({ model, util, service, page, form, capability })) {
+    assert.doesNotMatch(text, /console\.|localStorage|sessionStorage\.|\.setItem\(/, name);
+  }
+  assert.match(form, /this\.intent\.next\(providerFingerprint\(draft, this\.prefilledFrom\)\)/);
+  assert.match(form, /this\.prefilledFrom = detail \? null : nowMinute\(new Date\(\)\);/);
+  assert.match(form, /effectiveFrom: detail\?\.effectiveFrom \?\? this\.prefilledFrom,/);
+  assert.equal([...form.matchAll(/nowMinute\(/g)].length, 1, 'giá trị điền sẵn và mốc so dấu phải là một');
+  assert.equal([...form.matchAll(/intent\.next\(/g)].length, 1);
+  const print = body(util, 'export function providerFingerprint(');
+  assert.match(print, /actionOf\(payload\.apiSecret\)/);
+  assert.match(print, /actionOf\(k\.value\)/);
+  assert.doesNotMatch(print, /payload\.apiSecret,|k\.value\]/);
+});
+
+test('ô khoá luôn mở trống: đổ chi tiết đặt apiSecret = null; không chỗ nào đọc giá trị khoá từ máy chủ; ô mật khẩu, tắt tự điền', () => {
+  assert.match(body(form, 'private apply(detail'), /apiSecret: null,/);
+  assert.doesNotMatch(form, /detail\??\.apiSecret/);
+  assert.doesNotMatch(model.slice(model.indexOf('interface EInvoiceProviderConfigDTO'), model.indexOf('interface EInvoiceProviderAdapterKeyDTO')), /apiSecret|\bvalue\b/);
+  assert.match(formHtml, /<ct-field type="password" \[options\]="controlOptions\.apiSecret"/);
+  assert.match(formHtml, /<form [^>]*autocomplete="off"/);
+  assert.match(formHtml, /@if \(secretKeepable && !cleared\.has\('apiSecret'\)\)/, 'câu «để trống để giữ» chỉ khi thật có khoá để giữ');
+  assert.match(form, /get secretKeepable\(\): boolean \{ return !!this\.detail\?\.hasApiSecret && storedValuesCount\(this\.detail, this\.providerCode\); \}/);
+  assert.match(formHtml, /\[options\]="controlOptions\.apiUsername" autocomplete="off"/);
+  assert.match(formHtml, /\[options\]="controlOptions\[keyControl\(field\.keyName\)\]" autocomplete="off"/);
+  const password = raw(CORE, 'ui', 'forms', 'ct-password', 'ct-password.component.ts') + raw(CORE, 'ui', 'forms', 'ct-password', 'ct-password.component.html').toString();
+  assert.match(password, /new-password/);
+});
+
+test('xoá khoá khỏi bộ nhớ form: sau khi lưu xong, ERR-DUP coi là xong, khi đóng hộp và khi đổi nhà cung cấp', () => {
+  const clear = body(form, 'private clearSecrets(): void');
+  assert.match(clear, /name === 'apiSecret' \|\| name\.startsWith\(keyControlName\(''\)\)/);
+  assert.match(clear, /setValue\(null/);
+  assert.match(body(form, 'ngOnDestroy(): void'), /this\.destroyed = true;[\s\S]*this\.clearSecrets\(\)/);
+  const sending = body(form, 'private async send(');
+  assert.match(sending, /^\{\s*if \(this\.destroyed\) return null;/, 'hộp đã đóng thì không gửi lại sau xác nhận (khoá đã xoá)');
+  assert.match(sending, /intent\.reject\(attempt\.requestId\);\s*if \(this\.destroyed\) \{\s*if \(outcome\.ok\) this\.data\.onRecorded\?\.\(\);\s*return null;/);
+  assert.match(body(form, 'private async send('), /if \(outcome\.ok\) \{\s*this\.clearSecrets\(\);/);
+  assert.match(body(form, 'private showDuplicate('), /this\.clearSecrets\(\);\s*return/);
+  assert.match(body(form, 'private onProviderChanged(): void'), /secret\.setValue\(null/);
+  const rebuild = body(form, 'private rebuildKeys(): void');
+  assert.match(rebuild, /startsWith\(keyControlName\(''\)\) && !wanted\.has\(name\)\) this\.form\.removeControl\(name/, 'chỉ bỏ ô không còn dùng');
+  assert.match(rebuild, /if \(kept\) \{\s*kept\.enable\(\{ emitEvent: false \}\);\s*kept\.reset\(prefillOf\(field, counts\), \{ emitEvent: false \}\);/, 'ô trùng tên dùng lại control (thay control thì ô trên màn gắn vào bản cũ) và xoá chữ đã gõ');
+});
+
+test('hộp: mã theo ý định của người dùng + khách sạn + việc; khép khi rõ, bỏ khi bị từ chối rõ; ERR-DUP đi đường riêng có truyền carriesSecret', () => {
+  assert.match(form, /new RequestIntent\(appSessionStorage, pendingKey\(\s*'einvoice-provider', this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, data\.dto \? `edit:\$\{data\.dto\.id\}` : 'create'\)\)/);
+  const send = body(form, 'private async send(');
+  before(send, 'this.intent.next(', 'this.service.createConfig(');
+  assert.match(send, /requestId: attempt\.requestId/);
+  assert.match(send, /if \(outcome\.settled\) this\.intent\.settle\(attempt\.requestId\);\s*else if \(outcome\.rejected\) this\.intent\.reject\(attempt\.requestId\);/);
+  before(send, 'if (outcome.duplicate)', 'if (outcome.ok) {');
+  const dup = body(form, 'private showDuplicate(');
+  assert.match(dup, /isSameDuplicate\(attempt, carriesSecret\(payload\), matchesItem\(result\?\.item, payload\)\)/);
+  assert.match(dup, /this\.data\.onRecorded\?\.\(\);/);
+  assert.match(dup, /duplicateCheck/);
+  assert.match(dup, /return null;/);
+  assert.doesNotMatch(form, /intent\.(settle|reject)[^;]*load\(/);
+  assert.doesNotMatch(body(form, 'load(): void'), /intent/, 'đọc lại không được đụng lần chờ');
+});
+
+test('hộp: Sửa dựng thân lệnh từ bản chi tiết đang mở (mốc đối chiếu); hai xác nhận gửi lại đúng cờ; Huỷ thì không gửi', () => {
+  const send = body(form, 'private async send(');
+  assert.match(send, /buildEditPayload\(raw, this\.fields, this\.cleared, '', detail!, confirmRemove\)/);
+  assert.match(send, /buildCreatePayload\(raw, this\.fields, this\.cleared, '', confirmCloseId\)/);
+  assert.match(send, /EINVOICE_PROVIDER_CODES\.ConfirmClose[\s\S]*?\(await this\.askClose\(result\.confirmClose\)\) \? this\.send\(result\.confirmClose\.openConfigId, confirmRemove\) : null/);
+  assert.match(send, /EINVOICE_PROVIDER_CODES\.ConfirmRemove[\s\S]*?\(await this\.askRemove\(result\.confirmRemove\)\) \? this\.send\(confirmCloseId, true\) : null/);
+  assert.match(body(form, 'private askRemove('), /variant: 'danger'/);
+  assert.match(body(form, 'private askClose('), /variant: 'warn'/);
+  assert.match(form, /return await this\.send\(null, false\);/, 'lần gửi đầu không mang cờ xác nhận nào');
+});
+
+test('hộp: khoá form khi lưu / nạp mà không mất chữ; Lưu chặn khi chưa sẵn sàng; không Xoá, không «Lưu và thêm mới»; đổi vai trò thì đóng', () => {
+  assert.match(formHtml, /\[attr\.inert\]="saving \|\| state === 'loading' \? '' : null"/);
+  assert.match(form, /if \(this\.state !== 'ready' \|\| !this\.form\.valid\) return this\.errorResult/);
+  assert.match(formHtml, /\[hideSaveNew\]="true"/);
+  assert.match(formHtml, /\[roleEdit\]="isEdit \? data\.roleKey\.Edit : data\.roleKey\.Create"/);
+  assert.doesNotMatch(formHtml, /deleteApi|roleDelete/);
+  assert.match(body(form, 'protected override onContextChanged('), /change\.kind === 'account'\) this\.close\(\)/);
+  assert.match(formHtml, /\[actions\]="dialogHeaderActions"/);
+});
+
+test('hộp: ô của form phẳng; ô chọn môi trường không chọn sẵn; ô «Hiệu lực đến» và công tắc chỉ khi sửa; ô bị khoá theo lockedFields', () => {
+  assert.match(form, /environmentLabel: \[null, \[Validators\.required\]\]/);
+  assert.match(formHtml, /@if \(isEdit\) \{\s*<div class="g-stack g-stack--xs g-min-w-0">\s*<ct-field type="datetime" \[options\]="controlOptions\.effectiveTo"/);
+  assert.match(formHtml, /@if \(isEdit\) \{\s*<div class="g-form-row g-form-row--1">\s*<ct-field type="toggle" \[options\]="controlOptions\.isActive"/);
+  assert.match(body(form, 'private rebuildKeys(): void'), /lockedControls\(this\.detail\?\.lockedFields\)\) this\.form\.get\(name\)\?\.disable/);
+  assert.match(body(form, 'private rebuildOptions(): void'), /disabled: this\.form\.get\(name\)!\.disabled/);
+});
+
+test('trang: quyền khớp script SSO, fail-closed; nút theo đúng quyền; cỡ trang 50 / 100; không sắp, không hàng tìm, không chọn dòng / Xuất / Nhập / Xoá', () => {
+  const sql = raw(SQL);
+  const actions = [...sql.matchAll(/\(N'EInvoiceProvider', N'([A-Za-z]+)'/g)].map((x) => x[1]);
+  assert.deepEqual(actions, ['Index', 'Create', 'Edit', 'EditSetting']);
+  assert.match(model, /EINVOICE_PROVIDER_ROLE_ACTIONS = \['Index', 'Create', 'Edit', 'EditSetting'\]/);
+  assert.match(page, /for \(const a of EINVOICE_PROVIDER_ROLE_ACTIONS\) this\.roleKey\[a\] \?\?= `__no-role-\$\{a\}__`/);
+  assert.match(page, /moduleName = 'EInvoiceProvider'/);
+  assert.match(page, /editRow\(\(el: EInvoiceProviderConfigDTO\) => this\.openConfig\(el\), this\.roleKey\.Edit\)/);
+  assert.match(body(page, 'openConfig(row'), /if \(!this\.hasRole\(row \? this\.roleKey\.Edit : this\.roleKey\.Create\)\) return;/);
+  assert.match(page, /return \[this\.moduleName, 'EInvoiceSetting'\]; \}/, 'nút Lịch sử của trang gồm cả thiết lập');
+  assert.match(page, /override openHistory\(el: any, objectName: string \| string\[\] = this\.moduleName\): void \{ super\.openHistory\(el, objectName\); \}/, 'lịch sử một dòng không lẫn nhật ký thiết lập trùng Id');
+  assert.match(page, /this\.historyRowAction,/);
+  assert.match(page, /get canEditSetting\(\): boolean \{ return this\.hasRole\(this\.roleKey\.EditSetting\); \}/);
+  assert.match(pageHtml, /@if \(canCreate\) \{\s*<g-button size="sm" icon="add"/);
+  assert.match(pageHtml, /@if \(canEditSetting\) \{\s*<div class="g-form-actions">/);
+  const keys = [...page.matchAll(/\bcol\('([A-Za-z]+)', \{([^}]*)\}/g)];
+  assert.deepEqual(keys.map((x) => x[1]), ['providerCode', 'templateNo', 'seriesSymbol', 'environmentLabel', 'effectiveFrom', 'effectiveTo', 'state', 'apiEndpoint', 'apiUsername', 'usedCount']);
+  for (const [, key, opts] of keys) assert.match(opts, /sortable: false/, key);
+  assert.deepEqual(keys.filter((x) => /hidden: true/.test(x[2])).map((x) => x[1]), ['apiEndpoint', 'apiUsername', 'usedCount']);
+  assert.doesNotMatch(page, /colSelect|find:|exportBtn|importBtn|deleteRow|bulk/);
+  assert.match(pageHtml, /\[isShowFindRow\]="false"/);
+  assert.match(page, /return EINVOICE_PROVIDER_PAGE_SIZE; \}/);
+  assert.match(model, /EINVOICE_PROVIDER_PAGE_SIZE = 50;/);
+});
+
+test('thiết lập: khoá form khi lưu; đọc lại + gộp TRƯỚC khi lấy mã; bản đọc lại không đụng lần chờ; khép / bỏ theo kết cục; ERR-DUP LUÔN cảnh báo + đọc lại, không báo «đã lưu»', () => {
+  assert.match(pageHtml, /\[attr\.inert\]="settingSaving \|\| settingLoading \? '' : null"/);
+  const save = body(page, 'async saveSetting(): Promise<void>');
+  before(save, 'await this.mergeLatestSetting()', 'intent.next(');
+  before(save, 'intent.next(', 'this.service.saveSetting(');
+  assert.match(save, /if \(outcome\.settled\) intent\.settle\(attempt\.requestId\);\s*else if \(outcome\.rejected\) intent\.reject\(attempt\.requestId\);/);
+  assert.match(save, /if \(outcome\.duplicate\) \{\s*this\.settingNote = this\.t\('duplicateCheck'\);\s*await this\.mergeLatestSetting\(\);\s*return;\s*\}/);
+  before(save, 'if (outcome.duplicate)', 'settingSaved');
+  assert.doesNotMatch(page, /isSameDuplicate/);
+  assert.doesNotMatch(body(page, 'private async mergeLatestSetting()'), /intent/i);
+  assert.doesNotMatch(body(page, 'private applySetting('), /Intent\b|settingIntent/);
+  assert.match(page, /pendingKey\(this\.modulePrefix, this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, 'setting'\)/);
+  assert.match(body(page, 'protected override onContextChanged('), /this\.settingIntent = this\.newSettingIntent\(\);/);
+  assert.match(page, /canLeave\(\): boolean \| Observable<boolean>/);
+  assert.match(page, /@HostListener\('window:beforeunload'/);
+  assert.match(pageHtml, /\[disabled\]="!canSaveSetting"/);
+  assert.match(page, /return this\.canEditSetting && !!this\.setting && !this\.settingLoading && !this\.settingSaving && this\.settingForm\.valid && \(this\.settingChanged \|\| this\.settingUnconfirmed\);/);
+  assert.match(body(page, 'private applySetting('), /if \(this\.canEditSetting\) this\.settingForm\.enable[\s\S]*?else this\.settingForm\.disable/);
+});
+
+test('trang: dải Thử / chưa cấu hình theo cờ máy chủ; đóng hộp thì nạp lại lưới + đầu trang và cảnh báo mất hiệu lực; bảng khả năng không hiện mức bằng chứng', () => {
+  assert.match(pageHtml, /@if \(overview\?\.isTestEnvironment\) \{\s*<div class="g-note g-note--error"/);
+  assert.match(pageHtml, /@if \(overview && !overview\.hasEffectiveConfig\)/);
+  assert.match(body(page, 'private afterConfigDialog(): void'), /this\.searchPage\(\);\s*this\.loadOverview\(true\);/);
+  assert.match(page, /announceLoss && had && !dto\.hasEffectiveConfig\) this\.gSnack\.warn/);
+  assert.match(capability, /capabilityRows\(data\.adapter/);
+  assert.doesNotMatch(capability + capabilityHtml, /evidence/);
+  assert.doesNotMatch(page + pageHtml + form + formHtml, /evidence|testConnection/i);
+});
+
+test('route + RouterLink khớp script SSO; trang có canDeactivate', () => {
+  const routes = read(ROUTES_FILE);
+  assert.match(routes, /path: 'einvoice-provider',\s*loadComponent: \(\) => import\('\.\/einvoice-provider\/einvoice-provider\.component'\)\.then\(c => c\.EInvoiceProviderComponent\),\s*canDeactivate: \[\(page[^\]]*page\.canLeave\(\)\]/);
+  assert.match(raw(SQL), /N'einvoice-provider'/);
+});
+
+test('i18n: vi / en cùng khoá; mọi khoá mã và mẫu HTML dùng đều có', () => {
+  assert.deepEqual(leaves(vi).sort(), leaves(en).sort());
+  const have = new Set(leaves(vi));
+  const all = [page, pageHtml, form, formHtml, capability, capabilityHtml].join('\n');
+  const used = new Set([
+    ...[...all.matchAll(/'(einvoice-provider\.[A-Za-z0-9.]+[A-Za-z0-9])'/g)].map((x) => x[1]),
+    ...[...(page + form).matchAll(/\bthis\.t\('([A-Za-z0-9.]+[A-Za-z0-9])'/g)].map((x) => `einvoice-provider.${x[1]}`),
+  ]);
+  for (const key of used) if (key !== 'einvoice-provider.range') assert.ok(have.has(key), key);
+  for (const state of ['effective', 'pending', 'closed', 'off']) assert.ok(have.has(`einvoice-provider.stateName.${state}`), state);
+  for (const key of ['title', 'helpTitle', 'helpBody', 'providerCode', 'templateNo', 'seriesSymbol', 'environmentLabel', 'effectiveFrom', 'effectiveTo', 'state', 'apiEndpoint', 'apiUsername', 'apiSecret', 'isActive', 'usedCount',
+    'maxLinesPerInvoice', 'maxOrdersPerInvoice', 'lateInvoiceWarnDays', 'maxIssueAttempts', 'retentionYears', 'sendBuyerIdToProvider']) assert.ok(have.has(`einvoice-provider.${key}`), key);
+  for (const key of ['maxLinesPerInvoice', 'maxOrdersPerInvoice', 'lateInvoiceWarnDays', 'maxIssueAttempts', 'retentionYears']) assert.ok(have.has(`einvoice-provider.range.${key}`), key);
+  assert.equal(vi['einvoice-provider'].saved, 'Đã lưu cấu hình nhà cung cấp');
+  assert.equal(vi['einvoice-provider'].settingSaved, 'Đã lưu thiết lập hoá đơn điện tử');
+});

@@ -107,7 +107,7 @@ public sealed class PartnerGroupServiceRig : IDisposable
             new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
         var service = new PartnerGroupService(
-            serviceLog, groups, new PartnerRepository(db, _cache, hotel), new ReservationRepository(db, _cache),
+            serviceLog, groups, new PartnerRepository(db, _cache, hotel), new ReservationRepository(db, _cache, hotel),
             new TicketPriceForDayRepository(db, _cache, hotel), new TicketPriceForHourRepository(db, _cache, hotel), new TicketPriceEALCheckInRepository(db, _cache, hotel),
             new HotelRepository(db, _cache), hotel, logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new PartnerGroupImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, groups, NullLogger<PartnerGroupImportService>.Instance);
@@ -158,9 +158,8 @@ public sealed class PartnerGroupServiceRig : IDisposable
     /// <param name="reference">Mã đặt phòng (duy nhất).</param>
     public void SeedReservation(int hotelId, int groupId, string reference)
     {
-        using var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
-        db.Set<Reservation>().Add(new Reservation { HotelId = hotelId, BookingReference = reference, PartnerId = 1, PartnerGroupId = groupId, OrdererFullName = "Khach", CreatedDate = new DateTime(2026, 1, 1), CreatedUser = 0 });
-        db.SaveChanges();
+        // Gieo THẲNG bằng SQL (Reservation đã có phạm vi khách sạn từ module Đặt phòng #28: ghi bằng EF cần ngữ cảnh khách sạn).
+        Execute($"INSERT INTO \"Reservation\" (HotelId, BookingReference, Status, PartnerId, PartnerGroupId, OrdererFullName, IsVisitors, RentalType, AutoMoveToMain, IsHold, IsBreakfast, CreatedDate, CreatedUser) VALUES ({hotelId}, '{reference}', 1, 1, {groupId}, 'Khach', 0, 0, 0, 0, 0, '2026-01-01 00:00:00', 0)");
     }
 
     /// <summary>Nạp THẲNG một dòng giá theo ngày (SQL thô).</summary>

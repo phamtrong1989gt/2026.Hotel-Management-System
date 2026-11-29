@@ -17,6 +17,9 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class ServiceService
 {
+    /// <summary>Thứ tự tên của ô chọn đơn vị tính — tăng dần theo bảng so sánh tiếng Việt (R-01-03-18).</summary>
+    private static readonly StringComparer _unitNameOrder = StringComparer.Create(CultureInfo.GetCultureInfo("vi-VN"), ignoreCase: true);
+
     /// <summary>Tìm kiếm / lọc / sắp xếp / phân trang dịch vụ của khách sạn đang làm việc (cũng là nguồn dữ liệu của Export).</summary>
     /// <param name="command">Bộ lọc ở tiêu đề cột + phân trang + sắp xếp.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -202,6 +205,21 @@ public partial class ServiceService
             return APIResponseWith<List<ServiceWarehouseOptionDTO>>.StatusOk(options);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ServiceWarehouseOptionDTO>>(ex); }
+    }
+
+    /// <summary>Đơn vị tính cho ô chọn «Đơn vị tính» và ô lọc cột Đơn vị.</summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>MỌI đơn vị của khách sạn (kể cả Ngừng sử dụng, kèm <c>Status</c> — bên dùng tự ẩn khỏi ô chọn mới), Tên tăng dần theo bảng so sánh tiếng Việt (R-01-03-18).</returns>
+    /// <remarks>[Rule] Danh mục theo khách sạn (A-97, R-02-10-8): đọc theo yêu cầu qua repository CÓ PHẠM VI, KHÔNG cache dùng chung (A-84 mục 4); đơn vị chưa gán khách sạn ⇒ bị chặn. [Side-effect] Không ghi.</remarks>
+    public async Task<APIResponse<List<MinUnitDTO>>> SearchUnits(CancellationToken ct = default)
+    {
+        try
+        {
+            var units = await _unitRepository.GetAllAsync(ct);
+            var ordered = units.OrderBy(x => x.Name, _unitNameOrder).ThenBy(x => x.Id).ToList();
+            return APIResponseWith<List<MinUnitDTO>>.StatusOk(_mapper.Map<List<MinUnitDTO>>(ordered));
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<MinUnitDTO>>(ex); }
     }
 
     /// <summary>Mức thuế (Tax) đang Sử dụng của khách sạn — chỉ GIÁ TRỊ, không Id (prep-prompt mục 5).</summary>

@@ -1,0 +1,85 @@
+{
+  "partner": {
+    "title": "Quản lý đối tác",
+    "title-l": "Danh sách đối tác",
+    "modal-create": "Thêm mới đối tác",
+    "modal-edit": "Cập nhật đối tác",
+    "id": "ID",
+    "hotelName": "Khách sạn",
+    "partnerGroupName": "Nhóm nguồn khách",
+    "partnerGroupId": "Nhóm nguồn khách",
+    "code": "Mã",
+    "codeTaxColumn": "Mã / MST",
+    "name": "Tên",
+    "taxCode": "Mã số thuế",
+    "phone": "Điện thoại",
+    "email": "Email",
+    "address": "Địa chỉ",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} đối tác",
+    "empty": "Chưa có đối tác",
+    "emptyFiltered": "Không có đối tác nào khớp bộ lọc.",
+    "emptyAdd": "Thêm đối tác",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách đối tác",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "readOnlyBanner": "Đang xem khách sạn {{name}} (chỉ đọc)",
+    "readOnlyHint": {
+      "checkingRole": "Đang kiểm tra khách sạn của vai trò — chờ trong giây lát.",
+      "notLoaded": "Chưa tải được danh sách — chờ tải xong hoặc bấm «Tải lại».",
+      "pendingSearch": "Ô lọc Khách sạn đã đổi nhưng chưa tìm — bấm «Tải lại» (↻ ở đầu cột Hành động) rồi thao tác.",
+      "otherHotel": "Đang xem khách sạn khác — chỉ đọc. Chọn lại khách sạn đang làm việc rồi bấm «Tải lại» để thêm, sửa, xuất hoặc nhập.",
+      "unknownRoleHotel": "Chưa xác định được khách sạn của vai trò — chỉ đọc. Bỏ chọn ô lọc Khách sạn rồi bấm «Tải lại»."
+    },
+    "defaultMissing": "Khách sạn chưa có đối tác mặc định Khách lẻ: chưa tạo được đơn. Hãy tạo đối tác mới có mã KHACH_LE; nếu một đối tác thường đã mang mã KHACH_LE thì đổi mã đối tác đó trước rồi mới tạo được đối tác mặc định.",
+    "defaultTag": "Mặc định",
+    "sectionMain": "Thông tin chính",
+    "sectionContact": "Liên hệ và trạng thái",
+    "groupPlaceholder": "Chọn nhóm nguồn khách",
+    "groupSearch": "Gõ ít nhất 2 ký tự để tìm nhóm",
+    "noGroup": "Khách sạn chưa có nhóm nguồn khách; hãy tạo nhóm trước",
+    "emailInvalid": "Email không hợp lệ",
+    "warn": {
+      "manualInvoice": "Sẽ phải nhập tay khi lập hoá đơn",
+      "taxCodeShape": "Mã số thuế không đủ 10 hoặc 13 chữ số, hãy kiểm tra",
+      "oldEmail": "Email cũ sai dạng, hãy sửa hoặc xoá"
+    },
+    "defaultStatusLocked": "Đối tác mặc định không ngừng sử dụng được",
+    "save": "Lưu",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng. Hãy tắt công tắc Trạng thái để ngừng sử dụng thay vì xoá.",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDeactivateConfirm": "Đặt Ngừng sử dụng {{n}} đối tác đã chọn? Đối tác mặc định không ngừng sử dụng được và sẽ báo lỗi ở bảng kết quả.",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các đối tác đã chọn",
+    "bulkDeleteMessage": "Xoá các đối tác đã chọn? Đối tác mặc định và đối tác còn bản ghi khác tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "duplicate": {
+      "title": "Cảnh báo trùng đối tác",
+      "summary": "Đã có {{n}} đối tác trùng tên, mã số thuế hoặc điện thoại với đối tác này",
+      "useExisting": "Dùng đối tác này",
+      "createAnyway": "Vẫn tạo mới",
+      "back": "Quay lại",
+      "saveAnyway": "Vẫn lưu"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xoá đối tác {{name}}? Đối tác chưa có đơn nào tham chiếu; xoá xong mã dùng lại được."
+      },
+      "deleteBulk": {
+        "title": "Xoá các đối tác đã chọn?",
+        "summary": "Các đối tác đã chọn đang được tổng cộng {{n}} bản ghi khác tham chiếu; những đối tác này sẽ bị chặn khi xoá:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Tiếp tục",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các đối tác (bên đặt phòng hoặc chịu trách nhiệm giá: doanh nghiệp, đại lý, OTA, khách quen) của khách sạn đang làm việc. Mỗi khách sạn có một đối tác mặc định «Khách lẻ» (mã KHACH_LE).\nTìm theo khách sạn, mã hoặc mã số thuế, tên, điện thoại, email, địa chỉ (bật cột ở Cấu hình cột) hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Khi lưu, nếu đã có đối tác trùng tên, mã số thuế hoặc điện thoại thì hộp cảnh báo cho chọn ghi tiếp hay không.\nChọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nChọn khách sạn khác ở cột Khách sạn để xem đối tác của khách sạn đó ở chế độ chỉ đọc.\nChỉ xoá được đối tác chưa có bản ghi nào tham chiếu; nếu còn, hãy chuyển sang Ngừng sử dụng. Đối tác mặc định không xoá và không ngừng sử dụng được."
+  }
+}

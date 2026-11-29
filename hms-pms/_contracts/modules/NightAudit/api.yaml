@@ -1,0 +1,19 @@
+# API CONTRACT — NightAudit (Ngày hệ thống) — MOD-11 · F-11-01; 1 endpoint đọc; quyền R67 = Index (DEV CHỐT 4)
+# KHÔNG endpoint ghi: dòng TimeSystem do bên nhận EV-18 tạo (R-11-01-1); đổi ngày thuộc F-11-02 / 03 / 05 (HOÃN).
+baseRoute: api/main/NightAudit
+
+root:
+  - action: CurrentDate
+    method: GET
+    route: CurrentDate
+    permission: Index
+    response: NightAuditCurrentDateDTO
+    note: "Ngày hệ thống của khách sạn của vai trò (H1 — client không gửi HotelId; R-11-01-16): Hotel.Code / Name, BusinessDate (VW-01), ClockDate = hôm nay UTC+7, LagDays = ClockDate − BusinessDate (R-11-01-14/15). Chưa có dòng ⇒ Status true, HasBusinessDate false, hai ô trống, Message «Khách sạn chưa có ngày hệ thống» (R-11-01-17). Chỉ đọc (R-11-01-24)."
+
+dtoVariants:
+  NightAuditCurrentDateDTO:
+    purpose: "Hộp «Ngày hệ thống» (M1)"
+    fields: [HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, ClockDate, LagDays]
+  TimeSystemViewDTO:
+    purpose: "VW-01 công bố cho module khác qua ITimeSystemView (không phải endpoint) — đúng hai giá trị (R-11-01-18)"
+    fields: [HotelId, Date]

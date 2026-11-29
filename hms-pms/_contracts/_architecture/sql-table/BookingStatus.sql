@@ -1,9 +1,10 @@
--- BookingStatus — Nguồn đặt phòng (nhãn tham khảo, không điều khiển logic, BR-M01-024) (MOD-01, M01-F04). Dùng chung, KHÔNG có HotelId (BR-M01-015, A-10).
+-- BookingStatus — Nguồn đặt phòng (nhãn tham khảo, không điều khiển logic, BR-M01-024) (MOD-01, M01-F04). Theo khách sạn: HotelId bắt buộc, bất biến sau khi tạo, không khoá ngoại (dev chốt 2026-11-26, thay BR-M01-015 và phần danh mục của A-10; A-60).
 -- Nguồn: doc/modules/MOD-01_danh-muc-dung-chung/05_du-lieu.md và 04_F04_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- Duy nhất vĩnh viễn của Code và Name, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng (BR-M01-002, BR-M01-004): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
+-- Duy nhất theo khách sạn, vĩnh viễn, tính cả Ngừng sử dụng: (HotelId, Code), (HotelId, Name), không phân biệt hoa thường (BR-M01-002, BR-M01-004; phạm vi duy nhất đổi thành theo khách sạn: dev chốt 2026-11-26): chỉ mục duy nhất THƯỜNG, không lọc theo Status; so hoa thường theo collation CSDL (_config.json).
 -- Máy chủ vẫn bỏ khoảng trắng đầu/cuối và kiểm tập ký tự của Code (BR-M01-047, BR-M01-048); CHECK dưới đây chỉ là lưới an toàn.
 CREATE TABLE dbo.BookingStatus (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (dev chốt 2026-11-26); bắt buộc, bất biến sau khi tạo, không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Status        bit            NOT NULL CONSTRAINT DF_BookingStatus_Status DEFAULT (1),
@@ -15,12 +16,12 @@ CREATE TABLE dbo.BookingStatus (
     CONSTRAINT CK_BookingStatus_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_BookingStatus_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_Code ON dbo.BookingStatus (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_Name ON dbo.BookingStatus (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_HotelId_Code ON dbo.BookingStatus (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_HotelId_Name ON dbo.BookingStatus (HotelId, Name);
 
--- Dữ liệu khởi tạo (D88, XF-01 bước 1, CR-10; BR-M01-034, BR-M01-036, BR-M01-049): bốn nguồn.
--- Mỗi dòng nạp MỘT lần; dòng SeedLedger tương ứng ghi ở SeedLedger.sql (cùng script cài đặt, cùng giao dịch; tệp bảng không tham chiếu tệp khác để ghép được theo thứ tự bất kỳ). Thứ tự nạp quyết định Id tăng dần. Chạy lại / nâng cấp thêm dòng: script riêng ở scripts/sql (tra SeedLedger trước khi tạo).
-INSERT INTO dbo.BookingStatus (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'TRUC_TIEP', N'Trực tiếp', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.BookingStatus (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'DIEN_THOAI', N'Điện thoại', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.BookingStatus (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'WEBSITE', N'Website', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
-INSERT INTO dbo.BookingStatus (Code, Name, Status, CreatedDate, CreatedUser) VALUES (N'OTA', N'OTA', 1, DATEADD(HOUR, 7, SYSUTCDATETIME()), 0);
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
+-- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-034, 06_tich-hop.md), theo thứ tự nạp; cả bốn dòng Status = 1:
+--   1. Code TRUC_TIEP,  Name "Trực tiếp"
+--   2. Code DIEN_THOAI, Name "Điện thoại"
+--   3. Code WEBSITE,    Name "Website"
+--   4. Code OTA,        Name "OTA"

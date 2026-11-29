@@ -1,0 +1,69 @@
+<!-- notification-rule-edit.component.html — M2 «Hộp thêm / sửa quy tắc» (screens.yaml NotificationRuleForm: dialog-lg, HAI nhóm «Áp dụng cho» / «Mẫu và thời điểm»). UI/UX HOÃN (A-102): bản cơ bản theo ux/kinds/form-dialog, KHÔNG CSS riêng.
+     Ô chọn không tự hiện lỗi máy chủ ⇒ chiếu g-field__note--warn dưới ô. Số nhắc / Giờ gửi LUÔN hiện, khoá + ghi chú khi loại không dùng. Footer: Đóng · Xoá (khi sửa) · Lưu & đóng; không «Lưu và thêm mới». -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="rule" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    @if (hotelChanged) {
+      <div class="g-note g-note--error">
+        <mat-icon>swap_horiz</mat-icon>
+        <div class="g-note__body"><span>{{ 'notification-rule.error.hotelChanged' | translate }}</span></div>
+      </div>
+    }
+    @if (isEdit && !detailLoaded && !isProcess.initData) {
+      <div class="g-note g-note--error">
+        <mat-icon>cloud_off</mat-icon>
+        <div class="g-note__body">
+          <span>{{ 'notification-rule.error.detailMissing' | translate }}</span>
+          <g-button type="outlined" size="sm" shape="pill" icon="refresh" (click)="reload()">{{ 'notification-rule.reload' | translate }}</g-button>
+        </div>
+      </div>
+    }
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0">{{ 'notification-rule.sectionApply' | translate }}</h3>
+      <div class="g-form-row">
+        <div class="g-field">
+          <ct-field type="select" [options]="controlOptions.triggerCode" [dataSource]="triggerList" [optionFormat]="'{name}'" />
+          @if (serverError('triggerCode')) {
+            <p class="g-field__note g-field__note--warn">{{ serverError('triggerCode') }}</p>
+          }
+        </div>
+        <div class="g-field">
+          <ct-field type="select" [options]="controlOptions.channel" [dataSource]="channelList" [optionFormat]="'{name}'" />
+          @if (serverError('channel')) {
+            <p class="g-field__note g-field__note--warn">{{ serverError('channel') }}</p>
+          }
+        </div>
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0">{{ 'notification-rule.sectionTemplate' | translate }}</h3>
+      <div class="g-form-row g-form-row--1">
+        <div class="g-field">
+          <ct-field type="select" [options]="controlOptions.templateId" [dataSource]="templateList" [optionFormat]="'{name}'" />
+          @if (noTemplate) {
+            <p class="g-field__note g-field__note--warn">{{ 'notification-rule.noTemplate' | translate }}</p>
+          }
+          @if (serverError('templateId')) {
+            <p class="g-field__note g-field__note--warn">{{ serverError('templateId') }}</p>
+          }
+        </div>
+      </div>
+      <div class="g-form-row">
+        <div class="g-field">
+          <ct-field type="number" [options]="controlOptions.leadOffset" />
+          @if (timing.leadLocked) {
+            <p class="g-field__note">{{ 'notification-rule.note.leadLocked' | translate }}</p>
+          }
+        </div>
+        <div class="g-field">
+          <ct-field type="time" interval="30 minutes" [options]="controlOptions.sendAtTime" />
+          @if (timing.sendAtLocked) {
+            <p class="g-field__note">{{ 'notification-rule.note.sendAtLocked' | translate }}</p>
+          }
+        </div>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="'notification-rule.confirm.delete.message' | translate" [confirmData]="deleteConfirmData" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

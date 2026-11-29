@@ -6,7 +6,7 @@ controller: TicketPriceEarlyLate
 route: api/main/TicketPriceEarlyLate
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh
 phu_thuoc: [18, 10]
 features: [F-04-03]
 tables:

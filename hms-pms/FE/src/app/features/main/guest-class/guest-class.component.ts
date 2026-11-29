@@ -1,4 +1,5 @@
 // guest-class.component.ts — M1 «Danh sách hạng khách» (screens.yaml GuestClassList, type: list) — gen bởi fe-developer từ biến thể list-chips (cột trạng thái BOOL ⇒ hàng chip bản BOOL, OUTPUT RULE 18).
+// Danh mục THEO KHÁCH SẠN (A-97): máy chủ lọc / gán khách sạn theo vai trò — màn KHÔNG gửi HotelId, không có ô chọn khách sạn; làm mới tài khoản / quyền thì tải lại trang lưới đang xem (đổi vai trò = nạp lại cả trang).
 // Khác khuôn thường: KHÔNG Xuất / Nhập Excel, KHÔNG thao tác hàng loạt, KHÔNG nút xoá ở dòng (listStandard.exclude [export, import]; bulkActions: []; rowActions: [edit] — UI-01-02-2).
 // Tìm ở TIÊU ĐỀ CỘT Mã / Tên / Trạng thái, không ô tìm nhanh riêng (UI-01-02-1, luật L4). Xoá chỉ từ hộp Sửa (M2) vì phải đếm tham chiếu trước (M3, R-01-02-9).
 
@@ -11,6 +12,7 @@ import {
   addBtn, editRow,
   cellName, cellText, cellBoolIcon, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
+import type { ContextChange } from '@core/services/role-context.service';
 import { StatusOption } from '@ui/status-chips';
 import { GUEST_CLASS_PAGE_SIZE, GuestClassDTO } from './guest-class.model';
 import { GuestClassService } from './guest-class.service';
@@ -72,6 +74,14 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
    * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. Deep-link / tải lại giữ cỡ trang người dùng đã chọn (URL có `pageSize`). BE kẹp tối đa 100 (`GuestClassService.NormalizePageSize`).
    */
   protected override get defaultPageSize(): number { return GUEST_CLASS_PAGE_SIZE; }
+
+  /**
+   * Làm mới tài khoản / quyền (`account`) ⇒ tải lại TRANG ĐANG XEM (kèm đếm chip): khách sạn của vai trò suy từ đơn vị ở máy chủ nên dòng đang hiện có thể đã cũ (A-83, A-97). Đổi VAI TRÒ không đi đường này (lõi nạp lại cả trang).
+   * Ngữ cảnh đổi kiểu khác: không làm gì.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account') this.searchPage();
+  }
 
   // historyPageAction + historyRowAction BẮT BUỘC (gate check:history HIS-01/02); baseHelpAction tự ẩn khi i18n chưa có {prefix}.helpBody.
   // Nút trang theo screens.yaml: Thêm mới (form-dialog) + Lịch sử (lõi) — KHÔNG Xuất Excel / Nhập Excel.

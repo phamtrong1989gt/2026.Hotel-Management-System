@@ -4,7 +4,7 @@ using PTCore.Modules.Identity.Application.DTO;
 namespace App.Modules.PMS.Application.DTO;
 
 /// <summary>
-/// DTO đầy đủ của ghi chú nâng cao (SearchPaged · GetById · Create · Edit · Delete) — phẳng, ánh xạ 1-1 từ <c>AdvancedNote</c>, KHÔNG có <c>HotelId</c> (danh mục dùng chung — R-01-05-17).
+/// DTO đầy đủ của ghi chú nâng cao (SearchPaged · GetById · Create · Edit · Delete) — phẳng, ánh xạ 1-1 từ <c>AdvancedNote</c>, KHÔNG mang <c>HotelId</c> (khách sạn do máy chủ suy từ vai trò, client không gửi / không cần — A-83, R-01-05-17).
 /// Người tạo / người sửa gắn qua <c>IUserMappingService</c> (<see cref="MinApplicationUserDTO"/> — chỉ Id + tên hiển thị + ảnh, không lộ email / điện thoại).
 /// </summary>
 public class AdvancedNoteDTO

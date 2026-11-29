@@ -1,0 +1,91 @@
+# SCREEN SPEC — StockTransfer (Chuyển kho) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-12-07 mục «Giao diện» M1–M3 (dev duyệt 2026-11-21, sửa theo A-100) · prep-prompt.md «DEV CHỐT 2026-11-28» · R-12-07-*.
+# MÀN RIÊNG route FE `stock-transfer` (menu «Chuyển kho», nhóm «Kho hàng»). UI/UX hộp M2 HOÃN (ui-debt.md) — bản cơ bản theo ux/kinds, không CSS riêng.
+module: StockTransfer
+
+screenCount: 3
+
+uxBrief: "Quản lý kho chuyển hàng của một sản phẩm từ kho này sang kho khác của khách sạn đang làm việc, xem tồn hai kho trước và sau khi chuyển rồi lưu; tra cứu phiếu đã chuyển theo ngày, sản phẩm, kho và mở xem hai dòng sổ kho của phiếu. Phiếu chỉ ghi thêm: không sửa, không xoá."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách phiếu chuyển kho (chỉ đọc) ───
+  # Tiêu đề trang «Chuyển kho»; nút trang: «Chuyển kho» (chính, quyền Create — mở M2) + trợ giúp. KHÔNG Xuất / Nhập Excel, KHÔNG Lịch sử, KHÔNG chip trạng thái, KHÔNG ô chọn dòng (UI-12-07-8).
+  # Cột hiện mặc định: STT · Số phiếu · Ngày · Sản phẩm (tên, dòng phụ mã) · Kho nguồn · Kho đích · Số lượng · Người tạo; ẩn mặc định: Ghi chú · Thời điểm tạo. Kho đã ngừng kèm «(đã ngừng)».
+  # Hàng tìm: Ngày (khoảng từ–đến) · Sản phẩm (chọn một, tìm qua API) · Kho nguồn · Kho đích (chọn nhiều). Từ > Đến ⇒ lỗi dưới ô lọc ngày, không gọi. Cột tác vụ: chỉ «Xem» (bấm đúp cũng mở M3).
+  - name: StockTransferList
+    type: list
+    ui: { goal: "Xem và tìm phiếu chuyển kho của khách sạn đang mở, mở phiếu xem hai dòng sổ kho.", emphasis: [id, productName] }
+    filterRow: true
+    uses: [SearchPaged, SearchFilterProducts, GetFormContext]
+    columns:
+      - { field: id, cell: text, width: 110 }
+      - { field: date, cell: date, find: dateRange, width: 150 }
+      # Ô lọc gồm cả sản phẩm đã ngừng / thôi theo dõi kho (R-12-07-25) — khác ô chọn của hộp M2.
+      - { field: productName, cell: text, find: select-api, apiUrl: api/main/StockTransfer/SearchFilterProducts, filterParam: productId, width: 240 }
+      # Kho theo khách sạn (không categoryData): ô lọc chọn NHIỀU từ GetFormContext, FE dựng tay ở hàng lọc (cùng khuôn lọc đơn vị tính của Product).
+      - { field: fromWarehouseName, cell: text, find: select-api, apiUrl: api/main/StockTransfer/GetFormContext, filterParam: fromWarehouseId, width: 190 }
+      - { field: toWarehouseName, cell: text, find: select-api, apiUrl: api/main/StockTransfer/GetFormContext, filterParam: toWarehouseId, width: 190 }
+      - { field: quantity, cell: text, width: 130 }
+      - { field: createdUser, cell: user, object: createdUserObject, width: 160 }
+      - { field: note, cell: text, width: 240, hidden: true }
+      - { field: createdDate, cell: createdDate, width: 170, hidden: true }
+    filters: [date, productId, fromWarehouseId, toWarehouseId]
+    rowActions: [detail]
+    bulkActions: []
+
+  # ─── M2: Hộp «Chuyển kho» (form-dialog create, dialog-lg, hai nhóm có tiêu đề) ───
+  # Nhóm «Hàng chuyển»: Sản phẩm* (select-api, cả hàng) · Số lượng* (số 3 chữ số lẻ, hậu tố đơn vị) · Ngày (chỉ đọc = ngày hệ thống).
+  # Nhóm «Kho»: Kho nguồn* (đang Sử dụng + đã ngừng kèm «(đã ngừng)», điền sẵn Kho chính) · Kho đích* (chỉ đang Sử dụng) · dải tồn hai kho chỉ đọc (hiện tại → sau chuyển) · Ghi chú (textarea 2 dòng, ≤ 500).
+  # Cảnh báo / lỗi đầu thân (g-note): chưa có ngày hệ thống · chưa đủ hai kho (nút chính khoá) · ERR-STATE (giữ số lượng, cập nhật tồn, sinh RequestId mới) · ERR-DUP không chắc là lần đang làm (cảnh báo, giữ hộp) · ERR-DAY (kèm nút «Dùng ngày mới», giữ RequestId) · ERR-BUSY · ERR-INPUT · lỗi ghi. Footer: «Chuyển kho» + «Đóng» + biểu tượng hợp lệ; không Xoá, không «Lưu và thêm mới».
+  - name: StockTransferForm
+    type: form-dialog
+    ui: { goal: "Chuyển một sản phẩm từ kho nguồn sang kho đích sau khi thấy tồn hai kho.", emphasis: [productId, quantity] }
+    mode: create
+    dialog: { size: lg, variant: primary }
+    dto: StockTransferDTO
+    command: CreateStockTransferCommand
+    uses: [SearchProducts, GetFormContext, GetStock, CreateStockTransfer]
+    nodes:
+      - kind: form
+        title: "Hàng chuyển"
+        nodes:
+          - { field: productId, control: select-api, apiUrl: api/main/StockTransfer/SearchProducts }
+          - [ { field: quantity, control: number }, { field: expectedDate, control: date } ]
+      - kind: form
+        title: "Kho"
+        nodes:
+          - [ { field: fromWarehouseId, control: select-api, apiUrl: api/main/StockTransfer/GetFormContext }, { field: toWarehouseId, control: select-api, apiUrl: api/main/StockTransfer/GetFormContext } ]
+          - { field: note, control: textarea, rows: 2 }
+
+  # ─── M3: Hộp xem phiếu (detail-dialog, dialog-lg, chỉ đọc, footer «Đóng») ───
+  # Đầu hộp «Phiếu chuyển kho [số] · [dd/MM/yyyy]»; ct-info table hai cột (Phiếu · Kho và người ghi; ô rỗng «—»); bảng chỉ xem «Hai dòng sổ kho của phiếu»: Loại · Kho · Số lượng · Thay đổi tồn. Nạp: skeleton; không còn: «Dữ liệu không tồn tại»; lỗi: «Thử lại».
+  - name: StockTransferDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một phiếu chuyển kho và hai dòng sổ kho của nó.", emphasis: [id, quantity] }
+    dialog: { size: lg, variant: primary }
+    dto: StockTransferDetailDTO
+    uses: [GetById, GetMovements]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: id }
+          - { field: date }
+          - { field: productName }
+          - { field: unitName }
+          - { field: quantity }
+          - { field: note }
+          - { field: fromWarehouseName }
+          - { field: toWarehouseName }
+          - { field: createdUser }
+          - { field: createdDate }
+
+relations: []
+
+supportActions: []

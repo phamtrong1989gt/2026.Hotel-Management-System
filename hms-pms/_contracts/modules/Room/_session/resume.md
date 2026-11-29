@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-23 (VIBE) · `fp` = `77b8c4329e399936`
+- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `4ec095cbf344ccae`
 - Đã sinh: spec 5 tệp + PRD · BE (22 endpoint, 6 tệp RoomService, 3 model chi-doc mới) · test 34 ca (Room.; đã vá sau review: DC-12 đủ 7 bảng, Tạo theo dải lỗi giữa chừng, cổng trả null, Kind ngoài enum) · FE màn `room` (27 tệp: M1 · M2 + 2 khối con · M3 · hộp hàng loạt · i18n vi/en) + 2 node test (48 ca)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))

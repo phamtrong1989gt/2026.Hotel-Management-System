@@ -87,7 +87,7 @@
       "pickPlaceholder": "Chọn ghi chú",
       "pickSearch": "Tìm theo mã hoặc tên ghi chú",
       "removeTitle": "Gỡ ghi chú '{{label}}' khỏi phòng?",
-      "removeMessage": "Ghi chú ở danh mục chung vẫn còn nguyên; chỉ gỡ liên kết với phòng này.",
+      "removeMessage": "Ghi chú trong danh mục Ghi chú nâng cao không bị đổi; chỉ gỡ liên kết với phòng này.",
       "removeOk": "Gỡ",
       "removeCancel": "Huỷ",
       "removed": "Đã gỡ ghi chú khỏi phòng"

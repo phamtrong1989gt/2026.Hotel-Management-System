@@ -1,12 +1,12 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 ## ENTITY TREE — AdvancedNote module                          (v3.0.0 pattern)
 ## ═══════════════════════════════════════════════════════════════════════════
-## AdvancedNote (root, IAggregateRoot)                — single-entity, KHÔNG con
-## (đọc) RoomAdvancedNote@Main — lookup, external, chỉ ĐẾM RoomAdvancedNote.AdvancedNoteId (R-01-05-11, DC-12)
+## AdvancedNote (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84, A-97)
+## (đọc) RoomAdvancedNote@Main — lookup, external, bảng nối KHÔNG HotelId, chỉ ĐẾM RoomAdvancedNote.AdvancedNoteId của nhãn thuộc khách sạn đang mở (R-01-05-11, DC-12)
 ##
 ## Atomic API scopes:
-##   Create        → INSERT AdvancedNote (+ nhật ký từng trường, A-67)
-##   Edit          → UPDATE AdvancedNote (+ nhật ký MỘT dòng mỗi trường đổi)
+##   Create        → INSERT AdvancedNote (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò (A-83)
+##   Edit          → UPDATE AdvancedNote (+ nhật ký MỘT dòng mỗi trường đổi); HotelId không đổi
 ##   Delete        → REJECT khi còn RoomAdvancedNote tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-01-05-9, R-01-05-11)
 ##   BatchDelete   → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), dòng khác vẫn xoá (R-01-05-22)
 ##   BatchActivate / BatchDeactivate → UPDATE Status + UpdatedDate/UpdatedUser từng dòng (R-01-05-21, R-01-05-23)
@@ -14,8 +14,8 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Module Spec — AdvancedNote (Ghi chú nâng cao)
-## Nguồn: PRD.md v1 · F-01-05-ghi-chu-nang-cao (R-01-05-1…23 trừ 19, 20; BR-M01-xxx) · _plan/prompts/04-AdvancedNote.md · MODULES.md §9.4 · prep-prompt.md (khối «DEV CHỐT 2026-11-22»)
-## Tạo bởi: analyst (generate-spec-from-sql)
+## Nguồn: PRD.md v2 · F-01-05-ghi-chu-nang-cao (R-01-05-1…23 trừ 19, 20; BR-M01-xxx; sửa theo A-97 2026-11-26) · _plan/prompts/04-AdvancedNote.md · MODULES.md §9.4 · prep-prompt.md (khối «DEV CHỐT 2026-11-22»)
+## Tạo bởi: analyst (generate-spec-from-sql); đồng bộ A-97 bằng /vibe 2026-11-26
 ##
 ## Tên module = tên entity gốc = tên thư mục spec = tên controller = `AdvancedNote` ⇒ KHÔNG khai `rootEntity` (R9: khai khi trùng name là thừa).
 
@@ -23,10 +23,10 @@ module:
   name: AdvancedNote                     # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền AdvancedNote/Index|Detail|Edit|Delete
   modulePrefix: App
   moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
-  dataContext: B                          # Operational — danh mục dùng chung, KHÔNG HotelId (BR-M01-015, A-10, R-01-05-17)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84; A-97, R-01-05-17)
   dbSchema: dbo
   dbTable: AdvancedNote
-  description: "Danh mục dùng chung ghi chú nâng cao gắn vào phòng (ví dụ «Phòng hướng biển», «Cần dọn kỹ»); mỗi nhãn có thể phân loại hiển thị cho khách hoặc chỉ nhân viên (Loại — cho trống = chưa phân loại, R-01-05-10); không có HotelId (R-01-05-17); giai đoạn 1 MOD-01 chỉ lưu và công bố Loại, không tự ẩn / hiện nhãn theo Loại. Xoá chặn khi còn RoomAdvancedNote tham chiếu (R-01-05-9, R-01-05-11); có thao tác hàng loạt (R-01-05-21…23); KHÔNG xuất / nhập Excel (dev chốt 2026-11-22)."
+  description: "Danh mục của MỘT khách sạn gồm các ghi chú nâng cao gắn vào phòng của khách sạn đó (ví dụ «Phòng hướng biển», «Cần dọn kỹ») (A-97); mỗi nhãn có thể phân loại hiển thị cho khách hoặc chỉ nhân viên (Loại — cho trống = chưa phân loại, R-01-05-10); mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-01-05-17); giai đoạn 1 MOD-01 chỉ lưu và công bố Loại, không tự ẩn / hiện nhãn theo Loại. Xoá chặn khi còn RoomAdvancedNote tham chiếu (R-01-05-9, R-01-05-11); có thao tác hàng loạt (R-01-05-21…23); KHÔNG xuất / nhập Excel (dev chốt 2026-11-22)."
 
 # ─── ROOT FEATURES ───────────────────────────────────────────────────────────
 # Demand-driven từ màn (PRD §12): list (+ menu hàng loạt, KHÔNG Xuất / Nhập Excel) + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count)
@@ -43,8 +43,8 @@ rootFeatures:
   - batchDeactivate
 
 # ─── RELATED TABLES (cross-module references) ────────────────────────────────
-# RoomAdvancedNote: bảng nối của MOD-02 (F08), CHỈ ĐỌC để đếm RoomAdvancedNote.AdvancedNoteId (R-01-05-11; cột int NOT NULL; khoá chính ghép (RoomId, AdvancedNoteId) — KHÔNG có Id, HotelId, cột kiểm toán — BR-M02-013;
-# có IX_RoomAdvancedNote_AdvancedNoteId). Model + repository CHƯA có ⇒ /developer TỰ TẠO từ _architecture/sql-table/RoomAdvancedNote.sql (rules.md B1–B2; PRD §3 "Bảng dùng chung"); KHÔNG controller / dịch vụ / DTO; không sửa DDL.
+# RoomAdvancedNote: bảng nối của MOD-02 (F08; module RoomAdvancedNote sở hữu luật gắn / gỡ), CHỈ ĐỌC để đếm RoomAdvancedNote.AdvancedNoteId (R-01-05-11; cột int NOT NULL; khoá chính ghép (RoomId, AdvancedNoteId) — KHÔNG có Id, HotelId, cột kiểm toán — BR-M02-013;
+# có IX_RoomAdvancedNote_AdvancedNoteId). Model + repository ĐÃ có (tạo ở lượt sinh module này, PRD §3 "Bảng dùng chung") — dùng nguyên; KHÔNG controller / dịch vụ / DTO ở module này; không sửa DDL.
 # ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
 relatedTables:
   - entity: RoomAdvancedNote
@@ -53,7 +53,8 @@ relatedTables:
     repo: IRoomAdvancedNoteRepository
 
 # ─── VALIDATION ──────────────────────────────────────────────────────────────
-# Duy nhất vĩnh viễn, không phân biệt hoa thường, kể cả bản ghi Ngừng sử dụng (R-01-05-3, R-01-05-4; BR-M01-002/004/005). Danh mục DÙNG CHUNG ⇒ duy nhất TOÀN HỆ THỐNG (không theo khách sạn).
+# Duy nhất vĩnh viễn TRONG MỘT khách sạn, không phân biệt hoa thường, kể cả bản ghi Ngừng sử dụng; hai khách sạn được dùng cùng Mã / Tên (R-01-05-3, R-01-05-4; BR-M01-002/004/005; A-97).
+# Kiểm trùng chạy trên repository có phạm vi nên tự giới hạn trong khách sạn đang mở; chỉ mục (HotelId, Code) / (HotelId, Name) ở model.yaml.
 validation:
   uniqueFields:
     - field: Code
@@ -63,24 +64,24 @@ validation:
 
 # ─── CATEGORY DATA ───────────────────────────────────────────────────────────
 # enums: EAdvancedNoteType → AdvancedNoteTypes (nuôi ô lọc cột Loại + ô chọn Loại ở hộp Thêm / Sửa + nhãn cột Loại ở lưới; giá trị TRỐNG «Chưa phân loại» KHÔNG thuộc enum — xem notes.unclassified, GAP G6).
-# sqlCache: ô chọn ghi chú nâng cao ở module khác (MOD-02 F08 — gắn nhãn cho phòng) nạp qua categoryData (04-AdvancedNote.md "Cần kiểm"; R-01-05-7).
+# sqlCache RỖNG — entity THEO KHÁCH SẠN KHÔNG được [CategorySql] / ICategoryCacheService (A-84 mục 4, A-97, R-01-05-17). Module dùng (Phòng) nạp ô chọn qua API có phạm vi: Room/SearchAdvancedNotes · RoomAdvancedNote/SearchNotes.
 categoryData:
   enums:
     - key: AdvancedNoteTypes
       enumType: EAdvancedNoteType
       idType: byte
-  sqlCache:
-    - key: AdvancedNotes
-      entity: AdvancedNote
-      dto: MinAdvancedNoteDTO
-      estimatedRows: 50
+  sqlCache: []
 
 # ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
 notes:
   root: |
     AdvancedNote là root DUY NHẤT (sở hữu). RoomAdvancedNote chỉ là bảng chi-doc để đếm tham chiếu (DC-12); danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, MODULES.md) —
     tạm: hàm đếm của dịch vụ biết đúng một tham chiếu RoomAdvancedNote.AdvancedNoteId [NEEDS CONFIRMATION: QP-5].
-    Danh mục DÙNG CHUNG: entity KHÔNG cài IHotelScoped, repository KHÔNG kế thừa HotelScopedRepository (R-01-05-17, A-10); được phép [CategorySql] / ICategoryCacheService (khác module theo khách sạn — conventions §3 mục 4).
+  hotelScope: |
+    H1 (A-83 / A-84, A-97): AdvancedNote cài IHotelScoped, repository kế thừa HotelScopedRepository<AdvancedNote, IAdvancedNoteRepository>; HotelId từ vai trò, client KHÔNG gửi (không có trong lệnh), bất biến (R-01-05-17).
+    Hàm THEO ID (GetById / Edit / Delete / CountReferences / CountReferencesBatch) gặp bản ghi khách sạn khác ⇒ 403; danh sách / đếm chỉ lọc; thao tác hàng loạt: dòng khách sạn khác không được nạp ⇒ lỗi dòng NOT_FOUND, không ghi.
+    Dịch vụ KHÔNG tiêm IPmsDbContext / UpdateWhereAsync / ExecuteUpdate; KHÔNG cache danh mục. Đơn vị chưa gán khách sạn ⇒ bị chặn. KHÔNG khai ICrossHotelReadRepository (không module dùng nào đọc chéo).
+    Module dùng (khoá ngoại RoomAdvancedNote.AdvancedNoteId) PHẢI kiểm cùng khách sạn trước khi lưu: ExistsInSameHotelAsync (R-01-05-18, R-02-08-7, R-02-05-38, A-84 mục 2).
   naming: |
     Tên module / controller / thư mục spec / entity = AdvancedNote. Controller AdvancedNoteController (route api/main/AdvancedNote);
     IAdvancedNoteService / AdvancedNoteService / IAdvancedNoteRepository / AdvancedNoteDTO / MinAdvancedNoteDTO / AdvancedNoteSearchPagedCommand / AdvancedNoteCountCommand /
@@ -94,17 +95,17 @@ notes:
     (a) ô chọn Loại ở M2 cho bỏ chọn, chữ gợi ý của ô trống = «Chưa phân loại» (gửi null); (b) ô NULL ở lưới hiện chữ «Chưa phân loại» (FE dựng tay, không có khoá trong screens.yaml);
     (c) ô lọc cột Loại: ngoài hai giá trị còn một lựa chọn «Chưa phân loại» — máy chủ dịch lựa chọn đó thành `Type IS NULL` (kết hợp OR với các giá trị còn lại), cùng một hàm dựng điều kiện cho SearchPaged / Count (R-01-05-12) [NEEDS CONFIRMATION: Q1].
   referenceCount: |
-    CountReferences/{id} trả [{ bảng, số lượng }] cho bảng có số đếm > 0 (RoomAdvancedNote) — FE cộng ra tổng N; đếm AdvancedNoteId trên TOÀN hệ thống (danh mục dùng chung; bảng nối KHÔNG có HotelId — DC-12) [AI-PROPOSED].
+    CountReferences/{id} trả [{ bảng, số lượng }] cho bảng có số đếm > 0 (RoomAdvancedNote) — FE cộng ra tổng N. Đếm TRONG khách sạn đang mở (R-01-05-8/9/11, A-97): kiểm ghi chú thuộc khách sạn trước (khác khách sạn ⇒ 403, không còn ⇒ rỗng), rồi đếm theo AdvancedNoteId (bảng nối KHÔNG có HotelId — DC-12; nhãn chỉ được gắn cho phòng CÙNG khách sạn).
     RoomAdvancedNote.AdvancedNoteId NOT NULL — mỗi hàng nối là một tham chiếu (một phòng gắn nhãn = một hàng). Delete tự đếm lại ở máy chủ và chặn khi > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-01-05-9).
     Edit KHÔNG đòi cờ xác nhận khi đổi Status true→false: bước cảnh báo M4 (R-01-05-8) là của giao diện [AI-PROPOSED; NEEDS CONFIRMATION: có ép xác nhận ở máy chủ không — mặc định KHÔNG].
     KHÔNG có luật xác nhận đổi tên: không có trường lệnh phụ, không commandOnly.
   referenceCountBatch: |
     CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count }] cho các dòng ĐANG Sử dụng có số đếm > 0 — nuôi hộp M6 (R-01-05-23); MỘT truy vấn gom cho cả lô [AI-PROPOSED:
-    prep-prompt nêu hành vi chứ không nêu hàm]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6. AdvancedNote KHÔNG có «con đang dùng chặn» ⇒ đường mặc định (như #3 / #5 / #6): mọi dòng trong danh sách tính vào tổng, không có ActiveCount / dòng «sẽ bị chặn».
+    prep-prompt nêu hành vi chứ không nêu hàm]. Nạp dòng đã chọn THEO ID trước khi đếm: Id khách sạn khác ⇒ 403, Id không còn bị bỏ qua (R-01-05-21/23). Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6. AdvancedNote KHÔNG có «con đang dùng chặn» ⇒ đường mặc định (như #3 / #5 / #6): mọi dòng trong danh sách tính vào tổng, không có ActiveCount / dòng «sẽ bị chặn».
   batch: |
     BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom đếm RoomAdvancedNote MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không còn ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá) — R-01-05-22.
     BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId — R-01-05-23.
-    Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). KHÔNG có đổi Loại hàng loạt (R-01-05-21). Sau lô: làm mới cache danh mục (R51 / R53.I).
+    Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). KHÔNG có đổi Loại hàng loạt (R-01-05-21). Chỉ bản ghi của khách sạn đang mở (R-01-05-21); không có cache danh mục để làm mới (A-97).
     Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô (dev chốt 2026-11-22, prep-prompt mục 3); nguồn (R-01-05-21) đòi từng dòng như thao tác đơn ⇒ DEVIATION D2 ở báo cáo bàn giao.
   noExcel: |
     KHÔNG xuất / nhập Excel (dev chốt 2026-11-22: «Đồng ý và ko có xuất nhập excel»): model.yaml root.listStandard.exclude: [export, import] (kèm reason); KHÔNG endpoint Export / ImportTemplate / Import; KHÔNG quyền Export; KHÔNG AdvancedNoteImportService;
@@ -112,14 +113,11 @@ notes:
   pagination: |
     Cỡ trang mặc định 50, tối đa 100 (R-01-05-18, BR-M01-040) — khai ở model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize,
     BE đọc `default` + `max` → NormalizePageSize. Mặc định sort Id giảm dần.
-  categoryData: |
-    MinAdvancedNoteDTO mang Id, Code, Name, Type, Status [AI-PROPOSED] — bộ nhớ đệm giữ MỌI bản ghi (kể cả Ngừng sử dụng) để dữ liệu lịch sử vẫn tra được tên (R-01-05-7); module dùng (MOD-02) tự ẩn bản ghi Status = false khỏi ô chọn GẮN MỚI (BR-M02-053).
-    Type đi kèm vì F-01-05 R-01-05-10: «MOD-01 chỉ lưu và công bố Type qua VW-10». Thứ tự Name tăng dần theo bảng so sánh tiếng Việt (R-01-05-18): khung chưa có transform cho sqlCache.
-    Mỗi Create/Edit/Delete/Batch* làm mới cache danh mục sau khi lưu (R51; lô: ECacheAction.Reload).
+
   vw10: |
-    VW-10 (danh sách chọn cho module khác, R-01-05-18): chỉ có categoryData là đường công bố trong khung; interface DI VW-10 (A-08)
-    ngoài 4 tệp spec [NEEDS CONFIRMATION: VW-10 là interface DI riêng hay chỉ categoryData].
+    VW-10 (danh sách chọn cho module khác, R-01-05-18): lời gọi mang khách sạn, chỉ trả bản ghi của khách sạn đó; hiện thực bằng API có phạm vi của module dùng (Room/SearchAdvancedNotes, RoomAdvancedNote/SearchNotes — chỉ nhãn đang Sử dụng, sắp theo Mã như F-02-08 hiện hành)
+    [AI-PROPOSED]; thứ tự «Name tăng dần theo bảng so sánh tiếng Việt» của VW-10 CHƯA áp ở hai ô chọn đó. Interface DI VW-10 (A-08) cho module khác ngoài 4 tệp spec [NEEDS CONFIRMATION: VW-10 là interface DI riêng khi module dùng tiếp theo sinh].
   seed: |
-    KHÔNG có dữ liệu khởi tạo (R-01-05-14, D88): KHÔNG seed, KHÔNG SeedLedger. Quản trị viên tự tạo ghi chú nâng cao (rỗng ⇒ «Chưa có ghi chú nâng cao» + nút «Thêm ghi chú nâng cao»).
+    KHÔNG có dữ liệu khởi tạo (R-01-05-14, D88): KHÔNG seed, KHÔNG SeedLedger; khách sạn mới có danh mục trống (A-97). Chuyển dữ liệu dùng chung đang có sang từng khách sạn: script chung của đợt A-97 (ngoài module này). Quản trị viên tự tạo ghi chú nâng cao (rỗng ⇒ «Chưa có ghi chú nâng cao» + nút «Thêm ghi chú nâng cao»).
   audit: |
     Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-01-05-16, A-67). CreatedUser = 0 chỉ cho dữ liệu nạp (A-59) — AdvancedNote không có nạp.

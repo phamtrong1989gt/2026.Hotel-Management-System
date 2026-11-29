@@ -8,3 +8,9 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] **XEM BẰNG MẮT (chưa ai mở trình duyệt):** màn danh sách + hộp M2 + hộp M3 / M4 / M6; mọi điều «CHƯA thấy bằng mắt» ở `logs`/báo cáo FE chốt ở đây · VIBE · FE
 - [ ] **Chờ dev chọn:** nhãn nút hộp M4 chưa thống nhất giữa các module (Zone / ServiceType «Xác nhận / Từ chối» ↔ Floor / RoomType «Ngừng sử dụng / Huỷ») — chọn MỘT rồi sửa các module lệch · SPEC · FE
 - [ ] **Sửa chữ spec:** câu báo trùng Mã / Tên là câu CỦA LÕI («{nhãn} 'X' đã tồn tại», khoá trường `Code` / `Name`) — sửa PRD / tệp chức năng cho khớp thay vì câu rút gọn · SPEC · spec
+- [ ] **A-97 — script SQL (CHƯA viết, ngoài lượt này):** thêm `dbo.AdvancedNote.HotelId` + đổi chỉ mục sang `(HotelId, Code)` / `(HotelId, Name)`; chép dữ liệu đang có cho MỌI khách sạn và trỏ lại `RoomAdvancedNote.AdvancedNoteId` theo `Code`. Trước khi chạy script: mã mới KHÔNG chạy được trên bảng cũ (thiếu cột `HotelId`; đếm tham chiếu khi Ngừng sử dụng khách sạn cũng cần cột này) · SQL
+- [ ] **A-97 — khách sạn mới tự có danh mục mặc định:** làm sau (A-97) · VIBE · BE
+- [ ] **VW-10 thứ tự Name tiếng Việt (R-01-05-18):** hai ô chọn ở Phòng (`Room/SearchAdvancedNotes`, `RoomAdvancedNote/SearchNotes`) đang sắp theo Mã — đổi cần dev chốt (F-02-08 / spec Room hiện nói theo Mã) · SPEC · BE
+- [ ] **Drift #1 (tệp F-01-05 còn Xuất / Nhập):** F-01-05 đã được sửa 2026-11-26 — điều phối kiểm phần còn lại (`_plan/prompts/04-AdvancedNote.md`, `MODULES.md`) rồi đóng bằng `module-session-tool drift-close` · SPEC
+- [ ] **Chờ chủ module Phòng:** khối «Ghi chú nâng cao» (lưới trong hộp Sửa phòng) không tự tải lại khi `account` / «Tải lại tất cả» (chỉ hai ô chọn nạp lại) · FIX · FE
+- [ ] **`MinAdvancedNoteDTO` không còn nơi dùng** sau khi bỏ categoryData — giữ hay xoá cùng cặp Mapster (quyết cùng khuôn sáu danh mục A-97) · SPEC · BE

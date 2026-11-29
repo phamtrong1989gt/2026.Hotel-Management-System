@@ -1,0 +1,19 @@
+<!-- M8 «Tham số giá giờ» (form-dialog, dialog-md): hai ô + ghi chú. Ô số giờ là Ô CHỮ có chủ đích (ô số của trình duyệt trả trống khi gõ chữ không đọc được ⇒ thành «không chuyển» lặng lẽ); nút «Lưu tham số» khoá khi chưa đổi / chưa hợp lệ / đang xử lý (R-04-02-31). Không nút Xoá. -->
+<g-dialog-header [data]="data" [title]="'ticket-price-for-hour.setting.title' | translate" icon="tune" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <div class="g-field">
+        <ct-field type="radio" [options]="controlOptions.hourTierMode" [dataSource]="tierModes" />
+        @if (tierModeError) {
+          <mat-error>{{ tierModeError }}</mat-error>
+        }
+      </div>
+      <div class="g-form-row">
+        <ct-field type="text" [options]="controlOptions.hourToDayAfterHours" prefixIcon="today" note="ticket-price-for-hour.setting.toDayNote" />
+      </div>
+      <p class="g-text--sm g-text--muted g-m-0">{{ 'ticket-price-for-hour.setting.effectNote' | translate }}</p>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [hideSaveNew]="true" [saveLabel]="'ticket-price-for-hour.setting.save' | translate" [closeAction]="close.bind(this)" />

@@ -16,6 +16,6 @@ public sealed class TestSoftDeleteRepository : HotelScopedRepository<TestSoftDel
     {
     }
 
-    /// <summary>Đóng vai repository của <c>Warehouse</c> — một trong HAI repository (cùng <c>TaxAndServiceCharge</c>) được bật đường ghi hẹp K77 (H1b).</summary>
+    /// <summary>Đóng vai repository của <c>Warehouse</c> — một repository được bật đường ghi hẹp khách sạn mới (H1b; repository thật được bật: <c>TaxAndServiceCharge</c>, <c>Warehouse</c>, <c>TimeSystem</c>).</summary>
     protected override bool AllowNewHotelWrites => true;
 }

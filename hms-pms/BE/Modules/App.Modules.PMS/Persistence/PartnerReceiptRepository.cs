@@ -33,4 +33,15 @@ public class PartnerReceiptRepository : HotelScopedRepository<PartnerReceipt, IP
         if (ids.Count == 0) return [];
         return await query.AsNoTracking().Where(x => ids.Contains(x.ServiceId)).CountByKeyAsync(x => x.ServiceId, ct);
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Xuất phát từ <c>ScopedQueryAsync</c> (đã lọc theo khách sạn của request).</remarks>
+    public async Task<Dictionary<int, int>> CountByPartnerAsync(IReadOnlyCollection<int> partnerIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(partnerIds);
+        var ids = partnerIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);
+        if (ids.Count == 0) return [];
+        return await query.AsNoTracking().Where(x => ids.Contains(x.PartnerId)).CountByKeyAsync(x => x.PartnerId, ct);
+    }
 }

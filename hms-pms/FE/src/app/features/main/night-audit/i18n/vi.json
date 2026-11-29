@@ -1,0 +1,23 @@
+{
+  "night-audit": {
+    "title": "Ngày hệ thống",
+    "modal-detail": "Ngày hệ thống",
+    "cardTitle": "Ngày hệ thống của khách sạn",
+    "cardHint": "Ngày kinh doanh mà khách sạn đang làm việc và mức lệch với ngày đồng hồ.",
+    "open": "Xem ngày hệ thống",
+    "reload": "Tải lại",
+    "close": "Đóng",
+    "hotelName": "Khách sạn",
+    "businessDate": "Ngày hệ thống",
+    "clockDate": "Ngày đồng hồ (UTC+7)",
+    "lagDays": "Chênh lệch",
+    "lagEqual": "Bằng ngày đồng hồ",
+    "lagBehind": "Trễ {{n}} ngày",
+    "lagAhead": "Vượt ngày đồng hồ {{n}} ngày",
+    "warnBehind": "Ngày hệ thống trễ {{n}} ngày so với ngày đồng hồ. Đóng ngày sẽ báo cảnh báo cần lý do (NA-37).",
+    "warnAhead": "Ngày hệ thống đang vượt ngày đồng hồ {{n}} ngày.",
+    "noDate": "Khách sạn chưa có ngày hệ thống",
+    "loadError": "Không tải được ngày hệ thống",
+    "loadErrorHint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+  }
+}

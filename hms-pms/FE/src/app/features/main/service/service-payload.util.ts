@@ -187,6 +187,17 @@ export interface TypeDependentState {
 }
 
 /**
+ * Ô Thuế suất / Phí máy KHÔNG được ghi đè khi áp loại dịch vụ: ô đang giữ chuỗi bị từ chối (`moneyInput` — mô hình null nhưng ô KHÔNG trống; ghi đè là xoá chữ người dùng gõ và câu lỗi).
+ * Thanh toán ⇒ rỗng (hai ô ẩn, phải dọn để form không lỗi vô hình). Tham số: `nature` bản chất của loại; `errors` lỗi hiện có của hai ô. Trả về: tên các ô giữ nguyên.
+ */
+export function rejectedRateFields(
+  nature: unknown, errors: { taxRate: Record<string, unknown> | null | undefined; serviceCharge: Record<string, unknown> | null | undefined },
+): ('taxRate' | 'serviceCharge')[] {
+  if (natureOf(nature) === SERVICE_NATURE.Payment) return [];
+  return (['taxRate', 'serviceCharge'] as const).filter((name) => !!errors[name]?.['moneyInput']);
+}
+
+/**
  * Người dùng CHỌN / ĐỔI loại dịch vụ (hộp Thêm): tính trạng thái mới của các ô phụ thuộc theo Bản chất; KHÔNG sửa đầu vào.
  * Revenue: Thuế suất / Phí điền sẵn mặc định khách sạn (R-02-10-12) CHỈ khi ô TRỐNG hoặc đang là giá trị do máy điền (giá trị người dùng đã gõ GIỮ NGUYÊN); IsNET điền sẵn true khi chưa có giá trị; «Vào tiền mặt» / mã tham chiếu về chưa chọn.
  * Payment: Thuế suất / Phí do máy điền thì xoá, người dùng gõ thì giữ (ẩn khỏi lệnh); «Vào tiền mặt» về CHƯA CHỌN (R-02-10-24, không điền sẵn); mã tham chiếu: loại Ghi công nợ ⇒ true ngay (R-02-10-29), loại khác ⇒ chưa có.
@@ -421,6 +432,16 @@ export function rateBulkSummary(rows: readonly { nature?: number | null; taxRate
     if (current !== null) olds.add(current);
   }
   return { total: rows.length, applicable, unchanged, skippedPayment, oldValues: [...olds].sort((a, b) => a - b) };
+}
+
+// ─── BỘ LỌC LƯỚI THEO KHÁCH SẠN ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Đổi VAI TRÒ (`account`) ⇒ khách sạn đang mở đổi (A-83): bỏ ô lọc «Loại dịch vụ» (`params.serviceTypeId` — loại dịch vụ là danh mục của khách sạn cũ; sửa tại chỗ). Ngữ cảnh khác ⇒ giữ nguyên.
+ * Tham số: `change` thay đổi ngữ cảnh; `params` tham số lọc của lưới. Trả về: không. (Ô lọc Đơn vị do `applyUnitListContext` bỏ.)
+ */
+export function dropServiceTypeFilter(change: { kind: string }, params: Record<string, unknown>): void {
+  if (change.kind === 'account') delete params['serviceTypeId'];
 }
 
 // ─── NHÃN TRÊN DÒNG LƯỚI ─────────────────────────────────────────────────────────────────────────────────────

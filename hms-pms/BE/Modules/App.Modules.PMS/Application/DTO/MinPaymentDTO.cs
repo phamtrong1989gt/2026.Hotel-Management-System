@@ -1,8 +1,8 @@
 namespace App.Modules.PMS.Application.DTO;
 
 /// <summary>
-/// DTO rút gọn của hình thức thanh toán cho gói <c>categoryData.Payments</c> (<c>[CategorySql(DtoTypeName = "MinPaymentDTO")]</c>) — ô chọn hình thức thanh toán ở module khác (Reservation của MOD-06; R-01-07-7, R-01-07-12, VW-10).
-/// Gói giữ MỌI bản ghi, kể cả Ngừng sử dụng, để dữ liệu lịch sử vẫn tra được tên; bên dùng tự ẩn <see cref="Status"/> = false khỏi ô chọn TẠO MỚI.
+/// DTO rút gọn của hình thức thanh toán cho Ô CHỌN ở module khác (Reservation của MOD-06; R-01-07-7, R-01-07-12, R-01-07-17, VW-10) — nạp qua API CÓ PHẠM VI khách sạn do module dùng mở (MOD-06 chưa sinh), KHÔNG qua <c>categoryData</c> (A-84 mục 4, A-97).
+/// Danh sách trả MỌI bản ghi của khách sạn, kể cả Ngừng sử dụng, để dữ liệu lịch sử vẫn tra được tên; bên dùng tự ẩn <see cref="Status"/> = false khỏi ô chọn TẠO MỚI.
 /// Không mang cột kiểm toán — màn quản trị dùng <see cref="PaymentDTO"/>.
 /// </summary>
 public class MinPaymentDTO

@@ -1,0 +1,16 @@
+{
+  "SheetName": "Danh sách phòng-đơn",
+  "FileName": "DanhSachPhongDon",
+  "Columns": [
+    { "PropertyName": "Id", "Header": "Mã phòng-đơn" },
+    { "PropertyName": "RoomTypeName", "Header": "Loại phòng" },
+    { "PropertyName": "RoomCode", "Header": "Phòng" },
+    { "PropertyName": "RentalType", "Header": "Hình thức thuê" },
+    { "PropertyName": "CheckInTime", "Header": "Giờ nhận", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "CheckOutTime", "Header": "Giờ trả", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "Status", "Header": "Trạng thái" },
+    { "PropertyName": "GuestCount", "Header": "Số khách" },
+    { "PropertyName": "RepresentativeGuestName", "Header": "Khách đại diện" },
+    { "PropertyName": "FolioBalance", "Header": "Số dư Folio" }
+  ]
+}

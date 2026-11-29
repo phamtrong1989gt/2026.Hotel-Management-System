@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-21 (FIX) · `fp` = `b6c771a024968d73`
+- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `b79ba889754fc609`
 - Đã sinh (2026-11-21): spec 6 tệp (PRD v1 + 4 yaml + prep-prompt) · BE 17 tệp (+6 điểm nối chung) · FE 8 tệp (+ route) · script SSO `sso-063` · test 1 lớp (bảng quyền R67) trong 115 test xanh; `review` (BE) 0 chặn, `fe-review` PASS-WITH-WARN 0 chặn; test hành vi chưa sinh (D-32); FE chưa ai xem trong trình duyệt
+- 2026-11-27 `/vibe` A-97: THEO KHÁCH SẠN (spec PRD v2 + BE + FE + test) đã làm, CHƯA ghi history (điều phối ghi sau review độc lập) ⇒ `module-session-check` S5 đỏ là đúng cho tới lúc đó
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Dev: chạy tay `scripts/sql/2026-11-21_sso-063_payment-method.sql` (`@ConfirmDb`, `@DryRun` 1 → 0), tạo bảng `dbo.Payment` + nạp 3 dòng khởi tạo + `SeedLedger`, tự build FE và xem M1–M4 / M6 / Xuất / Nhập bằng mắt (8 quyết định lặp lại đã chốt theo mặc định, xem `decisions.md`) — xem `backlog.md`.
+- Điều phối: review độc lập lượt A-97 rồi ghi dòng history; script chuyển dữ liệu chung của đợt A-97 (kể cả sửa script seed 2026-11-22) — `backlog.md`.
+- Dev: chạy tay `scripts/sql/2026-11-21_sso-063_payment-method.sql` (`@ConfirmDb`, `@DryRun` 1 → 0), tạo bảng `dbo.Payment` bản theo khách sạn (không dữ liệu khởi tạo), tự build FE và xem M1–M4 / M6 / Xuất / Nhập bằng mắt (8 quyết định lặp lại đã chốt theo mặc định, xem `decisions.md`) — xem `backlog.md`.
 
 ## Không đụng
 

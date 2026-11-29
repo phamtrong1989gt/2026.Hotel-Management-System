@@ -49,6 +49,6 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm và sửa các ghi chú nâng cao đang có (ví dụ «Phòng hướng biển», «Cần dọn kỹ»). Danh mục này dùng chung; mỗi ghi chú có thể gán Loại: Khách thấy được, Chỉ nhân viên thấy, hoặc để trống là Chưa phân loại.\nTìm theo mã, tên, loại hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một ghi chú đang được phòng gắn vào cần xác nhận trước khi lưu.\nChỉ xóa được ghi chú chưa có phòng nào gắn; nếu còn, hãy chuyển ghi chú sang Ngừng sử dụng."
+    "helpBody": "Xem, tìm, thêm và sửa các ghi chú nâng cao của khách sạn đang mở (ví dụ «Phòng hướng biển», «Cần dọn kỹ»). Mỗi khách sạn có danh mục riêng, phòng chỉ gắn được ghi chú của khách sạn đó; mỗi ghi chú có thể gán Loại: Khách thấy được, Chỉ nhân viên thấy, hoặc để trống là Chưa phân loại.\nTìm theo mã, tên, loại hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một ghi chú đang được phòng gắn vào cần xác nhận trước khi lưu.\nChỉ xóa được ghi chú chưa có phòng nào gắn; nếu còn, hãy chuyển ghi chú sang Ngừng sử dụng."
   }
 }

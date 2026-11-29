@@ -1,0 +1,73 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Reservation module                           (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## Reservation (root, IAggregateRoot, IHotelScoped — CHUYỂN từ mô hình chỉ đọc sang có phạm vi ở module này, gate OutstandingReadOnlyModels)
+##  ├─ ReservationRoom          (IHotelScoped)  phòng-đơn, N dòng mỗi đơn
+##  │    ├─ ReservationRoomPrice    (IHotelScoped)  giá từng đêm (thuê ngày)
+##  │    └─ ReservationRoomCustomer (IHotelScoped)  khách trong phòng; AUD2 (không cột sửa)
+##  └─ RoomMoveHistory          (IHotelScoped)  CHỈ model + repository ở đợt 1 — đổi phòng làm đợt 2 (F-06-06)
+## ════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Reservation (Đơn đặt phòng)
+## Nguồn: _architecture/sql-table/{Reservation,ReservationRoom,ReservationRoomPrice,ReservationRoomCustomer,RoomMoveHistory}.sql · PRD.md · F-06-01/02/03/05/09.
+## 5 entity ĐÃ CÓ ở mã (module #1 / #10 / #11 / #20 tạo để đếm tham chiếu) — dùng nguyên, KHÔNG sinh lại, KHÔNG đổi cột. Chỉ thêm hàm repository.
+## Không có cột Nights (Q-63 điểm 1, số đêm tính ra). Không có thao tác xoá (BR-M06-005).
+
+root:
+  entity: Reservation
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                 # R-06-02-2 (A-83)
+    - { name: BookingReference, type: string, maxLength: 20, serverComputed: true }        # R-06-02-14: BK-<năm>-<5 chữ số>, UX_Reservation_BookingReference
+    - { name: Status, type: EReservationRoomStatus, serverComputed: true }                  # R-06-01-4: hàm của phòng-đơn; đợt 1 chỉ Booked (tạo) và Checkin (check-in)
+    - { name: PartnerId, type: int, required: true }                                        # R-06-02-2 cùng khách sạn
+    - { name: PartnerGroupId, type: int, required: true }                                   # R-06-02-5
+    - { name: PaymentId, type: "int?" }                                                     # R-06-02-22 nhãn tham khảo
+    - { name: BookingStatusId, type: "int?" }                                               # R-06-02-22 nhãn nguồn đặt phòng
+    - { name: OrdererCustomerId, type: "int?" }                                             # R-06-02-21
+    - { name: OrdererFullName, type: string, maxLength: 100, required: true }
+    - { name: OrdererPhone, type: "string?", maxLength: 20 }
+    - { name: OrdererEmail, type: "string?", maxLength: 100 }
+    - { name: IsVisitors, type: bool }
+    - { name: BookingName, type: "string?", maxLength: 100 }
+    - { name: ColorVisitors, type: "string?", maxLength: 20 }
+    - { name: OnlineCode, type: "string?", maxLength: 100 }                                 # R-06-02-28, UX_Reservation_HotelId_OnlineCode (lọc)
+    - { name: RentalType, type: ERentalType, required: true }
+    - { name: AutoMoveToMain, type: bool }
+    - { name: IsHold, type: bool }                                                          # R-06-02-24: chỉ bật lúc tạo
+    - { name: HoldUntil, type: "DateTime?" }
+    - { name: IsBreakfast, type: bool }
+    - { name: Note, type: "string?", maxLength: 2000 }
+    - { name: CreatedDate, type: DateTime, audit: true }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true }                                 # Check-in KHÔNG điền (R-06-05-30)
+    - { name: UpdatedUser, type: "int?", audit: true }
+  indexes:
+    - { name: UX_Reservation_BookingReference, pattern: uniqueIndex, columns: [BookingReference] }
+    - { name: UX_Reservation_HotelId_OnlineCode, pattern: uniqueIndex, columns: [HotelId, OnlineCode], filtered: true }
+  listStandard:
+    exclude: [import]
+    reason: "Nhập Excel / hàng loạt: không (đợt 4, DEV CHỐT 5). Xuất Excel danh sách phòng-đơn của đơn CÓ (R-06-01-19; SRS không cấm) — quyền Export."
+    pageSize: { default: 50, max: 100, allowed: [20, 50, 100] }
+  batchActions: { enabled: false, reason: "Thao tác hàng loạt trên phòng-đơn là F-06-11 (đợt 4)." }
+  search:
+    defaultSort: [{ field: Id, direction: desc, order: 1 }]                                 # R-06-01-3
+    sortableFields: [Id, CreatedDate, UpdatedDate, BookingReference]
+  backend: { modulePrefix: App, moduleName: Main, dbTable: Reservation, dbSchema: dbo }
+
+children:
+  - entity: ReservationRoom
+    implements: IAggregateRoot, IHotelScoped
+    note: "28 cột có sẵn. Đợt 1 ghi: tạo (Booked, RoomId trống), gán RoomId, Check-in (Status 3, ActualCheckInTime, StatusDateSystem, PrevStatusDateSystem, StatusChangedAt, UpdatedDate/User). UX_ReservationRoom_RoomId_Checkin là chốt cuối INV-15 (R-06-05-21)."
+  - entity: ReservationRoomPrice
+    implements: IAggregateRoot, IHotelScoped
+    note: "10 cột có sẵn. Đợt 1: INSERT mỗi đêm khi tạo (thuê ngày), UPDATE RoomId (gán), INSERT đêm thiếu + Status 3 (Check-in). Không DELETE."
+  - entity: ReservationRoomCustomer
+    implements: IAggregateRoot, IHotelScoped
+    note: "9 cột có sẵn, AUD2 (CreatedDate/CreatedUser). Gán = INSERT; sửa giờ / gỡ / tick = UPDATE; KHÔNG DELETE (R-06-09-29). Mọi lần sửa ghi adm.Log."
+  - entity: RoomMoveHistory
+    implements: IAggregateRoot, IHotelScoped
+    note: "12 cột có sẵn — đợt 1 KHÔNG ghi (F-06-06 đợt 2)."
+
+# KHÔNG tạo: BatchOperation · BatchOperationItem · FolioSetting (đợt 3–4, #31). Bảng đếm BookingReference: chưa có ở sql-table (GAP — xem decisions).

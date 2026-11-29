@@ -6,7 +6,7 @@ module_no: 2
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
 ma: chua-sinh
-sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F05_phong.md, doc/modules/MOD-02_cau-hinh-khach-san/01_quy-tac-chung.md, A-10, A-55, A-59, A-60, A-61, A-63, A-65, DC-08, DC-12, DC-13, DC-14]
+sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F05_phong.md, doc/modules/MOD-02_cau-hinh-khach-san/01_quy-tac-chung.md, A-10, A-55, A-59, A-60, A-61, A-63, A-65, A-97, DC-08, DC-12, DC-13, DC-14]
 tables:
   - sql-table/Room.sql | doc-ghi
   - sql-table/Zone.sql | chi-doc
@@ -41,7 +41,7 @@ Là danh mục cấu hình, nằm ở bảng "chức năng không đổi trạng
 ## Tiền điều kiện
 - Người dùng đã đăng nhập qua SSO và có vai trò Quản trị viên (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12).
 - Khách sạn đang mở đã có `Id` (A-10) và có ít nhất một khu vực loại `Hotel` đang Sử dụng (F-02-02); thiếu thì không mở được hộp thêm, tạo theo dải, nhập từ file. Để Lưu được phòng: khu vực đã chọn có tầng đang Sử dụng (F-02-03) và khách sạn có loại phòng đang Sử dụng (F-02-04).
-- Gán ghi chú hàng loạt cần có ít nhất một ghi chú nâng cao đang Sử dụng ở MOD-01 (F-01-05).
+- Gán ghi chú hàng loạt cần có ít nhất một ghi chú nâng cao đang Sử dụng của khách sạn đang mở ở MOD-01 (F-01-05; danh mục riêng theo khách sạn, A-97).
 - Thao tác hàng loạt cần đọc được ngày hệ thống của khách sạn (MOD-11; bảng `TimeSystem` đã có ở `sql-table/`, A-68).
 
 ## Luồng chính
@@ -129,7 +129,7 @@ Là danh mục cấu hình, nằm ở bảng "chức năng không đổi trạng
 | R-02-05-35 | Thử lại chỉ chạy các phòng Lỗi, trong cùng `BatchOperation`: kết quả mới thay kết quả Lỗi và trạng thái cuối được tính lại; dòng nhận `ERR-BUSY` là Lỗi Thử lại được và KHÔNG dừng lô (chỉ `ERR-DAY` dừng lô). | BR-M02-103, BR-M02-161, SM-09 |
 | R-02-05-36 | Xem trước của ba thao tác có cổng (đổi loại phòng, khoá phòng, ngừng sử dụng) chạy GATE-08 MỘT lần cho cả tập đã chọn kể cả khi chia nhiều lô, nhận danh sách gộp: phòng đang Checkin là Chặn kèm thông điệp của bên đăng ký (với khoá phòng chỉ khi khoá bắt đầu trước ngày trả của phòng-đơn đó; bắt đầu từ ngày trả trở đi là Cảnh báo nêu ngày khách trả); phòng-đơn Booked giữ phòng là Cảnh báo gộp theo đơn nêu mã đặt phòng và ngày, kèm lời nhắc xếp lại phòng ở module đặt phòng; phòng khác là Hợp lệ. | BR-M02-104, GATE-08 |
 | R-02-05-37 | Người dùng xác nhận MỘT lần cho cả lần chạy; dòng Chặn KHÔNG chạy nhưng vẫn được ghi vào lô (`BatchOperationItem`) với kết quả Lỗi kèm mã vướng của GATE-08, nên lô kết thúc ở Hoàn tất có lỗi và Thử lại chạy lại dòng đó sau khi hết vướng. Khi chạy, mỗi phòng chạy lại GATE-08 trong giao dịch của nó; kiểm tra không trả được là một vướng mức chặn. | BR-M02-104, BR-M02-041 |
-| R-02-05-38 | Gán ghi chú nâng cao hàng loạt: người dùng chọn một ghi chú đang Sử dụng của MOD-01; mỗi phòng chưa có ghi chú đó được thêm một dòng `RoomAdvancedNote` (Đã xử lý), phòng đã có thì Bỏ qua với lý do "Đã gắn ghi chú này" (câu của BR-M02-105, cho thao tác hàng loạt; gắn lẻ ở F-02-08 thì bị từ chối "Phòng đã có ghi chú này", câu của BR-M02-053, R-02-08-2: SRS dùng hai câu cho hai kết quả khác nhau). Thao tác KHÔNG đi qua GATE-08 và KHÔNG xoá ghi chú đã gắn. | BR-M02-105, BR-M02-053 [AI đề xuất: nêu rõ hai câu của SRS, soát chéo Q-73] |
+| R-02-05-38 | Gán ghi chú nâng cao hàng loạt: người dùng chọn một ghi chú đang Sử dụng của khách sạn đang mở (MOD-01); máy chủ kiểm ghi chú cùng `HotelId` với các phòng, khác khách sạn thì từ chối cả thao tác, không ghi; mỗi phòng chưa có ghi chú đó được thêm một dòng `RoomAdvancedNote` (Đã xử lý), phòng đã có thì Bỏ qua với lý do "Đã gắn ghi chú này" (câu của BR-M02-105, cho thao tác hàng loạt; gắn lẻ ở F-02-08 thì bị từ chối "Phòng đã có ghi chú này", câu của BR-M02-053, R-02-08-2: SRS dùng hai câu cho hai kết quả khác nhau). Thao tác KHÔNG đi qua GATE-08 và KHÔNG xoá ghi chú đã gắn. | BR-M02-105, BR-M02-053, A-97, A-84 [AI đề xuất: nêu rõ hai câu của SRS, soát chéo Q-73; ghi chú khác khách sạn thì chặn cả thao tác thay vì Bỏ qua từng dòng, vì ghi chú là tham số chung của lô] |
 | R-02-05-39 | Đổi loại phòng hàng loạt: loại phòng mới phải đang Sử dụng và cùng khách sạn; mỗi phòng Đã xử lý đổi `RoomTypeId` và phát EV-31 `DOI_LOAI_PHONG` mang `BatchId` của lô. Ngừng sử dụng hàng loạt: không có tham số; mỗi phòng Đã xử lý tắt `Status` và phát EV-31 `NGUNG_SU_DUNG` mang `BatchId`. | BR-M02-103, BR-M02-134 |
 | R-02-05-40 | Khoá phòng hàng loạt nhập loại khoá, lý do, ngày bắt đầu, ngày cuối khoá dự kiến theo đúng quy tắc và thông điệp lỗi của F-02-06; mỗi phòng một `RoomBlock` kèm một EV-21 loại đặt, và mỗi `RoomBlock` của lô ghi nhật ký quy trình `CreateRoomBlock` (K78) cùng giao dịch của phòng đó, như khoá lẻ ở F-02-06 (R-02-06-29; khoá hàng loạt là thao tác con của K78, A-18). Mã hành động `M02-F05-BULK_BLOCK` thuộc chức năng Phòng của Quản trị viên; công ty muốn Quản lý khách sạn khoá hàng loạt thì cấp mã cho vai trò đó (luồng phẳng D12). | BR-M02-103, BR-M02-104, BR-M02-039, A-18 [AI đề xuất: nêu rõ nhật ký quy trình `CreateRoomBlock` cho khoá hàng loạt, soát chéo Q-73] |
 | R-02-05-41 | Mỗi lần lô sang trạng thái cuối (Hoàn tất, Hoàn tất có lỗi, Dừng do `ERR-DAY`), kể cả sau Thử lại, phát một EV-26 mới (`EventId` mới) mang loại thao tác và số dòng theo kết quả, không mang mã đơn; EV-26 phát sau cùng, sau mọi EV-31 và EV-21 của các dòng. Phát qua outbox của lõi [chờ A-55]. | BR-M02-103, BR-M02-135, EV-26, A-55 |
@@ -186,7 +186,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `RoomBlock` | SELECT COUNT | `RoomId` — đếm tham chiếu khi xoá hoặc đổi `Code` (DC-12) |
 | `RoomConnection` | DELETE | các cặp có `RoomId` hoặc `ConnectedRoomId` là phòng bị xoá |
 | `RoomAdvancedNote` | SELECT / INSERT / DELETE | `RoomId`, `AdvancedNoteId` — kiểm "đã gắn" khi gán hàng loạt, thêm dòng gắn; xoá các dòng của phòng bị xoá |
-| `AdvancedNote` | SELECT | `Id`, `Code`, `Name`, `Type`, `Status` — ô chọn ghi chú (chỉ đang Sử dụng) |
+| `AdvancedNote` | SELECT | `Id`, `HotelId`, `Code`, `Name`, `Type`, `Status` — ô chọn ghi chú (chỉ đang Sử dụng, của khách sạn đang mở) và kiểm cùng khách sạn trước khi ghi |
 | `Hotel` | SELECT | `MaxRoomsPerReservation` (CF-10), `BatchChunkSize` (CF-11), `GateRunTimeoutSeconds` (CF-31) |
 | `TimeSystem` (MOD-11) | SELECT | `Date` — ngày hệ thống (VW-01, DC-01) cho `ExpectedDate` và kiểm ngày của lô (R-02-05-32, R-02-05-34) |
 | `BatchOperation` | INSERT / UPDATE | `HotelId`, `OperationType`, `Status`, `RequestId`, `ExpectedDate`, `AcknowledgedWarnings`, `CreatedDate`, `CreatedUser`, `UpdatedDate`, `UpdatedUser` — tạo lúc xác nhận, cập nhật trạng thái khi chạy, Thử lại, Dừng do `ERR-DAY` |

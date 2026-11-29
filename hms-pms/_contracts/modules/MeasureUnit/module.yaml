@@ -1,19 +1,19 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 ## ENTITY TREE — MeasureUnit module                           (v3.0.0 pattern)
 ## ═══════════════════════════════════════════════════════════════════════════
-## Unit (root, IAggregateRoot)                      — single-entity, KHÔNG con
-## (đọc) Service@Main  — lookup, external, chỉ ĐẾM Service.UnitId (R-01-03-10, DC-12)
-## (đọc) Product@Main  — lookup, external, chỉ ĐẾM Product.UnitId (R-01-03-10, DC-12)
+## Unit (root, IAggregateRoot, IHotelScoped)         — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84, A-97)
+## (đọc) Service@Main  — lookup, external, IHotelScoped, chỉ ĐẾM Service.UnitId (R-01-03-10, DC-12)
+## (đọc) Product@Main  — lookup, external, IHotelScoped, chỉ ĐẾM Product.UnitId (R-01-03-10, DC-12)
 ##
 ## Atomic API scopes:
-##   Create  → INSERT Unit (+ nhật ký từng trường, A-67)
-##   Edit    → UPDATE Unit (+ nhật ký MỘT dòng mỗi trường đổi); đổi Name khi còn tham chiếu ⇒ cần ConfirmUnitRename = true, ngược lại TỪ CHỐI không ghi (R-01-03-12)
-##   Delete  → REJECT khi còn Service / Product tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-01-03-9, R-01-03-10)
+##   Create  → INSERT Unit (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò (A-83)
+##   Edit    → UPDATE Unit (+ nhật ký MỘT dòng mỗi trường đổi); HotelId không đổi; đổi Name khi còn tham chiếu ⇒ cần ConfirmUnitRename = true, ngược lại TỪ CHỐI không ghi (R-01-03-12)
+##   Delete  → REJECT khi còn Service / Product của khách sạn tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-01-03-9, R-01-03-10)
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Module Spec — MeasureUnit (Đơn vị tính)
-## Nguồn: PRD.md v1 · F-01-03-don-vi-tinh (R-01-03-1…19, BR-M01-xxx) · _plan/prompts/02-MeasureUnit.md · MODULES.md D-02
-## Tạo bởi: analyst (generate-spec-from-sql)
+## Nguồn: PRD.md v2 · F-01-03-don-vi-tinh (R-01-03-1…19, BR-M01-xxx; sửa theo A-97 2026-11-26) · _plan/prompts/02-MeasureUnit.md · MODULES.md D-02
+## Tạo bởi: analyst (generate-spec-from-sql); đồng bộ A-97 bằng /vibe 2026-11-26
 ##
 ## ⚠️ MODULE NAME ≠ ROOT ENTITY (conventions.yaml → domain.modulePattern.overrideTriggers): D-02 / S9 đặt tên module = controller = thư mục spec
 ##    = `MeasureUnit`, còn bảng + entity gốc giữ tên SRS `Unit` ⇒ khai CẢ HAI (rootEntity khác name). Dịch vụ / DTO / lệnh theo entity: IUnitService, UnitDTO, CreateUnitCommand…
@@ -23,10 +23,10 @@ module:
   rootEntity: Unit                       # D-02: khác name ⇒ khai tường minh (R9 chỉ cảnh báo khi TRÙNG name)
   modulePrefix: App
   moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
-  dataContext: B                          # Operational — danh mục dùng chung, KHÔNG HotelId (BR-M01-015, A-10)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84; A-97)
   dbSchema: dbo
   dbTable: Unit
-  description: "Danh mục dùng chung đơn vị đo (Cái, Chai, Lon, Đêm, Giờ, Phần…) gán cho dịch vụ và sản phẩm; không có HotelId (R-01-03-17). Xoá chặn khi còn Service / Product tham chiếu (R-01-03-9, R-01-03-10); đổi tên khi còn tham chiếu phải được xác nhận, máy chủ ép bằng ConfirmUnitRename (R-01-03-11, R-01-03-12)."
+  description: "Danh mục của MỘT khách sạn các đơn vị đo (Cái, Chai, Lon, Đêm, Giờ, Phần…) gán cho dịch vụ và sản phẩm của khách sạn đó (A-97); mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-01-03-17). Xoá chặn khi còn Service / Product tham chiếu (R-01-03-9, R-01-03-10); đổi tên khi còn tham chiếu phải được xác nhận, máy chủ ép bằng ConfirmUnitRename (R-01-03-11, R-01-03-12)."
 
 # ─── ROOT FEATURES ───────────────────────────────────────────────────────────
 # Demand-driven từ màn (PRD §12): list + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count) + đếm tham chiếu (CountReferences).
@@ -39,8 +39,8 @@ rootFeatures:
   - delete
 
 # ─── RELATED TABLES (cross-module references) ────────────────────────────────
-# Product, Service: bảng của MOD-02, CHỈ ĐỌC để đếm Product.UnitId / Service.UnitId (R-01-03-10). Model + repository CHƯA có ⇒ /developer TỰ TẠO từ
-# _architecture/sql-table/{Product,Service}.sql (rules.md B1–B2; PRD §3 "Bảng dùng chung"); KHÔNG controller / dịch vụ / DTO; không sửa DDL.
+# Product, Service: bảng của MOD-02 (module #16 / #15 sở hữu, entity IHotelScoped), CHỈ ĐỌC để đếm Product.UnitId / Service.UnitId trong khách sạn đang mở (R-01-03-9, R-01-03-10) —
+# dùng nguyên model + repository có phạm vi; KHÔNG controller / dịch vụ / DTO ở module này; không sửa DDL.
 # ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
 relatedTables:
   - entity: Product
@@ -53,7 +53,8 @@ relatedTables:
     repo: IServiceRepository
 
 # ─── VALIDATION ──────────────────────────────────────────────────────────────
-# Duy nhất vĩnh viễn, không phân biệt hoa thường, kể cả bản ghi Ngừng sử dụng (R-01-03-3, R-01-03-4; BR-M01-002/004/005)
+# Duy nhất vĩnh viễn TRONG MỘT khách sạn, không phân biệt hoa thường, kể cả bản ghi Ngừng sử dụng; hai khách sạn được dùng cùng Mã / Tên (R-01-03-3, R-01-03-4; BR-M01-002/004/005; A-97).
+# Kiểm trùng chạy trên repository có phạm vi nên tự giới hạn trong khách sạn đang mở; chỉ mục (HotelId, Code) / (HotelId, Name) ở model.yaml.
 validation:
   uniqueFields:
     - field: Code
@@ -62,25 +63,25 @@ validation:
       label: "Tên đơn vị tính"
 
 # ─── CATEGORY DATA ───────────────────────────────────────────────────────────
-# Ô chọn đơn vị tính ở module khác (Service / Product của MOD-02) nạp qua categoryData (02-MeasureUnit.md "Cần kiểm"; R-01-03-7).
+# sqlCache RỖNG — entity THEO KHÁCH SẠN KHÔNG được [CategorySql] / ICategoryCacheService (A-84 mục 4, A-97). Module Sản phẩm / Dịch vụ nạp ô chọn qua API có phạm vi (Product/SearchUnits, Service/SearchUnits).
 categoryData:
   enums: []
-  sqlCache:
-    - key: Units
-      entity: Unit
-      dto: MinUnitDTO
-      estimatedRows: 30
+  sqlCache: []
 
 # ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
 notes:
   root: |
     Unit là root DUY NHẤT (sở hữu). Service và Product chỉ là bảng chi-doc để đếm tham chiếu (DC-12); danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, MODULES.md) —
     tạm: hàm đếm của dịch vụ biết đúng hai tham chiếu Service.UnitId + Product.UnitId [NEEDS CONFIRMATION: QP-5].
+  hotelScope: |
+    H1 (A-83 / A-84, A-97): Unit cài IHotelScoped, repository kế thừa HotelScopedRepository<Unit, IUnitRepository> (không khai đọc chéo — R-01-03-17); HotelId từ vai trò, client KHÔNG gửi (không có trong lệnh), bất biến.
+    Hàm THEO ID (GetById / Edit / Delete / CountReferences) gặp bản ghi khách sạn khác ⇒ 403; truy vấn danh sách / đếm chỉ lọc. Dịch vụ KHÔNG tiêm IPmsDbContext / UpdateWhereAsync / ExecuteUpdate.
+    Module dùng danh mục (Product, Service) PHẢI kiểm cùng khách sạn trước khi lưu ở MỌI đường ghi mang UnitId, kể cả giữ nguyên và nhập Excel: ExistsInSameHotelAsync (R-01-03-18, R-02-10-8, R-02-11-5; A-84 mục 2).
   naming: |
     Tên module / controller / thư mục spec = MeasureUnit (D-02, S9); tên entity / bảng = Unit. Controller MeasureUnitController (route api/main/MeasureUnit);
     IUnitService / UnitService / IUnitRepository / UnitDTO / MinUnitDTO / UnitSearchPagedCommand / UnitCountCommand / CreateUnitCommand / EditUnitCommand / UnitReferenceCountDTO.
   referenceCount: |
-    CountReferences/{id} trả [{ bảng, số lượng }] cho các bảng có số đếm > 0 (Service, Product) — FE cộng ra tổng N; đếm UnitId trên TOÀN hệ thống (danh mục dùng chung — KHÔNG lọc HotelId; BR-M01-015) [AI-PROPOSED].
+    CountReferences/{id} trả [{ bảng, số lượng }] cho các bảng có số đếm > 0 (Service, Product) — FE cộng ra tổng N; đếm UnitId TRONG khách sạn đang mở (repository có phạm vi — R-01-03-8/9/11, A-97); đơn vị của khách sạn khác ⇒ 403.
     Service.UnitId cho phép NULL (dịch vụ Nature 1) — hàng NULL không tính. Delete tự đếm lại ở máy chủ và chặn khi > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-01-03-9).
   renameGuard: |
     Edit nhận ConfirmUnitRename (bit, ĐẦU VÀO lệnh, mặc định false, KHÔNG lưu ở Unit — model.yaml commandOnly; api.yaml commands.EditUnitCommand). Khi Name (đã bỏ khoảng trắng đầu/cuối) khác Name đang lưu
@@ -90,15 +91,12 @@ notes:
   pagination: |
     Cỡ trang mặc định 50, tối đa 100 (R-01-03-18, BR-M01-040) — khai ở model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize,
     BE đọc `default` + `max` → NormalizePageSize. Mặc định sort Id giảm dần.
-  categoryData: |
-    MinUnitDTO mang Id, Code, Name, Status [AI-PROPOSED] — bộ nhớ đệm giữ MỌI bản ghi (kể cả Ngừng sử dụng) để dữ liệu lịch sử vẫn tra được tên (R-01-03-7);
-    module dùng tự ẩn bản ghi Status = false khỏi ô chọn TẠO MỚI. Thứ tự Name tăng dần theo bảng so sánh tiếng Việt (R-01-03-18): khung chưa có transform cho sqlCache.
-    Mỗi Create/Edit/Delete làm mới cache danh mục sau khi lưu (R51).
   vw10: |
-    VW-10 (danh sách chọn cho module khác, R-01-03-18): chỉ có categoryData là đường công bố trong khung; interface DI VW-10 (A-08)
-    ngoài 4 tệp spec [NEEDS CONFIRMATION: VW-10 là interface DI riêng hay chỉ categoryData].
+    VW-10 (danh sách chọn cho module khác, R-01-03-18): lời gọi mang khách sạn, chỉ trả bản ghi của khách sạn đó, sắp Name tăng dần theo bảng so sánh tiếng Việt;
+    hiện thực: API có phạm vi của module dùng (Product/SearchUnits, Service/SearchUnits trả MinUnitDTO: Id, Code, Name, Status — kể cả Ngừng sử dụng, bên dùng tự ẩn khỏi ô chọn mới, R-01-03-7) [AI-PROPOSED];
+    interface DI VW-10 (A-08) cho module Đơn / báo cáo ngoài 4 tệp spec [NEEDS CONFIRMATION: VW-10 là interface DI riêng khi MOD-06 / MOD-15 sinh].
   seed: |
-    Sáu dòng khởi tạo CAI / CHAI / LON / DEM / GIO / PHAN nạp bằng script cài đặt cùng giao dịch với SeedLedger (R-01-03-14, R-01-03-19; BR-M01-034/035/049; A-58, A-60) —
-    KHÔNG có endpoint seed trong module; là bản ghi thường (sửa / ngừng / xoá được).
+    KHÔNG có dữ liệu khởi tạo lúc cài đặt và KHÔNG ghi SeedLedger (R-01-03-14, R-01-03-19; A-97): khách sạn mới có danh mục trống; "khách sạn mới tự tạo danh mục mặc định" CAI / CHAI / LON / DEM / GIO / PHAN — LÀM SAU.
+    KHÔNG có endpoint seed trong module. Chuyển dữ liệu đang có sang từng khách sạn (trỏ lại UnitId theo Code): script chung của đợt A-97 (ngoài lượt này).
   audit: |
-    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-01-03-16, A-67). CreatedUser = 0 cho dữ liệu nạp (A-59). ConfirmUnitRename không phải trường dữ liệu ⇒ không có dòng nhật ký.
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-01-03-16, A-67). ConfirmUnitRename không phải trường dữ liệu ⇒ không có dòng nhật ký.

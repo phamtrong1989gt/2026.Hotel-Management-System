@@ -1,6 +1,7 @@
 using App.Api.PMS.Persistence;
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
 using App.Tests.PMS.HotelScope;
@@ -10,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using PTCore.Application;
@@ -21,20 +23,25 @@ using PTCore.Modules.Identity.Application;
 using PTCore.Modules.Platform.Application;
 using PTCore.Persistence.Base;
 using PTCore.Tests.TestHelpers;
-using AdvancedNoteEntity = App.Modules.PMS.Domain.AdvancedNote;
 
 namespace App.Tests.PMS.Modules.AdvancedNote;
 
 /// <summary>
-/// Giàn thử cho <c>AdvancedNoteService</c> (module #4 — danh mục DÙNG CHUNG không theo khách sạn, KHÔNG Excel): SQLite in-memory (MỘT kết nối giữ mở) + <c>OperationalContext</c> THẬT của host (qua <see cref="ProbeOperationalContext"/>, schema dựng bằng <c>EnsureCreated</c>
-/// từ chính cấu hình EF của module) + hai repository THẬT (<c>AdvancedNoteRepository</c>, <c>RoomAdvancedNoteRepository</c>) + <c>TransactionExecutor</c> / <c>LogService</c> / <c>BatchActionExecutor</c> / <c>ResponseService</c> THẬT.
-/// Chỉ giả cache danh mục (<see cref="Cache"/> — để kiểm dịch vụ có vá cache theo R51) và ánh xạ người dùng. Mỗi «request» (<see cref="Request"/>) dựng context MỚI trên cùng kết nối, nên trạng thái theo dõi của request này không lẫn sang request khác.
+/// Giàn thử cho <c>AdvancedNoteService</c> (module #4 — danh mục THEO KHÁCH SẠN, A-97; KHÔNG Excel): SQLite in-memory (MỘT kết nối giữ mở) + <c>OperationalContext</c> THẬT của host (bộ lọc phạm vi khách sạn; qua <see cref="ProbeOperationalContext"/>, schema dựng bằng <c>EnsureCreated</c>
+/// từ chính cấu hình EF của module) + hai repository THẬT (<c>AdvancedNoteRepository</c>, <c>RoomAdvancedNoteRepository</c>) + <c>HotelContext</c> / <c>TransactionExecutor</c> / <c>LogService</c> / <c>BatchActionExecutor</c> / <c>ResponseService</c> THẬT. Đơn vị <see cref="Dept1"/> → khách sạn 1, <see cref="Dept2"/> → khách sạn 2.
+/// Chỉ giả ánh xạ người dùng. Mỗi «request» (<see cref="Request"/>) dựng context MỚI trên cùng kết nối, nên trạng thái theo dõi của request này không lẫn sang request khác.
 /// Hàng nối <c>RoomAdvancedNote</c> nạp bằng SQL thô (module Phòng chưa có dịch vụ ghi bảng này).
 /// </summary>
 public sealed class AdvancedNoteServiceRig : IDisposable
 {
     /// <summary>Người dùng đang đăng nhập của dịch vụ.</summary>
     public const int ActorId = 7;
+
+    /// <summary>Đơn vị ánh xạ tới khách sạn 1 (vai trò mặc định của giàn thử).</summary>
+    public const int Dept1 = 11;
+
+    /// <summary>Đơn vị ánh xạ tới khách sạn 2.</summary>
+    public const int Dept2 = 22;
 
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
     private readonly List<IDisposable> _owned = [];
@@ -52,19 +59,21 @@ public sealed class AdvancedNoteServiceRig : IDisposable
     /// <summary>Kết nối SQLite giữ mở (đóng là mất dữ liệu).</summary>
     public SqliteConnection Connection { get; }
 
-    /// <summary>Cache danh mục giả — dịch vụ phải gọi <c>ExecuteAsync(Create / Edit / Delete / Reload)</c> sau mỗi thay đổi (R51).</summary>
-    public Mock<ICategoryCacheService<AdvancedNoteEntity>> Cache { get; } = new();
-
     /// <summary>
-    /// Hàm làm gì: dựng MỘT request — context mới + dịch vụ ghi chú nâng cao trên repository THẬT. Trả về: bộ ba request. Tác dụng phụ: mở context trên kết nối chung (rig tự dispose).
+    /// Hàm làm gì: dựng MỘT request của vai trò thuộc đơn vị <paramref name="departmentId"/> — context mới + dịch vụ ghi chú nâng cao trên repository THẬT. Trả về: bộ request. Tác dụng phụ: mở context trên kết nối chung (rig tự dispose).
     /// </summary>
+    /// <param name="departmentId">Đơn vị của vai trò đang dùng (chưa ánh xạ ⇒ ngữ cảnh khách sạn rỗng).</param>
     /// <returns>Request giả.</returns>
-    public AdvancedNoteRequest Request()
+    public AdvancedNoteRequest Request(int departmentId = Dept1)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
         _owned.Add(db);
+        var resolver = new FakeHotelResolver(new Dictionary<int, int> { [Dept1] = 1, [Dept2] = 2 });
+        var hotel = new HotelContext(new FakeCurrentUserService(departmentId), new FakeAuthorizedUserResolver(), resolver, NullLogger<HotelContext>.Instance);
+        hotel.PrefetchAsync().GetAwaiter().GetResult();
+        db.Ambient = hotel;
 
-        var user = new FakeCurrentUserService(0) { UserId = ActorId };
+        var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
         var transaction = new TransactionExecutor(db);
@@ -75,9 +84,9 @@ public sealed class AdvancedNoteServiceRig : IDisposable
             new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
         var service = new AdvancedNoteService(
-            serviceLog, new AdvancedNoteRepository(db, _cache), new RoomAdvancedNoteRepository(db, _cache), logService,
-            response, user, mapper, transaction, batch, Cache.Object, new NoOpUserMappingService());
-        return new AdvancedNoteRequest(db, service, serviceLog);
+            serviceLog, new AdvancedNoteRepository(db, _cache, hotel), new RoomAdvancedNoteRepository(db, _cache), logService,
+            response, user, mapper, transaction, batch, new NoOpUserMappingService());
+        return new AdvancedNoteRequest(db, hotel, service, serviceLog);
     }
 
     /// <summary>Lệnh Thêm hợp lệ (Loại trống, Sử dụng) — mã / tên suy từ <paramref name="code"/>.</summary>
@@ -102,10 +111,11 @@ public sealed class AdvancedNoteServiceRig : IDisposable
     /// <param name="code">Mã.</param>
     /// <param name="name">Tên (null ⇒ suy từ mã).</param>
     /// <param name="type">Loại.</param>
+    /// <param name="departmentId">Đơn vị của vai trò tạo (quyết định khách sạn).</param>
     /// <returns>Id ghi chú vừa tạo.</returns>
-    public async Task<int> CreateNoteAsync(string code, string? name = null, EAdvancedNoteType? type = null)
+    public async Task<int> CreateNoteAsync(string code, string? name = null, EAdvancedNoteType? type = null, int departmentId = Dept1)
     {
-        var request = Request();
+        var request = Request(departmentId);
         var response = await request.Service.Create(NewNote(code, name, type));
         if (!response.Status) throw new InvalidOperationException("Create thất bại: " + response.Message + " " + request.Errors);
         return response.Data!.Id;
@@ -115,14 +125,15 @@ public sealed class AdvancedNoteServiceRig : IDisposable
     /// <param name="code">Mã.</param>
     /// <param name="type">Loại (null = trống).</param>
     /// <param name="active">Đang Sử dụng.</param>
+    /// <param name="hotelId">Khách sạn sở hữu.</param>
     /// <returns>Id dòng vừa nạp.</returns>
-    public int SeedNote(string code, EAdvancedNoteType? type = null, bool active = true)
+    public int SeedNote(string code, EAdvancedNoteType? type = null, bool active = true, int hotelId = 1)
     {
-        Execute($"INSERT INTO \"AdvancedNote\" (Code, Name, Type, Status, CreatedDate, CreatedUser) VALUES ('{code}', 'Ghi chu {code}', {(type is { } t ? ((int)t).ToString() : "NULL")}, {(active ? 1 : 0)}, '2026-01-01 00:00:00', 0)");
-        return (int)Count($"SELECT Id FROM \"AdvancedNote\" WHERE Code = '{code}'");
+        Execute($"INSERT INTO \"AdvancedNote\" (HotelId, Code, Name, Type, Status, CreatedDate, CreatedUser) VALUES ({hotelId}, '{code}', 'Ghi chu {code}', {(type is { } t ? ((int)t).ToString() : "NULL")}, {(active ? 1 : 0)}, '2026-01-01 00:00:00', 0)");
+        return (int)Count($"SELECT Id FROM \"AdvancedNote\" WHERE HotelId = {hotelId} AND Code = '{code}'");
     }
 
-    /// <summary>Nạp THẲNG một hàng nối ghi chú — phòng (SQL thô) — đóng vai module Phòng chưa có.</summary>
+    /// <summary>Nạp THẲNG một hàng nối ghi chú — phòng (SQL thô) — đóng vai đường ghi của module Phòng.</summary>
     /// <param name="roomId">Phòng.</param>
     /// <param name="advancedNoteId">Ghi chú nâng cao.</param>
     public void SeedRoomLink(int roomId, int advancedNoteId)
@@ -174,11 +185,12 @@ public sealed class AdvancedNoteServiceRig : IDisposable
     }
 }
 
-/// <summary>Một request giả: context + dịch vụ ghi chú nâng cao + nhật ký kỹ thuật của dịch vụ.</summary>
+/// <summary>Một request giả: context + ngữ cảnh khách sạn + dịch vụ ghi chú nâng cao + nhật ký kỹ thuật của dịch vụ.</summary>
 /// <param name="Db">DbContext (OperationalContext thật) của request.</param>
+/// <param name="Hotel">Ngữ cảnh khách sạn của request (đọc <c>Violation</c>).</param>
 /// <param name="Service">Dịch vụ ghi chú nâng cao cần thử.</param>
 /// <param name="ServiceLog">Nhật ký kỹ thuật của dịch vụ.</param>
-public sealed record AdvancedNoteRequest(ProbeOperationalContext Db, AdvancedNoteService Service, ListLogger<AdvancedNoteService> ServiceLog)
+public sealed record AdvancedNoteRequest(ProbeOperationalContext Db, HotelContext Hotel, AdvancedNoteService Service, ListLogger<AdvancedNoteService> ServiceLog)
 {
     /// <summary>Lỗi kỹ thuật đã ghi (đưa vào thông điệp assertion để biết nguyên nhân khi dịch vụ đổi ngoại lệ thành thông báo chung).</summary>
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));

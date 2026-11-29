@@ -150,3 +150,4 @@ Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tabl
 - PC-9 (chờ pháp chế): hồ sơ khai báo đã khai báo khi hoàn tác Check-in thì MOD-07 giữ nguyên và ghi chú "Cần huỷ khai báo" (việc của MOD-07, không thuộc chức năng này).
 - Mã hành động nhật ký `UndoCheckIn` ở `EProcessLogAction` giá trị 9 (K10) đã có ở `enums.md`.
 - Đã sửa theo soát chéo: R-06-10-5 ghi rõ phòng-đơn về `Checkin` qua K11 (hoàn tác Check-out, F-06-14) thì `StatusChangedAt` là giờ hoàn tác và hạn CF-48 tính từ đó (OQ-M06-079); mã lỗi chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
+- **ĐỢT 3 (A-104): sau #31 Folio; không hiện thực ở đợt 1 của #28.**

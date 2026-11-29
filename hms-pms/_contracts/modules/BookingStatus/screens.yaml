@@ -1,6 +1,7 @@
 # SCREEN SPEC — BookingStatus (Nguồn đặt phòng) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: PRD.md §12 (đã [dev duyệt 2026-11-21] — mục Giao diện F-01-04, M1–M2 + M5–M6) · prep-prompt.md "── MÀN HÌNH ──".
 # Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# A-97 (2026-11-26): danh mục THEO KHÁCH SẠN — máy chủ lọc theo vai trò; màn không đổi bố cục, không ô chọn khách sạn; đổi ngữ cảnh tài khoản thì xoá dòng / số đếm đang hiện rồi tải lại, đổi khách sạn thì xoá cả bộ lọc cũ [AI-PROPOSED].
 # 2 màn top-level (screens) + 3 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B18; KHÔNG business logic).
 # Hộp Nhập Excel (M5) và hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (GImportDialog · bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi nút / mục menu của M1 qua `uses`.
 
@@ -8,7 +9,7 @@ module: BookingStatus
 
 screenCount: 2
 
-uxBrief: "Danh mục dùng chung rất ít dòng (bốn nguồn khởi tạo), quản trị viên thỉnh thoảng thêm, sửa, nhập từ Excel hoặc đổi trạng thái nhiều dòng một lúc. Ngừng sử dụng hoặc xoá một nguồn luôn kiểm tra trước xem đơn đặt phòng có đang dùng không."
+uxBrief: "Danh mục nguồn đặt phòng của khách sạn đang mở (mỗi khách sạn một danh mục, không ô chọn khách sạn), rất ít dòng, quản trị viên thỉnh thoảng thêm, sửa, nhập từ Excel hoặc đổi trạng thái nhiều dòng một lúc. Ngừng sử dụng hoặc xoá một nguồn luôn kiểm tra trước xem đơn đặt phòng có đang dùng không."
 
 feDomain:
   parent: features

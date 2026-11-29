@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-21 (FIX) · `fp` = `8bd92ab804ac708d`
-- Đã sinh: spec (PRD v1 + module / model / api / screens.yaml) + BE (`App.Modules.PMS`: GuestClass đủ lớp + Customer chỉ model / repo) + script SSO `sso-058` + FE (`features/main/guest-class`, 2026-11-21); test chưa sinh; `/review` (BE) và `/fe-review` chưa chạy; coder chưa dựng / xem FE bằng mắt
+- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `1b9177245028d0f9`
+- Đã sinh: spec (PRD v2 + module / model / api / screens.yaml) + BE (`App.Modules.PMS`: GuestClass đủ lớp, theo khách sạn) + script SSO `sso-058` + FE (`features/main/guest-class`); test: quyền + phạm vi khách sạn; coder chưa dựng / xem FE bằng mắt
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 8 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
+- A-97 (2026-11-26, `/vibe`): ĐÃ chuyển sang THEO KHÁCH SẠN (spec + BE + FE + test; Customer đổi phần dùng hạng khách). `dotnet test -c Release` toàn dự án: chỉ đỏ `HotelReferenceTablesTests` (thiếu `AdvancedNote`, `BookingStatus`, `ComplaintCategory`, `Payment`, `Unit` — lượt sau). Đã review (0 chặn; F3–F6, F10, F12, F13 đã sửa; F7–F9, F11 ở backlog); dòng `row` do điều phối ghi.
 
 ## Việc kế tiếp
 
-- Chạy `/review` (BE) cho lượt sinh; dev chạy tay `scripts/sql/2026-11-21_sso-058_guest-class.sql` (đặt `@ConfirmDb`, `@DryRun` 1 → 0) và tạo bảng `dbo.GuestClass` + `dbo.Customer`; chốt 7 điểm nghiệp vụ ở `decisions.md` (#5…#8, #17, #20, #25); chạy `/fe-review Module: GuestClass`, tự dựng FE và xem bằng mắt hộp M2 / M3 / M4 + hàng chip + cỡ trang 50 (agent không dựng được); rồi viết test + gate kiến trúc cho PMS (D-32 / S11). Backlog chi tiết: [backlog.md](backlog.md).
+- Dev chạy script chuyển dữ liệu chung (chưa viết; điều kiện F7, F8) trước khi dùng trên CSDL cũ; dev chốt 5 điểm ở `decisions.md`; sửa `Edit*Command` bool mặc định (backlog); tự dựng FE và xem bằng mắt M1–M4 + ô Hạng khách ở module Khách hàng. Backlog chi tiết: [backlog.md](backlog.md).
 
 ## Không đụng
 

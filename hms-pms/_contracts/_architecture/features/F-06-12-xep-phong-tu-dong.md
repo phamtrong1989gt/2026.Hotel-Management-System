@@ -177,3 +177,4 @@ Chức năng không đụng tới bảng nào của ca (MOD-10), hoá đơn (MOD
 - `BatchOperation` tạo lúc người dùng xác nhận Áp dụng hay đã có từ lúc xem gợi ý (SM-09, `EBatchStatus` 0): đang theo cách thứ nhất [AI đề xuất]; không có bước "Xem trước" riêng của lô cho chức năng này vì gợi ý là xem trước; GĐ 6 chốt (cùng câu hỏi ở F-06-11).
 - Tên quyền `Reservation/SuggestRooms` và việc Thử lại cùng phòng cho dòng `ERR-ROOM` là [AI đề xuất]; SRS không nêu Thử lại riêng cho lô xếp phòng, theo khung lô.
 - Khi sửa tay dòng ghép cặp thông nhau sang phòng không thông nhau, nhãn "thông nhau" của dòng đối tác trong cặp có giữ hay không: SRS chưa nói; đang tính nhãn lại theo phòng đang chọn từng dòng (R-06-12-11) [AI đề xuất].
+- **ĐỢT 4 (A-104): không hiện thực ở đợt 1 của #28.**

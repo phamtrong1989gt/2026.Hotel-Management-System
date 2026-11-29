@@ -241,6 +241,19 @@
                   "with": "src/environments/environment.linked.ts"
                 }
               ]
+            },
+            "gateway": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": false,
+              "subresourceIntegrity": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.gateway.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -269,6 +282,16 @@
               "port": 4900,
               "headers": {
                 "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https://localhost:5701; connect-src 'self' https://localhost:5701 wss://localhost:5701 https://www.google.com/recaptcha/; worker-src 'self' blob:; frame-src 'self' https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+              }
+            },
+            "gateway": {
+              "buildTarget": "pms:build:gateway",
+              "ssl": true,
+              "sslCert": "../../../0.Core/src/.local/certs/localhost.pem",
+              "sslKey": "../../../0.Core/src/.local/certs/localhost.key",
+              "port": 4900,
+              "headers": {
+                "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https://pms.dev.localhost:5201; connect-src 'self' https://pms.dev.localhost:5201 wss://pms.dev.localhost:5201 https://www.google.com/recaptcha/; worker-src 'self' blob:; frame-src 'self' https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
               }
             },
             "agent": {

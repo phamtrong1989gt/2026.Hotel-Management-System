@@ -6,7 +6,7 @@ controller: Partner
 route: api/main/Partner
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh
 phu_thuoc: [18]
 features: [F-03-02]
 tables:

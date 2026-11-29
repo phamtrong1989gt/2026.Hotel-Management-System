@@ -8,7 +8,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Hợp đồng dịch vụ ghi chú nâng cao gắn phòng (<see cref="RoomAdvancedNote"/>; module <c>RoomAdvancedNote</c>, MOD-02 · F-02-08; Quản lý khách sạn) — xem theo phòng · ô chọn nhãn · gắn · gỡ. KHÔNG sửa (R-02-08-8). Gắn nhiều phòng một lần là việc của
-/// <c>RoomController.BatchAssignNote</c> (R-02-08-10). Bảng nối KHÔNG có <c>Id</c> / <c>HotelId</c>; phạm vi khách sạn thừa hưởng từ <c>Room</c> (R-02-08-7); nhãn là danh mục DÙNG CHUNG (chỉ đọc).
+/// <c>RoomController.BatchAssignNote</c> (R-02-08-10). Bảng nối KHÔNG có <c>Id</c> / <c>HotelId</c>; phạm vi khách sạn thừa hưởng từ <c>Room</c> (R-02-08-7); nhãn là danh mục THEO KHÁCH SẠN, phải cùng khách sạn với phòng — A-97 (chỉ đọc).
 /// </summary>
 public interface IRoomAdvancedNoteService : IService<RoomAdvancedNote>
 {

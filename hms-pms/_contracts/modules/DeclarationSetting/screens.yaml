@@ -1,0 +1,42 @@
+# SCREEN SPEC — DeclarationSetting — format SLS 3.3.0 (cây `nodes`)
+# NGUỒN: prep-prompt.md DEV CHỐT 1–4 + F-07-05 mục Giao diện M1 ([dev duyệt 2026-11-21], sửa theo A-100) · PRD.md §12.
+# Gate R66: _bmad/tests/screens-check.ps1. MỘT màn trang. UI/UX phức tạp HOÃN (ui-debt.md): control có sẵn, không CSS riêng.
+
+module: DeclarationSetting
+
+screenCount: 1
+
+uxBrief: "Trang cấu hình của một khách sạn: bảy tham số khai báo lưu trú lưu bằng một nút, và ba số khách theo loại chỉ để kiểm cách nhận biết khách trong nước. Chỉnh hiếm, thường đổi một giá trị rồi Lưu."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Trang «Hạn khai báo và thời hạn lưu» ─────────────────────────────
+  # Đầu trang: Tải lại · Lịch sử (nút lõi) · Trợ giúp. Dải g-note «Giá trị mặc định theo thông lệ, chờ pháp chế xác nhận» + pill «Đang dùng mặc định» khi IsDefault.
+  # Thẻ 1 (MỘT form, MỘT nút Lưu — UI-07-05-2): ba nhóm có tiêu đề «Hạn khai báo» (3 ô) · «Giữ file và hồ sơ» (2 ô) · «Giấy tờ và định dạng» (2 ô); mỗi ô ghi chú dưới ô kèm giá trị mặc định (UI-07-05-3).
+  #   Ba nhóm + ô giờ `ct-time` (HH:mm) FE dựng TAY: SLS không có nhóm con trong một block form một command và chưa có `control: time` (`control: text` bên dưới là nhãn gần nhất).
+  #   Nút Đặt lại (hiện khi form đã sửa) · Lưu (khoá khi không hợp lệ / đang xử lý / chưa đổi; chưa có hàng thì bật ngay — UI-07-05-8). Không có quyền Edit ⇒ ô khoá, ẩn hai nút (R-07-05-22).
+  #   Rời trang khi còn sửa dở: hỏi bỏ thay đổi. Đang lưu / đang nạp lại ⇒ form khoá (`inert`) để chữ gõ không bị bản nạp về đổ đè.
+  # Thẻ 2 (chỉ đọc): ba ô số g-stat-tile (luôn vẽ đủ, điền khi tải xong, lỗi có «Thử lại») + dòng quốc tịch nội tệ (R-07-05-16 / 17).
+  - name: DeclarationSettingPage
+    type: settings-page
+    ui: { goal: "Xem và đổi bảy tham số khai báo lưu trú của khách sạn đang mở; xem số khách theo loại.", emphasis: [domesticCutoffTime, domesticNextDayDeadlineTime, foreignDeadlineHours] }
+    uses: [GetSetting, Edit, GetGuestKindCounts]
+    nodes:
+      - kind: form
+        title: "Hạn khai báo và thời hạn lưu"
+        command: EditDeclarationSettingCommand
+        nodes:
+          - [ { field: domesticCutoffTime, control: text }, { field: domesticNextDayDeadlineTime, control: text }, { field: foreignDeadlineHours, control: number } ]
+          - [ { field: exportFileRetentionHours, control: number }, { field: recordRetentionYears, control: number } ]
+          - [ { field: noIdAgeThreshold, control: number }, { field: formatCode, control: select, key: formatOptions } ]   # key = mảng tự tính từ DTO FormatOptions (không phải categoryData)
+      - kind: detail
+        title: "Số khách theo loại"
+        nodes:
+          - [ { field: vietnamCount }, { field: foreignCount }, { field: unknownCount } ]
+          - { field: domesticNationalityName }

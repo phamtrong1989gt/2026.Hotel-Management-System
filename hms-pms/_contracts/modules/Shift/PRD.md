@@ -1,0 +1,58 @@
+---
+module: Shift
+version: 1
+trang_thai: gen-dot-1
+nguon: F-10-01…06 · prep-prompt.md (A-104) · _plan/prompts/26-Shift.md
+---
+
+# PRD — Shift (Ca làm việc) — MOD-10 · F-10-01…06 (đợt 1; F-10-07 hoãn)
+
+> Quy tắc chuẩn nằm ở `_architecture/features/F-10-0n-*.md` (mã `R-10-0n-*`); tệp này CHỈ trỏ và chốt phạm vi đợt 1, không chép nguyên văn quy tắc.
+
+## 0. Executive Summary
+Thu ngân (hoặc lễ tân — luồng phẳng) mở ca với tiền mặt đầu ca để mọi giao dịch tiền mặt của người đó được gắn vào ca và đối soát lúc đóng ca. Đóng ca theo hai bước ĐẾM MÙ (nhập số đếm → Xem chênh lệch → Đóng); chênh lệch lớn hơn ngưỡng CF-05 cần người thứ hai duyệt hoặc từ chối; quản lý đóng cưỡng bức ca quên đóng; mọi người xem danh sách ca và in báo cáo bàn giao; quản lý đặt sáu tham số kiểm soát ca. Một người dùng chỉ có TỐI ĐA một ca chưa đóng mỗi khách sạn.
+
+## 1. Mục đích và phạm vi đợt 1 (A-104)
+| Mã | Chức năng | Key / quyền | Đợt 1 |
+|---|---|---|---|
+| F-10-01 | Mở ca · Sửa tiền đầu ca | K26 `Shift/Open` | CÓ (M1, M2, M3) |
+| F-10-02 | Đóng ca · Xem chênh lệch · Rút yêu cầu | K27 `Shift/Close`, K28 `Shift/WithdrawClose` | CÓ (M4–M7) |
+| F-10-03 | Duyệt chênh lệch ca | K29 `Shift/Approve`, K30 `Shift/Reject` | CÓ (M8–M11) |
+| F-10-04 | Đóng cưỡng bức | K31 `Shift/ForceClose` | CÓ (M12, M13) |
+| F-10-05 | Danh sách ca và báo cáo bàn giao | đọc / in — `Index`, `Detail` | CÓ (M14, M15) |
+| F-10-06 | Ngưỡng chênh lệch và tham số kiểm soát | `Shift/Edit` (R67) | CÓ (M16, M17) |
+| F-10-07 | Kiểm tra ca cho cổng chặn và mốc đóng ngày | — | HOÃN (cần #24 đợt 2 + hộp sự kiện lõi A-55): KHÔNG hiện thực, kể cả EV-10 / EV-11, R-10-07-*, M18 |
+
+DEV CHỐT (A-104): (1) đợt 1 = F-10-01…06; (2) số tiền mặt đọc qua `ITransactionCashReader` (đọc bảng Transaction; bằng 0 tới khi #31); (3) khoản chi tiền mặt (#27) chưa có — kiểm «còn khoản chi chờ» luôn đạt; (4) cảnh báo EV-14 phát trong tiến trình qua `IEventPublisher`; (5) KHÔNG Xuất / Nhập Excel; (6) quyền Index · Detail · Open · Close · WithdrawClose · Approve · Reject · ForceClose (+ Edit tham số); (7) RequestId theo ý định (bài học #22); (8) UI/UX M2, M13, M15, M16 hoãn; (9) không thêm màn / tính năng khác.
+
+## 2. Schema (tóm tắt — DDL ở `_architecture/sql-table/` là nguồn chuẩn)
+5 entity sở hữu (R33): `Shift` (30 cột) · `ShiftOpeningEdit` (8) · `ShiftCloseRequest` (15) · `ShiftSetting` (12) · `ShiftDayCut` (9, chỉ model). Bảng ngoài: `ShiftCashMovement` (#27, chỉ model + repository đọc) · `Transaction` · `ShiftDefinition` · `TimeSystem` · `Hotel` · `CommandRequest`. Chi tiết: `model.yaml`.
+
+## 5. Functions / Endpoints (18 action) — `api.yaml`
+Đọc ×8: GetCurrent · GetOpenContext · SearchPaged · GetById · SearchTransactions · SearchCloseRequests · GetCloseRequestById · GetSetting. Ghi ×10: Open · EditOpening · ViewDifference · Close · WithdrawClose · Approve · Reject · ForceViewDifference · ForceClose · SaveSetting.
+
+## 6. Validation / 9. Edge cases (trỏ quy tắc)
+- Số tiền: số nguyên đồng 0..13 chữ số (R-10-01-8, R-10-02-6, R-10-04-6, R-10-06-4/5); lý do / ghi chú 1–500 sau khi cắt (R-10-01-22…).
+- Đếm mù (R-10-01-31, R-10-02-8, R-10-05-9): sáu số kỳ vọng của ca chưa đóng chỉ có trong kết quả Xem chênh lệch.
+- Hai lệnh cùng lúc: chỉ mục duy nhất lọc là chốt cuối (R-10-01-7); khoá TX-14 chặn đóng ca xen giao dịch tiền (R-10-02-32).
+- ERR-STATE khi `ExpectedCash` đổi (R-10-02-22), số đếm khác lần xem (R-10-02-23), yêu cầu đã được quyết (R-10-03-7).
+- Ca ĐỘC LẬP ngày kinh doanh: không so ngày hệ thống, không `ERR-DAY` (R-10-01-4).
+
+## 7. Permission matrix
+| Action | Quyền | Ghi chú |
+|---|---|---|
+| GetCurrent · GetOpenContext · SearchPaged · SearchCloseRequests · GetSetting | Index | đọc |
+| GetById · SearchTransactions · GetCloseRequestById | Detail | báo cáo bàn giao, phụ lục, xem yêu cầu |
+| Open · EditOpening | Open | K26; Sửa tiền đầu ca chung quyền (bài học #28) |
+| ViewDifference · Close | Close | K27 |
+| WithdrawClose | WithdrawClose | K28 |
+| Approve · Reject | Approve · Reject | K29 · K30 |
+| ForceViewDifference · ForceClose | ForceClose | K31 |
+| SaveSetting | Edit | F-10-06 (R67) |
+
+## 10. Notes
+- Điểm lệch so với lời giao: bảng `Shift` ở mã trước chỉ có 3 cột ⇒ #26 bổ sung 27 cột và sở hữu bảng (không đổi ba cột cũ) — xem `_session/decisions.md`.
+- `CommandRequest` chưa có hai cột phụ `ShiftId` / `CountedCash` (R-10-02-35): lưu trong `ResultJson`; migration của bảng nền tảng để điều phối quyết.
+
+## 11. CategoryData
+Không có `[CategorySql]` / cache danh mục (entity theo khách sạn — A-84 mục 4). Enum: `EShiftStatus`, `EShiftCloseKind`, `EShiftCloseRequestStatus`, `ENightAuditAction`, `EShiftCashMovementType`, `EShiftCashApprovalStatus`.

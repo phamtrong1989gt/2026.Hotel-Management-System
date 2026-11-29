@@ -6,7 +6,7 @@ controller: StockTransfer
 route: api/main/StockTransfer
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh
 phu_thuoc: [14, 16]
 features: [F-12-07]
 tables:

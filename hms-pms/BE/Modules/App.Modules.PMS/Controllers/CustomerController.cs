@@ -1,0 +1,150 @@
+using App.Modules.PMS.Application;
+using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Domain;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using PTCore.Application;
+using PTCore.AspNetCore;
+using PTCore.Domain.Core;
+
+namespace App.Modules.PMS.Controllers;
+
+/// <summary>
+/// Hồ sơ khách (MOD-03 · F-03-03, F-03-04) — dữ liệu cá nhân, THEO KHÁCH SẠN. Quyền theo <c>api.yaml</c>: Index = đọc (kể cả đọc chéo chỉ đọc) · Create (K68) · Edit (sửa, đồng ý, nhập) · Delete (K70) · Export (quyền riêng) ·
+/// «Tạo đối tác từ khách» dùng quyền thêm đối tác <c>Partner/Edit</c>. KHÔNG endpoint ẩn danh hoá / gộp / sao chép (hoãn), không thao tác hàng loạt ngoài Xuất đã chọn.
+/// </summary>
+[Route("api/main/[controller]")]
+[ApiController]
+public partial class CustomerController : BaseController<Customer, ICustomerService>
+{
+    private readonly IExportService _exportService;
+    private readonly ICustomerExportSource _exportSource;
+
+    /// <summary>Hàm làm gì: khởi tạo controller khách. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <param name="service">Dịch vụ khách.</param>
+    /// <param name="exportService">Khung xuất Excel của lõi.</param>
+    /// <param name="exportSource">Nguồn dòng xuất (cấm cột cá nhân nhạy cảm).</param>
+    public CustomerController(ICustomerService service, IExportService exportService, ICustomerExportSource exportSource) : base(service)
+    {
+        _exportService = exportService;
+        _exportSource = exportSource;
+    }
+
+    // ──────────────────────────────────────────
+    // ── READ
+    // ──────────────────────────────────────────
+
+    /// <summary>Danh sách khách phân trang (khách sạn khác ⇒ chỉ đọc).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchPaged")]
+    public async Task<APIResponse<List<CustomerDTO>>> SearchPaged([FromQuery] CustomerSearchPagedCommand model, CancellationToken ct)
+        => await Service.SearchPagedAsync(model, ct);
+
+    /// <summary>Một hồ sơ (kèm khách sạn đang xem khi chỉ đọc).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("GetById/{id}")]
+    public async Task<APIResponse<CustomerDTO>> GetById(int id, [FromQuery] int? hotelId, CancellationToken ct)
+        => await Service.GetById(id, hotelId, ct);
+
+    /// <summary>Ô lọc Khách sạn.</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchHotels")]
+    public async Task<APIResponse<List<CustomerHotelOptionDTO>>> SearchHotels([FromQuery] string? key, CancellationToken ct)
+        => await Service.SearchHotels(key, ct);
+
+    /// <summary>Ô chọn Nhân viên chăm sóc.</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchCareStaff")]
+    public async Task<APIResponse<List<CustomerCareStaffOptionDTO>>> SearchCareStaff([FromQuery] string? key, CancellationToken ct)
+        => await Service.SearchCareStaff(key, ct);
+
+    /// <summary>Ô chọn / ô lọc Hạng khách: danh mục của khách sạn của vai trò hoặc khách sạn đang xem (chỉ đọc).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchGuestClasses")]
+    public async Task<APIResponse<List<MinGuestClassDTO>>> SearchGuestClasses([FromQuery] int? hotelId, CancellationToken ct)
+        => await Service.SearchGuestClasses(hotelId, ct);
+
+    /// <summary>Khách trùng cho hộp cảnh báo (POST: giấy tờ / điện thoại không nằm trên URL).</summary>
+    [AuthorizePermission("Index")]
+    [HttpPost("FindDuplicates")]
+    public async Task<APIResponse<List<CustomerDuplicateDTO>>> FindDuplicates([FromBody] FindCustomerDuplicatesCommand value, CancellationToken ct)
+        => await Service.FindDuplicates(value, ct);
+
+    /// <summary>Đếm tham chiếu trước khi xoá.</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("CountReferences/{id}")]
+    public async Task<APIResponse<List<CustomerReferenceCountDTO>>> CountReferences(int id, CancellationToken ct)
+        => await Service.CountReferences(id, ct);
+
+    /// <summary>Hộp Đồng ý nhận thông báo.</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("GetConsents/{customerId}")]
+    public async Task<APIResponse<CustomerConsentSheetDTO>> GetConsents(int customerId, CancellationToken ct)
+        => await Service.GetConsents(customerId, ct);
+
+    // ──────────────────────────────────────────
+    // ── WRITE
+    // ──────────────────────────────────────────
+
+    /// <summary>Thêm khách (key K68 — quyền Create).</summary>
+    [AuthorizePermission("Create")]
+    [HttpPost("CreateCustomer")]
+    public async Task<APIResponse<CustomerDTO>> CreateCustomer([FromBody] CreateCustomerCommand value, CancellationToken ct)
+        => await Service.CreateCustomer(value, ct);
+
+    /// <summary>Sửa khách.</summary>
+    [AuthorizePermission("Edit")]
+    [HttpPut("Edit")]
+    public async Task<APIResponse<CustomerDTO>> Edit([FromBody] EditCustomerCommand value, CancellationToken ct)
+        => await Service.Edit(value, ct);
+
+    /// <summary>Xoá khách (key K70).</summary>
+    [AuthorizePermission("Delete")]
+    [HttpDelete("Delete/{id}")]
+    public async Task<APIResponse<CustomerDTO>> Delete(int id, CancellationToken ct)
+        => await Service.Delete(id, ct);
+
+    /// <summary>Tạo đối tác từ khách — kế thừa quyền thêm đối tác (R-03-03-55).</summary>
+    [AuthorizePermission("Edit", "Partner")]
+    [HttpPost("CreatePartner")]
+    public async Task<APIResponse<PartnerDTO>> CreatePartner([FromBody] CreatePartnerFromCustomerCommand value, CancellationToken ct)
+        => await Service.CreatePartner(value, ct);
+
+    /// <summary>Lưu hộp Đồng ý nhận thông báo.</summary>
+    [AuthorizePermission("Edit")]
+    [HttpPut("SaveConsents")]
+    public async Task<APIResponse<CustomerConsentSheetDTO>> SaveConsents([FromBody] SaveCustomerConsentsCommand value, CancellationToken ct)
+        => await Service.SaveConsents(value, ct);
+
+    // ──────────────────────────────────────────
+    // ── EXPORT / IMPORT (R-03-03-62/63/64)
+    // ──────────────────────────────────────────
+
+    /// <summary>Xuất Excel (quyền riêng): chỉ khách sạn đang mở, bỏ khách ẩn danh hoá, không số giấy tờ / ngày sinh, ghi nhật ký.</summary>
+    [AuthorizePermission("Export")]
+    [HttpPost("Export")]
+    public async Task<IActionResult> Export([FromBody] ExportRequest<CustomerSearchPagedCommand> request, CancellationToken ct = default)
+    {
+        await _exportSource.PrepareAsync(request, ct);
+        var file = await _exportService.ExportAsync<Customer, CustomerExportRowDTO, CustomerSearchPagedCommand>(
+            request, _exportSource, module: "Customer", action: "export", ct: ct);
+        if (file.Status)
+            await _exportSource.LogAsync(request, ct);
+        return ExportResultHelper.ToFileOrBadRequest(file);
+    }
+
+    /// <summary>Tải mẫu nhập.</summary>
+    [AuthorizePermission("Edit")]
+    [HttpGet("ImportTemplate")]
+    public IActionResult ImportTemplate([FromServices] IExcelImportService excel, [FromKeyedServices("Customer")] IImportService import)
+        => ImportResultHelper.Template(excel, import);
+
+    /// <summary>Nhập khách (chỉ thêm).</summary>
+    [AuthorizePermission("Edit")]
+    [HttpPost("Import")]
+    [RequestSizeLimit(ImportResultHelper.MaxFileBytes)]
+    public async Task<APIResponse<ImportResultDTO>> Import(IFormFile? file, [FromQuery] bool dryRun, [FromKeyedServices("Customer")] IImportService import, CancellationToken ct)
+        => await ImportResultHelper.Import(import, file, dryRun, ct);
+}

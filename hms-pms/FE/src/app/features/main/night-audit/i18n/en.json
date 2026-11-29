@@ -1,0 +1,23 @@
+{
+  "night-audit": {
+    "title": "Business date",
+    "modal-detail": "Business date",
+    "cardTitle": "Hotel business date",
+    "cardHint": "The business date the hotel is working on and how far it is from the calendar date.",
+    "open": "View business date",
+    "reload": "Reload",
+    "close": "Close",
+    "hotelName": "Hotel",
+    "businessDate": "Business date",
+    "clockDate": "Calendar date (UTC+7)",
+    "lagDays": "Difference",
+    "lagEqual": "Same as the calendar date",
+    "lagBehind": "{{n}} day(s) behind",
+    "lagAhead": "{{n}} day(s) ahead of the calendar date",
+    "warnBehind": "The business date is {{n}} day(s) behind the calendar date. Closing the day will raise a warning that needs a reason (NA-37).",
+    "warnAhead": "The business date is {{n}} day(s) ahead of the calendar date.",
+    "noDate": "This hotel has no business date yet",
+    "loadError": "Could not load the business date",
+    "loadErrorHint": "If the message says the current role is not linked to a hotel, choose a role that belongs to a hotel and try again."
+  }
+}

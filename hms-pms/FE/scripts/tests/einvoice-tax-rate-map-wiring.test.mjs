@@ -1,0 +1,154 @@
+// =============================================================================
+// einvoice-tax-rate-map-wiring.test.mjs — NỐI DÂY của màn «Ánh xạ mức thuế» (module #33, F-09-05): service, quyền khớp script SSO, lưới không phân trang, khung chưa ánh xạ
+// (mức lạ không có nút — A-100), mã theo ý định của bốn lệnh ghi, hộp + xác nhận xoá, route, i18n.
+// Giới hạn: đọc chuỗi — KHÔNG dựng component / gọi BE / xem trình duyệt.
+// Đột biến thử trên BẢN SAO: đặt `EINVOICE_TAX_RATE_MAP_WIRING_DIR` (thư mục module), `EINVOICE_TAX_RATE_MAP_WIRING_ROUTES`.
+// Chạy: `node --test scripts/tests/einvoice-tax-rate-map-wiring.test.mjs`.
+// =============================================================================
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP, ROOT } from './_ts-loader.mjs';
+
+const DIR = process.env.EINVOICE_TAX_RATE_MAP_WIRING_DIR || join(APP, 'features', 'main', 'einvoice-tax-rate-map');
+const ROUTES_FILE = process.env.EINVOICE_TAX_RATE_MAP_WIRING_ROUTES || join(APP, 'features', 'main', 'main.routes.ts');
+const SQL = join(ROOT, '..', 'scripts', 'sql', '2026-11-28_sso-089_einvoice-provider.sql');
+const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
+const raw = (...p) => readFileSync(join(...p), 'utf8');
+const read = (...p) => code(raw(...p));
+
+const model = read(DIR, 'einvoice-tax-rate-map.model.ts');
+const service = read(DIR, 'einvoice-tax-rate-map.service.ts');
+const page = read(DIR, 'einvoice-tax-rate-map.component.ts');
+const pageHtml = read(DIR, 'einvoice-tax-rate-map.component.html');
+const dialog = read(DIR, 'edit', 'einvoice-tax-rate-map-edit.component.ts');
+const dialogHtml = read(DIR, 'edit', 'einvoice-tax-rate-map-edit.component.html');
+const vi = JSON.parse(raw(DIR, 'i18n', 'vi.json'));
+const en = JSON.parse(raw(DIR, 'i18n', 'en.json'));
+
+const leaves = (node, prefix = '') => Object.entries(node).flatMap(([k, v]) => (typeof v === 'object' ? leaves(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
+function body(source, signature) {
+  const start = source.indexOf(signature);
+  assert.ok(start >= 0, `không thấy ${signature}`);
+  const open = source.indexOf('{', start + signature.length - 1);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(open, i + 1);
+  }
+  throw new Error(`không khớp ngoặc ${signature}`);
+}
+const before = (text, a, b) => { assert.ok(text.indexOf(a) >= 0, a); assert.ok(text.indexOf(b) >= 0, b); assert.ok(text.indexOf(a) < text.indexOf(b), `${a} phải đứng trước ${b}`); };
+
+test('service: baseUrl, năm đường dẫn; lệnh ghi qua mutation pipe; xoá mang requestId trên tham số', () => {
+  assert.match(service, /serverAPI \+ '\/api\/main\/EInvoiceTaxRateMap'/);
+  for (const path of ['/GetOverview', '/CreateEInvoiceTaxRateMap', '/Edit', '/Delete/', '/SeedDefault']) assert.ok(service.includes(path), path);
+  assert.match(service, /applyMutationPipe\(this\.http\.delete<[^;]+?\+ '\/Delete\/' \+ id, \{ params \}\)\)/);
+  assert.match(service, /new HttpParams\(\)\.set\('requestId', requestId\)/);
+  assert.match(service, /'\/SeedDefault', \{ requestId \}\)\)/);
+  assert.match(service, /applyMutationPipe\(this\.http\.post<[^;]+?'\/CreateEInvoiceTaxRateMap', payload\)\)/);
+});
+
+test('quyền khớp script SSO, fail-closed; mỗi nút theo đúng quyền', () => {
+  const actions = [...raw(SQL).matchAll(/\(N'EInvoiceTaxRateMap', N'([A-Za-z]+)'/g)].map((x) => x[1]);
+  assert.deepEqual(actions, ['Index', 'Create', 'Edit', 'Delete', 'SeedDefault']);
+  assert.match(model, /EINVOICE_TAX_RATE_MAP_ROLE_ACTIONS = \['Index', 'Create', 'Edit', 'Delete', 'SeedDefault'\]/);
+  assert.match(page, /for \(const a of EINVOICE_TAX_RATE_MAP_ROLE_ACTIONS\) this\.roleKey\[a\] \?\?= `__no-role-\$\{a\}__`/);
+  assert.match(page, /moduleName = 'EInvoiceTaxRateMap'/);
+  assert.match(page, /pageBtn\('add', this\.t\('add'\), \(\) => this\.openMap\(null\), \{ role: this\.roleKey\.Create, primary: true \}\)/);
+  assert.match(page, /pageBtn\('playlist_add'[^\n]*role: this\.roleKey\.SeedDefault, show: !!this\.overview\?\.canSeedDefault, disabled: this\.seeding/);
+  assert.match(page, /editRow\(\(el: EInvoiceTaxRateMapDTO\) => this\.openMap\(el\), this\.roleKey\.Edit\)/);
+  assert.match(body(page, 'openMap(row'), /if \(row \? !\(this\.hasRole\(this\.roleKey\.Edit\) \|\| this\.hasRole\(this\.roleKey\.Delete\)\) : !this\.canCreate\) return;/);
+  assert.match(page, /get canSeed\(\): boolean \{ return !!this\.overview\?\.canSeedDefault && this\.hasRole\(this\.roleKey\.SeedDefault\); \}/);
+  assert.match(dialogHtml, /\[roleEdit\]="isEdit \? data\.roleKey\.Edit : data\.roleKey\.Create" \[roleDelete\]="isEdit \? data\.roleKey\.Delete : ''"/);
+});
+
+test('lưới: đọc GetOverview (phong bì lỗi ⇒ trạng thái lỗi), không phân trang / hàng tìm / chọn dòng / Excel, không sắp', () => {
+  const api = body(page, 'override searchPageApi(): Observable<any>');
+  assert.match(api, /this\.service\.overview\(\)/);
+  assert.match(api, /if \(!overview\) throw new Error/);
+  assert.match(api, /data: overview\.items, totalRecord: overview\.items\.length, page: 1/);
+  const keys = [...page.matchAll(/\bcol\('([A-Za-z]+)', \{([^}]*)\}/g)];
+  assert.deepEqual(keys.map((x) => x[1]), ['taxRate', 'taxRateType', 'createdDate', 'updatedDate']);
+  for (const [, key, opts] of keys) assert.match(opts, /sortable: false/, key);
+  assert.doesNotMatch(page, /colSelect|find:|exportBtn|importBtn|bulk/);
+  assert.doesNotMatch(pageHtml, /mat-paginator|g-table-footer/);
+  assert.match(pageHtml, /\[isShowFindRow\]="false"/);
+});
+
+test('khung «chưa ánh xạ» đứng TRÊN lưới; mức lạ chỉ có chữ «Sửa tay», không nút; mức ánh xạ được mới có nút (khi có quyền Create) và điền sẵn mức', () => {
+  before(pageHtml, 'einvoice-tax-rate-map.unmappedTitle', '<g-table-template');
+  assert.match(pageHtml, /@if \(!row\.canMap\) \{\s*<span class="g-text--muted">\{\{ 'einvoice-tax-rate-map\.editByHand' \| translate \}\}<\/span>\s*\} @else if \(canCreate\) \{\s*<g-button [^>]*\(click\)="openMap\(null, row\.taxRate\)"/);
+  assert.equal([...pageHtml.matchAll(/openMap\(null, row\.taxRate\)/g)].length, 1);
+  assert.match(body(page, 'openMap(row'), /command: row \? \{ id: row\.id \} : null, presetRate/);
+});
+
+test('«Thêm ba mức phổ biến»: chặn bấm đôi, mã theo ý định lấy trước khi gửi, khép / bỏ theo kết cục, ERR-DUP không bao giờ báo «đã thêm»', () => {
+  const seed = body(page, 'seed(): void');
+  assert.match(seed, /if \(this\.seeding \|\| !this\.hasRole\(this\.roleKey\.SeedDefault\)\) return;/);
+  before(seed, 'intent.next(SEED_FINGERPRINT)', 'this.service.seedDefault(attempt.requestId)');
+  assert.match(seed, /if \(outcome\.settled\) intent\.settle\(attempt\.requestId\);\s*else if \(outcome\.rejected\) intent\.reject\(attempt\.requestId\);/);
+  assert.match(seed, /if \(outcome\.duplicate\) this\.gSnack\.warn\(\{ title: this\.t\('seedRecorded'\) \}\);\s*else if \(outcome\.ok\) this\.gSnack\.success/, 'ERR-DUP luôn là cảnh báo, không toast thành công nêu mức');
+  assert.doesNotMatch(page, /isSameDuplicate/);
+  assert.match(page, /pendingKey\(this\.modulePrefix, this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, 'seed'\)/);
+  assert.match(body(page, 'protected override onContextChanged('), /this\.seedIntent = this\.newSeedIntent\(\);/);
+});
+
+test('hộp: hai ô, loại không chọn sẵn, mức khoá khi sửa; mã lưu và mã xoá RIÊNG, theo người dùng + khách sạn; ERR-DUP luôn giữ hộp + nạp lại; đóng giữa lúc gửi vẫn nạp lại', () => {
+  assert.match(dialog, /taxRateType: \[row\?\.taxRateType \?\? null, \[Validators\.required\]\]/);
+  assert.match(dialog, /if \(row\) this\.form\.get\('taxRate'\)!\.disable/);
+  assert.match(dialog, /this\.saveIntent = this\.newIntent\(row \? `edit:\$\{row\.id\}` : 'create'\);\s*this\.removeIntent = this\.newIntent\(`delete:\$\{row\?\.id \?\? 0\}`\);/);
+  assert.match(dialog, /pendingKey\('einvoice-tax-rate-map', this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, scope\)/);
+  const send = body(dialog, 'private async send(): Promise<any>');
+  before(send, 'this.saveIntent.next(', 'this.service.createMap(');
+  assert.match(send, /if \(outcome\.settled\) this\.saveIntent\.settle\(attempt\.requestId\);\s*else if \(outcome\.rejected\) this\.saveIntent\.reject\(attempt\.requestId\);/);
+  assert.match(send, /if \(outcome\.duplicate\) \{\s*this\.data\.onRecorded\?\.\(\);\s*this\.topNote = \{ tone: 'warn', text: this\.t\('duplicateCheck'\) \};\s*return null;\s*\}/);
+  before(send, 'if (outcome.duplicate)', 'if (outcome.ok) return saved;');
+  assert.doesNotMatch(dialog, /isSameDuplicate/);
+  assert.match(send, /saveIntent.reject\(attempt\.requestId\);[\s\S]*?if \(this\.destroyed\) \{\s*if \(outcome\.ok\) this\.data\.onRecorded\?\.\(\);\s*return null;\s*\}\s*if \(outcome\.duplicate\)/);
+  assert.match(body(dialog, 'ngOnDestroy(): void'), /this\.destroyed = true;/);
+  assert.match(body(dialog, 'override deleteApi = (done: (res: any) => void): void =>'), /this\.saving = false;\s*if \(this\.destroyed\) \{\s*if \(outcome\.ok\) this\.data\.onRecorded\?\.\(\);\s*return;\s*\}/);
+  assert.match(dialog, /if \(!this\.form\.valid\) return this\.errorResult/);
+  assert.match(dialogHtml, /\[attr\.inert\]="saving \? '' : null"/);
+  assert.match(dialogHtml, /\[maxDecimals\]="4"/);
+  assert.match(dialogHtml, /@if \(zeroRate\)/);
+  assert.match(dialogHtml, /\[hideSaveNew\]="true"/);
+  assert.match(body(dialog, 'protected override onContextChanged('), /change\.kind === 'account'\) this\.close\(\)/);
+});
+
+test('xoá: hỏi xác nhận của footer (câu hỏi + hậu quả), mã xoá lấy trước khi gửi, thành công / không còn dòng thì đóng, bị từ chối giữ hộp', () => {
+  assert.match(dialogHtml, /\[deleteApi\]="deleteApi" \[confirmMessage\]="deleteMessage"/);
+  assert.match(dialog, /return `\$\{this\.t\('deleteTitle', \{ rate: formatRate\(this\.data\.dto\?\.taxRate\) \}\)\}\\n\$\{this\.t\('deleteMessage'\)\}`;/);
+  const remove = body(dialog, 'override deleteApi = (done: (res: any) => void): void =>');
+  before(remove, 'this.removeIntent.next(deleteFingerprint(row.id))', 'this.service.removeMap(row.id, attempt.requestId)');
+  assert.match(remove, /if \(outcome\.settled\) this\.removeIntent\.settle\(attempt\.requestId\);\s*else if \(outcome\.rejected\) this\.removeIntent\.reject\(attempt\.requestId\);/);
+  assert.match(remove, /if \(outcome\.ok\) \{\s*done\(\(\) => \{ this\.gSnack\.success/);
+  assert.match(remove, /EINVOICE_TAX_RATE_MAP_CODES\.NotFound\) \{\s*done\(\(\) => \{ this\.gSnack\.warn\(\{ title: outcome\.message \}\); this\.close\(res\); \}\);/);
+  assert.match(remove, /\} else \{\s*done\(res\);/);
+  assert.match(remove, /error: \(\) => \{ this\.saving = false; done\(null\);/);
+});
+
+test('route + RouterLink khớp script SSO', () => {
+  assert.match(read(ROUTES_FILE), /path: 'einvoice-tax-rate-map',\s*loadComponent: \(\) => import\('\.\/einvoice-tax-rate-map\/einvoice-tax-rate-map\.component'\)\.then\(c => c\.EInvoiceTaxRateMapComponent\)/);
+  assert.match(raw(SQL), /N'einvoice-tax-rate-map'/);
+});
+
+test('i18n: vi / en cùng khoá; đủ khoá dùng; sáu loại thuế suất và câu đúng tệp chức năng', () => {
+  assert.deepEqual(leaves(vi).sort(), leaves(en).sort());
+  const have = new Set(leaves(vi));
+  const all = [page, pageHtml, dialog, dialogHtml].join('\n');
+  const used = new Set([
+    ...[...all.matchAll(/'(einvoice-tax-rate-map\.[A-Za-z0-9.]+[A-Za-z0-9])'/g)].map((x) => x[1]),
+    ...[...(page + dialog).matchAll(/\bthis\.t\('([A-Za-z0-9.]+[A-Za-z0-9])'/g)].map((x) => `einvoice-tax-rate-map.${x[1]}`),
+  ]);
+  for (const key of used) assert.ok(have.has(key), key);
+  for (let i = 0; i < 6; i++) assert.ok(have.has(`einvoice-tax-rate-map.type.${i}`), `type.${i}`);
+  for (const key of ['title', 'helpTitle', 'helpBody', 'taxRate', 'taxRateType', 'createdDate', 'updatedDate', 'edited', 'added']) assert.ok(have.has(`einvoice-tax-rate-map.${key}`), key);
+  const t = vi['einvoice-tax-rate-map'];
+  assert.equal(t.type['4'], 'Không chịu thuế (KCT_KhongChiuThue)');
+  assert.equal(t.type['5'], 'Không kê khai nộp thuế (KKKNT_KhongKeKhai)');
+  assert.equal(t.deleteMessage, 'Hoá đơn đã ký không đổi. Nháp có dòng thuộc mức này sẽ bị chặn lập và ký cho tới khi thêm lại ánh xạ.');
+  assert.equal(t.editByHand, 'Sửa tay trên hoá đơn');
+});

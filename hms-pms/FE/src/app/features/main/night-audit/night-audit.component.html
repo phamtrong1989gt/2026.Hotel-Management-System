@@ -1,0 +1,7 @@
+<!-- night-audit.component.html — trang của mục menu «Ngày hệ thống»: MỘT thẻ (g-empty-state của lõi) với nút mở lại hộp M1; nội dung ngày hệ thống CHỈ nằm trong hộp. Nút chỉ hiện khi có quyền Index. -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'today'" />
+    <g-empty-state icon="today" title="night-audit.cardTitle" description="night-audit.cardHint" [actionLabel]="hasRole(roleKey.Index) ? 'night-audit.open' : ''" (action)="openDate()" />
+  </div>
+</div>

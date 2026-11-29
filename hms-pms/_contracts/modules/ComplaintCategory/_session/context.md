@@ -21,7 +21,7 @@ scope:
 
 ## Ý nghĩa module
 
-Danh mục DÙNG CHUNG **loại khiếu nại** của khách (Mã ≤ 50 + Tên ≤ 200 + Trạng thái Sử dụng / Ngừng sử dụng) cho Quản trị viên, KHÔNG có `HotelId` (MOD-01, A-10, BR-M01-015). `Complaint` (MOD-13, module #41) tham chiếu qua `Complaint.ComplaintCategoryId`; module này chỉ ĐỌC `Complaint` để đếm tham chiếu (xoá / ngừng sử dụng). Không có dữ liệu khởi tạo: danh sách nạp bằng Nhập Excel (R-01-06-11, R-01-06-17). Nguồn: PRD.md §0 + §12, F-01-06.
+Danh mục **loại khiếu nại** THEO KHÁCH SẠN (Mã ≤ 50 + Tên ≤ 200 + Trạng thái Sử dụng / Ngừng sử dụng) cho Quản trị viên: có `HotelId` từ vai trò, entity `IHotelScoped`, không cache danh mục (A-97 2026-11-26 thay BR-M01-015 / phần danh mục của A-10; A-83, A-84). `Complaint` (MOD-13, module #41) tham chiếu qua `Complaint.ComplaintCategoryId`; module này chỉ ĐỌC `Complaint` để đếm tham chiếu trong khách sạn (xoá / ngừng sử dụng). Không có dữ liệu khởi tạo: mỗi khách sạn tự nạp bằng màn này hoặc Nhập Excel (R-01-06-11, R-01-06-17). Nguồn: PRD.md v2 §0 + §12, F-01-06.
 
 ## Đã sinh và đã vibe
 
@@ -30,11 +30,12 @@ Danh mục DÙNG CHUNG **loại khiếu nại** của khách (Mã ≤ 50 + Tên 
 | Spec | PRD.md v1 (`/spec-prep`) + module / model / api / screens.yaml (`/analyst`), 2026-11-21; `flow.md` không có (tuỳ chọn). Vòng hai: PRD §5.4 / §9.1 đổi câu báo trùng theo câu thực của lõi | — |
 | BE | `/developer` 2026-11-21 vào `App.Modules.PMS` (S1): `ComplaintCategory` đủ Domain → Repository → Service → Controller (14 endpoint: tìm phân trang, chi tiết, thêm, sửa, xoá, Count, CountReferences, CountReferencesBatch, hàng loạt, Xuất, Nhập, mẫu Nhập) + `Complaint` chỉ model + EF + repository chỉ-đọc (B2, chủ #41) + `export.json` 5 cột + script SSO `sso-062` (r84 RA3 xanh). Vòng hai: bỏ `ct` ở 3 lời gọi vá cache sau commit, bỏ tham số `ct` thừa, sửa chữ chú thích | — |
 | FE | `/fe-developer` 2026-11-21: `features/main/complaint-category` (list + form-dialog + hộp xác nhận đếm-trước M3 / M4 / M6 + Xuất / Nhập Excel + ô chọn dòng + hàng loạt, 39 khoá i18n vi = en) + khối route `module 05` | — |
-| Test | Gate kiến trúc chung của PMS (do GuestClass dựng) + `Modules/ComplaintCategory/ComplaintCategoryControllersPermissionTests` (R67, 14 dòng); test HÀNH VI chưa sinh (D-32 / S11) | — |
+| Test | Gate kiến trúc chung của PMS (do GuestClass dựng) + `Modules/ComplaintCategory/ComplaintCategoryControllersPermissionTests` (R67, 14 dòng); test HÀNH VI phần còn lại chưa sinh (D-32 / S11) | A-97: `ComplaintCategoryHotelScopeTests` (+ rig / request, 9 ca) · FE `scripts/tests/complaint-category-context.test.mjs` (12 ca) |
 
 ## Điểm nối dùng chung đã sửa
 
-- `BE/Modules/App.Modules.PMS/PmsModule.cs` — khối DI ComplaintCategory + keyed `IImportService "ComplaintCategory"` + `IComplaintRepository` (chi-doc)
+- `BE/Modules/App.Modules.PMS/PmsModule.cs` — khối DI ComplaintCategory + keyed `IImportService "ComplaintCategory"` + `IComplaintRepository` (chi-doc); A-97: bỏ cache danh mục
+- `BE/Modules/App.Modules.PMS/Persistence/HotelReferenceTables.cs` — thêm `ComplaintCategory` (A-97)
 - `BE/Modules/App.Modules.PMS/Persistence/IPmsDbContext.cs` — `DbSet<ComplaintCategory> ComplaintCategories`, `DbSet<Complaint> Complaints`
 - `BE/Modules/App.Modules.PMS/Application/PmsMappingProfile.cs` — 5 cặp Mapster của ComplaintCategory
 - `BE/Modules/App.Modules.PMS/Application/PmsCategoryRegistry.cs` — chỉ chú thích

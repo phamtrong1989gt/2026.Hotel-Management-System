@@ -18,6 +18,7 @@ public sealed class ServiceControllersPermissionTests
         ["CountReferencesBatch"] = "Index",
         ["SearchServiceTypes"] = "Index",     // ô chọn — đọc nông
         ["SearchWarehouses"] = "Index",
+        ["SearchUnits"] = "Index",
         ["SearchTaxLevels"] = "Index",
         ["SearchChargeLevels"] = "Index",
         ["GetCreateDefaults"] = "Index",

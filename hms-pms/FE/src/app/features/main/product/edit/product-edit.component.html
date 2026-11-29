@@ -1,0 +1,63 @@
+<!-- product-edit.component.html — M2 «Hộp thêm / sửa sản phẩm» (screens.yaml ProductForm: dialog-lg, ba nhóm có tiêu đề). UI/UX HOÃN (nợ ui-debt.md, DEV CHỐT 4): bản CƠ BẢN theo ux/kinds/form-dialog, KHÔNG CSS riêng, KHÔNG pt-ui.
+     Nhóm: 1 «Thông tin chính» (Mã · Tên · Đơn vị tính · Trạng thái) · 2 «Giá và tồn kho» (Giá bán · Giá nhập · Theo dõi tồn kho · Tồn tối thiểu · Tồn tối đa) · 3 «Dịch vụ bán» (ô «Tìm dịch vụ» gọi máy chủ theo từ khoá + Dịch vụ liên kết nhiều lựa chọn).
+     Giá = `ct-field type="money"` hậu tố «đ» (2 chữ số lẻ để số lẻ hiện ra và bị validator từ chối, quá 2 chữ số thì ô tự từ chối — R-02-11-7); ngưỡng tồn = `type="money"` không hậu tố, 2 chữ số lẻ — quá 2 chữ số (gồm «80,000») bị ô từ chối kèm câu của lõi (R-02-11-8).
+     Ô «Theo dõi tồn kho» = `ct-field select` + danh sách tĩnh Có / Không bool THẬT, KHÔNG chọn sẵn khi thêm (§B25 mục 6). Hộp SỬA: Giá · Giá nhập · cờ kho chỉ đọc + g-note «dùng nút ở dòng».
+     Lỗi MÁY CHỦ theo trường tự hiện dưới ô (khoá `server`) — KHÔNG mat-error / `<p>` tay. Nút «Xóa» là nút CHUẨN của footer: ĐẾM tham chiếu TRƯỚC qua [beforeDelete] rồi mới hộp xác nhận chuẩn + [deleteApi].
+     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng; Lưu khoá khi form chưa hợp lệ (không [jumpToInvalid]). -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="inventory_2" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'product.sectionMain' | translate }}</span></h3>
+      <div class="g-form-row">
+        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+        <ct-field type="select" [options]="controlOptions.unitId" [dataSource]="unitOptions" [note]="unitNote" noteMode="warn" />
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+      </div>
+    </section>
+
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'product.sectionPricing' | translate }}</span></h3>
+      @if (!isCreate) {
+        <div class="g-note">
+          <mat-icon>info</mat-icon>
+          <div class="g-note__body"><span>{{ 'product.note.pricingReadonly' | translate }}</span></div>
+        </div>
+      }
+      <div class="g-form-row">
+        <ct-field type="money" [options]="controlOptions.price" [maxDecimals]="2" prefixIcon="payments" />
+        <ct-field type="money" [options]="controlOptions.importPrice" [maxDecimals]="2" prefixIcon="shopping_cart" />
+        <ct-field type="select" [options]="controlOptions.useWarehouse" [dataSource]="yesNoOptions" [isNumber]="false" [placeholder]="'product.yesNoPlaceholder' | translate" [note]="useWarehousePending ? 'product.useWarehouseRequired' : 'product.note.useWarehouse'" [noteMode]="useWarehousePending ? 'warn' : 'normal'" />
+      </div>
+      <div class="g-form-row">
+        <ct-field type="money" [options]="controlOptions.minimumInventory" [maxDecimals]="2" currency="" prefixIcon="south" />
+        <ct-field type="money" [options]="controlOptions.maximumInventory" [maxDecimals]="2" currency="" prefixIcon="north" />
+      </div>
+    </section>
+
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">room_service</mat-icon><span>{{ 'product.sectionServices' | translate }}</span></h3>
+      @if (noServiceAvailable) {
+        <div class="g-note g-note--warn">
+          <mat-icon>warning</mat-icon>
+          <div class="g-note__body"><span>{{ 'product.note.noService' | translate }}</span></div>
+        </div>
+      }
+      @if (picker.state === 'failed') {
+        <div class="g-note g-note--warn">
+          <mat-icon>warning</mat-icon>
+          <div class="g-note__body">
+            <span>{{ 'product.note.servicesFailed' | translate }}</span>
+            <g-button type="text" color="primary" icon="refresh" (click)="picker.retry()">{{ 'product.retry' | translate }}</g-button>
+          </div>
+        </div>
+      }
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="text" [options]="controlOptions.serviceKey" prefixIcon="search" [note]="serviceSearchNote" noteMode="normal" />
+        <ct-field type="multi-select" [options]="controlOptions.serviceIds" [dataSource]="serviceOptions" valueField="id" nameField="displayName" [note]="servicePending ? 'product.serviceRequired' : 'product.note.services'" [noteMode]="servicePending ? 'warn' : 'normal'" />
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

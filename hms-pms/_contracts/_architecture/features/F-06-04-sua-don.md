@@ -226,3 +226,4 @@ Chức năng không đụng bảng nào chưa có tệp ở `sql-table/`. Sự k
 - Phần "hộp xác nhận có lý do" dùng hộp lõi `confirmWithNote` (giới hạn ghi chú 500 ký tự, nhãn "Hủy" cứng): nếu cần danh sách đêm bị loại dài thì hộp tự dựng; AI không tự chạm lõi (R-fe.27).
 - CMD-08 `Modify` (MOD-16 hoãn) giữ ở R-06-04-32 theo SRS nhưng chưa sinh mã ở giai đoạn 1 (A-13).
 - A-81 (điểm AI tự đặt ở bảng MOD-06, dev duyệt sau): không có cột `ReservationRoom.Nights`; giữ `Reservation.IsBreakfast`; `RoomMoveHistory` và các cột NULL không thuộc chức năng này; tệp đã theo các điểm trên.
+- **ĐỢT 2 (A-104): không hiện thực ở đợt 1 của #28.**

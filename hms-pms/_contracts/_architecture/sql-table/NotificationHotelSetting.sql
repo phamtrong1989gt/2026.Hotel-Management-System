@@ -11,7 +11,7 @@ CREATE TABLE dbo.NotificationHotelSetting (
     RetryWindowHours              int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_RetryWindowHours DEFAULT (24), -- CF-22: 1..168 giờ; tuổi tối đa của chuỗi thử lại tính từ lần gửi đầu
     BatchWaitRetryCount           int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_BatchWaitRetryCount DEFAULT (5), -- CF-22: 1..20; số lần giao lại EV-26 khi dòng đệm chưa đủ
     BatchWaitMinutes              int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_BatchWaitMinutes DEFAULT (2), -- CF-22: 1..60 phút; giãn cách giữa các lần giao lại đó
-    ProviderTimeoutSeconds        int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_ProviderTimeoutSeconds DEFAULT (30), -- CF-22: 5..120 giây
+    ProviderTimeoutSeconds        int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_ProviderTimeoutSeconds DEFAULT (30), -- CF-22: 5..120 giây; KHÔNG dùng từ A-101 (gửi qua lõi), không hiện ở màn
     ScanIntervalMinutes           int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_ScanIntervalMinutes DEFAULT (15), -- CF-22: 5..60 phút; chu kỳ quét của tác vụ theo lịch
     AddressRetentionDays          int             NOT NULL CONSTRAINT DF_NotificationHotelSetting_AddressRetentionDays DEFAULT (3650), -- CF-26: 90..3650 ngày; hạn lưu địa chỉ nhận trong nhật ký gửi (BR-M14-090)
     SendChannelOrderNotices       bit             NOT NULL CONSTRAINT DF_NotificationHotelSetting_SendChannelOrderNotices DEFAULT (0), -- BR-M14-105: Tắt thì không gửi thông báo giao dịch cho đơn kênh bán (có OnlineCode)

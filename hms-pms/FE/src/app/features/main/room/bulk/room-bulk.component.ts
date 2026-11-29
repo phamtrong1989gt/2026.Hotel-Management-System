@@ -2,14 +2,16 @@
 // (`data.kind`): cả hai là hàng loạt «nhập MỘT giá trị» (decisions #14; khung lõi chưa có preset này — GAP nhỏ, phương án gần nhất TRONG khung: hộp nhập + `runBulk` của lớp nền, như Service «Đổi thuế suất»).
 //   • ĐỔI LOẠI PHÒNG: ô Loại phòng mới (SearchRoomTypes — đang Sử dụng) + bảng GATE-08 TỪNG phòng (CheckGate kind ChangeRoomType, nạp NGAY khi mở hộp; không ghi): Hợp lệ / Cảnh báo (gộp theo đơn) / Chặn + thông điệp của bên đăng ký (MOD-06). Có cảnh báo ⇒ ô tích
 //     «Tôi đã đọc N cảnh báo» mở khoá nút chạy (cảnh báo tính là đã xác nhận cho cả lần chạy — R-02-05-36). Phòng Chặn KHÔNG chạy (máy chủ ghi dòng lỗi GATE_BLOCKED); mọi phòng đều Chặn ⇒ khoá nút chạy. Không đọc được cổng ⇒ khoá nút (fail-closed).
-//   • GÁN GHI CHÚ: ô Ghi chú (SearchAdvancedNotes — danh mục dùng chung, đang Sử dụng); KHÔNG qua cổng, KHÔNG sự kiện; phòng đã có ghi chú ⇒ Bỏ qua «Đã gắn ghi chú này» ở bảng kết quả (máy chủ).
+//   • GÁN GHI CHÚ: ô Ghi chú (SearchAdvancedNotes — ghi chú đang Sử dụng của khách sạn đang mở, A-97; nạp lại khi làm mới tài khoản — bỏ lựa chọn — hoặc «Tải lại tất cả»); KHÔNG qua cổng, KHÔNG sự kiện; phòng đã có ghi chú ⇒ Bỏ qua «Đã gắn ghi chú này» ở bảng kết quả (máy chủ).
 // Hộp KHÔNG ghi gì: «Xác nhận và chạy» chỉ ĐÓNG và trả `{ roomTypeId }` / `{ advancedNoteId }` cho màn danh sách, nơi `runBulk` gọi BatchChangeRoomType / BatchAssignNote (toast / bảng kết quả từng phòng + «thử lại»); «Đóng» ⇒ trả rỗng, KHÔNG ghi.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
-import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
 import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
 import { serverErrorText } from '@core/utils/server-field-error.util';
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
@@ -18,6 +20,7 @@ import { ROOM_GATE_KIND, RoomCommand, RoomDTO, RoomGateItemDTO, RoomNoteOptionDT
 import { RoomService } from '../room.service';
 import { gateItemsOf, optionsOf, positiveIntOrNull, summarizeGate } from '../room.util';
 import { GATE_COLUMNS } from './room-bulk.columns';
+import { applyRoomNoteContext, createRoomNoteLoader } from '../blocks/room-blocks.util';
 
 @Component({
   selector: 'app-room-bulk',
@@ -39,9 +42,20 @@ export class RoomBulkComponent
   readonly roomTypeApiUrl: string;
   readonly noteApiUrl: string;
 
-  /** Danh sách ban đầu của hai ô chọn (loại phòng đang Sử dụng · ghi chú đang Sử dụng) — nạp MỘT lần; lỗi nạp ⇒ rỗng (interceptor đã báo; vẫn gõ ≥ 2 ký tự để tìm). */
+  /** Danh sách ban đầu của hai ô chọn (loại phòng đang Sử dụng · ghi chú đang Sử dụng của khách sạn đang mở); lỗi nạp ⇒ rỗng (interceptor đã báo; vẫn gõ ≥ 2 ký tự để tìm). */
   roomTypeOptions$: Observable<RoomTypeOptionDTO[]> = of([]);
   noteOptions$: Observable<RoomNoteOptionDTO[]> = of([]);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Bộ nạp ghi chú theo SỐ LƯỢT (chế độ Gán ghi chú): phản hồi muộn (của khách sạn trước) không đè danh sách mới; mỗi lượt gán Observable MỚI để ô chọn bỏ cả kết quả tìm cũ. */
+  private readonly noteLoader = createRoomNoteLoader<RoomNoteOptionDTO>(
+    (done) => this.service.searchAdvancedNotes('').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res).ok ? optionsOf<RoomNoteOptionDTO>(this.responseAdapter.payload<unknown>(res)) : null),
+      error: () => done(null),
+    }),
+    (options) => { this.noteOptions$ = of(options); this.cdr.markForCheck(); },
+  );
 
   /** Trạng thái lần kiểm cổng: 'idle' (chế độ Gán ghi chú — không kiểm) · 'loading' · 'ready' · 'failed' (phong bì lỗi / lỗi mạng ⇒ khoá nút chạy, fail-closed). */
   gateState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
@@ -77,11 +91,14 @@ export class RoomBulkComponent
       );
       void this.loadGate();
     } else {
-      this.noteOptions$ = this.service.searchAdvancedNotes('').pipe(
-        map((res) => (this.responseAdapter.mutation(res).ok ? optionsOf<RoomNoteOptionDTO>(this.responseAdapter.payload<unknown>(res)) : [])),
-        catchError(() => of([] as RoomNoteOptionDTO[])),
-      );
+      this.noteLoader.load();
     }
+  }
+
+  /** Ngữ cảnh đổi khi hộp «Gán ghi chú» đang mở: `account` ⇒ bỏ ghi chú đang chọn (nút chạy khoá lại) + nạp lại; «Tải lại tất cả» ⇒ nạp lại. Chế độ Đổi loại phòng: không làm gì. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (this.isChangeType) return;
+    if (applyRoomNoteContext(change, () => this.form.get('advancedNoteId')?.setValue(null), this.noteLoader)) this.noteLoader.load();
   }
 
   /** Hộp đang ở chế độ «Đổi loại phòng» (có ô Loại phòng mới + bảng cổng); false ⇒ «Gán ghi chú». */

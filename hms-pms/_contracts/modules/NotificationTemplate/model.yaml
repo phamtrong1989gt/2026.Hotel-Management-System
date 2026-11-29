@@ -1,0 +1,119 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationTemplate module                   (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## NotificationTemplate (root, IAggregateRoot, IHotelScoped) — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84, A-101)
+## (đọc) NotificationRule · NotificationLog — chỉ ĐẾM theo TemplateId (DC-12); không khai ở đây (xem module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — NotificationTemplate (Mẫu thông báo) — MOD-14, #42
+## Nguồn: _architecture/sql-table/NotificationTemplate.sql (kiểu cột CHÉP NGUYÊN VĂN) · F-14-01 R-14-01-1…38 (bỏ -15, -16, -19, -24 BỎ; -25 HOÃN) · prep-prompt.md (dev chốt 2026-11-29, A-101)
+
+root:
+  entity: NotificationTemplate
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83); KHÔNG có trong lệnh; bất biến (R-14-01-1). KHÔNG [CategorySql] / cache danh mục (A-84 mục 4, A-97).
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }
+
+    # Code: chuẩn hoá bỏ khoảng trắng đầu/cuối + CHỮ HOA ở setter lệnh (R-14-01-2); KHÔNG đổi khi sửa; duy nhất theo (HotelId, Code) — xem indexes + module.yaml validation.uniqueFields (R-14-01-3).
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)", immutable: true, pattern: "^[A-Z0-9_]+$", patternMessage: "Mã không được trống, tối đa 50 ký tự, chỉ gồm chữ hoa, số, gạch dưới" }
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }                     # R-14-01-4 — KHÔNG duy nhất
+    # TriggerCode: CSDL lưu CHUỖI mã của SRS ('EV-01', 'CHECKIN_REMINDER'…) — EF đổi bằng NotificationTriggerCodes (tiền lệ ConsentSourceCodes); mã C# là enum để lọc / chọn / hiện nhãn (R-14-01-5). Bất biến khi sửa.
+    - { name: TriggerCode, type: ENotificationTriggerCode, required: true, immutable: true, sqlType: "nvarchar(50)" }
+    - { name: Channel, type: ENotificationChannel, required: true, immutable: true }                              # R-14-01-6 — 0 Email, 1 SMS, 2 Internal; phải thuộc kênh cho phép của TriggerCode
+    - { name: Subject, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }                                # R-14-01-7 — bắt buộc khi Email/Internal; SMS lưu NULL (kiểm ở dịch vụ)
+    - { name: BodyTemplate, type: string, required: true, sqlType: "nvarchar(max)" }                              # R-14-01-8 — giới hạn theo kênh (20000/500/2000 ký tự Unicode) kiểm ở máy chủ; DDL không CHECK độ dài (OQ-M14-012)
+    - { name: IsActive, type: bool, default: true }                                                               # R-14-01-13 — mặc định true CHỈ khi THÊM; lệnh Sửa bool? [Required]
+    - { name: RowVersion, type: "byte[]", rowVersion: true, serverComputed: true, sqlType: "rowversion" }         # R-14-01-17 — [Timestamp]; nội bộ, không hiển thị / không nhập; lệnh Sửa gửi lại giá trị đã nạp (commands: ở api.yaml)
+
+    # ── Audit fields (R-14-01-28, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # Enum: ENotificationChannel ĐÃ CÓ (Domain/ENotificationChannel.cs, byte — MOD-03 dùng chung): dùng nguyên. ENotificationTriggerCode TẠO MỚI (giá trị / tên theo enums.md ◐; CSDL lưu chuỗi mã).
+  enums:
+    - name: ENotificationTriggerCode
+      baseType: int
+      description: "14 loại thông báo (BR-M14-005); CSDL lưu chuỗi mã qua NotificationTriggerCodes"
+      values:
+        - { name: BookingConfirmed,       value: 1,  displayName: "Đặt phòng thành công" }              # EV-01
+        - { name: CheckInReminder,        value: 2,  displayName: "Nhắc trước ngày Check-in" }          # CHECKIN_REMINDER
+        - { name: WelcomeCheckIn,         value: 3,  displayName: "Chào mừng khi Check-in" }            # EV-03
+        - { name: CheckOutReminder,       value: 4,  displayName: "Nhắc trước giờ Check-out" }          # CHECKOUT_REMINDER
+        - { name: InvoiceIssued,          value: 5,  displayName: "Hoá đơn điện tử đã phát hành" }      # EV-12
+        - { name: ReservationCancelled,   value: 6,  displayName: "Phòng-đơn bị huỷ hoặc không đến" }   # EV-09
+        - { name: BirthdayGreeting,       value: 7,  displayName: "Chúc mừng sinh nhật (tuỳ chọn)" }    # BIRTHDAY_GREETING
+        - { name: StockNegativeAlert,     value: 8,  displayName: "Cảnh báo tồn kho âm" }               # EV-13
+        - { name: NightAuditFailedAlert,  value: 9,  displayName: "Cảnh báo đóng ngày lỗi" }            # EV-23
+        - { name: ReservationChanged,     value: 10, displayName: "Đơn đã thay đổi (mặc định tắt)" }    # EV-20
+        - { name: ShiftDifferenceAlert,   value: 11, displayName: "Cảnh báo ca đóng có chênh lệch" }    # EV-14
+        - { name: HoldUntilAlert,         value: 12, displayName: "Nhắc hạn giữ phòng" }                # HOLD_UNTIL
+        - { name: NightAuditWarningAlert, value: 13, displayName: "Cảnh báo đóng ngày có cảnh báo" }    # EV-10
+        - { name: ChannelNoRoomAlert,     value: 14, displayName: "Cảnh báo đơn kênh bán hết phòng" }   # EV-32
+
+  # ─── CHỈ MỤC (R82) — đúng DDL ──────────────────────────────────────────────
+  indexes:
+    - { name: UX_NotificationTemplate_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: IX_NotificationTemplate_HotelId_TriggerCode_Channel, pattern: compositeIndex, columns: [HotelId, TriggerCode, Channel] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev chốt 2026-11-29 (A-101, dev duyệt): không Xuất / Nhập Excel — nội dung nhiều dòng và đã có script nạp bộ mẫu; vẫn giữ ô chọn dòng + hàng loạt; tìm ở tiêu đề cột (luật L4)"
+    pageSize: { default: 50, max: 100 }     # R-14-01-32, DC-14
+
+  # ─── BATCH ACTIONS (R53) — R-14-01-35…38 ────────────────────────────────────
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R-14-01-35 [AI đề xuất ở đặc tả]
+    auditSummary: true              # R53.E — dòng tổng kết của executor; THÊM dòng cho từng bản ghi đổi (RowAuditAction của lõi — R-14-01-29, -35)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate (R-14-01-36)
+        description: "Bật hàng loạt (IsActive = true): không hộp xác nhận, không điều kiện chặn, không cảnh báo OptOutText"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: IsActive, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.IsActive == true"
+      - name: Deactivate            # → BatchDeactivate (R-14-01-37)
+        description: "Tắt hàng loạt (IsActive = false): còn quy tắc hoạt động trỏ tới mẫu đang hoạt động trong lô mà thiếu ConfirmInUse ⇒ KHÔNG ghi dòng nào, trả cảnh báo. Lượt không cờ chạy atomic để kiểm trong giao dịch (ValidateInTransaction); lượt có cờ xử lý từng dòng"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: IsActive, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.IsActive == false"
+
+  # ─── SEARCH SPEC (R-14-01-32) ───────────────────────────────────────────────
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: Subject, mode: contains }
+      - { field: TriggerCode, multiValue: true }
+      - { field: Channel, multiValue: true }
+      - { field: IsActive }
+    defaultSort:
+      - { field: CreatedDate, direction: desc, order: 1 }
+      - { field: Id, direction: desc, order: 2 }          # [AI đề xuất ở đặc tả]
+    sortableFields: [Id, Code, Name, TriggerCode, Channel, Subject, IsActive, CreatedDate, UpdatedDate]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (D1)
+    dbTable: NotificationTemplate
+    dbSchema: dbo
+    # KHÔNG khối export: (R-14-01-34)
+
+# CHILDREN — không có

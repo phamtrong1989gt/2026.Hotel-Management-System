@@ -169,3 +169,4 @@ Trạng thái: nạp kiểm trước `g-skeleton`, lỗi nạp `g-error-state` +
 - Kiểm trước khi mở hộp (UI-06-14-2) là [AI đề xuất]; SRS chỉ chạy GATE-12 khi bấm Xác nhận.
 - Hoá đơn (MOD-09, F-09-06): nội dung và tên kiểm tra GATE-12 phía MOD-09 do chức năng của MOD-09 quy định; khi đổi thông điệp thì chức năng này hiện nguyên văn.
 - Đã sửa theo soát chéo: nhật ký đổi giá trị (R-06-14-17) thêm `StatusChangedAt` cho khớp R-06-14-10 (A-67).
+- **ĐỢT 3 (A-104): sau #31 Folio; không hiện thực ở đợt 1 của #28.**

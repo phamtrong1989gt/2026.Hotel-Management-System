@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (VIBE) · `fp` = `909c95ef9db5b850`
-- Đã sinh: spec (PRD v1 + module / model / api / screens.yaml, 2026-11-21); BE / FE / test / script SQL chưa sinh
+- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `cc4ff9b74c0966ce`
+- Đã sinh: spec (PRD v2 + module / model / api / screens.yaml) + BE (`App.Modules.PMS`: theo khách sạn) + script SSO `sso-060` + FE (`features/main/booking-status`); test: quyền + phạm vi khách sạn (BE) + hành vi đổi ngữ cảnh (FE); coder chưa dựng / xem FE bằng mắt
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 6 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 8 (xem [decisions.md](decisions.md))
+- A-97 (2026-11-26, `/vibe`): ĐÃ chuyển sang THEO KHÁCH SẠN (spec + BE + FE + test). `dotnet test -c Release` toàn dự án 1253/1254: chỉ đỏ `HotelReferenceTablesTests` (thiếu `AdvancedNote`, `ComplaintCategory`, `Payment` — danh mục chưa chuyển lúc chạy)
 
 ## Việc kế tiếp
 
-- `/developer BookingStatus` (BE: BookingStatus + Reservation chi-doc B2; 14 endpoint; Import / Export / Batch*) rồi `/fe-developer`; chốt các điểm `chờ coder chốt` ở `decisions.md` (#5…#9, #11, #12). Backlog: [backlog.md](backlog.md).
+- Review độc lập lượt A-97 rồi ghi dòng lịch sử; dev chạy script chuyển dữ liệu chung (chưa viết) trước khi dùng trên CSDL cũ; chốt các điểm ở `decisions.md`; sửa `EditBookingStatusCommand.Status` (backlog); tự dựng FE và xem bằng mắt M1–M6 + đổi vai trò khi đang mở màn.
 
 ## Không đụng
 

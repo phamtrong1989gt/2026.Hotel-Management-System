@@ -1,0 +1,122 @@
+{
+  "product": {
+    "title": "Product management",
+    "title-l": "Product list",
+    "modal-create": "Add product",
+    "modal-edit": "Update product",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "unitId": "Unit",
+    "unitName": "Unit",
+    "serviceNames": "Linked services",
+    "serviceIds": "Linked services",
+    "serviceKey": "Find a service by code or name",
+    "price": "Selling price",
+    "importPrice": "Purchase price",
+    "useWarehouse": "Track stock",
+    "useWarehouse-true": "Yes",
+    "useWarehouse-false": "No",
+    "minimumInventory": "Minimum stock",
+    "maximumInventory": "Maximum stock",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "statusActive": "In use",
+    "statusInactive": "Not in use",
+    "sectionMain": "Main information",
+    "sectionPricing": "Prices and stock",
+    "sectionServices": "Selling services",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} products",
+    "empty": "No products yet",
+    "emptyHint": "Skip this if the hotel does not sell goods.",
+    "emptyFiltered": "No product matches the filters.",
+    "emptyAdd": "Add product",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the product list",
+      "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
+    },
+    "noService": "No service linked",
+    "btnWarehouse": "Warehouses",
+    "rowEditPricing": "Change prices and stock flag",
+    "bulkActivate": "Set In use",
+    "bulkDeactivate": "Set Not in use",
+    "bulkDelete": "Delete in bulk",
+    "bulkDeleteTitle": "Delete the selected products",
+    "bulkDeleteMessage": "Delete the selected products? Products that already have sales, stock movements, stock counts or transfers are kept and reported in the per-row result. This cannot be undone.",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "serviceInactive": "(Not in use)",
+    "serviceRequired": "Choose at least one service for the product",
+    "useWarehouseRequired": "Choose Yes or No for Track stock",
+    "yesNoPlaceholder": "Choose Yes or No",
+    "retry": "Retry",
+    "priceRange": "The price must be a whole amount from 0 to 9,999,999,999,999",
+    "minimumInventoryRange": "Minimum stock must be 0 or more with at most 2 decimals",
+    "maximumInventoryRange": "Maximum stock must be 0 or more with at most 2 decimals",
+    "minimumInventoryMax": "Minimum stock cannot exceed 99,999,999.99",
+    "maximumInventoryMax": "Maximum stock cannot exceed 99,999,999.99",
+    "maxLessThanMin": "Maximum stock cannot be lower than minimum stock",
+    "note": {
+      "unitLocked": "{{n}} records already use it, so it cannot be changed",
+      "unitUnknown": "The number of records using this product could not be checked, so the unit is locked for now; close and reopen to retry.",
+      "unitsFailed": "The list of units could not be loaded; close and reopen to retry.",
+      "pricingReadonly": "To change them, use the Change prices and stock flag button on the product row.",
+      "useWarehouse": "Yes: the Warehouse module tracks the stock of this product per warehouse",
+      "services": "The product is sold through these services; at least one is required.",
+      "noService": "No service is billed by product yet; create one on the Services screen.",
+      "servicesFailed": "Could not load the service list.",
+      "servicesNoMatch": "No service matches the keyword; the selected services are kept.",
+      "servicesTruncated": "Only the first 50 services are shown; type a code or name to find more."
+    },
+    "refTable": {
+      "TransactionItem": "Sales lines",
+      "StockMovement": "Stock movements",
+      "StockCountLine": "Stock count lines",
+      "StockTransfer": "Stock transfers"
+    },
+    "pricing": {
+      "title": "Change prices and stock flag",
+      "product": "Product",
+      "note": "The new prices and stock flag apply only to transactions recorded after saving.",
+      "saveLabel": "Save changes",
+      "changeLine": "• {{field}}: {{from}} → {{to}}",
+      "nothingChanged": "Nothing has changed"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete product '{{code}}'? No record uses it; its service links are removed too, and the code and name can be reused."
+      },
+      "deactivate": {
+        "title": "Deactivate product '{{name}}'?",
+        "summary": "{{n}} other records are using this product. Once inactive it is hidden from new sales; existing data is kept.\nRecords per table:",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "deactivateBulk": {
+        "title": "Deactivate the selected products?",
+        "summary": "The selected products are used by {{n}} other records in total:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Confirm",
+        "cancel": "Decline"
+      },
+      "pricing": {
+        "title": "Confirm the price change",
+        "message": "Change the values of product '{{name}}':",
+        "footer": "The new prices and stock flag apply only to transactions recorded after saving.",
+        "ok": "Confirm",
+        "cancel": "Cancel"
+      },
+      "openingStock": {
+        "title": "Enter the opening stock",
+        "message": "Enter the opening stock of this product with the manual stock-in function of the Warehouse module (choose the receiving warehouse).",
+        "ok": "Got it"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the goods sold by the current hotel (for example beer or soft drinks in the minibar). Each product is linked to at least one service billed by product.\nSearch by code, name, unit or status in the column headers; double-click a row to edit. Purchase price, stock limits and dates can be shown in the column settings.\nThe selling price, purchase price and stock flag are not edited in the edit dialog: use the row button (separate permission); every change asks for confirmation and is logged.\nProducts with sales or stock movements cannot be deleted and their unit cannot change; they can only be deactivated (with confirmation)."
+  }
+}

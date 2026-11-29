@@ -22,12 +22,15 @@ public class ComplaintRepository : RoutedEntityRepository<Complaint, IComplaintR
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>ComplaintCategoryId</c> có chỉ mục <c>IX_Complaint_ComplaintCategoryId</c>; cột int NOT NULL nên khoá không NULL.</remarks>
-    public Task<Dictionary<int, int>> CountByComplaintCategoryAsync(IReadOnlyCollection<int> complaintCategoryIds, CancellationToken ct = default)
+    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>ComplaintCategoryId</c> có chỉ mục <c>IX_Complaint_ComplaintCategoryId</c>; CHỈ khiếu nại của <paramref name="hotelId"/> (R-01-06-9, R-01-06-10, A-97) — lọc tường minh vì <see cref="Complaint"/> chưa <c>IHotelScoped</c>; cột int NOT NULL nên khoá không NULL.</remarks>
+    public Task<Dictionary<int, int>> CountByComplaintCategoryAsync(int hotelId, IReadOnlyCollection<int> complaintCategoryIds, CancellationToken ct = default)
     {
-        var ids = complaintCategoryIds.ToList();
+        ArgumentNullException.ThrowIfNull(complaintCategoryIds);
+        var ids = complaintCategoryIds.Distinct().ToList();
+        if (ids.Count == 0) return Task.FromResult(new Dictionary<int, int>());
+
         return _context.Set<Complaint>()
-            .Where(x => ids.Contains(x.ComplaintCategoryId))
+            .Where(x => x.HotelId == hotelId && ids.Contains(x.ComplaintCategoryId))
             .CountByKeyAsync(x => x.ComplaintCategoryId, ct);
     }
 

@@ -104,7 +104,7 @@ public sealed class RoomServiceRig : IDisposable
         var zones = new ZoneRepository(db, _cache, hotel);
         var floors = new FloorRepository(db, _cache, hotel);
         var types = new RoomTypeRepository(db, _cache, hotel);
-        var notes = new AdvancedNoteRepository(db, _cache);
+        var notes = new AdvancedNoteRepository(db, _cache, hotel);
         var roomNotes = new RoomAdvancedNoteRepository(db, _cache);
         var connections = new RoomConnectionRepository(db, _cache);
         var counter = new RoomReferenceCounter(
@@ -229,15 +229,16 @@ public sealed class RoomServiceRig : IDisposable
         return (zone, floor, type);
     }
 
-    /// <summary>Hàm làm gì: thêm ghi chú nâng cao (danh mục dùng chung). Trả về: Id.</summary>
+    /// <summary>Hàm làm gì: thêm ghi chú nâng cao của MỘT khách sạn (danh mục theo khách sạn — A-97). Trả về: Id.</summary>
     /// <param name="code">Mã.</param>
     /// <param name="name">Tên.</param>
     /// <param name="type">Loại (trống = chưa phân loại).</param>
     /// <param name="active">Đang Sử dụng.</param>
+    /// <param name="hotelId">Khách sạn sở hữu.</param>
     /// <returns>Id ghi chú.</returns>
-    public int SeedNote(string code, string name, byte? type = null, bool active = true)
+    public int SeedNote(string code, string name, byte? type = null, bool active = true, int hotelId = 1)
     {
-        Execute($"INSERT INTO \"AdvancedNote\" (Code, Name, Type, Status, CreatedDate, CreatedUser) VALUES ('{code}', '{name}', {(type is null ? "NULL" : type.Value.ToString(CultureInfo.InvariantCulture))}, {(active ? 1 : 0)}, {Stamp}, 0)");
+        Execute($"INSERT INTO \"AdvancedNote\" (HotelId, Code, Name, Type, Status, CreatedDate, CreatedUser) VALUES ({hotelId}, '{code}', '{name}', {(type is null ? "NULL" : type.Value.ToString(CultureInfo.InvariantCulture))}, {(active ? 1 : 0)}, {Stamp}, 0)");
         return (int)Count("SELECT last_insert_rowid()");
     }
 

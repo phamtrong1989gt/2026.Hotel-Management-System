@@ -1,44 +1,79 @@
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
+using App.Modules.PMS.Persistence.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using PTCore.Persistence.Base;
-using PTCore.Persistence.Sources;
 
 namespace App.Modules.PMS.Persistence;
 
 /// <summary>
-/// Cài đặt <see cref="IReservationRepository"/> trên database Operational (<see cref="RoutedEntityRepository{T, TRepo}"/>). Chỉ có truy vấn đếm theo nguồn đặt phòng — MOD-06 thêm khi sinh module Đặt phòng (không ghi đè phần đã có).
+/// Cài đặt <see cref="IReservationRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (H1, A-83 / A-84) — module Đặt phòng (#28) CHUYỂN <see cref="Reservation"/> từ mô hình chỉ đọc
+/// sang entity có phạm vi (gate <c>HotelScopeArchitectureTests.OutstandingReadOnlyModels</c> yêu cầu). Bốn hàm đếm của module khác GIỮ chữ ký, nay chỉ đếm trong khách sạn của request (đúng với mọi người gọi: đối tượng đã
+/// nạp qua repository có phạm vi). Truy vấn danh sách ở <c>.Search</c>, khoá hàng ở <c>.Locks</c>, bộ đếm mã đặt phòng ở <c>.Sequence</c>.
 /// </summary>
-public class ReservationRepository : RoutedEntityRepository<Reservation, IReservationRepository>, IReservationRepository
+public partial class ReservationRepository : HotelScopedRepository<Reservation, IReservationRepository>, IReservationRepository
 {
     /// <summary>
-    /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền.
+    /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
     /// Trả về: không. Tác dụng phụ: không (chưa mở kết nối).
     /// </summary>
     /// <param name="context">DbContext của vai trò Operational.</param>
     /// <param name="cache">Bộ nhớ đệm dùng chung.</param>
-    public ReservationRepository(DbContext context, IMemoryCache cache) : base(context, cache)
+    /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
+    public ReservationRepository(DbContext context, IMemoryCache cache, IHotelContext hotelContext) : base(context, cache, hotelContext)
     {
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>BookingStatusId</c> có chỉ mục <c>IX_Reservation_BookingStatusId</c>; hàng NULL bị loại trước khi gom nhóm nên khoá không NULL.</remarks>
-    public Task<Dictionary<int, int>> CountByBookingStatusAsync(IReadOnlyCollection<int> bookingStatusIds, CancellationToken ct = default)
+    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>BookingStatusId</c> (chỉ mục <c>IX_Reservation_BookingStatusId</c>), xuất phát từ <c>ScopedQueryAsync</c>; <paramref name="hotelId"/> giữ làm điều kiện phụ (R-01-04-9, A-97). Hàng NULL bị loại trước khi gom nhóm.</remarks>
+    public async Task<Dictionary<int, int>> CountByBookingStatusAsync(int hotelId, IReadOnlyCollection<int> bookingStatusIds, CancellationToken ct = default)
     {
-        var ids = bookingStatusIds.ToList();
-        return _context.Set<Reservation>()
-            .Where(x => x.BookingStatusId != null && ids.Contains(x.BookingStatusId.Value))
+        ArgumentNullException.ThrowIfNull(bookingStatusIds);
+        var ids = bookingStatusIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking()
+            .Where(x => x.HotelId == hotelId && x.BookingStatusId != null && ids.Contains(x.BookingStatusId.Value))
             .CountByKeyAsync(x => x.BookingStatusId!.Value, ct);
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>PartnerGroupId</c> (chỉ mục <c>IX_Reservation_PartnerGroupId</c>). Repository thường (Reservation chưa <c>IHotelScoped</c>): Id nhóm đã được nạp qua repository CÓ PHẠM VI của PartnerGroup trước khi đếm nên không lộ chéo khách sạn.</remarks>
-    public Task<Dictionary<int, int>> CountByPartnerGroupAsync(IReadOnlyCollection<int> partnerGroupIds, CancellationToken ct = default)
+    /// <remarks>[Rule] Một câu GROUP BY trên <c>PaymentId</c> (chỉ mục <c>IX_Reservation_PaymentId</c>), xuất phát từ <c>ScopedQueryAsync</c>; <paramref name="hotelId"/> giữ làm điều kiện phụ (R-01-07-8/9).</remarks>
+    public async Task<Dictionary<int, int>> CountByPaymentAsync(int hotelId, IReadOnlyCollection<int> paymentIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(paymentIds);
+        var ids = paymentIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking()
+            .Where(x => x.HotelId == hotelId && x.PaymentId != null && ids.Contains(x.PaymentId.Value))
+            .CountByKeyAsync(x => x.PaymentId!.Value, ct);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một câu GROUP BY trên <c>PartnerGroupId</c> (chỉ mục <c>IX_Reservation_PartnerGroupId</c>) của truy vấn đã lọc theo khách sạn (R-03-01-13, DC-12).</remarks>
+    public async Task<Dictionary<int, int>> CountByPartnerGroupAsync(IReadOnlyCollection<int> partnerGroupIds, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(partnerGroupIds);
         var ids = partnerGroupIds.Distinct().ToList();
-        if (ids.Count == 0) return Task.FromResult(new Dictionary<int, int>());
+        var query = await ScopedQueryAsync(ct);
+        if (ids.Count == 0) return [];
 
-        return _context.Set<Reservation>().Where(x => ids.Contains(x.PartnerGroupId)).CountByKeyAsync(x => x.PartnerGroupId, ct);
+        return await query.AsNoTracking().Where(x => ids.Contains(x.PartnerGroupId)).CountByKeyAsync(x => x.PartnerGroupId, ct);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Đếm MỌI trạng thái (DC-12) trong khách sạn của request; Id đã được dịch vụ nạp qua repository đối tác có phạm vi khách sạn.</remarks>
+    public async Task<Dictionary<int, int>> CountByPartnerAsync(IReadOnlyCollection<int> partnerIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(partnerIds);
+        var ids = partnerIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking().Where(x => ids.Contains(x.PartnerId)).CountByKeyAsync(x => x.PartnerId, ct);
     }
 }

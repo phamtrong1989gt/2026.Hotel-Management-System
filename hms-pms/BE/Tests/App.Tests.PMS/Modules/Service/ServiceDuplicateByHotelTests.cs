@@ -5,12 +5,14 @@ public sealed class ServiceDuplicateByHotelTests : IDisposable
 {
     private readonly ServiceServiceRig _rig = new();
     private readonly int _unit;
+    private readonly int _unit2;
     private readonly int _type1;
     private readonly int _type2;
 
     public ServiceDuplicateByHotelTests()
     {
         _unit = _rig.SeedUnit("DEM", "Dem");
+        _unit2 = _rig.SeedUnit("DEM", "Dem", hotelId: 2);
         _type1 = _rig.SeedType(1, "PHONG", 0);
         _type2 = _rig.SeedType(2, "PHONG", 0);
     }
@@ -21,7 +23,7 @@ public sealed class ServiceDuplicateByHotelTests : IDisposable
     public async Task HaiKhachSanDungCungMaVaTen_DuocPhep_TrongMotKhachSan_LoiDuoiDungO()
     {
         await _rig.CreateRevenueAsync(ServiceServiceRig.Dept1, _type1, _unit, "TP_NGAY", "Tien phong ngay");
-        var otherHotel = await _rig.Request(ServiceServiceRig.Dept2).Service.Create(ServiceServiceRig.NewRevenue(_type2, _unit, "TP_NGAY", "Tien phong ngay"));
+        var otherHotel = await _rig.Request(ServiceServiceRig.Dept2).Service.Create(ServiceServiceRig.NewRevenue(_type2, _unit2, "TP_NGAY", "Tien phong ngay"));
         var sameCode = await _rig.Request(ServiceServiceRig.Dept1).Service.Create(ServiceServiceRig.NewRevenue(_type1, _unit, "tp_ngay", "Ten khac"));
         var sameName = await _rig.Request(ServiceServiceRig.Dept1).Service.Create(ServiceServiceRig.NewRevenue(_type1, _unit, "MA_KHAC", "TIEN PHONG NGAY"));
 

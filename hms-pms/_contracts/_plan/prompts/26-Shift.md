@@ -57,6 +57,7 @@ Module #26/48 · lớp L4 · loại 🔁 · luồng ✅ (mọi chức năng đã
 
 (vào `/sql-interview`; **không dán DDL** — đọc các tệp ở mục SQL)
 
+- **ĐỢT 1 (A-104, 2026-11-29):** F-10-01…06; HOÃN F-10-07. Model + repository `ShiftOpeningEdit`, `ShiftCloseRequest`, `ShiftSetting`, `ShiftDayCut`, `ShiftCashMovement` đều tạo; `ShiftDayCut` và `ShiftCashMovement` không màn / logic. Số tiền mặt đọc `Transaction` qua `ITransactionCashReader`. KHÔNG Export / Import. Prompt giữ `chua-sinh` tới khi có đợt 2 (F-10-07).
 - Spec `Shift`: root `Shift` + `ShiftOpeningEdit` + `ShiftCloseRequest` + `ShiftSetting` + `ShiftDayCut` (bảng con / liên kết); `Shift` 30 cột · `ShiftOpeningEdit` 8 cột · `ShiftCloseRequest` 15 cột · `ShiftSetting` 12 cột · `ShiftDayCut` 9 cột.
 - Quy ước chung PMS (`../../_architecture/_session/conventions.md`): schema `dbo`, `Id int IDENTITY`, `Status bit`, KHÔNG khoá ngoại vật lý, 4 cột kiểm toán AUD4 (`CreatedUser int NOT NULL`, ghi `0` = Hệ thống cho dữ liệu nạp), collation `Vietnamese_100_CI_AS` ◐ (A-59, A-60).
 - Quy tắc nghiệp vụ: các dòng `R-…` của 7 chức năng (`F-10-01-mo-ca`, `F-10-02-dong-ca`, `F-10-03-duyet-chenh-lech-ca`, `F-10-04-dong-ca-cuong-buc`, `F-10-05-danh-sach-ca-va-bao-cao-ban-giao-ca`, `F-10-06-nguong-chenh-lech-va-tham-so-kiem-soat`, `F-10-07-kiem-tra-ca-cho-cong-chan-moc-dong-ngay`) ở `../../_architecture/features/` — nguồn chuẩn; mã lỗi và nhật ký theo từng dòng.

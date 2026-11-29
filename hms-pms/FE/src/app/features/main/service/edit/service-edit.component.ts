@@ -6,6 +6,7 @@
 //   • GIÁ · THUẾ SUẤT · PHÍ · IsNET (R-02-10-9…12, 15): hộp THÊM nhập TỰ DO (Giá số nguyên đồng `ct-money maxDecimals=0`; Thuế suất / Phí `ct-money maxDecimals=2` hậu tố «%», miền 0–100) + ô «Chọn từ danh mục» (SearchTaxLevels / SearchChargeLevels) lấy GIÁ TRỊ
 //     (KHÔNG Id) điền vào ô; điền sẵn mức mặc định khách sạn (GetCreateDefaults, chỉ khi ô trống / do máy điền) và IsNET bật sẵn. Hộp SỬA: bốn ô CHỈ ĐỌC (disabled NGAY khi dựng form — `getAllControlOptions` chụp cờ lúc dựng, §1f) + ghi chú «dùng nút Đổi giá, thuế, phí ở dòng».
 //   • GIAO DỊCH DISCOUNT (R-02-10-22/32): bật ⇒ Cách ghi bill về Mặc định + ô khoá, Giá về 0 + khoá (khi Thêm), hiện hai ngày hiệu lực; tắt ⇒ hai ngày về trống. Kho xuất CHỈ khi «Theo từng sản phẩm» (R-02-10-30; mục «Mặc định: Kho chính» = giá trị trống).
+//   • ĐƠN VỊ TÍNH theo khách sạn (R-02-10-8, A-97): danh sách nạp qua SearchUnits (không categoryData), chỉ đơn vị đang Sử dụng + đơn vị đang gắn; đổi vai trò / «Tải lại tất cả» ⇒ nạp lại (hộp Thêm bỏ đơn vị không còn trong danh sách mới); không tải được ⇒ ghi chú dưới ô.
 //   • «VÀO TIỀN MẶT CỦA CA» (R-02-10-24/25): bool BẮT BUỘC chọn, KHÔNG điền sẵn — `ct-field select` + danh sách tĩnh Có / Không bool THẬT, ô khai `[null, required]` (recipe §B25 mục 6; false KHÔNG bị `required` coi là trống); ẩn ở loại Ghi công nợ. Mã tham chiếu hiện theo `paymentRefVisible`, tick sẵn.
 //   • HỘP XÁC NHẬN LẦN LƯỢT (UI-02-10-6; từ chối ⇒ DỪNG, KHÔNG ghi): M7 thuế suất chưa có trong danh mục (CHỈ khi Thêm; thuế suất ở hộp Sửa chỉ đọc) → M8 Đặt cọc / Hoàn tiền không tiền mặt → M6 ngừng sử dụng khi còn tham chiếu (recipe B24, `refConfirm.inDialog`
 //     với `blockedBy: activeCountOf` — còn dòng đang gán cấu hình ⇒ không mở hộp, VẪN gọi Edit để MÁY CHỦ chặn BOUND_TO_CONFIG; không đếm được ⇒ KHÔNG ghi, fail-closed). Máy chủ KHÔNG đòi cờ xác nhận — các bước này chỉ ở giao diện.
@@ -29,6 +30,8 @@ import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmati
 import { activeCountOf, countConfirmDialogConfig } from '@ui/dialogs/count-confirm/count-confirm';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import { UnitOption, createUnitOptionsLoader, reloadsUnitOptions, unitInOptions, unitOptionsOf } from '../../../shared/unit-options.util';
 import {
   SERVICE_BILL_TYPE, SERVICE_CODE_MAX_LENGTH, SERVICE_NAME_MAX_LENGTH, SERVICE_PRICE_MAX, SERVICE_PRICE_MIN, SERVICE_RATE_MAX, SERVICE_RATE_MIN,
   ServiceCommand, ServiceCreateDefaultsDTO, ServiceDTO, ServiceTypeOptionDTO, ServiceWarehouseOptionDTO,
@@ -36,7 +39,7 @@ import {
 import { ServiceService } from '../service.service';
 import {
   TypeDependentState, formatVnNumber, applyCashChange, applyDiscountChange, applyTypeChange, boolOrNull, buildCreatePayload, buildEditPayload, cashRequired, dateOnlyToDate, isDeactivating,
-  isPayment, isRevenue, natureOf, needsCashConfirm, needsTaxConfirm, numOrNull, paymentKindOf, paymentRefVisible, rateLevelOptions, validRangeOk, warehouseAfterBillType,
+  isPayment, isRevenue, natureOf, needsCashConfirm, needsTaxConfirm, numOrNull, paymentKindOf, paymentRefVisible, rateLevelOptions, rejectedRateFields, validRangeOk, warehouseAfterBillType,
 } from '../service-payload.util';
 
 /** Mục tĩnh của ô chọn Có / Không (id bool THẬT — recipe §B25 mục 6) và của ô Cách ghi bill (id số). */
@@ -63,7 +66,28 @@ export class ServiceEditComponent
   private readonly refConfirm = createCountConfirm();
 
   /** Bộ nhớ lọc danh mục Đơn vị tính (bỏ mục Ngừng, GIỮ mục đang gán): MỘT bộ cho MỘT ô (R-02-10-8). */
-  private readonly unitMemo = new SelectableOptionsMemo<{ id: number; status?: boolean; name?: string }>();
+  private readonly unitMemo = new SelectableOptionsMemo<UnitOption>();
+
+  /** Đơn vị tính của khách sạn của vai trò (danh mục theo khách sạn — A-97), nạp qua SearchUnits. */
+  private units: UnitOption[] = [];
+
+  /** Không tải được danh sách đơn vị tính ⇒ ghi chú dưới ô (giá trị đang gắn giữ nguyên). */
+  unitLoadFailed = false;
+
+  /** Nạp `units`, chỉ nhận kết quả của lượt mới nhất; hộp Thêm bỏ đơn vị đang chọn khi nó không thuộc danh sách vừa nạp (đã đổi khách sạn). */
+  private readonly unitLoader = createUnitOptionsLoader(
+    (done) => this.service.searchUnits().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res).ok ? unitOptionsOf(this.responseAdapter.payload<unknown>(res)) : null),
+      error: () => done(null),
+    }),
+    (options, state) => {
+      this.units = options;
+      this.unitLoadFailed = state === 'failed';
+      const control = this.form?.get('unitId');
+      if (state === 'ready' && this.isCreate && control?.value != null && !unitInOptions(options, control.value)) control.setValue(null);
+      this.cdr.markForCheck();
+    },
+  );
 
   /** Danh sách tĩnh của ô «Vào tiền mặt của ca» (id là bool THẬT) và của ô «Cách ghi bill». */
   readonly yesNoOptions: BoolOption[];
@@ -156,12 +180,20 @@ export class ServiceEditComponent
       (form, rs, data) => { },
       ServiceCommand,
     );
+    this.unitLoader.load();
     this.warehouseOptions$ = this.service.searchWarehouses('').pipe(
       map((res) => this.listOf<ServiceWarehouseOptionDTO>(res)),
       catchError(() => of([] as ServiceWarehouseOptionDTO[])),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     if (this.isCreate) this.initCreateMode();
+  }
+
+  /** Ngữ cảnh đổi khi hộp đang mở: `account` hoặc «Tải lại tất cả» ⇒ nạp lại đơn vị tính (không nằm trong categoryData nên lớp nền không tự thay); máy chủ kiểm lại khi lưu. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (!reloadsUnitOptions(change)) return;
+    this.unitLoader.reset();
+    this.unitLoader.load();
   }
 
   /** Hộp đang THÊM MỚI (không có bản ghi): hiện ô chọn Loại, điền sẵn Thuế / Phí / IsNET theo loại. Hộp Sửa: Loại · Giá · Thuế · Phí chỉ đọc. */
@@ -198,8 +230,8 @@ export class ServiceEditComponent
   get hasType(): boolean { return this.nature !== null; }
 
   /** Danh sách Đơn vị tính cho ô chọn: chỉ đơn vị đang Sử dụng + đơn vị đang gán cho dịch vụ khi Sửa (R-02-10-8; `SelectableOptionsMemo` trả CÙNG mảng khi đầu vào không đổi). */
-  get unitOptions(): { id: number; name?: string }[] {
-    return this.unitMemo.get(this.categoryData?.units, numOrNull(this.form?.get('unitId')?.value) ?? this.data?.dto?.unitId ?? null);
+  get unitOptions(): UnitOption[] {
+    return this.unitMemo.get(this.units, numOrNull(this.form?.get('unitId')?.value) ?? this.data?.dto?.unitId ?? null);
   }
 
   /** Hộp «Chọn từ danh mục» thuế hiện khi THÊM và danh mục có mức nào (rỗng / chưa nạp ⇒ ẩn). */
@@ -381,9 +413,13 @@ export class ServiceEditComponent
       taxAutoFilled: this.taxAutoFilled, chargeAutoFilled: this.chargeAutoFilled, refAutoFilled: this.refAutoFilled,
     };
     const next = applyTypeChange(this.nature, this.paymentKind, prev, this.createDefaults);
-    this.setValuesQuietly({ taxRate: next.taxRate, serviceCharge: next.serviceCharge, isNET: next.isNET, isCash: next.isCash, requirePaymentRef: next.requirePaymentRef });
-    this.taxAutoFilled = next.taxAutoFilled;
-    this.chargeAutoFilled = next.chargeAutoFilled;
+    const values: Record<string, unknown> = { taxRate: next.taxRate, serviceCharge: next.serviceCharge, isNET: next.isNET, isCash: next.isCash, requirePaymentRef: next.requirePaymentRef };
+    // Ô đang giữ chuỗi bị từ chối không phải ô trống: không ghi mức mặc định đè lên chữ người dùng gõ.
+    const kept = rejectedRateFields(this.nature, { taxRate: this.form.get('taxRate')?.errors, serviceCharge: this.form.get('serviceCharge')?.errors });
+    for (const name of kept) delete values[name];
+    this.setValuesQuietly(values);
+    this.taxAutoFilled = next.taxAutoFilled && !kept.includes('taxRate');
+    this.chargeAutoFilled = next.chargeAutoFilled && !kept.includes('serviceCharge');
     this.refAutoFilled = next.refAutoFilled;
     this.syncRules();
     this.syncLocks();

@@ -45,7 +45,7 @@
 | [F-03-04](F-03-04-dong-y-nhan-thong-bao.md) | Đồng ý nhận thông báo | chot | chua-sinh | 3 | — |
 | [F-03-05](F-03-05-an-danh-hoa-khach.md) | Ẩn danh hoá khách | chot | chua-sinh | 6 | Q-05 |
 | [F-03-07](F-03-07-gop-khach.md) | Gộp khách | chot | chua-sinh | 3 | Q-05 |
-| [F-03-08](F-03-08-sao-chep-ho-so-khach-tu-khach-san-khac.md) | Sao chép hồ sơ khách từ khách sạn khác | chot | chua-sinh | 4 | Q-05 |
+| [F-03-08](F-03-08-sao-chep-ho-so-khach-tu-khach-san-khac.md) | Sao chép hồ sơ khách từ khách sạn khác | chot | chua-sinh | 5 | Q-05 |
 
 ## #4 `RatePlan` — 3 chức năng
 
@@ -175,8 +175,8 @@
 |---|---|---|---|---|---|
 | [F-14-01](F-14-01-mau-thong-bao.md) | Mẫu thông báo | chot | chua-sinh | 4 | — |
 | [F-14-02](F-14-02-quy-tac-thong-bao.md) | Quy tắc thông báo | chot | chua-sinh | 13 | — |
-| [F-14-03](F-14-03-cau-hinh-nha-cung-cap.md) | Cấu hình nhà cung cấp gửi thông báo | chot | chua-sinh | 5 | — |
-| [F-14-04](F-14-04-gui-thong-bao-va-nhat-ky-gui.md) | Gửi thông báo và nhật ký gửi | chot | chua-sinh | 13 | Q-05 |
+| [F-14-03](F-14-03-cau-hinh-nha-cung-cap.md) | Tham số gửi thông báo của khách sạn | chot | chua-sinh | 4 | — |
+| [F-14-04](F-14-04-gui-thong-bao-va-nhat-ky-gui.md) | Gửi thông báo và nhật ký gửi | chot | chua-sinh | 12 | Q-05 |
 | [F-14-05](F-14-05-tac-vu-theo-lich-va-nhac.md) | Tác vụ theo lịch và nhắc | chot | chua-sinh | 10 | — |
 | [F-14-06](F-14-06-canh-bao-van-hanh-noi-bo.md) | Cảnh báo vận hành nội bộ | chot | chua-sinh | 12 | — |
 

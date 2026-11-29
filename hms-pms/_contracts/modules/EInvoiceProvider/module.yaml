@@ -1,0 +1,70 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — EInvoiceProvider module                        (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## EInvoiceProviderConfig (root, IAggregateRoot, IHotelScoped) — sở hữu; ApiSecret mã hoá ở cột
+##   └─ EInvoiceProviderConfigValue — sở hữu (khoá riêng, mã hoá ở cột; không controller riêng)
+## EInvoiceSetting (IHotelScoped) — sở hữu; MỘT hàng mỗi khách sạn (EditSetting trong controller EInvoiceProvider)
+## EInvoiceTaxRateMap (IHotelScoped) — sở hữu; CONTROLLER RIÊNG EInvoiceTaxRateMap ⇒ spec ở thư mục con EInvoiceTaxRateMap/
+## (đọc) EInvoice @Main      — chi-doc: model đủ cột + repository đọc (đếm hoá đơn dùng cấu hình; hoá đơn Signed chưa phát hành)
+## (đọc) Transaction @Main   — chi-doc: mức thuế giao dịch doanh thu chưa ánh xạ
+## (đọc) Hotel @Main         — chi-doc: tên khách sạn
+## (ghi — nền tảng) CommandRequest — chống gửi trùng: dùng nguyên CommandRequestGuard
+##
+## Atomic API scopes:
+##   CreateEInvoiceProvider → [tra RequestId] → kiểm → giao dịch Serializable: đọc dòng của khách sạn → đóng dòng mở + INSERT cấu hình + khoá riêng + nhật ký + CommandRequest(OK) (R-09-04-34)
+##   Edit        → [tra RequestId] → kiểm → giao dịch Serializable: nạp dòng + khoá riêng → UPDATE + nhật ký + CommandRequest(OK)
+##   EditSetting → [tra RequestId] → kiểm miền → giao dịch: tạo / cập nhật MỘT hàng + nhật ký + CommandRequest(OK)
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — EInvoiceProvider (Cấu hình hoá đơn điện tử)
+## Nguồn: PRD.md v1 · F-09-04 · F-09-05 · prep-prompt.md (DEV CHỐT 1–6, A-100) · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #33, pha spec + be)
+
+module:
+  name: EInvoiceProvider                  # = thư mục spec = controller chính = screens.yaml module
+  rootEntity: EInvoiceProviderConfig
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: EInvoiceProviderConfig
+  description: "Cấu hình nhà cung cấp hoá đơn điện tử của MỘT khách sạn (khoá mã hoá ở cột, không hiện lại; đổi nhà cung cấp bằng cách thêm dòng), thiết lập của module, bảng khả năng bộ chuyển đổi (khai báo tĩnh); ánh xạ mức thuế (controller riêng EInvoiceTaxRateMap). KHÔNG gọi nhà cung cấp, KHÔNG xoá cấu hình, KHÔNG Excel / hàng loạt."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures: []
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: EInvoice,       modulePrefix: App, moduleName: Main, repo: IEInvoiceRepository }          # chi-doc: model TẠO MỚI ở #33, module hoá đơn dùng nguyên
+  - { entity: Transaction,    modulePrefix: App, moduleName: Main, repo: ITransactionRepository }       # chi-doc: thêm MỘT hàm đếm theo mức thuế (R-09-05-16)
+  - { entity: Hotel,          modulePrefix: App, moduleName: Main, repo: IHotelRepository }             # chi-doc
+  - { entity: CommandRequest, modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }    # doc-ghi
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+validation:
+  uniqueFields: []                        # EInvoiceProviderConfig không có chỉ mục duy nhất (R-09-04-11 do máy chủ kiểm); UX của bảng con / thiết lập / ánh xạ khai ở model.yaml
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+categoryData:
+  enums: [EInvoiceEnvironment, ETaxRateType]
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    Cấu hình KHÔNG xoá (R-09-04-15). Dòng mới luôn mở (EffectiveTo trống) và IsActive = true (R-09-04-41). Dòng mở = dòng IsActive có EffectiveTo trống [AI-PROPOSED: dòng đã tắt không tham gia kiểm giao nhau].
+  secrets: |
+    R-09-04-9 / 37 / 38: ApiSecret (cột ApiSecretEnc 3072) và Value (ValueEnc 6144) là [EncryptedColumn] của lõi. Không DTO trả ra nào có thuộc tính mang giá trị; không lọc / sắp theo cột; đọc chỉ chiếu cờ «đã đặt» (x.ApiSecret != null);
+    nhật ký chỉ «ApiSecret: đã đổi» / «Khoá {KeyName}: đã đổi»; CommandRequest.ResultJson chỉ Id; câu lỗi không chép giá trị (kể cả KeyName lạ).
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): bốn bảng sở hữu + EInvoice cài IHotelScoped; repository kế thừa HotelScopedRepository. KHÔNG UpdateWhereAsync / ExecuteUpdate; KHÔNG [CategorySql] / cache danh mục; dịch vụ KHÔNG tiêm IPmsDbContext.
+  adapters: |
+    Ba bộ chuyển đổi MINVOICE / FAST / VIETTEL khai báo TĨNH trong mã (khoá riêng, cờ bắt buộc, kiểu, mặc định, bảng 20 khả năng) — nguồn doc/modules/MOD-09_hoa-don-dien-tu/06_tich-hop.md mục «Bảng khả năng»; «không có (KC)» khai KHÔNG có. KHÔNG có mã gọi mạng.
+    Giá trị mặc định của khoá (KVL, "1") chỉ để giao diện điền sẵn ở hộp Thêm; máy chủ không tự chèn [AI-PROPOSED].
+  idempotency: |
+    R-09-04-33 / R-09-05-19: RequestId (≤ 64) + CommandRequestGuard; tra TRƯỚC khi kiểm khoảng hiệu lực / trùng; chỉ lưu OK (cùng giao dịch) và ERR-STATE. Yêu cầu xác nhận (đóng dòng cũ, xoá giá trị khoá) KHÔNG lưu.
+  concurrency: |
+    Thêm / sửa cấu hình: giao dịch Serializable (không có chỉ mục duy nhất cho khoảng hiệu lực). Deadlock / vỡ chỉ mục duy nhất (ConcurrentWriteConflict) ⇒ tra lại RequestId, không có thì «Cấu hình vừa được người khác thay đổi, vui lòng thử lại.» [AI-PROPOSED].
+    Sửa mang ExpectedEffectiveTo + ExpectedIsActive: dòng bị đóng / tắt giữa chừng ⇒ ERR-STATE [AI-PROPOSED].
+  log: |
+    R-09-04-36 / 37: mỗi lệnh MỘT dòng thao tác; sửa thêm một dòng mỗi trường đổi «nhãn: cũ → mới». Dòng cấu hình ghi theo Id dòng (đối tượng = controller); thiết lập ghi tên đối tượng EInvoiceSetting.

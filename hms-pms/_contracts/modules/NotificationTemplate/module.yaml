@@ -1,0 +1,85 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationTemplate module                   (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## NotificationTemplate (root, IAggregateRoot, IHotelScoped) — single-entity, THEO KHÁCH SẠN
+## (đọc) NotificationRule@Main — lookup, external, IHotelScoped; chỉ ĐẾM TemplateId / IsActive (model + repository TẠO ở module này, #43 dùng lại)
+## (đọc) NotificationLog@Main  — lookup, external, IHotelScoped; chỉ ĐẾM TemplateId (model + repository ĐÃ CÓ)
+##
+## Atomic API scopes:
+##   Create → INSERT NotificationTemplate + 1 dòng adm.Log;  Edit → UPDATE (so RowVersion) + 1 dòng mỗi trường đổi
+##   Delete / BatchDelete → chặn hoạt động / còn tham chiếu, ngược lại DELETE thật + 1 dòng mỗi mẫu
+##   BatchActivate / BatchDeactivate → UPDATE IsActive + 1 dòng mỗi mẫu đổi
+## (KHÔNG Export / Import — A-101)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — NotificationTemplate (Mẫu thông báo) — MOD-14, #42
+## Nguồn: PRD.md · F-14-01-mau-thong-bao · prep-prompt.md (dev chốt 2026-11-29, A-101) · _plan/prompts/42-NotificationTemplate.md
+
+module:
+  name: NotificationTemplate              # = thư mục spec = controller = entity gốc ⇒ KHÔNG khai rootEntity
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main
+  dataContext: B                          # Operational — theo khách sạn
+  dbSchema: dbo
+  dbTable: NotificationTemplate
+  description: "Mẫu nội dung thông báo (tiêu đề + nội dung có biến {{Tên}}) của khách sạn đang mở, cho 14 loại thông báo và 3 kênh. Xem, thêm, sửa (kiểm RowVersion), xoá có chặn, xem trước bằng giá trị cố định, Bật / Tắt / Xoá hàng loạt. KHÔNG mẫu chung, KHÔNG gửi (F-14-04), KHÔNG Xuất / Nhập Excel (A-101)."
+
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# NotificationRule (F-14-02, #43): bảng do module khác sở hữu — CHỈ ĐỌC để ĐẾM (R-14-01-13, -14, -37). Model + repository CHƯA có ⇒ module này TẠO (model + EF + repository + DbSet + DI), KHÔNG controller / dịch vụ / DTO; không sửa DDL.
+#   TriggerCode để CHUỖI (bảng còn chứa loại mốc của module khác — BR-M14-068); Channel / TemplateId cho phép trống; SendAtTime time(0).
+# NotificationLog (F-14-04, #45): model + repository ĐÃ CÓ — dùng nguyên, chỉ đếm theo TemplateId.
+# Hotel: chỉ script SQL nạp 17 mẫu đọc Id (R-14-01-23); mã ứng dụng không đọc.
+relatedTables:
+  - entity: NotificationRule
+    modulePrefix: App
+    moduleName: Main
+    repo: INotificationRuleRepository
+  - entity: NotificationLog
+    modulePrefix: App
+    moduleName: Main
+    repo: INotificationLogRepository
+
+# Duy nhất (HotelId, Code), không phân biệt hoa thường, kể cả mẫu không hoạt động (R-14-01-3). Kiểm qua DuplicateValidator trên repository có phạm vi; câu trả về "Mã đã tồn tại" dưới ô Code (câu của đặc tả thay câu mặc định của DuplicateValidator).
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã"
+
+# Entity THEO KHÁCH SẠN ⇒ KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4, A-97). Hai enum ENotificationChannel / ENotificationTriggerCode vào categoryData nhờ [CategoryEnum].
+categoryData:
+  enums: [ENotificationChannel, ENotificationTriggerCode]
+  sqlCache: []
+
+notes:
+  catalog: |
+    Danh mục loại thông báo (tên, nhóm, kênh cho phép) + biến cho phép + nghĩa + giá trị xem trước = dữ liệu CỐ ĐỊNH ở mã (R-14-01-5, -9, -18; SRS 01_quy-tac-chung.md hai bảng). Domain: NotificationTriggerCodes (chuỗi mã ↔ enum),
+    NotificationTriggerCatalog (loại → nhóm, kênh, biến), NotificationVariables (tên, nghĩa, giá trị xem trước). Application: NotificationTemplateRules (HÀM THUẦN: chuẩn hoá Mã, kiểm Mã / Tên / Tiêu đề / Nội dung / kênh / biến) + NotificationTemplateRenderer (HÀM THUẦN: thay biến) — #45 dùng lại.
+  variables: |
+    Biến dạng {{Tên}}: đúng chữ hoa thường, không khoảng trắng trong ngoặc; "{{" không đóng và "}}" đứng riêng bị chặn; BookingTerms chỉ ở BodyTemplate của mẫu EV-01 kênh Email (R-14-01-11); OptOutText chỉ ở 4 loại nhắc và tiếp thị (R-14-01-12).
+    Câu lỗi "Mẫu có biến không hợp lệ: [danh sách]" — [AI-PROPOSED] liệt kê tối đa 20 đoạn sai khác nhau, mỗi đoạn cắt 40 ký tự.
+  length: |
+    Nội dung đếm theo ký tự Unicode (điểm mã), giới hạn 20000 Email / 500 SMS / 2000 Internal (R-14-01-8). Tiêu đề ≤ 200 và Tên ≤ 200 theo độ dài cột nvarchar(200). [AI-PROPOSED] Nội dung / Tiêu đề chỉ có khoảng trắng coi là trống (CHECK LEN > 0 của DDL bỏ khoảng trắng cuối); SMS gửi Tiêu đề rỗng ⇒ lưu NULL.
+  confirm: |
+    Máy chủ đòi cờ: ConfirmMissingOptOut (Thêm / Sửa, R-14-01-12), ConfirmDeactivate (Sửa tắt mẫu đang được quy tắc hoạt động dùng, R-14-01-13), ConfirmInUse (Tắt hàng loạt, R-14-01-37, lớp NotificationTemplateBatchDeactivateRequest kế thừa BatchActionRequest).
+    Phép kiểm cờ nằm TRONG giao dịch ghi SERIALIZABLE: Sửa đơn có tắt mẫu; Tắt lô không cờ (atomic + ValidateInTransaction). BatchDelete atomic (luật khung).
+    Thiếu cờ ⇒ Status = false, Field = TÊN CỜ, không ghi. Thứ tự: OptOutText rồi tắt mẫu (FE hỏi lần lượt, mỗi cờ tối đa một lần).
+  concurrency: |
+    RowVersion (R-14-01-17): dịch vụ so giá trị gửi lên với bản vừa nạp, đặt OriginalValue (SetOriginalRowVersion) rồi lưu; DbUpdateConcurrencyException ⇒ bản không còn thì "Dữ liệu không tồn tại", còn thì CONCURRENT_EDIT. Hàng loạt KHÔNG so RowVersion (R-14-01-35).
+  audit: |
+    adm.Log qua ILogService / RowAuditAction của executor, cùng giao dịch: thêm / xoá MỘT dòng; sửa MỘT dòng mỗi trường đổi (Name, Subject, IsActive; BodyTemplate chỉ "đã đổi") (R-14-01-29, -31). Hàng loạt: mỗi mẫu đổi / xoá một dòng + dòng tổng kết của executor [AI-PROPOSED giữ dòng tổng kết — khung lõi].
+  hotelScope: |
+    H1: NotificationTemplate / NotificationRule / NotificationLog cài IHotelScoped; repository kế thừa HotelScopedRepository; lệnh không có HotelId; hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403; lô: dòng khách sạn khác bị bộ lọc ⇒ NOT_FOUND từng dòng (khuôn #8 / #14), CountReferencesBatch ⇒ 403. KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext.
+  seed: |
+    17 mẫu mặc định nạp bằng scripts/sql/2026-11-29_seed-mau-thong-bao-theo-khach-san.sql (R-14-01-22, -23, -26, -27): mọi khách sạn, chỉ thêm dòng thiếu theo (HotelId, Code), CreatedUser 0, giờ UTC+7, không ghi adm.Log. Không endpoint seed, không EV-18 (HOÃN, R-14-01-25).
+  permission: |
+    NotificationTemplate/Index (SearchPaged · Count · GetById · Catalog · Preview · CountReferences · CountReferencesBatch) · /Edit (Create · Edit · BatchActivate · BatchDeactivate) · /Delete (Delete · BatchDelete). KHÔNG Create / Preview / Detail riêng (dev chốt quyền R67: Index · Edit · Delete).
+    Script SSO scripts/sql/2026-11-29_sso-091_notification-template.sql (@AppCode = hms; nhóm menu mới TBAO «Thông báo» thứ tự 8, #44 dùng chung); không cấp cho vai trò.

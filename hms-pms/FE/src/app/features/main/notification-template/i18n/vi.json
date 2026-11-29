@@ -1,0 +1,84 @@
+{
+  "notification-template": {
+    "title": "Mẫu thông báo",
+    "title-l": "Danh sách mẫu thông báo",
+    "modal-create": "Thêm mẫu thông báo",
+    "modal-edit": "Cập nhật mẫu thông báo",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "triggerCode": "Loại thông báo",
+    "channel": "Kênh",
+    "subject": "Tiêu đề",
+    "subjectRequired": "Tiêu đề *",
+    "bodyTemplate": "Nội dung",
+    "bodyTemplateRequired": "Nội dung *",
+    "isActive": "Trạng thái",
+    "isActive-label": "Hoạt động",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "sectionTriggerCode": "Loại và kênh",
+    "sectionSubject": "Nội dung",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} mẫu",
+    "chipActive": "Hoạt động",
+    "chipInactive": "Ngừng hoạt động",
+    "empty": "Chưa có mẫu thông báo",
+    "emptyFiltered": "Không có mẫu nào khớp bộ lọc.",
+    "emptyAdd": "Thêm mẫu",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách mẫu thông báo",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "bulkActivate": "Bật",
+    "bulkDeactivate": "Tắt",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các mẫu đã chọn",
+    "bulkDeleteMessage": "Mẫu bị xoá vĩnh viễn. Mẫu đang hoạt động hoặc còn quy tắc, nhật ký gửi dùng tới được giữ lại và nêu ở bảng kết quả từng dòng.",
+    "deleteActive": "Mẫu đang hoạt động. Ngừng hoạt động trước khi xoá.",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng",
+    "reload": "Nạp lại",
+    "error": {
+      "code": "Mã không được trống, tối đa 50 ký tự, chỉ gồm chữ hoa, số, gạch dưới",
+      "subject": "Tiêu đề không được trống, không xuống dòng, tối đa 200 ký tự",
+      "body": "Nội dung không được trống và tối đa {{max}} ký tự",
+      "bodyRequired": "Nội dung không được trống",
+      "detailMissing": "Chưa nạp được nội dung mẫu, hãy nạp lại trước khi lưu"
+    },
+    "note": {
+      "smsNoSubject": "SMS không có tiêu đề",
+      "counter": "{{n}} / {{max}} ký tự",
+      "variables": "Biến được dùng (bấm để chèn vào ô đang nhập):"
+    },
+    "preview": {
+      "button": "Xem trước",
+      "title": "Xem trước mẫu thông báo",
+      "note": "Giá trị xem trước cố định, không phải dữ liệu thật",
+      "close": "Đóng"
+    },
+    "confirm": {
+      "ok": "Xác nhận",
+      "cancel": "Từ chối",
+      "optOut": {
+        "title": "Thiếu hướng dẫn từ chối nhận thông báo"
+      },
+      "deactivate": {
+        "title": "Tắt mẫu đang được sử dụng?"
+      },
+      "delete": {
+        "title": "Xoá mẫu {{code}}?",
+        "message": "Mẫu bị xoá vĩnh viễn"
+      },
+      "deactivateBulk": {
+        "title": "Tắt {{n}} mẫu?",
+        "summary": "Tổng {{n}} quy tắc thông báo hoạt động đang dùng các mẫu đã chọn. Thông báo dùng các mẫu này sẽ bị bỏ qua:",
+        "line": "• {{code}}: {{n}} quy tắc",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Quản lý mẫu nội dung thông báo (email, SMS, nội bộ) của khách sạn đang làm việc theo từng loại thông báo.\nTìm theo mã, tên, tiêu đề hoặc lọc loại, kênh, trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nTrong hộp sửa, bấm một biến để chèn vào ô đang nhập và bấm Xem trước để xem chữ sẽ gửi với giá trị mẫu. Mã, loại thông báo và kênh không đổi được sau khi tạo.\nChọn các dòng trong trang để bật, tắt hoặc xoá hàng loạt. Chỉ xoá được mẫu đã ngừng hoạt động và chưa có quy tắc hay nhật ký gửi nào dùng tới."
+  }
+}

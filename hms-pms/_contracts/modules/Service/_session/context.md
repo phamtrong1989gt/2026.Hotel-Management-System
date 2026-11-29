@@ -63,5 +63,5 @@ Danh mục dịch vụ CỤ THỂ của MỘT khách sạn cho Quản trị viê
 
 - **XEM BẰNG MẮT (chưa ai mở trình duyệt):** lưới Dịch vụ + hộp M2 (hai bản chất) + hộp Đổi giá + hộp đổi thuế / phí hàng loạt + màn Gán; sắp theo cột Thuế / Phí gửi `sortby=taxRate`.
 - Dev chạy tay: script SSO `2026-11-22_sso-072_service.sql` (DryRun trước); bảng vật lý `dbo.Service` · `dbo.HotelServiceBinding` · `dbo.ProductsService` · `dbo.TimeSystem` · `dbo.Transaction` · `dbo.PartnerReceipt` theo DDL (**`CK_Service_TaxRate` đã đổi 0–100**).
-- Nợ S1 — MeasureUnit đếm `Service.UnitId` liên khách sạn (xem `backlog.md`).
+- Nợ S1 (MeasureUnit đếm `Service.UnitId` liên khách sạn) ĐÃ ĐÓNG 2026-11-26: đơn vị tính theo khách sạn (A-97; decisions #23).
 - Chờ dev: duyệt `detailExport: enabled false`; Q-75 (một đơn vị nhiều khách sạn).

@@ -16,7 +16,7 @@ root:
     permission: Index
     query: "RoomAdvancedNoteLookupCommand"    # RoomId (bắt buộc) · Key
     response: List<RoomAdvancedNoteOptionDTO>
-    note: "Ô chọn nhãn của hộp Gắn (M9): CHỈ nhãn đang Sử dụng (đọc qua VW-10) và CHƯA gắn cho phòng; tìm Mã / Tên; tối đa 50 mục, sắp theo Mã [AI-PROPOSED]."
+    note: "Ô chọn nhãn của hộp Gắn (M9): CHỈ nhãn đang Sử dụng của khách sạn đang mở (đọc qua VW-10; A-97) và CHƯA gắn cho phòng; tìm Mã / Tên; tối đa 50 mục, sắp theo Mã [AI-PROPOSED]."
 
   - action: Create
     method: POST
@@ -24,7 +24,7 @@ root:
     permission: Edit
     body: CreateRoomAdvancedNoteCommand       # RoomId · AdvancedNoteId (int? + [Required])
     response: RoomAdvancedNoteDTO
-    note: "Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2). Ghi MỘT dòng nối; nhật ký theo phòng cùng giao dịch; KHÔNG sự kiện."
+    note: "Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn cùng khách sạn (nhãn khách sạn khác ⇒ 403, không ghi — A-97) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2). Ghi MỘT dòng nối; nhật ký theo phòng cùng giao dịch; KHÔNG sự kiện."
 
   - action: Delete
     method: DELETE

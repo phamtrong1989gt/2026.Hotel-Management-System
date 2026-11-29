@@ -1,0 +1,60 @@
+# API CONTRACT — DeclarationSetting (Hạn khai báo và thời hạn lưu) — MOD-07 · F-07-05; bộ sinh #36 (A-100, prep-prompt DEV CHỐT 1–4)
+# Nguồn: _architecture/features/F-07-05-han-khai-bao-va-thoi-han-luu.md (R-07-05-*, KHÔNG chép lại — trích mã) · conventions §3 (H1, A-83/84) · be-core-api.md.
+# 3 endpoint (≤ 25 — R35): đọc ×2 (Index) · ghi ×1 (Edit). KHÔNG SearchPaged / Create / Delete / Export / Import (DEV CHỐT 1).
+# KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+
+baseRoute: api/main/DeclarationSetting
+
+root:
+  - action: GetSetting
+    method: GET
+    route: GetSetting
+    permission: Index
+    response: "DeclarationSettingDTO"
+    note: "Hàng của khách sạn đang mở (R-07-05-2); chưa có hàng ⇒ bảy giá trị mặc định, IsDefault = true, KHÔNG ghi (R-07-05-3). Kèm Defaults (R-07-05-11) và FormatOptions (R-07-05-10). Khách sạn không còn ⇒ \"Dữ liệu không tồn tại\"."
+
+  - action: GetGuestKindCounts
+    method: GET
+    route: GetGuestKindCounts
+    permission: Index
+    response: "DeclarationSettingGuestKindCountsDTO"
+    note: "Ba số khách theo loại + quốc tịch nội tệ (R-07-05-12 / 16 / 17); chỉ đọc, không lưu. Lệnh riêng để thẻ số lỗi không chặn thẻ cấu hình [AI-PROPOSED]."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditDeclarationSettingCommand
+    response: "DeclarationSettingSaveResultDTO"
+    note: |
+      Thứ tự: hình dạng RequestId → tra RequestId (đã OK ⇒ kết quả cũ, ERR-DUP, không ghi lần hai) → khách sạn còn (NOT_FOUND) → miền từng tham số (REQUIRED / OUT_OF_RANGE) → cặp giờ (NEXT_DAY_NOT_BEFORE_CUTOFF) → FormatCode (FORMAT_CODE_INVALID) →
+      MỘT giao dịch: tạo hàng nếu chưa có / cập nhật hàng hiện có + nhật ký MỘT dòng mỗi tham số đổi + CommandRequest(OK) (R-07-05-3 / 18 / 19 / 21). Lỗi đặt `field` để FE hiện dưới đúng ô. Từ chối KHÔNG lưu theo RequestId.
+      Xung đột đồng thời ⇒ «Cấu hình vừa được người khác lưu, vui lòng tải lại rồi lưu lại.» [AI-PROPOSED].
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  EditDeclarationSettingCommand:
+    fields: [DomesticCutoffTime, DomesticNextDayDeadlineTime, ForeignDeadlineHours, ExportFileRetentionHours, RecordRetentionYears, NoIdAgeThreshold, FormatCode, RequestId]
+    reason: "Hai giờ là chuỗi HH:mm (máy chủ tự kiểm — không lỗi giải mã JSON); bốn số `int?` + [Required] + [Range] (không âm thầm 0 — lessons #13; 0 là giá trị hợp lệ của NoIdAgeThreshold); FormatCode trống = NULL; RequestId bắt buộc ≤ 64 (R-07-05-20); KHÔNG Id / HotelId (một hàng mỗi khách sạn của vai trò)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+dtoVariants:
+  DeclarationSettingDTO:
+    purpose: "Cấu hình hiện hành của khách sạn đang mở + giá trị mặc định + danh sách bộ chuyển đổi"
+    fields: [HotelName, IsDefault, DomesticCutoffTime, DomesticNextDayDeadlineTime, ForeignDeadlineHours, ExportFileRetentionHours, RecordRetentionYears, NoIdAgeThreshold, FormatCode, UpdatedDate, UpdatedUser, Defaults, FormatOptions]
+  DeclarationSettingValuesDTO:
+    purpose: "Bảy tham số (dùng cho giá trị mặc định)"
+    fields: [DomesticCutoffTime, DomesticNextDayDeadlineTime, ForeignDeadlineHours, ExportFileRetentionHours, RecordRetentionYears, NoIdAgeThreshold, FormatCode]
+  DeclarationSettingFormatOptionDTO:
+    purpose: "Một bộ chuyển đổi định dạng đã cài (Code trống = bộ mặc định)"
+    fields: [Code, Name]
+  DeclarationSettingSaveResultDTO:
+    purpose: "Kết quả Lưu: Item (cấu hình sau khi ghi) · IsDuplicate · ResultCode («OK» | «ERR-DUP»)"
+    fields: [Item, IsDuplicate, ResultCode]
+  DeclarationSettingGuestKindCountsDTO:
+    purpose: "Ba số khách theo loại + quốc tịch nội tệ (trống khi hệ thống chưa có)"
+    fields: [VietnamCount, ForeignCount, UnknownCount, DomesticNationalityCode, DomesticNationalityName]

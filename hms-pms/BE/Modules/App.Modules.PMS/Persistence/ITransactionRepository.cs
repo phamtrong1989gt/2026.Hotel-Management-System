@@ -28,4 +28,12 @@ public interface ITransactionRepository : IEntityBaseRepository<Transaction>, IR
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số dòng theo từng Id phòng có tham chiếu.</returns>
     Task<Dictionary<int, int>> CountByRoomAsync(IReadOnlyCollection<int> roomIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm giao dịch DOANH THU (<c>Nature</c> = 0) chưa ở trang 100 theo từng mức thuế suất bằng MỘT câu GROUP BY (khung «Mức thuế chưa ánh xạ» — R-09-05-16, module EInvoiceProvider #33), CHỈ trong khách sạn của request.
+    /// Tham số: <paramref name="ct"/> — token huỷ. Trả về: từ điển «TaxRate → số giao dịch». Tác dụng phụ: một lần đọc CSDL, không ghi; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c> (fail-closed).
+    /// </summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số giao dịch theo mức thuế.</returns>
+    Task<Dictionary<decimal, int>> CountRevenueByTaxRateAsync(CancellationToken ct = default);
 }

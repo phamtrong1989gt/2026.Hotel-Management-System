@@ -1,0 +1,48 @@
+<!-- customer-consent.component.html — F-03-04 M1 «Đồng ý nhận thông báo» (dialog-md). Chỉ đọc (ẩn danh / gộp): chỉ cảnh báo + Đóng. -->
+<g-dialog-header [data]="data" [title]="'customer.consent.title' | translate" icon="notifications" [close]="close" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    @if (loading) {
+      <p class="g-text--muted" role="status">{{ 'customer.consent.loading' | translate }}</p>
+    } @else if (!sheet) {
+      <div class="g-note g-note--warn" role="alert">
+        <mat-icon>warning</mat-icon>
+        <div class="g-note__body">
+          <span>{{ 'customer.consent.loadFailed' | translate }}</span>
+          <g-button type="text" color="primary" size="sm" icon="refresh" (click)="load()">{{ 'customer.retry' | translate }}</g-button>
+        </div>
+      </div>
+    } @else {
+      <p>{{ 'customer.consent.customer' | translate: { name: sheet.customerName } }}</p>
+      @if (sheet.isReadOnly) {
+        <div class="g-note g-note--warn" role="status">
+          <mat-icon>lock</mat-icon>
+          <div class="g-note__body"><span>{{ sheet.readOnlyReason }}</span></div>
+        </div>
+      } @else {
+        @if (emailRow) {
+          <div class="g-field">
+            <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.emailAllowed" /></div>
+            <p class="g-field__note">{{ meta(emailRow) }}@if (emailRow.isAllowed && emailRow.consentSourceName) { · {{ 'customer.consent.source' | translate: { source: emailRow.consentSourceName } }} }</p>
+          </div>
+        }
+        @if (smsRow) {
+          <div class="g-field">
+            <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.smsAllowed" /></div>
+            <p class="g-field__note">{{ meta(smsRow) }}@if (smsRow.isAllowed && smsRow.consentSourceName) { · {{ 'customer.consent.source' | translate: { source: smsRow.consentSourceName } }} }</p>
+          </div>
+        }
+        <div class="g-note g-note--info">
+          <mat-icon>info</mat-icon>
+          <div class="g-note__body"><span>{{ 'customer.consent.scope' | translate }}</span></div>
+        </div>
+      }
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'customer.close' | translate }}</g-button>
+  @if (sheet && !sheet.isReadOnly && canEdit) {
+    <g-button type="filled" color="primary" shape="pill" icon="save" [loading]="saving" [disabled]="saving || changes.length === 0" (click)="save()">{{ 'customer.save' | translate }}</g-button>
+  }
+</mat-dialog-actions>

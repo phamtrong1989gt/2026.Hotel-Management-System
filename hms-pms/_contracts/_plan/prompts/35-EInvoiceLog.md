@@ -6,7 +6,7 @@ controller: EInvoiceLog
 route: api/main/EInvoiceLog
 loai: van-hanh
 luong: chot
-trang_thai: chua-sinh
+trang_thai: tam-dong   # A-103 (2026-11-29): dev hoãn module hoá đơn điện tử ở phiên bản này; mở lại bằng chua-sinh khi dev nói
 phu_thuoc: [34]
 features: [F-09-06]
 tables:

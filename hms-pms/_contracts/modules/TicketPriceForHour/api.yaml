@@ -1,0 +1,228 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — TicketPriceForHour module                    (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## TicketPriceForHour (root) — controller = TicketPriceForHour; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+##   └─ TicketPriceForHourItem — partial controller TicketPriceForHourController.Item
+## Tham số giá giờ — partial controller TicketPriceForHourController.Setting (một dòng mỗi khách sạn)
+##
+## URL: L0 /api/main/TicketPriceForHour/{action} · L1 /api/main/TicketPriceForHour/TicketPriceForHourItem/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — DEMAND-DRIVEN từ screens.yaml. KHÔNG Export / Import (DEV CHỐT 2), KHÔNG BatchActivate (R-04-02-46).
+## KHÔNG API cho VW-08: tra giá giờ là dịch vụ nội bộ IHourPriceLookup (DEV CHỐT 3).
+## KHÔNG tham số HotelId ở bất kỳ action nào (A-83).
+
+baseRoute: api/main/TicketPriceForHour
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "TicketPriceForHourSearchPagedCommand"
+    response: List<TicketPriceForHourDTO>
+    note: "Mặc định 50 dòng, tối đa 100, Id giảm dần (R-04-02-24). Lọc name (không phân biệt hoa thường + dấu — R-04-02-25), roomTypeId, partnerGroupId, isActive. FE dùng cùng action (roomTypeId + partnerGroupId + isActive=true) để lấy tên tiêu đề sẽ bị tắt cho hộp M4 (R-04-02-11)."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "TicketPriceForHourCountCommand"
+    response: "List<StatusCountDTO<EFlagStatus>>"
+    note: "Hàng chip theo IsActive (bool); cùng bộ lọc SearchPaged, bỏ cột chip."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "TicketPriceForHourDTO"
+    note: "Kèm hourTierMode của khách sạn, itemCount và missingToHour (R-04-02-28); KHÔNG nhúng danh sách mốc (R88). Khách sạn khác ⇒ 403; không còn ⇒ \"Dữ liệu không tồn tại\"."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateTicketPriceForHourCommand
+    response: "TicketPriceForHourDTO"
+    note: "Name cắt khoảng trắng, bắt buộc, ≤ 200 (R-04-02-5); trùng Name trong khách sạn ⇒ \"Tên đã tồn tại\" (R-04-02-6); loại phòng + nhóm cùng khách sạn (R-04-02-2/7); IsActive luôn false (R-04-02-9)."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditTicketPriceForHourCommand
+    response: "TicketPriceForHourDTO"
+    note: "Chỉ Name + IsActive; gửi RoomTypeId / PartnerGroupId khác giá trị đã lưu ⇒ từ chối (R-04-02-8); bật: có mốc (R-04-02-10), tắt tiêu đề đang bật khác cùng giao dịch (R-04-02-11), xung đột ⇒ câu R-04-02-12."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "TicketPriceForHourDTO"
+    note: "Còn mốc ⇒ \"Không thể xoá vì còn N mốc giờ\" (R-04-02-21); DC-12 > 0 ⇒ \"Không thể xoá vì còn N bản ghi tham chiếu\" (R-04-02-22)."
+
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest
+    response: "BatchActionResult"
+    note: "Xoá hàng loạt, từng dòng một giao dịch (R-04-02-47); ConfirmIrreversible bắt buộc."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: "BatchActionResult"
+    note: "Ngừng hoạt động hàng loạt, từng dòng một giao dịch (R-04-02-46)."
+
+  - action: GetSetting
+    method: GET
+    route: GetSetting
+    permission: Index
+    response: "TicketPriceHourSettingDTO"
+    note: "Tham số giá giờ của khách sạn đang mở; chưa có dòng ⇒ giá trị mặc định (hourTierMode 0, hourToDayAfterHours trống, isDefault = true) (R-04-02-30). Không kèm cảnh báo."
+
+  - action: SaveSetting
+    method: PUT
+    route: SaveSetting
+    permission: Edit
+    body: SaveTicketPriceHourSettingCommand
+    response: "TicketPriceHourSettingDTO"
+    note: "Tạo dòng nếu chưa có, cập nhật nếu đã có (R-04-02-30); kiểm giá trị (R-04-02-31); trả kèm warnings (R-04-02-33). Mã truy vết M04-F02-SETTING_EDIT kế thừa quyền Edit (R-04-02-43)."
+
+  - action: SearchRoomTypes
+    method: GET
+    route: SearchRoomTypes
+    permission: Index
+    query: "TicketPriceForHourOptionLookupCommand"
+    response: "List<TicketPriceForHourRoomTypeOptionDTO>"
+    note: |
+      **Use case:** ô lọc cột «Loại phòng» của danh sách (R-04-02-24).
+      **Why exist:** loại phòng là danh mục theo khách sạn, không có categoryData; người dùng module không nhất thiết có RoomType/Index.
+      **Performance:** tối đa 20 mục theo từ khoá.
+      **Security:** chỉ Id, Mã, Tên, nhãn của khách sạn đang mở.
+
+  - action: SearchActiveRoomTypes
+    method: GET
+    route: SearchActiveRoomTypes
+    permission: Index
+    query: "TicketPriceForHourOptionLookupCommand"
+    response: "List<TicketPriceForHourRoomTypeOptionDTO>"
+    note: |
+      **Use case:** ô chọn «Loại phòng» khi thêm tiêu đề — chỉ loại đang Sử dụng (R-04-02-2).
+      **Why exist:** tách khỏi ô lọc (ô lọc cần cả loại đã ngừng).
+      **Performance:** tối đa 20 mục.
+      **Security:** chỉ khách sạn đang mở.
+
+  - action: SearchPartnerGroups
+    method: GET
+    route: SearchPartnerGroups
+    permission: Index
+    query: "TicketPriceForHourOptionLookupCommand"
+    response: "List<TicketPriceForHourPartnerGroupOptionDTO>"
+    note: |
+      **Use case:** ô lọc cột «Nhóm nguồn khách»; nhóm đang Sử dụng chưa có tiêu đề bật nào ghi "(chưa có giá giờ)" (R-04-02-29).
+      **Why exist:** chỉ đọc Id, Tên, trạng thái, khách sạn của PartnerGroup (R-04-02-3).
+      **Performance:** tối đa 20 mục + một truy vấn tiêu đề đang bật của các nhóm đó.
+      **Security:** chỉ khách sạn đang mở.
+
+  - action: SearchActivePartnerGroups
+    method: GET
+    route: SearchActivePartnerGroups
+    permission: Index
+    query: "TicketPriceForHourOptionLookupCommand"
+    response: "List<TicketPriceForHourPartnerGroupOptionDTO>"
+    note: |
+      **Use case:** ô chọn «Nhóm nguồn khách» khi thêm tiêu đề — chỉ nhóm đang Sử dụng (R-04-02-2/29).
+      **Why exist:** như SearchPartnerGroups nhưng lọc trạng thái.
+      **Performance:** tối đa 20 mục.
+      **Security:** chỉ khách sạn đang mở.
+
+children:
+  TicketPriceForHourItem:
+    parent: TicketPriceForHour
+    endpoints:
+      - action: SearchPaged
+        method: GET
+        route: SearchPaged
+        permission: Index
+        query: "TicketPriceForHourItemSearchPagedCommand"
+        response: List<TicketPriceForHourItemDTO>
+        note: "Bắt buộc ticketPriceForHourId; Hour tăng dần; mặc định 50 (R-04-02-26, R88). Tiêu đề cha khách sạn khác / không còn ⇒ \"Dữ liệu không tồn tại\" (R-04-02-20)."
+
+      - action: GetById
+        method: GET
+        route: GetById/{id}
+        permission: Index
+        params: [id: int]
+        response: "TicketPriceForHourItemDTO"
+        note: "Nối qua tiêu đề cha (R-04-02-20)."
+
+      - action: Create
+        method: POST
+        route: Create
+        permission: Edit
+        body: CreateTicketPriceForHourItemCommand
+        response: "TicketPriceForHourItemDTO"
+        note: "Hour 0..24 không trùng trong tiêu đề (R-04-02-14/15); đủ bảy giá nguyên đồng (R-04-02-16/17); IsNET true (R-04-02-19)."
+
+      - action: Edit
+        method: PUT
+        route: Edit
+        permission: Edit
+        body: EditTicketPriceForHourItemCommand
+        response: "TicketPriceForHourItemDTO"
+        note: "Không đổi tiêu đề cha (mốc không thuộc tiêu đề đã nêu ⇒ không tìm thấy — R-04-02-20); trùng giờ loại trừ chính mốc (R-04-02-15)."
+
+      - action: Delete
+        method: DELETE
+        route: Delete/{id}
+        permission: Delete
+        params: [id: int]
+        response: "TicketPriceForHourItemDTO"
+        note: "Không bị chặn bởi giá (R-04-02-23); DC-12 (R-04-02-22)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH — chỉ khai chỗ LỆCH suy diễn từ model.yaml
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreateTicketPriceForHourCommand:
+    fields: [RoomTypeId, PartnerGroupId, Name]
+    reason: "R-04-02-9: IsActive luôn false khi thêm — lệnh không mang trường này (client gửi true bị bỏ)."
+  EditTicketPriceForHourCommand:
+    fields: [Id, Name, IsActive, RoomTypeId, PartnerGroupId]
+    reason: "R-04-02-8 đòi máy chủ TỪ CHỐI lệnh đổi RoomTypeId / PartnerGroupId ⇒ lệnh sửa nhận hai trường (tuỳ chọn) chỉ để đối chiếu, không bao giờ ghi; IsActive bool? + [Required] (lessons #13)."
+  CreateTicketPriceForHourItemCommand:
+    fields: [TicketPriceForHourId, Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday]
+    reason: "IsNET do máy chủ đặt (R-04-02-19); Hour / giá là kiểu ? + [Required] (thiếu ⇒ báo thiếu, không ghi 0)."
+  EditTicketPriceForHourItemCommand:
+    fields: [Id, TicketPriceForHourId, Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday]
+    reason: "TicketPriceForHourId chỉ để đối chiếu (R-04-02-20): khác giá trị đã lưu ⇒ không tìm thấy."
+  SaveTicketPriceHourSettingCommand:
+    fields: [HourTierMode, HourToDayAfterHours]
+    reason: "R-04-02-30/31: HourTierMode kiểu ? + [Required] (lessons #13); HourToDayAfterHours trống = không chuyển giá ngày nên FE LUÔN gửi đủ trường (bỏ trường = xoá giá trị)."
+
+dtoVariants:
+  TicketPriceForHourDTO:
+    extra:
+      - RoomTypeName
+      - PartnerGroupName
+      - HourTierMode                    # chỉ GetById / Create / Edit
+      - ItemCount                       # R-04-02-28 (a): đang bật + 0 mốc = cảnh báo
+      - MissingToHour                   # R-04-02-28 (b): null = không cảnh báo
+  TicketPriceHourSettingDTO:
+    extra:
+      - IsDefault                       # chưa có dòng tham số
+      - Warnings                        # chỉ SaveSetting (TicketPriceHourSettingWarningsDTO)
+  TicketPriceHourSettingWarningsDTO:
+    extra:
+      - HasWarnings
+      - MissingDayPricePairCount        # R-04-02-33 (a)
+      - MissingDayPricePairs            # tối đa 10 cặp: roomTypeName, partnerGroupName
+      - MissingDayPriceMessage
+      - HourHeaderNames                 # R-04-02-33 (b): số = độ dài danh sách
+      - EalHeaderNames

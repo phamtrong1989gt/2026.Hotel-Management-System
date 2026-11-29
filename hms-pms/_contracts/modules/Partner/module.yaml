@@ -1,0 +1,120 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Partner module                                (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Partner (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc) PartnerGroup@Main       — chi-doc, IHotelScoped, ô chọn nhóm + tên nhóm + kiểm nhóm (R-03-02-3)
+## (đọc) Reservation@Main        — chi-doc, đếm Reservation.PartnerId (R-03-02-20)
+## (đọc) PartnerReceipt@Main     — chi-doc, IHotelScoped, đếm PartnerReceipt.PartnerId (DC-12) [AI-PROPOSED]
+## (lookup) Hotel@Main           — ô lọc Khách sạn (chỉ Status = true — VW-07)
+##
+## Atomic API scopes:
+##   Create        → INSERT Partner (+ nhật ký một dòng mỗi trường); HotelId do máy chủ gán; IsDefault do HỆ THỐNG đặt (R-03-02-22)
+##   Edit          → UPDATE Partner (không đổi HotelId, không đổi IsDefault); nhật ký một dòng mỗi trường đổi
+##   Delete        → REJECT đối tác mặc định / còn tham chiếu; ngược lại DELETE thật một dòng
+##   BatchDelete / BatchActivate / BatchDeactivate → từng dòng, cùng luật thao tác đơn (R-03-02-35)
+##   Import        → INSERT từng dòng hợp lệ qua Create (cùng guard, cùng phạm vi khách sạn) + cảnh báo mềm
+##   SearchPaged / Count / GetDefaultStatus → đọc khách sạn của vai trò; ĐỌC CHÉO CHỈ-ĐỌC khi HotelId khác (R-03-02-2)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Partner (Đối tác)
+## Nguồn: PRD.md v1 · F-03-02-doi-tac (R-03-02-1…36) · prep-prompt.md (dev chốt 2026-11-26) · _plan/prompts/19-Partner.md
+## Tạo bởi: analyst (generate-spec-from-sql)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Partner` ⇒ KHÔNG khai `rootEntity` (R9).
+
+module:
+  name: Partner                           # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền Partner/Index|Detail|Edit|Delete|Export
+  modulePrefix: App
+  moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module}
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: Partner
+  description: "Đối tác của MỘT khách sạn (doanh nghiệp, đại lý, OTA hoặc khách quen) kèm đối tác mặc định «Khách lẻ» (IsDefault do hệ thống đặt khi tạo mã KHACH_LE). Mã duy nhất trong khách sạn; trùng Tên / Mã số thuế / Điện thoại chỉ cảnh báo mềm; xoá chặn khi còn đơn / phiếu thu tham chiếu; ô lọc Khách sạn cho XEM khách sạn khác ở chế độ chỉ đọc; Xuất / Nhập Excel và thao tác hàng loạt; công bố VW-09 cho module khác. Tra cứu mã số thuế HOÃN (R-03-02-36)."
+
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# PartnerGroup · Hotel · Reservation · PartnerReceipt: ĐÃ có model + repository — dùng nguyên; chỉ THÊM phương thức đếm CountByPartnerAsync (Reservation, PartnerReceipt).
+# Partner: model + repository ĐÃ có (module #18 tạo) — dùng nguyên; repository THÊM ICrossHotelReadRepository<Partner> + CountByStatusAsync.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService (R26).
+relatedTables:
+  - entity: PartnerGroup
+    modulePrefix: App
+    moduleName: Main
+    repo: IPartnerGroupRepository
+  - entity: Hotel
+    modulePrefix: App
+    moduleName: Main
+    repo: IHotelRepository
+  - entity: Reservation
+    modulePrefix: App
+    moduleName: Main
+    repo: IReservationRepository
+  - entity: PartnerReceipt
+    modulePrefix: App
+    moduleName: Main
+    repo: IPartnerReceiptRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Duy nhất THEO KHÁCH SẠN, vĩnh viễn, không phân biệt hoa thường, kể cả Ngừng sử dụng (R-03-02-5). Câu báo riêng «Mã đã tồn tại» qua tham số `message` của DuplicateValidator.
+# Name KHÔNG duy nhất (R-03-02-7). Đối tác mặc định: chỉ mục duy nhất lọc IsDefault = 1 theo HotelId (hệ thống đặt, không có ô nhập).
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã đối tác"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# KHÔNG enum. sqlCache RỖNG — entity THEO KHÁCH SẠN KHÔNG được [CategorySql] / ICategoryCacheService (A-84 mục 4).
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    Partner là root DUY NHẤT (sở hữu). PartnerGroup / Hotel / Reservation / PartnerReceipt chỉ đọc.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1, A-83 / A-84): repository kế thừa HotelScopedRepository. HotelId = khách sạn của vai trò (IHotelContext); `hotelId` ở lệnh Thêm / Sửa chỉ để đối chiếu (A-88) — khác ⇒ RecordViolation + HotelAccessDeniedException ⇒ 403 (HOTEL_MISMATCH),
+    không bao giờ ghi vào entity (Mapster Ignore). Hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403; hàng loạt ⇒ NOT_FOUND từng dòng. Dịch vụ KHÔNG tiêm IPmsDbContext / UpdateWhereAsync / ExecuteUpdate.
+    PartnerGroupId: kiểm cùng khách sạn bằng RequireSameHotelAsync (khác ⇒ 403; không còn ⇒ GROUP_INVALID).
+  crossHotelRead: |
+    ĐỌC CHÉO (R-03-02-2) CHỈ ĐỌC: IPartnerRepository khai thêm ICrossHotelReadRepository<Partner>; SearchPaged / Count / GetDefaultStatus nhận HotelId (SearchIgnore): khác khách sạn của vai trò ⇒ khách sạn phải tồn tại + Status = true,
+    rồi GetAllFromHotelAsync + sắp + cắt trang trong bộ nhớ [AI-PROPOSED]; tên nhóm của dòng đọc chéo cũng đi GetAllFromHotelAsync của PartnerGroup. Xuất KHÔNG đọc chéo (R-03-02-33): EnsureExportHotelAsync ném 403.
+    NỢ lõi (A-84 vòng ba 6a): hàm không kiểm quyền ở khách sạn nguồn — hợp lệ giai đoạn 1 (D12).
+  defaultPartner: |
+    R-03-02-22/24: IsDefault chỉ bật ở Create khi Code (đã cắt, không phân biệt hoa thường) = KHACH_LE và khách sạn chưa có mặc định (PartnerRules.IsDefaultCode). Không đường nào khác. Đối tác mặc định: không xoá (đơn + lô), không Status false (sửa, lô, tạo).
+  duplicates: |
+    R-03-02-8…10: trùng mềm Name (không phân biệt hoa thường) / TaxCode / Phone trong khách sạn, kể cả Ngừng sử dụng. Create / Edit chưa ConfirmWarnings mà có trùng ⇒ không ghi, phản hồi Field = "ConfirmWarnings" (cùng khuôn Hotel / Room); Edit chỉ kiểm khi ba giá trị đó đổi.
+    FindDuplicates trả danh sách cho hộp M4.
+  email: |
+    R-03-02-12: định dạng theo PTCore.Common.EmailRules (helper lõi cho Email của đối tác / khách — DEVIATION D3). Thêm: kiểm khi có nhập; Sửa: chỉ kiểm khi Email đổi so với giá trị đang lưu. DTO.EmailInvalid cho cảnh báo «Email cũ sai dạng».
+  taxCode: |
+    R-03-02-13: cảnh báo mềm, không chặn (giao diện tự tính khi gõ; Nhập Excel nối cảnh báo) — dùng HotelRules.IsPlausibleTaxCode (cùng định nghĩa 10 / 13 chữ số).
+  referenceCount: |
+    Delete + BatchDelete + CountReferences(Batch) đếm Reservation + PartnerReceipt theo PartnerId (DC-12; R-03-02-20 nêu Reservation — PartnerReceipt thêm theo chú thích DDL IX_PartnerReceipt_PartnerId [AI-PROPOSED] [NEEDS CONFIRMATION]).
+  batch: |
+    BatchDelete (quyền Delete, ConfirmIrreversible): Validate loại DEFAULT_PROTECTED rồi IN_USE; BatchDeactivate (Edit): Validate loại DEFAULT_PROTECTED; BatchActivate (Edit). maxBatchSize 100. Nhật ký lô: MỘT dòng tổng kết của executor.
+  import: |
+    CatalogImportBase<CreatePartnerCommand> (Application/Import/PartnerImportService.cs, keyed "Partner"; quyền Edit). Cột Mã* · Tên* · Mã nhóm nguồn khách* · Mã số thuế · Điện thoại · Email · Địa chỉ · Trạng thái.
+    Mã nhóm giải sang Id trong khách sạn của vai trò (nhóm đang Sử dụng). ValidateRowAsync (CẢ lượt Kiểm tra và lượt Nhập): Email, trùng Mã (CSDL của khách sạn chụp đầu lượt + dòng hợp lệ phía trên — RD-76-OPTOUT thay WithDuplicateCheck để hai lượt giống nhau, lessons #15), đối tác mặc định, gom CẢNH BÁO mềm (trùng Tên / MST / Điện thoại; thiếu MST / địa chỉ; MST sai số chữ số).
+    ImportAsync nối cảnh báo vào Message của dòng hợp lệ. Ghi bằng IPartnerService.Create với ConfirmWarnings = true. Chỉ THÊM.
+  export: |
+    Export qua IExportService; PartnerService cài IExportRowsEnricher<PartnerDTO> (cột Nhóm nguồn khách ở chế độ «Xuất đã chọn», lessons #11).
+  directory: |
+    VW-09 (R-03-02-25/26): IPartnerDirectory / PartnerDirectory (đăng ký DI, không endpoint); hotelId bắt buộc, khác khách sạn của vai trò ⇒ 403 [AI-PROPOSED].
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-03-02-31); mặc định Id giảm dần.
+  seed: |
+    KHÔNG dữ liệu khởi tạo (R-03-02-23, R-03-02-29).
+  audit: |
+    adm.Log một dòng mỗi trường đổi, cùng giao dịch (R-03-02-30). Cột cá nhân (Phone, Email, TaxCode, Address) ghi giá trị cũ → mới như A-67 (đối tác là bên mua hoá đơn; BR-M03-… không yêu cầu che) [NEEDS CONFIRMATION: Q-62 có áp cho đối tác cá nhân không].

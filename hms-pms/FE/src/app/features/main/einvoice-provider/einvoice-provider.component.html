@@ -1,0 +1,161 @@
+<!-- einvoice-provider.component.html — M1 «Cấu hình hoá đơn điện tử» (settings-page; F-09-04 mục Giao diện M1). Đầu trang: Tải lại · Lịch sử · Trợ giúp → dải Thử / chưa cấu hình →
+     thẻ Nhà cung cấp (lưới con, «Thêm cấu hình» ở đầu thẻ) → thẻ Thiết lập (một lệnh lưu riêng) → thẻ Bộ chuyển đổi đã cài. Không SCSS riêng (UI/UX phức tạp HOÃN — ui-debt.md). -->
+<ng-template #emptyTpl>
+  <g-empty-state icon="receipt_long" title="einvoice-provider.empty" [actionLabel]="canCreate ? 'einvoice-provider.addConfig' : ''" (action)="openConfig(null)" />
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('providerCode') {
+      <span class="g-cluster">
+        <span>{{ element.providerCode }}</span>
+        @if (!element.hasAdapter) {
+          <mat-icon class="g-text--warn" [matTooltip]="'einvoice-provider.noAdapter' | translate: { provider: element.providerCode }"
+                    [attr.aria-label]="'einvoice-provider.noAdapter' | translate: { provider: element.providerCode }" role="img" aria-hidden="false">warning</mat-icon>
+        }
+      </span>
+    }
+    @case ('environmentLabel') {
+      @if (element.environmentLabel === environment.That) {
+        <span class="g-badge g-badge--success">{{ 'einvoice-provider.environment.real' | translate }}</span>
+      } @else if (element.environmentLabel === environment.Thu) {
+        <span class="g-badge g-badge--warn">{{ 'einvoice-provider.environment.trial' | translate }}</span>
+      } @else {
+        <span class="g-text--muted" [matTooltip]="'einvoice-provider.environment.treatedAsTrial' | translate">—</span>
+      }
+    }
+    @case ('state') {
+      <span class="g-badge" [class.g-badge--success]="stateOf(element) === 'effective'">{{ 'einvoice-provider.stateName.' + stateOf(element) | translate }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+    }
+  }
+</ng-template>
+
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'receipt_long'" />
+
+    <div class="g-stack">
+      @if (overview?.isTestEnvironment) {
+        <div class="g-note g-note--error" role="alert">
+          <mat-icon>warning</mat-icon>
+          <div class="g-note__body"><span>{{ 'einvoice-provider.testBanner' | translate }}</span></div>
+        </div>
+      }
+      @if (overview && !overview.hasEffectiveConfig) {
+        <div class="g-note g-note--warn" role="status">
+          <mat-icon>info</mat-icon>
+          <div class="g-note__body"><span>{{ 'einvoice-provider.noEffectiveBanner' | translate }}</span></div>
+        </div>
+      }
+      @if (overviewFailed) {
+        <div class="g-cluster" role="alert">
+          <span class="g-text--sm">{{ 'einvoice-provider.overviewError' | translate }}</span>
+          <g-button size="sm" type="outlined" color="neutral" icon="refresh" (click)="loadOverview()">{{ 'einvoice-provider.retry' | translate }}</g-button>
+        </div>
+      }
+
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <div class="g-stack g-stack--xs g-min-w-0">
+            <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">cloud</mat-icon><span>{{ 'einvoice-provider.cardProvider' | translate }}</span></h3>
+            @if (overview) { <p class="g-card__subtitle">{{ overview.hotelName }}</p> }
+          </div>
+          @if (canCreate) {
+            <g-button size="sm" icon="add" (click)="openConfig(null)">{{ 'einvoice-provider.addConfig' | translate }}</g-button>
+          }
+        </div>
+        <div class="g-card__body">
+          <div class="tParentLoading">
+            <!-- FIND-NA: lưới con ít dòng, thứ tự cố định, SearchPaged chỉ đọc trang (R-09-04-40; F-09-04 mục Giao diện M1) -->
+            <g-table-template [host]="this" [content]="cellTpl" [emptyTemplate]="emptyTpl" [isShowFindRow]="false" errorTitle="einvoice-provider.loadError" (rowDblClick)="openConfig($event)"></g-table-template>
+            <g-table-footer [host]="this">
+              <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+            </g-table-footer>
+          </div>
+        </div>
+      </section>
+
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'einvoice-provider.cardSetting' | translate }}</span></h3>
+        </div>
+        @if (settingLoading && !setting) {
+          <div class="g-card__body"><g-skeleton [rows]="4" /></div>
+        } @else if (settingFailed) {
+          <div class="g-card__body"><g-error-state title="einvoice-provider.settingError" (retry)="loadSetting()" /></div>
+        } @else if (setting) {
+          <!-- Đang lưu / đang nạp lại: `inert` chặn gõ và bấm (không đụng trạng thái form — vẫn kiểm hợp lệ và đặt được lỗi dưới ô). -->
+          <form [formGroup]="settingForm" class="g-card__body" [attr.inert]="settingSaving || settingLoading ? '' : null" [attr.aria-busy]="settingSaving || settingLoading" (ngSubmit)="saveSetting()">
+            @if (settingNote) {
+              <div class="g-note g-note--warn" role="alert">
+                <mat-icon>warning</mat-icon>
+                <span class="g-note__body">{{ settingNote }}</span>
+                <g-button type="text" size="sm" icon="refresh" (click)="loadSetting()">{{ 'einvoice-provider.reload' | translate }}</g-button>
+              </div>
+            }
+            <div class="g-form-row g-form-row--3">
+              <ct-field type="number" [options]="settingOptions['maxLinesPerInvoice']" />
+              <ct-field type="number" [options]="settingOptions['maxOrdersPerInvoice']" />
+              <ct-field type="number" [options]="settingOptions['lateInvoiceWarnDays']" [note]="'einvoice-provider.lateNote' | translate" />
+            </div>
+            <div class="g-form-row g-form-row--3">
+              <ct-field type="number" [options]="settingOptions['maxIssueAttempts']" />
+              <ct-field type="number" [options]="settingOptions['retentionYears']" [note]="'einvoice-provider.retentionNote' | translate" />
+              <ct-field type="toggle" [options]="settingOptions['sendBuyerIdToProvider']" [note]="'einvoice-provider.buyerIdNote' | translate" />
+            </div>
+            <p class="g-field__note">{{ settingStamp }}</p>
+            @if (canEditSetting) {
+              <div class="g-form-actions">
+                <span class="g-text--sm g-text--muted">{{ 'einvoice-provider.settingEffectNote' | translate }}</span>
+                <g-button icon="save" [loading]="settingSaving" [disabled]="!canSaveSetting" (click)="saveSetting()">{{ 'einvoice-provider.saveSetting' | translate }}</g-button>
+              </div>
+            }
+          </form>
+        }
+      </section>
+
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <div class="g-stack g-stack--xs g-min-w-0">
+            <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">extension</mat-icon><span>{{ 'einvoice-provider.cardAdapters' | translate }}</span></h3>
+            <p class="g-card__subtitle">{{ 'einvoice-provider.adaptersNote' | translate }}</p>
+          </div>
+        </div>
+        <div class="g-card__body">
+          @if (adaptersLoading && !adapters.length) {
+            <g-skeleton [rows]="3" />
+          } @else if (adaptersFailed) {
+            <g-error-state title="einvoice-provider.adaptersError" (retry)="loadAdapters()" />
+          } @else {
+            <table class="g-table-bordered g-table-striped g-table-compact g-w-100">
+              <thead>
+                <tr>
+                  <th>{{ 'einvoice-provider.providerCode' | translate }}</th>
+                  <th>{{ 'einvoice-provider.issueMode' | translate }}</th>
+                  <th>{{ 'einvoice-provider.connectionTest' | translate }}</th>
+                  <th>{{ 'einvoice-provider.viewIssued' | translate }}</th>
+                  <th>{{ 'einvoice-provider.keyCount' | translate }}</th>
+                  <th>{{ 'base.action' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (adapter of adapters; track adapter.providerCode) {
+                  <tr>
+                    <td>{{ adapter.providerCode }}</td>
+                    <td>{{ capabilityText(adapter, '1') }}</td>
+                    <td>{{ (adapter.supportsConnectionTest ? 'einvoice-provider.yes' : 'einvoice-provider.no') | translate }}</td>
+                    <td>{{ capabilityText(adapter, '20') }}</td>
+                    <td>{{ adapter.keys.length }}</td>
+                    <td><g-button type="text" size="sm" icon="fact_check" (click)="openCapabilities(adapter)">{{ 'einvoice-provider.viewCapabilities' | translate }}</g-button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

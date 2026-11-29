@@ -37,4 +37,16 @@ public class TransactionItemRepository : HotelScopedRepository<TransactionItem, 
             .Where(x => x.WarehouseId != null && ids.Contains(x.WarehouseId.Value))
             .CountByKeyAsync(x => x.WarehouseId!.Value, ct);
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một câu GROUP BY trên <c>ProductId</c> của truy vấn đã lọc theo khách sạn (R-02-11-19).</remarks>
+    public async Task<Dictionary<int, int>> CountByProductAsync(IReadOnlyCollection<int> productIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(productIds);
+        var ids = productIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed) kể cả khi không có Id nào
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking().Where(x => ids.Contains(x.ProductId)).CountByKeyAsync(x => x.ProductId, ct);
+    }
 }

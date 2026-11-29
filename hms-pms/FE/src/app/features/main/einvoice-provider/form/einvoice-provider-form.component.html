@@ -1,0 +1,107 @@
+<!-- form/einvoice-provider-form.component.html — M2 «Hộp cấu hình» (form-dialog lg, F-09-04 mục Giao diện M2; UI/UX phức tạp HOÃN — control có sẵn, không SCSS riêng).
+     Hai nhóm: «Kết nối» và «Khoá riêng của [Nhà cung cấp]». Lỗi chặn của máy chủ ở ghi chú đầu thân (giữ mọi giá trị), lỗi theo ô dưới ô. Footer: Lưu + Đóng; KHÔNG Xoá, KHÔNG «Lưu và thêm mới».
+     Ô khoá bí mật kiểu mật khẩu (autocomplete new-password do control lõi đặt); tên đăng nhập và khoá riêng autocomplete off — trình duyệt không tự điền khoá đăng nhập vào đây. -->
+<g-dialog-header [data]="data" [title]="headerTitle" icon="receipt_long" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (state === 'loading' && !adapters.length) {
+    <g-skeleton [rows]="6" />
+  } @else if (state === 'failed') {
+    <g-error-state title="einvoice-provider.loadError" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving || state === 'loading' ? '' : null" [attr.aria-busy]="saving || state === 'loading'">
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+          @if (topNote.reload) {
+            <g-button type="text" size="sm" icon="refresh" (click)="load()">{{ 'einvoice-provider.reload' | translate }}</g-button>
+          }
+        </div>
+      }
+      @if (detail && detail.usedCount > 0) {
+        <div class="g-note g-note--info" role="status">
+          <mat-icon>lock</mat-icon>
+          <span class="g-note__body">{{ 'einvoice-provider.usedNote' | translate: { count: detail.usedCount } }}</span>
+        </div>
+      }
+      @if (providerCode && !adapter) {
+        <div class="g-note g-note--warn" role="alert">
+          <mat-icon>warning</mat-icon>
+          <span class="g-note__body">{{ 'einvoice-provider.noAdapter' | translate: { provider: providerCode } }}</span>
+        </div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">link</mat-icon><span>{{ 'einvoice-provider.sectionConnection' | translate }}</span></h3>
+        <div class="g-form-row">
+          <ct-field type="select" [options]="controlOptions.providerCode" [dataSource]="providerChoices" valueField="id" nameField="name" [isNumber]="false" />
+          <ct-field type="select" [options]="controlOptions.environmentLabel" [dataSource]="environmentChoices" valueField="id" nameField="name" [note]="'einvoice-provider.environmentNote' | translate" />
+        </div>
+        <div class="g-form-row">
+          <ct-field type="text" [options]="controlOptions.templateNo" />
+          <ct-field type="text" [options]="controlOptions.seriesSymbol" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="text" [options]="controlOptions.apiEndpoint" autocomplete="off" [note]="'einvoice-provider.endpointNote' | translate" />
+        </div>
+        <div class="g-form-row">
+          <ct-field type="text" [options]="controlOptions.apiUsername" autocomplete="off" />
+          <div class="g-stack g-stack--xs g-min-w-0">
+            <ct-field type="password" [options]="controlOptions.apiSecret" [note]="secretStatus('apiSecret')" />
+            @if (secretKeepable && !cleared.has('apiSecret')) {
+              <span class="g-text--sm g-text--muted">{{ 'einvoice-provider.keepHint' | translate }}</span>
+            }
+            @if (secretClearable) {
+              <div class="g-cluster">
+                <g-button type="text" size="sm" [icon]="cleared.has('apiSecret') ? 'undo' : 'delete'" (click)="toggleClear('apiSecret')">
+                  {{ (cleared.has('apiSecret') ? 'einvoice-provider.undoClear' : 'einvoice-provider.clearValue') | translate }}
+                </g-button>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="g-form-row">
+          <ct-field type="datetime" [options]="controlOptions.effectiveFrom" />
+          @if (isEdit) {
+            <div class="g-stack g-stack--xs g-min-w-0">
+              <ct-field type="datetime" [options]="controlOptions.effectiveTo" />
+              @if (form.get('effectiveTo')?.value) {
+                <div class="g-cluster">
+                  <g-button type="text" size="sm" icon="event_busy" (click)="clearEffectiveTo()">{{ 'einvoice-provider.clearEffectiveTo' | translate }}</g-button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @if (isEdit) {
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="toggle" [options]="controlOptions.isActive" />
+          </div>
+        }
+      </section>
+
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">key</mat-icon><span>{{ 'einvoice-provider.sectionKeys' | translate: { provider: providerCode } }}</span></h3>
+        @if (!providerCode) {
+          <p class="g-text--muted g-m-0">{{ 'einvoice-provider.chooseProvider' | translate }}</p>
+        }
+        <div class="g-form-row">
+          @for (field of fields; track field.keyName) {
+            @if (controlOptions[keyControl(field.keyName)]) {
+              <div class="g-stack g-stack--xs g-min-w-0">
+                <ct-field type="text" [options]="controlOptions[keyControl(field.keyName)]" autocomplete="off" [note]="secretStatus(keyControl(field.keyName))" />
+                @if (field.canClear) {
+                  <div class="g-cluster">
+                    <g-button type="text" size="sm" [icon]="cleared.has(keyControl(field.keyName)) ? 'undo' : 'delete'" (click)="toggleClear(keyControl(field.keyName))">
+                      {{ (cleared.has(keyControl(field.keyName)) ? 'einvoice-provider.undoClear' : 'einvoice-provider.clearValue') | translate }}
+                    </g-button>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'einvoice-provider.save' | translate" [hideSaveNew]="true" [loading]="state !== 'ready'" [closeAction]="close.bind(this)" />

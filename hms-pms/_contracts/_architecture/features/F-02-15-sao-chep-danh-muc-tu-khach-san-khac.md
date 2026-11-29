@@ -6,7 +6,7 @@ module_no: 2
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
 ma: chua-sinh
-sources: [16_NEW_BusinessFlow §2.12 §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F15_sao-chep-danh-muc-tu-khach-san-khac.md, XF-01 bước 11, CR-10, DC-12, DC-14, INV-05, D75, D89, D92, D93, A-10, A-57, A-59, A-60, A-65, Q-56]
+sources: [16_NEW_BusinessFlow §2.12 §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F15_sao-chep-danh-muc-tu-khach-san-khac.md, XF-01 bước 11, CR-10, DC-12, DC-14, INV-05, D75, D89, D92, D93, A-10, A-57, A-59, A-60, A-65, A-97, Q-56]
 tables:
   - sql-table/Hotel.sql | doc-ghi
   - sql-table/ServiceType.sql | doc-ghi
@@ -31,6 +31,7 @@ Cho quản trị viên dựng nhanh danh mục bán của một khách sạn m�
 - Người dùng đã đăng nhập qua SSO và có vai trò Quản trị viên (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12).
 - Khách sạn đích là khách sạn đang mở trong hộp thoại cấu hình khách sạn: đã có `Id`, `Status` true và **chưa có giao dịch nào** (đếm bảng giao dịch qua DC-12; bảng `Transaction` của MOD-08 đã có ở `sql-table/`, A-70).
 - Đã có ít nhất một khách sạn khác để chọn làm nguồn.
+- Đơn vị tính là danh mục riêng từng khách sạn (A-97) và không thuộc năm nhóm sao chép: khách sạn đích nên có sẵn đơn vị tính cùng `Code` (quản trị viên tự tạo ở F-01-03); thiếu thì dòng dịch vụ, sản phẩm dùng đơn vị đó báo Lỗi (R-02-15-12).
 - Nên làm trước khi tạo phòng và gán dịch vụ cấu hình. Nút nằm ở tab 1 của hộp thoại khách sạn (vỏ hộp thuộc chức năng quản lý khách sạn).
 
 ## Luồng chính
@@ -53,12 +54,12 @@ Cho quản trị viên dựng nhanh danh mục bán của một khách sạn m�
 | R-02-15-7 | Chỉ bản ghi nguồn có `Status` true được sao (kể cả mức thuế và phí). | BR-M02-120, BR-M02-009 |
 | R-02-15-8 | Với mỗi bản ghi nguồn có `Code`, tìm `Code` ở khách sạn đích theo cách so sánh của quy tắc mã duy nhất (không phân biệt hoa thường, bỏ khoảng trắng đầu cuối, tính cả bản ghi Ngừng sử dụng): đã có thì kết quả Bỏ qua, lý do "Mã đã tồn tại", KHÔNG sửa bản ghi đích. | BR-M02-120, BR-M02-005, CR-10 |
 | R-02-15-9 | Chưa có `Code` ở đích mà `Name` đã có ở đích thì kết quả Lỗi, lý do "Tên đã tồn tại", không tạo. | BR-M02-120, BR-M02-006 |
-| R-02-15-10 | Còn lại thì tạo bản ghi mới ở khách sạn đích với `HotelId` đích, `Status` true, bốn cột kiểm toán theo quy tắc chung (người đang đăng nhập), các cột còn lại sao nguyên từ nguồn (kể cả `Service.IsDiscountTrans` và `Service.RequirePaymentRef`). | BR-M02-120, BR-M02-013 |
+| R-02-15-10 | Còn lại thì tạo bản ghi mới ở khách sạn đích với `HotelId` đích, `Status` true, bốn cột kiểm toán theo quy tắc chung (người đang đăng nhập), các cột còn lại sao nguyên từ nguồn (kể cả `Service.IsDiscountTrans` và `Service.RequirePaymentRef`), trừ cột tham chiếu được ánh xạ sang bản ghi của đích (`ServiceTypeId`, `UnitId`; R-02-15-12). | BR-M02-120, BR-M02-013, A-97 |
 | R-02-15-11 | Mức thuế và phí không có `Code`: khoá tìm là cặp (`Type`, `Percentage`); đã có ở đích thì Bỏ qua với lý do "Mức này đã tồn tại". | BR-M02-120, BR-M02-087 |
-| R-02-15-12 | Dịch vụ: `ServiceTypeId` ánh xạ qua `Code` của loại dịch vụ ở khách sạn đích; không tìm thấy loại thì dòng Lỗi "Loại dịch vụ [Code] chưa có ở khách sạn đích". `UnitId` dùng nguyên (đơn vị tính dùng chung của MOD-01); đơn vị đã Ngừng sử dụng thì dòng Lỗi "Đơn vị tính đã ngừng sử dụng" (sản phẩm cũng vậy). | BR-M02-121, BR-M02-150 (d) |
+| R-02-15-12 | Dịch vụ: `ServiceTypeId` ánh xạ qua `Code` của loại dịch vụ ở khách sạn đích; không tìm thấy loại thì dòng Lỗi "Loại dịch vụ [Code] chưa có ở khách sạn đích". `UnitId` (đơn vị tính theo khách sạn, A-97) ánh xạ qua `Code`: lấy `Code` của đơn vị ở nguồn, tìm ở khách sạn đích theo cách so mã của R-02-15-8, ghi `Id` của đơn vị đích; không tìm thấy thì dòng Lỗi "Đơn vị tính [Code] chưa có ở khách sạn đích"; đơn vị ở đích đã Ngừng sử dụng thì dòng Lỗi "Đơn vị tính đã ngừng sử dụng" (sản phẩm cũng vậy). Dịch vụ không có `UnitId` ở nguồn giữ trống. Lệnh KHÔNG tự tạo đơn vị tính ở đích. | BR-M02-121, BR-M02-150 (d), A-97 [AI đề xuất: ánh xạ theo `Code`, thiếu thì Lỗi, kiểm trạng thái ở đơn vị đích, không tự tạo] |
 | R-02-15-13 | Loại dịch vụ đã có cùng `Code` ở đích KHÔNG bị sửa, nhưng trước khi ghi một dịch vụ thuộc loại đó hệ thống so thuộc tính khoá: `Nature`, `PaymentKind`, `RequireRoom` phải bằng nhau và loại đích phải `Status` true. Lệch thì mọi dịch vụ của loại đó ghi Lỗi nêu từng thuộc tính lệch kèm giá trị nguồn và đích ("Loại dịch vụ [Code] ở khách sạn đích khác thuộc tính: Nature (nguồn 1, đích 0)"); loại đích Ngừng sử dụng thì "Loại dịch vụ [Code] ở khách sạn đích đã ngừng sử dụng". KHÔNG ghi dịch vụ dưới loại sai; loại do chính lệnh này vừa tạo luôn khớp nên không phải so. | BR-M02-149, BR-M02-012 |
 | R-02-15-14 | Với mỗi dịch vụ được ghi, máy chủ chạy lại các kiểm của thêm dịch vụ (BR-M02-061, 062, 063, 064, 065, 141, 142, 143, 144, 153, 154) trên dịch vụ đích; vi phạm thì dòng Lỗi nêu quy tắc bị vi phạm. `RequirePaymentRef` sao nguyên giá trị nguồn; dịch vụ đích không đủ điều kiện (BR-M02-143) thì máy chủ lưu false (BR-M02-144 điểm b). | BR-M02-149, BR-M02-146 |
-| R-02-15-15 | Sản phẩm: sao `Code`, `Name`, `UnitId`, `Price`, `ImportPrice`, `MinimumInventory`, `MaximumInventory`, `UseWarehouse`; mỗi liên kết với dịch vụ ánh xạ qua `Code` dịch vụ ở đích (dịch vụ `BillType` BillItems, `Status` true); liên kết không ánh xạ được thì dòng liên kết Bỏ qua kèm `Code` dịch vụ thiếu; sản phẩm còn không liên kết nào thì dòng sản phẩm Lỗi theo BR-M02-073 và không tạo sản phẩm. | BR-M02-121, BR-M02-073 |
+| R-02-15-15 | Sản phẩm: sao `Code`, `Name`, `UnitId` (ánh xạ theo R-02-15-12), `Price`, `ImportPrice`, `MinimumInventory`, `MaximumInventory`, `UseWarehouse`; mỗi liên kết với dịch vụ ánh xạ qua `Code` dịch vụ ở đích (dịch vụ `BillType` BillItems, `Status` true); liên kết không ánh xạ được thì dòng liên kết Bỏ qua kèm `Code` dịch vụ thiếu; sản phẩm còn không liên kết nào thì dòng sản phẩm Lỗi theo BR-M02-073 và không tạo sản phẩm. | BR-M02-121, BR-M02-073 |
 | R-02-15-16 | Bù liên kết khi chạy lại: sản phẩm đã có cùng `Code` ở đích giữ nguyên (Bỏ qua "Mã đã tồn tại"), nhưng mỗi liên kết mà nguồn có, dịch vụ đích cùng `Code` có (`BillType` BillItems, `Status` true) và đích chưa có dòng `ProductsService` thì được tạo bù và ghi thành dòng liên kết Đã sao. Chỉ thêm dòng nối, không sửa cột nào của `Product` (ngoại lệ có tên của quy tắc không sửa bản ghi đích). | BR-M02-150 (c) |
 | R-02-15-17 | Gán `BindingCode`: với mỗi mã nguồn đã gán, tìm dịch vụ ở đích có cùng `Code` với dịch vụ nguồn đã gán; không có thì Bỏ qua "Khách sạn đích chưa có dịch vụ [Code]"; đích đã có dòng gán cho mã đó thì Bỏ qua "Mã đã được gán"; dịch vụ đích không thoả BR-M02-079, 089, 142, 147 hoặc 148 thì Lỗi nêu quy tắc bị vi phạm; còn lại ghi dòng `HotelServiceBinding`. | BR-M02-121, CF-01, INV-16 |
 | R-02-15-18 | Khi nhóm (2) được chọn, sau khi xử lý các mức, hệ thống sao thêm `DefaultServiceCharge` và `DefaultTaxRate` của nguồn sang đích, mỗi giá trị chỉ khi nguồn không trống và đích có mức cùng `Type` và `Percentage` đang Sử dụng (mức vừa sao hoặc đã có). Mức chưa có hoặc Ngừng sử dụng ở đích thì giá trị của đích giữ nguyên, dòng ghi Bỏ qua "Mức [Type] [Percentage] chưa có ở khách sạn đích"; giá trị đích đã bằng nguồn thì Bỏ qua "Mức mặc định đã giống". Kết quả hiện hai dòng riêng "Thuế mặc định" và "Phí dịch vụ mặc định". | BR-M02-139, CF-42 |
@@ -71,7 +72,7 @@ Cho quản trị viên dựng nhanh danh mục bán của một khách sạn m�
 | R-02-15-25 | Nút Xem trước khoá khi chưa chọn khách sạn nguồn hoặc chưa chọn nhóm nào; nút Sao chép chỉ mở sau khi đã Xem trước và khoá khi bảng Xem trước không có dòng nào dự kiến Sao hoặc đang xử lý. Đổi khách sạn nguồn hoặc nhóm sau khi Xem trước thì phải Xem trước lại [AI đề xuất cho phần đổi lựa chọn]. | M02-F15 Hành động và nút; [AI đề xuất] |
 | R-02-15-26 | Kết quả thực hiện chỉ hiện trên màn hình (nhóm, `Code` nguồn, Đã sao, Bỏ qua hoặc Lỗi kèm lý do), KHÔNG lưu ở bảng nào; muốn xem lại thì chạy lại cùng lệnh (mọi dòng đã sao hiện Bỏ qua, dòng Lỗi hiện lại). | BR-M02-150 (b), BR-M02-122 |
 | R-02-15-27 | Chấp nhận sao lại bản ghi đã xoá thật ở đích: lệnh chỉ so với bản ghi còn tồn tại, bản ghi đã xoá thật không còn dấu vết nên được sao như bản ghi mới (Đã sao); KHÔNG lưu sổ ghi nhận dòng đã sao hay đã xoá. Bản ghi Ngừng sử dụng ở đích vẫn là Bỏ qua "Mã đã tồn tại". | BR-M02-160, OQ-M02-049 (đã đóng) |
-| R-02-15-28 | Mọi bản ghi mới có `HotelId` đích; mọi tham chiếu ánh xạ nằm cùng khách sạn đích (loại dịch vụ của dịch vụ, dịch vụ của sản phẩm và của gán); máy chủ từ chối `HotelId` khác. | BR-M02-002, BR-M02-003, A-10 |
+| R-02-15-28 | Mọi bản ghi mới có `HotelId` đích; mọi tham chiếu ánh xạ nằm cùng khách sạn đích (loại dịch vụ của dịch vụ, đơn vị tính của dịch vụ và sản phẩm, dịch vụ của sản phẩm và của gán); máy chủ từ chối `HotelId` khác. | BR-M02-002, BR-M02-003, A-10, A-97 |
 | R-02-15-29 | Mỗi bản ghi mới sinh nhật ký thao tác do lõi ghi; riêng hai cột mặc định của khách sạn đích cũng có nhật ký. Chức năng không có thao tác hoàn tác. | BR-M02-004, BR-M02-139 |
 
 ## Ngoại lệ & mã lỗi
@@ -86,7 +87,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Code` đã có ở đích (từng dòng) | SKIP_CODE_EXISTS | Bỏ qua "Mã đã tồn tại" / "Mức này đã tồn tại" |
 | `Name` đã có ở đích mà `Code` chưa có (từng dòng) | NAME_EXISTS | Lỗi "Tên đã tồn tại" |
 | Loại dịch vụ chưa có ở đích, lệch thuộc tính hoặc đã ngừng sử dụng (từng dòng) | TYPE_MISSING · TYPE_ATTR_MISMATCH · TYPE_INACTIVE | Lỗi nêu thuộc tính lệch; không ghi dịch vụ |
-| Đơn vị tính đã Ngừng sử dụng (từng dòng) | UNIT_INACTIVE | Lỗi "Đơn vị tính đã ngừng sử dụng" |
+| Đơn vị tính cùng `Code` chưa có ở đích (từng dòng) | UNIT_MISSING [AI đề xuất] | Lỗi "Đơn vị tính [Code] chưa có ở khách sạn đích" [AI đề xuất câu chữ]; không tạo bản ghi |
+| Đơn vị tính ở đích đã Ngừng sử dụng (từng dòng) | UNIT_INACTIVE | Lỗi "Đơn vị tính đã ngừng sử dụng" |
 | Thuế suất ngoài 0, 5, 8, 10 (từng dòng) | TAX_RATE_OUT_OF_SET | Lỗi "Thuế suất [x] không nằm trong 0, 5, 8, 10" |
 | Sản phẩm không còn liên kết nào sau ánh xạ (từng dòng) | PRODUCT_NO_LINK | Lỗi theo BR-M02-073; không tạo sản phẩm |
 | Dịch vụ đích chưa có để gán hoặc liên kết (từng dòng) | SERVICE_MISSING | Bỏ qua kèm `Code` dịch vụ thiếu / "Khách sạn đích chưa có dịch vụ [Code]" |
@@ -111,7 +113,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Product` | SELECT (nguồn, đích) · INSERT (đích) | `Code`, `Name`, `UnitId`, `Price`, `ImportPrice`, `MinimumInventory`, `MaximumInventory`, `UseWarehouse`, `Status`, `HotelId`, bốn cột kiểm toán |
 | `ProductsService` | SELECT (nguồn, đích) · INSERT (đích) | `ProductId`, `ServiceId` (ánh xạ qua `Code` sản phẩm và dịch vụ); gồm dòng bù khi chạy lại |
 | `HotelServiceBinding` | SELECT (nguồn, đích) · INSERT (đích) | `BindingCode`, `ServiceId` (ánh xạ qua `Code` dịch vụ), `HotelId`, bốn cột kiểm toán |
-| `Unit` | SELECT | `Id`, `Status` — kiểm đơn vị tính còn Sử dụng |
+| `Unit` | SELECT (nguồn, đích) | nguồn: `Id`, `HotelId`, `Code` (lấy mã theo `UnitId` của bản ghi nguồn); đích: `Id`, `HotelId`, `Code`, `Status` — ánh xạ theo `Code`, kiểm còn Sử dụng; không ghi bảng này |
 | Bảng giao dịch (`Transaction`, MOD-08) | SELECT COUNT qua DC-12 | bảng đã có ở `sql-table/` (A-70) — số giao dịch của khách sạn đích; lớn hơn 0 thì chặn cả lệnh; khai ở `tables:` là chỉ đọc |
 | Nhật ký của lõi (`adm.Log`) | INSERT do lõi | Mỗi bản ghi mới và hai cột mặc định của khách sạn đích |
 
@@ -163,4 +165,5 @@ Không ghi vào khách sạn nguồn, không ghi vào bảng của MOD-03, khôn
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-67); M1, M2 và bảy điểm UI-02-15-1…7; riêng UI-02-15-1 là `CẦN QUYẾT` vì `wizard` chưa có consumer.
+- [AI đề xuất, A-97] Đơn vị tính theo khách sạn: ánh xạ `UnitId` theo `Code` ở khách sạn đích, thiếu thì dòng Lỗi, không tự tạo (R-02-15-12). Tên khác nhau giữa hai đơn vị cùng `Code` không làm dòng lỗi.
 - Ghi nhận để dev biết (không có mã câu hỏi): (a) bảng giao dịch ở MOD-08 đã có tệp `sql-table/` (A-70) và khai ở `tables:` là chỉ đọc; điều kiện "chưa có giao dịch" ghi ở Tác động bảng; việc đếm do DC-12 làm; (b) SRS hành động không nói nút ở tab 1 khoá hay ẩn khi khách sạn đích Ngừng sử dụng (chỉ tiền điều kiện `Status` true) — đang dùng "khoá kèm tooltip"; (c) BR-M02-122 nói số dòng tự chia lô (DC-14) còn BR-M02-150 (b) nói kết quả không lưu — nên chức năng KHÔNG dùng `BatchOperation` / `BatchOperationItem` của thao tác hàng loạt trên phòng, và phân trang kết quả theo UI-02-15-3.

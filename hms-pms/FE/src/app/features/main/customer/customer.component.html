@@ -1,0 +1,69 @@
+<!-- customer.component.html — M1 «Danh sách khách» (screens.yaml CustomerList). Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template vẽ từ columnConfigs) — không ô tìm nhanh riêng (luật L4).
+     Hai ng-template bespoke (cột `guestClassId` hiện `guestClassName` — hạng khách theo khách sạn, không tra categoryData), mọi cột khác giữ ĐÚNG mặc định của lõi:
+       • #cellTpl — `[content]` (ô lưới, khoá cột KHÔNG hậu tố): `fullName` vẽ HAI DÒNG (tên hiển thị + số giấy tờ nguyên văn; hồ sơ ẩn danh / gộp chữ mờ); `consentEmail` vẽ hai pill Email và SMS (UI-03-03-3); `consentSms` (cột ẩn) một pill SMS.
+       • #findTpl — `[headerFind]` (hàng lọc của lõi dùng khoá `<cột>_find`): `fullName_find` = ô tìm nhanh chờ 500 ms, `autocomplete="off"` (chuỗi tìm là dữ liệu cá nhân, trình duyệt không được nhớ); `consentEmail_find` = HAI ô Có / Không (Email, SMS); `consentSms_find` = ô SMS khi bật cột; `guestClassId_find` = ô chọn hạng khách của khách sạn đang chọn (A-97); còn lại = g-cell-find mặc định.
+     Dải chỉ đọc (R-03-03-5) → lưới. Rỗng tách đôi: chưa có khách «Chưa có khách» + «Thêm khách» / lọc ra rỗng + «Xóa bộ lọc»; lỗi tải: g-error-state «Thử lại» của lõi. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="customer.emptyFiltered" actionLabel="customer.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="person" title="customer.empty" [actionLabel]="hasRole(roleKey.Create) && !readOnly ? 'customer.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @if (col.key === 'fullName') {
+    <div [class.g-text--muted]="isRetired(element)">{{ element.listName }}</div>
+    @if (cardOf(element)) {
+      <div class="g-text--xs g-text--muted">{{ cardOf(element) }}</div>
+    }
+  } @else if (col.key === 'consentEmail') {
+    @if (!isRetired(element)) {
+      <span class="g-cluster">
+        <span class="g-status" [class.g-status--success]="element.consentEmail">{{ (element.consentEmail ? 'customer.consentEmailOn' : 'customer.consentEmailOff') | translate }}</span>
+        <span class="g-status" [class.g-status--success]="element.consentSms">{{ (element.consentSms ? 'customer.consentSmsOn' : 'customer.consentSmsOff') | translate }}</span>
+      </span>
+    }
+  } @else if (col.key === 'consentSms') {
+    @if (!isRetired(element)) {
+      <span class="g-status" [class.g-status--success]="element.consentSms">{{ (element.consentSms ? 'customer.consentSmsOn' : 'customer.consentSmsOff') | translate }}</span>
+    }
+  } @else if (col.key === 'guestClassId') {
+    <g-cell [col]="col" [value]="element.guestClassName" [type]="col.cell_type" [element]="element"></g-cell>
+  } @else {
+    <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @if (col.key === 'fullName_find') {
+    <ct-textbox autocomplete="off" [ngModel]="params['fullName']" (ngModelChange)="onNameSearchInput($event)" (enter)="onNameSearchEnter()" />
+  } @else if (col.key === 'consentEmail_find') {
+    <div class="g-cluster g-flex-nowrap">
+      <ct-select-for-bool [ngModel]="params['consentEmail']" [allLabel]="'customer.filterEmailAll' | translate" [trueLabel]="'customer.filterEmailYes' | translate" [falseLabel]="'customer.filterEmailNo' | translate"
+                          (ngModelChange)="setFindParam('consentEmail', $event)" (enter)="runSearch()" />
+      <ct-select-for-bool [ngModel]="params['consentSms']" [allLabel]="'customer.filterSmsAll' | translate" [trueLabel]="'customer.filterSmsYes' | translate" [falseLabel]="'customer.filterSmsNo' | translate"
+                          (ngModelChange)="setFindParam('consentSms', $event)" (enter)="runSearch()" />
+    </div>
+  } @else if (col.key === 'guestClassId_find') {
+    <ct-select-for-storage [dataSource]="guestClassOptions" valueField="id" nameField="name" [ngModel]="params['guestClassId']" (ngModelChange)="setFindParam('guestClassId', $event)" (enter)="runSearch()" />
+  } @else {
+    <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindParam(findKey(col), $event)" [search]="runSearch"
+      [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'person'" />
+    @if (viewingOtherHotel) {
+      <div class="g-note g-note--info" role="status">
+        <mat-icon>visibility</mat-icon>
+        <div class="g-note__body"><span>{{ 'customer.readOnlyBanner' | translate: { name: viewedHotelName } }}</span></div>
+      </div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="customer.loadError.title" errorDescription="customer.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

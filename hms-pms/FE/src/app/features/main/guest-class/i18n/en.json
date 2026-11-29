@@ -42,6 +42,6 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search and edit the existing guest classes (Regular, VIP, VVIP…). A guest class is only a classification label and does not affect prices.\nSearch by code, name or status right in the column headers; double-click a row to edit it.\nA class marked «Highlighted» shows a banner when an order / check-in is opened.\nA class can only be deleted when no customer uses it; if customers still use it, switch it to Not in use instead."
+    "helpBody": "View, search and edit the guest classes of the current hotel (for example Regular, VIP, VVIP). Each hotel has its own list. A guest class is only a classification label and does not affect prices.\nSearch by code, name or status right in the column headers; double-click a row to edit it.\nA class marked «Highlighted» shows a banner when an order / check-in is opened.\nA class can only be deleted when no customer uses it; if customers still use it, switch it to Not in use instead."
   }
 }

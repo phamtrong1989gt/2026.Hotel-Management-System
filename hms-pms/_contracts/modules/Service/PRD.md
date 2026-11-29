@@ -21,7 +21,7 @@ status: reviewed
 - **Mục đích:** danh mục dịch vụ CỤ THỂ của MỘT khách sạn: Revenue (khách dùng: giá niêm yết, thuế suất, phí dịch vụ, cờ hành vi) và Payment (phương thức thanh toán). Là đơn vị mà MOD-08 ghi thành giao dịch tiền (R-02-10 Mục tiêu).
 - **Stakeholders:** Quản trị viên · MOD-08 / MOD-09 (đọc qua VW-07, snapshot lúc ghi) · module Gán dịch vụ cấu hình (`HotelServiceBinding`) · module Sản phẩm (`ProductsService`).
 - **Độ phức tạp:** Medium — 1 entity gốc 23 cột, luật chéo trường theo `Nature` của loại cha (Revenue 14 ô / Payment 5 ô), khoá thuộc tính (`BillType`, `IsCash`), 5 bảng chỉ đọc để đếm / kiểm.
-- **Rủi ro chính:** (1) `Service` đang là mô hình chỉ đọc của module MeasureUnit / ServiceType / Warehouse ⇒ chuyển sang `IHotelScoped` làm hàm đếm `Service.UnitId` của MeasureUnit chỉ còn thấy khách sạn đang chọn (nợ A-84 mục 6b — ghi backlog); (2) đổi thuế / phí hàng loạt «nhập MỘT giá trị» chưa có sẵn trong khung (GAP G1); (3) danh sách tham chiếu logic DC-12 chưa chốt nơi giữ (QP-5) `[NEEDS CONFIRMATION: QP-5]`.
+- **Rủi ro chính:** (1) `Service` đang là mô hình chỉ đọc của module MeasureUnit / ServiceType / Warehouse ⇒ chuyển sang `IHotelScoped` làm hàm đếm `Service.UnitId` của MeasureUnit chỉ còn thấy khách sạn đang chọn (đóng 2026-11-26: đơn vị tính chuyển theo khách sạn — A-97); (2) đổi thuế / phí hàng loạt «nhập MỘT giá trị» chưa có sẵn trong khung (GAP G1); (3) danh sách tham chiếu logic DC-12 chưa chốt nơi giữ (QP-5) `[NEEDS CONFIRMATION: QP-5]`.
 - **Ngoài phạm vi:** quản lý mức thuế phí (F-02-13); liên kết sản phẩm ↔ dịch vụ (F-02-11, chỉ ĐẾM `ProductsService`); chặn ghi giao dịch hết hiệu lực (MOD-08 GATE-09); thiết kế UI/UX hộp M2 (HOÃN — nợ `ui-debt.md`, dev chốt 2026-11-22).
 
 ## 1. Mục đích
@@ -30,7 +30,7 @@ Quản lý dịch vụ của khách sạn đang làm việc: thêm / sửa / xo�
 
 ## 2. Schema attributes (vocabulary)
 
-`audit: AUD4` (CreatedDate / CreatedUser / UpdatedDate / UpdatedUser — A-59) · `naturalKey: [HotelId+Code, HotelId+Name]` · `permission: Index · Detail · Edit · Delete · Export · ChangePricing` · `volume: small` (vài chục – vài trăm dòng / khách sạn) · `hotelScoped: true` · `categoryData: không sqlCache` (A-84 mục 4; chỉ enum + đơn vị tính dùng chung `Units`).
+`audit: AUD4` (CreatedDate / CreatedUser / UpdatedDate / UpdatedUser — A-59) · `naturalKey: [HotelId+Code, HotelId+Name]` · `permission: Index · Detail · Edit · Delete · Export · ChangePricing` · `volume: small` (vài chục – vài trăm dòng / khách sạn) · `hotelScoped: true` · `categoryData: không sqlCache` (A-84 mục 4; chỉ enum; đơn vị tính theo khách sạn (A-97) nạp qua `Service/SearchUnits`).
 
 ## 3. SQL DDL
 
@@ -97,14 +97,14 @@ Nhật ký `adm.Log` một dòng mỗi trường đổi (A-67, R-02-10-17/21/22/
 
 ## 11. CategoryData
 
-Enum `EBillType` → `BillTypes`; `EServiceTypeNature` / `EServiceTypePaymentKind` đã có ở module ServiceType. Đơn vị tính chọn từ `categoryData.Units` (danh mục dùng chung, `[CategorySql]` của MeasureUnit). KHÔNG sqlCache cho `Service` / `ServiceType` / `Warehouse` (theo khách sạn).
+Enum `EBillType` → `BillTypes`; `EServiceTypeNature` / `EServiceTypePaymentKind` đã có ở module ServiceType. Đơn vị tính (danh mục theo khách sạn — A-97) nạp qua `GET Service/SearchUnits` (quyền Index; mọi đơn vị của khách sạn kèm `Status`, giao diện chỉ liệt kê đơn vị đang Sử dụng + đơn vị đang gắn); máy chủ kiểm đơn vị cùng khách sạn ở mọi đường ghi (R-02-10-8); không còn `categoryData.Units`. KHÔNG sqlCache cho `Service` / `ServiceType` / `Warehouse` (theo khách sạn).
 
 ## 12. Screen inventory (prep-prompt «MÀN HÌNH»)
 
 | Màn | Loại | uses |
 |---|---|---|
-| ServiceList (S1) | list | SearchPaged · Count · SearchServiceTypes · Export · ImportTemplate · Import · BatchDelete · BatchActivate · BatchDeactivate · BatchSetTaxRate · BatchSetServiceCharge · ChangePricing (nút dòng) |
-| ServiceForm (S2) | form-dialog·dual `dialog-xl` | GetById · Create · Edit · Delete · SearchServiceTypes · SearchWarehouses · SearchTaxLevels · SearchChargeLevels · GetCreateDefaults |
+| ServiceList (S1) | list | SearchPaged · Count · SearchServiceTypes · SearchUnits · Export · ImportTemplate · Import · BatchDelete · BatchActivate · BatchDeactivate · BatchSetTaxRate · BatchSetServiceCharge · ChangePricing (nút dòng) |
+| ServiceForm (S2) | form-dialog·dual `dialog-xl` | GetById · Create · Edit · Delete · SearchServiceTypes · SearchUnits · SearchWarehouses · SearchTaxLevels · SearchChargeLevels · GetCreateDefaults |
 | ServicePricingForm (S3) | form-dialog `dialog-md` | ChangePricing (+ xác nhận giá cũ → mới) |
 | Hộp xác nhận (S4) | confirm × 5 (extraScreens) | xoá · ngừng sử dụng khi còn tham chiếu · ngừng hàng loạt · đổi thuế / phí hàng loạt · (cảnh báo mềm thuế / Đặt cọc-Hoàn tiền: chữ FE) |
 | Hộp Nhập Excel (S5) | hộp lõi | ImportTemplate · Import |
@@ -114,5 +114,5 @@ Hộp M2: dialog-xl cho cả hai `Nature` (GAP G2 — khung chỉ cho MỘT cỡ
 ## 📋 Dev verify checklist
 
 - [ ] D1 tách «Gán dịch vụ cấu hình» sang module `HotelServiceBinding` (menu riêng ⇒ controller riêng ⇒ quyền riêng).
-- [ ] Nợ MeasureUnit: đếm `Service.UnitId` liên khách sạn (A-84 mục 6b).
+- [x] Nợ MeasureUnit: đếm `Service.UnitId` liên khách sạn — đóng 2026-11-26 (A-97: đơn vị tính theo khách sạn, đếm trong khách sạn là đúng).
 - [ ] Mức giá trị `TaxRate` ngoài danh mục thuế: cảnh báo mềm M7 ở giao diện (R-02-10-13).

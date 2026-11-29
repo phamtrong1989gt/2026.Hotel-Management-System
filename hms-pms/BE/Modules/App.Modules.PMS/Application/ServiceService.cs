@@ -23,7 +23,7 @@ namespace App.Modules.PMS.Application;
 /// hàm dùng chung (gắn tên theo lô, nhật ký, đếm tham chiếu): <c>ServiceService.Helpers.cs</c>. Export dùng <c>SearchPagedAsync</c>; Import đi qua <c>ServiceImportService</c> → <see cref="Create"/>.</para>
 /// Cài thêm <see cref="IExportRowsEnricher{TDTO}"/> (R47.K): xuất «dòng đã chọn» điền tên loại / đơn vị / kho như lưới (<c>ServiceService.Read.cs</c>).
 /// Phụ thuộc: <see cref="IServiceRepository"/>; CHỈ ĐỌC / kiểm cùng khách sạn: <see cref="IServiceTypeRepository"/>, <see cref="IWarehouseRepository"/>, <see cref="IHotelServiceBindingRepository"/>, <see cref="ITransactionRepository"/>, <see cref="IPartnerReceiptRepository"/>, <see cref="ITimeSystemRepository"/>;
-/// dùng chung: <see cref="IUnitRepository"/>, <see cref="ITaxAndServiceChargeRepository"/> (có phạm vi), <see cref="IHotelRepository"/>, <see cref="IProductsServiceRepository"/>; <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IBatchActionExecutor"/>, <see cref="IUserMappingService"/>.
+/// <see cref="IUnitRepository"/> (đơn vị tính của khách sạn — A-97), <see cref="ITaxAndServiceChargeRepository"/> (có phạm vi); dùng chung: <see cref="IHotelRepository"/>, <see cref="IProductsServiceRepository"/>; <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IBatchActionExecutor"/>, <see cref="IUserMappingService"/>.
 /// </summary>
 public partial class ServiceService : IServiceService, IExportRowsEnricher<ServiceDTO>
 {
@@ -77,7 +77,7 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
     /// <param name="repository">Repository dịch vụ (có phạm vi khách sạn).</param>
     /// <param name="serviceTypeRepository">Repository loại dịch vụ — kiểm cùng khách sạn, đọc Nature / Status.</param>
     /// <param name="warehouseRepository">Repository kho — kiểm kho xuất cùng khách sạn, đang Sử dụng.</param>
-    /// <param name="unitRepository">Repository đơn vị tính (dùng chung, không HotelId).</param>
+    /// <param name="unitRepository">Repository đơn vị tính của khách sạn (có phạm vi — A-97).</param>
     /// <param name="taxRepository">Repository mức thuế / phí — nguồn ô «Chọn từ danh mục».</param>
     /// <param name="hotelRepository">Repository khách sạn — mức mặc định điền sẵn.</param>
     /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>

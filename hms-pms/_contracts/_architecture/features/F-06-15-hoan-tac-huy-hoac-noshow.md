@@ -174,3 +174,4 @@ Trạng thái: nạp kiểm trước `g-skeleton`, lỗi nạp `g-error-state` +
 - `ExpectedDate` bắt buộc ở lệnh hoàn tác của MOD-06 dù hợp đồng chỉ đòi ở CMD-02 và dòng lô (SRS BR-M06-154): theo SRS.
 - Hoá đơn (MOD-09, F-09-06) và thông báo (MOD-14, không nhận EV-28): nội dung kiểm tra GATE-12 phía MOD-09 và việc không rút thông báo huỷ do các chức năng đó quy định.
 - Đã sửa theo soát chéo: nhật ký đổi giá trị (R-06-15-17) thêm `StatusChangedAt` cho khớp R-06-15-11 (A-67).
+- **ĐỢT 3 (A-104): sau #31 Folio; không hiện thực ở đợt 1 của #28.**

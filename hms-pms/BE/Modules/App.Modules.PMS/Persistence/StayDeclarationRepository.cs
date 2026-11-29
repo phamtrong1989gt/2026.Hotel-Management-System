@@ -9,7 +9,7 @@ namespace App.Modules.PMS.Persistence;
 
 /// <summary>
 /// Cài đặt <see cref="IStayDeclarationRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1; đăng ký bằng <c>AddRoutedRepository</c>).
-/// Chỉ có truy vấn đếm theo phòng; module sở hữu thêm khi sinh (không ghi đè phần đã có).
+/// Chỉ có hai truy vấn đếm (theo phòng — #11; khách theo quốc tịch — #36); module sở hữu thêm khi sinh (không ghi đè phần đã có).
 /// </summary>
 public class StayDeclarationRepository : HotelScopedRepository<StayDeclaration, IStayDeclarationRepository>, IStayDeclarationRepository
 {
@@ -36,5 +36,20 @@ public class StayDeclarationRepository : HotelScopedRepository<StayDeclaration, 
         return await query.AsNoTracking()
             .Where(x => x.RoomId != null && ids.Contains(x.RoomId!.Value))
             .CountByKeyAsync(x => x.RoomId!.Value, ct);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Đếm TẠI CSDL: câu con lấy Id mới nhất của từng khách rồi GROUP BY <c>NationalityId</c> (kết quả tối đa bằng số quốc tịch, không nạp hồ sơ lên máy chủ). Cách chọn hồ sơ khi một khách có nhiều quốc tịch là [AI-PROPOSED] (PRD §9).</remarks>
+    public async Task<List<StayGuestNationalityCount>> CountCurrentGuestsByNationalityAsync(CancellationToken ct = default)
+    {
+        var live = (await ScopedQueryAsync(ct)).AsNoTracking()
+            .Where(x => x.CustomerId != null && !x.IsObsolete && !x.IsPersonalDataCleared);
+        var latestIds = live.GroupBy(x => x.CustomerId).Select(g => g.Max(x => x.Id));
+
+        var rows = await live.Where(x => latestIds.Contains(x.Id))
+            .GroupBy(x => x.NationalityId)
+            .Select(g => new { NationalityId = g.Key, GuestCount = g.Count() })
+            .ToListAsync(ct);
+        return rows.Select(x => new StayGuestNationalityCount(x.NationalityId, x.GuestCount)).ToList();
     }
 }

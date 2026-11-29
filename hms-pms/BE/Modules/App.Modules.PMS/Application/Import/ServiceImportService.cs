@@ -11,7 +11,7 @@ namespace App.Modules.PMS.Application.Import;
 
 /// <summary>
 /// Nhập Excel dịch vụ (R-02-10; dev: «buộc phải có nhập xuất excel»): khung lõi <see cref="CatalogImportBase{TCommand}"/>, đăng ký keyed <c>"Service"</c> (= tên controller). CHỈ THÊM mới — mỗi dòng đi qua <see cref="IServiceService.Create"/>
-/// (cùng guard, HotelId từ vai trò — tệp KHÔNG có cột khách sạn). Mã loại dịch vụ / Mã đơn vị tra theo Mã trong khách sạn / danh mục dùng chung (không dùng Id). Dòng Payment điền cột «Vào tiền mặt» (bắt buộc với Thanh toán / Đặt cọc / Hoàn tiền — R-02-10-24).
+/// (cùng guard, HotelId từ vai trò — tệp KHÔNG có cột khách sạn). Mã loại dịch vụ / Mã đơn vị tra theo Mã trong khách sạn (không dùng Id). Dòng Payment điền cột «Vào tiền mặt» (bắt buộc với Thanh toán / Đặt cọc / Hoàn tiền — R-02-10-24).
 /// </summary>
 public sealed class ServiceImportService : CatalogImportBase<CreateServiceCommand>
 {
@@ -28,7 +28,7 @@ public sealed class ServiceImportService : CatalogImportBase<CreateServiceComman
     /// <param name="service">Dịch vụ nghiệp vụ — gọi <c>Create</c> cho từng dòng hợp lệ.</param>
     /// <param name="repository">Repository dịch vụ CÓ PHẠM VI khách sạn — kiểm trùng Mã / Tên (R85).</param>
     /// <param name="serviceTypeRepository">Repository loại dịch vụ có phạm vi — tra Mã loại.</param>
-    /// <param name="unitRepository">Repository đơn vị tính (dùng chung) — tra Mã đơn vị.</param>
+    /// <param name="unitRepository">Repository đơn vị tính của khách sạn (có phạm vi — A-97) — tra Mã đơn vị.</param>
     /// <param name="logger">Log kỹ thuật.</param>
     public ServiceImportService(IExcelImportService excel, IServiceService service, IServiceRepository repository, IServiceTypeRepository serviceTypeRepository, IUnitRepository unitRepository, ILogger<ServiceImportService> logger) : base(excel, logger)
     {
@@ -57,7 +57,7 @@ public sealed class ServiceImportService : CatalogImportBase<CreateServiceComman
             new() { Header = "Mã", Property = nameof(CreateServiceCommand.Code), Required = true, Example = "TP_NGAY", Note = "Tối đa 50 ký tự, duy nhất trong khách sạn" },
             new() { Header = "Tên", Property = nameof(CreateServiceCommand.Name), Required = true, Example = "Tiền phòng theo ngày", Note = "Tối đa 200 ký tự, duy nhất trong khách sạn" },
             new() { Header = "Mã loại dịch vụ", Property = nameof(CreateServiceCommand.ServiceTypeId), Required = true, Example = "PHONG", Note = "Mã của loại dịch vụ ĐANG Sử dụng trong khách sạn", Resolver = ResolveServiceTypeAsync },
-            new() { Header = "Mã đơn vị", Property = nameof(CreateServiceCommand.UnitId), Example = "DEM", Note = "Mã đơn vị tính đang Sử dụng (dịch vụ doanh thu)", Resolver = ResolveUnitAsync },
+            new() { Header = "Mã đơn vị", Property = nameof(CreateServiceCommand.UnitId), Example = "DEM", Note = "Mã đơn vị tính đang Sử dụng của khách sạn (dịch vụ doanh thu)", Resolver = ResolveUnitAsync },
             new() { Header = "Giá", Property = nameof(CreateServiceCommand.Price), Example = "500000", Note = "Số nguyên đồng 0 – 9.999.999.999.999 (dịch vụ doanh thu)" },
             new() { Header = "Thuế (%)", Property = nameof(CreateServiceCommand.TaxRate), Example = "10", Note = "0 – 100, tối đa 2 chữ số thập phân (dịch vụ doanh thu)" },
             new() { Header = "Phí dịch vụ (%)", Property = nameof(CreateServiceCommand.ServiceCharge), Example = "5", Note = "0 – 100, tối đa 2 chữ số thập phân (dịch vụ doanh thu)" },
@@ -75,12 +75,12 @@ public sealed class ServiceImportService : CatalogImportBase<CreateServiceComman
         return type == null ? (null, $"Mã loại dịch vụ '{code}' không tồn tại trong khách sạn") : (type.Id, null);
     }
 
-    /// <summary>Hàm làm gì: tra Mã đơn vị → Id (danh mục dùng chung). Mã không có ⇒ lỗi dòng. Tác dụng phụ: đọc CSDL.</summary>
+    /// <summary>Hàm làm gì: tra Mã đơn vị → Id TRONG khách sạn của vai trò (repository có phạm vi — R-02-10-8, A-97). Mã không có / chỉ có ở khách sạn khác / đã Ngừng sử dụng ⇒ lỗi dòng — lọc ngay ở bước tra để «Kiểm tra» và «Nhập» cùng kết quả (như nhập sản phẩm). Tác dụng phụ: đọc CSDL.</summary>
     private async Task<(object? Value, string? Error)> ResolveUnitAsync(string raw, CancellationToken ct)
     {
         var code = raw.Trim();
         var unit = await _unitRepository.FirstOrDefaultAsync(x => x.Code == code, cancellationToken: ct);
-        return unit == null ? (null, $"Mã đơn vị '{code}' không tồn tại") : (unit.Id, null);
+        return unit is { Status: true } ? (unit.Id, null) : (null, $"Mã đơn vị '{code}' không tồn tại trong khách sạn hoặc đã ngừng sử dụng");
     }
 
     /// <summary>

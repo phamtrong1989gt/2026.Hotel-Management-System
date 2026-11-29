@@ -2,7 +2,7 @@
 
 Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
 
-- [ ] **MeasureUnit — đếm tham chiếu `Service.UnitId` LIÊN KHÁCH SẠN** — LÕI / FIX — BE: sau khi `Service` chuyển sang `IHotelScoped`, `UnitService.CountReferenceItemsAsync` chỉ thấy khách sạn của request (BR-M01-015: đếm toàn hệ thống) và ném khi đơn vị chưa gán khách sạn; cần hàm đếm TƯỜNG MINH liên khách sạn (A-84 mục 6b). KHÔNG sửa ở lượt #15 (module khác).
+- [x] **(ĐÓNG 2026-11-26 — A-97, /vibe MeasureUnit: đơn vị tính theo khách sạn, xem decisions #23)** **MeasureUnit — đếm tham chiếu `Service.UnitId` LIÊN KHÁCH SẠN** — LÕI / FIX — BE: sau khi `Service` chuyển sang `IHotelScoped`, `UnitService.CountReferenceItemsAsync` chỉ thấy khách sạn của request (BR-M01-015: đếm toàn hệ thống) và ném khi đơn vị chưa gán khách sạn; cần hàm đếm TƯỜNG MINH liên khách sạn (A-84 mục 6b). KHÔNG sửa ở lượt #15 (module khác).
 - [ ] **Hàng loạt «nhập MỘT giá trị» — preset của khung** — LÕI — BE + FE: hiện dùng lớp dẫn xuất `ServiceBatchRateRequest` + `BatchActionConfig` tự viết (GAP G1); đề xuất preset `SetValue` ở `batch-action-presets.yaml` + hộp FE nhập một giá trị.
 - [ ] **Lọc chọn NHIỀU theo API cho khoá ngoại theo khách sạn** — LÕI — FE: cột «Loại dịch vụ» dùng `select-api` chọn MỘT (đã báo `_pending` ở prep-prompt).
 - [ ] **`dialog.size` theo `Nature`** — LÕI — FE: khung chỉ cho MỘT cỡ cố định ⇒ `dialog-xl` cho cả Revenue và Payment (GAP G2).

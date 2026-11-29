@@ -1,0 +1,18 @@
+{
+  "SheetName": "Danh sách sản phẩm",
+  "FileName": "DanhSachSanPham",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã" },
+    { "PropertyName": "Name", "Header": "Tên" },
+    { "PropertyName": "ServiceNames", "Header": "Dịch vụ liên kết" },
+    { "PropertyName": "UnitName", "Header": "Đơn vị" },
+    { "PropertyName": "Price", "Header": "Giá bán" },
+    { "PropertyName": "ImportPrice", "Header": "Giá nhập" },
+    { "PropertyName": "UseWarehouse", "Header": "Theo dõi tồn kho", "Format": "#bool(Có,Không)" },
+    { "PropertyName": "MinimumInventory", "Header": "Tồn tối thiểu" },
+    { "PropertyName": "MaximumInventory", "Header": "Tồn tối đa" },
+    { "PropertyName": "Status", "Header": "Trạng thái", "Format": "#bool(Sử dụng,Ngừng sử dụng)" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "UpdatedDate", "Header": "Ngày sửa", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

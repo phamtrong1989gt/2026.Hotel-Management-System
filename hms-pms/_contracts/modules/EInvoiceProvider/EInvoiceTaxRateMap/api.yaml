@@ -1,0 +1,79 @@
+# API CONTRACT — EInvoiceTaxRateMap (Ánh xạ mức thuế) — controller THỨ HAI của module EInvoiceProvider (#33) — MOD-09 · F-09-05
+# Nguồn: _architecture/features/F-09-05-anh-xa-muc-thue.md (R-09-05-*) · DEV CHỐT 2–5. PRD / phiên / nợ UI chung ở thư mục cha.
+# 6 endpoint. KHÔNG HotelId ở action (A-83). KHÔNG phân trang (R-09-05-17), KHÔNG xoá hàng loạt (R-09-05-14), KHÔNG Excel.
+
+baseRoute: api/main/EInvoiceTaxRateMap
+
+root:
+  - action: GetOverview
+    method: GET
+    route: GetOverview
+    permission: Index
+    response: "EInvoiceTaxRateMapOverviewDTO"
+    note: "Danh sách sắp TaxRate tăng dần, đủ dòng (R-09-05-17) + khung chưa ánh xạ: mức khác nhau của giao dịch Revenue chưa ở trang 100 mà bảng chưa có, kèm số giao dịch và cờ CanMap (R-09-05-16) + CanSeedDefault (R-09-05-9)."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "EInvoiceTaxRateMapDTO"
+    note: "Khác khách sạn ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại»."
+
+  - action: CreateEInvoiceTaxRateMap
+    method: POST
+    route: CreateEInvoiceTaxRateMap
+    permission: Create                          # DEV CHỐT 3
+    body: CreateEInvoiceTaxRateMapCommand
+    response: "EInvoiceTaxRateMapSaveResultDTO"
+    note: "RequestId → tra → REQUIRED → TAX_RATE_INVALID → TAX_RATE_TYPE_INVALID → DUPLICATE_TAX_RATE «Mức thuế đã được ánh xạ» (kể cả khi chỉ mục duy nhất vỡ đồng thời) → PAIR_MISMATCH «Loại thuế suất [tên] không khớp mức thuế [x]%» → MỘT giao dịch dòng + nhật ký + CommandRequest(OK)."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditEInvoiceTaxRateMapCommand
+    response: "EInvoiceTaxRateMapSaveResultDTO"
+    note: "Chỉ đổi TaxRateType (R-09-05-13): TaxRate gửi lên khác giá trị lưu ⇒ TAX_RATE_IMMUTABLE. Cặp sai ⇒ PAIR_MISMATCH. Dòng đã bị xoá ⇒ NOT_FOUND. Không đổi gì ⇒ trả OK, không ghi [AI-PROPOSED]. Nhật ký «Loại thuế suất: cũ → mới»."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    query: "requestId"
+    response: "EInvoiceTaxRateMapSaveResultDTO"
+    note: "Xoá cứng (R-09-05-14): RequestId (query) → tra → nạp dòng (403 / NOT_FOUND) → MỘT giao dịch nhật ký + DELETE + CommandRequest(OK)."
+
+  - action: SeedDefault
+    method: POST
+    route: SeedDefault
+    permission: SeedDefault
+    body: SeedDefaultEInvoiceTaxRateMapCommand
+    response: "EInvoiceTaxRateMapSaveResultDTO"
+    note: "Thêm 5 / 8 / 10 còn thiếu, bỏ qua mức đã có, KHÔNG mức 0, MỘT giao dịch, chạy lại được (R-09-05-9 / 10). Không còn mức nào ⇒ OK «Không có mức nào cần thêm», không ghi gì (kể cả CommandRequest). Vỡ chỉ mục do người khác vừa thêm ⇒ đọc lại và thử lại."
+
+commands:
+  CreateEInvoiceTaxRateMapCommand:
+    fields: [TaxRate, TaxRateType, RequestId]
+    reason: "TaxRate decimal? và TaxRateType ETaxRateType? + [Required] (không âm thầm 0 / Percent0)"
+  EditEInvoiceTaxRateMapCommand:
+    fields: [Id, TaxRate, TaxRateType, RequestId]
+    reason: "TaxRate tuỳ chọn, chỉ để phát hiện đổi mức (bị từ chối — R-09-05-13)"
+  SeedDefaultEInvoiceTaxRateMapCommand:
+    fields: [RequestId]
+    reason: "Không tham số khác"
+
+dtoVariants:
+  EInvoiceTaxRateMapDTO:
+    purpose: "Một dòng ánh xạ"
+    fields: [Id, TaxRate, TaxRateType, CreatedDate, UpdatedDate]
+  EInvoiceUnmappedTaxRateDTO:
+    purpose: "Một mức thuế chưa ánh xạ"
+    fields: [TaxRate, TransactionCount, CanMap, AllowedTypes]
+  EInvoiceTaxRateMapOverviewDTO:
+    purpose: "Toàn bộ màn"
+    fields: [HotelName, Items, Unmapped, CanSeedDefault]
+  EInvoiceTaxRateMapSaveResultDTO:
+    purpose: "Kết quả ghi. ResultCode: OK · ERR-DUP · ERR-BUSY · REQUIRED · TAX_RATE_INVALID · TAX_RATE_TYPE_INVALID · DUPLICATE_TAX_RATE · PAIR_MISMATCH · TAX_RATE_IMMUTABLE · NOT_FOUND"
+    fields: [Id, Item, AddedRates, SkippedRates, Notice, IsDuplicate, ResultCode]

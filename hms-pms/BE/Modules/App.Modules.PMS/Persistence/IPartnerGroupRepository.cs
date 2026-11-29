@@ -14,7 +14,8 @@ namespace App.Modules.PMS.Persistence;
 public interface IPartnerGroupRepository :
     IEntityBaseRepository<PartnerGroup>,
     IRoutedRepository<IPartnerGroupRepository>,
-    ICrossHotelReadRepository<PartnerGroup>
+    ICrossHotelReadRepository<PartnerGroup>,
+    ICrossHotelWriteRepository<PartnerGroup>
 {
     /// <summary>
     /// Hàm làm gì: đếm số nhóm CỦA KHÁCH SẠN đang làm việc theo cờ <see cref="PartnerGroup.Status"/> bằng MỘT câu GROUP BY ở CSDL (nền của hàng chip trạng thái, Rule 16).

@@ -1,0 +1,69 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — StockTransfer module                         (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## StockTransfer (root, IAggregateRoot, IHotelScoped) — CHỈ GHI THÊM (R-12-07-20); THEO KHÁCH SẠN (H1, A-83, A-84); model + EF + repository ĐÃ CÓ (dùng nguyên, thêm hàm khoá)
+## (ghi) StockMovement                  — đúng HAI dòng mỗi phiếu (Export rồi Import); đọc cộng tồn
+## (đọc) Product · Warehouse · Unit · TimeSystem · Hotel — không ghi
+## (ghi — nền tảng) CommandRequest      — chống gửi trùng (DC-08) qua lớp dùng chung CommandRequestGuard
+##
+## Atomic API scopes:
+##   CreateStockTransfer → [tra RequestId] → ERR-INPUT → TX-28 { khoá S TimeSystem → khoá X Product → kiểm → tồn S → INSERT StockTransfer → INSERT Export + EV-13? → INSERT Import + EV-13? → nhật ký TransferStock → CommandRequest(OK) }
+##   ERR-STATE lưu CommandRequest ở giao dịch RIÊNG; ERR-BUSY / ERR-DAY / ERR-INPUT / mọi từ chối khác không lưu.
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — StockTransfer (Chuyển kho)
+## Nguồn: PRD.md v1 · F-12-07 (R-12-07-1…31) · prep-prompt.md (dev chốt 2026-11-28) · _plan/prompts/40-StockTransfer.md · conventions.md §3 (H1, A-83, A-84) · A-100
+## Tạo bởi: pt-dev (gen-module #40, pha spec + be + fe)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `StockTransfer` ⇒ KHÔNG khai `rootEntity`.
+
+module:
+  name: StockTransfer
+  modulePrefix: App
+  moduleName: Main                        # D1: route api/main, FE features/main; mã sinh vào {app_module}
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: StockTransfer
+  description: "Chuyển kho (F-12-07, Quản lý kho; K58 TransferStock): xem danh sách phiếu chuyển kho (lọc ngày, sản phẩm, kho nguồn, kho đích), xem một phiếu kèm hai dòng sổ kho, chuyển một sản phẩm từ kho nguồn sang kho đích trong một giao dịch có khoá TimeSystem và Product, chống gửi trùng bằng RequestId, phát EV-13 khi tồn còn âm. Phiếu chỉ ghi thêm: không sửa, không xoá, không Excel, không hàng loạt."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures:
+  - searchPaged
+  - getById
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: StockMovement,  modulePrefix: App, moduleName: Main, repo: IStockMovementRepository }    # doc-ghi: ĐÃ CÓ (#14)
+  - { entity: Product,        modulePrefix: App, moduleName: Main, repo: IProductRepository }          # chi-doc + khoá hàng
+  - { entity: Warehouse,      modulePrefix: App, moduleName: Main, repo: IWarehouseRepository }        # chi-doc
+  - { entity: Unit,           modulePrefix: App, moduleName: Main, repo: IUnitRepository }             # chi-doc (VW-10)
+  - { entity: Hotel,          modulePrefix: App, moduleName: Main, repo: IHotelRepository }            # chi-doc: GateRunTimeoutSeconds (VW-07, CF-31)
+  - { entity: TimeSystem,     modulePrefix: App, moduleName: Main, repo: ITimeSystemRepository }       # chi-doc: VW-01 qua ITimeSystemView + khoá chia sẻ
+  - { entity: CommandRequest, modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }   # doc-ghi: ĐÃ CÓ (#12)
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Không có cột duy nhất; thứ tự kiểm và câu chữ theo R-12-07-4…10 (dịch vụ tự kiểm, đúng MỘT câu mỗi lần).
+validation:
+  uniqueFields: []
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    StockTransfer là root DUY NHẤT (module này sở hữu). Model + EF + repository đã có từ #14 / #16 — dùng nguyên; chỉ thêm hàm khoá hàng, hàm cộng tồn, DTO, dịch vụ, controller.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1, A-83 / A-84): HotelId suy từ vai trò; sản phẩm khác khách sạn ⇒ 403 (GetByIdAsync có phạm vi); kho khác khách sạn ⇒ câu theo ô (R-12-07-5 / 6) nhờ truy vấn theo điều kiện có phạm vi; KHÔNG UpdateWhereAsync / ExecuteUpdate; KHÔNG [CategorySql] / cache danh mục.
+  locks: |
+    TX-28 (R-12-07-17): interface IStockTransferRowLock (cài trong StockTransferRepository, một chỗ) — (1) khoá chia sẻ hàng TimeSystem của khách sạn: SELECT ... WITH (HOLDLOCK, ROWLOCK) WHERE HotelId = {p}; (2) khoá độc quyền hàng Product: SELECT ... WITH (XLOCK, HOLDLOCK, ROWLOCK) WHERE Id = {p} AND HotelId = {p}. SET LOCK_TIMEOUT = (GateRunTimeoutSeconds ?? 60) + 5 giây, trả về -1 sau khi lấy khoá; lỗi 1222 ⇒ StockTransferLockTimeoutException ⇒ ERR-BUSY. GAP khung: lõi không có hàm khoá hàng dùng chung.
+  idempotency: |
+    DC-08 (R-12-07-19; FE: TransferIntent — trong một hộp giữ mã đến khi khép dù đổi nội dung; lần chờ nhớ mọi dấu đã gửi, theo người dùng + khách sạn, sống qua tải lại trang; khép khi OK / ERR-DUP / ERR-STATE; bỏ khi bị từ chối rõ mà chưa lần nào mất kết quả; ERR-DUP chỉ đóng hộp khi hộp đã gửi mã, phiếu mang ngày hệ thống hiện tại và trùng nội dung): CommandRequestGuard dùng nguyên; tra TRƯỚC khi so ExpectedDate / ExpectedStock hay khoá; CHỈ lưu OK (cùng giao dịch) và ERR-STATE (giao dịch riêng); ResultJson chỉ Id + trường nghiệp vụ (tên sản phẩm / kho / người tạo dựng lại khi phát lại).
+  events: |
+    EV-13 = StockNegativeEvent (Application/Events) phát bằng IEventPublisher TRONG giao dịch, sau khi lưu từng dòng và trước commit, khi tồn (kho của dòng, sản phẩm) tại ngày hệ thống < 0 (R-12-07-11 / 22). Chưa có bên nhận (A-100).
+  stock: |
+    Tồn = Σ Import − Σ Export + Σ Adjustment (có dấu) của (HotelId, ProductId, WarehouseId) với Date ≤ ngày hệ thống (LF-M12-02); KHÔNG lưu (BR-M12-003).
+  repositoryAdditions: |
+    MỚI: IStockTransferRowLock (StockTransferRepository.Locks.cs) · IStockMovementRepository.GetStockByWarehouseAsync. ĐÃ CÓ dùng nguyên: ICommandRequestRepository, ITimeSystemView.

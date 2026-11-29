@@ -32,12 +32,13 @@ screens:
     type: list
     ui: { goal: "Xem, tìm, nhập / xuất Excel và thao tác nhiều dòng dịch vụ của khách sạn đang làm việc.", emphasis: [code, name] }
     filterRow: true
-    uses: [SearchPaged, Count, SearchServiceTypes, Export, ImportTemplate, Import, BatchDelete, BatchActivate, BatchDeactivate, BatchSetTaxRate, BatchSetServiceCharge]
+    uses: [SearchPaged, Count, SearchServiceTypes, SearchUnits, Export, ImportTemplate, Import, BatchDelete, BatchActivate, BatchDeactivate, BatchSetTaxRate, BatchSetServiceCharge]
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
       - { field: serviceTypeName, cell: text, find: select-api, apiUrl: api/main/Service/SearchServiceTypes, filterParam: serviceTypeId, width: 180 }
-      - { field: unitId, cell: category, key: units, find: select, width: 120 }
+      # Đơn vị tính theo khách sạn (A-97): ô lưới hiện dto.unitName (không tra categoryData); ô lọc chọn NHIỀU (model.yaml search.filters UnitId multiValue ⇒ tham số unitIds) trong toàn bộ đơn vị của khách sạn — nguồn là GET api/main/Service/SearchUnits, ct-select-for-storage dựng tay ở FE (từ vựng chưa có «select nhiều từ API», không khai key categoryData); đổi vai trò thì bỏ giá trị lọc. filterParam unitIds = tên tham số thật của BE; screens-check CHECK 27 so theo tên field nên còn WARN (đã biết).
+      - { field: unitId, cell: text, find: select-api, apiUrl: api/main/Service/SearchUnits, filterParam: unitIds, width: 120 }
       - { field: price, cell: text, width: 130 }
       - { field: taxRate, cell: text, width: 100 }
       - { field: serviceCharge, cell: text, width: 120 }
@@ -59,7 +60,7 @@ screens:
 
   # ─── S2: Hộp thêm / sửa dịch vụ (dialog-xl cho CẢ HAI Nature — GAP G2, dialog.size chỉ MỘT giá trị) ──
   # UI/UX HOÃN (nợ ui-debt.md, dev chốt 2026-11-22): bản cơ bản theo ux/kinds/form-dialog — các nhóm không áp dụng cho Nature của loại đang chọn bị ẨN (`visibleWhen`).
-  # Nhóm «Thông tin chính»: Loại dịch vụ* (chọn khi THÊM — SearchServiceTypes ActiveOnly; KHOÁ khi sửa) · Mã* · Tên* · Đơn vị tính* (Revenue; categoryData.units, chỉ đơn vị Sử dụng) · Trạng thái (bật sẵn).
+  # Nhóm «Thông tin chính»: Loại dịch vụ* (chọn khi THÊM — SearchServiceTypes ActiveOnly; KHOÁ khi sửa) · Mã* · Tên* · Đơn vị tính* (Revenue; SearchUnits — đơn vị của khách sạn, chỉ đơn vị Sử dụng + đơn vị đang gắn) · Trạng thái (bật sẵn).
   # Nhóm «Giá, thuế, phí» (Revenue): Giá niêm yết* (số nguyên đồng; về 0 + khoá khi Giao dịch Discount) · Thuế suất* (SỐ tự do 0–100 + ô «Chọn từ danh mục» ← SearchTaxLevels; điền sẵn GetCreateDefaults) ·
   #   Phí dịch vụ (%)* (SỐ tự do 0–100, ≤ 2 chữ số thập phân + «Chọn từ danh mục» ← SearchChargeLevels) · Giá đã gồm thuế phí (bật sẵn). KHI SỬA nhóm này CHỈ ĐỌC («Muốn đổi, dùng nút Đổi giá, thuế, phí ở dòng»).
   #   Cảnh báo mềm M7 «mức thuế chưa có trong danh mục» (R-02-10-13) và M8 Đặt cọc / Hoàn tiền không tiền mặt (R-02-10-27): chữ FE, hộp xác nhận lần lượt (UI-02-10-6).
@@ -73,7 +74,7 @@ screens:
     dialog: { size: xl, variant: primary }
     dto: ServiceDTO
     command: ServiceCommand
-    uses: [GetById, Create, Edit, Delete, SearchServiceTypes, SearchWarehouses, SearchTaxLevels, SearchChargeLevels, GetCreateDefaults]
+    uses: [GetById, Create, Edit, Delete, SearchServiceTypes, SearchWarehouses, SearchUnits, SearchTaxLevels, SearchChargeLevels, GetCreateDefaults]
     nodes:
       - kind: form
         title: "Thông tin chính"
@@ -81,7 +82,7 @@ screens:
           - { field: serviceTypeId, control: select-api, apiUrl: api/main/Service/SearchServiceTypes, readonlyWhenEdit: true }
           - { field: code, control: text }
           - { field: name, control: text }
-          - { field: unitId, control: select, source: categoryData, key: units, visibleWhen: "nature == 0" }
+          - { field: unitId, control: select-api, apiUrl: api/main/Service/SearchUnits, visibleWhen: "nature == 0" }
           - { field: status, control: toggle, default: true }
       - kind: form
         title: "Giá, thuế, phí"

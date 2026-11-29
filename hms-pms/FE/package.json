@@ -43,6 +43,8 @@
     "start:agent": "ng serve --configuration agent",
     "prestart:linked": "node scripts/i18n-build.mjs && node scripts/examples-build.mjs && node scripts/web-config-build.mjs && node ../../../0.Core/src/Core/FE/tools/sync-monaco-assets.mjs && node ../../../0.Core/src/Core/FE/tools/ensure-dev-cert.mjs",
     "start:linked": "ng serve --configuration linked",
+    "prestart:gateway": "node scripts/i18n-build.mjs && node scripts/examples-build.mjs && node scripts/web-config-build.mjs && node ../../../0.Core/src/Core/FE/tools/sync-monaco-assets.mjs && node ../../../0.Core/src/Core/FE/tools/ensure-dev-cert.mjs",
+    "start:gateway": "ng serve --configuration gateway",
     "check:platform-sync": "node ../../../0.Core/src/Core/FE/tools/check-platform-sync.mjs --here",
     "check:storage": "node ../../../0.Core/src/Core/FE/tools/check-storage.mjs --here",
     "check:security": "node ../../../0.Core/src/Core/FE/tools/check-fe-security.mjs --here",

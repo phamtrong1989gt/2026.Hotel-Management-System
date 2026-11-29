@@ -18,8 +18,8 @@ public sealed class AdvancedNoteReadTests : IDisposable
     private void SeedMany(int count)
     {
         // Nạp nhanh bằng MỘT câu SQL thô nhiều dòng (không qua dịch vụ để khỏi tốn giao dịch + nhật ký mỗi dòng).
-        var values = string.Join(",", Enumerable.Range(1, count).Select(i => $"('GN{i:D3}', 'Ghi chu {i:D3}', NULL, 1, '2026-01-01 00:00:00', 0)"));
-        _rig.Execute($"INSERT INTO \"AdvancedNote\" (Code, Name, Type, Status, CreatedDate, CreatedUser) VALUES {values}");
+        var values = string.Join(",", Enumerable.Range(1, count).Select(i => $"(1, 'GN{i:D3}', 'Ghi chu {i:D3}', NULL, 1, '2026-01-01 00:00:00', 0)"));
+        _rig.Execute($"INSERT INTO \"AdvancedNote\" (HotelId, Code, Name, Type, Status, CreatedDate, CreatedUser) VALUES {values}");
     }
 
     /// <summary>Cỡ trang: không gửi (0) ⇒ 50; gửi 500 ⇒ cắt về 100; gửi 20 ⇒ 20; thứ tự mặc định Id GIẢM dần; cột sắp lạ rơi về mặc định (không lỗi); sắp theo Code tăng dần chạy được.</summary>

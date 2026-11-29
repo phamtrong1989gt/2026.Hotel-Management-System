@@ -5,11 +5,13 @@
 # Hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi mục menu của M1 qua `uses`.
 # MÀN RIÊNG trong menu (route FE `advanced-note`, dev chốt 2026-11-22). KHÔNG Xuất Excel / Nhập Excel / «Xuất đã chọn» / màn M5 (dev chốt 2026-11-22: «Đồng ý và ko có xuất nhập excel»).
 
+# A-97 (2026-11-26): danh mục THEO KHÁCH SẠN — máy chủ lọc theo vai trò; màn không đổi bố cục, không ô chọn khách sạn; làm mới tài khoản / quyền thì tải lại trang lưới đang xem.
+
 module: AdvancedNote
 
 screenCount: 2
 
-uxBrief: "Danh mục dùng chung ít dòng, chưa có dữ liệu khởi tạo: quản trị viên tự thêm các nhãn ghi chú gắn phòng (ví dụ «Phòng hướng biển», «Cần dọn kỹ») và gán Loại hiển thị cho khách hay chỉ nhân viên; thỉnh thoảng sửa, đổi trạng thái nhiều dòng một lúc. Ngừng sử dụng hoặc xoá một nhãn luôn kiểm tra trước xem phòng nào đang gắn nhãn đó không."
+uxBrief: "Danh mục của khách sạn đang mở (mỗi khách sạn một danh mục, không ô chọn khách sạn), ít dòng, chưa có dữ liệu khởi tạo: quản trị viên tự thêm các nhãn ghi chú gắn phòng (ví dụ «Phòng hướng biển», «Cần dọn kỹ») và gán Loại hiển thị cho khách hay chỉ nhân viên; thỉnh thoảng sửa, đổi trạng thái nhiều dòng một lúc. Ngừng sử dụng hoặc xoá một nhãn luôn kiểm tra trước xem phòng nào đang gắn nhãn đó không."
 
 feDomain:
   parent: features

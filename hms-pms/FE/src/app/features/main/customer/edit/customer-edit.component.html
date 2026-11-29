@@ -1,0 +1,64 @@
+<!-- customer-edit.component.html — M2 «Hộp khách» (dialog-lg; bốn nhóm, 13 ô). Cảnh báo mềm = [note] của ct-field (R-03-03-11/13/15/21/22); lỗi cứng tự hiện dưới ô.
+     Ô giấy tờ / điện thoại / email KHÔNG dùng `kind` của lõi: luật của chức năng khác (điện thoại lưu nguyên văn R-03-03-11; email cũ sai dạng được giữ R-03-03-15; GPLX cũng cảnh báo 12 số R-03-03-21).
+     Màn nhập hồ sơ KHÁCH: autocomplete="off" để trình duyệt không nhớ dữ liệu cá nhân.
+     Chỉ xem: dải lý do, mọi ô khoá, chân hộp chỉ còn Đóng. Chân hộp: Đóng · Xoá (chỉ khi sửa) · Lưu (khoá khi form chưa hợp lệ / đang xử lý); không «Lưu và thêm mới» (SRS đóng hộp sau khi lưu). -->
+<g-dialog-header [data]="data" [title]="isViewOnly && detailState !== 'loading' ? ('customer.modal-view' | translate) : undefined" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="person" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    @if (lockKey) {
+      <div class="g-note g-note--info" role="status">
+        <mat-icon>lock</mat-icon>
+        <div class="g-note__body"><span>{{ 'customer.lock.' + lockKey | translate: { name: data.dto.hotelName } }}</span></div>
+      </div>
+    }
+    @if (detailState === 'failed') {
+      <div class="g-note g-note--warn" role="alert">
+        <mat-icon>warning</mat-icon>
+        <div class="g-note__body">
+          <span>{{ 'customer.detailFailed' | translate }}</span>
+          <g-button type="text" color="primary" size="sm" icon="refresh" (click)="retryLoad()">{{ 'customer.retry' | translate }}</g-button>
+        </div>
+      </div>
+    }
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">person</mat-icon><span>{{ 'customer.sectionPersonal' | translate }}</span></h3>
+      <div class="g-form-row">
+        <ct-field [options]="controlOptions.fullName" autocomplete="off" prefixIcon="badge" />
+        <ct-field type="choice" [options]="controlOptions.sex" [dataSource]="categoryData?.[category.sex]" [hideLabel]="true" [ariaLabel]="'customer.sex' | translate" />
+        <ct-field type="select" [options]="controlOptions.nationalityId" [dataSource]="nationalityOptions" />
+        <ct-field type="date" [options]="controlOptions.birthday" />
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">credit_card</mat-icon><span>{{ 'customer.sectionIdentity' | translate }}</span></h3>
+      <div class="g-form-row">
+        <ct-field type="select" [options]="controlOptions.identificationType" [dataSource]="categoryData?.[category.identificationType]" [note]="idTypeNote" noteMode="warn" />
+        <div (focusout)="onCardBlur()">
+          <ct-field [options]="controlOptions.identificationCard" autocomplete="off" prefixIcon="credit_card" [note]="cardNote" noteMode="warn" />
+        </div>
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">contact_phone</mat-icon><span>{{ 'customer.sectionContact' | translate }}</span></h3>
+      <div class="g-form-row">
+        <ct-field [options]="controlOptions.phone" autocomplete="off" prefixIcon="call" [note]="phoneNote" [noteMode]="phoneWarning ? 'warn' : 'normal'" />
+        <ct-field [options]="controlOptions.email" autocomplete="off" prefixIcon="mail" [note]="emailNote" noteMode="warn" />
+        <ct-field class="g-col-full" [options]="controlOptions.address" autocomplete="off" prefixIcon="home" />
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">support_agent</mat-icon><span>{{ 'customer.sectionCare' | translate }}</span></h3>
+      <div class="g-form-row">
+        <ct-field type="select" [options]="controlOptions.guestClassId" [dataSource]="guestClassOptions" [note]="guestClassLoadFailed ? 'customer.guestClassLoadFailed' : ''" noteMode="warn" />
+        <ct-field type="select-api" [options]="controlOptions.careStaffId" [apiUrl]="careStaffApiUrl" nameField="displayName" [selectedLabel]="selectedCareStaffName" />
+        <ct-textarea class="g-col-full" [options]="controlOptions.note" [rows]="3">
+          <mat-hint align="end">{{ noteLength }}/{{ noteMax }}</mat-hint>
+        </ct-textarea>
+        @if (!isEditing) {
+          <ct-field class="g-col-full" type="checkbox" [options]="controlOptions.allowNotification" [note]="'customer.allowNotificationHint'" />
+        }
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [readonly]="isViewOnly" [roleDelete]="isViewOnly ? '' : data.roleKey.Delete" [roleEdit]="isEditing ? data.roleKey.Edit : data.roleKey.Create" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [saveLabel]="'customer.save' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

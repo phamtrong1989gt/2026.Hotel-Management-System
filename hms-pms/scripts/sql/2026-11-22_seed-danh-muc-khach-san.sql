@@ -1,4 +1,8 @@
 /*
+   ⛔ HẾT HIỆU LỰC (A-97, 2026-11-26): sáu danh mục MOD-01 chuyển sang THEO KHÁCH SẠN. Sau khi chạy 2026-11-27_mod01-danh-muc-theo-khach-san.sql
+   (hoặc trên CSDL cài mới từ schema.current.sql hiện hành) KHÔNG chạy script này: các lệnh INSERT không có HotelId (cột NOT NULL) và so trùng Code / Name
+   toàn hệ thống. CSDL CHƯA chuyển mà cần dữ liệu này thì chạy script này TRƯỚC script 2026-11-27. Nội dung bên dưới giữ nguyên làm lịch sử.
+
    2026-11-22 — seed-danh-muc-khach-san (PMS): NẠP BỔ SUNG dữ liệu danh mục DÙNG CHUNG (MOD-01) theo nghiệp vụ khách sạn, để môi trường chạy thử có danh mục đủ dùng.
    Dev đã duyệt nguyên bản đề xuất (2026-11-22): 60 dòng cho 6 danh mục — Hạng khách +5 · Đơn vị tính +13 · Nguồn đặt phòng (bảng BookingStatus) +10 · Hình thức thanh toán (bảng Payment) +5 ·
    Loại khiếu nại +12 · Ghi chú nâng cao +15.

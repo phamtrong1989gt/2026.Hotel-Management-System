@@ -20,6 +20,9 @@ scope:
   - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/MeasureUnit/**
   - src/Apps/PMS/BE/App.Api.PMS/Export/MeasureUnit/**
   - src/Apps/PMS/FE/src/app/features/main/measure-unit/**
+  - src/Apps/PMS/FE/src/app/features/shared/unit-options.util.ts
+  - src/Apps/PMS/FE/scripts/tests/measure-unit-wiring.test.mjs
+  - src/Apps/PMS/FE/scripts/tests/unit-options.util.test.mjs
   - src/Apps/PMS/scripts/sql/*measure-unit*
 ---
 
@@ -27,7 +30,7 @@ scope:
 
 ## Ý nghĩa module
 
-Danh mục DÙNG CHUNG đơn vị đo (Cái, Chai, Lon, Đêm, Giờ, Phần…) cho Quản trị viên, KHÔNG có `HotelId` (A-10, BR-M01-015); `Service.UnitId` và `Product.UnitId` của MOD-02 tham chiếu theo `Id`. Điểm đặc thù: xoá / ngừng sử dụng / đổi tên phải đếm tham chiếu trên HAI bảng (`Service`, `Product`; DC-12), và máy chủ ép xác nhận đổi tên qua `ConfirmUnitRename` kể cả gọi thẳng API (R-01-03-12). Tên module / controller = `MeasureUnit`, entity gốc `Unit` (D-02). Nguồn: PRD.md §0 + §12, F-01-03.
+Danh mục đơn vị đo (Cái, Chai, Lon, Đêm, Giờ, Phần…) THEO KHÁCH SẠN (A-97, 2026-11-26; `IHotelScoped`, `HotelId` từ vai trò — A-83); `Service.UnitId` và `Product.UnitId` của CÙNG khách sạn tham chiếu theo `Id`. Điểm đặc thù: xoá / ngừng sử dụng / đổi tên phải đếm tham chiếu trong khách sạn trên HAI bảng (`Service`, `Product`; DC-12), và máy chủ ép xác nhận đổi tên qua `ConfirmUnitRename` kể cả gọi thẳng API (R-01-03-12). Module dùng nạp ô chọn qua `SearchUnits` và kiểm cùng khách sạn ở mọi đường ghi. Tên module / controller = `MeasureUnit`, entity gốc `Unit` (D-02). Nguồn: PRD.md §0 + §12, F-01-03.
 
 ## Đã sinh và đã vibe
 
@@ -36,7 +39,7 @@ Danh mục DÙNG CHUNG đơn vị đo (Cái, Chai, Lon, Đêm, Giờ, Phần…)
 | Spec | PRD.md v1 (`/spec-prep`) + module / model / api / screens.yaml (`/analyst`), 2026-11-21 — `flow.md` không có (tuỳ chọn) | — |
 | BE | `/developer` 2026-11-21 (RUN gen-module): `Domain/{Unit,Product,Service}.cs` · `Persistence/{IUnitRepository,UnitRepository,IProductRepository,ProductRepository,IServiceRepository,ServiceRepository}.cs` + `Configurations/{Unit,Product,Service}Configuration.cs` · `Application/{IUnitService,UnitService}.cs` + `Command/{CreateUnit,EditUnit,UnitSearchPaged,UnitCount}Command.cs` + `DTO/{UnitDTO,MinUnitDTO,UnitReferenceCountDTO}.cs` · `Controllers/MeasureUnitController.cs` (7 endpoint; `Product`, `Service` chỉ model + EF + repository — B2). Chưa có FE | — |
 | FE | `/fe-developer` 2026-11-21 (RUN gen-module, `features/main/measure-unit`): `measure-unit.model.ts` (UnitDTO · UnitCommand · UnitReferenceCountDTO · `isUnitRenamed`) · `measure-unit.service.ts` (+ `count` · `countReferences`) · `measure-unit.component.{ts,html}` (M1 danh sách, hàng chip BOOL, cỡ trang 50 qua `defaultPageSize`) · `edit/measure-unit-edit.component.{ts,html}` (M2 + M3 xoá qua `beforeDelete` + M4 ngừng sử dụng + M5 đổi tên) · `i18n/{vi,en}.json` (khoá gốc `measure-unit`) | — |
-| Test | KHÔNG test hành vi (dự án chốt "viết mã trước, kiểm thử sau" — D-32 / S11). Có gate đặc thù `Modules/MeasureUnit/MeasureUnitControllersPermissionTests` (bảng quyền R67); gate kiến trúc dùng chung ở `App.Tests.PMS/Architecture/` đã có từ module #1 và quét cả module này (không khai thêm) | — |
+| Test | /vibe 2026-11-26: `Modules/MeasureUnit/MeasureUnitHotelScopeTests` (+ rig / request), `Modules/{Product,Service}/*UnitHotelTests`, node `measure-unit-wiring` + `unit-options.util`. Trước đó KHÔNG test hành vi (D-32 / S11). Có gate đặc thù `Modules/MeasureUnit/MeasureUnitControllersPermissionTests` (bảng quyền R67); gate kiến trúc dùng chung ở `App.Tests.PMS/Architecture/` đã có từ module #1 và quét cả module này (không khai thêm) | — |
 | SQL | `scripts/sql/2026-11-21_sso-059_measure-unit.sql` (đăng ký quyền SSO MeasureUnit/Index · Detail · Edit · Delete; `@DryRun = 1`, `@ConfirmDb` rỗng — dev chạy tay) | — |
 
 ## Điểm nối dùng chung đã sửa
@@ -45,6 +48,7 @@ Sinh BE 2026-11-21 (đều qua khoá `tab-lock`): `PmsModule.cs` (+ `AddRoutedRe
 
 ## Việc còn mở
 
-- Bước kế: `/review` (BE) theo gen-module Bước 4b, rồi `/fe-review` (FE đã sinh 2026-11-21; coder tự build / AOT, xem bằng mắt hộp M2 / M3 / M4 / M5 + hàng chip + cỡ trang 50 + độ rộng cột Mã).
-- Dev chạy tay: script đăng ký quyền SSO `2026-11-21_sso-059_measure-unit.sql` (r84 RA3 đã PASS khi có script; `@DryRun = 1` rồi 0, đặt `@ConfirmDb`), bảng `dbo.Unit` + 6 dòng khởi tạo + `SeedLedger`, bảng `dbo.Service` / `dbo.Product` (MOD-02) TRƯỚC khi bật Xoá / Ngừng sử dụng / đổi tên (PRD 9.13). Baseline `gen-baseline.ps1` (R79) chưa có ở PMS — không đụng.
+- 2026-11-26 /vibe A-97: spec + BE + FE + test đã chuyển theo khách sạn; chờ review độc lập + script chuyển dữ liệu (backlog).
+- Bước kế (trước A-97): `/review` (BE) theo gen-module Bước 4b, rồi `/fe-review` (FE đã sinh 2026-11-21; coder tự build / AOT, xem bằng mắt hộp M2 / M3 / M4 / M5 + hàng chip + cỡ trang 50 + độ rộng cột Mã).
+- Dev chạy tay: script đăng ký quyền SSO `2026-11-21_sso-059_measure-unit.sql` (r84 RA3 đã PASS khi có script; `@DryRun = 1` rồi 0, đặt `@ConfirmDb`), bảng `dbo.Unit` có `HotelId` (A-97 — không dòng khởi tạo), bảng `dbo.Service` / `dbo.Product` (MOD-02) TRƯỚC khi bật Xoá / Ngừng sử dụng / đổi tên (PRD 9.13). Baseline `gen-baseline.ps1` (R79) chưa có ở PMS — không đụng.
 - Điểm mở nghiệp vụ và GAP khung: `decisions.md` (#1…#29; FE ở #23…#29).

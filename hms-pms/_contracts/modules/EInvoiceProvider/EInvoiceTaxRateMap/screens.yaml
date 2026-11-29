@@ -1,0 +1,63 @@
+# SCREEN SPEC — EInvoiceTaxRateMap (Ánh xạ mức thuế) — SLS 3.3.0; màn M6–M8 của module EInvoiceProvider (DEV CHỐT 4: mục menu riêng, route einvoice-tax-rate-map).
+# NGUỒN: F-09-05 mục Giao diện ([dev duyệt 2026-11-21], sửa theo A-100).
+
+module: EInvoiceTaxRateMap
+
+screenCount: 2
+
+uxBrief: "Kế toán khai vài dòng ánh xạ mức thuế; khung phía trên lưới chỉ ra mức thuế giao dịch đã dùng mà chưa khai."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M6: Màn «Ánh xạ mức thuế» ─────────────────────────────────────────────
+  # Đầu trang: Thêm ánh xạ (Create) · Thêm ba mức phổ biến (SeedDefault; chỉ khi canSeedDefault — R-09-05-9) · Tải lại · Lịch sử · Trợ giúp. Dải thông tin dưới đầu trang.
+  # Khung «Mức thuế chưa ánh xạ (N)» ĐẶT TRÊN LƯỚI, thu gọn được, chỉ đọc: mức · số giao dịch · canMap ⇒ nút «Thêm ánh xạ» điền sẵn mức (quyền Create); không canMap ⇒ chữ «Sửa tay trên hoá đơn», KHÔNG nút (R-09-05-16, DEV CHỐT 2).
+  #   Khung này nuôi bằng cùng GetOverview với lưới; loại màn `list` không có khối riêng trên lưới trong từ vựng khung nên mô tả ở đây và ở ui.brief.
+  # Lưới KHÔNG phân trang, KHÔNG ô tìm, KHÔNG sắp, mức tăng dần: Mức thuế (vi-VN, bỏ số 0 thừa «8%», «3,5%» — R-09-05-23) · Loại thuế suất · Ngày tạo · Ngày sửa («—» khi trống). Nút dòng: Sửa · Lịch sử.
+  #   Chữ loại thuế suất do FE khai (vi / en) đúng R-09-05-23: «0% (Percent0)» … «Không chịu thuế (KCT_KhongChiuThue)», «Không kê khai nộp thuế (KKKNT_KhongKeKhai)».
+  - name: EInvoiceTaxRateMapList
+    type: list
+    ui: { goal: "Xem ánh xạ mức thuế và mức chưa ánh xạ của khách sạn.", emphasis: [taxRate, taxRateType], brief: "Khung Mức thuế chưa ánh xạ đặt trên lưới, thu gọn được; mức không ánh xạ được chỉ hiện chữ Sửa tay trên hoá đơn, không có nút." }
+    uses: [GetOverview, SeedDefault]
+    columns:
+      - { field: taxRate, cell: text, sticky: true, width: 130 }
+      - { field: taxRateType, cell: category, key: taxRateTypes, width: 320 }
+      - { field: createdDate, cell: dateTime, width: 170 }
+      - { field: updatedDate, cell: dateTime, width: 170 }
+    filters: []
+    rowActions: [edit]
+
+  # ─── M7: Hộp ánh xạ (dialog-md, thêm + sửa) ────────────────────────────────
+  # Mức thuế* (0…100, tối đa 3 chữ số lẻ — ô cho gõ 4 để chữ số thứ tư bị từ chối chứ không tự cắt; khoá khi sửa — R-09-05-13).
+  # Loại thuế suất*: ô chọn đủ SÁU loại, không chọn sẵn, không lọc theo mức (sai cặp thì máy chủ từ chối — R-09-05-6); mục do FE khai, cùng chữ với lưới. Mức đúng bằng 0 ⇒ dải cảnh báo (R-09-05-11).
+  # Footer khi sửa: Xoá (hộp xác nhận M8 của footer lõi). Một RequestId mỗi ý định (lưu và xoá riêng); ERR-DUP luôn cảnh báo và nạp lại, không báo «đã lưu».
+  - name: EInvoiceTaxRateMapForm
+    type: form-dialog
+    ui: { goal: "Thêm một ánh xạ mới hoặc đổi loại thuế suất của dòng đang chọn.", emphasis: [taxRate, taxRateType] }
+    mode: dual
+    dialog: { size: md, variant: primary }
+    dto: EInvoiceTaxRateMapDTO
+    command: EditEInvoiceTaxRateMapCommand
+    uses: [GetById, CreateEInvoiceTaxRateMap, Edit, Delete]
+    nodes:
+      - kind: form
+        nodes:
+          - [ { field: taxRate, control: money, readonlyWhenEdit: true }, { field: taxRateType, control: select, key: taxRateTypes } ]
+
+relations: []
+
+# M8: hộp xác nhận «Xoá ánh xạ mức thuế [x]%?» nêu hậu quả (R-09-05-14 / 15) — dựng bằng xác nhận xoá của g-dialog-footer.
+extraScreens:
+  - name: EInvoiceTaxRateMapDeleteConfirm
+    type: confirm
+    ui: { goal: "Xác nhận xoá một ánh xạ mức thuế.", emphasis: [] }
+    trigger: row
+    dialog: { size: sm, variant: danger }
+    command: EditEInvoiceTaxRateMapCommand
+    uses: [Delete]

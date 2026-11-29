@@ -6,7 +6,7 @@ module_no: 2
 actor: QUAN_TRI — Quản trị viên
 trang_thai: chot
 ma: chua-sinh
-sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F10_dich-vu.md, A-10, A-59, A-60, A-62, A-65, OQ-M02-005, OQ-M02-017, OQ-M02-042, OQ-M02-044, OQ-M02-045]
+sources: [16_NEW_BusinessFlow §4, doc/modules/MOD-02_cau-hinh-khach-san/04_F10_dich-vu.md, A-10, A-59, A-60, A-62, A-65, A-97, OQ-M02-005, OQ-M02-017, OQ-M02-042, OQ-M02-044, OQ-M02-045]
 tables:
   - sql-table/Service.sql | doc-ghi
   - sql-table/ServiceType.sql | chi-doc
@@ -32,7 +32,7 @@ Quản lý các dịch vụ cụ thể của MỘT khách sạn: dịch vụ kh�
 - Người dùng đã đăng nhập qua SSO và có vai trò Quản trị viên (quyền theo `Controller/Action` ở SSO, A-09; luồng phẳng D12: vai trò quản trị có tất cả quyền).
 - Khách sạn đang mở đã có `Id`; client gửi `HotelId` trong mỗi request (A-10).
 - Người dùng đã chọn một loại dịch vụ ở khung trái (F-02-09); dịch vụ mới luôn thuộc loại đang chọn và loại đó phải đang Sử dụng.
-- Dịch vụ doanh thu cần đơn vị tính đang Sử dụng của MOD-01 (đọc qua VW-10). Dịch vụ gắn sản phẩm chọn được kho xuất (F-02-16; khách sạn luôn có Kho chính).
+- Dịch vụ doanh thu cần đơn vị tính đang Sử dụng của khách sạn đang mở ở MOD-01 (đọc qua VW-10; danh mục riêng theo khách sạn, A-97). Dịch vụ gắn sản phẩm chọn được kho xuất (F-02-16; khách sạn luôn có Kho chính).
 - Hành động `M02-F10-EDIT_PRICING` cần mã quyền riêng (hành động nhạy cảm).
 
 ## Luồng chính
@@ -69,14 +69,14 @@ Quản lý các dịch vụ cụ thể của MỘT khách sạn: dịch vụ kh�
 ## Quy tắc nghiệp vụ
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
-| R-02-10-1 | Mọi truy vấn và lệnh mang `HotelId` của khách sạn đang mở; máy chủ từ chối bản ghi của khách sạn khác (kể cả gọi thẳng API). `HotelId` không đổi sau khi tạo. Loại dịch vụ, kho xuất và dịch vụ gán phải cùng `HotelId` với dịch vụ. | BR-M02-001, BR-M02-002, BR-M02-003, A-10 |
+| R-02-10-1 | Mọi truy vấn và lệnh mang `HotelId` của khách sạn đang mở; máy chủ từ chối bản ghi của khách sạn khác (kể cả gọi thẳng API). `HotelId` không đổi sau khi tạo. Loại dịch vụ, đơn vị tính, kho xuất và dịch vụ gán phải cùng `HotelId` với dịch vụ. | BR-M02-001, BR-M02-002, BR-M02-003, A-10, A-97 |
 | R-02-10-2 | `Code` bắt buộc, tối đa 50 ký tự; `Name` bắt buộc, tối đa 200 ký tự; máy chủ bỏ khoảng trắng đầu và cuối rồi mới kiểm và lưu. | BR-M02-005, BR-M02-006, BR-M02-151 |
 | R-02-10-3 | `Code` và `Name` duy nhất vĩnh viễn theo `HotelId`, không phân biệt hoa thường, sau khi bỏ khoảng trắng đầu và cuối, kể cả dịch vụ đã Ngừng sử dụng (ràng buộc duy nhất thường, không lọc theo `Status`). Mã hoặc tên của bản ghi đã xoá thật được dùng lại; của bản ghi chỉ Ngừng sử dụng thì không. | BR-M02-005, BR-M02-006, BR-M02-007, A-60 |
 | R-02-10-4 | Trùng `Code` hoặc `Name` thì từ chối lưu, hiện lỗi ngay dưới đúng trường ("Mã đã tồn tại" / "Tên đã tồn tại"), không ghi; khi sửa, kiểm trùng loại trừ chính bản ghi đang sửa. | BR-M02-008 |
 | R-02-10-5 | `ServiceTypeId` bắt buộc, lấy từ loại đang chọn ở khung trái, phải là loại cùng khách sạn và đang Sử dụng, và KHÔNG đổi khi sửa. | BR-M02-061, BR-M02-003, BR-M02-152 |
 | R-02-10-6 | Thêm dịch vụ dưới loại đang Ngừng sử dụng bị từ chối "[Loại dịch vụ] [Code] đã ngừng sử dụng"; bật lại (`Status` true) dịch vụ khi loại cha đang Ngừng sử dụng bị từ chối "Hãy dùng lại loại dịch vụ [Code] trước". Máy chủ đọc lại `Status` của loại cha trong chính giao dịch ghi và giữ khoá hàng cha tới khi ghi xong. | BR-M02-152 |
 | R-02-10-7 | Trường hiện hoặc ẩn theo `Nature` của loại cha. `Nature` 0 (Revenue): `UnitId`, `Price`, `TaxRate`, `ServiceCharge`, `IsNET`, `BillType`, `IsAllowEditPrice`, `IsDiscountTrans` hiện và bắt buộc. `Nature` 1 (Payment): các trường này ẩn và máy chủ lưu `Price` 0, `UnitId` trống, `TaxRate` 0, `ServiceCharge` 0, `IsNET` false, `BillType` 0, `IsAllowEditPrice` false, `IsDiscountTrans` false bất kể giá trị gửi lên; `IsCash` chỉ hiện ở Payment; `RequirePaymentRef` hiện theo R-02-10-28. | BR-M02-062, BR-M02-154 |
-| R-02-10-8 | Dịch vụ `Nature` 0: `UnitId` bắt buộc, chỉ nhận đơn vị tính đang Sử dụng (VW-10). Dịch vụ `Nature` 1 không có giá niêm yết và đơn vị tính; MOD-08 và module khác KHÔNG đọc `Price` hay `UnitId` của dịch vụ thanh toán và không điền sẵn ô số tiền bằng giá niêm yết. | BR-M02-061, BR-M02-154 |
+| R-02-10-8 | Dịch vụ `Nature` 0: `UnitId` bắt buộc, chỉ nhận đơn vị tính đang Sử dụng của cùng khách sạn (VW-10); đơn vị tính của khách sạn khác bị từ chối ở mọi đường ghi (kể cả nhập Excel và gọi thẳng API). Dịch vụ `Nature` 1 không có giá niêm yết và đơn vị tính; MOD-08 và module khác KHÔNG đọc `Price` hay `UnitId` của dịch vụ thanh toán và không điền sẵn ô số tiền bằng giá niêm yết. | BR-M02-061, BR-M02-154, A-97, A-84 |
 | R-02-10-9 | `Price` (dịch vụ `Nature` 0) bắt buộc, là số nguyên đồng từ 0 đến 9,999,999,999,999; số lẻ, số âm hoặc vượt trần bị từ chối "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999", không ghi, ở giao diện lẫn máy chủ. | BR-M02-061, BR-M02-151, DC-11 |
 | R-02-10-10 | `TaxRate` là phần trăm (5 nghĩa là 5%), nhập TỰ DO từ 0 đến 100, tối đa 2 chữ số thập phân (vd 10,5 · 5,4) — dev chốt 2026-11-22, thay luật «chỉ 0, 5, 8, 10» (D92) CHO RIÊNG `Service`; giá trị ngoài 0–100 bị từ chối "Thuế suất phải từ 0 đến 100", không ghi, ở giao diện lẫn máy chủ. `Hotel.DefaultTaxRate`, mức Tax của `TaxAndServiceCharge` và ánh xạ hoá đơn điện tử (MOD-09) VẪN chỉ 0, 5, 8, 10. | BR-M02-064, BR-M02-151, dev 2026-11-22 (thay BR-M02-163 cho Service) |
 | R-02-10-11 | `ServiceCharge` là phần trăm từ 0 đến 100, tối đa 2 chữ số thập phân; ngoài khoảng hoặc quá 2 chữ số thập phân bị từ chối ("Phí dịch vụ phải từ 0 đến 100" / "Phí dịch vụ tối đa 2 chữ số thập phân"), không ghi. Đơn vị và độ chính xác còn chờ kế toán thuế xác nhận [OQ-M02-005: giữ mặc định này]. | BR-M02-064, BR-M02-151, OQ-M02-005 |
@@ -149,7 +149,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `Service` | UPDATE | `Code`, `Name`, `UnitId`, `BillType`, `IsAllowEditPrice`, `IsDiscountTrans`, `IsCash`, `RequirePaymentRef`, `WarehouseId`, `ValidFrom`, `ValidTo`, `Status`, `UpdatedDate`, `UpdatedUser` (`Price`, `TaxRate`, `ServiceCharge`, `IsNET` chỉ ở luồng Đổi giá, thuế, phí) |
 | `Service` | DELETE | một dòng theo `Id`, chỉ khi không còn tham chiếu và không đang gán cấu hình |
 | `ServiceType` | SELECT | `Id`, `Code`, `Name`, `Nature`, `RequireRoom`, `PaymentKind`, `Status` — loại cha quyết định trường hiện và điều kiện thêm |
-| `Unit` | SELECT | `Id`, `Name`, `Status` — danh sách chọn đơn vị đang Sử dụng |
+| `Unit` | SELECT | `Id`, `HotelId`, `Name`, `Status` — danh sách chọn đơn vị đang Sử dụng của khách sạn đang mở và kiểm cùng khách sạn |
 | `Warehouse` | SELECT | `Id`, `HotelId`, `Code`, `Name`, `IsActive` — danh sách chọn kho xuất; kiểm kho cùng khách sạn và đang Sử dụng |
 | `Hotel` | SELECT | `DefaultTaxRate`, `DefaultServiceCharge` — điền sẵn khi thêm dịch vụ Revenue |
 | `TaxAndServiceCharge` | SELECT | `Type`, `Percentage`, `Status` — chọn nhanh và cảnh báo mềm thuế suất chưa có trong danh sách mức |

@@ -1,0 +1,140 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Product module                               (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Product (root, IAggregateRoot, IHotelScoped)  — THEO KHÁCH SẠN
+## (đọc / ghi) ProductsService (bảng nối, module.yaml relatedTables) · (đọc) Service / Unit / Warehouse / TransactionItem / StockMovement / StockCountLine / StockTransfer
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Product (Sản phẩm)
+## Nguồn: _architecture/sql-table/Product.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 · F-02-11 R-02-11-1…28
+## Model `Product` + cấu hình EF + repository ĐÃ CÓ (module MeasureUnit / Service dựng chỉ đọc) — DÙNG NGUYÊN, KHÔNG sinh lại; module này là CHỦ bảng nên chỉ thêm IHotelScoped, sắp mặc định và hàm repository (A-84).
+
+root:
+  entity: Product
+  # IHotelScoped (H1, A-84): entity có HotelId ⇒ IHotelScoped; repository kế thừa HotelScopedRepository<Product, IProductRepository>.
+  # KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4); KHÔNG UpdateWhereAsync / ExecuteUpdate (A-85); dịch vụ KHÔNG tiêm IPmsDbContext.
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò (A-83); KHÔNG có trong lệnh; bất biến sau khi tạo — R-02-11-1, BR-M02-002.
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }
+
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }     # R-02-11-2/3/4 — duy nhất theo (HotelId, Code)
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-11-2/3/4 — duy nhất theo (HotelId, Name)
+    - { name: UnitId, type: int, required: true }                                               # R-02-11-5/6 — đơn vị đang Sử dụng; khoá khi còn tham chiếu
+
+    # Price / ImportPrice / UseWarehouse: nhập khi THÊM; sau đó CHỈ đổi qua EditPricing (R-02-11-16) ⇒ lệnh Sửa KHÔNG mang (api.yaml commands).
+    - { name: Price, type: decimal, required: true, sqlType: "decimal(15,2)", range: { min: 0, max: 9999999999999 } }        # R-02-11-7 (số nguyên đồng; PRICE_RANGE)
+    - { name: ImportPrice, type: decimal, required: true, sqlType: "decimal(15,2)", range: { min: 0, max: 9999999999999 } }  # R-02-11-7
+    - { name: MinimumInventory, type: "decimal?", sqlType: "decimal(10,2)", range: { min: 0, max: 99999999.99 } }            # R-02-11-8 (trần theo DDL [AI-PROPOSED])
+    - { name: MaximumInventory, type: "decimal?", sqlType: "decimal(10,2)", range: { min: 0, max: 99999999.99 } }            # R-02-11-8; ≥ MinimumInventory khi có cả hai
+    # UseWarehouse: KHÔNG mặc định (D92, R-02-11-9) ⇒ lệnh Thêm / đổi giá mang bool? [Required].
+    - { name: UseWarehouse, type: bool, required: true }
+    # Status: bit Sử dụng / Ngừng sử dụng, KHÔNG vòng đời ⇒ KHÔNG stateMachine. Mặc định true CHỈ khi THÊM (R-02-11-15); lệnh Sửa KHÔNG có mặc định cho bool.
+    - { name: Status, type: bool, default: true }
+
+    # Dịch vụ liên kết KHÔNG phải cột của Product: quan hệ N-N qua ProductsService (khối `children` dưới) — lệnh mang ServiceIds (api.yaml commands), DTO mang ServiceIds + Services (lookupHydration).
+
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }   # R-02-11-22
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # ─── CHỈ MỤC (R82) — khớp DDL; duy nhất theo khách sạn, KHÔNG lọc Status (A-60) ──
+  indexes:
+    - { name: UX_Product_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_Product_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
+    # Chỉ mục thường IX_Product_UnitId đã khai ở ProductConfiguration (EF).
+
+  # ─── DANH SÁCH CHUẨN (R83) — ĐỦ bộ: Xuất + Nhập + chọn dòng + hàng loạt (DEV CHỐT 1, R-02-11-25…27) ──
+  listStandard:
+    pageSize: { default: 50, max: 100 }     # R-02-11-24
+  # LS6: danh mục phẳng; mọi thuộc tính một sản phẩm đã có ở cột Xuất Excel danh sách ⇒ không cần ExportDetail [AI-PROPOSED].
+  detailExport: { enabled: false, reason: "Danh mục phẳng, không có danh sách con cần xuất riêng; mọi thuộc tính một sản phẩm đã có trong Xuất Excel danh sách (R-02-11-25)" }
+
+  # ─── BATCH ACTIONS (R53, R-02-11-27) ───────────────────────────────────────
+  # Tầng 3 (tuỳ chỉnh) cho Status bool (cùng khuôn Warehouse / Service).
+  batchActions:
+    enabled: true
+    maxBatchSize: 100
+    auditSummary: true
+    presets: [Delete]
+    actions:
+      - name: Activate
+        description: "Đặt Sử dụng hàng loạt; dòng không có dịch vụ liên kết hợp lệ bị chặn (cùng luật Lưu R-02-11-12) [NEEDS CONFIRMATION: Q1]"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: Status, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == true"
+      - name: Deactivate
+        description: "Đặt Ngừng sử dụng hàng loạt; cảnh báo còn tham chiếu là bước giao diện (R-02-11-20); không kiểm liên kết (R-02-11-15) [NEEDS CONFIRMATION: Q1]"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: Status, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.Status == false"
+
+  # ─── SEARCH SPEC — tìm ở TIÊU ĐỀ CỘT (UI-02-11-5) ──────────────────────────
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: Name, mode: contains }
+      - { field: UnitId, multiValue: true }            # Đơn vị: chọn nhiều từ SearchUnits (đơn vị của khách sạn — A-97)
+      - { field: Status }
+    defaultSort:
+      - { field: Code, direction: asc, order: 1 }      # R-02-11-24
+    sortableFields: [Id, Code, Name, Price, ImportPrice, MinimumInventory, MaximumInventory, UseWarehouse, Status, CreatedDate, UpdatedDate]
+
+  # Cột «Đơn vị» / «Dịch vụ liên kết» hiện TÊN: DTO mang chuỗi PHẲNG (UnitName / ServiceNames) do dịch vụ gắn theo lô (không N+1).
+  lookupHydration:
+    - { field: UnitId, relation: FK, target: Unit, mode: id-only }
+    - { field: Services, relation: N-N, junctionEntity: ProductsService, partnerEntity: "Service@Main", mode: id-name, attachedField: Services, attachedType: "List<ProductServiceOptionDTO>" }
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (S1)
+    dbTable: Product
+    dbSchema: dbo
+
+    # EXPORT — «cùng các cột của lưới M1 cộng Ngày tạo, Ngày sửa» (R-02-11-25), gồm cả cột ẩn mặc định (Giá nhập, Tồn tối thiểu, Tồn tối đa).
+    export:
+      enabled: true
+      sheetName: "Danh sách sản phẩm"
+      fileName: "DanhSachSanPham"
+      columns:
+        - { property: Code,             header: "Mã" }
+        - { property: Name,             header: "Tên" }
+        - { property: ServiceNames,     header: "Dịch vụ liên kết" }
+        - { property: UnitName,         header: "Đơn vị" }
+        - { property: Price,            header: "Giá bán" }
+        - { property: ImportPrice,      header: "Giá nhập" }
+        - { property: UseWarehouse,     header: "Theo dõi tồn kho", format: "#bool(Có,Không)" }
+        - { property: MinimumInventory, header: "Tồn tối thiểu" }
+        - { property: MaximumInventory, header: "Tồn tối đa" }
+        - { property: Status,           header: "Trạng thái", format: "#bool(Sử dụng,Ngừng sử dụng)" }
+        - { property: CreatedDate,      header: "Ngày tạo", format: "dd/MM/yyyy HH:mm" }
+        - { property: UpdatedDate,      header: "Ngày sửa", format: "dd/MM/yyyy HH:mm" }
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — MỘT bảng nối N-N (repo-only: KHÔNG service / controller / DTO / Command riêng; ghi trong CÙNG giao dịch của Product — R-02-11-13)
+# Model + cấu hình EF + repository ĐÃ CÓ (module Service #15) — DÙNG NGUYÊN.
+# ═════════════════════════════════════════════════════════════════════════════
+children:
+  ProductsService:
+    parent: Product
+    relation: many-to-many
+    junctionFor: [Product, "Service@Main"]
+    dbTable: ProductsService
+    dbSchema: dbo
+    fields:
+      - { name: ProductId, type: int, fk: Product, key: composite }
+      - { name: ServiceId, type: int, key: composite }

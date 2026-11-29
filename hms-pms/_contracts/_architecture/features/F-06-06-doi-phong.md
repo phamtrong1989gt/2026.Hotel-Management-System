@@ -196,3 +196,4 @@ Sự kiện EV-04 phần không đồng bộ (MOD-07 làm mới khai báo lưu t
 - Phần "đủ giá đêm" khi `PriceMode` 1 và phần tra thử bảng giá giờ do MOD-06 tự gọi VW-08 của MOD-04 ngay trong GATE-01; kiểm do MOD-04 đăng ký vào GATE-01 (EP-05) là việc về sau nên không nằm trong chức năng này.
 - Mã hành động của Khoá phòng cũ và quyền của CMD-05 thuộc F-02-06 (không thuộc chức năng này).
 - Đã sửa theo soát chéo: tên và nghĩa của ngày truyền cho CMD-05 là "ngày cuối khoá dự kiến, tính cả ngày đó" (C8, khớp R-02-06-5 của F-02-06) thay cho "ngày mở lại dự kiến"; mã lỗi khách sạn chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
+- **ĐỢT 2 (A-104): không hiện thực ở đợt 1 của #28.**

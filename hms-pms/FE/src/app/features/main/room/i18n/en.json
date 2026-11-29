@@ -87,7 +87,7 @@
       "pickPlaceholder": "Select a note",
       "pickSearch": "Search by note code or name",
       "removeTitle": "Detach note '{{label}}' from the room?",
-      "removeMessage": "The note in the shared catalog stays as is; only the link to this room is removed.",
+      "removeMessage": "The note in the Advanced notes list stays as is; only the link to this room is removed.",
       "removeOk": "Detach",
       "removeCancel": "Cancel",
       "removed": "Note detached from the room"

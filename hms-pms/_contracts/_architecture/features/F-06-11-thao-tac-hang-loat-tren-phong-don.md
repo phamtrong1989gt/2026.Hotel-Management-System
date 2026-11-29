@@ -245,3 +245,4 @@ Bảng của module khác đã có ở `sql-table/` (hoá đơn MOD-09 A-74, ca 
 - Mức Cảnh báo "phòng cuối" ở xem trước (BR-M06-129) và nội dung chặn của MOD-08 (GATE-02, GATE-03, GATE-04) do F-08-09 và các chức năng MOD-08 quy định; khi chức năng đó đổi thông điệp thì lô lấy nguyên văn.
 - Cấu hình CF-13 (ngưỡng gộp thông báo chào mừng) thuộc MOD-14 (F-14-03, R-14-03-21); chức năng này chỉ phát EV-26 và các sự kiện của dòng.
 - Đã sửa theo soát chéo: `enums:` thêm `EBindingCode` (tệp dùng `CANCEL_FEE`, `ROOM_DAY`, `ROOM_HOUR`); dòng `Hold` của lô Nhập danh sách khách lưu `Result` = 2 (Bỏ qua) kèm `ResultCode` = `HOLD` (C9), ghi giống F-06-13.
+- **ĐỢT 4 (A-104): không hiện thực ở đợt 1 của #28.**

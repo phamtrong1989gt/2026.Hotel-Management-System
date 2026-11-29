@@ -47,4 +47,11 @@ public class TransactionRepository : HotelScopedRepository<Transaction, ITransac
             .Where(x => x.RoomId != null && ids.Contains(x.RoomId!.Value))
             .CountByKeyAsync(x => x.RoomId!.Value, ct);
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] <c>Nature</c> 0 = Revenue (giao dịch Payment không đếm); <c>Page</c> 100 = trang của giao dịch đã huỷ theo R-09-05-16 — loại.</remarks>
+    public async Task<Dictionary<decimal, int>> CountRevenueByTaxRateAsync(CancellationToken ct = default)
+        => await (await ScopedQueryAsync(ct)).AsNoTracking()
+            .Where(x => x.Nature == 0 && x.Page != 100)
+            .CountByKeyAsync(x => x.TaxRate, ct);
 }

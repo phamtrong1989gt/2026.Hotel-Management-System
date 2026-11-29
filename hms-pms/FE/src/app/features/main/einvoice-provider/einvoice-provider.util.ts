@@ -1,0 +1,317 @@
+// einvoice-provider.util.ts — HÀM THUẦN của trang «Cấu hình hoá đơn điện tử» và hộp cấu hình (F-09-04; không Angular / DOM; test node `scripts/tests/einvoice-provider-util.test.mjs`):
+// giữ / thay / xoá khoá (R-09-04-9), ô khoá khi dòng đã dùng (R-09-04-16), payload đủ trường (kèm mốc đối chiếu), dấu nội dung KHÔNG chứa giá trị khoá, thiết lập, bảng khả năng, trạng thái hiệu lực.
+
+import {
+  ACCOUNT_TAX_CODE_KEY, EINVOICE_SETTING_RANGES,
+  type CreateEInvoiceProviderPayload, type EInvoiceProviderAdapterDTO, type EInvoiceProviderConfigDTO, type EInvoiceProviderConfigDetailDTO, type EInvoiceProviderFormValues,
+  type EInvoiceProviderKeyInput, type EInvoiceSettingValuesDTO, type EditEInvoiceProviderPayload, type EditEInvoiceSettingPayload,
+} from './einvoice-provider.model';
+
+/** Tiền tố control của khoá riêng trong form phẳng (để máy chủ đặt lỗi đúng ô). */
+export const KEY_CONTROL_PREFIX = 'key_';
+
+/** Tên control của một khoá riêng. */
+export const keyControlName = (keyName: string): string => `${KEY_CONTROL_PREFIX}${keyName}`;
+
+/** Chữ đã bỏ khoảng trắng; không phải chữ ⇒ ''. */
+export function textOf(v: unknown): string {
+  return typeof v === 'string' ? v.trim() : v === null || v === undefined ? '' : String(v).trim();
+}
+
+/** Số nguyên hoặc null (ô trống / chữ lạ KHÔNG thành 0). */
+export function intOrNull(v: unknown): number | null {
+  if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null;
+  const n = Number(v);
+  return Number.isInteger(n) ? n : null;
+}
+
+/** Giá trị ô ngày giờ gửi đi: chuỗi giữ NGUYÊN (mốc máy chủ trả / «yyyy-MM-dd HH:mm:ss» của ô); Date ⇒ «yyyy-MM-dd HH:mm:ss» giờ máy; trống ⇒ null. */
+export function momentValue(v: unknown): string | null {
+  if (v instanceof Date) {
+    if (Number.isNaN(v.getTime())) return null;
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())} ${p(v.getHours())}:${p(v.getMinutes())}:${p(v.getSeconds())}`;
+  }
+  const text = textOf(v);
+  return text === '' ? null : text;
+}
+
+/** Phần «yyyy-MM-dd HH:mm» của một mốc (giờ Việt Nam, không đổi múi giờ); không đọc được ⇒ ''. */
+export function minuteOf(v: unknown): string {
+  const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(momentValue(v) ?? '');
+  return match ? `${match[1]} ${match[2]}` : '';
+}
+
+/** Thời điểm hiện tại cắt tới phút — giá trị điền sẵn «Hiệu lực từ» của hộp Thêm (UI-09-04-6). */
+export function nowMinute(now: Date): string {
+  return momentValue(new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0)) as string;
+}
+
+/** «Hiệu lực đến» phải sau «Hiệu lực từ»; thiếu một đầu ⇒ hợp lệ. */
+export function isRangeInvalid(from: unknown, to: unknown): boolean {
+  const a = minuteOf(from);
+  const b = minuteOf(to);
+  return a !== '' && b !== '' && b <= a;
+}
+
+/**
+ * Giá trị gửi lên của MỘT khoá (R-09-04-9): đã bấm «Xoá giá trị» ⇒ `""`; có gõ ⇒ chữ đã bỏ khoảng trắng; để trống hoặc chỉ khoảng trắng ⇒ `null` (giữ).
+ * `""` CHỈ phát sinh từ nút «Xoá giá trị» — ô trống không bao giờ thành xoá.
+ */
+export function secretToSend(typed: unknown, cleared: boolean): string | null {
+  if (cleared) return '';
+  const text = textOf(typed);
+  return text === '' ? null : text;
+}
+
+/** Khoá bắt buộc đang THIẾU (khoá nút Lưu — R-09-04-6 / 7): không đã đặt (hoặc giá trị cũ không còn tính) mà ô trống, hoặc đã đánh dấu xoá. */
+export function isSecretMissing(state: { required: boolean; storedSet: boolean; storedCounts: boolean; typed: unknown; cleared: boolean }): boolean {
+  if (!state.required) return false;
+  if (state.cleared) return true;
+  return textOf(state.typed) === '' && !(state.storedSet && state.storedCounts);
+}
+
+/** Bộ chuyển đổi theo mã (đúng chữ). */
+export function adapterOf(adapters: readonly EInvoiceProviderAdapterDTO[], code: unknown): EInvoiceProviderAdapterDTO | null {
+  const text = textOf(code);
+  return adapters.find((a) => a.providerCode === text) ?? null;
+}
+
+/** Mục ô «Nhà cung cấp»: các bộ đã cài; dòng đang sửa mang mã không còn bộ thì thêm chính mã đó (R-09-04-23). */
+export function providerOptions(adapters: readonly EInvoiceProviderAdapterDTO[], currentCode?: string | null): { id: string; name: string }[] {
+  const codes = adapters.map((a) => a.providerCode);
+  const current = textOf(currentCode);
+  if (current !== '' && !codes.includes(current)) codes.push(current);
+  return codes.map((c) => ({ id: c, name: c }));
+}
+
+/** Một ô khoá riêng của hộp. */
+export interface KeyFieldState {
+  keyName: string;
+  required: boolean;
+  defaultValue: string | null;
+  isSet: boolean;
+  locked: boolean;
+  canClear: boolean;
+}
+
+/**
+ * Các ô khoá riêng cho nhà cung cấp đang chọn (R-09-04-7, -9): cùng nhà cung cấp với dòng đang lưu ⇒ trạng thái của máy chủ; hộp Thêm hoặc ĐỔI nhà cung cấp ⇒ không có gì «đã đặt» (giá trị cũ không còn tính).
+ */
+export function keyFields(adapter: EInvoiceProviderAdapterDTO | null, detail: EInvoiceProviderConfigDetailDTO | null): KeyFieldState[] {
+  if (!adapter) return [];
+  const same = !!detail && detail.providerCode === adapter.providerCode;
+  return adapter.keys.map((k) => {
+    const stored = same ? detail!.keys.find((x) => x.keyName === k.keyName) : undefined;
+    return {
+      keyName: k.keyName, required: k.isRequired, defaultValue: k.defaultValue ?? null,
+      isSet: !!stored?.isSet, locked: !!stored?.isLocked, canClear: !!stored?.canClear,
+    };
+  });
+}
+
+/** Giá trị cũ còn được tính không: đang sửa và KHÔNG đổi nhà cung cấp. */
+export function storedValuesCount(detail: EInvoiceProviderConfigDetailDTO | null, providerCode: unknown): boolean {
+  return !!detail && detail.providerCode === textOf(providerCode);
+}
+
+/** Giá trị điền sẵn của ô khoá khi giá trị cũ không tính (mặc định của nhà cung cấp — vd CustomerCode «KVL»); còn tính thì để TRỐNG (trống = giữ). */
+export function prefillOf(field: KeyFieldState, storedCounts: boolean): string | null {
+  return storedCounts ? null : field.defaultValue;
+}
+
+/** Có cho nút «Xoá giá trị» của khoá bí mật: sửa, còn tính giá trị cũ, đã đặt và bộ không bắt buộc (R-09-04-9). */
+export function canClearSecret(detail: EInvoiceProviderConfigDetailDTO | null, adapter: EInvoiceProviderAdapterDTO | null, providerCode: unknown): boolean {
+  return storedValuesCount(detail, providerCode) && !!detail!.hasApiSecret && !(adapter?.requiresSecret ?? detail!.requiresSecret);
+}
+
+/** Control bị khoá theo `lockedFields` của máy chủ (R-09-04-16): tên thuộc tính lệnh ⇒ tên control; khoá riêng `AccountTaxCode` ⇒ `key_AccountTaxCode`. */
+export function lockedControls(lockedFields: readonly string[] | null | undefined): string[] {
+  const names: Record<string, string> = {
+    ProviderCode: 'providerCode', TemplateNo: 'templateNo', SeriesSymbol: 'seriesSymbol', EffectiveFrom: 'effectiveFrom',
+    [ACCOUNT_TAX_CODE_KEY]: keyControlName(ACCOUNT_TAX_CODE_KEY),
+  };
+  return (lockedFields ?? []).map((f) => names[f]).filter((x): x is string => !!x);
+}
+
+/** Thân lệnh Thêm: đủ trường; khoá gửi theo danh sách của bộ chuyển đổi đang chọn (giá trị của bộ khác đã bỏ). */
+export function buildCreatePayload(
+  raw: EInvoiceProviderFormValues, fields: readonly KeyFieldState[], cleared: ReadonlySet<string>, requestId: string, confirmCloseConfigId: number | null = null,
+): CreateEInvoiceProviderPayload {
+  const keys: EInvoiceProviderKeyInput[] = fields.map((f) => ({
+    keyName: f.keyName, value: secretToSend(raw[keyControlName(f.keyName)], cleared.has(keyControlName(f.keyName))),
+  }));
+  const username = textOf(raw.apiUsername);
+  return {
+    providerCode: textOf(raw.providerCode),
+    templateNo: textOf(raw.templateNo),
+    seriesSymbol: textOf(raw.seriesSymbol),
+    apiEndpoint: textOf(raw.apiEndpoint),
+    apiUsername: username === '' ? null : username,
+    apiSecret: secretToSend(raw.apiSecret, cleared.has('apiSecret')),
+    keys,
+    environmentLabel: intOrNull(raw.environmentLabel),
+    effectiveFrom: momentValue(raw.effectiveFrom),
+    confirmCloseConfigId,
+    requestId,
+  };
+}
+
+/** Thân lệnh Sửa: như Thêm + trạng thái, mốc đối chiếu CHÉP NGUYÊN từ bản chi tiết đang mở (`expectedIsActive`, `expectedEffectiveTo`) và cờ xác nhận xoá giá trị. */
+export function buildEditPayload(
+  raw: EInvoiceProviderFormValues, fields: readonly KeyFieldState[], cleared: ReadonlySet<string>, requestId: string,
+  detail: EInvoiceProviderConfigDetailDTO, confirmRemoveValues = false,
+): EditEInvoiceProviderPayload {
+  const { confirmCloseConfigId: _unused, ...common } = buildCreatePayload(raw, fields, cleared, requestId);
+  return {
+    ...common,
+    id: detail.id,
+    isActive: raw.isActive === true,
+    effectiveTo: momentValue(raw.effectiveTo),
+    expectedIsActive: detail.isActive,
+    expectedEffectiveTo: detail.effectiveTo ?? null,
+    confirmRemoveValues,
+  };
+}
+
+/** Dấu của «Hiệu lực từ» còn nguyên giá trị điền sẵn. */
+export const PREFILLED_FROM = 'default';
+
+/** Việc làm với một giá trị bí mật — dùng trong dấu nội dung THAY cho giá trị. */
+const actionOf = (v: string | null): 'keep' | 'clear' | 'replace' => (v === null ? 'keep' : v === '' ? 'clear' : 'replace');
+
+/**
+ * Dấu nội dung của một lần gửi để chọn `requestId`: trường không bí mật đã chuẩn hoá + VIỆC LÀM với từng khoá (giữ / xoá / thay). KHÔNG BAO GIỜ chứa giá trị khoá (dấu được ghi vào kho trình duyệt).
+ * Không gồm cờ xác nhận (cùng một ý định) và mốc đối chiếu (đổi do chính lần ghi trước).
+ * `prefilledFrom` = «Hiệu lực từ» hộp Thêm điền sẵn: người dùng không đổi thì dấu ghi hằng `PREFILLED_FROM` — đóng / mở lại ở phút khác rồi nhập y hệt vẫn là CÙNG ý định (không thêm dòng thứ hai).
+ */
+export function providerFingerprint(payload: CreateEInvoiceProviderPayload | EditEInvoiceProviderPayload, prefilledFrom: string | null = null): string {
+  const edit = 'id' in payload ? payload : null;
+  const from = minuteOf(payload.effectiveFrom);
+  return JSON.stringify([
+    edit?.id ?? 0, payload.providerCode, payload.templateNo, payload.seriesSymbol, payload.apiEndpoint, payload.apiUsername, payload.environmentLabel,
+    prefilledFrom !== null && from === minuteOf(prefilledFrom) ? PREFILLED_FROM : from,
+    edit ? edit.isActive : null, edit ? minuteOf(edit.effectiveTo) : null,
+    actionOf(payload.apiSecret), payload.keys.map((k) => [k.keyName, actionOf(k.value)]),
+  ]);
+}
+
+/** Lệnh có mang giá trị bí mật MỚI không (không so được với bản máy chủ giữ). */
+export function carriesSecret(payload: CreateEInvoiceProviderPayload | EditEInvoiceProviderPayload): boolean {
+  return actionOf(payload.apiSecret) === 'replace' || payload.keys.some((k) => actionOf(k.value) === 'replace');
+}
+
+/** Bản ghi máy chủ trả có khớp phần không bí mật vừa gửi không. */
+export function matchesItem(item: EInvoiceProviderConfigDTO | null | undefined, payload: CreateEInvoiceProviderPayload | EditEInvoiceProviderPayload): boolean {
+  if (!item) return false;
+  const base = item.providerCode === payload.providerCode && item.templateNo === payload.templateNo && item.seriesSymbol === payload.seriesSymbol
+    && item.apiEndpoint === payload.apiEndpoint && (item.apiUsername ?? null) === payload.apiUsername && (item.environmentLabel ?? null) === payload.environmentLabel
+    && minuteOf(item.effectiveFrom) === minuteOf(payload.effectiveFrom);
+  return base && (!('id' in payload) || (item.isActive === payload.isActive && minuteOf(item.effectiveTo) === minuteOf(payload.effectiveTo)));
+}
+
+/**
+ * Control hiện được lỗi `server` dưới ô (ô chữ và ô mật khẩu của lõi). Ô chọn, ô ngày giờ (lõi không hiện lỗi `server`) hoặc trường không có control ⇒ `null`: câu của máy chủ lên ghi chú đầu thân
+ * (đúng F-09-04 Giao diện M2 cho «nhà cung cấp chưa cài» và «khoảng hiệu lực trùng»).
+ */
+export function serverFieldControl(field: string, fields: readonly KeyFieldState[]): string | null {
+  if (!field) return null;
+  if (fields.some((f) => f.keyName === field)) return keyControlName(field);
+  const name = field.charAt(0).toLowerCase() + field.slice(1);
+  return ['templateNo', 'seriesSymbol', 'apiEndpoint', 'apiUsername', 'apiSecret'].includes(name) ? name : null;
+}
+
+/** Trạng thái hiệu lực của một dòng trên lưới (R-09-04-11; `isEffective` do máy chủ tính). */
+export type ConfigState = 'effective' | 'pending' | 'closed' | 'off';
+
+/** Trạng thái hiển thị: tắt ⇒ `off`; máy chủ báo hiệu lực ⇒ `effective`; còn lại theo «Hiệu lực từ» so với hiện tại (`pending` / `closed`). */
+export function configState(row: Pick<EInvoiceProviderConfigDTO, 'isActive' | 'isEffective' | 'effectiveFrom'>, now: Date): ConfigState {
+  if (!row.isActive) return 'off';
+  if (row.isEffective) return 'effective';
+  return minuteOf(row.effectiveFrom) > minuteOf(now) ? 'pending' : 'closed';
+}
+
+/** Một dòng của bảng khả năng (hộp M6): mục «không có» hiện câu chung, chữ mờ; KHÔNG hiện mức bằng chứng (UI-09-04-9). */
+export function capabilityRows(adapter: EInvoiceProviderAdapterDTO | null, notSupportedText: string): { label: string; value: string; muted: boolean }[] {
+  return (adapter?.capabilities ?? []).map((c) => ({
+    label: `(${c.code}) ${c.name}`,
+    value: c.isSupported === false ? notSupportedText : c.description,
+    muted: c.isSupported === false,
+  }));
+}
+
+/** Mô tả của một khả năng theo số (bảng nhỏ «Bộ chuyển đổi đã cài»). */
+export function capabilityText(adapter: EInvoiceProviderAdapterDTO, code: string): string {
+  return adapter.capabilities.find((c) => c.code === code)?.description ?? '—';
+}
+
+// ─── Thiết lập ───────────────────────────────────────────────────────────────
+
+export const EINVOICE_SETTING_KEYS = [
+  'maxLinesPerInvoice', 'maxOrdersPerInvoice', 'lateInvoiceWarnDays', 'maxIssueAttempts', 'retentionYears', 'sendBuyerIdToProvider',
+] as const;
+
+export type EInvoiceSettingKey = (typeof EINVOICE_SETTING_KEYS)[number];
+
+export type EInvoiceSettingForm = Record<EInvoiceSettingKey, unknown>;
+
+/** Giá trị form từ máy chủ. */
+export function settingFormValues(dto: EInvoiceSettingValuesDTO): EInvoiceSettingForm {
+  return {
+    maxLinesPerInvoice: dto.maxLinesPerInvoice,
+    maxOrdersPerInvoice: dto.maxOrdersPerInvoice,
+    lateInvoiceWarnDays: dto.lateInvoiceWarnDays ?? null,
+    maxIssueAttempts: dto.maxIssueAttempts,
+    retentionYears: dto.retentionYears,
+    sendBuyerIdToProvider: !!dto.sendBuyerIdToProvider,
+  };
+}
+
+/** Chuỗi chuẩn của một ô thiết lập để so (trống khác 0; chữ không phải số giữ dấu `?`). */
+function canonicalSetting(key: EInvoiceSettingKey, v: unknown): string {
+  if (key === 'sendBuyerIdToProvider') return v === true ? '1' : '0';
+  if (v === null || v === undefined || v === '') return '';
+  const n = intOrNull(v);
+  return n === null ? `?${String(v)}` : String(n);
+}
+
+/** Form khác bản đã lưu (so theo giá trị). */
+export function isSettingChanged(current: EInvoiceSettingForm, saved: EInvoiceSettingForm | null): boolean {
+  return !!saved && EINVOICE_SETTING_KEYS.some((k) => canonicalSetting(k, current[k]) !== canonicalSetting(k, saved[k]));
+}
+
+/** Trước khi Lưu (lessons #20): ô CHƯA đổi so với bản lúc nạp lấy giá trị mới của máy chủ; ô đã đổi giữ giá trị người dùng. */
+export function mergeUntouchedSetting(current: EInvoiceSettingForm, loaded: EInvoiceSettingForm, fresh: EInvoiceSettingForm): EInvoiceSettingForm {
+  const merged = { ...current };
+  for (const key of EINVOICE_SETTING_KEYS) if (canonicalSetting(key, current[key]) === canonicalSetting(key, loaded[key])) merged[key] = fresh[key];
+  return merged;
+}
+
+/** Thân lệnh thiết lập đủ bảy trường: ô trống ⇒ null (KHÔNG thành 0), công tắc luôn gửi. */
+export function buildSettingPayload(v: EInvoiceSettingForm, requestId: string): EditEInvoiceSettingPayload {
+  return {
+    maxLinesPerInvoice: intOrNull(v.maxLinesPerInvoice),
+    maxOrdersPerInvoice: intOrNull(v.maxOrdersPerInvoice),
+    lateInvoiceWarnDays: intOrNull(v.lateInvoiceWarnDays),
+    maxIssueAttempts: intOrNull(v.maxIssueAttempts),
+    retentionYears: intOrNull(v.retentionYears),
+    sendBuyerIdToProvider: v.sendBuyerIdToProvider === true,
+    requestId,
+  };
+}
+
+/** Dấu nội dung của lệnh thiết lập (không bí mật). */
+export function settingFingerprint(v: EInvoiceSettingForm): string {
+  return JSON.stringify(EINVOICE_SETTING_KEYS.map((k) => canonicalSetting(k, v[k])));
+}
+
+/** Miền của một ô số thiết lập (cho validator). */
+export function settingRange(key: keyof typeof EINVOICE_SETTING_RANGES): { min: number; max: number } {
+  return EINVOICE_SETTING_RANGES[key];
+}
+
+/** «dd/MM/yyyy HH:mm» từ mốc máy chủ; không đọc được ⇒ ''. */
+export function displayMoment(v: unknown): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})$/.exec(minuteOf(v));
+  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}` : '';
+}

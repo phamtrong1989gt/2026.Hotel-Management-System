@@ -18,7 +18,7 @@ scope:
 
 ## Ý nghĩa module
 
-Danh mục DÙNG CHUNG ghi chú nâng cao gắn vào phòng (ví dụ «Phòng hướng biển», «Cần dọn kỹ») cho Quản trị viên, KHÔNG có `HotelId` (A-10, BR-M01-015); `RoomAdvancedNote.AdvancedNoteId` của MOD-02 tham chiếu theo `Id`. Điểm đặc thù: cột Loại (`EAdvancedNoteType?`, cho trống = «Chưa phân loại», có lọc theo Loại); nút «Lưu và tạo mới tiếp» khi thêm; KHÔNG dữ liệu khởi tạo; KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22) nhưng CÓ ô chọn dòng + hàng loạt (Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt — R-01-05-21…23); xoá / ngừng sử dụng đếm tham chiếu MỘT bảng (`RoomAdvancedNote`, DC-12), ngừng sử dụng hàng loạt có MỘT hộp xác nhận chung (M6). Tên module = entity = controller = `AdvancedNote`. Nguồn: PRD.md §0 + §12, F-01-05.
+Danh mục THEO KHÁCH SẠN (A-97, 2026-11-26) ghi chú nâng cao gắn vào phòng (ví dụ «Phòng hướng biển», «Cần dọn kỹ») cho Quản trị viên: `IHotelScoped`, `HotelId` từ vai trò (A-83, A-84), Mã / Tên duy nhất trong khách sạn, không cache danh mục; `RoomAdvancedNote.AdvancedNoteId` của MOD-02 tham chiếu theo `Id` và phòng chỉ gắn được ghi chú CÙNG khách sạn. Điểm đặc thù: cột Loại (`EAdvancedNoteType?`, cho trống = «Chưa phân loại», có lọc theo Loại); nút «Lưu và tạo mới tiếp» khi thêm; KHÔNG dữ liệu khởi tạo; KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22) nhưng CÓ ô chọn dòng + hàng loạt (Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt — R-01-05-21…23); xoá / ngừng sử dụng đếm tham chiếu MỘT bảng (`RoomAdvancedNote`, DC-12), ngừng sử dụng hàng loạt có MỘT hộp xác nhận chung (M6). Tên module = entity = controller = `AdvancedNote`. Nguồn: PRD.md §0 + §12, F-01-05.
 
 ## Đã sinh và đã vibe
 
@@ -29,9 +29,11 @@ Danh mục DÙNG CHUNG ghi chú nâng cao gắn vào phòng (ví dụ «Phòng h
 | FE | `/fe-developer` 2026-11-22: `features/main/advanced-note` (model · service · 2 util thuần · màn danh sách · hộp Thêm / Sửa · i18n vi + en 40 khoá lá) + route `advanced-note` ở `main.routes.ts`. M1 danh sách chuẩn KHÔNG Excel (ô chọn dòng + hàng loạt), M2 hộp 4 ô + nút «Lưu và thêm mới» chuẩn của footer lõi, M3 / M4 / M6 hộp xác nhận theo recipe B24; ô lọc Loại «Chưa phân loại» (G6) làm bằng `[headerFind]` + `typeUnclassified`. Sửa vòng hai sau review FE BLOCK: khoá `type_find` (hàng lọc của lõi) | — |
 | Test | BE `Modules/AdvancedNote/` — 16 ca (bảng quyền R67 + hành vi: trùng Tên, Edit Status null, hàng loạt có / không commit, Reload cache) · FE `scripts/tests/advanced-note-{filter.util,payload.util,wiring}.test.mjs` — 37 ca (wiring 15 gồm ca nối với lõi `_find`) | — |
 
+**VIBE 2026-11-26/27 (A-97):** spec v2 · BE theo khách sạn (+ phần dùng ở Room / RoomAdvancedNote) · FE tải lại khi `account`, ô chọn ghi chú ở Phòng nạp theo lượt · test `AdvancedNoteHotelScopeTests`, `RoomAdvancedNoteHotelNoteTests`, `FE/scripts/tests/room-note-options.test.mjs`.
+
 ## Điểm nối dùng chung đã sửa
 
-Đã sửa (2026-11-22, chỉ THÊM): `PmsModule.cs` (đăng ký `IAdvancedNoteService` + repository `AdvancedNote` / `RoomAdvancedNote`) · `Persistence/IPmsDbContext.cs` (2 `DbSet`) · `Application/PmsMappingProfile.cs` (khối «AdvancedNote») · `AddOperationalCategoryCache<AdvancedNote>` ở `PmsModule.cs` · README module PMS + README test · FE `features/main/main.routes.ts` (khối «module 04 AdvancedNote»).
+Đã sửa (2026-11-22, chỉ THÊM): `PmsModule.cs` (đăng ký `IAdvancedNoteService` + repository `AdvancedNote` / `RoomAdvancedNote`) · `Persistence/IPmsDbContext.cs` (2 `DbSet`) · `Application/PmsMappingProfile.cs` (khối «AdvancedNote») · (`AddOperationalCategoryCache<AdvancedNote>` ĐÃ BỎ theo A-97) · `Persistence/HotelReferenceTables.cs` (thêm `AdvancedNote`, A-97) · chú thích `PmsCategoryRegistry.cs` · README module PMS + README test · FE `features/main/main.routes.ts` (khối «module 04 AdvancedNote»).
 
 ## Việc còn mở
 

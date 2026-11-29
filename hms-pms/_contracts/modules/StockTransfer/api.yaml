@@ -1,0 +1,110 @@
+# API CONTRACT — StockTransfer (Chuyển kho) — MOD-12 · F-12-07 (Quản lý kho), module #40
+# Nguồn: _architecture/features/F-12-07-chuyen-kho.md (R-12-07-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-11-28) · conventions §3 (H1, A-83/84) · A-100.
+# 8 endpoint: đọc ×7 (Index ×5 · Detail ×2) · ghi ×1 (Create). KHÔNG Edit / Delete / Export / Import / Batch (R-12-07-20, DEV CHỐT 1).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). QUYỀN RIÊNG: action tên chuẩn `Create` bị bảng R67 ép về `Edit` ⇒ đặt tên action `CreateStockTransfer` + `permission: Create` KHAI TƯỜNG MINH (cùng khuôn CreateRoomBlock).
+
+baseRoute: api/main/StockTransfer
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "StockTransferSearchPagedCommand"
+    response: List<StockTransferDTO>
+    note: "R-12-07-25 / 26 / 27. Lọc ProductId · FromWarehouseId (nhiều) · ToWarehouseId (nhiều) · DateFrom / DateTo (theo Date, gồm hai đầu). DateFrom > DateTo ⇒ «Từ ngày không được lớn hơn Đến ngày.» (field DateFrom, không đọc); Id lọc <= 0 ⇒ «Bộ lọc không hợp lệ.». PageSize mặc định 50 / tối đa 100; sắp Date giảm dần rồi Id giảm dần; cột sắp cho phép Id · Date · Quantity · CreatedDate. DTO mang tên + mã sản phẩm, tên + cờ IsActive hai kho, CreatedUserObject. Trang vượt tổng ⇒ rỗng kèm tổng."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail
+    response: StockTransferDetailDTO
+    note: "Phiếu + đơn vị tính. Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại» (truy vấn theo điều kiện có phạm vi)."
+
+  - action: GetMovements
+    method: GET
+    route: GetMovements/{id}
+    permission: Detail
+    response: List<StockTransferMovementDTO>
+    note: "Hai dòng sổ kho theo TransferId của phiếu (Export trước Import, theo Id) cho bảng chỉ xem của M3 — đường RIÊNG vì GetById không mang danh sách bản ghi con (R88). Phiếu không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+
+  - action: SearchProducts
+    method: GET
+    route: SearchProducts
+    permission: Index
+    query: "StockTransferProductLookupCommand"
+    response: List<StockTransferProductOptionDTO>
+    note: "Ô chọn sản phẩm của HỘP M2: tìm theo Mã hoặc Tên (tham số Key), chỉ UseWarehouse và Status true của khách sạn đang làm việc (R-12-07-4), tối đa 20 mục sắp theo Mã [AI-PROPOSED trần]."
+
+  - action: SearchFilterProducts
+    method: GET
+    route: SearchFilterProducts
+    permission: Index
+    query: "StockTransferProductLookupCommand"
+    response: List<StockTransferProductOptionDTO>
+    note: "Ô LỌC Sản phẩm của danh sách M1 (R-12-07-25 không hạn chế): mọi sản phẩm của khách sạn đang làm việc, kể cả đã ngừng sử dụng / thôi theo dõi kho (nhãn kèm «(đã ngừng)» / «(không theo dõi kho)» [AI-PROPOSED]) để tra phiếu cũ; tối đa 20 mục sắp theo Mã. Cùng quyền với người xem được danh sách."
+
+  - action: GetFormContext
+    method: GET
+    route: GetFormContext
+    permission: Index
+    response: StockTransferFormContextDTO
+    note: "Ngày hệ thống (VW-01, trống khi chưa có dòng TimeSystem — R-12-07-24) + mọi kho của khách sạn (Id · Code · Name · IsActive · IsMain; R-12-07-5 / 6 / 25 / 30) [AI-PROPOSED: gộp một lượt gọi]."
+
+  - action: GetStock
+    method: GET
+    route: GetStock
+    permission: Index
+    query: "StockTransferStockQuery"
+    response: StockTransferStockDTO
+    note: "Tồn của sản phẩm ở kho nguồn / kho đích tại ngày hệ thống + tên đơn vị tính (R-12-07-23, LF-M12-02). Chưa có ngày hệ thống ⇒ tồn trống. Sản phẩm không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»; kho không thuộc khách sạn ⇒ tồn của ô đó trống. Chỉ đọc, không khoá."
+
+  - action: CreateStockTransfer
+    method: POST
+    route: CreateStockTransfer
+    permission: Create                          # K58 TransferStock (R-12-07-31)
+    body: CreateStockTransferCommand
+    response: StockTransferSaveResultDTO
+    note: "K58 (R-12-07-1…19, 22, 29). Thứ tự: hình dạng RequestId → tra RequestId (đã OK ⇒ kết quả cũ ERR-DUP; đã ERR-STATE ⇒ đúng câu cũ) → ERR-INPUT → giao dịch TX-28: khoá chia sẻ TimeSystem, đọc lại ngày (NO_SYSTEM_DATE · ERR-DAY) → khoá độc quyền Product → R-12-07-9 (sản phẩm → kho nguồn → kho đích → khác nhau → số lượng) → ghi chú → tồn S ≠ ExpectedStock ⇒ ERR-STATE (lưu) → S < Quantity ⇒ chặn → ghi phiếu, dòng Export + EV-13?, dòng Import + EV-13?, nhật ký TransferStock, CommandRequest OK. ERR-BUSY khi chờ khoá quá (GateRunTimeoutSeconds ?? 60) + 5 giây. Chỉ OK và ERR-STATE lưu theo RequestId. Data.ResultCode: OK · ERR-DUP · ERR-STATE (kèm CurrentSourceStock) · ERR-DAY (kèm SystemDate mới) · ERR-BUSY · ERR-INPUT · NO_SYSTEM_DATE."
+
+commandVariants:
+  StockTransferSearchPagedCommand:
+    purpose: "Tham số danh sách: ProductId · FromWarehouseId · ToWarehouseId (chuỗi Id nối phẩy) · DateFrom · DateTo (DateOnly) + PageIndex · PageSize · SortBy · SortType"
+    fields: [ProductId, FromWarehouseId, ToWarehouseId, DateFrom, DateTo]
+  StockTransferProductLookupCommand:
+    purpose: "Từ khoá tìm sản phẩm theo Mã / Tên (Key, tuỳ chọn)"
+    fields: [Key]
+  StockTransferStockQuery:
+    purpose: "ProductId (bắt buộc) · FromWarehouseId · ToWarehouseId (tuỳ chọn)"
+    fields: [ProductId, FromWarehouseId, ToWarehouseId]
+
+commands:
+  CreateStockTransferCommand:
+    fields: [ProductId, FromWarehouseId, ToWarehouseId, Quantity, Note, ExpectedDate, ExpectedStock, RequestId]
+    reason: "Ba Id và Quantity là kiểu `?` KHÔNG [Required] để dịch vụ kiểm ĐÚNG thứ tự và câu của R-12-07-9; ExpectedDate là chuỗi yyyy-MM-dd (thiếu / sai ⇒ ERR-INPUT); ExpectedStock decimal? (thiếu ⇒ ERR-INPUT); Note cắt khoảng trắng khi gán rồi <= 500 (R-12-07-13; trần khai trên lệnh theo R78); RequestId bắt buộc <= 64 (R-12-07-19); KHÔNG HotelId, KHÔNG Date (máy chủ đặt ngày hệ thống — R-12-07-12)."
+
+dtoVariants:
+  StockTransferDTO:
+    purpose: "Một phiếu của danh sách (R-12-07-27)"
+    fields: [Id, Date, ProductId, ProductCode, ProductName, FromWarehouseId, FromWarehouseName, FromWarehouseActive, ToWarehouseId, ToWarehouseName, ToWarehouseActive, Quantity, Note, CreatedDate, CreatedUser, CreatedUserObject]
+  StockTransferDetailDTO:
+    purpose: "Hộp xem phiếu M3: mọi trường của StockTransferDTO + UnitName"
+    fields: [Id, Date, ProductId, ProductCode, ProductName, UnitName, FromWarehouseId, FromWarehouseName, FromWarehouseActive, ToWarehouseId, ToWarehouseName, ToWarehouseActive, Quantity, Note, CreatedDate, CreatedUser, CreatedUserObject]
+  StockTransferMovementDTO:
+    purpose: "MỘT dòng sổ kho của phiếu: Type (0 Import · 1 Export) · kho · số lượng · thay đổi tồn có dấu"
+    fields: [Id, Type, WarehouseId, WarehouseName, WarehouseActive, Quantity, StockChange]
+  StockTransferProductOptionDTO:
+    purpose: "Một mục ô chọn sản phẩm"
+    fields: [Id, Code, Name, DisplayName, UnitName]
+  StockTransferWarehouseOptionDTO:
+    purpose: "Một kho của ô chọn"
+    fields: [Id, Code, Name, IsActive, IsMain]
+  StockTransferFormContextDTO:
+    purpose: "Ngày hệ thống + danh sách kho"
+    fields: [SystemDate, Warehouses]
+  StockTransferStockDTO:
+    purpose: "Tồn hai kho tại ngày hệ thống + đơn vị tính"
+    fields: [SystemDate, UnitName, FromStock, ToStock]
+  StockTransferSaveResultDTO:
+    purpose: "Kết quả K58: Transfer · UnitName · IsDuplicate · ResultCode · CurrentSourceStock (ERR-STATE) · SystemDate (ERR-DAY)"
+    fields: [Transfer, UnitName, IsDuplicate, ResultCode, CurrentSourceStock, SystemDate]

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
@@ -5,8 +6,8 @@ using PTCore.Persistence.Sources;
 namespace App.Modules.PMS.Persistence;
 
 /// <summary>
-/// Repository của <see cref="TicketPriceForHour"/> (entity THEO KHÁCH SẠN — kế thừa <c>HotelScopedRepository</c>) — bảng của MOD-04, ở module Loại phòng CHỈ ĐỌC để đếm <c>TicketPriceForHour.RoomTypeId</c> (R-02-04-13/20, DC-12; luật B1–B2). Không có dịch vụ / controller đi kèm ở đây;
-/// module Bảng giá dùng NGUYÊN repository này (không ghi đè phần đã có). Hàm chuẩn của <see cref="IEntityBaseRepository{T}"/> có sẵn (đã lọc theo khách sạn của request); thêm MỘT hàm đếm gom nhóm theo loại phòng.
+/// Repository của <see cref="TicketPriceForHour"/> (entity THEO KHÁCH SẠN — kế thừa <c>HotelScopedRepository</c>; MOD-04 · F-04-02, module chủ #22). Hàm chuẩn của <see cref="IEntityBaseRepository{T}"/> có sẵn (đã lọc theo khách sạn của request).
+/// Hàm riêng: đếm tham chiếu theo loại phòng / nhóm đối tác (module #10, #18), đếm theo cờ Hoạt động và điều kiện tìm Tên (module #22).
 /// </summary>
 public interface ITicketPriceForHourRepository : IEntityBaseRepository<TicketPriceForHour>, IRoutedRepository<ITicketPriceForHourRepository>
 {
@@ -29,4 +30,22 @@ public interface ITicketPriceForHourRepository : IEntityBaseRepository<TicketPri
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số dòng theo từng Id nhóm có tham chiếu.</returns>
     Task<Dictionary<int, int>> CountByPartnerGroupAsync(IReadOnlyCollection<int> partnerGroupIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm tiêu đề giá theo giờ CỦA KHÁCH SẠN đang mở theo cờ <see cref="TicketPriceForHour.IsActive"/> bằng MỘT câu GROUP BY (nền của hàng chip trạng thái — module #22, CHỈ THÊM).
+    /// Tham số: <paramref name="predicate"/> — điều kiện lọc đã dựng ở dịch vụ (KHÔNG chứa cột chip); <paramref name="ct"/> — token huỷ.
+    /// Trả về: «IsActive → số dòng» chỉ gồm nhóm CÓ dòng. Tác dụng phụ: một lần đọc CSDL, không ghi; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c>.
+    /// </summary>
+    /// <param name="predicate">Điều kiện lọc áp trước khi gom nhóm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số tiêu đề theo cờ Hoạt động.</returns>
+    Task<Dictionary<bool, int>> CountByStatusAsync(Expression<Func<TicketPriceForHour, bool>> predicate, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: dựng điều kiện «Tên chứa từ khoá» không phân biệt hoa thường VÀ dấu tiếng Việt, ký tự đặc biệt là ký tự thường (R-04-02-25 — module #22, CHỈ THÊM).
+    /// Tham số: <paramref name="keyword"/> — từ khoá đã cắt khoảng trắng, khác rỗng. Trả về: biểu thức lọc dịch được sang SQL. Tác dụng phụ: không (chưa truy vấn).
+    /// </summary>
+    /// <param name="keyword">Từ khoá đã cắt khoảng trắng đầu / cuối.</param>
+    /// <returns>Điều kiện lọc theo Tên.</returns>
+    Expression<Func<TicketPriceForHour, bool>> NameContains(string keyword);
 }

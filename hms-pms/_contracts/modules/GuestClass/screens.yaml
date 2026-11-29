@@ -1,13 +1,14 @@
 # SCREEN SPEC — GuestClass (Hạng khách) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: PRD.md §12 (4 màn, đã [dev duyệt 2026-11-21] — mục Giao diện F-01-02, M1–M4) · prep-prompt.md "── MÀN HÌNH ──".
 # Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# A-97 (2026-11-26): danh mục THEO KHÁCH SẠN — máy chủ lọc theo vai trò; màn không đổi bố cục, không ô chọn khách sạn; làm mới tài khoản / quyền thì tải lại trang lưới đang xem.
 # 2 màn top-level (screens) + 2 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B18; KHÔNG business logic).
 
 module: GuestClass
 
 screenCount: 2
 
-uxBrief: "Danh mục dùng chung rất ít dòng, quản trị viên thỉnh thoảng sửa. Xoá hoặc ngừng sử dụng một hạng luôn kiểm tra trước xem có khách hàng đang dùng không."
+uxBrief: "Danh mục hạng khách của khách sạn đang mở (mỗi khách sạn một danh mục, không ô chọn khách sạn), rất ít dòng, quản trị viên thỉnh thoảng sửa. Xoá hoặc ngừng sử dụng một hạng luôn kiểm tra trước xem có khách hàng của khách sạn đang dùng không."
 
 feDomain:
   parent: features

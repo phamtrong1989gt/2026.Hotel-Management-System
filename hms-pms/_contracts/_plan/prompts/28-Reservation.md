@@ -97,6 +97,7 @@ Module #28/48 · lớp L5 · loại 🔁 · luồng ✅ (mọi chức năng đã
 
 (vào `/sql-interview`; **không dán DDL** — đọc các tệp ở mục SQL)
 
+- **ĐỢT 1 (A-104, 2026-11-29):** F-06-01, 02, 03, 05, 09; không thanh toán lúc tạo đơn; các đợt 2–4 xem decisions A-104. Không tạo model `BatchOperation` / `BatchOperationItem` / `FolioSetting`. Prompt giữ `chua-sinh`; module phụ thuộc hỏi dev trước khi chạy.
 - Spec `Reservation`: root `Reservation` + `ReservationRoom` + `ReservationRoomPrice` + `RoomMoveHistory` + `ReservationRoomCustomer` (bảng con / liên kết); `Reservation` 26 cột · `ReservationRoom` 28 cột · `ReservationRoomPrice` 10 cột · `RoomMoveHistory` 12 cột · `ReservationRoomCustomer` 9 cột.
 - Quy ước chung PMS (`../../_architecture/_session/conventions.md`): schema `dbo`, `Id int IDENTITY`, `Status bit`, KHÔNG khoá ngoại vật lý, 4 cột kiểm toán AUD4 (`CreatedUser int NOT NULL`, ghi `0` = Hệ thống cho dữ liệu nạp), collation `Vietnamese_100_CI_AS` ◐ (A-59, A-60).
 - Quy tắc nghiệp vụ: các dòng `R-…` của 15 chức năng (`F-06-01-xem-va-tim-don`, `F-06-02-tao-don`, `F-06-03-xep-phong-va-gan-phong`, `F-06-04-sua-don`, `F-06-05-check-in`, `F-06-06-doi-phong`, `F-06-07-check-out`, `F-06-08-huy-va-noshow`, `F-06-09-khach-trong-phong`, `F-06-10-hoan-tac-check-in`, `F-06-11-thao-tac-hang-loat-tren-phong-don`, `F-06-12-xep-phong-tu-dong`, `F-06-13-nhap-danh-sach-khach-tu-file`, `F-06-14-hoan-tac-check-out`, `F-06-15-hoan-tac-huy-hoac-noshow`) ở `../../_architecture/features/` — nguồn chuẩn; mã lỗi và nhật ký theo từng dòng.

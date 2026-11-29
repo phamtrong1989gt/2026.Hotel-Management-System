@@ -1,26 +1,30 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 ## ENTITY TREE — PaymentMethod module                         (v3.0.0 pattern)
 ## ═══════════════════════════════════════════════════════════════════════════
-## Payment (root, IAggregateRoot)  — single-entity, KHÔNG con (Reservation chỉ để đếm tham chiếu, không thuộc aggregate)
+## Payment (root, IAggregateRoot, IHotelScoped) — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84, A-97); Reservation chỉ để đếm tham chiếu, không thuộc aggregate
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Model Spec — PaymentMethod (Hình thức thanh toán) — entity gốc `Payment` (D-02)
-## Nguồn: _architecture/sql-table/Payment.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-01-07 R-01-07-1…23
+## Nguồn: _architecture/sql-table/Payment.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v2 §3/§6 · F-01-07 R-01-07-1…23 (A-97)
 
 # ═════════════════════════════════════════════════════════════════════════════
 # ROOT ENTITY (Level 0)
 # ═════════════════════════════════════════════════════════════════════════════
 root:
   entity: Payment
-  implements: IAggregateRoot
+  # IHotelScoped (Domain/HotelScope — H1, A-84, A-97): repository kế thừa HotelScopedRepository<Payment, IPaymentRepository>; KHÔNG [CategorySql] / ICategoryCacheService; KHÔNG UpdateWhereAsync / ExecuteUpdate.
+  implements: IAggregateRoot, IHotelScoped
   fields:
     - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83) lúc tạo; KHÔNG có trong lệnh Thêm / Sửa / Nhập Excel (serverComputed ⇒ R56; immutable ⇒ bất biến) — R-01-07-16, A-97. Không `fk:` (không khoá ngoại vật lý — A-60).
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # DDL Payment.HotelId
 
     # ── Business fields ──
     # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id (R-01-07-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
     # pattern: nguồn nêu rõ tập ký tự — chữ không dấu, chữ số, `_`, `-` (R-01-07-1, BR-M01-048); trùng không phân biệt hoa thường theo collation (A-60).
-    - { name: Code, type: string, required: true, unique: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-07-1/3, BR-M01-001/002/005/047/048
-    - { name: Name, type: string, required: true, unique: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-01-07-2/4, BR-M01-003/004/005/047 — ≤ 200 (khác MeasureUnit 100)
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-07-1/3, BR-M01-001/002/005/047/048; duy nhất theo (HotelId, Code) ở `indexes`
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-01-07-2/4, BR-M01-003/004/005/047 — ≤ 200 (khác MeasureUnit 100); duy nhất theo (HotelId, Name) ở `indexes`
     - { name: Status, type: bool, default: true }           # Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-01-07-7, BR-M01-009, A-60) ⇒ KHÔNG stateMachine; giá trị Payment không điều khiển logic (R-01-07-10)
 
     # KHÔNG có trường chỉ-ở-lệnh (commandOnly): F-01-07 không có luật xác nhận đổi tên ⇒ lệnh Create / Edit suy hoàn toàn từ fields[] (R56).
@@ -34,6 +38,12 @@ root:
   # Enums: không có — Status là bit thật (MS_Description không có cặp `n=Nhãn`)
   enums: []
 
+  # Duy nhất THEO KHÁCH SẠN: (HotelId, Code) và (HotelId, Name), chỉ mục thường không lọc Status (DDL; R-01-07-3/4, A-60, A-97). Khai ở `indexes` (không `unique: true` ở trường) để EF sinh ĐÚNG cặp cột;
+  # kiểm trùng + lỗi dưới đúng ô đi qua DuplicateValidator trên repository có phạm vi (module.yaml validation.uniqueFields).
+  indexes:
+    - { name: UX_Payment_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_Payment_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
+
   # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
   # KHÔNG khai `exclude`: module này CÓ Xuất Excel + Nhập Excel (dev chốt 2026-11-21, đảo UI-01-07-2; R-01-07-19, R-01-07-20) và CÓ ô chọn dòng + menu hàng loạt
   # (Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt — R-01-07-21…23) ⇒ không cần `reason`.
@@ -43,7 +53,8 @@ root:
   # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
   # Thao tác hàng loạt xử lý TỪNG dòng độc lập, kết quả từng dòng ở bảng kết quả hàng loạt (R-01-07-21). Chỉ chọn trong trang hiện tại ⇒ trần lô = cỡ trang tối đa 100.
   # BatchDelete: preset Delete (xoá THẬT; ConfirmIrreversible = ô "Tôi hiểu…" của lõi — R-01-07-22). Dòng còn Reservation tham chiếu bị loại TRƯỚC bởi `Validate` (IN_USE), giữ nguyên;
-  #   dòng hợp lệ vẫn xoá (BatchActionExecutor: dòng Validate lỗi bị loại, không rollback lô). Đối xứng Delete đơn (R57): cùng phép đếm Reservation.PaymentId (DC-12), gom MỘT truy vấn cho cả lô.
+  #   dòng hợp lệ vẫn xoá (BatchActionExecutor: dòng Validate lỗi bị loại, không rollback lô). Đối xứng Delete đơn (R57): cùng phép đếm Reservation.PaymentId TRONG khách sạn đang mở (DC-12, A-97), gom MỘT truy vấn cho cả lô.
+  #   Dòng của khách sạn khác: bộ lọc phạm vi của context che ⇒ NOT_FOUND, giữ nguyên (R-01-07-21).
   # BatchActivate / BatchDeactivate: bật / tắt cờ `Status` BOOL từng dòng, quyền Edit như bản đơn (R-01-07-21, R-01-07-23; R67/R53.A). Dùng tầng 3 (tuỳ chỉnh) vì bộ đặt sẵn Activate / Deactivate
   #   của khung đòi `Status` là enum byte 2 giá trị E{Entity}Status (batch-action-presets.yaml requiresFieldType) mà ở đây Status là bit — tiền lệ CityService / NationalityService của lõi,
   #   cùng cách BookingStatus (#3); KHÔNG phải lỗi khung.

@@ -17,6 +17,7 @@ namespace App.Modules.PMS.Controllers;
 /// Quyền = TÊN HÀNH ĐỘNG (R67): đọc / đếm → <c>Index</c>; Create / Edit / BatchActivate / BatchDeactivate / ImportTemplate / Import → <c>Edit</c>; Delete / BatchDelete → <c>Delete</c>; Export → <c>Export</c>;
 /// <c>HashRole = MD5("paymentmethod/&lt;action&gt;")</c> đăng ký ở SSO (theo TÊN CONTROLLER, không theo entity).
 /// Khoá Xuất / Nhập theo TÊN CONTROLLER <c>PaymentMethod</c> (thư mục <c>Export/PaymentMethod/</c>, keyed <c>"PaymentMethod"</c>) — như <c>UsersController</c> (<c>module: "Users"</c>) ở lõi; xem GAP G2 ở báo cáo bàn giao.
+/// Phạm vi dữ liệu (A-97): mọi action chỉ làm việc trên bản ghi của khách sạn của vai trò; vi phạm khách sạn ⇒ 403, đơn vị chưa gán khách sạn ⇒ 400 (<c>HotelScopeViolationFilter</c>).
 /// </summary>
 [Route("api/main/[controller]")]
 [ApiController]

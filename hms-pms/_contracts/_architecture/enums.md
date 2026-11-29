@@ -20,7 +20,7 @@
 | `ESex` | `ESex` | `Customer.Sex` | 3 | — (chưa có mã) |
 | `EIdentificationType` | `EIdentificationType` | `Customer.IdentificationType`, `StayDeclaration.IdentificationType` | 5 (cột cho phép trống) | — (chưa có mã) |
 | `EConsentSource` | `EConsentSource` | `CustomerChannelConsent.ConsentSource` | 3 (cột cho phép trống) | — (chưa có mã) |
-| `ENotificationChannel` | `ENotificationChannel` | `CustomerChannelConsent.Channel` (MOD-03), `NotificationTemplate.Channel`, `NotificationRule.Channel`, `NotificationLog.Channel`, `NotificationProviderConfig.Channel` (chỉ 0 và 1) (MOD-14) | 3 | — (chưa có mã) |
+| `ENotificationChannel` | `ENotificationChannel` | `CustomerChannelConsent.Channel` (MOD-03), `NotificationTemplate.Channel`, `NotificationRule.Channel`, `NotificationLog.Channel` (MOD-14) | 3 | — (chưa có mã) |
 | `EHourTierMode` | `EHourTierMode` | `TicketPriceHourSetting.HourTierMode` | 2 | — (chưa có mã) |
 | `ETicketPriceEALCheckInItemType` | `ETicketPriceEALCheckInItemType` | `TicketPriceEALCheckInItem.Type` | 2 | — (chưa có mã) |
 | `ENightAuditAction` | `ENightAuditAction` | `NightAuditLog.Action`, `ShiftDayCut.Action` (chỉ 0 và 1) | 3 | — (chưa có mã) |

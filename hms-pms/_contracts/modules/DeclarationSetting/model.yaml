@@ -1,0 +1,52 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — DeclarationSetting module                       (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## StayDeclarationSetting (root, IAggregateRoot, IHotelScoped) — single-entity, KHÔNG con; MỘT hàng mỗi khách sạn
+## (đọc) StayDeclaration / Hotel / Nationality không khai ở đây (bảng ngoài, chỉ đọc — module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — DeclarationSetting
+## Nguồn: _architecture/sql-table/StayDeclarationSetting.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §2 / §6 · F-07-05
+
+root:
+  entity: StayDeclarationSetting
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-07-05-2 — từ vai trò (A-83), bất biến
+    - { name: DomesticCutoffTime, type: TimeOnly, required: true, sqlType: "time(0)", default: "23:00" }            # R-07-05-4; lệnh / DTO dùng chuỗi "HH:mm"
+    - { name: DomesticNextDayDeadlineTime, type: TimeOnly, required: true, sqlType: "time(0)", default: "08:00" }   # R-07-05-4 / 9 — PHẢI sớm hơn DomesticCutoffTime
+    - { name: ForeignDeadlineHours, type: int, required: true, sqlType: "int", default: 12 }       # R-07-05-5 — 1..72
+    - { name: ExportFileRetentionHours, type: int, required: true, sqlType: "int", default: 4 }    # R-07-05-6 — 1..24
+    - { name: RecordRetentionYears, type: int, required: true, sqlType: "int", default: 10 }       # R-07-05-7 — 1..30
+    - { name: NoIdAgeThreshold, type: int, required: true, sqlType: "int", default: 12 }           # R-07-05-8 — 0..18
+    - { name: FormatCode, type: "string?", maxLength: 50, sqlType: "nvarchar(50)" }                # R-07-05-10 — NULL = bộ mặc định
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?", audit: true }
+    # Trường CHỈ-Ở-LỆNH (không lưu): RequestId (R-07-05-20) — khai ở api.yaml `commands:`.
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  indexes:
+    - { name: UX_StayDeclarationSetting_HotelId, pattern: uniqueIndex, columns: [HotelId], unique: true }   # R-07-05-3
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [export, import]
+    reason: "Trang cấu hình một hàng mỗi khách sạn, không có danh sách (DEV CHỐT 1, A-100)"
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Một hàng mỗi khách sạn, không chọn dòng, không xoá (DEV CHỐT 1)"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (S1)
+    dbTable: StayDeclarationSetting
+    dbSchema: dbo
+
+## CHILDREN — không có

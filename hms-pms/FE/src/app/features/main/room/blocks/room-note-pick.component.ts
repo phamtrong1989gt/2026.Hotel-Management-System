@@ -1,19 +1,22 @@
 // room-note-pick.component.ts — M9 «Hộp chọn ghi chú nâng cao» (RoomAdvancedNote screens.yaml RoomAdvancedNoteForm, form-dialog create, dialog-sm compact; UI/UX HOÃN — bản cơ bản theo ux/kinds/form-dialog).
 // MỘT ô «Ghi chú» = `ct-select-for-api` (tìm theo mã / tên — SearchNotes; chỉ nhãn đang Sử dụng và CHƯA gắn cho phòng, R-02-08-1/3). DÙNG THẲNG ct-select-for-api (không CVA ⇒ `[errorText]` để lỗi máy chủ «Chỉ gắn được ghi chú đang sử dụng» /
+// Danh sách nhãn THEO KHÁCH SẠN (A-97): nạp bằng bộ nạp theo SỐ LƯỢT; hộp ghi đè `onContextChanged` — làm mới tài khoản / quyền thì bỏ nhãn đang chọn và nạp lại, «Tải lại tất cả» thì nạp lại.
 // «Phòng đã có ghi chú này» hiện dưới ô). Nút Lưu khoá khi chưa chọn nhãn / đang xử lý (footer). Lưu = Create của RoomAdvancedNote (quyền Edit CỦA controller con, KHÔNG quyền Room); thành công ⇒ footer toast + đóng và trả phong bì cho khối cha tải lại.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
-import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
+import { Observable, firstValueFrom, of } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
 import { serverErrorText } from '@core/utils/server-field-error.util';
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { CreateRoomAdvancedNotePayload, RoomAdvancedNoteDTO, RoomAdvancedNoteOptionDTO } from './room-blocks.model';
 import { RoomAdvancedNoteService } from './room-advanced-note.service';
-import { buildNotePayload, idOrNull } from './room-blocks.util';
+import { applyRoomNoteContext, buildNotePayload, createRoomNoteLoader, idOrNull } from './room-blocks.util';
 
 @Component({
   selector: 'app-room-note-pick',
@@ -32,8 +35,19 @@ export class RoomNotePickComponent
   /** Địa chỉ ô chọn nhãn (đã kèm `?roomId=` của phòng đang mở): ct-select-for-api nối `&key=` khi gõ ≥ 2 ký tự. */
   readonly searchUrl: string;
 
-  /** Danh sách nhãn ban đầu của ô chọn (SearchNotes rỗng — đầu danh sách, tối đa 50 theo Mã); lỗi nạp ⇒ rỗng (interceptor đã báo; vẫn gõ ≥ 2 ký tự để tìm). */
+  /** Danh sách nhãn ban đầu của ô chọn (SearchNotes rỗng — đầu danh sách, tối đa 50 theo Mã); lỗi nạp ⇒ rỗng (interceptor đã báo; vẫn gõ ≥ 2 ký tự để tìm). Mỗi lượt nạp gán Observable MỚI để ô chọn bỏ cả kết quả tìm cũ. */
   noteOptions$: Observable<RoomAdvancedNoteOptionDTO[]> = of([]);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Bộ nạp nhãn theo SỐ LƯỢT: phản hồi muộn (của khách sạn trước) không đè danh sách mới. */
+  private readonly noteLoader = createRoomNoteLoader<RoomAdvancedNoteOptionDTO>(
+    (done) => this.service.searchNotes(this.data.roomId, '').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res).ok ? ((this.responseAdapter.payload<unknown[]>(res) ?? []) as RoomAdvancedNoteOptionDTO[]) : null),
+      error: () => done(null),
+    }),
+    (options) => { this.noteOptions$ = of(options); this.cdr.markForCheck(); },
+  );
 
   /** Dựng hộp: gắn service + dialogRef vào base, khai MỘT ô `advancedNoteId` bắt buộc. `data.roomId` = phòng đang mở; `data.roleKey` = khoá quyền của controller RoomAdvancedNote (cho nút Lưu). */
   constructor(
@@ -51,10 +65,12 @@ export class RoomNotePickComponent
   /** Khởi tạo hộp: dựng `controlOptions` (nhãn / dấu *) và nạp danh sách nhãn ban đầu (GET SearchNotes). Không có bản ghi nên base không gọi GetById. */
   ngOnInit() {
     this.initFormWithDto();
-    this.noteOptions$ = this.service.searchNotes(this.data.roomId, '').pipe(
-      map((res) => (this.responseAdapter.mutation(res).ok ? ((this.responseAdapter.payload<unknown[]>(res) ?? []) as RoomAdvancedNoteOptionDTO[]) : [])),
-      catchError(() => of([] as RoomAdvancedNoteOptionDTO[])),
-    );
+    this.noteLoader.load();
+  }
+
+  /** Ngữ cảnh đổi khi hộp đang mở: `account` ⇒ bỏ nhãn đang chọn + nạp lại; «Tải lại tất cả» ⇒ nạp lại (`applyRoomNoteContext`). */
+  protected override onContextChanged(change: ContextChange): void {
+    if (applyRoomNoteContext(change, () => this.form.get('advancedNoteId')?.setValue(null), this.noteLoader)) this.noteLoader.load();
   }
 
   /** Người dùng chọn / xoá nhãn ở ô chọn: ghi Id vào ô `advancedNoteId` (xoá ⇒ null) + đánh dấu đã sửa / đã chạm để hiện «bắt buộc» và lỗi máy chủ. Tham số: `value` giá trị ô chọn phát ra (Id số, '' khi xoá). */

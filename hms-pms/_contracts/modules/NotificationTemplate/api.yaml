@@ -1,0 +1,167 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationTemplate module                   (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## NotificationTemplate (root) — single-entity; controller = NotificationTemplate; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+## URL: L0 /api/main/NotificationTemplate/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — NotificationTemplate. DEMAND-DRIVEN từ screens.yaml (M1 list + menu hàng loạt · M2 hộp thêm/sửa · M3 xem trước · M4/M6/M7 xác nhận).
+## KHÔNG Export · ImportTemplate · Import (R-14-01-34). KHÔNG tham số HotelId ở bất kỳ action nào. 13 action (≤ 15, R35).
+
+baseRoute: api/main/NotificationTemplate
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "NotificationTemplateSearchPagedCommand"
+    response: List<NotificationTemplateDTO>
+    note: "Chỉ mẫu của khách sạn đang mở (R-14-01-1). Mặc định 50, tối đa 100; sort CreatedDate desc rồi Id desc (R-14-01-32). Lọc Code / Name / Subject (chứa), TriggerCode + Channel (chọn nhiều), IsActive. KHÔNG trả BodyTemplate (null) — nơi cần nội dung gọi GetById."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "NotificationTemplateCountCommand"     # kế thừa SearchPagedCommand; bỏ cột chip IsActive + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "NotificationTemplateDTO"
+    note: "Nạp lại bản mới nhất kèm RowVersion trước khi mở hộp sửa (R-14-01-17). Không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403 (R-14-01-1)."
+
+  - action: Catalog
+    method: GET
+    route: Catalog
+    permission: Index
+    response: "List<NotificationTriggerCatalogDTO>"
+    note: |
+      **Use case:** M2 nạp danh mục cố định ở mã: 14 loại (mã, tên, nhóm), kênh cho phép + giới hạn độ dài nội dung + có tiêu đề hay không, biến cho phép kèm nghĩa (R-14-01-5, -6, -8, -9); M1 dùng để hiện mã dưới tên loại.
+      **Why exist:** danh mục là dữ liệu cố định ở mã máy chủ (R-14-01-5) — giao diện không giữ bản sao.
+      **Performance:** dữ liệu tĩnh trong bộ nhớ, không truy vấn CSDL.
+      **Edge cases:** không phụ thuộc khách sạn.
+      **Security:** chỉ chữ cố định, không dữ liệu khách sạn.
+
+  - action: Preview
+    method: POST
+    route: Preview
+    permission: Index
+    body: PreviewNotificationTemplateCommand
+    response: "NotificationTemplatePreviewDTO"
+    note: |
+      **Use case:** nút Xem trước ở M2 (M3). Kiểm kênh + biến NHƯ KHI LƯU; hợp lệ ⇒ dựng Subject / BodyTemplate đang nhập bằng giá trị xem trước CỐ ĐỊNH (R-14-01-18).
+      **Why exist:** bộ kiểm biến và giá trị xem trước nằm ở máy chủ, #45 dùng lại cùng hàm thuần.
+      **Performance:** không đọc CSDL.
+      **Edge cases:** kênh / tiêu đề đã nhập / độ dài / biến sai ⇒ lỗi như khi lưu (SMS có tiêu đề cũng từ chối), không dựng; chưa nhập tiêu đề vẫn xem được; SMS ⇒ Subject trả null.
+      **Security:** KHÔNG đọc dữ liệu thật, KHÔNG gửi, KHÔNG ghi NotificationLog, KHÔNG nhật ký.
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateNotificationTemplateCommand
+    response: "NotificationTemplateDTO"
+    note: "Thứ tự: định dạng Mã / Tên → loại + kênh (CHANNEL_NOT_ALLOWED) → Tiêu đề theo kênh → Nội dung + độ dài theo kênh → biến (VARIABLE_INVALID) → Mã trùng trong khách sạn (\"Mã đã tồn tại\") → thiếu {{OptOutText}} (4 loại nhắc) mà ConfirmMissingOptOut ≠ true ⇒ từ chối Field = ConfirmMissingOptOut (R-14-01-12). IsActive bỏ trống = true. Một dòng nhật ký (R-14-01-29)."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditNotificationTemplateCommand
+    response: "NotificationTemplateDTO"
+    note: |
+      Thứ tự: NOT_FOUND (khách sạn khác ⇒ 403) → Code / TriggerCode / Channel gửi lên KHÁC bản lưu ⇒ IMMUTABLE_FIELD → RowVersion lệch ⇒ CONCURRENT_EDIT "Mẫu đã bị người khác sửa, hãy nạp lại" (Field = RowVersion) → định dạng như Create (theo loại / kênh ĐANG LƯU) → không trường nào đổi ⇒ trả bản hiện có, không ghi
+      → thiếu {{OptOutText}} mà chưa ConfirmMissingOptOut ⇒ cảnh báo → Hoạt động true → false còn quy tắc hoạt động trỏ tới mà chưa ConfirmDeactivate ⇒ cảnh báo nêu số quy tắc (R-14-01-13). Nhật ký MỘT dòng mỗi trường đổi Name / Subject / IsActive; BodyTemplate chỉ "đã đổi" (R-14-01-29, -31).
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "NotificationTemplateDTO"
+    note: "IsActive true ⇒ TEMPLATE_ACTIVE; còn NotificationRule / NotificationLog trỏ TemplateId (trong khách sạn) ⇒ IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; còn lại xoá thật + một dòng nhật ký (R-14-01-14)."
+
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<NotificationTemplateReferenceCountDTO>"   # một hàng mỗi bảng có số > 0 (hình dạng bộ «đếm trước rồi xoá» của khung)
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (trước M4). Cảnh báo tắt mẫu (M6) do máy chủ trả ở Edit (Field = ConfirmDeactivate).
+      **Why exist:** M4 cần số quy tắc / nhật ký TRƯỚC khi hỏi xoá (R-14-01-14); máy chủ vẫn tự đếm lại.
+      **Performance:** 3 COUNT theo TemplateId (IX_NotificationRule_TemplateId, IX_NotificationLog_TemplateId).
+      **Edge cases:** Id không còn / không tham chiếu ⇒ danh sách rỗng; khách sạn khác ⇒ 403.
+      **Security:** chỉ số đếm của khách sạn đang mở.
+
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest
+    response: "List<NotificationTemplateBatchReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Tắt hàng loạt, trước khi gọi BatchDeactivate: danh sách khác rỗng ⇒ M7.
+      **Why exist:** hộp chung nêu tổng số quy tắc hoạt động và số theo từng mẫu (R-14-01-37).
+      **Performance:** một truy vấn gom NotificationRule theo TemplateId.
+      **Edge cases:** chỉ dòng ĐANG hoạt động có quy tắc hoạt động; rỗng / quá 100 ⇒ từ chối; khách sạn khác ⇒ 403.
+      **Security:** chỉ mã mẫu + số đếm của khách sạn đang mở.
+
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "ConfirmIrreversible bắt buộc; ATOMIC (luật khung): dòng bị chặn loại từng dòng — hoạt động ⇒ TEMPLATE_ACTIVE, còn tham chiếu ⇒ IN_USE (đếm TRONG giao dịch lô), dòng khác vẫn xoá; lỗi lúc GHI (bị đổi / xoá chen, deadlock) ⇒ rollback cả lô; dòng không thấy (kể cả khách sạn khác) ⇒ NOT_FOUND. Dòng nhật ký cho từng mẫu đã xoá (R-14-01-38, -29)."
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "IsActive = true; dòng đã hoạt động tính thành công, không ghi (R-14-01-36). Không so RowVersion (R-14-01-35)."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: NotificationTemplateBatchDeactivateRequest      # kế thừa BatchActionRequest + ConfirmInUse
+    response: BatchActionResult
+    note: "ConfirmInUse ≠ true: lô ATOMIC, đếm quy tắc hoạt động trỏ tới các mẫu ĐANG hoạt động TRONG giao dịch ghi (SERIALIZABLE); tổng > 0 ⇒ KHÔNG ghi mẫu nào, Status = false, Field = ConfirmInUse (R-14-01-37); lỗi lúc ghi ⇒ rollback cả lô. ConfirmInUse = true: từng dòng độc lập, không đếm. Dòng đã ngừng tính thành công, không ghi."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH — lệch suy diễn R56
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreateNotificationTemplateCommand:
+    fields: [Code, Name, TriggerCode, Channel, Subject, BodyTemplate, IsActive, ConfirmMissingOptOut]
+    reason: "ConfirmMissingOptOut là cờ xác nhận cảnh báo R-14-01-12 (không phải cột)"
+  EditNotificationTemplateCommand:
+    fields: [Id, Code, TriggerCode, Channel, Name, Subject, BodyTemplate, IsActive, RowVersion, ConfirmMissingOptOut, ConfirmDeactivate]
+    reason: "Code / TriggerCode / Channel gửi kèm CHỈ để từ chối khi khác (IMMUTABLE_FIELD, bỏ trống được); RowVersion = giá trị đã nạp (R-14-01-17); hai cờ xác nhận R-14-01-12 / -13"
+
+dtoVariants:
+  NotificationTriggerCatalogDTO:
+    purpose: "Một loại thông báo của danh mục cố định (R-14-01-5, -6, -9)"
+    fields: [TriggerCode, Code, Name, Group, GroupName, Channels, Variables]
+  NotificationChannelRuleDTO:
+    purpose: "Kênh cho phép của một loại + giới hạn độ dài nội dung + có tiêu đề (R-14-01-6, -7, -8)"
+    fields: [Channel, MaxBodyLength, HasSubject]
+  NotificationVariableDTO:
+    purpose: "Biến cho phép: tên, nghĩa, kênh được dùng, chỉ ở nội dung (R-14-01-11)"
+    fields: [Name, Meaning, Channels, BodyOnly]
+  NotificationTemplatePreviewDTO:
+    purpose: "Nội dung đã dựng bằng giá trị xem trước (R-14-01-18)"
+    fields: [Subject, Body]
+  NotificationTemplateReferenceCountDTO:
+    purpose: "Số tham chiếu của một mẫu theo từng bảng (R-14-01-14)"
+    fields: [TableName, Count, ActiveCount]
+  NotificationTemplateBatchReferenceCountDTO:
+    purpose: "Số quy tắc hoạt động theo từng mẫu đang hoạt động đã chọn (R-14-01-37)"
+    fields: [Id, Code, Name, Count]

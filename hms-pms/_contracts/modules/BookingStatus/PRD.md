@@ -2,7 +2,7 @@
 module: BookingStatus
 modulePrefix: App
 dataContext: B
-version: 1
+version: 2
 bmad_artifact: PRD
 format_version: 1
 generated: 2026-11-21
@@ -13,21 +13,22 @@ status: reviewed
 # PRD — BookingStatus (Nguồn đặt phòng)
 
 > Đầu vào: `prep-prompt.md` (dev chốt `/sql-interview` 2026-11-21, KHÔNG sửa) · chức năng `_architecture/features/F-01-04-nguon-dat-phong.md` (giao diện `[dev duyệt 2026-11-21]`, M1–M2 + M5–M6; R-01-04-1…22) · DDL `_architecture/sql-table/BookingStatus.sql` (+ `Reservation.sql` chỉ đọc) · `_plan/prompts/03-BookingStatus.md` · `MODULES.md` §9.3.
+> **v2 (2026-11-26, A-97):** danh mục chuyển từ DÙNG CHUNG sang THEO KHÁCH SẠN theo `F-01-04` mới và `_architecture/sql-table/BookingStatus.sql`; các mục §0–§7, §9–§12 đã sửa theo (A-97 thay BR-M01-015 và phần danh mục của A-10). Chỗ nào còn trái thì theo `F-01-04`.
 > `status: reviewed` vì dev đã nói "chốt" cho mọi điểm của prep-prompt; mọi điều AI suy thêm gắn `[AI-PROPOSED]`, điều nguồn chưa chốt gắn `[NEEDS CONFIRMATION: …]`.
 > Mẫu cùng loại đã sinh để đối chiếu cấu trúc: `MeasureUnit` (#2), `GuestClass` (#1). KHÁC mẫu: module này CÓ Xuất / Nhập Excel + ô chọn dòng + menu hàng loạt (dev đảo UI-01-04-2 ngay trong phỏng vấn), KHÔNG có luật xác nhận đổi tên, MỘT bảng chi-doc (`Reservation`), `Name` ≤ 200.
 
 ## 0. Executive Summary
 
-- **Mục đích module:** danh mục DÙNG CHUNG nguồn đặt phòng (Trực tiếp, Điện thoại, Website, OTA…) gắn vào đơn đặt phòng làm nhãn tham khảo (F-01-04 "Mục tiêu").
+- **Mục đích module:** danh mục THEO KHÁCH SẠN (A-97) nguồn đặt phòng (Trực tiếp, Điện thoại, Website, OTA…) gắn vào đơn đặt phòng của khách sạn đó làm nhãn tham khảo (F-01-04 "Mục tiêu").
 - **Stakeholders:** Quản trị viên (sửa danh mục) · module Đặt phòng – lưu trú MOD-06 (`Reservation.BookingStatusId`, đếm tham chiếu).
-- **Giá trị:** một nguồn đặt phòng duy nhất cho mọi khách sạn; giá trị KHÔNG điều khiển logic hệ thống (R-01-04-10, BR-M01-024).
+- **Giá trị:** mỗi khách sạn tự quản danh mục nguồn đặt phòng của mình; giá trị KHÔNG điều khiển logic hệ thống (R-01-04-10, BR-M01-024).
 - **Độ phức tạp:** Simple về dữ liệu (1 entity, 3 cột nghiệp vụ + 4 cột kiểm toán, không bảng con) — nhưng là module ĐẦU TIÊN của PMS có Xuất / Nhập Excel + thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng · xuất đã chọn) và có hai kiểu đếm tham chiếu (một dòng; nhiều dòng cho hộp xác nhận chung M6).
 - **Rủi ro chính:** (1) danh sách tham chiếu logic (DC-12) chưa chốt nơi giữ — QP-5 `[NEEDS CONFIRMATION: QP-5]`; (2) bảng `Reservation` thuộc MOD-06, CHƯA có model / repository trong mã khi cài MOD-01 (xem 9.11); (3) nhật ký của thao tác hàng loạt: nguồn đòi mỗi dòng ghi như thao tác đơn (R-01-04-20) còn bộ thực thi lô của khung ghi MỘT dòng tổng kết cho cả lô (xem 9.16 và 10); (4) khung chưa có bước xác nhận cho bật / tắt hàng loạt (xem 10).
-- **Ngoài phạm vi:** màn xem riêng (danh mục, D11); nạp dữ liệu khởi tạo (script cài đặt, R-01-04-17); công bố VW-10 bằng giao diện DI (xem §10); tách nhỏ bảng tham chiếu logic (QP-5).
+- **Ngoài phạm vi:** màn xem riêng (danh mục, D11); nạp dữ liệu khởi tạo (không còn ở script cài đặt — A-97; «khách sạn mới tự tạo danh mục mặc định» làm sau, R-01-04-12, R-01-04-17); công bố VW-10 bằng giao diện DI (xem §10); tách nhỏ bảng tham chiếu logic (QP-5).
 
 ## 1. Mục đích
 
-Quản lý danh mục nguồn đặt phòng (Trực tiếp, Điện thoại, Website, OTA…). Quản trị viên thêm / sửa / xoá, nhập từ Excel, xuất ra Excel và thao tác nhiều dòng một lần; `Reservation.BookingStatusId` tham chiếu danh mục này theo `Id`. Danh mục dùng chung toàn hệ thống, KHÔNG có `HotelId` (BR-M01-015, A-10, R-01-04-15).
+Quản lý danh mục nguồn đặt phòng (Trực tiếp, Điện thoại, Website, OTA…). Quản trị viên thêm / sửa / xoá, nhập từ Excel, xuất ra Excel và thao tác nhiều dòng một lần; `Reservation.BookingStatusId` tham chiếu danh mục này theo `Id`. Danh mục thuộc riêng MỘT khách sạn (A-97): `HotelId` do máy chủ suy từ vai trò đang dùng (A-83), client KHÔNG gửi, bất biến sau khi tạo; không có ô chọn khách sạn (R-01-04-15).
 
 > Lưu ý đặt tên: `BookingStatus` ở đây là NGUỒN đặt phòng (nhãn tham khảo), KHÔNG phải trạng thái đơn đặt phòng (R-01-04-10; `Reservation.sql` ghi "không phải trạng thái đơn"). Không có máy trạng thái.
 
@@ -37,7 +38,7 @@ Quản lý danh mục nguồn đặt phòng (Trực tiếp, Điện thoại, Web
 audit: standard            # CreatedDate, CreatedUser, UpdatedDate, UpdatedUser (R-01-04-13, A-59)
 naturalKey: (không dùng shorthand Code)   # luật mã khác vocabulary.naturalKey.Code → xem §10
 permission: standard+export  # Index / Edit / Delete + Export (R-01-04-18); Import dùng Edit (R-01-04-19); hàng loạt theo quyền hành động đơn (R-01-04-20)
-volume: small              # vài bản ghi (≪ 5000) → categoryData sqlCache (§11)
+volume: small              # vài bản ghi mỗi khách sạn; theo khách sạn nên KHÔNG categoryData sqlCache (§11, A-97)
 crud: standard             # + Count (hàng chip) + CountReferences / CountReferencesBatch (đếm tham chiếu) + BatchDelete / BatchActivate / BatchDeactivate + Export + ImportTemplate / Import
 ```
 
@@ -49,10 +50,11 @@ crud: standard             # + Count (hàng chip) + CountReferences / CountRefer
 
 ```sql
 -- ────────────────────────────────────────────────────────────────────────────
--- 1. BookingStatus — Nguồn đặt phòng (root, dùng chung, KHÔNG HotelId; BR-M01-015, A-10)
+-- 1. BookingStatus — Nguồn đặt phòng (root, THEO KHÁCH SẠN: HotelId NOT NULL, bất biến; A-97 thay BR-M01-015)
 -- ────────────────────────────────────────────────────────────────────────────
 CREATE TABLE dbo.BookingStatus (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (A-97); không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Status        bit            NOT NULL CONSTRAINT DF_BookingStatus_Status DEFAULT (1),
@@ -64,29 +66,29 @@ CREATE TABLE dbo.BookingStatus (
     CONSTRAINT CK_BookingStatus_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_BookingStatus_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_Code ON dbo.BookingStatus (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_Name ON dbo.BookingStatus (Name);
--- Dữ liệu khởi tạo TRUC_TIEP / DIEN_THOAI / WEBSITE / OTA: cuối tệp bảng (R-01-04-12, R-01-04-17) — nạp bằng script cài đặt, KHÔNG bởi module này.
+CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_HotelId_Code ON dbo.BookingStatus (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_HotelId_Name ON dbo.BookingStatus (HotelId, Name);
+-- KHÔNG có dữ liệu khởi tạo lúc cài đặt (R-01-04-12, R-01-04-17; A-97): "khách sạn mới tự tạo danh mục mặc định" làm sau.
 ```
 
-> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ (R-01-04-3, R-01-04-4).
+> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ TRONG khách sạn đó; khách sạn khác dùng cùng Mã / Tên được (R-01-04-3, R-01-04-4; A-97).
 
 ### Bảng dùng chung (tự tạo nếu thiếu)
 
 | Entity | Vai trò | Nguồn DDL | Tạo | Dùng để |
 |---|---|---|---|---|
-| `Reservation` | `(lookup, external)` — chỉ đọc, MOD-06 sở hữu | `{app_contracts}/_architecture/sql-table/Reservation.sql` | model + repository (B2; hiện CHƯA có — entity-reuse-check 2026-11-21) | CHỈ đếm `Reservation.BookingStatusId` (R-01-04-11, DC-12; cột `int NULL` — hàng NULL KHÔNG tính; có `IX_Reservation_BookingStatusId`). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
+| `Reservation` | `(lookup, external)` — chỉ đọc, MOD-06 sở hữu | `{app_contracts}/_architecture/sql-table/Reservation.sql` | model + repository (B2; hiện CHƯA có — entity-reuse-check 2026-11-21) | CHỈ đếm `Reservation.BookingStatusId` của khách sạn đang mở (R-01-04-9, R-01-04-11, DC-12; lọc `Reservation.HotelId` tường minh; cột `int NULL` — hàng NULL KHÔNG tính; có `IX_Reservation_BookingStatusId`). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
 | `ApplicationUser` | `(lookup, external)` Core | — | không (lõi) | cột kiểm toán `CreatedUser` / `UpdatedUser` — gắn tên qua dịch vụ ánh xạ người dùng của lõi. |
 
 ## 4. Entity tree
 
 ```
-BookingStatus (root, IAggregateRoot)              — no children (single-entity); module = controller = entity = BookingStatus
+BookingStatus (root, IAggregateRoot, IHotelScoped) — no children (single-entity); module = controller = entity = BookingStatus
 └── (đọc) Reservation@Main                        — lookup, external, chỉ đếm Reservation.BookingStatusId (không con, không cascade)
 ```
 
 **Atomic API scopes:**
-- Create → INSERT `BookingStatus` (+ nhật ký từng trường)
+- Create → INSERT `BookingStatus` (+ nhật ký từng trường); `HotelId` do máy chủ gán
 - Edit → UPDATE `BookingStatus` (+ nhật ký MỘT dòng mỗi trường đổi); `Status` true → false: xem 9.5
 - Delete → REJECT khi còn `Reservation` tham chiếu (đếm ở dịch vụ, KHÔNG có FK / DB cascade), ngược lại DELETE thật một dòng; KHÔNG xoá mềm (R-01-04-9, R-01-04-11)
 - BatchDelete → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), các dòng khác vẫn xoá (R-01-04-21)
@@ -101,6 +103,8 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 
 ### 5.1 SearchPaged
 **`GET /api/main/BookingStatus/SearchPaged`** · Permission: Index
+
+**Phạm vi (mọi endpoint):** chỉ bản ghi của khách sạn đang mở (R-01-04-15, A-97); thao tác theo `Id` với bản ghi khách sạn khác ⇒ máy chủ từ chối (403), riêng thao tác hàng loạt ghi NOT_FOUND vào dòng đó (R-01-04-20); đơn vị chưa gán khách sạn ⇒ bị chặn (400).
 
 **Input fields:**
 | Field | Type | Required | Default | Note |
@@ -148,7 +152,7 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 
 **Input fields:** `id` (int, bắt buộc).
 
-**Business behavior:** nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa (F-01-04 — luồng Sửa bước 1).
+**Business behavior:** nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa (F-01-04 — luồng Sửa bước 1); bản ghi khách sạn khác ⇒ 403 (R-01-04-15).
 
 **Outcomes:**
 - Có bản ghi → trả đủ Mã, Tên, Trạng thái, các cột kiểm toán.
@@ -168,8 +172,8 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 
 **Business behavior:**
 1. Bỏ khoảng trắng đầu / cuối của Mã và Tên, rồi kiểm bắt buộc, độ dài, tập ký tự của Mã (kiểm ở máy chủ, kể cả gọi thẳng API).
-2. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường.
-3. Điền ngày tạo / người tạo (người đang đăng nhập); người dùng không nhập (R-01-04-13).
+2. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi CỦA KHÁCH SẠN đang mở, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường (R-01-04-3/4/5).
+3. Ghi `HotelId` của khách sạn đang mở (client không gửi); điền ngày tạo / người tạo (người đang đăng nhập); người dùng không nhập (R-01-04-13, R-01-04-15).
 4. Ghi bản ghi; ghi nhật ký thao tác cùng giao dịch (R-01-04-14, A-67).
 5. Hộp thoại đóng và danh sách nạp lại (UI-01-04-3).
 
@@ -190,8 +194,8 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 **Input fields:** như Create + `Id` (bắt buộc). KHÔNG có trường xác nhận phụ (khác `MeasureUnit`: F-01-04 không có luật xác nhận đổi tên).
 
 **Business behavior:**
-1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại.
-2. Bỏ khoảng trắng đầu / cuối, kiểm như Create; kiểm trùng LOẠI TRỪ chính bản ghi đang sửa (R-01-04-5). Không trường nào bị khoá sau khi tạo, kể cả Mã (R-01-04-6, BR-M01-008).
+1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại; khách sạn khác ⇒ 403.
+2. Bỏ khoảng trắng đầu / cuối, kiểm như Create; kiểm trùng trong khách sạn, LOẠI TRỪ chính bản ghi đang sửa (R-01-04-5). Không trường nào bị khoá sau khi tạo, kể cả Mã (R-01-04-6, BR-M01-008); `HotelId` không phải ô nhập và không đổi (R-01-04-15).
 3. Đổi `Code` hoặc `Name` KHÔNG kèm cảnh báo (bản ghi khác tham chiếu theo `Id`; nguồn không đặt luật xác nhận đổi tên — prep-prompt) `[AI-PROPOSED]`.
 4. Ghi người sửa / ngày sửa (R-01-04-13); ghi nhật ký MỘT dòng cho mỗi trường đổi (A-67).
 5. Việc cảnh báo khi `Status` đổi true → false (M4, R-01-04-8) là bước ĐẶT TRƯỚC khi gọi Lưu, ở giao diện; máy chủ Edit KHÔNG đòi cờ xác nhận cho việc này `[AI-PROPOSED; NEEDS CONFIRMATION: có ép xác nhận ở máy chủ không — mặc định KHÔNG, như GuestClass / MeasureUnit]`.
@@ -212,8 +216,8 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 **Input fields:** `id` (int, bắt buộc).
 
 **Business behavior:**
-1. Nạp bản ghi; không còn ⇒ báo không tồn tại.
-2. Đếm bản ghi `Reservation` đang tham chiếu `BookingStatusId` (DC-12, R-01-04-11).
+1. Nạp bản ghi; không còn ⇒ báo không tồn tại; khách sạn khác ⇒ 403.
+2. Đếm bản ghi `Reservation` của khách sạn đang mở đang tham chiếu `BookingStatusId` (DC-12, R-01-04-9, R-01-04-11).
 3. Tổng > 0 ⇒ CHẶN, giữ bản ghi; người dùng chỉ còn cách Ngừng sử dụng (R-01-04-9, R-01-04-11).
 4. Tổng = 0 ⇒ xoá THẬT một dòng (không xoá mềm), ghi nhật ký cùng giao dịch (R-01-04-14).
 5. Mã / Tên của bản ghi đã xoá thật được dùng lại (R-01-04-4).
@@ -235,13 +239,13 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 **Input fields:** `id` (int, bắt buộc).
 
 **Business behavior:**
-1. Đếm `Reservation` có `BookingStatusId` = id trên TOÀN hệ thống (danh mục dùng chung, không lọc theo khách sạn — BR-M01-015) `[AI-PROPOSED]`.
+1. Kiểm bản ghi theo Id trước: khách sạn khác ⇒ 403; không còn ⇒ danh sách rỗng. Đếm `Reservation` CỦA KHÁCH SẠN đang mở có `BookingStatusId` = id (R-01-04-8, R-01-04-9; A-97).
 2. Trả danh sách (tên bảng, số lượng) — một phần tử cho mỗi bảng có số đếm > 0 (hiện chỉ `Reservation`); danh sách rỗng = không bị cản; tổng N = cộng các số đếm `[AI-PROPOSED — cùng hình dạng với GuestClass / MeasureUnit]`.
 3. Thêm bảng tham chiếu khác về sau không đổi giao diện (QP-5).
 
 **Outcomes:** trả danh sách tham chiếu theo từng bảng; tổng = 0 nghĩa là xoá / ngừng sử dụng không bị cản và không cảnh báo.
 
-**Performance:** một phép đếm có chỉ mục `IX_Reservation_BookingStatusId` (đã có trong DDL).
+**Performance:** một lần nạp nguồn theo Id + một phép đếm có chỉ mục `IX_Reservation_BookingStatusId` (đã có trong DDL).
 **Security:** chỉ đọc, không lộ dữ liệu đơn đặt phòng — chỉ số đếm. **Edge cases:** [9.5](#95-ngừng-sử-dụng-khi-còn-tham-chiếu-một-dòng) · [9.6](#96-xoá-khi-còn-tham-chiếu) · [9.11](#911-đếm-tham-chiếu-khi-bảng-reservation-chưa-có-trong-csdl)
 
 ---
@@ -254,7 +258,7 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 **Input fields:** thân yêu cầu = danh sách Id đã chọn (kiểu `BatchActionRequest` của lõi, chỉ dùng `SelectedIds`); POST vì danh sách Id dài, giống `Export` chế độ dòng đã chọn.
 
 **Business behavior:**
-1. Chỉ xét các dòng đang `Status = true` trong số đã chọn (R-01-04-22: "đếm tham chiếu các dòng đang Sử dụng đã chọn"); dòng đã Ngừng sử dụng hoặc không còn bị bỏ qua.
+1. Nạp các dòng đã chọn theo Id: có dòng của khách sạn khác ⇒ 403 cả yêu cầu (R-01-04-15). Chỉ xét các dòng đang `Status = true` (R-01-04-22: "đếm tham chiếu các dòng đang Sử dụng đã chọn"); dòng đã Ngừng sử dụng hoặc không còn bị bỏ qua. Số đếm chỉ gồm đơn của khách sạn đang mở.
 2. Một truy vấn gom `Reservation` theo `BookingStatusId` cho cả lô (không N truy vấn).
 3. Trả danh sách (Id, Mã, Tên, số lượng) — một phần tử cho mỗi dòng có số đếm > 0; tổng N = cộng số đếm. Danh sách rỗng ⇒ giao diện KHÔNG hiện M6 mà gọi thẳng `BatchDeactivate`.
 
@@ -270,7 +274,7 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 
 **Business behavior:**
 1. Chưa có `ConfirmIrreversible = true` ⇒ bộ thực thi lô từ chối, không xoá gì (R-01-04-21: hộp xác nhận có ô "Tôi hiểu…").
-2. Kiểm TỪNG dòng độc lập (R-01-04-20): không còn ⇒ NOT_FOUND; còn `Reservation` tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng" (R-01-04-9, R-01-04-21) — kiểm bằng MỘT truy vấn gom cho cả lô (cùng luật với Delete đơn, đối xứng child-guard R57).
+2. Kiểm TỪNG dòng độc lập (R-01-04-20): không còn hoặc thuộc khách sạn khác ⇒ NOT_FOUND (dòng đó giữ nguyên); còn `Reservation` tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng" (R-01-04-9, R-01-04-21) — kiểm bằng MỘT truy vấn gom cho cả lô (cùng luật với Delete đơn, đối xứng child-guard R57).
 3. Dòng hợp lệ (không tham chiếu) được xoá THẬT; dòng bị chặn GIỮ NGUYÊN; các dòng khác vẫn xoá.
 4. Trả bảng kết quả từng dòng (thành công / lỗi + lý do) cho hộp kết quả hàng loạt của lõi (R-01-04-20).
 
@@ -285,7 +289,7 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 **Input fields:** `BatchActionRequest` — `SelectedIds` (≤ 100).
 
 **Business behavior:**
-1. Đặt `Status = true` cho TỪNG dòng; không còn ⇒ NOT_FOUND (ghi lý do vào kết quả dòng đó, các dòng khác vẫn xử lý — R-01-04-20).
+1. Đặt `Status = true` cho TỪNG dòng; không còn hoặc thuộc khách sạn khác ⇒ NOT_FOUND (ghi lý do vào kết quả dòng đó, các dòng khác vẫn xử lý — R-01-04-20).
 2. Dòng đã Sử dụng ⇒ coi là xong (không đổi, không ghi lại).
 3. Điền `UpdatedDate` / `UpdatedUser` cho dòng đổi (R-01-04-13).
 4. KHÔNG cần xác nhận (R-01-04-22). Trả bảng kết quả từng dòng.
@@ -300,7 +304,7 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 **Input fields:** `BatchActionRequest` — `SelectedIds` (≤ 100).
 
 **Business behavior:**
-1. Đặt `Status = false` cho TỪNG dòng; không còn ⇒ NOT_FOUND; dòng đã Ngừng sử dụng ⇒ coi là xong.
+1. Đặt `Status = false` cho TỪNG dòng; không còn hoặc thuộc khách sạn khác ⇒ NOT_FOUND; dòng đã Ngừng sử dụng ⇒ coi là xong.
 2. Bước CẢNH BÁO nằm ở giao diện (M6): giao diện gọi 5.8 trước; tổng đếm > 0 ⇒ hiện MỘT hộp xác nhận chung (tổng số bản ghi đang tham chiếu + số từng dòng, R-01-04-22, R-01-04-8); Xác nhận ⇒ gọi hàm này cho MỌI dòng đã chọn (kể cả dòng còn tham chiếu); Từ chối ⇒ KHÔNG gọi, không ghi gì. Tổng = 0 ⇒ gọi thẳng, không hộp.
 3. Máy chủ KHÔNG ép cờ xác nhận ở đây `[AI-PROPOSED — cùng lựa chọn với Edit đơn, 5.5 bước 5; NEEDS CONFIRMATION: Q3]`.
 4. Điền `UpdatedDate` / `UpdatedUser`. Trả bảng kết quả từng dòng.
@@ -315,7 +319,7 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 **Input fields:** `ExportRequest<BookingStatusSearchPagedCommand>` của lõi — HAI chế độ trong một endpoint: (a) bộ lọc / tìm kiếm / thứ tự đang áp (nút `Xuất Excel` ở đầu trang); (b) `SelectedIds` (mục `Xuất đã chọn` của menu hàng loạt, R-01-04-20).
 
 **Business behavior:**
-1. Chế độ (a): xuất TOÀN BỘ bản ghi khớp bộ lọc và tìm kiếm đang áp (KHÔNG chỉ trang đang xem), theo thứ tự đang sắp (R-01-04-18). Chế độ (b): xuất đúng các Id đã chọn.
+1. Chế độ (a): xuất TOÀN BỘ bản ghi CỦA KHÁCH SẠN đang mở khớp bộ lọc và tìm kiếm đang áp (KHÔNG chỉ trang đang xem), theo thứ tự đang sắp (R-01-04-18). Chế độ (b): xuất đúng các Id đã chọn; có Id của khách sạn khác ⇒ 403.
 2. Cột: Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa (đúng danh sách của R-01-04-18; KHÔNG có STT, KHÔNG có "Người tạo") `[AI-PROPOSED: không thêm cột ngoài danh sách nguồn]`. Trạng thái xuất chữ "Sử dụng" / "Ngừng sử dụng" `[AI-PROPOSED]`.
 3. Tên tệp tải về do lõi nối `_yyyyMMddHHmmss`. Cấu hình cột ở `model.yaml → root.backend.export`.
 
@@ -337,9 +341,9 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 
 **Business behavior:**
 1. Hộp thoại nhập của lõi: tải mẫu · chọn tệp · MÔ PHỎNG (`dryRun = true`) kiểm TOÀN BỘ tệp, báo lỗi theo số dòng · người dùng xác nhận thì mới ghi (`dryRun = false`) (R-01-04-19, M5).
-2. Mỗi dòng áp ĐÚNG R-01-04-1 đến R-01-04-5: bỏ khoảng trắng đầu / cuối, bắt buộc, độ dài, tập ký tự của Mã, KHÔNG trùng `Code` / `Name` với CSDL (kể cả bản ghi Ngừng sử dụng) VÀ KHÔNG trùng giữa các dòng trong tệp (không phân biệt hoa thường). Lượt mô phỏng phải báo trùng như lượt nhập thật (RD-76 / R85).
+2. Mỗi dòng áp ĐÚNG R-01-04-1 đến R-01-04-5: bỏ khoảng trắng đầu / cuối, bắt buộc, độ dài, tập ký tự của Mã, KHÔNG trùng `Code` / `Name` với bản ghi của khách sạn đang mở trong CSDL (kể cả bản ghi Ngừng sử dụng) VÀ KHÔNG trùng giữa các dòng trong tệp (không phân biệt hoa thường). Lượt mô phỏng phải báo trùng như lượt nhập thật (RD-76 / R85).
 3. `Status` để trống = true (R-01-04-19) `[giá trị chữ khác 1/0 — NEEDS CONFIRMATION: Q4]`.
-4. CHỈ THÊM mới — không cập nhật bản ghi có sẵn; mỗi dòng ghi qua `Create` (cùng guard với hộp Thêm): điền `CreatedDate` / `CreatedUser`, ghi nhật ký như thêm tay (R-01-04-14).
+4. CHỈ THÊM mới vào khách sạn đang mở (tệp không có cột khách sạn — R-01-04-19) — không cập nhật bản ghi có sẵn; mỗi dòng ghi qua `Create` (cùng guard với hộp Thêm): điền `CreatedDate` / `CreatedUser`, ghi nhật ký như thêm tay (R-01-04-14).
 5. Lỗi cấp tệp: tệp rỗng / sai mẫu / vượt trần số dòng (2.000, mặc định của khung) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu", không ghi (IMPORT_FILE_INVALID).
 
 **Outcomes:**
@@ -352,18 +356,18 @@ BookingStatus (root, IAggregateRoot)              — no children (single-entity
 
 | Field | Rules | Source |
 |---|---|---|
-| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất toàn hệ thống không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-04-1, R-01-04-3, R-01-04-6; BR-M01-001/002/005/008/047/048; DDL `CK_BookingStatus_Code`, `UX_BookingStatus_Code` |
-| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ **200** (đếm sau khi bỏ khoảng trắng) · duy nhất như Code | R-01-04-2, R-01-04-4; BR-M01-003/004/005/047; DDL `CK_BookingStatus_Name`, `UX_BookingStatus_Name` |
+| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất TRONG khách sạn (`HotelId`, `Code`) không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-04-1, R-01-04-3, R-01-04-6; BR-M01-001/002/005/008/047/048; A-97; DDL `CK_BookingStatus_Code`, `UX_BookingStatus_HotelId_Code` |
+| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ **200** (đếm sau khi bỏ khoảng trắng) · duy nhất như Code, theo (`HotelId`, `Name`) | R-01-04-2, R-01-04-4; BR-M01-003/004/005/047; A-97; DDL `CK_BookingStatus_Name`, `UX_BookingStatus_HotelId_Name` |
 | Status | bit · mặc định true (Sử dụng) · phân loại bật / tắt, KHÔNG vòng đời | R-01-04-7, BR-M01-009; A-60; DDL `DF_BookingStatus_Status` |
 | CreatedDate / CreatedUser | máy chủ điền khi tạo (kể cả khi nhập Excel); dữ liệu nạp ghi `CreatedUser = 0` | R-01-04-13, R-01-04-19, A-59 |
 | UpdatedDate / UpdatedUser | để trống tới lần sửa đầu; máy chủ điền mỗi lần sửa (kể cả bật / tắt hàng loạt) | R-01-04-13, R-01-04-22 |
-| HotelId | KHÔNG có | R-01-04-15, BR-M01-015, A-10 |
+| HotelId | máy chủ gán khi tạo từ vai trò đang dùng (client KHÔNG gửi — không có trong lệnh), bất biến | R-01-04-15, A-97, A-83 |
 
 Câu báo lỗi: theo bảng "Ngoại lệ & mã lỗi" của F-01-04 (rỗng, vượt độ dài, sai tập ký tự, trùng, không còn, còn tham chiếu, dòng nhập sai, tệp nhập sai) — câu cụ thể ở 5.4 / 5.6 / 5.9 / 5.14. Tên mã (REQUIRED, LENGTH, CODE_CHARSET, DUPLICATE, NOT_FOUND, IN_USE, IMPORT_ROW_INVALID, IMPORT_FILE_INVALID) là tên GỢI Ý `[AI đề xuất]` của F-01-04 — "mã lỗi kỹ thuật chốt ở GĐ 6"; PRD này dùng làm nhãn truy vết, KHÔNG đặt chuỗi mã vào hợp đồng (xem §10).
 
 ## 7. Permission matrix
 
-Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M01-F04-VIEW/-ADD/-EDIT/-DELETE` của SRS chỉ là cột truy vết (xuất / nhập / hàng loạt chưa có mã SRS).
+Quyền không đổi theo A-97; phạm vi dữ liệu = khách sạn của vai trò đang dùng (R-01-04-15). Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M01-F04-VIEW/-ADD/-EDIT/-DELETE` của SRS chỉ là cột truy vết (xuất / nhập / hàng loạt chưa có mã SRS).
 
 | Endpoint | Permission |
 |---|---|
@@ -382,7 +386,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.1 Mã hoặc Tên trùng
 - **Trigger:** thêm / sửa / nhập Excel với Mã (hoặc Tên) đã có — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
-- **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_BookingStatus_Code`, `UX_BookingStatus_Name` bắt race condition.
+- **Detection:** App-layer pre-check trùng Mã, trùng Tên trong khách sạn đang mở (repository có phạm vi; loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_BookingStatus_HotelId_Code`, `UX_BookingStatus_HotelId_Name` bắt race condition.
 - **Handling:** Reject với message "Mã đã tồn tại" / "Tên đã tồn tại" dưới đúng ô; không ghi (R-01-04-5).
 - **Confidence:** ✅ Cert
 - **Why/Alternative considered:** Mã / Tên của bản ghi chỉ ngừng sử dụng KHÔNG được dùng lại; của bản ghi đã xoá thật thì được (R-01-04-4).
@@ -414,7 +418,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.6 Xoá khi còn tham chiếu
 - **Trigger:** bấm Xoá trong hộp sửa, hoặc `Xoá hàng loạt`, còn `Reservation` trỏ tới nguồn.
-- **Detection:** đếm tham chiếu trước khi hiện xác nhận (giao diện, một dòng) và đếm lại ở máy chủ khi xoá (một dòng và từng dòng của lô).
+- **Detection:** đếm tham chiếu của khách sạn đang mở trước khi hiện xác nhận (giao diện, một dòng) và đếm lại ở máy chủ khi xoá (một dòng và từng dòng của lô).
 - **Handling:** Reject với message "Không thể xoá vì đã có N bản ghi khác sử dụng"; giữ bản ghi; người dùng có thể tắt công tắc Trạng thái thay vì xoá (R-01-04-9, R-01-04-11, BR-M01-011/012/025). Xoá hàng loạt: dòng bị chặn giữ nguyên + báo IN_USE ở bảng kết quả, các dòng khác vẫn xoá (R-01-04-21).
 - **Confidence:** ✅ Cert
 
@@ -424,17 +428,17 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** Reject với message "Dữ liệu không tồn tại"; ở thao tác hàng loạt ghi NOT_FOUND vào kết quả dòng đó, các dòng khác vẫn xử lý (R-01-04-20).
 - **Confidence:** ✅ Cert
 
-### 9.8 Dữ liệu khởi tạo TRUC_TIEP / DIEN_THOAI / WEBSITE / OTA
-- **Trigger:** cài đặt lần đầu, hoặc nạp lại / nâng cấp.
-- **Detection:** script cài đặt tra `SeedLedger` (`CatalogTable` = `BookingStatus`, `SeedKey` = Code, không phân biệt hoa thường).
-- **Handling:** dòng đã có trong `SeedLedger` thì bỏ qua (kể cả đã xoá / đã đổi Code / Name) và không ghi đè; dòng chưa có mà Name trùng bản ghi khác Code ⇒ bỏ qua, ghi "trùng tên" vào kết quả nạp, KHÔNG ghi `SeedLedger` (R-01-04-17, BR-M01-034/035/049, A-58, A-60). Bốn dòng là bản ghi thường: sửa, ngừng, xoá được (R-01-04-12).
-- **Confidence:** ⚠️ Verify — mặc định của SRS, OQ-M01-014 còn mở; việc nạp nằm ở script cài đặt (`scripts/sql`), KHÔNG có endpoint trong module này.
+### 9.8 Khách sạn chưa có danh mục (không có dữ liệu khởi tạo)
+- **Trigger:** cài đặt lần đầu, hoặc khách sạn mới được thêm.
+- **Detection:** danh sách của khách sạn trống.
+- **Handling:** script cài đặt KHÔNG nạp dòng nào và KHÔNG ghi `SeedLedger` (R-01-04-12, R-01-04-17; A-97); màn hiện "Chưa có nguồn đặt phòng" + nút "Thêm nguồn đặt phòng". "Khách sạn mới tự tạo danh mục mặc định" (TRUC_TIEP "Trực tiếp", DIEN_THOAI "Điện thoại", WEBSITE "Website", OTA "OTA") — LÀM SAU; KHÔNG có endpoint seed trong module.
+- **Confidence:** ✅ Cert (A-97)
 
 ### 9.9 Nguồn Ngừng sử dụng trong module khác
 - **Trigger:** ô chọn nguồn đặt phòng khi TẠO MỚI đơn ở MOD-06.
 - **Detection:** bản ghi `Status = false`.
-- **Handling:** bị ẩn khỏi ô chọn khi tạo mới; vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-04-7, BR-M01-010). Ô chọn của module khác nạp qua `categoryData` (§11) — bộ nhớ đệm giữ MỌI bản ghi kèm cờ `Status` để bên dùng tự lọc.
-- **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — cách lọc phía module dùng (không phải module này).
+- **Handling:** bị ẩn khỏi ô chọn khi tạo mới; vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-04-7, BR-M01-010). Ô chọn của module khác nạp qua API CÓ PHẠM VI khách sạn (VW-10, §10) — KHÔNG qua `categoryData` (§11, A-97); bản ghi dùng danh mục phải cùng `HotelId`, máy chủ kiểm trước khi lưu (R-01-04-16).
+- **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — module dùng (MOD-06) chưa sinh.
 
 ### 9.10 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
 - **Trigger:** `Reservation` mới trỏ tới nguồn ngay sau lần đếm, trước khi Xoá / Xoá hàng loạt.
@@ -463,7 +467,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ### 9.14 Nhập Excel
 - **Trigger:** `Nhập Excel` → chọn tệp.
 - **Detection:** lượt mô phỏng đọc toàn bộ tệp: tiêu đề cột, từng dòng.
-- **Handling:** mỗi dòng áp R-01-04-1…5; trùng trong CSDL VÀ giữa các dòng trong tệp (không phân biệt hoa thường; dòng sau trùng dòng trước ⇒ lỗi ở dòng sau) ⇒ DUPLICATE; ô Mã / Tên toàn khoảng trắng ⇒ REQUIRED; Mã sai tập ký tự ⇒ CODE_CHARSET; vượt độ dài ⇒ LENGTH; tệp rỗng / sai mẫu / thiếu cột ⇒ IMPORT_FILE_INVALID; chỉ THÊM — dòng có Mã trùng bản ghi sẵn có là LỖI chứ không cập nhật (R-01-04-19). Lượt mô phỏng không ghi gì (cả khi có dòng hợp lệ).
+- **Handling:** mỗi dòng áp R-01-04-1…5; trùng trong CSDL (trong khách sạn đang mở) VÀ giữa các dòng trong tệp (không phân biệt hoa thường; dòng sau trùng dòng trước ⇒ lỗi ở dòng sau) ⇒ DUPLICATE; ô Mã / Tên toàn khoảng trắng ⇒ REQUIRED; Mã sai tập ký tự ⇒ CODE_CHARSET; vượt độ dài ⇒ LENGTH; tệp rỗng / sai mẫu / thiếu cột ⇒ IMPORT_FILE_INVALID; chỉ THÊM — dòng có Mã trùng bản ghi sẵn có là LỖI chứ không cập nhật (R-01-04-19). Lượt mô phỏng không ghi gì (cả khi có dòng hợp lệ).
 - **Confidence:** ✅ Cert (luật dòng) · ⚠️ Verify (tệp còn dòng lỗi khi xác nhận nhập; giá trị chữ của cột Trạng thái — Q4)
 
 ### 9.15 Ngừng sử dụng hàng loạt khi còn tham chiếu
@@ -478,6 +482,12 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** bộ thực thi lô của khung ghi ĐÚNG MỘT dòng nhật ký tổng kết cho cả lô (số dòng, số thành công / lỗi), và cấm ghi nhật ký từng dòng trong bước xử lý dòng — nên nhật ký từng trường theo từng dòng (A-67) KHÔNG làm được trong khung hiện tại; phương án gần nhất = một dòng tổng kết của lô `[DEVIATION D2; NEEDS CONFIRMATION: Q1]`.
 - **Confidence:** ⚠️ Verify
 
+### 9.17 Bản ghi hoặc tham chiếu của khách sạn khác
+- **Trigger:** gọi thẳng API với `Id` của khách sạn khác (GetById / Edit / Delete / CountReferences / CountReferencesBatch / Export dòng đã chọn / hàng loạt); đơn vị của vai trò chưa được gán khách sạn; đổi vai trò khi đang mở màn.
+- **Detection:** repository có phạm vi (H1, `IHotelScoped`) so `HotelId` của bản ghi với khách sạn của vai trò.
+- **Handling:** hàm theo `Id` ⇒ 403, không ghi; thao tác hàng loạt ⇒ dòng đó NOT_FOUND, giữ nguyên; danh sách / đếm / xuất theo bộ lọc chỉ lọc; đơn vị chưa gán khách sạn ⇒ chặn (400), không ghi. Giao diện: đổi ngữ cảnh tài khoản thì xoá dữ liệu đang hiện và tải lại; đổi khách sạn thì xoá cả bộ lọc cũ `[AI-PROPOSED]`.
+- **Confidence:** ✅ Cert (R-01-04-15, A-97, A-83, A-84)
+
 ## 10. Notes
 
 - **Nguồn quy tắc:** `F-01-04-nguon-dat-phong.md` R-01-04-1…22 (dẫn BR-M01-xxx ở cột nguồn từng dòng §6 / §9).
@@ -489,23 +499,24 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **`listStandard`:** KHÔNG khai `exclude` (CÓ xuất + nhập — R83 mặc định CÓ; dev chốt 2026-11-21 đảo UI-01-04-2) ⇒ không cần `reason`; `pageSize: { default: 50, max: 100 }` (R83 LS8; R-01-04-16).
 - **Thao tác hàng loạt (R-01-04-20…22):** `BatchDelete` theo `ICrudServiceSplit` của lõi (quyền Delete, bắt `ConfirmIrreversible`, kiểm tham chiếu từng dòng bằng `Validate` một truy vấn gom); `BatchActivate` / `BatchDeactivate` (quyền Edit, như bản đơn — chuẩn khung cho bật / tắt hàng loạt) khai ở `model.yaml → root.batchActions.actions` kiểu tuỳ chỉnh (tầng 3) với đột biến `Status` kiểu bool — bộ đặt sẵn `Activate / Deactivate` của khung đòi cờ trạng thái enum 2 giá trị và loại trừ tên `…BookingStatus` (GAP G2). Không có bước xác nhận trong bộ đặt sẵn (lõi `StatusListBase` chỉ có hộp ghi chú) ⇒ M6 là hộp `confirm` bespoke (extraScreens, STUB, `trigger: bulk`) gọi `CountReferencesBatch` rồi `BatchDeactivate` (GAP G3).
 - **Nhập Excel:** khung lõi `CatalogImportBase<CreateBookingStatusCommand>` — `Application/Import/BookingStatusImportService.cs` (mỗi lớp một tệp), đăng ký keyed `"BookingStatus"` (= tên controller); `GetImportSpec()` ba cột Mã · Tên · Trạng thái (`Trạng thái` mặc định `1`); `BuildImportSpec(dryRun)` gọi `WithDuplicateCheck` cho Code và Name (R85 / RD-76 — không dùng `RD-76-OPTOUT`).
-- **Công bố cho module khác (VW-10):** danh sách chọn sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-04-16). Khung chỉ cho `categoryData` (§11) làm "đường công bố" cho FE; giao diện DI `VW-10` giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng hay chỉ categoryData]` (cùng điểm mở với GuestClass / MeasureUnit).
-- **Hàm đếm tham chiếu DC-12:** hiện biết đúng một tham chiếu `Reservation.BookingStatusId` (R-01-04-11); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
+- **Công bố cho module khác (VW-10):** lời gọi mang khách sạn, chỉ trả bản ghi của khách sạn đó, sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-04-16). Theo A-97 KHÔNG còn `categoryData`; đường công bố là API có phạm vi của module DÙNG (khuôn `Customer/SearchGuestClasses`) — CHƯA làm ở lượt này vì module Đặt phòng (MOD-06) chưa sinh, chưa nơi nào dùng ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng khi MOD-06 / MOD-15 sinh]`.
+- **Phạm vi khách sạn (H1, A-84, A-97):** `BookingStatus` cài `IHotelScoped`, repository kế thừa `HotelScopedRepository<,>`; không `[CategorySql]` / `ICategoryCacheService`; không `UpdateWhereAsync` / `ExecuteUpdate`. Đếm `Reservation` (chưa `IHotelScoped` — mô hình chỉ đọc của MOD-06, hình thức thanh toán còn đếm toàn hệ thống trên cùng bảng) bằng điều kiện `HotelId` tường minh lấy từ bản ghi đã nạp qua repository có phạm vi `[AI-PROPOSED]`.
+- **Chuyển dữ liệu:** CSDL đang có bảng dùng chung cũ cần script chung của đợt A-97 (thêm `HotelId`, chép dòng cho mọi khách sạn đang có, trỏ lại `Reservation.BookingStatusId` theo `Code`, đổi chỉ mục) — ngoài lượt này.
+- **Hàm đếm tham chiếu DC-12:** hiện biết đúng một tham chiếu `Reservation.BookingStatusId`, đếm trong khách sạn đang mở (R-01-04-11); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá, nhập đều ghi cùng giao dịch (R-01-04-14); thao tác hàng loạt: xem 9.16.
-- **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng; dữ liệu nạp ghi `CreatedDate = giờ UTC + 7` theo tệp bảng.
-- **Quyền SSO & script SQL:** seed quyền (`BookingStatus/Index · Detail · Edit · Delete · Export`) và script nạp bốn nguồn khởi tạo là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`03-BookingStatus.md`).
+- **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng.
+- **Quyền SSO & script SQL:** seed quyền (`BookingStatus/Index · Detail · Edit · Delete · Export`) là việc chạy tay của dev (không có script nạp dữ liệu khởi tạo — A-97) (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`03-BookingStatus.md`).
 - **Mẫu Excel xuất:** `Export/BookingStatus/export.json` do bộ sinh tạo; `export.xlsx` (mẫu có tiêu đề + độ rộng) là tệp dev cung cấp — thiếu thì lõi sinh trang tính trần (R47.G WARN, không chặn).
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 
 ## 11. CategoryData
 
 - **Enums:** _(không có)_ — `Status` là bit thật, không enum.
-- **sqlCache:** `BookingStatuses` ← entity `BookingStatus`, DTO `MinBookingStatusDTO` (Id, Code, Name, Status `[AI-PROPOSED]` — để module khác lọc ô chọn), ước tính ≈ 20 dòng (< 5000 ⇒ được cache; `vocabulary.volume: small`). Sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-04-16) — khung chưa có `transform` cho `sqlCache` (conventions `sqlCacheDecisionRules`) ⇒ ghi chú cho `/developer`, không khai khoá lạ (GAP G4).
-- Mọi thao tác thêm / sửa / xoá / nhập / hàng loạt làm mới bộ nhớ đệm danh mục (cơ chế lõi, R51; lô: `ECacheAction.Reload`).
+- **sqlCache:** _(rỗng)_ — entity THEO KHÁCH SẠN KHÔNG được `[CategorySql]` / `ICategoryCacheService` (cache lõi theo tên kiểu, dùng chung mọi khách sạn — A-84 mục 4, A-97). Gói `categoryData.BookingStatuses` bị bỏ; module khác nạp ô chọn qua API có phạm vi (§10, VW-10).
 
 ## 12. Screen inventory
 
-**5 màn** (đã `[dev duyệt 2026-11-21]`; chi tiết ở mục Giao diện của F-01-04): 2 màn top-level + 3 hộp xác nhận bespoke (extraScreens, STUB) + hộp Nhập Excel là hộp của LÕI (không khai thành màn). Feature dựng ở `features/main/booking-status` (route BE `api/main/BookingStatus`).
+**5 màn** (đã `[dev duyệt 2026-11-21]`; theo A-97 bố cục không đổi, không có ô chọn khách sạn, đổi vai trò thì tải lại — 9.17; chi tiết ở mục Giao diện của F-01-04): 2 màn top-level + 3 hộp xác nhận bespoke (extraScreens, STUB) + hộp Nhập Excel là hộp của LÕI (không khai thành màn). Feature dựng ở `features/main/booking-status` (route BE `api/main/BookingStatus`).
 
 | Màn hình | Loại | Chức năng | API dùng | Quan hệ |
 |---|---|---|---|---|
@@ -533,7 +544,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - [ ] **CountReferences / CountReferencesBatch** (5.7, 5.8): quyền `Index`? Máy chủ có ép xác nhận khi ngừng sử dụng (9.5, 9.15) — mặc định KHÔNG?
 - [ ] **Nhập Excel** (5.14): giá trị chữ cột Trạng thái; tệp còn dòng lỗi khi xác nhận nhập có bị chặn cả tệp không?
 - [ ] **Cột Trạng thái** hiện icon (như #1, #2 — đang dùng) hay pill chữ «Sử dụng / Ngừng sử dụng» (đúng chữ F-01-04 M1)?
-- [ ] Edge cases ⚠️ Verify: 9.5, 9.8, 9.9, 9.10, 9.11, 9.14, 9.15, 9.16
-- [ ] CategoryData: `MinBookingStatusDTO` có Status; thứ tự Name tăng dần do bên dùng sắp?
+- [ ] Edge cases ⚠️ Verify: 9.5, 9.9, 9.10, 9.11, 9.14, 9.15, 9.16
+- [x] A-97 (2026-11-26): danh mục theo khách sạn — không `categoryData`, không dữ liệu khởi tạo; đường công bố VW-10 chờ MOD-06
 
 Đã `status: reviewed` (dev chốt 2026-11-21) → chạy `/analyst Module:BookingStatus`.

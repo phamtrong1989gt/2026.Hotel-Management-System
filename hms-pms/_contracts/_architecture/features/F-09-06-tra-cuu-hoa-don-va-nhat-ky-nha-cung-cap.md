@@ -168,8 +168,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `EInvoiceProviderRef` | SELECT | `EInvoiceId`, `RefKey`, `RefValue` (chi tiết chỉ đọc; mã định danh cho xem file) |
 | `EInvoiceProviderLog` | SELECT | `Id`, `HotelId`, `EInvoiceId`, `Action`, `RequestId`, `AttemptNo`, `RequestPayload`, `ResponsePayload`, `IsSuccess`, `CreatedDate`, `CreatedUser` (danh sách, xem payload) |
 | `EInvoiceProviderLog` | INSERT | Một dòng cho mỗi lần xem file có gọi nhà cung cấp: `HotelId`, `EInvoiceId`, `Action` = 8, `IsSuccess`, `ResponsePayload` (chỉ tóm tắt), `CreatedDate`, `CreatedUser`; `RequestPayload` trống; giao dịch riêng; không UPDATE, không DELETE |
-| `EInvoiceProviderConfig` | SELECT | `Id`, `HotelId`, `ProviderCode`, `ApiEndpoint`, `ApiUsername`, `ApiSecret`, `EnvironmentLabel` — lấy cấu hình hoá đơn đã chụp (`ProviderConfigId`) cho bộ chuyển đổi khi xem file |
-| `EInvoiceProviderConfigValue` | SELECT | `ProviderConfigId`, `KeyName`, `Value` — khoá riêng cho bộ chuyển đổi khi xem file (chỉ trong bộ nhớ máy chủ, không trả ra giao diện) |
+| `EInvoiceProviderConfig` | SELECT | `Id`, `HotelId`, `ProviderCode`, `ApiEndpoint`, `ApiUsername`, `ApiSecretEnc` (mã hoá, A-100), `EnvironmentLabel` — lấy cấu hình hoá đơn đã chụp (`ProviderConfigId`) cho bộ chuyển đổi khi xem file |
+| `EInvoiceProviderConfigValue` | SELECT | `ProviderConfigId`, `KeyName`, `ValueEnc` (mã hoá, A-100) — khoá riêng cho bộ chuyển đổi khi xem file (chỉ trong bộ nhớ máy chủ, không trả ra giao diện) |
 | `EInvoiceSetting` | SELECT | `HotelId`, `RetentionYears` — tính hoá đơn quá thời hạn lưu |
 | `Transaction` | SELECT | `Id`, `HotelId`, `ReservationId`, `FolioReservationRoomId`, `Nature`, `Page`, `Total` (quy mã giao dịch ra bill; tổng nguồn của NA-30; đọc qua VW-05) |
 | `Reservation` | SELECT | `Id`, `HotelId`, `BookingReference` (lọc và hiện mã đặt phòng) |

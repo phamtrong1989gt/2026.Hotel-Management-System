@@ -47,6 +47,6 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các hình thức thanh toán đang có (Tiền mặt, Chuyển khoản, Thẻ…). Danh mục này dùng chung cho các đơn đặt phòng; chỉ là nhãn tham khảo, không làm đổi giao dịch.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một hình thức đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xóa được hình thức chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển hình thức sang Ngừng sử dụng."
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các hình thức thanh toán của khách sạn đang mở (ví dụ Tiền mặt, Chuyển khoản, Thẻ). Mỗi khách sạn có danh mục riêng, dùng cho đơn đặt phòng của khách sạn đó; chỉ là nhãn tham khảo, không làm đổi giao dịch.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một hình thức đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xóa được hình thức chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển hình thức sang Ngừng sử dụng."
   }
 }

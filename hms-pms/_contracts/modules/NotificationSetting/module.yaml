@@ -1,0 +1,58 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationSetting module                    (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## NotificationHotelSetting (root, IAggregateRoot, IHotelScoped) — MỘT hàng mỗi khách sạn; model + EF + repository TẠO MỚI ở #44 (sở hữu)
+## (đọc) NotificationRule @Main   — chi-doc, IHotelScoped: model + repository ĐÃ CÓ (#42 tạo) — tìm LeadOffset nhỏ nhất của quy tắc loại phút đang bật
+## (đọc) NotificationLog @Main    — chi-doc, IHotelScoped: model ĐÃ CÓ — đếm dòng sẽ bị che khi hạ hạn lưu địa chỉ
+## (đọc) Hotel @Main              — chi-doc: kiểm khách sạn còn + hiện tên
+##
+## Atomic API scopes:
+##   Edit → kiểm khách sạn + miền giá trị + kiểm chéo + cảnh báo (chưa xác nhận ⇒ không ghi) → INSERT / UPDATE NotificationHotelSetting + nhật ký (một dòng mỗi trường đổi) — một giao dịch
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — NotificationSetting (Tham số gửi thông báo của khách sạn)
+## Nguồn: PRD.md v1 · F-14-03 (R-14-03-1…36 — KHÔNG chép lại, trích mã) · prep-prompt.md (DEV CHỐT 1–5, A-101) · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #44, pha spec + be + fe)
+
+module:
+  name: NotificationSetting               # = thư mục spec = controller = screens.yaml module; quyền NotificationSetting/Index|Edit
+  rootEntity: NotificationHotelSetting
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: NotificationHotelSetting
+  description: "Tham số gửi thông báo của MỘT khách sạn (F-14-03): xem và lưu chín tham số (gộp, thử lại, chờ gộp lô, chu kỳ quét, hạn lưu địa chỉ nhận, công tắc đơn kênh bán); chưa có hàng thì dùng mặc định. Kiểm chéo chặn và hai cảnh báo phải xác nhận. KHÔNG danh sách / xoá / hàng loạt / Excel / nhà cung cấp."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures: []
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: NotificationRule, modulePrefix: App, moduleName: Main, repo: INotificationRuleRepository }   # chi-doc (R-14-03-25); model + repo của #42, KHÔNG sửa
+  - { entity: NotificationLog,  modulePrefix: App, moduleName: Main, repo: INotificationLogRepository }    # chi-doc (R-14-03-26)
+  - { entity: Hotel,            modulePrefix: App, moduleName: Main, repo: IHotelRepository }              # chi-doc
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+validation:
+  uniqueFields: []                        # duy nhất HotelId do hệ thống đóng dấu — chốt cuối = UX_NotificationHotelSetting_HotelId
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    MỘT hàng mỗi khách sạn (R-14-03-21). Không Create / Delete riêng: Edit tạo hàng ở lần Lưu đầu. Giá trị mặc định ở MỘT nơi (NotificationSettingDefaults), khớp DEFAULT của cột.
+  providerTimeout: |
+    R-14-03-35 / DEV CHỐT 2: ProviderTimeoutSeconds có ở entity + EF, KHÔNG ở DTO / lệnh. EF: giá trị mặc định của cột (30) để lệnh INSERT bỏ cột này, và SetAfterSaveBehavior(Ignore) để UPDATE không bao giờ ghi.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): NotificationHotelSetting cài IHotelScoped; repository kế thừa HotelScopedRepository. HotelId = khách sạn của vai trò, KHÔNG do client gửi. KHÔNG UpdateWhereAsync / ExecuteUpdate; KHÔNG [CategorySql] / cache danh mục; dịch vụ KHÔNG tiêm IPmsDbContext.
+  confirm: |
+    R-14-03-25 / 26: máy chủ tính cảnh báo ở MỖI lần Lưu; còn cảnh báo chưa có cờ ⇒ trả ResultCode CONFIRM_REQUIRED + toàn bộ cảnh báo đang áp, KHÔNG ghi. Cờ hạ hạn lưu được kiểm LẠI trong giao dịch (hàng đọc theo dõi).
+  concurrency: |
+    F-14-03 không đòi RequestId / khoá lạc quan ⇒ KHÔNG tự thêm. Hàng đọc TRONG giao dịch ghi; lưu đầu đồng thời (chỉ mục duy nhất) hoặc deadlock (ConcurrentWriteConflict) ⇒ câu «Tham số vừa được người khác lưu…» [AI-PROPOSED]. Chỉ cột khác giá trị đang lưu mới được UPDATE.
+  log: |
+    R-14-03-32: ghi GỘP một lần bằng ILogService.AddLogsAsync — mỗi trường đổi một LogLine (Id hàng, «nhãn: cũ → mới», tên đối tượng để trống), trong giao dịch; Lưu đầu so với mặc định; không khác mặc định ⇒ MỘT dòng «Tạo tham số gửi thông báo (giữ mặc định)».

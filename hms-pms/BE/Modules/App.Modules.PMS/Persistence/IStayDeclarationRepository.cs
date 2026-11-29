@@ -19,4 +19,13 @@ public interface IStayDeclarationRepository : IEntityBaseRepository<StayDeclarat
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số dòng theo từng Id phòng có tham chiếu.</returns>
     Task<Dictionary<int, int>> CountByRoomAsync(IReadOnlyCollection<int> roomIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm KHÁCH (mã khách khác nhau) theo quốc tịch trên hồ sơ còn hiệu lực (<c>IsObsolete</c> false, <c>IsPersonalDataCleared</c> false, <c>CustomerId</c> khác trống), CHỈ trong khách sạn của request (R-07-05-16).
+    /// Mỗi khách được tính MỘT lần theo hồ sơ còn hiệu lực MỚI NHẤT (Id lớn nhất) của khách. Tham số: <paramref name="ct"/> — token huỷ.
+    /// Trả về: mỗi quốc tịch (kể cả trống) một dòng; không có hồ sơ ⇒ rỗng. Tác dụng phụ: một lần đọc CSDL, không ghi; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c> (fail-closed).
+    /// </summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số khách theo quốc tịch.</returns>
+    Task<List<StayGuestNationalityCount>> CountCurrentGuestsByNationalityAsync(CancellationToken ct = default);
 }

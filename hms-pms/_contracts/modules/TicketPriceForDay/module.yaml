@@ -1,0 +1,40 @@
+## ENTITY TREE — TicketPriceForDay module (v3.0.0 pattern)
+## TicketPriceForDay (root, IAggregateRoot, IHotelScoped) — model + EF + repository ĐÃ CÓ (module #10, #18), dùng nguyên; lượt này CHỈ THÊM concurrency token ở cấu hình EF
+## (đọc) RoomType @Main — lookup, external: Id / Code / Name / Order / Status
+## (đọc) PartnerGroup @Main — lookup, external: Id / Name / Status
+## Atomic API scopes: Grid / Options (đọc) · Apply · DeletePrices · CopyPreview (đọc) · CopyApply — mỗi lệnh ghi MỘT giao dịch (giá + adm.Log + EV-22)
+## Dịch vụ nội bộ (không controller): IDayPriceLookup (VW-08 phần giá ngày)
+## Nguồn: PRD.md · F-04-01-gia-theo-ngay (R-04-01-1…51) · _session/decisions.md (DEV CHỐT 1–5; dev chốt 2026-11-28) · A-98
+
+module:
+  name: TicketPriceForDay
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: TicketPriceForDay
+  description: "Giá theo ngày (MOD-04 · F-04-01): lưới loại phòng × ngày của MỘT khách sạn cho một nhóm nguồn khách (Tìm kiếm → Lưu tạm trên màn → Áp dụng), Xoá giá, Sao chép giá có xem trước, dịch vụ tra giá ngày nội bộ (VW-08)."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: RoomType, modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: PartnerGroup, modulePrefix: App, moduleName: Main, repo: IPartnerGroupRepository }
+
+categoryData:
+  enums: []
+  sqlCache: []
+
+notes:
+  root: |
+    TicketPriceForDay là root duy nhất. Không có Create / Edit / Delete theo Id: ghi giá theo LÔ Ô trong ngữ cảnh một lần Tìm kiếm (R-04-01-19, 24, 27, 37). Không có màn danh sách / màn xem riêng (D11).
+  hotelScope: |
+    Entity theo khách sạn (H1): đọc / ghi qua ITicketPriceForDayRepository có phạm vi; HotelId KHÔNG nhận từ client (A-83). RoomTypeId / PartnerGroupId kiểm cùng khách sạn bằng RequireSameHotelAsync (R-04-01-2). KHÔNG [CategorySql] / cache danh mục, KHÔNG UpdateWhereAsync / ExecuteUpdate.
+  concurrency: |
+    "Cập nhật có điều kiện theo giá lúc Tìm kiếm" (R-04-01-25) = so giá trong giao dịch + cột Price làm concurrency token (UPDATE / DELETE kèm WHERE Price = giá đã nạp) + chỉ mục duy nhất cho ô tạo mới. Sao chép giá chống lệch bằng PreviewDigest (R-04-01-37). Không CommandRequest / BatchOperation (F-04-01 «Tác động bảng»).
+  events: |
+    EV-22 = RatePriceChangedEvent (HotelId, PriceSet "Day", RoomTypeIds, PartnerGroupId, FromDate, ToDate), phát qua IEventPublisher TRONG giao dịch ghi (R-04-01-45; DEV CHỐT 4, A-55 chờ outbox). Chưa có bên nhận. Tệp sự kiện DÙNG CHUNG với #22 / #23.
+  publishedViews: |
+    VW-08 phần giá ngày = IDayPriceLookup (một ngày, khoảng ngày ≤ 720) — dịch vụ NỘI BỘ đăng ký DI, không controller (DEV CHỐT 3, R-04-01-40…44).
+  log: |
+    adm.Log một dòng cho mỗi trường đổi (Price, IsNET) của mỗi ô, ObjectId = Id ô, DepartmentId = đơn vị của vai trò, cùng giao dịch (R-04-01-46, A-67). Nhật ký thao tác do lõi ghi (R-04-01-47).

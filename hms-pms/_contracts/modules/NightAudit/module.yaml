@@ -1,0 +1,35 @@
+## ENTITY TREE — NightAudit module (v3.0.0 pattern) — ĐỢT 1: CHỈ F-11-01
+## TimeSystem (root, IAggregateRoot, IHotelScoped) — model + EF + repository ĐÃ CÓ (module #15), dùng nguyên; lượt này chỉ THÊM đường ghi hẹp H1b
+## (đọc) Hotel @Main — lookup, external: Code / Name của khách sạn đang chọn; xác nhận khách sạn vừa ghi trong giao dịch K77
+## Atomic API scopes: (không endpoint ghi) · Bên nhận EV-18 → INSERT đúng một dòng TimeSystem TRONG giao dịch của K77 · CurrentDate → chỉ đọc
+## Nguồn: PRD.md · F-11-01-ngay-he-thong (R-11-01-1…25) · _session/decisions.md (4 DEV CHỐT 2026-11-26)
+
+module:
+  name: NightAudit
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: TimeSystem
+  description: "Ngày hệ thống của khách sạn (F-11-01): tạo đúng một dòng TimeSystem khi nhận EV-18 của K77 (đồng bộ, cùng giao dịch), công bố VW-01 (HotelId, Date), hộp xem chỉ đọc. Đóng ngày / Mở lại / Nhật ký / Sửa ngày / Rà soát (F-11-02…06) HOÃN."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: Hotel, modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+
+categoryData:
+  enums: []
+  sqlCache: []
+
+notes:
+  root: |
+    TimeSystem là root duy nhất của đợt này. KHÔNG Create / Edit / Delete cho người dùng (R-11-01-13); Date không đổi trong đợt này.
+  hotelScope: |
+    Entity theo khách sạn (H1): đọc qua ITimeSystemRepository có phạm vi. Bên nhận EV-18 ghi cho khách sạn VỪA TẠO bằng đường ghi hẹp H1b (ICrossHotelWriteRepository<TimeSystem>.AddForNewHotelAsync) — chỉ INSERT, chỉ trong giao dịch đã INSERT khách sạn. KHÔNG [CategorySql], KHÔNG UpdateWhereAsync.
+  events: |
+    Nhận HotelCreatedEvent (EV-18) qua IEventHandler<HotelCreatedEvent> — ĐỒNG BỘ, cùng giao dịch, không EventId / hộp nhận (R-11-01-11, A-55). Từ chối bằng EventRejectedException ⇒ K77 rollback toàn bộ (R-11-01-4).
+  publishedViews: |
+    VW-01 = ITimeSystemView.GetAsync → TimeSystemViewDTO { HotelId, Date } (R-11-01-18).
+  log: |
+    K22 không có hành động nhật ký (R-11-01-22); xem ngày hệ thống không nhật ký (R-11-01-24).

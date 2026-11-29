@@ -8,7 +8,8 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Hợp đồng dịch vụ của hình thức thanh toán (<see cref="Payment"/>; module <c>PaymentMethod</c>) — đúng các hàm mà <c>api.yaml</c> khai: SearchPaged · GetById · Create · Edit · Delete · BatchDelete (thành viên của <see cref="ICrudServiceSplit{TDto, TCreateCmd, TEditCmd, TSearch}"/>)
-/// + Count · CountReferences · CountReferencesBatch · BatchActivate · BatchDeactivate (khai thêm ở đây). Export dùng chính <c>SearchPagedAsync</c> (dịch vụ là <c>ISearchPagedService</c>); Import đi qua <c>PaymentImportService</c> → <c>Create</c>.
+/// + Count · CountReferences · CountReferencesBatch · BatchActivate · BatchDeactivate (khai thêm ở đây). Mọi hàm chỉ làm việc trên bản ghi của khách sạn của vai trò; hàm theo Id gặp bản ghi khách sạn khác ⇒ 403, trong lô ⇒ NOT_FOUND (R-01-07-16, A-97).
+/// Export dùng chính <c>SearchPagedAsync</c> (dịch vụ là <c>ISearchPagedService</c>); Import đi qua <c>PaymentImportService</c> → <c>Create</c>.
 /// </summary>
 public interface IPaymentService :
     IService<Payment>,

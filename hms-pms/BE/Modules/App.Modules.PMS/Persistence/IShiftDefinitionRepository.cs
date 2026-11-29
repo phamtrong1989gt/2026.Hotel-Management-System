@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence.HotelScope;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
 
@@ -9,7 +10,7 @@ namespace App.Modules.PMS.Persistence;
 /// Repository của <see cref="ShiftDefinition"/> (ca B — Operational, gắn route; entity THEO KHÁCH SẠN — kế thừa <c>HotelScopedRepository</c>: mọi hàm đọc / ghi chuẩn của <see cref="IEntityBaseRepository{T}"/> chỉ thấy khách sạn của request, Id khách sạn khác ⇒ 403).
 /// Thêm hai truy vấn: gom đếm theo trạng thái cho hàng chip (Rule 16) và <c>Order</c> lớn nhất để điền sẵn Thứ tự (R-10-09-9). Lọc Tên / Trạng thái do dịch vụ dựng bằng <c>SearchBuilder</c>.
 /// </summary>
-public interface IShiftDefinitionRepository : IEntityBaseRepository<ShiftDefinition>, IRoutedRepository<IShiftDefinitionRepository>
+public interface IShiftDefinitionRepository : IEntityBaseRepository<ShiftDefinition>, IRoutedRepository<IShiftDefinitionRepository>, ICrossHotelWriteRepository<ShiftDefinition>
 {
     /// <summary>
     /// Hàm làm gì: đếm số ca CỦA KHÁCH SẠN đang làm việc theo cờ <see cref="ShiftDefinition.IsActive"/> bằng MỘT câu GROUP BY ở CSDL (nền của hàng chip trạng thái).

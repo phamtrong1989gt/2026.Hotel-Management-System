@@ -1,0 +1,29 @@
+<!-- detail/stock-transfer-detail.component.html — M3 «Hộp xem phiếu» (dialog-lg chỉ đọc ⇒ footer chỉ «Đóng»; ux/kinds/detail-dialog). Hai nhóm ct-info table + bảng chỉ xem g-simple-table (fe-patterns §B16). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="swap_horiz" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+      @case ('error') { <g-error-state title="stock-transfer.detail.loadError" description="stock-transfer.detail.loadErrorHint" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'stock-transfer.detail.missing'" /> }
+      @default {
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'stock-transfer.detail.slip' | translate }}</span></h3>
+          <ct-info [options]="slipInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="140px" />
+          <ct-info [options]="noteInfo" layout="table" [bordered]="true" labelWidth="140px" />
+        </section>
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">warehouse</mat-icon><span>{{ 'stock-transfer.detail.warehouses' | translate }}</span></h3>
+          <ct-info [options]="warehouseInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="140px" />
+        </section>
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'stock-transfer.detail.movements' | translate }}</span></h3>
+          <g-simple-table [columns]="columns" [rows]="rows" caption="stock-transfer.detail.movements" />
+        </section>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'stock-transfer.close' | translate }}</g-button>
+</mat-dialog-actions>

@@ -18,12 +18,14 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (GEN) · `fp` = `f7ed2f9c57ba2748`
+- Lần kiểm cuối: 2026-11-28 (FIX) · `fp` = `61525b0239a80d83`
 - Đã sinh: spec 4 tệp + PRD · BE: Domain 6 mới (+ sửa `Service.cs`) · Persistence 15 mới (+ sửa 3) · Application 34 · Controllers 2 · `Export/Service/export.json` · script SSO 1 · test 13 tệp (11 lớp) / 85 ca (thư mục Service) (đo bằng lệnh, xem `gen-module.state.md`)
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 9 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 8 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
+
+- 2026-11-26 /vibe MeasureUnit (A-97) đã sửa phần ĐƠN VỊ TÍNH của module này (endpoint `SearchUnits`, kiểm cùng khách sạn, FE ô chọn / ô lọc) — review cùng lượt MeasureUnit rồi ghi dòng `history`.
 
 - Pha FE của `/gen-module 15` (màn Dịch vụ `service` + màn Gán `hotel-service-binding`), rồi review độc lập.
 

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using App.Modules.PMS.Domain.HotelScope;
 using PTCore.Domain.SeedWork;
 
 namespace App.Modules.PMS.Domain;
@@ -9,7 +10,7 @@ namespace App.Modules.PMS.Domain;
 /// <para>Cột theo <c>_architecture/sql-table/Reservation.sql</c> (chép đủ cột để MOD-06 dùng nguyên model); kiểu <c>tinyint</c> có enum thì dùng enum <see cref="EReservationRoomStatus"/> / <see cref="ERentalType"/> (enums.md — tên giá trị theo SRS, ◐).
 /// Bảng KHÔNG có khoá ngoại vật lý (A-60).</para>
 /// </summary>
-public class Reservation : IAggregateRoot
+public class Reservation : IAggregateRoot, IHotelScoped
 {
     /// <summary>Khoá chính (IDENTITY).</summary>
     public int Id { get; set; }

@@ -11,6 +11,10 @@ namespace App.Modules.PMS.Persistence;
 /// </summary>
 public class HotelServiceBindingRepository : HotelScopedRepository<HotelServiceBinding, IHotelServiceBindingRepository>, IHotelServiceBindingRepository
 {
+    /// <inheritdoc />
+    /// <remarks>[Rule] Bên nhận EV-18 <c>HotelDefaultsHotelCreatedHandler</c> nạp bộ danh mục chuẩn cho khách sạn MỚI trong giao dịch K77 — mặc định đóng ở lớp nền, mở riêng ở đây (H1b, A-107; gate HotelScopeArchitectureTests ràng theo cặp người gọi → đích).</remarks>
+    protected override bool AllowNewHotelWrites => true;
+
     /// <summary>
     /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
     /// Trả về: không. Tác dụng phụ: không (chưa mở kết nối).

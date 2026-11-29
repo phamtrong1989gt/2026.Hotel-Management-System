@@ -6,7 +6,7 @@ controller: TicketPriceForDay
 route: api/main/TicketPriceForDay
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh
 phu_thuoc: [18, 10]
 features: [F-04-01]
 tables:

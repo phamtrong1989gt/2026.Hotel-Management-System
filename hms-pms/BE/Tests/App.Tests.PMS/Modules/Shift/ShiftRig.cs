@@ -1,0 +1,147 @@
+using System.Globalization;
+using App.Api.PMS.Persistence;
+using App.Modules.PMS.Application;
+using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.HotelScope;
+using App.Modules.PMS.Persistence;
+using App.Tests.PMS.HotelScope;
+using App.Tests.PMS.Modules.Hotel;
+using App.Tests.PMS.Modules.Room;
+using App.Tests.PMS.Modules.StockTransfer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using PTCore.Application;
+using PTCore.Application.Mapping;
+using PTCore.Modules.AuditLog.Application;
+using PTCore.Modules.AuditLog.Persistence;
+using PTCore.Modules.Identity.Application;
+using PTCore.Modules.Platform.Application;
+using PTCore.Persistence.Base;
+using HotelEntity = App.Modules.PMS.Domain.Hotel;
+
+namespace App.Tests.PMS.Modules.Shift;
+
+/// <summary>
+/// Giàn thử module Ca làm việc (MOD-10, #26): CSDL SQLite trong bộ nhớ của <see cref="RoomServiceRig"/> + hai khách sạn + dịch vụ dựng bằng repository THẬT có phạm vi H1; khoá TX-14 và bộ phát EV-14 là bản giả ghi lại thứ tự.
+/// Ba người dùng: <see cref="Owner"/> (thu ngân), <see cref="Manager"/> (người thứ hai), <see cref="OtherOwner"/> (chủ ca thứ hai, dùng cho két chung).
+/// </summary>
+public sealed class ShiftRig : IDisposable
+{
+    public const int Dept1 = RoomServiceRig.Dept1;
+
+    public const int Dept2 = RoomServiceRig.Dept2;
+
+    public const int Owner = 501;
+
+    public const int Manager = 502;
+
+    public const int OtherOwner = 503;
+
+    private const string Stamp = "2026-01-01 00:00:00";
+
+    private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
+    private readonly List<IDisposable> _owned = [];
+
+    public ShiftRig()
+    {
+        Base = new RoomServiceRig();
+        SeedHotel(1, Dept1);
+        SeedHotel(2, Dept2);
+    }
+
+    public RoomServiceRig Base { get; }
+
+    /// <summary>Dựng một «yêu cầu» của người dùng <paramref name="userId"/> ở khách sạn của đơn vị <paramref name="departmentId"/>.</summary>
+    public ShiftRequest Request(int userId = Owner, int departmentId = Dept1)
+    {
+        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
+        _owned.Add(db);
+        var hotel = new HotelContext(new FakeCurrentUserService(departmentId), Base.Users, Base.Resolver, NullLogger<HotelContext>.Instance);
+        hotel.PrefetchAsync().GetAwaiter().GetResult();
+        db.Ambient = hotel;
+
+        var user = new FakeCurrentUserService(departmentId) { UserId = userId };
+        var logService = new LogService(new LogRepository(db, _cache), user);
+        var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
+        var transaction = new RecordingTransactionExecutor(new TransactionExecutor(db));
+        var response = new ResponseService(mapper, new NoOpUserMappingService());
+        var serviceLog = new ListLogger<ShiftService>();
+        var journal = new List<string>();
+        bool InTransaction() => db.Database.CurrentTransaction is not null;
+        var locks = new FakeShiftRowLock(journal, InTransaction);
+        var events = new RecordingShiftPublisher(InTransaction);
+
+        var service = new ShiftService(
+            serviceLog, new ShiftRepository(db, _cache, hotel), locks, new ShiftOpeningEditRepository(db, _cache, hotel), new ShiftCloseRequestRepository(db, _cache, hotel),
+            new ShiftSettingRepository(db, _cache, hotel), new ShiftCashMovementRepository(db, _cache, hotel), new ShiftDayCutRepository(db, _cache, hotel),
+            new ShiftDefinitionRepository(db, _cache, hotel), new CommandRequestRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel,
+            new TransactionCashReader(new TransactionRepository(db, _cache, hotel)), events, logService, response, user, transaction, new NoOpUserMappingService());
+        return new ShiftRequest(db, hotel, service, locks, events, transaction, journal, serviceLog);
+    }
+
+    public OpenShiftCommand OpenCommand(decimal? opening = 1_000_000m, string requestId = "open-1", string? reason = null, int? definitionId = null) => new()
+    {
+        OpeningCash = opening, OpeningReason = reason, ShiftDefinitionId = definitionId, RequestId = requestId,
+    };
+
+    /// <summary>Mở ca cho <paramref name="userId"/> bằng dịch vụ và trả mã ca.</summary>
+    public async Task<int> OpenAsync(int userId = Owner, decimal opening = 1_000_000m, int departmentId = Dept1)
+    {
+        var result = await Request(userId, departmentId).Service.Open(OpenCommand(opening, "seed-open-" + userId + "-" + departmentId));
+        return result.Data.ShiftId;
+    }
+
+    /// <summary>Thêm một giao dịch của ca (Total âm = thu, dương = chi).</summary>
+    public int Transaction(int shiftId, decimal total, bool isCash = true, bool hasRealCash = true, int serviceId = 1, string serviceName = "Tiền mặt", int hotelId = 1)
+        => Base.SeedRaw("Transaction",
+            ("HotelId", hotelId), ("ReservationId", 1), ("ServiceId", serviceId), ("ServiceName", serviceName), ("IsDiscountTrans", 0), ("Nature", 2), ("IsCash", isCash ? 1 : 0), ("BillType", 0),
+            ("Page", 1), ("Price", "0.0"), ("Quantity", "1.0"), ("TaxRate", "0.0"), ("ServiceRate", "0.0"), ("TotalDiscount", "0.0"), ("TotalFirstTax", "0.0"), ("TotalService", "0.0"),
+            ("TotalTax", "0.0"), ("Total", Number(total)), ("IsNET", 0), ("DateSystem", Stamp), ("ShiftId", shiftId), ("HasRealCash", hasRealCash ? 1 : 0), ("CreatedDate", Stamp), ("CreatedUser", 0));
+
+    public int ShiftDefinition(int hotelId, string name, string start, string end, bool active = true, int order = 1)
+        => Base.SeedRaw("ShiftDefinition",
+            ("HotelId", hotelId), ("Name", name), ("StartTime", start), ("EndTime", end), ("IsActive", active ? 1 : 0), ("Order", order), ("CreatedDate", Stamp), ("CreatedUser", 0), ("UpdatedDate", Stamp), ("UpdatedUser", null));
+
+    public void SetSetting(int hotelId, decimal? threshold = null, int? maxRecount = null, bool shared = false)
+        => Base.SeedRaw("ShiftSetting",
+            ("HotelId", hotelId), ("DifferenceThreshold", threshold is null ? null : Number(threshold.Value)), ("PayoutApprovalLimit", null), ("MaxRecountCount", maxRecount), ("AllowOtherShiftCarryOver", 1),
+            ("SharedCashDrawer", shared ? 1 : 0), ("MaxShiftHours", null), ("CreatedDate", Stamp), ("CreatedUser", 0), ("UpdatedDate", Stamp), ("UpdatedUser", null));
+
+    public void SetSettingThreshold(int hotelId, decimal threshold)
+        => Base.Execute($"UPDATE \"ShiftSetting\" SET DifferenceThreshold = {Number(threshold)} WHERE HotelId = {hotelId}");
+
+    public void PendingPayout(int shiftId, decimal amount)
+        => Base.SeedRaw("ShiftCashMovement",
+            ("HotelId", 1), ("ShiftId", shiftId), ("Type", 1), ("Amount", Number(amount)), ("Reason", "chi"), ("IsVoided", 0), ("ApprovalStatus", 0), ("CreatedDate", Stamp), ("CreatedUser", Owner));
+
+    public long Shifts() => Base.Count("SELECT COUNT(*) FROM \"Shift\"");
+
+    public long ShiftsWithStatus(int status) => Base.Count($"SELECT COUNT(*) FROM \"Shift\" WHERE Status = {status}");
+
+    public long Edits() => Base.Count("SELECT COUNT(*) FROM \"ShiftOpeningEdit\"");
+
+    public long CloseRequests() => Base.Count("SELECT COUNT(*) FROM \"ShiftCloseRequest\"");
+
+    public long Requests() => Base.Count("SELECT COUNT(*) FROM \"CommandRequest\"");
+
+    public long Logs() => Base.Count("SELECT COUNT(*) FROM \"Log\"");
+
+    public long Settings() => Base.Count("SELECT COUNT(*) FROM \"ShiftSetting\"");
+
+    private static string Number(decimal value) => value.ToString("0.0##", CultureInfo.InvariantCulture);
+
+    private void SeedHotel(int id, int departmentId)
+    {
+        using var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
+        db.Set<HotelEntity>().Add(new HotelEntity { Id = id, Code = "H" + id, Name = "Khách sạn " + id, DepartmentMappingId = departmentId, CreatedDate = new DateTime(2026, 11, 21) });
+        db.SaveChanges();
+    }
+
+    public void Dispose()
+    {
+        foreach (var item in _owned)
+            item.Dispose();
+        Base.Dispose();
+    }
+}

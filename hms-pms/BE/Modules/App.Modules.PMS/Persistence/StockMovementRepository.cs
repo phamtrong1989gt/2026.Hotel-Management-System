@@ -35,4 +35,34 @@ public class StockMovementRepository : HotelScopedRepository<StockMovement, ISto
 
         return await query.AsNoTracking().Where(x => ids.Contains(x.WarehouseId)).CountByKeyAsync(x => x.WarehouseId, ct);
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một câu GROUP BY trên <c>ProductId</c> của truy vấn đã lọc theo khách sạn (R-02-11-19).</remarks>
+    public async Task<Dictionary<int, int>> CountByProductAsync(IReadOnlyCollection<int> productIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(productIds);
+        var ids = productIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed) kể cả khi không có Id nào
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking().Where(x => ids.Contains(x.ProductId)).CountByKeyAsync(x => x.ProductId, ct);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Chỉ dòng <c>Export</c> đổi dấu; <c>Adjustment</c> lưu số có dấu nên cộng thẳng (BR-M12-004). Chỉ mục <c>IX_StockMovement_HotelId_WarehouseId_ProductId_Date</c>.</remarks>
+    public async Task<Dictionary<int, decimal>> GetStockByWarehouseAsync(int productId, IReadOnlyCollection<int> warehouseIds, DateTime asOf, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(warehouseIds);
+        var ids = warehouseIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed) kể cả khi không có Id nào
+        if (ids.Count == 0) return [];
+
+        var day = asOf.Date;
+        var rows = await query.AsNoTracking()
+            .Where(x => x.ProductId == productId && ids.Contains(x.WarehouseId) && x.Date <= day)
+            .GroupBy(x => x.WarehouseId)
+            .Select(g => new { WarehouseId = g.Key, Stock = g.Sum(x => x.Type == EStockMovementType.Export ? -x.Quantity : x.Quantity) })
+            .ToListAsync(ct);
+        return rows.ToDictionary(x => x.WarehouseId, x => x.Stock);
+    }
 }

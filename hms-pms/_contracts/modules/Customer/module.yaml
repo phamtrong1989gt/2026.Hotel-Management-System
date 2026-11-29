@@ -1,0 +1,134 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Customer module                               (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Customer (root, IAggregateRoot, IHotelScoped)  — THEO KHÁCH SẠN (HotelId — H1, A-84)
+## └── CustomerChannelConsent (con, IHotelScoped, khoá tổ hợp CustomerId + Channel)
+## (đọc) GuestClass · Hotel · PartnerGroup · Reservation · ReservationRoomCustomer · StayDeclaration · NotificationLog
+## (ghi qua module khác) Partner — IPartnerService.Create ; (nền tảng) CommandRequest — CommandRequestGuard
+##
+## Atomic API scopes:
+##   CreateCustomer → INSERT Customer + 2 CustomerChannelConsent + 1 dòng nhật ký (MỘT giao dịch); sau commit CMD-09 × 2 khi tick
+##   Edit           → UPDATE Customer (IdDocRevision + EV-29 khi đổi giấy tờ / loại / tên / quốc tịch / ngày sinh) + nhật ký mỗi trường
+##   Delete         → REJECT khi còn tham chiếu; DELETE Customer + CustomerChannelConsent
+##   CreatePartner  → kiểm Customer rồi IPartnerService.Create + 1 dòng nhật ký khách (MỘT giao dịch)
+##   SaveConsents   → INSERT / UPDATE CustomerChannelConsent (đọc lại Customer trong giao dịch)
+##   Import         → INSERT từng dòng qua CreateCustomer (trùng = lỗi dòng)
+##   SearchPaged / GetById → đọc khách sạn của vai trò; ĐỌC CHÉO CHỈ-ĐỌC khi hotelId khác
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Customer (Khách hàng)
+## Nguồn: PRD.md v1 · F-03-03 (R-03-03-1…64) · F-03-04 (R-03-04-1…22) · prep-prompt.md (dev chốt 2026-11-26) · _plan/prompts/20-Customer.md
+## Tạo bởi: analyst (generate-spec-from-sql)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Customer` ⇒ KHÔNG khai `rootEntity` (R9).
+
+module:
+  name: Customer
+  modulePrefix: App
+  moduleName: Main                        # route api/main, FE features/main; mã sinh vào {app_module}
+  dataContext: B                          # Operational — THEO KHÁCH SẠN (A-83, A-84)
+  dbSchema: dbo
+  dbTable: Customer
+  description: "Hồ sơ khách của MỘT khách sạn (dữ liệu cá nhân): tìm / lọc, xem chỉ đọc khách sạn khác, thêm kèm cảnh báo trùng giấy tờ / điện thoại, sửa có mốc đồng thời và EV-29, xoá khi không còn tham chiếu, đồng ý nhận thông báo Email / SMS, tạo đối tác từ khách, xuất / nhập Excel; công bố CMD-04, CMD-09, VW-09, VW-18. Ẩn danh hoá, gộp, sao chép hồ sơ HOÃN."
+
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Đã có model + repository (dùng nguyên): GuestClass, Hotel, Partner, PartnerGroup, Reservation, StayDeclaration, CommandRequest.
+# TẠO MỚI (chỉ model + repository, luật B1–B2): ReservationRoomCustomer, NotificationLog.
+# ApplicationUser (CreatedUser / UpdatedUser): KHÔNG khai — gắn qua IUserMappingService; Quốc tịch (lõi) qua INationalityRepository.
+relatedTables:
+  - entity: GuestClass
+    modulePrefix: App
+    moduleName: Main
+    repo: IGuestClassRepository
+  - entity: Hotel
+    modulePrefix: App
+    moduleName: Main
+    repo: IHotelRepository
+  - entity: Partner
+    modulePrefix: App
+    moduleName: Main
+    repo: IPartnerRepository
+  - entity: PartnerGroup
+    modulePrefix: App
+    moduleName: Main
+    repo: IPartnerGroupRepository
+  - entity: Reservation
+    modulePrefix: App
+    moduleName: Main
+    repo: IReservationRepository
+  - entity: ReservationRoomCustomer
+    modulePrefix: App
+    moduleName: Main
+    repo: IReservationRoomCustomerRepository
+  - entity: StayDeclaration
+    modulePrefix: App
+    moduleName: Main
+    repo: IStayDeclarationRepository
+  - entity: NotificationLog
+    modulePrefix: App
+    moduleName: Main
+    repo: INotificationLogRepository
+  - entity: CommandRequest
+    modulePrefix: App
+    moduleName: Main
+    repo: ICommandRequestRepository
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# KHÔNG trường duy nhất (R-03-03-17).
+validation:
+  uniqueFields: []
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# sqlCache RỖNG — entity THEO KHÁCH SẠN KHÔNG được [CategorySql] / ICategoryCacheService (A-84 mục 4).
+categoryData:
+  enums: [ESex, EIdentificationType, EConsentSource, ENotificationChannel]
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    Customer + CustomerChannelConsent sở hữu. Các bảng relatedTables chỉ đọc (Partner ghi qua IPartnerService.Create).
+  hotelScope: |
+    H1 (A-83 / A-84): Customer và CustomerChannelConsent cài IHotelScoped, repository kế thừa HotelScopedRepository; HotelId từ vai trò; `hotelId` của lệnh chỉ đối chiếu ⇒ khác = 403 (R-03-03-3). Hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403.
+    Dịch vụ KHÔNG tiêm IPmsDbContext / UpdateWhereAsync / ExecuteUpdate.
+  crossHotelRead: |
+    R-03-03-4/5: ICustomerRepository và ICustomerChannelConsentRepository khai thêm ICrossHotelReadRepository<T>; CHỈ SearchPaged / GetById dùng GetAllFromHotelAsync (khách sạn phải đang Sử dụng), sắp + cắt trang trong bộ nhớ. Mọi ghi / xuất / đồng ý chỉ ở khách sạn của vai trò.
+    Hạng khách (A-97, R-03-03-16): IGuestClassRepository cũng khai ICrossHotelReadRepository<T> — SearchPaged / GetById (tên hạng) và SearchGuestClasses đọc chéo CHỈ ĐỌC; lưu: ExistsInSameHotelAsync cho GuestClassId ở mọi đường ghi.
+  personalData: |
+    R-03-03-61: bảy cột FullName, IdentificationCard, Birthday, Phone, Email, Address, Note ⇒ nhật ký chỉ «Tên trường: đã đổi»; thêm / xoá một dòng không giá trị. Câu lỗi, log kỹ thuật, CommandRequest.ResultJson, nhật ký xuất KHÔNG chứa giá trị cá nhân.
+  normalize: |
+    R-03-03-6/12/19: họ tên cắt + gộp khoảng trắng; số giấy tờ hoa + bỏ trắng và «-»; điện thoại chỉ chuẩn hoá khi so / tìm (bỏ trắng . - ( ); +84 → 0; 84 + đúng 11 chữ số → 0). Một nơi giữ: CustomerRules.
+  duplicates: |
+    R-03-03-24…26, 31: chặn cứng «giấy tờ + quốc tịch» ở Thêm (kể cả gọi thẳng, trong giao dịch Serializable); trùng khác ⇒ Field = ConfirmWarnings; Sửa chỉ kiểm khi giấy tờ / điện thoại đổi.
+  referenceCount: |
+    DC-12 (R-03-03-36): ReservationRoomCustomer.CustomerId, Reservation.OrdererCustomerId, StayDeclaration.CustomerId, NotificationLog.CustomerId, Customer.MergedIntoId. Delete đếm lại SAU khi giữ khoá hàng.
+    ĐÃ ĐÓNG (A-97, 2026-11-26): GuestClass là danh mục theo khách sạn nên module #1 đếm Customer.GuestClassId trong khách sạn đang mở là đúng (nợ A-84 mục 6b).
+  consent: |
+    F-03-04: dòng mặc định IsAllowed false khi tạo khách; CMD-09 chỉ bật, nguồn GuestForm / CheckIn, giữ giá trị đang true; hộp thoại bật ⇒ HOP_THOAI, tắt ⇒ nguồn trống. ConsentSource lưu chuỗi mã SRS qua bộ đổi giá trị EF.
+  commands: |
+    CMD-04 / CMD-09: ICustomerCommands (DI, không endpoint), chống gửi trùng bằng CommandRequestGuard; ResultJson chỉ Id + trường nghiệp vụ.
+  directory: |
+    VW-09 / VW-18: ICustomerDirectory (DI, không endpoint). Mỗi lời gọi VW-09 nêu danh sách cột; cột ngoài phạm vi người đọc / không công bố (Note) ⇒ từ chối cả lệnh. MOD-15 chỉ nhóm (b) (R-03-03-52).
+  export: |
+    CustomerExportSource (ISearchPagedService<CustomerExportRowDTO,…> + IExportRowsEnricher<CustomerExportRowDTO>): dòng xuất KHÔNG có IdentificationCard / Birthday; bỏ IsAnonymized; chỉ khách sạn của vai trò; một dòng nhật ký (bộ lọc không giá trị cá nhân, số dòng).
+  import: |
+    CatalogImportBase<CreateCustomerCommand> (Application/Import/CustomerImportService.cs, keyed "Customer", quyền Edit). ValidateRowAsync chạy cả hai lượt: luật Thêm + trùng trong tệp + trùng CSDL theo giấy tờ / điện thoại = LỖI (RD-76-OPTOUT: trùng theo hai cột chuẩn hoá trong khách sạn).
+  partnerFromCustomer: |
+    R-03-03-55…57: máy chủ gác Partner/Edit, nút giao diện đòi cả Partner/Edit và Partner/Index; ICustomerPartnerGateway gọi IPartnerService.Create với CustomerPartnerLogService: Object = "Partner" (không lẫn vào lịch sử khách) và MỌI dòng chỉ còn «Tên trường: đã đổi», dòng lạ ghi nhãn chung (R-03-03-58, dev chốt 2026-11-26). Đường thêm đối tác thường giữ nguyên.
+  events: |
+    EV-29 CustomerIdentityChangedEvent { CustomerId, HotelId, IdDocRevision, ChangedFields } qua IEventPublisher trong cùng giao dịch (R-03-03-34); không giá trị trường.
+  pagination: |
+    Cỡ trang mặc định 50, tối đa 100 (R-03-03-43); mặc định Id giảm dần.
+  seed: |
+    KHÔNG dữ liệu khởi tạo.
+  audit: |
+    adm.Log (R-03-03-58, R-03-04-13); ObjectType / ObjectId = Customer / khách; DepartmentId do lõi.

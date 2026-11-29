@@ -28,6 +28,7 @@ const ENV_PROD = ENV_PROD_OVERRIDE ?? join(ROOT, 'src', 'environments', 'environ
 const ENV_DEV = join(ROOT, 'src', 'environments', 'environment.ts');
 const ENV_AGENT = join(ROOT, 'src', 'environments', 'environment.agent.ts');
 const ENV_LINKED = join(ROOT, 'src', 'environments', 'environment.linked.ts');   // cấu hình Linked (cổng FE dev của cấu hình serve `linked`)
+const ENV_GATEWAY = join(ROOT, 'src', 'environments', 'environment.gateway.ts');   // cấu hình Linked đi QUA GATEWAY (cổng FE dev của cấu hình serve `gateway`)
 const ANGULAR_JSON = join(ROOT, 'angular.json');
 const OUT = join(ROOT, 'src', 'web.config');
 
@@ -233,6 +234,7 @@ const SERVE_CSP = [
   { cfg: 'development', env: ENV_DEV, header: 'Content-Security-Policy-Report-Only' },
   { cfg: 'agent', env: ENV_AGENT, header: 'Content-Security-Policy' },
   { cfg: 'linked', env: ENV_LINKED, header: 'Content-Security-Policy' },   // cũng CHẶN THẬT để lượt kiểm Chrome thấy đúng cái người dùng thật thấy
+  { cfg: 'gateway', env: ENV_GATEWAY, header: 'Content-Security-Policy' },   // Linked qua gateway — CHẶN THẬT như linked
 ];
 if (existsSync(ANGULAR_JSON)) {
   const ng = JSON.parse(readFileSync(ANGULAR_JSON, 'utf8'));

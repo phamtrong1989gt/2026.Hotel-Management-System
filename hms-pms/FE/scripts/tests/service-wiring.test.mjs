@@ -65,7 +65,7 @@ after(() => cleanup?.());
 test('Lọc ở tiêu đề cột: «Loại dịch vụ» = select-api CHỌN MỘT gửi `serviceTypeId`, gọi ĐÚNG endpoint SearchServiceTypes mà BE có; «Đơn vị» chọn nhiều gửi `unitIds` = tên thuộc tính `UnitIds` của BE (khác khoá cột `unitId` — gửi sai thì BE bỏ qua LẶNG LẼ)', (t) => {
   assert.match(list, /col\('serviceTypeName', \{[^}]*sortable: false[^}]*find: findSelectApi\(SERVICE_TYPE_FILTER_API, \{ param: 'serviceTypeId' \}\)/);
   assert.match(model, /export const SERVICE_TYPE_FILTER_API = 'api\/main\/Service\/SearchServiceTypes';/);
-  assert.match(list, /col\('unitId', \{[^\n]*cell: cellCategory\('units'\)[^\n]*find: \{ \.\.\.findSelect\('units', \{ multi: true \}\), param: SERVICE_UNIT_FILTER_PARAM \}/);
+  assert.match(list, /col\('unitId', \{ field: 'unitName'[^\n]*cell: cellText\(\), find: \{ \.\.\.findNumber\(\), param: SERVICE_UNIT_FILTER_PARAM \}/);
   assert.match(model, /export const SERVICE_UNIT_FILTER_PARAM = 'unitIds';/);
   const cmd = readBe('Application', 'Command', 'ServiceSearchPagedCommand.cs');
   const ctrl = readBe('Controllers', 'ServiceController.cs');
@@ -79,8 +79,15 @@ test('Lọc ở tiêu đề cột: «Loại dịch vụ» = select-api CHỌN M�
   assert.match(ctrl, /\[HttpGet\("SearchServiceTypes"\)\]/);
 });
 
-test('Lessons #1: hàng lọc của lõi dựng khoá `<cột>_find` — mẫu HTML KHÔNG so `col.key ===` (so với khoá trần thì ô lọc rơi nhánh mặc định); lõi VẪN dựng hậu tố `_find`', () => {
-  for (const [name, html] of [['danh sách', listHtml], ['hộp sửa', editHtml], ['hộp đổi giá', pricingHtml]]) assert.ok(!/col\.key\s*===/.test(html), `${name}: mẫu HTML so col.key === — hậu tố _find làm phép so luôn sai`);
+test('Đổi ngữ cảnh: bỏ ô lọc theo khách sạn (Loại dịch vụ, Đơn vị) TRƯỚC khi tải lại lưới', () => {
+  const body = bodyOf(list.replace(/\r/g, ''), 'protected override onContextChanged\\(change: ContextChange\\): void \\{', '  ');
+  const order = ['dropServiceTypeFilter(change, this.params as unknown as Record<string, unknown>);', 'applyUnitListContext(change,', 'this.search();'].map((x) => body.indexOf(x));
+  assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), `${order.join(',')} :: ${body}`);
+});
+
+test('Lessons #1: hàng lọc của lõi dựng khoá `<cột>_find` — mẫu HTML chỉ so `col.key ===` với khoá có hậu tố đó (ô lọc Đơn vị tự dựng); lõi VẪN dựng hậu tố `_find`', () => {
+  assert.deepEqual([...listHtml.matchAll(/col\.key === '(\w+)'/g)].map((m) => m[1]), ['unitId_find']);
+  for (const [name, html] of [['hộp sửa', editHtml], ['hộp đổi giá', pricingHtml]]) assert.ok(!/col\.key\s*===/.test(html), `${name}: mẫu HTML so col.key === — hậu tố _find làm phép so luôn sai`);
   const core = readFileSync(join(CORE_UI, 'base', 'base-main-module.component.ts'), 'utf8');
   assert.match(core, /c\.key \+ '_find'/, 'lõi không còn dựng khoá `<cột>_find` — soát lại các màn có ô lọc tự dựng');
 });
@@ -198,7 +205,7 @@ test('Service ↔ BE: route + quyền của BatchSetTaxRate / BatchSetServiceCha
 
 test('Service: baseUrl đúng api.yaml baseRoute, đủ endpoint riêng, KHÔNG tham số HotelId, KHÔNG RAW_ERROR (fe-patterns §B26); mọi route FE gọi đều có ở BE', (t) => {
   assert.match(service, /serverAPI \+ '\/api\/main\/Service'/);
-  for (const ep of ["'/Count'", '/CountReferences/', '/CountReferencesBatch', "'/BatchActivate'", "'/BatchDeactivate'", "'/BatchSetTaxRate'", "'/BatchSetServiceCharge'", "'/ChangePricing'", "'/SearchServiceTypes'", "'/SearchWarehouses'", "'/SearchTaxLevels'", "'/SearchChargeLevels'", "'/GetCreateDefaults'"]) assert.ok(service.includes(ep), `service thiếu ${ep}`);
+  for (const ep of ["'/Count'", '/CountReferences/', '/CountReferencesBatch', "'/BatchActivate'", "'/BatchDeactivate'", "'/BatchSetTaxRate'", "'/BatchSetServiceCharge'", "'/ChangePricing'", "'/SearchServiceTypes'", "'/SearchWarehouses'", "'/SearchUnits'", "'/SearchTaxLevels'", "'/SearchChargeLevels'", "'/GetCreateDefaults'"]) assert.ok(service.includes(ep), `service thiếu ${ep}`);
   assert.ok(!/RAW_ERROR|HttpContext/.test(service));
   for (const [name, text] of [['model', model], ['service', service], ['list', list], ['edit', edit], ['pricing', pricing]]) assert.ok(!/hotelId|HotelId|HOTEL_/.test(text), `${name} nhắc hotelId (HotelId do máy chủ suy từ vai trò)`);
   const ctrl = readBe('Controllers', 'ServiceController.cs');
@@ -365,4 +372,15 @@ test('i18n: MỌI khoá `service.*` mà mã module dùng (trong dấu nháy) đ�
     assert.deepEqual(params(get(lang, 'pricing.changeLine')), ['field', 'from', 'to']);
     assert.deepEqual(params(get(lang, 'confirm.taxRate.message')), ['rate']);
   }
+});
+
+
+test('hộp Thêm / Sửa: máy điền theo loại bỏ qua ô Thuế / Phí đang giữ chuỗi bị từ chối và không coi đó là giá trị máy điền', () => {
+  const text = readFileSync(join(DIR, 'edit', 'service-edit.component.ts'), 'utf8');
+  const body = text.slice(text.indexOf('  private applyTypeDependents(): void {'), text.indexOf('  private syncRules(): void {'));
+  assert.ok(body.length > 100);
+  assert.match(body, /const kept = rejectedRateFields\(this\.nature, \{ taxRate: this\.form\.get\('taxRate'\)\?\.errors, serviceCharge: this\.form\.get\('serviceCharge'\)\?\.errors \}\);/);
+  assert.match(body, /for \(const name of kept\) delete values\[name\];\s*this\.setValuesQuietly\(values\);/);
+  assert.match(body, /this\.taxAutoFilled = next\.taxAutoFilled && !kept\.includes\('taxRate'\);/);
+  assert.match(body, /this\.chargeAutoFilled = next\.chargeAutoFilled && !kept\.includes\('serviceCharge'\);/);
 });

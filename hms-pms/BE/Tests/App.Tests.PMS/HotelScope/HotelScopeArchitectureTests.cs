@@ -28,15 +28,12 @@ public sealed class HotelScopeArchitectureTests
     private static readonly Assembly ModuleAssembly = typeof(PmsModule).Assembly;
 
     /// <summary>
-    /// Mô hình CHỈ ĐỌC (luật B1–B2) đã có cột <c>HotelId</c> từ trước H1 — module chủ (MOD-02 / 03 / 06 / 13) chưa sinh, hiện chỉ để catalog MOD-01 ĐẾM tham chiếu (không controller, không dịch vụ). Khi module chủ sinh,
+    /// Mô hình CHỈ ĐỌC (luật B1–B2) đã có cột <c>HotelId</c> từ trước H1 — module chủ (MOD-06 / 13) chưa sinh, hiện chỉ để catalog MOD-01 ĐẾM tham chiếu (không controller, không dịch vụ). Khi module chủ sinh,
     /// nó PHẢI chuyển sang <see cref="IHotelScoped"/> + <see cref="HotelScopedRepository{T, TRepo}"/> và gỡ mục ở đây (test <see cref="DanhSachNo_KhongCoMucThua"/> đỏ nếu quên gỡ).
     /// Lưu ý cho module chủ: đếm tham chiếu của danh mục dùng chung đếm TOÀN hệ thống (BR-M01-015) — sau khi có phạm vi, hàm đếm đó cần đường đếm tường minh liên khách sạn.
     /// </summary>
     private static readonly Dictionary<Type, string> OutstandingReadOnlyModels = new()
     {
-        [typeof(Customer)] = "MOD-03 (hồ sơ khách, D75) — mô hình chỉ đọc để đếm Customer.GuestClassId; module Khách hàng chưa sinh",
-        [typeof(Product)] = "MOD-02 (sản phẩm) — mô hình chỉ đọc để đếm Product.UnitId; module Sản phẩm chưa sinh",
-        [typeof(Reservation)] = "MOD-06 (đơn đặt phòng) — mô hình chỉ đọc để đếm Reservation.BookingStatusId / PaymentId; module Đặt phòng chưa sinh",
         [typeof(Complaint)] = "MOD-13 (khiếu nại) — mô hình chỉ đọc để đếm Complaint.ComplaintCategoryId; module Khiếu nại chưa sinh",
     };
 
@@ -408,18 +405,34 @@ public sealed class HotelScopeArchitectureTests
         offenders.Should().BeEmpty("IgnoreQueryFilters gỡ bộ lọc trung tâm theo khách sạn — chỉ lớp nền HotelScope được dùng (thăm dò 403 và đọc chéo tường minh)");
     }
 
-    // ═══ H1b — đường ghi HẸP cho khách sạn mới (K77) ═══════════════════════════════════════════════
+    // ═══ H1b — đường ghi HẸP cho khách sạn mới (K77 + bên nhận EV-18) ═══════════════════════════════════════════════
     // Gate dò mã nguồn của đường ghi chéo khách sạn KHÔNG có lối thoát bằng chú thích (khác `// hotel-scope-ok:` của các gate trên) và TỰ KIỂM bằng chuỗi nguồn giả (H1b vòng hai, minor 4):
     // (a) miễn trừ theo DANH SÁCH TỆP hạ tầng cụ thể, không miễn cả thư mục HotelScope · (b) cắt chú thích biết chuỗi · (c) quét entity đích trên TOÀN VĂN (generic xuống dòng / lồng nhau) · (d) quét cả App.Api.PMS và mọi module khác.
 
-    /// <summary>Tệp DUY NHẤT được gọi <c>AddForNewHotelAsync</c>: dịch vụ của module Hotel #7 (K77). Thêm người gọi thứ hai là quyết định bảo mật — phải qua review, không tự sửa gate.</summary>
-    private static readonly string[] NewHotelWriteCallers = ["Application/HotelService.cs"];
+    /// <summary>BA tệp được gọi <c>AddForNewHotelAsync</c> (thêm tệp thứ ba <c>HotelDefaultsHotelCreatedHandler</c> — A-107, 2026-11-29): dịch vụ của module Hotel #7 (K77) và bên nhận EV-18 của MOD-11 (#24, F-11-01 R-11-01-3 — chạy ĐỒNG BỘ trong giao dịch K77; thêm 2026-11-26, A-95). Thêm người gọi nữa là quyết định bảo mật — phải qua review, không tự sửa gate.</summary>
+    private static readonly string[] NewHotelWriteCallers = ["Application/HotelService.cs", "Application/NightAuditHotelCreatedHandler.cs", "Application/HotelDefaultsHotelCreatedHandler.cs"];
 
-    /// <summary>Entity DUY NHẤT được làm đích của <c>ICrossHotelWriteRepository&lt;T&gt;</c> và có repository <c>override AllowNewHotelWrites</c>: hai bảng K77 ghi cho khách sạn mới (PRD Hotel §5.4 bước 6, R-02-01-30 / 32). Thêm đích thứ ba cũng là quyết định bảo mật.</summary>
-    private static readonly string[] NewHotelWriteEntities = ["TaxAndServiceCharge", "Warehouse"];
+    /// <summary>Danh sách người gọi dạng chữ — dùng cho thông điệp mong đợi của các ca tự kiểm.</summary>
+    private static string CallerList => string.Join(", ", NewHotelWriteCallers);
 
-    /// <summary>Hai tệp repository (của <c>TaxAndServiceCharge</c> / <c>Warehouse</c>, module Hotel #7 sẽ tạo) được <c>override AllowNewHotelWrites => true</c>.</summary>
-    private static readonly string[] NewHotelWriteRepositoryFiles = ["Persistence/TaxAndServiceChargeRepository.cs", "Persistence/WarehouseRepository.cs"];
+    /// <summary>Danh sách đích dạng chữ — dùng cho thông điệp mong đợi của các ca tự kiểm.</summary>
+    private static string EntityList => string.Join(" / ", NewHotelWriteEntities);
+
+    /// <summary>
+    /// MƯỜI BẢY đích BỔ SUNG của bên nhận EV-18 thứ hai <c>HotelDefaultsHotelCreatedHandler</c> (A-107 — dev chốt 2026-11-29: khách sạn mới tự có bộ danh mục + cấu hình chuẩn): sáu danh mục MOD-01, khu vực / tầng, loại phòng, loại dịch vụ / dịch vụ / gán dịch vụ cấu hình, ca, nhóm đối tác / đối tác, mẫu / quy tắc thông báo.
+    /// Cộng với <c>TaxAndServiceCharge</c> / <c>Warehouse</c> (đích có sẵn của K77; bên nhận này chỉ ghi phần BỔ SUNG) thành bộ đích của cặp. Thêm đích là quyết định bảo mật — phải qua review.
+    /// </summary>
+    private static readonly string[] DefaultsOnlyEntities =
+    [
+        "GuestClass", "Unit", "BookingStatus", "AdvancedNote", "ComplaintCategory", "Payment", "Zone", "Floor", "RoomType", "ServiceType", "Service", "HotelServiceBinding",
+        "ShiftDefinition", "PartnerGroup", "Partner", "NotificationTemplate", "NotificationRule",
+    ];
+
+    /// <summary>BA entity được làm đích của <c>ICrossHotelWriteRepository&lt;T&gt;</c> và có repository <c>override AllowNewHotelWrites</c>: hai bảng K77 ghi cho khách sạn mới (PRD Hotel §5.4 bước 6, R-02-01-30 / 32) và <c>TimeSystem</c> do bên nhận EV-18 ghi (F-11-01 R-11-01-3). Thêm đích nữa cũng là quyết định bảo mật.</summary>
+    private static readonly string[] NewHotelWriteEntities = ["TaxAndServiceCharge", "Warehouse", "TimeSystem", .. DefaultsOnlyEntities];
+
+    /// <summary>Ba tệp repository (của <c>TaxAndServiceCharge</c> / <c>Warehouse</c> / <c>TimeSystem</c>) được <c>override AllowNewHotelWrites => true</c>.</summary>
+    private static readonly string[] NewHotelWriteRepositoryFiles = ["Persistence/TaxAndServiceChargeRepository.cs", "Persistence/WarehouseRepository.cs", "Persistence/TimeSystemRepository.cs", .. DefaultsOnlyEntities.Select(e => $"Persistence/{e}Repository.cs")];
 
     /// <summary>
     /// DANH SÁCH TỆP hạ tầng H1 (đường dẫn tương đối của module PMS) được nhắc tới các từ khoá của đường ghi hẹp — KHÔNG miễn cả thư mục HotelScope: một tệp MỚI đặt vào thư mục đó (vd <c>Application/HotelScope/Evil.cs</c>) vẫn bị quét.
@@ -434,6 +447,17 @@ public sealed class HotelScopeArchitectureTests
         "Persistence/HotelScope/HotelScopedDbContext.cs",
         "Persistence/HotelScope/HotelScopedRepository.cs",
         "Persistence/HotelScope/ICrossHotelWriteRepository.cs",
+    ];
+
+    /// <summary>
+    /// CẶP người gọi ↔ đích: mỗi người gọi (MỌI tệp khai lớp đó, kể cả tệp <c>partial</c>) CHỈ được nhắc entity / repository của đường ghi hẹp CỦA MÌNH — K77 (<c>HotelService</c>) không chạm <c>TimeSystem</c>; bên nhận EV-18 không chạm <c>TaxAndServiceCharge</c> / <c>Warehouse</c>.
+    /// Không có cặp thì hai danh sách «người gọi» và «đích» rời nhau cho phép MỌI người gọi ghi MỌI đích. Thêm cặp / đích cho một người gọi là quyết định bảo mật — phải qua review.
+    /// </summary>
+    private static readonly (string CallerClass, string[] Entities)[] NewHotelWritePairs =
+    [
+        ("HotelService", ["TaxAndServiceCharge", "Warehouse"]),
+        ("NightAuditHotelCreatedHandler", ["TimeSystem"]),
+        ("HotelDefaultsHotelCreatedHandler", ["TaxAndServiceCharge", "Warehouse", .. DefaultsOnlyEntities]),   // A-107: bộ danh mục chuẩn của khách sạn MỚI — không chạm TimeSystem (bên nhận riêng)
     ];
 
     private const string ApiRelPrefix = "App.Api.PMS/";
@@ -577,8 +601,26 @@ public sealed class HotelScopeArchitectureTests
     private static bool IsRepositoryInterfaceFile(string rel) => Regex.IsMatch(rel, @"^Persistence/I[^/]*Repository\.cs$");
 
     /// <summary>
+    /// Hàm làm gì: với tệp thuộc một người gọi của <see cref="NewHotelWritePairs"/> (đúng đường dẫn người gọi, hoặc tệp bất kỳ KHAI lớp đó), tìm chỗ nhắc entity / repository của đích KHÔNG thuộc cặp (quét sau khi bỏ chú thích, không có lối thoát bằng chú thích).
+    /// Tham số: <paramref name="rel"/> — đường dẫn tương đối; <paramref name="text"/> — mã nguồn. Trả về: mô tả vi phạm.
+    /// </summary>
+    internal static List<string> FindNewHotelWritePairViolations(string rel, string text)
+    {
+        var offenders = new List<string>();
+        var code = StripComments(text);
+        foreach (var (caller, entities) in NewHotelWritePairs)
+        {
+            if (rel != $"Application/{caller}.cs" && !Regex.IsMatch(code, $@"\bclass\s+{caller}\b")) continue;
+            foreach (var foreign in NewHotelWriteEntities.Except(entities))
+                foreach (var name in new[] { foreign, $"I{foreign}Repository", $"{foreign}Repository" })
+                    offenders.AddRange(FindStrictLines(text, new Regex($@"\b{name}\b")).Select(line => $"{rel}:{line} {caller} nhắc {name} — người gọi này chỉ được đường ghi hẹp của {string.Join(" / ", entities)}"));
+        }
+        return offenders;
+    }
+
+    /// <summary>
     /// Hàm làm gì: tìm chỗ dùng SAI đường ghi hẹp khách sạn mới. Quét MỌI tệp trừ <see cref="HotelScopeInfraFiles"/> (miễn theo DANH SÁCH TỆP): (a) <c>AddForNewHotelAsync</c> ngoài <see cref="NewHotelWriteCallers"/>; (b) chạm sổ (<c>NewHotelWrites</c> / <c>NewHotelWriteLedger</c> /
-    /// <c>NewHotelGrant</c>) — chỉ hạ tầng H1; (c) <c>ICrossHotelWriteRepository</c> ngoài tệp giao diện repository (<c>Persistence/I*Repository.cs</c>), hoặc ở đó nhưng đích KHÁC <see cref="NewHotelWriteEntities"/>; (d) <c>AllowNewHotelWrites</c> ngoài <see cref="NewHotelWriteRepositoryFiles"/>.
+    /// <c>NewHotelGrant</c>) — chỉ hạ tầng H1; (e) người gọi nhắc đích của người gọi khác (<see cref="FindNewHotelWritePairViolations"/>); (c) <c>ICrossHotelWriteRepository</c> ngoài tệp giao diện repository (<c>Persistence/I*Repository.cs</c>), hoặc ở đó nhưng đích KHÁC <see cref="NewHotelWriteEntities"/>; (d) <c>AllowNewHotelWrites</c> ngoài <see cref="NewHotelWriteRepositoryFiles"/>.
     /// Tham số: <paramref name="sources"/> — (đường dẫn tương đối dấu <c>/</c> — module PMS tính từ gốc module, nơi khác có tiền tố tên thư mục, nội dung). Trả về: mô tả vi phạm.
     /// </summary>
     internal static List<string> FindNewHotelWriteMisuse(IEnumerable<(string Rel, string Text)> sources)
@@ -586,6 +628,7 @@ public sealed class HotelScopeArchitectureTests
         var offenders = new List<string>();
         foreach (var (rel, text) in sources.Where(s => !HotelScopeInfraFiles.Contains(s.Rel, StringComparer.Ordinal)))
         {
+            offenders.AddRange(FindNewHotelWritePairViolations(rel, text));
             if (!NewHotelWriteCallers.Contains(rel, StringComparer.Ordinal))
                 offenders.AddRange(FindStrictLines(text, new Regex(@"\bAddForNewHotelAsync\b")).Select(l => $"{rel}:{l} gọi AddForNewHotelAsync ngoài {string.Join(", ", NewHotelWriteCallers)}"));
             offenders.AddRange(FindStrictLines(text, new Regex(@"\bNewHotelWrites\b|\bNewHotelWriteLedger\b|\bNewHotelGrant\b")).Select(l => $"{rel}:{l} chạm sổ ghi hẹp khách sạn mới (chỉ hạ tầng HotelScope)"));
@@ -697,11 +740,20 @@ public sealed class HotelScopeArchitectureTests
     // ── GATE THẬT ───────────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public void DuongGhiHepKhachSanMoi_ChiHotelServiceGoi_SoChiHaTang_DichChiHaiEntityK77_QuetCaApiVaMoiModule()
+    public void DuongGhiHepKhachSanMoi_ChiBaNguoiGoiDungCap_SoChiHaTang_DichChiDanhSachDaKhai_QuetCaApiVaMoiModule()
     {
         var offenders = FindNewHotelWriteMisuse(AllScannedSources());
 
-        offenders.Should().BeEmpty("AddForNewHotelAsync chỉ dành cho K77 (HotelService); sổ ghi hẹp chỉ hạ tầng HotelScope được chạm; ICrossHotelWriteRepository chỉ khai ở giao diện repository của TaxAndServiceCharge / Warehouse; AllowNewHotelWrites chỉ hai repository đó (H1b)");
+        offenders.Should().BeEmpty("AddForNewHotelAsync chỉ dành cho K77 (HotelService → TaxAndServiceCharge / Warehouse) và bên nhận EV-18 (NightAuditHotelCreatedHandler → TimeSystem); sổ ghi hẹp chỉ hạ tầng HotelScope được chạm; ICrossHotelWriteRepository chỉ khai ở giao diện repository của TaxAndServiceCharge / Warehouse / TimeSystem; AllowNewHotelWrites chỉ ba repository đó (H1b)");
+    }
+
+    [Fact]
+    public void CapNguoiGoiRepository_TapNguoiGoiDuocPhepTrungTapNguoiGoiCoKhaiCap()
+    {
+        var paired = NewHotelWritePairs.Select(pair => $"Application/{pair.CallerClass}.cs").ToList();
+
+        NewHotelWriteCallers.Should().BeEquivalentTo(paired,
+            "người gọi được phép mà KHÔNG khai cặp thì không bị ràng đích nào (gate fail-open: ghi được mọi entity trong danh sách) — thêm người gọi phải khai cặp ở NewHotelWritePairs, và ngược lại");
     }
 
     [Fact]
@@ -749,11 +801,11 @@ public sealed class HotelScopeArchitectureTests
     }
 
     [Fact]
-    public void RepositoryBatDuongGhiHep_ChiHaiEntityK77_KiemBangPhanChieuTrenModuleVaHost()
+    public void RepositoryBatDuongGhiHep_ChiEntityTrongDanhSach_KiemBangPhanChieuTrenModuleVaHost()
     {
         var types = ModuleAssembly.GetTypes().Concat(typeof(OperationalContext).Assembly.GetTypes()).ToList();
 
-        FindNewHotelWriteOverrides(types, NewHotelWriteEntities).Should().BeEmpty("chỉ repository của TaxAndServiceCharge / Warehouse được override AllowNewHotelWrites => true");
+        FindNewHotelWriteOverrides(types, NewHotelWriteEntities).Should().BeEmpty("chỉ repository của các đích đã khai ở NewHotelWriteEntities được override AllowNewHotelWrites => true");
     }
 
     [Fact]
@@ -798,11 +850,11 @@ public sealed class HotelScopeArchitectureTests
 
         // HotelService được gọi · chú thích không tính · «hotel-scope-ok» KHÔNG cứu · «MyAddForNewHotelAsyncX» không phải từ khoá · sổ chỉ hạ tầng · giao diện repository được khai, lớp cài đặt thì không · AllowNewHotelWrites ở WarehouseRepository.cs được phép
         FindNewHotelWriteMisuse(sources).Should().Equal(
-            "Application/ReservationService.cs:1 gọi AddForNewHotelAsync ngoài Application/HotelService.cs",
-            "Application/ReservationService.cs:2 gọi AddForNewHotelAsync ngoài Application/HotelService.cs",
+            $"Application/ReservationService.cs:1 gọi AddForNewHotelAsync ngoài {CallerList}",
+            $"Application/ReservationService.cs:2 gọi AddForNewHotelAsync ngoài {CallerList}",
             "Controllers/HotelController.cs:1 chạm sổ ghi hẹp khách sạn mới (chỉ hạ tầng HotelScope)",
             "Application/X.cs:1 chạm sổ ghi hẹp khách sạn mới (chỉ hạ tầng HotelScope)",
-            "Persistence/IReservationRepository.cs:1 ICrossHotelWriteRepository<Reservation> — đường ghi hẹp chỉ cho TaxAndServiceCharge / Warehouse (K77)",
+            $"Persistence/IReservationRepository.cs:1 ICrossHotelWriteRepository<Reservation> — đường ghi hẹp chỉ cho {EntityList} (K77)",
             "Persistence/WarehouseRepository.cs:1 nhắc ICrossHotelWriteRepository ngoài giao diện repository");
     }
 
@@ -818,10 +870,67 @@ public sealed class HotelScopeArchitectureTests
         };
 
         FindNewHotelWriteMisuse(sources).Should().Equal(
-            "Application/HotelScope/Evil.cs:1 gọi AddForNewHotelAsync ngoài Application/HotelService.cs",
+            $"Application/HotelScope/Evil.cs:1 gọi AddForNewHotelAsync ngoài {CallerList}",
             "Application/HotelScope/Evil.cs:1 chạm sổ ghi hẹp khách sạn mới (chỉ hạ tầng HotelScope)",
             "Persistence/HotelScope/Sneaky.cs:1 nhắc ICrossHotelWriteRepository ngoài giao diện repository",
             "Domain/HotelScope/NewHotelWriteLedger2.cs:1 chạm sổ ghi hẹp khách sạn mới (chỉ hạ tầng HotelScope)");
+    }
+
+    [Theory]
+    [InlineData("Application/NightAuditHotelCreatedHandler.cs", "private readonly IWarehouseRepository _w;", "IWarehouseRepository")]
+    [InlineData("Application/NightAuditHotelCreatedHandler.cs", "ITaxAndServiceChargeRepository t; await t.AddForNewHotelAsync(h, x);", "ITaxAndServiceChargeRepository")]
+    [InlineData("Application/NightAuditHotelCreatedHandler.cs", "await _x.AddForNewHotelAsync(h, new Warehouse());", "Warehouse")]
+    [InlineData("Application/NightAuditHotelCreatedHandler.cs", "await _x.AddForNewHotelAsync(h, new TaxAndServiceCharge());", "TaxAndServiceCharge")]
+    [InlineData("Application/HotelService.cs", "private readonly ITimeSystemRepository _time;", "ITimeSystemRepository")]
+    [InlineData("Application/HotelService.cs", "await _t.AddForNewHotelAsync(h, new TimeSystem());", "TimeSystem")]
+    [InlineData("Application/HotelService.cs", "var r = (TimeSystemRepository)_x;", "TimeSystemRepository")]
+    [InlineData("Application/HotelService.Read.cs", "public partial class HotelService { private readonly ITimeSystemRepository _t; }", "ITimeSystemRepository")]
+    [InlineData("Application/KhachSanThem.cs", "public partial class HotelService { private readonly ITimeSystemRepository _t; }", "ITimeSystemRepository")]
+    [InlineData("Application/BenNhanThem.cs", "public sealed partial class NightAuditHotelCreatedHandler { IWarehouseRepository _w; }", "IWarehouseRepository")]
+    // A-107 — cặp của bên nhận bộ chuẩn: không chạm TimeSystem; người gọi khác không chạm đích của bộ chuẩn.
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "private readonly ITimeSystemRepository _t;", "ITimeSystemRepository")]
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "await _x.AddForNewHotelAsync(h, new TimeSystem());", "TimeSystem")]
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "var r = (TimeSystemRepository)_x;", "TimeSystemRepository")]
+    [InlineData("Application/BenNhanBoChuan.cs", "public sealed partial class HotelDefaultsHotelCreatedHandler { ITimeSystemRepository _t; }", "ITimeSystemRepository")]
+    [InlineData("Application/NightAuditHotelCreatedHandler.cs", "private readonly IUnitRepository _u;", "IUnitRepository")]
+    [InlineData("Application/NightAuditHotelCreatedHandler.cs", "await _x.AddForNewHotelAsync(h, new NotificationRule());", "NotificationRule")]
+    [InlineData("Application/NightAuditHotelCreatedHandler.cs", "var r = (ServiceRepository)_x;", "ServiceRepository")]
+    [InlineData("Application/HotelService.cs", "private readonly IGuestClassRepository _g;", "IGuestClassRepository")]
+    [InlineData("Application/HotelService.cs", "await _x.AddForNewHotelAsync(h, new Partner());", "Partner")]
+    [InlineData("Application/KhachSanThem.cs", "public partial class HotelService { private readonly IShiftDefinitionRepository _s; }", "IShiftDefinitionRepository")]
+    public void TuKiem_F_CapNguoiGoiRepository_NguoiGoiNhacDichCuaNguoiKhac_BiBat(string rel, string text, string name)
+    {
+        var offenders = FindNewHotelWriteMisuse([(rel, text)]);
+
+        offenders.Should().ContainSingle(o => o.StartsWith($"{rel}:1 ", StringComparison.Ordinal) && o.Contains($" nhắc {name} — ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TuKiem_F_CapNguoiGoiRepository_DungCap_ChuThich_VaTepKhongPhaiNguoiGoi_KhongBiBat()
+    {
+        FindNewHotelWriteMisuse(
+        [
+            ("Application/HotelService.cs", "IWarehouseRepository w; ITaxAndServiceChargeRepository t; await w.AddForNewHotelAsync(h, new Warehouse()); await t.AddForNewHotelAsync(h, new TaxAndServiceCharge()); // ITimeSystemRepository"),
+            ("Application/NightAuditHotelCreatedHandler.cs", "ITimeSystemRepository s; await s.AddForNewHotelAsync(h, new TimeSystem()); // IWarehouseRepository"),
+            ("Application/RoomBlockService.cs", "public class RoomBlockService { ITimeSystemRepository s; Warehouse w; }"),
+            ("Application/HotelDefaultsHotelCreatedHandler.cs", "IUnitRepository u; INotificationRuleRepository r; IWarehouseRepository w; await u.AddForNewHotelAsync(h, new Unit()); await r.AddForNewHotelAsync(h, new NotificationRule()); // ITimeSystemRepository"),
+        ]).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void BoChuan_CapKhaiDungDich_MoiDichCoRepositoryBatDuongGhiHep_VaNguocLai()
+    {
+        // Cặp của bên nhận bộ chuẩn = đúng 19 đích; TimeSystem KHÔNG nằm trong đó; mỗi đích khai ở NewHotelWriteEntities có đúng một repository override (phản chiếu) và ngược lại (không có repository bật mà gate không biết).
+        var pair = NewHotelWritePairs.Single(p => p.CallerClass == "HotelDefaultsHotelCreatedHandler").Entities;
+        pair.Should().HaveCount(19).And.OnlyHaveUniqueItems().And.NotContain("TimeSystem");
+        NewHotelWriteEntities.Should().OnlyHaveUniqueItems().And.BeEquivalentTo(["TaxAndServiceCharge", "Warehouse", "TimeSystem", .. DefaultsOnlyEntities]);
+
+        var types = ModuleAssembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && IsHotelScopedRepository(t)).ToList();
+        var enabled = types
+            .Where(t => t.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).FirstOrDefault(p => p.Name == "AllowNewHotelWrites")?.DeclaringType is { IsGenericType: false })
+            .Select(t => EntityServedBy(t)?.Name)
+            .ToList();
+        enabled.Should().BeEquivalentTo(NewHotelWriteEntities, "repository bật đường ghi hẹp ⇔ entity có trong danh sách đích của gate (hai chiều)");
     }
 
     [Fact]
@@ -855,7 +964,7 @@ public sealed class HotelScopeArchitectureTests
         const string rel = "Persistence/IFooRepository.cs";
         List<string> Run(string text) => FindNewHotelWriteMisuse([(rel, text)]);
 
-        Run("interface I : ICrossHotelWriteRepository<\n    Reservation> { }").Should().Equal($"{rel}:1 ICrossHotelWriteRepository<Reservation> — đường ghi hẹp chỉ cho TaxAndServiceCharge / Warehouse (K77)");
+        Run("interface I : ICrossHotelWriteRepository<\n    Reservation> { }").Should().Equal($"{rel}:1 ICrossHotelWriteRepository<Reservation> — đường ghi hẹp chỉ cho {EntityList} (K77)");
         Run("interface I : ICrossHotelWriteRepository <\n    App.Domain.\n    Reservation\n    > { }").Should().ContainSingle().Which.Should().Contain("<Reservation>");
         Run("interface I : ICrossHotelWriteRepository<List<Warehouse>> { }").Should().ContainSingle().Which.Should().Contain("<(List<Warehouse>)>");
         Run("var t = typeof(ICrossHotelWriteRepository<>);").Should().ContainSingle().Which.Should().Contain("<()>");
@@ -882,14 +991,14 @@ public sealed class HotelScopeArchitectureTests
         };
 
         FindNewHotelWriteMisuse(sources).Should().Equal(
-            "App.Api.PMS/Controllers/XController.cs:1 gọi AddForNewHotelAsync ngoài Application/HotelService.cs",
-            "App.Modules.Other/Application/HotelService.cs:1 gọi AddForNewHotelAsync ngoài Application/HotelService.cs",
+            $"App.Api.PMS/Controllers/XController.cs:1 gọi AddForNewHotelAsync ngoài {CallerList}",
+            $"App.Modules.Other/Application/HotelService.cs:1 gọi AddForNewHotelAsync ngoài {CallerList}",
             "App.Modules.Other/Persistence/IWarehouseRepository.cs:1 nhắc ICrossHotelWriteRepository ngoài giao diện repository",
             "App.Api.PMS/Composition/Y.cs:1 chạm sổ ghi hẹp khách sạn mới (chỉ hạ tầng HotelScope)");
     }
 
     [Fact]
-    public void TuKiem_E_AllowNewHotelWrites_ChiHaiTepRepositoryCuaEntityK77()
+    public void TuKiem_E_AllowNewHotelWrites_ChiTepRepositoryTrongDanhSach()
     {
         var sources = new List<(string Rel, string Text)>
         {
@@ -901,8 +1010,8 @@ public sealed class HotelScopeArchitectureTests
         };
 
         FindNewHotelWriteMisuse(sources).Should().Equal(
-            "Persistence/ReservationRepository.cs:1 nhắc AllowNewHotelWrites ngoài repository của TaxAndServiceCharge / Warehouse",
-            "App.Modules.Other/Persistence/WarehouseRepository.cs:1 nhắc AllowNewHotelWrites ngoài repository của TaxAndServiceCharge / Warehouse");
+            $"Persistence/ReservationRepository.cs:1 nhắc AllowNewHotelWrites ngoài repository của {EntityList}",
+            $"App.Modules.Other/Persistence/WarehouseRepository.cs:1 nhắc AllowNewHotelWrites ngoài repository của {EntityList}");
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 // advanced-note.component.ts — M1 «Danh sách ghi chú nâng cao» (screens.yaml AdvancedNoteList, type: list) — gen bởi fe-developer từ biến thể list-chips (cột trạng thái BOOL ⇒ hàng chip bản BOOL, OUTPUT RULE 18) + biến thể [B] có bulk.
 // Cùng khuôn BookingStatus (#3) / ComplaintCategory (#5): ô chọn dòng (colSelect, đầu tiên) + menu hàng loạt (bulkActions: [custom, delete]; R-01-05-21…23). KHÁC #3 / #5: KHÔNG Xuất / Nhập Excel, KHÔNG «Xuất đã chọn» (dev chốt 2026-11-22, model.yaml
-// listStandard.exclude: [export, import]) ⇒ KHÔNG nút Xuất / Nhập, KHÔNG quyền Export; danh mục DÙNG CHUNG (KHÔNG HotelId — R-01-05-17) ⇒ không nhánh lỗi HOTEL_*; KHÔNG có dữ liệu khởi tạo (R-01-05-14).
+// listStandard.exclude: [export, import]) ⇒ KHÔNG nút Xuất / Nhập, KHÔNG quyền Export; danh mục THEO KHÁCH SẠN (A-97, R-01-05-17: máy chủ lọc / gán khách sạn theo vai trò — màn KHÔNG gửi HotelId, không ô chọn khách sạn; làm mới tài khoản / quyền thì tải lại trang lưới đang xem); KHÔNG có dữ liệu khởi tạo (R-01-05-14).
 // Menu "Hành động (N)": Đặt Sử dụng · Đặt Ngừng sử dụng (M6 khi còn tham chiếu — recipe fe-patterns §B24, `createGuardedBulkConfirm` của lõi) · Xoá hàng loạt (đặt CUỐI). KHÔNG nút xoá ở dòng (batch_gate: bulkActions có delete ⇒ rowActions chỉ [edit]; xoá MỘT bản ghi = nút Xóa ở footer hộp Sửa M2).
 // Tìm ở TIÊU ĐỀ CỘT Mã / Tên / Loại / Trạng thái, không ô tìm nhanh riêng (UI-01-05-1, luật L4).
 // Cột Loại (decisions #7, GAP G6): ô lọc chọn nhiều có thêm lựa chọn «Chưa phân loại» + ô lưới trống hiện chữ «Chưa phân loại» — khung chưa có khoá khai ⇒ dựng bằng `[headerFind]` / `[content]` của g-table-template (HTML) và
@@ -15,6 +15,7 @@ import {
   addBtn, editRow, bulkBtn, deleteBulk,
   cellName, cellText, cellCategory, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findSelect, findBool,
 } from '@ui/base/base-main-module.component';
+import type { ContextChange } from '@core/services/role-context.service';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
 import { ADVANCED_NOTE_PAGE_SIZE, AdvancedNoteDTO } from './advanced-note.model';
@@ -82,6 +83,14 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
    * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. BE kẹp tối đa 100.
    */
   protected override get defaultPageSize(): number { return ADVANCED_NOTE_PAGE_SIZE; }
+
+  /**
+   * Làm mới tài khoản / quyền (`account`) ⇒ tải lại TRANG ĐANG XEM (kèm đếm chip): khách sạn của vai trò suy từ đơn vị ở máy chủ nên dòng đang hiện có thể đã cũ (A-83, A-97). Đổi VAI TRÒ không đi đường này (lõi nạp lại cả trang).
+   * Ngữ cảnh đổi kiểu khác: không làm gì (ô lọc không mang giá trị theo khách sạn nên không phải xoá).
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account') this.searchPage();
+  }
 
   // ── Ô LỌC LOẠI CÓ «CHƯA PHÂN LOẠI» (decisions #7 (c), GAP G6) ───────────────────────────────────────────────
 

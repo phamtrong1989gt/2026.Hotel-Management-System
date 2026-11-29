@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence.HotelScope;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
 
@@ -9,7 +10,7 @@ namespace App.Modules.PMS.Persistence;
 /// Repository của <see cref="RoomType"/> (ca B — Operational, gắn route; entity THEO KHÁCH SẠN — kế thừa <c>HotelScopedRepository</c>: mọi hàm đọc / ghi chuẩn của <see cref="IEntityBaseRepository{T}"/> tự lọc theo khách sạn của request, hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403 — H1, A-84).
 /// Riêng việc gom đếm theo trạng thái cho hàng chip (Rule 16) và tra Thứ tự lớn nhất để điền sẵn ô Thứ tự (R-02-04-9) cần truy vấn nên khai thêm <see cref="CountByStatusAsync"/> và <see cref="GetMaxOrderAsync"/>. Lọc Mã / Tên / Sức chứa / Trạng thái do dịch vụ dựng bằng <c>SearchBuilder</c>.
 /// </summary>
-public interface IRoomTypeRepository : IEntityBaseRepository<RoomType>, IRoutedRepository<IRoomTypeRepository>
+public interface IRoomTypeRepository : IEntityBaseRepository<RoomType>, IRoutedRepository<IRoomTypeRepository>, ICrossHotelWriteRepository<RoomType>
 {
     /// <summary>
     /// Hàm làm gì: đếm số loại phòng CỦA KHÁCH SẠN đang làm việc theo cờ <see cref="RoomType.Status"/> bằng MỘT câu GROUP BY ở CSDL (nền của hàng chip trạng thái, Rule 16 — M1).

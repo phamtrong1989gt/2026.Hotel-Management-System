@@ -1,0 +1,22 @@
+<!-- M1 «Danh sách tiêu đề phụ phí» — biến thể list-chips. Tìm / lọc ở tiêu đề cột (g-table-template). Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng; lỗi tải có nút «Thử lại» do g-table-template vẽ. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="ticket-price-early-late.emptyFiltered" actionLabel="ticket-price-early-late.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="more_time" title="ticket-price-early-late.empty" [actionLabel]="hasRole(roleKey.Edit) ? 'ticket-price-early-late.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'more_time'" />
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="ticket-price-early-late.chipsLabel" ariaKey="ticket-price-early-late.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="ticket-price-early-late.loadError.title" errorDescription="ticket-price-early-late.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

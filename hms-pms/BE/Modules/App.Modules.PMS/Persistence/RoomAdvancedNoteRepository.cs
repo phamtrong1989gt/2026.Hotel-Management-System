@@ -23,7 +23,7 @@ public class RoomAdvancedNoteRepository : RoutedEntityRepository<RoomAdvancedNot
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>AdvancedNoteId</c> có chỉ mục <c>IX_RoomAdvancedNote_AdvancedNoteId</c>; cột int NOT NULL nên khoá không NULL. Đếm trên TOÀN hệ thống — bảng nối không có <c>HotelId</c> (R-01-05-11, DC-12).</remarks>
+    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>AdvancedNoteId</c> có chỉ mục <c>IX_RoomAdvancedNote_AdvancedNoteId</c>; cột int NOT NULL nên khoá không NULL. Bảng nối không có <c>HotelId</c> — phạm vi khách sạn đi theo Id ghi chú bên gọi đã kiểm (R-01-05-11, DC-12, A-97).</remarks>
     public Task<Dictionary<int, int>> CountByAdvancedNoteAsync(IReadOnlyCollection<int> advancedNoteIds, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(advancedNoteIds);

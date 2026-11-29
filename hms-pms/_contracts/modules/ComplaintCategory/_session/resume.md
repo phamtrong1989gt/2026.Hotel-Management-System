@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-21 (FIX) · `fp` = `befa304a02d3e64b`
+- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `7fa08b07127a689a`
 - Đã sinh (2026-11-21): spec 6 tệp (PRD v1 + 4 yaml + prep-prompt) · BE 21 tệp (+6 điểm nối chung) · FE 8 tệp (+ route) · script SSO `sso-062` · test 1 lớp (bảng quyền R67) trong 115 test xanh; `review` (BE) 0 chặn, `fe-review` PASS-WITH-WARN 0 chặn; test hành vi chưa sinh (D-32); FE chưa ai xem trong trình duyệt
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
+- A-97 (2026-11-27, `/vibe`): ĐÃ chuyển sang THEO KHÁCH SẠN (spec PRD v2 + BE + FE + test). Gate lọc (module + Architecture + HotelScope) 522/522 (Release); module 15 ca BE (6 cũ + 9 phạm vi); FE test node 12/12, `tsc` / `ngc` 0 lỗi; `screens-check` PASS
 
 ## Việc kế tiếp
 
-- Dev: chạy tay `scripts/sql/2026-11-21_sso-062_complaint-category.sql` (`@ConfirmDb`, `@DryRun` 1 → 0), tạo bảng `dbo.ComplaintCategory` + `dbo.Complaint`, tự build FE và xem M1–M4 / M6 / Xuất / Nhập bằng mắt (8 quyết định lặp lại đã chốt theo mặc định, xem `decisions.md`) — xem `backlog.md`.
+- Review độc lập lượt A-97 rồi ghi dòng lịch sử; dev chạy script chuyển dữ liệu chung (chưa viết) trước khi dùng trên CSDL cũ; chạy tay `scripts/sql/2026-11-21_sso-062_complaint-category.sql` (`@ConfirmDb`, `@DryRun` 1 → 0), tạo bảng `dbo.ComplaintCategory` (DDL mới) + `dbo.Complaint`, tự build FE và xem M1–M4 / M6 / Xuất / Nhập + đổi vai trò khi đang mở màn — xem `backlog.md`.
 
 ## Không đụng
 

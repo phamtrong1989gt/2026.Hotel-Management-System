@@ -1,0 +1,83 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Product module                               (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Product (root, IAggregateRoot, IHotelScoped)             — THEO KHÁCH SẠN (HotelId — H1, A-84)
+## (đọc / ghi) ProductsService@Main — bảng nối N-N Product ↔ Service (không Id, không HotelId), ghi cùng giao dịch với Product
+## (đọc) Service@Main (IHotelScoped) — ô «Dịch vụ liên kết» + kiểm BillType 1 / Status / cùng khách sạn; Unit@Main (IHotelScoped — theo khách sạn, A-97)
+## (đọc / ghi hẹp) Warehouse@Main — đếm theo khách sạn + tạo Kho chính khi chưa có kho (R-02-11-11)
+## (đọc) TransactionItem · StockMovement · StockCountLine · StockTransfer — chỉ ĐẾM ProductId (DC-12)
+##
+## Atomic API scopes:
+##   Create       → INSERT Product + ProductsService (+ Warehouse Kho chính nếu thiếu) + nhật ký
+##   Edit         → UPDATE Product (KHÔNG Price / ImportPrice / UseWarehouse) + thêm / bỏ dòng ProductsService + nhật ký một dòng mỗi trường đổi
+##   EditPricing  → UPDATE Price / ImportPrice / UseWarehouse (quyền riêng EditPricing) + nhật ký một dòng mỗi trường đổi
+##   Delete       → REJECT khi còn tham chiếu (4 bảng); ngược lại DELETE Product + ProductsService của nó
+##   Batch*       → từng dòng theo luật thao tác đơn
+##   Import       → mỗi dòng hợp lệ INSERT qua Create (cùng guard, cùng phạm vi khách sạn)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Product (Sản phẩm)
+## Nguồn: PRD.md v1 · F-02-11 (R-02-11-1…28, BR-M02-xxx) · prep-prompt.md (dev chốt 2026-11-26) · _plan/prompts/16-Product.md · A-60 / A-67 / A-83 / A-84 / A-85
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Product` ⇒ KHÔNG khai `rootEntity` (R9).
+
+module:
+  name: Product                          # = thư mục spec = controller = screens.yaml module (C34); quyền Product/Index|Detail|Edit|Delete|Export|EditPricing
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main
+  dataContext: B                          # Operational — THEO KHÁCH SẠN
+  dbSchema: dbo
+  dbTable: Product
+  description: "Hàng hoá bán kèm của MỘT khách sạn (vd bia, nước ngọt trong Minibar), gắn vào một hoặc nhiều dịch vụ BillType 1 qua ProductsService (R-02-11-12). Mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-02-11-1). Giá bán, giá nhập và cờ theo dõi kho chỉ đổi bằng hành động nhạy cảm riêng EditPricing (R-02-11-16/28); đổi đơn vị tính, xoá và ngừng sử dụng đếm tham chiếu DC-12 (R-02-11-6/19/20); có Xuất / Nhập Excel và thao tác hàng loạt (R-02-11-25…27)."
+
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - export
+  - import
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+# Service · Unit · Warehouse · ProductsService · StockMovement · StockTransfer · TransactionItem: model + repository ĐÃ CÓ (dùng nguyên; chỉ THÊM hàm đếm theo sản phẩm vào 3 repository kho / giao dịch).
+# StockCountLine: CHƯA có ⇒ /developer TỰ TẠO model + enum + EF + repository từ _architecture/sql-table/StockCountLine.sql (luật B1–B2); KHÔNG controller / dịch vụ / DTO; không sửa DDL.
+relatedTables:
+  - { entity: ProductsService,  modulePrefix: App, moduleName: Main, repo: IProductsServiceRepository }
+  - { entity: Service,          modulePrefix: App, moduleName: Main, repo: IServiceRepository }
+  - { entity: Unit,             modulePrefix: App, moduleName: Main, repo: IUnitRepository }
+  - { entity: Warehouse,        modulePrefix: App, moduleName: Main, repo: IWarehouseRepository }
+  - { entity: TransactionItem,  modulePrefix: App, moduleName: Main, repo: ITransactionItemRepository }
+  - { entity: StockMovement,    modulePrefix: App, moduleName: Main, repo: IStockMovementRepository }
+  - { entity: StockCountLine,   modulePrefix: App, moduleName: Main, repo: IStockCountLineRepository }
+  - { entity: StockTransfer,    modulePrefix: App, moduleName: Main, repo: IStockTransferRepository }
+
+validation:
+  uniqueFields:
+    - field: Code
+      label: "Mã"
+    - field: Name
+      label: "Tên"
+
+# Không enum mới của module; đơn vị tính theo khách sạn (A-97) nạp qua API có phạm vi SearchUnits — không categoryData. sqlCache: RỖNG — entity THEO KHÁCH SẠN (A-84 mục 4).
+categoryData:
+  sqlCache: []
+
+notes:
+  root: |
+    `Product` đã tồn tại ở PMS là mô hình chỉ đọc (module MeasureUnit đếm `Product.UnitId`) — module này là CHỦ: CHUYỂN nó sang IHotelScoped + HotelScopedRepository (A-84; gỡ mục `Product` khỏi danh sách nợ của HotelScopeArchitectureTests) và thêm CountByStatusAsync vào IProductRepository (không sinh lại model).
+    MeasureUnit đếm `Product.UnitId` trong khách sạn của request — đúng vì đơn vị tính theo khách sạn từ A-97.
+  hotelScope: |
+    HotelId = khách sạn của vai trò (IHotelContext); hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403; ServiceIds kiểm cùng khách sạn bằng GetByIdsAsync của repository có phạm vi (403) trước khi ghi (A-84 mục 2/3).
+    Đơn vị tính (`Unit`, theo khách sạn — A-97): MỌI đường ghi mang UnitId (Create / Edit kể cả giữ nguyên / Nhập Excel) kiểm ExistsInSameHotelAsync (khách sạn khác ⇒ 403; không tồn tại ⇒ lỗi dưới ô), thêm kiểm đang Sử dụng khi đặt đơn vị mới (R-02-11-5); tên đơn vị trên danh sách / nhật ký đọc theo điều kiện (lọc khách sạn). ProductsService không có HotelId ⇒ chỉ đụng sau khi đã nạp Product bằng repository có phạm vi.
+  referenceCount: |
+    CountReferences/{id}: [{ TableName, Count }] cho TransactionItem · StockMovement · StockCountLine · StockTransfer (DC-12, chỉ bảng có số > 0); dòng ProductsService KHÔNG tính (R-02-11-13). Delete / Edit(đổi đơn vị) / BatchDelete tự đếm lại.
+  warehouse: |
+    Lưu sản phẩm UseWarehouse true (Create / Edit / EditPricing) ở khách sạn chưa có dòng Warehouse ⇒ INSERT KHO_CHINH «Kho chính», IsActive true trong cùng giao dịch (R-02-11-11).
+  import: |
+    Nhập Excel qua CatalogImportBase<CreateProductCommand> (ProductImportService, keyed "Product", quyền Edit): cột Mã · Tên · Mã đơn vị · Giá bán · Giá nhập · Theo dõi tồn kho · Tồn tối thiểu · Tồn tối đa · Mã dịch vụ (nhiều mã cách nhau «;») · Trạng thái;
+    hai lượt dùng chung bộ đọc; kiểm luật nghiệp vụ ở cả hai lượt (ValidateRowAsync gọi cùng hàm của Create); mỗi dòng ghi qua Create.
+  audit: |
+    Nhật ký adm.Log cùng giao dịch (R-02-11-17/23, A-67); đổi trường: một dòng mỗi trường; DepartmentId = khách sạn (lõi điền).

@@ -1,0 +1,342 @@
+// =============================================================================
+// einvoice-provider-util.test.mjs — hàm thuần của module #33 «Cấu hình hoá đơn điện tử» (F-09-04): khoá giữ / thay / xoá, ô khoá khi dòng đã dùng, thân lệnh + mốc đối chiếu,
+// dấu nội dung KHÔNG chứa khoá, `requestId` theo ý định (features/shared/request-intent.util.ts), ERR-DUP, thiết lập, trạng thái hiệu lực.
+// Đột biến thử trên BẢN SAO: đặt `EINVOICE_PROVIDER_UTIL_DIR` (thư mục module) và `REQUEST_INTENT_FILE`.
+// Chạy: `node --test scripts/tests/einvoice-provider-util.test.mjs`.
+// =============================================================================
+
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { APP, loadTs } from './_ts-loader.mjs';
+
+const DIR = process.env.EINVOICE_PROVIDER_UTIL_DIR || join(APP, 'features', 'main', 'einvoice-provider');
+const INTENT = process.env.REQUEST_INTENT_FILE || join(APP, 'features', 'shared', 'request-intent.util.ts');
+const u = await loadTs(join(DIR, 'einvoice-provider.util.ts'));
+const r = await loadTs(INTENT);
+after(() => { u.cleanup(); r.cleanup(); });
+const U = u.mod;
+const R = r.mod;
+
+const SECRET = 'S3cr3t-Value-9f2';
+const KEYVAL = 'ACC-0312345678';
+
+const adapter = (over = {}) => ({
+  providerCode: 'MINVOICE', requiresUsername: true, requiresSecret: true, supportsConnectionTest: true, taxRateTypes: [0, 1],
+  keys: [{ keyName: 'MaDvcs', isRequired: true, dataType: 'string', defaultValue: null }, { keyName: 'AccountTaxCode', isRequired: true, dataType: 'string', defaultValue: null }],
+  capabilities: [{ code: '1', name: 'Kiểu phát hành', isSupported: null, description: 'Hai bước', evidence: 'CT' }, { code: '3b', name: 'Điều chỉnh', isSupported: false, description: 'Không có', evidence: 'KC' }],
+  ...over,
+});
+const viettel = adapter({ providerCode: 'VIETTEL', requiresSecret: false, keys: [{ keyName: 'InvoiceTypeCode', isRequired: false, dataType: 'string', defaultValue: '1' }, { keyName: 'AccountTaxCode', isRequired: true, dataType: 'string', defaultValue: null }] });
+const detail = (over = {}) => ({
+  id: 7, providerCode: 'MINVOICE', templateNo: '1', seriesSymbol: 'C26TAA', apiEndpoint: 'https://api.example.vn', apiUsername: 'u1', hasApiSecret: true, environmentLabel: 0,
+  isActive: true, isEffective: true, effectiveFrom: '2026-11-01T08:00:00', effectiveTo: null, usedCount: 0, hasAdapter: true, requiresUsername: true, requiresSecret: true, lockedFields: [],
+  keys: [{ keyName: 'MaDvcs', isRequired: true, defaultValue: null, isSet: true, isLocked: false, canClear: false }, { keyName: 'AccountTaxCode', isRequired: true, defaultValue: null, isSet: true, isLocked: true, canClear: false }],
+  ...over,
+});
+const raw = (over = {}) => ({
+  providerCode: 'MINVOICE', templateNo: ' 1 ', seriesSymbol: 'C26TAA', apiEndpoint: 'https://api.example.vn', apiUsername: 'u1', apiSecret: null, environmentLabel: 0,
+  effectiveFrom: '2026-11-01 08:00:00', effectiveTo: null, isActive: true, key_MaDvcs: null, key_AccountTaxCode: '', ...over,
+});
+
+test('khoá: trống / khoảng trắng ⇒ null (giữ); gõ ⇒ chữ đã bỏ khoảng trắng; «Xoá giá trị» ⇒ chuỗi rỗng kể cả khi còn chữ', () => {
+  assert.equal(U.secretToSend(null, false), null);
+  assert.equal(U.secretToSend(undefined, false), null);
+  assert.equal(U.secretToSend('', false), null);
+  assert.equal(U.secretToSend('   ', false), null);
+  assert.equal(U.secretToSend(` ${SECRET} `, false), SECRET);
+  assert.equal(U.secretToSend(null, true), '');
+  assert.equal(U.secretToSend(SECRET, true), '');
+});
+
+test('khoá bắt buộc: đã đặt và giá trị cũ còn tính ⇒ trống được; đổi nhà cung cấp / chưa đặt / đánh dấu xoá ⇒ thiếu', () => {
+  const base = { required: true, storedSet: true, storedCounts: true, typed: null, cleared: false };
+  assert.equal(U.isSecretMissing(base), false);
+  assert.equal(U.isSecretMissing({ ...base, storedCounts: false }), true);
+  assert.equal(U.isSecretMissing({ ...base, storedSet: false }), true);
+  assert.equal(U.isSecretMissing({ ...base, cleared: true }), true);
+  assert.equal(U.isSecretMissing({ ...base, storedSet: false, typed: 'x' }), false);
+  assert.equal(U.isSecretMissing({ ...base, storedSet: false, typed: '  ' }), true);
+  assert.equal(U.isSecretMissing({ ...base, required: false, storedSet: false, cleared: true }), false);
+});
+
+test('ô khoá riêng: cùng nhà cung cấp lấy trạng thái máy chủ (khoá, đã đặt); đổi nhà cung cấp / hộp Thêm không có gì «đã đặt» và điền mặc định', () => {
+  const same = U.keyFields(adapter(), detail());
+  assert.deepEqual(same.map((f) => [f.keyName, f.isSet, f.locked]), [['MaDvcs', true, false], ['AccountTaxCode', true, true]]);
+  const other = U.keyFields(viettel, detail());
+  assert.deepEqual(other.map((f) => [f.keyName, f.isSet, f.locked, f.defaultValue]), [['InvoiceTypeCode', false, false, '1'], ['AccountTaxCode', false, false, null]]);
+  assert.deepEqual(U.keyFields(null, null), []);
+  assert.equal(U.prefillOf(other[0], false), '1');
+  assert.equal(U.prefillOf(other[0], true), null, 'giá trị cũ còn tính ⇒ ô trống (trống = giữ), không điền mặc định đè');
+  assert.equal(U.storedValuesCount(detail(), 'MINVOICE'), true);
+  assert.equal(U.storedValuesCount(detail(), 'VIETTEL'), false);
+  assert.equal(U.storedValuesCount(null, 'MINVOICE'), false);
+});
+
+test('«Xoá giá trị» của khoá bí mật: chỉ khi sửa, cùng nhà cung cấp, đã đặt và bộ không bắt buộc', () => {
+  const d = detail({ providerCode: 'VIETTEL', requiresSecret: false });
+  assert.equal(U.canClearSecret(d, viettel, 'VIETTEL'), true);
+  assert.equal(U.canClearSecret({ ...d, hasApiSecret: false }, viettel, 'VIETTEL'), false);
+  assert.equal(U.canClearSecret(detail(), adapter(), 'MINVOICE'), false, 'bộ bắt buộc khoá');
+  assert.equal(U.canClearSecret(d, viettel, 'MINVOICE'), false);
+  assert.equal(U.canClearSecret(null, viettel, 'VIETTEL'), false);
+});
+
+test('ô khoá khi dòng đã dùng theo lockedFields (kể cả AccountTaxCode); tên lạ bỏ qua', () => {
+  assert.deepEqual(U.lockedControls(['ProviderCode', 'TemplateNo', 'SeriesSymbol', 'EffectiveFrom', 'AccountTaxCode', 'Khac']),
+    ['providerCode', 'templateNo', 'seriesSymbol', 'effectiveFrom', 'key_AccountTaxCode']);
+  assert.deepEqual(U.lockedControls([]), []);
+  assert.deepEqual(U.lockedControls(undefined), []);
+});
+
+test('thân lệnh Thêm: đủ trường, khoá theo bộ đang chọn (giá trị ô của bộ khác không gửi), null và "" phân biệt sau JSON.stringify', () => {
+  const fields = U.keyFields(adapter(), null);
+  const payload = U.buildCreatePayload(raw({ apiSecret: SECRET, key_MaDvcs: KEYVAL, key_InvoiceTypeCode: 'la-cua-bo-khac' }), fields, new Set(), 'rq1');
+  assert.deepEqual(payload, {
+    providerCode: 'MINVOICE', templateNo: '1', seriesSymbol: 'C26TAA', apiEndpoint: 'https://api.example.vn', apiUsername: 'u1', apiSecret: SECRET,
+    keys: [{ keyName: 'MaDvcs', value: KEYVAL }, { keyName: 'AccountTaxCode', value: null }], environmentLabel: 0, effectiveFrom: '2026-11-01 08:00:00', confirmCloseConfigId: null, requestId: 'rq1',
+  });
+  assert.equal(U.buildCreatePayload(raw(), fields, new Set(), 'x', 3).confirmCloseConfigId, 3);
+  assert.equal(U.buildCreatePayload(raw({ apiUsername: '  ' }), fields, new Set(), 'x').apiUsername, null);
+  const wire = JSON.parse(JSON.stringify(U.buildCreatePayload(raw(), fields, new Set(['apiSecret']), 'x')));
+  assert.equal(wire.apiSecret, '');
+  assert.equal(wire.keys[0].value, null);
+  assert.ok('value' in wire.keys[0]);
+});
+
+test('thân lệnh Sửa: luôn có expectedIsActive / expectedEffectiveTo CHÉP NGUYÊN từ bản đang mở (không theo form), cờ xác nhận xoá; không mang confirmCloseConfigId', () => {
+  const d = detail({ isActive: true, effectiveTo: '2026-12-01T10:30:00' });
+  const fields = U.keyFields(adapter(), d);
+  const payload = U.buildEditPayload(raw({ isActive: false, effectiveTo: '2026-12-31 00:00:00' }), fields, new Set(), 'rq2', d);
+  assert.equal(payload.id, 7);
+  assert.equal(payload.isActive, false);
+  assert.equal(payload.effectiveTo, '2026-12-31 00:00:00');
+  assert.equal(payload.expectedIsActive, true);
+  assert.equal(payload.expectedEffectiveTo, '2026-12-01T10:30:00');
+  assert.equal(payload.confirmRemoveValues, false);
+  assert.equal('confirmCloseConfigId' in payload, false);
+  assert.equal(U.buildEditPayload(raw(), fields, new Set(), 'r', detail(), true).confirmRemoveValues, true);
+  const open = U.buildEditPayload(raw(), fields, new Set(), 'r', detail());
+  assert.equal(open.expectedEffectiveTo, null);
+  assert.ok('expectedEffectiveTo' in JSON.parse(JSON.stringify(open)), 'gửi null chứ không bỏ trường');
+  assert.equal(open.effectiveTo, null);
+});
+
+test('dấu nội dung KHÔNG chứa giá trị khoá, chỉ ghi việc giữ / xoá / thay; đổi trường thường ⇒ dấu khác; cờ xác nhận và mốc đối chiếu không đổi dấu', () => {
+  const fields = U.keyFields(adapter(), null);
+  const make = (over, cleared = new Set()) => U.buildCreatePayload(raw(over), fields, cleared, 'r');
+  const withSecret = U.providerFingerprint(make({ apiSecret: SECRET, key_MaDvcs: KEYVAL }));
+  assert.ok(!withSecret.includes(SECRET) && !withSecret.includes(KEYVAL), withSecret);
+  assert.equal(withSecret, U.providerFingerprint(make({ apiSecret: 'khac', key_MaDvcs: 'khac2' })), 'hai giá trị khác nhau ra cùng dấu ⇒ không thể dò khoá');
+  assert.notEqual(withSecret, U.providerFingerprint(make({ key_MaDvcs: KEYVAL })), 'giữ khác thay');
+  assert.notEqual(U.providerFingerprint(make({})), U.providerFingerprint(make({}, new Set(['apiSecret']))), 'giữ khác xoá');
+  assert.notEqual(U.providerFingerprint(make({})), U.providerFingerprint(make({ templateNo: '2' })));
+  assert.notEqual(U.providerFingerprint(make({})), U.providerFingerprint(make({ seriesSymbol: 'K' })));
+  assert.notEqual(U.providerFingerprint(make({})), U.providerFingerprint(make({ apiEndpoint: 'https://b.vn' })));
+  assert.notEqual(U.providerFingerprint(make({})), U.providerFingerprint(make({ environmentLabel: 1 })));
+  assert.notEqual(U.providerFingerprint(make({})), U.providerFingerprint(make({ effectiveFrom: '2026-11-02 08:00:00' })));
+  assert.equal(U.providerFingerprint(make({})), U.providerFingerprint({ ...make({}), confirmCloseConfigId: 9, requestId: 'zz' }));
+  const d = detail();
+  const e = U.buildEditPayload(raw(), fields, new Set(), 'r', d);
+  assert.equal(U.providerFingerprint(e), U.providerFingerprint({ ...e, confirmRemoveValues: true, expectedIsActive: false, expectedEffectiveTo: '2027-01-01' }));
+  assert.notEqual(U.providerFingerprint(e), U.providerFingerprint({ ...e, isActive: false }));
+  assert.notEqual(U.providerFingerprint(e), U.providerFingerprint({ ...e, id: 8 }));
+});
+
+test('hộp Thêm: «Hiệu lực từ» không đổi thì dấu là hằng — mở lại ở PHÚT KHÁC rồi nhập y hệt vẫn lấy lại đúng mã đang chờ; người dùng tự sửa thì giá trị vào dấu', () => {
+  const fields = U.keyFields(adapter(), null);
+  const opened = (minute) => U.nowMinute(new Date(2026, 10, 28, 9, minute, 30));
+  const send = (prefilled, from = prefilled) => U.providerFingerprint(U.buildCreatePayload(raw({ effectiveFrom: from, apiSecret: SECRET }), fields, new Set(), ''), prefilled);
+  const first = opened(7);
+  const later = opened(12);
+  assert.notEqual(first, later);
+  assert.equal(send(first), send(later), 'hai lần mở khác phút, không chạm ô ⇒ cùng dấu');
+  assert.equal(send(first, first.replace(' ', 'T')), send(later), 'cùng phút ở dạng khác vẫn là giá trị điền sẵn');
+  assert.ok(send(first).includes(U.PREFILLED_FROM) && !send(first).includes(first.slice(0, 16)));
+  assert.notEqual(send(first), send(first, '2026-12-01 00:00:00'), 'người dùng tự đặt mốc ⇒ ý định khác');
+  assert.notEqual(send(first, '2026-12-01 00:00:00'), send(later, '2026-12-02 00:00:00'));
+  assert.equal(send(first, '2026-12-01 00:00:00'), send(later, '2026-12-01 00:00:00'), 'cùng mốc tự đặt ⇒ cùng dấu');
+  const s = store();
+  const random = seq();
+  const lost = new R.RequestIntent(s, KEY, new Map(), random).next(send(first));
+  const reopened = new R.RequestIntent(s, KEY, new Map(), random).next(send(later));
+  assert.equal(reopened.requestId, lost.requestId, 'đóng / tải lại rồi nhập lại ⇒ cùng mã: máy chủ đã ghi thì trả ERR-DUP, chưa ghi thì ghi một lần');
+  assert.equal(R.isSameDuplicate(reopened, true, true), false, 'ERR-DUP của mã lấy từ kho ⇒ giữ hộp, cảnh báo');
+  const d = detail();
+  const edit = U.buildEditPayload(raw(), U.keyFields(adapter(), d), new Set(), '', d);
+  assert.ok(!U.providerFingerprint(edit, null).includes(U.PREFILLED_FROM), 'hộp Sửa luôn ghi mốc thật');
+});
+
+test('carriesSecret + matchesItem: chỉ «thay» là mang khoá; bản máy chủ khác một trường ⇒ không khớp', () => {
+  const fields = U.keyFields(adapter(), null);
+  assert.equal(U.carriesSecret(U.buildCreatePayload(raw(), fields, new Set(), 'r')), false);
+  assert.equal(U.carriesSecret(U.buildCreatePayload(raw(), fields, new Set(['apiSecret']), 'r')), false);
+  assert.equal(U.carriesSecret(U.buildCreatePayload(raw({ apiSecret: 'a' }), fields, new Set(), 'r')), true);
+  assert.equal(U.carriesSecret(U.buildCreatePayload(raw({ key_MaDvcs: 'a' }), fields, new Set(), 'r')), true);
+  const p = U.buildCreatePayload(raw(), fields, new Set(), 'r');
+  assert.equal(U.matchesItem(detail(), p), true);
+  for (const over of [{ providerCode: 'FAST' }, { templateNo: '2' }, { seriesSymbol: 'x' }, { apiEndpoint: 'https://z' }, { apiUsername: 'u2' }, { environmentLabel: 1 }, { effectiveFrom: '2026-11-03T08:00:00' }]) {
+    assert.equal(U.matchesItem(detail(over), p), false, JSON.stringify(over));
+  }
+  assert.equal(U.matchesItem(null, p), false);
+  const e = U.buildEditPayload(raw(), fields, new Set(), 'r', detail());
+  assert.equal(U.matchesItem(detail({ isActive: false }), e), false);
+  assert.equal(U.matchesItem(detail({ effectiveTo: '2026-12-01T00:00:00' }), e), false);
+});
+
+test('lỗi theo ô: chỉ ô chữ / ô mật khẩu nhận câu dưới ô; ô chọn, ô ngày giờ và trường lạ ⇒ ghi chú đầu thân', () => {
+  const fields = U.keyFields(adapter(), null);
+  assert.equal(U.serverFieldControl('MaDvcs', fields), 'key_MaDvcs');
+  assert.equal(U.serverFieldControl('ApiSecret', fields), 'apiSecret');
+  assert.equal(U.serverFieldControl('ApiEndpoint', fields), 'apiEndpoint');
+  for (const f of ['EffectiveFrom', 'EffectiveTo', 'ProviderCode', 'EnvironmentLabel', 'Khac', '']) assert.equal(U.serverFieldControl(f, fields), null, f);
+});
+
+test('ngày giờ: so tới phút, «đến» phải sau «từ»; điền sẵn hiện tại cắt giây; hiển thị dd/MM/yyyy HH:mm', () => {
+  assert.equal(U.isRangeInvalid('2026-11-01T08:00:00', '2026-11-01 08:00:59'), true);
+  assert.equal(U.isRangeInvalid('2026-11-01 08:00:00', '2026-11-01 08:01:00'), false);
+  assert.equal(U.isRangeInvalid('2026-11-01 08:00:00', null), false);
+  assert.equal(U.nowMinute(new Date(2026, 10, 28, 9, 7, 45)), '2026-11-28 09:07:00');
+  assert.equal(U.displayMoment('2026-11-28T09:07:00'), '28/11/2026 09:07');
+  assert.equal(U.displayMoment(null), '');
+});
+
+test('trạng thái hiệu lực trên lưới theo cờ máy chủ; dòng chưa tới giờ là «chưa hiệu lực», đã qua mà không hiệu lực là «đã đóng»', () => {
+  const now = new Date(2026, 10, 28, 12, 0);
+  const row = { isActive: true, isEffective: false, effectiveFrom: '2026-11-28T11:59:00' };
+  assert.equal(U.configState({ ...row, isEffective: true }, now), 'effective');
+  assert.equal(U.configState(row, now), 'closed');
+  assert.equal(U.configState({ ...row, effectiveFrom: '2026-11-28T12:01:00' }, now), 'pending');
+  assert.equal(U.configState({ ...row, isActive: false, isEffective: true }, now), 'off');
+});
+
+test('bảng khả năng: mục «không có» hiện câu chung chữ mờ, không lộ mức bằng chứng', () => {
+  const rows = U.capabilityRows(adapter(), 'KHONG-CO');
+  assert.deepEqual(rows, [{ label: '(1) Kiểu phát hành', value: 'Hai bước', muted: false }, { label: '(3b) Điều chỉnh', value: 'KHONG-CO', muted: true }]);
+  assert.ok(!JSON.stringify(rows).includes('KC'));
+  assert.equal(U.capabilityText(adapter(), '1'), 'Hai bước');
+  assert.equal(U.capabilityText(adapter(), '20'), '—');
+});
+
+test('thiết lập: ô trống ⇒ null chứ không 0; «đã đổi» so theo giá trị; ô chưa chạm lấy giá trị mới của máy chủ', () => {
+  const dto = { maxLinesPerInvoice: 100, maxOrdersPerInvoice: 20, lateInvoiceWarnDays: 3, maxIssueAttempts: 5, retentionYears: 10, sendBuyerIdToProvider: false };
+  const form = U.settingFormValues(dto);
+  assert.equal(U.isSettingChanged({ ...form, maxLinesPerInvoice: '100' }, form), false);
+  assert.equal(U.isSettingChanged({ ...form, lateInvoiceWarnDays: null }, form), true);
+  assert.equal(U.isSettingChanged({ ...form, sendBuyerIdToProvider: true }, form), true);
+  assert.equal(U.isSettingChanged(form, null), false);
+  const p = U.buildSettingPayload({ ...form, lateInvoiceWarnDays: '', maxIssueAttempts: null }, 's1');
+  assert.deepEqual(p, { maxLinesPerInvoice: 100, maxOrdersPerInvoice: 20, lateInvoiceWarnDays: null, maxIssueAttempts: null, retentionYears: 10, sendBuyerIdToProvider: false, requestId: 's1' });
+  const merged = U.mergeUntouchedSetting({ ...form, maxLinesPerInvoice: 50 }, form, { ...form, maxLinesPerInvoice: 200, retentionYears: 12 });
+  assert.equal(merged.maxLinesPerInvoice, 50);
+  assert.equal(merged.retentionYears, 12);
+  assert.notEqual(U.settingFingerprint(form), U.settingFingerprint({ ...form, retentionYears: 11 }));
+});
+
+// ─── requestId theo ý định (features/shared/request-intent.util.ts) ─────────────
+
+const store = (throwing = false) => {
+  const map = new Map();
+  const boom = () => { if (throwing) throw new Error('blocked'); };
+  return { map, getItem: (k) => { boom(); return map.get(k) ?? null; }, setItem: (k, v) => { boom(); map.set(k, v); }, removeItem: (k) => { boom(); map.delete(k); } };
+};
+const seq = () => { let n = 0; return () => `id-${++n}`; };
+const KEY = 'einvoice-provider:pending:5:9:create';
+
+test('(a) lần gửi chưa rõ kết quả giữ NGUYÊN mã dù đổi nội dung; ghi lần chờ TRƯỚC khi gửi', () => {
+  const s = store();
+  const intent = new R.RequestIntent(s, KEY, new Map(), seq());
+  const first = intent.next('A');
+  assert.ok(s.map.get(KEY).includes(first.requestId), 'đã ghi trước khi biết kết quả');
+  assert.deepEqual([first.ownRepeat, first.sameContent], [false, true]);
+  const again = intent.next('A');
+  assert.deepEqual([again.requestId, again.ownRepeat, again.sameContent], [first.requestId, true, true]);
+  const changed = intent.next('B');
+  assert.deepEqual([changed.requestId, changed.ownRepeat, changed.sameContent], [first.requestId, true, false]);
+});
+
+test('mở lại hộp / tải lại trang: cùng nội dung lấy lại mã từ kho (ownRepeat = false), nội dung khác lấy mã mới', () => {
+  const s = store();
+  const random = seq();
+  const first = new R.RequestIntent(s, KEY, new Map(), random).next('A');
+  const reload = new R.RequestIntent(s, KEY, new Map(), random).next('A');
+  assert.equal(reload.requestId, first.requestId);
+  assert.equal(reload.ownRepeat, false);
+  const other = new R.RequestIntent(s, KEY, new Map(), random).next('Z');
+  assert.notEqual(other.requestId, first.requestId);
+  const resumed = new R.RequestIntent(s, KEY, new Map(), random);
+  resumed.next('A');
+  const edited = resumed.next('B');
+  assert.deepEqual([edited.requestId, edited.sameContent], [first.requestId, false], 'mã lấy từ kho vẫn còn chờ ⇒ đổi nội dung KHÔNG đổi mã (a)');
+  const reopen = new Map();
+  const a = new R.RequestIntent(store(true), KEY, reopen, random).next('A');
+  assert.equal(new R.RequestIntent(store(true), KEY, reopen, random).next('A').requestId, a.requestId, 'đóng / mở lại trong phiên khi kho ném');
+});
+
+test('(settle) sau Thành công / ERR-STATE: mã mới, lần chờ được bỏ; (d) từ chối rõ bỏ khỏi danh sách chờ nhưng còn lần chưa rõ thì giữ', () => {
+  const s = store();
+  const intent = new R.RequestIntent(s, KEY, new Map(), seq());
+  const one = intent.next('A');
+  intent.settle(one.requestId);
+  assert.equal(s.map.has(KEY), false);
+  const two = intent.next('A');
+  assert.notEqual(two.requestId, one.requestId);
+  intent.reject(two.requestId);
+  assert.equal(s.map.has(KEY), false, 'bị từ chối rõ ⇒ không còn chờ');
+  const three = intent.next('B');
+  intent.next('B');
+  intent.reject(three.requestId);
+  assert.ok(s.map.has(KEY), 'một lần trước vẫn chưa rõ kết quả');
+});
+
+test('(e) kho ném vẫn dùng được; chưa biết người dùng / khách sạn ⇒ không lưu chung; mã ≤ 64 ký tự', () => {
+  const intent = new R.RequestIntent(store(true), KEY, new Map(), seq());
+  const a = intent.next('A');
+  assert.equal(intent.next('A').requestId, a.requestId);
+  intent.settle(a.requestId);
+  const s = store();
+  new R.RequestIntent(s, null, new Map(), seq()).next('A');
+  assert.equal(s.map.size, 0);
+  assert.equal(R.pendingKey('p', null, 9, 'create'), null);
+  assert.equal(R.pendingKey('p', 0, 9, 'create'), null);
+  assert.equal(R.pendingKey('p', 5, 0, 'create'), null);
+  assert.equal(R.pendingKey('p', 5, 9, 'create'), 'p:pending:5:9:create');
+  assert.equal(R.newIntentId(() => 'x'.repeat(100)).length, 64);
+  assert.ok(R.newIntentId(() => '  ').length > 0);
+  assert.deepEqual(R.parsePendingRequests('khong-phai-json'), []);
+  assert.deepEqual(R.parsePendingRequests('[{"requestId":"a","fingerprints":[]},null]'), []);
+});
+
+test('kho trình duyệt chỉ giữ mã + dấu: không bao giờ có giá trị khoá', () => {
+  const s = store();
+  const intent = new R.RequestIntent(s, KEY, new Map(), seq());
+  const fields = U.keyFields(adapter(), null);
+  intent.next(U.providerFingerprint(U.buildCreatePayload(raw({ apiSecret: SECRET, key_MaDvcs: KEYVAL }), fields, new Set(), '')));
+  const dump = [...s.map.entries()].flat().join('|');
+  assert.ok(dump.length > 0);
+  assert.ok(!dump.includes(SECRET) && !dump.includes(KEYVAL), dump);
+});
+
+test('đọc phong bì: ERR-STATE khép; từ chối có mã / ô là «rõ»; lỗi chung không mã không ô giữ lần chờ', () => {
+  const env = (status, resultCode, field = '', isDuplicate = false) => ({ status, field, message: 'm', data: resultCode === null ? null : { resultCode, isDuplicate } });
+  const ok = R.readCommandOutcome(env(true, 'OK'));
+  assert.deepEqual([ok.ok, ok.settled, ok.rejected, ok.duplicate], [true, true, false, false]);
+  assert.equal(R.readCommandOutcome(env(true, 'ERR-DUP')).duplicate, true);
+  assert.equal(R.readCommandOutcome(env(true, 'OK', '', true)).duplicate, true);
+  const stale = R.readCommandOutcome(env(false, 'ERR-STATE'));
+  assert.deepEqual([stale.settled, stale.rejected], [true, false]);
+  for (const e of [env(false, 'ERR-BUSY'), env(false, 'CONFIRM_CLOSE_REQUIRED'), env(false, null, 'TemplateNo')]) assert.equal(R.readCommandOutcome(e).rejected, true);
+  const generic = R.readCommandOutcome({ status: false, message: 'lỗi' });
+  assert.deepEqual([generic.settled, generic.rejected], [false, false]);
+  const nothing = R.readCommandOutcome(null);
+  assert.deepEqual([nothing.ok, nothing.settled, nothing.rejected], [false, false, false]);
+});
+
+test('(c) ERR-DUP chỉ được coi là «đúng lần này» khi: chính nơi này gửi lại, cùng nội dung, không mang khoá, bản máy chủ khớp', () => {
+  const own = { requestId: 'a', ownRepeat: true, sameContent: true };
+  assert.equal(R.isSameDuplicate(own, false, true), true);
+  assert.equal(R.isSameDuplicate({ ...own, ownRepeat: false }, false, true), false);
+  assert.equal(R.isSameDuplicate({ ...own, sameContent: false }, false, true), false);
+  assert.equal(R.isSameDuplicate(own, true, true), false);
+  assert.equal(R.isSameDuplicate(own, false, false), false);
+});

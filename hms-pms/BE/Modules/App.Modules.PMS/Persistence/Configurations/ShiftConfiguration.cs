@@ -4,21 +4,22 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace App.Modules.PMS.Persistence.Configurations;
 
-/// <summary>
-/// Cấu hình EF của <see cref="Shift"/> — bảng <c>dbo.Shift</c> (DDL: <c>_architecture/sql-table/Shift.sql</c>), do MOD-10 (module #26) sở hữu; ở module Danh mục ca (#25) chỉ đủ để ĐẾM <c>ShiftDefinitionId</c> (R-10-09-12 / 13; luật B1–B2) — module #25 KHÔNG ghi bảng này.
-/// Không khoá ngoại vật lý (A-60). <c>HotelId</c> làm concurrency token + bộ lọc theo khách sạn do <c>OperationalContext.ApplyHotelScope</c> áp CUỐI <c>OnModelCreating</c> — KHÔNG khai ở đây.
-/// </summary>
+/// <summary>Cấu hình EF của <see cref="Shift"/> — bảng <c>dbo.Shift</c> (DDL: <c>_architecture/sql-table/Shift.sql</c>). Chỉ mục duy nhất LỌC <c>UX_Shift_HotelId_UserId_Open</c> (Status khác 1) là chốt cuối của INV-18 (R-10-01-7).</summary>
 public sealed class ShiftConfiguration : IEntityTypeConfiguration<Shift>
 {
-    /// <summary>
-    /// Hàm làm gì: khai tên bảng + lược đồ và chỉ mục <c>IX_Shift_HotelId_ShiftDefinitionId</c> phục vụ đếm tham chiếu ca định nghĩa (DC-12). Các chỉ mục khác của DDL do module #26 khai khi bổ sung đủ cột.
-    /// Tham số: <paramref name="builder"/> — bộ dựng thực thể. Trả về: không. Tác dụng phụ: cấu hình model EF.
-    /// </summary>
-    /// <param name="builder">Bộ dựng cấu hình thực thể.</param>
+    /// <summary>Cấu hình bảng, kiểu enum tinyint và các chỉ mục.</summary>
+    /// <param name="builder">Bộ dựng kiểu thực thể.</param>
     public void Configure(EntityTypeBuilder<Shift> builder)
     {
         builder.ToTable("Shift", "dbo");
 
+        builder.Property(x => x.Status).HasConversion<byte>();
+        builder.Property(x => x.CloseKind).HasConversion<byte?>();
+
+        builder.HasIndex(x => new { x.HotelId, x.UserId }).IsUnique().HasFilter("[Status] <> 1").HasDatabaseName("UX_Shift_HotelId_UserId_Open");
+        builder.HasIndex(x => new { x.HotelId, x.OpenedAt }).HasDatabaseName("IX_Shift_HotelId_OpenedAt");
+        builder.HasIndex(x => new { x.HotelId, x.UserId, x.OpenedAt }).HasDatabaseName("IX_Shift_HotelId_UserId_OpenedAt");
+        builder.HasIndex(x => new { x.HotelId, x.Status, x.ClosedAt }).HasDatabaseName("IX_Shift_HotelId_Status_ClosedAt");
         builder.HasIndex(x => new { x.HotelId, x.ShiftDefinitionId }).HasDatabaseName("IX_Shift_HotelId_ShiftDefinitionId");
     }
 }

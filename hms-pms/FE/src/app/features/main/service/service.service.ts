@@ -15,6 +15,7 @@ import { ApiResponseData } from '@core/models/app.model';
 import { BatchActionRequest } from '@core/models/batch-action.model';
 import { BulkResult } from '@core/models/bulk-result.model';
 import type { StatusCountRow } from '@ui/status-chips';
+import type { UnitOption } from '../../shared/unit-options.util';
 import {
   ChangePricingPayload, ServiceBatchRateRequest, ServiceBatchReferenceCountDTO, ServiceCommand, ServiceCreateDefaultsDTO, ServiceDTO, ServiceRateLevelDTO,
   ServiceReferenceCountDTO, ServiceTypeOptionDTO, ServiceWarehouseOptionDTO,
@@ -115,6 +116,11 @@ export class ServiceService extends BaseCrudService<ServiceDTO, ServiceCommand> 
    */
   searchServiceTypes(key = '', activeOnly = true): Observable<ApiResponseData<ServiceTypeOptionDTO[]>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<ServiceTypeOptionDTO[]>>(this.url + '/SearchServiceTypes', this.appCommon.getHeaders({ key, activeOnly })));
+  }
+
+  /** Đơn vị tính của khách sạn của vai trò (GET /SearchUnits, quyền Index; danh mục theo khách sạn — A-97): mọi đơn vị kể cả Ngừng sử dụng, Tên tăng dần — nuôi ô «Đơn vị tính» và ô lọc cột Đơn vị. Chỉ đọc. */
+  searchUnits(): Observable<ApiResponseData<UnitOption[]>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<UnitOption[]>>(this.url + '/SearchUnits'));
   }
 
   /** Nạp kho xuất đang Sử dụng của khách sạn (GET /SearchWarehouses, quyền Index; ≤ 50 mục theo Mã) cho danh sách đầu của ô «Kho xuất khi bán». Tham số: `key` từ khoá. Trả về: phong bì có `data` là mảng `ServiceWarehouseOptionDTO`. */

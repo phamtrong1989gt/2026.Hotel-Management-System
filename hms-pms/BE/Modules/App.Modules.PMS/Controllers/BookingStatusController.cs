@@ -16,6 +16,7 @@ namespace App.Modules.PMS.Controllers;
 /// 14 endpoint: SearchPaged · Count · GetById · CountReferences · CountReferencesBatch · Create · Edit · Delete · BatchDelete · BatchActivate · BatchDeactivate · Export · ImportTemplate · Import.
 /// Quyền = TÊN HÀNH ĐỘNG (R67): đọc / đếm → <c>Index</c>; Create / Edit / BatchActivate / BatchDeactivate / ImportTemplate / Import → <c>Edit</c>; Delete / BatchDelete → <c>Delete</c>; Export → <c>Export</c>;
 /// <c>HashRole = MD5("bookingstatus/&lt;action&gt;")</c> đăng ký ở SSO.
+/// Phạm vi dữ liệu (A-97): mọi action chỉ làm việc trên bản ghi của khách sạn của vai trò; vi phạm khách sạn ⇒ 403, đơn vị chưa gán khách sạn ⇒ 400 (<c>HotelScopeViolationFilter</c>).
 /// </summary>
 [Route("api/main/[controller]")]
 [ApiController]

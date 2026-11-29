@@ -10,11 +10,11 @@ using PTCore.Modules.Identity.Application.DTO;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Phần ĐỌC của <see cref="AdvancedNoteService"/>: SearchPaged · Count (hàng chip) · GetById · CountReferences · CountReferencesBatch. Không ghi CSDL, không nhật ký. Danh mục DÙNG CHUNG: không lọc khách sạn (R-01-05-17); bảng nối <c>RoomAdvancedNote</c> đếm trên TOÀN hệ thống (DC-12).
+/// Phần ĐỌC của <see cref="AdvancedNoteService"/>: SearchPaged · Count (hàng chip) · GetById · CountReferences · CountReferencesBatch. Không ghi CSDL, không nhật ký. Danh mục THEO KHÁCH SẠN (A-97, R-01-05-17): repository có phạm vi lọc danh sách / đếm, gọi theo Id bản ghi khách sạn khác ⇒ 403; bảng nối <c>RoomAdvancedNote</c> không có <c>HotelId</c> nên chỉ đếm SAU khi xác nhận ghi chú thuộc khách sạn đang mở (DC-12).
 /// </summary>
 public partial class AdvancedNoteService
 {
-    /// <summary>Tìm kiếm phân trang ghi chú nâng cao theo Mã / Tên / Loại / Trạng thái.</summary>
+    /// <summary>Tìm kiếm phân trang ghi chú nâng cao CỦA KHÁCH SẠN của vai trò theo Mã / Tên / Loại / Trạng thái.</summary>
     /// <param name="command">Bộ lọc + phân trang + sắp xếp.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Một trang <see cref="AdvancedNoteDTO"/> kèm tổng số dòng.</returns>
@@ -58,7 +58,7 @@ public partial class AdvancedNoteService
     /// <summary>Lấy ghi chú nâng cao mới nhất theo Id — dùng nạp lại trước khi mở hộp sửa (F-01-05 luồng Sửa bước 1).</summary>
     /// <param name="id">Id ghi chú nâng cao.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi, hoặc "Dữ liệu không tồn tại" khi không còn (PRD 9.8).</returns>
+    /// <returns>Bản ghi, hoặc "Dữ liệu không tồn tại" khi không còn (PRD 9.8); bản ghi khách sạn khác ⇒ 403 (R-01-05-17).</returns>
     public async Task<APIResponse<AdvancedNoteDTO>> GetById(int id, CancellationToken ct = default)
     {
         try
@@ -77,11 +77,15 @@ public partial class AdvancedNoteService
     /// <param name="id">Id ghi chú nâng cao.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Danh sách (tên bảng, số lượng) chỉ gồm bảng có Count &gt; 0 (RoomAdvancedNote); rỗng = không còn tham chiếu.</returns>
-    /// <remarks>[Rule] Đếm trên TOÀN hệ thống, KHÔNG lọc HotelId (danh mục dùng chung; bảng nối không có HotelId — BR-M01-015, DC-12) [AI-PROPOSED]; mỗi hàng nối (một phòng gắn nhãn) = một tham chiếu. [Side-effect] Chỉ đọc, không nhật ký; không kiểm ghi chú có tồn tại (chỉ phép đếm — PRD 5.7 Performance).</remarks>
+    /// <remarks>[Rule] Đếm trong khách sạn đang mở (R-01-05-8/9/11, A-97): ghi chú khách sạn khác ⇒ 403 TRƯỚC khi đếm, không còn ⇒ rỗng; bảng nối không có <c>HotelId</c> (DC-12) và nhãn chỉ được gắn cho phòng cùng khách sạn nên đếm theo <c>AdvancedNoteId</c>; mỗi hàng nối (một phòng gắn nhãn) = một tham chiếu. [Side-effect] Chỉ đọc, không nhật ký.</remarks>
     public async Task<APIResponse<List<AdvancedNoteReferenceCountDTO>>> CountReferences(int id, CancellationToken ct = default)
     {
         try
         {
+            // [Guard] Ghi chú của khách sạn khác ⇒ ExistsAsync ném HotelAccessDeniedException (403); không còn ⇒ không có gì để đếm.
+            if (!await _repository.ExistsAsync(id, ct))
+                return APIResponseWith<List<AdvancedNoteReferenceCountDTO>>.StatusOk([]);
+
             return APIResponseWith<List<AdvancedNoteReferenceCountDTO>>.StatusOk(await CountReferenceItemsAsync(id, ct));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<AdvancedNoteReferenceCountDTO>>(ex); }
@@ -92,7 +96,7 @@ public partial class AdvancedNoteService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Mỗi dòng (Id, Mã, Tên, Số hàng nối) có số đếm &gt; 0, sắp theo Id; rỗng = ngừng thẳng không cần cảnh báo.</returns>
     /// <remarks>
-    /// [Rule] Dòng đã Ngừng sử dụng bị bỏ qua (BatchDeactivate cũng bỏ qua dòng đó); Id không còn bị bỏ qua (BatchDeactivate sẽ báo NOT_FOUND). Quá <see cref="MaxBatchSize"/> hoặc rỗng ⇒ từ chối như hàm lô khác.
+    /// [Rule] Có Id thuộc khách sạn khác ⇒ 403, không trả một phần (nạp THEO ID — R-01-05-21/23, A-97). Dòng đã Ngừng sử dụng bị bỏ qua (BatchDeactivate cũng bỏ qua dòng đó); Id không còn bị bỏ qua (BatchDeactivate sẽ báo NOT_FOUND). Quá <see cref="MaxBatchSize"/> hoặc rỗng ⇒ từ chối như hàm lô khác.
     /// AdvancedNote KHÔNG có «con đang dùng chặn» ⇒ đường mặc định: mọi dòng có số đếm &gt; 0 đều vào danh sách, không có ActiveCount. [Side-effect] Hai truy vấn đọc (tải dòng đang Sử dụng + MỘT GROUP BY trên RoomAdvancedNote); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED] (decisions #10).
     /// </remarks>
     public async Task<APIResponse<List<AdvancedNoteBatchReferenceCountDTO>>> CountReferencesBatch(BatchActionRequest req, CancellationToken ct = default)
@@ -106,7 +110,8 @@ public partial class AdvancedNoteService
             if (ids.Count > MaxBatchSize)
                 return APIResponseWith<List<AdvancedNoteBatchReferenceCountDTO>>.WithMessage(false, $"Số lượng vượt quá giới hạn cho phép ({MaxBatchSize} dòng/lần).");
 
-            var active = await _repository.GetAllAsync(x => ids.Contains(x.Id) && x.Status, ct);
+            var selected = await _repository.GetByIdsAsync(ids, ct);   // THEO ID: Id khách sạn khác ⇒ 403; Id không còn ⇒ bỏ qua
+            var active = selected.Where(x => x.Status).ToList();
             var counts = active.Count == 0
                 ? new Dictionary<int, int>()
                 : await _roomAdvancedNoteRepository.CountByAdvancedNoteAsync(active.Select(x => x.Id).ToList(), ct);

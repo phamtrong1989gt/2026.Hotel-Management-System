@@ -1,0 +1,232 @@
+# SCREEN SPEC — Shift (Ca làm việc) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-10-01…06 mục «Giao diện» (dev duyệt 2026-11-21, A-67 / A-81) · prep-prompt.md «DEV CHỐT 2026-11-29» (A-104) · R-10-0n-*.
+# MÀN RIÊNG route FE `shift` (menu «Ca làm việc», nhóm «Thu ngân»), nhiều TAB: «Ca của tôi» (M1 / M4 / M5) · «Danh sách ca» (M14, M12 qua bộ lọc Chưa đóng) · «Yêu cầu đóng ca» (M8) · «Tham số ca» (M16). F-10-07 (M18) HOÃN.
+# UI/UX các màn phức tạp (M2, M13, M15, M16) HOÃN (ui-debt.md) — bản cơ bản theo ux/kinds + control có sẵn, không CSS riêng.
+module: Shift
+
+screenCount: 14
+
+uxBrief: "Thu ngân mở ca với tiền mặt đầu ca, đóng ca bằng hai bước đếm mù (nhập số đếm, xem chênh lệch, rồi đóng); chênh lệch vượt ngưỡng chờ người thứ hai duyệt hoặc từ chối; quản lý đóng cưỡng bức ca quên đóng; mọi người xem danh sách ca và in báo cáo bàn giao; quản lý chỉnh ngưỡng chênh lệch và tham số kiểm soát ca của khách sạn."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1 / M4 / M5: «Ca của tôi» (trang tab chính; trạng thái quyết nút) ───
+  # Chưa có ca: «Bạn chưa mở ca» + nút «Mở ca» (mở M2). Ca Open: giờ mở, thời gian đã mở, tiền đầu ca, ca định nghĩa («Không chọn ca»), cảnh báo quá giờ (R-10-01-30), nút «Sửa tiền đầu ca» (M3), ô «Tiền mặt đếm thực tế» + «Xem chênh lệch» → sáu số + «Đếm lại» + lý do + «Đóng ca» (M6). Ca PendingClose: dòng «Ca đang chờ duyệt đóng» + nội dung yêu cầu + «Rút yêu cầu đóng ca» (M7); ẨN Sửa tiền đầu ca / Đóng ca. ĐẾM MÙ: không hiện kỳ vọng trước khi Xem chênh lệch.
+  - name: ShiftMine
+    type: detail-dialog
+    ui: { goal: "Xem ca của tôi, mở ca, xem chênh lệch rồi đóng ca hoặc rút yêu cầu.", emphasis: [status, openingCash] }
+    dialog: { size: lg, variant: primary }
+    dto: ShiftCurrentDTO
+    uses: [GetCurrent, GetOpenContext, ViewDifference, Close, WithdrawClose]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: status }
+          - { field: openedAt }
+          - { field: openMinutes }
+          - { field: openingCash }
+          - { field: shiftDefinitionName }
+          - { field: recountCount }
+
+  # ─── M2: Hộp «Mở ca» (form-dialog create-only, dialog-md) ───
+  - name: ShiftOpenForm
+    type: form-dialog
+    ui: { goal: "Mở ca với tiền mặt đầu ca điền sẵn số bàn giao và ca chọn sẵn theo giờ.", emphasis: [openingCash] }
+    mode: create
+    dialog: { size: md, variant: primary }
+    dto: ShiftCurrentDTO
+    command: OpenShiftCommand
+    uses: [GetOpenContext, Open]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: openingCash, control: number }
+          - { field: openingReason, control: textarea, rows: 2 }
+          - { field: shiftDefinitionId, control: select-api, apiUrl: api/main/Shift/GetOpenContext }
+          - { field: openNote, control: textarea, rows: 2 }
+
+  # ─── M3: Hộp «Sửa tiền đầu ca» (form-dialog edit-only, dialog-md) ───
+  - name: ShiftEditOpeningForm
+    type: form-dialog
+    ui: { goal: "Sửa tiền đầu ca của ca đang mở, bắt buộc lý do.", emphasis: [newOpeningCash] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: ShiftCurrentDTO
+    command: EditShiftOpeningCommand
+    uses: [EditOpening]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: newOpeningCash, control: number }
+          - { field: editReason, control: textarea, rows: 2 }
+
+  # ─── M6: Hộp xác nhận đóng ca (confirm, dialog-md) — «Đóng ca với tiền mặt đếm [số], chênh lệch [số]?» ───
+  - name: ShiftCloseConfirm
+    type: confirm
+    ui: { goal: "Xác nhận đóng ca với số đếm và chênh lệch vừa xem.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: CloseShiftCommand
+    uses: [Close]
+
+  # ─── M7: Hộp rút yêu cầu (confirmWithNote, dialog-md) ───
+  - name: ShiftWithdrawConfirm
+    type: confirm
+    ui: { goal: "Rút yêu cầu đóng ca đang chờ duyệt, bắt buộc lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: WithdrawShiftCloseCommand
+    uses: [WithdrawClose]
+
+  # ─── M8: Danh sách yêu cầu đóng ca (list) — mặc định lọc Chờ duyệt, cũ nhất trước ───
+  - name: ShiftCloseRequestList
+    type: list
+    ui: { goal: "Người thứ hai duyệt hoặc từ chối yêu cầu đóng ca vượt ngưỡng.", emphasis: [shiftId, difference] }
+    filterRow: true
+    statusChips: { none: true, reason: "Không có endpoint Count ở đợt 1; trạng thái lọc bằng ô chọn trên hàng tìm (R-10-05-3 / 4, R-10-03-17)" }
+    filterGaps: [{ field: OpenedAt, reason: "Lọc ngày thuộc danh sách ca (M14); danh sách yêu cầu lọc theo trạng thái và mã ca (R-10-03-17 / 20)" }, { field: UserId, reason: "Lọc người dùng thuộc danh sách ca (M14); yêu cầu chỉ lọc theo trạng thái và mã ca" }]
+    uses: [SearchCloseRequests, GetCloseRequestById, Approve, Reject]
+    columns:
+      - { field: shiftId, cell: text, width: 100 }
+      - { field: createdUser, cell: user, object: createdUserObject, width: 180 }
+      - { field: createdDate, cell: createdDate, width: 170 }
+      - { field: openedAt, cell: date, width: 170 }
+      - { field: openingCash, cell: text, width: 140 }
+      - { field: expectedCash, cell: text, width: 140 }
+      - { field: countedCash, cell: text, width: 140 }
+      - { field: difference, cell: text, width: 140 }
+      - { field: thresholdAtRequest, cell: text, width: 140 }
+      - { field: status, cell: category, key: shiftCloseRequestStatus, find: select, filterParam: status, width: 140 }
+    filters: [status]
+    rowActions: [detail, approve, reject]
+    bulkActions: []
+
+  # ─── M9 / M10: Hộp duyệt / từ chối (confirmWithNote, dialog-md) ───
+  - name: ShiftApproveConfirm
+    type: confirm
+    ui: { goal: "Duyệt đóng ca, bắt buộc ghi chú.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: DecideShiftCloseRequestCommand
+    uses: [Approve]
+  - name: ShiftRejectConfirm
+    type: confirm
+    ui: { goal: "Từ chối yêu cầu đóng ca, bắt buộc lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: DecideShiftCloseRequestCommand
+    uses: [Reject]
+
+  # ─── M11: Xem yêu cầu (detail-dialog, dialog-lg, chỉ đọc) ───
+  - name: ShiftCloseRequestDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một yêu cầu đóng ca.", emphasis: [shiftId, difference] }
+    dialog: { size: lg, variant: primary }
+    dto: ShiftCloseRequestDTO
+    uses: [GetCloseRequestById]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: shiftId }
+          - { field: createdUser }
+          - { field: createdDate }
+          - { field: openingCash }
+          - { field: expectedCash }
+          - { field: countedCash }
+          - { field: difference }
+          - { field: thresholdAtRequest }
+          - { field: differenceReason }
+          - { field: closeNote }
+          - { field: status }
+          - { field: decisionNote }
+
+  # ─── M12 + M14: Danh sách ca (list) — M12 = bộ lọc «Chưa đóng» (bỏ lọc ngày); mặc định 6 ngày trước → hôm nay ───
+  # Đóng cưỡng bức (M13) là hành động dòng của ca Open của người khác. KHÔNG Xuất Excel (chỉ in báo cáo bàn giao ở M15).
+  - name: ShiftList
+    type: list
+    ui: { goal: "Xem ca của mọi người dùng, tìm ca chưa đóng, mở báo cáo bàn giao hoặc đóng cưỡng bức.", emphasis: [id, status] }
+    filterRow: true
+    statusChips: { none: true, reason: "Không có endpoint Count ở đợt 1; trạng thái lọc bằng ô chọn trên hàng tìm (R-10-05-3 / 4, R-10-03-17)" }
+    uses: [SearchPaged, GetById]
+    columns:
+      - { field: id, cell: text, width: 100 }
+      - { field: user, cell: user, object: userObject, find: select-api, apiUrl: api/main/Shift/SearchPaged, filterParam: userId, width: 180 }
+      - { field: openedAt, cell: date, find: dateRange, width: 170 }
+      - { field: closedAt, cell: date, width: 170 }
+      - { field: status, cell: category, key: shiftStatus, find: select, filterParam: status, width: 150 }
+      - { field: openingCash, cell: text, width: 140 }
+      - { field: expectedCash, cell: text, width: 140 }
+      - { field: countedCash, cell: text, width: 140 }
+      - { field: difference, cell: text, width: 140 }
+      - { field: recountCount, cell: text, width: 110 }
+      - { field: closeKind, cell: text, width: 130 }
+      - { field: approvedByName, cell: text, width: 160 }
+    filters: [openedAt, userId, status]
+    rowActions: [detail, forceClose]
+    bulkActions: []
+
+  # ─── M13: Hộp đóng cưỡng bức (dialog-lg, hai bước đếm mù như M4) ───
+  - name: ShiftForceCloseForm
+    type: form-dialog
+    ui: { goal: "Quản lý đếm tiền, xem chênh lệch rồi đóng cưỡng bức ca quên đóng.", emphasis: [countedCash, forceReason] }
+    mode: edit
+    dialog: { size: lg, variant: warn }
+    dto: ShiftDTO
+    command: ForceCloseShiftCommand
+    uses: [ForceViewDifference, ForceClose]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: countedCash, control: number }
+          - { field: forceReason, control: textarea, rows: 3 }
+
+  # ─── M15: Báo cáo bàn giao ca (dialog-fullscreen, chỉ đọc, KHÔNG footer; nút «In báo cáo» = hộp in của trình duyệt) ───
+  - name: ShiftReport
+    type: detail-dialog
+    ui: { goal: "Đọc và in báo cáo bàn giao ca sáu khối.", emphasis: [hotelName] }
+    dialog: { size: fullscreen, variant: primary }
+    dto: ShiftReportDTO
+    uses: [GetById, SearchTransactions]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: hotelName }
+          - { field: openingCashAtOpen }
+          - { field: totalCashIn }
+          - { field: totalCashOut }
+          - { field: totalDrop }
+          - { field: totalPayout }
+          - { field: expectedCash }
+          - { field: firstCountedCash }
+          - { field: differenceReason }
+
+  # ─── M16: Hộp tham số kiểm soát ca (form-dialog, dialog-lg, 2 cột) ───
+  - name: ShiftSettingForm
+    type: form-dialog
+    ui: { goal: "Đặt ngưỡng chênh lệch, hạn mức chi, số lần đếm lại và các tham số kiểm soát ca.", emphasis: [differenceThreshold] }
+    mode: edit
+    dialog: { size: lg, variant: primary }
+    dto: ShiftSettingDTO
+    command: SaveShiftSettingCommand
+    uses: [GetSetting, SaveSetting]
+    nodes:
+      - kind: form
+        title: "Ngưỡng và hạn mức"
+        nodes:
+          - [ { field: differenceThreshold, control: number }, { field: payoutApprovalLimit, control: number } ]
+          - [ { field: maxRecountCount, control: number }, { field: maxShiftHours, control: number } ]
+      - kind: form
+        title: "Kiểm soát"
+        nodes:
+          - [ { field: allowOtherShiftCarryOver, control: checkbox }, { field: sharedCashDrawer, control: checkbox } ]
+
+  # ─── M17: Hộp cảnh báo khách sạn ít người (confirm, dialog-md) ───
+  - name: ShiftSettingFewUsersConfirm
+    type: confirm
+    ui: { goal: "Cảnh báo mềm khi chỉ có một người dùng mà đặt ngưỡng hoặc hạn mức.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    uses: [SaveSetting]
+
+relations: []

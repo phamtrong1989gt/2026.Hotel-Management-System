@@ -1,7 +1,7 @@
 // =============================================================================
 // advanced-note-wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của màn Ghi chú nâng cao: (1) NỐI DÂY giữa component và hàm thuần (đọc mã nguồn bằng chuỗi — component cần Angular nên không dựng được ở đây);
 //   (2) quyết định của dev đã chốt mà một lần sửa vô ý dễ phá: KHÔNG Xuất / Nhập Excel (2026-11-22), ô chọn dòng đứng ĐẦU, nút «Lưu và thêm mới» chuẩn của footer (decisions #8), lỗi theo trường KHÔNG chiếu tay (Platform 2.33.0),
-//   danh mục DÙNG CHUNG (không HotelId), chữ báo xoá / ngừng sử dụng đi qua helper lõi; (3) i18n vi / en cùng bộ khoá lá, đủ năm khoá của hai hộp xác nhận (M4 · M6), mọi khoá module dùng đều có thật.
+//   danh mục THEO KHÁCH SẠN (A-97: FE không gửi HotelId, làm mới tài khoản thì tải lại lưới), chữ báo xoá / ngừng sử dụng đi qua helper lõi; (3) i18n vi / en cùng bộ khoá lá, đủ năm khoá của hai hộp xác nhận (M4 · M6), mọi khoá module dùng đều có thật.
 //   Vì sao đọc chuỗi: đây là cách rẻ nhất để nối «hàm thuần đúng» với «màn có gọi hàm đó» — thiếu bước nối thì ô lọc «Chưa phân loại» không bao giờ chạy mà test hàm thuần vẫn xanh (đã có tiền lệ ở module khác).
 //   Giới hạn nói thẳng: kiểm CHUỖI mã nguồn, KHÔNG dựng component / hộp / gọi BE; hình dạng thật trên trình duyệt: CHƯA KIỂM.
 //   Chạy: `npm run check:unit` (thuộc chuỗi `npm run check`) hoặc `node --test scripts/tests/advanced-note-wiring.test.mjs`.
@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { APP, ROOT } from './_ts-loader.mjs';
 
-const DIR = join(APP, 'features', 'main', 'advanced-note');
+const DIR = process.env.ADVANCED_NOTE_FE_DIR || join(APP, 'features', 'main', 'advanced-note');   // biến môi trường: đột biến trên BẢN SAO
 const read = (...p) => readFileSync(join(DIR, ...p), 'utf8');
 // Bỏ chú thích khối, chú thích dòng `//` và `<!-- -->` để chỉ soi MÃ (chú thích được phép nhắc tên hàm / nút đã bỏ).
 const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
@@ -128,10 +128,24 @@ test('Hộp M2: ô Loại KHÔNG bắt buộc + trống sẵn; Trạng thái b�
   assert.match(edit, /gate\.outcome === 'failed'[\s\S]*gate\.outcome === 'cancelled'/);
 });
 
-test('Danh mục DÙNG CHUNG: không HotelId ở model / service / hộp (R-01-05-17) và baseUrl đúng api.yaml baseRoute', () => {
+test('Danh mục THEO KHÁCH SẠN: FE không gửi HotelId (model / service / hộp — A-83, R-01-05-17), không đọc categoryData của entity, baseUrl đúng api.yaml baseRoute', () => {
+  for (const [name, text] of [['list', list], ['listHtml', listHtml], ['edit', edit], ['editHtml', editHtml]]) assert.ok(!/categoryData\??\.advancedNotes\b|categoryData\??\.?\[['"]advancedNotes['"]\]/.test(text), `${name} đọc categoryData.advancedNotes`);
   for (const [name, text] of [['model', model], ['service', service], ['list', list], ['edit', edit]]) assert.ok(!/hotelId|HotelId|HOTEL_/.test(text), `${name} nhắc hotelId`);
   assert.match(service, /serverAPI \+ '\/api\/main\/AdvancedNote'/);
   for (const ep of ['/Count', '/CountReferences/', '/CountReferencesBatch', "'/BatchActivate'", "'/BatchDeactivate'"]) assert.ok(service.includes(ep), `service thiếu ${ep}`);
+});
+
+test('Làm mới tài khoản / quyền (`account`) ⇒ tải lại TRANG đang xem bằng searchPage() (A-83, A-97); đổi danh mục không tải lại; lõi vẫn gọi onContextChanged của màn', () => {
+  assert.match(list, /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(change\.kind === 'account'\) this\.searchPage\(\);\s*\}/);
+  assert.match(list, /import type \{ ContextChange \} from '@core\/services\/role-context\.service';/);
+  const kit = resolve(ROOT, JSON.parse(readFileSync(join(ROOT, 'fe-app.json'), 'utf8')).kit);
+  assert.match(readFileSync(join(kit, 'platform', 'ui', 'base', 'base-main-module.component.ts'), 'utf8'), /this\.onContextChanged\(change\);/, 'lõi đổi tên móc ngữ cảnh ⇒ màn không còn tải lại');
+});
+
+test('Trợ giúp nói danh mục theo khách sạn (A-97), không còn nói «dùng chung»', () => {
+  assert.match(i18n('vi')['advanced-note'].helpBody, /của khách sạn đang mở[\s\S]*Mỗi khách sạn có danh mục riêng/);
+  assert.match(i18n('en')['advanced-note'].helpBody, /of the current hotel[\s\S]*Each hotel has its own list/);
+  assert.ok(!/dùng chung/.test(i18n('vi')['advanced-note'].helpBody) && !/is shared/.test(i18n('en')['advanced-note'].helpBody));
 });
 
 test('Route: main.routes.ts có khối advanced-note đúng khuôn (path = RouterLink của script sso-069, loadComponent, breadcrumb rỗng)', () => {

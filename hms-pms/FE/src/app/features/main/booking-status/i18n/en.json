@@ -47,6 +47,6 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add, edit and import from Excel the existing booking sources (Direct, Phone, Website, OTA…). This catalog is shared by reservations.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a source that reservations use to Not in use must be confirmed before saving.\nA source can only be deleted when no reservation uses it; if some still do, switch it to Not in use instead."
+    "helpBody": "View, search, add, edit and import from Excel the booking sources of the current hotel (for example Direct, Phone, Website, OTA). Each hotel has its own list, used by that hotel's reservations.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a source that reservations use to Not in use must be confirmed before saving.\nA source can only be deleted when no reservation uses it; if some still do, switch it to Not in use instead."
   }
 }

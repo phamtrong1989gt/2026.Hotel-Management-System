@@ -1,0 +1,25 @@
+<!-- edit/einvoice-tax-rate-map-edit.component.html — M2 «Hộp ánh xạ» (form-dialog md; F-09-05 mục Giao diện M2). Hai ô; lỗi chặn của máy chủ ở đầu thân; mức 0% có dải cảnh báo.
+     Footer: Xoá (chỉ khi sửa — hộp xác nhận của lõi) · Đóng · Lưu; không «Lưu và thêm mới». -->
+<g-dialog-header [data]="data" [title]="headerTitle" icon="percent" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+        <span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    <div class="g-form-row">
+      <!-- 4 chữ số lẻ để chữ số thứ tư hiện ra và bị từ chối (R-09-05-3), không bị ô tự cắt. -->
+      <ct-field type="money" [options]="controlOptions.taxRate" [maxDecimals]="4" currency="%" [note]="rateNote" />
+      <ct-field type="select" [options]="controlOptions.taxRateType" [dataSource]="typeChoices" valueField="id" nameField="name" />
+    </div>
+    @if (zeroRate) {
+      <div class="g-note g-note--warn" role="status">
+        <mat-icon>warning</mat-icon>
+        <span class="g-note__body">{{ 'einvoice-tax-rate-map.zeroRateWarning' | translate }}</span>
+      </div>
+    }
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [roleDelete]="isEdit ? data.roleKey.Delete : ''" [deleteApi]="deleteApi" [confirmMessage]="deleteMessage" [saveApi]="saveApi" [saveLabel]="'einvoice-tax-rate-map.save' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" />

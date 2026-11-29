@@ -1,0 +1,27 @@
+## Module Spec — EInvoiceTaxRateMap: controller THỨ HAI của module EInvoiceProvider (#33). KHÔNG phải module riêng: PRD, phiên (_session), nợ UI ở thư mục cha.
+## Lý do có thư mục con: khung buộc MỘT tên cho thư mục spec = screens.yaml `module:` = controller (screens-check C26 / C34, R84) — GAP đã báo.
+
+module:
+  name: EInvoiceTaxRateMap
+  rootEntity: EInvoiceTaxRateMap
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: EInvoiceTaxRateMap
+  description: "Ánh xạ mức thuế suất của giao dịch sang loại thuế suất trên hoá đơn theo khách sạn (F-09-05): danh sách, khung mức chưa ánh xạ, thêm, sửa loại, xoá cứng, nạp ba mức phổ biến."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: Transaction,    modulePrefix: App, moduleName: Main, repo: ITransactionRepository }
+  - { entity: Hotel,          modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+  - { entity: CommandRequest, modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }
+
+categoryData:
+  enums: [ETaxRateType]
+  sqlCache: []
+
+notes:
+  root: |
+    Bảng chỉ nhận cặp (0, Percent0 | KCT | KKKNT), (5, Percent5), (8, Percent8), (10, Percent10) (R-09-05-6 / 7). THEO KHÁCH SẠN (H1). RequestId cho thêm / sửa / xoá / nạp (R-09-05-19). Khung chưa ánh xạ chỉ đọc (R-09-05-16).

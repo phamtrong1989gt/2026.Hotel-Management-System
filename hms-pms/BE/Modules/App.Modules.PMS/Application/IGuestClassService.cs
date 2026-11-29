@@ -7,7 +7,7 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Hợp đồng dịch vụ của hạng khách (<see cref="GuestClass"/>) — đúng các hàm mà <c>api.yaml</c> khai: SearchPaged · Count · GetById · Create · Edit · Delete · CountReferences.
+/// Hợp đồng dịch vụ của hạng khách (<see cref="GuestClass"/>) — đúng các hàm mà <c>api.yaml</c> khai: SearchPaged · Count · GetById · Create · Edit · Delete · CountReferences. Mọi hàm chỉ làm việc trên bản ghi của khách sạn của vai trò; hàm theo Id gặp bản ghi khách sạn khác ⇒ 403 (R-01-02-17, A-97).
 /// <para>Chủ ý KHÔNG kế thừa <c>ICrudServiceSplit</c>: hợp đồng đó ép cài <c>BatchDeleteAsync</c> mà spec KHÔNG có thao tác hàng loạt (UI-01-02-2, <c>listStandard.exclude</c>) — theo bảng "CHỌN HỢP ĐỒNG" của bộ sinh,
 /// api.yaml thiếu một hàm CRUD thì dùng <see cref="IService{TModel}"/> + khai từng hàm với CÙNG chữ ký.</para>
 /// </summary>

@@ -10,7 +10,7 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// REST controller của hạng khách (<see cref="GuestClass"/>) — route <c>api/main/GuestClass</c> (khoá cấu hình logic <c>Main</c>, FE <c>features/main/guest-class</c>).
+/// REST controller của hạng khách (<see cref="GuestClass"/>, danh mục THEO KHÁCH SẠN — A-97; client không gửi <c>HotelId</c>) — route <c>api/main/GuestClass</c> (khoá cấu hình logic <c>Main</c>, FE <c>features/main/guest-class</c>).
 /// 7 endpoint: SearchPaged · Count · GetById · Create · Edit · Delete · CountReferences. KHÔNG có Export / Import / BatchDelete (UI-01-02-2).
 /// Quyền = TÊN HÀNH ĐỘNG (R67): đọc → <c>Index</c>; Create / Edit → <c>Edit</c>; Delete → <c>Delete</c>; <c>HashRole = MD5("guestclass/&lt;action&gt;")</c> đăng ký ở SSO.
 /// </summary>

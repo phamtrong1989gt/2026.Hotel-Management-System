@@ -193,3 +193,4 @@ Tệp tạm của lần nhập nằm ở chỗ tạm của máy chủ, KHÔNG ph
 - `BatchOperation` tạo lúc xác nhận Áp dụng hay đã có từ lúc xem trước (SM-09 `EBatchStatus` 0): đang theo cách thứ nhất [AI đề xuất], giống F-06-11 và F-02-05; GĐ 6 chốt. `ExpectedDate` có ở lô này (SRS F13) dù cột `BatchOperation.ExpectedDate` ghi "trống ở lô khách (D75)": "lô khách" ở DDL là lô ẩn danh hoá khách của MOD-03, không phải lô nhập khách vào phòng-đơn.
 - Nút `Tải tệp mẫu`, tên quyền `Reservation/ImportGuests*`, thứ tự đếm dòng và phân trang 100 dòng là [AI đề xuất]; SRS F13 không nêu.
 - Hiệu năng xem trước tệp 500 dòng (mỗi dòng một lần gọi CMD-04 `Check`): SRS không đặt mục tiêu (chỉ F-06-11 đặt 60 giây cho 100 phòng-đơn Check-in hoặc Check-out); GĐ 6 cân nhắc gọi theo nhóm dòng.
+- **ĐỢT 4 (A-104): không hiện thực ở đợt 1 của #28.**

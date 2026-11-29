@@ -119,6 +119,7 @@ public partial class AdvancedNoteService
     /// <param name="advancedNoteId">Id ghi chú nâng cao.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Chỉ các bảng có Count &gt; 0 (RoomAdvancedNote).</returns>
+    /// <remarks>[Rule] Bên gọi PHẢI đã xác nhận ghi chú thuộc khách sạn đang mở (repository có phạm vi) — bảng nối không có <c>HotelId</c>; phạm vi đếm đi theo ghi chú (R-01-05-11, A-97).</remarks>
     private async Task<List<AdvancedNoteReferenceCountDTO>> CountReferenceItemsAsync(int advancedNoteId, CancellationToken ct)
     {
         var items = new List<AdvancedNoteReferenceCountDTO>();

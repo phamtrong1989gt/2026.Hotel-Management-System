@@ -5,8 +5,8 @@ using PTCore.Domain.SeedWork;
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Đối tác (MOD-03 · F-03-02) — entity THEO KHÁCH SẠN của module khác (#19 sẽ sở hữu: controller / dịch vụ / DTO). Ở module <see cref="PartnerGroup"/> (#18) CHỈ ĐỌC để ĐẾM <c>PartnerGroupId</c> khi xoá nhóm (R-03-01-13, DC-12; luật B1–B2):
-/// model + EF + repository tối thiểu, ĐỦ cột theo DDL để module #19 dùng nguyên. <c>HotelId</c> do máy chủ gán từ vai trò (A-83); KHÔNG <c>[CategorySql]</c> / cache danh mục (A-84 mục 4).
+/// Đối tác (MOD-03 · F-03-02) — entity THEO KHÁCH SẠN do module Partner (#19) sở hữu (controller / dịch vụ / DTO); module <see cref="PartnerGroup"/> (#18) CHỈ ĐỌC để ĐẾM <c>PartnerGroupId</c> khi xoá nhóm (R-03-01-13, DC-12; luật B1–B2).
+/// Model, EF và repository do #18 tạo trước, đủ cột theo DDL. <c>HotelId</c> do máy chủ gán từ vai trò (A-83); KHÔNG <c>[CategorySql]</c> / cache danh mục (A-84 mục 4).
 /// Nguồn DDL: <c>_architecture/sql-table/Partner.sql</c>.
 /// </summary>
 public class Partner : IAggregateRoot, IHotelScoped

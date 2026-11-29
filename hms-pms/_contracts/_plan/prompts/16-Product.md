@@ -6,7 +6,7 @@ controller: Product
 route: api/main/Product
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh
 phu_thuoc: [2, 15]
 features: [F-02-11]
 tables:

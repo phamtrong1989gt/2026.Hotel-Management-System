@@ -15,12 +15,12 @@ using PTCore.Persistence.Base.Validators;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Dịch vụ nghiệp vụ của ghi chú nâng cao (MOD-01 · F-01-05, module #4) — danh mục DÙNG CHUNG, KHÔNG có <c>HotelId</c> (BR-M01-015, A-10, R-01-05-17): repository thường, được cache danh mục lõi (<c>categoryData.AdvancedNotes</c>).
+/// Dịch vụ nghiệp vụ của ghi chú nâng cao (MOD-01 · F-01-05, module #4) — danh mục THEO KHÁCH SẠN (A-97): <c>HotelId</c> do repository gán / lọc theo vai trò (A-83, A-84); bản ghi khách sạn khác gọi theo Id ⇒ 403 (R-01-05-17). KHÔNG cache danh mục (A-84 mục 4).
 /// <para>Luồng (chia partial: <c>.Read.cs</c> đọc · <c>.Batch.cs</c> thao tác hàng loạt · <c>.Helpers.cs</c> hook + hàm dùng chung): SearchPaged / Count (lọc Mã · Tên · Loại kể cả «Chưa phân loại» · Trạng thái) → GetById → Create / Edit (cắt khoảng trắng ở lệnh, kiểm miền Loại,
-/// kiểm trùng Mã / Tên không phân biệt hoa thường kể cả Ngừng sử dụng, kiểm toán, nhật ký một dòng mỗi trường — A-67, vá cache danh mục; KHÔNG có luật xác nhận đổi tên)
+/// kiểm trùng Mã / Tên TRONG khách sạn không phân biệt hoa thường kể cả Ngừng sử dụng, kiểm toán, nhật ký một dòng mỗi trường — A-67; KHÔNG có luật xác nhận đổi tên)
 /// → Delete (đếm lại tham chiếu <c>RoomAdvancedNote.AdvancedNoteId</c> trong cùng giao dịch xoá, &gt; 0 thì chặn — R-01-05-9/11) · CountReferences / CountReferencesBatch (đếm trước cho giao diện — R-01-05-8/9/23)
 /// · BatchDelete / BatchActivate / BatchDeactivate (R-01-05-21…23; nhật ký lô = MỘT dòng tổng kết do <c>BatchActionExecutor</c> ghi). KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22).</para>
-/// Phụ thuộc: <see cref="IAdvancedNoteRepository"/>, <see cref="IRoomAdvancedNoteRepository"/> (CHỈ ĐỌC để đếm), <see cref="ICategoryCacheService{T}"/> (gói categoryData <c>AdvancedNotes</c>), <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IBatchActionExecutor"/>, <see cref="IUserMappingService"/>.
+/// Phụ thuộc: <see cref="IAdvancedNoteRepository"/> (có phạm vi khách sạn), <see cref="IRoomAdvancedNoteRepository"/> (CHỈ ĐỌC để đếm), <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IBatchActionExecutor"/>, <see cref="IUserMappingService"/>.
 /// </summary>
 public partial class AdvancedNoteService : IAdvancedNoteService
 {
@@ -57,11 +57,10 @@ public partial class AdvancedNoteService : IAdvancedNoteService
     private readonly IMapper _mapper;
     private readonly ITransactionExecutor _transaction;
     private readonly IBatchActionExecutor _batchExecutor;
-    private readonly ICategoryCacheService<AdvancedNote> _cache;
     private readonly IUserMappingService _userMapping;
 
     /// <summary>
-    /// Hàm làm gì: khởi tạo dịch vụ với các phụ thuộc chung (log kỹ thuật, repository, nhật ký thao tác, ánh xạ, người dùng hiện tại, giao dịch, thao tác hàng loạt, cache danh mục, gắn người tạo / sửa).
+    /// Hàm làm gì: khởi tạo dịch vụ với các phụ thuộc chung (log kỹ thuật, repository, nhật ký thao tác, ánh xạ, người dùng hiện tại, giao dịch, thao tác hàng loạt, gắn người tạo / sửa).
     /// Trả về: không. Tác dụng phụ: không.
     /// </summary>
     /// <param name="logger">Log kỹ thuật của dịch vụ.</param>
@@ -73,7 +72,6 @@ public partial class AdvancedNoteService : IAdvancedNoteService
     /// <param name="mapper">Bộ ánh xạ Mapster.</param>
     /// <param name="transaction">Bộ chạy giao dịch của database Operational.</param>
     /// <param name="batchExecutor">Bộ chạy thao tác hàng loạt của lõi.</param>
-    /// <param name="cache">Cache danh mục <c>AdvancedNote</c> (categoryData).</param>
     /// <param name="userMapping">Dịch vụ gắn thông tin người tạo / sửa.</param>
     public AdvancedNoteService(
         ILogger<AdvancedNoteService> logger,
@@ -85,7 +83,6 @@ public partial class AdvancedNoteService : IAdvancedNoteService
         IMapper mapper,
         ITransactionExecutor transaction,
         IBatchActionExecutor batchExecutor,
-        ICategoryCacheService<AdvancedNote> cache,
         IUserMappingService userMapping)
     {
         _logger = logger;
@@ -97,7 +94,6 @@ public partial class AdvancedNoteService : IAdvancedNoteService
         _mapper = mapper;
         _transaction = transaction;
         _batchExecutor = batchExecutor;
-        _cache = cache;
         _userMapping = userMapping;
     }
 
@@ -110,8 +106,8 @@ public partial class AdvancedNoteService : IAdvancedNoteService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; hoặc lỗi Loại / trùng Mã / Tên.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: miền Loại (<c>Enum.IsDefined</c> khi có giá trị — R-01-05-10) → trùng Mã rồi Tên với MỌI bản ghi (kể cả Ngừng sử dụng), không phân biệt hoa thường → từ chối, không ghi (R-01-05-3/4/5). Loại trống KHÔNG là lỗi. Điền CreatedDate / CreatedUser = người đang đăng nhập (R-01-05-15, A-59).
-    /// [Side-effect] Ghi <c>dbo.AdvancedNote</c> + MỘT dòng <c>adm.Log</c> mỗi trường (A-67) trong CÙNG giao dịch (khoá chỉ có sau lần lưu đầu); vá cache danh mục <c>AdvancedNotes</c>.
+    /// [Rule] Thứ tự kiểm: miền Loại (<c>Enum.IsDefined</c> khi có giá trị — R-01-05-10) → trùng Mã rồi Tên với MỌI bản ghi CỦA KHÁCH SẠN (kể cả Ngừng sử dụng), không phân biệt hoa thường → từ chối, không ghi (R-01-05-3/4/5); khách sạn khác được dùng cùng Mã / Tên. Loại trống KHÔNG là lỗi. <c>HotelId</c> do repository gán từ vai trò (R-01-05-17). Điền CreatedDate / CreatedUser = người đang đăng nhập (R-01-05-15, A-59).
+    /// [Side-effect] Ghi <c>dbo.AdvancedNote</c> + MỘT dòng <c>adm.Log</c> mỗi trường (A-67) trong CÙNG giao dịch (khoá chỉ có sau lần lưu đầu).
     /// </remarks>
     public async Task<APIResponse<AdvancedNoteDTO>> Create(CreateAdvancedNoteCommand model, CancellationToken ct = default)
     {
@@ -148,8 +144,6 @@ public partial class AdvancedNoteService : IAdvancedNoteService
                     await _logService.AddLogAsync(data.Id, line);
             }, cancellationToken: ct);
 
-            await _cache.ExecuteAsync(ECacheAction.Create, data);   // vá gói categoryData.AdvancedNotes (R51); SAU commit KHÔNG truyền ct (R51.ct)
-
             await AfterCreateAsync(data, ct);
 
             return APIResponseWith<AdvancedNoteDTO>.StatusOk(await ToDtoAsync(data));
@@ -164,18 +158,18 @@ public partial class AdvancedNoteService : IAdvancedNoteService
     /// <summary>Sửa ghi chú nâng cao.</summary>
     /// <param name="model">Dữ liệu sửa (Id + các trường; Mã, Tên đã cắt khoảng trắng ở lệnh).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Loại / trùng Mã / Tên.</returns>
+    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Loại / trùng Mã / Tên; bản ghi khách sạn khác ⇒ 403.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: NOT_FOUND → định dạng (Trạng thái bắt buộc) → miền Loại (R-01-05-10) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-01-05-5). KHÔNG có luật xác nhận đổi tên; KHÔNG đòi cờ xác nhận khi Status đổi true → false
+    /// [Rule] Thứ tự kiểm: NOT_FOUND / khách sạn khác (403) → định dạng (Trạng thái bắt buộc) → miền Loại (R-01-05-10) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-05-5); <c>HotelId</c> không đổi (R-01-05-17). KHÔNG có luật xác nhận đổi tên; KHÔNG đòi cờ xác nhận khi Status đổi true → false
     /// (kể cả khi còn <c>RoomAdvancedNote</c> tham chiếu) — cảnh báo M4 là của giao diện (decisions #11, R-01-05-8).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
-    /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-01-05-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu; vá cache danh mục.
+    /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-01-05-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
     public async Task<APIResponse<AdvancedNoteDTO>> Edit(EditAdvancedNoteCommand model, CancellationToken ct = default)
     {
         try
         {
-            var existing = await _repository.GetSingleAsync(false, x => x.Id == model.Id, ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
+            var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403 (R-01-05-17)
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại" (PRD 9.8).
             if (existing == null)
                 return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound);
@@ -221,8 +215,6 @@ public partial class AdvancedNoteService : IAdvancedNoteService
                 await _repository.SaveChangesAsync(ct);
             }, cancellationToken: ct);
 
-            await _cache.ExecuteAsync(ECacheAction.Edit, existing);   // vá gói categoryData.AdvancedNotes (R51); SAU commit KHÔNG truyền ct (R51.ct)
-
             await AfterEditAsync(existing, ct);
 
             return APIResponseWith<AdvancedNoteDTO>.StatusOk(await ToDtoAsync(existing));
@@ -243,17 +235,17 @@ public partial class AdvancedNoteService : IAdvancedNoteService
     /// <summary>Xoá THẬT một ghi chú nâng cao khi không còn <c>RoomAdvancedNote</c> tham chiếu.</summary>
     /// <param name="id">Id ghi chú nâng cao.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
+    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng"; ghi chú của khách sạn khác ⇒ 403.</returns>
     /// <remarks>
-    /// [Rule] Đếm lại <c>RoomAdvancedNote.AdvancedNoteId</c> (TOÀN hệ thống) NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE — R-01-05-9, R-01-05-11, PRD 9.7 / 9.11). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-05-4).
+    /// [Rule] Đếm lại <c>RoomAdvancedNote.AdvancedNoteId</c> của ghi chú (đã xác nhận thuộc khách sạn đang mở — R-01-05-9/11) NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE — R-01-05-9, R-01-05-11, PRD 9.7 / 9.11). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-05-4).
     /// Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, PRD 9.11].
-    /// [Side-effect] Xoá dòng <c>dbo.AdvancedNote</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu); vá cache danh mục.
+    /// [Side-effect] Xoá dòng <c>dbo.AdvancedNote</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<AdvancedNoteDTO>> Delete(int id, CancellationToken ct = default)
     {
         try
         {
-            var entity = await _repository.GetSingleAsync(false, x => x.Id == id, ct);   // TRACKED để xoá
+            var entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED để xoá; khách sạn khác ⇒ 403
             // [Guard] Không còn bản ghi để xoá → "Dữ liệu không tồn tại" (PRD 9.8).
             if (entity == null)
                 return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound);
@@ -277,8 +269,6 @@ public partial class AdvancedNoteService : IAdvancedNoteService
             // [Guard] Còn RoomAdvancedNote tham chiếu → chặn xoá, giữ bản ghi (R-01-05-9); giao dịch trên đã không ghi gì.
             if (referenced > 0)
                 return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, InUseMessage(referenced));
-
-            await _cache.ExecuteAsync(ECacheAction.Delete, entity);   // vá gói categoryData.AdvancedNotes (R51); SAU commit KHÔNG truyền ct (R51.ct)
 
             await AfterDeleteAsync(entity, ct);
 

@@ -1,0 +1,75 @@
+<!-- notification-template-edit.component.html — M2 «Hộp thêm / sửa mẫu» (screens.yaml NotificationTemplateForm: dialog-lg, HAI nhóm «Loại và kênh» / «Nội dung»). UI/UX HOÃN (A-101): bản cơ bản theo ux/kinds/form-dialog, KHÔNG CSS riêng.
+     Ô chọn không tự hiện lỗi máy chủ ⇒ chiếu g-field__note--warn dưới ô. Chip biến = g-button nhỏ (rê chuột hiện nghĩa), bấm chèn vào ô đang đứng. Footer: [ng-left] «Xem trước» · Đóng · Xoá (khi sửa) · Lưu & đóng; không «Lưu và thêm mới». -->
+<g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="drafts" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    @if (staleMessage) {
+      <div class="g-note g-note--error">
+        <mat-icon>sync_problem</mat-icon>
+        <div class="g-note__body">
+          <span>{{ staleMessage }}</span>
+          <g-button type="outlined" size="sm" shape="pill" icon="refresh" (click)="reload()">{{ 'notification-template.reload' | translate }}</g-button>
+        </div>
+      </div>
+    }
+    @if (isEdit && !detailLoaded && !isProcess.initData) {
+      <div class="g-note g-note--error">
+        <mat-icon>cloud_off</mat-icon>
+        <div class="g-note__body">
+          <span>{{ 'notification-template.error.detailMissing' | translate }}</span>
+          <g-button type="outlined" size="sm" shape="pill" icon="refresh" (click)="reload()">{{ 'notification-template.reload' | translate }}</g-button>
+        </div>
+      </div>
+    }
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0">{{ 'notification-template.sectionTriggerCode' | translate }}</h3>
+      <div class="g-form-row">
+        <div class="g-field">
+          <ct-field type="select" [options]="controlOptions.triggerCode" [dataSource]="triggerList" [optionFormat]="'{name}'" />
+          @if (serverError('triggerCode')) {
+            <p class="g-field__note g-field__note--warn">{{ serverError('triggerCode') }}</p>
+          }
+        </div>
+        <div class="g-field">
+          <ct-field type="select" [options]="controlOptions.channel" [dataSource]="channelList" [optionFormat]="'{name}'" />
+          @if (serverError('channel')) {
+            <p class="g-field__note g-field__note--warn">{{ serverError('channel') }}</p>
+          }
+        </div>
+        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
+      </div>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0">{{ 'notification-template.sectionSubject' | translate }}</h3>
+      <div class="g-form-row g-form-row--1">
+        <div class="g-field" data-field="subject" (focusin)="focused = 'subject'">
+          <ct-textbox [options]="controlOptions.subject" prefixIcon="title" />
+          @if (subjectLocked) {
+            <p class="g-field__note">{{ 'notification-template.note.smsNoSubject' | translate }}</p>
+          }
+        </div>
+        <div class="g-field" data-field="bodyTemplate" (focusin)="focused = 'bodyTemplate'">
+          <ct-field type="textarea" [options]="controlOptions.bodyTemplate" [rows]="8" />
+          @if (currentRule; as rule) {
+            <p class="g-field__note" [class.g-field__note--warn]="bodyCount > rule.maxBodyLength">{{ 'notification-template.note.counter' | translate: { n: bodyCount, max: rule.maxBodyLength } }}</p>
+          }
+        </div>
+        @if (variables.length) {
+          <div class="g-field">
+            <p class="g-field__note">{{ 'notification-template.note.variables' | translate }}</p>
+            <div class="g-cluster">
+              @for (variable of variables; track variable.name) {
+                <g-button type="outlined" size="sm" shape="pill" color="neutral" [matTooltip]="variable.meaning" (click)="insertVariable(variable)">{{ tokenOf(variable.name) }}</g-button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="'notification-template.confirm.delete.message' | translate" [confirmData]="deleteConfirmData" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)">
+  <g-button ng-left type="outlined" shape="pill" icon="visibility" [loading]="previewBusy" [disabled]="previewDisabled" (click)="preview()">{{ 'notification-template.preview.button' | translate }}</g-button>
+</g-dialog-footer>

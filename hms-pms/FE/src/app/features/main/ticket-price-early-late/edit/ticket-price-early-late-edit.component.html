@@ -1,0 +1,54 @@
+<!-- M2 «Hộp tiêu đề phụ phí» (master-detail-dialog, dialog-xl, createFlow two-phase). Lỗi máy chủ theo trường (Tên đã tồn tại, chưa có mốc, xung đột bật…) do g-dialog-footer đặt lên đúng ô.
+     Chân hộp: Lưu chỉ lưu phần cha (khoá khi form chưa hợp lệ), Xoá (chỉ khi đã lưu; chặn khi còn mốc), Đóng. Hai lưới mốc ghi ngay qua API con. -->
+<g-dialog-header [data]="data" [title]="dialogTitle" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="more_time" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <section class="g-fg">
+      <div class="g-form-row">
+        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+        <div class="g-field">
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
+          @if (showLockNote) {
+            <p class="g-field__note">{{ 'ticket-price-early-late.note.activeLocked' | translate }}</p>
+          }
+        </div>
+      </div>
+      <div class="g-form-row">
+        @if (isCreate) {
+          <ct-select-for-api [dataSource]="roomTypeApiUrl" valueField="id" nameField="displayName" label="ticket-price-early-late.roomTypeId" placeholder="ticket-price-early-late.pickPlaceholder" placeholderLabel="ticket-price-early-late.pickSearch"
+                             [required]="true" [filteredOptions]="roomTypeOptions$" [selectedValue]="form.get('roomTypeId')?.value" [errorText]="selectError('roomTypeId')" (valueChange)="onPicked('roomTypeId', $event)" />
+          <ct-select-for-api [dataSource]="partnerGroupApiUrl" valueField="id" nameField="displayName" label="ticket-price-early-late.partnerGroupId" placeholder="ticket-price-early-late.pickPlaceholder" placeholderLabel="ticket-price-early-late.pickSearch"
+                             [required]="true" [filteredOptions]="partnerGroupOptions$" [selectedValue]="form.get('partnerGroupId')?.value" [errorText]="selectError('partnerGroupId')" (valueChange)="onPicked('partnerGroupId', $event)" />
+        } @else {
+          <ct-field [options]="controlOptions.roomTypeName" prefixIcon="meeting_room" />
+          <ct-field [options]="controlOptions.partnerGroupName" prefixIcon="groups" />
+        }
+      </div>
+      @if (hourTierModeText) {
+        <p class="g-text--sm g-text--muted g-m-0">{{ 'ticket-price-early-late.hourTierModeLine' | translate: { mode: hourTierModeText } }}</p>
+      }
+    </section>
+  </form>
+
+  <section class="g-fg">
+    @if (isCreate) {
+      <div class="g-note g-note--info">
+        <mat-icon>info</mat-icon>
+        <div class="g-note__body"><span>{{ 'ticket-price-early-late.note.saveFirst' | translate }}</span></div>
+      </div>
+    }
+    <g-tabs variant="pill" lazy preserveContent [tabs]="tabs" [selectedIndex]="tabIndex" (selectedIndexChange)="tabIndex = $event">
+      <ng-template gTab="checkIn">
+        @if (!isCreate) {
+          <app-ticket-price-early-late-item [parentId]="headerId" [type]="typeCheckIn" [missingToHour]="missingToHour(typeCheckIn)" (changed)="reloadDetail()" />
+        }
+      </ng-template>
+      <ng-template gTab="checkOut">
+        @if (!isCreate) {
+          <app-ticket-price-early-late-item [parentId]="headerId" [type]="typeCheckOut" [missingToHour]="missingToHour(typeCheckOut)" (changed)="reloadDetail()" />
+        }
+      </ng-template>
+    </g-tabs>
+  </section>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [saveLabel]="saveLabel" [closeAction]="close.bind(this)" />

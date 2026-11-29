@@ -109,7 +109,7 @@ export class RoomNoteBlockComponent {
   }
 
   /**
-   * Gỡ MỘT nhãn có xác nhận (M10, R-02-08-6): hộp «Gỡ ghi chú [Mã – Tên] khỏi phòng?» nêu «ghi chú ở danh mục chung còn nguyên»; Từ chối ⇒ không ghi. Xác nhận ⇒ DELETE /Delete/{roomId}/{advancedNoteId}, toast câu của máy chủ rồi tải lại lưới.
+   * Gỡ MỘT nhãn có xác nhận (M10, R-02-08-6): hộp «Gỡ ghi chú [Mã – Tên] khỏi phòng?» nêu «ghi chú trong danh mục Ghi chú nâng cao không bị đổi»; Từ chối ⇒ không ghi. Xác nhận ⇒ DELETE /Delete/{roomId}/{advancedNoteId}, toast câu của máy chủ rồi tải lại lưới.
    * Tham số: `row` dòng cần gỡ. Tác dụng phụ: mở hộp xác nhận; gọi API xoá; toast.
    */
   async remove(row: RoomAdvancedNoteDTO): Promise<void> {

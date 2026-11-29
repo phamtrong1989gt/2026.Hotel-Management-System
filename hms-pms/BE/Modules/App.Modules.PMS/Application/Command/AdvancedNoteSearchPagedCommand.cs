@@ -9,7 +9,7 @@ namespace App.Modules.PMS.Application.Command;
 
 /// <summary>
 /// Lệnh tìm kiếm phân trang <c>AdvancedNote</c> (GET SearchPaged) — kế thừa <see cref="BaseSearchPagedCommand"/> (PageIndex, PageSize, SortBy, SortType). Ô tìm ở TIÊU ĐỀ CỘT Mã, Tên, Loại (chọn nhiều, có «Chưa phân loại»), Trạng thái (UI-01-05-1, UI-01-05-4);
-/// KHÔNG có ô tìm nhanh riêng. Tên thuộc tính = tên cột entity để <c>SearchBuilder</c> tự dựng điều kiện (riêng Loại do dịch vụ dựng tay — xem <see cref="Type"/>). Danh mục DÙNG CHUNG: KHÔNG có tham số <c>HotelId</c> (R-01-05-17).
+/// KHÔNG có ô tìm nhanh riêng. Tên thuộc tính = tên cột entity để <c>SearchBuilder</c> tự dựng điều kiện (riêng Loại do dịch vụ dựng tay — xem <see cref="Type"/>). Danh mục THEO KHÁCH SẠN (A-97): KHÔNG có tham số <c>HotelId</c> — repository lọc theo khách sạn của vai trò (A-83, R-01-05-17).
 /// Cỡ trang mặc định 50, tối đa 100 do dịch vụ chuẩn hoá theo <c>model.yaml root.listStandard.pageSize</c> (R-01-05-18, BR-M01-040) — khung mặc định 20 / 1000. KHÔNG Xuất / Nhập Excel nên lệnh này không làm TSearch của <c>ExportRequest</c>.
 /// </summary>
 public class AdvancedNoteSearchPagedCommand : BaseSearchPagedCommand

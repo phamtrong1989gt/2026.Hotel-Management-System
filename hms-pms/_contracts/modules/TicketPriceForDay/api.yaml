@@ -1,0 +1,100 @@
+# API CONTRACT — TicketPriceForDay (Giá theo ngày) — MOD-04 · F-04-01; quyền R67: Index · Edit · Delete (A-09; không Detail / Export / Import — DEV CHỐT 2)
+# HotelId KHÔNG nhận từ client (A-83): repository lọc theo khách sạn của vai trò (R-04-01-1). Ngày gửi / trả dạng yyyy-MM-dd.
+# Lỗi nghiệp vụ trả Status false + Message (câu chữ ở PRD §6); khoá ngoại khách sạn khác ⇒ 403 (RequireSameHotelAsync).
+baseRoute: api/main/TicketPriceForDay
+
+root:
+  - action: Options
+    method: GET
+    route: Options
+    permission: Index
+    response: DayPriceOptionsDTO
+    note: "Loại phòng và nhóm nguồn khách đang Sử dụng của khách sạn (R-04-01-3/4); loại phòng sắp theo Order rồi Code; mỗi nhóm có HasPrice — nhãn «(chưa có giá)» (R-04-01-39a). Giao diện gọi lại sau mỗi lần ghi thành công."
+
+  - action: Grid
+    method: POST
+    route: Grid
+    permission: Index
+    command: DayPriceContextCommand
+    response: DayPriceGridDTO
+    note: "Chỉ đọc, không tạo bản ghi (R-04-01-16). Đủ Từ ngày, Đến ngày, ≥ 1 loại phòng, đúng một nhóm (R-04-01-14); ≤ 92 ngày (R-04-01-15). Trả trọn một lần (R-04-01-17): hàng = loại phòng đang Sử dụng đã chọn, cột = ngày, ô trống = null; HasAnyPrice cho cảnh báo R-04-01-39b."
+
+  - action: Apply
+    method: POST
+    route: Apply
+    permission: Edit
+    command: ApplyDayPriceCommand
+    response: DayPriceWriteResultDTO
+    note: "Một giao dịch (R-04-01-24): kiểm khách sạn / loại phòng / nhóm TRONG giao dịch (R-04-01-2); ngữ cảnh + giá mới và giá lúc Tìm kiếm (R-04-01-19, 8); một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, không ghi / không nhật ký / không sự kiện (R-04-01-51); so giá lúc Tìm kiếm (R-04-01-25), IsNET true (R-04-01-26), adm.Log từng trường (R-04-01-46) + một dòng thao tác tổng (R-04-01-47), một EV-22 (R-04-01-45). Không ô nào đổi ⇒ NO_CHANGE (R-04-01-23). Cảnh báo giá bất thường KHÔNG chặn ở máy chủ (R-04-01-10)."
+
+  - action: DeletePrices
+    method: POST
+    route: DeletePrices
+    permission: Delete
+    command: DeleteDayPriceCommand
+    response: DayPriceWriteResultDTO
+    note: "Một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, không xoá / không nhật ký / không sự kiện (R-04-01-51). Xoá thật ô đang có giá khớp thứ đã tick trong ngữ cảnh (R-04-01-19, 27); đếm tham chiếu DC-12 theo lô ≤ 100 trong cùng giao dịch, > 0 thì không xoá ô nào (R-04-01-28); adm.Log giá cũ + một dòng thao tác tổng (R-04-01-47); một EV-22."
+
+  - action: CopyPreview
+    method: POST
+    route: CopyPreview
+    permission: Edit      # COPY_PRICE kế thừa quyền của APPLY (CR-13, R-04-01-47)
+    command: CopyDayPricePreviewCommand
+    response: DayPriceCopyPreviewDTO
+    note: "KHÔNG ghi (R-04-01-35). Một loại phòng được gửi đã ngừng ⇒ từ chối, không trả bảng, Field RoomTypeIds (R-04-01-51). Điều kiện R-04-01-30, điều chỉnh R-04-01-32, trạng thái ô theo thứ tự R-04-01-34; phân trang máy chủ 50 dòng, tối đa 100; PreviewDigest tính trên toàn bảng, xếp RoomTypeId rồi ngày đích."
+
+  - action: CopyApply
+    method: POST
+    route: CopyApply
+    permission: Edit
+    command: ApplyCopyDayPriceCommand
+    response: DayPriceWriteResultDTO
+    note: "Tính lại từ tham số trong giao dịch; một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, trước khi so mã băm (R-04-01-51); so PreviewDigest (R-04-01-37); còn ô lỗi hoặc không có ô cần ghi thì từ chối (R-04-01-36); ghi TAO_MOI + CAP_NHAT, IsNET true (R-04-01-38), adm.Log + một dòng thao tác tổng (R-04-01-47), MỘT EV-22 (loại phòng đã chọn, nhóm đích, khoảng ngày đích)."
+
+commands:
+  DayPriceContextCommand:
+    fields: [FromDate, ToDate, RoomTypeIds, PartnerGroupId]
+  ApplyDayPriceCommand:
+    fields: [FromDate, ToDate, RoomTypeIds, PartnerGroupId, Cells]
+    note: "Cells[] = DayPriceCellCommand { RoomTypeId, Date, OldPrice (null = lúc Tìm kiếm chưa có bản ghi), NewPrice }"
+  DeleteDayPriceCommand:
+    fields: [FromDate, ToDate, RoomTypeIds, PartnerGroupId, Weekdays]
+    note: "Weekdays[] = 0 (Chủ nhật) … 6 (Thứ bảy)"
+  CopyDayPriceCommand:
+    fields: [SourcePartnerGroupId, SourceFromDate, SourceToDate, TargetPartnerGroupId, TargetFromDate, RoomTypeIds, AdjustMode, AdjustDirection, AdjustValue, OverwriteMode]
+  CopyDayPricePreviewCommand:
+    fields: [PageIndex, PageSize]
+    note: "kế thừa CopyDayPriceCommand"
+  ApplyCopyDayPriceCommand:
+    fields: [PreviewDigest]
+    note: "kế thừa CopyDayPriceCommand"
+
+dtoVariants:
+  DayPriceOptionsDTO:
+    purpose: "Ô chọn của M1 / M2"
+    fields: [RoomTypes, PartnerGroups]
+  DayPriceRoomTypeOptionDTO:
+    purpose: "Một loại phòng đang Sử dụng"
+    fields: [Id, Code, Name]
+  DayPriceGroupOptionDTO:
+    purpose: "Một nhóm nguồn khách đang Sử dụng"
+    fields: [Id, Name, HasPrice]
+  DayPriceGridDTO:
+    purpose: "Lưới M1"
+    fields: [FromDate, ToDate, PartnerGroupId, Dates, Rows, HasAnyPrice]
+  DayPriceGridRowDTO:
+    purpose: "Một hàng loại phòng; Prices xếp đúng thứ tự Dates"
+    fields: [RoomTypeId, Code, Name, Prices]
+  DayPriceWriteResultDTO:
+    purpose: "Kết quả một lệnh ghi"
+    fields: [CreatedCount, UpdatedCount, DeletedCount, SkippedCount]
+  DayPriceCopyPreviewDTO:
+    purpose: "Bảng xem trước M2"
+    fields: [Items, TotalRows, PageIndex, PageSize, TargetFromDate, TargetToDate, CreateCount, UpdateCount, SkipSourceEmptyCount, SkipTargetHasPriceCount, SkipUnchangedCount, NegativeCount, OverMaxCount, PreviewDigest]
+  DayPriceCopyCellDTO:
+    purpose: "Một ô xem trước"
+    fields: [No, RoomTypeId, RoomTypeCode, RoomTypeName, SourceDate, TargetDate, SourcePrice, TargetPrice, NewPrice, Status]
+
+internalServices:
+  IDayPriceLookup:
+    note: "VW-08 phần giá ngày — KHÔNG endpoint (DEV CHỐT 3). GetDayPriceAsync(DayPriceQuery) và GetDayPriceRangeAsync(DayPriceRangeQuery) — R-04-01-40…44."

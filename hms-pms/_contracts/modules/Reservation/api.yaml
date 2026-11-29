@@ -1,0 +1,65 @@
+# API CONTRACT — Reservation (Đơn đặt phòng) — MOD-06, module #28, ĐỢT 1 (A-104)
+# Nguồn: F-06-01, F-06-02, F-06-03, F-06-05, F-06-09 (R-06-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT A-104) · conventions §3 (H1, A-83/84).
+# ĐỢT 1: 21 endpoint — đọc ×13 · ghi ×8. Đợt 2–4 (F-06-04, 06, 07, 08, 10…15) KHÔNG có endpoint ở đây; thêm ở các đợt sau (idempotent).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). QUYỀN RIÊNG khai tường minh vì tên action ≠ tên quyền:
+#   CreateReservation → Create (K01) · AssignRoom (K04) · CheckIn (K05) · ManageGuest (F-06-09, gộp sáu mã M06-F09-* của R-06-09-40 vào MỘT quyền — [AI-PROPOSED], dev quyết).
+# Không có Edit / Delete / Import / hàng loạt (đợt 4). Xuất Excel danh sách phòng-đơn của đơn: quyền Export (R-06-01-19; SRS không cấm).
+
+baseRoute: api/main/Reservation
+
+root:
+  # ─────────────── F-06-01 Xem và tìm đơn ───────────────
+  - { action: SearchPaged, method: GET, route: SearchPaged, permission: Index, query: ReservationSearchPagedCommand, response: "List<ReservationDTO>",
+      note: "R-06-01-3…9. Lọc Status · Keyword (≥ 2 ký tự, bỏ dấu, gồm số phòng và họ tên khách ĐANG Ở trong CÙNG truy vấn) · ArrivalFrom/To · DepartureFrom/To (đủ hai đầu, ≤ 366 ngày) · PartnerId · OnlyOverdueHold. PageSize chỉ 20/50/100 (sai ⇒ PAGE_SIZE_INVALID). Mặc định Id giảm dần." }
+  - { action: GetById, method: GET, route: "GetById/{id}", permission: Detail, response: ReservationDetailDTO,
+      note: "R-06-01-11/12. Đơn mới nhất + nhãn đối tác / nhóm / thanh toán / nguồn đặt + cờ chỉ-đọc theo Status; KHÔNG nạp phòng-đơn. Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»." }
+  - { action: GetOverdueHoldCount, method: GET, route: GetOverdueHoldCount, permission: Index, response: ReservationHoldAlertDTO,
+      note: "R-06-01-10. MỘT truy vấn đếm đơn IsHold còn phòng-đơn Booked có HoldUntil ≤ giờ UTC+7. Chỉ hiển thị." }
+  - { action: SearchRooms, method: GET, route: SearchRooms, permission: Detail, query: ReservationRoomSearchCommand, response: "List<ReservationRoomDTO>",
+      note: "R-06-01-13/14 (VW-03 trong tiến trình). Phân trang ở máy chủ 20/50/100; lọc Status · RoomTypeId · FloorId · Keyword · Unassigned · NoGuest · BlockedRoom. Số đêm TÍNH RA, không cột Nights." }
+  - { action: GetRoomCounts, method: GET, route: GetRoomCounts, permission: Detail, query: ReservationRoomSearchCommand, response: ReservationRoomCountsDTO,
+      note: "Ô đếm đầu bảng + tổng người lớn / trẻ em / em bé (R-06-01-13). Số dư Folio: chưa có MOD-08 ⇒ null (GAP)." }
+  - { action: GetRoomPrices, method: GET, route: "GetRoomPrices/{reservationRoomId}", permission: Detail, response: "List<ReservationRoomPriceDTO>", note: "R-06-01-16: chỉ đêm IsEffective." }
+  - { action: GetRoomGuests, method: GET, route: "GetRoomGuests/{reservationRoomId}", permission: Detail, response: ReservationRoomGuestsDTO,
+      note: "R-06-01-16 + R-06-09-20/21/27/28 (VW-09 qua ICustomerDirectory, Reader Mod06, chia lô 100). Dòng chưa rời trước; trạng thái giấy tờ TÍNH RA; số giấy tờ đầy đủ (D90)." }
+  - { action: GetHighlightedGuests, method: GET, route: "GetHighlightedGuests/{reservationId}", permission: Detail, response: "List<ReservationVipGuestDTO>", note: "R-06-01-18 banner hạng cao; không chặn." }
+  - { action: ExportRooms, method: POST, route: ExportRooms, permission: Export, body: ReservationRoomExportCommand, response: ExportFileDto,
+      note: "R-06-01-19/20. ≤ CF-10 dòng, không số giấy tờ / điện thoại / email / địa chỉ; ghi MỘT dòng nhật ký Export (mã đơn, số dòng, KHÔNG họ tên). Quá CF-10 ⇒ EXPORT_TOO_MANY, không file, không nhật ký." }
+  # ─────────────── F-06-02 Tạo đơn (đọc phụ) ───────────────
+  - { action: GetFormContext, method: GET, route: GetFormContext, permission: Index, response: ReservationFormContextDTO,
+      note: "Ngày hệ thống (VW-01) · giờ chuẩn nhận / trả (CF-07) · CF-10 · CF-16 · MinutesBlock · hình thức thanh toán đang Sử dụng · nguồn đặt phòng đang Sử dụng · đã gán ROOM_DAY / ROOM_HOUR. Chưa có ngày hệ thống ⇒ NO_SYSTEM_DATE." }
+  - { action: SearchPartners, method: GET, route: SearchPartners, permission: Index, query: ReservationLookupCommand, response: "List<ReservationPartnerOptionDTO>", note: "R-06-02-5: đối tác ĐANG Sử dụng của khách sạn (tối đa 20) kèm nhóm nguồn khách, email, điện thoại." }
+  - { action: SearchCustomers, method: GET, route: SearchCustomers, permission: Index, query: ReservationLookupCommand, response: "List<ReservationCustomerOptionDTO>", note: "R-06-02-21 / R-06-09-5: VW-09 kèm HotelId, tối đa 20 khách chưa ẩn danh hoá; số giấy tờ đầy đủ." }
+  - { action: GetAvailability, method: GET, route: GetAvailability, permission: Index, query: ReservationAvailabilityQuery, response: "List<ReservationAvailabilityDTO>", note: "R-06-02-7 / R-06-03-15 (VW-02 dạng loại phòng): TotalRooms · HeldRooms · Available (có thể âm) cho khoảng [ngày nhận, ngày trả)." }
+  - { action: GetPriceQuote, method: GET, route: GetPriceQuote, permission: Index, query: ReservationPriceQuoteQuery, response: ReservationPriceQuoteDTO, note: "R-06-02-9…11 (VW-08 qua IDayPriceLookup / IHourPriceLookup): giá từng đêm một lần cho (loại phòng, nhóm); thiếu ⇒ danh sách đêm THIEU_GIA / THIEU_MOC_GIO. Chỉ tham khảo, không ghi." }
+  # ─────────────── F-06-02 Tạo đơn (ghi) ───────────────
+  - { action: CreateReservation, method: POST, route: CreateReservation, permission: Create, body: CreateReservationCommand, response: ReservationSaveResultDTO,
+      note: "K01 (R-06-02-1, -14…18). Mang RequestId. Kiểm người đặt TRƯỚC giao dịch; TX-01 { khoá S TimeSystem → HotelId đối tác / nhóm / khách → giá → CF-10 / CF-16 → ghi Reservation + N ReservationRoom + ReservationRoomPrice + BookingReference → EV-01 → nhật ký Create → CommandRequest OK }. Thiếu giá / ERR-LIMIT / ERR-BUSY KHÔNG lưu theo RequestId." }
+  # ─────────────── F-06-03 Xếp phòng ───────────────
+  - { action: GetEmptyRooms, method: GET, route: "GetEmptyRooms/{reservationRoomId}", permission: Detail, response: ReservationEmptyRoomsDTO, note: "R-06-03-6: phòng thoả R-06-03-4, sắp Floor.Order → Room.Order → Code; nhãn «thông nhau» khi đơn ≥ 2 phòng-đơn; phòng-đơn không còn Booked ⇒ ERR-STATE." }
+  - { action: AssignRoom, method: POST, route: AssignRoom, permission: AssignRoom, body: AssignRoomCommand, response: ReservationRoomSaveResultDTO,
+      note: "K04 (R-06-03-1…23). RequestId + ExpectedStatus 1 + ExpectedRoomId. TX-02 { khoá S TimeSystem → khoá X Room (mã tăng dần) → khoá X ReservationRoom → so ExpectedStatus / ExpectedRoomId → INV-15 dưới khoá → ghi RoomId + dòng giá hiệu lực ≥ ngày hệ thống → EV-02 → nhật ký AssignRoom }." }
+  # ─────────────── F-06-05 Check-in ───────────────
+  - { action: GetCheckInPrecheck, method: GET, route: "GetCheckInPrecheck/{reservationRoomId}", permission: Detail, response: ReservationCheckInPrecheckDTO,
+      note: "R-06-05-4…15: chạy các kiểm CHẶN theo thứ tự (dừng ở lỗi đầu) rồi cảnh báo mềm, khách trong phòng + ô đồng ý, banner hạng cao. Không ghi." }
+  - { action: CheckIn, method: POST, route: CheckIn, permission: CheckIn, body: CheckInCommand, response: ReservationRoomSaveResultDTO,
+      note: "K05 (R-06-05-1…30). RequestId + ExpectedStatus + ExpectedRoomId + ExpectedDate + AcknowledgedWarnings. TX-03 { khoá S TimeSystem → khoá S Room → khoá X Reservation → khoá X ReservationRoom → kiểm lại → giá đêm còn lại → Status 3 + ActualCheckInTime… → Reservation.Status → EV-03 → nhật ký CheckIn }. CMD-09 SAU commit." }
+  # ─────────────── F-06-09 Khách trong phòng (ghi; MỘT quyền ManageGuest) ───────────────
+  - { action: AddGuest, method: POST, route: AddGuest, permission: ManageGuest, body: AddGuestCommand, response: ReservationGuestSaveResultDTO, note: "M06-F09-ADD (R-06-09-3…8). TX-10 { khoá X ReservationRoom → khoá S Customer → ExpectedStatus → khách cùng khách sạn, chưa ẩn danh, chưa ở phòng này → INSERT ReservationRoomCustomer → EV-19 vào → nhật ký }." }
+  - { action: AddNewGuest, method: POST, route: AddNewGuest, permission: ManageGuest, body: AddNewGuestCommand, response: ReservationGuestSaveResultDTO, note: "M06-F09-ADD_NEW (R-06-09-9…16): CMD-04 qua ICustomerCommands (HotelId của đơn); Created ⇒ gán; Existing / Duplicate ⇒ trả ứng viên, KHÔNG gán; tick đồng ý ⇒ CMD-09 Email rồi SMS SAU gán." }
+  - { action: UpdateGuestTime, method: POST, route: UpdateGuestTime, permission: ManageGuest, body: UpdateGuestTimeCommand, response: ReservationGuestSaveResultDTO, note: "M06-F09-EDIT (R-06-09-17/19): cận giờ; đặt giờ rời cho khách cuối của phòng-đơn Checkin ⇒ LAST_GUEST." }
+  - { action: RemoveGuest, method: POST, route: RemoveGuest, permission: ManageGuest, body: RemoveGuestCommand, response: ReservationGuestSaveResultDTO, note: "M06-F09-REMOVE (R-06-09-18/19): ghi CheckOutTime, KHÔNG xoá dòng, KHÔNG xoá khách." }
+  - { action: ToggleNoIdDocument, method: POST, route: ToggleNoIdDocument, permission: ManageGuest, body: ToggleNoIdDocumentCommand, response: ReservationGuestSaveResultDTO, note: "M06-F09-TOGGLE_NO_ID (R-06-09-20…25): bật cho khách đã Đủ giấy tờ ⇒ NO_ID_NOT_ALLOWED; phòng-đơn Checkin ⇒ EV-19 DOI_NO_ID_DOCUMENT." }
+
+# ─── HỢP ĐỒNG GIỮA MODULE (không có quyền người dùng; trong tiến trình, A-08) ───
+contracts:
+  - { name: IReservationAvailability, role: "VW-02 dạng loại phòng + tìm trùng lịch INV-15 (R-06-03-15); dùng bởi Create, AssignRoom, GetAvailability, GetEmptyRooms; MOD-05 / MOD-15 đọc về sau." }
+  - { name: IReservationRowLock, role: "TX-01/02/03/10: khoá hàng TimeSystem · Room · Reservation · ReservationRoom · Customer qua RowLockExtensions của lõi (R-06-02-15, R-06-03-10, R-06-05-17, R-06-09-6)." }
+  - { name: IBookingReferenceSequence, role: "H5 / QP-7: cấp BK-<năm>-<số 5 chữ số> trong giao dịch tạo đơn (R-06-02-14) — GAP: chưa có bảng đếm; dùng khoá ứng dụng sp_getapplock + MAX theo năm + chỉ mục duy nhất làm lưới." }
+  - { name: Events, role: "EV-01 ReservationCreatedEvent · EV-02 ReservationRoomAssignedEvent · EV-03 ReservationRoomCheckedInEvent · EV-19 ReservationGuestChangedEvent phát qua IEventPublisher trong tiến trình; chưa ai nhận (#45 đợt 2)." }
+
+# ─── CHƯA LÀM Ở ĐỢT 1 (ghi để không mất) ───
+deferred:
+  - "GATE-11 (kiểm ẩn danh hoá / gộp khách, R-06-09-30…32) và bộ nhận EV-24 / EV-30 (R-06-09-33…36): module Customer chưa phát hai sự kiện đó (F-03-05, F-03-07 chưa sinh) — ghi backlog."
+  - "GATE-08 (R-06-03-18) và VW-02 dạng lịch phòng (R-06-03-16), VW-03 dạng đếm nhóm (R-06-01-23), VW-04 / VW-21 công bố cho module khác: hợp đồng đọc cho MOD-05 / 07 / 08 / 09 / 13 / 14 / 15 — chưa module nào gọi ở đợt 1."
+  - "CMD-08 (kênh bán), thanh toán / đặt cọc lúc tạo đơn, Folio / số dư (VW-06), hoá đơn: ngoài đợt 1 (A-104, A-103)."

@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence.HotelScope;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
 
@@ -7,9 +8,9 @@ namespace App.Modules.PMS.Persistence;
 
 /// <summary>
 /// Repository của <see cref="Service"/> (entity THEO KHÁCH SẠN — kế thừa <c>HotelScopedRepository</c> từ module Dịch vụ #15; trước đó là mô hình chỉ đọc của MeasureUnit / ServiceType / Warehouse). Mọi hàm chuẩn của <see cref="IEntityBaseRepository{T}"/> đã lọc theo khách sạn của request.
-/// Hàm gom nhóm của module ServiceType (#13) <see cref="CountByServiceTypeAsync"/>, Warehouse (#14) <see cref="CountByWarehouseAsync"/> GIỮ NGUYÊN chữ ký — nay đếm CHỈ trong khách sạn của request (nợ đếm liên khách sạn của MeasureUnit: README module, A-84 mục 6b); module Dịch vụ thêm <see cref="CountByStatusAsync"/> (hàng chip trạng thái).
+/// Hàm gom nhóm của module ServiceType (#13) <see cref="CountByServiceTypeAsync"/>, Warehouse (#14) <see cref="CountByWarehouseAsync"/> GIỮ NGUYÊN chữ ký — nay đếm CHỈ trong khách sạn của request (module MeasureUnit đếm <c>Service.UnitId</c> trong khách sạn là đúng từ A-97); module Dịch vụ thêm <see cref="CountByStatusAsync"/> (hàng chip trạng thái).
 /// </summary>
-public interface IServiceRepository : IEntityBaseRepository<Service>, IRoutedRepository<IServiceRepository>
+public interface IServiceRepository : IEntityBaseRepository<Service>, IRoutedRepository<IServiceRepository>, ICrossHotelWriteRepository<Service>
 {
     /// <summary>
     /// Hàm làm gì: đếm dịch vụ theo từng loại dịch vụ bằng MỘT câu GROUP BY — tổng (mọi dịch vụ, kể cả đã Ngừng sử dụng) VÀ số dịch vụ đang Sử dụng (<c>Status</c> = true); nền của đếm tham chiếu DC-12 của ServiceType

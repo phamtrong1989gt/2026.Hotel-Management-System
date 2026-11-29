@@ -1,5 +1,5 @@
 // room-advanced-note.service.ts — service của controller RoomAdvancedNote (Ghi chú nâng cao gắn phòng, F-02-08; api/main/RoomAdvancedNote): 4 endpoint GetByRoom · SearchNotes · Create · Delete.
-// KHÔNG route / menu FE riêng — chỉ phục vụ khối con trong hộp Sửa phòng (decisions #1 / #20). Danh mục nhãn DÙNG CHUNG (không lọc khách sạn), phòng thừa hưởng phạm vi khách sạn từ Room (403 khi phòng khác khách sạn).
+// KHÔNG route / menu FE riêng — chỉ phục vụ khối con trong hộp Sửa phòng (decisions #1 / #20). Danh mục nhãn THEO KHÁCH SẠN (A-97): chỉ nhãn của khách sạn đang mở, máy chủ từ chối (403) nhãn / phòng khách sạn khác; phòng thừa hưởng phạm vi khách sạn từ Room.
 // Dòng nối KHÔNG có `Id` ⇒ Gỡ đi theo hai Id (`Delete/{roomId}/{advancedNoteId}`), KHÔNG dùng `delete(id)` của lớp nền.
 
 import { Injectable } from '@angular/core';
@@ -36,7 +36,7 @@ export class RoomAdvancedNoteService extends BaseCrudService<RoomAdvancedNoteDTO
     return this.applyDefaultPipe(this.http.get<ApiResponseData<unknown[]>>(this.url + '/SearchNotes', this.appCommon.getHeaders({ roomId, key })));
   }
 
-  /** Gỡ MỘT nhãn khỏi phòng (DELETE /Delete/{roomId}/{advancedNoteId}, quyền Delete; R-02-08-6): xoá thật dòng nối, KHÔNG đổi bản ghi AdvancedNote ở danh mục chung. LỆNH GHI ⇒ pipe không retry. Tham số: `roomId`; `advancedNoteId`. Trả về: phong bì có `data` là RoomAdvancedNoteDTO đã gỡ. */
+  /** Gỡ MỘT nhãn khỏi phòng (DELETE /Delete/{roomId}/{advancedNoteId}, quyền Delete; R-02-08-6): xoá thật dòng nối, KHÔNG đổi bản ghi AdvancedNote ở danh mục Ghi chú nâng cao. LỆNH GHI ⇒ pipe không retry. Tham số: `roomId`; `advancedNoteId`. Trả về: phong bì có `data` là RoomAdvancedNoteDTO đã gỡ. */
   removeNote(roomId: number, advancedNoteId: number): Observable<ApiResponseData<RoomAdvancedNoteDTO>> {
     return this.applyMutationPipe(this.http.delete<ApiResponseData<RoomAdvancedNoteDTO>>(`${this.url}/Delete/${roomId}/${advancedNoteId}`));
   }

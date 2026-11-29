@@ -9,23 +9,26 @@
 // LỖI MÃ KHÁCH SẠN (A-83, fe-patterns §B26): vai trò thuộc đơn vị CHƯA gắn khách sạn ⇒ SearchPaged 400 `HOTEL_NOT_ASSIGNED` (interceptor chung toast câu của máy chủ + lưới hiện trạng thái lỗi «Thử lại», màn bổ sung dòng mô tả `service.loadError.hint`);
 // 403 `HOTEL_ACCESS_DENIED` do `errorInterceptor` xử lý — màn KHÔNG có nhánh 403 riêng và KHÔNG gắn `RAW_ERROR` cho request lưới.
 
-import { Component, Injector, ChangeDetectionStrategy } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Component, Injector, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, firstValueFrom } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
   addBtn, exportBtn, importBtn, editRow, rowBtn, bulkBtn, deleteBulk, exportSelectedBulk,
-  cellName, cellText, cellBool, cellCategory, cellStatus, cellDate, cellCreatedDate, cellUpdatedDate, findText, findSelect, findSelectApi, findBool,
+  cellName, cellText, cellBool, cellStatus, cellDate, cellCreatedDate, cellUpdatedDate, findText, findNumber, findSelectApi, findBool,
 } from '@ui/base/base-main-module.component';
+import type { ContextChange } from '@core/services/role-context.service';
 import { activeCountOf, countConfirmDialogConfig, createBusyGuard } from '@ui/dialogs/count-confirm/count-confirm';
 import { createGuardedBulkConfirm, trackBusy } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
 import { StatusOption } from '@ui/status-chips';
+import { UnitOption, applyUnitListContext, createUnitOptionsLoader, unitOptionsOf } from '../../shared/unit-options.util';
 import { SERVICE_PAGE_SIZE, SERVICE_SORT_KEY, SERVICE_TYPE_FILTER_API, SERVICE_UNIT_FILTER_PARAM, ServiceDTO } from './service.model';
 import { ServiceService } from './service.service';
-import { formatPercent, formatVnNumber, isRevenue, parseRateValue, rateBulkSummary, withRowLabels } from './service-payload.util';
+import { dropServiceTypeFilter, formatPercent, formatVnNumber, isRevenue, parseRateValue, rateBulkSummary, withRowLabels } from './service-payload.util';
 import { ServiceEditComponent } from './edit/service-edit.component';
 import { ServicePricingComponent } from './pricing/service-pricing.component';
 import { ServiceRateBulkComponent } from './rate-bulk/service-rate-bulk.component';
@@ -64,8 +67,8 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
     }),
     // Loại dịch vụ: GAP G3 — khung không có lọc chọn nhiều cho khoá ngoại tới danh mục THEO KHÁCH SẠN (không vào categoryData, A-84 mục 4) ⇒ `select-api` chọn MỘT, gõ ≥ 2 ký tự gọi SearchServiceTypes (mọi loại, kể cả đã ngừng), gửi `serviceTypeId`.
     col('serviceTypeName', { width: '180px', sortable: false, cell: cellText(), find: findSelectApi(SERVICE_TYPE_FILTER_API, { param: 'serviceTypeId' }) }),
-    // Đơn vị = khoá ngoại tới danh mục DÙNG CHUNG (categoryData `units`, [CategorySql] của MeasureUnit): cellCategory + findSelect CÙNG key, chọn nhiều; BE nhận tham số `UnitIds` (KHÁC khoá cột `unitId`) ⇒ khai `param`.
-    col('unitId', { width: '120px', sortable: false, cell: cellCategory('units'), find: { ...findSelect('units', { multi: true }), param: SERVICE_UNIT_FILTER_PARAM } }),
+    // Đơn vị tính theo khách sạn (A-97): ô lưới hiện `unitName` máy chủ trả (`field`), ô lọc chọn NHIỀU từ `unitFilterOptions` (`#findTpl`, khoá `unitId_find`) — không đọc categoryData; BE nhận tham số `UnitIds` ⇒ khai `param`.
+    col('unitId', { field: 'unitName', width: '120px', sortable: false, cell: cellText(), find: { ...findNumber(), param: SERVICE_UNIT_FILTER_PARAM } }),
     col('price', { width: '130px', cell: { type: 'price' } }),
     // Thuế / Phí hiện số theo ĐỊNH DẠNG VIỆT NAM «10,5» (fe-review §3): ô chữ không có bộ định dạng nên đọc trường phẳng `taxRateText` / `serviceChargeText` do `afterLoadData` gắn; khoá cột KHÁC khoá BE ⇒
     // `handleSortData` đổi về `taxRate` / `serviceCharge` khi sắp (SERVICE_SORT_KEY).
@@ -116,6 +119,52 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
    * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. BE kẹp tối đa 100.
    */
   protected override get defaultPageSize(): number { return SERVICE_PAGE_SIZE; }
+
+  // ── ĐƠN VỊ TÍNH THEO KHÁCH SẠN (A-97) ───────────────────────────────────────
+
+  /** Đơn vị tính của khách sạn của vai trò cho ô lọc cột Đơn vị — gồm cả đơn vị đã Ngừng sử dụng (lọc dữ liệu lịch sử). */
+  unitFilterOptions: UnitOption[] = [];
+
+  /** Nạp `unitFilterOptions` (GET /SearchUnits), chỉ nhận kết quả của lượt mới nhất. */
+  private readonly unitLoader = createUnitOptionsLoader(
+    (done) => this.service.searchUnits().pipe(takeUntilDestroyed(this.injector.get(DestroyRef))).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res).ok ? unitOptionsOf(this.responseAdapter.payload<unknown>(res)) : null),
+      error: () => done(null),
+    }),
+    (options) => { this.unitFilterOptions = options; this.cdr.markForCheck(); },
+  );
+
+  /** Ô lọc đóng danh sách / Enter ⇒ tìm — hàm mũi tên để truyền cho `<g-cell-find [search]>` mà không mất `this`. */
+  readonly runSearch = (): void => this.search();
+
+  /** Nạp đơn vị tính cho ô lọc nếu chưa có. Thiếu quyền Index ⇒ không gọi. */
+  private loadUnits(): void {
+    if (this.hasRole(this.roleKey.Index)) this.unitLoader.load();
+  }
+
+  /** Lượt gọi lưới của lớp nền: nạp luôn đơn vị tính nếu chưa có (lần mở màn, sau khi đổi vai trò, hoặc lượt nạp trước lỗi). */
+  override searchPageApi(): Observable<any> {
+    this.loadUnits();
+    return super.searchPageApi();
+  }
+
+  /** Đổi VAI TRÒ (`account`) ⇒ khách sạn đang mở đổi (A-83, A-97): bỏ loại dịch vụ và đơn vị đang lọc, nạp lại đơn vị và tải lại lưới. «Tải lại tất cả» ⇒ chỉ nạp lại đơn vị. */
+  protected override onContextChanged(change: ContextChange): void {
+    dropServiceTypeFilter(change, this.params as unknown as Record<string, unknown>);
+    const reload = applyUnitListContext(change, this.params as unknown as Record<string, unknown>, SERVICE_UNIT_FILTER_PARAM, this.unitLoader);
+    if (change.kind === 'account') this.search();   // lượt tải này nạp luôn đơn vị tính (searchPageApi)
+    else if (reload) this.loadUnits();
+  }
+
+  /** Tên tham số lọc của một cột ở hàng lọc (đọc cả `find.param` — Loại dịch vụ ⇒ `serviceTypeId`, Đơn vị ⇒ `unitIds`). */
+  findKey(col: any): string {
+    return col?.find?.param || this.getParamKey(col);
+  }
+
+  /** Ghi giá trị một ô lọc vào `params` (cùng việc `g-table-template.onFindChange` làm cho ô lọc mặc định). */
+  setFindValue(col: any, value: unknown): void {
+    (this.params as any)[this.findKey(col)] = value;
+  }
 
   /**
    * Sau MỖI lần tải lưới thành công: gắn cho từng dòng nhãn cảnh báo cạnh Tên (`warnLabel` — Chưa hiệu lực · Hết hiệu lực · Chưa gắn sản phẩm) và chữ Cách ghi bill (`billTypeText`) bằng i18n (`withRowLabels`).

@@ -1,0 +1,122 @@
+{
+  "product": {
+    "title": "Quản lý sản phẩm",
+    "title-l": "Danh sách sản phẩm",
+    "modal-create": "Thêm mới sản phẩm",
+    "modal-edit": "Cập nhật sản phẩm",
+    "id": "ID",
+    "code": "Mã",
+    "name": "Tên",
+    "unitId": "Đơn vị tính",
+    "unitName": "Đơn vị",
+    "serviceNames": "Dịch vụ liên kết",
+    "serviceIds": "Dịch vụ liên kết",
+    "serviceKey": "Tìm dịch vụ theo mã hoặc tên",
+    "price": "Giá bán",
+    "importPrice": "Giá nhập",
+    "useWarehouse": "Theo dõi tồn kho",
+    "useWarehouse-true": "Có",
+    "useWarehouse-false": "Không",
+    "minimumInventory": "Tồn tối thiểu",
+    "maximumInventory": "Tồn tối đa",
+    "status": "Trạng thái",
+    "status-label": "Sử dụng",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "statusActive": "Sử dụng",
+    "statusInactive": "Ngừng sử dụng",
+    "sectionMain": "Thông tin chính",
+    "sectionPricing": "Giá và tồn kho",
+    "sectionServices": "Dịch vụ bán",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} sản phẩm",
+    "empty": "Chưa có sản phẩm",
+    "emptyHint": "Bỏ qua nếu khách sạn không bán hàng hoá.",
+    "emptyFiltered": "Không có sản phẩm nào khớp bộ lọc.",
+    "emptyAdd": "Thêm sản phẩm",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách sản phẩm",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "noService": "Chưa gắn dịch vụ",
+    "btnWarehouse": "Danh mục kho",
+    "rowEditPricing": "Đổi giá, giá nhập và cờ kho",
+    "bulkActivate": "Đặt Sử dụng",
+    "bulkDeactivate": "Đặt Ngừng sử dụng",
+    "bulkDelete": "Xóa hàng loạt",
+    "bulkDeleteTitle": "Xóa các sản phẩm đã chọn",
+    "bulkDeleteMessage": "Xóa các sản phẩm đã chọn? Sản phẩm đã có giao dịch bán, biến động kho, kiểm kê hoặc chuyển kho sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng",
+    "serviceInactive": "(Ngừng sử dụng)",
+    "serviceRequired": "Chọn ít nhất một dịch vụ cho sản phẩm",
+    "useWarehouseRequired": "Chọn Có hoặc Không cho ô Theo dõi tồn kho",
+    "yesNoPlaceholder": "Chọn Có hoặc Không",
+    "retry": "Thử lại",
+    "priceRange": "Giá phải là số nguyên đồng từ 0 đến 9,999,999,999,999",
+    "minimumInventoryRange": "Tồn tối thiểu phải từ 0 và tối đa 2 chữ số thập phân",
+    "maximumInventoryRange": "Tồn tối đa phải từ 0 và tối đa 2 chữ số thập phân",
+    "minimumInventoryMax": "Tồn tối thiểu không được vượt quá 99,999,999.99",
+    "maximumInventoryMax": "Tồn tối đa không được vượt quá 99,999,999.99",
+    "maxLessThanMin": "Tồn tối đa không được nhỏ hơn tồn tối thiểu",
+    "note": {
+      "unitLocked": "Đã có {{n}} bản ghi sử dụng nên không đổi được",
+      "unitUnknown": "Chưa kiểm được số bản ghi đang dùng nên tạm khóa đơn vị tính; đóng hộp rồi mở lại để thử lại.",
+      "unitsFailed": "Không tải được danh sách đơn vị tính; đóng hộp rồi mở lại để thử lại.",
+      "pricingReadonly": "Muốn đổi, dùng nút Đổi giá, giá nhập và cờ kho ở dòng sản phẩm.",
+      "useWarehouse": "Có: phân hệ Kho theo dõi tồn của sản phẩm theo từng kho",
+      "services": "Sản phẩm bán qua các dịch vụ này; cần ít nhất một.",
+      "noService": "Chưa có dịch vụ ghi bill theo sản phẩm; hãy tạo ở màn Dịch vụ.",
+      "servicesFailed": "Không tải được danh sách dịch vụ.",
+      "servicesNoMatch": "Không có dịch vụ nào khớp từ khóa; các dịch vụ đã chọn vẫn giữ nguyên.",
+      "servicesTruncated": "Chỉ hiện 50 dịch vụ đầu; gõ mã hoặc tên để tìm thêm."
+    },
+    "refTable": {
+      "TransactionItem": "Giao dịch bán",
+      "StockMovement": "Biến động kho",
+      "StockCountLine": "Dòng kiểm kê",
+      "StockTransfer": "Phiếu chuyển kho"
+    },
+    "pricing": {
+      "title": "Đổi giá, giá nhập và cờ kho",
+      "product": "Sản phẩm",
+      "note": "Giá và cờ kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu.",
+      "saveLabel": "Lưu thay đổi",
+      "changeLine": "• {{field}}: {{from}} → {{to}}",
+      "nothingChanged": "Chưa đổi giá trị nào"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Xóa sản phẩm '{{code}}'? Sản phẩm chưa có bản ghi nào sử dụng; các liên kết dịch vụ cũng bị xóa, mã và tên dùng lại được."
+      },
+      "deactivate": {
+        "title": "Ngừng sử dụng sản phẩm '{{name}}'?",
+        "summary": "Sản phẩm đang được {{n}} bản ghi khác sử dụng. Ngừng sử dụng thì sản phẩm ẩn khỏi danh sách chọn khi bán mới, dữ liệu cũ giữ nguyên.\nSố bản ghi theo từng bảng:",
+        "line": "• {{table}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "deactivateBulk": {
+        "title": "Ngừng sử dụng các sản phẩm đã chọn?",
+        "summary": "Các sản phẩm đã chọn đang được tổng cộng {{n}} bản ghi khác sử dụng:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Xác nhận",
+        "cancel": "Từ chối"
+      },
+      "pricing": {
+        "title": "Xác nhận đổi giá, giá nhập và cờ kho",
+        "message": "Đổi giá trị của sản phẩm '{{name}}':",
+        "footer": "Giá và cờ kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu.",
+        "ok": "Xác nhận",
+        "cancel": "Huỷ"
+      },
+      "openingStock": {
+        "title": "Nhắc nhập tồn đầu kỳ",
+        "message": "Hãy nhập tồn đầu kỳ cho sản phẩm này ở chức năng nhập kho thủ công của phân hệ Kho (chọn kho nhập).",
+        "ok": "Đã hiểu"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các sản phẩm bán kèm của khách sạn đang làm việc (ví dụ bia, nước ngọt trong Minibar). Mỗi sản phẩm gắn ít nhất một dịch vụ ghi bill theo sản phẩm.\nTìm theo mã, tên, đơn vị hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Giá nhập, ngưỡng tồn, ngày tạo, ngày sửa bật ở «cấu hình cột».\nGiá bán, giá nhập và cờ theo dõi tồn kho không sửa trong hộp Sửa: dùng nút «Đổi giá, giá nhập và cờ kho» ở dòng (quyền riêng) — mỗi lần đổi đều hỏi xác nhận và ghi nhật ký.\nSản phẩm đã có giao dịch bán hoặc biến động kho thì không xóa được và không đổi đơn vị; chỉ ngừng sử dụng (có xác nhận)."
+  }
+}

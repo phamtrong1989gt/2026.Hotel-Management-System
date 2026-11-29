@@ -11,13 +11,13 @@ namespace App.Modules.PMS.Persistence;
 /// </summary>
 public interface IPmsDbContext : IDbContext
 {
-    /// <summary>Hạng khách (MOD-01 · F-01-02) — danh mục dùng chung, bảng <c>dbo.GuestClass</c>.</summary>
+    /// <summary>Hạng khách (MOD-01 · F-01-02) — entity THEO KHÁCH SẠN (A-97), bảng <c>dbo.GuestClass</c>.</summary>
     DbSet<GuestClass> GuestClasses => Set<GuestClass>();
 
-    /// <summary>Khách hàng (MOD-03) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>GuestClassId</c> (R-01-02-13, DC-12; luật B1–B2).</summary>
+    /// <summary>Khách hàng (MOD-03 · F-03-03, module Customer #20) — entity THEO KHÁCH SẠN, dữ liệu cá nhân; bảng <c>dbo.Customer</c>. Module GuestClass đếm <c>GuestClassId</c> trong khách sạn.</summary>
     DbSet<Customer> Customers => Set<Customer>();
 
-    /// <summary>Đơn vị tính (MOD-01 · F-01-03) — danh mục dùng chung, bảng <c>dbo.Unit</c>.</summary>
+    /// <summary>Đơn vị tính (MOD-01 · F-01-03) — entity THEO KHÁCH SẠN (A-97), bảng <c>dbo.Unit</c>.</summary>
     DbSet<Unit> Units => Set<Unit>();
 
     /// <summary>Sản phẩm (MOD-02 · F11) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>UnitId</c> (R-01-03-10, DC-12; luật B1–B2).</summary>
@@ -26,19 +26,19 @@ public interface IPmsDbContext : IDbContext
     /// <summary>Dịch vụ (MOD-02 · F10) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>UnitId</c> (R-01-03-10, DC-12; luật B1–B2).</summary>
     DbSet<Service> Services => Set<Service>();
 
-    /// <summary>Nguồn đặt phòng (MOD-01 · F-01-04) — danh mục dùng chung, bảng <c>dbo.BookingStatus</c>.</summary>
+    /// <summary>Nguồn đặt phòng (MOD-01 · F-01-04) — entity THEO KHÁCH SẠN (A-97), bảng <c>dbo.BookingStatus</c>.</summary>
     DbSet<BookingStatus> BookingStatuses => Set<BookingStatus>();
 
-    /// <summary>Đơn đặt phòng (MOD-06 · M06-F02) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>BookingStatusId</c> (R-01-04-11, DC-12; luật B1–B2).</summary>
+    /// <summary>Đơn đặt phòng (MOD-06 · M06-F02) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>BookingStatusId</c> / <c>PaymentId</c> trong khách sạn (R-01-04-11, R-01-07-11, DC-12; luật B1–B2).</summary>
     DbSet<Reservation> Reservations => Set<Reservation>();
 
-    /// <summary>Loại khiếu nại (MOD-01 · F-01-06) — danh mục dùng chung, bảng <c>dbo.ComplaintCategory</c>.</summary>
+    /// <summary>Loại khiếu nại (MOD-01 · F-01-06) — entity THEO KHÁCH SẠN (A-97), bảng <c>dbo.ComplaintCategory</c>.</summary>
     DbSet<ComplaintCategory> ComplaintCategories => Set<ComplaintCategory>();
 
-    /// <summary>Khiếu nại (MOD-13) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>ComplaintCategoryId</c> (R-01-06-10, DC-12; luật B1–B2).</summary>
+    /// <summary>Khiếu nại (MOD-13) — bảng của module khác, ở đây CHỈ ĐỌC để đếm <c>ComplaintCategoryId</c> trong khách sạn (R-01-06-10, DC-12; luật B1–B2).</summary>
     DbSet<Complaint> Complaints => Set<Complaint>();
 
-    /// <summary>Hình thức thanh toán (MOD-01 · F-01-07, module PaymentMethod) — danh mục dùng chung, bảng <c>dbo.Payment</c>; <see cref="Reservation"/> trỏ tới qua <c>PaymentId</c> (R-01-07-11, DC-12).</summary>
+    /// <summary>Hình thức thanh toán (MOD-01 · F-01-07, module PaymentMethod) — entity THEO KHÁCH SẠN (A-97), bảng <c>dbo.Payment</c>; <see cref="Reservation"/> của cùng khách sạn trỏ tới qua <c>PaymentId</c> (R-01-07-11, DC-12).</summary>
     DbSet<Payment> Payments => Set<Payment>();
 
     /// <summary>Khách sạn (MOD-02 · F-02-01, module Hotel) — dữ liệu CHUNG toàn công ty, KHÔNG có <c>HotelId</c>; bảng <c>dbo.Hotel</c>. Cài <c>IHotelRoot</c> (H1b).</summary>
@@ -83,7 +83,7 @@ public interface IPmsDbContext : IDbContext
     /// <summary>Số phòng khả dụng chốt lúc Đóng ngày (MOD-11 · F02) — KHÔNG có <c>HotelId</c> (không theo khách sạn), khoá chính tổ hợp; ở module Loại phòng CHỈ ĐỌC để đếm <c>RoomTypeId</c> (R-02-04-13/20, DC-12; luật B1–B2); bảng <c>dbo.NightAuditAvailability</c>.</summary>
     DbSet<NightAuditAvailability> NightAuditAvailabilities => Set<NightAuditAvailability>();
 
-    /// <summary>Ghi chú nâng cao (MOD-01 · F-01-05, module AdvancedNote #4) — danh mục dùng chung, KHÔNG có <c>HotelId</c>; bảng <c>dbo.AdvancedNote</c>. <see cref="RoomAdvancedNote"/> trỏ tới qua <c>AdvancedNoteId</c> (đếm tham chiếu DC-12).</summary>
+    /// <summary>Ghi chú nâng cao (MOD-01 · F-01-05, module AdvancedNote #4) — entity THEO KHÁCH SẠN (A-97), bảng <c>dbo.AdvancedNote</c>. <see cref="RoomAdvancedNote"/> trỏ tới qua <c>AdvancedNoteId</c> (đếm tham chiếu DC-12).</summary>
     DbSet<AdvancedNote> AdvancedNotes => Set<AdvancedNote>();
 
     /// <summary>Ghi chú nâng cao gắn phòng (MOD-02 · F08) — bảng nối thuần KHÔNG <c>HotelId</c>, khoá chính ghép <c>(RoomId, AdvancedNoteId)</c>; ở module AdvancedNote CHỈ ĐỌC để đếm <c>AdvancedNoteId</c> (R-01-05-11, DC-12; luật B1–B2); bảng <c>dbo.RoomAdvancedNote</c>.</summary>
@@ -142,4 +142,67 @@ public interface IPmsDbContext : IDbContext
 
     /// <summary>Ca làm việc (MOD-10 · F-10-01…) — entity THEO KHÁCH SẠN của module khác (#26 sở hữu); ở module ShiftDefinition CHỈ ĐỌC TỐI THIỂU để đếm <c>ShiftDefinitionId</c> (R-10-09-12 / 13, DC-12; luật B1–B2); bảng <c>dbo.Shift</c>.</summary>
     DbSet<Shift> Shifts => Set<Shift>();
+
+    /// <summary>Dòng phiếu kiểm kê (MOD-12 · F04, F06) — entity THEO KHÁCH SẠN của module khác; ở module Sản phẩm CHỈ ĐỌC để đếm <c>ProductId</c> (R-02-11-19, DC-12; luật B1–B2); bảng <c>dbo.StockCountLine</c>.</summary>
+    DbSet<StockCountLine> StockCountLines => Set<StockCountLine>();
+
+    /// <summary>Đồng ý nhận thông báo theo kênh của khách (MOD-03 · F-03-04, module Customer #20) — entity THEO KHÁCH SẠN, khoá tổ hợp (CustomerId, Channel); bảng <c>dbo.CustomerChannelConsent</c>.</summary>
+    DbSet<CustomerChannelConsent> CustomerChannelConsents => Set<CustomerChannelConsent>();
+
+    /// <summary>Khách của phòng-đơn (MOD-06) — entity THEO KHÁCH SẠN của module khác; ở module Customer CHỈ ĐỌC để đếm <c>CustomerId</c> (DC-12); bảng <c>dbo.ReservationRoomCustomer</c>.</summary>
+    DbSet<ReservationRoomCustomer> ReservationRoomCustomers => Set<ReservationRoomCustomer>();
+
+    /// <summary>Nhật ký gửi thông báo (MOD-14) — entity THEO KHÁCH SẠN của module khác; ở module Customer CHỈ ĐỌC để đếm <c>CustomerId</c> (DC-12); bảng <c>dbo.NotificationLog</c>.</summary>
+    DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
+
+    /// <summary>Quy tắc thông báo (MOD-14 · F-14-02, #43 sở hữu) — entity THEO KHÁCH SẠN; module Mẫu thông báo (#42) CHỈ ĐỌC để đếm <c>TemplateId</c> (DC-12); bảng <c>dbo.NotificationRule</c>.</summary>
+    DbSet<NotificationRule> NotificationRules => Set<NotificationRule>();
+
+    /// <summary>Mẫu thông báo (MOD-14 · F-14-01, module NotificationTemplate #42) — entity THEO KHÁCH SẠN; bảng <c>dbo.NotificationTemplate</c>.</summary>
+    DbSet<NotificationTemplate> NotificationTemplates => Set<NotificationTemplate>();
+
+    /// <summary>Tham số gửi thông báo của khách sạn (MOD-14 · F-14-03, module NotificationSetting #44) — MỘT hàng mỗi khách sạn; entity THEO KHÁCH SẠN; bảng <c>dbo.NotificationHotelSetting</c>.</summary>
+    DbSet<NotificationHotelSetting> NotificationHotelSettings => Set<NotificationHotelSetting>();
+
+    /// <summary>Mốc giờ lệch của phụ phí đến sớm / về muộn (MOD-04 · F-04-03, module TicketPriceEarlyLate #23) — KHÔNG có <c>HotelId</c>, khách sạn theo tiêu đề cha (R-04-03-21); bảng <c>dbo.TicketPriceEALCheckInItem</c>.</summary>
+    DbSet<TicketPriceEALCheckInItem> TicketPriceEALCheckInItems => Set<TicketPriceEALCheckInItem>();
+
+    /// <summary>Tham số giá theo giờ của khách sạn (MOD-04 · F-04-02) — entity THEO KHÁCH SẠN, chủ bảng là module #22; module phụ phí #23 chỉ đọc cách chọn mốc; bảng <c>dbo.TicketPriceHourSetting</c>.</summary>
+    DbSet<TicketPriceHourSetting> TicketPriceHourSettings => Set<TicketPriceHourSetting>();
+
+    /// <summary>Mốc giờ của giá theo giờ (MOD-04 · F-04-02, module TicketPriceForHour #22) — KHÔNG có <c>HotelId</c>, khách sạn theo tiêu đề cha (R-04-02-20); bảng <c>dbo.TicketPriceForHourItem</c>.</summary>
+    DbSet<TicketPriceForHourItem> TicketPriceForHourItems => Set<TicketPriceForHourItem>();
+
+    /// <summary>Cấu hình khai báo lưu trú của khách sạn (MOD-07 · F-07-05, module DeclarationSetting #36) — MỘT hàng mỗi khách sạn; entity THEO KHÁCH SẠN; bảng <c>dbo.StayDeclarationSetting</c>.</summary>
+    DbSet<StayDeclarationSetting> StayDeclarationSettings => Set<StayDeclarationSetting>();
+
+    /// <summary>Cấu hình nhà cung cấp hoá đơn điện tử (MOD-09 · F-09-04, module EInvoiceProvider #33) — entity THEO KHÁCH SẠN, khoá mã hoá ở cột <c>ApiSecretEnc</c>; bảng <c>dbo.EInvoiceProviderConfig</c>.</summary>
+    DbSet<EInvoiceProviderConfig> EInvoiceProviderConfigs => Set<EInvoiceProviderConfig>();
+
+    /// <summary>Khoá riêng của cấu hình nhà cung cấp (#33) — entity THEO KHÁCH SẠN, giá trị mã hoá ở cột <c>ValueEnc</c>; bảng <c>dbo.EInvoiceProviderConfigValue</c>.</summary>
+    DbSet<EInvoiceProviderConfigValue> EInvoiceProviderConfigValues => Set<EInvoiceProviderConfigValue>();
+
+    /// <summary>Thiết lập hoá đơn điện tử của khách sạn (#33) — MỘT hàng mỗi khách sạn; bảng <c>dbo.EInvoiceSetting</c>.</summary>
+    DbSet<EInvoiceSetting> EInvoiceSettings => Set<EInvoiceSetting>();
+
+    /// <summary>Ánh xạ mức thuế sang loại thuế suất (MOD-09 · F-09-05, #33) — entity THEO KHÁCH SẠN; bảng <c>dbo.EInvoiceTaxRateMap</c>.</summary>
+    DbSet<EInvoiceTaxRateMap> EInvoiceTaxRateMaps => Set<EInvoiceTaxRateMap>();
+
+    /// <summary>Hoá đơn điện tử (MOD-09 · F-09-01…03) — entity THEO KHÁCH SẠN của chức năng khác; ở #33 CHỈ ĐỌC (R-09-04-14, -39; luật B1–B2); bảng <c>dbo.EInvoice</c>.</summary>
+    DbSet<EInvoice> EInvoices => Set<EInvoice>();
+
+    /// <summary>Lịch sử Sửa tiền đầu ca (MOD-10 · F-10-01, module Shift #26) — entity THEO KHÁCH SẠN, chỉ ghi thêm; bảng <c>dbo.ShiftOpeningEdit</c>.</summary>
+    DbSet<ShiftOpeningEdit> ShiftOpeningEdits => Set<ShiftOpeningEdit>();
+
+    /// <summary>Yêu cầu đóng ca chờ duyệt (MOD-10 · F-10-02 / F-10-03, #26) — entity THEO KHÁCH SẠN; bảng <c>dbo.ShiftCloseRequest</c>.</summary>
+    DbSet<ShiftCloseRequest> ShiftCloseRequests => Set<ShiftCloseRequest>();
+
+    /// <summary>Tham số kiểm soát ca (MOD-10 · F-10-06, #26) — MỘT hàng mỗi khách sạn; bảng <c>dbo.ShiftSetting</c>.</summary>
+    DbSet<ShiftSetting> ShiftSettings => Set<ShiftSetting>();
+
+    /// <summary>Mốc đóng ngày / mở lại ngày ghi vào ca (MOD-10 · F-10-07; đợt 1 CHỈ model — F-10-07 hoãn); bảng <c>dbo.ShiftDayCut</c>.</summary>
+    DbSet<ShiftDayCut> ShiftDayCuts => Set<ShiftDayCut>();
+
+    /// <summary>Khoản Nộp két / Chi tiền mặt trong ca (MOD-10 · F-10-08, module #27 sở hữu; ở #26 CHỈ ĐỌC); bảng <c>dbo.ShiftCashMovement</c>.</summary>
+    DbSet<ShiftCashMovement> ShiftCashMovements => Set<ShiftCashMovement>();
 }

@@ -1,0 +1,62 @@
+<!-- stock-transfer.component.html — M1 «Danh sách phiếu chuyển kho» (list, chỉ đọc; ux/kinds/list.md). Không hàng chip, không chân hành động hàng loạt.
+     #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): hai ô kho chọn NHIỀU; ô ngày kèm câu lỗi khoảng ngày; cột khác vẽ <g-cell-find> mặc định.
+     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên + dòng phụ mã) · hai cột kho (kèm «(đã ngừng)») · Số lượng; cột khác vẽ <g-cell>. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="stock-transfer.emptyFiltered" actionLabel="stock-transfer.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="swap_horiz" title="stock-transfer.empty" [actionLabel]="hasRole(roleKey.Create) ? 'stock-transfer.transfer' : ''" (action)="openTransfer()" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('productId') {
+      <div class="g-stack">
+        <span class="g-text--strong" [attr.title]="element.productName">{{ element.productName || '—' }}</span>
+        <span class="g-text--xs g-text--muted">{{ element.productCode }}</span>
+      </div>
+    }
+    @case ('fromWarehouseId') {
+      <span [attr.title]="warehouseText(element.fromWarehouseName, element.fromWarehouseActive)">{{ warehouseText(element.fromWarehouseName, element.fromWarehouseActive) || '—' }}</span>
+    }
+    @case ('toWarehouseId') {
+      <span [attr.title]="warehouseText(element.toWarehouseName, element.toWarehouseActive)">{{ warehouseText(element.toWarehouseName, element.toWarehouseActive) || '—' }}</span>
+    }
+    @case ('quantity') {
+      <span>{{ quantityText(element.quantity) }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('fromWarehouseId_find') {
+      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="warehouseFilterOptions"
+        [ngModel]="params['fromWarehouseId']" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @case ('toWarehouseId_find') {
+      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="warehouseFilterOptions"
+        [ngModel]="params['toWarehouseId']" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+      @if (col.key === 'date_find' && rangeInvalid) {
+        <p class="g-field__note g-field__note--warn g-m-0" role="alert">{{ 'stock-transfer.err.range' | translate }}</p>
+      }
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'swap_horiz'" />
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="stock-transfer.loadError.title" errorDescription="stock-transfer.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

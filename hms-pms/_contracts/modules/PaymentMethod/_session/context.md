@@ -11,6 +11,7 @@ scope:
   - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/PaymentMethod/**
   - src/Apps/PMS/BE/App.Api.PMS/Export/PaymentMethod/**
   - src/Apps/PMS/FE/src/app/features/main/payment-method/**
+  - src/Apps/PMS/FE/scripts/tests/payment-method*
   - src/Apps/PMS/scripts/sql/*payment-method*
 ---
 
@@ -18,7 +19,7 @@ scope:
 
 ## Ý nghĩa module
 
-Danh mục DÙNG CHUNG **hình thức thanh toán** (Mã ≤ 50 + Tên ≤ 200 + Trạng thái Sử dụng / Ngừng sử dụng) cho Quản trị viên, KHÔNG có `HotelId` (MOD-01, A-10, BR-M01-015). Tên spec / controller là `PaymentMethod`, entity gốc là `Payment` (D-02, cùng kiểu MeasureUnit / Unit). `Reservation.PaymentId` (module #28, model + repository do #3 tạo) tham chiếu tới đây; module chỉ ĐỌC `Reservation` để đếm tham chiếu (xoá / ngừng sử dụng). Dữ liệu khởi tạo `TIEN_MAT` / `CHUYEN_KHOAN` / `THE` nạp bằng script cài đặt có `SeedLedger` (R-01-07-13, R-01-07-18), không có endpoint seed. Nguồn: PRD.md §0 + §12, F-01-07.
+Danh mục THEO KHÁCH SẠN (A-97, 2026-11-27 — thay danh mục dùng chung) **hình thức thanh toán** (Mã ≤ 50 + Tên ≤ 200 + Trạng thái Sử dụng / Ngừng sử dụng) cho Quản trị viên: `IHotelScoped`, `HotelId` từ vai trò, không cache danh mục, không dữ liệu khởi tạo (R-01-07-13, R-01-07-16, R-01-07-18). Tên spec / controller là `PaymentMethod`, entity gốc là `Payment` (D-02, cùng kiểu MeasureUnit / Unit). `Reservation.PaymentId` (module #28, model + repository do #3 tạo) tham chiếu tới đây; module chỉ ĐỌC `Reservation` để đếm tham chiếu CỦA KHÁCH SẠN (xoá / ngừng sử dụng). Nguồn: PRD.md v2 §0 + §12, F-01-07.
 
 ## Đã sinh và đã vibe
 
@@ -27,7 +28,8 @@ Danh mục DÙNG CHUNG **hình thức thanh toán** (Mã ≤ 50 + Tên ≤ 200 +
 | Spec | PRD.md v1 (`/spec-prep`) + module / model / api / screens.yaml (`/analyst`), 2026-11-21; `flow.md` không có (tuỳ chọn). Vòng hai: ghi chú Export / Nhập đổi sang tên controller; PRD §5.4 / §6 / §9.1 + api.yaml đổi câu báo trùng theo câu thực của lõi | — |
 | BE | `/developer` 2026-11-21 vào `App.Modules.PMS` (S1): `Payment` đủ Domain → Repository → Service → `PaymentMethodController` (14 endpoint: tìm phân trang, chi tiết, thêm, sửa, xoá, Count, CountReferences, CountReferencesBatch, hàng loạt, Xuất, Nhập, mẫu Nhập) + Import + `Export/PaymentMethod/export.json` (5 cột) + script SSO `sso-063` (r84 RA3 xanh). Vòng hai: bỏ `ct` ở 3 lời gọi vá cache sau commit, bỏ tham số `ct` thừa, sửa chữ chú thích | — |
 | FE | `/fe-developer` 2026-11-21: `features/main/payment-method` (list + form-dialog + hộp xác nhận đếm-trước M3 / M4 / M6 + Xuất / Nhập Excel + ô chọn dòng + hàng loạt, 38 khoá i18n vi = en) + khối route `module 06` | — |
-| Test | Gate kiến trúc chung của PMS (do GuestClass dựng) + `Modules/PaymentMethod/PaymentMethodControllersPermissionTests` (R67, 14 dòng); test HÀNH VI chưa sinh (D-32 / S11) | — |
+| Test | Gate kiến trúc chung của PMS (do GuestClass dựng) + `Modules/PaymentMethod/PaymentMethodControllersPermissionTests` (R67, 14 dòng); test HÀNH VI chưa sinh (D-32 / S11) | A-97: `PaymentMethodHotelScopeTests` (+ rig) · FE `scripts/tests/payment-method-context.test.mjs` · gate `CatalogMutationCacheContractTests` viết lại cho tập danh mục rỗng |
+| A-97 | `/vibe` 2026-11-27 | Spec 5 tệp theo F-01-07 mới (PRD v2); BE entity / repository / chỉ mục / dịch vụ theo khách sạn, bỏ cache, đếm đơn trong khách sạn; FE đổi khách sạn thì xoá lưới + bộ lọc + chặn lệnh lô còn treo, trợ giúp theo khách sạn |
 
 ## Điểm nối dùng chung đã sửa
 
@@ -40,7 +42,9 @@ Danh mục DÙNG CHUNG **hình thức thanh toán** (Mã ≤ 50 + Tên ≤ 200 +
 - `_contracts/_plan/MODULES.md` · `_contracts/_plan/prompts/README.md` · `_contracts/_plan/prompts/06-PaymentMethod.md` — trạng thái + nhật ký (Bước 5)
 - PHỤ THUỘC (không sửa): `Domain/Reservation.cs`, `IReservationRepository` (do #3 BookingStatus tạo, tab vệ tinh) — hoàn nguyên thì DI của module thiếu.
 
+- A-97 (2026-11-27): `PmsModule.cs` BỎ đăng ký cache `Payment` (giữ hàm `AddOperationalCategoryCache` chưa nơi gọi); `PmsCategoryRegistry.cs` / `IPmsDbContext.cs` / `PmsMappingProfile.cs` / `README.md` ×2 sửa chữ; `Persistence/HotelReferenceTables.cs` thêm `Payment`; `I/ReservationRepository.cs` THÊM `CountByPaymentAsync`; `Tests/…/Architecture/CatalogMutationCacheContractTests.cs` viết lại (decisions #23).
+
 ## Việc còn mở
 
-- Dev build FE + xem bằng mắt M1–M4, M6, Nhập / Xuất Excel (chưa ai mở trình duyệt); chạy tay `sso-063`; tạo bảng `dbo.Payment` + nạp 3 dòng khởi tạo + `SeedLedger` — chi tiết ở `backlog.md`.
+- Dev build FE + xem bằng mắt M1–M4, M6, Nhập / Xuất Excel (chưa ai mở trình duyệt); chạy tay `sso-063`; tạo bảng `dbo.Payment` bản theo khách sạn (không dữ liệu khởi tạo; CSDL đã có bảng cũ cần script chuyển dữ liệu chung, chưa viết) — chi tiết ở `backlog.md`.
 - 8 quyết định lặp lại của danh mục đã chốt 2026-11-21 theo mặc định (dev «Làm đi»); xem `decisions.md`.

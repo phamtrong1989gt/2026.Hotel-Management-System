@@ -1,0 +1,76 @@
+{
+  "notification-rule": {
+    "title": "Notification rules",
+    "title-l": "Notification rule list",
+    "modal-create": "New notification rule",
+    "modal-edit": "Edit notification rule",
+    "id": "ID",
+    "triggerCode": "Notification type",
+    "channel": "Channel",
+    "templateId": "Template",
+    "leadOffset": "Lead time",
+    "leadOffsetDay": "Remind before (days) *",
+    "leadOffsetMinute": "Remind before (minutes) *",
+    "sendAtTime": "Send time",
+    "sendAtTimeRequired": "Send time *",
+    "isActive": "Status",
+    "isActive-label": "Active",
+    "createdDate": "Created",
+    "updatedDate": "Updated",
+    "sectionApply": "Applies to",
+    "sectionTemplate": "Template and timing",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} rules",
+    "chipActive": "Active",
+    "chipInactive": "Inactive",
+    "empty": "No notification rules yet",
+    "emptyFiltered": "No rule matches the filter.",
+    "emptyAdd": "Add rule",
+    "emptyClear": "Clear filters",
+    "loadError": {
+      "title": "Could not load the notification rules",
+      "hint": "If the message says the current role is not tied to a hotel, pick a role that belongs to a hotel and try again."
+    },
+    "none": "—",
+    "unitDay": "days",
+    "unitMinute": "min",
+    "registered": "Registered by another module",
+    "templateInactive": "inactive",
+    "noTemplate": "No suitable active template yet, create one under Notification templates",
+    "bulkActivate": "Activate",
+    "bulkDeactivate": "Deactivate",
+    "bulkDelete": "Delete selected",
+    "bulkDeleteTitle": "Delete the selected rules",
+    "bulkDeleteMessage": "Deleted rules are removed permanently. Active rules and rows registered by another module are kept and listed in the per-row result.",
+    "deleteActive": "The rule is active. Deactivate it before deleting.",
+    "reload": "Reload",
+    "error": {
+      "leadDay": "Reminder days must be between 0 and 30",
+      "leadCheckOut": "Check-out reminder minutes must be between 15 and 720",
+      "leadHold": "Hold-expiry reminder minutes must be between 15 and 1440",
+      "sendAt": "Send time must look like HH:mm",
+      "detailMissing": "The rule could not be loaded, reload before saving",
+      "hotelChanged": "The working hotel has changed, close this dialog and open it again to avoid saving to the wrong hotel"
+    },
+    "note": {
+      "leadLocked": "This type is sent as soon as the event happens and has no lead time",
+      "sendAtLocked": "This type has no send time"
+    },
+    "confirm": {
+      "ok": "Confirm",
+      "cancel": "Decline",
+      "warnings": {
+        "title": "Save the rule despite the warnings?"
+      },
+      "warningsBulk": {
+        "title": "Activate the selected rules despite the warnings?"
+      },
+      "delete": {
+        "title": "Delete rule {{trigger}} — {{channel}}?",
+        "message": "The rule is deleted permanently"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "Declare, for each notification type and channel of the current hotel, which template is used; the four reminder types also have a lead time and a send time.\nFilter by type, channel, template or status in the column headers; double-click a row to edit. Type and channel cannot change after creation.\nAn active rule needs an active template of the same type and channel. When saving or activating raises warnings, you are asked to confirm once.\nSelect rows on the page to activate, deactivate or delete them in bulk. Only inactive rules can be deleted."
+  }
+}

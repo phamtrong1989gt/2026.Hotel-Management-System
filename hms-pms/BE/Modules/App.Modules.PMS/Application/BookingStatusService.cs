@@ -16,11 +16,11 @@ using PTCore.Persistence.Base.Validators;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Dịch vụ nghiệp vụ của nguồn đặt phòng (MOD-01 · F-01-04) — danh mục DÙNG CHUNG, KHÔNG có <c>HotelId</c> (BR-M01-015, A-10).
-/// <para>Luồng: SearchPaged / Count (lọc Mã · Tên · Trạng thái) → GetById → Create / Edit (cắt khoảng trắng, kiểm trùng Mã / Tên không phân biệt hoa thường, kiểm toán, nhật ký một dòng mỗi trường — A-67, vá cache danh mục;
-/// KHÔNG có luật xác nhận đổi tên) → Delete (đếm lại tham chiếu <c>Reservation.BookingStatusId</c> trong cùng giao dịch xoá, &gt; 0 thì chặn — R-01-04-9/11) · CountReferences / CountReferencesBatch (đếm trước cho giao diện — R-01-04-8/9/22)
+/// Dịch vụ nghiệp vụ của nguồn đặt phòng (MOD-01 · F-01-04) — danh mục THEO KHÁCH SẠN (A-97): <c>HotelId</c> do repository gán / lọc theo vai trò (A-83, A-84); bản ghi khách sạn khác gọi theo Id ⇒ 403, trong lô ⇒ NOT_FOUND (R-01-04-15).
+/// <para>Luồng: SearchPaged / Count (lọc Mã · Tên · Trạng thái) → GetById → Create / Edit (cắt khoảng trắng, kiểm trùng Mã / Tên TRONG khách sạn không phân biệt hoa thường, kiểm toán, nhật ký một dòng mỗi trường — A-67;
+/// KHÔNG có luật xác nhận đổi tên) → Delete (đếm lại tham chiếu <c>Reservation.BookingStatusId</c> của khách sạn trong cùng giao dịch xoá, &gt; 0 thì chặn — R-01-04-9/11) · CountReferences / CountReferencesBatch (đếm trước cho giao diện — R-01-04-8/9/22). KHÔNG cache danh mục (A-84 mục 4).
 /// · BatchDelete / BatchActivate / BatchDeactivate (R-01-04-20…22; nhật ký lô = MỘT dòng tổng kết do <c>BatchActionExecutor</c> ghi). Export dùng <c>SearchPagedAsync</c>; Import đi qua <c>BookingStatusImportService</c> → <see cref="Create"/>.</para>
-/// Phụ thuộc: <see cref="IBookingStatusRepository"/>, <see cref="IReservationRepository"/> (CHỈ ĐỌC để đếm), <see cref="ICategoryCacheService{T}"/> (gói categoryData <c>BookingStatuses</c>), <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IBatchActionExecutor"/>, <see cref="IUserMappingService"/>.
+/// Phụ thuộc: <see cref="IBookingStatusRepository"/>, <see cref="IReservationRepository"/> (CHỈ ĐỌC để đếm — lọc theo khách sạn), <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IBatchActionExecutor"/>, <see cref="IUserMappingService"/>.
 /// </summary>
 public partial class BookingStatusService : IBookingStatusService
 {
@@ -54,11 +54,10 @@ public partial class BookingStatusService : IBookingStatusService
     private readonly IMapper _mapper;
     private readonly ITransactionExecutor _transaction;
     private readonly IBatchActionExecutor _batchExecutor;
-    private readonly ICategoryCacheService<BookingStatus> _cache;
     private readonly IUserMappingService _userMapping;
 
     /// <summary>
-    /// Hàm làm gì: khởi tạo dịch vụ với các phụ thuộc chung (log kỹ thuật, repository, nhật ký thao tác, ánh xạ, người dùng hiện tại, giao dịch, thao tác hàng loạt, cache danh mục, gắn người tạo / sửa).
+    /// Hàm làm gì: khởi tạo dịch vụ với các phụ thuộc chung (log kỹ thuật, repository, nhật ký thao tác, ánh xạ, người dùng hiện tại, giao dịch, thao tác hàng loạt, gắn người tạo / sửa).
     /// Trả về: không. Tác dụng phụ: không.
     /// </summary>
     /// <param name="logger">Log kỹ thuật của dịch vụ.</param>
@@ -70,7 +69,6 @@ public partial class BookingStatusService : IBookingStatusService
     /// <param name="mapper">Bộ ánh xạ Mapster.</param>
     /// <param name="transaction">Bộ chạy giao dịch của database Operational.</param>
     /// <param name="batchExecutor">Bộ chạy thao tác hàng loạt của lõi.</param>
-    /// <param name="cache">Cache danh mục <c>BookingStatus</c> (categoryData).</param>
     /// <param name="userMapping">Dịch vụ gắn thông tin người tạo / sửa.</param>
     public BookingStatusService(
         ILogger<BookingStatusService> logger,
@@ -82,7 +80,6 @@ public partial class BookingStatusService : IBookingStatusService
         IMapper mapper,
         ITransactionExecutor transaction,
         IBatchActionExecutor batchExecutor,
-        ICategoryCacheService<BookingStatus> cache,
         IUserMappingService userMapping)
     {
         _logger = logger;
@@ -94,7 +91,6 @@ public partial class BookingStatusService : IBookingStatusService
         _mapper = mapper;
         _transaction = transaction;
         _batchExecutor = batchExecutor;
-        _cache = cache;
         _userMapping = userMapping;
     }
 
@@ -102,7 +98,7 @@ public partial class BookingStatusService : IBookingStatusService
     // ── READ
     // ──────────────────────────────────────────
 
-    /// <summary>Tìm kiếm phân trang nguồn đặt phòng theo Mã / Tên / Trạng thái.</summary>
+    /// <summary>Tìm kiếm phân trang nguồn đặt phòng CỦA KHÁCH SẠN của vai trò theo Mã / Tên / Trạng thái.</summary>
     /// <param name="command">Bộ lọc + phân trang + sắp xếp.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Một trang <see cref="BookingStatusDTO"/> kèm tổng số dòng.</returns>
@@ -146,7 +142,7 @@ public partial class BookingStatusService : IBookingStatusService
     /// <summary>Lấy nguồn đặt phòng mới nhất theo Id — dùng nạp lại trước khi mở hộp sửa (F-01-04 luồng Sửa bước 1).</summary>
     /// <param name="id">Id nguồn đặt phòng.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi, hoặc "Dữ liệu không tồn tại" khi không còn (PRD 9.7).</returns>
+    /// <returns>Bản ghi, hoặc "Dữ liệu không tồn tại" khi không còn (PRD 9.7); bản ghi khách sạn khác ⇒ 403 (R-01-04-15).</returns>
     public async Task<APIResponse<BookingStatusDTO>> GetById(int id, CancellationToken ct = default)
     {
         try
@@ -165,12 +161,17 @@ public partial class BookingStatusService : IBookingStatusService
     /// <param name="id">Id nguồn đặt phòng.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Danh sách (tên bảng, số lượng) chỉ gồm bảng có Count &gt; 0 (Reservation); rỗng = không còn tham chiếu.</returns>
-    /// <remarks>[Rule] Đếm trên TOÀN hệ thống, KHÔNG lọc HotelId (danh mục dùng chung — BR-M01-015) [AI-PROPOSED]; <c>Reservation.BookingStatusId</c> NULL không tính. [Side-effect] Chỉ đọc, không nhật ký; không kiểm nguồn có tồn tại (chỉ phép đếm — PRD 5.7 Performance).</remarks>
+    /// <remarks>[Rule] Đếm trong khách sạn của vai trò (R-01-04-8/9, A-97): nguồn khách sạn khác ⇒ 403 TRƯỚC khi đếm, không còn ⇒ rỗng; <c>Reservation.BookingStatusId</c> NULL không tính. [Side-effect] Chỉ đọc, không nhật ký.</remarks>
     public async Task<APIResponse<List<BookingStatusReferenceCountDTO>>> CountReferences(int id, CancellationToken ct = default)
     {
         try
         {
-            return APIResponseWith<List<BookingStatusReferenceCountDTO>>.StatusOk(await CountReferenceItemsAsync(id, ct));
+            var source = await _repository.GetByIdAsync(id, cancellationToken: ct);   // THEO ID: nguồn khách sạn khác ⇒ 403
+            // [Guard] Không còn bản ghi ⇒ không có gì để đếm.
+            if (source == null)
+                return APIResponseWith<List<BookingStatusReferenceCountDTO>>.StatusOk([]);
+
+            return APIResponseWith<List<BookingStatusReferenceCountDTO>>.StatusOk(await CountReferenceItemsAsync(source, ct));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<BookingStatusReferenceCountDTO>>(ex); }
     }
@@ -180,8 +181,8 @@ public partial class BookingStatusService : IBookingStatusService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Mỗi dòng (Id, Mã, Tên, Số đơn) có số đếm &gt; 0, sắp theo Id; rỗng = ngừng thẳng không cần cảnh báo.</returns>
     /// <remarks>
-    /// [Rule] Dòng đã Ngừng sử dụng bị bỏ qua (BatchDeactivate cũng bỏ qua dòng đó); Id không còn bị bỏ qua (BatchDeactivate sẽ báo NOT_FOUND). Quá <see cref="MaxBatchSize"/> hoặc rỗng ⇒ từ chối như hàm lô khác.
-    /// [Side-effect] Hai truy vấn đọc (tải dòng đang Sử dụng + MỘT GROUP BY trên Reservation); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED] (decisions #5).
+    /// [Rule] Nạp theo Id: có Id của khách sạn khác ⇒ 403 cả yêu cầu (R-01-04-15); dòng đã Ngừng sử dụng bị bỏ qua (BatchDeactivate cũng bỏ qua dòng đó); Id không còn bị bỏ qua (BatchDeactivate sẽ báo NOT_FOUND). Số đếm chỉ gồm đơn của khách sạn. Quá <see cref="MaxBatchSize"/> hoặc rỗng ⇒ từ chối như hàm lô khác.
+    /// [Side-effect] Hai truy vấn đọc (tải dòng theo Id + MỘT GROUP BY trên Reservation); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED] (decisions #5).
     /// </remarks>
     public async Task<APIResponse<List<BookingStatusBatchReferenceCountDTO>>> CountReferencesBatch(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -194,10 +195,9 @@ public partial class BookingStatusService : IBookingStatusService
             if (ids.Count > MaxBatchSize)
                 return APIResponseWith<List<BookingStatusBatchReferenceCountDTO>>.WithMessage(false, $"Số lượng vượt quá giới hạn cho phép ({MaxBatchSize} dòng/lần).");
 
-            var active = await _repository.GetAllAsync(x => ids.Contains(x.Id) && x.Status, ct);
-            var counts = active.Count == 0
-                ? new Dictionary<int, int>()
-                : await _reservationRepository.CountByBookingStatusAsync(active.Select(x => x.Id).ToList(), ct);
+            var found = await _repository.GetByIdsAsync(ids, ct);   // THEO ID: Id khách sạn khác ⇒ 403; Id không còn ⇒ bỏ qua
+            var active = found.Where(x => x.Status).ToList();
+            var counts = await CountReservationsAsync(active, ct);
 
             var items = active
                 .Where(x => counts.TryGetValue(x.Id, out var n) && n > 0)
@@ -218,8 +218,8 @@ public partial class BookingStatusService : IBookingStatusService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; hoặc lỗi trùng Mã / Tên.</returns>
     /// <remarks>
-    /// [Rule] Trùng Mã hoặc Tên với MỌI bản ghi (kể cả Ngừng sử dụng), không phân biệt hoa thường → từ chối, không ghi (R-01-04-3/4/5). Điền CreatedDate / CreatedUser = người đang đăng nhập (R-01-04-13, A-59).
-    /// [Side-effect] Ghi <c>dbo.BookingStatus</c> + MỘT dòng <c>adm.Log</c> mỗi trường (A-67) trong CÙNG giao dịch (khoá chỉ có sau lần lưu đầu); vá cache danh mục <c>BookingStatuses</c>.
+    /// [Rule] Trùng Mã hoặc Tên với MỌI bản ghi CỦA KHÁCH SẠN (kể cả Ngừng sử dụng), không phân biệt hoa thường → từ chối, không ghi (R-01-04-3/4/5); khách sạn khác được dùng cùng Mã / Tên. Điền CreatedDate / CreatedUser = người đang đăng nhập (R-01-04-13, A-59); <c>HotelId</c> do repository gán (R-01-04-15).
+    /// [Side-effect] Ghi <c>dbo.BookingStatus</c> + MỘT dòng <c>adm.Log</c> mỗi trường (A-67) trong CÙNG giao dịch (khoá chỉ có sau lần lưu đầu).
     /// </remarks>
     public async Task<APIResponse<BookingStatusDTO>> Create(CreateBookingStatusCommand model, CancellationToken ct = default)
     {
@@ -252,8 +252,6 @@ public partial class BookingStatusService : IBookingStatusService
                     await _logService.AddLogAsync(data.Id, line);
             }, cancellationToken: ct);
 
-            await _cache.ExecuteAsync(ECacheAction.Create, data, ct);   // vá gói categoryData.BookingStatuses (R51)
-
             await AfterCreateAsync(data, ct);
 
             return APIResponseWith<BookingStatusDTO>.StatusOk(await ToDtoAsync(data));
@@ -270,15 +268,15 @@ public partial class BookingStatusService : IBookingStatusService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi trùng Mã / Tên.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: dữ liệu (ở lệnh) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-01-04-5). KHÔNG có luật xác nhận đổi tên (khác MeasureUnit); KHÔNG đòi cờ xác nhận khi Status đổi true → false — cảnh báo M4 là của giao diện (decisions #7).
+    /// [Rule] Thứ tự kiểm: dữ liệu (ở lệnh) → không còn / khách sạn khác (403) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-04-5); <c>HotelId</c> không đổi (R-01-04-15). KHÔNG có luật xác nhận đổi tên (khác MeasureUnit); KHÔNG đòi cờ xác nhận khi Status đổi true → false — cảnh báo M4 là của giao diện (decisions #7).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
-    /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-01-04-13) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu; vá cache danh mục.
+    /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-01-04-13) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
     public async Task<APIResponse<BookingStatusDTO>> Edit(EditBookingStatusCommand model, CancellationToken ct = default)
     {
         try
         {
-            var existing = await _repository.GetSingleAsync(false, x => x.Id == model.Id, ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
+            var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403 (R-01-04-15)
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại" (PRD 9.7).
             if (existing == null)
                 return APIResponseWith<BookingStatusDTO>.WithMessage(false, ResponseMessages.NotFound);
@@ -316,8 +314,6 @@ public partial class BookingStatusService : IBookingStatusService
                 await _repository.SaveChangesAsync(ct);
             }, cancellationToken: ct);
 
-            await _cache.ExecuteAsync(ECacheAction.Edit, existing, ct);   // vá gói categoryData.BookingStatuses (R51)
-
             await AfterEditAsync(existing, ct);
 
             return APIResponseWith<BookingStatusDTO>.StatusOk(await ToDtoAsync(existing));
@@ -338,17 +334,17 @@ public partial class BookingStatusService : IBookingStatusService
     /// <summary>Xoá THẬT một nguồn đặt phòng khi không còn đơn đặt phòng tham chiếu.</summary>
     /// <param name="id">Id nguồn đặt phòng.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
+    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng"; nguồn của khách sạn khác ⇒ 403.</returns>
     /// <remarks>
-    /// [Rule] Đếm lại <c>Reservation.BookingStatusId</c> NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN, giữ bản ghi (R-01-04-9, R-01-04-11, PRD 9.10). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-04-4).
+    /// [Rule] Đếm lại <c>Reservation.BookingStatusId</c> của khách sạn NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN, giữ bản ghi (R-01-04-9, R-01-04-11, PRD 9.10). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-04-4).
     /// Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, PRD 9.10].
-    /// [Side-effect] Xoá dòng <c>dbo.BookingStatus</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu); vá cache danh mục.
+    /// [Side-effect] Xoá dòng <c>dbo.BookingStatus</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<BookingStatusDTO>> Delete(int id, CancellationToken ct = default)
     {
         try
         {
-            var entity = await _repository.GetSingleAsync(false, x => x.Id == id, ct);   // TRACKED để xoá
+            var entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED để xoá; khách sạn khác ⇒ 403
             // [Guard] Không còn bản ghi để xoá → "Dữ liệu không tồn tại" (PRD 9.7).
             if (entity == null)
                 return APIResponseWith<BookingStatusDTO>.WithMessage(false, ResponseMessages.NotFound);
@@ -360,7 +356,7 @@ public partial class BookingStatusService : IBookingStatusService
             // Đếm lại + xoá trong MỘT giao dịch (PRD 9.10): còn tham chiếu thì trả tổng, không ghi gì.
             var referenced = await _transaction.ExecuteInTransactionAsync(async () =>
             {
-                var total = (await CountReferenceItemsAsync(id, ct)).Sum(x => x.Count);
+                var total = (await CountReferenceItemsAsync(entity, ct)).Sum(x => x.Count);
                 if (total > 0) return total;
 
                 _repository.Delete(entity);
@@ -372,8 +368,6 @@ public partial class BookingStatusService : IBookingStatusService
             // [Guard] Còn đơn đặt phòng tham chiếu → chặn xoá, giữ bản ghi (R-01-04-9); giao dịch trên đã không ghi gì.
             if (referenced > 0)
                 return APIResponseWith<BookingStatusDTO>.WithMessage(false, InUseMessage(referenced));
-
-            await _cache.ExecuteAsync(ECacheAction.Delete, entity, ct);   // vá gói categoryData.BookingStatuses (R51)
 
             await AfterDeleteAsync(entity, ct);
 
@@ -398,12 +392,11 @@ public partial class BookingStatusService : IBookingStatusService
     /// <returns>Kết quả từng dòng (thành công / thất bại kèm mã).</returns>
     /// <remarks>
     /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>Validate</c> đếm <c>Reservation.BookingStatusId</c> bằng MỘT truy vấn gom cho cả lô; dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên;
-    /// dòng không còn ⇒ NOT_FOUND (do executor). Đếm ở bước kiểm của executor, TRƯỚC giao dịch xoá của lô — khe hở nhỏ chấp nhận (không khoá ngoại vật lý, A-60) [AI-PROPOSED].
-    /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng thì cả lô rollback; MỘT dòng <c>adm.Log</c> tổng kết do executor ghi (decisions #9); làm mới cache danh mục sau lô (R53.I).
+    /// dòng không còn hoặc của khách sạn khác (bộ lọc phạm vi của context che) ⇒ NOT_FOUND (do executor); đếm trong khách sạn (R-01-04-20, A-97). Đếm ở bước kiểm của executor, TRƯỚC giao dịch xoá của lô — khe hở nhỏ chấp nhận (không khoá ngoại vật lý, A-60) [AI-PROPOSED].
+    /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng thì cả lô rollback; MỘT dòng <c>adm.Log</c> tổng kết do executor ghi (decisions #9).
     /// </remarks>
-    public async Task<APIResponse<BatchActionResult>> BatchDeleteAsync(BatchActionRequest req, CancellationToken ct = default)
-    {
-        var response = await _batchExecutor.RunAsync<BookingStatus>(req,
+    public Task<APIResponse<BatchActionResult>> BatchDeleteAsync(BatchActionRequest req, CancellationToken ct = default)
+        => _batchExecutor.RunAsync<BookingStatus>(req,
             new BatchActionConfig<BookingStatus>
             {
                 ActionName = "BatchDelete",
@@ -412,7 +405,7 @@ public partial class BookingStatusService : IBookingStatusService
                 MaxSize = MaxBatchSize,
                 Validate = async (entities, ctx, c) =>
                 {
-                    var counts = await _reservationRepository.CountByBookingStatusAsync(entities.Select(e => e.Id).ToList(), c);   // MỘT truy vấn gom cho cả lô
+                    var counts = await CountReservationsAsync(entities, c);   // MỘT truy vấn gom cho cả lô
                     return entities
                         .Where(e => counts.ContainsKey(e.Id))
                         .ToDictionary(e => e.Id, e => new BatchActionFailure { Id = e.Id, Message = InUseMessage(counts[e.Id]), Code = "IN_USE" });
@@ -425,21 +418,16 @@ public partial class BookingStatusService : IBookingStatusService
                 AuditAction = "BatchDelete BookingStatus"
             }, ct);
 
-        await ReloadCacheAsync(response, ct);
-        return response;
-    }
-
     /// <summary>Đặt Sử dụng hàng loạt — <c>Status = true</c> từng dòng, bỏ qua dòng đã Sử dụng (R-01-04-22).</summary>
     /// <param name="req">Thân lô: <c>SelectedIds</c> (tối đa 100).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng.</returns>
     /// <remarks>
     /// [Rule] Không cần xác nhận; non-atomic, idempotent (<c>IsAlreadyInTargetState</c>); điền UpdatedDate / UpdatedUser từ <c>ctx.Now</c> / <c>ctx.ActorId</c> (R53.O). Tầng 3 tuỳ chỉnh vì bộ đặt sẵn đòi <c>Status</c> enum (decisions #8).
-    /// [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi; làm mới cache danh mục sau lô.
+    /// [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi. Dòng của khách sạn khác ⇒ NOT_FOUND, không đổi (R-01-04-20).
     /// </remarks>
-    public async Task<APIResponse<BatchActionResult>> BatchActivateAsync(BatchActionRequest req, CancellationToken ct = default)
-    {
-        var response = await _batchExecutor.RunAsync<BookingStatus>(req,
+    public Task<APIResponse<BatchActionResult>> BatchActivateAsync(BatchActionRequest req, CancellationToken ct = default)
+        => _batchExecutor.RunAsync<BookingStatus>(req,
             new BatchActionConfig<BookingStatus>
             {
                 ActionName = "BatchActivate",
@@ -458,21 +446,16 @@ public partial class BookingStatusService : IBookingStatusService
                 AuditAction = "BatchActivate BookingStatus"
             }, ct);
 
-        await ReloadCacheAsync(response, ct);
-        return response;
-    }
-
     /// <summary>Đặt Ngừng sử dụng hàng loạt — <c>Status = false</c> từng dòng, bỏ qua dòng đã Ngừng (R-01-04-22).</summary>
     /// <param name="req">Thân lô: <c>SelectedIds</c> (tối đa 100).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng.</returns>
     /// <remarks>
     /// [Rule] Máy chủ KHÔNG ép cờ xác nhận — bước cảnh báo M6 (<see cref="CountReferencesBatch"/> + MỘT hộp chung) là của giao diện; từ chối ở M6 ⇒ giao diện KHÔNG gọi hàm này (R-01-04-22, decisions #7).
-    /// Non-atomic, idempotent; điền UpdatedDate / UpdatedUser từ <c>ctx</c>. [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi; làm mới cache danh mục sau lô.
+    /// Non-atomic, idempotent; điền UpdatedDate / UpdatedUser từ <c>ctx</c>. Dòng của khách sạn khác ⇒ NOT_FOUND, không đổi (R-01-04-20). [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
-    public async Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default)
-    {
-        var response = await _batchExecutor.RunAsync<BookingStatus>(req,
+    public Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default)
+        => _batchExecutor.RunAsync<BookingStatus>(req,
             new BatchActionConfig<BookingStatus>
             {
                 ActionName = "BatchDeactivate",
@@ -490,10 +473,6 @@ public partial class BookingStatusService : IBookingStatusService
                 },
                 AuditAction = "BatchDeactivate BookingStatus"
             }, ct);
-
-        await ReloadCacheAsync(response, ct);
-        return response;
-    }
 
     // ──────────────────────────────────────────
     // ── HOOKS (Tier 2 — mặc định no-op; ghi đè ở lớp con)
@@ -588,33 +567,36 @@ public partial class BookingStatusService : IBookingStatusService
 
     /// <summary>
     /// Hàm làm gì: đếm bản ghi đang tham chiếu nguồn đặt phòng theo từng bảng — dùng chung cho <see cref="CountReferences"/> (cho giao diện) và <see cref="Delete"/> (đếm lại ở máy chủ trong giao dịch ghi).
-    /// MỘT tham chiếu <c>Reservation.BookingStatusId</c> (hàng NULL không tính; R-01-04-11, DC-12); danh sách tham chiếu logic chưa chốt nơi giữ [NEEDS CONFIRMATION: QP-5, DC-12] nên thêm bảng mới là thêm MỘT khối ở đây.
+    /// MỘT tham chiếu <c>Reservation.BookingStatusId</c> của CÙNG khách sạn (hàng NULL không tính; R-01-04-11, DC-12, A-97); danh sách tham chiếu logic chưa chốt nơi giữ [NEEDS CONFIRMATION: QP-5, DC-12] nên thêm bảng mới là thêm MỘT khối ở đây.
     /// </summary>
-    /// <param name="bookingStatusId">Id nguồn đặt phòng.</param>
+    /// <param name="source">Nguồn đặt phòng ĐÃ nạp qua repository có phạm vi.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Chỉ các bảng có Count &gt; 0 (Reservation).</returns>
-    private async Task<List<BookingStatusReferenceCountDTO>> CountReferenceItemsAsync(int bookingStatusId, CancellationToken ct)
+    private async Task<List<BookingStatusReferenceCountDTO>> CountReferenceItemsAsync(BookingStatus source, CancellationToken ct)
     {
         var items = new List<BookingStatusReferenceCountDTO>();
-        var reservations = await _reservationRepository.CountAsync(x => x.BookingStatusId == bookingStatusId, ct);
-        if (reservations > 0)
+        var counts = await CountReservationsAsync([source], ct);
+        if (counts.TryGetValue(source.Id, out var reservations) && reservations > 0)
             items.Add(new BookingStatusReferenceCountDTO { TableName = ReferenceTableReservation, Count = reservations });
         return items;
     }
 
     /// <summary>
-    /// Hàm làm gì: làm mới cache danh mục sau một lô — chỉ khi có dòng ĐÃ commit (lô per-row bị huỷ giữa chừng vẫn có dòng đã lưu — R53.I).
+    /// Hàm làm gì: đếm đơn đặt phòng theo từng nguồn đã nạp, CHỈ đơn cùng khách sạn với nguồn (A-97) — chỗ DUY NHẤT dịch vụ gọi repository đơn, dùng cho đếm một dòng, M6 và xoá hàng loạt.
     /// </summary>
-    /// <param name="response">Kết quả lô.</param>
-    /// <param name="ct">Mã thông báo huỷ (không dùng để nạp lại — nạp lại không theo token đã huỷ).</param>
-    private async Task ReloadCacheAsync(APIResponse<BatchActionResult> response, CancellationToken ct)
+    /// <param name="sources">Các nguồn ĐÃ nạp qua đường có phạm vi (cùng khách sạn của vai trò ⇒ thực tế MỘT truy vấn).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>«BookingStatusId → số đơn» chỉ gồm nguồn CÓ đơn; rỗng khi không có nguồn nào.</returns>
+    private async Task<Dictionary<int, int>> CountReservationsAsync(IEnumerable<BookingStatus> sources, CancellationToken ct)
     {
-        if (!(response?.Data).HasCommittedRows()) return;
-        try
+        var result = new Dictionary<int, int>();
+        foreach (var hotel in sources.GroupBy(x => x.HotelId))
         {
-            await _cache.ExecuteAsync(ECacheAction.Reload, null);   // vá gói categoryData.BookingStatuses sau lô (R51 / R53.I)
+            var counts = await _reservationRepository.CountByBookingStatusAsync(hotel.Key, hotel.Select(x => x.Id).ToList(), ct);
+            foreach (var (id, count) in counts)
+                result[id] = count;
         }
-        catch (Exception ex) { _logger.LogWarning(ex, "Làm mới cache danh mục BookingStatuses sau thao tác hàng loạt thất bại"); }
+        return result;
     }
 
     /// <summary>

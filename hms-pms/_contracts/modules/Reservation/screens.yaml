@@ -1,0 +1,165 @@
+# SCREEN SPEC — Reservation (Đơn đặt phòng) — format SLS 3.1.0 (cây `nodes`) — ĐỢT 1 (A-104)
+# NGUỒN: mục «Giao diện» của F-06-01 (M1–M4), F-06-02 (M1–M2), F-06-03 (M1), F-06-05 (M1–M2), F-06-09 (M1–M8) [dev duyệt 2026-11-21] · prep-prompt.md (DEV CHỐT 7: màn phức tạp ⇒ HOÃN UI/UX, ux/kinds + control có sẵn, không CSS riêng).
+# MÀN RIÊNG route FE `reservation` (menu «Đặt phòng», nhóm «Đặt phòng»). Màn của đợt 2–4 (M8–M11, M14–M20, M29–M39) KHÔNG dựng; nút / lối vào của chúng KHÔNG hiện hoặc khoá kèm chú thích «sẽ có ở đợt sau».
+# Lượt FE (lượt 2) đọc tệp này + ui-debt.md; spec khung `master-detail-dialog` fullscreen chưa có mẫu biên dịch sống ⇒ dựng bằng g-form-sections + bảng con (ghi nợ UI-06-01-1).
+module: Reservation
+
+screenCount: 9
+
+uxBrief: "Lễ tân xem danh sách đơn của khách sạn đang mở, mở hộp đơn xem phòng-đơn / giá / khách, tạo đơn mới theo loại phòng, xếp phòng, Check-in và quản lý khách trong phòng."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách đơn (F-06-01 M1) ───
+  # Nút trang: «Thêm mới» (mở M5, quyền Create), «Xuất danh sách phòng-đơn» chỉ ở hộp đơn. Dải cảnh báo đơn tạm giữ quá hạn (GetOverdueHoldCount) bấm ⇒ lọc OnlyOverdueHold.
+  # Chip Trạng thái 0–4 (NoShow, Booked, Cancel, Checkin, Checkout). Ô Tìm kiếm ≥ 2 ký tự; hai khoảng ngày phải đủ hai đầu (≤ 366 ngày); Đối tác chọn qua SearchPartners (kể cả Ngừng).
+  - name: ReservationList
+    type: list
+    ui: { goal: "Tìm và mở đơn đặt phòng của khách sạn đang mở.", emphasis: [bookingReference, status] }
+    filterRow: true
+    uses: [SearchPaged, GetOverdueHoldCount, SearchPartners]
+    columns:
+      - { field: bookingReference, cell: text, width: 150 }
+      - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, width: 220 }
+      - { field: ordererFullName, cell: text, width: 200 }
+      - { field: bookingName, cell: text, width: 180 }
+      - { field: rentalType, cell: text, width: 110 }
+      - { field: status, cell: text, width: 150 }
+      - { field: isVisitors, cell: text, width: 90 }
+      - { field: note, cell: text, width: 220, hidden: true }
+      - { field: createdUser, cell: user, object: createdUserObject, width: 160 }
+      - { field: createdDate, cell: createdDate, width: 170 }
+      - { field: updatedDate, cell: text, width: 170, hidden: true }
+    filters: [status, keyword, arrival, departure, partnerId]
+    rowActions: [detail]
+    bulkActions: []
+
+  # ─── M2: Hộp thoại đơn (F-06-01 M2; bốn khối I–IV; MỘT hộp cho xem + ghi, chỉ đọc khi Status ∉ {Booked, Checkin}) ───
+  - name: ReservationDialog
+    type: detail-dialog
+    ui: { goal: "Xem thông tin đơn, danh sách phòng-đơn, lược đồ giá và khách trong phòng; mở Xếp phòng / Check-in / Khách.", emphasis: [bookingReference, partnerName] }
+    dialog: { size: fullscreen, variant: primary }
+    dto: ReservationDetailDTO
+    uses: [GetById, SearchRooms, GetRoomCounts, GetRoomPrices, GetRoomGuests, GetHighlightedGuests, ExportRooms]
+    nodes:
+      - kind: detail
+        title: "I. Người đặt và đối tác"
+        nodes: [ { field: bookingReference }, { field: partnerName }, { field: partnerGroupName }, { field: ordererFullName }, { field: ordererPhone }, { field: ordererEmail } ]
+      - kind: detail
+        title: "II. Thông tin đặt phòng"
+        nodes: [ { field: rentalType }, { field: paymentName }, { field: bookingStatusName }, { field: onlineCode }, { field: isHold }, { field: holdUntil }, { field: note } ]
+
+  # ─── M4: Xác nhận xuất (confirm có ghi chú) — dùng helper confirm lõi, không màn riêng (F-06-01 M4).
+  # ─── M5: Form tạo đơn (F-06-02 M1, fullscreen, MỘT RequestId mỗi ý định) ───
+  - name: ReservationForm
+    type: form-dialog
+    ui: { goal: "Tạo đơn theo loại phòng không thanh toán.", emphasis: [partnerId, ordererFullName] }
+    mode: create
+    dialog: { size: fullscreen, variant: primary }
+    dto: ReservationDTO
+    command: CreateReservationCommand
+    uses: [GetFormContext, SearchPartners, SearchCustomers, GetAvailability, GetPriceQuote, CreateReservation]
+    nodes:
+      - kind: form
+        title: "Đối tác và người đặt"
+        nodes:
+          - { field: partnerId, control: select-api, apiUrl: api/main/Reservation/SearchPartners }
+          - [ { field: ordererFullName, control: text }, { field: ordererPhone, control: text }, { field: ordererEmail, control: text } ]
+          - { field: ordererCustomerId, control: select-api, apiUrl: api/main/Reservation/SearchCustomers }
+      - kind: form
+        title: "Đặt phòng"
+        nodes:
+          - [ { field: rentalType, control: select, key: ERentalType }, { field: paymentId, control: select-api, apiUrl: api/main/Reservation/GetFormContext }, { field: bookingStatusId, control: select-api, apiUrl: api/main/Reservation/GetFormContext } ]
+          - [ { field: arrival, control: datetime }, { field: departure, control: datetime } ]
+          - [ { field: isHold, control: checkbox }, { field: holdUntil, control: datetime }, { field: autoMoveToMain, control: checkbox } ]
+          - { field: note, control: textarea, rows: 2 }
+      # Lưới dòng loại phòng (Count, Adults, Tồn, giá nhập tay) tự dựng — UI-06-02-2, ghi nợ.
+
+  # ─── M7: Hộp xếp phòng (F-06-03 M1, dialog-md ≤ 5 ô) ───
+  - name: ReservationAssignRoomForm
+    type: form-dialog
+    ui: { goal: "Gán hoặc sửa phòng của một phòng-đơn Booked.", emphasis: [roomId] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: ReservationEmptyRoomsDTO
+    command: AssignRoomCommand
+    uses: [GetEmptyRooms, AssignRoom]
+    nodes:
+      - kind: form
+        nodes: [ { field: roomId, control: select-api, apiUrl: api/main/Reservation/GetEmptyRooms } ]
+
+  # ─── M12 + M13: Thông báo chặn / Xác nhận Check-in (F-06-05) — GetCheckInPrecheck rồi CheckIn; hộp tự dựng (ô tick theo từng khách, UI-06-05-6). ───
+  - name: ReservationCheckInDialog
+    type: confirm
+    ui: { goal: "Check-in một phòng-đơn sau khi kiểm chặn và cảnh báo.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    uses: [GetCheckInPrecheck, CheckIn]
+
+  # ─── M21–M28: Khách trong phòng (F-06-09) — khối ở khối IV của hộp đơn + hộp chọn / thêm / giờ / gỡ / xem ───
+  - name: ReservationGuestList
+    type: list
+    ui: { goal: "Xem khách của một phòng-đơn và mở thao tác ghi.", emphasis: [fullName] }
+    filterRow: false
+    uses: [GetRoomGuests, ToggleNoIdDocument, RemoveGuest, UpdateGuestTime]
+    columns:
+      - { field: fullName, cell: text, width: 200 }
+      - { field: identificationCard, cell: text, width: 150 }
+      - { field: documentState, cell: text, width: 160 }
+      - { field: phone, cell: text, width: 130 }
+      - { field: checkInTime, cell: text, width: 160 }
+      - { field: checkOutTime, cell: text, width: 160 }
+    filters: []
+    rowActions: [detail]
+    bulkActions: []
+
+  - name: ReservationGuestPickForm
+    type: form-dialog
+    ui: { goal: "Chọn khách có sẵn gán vào phòng-đơn.", emphasis: [customerId] }
+    mode: create
+    dialog: { size: md, variant: primary }
+    dto: ReservationCustomerOptionDTO
+    command: AddGuestCommand
+    uses: [SearchCustomers, AddGuest]
+    nodes:
+      - kind: form
+        nodes: [ { field: customerId, control: select-api, apiUrl: api/main/Reservation/SearchCustomers } ]
+
+  - name: ReservationGuestNewForm
+    type: form-dialog
+    ui: { goal: "Thêm khách mới (CMD-04) và gán vào phòng-đơn.", emphasis: [fullName] }
+    mode: create
+    dialog: { size: lg, variant: primary }
+    dto: ReservationGuestDTO
+    command: AddNewGuestCommand
+    uses: [AddNewGuest]
+    nodes:
+      - kind: form
+        title: "Thông tin khách"
+        nodes:
+          - [ { field: fullName, control: text }, { field: sex, control: select, key: ESex }, { field: nationalityId, control: select, key: Nationality } ]
+          - [ { field: identificationType, control: select, key: EIdentificationType }, { field: identificationCard, control: text }, { field: birthday, control: date } ]
+      - kind: form
+        title: "Liên hệ"
+        nodes: [ [ { field: phone, control: text }, { field: email, control: text } ], { field: address, control: text } ]
+
+  - name: ReservationGuestTimeForm
+    type: form-dialog
+    ui: { goal: "Sửa giờ vào / giờ rời của khách trong phòng.", emphasis: [checkInTime] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: ReservationGuestDTO
+    command: UpdateGuestTimeCommand
+    uses: [UpdateGuestTime]
+    nodes:
+      - kind: form
+        nodes: [ [ { field: checkInTime, control: datetime }, { field: checkOutTime, control: datetime } ] ]
+
+relations: []
+
+supportActions: []

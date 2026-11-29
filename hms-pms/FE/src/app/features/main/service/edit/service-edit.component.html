@@ -21,7 +21,7 @@
         <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
         @if (isRevenue) {
-          <ct-field type="select" [options]="controlOptions.unitId" [dataSource]="unitOptions" />
+          <ct-field type="select" [options]="controlOptions.unitId" [dataSource]="unitOptions" [note]="unitLoadFailed ? ('service.note.unitsFailed' | translate) : ''" noteMode="warn" />
         }
         <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
       </div>

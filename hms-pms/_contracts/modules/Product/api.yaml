@@ -1,0 +1,192 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Product module                               (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Product (root) — single-entity + bảng nối ProductsService; controller = Product; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+##
+## URL pattern (route = api/{module-lower}/{Controller}):
+##   L0:  /api/main/Product/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — Product
+## DEMAND-DRIVEN từ screens.yaml: list (+ Xuất / Nhập Excel + menu hàng loạt) + form-dialog dual (M2) + form-dialog Đổi giá, giá nhập và cờ kho (M3) + hộp xác nhận + hộp Nhập Excel / xoá hàng loạt của LÕI.
+## KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). Số action = 17.
+
+baseRoute: api/main/Product
+
+# Gác (R73/R67): mỗi action ĐÚNG MỘT `permission:`.
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "ProductSearchPagedCommand"
+    response: List<ProductDTO>
+    note: "Sản phẩm của khách sạn đang làm việc (R-02-11-1), mặc định PageSize 50 / tối đa 100, sort Code tăng dần (R-02-11-24). Lọc ở tiêu đề cột: Mã · Tên · Đơn vị (UnitIds, chọn nhiều) · Trạng thái. Mỗi dòng mang UnitName, Services (dịch vụ liên kết), ServiceIds, ServiceNames, HasNoService (nhãn «Chưa gắn dịch vụ» — R-02-11-21), gắn theo lô."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "ProductCountCommand"            # kế thừa ProductSearchPagedCommand; bỏ qua cột chip (Status) + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "ProductDTO"
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa / hộp đổi giá; không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403 (R-02-11-1)."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateProductCommand
+    response: "ProductDTO"
+    note: |
+      Thứ tự kiểm (F-02-11 Luồng chính): bắt buộc / độ dài → đơn vị đang Sử dụng (R-02-11-5) → miền giá (R-02-11-7) → ngưỡng tồn (R-02-11-8) → UseWarehouse (R-02-11-9) → dịch vụ (≥ 1; BillType 1, đang Sử dụng, cùng khách sạn — R-02-11-12) → trùng Mã rồi Tên (R-02-11-3/4).
+      MỘT giao dịch: Product + ProductsService + Kho chính nếu thiếu (R-02-11-11/13) + nhật ký (R-02-11-23). HotelId KHÔNG có trong lệnh. Cũng là đường ghi MỖI DÒNG của Nhập Excel (R-02-11-26).
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditProductCommand
+    response: "ProductDTO"
+    note: |
+      KHÔNG mang Price / ImportPrice / UseWarehouse (R-02-11-16). NOT_FOUND → bắt buộc → đổi đơn vị khi còn tham chiếu ⇒ UNIT_LOCKED «Không thể đổi vì đã có N bản ghi khác sử dụng» kèm bảng + số (R-02-11-6) → đơn vị mới đang Sử dụng → ngưỡng tồn → dịch vụ (≥ 1, MỌI dịch vụ trong danh sách hợp lệ — R-02-11-12/21) → trùng Mã / Tên loại trừ chính nó.
+      Status là bool? [Required] (bài học #13). Ngừng sử dụng khi còn tham chiếu: được phép, cảnh báo là bước giao diện (R-02-11-20). Không đổi gì ⇒ không ghi / không nhật ký. Product + ProductsService trong một giao dịch (R-02-11-13); gỡ liên kết = xoá dòng nối (R-02-11-14).
+
+  - action: EditPricing
+    method: PUT
+    route: EditPricing
+    permission: EditPricing              # quyền RIÊNG của hành động nhạy cảm (R-02-11-28, DEV CHỐT 2); R67 không có hàng cho tên này nên khai tường minh
+    body: EditProductPricingCommand
+    response: "ProductDTO"
+    note: |
+      Đổi Price / ImportPrice / UseWarehouse (cả ba bắt buộc). Giá số nguyên đồng (R-02-11-7). Không trường nào đổi ⇒ không ghi / không nhật ký; mỗi trường đổi MỘT dòng adm.Log "trường: cũ → mới" (R-02-11-17). UseWarehouse true sau lưu và khách sạn chưa có kho ⇒ tạo Kho chính (R-02-11-11).
+      Response mang NeedsOpeningStock = true khi UseWarehouse đổi Không → Có (nhắc nhập tồn đầu kỳ, không chặn — R-02-11-18). Hộp xác nhận «Giá và cờ kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu» là bước giao diện (R-02-11-17).
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "ProductDTO"
+    note: "Đếm TransactionItem · StockMovement · StockCountLine · StockTransfer (DC-12) > 0 ⇒ IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT sản phẩm cùng các dòng ProductsService trong MỘT giao dịch (R-02-11-19/13)."
+
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<ProductReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá (trước hộp xác nhận), khi Lưu với Status bật→tắt (cảnh báo số theo bảng — R-02-11-20) và khi mở hộp sửa để khoá ô Đơn vị (R-02-11-6). **Edge:** chỉ trong khách sạn của vai trò; trả bảng có số > 0 (TransactionItem · StockMovement · StockCountLine · StockTransfer); Id khách sạn khác ⇒ 403; không còn ⇒ danh sách rỗng. **Security:** chỉ số đếm.
+
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest
+    response: "List<ProductBatchReferenceCountDTO>"
+    note: "Cho hộp xác nhận «Đặt Ngừng sử dụng» hàng loạt (R-02-11-20/27): các dòng ĐANG Sử dụng đã chọn có tổng tham chiếu > 0. Quá 100 dòng ⇒ từ chối. SelectedIds có Id khách sạn khác ⇒ 403 cả lô."
+
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "ConfirmIrreversible = true bắt buộc. Dòng còn tham chiếu ⇒ IN_USE (R-02-11-19); dòng hợp lệ xoá cùng ProductsService. Nhật ký lô: MỘT dòng tổng kết (executor)."
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = true; dòng đã Sử dụng ⇒ bỏ qua; dòng không có dịch vụ liên kết ⇒ SERVICE_REQUIRED, có dịch vụ không hợp lệ ⇒ SERVICE_INVALID (cùng luật Lưu R-02-11-12) [NEEDS CONFIRMATION: Q1]."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đặt Status = false; dòng đã ngừng ⇒ bỏ qua. Cảnh báo tham chiếu (CountReferencesBatch + MỘT hộp chung) là bước giao diện (R-02-11-20); máy chủ không ép cờ xác nhận."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: ExportRequest<ProductSearchPagedCommand>
+    response: file/xlsx                # cột từ {app_api}/Export/Product/export.json; chỉ khách sạn của vai trò (R-02-11-25)
+
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit                   # R67 — Import / ImportTemplate ⇒ Edit (DEV CHỐT 2)
+    response: file/xlsx
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: "CHỈ THÊM mới vào khách sạn đang mở (R-02-11-26). dryRun = true: kiểm toàn bộ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create. Mã đơn vị / Mã dịch vụ tra theo Code (nhiều mã dịch vụ cách «;»)."
+
+  # ─── Ô CHỌN (đọc nông, quyền Index) ───────────────────────────────────────
+  - action: SearchServices
+    method: GET
+    route: SearchServices
+    permission: Index
+    query: "ProductServiceLookupCommand"    # Key
+    response: "List<ProductServiceOptionDTO>"
+    note: "Dịch vụ BillType 1, đang Sử dụng của khách sạn (≤ 50 mục MỖI lượt, Mã tăng dần), lọc từ khoá `Key` theo Mã / Tên — ô «Tìm dịch vụ» của ô nhiều lựa chọn «Dịch vụ liên kết» tìm phía máy chủ; FE giữ mọi mục đang chọn ngoài trang kết quả (R-02-11-12, UI-02-11-2)."
+
+  - action: SearchUnits
+    method: GET
+    route: SearchUnits
+    permission: Index
+    response: "List<MinUnitDTO>"
+    note: |
+      **Use case:** ô chọn «Đơn vị tính» ở hộp sản phẩm và ô lọc chọn nhiều của cột Đơn vị (R-02-11-5); đơn vị tính là danh mục THEO KHÁCH SẠN (A-97).
+      **Why exist:** danh mục không còn ở categoryData (A-84 mục 4); người dùng module không cần quyền MeasureUnit/Index [AI-PROPOSED].
+      **Performance:** MỌI đơn vị của khách sạn của vai trò (danh mục nhỏ), không phân trang; sắp theo Tên tăng dần bảng so sánh tiếng Việt (R-01-03-18).
+      **Edge cases:** trả cả đơn vị Ngừng sử dụng kèm Status (giao diện ẩn khỏi ô chọn mới, giữ đơn vị đang gắn; ô lọc liệt kê tất cả); đơn vị chưa gán khách sạn ⇒ bị chặn.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — LỆCH tập suy ra (R56)
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreateProductCommand:
+    fields: [Code, Name, UnitId, Price, ImportPrice, MinimumInventory, MaximumInventory, UseWarehouse, ServiceIds, Status]
+    reason: "UnitId / Price / ImportPrice / UseWarehouse là nullable ở lệnh (thiếu ⇒ máy chủ báo bắt buộc, không mặc định lặng lẽ — R-02-11-9); ServiceIds ghi vào ProductsService; HotelId serverComputed không có."
+  EditProductCommand:
+    fields: [Id, Code, Name, UnitId, MinimumInventory, MaximumInventory, ServiceIds, Status]
+    reason: "Sửa KHÔNG mang Price / ImportPrice / UseWarehouse (đổi qua EditPricing — R-02-11-16); Status bool? [Required]."
+
+commandVariants:
+  EditProductPricingCommand:
+    purpose: "Đổi giá bán, giá nhập, cờ theo dõi kho của MỘT sản phẩm (M02-F11-EDIT_PRICING, R-02-11-16…18, 28). Cả ba ô bắt buộc (nullable + [Required])."
+    fields: [Id, Price, ImportPrice, UseWarehouse]
+  ProductServiceLookupCommand:
+    purpose: "Tham số ô chọn dịch vụ liên kết (query string): Key = từ khoá Mã / Tên"
+    fields: [Key]
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS — ProductDTO mặc định luôn có. MinUnitDTO (SearchUnits) là DTO của module MeasureUnit, dùng lại. KHÔNG MinProductDTO / categoryData sqlCache (entity theo khách sạn — A-84 mục 4).
+# ═════════════════════════════════════════════════════════════════════════════
+dtoVariants:
+  ProductReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng bảng của một sản phẩm (TransactionItem · StockMovement · StockCountLine · StockTransfer)"
+    fields: [TableName, Count]
+  ProductBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo TỪNG DÒNG đã chọn (chỉ dòng đang Sử dụng có số > 0) — cho hộp ngừng sử dụng hàng loạt"
+    fields: [Id, Code, Name, Count]
+  ProductServiceOptionDTO:
+    purpose: "Một dịch vụ ở ô chọn / danh sách liên kết: Id · Code · Name · DisplayName · BillType · Status"
+    fields: [Id, Code, Name, DisplayName, BillType, Status]

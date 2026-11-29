@@ -2,8 +2,11 @@
 // Khác GuestClass / MeasureUnit: module ĐẦU TIÊN của PMS có Xuất Excel + Nhập Excel + ô chọn dòng (colSelect, đầu tiên) + menu hàng loạt (listStandard KHÔNG exclude; bulkActions: [export, custom, delete]; R-01-04-18…22).
 // Menu "Hành động (N)": Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng (M6 khi còn tham chiếu — recipe fe-patterns §B24, luồng «đếm trước rồi xác nhận» + cờ bận do helper lõi `@ui/dialogs/count-confirm` giữ) · Xoá hàng loạt (đặt CUỐI). KHÔNG nút xoá ở dòng (batch_gate: bulkActions có delete ⇒ rowActions chỉ [edit]; xoá MỘT bản ghi = nút Xóa ở footer hộp Sửa M2).
 // Tìm ở TIÊU ĐỀ CỘT Mã / Tên / Trạng thái, không ô tìm nhanh riêng (UI-01-04-1, luật L4).
+// Danh mục THEO KHÁCH SẠN (A-97): máy chủ lọc / gán khách sạn theo vai trò — màn KHÔNG gửi HotelId, không có ô chọn khách sạn. Đổi ngữ cảnh tài khoản thì tải lại; đổi khách sạn (đơn vị của vai trò — A-83) thì bỏ dòng, lựa chọn, số đếm,
+// bộ lọc cũ và chặn mọi lệnh ghi hàng loạt còn treo của khách sạn cũ (số thứ tự lượt `hotelTurn`).
 
 import { Component, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { EMPTY, Observable, takeWhile } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
@@ -12,6 +15,8 @@ import {
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
   cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
 import { BOOKING_STATUS_PAGE_SIZE, BookingStatusDTO } from './booking-status.model';
@@ -61,7 +66,50 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
    */
   constructor(injector: Injector) {
     super(injector, BookingStatusService);
+    this.startStatusChips();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu) hàng chip trạng thái: bộ nối mới của lớp nền ⇒ mọi số đếm về dấu chờ, lượt `Count` cũ bị huỷ; số mới được đếm sau lượt tải lưới thành công kế tiếp. */
+  private startStatusChips(): void {
     this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
+  }
+
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm tham chiếu, hộp xác nhận, «thử lại» của lô) không được ghi / mở tiếp. */
+  private hotelTurn = 0;
+
+  /**
+   * Ngữ cảnh đổi tại chỗ (A-83, A-97). Chỉ xử lý `account` (danh mục đổi không liên quan: màn không nạp danh sách riêng nào). Cùng đơn vị (làm mới tài khoản / quyền) ⇒ tải lại lưới, GIỮ bộ lọc.
+   * Đổi đơn vị ⇒ khách sạn khác: tăng lượt, bỏ NGAY dòng + lựa chọn + tổng số + số đếm chip của khách sạn cũ (kể cả khi lượt tải mới lỗi), rồi xoá bộ lọc cũ và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay nên phản hồi muộn không ghi đè).
+   * Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (department === this.loadedDepartment) {
+      this.search();
+      return;
+    }
+    this.loadedDepartment = department;
+    this.hotelTurn++;
+    this.listData = [];
+    this.selection.clear();
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
+  }
+
+  /** Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: đã đổi khách sạn ⇒ không gọi gì (nguồn rỗng — lớp nền không báo, không tải lại); còn đúng lượt ⇒ gọi như thường. Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi. */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    return turn === this.hotelTurn ? call() : EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
@@ -126,7 +174,8 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
   bulkActivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
-    this.runBulk(this.translate.instant('booking-status.bulkActivate'), ids, (rows) => this.service.batchActivate(rows));
+    const turn = this.hotelTurn;
+    this.runBulk(this.translate.instant('booking-status.bulkActivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchActivate(rows)));
   }
 
   /**
@@ -138,18 +187,23 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
   /**
    * Đặt Ngừng sử dụng hàng loạt (R-01-04-22, R-01-04-8): `deactivate.run` gọi CountReferencesBatch cho các dòng đã chọn; tổng > 0 ⇒ MỘT hộp xác nhận chung M6 nêu TỔNG số bản ghi đang tham chiếu + số của TỪNG dòng
    * (khoá i18n `booking-status.confirm.deactivateBulk.*`), Xác nhận ⇒ BatchDeactivate cho mọi dòng đã chọn, Từ chối ⇒ không ghi gì (giữ nguyên lựa chọn); tổng = 0 ⇒ KHÔNG hiện hộp, gọi thẳng BatchDeactivate.
-   * Không đếm được (lỗi mạng / BE báo lỗi / phản hồi lạ) ⇒ không ghi (fail-closed; lỗi chưa ai báo thì toast). Nguồn đặt phòng KHÔNG có con chặn (đơn đặt phòng chỉ cần xác nhận, máy chủ không chặn) ⇒ KHÔNG khai `blockedBy` / `lineParams`.
+   * Không đếm được (lỗi mạng / BE báo lỗi / phản hồi lạ) ⇒ không ghi (fail-closed; lỗi chưa ai báo thì toast).
+   * Đổi khách sạn giữa chừng: phản hồi đếm về muộn bị bỏ (không mở M6; coi như không đếm được), đồng ý M6 / «thử lại» của lượt cũ không gửi gì. Nguồn đặt phòng KHÔNG có con chặn (đơn đặt phòng chỉ cần xác nhận, máy chủ không chặn) ⇒ KHÔNG khai `blockedBy` / `lineParams`.
    * Tác dụng phụ: POST /CountReferencesBatch (Index) rồi POST /BatchDeactivate (Edit); có thể mở hộp M6. Không có dòng chọn hoặc đang bận ⇒ không làm gì.
    */
   async bulkDeactivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('booking-status.bulkDeactivate');
+    const turn = this.hotelTurn;
     await this.deactivate.run({
       ids,
-      countApi: (rows) => this.service.countReferencesBatch(rows),
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
       i18nPrefix: 'booking-status.confirm.deactivateBulk',   // title · summary({ n }) · line({ code, name, n } — mặc định của helper) · ok · cancel
-      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows))),   // Từ chối M6 / không đếm được ⇒ không ghi gì (R-01-04-22)
+      proceed: (track) => {
+        if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp M6 mở ⇒ không ghi, không đụng lưới mới
+        this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));   // Từ chối M6 / không đếm được ⇒ không ghi gì (R-01-04-22)
+      },
     });
   }
 

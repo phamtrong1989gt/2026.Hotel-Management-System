@@ -5,8 +5,8 @@ using PTCore.Domain.SeedWork;
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Giá theo giờ — tiêu đề (MOD-04 · F02) của (loại phòng, nhóm nguồn khách); các mốc giờ nằm ở bảng con <c>TicketPriceForHourItem</c>. Bảng DO MODULE KHÁC SỞ HỮU (MOD-04); ở module Loại phòng (#10) chỉ là mô hình CHỈ ĐỌC để đếm tham chiếu
-/// <c>TicketPriceForHour.RoomTypeId</c> (R-02-04-13, R-02-04-20, DC-12, luật B1–B2). KHÔNG có controller, dịch vụ, DTO ở đây. Entity THEO KHÁCH SẠN (<see cref="HotelId"/>, BR-M04-001): cài <see cref="IHotelScoped"/>, repository kế thừa <c>HotelScopedRepository</c>.
+/// Giá theo giờ — tiêu đề (MOD-04 · F-04-02) của (loại phòng, nhóm nguồn khách); các mốc giờ nằm ở bảng con <see cref="TicketPriceForHourItem"/>. Chủ sở hữu bảng là module giá theo giờ (#22 TicketPriceForHour); mô hình được tạo trước ở module Loại phòng (#10)
+/// để đếm tham chiếu <c>TicketPriceForHour.RoomTypeId</c> (R-02-04-13, R-02-04-20, DC-12, luật B1–B2). Entity THEO KHÁCH SẠN (<see cref="HotelId"/>, BR-M04-001): cài <see cref="IHotelScoped"/>, repository kế thừa <c>HotelScopedRepository</c>.
 /// <para>Cột theo <c>_architecture/sql-table/TicketPriceForHour.sql</c>; không có <c>Code</c> (BR-M04-027), không có <c>Status</c> mà dùng <see cref="IsActive"/>. Bảng KHÔNG có khoá ngoại vật lý (A-60).</para>
 /// </summary>
 public class TicketPriceForHour : IAggregateRoot, IHotelScoped

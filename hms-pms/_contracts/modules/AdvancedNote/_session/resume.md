@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (GEN) · `fp` = `774a5bb6794baaea`
-- Đã sinh: spec (PRD v1 + module / model / api / screens.yaml, 2026-11-22); BE / FE / test / script SQL chưa sinh
-- Drift OPEN: 1
+- Lần kiểm cuối ĐÃ GHI history: 2026-11-22 (GEN). Lượt VIBE A-97 (2026-11-26/27) đã làm, **CHƯA ghi dòng history** (điều phối ghi sau review độc lập) ⇒ `module-session-check` S5 FAIL là dự kiến
+- Hiện trạng: danh mục THEO KHÁCH SẠN (spec PRD v2 + yaml · BE · FE · test); phần dùng ở Room / RoomAdvancedNote đã theo cùng khách sạn
+- Gate lượt A-97: build Release + test lọc xanh trừ `HotelReferenceTablesTests` (đỏ vì bảng A-97 khác chưa chuyển); `tsc` / `ngc` xanh; `npm run check` đỏ chỉ ở gate lõi (`check-platform-sync`, test lõi — baseline kho tách)
+- Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Bước 3b: `/developer AdvancedNote` (BE: AdvancedNote + RoomAdvancedNote chi-doc B2; 11 endpoint; BatchDelete / BatchActivate / BatchDeactivate; CountReferencesBatch; KHÔNG Export / Import) rồi `/fe-developer`; chốt #8 ở `decisions.md`. Backlog: [backlog.md](backlog.md).
+- Review độc lập lượt A-97 rồi ghi history; viết script SQL chuyển `dbo.AdvancedNote` sang theo khách sạn (chưa có) TRƯỚC khi chạy mã mới trên CSDL thật; chốt #8 ở `decisions.md`. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

@@ -48,6 +48,6 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add, edit and import from Excel the existing complaint categories. This catalog is shared when staff record complaints; until at least one category is In use, no complaint can be recorded.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a category that complaints use to Not in use must be confirmed before saving.\nA category can only be deleted when no complaint uses it; if some still do, switch it to Not in use instead."
+    "helpBody": "View, search, add, edit and import from Excel the complaint categories of the current hotel. Each hotel has its own list, used when staff record that hotel's complaints; until the hotel has at least one category In use, no complaint can be recorded.\nSearch by code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nSetting a category that complaints use to Not in use must be confirmed before saving.\nA category can only be deleted when no complaint uses it; if some still do, switch it to Not in use instead."
   }
 }

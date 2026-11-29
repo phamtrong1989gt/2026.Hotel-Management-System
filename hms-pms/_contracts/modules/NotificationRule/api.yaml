@@ -1,0 +1,129 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationRule module                       (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## NotificationRule (root) — single-entity; controller = NotificationRule; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+## URL: L0 /api/main/NotificationRule/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — NotificationRule. DEMAND-DRIVEN từ screens.yaml (M1 list + menu hàng loạt · M2 hộp thêm/sửa · M3 / M6 xác nhận).
+## KHÔNG Export · ImportTemplate · Import (R-14-02-73). KHÔNG tham số HotelId ở bất kỳ action nào. 11 action (≤ 15, R35).
+
+baseRoute: api/main/NotificationRule
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "NotificationRuleSearchPagedCommand"
+    response: List<NotificationRuleDTO>
+    note: "Chỉ quy tắc của khách sạn đang mở (R-14-02-1), kể cả quy tắc không hoạt động và dòng đăng ký của module khác. Mặc định 50, tối đa 100; sort TriggerCode, Channel rồi Id (R-14-02-29). Lọc TriggerCode + Channel (chọn nhiều), TemplateText (chứa, theo Mã / Tên mẫu), IsActive. Mỗi dòng kèm Mã / Tên / cờ hoạt động của mẫu."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "NotificationRuleCountCommand"     # kế thừa SearchPagedCommand; bỏ cột chip IsActive + phân trang
+    response: "List<StatusCountDTO<EFlagStatus>>"
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "NotificationRuleDTO"
+    note: "Nạp lại bản mới nhất trước khi mở hộp sửa / trước khi Lưu. Không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403 (R-14-02-1)."
+
+  - action: Catalog
+    method: GET
+    route: Catalog
+    permission: Index
+    response: "List<NotificationRuleCatalogDTO>"
+    note: |
+      **Use case:** M2 nạp 14 loại thông báo, kênh cho phép của từng loại, luật Số nhắc (đơn vị, khoảng, điền sẵn) và Giờ gửi (bắt buộc, điền sẵn) (R-14-02-4, -7, -8); M1 hiện mã dưới tên loại.
+      **Why exist:** danh mục và khoảng giá trị là dữ liệu cố định ở mã máy chủ — giao diện không giữ bản sao; người có quyền quy tắc có thể không có quyền Mẫu thông báo nên không gọi Catalog của NotificationTemplate.
+      **Performance:** dữ liệu tĩnh trong bộ nhớ, không truy vấn CSDL.
+      **Edge cases:** không phụ thuộc khách sạn.
+      **Security:** chỉ chữ và số cố định, không dữ liệu khách sạn.
+
+  - action: TemplateOptions
+    method: GET
+    route: TemplateOptions
+    permission: Index
+    query: "NotificationRuleTemplateOptionsCommand"
+    response: "List<NotificationRuleTemplateOptionDTO>"
+    note: |
+      **Use case:** ô «Mẫu» của M2: mẫu ĐANG HOẠT ĐỘNG cùng loại + kênh của khách sạn đang mở (R-14-02-5, -6); CurrentTemplateId (khi sửa) thêm mẫu hiện tại dù đã ngừng để hiện kèm «ngừng hoạt động» (R-14-02-72).
+      **Why exist:** entity theo khách sạn không vào categoryData; danh sách phải lọc theo loại + kênh và không cần quyền Mẫu thông báo.
+      **Performance:** một truy vấn chiếu Id / Mã / Tên / cờ, không đọc nội dung mẫu.
+      **Edge cases:** loại / kênh thiếu hoặc không cho phép ⇒ lỗi như khi lưu; không mẫu ⇒ danh sách rỗng (FE khoá Lưu).
+      **Security:** chỉ mẫu của khách sạn đang mở.
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreateNotificationRuleCommand
+    response: "NotificationRuleDTO"
+    note: "Thứ tự: loại + kênh (CHANNEL_NOT_ALLOWED) → Mẫu trống → LeadOffset → SendAtTime → TRONG giao dịch SERIALIZABLE: trùng bộ ba (DUPLICATE) → mẫu (TEMPLATE_MISMATCH) → cảnh báo R-14-02-9 / -18 chưa có ConfirmWarnings (Field = ConfirmWarnings). IsActive bỏ trống = true (R-14-02-10). Một dòng nhật ký."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditNotificationRuleCommand
+    response: "NotificationRuleDTO"
+    note: |
+      Trong giao dịch SERIALIZABLE: NOT_FOUND (khách sạn khác ⇒ 403) → REGISTERED_READONLY → TriggerCode / Channel gửi lên KHÁC bản lưu ⇒ IMMUTABLE_FIELD → IsActive / TemplateId trống → LeadOffset / SendAtTime theo loại đang lưu → không trường nào đổi ⇒ trả bản hiện có, không ghi
+      → mẫu đổi: TEMPLATE_MISMATCH; mẫu giữ và quy tắc để hoạt động: TEMPLATE_INACTIVE (R-14-02-72) → cảnh báo chưa có ConfirmWarnings ⇒ Field = ConfirmWarnings. Nhật ký MỘT dòng mỗi trường đổi (R-14-02-28). Deadlock ⇒ báo tải lại.
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "NotificationRuleDTO"
+    note: "Trong giao dịch SERIALIZABLE: không còn ⇒ \"Dữ liệu không tồn tại\"; dòng đăng ký ⇒ REGISTERED_READONLY; IsActive true ⇒ RULE_ACTIVE \"Quy tắc đang hoạt động. Ngừng hoạt động trước khi xoá.\"; còn lại xoá thật + một dòng nhật ký (R-14-02-12)."
+
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "ConfirmIrreversible bắt buộc; ATOMIC: dòng đang hoạt động ⇒ RULE_ACTIVE, dòng đăng ký ⇒ REGISTERED_READONLY (kiểm TRONG giao dịch lô), dòng khác vẫn xoá; lỗi lúc GHI ⇒ rollback cả lô; dòng khách sạn khác ⇒ NOT_FOUND. Tối đa 100 (R-14-02-74)."
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit
+    body: NotificationRuleBatchActivateRequest      # kế thừa BatchActionRequest + ConfirmWarnings
+    response: BatchActionResult
+    note: "Dòng đăng ký ⇒ REGISTERED_READONLY; mẫu ngừng ⇒ TEMPLATE_INACTIVE; mẫu không khớp ⇒ TEMPLATE_MISMATCH; dòng đã bật tính thành công, không ghi. ConfirmWarnings ≠ true: lô ATOMIC, kiểm TRONG giao dịch (SERIALIZABLE); có cảnh báo ⇒ KHÔNG bật dòng nào, Status = false, Field = ConfirmWarnings. ConfirmWarnings = true: từng dòng, kiểm mẫu trong giao dịch của dòng (R-14-02-72, -74)."
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "IsActive = false, không cảnh báo; dòng đăng ký ⇒ REGISTERED_READONLY; dòng đã tắt tính thành công, không ghi (R-14-02-74)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH — lệch suy diễn R56
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreateNotificationRuleCommand:
+    fields: [TriggerCode, Channel, TemplateId, LeadOffset, SendAtTime, IsActive, ConfirmWarnings]
+    reason: "ConfirmWarnings là cờ xác nhận cảnh báo R-14-02-9 / -18 (không phải cột); SendAtTime là chuỗi HH:mm"
+  EditNotificationRuleCommand:
+    fields: [Id, TriggerCode, Channel, TemplateId, LeadOffset, SendAtTime, IsActive, ConfirmWarnings]
+    reason: "TriggerCode / Channel gửi kèm CHỈ để từ chối khi khác (IMMUTABLE_FIELD, bỏ trống được); cờ xác nhận R-14-02-9 / -18"
+
+dtoVariants:
+  NotificationRuleCatalogDTO:
+    purpose: "Một loại thông báo: kênh cho phép, luật Số nhắc và Giờ gửi (R-14-02-4, -7, -8)"
+    fields: [TriggerCode, Code, Name, Group, GroupName, Channels, LeadUnit, LeadMin, LeadMax, LeadDefault, SendAtRequired, SendAtDefault]
+  NotificationRuleTemplateOptionDTO:
+    purpose: "Một mẫu chọn được của loại + kênh (R-14-02-6)"
+    fields: [Id, Code, Name, IsActive]

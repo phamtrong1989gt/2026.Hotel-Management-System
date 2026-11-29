@@ -1,0 +1,55 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationSetting module                       (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## NotificationHotelSetting (root, IAggregateRoot, IHotelScoped) — single-entity, KHÔNG con; MỘT hàng mỗi khách sạn
+## (đọc) NotificationRule / NotificationLog / Hotel không khai ở đây (bảng ngoài, chỉ đọc — module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — NotificationSetting
+## Nguồn: _architecture/sql-table/NotificationHotelSetting.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §2 / §6 · F-14-03
+
+root:
+  entity: NotificationHotelSetting
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-14-03-1 — từ vai trò (A-83), bất biến
+    - { name: GroupThreshold, type: int, required: true, sqlType: "int", default: 5 }                # R-14-03-22 — 2..500
+    - { name: RetryCount, type: int, required: true, sqlType: "int", default: 3 }                    # 0..10
+    - { name: RetryIntervalMinutes, type: int, required: true, sqlType: "int", default: 15 }         # 1..1440
+    - { name: RetryWindowHours, type: int, required: true, sqlType: "int", default: 24 }             # 1..168
+    - { name: BatchWaitRetryCount, type: int, required: true, sqlType: "int", default: 5 }           # 1..20
+    - { name: BatchWaitMinutes, type: int, required: true, sqlType: "int", default: 2 }              # 1..60
+    - { name: ProviderTimeoutSeconds, type: int, serverComputed: true, sqlType: "int", default: 30 } # R-14-03-35 — KHÔNG ở lệnh / DTO; CSDL điền; không UPDATE
+    - { name: ScanIntervalMinutes, type: int, required: true, sqlType: "int", default: 15 }          # 5..60
+    - { name: AddressRetentionDays, type: int, required: true, sqlType: "int", default: 3650 }       # 90..3650
+    - { name: SendChannelOrderNotices, type: bool, required: true, sqlType: "bit", default: false }  # R-14-03-28
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?", audit: true }
+    # Trường CHỈ-Ở-LỆNH (không lưu): ConfirmScanInterval, ConfirmAddressRetention (R-14-03-25 / 26) — khai ở api.yaml `commands:`.
+
+  # ─── CHỈ MỤC (R82) ─────────────────────────────────────────────────────────
+  indexes:
+    - { name: UX_NotificationHotelSetting_HotelId, pattern: uniqueIndex, columns: [HotelId], unique: true }   # R-14-03-21
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [export, import]
+    reason: "Trang cấu hình một hàng mỗi khách sạn, không có danh sách (DEV CHỐT 3, A-101; R-14-03-33)"
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Một hàng mỗi khách sạn, không chọn dòng, không xoá (DEV CHỐT 3)"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (S1)
+    dbTable: NotificationHotelSetting
+    dbSchema: dbo
+
+## CHILDREN — không có

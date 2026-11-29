@@ -10,10 +10,14 @@ namespace App.Modules.PMS.Persistence;
 
 /// <summary>
 /// Cài đặt <see cref="IServiceTypeRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1, A-84; gắn vai trò + route qua <c>AddRoutedRepository</c>).
-/// KHÔNG bật <c>AllowNewHotelWrites</c> / <c>AllowSharedWrites</c> (đường ghi hẹp chỉ dành K77 của module Hotel). Phụ thuộc: <see cref="DbContext"/> của vai trò Operational (<c>OperationalContext</c>), <see cref="IMemoryCache"/>, <see cref="IHotelContext"/>.
+/// CHỈ bật <c>AllowNewHotelWrites</c> (H1b, A-107: bên nhận EV-18 nạp bộ chuẩn cho khách sạn MỚI); KHÔNG bật <c>AllowSharedWrites</c>. Phụ thuộc: <see cref="DbContext"/> của vai trò Operational (<c>OperationalContext</c>), <see cref="IMemoryCache"/>, <see cref="IHotelContext"/>.
 /// </summary>
 public class ServiceTypeRepository : HotelScopedRepository<ServiceType, IServiceTypeRepository>, IServiceTypeRepository
 {
+    /// <inheritdoc />
+    /// <remarks>[Rule] Bên nhận EV-18 <c>HotelDefaultsHotelCreatedHandler</c> nạp bộ danh mục chuẩn cho khách sạn MỚI trong giao dịch K77 — mặc định đóng ở lớp nền, mở riêng ở đây (H1b, A-107; gate HotelScopeArchitectureTests ràng theo cặp người gọi → đích).</remarks>
+    protected override bool AllowNewHotelWrites => true;
+
     /// <summary>
     /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
     /// Trả về: không. Tác dụng phụ: không (chưa mở kết nối).

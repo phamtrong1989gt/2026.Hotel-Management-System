@@ -1,0 +1,46 @@
+{
+  "notification-setting": {
+    "title": "Notification sending settings",
+    "helpTitle": "Notification sending settings",
+    "helpBody": "Sending settings of the current hotel.\nA hotel that has never changed them uses the default values; the first save creates its own configuration.\nNew values apply only to notifications processed after saving.\nEmail and SMS providers are configured in the system notification area, not on this page.",
+    "cardSetting": "Notification sending settings",
+    "usingDefaults": "Not saved yet: default values are in use",
+    "groupRetry": "Grouping and retry",
+    "groupBatch": "Batch waiting",
+    "groupScan": "Scanning",
+    "groupRetention": "Retention and channel bookings",
+    "groupThreshold": "Group booking merge threshold",
+    "retryCount": "Retry count",
+    "retryIntervalMinutes": "Retry interval (minutes)",
+    "retryWindowHours": "Maximum age of a retry chain (hours)",
+    "batchWaitRetryCount": "Redelivery count while waiting for a batch",
+    "batchWaitMinutes": "Batch waiting interval (minutes)",
+    "scanIntervalMinutes": "Scan interval (minutes)",
+    "addressRetentionDays": "Recipient address retention (days)",
+    "sendChannelOrderNotices": "Also send transaction notifications for channel bookings",
+    "sendChannelOrderNotices-label": "Also send transaction notifications for channel bookings",
+    "note": {
+      "range": "{{min}} to {{max}}. Default {{value}}",
+      "retryCount": "{{min}} to {{max}}; 0 means no automatic retry. Default {{value}}",
+      "sendChannelOrderNotices": "When off, transaction notifications of channel bookings are logged as skipped. Default: {{value}}"
+    },
+    "on": "On",
+    "off": "Off",
+    "error": {
+      "empty": "{{label}} is required",
+      "integer": "{{label}} must be a whole number",
+      "range": "{{label}} must be between {{min}} and {{max}}"
+    },
+    "retryWindowExceeded": "Retry count multiplied by the interval must not exceed the maximum age of a retry chain",
+    "save": "Save settings",
+    "saveHint": "Takes effect immediately, no reload needed",
+    "saved": "Notification sending settings saved and now in effect",
+    "saveFailed": "The settings were not saved, please try again",
+    "hotelChanged": "The current hotel has changed, so nothing was saved. Reload to see the settings of the current hotel",
+    "confirmTitle": "Confirm before saving",
+    "confirmOk": "Confirm",
+    "confirmCancel": "Decline",
+    "reload": "Reload",
+    "loadError": "Could not load the notification sending settings"
+  }
+}

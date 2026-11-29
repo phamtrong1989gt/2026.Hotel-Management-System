@@ -104,7 +104,7 @@ public sealed class ServiceServiceRig : IDisposable
         var types = new ServiceTypeRepository(db, _cache, hotel);
         var warehouses = new WarehouseRepository(db, _cache, hotel);
         var bindings = new HotelServiceBindingRepository(db, _cache, hotel);
-        var units = new UnitRepository(db, _cache);
+        var units = new UnitRepository(db, _cache, hotel);
         var service = new ServiceService(
             serviceLog, services, types, warehouses, units, new TaxAndServiceChargeRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel,
             bindings, new ProductsServiceRepository(db, _cache), new TransactionRepository(db, _cache, hotel), new PartnerReceiptRepository(db, _cache, hotel), new TimeSystemRepository(db, _cache, hotel),
@@ -122,11 +122,11 @@ public sealed class ServiceServiceRig : IDisposable
         => Execute("INSERT INTO Hotel (Id, Code, DepartmentMappingId, Name, TaxCode, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, CleaningBufferMinutes, ResetHousekeepingOnDayClose, Status, CreatedDate, CreatedUser, DefaultTaxRate, DefaultServiceCharge) " +
                    $"VALUES ({id}, '{code}', {departmentId}, '{name}', '0312345678', '14:00', '12:00', 10, 100, 50, 15, 24, 0, 1, 1, '2026-01-01 00:00:00', 0, {Num(defaultTax)}, {Num(defaultCharge)})");
 
-    /// <summary>Thêm một đơn vị tính (dùng chung) và trả Id.</summary>
-    public int SeedUnit(string code, string name, bool active = true)
+    /// <summary>Thêm một đơn vị tính của khách sạn <paramref name="hotelId"/> (SQL thô) và trả Id.</summary>
+    public int SeedUnit(string code, string name, bool active = true, int hotelId = 1)
     {
-        Execute($"INSERT INTO \"Unit\" (Code, Name, Status, CreatedDate, CreatedUser) VALUES ('{code}', '{name}', {(active ? 1 : 0)}, '2026-01-01 00:00:00', 0)");
-        return (int)Count($"SELECT Id FROM \"Unit\" WHERE Code = '{code}'");
+        Execute($"INSERT INTO \"Unit\" (HotelId, Code, Name, Status, CreatedDate, CreatedUser) VALUES ({hotelId}, '{code}', '{name}', {(active ? 1 : 0)}, '2026-01-01 00:00:00', 0)");
+        return (int)Count($"SELECT Id FROM \"Unit\" WHERE HotelId = {hotelId} AND Code = '{code}'");
     }
 
     /// <summary>Thêm một loại dịch vụ của khách sạn và trả Id (<paramref name="nature"/> 0 Revenue / 1 Payment; <paramref name="paymentKind"/> 0 Payment · 1 Deposit · 2 Refund · 3 Receivable).</summary>

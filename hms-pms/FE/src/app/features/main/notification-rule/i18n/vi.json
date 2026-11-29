@@ -1,0 +1,76 @@
+{
+  "notification-rule": {
+    "title": "Quy tắc thông báo",
+    "title-l": "Danh sách quy tắc thông báo",
+    "modal-create": "Thêm quy tắc thông báo",
+    "modal-edit": "Cập nhật quy tắc thông báo",
+    "id": "ID",
+    "triggerCode": "Loại thông báo",
+    "channel": "Kênh",
+    "templateId": "Mẫu",
+    "leadOffset": "Số nhắc",
+    "leadOffsetDay": "Nhắc trước (ngày) *",
+    "leadOffsetMinute": "Nhắc trước (phút) *",
+    "sendAtTime": "Giờ gửi",
+    "sendAtTimeRequired": "Giờ gửi *",
+    "isActive": "Trạng thái",
+    "isActive-label": "Hoạt động",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "sectionApply": "Áp dụng cho",
+    "sectionTemplate": "Mẫu và thời điểm",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} quy tắc",
+    "chipActive": "Hoạt động",
+    "chipInactive": "Ngừng hoạt động",
+    "empty": "Chưa có quy tắc thông báo",
+    "emptyFiltered": "Không có quy tắc nào khớp bộ lọc.",
+    "emptyAdd": "Thêm quy tắc",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách quy tắc thông báo",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "none": "—",
+    "unitDay": "ngày",
+    "unitMinute": "phút",
+    "registered": "Đăng ký của module khác",
+    "templateInactive": "ngừng hoạt động",
+    "noTemplate": "Chưa có mẫu hoạt động phù hợp, hãy tạo mẫu ở Mẫu thông báo",
+    "bulkActivate": "Bật",
+    "bulkDeactivate": "Tắt",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các quy tắc đã chọn",
+    "bulkDeleteMessage": "Quy tắc bị xoá vĩnh viễn. Quy tắc đang hoạt động hoặc là dòng đăng ký của module khác được giữ lại và nêu ở bảng kết quả từng dòng.",
+    "deleteActive": "Quy tắc đang hoạt động. Ngừng hoạt động trước khi xoá.",
+    "reload": "Nạp lại",
+    "error": {
+      "leadDay": "Số ngày nhắc phải từ 0 đến 30",
+      "leadCheckOut": "Số phút nhắc trả phòng phải từ 15 đến 720",
+      "leadHold": "Số phút nhắc hạn giữ phòng phải từ 15 đến 1440",
+      "sendAt": "Giờ gửi phải có dạng HH:mm",
+      "detailMissing": "Chưa nạp được quy tắc, hãy nạp lại trước khi lưu",
+      "hotelChanged": "Khách sạn đang làm việc đã đổi, hãy đóng hộp và mở lại để tránh ghi nhầm khách sạn"
+    },
+    "note": {
+      "leadLocked": "Loại này gửi ngay khi có sự kiện, không dùng số nhắc",
+      "sendAtLocked": "Loại này không dùng giờ gửi"
+    },
+    "confirm": {
+      "ok": "Xác nhận",
+      "cancel": "Từ chối",
+      "warnings": {
+        "title": "Lưu quy tắc dù có cảnh báo?"
+      },
+      "warningsBulk": {
+        "title": "Bật các quy tắc đã chọn dù có cảnh báo?"
+      },
+      "delete": {
+        "title": "Xoá quy tắc {{trigger}} — {{channel}}?",
+        "message": "Quy tắc bị xoá vĩnh viễn"
+      }
+    },
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Khai cho từng loại thông báo và kênh của khách sạn đang làm việc dùng mẫu nào; bốn loại nhắc có thêm số nhắc trước và giờ gửi.\nLọc loại, kênh, mẫu, trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Loại thông báo và kênh không đổi được sau khi tạo.\nQuy tắc hoạt động cần một mẫu đang hoạt động cùng loại và kênh. Khi lưu hoặc bật mà có cảnh báo, hệ thống hỏi xác nhận một lần.\nChọn các dòng trong trang để bật, tắt hoặc xoá hàng loạt. Chỉ xoá được quy tắc đã ngừng hoạt động."
+  }
+}

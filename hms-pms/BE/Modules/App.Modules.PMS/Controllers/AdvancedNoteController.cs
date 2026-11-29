@@ -10,7 +10,7 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// REST controller của ghi chú nâng cao (<see cref="AdvancedNote"/>) — route <c>api/main/AdvancedNote</c> (khoá cấu hình logic <c>Main</c>, FE <c>features/main/advanced-note</c>); tên controller = tên module = tên entity <c>AdvancedNote</c>.
+/// REST controller của ghi chú nâng cao (<see cref="AdvancedNote"/>, danh mục THEO KHÁCH SẠN — A-97; client không gửi <c>HotelId</c>, bản ghi khách sạn khác ⇒ 403) — route <c>api/main/AdvancedNote</c> (khoá cấu hình logic <c>Main</c>, FE <c>features/main/advanced-note</c>); tên controller = tên module = tên entity <c>AdvancedNote</c>.
 /// 11 endpoint: SearchPaged · Count · GetById · CountReferences · CountReferencesBatch · Create · Edit · Delete · BatchDelete · BatchActivate · BatchDeactivate. KHÔNG Export / ImportTemplate / Import (dev chốt 2026-11-22).
 /// Quyền = TÊN HÀNH ĐỘNG (R67): đọc / đếm → <c>Index</c>; Create / Edit / BatchActivate / BatchDeactivate → <c>Edit</c>; Delete / BatchDelete → <c>Delete</c>; KHÔNG quyền <c>Export</c>;
 /// <c>HashRole = MD5("advancednote/&lt;action&gt;")</c> đăng ký ở SSO.

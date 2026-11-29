@@ -1,0 +1,89 @@
+# SCREEN SPEC — NotificationRule (Quy tắc thông báo) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 · F-14-02 mục Giao diện ([dev duyệt 2026-11-21], phần đổi [dev duyệt 2026-11-29] A-102) · prep-prompt.md "── MÀN HÌNH ──".
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (M1 list, M2 form-dialog) + extraScreens (STUB): M3 xác nhận xoá, M6 xác nhận cảnh báo. Hộp xoá / tắt hàng loạt + kết quả = của LÕI (không khai). KHÔNG M0 / M4 / M5.
+# KHÔNG Xuất / Nhập Excel, KHÔNG «Xuất đã chọn», KHÔNG in. UI/UX phức tạp HOÃN (A-102): ux/kinds + control có sẵn, không CSS riêng — nợ ghi ở ui-debt.md (điều phối tạo).
+
+module: NotificationRule
+
+screenCount: 2
+
+uxBrief: "Quản trị viên khách sạn khai mỗi loại thông báo ở từng kênh dùng mẫu nào, bốn loại nhắc thì nhắc trước bao lâu và gửi lúc mấy giờ. Thỉnh thoảng bật, tắt hoặc đổi mẫu; phải thấy quy tắc nào đang dùng mẫu đã ngừng."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # M1 — Cột mặc định ≤ 8: ô chọn · STT · Loại thông báo (tên, mã nhỏ đứng sau) · Kênh (pill + icon) · Mẫu (Mã — Tên; pill cam «ngừng hoạt động») · Số nhắc («1 ngày», «60 phút», «—») · Giờ gửi · Trạng thái · Ngày sửa; Ngày tạo ẩn mặc định.
+  # Lọc ở tiêu đề cột (L4): Loại thông báo, Kênh (chọn nhiều); Mẫu (ô chữ, tham số templateText); Trạng thái. Chip: Tất cả · Hoạt động · Ngừng hoạt động (UI-14-02-3). Sắp mặc định Loại rồi Kênh; 50 dòng / trang.
+  # Dòng đăng ký của module khác: Kênh và Mẫu «—», nhãn «Đăng ký của module khác», không có nút Sửa, bấm đúp không mở hộp, không chọn hàng loạt được (máy chủ vẫn từ chối).
+  # Menu «Hành động (N)»: Bật · Tắt · Xoá hàng loạt. Nút dòng: Sửa. Rỗng: «Chưa có quy tắc thông báo» + «Thêm quy tắc».
+  - name: NotificationRuleList
+    type: list
+    ui: { goal: "Xem, lọc và bật / tắt / xoá các quy tắc thông báo của khách sạn đang mở.", emphasis: [triggerCode, channel, templateId] }
+    filterRow: true
+    uses: [SearchPaged, Count, Catalog, BatchDelete, BatchActivate, BatchDeactivate]
+    columns:
+      - { field: triggerCode, cell: category, key: notificationTriggerCodes, find: select, sticky: true }
+      - { field: channel, cell: category, key: notificationChannels, find: select, width: 130 }
+      # Ô lọc chữ theo Mã / Tên mẫu: FE gửi khoá templateText (cột lưu là templateId).
+      - { field: templateId, cell: text, find: text }
+      - { field: leadOffset, cell: text, width: 130 }
+      - { field: sendAtTime, cell: time, width: 110 }
+      # Ô lọc: FE khai kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»; tham số như bool) — từ vựng `find` của spec chỉ có `bool`.
+      - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool, width: 170 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150, hidden: true }
+    filters: [triggerCode, channel, templateId, isActive]
+    rowActions: [edit]
+    bulkActions: [custom, delete]
+    statusChips: { field: isActive }
+
+  # M2 — dialog lg, hai nhóm. Ô phụ thuộc (FE dựng tay trong khung): Kênh chỉ còn kênh cho phép của loại; Số nhắc và Giờ gửi LUÔN hiện, khoá + trống kèm ghi chú khi loại không dùng (UI-14-02-4), điền sẵn theo loại; nhãn Số nhắc đổi theo đơn vị;
+  # Mẫu nạp theo Loại + Kênh (TemplateOptions), rỗng ⇒ câu «Chưa có mẫu hoạt động phù hợp…» và khoá Lưu. Sửa: Loại, Kênh readonly; chưa nạp được GetById ⇒ dải báo + «Nạp lại», không cho lưu.
+  - name: NotificationRuleForm
+    type: form-dialog
+    ui: { goal: "Thêm quy tắc mới hoặc đổi mẫu, thời điểm và trạng thái của quy tắc đang chọn.", emphasis: [triggerCode, channel, templateId] }
+    mode: dual
+    dialog: { size: lg, variant: primary }
+    dto: NotificationRuleDTO
+    command: NotificationRuleCommand
+    uses: [GetById, Catalog, TemplateOptions, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        title: "Áp dụng cho"
+        nodes:
+          - [ { field: triggerCode, control: select, key: notificationTriggerCodes }, { field: channel, control: select, key: notificationChannels } ]
+          - { field: isActive, control: toggle }
+      - kind: form
+        title: "Mẫu và thời điểm"
+        nodes:
+          # Mẫu lọc theo CẢ HAI ô Loại và Kênh (TemplateOptions?triggerCode=&channel=); từ vựng chỉ có một dependsOn nên khai theo Kênh (đổi Loại cũng đặt lại Kênh và Mẫu).
+          - { field: templateId, control: select-api, apiUrl: api/main/NotificationRule/TemplateOptions, dependsOn: channel, dependsParam: channel }
+          - [ { field: leadOffset, control: number }, { field: sendAtTime, control: time } ]
+
+relations: []
+
+# M3 — «Xoá quy tắc [Loại] — [Kênh]?» + «Quy tắc bị xoá vĩnh viễn»; quy tắc đang hoạt động ⇒ hiện lỗi R-14-02-12 thay cho hộp (đọc lại GetById trước).
+# M6 — Cảnh báo khi Lưu / Bật hàng loạt do máy chủ trả (Field = ConfirmWarnings, nhiều câu trong một hộp); nút Xác nhận / Từ chối.
+extraScreens:
+  - name: NotificationRuleDeleteConfirm
+    type: confirm
+    dialog: { size: md, variant: danger }
+    trigger: row
+    command: NotificationRuleCommand
+    endpoint: { get: GetById, save: Delete }
+    stub: true
+  - name: NotificationRuleWarningConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: NotificationRuleCommand
+    endpoint: { save: Edit }
+    stub: true
+
+supportActions: []

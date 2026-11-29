@@ -46,7 +46,7 @@ export class RoomService extends BaseCrudService<RoomDTO, RoomCommand> {
     return `${this.url}/SearchRoomTypes`;
   }
 
-  /** Địa chỉ gốc ô chọn Ghi chú của hộp hàng loạt «Gán ghi chú» (GET, `?key=`): danh mục DÙNG CHUNG, chỉ ghi chú đang Sử dụng (api.yaml SearchAdvancedNotes). Trả về: URL tuyệt đối. */
+  /** Địa chỉ gốc ô chọn Ghi chú của hộp hàng loạt «Gán ghi chú» (GET, `?key=`): chỉ ghi chú đang Sử dụng của khách sạn đang mở (A-97) (api.yaml SearchAdvancedNotes). Trả về: URL tuyệt đối. */
   get advancedNoteSearchUrl(): string {
     return `${this.url}/SearchAdvancedNotes`;
   }
@@ -79,7 +79,7 @@ export class RoomService extends BaseCrudService<RoomDTO, RoomCommand> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<RoomTypeOptionDTO[]>>(this.url + '/SearchRoomTypes', this.appCommon.getHeaders({ key })));
   }
 
-  /** Nạp Ghi chú ban đầu cho hộp «Gán ghi chú» (GET /SearchAdvancedNotes, quyền Index): ghi chú đang Sử dụng (danh mục dùng chung). Tham số: `key`. Trả về: phong bì có `data` là mảng ghi chú rút gọn. */
+  /** Nạp Ghi chú ban đầu cho hộp «Gán ghi chú» (GET /SearchAdvancedNotes, quyền Index): ghi chú đang Sử dụng của khách sạn đang mở (A-97). Tham số: `key`. Trả về: phong bì có `data` là mảng ghi chú rút gọn. */
   searchAdvancedNotes(key = ''): Observable<ApiResponseData<RoomNoteOptionDTO[]>> {
     return this.applyDefaultPipe(this.http.get<ApiResponseData<RoomNoteOptionDTO[]>>(this.url + '/SearchAdvancedNotes', this.appCommon.getHeaders({ key })));
   }

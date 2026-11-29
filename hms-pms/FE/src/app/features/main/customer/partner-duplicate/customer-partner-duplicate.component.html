@@ -1,0 +1,37 @@
+<!-- customer-partner-duplicate.component.html — M6 «Cảnh báo đối tác trùng». Bảng chỉ đọc; ô trùng in đậm (cờ match* của máy chủ). -->
+<g-dialog-header [data]="data" [title]="'customer.partnerDuplicate.title' | translate" icon="warning" [close]="back" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <div class="g-note g-note--warn" role="alert">
+      <mat-icon>warning</mat-icon>
+      <div class="g-note__body"><span>{{ 'customer.partnerDuplicate.summary' | translate: { n: data.rows.length } }}</span></div>
+    </div>
+    <div class="g-table-rounded">
+      <table class="g-table-bordered g-table-striped g-table-compact">
+        <thead>
+          <tr>
+            <th>{{ 'customer.partner.code' | translate }}</th>
+            <th>{{ 'customer.partner.name' | translate }}</th>
+            <th>{{ 'customer.partner.taxCode' | translate }}</th>
+            <th>{{ 'customer.partner.phone' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of data.rows; track row.id) {
+            <tr>
+              <td>{{ row.code }}</td>
+              <td [class.g-text--strong]="row.matchName">{{ row.name }}</td>
+              <td [class.g-text--strong]="row.matchTaxCode">{{ row.taxCode }}</td>
+              <td [class.g-text--strong]="row.matchPhone">{{ row.phone }}</td>
+              <td><g-button type="text" color="primary" size="sm" icon="how_to_reg" (click)="useExisting(row)">{{ 'customer.partnerDuplicate.useExisting' | translate }}</g-button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="filled" color="primary" shape="pill" icon="add" (click)="confirm()">{{ 'customer.partnerDuplicate.createAnyway' | translate }}</g-button>
+</mat-dialog-actions>

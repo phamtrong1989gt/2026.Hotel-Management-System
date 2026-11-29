@@ -9,7 +9,7 @@ namespace App.Modules.PMS.Application.Import;
 
 /// <summary>
 /// Nhập Excel nguồn đặt phòng (MOD-01 · F-01-04 — R-01-04-19, A1-31) qua khung lõi <see cref="CatalogImportBase{TCreateCmd}"/>: MỘT spec (ba cột Mã · Tên · Trạng thái ↔ <see cref="CreateBookingStatusCommand"/>) + <c>Create</c> của
-/// <see cref="IBookingStatusService"/> — mọi guard (cắt khoảng trắng, tập ký tự Mã, trùng Mã / Tên với CSDL, nhật ký + CreatedDate / CreatedUser) đi CÙNG MỘT đường với hộp Thêm (api.yaml <c>Import</c>). CHỈ THÊM mới, không cập nhật bản ghi có sẵn.
+/// <see cref="IBookingStatusService"/> — mọi guard (cắt khoảng trắng, tập ký tự Mã, trùng Mã / Tên với CSDL, nhật ký + CreatedDate / CreatedUser) đi CÙNG MỘT đường với hộp Thêm (api.yaml <c>Import</c>). CHỈ THÊM mới vào khách sạn của vai trò (tệp không có cột khách sạn; kiểm trùng qua repository có phạm vi nên chỉ trong khách sạn đó — R-01-04-19, A-97), không cập nhật bản ghi có sẵn.
 /// <para>Đăng ký keyed <c>"BookingStatus"</c> (= tên controller) ở <c>PmsModule</c>, controller nhận bằng <c>[FromKeyedServices("BookingStatus")]</c>. Quyền Edit (nhập = thêm dòng). Trần số dòng = mặc định khung (2000). Khung nhập từng dòng hợp lệ khi <c>dryRun = false</c>, bỏ qua dòng lỗi (decisions #11).</para>
 /// </summary>
 public sealed class BookingStatusImportService : CatalogImportBase<CreateBookingStatusCommand>

@@ -5,7 +5,7 @@ module: RoomAdvancedNote
 
 screenCount: 1
 
-uxBrief: "Khối nhỏ trong hộp Sửa phòng: các nhãn ghi chú (hướng biển, cần dọn kỹ, chỉ nhân viên thấy…) đã gắn cho phòng đang mở. Gắn một nhãn chọn từ danh sách nhãn đang dùng chưa gắn; gỡ có hộp xác nhận; nhãn đã gắn rồi mới ngừng dùng vẫn hiện."
+uxBrief: "Khối nhỏ trong hộp Sửa phòng: các nhãn ghi chú (hướng biển, cần dọn kỹ, chỉ nhân viên thấy…) đã gắn cho phòng đang mở. Gắn một nhãn chọn từ danh sách nhãn đang dùng của khách sạn đang mở mà phòng chưa gắn (làm mới tài khoản / quyền hoặc «Tải lại tất cả» thì nạp lại danh sách và bỏ lựa chọn đang có); gỡ có hộp xác nhận; nhãn đã gắn rồi mới ngừng dùng vẫn hiện."
 
 feDomain:
   parent: features

@@ -1,0 +1,156 @@
+# SCREEN SPEC — Customer (Khách hàng) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 ([dev duyệt 2026-11-21] mục Giao diện F-03-03 M1–M6 + F-03-04 M1; sửa theo R-03-03-62…64 dev chốt 2026-11-26) · prep-prompt.md.
+# KHÔNG dựng nút Ẩn danh hoá / theo lô, Sao chép về khách sạn của tôi, Gộp khách (chức năng hoãn — DEV CHỐT 1). Nợ UI/UX: M2 (DEV CHỐT 6).
+
+module: Customer
+
+screenCount: 2
+
+uxBrief: "Danh sách khách của khách sạn đang làm việc; tìm nhanh theo họ tên, email, điện thoại, số giấy tờ; thêm nhanh kèm cảnh báo trùng; đồng ý nhận thông báo; tạo đối tác từ khách còn nợ; xem khách sạn khác chỉ đọc."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách khách ───────────────────────────────────────────────────
+  # Ô Khách sạn = cột «Khách sạn» có ô lọc select-api (cùng cách PartnerGroup / Partner — UI-03-03-1); khác khách sạn đang mở ⇒ CHỈ ĐỌC:
+  #   dải «Đang xem khách sạn <tên> (chỉ đọc)», khoá Thêm mới · Sửa · Xuất · Nhập · đồng ý · tạo đối tác (R-03-03-5).
+  # Cột Họ tên hai dòng: listName + identificationCard nguyên văn (R-03-03-20/35); ô lọc cột gửi `fullName` (tìm nhanh, chờ ~500 ms).
+  # Cột «Đồng ý thông báo»: hai pill Email / SMS (UI-03-03-3 — FE dựng ô); ô lọc consentEmail / consentSms.
+  # Chọn dòng + «Xuất đã chọn»; KHÔNG xoá hàng loạt, KHÔNG chip trạng thái (R-03-03-41/64). Xoá một khách = nút Xoá ở M2 (UI-03-03-9).
+  # Menu ⋮: Đồng ý nhận thông báo (M6), Tạo đối tác từ khách này (M5, cần CẢ quyền Partner/Edit và Partner/Index), Lịch sử (nút lõi). Khoá theo isReadOnly.
+  - name: CustomerList
+    type: list
+    ui: { goal: "Tìm, lọc, nhập / xuất khách của khách sạn đang làm việc; xem (chỉ đọc) khách sạn khác.", emphasis: [fullName] }
+    filterRow: true
+    uses: [SearchPaged, SearchHotels, SearchCareStaff, SearchGuestClasses, Export, ImportTemplate, Import]
+    columns:
+      - { field: hotelName, cell: text, find: select-api, apiUrl: api/main/Customer/SearchHotels, filterParam: hotelId, width: 170 }
+      - { field: fullName, cell: name, sticky: true, find: text, width: 220 }
+      - { field: identificationType, cell: category, key: identificationTypes, width: 150 }
+      - { field: phone, cell: text, width: 130 }
+      - { field: email, cell: text, width: 190 }
+      - { field: nationalityId, cell: category, key: nationalities, find: select, width: 150 }
+      - { field: consentEmail, cell: boolPill, find: bool, width: 160 }
+      - { field: consentSms, cell: boolPill, find: bool, hidden: true, width: 120 }
+      - { field: sex, cell: category, key: sexes, find: select, hidden: true, width: 110 }
+      - { field: birthday, cell: date, hidden: true, width: 120 }
+      # Hạng khách theo khách sạn (A-97, R-03-03-16): ô hiện dto.guestClassName (không tra categoryData); ô lọc chọn trong TOÀN BỘ hạng của khách sạn đang chọn ở ô Khách sạn
+      #   (GET SearchGuestClasses?hotelId=, ct-select-for-storage — từ vựng chỉ có select-api / select theo categoryData); đổi khách sạn thì bỏ giá trị lọc.
+      - { field: guestClassId, cell: text, find: select-api, apiUrl: api/main/Customer/SearchGuestClasses, filterParam: guestClassId, hidden: true, width: 140 }
+      - { field: careStaffName, cell: text, find: select-api, apiUrl: api/main/Customer/SearchCareStaff, filterParam: careStaffId, hidden: true, width: 160 }
+      - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
+    filters: [hotelId, fullName, nationalityId, consentEmail, consentSms, sex, guestClassId, careStaffId]
+    rowActions: [edit]
+    bulkActions: [export]
+
+  # ─── M2: Hộp khách thêm / sửa / chỉ đọc (dialog-lg, 13 ô 4 nhóm) ────────────
+  # Lưu ⇒ CreateCustomer / Edit (confirmWarnings = false); field = ConfirmWarnings ⇒ FindDuplicates ⇒ M3; đồng ý ⇒ gửi lại confirmWarnings = true.
+  # Loại giấy tờ khoá khi số trống; xoá hết số ⇒ tự xoá loại (R-03-03-22/23). Email cũ sai dạng (dto.emailInvalid) cảnh báo (R-03-03-15).
+  # Cảnh báo mềm FE tính: mẫu số giấy tờ theo loại (R-03-03-21), số chữ số điện thoại 8–15 (R-03-03-11), gợi ý đầu số (R-03-03-13).
+  # Sửa: gửi expectedUpdatedDate = dto.updatedDate NGUYÊN CHUỖI (không đổi sang Date — mốc tới 7 chữ số thập phân).
+  # Ô tick allowNotification chỉ khi thêm; phản hồi consentFailedChannels ⇒ hộp thông báo câu message (UI-03-03-7).
+  # Nút Xoá chỉ khi sửa, không chỉ đọc: CountReferences > 0 ⇒ toast, = 0 ⇒ M4 (R-03-03-36/39). Chỉ đọc: khoá mọi ô, chỉ nút Đóng.
+  - name: CustomerForm
+    type: form-dialog
+    ui: { goal: "Thêm khách mới hoặc sửa / xem hồ sơ khách, cảnh báo trùng trước khi ghi.", emphasis: [fullName, sex, nationalityId] }
+    mode: dual
+    dialog: { size: lg, variant: primary }
+    dto: CustomerDTO
+    command: CustomerCommand
+    uses: [GetById, SearchCareStaff, SearchGuestClasses, CreateCustomer, Edit, FindDuplicates, CountReferences, Delete]
+    nodes:
+      - kind: form
+        title: "Thông tin cá nhân"
+        nodes:
+          - { field: fullName, control: text }
+          - { field: sex, control: choice, key: sexes }
+          - { field: nationalityId, control: select, key: nationalities }
+          - { field: birthday, control: date }
+      - kind: form
+        title: "Giấy tờ"
+        nodes:
+          - { field: identificationType, control: select, key: identificationTypes }
+          - { field: identificationCard, control: text }
+      - kind: form
+        title: "Liên hệ"
+        nodes:
+          - { field: phone, control: text }
+          - { field: email, control: text }
+          - { field: address, control: text }
+      - kind: form
+        title: "Chăm sóc khách"
+        nodes:
+          # Hạng khách theo khách sạn của HỒ SƠ (A-97): nạp cả danh sách qua SearchGuestClasses; chỉ hiện hạng đang Sử dụng + hạng đang gắn (R-03-03-16).
+          - { field: guestClassId, control: select-api, apiUrl: api/main/Customer/SearchGuestClasses }
+          - { field: careStaffId, control: select-api, apiUrl: api/main/Customer/SearchCareStaff }
+          - { field: note, control: textarea }
+          - { field: allowNotification, control: checkbox, default: false }
+
+relations: []
+
+# ─── extraScreens — hộp bespoke (STUB, FE dựng theo fe-patterns) ─────────────
+# M3 Cảnh báo trùng (dialog-lg): bảng Họ tên · Số giấy tờ · Quốc tịch · Điện thoại · Ngày tạo · Tiêu chí; mỗi dòng «Dùng hồ sơ này» (đóng M3 + M2, lọc danh sách — UI-03-03-6);
+#    thêm: «Vẫn tạo mới» (ẨN khi có isBlocking) / «Quay lại form»; sửa: «Vẫn lưu» / «Quay lại».
+# M4 Xác nhận xoá (dialog-sm): «Xoá khách [Họ tên]?» + «Hồ sơ và các dòng đồng ý nhận thông báo của khách sẽ bị xoá vĩnh viễn, không hoàn tác».
+# M5 Tạo đối tác từ khách (dialog-lg, 7 ô; cảnh báo mềm dưới ô MST / Địa chỉ như form đối tác — R-03-02-13, không chặn Lưu): Nhóm nguồn khách (api/main/Partner/SearchGroups, không điền sẵn) · Mã «KH{id}» · Tên · Điện thoại điền sẵn · MST · Email · Địa chỉ;
+#    field = ConfirmWarnings ⇒ api/main/Partner/FindDuplicates ⇒ bảng «Dùng hồ sơ này» / «Vẫn tạo mới»; thành công «Đã tạo đối tác [Name]» + «Mở Đối tác».
+# M6 Đồng ý nhận thông báo (dialog-md): hai hàng công tắc + «Cập nhật bởi … lúc …» + nguồn; khách chỉ đọc ⇒ chỉ ghi chú + Đóng (F-03-04 M1).
+extraScreens:
+  - name: CustomerDuplicateConfirm
+    type: confirm
+    dialog: { size: lg, variant: warn }
+    trigger: row
+    command: CustomerCommand
+    endpoint: { get: FindDuplicates, save: CreateCustomer }
+    stub: true
+  - name: CustomerDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: CustomerCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: CustomerPartnerForm
+    type: form-dialog
+    dialog: { size: lg, variant: primary }
+    trigger: row
+    dto: PartnerDTO
+    command: CustomerCommand
+    endpoint: { get: GetById, save: CreatePartner }
+    nodes:
+      - kind: form
+        title: "Phân loại"
+        nodes:
+          - { field: partnerGroupId, control: select-api, apiUrl: api/main/Partner/SearchGroups }
+          - { field: code, control: text }
+      - kind: form
+        title: "Thông tin đối tác"
+        nodes:
+          - { field: name, control: text }
+          - { field: phone, control: text }
+          - { field: taxCode, control: text }
+          - { field: email, control: text }
+          - { field: address, control: text }
+    stub: true
+  - name: CustomerConsentForm
+    type: form-dialog
+    dialog: { size: md, variant: primary }
+    trigger: row
+    dto: CustomerConsentSheetDTO
+    command: CustomerCommand
+    endpoint: { get: GetConsents, save: SaveConsents }
+    nodes:
+      - kind: form
+        title: "Kênh nhận thông báo"
+        nodes:
+          - { field: emailAllowed, control: toggle }
+          - { field: smsAllowed, control: toggle }
+    stub: true
+
+supportActions: []

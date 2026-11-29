@@ -3,7 +3,7 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 ## Service (root, IAggregateRoot, IHotelScoped)            — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
 ## (đọc) ServiceType@Main · Warehouse@Main · TaxAndServiceCharge@Main — IHotelScoped, chỉ ĐỌC / kiểm cùng khách sạn
-## (đọc) Unit@Main (dùng chung, categoryData.Units) · Hotel@Main (Default*, không phạm vi)
+## (đọc) Unit@Main (IHotelScoped — theo khách sạn, A-97) · Hotel@Main (Default*, không phạm vi)
 ## (đọc) HotelServiceBinding@Main — chặn ngừng / xoá / đổi BillType / IsNET khi đang gán (module HotelServiceBinding sở hữu)
 ## (đọc / ghi hẹp) ProductsService@Main — đếm (khoá BillType, nhãn «Chưa gắn sản phẩm») + xoá cùng dịch vụ
 ## (đọc) Transaction@Main · PartnerReceipt@Main — chỉ ĐẾM Service ServiceId (DC-12); TimeSystem@Main — ngày hệ thống cho nhãn hiệu lực
@@ -76,10 +76,10 @@ categoryData:
 notes:
   root: |
     Service là root DUY NHẤT của module (sở hữu). `Service` đã tồn tại ở PMS là mô hình chỉ đọc của module MeasureUnit / ServiceType / Warehouse — module này CHUYỂN nó sang IHotelScoped + HotelScopedRepository
-    (A-84 mục 6b) và thêm hàm vào IServiceRepository (không đổi hàm cũ). Hệ quả đã biết: MeasureUnit đếm `Service.UnitId` chỉ thấy khách sạn đang chọn (nợ: cần hàm đếm liên khách sạn tường minh) — ghi backlog module.
+    (A-84 mục 6b) và thêm hàm vào IServiceRepository (không đổi hàm cũ). MeasureUnit đếm `Service.UnitId` trong khách sạn đang chọn — đúng vì đơn vị tính theo khách sạn từ A-97.
   hotelScope: |
     HotelId = khách sạn của vai trò (IHotelContext); hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403; khoá ngoại ServiceTypeId / WarehouseId kiểm bằng RequireSameHotelAsync (A-84 mục 2).
-    Đơn vị tính (`Unit`, dùng chung) KHÔNG có HotelId nên chỉ kiểm tồn tại + đang Sử dụng. Đơn vị chưa gán khách sạn ⇒ fail-closed (HotelContextRequiredException).
+    Đơn vị tính (`Unit`, theo khách sạn — A-97): MỌI đường ghi mang UnitId của dịch vụ Revenue (Create / Edit kể cả giữ nguyên / Nhập Excel) kiểm ExistsInSameHotelAsync (khách sạn khác ⇒ 403; không tồn tại ⇒ lỗi dưới ô), thêm kiểm đang Sử dụng khi đặt đơn vị mới (R-02-10-8); tên đơn vị trên danh sách / nhật ký đọc theo điều kiện (lọc khách sạn). Đơn vị (Department) chưa gán khách sạn ⇒ fail-closed (HotelContextRequiredException).
   pricing: |
     ChangePricing (quyền riêng): đổi Price / TaxRate / ServiceCharge / IsNET của dịch vụ Revenue; một dòng adm.Log mỗi trường đổi; không đổi gì ⇒ không ghi. IsNET → false bị chặn khi dịch vụ đang gán CANCEL_FEE / COMPENSATION (R-02-10-18).
     Đổi hàng loạt (BatchSetTaxRate / BatchSetServiceCharge, quyền ChangePricing): MỘT giá trị 0–100 (≤ 2 chữ số thập phân) cho mọi dòng chọn; dòng Payment bỏ qua (PAYMENT_SERVICE); nhật ký lô = MỘT dòng tổng kết.

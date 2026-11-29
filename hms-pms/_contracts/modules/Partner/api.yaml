@@ -1,0 +1,205 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Partner module                                (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Partner (root)    — single-entity; controller = Partner; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+## URL: /api/main/Partner/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — Partner (DEMAND-DRIVEN từ screens.yaml). 18 action (≤ 25, R35).
+## KHÔNG endpoint tra cứu mã số thuế (R-03-02-36). VW-09 (R-03-02-25/26) là hợp đồng DI IPartnerDirectory, KHÔNG phải endpoint.
+
+baseRoute: api/main/Partner
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "PartnerSearchPagedCommand"
+    response: List<PartnerDTO>
+    note: "Mặc định khách sạn của vai trò; `HotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-02-2). 50 / 100 dòng, Id giảm dần; ô «Mã / MST» khớp Code hoặc TaxCode; KHÔNG lọc nhóm (R-03-02-31)."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "PartnerCountCommand"
+    response: "List<StatusCountDTO<EFlagStatus>>"
+    note: "Hàng chip theo cột Status (bool); cùng quy tắc đọc chéo như SearchPaged."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "PartnerDTO"
+    note: "Bản ghi mới nhất; không còn ⇒ «Dữ liệu không tồn tại»; khách sạn khác ⇒ 403. EmailInvalid cho cảnh báo «Email cũ sai dạng» (R-03-02-12)."
+
+  - action: SearchHotels
+    method: GET
+    route: SearchHotels
+    permission: Index
+    query: "key: string?"
+    response: "List<PartnerHotelOptionDTO>"
+    note: "Tối đa 10 khách sạn Sử dụng + khách sạn của vai trò (IsCurrent) — R-03-02-2, VW-07."
+
+  - action: SearchGroups
+    method: GET
+    route: SearchGroups
+    permission: Index
+    query: "PartnerLookupCommand"
+    response: "List<PartnerSourceGroupOptionDTO>"
+    note: |
+      **Use case:** ô chọn «Nhóm nguồn khách» của hộp Thêm / Sửa (ô đầu tiên).
+      **Why exist:** chỉ nhóm đang Sử dụng của khách sạn của vai trò (R-03-02-3); không phụ thuộc quyền PartnerGroup/Index.
+      **Performance:** tối đa 10 mục khớp Mã / Tên.
+      **Security:** repository có phạm vi khách sạn.
+
+  - action: GetDefaultStatus
+    method: GET
+    route: GetDefaultStatus
+    permission: Index
+    query: "hotelId: int?"
+    response: "PartnerDefaultStatusDTO"
+    note: |
+      **Use case:** dải cảnh báo «Khách sạn chưa có đối tác mặc định Khách lẻ» (R-03-02-27), cả khi xem chỉ đọc khách sạn khác.
+      **Why exist:** đối tác mặc định có thể không nằm ở trang đang xem.
+      **Performance:** một truy vấn tồn tại.
+      **Security:** khách sạn khác phải đang Sử dụng; chỉ trả cờ có / không.
+
+  - action: FindDuplicates
+    method: POST
+    route: FindDuplicates
+    permission: Index
+    body: FindPartnerDuplicatesCommand
+    response: "List<PartnerDuplicateDTO>"
+    note: |
+      **Use case:** hộp cảnh báo trùng M4 trước khi ghi (R-03-02-8…10).
+      **Why exist:** phản hồi của Create / Edit chỉ mang câu cảnh báo; bảng đối tác trùng cần dữ liệu riêng.
+      **Performance:** một truy vấn theo Name / TaxCode / Phone trong khách sạn (IX_Partner_HotelId_*), tối đa 100 dòng.
+      **Security:** chỉ khách sạn của vai trò; `Id` khách sạn khác ⇒ 403.
+      Có Id (sửa): loại trừ chính nó và trả RỖNG khi cả ba giá trị không đổi (R-03-02-10).
+
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<PartnerReferenceCountDTO>"
+    note: |
+      **Use case:** FE gọi khi bấm Xoá trước hộp M3 (R-03-02-20/21).
+      **Why exist:** đếm DC-12 trước khi ghi; Delete vẫn tự đếm lại.
+      **Performance:** 2 GROUP BY (Reservation, PartnerReceipt) theo PartnerId.
+      **Security:** Id khách sạn khác ⇒ 403; Id không còn ⇒ rỗng.
+
+  - action: CountReferencesBatch
+    method: POST
+    route: CountReferencesBatch
+    permission: Index
+    body: BatchActionRequest
+    response: "List<PartnerBatchReferenceCountDTO>"
+    note: |
+      **Use case:** hộp đếm-trước của «Xoá hàng loạt» (createGuardedBulkConfirm).
+      **Why exist:** nêu số dòng còn tham chiếu trước khi xoá.
+      **Performance:** một truy vấn dòng + một GROUP BY mỗi bảng.
+      **Security:** có Id khách sạn khác ⇒ 403 cả lô; rỗng / > 100 ⇒ từ chối.
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Edit
+    body: CreatePartnerCommand
+    response: "PartnerDTO"
+    note: "HotelId khác ⇒ 403. Lỗi dưới ô: PartnerGroupId («Nhóm nguồn khách không hợp lệ»), Code («Mã đã tồn tại»), Email («Email không hợp lệ»), Status (đối tác mặc định). Có trùng mềm mà ConfirmWarnings ≠ true ⇒ không ghi, Field = ConfirmWarnings. IsDefault do hệ thống đặt. Đường ghi mỗi dòng Nhập Excel và của module Customer."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditPartnerCommand
+    response: "PartnerDTO"
+    note: "Thứ tự: HotelId (403) → NOT_FOUND / khách sạn khác (403) → Status bắt buộc → đối tác mặc định không tắt → bắt buộc / độ dài → Email (chỉ khi đổi) → nhóm (đổi ⇒ phải Sử dụng) → trùng Mã loại trừ chính nó → trùng mềm khi Tên / MST / Điện thoại đổi (Field = ConfirmWarnings). Không đổi HotelId, IsDefault."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "PartnerDTO"
+    note: "Mặc định ⇒ «Đối tác mặc định không xoá được»; còn tham chiếu ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; ngược lại xoá thật."
+
+  - action: BatchDelete
+    method: POST
+    route: BatchDelete
+    permission: Delete
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Từng dòng; mặc định ⇒ DEFAULT_PROTECTED; còn tham chiếu ⇒ IN_USE; không còn / khách sạn khác ⇒ NOT_FOUND; ConfirmIrreversible bắt buộc."
+
+  - action: BatchActivate
+    method: POST
+    route: BatchActivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+
+  - action: BatchDeactivate
+    method: POST
+    route: BatchDeactivate
+    permission: Edit
+    body: BatchActionRequest
+    response: BatchActionResult
+    note: "Đối tác mặc định ⇒ DEFAULT_PROTECTED (R-03-02-24)."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: ExportRequest<PartnerSearchPagedCommand>
+    response: file/xlsx
+    note: "Chỉ khách sạn của vai trò: search.hotelId khác ⇒ 403 (R-03-02-33). Cột ở {app_api}/Export/Partner/export.json; «Xuất đã chọn» điền Nhóm nguồn khách qua IExportRowsEnricher."
+
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit
+    response: file/xlsx
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: "Chỉ THÊM vào khách sạn của vai trò; trùng Mã = lỗi dòng; cảnh báo mềm nối vào message của dòng hợp lệ (R-03-02-34)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — LỆCH suy diễn (R56)
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreatePartnerCommand:
+    fields: [HotelId, PartnerGroupId, Code, Name, TaxCode, Phone, Email, Address, Status, ConfirmWarnings]
+    reason: "HotelId (int?) chỉ đối chiếu (A-88); ConfirmWarnings (bool?) xác nhận cảnh báo trùng mềm (R-03-02-9); IsDefault do hệ thống đặt (R-03-02-22)"
+  EditPartnerCommand:
+    fields: [Id, HotelId, PartnerGroupId, Code, Name, TaxCode, Phone, Email, Address, Status, ConfirmWarnings]
+    reason: "như Create; Status bool? + [Required] (lessons #13); không đổi HotelId / IsDefault"
+
+dtoVariants:
+  PartnerHotelOptionDTO:
+    purpose: "Một khách sạn của ô lọc Khách sạn"
+    fields: [Id, Code, Name, DisplayName, IsCurrent]
+  PartnerSourceGroupOptionDTO:
+    purpose: "Một nhóm nguồn khách đang Sử dụng cho ô chọn của hộp Thêm / Sửa"
+    fields: [Id, Code, Name, DisplayName]
+  PartnerDefaultStatusDTO:
+    purpose: "Khách sạn đã có đối tác mặc định chưa"
+    fields: [HotelId, HasDefault]
+  PartnerDuplicateDTO:
+    purpose: "Một đối tác trùng mềm cho hộp M4"
+    fields: [Id, Code, Name, TaxCode, Phone, CreatedDate, MatchName, MatchTaxCode, MatchPhone]
+  PartnerReferenceCountDTO:
+    purpose: "Số tham chiếu theo bảng của một đối tác"
+    fields: [TableName, Count]
+  PartnerBatchReferenceCountDTO:
+    purpose: "Số tham chiếu theo từng dòng đã chọn (chỉ dòng > 0)"
+    fields: [Id, Code, Name, Count]

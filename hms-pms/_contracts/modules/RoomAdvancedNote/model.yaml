@@ -1,5 +1,5 @@
 # MODEL — RoomAdvancedNote (Ghi chú nâng cao gắn phòng) — MOD-02 · F-02-08; DDL: _architecture/sql-table/RoomAdvancedNote.sql
-# Bảng nối THUẦN: KHÔNG Id, KHÔNG HotelId, KHÔNG cột kiểm toán (R-02-08-9, BR-M02-013); khoá chính GHÉP (RoomId, AdvancedNoteId). Phạm vi khách sạn THỪA HƯỞNG từ Room (R-02-08-7); nhãn là danh mục DÙNG CHUNG (AdvancedNote, chỉ đọc).
+# Bảng nối THUẦN: KHÔNG Id, KHÔNG HotelId, KHÔNG cột kiểm toán (R-02-08-9, BR-M02-013); khoá chính GHÉP (RoomId, AdvancedNoteId). Phạm vi khách sạn THỪA HƯỞNG từ Room (R-02-08-7); nhãn là danh mục THEO KHÁCH SẠN (AdvancedNote, chỉ đọc; A-97) và PHẢI cùng khách sạn với phòng, kiểm ở dịch vụ (không khoá ngoại vật lý — R-02-08-7).
 # Model + EF + IRoomAdvancedNoteRepository ĐÃ CÓ (module AdvancedNote #4 tạo để đếm) — DÙNG NGUYÊN, chỉ THÊM GetByRoomAsync · GetRoomIdsWithNoteAsync.
 
 root:

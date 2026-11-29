@@ -49,6 +49,6 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add and edit the existing advanced notes (for example “Sea view room”, “Needs deep cleaning”). This catalog is shared; each note may be given a Type: Visible to guests, Staff only, or left empty as Unclassified.\nSearch by code, name, type or status right in the column headers; double-click a row to edit it. Select rows on the page to set In use, set Not in use or delete them in bulk.\nSetting a note that rooms use to Not in use must be confirmed before saving.\nA note can only be deleted when no room uses it; if some still do, switch it to Not in use instead."
+    "helpBody": "View, search, add and edit the advanced notes of the current hotel (for example “Sea view room”, “Needs deep cleaning”). Each hotel has its own list and a room can only use notes of its own hotel; each note may be given a Type: Visible to guests, Staff only, or left empty as Unclassified.\nSearch by code, name, type or status right in the column headers; double-click a row to edit it. Select rows on the page to set In use, set Not in use or delete them in bulk.\nSetting a note that rooms use to Not in use must be confirmed before saving.\nA note can only be deleted when no room uses it; if some still do, switch it to Not in use instead."
   }
 }

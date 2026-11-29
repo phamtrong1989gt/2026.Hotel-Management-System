@@ -217,3 +217,4 @@ Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tabl
 - OQ-M06-079 (SRS, ngoài `open:`): `StatusChangedAt` sau hoàn tác Check-out ghi giờ hoàn tác hay giữ giá trị cũ; Check-out ghi `StatusChangedAt` ở đây, câu hỏi thuộc F-06-10 và F-06-14.
 - Các kiểm GATE-05, GATE-10 và Rà soát dữ liệu trong chức năng này chạy khi MOD-11, MOD-09 làm chủ cổng đã có; tới khi đó NA-32 của MOD-11 chặn Đóng ngày theo thiết kế (F-11-02).
 - Đã sửa theo soát chéo: thông điệp vướng `THIEU_TIEN_PHONG` theo bên trả vướng (F-08-09), bỏ câu riêng "Thiếu tiền phòng đêm [ngày]"; nhật ký đổi giá trị thêm `PrevStatusDateSystem`, `StatusChangedAt` (A-67); mã lỗi chưa có ngày hệ thống là `NO_SYSTEM_DATE` (C1).
+- **ĐỢT 3 (A-104): sau #31 Folio; không hiện thực ở đợt 1 của #28.**

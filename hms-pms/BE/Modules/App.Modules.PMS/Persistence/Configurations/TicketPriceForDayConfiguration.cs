@@ -22,5 +22,8 @@ public sealed class TicketPriceForDayConfiguration : IEntityTypeConfiguration<Ti
         builder.HasIndex(x => new { x.HotelId, x.PartnerGroupId, x.RoomTypeId, x.Date }).IsUnique().HasDatabaseName("UX_TicketPriceForDay_HotelId_PartnerGroupId_RoomTypeId_Date");
         builder.HasIndex(x => x.RoomTypeId).HasDatabaseName("IX_TicketPriceForDay_RoomTypeId");   // đếm tham chiếu loại phòng (module #10, DC-12)
         builder.HasIndex(x => x.PartnerGroupId).HasDatabaseName("IX_TicketPriceForDay_PartnerGroupId");
+
+        // Cập nhật / xoá CÓ ĐIỀU KIỆN theo giá đã nạp (R-04-01-25, module Giá theo ngày #21): câu UPDATE / DELETE kèm WHERE Price = giá lúc nạp, chạm 0 dòng ⇒ DbUpdateConcurrencyException. Không đổi lược đồ CSDL.
+        builder.Property(x => x.Price).IsConcurrencyToken();
     }
 }

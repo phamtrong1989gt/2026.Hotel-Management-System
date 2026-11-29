@@ -1,0 +1,85 @@
+{
+  "partner": {
+    "title": "Partner management",
+    "title-l": "Partner list",
+    "modal-create": "Add partner",
+    "modal-edit": "Edit partner",
+    "id": "ID",
+    "hotelName": "Hotel",
+    "partnerGroupName": "Source group",
+    "partnerGroupId": "Source group",
+    "code": "Code",
+    "codeTaxColumn": "Code / Tax code",
+    "name": "Name",
+    "taxCode": "Tax code",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "status": "Status",
+    "status-label": "In use",
+    "createdDate": "Created date",
+    "updatedDate": "Updated date",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} partners",
+    "empty": "No partners yet",
+    "emptyFiltered": "No partner matches the filter.",
+    "emptyAdd": "Add partner",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the partner list",
+      "hint": "If the message says the current role has no hotel, switch to a role that belongs to a hotel and try again."
+    },
+    "readOnlyBanner": "Viewing hotel {{name}} (read only)",
+    "readOnlyHint": {
+      "checkingRole": "Checking the hotel of your role — please wait.",
+      "notLoaded": "The list is not loaded yet — wait for it or press Reload (↻).",
+      "pendingSearch": "The Hotel filter changed but has not been searched — press Reload (↻ in the Action column header) before acting.",
+      "otherHotel": "Viewing another hotel — read only. Select your working hotel, then press Reload (↻) to add, edit, export or import.",
+      "unknownRoleHotel": "The hotel of your role is not known yet — read only. Clear the Hotel filter, then press Reload (↻)."
+    },
+    "defaultMissing": "This hotel has no default walk-in partner yet: reservations cannot be created. Create a new partner with the code KHACH_LE; if a regular partner already uses KHACH_LE, change that partner's code first, then create the default partner.",
+    "defaultTag": "Default",
+    "sectionMain": "Main information",
+    "sectionContact": "Contact and status",
+    "groupPlaceholder": "Select a source group",
+    "groupSearch": "Type at least 2 characters to search groups",
+    "noGroup": "This hotel has no source group yet; create one first",
+    "emailInvalid": "Invalid email",
+    "warn": {
+      "manualInvoice": "Will have to be typed by hand when issuing an invoice",
+      "taxCodeShape": "The tax code does not have 10 or 13 digits, please check",
+      "oldEmail": "The stored email is malformed, fix or clear it"
+    },
+    "defaultStatusLocked": "The default partner cannot be deactivated",
+    "save": "Save",
+    "deleteBlocked": "Cannot delete because {{n}} other records use it. Turn the Status switch off to stop using it instead.",
+    "bulkActivate": "Set in use",
+    "bulkDeactivate": "Set not in use",
+    "bulkDeactivateConfirm": "Set {{n}} selected partners to not in use? The default partner cannot be deactivated and will be reported in the result table.",
+    "bulkDelete": "Delete selected",
+    "bulkDeleteTitle": "Delete the selected partners",
+    "bulkDeleteMessage": "Delete the selected partners? The default partner and partners still referenced by other records are kept and reported per row. This cannot be undone.",
+    "duplicate": {
+      "title": "Duplicate partner warning",
+      "summary": "{{n}} partners already share the name, tax code or phone number of this partner",
+      "useExisting": "Use the existing partner",
+      "createAnyway": "Create anyway",
+      "back": "Go back",
+      "saveAnyway": "Save anyway"
+    },
+    "confirm": {
+      "delete": {
+        "message": "Delete partner {{name}}? No reservation references it; its code can be reused after deletion."
+      },
+      "deleteBulk": {
+        "title": "Delete the selected partners?",
+        "summary": "The selected partners are referenced by {{n}} other records in total; these partners will be blocked:",
+        "line": "• {{code}} – {{name}}: {{n}}",
+        "ok": "Continue",
+        "cancel": "Cancel"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "View, search, add, edit and import from Excel the partners (booking or rate-responsible parties: companies, agents, OTAs, regular guests) of your working hotel. Each hotel has one default walk-in partner (code KHACH_LE).\nSearch by hotel, code or tax code, name, phone, email, address (enable the column in Column settings) or status in the column headers; double click a row to edit. When saving, a warning lists partners sharing the name, tax code or phone and lets you decide whether to continue.\nSelect rows on the page to export, set in use, set not in use or delete them.\nPick another hotel in the Hotel column to view its partners read only.\nOnly partners without references can be deleted; otherwise set them to not in use. The default partner cannot be deleted or deactivated."
+  }
+}

@@ -1,0 +1,90 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationRule module                       (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## NotificationRule (root, IAggregateRoot, IHotelScoped) — single-entity, THEO KHÁCH SẠN (model + EF + repository do #42 tạo; #43 dùng lại, thêm hàm)
+## (đọc) NotificationTemplate@Main     — lookup, external, IHotelScoped; danh sách chọn, kiểm khớp / còn hoạt động
+## (đọc) NotificationHotelSetting@Main — lookup, external, IHotelScoped; chỉ ScanIntervalMinutes
+## (đọc) Hotel@Main                    — lookup, external; chỉ Phone, Email
+##
+## Atomic API scopes (giao dịch SERIALIZABLE; BatchActivate có cờ = từng dòng RepeatableRead):
+##   Create → INSERT + 1 dòng adm.Log;  Edit → UPDATE + 1 dòng mỗi trường đổi
+##   Delete / BatchDelete → chặn hoạt động / dòng đăng ký, ngược lại DELETE thật + 1 dòng mỗi quy tắc
+##   BatchActivate / BatchDeactivate → UPDATE IsActive + 1 dòng mỗi quy tắc đổi
+## (KHÔNG Export / Import — A-102)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — NotificationRule (Quy tắc thông báo) — MOD-14, #43, ĐỢT 1
+## Nguồn: PRD.md · F-14-02-quy-tac-thong-bao · prep-prompt.md (dev chốt 2026-11-29, A-101, A-102) · _plan/prompts/43-NotificationRule.md
+
+module:
+  name: NotificationRule                  # = thư mục spec = controller = entity gốc ⇒ KHÔNG khai rootEntity
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main
+  dataContext: B                          # Operational — theo khách sạn
+  dbSchema: dbo
+  dbTable: NotificationRule
+  description: "Quy tắc thông báo của khách sạn đang mở: mỗi cặp loại thông báo + kênh chọn một mẫu, bốn loại mốc có số nhắc và giờ gửi. Xem, thêm, sửa, xoá, Bật / Tắt / Xoá hàng loạt; cảnh báo đòi xác nhận. ĐỢT 1 (A-102): KHÔNG xử lý sự kiện (R-14-02-31…71), KHÔNG Xuất / Nhập Excel."
+
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - batchDelete
+  - batchActivate
+  - batchDeactivate
+
+# NotificationRule: model / cấu hình EF / repository ĐÃ CÓ (Domain/NotificationRule.cs — #42 tạo; #44 đọc). #43 DÙNG LẠI, chỉ THÊM: CountByIsActiveAsync, [SearchDefaultSort]. Không đổi chữ ký đang có.
+# Ba bảng dưới CHỈ ĐỌC, dùng nguyên model + repository đã có; không sửa DDL, không đăng ký DI lại (luật B2).
+relatedTables:
+  - entity: NotificationTemplate
+    modulePrefix: App
+    moduleName: Main
+    repo: INotificationTemplateRepository
+  - entity: NotificationHotelSetting
+    modulePrefix: App
+    moduleName: Main
+    repo: INotificationHotelSettingRepository
+  - entity: Hotel
+    modulePrefix: App
+    moduleName: Main
+    repo: IHotelRepository
+
+# Duy nhất (HotelId, TriggerCode, Channel), kể cả quy tắc không hoạt động (R-14-02-2). Kiểm ghép cột trong giao dịch (AnyAsync trên repository có phạm vi) + chỉ mục UX; câu "Đã có quy tắc cho loại thông báo và kênh này" dưới ô Channel.
+validation:
+  uniqueFields:
+    - field: [TriggerCode, Channel]
+      label: "loại thông báo và kênh"
+
+# Entity THEO KHÁCH SẠN ⇒ KHÔNG [CategorySql] / ICategoryCacheService (A-84 mục 4, A-97). Hai enum đã [CategoryEnum].
+categoryData:
+  enums: [ENotificationChannel, ENotificationTriggerCode]
+  sqlCache: []
+
+notes:
+  catalog: |
+    Danh mục 14 loại + kênh cho phép DÙNG LẠI NotificationTriggerCatalog / NotificationTriggerCodes (#42) — không viết lại. Luật riêng của quy tắc (khoảng LeadOffset, giờ gửi, giá trị điền sẵn, câu lỗi, câu cảnh báo) ở Application/NotificationRuleRules (HÀM THUẦN).
+    Giờ gửi: đọc / viết dùng ShiftDefinitionRules.TryParseTime / FormatTime (HH:mm, không giây).
+  registered: |
+    Dòng ĐĂNG KÝ loại mốc của module khác (R-14-02-16) = TriggerCode ngoài 14 mã HOẶC Channel trống: hiện chỉ đọc (DTO IsRegistered = true, TriggerCode null, TriggerCodeText = chuỗi lưu); Create không tạo được; Edit / Delete / lô ⇒ REGISTERED_READONLY.
+  template: |
+    Mẫu mới chọn (Thêm, hoặc Sửa đổi TemplateId): đúng khách sạn + loại + kênh + đang hoạt động ⇒ sai thì TEMPLATE_MISMATCH. Mẫu giữ nguyên: chỉ kiểm khi quy tắc để HOẠT ĐỘNG ⇒ đã ngừng thì TEMPLATE_INACTIVE (R-14-02-72); quy tắc tắt giữ mẫu đã tắt vẫn lưu được.
+    Mọi phép kiểm nằm TRONG giao dịch ghi SERIALIZABLE (đối ứng #42 đếm quy tắc hoạt động khi tắt / xoá mẫu — hai chiều chặn nhau). Mẫu của khách sạn khác (gọi thẳng API) ⇒ 403 theo H1 (conventions.md §3) — lệch chữ bảng lỗi F-14-02 (ghi TEMPLATE_MISMATCH).
+  confirm: |
+    Một cờ ConfirmWarnings (Create / Edit / BatchActivate) cho CẢ HAI cảnh báo R-14-02-9, -18; thiếu cờ ⇒ Status = false, Field = ConfirmWarnings, Message = các câu nối bằng xuống dòng, KHÔNG ghi. Cảnh báo tính TRONG giao dịch ghi.
+    R-14-02-9 chỉ hỏi khi lượt ghi để quy tắc HOẠT ĐỘNG hoặc đặt LeadOffset mới (Thêm, hoặc Sửa đổi LeadOffset); tắt quy tắc mà không đổi số nhắc thì KHÔNG hỏi (thống nhất với Tắt hàng loạt; điều phối chốt, review #43); R-14-02-18 chỉ khi quy tắc hoạt động. Lô Bật: chỉ dòng SẼ đổi sang hoạt động.
+    Bật lô theo đúng khuôn tắt lô của #42: không cờ = Atomic + ValidateInTransaction (SERIALIZABLE), bỏ IdempotencyKey; có cảnh báo ⇒ loại mọi dòng, trả Field = ConfirmWarnings. Có cờ = từng dòng (RowAuditAction ⇒ giao dịch mỗi dòng), kiểm mẫu trong giao dịch đó.
+  concurrency: |
+    Bảng không có RowVersion; Edit / Delete đọc lại bản ghi TRONG giao dịch SERIALIZABLE. Deadlock (SqlConcurrencyErrors) ⇒ "Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại" [AI-PROPOSED câu]. Giao diện đọc lại GetById trước Lưu, ô người dùng chưa chạm lấy giá trị mới (bài học #20).
+  audit: |
+    adm.Log cùng giao dịch: thêm / xoá MỘT dòng; sửa MỘT dòng mỗi trường đổi (TemplateId, LeadOffset, SendAtTime, IsActive) "trường: cũ → mới" (R-14-02-28; TemplateId ghi Mã mẫu [AI-PROPOSED]); lô: mỗi quy tắc đổi / xoá một dòng + dòng tổng kết của executor.
+  hotelScope: |
+    H1: repository có phạm vi; lệnh KHÔNG có HotelId (client gửi thừa bị bỏ qua, HotelId của hàng không bao giờ đổi); hàm theo Id gặp bản ghi khách sạn khác ⇒ 403; lô: dòng khách sạn khác ⇒ NOT_FOUND. Hotel (không phạm vi) chỉ đọc theo HotelId của ngữ cảnh.
+  deferred: |
+    ĐỢT 2 (R-14-02-31…71): xử lý sự kiện, người nhận, đồng ý, NotificationBatchItem, gộp lô — KHÔNG dựng. Khách sạn mới tự nạp (R-14-02-22, -23) — HOÃN.
+  seed: |
+    17 quy tắc mặc định nạp bằng scripts/sql/2026-11-29_seed-quy-tac-thong-bao-theo-khach-san.sql (R-14-02-19, -20, -21, -25): mọi khách sạn, chỉ thêm dòng thiếu theo (HotelId, TriggerCode, Channel), TemplateId tìm theo (HotelId, Code); thiếu mẫu ⇒ dừng, không đổi gì; CreatedUser 0, giờ UTC+7, không adm.Log.
+  permission: |
+    NotificationRule/Index (SearchPaged · Count · GetById · Catalog · TemplateOptions) · /Edit (Create · Edit · BatchActivate · BatchDeactivate) · /Delete (Delete · BatchDelete) — R67, dev chốt A-102.
+    Script SSO scripts/sql/2026-11-29_sso-093_notification-rule.sql (@AppCode = hms; nhóm menu TBAO «Thông báo» thứ tự 8, tạo nếu thiếu); không cấp cho vai trò.

@@ -99,6 +99,14 @@ public partial class ServiceController : BaseController<Service, IServiceService
     public async Task<APIResponse<List<ServiceWarehouseOptionDTO>>> SearchWarehouses([FromQuery] ServiceWarehouseLookupCommand model, CancellationToken ct)
         => await Service.SearchWarehouses(model, ct);
 
+    /// <summary>Đơn vị tính của khách sạn của vai trò cho ô chọn «Đơn vị tính» và ô lọc cột Đơn vị (R-02-10-8; A-97).</summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Mọi đơn vị của khách sạn (kèm Status), Tên tăng dần.</returns>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchUnits")]
+    public async Task<APIResponse<List<MinUnitDTO>>> SearchUnits(CancellationToken ct)
+        => await Service.SearchUnits(ct);
+
     /// <summary>Mức thuế đang Sử dụng của khách sạn (chỉ giá trị) cho ô «Chọn từ danh mục».</summary>
     /// <param name="model">Từ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

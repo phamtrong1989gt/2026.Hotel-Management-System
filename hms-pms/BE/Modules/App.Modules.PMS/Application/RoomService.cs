@@ -84,7 +84,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
     /// <param name="zoneRepository">Repository khu vực — chỉ đọc (kiểm khoá ngoại, ô chọn, tên).</param>
     /// <param name="floorRepository">Repository tầng — chỉ đọc (kiểm khoá ngoại, ô chọn, tên).</param>
     /// <param name="roomTypeRepository">Repository loại phòng — chỉ đọc (kiểm khoá ngoại, ô chọn, tên).</param>
-    /// <param name="advancedNoteRepository">Repository ghi chú nâng cao (danh mục dùng chung) — chỉ đọc (gán hàng loạt).</param>
+    /// <param name="advancedNoteRepository">Repository ghi chú nâng cao (danh mục theo khách sạn, có phạm vi — A-97) — chỉ đọc (gán hàng loạt).</param>
     /// <param name="roomNoteRepository">Repository bảng nối phòng — ghi chú (gán hàng loạt; xoá cùng phòng).</param>
     /// <param name="connectionRepository">Repository bảng nối phòng thông nhau (xoá cùng phòng).</param>
     /// <param name="referenceCounter">Bộ đếm tham chiếu DC-12.</param>

@@ -10,6 +10,7 @@
 ## API Spec — GuestClass
 ## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list + form-dialog dual + hàng chip + 2 hộp xác nhận.
 ## KHÔNG Export / ImportTemplate / Import / BatchDelete (listStandard.exclude — UI-01-02-2, dev duyệt 2026-11-21).
+## PHẠM VI KHÁCH SẠN (A-97, R-01-02-17): mọi action chỉ làm việc trên bản ghi của khách sạn của vai trò (HotelId do máy chủ suy — A-83; lệnh KHÔNG mang HotelId). Action theo Id (GetById / Edit / Delete / CountReferences) gặp bản ghi khách sạn khác ⇒ 403; đơn vị chưa gán khách sạn ⇒ bị chặn.
 
 baseRoute: api/main/GuestClass
 
@@ -24,7 +25,7 @@ root:
     permission: Index
     query: "GuestClassSearchPagedCommand"
     response: List<GuestClassDTO>
-    note: "Mặc định PageSize 50, tối đa 100, sort Id giảm dần (R-01-02-18, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Trạng thái."
+    note: "Chỉ bản ghi của khách sạn đang mở. Mặc định PageSize 50, tối đa 100, sort Id giảm dần (R-01-02-18, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Trạng thái."
 
   # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Không sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
   - action: Count
@@ -40,7 +41,7 @@ root:
     permission: Index
     params: [id: int]
     response: "GuestClassDTO"
-    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-02 luồng Sửa bước 1)."
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-02 luồng Sửa bước 1); khách sạn khác ⇒ 403."
 
   - action: Create
     method: POST
@@ -48,7 +49,7 @@ root:
     permission: Edit
     body: CreateGuestClassCommand
     response: "GuestClassDTO"
-    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name ⇒ lỗi dưới đúng ô (R-01-02-5). Ghi nhật ký cùng giao dịch (R-01-02-16)."
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-02-5). HotelId do máy chủ gán (R-01-02-17). Ghi nhật ký cùng giao dịch (R-01-02-16)."
 
   - action: Edit
     method: PUT
@@ -56,7 +57,7 @@ root:
     permission: Edit
     body: EditGuestClassCommand
     response: "GuestClassDTO"
-    note: "Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-02-6). Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-02-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
+    note: "Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-02-6), HotelId không đổi. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-02-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
 
   - action: Delete
     method: DELETE
@@ -64,7 +65,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "GuestClassDTO"
-    note: "Đếm Customer.GuestClassId (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-02-9, R-01-02-13). Không cascade."
+    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Customer.GuestClassId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-02-9, R-01-02-13). Không cascade."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 (đổi Status bật→tắt,
@@ -78,14 +79,14 @@ root:
     note: |
       **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với Status bật→tắt (M2→M4).
       **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-01-02-8, R-01-02-9; máy chủ Delete vẫn tự đếm lại.
-      **Performance:** một COUNT trên Customer.GuestClassId (có IX_Customer_GuestClassId).
-      **Edge cases:** đếm toàn hệ thống, không lọc HotelId (danh mục dùng chung, BR-M01-015); chưa có bảng Customer ở CSDL ⇒ model/repository do module tạo (B2), bảng do MOD-03.
+      **Performance:** một EXISTS hạng khách + một COUNT trên Customer.GuestClassId (có IX_Customer_GuestClassId).
+      **Edge cases:** đếm trong khách sạn đang mở (A-97, R-01-02-8/9); hạng khách sạn khác ⇒ 403; Id không còn ⇒ danh sách rỗng; bảng Customer do MOD-03.
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu khách.
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS
 # ═════════════════════════════════════════════════════════════════════════════
-# GuestClassDTO / MinGuestClassDTO mặc định luôn có. MinGuestClassDTO mang Id, Code, Name, IsHighlighted, Status cho categoryData (xem module.yaml notes.categoryData).
+# GuestClassDTO / MinGuestClassDTO mặc định luôn có. MinGuestClassDTO mang Id, Code, Name, IsHighlighted, Status cho ô chọn / ô lọc ở module khác qua API có phạm vi (module.yaml notes.vw10) — không categoryData.
 dtoVariants:
   GuestClassReferenceCountDTO:
     purpose: "Số tham chiếu theo từng bảng của một hạng khách (hiện chỉ Customer) — cho M3 / M4"

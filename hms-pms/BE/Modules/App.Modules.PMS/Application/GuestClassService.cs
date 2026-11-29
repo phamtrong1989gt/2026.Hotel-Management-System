@@ -16,10 +16,10 @@ using PTCore.Persistence.Base.Validators;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Dịch vụ nghiệp vụ của hạng khách (MOD-01 · F-01-02) — danh mục DÙNG CHUNG, KHÔNG có <c>HotelId</c> (BR-M01-015, A-10).
-/// <para>Luồng: SearchPaged / Count (lọc Mã · Tên · Trạng thái) → GetById → Create / Edit (cắt khoảng trắng, kiểm trùng Mã / Tên không phân biệt hoa thường, kiểm toán, nhật ký một dòng mỗi trường — A-67, vá cache danh mục)
-/// → Delete (đếm lại tham chiếu <c>Customer.GuestClassId</c> trong cùng giao dịch xoá, &gt; 0 thì chặn — R-01-02-9) · CountReferences (đếm trước cho giao diện — R-01-02-8/9).</para>
-/// Phụ thuộc: <see cref="IGuestClassRepository"/>, <see cref="ICustomerRepository"/> (CHỈ ĐỌC để đếm), <see cref="ICategoryCacheService{T}"/> (gói categoryData <c>GuestClasses</c>), <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IUserMappingService"/>.
+/// Dịch vụ nghiệp vụ của hạng khách (MOD-01 · F-01-02) — danh mục THEO KHÁCH SẠN (A-97): <c>HotelId</c> do repository gán / lọc theo vai trò (A-83, A-84); bản ghi khách sạn khác gọi theo Id ⇒ 403 (R-01-02-17).
+/// <para>Luồng: SearchPaged / Count (lọc Mã · Tên · Trạng thái) → GetById → Create / Edit (cắt khoảng trắng, kiểm trùng Mã / Tên TRONG khách sạn không phân biệt hoa thường, kiểm toán, nhật ký một dòng mỗi trường — A-67)
+/// → Delete (đếm lại tham chiếu <c>Customer.GuestClassId</c> của khách sạn trong cùng giao dịch xoá, &gt; 0 thì chặn — R-01-02-9) · CountReferences (đếm trước cho giao diện — R-01-02-8/9). KHÔNG cache danh mục (A-84 mục 4).</para>
+/// Phụ thuộc: <see cref="IGuestClassRepository"/>, <see cref="ICustomerRepository"/> (CHỈ ĐỌC để đếm — có phạm vi khách sạn), <see cref="ILogService"/>, <see cref="ITransactionExecutor"/>, <see cref="IUserMappingService"/>.
 /// </summary>
 public partial class GuestClassService : IGuestClassService
 {
@@ -49,11 +49,10 @@ public partial class GuestClassService : IGuestClassService
     private readonly ICurrentUserService _currentUser;
     private readonly IMapper _mapper;
     private readonly ITransactionExecutor _transaction;
-    private readonly ICategoryCacheService<GuestClass> _cache;
     private readonly IUserMappingService _userMapping;
 
     /// <summary>
-    /// Hàm làm gì: khởi tạo dịch vụ với các phụ thuộc chung (log kỹ thuật, repository, nhật ký thao tác, ánh xạ, người dùng hiện tại, giao dịch, cache danh mục, gắn người tạo / sửa).
+    /// Hàm làm gì: khởi tạo dịch vụ với các phụ thuộc chung (log kỹ thuật, repository, nhật ký thao tác, ánh xạ, người dùng hiện tại, giao dịch, gắn người tạo / sửa).
     /// Trả về: không. Tác dụng phụ: không.
     /// </summary>
     /// <param name="logger">Log kỹ thuật của dịch vụ.</param>
@@ -64,7 +63,6 @@ public partial class GuestClassService : IGuestClassService
     /// <param name="currentUser">Người dùng đang đăng nhập.</param>
     /// <param name="mapper">Bộ ánh xạ Mapster.</param>
     /// <param name="transaction">Bộ chạy giao dịch của database Operational.</param>
-    /// <param name="cache">Cache danh mục <c>GuestClass</c> (categoryData).</param>
     /// <param name="userMapping">Dịch vụ gắn thông tin người tạo / sửa.</param>
     public GuestClassService(
         ILogger<GuestClassService> logger,
@@ -75,7 +73,6 @@ public partial class GuestClassService : IGuestClassService
         ICurrentUserService currentUser,
         IMapper mapper,
         ITransactionExecutor transaction,
-        ICategoryCacheService<GuestClass> cache,
         IUserMappingService userMapping)
     {
         _logger = logger;
@@ -86,7 +83,6 @@ public partial class GuestClassService : IGuestClassService
         _currentUser = currentUser;
         _mapper = mapper;
         _transaction = transaction;
-        _cache = cache;
         _userMapping = userMapping;
     }
 
@@ -94,7 +90,7 @@ public partial class GuestClassService : IGuestClassService
     // ── READ
     // ──────────────────────────────────────────
 
-    /// <summary>Tìm kiếm phân trang hạng khách theo Mã / Tên / Trạng thái.</summary>
+    /// <summary>Tìm kiếm phân trang hạng khách CỦA KHÁCH SẠN của vai trò theo Mã / Tên / Trạng thái.</summary>
     /// <param name="command">Bộ lọc + phân trang + sắp xếp.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Một trang <see cref="GuestClassDTO"/> kèm tổng số dòng.</returns>
@@ -138,7 +134,7 @@ public partial class GuestClassService : IGuestClassService
     /// <summary>Lấy hạng khách mới nhất theo Id — dùng nạp lại trước khi mở hộp sửa (F-01-02 luồng Sửa bước 1).</summary>
     /// <param name="id">Id hạng khách.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi, hoặc "Dữ liệu không tồn tại" khi không còn (PRD 9.7).</returns>
+    /// <returns>Bản ghi, hoặc "Dữ liệu không tồn tại" khi không còn (PRD 9.7); bản ghi khách sạn khác ⇒ 403 (R-01-02-17).</returns>
     public async Task<APIResponse<GuestClassDTO>> GetById(int id, CancellationToken ct = default)
     {
         try
@@ -157,11 +153,15 @@ public partial class GuestClassService : IGuestClassService
     /// <param name="id">Id hạng khách.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Danh sách (tên bảng, số lượng) chỉ gồm bảng có Count &gt; 0; rỗng = không còn tham chiếu.</returns>
-    /// <remarks>[Rule] Đếm trên TOÀN hệ thống, KHÔNG lọc HotelId (danh mục dùng chung — BR-M01-015) [AI-PROPOSED]. [Side-effect] Chỉ đọc, không nhật ký; không kiểm hạng có tồn tại (một phép đếm duy nhất — PRD 5.7 Performance).</remarks>
+    /// <remarks>[Rule] Đếm trong khách sạn của vai trò (R-01-02-8/9, A-97): hạng khách sạn khác ⇒ 403 TRƯỚC khi đếm, không còn ⇒ rỗng; repository khách có phạm vi nên chỉ thấy khách của khách sạn đó. [Side-effect] Chỉ đọc, không nhật ký.</remarks>
     public async Task<APIResponse<List<GuestClassReferenceCountDTO>>> CountReferences(int id, CancellationToken ct = default)
     {
         try
         {
+            // [Guard] Hạng của khách sạn khác ⇒ ExistsAsync ném HotelAccessDeniedException (403); không còn ⇒ không có gì để đếm.
+            if (!await _repository.ExistsAsync(id, ct))
+                return APIResponseWith<List<GuestClassReferenceCountDTO>>.StatusOk([]);
+
             return APIResponseWith<List<GuestClassReferenceCountDTO>>.StatusOk(await CountReferenceItemsAsync(id, ct));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<GuestClassReferenceCountDTO>>(ex); }
@@ -176,8 +176,8 @@ public partial class GuestClassService : IGuestClassService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; hoặc lỗi trùng Mã / Tên.</returns>
     /// <remarks>
-    /// [Rule] Trùng Mã hoặc Tên với MỌI bản ghi (kể cả Ngừng sử dụng), không phân biệt hoa thường → từ chối, không ghi (R-01-02-3/4/5). Điền CreatedDate / CreatedUser = người đang đăng nhập (R-01-02-15, A-59).
-    /// [Side-effect] Ghi <c>dbo.GuestClass</c> + MỘT dòng <c>adm.Log</c> mỗi trường (A-67) trong CÙNG giao dịch (khoá chỉ có sau lần lưu đầu); vá cache danh mục <c>GuestClasses</c>.
+    /// [Rule] Trùng Mã hoặc Tên với MỌI bản ghi CỦA KHÁCH SẠN (kể cả Ngừng sử dụng), không phân biệt hoa thường → từ chối, không ghi (R-01-02-3/4/5); khách sạn khác được dùng cùng Mã / Tên. Điền CreatedDate / CreatedUser = người đang đăng nhập (R-01-02-15, A-59); <c>HotelId</c> do repository gán (R-01-02-17).
+    /// [Side-effect] Ghi <c>dbo.GuestClass</c> + MỘT dòng <c>adm.Log</c> mỗi trường (A-67) trong CÙNG giao dịch (khoá chỉ có sau lần lưu đầu).
     /// </remarks>
     public async Task<APIResponse<GuestClassDTO>> Create(CreateGuestClassCommand model, CancellationToken ct = default)
     {
@@ -211,8 +211,6 @@ public partial class GuestClassService : IGuestClassService
                     await _logService.AddLogAsync(data.Id, line);
             }, cancellationToken: ct);
 
-            await _cache.ExecuteAsync(ECacheAction.Create, data, ct);   // vá gói categoryData.GuestClasses (R51)
-
             await AfterCreateAsync(data);
 
             return APIResponseWith<GuestClassDTO>.StatusOk(await ToDtoAsync(data));
@@ -229,15 +227,15 @@ public partial class GuestClassService : IGuestClassService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi trùng Mã / Tên.</returns>
     /// <remarks>
-    /// [Rule] Kiểm trùng LOẠI TRỪ chính bản ghi (R-01-02-5); không trường nào bị khoá, kể cả Mã (R-01-02-6). KHÔNG đòi cờ xác nhận khi Status đổi true → false — cảnh báo M4 là của giao diện (decisions #6, PRD 5.5).
+    /// [Rule] NOT_FOUND / khách sạn khác (403) TRƯỚC mọi kiểm khác; kiểm trùng TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-02-5); không trường nào bị khoá, kể cả Mã (R-01-02-6), <c>HotelId</c> không đổi (R-01-02-17). KHÔNG đòi cờ xác nhận khi Status đổi true → false — cảnh báo M4 là của giao diện (decisions #6, PRD 5.5).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
-    /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-01-02-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu; vá cache danh mục.
+    /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-01-02-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
     public async Task<APIResponse<GuestClassDTO>> Edit(EditGuestClassCommand model, CancellationToken ct = default)
     {
         try
         {
-            var existing = await _repository.GetSingleAsync(false, x => x.Id == model.Id, ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
+            var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403 (R-01-02-17)
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại" (PRD 9.7).
             if (existing == null)
                 return APIResponseWith<GuestClassDTO>.WithMessage(false, ResponseMessages.NotFound);
@@ -276,8 +274,6 @@ public partial class GuestClassService : IGuestClassService
                 await _repository.SaveChangesAsync(ct);
             }, cancellationToken: ct);
 
-            await _cache.ExecuteAsync(ECacheAction.Edit, existing, ct);   // vá gói categoryData.GuestClasses (R51)
-
             await AfterEditAsync(existing);
 
             return APIResponseWith<GuestClassDTO>.StatusOk(await ToDtoAsync(existing));
@@ -298,17 +294,17 @@ public partial class GuestClassService : IGuestClassService
     /// <summary>Xoá THẬT một hạng khách khi không còn khách tham chiếu.</summary>
     /// <param name="id">Id hạng khách.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
+    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng"; hạng của khách sạn khác ⇒ 403.</returns>
     /// <remarks>
-    /// [Rule] Đếm lại <c>Customer.GuestClassId</c> NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN, giữ bản ghi (R-01-02-9, R-01-02-13, PRD 9.10). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-02-4).
+    /// [Rule] Đếm lại <c>Customer.GuestClassId</c> của khách sạn NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN, giữ bản ghi (R-01-02-9, R-01-02-13, PRD 9.10). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-02-4).
     /// Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, PRD 9.10].
-    /// [Side-effect] Xoá dòng <c>dbo.GuestClass</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu); vá cache danh mục.
+    /// [Side-effect] Xoá dòng <c>dbo.GuestClass</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<GuestClassDTO>> Delete(int id, CancellationToken ct = default)
     {
         try
         {
-            var entity = await _repository.GetSingleAsync(false, x => x.Id == id, ct);   // TRACKED để xoá
+            var entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED để xoá; khách sạn khác ⇒ 403
             // [Guard] Không còn bản ghi để xoá → "Dữ liệu không tồn tại" (PRD 9.7).
             if (entity == null)
                 return APIResponseWith<GuestClassDTO>.WithMessage(false, ResponseMessages.NotFound);
@@ -332,8 +328,6 @@ public partial class GuestClassService : IGuestClassService
             // [Guard] Còn khách tham chiếu → chặn xoá, giữ bản ghi (R-01-02-9); giao dịch trên đã không ghi gì.
             if (referenced > 0)
                 return APIResponseWith<GuestClassDTO>.WithMessage(false, $"Không thể xoá vì đã có {referenced} bản ghi khác sử dụng");
-
-            await _cache.ExecuteAsync(ECacheAction.Delete, entity, ct);   // vá gói categoryData.GuestClasses (R51)
 
             await AfterDeleteAsync(entity);
 
@@ -437,6 +431,7 @@ public partial class GuestClassService : IGuestClassService
     /// <summary>
     /// Hàm làm gì: đếm bản ghi đang tham chiếu hạng khách theo từng bảng — dùng chung cho <see cref="CountReferences"/> (cho giao diện) và <see cref="Delete"/> (đếm lại ở máy chủ).
     /// Hiện chỉ <c>Customer.GuestClassId</c> (R-01-02-13); danh sách tham chiếu logic chưa chốt nơi giữ [NEEDS CONFIRMATION: QP-5, DC-12] nên thêm bảng mới là thêm MỘT dòng ở đây.
+    /// Đếm qua repository CÓ PHẠM VI nên chỉ trong khách sạn của vai trò — đúng vì khách chỉ được gán hạng CÙNG khách sạn (R-01-02-18, R-03-03-16).
     /// </summary>
     /// <param name="guestClassId">Id hạng khách.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

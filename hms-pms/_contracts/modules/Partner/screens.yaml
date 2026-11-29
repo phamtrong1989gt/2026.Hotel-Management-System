@@ -1,0 +1,101 @@
+# SCREEN SPEC — Partner (Đối tác) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 ([dev duyệt 2026-11-21] mục Giao diện F-03-02 M1–M4; sửa theo R-03-02-33…36 dev chốt 2026-11-26) · prep-prompt.md "── MÀN HÌNH ──".
+# 2 màn top-level + 2 hộp bespoke (extraScreens, STUB) + hộp Nhập Excel / xoá hàng loạt / kết quả của LÕI (không khai thành màn).
+# KHÔNG nút tra cứu mã số thuế (R-03-02-36).
+
+module: Partner
+
+screenCount: 2
+
+uxBrief: "Danh sách đối tác (doanh nghiệp, đại lý, OTA, khách quen) của khách sạn đang làm việc; tìm nhanh theo mã, mã số thuế, tên, điện thoại, email; thêm nhanh kèm cảnh báo trùng để không tạo hồ sơ lặp; nhắc khi chưa có đối tác mặc định Khách lẻ; xem khách sạn khác chỉ đọc."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách đối tác ─────────────────────────────────────────────────
+  # Ô «Mã / MST»: cột code hiển thị HAI DÒNG (mã trên, taxCode dưới — FE dựng nội dung ô); ô lọc cột code gửi `code` ⇒ BE khớp Code hoặc TaxCode.
+  # Đối tác mặc định: pill «Mặc định» cạnh tên (FE dựng tay, từ isDefault).
+  # Dải g-note cảnh báo (GetDefaultStatus.hasDefault = false, R-03-02-27) kèm liên kết «Thêm đối tác» (không có khi chỉ đọc).
+  # Ô lọc Khách sạn = cột «Khách sạn» có ô lọc select-api (khung không có ô lọc ngoài cột — cùng GAP PartnerGroup); khác khách sạn đang mở ⇒ CHỈ ĐỌC:
+  #   dải «Đang xem khách sạn <tên> (chỉ đọc)», khoá Thêm mới · Sửa · hàng loạt · Nhập Excel · XUẤT Excel (R-03-02-33).
+  # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer M2). Menu ⋮ «Lịch sử» = nút lõi.
+  # Rỗng chưa có dữ liệu: «Chưa có đối tác» + «Thêm đối tác».
+  - name: PartnerList
+    type: list
+    ui: { goal: "Xem, tìm, nhập / xuất Excel và thao tác nhiều dòng đối tác của khách sạn đang làm việc; xem (chỉ đọc) đối tác khách sạn khác.", emphasis: [code, name] }
+    filterRow: true
+    uses: [SearchPaged, Count, SearchHotels, GetDefaultStatus, Export, ImportTemplate, Import, CountReferencesBatch, BatchDelete, BatchActivate, BatchDeactivate]
+    columns:
+      - { field: hotelName, cell: text, find: select-api, apiUrl: api/main/Partner/SearchHotels, filterParam: hotelId, width: 180 }
+      - { field: partnerGroupName, cell: text, width: 170 }
+      - { field: code, cell: name, sticky: true, find: text, width: 160 }
+      - { field: name, cell: text, find: text }
+      - { field: phone, cell: text, find: text, width: 130 }
+      - { field: email, cell: text, find: text, width: 190 }
+      - { field: status, cell: status, preset: active, find: bool, width: 140 }
+      - { field: address, cell: text, find: text, hidden: true }
+      - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
+      - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
+    filters: [hotelId, code, name, phone, email, status, address]
+    filterGaps:
+      - { field: TaxCode, reason: "Mã số thuế tìm qua ô lọc cột «Mã / MST» (code khớp Code hoặc TaxCode — UI-03-02-5); tham số taxCode giữ cho lời gọi API" }
+    rowActions: [edit]
+    bulkActions: [export, custom, delete]
+    statusChips: { field: status }
+
+  # ─── M2: Hộp thoại thêm / sửa (dialog-lg, dùng chung) ──────────────────────
+  # Cảnh báo mềm dưới ô (g-field__note--warn, FE tính — R-03-02-13): thiếu MST / Địa chỉ «Sẽ phải nhập tay khi lập hoá đơn»; MST không đủ 10 / 13 chữ số «Mã số thuế không đủ 10 hoặc 13 chữ số, hãy kiểm tra».
+  # Email cũ sai dạng (dto.emailInvalid) «Email cũ sai dạng, hãy sửa hoặc xoá». Đối tác mặc định (dto.isDefault): khoá Trạng thái + g-note «Đối tác mặc định không ngừng sử dụng được»; ẩn nút Xoá; bỏ cảnh báo thiếu MST / Địa chỉ.
+  # Ô Nhóm nguồn khách rỗng danh sách: «Khách sạn chưa có nhóm nguồn khách; hãy tạo nhóm trước». Khi sửa hiện tên nhóm đang gắn (partnerGroupName) kể cả đã Ngừng.
+  # Lưu ⇒ Create / Edit trước (confirmWarnings = false); phản hồi field = ConfirmWarnings ⇒ mới gọi FindDuplicates ⇒ M4; đồng ý ⇒ gửi lại confirmWarnings = true (F-03-02 luồng Thêm bước 3–4: lỗi cứng hiện trước hộp cảnh báo). Danh sách trùng rỗng ⇒ hiện câu của máy chủ, không ghi.
+  - name: PartnerForm
+    type: form-dialog
+    ui: { goal: "Thêm đối tác mới hoặc sửa đối tác đang chọn, cảnh báo trùng trước khi ghi.", emphasis: [partnerGroupId, code, name] }
+    mode: dual
+    dialog: { size: lg, variant: primary }
+    dto: PartnerDTO
+    command: PartnerCommand
+    uses: [GetById, SearchGroups, FindDuplicates, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        title: "Thông tin chính"
+        nodes:
+          - { field: partnerGroupId, control: select-api, apiUrl: api/main/Partner/SearchGroups }
+          - { field: code, control: text }
+          - { field: name, control: text }
+          - { field: taxCode, control: text }
+      - kind: form
+        title: "Liên hệ và trạng thái"
+        nodes:
+          - { field: phone, control: text }
+          - { field: email, control: text }
+          - { field: address, control: textarea }
+          - { field: status, control: toggle, default: true }
+
+relations: []
+
+# ─── extraScreens — hộp bespoke (STUB, FE dựng theo fe-patterns) ─────────────
+# M3 Xác nhận xoá (dialog-sm): CountReferences TRƯỚC (createCountConfirm.deleteGate); tổng > 0 ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng» + gợi ý tắt Trạng thái, KHÔNG mở hộp; = 0 ⇒ «Xoá đối tác [Tên]?» câu hậu quả «Đối tác chưa có đơn nào tham chiếu; xoá xong mã dùng lại được».
+# M4 Cảnh báo trùng (dialog-lg, tự dựng): FindDuplicates → bảng Mã · Tên · MST · Điện thoại · Ngày tạo (cột trùng in đậm); Thêm: «Dùng đối tác này» (đóng cả M2, không ghi) / «Vẫn tạo mới»; Sửa: «Quay lại» / «Vẫn lưu»; Esc và nền không đóng.
+extraScreens:
+  - name: PartnerDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: PartnerCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: PartnerDuplicateConfirm
+    type: confirm
+    dialog: { size: lg, variant: warn }
+    trigger: row
+    command: PartnerCommand
+    endpoint: { get: FindDuplicates, save: Create }
+    stub: true
+
+supportActions: []

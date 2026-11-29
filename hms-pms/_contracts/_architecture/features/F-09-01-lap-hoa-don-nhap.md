@@ -205,8 +205,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là mã SRS khi có (`ERR-*`, m
 | `EInvoiceTaxSummary` | INSERT / UPDATE / DELETE | `EInvoiceId`, `TaxRateType`, `TotalAmountBeforeTax`, `TotalTaxAmount` (ghi lại mỗi lần nháp đổi dòng) |
 | `EInvoiceTaxRateMap` | SELECT | `TaxRate`, `TaxRateType` (tra theo `HotelId`) |
 | `EInvoiceSetting` | SELECT | `MaxLinesPerInvoice`, `MaxOrdersPerInvoice`, `LateInvoiceWarnDays`, `RetentionYears`, `SendBuyerIdToProvider` (chưa có dòng thì dùng mặc định) |
-| `EInvoiceProviderConfig` | SELECT | Cấu hình hiệu lực: `ProviderCode`, `TemplateNo`, `SeriesSymbol`, `ApiEndpoint`, `ApiUsername`, `ApiSecret`, `IsActive`, `EffectiveFrom`, `EffectiveTo`, `EnvironmentLabel` (xem trước, thanh cảnh báo) |
-| `EInvoiceProviderConfigValue` | SELECT | `KeyName`, `Value` của cấu hình hiệu lực (xem trước) |
+| `EInvoiceProviderConfig` | SELECT | Cấu hình hiệu lực: `ProviderCode`, `TemplateNo`, `SeriesSymbol`, `ApiEndpoint`, `ApiUsername`, `ApiSecretEnc` (mã hoá, giải mã ở máy chủ, A-100), `IsActive`, `EffectiveFrom`, `EffectiveTo`, `EnvironmentLabel` (xem trước, thanh cảnh báo) |
+| `EInvoiceProviderConfigValue` | SELECT | `KeyName`, `ValueEnc` (mã hoá, A-100) của cấu hình hiệu lực (xem trước) |
 | `EInvoiceProviderLog` | INSERT | `HotelId`, `EInvoiceId`, `Action` (7), `IsSuccess`, `ResponsePayload` (một dòng tóm tắt), `CreatedDate`, `CreatedUser`; không bao giờ sửa hay xoá |
 | `Transaction` | SELECT | `Id`, `HotelId`, `ReservationId`, `FolioReservationRoomId`, `RoomId`, `ServiceId`, `ServiceName`, `Nature`, `PaymentKind`, `IsCash`, `BillType`, `Page`, `Quantity`, `TaxRate`, `Total`, `IsDiscountTrans`, `PostMode`, `DateSystem` (qua VW-05; không ghi) |
 | `TransactionItem` | SELECT | `TransactionId`, `ProductName`, `Quantity` (mô tả dòng `BillType` 1) |

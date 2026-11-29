@@ -1,15 +1,17 @@
 using System.ComponentModel.DataAnnotations;
+using App.Modules.PMS.Domain.HotelScope;
 using Microsoft.EntityFrameworkCore;
+using PTCore.Common;
 using PTCore.Domain.SeedWork;
 
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Sản phẩm (MOD-02 · F11) — bảng DO MODULE KHÁC SỞ HỮU; ở module MeasureUnit chỉ là mô hình CHỈ ĐỌC để đếm tham chiếu <c>Product.UnitId</c> (R-01-03-10, DC-12, luật B1–B2).
-/// KHÔNG có controller, dịch vụ, DTO ở đây (việc của MOD-02). Bảng vật lý do script cài đặt của MOD-02 tạo; hồ sơ tách theo khách sạn (<see cref="HotelId"/>, A-10, BR-M02-002).
-/// <para>Cột theo <c>_architecture/sql-table/Product.sql</c>; bảng KHÔNG có khoá ngoại vật lý (A-60).</para>
+/// Sản phẩm (MOD-02 · F-02-11, module Product) — hàng hoá bán kèm của MỘT khách sạn, gắn dịch vụ <c>BillType</c> 1 qua <see cref="ProductsService"/>. Entity THEO KHÁCH SẠN (<see cref="HotelId"/>, A-10, BR-M02-002):
+/// cài <see cref="IHotelScoped"/>, repository kế thừa <c>HotelScopedRepository</c>; KHÔNG <c>[CategorySql]</c> / cache danh mục (A-84). Module MeasureUnit đếm <c>UnitId</c> (R-01-03-10, DC-12) qua cùng repository.
+/// <para>Cột theo <c>_architecture/sql-table/Product.sql</c>; bảng KHÔNG có khoá ngoại vật lý (A-60). Xoá thật khi không còn tham chiếu (R-02-11-19); nếu còn thì chỉ Ngừng sử dụng.</para>
 /// </summary>
-public class Product : IAggregateRoot
+public class Product : IAggregateRoot, IHotelScoped
 {
     /// <summary>Khoá chính (IDENTITY).</summary>
     public int Id { get; set; }
@@ -17,7 +19,8 @@ public class Product : IAggregateRoot
     /// <summary>Khách sạn (A-10) — bất biến sau khi tạo (BR-M02-002).</summary>
     public int HotelId { get; set; }
 
-    /// <summary>Mã sản phẩm — duy nhất trong khách sạn.</summary>
+    /// <summary>Mã sản phẩm — duy nhất trong khách sạn; thứ tự mặc định của danh sách (R-02-11-24).</summary>
+    [SearchDefaultSort(order: 1, direction: "asc")]
     [MaxLength(50)]
     public string Code { get; set; } = string.Empty;
 
@@ -25,7 +28,7 @@ public class Product : IAggregateRoot
     [MaxLength(200)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Đơn vị tính (MOD-01 — <see cref="Unit.Id"/>); không khoá ngoại. Cột được đếm bởi hàm tham chiếu DC-12 (chỉ mục <c>IX_Product_UnitId</c>); khoá khi còn StockMovement / TransactionItem (BR-M02-157).</summary>
+    /// <summary>Đơn vị tính (MOD-01 — <see cref="Unit.Id"/>); không khoá ngoại. Cột được đếm bởi hàm tham chiếu DC-12 (chỉ mục <c>IX_Product_UnitId</c>); khoá khi sản phẩm còn tham chiếu (R-02-11-6).</summary>
     public int UnitId { get; set; }
 
     /// <summary>Giá bán 0..9,999,999,999,999 (0 được phép: hàng tặng).</summary>
@@ -47,7 +50,7 @@ public class Product : IAggregateRoot
     /// <summary>true = MOD-12 theo dõi tồn kho; KHÔNG có mặc định (D92, BR-M02-164).</summary>
     public bool UseWarehouse { get; set; }
 
-    /// <summary>Sử dụng (true) / Ngừng sử dụng (false); mặc định bật (xoá chỉ là Ngừng sử dụng — OQ-M02-001).</summary>
+    /// <summary>Sử dụng (true) / Ngừng sử dụng (false); mặc định bật (R-02-11-15).</summary>
     public bool Status { get; set; } = true;
 
     /// <summary>Ngày tạo (AUD4, A-59).</summary>

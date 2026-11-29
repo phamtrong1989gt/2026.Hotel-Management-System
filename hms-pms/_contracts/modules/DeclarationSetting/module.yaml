@@ -1,0 +1,60 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — DeclarationSetting module                     (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## StayDeclarationSetting (root, IAggregateRoot, IHotelScoped) — MỘT hàng mỗi khách sạn; model + EF + repository TẠO MỚI ở #36 (sở hữu)
+## (đọc) StayDeclaration @Main    — chi-doc, IHotelScoped: model ĐÃ CÓ (#11); thêm MỘT hàm đếm khách theo quốc tịch
+## (đọc) Hotel @Main              — chi-doc: kiểm khách sạn còn + hiện tên
+## (đọc) Nationality @Category    — chi-doc, lõi (adm.Nationality) qua INationalityRepository
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08): dùng nguyên CommandRequestGuard
+##
+## Atomic API scopes:
+##   Edit → [tra RequestId] → kiểm khách sạn + miền giá trị → INSERT / UPDATE StayDeclarationSetting + nhật ký (một dòng mỗi tham số đổi) + INSERT CommandRequest(OK) — một giao dịch (R-07-05-21)
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — DeclarationSetting (Hạn khai báo và thời hạn lưu)
+## Nguồn: PRD.md v1 · F-07-05 (R-07-05-1…22) · prep-prompt.md (DEV CHỐT 1–4, A-100) · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #36, pha spec + be + fe)
+
+module:
+  name: DeclarationSetting                # = thư mục spec = controller = screens.yaml module; quyền DeclarationSetting/Index|Edit
+  rootEntity: StayDeclarationSetting
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: StayDeclarationSetting
+  description: "Cấu hình khai báo lưu trú của MỘT khách sạn (F-07-05): xem và lưu bảy tham số (hạn khai báo, giữ file xuất, năm lưu hồ sơ, ngưỡng tuổi miễn số giấy tờ, bộ chuyển đổi định dạng); chưa có hàng thì dùng mặc định; ba số khách theo loại chỉ đọc. Chống gửi trùng bằng RequestId + CommandRequest. KHÔNG danh sách / xoá / hàng loạt / Excel."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures: []
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: StayDeclaration, modulePrefix: App, moduleName: Main, repo: IStayDeclarationRepository }   # chi-doc: đếm khách theo quốc tịch (R-07-05-16)
+  - { entity: Hotel,           modulePrefix: App, moduleName: Main, repo: IHotelRepository }             # chi-doc
+  - { entity: CommandRequest,  modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }    # doc-ghi (DC-08)
+  - { entity: Nationality,     modulePrefix: PTCore, moduleName: Category, repo: INationalityRepository } # chi-doc, lõi (R-07-05-12 / 17)
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+validation:
+  uniqueFields: []                        # duy nhất HotelId do hệ thống đóng dấu — chốt cuối = UX_StayDeclarationSetting_HotelId (IsUniqueViolation)
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+categoryData:
+  enums: []
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    MỘT hàng mỗi khách sạn (R-07-05-3). Không Create / Delete riêng: Edit tạo hàng ở lần Lưu đầu. Giá trị mặc định ở MỘT nơi (DeclarationSettingDefaults) và lặp ở DEFAULT của cột (R-07-05-11).
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): StayDeclarationSetting cài IHotelScoped; repository kế thừa HotelScopedRepository. HotelId = khách sạn của vai trò, KHÔNG do client gửi. KHÔNG UpdateWhereAsync / ExecuteUpdate; KHÔNG [CategorySql] / cache danh mục; dịch vụ KHÔNG tiêm IPmsDbContext.
+  idempotency: |
+    R-07-05-20: lệnh Lưu mang RequestId (≤ 64). CommandRequestGuard: tra TRƯỚC khi ghi; đã OK ⇒ kết quả cũ (ERR-DUP); chỉ lưu OK (cùng giao dịch). Không có ERR-STATE (F-07-05 không khoá lạc quan).
+  concurrency: |
+    Hàng đọc TRONG giao dịch ghi (RepeatableRead của lõi). Lưu đầu đồng thời (chỉ mục duy nhất) hoặc deadlock (ConcurrentWriteConflict) ⇒ tra lại RequestId, không có thì câu «Cấu hình vừa được người khác lưu…» [AI-PROPOSED].
+  guestCounts: |
+    R-07-05-16: mỗi khách (CustomerId) một lần, theo hồ sơ còn hiệu lực MỚI NHẤT (Id lớn nhất) [AI-PROPOSED]; loại tính từ Nationality.IsMainCurrency (A-15), kể cả quốc tịch ngừng dùng; trống / không tra được ⇒ chưa xác định.
+  log: |
+    R-07-05-18 / 19: ILogService.AddLogAsync(Id hàng, «nhãn: cũ → mới») mỗi tham số đổi, trong giao dịch; Lưu đầu so với mặc định; không khác mặc định ⇒ MỘT dòng «Tạo cấu hình khai báo lưu trú (giữ mặc định)».

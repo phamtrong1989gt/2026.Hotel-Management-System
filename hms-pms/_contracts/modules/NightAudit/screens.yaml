@@ -1,0 +1,35 @@
+# SCREEN SPEC — NightAudit (Ngày hệ thống) — format SLS 3.1.0
+# NGUỒN: F-11-01 mục «Giao diện» M1 (dev duyệt 2026-11-21, UI-11-01-1…5) + prep-prompt «DEV CHỐT» mục 4: mở từ mục menu «Ngày hệ thống», KHÔNG chip ở thanh đầu.
+# Menu của khung chỉ điều hướng theo đường dẫn ⇒ route `night-audit` = trang chứa một thẻ + tự mở hộp M1 (đóng hộp còn nút «Xem ngày hệ thống») [AI-PROPOSED].
+module: NightAudit
+
+screenCount: 1
+
+uxBrief: "Người trực ca xem nhanh khách sạn đang ở ngày kinh doanh nào và lệch ngày đồng hồ bao nhiêu; chỉ đọc."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # M1: hộp «Ngày hệ thống» (detail-dialog, dialog-md, chỉ đọc): đầu hộp nút «Tải lại»; thân ct-info inline 4 ô; g-note cảnh báo khi LagDays >= 2 hoặc < 0; chưa có dòng => g-empty-state; footer chỉ «Đóng».
+  - name: NightAuditCurrentDateDetail
+    type: detail-dialog
+    ui: { goal: "Biết ngay ngày hệ thống của khách sạn đang chọn và mức lệch với ngày đồng hồ.", emphasis: [businessDate] }
+    dialog: { size: md, variant: primary }
+    dto: NightAuditCurrentDateDTO
+    uses: [CurrentDate]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: hotelName }
+          - { field: businessDate }
+          - { field: clockDate }
+          - { field: lagDays }
+
+relations: []
+
+supportActions: []

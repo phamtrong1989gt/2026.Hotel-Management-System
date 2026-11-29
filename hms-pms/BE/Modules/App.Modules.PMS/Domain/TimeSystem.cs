@@ -4,7 +4,7 @@ using PTCore.Domain.SeedWork;
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Ngày hệ thống (business date) của khách sạn (MOD-11; DDL <c>sql-table/TimeSystem.sql</c>) — bảng DO MODULE KHÁC SỞ HỮU; ở module Dịch vụ chỉ ĐỌC để gắn nhãn «Chưa hiệu lực» / «Hết hiệu lực» (R-02-10-33). KHÔNG controller, dịch vụ, DTO.
+/// Ngày hệ thống (business date) của khách sạn (MOD-11; DDL <c>sql-table/TimeSystem.sql</c>) — bảng của module <c>NightAudit</c> (F-11-01): dòng được tạo khi nhận EV-18, không có thao tác sửa / xoá ở đợt này (R-11-01-13, 23); module Dịch vụ và Khoá phòng chỉ ĐỌC (R-02-10-33).
 /// Entity THEO KHÁCH SẠN, đúng MỘT dòng mỗi khách sạn (<c>UX_TimeSystem_HotelId</c>): cài <see cref="IHotelScoped"/>.
 /// </summary>
 public class TimeSystem : IAggregateRoot, IHotelScoped

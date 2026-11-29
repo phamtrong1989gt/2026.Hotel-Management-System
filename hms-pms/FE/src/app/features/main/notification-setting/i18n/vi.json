@@ -1,0 +1,46 @@
+{
+  "notification-setting": {
+    "title": "Tham số gửi thông báo",
+    "helpTitle": "Tham số gửi thông báo",
+    "helpBody": "Tham số gửi thông báo của khách sạn đang mở.\nKhách sạn chưa chỉnh thì dùng giá trị mặc định; lần Lưu đầu tạo cấu hình riêng.\nGiá trị mới chỉ áp cho thông báo xử lý sau lúc lưu.\nNhà cung cấp gửi thư và tin nhắn cấu hình ở phần Thông báo của hệ thống, không ở trang này.",
+    "cardSetting": "Tham số gửi thông báo",
+    "usingDefaults": "Chưa lưu: đang dùng giá trị mặc định",
+    "groupRetry": "Gộp và thử lại",
+    "groupBatch": "Chờ gộp lô",
+    "groupScan": "Quét",
+    "groupRetention": "Lưu trữ và đơn kênh bán",
+    "groupThreshold": "Ngưỡng gộp đơn đoàn",
+    "retryCount": "Số lần thử lại",
+    "retryIntervalMinutes": "Giãn cách thử lại (phút)",
+    "retryWindowHours": "Tuổi tối đa của chuỗi thử lại (giờ)",
+    "batchWaitRetryCount": "Số lần giao lại khi chờ gộp lô",
+    "batchWaitMinutes": "Giãn cách chờ gộp lô (phút)",
+    "scanIntervalMinutes": "Chu kỳ quét (phút)",
+    "addressRetentionDays": "Hạn lưu địa chỉ nhận (ngày)",
+    "sendChannelOrderNotices": "Gửi cả thông báo giao dịch cho đơn kênh bán",
+    "sendChannelOrderNotices-label": "Gửi cả thông báo giao dịch cho đơn kênh bán",
+    "note": {
+      "range": "{{min}} đến {{max}}. Mặc định {{value}}",
+      "retryCount": "{{min}} đến {{max}}; 0 là không tự thử lại. Mặc định {{value}}",
+      "sendChannelOrderNotices": "Tắt thì thông báo giao dịch của đơn kênh bán được ghi là bỏ qua. Mặc định: {{value}}"
+    },
+    "on": "Bật",
+    "off": "Tắt",
+    "error": {
+      "empty": "Giá trị {{label}} không được để trống",
+      "integer": "Giá trị {{label}} phải là số nguyên",
+      "range": "Giá trị {{label}} phải từ {{min}} đến {{max}}"
+    },
+    "retryWindowExceeded": "Số lần thử lại nhân giãn cách không được vượt tuổi tối đa của chuỗi thử lại",
+    "save": "Lưu tham số",
+    "saveHint": "Có hiệu lực ngay, không cần tải lại",
+    "saved": "Đã lưu tham số gửi thông báo, có hiệu lực ngay",
+    "saveFailed": "Chưa lưu được tham số, vui lòng thử lại",
+    "hotelChanged": "Khách sạn đang mở đã đổi nên chưa lưu. Tải lại để xem tham số của khách sạn hiện tại",
+    "confirmTitle": "Xác nhận trước khi lưu",
+    "confirmOk": "Xác nhận",
+    "confirmCancel": "Từ chối",
+    "reload": "Tải lại",
+    "loadError": "Không tải được tham số gửi thông báo"
+  }
+}

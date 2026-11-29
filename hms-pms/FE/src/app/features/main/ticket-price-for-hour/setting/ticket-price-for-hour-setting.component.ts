@@ -1,0 +1,119 @@
+// setting/ticket-price-for-hour-setting.component.ts — M8 «Hộp tham số giá giờ» (screens.yaml TicketPriceHourSettingForm, form-dialog dialog-md, mode edit) + M9 «Cảnh báo sau lưu» (hộp thông báo một nút). Gen bởi fe-developer.
+// Một dòng mỗi khách sạn (R-04-02-30): mở hộp thì lớp nền gọi GetSetting; chỉ có sửa, không thêm / xoá. Thân lưu LUÔN đủ hai trường.
+// «Lưu tham số» khoá khi chưa đổi giá trị, giá trị chưa hợp lệ hoặc đang xử lý (R-04-02-31): chân hộp của lõi khoá theo `form.valid` nên «chưa đổi» là một lỗi mức form.
+// ⚠️ ngOnInit KHÔNG `override`.
+
+import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { AbstractControl, FormGroup, Validators } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
+import { SharedModule } from '@ui/shared.module';
+import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
+import {
+  HOUR_TO_DAY_MAX, HOUR_TO_DAY_MIN, TicketPriceHourSettingCommand, TicketPriceHourSettingDTO,
+} from '../ticket-price-for-hour.model';
+import { TicketPriceForHourService } from '../ticket-price-for-hour.service';
+import {
+  HourSettingValue, HourSettingWarningLine, HourTierModeOption, buildSettingPayload, settingUnchangedError, settingWarningLines, tierModeOptions,
+} from '../ticket-price-for-hour.util';
+
+@Component({
+  selector: 'app-ticket-price-for-hour-setting',
+  templateUrl: './ticket-price-for-hour-setting.component.html',
+  imports: [SharedModule],
+  providers: [TicketPriceForHourService],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: true,
+})
+export class TicketPriceHourSettingComponent
+  extends BaseDialogModuleComponent<TicketPriceHourSettingDTO, TicketPriceHourSettingCommand, TicketPriceForHourService>
+  implements OnInit {
+
+  override modulePrefix = 'ticket-price-for-hour';
+
+  /** Hai lựa chọn của ô «Cách chọn mốc» (dựng một lần khi mở hộp — tham chiếu ổn định). */
+  tierModes: HourTierModeOption[] = [];
+
+  /** Giá trị đang dùng đọc từ máy chủ; null = chưa đọc được (nút Lưu khoá). */
+  private baseline: HourSettingValue | null = null;
+
+  /** Dựng hộp: form hai ô (R-04-02-30/31) + lỗi mức form «chưa đổi». */
+  constructor(
+    dialogRef: MatDialogRef<TicketPriceHourSettingComponent>,
+    @Inject(MAT_DIALOG_DATA)
+    public override data: { command: TicketPriceHourSettingCommand | null; dto: TicketPriceHourSettingDTO | null; roleKey: any; modulePrefix: string; moduleName: string; tableColumnSettingKey: string },
+    injector: Injector,
+  ) {
+    super(injector, TicketPriceForHourService, dialogRef);
+    this.form = this.fb.group({
+      hourTierMode: [null, [Validators.required]],
+      hourToDayAfterHours: [null, [rangeWithMessage(HOUR_TO_DAY_MIN, HOUR_TO_DAY_MAX, 'ticket-price-for-hour.toDayHoursInvalid'), patternWithMessage(/^-?\d+$/, 'ticket-price-for-hour.toDayHoursInvalid')]],
+    }, { validators: [(group: AbstractControl) => settingUnchangedError(this.baseline, (group as FormGroup).getRawValue())] });   // FORM-REQ-NA: «chưa đổi» chỉ khoá nút Lưu (R-04-02-31), không phải luật bắt buộc nhập
+  }
+
+  /** Dựng lựa chọn rồi nhờ base nạp form bằng GetSetting; nạp xong chụp giá trị đang dùng. */
+  ngOnInit() {
+    this.tierModes = tierModeOptions(this.categoryData?.hourTierModes, {
+      smallest: this.translate.instant('ticket-price-for-hour.setting.mode-0'),
+      largest: this.translate.instant('ticket-price-for-hour.setting.mode-1'),
+      defaultSuffix: this.translate.instant('ticket-price-for-hour.setting.defaultSuffix'),
+    });
+    this.initFormWithDto(
+      (form, data) => { },
+      (form, rs, data) => this.captureBaseline(rs),
+      TicketPriceHourSettingCommand,
+    );
+  }
+
+  /** Đọc tham số đang dùng của khách sạn (không theo Id — một dòng mỗi khách sạn). */
+  override detailApi() {
+    return this.service.getSetting();
+  }
+
+  /** Câu lỗi dưới nhóm nút chọn (ct-radio-group không tự hiện lỗi): lỗi máy chủ gắn lên ô, hoặc «bắt buộc» sau khi chạm. */
+  get tierModeError(): string {
+    const ctrl = this.form.get('hourTierMode');
+    const server = ctrl?.errors?.['server'];
+    if (typeof server === 'string') return server;
+    return ctrl?.touched && ctrl.errors?.['required'] ? this.translate.instant('ticket-price-for-hour.tierModeInvalid') : '';
+  }
+
+  /** Lưu: form hợp lệ (đã đổi) ⇒ `saveSetting`. */
+  override saveApi = (isEdit: boolean): any => {
+    if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
+    return this.saveSetting();
+  };
+
+  /** Chụp giá trị đang dùng sau khi nạp THÀNH CÔNG rồi kiểm lại form; nạp hỏng ⇒ giữ khoá nút. */
+  private captureBaseline(rs: unknown): void {
+    this.baseline = this.responseAdapter.mutation(rs).ok ? buildSettingPayload(this.form.getRawValue()) : null;
+    this.form.updateValueAndValidity();
+    this.cdr.markForCheck();
+  }
+
+  /** PUT hai tham số; thành công và có cảnh báo mềm ⇒ hiện M9 rồi mới trả phong bì cho footer đóng hộp; lỗi ⇒ trả phong bì để giữ hộp và đặt lỗi dưới ô. */
+  private async saveSetting(): Promise<any> {
+    const res = await firstValueFrom(this.service.saveSetting(buildSettingPayload(this.form.getRawValue())));
+    if (!this.responseAdapter.mutation(res).ok) return res;
+    const saved = this.responseAdapter.payload<TicketPriceHourSettingDTO>(res);
+    const lines = settingWarningLines(saved?.warnings);
+    if (lines.length) await this.showWarnings(lines);
+    return res;
+  }
+
+  /** M9 «Đã lưu tham số. Lưu ý:» — hộp thông báo chỉ có nút «Đóng» (không chặn, R-04-02-33). */
+  private async showWarnings(lines: HourSettingWarningLine[]): Promise<void> {
+    const text = lines.map((line) => ('text' in line ? line.text : this.translate.instant(line.key, line.params)));
+    const data: ConfirmationDialogData = {
+      title: this.translate.instant('ticket-price-for-hour.warning.title'),
+      message: text.join('\n'),
+      okLabel: this.translate.instant('ticket-price-for-hour.warning.close'),
+      hideCancel: true,
+      variant: 'warn',
+    };
+    const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-md', 'dialog-confirmation'] });
+    await firstValueFrom(ref.afterClosed());
+  }
+}

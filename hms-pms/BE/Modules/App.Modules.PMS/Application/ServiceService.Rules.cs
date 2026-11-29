@@ -10,7 +10,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Phần LUẬT của <see cref="ServiceService"/>: chuẩn hoá + kiểm các ô theo Nature của loại cha (R-02-10-7…11, 22–25, 28, 30, 32), kiểm miền Giá / Thuế / Phí (dùng chung với Đổi giá thuế phí và Nhập Excel), các khoá khi SỬA (IsCash · BillType · IsDiscountTrans · Status).
-/// Không tự ghi CSDL; chỉ đọc qua repository có phạm vi / dùng chung.
+/// Không tự ghi CSDL; chỉ đọc qua repository có phạm vi.
 /// </summary>
 public partial class ServiceService
 {
@@ -67,13 +67,17 @@ public partial class ServiceService
     /// <summary>Hàm làm gì: nhánh Revenue của <see cref="ApplyNatureRulesAsync"/> — bắt buộc Đơn vị / Giá / Thuế / Phí / IsNET khi THÊM, Cách ghi bill, Giao dịch Discount, Kho xuất, ngày hiệu lực; IsCash / RequirePaymentRef ép false (R-02-10-25, 28).</summary>
     private async Task<APIResponse<ServiceDTO>?> ApplyRevenueRulesAsync(Service target, Service? before, ServiceInput input, CancellationToken ct)
     {
-        // [Guard] Đơn vị tính bắt buộc, chỉ nhận đơn vị đang Sử dụng (R-02-10-8). Kiểm khi THÊM hoặc khi ĐỔI đơn vị (đơn vị cũ đã ngừng vẫn giữ được khi không đổi).
+        // [Guard] Đơn vị tính bắt buộc (R-02-10-8).
         if (input.UnitId is not > 0)
             return Fail(MSG_UNIT_REQUIRED, nameof(CreateServiceCommand.UnitId));
+        // [Guard] Đơn vị phải cùng khách sạn ở MỌI lần ghi, kể cả khi giữ nguyên (R-02-10-1 / 8, A-84 mục 2 — không có khoá ngoại vật lý): khách sạn khác ⇒ HotelAccessDeniedException (403), không tồn tại ⇒ lỗi dưới ô.
+        if (!await _unitRepository.ExistsInSameHotelAsync(input.UnitId.Value, ct))
+            return Fail(MSG_UNIT_INVALID, nameof(CreateServiceCommand.UnitId));
+        // [Guard] Chỉ nhận đơn vị đang Sử dụng — kiểm khi THÊM hoặc khi ĐỔI đơn vị (đơn vị cũ đã ngừng vẫn giữ được khi không đổi).
         if (before == null || before.UnitId != input.UnitId)
         {
-            var unit = await _unitRepository.GetByIdAsync(input.UnitId.Value, cancellationToken: ct);   // Unit dùng chung — không HotelId
-            if (unit == null || !unit.Status)
+            var unit = await _unitRepository.GetByIdAsync(input.UnitId.Value, cancellationToken: ct);
+            if (unit is not { Status: true })
                 return Fail(MSG_UNIT_INVALID, nameof(CreateServiceCommand.UnitId));
         }
         target.UnitId = input.UnitId;

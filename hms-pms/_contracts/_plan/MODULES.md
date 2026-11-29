@@ -6,7 +6,7 @@
 ## 1. Số liệu chốt
 
 - **48 module = 19 📚 danh mục + 9 🗂 nghiệp vụ + 14 🔁 quy trình + 4 📊 tổng hợp + 2 ⚙ vận hành** — mọi module trong project Main (S1; `moduleName: Main`, route `api/main/<controller>`).
-- **86 bảng nguồn = 81 vào module (43 module có bảng; 38 bảng là bảng con / nội bộ) + 5 hạ tầng + 0 lõi/bỏ. Bảng dư không thuộc module nào: 0.**
+- **85 bảng nguồn = 80 vào module (43 module có bảng; 37 bảng là bảng con / nội bộ) + 5 hạ tầng + 0 lõi/bỏ. Bảng dư không thuộc module nào: 0.** (A-101, 2026-11-29: bỏ bảng `NotificationProviderConfig`; trước đó 86 / 81 / 38.)
 - **127 chức năng = 126 vào module + 1 dùng lại lõi (F-01-01 Quốc tịch, A-58).** Key quy trình: **80 = 80 gán + 0 chưa gán** (mỗi key đúng một module — E5).
 - Cổng luồng S12: **48/48 module ✅ luồng** (mọi chức năng đã `chot` — dev chốt theo mặc định toàn bộ ở A-81, 2026-11-21; D-15 thay D-03). Prompt module: **đã sinh 48/48** (10 module đợt đầu + 38 module sinh 2026-11-21 sau khi chốt luồng) ở `prompts/`; việc còn lại là SINH MÃ từng module bằng `/gen-module`. Khuôn v2 đã sửa (`plan_no`, QP-1 ✔).
 - Ngưỡng R34 (≥ 5 entity = cảnh báo, > 5 = lỗi): Shift (5), Reservation (5), EInvoice (5) — không lỗi.
@@ -33,15 +33,15 @@ Loại: 📚 danh mục (khớp bộ sinh baseline 01) · 🗂 nghiệp vụ CRU
 | 13 | **ServiceType** | 📚 | 1 (12 cột) | 1 | — | ✅ | — | L2 | ✔ (D-22) |
 | 14 | **Warehouse** | 📚 | 1 (9 cột) | 1 | — | ✅ | — | L2 | ✔ (D-23) |
 | 15 | **Service** | 🗂 | 2 (23 cột) | 2 | — | ✅ | #13 ServiceType, #2 MeasureUnit, #14 Warehouse | L2 | ✔ (D-24) |
-| 16 | **Product** | 🗂 | 2 (15 cột) | 1 | — | ✅ | #2 MeasureUnit, #15 Service | L2 | ⬜ |
+| 16 | **Product** | 🗂 | 2 (15 cột) | 1 | — | ✅ | #2 MeasureUnit, #15 Service | L2 | ✔ (D-35) |
 | 17 | **TaxAndServiceCharge** | 📚 | 1 (9 cột) | 1 | — | ✅ | — | L2 | ✔ (D-27) |
 | 18 | **PartnerGroup** | 📚 | 1 (10 cột) | 1 | — | ✅ | — | L3 | ✔ (D-28) |
-| 19 | **Partner** | 🗂 | 1 (15 cột) | 1 | — | ✅ | #18 PartnerGroup | L3 | ⬜ |
-| 20 | **Customer** | 🗂 | 2 (21 cột) | 5 | K68…K72 (5) | ✅ | #1 GuestClass | L3 | ⬜ |
-| 21 | **TicketPriceForDay** | 🗂 | 1 (10 cột) | 1 | — | ✅ | #18 PartnerGroup, #10 RoomType | L3 | ⬜ |
-| 22 | **TicketPriceForHour** | 🗂 | 3 (10 cột) | 1 | — | ✅ | #18 PartnerGroup, #10 RoomType | L3 | ⬜ |
-| 23 | **TicketPriceEarlyLate** (TicketPriceEALCheckIn) | 🗂 | 2 (10 cột) | 1 | — | ✅ | #18 PartnerGroup, #10 RoomType | L3 | ⬜ |
-| 24 | **NightAudit** (TimeSystem) | 🔁 | 3 (16 cột) | 6 | K22…K25 (4) | ✅ | #10 RoomType | L4 | ⬜ |
+| 19 | **Partner** | 🗂 | 1 (15 cột) | 1 | — | ✅ | #18 PartnerGroup | L3 | ✔ (D-30) |
+| 20 | **Customer** | 🗂 | 2 (21 cột) | 5 | K68…K72 (5) | ✅ | #1 GuestClass | L3 | 🔄 một phần — đợt 1 F-03-03 / 04 (D-32) |
+| 21 | **TicketPriceForDay** | 🗂 | 1 (10 cột) | 1 | — | ✅ | #18 PartnerGroup, #10 RoomType | L3 | ✔ (D-36) |
+| 22 | **TicketPriceForHour** | 🗂 | 3 (10 cột) | 1 | — | ✅ | #18 PartnerGroup, #10 RoomType | L3 | ✔ (D-37) |
+| 23 | **TicketPriceEarlyLate** (TicketPriceEALCheckIn) | 🗂 | 2 (10 cột) | 1 | — | ✅ | #18 PartnerGroup, #10 RoomType | L3 | ✔ (D-38) |
+| 24 | **NightAudit** (TimeSystem) | 🔁 | 3 (16 cột) | 6 | K22…K25 (4) | ✅ | #10 RoomType | L4 | 🔄 một phần — đợt 1 F-11-01 (D-31) |
 | 25 | **ShiftDefinition** | 📚 | 1 (10 cột) | 1 | — | ✅ | — | L4 | ✔ (D-29) |
 | 26 | **Shift** | 🔁 | 5 (30 cột) | 7 | K26…K36 (7) | ✅ | #25 ShiftDefinition, #24 NightAudit | L4 | ⬜ |
 | 27 | **ShiftCashMovement** | 🔁 | 1 (17 cột) | 1 | K32…K35 (4) | ✅ | #26 Shift | L4 | ⬜ |
@@ -50,18 +50,18 @@ Loại: 📚 danh mục (khớp bộ sinh baseline 01) · 🗂 nghiệp vụ CRU
 | 30 | **Housekeeping** | 🔁 | — | 1 | K65, K66, K67 | ✅ | — | L5 | ⬜ |
 | 31 | **Folio** (Transaction) | 🔁 | 4 (39 cột) | 10 | K13…K19 (7) | ✅ | #28 Reservation, #11 Room, #15 Service, #26 Shift, #16 Product, #14 Warehouse | L6 | ⬜ |
 | 32 | **PartnerReceipt** | 🔁 | 2 (12 cột) | 1 | K20, K21 | ✅ | #19 Partner, #15 Service, #31 Folio | L6 | ⬜ |
-| 33 | **EInvoiceProvider** (EInvoiceProviderConfig) | 📚 | 4 (16 cột) | 2 | — | ✅ | — | L7 | ⬜ |
-| 34 | **EInvoice** | 🔁 | 5 (56 cột) | 3 | K37…K42 (6) | ✅ | #31 Folio, #28 Reservation | L7 | ⬜ |
-| 35 | **EInvoiceLog** (EInvoiceProviderRef) | ⚙ | 2 (11 cột) | 1 | — | ✅ | #34 EInvoice | L7 | ⬜ |
-| 36 | **DeclarationSetting** (StayDeclarationSetting) | 📚 | 1 (13 cột) | 1 | — | ✅ | — | L8 | ⬜ |
+| 33 | **EInvoiceProvider** (EInvoiceProviderConfig) | 📚 | 4 (16 cột) | 2 | — | ✅ | — | L7 | ✔ (D-42) |
+| 34 | **EInvoice** | 🔁 | 5 (56 cột) | 3 | K37…K42 (6) | ✅ | #31 Folio, #28 Reservation | L7 | ⏸ tạm dừng (A-103) |
+| 35 | **EInvoiceLog** (EInvoiceProviderRef) | ⚙ | 2 (11 cột) | 1 | — | ✅ | #34 EInvoice | L7 | ⏸ tạm dừng (A-103) |
+| 36 | **DeclarationSetting** (StayDeclarationSetting) | 📚 | 1 (13 cột) | 1 | — | ✅ | — | L8 | ✔ (D-40) |
 | 37 | **Declaration** (StayDeclaration) | 🔁 | 3 (36 cột) | 6 | K43…K50 (8) | ✅ | #28 Reservation, #20 Customer, #11 Room | L8 | ⬜ |
 | 38 | **Stock** (StockMovement) | 🔁 | 2 (12 cột) | 4 | K57, K59 | ✅ | #16 Product, #14 Warehouse, #31 Folio | L9 | ⬜ |
 | 39 | **StockCount** | 🔁 | 2 (17 cột) | 2 | K60…K64 (5) | ✅ | #14 Warehouse, #16 Product, #38 Stock | L9 | ⬜ |
-| 40 | **StockTransfer** | 🔁 | 1 (10 cột) | 1 | K58 | ✅ | #14 Warehouse, #16 Product | L9 | ⬜ |
+| 40 | **StockTransfer** | 🔁 | 1 (10 cột) | 1 | K58 | ✅ | #14 Warehouse, #16 Product | L9 | ✔ (D-41) |
 | 41 | **Complaint** | 🔁 | 1 (19 cột) | 4 | K51…K56 (6) | ✅ | #28 Reservation, #11 Room, #5 ComplaintCategory, #31 Folio | L10 | ⬜ |
-| 42 | **NotificationTemplate** | 📚 | 1 (14 cột) | 1 | — | ✅ | — | L11 | ⬜ |
-| 43 | **NotificationRule** | 📚 | 1 (12 cột) | 1 | — | ✅ | — | L11 | ⬜ |
-| 44 | **NotificationSetting** (NotificationProviderConfig) | 📚 | 2 (16 cột) | 1 | — | ✅ | — | L11 | ⬜ |
+| 42 | **NotificationTemplate** | 📚 | 1 (14 cột) | 1 | — | ✅ | — | L11 | ✔ (D-43) |
+| 43 | **NotificationRule** | 📚 | 1 (12 cột) | 1 | — | ✅ | — | L11 | 🔄 một phần, đợt 1 (D-45) |
+| 44 | **NotificationSetting** (NotificationHotelSetting) | 📚 | 1 (16 cột) | 1 | — | ✅ | — | L11 | ✔ (D-44) |
 | 45 | **NotificationLog** | ⚙ | 4 (28 cột) | 3 | K73…K76 (4) | ✅ | #28 Reservation, #34 EInvoice, #20 Customer | L11 | ⬜ |
 | 46 | **RevenueReport** | 📊 | — | 7 | — | ✅ | — | L12 | ⬜ |
 | 47 | **OperationsReport** | 📊 | — | 6 | — | ✅ | — | L12 | ⬜ |
@@ -154,13 +154,12 @@ Lớp xây (chủ trước): L1 danh mục chung (MOD-01) · L2 cấu hình khá
 | `NotificationTemplate` | 14 | **#42 NotificationTemplate** (bảng gốc) |
 | `NotificationRule` | 12 | **#43 NotificationRule** (bảng gốc) |
 | `NotificationBatchItem` | 12 | #45 NotificationLog (bảng con / nội bộ của module) |
-| `NotificationProviderConfig` | 15 | **#44 NotificationSetting** (bảng gốc) |
-| `NotificationHotelSetting` | 16 | #44 NotificationSetting (bảng con / nội bộ của module) |
+| `NotificationHotelSetting` | 16 | **#44 NotificationSetting** (bảng gốc) |
 | `NotificationLog` | 28 | **#45 NotificationLog** (bảng gốc) |
 | `NotificationScheduleState` | 8 | #45 NotificationLog (bảng con / nội bộ của module) |
 | `NotificationAlertSeen` | 4 | #45 NotificationLog (bảng con / nội bộ của module) |
 
-**Tổng: 86 bảng = 81 vào module (43 gốc + 38 con / nội bộ) + 5 hạ tầng + 0 lõi / bỏ → BẢNG DƯ KHÔNG THUỘC MODULE NÀO: 0.** Bảng chưa có tệp: `EventOutbox`, `EventInbox` — chờ outbox dùng chung ở lõi (A-55, QP-3).
+**Tổng: 85 bảng = 80 vào module (43 gốc + 37 con / nội bộ; A-101 bỏ `NotificationProviderConfig`) + 5 hạ tầng + 0 lõi / bỏ → BẢNG DƯ KHÔNG THUỘC MODULE NÀO: 0.** Bảng chưa có tệp: `EventOutbox`, `EventInbox` — chờ outbox dùng chung ở lõi (A-55, QP-3).
 
 **Dùng lại lõi (không tính module):**
 - Quốc tịch (F-01-01, chỉ xem — A-58): bảng `adm.Nationality` là bản ĐỒNG BỘ từ SSO trong CSDL phần mềm (D-01).
@@ -418,6 +417,22 @@ Làm TRONG Main (S1), xong TRƯỚC L1 (trừ H3/H4 chỉ cần trước module 
 | D-27 | 2026-11-23 | **Module #17 TaxAndServiceCharge sinh đủ BE + FE — một trong BA module chạy SONG SONG trong một tab (`/gen-module 17 18 25`, LƯỢT THỨ TƯ của bộ 4 agent chuẩn 1.1.0)**: `pt-dev` spec + BE + FE MỘT lượt (module nhỏ, một agent) → gate máy do điều phối chạy lại → `pt-rev` BE + FE → sửa qua `SendMessage` tới đúng `pt-dev` → `pt-rev` đọc lại → 4c → 5. **Dev chốt (phỏng vấn «hốt hết theo đề xuất» — A-92):** màn RIÊNG route `tax-and-service-charge`; thuế chỉ {0, 5, 8, 10}, phí dịch vụ 0-100 (tối đa 2 chữ số thập phân); bộ list chuẩn đầy đủ (Xuất + Nhập Excel, ô chọn dòng, hàng loạt); mức MẶC ĐỊNH của khách sạn bị khoá sửa / xoá / ngừng ở BE và FE; UNIQUE theo CẶP (Loại, Mức). **Số liệu (lệnh thật, điều phối tự chạy lại):** `dotnet test` toàn App.Tests.PMS (`-c Release`, `tab-lock`) **1133/1133** (Skipped 0), riêng module 109 ca (`FullyQualifiedName~Modules.TaxAndServiceCharge.`); endpoint 12 (`grep -c "\[Http"` = `grep -c AuthorizePermission`); FE `tsc` + `ngc` exit 0 · node test **29/29** · i18n 36 khoá lá vi = en · `screens-check` / r83 / r88 / r84 PASS; `entity-reuse-check --specs` 0 lỗi; `check:all` 2/19 đỏ, cả hai là baseline RD-90. **Review độc lập:** vòng 1 BE + FE PASS-WITH-WARN (0 blocker, 0 major, 7 minor) → sửa 5 điểm → đọc lại: đóng 5, thêm 3 minor, trong đó MỘT điểm đáng kể — ô SỐ nhỏ hơn 1 định dạng 3 chữ số thập phân trên máy chủ dấu-phẩy-thập-phân (vd 0,1 hiện «0,100» ⇒ đọc 100) sẽ GHI SAI LẶNG LẼ ⇒ đã chặn ở cột Mức; điều phối còn bắt một regex bị MẤT dấu gạch chéo ngược khi agent ghi tệp (vô hại nhờ Trim, đã sửa). **Chi phí (số của công cụ Agent, chưa gồm token điều phối):** `pt-dev` 852.329 + `pt-rev` 378.580 = **≈ 1,23 triệu token**. **Lệch / phát sinh:** (1) không hộp B24 / M6 vì số tham chiếu luôn 0 (dev đã chốt); (2) nhật ký hàng loạt MỘT dòng tổng kết do khung lô (decisions #8 — chờ coder chốt); (3) hộp Sửa khoá cả ba ô và ẩn Lưu khi mức mặc định đang Ngừng sử dụng, dù BE cho bật lại (decisions #24 — chờ coder chốt); (4) Nhập Excel đọc CHỮ hiển thị của ô nên ô có «%» và dạng 3 chữ số thập phân bị TỪ CHỐI (giới hạn của khung — `_pending`); (5) `NormalizeNumber` của lõi chép bản sao + test khoá giống lõi vì PMS không tham chiếu Platform; (6) sửa THÊM module cũ (chỉ THÊM): `ETaxServiceChargeType` CategoryEnum + Display, entity SearchDefaultSort, repository `CountByStatusAsync`. **Việc dev làm tay:** chạy `sso-075` (DryRun rồi thật) + cấp quyền TaxAndServiceCharge/*; bảng `TaxAndServiceCharge` ở CSDL PMS thật; xem giao diện bằng mắt. Mở khoá: không (phụ thuộc rỗng). |
 | D-28 | 2026-11-23 | **Module #18 PartnerGroup sinh đủ BE + FE — module thứ hai trong lượt song song `/gen-module 17 18 25`** (chuỗi như D-27; `pt-rev` đọc lại KHÔNG cần vòng hai vì phần sửa chỉ là chú thích, test và chữ spec — điều phối đọc diff). **Dev chốt (A-93):** danh mục Nhóm đối tác THEO khách sạn; ô lọc «Khách sạn» là ĐỌC CHÉO tường minh, chỉ đọc; lệnh GHI tới khách sạn khác ⇒ 403 (hàng loạt ⇒ NOT_FOUND từng dòng, decisions #4); bộ list chuẩn đầy đủ; Ngừng sử dụng KHÔNG cảnh báo đếm tham chiếu (Xoá có đếm 5 bảng: Partner · Reservation · TicketPriceForDay · TicketPriceForHour · TicketPriceEALCheckIn). **Số liệu (lệnh thật):** `dotnet test` toàn bộ **1133/1133**, riêng module 33 ca; endpoint 15 (`grep -c "\[Http"` = `grep -c AuthorizePermission`); FE `tsc` + `ngc` exit 0 · node test **17/17** · i18n 40 khoá lá vi = en · `screens-check` / r83 / r88 / r84 PASS · `entity-reuse-check --specs` 0 lỗi. **Review độc lập:** BE + FE PASS-WITH-WARN (0 blocker, 0 major, 5 minor); phạm vi khách sạn (điểm rủi ro số 1) ĐẠT — không tìm thấy đường GHI nào chạm khách sạn khác. **Chi phí:** `pt-dev` 758.762 + `pt-rev` 303.848 = **≈ 1,06 triệu token**. **Lệch / phát sinh:** (1) prompt nói «ô chọn nạp categoryData» nhưng A-84 mục 4 cấm cache danh mục cho thực thể theo khách sạn ⇒ nạp qua API có phạm vi; (2) nhật ký hàng loạt MỘT dòng tổng kết (decisions #13); (3) cột «Khách sạn» làm ô lọc vì khung CHƯA có «ô lọc phạm vi» + «chế độ chỉ đọc» (`_pending`); (4) `HotelId (int?)` CHỈ để đối chiếu trong lệnh Thêm / Sửa (khuôn A-88, Mapster Ignore, không ghi vào entity); (5) câu báo trùng giữ câu của lõi, không phải «Mã đã tồn tại» của SRS (`DuplicateValidator` không nhận câu riêng — `_pending`); (6) nút «Lịch sử» ở dòng khách sạn khác vẫn bấm được và API nhật ký lõi KHÔNG lọc theo khách sạn (đọc mã, decisions #17 — CẦN dev quyết); (7) 8 repository cũ được THÊM `CountByPartnerGroupAsync`. **Việc dev làm tay:** `sso-076` (nhóm menu MỚI «Khách hàng và đối tác») + cấp quyền; bảng `PartnerGroup` + `Partner` ở CSDL thật; xem giao diện bằng mắt. Mở khoá: #19 Partner, #21 / #22 / #23 TicketPrice* (còn cần #10 đã ✔). |
 | D-29 | 2026-11-23 | **Module #25 ShiftDefinition sinh đủ BE + FE — module thứ ba trong lượt song song `/gen-module 17 18 25`** (chuỗi như D-27; `pt-rev` đọc lại sau sửa: major ĐÓNG). **Dev chốt (A-94):** danh mục Ca làm việc theo khách sạn; giờ `HH:mm` (nhận CHUỖI, ca qua nửa đêm khi giờ kết thúc nhỏ hơn giờ bắt đầu); Xuất + Nhập Excel, không chọn dòng / hàng loạt / xoá; lớp DÙNG CHUNG MỚI `CommandRequestGuard` (chống gửi trùng `RequestId` + `ExpectedUpdatedDate` + `ConfirmUsed`). **Số liệu (lệnh thật):** `dotnet test` toàn bộ **1133/1133**, riêng module 120 ca; endpoint 11 (`grep -c "\[Http"` = `grep -c AuthorizePermission`); FE `tsc` + `ngc` exit 0 · node test **24/24** · i18n 47 khoá lá vi = en · `screens-check` / r83 / r88 / r84 PASS · `entity-reuse-check --specs` 0 lỗi. **Review độc lập:** vòng 1 BE PASS-WITH-WARN với **1 major THẬT** (điều phối đã xác minh bằng đọc mã): hai yêu cầu CÙNG `RequestId` đồng thời ở Sửa / Ngừng dùng / Dùng lại trả ERR-STATE «ca đã bị đổi» dù lần đầu ĐÃ thành công; sửa ở `CommandRequestGuard.RejectStateAsync` (tra lại và phát lại kết quả đã lưu) + 13 ca test mới + đột biến chứng minh đỏ khi bỏ sửa ⇒ `pt-rev` đọc lại: đóng, thêm 2 minor nhẹ. **Chi phí:** `pt-dev` 919.625 + `pt-rev` 366.473 = **≈ 1,29 triệu token**. **Lệch / phát sinh:** (1) `RoomBlock` #12 KHÔNG đổi (chưa chuyển sang `CommandRequestGuard`; việc `/vibe` sau); (2) tên action `CreateShiftDefinition` / `DeactivateShiftDefinition` / `ReactivateShiftDefinition` + `permission:` tường minh; Import / ImportTemplate dùng quyền Edit; (3) ô giờ khai `control: text` vì SLS chưa có `time` (FE dùng `ct-field type="time"`), cột giờ đặt tên `startTimeText` / `endTimeText` để qua UI-07 (khung — `_pending`); (4) câu ERR-STATE «Ca này đã ngừng dùng.» / «Ca này đang dùng.» do AI đề xuất (decisions #17); (5) `CommandRequest` chưa có chính sách giữ / dọn, RequestId chưa gắn loại lệnh (decisions #22 #23 — chờ coder chốt); (6) đọc `UsedCount` trong giao dịch RepeatableRead có thể giữ khoá đọc dòng `Shift` — chưa đo trên SQL Server (backlog). **Việc dev làm tay:** `sso-077` + cấp quyền; bảng `ShiftDefinition` + `Shift` (và `CommandRequest` nếu chưa chạy baseline #12) ở CSDL thật; xem giao diện bằng mắt. Mở khoá: #26 Shift còn cần #24. |
+| D-30 | 2026-11-26 | **Module #19 Partner sinh đủ BE + FE** (lượt `/gen-module 16 19 20 24` trong một tab): `pt-dev` spec + BE → gate điều phối → `pt-dev` FE → `pt-rev` → sửa hai vòng → rà 4c → 5. **Dev chốt:** CÓ Xuất + Nhập Excel + hàng loạt (đảo SRS «không xuất file»); hoãn tra cứu mã số thuế; xem khách sạn khác chỉ đọc; hàng loạt giữ một dòng nhật ký; KHACH_LE chỉ sửa câu nhắc. `_pending` 3. Còn: chạy `sso-079`, xem trình duyệt, 3 quyết định mặc định ở `decisions.md` module. | ✅ |
+| D-31 | 2026-11-26 | **Module #24 NightAudit — ĐỢT 1 (chỉ F-11-01 Ngày hệ thống)**, cùng lượt. H3: `IEventPublisher` gọi handler đồng bộ trong giao dịch; mở đường ghi hẹp H1b cho `TimeSystem` (A-95), #12 / #15 đọc thẳng là ngoại lệ tạm (A-96). HOÃN F-11-02…06 tới khi các module đăng ký kiểm đã sinh ⇒ prompt giữ `chua-sinh`, **#26 Shift cần hỏi dev trước khi chạy**. Khách sạn tạo trước chưa có ngày hệ thống (không nạp bù). Còn: chạy `sso-080`, xem trình duyệt. | ✅ |
+| D-32 | 2026-11-27 | **Module #20 Customer — ĐỢT 1 (F-03-03 + F-03-04)** (lượt `/gen-module 16 19 20 24`). Dev chốt: xuất quyền riêng, không số giấy tờ / ngày sinh; nhập trùng = lỗi dòng; không xoá hàng loạt; nhật ký đối tác tạo từ khách chỉ «đã đổi»; nút tạo đối tác đòi thêm Partner/Index. HOÃN F-03-05 / 07 / 08 ⇒ prompt giữ `chua-sinh`, **#28 / #37 / #45 cần hỏi dev trước khi chạy**. | ✅ |
+| D-33 | 2026-11-27 | **Đổi sáu danh mục MOD-01 (#1–#6) sang THEO KHÁCH SẠN (A-97)**: sql-table → tệp chức năng → mã (mỗi module một chuỗi `/vibe`) → review → script `2026-11-27_mod01-danh-muc-theo-khach-san.sql` ĐÃ CHẠY trên HMS.OPER (gán 76 dòng cho khách sạn duy nhất, 45 phép kiểm = 0). Kèm sửa chỗ dùng ở #11, #15, #16, #20. Còn: khách sạn mới tự tạo danh mục mặc định (làm sau), tệp luồng chờ dev duyệt. | ✅ |
+| D-34 | 2026-11-27 | **#16 Product CHƯA chốt**: spec + BE + FE đã sinh và sửa theo dev chốt (tìm dịch vụ phía máy chủ, chữ «phân hệ Kho»), nhưng review chặn do lỗi LÕI `ct-select-for-storage` (`track $index` làm mất / thêm nhầm mục chọn nhiều — `_pending` 2026-11-27). Chờ dev cho sửa lõi. | ⏸ |
+| D-35 | 2026-11-27 | **Module #16 Product chốt** (gỡ D-34; dev «theo đề xuất»): sửa lõi `ct-select-for-storage` (khoá theo dõi chứa giá trị, dòng CHANGELOG lõi, test) rồi đóng. BE 17 action + FE + nhập / xuất Excel + `StockCountLine` (chỉ đọc); `sso-078` đã chạy, quyền cấp cho `QUAN_TRI` bằng `sso-082` (cùng Partner · NightAudit · Customer). Gate 2026-11-27: `dotnet test -c Release` 1303/0 · node FE PMS 588/0 · ngc 0 · review hai lớp PASS-WITH-WARN. Còn: nợ UI/UX hộp M2; cảnh báo review và khoảng trống lõi ở `backlog.md` + `_pending` 2026-11-27; chưa xem trên trình duyệt. | ✔ |
+| D-36 | 2026-11-28 | **Module #21 TicketPriceForDay sinh đủ BE + FE** (lượt `/gen-module 21 22 23`, dev «chốt hết theo đề xuất», A-98): lưới giá loại phòng × ngày (`g-simple-table` cột sinh lúc chạy), Sao chép giá có xem trước, tra giá ngày nội bộ (VW-08), sự kiện giá đổi qua H3, không Excel. `sso-083` CHƯA chạy. Gate 2026-11-28: `dotnet test -c Release` toàn PMS 1522/0 · node FE PMS 693/0 · review hai lớp sau sửa PASS-WITH-WARN. Còn (chờ dev): ô tiền lõi đổi giá trị khi gõ dấu phẩy; nhật ký ghi từng dòng chậm; hai điểm nghiệp vụ ở `decisions.md` #9, #10; nợ UI/UX hộp Sao chép; chưa xem trên trình duyệt. | ✔ |
+| D-37 | 2026-11-28 | **Module #22 TicketPriceForHour sinh đủ BE + FE** (lượt `/gen-module 21 22 23`, A-98): tiêu đề giá giờ (một bản bật mỗi loại phòng × nhóm), mốc giờ, tham số giá giờ, hàng loạt Ngừng + Xoá (R-04-02-46 / -47), tra giá giờ nội bộ (VW-08), không Excel. `sso-084` CHƯA chạy. Review FE chặn một lỗi (lệnh Sửa gửi công tắc theo dữ liệu cũ) — sửa cùng #23, đọc lại BE / FE PASS-WITH-WARN. Gate 2026-11-28: `dotnet test -c Release` toàn PMS 1525/0 · node FE PMS 700/0. Còn (chờ dev): dán «80,000» lưu thành 80; trần 15 dòng hộp giá bất thường; nợ UI/UX hộp tiêu đề; chưa xem trên trình duyệt. | ✔ |
+| D-38 | 2026-11-28 | **Module #23 TicketPriceEarlyLate sinh đủ BE + FE** (lượt `/gen-module 21 22 23`, A-98): phụ phí đến sớm / về muộn (tiêu đề + mốc hai loại), hàng loạt Ngừng + Xoá (R-04-03-45 / -46), tra phụ phí nội bộ (VW-08), không Excel. Model `TicketPriceEALCheckInItem`, `TicketPriceHourSetting` tạo ở đây; hàm giá dùng chung `RatePriceRules`, `RatePriceChangeLog`, `features/shared/rate-price.util.ts`. `sso-085` CHƯA chạy. Review BE PASS, FE PASS-WITH-WARN. Gate như D-37. Còn (chờ dev): dán «80,000»; menu dòng không «Xoá»; hộp xoá của lõi; nợ UI/UX hộp tiêu đề; chưa xem trên trình duyệt. | ✔ |
+| D-39 | 2026-11-28 | **Sau sinh #16 · #21–#23 (A-99)**: sửa lõi ô tiền (chế độ từ chối, PMS bật) và ghi nhật ký gộp; R-04-01-51, R-04-02-48, R-04-03-47; «Lưu tạm» không tính ô giá lỗi; tồn kho hàng hoá 2 chữ số lẻ; đổi loại dịch vụ không ghi đè ô thuế đang lỗi. `sso-083…086` đã chạy HMS.SSO (có sao lưu). Gate 2026-11-28: `dotnet test -c Release` 1535/0 · node FE PMS 720/0 · ngc 0 · `check:all` 2/19 đỏ nền · review lại PASS-WITH-WARN (8 lỗi nhỏ). | ✔ |
+| D-40 | 2026-11-28 | **#36 DeclarationSetting (A-100)**: spec + BE 3 action + FE trang cấu hình hai thẻ, menu «Khai báo lưu trú» (sso-087); bảng `StayDeclarationSetting` mỗi khách sạn một hàng. Khác prompt: không bộ list chuẩn (chỉ Index · Edit), màn đứng riêng. Review 3 lượt, lượt cuối BE PASS / FE PASS-WITH-WARN. Gate 2026-11-28: `dotnet test -c Release` toàn PMS 1689/0 (trước lượt sửa FE cuối) · node module 30/0 · ngc 0 · `check:all` 2/19 đỏ nền. Chưa xem trên trình duyệt; nợ UI/UX M1. | ✔ |
+| D-41 | 2026-11-28 | **#40 StockTransfer (A-100)**: spec + BE 8 endpoint + FE (danh sách, hộp Chuyển kho, hộp xem phiếu), menu «Kho hàng» (sso-088); khoá TX-28 `TimeSystem` rồi `Product`, EV-13 trong tiến trình. Khác prompt: không Export, màn đứng riêng, lối mở từ F-12-01 / F-12-02 làm sau. Review 2 lượt, lượt cuối PASS-WITH-WARN rồi sửa hẹp (không review lại). Gate 2026-11-28: `dotnet test -c Release` toàn PMS 1822/0 · node module 67/0 · ngc 0 · khoá kiểm trên SQL Server LocalDB 10/10. Chưa xem trên trình duyệt; nợ UI/UX M2. | ✔ |
+| D-42 | 2026-11-28 | **#33 EInvoiceProvider (A-100)**: spec 2 thư mục + BE 14 endpoint (cấu hình nhà cung cấp, thiết lập, ánh xạ mức thuế) + FE 2 màn, menu «Hoá đơn điện tử» (sso-089); khoá nhà cung cấp mã hoá ở cột, không hiện lại (đổi D90; `2026-11-28_einvoice-ma-hoa-khoa-nha-cung-cap.sql` đã chạy HMS.OPER). Khác prompt: hai controller, không bộ list chuẩn; Kiểm tra kết nối đợt sau. Review 2 lượt, lượt cuối BE PASS-WITH-WARN / FE PASS. Gate 2026-11-28: `dotnet test -c Release` toàn PMS 1838/0 · node FE PMS 867/0 · ngc 0 · `check:all` 2/19 đỏ nền · SQL Server LocalDB 22/22 (19 ca #33, 3 ca #36). Chưa xem trên trình duyệt; nợ UI/UX M1, M2. | ✔ |
+| D-43 | 2026-11-29 | **#42 NotificationTemplate (A-101)**: mẫu thông báo THEO KHÁCH SẠN, spec + BE 13 endpoint + FE danh sách, hộp thêm / sửa, xem trước, bật / tắt / xoá hàng loạt, menu «Thông báo» (sso-091 đã chạy), 17 mẫu mặc định đã nạp trên HMS.OPER; tạo model `NotificationRule` cho #43. Lệch đặc tả gốc: không mẫu chung, không nạp tự động cho khách sạn mới (làm sau). Còn: cấp quyền cho vai trò, xem trình duyệt, nợ UI/UX; #43 phải kiểm mẫu đang hoạt động trong giao dịch của nó. | ✔ |
+| D-44 | 2026-11-29 | **#44 NotificationSetting (A-101)**: nhà cung cấp gửi tin dùng của LÕI (bỏ bảng `NotificationProviderConfig` khỏi đặc tả; bảng cũ trên HMS.OPER còn, rỗng); spec + BE 2 action + FE trang tham số gửi 9 ô theo khách sạn (sso-092 đã chạy). Còn: cấp quyền, xem trình duyệt, nợ UI/UX; #45 phải gửi qua `IMessageDispatcher` của lõi (mã mục đích chưa chốt). | ✔ |
+| D-45 | 2026-11-29 | **#43 NotificationRule — ĐỢT 1 (A-102)**: quản lý quy tắc thông báo THEO KHÁCH SẠN, spec + BE 11 endpoint + FE danh sách, hộp thêm / sửa, Bật / Tắt / Xoá hàng loạt, menu «Thông báo» (sso-093 đã chạy), 17 quy tắc mặc định đã nạp trên HMS.OPER (11 bật, 6 tắt); tạo lớp dùng chung cho #42. HOÃN đợt 2 R-14-02-31…71 (xử lý sự kiện, người nhận, đồng ý, vùng đệm, gộp lô) chờ #28, #34 (đang tạm dừng, A-103), #45 và hộp sự kiện của lõi ⇒ prompt giữ `chua-sinh`, **#45 phải hỏi dev trước khi chạy**. Còn: xem trình duyệt, nợ UI/UX, thử tranh chấp #42 ↔ #43 trên SQL Server thật. | 🔄 |
 
 ## 9. Gói đầu vào từng module
 
@@ -1037,55 +1052,55 @@ Làm TRONG Main (S1), xong TRƯỚC L1 (trừ H3/H4 chỉ cần trước module 
 ### 9.42 NotificationTemplate
 
 - **Tên / thư mục:** spec = controller = `NotificationTemplate` · FE `features/main/notification-template` · route `api/main/NotificationTemplate` · loại 📚 · tệp prompt: `42-NotificationTemplate.md` (**đã sinh 2026-11-21**, D-15) · lớp L11, thứ 42/48.
-- **Mục tiêu:** Quản lý mẫu nội dung thông báo (tiêu đề và thân thông báo có biến {{Tên}}) cho từng loại thông báo (TriggerCode, mười bốn loại) và từng kênh (Channel: Email, SMS, Internal).
+- **Mục tiêu:** Quản lý mẫu nội dung thông báo (tiêu đề và thân thông báo có biến {{Tên}}) của khách sạn đang mở cho từng loại thông báo (TriggerCode, mười bốn loại) và từng kênh (Channel: Email, SMS, Internal) (A-101).
 - **Nguồn:** `F-14-01-mau-thong-bao`; SRS doc/modules/MOD-14_thong-bao-tu-dong.
 - **Chức năng (1):** F-14-01 Mẫu thông báo [chốt]
 - **Bảng sở hữu:** `NotificationTemplate` (14 cột, gốc).
 - **Quan hệ logic:** không trỏ bảng của module khác.
 - **Vai trò → controller:** QUAN_TRI — Quản trị viên → `NotificationTemplate`.
-- **Key quy trình:** không · **quy tắc** 33 dòng `R-…` ở các tệp chức năng · **quyết định liên quan:** A-49…A-51, A-55 + chung (mục 9.0).
-- **Phụ thuộc (phải ✔ trước):** không (cứng) · cần có: H1 HotelContext, H3 cổng sự kiện (1 chức năng nhắc EV).
+- **Key quy trình:** không · **quy tắc** 38 dòng `R-…` ở các tệp chức năng (6 dòng BỎ / HOÃN theo A-101) · **quyết định liên quan:** A-49…A-51, A-55, A-97, A-101 + chung (mục 9.0).
+- **Phụ thuộc (phải ✔ trước):** không (cứng) · cần có: H1 HotelContext (H3 cổng sự kiện chưa cần: phần EV-18 hoãn, A-101).
 - **Còn mở:** OQ-M14-001, OQ-M14-010, OQ-M14-011, OQ-M14-012, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-036, OQ-M14-040, OQ-M14-041, OQ-M14-050, OQ-M14-051 … (+1).
-- **Phần bộ sinh KHÔNG làm:** Không — khớp bộ sinh baseline 01 (CRUD + Export/Import; ô chọn qua `categoryData`).
+- **Phần bộ sinh KHÔNG làm:** script SQL nạp 17 mẫu mặc định cho khách sạn đang có (viết tay trong lượt sinh); Xem trước và hộp xác nhận Tắt hàng loạt làm tay. KHÔNG Export / Import (A-101).
 
 ### 9.43 NotificationRule
 
 - **Tên / thư mục:** spec = controller = `NotificationRule` · FE `features/main/notification-rule` · route `api/main/NotificationRule` · loại 📚 · tệp prompt: `43-NotificationRule.md` (**đã sinh 2026-11-21**, D-15) · lớp L11, thứ 43/48.
-- **Mục tiêu:** Khai báo, cho từng loại thông báo (TriggerCode) và từng kênh (Channel), mẫu nào được dùng (TemplateId) và với bốn loại mốc nhắc thì nhắc trước bao lâu (LeadOffset) và gửi lúc mấy giờ (SendAtTime), thay cho enum loại sự kiện và…
+- **Mục tiêu:** Khai báo, cho từng loại thông báo (TriggerCode) và từng kênh (Channel), mẫu nào được dùng (TemplateId) và với bốn loại mốc nhắc thì nhắc trước bao lâu (LeadOffset) và gửi lúc mấy giờ (SendAtTime), thay cho enum loại sự kiện và… Quy tắc theo khách sạn, 17 quy tắc mặc định nạp khi sinh module (A-101).
 - **Nguồn:** `F-14-02-quy-tac-thong-bao`; SRS doc/modules/MOD-14_thong-bao-tu-dong.
 - **Chức năng (1):** F-14-02 Quy tắc thông báo [chốt]
 - **Bảng sở hữu:** `NotificationRule` (12 cột, gốc).
 - **Quan hệ logic:** không trỏ bảng của module khác.
 - **Vai trò → controller:** QUAN_TRI — Quản trị viên → `NotificationRule`.
-- **Key quy trình:** không · **quy tắc** 71 dòng `R-…` ở các tệp chức năng · **quyết định liên quan:** A-49…A-51, A-55 + chung (mục 9.0).
+- **Key quy trình:** không · **quy tắc** 71 dòng `R-…` ở các tệp chức năng (5 dòng BỎ / HOÃN theo A-101) · **quyết định liên quan:** A-49…A-51, A-55, A-97, A-101 + chung (mục 9.0).
 - **Phụ thuộc (phải ✔ trước):** không (cứng) · cần có: H1 HotelContext, H3 cổng sự kiện (1 chức năng nhắc EV).
 - **Còn mở:** OQ-M14-001, OQ-M14-005, OQ-M14-010, OQ-M14-011, OQ-M14-020, OQ-M14-021, OQ-M14-022, OQ-M14-026, OQ-M14-028, OQ-M14-031, OQ-M14-036, OQ-M14-041, OQ-M14-043, OQ-M14-048 … (+5).
-- **Phần bộ sinh KHÔNG làm:** Không — khớp bộ sinh baseline 01 (CRUD + Export/Import; ô chọn qua `categoryData`).
+- **Phần bộ sinh KHÔNG làm:** xử lý sự kiện và gộp lô, nạp 17 quy tắc mặc định làm tay. Màn bỏ phần quy tắc chung (A-101); bộ quyền và Export / Import chốt ở phỏng vấn.
 
 ### 9.44 NotificationSetting
 
 - **Tên / thư mục:** spec = controller = `NotificationSetting` · FE `features/main/notification-setting` · route `api/main/NotificationSetting` · loại 📚 · tệp prompt: `44-NotificationSetting.md` (**đã sinh 2026-11-21**, D-15) · lớp L11, thứ 44/48.
-- **Mục tiêu:** Cho từng khách sạn khai báo nhà cung cấp gửi Email và SMS mà không gắn một nhà cung cấp cụ thể: mã nhà cung cấp (ProviderCode) là chuỗi tự do, mỗi mã ứng với một bộ chuyển đổi ở mã (EP-03).
+- **Mục tiêu:** Cho từng khách sạn xem và sửa tham số gửi thông báo trên một trang (chín ô); nhà cung cấp và tuyến gửi dùng của lõi (A-101).
 - **Nguồn:** `F-14-03-cau-hinh-nha-cung-cap`; SRS doc/modules/MOD-14_thong-bao-tu-dong.
-- **Chức năng (1):** F-14-03 Cấu hình nhà cung cấp gửi thông báo [chốt]
-- **Bảng sở hữu:** `NotificationProviderConfig` (15 cột, gốc) · `NotificationHotelSetting` (16 cột, con / nội bộ).
+- **Chức năng (1):** F-14-03 Tham số gửi thông báo của khách sạn [chốt]
+- **Bảng sở hữu:** `NotificationHotelSetting` (16 cột, gốc). Bảng `NotificationProviderConfig` đã bỏ (A-101).
 - **Quan hệ logic:** không trỏ bảng của module khác.
 - **Vai trò → controller:** QUAN_TRI — Quản trị viên → `NotificationSetting`.
-- **Key quy trình:** không · **quy tắc** 34 dòng `R-…` ở các tệp chức năng · **quyết định liên quan:** A-49…A-51, A-55 + chung (mục 9.0).
+- **Key quy trình:** không · **quy tắc** 36 dòng `R-…` ở các tệp chức năng (20 dòng BỎ theo A-101) · **quyết định liên quan:** A-49…A-51, A-55, A-101 + chung (mục 9.0).
 - **Phụ thuộc (phải ✔ trước):** không (cứng) · cần có: H1 HotelContext.
-- **Còn mở:** OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-030, OQ-M14-031, OQ-M14-032, OQ-M14-045.
-- **Phần bộ sinh KHÔNG làm:** Không — khớp bộ sinh baseline 01 (CRUD + Export/Import; ô chọn qua `categoryData`).
+- **Còn mở:** OQ-M14-015, OQ-M14-019, OQ-M14-030, OQ-M14-031, OQ-M14-032.
+- **Phần bộ sinh KHÔNG làm:** trang tham số một bản ghi, quyền `Index` · `Edit`, hai kiểm chéo / cảnh báo làm tay; KHÔNG thêm, xoá, Export / Import (A-101).
 
 ### 9.45 NotificationLog
 
 - **Tên / thư mục:** spec = controller = `NotificationLog` · FE `features/main/notification-log` · route `api/main/NotificationLog` · loại ⚙ · tệp prompt: `45-NotificationLog.md` (**đã sinh 2026-11-21**, D-15) · lớp L11, thứ 45/48.
-- **Mục tiêu:** Gửi từng thông báo email hoặc SMS qua nhà cung cấp theo MỘT khung chung (kiểm mẫu, đồng ý, địa chỉ, nhà cung cấp, dựng nội dung, gọi bộ chuyển đổi) và ghi đúng MỘT dòng nhật ký cho mỗi lần xử lý, kể cả lần bị bỏ qua kèm lý do;…
+- **Mục tiêu:** Gửi từng thông báo email hoặc SMS qua `IMessageDispatcher` của lõi (A-101) theo MỘT khung chung (kiểm mẫu, đồng ý, địa chỉ, dựng nội dung, giao lõi gửi) và ghi đúng MỘT dòng nhật ký cho mỗi lần xử lý, kể cả lần bị bỏ qua kèm lý do;…
 - **Nguồn:** `F-14-04-gui-thong-bao-va-nhat-ky-gui`, `F-14-05-tac-vu-theo-lich-va-nhac`, `F-14-06-canh-bao-van-hanh-noi-bo`; SRS doc/modules/MOD-14_thong-bao-tu-dong.
 - **Chức năng (3):** F-14-04 Gửi thông báo và nhật ký gửi [chốt] · F-14-05 Tác vụ theo lịch và nhắc [chốt] · F-14-06 Cảnh báo vận hành nội bộ [chốt]
 - **Bảng sở hữu:** `NotificationLog` (28 cột, gốc) · `NotificationBatchItem` (12 cột, con / nội bộ) · `NotificationScheduleState` (8 cột, con / nội bộ) · `NotificationAlertSeen` (4 cột, con / nội bộ).
 - **Quan hệ logic:** Reservation (NotificationLog→Reservation; NotificationLog→ReservationRoom) · EInvoice (NotificationLog→EInvoice) · Customer (NotificationLog→Customer).
 - **Vai trò → controller:** Hệ thống — Hệ thống · QUAN_LY — Quản lý khách sạn → `NotificationLog`; quyền riêng (tệp luồng §3): Resend.
-- **Key quy trình:** K73, K74, K75, K76 · **quy tắc** 114 dòng `R-…` ở các tệp chức năng · **quyết định liên quan:** A-49…A-51, A-55 + chung (mục 9.0).
+- **Key quy trình:** K73, K74, K75, K76 · **quy tắc** 117 dòng `R-…` ở các tệp chức năng · **quyết định liên quan:** A-49…A-51, A-55, A-101 + chung (mục 9.0).
 - **Phụ thuộc (phải ✔ trước):** #28 Reservation, #34 EInvoice, #20 Customer · cần có: H1 HotelContext, H3 cổng sự kiện (3 chức năng nhắc EV), H4 Worker.
 - **Còn mở:** Q-05, OQ-M14-011, OQ-M14-015, OQ-M14-019, OQ-M14-022, OQ-M14-035, OQ-M14-038, OQ-M14-001, OQ-M14-021, OQ-M14-023, OQ-M14-030, OQ-M14-046 … (+6).
 - **Phần bộ sinh KHÔNG làm:** Do hệ thống / worker ghi; màn chỉ xem hoặc thao tác phụ — làm tay.

@@ -19,35 +19,35 @@ public class PmsMappingProfile : IRegister
     {
         // ── GuestClass (MOD-01 · F-01-02) ──
         config.NewConfig<GuestClass, GuestClassDTO>();
-        config.NewConfig<GuestClass, MinGuestClassDTO>();   // DtoTypeName của [CategorySql] — gói categoryData.GuestClasses (bắt buộc, gate CategorySqlMappingCoverage)
-        // Cột kiểm toán do dịch vụ điền (R-01-02-15), lệnh không mang các trường đó nên Mapster để nguyên; Note do dịch vụ chuẩn hoá ("" → NULL) sau khi ánh xạ.
+        config.NewConfig<GuestClass, MinGuestClassDTO>();   // ô chọn / ô lọc hạng khách ở module khác qua API có phạm vi (Customer/SearchGuestClasses) — THEO KHÁCH SẠN, không categoryData (A-97)
+        // Cột kiểm toán do dịch vụ điền (R-01-02-15) và HotelId do repository có phạm vi đặt (A-83) — lệnh không mang các trường đó nên Mapster để nguyên; Note do dịch vụ chuẩn hoá ("" → NULL) sau khi ánh xạ.
         config.NewConfig<CreateGuestClassCommand, GuestClass>();
         config.NewConfig<EditGuestClassCommand, GuestClass>();
 
         // ── Unit (MOD-01 · F-01-03, module MeasureUnit) ──
         config.NewConfig<Unit, UnitDTO>();
-        config.NewConfig<Unit, MinUnitDTO>();   // DtoTypeName của [CategorySql] — gói categoryData.Units (bắt buộc, gate CategorySqlMappingCoverage)
-        // Cột kiểm toán do dịch vụ điền (R-01-03-15), lệnh không mang các trường đó nên Mapster để nguyên. ConfirmUnitRename (chỉ ở EditUnitCommand) không có thuộc tính đích ở Unit ⇒ không được ánh xạ / lưu (R-01-03-12).
+        config.NewConfig<Unit, MinUnitDTO>();   // ô chọn / ô lọc đơn vị tính ở module Sản phẩm / Dịch vụ qua API có phạm vi (SearchUnits) — THEO KHÁCH SẠN, không categoryData (A-97)
+        // Cột kiểm toán do dịch vụ điền (R-01-03-15) và HotelId do repository có phạm vi đặt (A-83) — lệnh không mang các trường đó nên Mapster để nguyên. ConfirmUnitRename (chỉ ở EditUnitCommand) không có thuộc tính đích ở Unit ⇒ không được ánh xạ / lưu (R-01-03-12).
         config.NewConfig<CreateUnitCommand, Unit>();
         config.NewConfig<EditUnitCommand, Unit>();
 
         // ── BookingStatus (MOD-01 · F-01-04) ──
         config.NewConfig<BookingStatus, BookingStatusDTO>();
-        config.NewConfig<BookingStatus, MinBookingStatusDTO>();   // DtoTypeName của [CategorySql] — gói categoryData.BookingStatuses (bắt buộc, gate CategorySqlMappingCoverage)
-        // Cột kiểm toán do dịch vụ điền (R-01-04-13), lệnh không mang các trường đó nên Mapster để nguyên. KHÔNG có trường chỉ-ở-lệnh (không luật xác nhận đổi tên).
+        config.NewConfig<BookingStatus, MinBookingStatusDTO>();   // ô chọn nguồn đặt phòng ở module khác qua API có phạm vi (MOD-06 chưa sinh) — THEO KHÁCH SẠN, không categoryData (A-97)
+        // Cột kiểm toán do dịch vụ điền (R-01-04-13) và HotelId do repository có phạm vi đặt (A-83) — lệnh không mang các trường đó nên Mapster để nguyên. KHÔNG có trường chỉ-ở-lệnh (không luật xác nhận đổi tên).
         config.NewConfig<CreateBookingStatusCommand, BookingStatus>();
         config.NewConfig<EditBookingStatusCommand, BookingStatus>();
 
         // ── ComplaintCategory (MOD-01 · F-01-06) ──
         config.NewConfig<ComplaintCategory, ComplaintCategoryDTO>();
-        config.NewConfig<ComplaintCategory, MinComplaintCategoryDTO>();   // DtoTypeName của [CategorySql] — gói categoryData.ComplaintCategories (bắt buộc, gate CategorySqlMappingCoverage)
-        // Cột kiểm toán do dịch vụ điền (R-01-06-12), lệnh không mang các trường đó nên Mapster để nguyên. KHÔNG có trường chỉ-ở-lệnh (không luật xác nhận đổi tên).
+        config.NewConfig<ComplaintCategory, MinComplaintCategoryDTO>();   // ô chọn loại khiếu nại ở module khác qua API có phạm vi (MOD-13 chưa sinh) — THEO KHÁCH SẠN, không categoryData (A-97)
+        // Cột kiểm toán do dịch vụ điền (R-01-06-12) và HotelId do repository có phạm vi đặt (A-83) — lệnh không mang các trường đó nên Mapster để nguyên. KHÔNG có trường chỉ-ở-lệnh (không luật xác nhận đổi tên).
         config.NewConfig<CreateComplaintCategoryCommand, ComplaintCategory>();
         config.NewConfig<EditComplaintCategoryCommand, ComplaintCategory>();
 
         // ── Payment (MOD-01 · F-01-07, module PaymentMethod) ──
         config.NewConfig<Payment, PaymentDTO>();
-        config.NewConfig<Payment, MinPaymentDTO>();   // DtoTypeName của [CategorySql] — gói categoryData.Payments (bắt buộc, gate CategorySqlMappingCoverage)
+        config.NewConfig<Payment, MinPaymentDTO>();   // ô chọn hình thức thanh toán ở module khác qua API có phạm vi (MOD-06 chưa sinh) — THEO KHÁCH SẠN, không categoryData (A-97)
         // Cột kiểm toán do dịch vụ điền (R-01-07-14), lệnh không mang các trường đó nên Mapster để nguyên. KHÔNG có trường chỉ-ở-lệnh (không luật xác nhận đổi tên).
         config.NewConfig<CreatePaymentCommand, Payment>();
         config.NewConfig<EditPaymentCommand, Payment>();
@@ -93,9 +93,9 @@ public class PmsMappingProfile : IRegister
             .Map(dest => dest.Order, src => src.Order!.Value)
             .Map(dest => dest.Status, src => src.Status!.Value);
 
-        // ── AdvancedNote (MOD-01 · F-01-05, module AdvancedNote #4; DÙNG CHUNG, KHÔNG HotelId) ──
+        // ── AdvancedNote (MOD-01 · F-01-05, module AdvancedNote #4; THEO KHÁCH SẠN — A-97, HotelId do repository có phạm vi đặt nên lệnh không mang) ──
         config.NewConfig<AdvancedNote, AdvancedNoteDTO>();
-        config.NewConfig<AdvancedNote, MinAdvancedNoteDTO>();   // DtoTypeName của [CategorySql] — gói categoryData.AdvancedNotes (bắt buộc, gate CategorySqlMappingCoverage)
+        config.NewConfig<AdvancedNote, MinAdvancedNoteDTO>();   // DTO rút gọn (Id · Mã · Tên · Loại · Trạng thái) — KHÔNG categoryData (entity theo khách sạn, A-97)
         // Cột kiểm toán do dịch vụ điền (R-01-05-15), lệnh không mang các trường đó nên Mapster để nguyên. Type của lệnh là `EAdvancedNoteType?` ở cả hai phía (trống ghi đè NULL đúng — «Chưa phân loại»); Status của lệnh SỬA là `bool?` (+ [Required])
         // nên gán TƯỜNG MINH .Value (dịch vụ đã kiểm có giá trị trước khi ánh xạ) — không để Mapster tự đổi kiểu rỗng sang mặc định lặng lẽ. KHÔNG có trường chỉ-ở-lệnh. RoomAdvancedNote: chỉ model + repository, KHÔNG DTO ⇒ không khai cặp.
         config.NewConfig<CreateAdvancedNoteCommand, AdvancedNote>();
@@ -149,13 +149,25 @@ public class PmsMappingProfile : IRegister
         // ── PartnerGroup (MOD-03 · F-03-01, module PartnerGroup #18; THEO KHÁCH SẠN) ──
         // KHÔNG MinPartnerGroupDTO / categoryData (entity theo khách sạn — A-84 mục 3). HotelName của PartnerGroupDTO KHÔNG có nguồn ở entity — dịch vụ gắn theo lô. Cột kiểm toán do dịch vụ điền (R-03-01-18) và HotelId do repository có phạm vi đặt (A-83):
         // lệnh Thêm / Sửa mang HotelId chỉ để ĐỐI CHIẾU (A-88) nên Ignore — KHÔNG BAO GIỜ ghi vào entity. IsOta / Status của lệnh SỬA là `bool?` + [Required] nên gán TƯỜNG MINH .Value (dịch vụ đã kiểm có giá trị) — không để Mapster tự đổi kiểu rỗng sang mặc định lặng lẽ (lessons #13).
-        // Partner: chỉ model + repository (chi-doc để đếm PartnerGroupId), KHÔNG DTO ⇒ không ánh xạ.
+        // Partner: module PartnerGroup chỉ đọc để đếm PartnerGroupId; DTO và ánh xạ của đối tác ở khối «Partner» (module #19) phía dưới.
         config.NewConfig<PartnerGroup, PartnerGroupDTO>();
         config.NewConfig<CreatePartnerGroupCommand, PartnerGroup>()
             .Ignore(dest => dest.HotelId);
         config.NewConfig<EditPartnerGroupCommand, PartnerGroup>()
             .Ignore(dest => dest.HotelId)
             .Map(dest => dest.IsOta, src => src.IsOta!.Value)
+            .Map(dest => dest.Status, src => src.Status!.Value);
+
+        // ── Partner (MOD-03 · F-03-02, module Partner #19; THEO KHÁCH SẠN) ── HotelName / PartnerGroupName / EmailInvalid KHÔNG có nguồn ở entity — dịch vụ gắn theo lô. Lệnh Thêm / Sửa mang HotelId chỉ để ĐỐI CHIẾU (A-88) ⇒ Ignore;
+        // IsDefault do HỆ THỐNG đặt ở Create (R-03-02-22), không đổi khi sửa (R-03-02-24) ⇒ Ignore; Status của lệnh SỬA là `bool?` + [Required] ⇒ gán tường minh .Value (lessons #13). VW-09: PartnerDirectoryItemDTO chỉ cột nhóm (a).
+        config.NewConfig<Partner, PartnerDTO>();
+        config.NewConfig<Partner, PartnerDirectoryItemDTO>();
+        config.NewConfig<CreatePartnerCommand, Partner>()
+            .Ignore(dest => dest.HotelId)
+            .Ignore(dest => dest.IsDefault);
+        config.NewConfig<EditPartnerCommand, Partner>()
+            .Ignore(dest => dest.HotelId)
+            .Ignore(dest => dest.IsDefault)
             .Map(dest => dest.Status, src => src.Status!.Value);
 
         // ── ShiftDefinition (MOD-10 · F-10-09, module ShiftDefinition #25; THEO KHÁCH SẠN) ──
@@ -166,5 +178,52 @@ public class PmsMappingProfile : IRegister
             .Map(dest => dest.EndTime, src => src.EndTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture))
             .Map(dest => dest.IsOvernight, src => src.EndTime < src.StartTime);
 
+        // ── Product (MOD-02 · F-02-11, module Product #16; THEO KHÁCH SẠN) ──
+        // CHỈ chiều đọc Product → ProductDTO: UnitName / Services / ServiceIds / ServiceNames / HasNoService / NeedsOpeningStock KHÔNG có nguồn ở entity — dịch vụ gắn theo lô; người tạo / sửa gắn bằng IUserMappingService. Lệnh Thêm / Sửa / Đổi giá KHÔNG ánh xạ bằng Mapster (ô «chọn» là kiểu `?` + [Required] — dịch vụ gán TƯỜNG MINH, lessons #13). StockCountLine: chỉ model + repository, KHÔNG DTO.
+        config.NewConfig<Product, ProductDTO>();
+
+        // ── Customer (MOD-03 · F-03-03, module Customer #20; THEO KHÁCH SẠN, dữ liệu cá nhân) ──
+        // CHỈ chiều đọc: Customer → CustomerDTO (HotelName / ListName / NationalityName / GuestClassName / CareStaffName / IsReadOnly / EmailInvalid / hai cờ đồng ý / ConsentFailedChannels KHÔNG có nguồn ở entity — dịch vụ gắn theo lô)
+        // và Customer → CustomerExportRowDTO (DTO KHÔNG có IdentificationCard / Birthday nên không đường nào chép hai cột đó vào tệp — R-03-03-62). Lệnh Thêm / Sửa KHÔNG ánh xạ bằng Mapster: CustomerRegistrar.Apply gán TƯỜNG MINH.
+        config.NewConfig<Customer, CustomerDTO>();
+        config.NewConfig<Customer, CustomerExportRowDTO>();
+
+        // ── TicketPriceEarlyLate (MOD-04 · F-04-03, module #23; THEO KHÁCH SẠN) ──
+        // CHỈ chiều đọc: RoomTypeName / PartnerGroupName / cách chọn mốc / số mốc / cảnh báo thiếu mốc của TicketPriceEALCheckInDTO KHÔNG có nguồn ở entity — dịch vụ gắn; người tạo / sửa gắn bằng IUserMappingService.
+        // Lệnh Thêm / Sửa (tiêu đề, mốc) KHÔNG ánh xạ bằng Mapster: dịch vụ gán TƯỜNG MINH (ô «chọn» là kiểu `?` + [Required] — lessons #13; loại phòng / nhóm bất biến — R-04-03-8). TicketPriceHourSetting: chỉ model + repository, KHÔNG DTO.
+        config.NewConfig<TicketPriceEALCheckIn, TicketPriceEALCheckInDTO>();
+        config.NewConfig<TicketPriceEALCheckInItem, TicketPriceEALCheckInItemDTO>();
+
+        // ── TicketPriceForHour (MOD-04 · F-04-02, module #22; THEO KHÁCH SẠN) ──
+        // CHỈ chiều đọc: RoomTypeName / PartnerGroupName / cách chọn mốc / số mốc / cảnh báo thiếu mốc của TicketPriceForHourDTO KHÔNG có nguồn ở entity — dịch vụ gắn; người tạo / sửa gắn bằng IUserMappingService.
+        // Lệnh Thêm / Sửa (tiêu đề, mốc, tham số) KHÔNG ánh xạ bằng Mapster: dịch vụ gán TƯỜNG MINH (ô «chọn» là kiểu `?` + [Required] — lessons #13; loại phòng / nhóm bất biến — R-04-02-8). TicketPriceHourSettingDTO do dịch vụ dựng.
+        config.NewConfig<TicketPriceForHour, TicketPriceForHourDTO>();
+        config.NewConfig<TicketPriceForHourItem, TicketPriceForHourItemDTO>();
+
+        // ── StockTransfer (MOD-12 · F-12-07, module StockTransfer #40; THEO KHÁCH SẠN) ──
+        // CHỈ chiều đọc: tên / mã sản phẩm, tên + cờ Sử dụng của hai kho KHÔNG có nguồn ở entity — dịch vụ gắn theo lô; người tạo gắn bằng IUserMappingService. Lệnh chuyển kho KHÔNG ánh xạ bằng Mapster.
+        config.NewConfig<StockTransfer, StockTransferDTO>();
+
+        // ── Shift (MOD-10 · F-10-01…06, module Shift #26; THEO KHÁCH SẠN) ──
+        // CHỈ chiều đọc (Shift → ShiftDTO · ShiftCloseRequest → ShiftCloseRequestDTO): mọi lệnh ghi do dịch vụ gán TƯỜNG MINH từng trường (đếm mù, RequestId, khoá TX-14). Tên người, cờ quá giờ, tên ca gắn theo lô ở dịch vụ.
+        config.NewConfig<Shift, ShiftDTO>();
+        config.NewConfig<ShiftCloseRequest, ShiftCloseRequestDTO>();
+
+        // ── NotificationTemplate (MOD-14 · F-14-01, module #42; THEO KHÁCH SẠN) ──
+        // Lệnh Thêm: TriggerCode / Channel là kiểu «chưa chọn» (`?` + [Required]) nên gán TƯỜNG MINH .Value (dịch vụ đã kiểm có giá trị trước khi ánh xạ); IsActive bỏ trống = true (R-14-01-13). Lệnh Sửa KHÔNG ánh xạ bằng Mapster (dịch vụ gán tường minh). NotificationRule: chỉ model + repository, KHÔNG DTO.
+        config.NewConfig<NotificationTemplate, NotificationTemplateDTO>();
+        config.NewConfig<CreateNotificationTemplateCommand, NotificationTemplate>()
+            .Map(dest => dest.TriggerCode, src => src.TriggerCode!.Value)
+            .Map(dest => dest.Channel, src => src.Channel!.Value)
+            .Map(dest => dest.IsActive, src => src.IsActive ?? true);
+
+        // ── NotificationRule (MOD-14 · F-14-02, module #43; THEO KHÁCH SẠN) ──
+        // CHỈ chiều đọc: loại đổi từ chuỗi mã (null ở dòng đăng ký của module khác), giờ gửi thành chữ HH:mm; Mã / Tên / cờ hoạt động của mẫu KHÔNG có nguồn ở entity — dịch vụ gắn theo lô. Lệnh Thêm / Sửa KHÔNG ánh xạ bằng Mapster (dịch vụ gán tường minh).
+        config.NewConfig<NotificationRule, NotificationRuleDTO>()
+            .Map(dest => dest.TriggerCode, src => NotificationRuleRules.TriggerOf(src.TriggerCode))
+            .Map(dest => dest.TriggerCodeText, src => src.TriggerCode)
+            .Map(dest => dest.SendAtTime, src => NotificationRuleRules.FormatSendAt(src.SendAtTime))
+            .Map(dest => dest.IsRegistered, src => NotificationRuleRules.IsRegistered(src.TriggerCode, src.Channel))
+            .Ignore(dest => dest.TemplateCode!, dest => dest.TemplateName!, dest => dest.TemplateIsActive!);
     }
 }

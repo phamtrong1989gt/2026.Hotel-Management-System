@@ -4,7 +4,7 @@
 // (lệnh Sửa có `Status` là `bool?` + [Required] — thiếu là 400; mặc định bật CHỈ đúng ở hộp Thêm — R-01-05-7).
 // Test: scripts/tests/advanced-note-payload.util.test.mjs (nạp bằng typescript.transpileModule — tệp này KHÔNG được import Angular / @core / @ui).
 
-/** Thân lệnh Thêm (không `id`) / Sửa (có `id`) gửi lên máy chủ — khớp CreateAdvancedNoteCommand / EditAdvancedNoteCommand (KHÔNG HotelId: danh mục dùng chung, R-01-05-17). `type` null = «Chưa phân loại». */
+/** Thân lệnh Thêm (không `id`) / Sửa (có `id`) gửi lên máy chủ — khớp CreateAdvancedNoteCommand / EditAdvancedNoteCommand (KHÔNG HotelId: danh mục theo khách sạn, máy chủ suy khách sạn từ vai trò — A-83, R-01-05-17). `type` null = «Chưa phân loại». */
 export interface AdvancedNoteSavePayload {
   id?: number;
   code: string;

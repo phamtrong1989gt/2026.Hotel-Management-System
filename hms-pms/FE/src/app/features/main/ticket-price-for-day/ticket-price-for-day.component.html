@@ -1,0 +1,111 @@
+<!-- ticket-price-for-day.component.html — M1 «Giá theo ngày» (F-04-01): đầu trang (Sao chép giá · Lịch sử · trợ giúp) → hàng lọc có nút Tìm kiếm → khối «Giá mới» (chỉ sau khi Tìm kiếm thành công) → lưới loại phòng × ngày.
+     Lưới = g-simple-table, cột ngày sinh lúc chạy (DEV CHỐT 1). Trạng thái ô KHÔNG chỉ bằng màu: huy hiệu + biểu tượng (UI-04-01-9); ô chưa có giá «—» khác ô giá 0 (R-04-01-9, 16); T7 / CN nền khác. Không Xuất / Nhập Excel. -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'payments'" />
+
+    @if (hasRole(roleKey.Index)) {
+      <!-- ① Hàng lọc: ĐỦ bốn điều kiện mới gọi máy chủ (R-04-01-14) -->
+      <section class="g-fg">
+        <!-- Hàng lọc = cụm flex-wrap của lõi, mỗi ô cỡ sm (không chia lưới đều, không CSS riêng) -->
+        <form [formGroup]="filterForm" class="g-cluster" (ngSubmit)="search()">
+          <ct-field type="date" size="sm" class="mb-0" [options]="filterOptions['fromDate']" />
+          <ct-field type="date" size="sm" class="mb-0" [options]="filterOptions['toDate']" />
+          <ct-field type="multi-select" size="sm" class="mb-0" [options]="filterOptions['roomTypeIds']" [dataSource]="roomChoices" optionFormat="{code} - {name}" />
+          <ct-field type="select" size="sm" class="mb-0" [options]="filterOptions['partnerGroupId']" [dataSource]="groupSelect" />
+        </form>
+        <div class="g-cluster">
+          <g-button color="primary" size="sm" icon="search" buttonType="button" [loading]="loadState === 'loading'" (click)="search()">{{ 'ticket-price-for-day.search' | translate }}</g-button>
+          <g-button type="text" color="neutral" size="sm" icon="filter_alt_off" iconOnly [ariaLabel]="'ticket-price-for-day.clearFilter' | translate" [matTooltip]="'ticket-price-for-day.clearFilter' | translate" (click)="resetFilter()" />
+          <g-button type="text" color="neutral" size="sm" icon="done_all" [disabled]="!roomChoices.length" (click)="selectAllRooms(true)">{{ 'ticket-price-for-day.selectAllRooms' | translate }}</g-button>
+          <g-button type="text" color="neutral" size="sm" icon="remove_done" [disabled]="!roomChoices.length" (click)="selectAllRooms(false)">{{ 'ticket-price-for-day.clearRooms' | translate }}</g-button>
+        </div>
+        <!-- Khách sạn chưa có loại phòng / nhóm đang Sử dụng: câu dẫn tới danh mục tương ứng [AI-PROPOSED] -->
+        @if (options && !options.roomTypes.length) {
+          <div class="g-note g-note--warn"><mat-icon>info</mat-icon><div class="g-note__body"><a routerLink="/room-type">{{ 'ticket-price-for-day.noRoomTypeHint' | translate }}</a></div></div>
+        }
+        @if (options && !options.partnerGroups.length) {
+          <div class="g-note g-note--warn"><mat-icon>info</mat-icon><div class="g-note__body"><a routerLink="/partner-group">{{ 'ticket-price-for-day.noGroupHint' | translate }}</a></div></div>
+        }
+      </section>
+
+      <!-- ② Khối «Giá mới» -->
+      @if (gridLoaded) {
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">edit_calendar</mat-icon><span>{{ 'ticket-price-for-day.sectionNewPrice' | translate }}</span></h3>
+          <form [formGroup]="priceForm">
+            <div class="g-cluster" role="group" [attr.aria-label]="'ticket-price-for-day.applyWeekdays' | translate">
+              <span class="g-text--sm g-text--muted">{{ 'ticket-price-for-day.applyWeekdays' | translate }}</span>
+              @for (day of weekdays; track day) {
+                <ct-checkbox [options]="priceOptions['d' + day]" />
+              }
+            </div>
+            <div class="g-form-row g-form-row--4">
+              <ct-field type="money" [options]="priceOptions['commonPrice']" [maxDecimals]="2" [allowNegative]="true" />
+            </div>
+          </form>
+          <span class="g-text--sm g-text--muted">{{ 'ticket-price-for-day.roomPriceTitle' | translate }}</span>
+          <form [formGroup]="roomPriceForm" class="g-form-row g-form-row--4">
+            @for (row of grid!.rows; track row.roomTypeId) {
+              <ct-field type="money" [options]="roomPriceOptions['r' + row.roomTypeId]" [label]="row.code + ' - ' + row.name" [maxDecimals]="2" [allowNegative]="true" />
+            }
+          </form>
+          <div class="g-cluster">
+            <g-button type="outlined" size="sm" icon="calculate" [disabled]="isWriting" (click)="stage()">{{ 'ticket-price-for-day.stage' | translate }}</g-button>
+            <g-button color="primary" size="sm" icon="save" [disabled]="!isStaged || isWriting || !hasRole(roleKey.Edit)" [loading]="isWriting" (click)="apply()">{{ 'ticket-price-for-day.apply' | translate }}</g-button>
+            <span class="g-text--xs g-text--muted">{{ 'ticket-price-for-day.stageHint' | translate }}</span>
+            @if (hasRole(roleKey.Delete)) {
+              <g-button type="outlined" color="danger" size="sm" icon="delete" [disabled]="isWriting" (click)="deletePrices()">{{ 'ticket-price-for-day.delete' | translate }}</g-button>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- ③ Lưới -->
+      @switch (loadState) {
+        @case ('idle') { <g-empty-state icon="payments" title="ticket-price-for-day.idle" /> }
+        @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+        @case ('error') { <g-error-state title="ticket-price-for-day.loadError" [description]="errorMessage || 'ticket-price-for-day.loadErrorHint'" (retry)="retry()" /> }
+        @default {
+          @if (grid && !grid.hasAnyPrice) {
+            <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ 'ticket-price-for-day.noPriceWarning' | translate }}</span></div></div>
+          }
+          <g-simple-table [columns]="columns" [rows]="rows" [trackBy]="trackRow" ariaLabel="ticket-price-for-day.gridLabel" emptyText="ticket-price-for-day.err.noData" dense>
+            @for (key of dayKeys; track key) {
+              <ng-template [gSimpleCell]="key" let-cell="value">
+                <ng-container [ngTemplateOutlet]="priceCell" [ngTemplateOutletContext]="{ cell: cell }" />
+              </ng-template>
+            }
+          </g-simple-table>
+          <div class="g-cluster g-text--xs g-text--muted">
+            <span class="g-badge g-badge--info"><mat-icon>edit</mat-icon>{{ 'ticket-price-for-day.legendChanged' | translate }}</span>
+            <span class="g-badge g-badge--warn"><mat-icon>warning</mat-icon>{{ 'ticket-price-for-day.legendAbnormal' | translate }}</span>
+            <span>{{ 'ticket-price-for-day.legendEmpty' | translate }}</span>
+            <span class="g-bg-muted">{{ 'ticket-price-for-day.legendWeekend' | translate }}</span>
+          </div>
+        }
+      }
+    }
+  </div>
+</div>
+
+<!-- Một ô giá: đã đánh dấu đổi = huy hiệu + biểu tượng + chú «giá hiện có → giá mới»; bất thường thêm biểu tượng cảnh báo; giá 0 kèm cảnh báo mềm (R-04-01-9, 11, 21). -->
+<ng-template #priceCell let-cell="cell">
+  <div [class.g-bg-muted]="cell.weekend">
+    @if (cell.changed) {
+      <span class="g-badge" [class.g-badge--info]="!cell.abnormal" [class.g-badge--warn]="cell.abnormal"
+            [matTooltip]="'ticket-price-for-day.changeTooltip' | translate: { old: cell.oldText, new: cell.text }">
+        <mat-icon aria-hidden="true">edit</mat-icon>
+        <span class="g-sr-only">{{ 'ticket-price-for-day.legendChanged' | translate }}: {{ cell.oldText }} → </span>{{ cell.text }}
+        @if (cell.abnormal) {
+          <mat-icon aria-hidden="true">warning</mat-icon><span class="g-sr-only">{{ 'ticket-price-for-day.legendAbnormal' | translate }}</span>
+        }
+      </span>
+    } @else {
+      <span [class.g-text--muted]="cell.price === null">{{ cell.text }}</span>
+    }
+    @if (cell.zero) {
+      <mat-icon class="g-icon-baseline g-text--warn" [matTooltip]="'ticket-price-for-day.zeroPrice' | translate" [attr.aria-label]="'ticket-price-for-day.zeroPrice' | translate">info</mat-icon>
+    }
+  </div>
+</ng-template>

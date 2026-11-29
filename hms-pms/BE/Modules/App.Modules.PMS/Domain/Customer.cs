@@ -1,14 +1,16 @@
 using System.ComponentModel.DataAnnotations;
+using App.Modules.PMS.Domain.HotelScope;
+using PTCore.Domain.Core;
 using PTCore.Domain.SeedWork;
 
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Khách hàng (MOD-03 · M03-F03) — bảng DO MODULE KHÁC SỞ HỮU; ở module GuestClass chỉ là mô hình CHỈ ĐỌC để đếm tham chiếu <c>Customer.GuestClassId</c> (R-01-02-13, DC-12, luật B1–B2).
-/// KHÔNG có controller, dịch vụ, DTO ở đây (việc của MOD-03). Bảng vật lý do script cài đặt của MOD-03 tạo; hồ sơ tách theo khách sạn (<see cref="HotelId"/>, D75, BR-M03-136).
+/// Khách hàng (MOD-03 · F-03-03, module Customer #20) — hồ sơ của MỘT khách sạn (<see cref="HotelId"/>, D75, BR-M03-136), chứa DỮ LIỆU CÁ NHÂN (R-03-03-61: bảy cột FullName, IdentificationCard, Birthday, Phone, Email, Address, Note không bao giờ vào nhật ký / câu lỗi / log kỹ thuật).
+/// Entity THEO KHÁCH SẠN (H1, A-84): repository kế thừa <c>HotelScopedRepository</c>; KHÔNG <c>[CategorySql]</c> / cache danh mục. Mô hình do module GuestClass (#1) tạo trước (đếm <c>GuestClassId</c>), module Customer dùng nguyên cột.
 /// <para>Cột theo <c>_architecture/sql-table/Customer.sql</c>; kiểu <c>tinyint</c> có enum thì dùng enum <see cref="ESex"/> / <see cref="EIdentificationType"/> (enums.md — tên giá trị do AI đặt, ◐).</para>
 /// </summary>
-public class Customer : IAggregateRoot
+public class Customer : IAggregateRoot, IHotelScoped
 {
     /// <summary>Khoá chính (IDENTITY).</summary>
     public int Id { get; set; }
@@ -48,7 +50,7 @@ public class Customer : IAggregateRoot
     /// <summary>Ngày sinh — chỉ dùng phần ngày (BR-M03-163).</summary>
     public DateTime? Birthday { get; set; }
 
-    /// <summary>Hạng khách (MOD-01 — <see cref="GuestClass.Id"/>), chỉ là nhãn CRM (BR-M03-047); không khoá ngoại. Cột được đếm bởi hàm tham chiếu DC-12 (chỉ mục <c>IX_Customer_GuestClassId</c>).</summary>
+    /// <summary>Hạng khách (MOD-01 — <see cref="GuestClass.Id"/>), chỉ là nhãn CRM (BR-M03-047); không khoá ngoại; PHẢI là hạng của CÙNG khách sạn (A-97, R-03-03-16). Cột được đếm bởi hàm tham chiếu DC-12 (chỉ mục <c>IX_Customer_GuestClassId</c>).</summary>
     public int? GuestClassId { get; set; }
 
     /// <summary>Nhân viên chăm sóc — mã người dùng của lõi (BR-M03-048).</summary>
@@ -80,7 +82,8 @@ public class Customer : IAggregateRoot
     public int? UpdatedUser { get; set; }
 }
 
-/// <summary>Giới tính khách (<c>tinyint</c>; MOD-03, BR-M03-041, enums.md ◐ tên giá trị do AI đặt).</summary>
+/// <summary>Giới tính khách (<c>tinyint</c>; MOD-03, BR-M03-041, enums.md ◐ tên giá trị do AI đặt). Gói <c>categoryData</c> nuôi cột / ô chọn ở giao diện.</summary>
+[CategoryEnum]
 public enum ESex : byte
 {
     /// <summary>Nam.</summary>
@@ -97,6 +100,7 @@ public enum ESex : byte
 }
 
 /// <summary>Loại giấy tờ của khách (<c>tinyint</c>, cột cho phép trống; MOD-03, BR-M03-150, D88, enums.md ◐ tên do AI đặt; giá trị mới chỉ thêm ở cuối, không đổi số — CR-02).</summary>
+[CategoryEnum]
 public enum EIdentificationType : byte
 {
     /// <summary>Căn cước công dân (dùng cho cả căn cước).</summary>

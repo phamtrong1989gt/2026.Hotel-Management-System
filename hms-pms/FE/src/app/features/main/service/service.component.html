@@ -1,6 +1,6 @@
 <!-- service.component.html — S1 «Danh sách dịch vụ» (biến thể có hàng chip trạng thái của list.component.template.html). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền:
      statusChipList · isStatusChipActive (thuộc tính mũi tên — truyền thẳng) · selectStatusChip($event). Khoá i18n thêm: service.chipsLabel · service.chipAria.
-     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ hàng find từ columnConfigs; ô lọc Loại dịch vụ là select-api chọn MỘT) — KHÔNG ô tìm nhanh riêng (UI-02-10-8). Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
+     Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template vẽ hàng find từ columnConfigs; ô lọc Loại dịch vụ là select-api chọn MỘT) — KHÔNG ô tìm nhanh riêng (UI-02-10-8). #findTpl (`[headerFind]`) CHỈ vẽ riêng ô lọc Đơn vị — khoá hàng lọc của lõi là `<cột>_find` ⇒ `unitId_find`: chọn nhiều trong đơn vị tính của khách sạn (A-97); cột khác vẽ <g-cell-find> y hệt mặc định. Menu «Hành động (N)» + «✕ Bỏ chọn» do g-table-footer tự vẽ khi có dòng chọn (bulkActions của .ts).
      Rỗng tách đôi: chưa có dữ liệu / lọc ra rỗng (kinds/list.md). Chưa có dữ liệu: «Chưa có dịch vụ» + nút «Thêm dịch vụ» CHỈ khi có quyền Sửa (L7) — danh mục KHÔNG có dữ liệu khởi tạo (R-02-10-41).
      Lỗi tải (g-error-state có nút «Thử lại» do g-table-template vẽ): [errorTitle] / [errorDescription] là KHOÁ i18n — dòng mô tả nhắc chọn vai trò thuộc khách sạn khi máy chủ báo HOTEL_NOT_ASSIGNED (câu chính nằm ở toast của interceptor chung, xem service.component.ts). -->
 <ng-template #emptyTpl>
@@ -8,6 +8,15 @@
     <g-empty-state icon="filter_alt_off" title="service.emptyFiltered" actionLabel="service.emptyClear" (action)="setDefaultFind()" />
   } @else {
     <g-empty-state icon="receipt_long" title="service.empty" description="service.emptyHint" [actionLabel]="hasRole(roleKey.Edit) ? 'service.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @if (col.key === 'unitId_find') {
+    <ct-select-for-storage [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="unitFilterOptions"
+      [ngModel]="params['unitIds']" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+  } @else {
+    <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+      [params]="params" [paramKey]="findKey(col)"></g-cell-find>
   }
 </ng-template>
 <div class="fix-page">
@@ -18,7 +27,7 @@
       <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="service.chipsLabel" ariaKey="service.chipAria" (chipSelect)="selectStatusChip($event)" />
     }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="service.loadError.title" errorDescription="service.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [headerFind]="findTpl" errorTitle="service.loadError.title" errorDescription="service.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

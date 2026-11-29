@@ -1,0 +1,136 @@
+using App.Modules.PMS.Application;
+using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Domain;
+using Microsoft.AspNetCore.Mvc;
+using PTCore.AspNetCore;
+using PTCore.Domain.Core;
+
+namespace App.Modules.PMS.Controllers;
+
+/// <summary>
+/// Ca làm việc (<see cref="Shift"/>; MOD-10 · F-10-01…06, module #26) — route <c>api/main/Shift</c>, 18 endpoint (≤ 25): đọc ×8 (Index / Detail) · ghi ×10 (quyền RIÊNG theo tệp luồng §3: Open · Close · WithdrawClose · Approve · Reject · ForceClose; Edit cho tham số F-10-06).
+/// KHÔNG Xuất / Nhập Excel, KHÔNG Delete (SRS «không xuất file»; ca Closed bất biến). Mọi lệnh ghi mang <c>RequestId</c> (DC-08).
+/// </summary>
+[Route("api/main/[controller]")]
+[ApiController]
+public class ShiftController : BaseController<Shift, IShiftService>
+{
+    /// <summary>Khởi tạo controller với dịch vụ ca.</summary>
+    /// <param name="service">Dịch vụ ca làm việc.</param>
+    public ShiftController(IShiftService service) : base(service)
+    {
+    }
+
+    // ── READ ──
+
+    /// <summary>«Ca của tôi» (M1 / M4 / M5; R-10-01-29, đếm mù).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("GetCurrent")]
+    public async Task<APIResponse<ShiftCurrentDTO>> GetCurrent(CancellationToken ct)
+        => await Service.GetCurrent(ct);
+
+    /// <summary>Ngữ cảnh hộp Mở ca (M2; số bàn giao, ca chọn sẵn, lý do chặn).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("GetOpenContext")]
+    public async Task<APIResponse<ShiftOpenContextDTO>> GetOpenContext(CancellationToken ct)
+        => await Service.GetOpenContext(ct);
+
+    /// <summary>Danh sách ca (M14) và ca chưa đóng (M12).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchPaged")]
+    public async Task<APIResponse<List<ShiftDTO>>> SearchPaged([FromQuery] ShiftSearchPagedCommand model, CancellationToken ct)
+        => await Service.SearchPagedAsync(model, ct);
+
+    /// <summary>Báo cáo bàn giao ca (M15) — quyền RIÊNG Detail.</summary>
+    [AuthorizePermission("Detail")]
+    [HttpGet("GetById/{id}")]
+    public async Task<APIResponse<ShiftReportDTO>> GetById(int id, CancellationToken ct)
+        => await Service.GetById(id, ct);
+
+    /// <summary>Bảng giao dịch của ca (phụ lục báo cáo).</summary>
+    [AuthorizePermission("Detail")]
+    [HttpGet("SearchTransactions")]
+    public async Task<APIResponse<List<ShiftTransactionDTO>>> SearchTransactions([FromQuery] ShiftTransactionSearchPagedCommand model, CancellationToken ct)
+        => await Service.SearchTransactionsAsync(model, ct);
+
+    /// <summary>Danh sách yêu cầu đóng ca (M8).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("SearchCloseRequests")]
+    public async Task<APIResponse<List<ShiftCloseRequestDTO>>> SearchCloseRequests([FromQuery] ShiftCloseRequestSearchPagedCommand model, CancellationToken ct)
+        => await Service.SearchCloseRequestsAsync(model, ct);
+
+    /// <summary>Xem một yêu cầu đóng ca (M11).</summary>
+    [AuthorizePermission("Detail")]
+    [HttpGet("GetCloseRequestById/{id}")]
+    public async Task<APIResponse<ShiftCloseRequestDTO>> GetCloseRequestById(int id, CancellationToken ct)
+        => await Service.GetCloseRequestById(id, ct);
+
+    /// <summary>Sáu tham số kiểm soát ca (M16).</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("GetSetting")]
+    public async Task<APIResponse<ShiftSettingDTO>> GetSetting(CancellationToken ct)
+        => await Service.GetSetting(ct);
+
+    // ── WRITE ──
+
+    /// <summary>K26 Mở ca.</summary>
+    [AuthorizePermission("Open")]
+    [HttpPost("Open")]
+    public async Task<APIResponse<ShiftSaveResultDTO>> Open([FromBody] OpenShiftCommand value, CancellationToken ct)
+        => await Service.Open(value, ct);
+
+    /// <summary>Sửa tiền đầu ca (không là key; chung quyền Open — bài học #28).</summary>
+    [AuthorizePermission("Open")]
+    [HttpPost("EditOpening")]
+    public async Task<APIResponse<ShiftSaveResultDTO>> EditOpening([FromBody] EditShiftOpeningCommand value, CancellationToken ct)
+        => await Service.EditOpening(value, ct);
+
+    /// <summary>Xem chênh lệch của chủ ca (bước một của K27).</summary>
+    [AuthorizePermission("Close")]
+    [HttpPost("ViewDifference")]
+    public async Task<APIResponse<ShiftDifferenceResultDTO>> ViewDifference([FromBody] ShiftViewDifferenceCommand value, CancellationToken ct)
+        => await Service.ViewDifference(value, ct);
+
+    /// <summary>K27 Đóng ca.</summary>
+    [AuthorizePermission("Close")]
+    [HttpPost("Close")]
+    public async Task<APIResponse<ShiftSaveResultDTO>> Close([FromBody] CloseShiftCommand value, CancellationToken ct)
+        => await Service.Close(value, ct);
+
+    /// <summary>K28 Rút yêu cầu đóng ca.</summary>
+    [AuthorizePermission("WithdrawClose")]
+    [HttpPost("WithdrawClose")]
+    public async Task<APIResponse<ShiftSaveResultDTO>> WithdrawClose([FromBody] WithdrawShiftCloseCommand value, CancellationToken ct)
+        => await Service.WithdrawClose(value, ct);
+
+    /// <summary>K29 Duyệt yêu cầu đóng ca.</summary>
+    [AuthorizePermission("Approve")]
+    [HttpPost("Approve")]
+    public async Task<APIResponse<ShiftSaveResultDTO>> Approve([FromBody] DecideShiftCloseRequestCommand value, CancellationToken ct)
+        => await Service.Approve(value, ct);
+
+    /// <summary>K30 Từ chối yêu cầu đóng ca.</summary>
+    [AuthorizePermission("Reject")]
+    [HttpPost("Reject")]
+    public async Task<APIResponse<ShiftSaveResultDTO>> Reject([FromBody] DecideShiftCloseRequestCommand value, CancellationToken ct)
+        => await Service.Reject(value, ct);
+
+    /// <summary>Xem chênh lệch của quản lý (bước một của K31).</summary>
+    [AuthorizePermission("ForceClose")]
+    [HttpPost("ForceViewDifference")]
+    public async Task<APIResponse<ShiftDifferenceResultDTO>> ForceViewDifference([FromBody] ShiftViewDifferenceCommand value, CancellationToken ct)
+        => await Service.ForceViewDifference(value, ct);
+
+    /// <summary>K31 Đóng cưỡng bức.</summary>
+    [AuthorizePermission("ForceClose")]
+    [HttpPost("ForceClose")]
+    public async Task<APIResponse<ShiftSaveResultDTO>> ForceClose([FromBody] ForceCloseShiftCommand value, CancellationToken ct)
+        => await Service.ForceClose(value, ct);
+
+    /// <summary>Lưu sáu tham số kiểm soát ca (F-10-06; quyền sửa chuẩn Edit — R67).</summary>
+    [AuthorizePermission("Edit")]
+    [HttpPost("SaveSetting")]
+    public async Task<APIResponse<ShiftSettingSaveResultDTO>> SaveSetting([FromBody] SaveShiftSettingCommand value, CancellationToken ct)
+        => await Service.SaveSetting(value, ct);
+}

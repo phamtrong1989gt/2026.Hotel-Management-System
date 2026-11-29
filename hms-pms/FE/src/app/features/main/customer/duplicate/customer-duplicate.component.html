@@ -1,0 +1,53 @@
+<!-- customer-duplicate.component.html — M3 «Cảnh báo trùng» (R-03-03-24…26/31). Bảng chỉ đọc, số giấy tờ nguyên văn (R-03-03-20). -->
+<g-dialog-header [data]="data" [title]="'customer.duplicate.title' | translate" icon="warning" [close]="back" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <div class="g-note g-note--warn" role="alert">
+      <mat-icon>warning</mat-icon>
+      <div class="g-note__body">
+        <span>{{ (blocked ? 'customer.duplicate.blocking' : 'customer.duplicate.summary') | translate: { n: data.rows.length } }}</span>
+      </div>
+    </div>
+    <div class="g-table-rounded">
+      <table class="g-table-bordered g-table-striped g-table-compact">
+        <thead>
+          <tr>
+            <th>{{ 'customer.duplicate.no' | translate }}</th>
+            <th>{{ 'customer.fullName' | translate }}</th>
+            <th>{{ 'customer.identificationCard' | translate }}</th>
+            <th>{{ 'customer.nationalityId' | translate }}</th>
+            <th>{{ 'customer.phone' | translate }}</th>
+            <th>{{ 'customer.createdDate' | translate }}</th>
+            <th>{{ 'customer.duplicate.match' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of data.rows; track row.id; let i = $index) {
+            <tr>
+              <td>{{ i + 1 }}</td>
+              <td>{{ row.fullName }}</td>
+              <td>{{ row.identificationCard }}</td>
+              <td>{{ row.nationalityName }}</td>
+              <td>{{ row.phone }}</td>
+              <td>{{ row.createdDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="g-status" [class.g-status--warn]="isStrongMatch(row)">{{ row.matchTypeName }}</span></td>
+              <td><g-button type="text" color="primary" size="sm" icon="how_to_reg" (click)="useExisting(row)">{{ 'customer.duplicate.useExisting' | translate }}</g-button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (data.isEdit) {
+    <g-button type="text" color="neutral" shape="pill" icon="arrow_back" (click)="back()">{{ 'customer.duplicate.back' | translate }}</g-button>
+    <g-button type="filled" color="primary" shape="pill" icon="save" (click)="confirm()">{{ 'customer.duplicate.saveAnyway' | translate }}</g-button>
+  } @else {
+    <g-button type="text" color="neutral" shape="pill" icon="arrow_back" (click)="back()">{{ 'customer.duplicate.backToForm' | translate }}</g-button>
+    @if (!blocked) {
+      <g-button type="filled" color="primary" shape="pill" icon="add" (click)="confirm()">{{ 'customer.duplicate.createAnyway' | translate }}</g-button>
+    }
+  }
+</mat-dialog-actions>

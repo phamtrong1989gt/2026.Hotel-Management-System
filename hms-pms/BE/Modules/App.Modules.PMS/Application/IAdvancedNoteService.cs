@@ -9,6 +9,7 @@ namespace App.Modules.PMS.Application;
 /// <summary>
 /// Hợp đồng dịch vụ của ghi chú nâng cao (<see cref="AdvancedNote"/>) — đúng các hàm mà <c>api.yaml</c> khai: SearchPaged · GetById · Create · Edit · Delete · BatchDelete (thành viên của <see cref="ICrudServiceSplit{TDto, TCreateCmd, TEditCmd, TSearch}"/>)
 /// + Count · CountReferences · CountReferencesBatch · BatchActivate · BatchDeactivate (khai thêm ở đây). KHÔNG Xuất / Nhập Excel (dev chốt 2026-11-22) nên không có <c>AdvancedNoteImportService</c>.
+/// Phạm vi: danh mục THEO KHÁCH SẠN (A-97) — mọi hàm chỉ làm trên bản ghi của khách sạn của vai trò; gọi theo Id bản ghi khách sạn khác ⇒ 403 (R-01-05-17).
 /// </summary>
 public interface IAdvancedNoteService :
     IService<AdvancedNote>,

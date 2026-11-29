@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-23 (GEN) · `fp` = `7835bb61a733f361`
+- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `427fcba38ca7ca42`
 - Đã sinh: spec 5 tệp + PRD · BE (4 endpoint) · test 2 ca (RoomAdvancedNote.) — FE chưa
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))

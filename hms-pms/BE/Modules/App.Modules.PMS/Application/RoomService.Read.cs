@@ -176,7 +176,7 @@ public partial class RoomService
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<RoomTypeLookupDTO>>(ex); }
     }
 
-    /// <summary>Hàm làm gì: ô chọn Ghi chú nâng cao cho hộp «Gán ghi chú» — danh mục DÙNG CHUNG (không lọc khách sạn), chỉ ghi chú đang Sử dụng (R-02-05-38), tối đa 20 mục, sắp theo Mã. Tham số: <paramref name="command"/> — từ khoá. Trả về: danh sách rút gọn.</summary>
+    /// <summary>Hàm làm gì: ô chọn Ghi chú nâng cao cho hộp «Gán ghi chú» — chỉ ghi chú đang Sử dụng CỦA KHÁCH SẠN đang mở (repository có phạm vi — A-97; R-02-05-38), tối đa 20 mục, sắp theo Mã. Tham số: <paramref name="command"/> — từ khoá. Trả về: danh sách rút gọn.</summary>
     /// <param name="command">Từ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Ghi chú rút gọn.</returns>

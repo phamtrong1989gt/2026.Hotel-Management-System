@@ -42,6 +42,6 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm và mở sửa các hạng khách đang có (Thường, VIP, VVIP…). Hạng khách chỉ là nhãn phân loại, không ảnh hưởng giá.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nHạng bật «Nổi bật» sẽ hiện banner khi mở đơn / Check-in.\nChỉ xóa được hạng chưa có khách hàng nào dùng; nếu còn khách đang dùng, hãy chuyển hạng sang Không sử dụng."
+    "helpBody": "Xem, tìm và mở sửa các hạng khách của khách sạn đang mở (ví dụ Thường, VIP, VVIP). Mỗi khách sạn có danh mục riêng. Hạng khách chỉ là nhãn phân loại, không ảnh hưởng giá.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nHạng bật «Nổi bật» sẽ hiện banner khi mở đơn / Check-in.\nChỉ xóa được hạng chưa có khách hàng nào dùng; nếu còn khách đang dùng, hãy chuyển hạng sang Không sử dụng."
   }
 }

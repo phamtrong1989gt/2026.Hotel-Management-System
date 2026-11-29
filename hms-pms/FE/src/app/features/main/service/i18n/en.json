@@ -85,7 +85,8 @@
       "typeLocked": "Cannot be changed after creation",
       "pickType": "Pick a service type to continue: Revenue types have price, tax and charge; Payment types only have Code, Name and how the money is recorded.",
       "pricingReadonly": "Price, tax and charge are read-only here. To change them, use the Change price, tax, charge button on the service row.",
-      "warehouse": "The new warehouse only applies to transactions created after saving."
+      "warehouse": "The new warehouse only applies to transactions created after saving.",
+      "unitsFailed": "The list of units could not be loaded; close and reopen to retry."
     },
     "refTable": {
       "Transaction": "Transactions",

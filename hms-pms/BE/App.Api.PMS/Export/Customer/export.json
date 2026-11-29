@@ -1,0 +1,17 @@
+{
+  "SheetName": "Danh sách khách hàng",
+  "FileName": "DanhSachKhachHang",
+  "Columns": [
+    { "PropertyName": "FullName", "Header": "Họ tên" },
+    { "PropertyName": "Sex", "Header": "Giới tính" },
+    { "PropertyName": "NationalityName", "Header": "Quốc tịch" },
+    { "PropertyName": "IdentificationType", "Header": "Loại giấy tờ" },
+    { "PropertyName": "Phone", "Header": "Điện thoại" },
+    { "PropertyName": "Email", "Header": "Email" },
+    { "PropertyName": "Address", "Header": "Địa chỉ" },
+    { "PropertyName": "GuestClassName", "Header": "Hạng khách" },
+    { "PropertyName": "Note", "Header": "Ghi chú" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "UpdatedDate", "Header": "Ngày sửa", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

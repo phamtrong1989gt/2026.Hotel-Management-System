@@ -19,4 +19,14 @@ public interface ITransactionItemRepository : IEntityBaseRepository<TransactionI
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số dòng giao dịch theo từng Id kho có tham chiếu.</returns>
     Task<Dictionary<int, int>> CountByWarehouseAsync(IReadOnlyCollection<int> warehouseIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm dòng chi tiết sản phẩm của giao dịch theo từng sản phẩm bằng MỘT câu GROUP BY (đếm tham chiếu DC-12 của Sản phẩm — R-02-11-6 / 19 / 20, module Product), CHỈ trong khách sạn của request (repository có phạm vi).
+    /// Tham số: <paramref name="productIds"/> — các Id sản phẩm cần đếm; <paramref name="ct"/> — token huỷ. Trả về: từ điển «ProductId → số dòng» chỉ gồm sản phẩm CÓ dòng.
+    /// Tác dụng phụ: một lần đọc CSDL, không ghi; danh sách rỗng ⇒ không truy vấn; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c> (fail-closed).
+    /// </summary>
+    /// <param name="productIds">Các Id sản phẩm cần đếm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số dòng theo từng Id sản phẩm có tham chiếu.</returns>
+    Task<Dictionary<int, int>> CountByProductAsync(IReadOnlyCollection<int> productIds, CancellationToken ct = default);
 }

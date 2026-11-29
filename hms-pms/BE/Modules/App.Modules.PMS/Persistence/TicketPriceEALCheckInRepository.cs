@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
@@ -8,11 +9,14 @@ using PTCore.Persistence.Base;
 namespace App.Modules.PMS.Persistence;
 
 /// <summary>
-/// Cài đặt <see cref="ITicketPriceEALCheckInRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1; đăng ký bằng <c>AddRoutedRepository</c>). Chỉ có truy vấn đếm theo loại phòng —
-/// module Bảng giá (MOD-04) thêm khi sinh (không ghi đè phần đã có).
+/// Cài đặt <see cref="ITicketPriceEALCheckInRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1; đăng ký bằng <c>AddRoutedRepository</c>). Truy vấn đếm tham chiếu (module #10, #18)
+/// và hai hàm của module phụ phí (#23): đếm theo cờ Hoạt động cho hàng chip, điều kiện tìm Tên không phân biệt hoa thường và dấu.
 /// </summary>
 public class TicketPriceEALCheckInRepository : HotelScopedRepository<TicketPriceEALCheckIn, ITicketPriceEALCheckInRepository>, ITicketPriceEALCheckInRepository
 {
+    /// <summary>Bảng so sánh không phân biệt hoa thường và dấu dùng cho tìm Tên (R-04-03-26) — của hàm chung <see cref="AccentInsensitiveSearch"/>.</summary>
+    public const string NameSearchCollation = AccentInsensitiveSearch.Collation;
+
     /// <summary>
     /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
     /// Trả về: không. Tác dụng phụ: không (chưa mở kết nối).
@@ -47,4 +51,18 @@ public class TicketPriceEALCheckInRepository : HotelScopedRepository<TicketPrice
 
         return await query.AsNoTracking().Where(x => ids.Contains(x.PartnerGroupId)).CountByKeyAsync(x => x.PartnerGroupId, ct);
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>IsActive</c>, xuất phát từ <c>ScopedQueryAsync</c> (đã lọc theo khách sạn của request) rồi mới áp bộ lọc của danh sách.</remarks>
+    public async Task<Dictionary<bool, int>> CountByStatusAsync(Expression<Func<TicketPriceEALCheckIn, bool>> predicate, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        var query = await ScopedQueryAsync(ct);
+        return await query.AsNoTracking().Where(predicate).CountByKeyAsync(x => x.IsActive, ct);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Dùng hàm chung <see cref="AccentInsensitiveSearch.Contains{TEntity}"/> (đổi «đ» ở cả cột lẫn từ khoá, so bằng <see cref="NameSearchCollation"/>, ký tự đặc biệt là ký tự thường). Chỉ chạy trên SQL Server.</remarks>
+    public Expression<Func<TicketPriceEALCheckIn, bool>> NameContains(string keyword)
+        => AccentInsensitiveSearch.Contains<TicketPriceEALCheckIn>(x => x.Name, keyword);
 }

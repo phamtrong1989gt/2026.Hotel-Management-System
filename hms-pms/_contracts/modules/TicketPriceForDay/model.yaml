@@ -1,0 +1,55 @@
+# MODEL — TicketPriceForDay (Giá theo ngày) — MOD-04 · F-04-01; DDL: _architecture/sql-table/TicketPriceForDay.sql (không sửa)
+# Entity ĐÃ CÓ ở mã (module #10) — dùng nguyên, KHÔNG sinh lại. Không cột Status (xoá thật — OQ-M04-006).
+
+root:
+  entity: TicketPriceForDay
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                  # R-04-01-1, A-10 — repository gán, không nhận từ client
+    - { name: PartnerGroupId, type: int, required: true, immutable: true, fk: PartnerGroup }   # R-04-01-2/7
+    - { name: RoomTypeId, type: int, required: true, immutable: true, fk: RoomType }       # R-04-01-2/7
+    - { name: Date, type: DateTime, required: true, immutable: true, sqlType: "datetime2" }   # R-04-01-7 — chỉ phần ngày (CK_TicketPriceForDay_Date)
+    - { name: Price, type: decimal, required: true, precision: "15,2", sqlType: "decimal(15,2)", concurrencyToken: true }   # R-04-01-8/9/25 — nguyên đồng 0..9999999999999
+    - { name: IsNET, type: "bool?", serverComputed: true }                                 # R-04-01-26/38 — mọi lần ghi đặt true
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }          # R-04-01-48
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  enums:
+    - name: EDayPriceAdjustMode
+      baseType: byte
+      description: "Cách điều chỉnh giá khi sao chép (R-04-01-32); không lưu CSDL"
+      values:
+        - { name: Keep,    value: 0, displayName: "Không điều chỉnh" }
+        - { name: Percent, value: 1, displayName: "Theo phần trăm" }
+        - { name: Amount,  value: 2, displayName: "Theo số tiền" }
+    - name: EDayPriceAdjustDirection
+      baseType: byte
+      description: "Hướng điều chỉnh (R-04-01-32); không lưu CSDL"
+      values:
+        - { name: Add,      value: 0, displayName: "Cộng" }
+        - { name: Subtract, value: 1, displayName: "Trừ" }
+    - name: EDayPriceOverwriteMode
+      baseType: byte
+      description: "Xử lý ô đích đã có giá (R-04-01-33); không lưu CSDL"
+      values:
+        - { name: SkipExisting, value: 0, displayName: "Bỏ qua" }
+        - { name: Overwrite,    value: 1, displayName: "Ghi đè" }
+
+  indexes:
+    - { name: UX_TicketPriceForDay_HotelId_PartnerGroupId_RoomTypeId_Date, pattern: uniqueIndex, columns: [HotelId, PartnerGroupId, RoomTypeId, Date], unique: true }   # R-04-01-7
+    - { name: IX_TicketPriceForDay_RoomTypeId, pattern: compositeIndex, columns: [RoomTypeId] }
+    - { name: IX_TicketPriceForDay_PartnerGroupId, pattern: compositeIndex, columns: [PartnerGroupId] }
+
+  listStandard:
+    exclude: [export, import]
+    reason: "Không có màn danh sách chuẩn: lưới ma trận loại phòng × ngày trả trọn một lần (R-04-01-17, DC-14 ngoại lệ (a)); không Xuất / Nhập Excel (DEV CHỐT 2)"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC (moduleName: Main); mã thật = App.Modules.PMS.Domain (S1)
+    dbTable: TicketPriceForDay
+    dbSchema: dbo

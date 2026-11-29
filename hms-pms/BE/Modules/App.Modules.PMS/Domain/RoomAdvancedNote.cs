@@ -6,7 +6,7 @@ namespace App.Modules.PMS.Domain;
 /// Ghi chú nâng cao gắn phòng (MOD-02 · F08) — bảng nối thuần DO MODULE KHÁC SỞ HỮU (MOD-02); ở module AdvancedNote (#4) chỉ là mô hình CHỈ ĐỌC để đếm tham chiếu <c>RoomAdvancedNote.AdvancedNoteId</c>
 /// (R-01-05-11, DC-12, luật B1–B2). KHÔNG có controller, dịch vụ, DTO ở đây (việc của MOD-02).
 /// <para>KHÔNG có <c>Id</c>, KHÔNG có <c>HotelId</c>, KHÔNG có cột kiểm toán (BR-M02-013) ⇒ KHÔNG cài <c>IHotelScoped</c>, repository là repository thường; khoá chính GHÉP <c>(RoomId, AdvancedNoteId)</c> khai ở <c>RoomAdvancedNoteConfiguration</c>.
-/// Đếm theo <see cref="AdvancedNoteId"/> trên TOÀN hệ thống (<c>AdvancedNote.Id</c> duy nhất toàn hệ thống, danh mục dùng chung). Cột theo <c>_architecture/sql-table/RoomAdvancedNote.sql</c>. Bảng KHÔNG có khoá ngoại vật lý (A-60).</para>
+/// Đếm theo <see cref="AdvancedNoteId"/> sau khi đã xác nhận ghi chú thuộc khách sạn đang mở (ghi chú là danh mục theo khách sạn — A-97; nhãn chỉ gắn cho phòng cùng khách sạn). Cột theo <c>_architecture/sql-table/RoomAdvancedNote.sql</c>. Bảng KHÔNG có khoá ngoại vật lý (A-60).</para>
 /// </summary>
 public class RoomAdvancedNote : IAggregateRoot
 {

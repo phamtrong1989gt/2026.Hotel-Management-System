@@ -206,7 +206,6 @@
       "NotificationBatchItem": "Vùng đệm lô thông báo",
       "NotificationHotelSetting": "Tham số gửi thông báo của khách sạn",
       "NotificationLog": "Nhật ký thông báo",
-      "NotificationProviderConfig": "Cấu hình nhà cung cấp thông báo",
       "NotificationRule": "Quy tắc thông báo",
       "NotificationScheduleState": "Trạng thái quét thông báo theo lịch",
       "NotificationTemplate": "Mẫu thông báo",

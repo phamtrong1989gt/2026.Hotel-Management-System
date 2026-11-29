@@ -1,0 +1,68 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — StockTransfer module                          (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## StockTransfer (root, IAggregateRoot, IHotelScoped) — chỉ ghi thêm; KHÔNG con khai trong model (hai dòng StockMovement là bảng ngoài, nối bằng TransferId)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — StockTransfer (Chuyển kho)
+## Nguồn: _architecture/sql-table/StockTransfer.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §2/§6 · F-12-07 R-12-07-1…31
+## Entity ĐÃ CÓ ở mã (module #14 / #16) — dùng nguyên, KHÔNG sinh lại. AUD2: chỉ CreatedDate / CreatedUser, không Status, không cột sửa.
+
+root:
+  entity: StockTransfer
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }                                                            # số phiếu = TransferId của hai dòng kho (R-12-07-27)
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                           # R-12-07-2 — máy chủ gán từ vai trò (A-83)
+    - { name: FromWarehouseId, type: int, required: true }                                          # R-12-07-5
+    - { name: ToWarehouseId, type: int, required: true }                                            # R-12-07-6 / 7
+    - { name: ProductId, type: int, required: true }                                                # R-12-07-4
+    - { name: Quantity, type: decimal, required: true, sqlType: "decimal(10,3)" }                   # R-12-07-8 — > 0, tối đa 9,999,999.999, ≤ 3 số lẻ
+    - { name: Date, type: DateTime, serverComputed: true, sqlType: "datetime2" }                    # R-12-07-12 — ngày hệ thống lúc ghi
+    - { name: Note, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }                     # R-12-07-13
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int, audit: true }
+
+  # ─── CHỈ MỤC (R82) — đã có ở DDL ───────────────────────────────────────────
+  indexes:
+    - { name: IX_StockTransfer_HotelId_Date, pattern: compositeIndex, columns: [HotelId, Date] }
+    - { name: IX_StockTransfer_ProductId, pattern: compositeIndex, columns: [ProductId] }
+    - { name: IX_StockTransfer_FromWarehouseId, pattern: compositeIndex, columns: [FromWarehouseId] }
+    - { name: IX_StockTransfer_ToWarehouseId, pattern: compositeIndex, columns: [ToWarehouseId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # DEV CHỐT 1 (2026-11-28, «chốt hết theo đề xuất», A-100): KHÔNG Xuất / Nhập Excel, KHÔNG ô chọn dòng / hàng loạt, KHÔNG Lịch sử, KHÔNG Sửa / Xoá.
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev duyệt 2026-11-28 (chốt, A-100): MOD-12 không xuất file; phiếu chỉ ghi thêm (R-12-07-20, UI-12-07-8, -9)"
+    pageSize: { default: 50, max: 100 }     # R-12-07-26 (DC-14)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Phiếu chỉ ghi thêm: không sửa, không xoá, không đổi trạng thái (R-12-07-20; DEV CHỐT 1)"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  # R-12-07-25: Sản phẩm (một) · Kho nguồn / Kho đích (chọn nhiều, trống = mọi kho) · Từ ngày / Đến ngày theo Date (cho phép một đầu).
+  search:
+    filters:
+      - { field: Date, mode: range }
+      - { field: ProductId, multiValue: false }
+      - { field: FromWarehouseId, multiValue: true }
+      - { field: ToWarehouseId, multiValue: true }
+    defaultSort:
+      - { field: Date, direction: desc, order: 1 }        # R-12-07-26
+      - { field: Id, direction: desc, order: 2 }
+    sortableFields: [Id, Date, Quantity, CreatedDate]     # [AI-PROPOSED] cột tên sản phẩm / kho / người tạo tra bảng khác nên không sắp ở máy chủ (DEVIATION D4)
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở {app_module} = App.Modules.PMS.Domain
+    dbTable: StockTransfer
+    dbSchema: dbo
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có
+# ═════════════════════════════════════════════════════════════════════════════

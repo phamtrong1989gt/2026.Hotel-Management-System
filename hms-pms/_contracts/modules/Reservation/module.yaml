@@ -1,0 +1,64 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Reservation module                           (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## Reservation (root) + ReservationRoom + ReservationRoomPrice + ReservationRoomCustomer + RoomMoveHistory — cả năm ĐÃ CÓ model + repository (dùng nguyên, chỉ thêm hàm)
+## (đọc) Partner · PartnerGroup · Customer (qua ICustomerDirectory) · Room · RoomType · Zone · Floor · RoomBlock · RoomConnection · Hotel · HotelServiceBinding · Payment · BookingStatus · GuestClass · TimeSystem
+## (đọc giá) IDayPriceLookup (#21) · IHourPriceLookup (#22/#23)   (ghi) CommandRequest (DC-08)   (gọi) ICustomerCommands: CMD-04 FindOrCreate · CMD-09 GrantConsent
+##
+## Atomic API scopes (mỗi lệnh ghi = MỘT giao dịch, mức ReadCommitted + khoá hàng của lõi RowLockExtensions):
+##   CreateReservation → TX-01 · AssignRoom → TX-02 · CheckIn → TX-03 · AddGuest / AddNewGuest / UpdateGuestTime / RemoveGuest / ToggleNoIdDocument → TX-10
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Reservation (Đơn đặt phòng) — ĐỢT 1
+## Nguồn: PRD.md v1 · F-06-01, 02, 03, 05, 09 · prep-prompt.md (DEV CHỐT A-104, 2026-11-29) · _plan/prompts/28-Reservation.md · conventions.md §3 (H1)
+## Tạo bởi: pt-dev (gen-module #28, lượt 1: spec + be)
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Reservation` ⇒ KHÔNG khai `rootEntity`.
+
+module:
+  name: Reservation
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B                          # Operational — THEO KHÁCH SẠN
+  dbSchema: dbo
+  dbTable: Reservation
+  description: "Đơn đặt phòng (MOD-06, đợt 1): xem / tìm đơn và phòng-đơn, tạo đơn theo loại phòng (K01), xếp phòng (K04), Check-in (K05), khách trong phòng. Đợt 2–4: sửa đơn, đổi phòng, check-out, huỷ / noshow, hoàn tác, hàng loạt, nhập khách."
+
+rootFeatures: [searchPaged, getById, export]
+
+relatedTables:
+  - { entity: ReservationRoom,         repo: IReservationRoomRepository }           # CÓ SẴN
+  - { entity: ReservationRoomPrice,    repo: IReservationRoomPriceRepository }     # CÓ SẴN
+  - { entity: ReservationRoomCustomer, repo: IReservationRoomCustomerRepository }  # CÓ SẴN
+  - { entity: RoomMoveHistory,         repo: IRoomMoveHistoryRepository }          # CÓ SẴN — chưa ghi
+  - { entity: CommandRequest,          repo: ICommandRequestRepository }           # doc-ghi
+  - { entity: Partner,                 repo: IPartnerRepository }
+  - { entity: PartnerGroup,            repo: IPartnerGroupRepository }
+  - { entity: Room,                    repo: IRoomRepository }
+  - { entity: RoomType,                repo: IRoomTypeRepository }
+  - { entity: Zone,                    repo: IZoneRepository }
+  - { entity: Floor,                   repo: IFloorRepository }
+  - { entity: RoomBlock,               repo: IRoomBlockRepository }
+  - { entity: RoomConnection,          repo: IRoomConnectionRepository }
+  - { entity: Hotel,                   repo: IHotelRepository }
+  - { entity: HotelServiceBinding,     repo: IHotelServiceBindingRepository }
+  - { entity: Payment,                 repo: IPaymentRepository }
+  - { entity: BookingStatus,           repo: IBookingStatusRepository }
+  - { entity: GuestClass,              repo: IGuestClassRepository }
+
+validation:
+  uniqueFields: [BookingReference, OnlineCode]
+
+categoryData: { enums: [EReservationRoomStatus, ERentalType], sqlCache: [] }
+
+notes:
+  hotelScope: |
+    Reservation CHUYỂN sang IHotelScoped + HotelScopedRepository (gate HotelScopeArchitectureTests.OutstandingReadOnlyModels yêu cầu): đổi constructor ReservationRepository (thêm IHotelContext) ⇒ sửa 5 bộ dựng test của module khác (BookingStatus, Customer, Partner, PartnerGroup, PaymentMethod); bốn hàm đếm cũ GIỮ chữ ký, chỉ còn đếm trong khách sạn của request (đúng với mọi người gọi: đối tượng đã nạp qua repository có phạm vi). Khoá ngoại tới Partner / PartnerGroup / Room / RoomType / Customer: RequireSameHotelAsync (HotelAccessDenied 403 / «không thuộc khách sạn này»). Không UpdateWhereAsync / ExecuteUpdate; không cache danh mục.
+  locks: |
+    IReservationRowLock (Persistence): dùng RowLockExtensions.LockRowsAsync của lõi (Shared / Exclusive, thời hạn CF-31 + 5 giây, ERR-BUSY khi Busy). Thứ tự khoá: TimeSystem (S) → Room (S hoặc X, theo Id tăng dần) → Reservation (X) → ReservationRoom (X) → Customer (S, chỉ TX-10; TX-10 KHÔNG khoá TimeSystem).
+  bookingReference: |
+    H5 / QP-7: chưa có bảng đếm. Cấp trong TX-01 bằng sp_getapplock (Transaction, Exclusive, tài nguyên theo năm) + SELECT MAX phần số của BookingReference cùng năm (mọi khách sạn — một câu SQL trong ReservationRepository, đánh dấu hotel-scope-ok) + 1; lưới an toàn = UX_Reservation_BookingReference (vỡ khoá ⇒ thử lại). Lỗi giao dịch ⇒ không tiêu số (không SEQUENCE).
+  idempotency: |
+    DC-08: CreateReservation / AssignRoom / CheckIn / AddGuest / AddNewGuest / UpdateGuestTime / RemoveGuest / ToggleNoIdDocument mang RequestId; CommandRequestGuard của lõi PMS: chỉ lưu OK và ERR-STATE; ERR-ROOM / ERR-DAY / ERR-BUSY / từ chối khác không lưu. FE dùng features/shared/request-intent.util.ts (lessons #22).
+  events: |
+    EV-01 ReservationCreatedEvent, EV-02 ReservationRoomAssignedEvent (cũng khi tạo theo phòng — chưa có đường đó ở đợt 1), EV-03 ReservationRoomCheckedInEvent, EV-19 ReservationGuestChangedEvent qua IEventPublisher trong giao dịch, trước commit; outbox lõi chờ A-55.
+  noPayments: "Không thanh toán / đặt cọc lúc tạo đơn, không Folio / số dư, không hoá đơn, không kênh bán (A-103, A-104)."

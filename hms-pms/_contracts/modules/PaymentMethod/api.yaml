@@ -13,6 +13,8 @@
 ## Cùng khuôn BookingStatus (#3): CÓ Export · ImportTemplate · Import · BatchDelete · BatchActivate · BatchDeactivate (dev chốt 2026-11-21 — F-01-07 R-01-07-19…23). KHÔNG có trường lệnh phụ (không luật xác nhận đổi tên).
 ## DTO / lệnh đặt theo ENTITY gốc `Payment` (PaymentDTO, CreatePaymentCommand…); controller theo MODULE `PaymentMethod` (conventions.yaml → domain.modulePattern.derivation).
 ## Số action = 14 (≤ 15, R35).
+## PHẠM VI KHÁCH SẠN (A-97, R-01-07-16): mọi action chỉ làm việc trên bản ghi của khách sạn của vai trò (HotelId do máy chủ suy — A-83; lệnh / tệp nhập KHÔNG mang HotelId). Action theo Id (GetById / Edit / Delete / CountReferences / CountReferencesBatch /
+## Export chế độ SelectedIds) gặp bản ghi khách sạn khác ⇒ 403; Batch* ⇒ dòng đó NOT_FOUND; đơn vị chưa gán khách sạn ⇒ 400 (fail-closed).
 
 baseRoute: api/main/PaymentMethod
 
@@ -27,7 +29,7 @@ root:
     permission: Index
     query: "PaymentSearchPagedCommand"
     response: List<PaymentDTO>
-    note: "Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Id giảm dần (R-01-07-17, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Trạng thái."
+    note: "Chỉ bản ghi của khách sạn đang mở. Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Id giảm dần (R-01-07-17, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Trạng thái."
 
   # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Không sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
   - action: Count
@@ -43,7 +45,7 @@ root:
     permission: Index
     params: [id: int]
     response: "PaymentDTO"
-    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-07 luồng Sửa bước 1)."
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-07 luồng Sửa bước 1); khách sạn khác ⇒ 403."
 
   - action: Create
     method: POST
@@ -51,7 +53,7 @@ root:
     permission: Edit
     body: CreatePaymentCommand
     response: "PaymentDTO"
-    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name ⇒ lỗi dưới đúng ô (R-01-07-5): câu «Mã hình thức thanh toán 'X' đã tồn tại» / «Tên hình thức thanh toán 'X' đã tồn tại» do DuplicateValidator của khung sinh (nhãn = module.yaml validation.uniqueFields[].label), kèm Field = Code / Name. Ghi nhật ký cùng giao dịch (R-01-07-15). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); HotelId do máy chủ gán (R-01-07-16); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-07-5): câu «Mã hình thức thanh toán 'X' đã tồn tại» / «Tên hình thức thanh toán 'X' đã tồn tại» do DuplicateValidator của khung sinh (nhãn = module.yaml validation.uniqueFields[].label), kèm Field = Code / Name. Ghi nhật ký cùng giao dịch (R-01-07-15). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
 
   - action: Edit
     method: PUT
@@ -59,7 +61,7 @@ root:
     permission: Edit
     body: EditPaymentCommand
     response: "PaymentDTO"
-    note: "Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-07-6). KHÔNG có cờ xác nhận đổi tên. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-07-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
+    note: "Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-07-6), HotelId không đổi. KHÔNG có cờ xác nhận đổi tên. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-07-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
 
   - action: Delete
     method: DELETE
@@ -67,7 +69,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "PaymentDTO"
-    note: "Đếm Reservation.PaymentId (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-07-9, R-01-07-11). Không cascade."
+    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Reservation.PaymentId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-07-9, R-01-07-11). Không cascade."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 (đổi Status bật→tắt, R-01-07-8).
@@ -81,8 +83,8 @@ root:
     note: |
       **Use case:** FE gọi khi bấm Xoá (M2→M3) và khi Lưu với Status bật→tắt (M2→M4).
       **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-01-07-8, R-01-07-9; máy chủ Delete vẫn tự đếm lại.
-      **Performance:** một COUNT trên Reservation.PaymentId (có IX_Reservation_PaymentId).
-      **Edge cases:** đếm toàn hệ thống, không lọc HotelId (danh mục dùng chung, BR-M01-015); Reservation.PaymentId NULL không tính; chưa có bảng Reservation ở CSDL ⇒ model/repository do module tạo (B2), bảng do MOD-06.
+      **Performance:** một lần nạp hình thức theo Id + một COUNT trên Reservation.PaymentId (có IX_Reservation_PaymentId).
+      **Edge cases:** đếm trong khách sạn đang mở (A-97, R-01-07-8/9); hình thức khách sạn khác ⇒ 403; Id không còn ⇒ danh sách rỗng; Reservation.PaymentId NULL không tính; bảng Reservation do MOD-06.
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu đơn đặt phòng.
 
   # Đếm tham chiếu THEO LÔ cho M6 (R-01-07-23): các dòng ĐANG Sử dụng trong số đã chọn; trả mỗi dòng có số đếm > 0. POST vì danh sách Id dài (như Export chế độ SelectedIds).
@@ -97,6 +99,7 @@ root:
       **Use case:** FE gọi khi bấm `Đặt Ngừng sử dụng` ở menu hàng loạt, TRƯỚC khi gọi BatchDeactivate: tổng đếm > 0 ⇒ hiện MỘT hộp M6 nêu tổng + số từng dòng; = 0 ⇒ gọi thẳng BatchDeactivate.
       **Why exist:** R-01-07-23 — hộp chung cần số của từng dòng; gọi CountReferences/{id} N lần (≤ 100) là N cuộc gọi.
       **Performance:** một COUNT ... GROUP BY PaymentId trên Reservation (IX_Reservation_PaymentId); chỉ xét dòng Status = true; quá maxBatchSize (100) ⇒ từ chối như hàm lô khác.
+      **Edge cases:** có Id của khách sạn khác ⇒ 403 cả yêu cầu; Id không còn bị bỏ qua; số đếm chỉ gồm đơn của khách sạn đang mở (A-97).
       **Security:** chỉ số đếm theo dòng.
 
   # ─── THAO TÁC HÀNG LOẠT (R-01-07-21…23) — quyền theo hành động đơn ──────────
@@ -109,7 +112,7 @@ root:
     response: BatchActionResult
     note: |
       Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi — R-01-07-22). `Validate` (R53.R) đếm Reservation.PaymentId MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE
-      "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng). Làm mới cache danh mục sau lô (R53.I).
+      "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn / của khách sạn khác ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng), đếm trong khách sạn đang mở.
       Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D2.
 
   - action: BatchActivate
@@ -118,7 +121,7 @@ root:
     permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận (R-01-07-23)."
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn / của khách sạn khác ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận (R-01-07-23)."
 
   - action: BatchDeactivate
     method: POST
@@ -126,7 +129,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND. Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này (R-01-07-23)."
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn / của khách sạn khác ⇒ NOT_FOUND. Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này (R-01-07-23)."
 
   # ─── EXPORT (R-01-07-19; v5.0.0) — block `export` ở model.yaml root.backend ───
   # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp) | SelectedIds ("Xuất đã chọn", R-01-07-21).
@@ -136,6 +139,7 @@ root:
     permission: Export                 # R67 — quyền RIÊNG, KHÔNG dùng Index (R-01-07-19)
     body: ExportRequest<PaymentSearchPagedCommand>
     response: file/xlsx                # cột từ {app_api}/Export/PaymentMethod/export.json (v5.0.0 action-based; thư mục theo TÊN CONTROLLER): Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa
+    note: "Chỉ bản ghi của khách sạn đang mở (R-01-07-19, A-97); chế độ SelectedIds có Id khách sạn khác ⇒ 403."
 
   # ─── IMPORT Excel (R-01-07-20; khung lõi CatalogImportBase — A1-31) ────────
   - action: ImportTemplate
@@ -151,7 +155,7 @@ root:
     body: "multipart file (IFormFile? file) + query dryRun: bool"
     response: ImportResultDTO
     note: |
-      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới — không cập nhật bản ghi có sẵn). Mỗi dòng áp R-01-07-1…5, trùng Code / Name với CSDL VÀ giữa
+      dryRun = true: kiểm TOÀN BỘ tệp, báo lỗi theo số dòng, KHÔNG ghi; dryRun = false: ghi từng dòng hợp lệ qua Create (CHỈ THÊM mới vào khách sạn đang mở — tệp không có cột khách sạn; không cập nhật bản ghi có sẵn). Mỗi dòng áp R-01-07-1…5, trùng Code / Name trong khách sạn đang mở (CSDL) VÀ giữa
       các dòng trong tệp (BuildImportSpec(dryRun) → WithDuplicateCheck, R85). Status trống = true (DefaultValue "1"). Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu" (IMPORT_FILE_INVALID); lỗi dòng ⇒ IMPORT_ROW_INVALID.
       Dịch vụ nhập đăng ký keyed theo TÊN CONTROLLER "PaymentMethod" (không phải entity Payment) — xem module.yaml notes.import [AI-PROPOSED].
 
@@ -164,7 +168,7 @@ root:
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS
 # ═════════════════════════════════════════════════════════════════════════════
-# PaymentDTO / MinPaymentDTO mặc định luôn có. MinPaymentDTO mang Id, Code, Name, Status cho categoryData (xem module.yaml notes.categoryData).
+# PaymentDTO / MinPaymentDTO mặc định luôn có. MinPaymentDTO mang Id, Code, Name, Status cho ô chọn ở module khác qua API có phạm vi (module.yaml notes.vw10) — không categoryData (A-97).
 dtoVariants:
   PaymentReferenceCountDTO:
     purpose: "Số tham chiếu theo từng bảng của một hình thức thanh toán (hiện chỉ Reservation) — cho M3 / M4"

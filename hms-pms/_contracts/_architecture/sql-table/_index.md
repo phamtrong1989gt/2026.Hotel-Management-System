@@ -88,7 +88,6 @@
 | `NotificationTemplate` | [NotificationTemplate.sql](NotificationTemplate.sql) | 3 (2) | MOD-14 | chưa |
 | `NotificationRule` | [NotificationRule.sql](NotificationRule.sql) | 3 (2) | MOD-14 | chưa |
 | `NotificationBatchItem` | [NotificationBatchItem.sql](NotificationBatchItem.sql) | 6 (5) | MOD-14 | chưa |
-| `NotificationProviderConfig` | [NotificationProviderConfig.sql](NotificationProviderConfig.sql) | 3 (2) | MOD-14 | chưa |
 | `NotificationHotelSetting` | [NotificationHotelSetting.sql](NotificationHotelSetting.sql) | 2 (1) | MOD-14 | chưa |
 | `NotificationLog` | [NotificationLog.sql](NotificationLog.sql) | 8 (7) | MOD-14 | chưa |
 | `NotificationScheduleState` | [NotificationScheduleState.sql](NotificationScheduleState.sql) | 2 (1) | MOD-14 | chưa |

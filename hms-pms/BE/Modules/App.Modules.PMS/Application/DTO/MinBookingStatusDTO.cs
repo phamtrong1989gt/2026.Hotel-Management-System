@@ -1,8 +1,8 @@
 namespace App.Modules.PMS.Application.DTO;
 
 /// <summary>
-/// DTO rút gọn của nguồn đặt phòng cho gói <c>categoryData.BookingStatuses</c> (<c>[CategorySql(DtoTypeName = "MinBookingStatusDTO")]</c>) — ô chọn nguồn đặt phòng ở module khác (Reservation của MOD-06; R-01-04-7, VW-10).
-/// Gói giữ MỌI bản ghi, kể cả Ngừng sử dụng, để dữ liệu lịch sử vẫn tra được tên; bên dùng tự ẩn <see cref="Status"/> = false khỏi ô chọn TẠO MỚI.
+/// DTO rút gọn của nguồn đặt phòng cho Ô CHỌN ở module khác (Reservation của MOD-06; R-01-04-7, R-01-04-16, VW-10) — nạp qua API CÓ PHẠM VI khách sạn do module dùng mở (MOD-06 chưa sinh), KHÔNG qua <c>categoryData</c> (A-84 mục 4, A-97).
+/// Danh sách trả MỌI bản ghi của khách sạn, kể cả Ngừng sử dụng, để dữ liệu lịch sử vẫn tra được tên; bên dùng tự ẩn <see cref="Status"/> = false khỏi ô chọn TẠO MỚI.
 /// Không mang cột kiểm toán — màn quản trị dùng <see cref="BookingStatusDTO"/>.
 /// </summary>
 public class MinBookingStatusDTO

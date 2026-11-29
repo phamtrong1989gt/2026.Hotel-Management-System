@@ -21,6 +21,7 @@ import { PlatformTranslateLoader } from '@core/i18n/platform-translate-loader';
 import { jwtInterceptor } from '@core/http/jwt.interceptor';
 import { cryptoInterceptor } from '@core/http/crypto.interceptor';
 import { provideStorageNamespace } from '@core/storage/storage-namespace';
+import { CT_MONEY_STRICT_INPUT } from '@ui/forms/ct-money/ct-money.tokens';
 import { errorInterceptor } from '@core/http/error.interceptor';
 import { syncInterceptor } from '@core/http/sync.interceptor';
 import { uploadProgressInterceptor } from '@core/http/upload-progress.interceptor';
@@ -80,6 +81,8 @@ export const appConfig: ApplicationConfig = {
     // Namespace khoá localStorage/sessionStorage + tên BroadcastChannel của ứng dụng này (D-CORE-84): hai FE cùng origin sau gateway theo tiền tố KHÔNG đè token / ngôn ngữ của nhau.
     // Phải khớp fe-app.json → storageNamespace (cổng check:storage kiểm). PMS KHÔNG phải chủ cũ của origin (chủ cũ là một phần mềm có sẵn từ trước) ⇒ legacyMigration:false: không đọc / xoá khoá không tiền tố — nếu chung origin với phần mềm khác thì không "nhận" AccountInfo cũ của nó (cổng check:storage STORE-03b canh).
     provideStorageNamespace('pms', { legacyMigration: false }),
+    // Ô tiền TỪ CHỐI số dễ hiểu nhầm (gõ «80,000» đang thành 80; dấu trừ bị bỏ) thay vì làm tròn — PMS chốt 2026-11-28.
+    { provide: CT_MONEY_STRICT_INPUT, useValue: true },
     // provideZoneChangeDetection({ eventCoalescing: true }), 
     provideRouter(
       routes,

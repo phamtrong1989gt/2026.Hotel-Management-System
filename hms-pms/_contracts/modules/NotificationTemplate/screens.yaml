@@ -1,0 +1,105 @@
+# SCREEN SPEC — NotificationTemplate (Mẫu thông báo) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: PRD.md §12 · F-14-01 mục Giao diện ([dev duyệt 2026-11-21], phần đổi [dev duyệt 2026-11-29] A-101) · prep-prompt.md "── MÀN HÌNH ──".
+# Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# 2 màn top-level (M1 list, M2 form-dialog) + extraScreens (STUB): M3 xem trước, M4 xác nhận xoá, M6 xác nhận cảnh báo, M7 xác nhận tắt hàng loạt. M8 = hộp xoá hàng loạt + kết quả của LÕI (không khai). KHÔNG M0 / M5 (A-101).
+# KHÔNG Xuất / Nhập Excel, KHÔNG «Xuất đã chọn», KHÔNG in. UI/UX phức tạp HOÃN (A-101): ux/kinds + control có sẵn, không CSS riêng — nợ ghi ở ui-debt.md (điều phối tạo).
+
+module: NotificationTemplate
+
+screenCount: 2
+
+uxBrief: "Quản trị viên khách sạn quản lý bộ mẫu nội dung thông báo (email, SMS, nội bộ) theo loại thông báo; bộ mặc định có sẵn, thỉnh thoảng sửa chữ, xem trước, bật / tắt. Sửa phải thấy biến nào được dùng và độ dài còn lại theo kênh."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # M1 — Cột mặc định ≤ 8 (UI-14-01-4): STT · Mã · Tên · Loại thông báo (tên, mã nhỏ bên dưới) · Kênh (pill xám + icon) · Tiêu đề · Trạng thái · Ngày sửa; Ngày tạo ẩn mặc định.
+  # Hàng tìm ở tiêu đề cột (UI-14-01-2): Mã, Tên, Tiêu đề (chữ); Loại thông báo, Kênh (chọn nhiều); Trạng thái. Chip trạng thái: Tất cả · Hoạt động · Ngừng hoạt động (UI-14-01-3). Sắp mặc định Ngày tạo mới nhất; 50 dòng / trang.
+  # Cột Loại: tên + mã đứng sau (cellText + suffixText) — khung không có ô hai dòng (GAP); ô lọc khai param triggerCode.
+  # Menu «Hành động (N)»: Bật · Tắt · Xoá hàng loạt (R-14-01-35…38). Nút dòng: Sửa. Rỗng: «Chưa có mẫu thông báo» + «Thêm mẫu».
+  - name: NotificationTemplateList
+    type: list
+    ui: { goal: "Xem, tìm và bật / tắt / xoá các mẫu thông báo của khách sạn đang mở.", emphasis: [code, name, triggerCode] }
+    filterRow: true
+    uses: [SearchPaged, Count, Catalog, BatchDelete, BatchActivate, BatchDeactivate]
+    columns:
+      - { field: code, cell: name, sticky: true, find: text }
+      - { field: name, cell: text, find: text }
+      - { field: triggerCode, cell: category, key: notificationTriggerCodes, find: select }
+      - { field: channel, cell: category, key: notificationChannels, find: select, width: 130 }
+      - { field: subject, cell: text, find: text }
+      # Ô lọc: FE khai kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»; tham số như bool) — từ vựng `find` của spec chỉ có `bool`.
+      - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool, width: 170 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: createdDate, cell: createdDate, width: 150, hidden: true }
+    filters: [code, name, triggerCode, channel, subject, isActive]
+    rowActions: [edit]
+    bulkActions: [custom, delete]
+    statusChips: { field: isActive }
+
+  # Câu lỗi dưới ô theo bảng lỗi F-14-01: Mã (patternWithMessage, nhận khoảng trắng hai đầu), Tiêu đề, Nội dung (kèm số tối đa); dấu * của Tiêu đề / Nội dung nằm ở nhãn. Sửa mà chưa nạp được GetById ⇒ dải báo + «Nạp lại», không cho lưu.
+  # M2 — dialog lg, hai nhóm (UI-14-01-5). Ô phụ thuộc (FE dựng tay trong khung): Kênh chỉ còn kênh cho phép của loại; Tiêu đề khoá + trống khi SMS («SMS không có tiêu đề»); Nội dung ≥ 6 dòng + bộ đếm «n / giới hạn»;
+  # hàng chip biến cho phép (bấm chèn {{Tên}} tại con trỏ — UI-14-01-6). Sửa: Mã, Loại, Kênh readonly. Nút: Lưu · Xem trước · Đóng · Xoá (khi sửa); Lịch sử ở đầu hộp khi sửa; không «Lưu và thêm mới».
+  - name: NotificationTemplateForm
+    type: form-dialog
+    ui: { goal: "Thêm mẫu mới hoặc sửa nội dung mẫu đang chọn, xem trước trước khi lưu.", emphasis: [triggerCode, channel, bodyTemplate] }
+    mode: dual
+    dialog: { size: lg, variant: primary }
+    dto: NotificationTemplateDTO
+    command: NotificationTemplateCommand
+    uses: [GetById, Catalog, Create, Edit, Delete]
+    nodes:
+      - kind: form
+        title: "Loại và kênh"
+        nodes:
+          - [ { field: triggerCode, control: select, key: notificationTriggerCodes }, { field: channel, control: select, key: notificationChannels } ]
+          - [ { field: code, control: text }, { field: name, control: text } ]
+          - { field: isActive, control: toggle }
+      - kind: form
+        title: "Nội dung"
+        nodes:
+          - { field: subject, control: text }
+          - { field: bodyTemplate, control: textarea }
+
+relations: []
+
+# M3 — Xem trước (detail-dialog dialog-lg, mở chồng lên M2; hai khối «Tiêu đề», «Nội dung»; chữ phụ «Giá trị xem trước cố định, không phải dữ liệu thật»; footer chỉ «Đóng»).
+# M4 — «Xoá mẫu [Mã]?» + «Mẫu bị xoá vĩnh viễn»; mẫu đang hoạt động / còn tham chiếu ⇒ hiện lỗi R-14-01-14 thay cho hộp (CountReferences trước).
+# M6 — Cảnh báo khi Lưu: tắt mẫu đang được quy tắc dùng (số quy tắc) · thiếu {{OptOutText}}; nút Xác nhận / Từ chối.
+# M7 — Tắt hàng loạt «Tắt [N] mẫu?» tổng quy tắc + từng mẫu + «Thông báo dùng các mẫu này sẽ bị bỏ qua»; không mở khi tổng 0.
+extraScreens:
+  - name: NotificationTemplatePreview
+    type: detail-dialog
+    dialog: { size: lg, variant: primary }
+    trigger: row
+    command: PreviewNotificationTemplateCommand
+    endpoint: { get: Preview }
+    stub: true
+  - name: NotificationTemplateDeleteConfirm
+    type: confirm
+    dialog: { size: md, variant: danger }
+    trigger: row
+    command: NotificationTemplateCommand
+    endpoint: { get: CountReferences, save: Delete }
+    stub: true
+  - name: NotificationTemplateWarningConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: NotificationTemplateCommand
+    endpoint: { save: Edit }
+    stub: true
+  - name: NotificationTemplateDeactivateBulkConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: bulk
+    command: BatchActionRequest
+    endpoint: { get: CountReferencesBatch, save: BatchDeactivate }
+    stub: true
+
+supportActions: []

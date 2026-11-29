@@ -1,0 +1,105 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — EInvoiceProvider module                       (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## EInvoiceProviderConfig (root, IAggregateRoot, IHotelScoped)
+##   └─ EInvoiceProviderConfigValue (khoá riêng)
+##   └─ EInvoiceSetting (cùng module, một hàng mỗi khách sạn — không phụ thuộc dòng cấu hình)
+## EInvoiceTaxRateMap — controller riêng, khai ở EInvoiceTaxRateMap/model.yaml
+## (đọc) EInvoice / Transaction / Hotel / CommandRequest — module.yaml relatedTables
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — EInvoiceProvider
+## Nguồn: _architecture/sql-table/EInvoiceProviderConfig.sql · EInvoiceProviderConfigValue.sql · EInvoiceSetting.sql (kiểu cột CHÉP NGUYÊN VĂN) · F-09-04
+
+root:
+  entity: EInvoiceProviderConfig
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                                  # R-09-04-1
+    - { name: ProviderCode, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }          # R-09-04-5; khoá khi đã dùng (R-09-04-16)
+    - { name: TemplateNo, type: string, required: true, maxLength: 20, sqlType: "nvarchar(20)" }            # R-09-04-3 / 16
+    - { name: SeriesSymbol, type: string, required: true, maxLength: 20, sqlType: "nvarchar(20)" }          # R-09-04-3 / 16
+    - { name: ApiEndpoint, type: string, required: true, maxLength: 500, sqlType: "nvarchar(500)" }         # R-09-04-4
+    - { name: ApiUsername, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }                      # R-09-04-6
+    - { name: ApiSecretEnc, type: "byte[]?", nullable: true, sqlType: "varbinary(3072)" }                   # cột mã hoá; C#: string? ApiSecret [EncryptedColumn(3072)] (R-09-04-9)
+    - { name: IsActive, type: bool, required: true, sqlType: "bit", default: true }                         # R-09-04-11 / 41
+    - { name: EffectiveFrom, type: DateTime, required: true, sqlType: "datetime2" }                         # R-09-04-11 / 16
+    - { name: EffectiveTo, type: "DateTime?", sqlType: "datetime2" }                                        # R-09-04-11 / 12
+    - { name: EnvironmentLabel, type: "EInvoiceEnvironment?", enum: EInvoiceEnvironment, sqlType: "tinyint" }  # R-09-04-19
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?", audit: true }
+    # Trường CHỈ-Ở-LỆNH (không lưu): Keys, ConfirmCloseConfigId, ConfirmRemoveValues, ExpectedEffectiveTo, ExpectedIsActive, RequestId — api.yaml `commands:`.
+
+  # ─── CHỈ MỤC (R82) — đã có ở DDL ───────────────────────────────────────────
+  indexes:
+    - { name: IX_EInvoiceProviderConfig_HotelId_IsActive_EffectiveFrom, pattern: compositeIndex, columns: [HotelId, IsActive, EffectiveFrom] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [export, import]
+    reason: "Không Xuất / Nhập Excel (DEV CHỐT 5, A-100)"
+    pageSize: { default: 50, max: 100 }     # R-09-04-40 (DC-14)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Không hàng loạt, cấu hình không xoá (DEV CHỐT 5; R-09-04-15)"
+
+  # ─── SEARCH SPEC ────────────────────────────────────────────────────────────
+  search:
+    filters: []                             # F-09-04 không nêu bộ lọc
+    defaultSort:
+      - { field: EffectiveFrom, direction: desc, order: 1 }   # R-09-04-40
+      - { field: Id, direction: desc, order: 2 }
+    sortableFields: []                      # thứ tự cố định [AI-PROPOSED]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (S1)
+    dbTable: EInvoiceProviderConfig
+    dbSchema: dbo
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN
+# ═════════════════════════════════════════════════════════════════════════════
+children:
+  EInvoiceProviderConfigValue:
+    parent: EInvoiceProviderConfig
+    parentKey: ProviderConfigId
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }                                # = HotelId của cha (R-09-04-1)
+      - { name: ProviderConfigId, type: int, required: true, immutable: true }
+      - { name: KeyName, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }            # thuộc danh sách của bộ chuyển đổi (R-09-04-7)
+      - { name: ValueEnc, type: "byte[]?", nullable: true, sqlType: "varbinary(6144)" }                    # cột mã hoá; C#: string? Value [EncryptedColumn(6144)] (R-09-04-9)
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+      - { name: CreatedUser, type: int, audit: true }
+      - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+      - { name: UpdatedUser, type: "int?", audit: true }
+    indexes:
+      - { name: UX_EInvoiceProviderConfigValue_ProviderConfigId_KeyName, pattern: uniqueIndex, columns: [ProviderConfigId, KeyName], unique: true }
+
+  EInvoiceSetting:
+    parent: EInvoiceProviderConfig          # chỉ gom trong module: KHÔNG có khoá cha — một hàng mỗi khách sạn (R-09-04-27)
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: MaxLinesPerInvoice, type: int, required: true, sqlType: "int", default: 100 }             # 1..500 (R-09-04-28)
+      - { name: MaxOrdersPerInvoice, type: int, required: true, sqlType: "int", default: 20 }             # 1..100
+      - { name: LateInvoiceWarnDays, type: "int?", sqlType: "int", default: 3 }                           # trống hoặc 1..365 (R-09-04-29)
+      - { name: MaxIssueAttempts, type: int, required: true, sqlType: "int", default: 5 }                 # 1..10
+      - { name: RetentionYears, type: int, required: true, sqlType: "int", default: 10 }                  # 1..50 (R-09-04-31)
+      - { name: SendBuyerIdToProvider, type: bool, required: true, sqlType: "bit", default: false }       # R-09-04-32
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+      - { name: CreatedUser, type: int, audit: true }
+      - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+      - { name: UpdatedUser, type: "int?", audit: true }
+    indexes:
+      - { name: UX_EInvoiceSetting_HotelId, pattern: uniqueIndex, columns: [HotelId], unique: true }

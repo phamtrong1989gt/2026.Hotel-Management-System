@@ -1,0 +1,16 @@
+{
+  "SheetName": "Danh sách đối tác",
+  "FileName": "DanhSachDoiTac",
+  "Columns": [
+    { "PropertyName": "Code", "Header": "Mã" },
+    { "PropertyName": "Name", "Header": "Tên" },
+    { "PropertyName": "PartnerGroupName", "Header": "Nhóm nguồn khách" },
+    { "PropertyName": "TaxCode", "Header": "Mã số thuế" },
+    { "PropertyName": "Phone", "Header": "Điện thoại" },
+    { "PropertyName": "Email", "Header": "Email" },
+    { "PropertyName": "Address", "Header": "Địa chỉ" },
+    { "PropertyName": "Status", "Header": "Trạng thái", "Format": "#bool(Sử dụng,Không sử dụng)" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "UpdatedDate", "Header": "Ngày sửa", "Format": "dd/MM/yyyy HH:mm" }
+  ]
+}

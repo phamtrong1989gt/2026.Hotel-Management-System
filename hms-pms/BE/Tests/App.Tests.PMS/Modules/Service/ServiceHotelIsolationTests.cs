@@ -16,9 +16,10 @@ public sealed class ServiceHotelIsolationTests : IDisposable
     public async Task KhachSanA_KhongDocSuaXoaDoiGiaDuocDichVuCuaKhachSanB()
     {
         var unit = _rig.SeedUnit("DEM", "Dem");
+        var unitB = _rig.SeedUnit("DEM", "Dem", hotelId: 2);
         var typeB = _rig.SeedType(2, "PHONG", 0);
         var typeA = _rig.SeedType(1, "PHONG", 0);
-        var serviceB = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept2, typeB, unit, "TP_B");
+        var serviceB = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept2, typeB, unitB, "TP_B");
         await _rig.CreateRevenueAsync(ServiceServiceRig.Dept1, typeA, unit, "TP_A");
 
         var read = _rig.Request(ServiceServiceRig.Dept1);
@@ -74,10 +75,11 @@ public sealed class ServiceHotelIsolationTests : IDisposable
     public async Task DemThamChieu_IdKhachSanKhac_403_VaDemChiTrongKhachSanCuaMinh()
     {
         var unit = _rig.SeedUnit("DEM", "Dem");
+        var unitB = _rig.SeedUnit("DEM", "Dem", hotelId: 2);
         var typeA = _rig.SeedType(1, "PHONG", 0);
         var typeB = _rig.SeedType(2, "PHONG", 0);
         var own = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept1, typeA, unit, "TP_A");
-        var foreign = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept2, typeB, unit, "TP_B");
+        var foreign = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept2, typeB, unitB, "TP_B");
         _rig.SeedTransaction(1, own);
         _rig.SeedTransaction(2, foreign);
         _rig.SeedTransaction(2, own);   // giao dịch của khách sạn KHÁC trỏ cùng Id — bảng có phạm vi nên KHÔNG tính
@@ -104,7 +106,7 @@ public sealed class ServiceHotelIsolationTests : IDisposable
     {
         var unit = _rig.SeedUnit("DEM", "Dem");
         var own = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept1, _rig.SeedType(1, "PHONG", 0), unit, "TP_A");
-        var foreign = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept2, _rig.SeedType(2, "PHONG", 0), unit, "TP_B");
+        var foreign = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept2, _rig.SeedType(2, "PHONG", 0), _rig.SeedUnit("DEM", "Dem", hotelId: 2), "TP_B");
         var before = _rig.Rows($"SELECT Code, TaxRate, Status, IFNULL(UpdatedUser, '') FROM \"Service\" WHERE Id = {foreign}");
 
         var deactivate = await _rig.Request(ServiceServiceRig.Dept1).Service.BatchDeactivateAsync(new BatchActionRequest { SelectedIds = [own, foreign] });

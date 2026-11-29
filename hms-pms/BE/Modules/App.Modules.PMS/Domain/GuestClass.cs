@@ -1,28 +1,31 @@
 using System.ComponentModel.DataAnnotations;
+using App.Modules.PMS.Domain.HotelScope;
 using PTCore.Common;
-using PTCore.Domain.Core;
 using PTCore.Domain.SeedWork;
 
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Hạng khách (MOD-01 · F-01-02) — danh mục DÙNG CHUNG phân loại khách (mặc định Thường, VIP, VVIP) cho Quản trị viên; chỉ là nhãn CRM, không ảnh hưởng giá (R-01-02-11).
-/// Bảng KHÔNG có <c>HotelId</c> (BR-M01-015, A-10). Hạng bật <see cref="IsHighlighted"/> là điều kiện để MOD-06 hiện banner nổi bật (R-01-02-12) — module này chỉ lưu và công bố cờ.
-/// <para>Luồng chính: thêm / sửa (Code, Name duy nhất vĩnh viễn, không phân biệt hoa thường — R-01-02-3/4) → xoá THẬT khi không còn <see cref="Customer"/> tham chiếu (R-01-02-9, R-01-02-13).</para>
+/// Hạng khách (MOD-01 · F-01-02) — danh mục của MỘT khách sạn (A-97), phân loại khách của khách sạn đó (ví dụ Thường, VIP, VVIP) cho Quản trị viên; chỉ là nhãn CRM, không ảnh hưởng giá (R-01-02-11).
+/// Entity THEO KHÁCH SẠN (A-84, A-97): cài <see cref="IHotelScoped"/>, repository kế thừa <c>HotelScopedRepository</c>; KHÔNG <c>[CategorySql]</c> / cache danh mục. <c>HotelId</c> do máy chủ gán từ vai trò đang dùng (A-83), bất biến sau khi tạo (R-01-02-17).
+/// Hạng bật <see cref="IsHighlighted"/> là điều kiện để MOD-06 hiện banner nổi bật (R-01-02-12) — module này chỉ lưu và công bố cờ.
+/// <para>Luồng chính: thêm / sửa (Code, Name duy nhất vĩnh viễn TRONG khách sạn, không phân biệt hoa thường — R-01-02-3/4) → xoá THẬT khi không còn <see cref="Customer"/> của khách sạn tham chiếu (R-01-02-9, R-01-02-13).</para>
 /// Phụ thuộc: <see cref="Customer"/> (chỉ đọc, để đếm <c>Customer.GuestClassId</c>). Nguồn DDL: <c>_architecture/sql-table/GuestClass.sql</c>.
 /// </summary>
-[CategorySql(DtoTypeName = "MinGuestClassDTO")]   // categoryData.GuestClasses (module.yaml categoryData.sqlCache — R-01-02-7: giữ MỌI bản ghi, bên dùng tự ẩn Status = false)
-public class GuestClass : IAggregateRoot
+public class GuestClass : IAggregateRoot, IHotelScoped
 {
     /// <summary>Khoá chính (IDENTITY). Sắp mặc định giảm dần (R-01-02-18, BR-M01-040).</summary>
     [SearchDefaultSort(order: 1, direction: "desc")]
     public int Id { get; set; }
 
-    /// <summary>Mã hạng — duy nhất vĩnh viễn; chữ không dấu, chữ số, <c>_</c>, <c>-</c>; SỬA ĐƯỢC sau khi tạo (R-01-02-1/3/6, BR-M01-001/002/008/048).</summary>
+    /// <summary>Khách sạn sở hữu bản ghi (A-97) — repository đặt từ ngữ cảnh khi thêm (client không gửi, A-83), bất biến sau khi tạo (R-01-02-17).</summary>
+    public int HotelId { get; set; }
+
+    /// <summary>Mã hạng — duy nhất vĩnh viễn theo khách sạn; chữ không dấu, chữ số, <c>_</c>, <c>-</c>; SỬA ĐƯỢC sau khi tạo (R-01-02-1/3/6, BR-M01-001/002/008/048).</summary>
     [MaxLength(50)]
     public string Code { get; set; } = string.Empty;
 
-    /// <summary>Tên hạng — duy nhất vĩnh viễn, không phân biệt hoa thường (R-01-02-2/4, BR-M01-003/004).</summary>
+    /// <summary>Tên hạng — duy nhất vĩnh viễn theo khách sạn, không phân biệt hoa thường (R-01-02-2/4, BR-M01-003/004).</summary>
     [MaxLength(200)]
     public string Name { get; set; } = string.Empty;
 

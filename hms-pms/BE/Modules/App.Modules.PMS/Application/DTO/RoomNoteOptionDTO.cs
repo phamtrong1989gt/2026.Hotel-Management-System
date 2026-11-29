@@ -2,7 +2,7 @@ using App.Modules.PMS.Domain;
 
 namespace App.Modules.PMS.Application.DTO;
 
-/// <summary>Một ghi chú nâng cao ĐANG Sử dụng cho hộp hàng loạt «Gán ghi chú» (R-02-05-38; danh mục dùng chung MOD-01, không lọc khách sạn).</summary>
+/// <summary>Một ghi chú nâng cao ĐANG Sử dụng cho hộp hàng loạt «Gán ghi chú» (R-02-05-38; danh mục MOD-01 của khách sạn đang mở — A-97).</summary>
 public class RoomNoteOptionDTO
 {
     /// <summary>Id ghi chú.</summary>

@@ -1,0 +1,24 @@
+using App.Modules.PMS.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace App.Modules.PMS.Persistence.Configurations;
+
+/// <summary>
+/// Cấu hình EF của <see cref="TicketPriceForHourItem"/> — bảng <c>dbo.TicketPriceForHourItem</c> (DDL: <c>_architecture/sql-table/TicketPriceForHourItem.sql</c>). Không khoá ngoại vật lý (A-60), không navigation; độ chính xác cột giá lấy từ <c>[Precision]</c> trên entity.
+/// Bảng không có <c>HotelId</c> nên KHÔNG có bộ lọc khách sạn: nơi dùng phải nối qua tiêu đề cha (R-04-02-20).
+/// </summary>
+public sealed class TicketPriceForHourItemConfiguration : IEntityTypeConfiguration<TicketPriceForHourItem>
+{
+    /// <summary>
+    /// Hàm làm gì: khai tên bảng + lược đồ và chỉ mục duy nhất <c>(TicketPriceForHourId, Hour)</c> — trọng tài cuối của luật không trùng mốc (R-04-02-15).
+    /// Tham số: <paramref name="builder"/> — bộ dựng thực thể. Trả về: không. Tác dụng phụ: cấu hình model EF.
+    /// </summary>
+    /// <param name="builder">Bộ dựng cấu hình thực thể.</param>
+    public void Configure(EntityTypeBuilder<TicketPriceForHourItem> builder)
+    {
+        builder.ToTable("TicketPriceForHourItem", "dbo");
+
+        builder.HasIndex(x => new { x.TicketPriceForHourId, x.Hour }).IsUnique().HasDatabaseName("UX_TicketPriceForHourItem_TicketPriceForHourId_Hour");
+    }
+}

@@ -10,7 +10,7 @@ namespace App.Modules.PMS.Persistence;
 
 /// <summary>
 /// Cài đặt <see cref="IWarehouseRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1) và BẬT đường ghi hẹp cho khách sạn mới
-/// (<see cref="AllowNewHotelWrites"/> = <c>true</c> — H1b, A-86 ◐): cùng <c>TaxAndServiceChargeRepository</c> là hai repository DUY NHẤT được bật (gate <c>HotelScopeArchitectureTests</c>).
+/// (<see cref="AllowNewHotelWrites"/> = <c>true</c> — H1b, A-86 ◐): cùng <c>TaxAndServiceChargeRepository</c> (K77) và <c>TimeSystemRepository</c> (bên nhận EV-18, A-95) là ba repository được bật (gate <c>HotelScopeArchitectureTests</c>).
 /// </summary>
 public class WarehouseRepository : HotelScopedRepository<Warehouse, IWarehouseRepository>, IWarehouseRepository
 {

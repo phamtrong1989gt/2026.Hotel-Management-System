@@ -1,0 +1,126 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — TicketPriceEarlyLate module                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## TicketPriceEALCheckIn (root, IHotelScoped)
+##   └─ TicketPriceEALCheckInItem (one-to-many; API riêng — R88)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — TicketPriceEarlyLate
+## Nguồn: _architecture/sql-table/TicketPriceEALCheckIn.sql, TicketPriceEALCheckInItem.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §3/§6 · F-04-03 · enums.md
+
+root:
+  entity: TicketPriceEALCheckIn
+  # Model + cấu hình EF + repository ĐÃ CÓ (module #10) ⇒ dùng nguyên; module này CHỈ THÊM hàm repository (B2).
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                 # R-04-03-1
+    - { name: PartnerGroupId, type: int, required: true, immutable: true }                # R-04-03-7/8; kiểm cùng khách sạn (R-04-03-2)
+    - { name: RoomTypeId, type: int, required: true, immutable: true }                    # R-04-03-7/8; kiểm cùng khách sạn (R-04-03-2)
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-04-03-5/6
+    # IsActive: máy chủ luôn ghi false khi thêm (R-04-03-9) ⇒ KHÔNG ở lệnh Thêm (api.yaml commands); lệnh Sửa: bool? + [Required] (lessons #13).
+    - { name: IsActive, type: bool, default: false }                                      # R-04-03-9/10/11/13; DDL DF_TicketPriceEALCheckIn_IsActive
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }         # R-04-03-43
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  indexes:
+    - { name: UX_TicketPriceEALCheckIn_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }          # R-04-03-6
+    - { name: UX_TicketPriceEALCheckIn_HotelId_RoomTypeId_PartnerGroupId_Active, pattern: filteredIndex, columns: [HotelId, RoomTypeId, PartnerGroupId], unique: true, filter: "[IsActive] = 1" }   # R-04-03-11/12
+    - { name: IX_TicketPriceEALCheckIn_RoomTypeId, pattern: compositeIndex, columns: [RoomTypeId] }
+    - { name: IX_TicketPriceEALCheckIn_PartnerGroupId, pattern: compositeIndex, columns: [PartnerGroupId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    pageSize: { default: 50, max: 100 }     # R-04-03-25
+    exclude: [export, import]
+    reason: "DEV CHỐT 2 — dev duyệt 2026-11-27 (A-98): SRS MOD-04 không có xuất file hay in; tiêu đề nhập vào chưa có mốc thì không bật được."
+
+  # R83 LS6: không xuất Excel ở danh sách nên cũng không có Xuất chi tiết.
+  detailExport: { enabled: false, reason: "dev duyệt 2026-11-27 (DEV CHỐT 2, A-98): SRS MOD-04 không có xuất file hay in." }
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  # DEV CHỐT 1: Ngừng hoạt động (quyền Edit) + Xoá (quyền Delete); KHÔNG Bật hàng loạt. Cả hai atomic: false — mỗi dòng MỘT giao dịch (PerRow tự bọc ITransactionExecutor).
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # = cỡ trang tối đa (R-04-03-25)
+    auditSummary: true
+    actions:
+      - name: Delete                # → BatchDelete (R-04-03-46)
+        description: "Xoá hàng loạt: dòng còn mốc bị từ chối HAS_ITEMS; DC-12; đếm + xoá trong cùng giao dịch của dòng"
+        atomic: false
+        irreversible: true
+        permission: Delete
+      - name: Deactivate            # → BatchDeactivate (R-04-03-45)
+        description: "Ngừng hoạt động hàng loạt (IsActive = false); dòng đã tắt = không đổi; mỗi dòng đổi ghi nhật ký trường + EV-22"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: IsActive, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.IsActive == false"
+
+  # ─── SEARCH SPEC (R-04-03-25/26) ────────────────────────────────────────────
+  search:
+    filters:
+      - { field: Name, mode: contains }      # không phân biệt hoa thường + dấu: điều kiện riêng ở repository ([SearchIgnore] trên lệnh)
+      - { field: RoomTypeId }
+      - { field: PartnerGroupId }
+      - { field: IsActive }
+    defaultSort:
+      - { field: Id, direction: desc, order: 1 }
+    sortableFields: [Id, Name, IsActive, CreatedDate, UpdatedDate]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain
+    dbTable: TicketPriceEALCheckIn
+    dbSchema: dbo
+
+children:
+  TicketPriceEALCheckInItem:
+    entity: TicketPriceEALCheckInItem
+    parent: TicketPriceEALCheckIn
+    relation: one-to-many
+    parentFk: TicketPriceEALCheckInId
+    implements: IAggregateRoot              # KHÔNG HotelId (R-04-03-21) ⇒ repository thường; khoá khách sạn qua tiêu đề cha
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: TicketPriceEALCheckInId, type: int, required: true, immutable: true }
+      - { name: Type, type: ETicketPriceEALCheckInItemType, required: true, immutable: true }   # R-04-03-14: hệ thống tự gán theo bảng
+      - { name: Hour, type: int, required: true }                                               # R-04-03-15/16: 0..24, duy nhất theo (tiêu đề, loại)
+      - { name: PriceMonday,    type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }   # R-04-03-17/18
+      - { name: PriceTuesday,   type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
+      - { name: PriceWednesday, type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
+      - { name: PriceThursday,  type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
+      - { name: PriceFriday,    type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
+      - { name: PriceSaturday,  type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
+      - { name: PriceSunday,    type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
+      - { name: IsNET, type: "bool?", serverComputed: true }                                   # R-04-03-20: mọi lần ghi đặt true
+    enums:
+      - name: ETicketPriceEALCheckInItemType
+        baseType: byte
+        description: "Loại mốc phụ phí (BR-M04-047); chỉ thêm giá trị ở cuối (CR-02)"
+        values:
+          - { name: CheckInSom,   value: 0, displayName: "CheckIn sớm" }
+          - { name: CheckOutMuon, value: 1, displayName: "CheckOut muộn" }
+    indexes:
+      - { name: UX_TicketPriceEALCheckInItem_TicketPriceEALCheckInId_Type_Hour, pattern: uniqueIndex, columns: [TicketPriceEALCheckInId, Type, Hour], unique: true }
+    search:
+      filters:
+        - { field: TicketPriceEALCheckInId }   # bắt buộc
+        - { field: Type }                      # bắt buộc (mỗi tab một loại — R-04-03-27)
+      defaultSort:
+        - { field: Hour, direction: asc, order: 1 }
+      sortableFields: [Id, Hour]
+    backend:
+      dbTable: TicketPriceEALCheckInItem
+      dbSchema: dbo
+
+# ─── BẢNG NGOÀI TẠO KÈM (chỉ model + repository — chủ là module #22) ─────────
+# TicketPriceHourSetting (sql-table/TicketPriceHourSetting.sql): Id, HotelId, HourTierMode (EHourTierMode tinyint, mặc định 0), HourToDayAfterHours int?, AUD4;
+# IAggregateRoot, IHotelScoped; UX_TicketPriceHourSetting_HotelId. EHourTierMode: SmallestNotBelow = 0, LargestNotAbove = 1 (enums.md).

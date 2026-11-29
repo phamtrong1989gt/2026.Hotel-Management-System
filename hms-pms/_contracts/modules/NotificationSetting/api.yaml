@@ -1,0 +1,52 @@
+# API CONTRACT — NotificationSetting (Tham số gửi thông báo của khách sạn) — MOD-14 · F-14-03; bộ sinh #44 (A-101, prep-prompt DEV CHỐT 1–5)
+# Nguồn: _architecture/features/F-14-03-cau-hinh-nha-cung-cap.md (R-14-03-*, KHÔNG chép lại — trích mã) · conventions §3 (H1, A-83/84) · be-core-api.md.
+# 2 endpoint (≤ 25 — R35): đọc ×1 (Index) · ghi ×1 (Edit). KHÔNG SearchPaged / Create / Delete / Export / Import / Verify (DEV CHỐT 3; R-14-03-33, 34).
+# KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# ProviderTimeoutSeconds KHÔNG có ở lệnh nào và KHÔNG trả ở DTO nào (R-14-03-35).
+
+baseRoute: api/main/NotificationSetting
+
+root:
+  - action: GetSetting
+    method: GET
+    route: GetSetting
+    permission: Index
+    response: "NotificationSettingDTO"
+    note: "Hàng của khách sạn đang mở (R-14-03-1); chưa có hàng ⇒ chín giá trị mặc định, IsDefault = true, KHÔNG ghi (R-14-03-21). Kèm Defaults. Khách sạn không còn ⇒ \"Dữ liệu không tồn tại\"."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditNotificationSettingCommand
+    response: "NotificationSettingSaveResultDTO"
+    note: |
+      Thứ tự: khách sạn còn (NOT_FOUND) → từng ô theo thứ tự trên màn (REQUIRED / NOT_INTEGER / OUT_OF_RANGE, đặt `field`; R-14-03-22, 23) → kiểm chéo chặn (R-14-03-24: Status false, không `field`, Data.ResultCode = RETRY_WINDOW_EXCEEDED)
+      → cảnh báo cần xác nhận (R-14-03-25, 26): còn cảnh báo chưa có cờ ⇒ Status false, Data.ResultCode = CONFIRM_REQUIRED, Data.Warnings = MỌI cảnh báo đang áp, KHÔNG ghi
+      → MỘT giao dịch: tạo hàng nếu chưa có / cập nhật hàng hiện có + nhật ký MỘT dòng mỗi trường đổi (R-14-03-21, 31, 32). Thành công ⇒ Data.ResultCode = OK, Data.Item = giá trị sau khi ghi.
+      Xung đột đồng thời (lưu đầu trùng / deadlock / hàng bị đổi hoặc xoá giữa lúc nạp và lúc lưu; kiểm lại trong giao dịch chặn ghi mà tính lại không còn gì cần xác nhận) ⇒ «Tham số vừa được người khác lưu, vui lòng tải lại rồi lưu lại.» [AI-PROPOSED].
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  EditNotificationSettingCommand:
+    fields: [GroupThreshold, RetryCount, RetryIntervalMinutes, RetryWindowHours, BatchWaitRetryCount, BatchWaitMinutes, ScanIntervalMinutes, AddressRetentionDays, SendChannelOrderNotices, ConfirmScanInterval, ConfirmAddressRetention]
+    reason: "Tám ô số là `string?` (nhận JSON số hoặc chữ) để máy chủ trả đúng câu «để trống» / «phải là số nguyên» / «phải từ … đến …» thay vì lỗi giải mã JSON (R-14-03-22, 23) [AI-PROPOSED]; công tắc `bool?` + [Required] (không âm thầm Tắt — lessons #13); hai cờ xác nhận `bool?` — trống / không gửi = CHƯA xác nhận (R-14-03-25, 26); KHÔNG Id / HotelId (một hàng mỗi khách sạn của vai trò); KHÔNG ProviderTimeoutSeconds (R-14-03-35)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+dtoVariants:
+  NotificationSettingDTO:
+    purpose: "Tham số hiện hành của khách sạn đang mở + giá trị mặc định. HotelId CHỈ trả về (lệnh không nhận) để giao diện dừng Lưu khi khách sạn đổi giữa chừng [AI-PROPOSED]"
+    fields: [HotelId, HotelName, IsDefault, GroupThreshold, RetryCount, RetryIntervalMinutes, RetryWindowHours, BatchWaitRetryCount, BatchWaitMinutes, ScanIntervalMinutes, AddressRetentionDays, SendChannelOrderNotices, UpdatedDate, UpdatedUser, Defaults]
+  NotificationSettingValuesDTO:
+    purpose: "Chín tham số (dùng cho giá trị mặc định)"
+    fields: [GroupThreshold, RetryCount, RetryIntervalMinutes, RetryWindowHours, BatchWaitRetryCount, BatchWaitMinutes, ScanIntervalMinutes, AddressRetentionDays, SendChannelOrderNotices]
+  NotificationSettingSaveResultDTO:
+    purpose: "Kết quả Lưu: ResultCode («OK» | «CONFIRM_REQUIRED» | «RETRY_WINDOW_EXCEEDED») · Item (sau khi ghi) · Warnings (khi cần xác nhận)"
+    fields: [ResultCode, Item, Warnings]
+  NotificationSettingWarningDTO:
+    purpose: "Một cảnh báo cần xác nhận: Code («SCAN_INTERVAL» | «ADDRESS_RETENTION») và câu"
+    fields: [Code, Message]

@@ -18,7 +18,6 @@ tables:
   - sql-table/CustomerChannelConsent.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
   - sql-table/NotificationHotelSetting.sql | chi-doc
-  - sql-table/NotificationProviderConfig.sql | chi-doc
   - sql-table/NotificationRule.sql | chi-doc
   - sql-table/NotificationTemplate.sql | chi-doc
   - sql-table/Product.sql | chi-doc
@@ -33,11 +32,11 @@ tables:
 
 # 45 — NotificationLog
 
-> Prompt module v2 sinh ngày 2026-11-21 bởi `/plan-modules --cap-nhat` từ `../MODULES.md` §9.45 (nguồn sự thật — prompt này chỉ trỏ tới). **AI không tự chạy**: dev review rồi gõ `/gen-module 45`.
+> Prompt module v2 sinh ngày 2026-11-21 bởi `/plan-modules --cap-nhat` từ `../MODULES.md` §9.45 (nguồn sự thật — prompt này chỉ trỏ tới); **sửa 2026-11-29 theo A-101**. **AI không tự chạy**: dev review rồi gõ `/gen-module 45`.
 
 ## Mục tiêu
 
-Gửi từng thông báo email hoặc SMS qua nhà cung cấp theo MỘT khung chung (kiểm mẫu, đồng ý, địa chỉ, nhà cung cấp, dựng nội dung, gọi bộ chuyển đổi) và ghi đúng MỘT dòng nhật ký cho mỗi lần xử lý, kể cả lần bị bỏ qua kèm lý do;…
+Gửi từng thông báo email hoặc SMS qua `IMessageDispatcher` của lõi (A-101) theo MỘT khung chung (kiểm mẫu, đồng ý, địa chỉ, dựng nội dung, giao lõi gửi) và ghi đúng MỘT dòng nhật ký cho mỗi lần xử lý, kể cả lần bị bỏ qua kèm lý do;…
 
 Module #45/48 · lớp L11 · loại ⚙ · luồng ✅ (mọi chức năng đã chốt). Controller = tên spec = `NotificationLog`.
 
@@ -45,7 +44,7 @@ Module #45/48 · lớp L11 · loại ⚙ · luồng ✅ (mọi chức năng đã
 
 - Hạ tầng: **H2** (bảng nền tảng + `SeedLedger`) đã có trong CSDL; **H1** `HotelContext` (lọc `HotelId`, A-10) đã dựng; **H3** cổng sự kiện `IEventPublisher` (chức năng nhắc EV); **H4** Worker (`{app_be}/App.Worker`, D-06).
 - Module phải ✔ trước (phụ thuộc cứng): #28 Reservation (prompt `28-Reservation.md`) · #34 EInvoice (prompt `34-EInvoice.md`) · #20 Customer (prompt `20-Customer.md`)
-- Bảng của module khác chức năng này dùng (`Customer`, `CustomerChannelConsent`, `Hotel`, `NotificationHotelSetting`, `NotificationProviderConfig`, `NotificationRule`, `NotificationTemplate`, `Product`, `Reservation`, `ReservationRoom`, `ReservationRoomCustomer`, `Room`, `RoomType`, `TimeSystem`, `Warehouse`): **có thì dùng nguyên, chưa có thì tạo phần thiếu** (model + repository — rules.md B1–B2); không sở hữu, không sửa DDL.
+- Bảng của module khác chức năng này dùng (`Customer`, `CustomerChannelConsent`, `Hotel`, `NotificationHotelSetting`, `NotificationRule`, `NotificationTemplate`, `Product`, `Reservation`, `ReservationRoom`, `ReservationRoomCustomer`, `Room`, `RoomType`, `TimeSystem`, `Warehouse`): **có thì dùng nguyên, chưa có thì tạo phần thiếu** (model + repository — rules.md B1–B2); không sở hữu, không sửa DDL.
 
 ## SQL
 
@@ -57,7 +56,6 @@ Module #45/48 · lớp L11 · loại ⚙ · luồng ✅ (mọi chức năng đã
 - sql-table/CustomerChannelConsent.sql
 - sql-table/Hotel.sql
 - sql-table/NotificationHotelSetting.sql
-- sql-table/NotificationProviderConfig.sql
 - sql-table/NotificationRule.sql
 - sql-table/NotificationTemplate.sql
 - sql-table/Product.sql
@@ -74,6 +72,7 @@ Module #45/48 · lớp L11 · loại ⚙ · luồng ✅ (mọi chức năng đã
 (vào `/sql-interview`; **không dán DDL** — đọc các tệp ở mục SQL)
 
 - Spec `NotificationLog`: root `NotificationLog` + `NotificationBatchItem` + `NotificationScheduleState` + `NotificationAlertSeen` (bảng con / liên kết); `NotificationLog` 28 cột · `NotificationBatchItem` 12 cột · `NotificationScheduleState` 8 cột · `NotificationAlertSeen` 4 cột.
+- A-101: không có cấu hình nhà cung cấp ở PMS; PMS dựng nội dung từ mẫu của khách sạn rồi gọi `IMessageDispatcher` (đổi kênh 0 / 1 sang `MessageChannel` 1 / 2); tuyến của lõi theo (mục đích, kênh), không theo khách sạn (F-14-04 R-14-04-56…58). Đối chiếu hợp đồng thật: `PTCore.Application/Models/Messaging.cs`, `PTCore.Modules.Notification/Application/MessageDispatcher.cs`. Không còn quy tắc / mẫu chung.
 - Quy ước chung PMS (`../../_architecture/_session/conventions.md`): schema `dbo`, `Id int IDENTITY`, `Status bit`, KHÔNG khoá ngoại vật lý, 4 cột kiểm toán AUD4 (`CreatedUser int NOT NULL`, ghi `0` = Hệ thống cho dữ liệu nạp), collation `Vietnamese_100_CI_AS` ◐ (A-59, A-60).
 - Quy tắc nghiệp vụ: các dòng `R-…` của 3 chức năng (`F-14-04-gui-thong-bao-va-nhat-ky-gui`, `F-14-05-tac-vu-theo-lich-va-nhac`, `F-14-06-canh-bao-van-hanh-noi-bo`) ở `../../_architecture/features/` — nguồn chuẩn; mã lỗi và nhật ký theo từng dòng.
 - Nhật ký đổi giá trị: `adm.Log` một dòng mỗi trường (A-67). Mọi truy vấn lọc theo `HotelId` (H1).
@@ -120,5 +119,6 @@ Module #45/48 · lớp L11 · loại ⚙ · luồng ✅ (mọi chức năng đã
 
 ## Còn mở
 
+- Hỏi ở `/sql-interview` (A-101; mặc định [AI đề xuất] ở mục `## Còn mở` và R-14-04-13, -26, -43, -57, -58 của F-14-04): mã mục đích gửi và cách lập tuyến ở lõi, trường yêu cầu gửi và chế độ gửi, ánh xạ mã lỗi của lõi sang lý do bỏ qua, khoá chống lặp, thời gian chờ khoá, nối thư trả lại (K75), độ dài hai cột nhà cung cấp; phần màn đổi do A-101 (ghi chú 2026-11-29 ở mục Giao diện của F-14-04…06).
 - `Q-05` (ẩn danh hoá khách mâu thuẫn với nhật ký bất biến): chờ pháp chế NĐ 13/2023 — KHÔNG chặn thiết kế (A-81); các tệp chức năng liên quan giữ mã này ở `open:`.
 - Điểm mở SRS (`OQ-…`) và bảng "Điểm cần dev quyết" của mục Giao diện: dev đã chốt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21) — ghi ở mục `## Còn mở` của từng tệp chức năng.

@@ -1,0 +1,319 @@
+// edit/product-edit.component.ts — M2 «Hộp thêm / sửa sản phẩm» (screens.yaml ProductForm, form-dialog dual, dialog-lg, ba nhóm) + các hộp xác nhận (extraScreens ProductDeleteConfirm / ProductDeactivateConfirm).
+// Gen bởi fe-developer (extends BaseDialogModuleComponent). UI/UX HOÃN (nợ ui-debt.md, DEV CHỐT 4): bản CƠ BẢN theo ux/kinds/form-dialog, KHÔNG pt-ui, KHÔNG CSS riêng.
+//   • GIÁ BÁN · GIÁ NHẬP · THEO DÕI TỒN KHO (R-02-11-7 / 9 / 16): hộp THÊM nhập (bắt buộc; cờ kho KHÔNG chọn sẵn — `ct-field select` + danh sách tĩnh Có / Không bool THẬT, recipe §B25 mục 6);
+//     hộp SỬA ba ô CHỈ ĐỌC (disabled NGAY khi dựng form, §1f) + ghi chú «dùng nút Đổi giá, giá nhập và cờ kho ở dòng»; lệnh Sửa KHÔNG mang ba trường này.
+//   • ĐƠN VỊ TÍNH theo khách sạn (A-97): danh sách nạp qua SearchUnits (không categoryData), chỉ đơn vị đang Sử dụng + đơn vị đang gắn; đổi vai trò / «Tải lại tất cả» ⇒ nạp lại (hộp Thêm bỏ đơn vị không còn trong danh sách mới); không tải được ⇒ ghi chú dưới ô.
+//   • ĐƠN VỊ TÍNH khoá theo SỐ THAM CHIẾU (R-02-11-6, recipe §B25 mục 5): hộp Sửa khoá ngay, đếm CountReferences cùng lúc GetById: > 0 ⇒ giữ khoá + ghi chú «Đã có N bản ghi sử dụng…»; = 0 ⇒ mở;
+//     không đếm được ⇒ giữ khoá (fail-closed — máy chủ vẫn kiểm). Máy chủ từ chối vì đơn vị (đua) ⇒ chép lại đơn vị gốc, đếm lại, khoá.
+//   • DỊCH VỤ LIÊN KẾT (R-02-11-12 / 21, UI-02-11-2): TÌM PHÍA MÁY CHỦ — ô «Tìm dịch vụ» (không gửi lên máy chủ khi Lưu) gọi SearchServices theo từ khoá (BillType 1, đang Sử dụng, ≤ 50 mỗi lượt); ô chọn nhiều hiện kết quả
+//     GỘP mọi mục đang chọn / đang liên kết (`ServiceChoicePicker` — không mất liên kết ngoài trang kết quả; dịch vụ đã ngừng còn hiện để bỏ chọn); cần ≥ 1.
+//     Khách sạn chưa có dịch vụ chọn được ⇒ dải hướng dẫn + Lưu khoá (UI-02-11-2); không tải được danh sách ⇒ nút «Thử lại».
+//   • NGỪNG SỬ DỤNG khi còn tham chiếu: hộp cảnh báo số theo từng bảng (recipe B24), từ chối ⇒ không ghi (R-02-11-20). XOÁ: `[beforeDelete]` đếm trước, còn tham chiếu ⇒ chặn, không hỏi (R-02-11-19).
+//   • Lỗi MÁY CHỦ theo trường (trùng Mã / Tên, miền giá / ngưỡng tồn, dịch vụ không hợp lệ…): BE gắn `field` ⇒ `g-dialog-footer` đặt `{ server }` lên ô; ô tự hiện — KHÔNG `<mat-error>` tay.
+// ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
+
+import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
+import { debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
+import { notBlank } from '@core/utils/field-validators.util';
+import { SelectableOptionsMemo } from '@core/utils/selectable-options-memo.util';
+import { SharedModule } from '@ui/shared.module';
+import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { COUNT_UNAVAILABLE_KEY, readCountResponse } from '@ui/dialogs/count-confirm/count-confirm';
+import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
+import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import { UnitOption, createUnitOptionsLoader, reloadsUnitOptions, unitInOptions, unitOptionsOf } from '../../../shared/unit-options.util';
+import {
+  PRODUCT_CODE_MAX_LENGTH, PRODUCT_NAME_MAX_LENGTH, PRODUCT_SERVICE_SEARCH_DEBOUNCE_MS, ProductCommand, ProductDTO, ProductReferenceCountDTO, ProductServiceOptionDTO,
+} from '../product.model';
+import { ServiceChoicePicker } from '../product-service-choices.util';
+import { ProductService } from '../product.service';
+import {
+  boolOrNull, buildCreatePayload, buildEditPayload, inventoryValidator, isDeactivating, isUnitRejection, maxNotBelowMinValidator, numOrNull, priceValidator, serviceIdsOf, trimmed,
+} from '../product-payload.util';
+
+/** Mục tĩnh của ô chọn Có / Không (id bool THẬT — recipe §B25 mục 6). */
+interface BoolOption { id: boolean; name: string; }
+
+/** Trạng thái khoá ô Đơn vị theo số tham chiếu. */
+type UnitLockState = 'none' | 'loading' | 'locked' | 'unknown';
+
+@Component({
+  selector: 'app-product-edit',
+  templateUrl: './product-edit.component.html',
+  imports: [SharedModule],
+  providers: [ProductService],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: true,
+})
+export class ProductEditComponent
+  extends BaseDialogModuleComponent<ProductDTO, ProductCommand, ProductService>
+  implements OnInit {
+
+  override modulePrefix = 'product';
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Bộ «đếm trước rồi xác nhận» dùng chung của lõi (recipe fe-patterns §B24). */
+  private readonly refConfirm = createCountConfirm();
+
+  /** Bộ nhớ lọc danh mục Đơn vị tính (bỏ mục Ngừng, GIỮ mục đang gán — R-02-11-5). */
+  private readonly unitMemo = new SelectableOptionsMemo<UnitOption>();
+
+  /** Đơn vị tính của khách sạn của vai trò (danh mục theo khách sạn — A-97), nạp qua SearchUnits. */
+  private units: UnitOption[] = [];
+
+  /** Không tải được danh sách đơn vị tính ⇒ ghi chú dưới ô (giá trị đang gắn giữ nguyên). */
+  unitLoadFailed = false;
+
+  /** Nạp `units`, chỉ nhận kết quả của lượt mới nhất; hộp Thêm bỏ đơn vị đang chọn khi nó không thuộc danh sách vừa nạp (đã đổi khách sạn). */
+  private readonly unitLoader = createUnitOptionsLoader(
+    (done) => this.service.searchUnits().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res).ok ? unitOptionsOf(this.responseAdapter.payload<unknown>(res)) : null),
+      error: () => done(null),
+    }),
+    (options, state) => {
+      this.units = options;
+      this.unitLoadFailed = state === 'failed';
+      const control = this.form?.get('unitId');
+      if (state === 'ready' && this.isCreate && control?.value != null && !unitInOptions(options, control.value)) control.setValue(null);
+      this.cdr.markForCheck();
+    },
+  );
+
+  /** Danh sách tĩnh của ô «Theo dõi tồn kho» (id là bool THẬT). */
+  readonly yesNoOptions: BoolOption[];
+
+  /** Lựa chọn đang hiện của ô «Dịch vụ liên kết» (đã gộp) — cùng một mảng cho tới lần dựng lại. */
+  serviceOptions: ProductServiceOptionDTO[] = [];
+
+  /** Tìm dịch vụ phía máy chủ theo từ khoá và gộp với mục đang chọn (R-02-11-12). */
+  readonly picker = new ServiceChoicePicker(
+    (key, done) => this.service.searchServices(key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        const payload = this.responseAdapter.payload<unknown>(res);
+        done(this.responseAdapter.mutation(res).ok && Array.isArray(payload) ? (payload as ProductServiceOptionDTO[]) : null);
+      },
+      error: () => done(null),   // lỗi HTTP: interceptor chung đã báo
+    }),
+    () => this.refreshServiceOptions(),
+  );
+
+  /** Trạng thái khoá ô Đơn vị + tổng số bản ghi đang dùng sản phẩm. */
+  unitLock: UnitLockState = 'none';
+  referenceTotal = 0;
+
+  /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; Trạng thái bật sẵn, cờ kho bắt buộc chọn KHÔNG điền sẵn). */
+  constructor(
+    dialogRef: MatDialogRef<ProductEditComponent>,
+    @Inject(MAT_DIALOG_DATA)
+    public override data: { command: ProductCommand; dto: ProductDTO; roleKey: any; modulePrefix: string; moduleName: string; tableColumnSettingKey: string; historyObjectNames?: string[] },
+    injector: Injector,
+  ) {
+    super(injector, ProductService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
+    this.yesNoOptions = [
+      { id: true, name: this.translate.instant('base.yes') },
+      { id: false, name: this.translate.instant('base.no') },
+    ];
+    const editing = !!data?.dto;   // hộp SỬA: Giá · Giá nhập · cờ kho chỉ đọc; Đơn vị khoá cho tới khi đếm xong (disabled NGAY khi dựng form — `getAllControlOptions` chụp cờ lúc dựng, §1f)
+    this.form = this.fb.group({
+      id: [0],
+      code: [null, [Validators.required, notBlank, Validators.maxLength(PRODUCT_CODE_MAX_LENGTH)]],                       // R-02-11-2
+      name: [null, [Validators.required, notBlank, Validators.maxLength(PRODUCT_NAME_MAX_LENGTH)]],                       // R-02-11-2
+      unitId: [{ value: null, disabled: editing }, [Validators.required]],                                                // R-02-11-5 / 6
+      status: [true],                                                                                                    // R-02-11-15 · mặc định bật (Sử dụng)
+      price: [{ value: null, disabled: editing }, [Validators.required, priceValidator]],                                 // R-02-11-7
+      importPrice: [{ value: null, disabled: editing }, [Validators.required, priceValidator]],                           // R-02-11-7
+      useWarehouse: [{ value: null, disabled: editing }, [Validators.required]],                                          // R-02-11-9 · KHÔNG điền sẵn (false KHÔNG bị required coi là trống)
+      minimumInventory: [null, [inventoryValidator('minimumInventory')]],                                                 // R-02-11-8
+      maximumInventory: [null, [inventoryValidator('maximumInventory'), maxNotBelowMinValidator]],                        // R-02-11-8
+      serviceIds: [[], [Validators.required, this.serviceAvailableValidator]],                                            // R-02-11-12 · cần ≥ 1
+      serviceKey: [''],                                                                                                  // ô «Tìm dịch vụ» — KHÔNG gửi lên máy chủ khi Lưu
+    });
+    // Gõ ở ô «Tìm dịch vụ» ⇒ tìm phía máy chủ sau một nhịp ngừng gõ.
+    this.form.get('serviceKey')?.valueChanges.pipe(map((v) => trimmed(v)), debounceTime(PRODUCT_SERVICE_SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((key) => this.picker.search(key));
+    // Tồn tối thiểu đổi ⇒ kiểm lại Tồn tối đa và đánh dấu đã chạm để câu «tối đa nhỏ hơn tối thiểu» hiện ngay (R-02-11-8).
+    this.form.get('minimumInventory')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.revalidateMaximum());
+  }
+
+  /**
+   * Khởi tạo form của hộp: nhờ base nạp form — có dto ⇒ gọi GetById (nạp lại bản MỚI NHẤT; base cập nhật `data.dto` rồi gọi `afterSetFormFromDto`); rồi tìm trang đầu dịch vụ chọn được và, khi Sửa,
+   * đếm tham chiếu để quyết định khoá Đơn vị.
+   */
+  ngOnInit() {
+    if (!this.isCreate) this.unitLock = 'loading';
+    this.initFormWithDto(
+      (form, data) => { },
+      (form, rs, data) => { },
+      ProductCommand,
+    );
+    this.unitLoader.load();
+    this.picker.search('');
+    if (!this.isCreate) this.loadReferenceLock();
+  }
+
+  /** Ngữ cảnh đổi khi hộp đang mở: `account` hoặc «Tải lại tất cả» ⇒ nạp lại đơn vị tính (không nằm trong categoryData nên lớp nền không tự thay); máy chủ kiểm lại khi lưu. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (!reloadsUnitOptions(change)) return;
+    this.unitLoader.reset();
+    this.unitLoader.load();
+  }
+
+  /** Hook của lớp nền (gọi SAU mỗi lần đổ dữ liệu vào form: lúc mở bằng dòng lưới rồi lúc GetById về): dựng lại lựa chọn dịch vụ theo liên kết ĐÃ LƯU và kiểm lại Tồn tối đa. */
+  afterSetFormFromDto(): void {
+    this.refreshServiceOptions();
+    this.form.get('maximumInventory')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Hộp đang THÊM MỚI (không có bản ghi). */
+  get isCreate(): boolean {
+    return !this.data?.dto;
+  }
+
+  /** Id sản phẩm đang sửa (từ lệnh hoặc DTO); 0 khi đang Thêm mới. */
+  private get recordId(): number {
+    return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
+  }
+
+  /** Danh sách Đơn vị tính cho ô chọn: chỉ đơn vị đang Sử dụng + đơn vị đang gán cho sản phẩm (R-02-11-5; `SelectableOptionsMemo` trả CÙNG mảng khi đầu vào không đổi). */
+  get unitOptions(): UnitOption[] {
+    return this.unitMemo.get(this.units, numOrNull(this.form?.get('unitId')?.value) ?? this.data?.dto?.unitId ?? null);
+  }
+
+  /** Ghi chú dưới ô Đơn vị: không tải được danh sách đơn vị; khi bị khoá: «Đã có N bản ghi sử dụng nên không đổi được» / không đếm được; '' khi mở. */
+  get unitNote(): string {
+    if (this.unitLoadFailed) return this.translate.instant('product.note.unitsFailed');
+    if (this.unitLock === 'locked') return this.translate.instant('product.note.unitLocked', { n: this.referenceTotal });
+    return this.unitLock === 'unknown' ? this.translate.instant('product.note.unitUnknown') : '';
+  }
+
+  /** Hộp THÊM mà ô «Theo dõi tồn kho» chưa chọn Có / Không (R-02-11-9: Lưu khoá và hiện câu nhắc dưới ô). */
+  get useWarehousePending(): boolean {
+    return this.isCreate && boolOrNull(this.form?.get('useWarehouse')?.value) === null;
+  }
+
+  /** Ô «Dịch vụ liên kết» chưa chọn mục nào trong khi có dịch vụ để chọn (R-02-11-12 / 21: «Chọn ít nhất một dịch vụ cho sản phẩm»). */
+  get servicePending(): boolean {
+    return this.picker.loaded && !this.noServiceAvailable && serviceIdsOf(this.form?.get('serviceIds')?.value).length === 0;
+  }
+
+  /** Khách sạn KHÔNG có dịch vụ nào chọn được ⇒ hiện dải hướng dẫn, Lưu khoá (UI-02-11-2). */
+  get noServiceAvailable(): boolean {
+    return this.picker.catalogEmpty;
+  }
+
+  /** Ghi chú dưới ô «Tìm dịch vụ»: không khớp từ khoá / kết quả chạm trần mỗi lượt; '' khi không cần. */
+  get serviceSearchNote(): string {
+    if (this.picker.noMatch) return this.translate.instant('product.note.servicesNoMatch');
+    return this.picker.truncated ? this.translate.instant('product.note.servicesTruncated') : '';
+  }
+
+  /** Validator của ô Dịch vụ: khách sạn chưa có dịch vụ chọn được ⇒ khoá Lưu (câu giải thích nằm ở dải hướng dẫn). */
+  private serviceAvailableValidator = (_control: AbstractControl): ValidationErrors | null =>
+    this.noServiceAvailable ? { noServiceAvailable: true } : null;
+
+  /** Dựng lại lựa chọn (kết quả tìm ∪ liên kết đã lưu ∪ mục đang chọn — dịch vụ đã ngừng còn hiện để bỏ chọn) rồi kiểm lại ô. */
+  private refreshServiceOptions(): void {
+    this.serviceOptions = this.picker.options(serviceIdsOf(this.form.get('serviceIds')?.value), this.data?.dto?.services, this.translate.instant('product.serviceInactive'));
+    this.form.get('serviceIds')?.updateValueAndValidity({ emitEvent: false });
+    this.cdr.markForCheck();
+  }
+
+  /** Kiểm lại ô Tồn tối đa khi Tồn tối thiểu đổi; đang sai thì đánh dấu đã chạm để câu lỗi hiện. */
+  private revalidateMaximum(): void {
+    const max = this.form.get('maximumInventory');
+    if (!max) return;
+    max.updateValueAndValidity({ emitEvent: false });
+    if (max.invalid) max.markAsTouched();
+  }
+
+  // ── KHOÁ ĐƠN VỊ THEO SỐ THAM CHIẾU (recipe §B25 mục 5) ─────────────────────
+
+  /**
+   * Đếm tham chiếu của sản phẩm đang sửa rồi quyết định khoá Đơn vị: > 0 ⇒ `locked`; = 0 ⇒ `none` (mở); không đếm được ⇒ `unknown` (giữ khoá, fail-closed).
+   * `restoreOnLock` (máy chủ vừa từ chối vì đơn vị): đếm > 0 ⇒ chép lại đơn vị GỐC trước khi khoá, nếu không lần Lưu sau gửi lại giá trị bị từ chối.
+   */
+  private loadReferenceLock(restoreOnLock = false): void {
+    this.service.countReferences(this.recordId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        const read = readCountResponse<ProductReferenceCountDTO>(res, this.responseAdapter, this.translate.instant(COUNT_UNAVAILABLE_KEY));
+        if (!read.ok) { this.setUnitLock('unknown'); return; }
+        this.referenceTotal = read.total;
+        if (restoreOnLock && read.total > 0) this.form.get('unitId')?.setValue(this.data?.dto?.unitId ?? null, { emitEvent: false });
+        this.setUnitLock(read.total > 0 ? 'locked' : 'none');
+      },
+      error: () => this.setUnitLock('unknown'),
+    });
+  }
+
+  /** Đặt trạng thái khoá ô Đơn vị (khác `none` ⇒ disable) và dựng lại `controlOptions` (ảnh chụp `disabled` lúc dựng). Ô khoá vẫn nằm trong `getRawValue()` nên Sửa gửi đủ. */
+  private setUnitLock(state: UnitLockState): void {
+    this.unitLock = state;
+    const control = this.form.get('unitId');
+    if (!control) return;
+    if (state !== 'none' && control.enabled) control.disable({ emitEvent: false });
+    else if (state === 'none' && control.disabled) control.enable({ emitEvent: false });
+    this.updateControlOptionsValueByName('unitId');
+    this.cdr.markForCheck();
+  }
+
+  // ── LƯU (Create / Edit) + cảnh báo Ngừng sử dụng ────────────────────────────
+
+  /** Lưu CHUẨN của hộp (ghi đè saveApi của base): form hợp lệ ⇒ `saveProduct`. Trả Promise phong bì để footer toast + đóng, hoặc `null` khi người dùng Từ chối hộp cảnh báo (không toast, giữ hộp). */
+  override saveApi = (isEdit: boolean): any => {
+    if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
+    return this.saveProduct(isEdit);
+  };
+
+  /**
+   * Ghi sản phẩm. Thân dựng bằng hàm thuần (đủ mọi trường; Sửa KHÔNG giá / giá nhập / cờ kho). Sửa mà Trạng thái bật → tắt ⇒ đếm CountReferences, còn tham chiếu ⇒ hộp cảnh báo số theo bảng,
+   * Từ chối ⇒ không ghi; không đếm được ⇒ KHÔNG ghi (fail-closed). Máy chủ từ chối vì đơn vị (đua) ⇒ đếm lại, khoá và trả câu của máy chủ.
+   */
+  private async saveProduct(isEdit: boolean): Promise<any> {
+    const raw = this.form.getRawValue();
+    if (!isEdit) return firstValueFrom(this.service.create(buildCreatePayload(raw) as unknown as ProductCommand));
+    const payload = buildEditPayload(raw, this.recordId);
+    if (isDeactivating(this.data?.dto?.status, payload.status)) {
+      const gate = await this.refConfirm.inDialog({
+        countApi: () => this.service.countReferences(this.recordId),
+        i18nPrefix: 'product.confirm.deactivate',
+        titleParams: { name: this.data?.dto?.name ?? payload.name },
+        lineParams: (row) => ({ table: this.referenceTableLabel(row.tableName ?? ''), n: row.count }),
+      });
+      if (gate.outcome === 'failed') return this.errorResult(gate.message);
+      if (gate.outcome === 'cancelled') return null;
+    }
+    const res = await firstValueFrom(this.service.edit(payload as unknown as ProductCommand));
+    const mutation = this.responseAdapter.mutation(res);
+    if (isUnitRejection(mutation)) {
+      this.loadReferenceLock(true);   // ô sắp khoá lại nên câu của máy chủ phải đi bằng toast (không gắn `field`)
+      return this.errorResult(mutation.message ?? '');
+    }
+    return res;
+  }
+
+  // ── XOÁ ─────────────────────────────────────────────────────────────────────
+
+  /** Móc KIỂM TRƯỚC của `g-dialog-footer` (`[beforeDelete]`): còn tham chiếu ⇒ chặn «Không thể xoá vì đã có N bản ghi khác sử dụng», KHÔNG mở hộp xác nhận; không còn ⇒ hộp xác nhận chuẩn rồi `deleteApi` chuẩn (R-02-11-19). */
+  checkDelete = async (): Promise<DeleteGateResult> => {
+    const id = this.recordId;
+    if (!id) return { ok: false };
+    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'product.deleteBlocked' });
+  };
+
+  /** Câu hỏi của hộp xác nhận xoá: nêu Mã sản phẩm và hậu quả (xoá cả liên kết dịch vụ, mã / tên dùng lại được). */
+  get deleteConfirmMessage(): string {
+    return this.translate.instant('product.confirm.delete.message', { code: this.data?.dto?.code ?? this.form.get('code')?.value ?? '' });
+  }
+
+  /** Nhãn hiển thị của một bảng tham chiếu: tra khoá `product.refTable.<tableName>`; chưa có khoá thì hiện nguyên tên bảng BE trả. */
+  private referenceTableLabel(tableName: string): string {
+    const key = `product.refTable.${tableName}`;
+    const label = this.translate.instant(key);
+    return label && label !== key ? label : tableName;
+  }
+}

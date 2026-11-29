@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence.HotelScope;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
 
@@ -9,7 +10,7 @@ namespace App.Modules.PMS.Persistence;
 /// Repository của <see cref="Floor"/> (entity THEO KHÁCH SẠN — kế thừa <c>HotelScopedRepository</c>) — bảng của F-02-03, ở module Khu vực CHỈ ĐỌC để đếm <c>Floor.ZoneId</c> (R-02-02-11/13/14, DC-12; luật B1–B2). Không có dịch vụ / controller đi kèm ở đây;
 /// module Tầng dùng NGUYÊN repository này (không ghi đè phần đã có). Hàm chuẩn của <see cref="IEntityBaseRepository{T}"/> có sẵn (đã lọc theo khách sạn của request); thêm MỘT hàm đếm gom nhóm cho đếm tham chiếu theo lô (M6 / BatchDelete / BatchDeactivate).
 /// </summary>
-public interface IFloorRepository : IEntityBaseRepository<Floor>, IRoutedRepository<IFloorRepository>
+public interface IFloorRepository : IEntityBaseRepository<Floor>, IRoutedRepository<IFloorRepository>, ICrossHotelWriteRepository<Floor>
 {
     /// <summary>
     /// Hàm làm gì: đếm tầng theo từng khu vực bằng MỘT câu GROUP BY (nền của đếm tham chiếu một dòng và theo lô — R-02-02-11/13/14, DC-12), CHỈ trong khách sạn của request (repository có phạm vi).

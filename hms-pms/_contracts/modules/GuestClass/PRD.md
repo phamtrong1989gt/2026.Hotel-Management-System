@@ -2,7 +2,7 @@
 module: GuestClass
 modulePrefix: App
 dataContext: B
-version: 1
+version: 2
 bmad_artifact: PRD
 format_version: 1
 generated: 2026-11-21
@@ -13,20 +13,21 @@ status: reviewed
 # PRD — GuestClass (Hạng khách)
 
 > Đầu vào: `prep-prompt.md` (dev chốt `/sql-interview` 2026-11-21) · chức năng `_architecture/features/F-01-02-hang-khach.md` (giao diện `[dev duyệt 2026-11-21]`, M1–M4) · DDL `_architecture/sql-table/GuestClass.sql`, `Customer.sql` · `_plan/prompts/01-GuestClass.md`.
+> **v2 (2026-11-26, A-97):** danh mục chuyển từ DÙNG CHUNG sang THEO KHÁCH SẠN theo `F-01-02` mới và `_architecture/sql-table/GuestClass.sql`; các mục §0–§6, §9–§11 đã sửa theo. Chỗ nào còn trái thì theo `F-01-02`.
 > `status: reviewed` vì dev đã nói "chốt" cho mọi điểm của prep-prompt; mọi điều AI suy thêm gắn `[AI-PROPOSED]`, điều nguồn chưa chốt gắn `[NEEDS CONFIRMATION: …]`.
 
 ## 0. Executive Summary
 
-- **Mục đích module:** danh mục DÙNG CHUNG phân hạng khách (mặc định Thường, VIP, VVIP) để gán cho khách hàng; chỉ là nhãn CRM, không ảnh hưởng giá (R-01-02-11, BR-M01-020).
+- **Mục đích module:** danh mục THEO KHÁCH SẠN (A-97) phân hạng khách (ví dụ Thường, VIP, VVIP) để gán cho khách hàng của khách sạn đó; chỉ là nhãn CRM, không ảnh hưởng giá (R-01-02-11, BR-M01-020).
 - **Stakeholders:** Quản trị viên (sửa danh mục) · module Khách hàng MOD-03 (gán hạng, đếm tham chiếu) · module Đơn MOD-06 (đọc cờ nổi bật để hiện banner).
-- **Giá trị:** một nguồn hạng khách duy nhất cho mọi khách sạn; cờ nổi bật bật banner khi mở đơn / Check-in mà không phải cấu hình từng khách sạn (R-01-02-12).
+- **Giá trị:** mỗi khách sạn tự quản bộ hạng khách của mình; cờ nổi bật bật banner khi mở đơn / Check-in (R-01-02-12).
 - **Độ phức tạp:** Simple (1 entity, 6 cột nghiệp vụ + 4 cột kiểm toán, không bảng con) — nhưng có một nghiệp vụ đặc biệt: đếm tham chiếu sang bảng `Customer` trước khi xoá / ngừng sử dụng.
 - **Rủi ro chính:** (1) hàm đếm tham chiếu (DC-12) chỉ biết `Customer.GuestClassId`; danh sách tham chiếu logic chưa chốt nơi giữ (QP-5, `MODULES.md`) `[NEEDS CONFIRMATION: QP-5]`; (2) Code sửa được nhưng module khác tham chiếu theo Id (R-01-02-6) nên đổi Code không vỡ liên kết.
 - **Ngoài phạm vi:** Xuất / Nhập Excel, thao tác hàng loạt (UI-01-02-2, dev duyệt 2026-11-21); hiển thị banner nổi bật (thuộc MOD-06, R-01-02-12); giá theo hạng (R-01-02-11); công bố VW-10 bằng giao diện DI (xem §10).
 
 ## 1. Mục đích
 
-Quản lý danh mục phân hạng khách (ví dụ Thường, VIP, VVIP). Quản trị viên thêm / sửa / xoá hạng; hạng bật cờ "Nổi bật" là điều kiện để module Đơn hiện banner nổi bật khi mở đơn hoặc Check-in. Danh mục dùng chung toàn hệ thống, KHÔNG có `HotelId` (BR-M01-015, A-10).
+Quản lý danh mục phân hạng khách (ví dụ Thường, VIP, VVIP) của MỘT khách sạn. Quản trị viên thêm / sửa / xoá hạng; hạng bật cờ "Nổi bật" là điều kiện để module Đơn hiện banner nổi bật khi mở đơn hoặc Check-in. Danh mục thuộc riêng khách sạn đang mở: bảng có `HotelId int NOT NULL`, máy chủ suy khách sạn từ đơn vị của vai trò, client KHÔNG gửi, không có ô chọn khách sạn (R-01-02-17; A-97 thay BR-M01-015; A-83, A-84).
 
 ## 2. Schema attributes (vocabulary)
 
@@ -34,7 +35,7 @@ Quản lý danh mục phân hạng khách (ví dụ Thường, VIP, VVIP). Quả
 audit: standard            # CreatedDate, CreatedUser, UpdatedDate, UpdatedUser (R-01-02-15, A-59)
 naturalKey: (không dùng shorthand Code)   # luật mã khác vocabulary.naturalKey.Code → xem §10
 permission: standard       # Index / Edit / Delete; KHÔNG Export, KHÔNG Import (xem §7)
-volume: small              # vài bản ghi (≪ 5000) → categoryData sqlCache (§11)
+volume: small              # vài bản ghi mỗi khách sạn; theo khách sạn nên KHÔNG categoryData sqlCache (§11, A-97)
 crud: standard             # + Count (hàng chip trạng thái) + CountReferences (đếm tham chiếu)
 ```
 
@@ -46,10 +47,11 @@ crud: standard             # + Count (hàng chip trạng thái) + CountReference
 
 ```sql
 -- ────────────────────────────────────────────────────────────────────────────
--- 1. GuestClass — Hạng khách (root, dùng chung, KHÔNG HotelId; BR-M01-015, A-10)
+-- 1. GuestClass — Hạng khách (root, THEO KHÁCH SẠN: HotelId NOT NULL, bất biến; A-97 thay BR-M01-015)
 -- ────────────────────────────────────────────────────────────────────────────
 CREATE TABLE dbo.GuestClass (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (A-97); không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Note          nvarchar(2000) NULL,
@@ -63,29 +65,29 @@ CREATE TABLE dbo.GuestClass (
     CONSTRAINT CK_GuestClass_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_GuestClass_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_Code ON dbo.GuestClass (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_Name ON dbo.GuestClass (Name);
--- Dữ liệu khởi tạo THUONG / VIP / VVIP: cuối tệp bảng (R-01-02-14, R-01-02-19) — nạp bằng script cài đặt, KHÔNG bởi module này.
+CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Code ON dbo.GuestClass (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Name ON dbo.GuestClass (HotelId, Name);
+-- KHÔNG có dữ liệu khởi tạo lúc cài đặt (R-01-02-14, R-01-02-19; A-97): "khách sạn mới tự tạo danh mục mặc định" làm sau.
 ```
 
-> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ (R-01-02-3, R-01-02-4).
+> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ TRONG khách sạn đó; khách sạn khác dùng cùng Mã / Tên được (R-01-02-3, R-01-02-4).
 
 ### Bảng dùng chung (tự tạo nếu thiếu)
 
 | Entity | Vai trò | Nguồn DDL | Tạo | Dùng để |
 |---|---|---|---|---|
-| `Customer` | `(lookup, external)` — chỉ đọc, MOD-03 sở hữu | `{app_contracts}/_architecture/sql-table/Customer.sql` | model + repository (B2; hiện CHƯA có) | CHỈ đếm `Customer.GuestClassId` (R-01-02-13, DC-12). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
+| `Customer` | `(lookup, external)` — chỉ đọc, MOD-03 sở hữu | `{app_contracts}/_architecture/sql-table/Customer.sql` | model + repository (B2; hiện CHƯA có) | CHỈ đếm `Customer.GuestClassId` trong khách sạn đang mở (R-01-02-13, DC-12; `Customer` là entity theo khách sạn). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
 | `ApplicationUser` | `(lookup, external)` Core | — | không (lõi) | cột kiểm toán `CreatedUser` / `UpdatedUser` — gắn tên qua dịch vụ ánh xạ người dùng của lõi. |
 
 ## 4. Entity tree
 
 ```
-GuestClass (root, IAggregateRoot)                 — no children (single-entity)
+GuestClass (root, IAggregateRoot, IHotelScoped)   — no children (single-entity)
 └── (đọc) Customer@Main                           — lookup, external, chỉ đếm Customer.GuestClassId (không con, không cascade)
 ```
 
 **Atomic API scopes:**
-- Create → INSERT `GuestClass` (+ nhật ký từng trường)
+- Create → INSERT `GuestClass` (+ nhật ký từng trường); `HotelId` do máy chủ gán
 - Edit → UPDATE `GuestClass` (+ nhật ký từng trường đã đổi); khi `Status` đổi true → false: xem 5.5 / 9.5
 - Delete → REJECT khi còn `Customer` tham chiếu (đếm), ngược lại DELETE thật một dòng; KHÔNG cascade, KHÔNG xoá mềm (R-01-02-9; `GuestClass` không có `IsDeleted`)
 
@@ -107,6 +109,8 @@ GuestClass (root, IAggregateRoot)                 — no children (single-entity
 | Code | string | no | — | tìm chứa (ô tìm ở tiêu đề cột Mã — UI-01-02-1) |
 | Name | string | no | — | tìm chứa (ô tìm ở tiêu đề cột Tên) |
 | Status | bool | no | — | lọc Sử dụng / Ngừng sử dụng (ô tìm ở cột Trạng thái + hàng chip, xem 5.2) |
+
+**Phạm vi (mọi endpoint):** chỉ bản ghi của khách sạn đang mở (R-01-02-17); thao tác theo `Id` với bản ghi khách sạn khác ⇒ máy chủ từ chối (403); đơn vị chưa gán khách sạn ⇒ bị chặn.
 
 **Business behavior — Filter:**
 1. Tìm theo Mã (chứa chuỗi, không phân biệt hoa thường).
@@ -144,7 +148,7 @@ GuestClass (root, IAggregateRoot)                 — no children (single-entity
 
 **Input fields:** `id` (int, bắt buộc).
 
-**Business behavior:** nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa (F-01-02 — luồng Sửa bước 1).
+**Business behavior:** nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa (F-01-02 — luồng Sửa bước 1); bản ghi khách sạn khác ⇒ 403 (R-01-02-17).
 
 **Outcomes:**
 - Có bản ghi → trả đủ Mã, Tên, Ghi chú, Nổi bật, Trạng thái, các cột kiểm toán.
@@ -166,8 +170,8 @@ GuestClass (root, IAggregateRoot)                 — no children (single-entity
 
 **Business behavior:**
 1. Bỏ khoảng trắng đầu / cuối của Mã và Tên, rồi kiểm bắt buộc, độ dài, tập ký tự của Mã (kiểm ở máy chủ, kể cả gọi thẳng API).
-2. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường.
-3. Điền ngày tạo / người tạo (người đang đăng nhập); người dùng không nhập (R-01-02-15).
+2. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi CỦA KHÁCH SẠN đang mở, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường.
+3. Ghi `HotelId` của khách sạn đang mở (client không gửi); điền ngày tạo / người tạo (người đang đăng nhập); người dùng không nhập (R-01-02-15).
 4. Ghi bản ghi; ghi nhật ký thao tác cùng giao dịch (R-01-02-16, A-67).
 5. Hộp thoại đóng và danh sách nạp lại (UI-01-02-3).
 
@@ -188,8 +192,8 @@ GuestClass (root, IAggregateRoot)                 — no children (single-entity
 **Input fields:** như Create + `Id` (bắt buộc). Không trường nào bị khoá sau khi tạo, kể cả Mã (R-01-02-6, BR-M01-008).
 
 **Business behavior:**
-1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại.
-2. Bỏ khoảng trắng đầu / cuối, kiểm như Create; kiểm trùng LOẠI TRỪ chính bản ghi đang sửa (R-01-02-5).
+1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại; khách sạn khác ⇒ 403.
+2. Bỏ khoảng trắng đầu / cuối, kiểm như Create; kiểm trùng trong khách sạn, LOẠI TRỪ chính bản ghi đang sửa (R-01-02-5); `HotelId` không đổi.
 3. Ghi người sửa / ngày sửa (R-01-02-15); ghi nhật ký MỘT dòng cho mỗi trường đổi (A-67).
 4. Việc cảnh báo khi `Status` đổi true → false là bước ĐẶT TRƯỚC khi gọi Lưu, ở giao diện (M4, xem 5.7 và [9.5](#95-ngừng-sử-dụng-khi-còn-tham-chiếu)): máy chủ Edit KHÔNG đòi cờ xác nhận `[AI-PROPOSED]`.
 5. Đóng hộp thoại, nạp lại danh sách.
@@ -209,8 +213,8 @@ GuestClass (root, IAggregateRoot)                 — no children (single-entity
 **Input fields:** `id` (int, bắt buộc).
 
 **Business behavior:**
-1. Nạp bản ghi; không còn ⇒ báo không tồn tại.
-2. Đếm bản ghi `Customer` đang tham chiếu (DC-12, R-01-02-13).
+1. Nạp bản ghi; không còn ⇒ báo không tồn tại; khách sạn khác ⇒ 403.
+2. Đếm bản ghi `Customer` của khách sạn đang mở đang tham chiếu (DC-12, R-01-02-9, R-01-02-13).
 3. Đếm > 0 ⇒ CHẶN, giữ bản ghi; người dùng chỉ còn cách Ngừng sử dụng (R-01-02-9).
 4. Đếm = 0 ⇒ xoá THẬT một dòng (không xoá mềm), ghi nhật ký cùng giao dịch (R-01-02-16).
 5. Mã / Tên của bản ghi đã xoá thật được dùng lại (R-01-02-4).
@@ -232,7 +236,7 @@ GuestClass (root, IAggregateRoot)                 — no children (single-entity
 **Input fields:** `id` (int, bắt buộc).
 
 **Business behavior:**
-1. Đếm `Customer` có `GuestClassId` = id trên TOÀN hệ thống (danh mục dùng chung, không lọc theo khách sạn — BR-M01-015) `[AI-PROPOSED]`.
+1. Bản ghi khách sạn khác ⇒ 403; không còn ⇒ danh sách rỗng. Đếm `Customer` của khách sạn đang mở có `GuestClassId` = id (R-01-02-8, R-01-02-9, A-97).
 2. Trả danh sách (tên bảng, số lượng) — hiện chỉ có `Customer`; thêm bảng tham chiếu khác về sau không đổi giao diện.
 
 **Outcomes:** trả danh sách tham chiếu và tổng số; tổng = 0 nghĩa là xoá / ngừng sử dụng không bị cản.
@@ -244,14 +248,14 @@ GuestClass (root, IAggregateRoot)                 — no children (single-entity
 
 | Field | Rules | Source |
 |---|---|---|
-| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất toàn hệ thống không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-02-1, R-01-02-3, R-01-02-6; BR-M01-001/002/005/008/047/048; DDL `CK_GuestClass_Code`, `UX_GuestClass_Code` |
-| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ 200 (đếm sau khi bỏ khoảng trắng) · duy nhất như Code | R-01-02-2, R-01-02-4; BR-M01-003/004/005/047; DDL `CK_GuestClass_Name`, `UX_GuestClass_Name` |
+| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất TRONG khách sạn (cặp `HotelId`, `Code`) không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-02-1, R-01-02-3, R-01-02-6; BR-M01-001/002/005/008/047/048; DDL `CK_GuestClass_Code`, `UX_GuestClass_HotelId_Code` |
+| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ 200 (đếm sau khi bỏ khoảng trắng) · duy nhất như Code | R-01-02-2, R-01-02-4; BR-M01-003/004/005/047; DDL `CK_GuestClass_Name`, `UX_GuestClass_HotelId_Name` |
 | Note | tuỳ chọn · ≤ 2000 · nhiều dòng | R-01-02-10, BR-M01-019 |
 | IsHighlighted | bit · mặc định false | R-01-02-12, BR-M01-021; DDL `DF_GuestClass_IsHighlighted` |
 | Status | bit · mặc định true (Sử dụng) · phân loại bật / tắt, KHÔNG vòng đời | R-01-02-7, BR-M01-009; A-60; DDL `DF_GuestClass_Status` |
 | CreatedDate / CreatedUser | máy chủ điền khi tạo; dữ liệu nạp ghi `CreatedUser = 0` | R-01-02-15, A-59 |
 | UpdatedDate / UpdatedUser | để trống tới lần sửa đầu; máy chủ điền mỗi lần sửa | R-01-02-15 |
-| HotelId | KHÔNG có | R-01-02-17, BR-M01-015, A-10 |
+| HotelId | máy chủ gán từ khách sạn đang mở lúc tạo; bắt buộc; bất biến; không phải ô nhập, lệnh không mang | R-01-02-6, R-01-02-17; A-97, A-83 |
 
 Câu báo lỗi: theo bảng "Ngoại lệ & mã lỗi" của F-01-02 (rỗng, vượt độ dài, sai tập ký tự, trùng, không còn, còn tham chiếu) — câu cụ thể ở 5.4 / 5.6. Mã lỗi kỹ thuật chốt ở GĐ 6; PRD này không đặt mã.
 
@@ -275,8 +279,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ## 9. Edge cases
 
 ### 9.1 Mã hoặc Tên trùng
-- **Trigger:** thêm / sửa với Mã (hoặc Tên) đã có — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
-- **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_GuestClass_Code`, `UX_GuestClass_Name` bắt race condition.
+- **Trigger:** thêm / sửa với Mã (hoặc Tên) đã có TRONG khách sạn đang mở — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
+- **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_GuestClass_HotelId_Code`, `UX_GuestClass_HotelId_Name` bắt race condition.
 - **Handling:** Reject với message "Mã đã tồn tại" / "Tên đã tồn tại" dưới đúng ô; không ghi (R-01-02-5).
 - **Confidence:** ✅ Cert
 - **Why/Alternative considered:** Mã / Tên của bản ghi chỉ ngừng sử dụng KHÔNG được dùng lại; của bản ghi đã xoá thật thì được (R-01-02-4).
@@ -318,16 +322,16 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** Reject với message "Dữ liệu không tồn tại".
 - **Confidence:** ✅ Cert
 
-### 9.8 Dữ liệu khởi tạo THUONG / VIP / VVIP
-- **Trigger:** cài đặt lần đầu, hoặc nạp lại / nâng cấp.
-- **Detection:** script cài đặt tra `SeedLedger` (`CatalogTable` = `GuestClass`, `SeedKey` = Code, không phân biệt hoa thường).
-- **Handling:** dòng đã có trong `SeedLedger` thì bỏ qua (kể cả đã xoá / đã đổi Code / Name) và không ghi đè; dòng chưa có mà Name trùng bản ghi khác Code ⇒ bỏ qua, ghi "trùng tên" vào kết quả nạp, KHÔNG ghi `SeedLedger` (R-01-02-19, BR-M01-034/035/049, A-58, A-60). Ba dòng là bản ghi thường: sửa, ngừng, xoá được (R-01-02-14).
-- **Confidence:** ⚠️ Verify — mặc định của SRS, OQ-M01-014 còn mở; việc nạp nằm ở script cài đặt (`scripts/sql`), KHÔNG có endpoint trong module này.
+### 9.8 Khách sạn mới — danh mục trống
+- **Trigger:** khách sạn mới được tạo.
+- **Detection:** danh sách hạng khách của khách sạn rỗng.
+- **Handling:** script cài đặt KHÔNG nạp dữ liệu khởi tạo và KHÔNG ghi `SeedLedger` (R-01-02-14, R-01-02-19; A-97): quản trị viên tự tạo. "Khách sạn mới tự tạo danh mục mặc định" (THUONG "Thường", VIP "VIP", VVIP "VVIP"; hai hạng sau bật Nổi bật) — LÀM SAU.
+- **Confidence:** ✅ Cert (A-97)
 
 ### 9.9 Hạng Ngừng sử dụng trong module khác
 - **Trigger:** ô chọn hạng khi TẠO MỚI khách / đơn ở module khác.
 - **Detection:** bản ghi `Status = false`.
-- **Handling:** bị ẩn khỏi ô chọn khi tạo mới; vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-02-7, BR-M01-010). Ô chọn của module khác nạp qua `categoryData` (§11) — bộ nhớ đệm giữ MỌI bản ghi kèm cờ `Status` để bên dùng tự lọc.
+- **Handling:** bị ẩn khỏi ô chọn khi tạo mới; vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-02-7, BR-M01-010). Ô chọn của module khác nạp qua API có phạm vi khách sạn (§11), trả MỌI hạng của khách sạn kèm cờ `Status` để bên dùng tự lọc; hạng của khách sạn khác không chọn được và máy chủ module dùng kiểm cùng khách sạn trước khi lưu (R-01-02-18).
 - **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — cách lọc phía module dùng (không phải module này).
 
 ### 9.10 Có khách gán hạng giữa lúc đếm và lúc xoá
@@ -348,6 +352,12 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** mặc định 50 dòng; vượt 100 ⇒ cắt về 100 (R-01-02-18, BR-M01-040, F-01-02 luồng Xem).
 - **Confidence:** ⚠️ Verify — khung hiện mặc định 20 / trần 1000; không có khoá spec riêng cho cỡ trang (xem §10, DEVIATION D2).
 
+### 9.13 Bản ghi hoặc tham chiếu thuộc khách sạn khác
+- **Trigger:** gọi thẳng API theo `Id` của hạng khách sạn khác, hoặc module khác lưu khoá ngoại trỏ tới nó.
+- **Detection:** repository có phạm vi khách sạn (H1).
+- **Handling:** từ chối ở máy chủ (403), không ghi (F-01-02 bảng Ngoại lệ; R-01-02-17, R-01-02-18).
+- **Confidence:** ✅ Cert
+
 ## 10. Notes
 
 - **Nguồn quy tắc:** `F-01-02-hang-khach.md` R-01-02-1…19 (dẫn BR-M01-xxx ở cột nguồn từng dòng §6 / §9).
@@ -355,19 +365,19 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Danh sách (list):** đầu trang: `Thêm mới` (chính), `Lịch sử` (nút lõi), trợ giúp; hàng chip trạng thái; lưới ≤ 8 cột; tìm ở TIÊU ĐỀ CỘT, không ô tìm nhanh (UI-01-02-1); trạng thái hiện bằng pill có viền; rỗng chưa có dữ liệu: "Chưa có hạng khách" + nút "Thêm hạng khách"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại" (F-01-02 mục Giao diện M1).
 - **`listStandard.exclude: [export, import]`** + lý do: SRS MOD-01 không có xuất / nhập file và không có thao tác hàng loạt (UI-01-02-2; dev duyệt 2026-11-21). Prep-prompt ghi `[export, import, bulk]` nhưng chỉ mục `bulk` KHÔNG thuộc tập hợp lệ của khung (`exclude ⊂ {export, import}`, spec-lint R83 LS3) ⇒ khai `[export, import]`, phần "không hàng loạt" thể hiện bằng việc KHÔNG khai `BatchDelete` và `bulkActions: []` (DEVIATION D1).
 - **Cỡ trang 50 / tối đa 100 (R-01-02-18):** khung chưa có khoá spec cho cỡ trang mặc định — ghi tại §5.1 + `module.yaml → notes`; dev FE/BE đặt khi sinh (DEVIATION D2).
-- **Công bố cho module khác (VW-10):** `IsHighlighted` + danh sách chọn sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-02-12, R-01-02-18). Khung chỉ cho `categoryData` (§11) làm "đường công bố" cho FE; giao diện DI `VW-10` giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng hay chỉ categoryData]` (DEVIATION D4).
+- **Công bố cho module khác (VW-10):** `IsHighlighted` + danh sách chọn sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-02-12, R-01-02-18); lời gọi mang khách sạn và chỉ trả bản ghi của khách sạn đó `[AI-PROPOSED]`. Đang hiện thực bằng API có phạm vi của module dùng (§11); giao diện DI `VW-10` giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng khi MOD-06 / MOD-15 sinh]` (DEVIATION D4).
 - **Hàm đếm tham chiếu DC-12:** hiện chỉ `Customer.GuestClassId` (R-01-02-13); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá đều ghi cùng giao dịch (R-01-02-16).
-- **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng; dữ liệu nạp ghi `CreatedDate = giờ UTC + 7` theo tệp bảng.
-- **Quyền SSO & script SQL:** seed quyền (`GuestClass/Index · Detail · Edit · Delete`) và script nạp ba hạng khởi tạo là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`01-GuestClass.md`).
+- **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng.
+- **Quyền SSO & script SQL:** seed quyền (`GuestClass/Index · Detail · Edit · Delete`) và script chuyển dữ liệu dùng chung sang từng khách sạn (đợt A-97, lượt sau) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`01-GuestClass.md`).
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 - **Hạng khách KHÔNG ảnh hưởng giá** (R-01-02-11); banner thuộc MOD-06 (R-01-02-12).
 
 ## 11. CategoryData
 
 - **Enums:** _(không có)_ — `Status` và `IsHighlighted` là bit thật, không enum.
-- **sqlCache:** `GuestClasses` ← entity `GuestClass`, DTO `MinGuestClassDTO` (Id, Code, Name, IsHighlighted, Status `[AI-PROPOSED]` — để module khác lọc ô chọn và hiện banner), ước tính ≈ 10 dòng (< 5000 ⇒ được cache; `vocabulary.volume: small`). Sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-02-18) — khung chưa có `transform` cho `sqlCache` (conventions `sqlCacheDecisionRules`) ⇒ ghi chú cho `/developer`, không khai khoá lạ.
-- Mọi thao tác thêm / sửa / xoá làm mới bộ nhớ đệm danh mục (cơ chế lõi, R51).
+- **sqlCache:** KHÔNG — entity theo khách sạn không được `[CategorySql]` / cache danh mục dùng chung của lõi (R-01-02-17; A-84 mục 4, A-97). `categoryData.GuestClasses` đã bỏ.
+- **Đường công bố cho module khác:** API có phạm vi khách sạn trả `MinGuestClassDTO` (Id, Code, Name, IsHighlighted, Status), sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-02-18); hiện có `Customer/SearchGuestClasses` (module Khách hàng) `[AI-PROPOSED]`.
 
 ## 12. Screen inventory
 
@@ -394,6 +404,6 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - [x] Vocabulary shorthand đúng? (audit standard · permission standard không Export · volume small)
 - [ ] Endpoint **CountReferences** (5.7): quyền Index hay Edit? Có cần máy chủ ép xác nhận khi ngừng sử dụng (9.5)?
 - [ ] Edge cases ⚠️ Verify: 9.5, 9.8, 9.9, 9.10, 9.11, 9.12
-- [ ] CategoryData: `MinGuestClassDTO` có Status + IsHighlighted; thứ tự Name tăng dần do bên dùng sắp?
+- [x] Phạm vi khách sạn (A-97, 2026-11-26): `MinGuestClassDTO` công bố qua API có phạm vi, sắp theo Name ở máy chủ; không còn `categoryData`.
 
 Đã `status: reviewed` (dev chốt 2026-11-21) → chạy `/analyst Module:GuestClass`.

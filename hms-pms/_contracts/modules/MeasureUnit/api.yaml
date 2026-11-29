@@ -10,6 +10,7 @@
 ## API Spec — MeasureUnit
 ## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list + form-dialog dual + hàng chip + 3 hộp xác nhận (M3 xoá, M4 ngừng sử dụng, M5 đổi tên).
 ## KHÔNG Export / ImportTemplate / Import / BatchDelete (listStandard.exclude — UI-01-03-2, dev duyệt 2026-11-21).
+## PHẠM VI KHÁCH SẠN (A-97, R-01-03-17): mọi action chỉ làm việc trên bản ghi của khách sạn của vai trò (HotelId do máy chủ suy — A-83; lệnh KHÔNG mang HotelId). Action theo Id (GetById / Edit / Delete / CountReferences) gặp bản ghi khách sạn khác ⇒ 403; đơn vị chưa gán khách sạn ⇒ bị chặn.
 ## DTO / lệnh đặt theo ENTITY gốc `Unit` (UnitDTO, CreateUnitCommand…); controller theo MODULE `MeasureUnit` (conventions.yaml → domain.modulePattern.derivation).
 
 baseRoute: api/main/MeasureUnit
@@ -25,7 +26,7 @@ root:
     permission: Index
     query: "UnitSearchPagedCommand"
     response: List<UnitDTO>
-    note: "Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Id giảm dần (R-01-03-18, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Trạng thái."
+    note: "Chỉ bản ghi của khách sạn đang mở. Mặc định PageSize 50, tối đa 100 (model.yaml listStandard.pageSize), sort Id giảm dần (R-01-03-18, BR-M01-040). Tìm ở tiêu đề cột Mã / Tên / Trạng thái."
 
   # Count — HÀNG CHIP TRẠNG THÁI (Tất cả · Sử dụng · Không sử dụng, kèm số đếm — M1). Cột chip = Status (bool) ⇒ StatusCountBuilder.BuildBool.
   - action: Count
@@ -41,7 +42,7 @@ root:
     permission: Index
     params: [id: int]
     response: "UnitDTO"
-    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-03 luồng Sửa bước 1)."
+    note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-01-03 luồng Sửa bước 1); khách sạn khác ⇒ 403."
 
   - action: Create
     method: POST
@@ -49,7 +50,7 @@ root:
     permission: Edit
     body: CreateUnitCommand
     response: "UnitDTO"
-    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name ⇒ lỗi dưới đúng ô (R-01-03-5). Ghi nhật ký cùng giao dịch (R-01-03-16). KHÔNG nhận ConfirmUnitRename."
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-03-5). HotelId do máy chủ gán (R-01-03-17). Ghi nhật ký cùng giao dịch (R-01-03-16). KHÔNG nhận ConfirmUnitRename."
 
   - action: Edit
     method: PUT
@@ -58,7 +59,7 @@ root:
     body: EditUnitCommand
     response: "UnitDTO"
     note: |
-      Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-03-6). EditUnitCommand mang thêm ConfirmUnitRename (bit, mặc định false, KHÔNG lưu — xem `commands:` dưới).
+      Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-03-6), HotelId không đổi. EditUnitCommand mang thêm ConfirmUnitRename (bit, mặc định false, KHÔNG lưu — xem `commands:` dưới).
       Name (đã bỏ khoảng trắng) khác Name đang lưu — so từng ký tự — VÀ đếm tham chiếu (Service + Product) > 0 VÀ ConfirmUnitRename ≠ true ⇒ TỪ CHỐI, không ghi, câu
       "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên" (nhãn UNIT_RENAME_UNCONFIRMED; kể cả gọi thẳng API) (R-01-03-11, R-01-03-12, BR-M01-056). Đổi Code không cảnh báo.
       Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-03-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]. Một lần Lưu vừa đổi tên vừa tắt Status: M5 trước M4,
@@ -70,7 +71,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "UnitDTO"
-    note: "Đếm Service.UnitId + Product.UnitId (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-03-9, R-01-03-10). Không cascade."
+    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Service.UnitId + Product.UnitId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-03-9, R-01-03-10). Không cascade."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận), M4 (đổi Status bật→tắt, R-01-03-8)
@@ -84,9 +85,8 @@ root:
     note: |
       **Use case:** FE gọi khi bấm Xoá (M2→M3), khi Lưu với Status bật→tắt (M2→M4) và khi Lưu với Name đổi (M2→M5).
       **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-01-03-8, R-01-03-9, R-01-03-11; máy chủ Delete / Edit vẫn tự đếm lại.
-      **Performance:** hai COUNT trên Service.UnitId + Product.UnitId (có IX_Service_UnitId, IX_Product_UnitId).
-      **Edge cases:** đếm toàn hệ thống, không lọc HotelId (danh mục dùng chung, BR-M01-015); chỉ trả bảng có số đếm > 0 [AI-PROPOSED]; Service.UnitId NULL không tính;
-      chưa có bảng Service / Product ở CSDL ⇒ model/repository do module tạo (B2), bảng do MOD-02.
+      **Performance:** một EXISTS đơn vị tính + hai COUNT trên Service.UnitId + Product.UnitId (có IX_Service_UnitId, IX_Product_UnitId).
+      **Edge cases:** đếm trong khách sạn đang mở (A-97, R-01-03-8/9/11); đơn vị khách sạn khác ⇒ 403; Id không còn ⇒ danh sách rỗng; chỉ trả bảng có số đếm > 0 [AI-PROPOSED]; Service.UnitId NULL không tính; bảng Service / Product do MOD-02.
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu dịch vụ / sản phẩm.
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -104,7 +104,7 @@ commands:
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS
 # ═════════════════════════════════════════════════════════════════════════════
-# UnitDTO / MinUnitDTO mặc định luôn có. MinUnitDTO mang Id, Code, Name, Status cho categoryData (xem module.yaml notes.categoryData).
+# UnitDTO / MinUnitDTO mặc định luôn có. MinUnitDTO mang Id, Code, Name, Status cho ô chọn / ô lọc ở module khác qua API có phạm vi (Product/SearchUnits, Service/SearchUnits — module.yaml notes.vw10) — không categoryData.
 dtoVariants:
   UnitReferenceCountDTO:
     purpose: "Số tham chiếu theo từng bảng của một đơn vị tính (Service, Product) — cho M3 / M4 / M5"

@@ -68,7 +68,7 @@ root:
     permission: Index
     query: "RoomLookupCommand"
     response: List<RoomNoteOptionDTO>
-    note: "Ô chọn Ghi chú của hộp hàng loạt «Gán ghi chú»: danh mục DÙNG CHUNG (không lọc khách sạn), chỉ ghi chú đang Sử dụng (R-02-05-38)."
+    note: "Ô chọn Ghi chú của hộp hàng loạt «Gán ghi chú»: chỉ ghi chú đang Sử dụng của khách sạn đang mở (danh mục theo khách sạn — A-97; R-02-05-38)."
 
   - action: CountReferences
     method: GET
@@ -153,7 +153,7 @@ root:
     permission: Edit
     body: RoomBatchAssignNoteRequest     # BatchActionRequest + AdvancedNoteId
     response: BatchActionResult
-    note: "Gắn MỘT ghi chú đang Sử dụng cho mọi phòng chọn (R-02-05-38); phòng đã có ⇒ dòng ALREADY_ATTACHED «Đã gắn ghi chú này» (Bỏ qua); KHÔNG qua GATE-08, KHÔNG sự kiện, KHÔNG xoá ghi chú đã gắn."
+    note: "Gắn MỘT ghi chú đang Sử dụng của khách sạn đang mở cho mọi phòng chọn (R-02-05-38); ghi chú của khách sạn khác ⇒ 403, từ chối cả thao tác, không ghi (A-97); không còn ⇒ lỗi dưới ô; phòng đã có ⇒ dòng ALREADY_ATTACHED «Đã gắn ghi chú này» (Bỏ qua); KHÔNG qua GATE-08, KHÔNG sự kiện, KHÔNG xoá ghi chú đã gắn."
 
   - action: BatchDeactivate
     method: POST

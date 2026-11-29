@@ -2,7 +2,7 @@
 module: ComplaintCategory
 modulePrefix: App
 dataContext: B
-version: 1
+version: 2
 bmad_artifact: PRD
 format_version: 1
 generated: 2026-11-21
@@ -13,21 +13,22 @@ status: reviewed
 # PRD — ComplaintCategory (Loại khiếu nại)
 
 > Đầu vào: `prep-prompt.md` (dev chốt `/sql-interview` 2026-11-21, KHÔNG sửa) · chức năng `_architecture/features/F-01-06-loai-khieu-nai.md` (giao diện `[dev duyệt 2026-11-21]`, M1–M2 + M5–M6; R-01-06-1…20) · DDL `_architecture/sql-table/ComplaintCategory.sql` (+ `Complaint.sql` chỉ đọc) · `_plan/prompts/05-ComplaintCategory.md` · `MODULES.md` §9.5.
+> **v2 (2026-11-27, A-97):** danh mục chuyển từ DÙNG CHUNG sang THEO KHÁCH SẠN theo `F-01-06` mới và `_architecture/sql-table/ComplaintCategory.sql`; các mục §0–§7, §9–§12 đã sửa theo (A-97 thay BR-M01-015 và phần danh mục của A-10). Chỗ nào còn trái thì theo `F-01-06` + tệp bảng (rules.md A3). `prep-prompt.md` giữ nguyên làm lịch sử (chỗ nói "dùng chung" / `categoryData` đã bị thay).
 > `status: reviewed` vì dev đã nói "chốt" cho mọi điểm của prep-prompt; mọi điều AI suy thêm gắn `[AI-PROPOSED]`, điều nguồn chưa chốt gắn `[NEEDS CONFIRMATION: …]`.
 > Mẫu cùng khuôn đã sinh để đối chiếu cấu trúc: `BookingStatus` (#3 — có Xuất / Nhập Excel + ô chọn dòng + menu hàng loạt). KHÁC mẫu: bảng chi-doc là `Complaint` (MOD-13, cột `ComplaintCategoryId int NOT NULL` — không có hàng NULL), KHÔNG có dữ liệu khởi tạo (R-01-06-11), trạng thái rỗng của danh sách có thêm dòng nhắc (BR-M01-041).
 
 ## 0. Executive Summary
 
-- **Mục đích module:** danh mục DÙNG CHUNG loại khiếu nại, dùng khi ghi khiếu nại ở MOD-13 (Khiếu nại và đền bù) — F-01-06 "Mục tiêu".
+- **Mục đích module:** danh mục THEO KHÁCH SẠN (A-97) loại khiếu nại, dùng khi ghi khiếu nại của khách sạn đó ở MOD-13 (Khiếu nại và đền bù) — F-01-06 "Mục tiêu".
 - **Stakeholders:** Quản trị viên (sửa danh mục) · module Khiếu nại và đền bù MOD-13 (`Complaint.ComplaintCategoryId`, đếm tham chiếu).
-- **Giá trị:** một danh mục loại khiếu nại duy nhất cho mọi khách sạn; khi chưa có loại nào đang Sử dụng thì MOD-13 chưa ghi được khiếu nại (R-01-06-11, BR-M01-041).
+- **Giá trị:** mỗi khách sạn tự quản danh mục loại khiếu nại của mình; khách sạn chưa có loại nào đang Sử dụng thì MOD-13 chưa ghi được khiếu nại ở khách sạn đó (R-01-06-11, BR-M01-041).
 - **Độ phức tạp:** Simple về dữ liệu (1 entity, 3 cột nghiệp vụ + 4 cột kiểm toán, không bảng con) — cùng khuôn `BookingStatus`: Xuất / Nhập Excel + thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng · xuất đã chọn) và hai kiểu đếm tham chiếu (một dòng; nhiều dòng cho hộp xác nhận chung M6).
-- **Rủi ro chính:** (1) danh sách tham chiếu logic (DC-12) chưa chốt nơi giữ — QP-5 `[NEEDS CONFIRMATION: QP-5]`; (2) bảng `Complaint` thuộc MOD-13, CHƯA có model / repository trong mã khi cài MOD-01 (xem 9.11); (3) nhật ký của thao tác hàng loạt: nguồn đòi mỗi dòng ghi như thao tác đơn (R-01-06-18) còn bộ thực thi lô của khung ghi MỘT dòng tổng kết cho cả lô (xem 9.16 và §10); (4) khung chưa có bước xác nhận theo số tham chiếu cho bật / tắt hàng loạt (xem §10); (5) KHÔNG có dữ liệu khởi tạo — hệ thống mới cài phải có quản trị viên thêm ít nhất một loại trước khi MOD-13 dùng được (9.8).
+- **Rủi ro chính:** (1) danh sách tham chiếu logic (DC-12) chưa chốt nơi giữ — QP-5 `[NEEDS CONFIRMATION: QP-5]`; (2) bảng `Complaint` thuộc MOD-13, CHƯA có model / repository trong mã khi cài MOD-01 (xem 9.11); (3) nhật ký của thao tác hàng loạt: nguồn đòi mỗi dòng ghi như thao tác đơn (R-01-06-18) còn bộ thực thi lô của khung ghi MỘT dòng tổng kết cho cả lô (xem 9.16 và §10); (4) khung chưa có bước xác nhận theo số tham chiếu cho bật / tắt hàng loạt (xem §10); (5) KHÔNG có dữ liệu khởi tạo — mỗi khách sạn phải có quản trị viên thêm ít nhất một loại trước khi MOD-13 dùng được ở khách sạn đó (9.8); (6) dữ liệu đang có từ bản dùng chung phải chuyển sang từng khách sạn bằng script chung của đợt A-97 trước khi triển khai (ngoài module này).
 - **Ngoài phạm vi:** màn xem riêng (danh mục, D11); công bố VW-10 bằng giao diện DI (xem §10); tách nhỏ bảng tham chiếu logic (QP-5); nạp dữ liệu khởi tạo (không có — R-01-06-11).
 
 ## 1. Mục đích
 
-Quản lý danh mục loại khiếu nại dùng khi ghi khiếu nại ở MOD-13 (Khiếu nại và đền bù). Quản trị viên thêm / sửa / xoá, nhập từ Excel, xuất ra Excel và thao tác nhiều dòng một lần; `Complaint.ComplaintCategoryId` tham chiếu danh mục này theo `Id`. Danh mục dùng chung toàn hệ thống, KHÔNG có `HotelId` (BR-M01-015, A-10, R-01-06-14).
+Quản lý danh mục loại khiếu nại dùng khi ghi khiếu nại ở MOD-13 (Khiếu nại và đền bù). Quản trị viên thêm / sửa / xoá, nhập từ Excel, xuất ra Excel và thao tác nhiều dòng một lần; `Complaint.ComplaintCategoryId` tham chiếu danh mục này theo `Id`. Danh mục thuộc riêng từng khách sạn: `HotelId` bắt buộc, do máy chủ gán từ vai trò đang dùng (A-83), bất biến sau khi tạo; mọi thao tác chỉ xử lý bản ghi của khách sạn đang mở (R-01-06-14, A-97).
 
 > Lưu ý: `Status` ở đây là cờ phân loại Sử dụng / Ngừng sử dụng, KHÔNG phải trạng thái xử lý khiếu nại (`Complaint.Status` là enum `EComplaintStatus` của MOD-13, không thuộc module này). Không có máy trạng thái.
 
@@ -37,7 +38,7 @@ Quản lý danh mục loại khiếu nại dùng khi ghi khiếu nại ở MOD-1
 audit: standard            # CreatedDate, CreatedUser, UpdatedDate, UpdatedUser (R-01-06-12, A-59)
 naturalKey: (không dùng shorthand Code)   # luật mã khác vocabulary.naturalKey.Code → xem §10
 permission: standard+export  # Index / Edit / Delete + Export (R-01-06-16); Import dùng Edit (R-01-06-17); hàng loạt theo quyền hành động đơn (R-01-06-18)
-volume: small              # vài bản ghi (≪ 5000) → categoryData sqlCache (§11)
+volume: small              # vài bản ghi mỗi khách sạn; theo khách sạn nên KHÔNG categoryData sqlCache (§11, A-97)
 crud: standard             # + Count (hàng chip) + CountReferences / CountReferencesBatch (đếm tham chiếu) + BatchDelete / BatchActivate / BatchDeactivate + Export + ImportTemplate / Import
 ```
 
@@ -49,10 +50,11 @@ crud: standard             # + Count (hàng chip) + CountReferences / CountRefer
 
 ```sql
 -- ────────────────────────────────────────────────────────────────────────────
--- 1. ComplaintCategory — Loại khiếu nại (root, dùng chung, KHÔNG HotelId; BR-M01-015, A-10)
+-- 1. ComplaintCategory — Loại khiếu nại (root, THEO KHÁCH SẠN: HotelId NOT NULL, bất biến; A-97 thay BR-M01-015)
 -- ────────────────────────────────────────────────────────────────────────────
 CREATE TABLE dbo.ComplaintCategory (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (A-97); không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Status        bit            NOT NULL CONSTRAINT DF_ComplaintCategory_Status DEFAULT (1),
@@ -64,25 +66,25 @@ CREATE TABLE dbo.ComplaintCategory (
     CONSTRAINT CK_ComplaintCategory_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_ComplaintCategory_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_ComplaintCategory_Code ON dbo.ComplaintCategory (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_ComplaintCategory_Name ON dbo.ComplaintCategory (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ComplaintCategory_HotelId_Code ON dbo.ComplaintCategory (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_ComplaintCategory_HotelId_Name ON dbo.ComplaintCategory (HotelId, Name);
 -- Không có dữ liệu khởi tạo (BR-M01-041; R-01-06-11).
 ```
 
-> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ (R-01-06-3, R-01-06-4).
+> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ TRONG khách sạn đó; khách sạn khác dùng cùng Mã / Tên được (R-01-06-3, R-01-06-4).
 
 ### Bảng dùng chung (tự tạo nếu thiếu)
 
 | Entity | Vai trò | Nguồn DDL | Tạo | Dùng để |
 |---|---|---|---|---|
-| `Complaint` | `(lookup, external)` — chỉ đọc, MOD-13 sở hữu | `{app_contracts}/_architecture/sql-table/Complaint.sql` | model + repository (B2; hiện CHƯA có — entity-reuse-check 2026-11-21) | CHỈ đếm `Complaint.ComplaintCategoryId` (R-01-06-10, DC-12; cột `int NOT NULL` — không có hàng NULL; có `IX_Complaint_ComplaintCategoryId`, chỉ mục do AI đặt ◐ trong tệp bảng, chờ dev xác nhận). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
+| `Complaint` | `(lookup, external)` — chỉ đọc, MOD-13 sở hữu | `{app_contracts}/_architecture/sql-table/Complaint.sql` | model + repository (B2; đã có từ lúc sinh module; chưa `IHotelScoped` nên hàm đếm nhận `HotelId` tường minh — 5.7) | CHỈ đếm `Complaint.ComplaintCategoryId` của khách sạn đang mở (R-01-06-10, DC-12; cột `int NOT NULL` — không có hàng NULL; có `IX_Complaint_ComplaintCategoryId`, chỉ mục do AI đặt ◐ trong tệp bảng, chờ dev xác nhận). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
 | `ApplicationUser` | `(lookup, external)` Core | — | không (lõi) | cột kiểm toán `CreatedUser` / `UpdatedUser` — gắn tên qua dịch vụ ánh xạ người dùng của lõi. |
 
 ## 4. Entity tree
 
 ```
-ComplaintCategory (root, IAggregateRoot)           — no children (single-entity); module = controller = entity = ComplaintCategory
-└── (đọc) Complaint@Main                           — lookup, external, chỉ đếm Complaint.ComplaintCategoryId (không con, không cascade)
+ComplaintCategory (root, IAggregateRoot, IHotelScoped) — no children (single-entity); THEO KHÁCH SẠN; module = controller = entity = ComplaintCategory
+└── (đọc) Complaint@Main                               — lookup, external, chỉ đếm Complaint.ComplaintCategoryId của khách sạn (không con, không cascade)
 ```
 
 **Atomic API scopes:**
@@ -94,6 +96,8 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 - Import → INSERT từng dòng hợp lệ của tệp (qua `Create`, cùng guard với hộp Thêm) (R-01-06-17)
 
 ## 5. Functions / Endpoints
+
+**Phạm vi khách sạn (áp cho MỌI endpoint; A-97, R-01-06-14):** `HotelId` do máy chủ suy từ vai trò đang dùng (A-83) — lệnh và tệp nhập KHÔNG mang `HotelId`; danh sách / đếm chỉ trả bản ghi của khách sạn đang mở; hàm theo Id (GetById, Edit, Delete, CountReferences, CountReferencesBatch, Export chế độ dòng đã chọn) gặp bản ghi khách sạn khác ⇒ 403; thao tác hàng loạt ⇒ dòng đó NOT_FOUND; đơn vị chưa được gán khách sạn ⇒ chặn (400, fail-closed).
 
 **Quick nav:** [SearchPaged](#51-searchpaged) · [Count](#52-count) · [GetById](#53-getbyid) · [Create](#54-create) · [Edit](#55-edit) · [Delete](#56-delete) · [CountReferences ⭐](#57-countreferences) · [CountReferencesBatch ⭐](#58-countreferencesbatch) · [BatchDelete ⭐](#59-batchdelete) · [BatchActivate](#510-batchactivate) · [BatchDeactivate ⭐](#511-batchdeactivate) · [Export ⭐](#512-export) · [ImportTemplate](#513-importtemplate) · [Import ⭐](#514-import)
 
@@ -168,9 +172,9 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 
 **Business behavior:**
 1. Bỏ khoảng trắng đầu / cuối của Mã và Tên, rồi kiểm bắt buộc, độ dài, tập ký tự của Mã (kiểm ở máy chủ, kể cả gọi thẳng API).
-2. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường.
+2. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi của khách sạn đang mở, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường.
 3. Điền ngày tạo / người tạo (người đang đăng nhập); người dùng không nhập (R-01-06-12).
-4. Ghi bản ghi; ghi nhật ký thao tác cùng giao dịch (R-01-06-13, A-67).
+4. Ghi bản ghi kèm `HotelId` của khách sạn đang mở (R-01-06-14); ghi nhật ký thao tác cùng giao dịch (R-01-06-13, A-67).
 5. Hộp thoại đóng và danh sách nạp lại (UI-01-06-3).
 
 **Outcomes:**
@@ -190,8 +194,8 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 **Input fields:** như Create + `Id` (bắt buộc). KHÔNG có trường xác nhận phụ (F-01-06 không có luật xác nhận đổi tên).
 
 **Business behavior:**
-1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại.
-2. Bỏ khoảng trắng đầu / cuối, kiểm như Create; kiểm trùng LOẠI TRỪ chính bản ghi đang sửa (R-01-06-5). Không trường nào bị khoá sau khi tạo, kể cả Mã (R-01-06-6, BR-M01-008).
+1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại; bản ghi của khách sạn khác ⇒ 403. `HotelId` không đổi (R-01-06-14).
+2. Bỏ khoảng trắng đầu / cuối, kiểm như Create; kiểm trùng trong khách sạn, LOẠI TRỪ chính bản ghi đang sửa (R-01-06-5). Không trường nào bị khoá sau khi tạo, kể cả Mã (R-01-06-6, BR-M01-008).
 3. Đổi `Code` hoặc `Name` KHÔNG kèm cảnh báo (bản ghi khác tham chiếu theo `Id`; nguồn không đặt luật xác nhận đổi tên — prep-prompt) `[AI-PROPOSED]`.
 4. Ghi người sửa / ngày sửa (R-01-06-12); ghi nhật ký MỘT dòng cho mỗi trường đổi (A-67).
 5. Việc cảnh báo khi `Status` đổi true → false (M4, R-01-06-8) là bước ĐẶT TRƯỚC khi gọi Lưu, ở giao diện; máy chủ Edit KHÔNG đòi cờ xác nhận cho việc này `[AI-PROPOSED; NEEDS CONFIRMATION: Q3 — mặc định KHÔNG, như BookingStatus / GuestClass / MeasureUnit]`.
@@ -212,8 +216,8 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 **Input fields:** `id` (int, bắt buộc).
 
 **Business behavior:**
-1. Nạp bản ghi; không còn ⇒ báo không tồn tại.
-2. Đếm bản ghi `Complaint` đang tham chiếu `ComplaintCategoryId` (DC-12, R-01-06-10).
+1. Nạp bản ghi; không còn ⇒ báo không tồn tại; bản ghi của khách sạn khác ⇒ 403.
+2. Đếm bản ghi `Complaint` của khách sạn đang mở đang tham chiếu `ComplaintCategoryId` (DC-12, R-01-06-10).
 3. Tổng > 0 ⇒ CHẶN, giữ bản ghi; người dùng chỉ còn cách Ngừng sử dụng (R-01-06-9, R-01-06-10).
 4. Tổng = 0 ⇒ xoá THẬT một dòng (không xoá mềm), ghi nhật ký cùng giao dịch (R-01-06-13).
 5. Mã / Tên của bản ghi đã xoá thật được dùng lại (R-01-06-4).
@@ -235,13 +239,13 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 **Input fields:** `id` (int, bắt buộc).
 
 **Business behavior:**
-1. Đếm `Complaint` có `ComplaintCategoryId` = id trên TOÀN hệ thống (danh mục dùng chung, không lọc theo khách sạn — BR-M01-015) `[AI-PROPOSED]`.
+1. Nạp loại khiếu nại theo Id (khách sạn khác ⇒ 403; không còn ⇒ danh sách rỗng), rồi đếm `Complaint` có `ComplaintCategoryId` = id TRONG khách sạn đang mở (R-01-06-8, R-01-06-9, A-97). `Complaint` chưa là entity theo khách sạn trong mã nên hàm đếm nhận `HotelId` lấy từ bản ghi đã nạp `[AI-PROPOSED]`.
 2. Trả danh sách (tên bảng, số lượng) — một phần tử cho mỗi bảng có số đếm > 0 (hiện chỉ `Complaint`); danh sách rỗng = không bị cản; tổng N = cộng các số đếm `[AI-PROPOSED — cùng hình dạng với BookingStatus / GuestClass / MeasureUnit]`.
 3. Thêm bảng tham chiếu khác về sau không đổi giao diện (QP-5).
 
 **Outcomes:** trả danh sách tham chiếu theo từng bảng; tổng = 0 nghĩa là xoá / ngừng sử dụng không bị cản và không cảnh báo.
 
-**Performance:** một phép đếm trên cột có chỉ mục `IX_Complaint_ComplaintCategoryId` (◐ do AI đặt trong DDL của MOD-13, chờ dev xác nhận — thiếu chỉ mục thì quét bảng nhưng vẫn đúng).
+**Performance:** một lần nạp theo Id + một phép đếm trên cột có chỉ mục `IX_Complaint_ComplaintCategoryId` (◐ do AI đặt trong DDL của MOD-13, chờ dev xác nhận — thiếu chỉ mục thì quét bảng nhưng vẫn đúng).
 **Security:** chỉ đọc, không lộ dữ liệu khiếu nại — chỉ số đếm. **Edge cases:** [9.5](#95-ngừng-sử-dụng-khi-còn-tham-chiếu-một-dòng) · [9.6](#96-xoá-khi-còn-tham-chiếu) · [9.11](#911-đếm-tham-chiếu-khi-bảng-complaint-chưa-có-trong-csdl)
 
 ---
@@ -254,8 +258,8 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 **Input fields:** thân yêu cầu = danh sách Id đã chọn (kiểu `BatchActionRequest` của lõi, chỉ dùng `SelectedIds`); POST vì danh sách Id dài, giống `Export` chế độ dòng đã chọn.
 
 **Business behavior:**
-1. Chỉ xét các dòng đang `Status = true` trong số đã chọn (R-01-06-20: "đếm tham chiếu các dòng đang Sử dụng đã chọn"); dòng đã Ngừng sử dụng hoặc không còn bị bỏ qua.
-2. Một truy vấn gom `Complaint` theo `ComplaintCategoryId` cho cả lô (không N truy vấn).
+1. Nạp các dòng đã chọn theo Id: có Id của khách sạn khác ⇒ 403 cả yêu cầu. Chỉ xét các dòng đang `Status = true` (R-01-06-20: "đếm tham chiếu các dòng đang Sử dụng đã chọn"); dòng đã Ngừng sử dụng hoặc không còn bị bỏ qua.
+2. Một truy vấn gom `Complaint` theo `ComplaintCategoryId` cho cả lô (không N truy vấn), chỉ khiếu nại của khách sạn đang mở.
 3. Trả danh sách (Id, Mã, Tên, số lượng) — một phần tử cho mỗi dòng có số đếm > 0; tổng N = cộng số đếm. Danh sách rỗng ⇒ giao diện KHÔNG hiện M6 mà gọi thẳng `BatchDeactivate`.
 
 **Outcomes:** danh sách tham chiếu theo từng dòng; số Id vượt `maxBatchSize` (100) ⇒ bị từ chối như các hàm lô khác.
@@ -270,7 +274,7 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 
 **Business behavior:**
 1. Chưa có `ConfirmIrreversible = true` ⇒ bộ thực thi lô từ chối, không xoá gì (R-01-06-19: hộp xác nhận có ô "Tôi hiểu…").
-2. Kiểm TỪNG dòng độc lập (R-01-06-18): không còn ⇒ NOT_FOUND; còn `Complaint` tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng" (R-01-06-9, R-01-06-19) — kiểm bằng MỘT truy vấn gom cho cả lô (cùng luật với Delete đơn, đối xứng child-guard R57).
+2. Kiểm TỪNG dòng độc lập (R-01-06-18): không còn hoặc của khách sạn khác ⇒ NOT_FOUND; còn `Complaint` của khách sạn đang mở tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng" (R-01-06-9, R-01-06-19) — kiểm bằng MỘT truy vấn gom cho cả lô (cùng luật với Delete đơn, đối xứng child-guard R57).
 3. Dòng hợp lệ (không tham chiếu) được xoá THẬT; dòng bị chặn GIỮ NGUYÊN; các dòng khác vẫn xoá.
 4. Trả bảng kết quả từng dòng (thành công / lỗi + lý do) cho hộp kết quả hàng loạt của lõi (R-01-06-18).
 
@@ -285,7 +289,7 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 **Input fields:** `BatchActionRequest` — `SelectedIds` (≤ 100).
 
 **Business behavior:**
-1. Đặt `Status = true` cho TỪNG dòng; không còn ⇒ NOT_FOUND (ghi lý do vào kết quả dòng đó, các dòng khác vẫn xử lý — R-01-06-18).
+1. Đặt `Status = true` cho TỪNG dòng; không còn hoặc của khách sạn khác ⇒ NOT_FOUND (ghi lý do vào kết quả dòng đó, các dòng khác vẫn xử lý — R-01-06-18).
 2. Dòng đã Sử dụng ⇒ coi là xong (không đổi, không ghi lại).
 3. Điền `UpdatedDate` / `UpdatedUser` cho dòng đổi (R-01-06-12).
 4. KHÔNG cần xác nhận (R-01-06-20). Trả bảng kết quả từng dòng.
@@ -300,7 +304,7 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 **Input fields:** `BatchActionRequest` — `SelectedIds` (≤ 100).
 
 **Business behavior:**
-1. Đặt `Status = false` cho TỪNG dòng; không còn ⇒ NOT_FOUND; dòng đã Ngừng sử dụng ⇒ coi là xong.
+1. Đặt `Status = false` cho TỪNG dòng; không còn hoặc của khách sạn khác ⇒ NOT_FOUND; dòng đã Ngừng sử dụng ⇒ coi là xong.
 2. Bước CẢNH BÁO nằm ở giao diện (M6): giao diện gọi 5.8 trước; tổng đếm > 0 ⇒ hiện MỘT hộp xác nhận chung (tổng số bản ghi đang tham chiếu + số từng dòng, R-01-06-20, R-01-06-8); Xác nhận ⇒ gọi hàm này cho MỌI dòng đã chọn (kể cả dòng còn tham chiếu); Từ chối ⇒ KHÔNG gọi, không ghi gì. Tổng = 0 ⇒ gọi thẳng, không hộp.
 3. Máy chủ KHÔNG ép cờ xác nhận ở đây `[AI-PROPOSED — cùng lựa chọn với Edit đơn, 5.5 bước 5; NEEDS CONFIRMATION: Q3]`.
 4. Điền `UpdatedDate` / `UpdatedUser`. Trả bảng kết quả từng dòng.
@@ -315,7 +319,7 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 **Input fields:** `ExportRequest<ComplaintCategorySearchPagedCommand>` của lõi — HAI chế độ trong một endpoint: (a) bộ lọc / tìm kiếm / thứ tự đang áp (nút `Xuất Excel` ở đầu trang); (b) `SelectedIds` (mục `Xuất đã chọn` của menu hàng loạt, R-01-06-18).
 
 **Business behavior:**
-1. Chế độ (a): xuất TOÀN BỘ bản ghi khớp bộ lọc và tìm kiếm đang áp (KHÔNG chỉ trang đang xem), theo thứ tự đang sắp (R-01-06-16). Chế độ (b): xuất đúng các Id đã chọn.
+1. Chế độ (a): xuất TOÀN BỘ bản ghi của khách sạn đang mở khớp bộ lọc và tìm kiếm đang áp (KHÔNG chỉ trang đang xem), theo thứ tự đang sắp (R-01-06-16). Chế độ (b): xuất đúng các Id đã chọn; có Id của khách sạn khác ⇒ 403, không sinh tệp.
 2. Cột: Mã · Tên · Trạng thái · Ngày tạo · Ngày sửa (đúng danh sách của R-01-06-16; KHÔNG có STT, KHÔNG có "Người tạo") `[AI-PROPOSED: không thêm cột ngoài danh sách nguồn]`. Trạng thái xuất chữ "Sử dụng" / "Ngừng sử dụng" `[AI-PROPOSED]`.
 3. Tên tệp tải về do lõi nối `_yyyyMMddHHmmss`. Cấu hình cột ở `model.yaml → root.backend.export`.
 
@@ -337,9 +341,9 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 
 **Business behavior:**
 1. Hộp thoại nhập của lõi: tải mẫu · chọn tệp · MÔ PHỎNG (`dryRun = true`) kiểm TOÀN BỘ tệp, báo lỗi theo số dòng · người dùng xác nhận thì mới ghi (`dryRun = false`) (R-01-06-17, M5).
-2. Mỗi dòng áp ĐÚNG R-01-06-1 đến R-01-06-5: bỏ khoảng trắng đầu / cuối, bắt buộc, độ dài, tập ký tự của Mã, KHÔNG trùng `Code` / `Name` với CSDL (kể cả bản ghi Ngừng sử dụng) VÀ KHÔNG trùng giữa các dòng trong tệp (không phân biệt hoa thường). Lượt mô phỏng phải báo trùng như lượt nhập thật (RD-76 / R85).
+2. Mỗi dòng áp ĐÚNG R-01-06-1 đến R-01-06-5: bỏ khoảng trắng đầu / cuối, bắt buộc, độ dài, tập ký tự của Mã, KHÔNG trùng `Code` / `Name` với bản ghi của khách sạn đang mở trong CSDL (kể cả bản ghi Ngừng sử dụng) VÀ KHÔNG trùng giữa các dòng trong tệp (không phân biệt hoa thường). Lượt mô phỏng phải báo trùng như lượt nhập thật (RD-76 / R85).
 3. `Status` để trống = true (R-01-06-17) `[giá trị chữ khác 1/0 — NEEDS CONFIRMATION: Q4]`.
-4. CHỈ THÊM mới — không cập nhật bản ghi có sẵn; mỗi dòng ghi qua `Create` (cùng guard với hộp Thêm): điền `CreatedDate` / `CreatedUser`, ghi nhật ký như thêm tay (R-01-06-13).
+4. CHỈ THÊM mới vào khách sạn đang mở (tệp không có cột khách sạn) — không cập nhật bản ghi có sẵn; mỗi dòng ghi qua `Create` (cùng guard với hộp Thêm): máy chủ gán `HotelId`, điền `CreatedDate` / `CreatedUser`, ghi nhật ký như thêm tay (R-01-06-13).
 5. Lỗi cấp tệp: tệp rỗng / sai mẫu / vượt trần số dòng (2.000, mặc định của khung) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu", không ghi (IMPORT_FILE_INVALID).
 
 **Outcomes:**
@@ -353,18 +357,18 @@ ComplaintCategory (root, IAggregateRoot)           — no children (single-entit
 
 | Field | Rules | Source |
 |---|---|---|
-| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất toàn hệ thống không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-06-1, R-01-06-3, R-01-06-6; BR-M01-001/002/005/008/047/048; DDL `CK_ComplaintCategory_Code`, `UX_ComplaintCategory_Code` |
-| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ **200** (đếm sau khi bỏ khoảng trắng) · duy nhất như Code | R-01-06-2, R-01-06-4; BR-M01-003/004/005/047; DDL `CK_ComplaintCategory_Name`, `UX_ComplaintCategory_Name` |
+| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất trong MỘT khách sạn (cặp HotelId, Code) không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-06-1, R-01-06-3, R-01-06-6; BR-M01-001/002/005/008/047/048; DDL `CK_ComplaintCategory_Code`, `UX_ComplaintCategory_HotelId_Code` |
+| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ **200** (đếm sau khi bỏ khoảng trắng) · duy nhất như Code | R-01-06-2, R-01-06-4; BR-M01-003/004/005/047; DDL `CK_ComplaintCategory_Name`, `UX_ComplaintCategory_HotelId_Name` |
 | Status | bit · mặc định true (Sử dụng) · phân loại bật / tắt, KHÔNG vòng đời | R-01-06-7, BR-M01-009; A-60; DDL `DF_ComplaintCategory_Status` |
 | CreatedDate / CreatedUser | máy chủ điền khi tạo (kể cả khi nhập Excel); dữ liệu nạp ghi `CreatedUser = 0` (module này không có dữ liệu nạp) | R-01-06-12, R-01-06-17, A-59 |
 | UpdatedDate / UpdatedUser | để trống tới lần sửa đầu; máy chủ điền mỗi lần sửa (kể cả bật / tắt hàng loạt) | R-01-06-12, R-01-06-20 |
-| HotelId | KHÔNG có | R-01-06-14, BR-M01-015, A-10 |
+| HotelId | bắt buộc · máy chủ gán từ vai trò khi tạo · bất biến · không phải ô nhập, không khoá ngoại | R-01-06-6, R-01-06-14, A-97, A-83, A-60 |
 
 Câu báo lỗi: theo bảng "Ngoại lệ & mã lỗi" của F-01-06 (rỗng, vượt độ dài, sai tập ký tự, trùng, không còn, còn tham chiếu, dòng nhập sai, tệp nhập sai, hàng loạt) — câu cụ thể ở 5.4 / 5.6 / 5.9 / 5.14. Tên mã (REQUIRED, LENGTH, CODE_CHARSET, DUPLICATE, NOT_FOUND, IN_USE, IMPORT_ROW_INVALID, IMPORT_FILE_INVALID) là tên GỢI Ý `[AI đề xuất]` của F-01-06 — "mã lỗi kỹ thuật chốt ở GĐ 6"; PRD này dùng làm nhãn truy vết, KHÔNG đặt chuỗi mã vào hợp đồng (xem §10).
 
 ## 7. Permission matrix
 
-Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M01-F06-VIEW/-ADD/-EDIT/-DELETE` của SRS chỉ là cột truy vết (xuất / nhập / hàng loạt chưa có mã SRS).
+Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M01-F06-VIEW/-ADD/-EDIT/-DELETE` của SRS chỉ là cột truy vết (xuất / nhập / hàng loạt chưa có mã SRS). Quyền quyết định ĐƯỢC LÀM GÌ; khách sạn quyết định TRÊN BẢN GHI NÀO: bản ghi của khách sạn khác gọi theo Id ⇒ 403 dù có quyền (R-01-06-14, A-97).
 
 | Endpoint | Permission |
 |---|---|
@@ -383,14 +387,14 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.1 Mã hoặc Tên trùng
 - **Trigger:** thêm / sửa / nhập Excel với Mã (hoặc Tên) đã có — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
-- **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_ComplaintCategory_Code`, `UX_ComplaintCategory_Name` bắt race condition.
+- **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_ComplaintCategory_HotelId_Code`, `UX_ComplaintCategory_HotelId_Name` bắt race condition; chỉ so trong khách sạn đang mở.
 - **Handling:** Reject với message "Mã loại khiếu nại 'X' đã tồn tại" / "Tên loại khiếu nại 'X' đã tồn tại" (X = giá trị người dùng nhập; câu do khung sinh, nhãn theo `uniqueFields` của `module.yaml`), kèm `Field` = "Code" / "Name" để giao diện đặt lỗi dưới đúng ô; không ghi (R-01-06-5, DEVIATION D6).
 - **Confidence:** ✅ Cert
 - **Why/Alternative considered:** Mã / Tên của bản ghi chỉ ngừng sử dụng KHÔNG được dùng lại; của bản ghi đã xoá thật thì được (R-01-06-4).
 
 ### 9.2 Dùng lại Mã / Tên sau khi xoá
 - **Trigger:** tạo loại khiếu nại mới trùng Mã / Tên với loại đã xoá thật.
-- **Detection:** chỉ mục duy nhất chỉ xét các dòng còn tồn tại.
+- **Detection:** chỉ mục duy nhất chỉ xét các dòng còn tồn tại của cùng khách sạn.
 - **Handling:** cho phép (R-01-06-4).
 - **Confidence:** ✅ Cert
 
@@ -422,20 +426,20 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.7 Sửa hoặc xoá bản ghi không còn
 - **Trigger:** hai quản trị viên thao tác cùng bản ghi; bản ghi đã bị xoá; dòng đã chọn ở trang bị xoá trước khi bấm hàng loạt.
-- **Detection:** nạp theo Id không thấy.
+- **Detection:** nạp theo Id không thấy (bản ghi của khách sạn khác KHÔNG thuộc ca này: hàm đơn trả 403, hàng loạt trả NOT_FOUND — §5).
 - **Handling:** Reject với message "Dữ liệu không tồn tại"; ở thao tác hàng loạt ghi NOT_FOUND vào kết quả dòng đó, các dòng khác vẫn xử lý (R-01-06-18).
 - **Confidence:** ✅ Cert
 
 ### 9.8 Không có dữ liệu khởi tạo
-- **Trigger:** cài đặt lần đầu (hoặc mọi loại khiếu nại đều Ngừng sử dụng / bị xoá); quản trị viên mở danh sách trống; nhân viên MOD-13 mở màn ghi khiếu nại.
+- **Trigger:** cài đặt lần đầu hoặc thêm khách sạn mới (hoặc mọi loại khiếu nại của khách sạn đều Ngừng sử dụng / bị xoá); quản trị viên mở danh sách trống; nhân viên MOD-13 mở màn ghi khiếu nại.
 - **Detection:** danh sách không có dòng nào (hoặc không dòng nào `Status = true`).
-- **Handling:** KHÔNG nạp dòng nào (R-01-06-11, BR-M01-041). Danh sách trống chưa có dữ liệu hiện "Chưa có loại khiếu nại" + nút "Thêm loại khiếu nại" kèm dòng nhắc "Cần ít nhất một loại đang Sử dụng để nhân viên ghi được khiếu nại" (F-01-06 mục Giao diện M1). Khi chưa có loại nào đang Sử dụng thì MOD-13 chưa ghi được khiếu nại — việc chặn nằm ở MOD-13, KHÔNG ở module này; quản trị viên phải thêm ít nhất một loại bằng màn này (hoặc Nhập Excel) trước (XF-01 bước 1, XF-16 bước 1).
+- **Handling:** KHÔNG nạp dòng nào (R-01-06-11, BR-M01-041). Danh sách trống chưa có dữ liệu hiện "Chưa có loại khiếu nại" + nút "Thêm loại khiếu nại" kèm dòng nhắc "Cần ít nhất một loại đang Sử dụng để nhân viên ghi được khiếu nại" (F-01-06 mục Giao diện M1). Khi khách sạn chưa có loại nào đang Sử dụng thì MOD-13 chưa ghi được khiếu nại ở khách sạn đó — việc chặn nằm ở MOD-13, KHÔNG ở module này; quản trị viên phải thêm ít nhất một loại cho TỪNG khách sạn bằng màn này (hoặc Nhập Excel) trước (XF-01 bước 1, XF-16 bước 1).
 - **Confidence:** ✅ Cert
 
 ### 9.9 Loại khiếu nại Ngừng sử dụng trong module khác
 - **Trigger:** ô chọn loại khiếu nại khi GHI MỚI khiếu nại ở MOD-13.
 - **Detection:** bản ghi `Status = false`.
-- **Handling:** bị ẩn khỏi ô chọn khi tạo mới; vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-06-7, BR-M01-010; MOD-13 BR-M13-018 đòi loại mới chọn phải đang Sử dụng — nguồn: ghi chú cột trong `Complaint.sql`). Ô chọn của module khác nạp qua `categoryData` (§11) — bộ nhớ đệm giữ MỌI bản ghi kèm cờ `Status` để bên dùng tự lọc.
+- **Handling:** bị ẩn khỏi ô chọn khi tạo mới; vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-06-7, BR-M01-010; MOD-13 BR-M13-018 đòi loại mới chọn phải đang Sử dụng — nguồn: ghi chú cột trong `Complaint.sql`). Ô chọn của module khác nạp qua API có phạm vi khách sạn (§10 VW-10; KHÔNG `categoryData` — A-97): chỉ bản ghi của khách sạn đó, kèm cờ `Status` để bên dùng tự lọc; MOD-13 phải kiểm loại được chọn cùng khách sạn trước khi lưu (R-01-06-15).
 - **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — cách lọc phía module dùng (không phải module này).
 
 ### 9.10 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
@@ -447,7 +451,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ### 9.11 Đếm tham chiếu khi bảng Complaint chưa có trong CSDL
 - **Trigger:** triển khai MOD-01 trước khi bảng `Complaint` (MOD-13) được tạo.
 - **Detection:** bảng thiếu khi đếm.
-- **Handling:** theo luật B2, model + repository của `Complaint` do module này tạo (chỉ đọc); bảng vật lý do script cài đặt của MOD-13. Thứ tự cài đặt: tạo bảng `Complaint` trước khi bật Xoá / Ngừng sử dụng `[AI-PROPOSED]`.
+- **Handling:** theo luật B2, model + repository của `Complaint` do module này tạo (chỉ đọc; đếm lọc theo `HotelId`); bảng vật lý do script cài đặt của MOD-13. Thứ tự cài đặt: tạo bảng `Complaint` trước khi bật Xoá / Ngừng sử dụng `[AI-PROPOSED]`.
 - **Confidence:** ⚠️ Verify
 
 ### 9.12 Cỡ trang mặc định 50, tối đa 100
@@ -491,19 +495,19 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **`listStandard`:** KHÔNG khai `exclude` (CÓ xuất + nhập — R83 mặc định CÓ; dev chốt 2026-11-21 đảo UI-01-06-2) ⇒ không cần `reason`; `pageSize: { default: 50, max: 100 }` (R83 LS8; R-01-06-15).
 - **Thao tác hàng loạt (R-01-06-18…20):** `BatchDelete` theo `ICrudServiceSplit` của lõi (quyền Delete, bắt `ConfirmIrreversible`, kiểm tham chiếu từng dòng bằng `Validate` một truy vấn gom); `BatchActivate` / `BatchDeactivate` (quyền Edit, như bản đơn) khai ở `model.yaml → root.batchActions.actions` kiểu tuỳ chỉnh (tầng 3) với đột biến `Status` kiểu bool — bộ đặt sẵn `Activate / Deactivate` của khung đòi cờ trạng thái enum 2 giá trị (GAP G2). Không có bước xác nhận theo số tham chiếu trong bộ đặt sẵn (lõi `StatusListBase` chỉ có hộp ghi chú) ⇒ M6 là hộp `confirm` bespoke (extraScreens, STUB, `trigger: bulk`, recipe `fe-patterns.md` §B24) gọi `CountReferencesBatch` rồi `BatchDeactivate` (GAP G3).
 - **Nhập Excel:** khung lõi `CatalogImportBase<CreateComplaintCategoryCommand>` — `Application/Import/ComplaintCategoryImportService.cs` (mỗi lớp một tệp), đăng ký keyed `"ComplaintCategory"` (= tên controller); `GetImportSpec()` ba cột Mã · Tên · Trạng thái (`Trạng thái` mặc định `1`); `BuildImportSpec(dryRun)` gọi `WithDuplicateCheck` cho Code và Name (R85 / RD-76 — không dùng `RD-76-OPTOUT`).
-- **Công bố cho module khác (VW-10):** danh sách chọn sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-06-15). Khung chỉ cho `categoryData` (§11) làm "đường công bố" cho FE; giao diện DI `VW-10` giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng hay chỉ categoryData]` (cùng điểm mở với các module trước).
+- **Công bố cho module khác (VW-10):** danh sách chọn chỉ trả bản ghi của khách sạn trong lời gọi, sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-06-15). Danh mục theo khách sạn KHÔNG đi qua `categoryData` (A-84 mục 4): đường công bố là API có phạm vi do module DÙNG mở (khuôn `Customer/SearchGuestClasses`) `[AI-PROPOSED]`; chưa module nào dùng nên CHƯA làm; giao diện DI `VW-10` giữa các module BE (A-08) ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng khi MOD-13 sinh]`.
 - **Hàm đếm tham chiếu DC-12:** hiện biết đúng một tham chiếu `Complaint.ComplaintCategoryId` (R-01-06-10); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` (mặc định: `sql-table/_config.json`, dev chốt theo A-81, "làm khi sinh mã"; hiện tệp đó chưa có mục tham chiếu cho `ComplaintCategory`) ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá, nhập đều ghi cùng giao dịch (R-01-06-13); thao tác hàng loạt: xem 9.16.
 - **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng (module không có dữ liệu nạp nên không có `CreatedUser = 0`).
-- **Quyền SSO & script SQL:** seed quyền (`ComplaintCategory/Index · Detail · Edit · Delete · Export`) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`05-ComplaintCategory.md`). Module KHÔNG có script nạp dữ liệu khởi tạo.
+- **Quyền SSO & script SQL:** seed quyền (`ComplaintCategory/Index · Detail · Edit · Delete · Export`) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`05-ComplaintCategory.md`). Module KHÔNG có script nạp dữ liệu khởi tạo. Chuyển dữ liệu từ bản dùng chung sang theo khách sạn: script chung của đợt A-97 (ngoài module này; dev chạy).
 - **Mẫu Excel xuất:** `Export/ComplaintCategory/export.json` do bộ sinh tạo; `export.xlsx` (mẫu có tiêu đề + độ rộng) là tệp dev cung cấp — thiếu thì lõi sinh trang tính trần (R47.G WARN, không chặn).
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 
 ## 11. CategoryData
 
 - **Enums:** _(không có)_ — `Status` là bit thật, không enum.
-- **sqlCache:** `ComplaintCategories` ← entity `ComplaintCategory`, DTO `MinComplaintCategoryDTO` (Id, Code, Name, Status `[AI-PROPOSED]` — để MOD-13 lọc ô chọn), ước tính ≈ 20 dòng `[AI-PROPOSED]` (< 5000 ⇒ được cache; `vocabulary.volume: small`). Sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-06-15) — khung chưa có `transform` cho `sqlCache` (conventions `sqlCacheDecisionRules`) ⇒ ghi chú cho `/developer`, không khai khoá lạ (GAP G4).
-- Mọi thao tác thêm / sửa / xoá / nhập / hàng loạt làm mới bộ nhớ đệm danh mục (cơ chế lõi, R51; lô: `ECacheAction.Reload`).
+- **sqlCache:** _(rỗng — A-97)_. Entity theo khách sạn KHÔNG được `[CategorySql]` / cache danh mục: bộ nhớ đệm của lõi khoá theo tên kiểu, dùng chung mọi khách sạn (A-84 mục 4). Không có thao tác làm mới cache.
+- `MinComplaintCategoryDTO` (Id, Code, Name, Status `[AI-PROPOSED]`) giữ lại cho ô chọn ở module khác qua API có phạm vi (§10, VW-10).
 
 ## 12. Screen inventory
 
@@ -527,6 +531,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 **Danh sách (R83):** Excel mặc định "có" ⇒ KHÔNG khai `exclude`; cỡ trang 50 / 100 ở `pageSize` (9.12).
 
+**Theo khách sạn (A-97):** bố cục không đổi, không ô chọn khách sạn, màn không gửi `HotelId`. Đổi ngữ cảnh tài khoản thì tải lại lưới; đổi khách sạn (đơn vị của vai trò — A-83) thì bỏ ngay dòng, lựa chọn, tổng số, số đếm chip và bộ lọc cũ rồi tải lại; phản hồi đếm về muộn, hộp xác nhận hàng loạt và «thử lại» của khách sạn cũ không được ghi `[AI-PROPOSED — cùng cách BookingStatus]`.
+
 ## 📋 Dev verify checklist
 
 - [x] Mục đích section đúng business intent? (dev đã chốt prep-prompt 2026-11-21)
@@ -536,6 +542,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - [ ] **Nhập Excel** (5.14): giá trị chữ cột Trạng thái; tệp còn dòng lỗi khi xác nhận nhập có bị chặn cả tệp không (Q4)?
 - [ ] **Cột Trạng thái** hiện icon (như các module trước — đang dùng) hay pill chữ «Sử dụng / Ngừng sử dụng» (đúng chữ F-01-06 M1) (Q5)?
 - [ ] Edge cases ⚠️ Verify: 9.5, 9.9, 9.10, 9.11, 9.14, 9.15, 9.16
-- [ ] CategoryData: `MinComplaintCategoryDTO` có Status; thứ tự Name tăng dần do bên dùng sắp?
+- [ ] Ô chọn ở module khác (VW-10, §10): API có phạm vi do module dùng mở; thứ tự Name tăng dần theo bảng so sánh tiếng Việt do API đó sắp?
+- [ ] **A-97:** chạy script chuyển dữ liệu chung của đợt (gán `HotelId`, đổi chỉ mục duy nhất) trước khi triển khai bản này.
 
 Đã `status: reviewed` (dev chốt 2026-11-21) → chạy `/analyst Module:ComplaintCategory`.

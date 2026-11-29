@@ -1,0 +1,17 @@
+<!-- capability/einvoice-provider-capability.component.html — bảng hai cột 20 mục của bảng khả năng; mục «không có» chữ mờ (F-09-04 Giao diện M6). -->
+<g-dialog-header [data]="data" [title]="'einvoice-provider.capabilityTitle' | translate: { provider: data.adapter.providerCode }" icon="fact_check" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <table class="g-table-bordered g-table-striped g-table-compact g-w-100">
+    <thead>
+      <tr><th>{{ 'einvoice-provider.capabilityName' | translate }}</th><th>{{ 'einvoice-provider.capabilityValue' | translate }}</th></tr>
+    </thead>
+    <tbody>
+      @for (row of rows; track row.label) {
+        <tr><td>{{ row.label }}</td><td [class.g-text--muted]="row.muted">{{ row.value }}</td></tr>
+      }
+    </tbody>
+  </table>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="outlined" color="neutral" icon="close" (click)="close()">{{ 'einvoice-provider.close' | translate }}</g-button>
+</mat-dialog-actions>

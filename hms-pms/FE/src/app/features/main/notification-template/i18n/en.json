@@ -1,0 +1,84 @@
+{
+  "notification-template": {
+    "title": "Notification templates",
+    "title-l": "Notification template list",
+    "modal-create": "New notification template",
+    "modal-edit": "Edit notification template",
+    "id": "ID",
+    "code": "Code",
+    "name": "Name",
+    "triggerCode": "Notification type",
+    "channel": "Channel",
+    "subject": "Subject",
+    "subjectRequired": "Subject *",
+    "bodyTemplate": "Body",
+    "bodyTemplateRequired": "Body *",
+    "isActive": "Status",
+    "isActive-label": "Active",
+    "createdDate": "Created",
+    "updatedDate": "Updated",
+    "sectionTriggerCode": "Type and channel",
+    "sectionSubject": "Content",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} templates",
+    "chipActive": "Active",
+    "chipInactive": "Inactive",
+    "empty": "No notification templates yet",
+    "emptyFiltered": "No template matches the filters.",
+    "emptyAdd": "Add template",
+    "emptyClear": "Clear filters",
+    "loadError": {
+      "title": "Could not load the template list",
+      "hint": "If the message says the current role is not linked to a hotel, choose a role that belongs to a hotel and retry."
+    },
+    "bulkActivate": "Activate",
+    "bulkDeactivate": "Deactivate",
+    "bulkDelete": "Delete selected",
+    "bulkDeleteTitle": "Delete selected templates",
+    "bulkDeleteMessage": "Templates are deleted permanently. Active templates and templates still used by rules or the send log are kept and listed in the per-row result.",
+    "deleteActive": "The template is active. Deactivate it before deleting.",
+    "deleteBlocked": "Cannot delete because {{n}} other records use it",
+    "reload": "Reload",
+    "error": {
+      "code": "Code is required, at most 50 characters: upper-case letters, digits and underscores only",
+      "subject": "Subject is required, single line, at most 200 characters",
+      "body": "Body is required and at most {{max}} characters",
+      "bodyRequired": "Body is required",
+      "detailMissing": "The template content could not be loaded; reload before saving"
+    },
+    "note": {
+      "smsNoSubject": "SMS has no subject",
+      "counter": "{{n}} / {{max}} characters",
+      "variables": "Available variables (click to insert into the current field):"
+    },
+    "preview": {
+      "button": "Preview",
+      "title": "Template preview",
+      "note": "Fixed sample values, not real data",
+      "close": "Close"
+    },
+    "confirm": {
+      "ok": "Confirm",
+      "cancel": "Cancel",
+      "optOut": {
+        "title": "Opt-out instructions are missing"
+      },
+      "deactivate": {
+        "title": "Deactivate a template in use?"
+      },
+      "delete": {
+        "title": "Delete template {{code}}?",
+        "message": "The template is deleted permanently"
+      },
+      "deactivateBulk": {
+        "title": "Deactivate {{n}} templates?",
+        "summary": "{{n}} active notification rules use the selected templates. Notifications using these templates will be skipped:",
+        "line": "• {{code}}: {{n}} rules",
+        "ok": "Confirm",
+        "cancel": "Cancel"
+      }
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "Manage notification content templates (email, SMS, internal) of the current hotel for each notification type.\nSearch by code, name or subject and filter by type, channel or status in the column header row; double-click a row to edit.\nIn the dialog, click a variable to insert it into the current field and use Preview to see the text with sample values. Code, type and channel cannot change after creation.\nSelect rows on the page to activate, deactivate or delete in bulk. Only inactive templates that no rule or send log uses can be deleted."
+  }
+}

@@ -1,0 +1,23 @@
+<!-- notification-rule.component.html — M1 «Quy tắc thông báo» (biến thể có hàng chip của list.component.template.html). Tìm / lọc ở TIÊU ĐỀ CỘT; menu «Hành động (N)» do g-table-footer tự vẽ khi có dòng chọn.
+     Rỗng tách đôi: lọc ra rỗng ⇒ câu riêng + «Xóa bộ lọc»; chưa có quy tắc ⇒ «Chưa có quy tắc thông báo» + «Thêm quy tắc» (chỉ khi có quyền Sửa). Lỗi tải: g-error-state có «Thử lại» do g-table-template vẽ. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="notification-rule.emptyFiltered" actionLabel="notification-rule.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="rule" title="notification-rule.empty" [actionLabel]="hasRole(roleKey.Edit) ? 'notification-rule.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'rule'" />
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="notification-rule.chipsLabel" ariaKey="notification-rule.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="notification-rule.loadError.title" errorDescription="notification-rule.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

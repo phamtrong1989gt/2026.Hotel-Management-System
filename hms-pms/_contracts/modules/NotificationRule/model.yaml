@@ -1,0 +1,105 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationRule module                       (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## NotificationRule (root, IAggregateRoot, IHotelScoped) — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84, A-101)
+## (đọc) NotificationTemplate · NotificationHotelSetting · Hotel — không khai ở đây (module.yaml relatedTables)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — NotificationRule (Quy tắc thông báo) — MOD-14, #43
+## Nguồn: _architecture/sql-table/NotificationRule.sql (kiểu cột CHÉP NGUYÊN VĂN) · F-14-02 R-14-02-1…30, 72…74 (bỏ -13, -14, -15, -22, -26 BỎ; -23 HOÃN) · prep-prompt.md (A-101, A-102)
+## Entity + cấu hình EF + repository ĐÃ CÓ (module #42 tạo) — #43 dùng lại.
+
+root:
+  entity: NotificationRule
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83); KHÔNG có trong lệnh; bất biến (R-14-02-1). KHÔNG [CategorySql] / cache danh mục.
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }
+
+    # TriggerCode: CHUỖI (14 mã của SRS, xem NotificationTriggerCodes, hoặc loại mốc của module khác — BR-M14-068) nên không ép enum ở entity; lệnh / DTO dùng ENotificationTriggerCode. Bất biến (R-14-02-3).
+    - { name: TriggerCode, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)", immutable: true }
+    - { name: Channel, type: "ENotificationChannel?", immutable: true }                     # R-14-02-4 — trống CHỈ ở dòng đăng ký của module khác
+    - { name: TemplateId, type: "int?" }                                                    # R-14-02-5 — cùng có / cùng trống với Channel; không khoá ngoại vật lý
+    - { name: LeadOffset, type: "int?" }                                                    # R-14-02-7 — theo loại
+    - { name: SendAtTime, type: "TimeOnly?", sqlType: "time(0)" }                           # R-14-02-8 — HH:mm UTC+7; lệnh / DTO truyền chuỗi "HH:mm"
+    - { name: IsActive, type: bool, default: true }                                         # R-14-02-10 — mặc định true CHỈ khi THÊM; lệnh Sửa bool? [Required]
+
+    # ── Audit fields (R-14-02-27, A-59) ──
+    - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int,         audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedUser, type: "int?",      audit: true }
+
+  # ENotificationChannel / ENotificationTriggerCode ĐÃ CÓ (#42, #3) — dùng nguyên, không tạo enum nghiệp vụ mới. ENotificationLeadUnit (None / Day / Minute) chỉ là kiểu của DTO danh mục.
+  enums:
+    - name: ENotificationLeadUnit
+      baseType: int
+      description: "Đơn vị số nhắc của loại thông báo (R-14-02-7) — chỉ ở DTO danh mục, không lưu CSDL"
+      values:
+        - { name: None,   value: 0, displayName: "Không dùng" }
+        - { name: Day,    value: 1, displayName: "Ngày" }
+        - { name: Minute, value: 2, displayName: "Phút" }
+
+  # ─── CHỈ MỤC (R82) — đúng DDL ──────────────────────────────────────────────
+  indexes:
+    - { name: UX_NotificationRule_HotelId_TriggerCode_Channel, pattern: uniqueIndex, columns: [HotelId, TriggerCode, Channel], unique: true }
+    - { name: IX_NotificationRule_TemplateId, pattern: compositeIndex, columns: [TemplateId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev chốt, dev duyệt 2026-11-29 (A-102, R-14-02-73): chức năng không có Xuất / Nhập Excel; vẫn giữ ô chọn dòng + hàng loạt; lọc ở tiêu đề cột (luật L4)"
+    pageSize: { default: 50, max: 100 }     # R-14-02-29, DC-14
+
+  # ─── BATCH ACTIONS (R53) — R-14-02-74 ───────────────────────────────────────
+  batchActions:
+    enabled: true
+    maxBatchSize: 100               # R-14-02-74 [AI đề xuất ở đặc tả]
+    auditSummary: true              # R53.E — dòng tổng kết của executor; THÊM dòng cho từng bản ghi đổi (RowAuditAction — R-14-02-28)
+    presets: [Delete]
+    actions:
+      - name: Activate              # → BatchActivate
+        description: "Bật hàng loạt: dòng đăng ký bị loại (REGISTERED_READONLY), dòng có mẫu đã ngừng bị loại (TEMPLATE_INACTIVE). Thiếu ConfirmWarnings mà có cảnh báo ⇒ KHÔNG bật dòng nào (lượt không cờ atomic + ValidateInTransaction); có cờ ⇒ từng dòng"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: IsActive, value: true }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.IsActive == true"
+      - name: Deactivate            # → BatchDeactivate
+        description: "Tắt hàng loạt: không cảnh báo; dòng đăng ký bị loại (REGISTERED_READONLY)"
+        atomic: false
+        irreversible: false
+        permission: Edit
+        mutation:
+          - { field: IsActive, value: false }
+          - { field: UpdatedDate, value: now }
+          - { field: UpdatedUser, value: currentUser }
+        idempotentSkip: "entity => entity.IsActive == false"
+
+  # ─── SEARCH SPEC (R-14-02-29) ───────────────────────────────────────────────
+  search:
+    filters:
+      - { field: TriggerCode, multiValue: true }
+      - { field: Channel, multiValue: true }
+      - { field: TemplateId, mode: contains }          # ô chữ «Mẫu»: lọc theo Mã / Tên của mẫu (tham số TemplateText) — M1
+      - { field: IsActive }
+    defaultSort:
+      - { field: TriggerCode, direction: asc, order: 1 }
+      - { field: Channel, direction: asc, order: 2 }
+      - { field: Id, direction: asc, order: 3 }
+    sortableFields: [Id, TriggerCode, Channel, LeadOffset, SendAtTime, IsActive, CreatedDate, UpdatedDate]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (D1)
+    dbTable: NotificationRule
+    dbSchema: dbo
+    # KHÔNG khối export: (R-14-02-73)
+
+# CHILDREN — không có

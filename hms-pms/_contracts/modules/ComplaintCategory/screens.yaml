@@ -1,6 +1,7 @@
 # SCREEN SPEC — ComplaintCategory (Loại khiếu nại) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: PRD.md §12 (đã [dev duyệt 2026-11-21] — mục Giao diện F-01-06, M1–M2 + M5–M6) · prep-prompt.md "── MÀN HÌNH ──".
 # Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
+# A-97 (2026-11-27): danh mục THEO KHÁCH SẠN — máy chủ lọc theo vai trò; màn không đổi bố cục, không ô chọn khách sạn; đổi ngữ cảnh tài khoản thì tải lại, đổi khách sạn thì xoá dòng / lựa chọn / số đếm / bộ lọc cũ trước khi tải lại [AI-PROPOSED — cùng cách BookingStatus].
 # 2 màn top-level (screens) + 3 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B24 / §B18; KHÔNG business logic).
 # Hộp Nhập Excel (M5) và hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (GImportDialog · bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi nút / mục menu của M1 qua `uses`.
 
@@ -9,7 +10,7 @@ module: ComplaintCategory
 screenCount: 2
 
 # Dòng nhắc ở trạng thái rỗng (BR-M01-041) không có khoá spec riêng ⇒ ghi ở đây cho FE (GAP G6): khuôn list dùng emptyTemplate / g-empty-state.
-uxBrief: "Danh mục dùng chung ít dòng, KHÔNG có dữ liệu khởi tạo: quản trị viên phải tự thêm (hoặc nhập Excel) ít nhất một loại đang Sử dụng thì nhân viên mới ghi được khiếu nại. Danh sách trống chưa có dữ liệu hiện «Chưa có loại khiếu nại», nút «Thêm loại khiếu nại» và dòng nhắc «Cần ít nhất một loại đang Sử dụng để nhân viên ghi được khiếu nại». Ngừng sử dụng hoặc xoá luôn kiểm tra trước xem khiếu nại có đang dùng loại đó không."
+uxBrief: "Danh mục loại khiếu nại của khách sạn đang mở (mỗi khách sạn một danh mục, không ô chọn khách sạn), ít dòng, KHÔNG có dữ liệu khởi tạo: quản trị viên phải tự thêm (hoặc nhập Excel) ít nhất một loại đang Sử dụng cho khách sạn thì nhân viên mới ghi được khiếu nại. Danh sách trống chưa có dữ liệu hiện «Chưa có loại khiếu nại», nút «Thêm loại khiếu nại» và dòng nhắc «Cần ít nhất một loại đang Sử dụng để nhân viên ghi được khiếu nại». Ngừng sử dụng hoặc xoá luôn kiểm tra trước xem khiếu nại có đang dùng loại đó không."
 
 feDomain:
   parent: features

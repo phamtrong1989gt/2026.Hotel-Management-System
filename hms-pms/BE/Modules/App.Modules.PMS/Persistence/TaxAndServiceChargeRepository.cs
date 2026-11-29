@@ -10,7 +10,7 @@ namespace App.Modules.PMS.Persistence;
 
 /// <summary>
 /// Cài đặt <see cref="ITaxAndServiceChargeRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1) và BẬT đường ghi hẹp cho khách sạn mới
-/// (<see cref="AllowNewHotelWrites"/> = <c>true</c> — H1b, A-86 ◐): chỉ <c>TaxAndServiceCharge</c> và <c>Warehouse</c> được bật, vì K77 chỉ ghi hai bảng này (gate <c>HotelScopeArchitectureTests</c>).
+/// (<see cref="AllowNewHotelWrites"/> = <c>true</c> — H1b, A-86 ◐): đường ghi hẹp bật cho <c>TaxAndServiceCharge</c> và <c>Warehouse</c> (K77) cùng <c>TimeSystem</c> (bên nhận EV-18 trong chính giao dịch K77, A-95) — gate <c>HotelScopeArchitectureTests</c> ràng theo cặp người gọi ↔ đích.
 /// </summary>
 public class TaxAndServiceChargeRepository : HotelScopedRepository<TaxAndServiceCharge, ITaxAndServiceChargeRepository>, ITaxAndServiceChargeRepository
 {

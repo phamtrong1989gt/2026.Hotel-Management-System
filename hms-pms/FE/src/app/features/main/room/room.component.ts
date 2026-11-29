@@ -247,7 +247,7 @@ export class RoomComponent extends BaseMainModuleComponent<RoomDTO, RoomService>
   }
 
   /**
-   * Gán MỘT ghi chú nâng cao hàng loạt (M4b, R-02-05-38; «nhập MỘT giá trị»): mở hộp M4b nhập Ghi chú (danh mục dùng chung, đang Sử dụng); hộp đóng kèm `{ advancedNoteId }` ⇒ BatchAssignNote qua `runBulk` — phòng đã có ghi chú ⇒ dòng Bỏ qua
+   * Gán MỘT ghi chú nâng cao hàng loạt (M4b, R-02-05-38; «nhập MỘT giá trị»): mở hộp M4b nhập Ghi chú (đang Sử dụng, của khách sạn đang mở — A-97); hộp đóng kèm `{ advancedNoteId }` ⇒ BatchAssignNote qua `runBulk` — phòng đã có ghi chú ⇒ dòng Bỏ qua
    * «Đã gắn ghi chú này» ở bảng kết quả; KHÔNG qua cổng GATE-08. Đóng ⇒ không ghi gì. Tác dụng phụ: mở hộp; POST /BatchAssignNote.
    */
   bulkAssignNote() {

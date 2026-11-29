@@ -1,0 +1,229 @@
+using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Domain;
+using Microsoft.Extensions.Logging;
+using PTCore.Application;
+using PTCore.Common;
+using PTCore.Domain.Core;
+using PTCore.Modules.Identity.Application.DTO;
+
+namespace App.Modules.PMS.Application;
+
+/// <summary>
+/// Phần ĐỌC của <see cref="CustomerService"/>: SearchPaged · GetById · SearchHotels · SearchCareStaff · SearchGuestClasses · FindDuplicates · CountReferences. Không ghi CSDL, không nhật ký.
+/// Mặc định chỉ thấy khách của khách sạn của vai trò; hàm THEO ID gặp bản ghi khách sạn khác ⇒ 403. ĐỌC CHÉO (R-03-03-4/5/16) CHỈ ở SearchPaged / GetById (kèm tên hạng khách) và SearchGuestClasses khi <c>HotelId</c> khác — qua <c>GetAllFromHotelAsync</c>.
+/// </summary>
+public partial class CustomerService
+{
+    /// <summary>Tìm kiếm phân trang khách; <c>HotelId</c> khác khách sạn của vai trò ⇒ đọc chéo CHỈ-ĐỌC.</summary>
+    /// <param name="command">Bộ lọc + phân trang + sắp xếp.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Một trang <see cref="CustomerDTO"/> kèm tổng số dòng.</returns>
+    /// <remarks>
+    /// [Rule] 50 dòng, tối đa 100 (R-03-03-43), mặc định <c>Id</c> giảm dần. Đọc chéo: tải theo điều kiện từ khách sạn nguồn rồi sắp + cắt trang TRONG BỘ NHỚ (đường đọc chéo của H1 chưa phân trang ở CSDL). [Side-effect] Không ghi.
+    /// </remarks>
+    public async Task<APIResponse<List<CustomerDTO>>> SearchPagedAsync(CustomerSearchPagedCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var view = await ResolveViewHotelAsync(command.HotelId, ct);
+            if (view.Error != null)
+                return APIResponseWith<List<CustomerDTO>>.WithMessage(false, view.Error, nameof(CustomerSearchPagedCommand.HotelId));
+            int? crossHotelId = view.IsCrossHotel ? view.HotelId : null;
+
+            var predicate = await CustomerListFilter.BuildAsync(command, _consents, crossHotelId, ct);
+            var size = ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize);
+            var sortBy = ListStandard.ValidateSortBy(command.SortBy, _sortableFields);
+            var ascending = ListStandard.IsAscending(command.SortType);
+
+            APIResponse<List<Customer>> data;
+            if (crossHotelId is not { } source)
+            {
+                data = await _repository.SearchPagedAsync(command.PageIndex, size, predicate, q => q.OrderByDynamic(sortBy, ascending), cancellationToken: ct);
+            }
+            else
+            {
+                var rows = await _repository.GetAllFromHotelAsync(source, predicate, ct);   // CHỈ ĐỌC
+                var page = Math.Max(command.PageIndex, 1);
+                var items = rows.AsQueryable().OrderByDynamic(sortBy, ascending).ThenByDescending(x => x.Id).Skip((page - 1) * size).Take(size).ToList();
+                data = APIResponseWith<List<Customer>>.WithData(items, rows.Count, size, page);
+            }
+
+            var result = await _response.WithSearchPaged<Customer, CustomerDTO>(data);
+            await _userMapping.MapUserObjectsAsync<CustomerDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu Min (R30)
+            await HydrateAsync(result.Data, crossHotelId, ct);
+            return result;
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerDTO>>(ex); }
+    }
+
+    /// <summary>Nạp hồ sơ mới nhất trước khi mở hộp.</summary>
+    /// <param name="id">Id khách.</param>
+    /// <param name="hotelId">Khách sạn đang xem (khác khách sạn của vai trò ⇒ chỉ đọc).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Hồ sơ, hoặc «Dữ liệu không tồn tại»; <paramref name="hotelId"/> trống mà bản ghi khách sạn khác ⇒ 403.</returns>
+    public async Task<APIResponse<CustomerDTO>> GetById(int id, int? hotelId, CancellationToken ct = default)
+    {
+        try
+        {
+            var view = await ResolveViewHotelAsync(hotelId, ct);
+            if (view.Error != null)
+                return Invalid(view.Error, nameof(CustomerSearchPagedCommand.HotelId));
+            int? crossHotelId = view.IsCrossHotel ? view.HotelId : null;
+
+            var entity = crossHotelId is { } source
+                ? (await _repository.GetAllFromHotelAsync(source, x => x.Id == id, ct)).FirstOrDefault()
+                : await _repository.GetByIdAsync(id, cancellationToken: ct);
+            // [Guard] Không còn bản ghi → «Dữ liệu không tồn tại».
+            if (entity == null)
+                return Invalid(ResponseMessages.NotFound, null);
+
+            return APIResponseWith<CustomerDTO>.StatusOk(await ToDtoAsync(entity, crossHotelId, ct));
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<CustomerDTO>(ex); }
+    }
+
+    /// <summary>Khách sạn cho ô lọc Khách sạn.</summary>
+    /// <param name="key">Từ khoá Mã / Tên.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tối đa 10 khách sạn đang Sử dụng, khách sạn của vai trò xếp đầu (R-03-03-4).</returns>
+    public async Task<APIResponse<List<CustomerHotelOptionDTO>>> SearchHotels(string? key, CancellationToken ct = default)
+    {
+        try
+        {
+            var current = await _hotelContext.RequireHotelIdAsync(ct);
+            var keyword = (key ?? string.Empty).Trim().ToLower();
+
+            var hotels = await _hotelRepository.SearchTopAsync(
+                MaxOptions,
+                x => (x.Status || x.Id == current) && (keyword == "" || x.Code.ToLower().Contains(keyword) || x.Name.ToLower().Contains(keyword)),
+                q => q.OrderBy(x => x.Id == current ? 0 : 1).ThenBy(x => x.Code),
+                cancellationToken: ct);
+
+            var options = hotels
+                .Select(x => new CustomerHotelOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name, DisplayName = $"{x.Code} - {x.Name}", IsCurrent = x.Id == current })
+                .ToList();
+            return APIResponseWith<List<CustomerHotelOptionDTO>>.StatusOk(options);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerHotelOptionDTO>>(ex); }
+    }
+
+    /// <summary>Người dùng cho ô «Nhân viên chăm sóc».</summary>
+    /// <param name="key">Từ khoá tên.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tối đa 10 người dùng chưa khoá — CHỈ Id và tên hiển thị.</returns>
+    public async Task<APIResponse<List<CustomerCareStaffOptionDTO>>> SearchCareStaff(string? key, CancellationToken ct = default)
+    {
+        try
+        {
+            var keyword = (key ?? string.Empty).Trim().ToLower();
+            var users = await _users.SearchTopAsync(
+                MaxOptions,
+                x => !x.IsLock && (keyword == "" || x.DisplayName.ToLower().Contains(keyword) || x.UserName!.ToLower().Contains(keyword)),
+                q => q.OrderBy(x => x.DisplayName).ThenBy(x => x.Id),
+                cancellationToken: ct);
+
+            var options = users
+                .Select(x => new CustomerCareStaffOptionDTO { Id = x.Id, DisplayName = string.IsNullOrWhiteSpace(x.DisplayName) ? x.UserName ?? string.Empty : x.DisplayName })
+                .ToList();
+            return APIResponseWith<List<CustomerCareStaffOptionDTO>>.StatusOk(options);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerCareStaffOptionDTO>>(ex); }
+    }
+
+    /// <summary>Hạng khách cho ô chọn / ô lọc «Hạng khách».</summary>
+    /// <param name="hotelId">Khách sạn đang xem (trống = khách sạn của vai trò).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>MỌI hạng của khách sạn (kể cả Ngừng sử dụng, kèm <c>Status</c> — bên dùng tự ẩn khỏi ô chọn mới, R-01-02-7), sắp theo Tên tăng dần theo bảng so sánh tiếng Việt (R-01-02-18); khách sạn không hợp lệ ⇒ lỗi.</returns>
+    /// <remarks>[Rule] Danh mục theo khách sạn (A-97): đọc theo yêu cầu, KHÔNG cache dùng chung (A-84 mục 4). Khách sạn khác ⇒ đọc chéo CHỈ ĐỌC (R-03-03-16) [AI-PROPOSED]. [Side-effect] Không ghi.</remarks>
+    public async Task<APIResponse<List<MinGuestClassDTO>>> SearchGuestClasses(int? hotelId, CancellationToken ct = default)
+    {
+        try
+        {
+            var view = await ResolveViewHotelAsync(hotelId, ct);
+            if (view.Error != null)
+                return APIResponseWith<List<MinGuestClassDTO>>.WithMessage(false, view.Error, nameof(CustomerSearchPagedCommand.HotelId));
+
+            var rows = view.IsCrossHotel
+                ? await _guestClasses.GetAllFromHotelAsync(view.HotelId, cancellationToken: ct)   // CHỈ ĐỌC
+                : await _guestClasses.GetAllAsync(ct);
+            var ordered = rows.OrderBy(x => x.Name, _vietnameseOrder).ThenBy(x => x.Id).ToList();
+            return APIResponseWith<List<MinGuestClassDTO>>.StatusOk(_mapper.Map<List<MinGuestClassDTO>>(ordered));
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<MinGuestClassDTO>>(ex); }
+    }
+
+    /// <summary>Khách trùng cho hộp cảnh báo.</summary>
+    /// <param name="command">Giá trị đang nhập + Id khi sửa.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Khách trùng của khách sạn của vai trò, dòng chặn xếp đầu.</returns>
+    /// <remarks>
+    /// [Rule] Nhãn đầu tiên theo thứ tự giấy tờ + quốc tịch → giấy tờ khác quốc tịch → điện thoại (R-03-03-24); thêm: dòng «giấy tờ + quốc tịch» là CHẶN (R-03-03-26); sửa: chỉ khi giấy tờ / điện thoại đổi, loại trừ chính hồ sơ (R-03-03-31). [Side-effect] Không ghi.
+    /// </remarks>
+    public async Task<APIResponse<List<CustomerDuplicateDTO>>> FindDuplicates(FindCustomerDuplicatesCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            await EnsureWriteHotelAsync(command.HotelId, ct);
+            if (command.Id is { } id)
+            {
+                var existing = await _repository.GetByIdAsync(id, cancellationToken: ct);
+                if (existing == null)
+                    return APIResponseWith<List<CustomerDuplicateDTO>>.WithMessage(false, ResponseMessages.NotFound);
+                if (!DuplicateKeysChanged(existing, command.IdentificationCard, command.Phone))
+                    return APIResponseWith<List<CustomerDuplicateDTO>>.StatusOk([]);
+            }
+
+            var rows = await CustomerQueries.FindDuplicatesAsync(_repository, command.IdentificationCard, CustomerRules.NormalizePhone(command.Phone), command.Id ?? 0, MaxDuplicates, ct);
+            // Hồ sơ chặn phải luôn hiện, kể cả khi nằm ngoài trần số dòng.
+            if (command.Id is null && command.NationalityId is { } nationalityId
+                && await CustomerQueries.FindSameDocumentAsync(_repository, command.IdentificationCard, nationalityId, ct) is { } blocking
+                && rows.All(x => x.Id != blocking.Id))
+                rows.Insert(0, blocking);
+
+            var names = await CustomerLookups.NationalityNamesAsync(_nationalities, rows.Select(x => x.NationalityId), ct);
+            var items = rows
+                .Select(x =>
+                {
+                    var type = command.IdentificationCard != null && x.IdentificationCard == command.IdentificationCard
+                        ? (x.NationalityId == command.NationalityId ? ECustomerDuplicateType.IdAndNationality : ECustomerDuplicateType.IdOtherNationality)
+                        : ECustomerDuplicateType.Phone;
+                    return new CustomerDuplicateDTO
+                    {
+                        Id = x.Id,
+                        FullName = x.FullName,
+                        IdentificationCard = x.IdentificationCard,
+                        NationalityId = x.NationalityId,
+                        NationalityName = names.GetValueOrDefault(x.NationalityId) ?? string.Empty,
+                        Phone = x.Phone,
+                        CreatedDate = x.CreatedDate,
+                        MatchType = type,
+                        MatchTypeName = type.ToDisplayName(),
+                        IsBlocking = command.Id is null && type == ECustomerDuplicateType.IdAndNationality,
+                    };
+                })
+                .OrderBy(x => x.MatchType)
+                .ThenBy(x => x.Id)
+                .ToList();
+            return APIResponseWith<List<CustomerDuplicateDTO>>.StatusOk(items);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerDuplicateDTO>>(ex); }
+    }
+
+    /// <summary>Đếm tham chiếu một khách theo bảng.</summary>
+    /// <param name="id">Id khách.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>(Bảng, số) có số &gt; 0; Id không còn ⇒ rỗng.</returns>
+    public async Task<APIResponse<List<CustomerReferenceCountDTO>>> CountReferences(int id, CancellationToken ct = default)
+    {
+        try
+        {
+            // [Guard] Khách sạn khác ⇒ 403; không còn ⇒ không có gì để đếm.
+            if (!await _repository.ExistsAsync(id, ct))
+                return APIResponseWith<List<CustomerReferenceCountDTO>>.StatusOk([]);
+
+            return APIResponseWith<List<CustomerReferenceCountDTO>>.StatusOk(await _references.CountAsync(id, ct));
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerReferenceCountDTO>>(ex); }
+    }
+}

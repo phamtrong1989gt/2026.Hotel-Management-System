@@ -3,7 +3,7 @@
 ## ════════════════════════════════════════════════════════════════════════
 ## Room (root, IAggregateRoot, IHotelScoped)         — single-entity; THEO KHÁCH SẠN (HotelId — H1, A-83, A-84); model + EF + repository ĐÃ CÓ (Zone #8 / Floor #9 / RoomType #10)
 ## (đọc) Zone · Floor · RoomType @Main — lookup, external, IHotelScoped: ô chọn + kiểm khoá ngoại cùng khách sạn (RequireSameHotelAsync)
-## (đọc) AdvancedNote @Main            — lookup, external, danh mục DÙNG CHUNG (không HotelId): ô chọn của hàng loạt «Gán ghi chú»
+## (đọc) AdvancedNote @Main            — lookup, external, IHotelScoped (danh mục THEO KHÁCH SẠN — A-97): ô chọn của hàng loạt «Gán ghi chú»; kiểm cùng khách sạn trước khi ghi (R-02-05-38)
 ## (ghi cùng phòng) RoomAdvancedNote   — bảng nối (RoomId, AdvancedNoteId), repository ĐÃ CÓ; hàng loạt gán ghi chú THÊM dòng; xoá phòng xoá dòng (module RoomAdvancedNote sở hữu luật gắn lẻ — F-02-08)
 ## (ghi cùng phòng) RoomConnection     — bảng nối (RoomId < ConnectedRoomId), model + repository TẠO MỚI ở #11; xoá phòng xoá dòng cả hai chiều (module RoomConnection sở hữu luật — F-02-07)
 ## (đọc để ĐẾM DC-12) ReservationRoom · ReservationRoomPrice* · RoomMoveHistory · StayDeclaration* · RoomBlock* · Transaction · Complaint — chi-doc; (*) model + EF + repository TẠO MỚI ở #11 (không controller / dịch vụ / DTO)

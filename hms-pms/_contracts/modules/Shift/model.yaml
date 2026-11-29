@@ -1,0 +1,175 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Shift module                                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Shift (root, IAggregateRoot, IHotelScoped) — ca làm việc của MỘT người dùng ở MỘT khách sạn; ba cột Id / HotelId / ShiftDefinitionId do #25 tạo trước, #26 bổ sung đủ 30 cột
+##   ├─ ShiftOpeningEdit   (con, chỉ ghi thêm)      — lịch sử Sửa tiền đầu ca (R-10-01-27)
+##   ├─ ShiftCloseRequest  (con, một Pending mỗi ca) — yêu cầu đóng ca chờ duyệt (R-10-02-27)
+##   ├─ ShiftSetting       (liên kết, một dòng mỗi khách sạn) — sáu tham số kiểm soát ca (F-10-06)
+##   └─ ShiftDayCut        (con, chỉ ghi thêm)      — ĐỢT 1 CHỈ model + EF + repository (F-10-07 hoãn)
+## (đọc ngoài) ShiftCashMovement (#27 sở hữu; ở #26 chỉ model + repository, chỉ đọc) · Transaction · ShiftDefinition · TimeSystem · Hotel · CommandRequest
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Shift (Ca làm việc)
+## Nguồn: _architecture/sql-table/{Shift,ShiftOpeningEdit,ShiftCloseRequest,ShiftSetting,ShiftDayCut,ShiftCashMovement}.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §2 / §6 · F-10-01…06 · prep-prompt.md (DEV CHỐT 2026-11-29, A-104)
+## Entity THEO KHÁCH SẠN (H1, A-83 / A-84): mọi entity cài IHotelScoped, repository kế thừa HotelScopedRepository; HotelId máy chủ gán từ vai trò, KHÔNG nhận từ client.
+## Tổng hợp thu / chi / nộp / kỳ vọng / OpenDuration là cột TÍNH RA, KHÔNG lưu (trừ ExpectedCash lúc đóng).
+
+root:
+  entity: Shift
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                    # R-10-01-3
+    - { name: UserId, type: int, serverComputed: true, immutable: true }                     # chủ ca = người đăng nhập (R-10-01-4)
+    - { name: Status, type: EShiftStatus, sqlType: tinyint, default: 0 }                     # 0 Open · 1 Closed · 2 PendingClose (R-10-01-1)
+    - { name: OpenedAt, type: DateTime, serverComputed: true, sqlType: datetime2 }           # R-10-01-5
+    - { name: OpeningCash, type: decimal, required: true, sqlType: "decimal(15,2)" }         # R-10-01-8, số nguyên ≥ 0
+    - { name: OpeningReason, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }     # R-10-01-12
+    - { name: OpenNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+    - { name: ClosedAt, type: "DateTime?", sqlType: datetime2 }
+    - { name: CloseKind, type: "EShiftCloseKind?", sqlType: tinyint }                        # 0 Normal · 1 Forced
+    - { name: ClosedByUserId, type: "int?" }
+    - { name: ApprovedByUserId, type: "int?" }
+    - { name: ExpectedCash, type: "decimal?", sqlType: "decimal(15,2)" }                     # chỉ lưu lúc đóng (R-10-02-16)
+    - { name: CountedCash, type: "decimal?", sqlType: "decimal(15,2)" }
+    - { name: Difference, type: "decimal?", sqlType: "decimal(15,2)" }                       # = CountedCash − ExpectedCash, máy chủ tính
+    - { name: DifferenceReason, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+    - { name: ForceReason, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+    - { name: CloseNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+    - { name: FirstCountedCash, type: "decimal?", sqlType: "decimal(15,2)" }                 # ghi một lần (R-10-02-10)
+    - { name: FirstCountedAt, type: "DateTime?", sqlType: datetime2 }
+    - { name: RecountCount, type: int, default: 0 }
+    - { name: LastViewedCountedCash, type: "decimal?", sqlType: "decimal(15,2)", internal: true }   # NỘI BỘ, không bao giờ trả ra DTO (R-10-02-23)
+    - { name: SuggestedOpeningCash, type: "decimal?", sqlType: "decimal(15,2)", serverComputed: true }
+    - { name: ShiftDefinitionId, type: "int?" }                                              # bất biến sau Mở ca (R-10-01-16)
+    - { name: ThresholdAtClose, type: "decimal?", sqlType: "decimal(15,2)", internal: true }
+    - { name: ThresholdAtCloseSet, type: bool, default: false, internal: true }
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: datetime2 }
+    - { name: UpdatedUser, type: "int?", audit: true }
+
+  indexes:
+    - { name: UX_Shift_HotelId_UserId_Open, pattern: uniqueIndex, columns: [HotelId, UserId], filter: "Status <> 1" }   # INV-18, R-10-01-7 — NGOẠI LỆ chủ đích của quy ước «không lọc» (A-60)
+    - { name: IX_Shift_HotelId_OpenedAt, pattern: compositeIndex, columns: [HotelId, OpenedAt] }
+    - { name: IX_Shift_HotelId_UserId_OpenedAt, pattern: compositeIndex, columns: [HotelId, UserId, OpenedAt] }
+    - { name: IX_Shift_HotelId_Status_ClosedAt, pattern: compositeIndex, columns: [HotelId, Status, ClosedAt] }
+    - { name: IX_Shift_HotelId_ShiftDefinitionId, pattern: compositeIndex, columns: [HotelId, ShiftDefinitionId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # DEV CHỐT 5 (A-104): KHÔNG Xuất / Nhập Excel (SRS «không xuất file»); ca Closed bất biến nên không Sửa / Xoá / hàng loạt.
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev duyệt 2026-11-29 (chốt, A-104): MOD-10 không xuất file — chỉ in báo cáo bàn giao bằng hộp in của trình duyệt (R-10-05-7 / 29)"
+    pageSize: { default: 50, max: 100 }     # R-10-05-3 (DC-14)
+
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Ca không có thao tác hàng loạt; ca Closed bất biến (R-10-05-1, R-10-02-25)"
+
+  search:
+    filters:
+      - { field: OpenedAt, mode: range }          # Từ ngày / Đến ngày (bỏ qua khi lọc Chưa đóng — R-10-05-4)
+      - { field: UserId, multiValue: false }
+      - { field: Status, multiValue: false }
+    defaultSort:
+      - { field: OpenedAt, direction: desc, order: 1 }   # R-10-05-3
+      - { field: Id, direction: desc, order: 2 }
+    sortableFields: [Id, OpenedAt, ClosedAt, OpeningCash, Status]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở {app_module} = App.Modules.PMS.Domain
+    dbTable: Shift
+    dbSchema: dbo
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CHILDREN / LIÊN KẾT (4 entity sở hữu, tổng 5 — R33)
+# ═══════════════════════════════════════════════════════════════════════════
+children:
+  - entity: ShiftOpeningEdit
+    implements: IAggregateRoot, IHotelScoped
+    relation: "n–1 qua ShiftId (không khoá ngoại vật lý, A-60) — CHỈ GHI THÊM (INV-01)"
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: ShiftId, type: int, required: true }
+      - { name: OldOpeningCash, type: decimal, sqlType: "decimal(15,2)" }
+      - { name: NewOpeningCash, type: decimal, sqlType: "decimal(15,2)" }
+      - { name: EditReason, type: string, maxLength: 500, sqlType: "nvarchar(500)" }
+      - { name: CreatedDate, type: DateTime, audit: true }
+      - { name: CreatedUser, type: int, audit: true }
+    indexes:
+      - { name: IX_ShiftOpeningEdit_ShiftId, pattern: compositeIndex, columns: [ShiftId, CreatedDate] }
+
+  - entity: ShiftCloseRequest
+    implements: IAggregateRoot, IHotelScoped
+    relation: "n–1 qua ShiftId — tối đa MỘT Pending mỗi ca"
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: ShiftId, type: int, required: true }
+      - { name: Status, type: EShiftCloseRequestStatus, sqlType: tinyint, default: 0 }   # 0 Pending · 1 Approved · 2 Rejected · 3 Withdrawn
+      - { name: CountedCash, type: decimal, sqlType: "decimal(15,2)" }
+      - { name: ExpectedCash, type: decimal, sqlType: "decimal(15,2)" }
+      - { name: Difference, type: decimal, sqlType: "decimal(15,2)" }
+      - { name: DifferenceReason, type: string, maxLength: 500, sqlType: "nvarchar(500)" }
+      - { name: CloseNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+      - { name: ThresholdAtRequest, type: decimal, sqlType: "decimal(15,2)" }
+      - { name: DecisionNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+      - { name: CreatedDate, type: DateTime, audit: true }
+      - { name: CreatedUser, type: int, audit: true }
+      - { name: UpdatedDate, type: "DateTime?", audit: true }
+      - { name: UpdatedUser, type: "int?", audit: true }
+    indexes:
+      - { name: UX_ShiftCloseRequest_ShiftId_Pending, pattern: uniqueIndex, columns: [ShiftId], filter: "Status = 0" }
+      - { name: IX_ShiftCloseRequest_ShiftId, pattern: compositeIndex, columns: [ShiftId] }
+      - { name: IX_ShiftCloseRequest_HotelId_Status, pattern: compositeIndex, columns: [HotelId, Status] }
+
+  - entity: ShiftSetting
+    implements: IAggregateRoot, IHotelScoped
+    relation: "1–1 theo khách sạn (UX_ShiftSetting_HotelId); KHÔNG Status; UpdatedDate NOT NULL = phiên bản so sánh (R-10-06-13)"
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: DifferenceThreshold, type: "decimal?", sqlType: "decimal(15,2)" }          # CF-05
+      - { name: PayoutApprovalLimit, type: "decimal?", sqlType: "decimal(15,2)" }          # CF-19
+      - { name: MaxRecountCount, type: "int?" }                                             # CF-20, 0..99
+      - { name: AllowOtherShiftCarryOver, type: bool, default: true }                       # CF-24
+      - { name: SharedCashDrawer, type: bool, default: false }                              # CF-44
+      - { name: MaxShiftHours, type: "int?" }                                               # CF-45, 1..168
+      - { name: CreatedDate, type: DateTime, audit: true }
+      - { name: CreatedUser, type: int, audit: true }
+      - { name: UpdatedDate, type: DateTime, audit: true }
+      - { name: UpdatedUser, type: "int?", audit: true }
+    indexes:
+      - { name: UX_ShiftSetting_HotelId, pattern: uniqueIndex, columns: [HotelId] }
+
+  - entity: ShiftDayCut
+    implements: IAggregateRoot, IHotelScoped
+    relation: "ĐỢT 1 (A-104): CHỈ model + EF + repository — F-10-07 hoãn; báo cáo bàn giao chỉ đọc (R-10-05-21)"
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, immutable: true }
+      - { name: NightAuditLogId, type: int }
+      - { name: Action, type: ENightAuditAction, sqlType: tinyint }                         # 0 Close · 1 Reopen
+      - { name: BusinessDate, type: "DateTime?", sqlType: date }
+      - { name: CutAt, type: DateTime, sqlType: datetime2 }
+      - { name: CutByUserId, type: "int?" }
+      - { name: EventId, type: string, maxLength: 64, sqlType: "varchar(64)" }
+      - { name: CreatedDate, type: DateTime, audit: true }
+    indexes:
+      - { name: UX_ShiftDayCut_HotelId_NightAuditLogId, pattern: uniqueIndex, columns: [HotelId, NightAuditLogId] }
+      - { name: UX_ShiftDayCut_EventId, pattern: uniqueIndex, columns: [EventId] }
+      - { name: IX_ShiftDayCut_HotelId_CutAt, pattern: compositeIndex, columns: [HotelId, CutAt] }
+
+# Bảng ngoài (KHÔNG sở hữu): ShiftCashMovement (#27) — model + repository chỉ đọc (cột: Id, HotelId, ShiftId, Type, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByUserId, DecidedAt, DecisionNote, CreatedDate, CreatedUser, UpdatedDate, UpdatedUser).
+enums:
+  EShiftStatus: { Open: 0, Closed: 1, PendingClose: 2 }
+  EShiftCloseKind: { Normal: 0, Forced: 1 }
+  EShiftCloseRequestStatus: { Pending: 0, Approved: 1, Rejected: 2, Withdrawn: 3 }
+  ENightAuditAction: { Close: 0, Reopen: 1 }
+  EShiftCashMovementType: { NopKet: 0, ChiTienMat: 1 }
+  EShiftCashApprovalStatus: { Pending: 0, Confirmed: 1, Rejected: 2 }

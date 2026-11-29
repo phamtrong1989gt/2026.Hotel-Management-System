@@ -27,3 +27,9 @@ updated: 2026-11-21 21:28
 **Dừng gần nhất:** không
 **Việc kế tiếp:** dev: chạy sso-script, tạo bảng, build FE + xem bằng mắt, chốt 8 quyết định (xem _session/decisions.md + backlog.md)
 **Mốc mã khi ghi:** e5e9465 (+ mã dở của tab vệ tinh và chuỗi ComplaintCategory cùng cây làm việc)
+
+## /vibe A-97 (2026-11-27, agent pt-dev) — THEO KHÁCH SẠN
+
+| Bước | Trạng thái | Giờ | Kết quả đo bằng lệnh |
+|---|---|---|---|
+| spec · be · fe · test | done | 2026-11-27 | `agent: pt-dev · vibe PaymentMethod A-97 · done` · `screens-check.ps1` PASS · `dotnet test App.Tests.PMS -c Release` 1285/1285 (0 skipped; Debug bị `App.Api.PMS` đang chạy giữ DLL) · đột biến bỏ lọc `HotelId` của `CountByPaymentAsync` ⇒ 3 ca đỏ, phục hồi sha1 khớp · `tsc` / `ngc --noEmit` 0 · `node --test payment-method-context` 11/11, đột biến bản sao 8/8 đỏ · `check:all` 17/19 (đỏ `check:platform-sync` PS-05 + `check:unit` 19 ca của lõi) · `module-session-check` S5 đỏ (chưa ghi history — điều phối ghi sau review). Còn: review độc lập, dòng history, script chuyển dữ liệu |

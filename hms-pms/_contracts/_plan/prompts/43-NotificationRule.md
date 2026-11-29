@@ -27,11 +27,11 @@ tables:
 
 # 43 — NotificationRule
 
-> Prompt module v2 sinh ngày 2026-11-21 bởi `/plan-modules --cap-nhat` từ `../MODULES.md` §9.43 (nguồn sự thật — prompt này chỉ trỏ tới). **AI không tự chạy**: dev review rồi gõ `/gen-module 43`.
+> Prompt module v2 sinh ngày 2026-11-21 bởi `/plan-modules --cap-nhat` từ `../MODULES.md` §9.43 (nguồn sự thật — prompt này chỉ trỏ tới); **sửa 2026-11-29 theo A-101**. **AI không tự chạy**: dev review rồi gõ `/gen-module 43`.
 
 ## Mục tiêu
 
-Khai báo, cho từng loại thông báo (TriggerCode) và từng kênh (Channel), mẫu nào được dùng (TemplateId) và với bốn loại mốc nhắc thì nhắc trước bao lâu (LeadOffset) và gửi lúc mấy giờ (SendAtTime), thay cho enum loại sự kiện và…
+Khai báo, cho từng loại thông báo (TriggerCode) và từng kênh (Channel), mẫu nào được dùng (TemplateId) và với bốn loại mốc nhắc thì nhắc trước bao lâu (LeadOffset) và gửi lúc mấy giờ (SendAtTime), thay cho enum loại sự kiện và… Quy tắc THEO KHÁCH SẠN (A-101).
 
 Module #43/48 · lớp L11 · loại 📚 · luồng ✅ (mọi chức năng đã chốt). Controller = tên spec = `NotificationRule`.
 
@@ -61,7 +61,9 @@ Module #43/48 · lớp L11 · loại 📚 · luồng ✅ (mọi chức năng đ�
 
 (vào `/sql-interview`; **không dán DDL** — đọc các tệp ở mục SQL)
 
-- Spec `NotificationRule`: MỘT entity `NotificationRule` (12 cột).
+- **ĐỢT 1 (A-102, 2026-11-29):** chỉ R-14-02-1…30 và R-14-02-72…74; R-14-02-31…71 HOÃN đợt 2 ⇒ prompt giữ `chua-sinh`; module phụ thuộc (#45) phải hỏi dev trước khi chạy. Model + repository `NotificationRule` đã có (#42 tạo).
+- Spec `NotificationRule`: MỘT entity `NotificationRule` (12 cột), theo khách sạn (`HotelId` NOT NULL, H1).
+- A-101: bỏ quy tắc chung, bước chọn phạm vi, «Tuỳ biến từ quy tắc chung»; 17 quy tắc mặc định nạp khi sinh module này cho khách sạn đang có, trỏ mẫu của cùng khách sạn (R-14-02-21; cần mẫu của #42 đã nạp); phần EV-18 / khách sạn mới hoãn. Dòng `R-…` ghi «BỎ theo A-101» / «HOÃN theo A-101» KHÔNG hiện thực.
 - Quy ước chung PMS (`../../_architecture/_session/conventions.md`): schema `dbo`, `Id int IDENTITY`, `Status bit`, KHÔNG khoá ngoại vật lý, 4 cột kiểm toán AUD4 (`CreatedUser int NOT NULL`, ghi `0` = Hệ thống cho dữ liệu nạp), collation `Vietnamese_100_CI_AS` ◐ (A-59, A-60).
 - Quy tắc nghiệp vụ: các dòng `R-…` của `F-14-02-quy-tac-thong-bao` (`../../_architecture/features/`) — nguồn chuẩn; mã lỗi và nhật ký theo từng dòng.
 - Nhật ký đổi giá trị: `adm.Log` một dòng mỗi trường (A-67). Mọi truy vấn lọc theo `HotelId` (H1).
@@ -76,13 +78,13 @@ Module #43/48 · lớp L11 · loại 📚 · luồng ✅ (mọi chức năng đ�
 
 | # | Màn | Loại | Khung FE | Chức năng | Đề xuất UI/UX |
 |---|---|---|---|---|---|
-| M1 | Chọn phạm vi | — | — | F-14-02 | [dev duyệt 2026-11-21] chi tiết ở mục Giao diện của F-14-02 (M0) |
-| M2 | Danh sách quy tắc | danh sách | list | F-14-02 | [dev duyệt 2026-11-21] chi tiết ở mục Giao diện của F-14-02 (M1) |
-| M3 | Hộp thêm / sửa quy tắc (dialog-lg) | hộp thoại | form-dialog | F-14-02 | [dev duyệt 2026-11-21] chi tiết ở mục Giao diện của F-14-02 (M2) |
+| M1 | Chọn phạm vi — BỎ theo A-101, không dựng | — | — | F-14-02 | A-101: bỏ; F-14-02 mục Giao diện (ghi chú 2026-11-29) |
+| M2 | Danh sách quy tắc | danh sách | list | F-14-02 | [dev duyệt 2026-11-21]; phần đổi [dev duyệt 2026-11-29] (A-102); F-14-02 (M1) |
+| M3 | Hộp thêm / sửa quy tắc (dialog-lg) | hộp thoại | form-dialog | F-14-02 | [dev duyệt 2026-11-21]; phần đổi [dev duyệt 2026-11-29] (A-102); F-14-02 (M2) |
 
 ## Quyền cần seed
 
-- Bộ sinh: `NotificationRule/Index · Detail · Edit · Delete · Export · Import` theo **bộ list chuẩn** (Xuất · Nhập · ô chọn dòng + hành động hàng loạt; `ux/kinds/list.md`, checklist phỏng vấn): CÓ mặc định. Tắt chỉ khi nguồn CẤM tường minh (SRS «không làm», riêng tư, chỉ đọc) hoặc dev nói rõ ở phỏng vấn — «SRS không đòi» / «điểm chung C3» trong tệp chức năng KHÔNG phải lý do (A-81); chức năng không cho sửa / xoá thì bỏ `Edit` / `Delete` (theo quy tắc `R-…`).
+- `NotificationRule/Index · Edit · Delete` theo R67 (A-102): thêm, sửa, `BatchActivate` / `BatchDeactivate` dùng `Edit`; `BatchDelete` dùng `Delete`; xem, nạp một, danh sách chọn mẫu dùng `Index`. KHÔNG `Export` / `Import`.
 - Đăng ký ở SSO (`permission_registry: sso`): script khuôn `sso-register-functions.sql`, `@AppCode = hms` — dev tự chạy. Tên quyền theo `Controller/Action`; mã hành động SRS chỉ là cột truy vết (A-09).
 
 ## Cần kiểm
@@ -101,4 +103,5 @@ Module #43/48 · lớp L11 · loại 📚 · luồng ✅ (mọi chức năng đ�
 ## Còn mở
 
 - Không có mã mở ở tệp chức năng.
+- Đã chốt ở `/sql-interview` ngày 2026-11-29 (A-102). Đợt 2: xử lý sự kiện R-14-02-31…71.
 - Điểm mở SRS (`OQ-…`) và bảng "Điểm cần dev quyết" của mục Giao diện: dev đã chốt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21) — ghi ở mục `## Còn mở` của từng tệp chức năng.

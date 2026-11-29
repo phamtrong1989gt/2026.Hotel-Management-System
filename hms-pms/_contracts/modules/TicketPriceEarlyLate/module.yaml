@@ -1,0 +1,89 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — TicketPriceEarlyLate module                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## TicketPriceEALCheckIn (root, IAggregateRoot, IHotelScoped) — tiêu đề phụ phí; controller = TicketPriceEarlyLate; THEO KHÁCH SẠN
+##   └─ TicketPriceEALCheckInItem (con 1-N, IAggregateRoot, KHÔNG HotelId) — mốc giờ lệch; khách sạn = khách sạn của tiêu đề cha (R-04-03-21)
+## (đọc) RoomType@Main · PartnerGroup@Main · Hotel@Main — lookup, external
+## (đọc) TicketPriceHourSetting@Main — bảng của module #22 (TicketPriceForHour): CHỈ model + repository, đọc HourTierMode (R-04-03-32)
+##
+## Atomic API scopes:
+##   Create                  → INSERT tiêu đề (IsActive LUÔN false — R-04-03-9) + nhật ký từng trường + EV-22, MỘT giao dịch
+##   Edit                    → UPDATE Name / IsActive; bật ⇒ tắt tiêu đề đang bật khác của bộ ba trong CÙNG giao dịch (R-04-03-10/11/12)
+##   Delete                  → đếm mốc (R-04-03-22) + DC-12 (R-04-03-23) + DELETE trong MỘT giao dịch
+##   Item Create/Edit/Delete → nạp tiêu đề cha qua phạm vi khách sạn rồi ghi MỘT mốc + nhật ký theo cha + EV-22, MỘT giao dịch
+##   BatchDeactivate         → từng dòng một giao dịch (R-04-03-45)
+##   BatchDelete             → từng dòng một giao dịch, đếm + xoá cùng giao dịch (R-04-03-46)
+## Dịch vụ nội bộ (DI, KHÔNG controller): IEarlyLatePriceLookup — VW-08 phần phụ phí (R-04-03-33…38; dev chốt 2026-11-27)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Module Spec — TicketPriceEarlyLate (Phụ phí đến sớm và về muộn)
+## Nguồn: PRD.md v1 · F-04-03 (R-04-03-1…46) · prep-prompt.md (dev chốt 2026-11-27, A-98) · _plan/prompts/23-TicketPriceEarlyLate.md
+
+module:
+  name: TicketPriceEarlyLate             # = tên thư mục spec = tên controller = screens.yaml module; quyền TicketPriceEarlyLate/Index|Edit|Delete
+  rootEntity: TicketPriceEALCheckIn      # R9 — entity gốc khác tên module
+  modulePrefix: App
+  moduleName: Main                       # D1: tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (App.Modules.PMS)
+  dataContext: B                         # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: TicketPriceEALCheckIn
+  description: "Phụ phí đến sớm và về muộn của MỘT khách sạn: tiêu đề (loại phòng × nhóm nguồn khách, tối đa một tiêu đề đang bật) chứa các mốc giờ lệch hai loại, mỗi mốc bảy giá theo thứ; kèm dịch vụ nội bộ tra phụ phí cho module khác (F-04-03)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+# Demand-driven từ màn (PRD §12). KHÔNG export / import (dev chốt 2026-11-27 — DEV CHỐT 2). KHÔNG batchActivate (R-04-03-45).
+rootFeatures:
+  - searchPaged
+  - getById
+  - create
+  - edit
+  - delete
+  - batchDelete
+  - batchDeactivate
+
+# ─── RELATED TABLES (bảng ngoài, chỉ đọc) ────────────────────────────────────
+# RoomType / PartnerGroup / Hotel: model + repository ĐÃ CÓ ⇒ dùng nguyên (entity-reuse-check). TicketPriceHourSetting: CHƯA có ⇒ tạo model + cấu hình EF +
+# repository + DbSet + DI theo _architecture/sql-table (rules.md B2; entity IHotelScoped ⇒ HotelScopedRepository); KHÔNG controller / dịch vụ / DTO — chủ là #22.
+relatedTables:
+  - { entity: RoomType, modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: PartnerGroup, modulePrefix: App, moduleName: Main, repo: IPartnerGroupRepository }
+  - { entity: Hotel, modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+  - { entity: TicketPriceHourSetting, modulePrefix: App, moduleName: Main, repo: ITicketPriceHourSettingRepository }
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Tên duy nhất theo (HotelId, Name), không phân biệt hoa thường, kể cả tiêu đề đã tắt (R-04-03-6). Câu nguyên văn của SRS: "Tên đã tồn tại" dưới ô Name.
+validation:
+  uniqueFields:
+    - field: Name
+      label: "Tên"
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# Chỉ enum (không phụ thuộc khách sạn). sqlCache RỖNG: entity theo khách sạn KHÔNG [CategorySql] / ICategoryCacheService (conventions §3 mục 4, A-84);
+# ô chọn loại phòng / nhóm nguồn khách nạp qua API có phạm vi của chính module.
+categoryData:
+  enums:
+    - key: TicketPriceEALCheckInItemTypes
+      enum: ETicketPriceEALCheckInItemType
+    - key: HourTierModes
+      enum: EHourTierMode
+  sqlCache: []
+
+notes:
+  hotelScope: |
+    TicketPriceEALCheckIn là IHotelScoped (R-04-03-1): repository HotelScopedRepository; bản ghi khách sạn khác theo Id ⇒ 403, truy vấn theo điều kiện ⇒ không thấy.
+    Mốc KHÔNG có HotelId (R-04-03-21): repository thường, mọi đọc / ghi nạp tiêu đề cha bằng TRUY VẤN THEO ĐIỀU KIỆN trên repository có phạm vi ⇒ cha khách sạn khác = "Dữ liệu không tồn tại".
+    RoomTypeId / PartnerGroupId kiểm cùng khách sạn (ExistsInSameHotelAsync) trước khi thêm (R-04-03-2). KHÔNG UpdateWhereAsync / ExecuteUpdate / IPmsDbContext trong dịch vụ.
+  activation: |
+    R-04-03-10/11/12: bật chỉ khi có ≥ 1 mốc; trong MỘT giao dịch: tắt tiêu đề đang bật khác của (HotelId, RoomTypeId, PartnerGroupId) và LƯU trước, rồi bật tiêu đề này
+    (chỉ mục duy nhất LỌC IsActive = 1 là trọng tài khi hai người bật cùng lúc); vi phạm duy nhất hoặc deadlock khi đang bật ⇒ "Tiêu đề đang bật của cặp loại phòng và nhóm nguồn khách này vừa đổi, hãy tải lại danh sách và thử lại", rollback toàn bộ.
+  transactions: |
+    Xoá tiêu đề (đơn + từng dòng của lô): mức cô lập Serializable để phép đếm mốc và lệnh xoá cùng giao dịch không bị chèn mốc xen giữa (R-04-03-22/46). Các lệnh ghi khác: mức mặc định của ITransactionExecutor.
+  search: |
+    R-04-03-26: tìm Tên không phân biệt hoa thường VÀ dấu — repository dựng điều kiện REPLACE đ→d + COLLATE Latin1_General_100_CI_AI (SQL Server); Contains ⇒ ký tự đặc biệt là ký tự thường; chuỗi trống sau khi cắt = không lọc.
+  events: |
+    R-04-03-40 / EV-22: RatePriceChangedEvent(HotelId, "EAL", [RoomTypeId], PartnerGroupId, null, null) phát qua IEventPublisher TRONG giao dịch ghi; chỉ khi dữ liệu thật sự đổi (DEV CHỐT 4; outbox chờ A-55).
+  audit: |
+    R-04-03-41: adm.Log MỘT dòng mỗi trường đổi "trường: cũ → mới"; mốc ghi theo tiêu đề cha (objectName "TicketPriceEarlyLate", objectId = Id tiêu đề). Lô: mỗi dòng đổi / xoá vẫn có dòng từng trường (ngoại lệ có điều kiện của R53.E — decisions.md #7).
+  referenceCount: |
+    R-04-03-23 (DC-12): ITicketPriceEALReferenceCounter — giai đoạn 1 không bảng nào tham chiếu hai bảng phụ phí nên bản mặc định trả rỗng; xoá vẫn gọi và chặn nếu > 0.
+  seed: |
+    Không có dữ liệu khởi tạo cho hai bảng (R-04-03-44). Đăng ký chức năng SSO: scripts/sql/*_sso-085_ticket-price-early-late.sql (dự án) — coder chạy.

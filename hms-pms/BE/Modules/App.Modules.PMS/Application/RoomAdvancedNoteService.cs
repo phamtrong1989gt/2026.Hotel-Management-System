@@ -2,6 +2,7 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using App.Modules.PMS.Persistence.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PTCore.Application;
@@ -13,7 +14,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Dịch vụ ghi chú nâng cao gắn phòng (MOD-02 · F-02-08; module <c>RoomAdvancedNote</c>) — bảng nối thuần KHÔNG <c>Id</c> / <c>HotelId</c>: phạm vi khách sạn THỪA HƯỞNG từ <c>Room</c> (R-02-08-7) — phòng nạp bằng <c>IRoomRepository</c> CÓ PHẠM VI (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô).
-/// Nhãn là danh mục DÙNG CHUNG (<c>AdvancedNote</c>, chỉ đọc, KHÔNG lọc khách sạn). Chỉ nhãn đang Sử dụng được gắn mới (R-02-08-1); nhãn đã gắn rồi mới Ngừng sử dụng vẫn hiện (R-02-08-3); mỗi cặp (phòng, nhãn) một dòng (R-02-08-2); chỉ gắn / gỡ, không sửa (R-02-08-8).
+/// Nhãn là danh mục THEO KHÁCH SẠN (<c>AdvancedNote</c>, chỉ đọc, repository CÓ PHẠM VI — A-97): phòng chỉ gắn được nhãn CÙNG khách sạn (nhãn khách sạn khác ⇒ 403 — R-02-08-7). Chỉ nhãn đang Sử dụng được gắn mới (R-02-08-1); nhãn đã gắn rồi mới Ngừng sử dụng vẫn hiện (R-02-08-3); mỗi cặp (phòng, nhãn) một dòng (R-02-08-2); chỉ gắn / gỡ, không sửa (R-02-08-8).
 /// Mỗi thao tác sinh MỘT dòng nhật ký theo PHÒNG (đối tượng <c>Room</c>) cùng giao dịch (R-02-08-9); KHÔNG phát sự kiện. MOD-02 KHÔNG suy diễn hay ẩn nhãn theo <c>Type</c> (R-02-08-5).
 /// </summary>
 public class RoomAdvancedNoteService : IRoomAdvancedNoteService
@@ -31,11 +32,11 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
     private readonly ILogService _logService;
     private readonly ITransactionExecutor _transaction;
 
-    /// <summary>Hàm làm gì: khởi tạo dịch vụ với repository bảng nối + phòng (có phạm vi) + nhãn (chỉ đọc) + nhật ký + giao dịch. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: khởi tạo dịch vụ với repository bảng nối + phòng (có phạm vi) + nhãn (có phạm vi, chỉ đọc) + nhật ký + giao dịch. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="logger">Log kỹ thuật.</param>
     /// <param name="repository">Repository bảng nối phòng — ghi chú.</param>
     /// <param name="roomRepository">Repository phòng (có phạm vi).</param>
-    /// <param name="noteRepository">Repository ghi chú nâng cao (danh mục dùng chung).</param>
+    /// <param name="noteRepository">Repository ghi chú nâng cao (danh mục theo khách sạn, có phạm vi).</param>
     /// <param name="logService">Nhật ký thao tác.</param>
     /// <param name="transaction">Bộ chạy giao dịch.</param>
     public RoomAdvancedNoteService(
@@ -56,7 +57,7 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
 
     /// <summary>
     /// Hàm làm gì: các nhãn đã gắn cho một phòng — Mã, Tên, Loại (trống = «Chưa phân loại»), kể cả nhãn đã Ngừng sử dụng (R-02-08-3). Tham số: <paramref name="command"/> — phòng đang mở; <paramref name="ct"/> — token huỷ.
-    /// Trả về: danh sách sắp theo Mã. Tác dụng phụ: chỉ đọc. Phòng khách sạn khác ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại».
+    /// Trả về: danh sách sắp theo Mã. Tác dụng phụ: chỉ đọc. Phòng khách sạn khác ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại». Tên nhãn tra THEO KHÁCH SẠN: dòng nối trỏ nhãn của khách sạn khác (dữ liệu chưa chuyển theo A-97) không hiện.
     /// </summary>
     /// <param name="command">Phòng đang mở.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -73,7 +74,8 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
 
             var rows = await _repository.GetByRoomAsync(roomId, ct);
             var ids = rows.Select(x => x.AdvancedNoteId).Distinct().ToList();
-            var notes = ids.Count == 0 ? [] : (await _noteRepository.GetByIdsAsync(ids, ct)).ToDictionary(x => x.Id);
+            // Truy vấn THEO ĐIỀU KIỆN (lọc theo khách sạn, không ném): một dòng nối lệch khách sạn không được làm hỏng cả khối, và không lộ Mã / Tên nhãn của khách sạn khác (A-84).
+            var notes = ids.Count == 0 ? [] : (await _noteRepository.GetAllAsync(x => ids.Contains(x.Id), ct)).ToDictionary(x => x.Id);
             var items = rows
                 .Where(x => notes.ContainsKey(x.AdvancedNoteId))
                 .Select(x => ToDto(roomId, notes[x.AdvancedNoteId]))
@@ -86,7 +88,7 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
 
     /// <summary>
     /// Hàm làm gì: ô chọn nhãn — CHỈ nhãn đang Sử dụng và CHƯA gắn cho phòng (R-02-08 «Gắn nhãn» bước 1; R-02-08-1); tìm Mã / Tên chứa từ khoá, tối đa 50 mục, sắp theo Mã. Tham số: <paramref name="command"/> — phòng + từ khoá; <paramref name="ct"/> — token huỷ.
-    /// Trả về: danh sách rút gọn. Tác dụng phụ: chỉ đọc. Phòng khách sạn khác ⇒ 403.
+    /// Trả về: danh sách rút gọn — chỉ nhãn của khách sạn đang mở (A-97). Tác dụng phụ: chỉ đọc. Phòng khách sạn khác ⇒ 403.
     /// </summary>
     /// <param name="command">Phòng đang mở + từ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -119,7 +121,7 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Dòng vừa gắn; hoặc lỗi dưới ô.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2; câu của gắn LẺ —
+    /// [Rule] Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn CÙNG khách sạn (khác ⇒ 403, không ghi — A-97, A-84) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2; câu của gắn LẺ —
     /// gán hàng loạt dùng «Đã gắn ghi chú này»). Một phòng gắn được nhiều nhãn, kể cả <c>GuestFacing</c> / <c>InternalOnly</c> / chưa phân loại (R-02-08-4).
     /// [Side-effect] INSERT <c>dbo.RoomAdvancedNote</c> + MỘT dòng <c>adm.Log</c> theo phòng cùng giao dịch (R-02-08-9); KHÔNG phát sự kiện.
     /// </remarks>
@@ -137,7 +139,10 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
             var room = await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct);   // khách sạn khác ⇒ 403
             if (room is null)
                 return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, "Phòng không tồn tại", nameof(CreateRoomAdvancedNoteCommand.RoomId));
-            var note = await _noteRepository.GetByIdAsync(noteId, cancellationToken: ct);
+            // [Guard] Khoá ngoại tới entity theo khách sạn (A-84): nhãn khách sạn khác ⇒ ném 403; không tồn tại ⇒ false.
+            var note = await _noteRepository.ExistsInSameHotelAsync(noteId, ct)
+                ? await _noteRepository.GetByIdAsync(noteId, cancellationToken: ct)
+                : null;
             if (note is null || !note.Status)
                 return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_NOTE_INACTIVE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId));
             if (await _repository.AnyAsync(x => x.RoomId == roomId && x.AdvancedNoteId == noteId, ct))
@@ -178,7 +183,8 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
             var row = await _repository.FirstOrDefaultAsync(x => x.RoomId == roomId && x.AdvancedNoteId == advancedNoteId, asNoTracking: false, cancellationToken: ct);
             if (row is null)
                 return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound);
-            var note = await _noteRepository.GetByIdAsync(advancedNoteId, cancellationToken: ct);
+            // Chỉ để ghi nhật ký / trả DTO: truy vấn lọc theo khách sạn — dòng nối trỏ nhãn khách sạn khác vẫn GỠ được (nó thuộc phòng của khách sạn này), không lộ Mã nhãn đó.
+            var note = await _noteRepository.FirstOrDefaultAsync(x => x.Id == advancedNoteId, cancellationToken: ct);
 
             await _transaction.ExecuteInTransactionAsync(async () =>
             {

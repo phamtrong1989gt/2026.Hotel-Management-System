@@ -1,26 +1,30 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 ## ENTITY TREE — MeasureUnit module                           (v3.0.0 pattern)
 ## ═══════════════════════════════════════════════════════════════════════════
-## Unit (root, IAggregateRoot)      — single-entity, KHÔNG con (Service / Product chỉ để đếm tham chiếu, không thuộc aggregate)
+## Unit (root, IAggregateRoot, IHotelScoped) — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84, A-97); Service / Product chỉ để đếm tham chiếu, không thuộc aggregate
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Model Spec — MeasureUnit (Đơn vị tính) — entity gốc `Unit` (D-02)
-## Nguồn: _architecture/sql-table/Unit.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-01-03 R-01-03-1…19
+## Nguồn: _architecture/sql-table/Unit.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v2 §3/§6 · F-01-03 R-01-03-1…19 (A-97)
 
 # ═════════════════════════════════════════════════════════════════════════════
 # ROOT ENTITY (Level 0)
 # ═════════════════════════════════════════════════════════════════════════════
 root:
   entity: Unit
-  implements: IAggregateRoot
+  # IHotelScoped (Domain/HotelScope — H1, A-84, A-97): repository kế thừa HotelScopedRepository<Unit, IUnitRepository>; KHÔNG [CategorySql] / ICategoryCacheService; KHÔNG UpdateWhereAsync / ExecuteUpdate.
+  implements: IAggregateRoot, IHotelScoped
   fields:
     - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83) lúc tạo; KHÔNG có trong lệnh Thêm / Sửa (serverComputed ⇒ R56; immutable ⇒ bất biến) — R-01-03-17, A-97. Không `fk:` (không khoá ngoại vật lý — A-60).
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # DDL Unit.HotelId
 
     # ── Business fields ──
     # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id (R-01-03-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
     # pattern: nguồn nêu rõ tập ký tự — chữ không dấu, chữ số, `_`, `-` (R-01-03-1, BR-M01-048); trùng không phân biệt hoa thường theo collation (A-60).
-    - { name: Code, type: string, required: true, unique: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-03-1/3, BR-M01-001/002/005/047/048
-    - { name: Name, type: string, required: true, unique: true, maxLength: 100, sqlType: "nvarchar(100)" }   # R-01-03-2/4, BR-M01-003/004/005/047
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-03-1/3, BR-M01-001/002/005/047/048; duy nhất theo (HotelId, Code) ở `indexes`
+    - { name: Name, type: string, required: true, maxLength: 100, sqlType: "nvarchar(100)" }   # R-01-03-2/4, BR-M01-003/004/005/047; duy nhất theo (HotelId, Name) ở `indexes`
     - { name: Status, type: bool, default: true }           # Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-01-03-7, BR-M01-009, A-60) ⇒ KHÔNG stateMachine
 
     # ── Trường chỉ có ở LỆNH (KHÔNG phải cột của Unit) ──
@@ -36,6 +40,12 @@ root:
 
   # Enums: không có — Status là bit thật (MS_Description không có cặp `n=Nhãn`)
   enums: []
+
+  # Duy nhất THEO KHÁCH SẠN: (HotelId, Code) và (HotelId, Name), chỉ mục thường không lọc Status (DDL; R-01-03-3/4, A-60, A-97). Khai ở `indexes` (không `unique: true` ở trường) để EF sinh ĐÚNG cặp cột;
+  # kiểm trùng + lỗi dưới đúng ô đi qua DuplicateValidator trên repository có phạm vi (module.yaml validation.uniqueFields).
+  indexes:
+    - { name: UX_Unit_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_Unit_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
 
   # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
   # Tắt Xuất / Nhập Excel CÓ CHỦ Ý, dev duyệt 2026-11-21 (UI-01-03-2): SRS MOD-01 không có xuất / nhập file. `bulk` (thao tác hàng loạt) KHÔNG thuộc tập hợp lệ

@@ -1,0 +1,126 @@
+{
+  "ticket-price-for-hour": {
+    "title": "Hourly price",
+    "title-l": "Hourly price list",
+    "modal-create": "Add hourly price header",
+    "modal-edit": "Edit hourly price header",
+    "id": "ID",
+    "name": "Name",
+    "isActive": "Active",
+    "isActive-label": "Active",
+    "roomTypeId": "Room type",
+    "partnerGroupId": "Guest source group",
+    "roomTypeName": "Room type",
+    "partnerGroupName": "Guest source group",
+    "createdDate": "Created",
+    "updatedDate": "Updated",
+    "createdUserObject": "Created by",
+    "updatedUserObject": "Updated by",
+    "hour": "Number of hours",
+    "hourColumn": "Hours",
+    "priceSunday": "Sunday",
+    "priceMonday": "Monday",
+    "priceTuesday": "Tuesday",
+    "priceWednesday": "Wednesday",
+    "priceThursday": "Thursday",
+    "priceFriday": "Friday",
+    "priceSaturday": "Saturday",
+    "priceInvalid": "Price must be a whole dong amount from 0 to 9,999,999,999,999",
+    "priceZero": "Price is 0",
+    "hourInvalid": "Hours must be a whole number from 0 to 24",
+    "hourTierMode": "Tier selection",
+    "hourToDayAfterHours": "Switch to day price N hours above the highest tier",
+    "tierModeInvalid": "Invalid tier selection",
+    "toDayHoursInvalid": "Hours before switching to day price must be a whole number from 1 to 24",
+    "sectionHour": "Tier",
+    "sectionPrices": "Price by day of week",
+    "sectionItems": "Hour tiers",
+    "pickPlaceholder": "Select",
+    "pickSearch": "Search by name",
+    "save": "Save",
+    "saveClose": "Save & close",
+    "settingButton": "Hourly price settings",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} headers",
+    "empty": "No hourly price yet",
+    "emptyFiltered": "No header matches the filter.",
+    "emptyAdd": "Add header",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the hourly price list",
+      "hint": "If the message says the current role has no hotel, choose a role that belongs to a hotel and try again."
+    },
+    "bulkDeactivate": "Deactivate",
+    "bulkDelete": "Delete selected",
+    "bulkDeleteTitle": "Delete the selected headers",
+    "bulkDeleteMessage": "Delete the selected headers? Headers that still have tiers are kept and reported row by row. This cannot be undone.",
+    "deleteBlocked": "Cannot delete because {{n}} tiers remain",
+    "note": {
+      "activeLocked": "Can be activated only when it has at least one tier",
+      "saveFirst": "Save the header first to add tiers"
+    },
+    "summary": {
+      "line": "Tier selection: {{mode}} · Switch to day price: {{day}}",
+      "mode-0": "smallest tier not below the charged hours",
+      "mode-1": "largest tier not above the charged hours",
+      "day": "{{n}} hours above the highest tier",
+      "noDay": "never"
+    },
+    "setting": {
+      "title": "Hourly price settings",
+      "mode-0": "Smallest tier not below the charged hours",
+      "mode-1": "Largest tier not above the charged hours",
+      "defaultSuffix": "(default)",
+      "toDayNote": "Leave empty to never switch. Applies to hourly price, not to surcharges",
+      "effectNote": "Takes effect from the next price lookup",
+      "save": "Save settings"
+    },
+    "warning": {
+      "title": "Settings saved. Please note:",
+      "close": "Close",
+      "pair": "• {{roomType}} — {{group}}",
+      "morePairs": "… and {{n}} more pairs",
+      "hourHeaders": "{{n}} active hourly headers have a smallest tier greater than 1: {{names}}",
+      "ealHeaders": "{{n}} active surcharge headers have a tier type whose smallest tier is greater than 1: {{names}}"
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "delete": {
+        "message": "Delete header '{{name}}'? It has no tiers left; the name can be used again."
+      },
+      "activate": {
+        "title": "Activate header '{{name}}'?",
+        "message": "The active header '{{other}}' of the same room type and guest source group will be deactivated.",
+        "ok": "Activate"
+      },
+      "itemDelete": {
+        "title": "Delete the {{hour}}-hour tier?",
+        "message": "The next hourly price lookup may report a missing tier; recorded transactions do not change.",
+        "ok": "Delete"
+      },
+      "abnormal": {
+        "title": "The tier price looks unusual",
+        "over": "• {{hour}}-hour tier, {{day}}: price {{price}} is greater than 50.000.000",
+        "lower": "• {{day}}: the {{higher}}-hour tier ({{higherPrice}}) is lower than the {{lower}}-hour tier ({{lowerPrice}})",
+        "more": "… {{n}} more differences",
+        "ok": "Save anyway",
+        "cancel": "Edit again"
+      }
+    },
+    "item": {
+      "add": "Add tier",
+      "reload": "Reload",
+      "delete": "Delete",
+      "empty": "No tier yet",
+      "titleCreate": "Add hour tier",
+      "titleEdit": "Edit hour tier",
+      "priceNote": "New prices apply only to money recorded after saving; recorded transactions stay the same"
+    },
+    "missing": {
+      "noItems": "This header has no hour tier: hourly stays of {{roomType}}, {{group}} are blocked until a tier is added",
+      "range": "No price for charged hours from 1 to {{to}}: hourly stays in this range will be blocked"
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "Set hourly room rates: each header belongs to one room type and one guest source group and holds hour tiers with seven prices by day of week.\nEach room type and guest source group pair has only one active header; activating another one deactivates it. A header can only be activated when it has at least one tier.\nThe Hourly price settings button chooses how a tier is picked and when charges above the highest tier switch to the day price; settings apply to the next lookup.\nSearch by name, room type, guest source group or status in the column headers; double-click a row to edit. Select rows to deactivate or delete them together.\nOnly headers without any hour tier can be deleted; otherwise delete the tiers first or switch Active off."
+  }
+}

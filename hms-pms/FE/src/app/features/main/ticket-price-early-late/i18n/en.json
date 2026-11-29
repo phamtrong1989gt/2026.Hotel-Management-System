@@ -1,0 +1,101 @@
+{
+  "ticket-price-early-late": {
+    "title": "Early check-in and late check-out surcharges",
+    "title-l": "Early and late surcharge list",
+    "modal-create": "Add surcharge header",
+    "modal-edit": "Edit surcharge header",
+    "id": "ID",
+    "name": "Name",
+    "isActive": "Active",
+    "isActive-label": "Active",
+    "roomTypeId": "Room type",
+    "partnerGroupId": "Guest source group",
+    "roomTypeName": "Room type",
+    "partnerGroupName": "Guest source group",
+    "createdDate": "Created",
+    "updatedDate": "Updated",
+    "createdUserObject": "Created by",
+    "updatedUserObject": "Updated by",
+    "hour": "Hours from the standard time",
+    "hourColumn": "Hours",
+    "priceSunday": "Sunday",
+    "priceMonday": "Monday",
+    "priceTuesday": "Tuesday",
+    "priceWednesday": "Wednesday",
+    "priceThursday": "Thursday",
+    "priceFriday": "Friday",
+    "priceSaturday": "Saturday",
+    "priceInvalid": "Price must be a whole dong amount from 0 to 9,999,999,999,999",
+    "priceZero": "Price is 0",
+    "hourInvalid": "Hours must be a whole number from 0 to 24",
+    "sectionHour": "Tier",
+    "sectionPriceSunday": "Price by day of week",
+    "tabCheckInSom": "Early check-in",
+    "tabCheckOutMuon": "Late check-out",
+    "hourTierModeLine": "Current tier selection: {{mode}} (changed on the hourly price screen)",
+    "hourTierMode-0": "smallest tier not below the charged hours",
+    "hourTierMode-1": "largest tier not above the charged hours",
+    "pickPlaceholder": "Select",
+    "pickSearch": "Search by name",
+    "save": "Save",
+    "saveClose": "Save & close",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} headers",
+    "empty": "No early or late surcharge yet",
+    "emptyFiltered": "No header matches the filter.",
+    "emptyAdd": "Add header",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load the surcharge list",
+      "hint": "If the message says the current role has no hotel, choose a role that belongs to a hotel and try again."
+    },
+    "bulkDeactivate": "Deactivate",
+    "bulkDelete": "Delete selected",
+    "bulkDeleteTitle": "Delete the selected headers",
+    "bulkDeleteMessage": "Delete the selected headers? Headers that still have tiers are kept and reported row by row. This cannot be undone.",
+    "deleteBlocked": "Cannot delete because {{n}} tiers remain",
+    "note": {
+      "activeLocked": "Can be activated only when it has at least one tier",
+      "saveFirst": "Save the header first to add tiers"
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "delete": {
+        "message": "Delete header '{{name}}'? It has no tiers left; the name can be used again."
+      },
+      "activate": {
+        "title": "Activate header '{{name}}'?",
+        "message": "The active header '{{other}}' of the same room type and guest source group will be deactivated.",
+        "ok": "Activate"
+      },
+      "itemDelete": {
+        "title": "Delete the {{hour}}-hour tier ({{kind}})?",
+        "message": "A later surcharge lookup may report a missing tier; recorded transactions do not change.",
+        "ok": "Delete"
+      },
+      "abnormal": {
+        "title": "The tier price looks unusual",
+        "over": "• {{day}}: price {{price}} is above 50.000.000",
+        "lower": "• {{day}}: the {{higher}}-hour tier ({{higherPrice}}) is lower than the {{lower}}-hour tier ({{lowerPrice}})",
+        "more": "… {{n}} more differences",
+        "ok": "Save anyway",
+        "cancel": "Edit again"
+      }
+    },
+    "item": {
+      "add": "Add tier",
+      "reload": "Reload",
+      "delete": "Delete",
+      "empty": "No tier yet",
+      "titleCreate": "Add {{kind}} tier",
+      "titleEdit": "Edit {{kind}} tier",
+      "priceNote": "New prices apply only to money recorded after saving; recorded transactions stay the same"
+    },
+    "missing": {
+      "checkIn": "No price for charged hours from 1 to {{to}}: early check-in surcharge in this range reports a missing tier",
+      "checkOut": "No price for charged hours from 1 to {{to}}: late check-out surcharge in this range reports a missing tier"
+    },
+    "helpTitle": "What is this screen for?",
+    "helpBody": "Set the surcharge for early check-in and late check-out: each header belongs to one room type and one guest source group and holds hour tiers with seven day-of-week prices.\nOnly one header per room type and guest source group can be active; activating another one deactivates the current one. A header can be activated only when it has at least one tier.\nFilter by name, room type, group or status in the column headers; double-click a row to edit. Select rows to deactivate or delete them.\nOnly headers without tiers can be deleted; otherwise delete the tiers first or turn off Active."
+  }
+}

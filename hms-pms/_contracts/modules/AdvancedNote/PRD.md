@@ -2,7 +2,7 @@
 module: AdvancedNote
 modulePrefix: App
 dataContext: B
-version: 1
+version: 2
 bmad_artifact: PRD
 format_version: 1
 generated: 2026-11-22
@@ -13,22 +13,23 @@ status: reviewed
 # PRD — AdvancedNote (Ghi chú nâng cao)
 
 > Đầu vào: `prep-prompt.md` (dev chốt `/sql-interview` 2026-11-21 + khối «DEV CHỐT 2026-11-22» đè lên phần Xuất / Nhập Excel; KHÔNG sửa) · chức năng `_architecture/features/F-01-05-ghi-chu-nang-cao.md` (giao diện `[dev duyệt 2026-11-21]`, M1–M2 + M5–M6; R-01-05-1…23) · DDL `_architecture/sql-table/AdvancedNote.sql` (+ `RoomAdvancedNote.sql` chỉ đọc) · `_architecture/enums.md` (`EAdvancedNoteType`) · `_plan/prompts/04-AdvancedNote.md` · `MODULES.md` §9.4 · quy ước dự án `_architecture/_session/conventions.md`.
+> **v2 (2026-11-26, A-97):** danh mục chuyển từ DÙNG CHUNG sang THEO KHÁCH SẠN theo `F-01-05` mới và `_architecture/sql-table/AdvancedNote.sql`; các mục §0–§7, §9–§12 đã sửa theo. Chỗ nào còn trái thì theo `F-01-05`.
 > `status: reviewed` vì dev đã nói "chốt" cho mọi điểm của prep-prompt (2026-11-21, «chốt hết nhé») và chốt thêm 2026-11-22; mọi điều AI suy thêm gắn `[AI-PROPOSED]`, điều nguồn chưa chốt gắn `[NEEDS CONFIRMATION: …]`.
 > **DEV CHỐT 2026-11-22 (đè):** KHÔNG xuất Excel, KHÔNG nhập Excel (dev: «Đồng ý và ko có xuất nhập excel») ⇒ `listStandard.exclude: [export, import]`; KHÔNG endpoint Export / ImportTemplate / Import, KHÔNG nút Xuất / Nhập ở M1, KHÔNG mục «Xuất đã chọn», KHÔNG màn M5, KHÔNG quyền `Export`, KHÔNG `AdvancedNoteImportService`, KHÔNG `Export/AdvancedNote/export.json`. R-01-05-19 và R-01-05-20 của F-01-05 KHÔNG sinh mã. CÒN: ô chọn dòng + hàng loạt (Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt).
-> Mẫu cùng loại đã sinh để đối chiếu cấu trúc: `BookingStatus` (#3, cùng khuôn danh mục dùng chung + hàng loạt). KHÁC #3: (1) có cột `Type` (enum, cho trống) + lọc theo Loại; (2) có «Lưu và tạo mới tiếp» khi THÊM (R-01-05-13); (3) KHÔNG dữ liệu khởi tạo; (4) KHÔNG Xuất / Nhập Excel; (5) bảng chi-doc là `RoomAdvancedNote` (khoá chính ghép) — đếm theo `AdvancedNoteId`.
+> Mẫu cùng loại đã sinh để đối chiếu cấu trúc: `BookingStatus` (#3, cùng khuôn danh mục + hàng loạt). KHÁC #3: (1) có cột `Type` (enum, cho trống) + lọc theo Loại; (2) có «Lưu và tạo mới tiếp» khi THÊM (R-01-05-13); (3) KHÔNG dữ liệu khởi tạo; (4) KHÔNG Xuất / Nhập Excel; (5) bảng chi-doc là `RoomAdvancedNote` (khoá chính ghép) — đếm theo `AdvancedNoteId`.
 
 ## 0. Executive Summary
 
-- **Mục đích module:** danh mục DÙNG CHUNG nhãn ghi chú nâng cao gắn vào phòng (ví dụ «Phòng hướng biển», «Cần dọn kỹ»); mỗi nhãn có thể phân loại hiển thị cho khách hoặc chỉ nhân viên (F-01-05 "Mục tiêu").
+- **Mục đích module:** danh mục THEO KHÁCH SẠN (A-97) gồm các nhãn ghi chú nâng cao gắn vào phòng của khách sạn đó (ví dụ «Phòng hướng biển», «Cần dọn kỹ»); mỗi nhãn có thể phân loại hiển thị cho khách hoặc chỉ nhân viên (F-01-05 "Mục tiêu").
 - **Stakeholders:** Quản trị viên (sửa danh mục) · module Cấu hình khách sạn MOD-02 F08 (`RoomAdvancedNote.AdvancedNoteId`, gắn nhãn cho phòng — đếm tham chiếu).
-- **Giá trị:** một danh mục nhãn duy nhất cho mọi khách sạn; giai đoạn 1 MOD-01 chỉ LƯU và CÔNG BỐ `Type`, không tự ẩn / hiện nhãn theo `Type` (R-01-05-10).
+- **Giá trị:** mỗi khách sạn tự quản bộ nhãn của mình; giai đoạn 1 MOD-01 chỉ LƯU và CÔNG BỐ `Type`, không tự ẩn / hiện nhãn theo `Type` (R-01-05-10).
 - **Độ phức tạp:** Simple về dữ liệu (1 entity, 4 cột nghiệp vụ gồm 1 enum cho trống + 4 cột kiểm toán, không bảng con); có thao tác hàng loạt (đặt Sử dụng · đặt Ngừng sử dụng · xoá) và hai kiểu đếm tham chiếu (một dòng; nhiều dòng cho hộp xác nhận chung M6). KHÔNG Excel.
 - **Rủi ro chính:** (1) danh sách tham chiếu logic (DC-12) chưa chốt nơi giữ — QP-5 `[NEEDS CONFIRMATION: QP-5]`; (2) bảng `RoomAdvancedNote` thuộc MOD-02, CHƯA có model / repository trong mã khi cài MOD-01 (xem 9.12); (3) nhật ký thao tác hàng loạt: nguồn đòi mỗi dòng ghi như thao tác đơn (R-01-05-21) còn bộ thực thi lô của khung ghi MỘT dòng tổng kết (dev chốt 2026-11-22 — xem 9.15); (4) giá trị TRỐNG «Chưa phân loại» của cột `Type` chưa có chỗ trong từ vựng khung (lọc / nhãn lưới / ô chọn — xem 9.17, GAP G6).
 - **Ngoài phạm vi:** Xuất / Nhập Excel (dev chốt 2026-11-22); màn xem riêng (danh mục, D11); dữ liệu khởi tạo (R-01-05-14); công bố VW-10 bằng giao diện DI (xem §10); việc gắn nhãn cho phòng (MOD-02); đổi Loại hàng loạt (R-01-05-21).
 
 ## 1. Mục đích
 
-Quản lý danh mục ghi chú nâng cao gắn vào phòng. Quản trị viên thêm / sửa / xoá và thao tác nhiều dòng một lần (đặt Sử dụng / Ngừng sử dụng / xoá); `RoomAdvancedNote.AdvancedNoteId` tham chiếu danh mục này theo `Id`. Danh mục dùng chung toàn hệ thống, KHÔNG có `HotelId` (BR-M01-015, A-10, R-01-05-17). Nhãn Ngừng sử dụng bị ẩn khỏi ô chọn khi gắn mới nhưng vẫn hiện đúng ở dữ liệu lịch sử (R-01-05-7).
+Quản lý danh mục ghi chú nâng cao gắn vào phòng. Quản trị viên thêm / sửa / xoá và thao tác nhiều dòng một lần (đặt Sử dụng / Ngừng sử dụng / xoá); `RoomAdvancedNote.AdvancedNoteId` tham chiếu danh mục này theo `Id`. Danh mục thuộc riêng khách sạn đang mở: bảng có `HotelId int NOT NULL`, máy chủ suy khách sạn từ đơn vị của vai trò (A-83), client KHÔNG gửi, không có ô chọn khách sạn; `HotelId` ghi lúc tạo và bất biến (R-01-05-17; A-97 thay BR-M01-015 và phần danh mục của A-10). Phòng chỉ gắn được nhãn của chính khách sạn đó (R-01-05-18). Nhãn Ngừng sử dụng bị ẩn khỏi ô chọn khi gắn mới nhưng vẫn hiện đúng ở dữ liệu lịch sử (R-01-05-7).
 
 > Cột `Type` (Loại) cho phép TRỐNG: trống = «Chưa phân loại»; 0 = «Khách thấy được» (giai đoạn 1 chưa có màn hình cho khách); 1 = «Chỉ nhân viên thấy» (R-01-05-10, BR-M01-026).
 
@@ -38,7 +39,7 @@ Quản lý danh mục ghi chú nâng cao gắn vào phòng. Quản trị viên t
 audit: standard            # CreatedDate, CreatedUser, UpdatedDate, UpdatedUser (R-01-05-15, A-59)
 naturalKey: (không dùng shorthand Code)   # luật mã khác vocabulary.naturalKey.Code → xem §10
 permission: standard       # Index / Edit / Delete (+ Detail seed theo bộ mặc định, không endpoint nào dùng); KHÔNG Export (dev chốt 2026-11-22); hàng loạt theo quyền hành động đơn (R-01-05-21)
-volume: small              # vài chục bản ghi (≪ 5000) → categoryData sqlCache (§11)
+volume: small              # vài chục bản ghi mỗi khách sạn; theo khách sạn nên KHÔNG categoryData sqlCache (§11, A-97)
 crud: standard             # + Count (hàng chip) + CountReferences / CountReferencesBatch (đếm tham chiếu) + BatchDelete / BatchActivate / BatchDeactivate; KHÔNG Export / Import
 ```
 
@@ -50,10 +51,11 @@ crud: standard             # + Count (hàng chip) + CountReferences / CountRefer
 
 ```sql
 -- ────────────────────────────────────────────────────────────────────────────
--- 1. AdvancedNote — Ghi chú nâng cao (root, dùng chung, KHÔNG HotelId; BR-M01-015, A-10)
+-- 1. AdvancedNote — Ghi chú nâng cao (root, THEO KHÁCH SẠN: HotelId NOT NULL, bất biến; A-97 thay BR-M01-015)
 -- ────────────────────────────────────────────────────────────────────────────
 CREATE TABLE dbo.AdvancedNote (
     Id            int            IDENTITY(1,1) NOT NULL,
+    HotelId       int            NOT NULL,   -- khách sạn (A-97); không khoá ngoại (A-60)
     Code          nvarchar(50)   NOT NULL,
     Name          nvarchar(200)  NOT NULL,
     Type          tinyint        NULL,   -- EAdvancedNoteType (enums.md): trống; 0 GuestFacing; 1 InternalOnly (BR-M01-026)
@@ -67,29 +69,29 @@ CREATE TABLE dbo.AdvancedNote (
     CONSTRAINT CK_AdvancedNote_Code CHECK (LEN(Code) > 0 AND Code = LTRIM(RTRIM(Code))),
     CONSTRAINT CK_AdvancedNote_Name CHECK (LEN(Name) > 0 AND Name = LTRIM(RTRIM(Name)))
 );
-CREATE UNIQUE NONCLUSTERED INDEX UX_AdvancedNote_Code ON dbo.AdvancedNote (Code);
-CREATE UNIQUE NONCLUSTERED INDEX UX_AdvancedNote_Name ON dbo.AdvancedNote (Name);
+CREATE UNIQUE NONCLUSTERED INDEX UX_AdvancedNote_HotelId_Code ON dbo.AdvancedNote (HotelId, Code);
+CREATE UNIQUE NONCLUSTERED INDEX UX_AdvancedNote_HotelId_Name ON dbo.AdvancedNote (HotelId, Name);
 -- Không có dữ liệu khởi tạo (quản trị viên tự tạo) — R-01-05-14.
 ```
 
-> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ (R-01-05-3, R-01-05-4). `CK_AdvancedNote_Type` là lưới an toàn (máy chủ vẫn kiểm miền Loại — R-01-05-10).
+> Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ TRONG khách sạn đó; khách sạn khác dùng cùng Mã / Tên được (R-01-05-3, R-01-05-4). `CK_AdvancedNote_Type` là lưới an toàn (máy chủ vẫn kiểm miền Loại — R-01-05-10).
 
 ### Bảng dùng chung (tự tạo nếu thiếu)
 
 | Entity | Vai trò | Nguồn DDL | Tạo | Dùng để |
 |---|---|---|---|---|
-| `RoomAdvancedNote` | `(lookup, external)` — chỉ đọc, MOD-02 (F08) sở hữu | `{app_contracts}/_architecture/sql-table/RoomAdvancedNote.sql` | model + repository (B2; hiện CHƯA có — entity-reuse-check 2026-11-22) | CHỈ đếm `RoomAdvancedNote.AdvancedNoteId` (R-01-05-11, DC-12; cột `int NOT NULL`; có `IX_RoomAdvancedNote_AdvancedNoteId`). Bảng nối thuần: khoá chính GHÉP `(RoomId, AdvancedNoteId)`, KHÔNG `Id`, KHÔNG `HotelId`, KHÔNG cột kiểm toán (BR-M02-013) — model khai khoá ghép, repository theo khuôn junction (generate-module «N-N junction: vẫn sinh repo»). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
+| `RoomAdvancedNote` | `(lookup, external)` — chỉ đọc, MOD-02 (F08) sở hữu | `{app_contracts}/_architecture/sql-table/RoomAdvancedNote.sql` | model + repository (B2; ĐÃ có từ lượt sinh module) | CHỈ đếm `RoomAdvancedNote.AdvancedNoteId` của nhãn thuộc khách sạn đang mở (R-01-05-11, DC-12; cột `int NOT NULL`; có `IX_RoomAdvancedNote_AdvancedNoteId`). Bảng nối thuần: khoá chính GHÉP `(RoomId, AdvancedNoteId)`, KHÔNG `Id`, KHÔNG `HotelId`, KHÔNG cột kiểm toán (BR-M02-013) — model khai khoá ghép, repository theo khuôn junction (generate-module «N-N junction: vẫn sinh repo»). KHÔNG controller / dịch vụ / DTO; KHÔNG dán DDL vào PRD; KHÔNG sửa DDL. |
 | `ApplicationUser` | `(lookup, external)` Core | — | không (lõi) | cột kiểm toán `CreatedUser` / `UpdatedUser` — gắn tên qua dịch vụ ánh xạ người dùng của lõi. |
 
 ## 4. Entity tree
 
 ```
-AdvancedNote (root, IAggregateRoot)               — no children (single-entity); module = controller = entity = AdvancedNote
+AdvancedNote (root, IAggregateRoot, IHotelScoped) — no children (single-entity); module = controller = entity = AdvancedNote
 └── (đọc) RoomAdvancedNote@Main                   — lookup, external, chỉ đếm RoomAdvancedNote.AdvancedNoteId (không con, không cascade)
 ```
 
 **Atomic API scopes:**
-- Create → INSERT `AdvancedNote` (+ nhật ký từng trường)
+- Create → INSERT `AdvancedNote` (+ nhật ký từng trường); `HotelId` do máy chủ gán
 - Edit → UPDATE `AdvancedNote` (+ nhật ký MỘT dòng mỗi trường đổi); `Status` true → false: xem 9.6
 - Delete → REJECT khi còn `RoomAdvancedNote` tham chiếu (đếm ở dịch vụ, KHÔNG có FK / DB cascade), ngược lại DELETE thật một dòng; KHÔNG xoá mềm (R-01-05-9, R-01-05-11)
 - BatchDelete → như Delete nhưng TỪNG dòng: dòng còn tham chiếu bị loại (IN_USE), các dòng khác vẫn xoá (R-01-05-22)
@@ -117,13 +119,15 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 | Type | danh sách Loại | no | — | chọn MỘT hoặc NHIỀU giá trị (ô tìm ở tiêu đề cột Loại — UI-01-05-4, R-01-05-12), kể cả «Chưa phân loại» (= Loại trống) — cơ chế ở 9.17 `[AI-PROPOSED; NEEDS CONFIRMATION: Q1]` |
 | Status | bool | no | — | lọc Sử dụng / Ngừng sử dụng (ô tìm ở cột Trạng thái + hàng chip, xem 5.2) |
 
+**Phạm vi (mọi endpoint):** chỉ bản ghi của khách sạn đang mở (R-01-05-17); thao tác theo `Id` với bản ghi khách sạn khác ⇒ máy chủ từ chối (403); thao tác hàng loạt chỉ xử lý dòng của khách sạn đang mở (R-01-05-21); đơn vị chưa gán khách sạn ⇒ bị chặn.
+
 **Business behavior — Filter:**
 1. Tìm theo Mã (chứa chuỗi, không phân biệt hoa thường).
 2. Tìm theo Tên (chứa chuỗi, không phân biệt hoa thường).
 3. Lọc theo Loại: bản ghi có Loại thuộc tập đã chọn; lựa chọn «Chưa phân loại» khớp bản ghi có Loại trống; bỏ trống = Tất cả.
 4. Lọc theo Trạng thái (một giá trị: Sử dụng hoặc Ngừng sử dụng; bỏ trống = Tất cả).
 5. KHÔNG có ô tìm nhanh riêng ngoài lưới (UI-01-05-1, luật L4); "tìm theo `Code` hoặc `Name`" của luồng Xem vẫn làm được bằng hai ô ở tiêu đề cột.
-6. KHÔNG lọc theo khách sạn (danh mục dùng chung — R-01-05-17).
+6. Luôn lọc theo khách sạn của vai trò (R-01-05-17) — không phải ô lọc của người dùng.
 
 **Business behavior — Sort:** mặc định `Id` giảm dần (R-01-05-18); cột cho phép sắp như bảng trên; `SortBy` không hợp lệ ⇒ rơi về mặc định, không báo lỗi.
 
@@ -155,7 +159,7 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 
 **Input fields:** `id` (int, bắt buộc).
 
-**Business behavior:** nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa (F-01-05 — luồng Sửa bước 1).
+**Business behavior:** nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa (F-01-05 — luồng Sửa bước 1); bản ghi khách sạn khác ⇒ 403 (R-01-05-17).
 
 **Outcomes:**
 - Có bản ghi → trả đủ Mã, Tên, Loại (có thể trống), Trạng thái, các cột kiểm toán.
@@ -177,8 +181,8 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 **Business behavior:**
 1. Bỏ khoảng trắng đầu / cuối của Mã và Tên, rồi kiểm bắt buộc, độ dài, tập ký tự của Mã (kiểm ở máy chủ, kể cả gọi thẳng API).
 2. Kiểm Loại (nếu có giá trị) thuộc {0, 1}; Loại trống KHÔNG là lỗi (R-01-05-10).
-3. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường.
-4. Điền ngày tạo / người tạo (người đang đăng nhập); người dùng không nhập (R-01-05-15).
+3. Kiểm trùng Mã rồi trùng Tên với MỌI bản ghi CỦA KHÁCH SẠN đang mở, kể cả bản ghi Ngừng sử dụng, không phân biệt hoa thường.
+4. Ghi `HotelId` của khách sạn đang mở (client không gửi); điền ngày tạo / người tạo (người đang đăng nhập); người dùng không nhập (R-01-05-15).
 5. Ghi bản ghi; ghi nhật ký thao tác cùng giao dịch (R-01-05-16, A-67).
 6. Giao diện: `Lưu` ⇒ đóng hộp thoại và nạp lại danh sách (UI-01-05-3); `Lưu và tạo mới tiếp` (CHỈ khi thêm) ⇒ ghi như trên, nạp lại danh sách, làm trống form và GIỮ hộp mở (R-01-05-13) — là việc của giao diện, máy chủ không phân biệt hai nút (xem 9.16).
 
@@ -200,8 +204,8 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 **Input fields:** như Create + `Id` (bắt buộc). KHÔNG có trường xác nhận phụ (F-01-05 không có luật xác nhận đổi tên).
 
 **Business behavior:**
-1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại.
-2. Bỏ khoảng trắng đầu / cuối, kiểm như Create (kể cả Loại); kiểm trùng LOẠI TRỪ chính bản ghi đang sửa (R-01-05-5). Không trường nào bị khoá sau khi tạo, kể cả Mã (R-01-05-6, BR-M01-008).
+1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại; khách sạn khác ⇒ 403.
+2. Bỏ khoảng trắng đầu / cuối, kiểm như Create (kể cả Loại); kiểm trùng trong khách sạn, LOẠI TRỪ chính bản ghi đang sửa (R-01-05-5); `HotelId` không đổi. Không trường nào bị khoá sau khi tạo, kể cả Mã (R-01-05-6, BR-M01-008).
 3. Đổi `Code` hoặc `Name` KHÔNG kèm cảnh báo (bản ghi khác tham chiếu theo `Id`; nguồn không đặt luật xác nhận đổi tên — prep-prompt) `[AI-PROPOSED]`. Đổi `Type` cũng không kèm cảnh báo (giai đoạn 1 chưa có màn nào dùng Loại — R-01-05-10).
 4. Ghi người sửa / ngày sửa (R-01-05-15); ghi nhật ký MỘT dòng cho mỗi trường đổi (A-67).
 5. Việc cảnh báo khi `Status` đổi true → false (M4, R-01-05-8) là bước ĐẶT TRƯỚC khi gọi Lưu, ở giao diện; máy chủ Edit KHÔNG đòi cờ xác nhận cho việc này `[AI-PROPOSED; NEEDS CONFIRMATION: Q3 — mặc định KHÔNG, như #3 / #5 / #6]`.
@@ -222,8 +226,8 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 **Input fields:** `id` (int, bắt buộc).
 
 **Business behavior:**
-1. Nạp bản ghi; không còn ⇒ báo không tồn tại.
-2. Đếm bản ghi `RoomAdvancedNote` đang tham chiếu `AdvancedNoteId` (DC-12, R-01-05-11).
+1. Nạp bản ghi; không còn ⇒ báo không tồn tại; khách sạn khác ⇒ 403.
+2. Đếm bản ghi `RoomAdvancedNote` đang tham chiếu `AdvancedNoteId` của nhãn đó, trong khách sạn đang mở (DC-12, R-01-05-9, R-01-05-11).
 3. Tổng > 0 ⇒ CHẶN, giữ bản ghi; người dùng chỉ còn cách Ngừng sử dụng (R-01-05-9, R-01-05-11).
 4. Tổng = 0 ⇒ xoá THẬT một dòng (không xoá mềm), ghi nhật ký cùng giao dịch (R-01-05-16).
 5. Mã / Tên của bản ghi đã xoá thật được dùng lại (R-01-05-4).
@@ -245,7 +249,7 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 **Input fields:** `id` (int, bắt buộc).
 
 **Business behavior:**
-1. Đếm `RoomAdvancedNote` có `AdvancedNoteId` = id trên TOÀN hệ thống (danh mục dùng chung; bảng nối không có `HotelId` — DC-12) `[AI-PROPOSED]`. Mỗi hàng nối (một phòng gắn nhãn) = một tham chiếu.
+1. Kiểm ghi chú thuộc khách sạn đang mở (khách sạn khác ⇒ 403; không còn ⇒ danh sách rỗng), rồi đếm `RoomAdvancedNote` có `AdvancedNoteId` = id (bảng nối không có `HotelId` — nhãn chỉ gắn cho phòng cùng khách sạn; DC-12, R-01-05-11, A-97). Mỗi hàng nối (một phòng gắn nhãn) = một tham chiếu.
 2. Trả danh sách (tên bảng, số lượng) — một phần tử cho mỗi bảng có số đếm > 0 (hiện chỉ `RoomAdvancedNote`); danh sách rỗng = không bị cản; tổng N = cộng các số đếm `[AI-PROPOSED — cùng hình dạng với #3 / #5 / #6]`.
 3. Thêm bảng tham chiếu khác về sau không đổi giao diện (QP-5).
 
@@ -264,7 +268,7 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 **Input fields:** thân yêu cầu = danh sách Id đã chọn (kiểu `BatchActionRequest` của lõi, chỉ dùng `SelectedIds`); POST vì danh sách Id dài.
 
 **Business behavior:**
-1. Chỉ xét các dòng đang `Status = true` trong số đã chọn (R-01-05-23: "đếm tham chiếu các dòng đang Sử dụng đã chọn"); dòng đã Ngừng sử dụng hoặc không còn bị bỏ qua.
+1. Nạp dòng đã chọn theo Id (có Id của khách sạn khác ⇒ 403, không trả một phần); chỉ xét các dòng đang `Status = true` trong số đó (R-01-05-23: "đếm tham chiếu các dòng đang Sử dụng đã chọn"); dòng đã Ngừng sử dụng hoặc không còn bị bỏ qua.
 2. Một truy vấn gom `RoomAdvancedNote` theo `AdvancedNoteId` cho cả lô (không N truy vấn).
 3. Trả danh sách (Id, Mã, Tên, số lượng) — một phần tử cho mỗi dòng có số đếm > 0; tổng N = cộng số đếm. Danh sách rỗng ⇒ giao diện KHÔNG hiện M6 mà gọi thẳng `BatchDeactivate`.
 
@@ -280,7 +284,7 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 
 **Business behavior:**
 1. Chưa có `ConfirmIrreversible = true` ⇒ bộ thực thi lô từ chối, không xoá gì (R-01-05-22: hộp xác nhận có ô "Tôi hiểu…").
-2. Kiểm TỪNG dòng độc lập (R-01-05-21): không còn ⇒ NOT_FOUND; còn `RoomAdvancedNote` tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng" (R-01-05-9, R-01-05-22) — kiểm bằng MỘT truy vấn gom cho cả lô (cùng luật với Delete đơn, đối xứng child-guard R57).
+2. Kiểm TỪNG dòng độc lập (R-01-05-21): không còn hoặc thuộc khách sạn khác ⇒ NOT_FOUND (giữ nguyên); còn `RoomAdvancedNote` tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng" (R-01-05-9, R-01-05-22) — kiểm bằng MỘT truy vấn gom cho cả lô (cùng luật với Delete đơn, đối xứng child-guard R57).
 3. Dòng hợp lệ (không tham chiếu) được xoá THẬT; dòng bị chặn GIỮ NGUYÊN; các dòng khác vẫn xoá.
 4. Trả bảng kết quả từng dòng (thành công / lỗi + lý do) cho hộp kết quả hàng loạt của lõi (R-01-05-21).
 
@@ -295,7 +299,7 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 **Input fields:** `BatchActionRequest` — `SelectedIds` (≤ 100).
 
 **Business behavior:**
-1. Đặt `Status = true` cho TỪNG dòng; không còn ⇒ NOT_FOUND (ghi lý do vào kết quả dòng đó, các dòng khác vẫn xử lý — R-01-05-21).
+1. Đặt `Status = true` cho TỪNG dòng của khách sạn đang mở; không còn / khách sạn khác ⇒ NOT_FOUND (ghi lý do vào kết quả dòng đó, các dòng khác vẫn xử lý — R-01-05-21).
 2. Dòng đã Sử dụng ⇒ coi là xong (không đổi, không ghi lại).
 3. Điền `UpdatedDate` / `UpdatedUser` cho dòng đổi (R-01-05-15).
 4. KHÔNG cần xác nhận (R-01-05-23). Trả bảng kết quả từng dòng.
@@ -310,7 +314,7 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 **Input fields:** `BatchActionRequest` — `SelectedIds` (≤ 100).
 
 **Business behavior:**
-1. Đặt `Status = false` cho TỪNG dòng; không còn ⇒ NOT_FOUND; dòng đã Ngừng sử dụng ⇒ coi là xong.
+1. Đặt `Status = false` cho TỪNG dòng của khách sạn đang mở; không còn / khách sạn khác ⇒ NOT_FOUND; dòng đã Ngừng sử dụng ⇒ coi là xong.
 2. Bước CẢNH BÁO nằm ở giao diện (M6): giao diện gọi 5.8 trước; tổng đếm > 0 ⇒ hiện MỘT hộp xác nhận chung (tổng số bản ghi đang tham chiếu + số từng dòng, R-01-05-23, R-01-05-8); Xác nhận ⇒ gọi hàm này cho MỌI dòng đã chọn (kể cả dòng còn tham chiếu — AdvancedNote không có «con đang dùng chặn»); Từ chối ⇒ KHÔNG gọi, không ghi gì. Tổng = 0 ⇒ gọi thẳng, không hộp.
 3. Máy chủ KHÔNG ép cờ xác nhận ở đây `[AI-PROPOSED — cùng lựa chọn với Edit đơn, 5.5 bước 5; NEEDS CONFIRMATION: Q3]`.
 4. Điền `UpdatedDate` / `UpdatedUser`. Trả bảng kết quả từng dòng.
@@ -321,13 +325,13 @@ AdvancedNote (root, IAggregateRoot)               — no children (single-entity
 
 | Field | Rules | Source |
 |---|---|---|
-| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất toàn hệ thống không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-05-1, R-01-05-3, R-01-05-6; BR-M01-001/002/005/008/047/048; DDL `CK_AdvancedNote_Code`, `UX_AdvancedNote_Code` |
-| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ **200** (đếm sau khi bỏ khoảng trắng) · duy nhất như Code | R-01-05-2, R-01-05-4; BR-M01-003/004/005/047; DDL `CK_AdvancedNote_Name`, `UX_AdvancedNote_Name` |
+| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất TRONG khách sạn (`HotelId`, `Code`) không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-05-1, R-01-05-3, R-01-05-6; BR-M01-001/002/005/008/047/048; DDL `CK_AdvancedNote_Code`, `UX_AdvancedNote_HotelId_Code` |
+| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ **200** (đếm sau khi bỏ khoảng trắng) · duy nhất như Code | R-01-05-2, R-01-05-4; BR-M01-003/004/005/047; DDL `CK_AdvancedNote_Name`, `UX_AdvancedNote_HotelId_Name` |
 | Type | KHÔNG bắt buộc · trống / 0 (GuestFacing, «Khách thấy được») / 1 (InternalOnly, «Chỉ nhân viên thấy») · ngoài tập ⇒ "Loại không hợp lệ" · trống KHÔNG là lỗi, hiện «Chưa phân loại» · không đổi Loại hàng loạt | R-01-05-10, R-01-05-21; BR-M01-026; enums.md; DDL `CK_AdvancedNote_Type` |
 | Status | bit · mặc định true (Sử dụng) · phân loại bật / tắt, KHÔNG vòng đời | R-01-05-7, BR-M01-009; A-60; DDL `DF_AdvancedNote_Status` |
 | CreatedDate / CreatedUser | máy chủ điền khi tạo; dữ liệu nạp ghi `CreatedUser = 0` (module này không có dữ liệu nạp) | R-01-05-15, R-01-05-14, A-59 |
 | UpdatedDate / UpdatedUser | để trống tới lần sửa đầu; máy chủ điền mỗi lần sửa (kể cả bật / tắt hàng loạt) | R-01-05-15, R-01-05-23 |
-| HotelId | KHÔNG có | R-01-05-17, BR-M01-015, A-10 |
+| HotelId | bắt buộc · máy chủ gán từ vai trò (client không gửi) · bất biến sau khi tạo · không khoá ngoại | R-01-05-17; A-83, A-84, A-97; DDL |
 
 Câu báo lỗi: theo bảng "Ngoại lệ & mã lỗi" của F-01-05 (rỗng, vượt độ dài, sai tập ký tự, trùng, không còn, còn tham chiếu, Loại không hợp lệ) — câu cụ thể ở 5.4 / 5.6 / 5.9. Tên mã (REQUIRED, LENGTH, CODE_CHARSET, DUPLICATE, NOT_FOUND, IN_USE, TYPE_INVALID) là tên GỢI Ý `[AI đề xuất]` của F-01-05 — "mã lỗi kỹ thuật chốt ở GĐ 6"; PRD này dùng làm nhãn truy vết, KHÔNG đặt chuỗi mã vào hợp đồng (xem §10). Hai mã IMPORT_ROW_INVALID / IMPORT_FILE_INVALID của F-01-05 KHÔNG áp dụng (không Nhập Excel).
 
@@ -351,14 +355,14 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.1 Mã hoặc Tên trùng
 - **Trigger:** thêm / sửa với Mã (hoặc Tên) đã có — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
-- **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_AdvancedNote_Code`, `UX_AdvancedNote_Name` bắt race condition.
+- **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) (trong khách sạn đang mở) + DB UNIQUE `UX_AdvancedNote_HotelId_Code`, `UX_AdvancedNote_HotelId_Name` bắt race condition. Khách sạn khác dùng cùng Mã / Tên được.
 - **Handling:** Reject với message "Mã đã tồn tại" / "Tên đã tồn tại" dưới đúng ô; không ghi (R-01-05-5).
 - **Confidence:** ✅ Cert
 - **Why/Alternative considered:** Mã / Tên của bản ghi chỉ ngừng sử dụng KHÔNG được dùng lại; của bản ghi đã xoá thật thì được (R-01-05-4).
 
 ### 9.2 Dùng lại Mã / Tên sau khi xoá
 - **Trigger:** tạo ghi chú mới trùng Mã / Tên với ghi chú đã xoá thật.
-- **Detection:** chỉ mục duy nhất chỉ xét các dòng còn tồn tại.
+- **Detection:** chỉ mục duy nhất chỉ xét các dòng còn tồn tại của cùng khách sạn.
 - **Handling:** cho phép (R-01-05-4).
 - **Confidence:** ✅ Cert
 
@@ -402,13 +406,13 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ### 9.9 Chưa có dữ liệu (không dữ liệu khởi tạo)
 - **Trigger:** cài đặt lần đầu — bảng `AdvancedNote` rỗng.
 - **Detection:** SearchPaged trả 0 dòng, không có bộ lọc nào đang áp.
-- **Handling:** KHÔNG nạp dữ liệu khởi tạo, KHÔNG `SeedLedger` (R-01-05-14, D88); danh sách hiện trạng thái rỗng «Chưa có ghi chú nâng cao» + nút «Thêm ghi chú nâng cao»; quản trị viên tự tạo. Khác `BookingStatus` (4 dòng khởi tạo).
+- **Handling:** KHÔNG nạp dữ liệu khởi tạo, KHÔNG `SeedLedger` (R-01-05-14, D88; khách sạn mới có danh mục trống — A-97); danh sách hiện trạng thái rỗng «Chưa có ghi chú nâng cao» + nút «Thêm ghi chú nâng cao»; quản trị viên tự tạo. Khác `BookingStatus` (4 dòng khởi tạo).
 - **Confidence:** ✅ Cert
 
 ### 9.10 Ghi chú Ngừng sử dụng trong module khác
 - **Trigger:** ô chọn ghi chú nâng cao khi GẮN MỚI cho phòng ở MOD-02 (F08).
 - **Detection:** bản ghi `Status = false`.
-- **Handling:** bị ẩn khỏi ô chọn khi gắn mới (BR-M02-053); vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-05-7, BR-M01-010). Ô chọn của module khác nạp qua `categoryData` (§11) — bộ nhớ đệm giữ MỌI bản ghi kèm cờ `Status` để bên dùng tự lọc. `Type` đi kèm; MOD-01 KHÔNG tự ẩn / hiện nhãn theo `Type` (R-01-05-10).
+- **Handling:** bị ẩn khỏi ô chọn khi gắn mới (BR-M02-053); vẫn hiển thị đúng ở dữ liệu lịch sử và báo cáo đã gắn nó (R-01-05-7, BR-M01-010). Ô chọn của module Phòng nạp qua API có phạm vi (§11; chỉ nhãn đang Sử dụng của khách sạn đang mở — R-02-08-1, R-02-05-38); nhãn của khách sạn khác không chọn được và bị máy chủ từ chối. `Type` đi kèm; MOD-01 KHÔNG tự ẩn / hiện nhãn theo `Type` (R-01-05-10).
 - **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — cách lọc phía module dùng (không phải module này).
 
 ### 9.11 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
@@ -420,7 +424,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ### 9.12 Đếm tham chiếu khi bảng RoomAdvancedNote chưa có trong CSDL
 - **Trigger:** triển khai MOD-01 trước khi bảng `RoomAdvancedNote` (MOD-02) được tạo.
 - **Detection:** bảng thiếu khi đếm.
-- **Handling:** theo luật B2, model + repository của `RoomAdvancedNote` do module này tạo (chỉ đọc); bảng vật lý do script cài đặt của MOD-02. Thứ tự cài đặt: tạo bảng `RoomAdvancedNote` trước khi bật Xoá / Ngừng sử dụng `[AI-PROPOSED]`. Lưu ý bảng KHÔNG có cột `Id` (khoá ghép) — repository đọc đếm không dùng `Id`.
+- **Handling:** theo luật B2, model + repository của `RoomAdvancedNote` do module này tạo (chỉ đọc ở module này); bảng vật lý do script cài đặt của MOD-02. Thứ tự cài đặt: tạo bảng `RoomAdvancedNote` trước khi bật Xoá / Ngừng sử dụng `[AI-PROPOSED]`. Lưu ý bảng KHÔNG có cột `Id` (khoá ghép) — repository đọc đếm không dùng `Id`.
 - **Confidence:** ⚠️ Verify
 
 ### 9.13 Cỡ trang mặc định 50, tối đa 100
@@ -471,7 +475,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **`listStandard`:** `exclude: [export, import]` + `reason` «Dev duyệt 2026-11-22 (chốt)…» (R83 LS3w WARN: tắt xuất chỉ khi dev duyệt — đã có, ghi `_session/decisions.md` #1; WARN vẫn hiện vì probe luôn báo khi `exclude` chứa `export`); `pageSize: { default: 50, max: 100 }` (R83 LS8; R-01-05-18). `bulk` KHÔNG thuộc tập `exclude` (chỉ {export, import}) nên ô chọn dòng + hàng loạt vẫn khai bình thường — tổ hợp «tắt Excel, giữ hàng loạt» chưa có tiền lệ trong PMS (GuestClass / MeasureUnit tắt cả hàng loạt).
 - **Thao tác hàng loạt (R-01-05-21…23):** `BatchDelete` theo `ICrudServiceSplit` của lõi (quyền Delete, bắt `ConfirmIrreversible`, kiểm tham chiếu từng dòng bằng `Validate` một truy vấn gom); `BatchActivate` / `BatchDeactivate` (quyền Edit, như bản đơn — chuẩn khung cho bật / tắt hàng loạt) khai ở `model.yaml → root.batchActions.actions` kiểu tuỳ chỉnh (tầng 3) với đột biến `Status` kiểu bool — bộ đặt sẵn `Activate / Deactivate` của khung đòi cờ trạng thái enum 2 giá trị (GAP G2, cùng #3). `bulkActions: [custom, delete]` — KHÔNG `export`. Bước xác nhận theo số tham chiếu của bật / tắt hàng loạt = hộp `confirm` bespoke (extraScreens, STUB, `trigger: bulk`) gọi `CountReferencesBatch` rồi `BatchDeactivate`, luồng recipe B24 + helper lõi `createGuardedBulkConfirm` (khung ĐÃ có phương án — không còn là điểm kẹt như #3 G3).
 - **Không `AdvancedNoteImportService`, không `Export/AdvancedNote/export.json` / `export.xlsx`:** theo dev chốt 2026-11-22.
-- **Công bố cho module khác (VW-10):** danh sách chọn sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-05-18). Khung chỉ cho `categoryData` (§11) làm "đường công bố" cho FE; giao diện DI `VW-10` giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng hay chỉ categoryData]` (cùng điểm mở với #1…#6).
+- **Công bố cho module khác (VW-10):** lời gọi mang khách sạn, chỉ trả bản ghi của khách sạn đó (R-01-05-18); hiện thực bằng API có phạm vi của module dùng (Phòng) — hai ô chọn đó đang sắp theo Mã, thứ tự Name tăng dần theo bảng so sánh tiếng Việt CHƯA áp `[AI-PROPOSED]`; giao diện DI `VW-10` giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng khi module dùng tiếp theo sinh]`.
 - **Hàm đếm tham chiếu DC-12:** hiện biết đúng một tham chiếu `RoomAdvancedNote.AdvancedNoteId` (R-01-05-11); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá đều ghi cùng giao dịch (R-01-05-16); thao tác hàng loạt: xem 9.15.
 - **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng (module không có dữ liệu nạp ⇒ không có `CreatedUser = 0`).
@@ -481,8 +485,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ## 11. CategoryData
 
 - **Enums:** `EAdvancedNoteType` → key `AdvancedNoteTypes` (`idType: byte`; nhãn Khách thấy được · Chỉ nhân viên thấy) — nuôi ô lọc cột Loại, ô chọn Loại ở M2 và nhãn cột Loại. Giá trị TRỐNG «Chưa phân loại» không thuộc enum (9.17, GAP G6).
-- **sqlCache:** `AdvancedNotes` ← entity `AdvancedNote`, DTO `MinAdvancedNoteDTO` (Id, Code, Name, Type, Status `[AI-PROPOSED]` — Type vì F-01-05 R-01-05-10 «MOD-01 công bố Type qua VW-10»; Status để module khác lọc ô chọn), ước tính ≈ 50 dòng (< 5000 ⇒ được cache; `vocabulary.volume: small`). Sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-05-18) — khung chưa có `transform` cho `sqlCache` (conventions `sqlCacheDecisionRules`) ⇒ ghi chú cho `/developer`, không khai khoá lạ (GAP G4, cùng #3).
-- Mọi thao tác thêm / sửa / xoá / hàng loạt làm mới bộ nhớ đệm danh mục (cơ chế lõi, R51; lô: `ECacheAction.Reload`). Entity KHÔNG theo khách sạn ⇒ được dùng cache lõi (khác module theo khách sạn — conventions §3 mục 4).
+- **sqlCache:** KHÔNG (A-97, R-01-05-17: entity theo khách sạn không dùng cache danh mục chung — cache lõi theo tên kiểu, chung mọi khách sạn; A-84 mục 4). Không còn khoá `categoryData.AdvancedNotes`.
+- **Đường nạp ô chọn:** API có phạm vi của module dùng — `Room/SearchAdvancedNotes` (gán hàng loạt) và `RoomAdvancedNote/SearchNotes` (gắn một nhãn), cả hai chỉ nhãn đang Sử dụng của khách sạn đang mở.
 
 ## 12. Screen inventory
 
@@ -515,6 +519,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - [ ] **CountReferences / CountReferencesBatch** (5.7, 5.8): quyền `Index`? Máy chủ có ép xác nhận khi ngừng sử dụng (9.6, 9.14) — mặc định KHÔNG? (Q3)
 - [ ] **Tệp kiến trúc còn ghi Xuất / Nhập / Export / M5** (F-01-05 R-01-05-19, R-01-05-20, `04-AdvancedNote.md`, `MODULES.md`): ai cập nhật? (Q4)
 - [ ] Edge cases ⚠️ Verify: 9.10, 9.11, 9.12, 9.16, 9.17
-- [ ] CategoryData: `MinAdvancedNoteDTO` có Type + Status; thứ tự Name tăng dần do bên dùng sắp?
+- [x] Danh mục theo khách sạn, không cache danh mục (A-97, dev chốt 2026-11-26)
+- [ ] VW-10: hai ô chọn ở module Phòng sắp theo Mã; có cần đổi sang Name tăng dần theo bảng so sánh tiếng Việt (R-01-05-18)?
 
 Đã `status: reviewed` (dev chốt 2026-11-21 và 2026-11-22) → chạy `/analyst Module:AdvancedNote`.

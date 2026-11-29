@@ -1,0 +1,95 @@
+<!-- declaration-setting.component.html — M1 «Hạn khai báo và thời hạn lưu» (settings-page; F-07-05 mục Giao diện). Đầu trang: Tải lại · Lịch sử · Trợ giúp → dải ghi chú pháp chế (+ pill «Đang dùng mặc định»)
+     → thẻ 1: bảy ô ba nhóm, MỘT nút Lưu (UI-07-05-2) → thẻ 2: ba ô số luôn vẽ đủ (R-07-05-16) + dòng quốc tịch nội tệ (R-07-05-17). Không SCSS riêng (UI/UX phức tạp HOÃN — ui-debt.md). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'timer'" />
+
+    <div class="g-stack">
+      <div class="g-note g-note--info" role="status">
+        <mat-icon>info</mat-icon>
+        <div class="g-note__body"><span>{{ 'declaration-setting.legalNote' | translate }}</span></div>
+      </div>
+      @if (dto?.isDefault) {
+        <div class="g-cluster"><span class="g-badge">{{ 'declaration-setting.usingDefaults' | translate }}</span></div>
+      }
+
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <div class="g-stack g-stack--xs g-min-w-0">
+            <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">schedule</mat-icon><span>{{ 'declaration-setting.cardSetting' | translate }}</span></h3>
+            @if (dto) { <p class="g-card__subtitle">{{ dto.hotelName }}</p> }
+          </div>
+        </div>
+
+        @if (loading && !dto) {
+          <div class="g-card__body"><g-skeleton [rows]="6" /></div>
+        } @else if (settingFailed) {
+          <div class="g-card__body"><g-error-state title="declaration-setting.loadError" (retry)="loadSetting()" /></div>
+        } @else if (dto) {
+          <!-- Đang lưu / đang nạp lại: `inert` chặn gõ và bấm (không đụng trạng thái form — vẫn kiểm hợp lệ và đặt được lỗi dưới ô). -->
+          <form [formGroup]="form" class="g-card__body" [attr.inert]="locked ? '' : null" [attr.aria-busy]="locked" (ngSubmit)="save()">
+            <section class="g-fg">
+              <h4 class="g-h6 g-m-0">{{ 'declaration-setting.groupDeadline' | translate }}</h4>
+              <div class="g-form-row g-form-row--3">
+                <ct-field type="time" interval="30 minutes" [options]="controlOptions['domesticCutoffTime']" [note]="notes.domesticCutoffTime" />
+                <ct-field type="time" interval="30 minutes" [options]="controlOptions['domesticNextDayDeadlineTime']" [note]="notes.domesticNextDayDeadlineTime" />
+                <ct-field type="number" [options]="controlOptions['foreignDeadlineHours']" [note]="notes.foreignDeadlineHours" />
+              </div>
+            </section>
+
+            <section class="g-fg">
+              <h4 class="g-h6 g-m-0">{{ 'declaration-setting.groupRetention' | translate }}</h4>
+              <div class="g-form-row g-form-row--3">
+                <ct-field type="number" [options]="controlOptions['exportFileRetentionHours']" [note]="notes.exportFileRetentionHours" />
+                <ct-field type="number" [options]="controlOptions['recordRetentionYears']" [note]="notes.recordRetentionYears" />
+              </div>
+            </section>
+
+            <section class="g-fg">
+              <h4 class="g-h6 g-m-0">{{ 'declaration-setting.groupDocument' | translate }}</h4>
+              <div class="g-form-row g-form-row--3">
+                <ct-field type="number" [options]="controlOptions['noIdAgeThreshold']" [note]="notes.noIdAgeThreshold" />
+                <ct-field type="select" [options]="controlOptions['formatCode']" [dataSource]="formatChoices" valueField="id" nameField="name" [isNumber]="false" [note]="notes.formatCode" />
+              </div>
+            </section>
+
+            @if (canEdit) {
+              <div class="g-form-actions">
+                @if (changed) {
+                  <g-button type="outlined" color="neutral" icon="undo" [disabled]="saving" (click)="reset()">{{ 'declaration-setting.reset' | translate }}</g-button>
+                }
+                <g-button icon="save" [loading]="saving" [disabled]="!canSaveNow" [matTooltip]="'declaration-setting.saveHint' | translate" (click)="save()">{{ 'declaration-setting.save' | translate }}</g-button>
+              </div>
+            }
+          </form>
+        }
+      </section>
+
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <div class="g-stack g-stack--xs g-min-w-0">
+            <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">groups</mat-icon><span>{{ 'declaration-setting.cardCounts' | translate }}</span></h3>
+            <p class="g-card__subtitle">{{ 'declaration-setting.cardCountsHint' | translate }}</p>
+          </div>
+        </div>
+        <div class="g-card__body g-stack">
+          <div class="g-stat-tiles" [attr.aria-busy]="countsLoading">
+            <div class="g-stat-tile"><div class="g-stat-tile__value">{{ countText(counts?.vietnamCount) }}</div><div class="g-stat-tile__label">{{ 'declaration-setting.vietnamCount' | translate }}</div></div>
+            <div class="g-stat-tile"><div class="g-stat-tile__value">{{ countText(counts?.foreignCount) }}</div><div class="g-stat-tile__label">{{ 'declaration-setting.foreignCount' | translate }}</div></div>
+            <div class="g-stat-tile"><div class="g-stat-tile__value">{{ countText(counts?.unknownCount) }}</div><div class="g-stat-tile__label">{{ 'declaration-setting.unknownCount' | translate }}</div></div>
+          </div>
+          @if (countsFailed) {
+            <div class="g-cluster" role="alert">
+              <span class="g-text--sm">{{ 'declaration-setting.countsError' | translate }}</span>
+              <g-button size="sm" type="outlined" color="neutral" icon="refresh" (click)="loadCounts()">{{ 'declaration-setting.retry' | translate }}</g-button>
+            </div>
+          }
+          @if (domesticLine) {
+            <p class="g-text--sm g-m-0">{{ domesticLine }}</p>
+          }
+          <p class="g-field__note">{{ 'declaration-setting.domesticNote' | translate }}</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

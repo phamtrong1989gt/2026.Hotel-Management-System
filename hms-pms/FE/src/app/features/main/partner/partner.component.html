@@ -1,0 +1,48 @@
+<!-- partner.component.html — M1 «Danh sách đối tác» (screens.yaml PartnerList). Tìm / lọc ở TIÊU ĐỀ CỘT (g-table-template tự vẽ từ columnConfigs, kể cả ô lọc Khách sạn) — không ô tìm nhanh riêng (luật L4).
+     Ô BESPOKE duy nhất `#cellTpl`: cột `code` vẽ HAI DÒNG (Mã bằng g-cell lõi, Mã số thuế bằng chữ phụ bên dưới); cột khác vẽ <g-cell> y hệt mặc định (nhãn «Mặc định» cạnh Tên = suffixText của lõi).
+     Thứ tự đầu trang: dải chỉ đọc (R-03-02-2) → dải thiếu đối tác mặc định (R-03-02-27, liên kết «Thêm đối tác» CHỈ khi ghi được và có quyền Sửa) → chip trạng thái → lưới.
+     Rỗng tách đôi: chưa có dữ liệu «Chưa có đối tác» + «Thêm đối tác» / lọc ra rỗng + «Xóa bộ lọc»; lỗi tải: g-error-state «Thử lại» của lõi. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="partner.emptyFiltered" actionLabel="partner.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="handshake" title="partner.empty" [actionLabel]="hasRole(roleKey.Edit) && !readOnly ? 'partner.emptyAdd' : ''" (action)="openEditDialogLocal(null)" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+  @if (col.key === 'code' && element.taxCode) {
+    <div class="g-text--xs g-text--muted">{{ element.taxCode }}</div>
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'handshake'" />
+    @if (viewingOtherHotel) {
+      <div class="g-note g-note--info" role="status">
+        <mat-icon>visibility</mat-icon>
+        <div class="g-note__body"><span>{{ 'partner.readOnlyBanner' | translate: { name: viewedHotelName } }}</span></div>
+      </div>
+    }
+    @if (showDefaultWarning) {
+      <div class="g-note g-note--warn" role="status">
+        <mat-icon>warning</mat-icon>
+        <div class="g-note__body">
+          <span>{{ 'partner.defaultMissing' | translate }}</span>
+          @if (!readOnly && hasRole(roleKey.Edit)) {
+            <g-button type="text" color="primary" size="sm" icon="add" (click)="openEditDialogLocal(null)">{{ 'partner.emptyAdd' | translate }}</g-button>
+          }
+        </div>
+      </div>
+    }
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="partner.chipsLabel" ariaKey="partner.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="partner.loadError.title" errorDescription="partner.loadError.hint" (rowDblClick)="openEditDialogLocal($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

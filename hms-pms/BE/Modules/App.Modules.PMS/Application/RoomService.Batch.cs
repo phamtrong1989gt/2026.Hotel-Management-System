@@ -86,7 +86,7 @@ public partial class RoomService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng phòng.</returns>
     /// <remarks>
-    /// [Rule] Ghi chú là danh mục DÙNG CHUNG (không lọc khách sạn) nhưng phải đang Sử dụng (R-02-08-1). Phòng ĐÃ có ghi chú ⇒ dòng «Bỏ qua» ALREADY_ATTACHED «Đã gắn ghi chú này» (MỘT truy vấn gom cho cả lô); phòng khác được thêm MỘT dòng nối.
+    /// [Rule] Ghi chú là danh mục THEO KHÁCH SẠN (A-97): kiểm CÙNG khách sạn TRƯỚC khi chạy lô — ghi chú khách sạn khác ⇒ 403, từ chối CẢ thao tác, không ghi (R-02-05-38); không còn / Ngừng sử dụng ⇒ lỗi dưới ô (R-02-08-1). Phòng ĐÃ có ghi chú ⇒ dòng «Bỏ qua» ALREADY_ATTACHED «Đã gắn ghi chú này» (MỘT truy vấn gom cho cả lô); phòng khác được thêm MỘT dòng nối.
     /// KHÔNG qua GATE-08, KHÔNG xoá ghi chú đã gắn, KHÔNG phát EV-31. Phòng khách sạn khác ⇒ NOT_FOUND từng dòng (executor có phạm vi). Khoá idempotency ghép giá trị (lessons #12).
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchAssignNoteAsync(RoomBatchAssignNoteRequest req, CancellationToken ct = default)
@@ -96,7 +96,10 @@ public partial class RoomService
             if (req.AdvancedNoteId is not > 0)
                 return APIResponseWith<BatchActionResult>.WithMessage(false, "Ghi chú không được để trống", nameof(RoomBatchAssignNoteRequest.AdvancedNoteId));
             var noteId = req.AdvancedNoteId.Value;
-            var note = await _advancedNoteRepository.GetByIdAsync(noteId, cancellationToken: ct);
+            // [Guard] Khoá ngoại tới entity theo khách sạn (A-84, R-02-05-38): ghi chú khách sạn khác ⇒ ném 403 trước khi chạm phòng nào; không tồn tại ⇒ false.
+            var note = await _advancedNoteRepository.ExistsInSameHotelAsync(noteId, ct)
+                ? await _advancedNoteRepository.GetByIdAsync(noteId, cancellationToken: ct)
+                : null;
             if (note is null)
                 return APIResponseWith<BatchActionResult>.WithMessage(false, "Ghi chú không tồn tại", nameof(RoomBatchAssignNoteRequest.AdvancedNoteId));
             if (!note.Status)

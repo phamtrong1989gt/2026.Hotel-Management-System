@@ -1,0 +1,77 @@
+<!-- notification-setting.component.html — M1 «Tham số gửi thông báo» (settings-page; F-14-03 mục Giao diện). Đầu trang: tiêu đề kèm tên khách sạn · Tải lại · Lịch sử · Trợ giúp
+     → MỘT thẻ: dải «đang dùng mặc định» khi chưa có hàng, chín ô bốn nhóm, lỗi kiểm chéo ở thẻ, MỘT nút «Lưu tham số» (UI-14-03-4). Không SCSS riêng (UI/UX phức tạp HOÃN — ui-debt.md). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [title]="pageTitle" [icon]="'tune'" />
+
+    <div class="g-stack">
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'notification-setting.cardSetting' | translate }}</span></h3>
+        </div>
+
+        @if (loading && !dto) {
+          <div class="g-card__body"><g-skeleton [rows]="6" /></div>
+        } @else if (loadFailed) {
+          <div class="g-card__body"><g-error-state title="notification-setting.loadError" (retry)="load()" /></div>
+        } @else if (dto) {
+          <!-- Đang lưu / đang nạp lại: `inert` chặn gõ và bấm (không đụng trạng thái form — vẫn kiểm hợp lệ và đặt được lỗi dưới ô). -->
+          <form [formGroup]="form" class="g-card__body g-stack" [attr.inert]="locked ? '' : null" [attr.aria-busy]="locked" (ngSubmit)="save()">
+            @if (dto.isDefault) {
+              <div class="g-note g-note--info" role="status">
+                <mat-icon>info</mat-icon>
+                <div class="g-note__body"><span>{{ 'notification-setting.usingDefaults' | translate }}</span></div>
+              </div>
+            }
+
+            <section class="g-fg">
+              <h4 class="g-h6 g-m-0">{{ 'notification-setting.groupRetry' | translate }}</h4>
+              <div class="g-form-row g-form-row--4">
+                <ct-field type="number" [options]="controlOptions['groupThreshold']" [note]="notes.groupThreshold" />
+                <ct-field type="number" [options]="controlOptions['retryCount']" [note]="notes.retryCount" />
+                <ct-field type="number" [options]="controlOptions['retryIntervalMinutes']" [note]="notes.retryIntervalMinutes" />
+                <ct-field type="number" [options]="controlOptions['retryWindowHours']" [note]="notes.retryWindowHours" />
+              </div>
+            </section>
+
+            <section class="g-fg">
+              <h4 class="g-h6 g-m-0">{{ 'notification-setting.groupBatch' | translate }}</h4>
+              <div class="g-form-row g-form-row--4">
+                <ct-field type="number" [options]="controlOptions['batchWaitRetryCount']" [note]="notes.batchWaitRetryCount" />
+                <ct-field type="number" [options]="controlOptions['batchWaitMinutes']" [note]="notes.batchWaitMinutes" />
+              </div>
+            </section>
+
+            <section class="g-fg">
+              <h4 class="g-h6 g-m-0">{{ 'notification-setting.groupScan' | translate }}</h4>
+              <div class="g-form-row g-form-row--4">
+                <ct-field type="number" [options]="controlOptions['scanIntervalMinutes']" [note]="notes.scanIntervalMinutes" />
+              </div>
+            </section>
+
+            <section class="g-fg">
+              <h4 class="g-h6 g-m-0">{{ 'notification-setting.groupRetention' | translate }}</h4>
+              <div class="g-form-row g-form-row--4">
+                <ct-field type="number" [options]="controlOptions['addressRetentionDays']" [note]="notes.addressRetentionDays" />
+                <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions['sendChannelOrderNotices']" [note]="notes.sendChannelOrderNotices" /></div>
+              </div>
+            </section>
+
+            @if (crossMessage) {
+              <div class="g-note g-note--error" role="alert">
+                <mat-icon>error</mat-icon>
+                <div class="g-note__body"><span>{{ crossMessage }}</span></div>
+              </div>
+            }
+
+            @if (canEdit) {
+              <div class="g-form-actions">
+                <g-button icon="save" [loading]="saving" [disabled]="!canSaveNow" [matTooltip]="'notification-setting.saveHint' | translate" (click)="save()">{{ 'notification-setting.save' | translate }}</g-button>
+              </div>
+            }
+          </form>
+        }
+      </section>
+    </div>
+  </div>
+</div>

@@ -6,7 +6,7 @@ controller: EInvoiceProvider
 route: api/main/EInvoiceProvider
 loai: danh-muc
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh
 phu_thuoc: []
 features: [F-09-04, F-09-05]
 tables:

@@ -68,7 +68,7 @@ public partial class ServiceService
     }
 
     /// <summary>
-    /// Hàm làm gì: gắn thuộc tính phẳng cho CẢ trang DTO bằng MỘT truy vấn mỗi bảng (không N+1): tên loại + Nature / PaymentKind / RequireRoom (loại của khách sạn), tên đơn vị (dùng chung), tên kho, số sản phẩm liên kết (chỉ dịch vụ BillItems), và ngày hệ thống cho nhãn «Chưa hiệu lực» / «Hết hiệu lực» (R-02-10-33).
+    /// Hàm làm gì: gắn thuộc tính phẳng cho CẢ trang DTO bằng MỘT truy vấn mỗi bảng (không N+1): tên loại + Nature / PaymentKind / RequireRoom (loại của khách sạn), tên đơn vị (của khách sạn), tên kho, số sản phẩm liên kết (chỉ dịch vụ BillItems), và ngày hệ thống cho nhãn «Chưa hiệu lực» / «Hết hiệu lực» (R-02-10-33).
     /// Tham số: <paramref name="items"/> — các DTO cần gắn; <paramref name="ct"/> — token huỷ. Trả về: không. Tác dụng phụ: đọc CSDL. Loại / đơn vị / kho không còn ⇒ để rỗng; khách sạn chưa có dòng <c>TimeSystem</c> ⇒ hai nhãn hiệu lực KHÔNG hiện [AI-PROPOSED].
     /// </summary>
     private async Task HydrateAsync(List<ServiceDTO>? items, CancellationToken ct)
@@ -78,7 +78,8 @@ public partial class ServiceService
         var types = (await _serviceTypeRepository.GetByIdsAsync(items.Select(x => x.ServiceTypeId).Distinct().ToList(), ct)).ToDictionary(x => x.Id);
 
         var unitIds = items.Where(x => x.UnitId is > 0).Select(x => x.UnitId!.Value).Distinct().ToList();
-        Dictionary<int, string> units = unitIds.Count == 0 ? [] : (await _unitRepository.GetByIdsAsync(unitIds, ct)).ToDictionary(x => x.Id, x => x.Name);
+        // Truy vấn THEO ĐIỀU KIỆN (lọc theo khách sạn): đơn vị lạc khách sạn (dữ liệu chưa chuyển theo A-97) để trống tên, không làm cả danh sách bị 403.
+        Dictionary<int, string> units = unitIds.Count == 0 ? [] : (await _unitRepository.GetAllAsync(x => unitIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
 
         var warehouseIds = items.Where(x => x.WarehouseId is > 0).Select(x => x.WarehouseId!.Value).Distinct().ToList();
         Dictionary<int, string> warehouses = warehouseIds.Count == 0 ? [] : (await _warehouseRepository.GetByIdsAsync(warehouseIds, ct)).ToDictionary(x => x.Id, x => x.Name);
@@ -132,7 +133,8 @@ public partial class ServiceService
         var list = rows.ToList();
         var unitIds = list.Where(x => x.UnitId is > 0).Select(x => x.UnitId!.Value).Distinct().ToList();
         var warehouseIds = list.Where(x => x.WarehouseId is > 0).Select(x => x.WarehouseId!.Value).Distinct().ToList();
-        Dictionary<int, string> units = unitIds.Count == 0 ? [] : (await _unitRepository.GetByIdsAsync(unitIds, ct)).ToDictionary(x => x.Id, x => x.Name);
+        // Đơn vị đọc THEO ĐIỀU KIỆN (lọc theo khách sạn): đơn vị cũ lạc khách sạn ghi Id vào nhật ký, không chặn lần sửa.
+        Dictionary<int, string> units = unitIds.Count == 0 ? [] : (await _unitRepository.GetAllAsync(x => unitIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
         Dictionary<int, string> warehouses = warehouseIds.Count == 0 ? [] : (await _warehouseRepository.GetByIdsAsync(warehouseIds, ct)).ToDictionary(x => x.Id, x => x.Name);
         return (units, warehouses);
     }

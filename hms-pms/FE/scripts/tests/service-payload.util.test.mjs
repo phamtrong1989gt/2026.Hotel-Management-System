@@ -36,6 +36,20 @@ const REVENUE = 0;
 const PAYMENT = 1;
 const KIND = { Payment: 0, Deposit: 1, Refund: 2, Receivable: 3 };
 
+test('Đổi VAI TRÒ (account) bỏ ô lọc «Loại dịch vụ» của khách sạn cũ (đúng tham số mà cột khai); ngữ cảnh khác giữ nguyên bộ lọc', () => {
+  const component = readFileSync(join(process.env.SERVICE_UTIL_DIR || join(APP, 'features', 'main', 'service'), 'service.component.ts'), 'utf8');
+  const param = /col\('serviceTypeName',[^\n]*param: '(\w+)'/.exec(component)?.[1];
+  assert.ok(param, 'không đọc được tham số lọc của cột Loại dịch vụ');
+  for (const change of [{ kind: 'catalog', manual: true }, { kind: 'catalog' }, { kind: 'department' }]) {
+    const params = { [param]: 7, code: 'A' };
+    util.dropServiceTypeFilter(change, params);
+    assert.deepEqual(params, { [param]: 7, code: 'A' }, JSON.stringify(change));
+  }
+  const params = { [param]: 7, code: 'A', pageIndex: 2 };
+  util.dropServiceTypeFilter({ kind: 'account' }, params);
+  assert.deepEqual(params, { code: 'A', pageIndex: 2 });
+});
+
 test('hợp đồng không trôi: danh sách khoá của ba lệnh khớp api.yaml (dòng `fields: [...]` của CreateServiceCommand / EditServiceCommand / ChangeServicePricingCommand, khi có tệp hợp đồng)', (t) => {
   const yaml = join(ROOT, '..', '_contracts', 'modules', 'Service', 'api.yaml');
   if (!existsSync(yaml)) return t.skip('repo không kèm hợp đồng');
@@ -368,4 +382,14 @@ test('Bản chất / loại thanh toán nhận số HOẶC chuỗi số; giá tr
   assert.equal(util.cashRequired(PAYMENT, 0), true);
   assert.equal(util.cashRequired(PAYMENT, 3), false);
   assert.equal(util.cashRequired(REVENUE, 0), false);
+});
+
+
+test('đổi loại: ô Thuế / Phí đang giữ chuỗi bị từ chối (moneyInput, mô hình null) KHÔNG phải ô trống ⇒ máy không ghi đè (Doanh thu); ô ẩn (Thanh toán) thì dọn', () => {
+  const rejected = { moneyInput: { messageKey: 'validate.moneyPrecision' } };
+  assert.deepEqual(util.rejectedRateFields(REVENUE, { taxRate: rejected, serviceCharge: { required: true } }), ['taxRate']);
+  assert.deepEqual(util.rejectedRateFields(REVENUE, { taxRate: null, serviceCharge: rejected }), ['serviceCharge']);
+  assert.deepEqual(util.rejectedRateFields(REVENUE, { taxRate: null, serviceCharge: undefined }), []);
+  assert.deepEqual(util.rejectedRateFields(PAYMENT, { taxRate: rejected, serviceCharge: rejected }), [], 'ô ẩn không được giữ lỗi vô hình');
+  assert.deepEqual(util.rejectedRateFields(null, { taxRate: rejected, serviceCharge: rejected }), ['taxRate', 'serviceCharge'], 'chưa biết bản chất: giữ nguyên');
 });

@@ -1,0 +1,23 @@
+<!-- Lưới mốc: nút «Thêm mốc» + «Tải lại», dải cảnh báo thiếu mốc, bảng phân trang phía máy chủ, ghi chú giá mới (R-04-02-26/28). Khung / style hoàn toàn của lõi. -->
+<ng-template #emptyTpl>
+  <g-empty-state icon="schedule" title="ticket-price-for-hour.item.empty" />
+</ng-template>
+<section class="g-stack g-stack--sm">
+  <div class="g-cluster">
+    <g-button size="sm" type="outlined" shape="pill" icon="add" [roles-is]="roleKey.Edit" (click)="openItemDialog(null)">{{ 'ticket-price-for-hour.item.add' | translate }}</g-button>
+    <g-button size="sm" type="text" shape="pill" icon="refresh" iconOnly [ariaLabel]="'ticket-price-for-hour.item.reload' | translate" [matTooltip]="'ticket-price-for-hour.item.reload' | translate" (click)="afterWrite()"></g-button>
+  </div>
+  @if (warning) {
+    <div class="g-note g-note--warn">
+      <mat-icon>warning</mat-icon>
+      <div class="g-note__body"><span>{{ warning.key | translate: warning.params }}</span></div>
+    </div>
+  }
+  <div class="tParentLoading">
+    <g-table-template [host]="this" [isShowFindRow]="false" [emptyTemplate]="emptyTpl" (rowDblClick)="hasRole(roleKey.Edit) && openItemDialog($event)"></g-table-template>
+    <g-table-footer [host]="this">
+      <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+    </g-table-footer>
+  </div>
+  <p class="g-text--sm g-text--muted g-m-0">{{ 'ticket-price-for-hour.item.priceNote' | translate }}</p>
+</section>

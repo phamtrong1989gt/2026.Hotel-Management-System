@@ -18,7 +18,7 @@ namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Dịch vụ nghiệp vụ của KHÁCH SẠN (MOD-02 · F-02-01, module <c>Hotel</c>) — dữ liệu CHUNG toàn công ty, KHÔNG có <c>HotelId</c>, controller KHÔNG lọc theo khách sạn của vai trò (R-02-01-48).
-/// <para>Luồng: SearchPaged / Count / GetById / CountReferences / SearchDepartments / GetDefaultRateOptions (<c>HotelService.Read.cs</c>) · <b>CreateHotel = K77</b> (tệp NÀY — người gọi DUY NHẤT của <c>AddForNewHotelAsync</c>, gate <c>HotelScopeArchitectureTests</c>)
+/// <para>Luồng: SearchPaged / Count / GetById / CountReferences / SearchDepartments / GetDefaultRateOptions (<c>HotelService.Read.cs</c>) · <b>CreateHotel = K77</b> (tệp NÀY — gọi <c>AddForNewHotelAsync</c> CHỈ cho <c>TaxAndServiceCharge</c> / <c>Warehouse</c>; dòng <c>TimeSystem</c> do bên nhận EV-18 ghi; gate <c>HotelScopeArchitectureTests</c> ràng theo cặp)
 /// · Edit / ChannelSync (<c>HotelService.Edit.cs</c>) · luật kiểm dùng chung (<c>HotelService.Validation.cs</c>). KHÔNG Delete / Import / hàng loạt (R-02-01-36). Export dùng <c>SearchPagedAsync</c> (dịch vụ là <c>ISearchPagedService</c>).</para>
 /// <para><b>K77 theo CHECKLIST 7 điều của H1b (PRD §10):</b> (1) <c>Hotel.Id</c> IDENTITY, lệnh không có Id · (2) <c>[AuthorizePermission("Create")]</c> ở controller · (3) K77 kiểm đơn vị CHƯA gắn khách sạn nào + UNIQUE <c>DepartmentMappingId</c> ở CSDL ·
 /// (4) delegate của <c>ITransactionExecutor</c> KHÔNG nuốt lỗi (bắt ở NGOÀI) · (5) nhật ký <c>CreateHotel</c> CÙNG giao dịch · (6) KHÔNG savepoint / giao dịch lồng · (7) bản ghi con chỉ điền khoá do MÁY CHỦ tạo (mã <c>KHO_CHINH</c>, mức mặc định) — không nhận Id từ client.</para>
@@ -194,7 +194,7 @@ public partial class HotelService : IHotelService
                 hotel.DefaultTaxRate = HotelDefaults.DefaultTaxPercentage;
                 await _repository.SaveChangesAsync(ct);
 
-                await _events.PublishAsync(new HotelCreatedEvent(hotel.Id, start.Date), ct);   // EV-18 (H3 bản đầu: ghi log, chưa bên nhận) — SAU bản ghi con, TRƯỚC commit (R-02-01-33)
+                await _events.PublishAsync(new HotelCreatedEvent(hotel.Id, start.Date), ct);   // EV-18 — bên nhận MOD-11 chạy ĐỒNG BỘ, từ chối ⇒ rollback toàn bộ; SAU bản ghi con, TRƯỚC commit (R-02-01-33)
                 await _logService.AddLogAsync(hotel.Id, $"CreateHotel: mã '{hotel.Code}', tên '{hotel.Name}', đơn vị #{hotel.DepartmentMappingId}, ngày hệ thống bắt đầu {start.Date:yyyy-MM-dd}");   // CÙNG giao dịch (CHECKLIST điều 5; R-02-01-50)
             }, cancellationToken: ct);
 
@@ -205,6 +205,11 @@ public partial class HotelService : IHotelService
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<HotelDTO>.WithMessage(false, MSG_DUPLICATE);
+        }
+        // [Guard] Bên nhận EV-18 (MOD-11) TỪ CHỐI ⇒ giao dịch đã rollback toàn bộ; trả đúng câu của bên nhận cho hộp thêm khách sạn (F-11-01 R-11-01-4, 5, 6, 7, 10).
+        catch (EventRejectedException ex)
+        {
+            return APIResponseWith<HotelDTO>.WithMessage(false, ex.Message);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<HotelDTO>(ex); }
     }

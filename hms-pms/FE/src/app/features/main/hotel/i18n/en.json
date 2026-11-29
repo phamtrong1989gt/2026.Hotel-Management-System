@@ -206,7 +206,6 @@
       "NotificationBatchItem": "Notification batch buffer",
       "NotificationHotelSetting": "Hotel notification settings",
       "NotificationLog": "Notification logs",
-      "NotificationProviderConfig": "Notification provider configurations",
       "NotificationRule": "Notification rules",
       "NotificationScheduleState": "Scheduled notification scan states",
       "NotificationTemplate": "Notification templates",

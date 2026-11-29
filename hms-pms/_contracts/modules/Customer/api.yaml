@@ -1,0 +1,204 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Customer module                               (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Customer (root)    — controller = Customer; THEO KHÁCH SẠN (HotelId từ vai trò — H1, A-83)
+## CustomerChannelConsent — không controller riêng; hai action GetConsents / SaveConsents nằm ở gốc
+## URL: /api/main/Customer/{action}
+## ═══════════════════════════════════════════════════════════════════════════
+
+## API Spec — Customer (DEMAND-DRIVEN từ screens.yaml). 15 action (≤ 25, R35).
+## CMD-04 / CMD-09 / VW-09 / VW-18 là hợp đồng DI (ICustomerCommands, ICustomerDirectory), KHÔNG phải endpoint. KHÔNG endpoint Anonymize / Merge / Copy (hoãn).
+
+baseRoute: api/main/Customer
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "CustomerSearchPagedCommand"
+    response: List<CustomerDTO>
+    note: "Mặc định khách sạn của vai trò; `hotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-03-4). 50 / 100 dòng, Id giảm dần; `fullName` = tìm nhanh (R-03-03-40); không lọc trạng thái."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int, "hotelId: int? (query)"]
+    response: "CustomerDTO"
+    note: "Không còn ⇒ «Dữ liệu không tồn tại»; `hotelId` trống mà bản ghi khách sạn khác ⇒ 403; `hotelId` khác ⇒ đọc chéo, `isReadOnly` true."
+
+  - action: SearchHotels
+    method: GET
+    route: SearchHotels
+    permission: Index
+    query: "key: string?"
+    response: "List<CustomerHotelOptionDTO>"
+    note: |
+      **Use case:** ô lọc Khách sạn của danh sách (R-03-03-4).
+      **Why exist:** chỉ khách sạn đang Sử dụng + khách sạn của vai trò.
+      **Performance:** tối đa 10.
+      **Security:** chỉ Mã / Tên khách sạn.
+
+  - action: SearchCareStaff
+    method: GET
+    route: SearchCareStaff
+    permission: Index
+    query: "key: string?"
+    response: "List<CustomerCareStaffOptionDTO>"
+    note: |
+      **Use case:** ô chọn / ô lọc «Nhân viên chăm sóc» (R-03-03-16/41).
+      **Why exist:** lễ tân không có quyền Users/Index của lõi [AI-PROPOSED].
+      **Performance:** tối đa 10 người dùng chưa khoá.
+      **Security:** chỉ Id + tên hiển thị.
+
+  - action: SearchGuestClasses
+    method: GET
+    route: SearchGuestClasses
+    permission: Index
+    query: "hotelId: int?"
+    response: "List<MinGuestClassDTO>"
+    note: |
+      **Use case:** ô chọn «Hạng khách» ở hộp khách và ô lọc cột Hạng khách (R-03-03-16/41); hạng khách là danh mục THEO KHÁCH SẠN (A-97).
+      **Why exist:** danh mục không còn ở categoryData (A-84 mục 4); lễ tân không cần quyền GuestClass/Index [AI-PROPOSED].
+      **Performance:** MỌI hạng của một khách sạn (danh mục nhỏ), không phân trang; sắp theo Tên tăng dần bảng so sánh tiếng Việt (R-01-02-18).
+      **Edge cases:** trống / khách sạn của vai trò = đọc thường; khách sạn khác đang Sử dụng = đọc chéo CHỈ ĐỌC; khách sạn không hợp lệ ⇒ «Khách sạn không hợp lệ»; trả cả hạng Ngừng sử dụng kèm status (bên dùng tự ẩn khỏi ô chọn mới).
+      **Security:** chỉ Id, Mã, Tên, cờ Nổi bật, Trạng thái; đọc chéo không kiểm quyền ở khách sạn nguồn (nợ H1 A-84 vòng ba mục 6a, giai đoạn 1).
+
+  - action: FindDuplicates
+    method: POST
+    route: FindDuplicates
+    permission: Index
+    body: FindCustomerDuplicatesCommand
+    response: "List<CustomerDuplicateDTO>"
+    note: |
+      **Use case:** hộp cảnh báo trùng M3 (R-03-03-24…26, 31).
+      **Why exist:** phản hồi Thêm / Sửa chỉ mang câu cảnh báo.
+      **Performance:** một truy vấn theo giấy tờ / điện thoại trong khách sạn, tối đa 100 dòng.
+      **Security:** chỉ khách sạn của vai trò (POST để giấy tờ / điện thoại không nằm trên URL); `id` khách sạn khác ⇒ 403.
+
+  - action: CountReferences
+    method: GET
+    route: CountReferences/{id}
+    permission: Index
+    params: [id: int]
+    response: "List<CustomerReferenceCountDTO>"
+    note: |
+      **Use case:** bấm Xoá trước hộp M4 (R-03-03-36).
+      **Why exist:** đếm DC-12 trước khi ghi; Delete tự đếm lại.
+      **Performance:** 5 COUNT.
+      **Security:** Id khách sạn khác ⇒ 403; không còn ⇒ rỗng.
+
+  - action: CreateCustomer
+    method: POST
+    route: CreateCustomer
+    permission: Create
+    body: CreateCustomerCommand
+    response: "CustomerDTO"
+    note: "K68 (R-03-03-59). HotelId khác ⇒ 403. Lỗi dưới ô; trùng giấy tờ + quốc tịch ⇒ chặn; trùng khác mà confirmWarnings ≠ true ⇒ không ghi, Field = ConfirmWarnings. Tick đồng ý ⇒ CMD-09 × 2 sau commit; kênh lỗi ở `consentFailedChannels` + câu R-03-03-29 (Status vẫn true). Đường ghi mỗi dòng Nhập Excel."
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditCustomerCommand
+    response: "CustomerDTO"
+    note: "HotelId (403) → NOT_FOUND / 403 → hồ sơ chỉ đọc → ERR-STATE khi `expectedUpdatedDate` lệch → kiểm → cảnh báo trùng mềm (Field = ConfirmWarnings) → ghi + nhật ký + IdDocRevision + EV-29."
+
+  - action: Delete
+    method: DELETE
+    route: Delete/{id}
+    permission: Delete
+    params: [id: int]
+    response: "CustomerDTO"
+    note: "K70. Hồ sơ ẩn danh / đã gộp ⇒ từ chối; còn tham chiếu ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; tham chiếu mới trong giao dịch ⇒ ERR-STATE; ngược lại xoá khách + dòng đồng ý."
+
+  - action: CreatePartner
+    method: POST
+    route: CreatePartner
+    permission: Edit
+    permissionController: Partner        # [AuthorizePermission("Edit", "Partner")] — kế thừa quyền thêm đối tác (R-03-03-55)
+    body: CreatePartnerFromCustomerCommand
+    response: "PartnerDTO"
+    note: "R-03-03-55…57: kiểm khách (cùng khách sạn, chưa ẩn danh / gộp) → mã KHACH_LE bị từ chối ở ô Code → IPartnerService.Create (Status = true); trùng mềm ⇒ Field = ConfirmWarnings (danh sách: Partner/FindDuplicates). Nhật ký đối tác vừa tạo chỉ ghi «Tên trường: đã đổi» (R-03-03-58); giao diện đòi thêm Partner/Index cho nút."
+
+  - action: GetConsents
+    method: GET
+    route: GetConsents/{customerId}
+    permission: Index
+    params: [customerId: int]
+    response: "CustomerConsentSheetDTO"
+    note: "Mỗi kênh Email, SMS một hàng (thiếu dòng = chưa đồng ý — R-03-04-4); khách ẩn danh / đã gộp ⇒ không kênh + lý do (R-03-04-8); khách sạn khác ⇒ 403."
+
+  - action: SaveConsents
+    method: PUT
+    route: SaveConsents
+    permission: Edit
+    body: SaveCustomerConsentsCommand
+    response: "CustomerConsentSheetDTO"
+    note: "R-03-04-9/11/14: đọc lại khách trong giao dịch; chỉ ghi kênh đổi; bật ⇒ HOP_THOAI, tắt ⇒ nguồn trống; nhật ký mỗi trường."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: ExportRequest<CustomerSearchPagedCommand>
+    response: file/xlsx
+    note: "R-03-03-62: chỉ khách sạn của vai trò (search.hotelId khác ⇒ 403), bỏ khách ẩn danh, KHÔNG số giấy tờ / ngày sinh; Xuất đã chọn qua IExportRowsEnricher<CustomerExportRowDTO>; nhật ký không chứa dữ liệu cá nhân. Cột ở {app_api}/Export/Customer/export.json."
+
+  - action: ImportTemplate
+    method: GET
+    route: ImportTemplate
+    permission: Edit
+    response: file/xlsx
+
+  - action: Import
+    method: POST
+    route: Import
+    permission: Edit
+    body: "multipart file (IFormFile? file) + query dryRun: bool"
+    response: ImportResultDTO
+    note: "Chỉ THÊM vào khách sạn của vai trò; trùng số giấy tờ / điện thoại (CSDL hoặc trong tệp) = lỗi dòng (R-03-03-63)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — LỆCH suy diễn (R56)
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  CreateCustomerCommand:
+    fields: [HotelId, FullName, Sex, NationalityId, IdentificationCard, IdentificationType, Phone, Email, Address, Birthday, GuestClassId, CareStaffId, Note, ConfirmWarnings, AllowNotification]
+    reason: "HotelId chỉ đối chiếu; ConfirmWarnings «Vẫn tạo mới» (R-03-03-25); AllowNotification = ô tick đồng ý (R-03-03-28)"
+  EditCustomerCommand:
+    fields: [Id, HotelId, FullName, Sex, NationalityId, IdentificationCard, IdentificationType, Phone, Email, Address, Birthday, GuestClassId, CareStaffId, Note, ExpectedUpdatedDate, ConfirmWarnings]
+    reason: "ExpectedUpdatedDate = mốc lúc mở hộp (R-03-03-32); không ghi HotelId / IsAnonymized / MergedIntoId"
+  CreatePartnerFromCustomerCommand:
+    fields: [CustomerId, HotelId, PartnerGroupId, Code, Name, Phone, TaxCode, Email, Address, ConfirmWarnings]
+    reason: "R-03-03-55; Status luôn true (R-03-03-56)"
+  SaveCustomerConsentsCommand:
+    fields: [CustomerId, HotelId, Channels]
+    reason: "Channels: [{ Channel, IsAllowed }]"
+  FindCustomerDuplicatesCommand:
+    fields: [Id, HotelId, IdentificationCard, NationalityId, Phone]
+    reason: "Id khi sửa"
+
+dtoVariants:
+  CustomerHotelOptionDTO:
+    purpose: "Một khách sạn của ô lọc Khách sạn"
+    fields: [Id, Code, Name, DisplayName, IsCurrent]
+  CustomerCareStaffOptionDTO:
+    purpose: "Một nhân viên cho ô chọn"
+    fields: [Id, DisplayName]
+  CustomerDuplicateDTO:
+    purpose: "Một khách trùng cho hộp M3"
+    fields: [Id, FullName, IdentificationCard, NationalityId, NationalityName, Phone, CreatedDate, MatchType, MatchTypeName, IsBlocking]
+  CustomerReferenceCountDTO:
+    purpose: "Số bản ghi tham chiếu theo bảng"
+    fields: [TableName, Count]
+  CustomerConsentSheetDTO:
+    purpose: "Hộp Đồng ý nhận thông báo"
+    fields: [CustomerId, CustomerName, IsReadOnly, ReadOnlyReason, Channels]
+  CustomerConsentDTO:
+    purpose: "Một kênh của hộp đồng ý"
+    fields: [Channel, ChannelName, IsAllowed, ConsentSource, ConsentSourceName, ChangedUser, ChangedUserName, ChangedDate, IsDefaultRow]
+  CustomerExportRowDTO:
+    purpose: "Dòng xuất Excel — KHÔNG IdentificationCard, KHÔNG Birthday (R-03-03-62)"
+    fields: [Id, FullName, Sex, NationalityId, NationalityName, IdentificationType, Phone, Email, Address, GuestClassId, GuestClassName, Note, IsAnonymized, CreatedDate, UpdatedDate]

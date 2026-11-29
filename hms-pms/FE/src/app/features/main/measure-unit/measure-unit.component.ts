@@ -1,4 +1,5 @@
 // measure-unit.component.ts — M1 «Danh sách đơn vị tính» (screens.yaml MeasureUnitList, type: list) — gen bởi fe-developer từ biến thể list-chips (cột trạng thái BOOL ⇒ hàng chip bản BOOL, OUTPUT RULE 18).
+// Danh mục THEO KHÁCH SẠN (A-97): máy chủ lọc / gán khách sạn theo vai trò — màn KHÔNG gửi HotelId, không có ô chọn khách sạn; đổi vai trò thì tải lại lưới.
 // Khác khuôn thường: KHÔNG Xuất / Nhập Excel, KHÔNG thao tác hàng loạt, KHÔNG nút xoá ở dòng (listStandard.exclude [export, import]; bulkActions: []; rowActions: [edit] — UI-01-03-2).
 // Tìm ở TIÊU ĐỀ CỘT Mã / Tên / Trạng thái, không ô tìm nhanh riêng (UI-01-03-1, luật L4). Xoá chỉ từ hộp Sửa (M2) vì phải đếm tham chiếu trước (M3, R-01-03-9).
 
@@ -11,6 +12,7 @@ import {
   addBtn, editRow,
   cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
+import type { ContextChange } from '@core/services/role-context.service';
 import { StatusOption } from '@ui/status-chips';
 import { MEASURE_UNIT_PAGE_SIZE, UnitDTO } from './measure-unit.model';
 import { MeasureUnitService } from './measure-unit.service';
@@ -71,6 +73,11 @@ export class MeasureUnitComponent extends BaseMainModuleComponent<UnitDTO, Measu
    * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. Deep-link / tải lại giữ cỡ trang người dùng đã chọn (URL có `pageSize`). BE kẹp tối đa 100 (`UnitService.NormalizePageSize`).
    */
   protected override get defaultPageSize(): number { return MEASURE_UNIT_PAGE_SIZE; }
+
+  /** Đổi VAI TRÒ (`account`) ⇒ khách sạn đang mở đổi (A-83, A-97): dòng và số đếm đang hiện là của khách sạn cũ ⇒ tải lại lưới. Ngữ cảnh đổi kiểu khác: không làm gì. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account') this.search();
+  }
 
   // historyPageAction + historyRowAction BẮT BUỘC (gate check:history HIS-01/02); baseHelpAction tự ẩn khi i18n chưa có {prefix}.helpBody.
   // Nút trang theo screens.yaml: Thêm mới (form-dialog) + Lịch sử (lõi) — KHÔNG Xuất Excel / Nhập Excel.

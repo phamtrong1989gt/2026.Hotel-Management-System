@@ -1,0 +1,42 @@
+using App.Modules.PMS.Application.DTO;
+
+namespace App.Modules.PMS.Application;
+
+/// <summary>
+/// Kết quả đếm tham chiếu DC-12 của một lô đối tác: <c>Reservation.PartnerId</c> (R-03-02-20) và <c>PartnerReceipt.PartnerId</c> (chú thích DDL <c>IX_PartnerReceipt_PartnerId</c> [AI-PROPOSED]) — mỗi bảng một truy vấn gom. Danh sách tham chiếu logic chưa chốt nơi giữ (QP-5): thêm bảng là thêm một khối ở dịch vụ và một trường ở đây.
+/// </summary>
+internal sealed class PartnerReferenceCounts
+{
+    /// <summary>Tên bảng — đơn đặt phòng.</summary>
+    public const string TableReservation = "Reservation";
+
+    /// <summary>Tên bảng — phiếu thu công nợ đối tác.</summary>
+    public const string TablePartnerReceipt = "PartnerReceipt";
+
+    private readonly Dictionary<int, int> _reservations;
+    private readonly Dictionary<int, int> _receipts;
+
+    /// <summary>Hàm làm gì: gói hai kết quả đếm gom (PartnerId → số dòng). Tác dụng phụ: không.</summary>
+    /// <param name="reservations">Số đơn theo đối tác.</param>
+    /// <param name="receipts">Số phiếu thu theo đối tác.</param>
+    public PartnerReferenceCounts(Dictionary<int, int> reservations, Dictionary<int, int> receipts)
+    {
+        _reservations = reservations;
+        _receipts = receipts;
+    }
+
+    /// <summary>Hàm làm gì: tổng số bản ghi tham chiếu một đối tác.</summary>
+    /// <param name="partnerId">Id đối tác.</param>
+    /// <returns>Tổng hai bảng.</returns>
+    public int Total(int partnerId) => _reservations.GetValueOrDefault(partnerId) + _receipts.GetValueOrDefault(partnerId);
+
+    /// <summary>Hàm làm gì: danh sách (bảng, số) chỉ gồm bảng có số &gt; 0 của một đối tác.</summary>
+    /// <param name="partnerId">Id đối tác.</param>
+    /// <returns>Danh sách theo thứ tự đơn, phiếu thu.</returns>
+    public List<PartnerReferenceCountDTO> Items(int partnerId)
+        => new[]
+        {
+            new PartnerReferenceCountDTO { TableName = TableReservation, Count = _reservations.GetValueOrDefault(partnerId) },
+            new PartnerReferenceCountDTO { TableName = TablePartnerReceipt, Count = _receipts.GetValueOrDefault(partnerId) },
+        }.Where(x => x.Count > 0).ToList();
+}

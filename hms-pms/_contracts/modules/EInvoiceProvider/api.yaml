@@ -1,0 +1,143 @@
+# API CONTRACT — EInvoiceProvider (Cấu hình hoá đơn điện tử) — MOD-09 · F-09-04; bộ sinh #33 (A-100, prep-prompt DEV CHỐT 1–6)
+# Nguồn: _architecture/features/F-09-04-cau-hinh-nha-cung-cap-va-thiet-lap.md (R-09-04-*, KHÔNG chép lại — trích mã) · conventions §3 (H1, A-83/84).
+# 8 endpoint (≤ 25 — R35). Controller THỨ HAI của module (EInvoiceTaxRateMap) ở EInvoiceTaxRateMap/api.yaml.
+# KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# KHÔNG Xoá (R-09-04-15) · KHÔNG TestConnection (đợt sau, D87) · KHÔNG Export / Import / hàng loạt (DEV CHỐT 5).
+# BẢO MẬT (R-09-04-9 / 38): không DTO trả ra nào mang giá trị ApiSecret hoặc giá trị khoá riêng — chỉ cờ HasApiSecret / IsSet.
+
+baseRoute: api/main/EInvoiceProvider
+
+root:
+  - action: GetOverview
+    method: GET
+    route: GetOverview
+    permission: Index
+    response: "EInvoiceProviderOverviewDTO"
+    note: "Đầu trang: tên khách sạn, số dòng cấu hình, có cấu hình hiệu lực không (R-09-04-22 / 42), cấu hình hiệu lực đang ở chế độ Thử (nhãn trống tính là Thử — R-09-04-20)."
+
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "EInvoiceProviderSearchPagedCommand"
+    response: List<EInvoiceProviderConfigDTO>
+    note: "Mọi dòng của khách sạn kể cả đã đóng / tắt, EffectiveFrom giảm dần rồi Id giảm dần, 50 / tối đa 100 (R-09-04-40). UsedCount = số hoá đơn dùng dòng (R-09-04-39); IsEffective tại giờ Việt Nam hiện tại (R-09-04-11); HasAdapter (R-09-04-23)."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Index
+    params: [id: int]
+    response: "EInvoiceProviderConfigDetailDTO"
+    note: "Hộp sửa: giá trị không bí mật + cờ đã đặt; danh sách khoá theo bộ chuyển đổi của dòng (IsRequired, DefaultValue, IsSet, IsLocked, CanClear); LockedFields khi UsedCount > 0 (R-09-04-16). Khác khách sạn ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại»."
+
+  - action: GetAdapters
+    method: GET
+    route: GetAdapters
+    permission: Index
+    response: List<EInvoiceProviderAdapterDTO>
+    note: "Bản khai báo tĩnh ba bộ chuyển đổi: khoá riêng, cờ bắt buộc, loại thuế suất gửi được, bảng khả năng (R-09-04-8 / 26). Chỉ đọc."
+
+  - action: GetSetting
+    method: GET
+    route: GetSetting
+    permission: Index
+    response: "EInvoiceSettingDTO"
+    note: "Hàng của khách sạn; chưa có hàng ⇒ mặc định 100 / 20 / 3 / 5 / 10 / false, IsDefault = true, KHÔNG ghi (R-09-04-27). Kèm Defaults."
+
+  - action: CreateEInvoiceProvider
+    method: POST
+    route: CreateEInvoiceProvider
+    permission: Create                         # DEV CHỐT 3 — quyền Create riêng (action tên riêng vì bảng R67 mặc định Create ⇒ Edit)
+    body: CreateEInvoiceProviderCommand
+    response: "EInvoiceProviderSaveResultDTO"
+    note: |
+      Thứ tự: hình dạng RequestId → tra RequestId (đã OK ⇒ ERR-DUP; đã ERR-STATE ⇒ câu cũ) → bắt buộc / độ dài (REQUIRED / LENGTH) → bộ chuyển đổi (PROVIDER_NOT_INSTALLED) → địa chỉ (ENDPOINT_NOT_HTTPS / ENDPOINT_HAS_CREDENTIALS)
+      → khoá (KEY_NOT_ALLOWED / MISSING_REQUIRED_KEY / LENGTH) → giao dịch Serializable: ConfirmCloseConfigId khác dòng mở ⇒ ERR-STATE (lưu) → EffectiveFrom không lớn hơn của dòng mở hoặc giao dòng IsActive khác ⇒ EFFECTIVE_RANGE_OVERLAP «Khoảng hiệu lực trùng với cấu hình [mã]»
+      → có dòng mở mà thiếu ConfirmCloseConfigId ⇒ CONFIRM_CLOSE_REQUIRED (Data.ConfirmClose: dòng sẽ đóng + hoá đơn Signed chưa phát hành tối đa 20 khi đổi ProviderCode — R-09-04-12 / 14; không lưu)
+      → MỘT giao dịch: đặt EffectiveTo dòng cũ = EffectiveFrom mới, INSERT cấu hình (IsActive true, EffectiveTo trống) + khoá riêng, nhật ký, CommandRequest(OK) (R-09-04-34).
+      Xung đột đồng thời ⇒ «Cấu hình vừa được người khác thay đổi, vui lòng thử lại.» (ERR-BUSY, không lưu) [AI-PROPOSED].
+      Khoá mã hoá của hệ thống sai / thiếu khi phải đọc khoá của dòng đang mở ⇒ SECRET_UNREADABLE «Không đọc được khoá đã lưu vì khoá mã hoá của hệ thống đã đổi hoặc thiếu; liên hệ quản trị hệ thống. Chưa có gì được ghi.» (không ghi, không lưu) [AI-PROPOSED].
+      Mọi từ chối dựng trong giao dịch: tra RequestId lần nữa trước khi trả (lần gửi song song cùng mã đã ghi ⇒ trả kết quả đó).
+
+  - action: Edit
+    method: PUT
+    route: Edit
+    permission: Edit
+    body: EditEInvoiceProviderCommand
+    response: "EInvoiceProviderSaveResultDTO"
+    note: |
+      RequestId → tra → bắt buộc / độ dài → giao dịch Serializable: nạp dòng (403 / NOT_FOUND) → ExpectedEffectiveTo / ExpectedIsActive lệch ⇒ ERR-STATE → ô khoá của dòng đã dùng ⇒ FIELD_LOCKED (R-09-04-16)
+      → ProviderCode đổi sang mã chưa cài ⇒ PROVIDER_NOT_INSTALLED (giữ mã cũ chưa còn bộ chuyển đổi vẫn lưu được — R-09-04-23) → địa chỉ → khoá → EFFECTIVE_TO_INVALID → EFFECTIVE_RANGE_OVERLAP (khi dòng bật)
+      → dòng đã dùng mà bỏ giá trị đang có, thiếu ConfirmRemoveValues ⇒ REMOVE_VALUE_CONFIRM_REQUIRED (R-09-04-10; không lưu) → ghi cấu hình + khoá + nhật ký + CommandRequest(OK).
+      Nạp dòng / khoá riêng gặp khoá mã hoá hệ thống sai / thiếu ⇒ SECRET_UNREADABLE (câu như lệnh Thêm; không ghi) [AI-PROPOSED]. Từ chối trong giao dịch ⇒ tra RequestId lần nữa.
+      Khoá: null / chỉ khoảng trắng = giữ · "" = xoá · khác = thay (đã bỏ khoảng trắng). Đổi ProviderCode: giá trị khoá cũ không còn tính, khoá không nhập lại bị xoá (ValueEnc NULL) (R-09-04-9).
+
+  - action: EditSetting
+    method: PUT
+    route: EditSetting
+    permission: EditSetting
+    body: EditEInvoiceSettingCommand
+    response: "EInvoiceSettingSaveResultDTO"
+    note: "RequestId → tra → miền (OUT_OF_RANGE, R-09-04-28) → MỘT giao dịch: tạo hàng nếu chưa có / cập nhật + nhật ký (một dòng thao tác + một dòng mỗi trường đổi) + CommandRequest(OK). Xung đột lưu đầu đồng thời ⇒ «Thiết lập vừa được người khác lưu, vui lòng tải lại rồi lưu lại.» [AI-PROPOSED]."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  EInvoiceProviderSearchPagedCommand:
+    fields: []
+    reason: "Chỉ phân trang của lõi (PageIndex / PageSize)"
+  CreateEInvoiceProviderCommand:
+    fields: [ProviderCode, TemplateNo, SeriesSymbol, ApiEndpoint, ApiUsername, ApiSecret, Keys, EnvironmentLabel, EffectiveFrom, ConfirmCloseConfigId, RequestId]
+    reason: "Không IsActive / EffectiveTo (R-09-04-41). Keys = danh sách { KeyName, Value }. EnvironmentLabel / EffectiveFrom nullable + [Required]. ApiSecret / Value chỉ đi VÀO."
+  EditEInvoiceProviderCommand:
+    fields: [Id, ProviderCode, TemplateNo, SeriesSymbol, ApiEndpoint, ApiUsername, ApiSecret, Keys, EnvironmentLabel, IsActive, EffectiveFrom, EffectiveTo, ExpectedIsActive, ExpectedEffectiveTo, ConfirmRemoveValues, RequestId]
+    reason: "IsActive / ExpectedIsActive nullable + [Required] (không âm thầm tắt dòng). EffectiveTo / ExpectedEffectiveTo: null = để trống — giao diện LUÔN gửi. ApiSecret / Keys[].Value: null = giữ, \"\" = xoá. ApiUsername gửi nguyên ô (trống = xoá)."
+  EditEInvoiceSettingCommand:
+    fields: [MaxLinesPerInvoice, MaxOrdersPerInvoice, LateInvoiceWarnDays, MaxIssueAttempts, RetentionYears, SendBuyerIdToProvider, RequestId]
+    reason: "Số int? + [Required] + [Range] (LateInvoiceWarnDays trống được — R-09-04-29); SendBuyerIdToProvider bool? + [Required]; không Id / HotelId."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+dtoVariants:
+  EInvoiceProviderOverviewDTO:
+    purpose: "Đầu trang cấu hình"
+    fields: [HotelName, ConfigCount, HasEffectiveConfig, EffectiveConfigId, EffectiveProviderCode, IsTestEnvironment]
+  EInvoiceProviderConfigDTO:
+    purpose: "Một dòng cấu hình trên lưới — không mang khoá"
+    fields: [Id, ProviderCode, TemplateNo, SeriesSymbol, ApiEndpoint, ApiUsername, HasApiSecret, EnvironmentLabel, IsActive, IsEffective, EffectiveFrom, EffectiveTo, UsedCount, HasAdapter, CreatedDate, UpdatedDate]
+  EInvoiceProviderConfigDetailDTO:
+    purpose: "Hộp sửa: dòng cấu hình + trạng thái khoá"
+    fields: [Id, ProviderCode, TemplateNo, SeriesSymbol, ApiEndpoint, ApiUsername, HasApiSecret, EnvironmentLabel, IsActive, IsEffective, EffectiveFrom, EffectiveTo, UsedCount, HasAdapter, CreatedDate, UpdatedDate, RequiresUsername, RequiresSecret, LockedFields, Keys]
+  EInvoiceProviderKeyDTO:
+    purpose: "Trạng thái một khoá riêng (không giá trị)"
+    fields: [KeyName, IsRequired, DefaultValue, IsSet, IsLocked, CanClear]
+  EInvoiceProviderAdapterDTO:
+    purpose: "Bản khai báo một bộ chuyển đổi"
+    fields: [ProviderCode, RequiresUsername, RequiresSecret, SupportsConnectionTest, TaxRateTypes, Keys, Capabilities]
+  EInvoiceProviderAdapterKeyDTO:
+    purpose: "Khai báo một khoá riêng"
+    fields: [KeyName, IsRequired, DataType, DefaultValue]
+  EInvoiceProviderCapabilityDTO:
+    purpose: "Một ô bảng khả năng"
+    fields: [Code, Name, IsSupported, Description, Evidence]
+  EInvoiceSettingValuesDTO:
+    purpose: "Sáu thiết lập"
+    fields: [MaxLinesPerInvoice, MaxOrdersPerInvoice, LateInvoiceWarnDays, MaxIssueAttempts, RetentionYears, SendBuyerIdToProvider]
+  EInvoiceSettingDTO:
+    purpose: "Thiết lập hiện hành + mặc định"
+    fields: [MaxLinesPerInvoice, MaxOrdersPerInvoice, LateInvoiceWarnDays, MaxIssueAttempts, RetentionYears, SendBuyerIdToProvider, IsDefault, UpdatedDate, UpdatedUser, Defaults]
+  EInvoiceProviderSaveResultDTO:
+    purpose: "Kết quả thêm / sửa cấu hình. ResultCode: OK · ERR-DUP · ERR-STATE · ERR-BUSY · CONFIRM_CLOSE_REQUIRED · REMOVE_VALUE_CONFIRM_REQUIRED · mã từ chối (REQUIRED, LENGTH, ENDPOINT_NOT_HTTPS, ENDPOINT_HAS_CREDENTIALS, PROVIDER_NOT_INSTALLED, MISSING_REQUIRED_KEY, KEY_NOT_ALLOWED, EFFECTIVE_RANGE_OVERLAP, EFFECTIVE_TO_INVALID, FIELD_LOCKED, NOT_FOUND, SECRET_UNREADABLE)"
+    fields: [ConfigId, ClosedConfigId, Item, ConfirmClose, ConfirmRemove, IsDuplicate, ResultCode]
+  EInvoiceCloseConfirmDTO:
+    purpose: "Nội dung hộp xác nhận đóng dòng cũ (R-09-04-12 / 14)"
+    fields: [OpenConfigId, OpenProviderCode, CloseAt, Message, UnissuedTotal, UnissuedInvoiceIds, Warning]
+  EInvoiceRemoveConfirmDTO:
+    purpose: "Nội dung hộp xác nhận xoá giá trị khoá (R-09-04-10)"
+    fields: [KeyNames, UsedCount, Message]
+  EInvoiceSettingSaveResultDTO:
+    purpose: "Kết quả lưu thiết lập"
+    fields: [Item, IsDuplicate, ResultCode]

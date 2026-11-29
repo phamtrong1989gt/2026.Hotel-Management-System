@@ -1,0 +1,23 @@
+<!-- night-audit-detail.component.html — M1 «Ngày hệ thống» (F-11-01; hình phác ở mục «Giao diện»). Hộp `dialog-md` chỉ đọc ⇒ footer chỉ có «Đóng» (ux/kinds/detail-dialog.md «Footer theo cỡ hộp»). -->
+<g-dialog-header [data]="data" [title]="'night-audit.modal-detail' | translate" icon="today" [actions]="headerActions" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="4" height="28px" /> }
+      @case ('error') { <g-error-state title="night-audit.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="reload()" /> }
+      @case ('empty') { <g-empty-state icon="event_busy" title="night-audit.noDate" /> }
+      @default {
+        <ct-info [options]="infoOptions" layout="inline" labelWidth="180px" />
+        @if (warning) {
+          <div class="g-note g-note--warn">
+            <mat-icon>warning</mat-icon>
+            <div class="g-note__body"><span>{{ warning.key | translate: warning.params }}</span></div>
+          </div>
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'night-audit.close' | translate }}</g-button>
+</mat-dialog-actions>

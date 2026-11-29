@@ -1,0 +1,151 @@
+# SCREEN SPEC — TicketPriceEarlyLate — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-04-03 mục Giao diện (M1–M7, dev duyệt 2026-11-21, sửa 2026-11-27 A-98) · prep-prompt.md. Gate R66: _bmad/tests/screens-check.ps1.
+# Thiết kế UI/UX HOÃN (DEV CHỐT 5): bản cơ bản theo ux/kinds + control có sẵn; nợ UI/UX ở _session/backlog.md.
+
+module: TicketPriceEarlyLate
+
+screenCount: 3
+
+uxBrief: "Quản lý khách sạn khai phụ phí đến sớm và về muộn theo cặp loại phòng và nhóm nguồn khách. Mỗi cặp chỉ một tiêu đề đang bật; mốc giờ nhập theo bảy giá trong tuần, chia hai nhóm đến sớm và về muộn."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách tiêu đề ──────────────────────────────────────────────────
+  # Cột: ô chọn dòng · STT · Hoạt động · Tên · Loại phòng · Nhóm nguồn khách · Ngày tạo · Ngày sửa; Id, người tạo, người sửa ẩn mặc định.
+  # Tìm ở TIÊU ĐỀ CỘT (UI-04-03-1). Sắp mặc định Id giảm dần, 50 dòng, tối đa 100 (R-04-03-25). KHÔNG Xuất / Nhập (DEV CHỐT 2).
+  # Hành động hàng loạt: Ngừng hoạt động (BatchDeactivate, quyền Edit) · Xoá (BatchDelete, quyền Delete — cuối). KHÔNG Bật hàng loạt.
+  # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở chân hộp M2 — M7).
+  - name: TicketPriceEarlyLateList
+    type: list
+    ui: { goal: "Xem, tìm và thao tác nhiều dòng tiêu đề phụ phí đến sớm và về muộn của khách sạn đang mở.", emphasis: [isActive, name] }
+    filterRow: true
+    uses: [SearchPaged, Count, SearchRoomTypes, SearchPartnerGroups, BatchDeactivate, BatchDelete]
+    columns:
+      - { field: isActive, cell: status, preset: active, find: bool, width: 130 }
+      - { field: name, cell: name, sticky: true, find: text }
+      - { field: roomTypeName, cell: text, find: select-api, apiUrl: api/main/TicketPriceEarlyLate/SearchRoomTypes, filterParam: roomTypeId, width: 200 }
+      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/TicketPriceEarlyLate/SearchPartnerGroups, filterParam: partnerGroupId, width: 220 }
+      - { field: createdDate, cell: createdDate, width: 150 }
+      - { field: updatedDate, cell: updatedDate, width: 150 }
+      - { field: id, cell: text, hidden: true, width: 90 }
+      - { field: createdUserObject, cell: user, hidden: true, width: 160 }
+      - { field: updatedUserObject, cell: user, hidden: true, width: 160 }
+    filters: [name, roomTypeId, partnerGroupId, isActive]
+    rowActions: [edit]
+    bulkActions: [custom, delete]
+    statusChips: { field: isActive }
+
+  # ─── M2: Hộp tiêu đề (master-detail, dialog-xl, dùng chung thêm + sửa) ──────
+  # Phần cha: Tên* · Loại phòng* (khoá khi đã lưu) · Nhóm nguồn khách* (khoá khi đã lưu) · Hoạt động (khoá khi thêm / chưa có mốc).
+  # Ô Tên chưa sửa lấy giá trị mới nhất khi Lưu (đọc lại bản ghi) và sau mỗi thao tác mốc; ô đã sửa giữ chữ người dùng (R-04-03-47).
+  # Dòng chỉ đọc «Cách chọn mốc đang dùng: …» (hourTierMode của GetById) — FE dựng tay (UI-04-03-9).
+  # Hai khối child-grid cùng entity, mỗi khối một tab theo `title`, lọc cứng type = 0 / 1; khoá khi chưa có Id ("Lưu tiêu đề trước để thêm mốc giờ").
+  # Dải cảnh báo thiếu mốc theo checkInSomMissingToHour / checkOutMuonMissingToHour (R-04-03-31) và ghi chú «Giá mới chỉ áp dụng cho lần ghi tiền sau lúc lưu; giao dịch đã ghi giữ nguyên».
+  - name: TicketPriceEarlyLateForm
+    type: master-detail-dialog
+    ui: { goal: "Thêm hoặc sửa một tiêu đề phụ phí và các mốc giờ lệch của nó.", emphasis: [name] }
+    mode: dual
+    dialog: { size: xl, variant: primary }
+    createFlow: two-phase
+    dto: TicketPriceEALCheckInDTO
+    command: TicketPriceEALCheckInCommand
+    uses: [GetById, Create, Edit, Delete, SearchActiveRoomTypes, SearchActivePartnerGroups, TicketPriceEALCheckInItem.SearchPaged, TicketPriceEALCheckInItem.Delete]
+    nodes:
+      - kind: form
+        nodes:
+          - [ { field: name, control: text }, { field: isActive, control: toggle, lockedWhen: create } ]
+          - [ { field: roomTypeId, control: select-api, apiUrl: api/main/TicketPriceEarlyLate/SearchActiveRoomTypes, readonlyWhenEdit: true }, { field: partnerGroupId, control: select-api, apiUrl: api/main/TicketPriceEarlyLate/SearchActivePartnerGroups, readonlyWhenEdit: true } ]
+      - kind: child-grid
+        title: "CheckIn sớm"
+        entity: TicketPriceEALCheckInItem
+        columns:
+          - { field: hour, cell: text, width: 80 }
+          - { field: priceSunday, cell: price, width: 120 }
+          - { field: priceMonday, cell: price, width: 120 }
+          - { field: priceTuesday, cell: price, width: 120 }
+          - { field: priceWednesday, cell: price, width: 120 }
+          - { field: priceThursday, cell: price, width: 120 }
+          - { field: priceFriday, cell: price, width: 120 }
+          - { field: priceSaturday, cell: price, width: 120 }
+        rowActions: [edit, delete]
+      - kind: child-grid
+        title: "CheckOut muộn"
+        entity: TicketPriceEALCheckInItem
+        columns:
+          - { field: hour, cell: text, width: 80 }
+          - { field: priceSunday, cell: price, width: 120 }
+          - { field: priceMonday, cell: price, width: 120 }
+          - { field: priceTuesday, cell: price, width: 120 }
+          - { field: priceWednesday, cell: price, width: 120 }
+          - { field: priceThursday, cell: price, width: 120 }
+          - { field: priceFriday, cell: price, width: 120 }
+          - { field: priceSaturday, cell: price, width: 120 }
+        rowActions: [edit, delete]
+
+  # ─── M3: Hộp mốc giờ lệch (form-dialog, dialog-lg) ──────────────────────────
+  # Tiêu đề «Thêm mốc CheckIn sớm» / «Sửa mốc CheckOut muộn»; loại mốc và tiêu đề cha do hộp cha truyền (không có ô chọn — R-04-03-14).
+  # Cảnh báo giá bất thường (R-04-03-19) tính ở giao diện từ các mốc cùng loại ⇒ hộp M5 trước khi ghi; giá 0 cảnh báo mềm «Giá bằng 0» (R-04-03-18).
+  - name: TicketPriceEALCheckInItemForm
+    type: form-dialog
+    ui: { goal: "Nhập một mốc giờ lệch với đủ bảy giá theo thứ trong tuần.", emphasis: [hour] }
+    mode: dual
+    dialog: { size: lg, variant: primary }
+    dto: TicketPriceEALCheckInItemDTO
+    command: TicketPriceEALCheckInItemCommand
+    uses: [TicketPriceEALCheckInItem.GetById, TicketPriceEALCheckInItem.Create, TicketPriceEALCheckInItem.Edit]
+    nodes:
+      - kind: form
+        title: "Mốc"
+        nodes:
+          - { field: hour, control: number }
+      - kind: form
+        title: "Giá theo thứ trong tuần"
+        nodes:
+          - [ { field: priceSunday, control: money }, { field: priceMonday, control: money } ]
+          - [ { field: priceTuesday, control: money }, { field: priceWednesday, control: money } ]
+          - [ { field: priceThursday, control: money }, { field: priceFriday, control: money } ]
+          - { field: priceSaturday, control: money }
+
+relations:
+  - { type: one-to-many, entity: TicketPriceEALCheckInItem }
+
+# ─── extraScreens — hộp xác nhận (STUB) ──────────────────────────────────────
+# M4 Bật tiêu đề khi có tiêu đề bật khác (R-04-03-11): đọc SearchPaged (roomTypeId + partnerGroupId + isActive=true) lấy tên; «Bật» ⇒ Edit.
+# M5 Giá bất thường (R-04-03-19): «Vẫn lưu» / «Sửa lại». M6 Xoá mốc (R-04-03-24). M7 Xoá tiêu đề (R-04-03-22): còn mốc thì KHÔNG mở hộp, báo «Không thể xoá vì còn N mốc giờ».
+extraScreens:
+  - name: TicketPriceEarlyLateActivateConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: TicketPriceEALCheckInCommand
+    endpoint: { get: SearchPaged, save: Edit }
+    stub: true
+  - name: TicketPriceEALCheckInItemPriceConfirm
+    type: confirm
+    dialog: { size: md, variant: warn }
+    trigger: row
+    command: TicketPriceEALCheckInItemCommand
+    endpoint: { get: TicketPriceEALCheckInItem.SearchPaged, save: TicketPriceEALCheckInItem.Edit }
+    stub: true
+  - name: TicketPriceEALCheckInItemDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: TicketPriceEALCheckInItemCommand
+    endpoint: { save: TicketPriceEALCheckInItem.Delete }
+    stub: true
+  - name: TicketPriceEarlyLateDeleteConfirm
+    type: confirm
+    dialog: { size: sm, variant: danger }
+    trigger: row
+    command: TicketPriceEALCheckInCommand
+    endpoint: { get: GetById, save: Delete }
+    stub: true
+
+supportActions: []

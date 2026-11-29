@@ -6,7 +6,7 @@ namespace App.Tests.PMS.Modules.AdvancedNote;
 
 /// <summary>
 /// Thêm / Sửa / Xoá ghi chú nâng cao (R-01-05-1…11, PRD 5.4–5.6): trùng Mã / Tên không phân biệt hoa thường kể cả bản ghi Ngừng sử dụng, miền Loại, Ngừng sử dụng khi còn <c>RoomAdvancedNote</c> (KHÔNG chặn — decisions #11),
-/// Xoá chặn IN_USE kèm đúng số hàng nối, nhật ký MỘT dòng mỗi trường, vá cache danh mục (R51). Dịch vụ + repository + <c>OperationalContext</c> THẬT trên SQLite (<see cref="AdvancedNoteServiceRig"/>).
+/// Xoá chặn IN_USE kèm đúng số hàng nối, nhật ký MỘT dòng mỗi trường. Phạm vi khách sạn: <see cref="AdvancedNoteHotelScopeTests"/>. Dịch vụ + repository + <c>OperationalContext</c> THẬT trên SQLite (<see cref="AdvancedNoteServiceRig"/>).
 /// </summary>
 public sealed class AdvancedNoteWriteTests : IDisposable
 {
@@ -139,24 +139,8 @@ public sealed class AdvancedNoteWriteTests : IDisposable
         gone.Message.Should().Be("Dữ liệu không tồn tại");
     }
 
-    /// <summary>Mỗi thao tác ghi vá cache danh mục (R51): Thêm → <c>Create</c>, Sửa → <c>Edit</c>, Xoá → <c>Delete</c>; thao tác bị từ chối (trùng Mã) KHÔNG vá.</summary>
-    [Fact]
-    public async Task GhiDanhMuc_VaCacheDanhMucMoiThaoTac_KhiThanhCong()
-    {
-        var id = await _rig.CreateNoteAsync("GN01");
-        _rig.Cache.Verify(c => c.ExecuteAsync(ECacheAction.Create, It.Is<App.Modules.PMS.Domain.AdvancedNote?>(n => n != null && n.Id == id), It.IsAny<CancellationToken>()), Times.Once);
 
-        (await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(id, "GN01", "Tên mới"))).Status.Should().BeTrue();
-        _rig.Cache.Verify(c => c.ExecuteAsync(ECacheAction.Edit, It.IsAny<App.Modules.PMS.Domain.AdvancedNote?>(), It.IsAny<CancellationToken>()), Times.Once);
-
-        (await _rig.Request().Service.Create(AdvancedNoteServiceRig.NewNote("gn01"))).Status.Should().BeFalse();
-        _rig.Cache.Verify(c => c.ExecuteAsync(ECacheAction.Create, It.IsAny<App.Modules.PMS.Domain.AdvancedNote?>(), It.IsAny<CancellationToken>()), Times.Once, "Thêm bị từ chối ⇒ không vá cache");
-
-        (await _rig.Request().Service.Delete(id)).Status.Should().BeTrue();
-        _rig.Cache.Verify(c => c.ExecuteAsync(ECacheAction.Delete, It.IsAny<App.Modules.PMS.Domain.AdvancedNote?>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    /// <summary>GỌI THẲNG dịch vụ Sửa (không qua MVC) với <c>Status = null</c> ⇒ bị từ chối ngay dưới ô Trạng thái ("Trạng thái không được để trống"), KHÔNG lặng lẽ bật lại ghi chú đang Ngừng sử dụng; hàng không đổi, không nhật ký mới, không vá cache (guard của dịch vụ che đường không qua DataAnnotations).</summary>
+    /// <summary>GỌI THẲNG dịch vụ Sửa (không qua MVC) với <c>Status = null</c> ⇒ bị từ chối ngay dưới ô Trạng thái ("Trạng thái không được để trống"), KHÔNG lặng lẽ bật lại ghi chú đang Ngừng sử dụng; hàng không đổi, không nhật ký mới (guard của dịch vụ che đường không qua DataAnnotations).</summary>
     [Fact]
     public async Task Sua_GoiThangDichVu_ThieuStatus_BiTuChoiDuoiOTrangThai_HangKhongDoi()
     {
@@ -171,6 +155,5 @@ public sealed class AdvancedNoteWriteTests : IDisposable
         response.Message.Should().Be("Trạng thái không được để trống");
         _rig.Rows($"SELECT Code, Name, IFNULL(Type, 'NULL'), Status FROM \"AdvancedNote\" WHERE Id = {id}").Should().Equal(["GN01|Phòng hướng biển|NULL|0"], "hàng nguyên vẹn, vẫn Ngừng sử dụng");
         _rig.LogActions().Count.Should().Be(logsBefore, "bị từ chối ⇒ không nhật ký mới");
-        _rig.Cache.Verify(c => c.ExecuteAsync(ECacheAction.Edit, It.IsAny<App.Modules.PMS.Domain.AdvancedNote?>(), It.IsAny<CancellationToken>()), Times.Once, "chỉ lần Sửa hợp lệ ở đầu ca vá cache");
     }
 }

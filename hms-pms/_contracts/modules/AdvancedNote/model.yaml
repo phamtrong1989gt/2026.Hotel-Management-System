@@ -1,27 +1,30 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 ## ENTITY TREE — AdvancedNote module                          (v3.0.0 pattern)
 ## ═══════════════════════════════════════════════════════════════════════════
-## AdvancedNote (root, IAggregateRoot)  — single-entity, KHÔNG con (RoomAdvancedNote chỉ để đếm tham chiếu, không thuộc aggregate); DÙNG CHUNG, KHÔNG HotelId
+## AdvancedNote (root, IAggregateRoot, IHotelScoped) — single-entity, KHÔNG con (RoomAdvancedNote chỉ để đếm tham chiếu, không thuộc aggregate); THEO KHÁCH SẠN (HotelId — H1, A-84, A-97)
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Model Spec — AdvancedNote (Ghi chú nâng cao)
-## Nguồn: _architecture/sql-table/AdvancedNote.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 §3/§6 · F-01-05 R-01-05-1…23 (trừ 19, 20) · enums.md EAdvancedNoteType
+## Nguồn: _architecture/sql-table/AdvancedNote.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v2 §3/§6 · F-01-05 R-01-05-1…23 (trừ 19, 20) · enums.md EAdvancedNoteType
 
 # ═════════════════════════════════════════════════════════════════════════════
 # ROOT ENTITY (Level 0)
 # ═════════════════════════════════════════════════════════════════════════════
 root:
   entity: AdvancedNote
-  # Danh mục DÙNG CHUNG: KHÔNG IHotelScoped, KHÔNG HotelId (R-01-05-17, BR-M01-015, A-10); repository thường (không HotelScopedRepository).
-  implements: IAggregateRoot
+  # IHotelScoped (Domain/HotelScope — H1, A-84, A-97): repository kế thừa HotelScopedRepository<AdvancedNote, IAdvancedNoteRepository>; KHÔNG [CategorySql] / ICategoryCacheService; KHÔNG UpdateWhereAsync / ExecuteUpdate.
+  implements: IAggregateRoot, IHotelScoped
   fields:
     - { name: Id, type: int, key: true }
+
+    # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83) lúc tạo; KHÔNG có trong lệnh Thêm / Sửa (serverComputed ⇒ R56; immutable ⇒ bất biến) — R-01-05-17, A-97. Không `fk:` (không khoá ngoại vật lý — A-60).
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # DDL AdvancedNote.HotelId
 
     # ── Business fields ──
     # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id (R-01-05-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
     # pattern: nguồn nêu rõ tập ký tự — chữ không dấu, chữ số, `_`, `-` (R-01-05-1, BR-M01-048); trùng không phân biệt hoa thường theo collation (A-60).
-    - { name: Code, type: string, required: true, unique: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-05-1/3, BR-M01-001/002/005/047/048
-    - { name: Name, type: string, required: true, unique: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-01-05-2/4, BR-M01-003/004/005/047 — ≤ 200
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-05-1/3, BR-M01-001/002/005/047/048; duy nhất theo (HotelId, Code) ở `indexes`
+    - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-01-05-2/4, BR-M01-003/004/005/047 — ≤ 200; duy nhất theo (HotelId, Name) ở `indexes`
 
     # Type: enum EAdvancedNoteType (byte) CHO PHÉP TRỐNG (NULL = «Chưa phân loại») — không bắt buộc, KHÔNG mặc định; chỉ nhận trống / 0 / 1, máy chủ kiểm miền bằng Enum.IsDefined (số ngoài miền vẫn deserialize được) — TYPE_INVALID.
     # R-01-05-10, BR-M01-026; DDL CK_AdvancedNote_Type (Type IS NULL OR Type IN (0, 1)). Field flow-style (C19). Tiền lệ cột enum NULL: ServiceType.PaymentKind.
@@ -49,6 +52,12 @@ root:
       values:
         - { name: GuestFacing,  value: 0, displayName: "Khách thấy được" }
         - { name: InternalOnly, value: 1, displayName: "Chỉ nhân viên thấy" }
+
+  # Duy nhất THEO KHÁCH SẠN: (HotelId, Code) và (HotelId, Name), chỉ mục thường không lọc Status (DDL; R-01-05-3/4, A-60, A-97). Khai ở `indexes` (không `unique: true` ở trường) để EF sinh ĐÚNG cặp cột;
+  # kiểm trùng + lỗi dưới đúng ô đi qua DuplicateValidator trên repository có phạm vi (module.yaml validation.uniqueFields).
+  indexes:
+    - { name: UX_AdvancedNote_HotelId_Code, pattern: uniqueIndex, columns: [HotelId, Code], unique: true }
+    - { name: UX_AdvancedNote_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }
 
   # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
   # TẮT Xuất Excel + Nhập Excel CÓ CHỦ Ý — DEV CHỐT 2026-11-22 (prep-prompt «DEV CHỐT 2026-11-22» mục 1: «Đồng ý và ko có xuất nhập excel»), đảo UI-01-05-2 đã duyệt 2026-11-21. spec-lint R83 LS3w (WARN) chỉ cho tắt export khi DEV duyệt ⇒ `reason` ghi «Dev duyệt 2026-11-22 (chốt)» + dòng #1 ở _session/decisions.md; WARN LS3w còn lại là tín hiệu thiết kế của probe (không phụ thuộc chữ trong reason).
