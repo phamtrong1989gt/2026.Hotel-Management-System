@@ -1,0 +1,59 @@
+<!-- reservation.component.html — M1 «Danh sách đơn đặt phòng» (list, F-06-01). #cellTpl: trạng thái, hình thức thuê, huy hiệu «Tạm giữ»; #findTpl: ô Trạng thái = chọn một. Dải tạm giữ quá hạn chỉ hiển thị. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="reservation.emptyFiltered" actionLabel="reservation.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="hotel" title="reservation.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('status') { <span class="g-text--strong">{{ statusText(element) }}</span> }
+    @case ('rentalType') { <span>{{ rentalText(element) }}</span> }
+    @case ('bookingReference') {
+      <span class="g-text--strong">{{ element.bookingReference }}</span>
+      @if (element.isHold) { <span class="g-badge" [class.g-badge--warn]="element.isHoldOverdue">{{ 'reservation.hold' | translate }}</span> }
+    }
+    @case ('isVisitors') { <span>{{ (element.isVisitors ? 'reservation.yes' : 'reservation.no') | translate }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('status_find') {
+      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [dataSource]="statusOptions"
+        [ngModel]="statusFilter" (ngModelChange)="setStatusFilter($event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'hotel'" />
+    @if (holdOverdue > 0) {
+      <div class="g-note g-note--warn" role="status">
+        <mat-icon>schedule</mat-icon>
+        <span class="g-note__body">{{ 'reservation.holdAlert' | translate: { n: holdOverdue } }}</span>
+        @if (overdueFiltered) {
+          <g-button type="text" icon="filter_alt_off" (click)="clearOverdueHold()">{{ 'reservation.holdClear' | translate }}</g-button>
+        } @else {
+          <g-button type="text" icon="filter_alt" (click)="filterOverdueHold()">{{ 'reservation.holdFilter' | translate }}</g-button>
+        }
+      </div>
+    }
+    @if (filterError) {
+      <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ filterError | translate }}</span></div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="reservation.loadError.title" errorDescription="reservation.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

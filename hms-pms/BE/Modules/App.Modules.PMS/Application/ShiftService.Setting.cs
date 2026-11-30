@@ -20,8 +20,7 @@ public partial class ShiftService
             var row = await GetSettingRowAsync(false, ct);
             var dto = ToSettingDto(row);
             await _userMapping.MapUserObjectAsync<ShiftSettingDTO, MinApplicationUserDTO>(dto);
-            var users = await _shifts.GetAllAsync(x => x.Id > 0, ct);
-            dto.KnownUserCount = users.Select(x => x.UserId).Distinct().Count();
+            dto.KnownUserCount = await _shifts.CountDistinctUsersAsync(ct);   // A-108 điểm 4: COUNT(DISTINCT) ở CSDL, không nạp ca
             return APIResponseWith<ShiftSettingDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ShiftSettingDTO>(ex); }
@@ -44,7 +43,8 @@ public partial class ShiftService
     /// </remarks>
     public Task<APIResponse<ShiftSettingSaveResultDTO>> SaveSetting(SaveShiftSettingCommand model, CancellationToken ct = default)
         => ExecuteAsync<ShiftSettingSaveResultDTO>(model.RequestId, () => ValidateSetting(model), (requestId, _) => RunSaveSettingAsync(requestId, model, ct), ct,
-            () => Task.FromResult<(string Reason, string Message)?>((ShiftRules.ReasonSettingChanged, ShiftRules.MsgSettingChanged)));
+            () => Task.FromResult<(string Reason, string Message)?>((ShiftRules.ReasonSettingChanged, ShiftRules.MsgSettingChanged)),
+            result => RebuildSettingAsync(result, ct));
 
     private static APIResponse<ShiftSettingSaveResultDTO>? ValidateSetting(SaveShiftSettingCommand model)
     {
@@ -99,11 +99,20 @@ public partial class ShiftService
             await _logService.AddLogsAsync(lines.Select(x => new LogLine("ShiftSetting", id, x)).ToList());
         }
 
-        var dto = ToSettingDto(row);
-        await _userMapping.MapUserObjectAsync<ShiftSettingDTO, MinApplicationUserDTO>(dto);
-        var result = new ShiftSettingSaveResultDTO { ResultCode = CommandRequestGuard.CodeOk, Changed = changed, Setting = dto };
+        // A-108 điểm 3: bản LƯU ở CommandRequest.ResultJson là bản MỎNG — không UserObject (tên, ảnh); bản trả ra / phát lại dựng lại từ id (RebuildSettingAsync).
+        var result = new ShiftSettingSaveResultDTO { ResultCode = CommandRequestGuard.CodeOk, Changed = changed, Setting = ToSettingDto(row) };
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
+        await RebuildSettingAsync(result, ct);
         return ShiftAttempt<ShiftSettingSaveResultDTO>.Done(APIResponseWith<ShiftSettingSaveResultDTO>.StatusOk(result));
+    }
+
+    /// <summary>Dựng lại phần KHÔNG lưu của kết quả lưu tham số: người sửa (tên, ảnh qua lõi) và số người dùng đã biết — dùng cả khi trả lần đầu lẫn khi phát lại cùng RequestId.</summary>
+    private async Task RebuildSettingAsync(ShiftSettingSaveResultDTO result, CancellationToken ct)
+    {
+        if (result.Setting is not { } setting)
+            return;
+        await _userMapping.MapUserObjectAsync<ShiftSettingDTO, MinApplicationUserDTO>(setting);
+        setting.KnownUserCount = await _shifts.CountDistinctUsersAsync(ct);
     }
 
     private static void Apply(ShiftSetting row, SaveShiftSettingCommand model)

@@ -1,0 +1,291 @@
+{
+  "reservation": {
+    "title": "Reservations",
+    "title-l": "Reservations",
+    "yes": "Yes",
+    "no": "No",
+    "close": "Close",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "empty": "No reservations yet",
+    "emptyFiltered": "No reservation matches the filters",
+    "emptyClear": "Clear filters",
+    "hold": "On hold",
+    "holdAlert": "{{n}} held reservations are past their hold deadline",
+    "holdFilter": "Show only those",
+    "holdClear": "Clear filter",
+    "laterNote": "Edit reservation, change room, check-out, cancel, undo, bulk actions and guest import will come in a later phase.",
+    "bookingReference": "Booking reference",
+    "partnerName": "Partner",
+    "partnerGroupName": "Guest source group",
+    "ordererFullName": "Booked by",
+    "ordererPhone": "Phone",
+    "ordererEmail": "Email",
+    "bookingName": "Booking name",
+    "arrival": "Arrival",
+    "departure": "Departure",
+    "rentalType": "Rental type",
+    "status": "Status",
+    "isVisitors": "Group guest",
+    "isHold": "Hold rooms",
+    "holdUntil": "Hold until",
+    "onlineCode": "Online booking code",
+    "paymentName": "Payment method",
+    "bookingStatusName": "Booking source",
+    "note": "Note",
+    "createdUser": "Created by",
+    "createdDate": "Created",
+    "updatedDate": "Updated",
+    "vip": "High-class guest: {{name}} ({{cls}})",
+    "filter": {
+      "all": "All"
+    },
+    "status_find": "Status",
+    "rental": {
+      "day": "By day",
+      "hour": "By hour"
+    },
+    "statusName": {
+      "noShow": "No-show",
+      "booked": "Booked",
+      "cancel": "Cancelled",
+      "checkin": "Checked in",
+      "checkout": "Checked out",
+      "unknown": "Unknown"
+    },
+    "doc": {
+      "Enough": "Documents complete",
+      "NoDocument": "No documents",
+      "Missing": "Documents missing"
+    },
+    "row": {
+      "view": "View reservation"
+    },
+    "loadError": {
+      "title": "Could not load reservations",
+      "hint": "Try again in a few minutes."
+    },
+    "err": {
+      "keywordLong": "Keyword is at most 100 characters",
+      "range": {
+        "incomplete": "Enter both from-date and to-date",
+        "reversed": "To-date must not be before from-date",
+        "tooLong": "Date range is at most 366 days"
+      }
+    },
+    "detail": {
+      "title": "Reservation {{ref}}",
+      "loadError": "Could not load the reservation",
+      "missing": "Data does not exist",
+      "readOnly": "The reservation is no longer Booked or Checked in, so it is read-only."
+    },
+    "section": {
+      "orderer": "I. Booker and partner",
+      "booking": "II. Booking information",
+      "rooms": "III. Room list",
+      "prices": "IV. Price schedule",
+      "guests": "Guests in room"
+    },
+    "counts": "Total {{total}} · Booked {{booked}} · Checked in {{checkin}} · Checked out {{checkout}} · Cancelled / no-show {{other}} · Unassigned {{unassigned}} · No guest {{noGuest}} · Adults {{adults}} · Children {{childrens}} · Babies {{babies}}",
+    "room": {
+      "id": "Room-booking",
+      "type": "Room type",
+      "room": "Room",
+      "checkIn": "Check-in time",
+      "checkOut": "Check-out time",
+      "nights": "Nights",
+      "guestCount": "Guests",
+      "folio": "Folio balance",
+      "unassigned": "Unassigned",
+      "needsReassign": "needs reassigning",
+      "empty": "The reservation has no room-bookings",
+      "assign": "Assign room",
+      "checkInAction": "Check in"
+    },
+    "price": {
+      "empty": "No nightly prices yet"
+    },
+    "assign": {
+      "title": "Assign a room to room-booking {{id}}",
+      "connected": "Connecting",
+      "refresh": "Refresh free rooms",
+      "confirm": "Assign room",
+      "noRooms": "No free room of the right type for these dates",
+      "failed": "Could not assign the room"
+    },
+    "checkIn": {
+      "title": "Check in room-booking {{id}} {{room}}",
+      "confirm": "Continue check-in",
+      "confirmAnyway": "Check in anyway",
+      "stillCheckIn": "Check in anyway?",
+      "consent": "Guest agrees to receive Email, SMS notifications",
+      "openGuests": "Open the guests section in the reservation dialog to add guests or complete documents.",
+      "loadError": "Could not check the check-in conditions",
+      "failed": "Could not check in"
+    },
+    "add": "Add new",
+    "form": {
+      "partnerId": "Partner",
+      "ordererFullName": "Booker full name",
+      "ordererPhone": "Phone",
+      "ordererEmail": "Email",
+      "ordererCustomerId": "Booker has a customer profile",
+      "paymentId": "Payment method",
+      "bookingStatusId": "Booking source",
+      "rentalType": "Rental type",
+      "checkInTime": "Check-in date and time",
+      "checkOutTime": "Check-out date and time",
+      "isHold": "Hold rooms",
+      "holdUntil": "Hold until",
+      "autoMoveToMain": "Auto-move to main FOLIO",
+      "isBreakfast": "Breakfast included",
+      "isVisitors": "Group guest",
+      "bookingName": "Booking name",
+      "onlineCode": "Online booking code",
+      "note": "Note",
+      "line": {
+        "roomTypeId": "Room type",
+        "count": "Rooms",
+        "adults": "Adults",
+        "checkInTime": "Own check-in",
+        "checkOutTime": "Own check-out",
+        "useManualPrice": "Manual price",
+        "manualPrice": "Manual price (tax and fees included)",
+        "manualPriceReason": "Reason"
+      }
+    },
+    "create": {
+      "title": "Create reservation",
+      "noContext": "Could not load the form data",
+      "noSystemDate": "The hotel has no system date",
+      "noBinding": "The hotel has no daily room-rate service configured (you can still create the reservation; only check-in is blocked).",
+      "phoneWarn": "The phone number has {{n}} digits after normalisation, outside 9 to 15; SMS is sent only when the hotel enables SMS and the number is in this range",
+      "lines": "Room-type lines",
+      "refreshStock": "Refresh availability",
+      "stock": "Available {{n}} / {{total}} rooms",
+      "overbook": "Over by {{n}} rooms",
+      "lineTotal": "Estimated total before tax and fees: {{n}}",
+      "removeLine": "Remove line",
+      "addLine": "Add room-type line",
+      "totalRooms": "Total {{n}} rooms (max {{max}})",
+      "priceMissing": "No price for this room type. Update the price list or enter a manual price.",
+      "failed": "Could not create the reservation",
+      "saveClose": "Book & close",
+      "saveOpen": "Book & open",
+      "err": {
+        "limit": "Limit exceeded: a reservation has at most {{max}} room-bookings. Reduce the number or ask a manager to change the limit.",
+        "noSystemDate": "The hotel has no system date",
+        "partner": "Choose a partner",
+        "payment": "You have not chosen a payment method",
+        "rental": "Choose the rental type",
+        "name": "Enter the booker name",
+        "contact": "Enter the booker phone or email",
+        "phone": "The phone may contain only digits, plus, space, dash, dot, parentheses and at most 20 characters",
+        "email": "The email format is invalid or longer than 100 characters",
+        "lines": "Choose at least one room",
+        "count": "Rooms must be 1 or more",
+        "adults": "Guests from 0 to 100",
+        "dates": "Enter check-in and check-out dates",
+        "stayOrder": "Check-out must be after check-in",
+        "holdPast": "The hold deadline must not be in the past",
+        "manualReason": "The reason must not be empty",
+        "manualPrice": "Manual price from 0 to 9,999,999,999,999",
+        "manualHour": "Manual price applies to daily rentals only"
+      }
+    },
+    "export": {
+      "title": "Export room-booking list",
+      "message": "Export {{n}} rows (without document numbers, phone, email or address). A reason is optional.",
+      "confirm": "Export",
+      "button": "Export room-booking list",
+      "failed": "Could not export"
+    },
+    "guest": {
+      "title": {
+        "pick": "Choose an existing guest",
+        "new": "Add a new guest",
+        "time": "Update times",
+        "remove": "Remove guest from room"
+      },
+      "form": {
+        "customerId": "Guest",
+        "checkInTime": "Time in",
+        "checkOutTime": "Time out",
+        "fullName": "Full name",
+        "sex": "Sex",
+        "nationalityId": "Nationality",
+        "identificationType": "Document type",
+        "identificationCard": "Document number",
+        "birthday": "Birthday",
+        "phone": "Phone",
+        "email": "Email",
+        "address": "Address",
+        "grantEmailConsent": "Agrees to receive Email",
+        "grantSmsConsent": "Agrees to receive SMS"
+      },
+      "err": {
+        "customer": "Choose a guest",
+        "fullName": "Enter the full name",
+        "sex": "Choose the sex",
+        "nationality": "Choose the nationality",
+        "idType": "Choose the document type",
+        "phone": "The phone format is invalid",
+        "email": "The email format is invalid",
+        "checkIn": "Enter the time in",
+        "checkOut": "Enter the time out",
+        "lastGuest": "This is the last guest in the room. Add another guest before removing, or check the room out.",
+        "time": {
+          "inAfterNow": "Time in must not be after now",
+          "inAfterPlanned": "Time in must not be after the planned check-out",
+          "inBeforeArrival": "Time in must not be before the arrival date",
+          "outAfterNow": "Time out must not be after now",
+          "outAfterPlanned": "Time out must not be after the planned check-out",
+          "outBeforeIn": "Time out must not be before time in"
+        }
+      },
+      "candidates": {
+        "Existing": "A customer profile with the same document number and nationality exists",
+        "Duplicate": "There are possibly duplicate customer profiles"
+      },
+      "nameMismatch": "The name entered differs from the profile name",
+      "candidate": "Customer profile {{id}}",
+      "useCandidate": "Use this profile",
+      "forceCreate": "Create a new profile anyway",
+      "removeNote": "Removing a guest only records the time out; the customer profile is kept.",
+      "save": {
+        "pick": "Assign guest",
+        "new": "Add guest",
+        "time": "Save times",
+        "remove": "Remove guest"
+      },
+      "failed": "Could not save the room guest",
+      "addExisting": "Choose existing guest",
+      "addNew": "Add new guest",
+      "noId": "No documents",
+      "editTime": "Edit times",
+      "remove": "Remove from room"
+    },
+    "address": "Address",
+    "birthday": "Date of birth",
+    "bookingStatusId": "Booking source",
+    "checkInTime": "Check-in time",
+    "checkOutTime": "Check-out time",
+    "customerId": "Customer",
+    "email": "Email",
+    "fullName": "Full name",
+    "identificationCard": "ID number",
+    "identificationType": "ID type",
+    "nationalityId": "Nationality",
+    "ordererCustomerId": "Booked by (customer)",
+    "partnerId": "Partner",
+    "paymentId": "Payment method",
+    "phone": "Phone",
+    "sex": "Gender",
+    "autoMoveToMain-label": "Auto-move to confirmed booking",
+    "grantEmailConsent-label": "Agrees to receive email",
+    "grantSmsConsent-label": "Agrees to receive SMS",
+    "isBreakfast-label": "Breakfast included",
+    "isHold-label": "Hold rooms",
+    "isVisitors-label": "Group guest"
+  }
+}

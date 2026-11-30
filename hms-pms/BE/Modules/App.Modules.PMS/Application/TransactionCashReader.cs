@@ -67,18 +67,17 @@ public class TransactionCashReader : ITransactionCashReader
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Sắp <c>CreatedDate</c> rồi <c>Id</c> tăng dần; số trang vượt tổng ⇒ danh sách rỗng kèm tổng (R-10-05 «Ngoại lệ»). [Side-effect] Chỉ đọc.</remarks>
+    /// <remarks>[Rule] Phân trang Ở CSDL (A-108 điểm 4): <c>SearchPagedAsync</c> sắp <c>CreatedDate</c> rồi <c>Id</c> tăng dần, tổng số dòng do repository đếm; số trang vượt tổng ⇒ danh sách rỗng kèm tổng (R-10-05 «Ngoại lệ»). [Side-effect] Chỉ đọc.</remarks>
     public async Task<APIResponse<List<ShiftTransactionDTO>>> ListAsync(int shiftId, int pageIndex, int pageSize, CancellationToken ct = default)
     {
-        var rows = await _transactions.GetAllAsync(x => x.ShiftId == shiftId, ct);
-        var page = rows.OrderBy(x => x.CreatedDate).ThenBy(x => x.Id)
-            .Skip((Math.Max(pageIndex, 1) - 1) * pageSize).Take(pageSize)
-            .Select(x => new ShiftTransactionDTO
-            {
-                Id = x.Id, CreatedDate = x.CreatedDate, DateSystem = x.DateSystem, ReservationId = x.ReservationId, ServiceName = x.ServiceName,
-                IsCash = x.IsCash, HasRealCash = x.HasRealCash, PaymentRef = x.PaymentRef, Total = x.Total,
-            }).ToList();
-        return APIResponse<List<ShiftTransactionDTO>>.CreatePaged(page, rows.Count, pageSize, Math.Max(pageIndex, 1));
+        var page = Math.Max(pageIndex, 1);
+        var data = await _transactions.SearchPagedAsync(page, pageSize, x => x.ShiftId == shiftId, q => q.OrderBy(x => x.CreatedDate).ThenBy(x => x.Id), cancellationToken: ct);
+        var rows = (data.Data ?? []).Select(x => new ShiftTransactionDTO
+        {
+            Id = x.Id, CreatedDate = x.CreatedDate, DateSystem = x.DateSystem, ReservationId = x.ReservationId, ServiceName = x.ServiceName,
+            IsCash = x.IsCash, HasRealCash = x.HasRealCash, PaymentRef = x.PaymentRef, Total = x.Total,
+        }).ToList();
+        return APIResponse<List<ShiftTransactionDTO>>.CreatePaged(rows, data.Total ?? rows.Count, pageSize, page);
     }
 
     private static ShiftMethodRowDTO ToMethod(int serviceId, string serviceName, bool isCash, List<Transaction> group)

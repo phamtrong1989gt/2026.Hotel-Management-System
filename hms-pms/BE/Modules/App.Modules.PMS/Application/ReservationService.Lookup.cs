@@ -105,7 +105,10 @@ public partial class ReservationService
             if (query.From is not { } from || query.To is not { } to || query.RentalType is not { } rental)
                 return APIResponseWith<ReservationPriceQuoteDTO>.WithMessage(false, ReservationRules.MsgRentalRequired, nameof(query.RentalType));
             var hotel = await CurrentHotelAsync(ct);
-            var quote = await QuoteAsync(hotel?.Id ?? 0, query.RoomTypeId, query.PartnerGroupId, rental, from, to, hotel?.MinutesBlock ?? 10, ct);
+            var groupId = query.PartnerGroupId;
+            if (groupId <= 0 && query.PartnerId is { } partnerId)
+                groupId = (await _partners.FirstOrDefaultAsync(x => x.Id == partnerId, cancellationToken: ct))?.PartnerGroupId ?? 0;
+            var quote = await QuoteAsync(hotel?.Id ?? 0, query.RoomTypeId, groupId, rental, from, to, hotel?.MinutesBlock ?? 10, ct);
             return APIResponseWith<ReservationPriceQuoteDTO>.StatusOk(quote);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ReservationPriceQuoteDTO>(ex); }

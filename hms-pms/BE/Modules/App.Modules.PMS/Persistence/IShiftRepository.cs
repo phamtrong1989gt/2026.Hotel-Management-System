@@ -19,4 +19,12 @@ public interface IShiftRepository : IEntityBaseRepository<Shift>, IRoutedReposit
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số ca làm việc theo từng ca định nghĩa.</returns>
     Task<Dictionary<int, int>> CountByShiftDefinitionAsync(IReadOnlyCollection<int> definitionIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm số người dùng KHÁC NHAU có ít nhất một ca ở khách sạn đang làm việc bằng MỘT truy vấn <c>COUNT(DISTINCT UserId)</c> (không nạp ca) — dự phòng cho cảnh báo mềm «khách sạn ít người» khi lõi chưa cấp danh sách người dùng gán (R-10-06-18, A-108 điểm 4).
+    /// Tham số: <paramref name="ct"/> — token huỷ. Trả về: số người dùng. Tác dụng phụ: một lần đọc CSDL; ngữ cảnh khách sạn rỗng ⇒ ném (fail-closed).
+    /// </summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số người dùng khác nhau có ca.</returns>
+    Task<int> CountDistinctUsersAsync(CancellationToken ct = default);
 }

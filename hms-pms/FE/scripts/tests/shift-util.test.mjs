@@ -1,0 +1,256 @@
+// =============================================================================
+// shift-util.test.mjs — canh HÀM THUẦN của module Ca làm việc (src/app/features/main/shift/shift.util.ts, #26):
+//   (1) số tiền / lý do khớp câu máy chủ (ShiftRules.IsWholeMoney, Clean); (2) nút của «Ca của tôi» theo trạng thái (đếm mù: Đóng ca chỉ mở SAU khi đã Xem; PendingClose chỉ còn Rút);
+//   (3) thân lệnh LUÔN đủ trường (lessons #13) + dấu nội dung bỏ requestId; (4) kết cục lệnh ghi; (5) lần chờ RequestId mô phỏng cùng RequestIntent THẬT (lessons #22): mất phản hồi đã / chưa ghi × bấm lại ·
+//   tải lại · đổi nội dung; (6) gộp bản đọc lại tham số: ô chưa chạm lấy giá trị mới, ô đã chạm giữ (lessons #20); (7) dừng sau await (lessons #25); (8) bộ lọc ngày / trạng thái; (9) quyền FAIL-CLOSED.
+//   Giới hạn nói thẳng: KHÔNG dựng component / gọi BE / xem trình duyệt. Đột biến thử trên BẢN SAO: đặt `SHIFT_FE_DIR` (thư mục module).
+//   Chạy: `node --test scripts/tests/shift-util.test.mjs` hoặc `npm run check:unit`.
+// =============================================================================
+
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { APP, loadTs } from './_ts-loader.mjs';
+
+const DIR = process.env.SHIFT_FE_DIR || join(APP, 'features', 'main', 'shift');
+let u;
+let m;
+let intentMod;
+const cleanups = [];
+
+before(async () => {
+  const util = await loadTs(join(DIR, 'shift.util.ts'));
+  const model = await loadTs(join(DIR, 'shift.model.ts'));
+  const intent = await loadTs(join(APP, 'features', 'shared', 'request-intent.util.ts'));
+  u = util.mod;
+  m = model.mod;
+  intentMod = intent.mod;
+  cleanups.push(util.cleanup, model.cleanup, intent.cleanup);
+});
+
+after(() => cleanups.forEach((c) => c && c()));
+
+const current = (over = {}) => ({
+  hasShift: true, shiftId: 1, status: 0, openedAt: '2026-11-29T08:00:00', openMinutes: 90, openingCash: 100, shiftDefinitionId: null, shiftDefinitionName: null, isOverdue: false,
+  maxShiftHours: 24, recountCount: 0, maxRecountCount: null, hasViewedDifference: false, pendingPayoutCount: 0, closeRequestId: null, requestCountedCash: null,
+  requestDifferenceReason: null, requestCloseNote: null, requestCreatedDate: null, ...over,
+});
+
+// ── (1) số tiền / lý do ────────────────────────────────────────────────────
+test('số tiền: nguyên từ 0 tới 13 chữ số; âm / thập phân / quá 13 chữ số / không phải số bị từ chối', () => {
+  for (const ok of [0, 1, 1_000_000, 9_999_999_999_999]) assert.equal(u.isWholeMoney(ok), true, String(ok));
+  for (const bad of [-1, 1.5, 10_000_000_000_000, null, undefined, '10', Number.NaN]) assert.equal(u.isWholeMoney(bad), false, String(bad));
+});
+
+test('lý do: cắt hai đầu, toàn khoảng trắng coi là trống, > 500 ký tự là quá dài', () => {
+  assert.equal(u.cleanText('  abc '), 'abc');
+  assert.equal(u.cleanText('   '), null);
+  assert.equal(u.reasonIssue('   ', true), 'required');
+  assert.equal(u.reasonIssue('   ', false), null);
+  assert.equal(u.reasonIssue('x'.repeat(500), true), null);
+  assert.equal(u.reasonIssue('x'.repeat(501), true), 'tooLong');
+});
+
+test('Mở ca: lý do chỉ bắt khi CÓ số bàn giao và tiền nhập KHÁC số đó', () => {
+  assert.equal(u.openingReasonRequired(900, 800), true);
+  assert.equal(u.openingReasonRequired(800, 800), false);
+  assert.equal(u.openingReasonRequired(900, null), false);
+  assert.equal(u.newEqualsOld(500, 500), true);
+  assert.equal(u.newEqualsOld(501, 500), false);
+});
+
+// ── (2) nút của «Ca của tôi» ───────────────────────────────────────────────
+test('mineActions: chưa có ca ⇒ chỉ Mở ca (bị chặn thì khoá); Open ⇒ sửa / xem, Đóng CHỈ sau khi đã Xem; PendingClose ⇒ chỉ Rút', () => {
+  assert.equal(u.mineActions(null, false).canOpen, false);
+  assert.deepEqual({ ...u.mineActions(current({ hasShift: false }), false) }, { canOpen: true, canEditOpening: false, canViewDifference: false, canClose: false, canWithdraw: false, pendingNote: false });
+  assert.equal(u.mineActions(current({ hasShift: false }), true).canOpen, false);
+  const open = u.mineActions(current(), false);
+  assert.equal(open.canEditOpening && open.canViewDifference, true);
+  assert.equal(open.canClose, false, 'đếm mù: chưa Xem ⇒ chưa Đóng');
+  assert.equal(u.mineActions(current({ hasViewedDifference: true }), false).canClose, true);
+  const pending = u.mineActions(current({ status: 2 }), false);
+  assert.deepEqual([pending.canWithdraw, pending.canEditOpening, pending.canViewDifference, pending.canClose], [true, false, false, false]);
+  const blockedPayout = u.mineActions(current({ pendingPayoutCount: 2, hasViewedDifference: true }), false);
+  assert.deepEqual([blockedPayout.canViewDifference, blockedPayout.canClose], [false, false], 'còn khoản chi chờ ⇒ khoá Xem / Đóng (R-10-02-15)');
+});
+
+test('thời gian đã mở dạng Hh Mm', () => {
+  assert.equal(u.openDurationText(90), '1h 30m');
+  assert.equal(u.openDurationText(5), '0h 05m');
+  assert.equal(u.openDurationText(-3), '0h 00m');
+});
+
+// ── (3) thân lệnh LUÔN đủ trường ───────────────────────────────────────────
+test('thân lệnh: mọi trường có mặt kể cả null (client bỏ trường không được lặng lẽ đổi cờ — lessons #13)', () => {
+  assert.deepEqual(Object.keys(u.buildOpenPayload({}, 'r')).sort(), ['openNote', 'openingCash', 'openingReason', 'requestId', 'shiftDefinitionId']);
+  assert.deepEqual(Object.keys(u.buildEditOpeningPayload({}, 'r')).sort(), ['editReason', 'newOpeningCash', 'requestId']);
+  assert.deepEqual(Object.keys(u.buildViewPayload(null, null, null, 'r')).sort(), ['countedCash', 'rejectedCloseRequestId', 'requestId', 'shiftId']);
+  assert.deepEqual(Object.keys(u.buildClosePayload({}, null, 'r')).sort(), ['closeNote', 'countedCash', 'differenceReason', 'expectedCashSeen', 'requestId']);
+  assert.deepEqual(Object.keys(u.buildForcePayload(1, 2, 3, 'x', 'r')).sort(), ['countedCash', 'expectedCashSeen', 'forceReason', 'requestId', 'shiftId']);
+  assert.deepEqual(Object.keys(u.buildWithdrawPayload(' x ', 'r')).sort(), ['requestId', 'withdrawReason']);
+  assert.deepEqual(u.buildDecidePayload(5, '  ghi chú ', 'r'), { closeRequestId: 5, decisionNote: 'ghi chú', requestId: 'r' });
+  const setting = u.buildSettingPayload({ useThreshold: false, differenceThreshold: 9, useLimit: false, payoutApprovalLimit: 9, useRecount: false, maxRecountCount: 9, allowOtherShiftCarryOver: true, sharedCashDrawer: false, maxShiftHours: null }, null, 'r');
+  assert.deepEqual(Object.keys(setting).sort(), ['allowOtherShiftCarryOver', 'differenceThreshold', 'expectedUpdatedDate', 'maxRecountCount', 'maxShiftHours', 'payoutApprovalLimit', 'requestId', 'sharedCashDrawer']);
+  assert.deepEqual([setting.differenceThreshold, setting.payoutApprovalLimit, setting.maxRecountCount], [null, null, null], 'công tắc tắt ⇒ giá trị trống (R-10-06-10)');
+});
+
+test('tiền đếm của lệnh Đóng lấy từ KẾT QUẢ đã Xem, không từ ô đã khoá', () => {
+  const p = u.buildClosePayload({ countedCash: 1_200_000, differenceReason: ' lẻ ', closeNote: '  ' }, 1_250_000, 'r1');
+  assert.deepEqual(p, { countedCash: 1_200_000, expectedCashSeen: 1_250_000, differenceReason: 'lẻ', closeNote: null, requestId: 'r1' });
+});
+
+test('dấu nội dung: bỏ requestId, cùng nội dung ⇒ cùng dấu, đổi một trường ⇒ khác dấu', () => {
+  const a = u.fingerprintOf(u.buildWithdrawPayload('lý do', 'id-1'));
+  assert.equal(a, u.fingerprintOf(u.buildWithdrawPayload('lý do', 'id-2')));
+  assert.notEqual(a, u.fingerprintOf(u.buildWithdrawPayload('lý do khác', 'id-1')));
+});
+
+// ── (4) kết cục ────────────────────────────────────────────────────────────
+test('kết cục: ok / dup / state / busy / field / blocked / other', () => {
+  assert.equal(u.outcomeKind(true, 'OK', ''), 'ok');
+  assert.equal(u.outcomeKind(true, 'ERR-DUP', ''), 'dup');
+  assert.equal(u.outcomeKind(false, 'ERR-STATE', ''), 'state');
+  assert.equal(u.outcomeKind(false, 'ERR-BUSY', ''), 'busy');
+  assert.equal(u.outcomeKind(false, '', 'OpeningCash'), 'field');
+  assert.equal(u.outcomeKind(false, 'ALREADY_OPEN', ''), 'blocked');
+  assert.equal(u.outcomeKind(false, '', ''), 'other');
+  assert.equal(u.openBlocked('ALREADY_OPEN'), true);
+  assert.equal(u.openBlocked('SHARED_DRAWER_BUSY'), true);
+  assert.equal(u.openBlocked('ERR-BUSY'), false);
+});
+
+test('Xem lại sau ERR-STATE: miễn đếm lại CHỈ khi số đếm giữ nguyên (R-10-02-14)', () => {
+  const last = { requestId: 'close-9', countedCash: 100 };
+  assert.equal(u.rejectedIdFor(last, 100), 'close-9');
+  assert.equal(u.rejectedIdFor(last, 101), null);
+  assert.equal(u.rejectedIdFor(null, 100), null);
+});
+
+// ── (5) lần chờ RequestId với RequestIntent THẬT ───────────────────────────
+function fakeStorage() {
+  const map = new Map();
+  return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: (k) => map.delete(k) };
+}
+function counter() { let n = 0; return () => `id-${++n}`; }
+
+test('RequestId: bấm lại sau khi MẤT phản hồi dùng đúng mã cũ; sau OK / ERR-STATE là ý định MỚI', () => {
+  const storage = fakeStorage();
+  const intent = new intentMod.RequestIntent(storage, 'k', new Map(), counter());
+  const fp = u.fingerprintOf(u.buildWithdrawPayload('x', ''));
+  const first = intent.next(fp);
+  const again = intent.next(fp);   // mất phản hồi, bấm lại
+  assert.equal(again.requestId, first.requestId);
+  intent.settle(first.requestId);   // OK / ERR-STATE đã lưu
+  assert.notEqual(intent.next(fp).requestId, first.requestId);
+});
+
+test('RequestId: tải lại trang giữ mã chờ theo kho; đổi nội dung KHI mã cũ còn chờ vẫn dùng mã đang chờ (không ghi hai phiếu)', () => {
+  const storage = fakeStorage();
+  const fp1 = u.fingerprintOf(u.buildClosePayload({ countedCash: 10 }, 20, ''));
+  const fp2 = u.fingerprintOf(u.buildClosePayload({ countedCash: 11 }, 20, ''));
+  const a = new intentMod.RequestIntent(storage, 'k', new Map(), counter());
+  const sent = a.next(fp1);
+  const reloaded = new intentMod.RequestIntent(storage, 'k', new Map(), counter());
+  assert.equal(reloaded.next(fp1).requestId, sent.requestId, 'tải lại: cùng nội dung ⇒ cùng mã');
+  const changed = reloaded.next(fp2);
+  assert.equal(changed.requestId, sent.requestId, 'mã chờ chưa rõ kết quả ⇒ giữ để máy chủ trả kết quả cũ, không ghi lần hai');
+  assert.equal(changed.sameContent, false, 'đã đổi nội dung ⇒ nơi gọi KHÔNG báo «đúng lần đang làm»');
+});
+
+test('RequestId: bị từ chối RÕ (mã chặn) thì trừ lần gửi; mã vẫn dùng lại được', () => {
+  const intent = new intentMod.RequestIntent(fakeStorage(), 'k', new Map(), counter());
+  const fp = u.fingerprintOf(u.buildOpenPayload({ openingCash: 5 }, ''));
+  const first = intent.next(fp);
+  intent.reject(first.requestId);
+  assert.equal(intent.next(fp).requestId, first.requestId, 'mã của nơi gọi giữ cho lần gửi sau (R-10-01-21)');
+});
+
+// ── (6) gộp bản đọc lại tham số ────────────────────────────────────────────
+const dto = (over = {}) => ({ hasRow: true, differenceThreshold: 100, payoutApprovalLimit: null, maxRecountCount: 2, allowOtherShiftCarryOver: true, sharedCashDrawer: false, maxShiftHours: 12, updatedDate: '2026-11-29T10:00:00.1234567', updatedUser: 1, knownUserCount: 3, ...over });
+
+test('tham số: công tắc «Dùng …» suy từ cột không trống; công tắc tắt ⇒ giá trị trống khi gửi', () => {
+  const form = u.settingFormOf(dto());
+  assert.deepEqual([form.useThreshold, form.useLimit, form.useRecount], [true, false, true]);
+  assert.equal(u.settingUnchanged(form, dto()), true);
+  assert.equal(u.settingUnchanged({ ...form, differenceThreshold: 200 }, dto()), false);
+  assert.equal(u.settingUnchanged({ ...form, useRecount: false }, dto()), false);
+});
+
+test('tham số: lỗi theo ô chỉ khi công tắc BẬT (câu khoá i18n khớp máy chủ)', () => {
+  const base = u.settingFormOf(dto({ differenceThreshold: null, maxRecountCount: null, maxShiftHours: null }));
+  assert.deepEqual(u.settingIssues(base), {});
+  assert.deepEqual(u.settingIssues({ ...base, useThreshold: true, differenceThreshold: -1 }), { differenceThreshold: 'threshold' });
+  assert.deepEqual(u.settingIssues({ ...base, useLimit: true, payoutApprovalLimit: 1.5 }), { payoutApprovalLimit: 'limit' });
+  assert.deepEqual(u.settingIssues({ ...base, useRecount: true, maxRecountCount: 100 }), { maxRecountCount: 'recount' });
+  assert.deepEqual(u.settingIssues({ ...base, maxShiftHours: 169 }), { maxShiftHours: 'hours' });
+  assert.deepEqual(u.settingIssues({ ...base, maxShiftHours: 1 }), {});
+});
+
+test('gộp bản đọc lại: ô CHƯA chạm lấy giá trị mới của máy chủ, ô ĐÃ chạm giữ giá trị người dùng (lessons #20)', () => {
+  const mine = { ...u.settingFormOf(dto()), differenceThreshold: 555 };
+  const fresh = dto({ differenceThreshold: 100, maxRecountCount: 5, sharedCashDrawer: true });   // người khác đổi hạn đếm lại và két chung
+  const merged = u.mergeSetting(mine, fresh, new Set(['differenceThreshold']));
+  assert.equal(merged.differenceThreshold, 555, 'ô đã chạm giữ');
+  assert.equal(merged.maxRecountCount, 5, 'ô chưa chạm lấy giá trị mới');
+  assert.equal(merged.sharedCashDrawer, true, 'công tắc chưa chạm lấy giá trị mới');
+});
+
+test('cảnh báo «khách sạn ít người»: đặt ngưỡng HOẶC hạn mức mà ≤ 1 người dùng', () => {
+  assert.equal(u.fewUsersWarning({ differenceThreshold: 1, payoutApprovalLimit: null }, 1), true);
+  assert.equal(u.fewUsersWarning({ differenceThreshold: null, payoutApprovalLimit: 0 }, 0), true);
+  assert.equal(u.fewUsersWarning({ differenceThreshold: 1, payoutApprovalLimit: null }, 2), false);
+  assert.equal(u.fewUsersWarning({ differenceThreshold: null, payoutApprovalLimit: null }, 1), false);
+});
+
+// ── (7) dừng sau await ─────────────────────────────────────────────────────
+test('dừng: trang đã huỷ / khách sạn đổi giữa lượt / hộp «bỏ thay đổi» đang mở ⇒ KHÔNG gửi', () => {
+  assert.equal(u.mustStop(false, 7, 7, false), false);
+  assert.equal(u.mustStop(true, 7, 7, false), true);
+  assert.equal(u.mustStop(false, 7, 8, false), true);
+  assert.equal(u.mustStop(false, 7, 7, true), true);
+});
+
+// ── (8) bộ lọc ─────────────────────────────────────────────────────────────
+test('ngày lọc mặc định 6 ngày trước → hôm nay; khoảng ngày sai bị chặn bằng khoá openedAtFrom / openedAtTo', () => {
+  assert.deepEqual(u.defaultDateRange(new Date(2026, 10, 29)), { from: '2026-11-23', to: '2026-11-29' });
+  assert.deepEqual(u.defaultDateRange(new Date(2026, 0, 3)), { from: '2025-12-28', to: '2026-01-03' });
+  assert.equal(u.dateRangeInvalid({ openedAtFrom: '2026-11-29', openedAtTo: '2026-11-28' }), true);
+  assert.equal(u.dateRangeInvalid({ openedAtFrom: '2026-11-29', openedAtTo: '2026-11-29' }), false);
+  assert.equal(u.dateRangeInvalid({ openedAtFrom: '2026-11-29' }), false);
+});
+
+test('ô lọc trạng thái ⇄ tham số BE (Chưa đóng bỏ lọc ngày ở máy chủ)', () => {
+  assert.deepEqual(u.statusParams('unclosed'), { status: null, unclosed: true });
+  assert.deepEqual(u.statusParams('pending'), { status: 2, unclosed: null });
+  assert.deepEqual(u.statusParams('all'), { status: null, unclosed: null });
+  for (const f of ['all', 'unclosed', 'open', 'pending', 'closed']) {
+    const p = u.statusParams(f);
+    const params = {};
+    if (p.status !== null) params.status = p.status;
+    if (p.unclosed !== null) params.unclosed = p.unclosed;
+    assert.equal(u.statusFilterOf(params), f, f);
+  }
+});
+
+test('hành động dòng: Đóng cưỡng bức CHỈ ca Open của người KHÁC; Duyệt / Từ chối CHỈ yêu cầu Pending không phải của mình', () => {
+  assert.equal(u.canForceClose({ status: 0, userId: 5 }, 9), true);
+  assert.equal(u.canForceClose({ status: 0, userId: 9 }, 9), false);
+  assert.equal(u.canForceClose({ status: 2, userId: 5 }, 9), false);
+  assert.equal(u.canForceClose({ status: 1, userId: 5 }, 9), false);
+  assert.equal(u.canForceClose({ status: 0, userId: 5 }, null), false);
+  assert.equal(u.canDecide({ status: 0, isMine: false }), true);
+  assert.equal(u.canDecide({ status: 0, isMine: true }), false);
+  assert.equal(u.canDecide({ status: 1, isMine: false }), false);
+});
+
+// ── (9) quyền FAIL-CLOSED ──────────────────────────────────────────────────
+test('quyền fail-closed: hành động khai mà DB chưa có ⇒ khoá giả; có rồi ⇒ giữ nguyên', () => {
+  const keys = { Index: 'abc' };
+  u.failClosedRoleKeys(keys, true, m.SHIFT_ROLE_ACTIONS);
+  assert.equal(keys.Index, 'abc');
+  assert.equal(keys.ForceClose, '__no-role-ForceClose__');
+  assert.equal(m.SHIFT_ROLE_ACTIONS.length, 9);
+  const untouched = {};
+  u.failClosedRoleKeys(untouched, false, m.SHIFT_ROLE_ACTIONS);
+  assert.deepEqual(untouched, {});
+});

@@ -1,0 +1,7 @@
+{
+  "_doc": "Bản lõi phần mềm PMS đã nâng VÀ kiểm xanh. Chỉ đổi sau khi nâng xong và mọi cổng đạt (phiếu của /core-upgrade); app.yaml không nhận khoá này.",
+  "line": "7.2.x",
+  "version": "7.2.0",
+  "commit": "06a86172ddde16569637d1badb4566e63286c0d7",
+  "verifiedAt": "2026-11-30"
+}

@@ -9,6 +9,13 @@ namespace App.Modules.PMS.Persistence;
 /// </summary>
 public interface IReservationRowLock
 {
+    /// <summary>
+    /// Khoá ĐỘC QUYỀN theo KHÁCH SẠN (khoá ứng dụng, chủ = giao dịch) PHẢI lấy TRƯỚC khi đọc tồn của lệnh Tạo đơn và giữ tới commit (A-109): hai đơn đồng thời không cùng qua kiểm Tồn / CF-16. Quá hạn chờ ⇒ <see cref="ReservationLockTimeoutException"/>.
+    /// </summary>
+    /// <param name="timeout">Thời hạn chờ khoá.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    Task LockAvailabilityAsync(TimeSpan timeout, CancellationToken ct = default);
+
     /// <summary>Khoá CHIA SẺ hàng ngày hệ thống của khách sạn và trả ngày; chưa có dòng ⇒ null.</summary>
     /// <param name="timeout">Thời hạn chờ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

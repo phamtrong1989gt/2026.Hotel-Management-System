@@ -14,14 +14,15 @@ public partial class ShiftService
 {
     /// <summary>
     /// Khung CHUNG của mọi lệnh ghi TX-14 (R-10-01-18…21, R-10-02-32…34): kiểm hình dạng <c>RequestId</c> → tra <c>CommandRequest</c> (đã Thành công / ERR-STATE thì trả kết quả cũ, không ghi lần hai) → kiểm đầu vào độc lập giao diện (TRƯỚC khoá)
-    /// → mở giao dịch <c>ReadCommitted</c> và chạy <paramref name="body"/> (khoá chia sẻ <c>TimeSystem</c> rồi khoá độc quyền <c>Shift</c> nằm TRONG body). ERR-STATE lưu ở giao dịch RIÊNG; ERR-BUSY và mọi từ chối khác KHÔNG lưu.
+    /// → mở giao dịch <c>ReadCommitted</c> và chạy <paramref name="body"/> (khoá chia sẻ <c>TimeSystem</c> rồi khoá độc quyền <c>Shift</c> nằm TRONG body). ERR-STATE lưu ở giao dịch RIÊNG (<c>RejectStateAsync</c>), NGOẠI LỆ <c>EXPECTED_CASH_DOI</c> lưu CÙNG giao dịch chính (lệnh không ghi gì khác — <c>StateExpectedChangedAsync</c>); ERR-BUSY và mọi từ chối khác KHÔNG lưu.
     /// </summary>
     private async Task<APIResponse<TResult>> ExecuteAsync<TResult>(
         string? rawRequestId,
         Func<APIResponse<TResult>?> validate,
         Func<string, TimeSpan, Task<ShiftAttempt<TResult>>> body,
         CancellationToken ct,
-        Func<Task<(string Reason, string Message)?>>? onUniqueViolation = null)
+        Func<Task<(string Reason, string Message)?>>? onUniqueViolation = null,
+        Func<TResult, Task>? rebuild = null)
         where TResult : class, ICommandRequestResult, new()
     {
         var requestId = CommandRequestGuard.Normalize(rawRequestId);
@@ -31,7 +32,7 @@ public partial class ShiftService
             if (shape is not null)
                 return shape;
 
-            var replay = await _guard.ReplayAsync<TResult>(requestId, ShiftRules.MsgStateFallback, null, ct);
+            var replay = await _guard.ReplayAsync<TResult>(requestId, ShiftRules.MsgStateFallback, rebuild, ct);
             if (replay is not null)
                 return replay;
 
@@ -55,7 +56,7 @@ public partial class ShiftService
         {
             try
             {
-                var replay = await _guard.ReplayAsync<TResult>(requestId, ShiftRules.MsgStateFallback, null, ct);
+                var replay = await _guard.ReplayAsync<TResult>(requestId, ShiftRules.MsgStateFallback, rebuild, ct);
                 if (replay is not null)
                     return replay;
                 if (onUniqueViolation is not null && await onUniqueViolation() is { } state)

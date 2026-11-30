@@ -1,6 +1,7 @@
 # SCREEN SPEC — Shift (Ca làm việc) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: F-10-01…06 mục «Giao diện» (dev duyệt 2026-11-21, A-67 / A-81) · prep-prompt.md «DEV CHỐT 2026-11-29» (A-104) · R-10-0n-*.
 # MÀN RIÊNG route FE `shift` (menu «Ca làm việc», nhóm «Thu ngân»), nhiều TAB: «Ca của tôi» (M1 / M4 / M5) · «Danh sách ca» (M14, M12 qua bộ lọc Chưa đóng) · «Yêu cầu đóng ca» (M8) · «Tham số ca» (M16). F-10-07 (M18) HOÃN.
+# THỰC HIỆN FE (2026-11-29): khung không có mẫu «tab nhiều màn» ⇒ HÀNG TAB thực hiện bằng nút trang của màn danh sách (route shift): «Ca của tôi» (hộp M1/M4/M5), «Ca chưa đóng» (lọc nhanh M12), «Yêu cầu đóng ca» (route riêng shift/close-requests, M8), «Tham số ca» (hộp M16); báo cáo M15 và Đóng cưỡng bức M13 là hành động dòng.
 # UI/UX các màn phức tạp (M2, M13, M15, M16) HOÃN (ui-debt.md) — bản cơ bản theo ux/kinds + control có sẵn, không CSS riêng.
 module: Shift
 

@@ -34,6 +34,16 @@ public sealed class ReservationAvailability : IReservationAvailability
     /// <inheritdoc />
     public async Task<List<ReservationAvailabilityDTO>> GetByRoomTypeAsync(int? roomTypeId, DateTime from, DateTime to, CancellationToken ct = default)
     {
+        var rows = await GetNightlyAsync(roomTypeId, from, to, ct);
+        return rows.GroupBy(x => x.RoomTypeId)
+            .Select(g => g.OrderBy(x => x.Available).First())
+            .Select(x => new ReservationAvailabilityDTO { RoomTypeId = x.RoomTypeId, RoomTypeName = x.RoomTypeName, GuestNumber = x.GuestNumber, TotalRooms = x.TotalRooms, HeldRooms = x.HeldRooms, Available = x.Available })
+            .ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<List<ReservationNightAvailabilityDTO>> GetNightlyAsync(int? roomTypeId, DateTime from, DateTime to, CancellationToken ct = default)
+    {
         var types = await _roomTypes.GetAllAsync(x => x.Status && (roomTypeId == null || x.Id == roomTypeId), ct);
         if (types.Count == 0)
             return [];
@@ -47,23 +57,15 @@ public sealed class ReservationAvailability : IReservationAvailability
         var roomType = rooms.ToDictionary(x => x.Id, x => x.RoomTypeId);
 
         var nights = Enumerable.Range(0, Math.Max((to.Date - from.Date).Days, 1)).Select(i => from.Date.AddDays(i)).ToList();
-        var result = new List<ReservationAvailabilityDTO>();
+        var result = new List<ReservationNightAvailabilityDTO>();
         foreach (var type in types.OrderBy(x => x.Order).ThenBy(x => x.Name))
-        {
-            ReservationAvailabilityDTO? worst = null;
             foreach (var night in nights)
             {
                 var next = night.AddDays(1);
                 var total = rooms.Count(r => r.RoomTypeId == type.Id && !blocks.Any(b => b.RoomId == r.Id && BlockCovers(b, night, next, systemDate)));
                 var count = held.Count(h => (h.RoomId is { } id && roomType.TryGetValue(id, out var actual) ? actual : h.RoomTypeId) == type.Id && HeldCovers(h, night, next));
-                var row = new ReservationAvailabilityDTO { RoomTypeId = type.Id, RoomTypeName = type.Name, GuestNumber = type.GuestNumber, TotalRooms = total, HeldRooms = count, Available = total - count };
-                if (worst is null || row.Available < worst.Available)
-                    worst = row;
+                result.Add(new ReservationNightAvailabilityDTO { RoomTypeId = type.Id, RoomTypeName = type.Name, GuestNumber = type.GuestNumber, Night = night, TotalRooms = total, HeldRooms = count, Available = total - count });
             }
-
-            if (worst is not null)
-                result.Add(worst);
-        }
 
         return result;
     }

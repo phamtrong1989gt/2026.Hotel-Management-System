@@ -1,0 +1,87 @@
+<!-- report/shift-report.component.html — M15 «Báo cáo bàn giao ca» (dialog-fullscreen, chỉ đọc, KHÔNG footer lưu; ux/kinds/detail-dialog). SÁU khối theo thứ tự R-10-05-12; nút «In báo cáo» CHỈ ở màn này (hộp in của trình duyệt), công tắc «In kèm danh sách giao dịch» (không lưu, mặc định tắt).
+     UI/UX + bố cục in A4 HOÃN (ui-debt.md): ct-info + g-simple-table có sẵn, không SCSS riêng. Ca chưa đóng ⇒ dòng «Bản tạm»; chủ ca của ca chưa đóng ⇒ sáu số «ẩn tới khi đóng ca». -->
+<g-dialog-header [data]="data" [title]="titleText" icon="description" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="shift.report.loadError" description="shift.report.loadErrorHint" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'shift.report.missing'" /> }
+      @default {
+        @if (report) {
+          @if (report.isDraft) {
+            <div class="g-note g-note--warn" role="status"><mat-icon>edit_note</mat-icon><span class="g-note__body">{{ 'shift.report.draft' | translate }}</span></div>
+          }
+          @if (report.numbersHidden) {
+            <div class="g-note g-note--info" role="status"><mat-icon>visibility_off</mat-icon><span class="g-note__body">{{ 'shift.report.hiddenNote' | translate }}</span></div>
+          }
+          @if (printNote) {
+            <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ printNote }}</span></div>
+          }
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'shift.report.block1' | translate }}</span></h3>
+            <ct-info [options]="headerInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+          </section>
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'shift.report.block2' | translate }}</span></h3>
+            <ct-info [options]="cashInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+          </section>
+          <!-- A-108: chủ ca của ca chưa đóng KHÔNG nhận khối 3, 4, 5 (máy chủ không trả) — ẩn cả khối, không hiện bảng rỗng. -->
+          @if (!report.numbersHidden) {
+            <section class="g-fg">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">credit_card</mat-icon><span>{{ 'shift.report.block3' | translate }}</span></h3>
+              <g-simple-table [columns]="methodColumns" [rows]="methods" caption="shift.report.block3" />
+              @if (report.settles.length) {
+                <p class="g-text--sm g-text--muted g-m-0">{{ 'shift.report.settles' | translate }}</p>
+                <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.settles)" caption="shift.report.settles" />
+              }
+            </section>
+            <section class="g-fg">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">event</mat-icon><span>{{ 'shift.report.block4' | translate }}</span></h3>
+              <g-simple-table [columns]="dayColumns" [rows]="days" caption="shift.report.block4" />
+              @if (report.dayCuts.length) {
+                <g-simple-table [columns]="cutColumns" [rows]="cuts" caption="shift.report.cuts" />
+              }
+            </section>
+            <section class="g-fg">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory</mat-icon><span>{{ 'shift.report.block5' | translate }}</span></h3>
+              <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.drops' | translate }}</p>
+              <g-simple-table [columns]="movementColumns" [rows]="movementRows('drops')" caption="shift.report.drops" />
+              <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.payouts' | translate }}</p>
+              <g-simple-table [columns]="movementColumns" [rows]="movementRows('payouts')" caption="shift.report.payouts" />
+              <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.edits' | translate }}</p>
+              <g-simple-table [columns]="editColumns" [rows]="editRows" caption="shift.report.edits" />
+              <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.reversals' | translate: { count: report.reversals.realCount, total: money(report.reversals.realTotal) } }}</p>
+              @if (report.reversals.settles.length) {
+                <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.reversals.settles)" caption="shift.report.reversals" />
+              }
+            </section>
+          }
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">draw</mat-icon><span>{{ 'shift.report.block6' | translate }}</span></h3>
+            <div class="g-form-row">
+              <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.report.signGiver' | translate }}</span><span class="g-text--strong">{{ report.shift.userObject?.displayName || report.shift.userId }}</span></div>
+              <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.report.signReceiver' | translate }}</span><span>&nbsp;</span></div>
+              <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.report.signManager' | translate }}</span><span>&nbsp;</span></div>
+            </div>
+          </section>
+          @if (appendix.length) {
+            <section class="g-fg">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'shift.report.appendix' | translate }}</span></h3>
+              <g-simple-table [columns]="transactionColumns" [rows]="appendixRows" caption="shift.report.appendix" />
+            </section>
+          }
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (report && appendixAllowed) {
+    <g-button type="text" [icon]="withAppendix ? 'check_box' : 'check_box_outline_blank'" [disabled]="appendixBusy" (click)="withAppendix = !withAppendix">{{ 'shift.report.withAppendix' | translate }}</g-button>
+  }
+  @if (report) {
+    <g-button icon="print" [disabled]="appendixBusy" (click)="print()">{{ 'shift.report.print' | translate }}</g-button>
+  }
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift.close' | translate }}</g-button>
+</mat-dialog-actions>

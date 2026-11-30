@@ -17,6 +17,14 @@ public interface IReservationAvailability
     /// <returns>Tồn từng loại phòng.</returns>
     Task<List<ReservationAvailabilityDTO>> GetByRoomTypeAsync(int? roomTypeId, DateTime from, DateTime to, CancellationToken ct = default);
 
+    /// <summary>Hàm làm gì: Tồn từng ĐÊM của loại phòng (hoặc mọi loại) trong [from, to) — nền để cộng dồn nhu cầu của nhiều dòng cùng loại (A-109). Tác dụng phụ: không ghi.</summary>
+    /// <param name="roomTypeId">Loại phòng hoặc null.</param>
+    /// <param name="from">Ngày nhận.</param>
+    /// <param name="to">Ngày trả.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Mỗi (loại phòng, đêm) một dòng.</returns>
+    Task<List<ReservationNightAvailabilityDTO>> GetNightlyAsync(int? roomTypeId, DateTime from, DateTime to, CancellationToken ct = default);
+
     /// <summary>Hàm làm gì: tìm phòng-đơn Booked / Checkin KHÁC đang giữ <paramref name="roomId"/> trong khoảng (INV-15, kể cả đệm). Trả về: phòng-đơn đầu tiên trùng hoặc null.</summary>
     /// <param name="roomId">Phòng.</param>
     /// <param name="from">Giờ nhận.</param>

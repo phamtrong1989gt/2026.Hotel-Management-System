@@ -52,6 +52,7 @@ public partial class ShiftService
         var now = AppClock.Now;
         var note = ShiftRules.Clean(model.DecisionNote)!;
         ShiftSaveResultDTO result;
+        var closedNow = false;
         if (approve)
         {
             var cash = await ComputeCashAsync(shift, ct);
@@ -66,12 +67,12 @@ public partial class ShiftService
             _closeRequests.Update(request);
             _shifts.Update(shift);
             await _shifts.SaveChangesAsync(ct);
-            await PublishClosedAsync(shift, ct);
             var lines = ClosedFieldLines(shift, EShiftStatus.PendingClose);
             lines.Add("ShiftCloseRequest.Status: 0 → 1");
             await WriteLogAsync(shift, $"ApproveShift: duyệt đóng ca {shift.Id}, ghi chú {ChangeLogText.Quote(note)}", lines);
             result = ClosedResult(shift);
             result.CloseRequestId = request.Id;
+            closedNow = true;
         }
         else
         {
@@ -88,6 +89,8 @@ public partial class ShiftService
         }
 
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
+        if (closedNow)
+            await PublishClosedAsync(shift, ct);   // EV-14 SAU nhật ký + lưu RequestId
         return ShiftAttempt<ShiftSaveResultDTO>.Done(APIResponseWith<ShiftSaveResultDTO>.StatusOk(result));
     }
 }

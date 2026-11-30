@@ -2,7 +2,6 @@ using App.Modules.PMS.Application.Events;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
-using App.Modules.PMS.Persistence.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PTCore.Persistence.Base;
@@ -143,37 +142,37 @@ public sealed class HotelDefaultsHotelCreatedHandler : IEventHandler<HotelCreate
         try
         {
             // ── Lượt 1: không phụ thuộc Id ─────────────────────────────────────────────────────────────────────────
-            await AddAllAsync(_guestClasses, hotel, HotelStandardCatalog.GuestClasses.Select(x => new GuestClass { Code = x.Code, Name = x.Name, Note = x.Note, IsHighlighted = x.IsHighlighted, Status = true, CreatedDate = at, CreatedUser = by }), ct);
+            await AddAllAsync(_guestClasses.AddForNewHotelAsync, hotel, HotelStandardCatalog.GuestClasses.Select(x => new GuestClass { Code = x.Code, Name = x.Name, Note = x.Note, IsHighlighted = x.IsHighlighted, Status = true, CreatedDate = at, CreatedUser = by }), ct);
             var units = HotelStandardCatalog.Units.Select(x => new Unit { Code = x.Code, Name = x.Name, Status = true, CreatedDate = at, CreatedUser = by }).ToList();
-            await AddAllAsync(_units, hotel, units, ct);
-            await AddAllAsync(_bookingSources, hotel, HotelStandardCatalog.BookingSources.Select(x => new BookingStatus { Code = x.Code, Name = x.Name, Status = true, CreatedDate = at, CreatedUser = by }), ct);
-            await AddAllAsync(_advancedNotes, hotel, HotelStandardCatalog.AdvancedNotes.Select(x => new AdvancedNote { Code = x.Code, Name = x.Name, Type = x.Type, Status = true, CreatedDate = at, CreatedUser = by }), ct);
-            await AddAllAsync(_complaintCategories, hotel, HotelStandardCatalog.ComplaintCategories.Select(x => new ComplaintCategory { Code = x.Code, Name = x.Name, Status = true, CreatedDate = at, CreatedUser = by }), ct);
-            await AddAllAsync(_paymentMethods, hotel, HotelStandardCatalog.PaymentMethods.Select(x => new Payment { Code = x.Code, Name = x.Name, Status = true, CreatedDate = at, CreatedUser = by }), ct);
+            await AddAllAsync(_units.AddForNewHotelAsync, hotel, units, ct);
+            await AddAllAsync(_bookingSources.AddForNewHotelAsync, hotel, HotelStandardCatalog.BookingSources.Select(x => new BookingStatus { Code = x.Code, Name = x.Name, Status = true, CreatedDate = at, CreatedUser = by }), ct);
+            await AddAllAsync(_advancedNotes.AddForNewHotelAsync, hotel, HotelStandardCatalog.AdvancedNotes.Select(x => new AdvancedNote { Code = x.Code, Name = x.Name, Type = x.Type, Status = true, CreatedDate = at, CreatedUser = by }), ct);
+            await AddAllAsync(_complaintCategories.AddForNewHotelAsync, hotel, HotelStandardCatalog.ComplaintCategories.Select(x => new ComplaintCategory { Code = x.Code, Name = x.Name, Status = true, CreatedDate = at, CreatedUser = by }), ct);
+            await AddAllAsync(_paymentMethods.AddForNewHotelAsync, hotel, HotelStandardCatalog.PaymentMethods.Select(x => new Payment { Code = x.Code, Name = x.Name, Status = true, CreatedDate = at, CreatedUser = by }), ct);
 
             var warehouses = HotelStandardCatalog.ExtraWarehouses.Select(x => new Warehouse { Code = x.Code, Name = x.Name, IsActive = true, CreatedDate = at, CreatedUser = by }).ToList();
-            await AddAllAsync(_warehouses, hotel, warehouses, ct);
-            await AddAllAsync(_taxes, hotel, HotelStandardCatalog.ExtraTaxPercentages.Select(p => new TaxAndServiceCharge { Type = ETaxServiceChargeType.Tax, Percentage = p, Status = true, CreatedDate = at, CreatedUser = by }), ct);
+            await AddAllAsync(_warehouses.AddForNewHotelAsync, hotel, warehouses, ct);
+            await AddAllAsync(_taxes.AddForNewHotelAsync, hotel, HotelStandardCatalog.ExtraTaxPercentages.Select(p => new TaxAndServiceCharge { Type = ETaxServiceChargeType.Tax, Percentage = p, Status = true, CreatedDate = at, CreatedUser = by }), ct);
 
             var zone = new Zone { Code = HotelStandardCatalog.HotelZone.Code, Name = HotelStandardCatalog.HotelZone.Name, Type = EZoneType.Hotel, Status = true, CreatedDate = at, CreatedUser = by };
-            await AddAllAsync(_zones, hotel, [zone], ct);
-            await AddAllAsync(_roomTypes, hotel, HotelStandardCatalog.RoomTypes.Select(x => new RoomType { Code = x.Code, Name = x.Name, GuestNumber = x.GuestNumber, Order = x.Order, Status = true, CreatedDate = at, CreatedUser = by }), ct);
+            await AddAllAsync(_zones.AddForNewHotelAsync, hotel, [zone], ct);
+            await AddAllAsync(_roomTypes.AddForNewHotelAsync, hotel, HotelStandardCatalog.RoomTypes.Select(x => new RoomType { Code = x.Code, Name = x.Name, GuestNumber = x.GuestNumber, Order = x.Order, Status = true, CreatedDate = at, CreatedUser = by }), ct);
             var serviceTypes = HotelStandardCatalog.ServiceTypes.Select(x => new ServiceType { Code = x.Code, Name = x.Name, Nature = x.Nature, RequireRoom = x.RequireRoom, PaymentKind = x.PaymentKind, Status = true, CreatedDate = at, CreatedUser = by }).ToList();
-            await AddAllAsync(_serviceTypes, hotel, serviceTypes, ct);
-            await AddAllAsync(_shifts, hotel, HotelStandardCatalog.Shifts.Select(x => new ShiftDefinition { Name = x.Name, StartTime = x.StartTime, EndTime = x.EndTime, Order = x.Order, IsActive = true, CreatedDate = at, CreatedUser = by, UpdatedDate = at }), ct);
+            await AddAllAsync(_serviceTypes.AddForNewHotelAsync, hotel, serviceTypes, ct);
+            await AddAllAsync(_shifts.AddForNewHotelAsync, hotel, HotelStandardCatalog.Shifts.Select(x => new ShiftDefinition { Name = x.Name, StartTime = x.StartTime, EndTime = x.EndTime, Order = x.Order, IsActive = true, CreatedDate = at, CreatedUser = by, UpdatedDate = at }), ct);
             var groups = HotelStandardCatalog.PartnerGroups.Select(x => new PartnerGroup { Code = x.Code, Name = x.Name, IsOta = x.IsOta, Status = true, CreatedDate = at, CreatedUser = by }).ToList();
-            await AddAllAsync(_partnerGroups, hotel, groups, ct);
+            await AddAllAsync(_partnerGroups.AddForNewHotelAsync, hotel, groups, ct);
             var templates = HotelStandardCatalog.NotificationTemplates.Select(x => new NotificationTemplate
             {
                 Code = x.Code, Name = x.Name, TriggerCode = NotificationTriggerCodes.FromCode(x.TriggerCode), Channel = x.Channel, Subject = x.Subject, BodyTemplate = x.Body, IsActive = true, CreatedDate = at, CreatedUser = by,
             }).ToList();
-            await AddAllAsync(_templates, hotel, templates, ct);
+            await AddAllAsync(_templates.AddForNewHotelAsync, hotel, templates, ct);
             await _hotels.SaveChangesAsync(ct);   // lưu NGAY: có Id cho lượt 2 và vi phạm chỉ mục duy nhất lộ ra ở đây (chưa commit)
 
             // ── Lượt 2: trỏ Id của lượt 1 theo mã / tên TRONG chính khách sạn mới ───────────────────────────────────────
             var floors = Enumerable.Range(1, HotelStandardCatalog.FloorCount)
                 .Select(n => new Floor { ZoneId = zone.Id, Code = HotelStandardCatalog.FloorCode(n), Name = HotelStandardCatalog.FloorName(n), Order = n, Status = true, CreatedDate = at, CreatedUser = by });
-            await AddAllAsync(_floors, hotel, floors, ct);
+            await AddAllAsync(_floors.AddForNewHotelAsync, hotel, floors, ct);
 
             var unitIds = units.ToDictionary(x => x.Name, x => x.Id, StringComparer.OrdinalIgnoreCase);
             var typeIds = serviceTypes.ToDictionary(x => x.Code, x => x.Id, StringComparer.OrdinalIgnoreCase);
@@ -188,17 +187,17 @@ public sealed class HotelDefaultsHotelCreatedHandler : IEventHandler<HotelCreate
                 WarehouseId = x.WarehouseCode is null ? null : Lookup(warehouseIds, x.WarehouseCode, "kho"),
                 Status = true, CreatedDate = at, CreatedUser = by,
             }).ToList();
-            await AddAllAsync(_services, hotel, services, ct);
+            await AddAllAsync(_services.AddForNewHotelAsync, hotel, services, ct);
 
             var groupIds = groups.ToDictionary(x => x.Code, x => x.Id, StringComparer.OrdinalIgnoreCase);
-            await AddAllAsync(_partners, hotel, [new Partner
+            await AddAllAsync(_partners.AddForNewHotelAsync, hotel, [new Partner
             {
                 PartnerGroupId = Lookup(groupIds, HotelStandardCatalog.DefaultPartnerGroupCode, "nhóm đối tác"),
                 Code = HotelStandardCatalog.DefaultPartner.Code, Name = HotelStandardCatalog.DefaultPartner.Name, IsDefault = true, Status = true, CreatedDate = at, CreatedUser = by,
             }], ct);
 
             var templateIds = templates.ToDictionary(x => x.Code, x => x.Id, StringComparer.OrdinalIgnoreCase);
-            await AddAllAsync(_rules, hotel, HotelStandardCatalog.NotificationRules.Select(x => new NotificationRule
+            await AddAllAsync(_rules.AddForNewHotelAsync, hotel, HotelStandardCatalog.NotificationRules.Select(x => new NotificationRule
             {
                 TriggerCode = x.TriggerCode, Channel = x.Channel, TemplateId = Lookup(templateIds, x.TemplateCode, "mẫu thông báo"), LeadOffset = x.LeadOffset, SendAtTime = x.SendAtTime, IsActive = x.IsActive, CreatedDate = at, CreatedUser = by,
             }), ct);
@@ -206,7 +205,7 @@ public sealed class HotelDefaultsHotelCreatedHandler : IEventHandler<HotelCreate
 
             // ── Lượt 3: gán dịch vụ cấu hình (trỏ Id dịch vụ của lượt 2) ───────────────────────────────────────────────
             var serviceIds = services.ToDictionary(x => x.Code, x => x.Id, StringComparer.OrdinalIgnoreCase);
-            await AddAllAsync(_bindings, hotel, HotelStandardCatalog.Bindings.Select(x => new HotelServiceBinding
+            await AddAllAsync(_bindings.AddForNewHotelAsync, hotel, HotelStandardCatalog.Bindings.Select(x => new HotelServiceBinding
             {
                 BindingCode = x.BindingCode, ServiceId = Lookup(serviceIds, x.ServiceCode, "dịch vụ"), CreatedDate = at, CreatedUser = by,
             }), ct);
@@ -221,19 +220,19 @@ public sealed class HotelDefaultsHotelCreatedHandler : IEventHandler<HotelCreate
     }
 
     /// <summary>
-    /// Hàm làm gì: đánh dấu Added MỘT lô bản ghi của khách sạn mới qua đường ghi hẹp H1b. Tham số: <paramref name="repository"/> — repository đích (khai <c>ICrossHotelWriteRepository</c>); <paramref name="hotel"/> — khách sạn vừa INSERT trong giao dịch; <paramref name="items"/> — bản ghi; <paramref name="ct"/> — token huỷ.
+    /// Hàm làm gì: đánh dấu Added MỘT lô bản ghi của khách sạn mới qua đường ghi hẹp H1b. Tham số: <paramref name="add"/> — hàm <c>AddForNewHotelAsync</c> của repository đích (truyền dạng nhóm phương thức để tệp này không nhắc giao diện ghi chéo); <paramref name="hotel"/> — khách sạn vừa INSERT trong giao dịch; <paramref name="items"/> — bản ghi; <paramref name="ct"/> — token huỷ.
     /// Trả về: tác vụ hoàn tất khi đã đánh dấu hết (chưa lưu — không gọi CSDL). Tác dụng phụ: cấp giấy phép MỘT LẦN cho từng bản ghi; ném nếu repository không được bật đường ghi hẹp hoặc khách sạn không phải khách sạn vừa INSERT trong giao dịch này.
     /// </summary>
     /// <typeparam name="T">Entity theo khách sạn.</typeparam>
-    /// <param name="repository">Repository đích.</param>
+    /// <param name="add">Hàm AddForNewHotelAsync của repository đích.</param>
     /// <param name="hotel">Khách sạn mới.</param>
     /// <param name="items">Bản ghi sẽ INSERT.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Tác vụ hoàn tất.</returns>
-    private static async Task AddAllAsync<T>(ICrossHotelWriteRepository<T> repository, IHotelRoot hotel, IEnumerable<T> items, CancellationToken ct) where T : class
+    private static async Task AddAllAsync<T>(Func<IHotelRoot, T, CancellationToken, Task> add, IHotelRoot hotel, IEnumerable<T> items, CancellationToken ct) where T : class
     {
         foreach (var item in items)
-            await repository.AddForNewHotelAsync(hotel, item, ct);
+            await add(hotel, item, ct);
     }
 
     /// <summary>

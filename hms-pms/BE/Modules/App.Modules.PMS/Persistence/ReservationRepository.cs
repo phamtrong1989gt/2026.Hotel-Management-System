@@ -23,7 +23,10 @@ public partial class ReservationRepository : HotelScopedRepository<Reservation, 
     /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
     public ReservationRepository(DbContext context, IMemoryCache cache, IHotelContext hotelContext) : base(context, cache, hotelContext)
     {
+        _lockHotelContext = hotelContext;
     }
+
+    private readonly IHotelContext _lockHotelContext;
 
     /// <inheritdoc />
     /// <remarks>[Rule] Một câu GROUP BY (<c>CountByKeyAsync</c> của lõi) trên <c>BookingStatusId</c> (chỉ mục <c>IX_Reservation_BookingStatusId</c>), xuất phát từ <c>ScopedQueryAsync</c>; <paramref name="hotelId"/> giữ làm điều kiện phụ (R-01-04-9, A-97). Hàng NULL bị loại trước khi gom nhóm.</remarks>

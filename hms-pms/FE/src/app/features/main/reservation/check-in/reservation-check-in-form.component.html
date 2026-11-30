@@ -1,0 +1,46 @@
+<!-- check-in/reservation-check-in-form.component.html — M12 «Thông báo chặn» + M13 «Xác nhận Check-in» (F-06-05, dialog-lg). Chặn ⇒ chỉ thông điệp nguyên văn (không số giấy tờ); đạt ⇒ banner hạng cao, cảnh báo, khách + ô tick đồng ý. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="login" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    @if (loading) {
+      <g-skeleton [rows]="4" height="28px" />
+    } @else if (failed) {
+      <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'reservation.checkIn.loadError' | translate }}</span></div>
+      <g-button type="text" icon="refresh" (click)="loadPrecheck()">{{ 'reservation.retry' | translate }}</g-button>
+    } @else if (precheck && !precheck.canCheckIn) {
+      <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ precheck.blockMessage }}</span></div>
+      @if (precheck.openGuestPanel) { <p class="g-text--muted">{{ 'reservation.checkIn.openGuests' | translate }}</p> }
+    } @else if (precheck) {
+      @for (v of precheck.vipGuests; track v.customerId) {
+        <div class="g-note g-note--warn" role="status"><mat-icon>star</mat-icon><span class="g-note__body">{{ 'reservation.vip' | translate: { name: v.fullName, cls: v.guestClassName } }}</span></div>
+      }
+      @for (w of precheck.warnings; track w) {
+        <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ w }}</span></div>
+      }
+      @if (hasWarnings) { <p class="g-text--strong">{{ 'reservation.checkIn.stillCheckIn' | translate }}</p> }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">groups</mat-icon><span>{{ 'reservation.section.guests' | translate }}</span></h3>
+        @for (g of precheck.guests; track g.id) {
+          <div class="g-cluster">
+            <span class="g-text--strong">{{ g.fullName }}</span>
+            <span>{{ ('reservation.doc.' + g.documentState) | translate }}</span>
+            @if (precheck.consentCandidateIds.includes(g.customerId)) {
+              <ct-checkbox [ngModel]="consent.has(g.customerId)" (ngModelChange)="toggleConsent(g.customerId, $event)" [label]="'reservation.checkIn.consent' | translate" />
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  @if (precheck?.canCheckIn) {
+    <g-button icon="login" [disabled]="busy || loading" (click)="confirm()">{{ (hasWarnings ? 'reservation.checkIn.confirmAnyway' : 'reservation.checkIn.confirm') | translate }}</g-button>
+  }
+</mat-dialog-actions>

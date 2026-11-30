@@ -4,9 +4,10 @@ namespace App.Modules.PMS.Persistence.HotelScope;
 
 /// <summary>
 /// Đường GHI hẹp, TƯỜNG MINH cho khách sạn MỚI — đối xứng <see cref="ICrossHotelReadRepository{T}"/> (H1b; PRD Hotel §9.4 GAP G2, R-02-01-30). Chỉ dùng TRONG giao dịch K77 «Thêm khách sạn»; ngoài đường này mọi hàm ghi vẫn chỉ ghi được khách sạn của request.
-/// <see cref="HotelScopedRepository{T, TRepo}"/> CÀI giao diện này cho MỌI repository có phạm vi, nhưng chỉ giao diện repository của entity được ghi cho khách sạn mới (<c>TaxAndServiceCharge</c>, <c>Warehouse</c>, <c>TimeSystem</c>) khai thêm <c>ICrossHotelWriteRepository&lt;T&gt;</c> thì mã mới gọi được.
+/// <see cref="HotelScopedRepository{T, TRepo}"/> CÀI giao diện này cho MỌI repository có phạm vi, nhưng chỉ giao diện repository của entity được ghi cho khách sạn mới (20 đích: <c>TaxAndServiceCharge</c>, <c>Warehouse</c>, <c>TimeSystem</c> + 17 đích của bộ chuẩn A-107) khai thêm <c>ICrossHotelWriteRepository&lt;T&gt;</c> thì mã mới gọi được.
 /// Gate <c>HotelScopeArchitectureTests</c> ràng THEO CẶP người gọi ↔ đích: <c>HotelService</c> (K77) → <c>TaxAndServiceCharge</c> / <c>Warehouse</c>; <c>NightAuditHotelCreatedHandler</c> (bên nhận EV-18, chạy đồng bộ trong chính giao dịch K77) → <c>TimeSystem</c>; không tệp nào khác được nhắc <c>AddForNewHotelAsync</c>.
 /// <para>Phần <c>TimeSystem</c> + người gọi thứ hai là mở rộng 2026-11-26 (MOD-11, F-11-01 R-11-01-3) — quyết định A-95 (dev chốt 2026-11-26).</para>
+/// <para>Mở rộng 2026-11-29 (A-107): người gọi THỨ BA <c>HotelDefaultsHotelCreatedHandler</c> (bên nhận EV-18 nạp bộ danh mục chuẩn) → 19 đích: sáu danh mục MOD-01, kho / thuế BỔ SUNG, khu vực, tầng, loại phòng, loại dịch vụ, dịch vụ, gán dịch vụ, ca, nhóm đối tác, đối tác, mẫu và quy tắc thông báo; mỗi đích khai giao diện này ở giao diện repository và <c>override AllowNewHotelWrites</c>; gate canh theo CẶP.</para>
 /// </summary>
 /// <typeparam name="T">Entity theo khách sạn dạng <see cref="IHotelScoped"/> (dạng <see cref="ISharedOrHotelScoped"/> không dùng được).</typeparam>
 public interface ICrossHotelWriteRepository<T> where T : class

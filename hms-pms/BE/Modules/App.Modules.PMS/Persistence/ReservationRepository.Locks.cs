@@ -1,4 +1,5 @@
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
 using Microsoft.EntityFrameworkCore;
 using PTCore.Persistence.Base;
 
@@ -10,6 +11,13 @@ namespace App.Modules.PMS.Persistence;
 /// </summary>
 public partial class ReservationRepository : IReservationRowLock
 {
+    /// <inheritdoc />
+    public async Task LockAvailabilityAsync(TimeSpan timeout, CancellationToken ct = default)
+    {
+        var hotelId = await _lockHotelContext.GetHotelIdAsync(ct) ?? throw new HotelContextRequiredException();
+        await TakeApplockAsync($"PMS:ReservationAvailability:{hotelId}", timeout, ct);
+    }
+
     /// <inheritdoc />
     public async Task<DateTime?> LockSystemDateAsync(TimeSpan timeout, CancellationToken ct = default)
     {

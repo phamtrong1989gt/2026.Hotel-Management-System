@@ -23,7 +23,7 @@ Mỗi script: sửa `@ConfirmDb` = đúng tên CSDL SSO, chạy thử `@DryRun =
 | `2026-11-29_sso-092_notification-setting.sql` | «Tham số gửi thông báo» (`NotificationSetting/Index` · `Edit`), nhóm menu «Thông báo» (tạo nếu chưa có; dùng chung với `sso-091`, thứ tự chạy tuỳ ý) |
 | `2026-11-29_sso-093_notification-rule.sql` | «Quy tắc thông báo» (`NotificationRule/Index` · `Edit` · `Delete`), nhóm menu «Thông báo» (tạo nếu chưa có), module NotificationRule #43; không cấp quyền cho vai trò. Sửa `@ConfirmDb`, chạy thử `@DryRun = 1` trước |
 | `2026-11-29_sso-094_shift.sql` | «Ca làm việc» (`Shift/Index` · `Detail` · `Open` · `Close` · `WithdrawClose` · `Approve` · `Reject` · `ForceClose` · `Edit`), vùng gốc «Nghiệp vụ» ▸ nhóm «Thu ngân» (tạo nếu chưa có; cùng cấu trúc `sso-096`), module Shift #26 đợt 1; không cấp quyền cho vai trò. Sửa `@ConfirmDb`, chạy thử `@DryRun = 1` trước |
-| `2026-11-29_sso-095_reservation.sql` | «Đặt phòng» (`Reservation/Index` · `Detail` · `Export` · `Create` · `AssignRoom` · `CheckIn` · `ManageGuest`; MOD-06 #28 ĐỢT 1, A-104), vùng gốc «Nghiệp vụ» ▸ nhóm «Đặt phòng»; không cấp quyền cho vai trò; đợt 2–4 thêm quyền bằng script riêng. CSDL SSO, `@ConfirmDb` + `@DryRun` |
+| `2026-11-29_sso-095_reservation.sql` | «Đặt phòng» (`Reservation/Index` · `Detail` · `Export` · `Create` · `AssignRoom` · `CheckIn` · `ManageGuest`; MOD-06 #28 ĐỢT 1, A-104), vùng gốc «Nghiệp vụ» ▸ nhóm «Lễ tân»; không cấp quyền cho vai trò; đợt 2–4 thêm quyền bằng script riêng. CSDL SSO, `@ConfirmDb` + `@DryRun` |
 
 ## Bảng nghiệp vụ `dbo.*`
 

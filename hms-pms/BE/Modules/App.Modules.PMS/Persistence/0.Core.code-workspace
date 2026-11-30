@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"path": "../../../../../../0.Core"
+		},
+		{
+			"name": "App.Modules.PMS",
+			"path": ".."
+		}
+	],
+	"settings": {}
+}

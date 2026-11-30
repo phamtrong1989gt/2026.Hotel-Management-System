@@ -147,6 +147,9 @@ public static class ShiftRules
     /// <summary>Thông điệp cấu hình đã bị người khác đổi (R-10-06-13).</summary>
     public const string MsgSettingChanged = "Cấu hình ca đã được người khác đổi, vui lòng tải lại rồi làm lại.";
 
+    /// <summary>Thông điệp: danh sách giao dịch của ca chưa đóng ẩn với chính chủ ca (đếm mù, A-108 điểm 1).</summary>
+    public const string MsgTransactionsHidden = "Danh sách giao dịch của ca ẩn tới khi đóng ca.";
+
     /// <summary>Thông điệp khoảng ngày sai (R-10-05-5).</summary>
     public const string MsgDateRange = "Đến ngày phải bằng hoặc sau Từ ngày.";
 

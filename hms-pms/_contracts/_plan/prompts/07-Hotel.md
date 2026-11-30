@@ -11,12 +11,19 @@ phu_thuoc: []
 features: [F-02-01, F-02-14, F-02-15]
 tables:
   - sql-table/Hotel.sql | chu-dinh-nghia
+  - sql-table/PartnerGroup.sql | doc-ghi
+  - sql-table/ShiftDefinition.sql | doc-ghi
+  - sql-table/Payment.sql | doc-ghi
+  - sql-table/ComplaintCategory.sql | doc-ghi
+  - sql-table/AdvancedNote.sql | doc-ghi
+  - sql-table/BookingStatus.sql | doc-ghi
+  - sql-table/GuestClass.sql | doc-ghi
   - sql-table/Customer.sql | chi-doc
-  - sql-table/Floor.sql | chi-doc
+  - sql-table/Floor.sql | doc-ghi
   - sql-table/HotelServiceBinding.sql | doc-ghi
   - sql-table/NotificationRule.sql | doc-ghi
   - sql-table/NotificationTemplate.sql | doc-ghi
-  - sql-table/Partner.sql | chi-doc
+  - sql-table/Partner.sql | doc-ghi
   - sql-table/Product.sql | doc-ghi
   - sql-table/ProductsService.sql | doc-ghi
   - sql-table/Room.sql | chi-doc
@@ -27,9 +34,9 @@ tables:
   - sql-table/TaxAndServiceCharge.sql | doc-ghi
   - sql-table/TimeSystem.sql | doc-ghi
   - sql-table/Transaction.sql | chi-doc
-  - sql-table/Unit.sql | chi-doc
+  - sql-table/Unit.sql | doc-ghi
   - sql-table/Warehouse.sql | doc-ghi
-  - sql-table/Zone.sql | chi-doc
+  - sql-table/Zone.sql | doc-ghi
 ---
 
 # 07 — Hotel
@@ -57,6 +64,13 @@ Module #7/48 · lớp L2 · loại 🗂 · luồng ✅ (mọi chức năng đã 
 - sql-table/NotificationRule.sql
 - sql-table/NotificationTemplate.sql
 - sql-table/Partner.sql
+- sql-table/GuestClass.sql
+- sql-table/BookingStatus.sql
+- sql-table/AdvancedNote.sql
+- sql-table/ComplaintCategory.sql
+- sql-table/Payment.sql
+- sql-table/ShiftDefinition.sql
+- sql-table/PartnerGroup.sql
 - sql-table/Product.sql
 - sql-table/ProductsService.sql
 - sql-table/Room.sql

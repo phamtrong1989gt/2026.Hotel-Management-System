@@ -76,7 +76,7 @@ public abstract class HotelScopedRepository<T, TRepo> : RoutedEntityRepository<T
 
     /// <summary>
     /// Cho phép đường ghi HẸP khách sạn mới (<see cref="AddForNewHotelAsync"/>, H1b — K77) trên repository này. Mặc định <c>false</c> = <see cref="NotSupportedException"/> TRƯỚC khi cấp giấy phép: dù <see cref="HotelScopedRepository{T, TRepo}"/> cài
-    /// <see cref="ICrossHotelWriteRepository{T}"/> cho MỌI repository có phạm vi, chỉ repository nào <c>override</c> trả <c>true</c> mới ghi được. CHỈ repository của <c>TaxAndServiceCharge</c> / <c>Warehouse</c> (K77) và <c>TimeSystem</c> (bên nhận EV-18 chạy trong chính giao dịch K77 — F-11-01 R-11-01-3)
+    /// <see cref="ICrossHotelWriteRepository{T}"/> cho MỌI repository có phạm vi, chỉ repository nào <c>override</c> trả <c>true</c> mới ghi được. CHỈ repository của <c>TaxAndServiceCharge</c> / <c>Warehouse</c> (K77), <c>TimeSystem</c> (bên nhận EV-18 chạy trong chính giao dịch K77 — F-11-01 R-11-01-3) và 17 đích của bộ danh mục chuẩn (A-107, bên nhận <c>HotelDefaultsHotelCreatedHandler</c>)
     /// được bật — gate <c>HotelScopeArchitectureTests</c> canh bằng phản chiếu lẫn quét nguồn; bật cho repository khác là quyết định bảo mật phải qua review.
     /// </summary>
     protected virtual bool AllowNewHotelWrites => false;
@@ -357,7 +357,7 @@ public abstract class HotelScopedRepository<T, TRepo> : RoutedEntityRepository<T
         cancellationToken.ThrowIfCancellationRequested();
         if (!AllowNewHotelWrites)
             throw new NotSupportedException(
-                $"{GetType().Name}: repository này KHÔNG được bật đường ghi khách sạn mới — chỉ repository của TaxAndServiceCharge / Warehouse / TimeSystem (giao dịch thêm khách sạn) override AllowNewHotelWrites => true (H1b).");
+                $"{GetType().Name}: repository này KHÔNG được bật đường ghi khách sạn mới — chỉ repository của 20 đích đã khai (TaxAndServiceCharge, Warehouse, TimeSystem + 17 đích của bộ chuẩn A-107; giao dịch thêm khách sạn) override AllowNewHotelWrites => true (H1b).");
         if (EntityShape != Shape.Hotel || entity is not IHotelScoped scoped)
             throw new NotSupportedException($"{typeof(T).Name}: đường ghi khách sạn mới chỉ dành cho entity IHotelScoped (HotelId bắt buộc) — dạng chung ISharedOrHotelScoped không dùng được.");
 

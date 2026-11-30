@@ -20,7 +20,7 @@
               <g-button iconOnly type="text" icon="menu" ariaLabel="Mở/đóng menu" (click)="toggleSidenav()" />
             }
             @if (settings.menu == 'vertical') {
-              <span class="toolbar-title"> {{ appTitle }} </span>
+              <span class="toolbar-title" [matTooltip]="subsystemBrand.title()"> {{ subsystemBrand.title() || appTitle }} </span>
             }
             @if (settings.menu == 'horizontal') {
               <a
@@ -31,11 +31,11 @@
                 (click)="closeSubMenus()"
                 class="small-logo"
               >
-                <img height="32px" [src]="branding.logoUrl || 'img/logo/logo_tn.png'" [alt]="appTitle" />
+                <img height="32px" [src]="subsystemBrand.logo() || branding.logoUrl || 'img/logo/logo_tn.png'" [alt]="appTitle" />
               </a>
             }
             @if (settings.menu == 'horizontal') {
-              <a class="logo" routerLink="/" (click)="closeSubMenus()">{{ appTitle }}</a>
+              <a class="logo" routerLink="/" (click)="closeSubMenus()">{{ subsystemBrand.title() || appTitle }}</a>
             }
           </div>
           <div fxLayout="row" fxLayoutAlign="end center">
@@ -47,7 +47,12 @@
                 {{ currentDate | date: 'dd/MM/yyyy HH:mm' }}
               </span>
             }
-            <!-- Đổi màu base (skin) — popup swatch, lưu localStorage -->
+            <!-- Đổi màu base (skin) — popup swatch, lưu localStorage. 7.2: phân hệ khoá màu thì nút mờ kèm lý do. -->
+            @if (subsystemSkin.locked()) {
+              <span [matTooltip]="'subsystem-nav.color-locked' | translate">
+                <g-button iconOnly type="text" icon="palette" [ariaLabel]="'subsystem-nav.color-locked' | translate" [disabled]="true" />
+              </span>
+            } @else {
             <g-button
               iconOnly
               type="text"
@@ -58,11 +63,22 @@
             />
             <mat-menu #themeMenu="matMenu" class="theme-menu" xPosition="before">
               <div class="theme-swatches" (click)="$event.stopPropagation()">
+                @if (subsystemSkin.color(); as color) {
+                  <button
+                    type="button"
+                    class="theme-swatch theme-swatch--subsystem"
+                    [class.active]="!subsystemSkin.own()"
+                    [style.background]="color"
+                    [matTooltip]="'subsystem-nav.subsystem-color' | translate"
+                    [attr.aria-label]="'subsystem-nav.subsystem-color' | translate"
+                    (click)="subsystemSkin.useSubsystemColor()"
+                  ><mat-icon aria-hidden="true">widgets</mat-icon></button>
+                }
                 @for (t of themes; track t.value) {
                   <button
                     type="button"
                     class="theme-swatch"
-                    [class.active]="settings.theme === t.value"
+                    [class.active]="subsystemSkin.color() ? subsystemSkin.own() === t.value : settings.theme === t.value"
                     [style.background]="t.color"
                     [matTooltip]="t.label"
                     (click)="changeTheme(t.value)"
@@ -70,6 +86,7 @@
                 }
               </div>
             </mat-menu>
+            }
             <app-applications title="Tính năng" fxShow="false" fxShow.gt-sm></app-applications>
             <app-fullscreen></app-fullscreen>
             <!-- 11.161c: phút cuối trước khi tự khóa → đồng hồ đếm ngược cạnh nút khóa; thao tác bất kỳ đặt lại → ẩn -->

@@ -107,11 +107,14 @@ test('lệnh ghi dựng theo HÀNG lưới: component truyền grid cho buildApp
   assert.match(page, /this\.service\.deletePrices\(buildDeleteCommand\(context, grid, weekdays\)\)/);
 });
 
-test('tiền đề đường hiện lỗi — đọc mẫu control LÕI: ngày / số / tiền vẽ messageKey, ô chọn vẽ serverError, nhóm nút không vẽ lỗi', () => {
+test('tiền đề đường hiện lỗi — đọc mẫu control LÕI: ngày / số / tiền vẽ messageKey, ô chọn và nhóm nút vẽ serverError (nhóm nút: lõi 7.2), nhóm nút không vẽ messageKey', () => {
   for (const file of [['ct-date', 'ct-date.component.html'], ['ct-numberbox', 'ct-numberbox.component.html'], ['ct-money', 'ct-money.component.html']])
     assert.match(core(...file), /customError\.messageKey \| translate/, file[0]);
   assert.match(core('ct-select-for-storage', 'ct-select-for-storage.component.html'), /serverError && !hasProjectedError/);
-  assert.doesNotMatch(core('ct-choice-group', 'ct-choice-group.component.html'), /mat-error|serverError|customError/);
+  // Lõi 7.2 thêm dòng lỗi MÁY CHỦ theo trường cho nhóm nút (khoá `server`). Màn này vẫn KHÔNG đặt lỗi cho nhóm nút (copyFieldError trả null ⇒ câu lỗi đi qua gSnack), nên không hiện hai lần.
+  const choice = core('ct-choice-group', 'ct-choice-group.component.html');
+  assert.match(choice, /serverError/);
+  assert.doesNotMatch(choice, /mat-error|customError/);
 });
 
 test('bảng loại control của hộp sao chép khớp mẫu thật của từng ô', () => {

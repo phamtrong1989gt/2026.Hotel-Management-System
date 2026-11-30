@@ -77,6 +77,11 @@ public sealed class HotelDefaultsRig : IDisposable
         return rows;
     }
 
+    /// <summary>Bảng có trong schema thử không.</summary>
+    /// <param name="table">Tên bảng.</param>
+    /// <returns>Có hay không.</returns>
+    public bool TableExists(string table) => Count($"SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '{table}'") > 0;
+
     /// <inheritdoc />
     public void Dispose() => Connection.Dispose();
 }

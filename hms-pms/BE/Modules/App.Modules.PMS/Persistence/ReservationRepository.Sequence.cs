@@ -22,16 +22,28 @@ public partial class ReservationRepository : IBookingReferenceSequence
     public async Task<int> NextAsync(int year, TimeSpan timeout, CancellationToken ct = default)
     {
         var database = _context.Database;   // hotel-scope-ok: số thứ tự là TOÀN hệ thống (BR-M06-028) — câu chỉ đọc MAX phần số của mã, không trả dòng đơn nào
-        if (database.CurrentTransaction is null)
-            throw new InvalidOperationException("Cấp BookingReference phải gọi trong giao dịch đang mở.");
-
         var prefix = "BK-" + year.ToString("D4", CultureInfo.InvariantCulture) + "-";
+        await TakeApplockAsync($"PMS:BookingReference:{year}", timeout, ct);
         try
         {
-            await database.ExecuteSqlRawAsync(SequenceLockSql,   // hotel-scope-ok: khoá ứng dụng, không chạm dữ liệu
-                [$"PMS:BookingReference:{year}", (int)Math.Ceiling(timeout.TotalMilliseconds)], ct);
             var rows = await database.SqlQueryRaw<int>(SequenceMaxSql, prefix.Length + 1, prefix + "%").ToListAsync(ct);   // hotel-scope-ok: xem trên
             return (rows.Count == 0 ? 0 : rows[0]) + 1;
+        }
+        catch (Exception ex) when (IsSequenceLockTimeout(ex))
+        {
+            throw new ReservationLockTimeoutException(ex);
+        }
+    }
+
+    /// <summary>Khoá ứng dụng độc quyền, chủ = giao dịch (giữ tới commit); quá hạn chờ — kể cả hết thời gian chờ phía máy khách (SqlException -2) — ⇒ <see cref="ReservationLockTimeoutException"/>.</summary>
+    private async Task TakeApplockAsync(string resource, TimeSpan timeout, CancellationToken ct)
+    {
+        var database = _context.Database;   // hotel-scope-ok: khoá ứng dụng, không chạm dữ liệu
+        if (database.CurrentTransaction is null)
+            throw new InvalidOperationException("Khoá ứng dụng của đơn đặt phòng phải lấy trong giao dịch đang mở.");
+        try
+        {
+            await database.ExecuteSqlRawAsync(SequenceLockSql, [resource, (int)Math.Ceiling(timeout.TotalMilliseconds)], ct);   // hotel-scope-ok: xem trên
         }
         catch (Exception ex) when (IsSequenceLockTimeout(ex))
         {
@@ -42,7 +54,7 @@ public partial class ReservationRepository : IBookingReferenceSequence
     private static bool IsSequenceLockTimeout(Exception? error)
     {
         for (var current = error; current is not null; current = current.InnerException)
-            if (current is SqlException { Number: SequenceLockTimeoutError or 1222 })
+            if (current is SqlException { Number: SequenceLockTimeoutError or 1222 or -2 })
                 return true;
         return false;
     }

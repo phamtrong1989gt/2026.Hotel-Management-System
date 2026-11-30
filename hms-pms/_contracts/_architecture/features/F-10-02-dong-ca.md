@@ -221,3 +221,4 @@ Sự kiện EV-14 (ca được đóng) phát qua outbox của lõi [chờ A-55];
 - R-10-02-42 là điều AI suy ra [AI đề xuất]: SRS chưa nói khi gọi thẳng API không qua Xem chênh lệch mà rơi vào Chờ duyệt đóng thì `FirstCountedCash` ghi lúc nào; đang theo LF-M10-02 bước 6 (ghi lúc ca sang Closed). Dev xác nhận hoặc đổi sang ghi ngay lúc gửi yêu cầu.
 - SRS ghi tác nhân Lễ tân và Thu ngân, tệp luồng chốt Thu ngân (A-28); `actor` theo tệp luồng.
 - A-81 điểm 1 (dữ liệu cá nhân trong nhật ký) không áp dụng: chức năng không ghi cột cá nhân của khách.
+- **A-108 (2026-11-30): R-10-02-14 chặt hơn — chỉ miễn đếm lại khi số đếm mới bằng số đã đếm ở lần bị từ chối vì kỳ vọng đổi; số đếm khác tính một lần đếm lại.**

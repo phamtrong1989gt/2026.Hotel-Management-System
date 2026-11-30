@@ -43,4 +43,12 @@ public partial class ShiftRepository : HotelScopedRepository<Shift, IShiftReposi
             .ToListAsync(ct);
         return rows.ToDictionary(x => x.Id, x => x.Count);
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Xuất phát từ <c>ScopedQueryAsync</c> (đã lọc khách sạn của request) nên không đếm người dùng của khách sạn khác.</remarks>
+    public async Task<int> CountDistinctUsersAsync(CancellationToken ct = default)
+    {
+        var query = await ScopedQueryAsync(ct);
+        return await query.AsNoTracking().Select(x => x.UserId).Distinct().CountAsync(ct);
+    }
 }

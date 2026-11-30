@@ -1,0 +1,112 @@
+<!-- mine/shift-mine.component.html — «Ca của tôi» (M1 Mở ca · M4 / M5 Đóng ca; dialog-lg, footer chỉ «Đóng»). UI/UX HOÃN — ct-info + control có sẵn, không SCSS riêng.
+     Thứ tự đầu thân: ghi chú lỗi / vượt ngưỡng · cảnh báo quá giờ · «Ca đang chờ duyệt đóng». ĐẾM MÙ: KHÔNG có số kỳ vọng ở khối «Ca» — sáu số chỉ ở <app-shift-difference-panel> sau khi bấm «Xem chênh lệch». -->
+<g-dialog-header [data]="data" [title]="'shift.modal-mine' | translate" icon="schedule" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (state === 'loading') {
+      <g-skeleton [rows]="5" />
+    } @else if (state === 'failed') {
+      <g-error-state title="shift.loadError.title" (retry)="load()" />
+    } @else {
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" [class.g-note--info]="topNote.tone === 'info'" role="alert">
+          <mat-icon>{{ topNote.tone === 'error' ? 'error' : topNote.tone === 'info' ? 'info' : 'warning' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      @if (closed) {
+        <div class="g-note g-note--info" role="status">
+          <mat-icon>check_circle</mat-icon>
+          <span class="g-note__body">{{ 'shift.closedSummary' | translate: { expected: money(closed.expectedCash), counted: money(closed.countedCash), difference: money(closed.difference) } }}</span>
+        </div>
+      }
+      @if (!current?.hasShift) {
+        <div class="g-stack">
+          <p class="g-m-0 g-text--strong">{{ 'shift.noShift' | translate }}</p>
+          @if (context?.blockedMessage) {
+            <div class="g-note g-note--warn" role="alert"><mat-icon>warning</mat-icon><span class="g-note__body">{{ context?.blockedMessage }}</span></div>
+          }
+          <div class="g-cluster">
+            <g-button icon="login" [disabled]="!actions.canOpen || !hasRole(data.roleKey.Open)" (click)="openShift()">{{ 'shift.open' | translate }}</g-button>
+          </div>
+        </div>
+      } @else {
+        @if (current?.isOverdue) {
+          <div class="g-note g-note--warn" role="status"><mat-icon>schedule</mat-icon><span class="g-note__body">{{ 'shift.overdue' | translate: { hours: current?.maxShiftHours } }}</span></div>
+        }
+        @if (isPending) {
+          <div class="g-note g-note--info" role="status"><mat-icon>hourglass_top</mat-icon><span class="g-note__body">{{ 'shift.pendingClose' | translate }}</span></div>
+        }
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">schedule</mat-icon><span>{{ 'shift.section.shift' | translate }}</span></h3>
+          <div class="g-form-row">
+            <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.status' | translate }}</span><span class="g-text--strong">{{ 'shift.statusValue.' + (isOpen ? 'open' : 'pending') | translate }}</span></div>
+            <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.openedAt' | translate }}</span><span>{{ current?.openedAt | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+          </div>
+          <div class="g-form-row">
+            <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.duration' | translate }}</span><span>{{ durationText }}</span></div>
+            <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.openingCash' | translate }}</span><span class="g-text--strong">{{ money(current?.openingCash) }}</span></div>
+          </div>
+          <div class="g-form-row">
+            <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.definition' | translate }}</span><span>{{ current?.shiftDefinitionName || ('shift.noDefinition' | translate) }}</span></div>
+            <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.recountCount' | translate }}</span><span>{{ current?.recountCount }} {{ recountsLeftText }}</span></div>
+          </div>
+          @if (actions.canEditOpening && hasRole(data.roleKey.Open)) {
+            <div class="g-cluster"><g-button type="text" size="sm" icon="edit" (click)="editOpening()">{{ 'shift.editOpening' | translate }}</g-button></div>
+          }
+        </section>
+
+        @if (isOpen) {
+          @if (current?.pendingPayoutCount) {
+            <div class="g-note g-note--warn" role="alert"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'shift.pendingPayout' | translate: { count: current?.pendingPayoutCount } }}</span></div>
+          }
+          <form [formGroup]="form" autocomplete="off" class="g-w-100">
+            <section class="g-fg">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'shift.section.close' | translate }}</span></h3>
+              <div class="g-form-row g-form-row--1">
+                <ct-field type="money" [options]="controlOptions.countedCash" [maxDecimals]="0" />
+              </div>
+              <div class="g-cluster">
+                @if (!viewed) {
+                  <g-button icon="visibility" [disabled]="!actions.canViewDifference || !hasRole(data.roleKey.Close) || form.get('countedCash')?.invalid" (click)="view()">{{ 'shift.viewDifference' | translate }}</g-button>
+                } @else {
+                  <g-button type="text" icon="restart_alt" (click)="recount()">{{ 'shift.recount' | translate }}</g-button>
+                }
+              </div>
+            </section>
+            <app-shift-difference-panel [result]="viewed" />
+            @if (viewed) {
+              <section class="g-fg">
+                @if (differenceNonZero) {
+                  <div class="g-form-row g-form-row--1"><ct-field type="textarea" [options]="controlOptions.differenceReason" [rows]="2" /></div>
+                }
+                <div class="g-form-row g-form-row--1"><ct-field type="textarea" [options]="controlOptions.closeNote" [rows]="2" /></div>
+                <div class="g-cluster">
+                  <g-button icon="lock" [disabled]="form.invalid || !hasRole(data.roleKey.Close)" (click)="closeShift()">{{ 'shift.closeShift' | translate }}</g-button>
+                </div>
+              </section>
+            }
+          </form>
+        }
+
+        @if (isPending) {
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">fact_check</mat-icon><span>{{ 'shift.section.request' | translate }}</span></h3>
+            <div class="g-form-row">
+              <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.request.countedCash' | translate }}</span><span class="g-text--strong">{{ money(current?.requestCountedCash) }}</span></div>
+              <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.request.createdDate' | translate }}</span><span>{{ current?.requestCreatedDate | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+            </div>
+            <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.request.differenceReason' | translate }}</span><span>{{ current?.requestDifferenceReason || '—' }}</span></div>
+            <div class="g-stack g-stack--xs"><span class="g-text--xs g-text--muted">{{ 'shift.request.closeNote' | translate }}</span><span>{{ current?.requestCloseNote || '—' }}</span></div>
+            @if (actions.canWithdraw && hasRole(data.roleKey.WithdrawClose)) {
+              <div class="g-cluster"><g-button type="text" icon="undo" (click)="withdraw()">{{ 'shift.withdraw' | translate }}</g-button></div>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift.close' | translate }}</g-button>
+</mat-dialog-actions>

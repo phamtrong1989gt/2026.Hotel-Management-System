@@ -1,0 +1,20 @@
+<!-- close-request/shift-close-request-detail.component.html — M11 «Xem yêu cầu đóng ca» (dialog-lg chỉ đọc ⇒ footer chỉ «Đóng»; ux/kinds/detail-dialog). Hai ct-info table. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="fact_check" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+      @case ('error') { <g-error-state title="shift.request.loadError" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'shift.request.missing'" /> }
+      @default {
+        <section class="g-fg">
+          <ct-info [options]="info" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+          <ct-info [options]="noteInfo" layout="table" [bordered]="true" labelWidth="150px" />
+        </section>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift.close' | translate }}</g-button>
+</mat-dialog-actions>

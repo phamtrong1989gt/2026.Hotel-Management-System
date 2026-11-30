@@ -29,6 +29,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
 import { BrandingService } from '@core/services/branding.service';
 import { APP_SKINS, USER_SKIN_KEY, findSkin } from '@core/config/skins';
+import { SubsystemSkinService } from '@core/services/subsystem-skin.service';
+import { SubsystemBrandService } from '@core/services/subsystem-brand.service';
 import { formatCountdown } from '@core/utils/format.util';
 import { DeploymentModeService } from '@modules/sso-client/deployment-mode.service';
 import { SsoLinkedSessionService } from '@modules/sso-client/sso-linked-session.service';
@@ -64,6 +66,10 @@ export class PagesComponent implements OnInit, OnDestroy {
   private readonly gSnack = inject(GSnackbarService);
   private readonly sync = inject(SyncService);
   private readonly destroyRef = inject(DestroyRef);
+  /** 7.2: giao diện theo phân hệ (màu cấu hình ở SSO) — khoá / cho đổi nút bảng màu. */
+  readonly subsystemSkin = inject(SubsystemSkinService);
+  /** 7.2: logo, tên logo và chữ thanh trên theo phân hệ (cấu hình ở SSO); rỗng = mặc định. */
+  readonly subsystemBrand = inject(SubsystemBrandService);
   private readonly translate = inject(TranslateService);
   readonly sessionIdle = inject(SessionIdleService);   // 11.161c: template đọc lockCountdown()
   private readonly deploymentMode = inject(DeploymentModeService);
@@ -200,6 +206,7 @@ export class PagesComponent implements OnInit, OnDestroy {
     this.roleContext.applyCategoryData(categoryData);
     // R6 (sửa sau review MAJOR-1): màn con dựng TRONG lúc khoá (yêu cầu nền như "Việc cần làm" bị bỏ vì đang khoá) → báo đọc lại ngữ cảnh.
     if (waitedUnlock) this.roleContext.changed$.next({ kind: 'account' });
+    this.subsystemSkin.start(this.destroyRef);   // 7.2: màu theo phân hệ — sau khi ngữ cảnh đã nạp
 
     // 11.150: storage tự cập nhật theo phiên bản server (header mọi response · quay lại tab · tab khác) — thông báo cho người dùng ở đây
     this.sync.notice$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((n) => this.onSyncNotice(n));
@@ -243,6 +250,7 @@ export class PagesComponent implements OnInit, OnDestroy {
   public themes = APP_SKINS;
 
   public changeTheme(theme: string) {
+    if (this.subsystemSkin.choose(theme)) return;   // 7.2: phân hệ có màu riêng — lựa chọn nhớ theo phân hệ (hoặc bị khoá)
     this.settings.theme = theme;
     appLocalStorage.setItem(USER_SKIN_KEY, theme); // lựa chọn RIÊNG của người dùng — thắng skin mặc định của nơi triển khai, giữ sau reload
     this.applyBrandColor(theme);

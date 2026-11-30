@@ -22,6 +22,8 @@ public class ReservationDTO
     public bool IsHold { get; set; }
     public DateTime? HoldUntil { get; set; }
     public bool IsHoldOverdue { get; set; }
+    public DateTime? Arrival { get; set; }
+    public DateTime? Departure { get; set; }
     public string? Note { get; set; }
     public DateTime CreatedDate { get; set; }
     public int CreatedUser { get; set; }

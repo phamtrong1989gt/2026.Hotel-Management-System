@@ -29,20 +29,21 @@ public partial class ShiftService
             await HydrateAsync(rows, ShiftRules.MaxHours(setting), ct);
             var closed = shift.Status == EShiftStatus.Closed;
             var hidden = !closed && shift.UserId == _currentUser.UserId;
-            var edits = (await _openingEdits.GetAllAsync(x => x.ShiftId == id, ct)).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).ToList();
-            var movements = (await _cashMovements.GetAllAsync(x => x.ShiftId == id, ct)).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).ToList();
+            // A-108 (1): chủ ca của ca CHƯA ĐÓNG chỉ nhận khối PHI TIỀN — các khối 3, 4, 5a, 5b, 5c, 5d (tiền mặt kỳ vọng hoặc cấu thành của nó) KHÔNG đọc, KHÔNG trả.
+            var edits = hidden ? [] : (await _openingEdits.GetAllAsync(x => x.ShiftId == id, ct)).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).ToList();
+            var movements = hidden ? [] : (await _cashMovements.GetAllAsync(x => x.ShiftId == id, ct)).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).ToList();
             var hotel = await _hotels.FirstOrDefaultAsync(x => x.Id == shift.HotelId, cancellationToken: ct);
 
             var report = new ShiftReportDTO
             {
                 Shift = rows[0], HotelName = hotel?.Name ?? string.Empty, IsDraft = !closed, NumbersHidden = hidden, Status = shift.Status,
-                OpeningCashAtOpen = edits.Count > 0 ? edits[0].OldOpeningCash : shift.OpeningCash, SuggestedOpeningCash = shift.SuggestedOpeningCash,
+                OpeningCashAtOpen = edits.Count > 0 ? edits[0].OldOpeningCash : shift.OpeningCash,   // hidden: edits rỗng ⇒ tiền đầu ca hiện tại (chủ ca tự biết số này) SuggestedOpeningCash = shift.SuggestedOpeningCash,
                 OpeningReason = shift.OpeningReason, RecountCount = shift.RecountCount,
             };
             report.OpeningDelta = report.SuggestedOpeningCash is { } handover ? report.OpeningCashAtOpen - handover : null;
 
             var userIds = movements.Where(x => x.DecidedByUserId.HasValue).Select(x => x.DecidedByUserId!.Value).Concat(edits.Select(x => x.CreatedUser));
-            var cuts = await ReadDayCutsAsync(shift, closed, ct);
+            var cuts = hidden ? [] : await ReadDayCutsAsync(shift, closed, ct);
             var names = await UserNamesAsync(userIds.Concat(cuts.Where(x => x.CutByUserId.HasValue).Select(x => x.CutByUserId!.Value)), ct);
             report.OpeningEdits = edits.Select(x => new ShiftOpeningEditDTO
             {
@@ -53,13 +54,15 @@ public partial class ShiftService
             report.Payouts = movements.Where(x => x.Type == EShiftCashMovementType.ChiTienMat).Select(x => ToMovementDto(x, shift, names)).ToList();
             report.DayCuts = cuts.Select(x => new ShiftDayCutDTO { Id = x.Id, BusinessDate = x.BusinessDate, CutAt = x.CutAt, CutByName = x.CutByUserId is null ? null : NameOf(names, x.CutByUserId) }).ToList();
 
-            var aggregate = await _cash.AggregateAsync(id, ct);
-            report.Methods = aggregate.Methods;
-            report.Settles = aggregate.Settles;
-            report.Days = aggregate.Days;
-            report.Reversals = aggregate.Reversals;
             if (!hidden)
+            {
+                var aggregate = await _cash.AggregateAsync(id, ct);
+                report.Methods = aggregate.Methods;
+                report.Settles = aggregate.Settles;
+                report.Days = aggregate.Days;
+                report.Reversals = aggregate.Reversals;
                 FillCashBlock(report, shift, aggregate, closed);
+            }
             await FillApproverAsync(report, shift, ct);
             return APIResponseWith<ShiftReportDTO>.StatusOk(report);
         }

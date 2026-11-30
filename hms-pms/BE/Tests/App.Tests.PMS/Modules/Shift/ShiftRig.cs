@@ -53,7 +53,7 @@ public sealed class ShiftRig : IDisposable
     public RoomServiceRig Base { get; }
 
     /// <summary>Dựng một «yêu cầu» của người dùng <paramref name="userId"/> ở khách sạn của đơn vị <paramref name="departmentId"/>.</summary>
-    public ShiftRequest Request(int userId = Owner, int departmentId = Dept1)
+    public ShiftRequest Request(int userId = Owner, int departmentId = Dept1, bool namedUsers = false)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
         _owned.Add(db);
@@ -65,7 +65,8 @@ public sealed class ShiftRig : IDisposable
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
         var transaction = new RecordingTransactionExecutor(new TransactionExecutor(db));
-        var response = new ResponseService(mapper, new NoOpUserMappingService());
+        IUserMappingService users = namedUsers ? new NamingUserMappingService() : new NoOpUserMappingService();
+        var response = new ResponseService(mapper, users);
         var serviceLog = new ListLogger<ShiftService>();
         var journal = new List<string>();
         bool InTransaction() => db.Database.CurrentTransaction is not null;
@@ -76,7 +77,7 @@ public sealed class ShiftRig : IDisposable
             serviceLog, new ShiftRepository(db, _cache, hotel), locks, new ShiftOpeningEditRepository(db, _cache, hotel), new ShiftCloseRequestRepository(db, _cache, hotel),
             new ShiftSettingRepository(db, _cache, hotel), new ShiftCashMovementRepository(db, _cache, hotel), new ShiftDayCutRepository(db, _cache, hotel),
             new ShiftDefinitionRepository(db, _cache, hotel), new CommandRequestRepository(db, _cache, hotel), new HotelRepository(db, _cache), hotel,
-            new TransactionCashReader(new TransactionRepository(db, _cache, hotel)), events, logService, response, user, transaction, new NoOpUserMappingService());
+            new TransactionCashReader(new TransactionRepository(db, _cache, hotel)), events, logService, response, user, transaction, users);
         return new ShiftRequest(db, hotel, service, locks, events, transaction, journal, serviceLog);
     }
 

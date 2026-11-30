@@ -19,6 +19,12 @@ public sealed class FakeReservationRowLock : IReservationRowLock
 
     public bool TimeoutOnSystemDate { get; set; }
 
+    public Task LockAvailabilityAsync(TimeSpan timeout, CancellationToken ct = default)
+    {
+        _journal.Add($"availability:{timeout.TotalSeconds}:tx={_inTransaction()}");
+        return Task.CompletedTask;
+    }
+
     public async Task<DateTime?> LockSystemDateAsync(TimeSpan timeout, CancellationToken ct = default)
     {
         _journal.Add($"date:{timeout.TotalSeconds}:tx={_inTransaction()}");

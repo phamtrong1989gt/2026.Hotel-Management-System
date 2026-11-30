@@ -4,7 +4,7 @@
    Nguồn quyền: src/Apps/PMS/_contracts/modules/Reservation/api.yaml (SearchPaged · GetOverdueHoldCount · GetFormContext · SearchPartners · SearchCustomers · GetAvailability · GetPriceQuote ⇒ Index · GetById · SearchRooms · GetRoomCounts · GetRoomPrices · GetRoomGuests · GetHighlightedGuests · GetEmptyRooms · GetCheckInPrecheck ⇒ Detail · ExportRooms ⇒ Export · CreateReservation ⇒ Create · AssignRoom · CheckIn · AddGuest / AddNewGuest / UpdateGuestTime / RemoveGuest / ToggleNoIdDocument ⇒ ManageGuest). CHỈ đăng ký BẢY hành động đang dùng.
        Script này KHÔNG cấp quyền cho vai trò nào — người quản trị cấp ở màn Vai trò của SSO sau khi chạy.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms.
-   Menu: vùng gốc «Nghiệp vụ» (GKey NGHIEPVU, thứ tự 1; tìm theo (AppId, cha, tên) nên chạy lặp / sau các script anh em không tạo trùng) ▸ nhóm «Đặt phòng» (GKey DATPHONG, icon book_online [AI-PROPOSED], thứ tự 1) ▸ mục «Đặt phòng» (route FE reservation; IsShow = 1).
+   Menu: vùng gốc «Nghiệp vụ» (GKey NGHIEPVU, thứ tự 1; tìm theo (AppId, cha, tên) nên chạy lặp / sau các script anh em không tạo trùng) ▸ nhóm «Lễ tân» (GKey LETAN, icon room_service [AI-PROPOSED], thứ tự 1) ▸ mục «Đặt phòng» (route FE reservation; IsShow = 1).
 
    ⛔ CHỈ CHẠY TRÊN CSDL CỦA MÁY CHỦ SSO ĐÃ chạy 2026-10-28_sso-001_app-and-appid.sql (có adm.App + dòng 'sso' + cột AppId). KHÔNG chạy trên CSDL của phần mềm PMS (Operational).
       Từ SQL không biết CSDL có phải của SSO không → BẮT BUỘC đặt @ConfirmDb = đúng tên CSDL SSO, nếu không dừng 52003.
@@ -15,7 +15,7 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng gốc «Nghiệp vụ» và nhóm con «Đặt phòng» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Nghiệp vụ» và nhóm con «Lễ tân» — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller Reservation (Id = tên controller, đúng tên lớp ReservationController bỏ chữ Controller; RouterLink reservation) — chưa có (AppId, Id) thì thêm.
      3. adm.RoleAction     Reservation: Index · Detail · Export · Create · AssignRoom · CheckIn · ManageGuest — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
@@ -67,7 +67,7 @@ DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY K
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
     ('NGHIEPVU', NULL, N'Nghiệp vụ', N'work', N'Vùng menu gốc: các màn nghiệp vụ hằng ngày của khách sạn', 1, 0),
-    ('DATPHONG', 'NGHIEPVU', N'Đặt phòng', N'book_online', N'Nhóm: đơn đặt phòng, xếp phòng, Check-in, khách trong phòng — MOD-06', 1, 0);
+    ('LETAN', 'NGHIEPVU', N'Lễ tân', N'room_service', N'Nhóm: nghiệp vụ lễ tân — đơn đặt phòng, xếp phòng, Check-in, khách trong phòng (MOD-06)', 1, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0, 1)
@@ -76,7 +76,7 @@ INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL DEFAULT 1);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'Reservation', 'DATPHONG', N'Đặt phòng', N'Xem và tìm đơn đặt phòng, tạo đơn, xếp phòng, Check-in, khách trong phòng', 1, N'book_online', N'reservation', 0, 1);
+    (N'Reservation', 'LETAN', N'Đặt phòng', N'Xem và tìm đơn đặt phòng, tạo đơn, xếp phòng, Check-in, khách trong phòng', 1, N'book_online', N'reservation', 0, 1);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

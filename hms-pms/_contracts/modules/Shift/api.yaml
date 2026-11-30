@@ -24,7 +24,7 @@ root:
     permission: Index
     query: "ShiftSearchPagedCommand"
     response: List<ShiftDTO>
-    note: "M14 danh sách ca + M12 ca chưa đóng (Unclosed = true). R-10-05-3…11. Lọc FromDate / ToDate (theo OpenedAt, gồm hai đầu; BỎ QUA khi Chưa đóng / Đang mở / Chờ duyệt — R-10-05-4), UserId, Status. ToDate < FromDate ⇒ «Đến ngày phải bằng hoặc sau Từ ngày.» (field ToDate). Số tiền kỳ vọng / đếm / chênh lệch chỉ có ở ca Closed; FirstCountedCash của ca chưa đóng bị ẩn với chính chủ ca (R-10-05-9). Sắp mặc định OpenedAt giảm dần; 50 / tối đa 100."
+    note: "M14 danh sách ca + M12 ca chưa đóng (Unclosed = true). R-10-05-3…11. Lọc OpenedAtFrom / OpenedAtTo (hậu tố From / To của SearchBuilder, theo OpenedAt, gồm hai đầu; BỎ QUA khi Chưa đóng / Đang mở / Chờ duyệt — R-10-05-4), UserId, Status. ToDate < FromDate ⇒ «Đến ngày phải bằng hoặc sau Từ ngày.» (field OpenedAtTo). Số tiền kỳ vọng / đếm / chênh lệch chỉ có ở ca Closed; FirstCountedCash của ca chưa đóng bị ẩn với chính chủ ca (R-10-05-9). Sắp mặc định OpenedAt giảm dần; 50 / tối đa 100."
   - action: GetById
     method: GET
     route: GetById/{id}
@@ -151,7 +151,7 @@ commandVariants:
     fields: [DifferenceThreshold, PayoutApprovalLimit, MaxRecountCount, AllowOtherShiftCarryOver, SharedCashDrawer, MaxShiftHours, ExpectedUpdatedDate, RequestId]
     reason: "AllowOtherShiftCarryOver / SharedCashDrawer là bool? + [Required] (bài học #13). Công tắc «Dùng ngưỡng / hạn mức / giới hạn đếm lại» KHÔNG gửi: giá trị trống = tắt (R-10-06-10)."
   ShiftSearchPagedCommand:
-    fields: [FromDate, ToDate, UserId, Status, Unclosed]
+    fields: [OpenedAtFrom, OpenedAtTo, UserId, Status, Unclosed]
   ShiftCloseRequestSearchPagedCommand:
     fields: [Status, ShiftId]
   ShiftTransactionSearchPagedCommand:

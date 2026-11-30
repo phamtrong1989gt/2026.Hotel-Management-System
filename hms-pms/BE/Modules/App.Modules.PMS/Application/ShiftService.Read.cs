@@ -110,14 +110,14 @@ public partial class ShiftService
         {
             if (command.Status is > 2 || command.UserId is <= 0)
                 return APIResponseWith<List<ShiftDTO>>.WithMessage(false, ShiftRules.MsgFilterInvalid);
-            if (command.FromDate is { } from && command.ToDate is { } to && to < from)
-                return APIResponseWith<List<ShiftDTO>>.WithMessage(false, ShiftRules.MsgDateRange, nameof(command.ToDate));
+            if (command.OpenedAtFrom is { } from && command.OpenedAtTo is { } to && to < from)
+                return APIResponseWith<List<ShiftDTO>>.WithMessage(false, ShiftRules.MsgDateRange, nameof(command.OpenedAtTo));
 
             var unclosed = command.Unclosed == true;
             var status = command.Status is { } s ? (EShiftStatus?)(EShiftStatus)s : null;
             var ignoreDates = unclosed || status is EShiftStatus.Open or EShiftStatus.PendingClose;
-            var fromAt = ignoreDates || command.FromDate is null ? (DateTime?)null : command.FromDate.Value.ToDateTime(TimeOnly.MinValue);
-            var beforeAt = ignoreDates || command.ToDate is null ? (DateTime?)null : command.ToDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            var fromAt = ignoreDates || command.OpenedAtFrom is null ? (DateTime?)null : command.OpenedAtFrom.Value.ToDateTime(TimeOnly.MinValue);
+            var beforeAt = ignoreDates || command.OpenedAtTo is null ? (DateTime?)null : command.OpenedAtTo.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
             var userId = command.UserId;
             var sortBy = ListStandard.ValidateSortBy(command.SortBy, _sortableShiftFields);
             var ascending = ListStandard.IsAscending(command.SortType);
@@ -164,15 +164,20 @@ public partial class ShiftService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-10-05-28: ca phải thuộc khách sạn này (khách sạn khác ⇒ «Dữ liệu không tồn tại»); sắp giờ ghi tăng dần; 50 / tối đa 100. [Side-effect] Chỉ đọc.</remarks>
+    /// <remarks>[Rule] R-10-05-28 + A-108 (1): chủ ca của ca chưa đóng bị từ chối (số tiền ẩn); ca phải thuộc khách sạn này (khách sạn khác ⇒ «Dữ liệu không tồn tại»); sắp giờ ghi tăng dần; 50 / tối đa 100. [Side-effect] Chỉ đọc.</remarks>
     public async Task<APIResponse<List<ShiftTransactionDTO>>> SearchTransactionsAsync(ShiftTransactionSearchPagedCommand command, CancellationToken ct = default)
     {
         try
         {
-            if (command.ShiftId is not > 0 || !await _shifts.AnyAsync(x => x.Id == command.ShiftId, ct))
+            var shiftId = command.ShiftId ?? 0;
+            var shift = shiftId > 0 ? await _shifts.FirstOrDefaultAsync(x => x.Id == shiftId, cancellationToken: ct) : null;
+            if (shift is null)
                 return APIResponseWith<List<ShiftTransactionDTO>>.WithMessage(false, ResponseMessages.NotFound);
+            // A-108 (1): chủ ca của ca CHƯA ĐÓNG không nhận danh sách giao dịch (tổng của các dòng tiền mặt = cấu thành của tiền kỳ vọng) — cùng cờ NumbersHidden của báo cáo.
+            if (shift.Status != EShiftStatus.Closed && shift.UserId == _currentUser.UserId)
+                return APIResponseWith<List<ShiftTransactionDTO>>.WithMessage(false, ShiftRules.MsgTransactionsHidden);
             var size = ListStandard.ClampPageSize(command.PageSize, ShiftRules.DefaultPageSize, ShiftRules.MaxPageSize);
-            return await _cash.ListAsync(command.ShiftId.Value, Math.Max(command.PageIndex, 1), size, ct);
+            return await _cash.ListAsync(shiftId, Math.Max(command.PageIndex, 1), size, ct);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ShiftTransactionDTO>>(ex); }
     }

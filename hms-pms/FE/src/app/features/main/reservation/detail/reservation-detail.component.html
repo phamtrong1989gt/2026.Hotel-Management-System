@@ -1,0 +1,103 @@
+<!-- detail/reservation-detail.component.html — M2 «Hộp thoại đơn» (F-06-01, dialog-xl; xem + hành động theo trạng thái). Khung master-detail-dialog fullscreen CHƯA có mẫu ⇒ dựng bằng ct-info + bảng g-simple-table (UI-06-01-1, ui-debt.md). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="hotel" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="reservation.detail.loadError" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'reservation.detail.missing'" /> }
+      @default {
+        @if (readOnly) {
+          <div class="g-note" role="status"><mat-icon>lock</mat-icon><span class="g-note__body">{{ 'reservation.detail.readOnly' | translate }}</span></div>
+        }
+        @for (v of vip; track v.customerId) {
+          <div class="g-note g-note--warn" role="status"><mat-icon>star</mat-icon><span class="g-note__body">{{ 'reservation.vip' | translate: { name: v.fullName, cls: v.guestClassName } }}</span></div>
+        }
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">person</mat-icon><span>{{ 'reservation.section.orderer' | translate }}</span></h3>
+          <ct-info [options]="info" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+        </section>
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">event</mat-icon><span>{{ 'reservation.section.booking' | translate }}</span></h3>
+          <ct-info [options]="bookingInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+        </section>
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">meeting_room</mat-icon><span>{{ 'reservation.section.rooms' | translate }}</span></h3>
+          @if (counts) {
+            <p class="g-text--muted">{{ 'reservation.counts' | translate: { total: counts.total, booked: counts.booked, checkin: counts.checkin, checkout: counts.checkout, other: counts.cancelOrNoShow, unassigned: counts.unassigned, noGuest: counts.noGuest, adults: counts.adults, childrens: counts.childrens, babies: counts.babies } }}</p>
+          }
+          @if (rooms.length === 0) {
+            <g-empty-state icon="meeting_room" title="reservation.room.empty" />
+          } @else {
+            <table class="g-table" role="grid">
+              <thead>
+                <tr>
+                  <th>{{ 'reservation.room.id' | translate }}</th><th>{{ 'reservation.room.type' | translate }}</th><th>{{ 'reservation.room.room' | translate }}</th>
+                  <th>{{ 'reservation.room.checkIn' | translate }}</th><th>{{ 'reservation.room.checkOut' | translate }}</th><th>{{ 'reservation.room.nights' | translate }}</th>
+                  <th>{{ 'reservation.status' | translate }}</th><th>{{ 'reservation.room.guestCount' | translate }}</th><th>{{ 'reservation.room.folio' | translate }}</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (room of rooms; track room.id) {
+                  <tr [class.g-row--selected]="selected?.id === room.id" (click)="select(room)">
+                    <td>{{ room.id }}</td>
+                    <td>{{ room.roomTypeName }}</td>
+                    <td>{{ room.roomCode ?? ('reservation.room.unassigned' | translate) }}@if (room.needsReassign) { <span class="g-badge g-badge--warn">{{ 'reservation.room.needsReassign' | translate }}</span> }</td>
+                    <td>{{ room.checkInTime | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td>{{ room.checkOutTime | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td>{{ room.nights }}</td>
+                    <td>{{ statusText(room.status) }}</td>
+                    <td>{{ room.guestCount }}@if (room.representativeGuestName) { · {{ room.representativeGuestName }} }</td>
+                    <td>{{ money(room.folioBalance) }}</td>
+                    <td class="g-cluster">
+                      @if (assignAllowed(room)) { <g-button type="text" icon="meeting_room" (click)="assign(room); $event.stopPropagation()">{{ 'reservation.room.assign' | translate }}</g-button> }
+                      @if (checkInAllowed(room)) { <g-button type="text" icon="login" (click)="checkIn(room); $event.stopPropagation()">{{ 'reservation.room.checkInAction' | translate }}</g-button> }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          <div class="g-cluster"><g-button type="text" icon="download" [disabled]="exportDisabled" (click)="exportRooms()">{{ 'reservation.export.button' | translate }}</g-button></div>
+          <p class="g-text--muted">{{ 'reservation.laterNote' | translate }}</p>
+        </section>
+        @if (selected) {
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">sell</mat-icon><span>{{ 'reservation.section.prices' | translate }}</span></h3>
+            @if (prices.length === 0) { <p class="g-text--muted">{{ 'reservation.price.empty' | translate }}</p> }
+            @for (p of prices; track p.date) { <div class="g-cluster"><span>{{ p.date | date: 'dd/MM/yyyy' }}</span><span class="g-text--strong">{{ money(p.price) }}</span></div> }
+          </section>
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">groups</mat-icon><span>{{ 'reservation.section.guests' | translate }}</span></h3>
+            @if (guests?.hint) { <div class="g-note g-note--warn" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ guests?.hint }}</span></div> }
+            @if (guests?.capacityWarning) { <div class="g-note g-note--warn" role="status"><mat-icon>group_add</mat-icon><span class="g-note__body">{{ guests?.capacityWarning }}</span></div> }
+            @if (guestWriteAllowed(selected)) {
+              <div class="g-cluster">
+                <g-button type="text" icon="person_search" (click)="guestDialog('pick')">{{ 'reservation.guest.addExisting' | translate }}</g-button>
+                <g-button type="text" icon="person_add" (click)="guestDialog('new')">{{ 'reservation.guest.addNew' | translate }}</g-button>
+              </div>
+            }
+            @for (g of guests?.guests ?? []; track g.id) {
+              <div class="g-cluster">
+                <span class="g-text--strong">{{ g.fullName }}</span>
+                <span>{{ g.identificationCard ?? '—' }}</span>
+                <span>{{ ('reservation.doc.' + g.documentState) | translate }}@if (g.documentReason) { ({{ g.documentReason }}) }</span>
+                <span>{{ g.checkInTime | date: 'dd/MM HH:mm' }} → {{ g.checkOutTime ? (g.checkOutTime | date: 'dd/MM HH:mm') : '—' }}</span>
+                @if (guestWriteAllowed(selected) && !g.checkOutTime) {
+                  @if (g.documentState !== 'Enough') {
+                    <ct-checkbox [ngModel]="g.noIdDocument" (ngModelChange)="toggleNoId(g)" [label]="'reservation.guest.noId' | translate" />
+                  }
+                  <g-button type="text" icon="schedule" (click)="guestDialog('time', g)">{{ 'reservation.guest.editTime' | translate }}</g-button>
+                  <g-button type="text" icon="person_remove" [disabled]="lastGuest(g)" (click)="guestDialog('remove', g)">{{ 'reservation.guest.remove' | translate }}</g-button>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
+</mat-dialog-actions>

@@ -11,20 +11,28 @@ tables:
   - sql-table/Hotel.sql | doc-ghi
   - sql-table/TaxAndServiceCharge.sql | doc-ghi
   - sql-table/Warehouse.sql | doc-ghi
+  - sql-table/GuestClass.sql | ghi
+  - sql-table/Unit.sql | ghi
+  - sql-table/BookingStatus.sql | ghi
+  - sql-table/AdvancedNote.sql | ghi
+  - sql-table/ComplaintCategory.sql | ghi
+  - sql-table/Payment.sql | ghi
+  - sql-table/ShiftDefinition.sql | ghi
+  - sql-table/PartnerGroup.sql | ghi
   - sql-table/TimeSystem.sql | ghi
   - sql-table/NotificationTemplate.sql | ghi
   - sql-table/NotificationRule.sql | ghi
   - sql-table/Customer.sql | chi-doc
-  - sql-table/Zone.sql | chi-doc
-  - sql-table/Floor.sql | chi-doc
-  - sql-table/RoomType.sql | chi-doc
+  - sql-table/Zone.sql | ghi
+  - sql-table/Floor.sql | ghi
+  - sql-table/RoomType.sql | ghi
   - sql-table/Room.sql | chi-doc
   - sql-table/RoomBlock.sql | chi-doc
-  - sql-table/ServiceType.sql | chi-doc
-  - sql-table/Service.sql | chi-doc
+  - sql-table/ServiceType.sql | ghi
+  - sql-table/Service.sql | ghi
   - sql-table/Product.sql | chi-doc
-  - sql-table/HotelServiceBinding.sql | chi-doc
-  - sql-table/Partner.sql | chi-doc
+  - sql-table/HotelServiceBinding.sql | ghi
+  - sql-table/Partner.sql | ghi
 enums: [EProcessLogAction, ETaxServiceChargeType]
 open: []
 ---
@@ -119,7 +127,7 @@ Quản lý danh sách khách sạn của công ty và thông tin chung của t�
 | R-02-01-46 | `DefaultTaxRate` chỉ nhận 0, 5, 8 hoặc 10 ("Thuế suất chỉ nhận 0, 5, 8 hoặc 10"); mức Tax đang Sử dụng có `Percentage` ngoài bốn giá trị này (dữ liệu có trước) không hiện trong danh sách chọn. `DefaultServiceCharge` nhận 0 đến 100. | BR-M02-136, BR-M02-163, BR-M02-151 |
 | R-02-01-47 | Hai cột mức mặc định chỉ dùng điền sẵn ô thuế và phí khi thêm dịch vụ doanh thu: KHÔNG áp trực tiếp vào giá phòng hay giao dịch, KHÔNG đổi dịch vụ đã có, KHÔNG hồi tố; công bố qua VW-07 (MOD-06, MOD-08, MOD-16 không đọc). Sửa là một lần sửa khách sạn. | BR-M02-136, DC-04 |
 | R-02-01-48 | Phạm vi dữ liệu: bảng `Hotel` KHÔNG có `HotelId`; danh sách khách sạn là dữ liệu chung không yêu cầu chọn khách sạn; khách sạn đã chọn trong hộp thoại không đổi (muốn làm việc với khách sạn khác thì đóng hộp thoại và mở khách sạn khác); tab 2 đến 7 chỉ xử lý khách sạn đang mở, máy chủ đối chiếu `HotelId` và từ chối khách sạn khác. | BR-M02-001, BR-M02-002, A-10 |
-| R-02-01-49 | Bốn cột kiểm toán: `CreatedDate`, `CreatedUser` tự điền khi tạo (người đang đăng nhập); `UpdatedDate`, `UpdatedUser` để trống tới lần sửa đầu tiên rồi tự điền ở mỗi lần sửa; người dùng không nhập. Dữ liệu nạp ghi `CreatedUser` = 0 (A-59). Kho chính và ba mức thuế phí do K77 tạo mang người đang đăng nhập. | BR-M02-013, A-59; phần Kho chính và mức thuế phí [AI đề xuất] |
+| R-02-01-49 | Bốn cột kiểm toán: `CreatedDate`, `CreatedUser` tự điền khi tạo (người đang đăng nhập); `UpdatedDate`, `UpdatedUser` để trống tới lần sửa đầu tiên rồi tự điền ở mỗi lần sửa; người dùng không nhập. Dữ liệu nạp bằng script ghi `CreatedUser` = 0 (A-59). Mọi dòng K77 và bên nhận EV-18 tạo cho khách sạn MỚI (Kho chính, mức thuế phí, bộ danh mục + cấu hình + mẫu / quy tắc thông báo chuẩn, A-107) mang người đang đăng nhập và thời điểm tạo khách sạn. | BR-M02-013, A-59; phần Kho chính và mức thuế phí [AI đề xuất] |
 | R-02-01-50 | Mỗi thao tác thêm, sửa, Ngừng sử dụng, bật lại và đổi công tắc kết nối kênh bán sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi; thêm khách sạn mang hành động nhật ký `CreateHotel` (K77). Tắt công tắc Trạng thái là sửa, không phải key quy trình. | BR-M02-004, 16_NEW §3 K77 |
 | R-02-01-51 | Danh sách phân trang, tìm, lọc Trạng thái, sắp xếp và đếm tổng ở máy chủ: mặc định 50 dòng, tối đa 100; tìm đồng thời trên `Code`, `Name`, `Email`, `Phone`, `TaxCode`; thứ tự mặc định `Code` tăng dần (mặc định của SRS cho các danh sách còn lại, chung cả module, chưa chốt). | M02-F01-VIEW, DC-14, LF-M02-01; OQ-M02-022 (mở, chung module) |
 | R-02-01-52 | Lệnh thêm khách sạn không dùng khoá chống lặp `CommandRequest` / `RequestId` (SRS không đòi, chưa có `HotelId` trước khi tạo): bấm đúp không tạo hai khách sạn vì `Code` và `Name` duy nhất. | A-61; [AI đề xuất] |
@@ -170,7 +178,10 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | MOD-02: `Zone`, `Floor`, `RoomType`, `Room`, `RoomBlock`, `ServiceType`, `Service`, `Product`, `TaxAndServiceCharge`, `HotelServiceBinding`, `Warehouse` | SELECT COUNT (qua DC-12) | `HotelId` — đếm tham chiếu để cảnh báo khi Ngừng sử dụng khách sạn (R-02-01-37) |
 | `adm.Department` (lõi, đồng bộ từ SSO) | SELECT | `Id`, `Code`, `Name`, `Status` — chọn và kiểm đơn vị theo mã khi thêm hoặc đổi `Code`; PMS KHÔNG ghi. Bảng lõi, không nằm ở `sql-table/` nên không khai ở `tables:` |
 | `TimeSystem` (MOD-11) | INSERT do MOD-11 (F-11-01, K22) | MOD-11 tạo đúng một dòng khi nhận EV-18 đồng bộ, cùng giao dịch (R-02-01-33, F-11-01); bảng đã có ở `sql-table/` từ A-68 nên khai ở `tables:`; chống lặp theo `EventId` chờ `EventInbox` của lõi (A-55) |
-| `NotificationTemplate`, `NotificationRule` (MOD-14, theo khách sạn, A-101) | INSERT do MOD-14 (F-14-01, F-14-02), HOÃN | Tự nạp mẫu và quy tắc cho khách sạn mới làm sau (A-101): giai đoạn này tạo khách sạn không ghi hai bảng này; khi làm thì ghi theo `HotelId` của khách sạn mới, chạy lại được, `CreatedUser` = 0, xử lý SAU commit nên lỗi KHÔNG chặn tạo khách sạn (khác `TimeSystem`); chờ outbox / inbox của lõi (A-55) |
+| `NotificationTemplate`, `NotificationRule` (MOD-14, theo khách sạn, A-101) | INSERT do bên nhận EV-18 thứ hai (A-107), ĐỒNG BỘ | 17 mẫu rồi 17 quy tắc mặc định của khách sạn mới (F-14-01 R-14-01-22…27, F-14-02 R-14-02-19…25): `HotelId` = khách sạn vừa tạo, quy tắc trỏ `TemplateId` mẫu CÙNG khách sạn theo `Code`, `CreatedUser` = người đang tạo khách sạn (như bản ghi con của K77), `CreatedDate` = giờ của K77; cùng giao dịch K77, từ chối ⇒ rollback toàn bộ (thay cho «HOÃN, SAU commit» của A-101) |
+| MOD-01: `GuestClass`, `Unit`, `BookingStatus`, `AdvancedNote`, `ComplaintCategory`, `Payment` (theo khách sạn, A-97) | INSERT do bên nhận EV-18 thứ hai (A-107) | `HotelId`, `Code`, `Name` (+ `Note`, `IsHighlighted` ở hạng khách; `Type` ở ghi chú nâng cao), `Status` (true), `CreatedDate`, `CreatedUser`; số dòng 8 / 19 / 14 / 15 / 12 / 8; dữ liệu ở danh mục `HotelStandardCatalog` (khớp script 2026-11-22 + dòng khởi tạo của SRS MOD-01) |
+| MOD-02: `Warehouse`, `TaxAndServiceCharge` (bổ sung), `Zone`, `Floor`, `RoomType`, `ServiceType`, `Service`, `HotelServiceBinding` | INSERT do bên nhận EV-18 thứ hai (A-107) | Kho minibar + Kho buồng phòng và VAT 0 / 5 % (Kho chính, VAT 8 / 10 và phí dịch vụ 5 % do K77 nạp ở dòng riêng phía trên — KHÔNG ghi trùng); khu vực «Khối khách sạn» + 5 tầng; 5 loại phòng; 10 loại dịch vụ + 23 dịch vụ; 6 gán dịch vụ cấu hình (bộ chuẩn A-106). KHÔNG nạp `Room`, bảng giá |
+| MOD-03 / MOD-10: `PartnerGroup`, `Partner`, `ShiftDefinition` | INSERT do bên nhận EV-18 thứ hai (A-107) | 4 nhóm đối tác + đối tác mặc định «Khách lẻ» (`IsDefault`; đổi R-03-02-23) và 3 ca làm việc; KHÔNG nạp `ShiftSetting`, `StockSetting`, `FolioSetting`, `StayDeclarationSetting`, `NotificationHotelSetting`, `TicketPriceHourSetting`, `EInvoiceSetting` (đặc tả để trống) |
 | MOD-03: `Customer`, `Partner`, `PartnerGroup`, `CustomerChannelConsent` (`HotelId` trỏ `Hotel.Id`) | SELECT COUNT (qua DC-12) | `HotelId` — đã có ở `sql-table/` (A-68); tính vào cảnh báo Ngừng sử dụng, MOD-02 chỉ nhận kết quả của DC-12 |
 | MOD-04: `TicketPriceForDay`, `TicketPriceForHour`, `TicketPriceHourSetting`, `TicketPriceEALCheckIn` | SELECT COUNT (qua DC-12) | `HotelId` — như dòng trên |
 | MOD-06: `Reservation`, `ReservationRoom`, `ReservationRoomPrice`, `RoomMoveHistory`, `ReservationRoomCustomer` | SELECT COUNT (qua DC-12) | `HotelId` — như dòng trên |

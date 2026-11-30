@@ -1,0 +1,291 @@
+{
+  "reservation": {
+    "title": "Đặt phòng",
+    "title-l": "Đặt phòng",
+    "yes": "Có",
+    "no": "Không",
+    "close": "Đóng",
+    "cancel": "Huỷ",
+    "retry": "Thử lại",
+    "empty": "Chưa có đơn đặt phòng nào",
+    "emptyFiltered": "Không có đơn nào khớp bộ lọc",
+    "emptyClear": "Xoá bộ lọc",
+    "hold": "Tạm giữ",
+    "holdAlert": "Có {{n}} đơn tạm giữ quá hạn giữ phòng",
+    "holdFilter": "Chỉ xem các đơn đó",
+    "holdClear": "Bỏ lọc",
+    "laterNote": "Sửa đơn, đổi phòng, check-out, huỷ, hoàn tác, thao tác hàng loạt và nhập khách sẽ có ở đợt sau.",
+    "bookingReference": "Mã đặt phòng",
+    "partnerName": "Đối tác",
+    "partnerGroupName": "Nhóm nguồn khách",
+    "ordererFullName": "Người đặt",
+    "ordererPhone": "Điện thoại",
+    "ordererEmail": "Email",
+    "bookingName": "Tên đặt phòng",
+    "arrival": "Ngày nhận",
+    "departure": "Ngày trả",
+    "rentalType": "Hình thức thuê",
+    "status": "Trạng thái",
+    "isVisitors": "Khách đoàn",
+    "isHold": "Tạm giữ phòng",
+    "holdUntil": "Giữ phòng đến",
+    "onlineCode": "Mã đặt phòng trực tuyến",
+    "paymentName": "Hình thức thanh toán",
+    "bookingStatusName": "Nguồn đặt phòng",
+    "note": "Ghi chú",
+    "createdUser": "Người tạo",
+    "createdDate": "Ngày tạo",
+    "updatedDate": "Ngày sửa",
+    "vip": "Khách hạng cao: {{name}} ({{cls}})",
+    "filter": {
+      "all": "Tất cả"
+    },
+    "status_find": "Trạng thái",
+    "rental": {
+      "day": "Theo ngày",
+      "hour": "Theo giờ"
+    },
+    "statusName": {
+      "noShow": "Khách không đến",
+      "booked": "Đã đặt",
+      "cancel": "Hủy phòng",
+      "checkin": "Khách đã CheckIn",
+      "checkout": "Khách đã checkOut",
+      "unknown": "Không rõ"
+    },
+    "doc": {
+      "Enough": "Đủ giấy tờ",
+      "NoDocument": "Không có giấy tờ",
+      "Missing": "Thiếu giấy tờ"
+    },
+    "row": {
+      "view": "Xem đơn"
+    },
+    "loadError": {
+      "title": "Không tải được danh sách đơn",
+      "hint": "Thử lại sau ít phút."
+    },
+    "err": {
+      "keywordLong": "Từ khoá tối đa 100 ký tự",
+      "range": {
+        "incomplete": "Nhập đủ từ ngày và đến ngày",
+        "reversed": "Đến ngày không được nhỏ hơn từ ngày",
+        "tooLong": "Khoảng ngày tối đa 366 ngày"
+      }
+    },
+    "detail": {
+      "title": "Đơn {{ref}}",
+      "loadError": "Không tải được đơn",
+      "missing": "Dữ liệu không tồn tại",
+      "readOnly": "Đơn không còn ở trạng thái Đã đặt hoặc Đã Check-in nên chỉ xem."
+    },
+    "section": {
+      "orderer": "I. Người đặt và đối tác",
+      "booking": "II. Thông tin đặt phòng",
+      "rooms": "III. Danh sách phòng",
+      "prices": "IV. Lược đồ giá",
+      "guests": "Khách trong phòng"
+    },
+    "counts": "Tổng {{total}} · Đã đặt {{booked}} · Đã Check-in {{checkin}} · Đã Check-out {{checkout}} · Huỷ / không đến {{other}} · Chưa gán phòng {{unassigned}} · Chưa có khách {{noGuest}} · Người lớn {{adults}} · Trẻ em {{childrens}} · Em bé {{babies}}",
+    "room": {
+      "id": "Mã phòng-đơn",
+      "type": "Loại phòng",
+      "room": "Phòng",
+      "checkIn": "Giờ nhận",
+      "checkOut": "Giờ trả",
+      "nights": "Số đêm",
+      "guestCount": "Khách",
+      "folio": "Số dư Folio",
+      "unassigned": "Chưa gán",
+      "needsReassign": "cần xếp lại",
+      "empty": "Đơn chưa có phòng-đơn",
+      "assign": "Xếp phòng",
+      "checkInAction": "Khách đã CheckIn"
+    },
+    "price": {
+      "empty": "Chưa có giá từng đêm"
+    },
+    "assign": {
+      "title": "Xếp phòng cho phòng-đơn {{id}}",
+      "connected": "Thông nhau",
+      "refresh": "Làm mới phòng trống",
+      "confirm": "Gán phòng",
+      "noRooms": "Không còn phòng trống đúng loại và khoảng ngày",
+      "failed": "Không gán được phòng"
+    },
+    "checkIn": {
+      "title": "Check-in phòng-đơn {{id}} {{room}}",
+      "confirm": "Tiếp tục Check-in",
+      "confirmAnyway": "Vẫn Check-in",
+      "stillCheckIn": "Vẫn Check-in?",
+      "consent": "Khách đồng ý nhận thông báo qua Email, SMS",
+      "openGuests": "Mở mục khách trong phòng ở hộp đơn để thêm khách hoặc bổ sung giấy tờ.",
+      "loadError": "Không kiểm tra được điều kiện Check-in",
+      "failed": "Không Check-in được"
+    },
+    "add": "Thêm mới",
+    "form": {
+      "partnerId": "Đối tác",
+      "ordererFullName": "Họ tên người đặt",
+      "ordererPhone": "Điện thoại",
+      "ordererEmail": "Email",
+      "ordererCustomerId": "Người đặt là khách có hồ sơ",
+      "paymentId": "Hình thức thanh toán",
+      "bookingStatusId": "Nguồn đặt phòng",
+      "rentalType": "Hình thức thuê",
+      "checkInTime": "Ngày giờ nhận",
+      "checkOutTime": "Ngày giờ trả",
+      "isHold": "Tạm giữ phòng",
+      "holdUntil": "Giữ phòng đến",
+      "autoMoveToMain": "Tự động chuyển qua FOLIO Main",
+      "isBreakfast": "Có bữa sáng",
+      "isVisitors": "Khách đoàn",
+      "bookingName": "Tên đặt phòng",
+      "onlineCode": "Mã đặt phòng trực tuyến",
+      "note": "Ghi chú",
+      "line": {
+        "roomTypeId": "Loại phòng",
+        "count": "Số phòng",
+        "adults": "Người lớn",
+        "checkInTime": "Nhận riêng",
+        "checkOutTime": "Trả riêng",
+        "useManualPrice": "Giá nhập tay",
+        "manualPrice": "Giá nhập tay (đã gồm thuế phí)",
+        "manualPriceReason": "Lý do"
+      }
+    },
+    "create": {
+      "title": "Tạo đơn đặt phòng",
+      "noContext": "Không tải được thông tin tạo đơn",
+      "noSystemDate": "Khách sạn chưa có ngày hệ thống",
+      "noBinding": "Khách sạn chưa cấu hình dịch vụ Tiền phòng theo ngày (vẫn tạo được đơn, chỉ Check-in bị chặn).",
+      "phoneWarn": "Số điện thoại có {{n}} chữ số sau chuẩn hoá, ngoài khoảng 9 đến 15; SMS chỉ gửi được khi khách sạn bật SMS và số nằm trong khoảng này",
+      "lines": "Dòng loại phòng",
+      "refreshStock": "Làm mới phòng tồn",
+      "stock": "Tồn {{n}} / {{total}} phòng",
+      "overbook": "Vượt {{n}} phòng trống",
+      "lineTotal": "Tổng ước tính chưa thuế phí: {{n}} đồng",
+      "removeLine": "Bỏ dòng",
+      "addLine": "Thêm dòng loại phòng",
+      "totalRooms": "Tổng {{n}} phòng (tối đa {{max}})",
+      "priceMissing": "Chưa có giá của loại phòng này. Cập nhật bảng giá hoặc nhập giá thủ công.",
+      "failed": "Không tạo được đơn",
+      "saveClose": "Đặt phòng & đóng",
+      "saveOpen": "Đặt phòng & cập nhật",
+      "err": {
+        "limit": "Vượt giới hạn: một đơn tối đa {{max}} phòng-đơn. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.",
+        "noSystemDate": "Khách sạn chưa có ngày hệ thống",
+        "partner": "Chọn đối tác",
+        "payment": "Bạn chưa chọn hình thức thanh toán",
+        "rental": "Chọn hình thức thuê",
+        "name": "Nhập họ tên người đặt",
+        "contact": "Hãy nhập điện thoại hoặc email của người đặt",
+        "phone": "Điện thoại người đặt chỉ gồm chữ số, dấu cộng, dấu cách, dấu gạch ngang, dấu chấm, dấu ngoặc và dài tối đa 20 ký tự",
+        "email": "Email người đặt không đúng định dạng hoặc dài quá 100 ký tự",
+        "lines": "Chọn ít nhất một phòng",
+        "count": "Số phòng từ 1 trở lên",
+        "adults": "Số khách từ 0 đến 100",
+        "dates": "Nhập ngày nhận và ngày trả",
+        "stayOrder": "Ngày trả phải sau ngày nhận (thuê giờ: giờ trả phải sau giờ nhận)",
+        "holdPast": "Hạn giữ phòng không được nhỏ hơn thời điểm hiện tại",
+        "manualReason": "Lý do không được để trống",
+        "manualPrice": "Giá nhập tay từ 0 đến 9.999.999.999.999 đồng",
+        "manualHour": "Giá nhập tay chỉ áp cho thuê theo ngày"
+      }
+    },
+    "export": {
+      "title": "Xuất danh sách phòng-đơn",
+      "message": "Xuất {{n}} dòng (không gồm số giấy tờ, điện thoại, email, địa chỉ của khách). Lý do không bắt buộc.",
+      "confirm": "Xuất",
+      "button": "Xuất danh sách phòng-đơn",
+      "failed": "Không xuất được"
+    },
+    "guest": {
+      "title": {
+        "pick": "Chọn khách có sẵn",
+        "new": "Thêm khách mới",
+        "time": "Cập nhật giờ",
+        "remove": "Gỡ khách khỏi phòng"
+      },
+      "form": {
+        "customerId": "Khách",
+        "checkInTime": "Giờ vào",
+        "checkOutTime": "Giờ rời",
+        "fullName": "Họ tên",
+        "sex": "Giới tính",
+        "nationalityId": "Quốc tịch",
+        "identificationType": "Loại giấy tờ",
+        "identificationCard": "Số giấy tờ",
+        "birthday": "Ngày sinh",
+        "phone": "Điện thoại",
+        "email": "Email",
+        "address": "Địa chỉ",
+        "grantEmailConsent": "Đồng ý nhận Email",
+        "grantSmsConsent": "Đồng ý nhận SMS"
+      },
+      "err": {
+        "customer": "Chọn một khách",
+        "fullName": "Nhập họ tên",
+        "sex": "Chọn giới tính",
+        "nationality": "Chọn quốc tịch",
+        "idType": "Hãy chọn loại giấy tờ",
+        "phone": "Điện thoại không đúng định dạng",
+        "email": "Email không đúng định dạng",
+        "checkIn": "Nhập giờ vào",
+        "checkOut": "Nhập giờ rời",
+        "lastGuest": "Đây là khách cuối cùng trong phòng. Hãy thêm khách khác trước khi gỡ, hoặc Check-out phòng.",
+        "time": {
+          "inAfterNow": "Giờ vào không được sau giờ hiện tại",
+          "inAfterPlanned": "Giờ vào không được sau giờ trả dự kiến của phòng-đơn",
+          "inBeforeArrival": "Giờ vào không được trước ngày nhận phòng",
+          "outAfterNow": "Giờ rời không được sau giờ hiện tại",
+          "outAfterPlanned": "Giờ rời không được sau giờ trả dự kiến của phòng-đơn",
+          "outBeforeIn": "Giờ rời không được nhỏ hơn giờ vào"
+        }
+      },
+      "candidates": {
+        "Existing": "Đã có hồ sơ khách trùng cả số giấy tờ và quốc tịch",
+        "Duplicate": "Có hồ sơ khách có thể trùng"
+      },
+      "nameMismatch": "Họ tên nhập khác họ tên của hồ sơ",
+      "candidate": "Hồ sơ khách số {{id}}",
+      "useCandidate": "Dùng hồ sơ này",
+      "forceCreate": "Vẫn tạo hồ sơ mới",
+      "removeNote": "Gỡ khách chỉ ghi giờ rời, không xoá hồ sơ khách.",
+      "save": {
+        "pick": "Gán khách",
+        "new": "Thêm khách",
+        "time": "Lưu giờ",
+        "remove": "Gỡ khách"
+      },
+      "failed": "Không ghi được khách trong phòng",
+      "addExisting": "Chọn khách có sẵn",
+      "addNew": "Thêm khách mới",
+      "noId": "Không có giấy tờ",
+      "editTime": "Sửa giờ",
+      "remove": "Xóa khỏi phòng"
+    },
+    "address": "Địa chỉ",
+    "birthday": "Ngày sinh",
+    "bookingStatusId": "Nguồn đặt phòng",
+    "checkInTime": "Giờ nhận phòng",
+    "checkOutTime": "Giờ trả phòng",
+    "customerId": "Khách hàng",
+    "email": "Email",
+    "fullName": "Họ tên",
+    "identificationCard": "Số giấy tờ",
+    "identificationType": "Loại giấy tờ",
+    "nationalityId": "Quốc tịch",
+    "ordererCustomerId": "Người đặt (khách hàng)",
+    "partnerId": "Đối tác",
+    "paymentId": "Hình thức thanh toán",
+    "phone": "Điện thoại",
+    "sex": "Giới tính",
+    "autoMoveToMain-label": "Tự chuyển sang đặt chính thức",
+    "grantEmailConsent-label": "Đồng ý nhận email",
+    "grantSmsConsent-label": "Đồng ý nhận SMS",
+    "isBreakfast-label": "Gồm ăn sáng",
+    "isHold-label": "Tạm giữ phòng",
+    "isVisitors-label": "Khách đoàn"
+  }
+}

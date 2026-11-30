@@ -201,7 +201,7 @@ public sealed class ShiftDefinitionLockAndConfirmTests : IDisposable
     {
         var id = _rig.SeedDefinition(1, "Ca Sang");
         _rig.SeedShift(2, id);   // ca làm việc của KHÁCH SẠN KHÁC trỏ cùng Id: không tính vào UsedCount của khách sạn 1
-        _rig.Base.SeedRaw("Shift", ("HotelId", 1), ("ShiftDefinitionId", null));   // mở ca không chọn ca: không tính
+        _rig.SeedShift(1, null);   // mở ca không chọn ca: không tính
 
         var unused = await _rig.Request(ShiftDefinitionRig.Dept1).Service.Edit(Edit(id, "REQ-1", "Ca Moi"));
         unused.Status.Should().BeTrue(unused.Message + " — UsedCount = 0 ⇒ không cần ConfirmUsed");

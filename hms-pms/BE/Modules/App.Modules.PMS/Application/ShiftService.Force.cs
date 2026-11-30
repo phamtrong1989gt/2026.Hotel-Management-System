@@ -70,11 +70,11 @@ public partial class ShiftService
         ApplyClose(shift!, cash, counted, EShiftCloseKind.Forced, _currentUser.UserId, null, reason, reason, null, setting?.DifferenceThreshold, AppClock.Now);
         _shifts.Update(shift!);
         await _shifts.SaveChangesAsync(ct);
-        await PublishClosedAsync(shift!, ct);
         await WriteLogAsync(shift!, $"ForceCloseShift: đóng cưỡng bức ca {shift!.Id}, đếm {ShiftRules.FormatMoney(counted)}, lý do {ChangeLogText.Quote(reason)}", ClosedFieldLines(shift, EShiftStatus.Open));
 
         var result = ClosedResult(shift);
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
+        await PublishClosedAsync(shift!, ct);   // EV-14 SAU nhật ký + lưu RequestId
         return ShiftAttempt<ShiftSaveResultDTO>.Done(APIResponseWith<ShiftSaveResultDTO>.StatusOk(result));
     }
 

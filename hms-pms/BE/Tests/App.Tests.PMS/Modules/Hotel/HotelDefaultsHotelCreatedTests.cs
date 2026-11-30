@@ -20,17 +20,17 @@ public sealed class HotelDefaultsHotelCreatedTests : IDisposable
 
     /// <summary>Bảng KHÔNG được nạp: phòng mẫu, bảng giá, các thiết lập để trống theo đặc tả (A-106 / A-107).</summary>
     private static readonly string[] MustStayEmpty =
-        ["Room", "TicketPriceForDay", "TicketPriceForHour", "TicketPriceEarlyLate", "ShiftSetting", "StockSetting", "FolioSetting", "StayDeclarationSetting", "NotificationHotelSetting", "EInvoiceSetting"];
+        ["Room", "TicketPriceForDay", "TicketPriceForHour", "TicketPriceEALCheckIn", "ShiftSetting", "StayDeclarationSetting", "NotificationHotelSetting", "EInvoiceSetting"];
 
     private readonly HotelDefaultsRig _rig = new();
 
     /// <inheritdoc />
     public void Dispose() => _rig.Dispose();
 
-    private void AssertNothingWritten()
+    private void AssertNothingWritten(string? skipTable = null)
     {
         _rig.Rows("Hotel").Should().Be(0, "không tạo khách sạn");
-        foreach (var (table, _) in PerHotel)
+        foreach (var (table, _) in PerHotel.Where(x => x.Table != skipTable))
             _rig.Rows(table).Should().Be(0, $"không còn dòng mồ côi ở {table}");
         _rig.Rows("Log").Should().Be(0, "không còn nhật ký (cùng giao dịch)");
     }
@@ -49,7 +49,10 @@ public sealed class HotelDefaultsHotelCreatedTests : IDisposable
         _rig.Rows("GuestClass").Should().Be(8);
         _rig.Rows("Log").Should().Be(1, "bộ chuẩn không có nhật ký riêng: chỉ dòng CreateHotel của K77");
         foreach (var table in MustStayEmpty)
+        {
+            _rig.TableExists(table).Should().BeTrue($"bảng {table} phải có trong schema thử (đổi tên bảng ⇒ đỏ, không lọc lặng lẽ)");
             _rig.Rows(table).Should().Be(0, $"{table} cố ý để trống (A-106 / A-107)");
+        }
         request.HotelContext.Violation.Should().BeNull("đường ghi hẹp không phải vi phạm phạm vi");
 
         // 8 điều kiện bắt buộc của F-02-14: 7 đạt; ROOM «thiếu» CỐ Ý (A-107: không nạp phòng mẫu).
@@ -61,6 +64,8 @@ public sealed class HotelDefaultsHotelCreatedTests : IDisposable
             _rig.Count($"SELECT COUNT(*) FROM \"Service\" s JOIN \"ServiceType\" t ON t.Id = s.ServiceTypeId WHERE s.HotelId = {hotel} AND s.Status = 1 AND t.Nature = 1 AND {where}").Should().BeGreaterThan(0, name);
         _rig.Count($"SELECT COUNT(*) FROM \"HotelServiceBinding\" b JOIN \"Service\" s ON s.Id = b.ServiceId WHERE b.HotelId = {hotel} AND b.BindingCode = 'ROOM_DAY' AND s.Status = 1").Should().Be(1, "BIND_ROOM_DAY");
         _rig.Count($"SELECT COUNT(*) FROM \"HotelServiceBinding\" b JOIN \"Service\" s ON s.Id = b.ServiceId WHERE b.HotelId = {hotel} AND s.IsNET = 1 AND b.BindingCode IN ('CANCEL_FEE', 'COMPENSATION')").Should().Be(2, "CANCEL_FEE + COMPENSATION cần IsNET");
+        _rig.Column($"SELECT BillType FROM \"Service\" WHERE HotelId = {hotel} AND WarehouseId IS NOT NULL").Should().BeEquivalentTo(new[] { "1" }, "dịch vụ có kho (Minibar) ghi bill theo từng sản phẩm — EBillType.BillItems");
+        _rig.Count($"SELECT COUNT(*) FROM \"Service\" WHERE HotelId = {hotel} AND BillType <> 0").Should().Be(1, "chỉ Minibar khác kiểu bill mặc định");
         _rig.Count($"SELECT COUNT(*) FROM \"Partner\" WHERE HotelId = {hotel} AND IsDefault = 1 AND Code = 'KHACH_LE'").Should().Be(1, "đối tác mặc định «Khách lẻ» (R-03-02-23 đổi theo A-107)");
         _rig.Count($"SELECT COUNT(*) FROM \"NotificationRule\" WHERE HotelId = {hotel} AND IsActive = 1").Should().Be(11, "11 quy tắc hoạt động (R-14-02-19)");
     }
@@ -126,7 +131,19 @@ public sealed class HotelDefaultsHotelCreatedTests : IDisposable
         var response = await request.CreateHotelAsync();
 
         response.Status.Should().BeFalse("bên nhận lỗi ⇒ K77 không thành công — lỗi KHÔNG bị nuốt");
-        AssertNothingWritten();
+        AssertNothingWritten(skipTable: "NotificationRule");
+    }
+
+    [Fact]
+    public async Task LoiOLuotBa_GanDichVuCauHinh_RollbackSach_LuotMotVaHaiDaLuuCungBiHuy()
+    {
+        _rig.Execute("DROP TABLE \"HotelServiceBinding\"");   // lượt 1 (danh mục, mẫu) và lượt 2 (tầng, dịch vụ, đối tác, quy tắc) đã lưu rồi lượt 3 gãy
+        using var request = _rig.Request();
+
+        var response = await request.CreateHotelAsync();
+
+        response.Status.Should().BeFalse("lỗi ở lượt ba KHÔNG bị nuốt");
+        AssertNothingWritten(skipTable: "HotelServiceBinding");
     }
 
     [Fact]

@@ -187,3 +187,4 @@ Chức năng chỉ đọc: không INSERT, UPDATE hay DELETE bảng nào, không 
 - Tên cột tên người dùng của lõi (`adm.User`) chưa kiểm ngoài script `adm`; "Ghi chú duyệt" lấy từ `ShiftCloseRequest.DecisionNote` của yêu cầu `Approved` (R-10-05-16) là [AI đề xuất]: SRS chỉ nói "người duyệt kèm lý do".
 - Mốc đóng ngày ở khối 4 phụ thuộc F-10-07 ghi `ShiftDayCut` khi nhận EV-10 (phát qua outbox của lõi, [chờ A-55]); khách sạn đã có dòng Close ở `NightAuditLog` từ trước chưa có `ShiftDayCut` thì chưa có mốc cho tới khi nạp (OQ-M10-043, việc triển khai).
 - Tên quyền `Shift/Index`, `Shift/Report`, `Shift/ReportPrint`, tên các mã lỗi kỹ thuật và khổ giấy A4 dọc là [AI đề xuất], chốt ở GĐ 6.
+- **A-108 (2026-11-30): với chủ ca của ca chưa đóng, `NumbersHidden` ẩn cả bảng giao dịch tiền mặt của ca và các khối báo cáo có số tiền (3, 4, 5a, 5b, 5c, 5d); chỉ khối phi tiền còn hiện.**

@@ -248,6 +248,27 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 40 ──
 
+  // ── module 26 Shift (MOD-10 · F-10-01…06, đợt 1) ──
+  {
+    path: 'shift',   // = RouterLink của adm.RoleController Shift (script sso-094) — KHÔNG đổi
+    loadComponent: () => import('./shift/shift.component').then(c => c.ShiftComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'shift/close-requests',   // M8 «Yêu cầu đóng ca» — cùng controller Shift (quyền Index / Detail / Approve / Reject), vào từ nút trang của màn Ca làm việc
+    loadComponent: () => import('./shift/close-request/shift-close-request.component').then(c => c.ShiftCloseRequestComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 26 ──
+
+  // ── module 28 Reservation (MOD-06 · F-06-01, 02, 03, 05, 09 — ĐỢT 1) ──
+  {
+    path: 'reservation',   // = RouterLink của adm.RoleController Reservation (script sso-095) — KHÔNG đổi
+    loadComponent: () => import('./reservation/reservation.component').then(c => c.ReservationComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 28 ──
+
   // ── module 33 EInvoiceProvider ──
   {
     path: 'einvoice-provider',   // = RouterLink của adm.RoleController EInvoiceProvider (script sso-089) — KHÔNG đổi

@@ -19,13 +19,13 @@
 ## Trạng thái hiện tại
 
 - Lần kiểm cuối: chưa có — dòng `row` đầu tiên do điều phối ghi sau review
-- Đã sinh: đợt 1 (2026-11-29, gen-module #26): spec 7 tệp · BE ~70 tệp · script SSO sso-094; FE + test: xem STATE
+- Đã sinh (2026-11-29, gen-module #26): spec 7 tệp · BE ~70 tệp (71 ca Shift) · FE 8 màn + panel + i18n vi/en + 2 test node (34 ca) · script SSO sso-094
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Hoàn tất BE test, pha FE; review độc lập (điều phối); kiểm khoá TX-14 trên SQL Server thật.
+- Review độc lập (điều phối); kiểm khoá TX-14 trên SQL Server thật; chạy sso-094.
 
 ## Không đụng
 

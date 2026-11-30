@@ -11,6 +11,9 @@ public class ReservationPriceQuoteQuery
     /// <summary>Nhóm nguồn khách (khoá tra giá).</summary>
     public int PartnerGroupId { get; set; }
 
+    /// <summary>Đối tác của đơn đang lập — khi <see cref="PartnerGroupId"/> trống thì lấy nhóm nguồn khách của đối tác (R-06-02-5).</summary>
+    public int? PartnerId { get; set; }
+
     /// <summary>Hình thức thuê.</summary>
     public ERentalType? RentalType { get; set; }
 

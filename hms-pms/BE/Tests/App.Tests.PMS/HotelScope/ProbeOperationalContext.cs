@@ -1,6 +1,7 @@
 using App.Api.PMS.Persistence;
 using App.Modules.PMS.Domain.HotelScope;
 using Microsoft.EntityFrameworkCore;
+using PTCore.Tests.TestHelpers;
 
 namespace App.Tests.PMS.HotelScope;
 
@@ -27,5 +28,6 @@ public sealed class ProbeOperationalContext : OperationalContext
     {
         HotelScopeTestModel.Configure(builder);
         base.OnModelCreating(builder);
+        SqliteTestContext.ApplySqliteRowVersionDefaults(builder, Database.IsSqlite());   // cột rowversion (vd NotificationTemplate) có mặc định randomblob(8) — SQLite không tự sinh (A-107: bộ chuẩn ghi mẫu thông báo)
     }
 }

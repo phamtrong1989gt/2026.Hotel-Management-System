@@ -294,11 +294,14 @@ public partial class ReservationService
         var groupIds = items.Select(x => x.PartnerGroupId).Distinct().ToList();
         var partners = partnerIds.Count == 0 ? [] : (await _partners.GetAllAsync(x => partnerIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
         var groups = groupIds.Count == 0 ? [] : (await _partnerGroups.GetAllAsync(x => groupIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
+        var ids = items.Select(x => x.Id).ToList();
+        var stays = ids.Count == 0 ? new Dictionary<int, (DateTime From, DateTime To)>() : (await _reservationRooms.GetAllAsync(x => ids.Contains(x.ReservationId), ct)).GroupBy(x => x.ReservationId).ToDictionary(g => g.Key, g => (From: g.Min(r => r.CheckInTime), To: g.Max(r => r.CheckOutTime)));
         var rows = items.Select(x => new ReservationDTO
         {
             Id = x.Id, BookingReference = x.BookingReference, Status = x.Status, PartnerId = x.PartnerId, PartnerName = partners.GetValueOrDefault(x.PartnerId),
             PartnerGroupName = groups.GetValueOrDefault(x.PartnerGroupId), OrdererFullName = x.OrdererFullName, OrdererPhone = x.OrdererPhone, OrdererEmail = x.OrdererEmail,
             BookingName = x.BookingName, OnlineCode = x.OnlineCode, RentalType = x.RentalType, IsVisitors = x.IsVisitors, IsHold = x.IsHold, HoldUntil = x.HoldUntil,
+            Arrival = stays.TryGetValue(x.Id, out var stay) ? stay.From : null, Departure = stays.TryGetValue(x.Id, out var stay2) ? stay2.To : null,
             IsHoldOverdue = x.IsHold && x.Status == EReservationRoomStatus.Booked && x.HoldUntil is { } until && until <= now, Note = x.Note,
             CreatedDate = x.CreatedDate, CreatedUser = x.CreatedUser, UpdatedDate = x.UpdatedDate, UpdatedUser = x.UpdatedUser,
         }).ToList();

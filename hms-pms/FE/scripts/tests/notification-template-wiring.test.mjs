@@ -110,7 +110,9 @@ test('ô lọc Trạng thái dùng kiểu `status` của lõi (nhãn «Sử dụ
 
   const cell = read(join(CORE_UI, 'table', 'g-cell-find', 'g-cell-find.component.ts'));
   const status = /@case \('status'\) \{ (<ct-select-for-bool[^>]*>)/.exec(cell)?.[1] ?? '';
-  assert.ok(status.includes('(ngModelChange)="onValueChange($event)"') && !status.includes('trueLabel'), 'lõi vẽ status bằng ct-select-for-bool nhãn mặc định, cùng đường phát giá trị như bool');
+  // Lõi 7.2: nhãn đi qua flagLabel() — cột không khai trueLabel / falseLabel ở FindDef thì status giữ «Sử dụng / Không sử dụng».
+  assert.ok(status.includes('(ngModelChange)="onValueChange($event)"') && status.includes('flagLabel(true)') && status.includes('flagLabel(false)'), 'lõi vẽ status bằng ct-select-for-bool, nhãn qua flagLabel, cùng đường phát giá trị như bool');
+  assert.ok(cell.includes("this.ftype === 'status') return on ? 'Sử dụng' : 'Không sử dụng'"), 'status không khai nhãn riêng thì giữ «Sử dụng / Không sử dụng»');
   const select = read(join(CORE_UI, 'forms', 'ct-select-for-bool', 'ct-select-for-bool.component.ts'));
   assert.match(select, /trueLabel: string = 'Sử dụng'/);
   assert.match(select, /falseLabel: string = 'Không sử dụng'/);

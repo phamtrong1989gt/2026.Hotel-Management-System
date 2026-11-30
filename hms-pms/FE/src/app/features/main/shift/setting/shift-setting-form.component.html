@@ -1,0 +1,54 @@
+<!-- setting/shift-setting-form.component.html — M16 «Hộp tham số kiểm soát ca» (form-dialog, dialog-lg, 2 cột; F-10-06). UI/UX HOÃN — control có sẵn, không SCSS riêng.
+     Hai nhóm: «Ngưỡng và hạn mức» (ba công tắc «Dùng …» + ô giá trị) và «Kiểm soát» (CF-24, CF-44, CF-45). Không quyền sửa ⇒ chỉ xem (ô khoá, không nút Lưu). Footer: Lưu (khoá khi y nguyên) + Đóng. -->
+<g-dialog-header [data]="data" [title]="'shift.modal-setting' | translate" icon="tune" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (state === 'loading') {
+    <g-skeleton [rows]="6" />
+  } @else if (state === 'failed') {
+    <g-error-state title="shift.loadError.title" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      @if (base && !base.hasRow) {
+        <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'shift.setting.noRow' | translate }}</span></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">rule</mat-icon><span>{{ 'shift.setting.sectionLimits' | translate }}</span></h3>
+        <div class="g-form-row">
+          <ct-field type="toggle" [options]="controlOptions.useThreshold" />
+          <ct-field type="money" [options]="controlOptions.differenceThreshold" [maxDecimals]="0" />
+        </div>
+        <div class="g-form-row">
+          <ct-field type="toggle" [options]="controlOptions.useLimit" />
+          <ct-field type="money" [options]="controlOptions.payoutApprovalLimit" [maxDecimals]="0" />
+        </div>
+        <div class="g-form-row">
+          <ct-field type="toggle" [options]="controlOptions.useRecount" />
+          <ct-field type="number" [options]="controlOptions.maxRecountCount" />
+        </div>
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">security</mat-icon><span>{{ 'shift.setting.sectionControl' | translate }}</span></h3>
+        <div class="g-form-row">
+          <ct-field type="toggle" [options]="controlOptions.allowOtherShiftCarryOver" />
+          <ct-field type="toggle" [options]="controlOptions.sharedCashDrawer" />
+        </div>
+        <div class="g-form-row">
+          <ct-field type="number" [options]="controlOptions.maxShiftHours" [note]="'shift.setting.hoursNote' | translate" />
+        </div>
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+@if (canEdit) {
+  <g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [saveLabel]="'shift.setting.save' | translate" [hideSaveNew]="true" [loading]="state === 'loading'" [closeAction]="close.bind(this)" />
+} @else {
+  <mat-dialog-actions align="end">
+    <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift.close' | translate }}</g-button>
+  </mat-dialog-actions>
+}

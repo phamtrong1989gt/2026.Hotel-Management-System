@@ -744,7 +744,7 @@ public sealed class HotelScopeArchitectureTests
     {
         var offenders = FindNewHotelWriteMisuse(AllScannedSources());
 
-        offenders.Should().BeEmpty("AddForNewHotelAsync chỉ dành cho K77 (HotelService → TaxAndServiceCharge / Warehouse) và bên nhận EV-18 (NightAuditHotelCreatedHandler → TimeSystem); sổ ghi hẹp chỉ hạ tầng HotelScope được chạm; ICrossHotelWriteRepository chỉ khai ở giao diện repository của TaxAndServiceCharge / Warehouse / TimeSystem; AllowNewHotelWrites chỉ ba repository đó (H1b)");
+        offenders.Should().BeEmpty("AddForNewHotelAsync chỉ dành cho K77 (HotelService → TaxAndServiceCharge / Warehouse), bên nhận EV-18 của MOD-11 (NightAuditHotelCreatedHandler → TimeSystem) và bên nhận bộ chuẩn (HotelDefaultsHotelCreatedHandler → 19 đích, A-107); sổ ghi hẹp chỉ hạ tầng HotelScope được chạm; ICrossHotelWriteRepository chỉ khai ở giao diện repository của 20 đích đã khai; AllowNewHotelWrites chỉ 20 repository đó (H1b)");
     }
 
     [Fact]
@@ -915,6 +915,46 @@ public sealed class HotelScopeArchitectureTests
             ("Application/RoomBlockService.cs", "public class RoomBlockService { ITimeSystemRepository s; Warehouse w; }"),
             ("Application/HotelDefaultsHotelCreatedHandler.cs", "IUnitRepository u; INotificationRuleRepository r; IWarehouseRepository w; await u.AddForNewHotelAsync(h, new Unit()); await r.AddForNewHotelAsync(h, new NotificationRule()); // ITimeSystemRepository"),
         ]).Should().BeEmpty();
+    }
+
+    /// <summary>Hàm làm gì: tìm chỗ bên nhận bộ chuẩn gọi hàm ghi KHÁC đường ghi hẹp (Add / AddRange / Update / Remove / Delete…, kể cả bản Async và ExecuteUpdate / ExecuteDelete) — chỉ được <c>AddForNewHotelAsync</c>, <c>GetByIdAsync</c>, <c>SaveChangesAsync</c>. Quét sau khi bỏ chú thích, mọi tệp khai lớp đó.</summary>
+    /// <param name="rel">Đường dẫn tương đối.</param>
+    /// <param name="text">Mã nguồn.</param>
+    /// <returns>Mô tả vi phạm.</returns>
+    internal static List<string> FindDefaultsHandlerWriteMisuse(string rel, string text)
+    {
+        if (rel != "Application/HotelDefaultsHotelCreatedHandler.cs" && !Regex.IsMatch(StripComments(text), @"\bclass\s+HotelDefaultsHotelCreatedHandler\b")) return [];
+        return FindStrictLines(text, new Regex(@"\.(Add|AddRange|AddAsync|AddRangeAsync|Update|UpdateRange|UpdateAsync|Remove|RemoveRange|Delete|DeleteRange|DeleteAsync|ExecuteUpdate|ExecuteUpdateAsync|ExecuteDelete|ExecuteDeleteAsync)\s*\("))
+            .Select(line => $"{rel}:{line} bên nhận bộ chuẩn gọi hàm ghi ngoài đường ghi hẹp — chỉ AddForNewHotelAsync / GetByIdAsync / SaveChangesAsync").ToList();
+    }
+
+    [Fact]
+    public void BenNhanBoChuan_ChiDungDuongGhiHep_KhongAddUpdateRemoveDelete()
+    {
+        var offenders = AllScannedSources().SelectMany(s => FindDefaultsHandlerWriteMisuse(s.Rel, s.Text)).ToList();
+
+        offenders.Should().BeEmpty("bên nhận bộ chuẩn chỉ INSERT qua AddForNewHotelAsync (A-107)");
+        AllScannedSources().Should().Contain(s => s.Rel == "Application/HotelDefaultsHotelCreatedHandler.cs", "phép quét thấy tệp bên nhận (không xanh vì rỗng)");
+    }
+
+    [Theory]
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "await _units.AddAsync(x);")]
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "_units.Add(x);")]
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "_units.AddRange(list);")]
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "_units.Update(x);")]
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "_units.Remove(x);")]
+    [InlineData("Application/HotelDefaultsHotelCreatedHandler.cs", "await q.ExecuteDeleteAsync();")]
+    [InlineData("Application/BenNhanThemBoChuan.cs", "public sealed partial class HotelDefaultsHotelCreatedHandler { void F() { _x.Delete(1); } }")]
+    public void TuKiem_BenNhanBoChuan_HamGhiNgoaiDuongHep_BiBat(string rel, string text)
+    {
+        FindDefaultsHandlerWriteMisuse(rel, text).Should().ContainSingle(o => o.StartsWith($"{rel}:1 ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TuKiem_BenNhanBoChuan_DuongGhiHep_ChuThich_VaTepKhac_KhongBiBat()
+    {
+        FindDefaultsHandlerWriteMisuse("Application/HotelDefaultsHotelCreatedHandler.cs", "await add(h, i, ct); await _r.AddForNewHotelAsync(h, e); await _h.GetByIdAsync(1); await _h.SaveChangesAsync(); // _x.Update(y); _x.Add(z);").Should().BeEmpty();
+        FindDefaultsHandlerWriteMisuse("Application/OtherService.cs", "_x.Update(y); _x.Add(z);").Should().BeEmpty("tệp khác không thuộc phạm vi cấm này");
     }
 
     [Fact]

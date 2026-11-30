@@ -73,6 +73,10 @@
         padding: var(--g-space-3);
     }
 
+    /* Ô «Màu của phân hệ»: cùng cỡ các ô màu, thêm biểu tượng để nhận ra. */
+    .theme-swatch--subsystem { display: inline-flex; align-items: center; justify-content: center; color: var(--g-color-neutral-0); }
+    .theme-swatch--subsystem mat-icon { width: 14px; height: 14px; font-size: 14px; }
+
     .theme-swatch {
         width: 26px;
         height: 26px;

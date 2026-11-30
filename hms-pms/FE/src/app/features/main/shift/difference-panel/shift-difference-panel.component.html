@@ -1,0 +1,19 @@
+<!-- difference-panel/shift-difference-panel.component.html — sáu số của lệnh Xem chênh lệch + bảng theo phương thức (chỉ đọc, ct-info table + g-simple-table; fe-patterns §B16). -->
+@if (result) {
+  <section class="g-fg">
+    <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">calculate</mat-icon><span>{{ 'shift.diff.title' | translate }}</span></h3>
+    <ct-info [options]="numbers" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+  </section>
+  @if (methods.length) {
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'shift.diff.methods' | translate }}</span></h3>
+      <g-simple-table [columns]="methodColumns" [rows]="methods" caption="shift.diff.methods" />
+    </section>
+  }
+  @if (result.settles.length) {
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">history_edu</mat-icon><span>{{ 'shift.diff.settles' | translate }}</span></h3>
+      <g-simple-table [columns]="settleColumns" [rows]="result.settles" caption="shift.diff.settles" />
+    </section>
+  }
+}

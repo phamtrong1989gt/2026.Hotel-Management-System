@@ -28,12 +28,12 @@ Ca làm việc (MOD-10): thu ngân mở ca với tiền đầu ca, đóng ca the
 |---|---|---|
 | Spec | PRD · module · model · api · screens · flow · ui-debt (2026-11-29) | — |
 | BE | Domain 12 · Persistence ~19 · Application ~38 · Controller 1 (18 endpoint) | — |
-| FE | xem STATE `logs/gen-module.state.md` | — |
-| Test | xem STATE `logs/gen-module.state.md` | — |
+| FE | features/main/shift: danh sách ca + yêu cầu đóng ca + 6 hộp + báo cáo + panel (2026-11-29) | — |
+| Test | BE 71 ca Modules.Shift + node 34 ca (shift-util, shift-wiring) | — |
 
 ## Điểm nối dùng chung đã sửa
 
-- `BE/Modules/App.Modules.PMS/PmsModule.cs` (đăng ký DI 5 repository + khoá hàng + cổng đọc tiền mặt + dịch vụ) · `Persistence/IPmsDbContext.cs` (5 DbSet) · `Application/PmsMappingProfile.cs` (2 ánh xạ đọc) · `scripts/sql/README.md` (1 dòng) · `Persistence/ShiftRepository.cs` (partial + khoá, từ #25)
+- `BE/Modules/App.Modules.PMS/PmsModule.cs` (đăng ký DI 5 repository + khoá hàng + cổng đọc tiền mặt + dịch vụ) · `Persistence/IPmsDbContext.cs` (5 DbSet) · `Application/PmsMappingProfile.cs` (2 ánh xạ đọc) · `scripts/sql/README.md` (1 dòng) · `FE/src/app/features/main/main.routes.ts` (2 route) · `FE/src/assets/i18n-platform/{vi,en}.json` (sinh từ i18n:build) · `Persistence/ShiftRepository.cs` (partial + khoá, từ #25)
 
 ## Việc còn mở
 
