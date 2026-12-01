@@ -1,0 +1,182 @@
+<!-- main/folio-main.component.html — M1 «Màn Folio của đơn» (detail-dialog FULLSCREEN, KHÔNG footer — UL10; F-08-01). UI/UX HOÃN (ui-debt.md UI-08-01-1/2/4): khung 1·2 dựng bằng `.g-split` + `.g-pick-list` + `g-table` của lõi, KHÔNG SCSS riêng.
+     Đầu hộp: Làm mới + menu ⋮ (Hành động). Dải ngày hệ thống trễ · bảy ô tổng hợp (luôn đủ ô, mặc định 0 — UL18) · bảng tổng theo loại dịch vụ (thu gọn). Cột trái: ô Tìm + trạng thái + ba công tắc dư nợ + thẻ Folio (10 mỗi trang).
+     Cột phải: thẻ Trang (+ nút Thông tin khách) · thanh công cụ ghi (hai nhóm, một nút chính «Thêm dịch vụ») · bộ lọc bảng · bảng giao dịch (50 mỗi trang, hộp chọn tối đa 200). Chức năng đợt sau KHÔNG có nút (một dòng chú thích). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [close]="close.bind(this)" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <p class="g-text--muted g-m-0 g-cluster">
+      <span>{{ 'folio.main.orderer' | translate }}: <span class="g-text--strong">{{ overview?.ordererFullName ?? '—' }}</span></span>
+      @if (overview?.autoMoveToMain) { <span class="g-badge g-badge--info">{{ 'folio.main.autoMove' | translate }}</span> }
+    </p>
+    @if (delayText) {
+      <div class="g-note g-note--warn" role="status"><mat-icon>schedule</mat-icon><span class="g-note__body">{{ delayText }}</span></div>
+    }
+    <div class="g-stat-tiles">
+      <div class="g-stat-tile" [ngClass]="tileClass(overview?.totalBalance ?? 0)"><div class="g-stat-tile__value">{{ money(overview?.totalBalance ?? 0) }}</div><div class="g-stat-tile__label">{{ 'folio.tile.balance' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(overview?.totalPaid ?? 0) }}</div><div class="g-stat-tile__label">{{ 'folio.tile.paid' | translate: { debt: money(overview?.partnerDebt ?? 0) } }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(overview?.totalService ?? 0) }}</div><div class="g-stat-tile__label">{{ 'folio.tile.service' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(overview?.totalRoom ?? 0) }}</div><div class="g-stat-tile__label">{{ 'folio.tile.room' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(overview?.totalCancelFee ?? 0) }}</div><div class="g-stat-tile__label">{{ 'folio.tile.cancelFee' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(overview?.totalCompensation ?? 0) }}</div><div class="g-stat-tile__label">{{ 'folio.tile.compensation' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(txPage?.discountTotal ?? 0) }}</div><div class="g-stat-tile__label">{{ 'folio.tile.discount' | translate }}</div></div>
+    </div>
+    <mat-expansion-panel class="g-card g-card--flat">
+      <mat-expansion-panel-header><mat-panel-title>{{ 'folio.main.byType' | translate }}</mat-panel-title></mat-expansion-panel-header>
+      <table class="g-table" role="grid">
+        <thead><tr><th>{{ 'folio.col.serviceType' | translate }}</th><th>{{ 'folio.col.count' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th></tr></thead>
+        <tbody>
+          @for (g of groups; track g.serviceTypeId) {
+            <tr><td>{{ g.serviceTypeName }}</td><td>{{ g.count }}</td><td>{{ money(g.total) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </mat-expansion-panel>
+
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="folio.main.loadError" (retry)="loadOverview({ first: true })" /> }
+      @case ('missing') { <g-empty-state icon="search_off" title="folio.main.missing" /> }
+      @default {
+        <form [formGroup]="form" autocomplete="off" class="g-split">
+          <!-- Cột trái: danh sách Folio -->
+          <section class="g-card g-split__aside" [attr.aria-label]="'folio.main.folioList' | translate">
+            <div class="g-stack g-stack--sm">
+              <div class="g-cluster" (keydown.enter)="applyCardFilter()">
+                <ct-field type="text" size="sm" [options]="controlOptions.search" />
+                <g-button type="tonal" size="sm" icon="search" (click)="applyCardFilter()">{{ 'folio.filter.search' | translate }}</g-button>
+              </div>
+              <ct-field type="select" size="sm" [options]="controlOptions.roomStatus" [dataSource]="roomStatusOptions" valueField="id" nameField="name" [isNumber]="true" />
+              <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.showZero" [note]="('folio.filter.count' | translate: { n: counts.zero })" /></div>
+              <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.showNegative" [note]="('folio.filter.count' | translate: { n: counts.negative })" /></div>
+              <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.showPositive" [note]="('folio.filter.count' | translate: { n: counts.positive })" /></div>
+            </div>
+            <div class="g-split__scroll g-pick-list">
+              @for (c of overview?.folios ?? []; track c.folioKey) {
+                <div class="g-card g-card--pick g-card--compact" [class.is-selected]="c.folioKey === selectedKey" [class.is-muted]="c.isClosed" tabindex="0" role="button" (click)="selectCard(c)" (keydown.enter)="selectCard(c)">
+                  <div class="g-cluster g-cluster--between">
+                    <span class="g-text--strong">{{ c.folioKey === 0 ? 'MAIN' : ('folio.main.folio' | translate: { code: c.code }) }}</span>
+                    <span [class]="tone(c.balance)">{{ money(c.balance) }}</span>
+                  </div>
+                  <div class="g-text--sm g-text--muted g-cluster">
+                    <span>{{ c.folioKey === 0 ? 'MAIN' : (c.roomCode ?? 'KXĐ') }}</span>
+                    @if (c.roomStatus !== null && c.roomStatus !== undefined) { <span>{{ roomStatusText(c.roomStatus) }}</span> }
+                    @if (c.isClosed) { <span class="g-badge">{{ 'folio.main.closed' | translate }}</span> }
+                  </div>
+                </div>
+              } @empty {
+                <g-empty-state icon="folder_off" title="folio.main.noFolio" [compact]="true" />
+              }
+            </div>
+            <mat-paginator class="paginator-table" [length]="overview?.folioTotal ?? 0" [pageSize]="cardPageSize" [pageIndex]="cardPage - 1" [hidePageSize]="true" (page)="onCardPage($event)" />
+          </section>
+
+          <!-- Cột phải: bill và giao dịch -->
+          <section class="g-card g-split__main">
+            <div class="g-split__body">
+              <div class="g-stack g-stack--sm">
+                <div class="g-cluster" role="tablist" [attr.aria-label]="'folio.main.pages' | translate">
+                  @for (tab of tabs; track tab.page) {
+                    <span class="g-cluster">
+                      <g-button [type]="tab.page === page ? 'tonal' : 'outlined'" size="sm" role="tab" [pressed]="tab.page === page" (click)="selectTab(tab)">{{ tabText(tab) }}</g-button>
+                      @if (tab.hasInfo) { <mat-icon class="g-icon-baseline" [matTooltip]="'folio.pageTab.hasInfo' | translate">person</mat-icon> }
+                      @if (tab.kind !== 'cancelled' && hasRole(data.roleKey.Index)) {
+                        <g-button type="text" size="sm" icon="person_add" [iconOnly]="true" [ariaLabel]="'folio.pageTab.info' | translate" [matTooltip]="'folio.pageTab.info' | translate" (click)="openPageInfo(tab)" />
+                      }
+                    </span>
+                  }
+                </div>
+
+                <!-- Thanh công cụ ghi -->
+                <div class="g-cluster">
+                  @if (hasRole(data.roleKey.PostService)) {
+                    <span [matTooltip]="why(writeState(data.roleKey.PostService))"><g-button icon="add" size="sm" [disabled]="!writeState(data.roleKey.PostService).enabled" (click)="openPostService()">{{ 'folio.btn.addService' | translate }}</g-button></span>
+                  }
+                  @if (hasRole(data.roleKey.PostCompensation)) {
+                    <span [matTooltip]="why(writeState(data.roleKey.PostCompensation))"><g-button type="outlined" icon="volunteer_activism" size="sm" [disabled]="!writeState(data.roleKey.PostCompensation).enabled" (click)="openCompensation()">{{ 'folio.btn.compensation' | translate }}</g-button></span>
+                  }
+                  @if (hasRole(data.roleKey.PostDiscount)) {
+                    <span [matTooltip]="why(writeState(data.roleKey.PostDiscount))"><g-button type="outlined" icon="percent" size="sm" [disabled]="!writeState(data.roleKey.PostDiscount).enabled" (click)="openDiscount()">{{ 'folio.btn.discount' | translate }}</g-button></span>
+                  }
+                  @if (hasRole(data.roleKey.PostPayment)) {
+                    <span [matTooltip]="why(writeState(data.roleKey.PostPayment))" class="g-cluster">
+                      <g-button type="outlined" icon="payments" size="sm" [disabled]="!writeState(data.roleKey.PostPayment).enabled" (click)="openPayment(paymentKind.Payment)">{{ 'folio.btn.payment' | translate }}</g-button>
+                      <g-button type="outlined" icon="savings" size="sm" [disabled]="!writeState(data.roleKey.PostPayment).enabled" (click)="openPayment(paymentKind.Deposit)">{{ 'folio.btn.deposit' | translate }}</g-button>
+                      <g-button type="outlined" icon="undo" size="sm" [disabled]="!writeState(data.roleKey.PostPayment).enabled" (click)="openPayment(paymentKind.Refund)">{{ 'folio.btn.refund' | translate }}</g-button>
+                      <g-button type="outlined" icon="handshake" size="sm" [disabled]="!writeState(data.roleKey.PostPayment).enabled" (click)="openPayment(paymentKind.Receivable)">{{ 'folio.btn.receivable' | translate }}</g-button>
+                    </span>
+                  }
+                </div>
+                <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.main.laterNote' | translate }}</p>
+
+                <!-- Bộ lọc bảng giao dịch -->
+                <div class="g-cluster" (keydown.enter)="applyTxFilter()">
+                  <ct-field type="select" size="sm" [options]="controlOptions.useReservationRoomId" [dataSource]="txRoomOptions" valueField="id" nameField="name" [isNumber]="true" />
+                  <ct-field type="select" size="sm" [options]="controlOptions.serviceId" [dataSource]="txServiceOptions" valueField="id" nameField="name" [isNumber]="true" />
+                  <ct-field type="date" size="sm" [options]="controlOptions.dateFrom" />
+                  <ct-field type="date" size="sm" [options]="controlOptions.dateTo" />
+                  <g-button type="tonal" size="sm" icon="filter_alt" (click)="applyTxFilter()">{{ 'folio.filter.apply' | translate }}</g-button>
+                  <g-button type="text" size="sm" icon="filter_alt_off" (click)="clearTxFilter()">{{ 'folio.filter.clear' | translate }}</g-button>
+                </div>
+                @if (filterNote) {
+                  <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ filterNote | translate }}</span></div>
+                }
+                @if (selectionNote) {
+                  <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ selectionNote }}</span></div>
+                }
+
+                <!-- Bảng giao dịch -->
+                @switch (txState) {
+                  @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+                  @case ('error') { <g-error-state title="folio.main.txError" (retry)="loadTransactions()" /> }
+                  @default {
+                    @if (rows.length === 0) {
+                      <g-empty-state icon="receipt_long" [title]="'folio.main.txEmpty'" />
+                    } @else {
+                      <table class="g-table" role="grid">
+                        <thead>
+                          <tr>
+                            <th><ct-checkbox [ngModel]="allSelected" [ngModelOptions]="{ standalone: true }" (ngModelChange)="toggleAll($event)" [label]="'folio.col.selectAll' | translate" /></th>
+                            <th>#</th><th>{{ 'folio.col.service' | translate }}</th><th>{{ 'folio.col.room' | translate }}</th><th>{{ 'folio.col.quantity' | translate }}</th><th>{{ 'folio.col.price' | translate }}</th>
+                            <th>{{ 'folio.col.totalTax' | translate }}</th><th>{{ 'folio.col.totalDiscount' | translate }}</th><th>{{ 'folio.col.totalService' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th>
+                            <th>{{ 'folio.col.dateSystem' | translate }}</th><th>{{ 'folio.col.createdUser' | translate }}</th><th>{{ 'folio.col.note' | translate }}</th><th></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (row of rows; track row.id; let i = $index) {
+                            <tr [class.g-row--selected]="isSelected(row)" [class.is-muted]="row.page === cancelledPage">
+                              <td><ct-checkbox [ngModel]="isSelected(row)" [ngModelOptions]="{ standalone: true }" [disabled]="!row.canSelect || row.page === cancelledPage" (ngModelChange)="toggleRow(row, $event)" [label]="'folio.col.select' | translate: { id: row.id }" /></td>
+                              <td>{{ (rowPage - 1) * rowPageSize + i + 1 }}</td>
+                              <td>
+                                <span class="g-text--strong">{{ row.serviceName }}</span>
+                                @for (badge of rowBadges(row); track badge) { <span class="g-badge g-badge--warn">{{ badge }}</span> }
+                              </td>
+                              <td>{{ row.roomCode ?? '—' }}</td>
+                              <td>{{ row.quantity }}</td>
+                              <td>{{ money(row.price) }}</td>
+                              <td>{{ money(row.totalTax) }}</td>
+                              <td>{{ money(row.totalDiscount) }}</td>
+                              <td>{{ money(row.totalService) }}</td>
+                              <td [class.g-text--error]="row.total < 0" [class.g-text--info]="row.total > 0">{{ money(row.total) }}</td>
+                              <td>{{ row.dateSystem | date: 'dd/MM/yyyy' }}</td>
+                              <td>{{ row.createdUserName ?? '—' }}</td>
+                              <td>{{ row.note ?? '' }}</td>
+                              <td>@if (hasRole(data.roleKey.Detail)) { <g-button type="text" size="sm" icon="visibility" (click)="openDetail(row)">{{ 'folio.row.detail' | translate }}</g-button> }</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                      <div class="g-cluster g-cluster--between">
+                        <span class="g-text--sm g-text--muted">{{ 'folio.main.selected' | translate: { n: selectedIds.length, max: maxSelected } }}</span>
+                        <mat-paginator class="paginator-table" [length]="txPage?.total ?? 0" [pageSize]="rowPageSize" [pageIndex]="rowPage - 1" [hidePageSize]="true" (page)="onRowPage($event)" />
+                      </div>
+                    }
+                  }
+                }
+              </div>
+            </div>
+          </section>
+        </form>
+      }
+    }
+  </div>
+</mat-dialog-content>

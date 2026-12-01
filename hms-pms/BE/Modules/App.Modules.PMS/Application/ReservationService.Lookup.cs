@@ -68,15 +68,17 @@ public partial class ReservationService
             var key = (command.Key ?? string.Empty).Trim();
             if (key.Length > ReservationRules.MaxKeywordLength)
                 return APIResponseWith<List<ReservationCustomerOptionDTO>>.WithMessage(false, ReservationRules.MsgSearchLong, nameof(command.Key));
+            if (key.Length < ReservationRules.MinKeywordLength)
+                return APIResponseWith<List<ReservationCustomerOptionDTO>>.StatusOk([]);   // khoá dưới 2 ký tự: KHÔNG liệt kê khách (A-109), ô chọn chưa gõ thì rỗng
             var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
-            var query = new CustomerDirectoryQuery { HotelId = hotelId, Reader = ECustomerReader.Mod06, Columns = [.. _guestColumns] };
+            // Quyền Index chỉ thấy tên, điện thoại, email, mã hồ sơ — KHÔNG giấy tờ / ngày sinh (A-109); giấy tờ chỉ ở luồng khách trong phòng.
+            var query = new CustomerDirectoryQuery { HotelId = hotelId, Reader = ECustomerReader.Mod06, Columns = ["Id", "FullName", "Phone", "Email", "IsAnonymized", "MergedIntoId"] };
             var response = await _customers.SearchAsync(query, key, ct);
             if (!response.Status)
                 return APIResponseWith<List<ReservationCustomerOptionDTO>>.WithMessage(false, response.Message);
             var rows = (response.Data ?? []).Take(MaxLookupItems).Select(x => new ReservationCustomerOptionDTO
             {
-                Id = x.Id, FullName = Cell<string>(x, "FullName") ?? string.Empty, IdentificationCard = Cell<string>(x, "IdentificationCard"), IdentificationType = Cell<EIdentificationType?>(x, "IdentificationType"),
-                Phone = Cell<string>(x, "Phone"), Email = Cell<string>(x, "Email"), Birthday = Cell<DateTime?>(x, "Birthday"), Sex = Cell<ESex?>(x, "Sex"), NationalityId = Cell<int?>(x, "NationalityId"),
+                Id = x.Id, FullName = Cell<string>(x, "FullName") ?? string.Empty, Phone = Cell<string>(x, "Phone"), Email = Cell<string>(x, "Email"),
             }).ToList();
             return APIResponseWith<List<ReservationCustomerOptionDTO>>.StatusOk(rows);
         }
@@ -91,6 +93,8 @@ public partial class ReservationService
         {
             if (query.From is not { } from || query.To is not { } to || to < from)
                 return APIResponseWith<List<ReservationAvailabilityDTO>>.WithMessage(false, ReservationRules.MsgCheckOutDay, nameof(query.To));
+            if (ReservationRules.StayTooLong(from, to))
+                return APIResponseWith<List<ReservationAvailabilityDTO>>.WithMessage(false, ReservationRules.MsgStayTooLong, nameof(query.To));
             return APIResponseWith<List<ReservationAvailabilityDTO>>.StatusOk(await _availability.GetByRoomTypeAsync(query.RoomTypeId, from, to, ct));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ReservationAvailabilityDTO>>(ex); }
@@ -104,6 +108,8 @@ public partial class ReservationService
         {
             if (query.From is not { } from || query.To is not { } to || query.RentalType is not { } rental)
                 return APIResponseWith<ReservationPriceQuoteDTO>.WithMessage(false, ReservationRules.MsgRentalRequired, nameof(query.RentalType));
+            if (to < from || ReservationRules.StayTooLong(from, to))
+                return APIResponseWith<ReservationPriceQuoteDTO>.WithMessage(false, to < from ? ReservationRules.MsgCheckOutDay : ReservationRules.MsgStayTooLong, nameof(query.To));
             var hotel = await CurrentHotelAsync(ct);
             var groupId = query.PartnerGroupId;
             if (groupId <= 0 && query.PartnerId is { } partnerId)

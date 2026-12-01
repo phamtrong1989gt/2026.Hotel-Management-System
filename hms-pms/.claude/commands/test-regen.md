@@ -1,9 +1,9 @@
 ---
-description: "Framework regression runner — baseline 01/02/03 dựng lại 2026-10-14 (`--lock`); chạy FULL LUỒNG BE + FE (spec-prep → analyst → spec-lint → developer → test → doc → review → fe-developer → fe-review), ghi thẳng sandbox thật, diff actual vs expected baseline, report PASS/FAIL/WARN"
+description: "Test-regen: chạy thử hồi quy bộ khung (full luồng BE + FE, ghi sandbox thật). Baseline đang TẠM VÔ HIỆU; chỉ chạy khi dev yêu cầu (tốn token); không bao giờ xoá cả sandbox."
 argument-hint: "<01 | 02 | 03 | all> [--lock]"
 ---
 
-> ✅ Baseline dựng lại 2026-10-14 (`--lock`): chế độ DIFF chạy được; `--lock` chỉ chạy khi coder yêu cầu (tốn token). **FULL LUỒNG BE + FE; mã sinh GHI THẲNG sandbox thật `App.Modules.Test` + `features/test` (không ghi tạm), 3 scenario chạy LẦN LƯỢT** — xem "Quy tắc ghi" ở `_bmad/tests/runner.md` + `_bmad/tests/regression/_index.md`.
+> ⛔ Baseline tạm vô hiệu (đường dẫn bố cục cũ) ⇒ chế độ DIFF chưa dùng được; điểm còn vướng ghi ở `_bmad/tests/regression/_index.md`. 🛑 Sandbox có mã viết tay: **không xoá cả sandbox / `Test*`** — xem "Quy tắc ghi" mục 3 ở `_bmad/tests/runner.md`.
 
 Đọc và thực thi đầy đủ hướng dẫn tại `_bmad/tests/runner.md`.
 

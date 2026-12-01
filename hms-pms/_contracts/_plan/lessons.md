@@ -19,7 +19,7 @@
 | 25 | Màn theo khách sạn: gộp bản đọc lại mà không so khách sạn · `save()` còn gửi sau khi rời trang / hộp «bỏ thay đổi» đang mở | So `hotelId` trước khi gộp; `onContextChanged`; dừng sau mỗi `await` khi huỷ hoặc `getDialogById(UNSAVED_CHANGES_DIALOG_ID)` | test luồng: đổi khách sạn / rời trang giữa lượt đọc lại | #44 | 2026-11-29 |
 | 26 | Cờ xác nhận / đếm tham chiếu ở đường tắt – xoá đọc NGOÀI giao dịch ghi | Đơn: `Serializable`; lô: `ValidateInTransaction` (chỉ Atomic), nhánh đó bỏ `IdempotencyKey`; đặc tả ghi rõ lùi cả lượt | test đo mức cô lập + lượt bị từ chối không ghi dòng | #42 | 2026-11-29 |
 | 27 | Lưới bỏ trường lớn (`Body` null) mà hộp sửa dự phòng bằng dòng lưới ⇒ lưu đè rỗng | Chặn Lưu tới khi `GetById` thành công + nút «Nạp lại» | test: `GetById` lỗi rồi bấm Lưu | #42 | 2026-11-29 |
-| 28 | Điều phối ghi quyền `Create` / `Preview` riêng trong lời giao | Mặc định R67: Create và Edit chung `Edit`, đọc dùng `Index`; tên riêng chỉ khi dev chốt | đọc `config.toml [permissions]` | #42 | 2026-11-29 |
+| 29 | Đường ghi TIỀN chỉ có test nối dây / khoá giả, không có test HÀNH VI; lệnh nhận danh sách dòng kiểm từng dòng riêng (`[{P,2},{P,2}]` còn 2 vẫn qua ⇒ trả gấp đôi) | Cộng dồn theo khoá trước khi so trần; mỗi nhánh tiền (trần, cảnh báo, cổng ca) một test + một đột biến; Create và Edit chung `Edit` (R67) | bỏ kiểm ⇒ test đỏ; `dotnet test --filter Folio` | #31 Folio (major) | 2026-12-01 |
 
 ## Mẫu sống chuẩn theo loại — đọc MỘT mẫu cùng loại, KHÔNG đọc nhiều module
 

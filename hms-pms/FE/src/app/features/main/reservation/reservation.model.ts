@@ -19,7 +19,7 @@ export interface ReservationDTO {
 
 export interface ReservationDetailDTO extends ReservationDTO {
   partnerGroupId: number; paymentId?: number | null; paymentName?: string | null; bookingStatusId?: number | null; bookingStatusName?: string | null;
-  ordererCustomerId?: number | null; autoMoveToMain: boolean; isBreakfast: boolean; colorVisitors?: string | null; readOnly: boolean;
+  ordererCustomerId?: number | null; autoMoveToMain: boolean; isBreakfast: boolean; colorVisitors?: string | null; readOnly: boolean; exportLimit: number;
 }
 
 export interface ReservationRoomDTO {

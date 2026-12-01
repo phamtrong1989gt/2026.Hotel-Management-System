@@ -1,0 +1,152 @@
+## ═════════════════════════════════════════════════════════════════
+## ENTITY TREE — Folio module                                  (v3.0.0 pattern)
+## ═════════════════════════════════════════════════════════════════
+## Transaction (root, IAggregateRoot, IHotelScoped) — sổ giao dịch (sổ cái tiền) của đơn, CHỈ GHI THÊM; model + EF + repository ĐÃ CÓ (#15 / #26) — #31 DÙNG LẠI, KHÔNG sửa cột / cấu hình EF
+##   ├─ TransactionItem (con, chỉ ghi thêm)      — dòng sản phẩm của giao dịch BillType 1 (model + repository ĐÃ CÓ, #14)
+##   ├─ FolioPageInfo   (liên kết, một dòng mỗi bill)  — thông tin khách của bill (F-08-01) — TẠO Ở #31
+##   └─ FolioSetting    (liên kết, một dòng mỗi khách sạn) — cấu hình Folio (F-08-10) — TẠO Ở #31
+## (đọc ngoài) Reservation · ReservationRoom · Room · Service · ServiceType · HotelServiceBinding · Product · ProductsService · Warehouse · Partner · Shift · TimeSystem · Hotel · CommandRequest
+## ═════════════════════════════════════════════════════════════════
+
+## Model Spec — Folio
+## Nguồn: _architecture/sql-table/{Transaction,TransactionItem,FolioPageInfo,FolioSetting}.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §2 · F-08-01, 02, 03, 04, 10 · prep-prompt.md (A-110)
+## Entity THEO KHÁCH SẠN (H1, A-83 / A-84): mọi entity cài IHotelScoped, repository kế thừa HotelScopedRepository; HotelId máy chủ gán từ đơn, KHÔNG nhận từ client.
+## Số dư Folio / bill / đơn và các ô tổng hợp là cột TÍNH RA bằng SUM, KHÔNG lưu (R-08-01-7). Transaction và TransactionItem chỉ biến thể AUD2 (CreatedDate, CreatedUser): KHÔNG UpdatedDate / UpdatedUser / Status.
+
+root:
+  entity: Transaction
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                       # chép từ đơn lúc ghi (R-08-02-2)
+    - { name: ReservationId, type: int, required: true, immutable: true }
+    - { name: UseReservationRoomId, type: "int?" }                                              # phòng-đơn phát sinh dịch vụ
+    - { name: FolioReservationRoomId, type: "int?" }                                            # phòng-đơn chịu ghi nợ; TRỐNG = sổ quỹ chung (MAIN); ĐỔI ĐƯỢC qua chuyển Folio (đợt 2)
+    - { name: RoomId, type: "int?", serverComputed: true }                                      # snapshot phòng lúc ghi
+    - { name: ServiceId, type: int, required: true }
+    - { name: ServiceName, type: string, maxLength: 200, sqlType: "nvarchar(200)", serverComputed: true }   # snapshot (DC-05)
+    - { name: BindingCode, type: "string?", maxLength: 50, sqlType: "varchar(50)", serverComputed: true }   # ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION
+    - { name: IsDiscountTrans, type: bool, serverComputed: true }                               # snapshot (D70)
+    - { name: Nature, type: byte, sqlType: tinyint, serverComputed: true }                      # 0 Revenue · 1 Payment
+    - { name: PaymentKind, type: "byte?", sqlType: tinyint, serverComputed: true }              # 0 Payment · 1 Deposit · 2 Refund · 3 Receivable
+    - { name: IsCash, type: bool, serverComputed: true }                                        # snapshot; vào ca (INV-18)
+    - { name: BillType, type: byte, sqlType: tinyint, serverComputed: true }                    # 0 Default · 1 BillItems
+    - { name: Page, type: int, default: 1 }                                                     # 1..99 theo CF-08; 100 = đã huỷ (DC-15); ĐỔI ĐƯỢC qua huỷ / chuyển trang
+    - { name: Price, type: decimal, sqlType: "decimal(15,2)" }                                  # giao dịch Payment mang dấu của Total
+    - { name: Quantity, type: decimal, sqlType: "decimal(15,3)" }                               # khác 0; ÂM ở điều chỉnh, đền bù, giảm giá, đảo dấu
+    - { name: TaxRate, type: decimal, sqlType: "decimal(5,3)", serverComputed: true }
+    - { name: ServiceRate, type: decimal, sqlType: "decimal(5,3)", serverComputed: true }
+    - { name: DiscountRate, type: "decimal?", sqlType: "decimal(15,3)" }
+    - { name: DiscountPrice, type: "decimal?", sqlType: "decimal(15,2)" }
+    - { name: TotalDiscount, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+    - { name: TotalFirstTax, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+    - { name: TotalService, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+    - { name: TotalTax, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+    - { name: Total, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }            # = TotalFirstTax + TotalService + TotalTax (CK_Transaction_Total); mang dấu DC-09
+    - { name: IsNET, type: bool, serverComputed: true }
+    - { name: ReferentId, type: "int?" }                                                        # giao dịch liên quan (huỷ / điều chỉnh); ĐỔI ĐƯỢC khi huỷ
+    - { name: ReferentType, type: "byte?", sqlType: tinyint }                                   # 0 Cancel · 1 CreateCancel · 2 Edit · 3 Replace
+    - { name: DateSystem, type: DateTime, serverComputed: true, sqlType: datetime2 }            # ngày hệ thống lúc commit (R-08-02-19), giờ 00:00:00
+    - { name: ShiftId, type: "int?", serverComputed: true }                                     # ca MỞ của người ghi (Payment); TRỐNG với Revenue (R-08-02-22)
+    - { name: PaymentRef, type: "string?", maxLength: 50, sqlType: "nvarchar(50)" }             # chỉ Payment
+    - { name: PostMode, type: "byte?", sqlType: tinyint, serverComputed: true }                 # 0 Normal · 1 Adjustment (đợt 3)
+    - { name: HasRealCash, type: bool, default: true }                                          # 0 chỉ với dòng đảo dấu của tiền mặt thuộc ca đã chốt số đếm (R-08-04-19)
+    - { name: ChargedToTime, type: "DateTime?", serverComputed: true }                          # đợt 3 (F-08-06)
+    - { name: TaxFormulaVersion, type: "int?", default: 1 }
+    - { name: Note, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+    - { name: CreatedUser, type: int, audit: true }
+
+  indexes:
+    - { name: UX_Transaction_ReferentId_CreateCancel, pattern: uniqueIndex, columns: [ReferentId], filter: "ReferentType = 1" }    # INV-25, R-08-04-16 — ngoại lệ chủ đích «không lọc theo Status»
+    - { name: IX_Transaction_HotelId_ReservationId, pattern: compositeIndex, columns: [HotelId, ReservationId, FolioReservationRoomId, Page] }   # số dư bill / Folio / đơn
+    - { name: IX_Transaction_HotelId_DateSystem, pattern: compositeIndex, columns: [HotelId, DateSystem] }
+    - { name: IX_Transaction_ShiftId, pattern: compositeIndex, columns: [ShiftId] }              # tiền kỳ vọng của ca
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # DEV CHỐT 7 (A-110): KHÔNG Xuất / Nhập Excel (UI-08-01-10: SRS không đòi); sổ cái chỉ ghi thêm nên không Sửa / Xoá / hàng loạt.
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev duyệt 2026-11-30 (chốt, A-110): MOD-08 đợt 1 không xuất / nhập file — sổ cái chỉ ghi thêm; in phiếu thanh toán Folio là F-08-07 (đợt 2)"
+    pageSize: { default: 50, max: 100 }     # R-08-01-10 (DC-14)
+
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Sổ cái chỉ ghi thêm (R-08-01-3); ghi hàng loạt theo số phòng là đợt 3 (F-08-02 M7). Huỷ nhiều giao dịch cùng bill (≤ 200) là MỘT lệnh nguyên tử CancelTransaction, không phải BatchActionExecutor"
+
+  search:
+    filters:
+      - { field: UseReservationRoomId, multiValue: false }     # phòng phát sinh (R-08-01-10)
+      - { field: ServiceId, multiValue: false }
+      - { field: DateSystem, mode: range }                      # Từ ngày / Đến ngày hệ thống
+    defaultSort:
+      - { field: Id, direction: asc, order: 1 }                 # nhóm theo loại dịch vụ rồi Id tăng dần (R-08-01-11)
+    sortableFields: [Id, DateSystem, Total]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở {app_module} = App.Modules.PMS.Domain
+    dbTable: Transaction
+    dbSchema: dbo
+
+# ══════════════════════════════════════════════════════════════════
+# CHILDREN / LIÊN KẾT (3 entity sở hữu, tổng 4 — R33)
+# ══════════════════════════════════════════════════════════════════
+children:
+  - entity: TransactionItem
+    implements: IAggregateRoot, IHotelScoped
+    relation: "n–1 qua TransactionId (không khoá ngoại vật lý, A-60) — CHỈ GHI THÊM (INV-01); số lượng ÂM ở dòng đối trừ / điều chỉnh"
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: TransactionId, type: int, required: true }
+      - { name: ProductId, type: int, required: true }
+      - { name: ProductName, type: string, maxLength: 200, sqlType: "nvarchar(200)", serverComputed: true }    # snapshot
+      - { name: WarehouseId, type: "int?", serverComputed: true }                                              # snapshot kho của dòng bán (R-08-02-25)
+      - { name: Quantity, type: decimal, sqlType: "decimal(10,3)" }
+      - { name: Price, type: decimal, sqlType: "decimal(15,2)" }
+      - { name: Total, type: decimal, sqlType: "decimal(15,2)" }                                               # = Giá × Số lượng làm tròn về đồng
+      - { name: CreatedDate, type: DateTime, audit: true }
+      - { name: CreatedUser, type: int, audit: true }
+    indexes:
+      - { name: IX_TransactionItem_TransactionId, pattern: compositeIndex, columns: [TransactionId] }
+
+  - entity: FolioPageInfo
+    implements: IAggregateRoot, IHotelScoped
+    relation: "n–1 qua (ReservationId, FolioReservationRoomId, Page) — MỘT dòng mỗi bill (UX_FolioPageInfo_…); KHÔNG thuộc sổ cái: sửa được tới khi Folio đóng sổ, xoá bằng lệnh Xoá thông tin khách của đơn"
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: ReservationId, type: int, required: true, immutable: true }
+      - { name: FolioReservationRoomId, type: "int?", immutable: true }          # trống = sổ quỹ chung
+      - { name: Page, type: int, required: true, immutable: true }               # 1..99
+      - { name: ReceiverName, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }
+      - { name: ReceiverAddress, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+      - { name: ReceiverTaxCode, type: "string?", maxLength: 20, sqlType: "nvarchar(20)" }     # chỉ cảnh báo mềm khi không đủ 10 / 13 chữ số
+      - { name: ReceiverPhone, type: "string?", maxLength: 20, sqlType: "nvarchar(20)" }
+      - { name: ReceiverEmail, type: "string?", maxLength: 100, sqlType: "nvarchar(100)" }
+      - { name: Note, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+      - { name: CreatedUser, type: int, audit: true }
+      - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: datetime2 }              # trống tới lần sửa đầu; ExpectedUpdatedDate so với UpdatedDate ?? CreatedDate
+      - { name: UpdatedUser, type: "int?", audit: true }
+    indexes:
+      - { name: UX_FolioPageInfo_HotelId_ReservationId_FolioReservationRoomId_Page, pattern: uniqueIndex, columns: [HotelId, ReservationId, FolioReservationRoomId, Page] }
+
+  - entity: FolioSetting
+    implements: IAggregateRoot, IHotelScoped
+    relation: "một dòng mỗi khách sạn (UX_FolioSetting_HotelId); thiếu dòng thì dùng 6 / 100 / tắt, KHÔNG tạo dòng tự động (R-08-10-3)"
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: MaxPage, type: int, required: true, default: 6 }                                  # CF-08: 1..99 (R-08-10-4)
+      - { name: MaxQuantity, type: decimal, required: true, sqlType: "decimal(15,3)", default: 100 }   # CF-43: 1..9,999.999 (R-08-10-7)
+      - { name: AllowManualHourPrice, type: bool, required: true, default: false }                # CF-46 (R-08-10-9)
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+      - { name: CreatedUser, type: int, audit: true }
+      - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: datetime2 }                 # trống tới lần sửa đầu
+      - { name: UpdatedUser, type: "int?", audit: true }
+    indexes:
+      - { name: UX_FolioSetting_HotelId, pattern: uniqueIndex, columns: [HotelId] }

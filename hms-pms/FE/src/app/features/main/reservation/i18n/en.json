@@ -286,6 +286,7 @@
     "grantSmsConsent-label": "Agrees to receive SMS",
     "isBreakfast-label": "Breakfast included",
     "isHold-label": "Hold rooms",
-    "isVisitors-label": "Group guest"
+    "isVisitors-label": "Group guest",
+    "dupWarn": "This command was already processed earlier, possibly with different content. Reload and check the list before trying again."
   }
 }

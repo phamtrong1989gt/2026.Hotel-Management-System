@@ -1,0 +1,225 @@
+# SCREEN SPEC — Folio (Folio / sổ giao dịch của đơn) — format SLS 3.1.0 (cây `nodes`) — ĐỢT 1 (A-110)
+# NGUỒN: mục «Giao diện» của F-08-01 (M1–M4), F-08-02 (M1–M2, M4–M5), F-08-03 (M1), F-08-04 (M1), F-08-10 (M1) [dev duyệt 2026-11-21, A-81] · prep-prompt.md (DEV CHỐT 10: màn phức tạp ⇒ HOÃN UI/UX, ux/kinds + control có sẵn, không CSS riêng).
+# KHÔNG có route riêng: M1 «Màn Folio của đơn» là HỘP TOÀN MÀN HÌNH mở từ tab Giao dịch của hộp đơn (Reservation) / danh sách đơn / sơ đồ phòng (R-08-01 «Tiền điều kiện»); mục menu SSO «Folio» (route FE `folio`) mở màn chọn đơn rồi M1. Các hộp M2–M6, M8–M10, M13, M25 mở từ M1.
+# KHÔNG dựng M7 (ghi theo số phòng — đợt 3), M11, M12 (thanh toán thay khách bỏ đi / các bill còn dư — đợt 2), M14 (Huỷ và ghi lại — đợt 2), M15–M24; nút / lối vào của chúng KHÔNG hiện (hoặc khoá kèm chú thích «làm ở đợt sau»).
+# Nút ghi khoá khi Folio đã đóng sổ (R-08-01-18); máy chủ vẫn kiểm lại. UI/UX các màn phức tạp (M1, M5, M10 …) HOÃN (ui-debt.md). Luật bố cục lõi 7.2: UL22 `hideSaveNew` ở footer hộp (chỉ M5 có «LƯU & THÊM MỚI»); UL24 tiêu đề nhóm có icon.
+module: Folio
+
+screenCount: 11
+
+uxBrief: "Thu ngân mở Folio của một đơn, xem số dư từng Folio và bill, ghi dịch vụ / thanh toán / đặt cọc / hoàn tiền / công nợ, điều chỉnh một phần, đền bù, giảm giá, huỷ giao dịch và nhập thông tin khách của bill."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Màn Folio của đơn (detail-dialog fullscreen; khung 1·2 = danh sách thẻ Folio + bảng giao dịch) ───
+  # Đầu hộp: mã đặt phòng, tên đặt phòng, người đặt; sáu ô tổng hợp; dải ngày hệ thống trễ (≥ 2 ngày); ô Tìm + lọc Trạng thái + ba công tắc dư nợ; thẻ Folio (10 mỗi trang); thẻ Trang (CHƯA TẠO / TRANG n / HỦY); bảng giao dịch nhóm theo loại dịch vụ (50 mỗi trang).
+  # Tự làm mới: danh sách Folio 20 giây, tổng hợp 5 giây (đơn ≥ 20 phòng-đơn: 60 / 30 giây); dừng khi đóng. Menu Hành động: Xem chi tiết (M2) · Thông tin khách (M3) · Xoá thông tin khách của đơn (M4) · Điều chỉnh một phần (M6) · Huỷ giao dịch (M13).
+  - name: FolioMain
+    type: detail-dialog
+    ui: { goal: "Xem số dư các Folio và bill của một đơn và mở các hộp ghi tiền.", emphasis: [totalBalance, totalPaid] }
+    dialog: { size: fullscreen, variant: primary }
+    dto: FolioOverviewDTO
+    uses: [GetFolio, SearchTransactions, SearchBills, GetPostContext]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: bookingReference }
+          - { field: bookingName }
+          - { field: ordererFullName }
+          - { field: totalBalance }
+          - { field: totalPaid }
+          - { field: totalRoom }
+          - { field: totalCancelFee }
+          - { field: totalCompensation }
+          - { field: totalService }
+          - { field: partnerDebt }
+          - { field: delayDays }
+
+  # ─── M2: Hộp chi tiết giao dịch (detail-dialog xl, CHỈ ĐỌC — không Lưu, không Xoá) ───
+  - name: FolioTransactionDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một giao dịch, dòng sản phẩm và giao dịch đối ứng.", emphasis: [total, serviceName] }
+    dialog: { size: xl, variant: primary }
+    dto: FolioTransactionDetailDTO
+    uses: [GetTransaction]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: id }
+          - { field: serviceName }
+          - { field: roomCode }
+          - { field: quantity }
+          - { field: price }
+          - { field: totalDiscount }
+          - { field: totalFirstTax }
+          - { field: totalService }
+          - { field: totalTax }
+          - { field: total }
+          - { field: dateSystem }
+          - { field: shiftId }
+          - { field: paymentRef }
+          - { field: note }
+          - { field: createdUserName }
+          - { field: createdDate }
+
+  # ─── M3: Hộp Thông tin khách của bill (form-dialog lg) — sáu ô, mọi ô không bắt buộc; mã số thuế chỉ cảnh báo mềm; Folio đóng sổ ⇒ chỉ xem ───
+  - name: FolioPageInfoForm
+    type: form-dialog
+    ui: { goal: "Nhập thông tin khách của một bill để in Phiếu thanh toán.", emphasis: [receiverName] }
+    mode: edit
+    dialog: { size: lg, variant: primary }
+    dto: FolioPageInfoDTO
+    command: SaveFolioPageInfoCommand
+    uses: [GetPageInfo, SavePageInfo]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: receiverName, control: text }
+          - { field: receiverAddress, control: textarea, rows: 2 }
+          - { field: receiverTaxCode, control: text }
+          - { field: receiverPhone, control: text }
+          - { field: receiverEmail, control: text }
+          - { field: note, control: textarea, rows: 2 }
+
+  # ─── M4: Hộp xoá thông tin khách của đơn (confirm có ghi chú, dialog-md, mở bằng confirmWithNote) — lý do bắt buộc; hành động nhạy cảm ───
+  - name: FolioClearPageInfoConfirm
+    type: confirm
+    ui: { goal: "Xoá thông tin khách của mọi bill của đơn, bắt buộc lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: ClearFolioPageInfoCommand
+    uses: [ClearPageInfo]
+
+  # ─── M5: Hộp Thêm giao dịch dịch vụ (form-dialog xl; kể cả bán theo sản phẩm) — LƯU & ĐÓNG · LƯU & THÊM MỚI; xác nhận «Bạn có muốn tạo không?» ───
+  - name: FolioPostServiceForm
+    type: form-dialog
+    ui: { goal: "Ghi một dịch vụ hoặc bán sản phẩm vào bill của Folio đang chọn.", emphasis: [serviceId, quantity] }
+    mode: create
+    dialog: { size: xl, variant: primary }
+    dto: FolioPostContextDTO
+    command: PostFolioServiceCommand
+    uses: [GetPostContext, PostService]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: serviceId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: useReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: page, control: number }
+          - { field: quantity, control: number }
+          - { field: price, control: number }
+          - { field: priceReason, control: textarea, rows: 2 }
+          - { field: discountRate, control: number }
+          - { field: discountPrice, control: number }
+          - { field: note, control: textarea, rows: 2 }
+
+  # ─── M6: Hộp Điều chỉnh một phần (form-dialog lg) — kiểu Số lượng / Sản phẩm / Phần trăm / Số tiền; lý do bắt buộc ───
+  - name: FolioAdjustPartialForm
+    type: form-dialog
+    ui: { goal: "Điều chỉnh giảm một phần giao dịch doanh thu đã ghi.", emphasis: [mode] }
+    mode: create
+    dialog: { size: lg, variant: primary }
+    dto: FolioPostResultDTO
+    command: AdjustFolioPartialCommand
+    uses: [SearchTransactions, AdjustPartial]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: mode, control: select, key: folioAdjustMode }
+          - { field: quantity, control: number }
+          - { field: percent, control: number }
+          - { field: amount, control: number }
+          - { field: reason, control: textarea, rows: 2 }
+
+  # ─── M8: Hộp Ghi đền bù (form-dialog lg) — chỉ khi CF-29 Tắt; hiện số dư hiện tại và sau khi ghi; không «LƯU & THÊM MỚI» ───
+  - name: FolioCompensationForm
+    type: form-dialog
+    ui: { goal: "Ghi đền bù cho khách vào bill chịu ghi, tối đa bằng số khách còn nợ.", emphasis: [amount] }
+    mode: create
+    dialog: { size: lg, variant: warn }
+    dto: FolioPostContextDTO
+    command: PostFolioCompensationCommand
+    uses: [GetPostContext, PostCompensation]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: useReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: page, control: number }
+          - { field: amount, control: number }
+          - { field: reason, control: textarea, rows: 2 }
+
+  # ─── M9: Hộp Giảm giá toàn đơn (form-dialog lg) — kiểu Số tiền hoặc Phần trăm; cảnh báo mềm khi số giảm vượt số khách còn nợ ───
+  - name: FolioDiscountForm
+    type: form-dialog
+    ui: { goal: "Ghi giảm giá toàn đơn theo số tiền hoặc phần trăm của bill.", emphasis: [amount, percent] }
+    mode: create
+    dialog: { size: lg, variant: warn }
+    dto: FolioPostContextDTO
+    command: PostFolioDiscountCommand
+    uses: [GetPostContext, PostDiscount]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: serviceId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: useReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: page, control: number }
+          - { field: isPercent, control: toggle }
+          - { field: amount, control: number }
+          - { field: percent, control: number }
+          - { field: reason, control: textarea, rows: 2 }
+
+  # ─── M10: Hộp thanh toán (form-dialog lg) — bốn loại theo nút (Thanh toán · Đặt cọc · Hoàn tiền · Công nợ đối tác); nút «Tính số dư về 0»; LƯU & THÊM MỚI ───
+  - name: FolioPaymentForm
+    type: form-dialog
+    ui: { goal: "Ghi thanh toán, đặt cọc, hoàn tiền hoặc công nợ đối tác vào bill của Folio đang chọn.", emphasis: [serviceId, amount] }
+    mode: create
+    dialog: { size: lg, variant: primary }
+    dto: FolioPostContextDTO
+    command: PostFolioPaymentCommand
+    uses: [GetPostContext, PostPayment]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: serviceId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
+          - { field: page, control: number }
+          - { field: amount, control: number }
+          - { field: paymentRef, control: text }
+          - { field: note, control: textarea, rows: 2 }
+
+  # ─── M13: Hộp Huỷ giao dịch (form-dialog lg) — liệt kê giao dịch + tổng giá trị huỷ; lý do bắt buộc; ô «Có trả hoặc nhận tiền mặt thật» cho tiền mặt thuộc ca đã chốt; XÁC NHẬN THỰC HIỆN ───
+  - name: FolioCancelForm
+    type: form-dialog
+    ui: { goal: "Huỷ các giao dịch đã chọn bằng cách ghi giao dịch đảo dấu, bắt buộc lý do.", emphasis: [reason] }
+    mode: create
+    dialog: { size: lg, variant: warn }
+    dto: FolioPostResultDTO
+    command: CancelFolioTransactionCommand
+    uses: [SearchTransactions, CancelTransaction]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: reason, control: textarea, rows: 3 }
+
+  # ─── M25: Hộp Cấu hình Folio (form-dialog md) — số trang tối đa · số lượng tối đa · cho nhập tay tiền giờ; hướng dẫn nguyên văn «Mỗi trang là một bill của Folio…» ───
+  - name: FolioSettingForm
+    type: form-dialog
+    ui: { goal: "Đặt số trang (bill) tối đa của một Folio, số lượng tối đa của một dòng và cờ nhập tay tiền giờ.", emphasis: [maxPage] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: FolioSettingDTO
+    command: SaveFolioSettingCommand
+    uses: [GetSetting, SaveSetting]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: maxPage, control: number }
+          - { field: maxQuantity, control: number }
+          - { field: allowManualHourPrice, control: toggle }

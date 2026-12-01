@@ -1,0 +1,202 @@
+# API CONTRACT — Folio (Folio / sổ giao dịch của đơn) — MOD-08 · F-08-01, 02, 03, 04, 10, module #31 ĐỢT 1 (A-110; F-08-05…09, 11 hoãn)
+# Nguồn: _architecture/features/F-08-01, 02, 03, 04, 10 (R-08-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-11-30, A-110) · conventions §3 (H1, A-83/84).
+# 16 endpoint: đọc ×7 (Index ×6 · Detail ×1) · ghi ×9. KHÔNG Export / Import / Delete / Batch (DEV CHỐT 7; sổ cái chỉ ghi thêm — huỷ = ghi giao dịch đảo dấu).
+# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 8): SavePageInfo · ClearPageInfo · PostService (K13 + Điều chỉnh một phần dùng AdjustPartial) · PostCompensation · PostDiscount · PostPayment (K15) · CancelTransaction (K16) · Edit (lưu cấu hình F-08-10 — Create và Edit chung Edit, bài học #28). Hành động nhạy cảm (CancelTransaction, PostDiscount, PostCompensation, ClearPageInfo): default: deny.
+# DEVIATION: F-08-10 đề xuất `FolioSetting/Index|Edit`; R74 chỉ cho MỘT tên controller `Folio` ⇒ đọc cấu hình qua `Folio/Index` (GetSetting), ghi qua `Folio/Edit` (SaveSetting) — DEV CHỐT 8.
+# MỌI lệnh GHI TIỀN mang ExpectedDate BẮT BUỘC (R-08-02-19) + RequestId (DC-08). Lệnh thông tin khách và cấu hình mang ExpectedUpdatedDate + RequestId, KHÔNG ExpectedDate.
+
+baseRoute: api/main/Folio
+
+root:
+  - action: GetFolio
+    method: GET
+    route: GetFolio
+    permission: Index
+    query: "FolioOverviewQuery"
+    response: FolioOverviewDTO
+    note: "M1. Tiêu đề đơn, sáu ô tổng hợp, bảng tổng theo loại dịch vụ, thẻ Folio phân trang 10 (MAIN đứng đầu, rồi phòng-đơn theo mã tăng dần), ba bộ đếm công tắc dư nợ KHÔNG phụ thuộc ô Tìm / trạng thái, thẻ Trang của Folio đang chọn, dải ngày hệ thống trễ (R-08-01-1…16). Đơn khách sạn khác ⇒ «Dữ liệu không tồn tại». Số dư tính ra (SUM theo Folio, kể cả trang 100), KHÔNG lưu."
+  - action: SearchTransactions
+    method: GET
+    route: SearchTransactions
+    permission: Index
+    query: "FolioTransactionSearchCommand"
+    response: FolioTransactionPageDTO
+    note: "M1 bảng giao dịch của MỘT Folio và MỘT trang (R-08-01-10, 11, 14): lọc phòng phát sinh / dịch vụ / khoảng ngày hệ thống, 50 dòng (tối đa 100) kèm tổng số dòng, dòng tiêu đề nhóm theo loại dịch vụ tính trên MỌI giao dịch khớp, ô Tổng giảm giá toàn đơn của bill. KHÔNG có truy vấn trả toàn bộ giao dịch của đơn. Trả FolioTransactionPageDTO (không phải APIResponse phân trang chuẩn) để mang các dòng nhóm."
+  - action: SearchBills
+    method: GET
+    route: SearchBills
+    permission: Index
+    query: "FolioBillSearchCommand"
+    response: List<FolioBillDTO>
+    note: "M1 bảng bill của đơn (R-08-01-9, VW-22): mỗi bill CÓ giao dịch một dòng; MAIN đứng đầu rồi Folio rồi trang; 50 / tối đa 100 kèm tổng."
+  - action: GetPostContext
+    method: GET
+    route: GetPostContext
+    permission: Index
+    query: "FolioPostContextQuery"
+    response: FolioPostContextDTO
+    note: "M5 / M8 / M9 / M10. Ngày hệ thống (làm ExpectedDate), CF-08, CF-43, dịch vụ chọn được theo loại hộp (service · compensation · discount · payment + PaymentKind), phòng-đơn và số dư từng bill; CanOpen / BlockedReason (R-08-01-18 e, f; R-08-03-4). Máy chủ VẪN kiểm lại mọi điều kiện khi ghi."
+  - action: GetPageInfo
+    method: GET
+    route: GetPageInfo
+    permission: Index
+    query: "FolioPageInfoQuery"
+    response: FolioPageInfoDTO
+    note: "M3. Thông tin khách của bill; chưa có dòng ⇒ HasRow = false, KHÔNG tạo. Version = UpdatedDate ?? CreatedDate = ExpectedUpdatedDate của lệnh Lưu (FE gửi lại NGUYÊN CHUỖI). IsReadOnly khi Folio đã đóng sổ (R-08-01-24)."
+  - action: GetSetting
+    method: GET
+    route: GetSetting
+    permission: Index
+    response: FolioSettingDTO
+    note: "M25. Chưa có dòng ⇒ 6 / 100 / tắt, HasRow = false, KHÔNG tạo dòng (R-08-10-3). Version = ExpectedUpdatedDate của lệnh Lưu."
+  - action: GetTransaction
+    method: GET
+    route: GetTransaction/{id}
+    permission: Detail
+    response: FolioTransactionDetailDTO
+    note: "M2 hộp chi tiết giao dịch CHỈ ĐỌC (R-08-01-20): đủ cột, dòng sản phẩm, ShiftId, người tạo, giao dịch đối ứng. Giao dịch khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+  - action: SavePageInfo
+    method: POST
+    route: SavePageInfo
+    permission: SavePageInfo
+    body: SaveFolioPageInfoCommand
+    response: FolioPageInfoSaveResultDTO
+    note: "M3; TX-26 (R-08-01-21…26, 29). Kiểm sáu ô độc lập giao diện (từ chối theo ô, KHÔNG lưu); khoá Reservation CHIA SẺ; Folio đóng sổ ⇒ ERR-STATE; so ExpectedUpdatedDate (lệch / chưa có dòng lúc mở mà nay đã có ⇒ ERR-STATE); sáu ô trống ⇒ KHÔNG tạo dòng, dòng đã có bị xoá; y nguyên ⇒ OK Changed = false. KHÔNG ExpectedDate, KHÔNG khoá TimeSystem. Khoá ĐỘC QUYỀN dòng FolioPageInfo của bill trước khi đọc – so – ghi. Nhật ký chỉ «Tên trường: đã đổi». Bản lưu CommandRequest KHÔNG chứa dữ liệu cá nhân."
+  - action: ClearPageInfo
+    method: POST
+    route: ClearPageInfo
+    permission: ClearPageInfo
+    body: ClearFolioPageInfoCommand
+    response: FolioClearResultDTO
+    note: "M4; XF-24, TX-27 (R-08-01-27, 30). Lý do 1..500; khoá Reservation ĐỘC QUYỀN; đơn không có dòng ⇒ «Đơn không có thông tin khách của bill». Mở cho mọi đơn kể cả đã hoàn tất. KHÔNG RequestId (xoá lặp an toàn). Hành động nhạy cảm."
+  - action: PostService
+    method: POST
+    route: PostService
+    permission: PostService
+    body: PostFolioServiceCommand
+    response: FolioPostResultDTO
+    note: "K13; M5; TX-05 (R-08-02-1…25). Revenue: KHÔNG ca, KHÔNG PaymentRef, PostMode 0, snapshot dịch vụ, MỘT hàm tính thuế phí (FolioMath.Compute). Dịch vụ mang mã gán đặc biệt / giảm giá ⇒ SERVICE_ROUTE. BillType 1 ⇒ Products. Số lượng ≤ CF-43. KHÔNG phát EV-05, KHÔNG trừ kho (A-110)."
+  - action: AdjustPartial
+    method: POST
+    route: AdjustPartial
+    permission: AdjustPartial
+    body: AdjustFolioPartialCommand
+    response: FolioPostResultDTO
+    note: "M6; K13 (R-08-02-26…30). Mode: quantity · products · percent · amount. Khoá giao dịch gốc độc quyền theo Id tăng dần, tính số lượng còn lại DƯỚI khoá; dòng điều chỉnh Quantity ÂM, ReferentType Edit; phân bổ phần dư lớn nhất có chặn trần (mỗi thành phần giá thuần / phí / thuế chặn theo phần còn lại, dư dồn sang thành phần còn chỗ); chế độ products CỘNG DỒN số lượng theo ProductId; kiểm trần thành tiền cho MỌI dòng trước khi ghi dòng nào; điều chỉnh số lượng ra dòng 0 đồng ⇒ AMOUNT_ZERO. Gốc KHÔNG đổi. Kiểu percent / amount chỉ cho BillType 0 [AI-PROPOSED]."
+  - action: PostCompensation
+    method: POST
+    route: PostCompensation
+    permission: PostCompensation
+    body: PostFolioCompensationCommand
+    response: FolioPostResultDTO
+    note: "M8; K13 (R-08-02-36…41). Dịch vụ gán COMPENSATION, Quantity −1, Price = số tiền, Total ÂM; CF-29 Bật ⇒ ERR-STATE; khoá Reservation ĐỘC QUYỀN; trần = số dư DƯƠNG của bill (COMPENSATION_CAP). Hành động nhạy cảm."
+  - action: PostDiscount
+    method: POST
+    route: PostDiscount
+    permission: PostDiscount
+    body: PostFolioDiscountCommand
+    response: FolioPostResultDTO
+    note: "M9; K13 (R-08-02-42…48). Dịch vụ IsDiscountTrans còn hiệu lực theo NGÀY HỆ THỐNG; Quantity −1; kiểu phần trăm ⇒ cơ sở tính DƯỚI khoá Reservation ĐỘC QUYỀN, chỉ dịch vụ IsNET; KHÔNG trần theo số nợ — cảnh báo mềm trong Warnings. Hành động nhạy cảm."
+  - action: PostPayment
+    method: POST
+    route: PostPayment
+    permission: PostPayment
+    body: PostFolioPaymentCommand
+    response: FolioPostResultDTO
+    note: "K15; M10; TX-05 (R-08-03-1…25). Kind 0 Thanh toán · 1 Đặt cọc · 2 Hoàn tiền · 3 Công nợ đối tác; Total ÂM trừ Refund. Dịch vụ IsCash ⇒ ca MỞ của CHÍNH người ghi (CA_CHUA_MO / CA_CHO_DUYET); trần Refund / Receivable theo BILL dưới khoá Reservation ĐỘC QUYỀN; PaymentRef theo RequirePaymentRef; cảnh báo mềm trùng mã (ConfirmDuplicateRef). KHÔNG thanh toán thay khách bỏ đi / các bill còn dư (đợt sau)."
+  - action: CancelTransaction
+    method: POST
+    route: CancelTransaction
+    permission: CancelTransaction
+    body: CancelFolioTransactionCommand
+    response: FolioPostResultDTO
+    note: "K16; M13; TX-07 (R-08-04-4…25). 1..200 giao dịch cùng MỘT bill, một vướng ⇒ từ chối CẢ lệnh; ghi giao dịch ĐẢO DẤU (Page 100, ReferentType CreateCancel, ShiftId = ca MỞ của người huỷ cho tiền mặt) + dòng đối trừ, đổi ĐÚNG ba cột của gốc; RealCash chỉ false cho tiền mặt thuộc ca đã chốt số đếm. Bỏ qua đợt 1: hoá đơn MOD-09, phân bổ phiếu thu #32, EV-06. Hành động nhạy cảm."
+  - action: SaveSetting
+    method: POST
+    route: SaveSetting
+    permission: Edit
+    body: SaveFolioSettingCommand
+    response: FolioSettingSaveResultDTO
+    note: "M25; F-08-10 (R-08-10-2…18). Ba giá trị lưu CHUNG; so ExpectedUpdatedDate (lệch / chưa có dòng lúc mở mà nay đã có ⇒ ERR-STATE); giảm MaxPage dưới trang đang dùng ⇒ MAX_PAGE_IN_USE (KHÔNG lưu); y nguyên ⇒ OK, Changed = false, KHÔNG nhật ký. KHÔNG ExpectedDate, KHÔNG khoá TimeSystem. Khoá ĐỘC QUYỀN dòng FolioSetting trước khi đọc – so – ghi."
+
+commandVariants:
+  FolioOverviewQuery:
+    fields: [ReservationId, Search, RoomStatus, ShowZero, ShowNegative, ShowPositive, FolioKey]
+    reason: "Kế thừa BaseSearchPagedCommand (PageIndex / PageSize = phân trang Folio, cỡ 10 cố định)."
+  FolioTransactionSearchCommand:
+    fields: [ReservationId, FolioKey, Page, UseReservationRoomId, ServiceId, DateFrom, DateTo]
+  FolioBillSearchCommand:
+    fields: [ReservationId]
+  FolioPostContextQuery:
+    fields: [ReservationId, Kind, PaymentKind]
+  FolioPageInfoQuery:
+    fields: [ReservationId, FolioKey, Page]
+  SaveFolioPageInfoCommand:
+    fields: [ReservationId, FolioReservationRoomId, Page, ReceiverName, ReceiverAddress, ReceiverTaxCode, ReceiverPhone, ReceiverEmail, Note, ExpectedUpdatedDate, RequestId]
+    reason: "HotelId KHÔNG có (máy chủ gán từ đơn). Không ExpectedDate (R-08-01-26)."
+  ClearFolioPageInfoCommand:
+    fields: [ReservationId, Reason]
+  PostFolioServiceCommand:
+    fields: [ReservationId, ServiceId, UseReservationRoomId, FolioReservationRoomId, Page, Quantity, Price, PriceReason, DiscountRate, DiscountPrice, Note, Products, ExpectedDate, RequestId]
+    reason: "PaymentRef KHÔNG có (dịch vụ doanh thu không có — R-08-02-22); PostMode / ShiftId / snapshot do máy chủ gán."
+  FolioProductLine:
+    fields: [ProductId, Quantity, Price]
+  PostFolioCompensationCommand:
+    fields: [ReservationId, UseReservationRoomId, FolioReservationRoomId, Page, Amount, Reason, ExpectedDate, RequestId]
+    reason: "Không có ServiceId: máy chủ dùng dịch vụ gán COMPENSATION (R-08-02-36)."
+  PostFolioDiscountCommand:
+    fields: [ReservationId, ServiceId, UseReservationRoomId, FolioReservationRoomId, Page, IsPercent, Amount, Percent, Reason, ExpectedDate, RequestId]
+    reason: "IsPercent là bool? + [Required] (bài học #13)."
+  PostFolioPaymentCommand:
+    fields: [ReservationId, Kind, ServiceId, FolioReservationRoomId, Page, Amount, PaymentRef, Note, ConfirmDuplicateRef, ExpectedDate, RequestId]
+    reason: "Kind do nút bấm quyết định; Amount luôn DƯƠNG, máy chủ gán dấu (R-08-03-5)."
+  AdjustFolioPartialCommand:
+    fields: [ReservationId, TransactionIds, Mode, Quantity, Percent, Amount, Products, Reason, ExpectedDate, RequestId]
+  CancelFolioTransactionCommand:
+    fields: [ReservationId, TransactionIds, Reason, RealCash, ExpectedDate, RequestId]
+  FolioRealCashFlag:
+    fields: [TransactionId, HasRealCash]
+  SaveFolioSettingCommand:
+    fields: [MaxPage, MaxQuantity, AllowManualHourPrice, ExpectedUpdatedDate, RequestId]
+    reason: "MaxPage / MaxQuantity / AllowManualHourPrice là nullable + [Required] (bài học #13): client bỏ trường không được lặng lẽ đặt 0 / tắt."
+
+dtoVariants:
+  FolioOverviewDTO:
+    purpose: "Màn Folio của đơn (M1)"
+    fields: [ReservationId, BookingReference, BookingName, OrdererFullName, AutoMoveToMain, TotalBalance, TotalPaid, TotalRoom, TotalCancelFee, TotalCompensation, TotalService, PartnerDebt, ByServiceType, FolioTotal, Folios, CountZero, CountNegative, CountPositive, SelectedFolioKey, Pages, MaxPage, SystemDate, DelayDays]
+  FolioCardDTO:
+    fields: [FolioKey, Code, RoomCode, RoomStatus, Balance, IsClosed]
+  FolioPageTabDTO:
+    fields: [Page, Balance, Count, HasInfo]
+  FolioServiceTypeTotalDTO:
+    fields: [ServiceTypeId, ServiceTypeName, Count, Total]
+  FolioTransactionPageDTO:
+    fields: [Rows, Total, PageIndex, PageSize, Groups, DiscountTotal]
+  FolioTransactionDTO:
+    fields: [Id, ReservationId, UseReservationRoomId, FolioReservationRoomId, RoomId, RoomCode, ServiceId, ServiceName, ServiceTypeId, ServiceTypeName, BindingCode, Nature, PaymentKind, IsCash, IsDiscountTrans, BillType, Page, Price, Quantity, TaxRate, ServiceRate, TotalDiscount, TotalFirstTax, TotalService, TotalTax, Total, ReferentId, ReferentType, DateSystem, ShiftId, PaymentRef, PostMode, HasRealCash, Note, CreatedDate, CreatedUser, CreatedUserName, IsCancelled, SourceShiftClosed, CanSelect]
+  FolioTransactionDetailDTO:
+    purpose: "Hộp chi tiết giao dịch chỉ đọc (M2)"
+    fields: [Items, RelatedIds, ReplacedById, FolioName]
+    reason: "Kế thừa FolioTransactionDTO. // R88-OK: Items / RelatedIds là dòng sản phẩm và mã liên kết của MỘT giao dịch (vài dòng), cần đủ cho hộp chỉ đọc."
+  FolioItemDTO:
+    fields: [Id, ProductId, ProductName, WarehouseId, Quantity, Price, Total]
+  FolioBillDTO:
+    fields: [FolioReservationRoomId, FolioName, Page, RevenueTotal, PaymentTotal, Balance, Count, HasInfo]
+  FolioPostContextDTO:
+    fields: [SystemDate, MaxPage, MaxQuantity, Services, Rooms, Bills, CanOpen, BlockedReason, CompensationServiceId, HasNonDefaultPartner]
+  FolioServiceOptionDTO:
+    fields: [Id, Code, Name, ServiceTypeId, ServiceTypeName, Price, TaxRate, ServiceCharge, IsNET, BillType, IsAllowEditPrice, RequireRoom, IsCash, RequirePaymentRef, ValidFrom, ValidTo, Products]
+  FolioProductOptionDTO:
+    fields: [ProductId, Name, Price]
+  FolioPageInfoDTO:
+    fields: [HasRow, ReservationId, FolioReservationRoomId, Page, ReceiverName, ReceiverAddress, ReceiverTaxCode, ReceiverPhone, ReceiverEmail, Note, Version, TaxCodeWarning, IsReadOnly]
+  FolioPageInfoSaveResultDTO:
+    fields: [IsDuplicate, ResultCode, Changed, Deleted, Info]
+  FolioClearResultDTO:
+    fields: [Deleted]
+  FolioPostResultDTO:
+    fields: [IsDuplicate, ResultCode, TransactionIds, CancelledIds, BillBalance, DateSystem, Warnings]
+  FolioSettingDTO:
+    fields: [HasRow, MaxPage, MaxQuantity, AllowManualHourPrice, Version, UpdatedUser, HotelName]
+  FolioSettingSaveResultDTO:
+    fields: [IsDuplicate, ResultCode, Changed, Setting]

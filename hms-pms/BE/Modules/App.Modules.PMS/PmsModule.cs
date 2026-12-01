@@ -315,6 +315,18 @@ public static class PmsModule
         services.AddScoped<ITransactionCashReader, TransactionCashReader>();
         services.AddRoleService<IShiftService, ShiftService>(RepositoryRole.Operational);
 
+        // ── MOD-08 · F-08-01, 02, 03, 04, 10 Folio / sổ giao dịch (Folio; module #31, ĐỢT 1 — A-110; F-08-05…09, 11 hoãn) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): ITransactionRepository (#15 / #26, thêm hàm tổng theo bill + khoá hàng TX-05 / TX-07),
+        // ITransactionItemRepository, IReservation* / IRoom / IService / IServiceType / IHotelServiceBinding / IProduct / IProductsService / IWarehouse / IPartner / IShift / IHotel / ICommandRequest, ITimeSystemView (VW-01).
+        // THÊM: hai repository (FolioSetting / FolioPageInfo), khoá hàng = CÙNG thể hiện TransactionRepository (một DbContext / giao dịch của dịch vụ) và dịch vụ (nhận ILogService / ITransactionExecutor ⇒ AddRoleService).
+        // KHÔNG Excel / hàng loạt nên KHÔNG IImportService; KHÔNG AddOperationalCategoryCache (gate HotelScopeArchitectureTests); KHÔNG phát EV-05 / EV-06 / EV-26 (A-110 mục 4).
+        services.AddRoutedRepository<IFolioSettingRepository, FolioSettingRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IFolioPageInfoRepository, FolioPageInfoRepository>(RepositoryRole.Operational);
+        services.AddScoped<IFolioRowLock>(sp => (IFolioRowLock)sp.GetRequiredService<ITransactionRepository>());
+        services.AddRoleService<IFolioService, FolioService>(RepositoryRole.Operational);
+        // ĐỢT 2 (A-111): VW-06 / VW-22 (IFolioBalanceView) và kiểm GATE-03 / GATE-04 (IFolioCheckoutGate) công bố cho module khác DƯỚI DẠNG DỊCH VỤ TRONG TIẾN TRÌNH (CHỈ ĐỌC — không khoá, không nhật ký; KHÔNG ILogService / ITransactionExecutor ⇒ AddScoped). Reservation #28 đợt 3 sẽ gọi; ĐỢT 2 KHÔNG sửa Reservation.
+        services.AddScoped<IFolioBalanceView, FolioBalanceView>();
+        services.AddScoped<IFolioCheckoutGate, FolioCheckoutGate>();
+
         // ── MOD-06 Đặt phòng (Reservation; module #28, ĐỢT 1: F-06-01, 02, 03, 05, 09) ── THEO KHÁCH SẠN (H1, A-84). Reservation CHUYỂN sang IHotelScoped (repository HotelScopedRepository, đã đăng ký ở khối MOD-06 phía trên).
         // Dùng lại đăng ký sẵn (luật B2): IReservation* / IPartner* / IRoom* / IZone / IFloor / IRoomConnection / IPayment / IBookingStatus / IGuestClass / IHotel / IHotelServiceBinding / ICommandRequest / IRoomBlock, ITimeSystemView (VW-01),
         // IDayPriceLookup / IHourPriceLookup (VW-08), ICustomerDirectory / ICustomerCommands (VW-09, CMD-04, CMD-09), IEventPublisher (H3). THÊM: khoá hàng TX-01/02/03/10 và bộ cấp BookingReference = CÙNG thể hiện ReservationRepository

@@ -1,0 +1,109 @@
+using App.Modules.PMS.Domain.HotelScope;
+using App.Modules.PMS.Persistence;
+using App.Modules.PMS.Persistence.HotelScope;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using PTCore.Application;
+using PTCore.Common;
+using PTCore.Domain.Core;
+using PTCore.Persistence.Base;
+using System.Data;
+
+namespace App.Modules.PMS.Application;
+
+public partial class FolioService
+{
+    /// <summary>
+    /// Khung CHUNG của mọi lệnh ghi tiền (TX-05 ghi · TX-07 huỷ; R-08-02-18…20, R-08-04-23 / 24): kiểm hình dạng <c>RequestId</c> → tra <c>CommandRequest</c> (đã Thành công / ERR-STATE thì trả kết quả cũ, không ghi lần hai) → kiểm đầu vào độc lập giao diện (TRƯỚC khoá)
+    /// → mở giao dịch <c>ReadCommitted</c> và chạy <paramref name="body"/> (khoá <c>TimeSystem</c> chia sẻ → <c>Reservation</c> → <c>Shift</c> → giao dịch gốc nằm TRONG body). ERR-STATE lưu ở giao dịch RIÊNG (<c>RejectStateAsync</c>);
+    /// ERR-BUSY, ERR-DAY, ERR-INPUT và mọi từ chối khác KHÔNG lưu (gửi lại sau khi sửa vẫn chạy được). Không có trạng thái ghi một phần: lỗi ở bất kỳ phần nào thì cả giao dịch hoàn lại.
+    /// </summary>
+    private async Task<APIResponse<TResult>> ExecuteAsync<TResult>(
+        string? rawRequestId,
+        Func<APIResponse<TResult>?> validate,
+        Func<TimeSpan, Task<FolioAttempt<TResult>>> body,
+        CancellationToken ct,
+        Func<TResult, Task>? rebuild = null)
+        where TResult : class, ICommandRequestResult, new()
+    {
+        var requestId = CommandRequestGuard.Normalize(rawRequestId);
+        try
+        {
+            var shape = CommandRequestGuard.ValidateRequestId<TResult>(requestId);
+            if (shape is not null)
+                return shape;
+
+            var replay = await _guard.ReplayAsync<TResult>(requestId, FolioRules.MsgStateFallback, rebuild, ct);
+            if (replay is not null)
+                return replay;
+
+            var invalid = validate();
+            if (invalid is not null)
+                return invalid;
+
+            var timeout = await LockTimeoutAsync(ct);
+            var attempt = await _transaction.ExecuteInTransactionAsync(() => body(timeout), IsolationLevel.ReadCommitted, ct);
+            if (attempt.Response is not null)
+                return attempt.Response;
+
+            return await _guard.RejectStateAsync<TResult>(requestId, attempt.ReasonCode, attempt.StateMessage, ct, rebuild);
+        }
+        catch (FolioLockTimeoutException ex)
+        {
+            _logger.LogWarning(ex, "Folio: chờ khoá TX-05 / TX-07 quá hạn");
+            return Reject<TResult>(FolioRules.CodeErrBusy, FolioRules.MsgErrBusy);
+        }
+        catch (FolioAbortException ex)
+        {
+            return Reject<TResult>(ex.Code, ex.Message);
+        }
+        catch (Exception ex) when (ex is HotelAccessDeniedException or HotelReferenceNotFoundException)
+        {
+            // R-08-02-2: bản ghi tham chiếu thuộc khách sạn khác (hoặc không tồn tại) ⇒ từ chối, không ghi gì, không tiết lộ.
+            return Reject<TResult>(FolioRules.CodeHotelMismatch, FolioRules.MsgNotFound);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            try
+            {
+                var replay = await _guard.ReplayAsync<TResult>(requestId, FolioRules.MsgStateFallback, rebuild, ct);
+                if (replay is not null)
+                    return replay;
+                // UX_Transaction_ReferentId_CreateCancel / UX_FolioPageInfo_… / UX_FolioSetting_HotelId: bên thua cuộc đua ⇒ ERR-STATE (lưới an toàn ở CSDL — R-08-04-16).
+                return await _guard.RejectStateAsync<TResult>(requestId, FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback, ct, rebuild);
+            }
+            catch (Exception inner) { return _logger.LogErrorAndReturn<TResult>(inner); }
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<TResult>(ex); }
+    }
+
+    /// <summary>
+    /// Mở đầu thân giao dịch ghi tiền theo ĐÚNG thứ tự khoá (R-08-02-20): (1) khoá CHIA SẺ <c>TimeSystem</c> và đọc ngày DƯỚI khoá (không có dòng ⇒ <c>NO_SYSTEM_DATE</c>); (2) so <c>ExpectedDate</c> (lệch ⇒ <c>ERR-DAY</c>, KHÔNG lưu);
+    /// (3) khoá hàng đơn (<paramref name="exclusive"/> true cho Refund / Receivable / đền bù / giảm giá phần trăm — đổi số dư bill đang kiểm trần); (4) nạp đơn + phòng-đơn. Trả (ngữ cảnh, ngày hệ thống) hoặc phản hồi dừng.
+    /// </summary>
+    private async Task<(FolioContext? Context, DateTime Date, APIResponse<TResult>? Stop)> BeginAsync<TResult>(int reservationId, DateTime? expectedDate, bool exclusive, TimeSpan timeout, CancellationToken ct)
+        where TResult : class, ICommandRequestResult, new()
+    {
+        var locked = await _rowLock.LockSystemDateAsync(timeout, ct);
+        if (locked is not { } date)
+            return (null, default, Reject<TResult>(FolioRules.CodeNoSystemDate, FolioRules.MsgNoSystemDate));
+        if (expectedDate is not { } expected)
+            return (null, default, Reject<TResult>(FolioRules.CodeErrInput, FolioRules.MsgErrInput));
+        if (expected.Date != date.Date)
+            return (null, default, Reject<TResult>(FolioRules.CodeErrDay, FolioRules.MsgErrDay(expected, date)));
+
+        await _reservations.RequireSameHotelAsync(reservationId, ct);
+        if (!await _rowLock.LockReservationAsync(reservationId, exclusive, timeout, ct))
+            return (null, default, Reject<TResult>(FolioRules.CodeHotelMismatch, FolioRules.MsgNotFound));
+        var context = await LoadContextAsync(reservationId, ct);
+        return context is null
+            ? (null, default, Reject<TResult>(FolioRules.CodeHotelMismatch, FolioRules.MsgNotFound))
+            : (context, date.Date, null);
+    }
+
+    /// <summary>Hình dạng chung của lệnh ghi tiền (độc lập giao diện, TRƯỚC khoá): thiếu <c>ExpectedDate</c> ⇒ <c>ERR-INPUT</c> (R-08-02-19).</summary>
+    private static APIResponse<TResult>? ValidateExpectedDate<TResult>(DateTime? expectedDate) where TResult : class, ICommandRequestResult, new()
+        => expectedDate is null || expectedDate.Value == default
+            ? Reject<TResult>(FolioRules.CodeErrInput, FolioRules.MsgErrInput)
+            : null;
+}

@@ -1,4 +1,5 @@
 // reservation.util.ts — hàm THUẦN của module Đặt phòng (đợt 1): kiểm ô lọc, dựng tham số / lệnh, điều kiện hiện nút, tính khung ngày / tồn, kết cục lệnh ghi. Có test node (reservation-util.test.mjs).
+import { isSameDuplicate, type RequestAttempt } from '../../shared/request-intent.util';
 import {
   AssignRoomPayload, CheckInPayload, RESERVATION_KEYWORD_MAX, RESERVATION_KEYWORD_MIN, RESERVATION_MAX_RANGE_DAYS, RESERVATION_STATUS, RESERVATION_STATUS_KEYS, ReservationRoomDTO,
 } from './reservation.model';
@@ -67,7 +68,27 @@ export function buildCheckInPayload(
 export function fingerprintOf(payload: object): string {
   const copy = { ...(payload as Record<string, unknown>) };
   delete copy['requestId'];
-  return JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null]));
+  // Dấu được GHI vào sessionStorage cùng lần chờ: lệnh mang họ tên / số giấy tờ / điện thoại / email / địa chỉ / ngày sinh ⇒ KHÔNG lưu nguyên văn, chỉ lưu BĂM (A-109, D90).
+  return 'fp:' + hash53(JSON.stringify(Object.keys(copy).sort().map((k) => [k, copy[k] ?? null])));
+}
+
+/** Băm 53 bit (cyrb53) — đủ để phân biệt nội dung lệnh trong một lần chờ; KHÔNG dùng cho bảo mật. */
+export function hash53(text: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+
+/** Kết quả CŨ (ERR-DUP) chỉ được coi là «đúng lần đang làm» khi mã do chính hộp gửi, cùng nội dung, lệnh không mang bí mật mới và bản ghi trả khớp lựa chọn (lessons #22). */
+export function dupAccepted(attempt: RequestAttempt, itemMatches: boolean): boolean {
+  return isSameDuplicate(attempt, false, itemMatches);
 }
 
 export type OutcomeKind = 'ok' | 'dup' | 'state' | 'busy' | 'day' | 'room' | 'field' | 'blocked' | 'other';

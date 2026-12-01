@@ -5,6 +5,7 @@ feModule: main        # features/main/hotel
 # scope = glob (từ gốc 1.DzonAI) của DẤU VÂN TAY fp — chuẩn §4. Luôn loại: _session/**, logs/**, bin/**, obj/**, node_modules/**. Dòng bắt đầu `!` = glob LOẠI TRỪ (vd tệp tên ghép của module khác lọt vào `*{M}*`)
 # (Khối dưới chỉ là MẪU: `module-session-tool init` GHI ĐÈ bằng scope sinh từ tên module + mọi entity trong model.yaml. Tệp dùng chung / DTO tên riêng thêm tay; kiểm: `scope-gaps`.)
 scope:
+  - src/Apps/PMS/scripts/sql/*seed-bo-chuan*
   - _contracts/modules/Hotel/**
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*Hotel*
   - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/Hotel/**

@@ -1,0 +1,69 @@
+<!-- cancel/folio-cancel-form.component.html — M13 «Hộp Huỷ giao dịch» (form-dialog create-only, dialog-lg, tông warn; F-08-04). UI/UX HOÃN (ui-debt.md UI-08-04-1): g-note + ct-info + g-table + ct-field có sẵn, KHÔNG SCSS riêng.
+     Thứ tự thân (confirm.md): HẬU QUẢ (g-note cảnh báo) → đối tượng (ct-info) → bảng «Giao dịch sẽ huỷ» → Lý do. Footer: «Xác nhận thực hiện» (nguy hiểm) + Đóng, hideSaveNew (UL22). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="cancel" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="5" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.post.loadError" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (blockedReason) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
+      }
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      <div class="g-note g-note--warn" role="status">
+        <mat-icon>warning</mat-icon>
+        <span class="g-note__body">{{ 'folio.cancel.consequence' | translate: { n: data.rows.length, total: total | number } }}</span>
+      </div>
+      @if (tooMany) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.cancel.tooMany' | translate: { max: maxSelected } }}</span></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'folio.cancel.listGroup' | translate }}</span></h3>
+        <table class="g-table" role="grid">
+          <thead>
+            <tr>
+              <th>{{ 'folio.col.id' | translate }}</th><th>{{ 'folio.col.service' | translate }}</th><th>{{ 'folio.col.room' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th>
+              <th>{{ 'folio.col.dateSystem' | translate }}</th><th>{{ 'folio.col.cash' | translate }}</th>@if (anyFlag) { <th>{{ 'folio.cancel.realCash' | translate }}</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.rows; track row.id) {
+              <tr>
+                <td>{{ row.id }}</td>
+                <td>{{ row.serviceName }}</td>
+                <td>{{ row.roomCode ?? '—' }}</td>
+                <td [class.g-text--error]="row.total < 0">{{ row.total | number }}</td>
+                <td>{{ row.dateSystem | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ (row.isCash ? 'folio.yes' : 'folio.no') | translate }}</td>
+                @if (anyFlag) {
+                  <td>
+                    @if (hasFlag(row)) {
+                      <ct-slide-toggle [ngModel]="realCash[row.id]" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setFlag(row, $event)">{{ (realCash[row.id] ? 'folio.yes' : 'folio.no') | translate }}</ct-slide-toggle>
+                    } @else {
+                      —
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (anyFlag) { <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.cancel.realCashHint' | translate }}</p> }
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">edit_note</mat-icon><span>{{ 'folio.cancel.reasonGroup' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" />
+        </div>
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.CancelTransaction" [saveApi]="saveApi" [saveLabel]="'folio.cancel.ok' | translate" saveIcon="cancel" [hideSaveNew]="true" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />

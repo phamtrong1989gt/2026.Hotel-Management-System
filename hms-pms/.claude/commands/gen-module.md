@@ -1,5 +1,5 @@
 ---
-description: "Gen-module: MỘT lệnh cho cả chuỗi — đọc prompt module trong {app_contracts}/_plan/prompts → /sql-interview (hỏi dev) → khi dev nói 'ok/chốt' thì TỰ chạy tiếp /spec-prep → /scaffold (bỏ /test theo D-32) → /fe-developer → /review (BE) + /fe-review (FE) BẮT BUỘC chạy thật ngay sau khi sinh, sửa lỗi ❌ → cập nhật MODULES.md → ghi mọi điểm kẹt của khung (AI không hiểu / không có control FE / gate báo sai) thành prompt vào _bmad/_pending/ (KHÔNG sửa tệp hệ thống _bmad). Chỉ dừng khi cần người trả lời hoặc có FAIL."
+description: "Gen-module: sinh trọn một hoặc nhiều module từ prompt trong `_plan/prompts`: phỏng vấn → spec → BE → FE → review bắt buộc → ghi điểm kẹt vào `_bmad/_pending` (không sửa tệp hệ thống). Dùng khi làm module mới; chỉ dừng khi cần người trả lời hoặc có FAIL."
 argument-hint: "<số module 01–48 (theo _plan/prompts/README.md) | đường dẫn tệp prompt | nhiều module: '03 05 06'> [--co-test] [--khong-fe] [--tung-buoc] [--ui-ngay]"
 ---
 

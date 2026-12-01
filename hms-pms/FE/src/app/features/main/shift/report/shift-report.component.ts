@@ -13,7 +13,7 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { SHIFT_CLOSE_KIND, SHIFT_PAGE_SIZE, ShiftDTO, ShiftReportDTO, ShiftSettleRowDTO, ShiftTransactionDTO } from '../shift.model';
 import { formatDmy } from '../../room-block/room-block.util';
 import { ShiftService } from '../shift.service';
-import { statusKey } from '../shift.util';
+import { editsTruncation, statusKey } from '../shift.util';
 
 const MAX_APPENDIX_PAGES = 200;
 
@@ -225,6 +225,12 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
         : m.approvalStatus === null ? this.translate.instant('shift.movement.effective') : this.translate.instant(`shift.movement.approval.${m.approvalStatus}`),
       markText: [m.writtenAfterFirstCount ? this.translate.instant('shift.movement.afterCount') : '', m.voidedAfterFirstCount ? this.translate.instant('shift.movement.voidAfterCount') : ''].filter(Boolean).join(' · '),
     }));
+  }
+
+  /** Dòng chú thích khi khối 5c bị cắt trần 200 lần sửa mới nhất (R88); rỗng khi đủ. */
+  get editsNote(): string {
+    const cut = editsTruncation(this.report?.openingEditCount, this.report?.openingEdits.length ?? 0);
+    return cut ? this.translate.instant('shift.report.editsTruncated', cut) : '';
   }
 
   /** Dòng lịch sử sửa tiền đầu ca kèm nhãn «ghi sau lần đếm đầu». */

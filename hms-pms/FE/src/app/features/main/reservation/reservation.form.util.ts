@@ -90,7 +90,7 @@ export function firstCreateError(d: CreateDraft, maxRooms: number, now: string):
   return null;
 }
 
-/** Hàm hỗ trợ của màn. */
+/** Giá trị là số nguyên dương thật (không chấp nhận chuỗi số) — dùng cho Id đối tác / thanh toán / loại phòng. */
 function positiveInt(value: unknown): boolean {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
@@ -123,7 +123,7 @@ export function buildLine(l: CreateDraft['lines'][number]): CreateReservationLin
   };
 }
 
-/** Hàm hỗ trợ của màn. */
+/** Đổi giá trị ô nhập sang số; trống hoặc không phải số hữu hạn ⇒ null (gửi null TƯỜNG MINH, không bỏ trường). */
 function numOrNull(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
   const n = Number(value);

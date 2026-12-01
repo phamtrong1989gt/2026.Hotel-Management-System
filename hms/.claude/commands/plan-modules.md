@@ -1,5 +1,5 @@
 ---
-description: "Plan-modules: từ thư mục THIẾT KẾ (định dạng bất kỳ) → cùng dev CHỐT danh sách module (danh mục / nghiệp vụ / quy trình / dùng lại lõi), thứ tự xây, phụ thuộc và gói đầu vào cho TỪNG module — KHÔNG sinh mã, KHÔNG sinh spec. Chốt xong mới ghi kế hoạch vào {app_contracts}/_plan/; dev chạy pipeline BMAD từng module."
+description: "Plan-modules: từ thư mục thiết kế, cùng dev CHỐT danh sách module, thứ tự xây, phụ thuộc và gói đầu vào từng module; chốt xong mới ghi vào `_plan/`. Dùng trước khi chạy /gen-module. Không sinh mã, không sinh spec."
 argument-hint: "<SOURCE: thư mục thiết kế> [--pham-vi=toan-du-an|<mô tả phần>] [--cap-nhat]"
 ---
 

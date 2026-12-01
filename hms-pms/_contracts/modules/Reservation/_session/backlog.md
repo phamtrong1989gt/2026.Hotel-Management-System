@@ -10,3 +10,6 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Mã nhạy cảm `SetManualPrice` / `OverridePriceGroup` (CR-13): kiểm quyền riêng ở máy chủ nếu dev chốt — SPEC · BE
 - [ ] Bảng đếm `BookingReference` (H5, QP-7): thay `sp_getapplock` + MAX nếu dev cấp DDL — LÕI/SPEC · BE
 - [ ] Đợt 2–4: sửa đơn (F-06-04), đổi phòng (F-06-06), check-out, huỷ / noshow, hoàn tác, hàng loạt, xếp tự động, nhập khách — theo A-104
+- [ ] Cảnh báo mềm «đơn khác cùng đối tác / cùng điện thoại người đặt giao khoảng ngày» (R-06-02-8) — HOÃN theo review (A-109), không làm đợt 1 — VIBE · BE
+- [ ] Gỡ khách TRƯỚC giờ vào của chính dòng (phòng-đơn Booked chưa tới ngày nhận): hiện mặc định giờ vào của dòng — làm rõ với dev (R-06-09-18) — SPEC · BE
+- [ ] ManualPrices (lưới giá theo đêm) ở M6 chưa có ô nhập FE (BE đã nhận) — VIBE · FE

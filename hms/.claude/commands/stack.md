@@ -36,6 +36,15 @@ Thứ tự bật: SSO → File API → BDS → PMKT → gateway → FE. Thứ t�
 - Gateway, FE chỉ tắt được khi do `dev-stack.ps1` mở. Dịch vụ do shell nền của một phiên Claude mở (không ghi PID) cần tắt bằng `TaskStop` của chính phiên đó.
 - `pmkt` / `fe-pmkt` có thể không lên khi PMKT chưa đăng ký client ở SSO (`src/Apps/PMKT/BE/App.Api.PMKT/.env` thiếu khoá riêng) — đó là điều kiện thiếu, không phải lỗi công cụ; nói rõ và chỉ tới `docs/deploy/chay-thu-pmkt-linked.md`.
 
+## Bẫy hay gặp
+
+- **SSO có thể đang đọc tệp env khác tệp vừa sửa.** `start` / `restart sso` đọc `project` ở `workspace.json`; có tệp `.env.<mã dự án>` cạnh `.env` của host SSO thì tự thêm `-Project <mã>` (dòng «SSO dung .env.<mã>»). Đọc dòng đó và báo người dùng SSO đang trỏ máy chủ / CSDL nào (không in chuỗi kết nối) — tệp này có thể trỏ máy chủ dùng chung. Muốn dùng `.env`: `stop sso`, rồi chạy ở lõi `src/Services/Sso/scripts/start.ps1 -Snapshot` (không `-Project`).
+- **Đổi CSDL của SSO khi phần mềm khác còn chạy:** phần mềm đặt `Deployment__SsoSync__Mode=Apply` có thể đồng bộ quyền từ một SSO không phải của nó. Nêu ra và HỎI trước khi đổi; người dùng đồng ý tắt thì `dev-stack.ps1 stop <mục>` (mục không do công cụ mở ⇒ chỉ cho người dùng cách tắt).
+- **Không bọc `dev-stack.ps1` trong ống** (`| …`, `2>&1 | …`): API do nó sinh ra giữ ống nên lệnh treo dù dịch vụ đã lên. Chạy nền trực tiếp, hoặc `Start-Process` ghi ra tệp.
+- **SSO đôi khi quá hạn chờ lên** ngay sau khi build: chạy lại `restart sso -NoBuild` (dùng bản vừa build; `dev-stack.ps1` mặc định build, không có cờ `-Build`).
+- **Dịch vụ ngoài bảng trên** (API / FE chạy tay) không được `restart all` / `stop all` đụng tới, và sửa mã BE xong không tự lên bản mới — so giờ DLL với lần sửa trước khi nói «đã chạy bản mới».
+- **Đang `git stash` / `rebase` / `pull` thì đừng `restart`:** tệp biến mất tạm ⇒ build lỗi CS2001, mà API đã bị tắt trước khi build.
+
 ## Ví dụ
 
 - `/stack status` — xem cả bộ.

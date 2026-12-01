@@ -13,4 +13,5 @@ public class ReservationDetailDTO : ReservationDTO
     public bool IsBreakfast { get; set; }
     public string? ColorVisitors { get; set; }
     public bool ReadOnly { get; set; }
+    public int ExportLimit { get; set; } = 100;
 }

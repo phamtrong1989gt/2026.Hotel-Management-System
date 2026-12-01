@@ -286,6 +286,7 @@
     "grantSmsConsent-label": "Đồng ý nhận SMS",
     "isBreakfast-label": "Gồm ăn sáng",
     "isHold-label": "Tạm giữ phòng",
-    "isVisitors-label": "Khách đoàn"
+    "isVisitors-label": "Khách đoàn",
+    "dupWarn": "Lệnh này đã được xử lý ở lần gửi trước, có thể với nội dung khác. Hãy tải lại và kiểm tra danh sách trước khi làm lại."
   }
 }

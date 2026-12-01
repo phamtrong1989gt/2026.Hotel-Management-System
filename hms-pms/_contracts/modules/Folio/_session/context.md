@@ -1,0 +1,37 @@
+---
+module: Folio
+project: PMS          # App.Modules.PMS
+feModule: main        # features/main/folio
+# scope = glob (từ gốc 1.DzonAI) của DẤU VÂN TAY fp — chuẩn §4. Luôn loại: _session/**, logs/**, bin/**, obj/**, node_modules/**. Dòng bắt đầu `!` = glob LOẠI TRỪ (vd tệp tên ghép của module khác lọt vào `*{M}*`)
+scope:
+  - _contracts/modules/Folio/**
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*Folio*
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Persistence/TransactionRepository.Locks.cs
+  - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/Folio/**
+  - src/Apps/PMS/FE/src/app/features/main/folio/**
+  - src/Apps/PMS/FE/scripts/tests/folio-*.test.mjs
+  - src/Apps/PMS/scripts/sql/*folio*
+---
+
+# Context — Folio
+
+## Ý nghĩa module
+
+Folio / sổ giao dịch của đơn (MOD-08, module #31): thu ngân mở Folio của một đơn, xem số dư từng Folio và bill, ghi dịch vụ và bán sản phẩm, thu tiền (thanh toán, đặt cọc, hoàn tiền, công nợ đối tác), điều chỉnh một phần, đền bù, giảm giá toàn đơn, huỷ giao dịch (ghi giao dịch đảo dấu — sổ cái CHỈ GHI THÊM), thông tin khách của bill, cấu hình số trang. Dữ liệu THEO KHÁCH SẠN; giao dịch tiền mặt gắn ca của người ghi (#26). Đợt 1 = F-08-01, 02, 03, 04, 10 (A-110). Nguồn: PRD.md §0.
+
+## Đã sinh và đã vibe
+
+| Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
+|---|---|---|
+| Spec | PRD · module · model · api · screens · flow · ui-debt (2026-11-30) | — |
+| BE | Domain 2 (FolioSetting, FolioPageInfo) · Persistence 8 (2 repository + 2 giao diện + 2 cấu hình EF + khoá hàng + ngoại lệ + FolioBillTotal) · Application ~40 (dịch vụ 11 tệp + DTO + lệnh) · Controller 1 (16 endpoint) | — |
+| FE | CHƯA (lượt 2 — chỉ khi BE xanh) | — |
+| Test | BE 77 ca Modules.Folio (quyền · DI · khoá · hợp đồng tiền mặt với ca · hàm tính tiền · hành vi ghi / điều chỉnh / giảm giá / đền bù / huỷ / cô lập khách sạn / thông tin khách / cấu hình / đọc / RequestId, kèm 42 đột biến đã chạy) | — |
+
+## Điểm nối dùng chung đã sửa
+
+- `BE/Modules/App.Modules.PMS/PmsModule.cs` (đăng ký DI: 2 repository + khoá hàng = cùng thể hiện TransactionRepository + dịch vụ) · `Persistence/IPmsDbContext.cs` (2 DbSet) · `Persistence/TransactionRepository.cs` + `ITransactionRepository.cs` (partial + hàm SumByBillAsync — chỉ THÊM, không sửa cột / EF) · `scripts/sql/README.md` (1 dòng).
+
+## Việc còn mở
+
+- Xem backlog.md (đợt 2–3, EV-05 / EV-06 / EV-26, trừ kho #38, hoá đơn #34, phân bổ phiếu thu #32) và decisions.md (mặc định chờ xác nhận).

@@ -31,12 +31,12 @@
 | 23 | TicketPriceEarlyLate | 🗂 | ✅ | [`23-TicketPriceEarlyLate.md`](23-TicketPriceEarlyLate.md) — **đã sinh 2026-11-21** | #18, #10 · H1 | ✔ 2026-11-28 (D-38) |
 | 24 | NightAudit | 🔁 | ✅ | [`24-NightAudit.md`](24-NightAudit.md) — **đã sinh 2026-11-21** | #10 · H1 | 🔄 một phần (đợt 1) |
 | 25 | ShiftDefinition | 📚 | ✅ | [`25-ShiftDefinition.md`](25-ShiftDefinition.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-23 (D-29) |
-| 26 | Shift | 🔁 | ✅ | [`26-Shift.md`](26-Shift.md) — **đã sinh 2026-11-21** | #25, #24 · H1 | ⬜ |
+| 26 | Shift | 🔁 | ✅ | [`26-Shift.md`](26-Shift.md) — **đã sinh 2026-11-21** | #25, #24 · H1 | 🔄 một phần (đợt 1, D-46) |
 | 27 | ShiftCashMovement | 🔁 | ✅ | [`27-ShiftCashMovement.md`](27-ShiftCashMovement.md) — **đã sinh 2026-11-21** | #26 · H1 | ⬜ |
-| 28 | Reservation | 🔁 | ✅ | [`28-Reservation.md`](28-Reservation.md) — **đã sinh 2026-11-21** | #19, #18, #6, #3, #20, #10, #11 · H1 | ⬜ |
+| 28 | Reservation | 🔁 | ✅ | [`28-Reservation.md`](28-Reservation.md) — **đã sinh 2026-11-21** | #19, #18, #6, #3, #20, #10, #11 · H1 | 🔄 một phần (đợt 1, D-47) |
 | 29 | RoomPlan | 📊 | ✅ | [`29-RoomPlan.md`](29-RoomPlan.md) — **đã sinh 2026-11-21** | không | ⬜ |
 | 30 | Housekeeping | 🔁 | ✅ | [`30-Housekeeping.md`](30-Housekeeping.md) — **đã sinh 2026-11-21** | không | ⬜ |
-| 31 | Folio | 🔁 | ✅ | [`31-Folio.md`](31-Folio.md) — **đã sinh 2026-11-21** | #28, #11, #15, #26, #16, #14 · H1 | ⬜ |
+| 31 | Folio | 🔁 | ✅ | [`31-Folio.md`](31-Folio.md) — **đã sinh 2026-11-21** | #28, #11, #15, #26, #16, #14 · H1 | 🔄 một phần (đợt 1, D-49) |
 | 32 | PartnerReceipt | 🔁 | ✅ | [`32-PartnerReceipt.md`](32-PartnerReceipt.md) — **đã sinh 2026-11-21** | #19, #15, #31 · H1 | ⬜ |
 | 33 | EInvoiceProvider | 📚 | ✅ | [`33-EInvoiceProvider.md`](33-EInvoiceProvider.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-28 (D-42) |
 | 34 | EInvoice | 🔁 | ✅ | [`34-EInvoice.md`](34-EInvoice.md) — **đã sinh 2026-11-21** | #31, #28 · H1 | ⏸ tạm dừng (A-103) |

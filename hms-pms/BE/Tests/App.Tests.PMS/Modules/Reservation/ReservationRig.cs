@@ -2,6 +2,8 @@ using System.Globalization;
 using App.Api.PMS.Persistence;
 using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
+using PTCore.Domain.Core;
 using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
@@ -101,14 +103,17 @@ public sealed class ReservationRig : IDisposable
         var customers = new FakeCustomerDirectory();
         var commands = new FakeCustomerCommands();
         var events = new RecordingReservationPublisher(InTransaction);
-        var availability = new ReservationAvailability(rooms, roomTypes, zones, new RoomBlockRepository(db, _cache, hotel), reservationRooms, timeView);
+        var availability = new RecordingReservationAvailability(new ReservationAvailability(rooms, roomTypes, zones, new RoomBlockRepository(db, _cache, hotel), reservationRooms, timeView), journal);
+        var export = new Mock<IExportService>();
+        export.Setup(x => x.ExportRowsAsync(It.IsAny<IReadOnlyList<ReservationRoomExportRowDTO>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(APIResponseWith<ExportFileDto>.StatusOk(new ExportFileDto { FileName = "x.xlsx", Content = [1] }));
         var service = new ReservationService(
             serviceLog, new ReservationRepository(db, _cache, hotel), reservationRooms, new ReservationRoomPriceRepository(db, _cache, hotel), new ReservationRoomCustomerRepository(db, _cache, hotel),
             new PartnerRepository(db, _cache, hotel), new PartnerGroupRepository(db, _cache, hotel), rooms, roomTypes, new FloorRepository(db, _cache, hotel), zones,
             new RoomConnectionRepository(db, _cache), new PaymentRepository(db, _cache, hotel), new BookingStatusRepository(db, _cache, hotel), new GuestClassRepository(db, _cache, hotel),
             new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel), hotel, timeView, new CommandRequestRepository(db, _cache, hotel),
-            locks, sequence, availability, dayPrices, hourPrices, customers, commands, events, logService, new Mock<IExportService>().Object, user, transaction, new NoOpUserMappingService());
-        return new ReservationRequest(db, hotel, service, locks, sequence, dayPrices, hourPrices, customers, commands, events, journal, serviceLog);
+            locks, sequence, availability, dayPrices, hourPrices, customers, commands, events, logService, export.Object, user, transaction, new NoOpUserMappingService());
+        return new ReservationRequest(db, hotel, service, locks, sequence, dayPrices, hourPrices, customers, commands, events, journal, serviceLog, export);
     }
 
     public CreateReservationCommand Create(int rooms = 1, int nights = 2, string requestId = "req-1") => new()

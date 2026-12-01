@@ -296,7 +296,8 @@
       "approver": "Người duyệt / đóng cưỡng bức",
       "signGiver": "Người giao ca",
       "signReceiver": "Người nhận ca",
-      "signManager": "Quản lý"
+      "signManager": "Quản lý",
+      "editsTruncated": "Chỉ hiện {{shown}} lần sửa gần nhất (tổng {{total}} lần)"
     },
     "setting": {
       "useThreshold": "Dùng ngưỡng chênh lệch",

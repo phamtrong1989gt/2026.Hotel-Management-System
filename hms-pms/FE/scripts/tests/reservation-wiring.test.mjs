@@ -58,6 +58,8 @@ test('Mọi lệnh ghi đi qua sendWithIntent + dừng sau await bằng mustStop
     assert.ok(/sendWithIntent\(/.test(ts), `${f} dùng sendWithIntent`);
     assert.ok(/await sendWithIntent\([^\n]*\n[^\n]*mustStop\([^\n]*UNSAVED_CHANGES_DIALOG_ID/.test(ts), `${f} dừng NGAY sau await lệnh ghi`);
     assert.ok(!/crypto\.randomUUID|Math\.random|uuid/i.test(ts), `${f} không tự sinh mã`);
+    assert.ok(/dupAccepted\(/.test(ts), `${f} chỉ coi ERR-DUP là thành công khi dupAccepted (isSameDuplicate)`);
+    assert.ok(!/kind === 'ok' \|\| kind === 'dup'/.test(ts), `${f} không coi ERR-DUP là thành công vô điều kiện`);
     assert.ok(/onContextChanged/.test(ts), `${f} xử lý đổi khách sạn`);
   }
 });

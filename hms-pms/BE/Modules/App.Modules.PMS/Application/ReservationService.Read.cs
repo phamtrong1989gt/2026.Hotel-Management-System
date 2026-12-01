@@ -68,6 +68,7 @@ public partial class ReservationService
                 PartnerGroupId = entity.PartnerGroupId, PaymentId = entity.PaymentId, BookingStatusId = entity.BookingStatusId, OrdererCustomerId = entity.OrdererCustomerId,
                 AutoMoveToMain = entity.AutoMoveToMain, IsBreakfast = entity.IsBreakfast, ColorVisitors = entity.ColorVisitors,
                 ReadOnly = entity.Status is not (EReservationRoomStatus.Booked or EReservationRoomStatus.Checkin),
+                ExportLimit = (await CurrentHotelAsync(ct))?.MaxRoomsPerReservation ?? 100,
             };
             if (entity.PaymentId is { } paymentId)
                 detail.PaymentName = (await _payments.FirstOrDefaultAsync(x => x.Id == paymentId, cancellationToken: ct))?.Name;

@@ -246,8 +246,8 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   /** Nút Xuất khoá khi bảng không có dòng hoặc trả hơn CF-10 dòng (R-06-01-19) hoặc thiếu quyền Export. */
   get exportDisabled(): boolean { return exportBlocked(this.rooms.length, this.exportLimit) || !this.hasRole(this.data.roleKey.Export); }
 
-  /** CF-10 = số phòng-đơn tối đa của một đơn (mặc định 100). */
-  get exportLimit(): number { return 100; }
+  /** CF-10 = số phòng-đơn tối đa của một đơn, do máy chủ trả theo khách sạn (Hotel.MaxRoomsPerReservation). */
+  get exportLimit(): number { return this.reservation?.exportLimit ?? 100; }
 
   /** M4 «Xác nhận xuất» (confirm có ghi chú, lý do tuỳ chọn): máy chủ ghi MỘT dòng nhật ký; từ chối (JSON) hiện đúng lý do, thành công tải tệp. */
   exportRooms(): void {

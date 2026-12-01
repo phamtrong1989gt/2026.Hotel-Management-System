@@ -8,7 +8,8 @@ public class CreateReservationRoomLine
     /// <summary>Loại phòng (cùng khách sạn).</summary>
     public int RoomTypeId { get; set; }
 
-    /// <summary>Số phòng-đơn của dòng (≥ 1).</summary>
+    /// <summary>Số phòng-đơn của dòng (≥ 1; trần chống tràn số — quá CF-10 ⇒ ERR-LIMIT).</summary>
+    [Range(1, 1_000_000, ErrorMessage = "Số phòng từ 1 đến 1.000.000")]
     public int Count { get; set; }
 
     /// <summary>Số người lớn mỗi phòng (0…100); trống = <c>RoomType.GuestNumber</c>.</summary>

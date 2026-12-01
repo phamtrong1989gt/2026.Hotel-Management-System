@@ -72,7 +72,7 @@ INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL DEFAULT 1);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'Shift', 'THUN', N'Ca làm việc', N'Mở ca, đóng ca, duyệt chênh lệch, đóng cưỡng bức, danh sách ca, báo cáo bàn giao ca và tham số kiểm soát ca của khách sạn', 1, N'schedule', N'shift', 0, 1); thêm, sửa, xoá, bật / tắt hàng loạt', 2, N'rule', N'notification-rule', 0, 1);
+    (N'Shift', 'THUN', N'Ca làm việc', N'Mở ca, đóng ca, duyệt chênh lệch, đóng cưỡng bức, danh sách ca, báo cáo bàn giao ca và tham số kiểm soát ca của khách sạn', 1, N'schedule', N'shift', 0, 1);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

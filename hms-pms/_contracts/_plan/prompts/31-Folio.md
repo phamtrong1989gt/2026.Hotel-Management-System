@@ -169,3 +169,5 @@ Module #31/48 · lớp L6 · loại 🔁 · luồng ✅ (mọi chức năng đã
 
 - Không có mã mở ở tệp chức năng.
 - Điểm mở SRS (`OQ-…`) và bảng "Điểm cần dev quyết" của mục Giao diện: dev đã chốt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21) — ghi ở mục `## Còn mở` của từng tệp chức năng.
+- **ĐỢT 1 (A-110, 2026-11-30):** F-08-01, 02, 03, 04 (chỉ huỷ), 10; không dựng M7, M11, M12, M14–M24; không trừ kho khi bán sản phẩm; đợt 2 = F-08-05, 07, 09; đợt 3 = F-08-06, 08. Prompt giữ `chua-sinh`; module phụ thuộc hỏi dev trước khi chạy.
+- **ĐỢT 2 (A-111, 2026-12-01):** F-08-05, 07, 09 (phần Check-out + số dư), M11, M12, M14; đợt 3 = F-08-06, 08 + M7. Prompt giữ `chua-sinh`.

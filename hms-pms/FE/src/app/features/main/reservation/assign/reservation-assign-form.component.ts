@@ -7,9 +7,9 @@ import { GEmptyStateComponent, GSkeletonComponent } from '@ui/states';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import type { RequestIntent } from '../../../shared/request-intent.util';
-import { ReservationDTO, ReservationEmptyRoomsDTO, ReservationRoomDTO } from '../reservation.model';
+import { ReservationDTO, ReservationEmptyRoomsDTO, ReservationRoomDTO, ReservationRoomSaveResultDTO } from '../reservation.model';
 import { ReservationService } from '../reservation.service';
-import { buildAssignPayload, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
+import { buildAssignPayload, dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
 
 export interface ReservationAssignData {
@@ -103,9 +103,16 @@ export class ReservationAssignFormComponent extends BaseDialogModuleComponent<Re
       const sent = await sendWithIntent(this.intent, fingerprintOf(draft), (requestId) => this.service.assignRoom({ ...draft, requestId }));
       if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return;
       const kind = outcomeKind(sent.outcome.ok, sent.outcome.code, sent.outcome.field);
-      if (kind === 'ok' || kind === 'dup') {
+      const saved = this.responseAdapter.payload<ReservationRoomSaveResultDTO>(sent.res);
+      if (kind === 'ok' || (kind === 'dup' && dupAccepted(sent.attempt, saved?.roomId === this.roomId))) {
         this.data.onChanged?.();
         this.close(true);
+        return;
+      }
+      if (kind === 'dup') {
+        // ERR-DUP KHÔNG tự coi là thành công: chỉ khi đúng lần đang làm (mã do chính hộp này gửi, cùng nội dung, bản ghi trả khớp) — còn lại giữ hộp và cảnh báo (isSameDuplicate, lessons #22).
+        this.topNote = { tone: 'warn', text: this.translate.instant('reservation.dupWarn') };
+        this.data.onChanged?.();
         return;
       }
       this.topNote = { tone: kind === 'state' || kind === 'busy' || kind === 'room' ? 'warn' : 'error', text: sent.outcome.message || this.translate.instant('reservation.assign.failed') };

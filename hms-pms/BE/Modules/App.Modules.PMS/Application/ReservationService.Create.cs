@@ -37,6 +37,9 @@ public partial class ReservationService
         if (lockedDate is not { } systemDate)
             return Stop<ReservationSaveResultDTO>(ReservationRules.CodeNoSystemDate, ReservationRules.MsgNoSystemDate);
 
+        // ── 2b. Khoá ĐỘC QUYỀN theo khách sạn TRƯỚC khi đọc Tồn, giữ tới commit: hai đơn đồng thời không cùng qua Tồn / CF-16 (A-109) ──
+        await _rowLock.LockAvailabilityAsync(timeout, ct);
+
         // ── 3. Khoá ngoại cùng khách sạn (H1): khác khách sạn ⇒ 403 / «không thuộc khách sạn này» ──
         await _partners.RequireSameHotelAsync(model.PartnerId, ct);
         var partner = await _partners.FirstOrDefaultAsync(x => x.Id == model.PartnerId, cancellationToken: ct);
@@ -49,9 +52,14 @@ public partial class ReservationService
         var group = await _partnerGroups.FirstOrDefaultAsync(x => x.Id == groupId, cancellationToken: ct);
         if (group is null)
             return StopAt<ReservationSaveResultDTO>(nameof(model.PartnerGroupId), ReservationRules.MsgHotelMismatch);
-        if (model.OrdererCustomerId is { } customerId
-            && !(await LoadCustomersAsync(hotel.Id, [customerId], ct)).ContainsKey(customerId))
-            return Stop<ReservationSaveResultDTO>("HOTEL_MISMATCH", ReservationRules.MsgHotelMismatch);
+        if (model.OrdererCustomerId is { } customerId)
+        {
+            var orderers = await LoadCustomersAsync(hotel.Id, [customerId], ct);
+            if (!orderers.TryGetValue(customerId, out var orderer))
+                return Stop<ReservationSaveResultDTO>("HOTEL_MISMATCH", ReservationRules.MsgHotelMismatch);
+            if (Cell<bool>(orderer, "IsAnonymized") || Cell<int?>(orderer, "MergedIntoId") is not null)
+                return Stop<ReservationSaveResultDTO>("CUSTOMER_ANONYMIZED", ReservationRules.MsgCustomerAnonymizedOrderer);
+        }
 
         var payment = await _payments.FirstOrDefaultAsync(x => x.Id == model.PaymentId, cancellationToken: ct);
         if (payment is not { Status: true })
@@ -70,13 +78,15 @@ public partial class ReservationService
             var checkOut = source.CheckOutTime ?? model.CheckOutTime!.Value;
             if (checkIn.Date < systemDate.Date)
                 return StopAt<ReservationSaveResultDTO>(nameof(model.CheckInTime), $"{ReservationRules.MsgCheckInPast} {ReservationRules.ShowDate(systemDate)}");
+            if (ReservationRules.StayTooLong(checkIn, checkOut))
+                return StopAt<ReservationSaveResultDTO>(nameof(model.CheckOutTime), ReservationRules.MsgStayTooLong);
             if (input.Rental == ERentalType.Day ? checkOut.Date <= checkIn.Date : checkOut <= checkIn)
                 return StopAt<ReservationSaveResultDTO>(nameof(model.CheckOutTime), input.Rental == ERentalType.Day ? ReservationRules.MsgCheckOutDay : ReservationRules.MsgCheckOutHour);
             lines.Add(new Line(source, type, checkIn, checkOut, source.Adults ?? type.GuestNumber));
         }
 
         // ── 4. CF-10, OnlineCode, Tồn / CF-16 ──
-        var total = lines.Sum(x => x.Source.Count);
+        var total = lines.Sum(x => (long)x.Source.Count);
         if (total > hotel.MaxRoomsPerReservation)
             return Stop<ReservationSaveResultDTO>(ReservationRules.CodeErrLimit,
                 $"Vượt giới hạn: một đơn tối đa {hotel.MaxRoomsPerReservation} phòng-đơn. Giảm số lượng hoặc liên hệ quản lý để đổi giới hạn.");
@@ -84,15 +94,25 @@ public partial class ReservationService
             return Stop<ReservationSaveResultDTO>("ONLINE_CODE_DUPLICATE", $"Mã đặt phòng trực tuyến {code} đã gắn với đơn {taken.BookingReference}. Nhập mã khác hoặc để trống.");
 
         var warnings = new List<string>(input.Warnings);
-        foreach (var line in lines)
+        // Tồn CỘNG DỒN theo (loại phòng, từng đêm) trên MỌI dòng của lệnh rồi so với CF-16 — hai dòng cùng loại không qua riêng lẻ (A-109).
+        foreach (var group_ in lines.GroupBy(x => x.Type.Id))
         {
-            var stock = (await _availability.GetByRoomTypeAsync(line.Type.Id, line.CheckIn, line.CheckOut, ct)).FirstOrDefault();
-            var over = stock is null ? 0 : line.Source.Count - stock.Available;
-            if (over > 0 && hotel.OverbookingLimit is { } cap && over > cap)
+            var from = group_.Min(x => x.CheckIn);
+            var to = group_.Max(x => x.CheckOut);
+            var stockByNight = (await _availability.GetNightlyAsync(group_.Key, from, to, ct)).ToDictionary(x => x.Night);
+            var worst = 0;
+            foreach (var night in stockByNight.Keys.OrderBy(x => x))
+            {
+                var demand = group_.Where(x => CoversNight(x, night)).Sum(x => x.Source.Count);
+                if (demand > 0)
+                    worst = Math.Max(worst, demand - stockByNight[night].Available);
+            }
+
+            if (worst > 0 && hotel.OverbookingLimit is { } cap && worst > cap)
                 return Stop<ReservationSaveResultDTO>(ReservationRules.CodeErrLimit, $"Vượt giới hạn đặt quá {cap} phòng. Giảm số phòng hoặc liên hệ quản lý.");
-            if (over > 0)
-                warnings.Add($"Vượt {over} phòng trống ({line.Type.Name})");
-            if (line.Adults + 0 > line.Type.GuestNumber)
+            if (worst > 0)
+                warnings.Add($"Vượt {worst} phòng trống ({group_.First().Type.Name})");
+            foreach (var line in group_.Where(x => x.Adults > x.Type.GuestNumber))
                 warnings.Add($"Số khách vượt sức chứa {line.Type.GuestNumber} của loại phòng ({line.Type.Name})");
         }
 
@@ -176,6 +196,12 @@ public partial class ReservationService
 
         // Nhật ký (A-67): MỘT dòng Create + MỘT dòng mỗi dòng loại phòng có giá nhập tay; KHÔNG giá trị cá nhân của người đặt (R-06-02-33).
         await LogAsync(reservation.Id, $"Create: tạo đơn {reservation.BookingReference} gồm {created.Count} phòng-đơn ({ChangeLogText.Quote(input.Rental.ToString())}), đối tác {ChangeLogText.Quote(partner.Name)}");
+        if (groupId != partner.PartnerGroupId)
+        {
+            var own = await _partnerGroups.FirstOrDefaultAsync(x => x.Id == partner.PartnerGroupId, cancellationToken: ct);
+            await LogAsync(reservation.Id, $"Create: nhóm nguồn khách áp giá khác nhóm của đối tác {ChangeLogText.Quote(partner.Name)}: {ChangeLogText.Quote(own?.Name)} → {ChangeLogText.Quote(group.Name)}");
+        }
+
         foreach (var line in lines.Where(x => x.Source.UseManualPrice))
             await LogAsync(reservation.Id, $"Giá nhập tay: loại phòng {ChangeLogText.Quote(line.Type.Name)}, lý do {ChangeLogText.Quote(line.Source.ManualPriceReason, 500)} (giá đã gồm thuế phí)");
 
@@ -209,6 +235,10 @@ public partial class ReservationService
         return nights.ToDictionary(x => x, _ => line.Source.ManualPrice ?? 0);
     }
 
+    /// <summary>Dòng có giữ phòng đêm <paramref name="night"/> không (thuê giờ cùng ngày giữ đúng ngày nhận).</summary>
+    private static bool CoversNight(Line line, DateTime night)
+        => line.CheckIn.Date == line.CheckOut.Date ? line.CheckIn.Date == night : line.CheckIn.Date <= night && night < line.CheckOut.Date;
+
     private static string? Trim(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>Đầu vào đã chuẩn hoá của lệnh tạo đơn.</summary>
@@ -233,7 +263,7 @@ public partial class ReservationService
             warnings.Add($"Số điện thoại có {digits} chữ số sau chuẩn hoá, ngoài khoảng 9 đến 15; SMS chỉ gửi được khi khách sạn bật SMS và số nằm trong khoảng này");
         var online = Trim(model.OnlineCode);
         if (online is { Length: > 100 }) { failure = Fail(nameof(model.OnlineCode), ReservationRules.MsgOnlineCodeTooLong); return none; }
-        if (model.Lines is not { Count: > 0 } lines || lines.Sum(x => Math.Max(x.Count, 0)) < 1 || lines.Any(x => x.Count < 1)) { failure = Fail(nameof(model.Lines), ReservationRules.MsgLinesRequired); return none; }
+        if (model.Lines is not { Count: > 0 } lines || lines.Sum(x => (long)Math.Max(x.Count, 0)) < 1 || lines.Any(x => x.Count < 1)) { failure = Fail(nameof(model.Lines), ReservationRules.MsgLinesRequired); return none; }
         if (model.CheckInTime is null && lines.Any(x => x.CheckInTime is null)) { failure = Fail(nameof(model.CheckInTime), ReservationRules.MsgCheckInPast); return none; }
         if (model.CheckOutTime is null && lines.Any(x => x.CheckOutTime is null)) { failure = Fail(nameof(model.CheckOutTime), ReservationRules.MsgCheckOutDay); return none; }
         if (model.IsHold && model.HoldUntil is { } until && until < AppClock.Now) { failure = Fail(nameof(model.HoldUntil), ReservationRules.MsgHoldPast); return none; }

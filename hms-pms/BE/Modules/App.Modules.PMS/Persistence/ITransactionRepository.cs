@@ -36,4 +36,13 @@ public interface ITransactionRepository : IEntityBaseRepository<Transaction>, IR
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số giao dịch theo mức thuế.</returns>
     Task<Dictionary<decimal, int>> CountRevenueByTaxRateAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: tổng <c>Total</c> có dấu và số dòng THEO TỪNG BILL (Folio + trang) của MỘT đơn bằng MỘT câu đọc BA cột hẹp (Folio, Trang, Tổng) rồi cộng theo bill ở bộ nhớ (SUM decimal không dịch được trên SQLite của bộ test; R-08-01-7; nền của số dư Folio, bill, đơn và của trần Refund / Receivable / đền bù); CHỈ trong khách sạn của request.
+    /// Tham số: <paramref name="reservationId"/> — Id đơn; <paramref name="ct"/> — token huỷ. Trả về: một dòng mỗi bill CÓ giao dịch (kể cả trang 100). Tác dụng phụ: một lần đọc CSDL, không ghi; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c>.
+    /// </summary>
+    /// <param name="reservationId">Id đơn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tổng theo bill.</returns>
+    Task<List<FolioBillTotal>> SumByBillAsync(int reservationId, CancellationToken ct = default);
 }

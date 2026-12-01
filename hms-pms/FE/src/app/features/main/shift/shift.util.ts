@@ -312,3 +312,8 @@ export function failClosedRoleKeys<T extends Record<string, string | number>>(ro
   if (declared) for (const a of actions) keys[a] ??= `__no-role-${a}__`;
   return roleKey;
 }
+
+/** Khối 5c bị cắt trần (R88): số lần sửa thật lớn hơn số dòng đang hiện ⇒ hiện dòng «Chỉ hiện {shown} lần sửa gần nhất (tổng {total} lần)». Trả null khi không cắt. */
+export function editsTruncation(total: number | null | undefined, shown: number): { shown: number; total: number } | null {
+  return typeof total === 'number' && total > shown ? { shown, total } : null;
+}

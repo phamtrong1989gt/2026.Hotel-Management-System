@@ -4,7 +4,7 @@
    Nguồn quyền: src/Apps/PMS/_contracts/modules/Reservation/api.yaml (SearchPaged · GetOverdueHoldCount · GetFormContext · SearchPartners · SearchCustomers · GetAvailability · GetPriceQuote ⇒ Index · GetById · SearchRooms · GetRoomCounts · GetRoomPrices · GetRoomGuests · GetHighlightedGuests · GetEmptyRooms · GetCheckInPrecheck ⇒ Detail · ExportRooms ⇒ Export · CreateReservation ⇒ Create · AssignRoom · CheckIn · AddGuest / AddNewGuest / UpdateGuestTime / RemoveGuest / ToggleNoIdDocument ⇒ ManageGuest). CHỈ đăng ký BẢY hành động đang dùng.
        Script này KHÔNG cấp quyền cho vai trò nào — người quản trị cấp ở màn Vai trò của SSO sau khi chạy.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms.
-   Menu: vùng gốc «Nghiệp vụ» (GKey NGHIEPVU, thứ tự 1; tìm theo (AppId, cha, tên) nên chạy lặp / sau các script anh em không tạo trùng) ▸ nhóm «Lễ tân» (GKey LETAN, icon room_service [AI-PROPOSED], thứ tự 1) ▸ mục «Đặt phòng» (route FE reservation; IsShow = 1).
+   Menu: vùng gốc «Nghiệp vụ» (GKey NGHIEPVU, thứ tự 1; tìm theo (AppId, cha, tên) nên chạy lặp / sau các script anh em không tạo trùng) ▸ nhóm «Lễ tân» (GKey LETAN, icon concierge [AI-PROPOSED], thứ tự 1) ▸ mục «Đặt phòng» (route FE reservation; IsShow = 1).
 
    ⛔ CHỈ CHẠY TRÊN CSDL CỦA MÁY CHỦ SSO ĐÃ chạy 2026-10-28_sso-001_app-and-appid.sql (có adm.App + dòng 'sso' + cột AppId). KHÔNG chạy trên CSDL của phần mềm PMS (Operational).
       Từ SQL không biết CSDL có phải của SSO không → BẮT BUỘC đặt @ConfirmDb = đúng tên CSDL SSO, nếu không dừng 52003.
@@ -67,7 +67,7 @@ DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY K
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
     ('NGHIEPVU', NULL, N'Nghiệp vụ', N'work', N'Vùng menu gốc: các màn nghiệp vụ hằng ngày của khách sạn', 1, 0),
-    ('LETAN', 'NGHIEPVU', N'Lễ tân', N'room_service', N'Nhóm: nghiệp vụ lễ tân — đơn đặt phòng, xếp phòng, Check-in, khách trong phòng (MOD-06)', 1, 0);
+    ('LETAN', 'NGHIEPVU', N'Lễ tân', N'concierge', N'Nhóm: nghiệp vụ lễ tân — đơn đặt phòng, xếp phòng, Check-in, khách trong phòng (MOD-06)', 1, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0, 1)

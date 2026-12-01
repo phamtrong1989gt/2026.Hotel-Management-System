@@ -1,0 +1,45 @@
+<!-- page-info/folio-page-info-form.component.html — M3 «Hộp Thông tin khách của bill» (form-dialog edit, dialog-lg; F-08-01). Sáu ô, KHÔNG ô nào có dấu *. UI/UX: ct-field + g-note có sẵn, KHÔNG SCSS riêng.
+     Đầu thân: «Folio · Trang», ghi chú «chỉ để in Phiếu thanh toán», lỗi ERR-STATE (giữ giá trị + «Nạp lại»); Folio đóng sổ ⇒ chỉ xem. Mã số thuế: cảnh báo MỀM. Footer: Lưu + Đóng, hideSaveNew (hộp một bản ghi — UL22 chỉ tính hộp có «Lưu & thêm mới» hợp lệ). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="person" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (state === 'loading') {
+    <g-skeleton [rows]="5" />
+  } @else if (state === 'failed') {
+    <g-error-state title="folio.pageInfo.loadError" (retry)="load(false)" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+          <g-button type="text" size="sm" icon="refresh" (click)="reload()">{{ 'folio.pageInfo.reload' | translate }}</g-button>
+        </div>
+      }
+      <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.pageInfo.purpose' | translate }}</span></div>
+      @if (info?.isReadOnly) {
+        <div class="g-note g-note--warn" role="status"><mat-icon>lock</mat-icon><span class="g-note__body">{{ 'folio.pageInfo.closed' | translate }}</span></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'folio.pageInfo.group' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="text" [options]="controlOptions.receiverName" />
+          <ct-field type="text" [options]="controlOptions.receiverTaxCode" [note]="taxWarn ? ('folio.pageInfo.taxWarn' | translate) : null" noteMode="warn" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.receiverAddress" [rows]="2" />
+        </div>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="text" [options]="controlOptions.receiverPhone" />
+          <ct-field type="text" [options]="controlOptions.receiverEmail" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.note" [rows]="2" />
+        </div>
+        @if (allBlank && info?.hasRow && !readOnly) {
+          <div class="g-note g-note--warn" role="status"><mat-icon>delete</mat-icon><span class="g-note__body">{{ 'folio.pageInfo.blankDeletes' | translate }}</span></div>
+        }
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.SavePageInfo" [saveApi]="saveApi" [saveLabel]="'folio.pageInfo.save' | translate" saveIcon="save" [hideSaveNew]="true" [readonly]="readOnly" [loading]="state === 'loading'" [closeAction]="close.bind(this)" />

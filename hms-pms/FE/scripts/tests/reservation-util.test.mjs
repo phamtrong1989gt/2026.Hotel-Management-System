@@ -126,3 +126,37 @@ test('Khung ngày mặc định, số đêm, vượt tồn, CF-10', () => {
   assert.equal(u.statusKey(3), 'checkin');
   assert.equal(u.statusKey(null), 'unknown');
 });
+
+test('Dấu lệnh KHÔNG chứa dữ liệu cá nhân (họ tên, số giấy tờ, điện thoại, email, địa chỉ, ngày sinh) — chỉ băm (A-109)', () => {
+  const payload = {
+    fullName: 'Nguyễn Văn An', identificationCard: '079123456789', phone: '0903111222', email: 'an@example.vn', address: '12 Lê Lợi', birthday: '1990-01-02', ordererPhone: '0903111222', requestId: 'x',
+  };
+  const stamp = u.fingerprintOf(payload);
+  for (const secret of ['Nguyễn', '079123456789', '0903111222', 'an@example.vn', 'Lê Lợi', '1990-01-02']) assert.ok(!stamp.includes(secret), `dấu không chứa ${secret}`);
+  assert.match(stamp, /^fp:[0-9a-f]{14}$/);
+  assert.equal(stamp, u.fingerprintOf({ ...payload, requestId: 'y' }), 'cùng nội dung ⇒ cùng dấu');
+  assert.notEqual(stamp, u.fingerprintOf({ ...payload, phone: '0903111223' }), 'đổi một ký tự ⇒ dấu khác (đổi nội dung vẫn nhận ra)');
+});
+
+test('ERR-DUP chỉ là «đúng lần đang làm» khi cùng nội dung + bản ghi trả khớp; đổi phòng sau mất phản hồi ⇒ KHÔNG coi là thành công (isSameDuplicate)', () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  const make = (scope) => new intentMod.RequestIntent(storage, intentMod.pendingKey('reservation', 1, 2, scope));   // mỗi ca một khoá: RequestIntent giữ bộ nhớ phiên theo khoá
+  const fpA = u.fingerprintOf(u.buildAssignPayload({ id: 7, roomId: null }, 12, ''));
+  const fpB = u.fingerprintOf(u.buildAssignPayload({ id: 7, roomId: null }, 13, ''));
+
+  const same = make('dup-same');
+  same.next(fpA);                       // lần 1 mất phản hồi
+  const retry = same.next(fpA);         // bấm lại cùng nội dung
+  assert.equal(u.dupAccepted(retry, true), true, 'cùng hộp, cùng nội dung, bản ghi khớp ⇒ thành công');
+  assert.equal(u.dupAccepted(retry, false), false, 'bản ghi trả KHÔNG khớp phòng đã chọn ⇒ không báo thành công');
+
+  const changed = make('dup-changed');
+  changed.next(fpA);                    // gửi phòng 12, mất phản hồi
+  const afterChange = changed.next(fpB);// người dùng đổi sang phòng 13 rồi bấm lại — vẫn mã cũ
+  assert.equal(afterChange.sameContent, false);
+  assert.equal(u.dupAccepted(afterChange, true), false, 'đổi phòng sau mất phản hồi: ERR-DUP KHÔNG được báo «đã lưu» cho phòng 13');
+
+  const reloaded = new intentMod.RequestIntent(storage, intentMod.pendingKey('reservation', 9, 9, 'dup-reload'));
+  assert.equal(u.dupAccepted(reloaded.next(fpA), true), false, 'lần đầu của hộp mới (chưa tự gửi trước đó) ⇒ không tự coi là đúng lần đang làm');
+});

@@ -1,0 +1,88 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Folio module                                  (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## Transaction (root, IAggregateRoot, IHotelScoped) — SỔ GIAO DỊCH của đơn, CHỈ GHI THÊM (không sửa / xoá); THEO KHÁCH SẠN (H1, A-83, A-84); model + EF + repository ĐÃ CÓ từ #15 / #26, #31 chỉ thêm hàm (SumByBillAsync) + khoá hàng TX-05 / TX-07
+##   ├─ TransactionItem  (con, chỉ ghi thêm) — dòng sản phẩm của giao dịch BillType 1; model + repository ĐÃ CÓ (#14)
+##   ├─ FolioPageInfo    (liên kết, một dòng mỗi bill) — thông tin khách của bill (F-08-01); model + EF + repository TẠO Ở #31
+##   └─ FolioSetting     (liên kết, một dòng mỗi khách sạn) — số trang tối đa / số lượng tối đa / nhập tay tiền giờ (F-08-10); model + EF + repository TẠO Ở #31
+## (đọc) Reservation · ReservationRoom · Room · Service · ServiceType · HotelServiceBinding · Product · ProductsService · Warehouse · Partner · Shift · TimeSystem · Hotel
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08) qua lớp dùng chung CommandRequestGuard
+##
+## Atomic API scopes (TX-05 ghi · TX-07 huỷ; khoá chia sẻ TimeSystem → Reservation → Shift → giao dịch gốc; ReadCommitted):
+##   PostService       → [tra RequestId] → kiểm đầu vào → TX-05 { khoá TimeSystem S → so ExpectedDate → khoá Reservation S → RequireSameHotel → kiểm dịch vụ / Folio / trang / phòng → MỘT hàm tính thuế phí → INSERT Transaction (+ TransactionItem) → nhật ký PostService → CommandRequest }
+##   AdjustPartial     → TX-05 { … khoá giao dịch gốc X theo Id tăng dần → số lượng còn lại → INSERT dòng điều chỉnh (Quantity ÂM, ReferentType Edit) → nhật ký → CommandRequest }
+##   PostCompensation  → TX-05 { … khoá Reservation X (đổi số dư đang kiểm trần) → CF-29 → trần theo bill → INSERT }
+##   PostDiscount      → TX-05 { … khoá Reservation X khi kiểu phần trăm → cơ sở → INSERT }
+##   PostPayment       → TX-05 { … khoá Reservation X khi Refund / Receivable → khoá Shift S của người ghi (tiền mặt) → trần theo bill → INSERT (ShiftId = ca MỞ của người ghi) }
+##   CancelTransaction → TX-07 { … khoá Reservation (X khi có Refund / COMPENSATION) → khoá Shift S của người huỷ → khoá giao dịch gốc X → GATE-07 từng giao dịch → INSERT giao dịch ĐẢO DẤU (+ dòng đối trừ) → UPDATE đúng ba cột của gốc → nhật ký → CommandRequest }
+##   SavePageInfo      → [tra RequestId] → kiểm sáu ô → TX-26 { khoá Reservation S → Folio chưa đóng sổ → so ExpectedUpdatedDate → INSERT / UPDATE / DELETE FolioPageInfo → nhật ký «đã đổi» → CommandRequest } — KHÔNG khoá TimeSystem
+##   ClearPageInfo     → TX-27 { khoá Reservation X → đơn còn dòng → DELETE mọi dòng của đơn → nhật ký }
+##   SaveSetting       → [tra RequestId] → kiểm ba giá trị → { so ExpectedUpdatedDate → trần MaxPage → INSERT / UPDATE FolioSetting → nhật ký } — KHÔNG khoá TimeSystem (R-08-10-15)
+##   ERR-STATE lưu CommandRequest ở giao dịch RIÊNG; ERR-BUSY / ERR-DAY / ERR-INPUT và mọi từ chối khác không lưu.
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Folio (Folio / sổ giao dịch của đơn)
+## Nguồn: PRD.md v1 · F-08-01, 02, 03, 04, 10 (R-08-01-1 … R-08-10-21) · prep-prompt.md (DEV CHỐT 2026-11-30, A-110) · _plan/prompts/31-Folio.md · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #31, lượt 1/2: pha spec + be; FE giao ở lượt sau)
+##
+## Tên module = tên entity gốc ≠ tên thư mục: thư mục spec = controller = `Folio`, entity gốc `Transaction` ⇒ khai `rootEntity: Transaction` (R74: `Folio` duy nhất toàn repo).
+
+module:
+  name: Folio
+  rootEntity: Transaction
+  modulePrefix: App
+  moduleName: Main                        # D1: route api/main, FE features/main
+  dataContext: B                          # Operational — THEO KHÁCH SẠN
+  dbSchema: dbo
+  dbTable: Transaction
+  description: "Folio / sổ giao dịch của đơn (MOD-08 · F-08-01, 02, 03, 04, 10, ĐỢT 1 — A-110; K13 PostService · K15 PostPayment · K16 CancelTransaction): xem Folio / bill / giao dịch của một đơn, ghi dịch vụ và bán sản phẩm, điều chỉnh một phần, đền bù, giảm giá toàn đơn, thanh toán · đặt cọc · hoàn tiền · công nợ đối tác, huỷ giao dịch (ghi giao dịch đảo dấu), thông tin khách của bill, cấu hình số trang Folio. Sổ cái CHỈ GHI THÊM."
+
+rootFeatures:
+  - getById
+
+relatedTables:
+  - { entity: Reservation,         modulePrefix: App, moduleName: Main, repo: IReservationRepository }           # chi-doc (#28): tiêu đề, PartnerId, AutoMoveToMain
+  - { entity: ReservationRoom,     modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }       # chi-doc: thẻ Folio, nhóm Giữ chỗ / Đang ở / Cuối
+  - { entity: Room,                modulePrefix: App, moduleName: Main, repo: IRoomRepository }                  # chi-doc: mã phòng
+  - { entity: Service,             modulePrefix: App, moduleName: Main, repo: IServiceRepository }               # chi-doc: giá, thuế, phí, cờ
+  - { entity: ServiceType,         modulePrefix: App, moduleName: Main, repo: IServiceTypeRepository }           # chi-doc: Nature, RequireRoom, PaymentKind
+  - { entity: HotelServiceBinding, modulePrefix: App, moduleName: Main, repo: IHotelServiceBindingRepository }   # chi-doc: mã gán COMPENSATION / CANCEL_FEE / ROOM_*
+  - { entity: Product,             modulePrefix: App, moduleName: Main, repo: IProductRepository }               # chi-doc: dịch vụ BillType 1
+  - { entity: ProductsService,     modulePrefix: App, moduleName: Main, repo: IProductsServiceRepository }       # chi-doc: liên kết dịch vụ - sản phẩm
+  - { entity: Warehouse,           modulePrefix: App, moduleName: Main, repo: IWarehouseRepository }             # chi-doc: kho chính của dòng bán
+  - { entity: Partner,             modulePrefix: App, moduleName: Main, repo: IPartnerRepository }               # chi-doc: Receivable (đối tác mặc định)
+  - { entity: Shift,               modulePrefix: App, moduleName: Main, repo: IShiftRepository }                 # chi-doc: ca MỞ của người ghi (#26)
+  - { entity: TimeSystem,          modulePrefix: App, moduleName: Main, repo: ITimeSystemRepository }            # khoá chia sẻ (cùng thể hiện TransactionRepository) + ITimeSystemView
+  - { entity: Hotel,               modulePrefix: App, moduleName: Main, repo: IHotelRepository }                 # chi-doc: CF-29, CF-31
+  - { entity: CommandRequest,      modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }        # doc-ghi: ĐÃ CÓ (#12)
+
+validation:
+  uniqueFields: []     # duy nhất do chỉ mục lọc UX_Transaction_ReferentId_CreateCancel / UX_FolioPageInfo_… / UX_FolioSetting_HotelId
+
+categoryData:
+  enums: []
+  sqlCache: []
+
+notes:
+  root: |
+    Transaction là root; 3 entity sở hữu khác (TransactionItem, FolioPageInfo, FolioSetting) — tổng 4 (R33–R35). BatchOperation / BatchOperationItem / PartnerReceiptAllocation KHÔNG tạo (đợt 3 / #32).
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): HotelId suy từ vai trò, KHÔNG nhận từ client; giao dịch / đơn / dịch vụ / sản phẩm khác khách sạn ⇒ «Dữ liệu không tồn tại» (đọc theo điều kiện) hoặc HOTEL_MISMATCH (RequireSameHotelAsync, theo Id). KHÔNG UpdateWhereAsync / ExecuteUpdate (nạp bản ghi rồi cập nhật THEO DÕI). KHÔNG [CategorySql] / ICategoryCacheService (entity theo khách sạn).
+  ledger: |
+    SỔ CÁI CHỈ GHI THÊM (R-08-01-3, R-08-04-3, A-60): không sửa, không xoá Transaction / TransactionItem. Huỷ = ghi giao dịch ĐẢO DẤU (Page 100, ReferentType CreateCancel) + dòng sản phẩm đối trừ và đổi ĐÚNG ba cột của gốc (Page → 100, ReferentId, ReferentType Cancel; gốc là giao dịch thay thế chỉ đổi Page). Chỉ FolioPageInfo được sửa / xoá (ngoài sổ cái).
+  locks: |
+    IFolioRowLock (TransactionRepository.Locks.cs, cùng thể hiện — dùng RowLockExtensions.LockRowsAsync của lõi): (1) LockSystemDateAsync = TimeSystem CHIA SẺ + đọc ngày; (2) LockReservationAsync (chia sẻ; ĐỘC QUYỀN khi Refund / Receivable / đền bù / giảm giá phần trăm — hai lệnh cùng bill chạy tuần tự); (3) LockShiftSharedAsync = ca của người ghi (Đóng ca lấy độc quyền nên chờ giao dịch tiền đang chạy, R-10-02-32); (4) LockTransactionsAsync = giao dịch gốc theo Id TĂNG DẦN; (5) LockPageInfoAsync / LockSettingAsync = dòng FolioPageInfo / FolioSetting ĐỘC QUYỀN trong giao dịch trước khi đọc – so ExpectedUpdatedDate – ghi (người sau chờ người trước rồi nhận ERR-STATE, không đè).
+    SET LOCK_TIMEOUT = CF-31 + 5 giây ⇒ FolioLockTimeoutException ⇒ ERR-BUSY (không lưu RequestId). Lệnh thông tin khách và cấu hình KHÔNG khoá TimeSystem (R-08-01-26, R-08-10-15).
+  dateAndInput: |
+    Mọi lệnh GHI TIỀN mang ExpectedDate BẮT BUỘC (R-08-02-19): thiếu ⇒ ERR-INPUT; lệch ngày hệ thống DƯỚI khoá ⇒ ERR-DAY; cả hai KHÔNG lưu theo RequestId. DateSystem của giao dịch = ngày hệ thống lúc commit (VW-01 / TimeSystem), KHÔNG dùng ngày đồng hồ.
+  cashContract: |
+    HỢP ĐỒNG TIỀN MẶT với ca (A-110 mục 6): giao dịch IsCash gắn ShiftId = ca MỞ của CHÍNH người ghi (thiếu ⇒ CA_CHUA_MO; chờ duyệt đóng ⇒ CA_CHO_DUYET; ca đóng giữa chừng ⇒ ERR-STATE); thanh toán / đặt cọc / công nợ mang Total ÂM, hoàn tiền DƯƠNG (DC-09); dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ nên số của ca đã đóng không đổi (R-10-02-19), HasRealCash = 0 chỉ cho tiền mặt thuộc ca đã chốt số đếm. TransactionCashReader (#26) giữ nguyên, ShiftCashAggregateDTO giữ nguyên, «đếm mù» A-108 giữ nguyên. Test: FolioCashContractTests.
+  skipped: |
+    ĐỢT 1 BỎ QUA (ghi chú, không hiện thực — A-110 mục 4): EV-05 (RoomPlan #29) và EV-06 (huỷ trả kho) · EV-26 (lô hàng loạt) · trừ kho khi bán sản phẩm (#38 Stock) · kiểm hoá đơn MOD-09 (BILL_TRONG_HOA_DON / GIAO_DICH_TRONG_HOA_DON, #34) · phân bổ phiếu thu công nợ (#32) · kiểm đóng ngày NA (#24 đợt 2) · Housekeeping. Fail-closed với tiền / ca / ngày: ghi tiền luôn đòi ngày hệ thống + khoá + (tiền mặt) ca mở.
+  idempotency: |
+    DC-08: RequestId do FE sinh MỘT lần theo ý định (features/shared/request-intent.util.ts, bài học #22). Chỉ OK và ERR-STATE lưu theo RequestId; ERR-STATE do ExecuteAsync lưu ở giao dịch RIÊNG; bản lưu OK là bản MỎNG (Id và số) — thông tin khách dựng lại khi phát lại.
+  repositoryAdditions: |
+    MỚI: IFolioRowLock (TransactionRepository.Locks.cs) · FolioBillTotal / SumByBillAsync (ITransactionRepository) · IFolioSettingRepository · IFolioPageInfoRepository · FolioService. ĐÃ CÓ dùng nguyên: ITransactionRepository, ITransactionItemRepository, ICommandRequestRepository, ITimeSystemView, ITransactionCashReader (giữ nguyên). KHÔNG sửa cột / cấu hình EF của Transaction.
+  excel: |
+    KHÔNG Xuất / Nhập Excel (DEV CHỐT 7). KHÔNG Delete (sổ cái chỉ ghi thêm).
+

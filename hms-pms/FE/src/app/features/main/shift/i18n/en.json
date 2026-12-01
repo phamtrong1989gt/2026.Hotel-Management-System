@@ -296,7 +296,8 @@
       "approver": "Approver / force closer",
       "signGiver": "Handing over",
       "signReceiver": "Taking over",
-      "signManager": "Manager"
+      "signManager": "Manager",
+      "editsTruncated": "Showing only the latest {{shown}} edits ({{total}} in total)"
     },
     "setting": {
       "useThreshold": "Use a difference threshold",

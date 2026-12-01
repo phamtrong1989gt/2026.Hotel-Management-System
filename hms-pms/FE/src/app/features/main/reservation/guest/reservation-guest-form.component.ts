@@ -10,7 +10,7 @@ import type { RequestIntent } from '../../../shared/request-intent.util';
 import { ReservationDTO, ReservationGuestDTO, ReservationRoomDTO } from '../reservation.model';
 import { ReservationGuestSaveResultDTO } from '../reservation.command.model';
 import { ReservationService } from '../reservation.service';
-import { fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
+import { dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
 import { buildAddGuest, buildAddNewGuest, buildRemove, buildUpdateTime, emailError, guestTimeError, idTypeRequired, isLastGuest, phoneError, stampToDate, toStamp } from '../reservation.form.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
 
@@ -87,15 +87,15 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
     this.close();
   }
 
-  /** Hàm hỗ trợ của màn. */
+  /** Chế độ của hộp: chọn khách có sẵn (pick), thêm khách mới (new), sửa giờ (time) hoặc gỡ khách (remove). */
   get mode(): ReservationGuestMode { return this.data.mode; }
-  /** Tiêu đề hộp dựng từ khoá dịch kèm mã bản ghi đang mở. */
+  /** Tiêu đề hộp theo chế độ (chọn có sẵn / thêm mới / cập nhật giờ / gỡ khách). */
   get titleText(): string { return this.translate.instant(`reservation.guest.title.${this.data.mode}`); }
-  /** Hàm hỗ trợ của màn. */
+  /** Danh mục giới tính của lõi cho ô chọn ở form khách mới. */
   get sexOptions(): any[] { return this.categoryData?.['sexs'] ?? []; }
-  /** Hàm hỗ trợ của màn. */
+  /** Quốc tịch ĐANG Sử dụng của lõi cho ô chọn ở form khách mới (quốc tịch bắt buộc, R-06-09-9). */
   get nationalityOptions(): any[] { return (this.categoryData?.['nationalities'] ?? []).filter((x: any) => x?.status !== false); }
-  /** Hàm hỗ trợ của màn. */
+  /** Danh mục loại giấy tờ của lõi cho ô chọn (loại bắt buộc khi có số giấy tờ, R-06-09-13). */
   get idTypeOptions(): any[] { return this.categoryData?.['identificationTypes'] ?? []; }
 
   /** Lỗi đầu tiên (khoá i18n) của hộp hoặc null ⇒ nút lưu mở. */
@@ -147,8 +147,10 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
       const sent = await sendWithIntent(intent, fingerprintOf(draft), call);
       if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return;
       const kind = outcomeKind(sent.outcome.ok, sent.outcome.code, sent.outcome.field);
-      if (kind === 'ok' || kind === 'dup') {
-        const result = this.responseAdapter.payload<ReservationGuestSaveResultDTO>(sent.res);
+      const result = this.responseAdapter.payload<ReservationGuestSaveResultDTO>(sent.res);
+      const expectedCustomer = this.mode === 'pick' ? Number(v.customerId) : null;
+      const matches = this.mode === 'time' || this.mode === 'remove' ? result?.reservationRoomCustomerId === this.data.guest?.id : expectedCustomer !== null ? result?.customerId === expectedCustomer : (result?.reservationRoomCustomerId ?? 0) > 0 || !!result?.outcome;
+      if (kind === 'ok' || (kind === 'dup' && dupAccepted(sent.attempt, matches))) {
         if (result?.outcome === 'Existing' || result?.outcome === 'Duplicate') {
           this.outcome = result.outcome;
           this.nameMismatch = result.nameMismatch;
@@ -160,6 +162,12 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
         if (result?.messages?.length) this.snackBar.open(result.messages.join(' '), undefined, { duration: 7000 });
         this.data.onChanged?.();
         this.close(true);
+        return;
+      }
+      if (kind === 'dup') {
+        // ERR-DUP KHÔNG tự coi là thành công: chỉ khi đúng lần đang làm (mã do chính hộp này gửi, cùng nội dung, bản ghi trả khớp) — còn lại giữ hộp và cảnh báo (isSameDuplicate, lessons #22).
+        this.topNote = { tone: 'warn', text: this.translate.instant('reservation.dupWarn') };
+        this.data.onChanged?.();
         return;
       }
       this.topNote = { tone: kind === 'state' || kind === 'busy' ? 'warn' : 'error', text: sent.outcome.message || this.translate.instant('reservation.guest.failed') };
@@ -183,9 +191,16 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
       const sent = await sendWithIntent(intent, fingerprintOf(d), (id) => this.service.addGuest({ ...d, requestId: id }));
       if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return;
       const kind = outcomeKind(sent.outcome.ok, sent.outcome.code, sent.outcome.field);
-      if (kind === 'ok' || kind === 'dup') {
+      const used = this.responseAdapter.payload<ReservationGuestSaveResultDTO>(sent.res);
+      if (kind === 'ok' || (kind === 'dup' && dupAccepted(sent.attempt, used?.customerId === customerId))) {
         this.data.onChanged?.();
         this.close(true);
+        return;
+      }
+      if (kind === 'dup') {
+        // ERR-DUP KHÔNG tự coi là thành công: chỉ khi đúng lần đang làm (mã do chính hộp này gửi, cùng nội dung, bản ghi trả khớp) — còn lại giữ hộp và cảnh báo (isSameDuplicate, lessons #22).
+        this.topNote = { tone: 'warn', text: this.translate.instant('reservation.dupWarn') };
+        this.data.onChanged?.();
         return;
       }
       this.topNote = { tone: 'error', text: sent.outcome.message || this.translate.instant('reservation.guest.failed') };

@@ -51,6 +51,9 @@
               <g-simple-table [columns]="movementColumns" [rows]="movementRows('payouts')" caption="shift.report.payouts" />
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.edits' | translate }}</p>
               <g-simple-table [columns]="editColumns" [rows]="editRows" caption="shift.report.edits" />
+            @if (editsNote) {
+              <p class="g-text--sm g-text--muted g-m-0" role="note">{{ editsNote }}</p>
+            }
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.reversals' | translate: { count: report.reversals.realCount, total: money(report.reversals.realTotal) } }}</p>
               @if (report.reversals.settles.length) {
                 <g-simple-table [columns]="settleColumns" [rows]="settleRows(report.reversals.settles)" caption="shift.report.reversals" />

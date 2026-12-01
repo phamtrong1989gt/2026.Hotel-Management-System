@@ -32,6 +32,7 @@ src/Core/FE/platform/doc-v3/examples/base-crud-page/base-crud-page-scaffold-gene
 0. Contract + platform pre-check. `screens.yaml` THIẾU → STOP (chạy `/analyst`; ui.yaml đã khai tử v5.3.7 — KHÔNG fallback `ui.yaml.placement`).
    - **`screens.yaml` = NGUỒN CHÂN LÝ màn hình**: `feDomain` (parent/feModule/apiPrefix) → placement + baseUrl; `feDomain.parent` PHẢI = `features`; `feModule` = `main` cho module CHÍNH của phần mềm (`{module_project}`, spec `moduleName: Main` — D1, ngoại lệ `ALLOW.features.main` của `check:module-parity`), module phụ = kebab(`App.Modules.{X}`); beModule `PTCore.*` → STOP (lõi đóng băng). `screens[]` → màn cần gen + `uses`; `relations[]` → dialog phụ + master-detail.
 1. Resolve UI schema: screens.yaml columns/nodes (SLS v3) > BE label > ui-derivation default → i18n key + ct-field type + columnConfigs.
+1b. **Danh mục chưa có FE ⇒ máy sinh trước** (skill Step 0.8): `node _bmad/tests/fe-gen-catalog.mjs --module {app_contracts}/modules/{Module} --check`; thoát 0 ⇒ `--out {app_fe}/src/app`, bỏ bước 2-5, chỉ sửa phần máy không đọc được; thoát 1 ⇒ viết tay như dưới.
 2-6. Gen vào `{app_fe}/src/app/features/{feModule}/{resource}/`:
    - `{resource}.model.ts` (DTO≠Command; kiểu lô/xuất import `@core/models/batch-action.model`)
    - `{resource}.service.ts` (extends BaseCrudService, baseUrl = serverAPI + feDomain.apiPrefix + /{Entity})

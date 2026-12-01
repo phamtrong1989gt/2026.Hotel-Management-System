@@ -1,0 +1,35 @@
+<!-- folio.component.html — màn CHỌN ĐƠN của route `folio` (list; mở M1 «Màn Folio của đơn» bằng nút «Mở Folio» / nhấp đúp). #cellTpl: trạng thái; #findTpl: ô Tìm ở cột Mã đặt phòng (khoá `keyword`). UI/UX HOÃN, KHÔNG SCSS riêng. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="folio.emptyFiltered" actionLabel="folio.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="receipt_long" title="folio.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('status') { <span class="g-text--strong">{{ statusText(element) }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'receipt_long'" />
+    <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.pickHint' | translate }}</span></div>
+    @if (filterError) {
+      <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ filterError | translate }}</span></div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="folio.loadError.title" errorDescription="folio.loadError.hint" (rowDblClick)="openFolio($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

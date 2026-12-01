@@ -14,7 +14,8 @@ public static class ReservationRules
     public const int MinKeywordLength = 2;
     public const int MaxKeywordLength = 100;
     public const int LockGraceSeconds = 5;
-    public const int MaxManualPrice = 0;
+    /// <summary>Trần số đêm của một dòng / một lần tra Tồn, giá: 366 (R-06-01-7, A-109).</summary>
+    public const int MaxStayNights = 366;
     public const decimal MaxPrice = 9999999999999m;
     public const int MaxMissingNights = 20;
 
@@ -50,6 +51,8 @@ public static class ReservationRules
     public const string MsgRangeIncomplete = "Nhập đủ từ ngày và đến ngày";
     public const string MsgRangeReversed = "Đến ngày không được nhỏ hơn từ ngày";
     public const string MsgRangeTooLong = "Khoảng ngày tối đa 366 ngày";
+    public const string MsgStayTooLong = "Khoảng ngày tối đa 366 ngày";
+    public const string MsgCustomerAnonymizedOrderer = "Hồ sơ khách của người đặt đã ẩn danh hoá hoặc đã gộp, chọn khách khác";
     public const string MsgExportTooMany = "Số dòng vượt giới hạn xuất của đơn; thu hẹp bộ lọc";
     public const string MsgNoSystemDate = "Khách sạn chưa có ngày hệ thống";
     public const string MsgBusy = "Hệ thống đang đóng ngày, thử lại sau ít phút.";
@@ -105,6 +108,9 @@ public static class ReservationRules
     public const string MsgTimeOutBeforeIn = "Giờ rời không được nhỏ hơn giờ vào";
 
     private static readonly char[] _phoneChars = "0123456789+ -.()".ToCharArray();
+
+    /// <summary>Số đêm của khoảng [from, to) (thuê giờ cùng ngày = 0) vượt trần 366 đêm (A-109).</summary>
+    public static bool StayTooLong(DateTime from, DateTime to) => (to.Date - from.Date).TotalDays > MaxStayNights;
 
     /// <summary>Cỡ trang chỉ nhận 20, 50, 100 (R-06-01-3); 0 / không gửi = mặc định 50. Trả câu lỗi hoặc null.</summary>
     public static string? CheckPageSize(int pageSize) => pageSize is 0 or 20 or 50 or 100 ? null : MsgPageSize;

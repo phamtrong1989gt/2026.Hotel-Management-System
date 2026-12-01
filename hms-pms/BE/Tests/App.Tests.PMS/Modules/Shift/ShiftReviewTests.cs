@@ -58,6 +58,25 @@ public sealed class ShiftReviewTests : IDisposable
     }
 
     [Fact]
+    public async Task BaoCao_KhoiSuaTienDauCa_ChiTran200LanMoiNhat_SapTangDan_KemTongSoThat_VaTienDauCaLucMoLayLanSuaDauTien()
+    {
+        var shiftId = await _rig.OpenAsync(ShiftRig.Owner, 1_000m);
+        var start = new DateTime(2026, 1, 1);
+        for (var i = 1; i <= ShiftService.MaxOpeningEdits + 5; i++)
+            _rig.Base.SeedRaw("ShiftOpeningEdit", ("HotelId", 1), ("ShiftId", shiftId), ("OldOpeningCash", (1_000 + i - 1).ToString()), ("NewOpeningCash", (1_000 + i).ToString()),
+                ("EditReason", "lần " + i), ("CreatedDate", start.AddMinutes(i).ToString("yyyy-MM-dd HH:mm:ss")), ("CreatedUser", ShiftRig.Owner));
+
+        var report = (await _rig.Request(ShiftRig.Manager).Service.GetById(shiftId)).Data;
+
+        report.OpeningEditCount.Should().Be(205, "tổng số lần sửa THẬT");
+        report.OpeningEdits.Should().HaveCount(200, "trần R88");
+        report.OpeningEdits.Select(x => x.CreatedDate).Should().BeInAscendingOrder("sắp tăng dần theo giờ (R-10-05-23)");
+        report.OpeningEdits[0].EditReason.Should().Be("lần 6", "200 lần MỚI NHẤT: bỏ 5 lần cũ nhất");
+        report.OpeningEdits[^1].EditReason.Should().Be("lần 205");
+        report.OpeningCashAtOpen.Should().Be(1_000m, "số cũ của lần sửa ĐẦU TIÊN dù đã bị cắt khỏi danh sách");
+    }
+
+    [Fact]
     public async Task BangGiaoDich_ChuCaCuaCaChuaDongBiTuChoi_QuanLyThay_PhanTrangODauCSDL_CaDaDongChuCaThay()
     {
         var shiftId = await SeedRichShiftAsync();

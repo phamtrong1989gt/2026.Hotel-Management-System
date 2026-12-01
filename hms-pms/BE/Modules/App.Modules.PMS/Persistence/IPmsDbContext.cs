@@ -116,6 +116,12 @@ public interface IPmsDbContext : IDbContext
     /// <summary>Dòng chi tiết sản phẩm của giao dịch (MOD-08 · F01, F02, F04, F08) — entity THEO KHÁCH SẠN của module khác; ở module Warehouse CHỈ ĐỌC để đếm <c>WarehouseId</c> (R-02-16-12/14, DC-12; luật B1–B2); bảng <c>dbo.TransactionItem</c>.</summary>
     DbSet<TransactionItem> TransactionItems => Set<TransactionItem>();
 
+    /// <summary>Cấu hình Folio của khách sạn (MOD-08 · F-08-10, #31) — MỘT hàng mỗi khách sạn; bảng <c>dbo.FolioSetting</c>.</summary>
+    DbSet<FolioSetting> FolioSettings => Set<FolioSetting>();
+
+    /// <summary>Thông tin khách của bill (MOD-08 · F-08-01, #31); bảng <c>dbo.FolioPageInfo</c>.</summary>
+    DbSet<FolioPageInfo> FolioPageInfos => Set<FolioPageInfo>();
+
     /// <summary>Gán dịch vụ cấu hình (MOD-02 · F-02-12, module HotelServiceBinding) — entity THEO KHÁCH SẠN, khoá chính tổ hợp (HotelId, BindingCode); bảng <c>dbo.HotelServiceBinding</c>. Module Dịch vụ đọc để chặn Ngừng sử dụng / xoá khi đang gán (R-02-10-36).</summary>
     DbSet<HotelServiceBinding> HotelServiceBindings => Set<HotelServiceBinding>();
 

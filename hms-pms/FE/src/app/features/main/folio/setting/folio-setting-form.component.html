@@ -1,0 +1,37 @@
+<!-- setting/folio-setting-form.component.html — M25 «Hộp Cấu hình Folio» (form-dialog edit-only, dialog-md; F-08-10). Ba ô một lưới (dưới 5 ô — không chia nhóm), hướng dẫn nguyên văn «Mỗi trang là một bill của Folio…».
+     Chưa có dòng ⇒ g-note info «đang dùng mặc định». Nạp: g-skeleton; lỗi nạp: g-error-state + Thử lại; ERR-STATE: g-note kèm «Tải lại». Footer: Lưu + Đóng, hideSaveNew (không «Lưu và thêm mới»). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="settings" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (state === 'loading') {
+    <g-skeleton [rows]="4" />
+  } @else if (state === 'failed') {
+    <g-error-state title="folio.setting.loadError" (retry)="load(false)" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+          <g-button type="text" size="sm" icon="refresh" (click)="reload()">{{ 'folio.setting.reload' | translate }}</g-button>
+        </div>
+      }
+      @if (setting && !setting.hasRow) {
+        <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.setting.noRow' | translate }}</span></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'folio.setting.group' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="money" [options]="controlOptions.maxPage" [maxDecimals]="0" [currency]="''" [note]="'folio.setting.maxPageNote' | translate" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="money" [options]="controlOptions.maxQuantity" [maxDecimals]="3" [currency]="''" [note]="'folio.setting.maxQuantityNote' | translate" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.allowManualHourPrice" [note]="'folio.setting.allowManualHourPriceNote' | translate" /></div>
+        </div>
+        <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.setting.appliesNote' | translate }}</p>
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [saveLabel]="'folio.setting.save' | translate" saveIcon="save" [hideSaveNew]="true" [readonly]="readOnly" [loading]="state === 'loading'" [closeAction]="close.bind(this)" />

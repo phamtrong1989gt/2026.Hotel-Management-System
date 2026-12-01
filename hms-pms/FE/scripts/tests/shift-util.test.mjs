@@ -254,3 +254,11 @@ test('quyền fail-closed: hành động khai mà DB chưa có ⇒ khoá giả; 
   u.failClosedRoleKeys(untouched, false, m.SHIFT_ROLE_ACTIONS);
   assert.deepEqual(untouched, {});
 });
+
+// ── (10) khối 5c bị cắt trần (R88) ─────────────────────────────────────────
+test('chú thích khối 5c: chỉ khi tổng số lần sửa thật LỚN HƠN số dòng đang hiện', () => {
+  assert.deepEqual(u.editsTruncation(205, 200), { shown: 200, total: 205 });
+  assert.equal(u.editsTruncation(200, 200), null);
+  assert.equal(u.editsTruncation(3, 3), null);
+  assert.equal(u.editsTruncation(undefined, 0), null);
+});

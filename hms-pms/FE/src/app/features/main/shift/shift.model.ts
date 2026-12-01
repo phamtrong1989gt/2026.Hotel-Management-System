@@ -204,6 +204,8 @@ export interface ShiftReportDTO {
   drops: ShiftCashMovementDTO[];
   payouts: ShiftCashMovementDTO[];
   openingEdits: ShiftOpeningEditDTO[];
+  /** Tổng số lần Sửa tiền đầu ca THẬT (danh sách chỉ trả tối đa 200 lần mới nhất — R88). */
+  openingEditCount: number;
   reversals: ShiftReversalDTO;
 }
 

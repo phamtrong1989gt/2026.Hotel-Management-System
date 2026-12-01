@@ -37,6 +37,7 @@ DEV CHỐT (A-104): (1) đợt 1 = F-10-01…06; (2) số tiền mặt đọc qu
 - Hai lệnh cùng lúc: chỉ mục duy nhất lọc là chốt cuối (R-10-01-7); khoá TX-14 chặn đóng ca xen giao dịch tiền (R-10-02-32).
 - ERR-STATE khi `ExpectedCash` đổi (R-10-02-22), số đếm khác lần xem (R-10-02-23), yêu cầu đã được quyết (R-10-03-7).
 - Ca ĐỘC LẬP ngày kinh doanh: không so ngày hệ thống, không `ERR-DAY` (R-10-01-4).
+- Báo cáo bàn giao khối 5c trả tối đa 200 lần Sửa tiền đầu ca MỚI NHẤT (sắp tăng dần) kèm `OpeningEditCount` = tổng thật (R88, R-10-05-23).
 
 ## 7. Permission matrix
 | Action | Quyền | Ghi chú |

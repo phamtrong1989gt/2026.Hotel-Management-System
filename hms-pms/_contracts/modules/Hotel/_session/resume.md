@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (VIBE) · `fp` = `0e9faa288c907b59`
+- Lần kiểm cuối: 2026-11-30 (VIBE) · `fp` = `50b1262410796a19`
 - Đã sinh: BE 60 tệp mới (50 mã + 10 test, kể cả script SSO 064) · FE 9 tệp + 1 test node (16 ca) · test `Modules/Hotel` 77 ca (tổng `App.Tests.PMS` 549/549)
 - Drift OPEN: 1
 - Quyết định chờ coder chốt: 6 (xem [decisions.md](decisions.md))

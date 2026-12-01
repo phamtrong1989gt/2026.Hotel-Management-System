@@ -4,13 +4,13 @@
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
-import { GEmptyStateComponent, GSkeletonComponent } from '@ui/states';
+import { GSkeletonComponent } from '@ui/states';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import type { RequestIntent } from '../../../shared/request-intent.util';
-import { ReservationCheckInPrecheckDTO, ReservationDTO, ReservationRoomDTO } from '../reservation.model';
+import { ReservationCheckInPrecheckDTO, ReservationDTO, ReservationRoomDTO, ReservationRoomSaveResultDTO } from '../reservation.model';
 import { ReservationService } from '../reservation.service';
-import { buildCheckInPayload, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
+import { buildCheckInPayload, dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
 
 export interface ReservationCheckInData {
@@ -24,7 +24,7 @@ export interface ReservationCheckInData {
 @Component({
   selector: 'app-reservation-check-in-form',
   templateUrl: './reservation-check-in-form.component.html',
-  imports: [SharedModule, GEmptyStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GSkeletonComponent],
   providers: [ReservationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -106,18 +106,26 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
     const turn = this.roleContext.currentDepartment;
     try {
       const draft = buildCheckInPayload(this.data.room, p.systemDate.slice(0, 10), this.hasWarnings, [...this.consent], '');
-      const sent = await sendWithIntent(this.intent, fingerprintOf(draft), (requestId) => this.service.checkIn({ ...draft, requestId }));
+      const sent = await sendWithIntent(this.intent, fingerprintOf({ ...draft, warnings: p.warnings }), (requestId) => this.service.checkIn({ ...draft, requestId }));
       if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return;
       const kind = outcomeKind(sent.outcome.ok, sent.outcome.code, sent.outcome.field);
-      if (kind === 'ok' || kind === 'dup') {
+      const saved = this.responseAdapter.payload<ReservationRoomSaveResultDTO>(sent.res);
+      if (kind === 'ok' || (kind === 'dup' && dupAccepted(sent.attempt, saved?.status === 3 && saved.reservationRoomId === this.data.room.id))) {
         this.data.onChanged?.();
         const messages = this.responseAdapter.payload<{ consentMessages?: string[] }>(sent.res)?.consentMessages ?? [];
         if (messages.length > 0) this.snackBar.open(messages.join(' '), undefined, { duration: 6000 });
         this.close(true);
         return;
       }
+      if (kind === 'dup') {
+        // ERR-DUP KHÔNG tự coi là thành công: chỉ khi đúng lần đang làm (mã do chính hộp này gửi, cùng nội dung, bản ghi trả khớp) — còn lại giữ hộp và cảnh báo (isSameDuplicate, lessons #22).
+        this.topNote = { tone: 'warn', text: this.translate.instant('reservation.dupWarn') };
+        this.data.onChanged?.();
+        return;
+      }
       this.topNote = { tone: kind === 'state' || kind === 'busy' || kind === 'day' || kind === 'room' ? 'warn' : 'error', text: sent.outcome.message || this.translate.instant('reservation.checkIn.failed') };
-      if (kind === 'state' || kind === 'day') { this.data.onChanged?.(); this.loadPrecheck(); }
+      // CONFIRM_REQUIRED: cảnh báo mới xuất hiện / đã đổi sau lần kiểm trước ⇒ nạp lại kiểm trước để người dùng thấy ĐÚNG danh sách cảnh báo rồi xác nhận lại.
+      if (kind === 'state' || kind === 'day' || sent.outcome.code === 'CONFIRM_REQUIRED') { this.data.onChanged?.(); this.loadPrecheck(); }
     } catch {
       // mất phản hồi: giữ hộp + mã chờ
     } finally {

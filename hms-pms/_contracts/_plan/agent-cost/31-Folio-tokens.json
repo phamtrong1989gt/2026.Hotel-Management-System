@@ -1,0 +1,60 @@
+{
+ "module": "31",
+ "name": "Folio",
+ "measuredAt": "2026-11-30T22:46:18.226Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": "2026-11-30T14:57:07.620Z",
+ "agents": [
+  {
+   "label": "#31 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-30T15:01:20.413Z",
+   "last": "2026-11-30T22:36:43.797Z",
+   "turns": 214,
+   "input": 428,
+   "cacheWrite": 2191117,
+   "cacheRead": 101732617,
+   "output": 411962
+  },
+  {
+   "label": "#31 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-30T15:53:49.601Z",
+   "last": "2026-11-30T22:18:58.170Z",
+   "turns": 169,
+   "input": 340,
+   "cacheWrite": 1043004,
+   "cacheRead": 54716314,
+   "output": 268843
+  },
+  {
+   "label": "#31 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-30T16:24:10.497Z",
+   "last": "2026-11-30T22:23:35.677Z",
+   "turns": 73,
+   "input": 144,
+   "cacheWrite": 830039,
+   "cacheRead": 15200287,
+   "output": 66419
+  }
+ ],
+ "main": {
+  "turns": 74,
+  "input": 164,
+  "cacheWrite": 399432,
+  "cacheRead": 15578639,
+  "output": 72965
+ },
+ "total": {
+  "turns": 530,
+  "input": 1076,
+  "cacheWrite": 4463592,
+  "cacheRead": 187227857,
+  "output": 820189
+ },
+ "equivInput": 28404297
+}

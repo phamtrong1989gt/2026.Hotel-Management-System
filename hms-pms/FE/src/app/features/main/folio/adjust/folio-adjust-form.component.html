@@ -1,0 +1,84 @@
+<!-- adjust/folio-adjust-form.component.html — M6 «Hộp Điều chỉnh một phần» (form-dialog create-only, dialog-lg; F-08-02). UI/UX HOÃN: ct-field + g-table có sẵn, KHÔNG SCSS riêng.
+     Đầu thân: bảng chỉ đọc các giao dịch gốc đã chọn. Ô: Kiểu điều chỉnh (key folioAdjustMode) → theo kiểu: Số lượng / bảng Sản phẩm / Phần trăm / Số tiền → Lý do. Folio và Trang khoá (giữ của gốc). Footer: «Điều chỉnh» + Đóng, hideSaveNew (UL22). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="tune" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="4" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.post.loadError" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (blockedReason) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
+      }
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      @if (modeOptions.length === 0) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ 'folio.adjust.noMode' | translate }}</span></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'folio.adjust.sourceGroup' | translate }}</span></h3>
+        <table class="g-table" role="grid">
+          <thead><tr><th>{{ 'folio.col.service' | translate }}</th><th>{{ 'folio.col.quantity' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th><th>{{ 'folio.col.page' | translate }}</th></tr></thead>
+          <tbody>
+            @for (row of data.rows; track row.id) {
+              <tr><td>{{ row.serviceName }}</td><td>{{ row.quantity }}</td><td>{{ row.total | number }}</td><td>{{ row.page }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'folio.adjust.group' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="select" [options]="controlOptions.mode" [dataSource]="modeOptions" valueField="id" nameField="name" [isNumber]="false" />
+        </div>
+        @switch (mode) {
+          @case ('quantity') {
+            <div class="g-form-row g-form-row--1"><ct-field type="money" [options]="controlOptions.quantity" [maxDecimals]="3" [currency]="''" /></div>
+          }
+          @case ('products') {
+            @if (productsState === 'error') {
+              <div class="g-note g-note--error" role="alert">
+                <mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.adjust.productsLoadError' | translate }}</span>
+                <g-button type="text" size="sm" icon="refresh" (click)="loadProducts()">{{ 'folio.adjust.reload' | translate }}</g-button>
+              </div>
+            } @else if (productsState !== 'ready') {
+              <g-skeleton [rows]="3" />
+            } @else {
+            <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.adjust.remainingNote' | translate }}</p>
+            <table class="g-table" role="grid">
+              <thead><tr><th>{{ 'folio.product.name' | translate }}</th><th>{{ 'folio.adjust.original' | translate }}</th><th>{{ 'folio.adjust.returnQuantity' | translate }}</th></tr></thead>
+              <tbody>
+                @for (row of productRows; track row.productId) {
+                  <tr>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.original }}</td>
+                    <td><ct-money class="input-sm" [ngModel]="row.quantity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setRow(row, $event)" [maxDecimals]="3" [currency]="''" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (productsError) {
+              <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ productsError | translate }}</span></div>
+            }
+            }
+          }
+          @case ('percent') {
+            <div class="g-form-row g-form-row--1"><ct-field type="money" [options]="controlOptions.percent" [maxDecimals]="3" [currency]="'%'" /></div>
+          }
+          @case ('amount') {
+            <div class="g-form-row g-form-row--1"><ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" /></div>
+          }
+        }
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" />
+        </div>
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.AdjustPartial" [saveApi]="saveApi" [saveLabel]="'folio.adjust.ok' | translate" saveIcon="tune" [hideSaveNew]="true" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />

@@ -30,7 +30,7 @@ root:
     route: GetById/{id}
     permission: Detail
     response: ShiftReportDTO
-    note: "M15 báo cáo bàn giao ca — SÁU khối (R-10-05-12…27): Closed ⇒ số đã lưu; chưa đóng ⇒ «Bản tạm»; chủ ca của ca chưa đóng ⇒ NumbersHidden. KHÔNG nhật ký (R-10-05-31). Ca không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+    note: "M15 báo cáo bàn giao ca — SÁU khối (R-10-05-12…27): Closed ⇒ số đã lưu; chưa đóng ⇒ «Bản tạm»; chủ ca của ca chưa đóng ⇒ NumbersHidden (chỉ khối phi tiền, A-108). Khối 5c (OpeningEdits) trả tối đa 200 lần sửa MỚI NHẤT (sắp tăng dần) kèm OpeningEditCount = tổng thật (R88). KHÔNG nhật ký (R-10-05-31). Ca không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
   - action: SearchTransactions
     method: GET
     route: SearchTransactions
@@ -181,7 +181,7 @@ dtoVariants:
     fields: [TransactionId, DateSystem, ServiceName, Total]
   ShiftReportDTO:
     purpose: "Báo cáo bàn giao ca (sáu khối)"
-    fields: [Shift, HotelName, IsDraft, NumbersHidden, Status, OpeningCashAtOpen, SuggestedOpeningCash, OpeningDelta, OpeningReason, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, FirstCountedCash, FirstCountedAt, RecountCount, DifferenceReason, ApproverName, ApproverNote, Methods, Settles, Days, DayCuts, Drops, Payouts, OpeningEdits, Reversals]
+    fields: [Shift, HotelName, IsDraft, NumbersHidden, Status, OpeningCashAtOpen, SuggestedOpeningCash, OpeningDelta, OpeningReason, OpeningEditCount, TotalCashIn, TotalCashOut, TotalDrop, TotalPayout, ExpectedCash, FirstCountedCash, FirstCountedAt, RecountCount, DifferenceReason, ApproverName, ApproverNote, Methods, Settles, Days, DayCuts, Drops, Payouts, OpeningEdits, Reversals]
   ShiftDayRowDTO:
     fields: [Date, CashIn, CashOut, Settle, NonCashIn, NonCashOut]
   ShiftDayCutDTO:

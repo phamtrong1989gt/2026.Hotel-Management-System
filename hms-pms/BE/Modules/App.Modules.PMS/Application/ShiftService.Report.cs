@@ -11,6 +11,9 @@ namespace App.Modules.PMS.Application;
 
 public partial class ShiftService
 {
+    /// <summary>Trần số lần Sửa tiền đầu ca trả trong khối 5c của báo cáo (R88; kèm <c>OpeningEditCount</c>).</summary>
+    public const int MaxOpeningEdits = 200;
+
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] R-10-05-12…27: sáu khối; ca Closed dùng số ĐÃ LƯU (giống nhau ở mọi lần xem), ca chưa đóng là «Bản tạm» tính tại lúc xem; với CHÍNH chủ ca của ca chưa đóng, máy chủ KHÔNG trả sáu số tiền mặt kỳ vọng (<c>NumbersHidden</c>).
@@ -30,15 +33,18 @@ public partial class ShiftService
             var closed = shift.Status == EShiftStatus.Closed;
             var hidden = !closed && shift.UserId == _currentUser.UserId;
             // A-108 (1): chủ ca của ca CHƯA ĐÓNG chỉ nhận khối PHI TIỀN — các khối 3, 4, 5a, 5b, 5c, 5d (tiền mặt kỳ vọng hoặc cấu thành của nó) KHÔNG đọc, KHÔNG trả.
-            var edits = hidden ? [] : (await _openingEdits.GetAllAsync(x => x.ShiftId == id, ct)).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).ToList();
+            // R88: khối 5c lấy tối đa MaxOpeningEdits lần sửa MỚI NHẤT (rồi sắp tăng dần theo giờ — R-10-05-23) + tổng số thật; lần sửa ĐẦU TIÊN đọc riêng để tính «tiền đầu ca lúc mở» (R-10-05-15) kể cả khi bị cắt.
+            var editCount = hidden ? 0 : await _openingEdits.CountAsync(x => x.ShiftId == id, ct);
+            var edits = hidden ? [] : (await _openingEdits.SearchTopAsync(MaxOpeningEdits, x => x.ShiftId == id, q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id), cancellationToken: ct)).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).ToList();
+            var firstEdit = editCount == 0 ? null : (await _openingEdits.SearchTopAsync(1, x => x.ShiftId == id, q => q.OrderBy(x => x.CreatedDate).ThenBy(x => x.Id), cancellationToken: ct)).FirstOrDefault();
             var movements = hidden ? [] : (await _cashMovements.GetAllAsync(x => x.ShiftId == id, ct)).OrderBy(x => x.CreatedDate).ThenBy(x => x.Id).ToList();
             var hotel = await _hotels.FirstOrDefaultAsync(x => x.Id == shift.HotelId, cancellationToken: ct);
 
             var report = new ShiftReportDTO
             {
                 Shift = rows[0], HotelName = hotel?.Name ?? string.Empty, IsDraft = !closed, NumbersHidden = hidden, Status = shift.Status,
-                OpeningCashAtOpen = edits.Count > 0 ? edits[0].OldOpeningCash : shift.OpeningCash,   // hidden: edits rỗng ⇒ tiền đầu ca hiện tại (chủ ca tự biết số này) SuggestedOpeningCash = shift.SuggestedOpeningCash,
-                OpeningReason = shift.OpeningReason, RecountCount = shift.RecountCount,
+                OpeningCashAtOpen = firstEdit?.OldOpeningCash ?? shift.OpeningCash,   // hidden: edits rỗng ⇒ tiền đầu ca hiện tại (chủ ca tự biết số này) SuggestedOpeningCash = shift.SuggestedOpeningCash,
+                OpeningReason = shift.OpeningReason, RecountCount = shift.RecountCount, OpeningEditCount = editCount,
             };
             report.OpeningDelta = report.SuggestedOpeningCash is { } handover ? report.OpeningCashAtOpen - handover : null;
 

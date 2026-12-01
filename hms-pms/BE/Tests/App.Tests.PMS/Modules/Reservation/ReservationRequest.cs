@@ -18,7 +18,8 @@ public sealed record ReservationRequest(
     FakeCustomerCommands CustomerCommands,
     RecordingReservationPublisher Events,
     List<string> Journal,
-    ListLogger<ReservationService> ServiceLog)
+    ListLogger<ReservationService> ServiceLog,
+    Moq.Mock<PTCore.Application.IExportService> Export)
 {
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));
 }

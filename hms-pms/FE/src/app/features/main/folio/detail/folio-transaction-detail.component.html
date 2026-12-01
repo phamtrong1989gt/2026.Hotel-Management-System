@@ -1,0 +1,53 @@
+<!-- detail/folio-transaction-detail.component.html — M2 «Hộp chi tiết giao dịch» (detail-dialog, dialog-xl, CHỈ ĐỌC; F-08-01). Ba nhóm ct-info (bảng có khung, hai cột) + bảng dòng sản phẩm; footer chỉ «Đóng» (không Lưu / Xoá). KHÔNG SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="folio.detail.loadError" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'folio.detail.missing'" /> }
+      @default {
+        @if (tx) {
+          @if (tx.isCancelled) {
+            <div class="g-note g-note--warn" role="status"><mat-icon>cancel</mat-icon><span class="g-note__body">{{ 'folio.detail.cancelledNote' | translate }}</span></div>
+          }
+          @for (group of groups; track group.titleKey) {
+            <section class="g-fg">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">{{ group.icon }}</mat-icon><span>{{ group.titleKey | translate }}</span></h3>
+              <ct-info [options]="group.info" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+            </section>
+          }
+          @if (tx.relatedIds.length || tx.replacedById) {
+            <section class="g-fg">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">swap_horiz</mat-icon><span>{{ 'folio.detail.related' | translate }}</span></h3>
+              <div class="g-cluster">
+                @for (id of tx.relatedIds; track id) {
+                  <g-button type="text" icon="open_in_new" (click)="openOther(id)">{{ 'folio.detail.openRelated' | translate: { id: id } }}</g-button>
+                }
+                @if (tx.replacedById) {
+                  <g-button type="text" icon="open_in_new" (click)="openOther(tx.replacedById)">{{ 'folio.detail.openReplaced' | translate: { id: tx.replacedById } }}</g-button>
+                }
+              </div>
+            </section>
+          }
+          @if (tx.items.length) {
+            <section class="g-fg">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'folio.detail.items' | translate }}</span></h3>
+              <table class="g-table" role="grid">
+                <thead><tr><th>{{ 'folio.product.name' | translate }}</th><th>{{ 'folio.detail.warehouse' | translate }}</th><th>{{ 'folio.product.quantity' | translate }}</th><th>{{ 'folio.product.price' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th></tr></thead>
+                <tbody>
+                  @for (item of tx.items; track item.id) {
+                    <tr><td>{{ item.productName }}</td><td>{{ item.warehouseId ?? '—' }}</td><td>{{ item.quantity }}</td><td>{{ money(item.price) }}</td><td>{{ money(item.total) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </section>
+          }
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'folio.close' | translate }}</g-button>
+</mat-dialog-actions>

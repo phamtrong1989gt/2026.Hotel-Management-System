@@ -1,0 +1,42 @@
+<!-- compensation/folio-compensation-form.component.html — M8 «Hộp Ghi đền bù» (form-dialog create-only, dialog-lg, tông warn; F-08-02). UI/UX HOÃN: ct-field + g-note có sẵn, KHÔNG SCSS riêng. CF-29 Bật ⇒ máy chủ báo `canOpen` false: hiện lý do, khoá nút.
+     Footer: «Xác nhận ghi đền bù» + Đóng; KHÔNG «Lưu & thêm mới» (UL22: hộp thao tác, hideSaveNew). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="volunteer_activism" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="4" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.post.loadError" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (blockedReason) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
+      }
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      <p class="g-text--muted g-m-0">{{ 'folio.post.reservationLine' | translate: { ref: data.bookingReference } }}</p>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">volunteer_activism</mat-icon><span>{{ 'folio.post.compensation.group' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--3">
+          <ct-field type="select" [options]="controlOptions.useReservationRoomId" [dataSource]="useRoomOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="select" [options]="controlOptions.folioReservationRoomId" [dataSource]="folioOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="number" [options]="controlOptions.page" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
+        </div>
+        <p class="g-m-0" [class.g-text--error]="overCap" role="status">
+          {{ 'folio.post.compensation.balanceLine' | translate: { now: balanceNow | number, after: (balanceAfter === null ? '—' : (balanceAfter | number)) } }}
+          @if (overCap) { <span> — {{ 'folio.err.compensationCap' | translate: { balance: balanceNow | number } }}</span> }
+        </p>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" />
+        </div>
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostCompensation" [saveApi]="saveApi" [saveLabel]="'folio.post.compensation.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />

@@ -203,7 +203,7 @@ public partial class ReservationService
         var room = found!;
         var line = (await _guests.FirstOrDefaultAsync(x => x.Id == lineId, false, ct))!;
         var (newIn, newOut) = times(line, room);
-        if (action == nameof(RemoveGuest) && line.CheckOutTime is not null)
+        if (line.CheckOutTime is not null)
             return Stop<ReservationGuestSaveResultDTO>("ALREADY_REMOVED", ReservationRules.MsgAlreadyRemoved);
         if (CheckGuestTimes(room, newIn, newOut, AppClock.Now) is { } timeError)
             return Stop<ReservationGuestSaveResultDTO>("TIME_OUT_OF_RANGE", timeError);

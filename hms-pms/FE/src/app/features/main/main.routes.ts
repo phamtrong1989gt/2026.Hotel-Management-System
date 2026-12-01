@@ -269,6 +269,14 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 28 ──
 
+  // ── module 31 Folio (MOD-08 · F-08-01, 02, 03, 04, 10 — ĐỢT 1, A-110) ──
+  {
+    path: 'folio',   // = RouterLink của adm.RoleController Folio (script sso-098) — KHÔNG đổi; màn chọn đơn → M1 «Màn Folio của đơn» (hộp toàn màn hình)
+    loadComponent: () => import('./folio/folio.component').then(c => c.FolioComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 31 ──
+
   // ── module 33 EInvoiceProvider ──
   {
     path: 'einvoice-provider',   // = RouterLink của adm.RoleController EInvoiceProvider (script sso-089) — KHÔNG đổi

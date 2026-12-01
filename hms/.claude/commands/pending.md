@@ -1,5 +1,5 @@
 ---
-description: "Pending: XỬ LÝ hàng đợi nâng cấp khung `_bmad/_pending/` (các prompt do /gen-module ghi khi khung kẹt) — kiểm lại bằng chứng → sửa ở TẦNG NGUYÊN NHÂN (luật + công cụ + kiểm thử + tài liệu, không chỉ đầu ra) → kiểm chứng THẬT (kèm ca phá) → ghi kết quả vào từng prompt + _index.md + khối UNRELEASED ở manifest. Hỏi dev khi cần đổi từ vựng đóng / lõi; KHÔNG bump version, KHÔNG commit."
+description: "Pending: xử lý hàng đợi nâng cấp khung `_bmad/_pending`: kiểm lại bằng chứng → sửa ở tầng nguyên nhân → kiểm chứng thật kèm ca phá → ghi kết quả. Dùng khi có phiếu pending. Đổi từ vựng đóng / lõi thì hỏi dev; không bump version, không commit."
 argument-hint: "[slug-hoặc-tên-tệp …] [--all] [--chi-chan-doan]"
 ---
 

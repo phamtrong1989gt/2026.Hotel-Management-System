@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: chưa có — dòng `row` đầu tiên do điều phối ghi sau review
+- Lần kiểm cuối: 2026-11-30 (GEN) · `fp` = `b10d676f9d1ae6d5`
 - Đã sinh (2026-11-29, gen-module #26): spec 7 tệp · BE ~70 tệp (71 ca Shift) · FE 8 màn + panel + i18n vi/en + 2 test node (34 ca) · script SSO sso-094
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))

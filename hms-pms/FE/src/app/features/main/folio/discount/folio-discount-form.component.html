@@ -1,0 +1,55 @@
+<!-- discount/folio-discount-form.component.html — M9 «Hộp Giảm giá toàn đơn» (form-dialog create-only, dialog-lg, tông warn; F-08-02). UI/UX HOÃN: ct-field + g-note có sẵn, KHÔNG SCSS riêng.
+     Kiểu giảm = công tắc (Số tiền / Phần trăm; Phần trăm khoá kèm lời giải thích khi dịch vụ không IsNET). Cảnh báo MỀM số giảm vượt số khách còn nợ (không khoá). Footer: «Xác nhận ghi giảm giá» + Đóng, hideSaveNew (UL22). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="percent" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="5" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.post.loadError" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (blockedReason) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
+      }
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      @if (warningsText) {
+        <div class="g-note g-note--warn" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ warningsText }}</span></div>
+      }
+      <p class="g-text--muted g-m-0">{{ 'folio.post.reservationLine' | translate: { ref: data.bookingReference } }}</p>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">sell</mat-icon><span>{{ 'folio.post.discount.group' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="select" [options]="controlOptions.serviceId" [dataSource]="serviceOptions" valueField="id" nameField="name" [isNumber]="true" />
+        </div>
+        @if (selected) {
+          <p class="g-text--muted g-m-0">{{ 'folio.post.discount.serviceInfo' | translate: { tax: selected.taxRate, service: selected.serviceCharge, net: (selected.isNET ? ('folio.yes' | translate) : ('folio.no' | translate)) } }}</p>
+        }
+        <div class="g-form-row g-form-row--3">
+          <ct-field type="select" [options]="controlOptions.useReservationRoomId" [dataSource]="useRoomOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="select" [options]="controlOptions.folioReservationRoomId" [dataSource]="folioOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="number" [options]="controlOptions.page" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isPercent" [note]="percentLocked ? ('folio.post.discount.percentLocked' | translate) : null" /></div>
+        </div>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
+          <ct-field type="money" [options]="controlOptions.percent" [maxDecimals]="3" [currency]="'%'" />
+        </div>
+        <p class="g-m-0" role="status">{{ 'folio.post.discount.balanceLine' | translate: { now: balanceNow | number } }}</p>
+        @if (softWarn) {
+          <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.post.discount.exceedsDebt' | translate: { balance: balanceNow | number } }}</span></div>
+        }
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" />
+        </div>
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostDiscount" [saveApi]="saveApi" [saveLabel]="'folio.post.discount.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />

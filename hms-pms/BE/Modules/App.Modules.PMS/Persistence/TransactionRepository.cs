@@ -10,7 +10,7 @@ namespace App.Modules.PMS.Persistence;
 /// <summary>
 /// Cài đặt <see cref="ITransactionRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1; đăng ký bằng <c>AddRoutedRepository</c>).
 /// </summary>
-public class TransactionRepository : HotelScopedRepository<Transaction, ITransactionRepository>, ITransactionRepository
+public partial class TransactionRepository : HotelScopedRepository<Transaction, ITransactionRepository>, ITransactionRepository
 {
     /// <summary>
     /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
@@ -54,4 +54,18 @@ public class TransactionRepository : HotelScopedRepository<Transaction, ITransac
         => await (await ScopedQueryAsync(ct)).AsNoTracking()
             .Where(x => x.Nature == 0 && x.Page != 100)
             .CountByKeyAsync(x => x.TaxRate, ct);
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Chỉ đọc BA cột hẹp (Folio, Page, Total) của đơn qua <c>ScopedQueryAsync</c> (đã lọc khách sạn, chỉ mục <c>IX_Transaction_HotelId_ReservationId</c>) rồi cộng theo bill ở bộ nhớ — SUM decimal không dịch được trên SQLite của bộ test; một đơn có số dòng nhỏ, KHÔNG có truy vấn trả toàn bộ giao dịch ra giao diện.</remarks>
+    public async Task<List<FolioBillTotal>> SumByBillAsync(int reservationId, CancellationToken ct = default)
+    {
+        var rows = await (await ScopedQueryAsync(ct)).AsNoTracking()
+            .Where(x => x.ReservationId == reservationId)
+            .Select(x => new { x.FolioReservationRoomId, x.Page, x.Total })
+            .ToListAsync(ct);
+        return rows.GroupBy(x => new { x.FolioReservationRoomId, x.Page })
+            .Select(g => new FolioBillTotal(g.Key.FolioReservationRoomId, g.Key.Page, g.Sum(x => x.Total), g.Count()))
+            .OrderBy(x => x.FolioReservationRoomId).ThenBy(x => x.Page)
+            .ToList();
+    }
 }
