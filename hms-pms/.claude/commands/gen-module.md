@@ -1,6 +1,6 @@
 ---
-description: "Gen-module: sinh trọn một hoặc nhiều module từ prompt trong `_plan/prompts`: phỏng vấn → spec → BE → FE → review bắt buộc → ghi điểm kẹt vào `_bmad/_pending` (không sửa tệp hệ thống). Dùng khi làm module mới; chỉ dừng khi cần người trả lời hoặc có FAIL."
-argument-hint: "<số module 01–48 (theo _plan/prompts/README.md) | đường dẫn tệp prompt | nhiều module: '03 05 06'> [--co-test] [--khong-fe] [--tung-buoc] [--ui-ngay]"
+description: "Gen-module: sinh trọn một hoặc nhiều module từ prompt trong `_plan/prompts`: phỏng vấn → spec → BE → FE → review bắt buộc → đề xuất điểm kẹt cho `_bmad/_pending` (dev xác nhận mới tạo; không sửa tệp hệ thống). Dùng khi làm module mới; chỉ dừng khi cần người trả lời hoặc có FAIL."
+argument-hint: "<số module 01–48 (theo _plan/prompts/README.md) | đường dẫn tệp prompt | nhiều module: '03 05 06'> [--co-test] [--khong-fe] [--tung-buoc] [--ui-ngay (cả màn danh mục phức tạp; màn nghiệp vụ phức tạp luôn thiết kế ngay)]"
 ---
 
 Đọc và thực thi đầy đủ hướng dẫn tại `_bmad/custom/prompts/gen-module.prompt.md` — **MỖI lần gọi lệnh PHẢI dùng công cụ Read đọc lại tệp này** (KHÔNG dựa vào bản đã đọc trước đó trong phiên: tệp có thể đã đổi, vd luật nhiều module).

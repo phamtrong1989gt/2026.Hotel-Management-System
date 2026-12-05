@@ -1,5 +1,5 @@
 ---
-description: "Spec lint: validate 5 spec (module/model/api/screens + flow tùy chọn) theo R1–R88 — R66 qua screens-check.ps1 (C1–C47), R67–R80 trỏ gate máy — trước /developer (gate fail-fast)"
+description: "Spec lint: validate 5 spec (module/model/api/screens + flow tùy chọn) theo R1–R88 — R66 qua screens-check.ps1 (C1–C49), R67–R80 trỏ gate máy — trước /developer (gate fail-fast)"
 argument-hint: "<Module + optional Severity strict|normal|loose>"
 ---
 

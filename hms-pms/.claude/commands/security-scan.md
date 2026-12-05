@@ -1,5 +1,5 @@
 ---
-description: "(BÍ DANH — đã gộp vào /security-review từ 2026-10-22) Quét an ninh bản phát hành + mã nguồn: khai n đường dẫn, AI tự phân loại BE / FE / bản build. CHỈ QUÉT; đề xuất → _bmad/_pending."
+description: "(BÍ DANH — đã gộp vào /security-review từ 2026-10-22) Quét an ninh bản phát hành + mã nguồn: khai n đường dẫn, AI tự phân loại BE / FE / bản build. CHỈ QUÉT; đề xuất → _bmad/_pending (dev xác nhận mới tạo)."
 argument-hint: "<đường dẫn> [<đường dẫn> …] [--mode publish|server]"
 disable-model-invocation: true
 ---
