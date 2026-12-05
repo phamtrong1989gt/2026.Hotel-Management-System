@@ -1,0 +1,3 @@
+# Sổ nợ / miễn trừ UI của DỰ ÁN cho _bmad/tests/probes/fe-layout-lint.mjs (định dạng như known-debt.txt của lõi: `fe-layout <đường dẫn LOGIC>:<khoá>  # lý do`).
+# 2026-12-05: TRẢ HẾT nợ (56 dòng UL22 · UL31 · UL34 — sửa mã PMS, lõi thêm [fieldControl] cho ct-select-for-api · lỗi ct-checkbox · showSearchRejection của lưới); hai miễn trừ UL22 (A-143 hotel-service-binding, A-145 einvoice-provider) chuyển thành dấu `<!-- SAVENEW-NA: <lý do> -->` ngay trong mã. Cổng `KNOWN_DEBT=none` 0 lỗi.
+# Sổ TRỐNG: chỉ thêm dòng khi dev duyệt nợ / miễn trừ mới (không dùng sổ để lách luật cho mã mới).
