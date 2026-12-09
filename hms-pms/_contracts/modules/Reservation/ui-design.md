@@ -1,5 +1,7 @@
 # UI/UX — Reservation (bản thiết kế cho màn PHỨC TẠP)
 
+> **2026-12-09 — BẢN MẪU ĐÃ XOÁ (decisions #127, dev «xoá sample reservation đi»):** thư mục `FE/src/app/features/sample/reservation/` (55 tệp) và route `/manage/<vai trò>/sample/reservation` không còn; mọi đường «Mở xem `…/sample/reservation?view=…`» bên dưới là LỊCH SỬ, không mở được nữa. Màn thật đã nhận cả ba đợt (#119 … #126). Cần xem lại mã mẫu: lấy từ git (commit `2adf6e3` trở về trước) hoặc bản sao `.local/backup/sample-reservation-truoc-xoa-20261209/`.
+
 > **Trạng thái:** đề xuất của `pt-ui` 2026-12-03 — mục «Hộp Tạo đơn đặt phòng» [dev duyệt 2026-12-03]: dev «chốt» theo MẶC ĐỊNH mọi điểm UI-06-02-10…17 (Phương án A); đã áp dụng ở FE (decisions #74). Nguồn: `features/F-06-02-tao-don.md` (R-06-02-*, mục Giao diện UI-06-02-1…9), `_session/decisions.md` #73 (A-146), `prep-prompt.md` (A-104), `screens.yaml` khối `ReservationForm`, `ui-debt.md`, lệnh `CreateReservationCommand` + `CreateReservationRoomLine`, bản đang chạy `FE/src/app/features/main/reservation/create/reservation-create-form.component.{html,ts}`, luật `_bmad/custom/fe/ux/**`, danh mục `fe-ui-catalog.yaml`, lõi `src/Core/FE/platform/ui` + `theme/styles/_custom.scss`. **Nhìn ảnh thật: KHÔNG.** Thiết kế dựa trên mô tả, mã đang chạy và mẫu sống. Tôi chưa xem ảnh chụp màn hình nào.
 >
 > Tệp này gom nhiều mục thiết kế. Mỗi mục là MỘT màn hoặc hộp, có ghi ngày. Khi chạy lại thì sửa tại chỗ, không nhân bản mục.
@@ -8,7 +10,7 @@
 
 ## v3-Đ3 — Đợt 3: khách trong phòng và sửa đơn (bản mẫu 2026-12-09 — DEV ĐÃ CHỐT cùng ngày, ĐÃ ÁP vào màn thật, decisions #124)
 
-> Dev xem bản mẫu và nói «chốt theo mặc định, ghép thực tế đi» (2026-12-09) ⇒ **đã áp vào màn thật** (chỉ FE; không đổi máy chủ, quyền, lệnh ghi). Bản mẫu (dữ liệu giả) giữ nguyên ở `features/sample`. Nội dung theo màn thật + bảng UI của F-06-04 / 09 / 13 (không rà lại từng dòng R-…); hình thức theo «ngôn ngữ hộp chung» đã chốt ở đợt 2. Cỡ hộp giữ nguyên như màn thật. Ảnh màn thật TRƯỚC khi áp: `.local/ui-snap/300-d3-that-*`; SAU khi áp: `123-*` (Đ3.5).
+> Dev xem bản mẫu và nói «chốt theo mặc định, ghép thực tế đi» (2026-12-09) ⇒ **đã áp vào màn thật** (chỉ FE; không đổi máy chủ, quyền, lệnh ghi). Bản mẫu (dữ liệu giả) từng ở `features/sample` — ĐÃ XOÁ 2026-12-09 (#127). Nội dung theo màn thật + bảng UI của F-06-04 / 09 / 13 (không rà lại từng dòng R-…); hình thức theo «ngôn ngữ hộp chung» đã chốt ở đợt 2. Cỡ hộp giữ nguyên như màn thật. Ảnh màn thật TRƯỚC khi áp: `.local/ui-snap/300-d3-that-*`; SAU khi áp: `123-*` (Đ3.5).
 
 **Mở xem:** `/manage/QUAN_TRI-2038/sample/reservation?view=<view>&state=<ca>` (`&bar=0` ẩn thanh dev). Hoặc mở `?view=detail` rồi bấm «Sửa đơn», «Thêm phòng», menu ⋮ đầu hộp (Đổi đối tác, Nhập khách), bảng phòng bên phải (Sửa phòng, Đổi loại phòng, Khách cũ, Khách mới, ⋮ trên thẻ khách).
 
@@ -536,7 +538,7 @@ Ngôn ngữ chung cho hộp đợt 2–3 `[AI-PROPOSED]`:
 | như trên — bảng phòng | thẻ khách, thẻ khung xương theo `room.guestCount`; vị trí cảnh báo và liên kết đổi phòng (nếu Q8) | giữ `LoadGate`, huỷ kết quả phòng cũ, `capacityText` / `noGuestText` thật |
 | `create/reservation-create-form.component.{html,ts}` — **ĐÃ ÁP 2026-12-09 (decisions #120)**; module không SCSS riêng ⇒ hình thức là lớp `pms-*` ở `FE/src/styles.scss` (`.rsc__*` của mẫu → `pms-card-raised` · `pms-card-dot` · `pms-card-tint` · `pms-cards-dense(--side)` · `pms-cluster-nowrap` · `pms-grid-quad`) | tách khối «Đối tác và nguồn đặt» (khoá `reservation.create.step.source`), số đêm lên đầu khối lưu trú, hai hàng 4 ô chung khuôn cột (`.pms-grid-quad`), Ghi chú bỏ tiêu đề khối; 3 công tắc + ô phụ thuộc lên khối «Chọn phòng»; ĐT + Email; cột xếp sát; Tóm tắt gộp dòng; icon trong vòng tròn | `CREATE_FIELD_ORDER` và đích lỗi đã theo khối mới (`source`, `rooms`, `note`); test `reservation-create-120.test.mjs`. Bản mẫu Tạo đơn CHƯA xoá (đang chung thư mục với bản mẫu Chi tiết chờ chốt) |
 | `i18n/{vi,en}.json` | đã thêm: `reservation.list.bookedAt`, `reservation.list.moneySub`, `reservation.create.sum.roomsGuests` (vòng 1); `reservation.list.moneySubService`, `reservation.list.moneySubPaid`, `reservation.batch.pickAll`, `reservation.panel.movedShort` (vòng 2) | `reservation.list.moneySub` hết dùng sau vòng 2 (chỉ thêm khoá, không xoá) |
-| `features/sample/reservation/**`, dòng route | xoá sau khi áp | — |
+| `features/sample/reservation/**`, dòng route | xoá sau khi áp | **ĐÃ XOÁ 2026-12-09 (decisions #127)** |
 
 **Không được mất** (mọi phần tử / binding / quyền / sự kiện của template thật; đây là các nhóm mẫu KHÔNG vẽ hoặc vẽ giả):
 

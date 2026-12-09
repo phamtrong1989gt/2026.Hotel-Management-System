@@ -73,23 +73,23 @@ test('#4 Khoá ô của dòng: Số người khoá khi Số phòng 0; Số phòn
   assert.deepEqual(u.rowLocks('x', 3), { count: false, guests: true }, 'ô sai ⇒ coi như 0');
   // withDisabled: ct-* lõi (ct-form-control-base.initOptions) đặt lại disable() / enable() theo options.disabled ở ngOnChanges ⇒ PHẢI đổi tham chiếu khi đổi trạng thái
   const base = { key: 'guests', label: '', min: 0 };
-  const locked = u.withDisabled(base, true);
+  const locked = ui.withDisabled(base, true);
   assert.notEqual(locked, base, 'khoá ⇒ đối tượng MỚI (ngOnChanges chạy)');
   assert.equal(locked.disabled, true);
   assert.equal(locked.key, 'guests', 'giữ mọi trường khác');
   assert.equal(base.disabled, undefined, 'không sửa đối tượng cũ');
-  assert.equal(u.withDisabled(locked, true), locked, 'cùng trạng thái ⇒ CÙNG đối tượng (không dựng lại ô đang gõ)');
-  const open = u.withDisabled(locked, false);
+  assert.equal(ui.withDisabled(locked, true), locked, 'cùng trạng thái ⇒ CÙNG đối tượng (không dựng lại ô đang gõ)');
+  const open = ui.withDisabled(locked, false);
   assert.notEqual(open, locked);
   assert.equal(open.disabled, false);
-  assert.equal(u.withDisabled(base, false), base, 'chưa khoá + mở ⇒ giữ');
-  assert.equal(u.withDisabled(null, true), null);
+  assert.equal(ui.withDisabled(base, false), base, 'chưa khoá + mở ⇒ giữ');
+  assert.equal(ui.withDisabled(null, true), null);
   // Mô phỏng vòng đời: chuỗi đổi số phòng 0 → 2 → 0 cho đúng chuỗi tham chiếu (mỗi lần đổi trạng thái ⇒ một tham chiếu mới)
   let options = { count: { key: 'count' }, guests: { key: 'guests' } };
   const seen = [];
   for (const c of [0, 0, 2, 3, 0]) {
     const l = u.rowLocks(c, 4);
-    const g = u.withDisabled(options.guests, l.guests);
+    const g = ui.withDisabled(options.guests, l.guests);
     if (g !== options.guests) { options = { ...options, guests: g }; seen.push(g.disabled); }
   }
   assert.deepEqual(seen, [true, false, true], 'khoá → mở → khoá, mỗi lần đổi đúng một lần');

@@ -5,7 +5,7 @@
 //       khoá ô theo bản đọc CẢ HAI CHIỀU (chỉ xem ⇄ sửa được) cho cả 14 ô — control VÀ options (đổi cờ ⇒ options MỚI để ct-* lõi chạy ngOnChanges; giữ cờ ⇒ cùng đối tượng);
 //       nhánh lỗi không chạm cổng khi hộp đã đóng / khách sạn đổi, «Thử lại» không vẽ khi khách sạn đổi.
 //   (B) KHÁCH TRONG PHÒNG — hành vi: pickHit · switchToNew · backToForm · onCardChanged (ghi khoá vào options) · forceCreate · timeIssue · các nhánh kết quả của save() / useCandidate().
-//   (C) `withDisabled` đã dời sang reservation.ui.util.ts (create.util chỉ xuất lại cho bản mẫu sample).
+//   (C) `withDisabled` đã dời sang reservation.ui.util.ts (create.util từng xuất lại cho bản mẫu sample; bản mẫu đã xoá, dòng xuất lại bỏ cùng lúc — decisions #127).
 //   Giới hạn nói thẳng: KHÔNG dựng component Angular nên không có ngOnChanges thật của ct-* lõi — canh bằng cờ `options.disabled` + THAM CHIẾU options (điều kiện để lõi chạy lại).
 //   Đột biến trên BẢN SAO: đặt `RESERVATION_FE_DIR` (thư mục module; chép kèm `features/shared` cạnh nó). Chạy: `node --test scripts/tests/reservation-edit-guest-125.test.mjs`.
 // =============================================================================
@@ -257,7 +257,7 @@ test('Mẫu Sửa đơn: thân giữ khi nạp lại (is-loading theo bodyView),
 
 // ───────────────────────── (C) withDisabled ở reservation.ui.util.ts ─────────────────────────
 
-test('g withDisabled dùng chung: ở reservation.ui.util.ts, MỌI hộp nhập từ đó; create.util chỉ xuất lại cho bản mẫu sample', () => {
+test('g withDisabled dùng chung: ở reservation.ui.util.ts, MỌI hộp nhập từ đó; create.util KHÔNG còn xuất lại (bản mẫu sample đã xoá, decisions #127)', () => {
   assert.equal(typeof real.withDisabled, 'function');
   const base = { key: 'a', disabled: false };
   assert.equal(real.withDisabled(base, false), base, 'cùng cờ ⇒ cùng đối tượng');
@@ -268,7 +268,7 @@ test('g withDisabled dùng chung: ở reservation.ui.util.ts, MỌI hộp nhập
   assert.equal(real.withDisabled(null, true), null);
   assert.match(raw('reservation.ui.util.ts'), /export function withDisabled</);
   assert.doesNotMatch(raw('reservation.create.util.ts'), /export function withDisabled/);
-  assert.match(raw('reservation.create.util.ts'), /export \{ withDisabled \} from '\.\/reservation\.ui\.util';/);
+  assert.doesNotMatch(raw('reservation.create.util.ts'), /export \{[^}]*\bwithDisabled\b[^}]*\} from/, 'create.util không còn dòng xuất lại (chỉ bản mẫu sample cần, đã xoá)');
   for (const [folder, file] of [['edit', 'reservation-edit-form'], ['check-out', 'reservation-check-out-form'], ['room', 'reservation-room-form'], ['create', 'reservation-create-form']]) {
     const text = raw(folder, `${file}.component.ts`);
     assert.match(text, /import \{[^}]*\bwithDisabled\b[^}]*\} from '\.\.\/reservation\.ui\.util';/, `${file} nhập withDisabled từ ui.util`);

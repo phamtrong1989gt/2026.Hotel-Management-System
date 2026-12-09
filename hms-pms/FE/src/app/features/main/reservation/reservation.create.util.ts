@@ -476,10 +476,6 @@ export function rowLocks(count: unknown, available: number | null): { count: boo
   return { count: (available === null || available <= 0) && c === 0, guests: c === 0 };
 }
 
-// `withDisabled` (options của ô với cờ `disabled` mới) đã dời sang reservation.ui.util.ts (dùng chung Tạo đơn · Sửa đơn · Check-out · Sửa phòng); bản xuất lại dưới đây CHỈ để bản mẫu
-// features/sample/reservation (không thuộc phạm vi sửa của module) vẫn nhập được từ đây.
-export { withDisabled } from './reservation.ui.util';
-
 /**
  * Dòng ĐANG CHỌN (số phòng > 0) mà loại chưa có giá khi thuê ngày và KHÔNG dùng giá tay ⇒ lỗi `priceMissing` trên ô Số phòng của dòng (review #6 — trước đây chỉ biết khi bấm Lưu,
  * THIEU_GIA lên dải đầu hộp). `priceKind` = `priceView(...).kind`. Thuê giờ / chưa chọn / có giá / giá tay ⇒ null.

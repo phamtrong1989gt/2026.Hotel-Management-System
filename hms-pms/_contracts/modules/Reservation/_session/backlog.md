@@ -211,7 +211,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Ô lọc ngày dạng gọn của lõi cắt dấu chữ «Tất cả» (phiếu lõi — chưa viết).
 
 ## Đợt #120 (2026-12-09 — ghép hộp Tạo đơn theo bản mẫu; decisions #120) — việc còn lại
-- [ ] Bản mẫu Tạo đơn (`features/sample/reservation/parts/rsv-create-box.*` + đường `?view=create`) CHƯA xoá — chung thư mục với bản mẫu Chi tiết đơn (đã chốt, ghép ở #121); xoá cả hai khi dev xem xong.
+- [x] Bản mẫu Tạo đơn (`features/sample/reservation/parts/rsv-create-box.*` + đường `?view=create`) — XONG: cả thư mục bản mẫu (Tạo đơn, Chi tiết đơn, 9 màn đợt 2, đợt 3) đã xoá 2026-12-09 (decisions #127, dev «xoá sample reservation đi»).
 - [x] Khoá i18n hết người dùng: `reservation.create.sum.rooms`, `.sum.guests`, `.sum.guestsVal` (vi / en) — đã xoá ở #120b. (`step.more` còn dùng ở hộp Sửa đơn, `sum.roomsVal` ở Sơ đồ phòng.)
 - [x] (#120b: khung xương giữ tới khi tồn về + `.pms-create-body`; ảnh 121-create-nhay2 xanh) Mở hộp ở 1920×1080: hộp cao thêm ~77px khi bảng loại phòng về (khung xương tồn 4 dòng 28px thấp hơn bảng 5 loại) — `ui-snap --probe-form` báo lỗi (d). Mã nạp tồn không đổi trong đợt; hướng xử lý: nạp tồn trước khi mở hộp, hoặc khung xương cao bằng bảng.
 - [ ] 1366×768 với 5 loại phòng: dòng cuối bảng và thẻ Ghi chú phải cuộn thân hộp mới thấy (Tổng ước tính thấy không cuộn).
@@ -263,7 +263,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] Hộp Khách: bản sao `revealErrors` / `askConfirm` của lớp nền — XONG: kế thừa `ReservationWriteBase` (d).
 - [x] Hộp Khách: Loại giấy tờ tạo `disabled: true` nên options cũ; `onCardChanged` mở control mà không làm mới options; `ngOnInit` dựng `controlOptions` hai lần — XONG (e).
 - [x] Hộp Khách: test hành vi (không regex) cho pickHit · switchToNew · onCardChanged · backToForm · forceCreate · timeIssue · các nhánh kết quả của save() / useCandidate() — XONG (f).
-- [x] `withDisabled` dời sang `reservation.ui.util.ts` — XONG (g); `reservation.create.util.ts` còn một dòng xuất lại CHỈ cho bản mẫu `features/sample/reservation` (không thuộc phạm vi sửa) — bỏ dòng đó khi pt-ui đổi nhập khẩu của bản mẫu.
+- [x] `withDisabled` dời sang `reservation.ui.util.ts` — XONG (g); `reservation.create.util.ts` từng giữ một dòng xuất lại CHỈ cho bản mẫu `features/sample/reservation` — ĐÃ BỎ cùng lúc xoá bản mẫu (decisions #127).
 - [x] Hộp Thêm / sửa phòng (`reservation-room-form`) và Đổi đối tác / loại phòng (`reservation-sensitive-form`) còn khuôn «mỗi load() thay cả thân bằng khung xương» — XONG (decisions #126, dev «sửa luôn hai hộp đó đi»): khung xương chỉ lượt đầu; nạp lại giữ thân + ô đang sống; khoá theo quyền / chặn hai chiều qua `applyLocks()`; Tồn / nguồn ô giữ mảng khi không đổi. Test `reservation-room-sensitive-reload-125.test.mjs`; ảnh `.local/ui-snap/127-*`.
 - [ ] Hộp Sửa phòng: `loadPosted()` (đêm đã ghi tiền / giá đang lưu) khi LỖI đặt `postedNights` / `nightPrices` về null — nạp lại lỗi làm mất dòng đó của khối «Thay đổi khi lưu». Giữ như cũ vì số cũ có thể sai (đêm vừa được ghi tiền); dev quyết có giữ số cũ khi nạp lại lỗi không.
 - [ ] Hai hộp: lúc nạp lại, thân mờ (`is-loading`) và khối «Ảnh hưởng / Thay đổi khi lưu» đang tính cũng tự mờ ⇒ chồng hai lớp mờ (≈ 0,36) trong ~300 ms — chưa xem trên trình duyệt thật; nếu dev thấy tối thì bỏ mờ lớp ngoài khi khối trong đang mờ.
