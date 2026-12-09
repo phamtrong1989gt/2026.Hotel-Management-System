@@ -23,6 +23,10 @@
       "Service": "Services",
       "Product": "Products"
     },
+    "note": {
+      "nameLocked": "{{n}} services / products already use this unit, so its name cannot be changed; create a new unit instead.",
+      "lockUnknown": "Could not check whether this unit is in use, so its name cannot be changed for now; close and reopen the dialog."
+    },
     "confirm": {
       "delete": {
         "message": "Delete unit of measure '{{name}}'? This action cannot be undone."
@@ -32,14 +36,6 @@
         "summary": "This record is used by {{n}} other records",
         "line": "• {{table}}: {{n}}",
         "ok": "Confirm",
-        "cancel": "Decline"
-      },
-      "rename": {
-        "title": "Rename this unit of measure?",
-        "summary": "This unit of measure is used by {{n}} other records:",
-        "line": "• {{table}}: {{n}}",
-        "consequence": "Renaming makes those records show the new name next to the quantities already recorded. Confirm the rename?",
-        "ok": "Confirm rename",
         "cancel": "Decline"
       }
     },

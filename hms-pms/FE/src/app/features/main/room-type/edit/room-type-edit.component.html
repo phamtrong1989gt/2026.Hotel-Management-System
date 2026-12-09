@@ -12,7 +12,7 @@
     <section class="g-fg">
       <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">badge</mat-icon><span>{{ 'room-type.sectionCode' | translate }}</span></h3>
       <div class="g-form-row g-form-row--1">
-        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.code" [prefixIcon]="isEdit ? 'lock' : 'tag'" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
       </div>
     </section>

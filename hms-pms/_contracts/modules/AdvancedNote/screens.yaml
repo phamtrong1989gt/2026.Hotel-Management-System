@@ -68,7 +68,7 @@ screens:
     nodes:
       - kind: form
         nodes:
-          - { field: code, control: text }
+          - { field: code, control: text, readonlyWhenEdit: true }
           - { field: name, control: text }
           - { field: type, control: select, source: categoryData, key: advancedNoteTypes }
           - { field: status, control: toggle }

@@ -1,7 +1,7 @@
 namespace App.Modules.PMS.Application.RoomChange;
 
 /// <summary>
-/// GATE-08 — cổng kiểm trước khi ĐỔI LOẠI PHÒNG hoặc NGỪNG SỬ DỤNG phòng (R-02-05-10, R-02-05-36; A-90 mục 4). Bên đăng ký thật là MOD-06 (#28: phòng đang Checkin ⇒ Chặn; phòng-đơn Booked giữ phòng ⇒ Cảnh báo gộp theo đơn).
+/// GATE-08 — cổng kiểm trước khi ĐỔI LOẠI PHÒNG hoặc NGỪNG SỬ DỤNG phòng (R-02-05-10, R-02-05-36; A-90 mục 4). Bên đăng ký thật là MOD-06 (#28: phòng đang Checkin ⇒ Chặn; phòng-đơn Booked giữ phòng ⇒ Cảnh báo gộp theo đơn) — từ 2026-12-09 là <see cref="ReservationRoomChangeGate"/> (R-06-03-18), đăng ký ở <c>PmsModule</c>.
 /// Cổng được gọi ở: sửa phòng khi đổi loại / tắt Trạng thái, hàng loạt Đổi loại phòng, hàng loạt Ngừng sử dụng. Bản mặc định (<see cref="AllowAllRoomChangeGate"/>): «chưa có bên đăng ký ⇒ mọi phòng Hợp lệ, ghi log».
 /// </summary>
 public interface IRoomChangeGate

@@ -20,7 +20,7 @@ public class EditProductPricingCommand
     [Required(ErrorMessage = "Giá nhập không được để trống")]
     public decimal? ImportPrice { get; set; }
 
-    /// <summary>Theo dõi tồn kho mới (R-02-11-9 / 18).</summary>
+    /// <summary>Theo dõi tồn kho mới (R-02-11-9 / 18). Đổi true → false khi còn tồn khác 0 ở bất kỳ kho nào ⇒ bị từ chối STOCK_REMAINS (R-02-11-30).</summary>
     [Required(ErrorMessage = "Chọn Có hoặc Không cho ô Theo dõi tồn kho")]
     public bool? UseWarehouse { get; set; }
 

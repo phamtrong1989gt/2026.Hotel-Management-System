@@ -37,11 +37,13 @@ screens:
     bulkActions: [export, custom]        # custom = Đổi loại phòng · Gán ghi chú · «Khoá phòng» (RoomBlock/BatchCreate) · Ngừng sử dụng
     statusChips: { field: status }
 
-  # ─── M2: Thêm / Sửa phòng (form-dialog dual) — Khu vực* (chỉ loại Hotel, đang Sử dụng) → Tầng* (nạp lại theo khu vực, XOÁ lựa chọn cũ khi đổi) · Loại phòng* · Mã* (khoá khi ReferenceCount > 0 — «Không thể đổi vì đã có N bản ghi khác sử dụng») ·
+  # ─── M2: Thêm / Sửa phòng (form-dialog dual) — Khu vực* (chỉ loại Hotel, đang Sử dụng) → Tầng* (nạp lại theo khu vực, XOÁ lựa chọn cũ khi đổi) · Loại phòng* · Mã* (CHỈ ĐỌC khi Sửa — `readonlyWhenEdit`, biểu tượng khoá; dev 2026-12-09: Mã không đổi được sau khi tạo, R-02-05-13) ·
   # Thứ tự* (điền sẵn = lớn nhất cùng tầng + 1, 0–9999) · Trạng thái. Ba ô buồng phòng CHỈ HIỆN (MOD-05 sở hữu). Khi SỬA: hai khối con (Phòng thông nhau — RoomConnection.GetByRoom / Create / Delete; Ghi chú nâng cao — RoomAdvancedNote.GetByRoom / Create / Delete,
   # mỗi khối có hộp chọn nhỏ + xác nhận gỡ) và nút Xoá (hộp xác nhận đếm tham chiếu). Hai khối con là lưới nhỏ KHÔNG phân trang (GetByRoom) [AI-PROPOSED — UI hoãn]; nút Thêm / Gỡ của chúng hiện theo quyền của controller con (Edit / Delete của RoomConnection / RoomAdvancedNote), KHÔNG theo quyền Room.
   # NẠP HỘP SỬA KHÔNG NHÁY (dev 2026-12-06, máy canh `ui-snap --probe-form` bước d — nhãn ba ô chọn từng đổi chữ «Tầng 1» → «TANG_1 - Tầng 1» ~390 ms sau khi mở; Room decisions #35): bật `patchDtoOnce` và `detailApi()` chờ GetById CÙNG ba danh sách ban đầu
   #   (Khu vực · Tầng của khu vực dòng lưới · Loại phòng) rồi mới đổ dto MỘT lần; thân hộp vô hình giữ chỗ trong lúc chờ. Nhãn ô chọn lấy từ MỘT nguồn — mục của danh sách «Mã - Tên» (`displayName`); tên của dòng lưới chỉ là dự phòng cho mục đã lưu mà danh sách không có.
+  # UI dev duyệt 2026-12-09 (đợt «dễ nhập», chỉ FE): nhóm «Thông tin phòng» = Khu vực · Tầng · Loại phòng · Mã (ô hay nhập, đúng thứ tự gõ); nhóm «Tuỳ chọn khác» = Thứ tự (điền sẵn) · Trạng thái (CHỈ khi Sửa) CÙNG một hàng.
+  #   Hộp THÊM không vẽ hai khối con (bị khoá) mà chỉ MỘT dòng gợi ý «Lưu phòng xong, bấm Sửa để thêm phòng thông nhau và ghi chú nâng cao»; hai khối chỉ vẽ khi Sửa. «Lưu và thêm mới» nhớ Khu vực · Tầng · Loại phòng và điền Thứ tự kế tiếp của tầng.
   - name: RoomForm
     type: form-dialog
     ui: { goal: "Thêm phòng mới hoặc sửa phòng đang chọn; khi sửa còn quản lý phòng thông nhau và ghi chú nâng cao của phòng.", emphasis: [code, roomTypeId] }
@@ -52,12 +54,15 @@ screens:
     uses: [GetById, GetNextOrder, SearchZones, SearchFloors, SearchRoomTypes, CheckGate, Create, Edit, Delete]
     nodes:
       - kind: form
-        title: "Thông tin chính"
+        title: "Thông tin phòng"
         nodes:
           - { field: zoneId, control: select-api, apiUrl: api/main/Room/SearchZones }
           - { field: floorId, control: select-api, apiUrl: api/main/Room/SearchFloors, filterParam: zoneId }
           - { field: roomTypeId, control: select-api, apiUrl: api/main/Room/SearchRoomTypes }
-          - { field: code, control: text }
+          - { field: code, control: text, readonlyWhenEdit: true }
+      - kind: form
+        title: "Tuỳ chọn khác"
+        nodes:
           - { field: order, control: number }
           - { field: status, control: toggle, default: true }   # CHỈ khi SỬA — hộp THÊM ẨN công tắc, lệnh Thêm không gửi Status, phòng mới luôn Sử dụng (decisions #29); Sửa gửi kèm expectedUpdatedDate (khoá lạc quan, ERR-STATE ⇒ nạp lại bản ghi)
       - kind: form
@@ -68,7 +73,8 @@ screens:
           - { field: housekeepingUpdatedAt, control: date, readonly: true }
 
   # ─── M3: Tạo theo dải (form-dialog nhiều bước — bước 1: khu vực / tầng / loại phòng + tiền tố, số bắt đầu, số lượng 1–1000, bước nhảy, số chữ số; bước 2: bảng xem trước Hợp lệ / Bỏ qua / Chặn (phân trang 100, không ghi); bước 3: bảng kết quả).
-  # Nút «Xem trước» khoá khi form chưa hợp lệ; «Tạo» khoá khi còn dòng Chặn. Gọi PreviewRange rồi CreateRange (máy chủ kiểm lại).
+  # UI dev duyệt 2026-12-09 (đợt «dễ nhập»): ba nhóm — «Vị trí và loại» (ba ô một hàng) · «Cách đặt mã» (Tiền tố · Số bắt đầu · Số lượng một hàng + dòng «Mã đầu … mã cuối») · «Tuỳ chọn khác» (Bước nhảy · Số chữ số, đều có sẵn 1).
+  # Nút «Xem trước» KHÔNG khoá theo lỗi: bấm khi form chưa hợp lệ ⇒ hiện mọi lỗi + nhảy tới ô lỗi đầu (`focusFirstInvalid` của lõi); chỉ khoá khi đã đổi khách sạn. «Tạo» khoá khi còn dòng Chặn. Gọi PreviewRange rồi CreateRange (máy chủ kiểm lại).
   - name: RoomRangeForm
     type: form-dialog
     ui: { goal: "Tạo nhiều phòng liên tiếp cho một tầng, xem trước từng mã trước khi ghi.", emphasis: [prefix, count] }
@@ -79,19 +85,22 @@ screens:
     uses: [SearchZones, SearchFloors, SearchRoomTypes, PreviewRange, CreateRange]
     nodes:
       - kind: form
-        title: "Vị trí"
+        title: "Vị trí và loại"
         nodes:
           - { field: zoneId, control: select-api, apiUrl: api/main/Room/SearchZones }
           - { field: floorId, control: select-api, apiUrl: api/main/Room/SearchFloors, filterParam: zoneId }
           - { field: roomTypeId, control: select-api, apiUrl: api/main/Room/SearchRoomTypes }
       - kind: form
-        title: "Dải mã phòng"
+        title: "Cách đặt mã"
         nodes:
           - { field: prefix, control: text }
           - { field: startNumber, control: number }
           - { field: count, control: number }
-          - { field: step, control: number }
-          - { field: digits, control: number }
+      - kind: form
+        title: "Tuỳ chọn khác"
+        nodes:
+          - { field: step, control: number }       # có sẵn 1 — ít khi đổi
+          - { field: digits, control: number }     # có sẵn 1 — ít khi đổi
 
 relations: []
 

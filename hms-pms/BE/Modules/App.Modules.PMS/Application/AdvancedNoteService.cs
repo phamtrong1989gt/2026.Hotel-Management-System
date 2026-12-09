@@ -186,6 +186,11 @@ public partial class AdvancedNoteService : IAdvancedNoteService
             // [Guard] Người khác đã ghi (Sửa / bật-tắt hàng loạt) từ lúc mở hộp → ERR-STATE, không ghi (A-140 C2; so theo tick).
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected))
                 return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
+
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-01-05-6, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<AdvancedNoteDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
             // [Guard] Loại ngoài miền {trống, 0, 1} → từ chối dưới ô Loại (R-01-05-10).
             if (model.Type is { } type && !Enum.IsDefined(type))
                 return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, MSG_TYPE_INVALID, nameof(EditAdvancedNoteCommand.Type));

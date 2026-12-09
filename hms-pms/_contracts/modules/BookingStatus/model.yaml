@@ -21,7 +21,7 @@ root:
     - { name: HotelId, type: int, serverComputed: true, immutable: true }   # DDL BookingStatus.HotelId
 
     # ── Business fields ──
-    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id (R-01-04-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
+    # Code: KHÔNG ĐỔI sau khi tạo (dev 2026-12-09, CODE_IMMUTABLE «Mã không đổi được sau khi tạo»; lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu nên KHÔNG đặt cờ `immutable` [AI-PROPOSED]) — module khác tham chiếu theo Id (R-01-04-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
     # pattern: nguồn nêu rõ tập ký tự — chữ không dấu, chữ số, `_`, `-` (R-01-04-1, BR-M01-048); trùng không phân biệt hoa thường theo collation (A-60).
     - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-04-1/3, BR-M01-001/002/005/047/048; duy nhất theo (HotelId, Code) ở `indexes`
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-01-04-2/4, BR-M01-003/004/005/047 — ≤ 200 (khác MeasureUnit 100); duy nhất theo (HotelId, Name) ở `indexes`

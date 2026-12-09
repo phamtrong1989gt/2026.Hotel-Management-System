@@ -15,6 +15,7 @@ tables:
   - sql-table/BatchOperation.sql | doc-ghi
   - sql-table/BatchOperationItem.sql | doc-ghi
   - sql-table/CommandRequest.sql | doc-ghi
+  - sql-table/EInvoice.sql | chi-doc
   - sql-table/GuestClass.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
   - sql-table/NotificationLog.sql | chi-doc
@@ -39,7 +40,7 @@ Module #20/48 · lớp L3 · loại 🗂 · luồng ✅ (mọi chức năng đã
 
 - Hạ tầng: **H2** (bảng nền tảng + `SeedLedger`) đã có trong CSDL; **H1** `HotelContext` (lọc `HotelId`, A-10) đã dựng; **H3** cổng sự kiện `IEventPublisher` (chức năng nhắc EV).
 - Module phải ✔ trước (phụ thuộc cứng): #1 GuestClass (prompt `01-GuestClass.md`)
-- Bảng của module khác chức năng này dùng (`BatchOperation`, `BatchOperationItem`, `CommandRequest`, `GuestClass`, `Hotel`, `NotificationLog`, `Partner`, `PartnerGroup`, `Reservation`, `ReservationRoomCustomer`, `StayDeclaration`): **có thì dùng nguyên, chưa có thì tạo phần thiếu** (model + repository — rules.md B1–B2); không sở hữu, không sửa DDL.
+- Bảng của module khác chức năng này dùng (`BatchOperation`, `BatchOperationItem`, `CommandRequest`, `EInvoice`, `GuestClass`, `Hotel`, `NotificationLog`, `Partner`, `PartnerGroup`, `Reservation`, `ReservationRoomCustomer`, `StayDeclaration`): **có thì dùng nguyên, chưa có thì tạo phần thiếu** (model + repository — rules.md B1–B2); không sở hữu, không sửa DDL.
 
 ## SQL
 
@@ -48,6 +49,7 @@ Module #20/48 · lớp L3 · loại 🗂 · luồng ✅ (mọi chức năng đã
 - sql-table/BatchOperation.sql
 - sql-table/BatchOperationItem.sql
 - sql-table/CommandRequest.sql
+- sql-table/EInvoice.sql
 - sql-table/GuestClass.sql
 - sql-table/Hotel.sql
 - sql-table/NotificationLog.sql

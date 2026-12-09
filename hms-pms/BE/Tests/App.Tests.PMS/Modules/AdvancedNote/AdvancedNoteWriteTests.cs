@@ -97,12 +97,18 @@ public sealed class AdvancedNoteWriteTests : IDisposable
         _rig.Rows($"SELECT Status, UpdatedUser FROM \"AdvancedNote\" WHERE Id = {id}").Should().Equal($"0|{AdvancedNoteServiceRig.ActorId}");
         _rig.LogActions().Skip(4).Should().Equal(["Trạng thái: Sử dụng → Ngừng sử dụng"]);
 
-        var multi = await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01-B", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
+        // Mã KHÔNG đổi được sau khi tạo (R-01-05-6): đổi Mã bị chặn dưới ô Code, không ghi gì.
+        var logsBeforeCode = _rig.LogActions().Count;
+        var codeChange = await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01-B", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
+        (codeChange.Status, codeChange.Field, codeChange.Message).Should().Be((false, "Code", "Mã không đổi được sau khi tạo"));
+        _rig.LogActions().Count.Should().Be(logsBeforeCode, "bị chặn ⇒ không ghi nhật ký");
+
+        var multi = await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
         multi.Status.Should().BeTrue();
-        _rig.LogActions().Skip(5).Should().Equal(["Mã: 'GN01' → 'GN01-B'", "Loại: Chưa phân loại → Khách thấy được"]);
+        _rig.LogActions().Skip(5).Should().Equal(["Loại: Chưa phân loại → Khách thấy được"]);
 
         var logsBefore = _rig.LogActions().Count;
-        var noChange = await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01-B", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
+        var noChange = await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
         noChange.Status.Should().BeTrue();
         _rig.LogActions().Count.Should().Be(logsBefore, "không trường nào đổi ⇒ không ghi nhật ký");
 

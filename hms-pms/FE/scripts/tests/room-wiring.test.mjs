@@ -161,7 +161,7 @@ test('decisions #14 hàng loạt «nhập MỘT giá trị»: màn gọi runBulk
 });
 
 test('lessons #13 / R-02-05-11: Sửa LUÔN dựng thân bằng buildEditPayload(raw, confirmWarnings); Thêm bằng buildCreatePayload; confirmWarnings chỉ = true SAU khi người dùng bấm «Vẫn lưu»; Chặn / Huỷ ⇒ KHÔNG gọi service.edit', () => {
-  assert.match(edit, /firstValueFrom\(this\.service\.create\(buildCreatePayload\(this\.form\.getRawValue\(\)\)\)\)/);
+  assert.match(edit, /const raw = this\.form\.getRawValue\(\);\s*this\.keptForNext = \{[^}]*\};\s*return firstValueFrom\(this\.service\.create\(buildCreatePayload\(raw\)\)\);/);
   const body = bodyOf(edit, 'private async saveEdit\\(\\)', '  ');
   assert.match(body, /let confirmWarnings = false;/);
   assert.match(body, /firstValueFrom\(this\.service\.edit\(withEditStamp\(buildEditPayload\(raw, confirmWarnings\), this\.data\?\.dto\)\)\)/, 'lệnh Sửa LUÔN mang expectedUpdatedDate (khoá lạc quan)');
@@ -212,25 +212,31 @@ test('R-02-05-8 Thứ tự điền sẵn: hộp THÊM gọi GetNextOrder theo T�
   assert.match(edit, /if \(this\.isCreate\) this\.initCreateMode\(\);/);
 });
 
-test('R-02-05-13 ô Mã: Sửa KHOÁ ngay khi mở (trước initFormWithDto), mở khoá CHỈ khi PHẢN HỒI GetById thành công và referenceCount === 0; đọc từ phản hồi, KHÔNG từ dòng lưới', () => {
+test('R-02-05-13 ô Mã (dev 2026-12-09): Sửa KHOÁ ngay khi mở (trước initFormWithDto), KHÔNG còn nhánh mở khoá theo referenceCount, KHÔNG ghi chú đếm; biểu tượng khoá; lệnh Sửa lấy Mã từ getRawValue', () => {
   const init = bodyOf(edit, 'ngOnInit\\(\\)', '  ');
   assert.ok(init.indexOf("this.form.get('code')?.disable({ emitEvent: false })") >= 0 && init.indexOf("this.form.get('code')?.disable") < init.indexOf('this.initFormWithDto('), 'khoá TRƯỚC khi dựng controlOptions');
-  const after = bodyOf(edit, 'private afterLoaded\\(rs: unknown\\): void', '  ');
-  assert.match(after, /this\.responseAdapter\.mutation\(rs\)\.ok \? this\.responseAdapter\.payload<RoomDTO \| null>\(rs\) : null/);
-  assert.match(after, /if \(codeEditableAfterLoad\(count\)\) code\?\.enable\(\{ emitEvent: false \}\);\s*else code\?\.disable\(\{ emitEvent: false \}\);/, 'nạp lại thấy còn tham chiếu ⇒ KHOÁ lại (A-145)');
-  assert.doesNotMatch(after.replace('else code?.disable({ emitEvent: false });', ''), /else code\?\.disable/, 'đột biến bỏ nhánh khoá lại thì regex trên phải đỏ');
-  assert.match(after, /this\.updateControlOptionsValueByName\('code'\)/);
-  assert.ok(!/this\.data\?*\.dto\??\.referenceCount/.test(after), 'KHÔNG đọc referenceCount của dòng lưới (mặc định 0 ⇒ mở khoá nhầm)');
-  assert.match(editHtml, /\[note\]="codeNote"/);
+  const after = bodyOf(edit, 'private afterLoaded\\(\\): void', '  ');
+  assert.doesNotMatch(after, /code\?\.enable|codeEditableAfterLoad|referenceCount/, 'KHÔNG mở khoá ô Mã sau khi nạp');
+  assert.doesNotMatch(edit, /codeEditableAfterLoad|codeNote|room\.codeLocked|referenceCount: number/, 'đã bỏ luật «mở khoá khi đếm = 0» và ghi chú đếm');
+  assert.match(editHtml, /\[prefixIcon\]="isCreate \? 'tag' : 'lock'"/);
+  assert.doesNotMatch(editHtml, /\[note\]="codeNote"/);
+  assert.match(edit, /const raw = this\.form\.getRawValue\(\);[\s\S]{0,1500}buildEditPayload\(raw, confirmWarnings\)/, 'ô Mã bị disable không nằm trong form.value ⇒ lệnh Sửa phải dựng từ getRawValue()');
 });
 
 test('M2a Xoá: footer chuẩn + [beforeDelete]="checkDelete" (deleteGate đếm CountReferences) + confirmMessage; Thêm mới ⇒ chặn (chưa có Id); lưu xong đóng hộp, nhảy tới ô lỗi', () => {
   assert.match(editHtml, /<g-dialog-footer [^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[saveApi\]="saveApi" \[jumpToInvalid\]="true"/);
-  // UL22 (lõi 2026-11-30): đủ nút — KHÔNG ẩn nút phụ. «Lưu và thêm mới» ⇒ danh sách Tầng về rỗng (khu vực trống) + điền lại Loại phòng theo bộ lọc như lúc mở.
+  // UL22 (lõi 2026-11-30): đủ nút — KHÔNG ẩn nút phụ. «Lưu và thêm mới» (dev 2026-12-09, đợt «dễ nhập») ⇒ chọn lại Khu vực · Tầng · Loại phòng vừa dùng (chỉ giữ mục còn trong danh sách đang hiện),
+  // Tầng không giữ được khi Khu vực không giữ được; không giữ được Loại phòng ⇒ điền theo bộ lọc của lưới như lúc mở; giữ được Tầng ⇒ tính lại Thứ tự kế tiếp (GetNextOrder).
   assert.doesNotMatch(editHtml, /hideSaveNew/);
   const resetNext = bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  ');
-  assert.match(resetNext, /if \(!this\.isCreate\) return;\s*this\.zoneId\$\.next\(null\);/);
-  assert.match(resetNext, /positiveIntOrNull\(this\.data\?\.prefillRoomTypeId\)[\s\S]*list\.some\(\(t\) => t\.id === prefill\)[\s\S]*ctrl\.setValue\(prefill\)/);
+  assert.match(resetNext, /if \(!this\.isCreate\) return;\s*const \{ zoneId, floorId, roomTypeId \} = this\.keptForNext;/);
+  assert.match(resetNext, /const zoneKept = zoneId !== null && zones\.some\(\(z\) => z\.id === zoneId\) \? zoneId : null;/);
+  assert.match(resetNext, /const floorKept = zoneKept !== null && floorId !== null && floors\.some\(\(f\) => f\.id === floorId\) \? floorId : null;/);
+  assert.match(resetNext, /\[roomTypeId, prefill\]\.find\(\(id\): id is number => id !== null && types\.some\(\(t\) => t\.id === id\)\) \?\? null/);
+  for (const f of ['zoneId', 'floorId', 'roomTypeId']) assert.match(resetNext, new RegExp(`this\\.setQuietly\\('${f}', \\w+\\)`), `${f} chọn lại không đánh dấu dirty`);
+  assert.match(resetNext, /this\.zoneId\$\.next\(zoneKept\);\s*if \(floorKept !== null\) this\.nextOrderRequest\$\.next\(floorKept\);/);
+  assert.doesNotMatch(resetNext, /'order'/, 'Thứ tự KHÔNG chép lại — máy tính số kế tiếp của tầng');
+  assert.match(bodyOf(edit, 'private setQuietly\\(', '  '), /setValue\(value, \{ emitEvent: false \}\)/);
   assert.match(editHtml, /\[roleDelete\]="data\.roleKey\.Delete" \[roleEdit\]="data\.roleKey\.Edit"/);
   assert.match(edit, /this\.refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'room\.deleteBlocked' \}\)/);
   assert.match(edit, /if \(!id\) return \{ ok: false \};/);
@@ -238,14 +244,17 @@ test('M2a Xoá: footer chuẩn + [beforeDelete]="checkDelete" (deleteGate đếm
   assert.match(editHtml, /<g-dialog-header [^>]*\[actions\]="dialogHeaderActions"[^>]*\[roleCheck\]="hasRole\.bind\(this\)"/);
 });
 
-test('decisions #1 / #20 hai khối con: có mặt trong hộp Sửa, KHOÁ thật khi Thêm VÀ khi đã đổi khách sạn (hotelChanged), quyền theo controller CON (không roleKey của Room), service riêng, KHÔNG route / menu riêng', () => {
+test('decisions #1 / #20 hai khối con: chỉ vẽ trong hộp Sửa (Thêm ⇒ một dòng gợi ý), KHOÁ khi đã đổi khách sạn (hotelChanged), quyền theo controller CON (không roleKey của Room), service riêng, KHÔNG route / menu riêng', () => {
   // review Room 2026-12-02 mục 2: đổi khách sạn khi hộp Sửa mở ⇒ khối con cũng khoá (không Thêm / Gỡ cho phòng của khách sạn cũ).
-  assert.match(editHtml, /<app-room-connection-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="isCreate \|\| hotelChanged"[^>]*\[canView\]="hasRole\(connectionKeys\.Index\)" \[canAdd\]="hasRole\(connectionKeys\.Edit\)" \[canRemove\]="hasRole\(connectionKeys\.Delete\)"/);
-  assert.match(editHtml, /<app-room-note-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="isCreate \|\| hotelChanged"[^>]*\[canView\]="hasRole\(noteKeys\.Index\)" \[canAdd\]="hasRole\(noteKeys\.Edit\)" \[canRemove\]="hasRole\(noteKeys\.Delete\)"/);
+  assert.match(editHtml, /<app-room-connection-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="hotelChanged"[^>]*\[canView\]="hasRole\(connectionKeys\.Index\)" \[canAdd\]="hasRole\(connectionKeys\.Edit\)" \[canRemove\]="hasRole\(connectionKeys\.Delete\)"/);
+  assert.match(editHtml, /<app-room-note-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="hotelChanged"[^>]*\[canView\]="hasRole\(noteKeys\.Index\)" \[canAdd\]="hasRole\(noteKeys\.Edit\)" \[canRemove\]="hasRole\(noteKeys\.Delete\)"/);
+  // Dev 2026-12-09 (đợt «dễ nhập»): hộp THÊM không vẽ hai khối bị khoá mà chỉ MỘT dòng gợi ý; hai khối chỉ vẽ khi Sửa (`@else`).
+  assert.match(editHtml, /@if \(isCreate\) \{\s*<div class="g-note">[\s\S]*?room\.hint\.childAfterSave[\s\S]*?\} @else \{\s*<app-room-connection-block[\s\S]*?<app-room-note-block[\s\S]*?\}\s*<\/mat-dialog-content>/);
+  for (const lang of ['vi', 'en']) assert.equal(typeof i18n(lang).room.hint.childAfterSave, 'string', 'room.hint.childAfterSave thiếu ở ' + lang + '.json');
   assert.match(edit, /^\s*hotelChanged = false;$/m, 'tên thuộc tính mẫu HTML dùng phải có thật trên component');
   // review Room 2026-12-02 (câu khoá): đã đổi khách sạn ⇒ khối con KHÔNG được nói «Lưu phòng trước…» — cha truyền lý do khoá [hotelChanged], khối hiện câu theo blockLockKey (Thêm ⇒ saveFirst).
-  assert.match(editHtml, /<app-room-connection-block [^>]*\[disabled\]="isCreate \|\| hotelChanged" \[hotelChanged\]="hotelChanged"/);
-  assert.match(editHtml, /<app-room-note-block [^>]*\[disabled\]="isCreate \|\| hotelChanged" \[hotelChanged\]="hotelChanged"/);
+  assert.match(editHtml, /<app-room-connection-block [^>]*\[disabled\]="hotelChanged" \[hotelChanged\]="hotelChanged"/);
+  assert.match(editHtml, /<app-room-note-block [^>]*\[disabled\]="hotelChanged" \[hotelChanged\]="hotelChanged"/);
   for (const [name, ts, html] of [['connection', connBlock, connBlockHtml], ['note', noteBlock, noteBlockHtml]]) {
     assert.match(ts, /readonly hotelChanged = input\(false, \{ transform: booleanAttribute \}\);/, name + ': input hotelChanged');
     assert.match(ts, /protected readonly lockKey = computed\(\(\) => blockLockKey\(this\.hotelChanged\(\)\)\);/, name + ': lockKey theo blockLockKey');
@@ -308,7 +317,12 @@ test('M3 Tạo theo dải: Xem trước (PreviewRange, không ghi) rồi Tạo (
   assert.ok(!/createRange/.test(bodyOf(range, 'async preview\\(\\): Promise<void>', '  ')), 'Xem trước KHÔNG được ghi');
   assert.match(range, /readonly pageSize = ROOM_RANGE_PAGE_SIZE;/);
   assert.match(model, /ROOM_RANGE_PAGE_SIZE = 100;/);
-  assert.match(rangeHtml, /\[disabled\]="!canPreview"[\s\S]*\[disabled\]="!canCreate"/);
+  // dev 2026-12-09 (chuẩn lõi «Validate chuẩn form»): «Xem trước» KHÔNG khoá theo lỗi — bấm khi form lỗi ⇒ markAllAsTouched + `focusFirstInvalid` của lõi (nhảy tới ô lỗi đầu); chỉ khoá khi đã đổi khách sạn.
+  assert.match(rangeHtml, /\[disabled\]="hotelChanged" \(click\)="preview\(\)"[\s\S]*\[disabled\]="!canCreate"/);
+  const previewBody = bodyOf(range, 'async preview\\(\\): Promise<void>', '  ');
+  assert.match(previewBody, /if \(this\.busy \|\| this\.hotelChanged\) return;\s*if \(!this\.canPreview\) \{\s*this\.form\.markAllAsTouched\(\);\s*this\.cdr\.detectChanges\(\);\s*await focusFirstInvalid\(this\.host\.nativeElement, \{ form: this\.form, beforeFocus: \(\) => this\.cdr\.detectChanges\(\) \}\);\s*return;\s*\}/);
+  assert.match(range, /import \{ focusFirstInvalid \} from '@ui\/dialogs\/dialog-save-flow\/focus-first-invalid';/);
+  assert.match(range, /private readonly host = inject<ElementRef<HTMLElement>>\(ElementRef\);/);
   assert.ok(!/mat-stepper/.test(rangeHtml + range));
   assert.match(range, /placeServerFieldError\(this\.form, m\.field, m\.message\)/);
   assert.match(range, /step: \[1,[\s\S]*digits: \[1,/, 'Bước nhảy và Số chữ số mặc định 1');
@@ -428,4 +442,28 @@ test('Đổi khách sạn khi hộp HÀNG LOẠT / TẠO THEO DẢI mở: roomCo
   assert.match(range, /return !this\.hotelChanged && this\.step === 'preview' && this\.result\?\.canCreate === true/);
   assert.match(range, /if \(this\.hotelChanged\) return;/);
   assert.match(rangeHtml, /@if \(hotelChanged\)/);
+});
+
+test('Bố cục «dễ nhập» (dev 2026-12-09): ô hay gõ đứng đầu đúng thứ tự Tab, Thứ tự + Trạng thái ở «Tuỳ chọn khác»; hộp Tạo theo dải đưa Bước nhảy · Số chữ số (đều có sẵn 1) xuống «Tuỳ chọn khác»', () => {
+  const at = (html, needle) => { const i = html.indexOf(needle); assert.ok(i >= 0, needle); return i; };
+  const sorted = (xs) => [...xs].sort((a, b) => a - b);
+  // Hộp Thêm / Sửa: Khu vực · Tầng · Loại phòng · Mã (một nhóm «Thông tin phòng»), rồi «Tuỳ chọn khác»: Thứ tự · Trạng thái.
+  const order = ['label="room.zoneId"', 'label="room.floorId"', 'label="room.roomTypeId"', 'controlOptions.code', 'controlOptions.order', 'controlOptions.status'].map((n) => at(editHtml, n));
+  assert.deepEqual(sorted(order), order, 'thứ tự Tab = thứ tự gõ');
+  const sections = [...editHtml.matchAll(/'room\.(section\w+)' \| translate/g)].map((m) => m[1]);
+  assert.deepEqual(sections, ['sectionInfo', 'sectionOther']);
+  assert.ok(at(editHtml, 'controlOptions.code') < at(editHtml, 'room.sectionOther'), 'Mã thuộc «Thông tin phòng»');
+  assert.ok(at(editHtml, 'controlOptions.order') > at(editHtml, 'room.sectionOther') && at(editHtml, 'controlOptions.status') > at(editHtml, 'room.sectionOther'), 'Thứ tự và Trạng thái dưới «Tuỳ chọn khác»');
+  assert.match(editHtml, /<ct-field \[options\]="controlOptions\.code" \[prefixIcon\]="isCreate \? 'tag' : 'lock'" \/>/, 'Mã khoá khi Sửa (biểu tượng khoá)');
+  assert.match(edit, /if \(!this\.isCreate\) this\.form\.get\('code'\)\?\.disable\(\{ emitEvent: false \}\);/);
+  assert.match(editHtml, /<div class="g-form-row">\s*<ct-field type="number" \[options\]="controlOptions\.order"[\s\S]*?@if \(!isCreate\) \{[\s\S]*?controlOptions\.status/, 'Thứ tự và Trạng thái CÙNG một hàng');
+  // Hộp Tạo theo dải: ba nhóm; Bước nhảy · Số chữ số ở «Tuỳ chọn khác».
+  const rangeSections = [...rangeHtml.matchAll(/'(room\.(?:range\.)?section\w+)' \| translate/g)].map((m) => m[1]);
+  assert.deepEqual(rangeSections, ['room.sectionPlace', 'room.range.sectionCode', 'room.sectionOther']);
+  const rOrder = ['label="room.zoneId"', 'label="room.floorId"', 'label="room.roomTypeId"', 'controlOptions.prefix', 'controlOptions.startNumber', 'controlOptions.count', 'controlOptions.step', 'controlOptions.digits'].map((n) => at(rangeHtml, n));
+  assert.deepEqual(sorted(rOrder), rOrder, 'thứ tự Tab hộp theo dải');
+  assert.ok(at(rangeHtml, 'controlOptions.step') > at(rangeHtml, 'room.sectionOther') && at(rangeHtml, 'controlOptions.digits') > at(rangeHtml, 'room.sectionOther'), 'Bước nhảy · Số chữ số dưới «Tuỳ chọn khác»');
+  assert.ok(at(rangeHtml, 'controlOptions.count') < at(rangeHtml, 'room.sectionOther') && at(rangeHtml, 'spanText') < at(rangeHtml, 'room.sectionOther'), 'dòng «Mã đầu … mã cuối» nằm dưới nhóm «Cách đặt mã»');
+  assert.equal((rangeHtml.match(/g-form-row g-form-row--3/g) ?? []).length, 2, 'hai hàng ba ô: ba ô chọn và Tiền tố · Số bắt đầu · Số lượng');
+  for (const lang of ['vi', 'en']) assert.ok(i18n(lang).room.sectionOther, `${lang}: room.sectionOther`);
 });

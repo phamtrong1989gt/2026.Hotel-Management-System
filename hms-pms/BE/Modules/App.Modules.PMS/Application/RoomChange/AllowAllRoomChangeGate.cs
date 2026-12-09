@@ -4,7 +4,7 @@ namespace App.Modules.PMS.Application.RoomChange;
 
 /// <summary>
 /// Bản MẶC ĐỊNH của <see cref="IRoomChangeGate"/>: «chưa có bên đăng ký ⇒ mọi phòng Hợp lệ, ghi log» (A-90 mục 4 — lệch có chủ đích chữ R-02-05-10 «không trả được ⇒ chặn», vì làm đúng chữ sẽ khoá mọi đổi loại / ngừng sử dụng tới khi có MOD-06 #28).
-/// Đăng ký bằng <c>TryAddScoped</c> để bản thật của MOD-06 đè được.
+/// Từ 2026-12-09 KHÔNG còn đăng ký ở <c>PmsModule</c> (bản thật <see cref="ReservationRoomChangeGate"/> thay thế, R-06-03-18); giữ lại làm cổng «cho qua» cho test.
 /// </summary>
 public sealed class AllowAllRoomChangeGate : IRoomChangeGate
 {

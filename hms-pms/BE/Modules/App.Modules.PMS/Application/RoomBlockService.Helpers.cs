@@ -319,7 +319,7 @@ public partial class RoomBlockService
         var orders = item.Orders ?? [];
         if (orders.Count == 0)
             return [new RoomBlockWarningDTO { Message = string.IsNullOrWhiteSpace(message) ? MSG_WARNING_DEFAULT : message }];
-        return orders.Select(o => new RoomBlockWarningDTO { ReservationCode = o.ReservationCode, FromDate = o.FromDate, ToDate = o.ToDate, Message = message }).ToList();
+        return orders.Select(o => new RoomBlockWarningDTO { ReservationCode = o.ReservationCode, FromDate = o.FromDate, ToDate = o.ToDate, Message = string.IsNullOrWhiteSpace(o.Message) ? message : o.Message }).ToList();   // câu riêng của dòng (bản kiểm thật) thắng câu chung
     }
 
     /// <summary>Hàm làm gì: gán BA cột tính ra + State cho DTO bằng <see cref="RoomBlockRules"/> (R-02-06-22 / 23). Tham số: <paramref name="dto"/> — DTO đã ánh xạ từ entity; <paramref name="systemDate"/> — ngày hệ thống. Trả về: không. Tác dụng phụ: sửa DTO.</summary>

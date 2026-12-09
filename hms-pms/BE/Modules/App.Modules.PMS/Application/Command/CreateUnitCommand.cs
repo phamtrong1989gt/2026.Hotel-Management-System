@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace App.Modules.PMS.Application.Command;
 
 /// <summary>
-/// Lệnh thêm đơn vị tính (POST Create). Tập trường = cột nghiệp vụ của <c>Unit</c>, bỏ khoá chính + 4 cột kiểm toán (máy chủ điền — R-01-03-15). KHÔNG mang <c>ConfirmUnitRename</c> —
-/// thêm mới chưa có bản ghi nào tham chiếu (api.yaml <c>commands.CreateUnitCommand</c>, R-01-03-12).
+/// Lệnh thêm đơn vị tính (POST Create). Tập trường = cột nghiệp vụ của <c>Unit</c>, bỏ khoá chính + 4 cột kiểm toán (máy chủ điền — R-01-03-15). KHÔNG có cờ xác nhận đổi tên (đã bỏ 2026-12-09; R-01-03-12) —
+/// thêm mới chưa có bản ghi nào tham chiếu (api.yaml <c>commands.CreateUnitCommand</c>).
 /// <para>[Rule] Mã và Tên được BỎ KHOẢNG TRẮNG ĐẦU / CUỐI ngay khi gán (BR-M01-047) nên mọi kiểm tra sau đó (bắt buộc, độ dài, tập ký tự, trùng) chạy trên giá trị đã cắt — kể cả khi gọi thẳng API.</para>
 /// </summary>
 public class CreateUnitCommand

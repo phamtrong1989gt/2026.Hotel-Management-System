@@ -11,6 +11,8 @@ tables:
   - sql-table/Partner.sql | doc-ghi
   - sql-table/PartnerGroup.sql | chi-doc
   - sql-table/Reservation.sql | chi-doc
+  - sql-table/PartnerReceipt.sql | chi-doc
+  - sql-table/EInvoice.sql | chi-doc
   - sql-table/Hotel.sql | chi-doc
 enums: []
 open: []
@@ -63,7 +65,7 @@ Quản lý đối tác của MỘT khách sạn: bên đặt hoặc bên chịu 
 |---|---|---|
 | R-03-02-1 | Mọi thao tác ghi chỉ xử lý khách sạn đang mở: máy chủ đối chiếu `HotelId` của lệnh với `HotelId` của bản ghi và từ chối khi sai (kể cả gọi thẳng API); `HotelId` bất biến sau khi tạo. | BR-M03-001, BR-M03-136, A-10 |
 | R-03-02-2 | Ô Khách sạn ở bộ lọc cho xem đối tác của khách sạn khác, mỗi lần MỘT khách sạn Sử dụng (VW-07); khác khách sạn đang mở thì màn chỉ đọc: khoá Thêm mới, Sửa, Xoá, tra cứu mã số thuế, Lưu, Vẫn tạo mới, Vẫn lưu và hiện "Đang xem khách sạn <tên> (chỉ đọc)". Máy chủ vẫn từ chối lệnh ghi mang `HotelId` khác khách sạn đang mở. | BR-M03-138, D76, OQ-M03-036 (đã đóng) |
-| R-03-02-3 | `PartnerGroupId` bắt buộc và là ô chọn đầu tiên khi thêm; mỗi đối tác thuộc đúng một nhóm, không có đối tác rời. Danh sách chọn chỉ có nhóm đang Sử dụng của khách sạn đang mở; máy chủ từ chối `PartnerGroupId` của khách sạn khác hoặc nhóm không tồn tại và không ghi (INV-37). | BR-M03-017, BR-M03-136, INV-37 |
+| R-03-02-3 | `PartnerGroupId` bắt buộc và là ô chọn đầu tiên khi thêm; mỗi đối tác thuộc đúng một nhóm, không có đối tác rời. Danh sách chọn chỉ có nhóm đang Sử dụng của khách sạn đang mở; máy chủ từ chối `PartnerGroupId` của khách sạn khác hoặc nhóm không tồn tại và không ghi (INV-37). Khi sửa mà ĐỔI nhóm thì nhóm mới cũng PHẢI đang Sử dụng, kể cả đối tác mặc định (dev 2026-12-09; nhóm đang chứa đối tác mặc định không ngừng được — R-03-01-23). | BR-M03-017, BR-M03-136, INV-37 |
 | R-03-02-4 | `Code` bắt buộc, tối đa 50 ký tự; máy chủ bỏ khoảng trắng đầu và cuối rồi mới kiểm và lưu (CHECK ở DB: không rỗng, đã bỏ khoảng trắng đầu cuối). | BR-M03-018, A-60, [AI đề xuất] (bỏ khoảng trắng ở máy chủ) |
 | R-03-02-5 | `Code` duy nhất vĩnh viễn trong MỘT khách sạn, chặn cứng, kể cả đối tác đã Ngừng sử dụng; so không phân biệt hoa thường sau khi bỏ khoảng trắng đầu và cuối; trùng thì từ chối với "Mã đã tồn tại" dưới trường `Code`, không ghi; khi sửa loại trừ chính đối tác đang sửa và `Code` không bị khoá. Ràng buộc duy nhất thường, KHÔNG lọc theo `Status`. | BR-M03-019, INV-10, A-60 |
 | R-03-02-6 | `Name` bắt buộc, tối đa 200 ký tự; bỏ khoảng trắng đầu và cuối trước khi kiểm và lưu. | BR-M03-020, A-60, [AI đề xuất] (bỏ khoảng trắng ở máy chủ) |
@@ -80,7 +82,7 @@ Quản lý đối tác của MỘT khách sạn: bên đặt hoặc bên chịu 
 | R-03-02-17 | Đổi `PartnerGroupId` của đối tác KHÔNG hồi tố các `Reservation` đã có: đơn lưu `PartnerGroupId` riêng và giữ nguyên; nhóm mới chỉ áp cho đơn tạo hoặc sửa từ lúc đổi. | BR-M03-030, DB Phần C Nguyên tắc 6 |
 | R-03-02-18 | `Status` mặc định true (Sử dụng) khi thêm. | BR-M03-031, OQ-M03-002 [CẦN XÁC NHẬN] |
 | R-03-02-19 | Đối tác Ngừng sử dụng bị ẩn khỏi danh sách chọn đối tác khi tạo đơn mới và vẫn hiện đúng ở đơn và báo cáo cũ. | BR-M03-032 |
-| R-03-02-20 | Xoá: đếm `Reservation` (MOD-06) có `PartnerId` bằng `Id` đối tác bằng DC-12; đếm lớn hơn 0 thì chặn "Không thể xoá vì đã có N bản ghi khác sử dụng" và chỉ cho Ngừng sử dụng (xoá thật chỉ dùng cho đối tác tạo nhầm chưa từng dùng). | BR-M03-033, DC-12 |
+| R-03-02-20 | Xoá: đếm bằng DC-12 `Reservation` (MOD-06) có `PartnerId` bằng `Id` đối tác, `PartnerReceipt.PartnerId` (MOD-08) và `EInvoice.BuyerSourceId` với `BuyerSourceType` 1 = đối tác (MOD-09; dev 2026-12-09: đối tác đang là người mua trên hoá đơn điện tử không xoá được, mọi trạng thái hoá đơn); cùng phép đếm dùng cho Xoá hàng loạt và đếm tham chiếu; đếm lớn hơn 0 thì chặn "Không thể xoá vì đã có N bản ghi khác sử dụng" và chỉ cho Ngừng sử dụng (xoá thật chỉ dùng cho đối tác tạo nhầm chưa từng dùng). | BR-M03-033, DC-12 |
 | R-03-02-21 | Đếm bằng 0 thì luôn hiện hộp thoại xác nhận rồi xoá thật; từ chối thì không xoá, giữ hộp sửa. | BR-M03-034 |
 | R-03-02-22 | Mỗi khách sạn có tối đa MỘT đối tác mặc định "Khách lẻ" (`IsDefault` true; mọi đối tác khác false): khi tạo đối tác có `Code` "KHACH_LE" (so như `Code` ở R-03-02-5: không phân biệt hoa thường, bỏ khoảng trắng đầu cuối, nên " Khach_le " cũng tính) ở khách sạn chưa có đối tác mặc định, hệ thống đặt `IsDefault` true; KHÔNG có đường nào khác bật `IsDefault` (form không có ô này). DB giữ chỉ mục duy nhất lọc `IsDefault` = 1 theo `HotelId` làm lưới an toàn (Q-60 (1)). | BR-M03-035, OQ-M03-035 [CẦN XÁC NHẬN], Q-60 |
 | R-03-02-23 | ĐỔI theo A-107 (2026-11-29): khi khách sạn được tạo, hệ thống TỰ nạp nhóm «Khách lẻ» và đối tác «Khách lẻ» (`IsDefault` true) cùng bộ chuẩn (bên nhận EV-18 của MOD-02, cùng giao dịch tạo khách sạn); khách sạn tạo TRƯỚC ngày này nạp bằng script. Trước đây: Hệ thống KHÔNG tự tạo đối tác (và nhóm) "Khách lẻ" khi khách sạn mới được tạo: quản trị viên tạo tay nhóm "Khách lẻ" rồi đối tác "Khách lẻ" ở TỪNG khách sạn; không có nút tạo nhanh bộ mặc định; không có đối tác mặc định thì không tạo được đơn (XF-01 bước 7). VW-09 công bố cột `IsDefault` để MOD-08 nhận biết đơn có đối tác khác Khách lẻ hay không (GATE-09). | BR-M03-035, XF-01 bước 7, GATE-09, D75, OQ-M03-035 |
@@ -97,6 +99,7 @@ Quản lý đối tác của MỘT khách sạn: bên đặt hoặc bên chịu 
 | R-03-02-34 | Nhập Excel (quyền `Edit`), chỉ THÊM mới vào khách sạn đang mở (không lấy `HotelId` từ tệp): cột Mã*, Tên*, Mã nhóm nguồn khách*, Mã số thuế, Điện thoại, Email, Địa chỉ, Trạng thái; mỗi dòng áp quy tắc của thao tác Thêm; trùng `Code` (trong CSDL hoặc trong tệp) là LỖI dòng; trùng Tên / Mã số thuế / Điện thoại (R-03-02-7, R-03-02-8) và thiếu Mã số thuế hoặc Địa chỉ (R-03-02-13) chỉ CẢNH BÁO, vẫn nhập. | dev chốt 2026-11-26 (gen-module 16 19 20 24: «chốt hết theo đề xuất») |
 | R-03-02-35 | Ô chọn dòng và menu «Hành động (N)»: Xuất đã chọn, Đặt Sử dụng, Đặt Ngừng sử dụng, Xoá hàng loạt; mỗi dòng áp quy tắc của thao tác đơn (xoá bị chặn khi còn đơn tham chiếu — R-03-02-20), kết quả từng dòng. | dev chốt 2026-11-26 (gen-module 16 19 20 24: «chốt hết theo đề xuất») |
 | R-03-02-36 | Đợt này HOÃN nút tra cứu mã số thuế (dịch vụ ngoài chưa có tài liệu): không dựng nút, không endpoint; các quy tắc tra cứu (R-03-02-14 trở đi về tra cứu) thực hiện ở đợt sau. | dev chốt 2026-11-26 (gen-module 16 19 20 24: «chốt hết theo đề xuất») |
+| R-03-02-37 | Mã (`Code`) KHÔNG đổi được sau khi tạo (dev 2026-12-09 «các danh mục cần toàn vẹn dữ liệu, không sửa xoá vô tội vạ dẫn đến mất số liệu báo cáo»): máy chủ TỪ CHỐI lệnh Sửa mang `Code` khác mã đang lưu (so sau khi bỏ khoảng trắng đầu và cuối, phân biệt hoa thường) bằng "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi gì; hộp Sửa khoá ô Mã (biểu tượng khoá). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo bản ghi mới. | dev 2026-12-09, A-60 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS; câu không có ở SRS đánh dấu [AI đề xuất].
@@ -114,6 +117,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Sửa hoặc xoá bản ghi không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 | Xoá khi còn `Reservation` tham chiếu | IN_USE | "Không thể xoá vì đã có N bản ghi khác sử dụng"; chỉ cho Ngừng sử dụng |
 | Xoá hoặc Ngừng sử dụng đối tác mặc định | DEFAULT_PROTECTED | Nút Xoá ẩn, công tắc Trạng thái khoá; gọi thẳng API thì máy chủ từ chối [AI đề xuất tên mã và câu chữ] |
+| Sửa mang `Code` khác mã đang lưu | CODE_IMMUTABLE | "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi [dev 2026-12-09; luật mới] |
 
 ## Phạm vi dữ liệu & quyền
 - Quản trị viên (theo tệp luồng; SRS còn ghi Lễ tân và Kế toán, luồng phẳng D12 nên chưa tách) thấy và sửa mọi đối tác của khách sạn đang mở; xem được đối tác của khách sạn khác ở chế độ chỉ đọc (R-03-02-2). Giai đoạn 1 mọi người dùng vào được mọi khách sạn (A-10, D12).
@@ -131,6 +135,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `PartnerGroup` | SELECT | `Id`, `HotelId`, `Code`, `Name`, `Status` — ô chọn nhóm (chỉ `Status` true, cùng `HotelId`) và tên nhóm ở danh sách |
 | `Hotel` | SELECT | `Id`, `Code`, `Name`, `Status` — danh sách chọn ở ô Khách sạn (VW-07) |
 | `Reservation` (MOD-06) | SELECT COUNT | `PartnerId` — đếm tham chiếu khi xoá; bảng đã có ở `sql-table/` (A-70) |
+| `PartnerReceipt` (MOD-08) | SELECT COUNT | `PartnerId` — đếm tham chiếu khi xoá (R-03-02-20) |
+| `EInvoice` (MOD-09) | SELECT COUNT | `HotelId`, `BuyerSourceType` (1 = đối tác), `BuyerSourceId` — đếm tham chiếu khi xoá, xoá hàng loạt, đếm tham chiếu (R-03-02-20; dev 2026-12-09) |
 | `adm.Log` (lõi) | INSERT | một dòng mỗi trường đổi, cùng giao dịch (A-67) |
 
 Tra cứu mã số thuế gọi dịch vụ ngoài, không đọc hay ghi bảng nào. Chức năng KHÔNG phát sự kiện. Hoá đơn (MOD-09) chép snapshot người mua từ VW-09; chức năng này không ghi sang bảng hoá đơn.

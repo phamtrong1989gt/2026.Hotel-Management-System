@@ -64,15 +64,23 @@ public partial class NotificationTemplateService
         return dto;
     }
 
-    /// <summary>Hàm làm gì: tên ô bất biến mà lệnh Sửa gửi khác bản lưu (R-14-01-2, -5, -6). Trả về: tên ô đầu tiên khác, hoặc null. Tác dụng phụ: không.</summary>
+    /// <summary>
+    /// Hàm làm gì: tên ô bất biến (Loại, Kênh) mà lệnh Sửa gửi khác bản lưu (R-14-01-5, -6). Mã đã tách ra <c>CODE_IMMUTABLE</c> (R-14-01-2, dev 2026-12-09) — xem <see cref="IsCodeChanged"/>.
+    /// Trả về: tên ô đầu tiên khác, hoặc null. Tác dụng phụ: không.
+    /// </summary>
     private static string? ChangedImmutableField(NotificationTemplate existing, EditNotificationTemplateCommand model)
     {
-        if (model.Code != null && !string.Equals(model.Code, existing.Code, StringComparison.OrdinalIgnoreCase))
-            return nameof(model.Code);
         if (model.TriggerCode != null && model.TriggerCode != existing.TriggerCode)
             return nameof(model.TriggerCode);
         return model.Channel != null && model.Channel != existing.Channel ? nameof(model.Channel) : null;
     }
+
+    /// <summary>
+    /// Hàm làm gì: lệnh Sửa có mang Mã khác mã đang lưu không (R-14-01-2, dev 2026-12-09 — mã lỗi CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô <c>Code</c>, chung với mọi danh mục: <see cref="CatalogCodeLock"/>).
+    /// Lệnh đã bỏ khoảng trắng và đổi CHỮ HOA ở setter nên so KHÔNG phân biệt hoa thường (mã lưu cũ viết thường vẫn gửi lại được chính nó). Mã không gửi (null) ⇒ không đổi. Tác dụng phụ: không.
+    /// </summary>
+    private static bool IsCodeChanged(NotificationTemplate existing, EditNotificationTemplateCommand model)
+        => model.Code != null && !string.Equals(model.Code, existing.Code, StringComparison.OrdinalIgnoreCase);
 
     private static string CreateLogLine(NotificationTemplate data)
         => $"Thêm mẫu thông báo: {ChangeLogText.Quote(data.Name)} (mã {ChangeLogText.Quote(data.Code)})";

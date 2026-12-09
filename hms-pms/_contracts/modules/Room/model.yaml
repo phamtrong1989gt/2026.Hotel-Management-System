@@ -10,7 +10,7 @@ root:
     - { name: ZoneId, type: int, required: true, fk: Zone }                 # R-02-05-5/9 — ĐỔI ĐƯỢC khi sửa (KHÁC Floor.ZoneId); loại Hotel, đang Sử dụng; IX_Room_ZoneId
     - { name: FloorId, type: int, required: true, fk: Floor }               # R-02-05-5/9 — thuộc ZoneId; đổi Khu vực ⇒ chọn lại Tầng; IX_Room_FloorId
     - { name: RoomTypeId, type: int, required: true, fk: RoomType }         # R-02-05-5/9/10 — đổi loại qua GATE-08; IX_Room_RoomTypeId
-    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-05-2/3/4 — duy nhất theo (HotelId, Code), KHÔNG cột Name; khoá khi DC-12 > 0 (R-02-05-13)
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-05-2/3/4 — duy nhất theo (HotelId, Code), KHÔNG cột Name; KHÔNG đổi sau khi tạo, kể cả phòng chưa có tham chiếu (R-02-05-13, dev 2026-12-09)
     - { name: HousekeepingStatus, type: EHousekeepingStatus, default: Dirty, serverComputed: true }   # R-02-05-7 — MOD-05 sở hữu; MOD-02 chỉ đặt Dirty khi tạo, KHÔNG ghi sau đó
     - { name: HousekeepingNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", serverComputed: true }   # R-02-05-7 — MOD-05; chỉ hiện
     - { name: HousekeepingUpdatedAt, type: "DateTime?", sqlType: "datetime2", serverComputed: true }              # R-02-05-7 — MOD-05; chỉ hiện

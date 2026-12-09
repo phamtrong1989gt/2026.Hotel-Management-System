@@ -67,17 +67,17 @@ public sealed class FloorParentZoneTests : IDisposable
         reactivate.Field.Should().Be("Status");
         reactivate.Message.Should().Be("Hãy dùng lại khu vực KV-A trước");
         _rig.Rows($"SELECT Status, UpdatedDate, UpdatedUser FROM \"Floor\" WHERE Id = {floor}").Should().Equal(rowBefore, "bị chặn ⇒ tầng vẫn Ngừng sử dụng, không ghi gì (Trạng thái · UpdatedDate · UpdatedUser nguyên vẹn)");
-        var rename = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: false));
+        var rename = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01", "Tang 1 moi", 5, status: false));
         rename.Status.Should().BeTrue("không bật lại ⇒ không phụ thuộc trạng thái khu vực cha");
 
         _rig.SetZoneStatus(zone, active: true);
-        var again = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: true));
+        var again = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01", "Tang 1 moi", 5, status: true));
         again.Status.Should().BeTrue(again.Message);
         again.Data!.ZoneId.Should().Be(zone, "khu vực của tầng KHÔNG đổi khi sửa (R-02-03-2)");
         _rig.Rows($"SELECT ZoneId, Status FROM \"Floor\" WHERE Id = {floor}").Should().Equal([$"{zone}|1"]);
 
         _rig.SetZoneStatus(zone, active: false);   // khu vực ngừng lúc tầng đang Sử dụng (dữ liệu lệch tạm thời): ngừng sử dụng tầng vẫn được
-        (await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: false))).Status.Should().BeTrue("tắt tầng không cần khu vực cha đang Sử dụng");
+        (await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01", "Tang 1 moi", 5, status: false))).Status.Should().BeTrue("tắt tầng không cần khu vực cha đang Sử dụng");
         _rig.Rows($"SELECT ZoneId FROM \"Floor\" WHERE Id = {floor}").Should().Equal([$"{zone}"]);
     }
 

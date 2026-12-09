@@ -36,11 +36,6 @@ public partial class RoomService
     /// <returns>Câu «Không thể xoá vì đã có N bản ghi khác sử dụng».</returns>
     private static string InUseMessage(int count) => $"Không thể xoá vì đã có {count} bản ghi khác sử dụng";
 
-    /// <summary>Hàm làm gì: câu báo khoá ô Mã (CODE_LOCKED; R-02-05-13).</summary>
-    /// <param name="count">Tổng số dòng tham chiếu.</param>
-    /// <returns>Câu «Không thể đổi vì đã có N bản ghi khác sử dụng».</returns>
-    private static string CodeLockedMessage(int count) => $"Không thể đổi vì đã có {count} bản ghi khác sử dụng";
-
     /// <summary>
     /// Hàm làm gì: kiểm bắt buộc + độ dài của Mã rồi miền Thứ tự (0..9999) ở MÁY CHỦ — rỗng / quá dài / thiếu / ngoài miền ⇒ lỗi dưới đúng ô (R-02-05-2/8). Che đường gọi trực tiếp dịch vụ (đường API đã bị chặn bởi <c>[Required]</c> / <c>[MaxLength]</c> / <c>[Range]</c>).
     /// </summary>

@@ -25,7 +25,7 @@ public sealed class PartnerGroupEditAndLogTests : IDisposable
             "Mã: (trống) → 'OTA'", "Tên: (trống) → 'Khach OTA'", "Nhóm OTA: (trống) → Không", "Trạng thái: (trống) → Sử dụng");
     }
 
-    /// <summary>Sửa: đổi Mã (R-03-01-9), cờ OTA, Trạng thái ⇒ MỘT dòng nhật ký «trường: cũ → mới» mỗi trường đổi + UpdatedDate / UpdatedUser; HotelId KHÔNG đổi dù lệnh mang HotelId của chính mình; không trường nào đổi ⇒ không ghi, không thêm nhật ký.</summary>
+    /// <summary>Sửa: Mã khoá sau khi tạo (R-03-01-9); đổi cờ OTA, Trạng thái ⇒ MỘT dòng nhật ký «trường: cũ → mới» mỗi trường đổi + UpdatedDate / UpdatedUser; HotelId KHÔNG đổi dù lệnh mang HotelId của chính mình; không trường nào đổi ⇒ không ghi, không thêm nhật ký.</summary>
     [Fact]
     public async Task Sua_MaVaCoOtaSuaDuoc_MotDongNhatKyMoiTruongDoi_KhongDoiThiKhongGhi()
     {
@@ -33,19 +33,19 @@ public sealed class PartnerGroupEditAndLogTests : IDisposable
         var logsBefore = _rig.Count("SELECT COUNT(*) FROM \"Log\"");
 
         var request = _rig.Request(PartnerGroupServiceRig.Dept1);
-        var edited = await request.Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), HotelId = 1, Code = "OTA2", Name = "Khach OTA", IsOta = true, Status = false });
+        var edited = await request.Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), HotelId = 1, Code = "OTA", Name = "Khach OTA", IsOta = true, Status = false });
         edited.Status.Should().BeTrue(edited.Message + " " + request.Errors);
-        _rig.Rows($"SELECT HotelId, Code, Name, IsOta, Status, UpdatedUser, UpdatedDate IS NOT NULL FROM \"PartnerGroup\" WHERE Id = {id}").Should().Equal("1|OTA2|Khach OTA|1|0|7|1");
+        _rig.Rows($"SELECT HotelId, Code, Name, IsOta, Status, UpdatedUser, UpdatedDate IS NOT NULL FROM \"PartnerGroup\" WHERE Id = {id}").Should().Equal("1|OTA|Khach OTA|1|0|7|1");
         _rig.Rows($"SELECT Action FROM \"Log\" WHERE Id > {logsBefore} ORDER BY Id").Should().Equal(
-            ["Mã: 'OTA' → 'OTA2'", "Nhóm OTA: Không → Có", "Trạng thái: Sử dụng → Ngừng sử dụng"], "đúng MỘT dòng cho mỗi trường đổi; Tên không đổi ⇒ không có dòng");
+            ["Nhóm OTA: Không → Có", "Trạng thái: Sử dụng → Ngừng sử dụng"], "đúng MỘT dòng cho mỗi trường đổi; Tên không đổi ⇒ không có dòng");
 
         var again = _rig.Request(PartnerGroupServiceRig.Dept1);
         var logsMid = _rig.Count("SELECT COUNT(*) FROM \"Log\"");
-        var same = await again.Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), Code = "OTA2", Name = "Khach OTA", IsOta = true, Status = false });
+        var same = await again.Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), Code = "OTA", Name = "Khach OTA", IsOta = true, Status = false });
         same.Status.Should().BeTrue();
         _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(logsMid, "không trường nào đổi ⇒ không thêm nhật ký");
 
-        var onlyOta = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), Code = "OTA2", Name = "Khach OTA", IsOta = false, Status = false });
+        var onlyOta = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), Code = "OTA", Name = "Khach OTA", IsOta = false, Status = false });
         onlyOta.Status.Should().BeTrue();
         _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Nhóm OTA: Có → Không'").Should().Be(1, "đổi RIÊNG cờ OTA cũng ghi một dòng, nhóm đã dùng vẫn sửa được mọi lúc (R-03-01-16)");
     }

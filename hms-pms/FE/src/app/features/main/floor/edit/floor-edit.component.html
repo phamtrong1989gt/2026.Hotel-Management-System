@@ -20,7 +20,7 @@
         } @else {
           <ct-field [options]="controlOptions.zoneName" prefixIcon="holiday_village" [note]="'floor.note.zoneLocked'" />
         }
-        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.code" [prefixIcon]="isCreate ? 'tag' : 'lock'" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
       </div>
     </section>

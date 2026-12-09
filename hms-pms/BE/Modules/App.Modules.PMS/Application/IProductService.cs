@@ -41,7 +41,7 @@ public interface IProductService : IService<Product>, ICrudServiceSplit<ProductD
     /// <returns>Kết quả từng dòng.</returns>
     Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default);
 
-    /// <summary>Hàm làm gì: đổi giá bán, giá nhập và cờ kho (quyền <c>EditPricing</c> — R-02-11-16…18, 28).</summary>
+    /// <summary>Hàm làm gì: đổi giá bán, giá nhập và cờ kho (quyền <c>EditPricing</c> — R-02-11-16…18, 28). Tắt cờ kho khi còn tồn khác 0 ở bất kỳ kho nào bị từ chối STOCK_REMAINS dưới ô <c>UseWarehouse</c> (R-02-11-30).</summary>
     /// <param name="model">Lệnh đổi giá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Sản phẩm sau khi đổi (kèm cờ nhắc tồn đầu kỳ).</returns>

@@ -1,7 +1,7 @@
 // edit/product-edit.component.ts — M2 «Hộp thêm / sửa sản phẩm» (screens.yaml ProductForm, form-dialog dual, dialog-lg, ba nhóm) + các hộp xác nhận (extraScreens ProductDeleteConfirm / ProductDeactivateConfirm).
-// Gen bởi fe-developer (extends BaseDialogModuleComponent). UI/UX HOÃN (nợ ui-debt.md, DEV CHỐT 4): bản CƠ BẢN theo ux/kinds/form-dialog, KHÔNG pt-ui, KHÔNG CSS riêng.
-//   • GIÁ BÁN · GIÁ NHẬP · THEO DÕI TỒN KHO (R-02-11-7 / 9 / 16): hộp THÊM nhập (bắt buộc; cờ kho KHÔNG chọn sẵn — `ct-field select` + danh sách tĩnh Có / Không bool THẬT, recipe §B25 mục 6);
-//     hộp SỬA ba ô CHỈ ĐỌC (disabled NGAY khi dựng form, §1f) + ghi chú «dùng nút Đổi giá, giá nhập và cờ kho ở dòng»; lệnh Sửa KHÔNG mang ba trường này.
+// Gen bởi fe-developer (extends BaseDialogModuleComponent). UI/UX dev duyệt 2026-12-09 (đợt «dễ nhập», chỉ FE): ô hay nhập đứng đầu theo thứ tự gõ (Mã · Tên · Đơn vị · Giá · Giá nhập · cờ kho), ô ít dùng (Tồn tối thiểu / tối đa · Trạng thái) ở «Tuỳ chọn khác»; «Lưu và thêm mới» nhớ Đơn vị + Dịch vụ liên kết.
+//   • GIÁ BÁN · GIÁ NHẬP · THEO DÕI TỒN KHO (R-02-11-7 / 9 / 16): hộp THÊM nhập (bắt buộc; cờ kho KHÔNG chọn sẵn — `ct-field radio` Có / Không bool THẬT, recipe §B25 mục 6; câu nhắc `requiredWithMessage`);
+//     hộp SỬA ba ô CHỈ ĐỌC (disabled NGAY khi dựng form, §1f) + ghi chú «dùng nút Đổi giá, giá nhập và cờ kho ở dòng»; lệnh Sửa KHÔNG mang ba trường này. MÃ khoá khi Sửa (R-02-11-29).
 //   • ĐƠN VỊ TÍNH theo khách sạn (A-97): danh sách nạp qua SearchUnits (không categoryData), chỉ đơn vị đang Sử dụng + đơn vị đang gắn; đổi vai trò / «Tải lại tất cả» ⇒ nạp lại (hộp Thêm bỏ đơn vị không còn trong danh sách mới); không tải được ⇒ ghi chú dưới ô.
 //   • ĐƠN VỊ TÍNH khoá theo SỐ THAM CHIẾU (R-02-11-6, recipe §B25 mục 5): hộp Sửa khoá ngay, đếm CountReferences cùng lúc GetById: > 0 ⇒ giữ khoá + ghi chú «Đã có N bản ghi sử dụng…»; = 0 ⇒ mở;
 //     không đếm được ⇒ giữ khoá (fail-closed — máy chủ vẫn kiểm). Máy chủ từ chối vì đơn vị (đua) ⇒ chép lại đơn vị gốc, đếm lại, khoá.
@@ -17,7 +17,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
-import { notBlank } from '@core/utils/field-validators.util';
+import { notBlank, requiredWithMessage } from '@core/utils/field-validators.util';
 import { SelectableOptionsMemo } from '@core/utils/selectable-options-memo.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -33,7 +33,7 @@ import {
 import { ServiceChoicePicker } from '../product-service-choices.util';
 import { ProductService } from '../product.service';
 import {
-  boolOrNull, buildCreatePayload, buildEditPayload, inventoryValidator, isDeactivating, isUnitRejection, maxNotBelowMinValidator, numOrNull, priceValidator, serviceIdsOf, trimmed,
+  buildCreatePayload, buildEditPayload, inventoryValidator, isDeactivating, isUnitRejection, maxNotBelowMinValidator, numOrNull, priceValidator, serviceIdsOf, trimmed,
 } from '../product-payload.util';
 
 /** Mục tĩnh của ô chọn Có / Không (id bool THẬT — recipe §B25 mục 6). */
@@ -128,7 +128,7 @@ export class ProductEditComponent
       status: [true],                                                                                                    // R-02-11-15 · mặc định bật (Sử dụng)
       price: [{ value: null, disabled: editing }, [Validators.required, priceValidator]],                                 // R-02-11-7
       importPrice: [{ value: null, disabled: editing }, [Validators.required, priceValidator]],                           // R-02-11-7
-      useWarehouse: [{ value: null, disabled: editing }, [Validators.required]],                                          // R-02-11-9 · KHÔNG điền sẵn (false KHÔNG bị required coi là trống)
+      useWarehouse: [{ value: null, disabled: editing }, [Validators.required, requiredWithMessage('product.useWarehouseRequired')]], // R-02-11-9 · KHÔNG điền sẵn (false KHÔNG bị required coi là trống); nhóm radio hiện câu nhắc sau khi chạm / bấm Lưu
       minimumInventory: [null, [inventoryValidator('minimumInventory')]],                                                 // R-02-11-8
       maximumInventory: [null, [inventoryValidator('maximumInventory'), maxNotBelowMinValidator]],                        // R-02-11-8
       serviceIds: [[], [Validators.required, this.serviceAvailableValidator]],                                            // R-02-11-12 · cần ≥ 1
@@ -147,6 +147,7 @@ export class ProductEditComponent
    */
   ngOnInit() {
     if (!this.isCreate) this.unitLock = 'loading';
+    if (!this.isCreate) this.form.get('code')?.disable({ emitEvent: false });   // dev 2026-12-09: Mã không đổi được sau khi tạo (R-02-11-29; máy chủ từ chối CODE_IMMUTABLE) — khoá TRƯỚC initFormWithDto (controlOptions chụp `disabled` lúc dựng); vẫn nằm trong getRawValue() nên lệnh Sửa mang đủ Mã
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { },
@@ -194,12 +195,23 @@ export class ProductEditComponent
   }
 
   /**
-   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (Dịch vụ liên kết rỗng) nhưng danh sách lựa chọn dịch vụ còn gộp mục vừa chọn của lượt trước ⇒ dựng lại lựa chọn theo form mới
-   * và kiểm lại Tồn tối đa (đúng như lúc nạp bản ghi).
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở rồi CHỌN LẠI Đơn vị và Dịch vụ liên kết vừa dùng (`keptForNext`) để nhập tiếp sản phẩm cùng nhóm; Mã · Tên · Giá · Giá nhập · cờ kho để trống
+   * (cờ kho bắt buộc chọn, KHÔNG điền sẵn — R-02-11-9). Giá trị chọn lại không đánh dấu `dirty` ⇒ đóng hộp ngay không bị hỏi bỏ thay đổi. Rồi dựng lại lựa chọn dịch vụ theo form mới và kiểm lại Tồn tối đa (đúng như lúc nạp bản ghi).
    */
   afterResetForNext(): void {
+    const { unitId, serviceIds } = this.keptForNext;
+    if (this.isCreate && unitId !== null && unitInOptions(this.units, unitId)) this.setQuietly('unitId', unitId);
+    if (this.isCreate && serviceIds.length > 0) this.setQuietly('serviceIds', serviceIds);
     this.refreshServiceOptions();
     this.form.get('maximumInventory')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Đơn vị và Dịch vụ liên kết của lần Lưu vừa rồi, để chọn lại khi «Lưu và thêm mới» (chỉ nhớ lúc Lưu thành công hợp lệ). */
+  private keptForNext: { unitId: number | null; serviceIds: number[] } = { unitId: null, serviceIds: [] };
+
+  /** Đặt giá trị một ô khi MÁY điền (không phải người dùng): không phát sự kiện, không đánh dấu `dirty`. */
+  private setQuietly(name: string, value: unknown): void {
+    this.form.get(name)?.setValue(value, { emitEvent: false });
   }
 
   /** Hộp đang THÊM MỚI (không có bản ghi). */
@@ -222,11 +234,6 @@ export class ProductEditComponent
     if (this.unitLoadFailed) return this.translate.instant('product.note.unitsFailed');
     if (this.unitLock === 'locked') return this.translate.instant('product.note.unitLocked', { n: this.referenceTotal });
     return this.unitLock === 'unknown' ? this.translate.instant('product.note.unitUnknown') : '';
-  }
-
-  /** Hộp THÊM mà ô «Theo dõi tồn kho» chưa chọn Có / Không (R-02-11-9: Lưu khoá và hiện câu nhắc dưới ô). */
-  get useWarehousePending(): boolean {
-    return this.isCreate && boolOrNull(this.form?.get('useWarehouse')?.value) === null;
   }
 
   /** Ô «Dịch vụ liên kết» chưa chọn mục nào trong khi có dịch vụ để chọn (R-02-11-12 / 21: «Chọn ít nhất một dịch vụ cho sản phẩm»). */
@@ -300,6 +307,7 @@ export class ProductEditComponent
   override saveApi = (isEdit: boolean): any => {
     if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
+    this.keptForNext = { unitId: numOrNull(this.form.get('unitId')?.value), serviceIds: serviceIdsOf(this.form.get('serviceIds')?.value) };
     return this.saveProduct(isEdit);
   };
 

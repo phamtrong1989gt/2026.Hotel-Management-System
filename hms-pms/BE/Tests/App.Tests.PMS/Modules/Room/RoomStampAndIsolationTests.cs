@@ -137,16 +137,17 @@ public sealed class RoomStampAndIsolationTests : IDisposable
         _rig.Count("SELECT COUNT(*) FROM \"Room\"").Should().Be(1);
     }
 
-    /// <summary>CODE_LOCKED đếm TRONG giao dịch: tham chiếu chen vào đầu giao dịch ghi (sau lượt kiểm đầu) vẫn khoá ô Mã; không ghi.</summary>
+    /// <summary>Mã phòng KHÔNG đổi được sau khi tạo (R-02-05-13): đổi Mã bị chặn ngay cả khi phòng CHƯA có tham chiếu nào (không còn phép đếm CODE_LOCKED); không ghi, không mở giao dịch.</summary>
     [Fact]
-    public async Task CodeLocked_DemTrongGiaoDich_ThamChieuChenVanKhoaMa()
+    public async Task Sua_DoiMa_LuonBiKhoa_KeCaKhiChuaCoThamChieu_KhongGhi_KhongMoGiaoDich()
     {
         var (zone, floor, type) = _rig.SeedBasics(1, "A");
         var room = _rig.SeedRoom(1, zone, floor, type, "101");
         _rig.InsideNextTransaction = db => db.Database.ExecuteSqlRaw($"INSERT INTO \"RoomBlock\" (HotelId, RoomId, Type, Reason, StartDate, CreatedDate, CreatedUser) VALUES (1, {room}, 1, 'Hong', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0)");
         var locked = await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(room, zone, floor, type, "101X", 1, true));
-        (locked.Status, locked.Field, locked.Message).Should().Be((false, "Code", "Không thể đổi vì đã có 1 bản ghi khác sử dụng"));
+        (locked.Status, locked.Field, locked.Message).Should().Be((false, "Code", "Mã không đổi được sau khi tạo"));
         _rig.Rows($"SELECT Code FROM \"Room\" WHERE Id = {room}").Should().Equal("101");
+        _rig.Count("SELECT COUNT(*) FROM \"RoomBlock\"").Should().Be(0, "chặn Mã trước mọi giao dịch ⇒ móc InsideNextTransaction chưa chạy");
     }
 
     /// <summary>Thêm: khu vực / tầng / loại phòng ngừng NGAY ĐẦU giao dịch ghi ⇒ bản đọc lại trong giao dịch chặn, không ghi.</summary>

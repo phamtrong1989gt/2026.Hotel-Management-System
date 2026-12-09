@@ -72,6 +72,7 @@ Quản lý các tầng của một khu vực trong khách sạn đang mở. Tầ
 | R-02-03-17 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M02-004 |
 | R-02-03-18 | Danh sách phân trang, lọc khu vực, tìm `Code` hoặc `Name`, lọc `Status`, sắp xếp và đếm tổng ở máy chủ: mặc định 50 dòng, tối đa 100; thứ tự mặc định `Order` tăng dần rồi `Code` (SRS còn mở). | LF-M02-01, DC-14, OQ-M02-022 |
 | R-02-03-19 | Không có dữ liệu khởi tạo cho `Floor`: quản trị viên tự tạo tầng của từng khu vực. | A-58 |
+| R-02-03-20 | Mã (`Code`) KHÔNG đổi được sau khi tạo (dev 2026-12-09 «các danh mục cần toàn vẹn dữ liệu, không sửa xoá vô tội vạ dẫn đến mất số liệu báo cáo»): máy chủ TỪ CHỐI lệnh Sửa mang `Code` khác mã đang lưu (so sau khi bỏ khoảng trắng đầu và cuối, phân biệt hoa thường) bằng "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi gì; hộp Sửa khoá ô Mã (biểu tượng khoá). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo bản ghi mới. | dev 2026-12-09, A-60 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS; câu không có ở SRS đánh dấu [AI đề xuất].
@@ -89,6 +90,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Sửa hoặc xoá bản ghi không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 | Ngừng sử dụng khi còn phòng đang Sử dụng | CHILD_ACTIVE | Chặn, nêu số phòng đang Sử dụng, kèm lối "Ngừng sử dụng các phòng của tầng" [AI đề xuất câu chữ] |
 | Xoá khi còn tham chiếu | IN_USE | "Không thể xoá vì đã có N bản ghi khác sử dụng"; chỉ cho Ngừng sử dụng |
+| Sửa mang `Code` khác mã đang lưu | CODE_IMMUTABLE | "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi [dev 2026-12-09; luật mới] |
 
 ## Phạm vi dữ liệu & quyền
 - Quản trị viên thấy và sửa mọi tầng của khách sạn đang mở; không thấy tầng của khách sạn khác (A-10).

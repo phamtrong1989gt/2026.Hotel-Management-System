@@ -22,7 +22,7 @@ root:
     # ServiceTypeId: chọn khi THÊM, KHOÁ khi sửa (R-02-10-5) ⇒ immutable (R56 bỏ khỏi lệnh Sửa). KHÔNG `fk:` (không khoá ngoại vật lý — A-60); kiểm cùng khách sạn bằng RequireSameHotelAsync.
     - { name: ServiceTypeId, type: int, required: true, immutable: true }   # R-02-10-5, BR-M02-061/003/152
 
-    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }     # R-02-10-2/3/4 — duy nhất theo (HotelId, Code)
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }     # R-02-10-2/3/4 — duy nhất theo (HotelId, Code); KHÔNG đổi sau khi tạo (R-02-10-42, dev 2026-12-09)
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-10-2/3/4 — duy nhất theo (HotelId, Name)
     - { name: UnitId, type: "int?" }                                                           # R-02-10-8: bắt buộc ở Nature 0 (đơn vị đang Sử dụng), trống ở Nature 1
 

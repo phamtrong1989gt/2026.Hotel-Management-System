@@ -17,7 +17,7 @@ root:
     # HotelId: MÁY CHỦ gán từ vai trò đang dùng (A-83); KHÔNG có trong lệnh; bất biến (R-14-01-1). KHÔNG [CategorySql] / cache danh mục (A-84 mục 4, A-97).
     - { name: HotelId, type: int, serverComputed: true, immutable: true }
 
-    # Code: chuẩn hoá bỏ khoảng trắng đầu/cuối + CHỮ HOA ở setter lệnh (R-14-01-2); KHÔNG đổi khi sửa; duy nhất theo (HotelId, Code) — xem indexes + module.yaml validation.uniqueFields (R-14-01-3).
+    # Code: chuẩn hoá bỏ khoảng trắng đầu/cuối + CHỮ HOA ở setter lệnh (R-14-01-2); KHÔNG đổi khi sửa (dev 2026-12-09: máy chủ từ chối CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code; Loại / Kênh vẫn IMMUTABLE_FIELD); duy nhất theo (HotelId, Code) — xem indexes + module.yaml validation.uniqueFields (R-14-01-3).
     - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)", immutable: true, pattern: "^[A-Z0-9_]+$", patternMessage: "Mã không được trống, tối đa 50 ký tự, chỉ gồm chữ hoa, số, gạch dưới" }
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }                     # R-14-01-4 — KHÔNG duy nhất
     # TriggerCode: CSDL lưu CHUỖI mã của SRS ('EV-01', 'CHECKIN_REMINDER'…) — EF đổi bằng NotificationTriggerCodes (tiền lệ ConsentSourceCodes); mã C# là enum để lọc / chọn / hiện nhãn (R-14-01-5). Bất biến khi sửa.

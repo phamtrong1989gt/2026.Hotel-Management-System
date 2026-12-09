@@ -8,6 +8,8 @@ tra_ngay:                 # điền khi da-tra
 
 > Dev chốt 2026-11-22 (prep-prompt mục 9, `decisions.md` #9): hộp M2 «Thêm / sửa phòng» và hộp M3 «Tạo theo dải» là màn PHỨC TẠP ⇒ thiết kế UI/UX HOÃN, lượt này sinh bản CƠ BẢN theo `ux/kinds` (không `pt-ui`). Tệp này là sổ nợ; chạy `/ui-design Room --tra-no` khi trả. Cả ba module của lượt (`Room`, `RoomConnection`, `RoomAdvancedNote`) chung MỘT màn FE nên MỘT sổ nợ ở đây.
 
+> Cập nhật 2026-12-09 (đợt «dễ nhập», decisions #37): hộp M2 gộp còn hai nhóm «Thông tin phòng» · «Tuỳ chọn khác»; hộp M3 còn ba nhóm «Vị trí và loại» · «Cách đặt mã» · «Tuỳ chọn khác»; hộp Thêm bỏ hai khối con bị khoá (một dòng gợi ý); «Xem trước» không khoá theo lỗi. Số đo bảng dưới là của bản cơ bản ban đầu.
+
 ## Màn còn nợ
 | Màn | Loại khung FE | Số đo (ô · nhóm · ô phụ thuộc · lưới con · tab) | Tiêu chí chạm | Tệp FE đã sinh |
 |---|---|---|---|---|

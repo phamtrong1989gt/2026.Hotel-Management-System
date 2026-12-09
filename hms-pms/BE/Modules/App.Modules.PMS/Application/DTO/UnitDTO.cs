@@ -3,7 +3,7 @@ using PTCore.Modules.Identity.Application.DTO;
 namespace App.Modules.PMS.Application.DTO;
 
 /// <summary>
-/// DTO đầy đủ của đơn vị tính (SearchPaged · GetById · Create · Edit · Delete) — phẳng, ánh xạ 1-1 từ <c>Unit</c>. KHÔNG mang <c>ConfirmUnitRename</c> (chỉ có ở lệnh Sửa).
+/// DTO đầy đủ của đơn vị tính (SearchPaged · GetById · Create · Edit · Delete) — phẳng, ánh xạ 1-1 từ <c>Unit</c>.
 /// Người tạo / người sửa gắn qua <c>IUserMappingService</c> (<see cref="MinApplicationUserDTO"/> — chỉ Id + tên hiển thị + ảnh, không lộ email / điện thoại).
 /// </summary>
 public class UnitDTO

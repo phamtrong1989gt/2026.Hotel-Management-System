@@ -172,6 +172,36 @@ public partial class ProductService
         => useWarehouse && !await _warehouseRepository.AnyAsync(x => x.Id > 0, ct);
 
     /// <summary>
+    /// Hàm làm gì: tìm các kho của khách sạn mà sản phẩm CÒN tồn khác 0 (R-02-11-30, dev 2026-12-09). Tồn = Σ Nhập − Σ Xuất + Σ Điều chỉnh có dấu của <c>StockMovement</c> MỌI ngày (kể cả dòng ngày tương lai), mọi kho kể cả kho đã Ngừng sử dụng; tồn ÂM cũng là khác 0.
+    /// Tác dụng phụ: một lần đọc kho + một câu GROUP BY tồn (không ghi); gọi TRONG giao dịch ghi SERIALIZABLE của Đổi giá. Trả về: danh sách (tên kho, tồn) sắp theo tên kho; rỗng = không còn tồn.
+    /// </summary>
+    /// <param name="productId">Sản phẩm đang tắt theo dõi tồn kho.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Các kho còn tồn khác 0.</returns>
+    private async Task<List<(string WarehouseName, decimal Stock)>> FindRemainingStockAsync(int productId, CancellationToken ct)
+    {
+        var warehouses = await _warehouseRepository.GetAllAsync(ct);   // mọi kho của khách sạn (có phạm vi), kể cả kho Ngừng sử dụng
+        if (warehouses.Count == 0)
+            return [];
+        var stock = await _stockMovementRepository.GetStockByWarehouseAsync(productId, warehouses.Select(w => w.Id).ToList(), DateTime.MaxValue, ct);   // asOf = ngày lớn nhất ⇒ cộng mọi dòng
+        return warehouses
+            .Where(w => stock.TryGetValue(w.Id, out var qty) && qty != 0m)
+            .OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(w => w.Id)
+            .Select(w => (w.Name, stock[w.Id]))
+            .ToList();
+    }
+
+    /// <summary>Hàm làm gì: dựng câu báo STOCK_REMAINS (R-02-11-30) — [AI-PROPOSED] câu chữ; nhiều kho thì liệt kê «kho A (5), kho B (-2)». Số lượng in kiểu bất biến văn hoá, bỏ số 0 thừa.</summary>
+    /// <param name="remaining">Các kho còn tồn khác 0.</param>
+    /// <returns>Câu báo kèm tên kho và số lượng.</returns>
+    private static string StockRemainsMessage(IReadOnlyList<(string WarehouseName, decimal Stock)> remaining)
+    {
+        var parts = remaining.Select(x => $"{x.WarehouseName} ({x.Stock.ToString("0.####", CultureInfo.InvariantCulture)})");
+        return $"Còn tồn ở kho {string.Join(", ", parts)}; hãy xuất hoặc điều chỉnh tồn về 0 trước khi tắt Theo dõi tồn kho";
+    }
+
+    /// <summary>
     /// Hàm làm gì: sản phẩm theo dõi tồn kho ở khách sạn CHƯA có dòng kho nào ⇒ thêm Kho chính vào cùng giao dịch của lần lưu (R-02-11-11). Trả về: true khi đã thêm.
     /// Tác dụng phụ: đọc kho của khách sạn; thêm (chưa lưu) một dòng <see cref="Warehouse"/> — người gọi lưu cùng giao dịch.
     /// </summary>

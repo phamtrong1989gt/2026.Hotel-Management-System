@@ -48,9 +48,6 @@ public partial class WarehouseService : IWarehouseService
     /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước — không biết trường nào).</summary>
     private const string MSG_DUPLICATE = "Mã hoặc Tên kho đã tồn tại";
 
-    /// <summary>Câu báo khi đổi Mã của Kho chính (R-02-16-8, MAIN_WAREHOUSE_CODE_LOCKED) — [AI soạn: F-02-16 «thông điệp do AI soạn, SRS chưa nêu» — decisions.md #21].</summary>
-    private const string MSG_MAIN_CODE_LOCKED = "Mã của Kho chính không đổi được";
-
     /// <summary>Câu báo khi Ngừng sử dụng Kho chính (R-02-16-8, MAIN_WAREHOUSE_NO_DEACTIVATE).</summary>
     private const string MSG_MAIN_NO_DEACTIVATE = "Kho chính là kho mặc định, không ngừng sử dụng được";
 
@@ -211,6 +208,11 @@ public partial class WarehouseService : IWarehouseService
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return APIResponseWith<WarehouseDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-02-16-9, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<WarehouseDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
+
             // [Guard] IsActive là nullable BẮT BUỘC ở lệnh sửa (không mặc định — chỉ lệnh THÊM mới mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → false lặng lẽ. Che đường gọi trực tiếp dịch vụ (đường API đã bị [Required] chặn).
             if (model.IsActive is null)
                 return APIResponseWith<WarehouseDTO>.WithMessage(false, "Trạng thái không được để trống", nameof(EditWarehouseCommand.IsActive));
@@ -221,9 +223,7 @@ public partial class WarehouseService : IWarehouseService
             var newActive = model.IsActive.Value;
             var isMain = IsMainCode(existing.Code);
 
-            // [Guard] Kho chính KHOÁ Mã: ĐỔI Mã (kể cả chỉ đổi hoa thường) ⇒ MAIN_WAREHOUSE_CODE_LOCKED dưới ô Mã (R-02-16-8). Name sửa được.
-            if (isMain && !string.Equals(existing.Code, model.Code, StringComparison.Ordinal))
-                return APIResponseWith<WarehouseDTO>.WithMessage(false, MSG_MAIN_CODE_LOCKED, nameof(EditWarehouseCommand.Code));
+            // (Kho chính KHOÁ Mã — R-02-16-8 — nay là MỘT PHẦN của luật chung «Mã không đổi được sau khi tạo» ở trên (CODE_IMMUTABLE, dev 2026-12-09); Name sửa được.)
 
             // [Guard] Kho thường không được đổi sang Mã dành riêng KHO_CHINH — như trùng Mã, kể cả khi chưa có dòng Kho chính (R-02-16-5).
             if (!isMain && IsMainCode(model.Code))

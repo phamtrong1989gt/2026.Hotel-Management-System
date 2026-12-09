@@ -254,6 +254,11 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
                 if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                     return CatalogEditStamp.StateChanged<ServiceDTO>();
 
+                // [Guard] Mã KHÔNG đổi được sau khi tạo (R-02-10-42, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+                var codeLocked = CatalogCodeLock.Check<ServiceDTO>(existing.Code, model.Code);
+                if (codeLocked != null)
+                    return codeLocked;
+
                 // [Guard] Status là nullable BẮT BUỘC ở lệnh sửa (không mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → false lặng lẽ (che đường gọi trực tiếp dịch vụ — API đã chặn bằng [Required]).
                 if (model.Status is null)
                     return Fail("Trạng thái không được để trống", nameof(EditServiceCommand.Status));

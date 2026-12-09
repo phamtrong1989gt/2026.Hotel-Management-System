@@ -29,7 +29,7 @@ public class EditRoomCommand
     [Range(1, int.MaxValue, ErrorMessage = "Loại phòng không hợp lệ")]
     public int? RoomTypeId { get; set; }
 
-    /// <summary>Số phòng — bắt buộc, ≤ 50; đổi được CHỈ khi DC-12 đếm bằng 0 (R-02-05-13, CODE_LOCKED).</summary>
+    /// <summary>Số phòng — bắt buộc, ≤ 50; KHÔNG đổi được sau khi tạo — khác mã đang lưu ⇒ CODE_IMMUTABLE (R-02-05-13, dev 2026-12-09).</summary>
     [Required(ErrorMessage = "Mã không được để trống")]
     [MaxLength(50, ErrorMessage = "Mã tối đa 50 ký tự")]
     public string Code

@@ -16,6 +16,17 @@ public interface IEInvoiceRepository : IEntityBaseRepository<EInvoice>, IRoutedR
     /// <returns>Số hoá đơn theo cấu hình.</returns>
     Task<Dictionary<int, int>> CountByProviderConfigAsync(IReadOnlyCollection<int> providerConfigIds, CancellationToken ct = default);
 
+    /// <summary>
+    /// Hàm làm gì: đếm hoá đơn (MỌI trạng thái) theo người mua được chọn từ danh mục — <c>BuyerSourceType</c> + <c>BuyerSourceId</c> — bằng MỘT câu GROUP BY (R-03-02-20, R-03-03-36, dev 2026-12-09: xoá đối tác / khách không được làm mất người mua của hoá đơn đã lập).
+    /// Tham số: <paramref name="buyerSourceType"/> — nguồn người mua (1 đối tác, 2 khách); <paramref name="buyerSourceIds"/> — các Id cần đếm; <paramref name="ct"/> — token huỷ.
+    /// Trả về: từ điển «Id → số hoá đơn» chỉ gồm Id CÓ hoá đơn. Tác dụng phụ: một lần đọc CSDL, không ghi; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c> (fail-closed).
+    /// </summary>
+    /// <param name="buyerSourceType">Nguồn người mua (<see cref="EInvoiceBuyerSourceType"/>).</param>
+    /// <param name="buyerSourceIds">Các Id đối tác / khách cần đếm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số hoá đơn theo từng Id có tham chiếu.</returns>
+    Task<Dictionary<int, int>> CountByBuyerAsync(EInvoiceBuyerSourceType buyerSourceType, IReadOnlyCollection<int> buyerSourceIds, CancellationToken ct = default);
+
     /// <summary>Hàm làm gì: hoá đơn đã ký chưa phát hành (<c>Status</c> Signed, <c>InvoiceNumber</c> trống) của khách sạn (R-09-04-14). Tham số: <paramref name="take"/> — số mã tối đa; <paramref name="ct"/> — token huỷ. Trả về: tổng và các mã đầu theo <c>Id</c>. Tác dụng phụ: tối đa hai lần đọc.</summary>
     /// <param name="take">Số mã tối đa.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

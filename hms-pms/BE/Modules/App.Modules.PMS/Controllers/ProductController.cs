@@ -90,7 +90,7 @@ public partial class ProductController : BaseController<Product, IProductService
     public async Task<APIResponse<ProductDTO>> Edit([FromBody] EditProductCommand value, CancellationToken ct)
         => await Service.Edit(value, ct);
 
-    /// <summary>Đổi giá bán, giá nhập và cờ kho — quyền riêng (R-02-11-28).</summary>
+    /// <summary>Đổi giá bán, giá nhập và cờ kho — quyền riêng (R-02-11-28). Tắt cờ kho khi còn tồn khác 0 ở bất kỳ kho nào bị từ chối (R-02-11-30).</summary>
     [AuthorizePermission("EditPricing")]
     [HttpPut("EditPricing")]
     public async Task<APIResponse<ProductDTO>> EditPricing([FromBody] EditProductPricingCommand value, CancellationToken ct)

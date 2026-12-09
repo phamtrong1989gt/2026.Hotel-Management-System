@@ -63,7 +63,7 @@ public sealed class RoomGateAndEventTests : IDisposable
     }
 
     [Fact]
-    public async Task DoiMaThuTuKhuVuc_KhongQuaCong_VaKhongPhatSuKien_NhungGhiNhatKy()
+    public async Task DoiThuTu_KhongQuaCong_VaKhongPhatSuKien_NhungGhiNhatKy()
     {
         var (zoneA, floorA, typeA) = _rig.SeedBasics(1, "A");
         var room = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "101");
@@ -73,18 +73,17 @@ public sealed class RoomGateAndEventTests : IDisposable
         var lastLogId = _rig.Count("SELECT IFNULL(MAX(Id), 0) FROM \"Log\"");
         var oldOrder = _rig.Rows($"SELECT \"Order\" FROM \"Room\" WHERE Id = {room}").Single();
         var request = _rig.Request(RoomServiceRig.Dept1, gate);
-        (await request.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101B", 7, true))).Status.Should().BeTrue();
-        gate.Calls.Should().BeEmpty("chỉ đổi Mã / Thứ tự ⇒ không qua GATE-08");
-        request.Events.Events.Should().BeEmpty("chỉ đổi Mã / Thứ tự ⇒ không phát EV-31 (R-02-05-18)");
-        _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(before + 2, "MỘT dòng nhật ký mỗi trường đổi (Mã, Thứ tự — A-67)");
+        (await request.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101", 7, true))).Status.Should().BeTrue();
+        gate.Calls.Should().BeEmpty("chỉ đổi Thứ tự ⇒ không qua GATE-08");
+        request.Events.Events.Should().BeEmpty("chỉ đổi Thứ tự ⇒ không phát EV-31 (R-02-05-18)");
+        _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(before + 1, "MỘT dòng nhật ký mỗi trường đổi (Thứ tự — A-67; Mã khoá sau khi tạo, R-02-05-13)");
         // Nội dung từng dòng: đúng chuỗi Action «cũ → mới» và ObjectId = Id phòng (A-140 C5, A-145).
         _rig.Rows($"SELECT ObjectId, Action FROM \"Log\" WHERE Id > {lastLogId} ORDER BY Id").Should().Equal(
-            $"{room}|Mã: '101' → '101B'",
             $"{room}|Thứ tự: {oldOrder} → 7");
 
         var nothing = _rig.Request(RoomServiceRig.Dept1, gate);
-        (await nothing.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101B", 7, true))).Status.Should().BeTrue();
-        _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(before + 2, "không trường nào đổi ⇒ không ghi nhật ký");
+        (await nothing.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101", 7, true))).Status.Should().BeTrue();
+        _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(before + 1, "không trường nào đổi ⇒ không ghi nhật ký");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 // range/room-range.component.ts — M3 «Hộp Tạo theo dải» (screens.yaml RoomRangeForm, form-dialog create, dialog-xl; MỘT hộp đổi nội dung theo BA trạng thái, KHÔNG mat-stepper — F-02-05 M3; UI/UX HOÃN: bản cơ bản theo ux/kinds, KHÔNG CSS riêng).
-//   1) NHẬP: nhóm «Vị trí và loại» (Khu vực* · Tầng* phụ thuộc Khu vực · Loại phòng*) + nhóm «Cách đặt mã» (Tiền tố ≤ 40 · Số bắt đầu ≥ 0 · Số lượng 1–1000 · Bước nhảy ≥ 1 · Số chữ số 1–20) + dòng tính tức thì «Mã đầu · mã cuối · số phòng».
-//      Nút «Xem trước» khoá khi form chưa hợp lệ (`canPreview` = form hợp lệ VÀ `isRangePayloadValid`; máy chủ kiểm lại — RANGE_TOO_LARGE «Tối đa 1000 phòng mỗi lần»).
+//   1) NHẬP (dev duyệt xếp lại 2026-12-09, đợt «dễ nhập»): nhóm «Vị trí và loại» (Khu vực* · Tầng* phụ thuộc Khu vực · Loại phòng*) + nhóm «Cách đặt mã» (Tiền tố ≤ 40 · Số bắt đầu ≥ 0 · Số lượng 1–1000) + dòng tính tức thì «Mã đầu · mã cuối · số phòng»
+//      + nhóm «Tuỳ chọn khác» (Bước nhảy ≥ 1 · Số chữ số 1–20, đều có sẵn 1).
+//      Nút «Xem trước» KHÔNG khoá theo lỗi (chuẩn lõi): bấm khi form chưa hợp lệ (`canPreview` = form hợp lệ VÀ `isRangePayloadValid`) ⇒ hiện mọi lỗi dưới ô + nhảy tới ô lỗi đầu (`focusFirstInvalid` của lõi); máy chủ kiểm lại — RANGE_TOO_LARGE «Tối đa 1000 phòng mỗi lần».
 //   2) XEM TRƯỚC (PreviewRange — KHÔNG ghi): bảng từng mã Hợp lệ / Bỏ qua (mã đã có — kể cả phòng Ngừng sử dụng — hoặc trùng trong dải) / Chặn (cha sai, mã > 50, Order > 9999) + chip lọc theo kết quả + phân trang 100 dòng ở giao diện (máy chủ trả toàn bộ ≤ 1000 dòng).
 //      «Tạo» khoá khi còn dòng Chặn (`canCreate` của máy chủ); «Quay lại» giữ giá trị đã nhập; «Đóng» ở bước này KHÔNG ghi gì.
 //   3) KẾT QUẢ (CreateRange — máy chủ KIỂM LẠI, mỗi phòng một giao dịch, phòng lỗi không hoàn lại phòng khác): bảng Đã tạo / Bỏ qua kèm lý do / Lỗi kèm lý do + chip lọc + phân trang 100; «Đóng» ⇒ lớp nền tải lại danh sách.
@@ -9,7 +10,7 @@
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import type { ContextChange } from '@core/services/role-context.service';
 import { Validators } from '@angular/forms';
@@ -19,6 +20,7 @@ import { placeServerFieldError, serverErrorText } from '@core/utils/server-field
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
 import {
   ROOM_RANGE_LIMITS, ROOM_RANGE_PAGE_SIZE, ROOM_RANGE_RESULT,
   RoomCommand, RoomDTO, RoomFloorOptionDTO, RoomRangeItemDTO, RoomRangeResultDTO, RoomTypeOptionDTO, RoomZoneOptionDTO,
@@ -43,6 +45,9 @@ export class RoomRangeComponent
   implements OnInit {
 
   override modulePrefix = 'room';
+
+  /** Khung hộp (gốc vùng tìm ô lỗi đầu cho `focusFirstInvalid`). */
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly columns = RANGE_COLUMNS;
   readonly pageSize = ROOM_RANGE_PAGE_SIZE;
@@ -216,7 +221,14 @@ export class RoomRangeComponent
    * Tác dụng phụ: POST /PreviewRange. Cờ bận chặn bấm đôi.
    */
   async preview(): Promise<void> {
-    if (!this.canPreview) { this.form.markAllAsTouched(); this.cdr.detectChanges(); return; }
+    if (this.busy || this.hotelChanged) return;
+    if (!this.canPreview) {
+      // Nút KHÔNG khoá theo lỗi (chuẩn lõi — form-dialog «Validate chuẩn form», dev 2026-12-09): hiện MỌI lỗi dưới ô + nhảy tới ô lỗi đầu bằng `focusFirstInvalid` của lõi.
+      this.form.markAllAsTouched();
+      this.cdr.detectChanges();
+      await focusFirstInvalid(this.host.nativeElement, { form: this.form, beforeFocus: () => this.cdr.detectChanges() });   // ô chọn chỉ mang `ng-invalid` sau lần vẽ kế ⇒ ép vẽ trước khi tìm
+      return;
+    }
     this.busy = true;
     try {
       const res = await firstValueFrom(this.service.previewRange(this.payload()));

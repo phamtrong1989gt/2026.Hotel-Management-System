@@ -295,6 +295,11 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected))
                 return APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-01-06-6, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<ComplaintCategoryDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
+
             var dup = await DuplicateValidator.ValidateFields<ComplaintCategory>(
                 _repository,
                 (x => x.Code, model.Code, "Mã loại khiếu nại", model.Id),

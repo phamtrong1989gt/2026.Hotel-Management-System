@@ -1,5 +1,5 @@
 <!-- room-range.component.html — M3 «Hộp Tạo theo dải» (dialog-xl; MỘT hộp đổi nội dung theo ba bước, dải chữ «1 Nhập › 2 Xem trước › 3 Kết quả», KHÔNG mat-stepper). UI/UX HOÃN — bản cơ bản theo ux/kinds, KHÔNG CSS / màu / component riêng.
-     BƯỚC NHẬP: 8 ô ≥ 5 ⇒ gate C30 BUỘC ≥ 2 nhóm có tiêu đề `h3.g-h6.g-m-0.g-cluster`: «Vị trí và loại» (Khu vực* · Tầng* · Loại phòng*) và «Cách đặt mã» (Tiền tố · Số bắt đầu* · Số lượng* · Bước nhảy* · Số chữ số*) + dòng «Mã đầu · mã cuối · số phòng».
+     BƯỚC NHẬP (dev duyệt 2026-12-09, đợt «dễ nhập»): 8 ô ≥ 5 ⇒ gate C30 BUỘC ≥ 2 nhóm có tiêu đề `h3.g-h6.g-m-0.g-cluster`: «Vị trí và loại» (Khu vực* · Tầng* · Loại phòng* — một hàng ba ô), «Cách đặt mã» (Tiền tố · Số bắt đầu* · Số lượng* — một hàng ba ô) + dòng «Mã đầu · mã cuối · số phòng», «Tuỳ chọn khác» (Bước nhảy* · Số chữ số* — hai ô đều có sẵn 1, ít khi đổi).
      Ba ô chọn = `ct-select-for-api` DÙNG THẲNG (lỗi qua [errorText] — fe-patterns §B27 mục 2); Tầng PHỤ THUỘC Khu vực (`floorApiUrl` kèm `?zoneId=`, đổi Khu vực ⇒ xoá Tầng). BƯỚC XEM TRƯỚC / KẾT QUẢ dùng CHUNG khối bảng `#rangeTable`:
      dải tóm tắt + chip lọc theo kết quả (`g-button`) + `g-simple-table` của lõi (KHÔNG <table> viết tay — CTRL-11) phân trang 100 dòng bằng hai nút Trước / Sau. Nhãn kết quả là CHỮ có icon (không chỉ màu).
      Nút dùng `g-button` (Đóng · Quay lại · Xem trước · Tạo N phòng); KHÔNG `g-dialog-footer` (hộp không «Lưu» theo khuôn footer — Xem trước KHÔNG ghi, Tạo ghi qua CreateRange). -->
@@ -51,7 +51,7 @@
       <form [formGroup]="form" class="body-modal g-w-100" (ngSubmit)="preview()">
         <section class="g-fg">
           <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">apartment</mat-icon><span>{{ 'room.sectionPlace' | translate }}</span></h3>
-          <div class="g-form-row">
+          <div class="g-form-row g-form-row--3">
             <ct-select-for-api [dataSource]="zoneApiUrl" valueField="id" nameField="displayName" label="room.zoneId" placeholder="room.zonePlaceholder" placeholderLabel="room.zoneSearch"
                                [required]="true" [filteredOptions]="zoneOptions$" [selectedValue]="form.get('zoneId')?.value" [errorText]="fieldError('zoneId')" (valueChange)="onZonePicked($event)" />
             <ct-select-for-api [dataSource]="floorApiUrl" valueField="id" nameField="displayName" label="room.floorId" placeholder="room.floorPlaceholder" placeholderLabel="room.floorSearch"
@@ -62,14 +62,19 @@
         </section>
         <section class="g-fg">
           <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">pin</mat-icon><span>{{ 'room.range.sectionCode' | translate }}</span></h3>
-          <div class="g-form-row">
+          <div class="g-form-row g-form-row--3">
             <ct-field [options]="controlOptions.prefix" prefixIcon="tag" [note]="'room.range.note.prefix'" />
             <ct-field type="number" [options]="controlOptions.startNumber" prefixIcon="filter_1" />
             <ct-field type="number" [options]="controlOptions.count" prefixIcon="format_list_numbered" [note]="'room.range.note.count'" />
+          </div>
+          @if (spanText) { <p class="g-text--muted" aria-live="polite">{{ spanText }}</p> }
+        </section>
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'room.sectionOther' | translate }}</span></h3>
+          <div class="g-form-row">
             <ct-field type="number" [options]="controlOptions.step" prefixIcon="stairs" />
             <ct-field type="number" [options]="controlOptions.digits" prefixIcon="123" [note]="'room.range.note.digits'" />
           </div>
-          @if (spanText) { <p class="g-text--muted" aria-live="polite">{{ spanText }}</p> }
         </section>
       </form>
     }
@@ -92,7 +97,7 @@
   @switch (step) {
     @case ('input') {
       <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'room.bulk.cancel' | translate }}</g-button>
-      <g-button shape="pill" raised color="primary" icon="visibility" [loading]="busy" [disabled]="!canPreview" (click)="preview()">{{ 'room.range.preview' | translate }}</g-button>
+      <g-button shape="pill" raised color="primary" icon="visibility" [loading]="busy" [disabled]="hotelChanged" (click)="preview()">{{ 'room.range.preview' | translate }}</g-button>
     }
     @case ('preview') {
       <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'room.bulk.cancel' | translate }}</g-button>

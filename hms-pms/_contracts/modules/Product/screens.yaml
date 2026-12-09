@@ -53,10 +53,11 @@ screens:
     statusChips: { field: status }
 
   # ─── M2: Hộp thêm / sửa (dialog-lg, ba nhóm có tiêu đề) ──
-  # UI/UX HOÃN (DEV CHỐT 4 — nợ ui-debt.md): bản cơ bản theo ux/kinds/form-dialog.
-  # Khi SỬA: Giá bán · Giá nhập · Theo dõi tồn kho CHỈ ĐỌC (UI-02-11-3, đổi bằng nút ở dòng); Đơn vị tính khoá khi CountReferences > 0 kèm ghi chú «Đã có N bản ghi sử dụng nên không đổi được».
-  # Theo dõi tồn kho: ô chọn Có / Không KHÔNG chọn sẵn khi thêm (R-02-11-9) — `key: flagYesNo` là tên giữ chỗ, FE dựng hai lựa chọn tay (recipe B25).
-  # Chưa có dịch vụ BillType 1 đang Sử dụng ⇒ khoá Lưu kèm dải hướng dẫn (UI-02-11-2).
+  # UI/UX dev duyệt 2026-12-09 (đợt «dễ nhập», chỉ FE): ô hay nhập đứng đầu theo thứ tự gõ — Mã · Tên · Đơn vị tính · Giá bán · Giá nhập · Theo dõi tồn kho; Tồn tối thiểu / tối đa · Trạng thái xuống «Tuỳ chọn khác».
+  # Khi SỬA: Mã khoá (R-02-11-29, máy chủ từ chối đổi Mã); Giá bán · Giá nhập · Theo dõi tồn kho CHỈ ĐỌC (UI-02-11-3, đổi bằng nút ở dòng); Đơn vị tính khoá khi CountReferences > 0 kèm ghi chú «Đã có N bản ghi sử dụng nên không đổi được».
+  # Theo dõi tồn kho: nút chọn tròn Có / Không (radio, KHÔNG nhóm nút liền khối) KHÔNG chọn sẵn khi thêm (R-02-11-9) — `key: flagYesNo` là tên giữ chỗ, FE dựng hai lựa chọn tay (recipe B25); chưa chọn mà bấm Lưu ⇒ câu «Chọn Có hoặc Không cho ô Theo dõi tồn kho».
+  # «Lưu và thêm mới» nhớ Đơn vị tính + Dịch vụ liên kết của lần vừa Lưu (nhập tiếp sản phẩm cùng nhóm); Mã · Tên · Giá · Giá nhập · cờ kho để trống.
+  # Chưa có dịch vụ BillType 1 đang Sử dụng ⇒ dải hướng dẫn + Lưu không thành công (UI-02-11-2); Lưu bấm được khi còn ô trống (jumpToInvalid: hiện lỗi mọi ô, con trỏ nhảy tới ô lỗi đầu).
   # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu / Xoá, báo product.hotelChanged.
   - name: ProductForm
     type: form-dialog
@@ -70,29 +71,29 @@ screens:
       - kind: form
         title: "Thông tin chính"
         nodes:
-          - { field: code, control: text }
+          - { field: code, control: text, readonlyWhenEdit: true }
           - { field: name, control: text }
           # Đơn vị tính theo khách sạn (A-97): nạp cả danh sách qua SearchUnits; chỉ hiện đơn vị đang Sử dụng + đơn vị đang gắn (R-02-11-5).
           - { field: unitId, control: select-api, apiUrl: api/main/Product/SearchUnits }
-          - { field: status, control: toggle, default: true }
-      - kind: form
-        title: "Giá và tồn kho"
-        nodes:
           - { field: price, control: money }
           - { field: importPrice, control: money }
-          - { field: useWarehouse, control: select, source: categoryData, key: flagYesNo }
-          # Ngưỡng tồn (R-02-11-8): ct-money KHÔNG hậu tố tiền tệ, 2 chữ số lẻ (maxDecimals=2) — quá 2 chữ số bị ô tiền chế độ từ chối của PMS báo lỗi, không làm tròn (ô number biến chữ không đọc được thành trống).
-          - { field: minimumInventory, control: money }
-          - { field: maximumInventory, control: money }
+          - { field: useWarehouse, control: radio, source: categoryData, key: flagYesNo }
       - kind: form
         title: "Dịch vụ bán"
         nodes:
           # Tìm PHÍA MÁY CHỦ (dev chốt 2026-11-26): FE dựng tay ô «Tìm dịch vụ» (ct-field text, KHÔNG thuộc lệnh ghi) ngay trên ô chọn, gọi GET api/main/Product/SearchServices?key= (≤ 50 mỗi lượt);
           # lựa chọn = kết quả lượt tìm ∪ MỌI mục đang chọn ∪ Services của DTO (không mất liên kết ngoài trang kết quả). Entity theo khách sạn ⇒ không categoryData.
           - { field: serviceIds, control: multi-select }
+      - kind: form
+        title: "Tuỳ chọn khác"
+        nodes:
+          # Ngưỡng tồn (R-02-11-8): ct-money KHÔNG hậu tố tiền tệ, 2 chữ số lẻ (maxDecimals=2) — quá 2 chữ số bị ô tiền chế độ từ chối của PMS báo lỗi, không làm tròn (ô number biến chữ không đọc được thành trống).
+          - { field: minimumInventory, control: money }
+          - { field: maximumInventory, control: money }
+          - { field: status, control: toggle, default: true }
 
   # ─── M3: Đổi giá, giá nhập và cờ kho (dialog-md) — nút dòng, quyền EditPricing ──
-  # Tên sản phẩm ở đầu hộp; ba ô Giá bán* · Giá nhập* · Theo dõi tồn kho* (chọn sẵn giá trị hiện tại); ghi chú nổi «Giá và cờ kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu».
+  # Tên sản phẩm ở đầu hộp; ba ô Giá bán* · Giá nhập* · Theo dõi tồn kho (công tắc, điền sẵn giá trị hiện tại — dev 2026-12-09); ghi chú nổi «Giá và cờ kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu».
   # «Lưu thay đổi» khoá khi chưa hợp lệ / chưa đổi gì → xác nhận giá cũ → mới (ProductPricingConfirm); NeedsOpeningStock ⇒ hộp nhắc tồn đầu kỳ (R-02-11-18).
   # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu, báo product.hotelChanged.
   - name: ProductPricingForm
@@ -108,7 +109,7 @@ screens:
         nodes:
           - { field: price, control: money }
           - { field: importPrice, control: money }
-          - { field: useWarehouse, control: select, source: categoryData, key: flagYesNo }
+          - { field: useWarehouse, control: toggle }
 
 relations: []
 

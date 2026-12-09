@@ -24,7 +24,7 @@ root:
     - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-04-1, BR-M02-001/002, A-10, A-83
 
     # ── Business fields ──
-    # Code / Name: bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm và lưu (BR-M02-151; DDL CK_RoomType_Code / CK_RoomType_Name); SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) [AI-PROPOSED: nguồn không đặt luật bất biến, nơi khác tham chiếu theo Id].
+    # Code / Name: bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm và lưu (BR-M02-151; DDL CK_RoomType_Code / CK_RoomType_Name); Code KHÔNG ĐỔI sau khi tạo (dev 2026-12-09, CODE_IMMUTABLE «Mã không đổi được sau khi tạo»; lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu nên KHÔNG đặt cờ `immutable` [AI-PROPOSED]); Name sửa được (R-02-04-21).
     # KHÔNG `pattern`: F-02-04 không đặt luật tập ký tự (R-02-04-2). KHÔNG `unique: true` ở trường: duy nhất THEO (HotelId, Code) / (HotelId, Name) — khai ở `indexes` dưới (R79: `unique: true` sinh chỉ mục MỘT cột, lệch DDL);
     # kiểm trùng trước khi lưu ở module.yaml validation.uniqueFields (R48).
     - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }    # R-02-04-2/4/5/6, BR-M02-005/151

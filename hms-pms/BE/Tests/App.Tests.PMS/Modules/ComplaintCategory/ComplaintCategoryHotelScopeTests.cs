@@ -54,10 +54,10 @@ public sealed class ComplaintCategoryHotelScopeTests : IDisposable
         var sameName = await _rig.Request(Dept1).Service.Create(new CreateComplaintCategoryCommand { Code = "KHAC", Name = "Loi phong" });
         sameName.Status.Should().BeFalse();
         sameName.Field.Should().Be("Name");
-        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditComplaintCategoryCommand { Id = own, Code = "THAI_DO", Name = "Thai do", Status = true, ExpectedUpdatedDate = _rig.Stamp(own) });
-        reuseOnEdit.Status.Should().BeTrue("Mã / Tên chỉ có ở khách sạn khác thì sửa sang được: " + reuseOnEdit.Message);
+        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditComplaintCategoryCommand { Id = own, Code = "PHONG", Name = "Thai do", Status = true, ExpectedUpdatedDate = _rig.Stamp(own) });
+        reuseOnEdit.Status.Should().BeTrue("Tên chỉ có ở khách sạn khác thì sửa sang được (Mã khoá sau khi tạo — R-01-06-6): " + reuseOnEdit.Message);
 
-        _rig.Rows("SELECT HotelId, Code FROM \"ComplaintCategory\" ORDER BY Id").Should().Equal("1|THAI_DO", "2|PHONG", "2|THAI_DO");
+        _rig.Rows("SELECT HotelId, Code FROM \"ComplaintCategory\" ORDER BY Id").Should().Equal("1|PHONG", "2|PHONG", "2|THAI_DO");
     }
 
     [Fact]

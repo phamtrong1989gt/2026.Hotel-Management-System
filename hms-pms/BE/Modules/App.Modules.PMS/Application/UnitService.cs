@@ -41,8 +41,8 @@ public partial class UnitService : IUnitService
     /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước) mà KHÔNG nhận ra trường từ tên chỉ mục — nhận ra thì trả câu + khoá trường qua <see cref="CatalogUniqueViolation"/> (A-145).</summary>
     private const string MSG_DUPLICATE = "Mã hoặc Tên đơn vị tính đã tồn tại";
 
-    /// <summary>Câu báo khi đổi Tên đơn vị còn tham chiếu mà chưa xác nhận (nhãn truy vết UNIT_RENAME_UNCONFIRMED; R-01-03-12, BR-M01-056) — nguyên văn của hợp đồng.</summary>
-    private const string MSG_RENAME_UNCONFIRMED = "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên";
+    /// <summary>Câu báo khi đổi Tên đơn vị đã được dịch vụ / sản phẩm dùng (nhãn truy vết UNIT_NAME_LOCKED; R-01-03-11/12/13, dev 2026-12-09) — gắn khoá trường <c>Name</c>.</summary>
+    private const string MSG_NAME_LOCKED = "Đơn vị tính đã được dùng nên không đổi được Tên";
 
     /// <summary>Danh sách cột cho phép sắp xếp (model.yaml search.sortableFields) — cột ngoài danh sách rơi về thứ tự mặc định (Id giảm dần), không báo lỗi.</summary>
     private static readonly HashSet<string> _sortableFields = new(StringComparer.OrdinalIgnoreCase)
@@ -236,15 +236,14 @@ public partial class UnitService : IUnitService
     }
 
     /// <summary>Sửa đơn vị tính.</summary>
-    /// <param name="model">Dữ liệu sửa (Id + các trường + <c>ConfirmUnitRename</c>; Mã, Tên đã cắt khoảng trắng ở lệnh).</param>
+    /// <param name="model">Dữ liệu sửa (Id + các trường; Mã, Tên đã cắt khoảng trắng ở lệnh).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; lỗi trùng Mã / Tên; hoặc "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên".</returns>
+    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; lỗi trùng Mã / Tên; "Mã không đổi được sau khi tạo"; hoặc "Đơn vị tính đã được dùng nên không đổi được Tên".</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: dữ liệu (ở lệnh) → NOT_FOUND / khách sạn khác (403) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-03-5) → đổi Tên khi còn tham chiếu của khách sạn mà <c>ConfirmUnitRename</c> ≠ true ⇒ TỪ CHỐI, không ghi (R-01-03-11/12, BR-M01-056). <c>HotelId</c> không đổi (R-01-03-17).
-    /// "Đổi tên" = Tên (đã cắt khoảng trắng) khác Tên đang lưu theo từng ký tự, hoa-thường / dấu đều tính, sau khi chuẩn hoá Unicode NFC [AI-PROPOSED: decisions #16]. Đổi Mã KHÔNG cảnh báo (R-01-03-6).
-    /// KHÔNG đòi cờ xác nhận khi Status đổi true → false — cảnh báo M4 là của giao diện (decisions #8). Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
-    /// [Side-effect] Đếm lại tham chiếu TRONG giao dịch ghi SERIALIZABLE (PRD 9.12, A-145) — CHỈ khi đổi tên mà `ConfirmUnitRename` ≠ true (decisions #18); bế tắc 1205 ⇒ «ghi cùng lúc» (ResponseMessages.ConcurrentWrite); điền UpdatedDate / UpdatedUser (R-01-03-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
-    /// <c>ConfirmUnitRename</c> không phải trường dữ liệu ⇒ không có dòng nhật ký.
+    /// [Rule] Thứ tự kiểm: dữ liệu (ở lệnh) → NOT_FOUND / khách sạn khác (403) → Mã khác Mã đang lưu ⇒ CODE_IMMUTABLE (R-01-03-6) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-03-5) → đổi Tên khi còn dịch vụ / sản phẩm của khách sạn dùng đơn vị (mọi trạng thái) ⇒ TỪ CHỐI UNIT_NAME_LOCKED, không ghi (R-01-03-11/12/13). Đơn vị chưa ai dùng vẫn đổi Tên được. <c>HotelId</c> không đổi (R-01-03-17).
+    /// "Đổi tên" = Tên (đã cắt khoảng trắng) khác Tên đang lưu theo từng ký tự, hoa-thường / dấu đều tính, sau khi chuẩn hoá Unicode NFC [AI-PROPOSED: decisions #16].
+    /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"]. Không còn cờ xác nhận đổi tên (dev 2026-12-09): client cũ còn gửi <c>ConfirmUnitRename</c> thì trường thừa bị bỏ qua, KHÔNG mở khoá đổi Tên.
+    /// [Side-effect] Đếm lại tham chiếu TRONG giao dịch ghi SERIALIZABLE (PRD 9.12, A-145) — CHỈ khi đổi Tên; bế tắc 1205 ⇒ «ghi cùng lúc» (ResponseMessages.ConcurrentWrite); điền UpdatedDate / UpdatedUser (R-01-03-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
     public async Task<APIResponse<UnitDTO>> Edit(EditUnitCommand model, CancellationToken ct = default)
     {
@@ -268,6 +267,11 @@ public partial class UnitService : IUnitService
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return CatalogEditStamp.StateChanged<UnitDTO>();
 
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-01-03-6, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<UnitDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
+
             var dup = await DuplicateValidator.ValidateFields<Unit>(
                 _repository,
                 (x => x.Code, model.Code, "Mã đơn vị tính", model.Id),
@@ -286,16 +290,16 @@ public partial class UnitService : IUnitService
             if (changeLines.Count == 0)
                 return APIResponseWith<UnitDTO>.StatusOk(await ToDtoAsync(existing));
 
-            var renameUnconfirmed = !model.ConfirmUnitRename && IsRenamed(existing.Name, model.Name);
+            var renamed = IsRenamed(existing.Name, model.Name);
 
             // Đếm lại tham chiếu + ghi trong MỘT giao dịch (PRD 9.12). Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → bọc giao dịch; dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
-            // Có đếm (đổi tên chưa xác nhận) ⇒ SERIALIZABLE: khoá khoảng đọc của Service / Product tới khi commit, dịch vụ / sản phẩm gắn đơn vị chen vào sau lần đếm phải chờ (A-145, lessons #26; PRD 9.12).
+            // Có đếm (đổi Tên) ⇒ SERIALIZABLE: khoá khoảng đọc của Service / Product tới khi commit, dịch vụ / sản phẩm gắn đơn vị chen vào sau lần đếm phải chờ (A-145, lessons #26; PRD 9.12).
             // Không đếm ⇒ giữ mức mặc định của bộ chạy giao dịch.
-            var isolation = renameUnconfirmed ? IsolationLevel.Serializable : IsolationLevel.RepeatableRead;
+            var isolation = renamed ? IsolationLevel.Serializable : IsolationLevel.RepeatableRead;
             var refused = await _transaction.ExecuteInTransactionAsync(async () =>
             {
-                // [Guard] Đổi Tên đơn vị còn Service / Product tham chiếu mà chưa xác nhận → từ chối, KHÔNG ghi gì kể cả khi gọi thẳng API (R-01-03-11/12, BR-M01-056).
-                if (renameUnconfirmed && (await CountReferenceItemsAsync(existing.Id, ct)).Count > 0)
+                // [Guard] Đổi Tên đơn vị đã được Service / Product dùng (mọi trạng thái) → từ chối, KHÔNG ghi gì kể cả khi gọi thẳng API (R-01-03-11/12/13, dev 2026-12-09: không còn luồng xác nhận đổi tên).
+                if (renamed && (await CountReferenceItemsAsync(existing.Id, ct)).Count > 0)
                     return true;
 
                 _mapper.Map(model, existing);
@@ -312,9 +316,9 @@ public partial class UnitService : IUnitService
                 return false;
             }, isolation, ct);
 
-            // [Guard] Giao dịch trên đã từ chối và không ghi gì → trả câu báo của hợp đồng.
+            // [Guard] Giao dịch trên đã từ chối và không ghi gì → trả câu báo của hợp đồng, đặt dưới ô Tên (UNIT_NAME_LOCKED).
             if (refused)
-                return APIResponseWith<UnitDTO>.WithMessage(false, MSG_RENAME_UNCONFIRMED);
+                return APIResponseWith<UnitDTO>.WithMessage(false, MSG_NAME_LOCKED, nameof(EditUnitCommand.Name));
 
             await AfterEditAsync(existing, ct);
 
@@ -510,7 +514,7 @@ public partial class UnitService : IUnitService
         ];
 
     /// <summary>
-    /// Hàm làm gì: so entity hiện có với lệnh sửa và dựng MỘT dòng nhật ký "trường: cũ → mới" cho mỗi trường thực sự đổi (A-67). Phải gọi TRƯỚC khi ánh xạ lệnh đè lên entity. <c>ConfirmUnitRename</c> không phải trường dữ liệu nên không có dòng.
+    /// Hàm làm gì: so entity hiện có với lệnh sửa và dựng MỘT dòng nhật ký "trường: cũ → mới" cho mỗi trường thực sự đổi (A-67). Phải gọi TRƯỚC khi ánh xạ lệnh đè lên entity.
     /// </summary>
     /// <param name="before">Entity hiện có (giá trị cũ).</param>
     /// <param name="after">Lệnh sửa (Mã, Tên mới).</param>

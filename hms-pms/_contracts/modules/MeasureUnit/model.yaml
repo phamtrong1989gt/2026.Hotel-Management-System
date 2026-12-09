@@ -21,16 +21,13 @@ root:
     - { name: HotelId, type: int, serverComputed: true, immutable: true }   # DDL Unit.HotelId
 
     # ── Business fields ──
-    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id (R-01-03-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
+    # Code: KHÔNG ĐỔI sau khi tạo (dev 2026-12-09, CODE_IMMUTABLE «Mã không đổi được sau khi tạo»; lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu nên KHÔNG đặt cờ `immutable` [AI-PROPOSED]) — module khác tham chiếu theo Id (R-01-03-6, BR-M01-008). Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M01-047).
     # pattern: nguồn nêu rõ tập ký tự — chữ không dấu, chữ số, `_`, `-` (R-01-03-1, BR-M01-048); trùng không phân biệt hoa thường theo collation (A-60).
     - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)", pattern: "^[A-Za-z0-9_-]+$", patternMessage: "Mã chỉ gồm chữ không dấu, chữ số, gạch dưới và gạch nối" }   # R-01-03-1/3, BR-M01-001/002/005/047/048; duy nhất theo (HotelId, Code) ở `indexes`
     - { name: Name, type: string, required: true, maxLength: 100, sqlType: "nvarchar(100)" }   # R-01-03-2/4, BR-M01-003/004/005/047; duy nhất theo (HotelId, Name) ở `indexes`
     - { name: Status, type: bool, default: true }           # Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-01-03-7, BR-M01-009, A-60) ⇒ KHÔNG stateMachine
 
-    # ── Trường chỉ có ở LỆNH (KHÔNG phải cột của Unit) ──
-    # ConfirmUnitRename: ĐẦU VÀO của lệnh Sửa (R-01-03-12, BR-M01-056) — mặc định false, không lưu, không vào DTO đọc, không là ô trên form (FE đặt true sau hộp M5).
-    # Khung lấy kiểu trường của lệnh từ model.yaml; `commandOnly: true` = trường phụ trợ KHÔNG map cột DB. CreateUnitCommand loại nó, EditUnitCommand giữ — xem api.yaml `commands:` (DEVIATION D1).
-    - { name: ConfirmUnitRename, type: bool, default: false, commandOnly: true }   # R-01-03-12, BR-M01-056
+    # (Trường lệnh ConfirmUnitRename ĐÃ BỎ dev 2026-12-09, R-01-03-12: đơn vị đã dùng thì KHÔNG đổi được Name — máy chủ từ chối UNIT_NAME_LOCKED; không còn «đổi tên có xác nhận».)
 
     # ── Audit fields (R-01-03-15, A-59) ──
     - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }

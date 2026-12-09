@@ -65,6 +65,7 @@ export class GuestClassEditComponent
 
   /** Khởi tạo form của hộp: dựng `controlOptions` rồi nhờ base nạp form — có dto ⇒ gọi GetById (nạp lại bản MỚI NHẤT, F-01-02 luồng Sửa bước 1) và đổ vào form; không có dto ⇒ để trống (Thêm mới). */
   ngOnInit() {
+    if (this.isEdit) this.form.get('code')?.disable({ emitEvent: false });   // dev 2026-12-09: Mã không đổi được sau khi tạo (R-01-02-6; máy chủ từ chối CODE_IMMUTABLE) — khoá TRƯỚC initFormWithDto (controlOptions chụp `disabled` lúc dựng); vẫn nằm trong getRawValue() nên lệnh Sửa mang đủ Mã
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { },
@@ -75,6 +76,11 @@ export class GuestClassEditComponent
   /** Id hạng khách đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
   private get recordId(): number {
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
+  }
+
+  /** Hộp đang SỬA bản ghi đã có ⇒ ô Mã chỉ đọc (dev 2026-12-09: Mã không đổi được sau khi tạo). */
+  get isEdit(): boolean {
+    return this.recordId > 0;
   }
 
   // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7, lessons #25 — khuôn `hotelTurn` của booking-status / `writeGuard` của notification-rule) ──────────────

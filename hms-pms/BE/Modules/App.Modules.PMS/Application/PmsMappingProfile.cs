@@ -27,7 +27,7 @@ public class PmsMappingProfile : IRegister
         // ── Unit (MOD-01 · F-01-03, module MeasureUnit) ──
         config.NewConfig<Unit, UnitDTO>();
         config.NewConfig<Unit, MinUnitDTO>();   // ô chọn / ô lọc đơn vị tính ở module Sản phẩm / Dịch vụ qua API có phạm vi (SearchUnits) — THEO KHÁCH SẠN, không categoryData (A-97)
-        // Cột kiểm toán do dịch vụ điền (R-01-03-15) và HotelId do repository có phạm vi đặt (A-83) — lệnh không mang các trường đó nên Mapster để nguyên. ConfirmUnitRename (chỉ ở EditUnitCommand) không có thuộc tính đích ở Unit ⇒ không được ánh xạ / lưu (R-01-03-12).
+        // Cột kiểm toán do dịch vụ điền (R-01-03-15) và HotelId do repository có phạm vi đặt (A-83) — lệnh không mang các trường đó nên Mapster để nguyên. Cờ xác nhận đổi tên đã bỏ khỏi EditUnitCommand (2026-12-09; R-01-03-12).
         config.NewConfig<CreateUnitCommand, Unit>();
         config.NewConfig<EditUnitCommand, Unit>();
 

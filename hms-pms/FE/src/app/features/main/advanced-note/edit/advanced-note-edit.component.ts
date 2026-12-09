@@ -68,6 +68,7 @@ export class AdvancedNoteEditComponent
 
   /** Khởi tạo form của hộp: nhờ base nạp form — có dto ⇒ gọi GetById (nạp lại bản MỚI NHẤT, F-01-05 luồng Sửa bước 1; base cập nhật `data.dto`) và đổ vào form; không có dto ⇒ để trống (Thêm mới: Loại trống, bật sẵn). */
   ngOnInit() {
+    if (this.isEdit) this.form.get('code')?.disable({ emitEvent: false });   // dev 2026-12-09: Mã không đổi được sau khi tạo (R-01-05-6; máy chủ từ chối CODE_IMMUTABLE) — khoá TRƯỚC initFormWithDto (controlOptions chụp `disabled` lúc dựng); vẫn nằm trong getRawValue() nên lệnh Sửa mang đủ Mã
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { },
@@ -78,6 +79,11 @@ export class AdvancedNoteEditComponent
   /** Id ghi chú nâng cao đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
   private get recordId(): number {
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
+  }
+
+  /** Hộp đang SỬA bản ghi đã có ⇒ ô Mã chỉ đọc (dev 2026-12-09: Mã không đổi được sau khi tạo). */
+  get isEdit(): boolean {
+    return this.recordId > 0;
   }
 
   // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (review A-140 nhóm 2 mục 1 / 2, lessons #25 — khuôn booking-status-edit) ──────────────

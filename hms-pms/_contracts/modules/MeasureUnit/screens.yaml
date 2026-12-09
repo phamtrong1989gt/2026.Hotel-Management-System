@@ -41,7 +41,9 @@ screens:
   # ─── M2: Hộp thoại thêm / sửa (dialog-md, dùng chung thêm + sửa) ──────────
   # Ô: Mã* · Tên* · Trạng thái (công tắc, bật sẵn). Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa).
   # 3 ô (< 5) ⇒ gate C30 KHÔNG buộc chia nhóm: MỘT khối kind:form không tiêu đề, ba hàng xếp dọc như hình phác M2.
-  # ConfirmUnitRename KHÔNG phải ô trên form (đầu vào lệnh Sửa — FE đặt true sau hộp M5; model.yaml commandOnly, api.yaml commands.EditUnitCommand).
+  # Mã: CHỈ ĐỌC khi Sửa (`readonlyWhenEdit`, R-01-03-6, dev 2026-12-09). Tên: KHOÁ khi đơn vị ĐÃ DÙNG (còn Service / Product trỏ tới; R-01-03-11, dev 2026-12-09) — khoá theo SỐ ĐẾM nên không dùng cờ tĩnh `readonlyWhenEdit`:
+  #   hộp Sửa gọi CountReferences cùng lúc GetById; > 0 ⇒ ô Tên khoá (biểu tượng khoá) + MỘT dòng ghi chú cố định dưới ô (hộp không nhảy chiều cao); không đếm được ⇒ giữ khoá (fail-closed).
+  #   Đã BỎ hộp M5 «xác nhận đổi tên» và đầu vào ConfirmUnitRename (UI-01-03-4).
   - name: MeasureUnitForm
     type: form-dialog
     ui: { goal: "Thêm đơn vị tính mới hoặc sửa đơn vị đang chọn.", emphasis: [code, name] }
@@ -53,7 +55,7 @@ screens:
     nodes:
       - kind: form
         nodes:
-          - { field: code, control: text }
+          - { field: code, control: text, readonlyWhenEdit: true }
           - { field: name, control: text }
           - { field: status, control: toggle }
 
@@ -64,10 +66,9 @@ relations: []
 #    = 0 ⇒ hộp xác nhận, đồng ý ⇒ Delete (R-01-03-9, R-01-03-10; F-01-03 luồng Xoá).
 # M4 Cảnh báo ngừng sử dụng khi còn tham chiếu (confirm, dialog-md, Xác nhận / Từ chối): Lưu ở M2 với Status bật→tắt ⇒ CountReferences; > 0 ⇒ hộp này
 #    "Bản ghi đang được N bản ghi khác sử dụng" + số theo từng bảng; Xác nhận ⇒ Edit; Từ chối ⇒ không ghi, giữ M2 (R-01-03-8, BR-M01-039).
-# M5 Cảnh báo đổi tên khi còn tham chiếu (confirm, dialog-md, "Xác nhận đổi tên" / "Từ chối"): Lưu ở M2 với Name đổi (so từng ký tự) ⇒ CountReferences; > 0 ⇒ hộp này nêu tổng N và số theo từng
-#    bảng (Dịch vụ, Sản phẩm); Xác nhận ⇒ Edit mang ConfirmUnitRename = true; Từ chối ⇒ không ghi, giữ M2. Vừa đổi tên vừa tắt trạng thái: M5 hiện TRƯỚC M4, từ chối ở hộp nào cũng không ghi,
-#    xác nhận cả hai ⇒ MỘT lệnh Edit (R-01-03-11, R-01-03-12, R-01-03-13, BR-M01-056; UI-01-03-4).
-# `trigger`: khung chỉ có row | page | bulk; cả ba hộp mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (GAP G3, cùng điểm với GuestClass).
+# (M5 «Cảnh báo đổi tên khi còn tham chiếu» ĐÃ BỎ dev 2026-12-09: đơn vị đã dùng thì KHÔNG đổi được Tên — R-01-03-11, R-01-03-12, R-01-03-13, UI-01-03-4.)
+
+# `trigger`: khung chỉ có row | page | bulk; cả hai hộp mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (GAP G3, cùng điểm với GuestClass).
 extraScreens:
   - name: MeasureUnitDeleteConfirm
     type: confirm
@@ -77,13 +78,6 @@ extraScreens:
     endpoint: { get: CountReferences, save: Delete }
     stub: true
   - name: MeasureUnitDeactivateConfirm
-    type: confirm
-    dialog: { size: md, variant: warn }
-    trigger: row
-    command: UnitCommand
-    endpoint: { get: CountReferences, save: Edit }
-    stub: true
-  - name: MeasureUnitRenameConfirm
     type: confirm
     dialog: { size: md, variant: warn }
     trigger: row

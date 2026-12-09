@@ -75,6 +75,7 @@ Quản lý các loại dịch vụ và loại thanh toán của MỘT khách s�
 | R-02-09-21 | Mỗi thao tác thêm, sửa, xoá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M02-004, Q-08 CO-7 |
 | R-02-09-22 | Danh sách phân trang, tìm, lọc Bản chất và Trạng thái, sắp xếp và đếm tổng ở máy chủ: mặc định 50 dòng, tối đa 100 dòng mỗi trang [AI đề xuất, theo BR-M01-040]; thứ tự mặc định `Code` tăng dần. | LF-M02-01, OQ-M02-022, [AI đề xuất] |
 | R-02-09-23 | Không có dữ liệu khởi tạo loại dịch vụ. Cấu hình ban đầu của khách sạn cần ít nhất một loại Revenue có `RequireRoom`, các loại Payment, Deposit, Refund (thiếu Đặt cọc hoặc Hoàn tiền thì số dư âm lúc Check-out không có đường về 0) và tuỳ chọn loại Receivable; do quản trị viên tự tạo. | LF-M02-05 bước 5, BR-M02-145 |
+| R-02-09-24 | Mã (`Code`) KHÔNG đổi được sau khi tạo (dev 2026-12-09 «các danh mục cần toàn vẹn dữ liệu, không sửa xoá vô tội vạ dẫn đến mất số liệu báo cáo»): máy chủ TỪ CHỐI lệnh Sửa mang `Code` khác mã đang lưu (so sau khi bỏ khoảng trắng đầu và cuối, phân biệt hoa thường) bằng "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi gì; hộp Sửa khoá ô Mã (biểu tượng khoá). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo bản ghi mới. | dev 2026-12-09, A-60 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS.
@@ -90,6 +91,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Đổi `Nature`, `RequireRoom` hoặc `PaymentKind` khi loại đã có dịch vụ | KEY_ATTRIBUTE_LOCKED | "Không thể đổi vì đã có N bản ghi khác sử dụng; hãy tạo loại dịch vụ và dịch vụ mới với thuộc tính cần dùng", kèm bảng và số lượng; không ghi |
 | Ngừng sử dụng khi còn dịch vụ đang Sử dụng | HAS_ACTIVE_CHILD | Chặn, nêu số dịch vụ còn Sử dụng [thông điệp do AI soạn, SRS chưa nêu] |
 | Xoá khi còn tham chiếu | IN_USE | "Không thể xoá vì đã có N bản ghi khác sử dụng"; chỉ cho Ngừng sử dụng |
+| Sửa mang `Code` khác mã đang lưu | CODE_IMMUTABLE | "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi [dev 2026-12-09; luật mới] |
 
 ## Phạm vi dữ liệu & quyền
 - Quản trị viên thấy và sửa mọi loại dịch vụ của khách sạn đang mở; không thấy loại của khách sạn khác (A-10). Giai đoạn 1 mọi người dùng vào được mọi khách sạn (D12).

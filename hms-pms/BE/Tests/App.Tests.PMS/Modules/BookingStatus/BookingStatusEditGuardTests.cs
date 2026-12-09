@@ -133,7 +133,7 @@ public sealed class BookingStatusEditGuardTests : IDisposable
         var dto = (await _rig.Request(Rig.Dept1).Service.GetById(id)).Data!;
         var raw = CatalogMvcJson.RawDate(dto, "updatedDate");   // chuỗi giao diện nhận (DateTimeZoneHandling.Local)
 
-        var command = CatalogMvcJson.Read<EditBookingStatusCommand>($$"""{"id":{{id}},"code":"OTA2","name":"Booking OTA 2","status":true,"expectedUpdatedDate":"{{raw}}"}""");
+        var command = CatalogMvcJson.Read<EditBookingStatusCommand>($$"""{"id":{{id}},"code":"OTA","name":"Booking OTA 2","status":true,"expectedUpdatedDate":"{{raw}}"}""");
         var response = await _rig.Request(Rig.Dept1).Service.Edit(command);
 
         response.Status.Should().BeTrue($"mốc đi vòng JSON của MVC phải khớp theo tick ({raw}): {response.Message}");

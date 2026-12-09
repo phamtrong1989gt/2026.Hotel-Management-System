@@ -15,3 +15,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] **(A-142, review đợt 2 — để sau)** Lô per-row «Đặt Sử dụng» chỉ Serializable TỪNG dòng, CHƯA cả lô (như Room A-141) — FIX — BE: chấp nhận theo khuôn Room.
 - [ ] **(A-142)** Serializable / bế tắc thật trên SQL Server chưa thử (test chạy SQLite: chỉ ghi mức cô lập + bế tắc giả 1205) — TEST — BE.
 - [ ] **(A-142)** CHECK 48 WARN: 7 cột lưới chưa lọc nâng cao (khai `search.advancedFields` hoặc `advancedExclude` — A-140 C8) — SPEC / FE: chưa nằm trong việc dev giao đợt này.
+- [ ] **(UI dễ nhập 2026-12-09)** Hộp SỬA Sản phẩm chưa kiểm trên trình duyệt (lưới dev trống ⇒ ui-snap không mở được) — TEST / FE: soi khi có dữ liệu mẫu (Mã khoá, ghi chú khoá Đơn vị `float`, ba ô chỉ đọc, probe chiều cao hộp).

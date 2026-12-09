@@ -170,16 +170,50 @@ test('Nút dòng KHÔNG xoá; menu hàng loạt: Xuất · Đặt Sử dụng ·
   for (const s of ['addBtn(', 'exportBtn(', 'importBtn(', 'historyPageAction']) assert.ok(pageActions.includes(s), s);
 });
 
-test('Hộp Sửa: Giá / Giá nhập / cờ kho khoá khi sửa, cờ kho KHÔNG điền sẵn; Lưu khoá khi form lỗi (không jumpToInvalid)', () => {
+test('Hộp Sửa: Giá / Giá nhập / cờ kho khoá khi sửa, cờ kho KHÔNG điền sẵn; Lưu bấm được khi form lỗi (jumpToInvalid) để thấy lỗi', () => {
   for (const name of ['price', 'importPrice', 'useWarehouse']) assert.match(edit, new RegExp(`${name}: \\[\\{ value: null, disabled: editing \\}, \\[Validators\\.required`), name);
   assert.match(edit, /unitId: \[\{ value: null, disabled: editing \}, \[Validators\.required\]\]/);
   assert.match(edit, /status: \[true\]/);
   assert.match(edit, /serviceIds: \[\[\], \[Validators\.required, this\.serviceAvailableValidator\]\]/);
   assert.match(edit, /maximumInventory: \[null, \[inventoryValidator\('maximumInventory'\), maxNotBelowMinValidator\]\]/);
-  assert.match(editHtml, /controlOptions\.useWarehouse" \[dataSource\]="yesNoOptions" \[isNumber\]="false"/);
-  assert.doesNotMatch(editHtml, /jumpToInvalid/);
+  // Dev 2026-12-09 (đợt «dễ nhập»): cờ kho = nút chọn tròn Có / Không (không nhóm nút liền khối), KHÔNG chọn sẵn; câu nhắc bắt buộc do `requiredWithMessage`; MỘT dòng giải thích cố định dưới ô.
+  assert.match(editHtml, /<ct-field type="radio" \[options\]="controlOptions\.useWarehouse" \[dataSource\]="yesNoOptions" \/>\s*<p class="g-field__note">\{\{ 'product\.note\.useWarehouse' \| translate \}\}<\/p>/);
+  assert.match(edit, /useWarehouse: \[\{ value: null, disabled: editing \}, \[Validators\.required, requiredWithMessage\('product\.useWarehouseRequired'\)\]\]/);
+  assert.doesNotMatch(edit, /useWarehousePending/);
+  assert.doesNotMatch(editHtml, /ct-field type="choice"/);
+  assert.match(editHtml, /<g-dialog-footer [^>]*\[saveApi\]="saveApi" \[jumpToInvalid\]="true"/);   // Lưu không khoá theo lỗi (chuẩn lõi, như Dịch vụ): bấm Lưu ⇒ hiện lỗi + nhảy tới ô lỗi đầu
   assert.match(editHtml, /@if \(!isCreate\) \{[\s\S]*?product\.note\.pricingReadonly/);
   assert.match(editHtml, /type="multi-select" \[options\]="controlOptions\.serviceIds" \[dataSource\]="serviceOptions" valueField="id" nameField="displayName"/);
+});
+
+test('Bố cục «dễ nhập» (dev 2026-12-09): ô hay gõ đứng đầu đúng thứ tự Tab, ô ít dùng ở «Tuỳ chọn khác»; Mã khoá khi Sửa; «Lưu và thêm mới» nhớ Đơn vị + Dịch vụ', () => {
+  const at = (needle) => { const i = editHtml.indexOf(needle); assert.ok(i >= 0, needle); return i; };
+  const order = ['controlOptions.code', 'controlOptions.name', 'controlOptions.unitId', 'controlOptions.price', 'controlOptions.importPrice', 'controlOptions.useWarehouse', 'controlOptions.serviceKey', 'controlOptions.serviceIds', 'controlOptions.minimumInventory', 'controlOptions.maximumInventory', 'controlOptions.status'].map(at);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự Tab = thứ tự gõ');
+  const sections = [...editHtml.matchAll(/'product\.(section\w+)' \| translate/g)].map((m) => m[1]);
+  assert.deepEqual(sections, ['sectionMain', 'sectionServices', 'sectionOther']);
+  assert.ok(at('sectionOther') < at('controlOptions.minimumInventory') && at('controlOptions.status') > at('sectionOther'), 'Tồn tối thiểu / tối đa và Trạng thái nằm dưới «Tuỳ chọn khác»');
+  assert.ok(at('controlOptions.price') < at('sectionServices') && at('controlOptions.useWarehouse') < at('sectionServices'), 'Giá · Giá nhập · cờ kho thuộc nhóm Thông tin chính');
+  assert.match(editHtml, /<ct-textbox \[options\]="controlOptions\.code" \[prefixIcon\]="isCreate \? 'tag' : 'lock'" \/>/);
+  assert.match(edit, /if \(!this\.isCreate\) this\.form\.get\('code'\)\?\.disable\(\{ emitEvent: false \}\);/);
+  // Ghi chú ô Đơn vị khi bị khoá chạy kiểu `float` (một dòng, không đẩy cao hàng) — hộp Sửa không đổi chiều cao sau khi mở.
+  assert.match(editHtml, /controlOptions\.unitId" \[dataSource\]="unitOptions" \[note\]="unitNote" noteMode="float"/);
+  // «Lưu và thêm mới»: nhớ ĐÚNG hai thứ (Đơn vị · Dịch vụ liên kết) ở lần Lưu hợp lệ; Mã · Tên · Giá · Giá nhập · cờ kho để trống (cờ kho bắt buộc chọn, KHÔNG điền sẵn).
+  assert.match(bodyOf(edit, 'override saveApi = \\(', '  '), /if \(!this\.form\?\.valid\) return this\.errorResult\([^\n]*\n\s*this\.keptForNext = \{ unitId: numOrNull\(this\.form\.get\('unitId'\)\?\.value\), serviceIds: serviceIdsOf\(this\.form\.get\('serviceIds'\)\?\.value\) \};/);
+  const next = bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  ');
+  assert.match(next, /this\.isCreate && unitId !== null && unitInOptions\(this\.units, unitId\)\) this\.setQuietly\('unitId', unitId\)/);
+  assert.match(next, /this\.isCreate && serviceIds\.length > 0\) this\.setQuietly\('serviceIds', serviceIds\)/);
+  for (const forbidden of ['code', 'name', 'price', 'importPrice', 'useWarehouse']) assert.doesNotMatch(next, new RegExp(`setQuietly\\('${forbidden}'`), `${forbidden} KHÔNG được nhớ`);
+  assert.match(bodyOf(edit, 'private setQuietly\\(', '  '), /setValue\(value, \{ emitEvent: false \}\)/);
+  // Hộp «Đổi giá, giá nhập và cờ kho»: cờ kho là công tắc (đã điền sẵn giá trị đang lưu), không còn ô chọn.
+  assert.match(pricingHtml, /<div class="ct-toggle-field"><ct-field type="toggle" \[options\]="controlOptions\.useWarehouse" \/><\/div>/);
+  assert.doesNotMatch(pricing, /yesNoOptions/);
+  for (const lang of ['vi', 'en']) {
+    const p = i18n(lang).product;
+    assert.ok(p.sectionOther, `${lang}: sectionOther`);
+    assert.equal(p.sectionPricing, undefined, `${lang}: sectionPricing đã bỏ`);
+    assert.equal(p.yesNoPlaceholder, undefined, `${lang}: yesNoPlaceholder đã bỏ`);
+  }
 });
 
 test('Ô «Dịch vụ liên kết» tìm PHÍA MÁY CHỦ: ô tìm gọi SearchServices theo từ khoá, lựa chọn gộp mục đang chọn + liên kết đã lưu, trần khớp BE', () => {

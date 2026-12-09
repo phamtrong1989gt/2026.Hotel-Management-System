@@ -22,23 +22,27 @@ public sealed class ComplaintCategoryWriteTests : IDisposable
     private EditComplaintCategoryCommand Edit(int id, string code, string name, bool status = true, DateTime? stamp = null)
         => new() { Id = id, Code = code, Name = name, Status = status, ExpectedUpdatedDate = stamp ?? _rig.Stamp(id) };
 
-    /// <summary>Đổi Mã + Tên ⇒ ĐÚNG hai dòng nhật ký theo thứ tự Mã, Tên; đổi Trạng thái ⇒ một dòng chữ «Sử dụng → Ngừng sử dụng»; gửi lại y nguyên ⇒ 0 dòng, không ghi.</summary>
+    /// <summary>Đổi Mã bị chặn CODE_IMMUTABLE (R-01-06-6) và không ghi; đổi Tên ⇒ MỘT dòng nhật ký «cũ → mới»; đổi Trạng thái ⇒ một dòng chữ «Sử dụng → Ngừng sử dụng»; gửi lại y nguyên ⇒ 0 dòng, không ghi.</summary>
     [Fact]
-    public async Task Sua_HaiTruongDoi_HaiDongNhatKy_KhongDoi_KhongDong()
+    public async Task Sua_DoiMaBiKhoa_DoiTenMotDongNhatKy_KhongDoi_KhongDong()
     {
         var id = await _rig.CreateAsync(Dept1, "PHONG", "Phong");
         var before = Logs().Count;
 
-        var two = await _rig.Request(Dept1).Service.Edit(Edit(id, "PHONG2", "Phong moi"));
+        var codeChange = await _rig.Request(Dept1).Service.Edit(Edit(id, "PHONG2", "Phong moi"));
+        (codeChange.Status, codeChange.Field, codeChange.Message).Should().Be((false, "Code", "Mã không đổi được sau khi tạo"));
+        Logs().Count.Should().Be(before, "bị chặn ⇒ không ghi nhật ký");
+
+        var two = await _rig.Request(Dept1).Service.Edit(Edit(id, "PHONG", "Phong moi"));
         two.Status.Should().BeTrue(two.Message);
-        Logs().Skip(before).Should().Equal("Mã: 'PHONG' → 'PHONG2'", "Tên: 'Phong' → 'Phong moi'");
+        Logs().Skip(before).Should().Equal("Tên: 'Phong' → 'Phong moi'");
 
         before = Logs().Count;
-        var same = await _rig.Request(Dept1).Service.Edit(Edit(id, "PHONG2", "Phong moi"));
+        var same = await _rig.Request(Dept1).Service.Edit(Edit(id, "PHONG", "Phong moi"));
         same.Status.Should().BeTrue();
         Logs().Count.Should().Be(before, "không trường nào đổi ⇒ không dòng nhật ký");
 
-        var stop = await _rig.Request(Dept1).Service.Edit(Edit(id, "PHONG2", "Phong moi", status: false));
+        var stop = await _rig.Request(Dept1).Service.Edit(Edit(id, "PHONG", "Phong moi", status: false));
         stop.Status.Should().BeTrue();
         Logs().Skip(before).Should().Equal("Trạng thái: Sử dụng → Ngừng sử dụng");
     }

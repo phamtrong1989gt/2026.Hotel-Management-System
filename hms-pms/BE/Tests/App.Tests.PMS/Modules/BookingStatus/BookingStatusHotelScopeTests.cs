@@ -54,10 +54,10 @@ public sealed class BookingStatusHotelScopeTests : IDisposable
         var sameName = await _rig.Request(Dept1).Service.Create(new CreateBookingStatusCommand { Code = "KHAC", Name = "Kenh OTA" });
         sameName.Status.Should().BeFalse();
         sameName.Field.Should().Be("Name");
-        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditBookingStatusCommand { Id = own, ExpectedUpdatedDate = _rig.StampOf(own), Code = "WEBSITE", Name = "Website", Status = true });
-        reuseOnEdit.Status.Should().BeTrue("Mã / Tên chỉ có ở khách sạn khác thì sửa sang được: " + reuseOnEdit.Message);
+        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditBookingStatusCommand { Id = own, ExpectedUpdatedDate = _rig.StampOf(own), Code = "OTA", Name = "Website", Status = true });
+        reuseOnEdit.Status.Should().BeTrue("Tên chỉ có ở khách sạn khác thì sửa sang được (Mã khoá sau khi tạo — R-01-04-6): " + reuseOnEdit.Message);
 
-        _rig.Rows("SELECT HotelId, Code FROM \"BookingStatus\" ORDER BY Id").Should().Equal("1|WEBSITE", "2|OTA", "2|WEBSITE");
+        _rig.Rows("SELECT HotelId, Code FROM \"BookingStatus\" ORDER BY Id").Should().Equal("1|OTA", "2|OTA", "2|WEBSITE");
     }
 
     [Fact]

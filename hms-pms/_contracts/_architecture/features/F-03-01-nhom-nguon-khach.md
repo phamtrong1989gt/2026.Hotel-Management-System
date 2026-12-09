@@ -66,10 +66,10 @@ Quản lý danh mục nhóm nguồn khách (kênh bán) của MỘT khách sạn
 | R-03-01-6 | `Name` duy nhất vĩnh viễn trong MỘT khách sạn, chặn cứng, cùng cách so sánh và phạm vi với `Code`, kể cả nhóm đã Ngừng sử dụng (chốt 2026-09-08). | BR-M03-007, INV-10, A-60 |
 | R-03-01-7 | Mã hoặc tên của nhóm đã xoá thật được dùng lại; của nhóm chỉ Ngừng sử dụng thì KHÔNG được dùng lại. | BR-M03-008 |
 | R-03-01-8 | Trùng `Code` hoặc `Name` thì từ chối lưu, hiện lỗi ngay dưới đúng trường ("Mã đã tồn tại" / "Tên đã tồn tại"), không ghi dữ liệu; khi sửa, kiểm trùng loại trừ chính nhóm đang sửa. Hai nhóm ở hai khách sạn khác nhau được trùng mã. | BR-M03-009, BR-M03-136 |
-| R-03-01-9 | Khi sửa không trường nào bị khoá sau khi tạo, kể cả `Code`; đối tác, đơn và bảng giá đã gắn nhóm vẫn trỏ đúng nhóm theo `Id`. | BR-M03-010 |
+| R-03-01-9 | Khi sửa, Mã (`Code`) KHÔNG đổi được sau khi tạo (dev 2026-12-09 «các danh mục cần toàn vẹn dữ liệu, không sửa xoá vô tội vạ dẫn đến mất số liệu báo cáo»): máy chủ TỪ CHỐI lệnh Sửa mang `Code` khác mã đang lưu (so sau khi bỏ khoảng trắng đầu và cuối, phân biệt hoa thường) bằng "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi gì; hộp Sửa khoá ô Mã (biểu tượng khoá). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo bản ghi mới. Các trường còn lại sửa được; đối tác, đơn và bảng giá đã gắn nhóm vẫn trỏ đúng nhóm theo `Id`. | BR-M03-010, dev 2026-12-09 |
 | R-03-01-10 | `Status` mặc định true (Sử dụng) khi thêm. | BR-M03-011, OQ-M03-002 [CẦN XÁC NHẬN] |
 | R-03-01-11 | Nhóm Ngừng sử dụng bị ẩn khỏi danh sách chọn khi tạo mới ở module khác (chọn nhóm cho đối tác, chọn nhóm khi tạo đơn, chọn nhóm khi lập bảng giá) nhưng vẫn hiện đúng ở dữ liệu lịch sử và báo cáo đã gắn nó. | BR-M03-012 |
-| R-03-01-12 | Tắt `Status` (Sử dụng → Ngừng sử dụng) KHÔNG bị chặn và KHÔNG có cảnh báo đếm tham chiếu (khác MOD-01 BR-M01-039): SRS MOD-03 chỉ ẩn nhóm khỏi danh sách chọn mới. | BR-M03-012, [AI đề xuất] (SRS không nêu cảnh báo) |
+| R-03-01-12 | Tắt `Status` (Sử dụng → Ngừng sử dụng) KHÔNG bị chặn và KHÔNG có cảnh báo đếm tham chiếu (khác MOD-01 BR-M01-039): SRS MOD-03 chỉ ẩn nhóm khỏi danh sách chọn mới; NGOẠI LỆ duy nhất: nhóm đang chứa đối tác mặc định (R-03-01-23, dev 2026-12-09). | BR-M03-012, [AI đề xuất] (SRS không nêu cảnh báo) |
 | R-03-01-13 | Xoá: đếm tham chiếu bằng DC-12 ở `Partner.PartnerGroupId`, `Reservation.PartnerGroupId` (MOD-06) và `PartnerGroupId` của ô giá MOD-04 (`TicketPriceForDay`, `TicketPriceForHour`, `TicketPriceEALCheckIn`); đếm lớn hơn 0 thì chặn "Không thể xoá vì đã có N bản ghi khác sử dụng" (N là tổng đếm được) và chỉ cho Ngừng sử dụng. | BR-M03-013, DC-12 |
 | R-03-01-14 | Đếm bằng 0 thì luôn hiện hộp thoại xác nhận rồi xoá thật; từ chối thì không xoá, giữ hộp sửa. | BR-M03-014 |
 | R-03-01-15 | KHÔNG có lớp giá hay cột giá riêng theo đối tác: muốn ưu đãi riêng cho một đối tác thì tạo một nhóm mới chỉ chứa đối tác đó. Màn không có ô giá. | BR-M03-016 |
@@ -80,6 +80,7 @@ Quản lý danh mục nhóm nguồn khách (kênh bán) của MỘT khách sạn
 | R-03-01-20 | Danh sách phân trang, tìm `Code` hoặc `Name` (chứa chuỗi, không phân biệt hoa thường), lọc `Status`, sắp xếp và đếm tổng ở máy chủ: mặc định 50 dòng, tối đa 100; thứ tự mặc định `Id` giảm dần. | LF-M03-01, DC-14, OQ-M03-010 [CẦN XÁC NHẬN], OQ-M03-002 |
 | R-03-01-21 | KHÔNG có dữ liệu khởi tạo và hệ thống KHÔNG tự tạo nhóm khi khách sạn mới được tạo: quản trị viên tạo tay ở từng khách sạn (bộ đề xuất `KHACH_LE`, `DAI_LY`, `OTA`, `KHACH_QUEN` chỉ là gợi ý nhập tay); nhóm "Khách lẻ" phải có trước khi tạo đối tác mặc định (F-03-02). | XF-01 bước 7, D75, OQ-M03-035, A-68 |
 | R-03-01-22 | Không có cột `Note` cho nhóm dù giao diện cũ có ô ghi chú 1000 ký tự. | OQ-M03-001 [CẦN XÁC NHẬN], A-68 |
+| R-03-01-23 | Nhóm đang chứa đối tác mặc định «Khách lẻ» (`Partner.IsDefault` true) KHÔNG Ngừng sử dụng được (dev 2026-12-09, toàn vẹn danh mục: đơn tạo nhanh và hoá đơn dựa vào đối tác mặc định nằm ở nhóm đang Sử dụng): máy chủ TỪ CHỐI tắt `Status` ở Sửa, và loại dòng đó khỏi «Ngừng sử dụng hàng loạt» (báo lỗi từng dòng, các dòng khác vẫn xử lý), bằng "Nhóm đang chứa đối tác mặc định «<tên>» nên không ngừng sử dụng được; hãy chuyển đối tác này sang nhóm khác trước" [AI đề xuất câu chữ], lỗi theo ô `Status`; đọc lại đối tác mặc định TRONG giao dịch ghi (SERIALIZABLE). Chiều ngược lại: đối tác mặc định không chuyển được sang nhóm đang Ngừng sử dụng (R-03-02-3). | dev 2026-12-09, R-03-02-22, R-03-01-12 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS; câu không có ở SRS đánh dấu [AI đề xuất].
@@ -92,6 +93,8 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | `HotelId` của lệnh khác khách sạn của bản ghi, hoặc lệnh ghi khi đang xem khách sạn khác | HOTEL_MISMATCH | Từ chối ở máy chủ, không ghi [AI đề xuất tên mã] |
 | Sửa hoặc xoá bản ghi không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 | Xoá khi còn tham chiếu | IN_USE | "Không thể xoá vì đã có N bản ghi khác sử dụng"; chỉ cho Ngừng sử dụng |
+| Sửa mang `Code` khác mã đang lưu | CODE_IMMUTABLE | "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi [dev 2026-12-09; thay luật «Code sửa được»] |
+| Ngừng sử dụng nhóm đang chứa đối tác mặc định | DEFAULT_PARTNER_IN_GROUP | "Nhóm đang chứa đối tác mặc định «<tên>» nên không ngừng sử dụng được; hãy chuyển đối tác này sang nhóm khác trước" dưới ô `Status` [dev 2026-12-09, AI đề xuất câu chữ] |
 
 ## Phạm vi dữ liệu & quyền
 - Quản trị viên thấy và sửa mọi nhóm của khách sạn đang mở; xem được nhóm của khách sạn khác ở chế độ chỉ đọc (R-03-01-2). Giai đoạn 1 mọi người dùng vào được mọi khách sạn (A-10, D12).
@@ -151,5 +154,5 @@ Chức năng KHÔNG phát sự kiện. Đọc VW-09 của module khác không đ
 - OQ-M03-001 (SRS): bỏ chủ đích hay sót ô `Note` của nhóm; mặc định theo từ điển dữ liệu: không thêm cột (R-03-01-22).
 - OQ-M03-002 (SRS): `Status` mặc định true và có bộ lọc Trạng thái theo khuôn danh mục; đang dùng mặc định này (R-03-01-10, R-03-01-20).
 - OQ-M03-010 (SRS, dùng chung ba chức năng danh mục): thứ tự sắp xếp mặc định `Id` giảm dần, khớp chứa không phân biệt hoa thường, sau khi lưu đóng hộp và nạp lại danh sách; đang dùng mặc định này.
-- SRS không đòi cảnh báo khi Ngừng sử dụng nhóm còn đối tác hoặc ô giá tham chiếu (khác MOD-01); đang theo SRS [AI đề xuất] (R-03-01-12).
+- SRS không đòi cảnh báo khi Ngừng sử dụng nhóm còn đối tác hoặc ô giá tham chiếu (khác MOD-01); đang theo SRS [AI đề xuất] (R-03-01-12), trừ nhóm đang chứa đối tác mặc định (R-03-01-23, dev 2026-12-09).
 - Đếm tham chiếu DC-12 qua `Reservation` (MOD-06): bảng đã có ở `sql-table/` (A-70) và khai ở `tables:` là chỉ đọc.

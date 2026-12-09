@@ -1,5 +1,6 @@
 // edit/warehouse-edit.component.ts — M2 «Hộp thêm / sửa kho» (screens.yaml WarehouseForm, form-dialog dual, dialog-md, 3 ô) + hai hộp xác nhận bespoke M3 / M4 (extraScreens WarehouseDeleteConfirm / WarehouseDeactivateConfirm, STUB).
 // Gen bởi fe-developer (extends BaseDialogModuleComponent). M6 (hàng loạt) nằm ở màn danh sách. Ba ô: Mã* (≤ 50) · Tên* (≤ 200) · Trạng thái (công tắc `isActive`, bật sẵn) — MỘT khối không tiêu đề (3 < 5 ô ⇒ gate C30 không buộc chia nhóm; M2 đơn giản ⇒ KHÔNG nợ UI/UX).
+//   • MÃ BẤT BIẾN (dev 2026-12-09, R-02-16-9): hộp SỬA khoá ô Mã ở MỌI kho (biểu tượng khoá; `disable()` TRƯỚC `initFormWithDto`); Mã vẫn nằm trong `getRawValue()` nên lệnh Sửa mang đủ Mã, máy chủ từ chối CODE_IMMUTABLE nếu khác.
 //   • KHO CHÍNH (decisions.md #5 / #18, GAP G3 — SLS chưa có `lockedWhen`): nhận biết bằng Mã `KHO_CHINH` của bản ghi mở (`isMain`, hàm thuần `isMainWarehouseCode`). Ô Mã + công tắc Trạng thái KHOÁ THẬT (`disable()` TRƯỚC `initFormWithDto` — ảnh chụp `disabled` lúc dựng
 //     controlOptions, fe-codegen-guide §1f), dải `g-note` nêu lý do, ẨN nút Xoá (`[roleDelete]` rỗng). Ô khoá vẫn nằm trong `getRawValue()` nên Sửa gửi đủ Mã + Trạng thái (Tên sửa được). Máy chủ vẫn là nơi chặn thật (MAIN_WAREHOUSE_CODE_LOCKED / _NO_DEACTIVATE / _NO_DELETE).
 //   • M3 XOÁ: nút «Xoá» CHUẨN của `g-dialog-footer` + móc lõi `[beforeDelete]="checkDelete"`: `refConfirm.deleteGate` đếm CountReferences > 0 ⇒ toast «Không thể xoá vì đã có N bản ghi khác sử dụng» (N = cộng năm bảng, mọi trạng thái), KHÔNG hộp xác nhận;
@@ -72,10 +73,9 @@ export class WarehouseEditComponent
    * (nạp lại bản MỚI NHẤT, F-02-16 luồng Sửa; base cập nhật `data.dto`) và đổ vào form; không có dto ⇒ giữ giá trị đầu (Thêm mới: bật sẵn).
    */
   ngOnInit() {
-    if (this.isMain) {
-      this.form.get('code')?.disable({ emitEvent: false });
-      this.form.get('isActive')?.disable({ emitEvent: false });
-    }
+    // dev 2026-12-09 (R-02-16-9): Mã KHÔNG đổi được sau khi tạo ở MỌI kho (không chỉ Kho chính) ⇒ hộp Sửa khoá ô Mã; riêng Kho chính khoá thêm công tắc Trạng thái.
+    if (this.recordId > 0) this.form.get('code')?.disable({ emitEvent: false });
+    if (this.isMain) this.form.get('isActive')?.disable({ emitEvent: false });
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { },
@@ -110,6 +110,11 @@ export class WarehouseEditComponent
   /** Id kho đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
   private get recordId(): number {
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
+  }
+
+  /** Hộp đang SỬA bản ghi đã có ⇒ ô Mã chỉ đọc (dev 2026-12-09: Mã không đổi được sau khi tạo). */
+  get isEdit(): boolean {
+    return this.recordId > 0;
   }
 
   /** Bản ghi đang mở là KHO CHÍNH (Mã `KHO_CHINH`, không phân biệt hoa thường — hàm thuần `isMainWarehouseCode`): quyết định khoá ô Mã + công tắc, dải `g-note` và ẩn nút Xoá. Thêm mới ⇒ false. */

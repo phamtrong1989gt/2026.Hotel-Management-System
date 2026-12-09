@@ -13,7 +13,7 @@
       <div class="g-form-row g-form-row--1">
         <ct-field type="money" [options]="controlOptions.price" [maxDecimals]="2" prefixIcon="payments" />
         <ct-field type="money" [options]="controlOptions.importPrice" [maxDecimals]="2" prefixIcon="shopping_cart" />
-        <ct-field type="select" [options]="controlOptions.useWarehouse" [dataSource]="yesNoOptions" [isNumber]="false" />
+        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.useWarehouse" /></div>
       </div>
     </section>
   </form>

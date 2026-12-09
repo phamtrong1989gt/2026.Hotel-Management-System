@@ -16,7 +16,7 @@
     }
     <section class="g-fg">
       <div class="g-form-row g-form-row--1">
-        <ct-field [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-field [options]="controlOptions.code" [prefixIcon]="isEdit ? 'lock' : 'tag'" />
         <ct-field [options]="controlOptions.name" prefixIcon="label" />
         <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
       </div>

@@ -77,6 +77,31 @@ public partial class PartnerGroupService
     /// <returns>Câu báo "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
     private static string InUseMessage(int count) => $"Không thể xoá vì đã có {count} bản ghi khác sử dụng";
 
+    /// <summary>Mã lỗi truy vết khi ngừng sử dụng nhóm đang chứa đối tác mặc định (R-03-01-23) — dùng ở dòng thất bại của lô.</summary>
+    private const string DefaultPartnerInGroupCode = "DEFAULT_PARTNER_IN_GROUP";
+
+    /// <summary>Hàm làm gì: dựng câu báo chặn ngừng sử dụng nhóm đang chứa đối tác mặc định (R-03-01-23, dev 2026-12-09) — [AI-PROPOSED] câu chữ, dùng chung cho Sửa và Ngừng sử dụng hàng loạt.</summary>
+    /// <param name="partnerName">Tên đối tác mặc định đang nằm trong nhóm.</param>
+    /// <returns>Câu báo kèm tên đối tác mặc định.</returns>
+    private static string DefaultPartnerInGroupMessage(string partnerName)
+        => $"Nhóm đang chứa đối tác mặc định «{partnerName}» nên không ngừng sử dụng được; hãy chuyển đối tác này sang nhóm khác trước";
+
+    /// <summary>
+    /// Hàm làm gì: tìm đối tác MẶC ĐỊNH (<c>Partner.IsDefault</c>, mọi trạng thái) của khách sạn nằm trong các nhóm đã cho bằng MỘT truy vấn gom (R-03-01-23). Phạm vi khách sạn do repository có phạm vi ép (fail-closed).
+    /// Gọi TRONG giao dịch ghi để khoá khoảng đọc (SERIALIZABLE) khi nhóm đang bị ngừng sử dụng.
+    /// </summary>
+    /// <param name="partnerGroupIds">Các Id nhóm cần xét.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>«Id nhóm → tên đối tác mặc định»; chỉ gồm nhóm CÓ đối tác mặc định.</returns>
+    private async Task<Dictionary<int, string>> FindDefaultPartnerInGroupsAsync(IReadOnlyCollection<int> partnerGroupIds, CancellationToken ct)
+    {
+        var ids = partnerGroupIds.ToList();
+        var partners = await _partnerRepository.GetAllAsync(x => x.IsDefault && ids.Contains(x.PartnerGroupId), ct);
+        return partners
+            .GroupBy(x => x.PartnerGroupId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(x => x.Id).First().Name);
+    }
+
     /// <summary>
     /// Hàm làm gì: đếm bản ghi đang tham chiếu các nhóm theo từng bảng bằng NĂM truy vấn gom (MỘT trên Partner, Reservation, TicketPriceForDay, TicketPriceForHour, TicketPriceEALCheckIn) — dùng chung cho <see cref="CountReferences"/>, <see cref="CountReferencesBatch"/>,
     /// <see cref="Delete"/> (đếm lại ở máy chủ trong giao dịch ghi) và BatchDelete. Danh sách tham chiếu logic chưa chốt nơi giữ [NEEDS CONFIRMATION: QP-5, DC-12] nên thêm bảng mới là thêm MỘT khối ở đây.

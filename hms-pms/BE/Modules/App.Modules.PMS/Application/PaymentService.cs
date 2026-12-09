@@ -295,6 +295,11 @@ public partial class PaymentService : IPaymentService
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected))
                 return APIResponseWith<PaymentDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-01-07-6, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<PaymentDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
+
             var dup = await DuplicateValidator.ValidateFields<Payment>(
                 _repository,
                 (x => x.Code, model.Code, "Mã hình thức thanh toán", model.Id),

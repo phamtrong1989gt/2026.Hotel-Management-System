@@ -14,6 +14,8 @@ tables:
   - sql-table/Hotel.sql | chi-doc
   - sql-table/PartnerGroup.sql | chi-doc
   - sql-table/Reservation.sql | chi-doc
+  - sql-table/PartnerReceipt.sql | chi-doc
+  - sql-table/EInvoice.sql | chi-doc
 ---
 
 # 19 — Partner
@@ -30,7 +32,7 @@ Module #19/48 · lớp L3 · loại 🗂 · luồng ✅ (mọi chức năng đã
 
 - Hạ tầng: **H2** (bảng nền tảng + `SeedLedger`) đã có trong CSDL; **H1** `HotelContext` (lọc `HotelId`, A-10) đã dựng.
 - Module phải ✔ trước (phụ thuộc cứng): #18 PartnerGroup (prompt `18-PartnerGroup.md`)
-- Bảng của module khác chức năng này dùng (`Hotel`, `PartnerGroup`, `Reservation`): **có thì dùng nguyên, chưa có thì tạo phần thiếu** (model + repository — rules.md B1–B2); không sở hữu, không sửa DDL.
+- Bảng của module khác chức năng này dùng (`Hotel`, `PartnerGroup`, `Reservation`, `PartnerReceipt`, `EInvoice`): **có thì dùng nguyên, chưa có thì tạo phần thiếu** (model + repository — rules.md B1–B2); không sở hữu, không sửa DDL.
 
 ## SQL
 
@@ -38,6 +40,8 @@ Module #19/48 · lớp L3 · loại 🗂 · luồng ✅ (mọi chức năng đã
 - sql-table/Hotel.sql
 - sql-table/PartnerGroup.sql
 - sql-table/Reservation.sql
+- sql-table/PartnerReceipt.sql
+- sql-table/EInvoice.sql
 
 ## Hint
 

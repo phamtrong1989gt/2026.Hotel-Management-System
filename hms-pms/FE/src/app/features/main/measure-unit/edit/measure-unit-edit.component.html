@@ -3,14 +3,15 @@
      Câu «Mã chỉ gồm…» (codeFormat) KHÔNG cần khối mat-error viết tay: ô Mã khai validator chung `patternWithMessage(…, 'measure-unit.codeFormat')` (core/utils) ở .ts — khoá lỗi mang `messageKey` nên `ct-textbox` tự hiện dưới ô. Lỗi TRÙNG Mã / Tên (R-01-03-5) cũng KHÔNG cần mat-error tay: BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và `ct-textbox` tự hiện dưới ô.
      Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09 — nên màn nào còn phải CHIẾU mat-error cho lỗi khác thì dùng ct-textbox).
      Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi] — móc lõi `g-dialog-footer` 2.3.0.
-     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-01-03-3 «Lưu xong đóng hộp»): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. M4 / M5 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-01-03-3 «Lưu xong đóng hộp»): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="straighten" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
     <section class="g-fg">
       <div class="g-form-row g-form-row--1">
-        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
-        <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
+        <ct-textbox [options]="controlOptions.code" [prefixIcon]="isEdit ? 'lock' : 'tag'" />
+        <ct-textbox [options]="controlOptions.name" [prefixIcon]="nameLock === 'none' ? 'label' : 'lock'" />
+        <p class="g-field__note">{{ nameNote }}&nbsp;</p>
         <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
       </div>
     </section>

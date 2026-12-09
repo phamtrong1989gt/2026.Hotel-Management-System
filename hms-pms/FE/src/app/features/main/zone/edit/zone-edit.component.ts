@@ -72,6 +72,7 @@ export class ZoneEditComponent
 
   /** Khởi tạo form của hộp: nhờ base nạp form — có dto ⇒ gọi GetById (nạp lại bản MỚI NHẤT, F-02-02 luồng Sửa bước 1; base cập nhật `data.dto`) và đổ vào form; không có dto ⇒ giữ giá trị đầu (Thêm mới: Loại Khác, bật sẵn). */
   ngOnInit() {
+    if (this.isEdit) this.form.get('code')?.disable({ emitEvent: false });   // dev 2026-12-09: Mã không đổi được sau khi tạo (R-02-02-20; máy chủ từ chối CODE_IMMUTABLE) — khoá TRƯỚC initFormWithDto (controlOptions chụp `disabled` lúc dựng); vẫn nằm trong getRawValue() nên lệnh Sửa mang đủ Mã
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { },
@@ -82,6 +83,11 @@ export class ZoneEditComponent
   /** Id khu vực đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
   private get recordId(): number {
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
+  }
+
+  /** Hộp đang SỬA bản ghi đã có ⇒ ô Mã chỉ đọc (dev 2026-12-09: Mã không đổi được sau khi tạo). */
+  get isEdit(): boolean {
+    return this.recordId > 0;
   }
 
 

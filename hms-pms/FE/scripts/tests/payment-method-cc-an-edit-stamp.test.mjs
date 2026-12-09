@@ -40,7 +40,7 @@ const commonStubs = {
         const w = (globalThis as any).__catalogG2World;
         this.service = w.service; this.translate = { instant: (k: string) => k }; this.reloads = 0; this.roleContext = w.roleContext; this.gSnack = { warn: (c: any) => w.toasts.push(c.title) };
         this.responseAdapter = { mutation: (r: any) => ({ ok: r?.status === true, field: r?.field ?? null, message: r?.message }) };
-        this.fb = { group: (_cfg: unknown) => ({ valid: true, getRawValue: () => ({ ...w.formValue }), get: (k: string) => ({ value: w.formValue[k] }) }) };
+        this.fb = { group: (_cfg: unknown) => ({ valid: true, getRawValue: () => ({ ...w.formValue }), get: (k: string) => ({ value: w.formValue[k], disable() {}, enable() {} }) }) };   // disable() cho ngOnInit khoá ô Mã khi Sửa (dev 2026-12-09)
       }
       initFormWithDto(..._a: unknown[]) { this.reloads++; }
       errorResult(message: string) { return { status: false, message }; }

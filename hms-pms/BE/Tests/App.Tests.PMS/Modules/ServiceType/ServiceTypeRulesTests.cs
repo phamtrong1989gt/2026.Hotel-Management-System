@@ -66,9 +66,8 @@ public sealed class ServiceTypeRulesTests : IDisposable
         using (var rename = _rig.As(ServiceTypeRig.Dept1))
         {
             var edit = await rename.UnchangedEditAsync(id);
-            edit.Code = "COC";
             edit.Name = "Dat coc";
-            (await rename.EditStamped(edit)).Status.Should().BeTrue("Mã / Tên không thuộc ba thuộc tính khoá");
+            (await rename.EditStamped(edit)).Status.Should().BeTrue("Tên không thuộc ba thuộc tính khoá (Mã thì không đổi được sau khi tạo — R-02-09-24)");
         }
 
         using (var delete = _rig.As(ServiceTypeRig.Dept1))

@@ -363,14 +363,6 @@ export function buildGateBody(roomIds: number[], kind: RoomGateKind): { roomIds:
   return { roomIds, kind };
 }
 
-/**
- * Hàm làm gì: ô Mã của hộp SỬA có được MỞ sau một lần nạp GetById không (R-02-05-13, fail-closed): CHỈ khi số tham chiếu đọc từ phản hồi THÀNH CÔNG đúng bằng 0; > 0 / chưa biết (phản hồi lỗi) ⇒ khoá —
- * kể cả khi lần nạp TRƯỚC đã mở (vd «Nạp lại» sau ERR-STATE thấy phòng vừa có tham chiếu; A-145). Tham số: `referenceCount` số đã làm sạch hoặc null. Trả về: true = mở. Không tác dụng phụ.
- */
-export function codeEditableAfterLoad(referenceCount: number | null): boolean {
-  return referenceCount === 0;
-}
-
 /** Bộ khoá quyền của MỘT controller con (RoomConnection / RoomAdvancedNote): tên hành động → mã băm quyền. */
 export interface ChildRoleKeys { Index: string; Edit: string; Delete: string; }
 

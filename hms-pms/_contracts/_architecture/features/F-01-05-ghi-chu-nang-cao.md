@@ -58,7 +58,7 @@ Quản lý danh mục nhãn ghi chú nâng cao của MỘT khách sạn, gắn v
 | R-01-05-3 | `Code` duy nhất vĩnh viễn trong MỘT khách sạn (theo cặp `HotelId`, `Code`), không phân biệt hoa thường, kể cả bản ghi đã Ngừng sử dụng (ràng buộc duy nhất thường, không lọc theo `Status`); "a1" trùng "A1"; hai khách sạn khác nhau được dùng cùng `Code`. | BR-M01-002, BR-M01-005, A-97 |
 | R-01-05-4 | `Name` duy nhất vĩnh viễn trong MỘT khách sạn (theo cặp `HotelId`, `Name`), không phân biệt hoa thường, sau khi bỏ khoảng trắng đầu và cuối, kể cả bản ghi Ngừng sử dụng; hai khách sạn khác nhau được dùng cùng `Name`. Trong cùng khách sạn, mã hoặc tên của bản ghi đã xoá thật được dùng lại; của bản ghi chỉ Ngừng sử dụng thì không. | BR-M01-004, BR-M01-005, A-97 |
 | R-01-05-5 | Trùng `Code` hoặc `Name` thì từ chối lưu, hiện lỗi ngay dưới đúng trường ("Mã đã tồn tại" / "Tên đã tồn tại"), không ghi dữ liệu; chỉ so với bản ghi của khách sạn đang mở; khi sửa, kiểm trùng loại trừ chính bản ghi đang sửa. | BR-M01-006, BR-M01-007, A-97 |
-| R-01-05-6 | Khi sửa không trường nào bị khoá sau khi tạo, kể cả `Code` (bản ghi khác tham chiếu theo `Id`); riêng `HotelId` không phải ô nhập và bất biến sau khi tạo (R-01-05-17). | BR-M01-008, A-97 |
+| R-01-05-6 | Khi sửa, Mã (`Code`) KHÔNG đổi được sau khi tạo (dev 2026-12-09 «các danh mục cần toàn vẹn dữ liệu, không sửa xoá vô tội vạ dẫn đến mất số liệu báo cáo»): máy chủ TỪ CHỐI lệnh Sửa mang `Code` khác mã đang lưu (so sau khi bỏ khoảng trắng đầu và cuối, phân biệt hoa thường) bằng "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi gì; hộp Sửa khoá ô Mã (biểu tượng khoá). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo bản ghi mới. Các trường còn lại sửa được (bản ghi khác tham chiếu theo `Id`); riêng `HotelId` không phải ô nhập và bất biến sau khi tạo (R-01-05-17). | BR-M01-008, A-97 (phần «Code sửa được» bị thay), dev 2026-12-09 |
 | R-01-05-7 | `Status` mặc định true (Sử dụng) khi thêm. Bản ghi Ngừng sử dụng bị ẩn khỏi danh sách chọn khi tạo mới ở module khác nhưng vẫn hiện đúng ở dữ liệu lịch sử và báo cáo đã gắn nó. | BR-M01-009, BR-M01-010 |
 | R-01-05-8 | Đổi `Status` từ true sang false rồi Lưu: gọi hàm đếm tham chiếu (DC-12) trong khách sạn đang mở; đếm lớn hơn 0 thì hiện cảnh báo "Bản ghi đang được N bản ghi khác sử dụng" kèm số theo từng bảng, chỉ ghi khi người dùng xác nhận, từ chối thì không ghi. | BR-M01-039, A-97 |
 | R-01-05-9 | Xoá: đếm tham chiếu trong khách sạn đang mở trước; đếm lớn hơn 0 thì chặn "Không thể xoá vì đã có N bản ghi khác sử dụng" và chỉ cho Ngừng sử dụng; đếm bằng 0 thì hiện hộp thoại xác nhận rồi xoá thật. | BR-M01-011, BR-M01-012 |
@@ -91,6 +91,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Xoá khi còn tham chiếu | IN_USE | "Không thể xoá vì đã có N bản ghi khác sử dụng"; chỉ cho Ngừng sử dụng |
 | `Type` ngoài trống / 0 / 1 | TYPE_INVALID | "Loại không hợp lệ", không ghi |
 | Hàng loạt: dòng không còn / còn tham chiếu | NOT_FOUND / IN_USE | ghi lý do vào kết quả của dòng đó; các dòng khác vẫn xử lý |
+| Sửa mang `Code` khác mã đang lưu | CODE_IMMUTABLE | "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi [dev 2026-12-09; thay luật «Code sửa được»] |
 
 ## Phạm vi dữ liệu & quyền
 - Quản trị viên thấy và sửa mọi bản ghi của khách sạn đang mở; không thấy bản ghi của khách sạn khác (A-97, A-84). Hàng loạt cùng phạm vi này.

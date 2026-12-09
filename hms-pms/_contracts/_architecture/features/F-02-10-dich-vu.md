@@ -110,6 +110,7 @@ Quản lý các dịch vụ cụ thể của MỘT khách sạn: dịch vụ kh�
 | R-02-10-39 | Mỗi thao tác thêm, sửa, xoá, đổi giá sinh nhật ký thao tác do lõi ghi cùng giao dịch với bản ghi. | BR-M02-004, Q-08 CO-7 |
 | R-02-10-40 | Danh sách phân trang, tìm, lọc Trạng thái, sắp xếp và đếm tổng ở máy chủ: mặc định 50 dòng, tối đa 100 dòng mỗi trang [AI đề xuất, theo BR-M01-040]; thứ tự mặc định `Code` tăng dần. | LF-M02-01, OQ-M02-022, [AI đề xuất] |
 | R-02-10-41 | Không có dịch vụ khởi tạo: quản trị viên tự tạo dịch vụ theo cấu hình ban đầu (tiền phòng, Tiền mặt, Chuyển khoản, Đặt cọc, Hoàn tiền, tuỳ chọn Ghi công nợ đối tác). Dịch vụ thanh toán không nhập giá và đơn vị tính. | LF-M02-05 bước 5, BR-M02-145, BR-M02-154 |
+| R-02-10-42 | Mã (`Code`) KHÔNG đổi được sau khi tạo (dev 2026-12-09 «các danh mục cần toàn vẹn dữ liệu, không sửa xoá vô tội vạ dẫn đến mất số liệu báo cáo»): máy chủ TỪ CHỐI lệnh Sửa mang `Code` khác mã đang lưu (so sau khi bỏ khoảng trắng đầu và cuối, phân biệt hoa thường) bằng "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi gì; hộp Sửa khoá ô Mã (biểu tượng khoá). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo bản ghi mới. | dev 2026-12-09, A-60 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS.
@@ -136,6 +137,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Đổi `IsNET` sang false khi đang gán `CANCEL_FEE` hoặc `COMPENSATION` | BOUND_KEEP_ISNET | "Dịch vụ đang được gán cho cấu hình [BindingCode] nên phải giữ IsNET bật", không ghi |
 | Ngừng sử dụng hoặc xoá dịch vụ đang được gán cấu hình | BOUND_TO_CONFIG | "Dịch vụ đang được gán cho cấu hình [BindingCode]; hãy bỏ gán trước", không ghi |
 | Xoá khi còn tham chiếu | IN_USE | "Không thể xoá vì đã có N bản ghi khác sử dụng"; chỉ cho Ngừng sử dụng kèm cảnh báo |
+| Sửa mang `Code` khác mã đang lưu | CODE_IMMUTABLE | "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi [dev 2026-12-09; luật mới] |
 
 ## Phạm vi dữ liệu & quyền
 - Quản trị viên thấy và sửa mọi dịch vụ của khách sạn đang mở; không thấy dịch vụ của khách sạn khác (A-10). Giai đoạn 1 mọi người dùng vào được mọi khách sạn (D12).

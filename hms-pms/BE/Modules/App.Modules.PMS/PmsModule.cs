@@ -144,13 +144,13 @@ public static class PmsModule
         // Room (IRoomRepository) ĐÃ đăng ký ở khối Floor · Room phía trên; RoomAdvancedNote (IRoomAdvancedNoteRepository) ĐÃ đăng ký ở khối AdvancedNote (luật B2 — không đăng ký lại). THÊM: RoomConnection (sở hữu, bảng nối thuần ⇒ repository thường)
         // + ba bảng chi-doc để ĐẾM tham chiếu theo RoomId (R-02-05-14, DC-12): ReservationRoomPrice · RoomBlock · StayDeclaration (có HotelId ⇒ HotelScopedRepository; KHÔNG AddOperationalCategoryCache — gate HotelScopeArchitectureTests).
         // KHÔNG đăng ký BatchOperation / BatchOperationItem / CommandRequest (khung lô DC-13 hoãn — A-90 mục 2). Hàng loạt dùng IBatchActionExecutor CHUẨN của lõi (đồng bộ, mỗi phòng một giao dịch).
-        // GATE-08 = IRoomChangeGate (A-90 mục 4): bản mặc định «chưa có bên đăng ký ⇒ mọi phòng Hợp lệ, ghi log» (TryAdd để MOD-06 #28 đè bằng bản thật). EV-31 phát qua IEventPublisher (H3; hiện ghi log, outbox chờ A-55).
+        // GATE-08 = IRoomChangeGate (A-90 mục 4): từ 2026-12-09 đăng ký bản THẬT ReservationRoomChangeGate (đọc phòng-đơn, R-06-03-18); bản «cho qua» AllowAllRoomChangeGate giữ lại cho test. EV-31 phát qua IEventPublisher (H3; hiện ghi log, outbox chờ A-55).
         services.AddRoutedRepository<IRoomConnectionRepository, RoomConnectionRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<IReservationRoomPriceRepository, ReservationRoomPriceRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<IRoomBlockRepository, RoomBlockRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<IStayDeclarationRepository, StayDeclarationRepository>(RepositoryRole.Operational);
         services.AddScoped<IRoomReferenceCounter, RoomReferenceCounter>();
-        services.TryAddScoped<IRoomChangeGate, AllowAllRoomChangeGate>();
+        services.AddScoped<IRoomChangeGate, ReservationRoomChangeGate>();   // bản THẬT của MOD-06 (R-06-03-18, dev 2026-12-09 «toàn vẹn danh mục»); AllowAllRoomChangeGate chỉ còn dùng trong test
         services.AddRoleService<IRoomService, RoomService>(RepositoryRole.Operational);
         services.AddKeyedScoped<IImportService, RoomImportService>("Room");   // Nhập Excel (PRD §5.14): khoá = tên controller, controller nhận bằng [FromKeyedServices("Room")]
         services.AddRoleService<IRoomConnectionService, RoomConnectionService>(RepositoryRole.Operational);
@@ -198,7 +198,7 @@ public static class PmsModule
 
         // ── MOD-02 · F-02-06 Khoá phòng (RoomBlock; module #12) + khoá hàng loạt (R-02-05-40) ── MỘT controller `RoomBlock` (A-91). THEO KHÁCH SẠN (H1, A-84): repository khoá phòng (IRoomBlockRepository) ĐÃ đăng ký ở khối Room (module #11, luật B2 — không đăng ký lại).
         // THÊM: CommandRequest (chống gửi trùng DC-08 — bảng nền tảng, entity THEO KHÁCH SẠN, khoá tổ hợp ⇒ HotelScopedRepository; KHÔNG AddOperationalCategoryCache — gate HotelScopeArchitectureTests) + dịch vụ (nhận IBatchActionExecutor / ITransactionExecutor ⇒ AddRoleService).
-        // GATE-08 (IRoomChangeGate.CheckBlockAsync) dùng bản mặc định ĐÃ TryAdd ở khối Room; EV-21 qua IEventPublisher (TryAdd ở cuối). KHÔNG Nhập Excel nên KHÔNG IImportService keyed.
+        // GATE-08 (IRoomChangeGate.CheckBlockAsync) dùng bản THẬT ReservationRoomChangeGate ĐÃ đăng ký ở khối Room; EV-21 qua IEventPublisher (TryAdd ở cuối). KHÔNG Nhập Excel nên KHÔNG IImportService keyed.
         services.AddRoutedRepository<ICommandRequestRepository, CommandRequestRepository>(RepositoryRole.Operational);
         services.AddRoleService<IRoomBlockService, RoomBlockService>(RepositoryRole.Operational);
 

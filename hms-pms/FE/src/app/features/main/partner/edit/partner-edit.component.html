@@ -15,7 +15,7 @@
             <p class="g-field__note g-field__note--warn">{{ 'partner.noGroup' | translate }}</p>
           }
         </div>
-        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.code" [prefixIcon]="isEditing ? 'lock' : 'tag'" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
         <ct-field [options]="controlOptions.taxCode" prefixIcon="receipt_long" [note]="softWarnings.taxCode" noteMode="warn" />
       </div>

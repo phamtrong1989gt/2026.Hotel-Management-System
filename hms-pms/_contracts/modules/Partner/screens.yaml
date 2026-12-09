@@ -68,7 +68,7 @@ screens:
         title: "Thông tin chính"
         nodes:
           - { field: partnerGroupId, control: select-api, apiUrl: api/main/Partner/SearchGroups }
-          - { field: code, control: text }
+          - { field: code, control: text, readonlyWhenEdit: true }
           - { field: name, control: text }
           - { field: taxCode, control: text }
       - kind: form

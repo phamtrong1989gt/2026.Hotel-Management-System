@@ -15,7 +15,7 @@ public class EditWarehouseCommand
     [Range(1, int.MaxValue, ErrorMessage = "Id kho không hợp lệ")]
     public int Id { get; set; }
 
-    /// <summary>Mã kho — như lệnh thêm; kho thường sửa được (R-02-16-9), Kho chính ĐỔI Mã ⇒ MAIN_WAREHOUSE_CODE_LOCKED (R-02-16-8); kiểm trùng loại trừ chính bản ghi (R-02-16-4).</summary>
+    /// <summary>Mã kho — như lệnh thêm; MỌI kho (cả Kho chính) KHÔNG đổi được Mã sau khi tạo: Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» (R-02-16-8, R-02-16-9, dev 2026-12-09); kiểm trùng loại trừ chính bản ghi (R-02-16-4).</summary>
     [Required(ErrorMessage = "Mã không được để trống")]
     [MaxLength(50, ErrorMessage = "Mã tối đa 50 ký tự")]
     public string Code

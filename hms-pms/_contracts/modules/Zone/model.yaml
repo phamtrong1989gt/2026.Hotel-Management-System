@@ -24,7 +24,7 @@ root:
     - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-02-1; A-10, A-83, A-84; DDL Zone.HotelId
 
     # ── Business fields ──
-    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable) — module khác tham chiếu theo Id. Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M02-151).
+    # Code: KHÔNG ĐỔI sau khi tạo (dev 2026-12-09, CODE_IMMUTABLE «Mã không đổi được sau khi tạo»; lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu nên KHÔNG đặt cờ `immutable` [AI-PROPOSED]) — module khác tham chiếu theo Id. Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (BR-M02-151).
     # KHÔNG khai `pattern`: F-02-02 KHÔNG có luật tập ký tự của Code (khác BookingStatus). Duy nhất theo (HotelId, Code): xem `indexes` + module.yaml validation.uniqueFields — KHÔNG `unique: true` ở trường (GAP G5).
     - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-02-2/4/5/6, BR-M02-005/008/151
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-02-3/4/5/6, BR-M02-006/008/151 — ≤ 200

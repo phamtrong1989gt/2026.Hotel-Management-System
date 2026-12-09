@@ -82,7 +82,7 @@ public partial class MeasureUnitController : BaseController<Unit, IUnitService>
     public async Task<APIResponse<UnitDTO>> Create([FromBody] CreateUnitCommand value, CancellationToken ct)
         => await Service.Create(value, ct);
 
-    /// <summary>Sửa đơn vị tính (đổi tên đơn vị còn tham chiếu phải kèm <c>ConfirmUnitRename = true</c> — máy chủ ép).</summary>
+    /// <summary>Sửa đơn vị tính (Mã không đổi được sau khi tạo; đơn vị đã có dịch vụ / sản phẩm dùng thì không đổi được Tên — máy chủ ép).</summary>
     /// <param name="value">Dữ liệu sửa.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu, hoặc lý do bị từ chối.</returns>

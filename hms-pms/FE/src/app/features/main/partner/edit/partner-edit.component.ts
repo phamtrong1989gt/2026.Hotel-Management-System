@@ -83,6 +83,7 @@ export class PartnerEditComponent
   ngOnInit() {
     this.groupApiUrl = this.service.groupSearchUrl;
     this.applyDefaultLock();
+    if (this.isEditing) this.form.get('code')?.disable({ emitEvent: false });   // dev 2026-12-09: Mã không đổi được sau khi tạo (R-03-02-37; máy chủ từ chối CODE_IMMUTABLE) — khoá TRƯỚC initFormWithDto (controlOptions chụp `disabled` lúc dựng); vẫn nằm trong getRawValue() nên lệnh Sửa mang đủ Mã
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { this.applyDefaultLock(); },
@@ -116,7 +117,7 @@ export class PartnerEditComponent
   };
 
   /** Đang sửa bản ghi đã có. */
-  private get isEditing(): boolean {
+  get isEditing(): boolean {
     return !!this.recordId;
   }
 

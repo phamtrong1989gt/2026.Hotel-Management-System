@@ -10,7 +10,7 @@
   <form [formGroup]="form" class="body-modal g-w-100">
     <section class="g-fg">
       <div class="g-form-row g-form-row--1">
-        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.code" [prefixIcon]="isEdit ? 'lock' : 'tag'" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
         <div class="g-field">
           <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isOta" /></div>

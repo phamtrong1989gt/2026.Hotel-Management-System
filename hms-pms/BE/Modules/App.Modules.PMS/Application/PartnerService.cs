@@ -53,6 +53,7 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
     private readonly IPartnerGroupRepository _groupRepository;
     private readonly IReservationRepository _reservationRepository;
     private readonly IPartnerReceiptRepository _receiptRepository;
+    private readonly IEInvoiceRepository _eInvoiceRepository;
     private readonly IHotelRepository _hotelRepository;
     private readonly IHotelContext _hotelContext;
     private readonly ILogService _logService;
@@ -69,6 +70,7 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
     /// <param name="groupRepository">Repository nhóm nguồn khách (có phạm vi) — kiểm nhóm, tên nhóm, ô chọn.</param>
     /// <param name="reservationRepository">Repository đơn đặt phòng — chỉ đọc để đếm <c>PartnerId</c>.</param>
     /// <param name="receiptRepository">Repository phiếu thu công nợ — chỉ đọc để đếm <c>PartnerId</c>.</param>
+    /// <param name="eInvoiceRepository">Repository hoá đơn điện tử — chỉ đọc để đếm người mua chọn từ danh mục đối tác (<c>BuyerSourceType</c> = 1 + <c>BuyerSourceId</c>).</param>
     /// <param name="hotelRepository">Repository khách sạn — ô lọc Khách sạn.</param>
     /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
     /// <param name="logService">Nhật ký thao tác (adm.Log).</param>
@@ -84,6 +86,7 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
         IPartnerGroupRepository groupRepository,
         IReservationRepository reservationRepository,
         IPartnerReceiptRepository receiptRepository,
+        IEInvoiceRepository eInvoiceRepository,
         IHotelRepository hotelRepository,
         IHotelContext hotelContext,
         ILogService logService,
@@ -99,6 +102,7 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
         _groupRepository = groupRepository;
         _reservationRepository = reservationRepository;
         _receiptRepository = receiptRepository;
+        _eInvoiceRepository = eInvoiceRepository;
         _hotelRepository = hotelRepository;
         _hotelContext = hotelContext;
         _logService = logService;
@@ -229,6 +233,11 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
                 return APIResponseWith<PartnerDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return CatalogEditStamp.StateChanged<PartnerDTO>();
+
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-03-02-37, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<PartnerDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
 
             // [Guard] Status bắt buộc (không mặc định — lessons #13).
             if (model.Status is not { } status)

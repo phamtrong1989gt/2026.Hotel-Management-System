@@ -135,7 +135,8 @@ public partial class PartnerService
     {
         var reservations = await _reservationRepository.CountByPartnerAsync(partnerIds, ct);
         var receipts = await _receiptRepository.CountByPartnerAsync(partnerIds, ct);
-        return new PartnerReferenceCounts(reservations, receipts);
+        var eInvoices = await _eInvoiceRepository.CountByBuyerAsync(EInvoiceBuyerSourceType.Partner, partnerIds, ct);   // người mua của hoá đơn điện tử (R-03-02-20, dev 2026-12-09)
+        return new PartnerReferenceCounts(reservations, receipts, eInvoices);
     }
 
     /// <summary>

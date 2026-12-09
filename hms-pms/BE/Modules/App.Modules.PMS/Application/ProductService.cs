@@ -197,6 +197,11 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
                 if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                     return CatalogEditStamp.StateChanged<ProductDTO>();
 
+                // [Guard] Mã KHÔNG đổi được sau khi tạo (R-02-11-29, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+                var codeLocked = CatalogCodeLock.Check<ProductDTO>(existing.Code, model.Code);
+                if (codeLocked != null)
+                    return codeLocked;
+
                 // [Guard] Status là nullable BẮT BUỘC ở lệnh sửa: thiếu ⇒ từ chối, KHÔNG ánh xạ null → false lặng lẽ (che đường gọi trực tiếp dịch vụ — API đã chặn bằng [Required]).
                 if (model.Status is null)
                     return Fail("Trạng thái không được để trống", nameof(EditProductCommand.Status));
@@ -303,6 +308,9 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
         {
             Product? data = null;
             var needsOpeningStock = false;
+            // Lệnh xin TẮT theo dõi tồn kho ⇒ giao dịch SERIALIZABLE: phép đếm tồn bên dưới khoá khoảng đọc của StockMovement tới khi commit, phiếu nhập / xuất chen vào sau lần đếm phải chờ (R-02-11-30, dev 2026-12-09; lessons #26).
+            // Các lệnh còn lại giữ mức mặc định của bộ chạy giao dịch.
+            var isolation = model.UseWarehouse == false ? System.Data.IsolationLevel.Serializable : System.Data.IsolationLevel.RepeatableRead;
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<ProductDTO>?>(async () =>
             {
                 var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED, nạp TRONG giao dịch; khách sạn khác ⇒ 403
@@ -329,6 +337,14 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
                 if (changeLines.Count == 0)
                     return null;
 
+                // [Guard] Tắt theo dõi tồn kho (true → false) khi còn tồn khác 0 ở BẤT KỲ kho nào ⇒ STOCK_REMAINS dưới ô UseWarehouse, KHÔNG ghi gì (R-02-11-30, dev 2026-12-09). Đếm TRONG giao dịch ghi này.
+                if (existing.UseWarehouse && !useWarehouse)
+                {
+                    var remaining = await FindRemainingStockAsync(existing.Id, ct);
+                    if (remaining.Count > 0)
+                        return Fail(StockRemainsMessage(remaining), nameof(EditProductPricingCommand.UseWarehouse));
+                }
+
                 needsOpeningStock = !existing.UseWarehouse && useWarehouse;   // R-02-11-18: chỉ nhắc khi Không → Có
                 existing.Price = price;
                 existing.ImportPrice = importPrice;
@@ -342,7 +358,7 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
                     await _logService.AddLogAsync(existing.Id, line);   // MỘT dòng mỗi trường đổi (R-02-11-17, A-67)
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, isolation, ct);
             if (blocked != null)
                 return blocked;
 

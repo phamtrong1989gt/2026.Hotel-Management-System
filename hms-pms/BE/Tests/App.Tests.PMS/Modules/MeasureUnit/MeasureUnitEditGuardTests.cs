@@ -59,7 +59,7 @@ public sealed class MeasureUnitEditGuardTests : IDisposable
         var request = _rig.Request(Rig.Dept1, inner => probe = new CatalogTransactionProbe(inner));
         probe!.BeforeTransaction = () => _rig.ExecuteSql($"UPDATE \"Unit\" SET Code = 'CHAI', UpdatedDate = '2030-01-01 00:00:00' WHERE Id = {id}");
 
-        var response = await request.Service.Edit(Command(id, "LON2", "Lon"));
+        var response = await request.Service.Edit(Command(id, "LON", "Lon 2"));
 
         (response.Status, response.Message, response.Field).Should().Be((false, CatalogEditStamp.StateChangedMessage, "ExpectedUpdatedDate"));
         _rig.Rows("SELECT Code FROM \"Unit\"").Should().Equal("CHAI");
@@ -87,13 +87,13 @@ public sealed class MeasureUnitEditGuardTests : IDisposable
         var id = await _rig.CreateAsync(Rig.Dept1, "LON", "Lon");
         var afterCreate = _rig.LogsOf(id).Count;
 
-        var changed = await _rig.Request(Rig.Dept1).Service.Edit(Command(id, "LON-1", "Lon", status: false));
+        var changed = await _rig.Request(Rig.Dept1).Service.Edit(Command(id, "LON", "Lon 2", status: false));
 
         changed.Status.Should().BeTrue(changed.Message);
-        _rig.LogsOf(id).Skip(afterCreate).Should().Equal("Mã: 'LON' → 'LON-1'", "Trạng thái: Sử dụng → Ngừng sử dụng");
+        _rig.LogsOf(id).Skip(afterCreate).Should().Equal("Tên: 'Lon' → 'Lon 2'", "Trạng thái: Sử dụng → Ngừng sử dụng");
 
         var before = _rig.Rows($"SELECT UpdatedDate, UpdatedUser FROM \"Unit\" WHERE Id = {id}");
-        var same = await _rig.Request(Rig.Dept1).Service.Edit(Command(id, "LON-1", "Lon", status: false));
+        var same = await _rig.Request(Rig.Dept1).Service.Edit(Command(id, "LON", "Lon 2", status: false));
 
         same.Status.Should().BeTrue(same.Message);
         _rig.LogsOf(id).Skip(afterCreate).Should().HaveCount(2, "không trường nào đổi ⇒ 0 dòng nhật ký");
@@ -124,7 +124,7 @@ public sealed class MeasureUnitEditGuardTests : IDisposable
         var dto = (await _rig.Request(Rig.Dept1).Service.GetById(id)).Data!;
         var raw = CatalogMvcJson.RawDate(dto, "updatedDate");   // chuỗi giao diện nhận (DateTimeZoneHandling.Local)
 
-        var command = CatalogMvcJson.Read<EditUnitCommand>($$"""{"id":{{id}},"code":"LON2","name":"Lon 2","status":true,"expectedUpdatedDate":"{{raw}}"}""");
+        var command = CatalogMvcJson.Read<EditUnitCommand>($$"""{"id":{{id}},"code":"LON","name":"Lon 2","status":true,"expectedUpdatedDate":"{{raw}}"}""");
         var response = await _rig.Request(Rig.Dept1).Service.Edit(command);
 
         response.Status.Should().BeTrue($"mốc đi vòng JSON của MVC phải khớp theo tick ({raw}): {response.Message}");

@@ -104,6 +104,11 @@ public partial class ServiceTypeService
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return APIResponseWith<ServiceTypeDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-02-09-24, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<ServiceTypeDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
+
             // [Guard] Bản chất / Gắn phòng / Trạng thái chưa có, hoặc luật chéo trường sai → từ chối, không ghi (R-02-09-8…10).
             var invalid = ValidateInput(model.Nature, model.RequireRoom, model.PaymentKind);
             if (invalid != null) return invalid;

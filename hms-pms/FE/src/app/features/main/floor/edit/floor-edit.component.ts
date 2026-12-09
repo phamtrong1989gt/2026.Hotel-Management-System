@@ -97,6 +97,7 @@ export class FloorEditComponent
    * không có dto (Thêm mới) ⇒ giữ giá trị đầu rồi nối luồng điền sẵn Thứ tự + nạp danh sách khu vực ban đầu (`initCreateMode`). Hộp Sửa KHÔNG gọi GetNextOrder / SearchActiveZones.
    */
   ngOnInit() {
+    if (!this.isCreate) this.form.get('code')?.disable({ emitEvent: false });   // dev 2026-12-09: Mã không đổi được sau khi tạo (R-02-03-20; máy chủ từ chối CODE_IMMUTABLE) — khoá TRƯỚC initFormWithDto (controlOptions chụp `disabled` lúc dựng); vẫn nằm trong getRawValue() nên lệnh Sửa mang đủ Mã
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { },

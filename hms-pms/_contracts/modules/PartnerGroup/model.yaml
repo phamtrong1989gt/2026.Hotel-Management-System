@@ -25,7 +25,7 @@ root:
     - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-03-01-1; A-10, A-83, A-84; DDL PartnerGroup.HotelId
 
     # ── Business fields ──
-    # Code: SỬA ĐƯỢC sau khi tạo (KHÔNG immutable — R-03-01-9) — module khác tham chiếu theo Id. Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (R-03-01-3).
+    # Code: KHÔNG ĐỔI sau khi tạo (dev 2026-12-09, CODE_IMMUTABLE «Mã không đổi được sau khi tạo»; lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu nên KHÔNG đặt cờ `immutable` [AI-PROPOSED]) — module khác tham chiếu theo Id. Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (R-03-01-3).
     # KHÔNG khai `pattern` (R-03-01-3: SRS không đặt tập ký tự). Duy nhất theo (HotelId, Code): xem `indexes` + module.yaml validation.uniqueFields — KHÔNG `unique: true` ở trường.
     - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-03-01-3/5/7/8, BR-M03-004/005
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-03-01-4/6/7/8, BR-M03-006/007

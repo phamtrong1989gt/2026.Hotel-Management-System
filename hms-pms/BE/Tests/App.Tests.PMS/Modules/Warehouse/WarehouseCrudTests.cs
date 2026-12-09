@@ -35,15 +35,16 @@ public sealed class WarehouseCrudTests : IDisposable
         var id = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO-BAR", "Kho quầy bar");
         _rig.Execute("DELETE FROM \"Log\"");
 
-        var edited = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(id, "KHO-BAR-2", "Kho quầy bar", isActive: false));
+        // Mã KHÔNG đổi được sau khi tạo (R-02-16-9): chỉ Tên + Trạng thái đổi, Mã giữ nguyên.
+        var edited = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(id, "KHO-BAR", "Kho quầy bar 2", isActive: false));
 
         edited.Status.Should().BeTrue();
         edited.Data!.UpdatedUser.Should().Be(WarehouseServiceRig.ActorId);
-        _rig.Rows($"SELECT HotelId, Code, Name, IsActive, UpdatedUser FROM \"Warehouse\" WHERE Id = {id}").Should().Equal($"1|KHO-BAR-2|Kho quầy bar|0|{WarehouseServiceRig.ActorId}");
-        _rig.Rows("SELECT Action FROM \"Log\" ORDER BY Id").Should().Equal("Mã: 'KHO-BAR' → 'KHO-BAR-2'", "Trạng thái: Sử dụng → Ngừng sử dụng");
+        _rig.Rows($"SELECT HotelId, Code, Name, IsActive, UpdatedUser FROM \"Warehouse\" WHERE Id = {id}").Should().Equal($"1|KHO-BAR|Kho quầy bar 2|0|{WarehouseServiceRig.ActorId}");
+        _rig.Rows("SELECT Action FROM \"Log\" ORDER BY Id").Should().Equal("Tên: 'Kho quầy bar' → 'Kho quầy bar 2'", "Trạng thái: Sử dụng → Ngừng sử dụng");
 
         _rig.Execute("DELETE FROM \"Log\"");
-        var unchanged = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(id, "KHO-BAR-2", "Kho quầy bar", isActive: false));
+        var unchanged = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(id, "KHO-BAR", "Kho quầy bar 2", isActive: false));
         unchanged.Status.Should().BeTrue("không trường nào đổi ⇒ trả bản ghi hiện có");
         _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(0, "không đổi ⇒ không nhật ký");
     }

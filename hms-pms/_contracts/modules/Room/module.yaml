@@ -90,7 +90,7 @@ notes:
   events: |
     EV-31 (RoomChangedEvent: THEM_PHONG · NGUNG_SU_DUNG · SU_DUNG_LAI · DOI_LOAI_PHONG · XOA_PHONG; BatchId luôn trống) phát qua IEventPublisher SẴN CÓ (H3; hiện LoggingEventPublisher; outbox [chờ A-55]); TX-11 = giao dịch thường (không ERR-BUSY — cần Đóng ngày #24).
   referenceCount: |
-    DC-12 qua IRoomReferenceCounter: bảy bảng, MỖI bảng một GROUP BY (CountByRoomAsync); RoomMoveHistory tính theo HÀNG (From + To một lần); RoomConnection / RoomAdvancedNote KHÔNG tính. Dùng cho Delete (IN_USE), khoá ô Mã (CODE_LOCKED), CountReferences / CountReferencesBatch, RoomDTO.ReferenceCount (GetById).
+    DC-12 qua IRoomReferenceCounter: bảy bảng, MỖI bảng một GROUP BY (CountByRoomAsync); RoomMoveHistory tính theo HÀNG (From + To một lần); RoomConnection / RoomAdvancedNote KHÔNG tính. Dùng cho Delete (IN_USE), CountReferences / CountReferencesBatch, RoomDTO.ReferenceCount (GetById).
   repositoryAdditions: |
     THÊM (không ghi đè): IRoomRepository.CountByStatusAsync · GetMaxOrderByFloorAsync; CountByRoomAsync ở IReservationRoomRepository · IRoomMoveHistoryRepository · ITransactionRepository · IComplaintRepository; repository MỚI IReservationRoomPriceRepository · IRoomBlockRepository · IStayDeclarationRepository · IRoomConnectionRepository;
     IRoomAdvancedNoteRepository.GetByRoomAsync · GetRoomIdsWithNoteAsync.

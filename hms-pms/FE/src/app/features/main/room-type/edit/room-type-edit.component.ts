@@ -83,6 +83,7 @@ export class RoomTypeEditComponent
    * rồi gọi GetNextOrder để điền sẵn Thứ tự (R-02-04-9; hộp Sửa KHÔNG gọi).
    */
   ngOnInit() {
+    if (this.isEdit) this.form.get('code')?.disable({ emitEvent: false });   // dev 2026-12-09: Mã không đổi được sau khi tạo (R-02-04-21; máy chủ từ chối CODE_IMMUTABLE) — khoá TRƯỚC initFormWithDto (controlOptions chụp `disabled` lúc dựng); vẫn nằm trong getRawValue() nên lệnh Sửa mang đủ Mã
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { },
@@ -94,6 +95,11 @@ export class RoomTypeEditComponent
   /** Id loại phòng đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
   private get recordId(): number {
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
+  }
+
+  /** Hộp đang SỬA bản ghi đã có ⇒ ô Mã chỉ đọc (dev 2026-12-09: Mã không đổi được sau khi tạo). */
+  get isEdit(): boolean {
+    return this.recordId > 0;
   }
 
   // ── ĐIỀN SẴN THỨ TỰ (R-02-04-9) ─────────────────────────────────────────────

@@ -58,7 +58,7 @@ screens:
         title: "Loại và kênh"
         nodes:
           - [ { field: triggerCode, control: select, key: notificationTriggerCodes }, { field: channel, control: select, key: notificationChannels } ]
-          - [ { field: code, control: text }, { field: name, control: text } ]
+          - [ { field: code, control: text, readonlyWhenEdit: true }, { field: name, control: text } ]
           - { field: isActive, control: toggle }
       - kind: form
         title: "Nội dung"

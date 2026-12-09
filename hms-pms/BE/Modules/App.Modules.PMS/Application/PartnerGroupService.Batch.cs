@@ -77,12 +77,13 @@ public partial class PartnerGroupService
             }, ct);
     }
 
-    /// <summary>Đặt Ngừng sử dụng hàng loạt — <c>Status = false</c> từng dòng, bỏ qua dòng đã Ngừng; KHÔNG chặn, KHÔNG đếm tham chiếu (R-03-01-12).</summary>
+    /// <summary>Đặt Ngừng sử dụng hàng loạt — <c>Status = false</c> từng dòng, bỏ qua dòng đã Ngừng; KHÔNG đếm tham chiếu (R-03-01-12) nhưng dòng đang chứa đối tác mặc định bị chặn DEFAULT_PARTNER_IN_GROUP (R-03-01-23).</summary>
     /// <param name="req">Thân lô: <c>SelectedIds</c> (tối đa 100).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng.</returns>
     /// <remarks>
-    /// [Rule] Khác Zone / Floor: SRS MOD-03 chỉ ẩn nhóm khỏi ô chọn mới nên KHÔNG có <c>Validate</c> đếm và KHÔNG cờ xác nhận ở máy chủ (prep-prompt mục 2). Non-atomic, idempotent; điền UpdatedDate = <c>CatalogEditStamp.Next(…, ctx.Now)</c> (luôn tăng — A-145) / UpdatedUser từ <c>ctx</c>.
+    /// [Rule] Khác Zone / Floor: SRS MOD-03 chỉ ẩn nhóm khỏi ô chọn mới nên KHÔNG đếm tham chiếu và KHÔNG cờ xác nhận ở máy chủ (prep-prompt mục 2); MỘT luật chặn duy nhất (R-03-01-23, dev 2026-12-09): nhóm đang chứa đối tác mặc định «Khách lẻ» ⇒ DEFAULT_PARTNER_IN_GROUP nêu tên đối tác, các dòng khác vẫn xử lý.
+    /// <c>Validate</c> (chạy TRƯỚC bước bỏ qua dòng đã Ngừng nên CHỈ xét dòng đang Sử dụng) tìm đối tác mặc định bằng MỘT truy vấn gom; <c>PerRow</c> TỰ bọc MỘT giao dịch SERIALIZABLE cho từng nhóm, TÌM LẠI đối tác mặc định rồi ghi cùng giao dịch (khuôn RoomType, A-145). Non-atomic, idempotent; điền UpdatedDate = <c>CatalogEditStamp.Next(…, ctx.Now)</c> (luôn tăng — A-145) / UpdatedUser từ <c>ctx</c>.
     /// [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default)
@@ -94,15 +95,29 @@ public partial class PartnerGroupService
                 Atomic = false,
                 Irreversible = false,
                 MaxSize = MaxBatchSize,
-                IsAlreadyInTargetState = entity => !entity.Status,
-                PerRow = (entity, ctx, c) =>
+                Validate = async (entities, ctx, c) =>
                 {
+                    var activeRows = entities.Where(e => e.Status).ToList();   // dòng đã Ngừng sử dụng ⇒ coi là xong (bỏ qua ở IsAlreadyInTargetState), không chặn
+                    if (activeRows.Count == 0) return new Dictionary<int, BatchActionFailure>();
+                    var defaults = await FindDefaultPartnerInGroupsAsync(activeRows.Select(e => e.Id).ToList(), c);   // MỘT truy vấn gom cho cả lô
+                    return activeRows
+                        .Where(e => defaults.ContainsKey(e.Id))
+                        .ToDictionary(e => e.Id, e => new BatchActionFailure { Id = e.Id, Message = DefaultPartnerInGroupMessage(defaults[e.Id]), Code = DefaultPartnerInGroupCode });
+                },
+                IsAlreadyInTargetState = entity => !entity.Status,
+                // Lô không Atomic ⇒ lõi chạy PerRow NGOÀI giao dịch ⇒ PerRow TỰ bọc MỘT giao dịch SERIALIZABLE cho từng nhóm: TÌM LẠI đối tác mặc định rồi ghi cùng giao dịch (A-145, khuôn RoomTypeService.BatchDeactivate).
+                // Đối tác mặc định được chuyển vào nhóm giữa Validate và lúc ghi ⇒ dòng bị loại như Validate; bế tắc ⇒ MapFailure ⇒ CONCURRENT_WRITE.
+                PerRow = (entity, ctx, c) => _transaction.ExecuteInTransactionAsync(async () =>
+                {
+                    var defaults = await FindDefaultPartnerInGroupsAsync([entity.Id], c);
+                    if (defaults.TryGetValue(entity.Id, out var partnerName))
+                        throw new BatchRowException(DefaultPartnerInGroupMessage(partnerName), DefaultPartnerInGroupCode);
                     entity.Status = false;
                     entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng — hộp Sửa đang mở thấy lệch (khoá lạc quan, A-145)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
-                    return Task.CompletedTask;
-                },
+                    await _repository.SaveChangesAsync(c);
+                }, System.Data.IsolationLevel.Serializable, c),
                 MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // concurrency token chạm 0 dòng ⇒ ERR-STATE; deadlock 1205 ⇒ CONCURRENT_WRITE (A-145)
                 AuditAction = "BatchDeactivate PartnerGroup"
             }, ct);

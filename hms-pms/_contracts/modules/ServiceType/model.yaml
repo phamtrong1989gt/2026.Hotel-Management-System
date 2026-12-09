@@ -25,7 +25,7 @@ root:
 
     # ── Business fields ──
     # Code / Name: bỏ khoảng trắng đầu / cuối ở máy chủ trước khi kiểm và lưu (R-02-09-2/3; DDL CK_ServiceType_Code / _Name). KHÔNG khai `pattern`: nguồn không đặt tập ký tự (F-02-09 "Còn mở").
-    # SỬA ĐƯỢC sau khi tạo (KHÔNG immutable). KHÔNG `unique: true` (sẽ sinh chỉ mục MỘT cột sai phạm vi): duy nhất theo (HotelId, Code) / (HotelId, Name) — khai ở `indexes`; bước kiểm trùng có nhãn ở module.yaml validation.uniqueFields.
+    # KHÔNG ĐỔI sau khi tạo (dev 2026-12-09, CODE_IMMUTABLE «Mã không đổi được sau khi tạo»; lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu nên KHÔNG đặt cờ `immutable` [AI-PROPOSED]). KHÔNG `unique: true` (sẽ sinh chỉ mục MỘT cột sai phạm vi): duy nhất theo (HotelId, Code) / (HotelId, Name) — khai ở `indexes`; bước kiểm trùng có nhãn ở module.yaml validation.uniqueFields.
     - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }    # R-02-09-2/4/7, BR-M02-005/151, A-60
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-09-3/5/7, BR-M02-006/151, A-60
 

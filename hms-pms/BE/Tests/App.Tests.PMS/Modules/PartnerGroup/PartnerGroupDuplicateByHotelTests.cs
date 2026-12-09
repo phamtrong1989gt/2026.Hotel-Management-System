@@ -38,10 +38,11 @@ public sealed class PartnerGroupDuplicateByHotelTests : IDisposable
         var takeCode = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.StampOf(other), Code = "ota", Name = "Khach le", IsOta = false, Status = true });
         takeCode.Status.Should().BeFalse();
         takeCode.Field.Should().Be("Code");
+        takeCode.Message.Should().Be("Mã không đổi được sau khi tạo", "Mã khoá sau khi tạo (R-03-01-9) ⇒ không còn đường 'sửa sang Mã của nhóm khác'; chặn trước kiểm trùng");
         var takeName = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.StampOf(other), Code = "KHACH_LE", Name = "khach ota", IsOta = false, Status = true });
         takeName.Status.Should().BeFalse();
         takeName.Field.Should().Be("Name");
-        var self = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.StampOf(other), Code = "khach_le", Name = "Khach le", IsOta = true, Status = true });   // đổi hoa thường Mã của CHÍNH NÓ + bật OTA ⇒ không tự trùng
+        var self = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.StampOf(other), Code = "KHACH_LE", Name = "Khach le", IsOta = true, Status = true });   // giữ nguyên Mã của CHÍNH NÓ + bật OTA ⇒ không tự trùng
         self.Status.Should().BeTrue(self.Message + " " + _rig.Request(PartnerGroupServiceRig.Dept1).Errors);
 
         var removed = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Delete(first);

@@ -1,18 +1,18 @@
-// edit/measure-unit-edit.component.ts — M2 «Hộp thêm / sửa đơn vị tính» (screens.yaml MeasureUnitForm, form-dialog dual, dialog-md) + ba hộp xác nhận bespoke M3 / M4 / M5 (extraScreens MeasureUnitDeleteConfirm /
-// MeasureUnitDeactivateConfirm / MeasureUnitRenameConfirm, STUB). Gen bởi fe-developer (extends BaseDialogModuleComponent). Điểm riêng so với khuôn CRUD (cùng khuôn GuestClass, thêm M5):
+// edit/measure-unit-edit.component.ts — M2 «Hộp thêm / sửa đơn vị tính» (screens.yaml MeasureUnitForm, form-dialog dual, dialog-md) + hai hộp xác nhận bespoke M3 / M4 (extraScreens MeasureUnitDeleteConfirm /
+// MeasureUnitDeactivateConfirm, STUB). Gen bởi fe-developer (extends BaseDialogModuleComponent). Điểm riêng so với khuôn CRUD (cùng khuôn GuestClass, thêm khoá Tên khi đã dùng):
 //   • M3 XOÁ: nút «Xóa» CHUẨN của `g-dialog-footer` + móc lõi `[beforeDelete]="checkDelete"` (footer 2.3.0): CountReferences > 0 ⇒ toast «Không thể xóa vì đã có N bản ghi khác sử dụng», KHÔNG hộp xác nhận; = 0 ⇒ hộp xác nhận chuẩn
 //     (`[confirmMessage]`) → `deleteApi` chuẩn của base (service.delete). BE Delete tự đếm lại (không tin giao diện).
-//   • M5 ĐỔI TÊN (R-01-03-11/12/13, BR-M01-056): `saveApi` khi Sửa mà Tên (đã cắt khoảng trắng, NFC) khác Tên đang lưu VÀ còn tham chiếu ⇒ hộp cảnh báo (variant warn, «Xác nhận đổi tên» / «Từ chối») nêu tổng N + số theo từng bảng;
-//     Xác nhận ⇒ Edit gửi `confirmUnitRename: true`; Từ chối ⇒ không ghi, giữ hộp. BE vẫn TỪ CHỐI đổi tên thiếu cờ (ép ở máy chủ, kể cả gọi thẳng API).
+//   • TÊN KHOÁ KHI ĐÃ DÙNG (R-01-03-11, dev 2026-12-09; thay hộp M5 «đổi tên» cũ — BỎ HẲN `confirmUnitRename`): hộp SỬA gọi CountReferences CÙNG LÚC GetById; đã có dịch vụ / sản phẩm dùng (tổng > 0) ⇒ ô Tên KHOÁ (biểu tượng khoá) + một dòng ghi chú CỐ ĐỊNH dưới ô
+//     (luôn chiếm một dòng nên hộp không đổi chiều cao khi đếm xong); chưa dùng ⇒ mở ô Tên; không đếm được ⇒ giữ khoá (fail-closed, máy chủ vẫn chặn UNIT_NAME_LOCKED). Ô khoá vẫn nằm trong `getRawValue()` nên lệnh Sửa mang đủ Tên. Máy chủ từ chối ở trường Tên ⇒ đếm lại, chép Tên gốc và khoá.
+//   • MÃ BẤT BIẾN (R-01-03-6, dev 2026-12-09): hộp SỬA khoá ô Mã (biểu tượng khoá), máy chủ từ chối CODE_IMMUTABLE.
 //   • M4 NGỪNG SỬ DỤNG (R-01-03-8, BR-M01-039): cùng `saveApi`, Trạng thái bật → tắt VÀ còn tham chiếu ⇒ hộp cảnh báo (warn, «Xác nhận» / «Từ chối»). Máy chủ KHÔNG ép cờ này (decisions #8) — bước chỉ ở giao diện.
-//   • Vừa đổi tên vừa tắt: CountReferences MỘT lần; M5 hiện TRƯỚC M4; từ chối ở hộp nào cũng không ghi gì; xác nhận cả hai ⇒ MỘT lệnh Edit (R-01-03-13). Không đếm được ⇒ trả lỗi, KHÔNG ghi (fail-closed).
 //   • Lỗi trùng Mã / Tên hiện DƯỚI ĐÚNG Ô (R-01-03-5): BE lõi gắn khoá `field` ("Code" / "Name") vào phong bì «… đã tồn tại» ⇒ `g-dialog-footer` (2.4.0) tự đặt `{ server }` lên ô `code` / `name` và `ct-textbox` tự hiện dưới ô
 //     (KHÔNG tách tiền tố câu, KHÔNG `<mat-error>` tay).
 //   • Kiểm ô: `notBlank` (chuỗi toàn khoảng trắng ⇒ lỗi `required`) và `patternWithMessage(MEASURE_UNIT_CODE_PATTERN, 'measure-unit.codeFormat')` (Mã chỉ chữ không dấu / số / `_` / `-`, kiểm trên giá trị đã cắt khoảng trắng) lấy từ
 //     `@core/utils/field-validators.util` — khoá lỗi mang `messageKey` nên `ct-textbox` TỰ hiện câu «Mã chỉ gồm…» dưới ô (KHÔNG `<mat-error>` tay, KHÔNG validator cục bộ — gỡ hai hàm trùng của decisions #29).
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
-import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -24,17 +24,20 @@ import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.compon
 import type { ContextChange } from '@core/services/role-context.service';
 import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 import {
-  MEASURE_UNIT_CODE_PATTERN, isUnitRenamed,
+  MEASURE_UNIT_CODE_PATTERN,
   UnitCommand, UnitDTO, UnitReferenceCountDTO,
 } from '../measure-unit.model';
 import { MeasureUnitService } from '../measure-unit.service';
 
-/** Kết quả đếm tham chiếu dùng cho M4 / M5: `error` có giá trị khi không đếm được (phong bì lỗi để footer toast, KHÔNG ghi); ngược lại `items` (chỉ bảng có count > 0) + `total`. */
+/** Kết quả đếm tham chiếu dùng cho M4 và khoá ô Tên: `error` có giá trị khi không đếm được (phong bì lỗi để footer toast, KHÔNG ghi); ngược lại `items` (chỉ bảng có count > 0) + `total`. */
 interface ReferenceCheck {
   error?: { status: boolean; message: string };
   items: UnitReferenceCountDTO[];
   total: number;
 }
+
+/** Trạng thái khoá ô Tên: `none` = mở (Thêm, hoặc Sửa đơn vị CHƯA dùng) · `loading` = đang đếm (khoá tạm) · `locked` = đã có dịch vụ / sản phẩm dùng · `unknown` = không đếm được (giữ khoá, fail-closed). */
+type NameLockState = 'none' | 'loading' | 'locked' | 'unknown';
 
 @Component({
   selector: 'app-measure-unit-edit',
@@ -49,6 +52,17 @@ export class MeasureUnitEditComponent
   implements OnInit {
 
   override modulePrefix = 'measure-unit';
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Cờ «hộp đã đóng» — phản hồi đếm về muộn không đụng form đã huỷ. */
+  private disposed = false;
+
+  /** Trạng thái khoá ô Tên (R-01-03-11). */
+  nameLock: NameLockState = 'none';
+
+  /** Tổng bản ghi (dịch vụ + sản phẩm) dùng đơn vị đang sửa — cho dòng ghi chú khi `nameLock = 'locked'`. */
+  referenceTotal = 0;
 
   /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; giá trị đầu null, Trạng thái bật sẵn — PRD §12). */
   constructor(
@@ -68,16 +82,28 @@ export class MeasureUnitEditComponent
 
   /** Khởi tạo form của hộp: dựng `controlOptions` rồi nhờ base nạp form — có dto ⇒ gọi GetById (nạp lại bản MỚI NHẤT, F-01-03 luồng Sửa bước 1; base cập nhật `data.dto`) và đổ vào form; không có dto ⇒ để trống (Thêm mới). */
   ngOnInit() {
+    this.destroyRef.onDestroy(() => { this.disposed = true; });   // phản hồi đếm về muộn không đụng form đã huỷ
+    if (this.isEdit) {
+      this.nameLock = 'loading';
+      this.form.get('name')?.disable({ emitEvent: false });   // khoá tạm tới khi đếm xong (R-01-03-11) — TRƯỚC initFormWithDto để controlOptions chụp `disabled`
+    }
+    if (this.isEdit) this.form.get('code')?.disable({ emitEvent: false });   // dev 2026-12-09: Mã không đổi được sau khi tạo (R-01-03-6; máy chủ từ chối CODE_IMMUTABLE) — khoá TRƯỚC initFormWithDto (controlOptions chụp `disabled` lúc dựng); vẫn nằm trong getRawValue() nên lệnh Sửa mang đủ Mã
     this.initFormWithDto(
       (form, data) => { },
       (form, rs, data) => { },
       UnitCommand,
     );
+    if (this.isEdit) void this.loadNameLock();
   }
 
   /** Id đơn vị tính đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
   private get recordId(): number {
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
+  }
+
+  /** Hộp đang SỬA bản ghi đã có ⇒ ô Mã chỉ đọc (dev 2026-12-09: Mã không đổi được sau khi tạo). */
+  get isEdit(): boolean {
+    return this.recordId > 0;
   }
 
   // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7, lessons #25 — khuôn `hotelTurn` của booking-status / `writeGuard` của notification-rule) ──────────────
@@ -113,8 +139,60 @@ export class MeasureUnitEditComponent
    */
   private async submitEdit(payload: Record<string, unknown>): Promise<any> {
     const res = await firstValueFrom(this.service.edit(withEditStamp(payload, this.data?.dto) as unknown as UnitCommand));
-    if (isStaleReply(this.responseAdapter.mutation(res))) this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, UnitCommand);
+    if (isStaleReply(this.responseAdapter.mutation(res))) {
+      this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, UnitCommand);
+      void this.loadNameLock(true);   // bản mới có thể đã được dùng sau lúc mở hộp
+    } else {
+      this.relockWhenNameRejected(res);
+    }
     return res;
+  }
+
+  // ── KHOÁ Ô TÊN KHI ĐƠN VỊ ĐÃ DÙNG (R-01-03-11) ───────────────────────────────
+
+  /**
+   * Đếm dịch vụ / sản phẩm dùng đơn vị đang sửa (CountReferences, cùng lúc GetById) rồi quyết định khoá ô Tên: > 0 ⇒ `locked`; = 0 ⇒ `none` (mở); không đếm được (phong bì lỗi, dữ liệu lạ, lỗi mạng / HTTP) ⇒ `unknown` (giữ khoá, fail-closed).
+   * `restoreOnLock` (máy chủ vừa từ chối ở trường Tên hoặc nạp lại sau ERR-STATE): đếm > 0 ⇒ CHÉP LẠI Tên gốc từ `data.dto` trước khi khoá, nếu không lần Lưu sau gửi lại Tên bị từ chối. Tác dụng phụ: GET /CountReferences/{id}; đổi trạng thái khoá ô Tên.
+   */
+  private async loadNameLock(restoreOnLock = false): Promise<void> {
+    let state: NameLockState = 'unknown';
+    try {
+      const refs = await this.loadReferences(this.recordId);
+      if (!refs.error) {
+        this.referenceTotal = refs.total;
+        state = refs.total > 0 ? 'locked' : 'none';
+      }
+    } catch {
+      state = 'unknown';   // lỗi HTTP: interceptor chung đã báo; ô Tên GIỮ khoá
+    }
+    if (this.disposed) return;
+    if (restoreOnLock && state === 'locked') this.form.get('name')?.setValue(this.data?.dto?.name ?? null, { emitEvent: false });
+    this.setNameLock(state);
+  }
+
+  /** Đặt trạng thái khoá ô Tên: khác `none` ⇒ `disable`, `none` ⇒ `enable`; dựng lại `controlOptions` của ô NGAY (ảnh chụp `disabled` lúc dựng — §1f). Ô khoá vẫn nằm trong `getRawValue()`. Tham số: `state`. */
+  private setNameLock(state: NameLockState): void {
+    this.nameLock = state;
+    const control = this.form.get('name');
+    if (control) {
+      if (state !== 'none' && control.enabled) control.disable({ emitEvent: false });
+      else if (state === 'none' && control.disabled) control.enable({ emitEvent: false });
+      this.updateControlOptionsValueByName('name');
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Máy chủ từ chối Sửa ở trường Tên (đua: có dịch vụ / sản phẩm dùng đơn vị SAU lúc mở hộp, hoặc trùng Tên): đếm lại để khoá + chép Tên gốc nếu đã dùng. Phản hồi thành công / lỗi ở trường khác ⇒ không làm gì. Tham số: `res` phong bì Edit. */
+  private relockWhenNameRejected(res: unknown): void {
+    const m = this.responseAdapter.mutation(res);
+    if (!m.ok && (m.field ?? '').trim().toLowerCase() === 'name') void this.loadNameLock(true);
+  }
+
+  /** Dòng ghi chú CỐ ĐỊNH dưới ô Tên (luôn chiếm một dòng — `&nbsp;` ở mẫu giữ chỗ): đang đếm / chưa dùng ⇒ rỗng; đã dùng ⇒ lý do khoá; không đếm được ⇒ câu «chưa kiểm tra được». */
+  get nameNote(): string {
+    if (this.nameLock === 'locked') return this.translate.instant('measure-unit.note.nameLocked', { n: this.referenceTotal });
+    if (this.nameLock === 'unknown') return this.translate.instant('measure-unit.note.lockUnknown');
+    return '';
   }
 
   // ── LƯU (Create / Edit) + M5 + M4 ───────────────────────────────────────────
@@ -130,32 +208,23 @@ export class MeasureUnitEditComponent
   };
 
   /**
-   * Ghi đơn vị tính. Thêm mới ⇒ Create (không cờ xác nhận — chưa có bản ghi nào tham chiếu, R-01-03-12). Sửa ⇒ nếu ĐỔI TÊN (so với `data.dto.name` vừa nạp bằng GetById) hoặc Trạng thái bật → tắt thì đếm tham chiếu MỘT lần;
-   * còn tham chiếu ⇒ hỏi M5 (nếu đổi tên) TRƯỚC rồi M4 (nếu tắt) — từ chối ở hộp nào cũng dừng, không ghi; xác nhận hết ⇒ MỘT lệnh Edit mang `confirmUnitRename = true` khi đã qua M5 (R-01-03-13).
-   * Trả NGUYÊN phong bì cho footer: thành công ⇒ toast + đóng; lỗi trùng Mã / Tên (BE gắn `field`) ⇒ footer đặt lỗi dưới đúng ô `code` / `name`; lỗi khác (kể cả câu «cần xác nhận đổi tên» của BE) ⇒ footer toast cảnh báo.
-   * Tham số: `isEdit`. Tác dụng phụ: gọi CountReferences (khi đổi tên / ngừng sử dụng), Create / Edit; có thể mở hộp M5 / M4.
+   * Ghi đơn vị tính. Thêm mới ⇒ Create. Sửa ⇒ nếu Trạng thái bật → tắt (so với `data.dto.status` vừa nạp bằng GetById) thì đếm tham chiếu MỘT lần; còn tham chiếu ⇒ hỏi M4 (từ chối ⇒ không ghi, giữ hộp); rồi MỘT lệnh Edit.
+   * Đổi Tên đơn vị đã dùng KHÔNG còn hỏi xác nhận (R-01-03-11, dev 2026-12-09): ô Tên bị khoá ở giao diện và máy chủ từ chối UNIT_NAME_LOCKED. Không đếm được khi ngừng sử dụng ⇒ trả lỗi, KHÔNG ghi (fail-closed).
+   * Trả NGUYÊN phong bì cho footer: thành công ⇒ toast + đóng; lỗi trùng Mã / Tên, Tên đã dùng, Mã đổi (BE gắn `field`) ⇒ footer đặt lỗi dưới đúng ô `code` / `name`; lỗi khác ⇒ footer toast cảnh báo. Tham số: `isEdit`. Tác dụng phụ: gọi CountReferences (khi ngừng sử dụng), Create / Edit; có thể mở hộp M4.
    */
   private async saveUnit(isEdit: boolean): Promise<any> {
     const value = this.form.getRawValue();
     if (!isEdit) return firstValueFrom(this.service.create(value));
 
     const stored = this.data?.dto;
-    const renaming = isUnitRenamed(stored?.name, value.name);
     const deactivating = stored?.status === true && value.status === false;
-    let confirmUnitRename = false;
-    if (renaming || deactivating) {
+    if (deactivating) {
       const refs = await this.loadReferences(this.recordId);
       if (refs.error) return refs.error;   // không đếm được ⇒ KHÔNG ghi (fail-closed), footer toast câu của BE
-      if (refs.total > 0) {
-        if (renaming) {
-          if (!(await this.confirmRename(refs.items, refs.total))) return null;   // Từ chối M5 ⇒ không ghi, giữ hộp (R-01-03-11)
-          confirmUnitRename = true;
-        }
-        if (deactivating && !(await this.confirmDeactivate(refs.items, refs.total))) return null;   // Từ chối M4 ⇒ không ghi, giữ hộp (R-01-03-8)
-      }
+      if (refs.total > 0 && !(await this.confirmDeactivate(refs.items, refs.total))) return null;   // Từ chối M4 ⇒ không ghi, giữ hộp (R-01-03-8)
     }
-    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đếm / hỏi M5 · M4 ⇒ không gửi (lessons #25)
-    return this.submitEdit({ ...value, confirmUnitRename });
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đếm / hỏi M4 ⇒ không gửi (lessons #25)
+    return this.submitEdit(value);
   }
 
   /**
@@ -170,23 +239,6 @@ export class MeasureUnitEditComponent
     // Fail-closed: phản hồi THÀNH CÔNG nhưng data không phải mảng ⇒ coi như KHÔNG đếm được (không được hiểu là «không còn tham chiếu»).
     if (!Array.isArray(payload)) return { items: [], total: 0, error: this.errorResult(this.translate.instant('base.msg-not-data')) };
     return { items: payload, total: this.sumReferences(payload) };
-  }
-
-  /**
-   * Mở hộp M5 «Cảnh báo đổi tên khi còn tham chiếu» (ConfirmationDialog lõi, variant warn, dialog-md, nút «Xác nhận đổi tên» / «Từ chối»): «Đơn vị tính đang được N bản ghi khác sử dụng:» + số theo từng bảng
-   * + câu hậu quả (R-01-03-11, UI-01-03-4). Tham số: `items` các bảng còn tham chiếu; `total` tổng. Trả về: true khi người dùng Xác nhận đổi tên.
-   */
-  private async confirmRename(items: UnitReferenceCountDTO[], total: number): Promise<boolean> {
-    return this.openWarning({
-      title: this.translate.instant('measure-unit.confirm.rename.title'),
-      message: [
-        this.translate.instant('measure-unit.confirm.rename.summary', { n: total }),
-        ...items.map((i) => this.translate.instant('measure-unit.confirm.rename.line', { table: this.referenceTableLabel(i.tableName), n: i.count })),
-        this.translate.instant('measure-unit.confirm.rename.consequence'),
-      ].join('\n'),
-      okLabel: this.translate.instant('measure-unit.confirm.rename.ok'),
-      cancelLabel: this.translate.instant('measure-unit.confirm.rename.cancel'),
-    });
   }
 
   /**

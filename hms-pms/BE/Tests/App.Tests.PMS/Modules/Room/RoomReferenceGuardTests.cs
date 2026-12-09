@@ -49,7 +49,7 @@ public sealed class RoomReferenceGuardTests : IDisposable
     }
 
     [Fact]
-    public async Task Sua_DoiMa_KhoaKhiThamChieuLonHon0_GetByIdTraSoThamChieu_ChoPhepKhiBang0()
+    public async Task Sua_DoiMa_LuonKhoa_KeCaKhiThamChieuBang0_GetByIdVanTraSoThamChieu()
     {
         var (zoneA, floorA, typeA) = _rig.SeedBasics(1, "A");
         var used = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "101");
@@ -62,10 +62,11 @@ public sealed class RoomReferenceGuardTests : IDisposable
         var locked = await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(used, zoneA, floorA, typeA, "101X", 1, true));
         locked.Status.Should().BeFalse();
         locked.Field.Should().Be("Code");
-        locked.Message.Should().Be("Không thể đổi vì đã có 1 bản ghi khác sử dụng");
+        locked.Message.Should().Be("Mã không đổi được sau khi tạo", "Mã phòng khoá sau khi tạo (R-02-05-13), không còn phụ thuộc số tham chiếu");
         (await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(used, zoneA, floorA, typeA, "101", 9, true))).Status.Should().BeTrue("giữ nguyên Mã thì vẫn sửa được trường khác");
-        (await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(free, zoneA, floorA, typeA, "102X", 1, true))).Status.Should().BeTrue("đếm bằng 0 ⇒ đổi Mã được");
-        _rig.Rows($"SELECT Code FROM \"Room\" WHERE Id IN ({used}, {free}) ORDER BY Id").Should().Equal("101", "102X");
+        var freeLocked = await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(free, zoneA, floorA, typeA, "102X", 1, true));
+        (freeLocked.Status, freeLocked.Field, freeLocked.Message).Should().Be((false, "Code", "Mã không đổi được sau khi tạo"), "đếm bằng 0 cũng KHÔNG đổi được Mã");
+        _rig.Rows($"SELECT Code FROM \"Room\" WHERE Id IN ({used}, {free}) ORDER BY Id").Should().Equal("101", "102");
     }
 
     /// <summary>Bảy bảng tham chiếu DC-12 theo ĐÚNG thứ tự của <c>RoomReferenceCounts</c> (R-02-05-14).</summary>
@@ -92,7 +93,7 @@ public sealed class RoomReferenceGuardTests : IDisposable
             _rig.Count($"SELECT COUNT(*) FROM \"Room\" WHERE Id = {room}").Should().Be(1, "giữ bản ghi");
 
             var locked = await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "X" + n, 1, true));
-            (locked.Status, locked.Field, locked.Message).Should().Be((false, "Code", "Không thể đổi vì đã có 1 bản ghi khác sử dụng"), $"{table} > 0 ⇒ CODE_LOCKED");
+            (locked.Status, locked.Field, locked.Message).Should().Be((false, "Code", "Mã không đổi được sau khi tạo"), $"{table} > 0 ⇒ Mã vẫn khoá (CODE_IMMUTABLE)");
         }
 
         // (2) MỘT phòng có đủ bảy dòng ⇒ bảy mục đúng thứ tự, mỗi mục 1; tổng 7 ở xoá, GetById, hộp B24.

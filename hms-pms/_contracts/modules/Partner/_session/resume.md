@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-04 (FIX) · `fp` = `a379e5c998e6a367`
+- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `0495d820274e87e4`
 - Đã sinh (2026-11-26): spec 5 tệp · BE `Partner` 18 endpoint · script SSO `sso-079` · test 7 ca (`Modules/Partner`) · FE `features/main/partner` + 31 ca test node (`partner.util` 18 · `partner.wiring` 13)
 - Sửa 2026-12-03 (FIX, đợt rà danh mục 2 — dev chốt theo đề xuất reviewer, A-142; CHƯA có dòng history — điều phối ghi sau review): khoá lạc quan Sửa (A-140 C2 / A-141), Xoá đơn + Xoá lô SERIALIZABLE, `MapFailure` ba lô, `Next(ctx.Now)`, đọc chéo trần 1000, FE `hotelTurn` / `sameTurn` / `hotelChanged` + cột Trạng thái độ rộng chuẩn, sso-079 bỏ `Detail`; test `PartnerStampAndIsolationTests` (decisions #25–#29)
 - Sửa 2026-12-03 (FIX A-145, review toàn bộ danh mục Lô 9 — CHƯA có dòng history, điều phối ghi): Thêm / Sửa đối tác đọc lại nhóm (còn, cùng khách sạn, Sử dụng khi Thêm / đổi nhóm) TRONG giao dịch ghi SERIALIZABLE (`ReloadWritableGroupAsync`) + Thêm bắt bế tắc 1205 ⇒ `ConcurrentWrite`; test `PartnerGroupRereadInWriteTests` (decisions #31)

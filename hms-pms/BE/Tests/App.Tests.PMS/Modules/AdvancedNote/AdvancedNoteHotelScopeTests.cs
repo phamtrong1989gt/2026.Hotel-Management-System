@@ -56,9 +56,10 @@ public sealed class AdvancedNoteHotelScopeTests : IDisposable
         var own = await _rig.CreateNoteAsync("HILL", "Hướng đồi", departmentId: Dept2);
         await _rig.CreateNoteAsync("GARDEN", "Hướng vườn", departmentId: Dept1);
         var reuse = _rig.Request(Dept2);
-        var edited = await reuse.Service.Edit(_rig.EditNote(own, "GARDEN", "Hướng vườn"));
+        // Mã không đổi được sau khi tạo (R-01-05-6): dùng lại chỉ còn áp cho Tên — khách sạn 2 đổi sang Tên đang chỉ có ở khách sạn 1.
+        var edited = await reuse.Service.Edit(_rig.EditNote(own, "HILL", "Hướng vườn"));
         edited.Status.Should().BeTrue(edited.Message + reuse.Errors);
-        _rig.Rows($"SELECT HotelId, Code, Name FROM \"AdvancedNote\" WHERE Id = {own}").Should().Equal("2|GARDEN|Hướng vườn");
+        _rig.Rows($"SELECT HotelId, Code, Name FROM \"AdvancedNote\" WHERE Id = {own}").Should().Equal("2|HILL|Hướng vườn");
     }
 
     /// <summary>Mọi đường gọi theo Id trên ghi chú của khách sạn khác (đọc, sửa, xoá, đếm một dòng, đếm theo lô — kể cả lô trộn Id của mình) ⇒ bị từ chối với vi phạm 403, không đổi gì.</summary>

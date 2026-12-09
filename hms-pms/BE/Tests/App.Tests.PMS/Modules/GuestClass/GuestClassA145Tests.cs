@@ -52,17 +52,18 @@ public sealed class GuestClassA145Tests : IDisposable
     }
 
     [Fact]
-    public async Task Sua_TrungMaKhiTranhChap_ChiMucChan_TraFieldCode()
+    public async Task Sua_TrungTenKhiTranhChap_ChiMucChan_TraFieldName()
     {
+        // Mã KHÔNG đổi được sau khi tạo (R-01-02-6) ⇒ cuộc đua khi Sửa chỉ còn ở Tên: đối thủ thêm cùng Tên SAU bước kiểm trước.
         var id = await _rig.CreateAsync(Rig.Dept1, "VIP", "Khach VIP");
         CatalogTransactionProbe? probe = null;
         var request = _rig.Request(Rig.Dept1, inner => probe = new CatalogTransactionProbe(inner));
-        probe!.BeforeTransaction = () => _rig.CreateAsync(Rig.Dept1, "VVIP", "Khach VVIP").GetAwaiter().GetResult();
+        probe!.BeforeTransaction = () => _rig.CreateAsync(Rig.Dept1, "KHAC", "Khach VVIP").GetAwaiter().GetResult();
 
-        var response = await request.Service.Edit(new EditGuestClassCommand { Id = id, Code = "VVIP", Name = "Khach VIP", IsHighlighted = false, Status = true, ExpectedUpdatedDate = _rig.StampOf(id) });
+        var response = await request.Service.Edit(new EditGuestClassCommand { Id = id, Code = "VIP", Name = "Khach VVIP", IsHighlighted = false, Status = true, ExpectedUpdatedDate = _rig.StampOf(id) });
 
-        (response.Status, response.Message, response.Field).Should().Be((false, "Mã hạng khách 'VVIP' đã tồn tại", "Code"));
-        _rig.Rows($"SELECT Code FROM \"GuestClass\" WHERE Id = {id}").Should().Equal("VIP");
+        (response.Status, response.Message, response.Field).Should().Be((false, "Tên hạng khách 'Khach VVIP' đã tồn tại", "Name"));
+        _rig.Rows($"SELECT Code, Name FROM \"GuestClass\" WHERE Id = {id}").Should().Equal("VIP|Khach VIP");
     }
 
     [Theory]

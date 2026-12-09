@@ -62,7 +62,8 @@ test('«Lưu và thêm mới»: ô do MÁY điền sau lúc mở (Thứ tự, Kh
   assert.match(bodyOf(floor, 'afterResetForNext\\(\\): void \\{'), /this\.zoneOptions\$\.pipe\(take\(1\)\)\.subscribe\(\(list\) => this\.applyPrefillZone\(list\)\)/);
   assert.match(floor, /import \{[^}]*\btake\b[^}]*\} from 'rxjs';/);
   const room = read('room/edit/room-edit.component.ts');
-  assert.match(bodyOf(room, 'afterResetForNext\\(\\): void \\{'), /this\.zoneId\$\.next\(null\);[\s\S]*prefillRoomTypeId/);
+  // dev 2026-12-09 (đợt «dễ nhập»): chọn lại Khu vực · Tầng · Loại phòng vừa dùng (hoặc Loại phòng theo bộ lọc của lưới) và tính lại Thứ tự kế tiếp của tầng.
+  assert.match(bodyOf(room, 'afterResetForNext\\(\\): void \\{'), /prefillRoomTypeId[\s\S]*this\.zoneId\$\.next\(zoneKept\);\s*if \(floorKept !== null\) this\.nextOrderRequest\$\.next\(floorKept\);/);
   const shift = read('shift-definition/edit/shift-definition-edit.component.ts');
   assert.match(bodyOf(shift, 'afterResetForNext\\(\\): void \\{'), /this\.blockError = '';\s*if \(!this\.isEdit\) this\.loadNextOrder\(\);/);
 });

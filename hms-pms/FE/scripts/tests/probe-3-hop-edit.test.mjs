@@ -281,7 +281,7 @@ test('12 (nối dây Room): patchDtoOnce + detailApi chờ ba danh sách; danh s
   assert.ok(at("this.zoneId$.next(zoneIdAtOpen(this.form.get('zoneId')?.value, this.data?.dto))") < initForm, 'khu vực của Tầng (từ dòng lưới) đặt trước initFormWithDto');
   assert.doesNotMatch(init, /this\.zoneId\$\.next\(positiveIntOrNull\(this\.form\.get\('zoneId'\)\?\.value\)\)/, 'không còn đọc khu vực từ form lúc mở (hộp patchDtoOnce chưa đổ dto ⇒ luôn null ⇒ Tầng nạp muộn)');
   assert.match(init, /if \(this\.isCreate\) this\.initCreateMode\(\);/, 'hộp Thêm vẫn nối luồng Thứ tự điền sẵn');
-  assert.match(roomTs, /private afterLoaded\(rs: unknown\): void \{\s*this\.zoneId\$\.next\(positiveIntOrNull\(this\.form\.get\('zoneId'\)\?\.value\)\);/, 'sau nạp: khu vực từ chi tiết (distinct ⇒ không nạp lại nếu không đổi)');
+  assert.match(roomTs, /private afterLoaded\(\): void \{\s*this\.zoneId\$\.next\(positiveIntOrNull\(this\.form\.get\('zoneId'\)\?\.value\)\);/, 'sau nạp: khu vực từ chi tiết (distinct ⇒ không nạp lại nếu không đổi)');
 });
 
 test('13 (nối dây Room): ba ô chọn cùng MỘT định dạng nhãn «Mã - Tên» (nameField displayName) và nhận đúng danh sách ban đầu của chúng; selectedLabel chỉ là dự phòng', () => {

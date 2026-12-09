@@ -10,7 +10,7 @@
     <section class="g-fg">
       <div class="g-fg__head"><mat-icon>info</mat-icon><h3 class="g-h6 g-m-0">{{ 'guest-class.sectionCode' | translate }}</h3></div>
       <div class="g-form-row">
-        <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
+        <ct-textbox [options]="controlOptions.code" [prefixIcon]="isEdit ? 'lock' : 'tag'" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
         <ct-field class="g-col-full" type="textarea" [options]="controlOptions.note" [rows]="3" />
       </div>

@@ -117,8 +117,12 @@ public sealed class ProductServiceRig : IDisposable
         return (int)Count($"SELECT Id FROM \"Service\" WHERE HotelId = {hotelId} AND Code = '{code}'");
     }
 
-    public void SeedWarehouse(int hotelId, string code)
-        => Execute($"INSERT INTO \"Warehouse\" (HotelId, Code, Name, IsActive, CreatedDate, CreatedUser) VALUES ({hotelId}, '{code}', 'Kho {code}', 1, '2026-01-01 00:00:00', 0)");
+    public void SeedWarehouse(int hotelId, string code, bool active = true)
+        => Execute($"INSERT INTO \"Warehouse\" (HotelId, Code, Name, IsActive, CreatedDate, CreatedUser) VALUES ({hotelId}, '{code}', 'Kho {code}', {(active ? 1 : 0)}, '2026-01-01 00:00:00', 0)");
+
+    /// <summary>Thêm một dòng sổ kho (SQL thô): <paramref name="type"/> "0" Nhập · "1" Xuất · "2" Điều chỉnh (số có dấu); <paramref name="date"/> dạng yyyy-MM-dd.</summary>
+    public void SeedStock(int hotelId, int productId, int warehouseId, string type, decimal quantity, string date)
+        => Execute($"INSERT INTO \"StockMovement\" (HotelId, ProductId, WarehouseId, Type, Quantity, Date, CreatedDate, CreatedUser) VALUES ({hotelId}, {productId}, {warehouseId}, {type}, {quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)}, '{date} 00:00:00', '2026-01-01 00:00:00', 0)");
 
     public void SeedStockMovement(int hotelId, int productId)
         => Execute($"INSERT INTO \"StockMovement\" (HotelId, ProductId, WarehouseId, Type, Quantity, Date, CreatedDate, CreatedUser) VALUES ({hotelId}, {productId}, 1, 0, 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0)");

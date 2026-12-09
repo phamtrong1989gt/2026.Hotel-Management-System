@@ -64,7 +64,7 @@ screens:
     nodes:
       - kind: form
         nodes:
-          - { field: code, control: text }
+          - { field: code, control: text, readonlyWhenEdit: true }
           - { field: name, control: text }
           - { field: type, control: select, source: categoryData, key: zoneTypes, default: 3 }
           - { field: status, control: toggle }

@@ -26,11 +26,11 @@ public sealed class PaymentMethodA145Tests : IDisposable
         var dto = (await _rig.Request(Dept1).Service.GetById(id)).Data!;
         var raw = CatalogMvcJson.RawDate(dto, "updatedDate");   // chuỗi giao diện nhận (DateTimeZoneHandling.Local)
 
-        var command = CatalogMvcJson.Read<EditPaymentCommand>($$"""{"id":{{id}},"code":"TM2","name":"Tien mat 3","status":true,"expectedUpdatedDate":"{{raw}}"}""");
+        var command = CatalogMvcJson.Read<EditPaymentCommand>($$"""{"id":{{id}},"code":"TM","name":"Tien mat 3","status":true,"expectedUpdatedDate":"{{raw}}"}""");
         var response = await _rig.Request(Dept1).Service.Edit(command);
 
         response.Status.Should().BeTrue($"mốc đi vòng JSON của MVC phải khớp theo tick ({raw}): {response.Message}");
-        _rig.Rows($"SELECT Code, Name FROM \"Payment\" WHERE Id = {id}").Should().Equal("TM2|Tien mat 3");
+        _rig.Rows($"SELECT Code, Name FROM \"Payment\" WHERE Id = {id}").Should().Equal("TM|Tien mat 3");
     }
 
     [Fact]

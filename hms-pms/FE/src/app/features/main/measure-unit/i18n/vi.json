@@ -23,6 +23,10 @@
       "Service": "Dịch vụ",
       "Product": "Sản phẩm"
     },
+    "note": {
+      "nameLocked": "Đã có {{n}} dịch vụ / sản phẩm dùng đơn vị tính này nên không đổi được Tên; muốn đổi hãy tạo đơn vị mới.",
+      "lockUnknown": "Chưa kiểm tra được việc sử dụng đơn vị tính này nên tạm chưa đổi được Tên; hãy đóng hộp rồi mở lại."
+    },
     "confirm": {
       "delete": {
         "message": "Xóa đơn vị tính '{{name}}'? Hành động này không thể hoàn tác."
@@ -32,14 +36,6 @@
         "summary": "Bản ghi đang được {{n}} bản ghi khác sử dụng",
         "line": "• {{table}}: {{n}}",
         "ok": "Xác nhận",
-        "cancel": "Từ chối"
-      },
-      "rename": {
-        "title": "Đổi tên đơn vị tính?",
-        "summary": "Đơn vị tính đang được {{n}} bản ghi khác sử dụng:",
-        "line": "• {{table}}: {{n}}",
-        "consequence": "Đổi tên làm các bản ghi đó hiển thị tên mới đi kèm số lượng đã ghi. Xác nhận đổi tên?",
-        "ok": "Xác nhận đổi tên",
         "cancel": "Từ chối"
       }
     },

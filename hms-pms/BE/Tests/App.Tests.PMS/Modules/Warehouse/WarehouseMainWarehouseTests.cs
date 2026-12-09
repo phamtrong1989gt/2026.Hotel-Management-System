@@ -46,7 +46,7 @@ public sealed class WarehouseMainWarehouseTests : IDisposable
 
         var changeCode = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(main, "KHO-MOI", "Kho chính"));
         changeCode.Status.Should().BeFalse();
-        (changeCode.Field, changeCode.Message).Should().Be(("Code", "Mã của Kho chính không đổi được"));
+        (changeCode.Field, changeCode.Message).Should().Be(("Code", "Mã không đổi được sau khi tạo"), "Mã mọi kho (kể cả Kho chính) khoá sau khi tạo — R-02-16-9");
 
         var caseOnly = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(main, "kho_chinh", "Kho chính"));
         (caseOnly.Status, caseOnly.Field).Should().Be((false, "Code"), "ĐỔI Mã kể cả chỉ đổi hoa thường ⇒ vẫn khoá");

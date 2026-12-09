@@ -74,6 +74,7 @@ Quản lý các hạng phòng của một khách sạn (ví dụ Standard, Delux
 | R-02-04-17 | Danh sách phân trang, tìm `Code` hoặc `Name`, lọc `Status`, sắp xếp và đếm tổng ở máy chủ: mặc định 50 dòng, tối đa 100; thứ tự mặc định `Order` tăng dần rồi `Code` (SRS OQ-M02-022 còn mở). | LF-M02-01, DC-14, OQ-M02-022 |
 | R-02-04-18 | Chức năng KHÔNG phát sự kiện: Ngừng sử dụng chỉ được khi không còn phòng đang Sử dụng nên không đổi số phòng cho thuê (EV-31 chỉ phát từ chức năng Phòng). | BR-M02-134, BR-M02-012 [AI đề xuất] |
 | R-02-04-19 | Không có dữ liệu khởi tạo cho `RoomType`: quản trị viên tự tạo loại phòng của từng khách sạn (hoặc sao chép từ khách sạn khác ở F-02-15). | A-58 |
+| R-02-04-21 | Mã (`Code`) KHÔNG đổi được sau khi tạo (dev 2026-12-09 «các danh mục cần toàn vẹn dữ liệu, không sửa xoá vô tội vạ dẫn đến mất số liệu báo cáo»): máy chủ TỪ CHỐI lệnh Sửa mang `Code` khác mã đang lưu (so sau khi bỏ khoảng trắng đầu và cuối, phân biệt hoa thường) bằng "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi gì; hộp Sửa khoá ô Mã (biểu tượng khoá). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo bản ghi mới. | dev 2026-12-09, A-60 |
 
 ## Ngoại lệ & mã lỗi
 Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xuất]. Thông điệp theo SRS; câu không có ở SRS đánh dấu [AI đề xuất].
@@ -89,6 +90,7 @@ Mã lỗi kỹ thuật chốt ở GĐ 6; cột 2 là tên gợi ý [AI đề xu�
 | Sửa hoặc xoá bản ghi không còn | NOT_FOUND | "Dữ liệu không tồn tại" |
 | Ngừng sử dụng khi còn phòng đang Sử dụng | CHILD_ACTIVE | Chặn, nêu số phòng đang Sử dụng [AI đề xuất câu chữ] |
 | Xoá khi còn tham chiếu | IN_USE | "Không thể xoá vì đã có N bản ghi khác sử dụng"; chỉ cho Ngừng sử dụng |
+| Sửa mang `Code` khác mã đang lưu | CODE_IMMUTABLE | "Mã không đổi được sau khi tạo" dưới ô `Code`, không ghi [dev 2026-12-09; luật mới] |
 
 ## Phạm vi dữ liệu & quyền
 - Quản trị viên thấy và sửa mọi loại phòng của khách sạn đang mở; không thấy loại phòng của khách sạn khác (A-10).

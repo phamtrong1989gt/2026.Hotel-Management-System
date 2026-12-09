@@ -21,7 +21,7 @@ status: reviewed
 - **Mục đích module:** danh mục THEO KHÁCH SẠN (A-97) các đơn vị đo (Cái, Chai, Lon, Đêm, Giờ, Phần…) để gán cho dịch vụ và sản phẩm của khách sạn đó (F-01-03 "Mục tiêu").
 - **Stakeholders:** Quản trị viên (sửa danh mục) · module Cấu hình khách sạn MOD-02 (`Service` F10, `Product` F11 gán `UnitId`; đếm tham chiếu).
 - **Giá trị:** mỗi khách sạn tự quản bộ đơn vị đo của mình (A-97, thay BR-M01-015).
-- **Độ phức tạp:** Simple (1 entity, 3 cột nghiệp vụ + 4 cột kiểm toán, không bảng con) — nhưng có HAI nghiệp vụ đặc biệt: (1) đếm tham chiếu trên HAI bảng (`Service`, `Product`) trước khi xoá / ngừng sử dụng / đổi tên; (2) luật xác nhận đổi tên mà máy chủ ép kể cả khi gọi thẳng API (`ConfirmUnitRename`, R-01-03-12).
+- **Độ phức tạp:** Simple (1 entity, 3 cột nghiệp vụ + 4 cột kiểm toán, không bảng con) — nhưng có HAI nghiệp vụ đặc biệt: (1) đếm tham chiếu trên HAI bảng (`Service`, `Product`) trước khi xoá / ngừng sử dụng / đổi tên; (2) luật «đơn vị đã dùng thì không đổi được Tên» mà máy chủ ép kể cả khi gọi thẳng API (R-01-03-11/12, dev 2026-12-09; thay luật cũ «xác nhận đổi tên» + `ConfirmUnitRename`).
 - **Rủi ro chính:** (1) danh sách tham chiếu logic (DC-12) chưa chốt nơi giữ — QP-5 `[NEEDS CONFIRMATION: QP-5]`; (2) bảng `Service` / `Product` thuộc MOD-02 (xem 9.13); dữ liệu đang có từ bản dùng chung phải được chuyển theo khách sạn bằng script riêng (ngoài module, A-97); (3) "đổi tên" được định nghĩa theo từng ký tự (hoa-thường, dấu cũng tính) nên cần thống nhất cách so sánh (9.15).
 - **Ngoài phạm vi:** Xuất / Nhập Excel, thao tác hàng loạt (UI-01-03-2, dev duyệt 2026-11-21); màn xem riêng (danh mục, D11); hiển thị tên + số lượng đã ghi ở bản ghi của MOD-02 (R-01-03-11, thuộc module bên dùng); nạp dữ liệu khởi tạo ở script CÀI ĐẶT (R-01-03-14, R-01-03-19; A-97) — khách sạn MỚI được nạp bộ chuẩn bởi bên nhận EV-18 của module Hotel (A-107, §9.10), không phải việc của module này; công bố VW-10 bằng giao diện DI (xem §10).
 
@@ -187,27 +187,27 @@ Unit (root, IAggregateRoot, IHotelScoped)         — no children (single-entity
 ### 5.5 Edit ⭐
 **`PUT /api/main/MeasureUnit/Edit`** · Permission: Edit
 
-**Input fields:** như Create + `Id` (bắt buộc) + `ConfirmUnitRename`:
+**Input fields:** như Create + `Id` (bắt buộc) + `ExpectedUpdatedDate` (khoá lạc quan):
 | Field | Type | Required | Validation | Nguồn |
 |---|---|---|---|---|
 | Id | int | yes | bản ghi phải còn | F-01-03 luồng Sửa |
-| Code · Name · Status | như Create | — | không trường nào bị khoá sau khi tạo, kể cả Mã | R-01-03-6, BR-M01-008 |
-| **ConfirmUnitRename** | bit | no | mặc định **false**; ĐẦU VÀO của lệnh Sửa, KHÔNG phải cột của `Unit` (không lưu, không ở DTO đọc, không là ô trên form) — chỉ giao diện đặt true sau khi người dùng xác nhận hộp M5 | R-01-03-12, BR-M01-056 |
+| Code · Name · Status | như Create | — | Code KHÔNG đổi được sau khi tạo (khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo»); Name KHÔNG đổi được khi đơn vị đã dùng (UNIT_NAME_LOCKED); Status đổi được | R-01-03-6, R-01-03-11, BR-M01-008, dev 2026-12-09 |
 
 **Business behavior:**
 1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại; khách sạn khác ⇒ 403.
 2. Bỏ khoảng trắng đầu / cuối, kiểm như Create; kiểm trùng trong khách sạn, LOẠI TRỪ chính bản ghi đang sửa (R-01-03-5); `HotelId` không đổi.
-3. **Kiểm đổi tên (R-01-03-11, R-01-03-12):** nếu `Name` (sau khi bỏ khoảng trắng đầu / cuối) KHÁC `Name` đang lưu — so từng ký tự, chỉ đổi hoa-thường hay dấu cũng tính là đổi (9.15) — thì máy chủ đếm tham chiếu trong khách sạn đang mở (hai bảng `Service`, `Product`, xem 5.7). Đếm > 0 VÀ `ConfirmUnitRename` ≠ true ⇒ TỪ CHỐI, KHÔNG ghi gì, trả "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên" (mã lỗi logic **UNIT_RENAME_UNCONFIRMED**, F-01-03 bảng Ngoại lệ) — kể cả khi gọi thẳng API không qua giao diện. `Name` không đổi hoặc đếm = 0 ⇒ bỏ qua tham số (không cảnh báo); tham số true khi `Name` không đổi cũng bị bỏ qua. Đổi `Code` KHÔNG cảnh báo vì bản ghi khác tham chiếu theo `Id` (R-01-03-12).
-4. Ghi người sửa / ngày sửa (R-01-03-15); ghi nhật ký MỘT dòng cho mỗi trường đổi (A-67). `ConfirmUnitRename` không phải trường dữ liệu nên KHÔNG có dòng nhật ký.
+3. **Kiểm Mã và Tên đã dùng (R-01-03-6, R-01-03-11, dev 2026-12-09):** (a) `Code` gửi lên (sau khi bỏ khoảng trắng đầu / cuối) KHÁC `Code` đang lưu ⇒ TỪ CHỐI CODE_IMMUTABLE «Mã không đổi được sau khi tạo» (field Code), KHÔNG ghi. (b) `Name` KHÁC `Name` đang lưu — so từng ký tự, chỉ đổi hoa-thường hay dấu cũng tính là đổi (9.15) — thì máy chủ đếm tham chiếu trong khách sạn đang mở (hai bảng `Service`, `Product`, xem 5.7), TRONG giao dịch ghi SERIALIZABLE; đếm > 0 ⇒ TỪ CHỐI UNIT_NAME_LOCKED «Đơn vị tính đã được dùng nên không đổi được Tên» (field Name), KHÔNG ghi gì, kể cả gọi thẳng API. Đơn vị chưa dùng đổi tên được.
+4. Ghi người sửa / ngày sửa (R-01-03-15); ghi nhật ký MỘT dòng cho mỗi trường đổi (A-67).
 5. Việc cảnh báo khi `Status` đổi true → false (M4, R-01-03-8) là bước ĐẶT TRƯỚC khi gọi Lưu, ở giao diện; máy chủ Edit KHÔNG đòi cờ xác nhận cho việc này `[AI-PROPOSED; NEEDS CONFIRMATION: có ép xác nhận ngừng sử dụng ở máy chủ không — mặc định KHÔNG, như GuestClass]`.
-6. Một lần Lưu vừa đổi `Name` vừa tắt `Status`: giao diện hiện M5 TRƯỚC M4; từ chối ở hộp nào cũng KHÔNG gọi Edit (R-01-03-13). Chỉ khi cả hai hộp được xác nhận, giao diện gửi MỘT lệnh Edit duy nhất mang `ConfirmUnitRename = true`.
+6. Một lần Lưu vừa đổi `Name` vừa tắt `Status`: đơn vị đã dùng ⇒ `Name` bị chặn, KHÔNG ghi gì, hộp ngừng sử dụng M4 không hiện (R-01-03-13); đơn vị chưa dùng ⇒ ghi cả hai, không hộp nào.
 7. Đóng hộp thoại, nạp lại danh sách.
 
 **Outcomes:**
 - Hợp lệ → trả bản ghi đã lưu.
 - Bản ghi không còn → "Dữ liệu không tồn tại" (NOT_FOUND).
 - Trùng / sai định dạng → như Create.
-- Đổi tên khi còn tham chiếu mà chưa xác nhận → "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên" (UNIT_RENAME_UNCONFIRMED), không ghi.
+- Đổi Mã → "Mã không đổi được sau khi tạo" (CODE_IMMUTABLE), không ghi.
+- Đổi tên khi đơn vị đã dùng → "Đơn vị tính đã được dùng nên không đổi được Tên" (UNIT_NAME_LOCKED), không ghi.
 
 **Edge cases:** [9.1](#91-mã-hoặc-tên-trùng) · [9.4](#94-đổi-mã-khi-bản-ghi-khác-đang-tham-chiếu) · [9.5](#95-ngừng-sử-dụng-khi-còn-tham-chiếu) · [9.6](#96-đổi-tên-khi-còn-tham-chiếu) · [9.7](#97-một-lần-lưu-vừa-đổi-tên-vừa-tắt-trạng-thái) · [9.9](#99-sửa-hoặc-xoá-bản-ghi-không-còn) · [9.12](#912-có-tham-chiếu-mới-giữa-lúc-đếm-và-lúc-ghi--xoá) · [9.15](#915-so-sánh-name-để-xác-định-có-đổi-tên)
 
@@ -237,7 +237,7 @@ Unit (root, IAggregateRoot, IHotelScoped)         — no children (single-entity
 ### 5.7 CountReferences ⭐
 **`GET /api/main/MeasureUnit/CountReferences/{id}`** · Permission: Index `[AI-PROPOSED]` — xem QUESTION Q2
 
-**Why exist:** F-01-03 buộc giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: (a) Xoá — đếm trước, có tham chiếu thì chặn và KHÔNG hiện xác nhận xoá (luồng Xoá bước 1–3); (b) đổi Trạng thái bật → tắt rồi Lưu — đếm > 0 thì hiện cảnh báo M4 kèm số theo từng bảng (R-01-03-8, BR-M01-039); (c) đổi `Name` rồi Lưu — đếm > 0 thì hiện cảnh báo M5 nêu tổng và số theo từng bảng (R-01-03-11, BR-M01-056). Máy chủ Delete / Edit vẫn tự đếm lại (không tin giao diện).
+**Why exist:** F-01-03 buộc giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: (a) Xoá — đếm trước, có tham chiếu thì chặn và KHÔNG hiện xác nhận xoá (luồng Xoá bước 1–3); (b) đổi Trạng thái bật → tắt rồi Lưu — đếm > 0 thì hiện cảnh báo M4 kèm số theo từng bảng (R-01-03-8, BR-M01-039); (c) mở hộp Sửa — đếm > 0 thì KHOÁ ô Tên và nêu lý do một dòng cố định dưới ô (R-01-03-11, dev 2026-12-09; thay hộp cảnh báo M5 đã bỏ). Máy chủ Delete / Edit vẫn tự đếm lại (không tin giao diện).
 
 **Input fields:** `id` (int, bắt buộc).
 
@@ -246,7 +246,7 @@ Unit (root, IAggregateRoot, IHotelScoped)         — no children (single-entity
 2. Trả danh sách (tên bảng, số lượng) — một phần tử cho mỗi bảng có số đếm > 0 (`Service`, `Product`); danh sách rỗng = không bị cản; tổng N = cộng các số đếm `[AI-PROPOSED — cùng hình dạng với GuestClass, hợp đồng "chỉ trả mục > 0" của lõi]`.
 3. Thêm bảng tham chiếu khác về sau không đổi giao diện (QP-5).
 
-**Outcomes:** trả danh sách tham chiếu theo từng bảng; tổng = 0 nghĩa là xoá / ngừng sử dụng / đổi tên không bị cản và không cảnh báo.
+**Outcomes:** trả danh sách tham chiếu theo từng bảng; tổng = 0 nghĩa là xoá / ngừng sử dụng không bị cản và không cảnh báo, ô Tên không bị khoá.
 
 **Performance:** một phép kiểm tồn tại và hai phép đếm có chỉ mục `IX_Service_UnitId`, `IX_Product_UnitId` (đã có trong DDL).
 **Security:** chỉ đọc, không lộ dữ liệu dịch vụ / sản phẩm — chỉ số đếm. **Edge cases:** [9.5](#95-ngừng-sử-dụng-khi-còn-tham-chiếu) · [9.6](#96-đổi-tên-khi-còn-tham-chiếu) · [9.8](#98-xoá-khi-còn-tham-chiếu) · [9.13](#913-đếm-tham-chiếu-khi-bảng-service--product-chưa-có-trong-csdl)
@@ -255,15 +255,15 @@ Unit (root, IAggregateRoot, IHotelScoped)         — no children (single-entity
 
 | Field | Rules | Source |
 |---|---|---|
-| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất TRONG một khách sạn, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · SỬA ĐƯỢC sau khi tạo | R-01-03-1, R-01-03-3, R-01-03-6; BR-M01-001/002/005/008/047/048; A-97; DDL `CK_Unit_Code`, `UX_Unit_HotelId_Code` |
-| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ 100 (đếm sau khi bỏ khoảng trắng) · duy nhất như Code · đổi khi còn tham chiếu cần `ConfirmUnitRename = true` | R-01-03-2, R-01-03-4, R-01-03-11, R-01-03-12; BR-M01-003/004/005/047/056; A-97; DDL `CK_Unit_Name`, `UX_Unit_HotelId_Name` |
+| Code | bắt buộc · bỏ khoảng trắng đầu / cuối trước khi kiểm và lưu · ≤ 50 · chỉ chữ không dấu (a–z, A–Z), chữ số, `_`, `-`, không khoảng trắng giữa · duy nhất TRONG một khách sạn, không phân biệt hoa thường, tính cả bản ghi Ngừng sử dụng · KHÔNG đổi được sau khi tạo (CODE_IMMUTABLE) | R-01-03-1, R-01-03-3, R-01-03-6; BR-M01-001/002/005/008/047/048; A-97; DDL `CK_Unit_Code`, `UX_Unit_HotelId_Code` |
+| Name | bắt buộc · bỏ khoảng trắng đầu / cuối · ≤ 100 (đếm sau khi bỏ khoảng trắng) · duy nhất như Code · KHÔNG đổi được khi đơn vị đã dùng (UNIT_NAME_LOCKED) | R-01-03-2, R-01-03-4, R-01-03-11, R-01-03-12; BR-M01-003/004/005/047/056; A-97; DDL `CK_Unit_Name`, `UX_Unit_HotelId_Name` |
 | Status | bit · mặc định true (Sử dụng) · phân loại bật / tắt, KHÔNG vòng đời | R-01-03-7, BR-M01-009; A-60; DDL `DF_Unit_Status` |
-| ConfirmUnitRename | bit · mặc định false · ĐẦU VÀO của lệnh Sửa, không lưu, không có cột · chỉ có nghĩa khi `Name` đổi và còn tham chiếu | R-01-03-12, BR-M01-056 |
+
 | CreatedDate / CreatedUser | máy chủ điền khi tạo; dữ liệu nạp ghi `CreatedUser = 0` | R-01-03-15, A-59 |
 | UpdatedDate / UpdatedUser | để trống tới lần sửa đầu; máy chủ điền mỗi lần sửa | R-01-03-15 |
 | HotelId | `int NOT NULL`; máy chủ gán từ khách sạn đang mở lúc tạo, bất biến; không phải ô nhập, không có trong lệnh | R-01-03-17, A-97, A-83 |
 
-Câu báo lỗi: theo bảng "Ngoại lệ & mã lỗi" của F-01-03 (rỗng, vượt độ dài, sai tập ký tự, trùng, không còn, còn tham chiếu, đổi tên chưa xác nhận) — câu cụ thể ở 5.4 / 5.5 / 5.6. Tên mã (REQUIRED, LENGTH, CODE_CHARSET, DUPLICATE, NOT_FOUND, IN_USE, UNIT_RENAME_UNCONFIRMED) là tên GỢI Ý `[AI đề xuất]` của F-01-03 — "mã lỗi kỹ thuật chốt ở GĐ 6"; PRD này dùng làm nhãn truy vết, KHÔNG đặt chuỗi mã vào hợp đồng (xem §10).
+Câu báo lỗi: theo bảng "Ngoại lệ & mã lỗi" của F-01-03 (rỗng, vượt độ dài, sai tập ký tự, trùng, không còn, còn tham chiếu, đổi Mã, đổi Tên khi đã dùng) — câu cụ thể ở 5.4 / 5.5 / 5.6. Tên mã (REQUIRED, LENGTH, CODE_CHARSET, DUPLICATE, NOT_FOUND, IN_USE, CODE_IMMUTABLE, UNIT_NAME_LOCKED) là tên GỢI Ý `[AI đề xuất]` của F-01-03 — "mã lỗi kỹ thuật chốt ở GĐ 6"; PRD này dùng làm nhãn truy vết, KHÔNG đặt chuỗi mã vào hợp đồng (xem §10).
 
 ## 7. Permission matrix
 
@@ -307,7 +307,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ### 9.4 Đổi Mã khi bản ghi khác đang tham chiếu
 - **Trigger:** sửa Mã của đơn vị đã gán cho dịch vụ / sản phẩm.
 - **Detection:** không phát hiện — bản ghi khác lưu `UnitId`, không lưu Mã.
-- **Handling:** cho phép, KHÔNG cảnh báo; liên kết không vỡ (R-01-03-6, R-01-03-12, BR-M01-008).
+- **Handling:** (dev 2026-12-09) KHÔNG cho đổi Mã sau khi tạo — máy chủ từ chối CODE_IMMUTABLE «Mã không đổi được sau khi tạo», hộp Sửa khoá ô Mã (R-01-03-6). Tạo nhầm mã thì Ngừng sử dụng, hoặc Xoá khi chưa có tham chiếu, rồi tạo mới.
 - **Confidence:** ✅ Cert
 
 ### 9.5 Ngừng sử dụng khi còn tham chiếu
@@ -317,17 +317,17 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Confidence:** ✅ Cert (nghiệp vụ) · ⚠️ Verify (máy chủ KHÔNG ép cờ xác nhận ngừng sử dụng — chỉ giao diện chặn; xem 5.5 bước 5)
 - **Why/Alternative considered:** ép cờ xác nhận ngừng sử dụng ở máy chủ (an toàn hơn khi gọi thẳng API) cần thêm trường lệnh — nguồn chỉ yêu cầu ép cho ĐỔI TÊN (R-01-03-12), không cho ngừng sử dụng `[NEEDS CONFIRMATION: máy chủ có ép xác nhận khi ngừng sử dụng đơn vị còn tham chiếu không — mặc định KHÔNG]`.
 
-### 9.6 Đổi tên khi còn tham chiếu
+### 9.6 Đổi tên khi đơn vị đã dùng
 - **Trigger:** sửa `Name` (giá trị sau khi bỏ khoảng trắng khác giá trị đang lưu — chỉ đổi hoa-thường hay dấu cũng là đổi) của đơn vị còn `Service` / `Product` tham chiếu.
-- **Detection:** giao diện: so `Name` đã chuẩn hoá với giá trị đang lưu rồi gọi đếm tham chiếu (5.7); máy chủ: kiểm lại trong Edit (5.5 bước 3) — không tin giao diện.
-- **Handling:** giao diện hiện M5 "Đơn vị tính đang được N bản ghi khác sử dụng: Dịch vụ n; Sản phẩm n. Đổi tên làm các bản ghi đó hiển thị tên mới đi kèm số lượng đã ghi. Xác nhận đổi tên?" (R-01-03-11, BR-M01-056, D91); Xác nhận ⇒ gửi Edit với `ConfirmUnitRename = true`; Từ chối ⇒ không ghi, giữ hộp thoại sửa. Gọi thẳng API khi `ConfirmUnitRename` ≠ true ⇒ máy chủ từ chối "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên" (UNIT_RENAME_UNCONFIRMED), không ghi (R-01-03-12). `Name` không đổi hoặc đếm = 0 ⇒ không cảnh báo.
-- **Confidence:** ✅ Cert
-- **Why/Alternative considered:** F-01-03 UI-01-03-4: M5 nêu tổng và số theo từng bảng (phương án khác — chỉ một dòng tổng — ít thông tin hơn SRS BR-M01-056).
+- **Detection:** giao diện: hộp Sửa gọi đếm tham chiếu (5.7) cùng lúc GetById; máy chủ: kiểm lại trong Edit (5.5 bước 3) — không tin giao diện.
+- **Handling:** (dev 2026-12-09; thay luật cũ «cảnh báo M5 rồi cho đổi» — đổi tên làm báo cáo cũ đổi chữ) đã dùng ⇒ ô Tên KHOÁ (biểu tượng khoá, một dòng ghi chú cố định); gọi thẳng API đổi Tên ⇒ máy chủ từ chối UNIT_NAME_LOCKED «Đơn vị tính đã được dùng nên không đổi được Tên» (field Name), không ghi (R-01-03-11). Đơn vị chưa dùng đổi tên được.
+- **Confidence:** ✅ Cert (dev 2026-12-09)
+- **Why/Alternative considered:** đổi tên cho phép (có xác nhận) làm số liệu báo cáo cũ hiển thị tên mới; dev chọn khoá hẳn — muốn tên khác thì tạo đơn vị mới và Ngừng sử dụng đơn vị cũ.
 
 ### 9.7 Một lần Lưu vừa đổi tên vừa tắt trạng thái
-- **Trigger:** sửa, vừa đổi `Name` vừa đổi `Status` bật → tắt, bấm Lưu, đơn vị còn tham chiếu.
-- **Detection:** giao diện thấy cả hai thay đổi sau một lần đếm tham chiếu.
-- **Handling:** hộp đổi tên M5 hiện TRƯỚC hộp ngừng sử dụng M4; từ chối ở hộp nào cũng KHÔNG ghi gì (không gọi Edit); xác nhận cả hai ⇒ MỘT lệnh Edit duy nhất với `ConfirmUnitRename = true` (R-01-03-13; OQ-M01-017 đã đóng, D91).
+- **Trigger:** sửa, vừa đổi `Name` vừa đổi `Status` bật → tắt, bấm Lưu.
+- **Detection:** máy chủ: đếm tham chiếu trong Edit.
+- **Handling:** đơn vị đã dùng ⇒ `Name` bị chặn (9.6), KHÔNG ghi gì, hộp ngừng sử dụng M4 không hiện; chưa dùng ⇒ ghi cả hai, không hộp nào (R-01-03-13, dev 2026-12-09).
 - **Confidence:** ✅ Cert
 
 ### 9.8 Xoá khi còn tham chiếu
@@ -355,9 +355,9 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — cách lọc phía module dùng (không phải module này).
 
 ### 9.12 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
-- **Trigger:** `Service` / `Product` mới trỏ tới đơn vị ngay sau lần đếm, trước khi Lưu (đổi tên) hoặc Xoá.
+- **Trigger:** `Service` / `Product` mới trỏ tới đơn vị ngay sau lần mở hộp / lần đếm, trước khi Lưu (đổi tên) hoặc Xoá.
 - **Detection:** máy chủ đếm lại ngay trước khi ghi (đổi tên) hoặc xoá, trong cùng giao dịch; giao dịch XOÁ chạy ở mức **SERIALIZABLE** (khoá khoảng đọc tới khi commit — A-140 C3, lessons #26).
-- **Handling:** Xoá: nếu lúc đếm lại đã > 0 ⇒ chặn như 9.8; dịch vụ / sản phẩm gắn đơn vị chen vào SAU lần đếm lại phải chờ giao dịch xoá kết thúc (hoặc một bên bị huỷ vì bế tắc và làm lại). Đổi tên: nếu lúc đếm lại > 0 mà giao diện đã hiểu là "không cần xác nhận" (`ConfirmUnitRename` ≠ true) ⇒ từ chối như 9.6 và giao diện nạp lại; đổi tên CÓ đếm (chưa xác nhận) chạy đếm + ghi trong MỘT giao dịch **SERIALIZABLE** (A-145, lessons #26) — dịch vụ / sản phẩm gắn đơn vị chen vào phải chờ; nạn nhân bế tắc 1205 ⇒ «Dữ liệu vừa được người khác đổi cùng lúc — chưa ghi gì. Hãy tải lại rồi thử lại.», không ghi, không nhật ký. Không đổi tên / đã xác nhận ⇒ không đếm, giữ mức mặc định. Không có khoá ngoại vật lý (A-60).
+- **Handling:** Xoá: nếu lúc đếm lại đã > 0 ⇒ chặn như 9.8; dịch vụ / sản phẩm gắn đơn vị chen vào SAU lần đếm lại phải chờ giao dịch xoá kết thúc (hoặc một bên bị huỷ vì bế tắc và làm lại). Đổi tên: đếm lại > 0 ⇒ từ chối UNIT_NAME_LOCKED như 9.6 (đếm trong giao dịch SERIALIZABLE nên đơn vị vừa được dùng giữa lúc mở hộp và lúc Lưu cũng bị chặn).
 - **Confidence:** ✅ Cert (Xoá — A-140; đổi tên — A-145)
 
 ### 9.13 Đếm tham chiếu khi bảng Service / Product chưa có trong CSDL
@@ -375,7 +375,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ### 9.15 So sánh Name để xác định có đổi tên
 - **Trigger:** sửa; người dùng gõ lại `Name` chỉ khác hoa-thường ("chai" ↔ "Chai"), dấu ("Dem" ↔ "Đêm") hoặc thừa / thiếu khoảng trắng đầu / cuối.
 - **Detection:** so `Name` mới (đã bỏ khoảng trắng đầu / cuối) với `Name` đang lưu theo từng ký tự (phân biệt hoa-thường và dấu); chỉ khác khoảng trắng đầu / cuối ⇒ KHÔNG phải đổi tên.
-- **Handling:** khác ⇒ tính là đổi tên (R-01-03-11, BR-M01-056); kiểm trùng Tên ở 9.1 vẫn không phân biệt hoa thường và loại trừ chính bản ghi nên đổi "chai" → "Chai" KHÔNG báo trùng. Chuẩn hoá Unicode về dạng dựng sẵn (NFC) trước khi so để gõ tổ hợp / dựng sẵn không bị tính nhầm là đổi `[AI-PROPOSED]`.
+- **Handling:** khác ⇒ tính là đổi tên (R-01-03-11; đơn vị đã dùng ⇒ bị chặn UNIT_NAME_LOCKED); kiểm trùng Tên ở 9.1 vẫn không phân biệt hoa thường và loại trừ chính bản ghi nên đổi "chai" → "Chai" KHÔNG báo trùng. Chuẩn hoá Unicode về dạng dựng sẵn (NFC) trước khi so để gõ tổ hợp / dựng sẵn không bị tính nhầm là đổi `[AI-PROPOSED]`.
 - **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — phần chuẩn hoá Unicode không có trong nguồn.
 
 ### 9.16 Sửa bản ghi người khác vừa đổi
@@ -389,8 +389,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Nguồn quy tắc:** `F-01-03-don-vi-tinh.md` R-01-03-1…19 (dẫn BR-M01-xxx ở cột nguồn từng dòng §6 / §9).
 - **Tên module ≠ tên entity (D-02, S9):** thư mục spec = `module:` = controller = `MeasureUnit` (route `api/main/MeasureUnit`, tên quyền `MeasureUnit/…`); entity / bảng giữ `Unit` ⇒ `module.yaml` khai `rootEntity: Unit`; dịch vụ / DTO / lệnh theo entity (`IUnitService`, `UnitDTO`, `CreateUnitCommand`…) theo `conventions.yaml → domain.modulePattern.derivation`.
 - **Code là khoá tự nhiên NHƯNG KHÔNG dùng shorthand `naturalKey: Code`:** vocabulary ép `^[a-z0-9-]+$` và `GetByCode`; luật thật của đơn vị tính khác (cho chữ HOA, `_`; không tra theo Code — R-01-03-1, R-01-03-6). Regex khai tay ở `model.yaml` (`pattern` + `patternMessage`) vì nguồn nêu rõ định dạng (BR-M01-048).
-- **`ConfirmUnitRename` (R-01-03-12):** ĐẦU VÀO của lệnh Sửa, không lưu ở `Unit`. Khung lấy kiểu trường của lệnh từ `model.yaml` (`commandOnly: true` = trường phụ trợ KHÔNG map cột DB, không vào DTO đọc) ⇒ khai ở đó rồi dùng khối `commands:` của `api.yaml` để chỉ `EditUnitCommand` mang nó, `CreateUnitCommand` thì không (DEVIATION D1).
-- **Mã lỗi `UNIT_RENAME_UNCONFIRMED`:** tên gợi ý của F-01-03; khung KHÔNG có sổ mã lỗi chuỗi cho module — `APIResponse.ErrorCode` là enum đóng của lõi (`error-codes.yaml` 6.0.0), FE phân biệt lỗi nghiệp vụ bằng `Status` + `Message`. Hợp đồng ghi đúng CÂU báo ("Đơn vị tính đang được sử dụng, cần xác nhận đổi tên"); tên mã giữ làm nhãn truy vết ở PRD / `api.yaml` (GAP G1).
+- **`ConfirmUnitRename` (R-01-03-12): ĐÃ BỎ dev 2026-12-09** cùng khối `commands:` của `CreateUnitCommand` — lệnh Sửa chỉ còn `Id`, `Code`, `Name`, `Status`, `ExpectedUpdatedDate`.
+- **Mã lỗi `CODE_IMMUTABLE` / `UNIT_NAME_LOCKED` (dev 2026-12-09):** nhãn truy vết; `APIResponse.ErrorCode` là enum đóng của lõi nên FE phân biệt bằng `Status` + `Message` + `Field` (`Code` / `Name`) — hợp đồng ghi đúng CÂU báo. `UNIT_RENAME_UNCONFIRMED` (cũ) đã bỏ.
 - **Danh sách (list):** đầu trang: `Thêm mới` (chính), `Lịch sử` (nút lõi), trợ giúp; hàng chip trạng thái; lưới ≤ 8 cột; tìm ở TIÊU ĐỀ CỘT, không ô tìm nhanh (UI-01-03-1); trạng thái hiện theo cột bool chuẩn của khung (xem §12); rỗng chưa có dữ liệu: "Chưa có đơn vị tính" + nút "Thêm đơn vị tính"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại" (F-01-03 mục Giao diện M1).
 - **`listStandard.exclude: [export, import]`** + lý do: SRS MOD-01 không có xuất / nhập file và không có thao tác hàng loạt (UI-01-03-2; dev duyệt 2026-11-21). `bulk` KHÔNG thuộc tập hợp lệ của `exclude` (`exclude ⊂ {export, import}`, spec-lint R83 LS3) ⇒ "không hàng loạt" thể hiện bằng việc KHÔNG khai `BatchDelete` và `bulkActions: []`. `listStandard.pageSize: { default: 50, max: 100 }` (R83 LS8; R-01-03-18).
 - **Công bố cho module khác (VW-10):** lời gọi mang khách sạn, chỉ trả bản ghi của khách sạn đó, sắp theo Name tăng dần theo bảng so sánh tiếng Việt (R-01-03-18). Hiện thực: API có phạm vi của module dùng (`SearchUnits` ở Product và Service) `[AI-PROPOSED]`; giao diện DI `VW-10` giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: VW-10 là interface DI riêng khi module Đơn / báo cáo sinh]`.
@@ -415,9 +415,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 | `MeasureUnitForm` (M2) | `form-dialog` · dual · `md` | Thêm / sửa. Mã* (chữ, ≤ 50) · Tên* (chữ, ≤ 100) · Trạng thái (công tắc, bật sẵn). Nút: `Lưu` (chính), `Đóng`, `Xoá` (chỉ khi sửa) | GetById, Create, Edit, Delete | — |
 | `MeasureUnitDeleteConfirm` (M3) | `confirm` · `sm` | Xác nhận xoá — CHỈ hiện khi đếm tham chiếu = 0; còn tham chiếu thì hiện lỗi "Không thể xoá vì đã có N bản ghi khác sử dụng" thay cho hộp này | CountReferences, Delete | mở từ nút `Xoá` của M2 |
 | `MeasureUnitDeactivateConfirm` (M4) | `confirm` · `md` | Cảnh báo ngừng sử dụng khi còn tham chiếu: "Bản ghi đang được N bản ghi khác sử dụng" kèm số theo từng bảng; nút `Xác nhận` / `Từ chối`; Từ chối giữ hộp sửa | CountReferences, Edit | mở khi `Lưu` ở M2 với Trạng thái bật → tắt |
-| `MeasureUnitRenameConfirm` (M5) | `confirm` · `md` | Cảnh báo đổi tên khi còn tham chiếu: nội dung nêu tổng N và số theo từng bảng (Dịch vụ, Sản phẩm); nút `Xác nhận đổi tên` / `Từ chối`; Xác nhận ⇒ Edit mang `ConfirmUnitRename = true`; Từ chối giữ hộp sửa. Hiện TRƯỚC M4 khi vừa đổi tên vừa tắt trạng thái (R-01-03-13) | CountReferences, Edit | mở khi `Lưu` ở M2 với `Name` đổi |
 
-**Bố cục form (bằng lời):** ba hàng xếp dọc như hình phác M2 — Mã, Tên, Trạng thái (công tắc) — MỘT khối `kind: form` không tiêu đề nhóm. Form có 3 ô (< 5) nên luật chia nhóm C30 (SLS 3.4.0, từ 5 ô) KHÔNG áp dụng. `ConfirmUnitRename` KHÔNG phải ô trên form — giao diện tự đặt theo hộp M5. `Lịch sử` ở M1 là nút lõi (popup nhật ký) — không khai.
+**Bố cục form (bằng lời):** ba hàng xếp dọc như hình phác M2 — Mã, Tên, Trạng thái (công tắc) — MỘT khối `kind: form` không tiêu đề nhóm. Form có 3 ô (< 5) nên luật chia nhóm C30 (SLS 3.4.0, từ 5 ô) KHÔNG áp dụng. Mã CHỈ ĐỌC khi Sửa; Tên KHOÁ khi đơn vị đã dùng (một dòng ghi chú cố định dưới ô) — dev 2026-12-09. `Lịch sử` ở M1 là nút lõi (popup nhật ký) — không khai.
 
 **Cột lưới M1:** STT · Mã (đậm, tìm) · Tên (tìm) · Trạng thái (tìm; chip) · Ngày tạo · Ngày sửa. F-01-03 M1 viết "pill có viền"; `screens.yaml` dùng cột bool chuẩn của khung (`cell: status`, preset `active`: biểu tượng ✓ / ✗ — quy ước cờ bật / tắt) như GuestClass `[NEEDS CONFIRMATION: cột Trạng thái hiện icon hay pill chữ "Sử dụng / Ngừng sử dụng" — cùng điểm mở với GuestClass]` (DEVIATION D4).
 
@@ -429,8 +428,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 - [x] Mục đích section đúng business intent? (dev đã chốt prep-prompt 2026-11-21)
 - [x] Vocabulary shorthand đúng? (audit standard · permission standard không Export · volume small)
-- [ ] Endpoint **CountReferences** (5.7): quyền Index hay Edit? Máy chủ có ép xác nhận khi ngừng sử dụng (9.5), chỉ ép đổi tên (R-01-03-12)?
-- [ ] **Edit / ConfirmUnitRename** (5.5): trường khai là `commandOnly` ở `model.yaml` + khối `commands:` ở `api.yaml` (DEVIATION D1) có chấp nhận không? Mã `UNIT_RENAME_UNCONFIRMED` chỉ là nhãn, hợp đồng dùng câu báo (GAP G1)?
+- [ ] Endpoint **CountReferences** (5.7): quyền Index hay Edit? Máy chủ có ép xác nhận khi ngừng sử dụng (9.5)?
+
 - [ ] Edge cases ⚠️ Verify: 9.5, 9.10, 9.11, 9.12, 9.13, 9.15
 - [ ] Ô chọn đơn vị ở module khác (`SearchUnits`): trả cả đơn vị Ngừng sử dụng kèm `Status`, bên dùng tự lọc (A-97)
 

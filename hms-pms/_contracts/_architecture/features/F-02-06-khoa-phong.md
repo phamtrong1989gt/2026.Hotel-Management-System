@@ -64,7 +64,7 @@ K78 gồm hai cách vào: từng phòng ở chức năng này, hoặc nhiều ph
 3. Phòng không còn khoá hiệu lực nào khác thì khả dụng trở lại; MOD-05 thấy qua đọc VW-07.
 
 ## Quy tắc nghiệp vụ
-> **Giai đoạn bộ sinh #12 (dev chốt 2026-11-23 — `_session/decisions.md` A-91):** KHOÁ HÀNG LOẠT (R-02-05-40) làm ở module này bằng `RoomBlock/BatchCreate` (hàng loạt chuẩn lõi); chống gửi trùng bằng `RequestId` + `CommandRequest` (R-02-06-10 / 11); GATE-08 qua `IRoomChangeGate.CheckBlockAsync` (chưa có bên đăng ký ⇒ cho qua, lệch chữ R-02-06-14 có chủ đích); KHÔNG làm TX-11 / `ERR-BUSY` / `ERR-DAY` (R-02-06-12 phần giữ khoá hàng, R-02-06-26) — thay bằng chỉ mục duy nhất + giao dịch thường; CÓ Xuất Excel, KHÔNG Nhập Excel. Quy tắc dưới đây GIỮ NGUYÊN làm nguồn chân lý cho giai đoạn đầy đủ.
+> **Giai đoạn bộ sinh #12 (dev chốt 2026-11-23 — `_session/decisions.md` A-91):** KHOÁ HÀNG LOẠT (R-02-05-40) làm ở module này bằng `RoomBlock/BatchCreate` (hàng loạt chuẩn lõi); chống gửi trùng bằng `RequestId` + `CommandRequest` (R-02-06-10 / 11); GATE-08 qua `IRoomChangeGate.CheckBlockAsync` (dev 2026-12-09: bản kiểm tra THẬT của MOD-06 đã đăng ký — bản «cho qua» chỉ còn dùng ở test; R-02-06-14 làm đúng chữ: không kiểm tra được ⇒ Chặn); KHÔNG làm TX-11 / `ERR-BUSY` / `ERR-DAY` (R-02-06-12 phần giữ khoá hàng, R-02-06-26) — thay bằng chỉ mục duy nhất + giao dịch thường; CÓ Xuất Excel, KHÔNG Nhập Excel. Quy tắc dưới đây GIỮ NGUYÊN làm nguồn chân lý cho giai đoạn đầy đủ.
 
 | Mã | Quy tắc | Nguồn |
 |---|---|---|

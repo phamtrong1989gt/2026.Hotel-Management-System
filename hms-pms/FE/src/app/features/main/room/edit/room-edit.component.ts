@@ -1,9 +1,10 @@
 // edit/room-edit.component.ts — M2 «Hộp thêm / sửa phòng» (screens.yaml RoomForm, form-dialog dual) + hộp xác nhận bespoke M5 «Vẫn lưu» (RoomGateConfirm) và M2a Xoá (RoomDeleteConfirm). Gen bởi pt-dev (fe) (extends BaseDialogModuleComponent).
-// UI/UX HOÃN (decisions #9): bản cơ bản theo ux/kinds/form-dialog (E1 — 6 ô nhập < 25 ⇒ hộp thường, KHÔNG toàn màn): THÊM = `dialog-lg`, SỬA = `dialog-xl` (hai khối con bên dưới form). KHÔNG route create / :id, KHÔNG CSS / màu / component riêng.
+// UI/UX (decisions #9; dev duyệt xếp lại 2026-12-09, đợt «dễ nhập», chỉ FE): bản cơ bản theo ux/kinds/form-dialog (E1 — 6 ô nhập < 25 ⇒ hộp thường, KHÔNG toàn màn): THÊM = `dialog-lg`, SỬA = `dialog-xl` (hai khối con bên dưới form, CHỈ khi Sửa; Thêm ⇒ một dòng gợi ý).
+// Ô hay nhập đứng đầu (Khu vực · Tầng · Loại phòng · Mã), Thứ tự + Trạng thái ở «Tuỳ chọn khác»; «Lưu và thêm mới» nhớ Khu vực · Tầng · Loại phòng và điền Thứ tự kế tiếp. KHÔNG route create / :id, KHÔNG CSS / màu / component riêng.
 //   • KHU VỰC · TẦNG · LOẠI PHÒNG (R-02-05-5/9; decisions #11 — KHÁC Floor.ZoneId, ĐỔI ĐƯỢC khi sửa): ba `ct-select-for-api` DÙNG THẲNG (`ct-field type="select-api"` không nối `errorText`, fe-patterns §B27 mục 2). Tầng PHỤ THUỘC Khu vực bằng
 //     `select-api` + `?zoneId=` (decisions #18 — KHÔNG `dependsOn`); đổi Khu vực ⇒ XOÁ lựa chọn Tầng (hàm thuần `floorAfterZoneChange`) và nạp lại danh sách tầng của khu vực mới; lỗi máy chủ «Tầng không thuộc khu vực đã chọn» hiện dưới ô Tầng.
 //   • THỨ TỰ (R-02-05-8; recipe B25): hộp THÊM gọi GetNextOrder THEO TẦNG mỗi khi tầng đổi, chừng nào người dùng CHƯA gõ / xoá ô Thứ tự (`canApplyNextOrder`, chỉ `dirty`); hộp SỬA KHÔNG gọi.
-//   • MÃ (R-02-05-13; B25 mục 5): hộp SỬA khoá ô Mã NGAY khi mở (fail-closed), mở khoá CHỈ khi GetById trả `referenceCount` = 0; > 0 ⇒ giữ khoá + ghi chú «Không thể đổi vì đã có N bản ghi khác sử dụng».
+//   • MÃ (R-02-05-13, dev 2026-12-09): Mã KHÔNG đổi được sau khi tạo — dù phòng chưa có tham chiếu nào (thay luật cũ «khoá khi đã dùng, mở khi đếm = 0»): hộp SỬA khoá ô Mã NGAY khi mở (trước `initFormWithDto`; biểu tượng khoá), KHÔNG mở khoá lại, KHÔNG ghi chú đếm tham chiếu; máy chủ từ chối CODE_IMMUTABLE nếu gửi Mã khác. Mã vẫn nằm trong `getRawValue()`.
 //   • BA Ô BUỒNG PHÒNG (R-02-05-7, MOD-05 sở hữu): dải CHỈ XEM `ct-info` ở hộp SỬA (trạng thái · ghi chú · cập nhật lúc); hộp THÊM không hiện (máy chủ đặt Dirty).
 //   • M5 «VẪN LƯU» (R-02-05-10/11/15; decisions #13): SỬA mà đổi Loại phòng / tắt Trạng thái ⇒ CheckGate (mỗi loại thay đổi một lần) + CountReferences (khi tắt) dựng MỘT hộp TRƯỚC khi ghi: có phòng Chặn ⇒ hộp chỉ «Đóng», KHÔNG ghi; có Cảnh báo
 //     hoặc còn tham chiếu khi tắt ⇒ «Vẫn lưu» / «Huỷ» — «Vẫn lưu» gửi `confirmWarnings = true`; ngược lại ghi thẳng (`confirmWarnings = false` TƯỜNG MINH — lessons #13). Máy chủ ép lại ở lệnh Sửa; cảnh báo đếm tham chiếu DC-12 là bước giao diện.
@@ -21,7 +22,7 @@ import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectio
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { BehaviorSubject, Observable, Subject, catchError, distinctUntilChanged, firstValueFrom, map, of, shareReplay, switchMap, take } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, catchError, distinctUntilChanged, firstValueFrom, forkJoin, map, of, shareReplay, switchMap, take } from 'rxjs';
 import { notBlank, patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { serverErrorText } from '@core/utils/server-field-error.util';
@@ -40,7 +41,7 @@ import { RoomService } from '../room.service';
 import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 import { loadAll } from '../../../shared/stable-load.util';
 import {
-  buildCreatePayload, buildEditPayload, canApplyNextOrder, childRoleKeys, codeEditableAfterLoad, floorAfterZoneChange, gateItemsOf, gateKindsOf, gateLines, isDeactivating, mergeGateItems, nextOrderOf,
+  buildCreatePayload, buildEditPayload, canApplyNextOrder, childRoleKeys, floorAfterZoneChange, gateItemsOf, gateKindsOf, gateLines, isDeactivating, mergeGateItems, nextOrderOf,
   optionsOf, positiveIntOrNull, referenceRowsOf, referenceTotal, saveConfirmMode, summarizeGate, type ChildRoleKeys,
 } from '../room.util';
 import { RoomConnectionBlockComponent } from '../blocks/room-connection-block.component';
@@ -95,9 +96,6 @@ export class RoomEditComponent
   /** Yêu cầu tính lại Thứ tự điền sẵn theo tầng (Id tầng); `switchMap` huỷ lượt cũ khi người dùng đổi tầng nhanh. */
   private readonly nextOrderRequest$ = new Subject<number>();
 
-  /** Tổng tham chiếu DC-12 do GetById trả (null = chưa biết / không đọc được ⇒ ô Mã giữ khoá — fail-closed). */
-  referenceCount: number | null = null;
-
   /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; Trạng thái bật sẵn, Thứ tự trống chờ GetNextOrder, ba khoá ngoại trống chờ người dùng). */
   constructor(
     dialogRef: MatDialogRef<RoomEditComponent>,
@@ -121,7 +119,7 @@ export class RoomEditComponent
 
   /**
    * Khởi tạo form của hộp: Sửa ⇒ KHOÁ ô Mã NGAY (trước khi dựng `controlOptions` — ảnh chụp `disabled` lúc dựng, fe-codegen-guide §1f; B25 mục 5) rồi nhờ base nạp lại bản MỚI NHẤT bằng GetById (R-02-05 «Sửa» bước 1); nạp xong `afterLoaded`
-   * mở khoá ô Mã khi `referenceCount` = 0 và nạp tầng của khu vực. Thêm ⇒ nối luồng Thứ tự điền sẵn + nạp danh sách khu vực / loại phòng ban đầu.
+   * nạp tầng của khu vực (ô Mã giữ khoá — R-02-05-13, dev 2026-12-09). Thêm ⇒ nối luồng Thứ tự điền sẵn + nạp danh sách khu vực / loại phòng ban đầu.
    */
   ngOnInit() {
     if (!this.isCreate) this.form.get('code')?.disable({ emitEvent: false });
@@ -132,7 +130,7 @@ export class RoomEditComponent
     this.zoneId$.next(zoneIdAtOpen(this.form.get('zoneId')?.value, this.data?.dto));
     this.initFormWithDto(
       (form, data) => { },
-      (form, rs, data) => this.afterLoaded(rs),
+      (form, rs, data) => this.afterLoaded(),
       RoomCommand,
     );
     if (this.isCreate) this.initCreateMode();
@@ -213,27 +211,15 @@ export class RoomEditComponent
     return Array.isArray(src) ? src : null;
   }
 
-  // ── NẠP XONG + KHOÁ Ô MÃ ──────────────────────────────────────────────────────
+  // ── NẠP XONG ─────────────────────────────────────────────────────────────────
 
   /**
-   * Hook sau khi GetById về (hộp SỬA, cả lần «Nạp lại»): mở khoá ô Mã CHỈ khi phản hồi THÀNH CÔNG và `referenceCount` = 0 (R-02-05-13); còn lại (> 0, phản hồi lỗi / không có số) ⇒ KHOÁ LẠI (fail-closed — máy chủ vẫn kiểm và trả CODE_LOCKED). Đọc từ PHẢN HỒI, không từ dòng lưới
-   * (dòng lưới có `referenceCount` mặc định 0 ⇒ sẽ mở khoá nhầm). Nạp lại tầng theo khu vực vừa nạp. Tham số: `rs` phong bì GetById. Tác dụng phụ: `enable` ô Mã + cập nhật `controlOptions`.
+   * Hook sau khi GetById về (hộp SỬA, cả lần «Nạp lại»): nạp lại tầng theo khu vực vừa nạp. Ô Mã KHÔNG mở khoá ở đây (R-02-05-13, dev 2026-12-09: Mã bất biến sau khi tạo, kể cả phòng chưa có tham chiếu).
+   * Tác dụng phụ: phát Id khu vực cho ô Tầng + đánh dấu vẽ lại.
    */
-  private afterLoaded(rs: unknown): void {
+  private afterLoaded(): void {
     this.zoneId$.next(positiveIntOrNull(this.form.get('zoneId')?.value));
-    const fresh = this.responseAdapter.mutation(rs).ok ? this.responseAdapter.payload<RoomDTO | null>(rs) : null;
-    const count = typeof fresh?.referenceCount === 'number' && Number.isFinite(fresh.referenceCount) && fresh.referenceCount >= 0 ? fresh.referenceCount : null;
-    this.referenceCount = count;
-    const code = this.form.get('code');
-    if (codeEditableAfterLoad(count)) code?.enable({ emitEvent: false });
-    else code?.disable({ emitEvent: false });   // nạp lại thấy còn tham chiếu / phản hồi lỗi ⇒ KHOÁ lại cả khi lần trước đã mở (A-145)
-    this.updateControlOptionsValueByName('code');   // ct-field mở / khoá lại theo ảnh chụp controlOptions — phải cập nhật sau mỗi lần đổi khoá
     this.cdr.markForCheck();
-  }
-
-  /** Ghi chú dưới ô Mã khi bị khoá vì còn tham chiếu: «Không thể đổi vì đã có N bản ghi khác sử dụng»; chưa biết / không còn tham chiếu ⇒ ''. */
-  get codeNote(): string {
-    return this.referenceCount !== null && this.referenceCount > 0 ? this.translate.instant('room.codeLocked', { n: this.referenceCount }) : '';
   }
 
   // ── THÊM: THỨ TỰ ĐIỀN SẴN THEO TẦNG ──────────────────────────────────────────
@@ -262,18 +248,33 @@ export class RoomEditComponent
     }
   }
 
+  /** Khu vực · Tầng · Loại phòng của lần Lưu thêm mới vừa rồi, để chọn lại khi «Lưu và thêm mới» (nhập tiếp nhiều phòng cùng tầng, cùng loại). */
+  private keptForNext: { zoneId: number | null; floorId: number | null; roomTypeId: number | null } = { zoneId: null, floorId: null, roomTypeId: null };
+
+  /** Đặt giá trị một ô khi MÁY điền (không phải người dùng): không phát sự kiện, không đánh dấu `dirty` / `touched`. */
+  private setQuietly(name: string, value: unknown): void {
+    this.form.get(name)?.setValue(value, { emitEvent: false });
+  }
+
   /**
-   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (ba khoá ngoại + Thứ tự TRỐNG — Loại phòng theo bộ lọc của lưới do máy điền SAU khi hộp mở nên không nằm trong ảnh chụp lúc mở) ⇒ danh sách Tầng
-   * về rỗng (khu vực đã trống) và điền lại Loại phòng theo bộ lọc như lúc mở. Thứ tự sẽ được tính khi người dùng chọn Tầng. Tác dụng phụ: phát `zoneId$` = null (ô Tầng nạp lại).
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (ba khoá ngoại + Thứ tự TRỐNG) rồi CHỌN LẠI Khu vực · Tầng · Loại phòng vừa dùng (`keptForNext`; chỉ giữ mục còn nằm trong danh sách đang hiện — ô chọn mới có nhãn)
+   * và tính lại Thứ tự = số kế tiếp của tầng (GetNextOrder). Tầng không giữ được khi Khu vực không giữ được. Không giữ được Loại phòng ⇒ điền theo bộ lọc của lưới như lúc mở. Giá trị chọn lại KHÔNG đánh dấu `dirty` ⇒ đóng hộp ngay không bị hỏi bỏ thay đổi.
+   * Tác dụng phụ: phát `zoneId$` (Khu vực không giữ được ⇒ null, ô Tầng nạp lại rỗng); GET /GetNextOrder khi giữ được Tầng.
    */
   afterResetForNext(): void {
     if (!this.isCreate) return;
-    this.zoneId$.next(null);
+    const { zoneId, floorId, roomTypeId } = this.keptForNext;
     const prefill = positiveIntOrNull(this.data?.prefillRoomTypeId);
-    if (prefill === null) return;
-    this.roomTypeOptions$.pipe(take(1)).subscribe((list) => {
-      const ctrl = this.form.get('roomTypeId');
-      if (ctrl && !ctrl.value && list.some((t) => t.id === prefill)) { ctrl.setValue(prefill); this.cdr.markForCheck(); }   // máy điền ⇒ KHÔNG markAsDirty / markAsTouched
+    forkJoin({ zones: this.zoneOptions$.pipe(take(1)), floors: this.floorOptions$.pipe(take(1)), types: this.roomTypeOptions$.pipe(take(1)) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ zones, floors, types }) => {
+      const zoneKept = zoneId !== null && zones.some((z) => z.id === zoneId) ? zoneId : null;
+      const floorKept = zoneKept !== null && floorId !== null && floors.some((f) => f.id === floorId) ? floorId : null;
+      const typeKept = [roomTypeId, prefill].find((id): id is number => id !== null && types.some((t) => t.id === id)) ?? null;
+      this.setQuietly('zoneId', zoneKept);
+      this.setQuietly('floorId', floorKept);
+      this.setQuietly('roomTypeId', typeKept);
+      this.zoneId$.next(zoneKept);
+      if (floorKept !== null) this.nextOrderRequest$.next(floorKept);
+      this.cdr.markForCheck();
     });
   }
 
@@ -389,7 +390,11 @@ export class RoomEditComponent
   override saveApi = (isEdit: boolean): any => {
     if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
-    if (!isEdit) return firstValueFrom(this.service.create(buildCreatePayload(this.form.getRawValue())));
+    if (!isEdit) {
+      const raw = this.form.getRawValue();
+      this.keptForNext = { zoneId: positiveIntOrNull(raw['zoneId']), floorId: positiveIntOrNull(raw['floorId']), roomTypeId: positiveIntOrNull(raw['roomTypeId']) };
+      return firstValueFrom(this.service.create(buildCreatePayload(raw)));
+    }
     return this.saveEdit();
   };
 

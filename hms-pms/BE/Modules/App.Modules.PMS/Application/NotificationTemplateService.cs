@@ -37,7 +37,7 @@ public partial class NotificationTemplateService : INotificationTemplateService
     private const string MSG_DUPLICATE = "Mã đã tồn tại";
 
     /// <summary>Câu báo đổi trường bất biến (IMMUTABLE_FIELD) [AI đề xuất câu chữ].</summary>
-    private const string MSG_IMMUTABLE = "Không đổi được Mã, Loại thông báo và Kênh của mẫu đã tạo";
+    private const string MSG_IMMUTABLE = "Không đổi được Loại thông báo và Kênh của mẫu đã tạo";
 
     /// <summary>Câu báo sửa đồng thời (R-14-01-17).</summary>
     private const string MSG_CONCURRENT = "Mẫu đã bị người khác sửa, hãy nạp lại";
@@ -180,8 +180,12 @@ public partial class NotificationTemplateService : INotificationTemplateService
             if (existing == null)
                 return Fail<NotificationTemplateDTO>(ResponseMessages.NotFound);
 
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-14-01-2, dev 2026-12-09): CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, tách khỏi IMMUTABLE_FIELD của Loại / Kênh.
+            if (IsCodeChanged(existing, model))
+                return Fail<NotificationTemplateDTO>(CatalogCodeLock.Message, CatalogCodeLock.Field);
+
             var immutable = ChangedImmutableField(existing, model);
-            // [Guard] Mã / Loại / Kênh bất biến (R-14-01-2, -5, -6).
+            // [Guard] Loại / Kênh bất biến (R-14-01-5, -6).
             if (immutable != null)
                 return Fail<NotificationTemplateDTO>(MSG_IMMUTABLE, immutable);
 

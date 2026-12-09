@@ -28,7 +28,7 @@ root:
     permission: Index
     params: [id: int]
     response: RoomDTO
-    note: "Nạp lại bản ghi MỚI NHẤT trước khi mở hộp Sửa; kèm ReferenceCount (tổng tham chiếu DC-12) để khoá ô Mã khi > 0 (R-02-05-13). Không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403."
+    note: "Nạp lại bản ghi MỚI NHẤT trước khi mở hộp Sửa; kèm ReferenceCount (tổng tham chiếu DC-12; còn dùng cho xoá / ngừng sử dụng — KHÔNG còn quyết định khoá ô Mã: từ 2026-12-09 ô Mã LUÔN khoá khi Sửa, R-02-05-13). Không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403."
 
   - action: GetNextOrder
     method: GET
@@ -113,8 +113,8 @@ root:
     response: RoomDTO
     note: |
       KHOÁ LẠC QUAN (A-140 C2, review Room 2026-12-02): lệnh mang ExpectedUpdatedDate = mốc phòng lúc mở hộp (UpdatedDate, chưa sửa lần nào ⇒ CreatedDate; [Required] DateTime?). Thiếu ⇒ lỗi «Thiếu mốc thời gian…» (Field = ExpectedUpdatedDate); lệch (người khác đã sửa / ngừng sử dụng hàng loạt / đổi loại hàng loạt sau lúc mở) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (Field = ExpectedUpdatedDate), KHÔNG ghi; UpdatedDate là concurrency token (RoomConfiguration) nên ghi chen SAU bước so mốc cũng ra ERR-STATE (hàng còn) hoặc «Dữ liệu không tồn tại» (hàng đã xoá). Mốc mới = CatalogEditStamp.Next (luôn tăng).
-      Khu vực · Tầng · Loại phòng ĐỔI ĐƯỢC (R-02-05-5/9 — KHÁC Floor.ZoneId bất biến); đổi Khu vực mà giữ Tầng cũ ⇒ lỗi dưới ô Tầng. Mã đổi mà DC-12 > 0 ⇒ CODE_LOCKED «Không thể đổi vì đã có N bản ghi khác sử dụng» (R-02-05-13) — đếm TRONG giao dịch ghi.
-      Giao dịch ghi SERIALIZABLE (decisions #28): ĐỌC LẠI Status khu vực / tầng / loại phòng khi đổi cha hoặc bật lại, đếm CODE_LOCKED, GATE-08, ghi — cùng một giao dịch; bế tắc 1205 ⇒ ConcurrentWrite.
+      Khu vực · Tầng · Loại phòng ĐỔI ĐƯỢC (R-02-05-5/9 — KHÁC Floor.ZoneId bất biến); đổi Khu vực mà giữ Tầng cũ ⇒ lỗi dưới ô Tầng. Mã gửi lên khác mã đang lưu (sau khi bỏ khoảng trắng đầu / cuối) ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KỂ CẢ phòng chưa có tham chiếu nào (R-02-05-13, dev 2026-12-09; thay luật cũ CODE_LOCKED «khoá khi đã dùng», không còn đếm).
+      Giao dịch ghi SERIALIZABLE (decisions #28): ĐỌC LẠI Status khu vực / tầng / loại phòng khi đổi cha hoặc bật lại, GATE-08, ghi — cùng một giao dịch; bế tắc 1205 ⇒ ConcurrentWrite.
       Đổi loại / tắt Trạng thái ⇒ GATE-08 TRONG giao dịch ghi: Chặn ⇒ không ghi (lỗi dưới ô RoomTypeId / Status); Cảnh báo mà ConfirmWarnings ≠ true ⇒ không ghi (lỗi dưới ô ConfirmWarnings nêu cảnh báo — R-02-05-10/11). Bật lại: cha phải đang Sử dụng, đọc lại trong giao dịch, KHÔNG qua cổng (R-02-05-12).
       EV-31 theo thứ tự DOI_LOAI_PHONG rồi NGUNG_SU_DUNG / SU_DUNG_LAI (R-02-05-17); KHÔNG phát khi chỉ đổi Mã / Thứ tự / khu vực / tầng (R-02-05-18). Không trường nào đổi ⇒ không ghi. Lệnh: Status / khoá ngoại / Order / ExpectedUpdatedDate là kiểu «chưa chọn» + [Required] (lessons #13).
 

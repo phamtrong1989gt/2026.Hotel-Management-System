@@ -296,6 +296,11 @@ public partial class BookingStatusService : IBookingStatusService
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return CatalogEditStamp.StateChanged<BookingStatusDTO>();
 
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-01-04-6, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<BookingStatusDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
+
             var dup = await DuplicateValidator.ValidateFields<BookingStatus>(
                 _repository,
                 (x => x.Code, model.Code, "Mã nguồn đặt phòng", model.Id),

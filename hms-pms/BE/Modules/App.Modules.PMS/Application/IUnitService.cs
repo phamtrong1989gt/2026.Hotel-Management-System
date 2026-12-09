@@ -37,7 +37,7 @@ public interface IUnitService : IService<Unit>
     /// <returns>Bản ghi đã lưu.</returns>
     Task<APIResponse<UnitDTO>> Create(CreateUnitCommand model, CancellationToken ct = default);
 
-    /// <summary>Sửa đơn vị tính (kiểm trùng loại trừ chính nó; đổi Tên khi còn tham chiếu phải có <c>ConfirmUnitRename</c>; nhật ký một dòng mỗi trường đổi).</summary>
+    /// <summary>Sửa đơn vị tính (Mã không đổi được; kiểm trùng loại trừ chính nó; đơn vị đã có dịch vụ / sản phẩm dùng thì không đổi được Tên; nhật ký một dòng mỗi trường đổi).</summary>
     /// <param name="model">Dữ liệu sửa.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu, hoặc lý do bị từ chối.</returns>

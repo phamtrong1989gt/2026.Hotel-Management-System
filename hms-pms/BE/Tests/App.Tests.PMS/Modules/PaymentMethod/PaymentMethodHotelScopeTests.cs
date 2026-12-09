@@ -67,10 +67,10 @@ public sealed class PaymentMethodHotelScopeTests : IDisposable
         var sameName = await _rig.Request(Dept1).Service.Create(new CreatePaymentCommand { Code = "KHAC", Name = "Tien mat quay" });
         sameName.Status.Should().BeFalse();
         sameName.Field.Should().Be("Name");
-        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditPaymentCommand { Id = own, Code = "THE", Name = "The", Status = true, ExpectedUpdatedDate = _rig.Stamp(own) });
-        reuseOnEdit.Status.Should().BeTrue("Mã / Tên chỉ có ở khách sạn khác thì sửa sang được: " + reuseOnEdit.Message);
+        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditPaymentCommand { Id = own, Code = "TIEN_MAT", Name = "The", Status = true, ExpectedUpdatedDate = _rig.Stamp(own) });
+        reuseOnEdit.Status.Should().BeTrue("Tên chỉ có ở khách sạn khác thì sửa sang được (Mã khoá sau khi tạo — R-01-07-6): " + reuseOnEdit.Message);
 
-        _rig.Rows("SELECT HotelId, Code FROM \"Payment\" ORDER BY Id").Should().Equal("1|THE", "2|TIEN_MAT", "2|THE");
+        _rig.Rows("SELECT HotelId, Code FROM \"Payment\" ORDER BY Id").Should().Equal("1|TIEN_MAT", "2|TIEN_MAT", "2|THE");
     }
 
     [Fact]

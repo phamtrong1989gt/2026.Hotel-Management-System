@@ -17,9 +17,6 @@ import { ProductService } from '../product.service';
 import { buildPricingPayload, formatPricingValue, needsOpeningStockNotice, priceValidator, pricingChanges } from '../product-payload.util';
 import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 
-/** Mục tĩnh của ô chọn Có / Không (id bool THẬT — recipe §B25 mục 6). */
-interface BoolOption { id: boolean; name: string; }
-
 @Component({
   selector: 'app-product-pricing',
   templateUrl: './product-pricing.component.html',
@@ -34,9 +31,6 @@ export class ProductPricingComponent
 
   override modulePrefix = 'product';
 
-  /** Danh sách tĩnh của ô «Theo dõi tồn kho». */
-  readonly yesNoOptions: BoolOption[];
-
   /** Dựng hộp: gắn service + dialogRef vào base và khai form (ba ô bắt buộc; validator cấp form `unchanged` khoá nút Lưu khi chưa đổi gì). */
   constructor(
     dialogRef: MatDialogRef<ProductPricingComponent>,
@@ -45,10 +39,6 @@ export class ProductPricingComponent
     injector: Injector,
   ) {
     super(injector, ProductService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
-    this.yesNoOptions = [
-      { id: true, name: this.translate.instant('base.yes') },
-      { id: false, name: this.translate.instant('base.no') },
-    ];
     this.form = this.fb.group({
       id: [0],
       price: [null, [Validators.required, priceValidator]],          // R-02-11-7

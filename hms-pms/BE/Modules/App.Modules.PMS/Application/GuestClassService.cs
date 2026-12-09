@@ -259,6 +259,11 @@ public partial class GuestClassService : IGuestClassService
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return CatalogEditStamp.StateChanged<GuestClassDTO>();
 
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-01-02-6, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<GuestClassDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
+
             var dup = await DuplicateValidator.ValidateFields<GuestClass>(
                 _repository,
                 (x => x.Code, model.Code, "Mã hạng khách", model.Id),

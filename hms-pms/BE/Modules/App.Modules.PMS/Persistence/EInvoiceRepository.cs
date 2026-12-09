@@ -33,6 +33,20 @@ public partial class EInvoiceRepository : HotelScopedRepository<EInvoice, IEInvo
     }
 
     /// <inheritdoc />
+    public async Task<Dictionary<int, int>> CountByBuyerAsync(EInvoiceBuyerSourceType buyerSourceType, IReadOnlyCollection<int> buyerSourceIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(buyerSourceIds);
+        var ids = buyerSourceIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed) kể cả khi không có Id nào
+        if (ids.Count == 0) return [];
+
+        var type = (byte)buyerSourceType;
+        return await query.AsNoTracking()
+            .Where(x => x.BuyerSourceType == type && x.BuyerSourceId != null && ids.Contains(x.BuyerSourceId!.Value))
+            .CountByKeyAsync(x => x.BuyerSourceId!.Value, ct);
+    }
+
+    /// <inheritdoc />
     public async Task<EInvoiceUnissuedSummary> GetSignedUnissuedAsync(int take, CancellationToken ct = default)
     {
         var query = (await ScopedQueryAsync(ct)).AsNoTracking().Where(x => x.Status == EInvoiceStatus.Signed && x.InvoiceNumber == null);

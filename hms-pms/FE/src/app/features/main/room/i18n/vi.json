@@ -30,6 +30,7 @@
     "digits": "Số chữ số",
     "sectionPlace": "Vị trí và loại",
     "sectionInfo": "Thông tin phòng",
+    "sectionOther": "Tuỳ chọn khác",
     "zonePlaceholder": "Chọn khu vực",
     "zoneSearch": "Tìm theo mã hoặc tên khu vực",
     "floorPlaceholder": "Chọn tầng (sau khi chọn khu vực)",
@@ -38,7 +39,6 @@
     "roomTypeSearch": "Tìm theo mã hoặc tên loại phòng",
     "integerOnly": "Giá trị phải là số nguyên",
     "orderRange": "Thứ tự phải là số nguyên từ {{min}} đến {{max}}",
-    "codeLocked": "Không thể đổi vì đã có {{n}} bản ghi khác sử dụng",
     "chipsLabel": "Lọc theo trạng thái",
     "chipAria": "{{label}}, {{count}} phòng",
     "empty": "Chưa có phòng",
@@ -54,7 +54,8 @@
     "hint": {
       "noZone": "Khách sạn chưa có khu vực loại Hotel đang sử dụng; hãy tạo khu vực trước khi tạo phòng.",
       "noFloor": "Khu vực này chưa có tầng đang sử dụng; hãy tạo tầng trước khi tạo phòng.",
-      "noRoomType": "Khách sạn chưa có loại phòng đang sử dụng; hãy tạo loại phòng trước khi tạo phòng."
+      "noRoomType": "Khách sạn chưa có loại phòng đang sử dụng; hãy tạo loại phòng trước khi tạo phòng.",
+      "childAfterSave": "Lưu phòng xong, bấm Sửa để thêm phòng thông nhau và ghi chú nâng cao."
     },
     "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
     "lockRoom": "Khoá phòng",

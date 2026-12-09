@@ -25,7 +25,7 @@ root:
     - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-02-16-1; A-10, A-83, A-84; DDL Warehouse.HotelId
 
     # ── Business fields ──
-    # Code: kho thường SỬA ĐƯỢC (không immutable ở mức trường); Kho chính (Code KHO_CHINH — mã dành riêng, R-02-16-5) KHOÁ ở dịch vụ (MAIN_WAREHOUSE_CODE_LOCKED, R-02-16-8).
+    # Code: KHÔNG ĐỔI sau khi tạo (dev 2026-12-09, CODE_IMMUTABLE «Mã không đổi được sau khi tạo»; lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu nên KHÔNG đặt cờ `immutable` [AI-PROPOSED]) — MỌI kho (R-02-16-9); Kho chính (Code KHO_CHINH — mã dành riêng, R-02-16-5) cùng luật chung (R-02-16-8).
     # Bỏ khoảng trắng đầu/cuối ở máy chủ trước khi kiểm (R-02-16-2). KHÔNG khai `pattern` (F-02-16 không có luật tập ký tự). Duy nhất theo (HotelId, Code): xem `indexes` + module.yaml validation.uniqueFields — KHÔNG `unique: true` ở trường (GAP G5).
     - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }   # R-02-16-2/3/4/5/8/9, BR-M02-005/169/170; DDL CK_Warehouse_Code
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }  # R-02-16-2/3/4/8, BR-M02-006/170 — ≤ 200; Name của Kho chính sửa được

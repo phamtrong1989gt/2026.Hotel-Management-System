@@ -370,7 +370,7 @@ test('i18n: vi và en cùng bộ khoá lá; hộp B24 đủ năm khoá, summary 
     const r = bundle.room;
     assert.ok(r.confirm.deactivateBulk.summary.includes('{{gate}}') && r.confirm.deactivateBulk.summary.includes('{{n}}'), 'summary nhận {{gate}} (summaryParams) và {{n}} (tổng của helper lõi)');
     assert.ok(r.confirm.deactivateBulk.line.includes('{{code}}') && r.confirm.deactivateBulk.line.includes('{{n}}'));
-    assert.ok(r.deleteBlocked.includes('{{n}}') && r.codeLocked.includes('{{n}}'));
+    assert.ok(r.deleteBlocked.includes('{{n}}') && r.codeLocked === undefined, 'đã bỏ khoá Mã theo đếm tham chiếu (dev 2026-12-09)');
     assert.ok(r.confirm.save.title.includes('{{code}}') && r.confirm.blocked.title.includes('{{code}}') && r.confirm.delete.message.includes('{{code}}'));
     assert.ok(r.confirm.save.refLine.includes('{{table}}') && r.confirm.save.refLine.includes('{{n}}'));
     assert.ok(r.orderRange.includes('{{min}}') && r.orderRange.includes('{{max}}'));
@@ -423,8 +423,3 @@ test('roomContextEffect: đổi ĐƠN VỊ khi hộp mở ⇒ hotelChanged + b�
   assert.equal(util.roomContextEffect({ kind: 'account' }, null, 0).hotelChanged, false, 'null và 0 cùng nghĩa «chưa gắn đơn vị» (sameHotel)');
 });
 
-test('codeEditableAfterLoad (R-02-05-13, A-145): ô Mã MỞ chỉ khi số tham chiếu đúng 0; > 0 / chưa biết ⇒ KHOÁ (cả khi lần nạp trước đã mở)', () => {
-  assert.equal(util.codeEditableAfterLoad(0), true);
-  assert.equal(util.codeEditableAfterLoad(3), false);
-  assert.equal(util.codeEditableAfterLoad(null), false);
-});

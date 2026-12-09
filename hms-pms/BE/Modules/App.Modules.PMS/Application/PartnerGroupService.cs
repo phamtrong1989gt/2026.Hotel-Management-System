@@ -187,7 +187,7 @@ public partial class PartnerGroupService : IPartnerGroupService
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi bắt buộc / độ dài / trùng.</returns>
     /// <remarks>
     /// [Rule] Thứ tự kiểm (api.yaml Edit): khách sạn của lệnh (403) → NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-03-01-1) → mốc <c>ExpectedUpdatedDate</c> (thiếu ⇒ từ chối; lệch ⇒ ERR-STATE, <c>Field = ExpectedUpdatedDate</c> — A-140 C2) → bắt buộc IsOta / Status (không mặc định — lessons #13) → bắt buộc / độ dài → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-03-01-8).
-    /// Sửa được mọi trường kể cả Mã (R-03-01-9) và cờ Nhóm OTA (R-03-01-16); tắt Trạng thái KHÔNG bị chặn, KHÔNG đếm tham chiếu, KHÔNG cờ xác nhận (R-03-01-12).
+    /// Mã KHÔNG đổi được sau khi tạo (R-03-01-9, CODE_IMMUTABLE); sửa được cờ Nhóm OTA (R-03-01-16); tắt Trạng thái KHÔNG đếm tham chiếu, KHÔNG cờ xác nhận (R-03-01-12) NHƯNG bị chặn khi nhóm đang chứa đối tác mặc định «Khách lẻ» (R-03-01-23, DEFAULT_PARTNER_IN_GROUP, trường Status; kiểm lại trong giao dịch SERIALIZABLE).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"]. <c>HotelId</c> không bao giờ đổi (lệnh không ghi vào entity; <c>Update</c> của repository có phạm vi cũng bỏ cột).
     /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-03-01-18) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67, kể cả IsOta) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
@@ -208,6 +208,11 @@ public partial class PartnerGroupService : IPartnerGroupService
                 return APIResponseWith<PartnerGroupDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return APIResponseWith<PartnerGroupDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
+
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-03-01-9, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<PartnerGroupDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
 
             // [Guard] IsOta / Status là nullable BẮT BUỘC ở lệnh sửa (không mặc định — chỉ lệnh THÊM mới mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → giá trị mặc định lặng lẽ (lessons #13).
             // Đường API đã bị chặn bởi [Required] ở lệnh; guard này che đường gọi trực tiếp dịch vụ (không qua MVC).
@@ -234,9 +239,20 @@ public partial class PartnerGroupService : IPartnerGroupService
             if (changeLines.Count == 0)
                 return APIResponseWith<PartnerGroupDTO>.StatusOk(await ToDtoAsync(existing, ct));
 
+            // Ngừng sử dụng một nhóm đang chứa đối tác mặc định «Khách lẻ» bị chặn (R-03-01-23, dev 2026-12-09): kiểm LẠI trong giao dịch ghi, SERIALIZABLE khi đang tắt (khoá khoảng đọc của Partner —
+            // đối tác mặc định chen vào nhóm sau lần kiểm phải chờ); đang không tắt thì giữ mức mặc định.
+            var deactivating = existing.Status && !model.Status.Value;
+            var isolation = deactivating ? IsolationLevel.Serializable : IsolationLevel.RepeatableRead;
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → bọc giao dịch, dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
-            await _transaction.ExecuteInTransactionAsync(async () =>
+            var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<PartnerGroupDTO>?>(async () =>
             {
+                if (deactivating)
+                {
+                    var defaultPartner = await FindDefaultPartnerInGroupsAsync([existing.Id], ct);
+                    if (defaultPartner.TryGetValue(existing.Id, out var partnerName))
+                        return APIResponseWith<PartnerGroupDTO>.WithMessage(false, DefaultPartnerInGroupMessage(partnerName), nameof(EditPartnerGroupCommand.Status));
+                }
+
                 var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
                 _mapper.Map(model, existing);
                 existing.UpdatedDate = nextStamp;
@@ -246,9 +262,18 @@ public partial class PartnerGroupService : IPartnerGroupService
                 foreach (var line in changeLines)
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
-            }, cancellationToken: ct);
+                return null;
+            }, isolation, ct);
+            if (blocked != null)
+                return blocked;
 
             return APIResponseWith<PartnerGroupDTO>.StatusOk(await ToDtoAsync(existing, ct));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 của giao dịch SERIALIZABLE khi ngừng sử dụng nhóm: SQL Server ĐÃ rollback, không ghi gì ⇒ báo «thử lại».
+            _logger.LogInformation("Deadlock khi sửa nhóm đối tác {PartnerGroupId} — giao dịch đã huỷ, báo người dùng thử lại.", model.Id);
+            return APIResponseWith<PartnerGroupDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (DbUpdateConcurrencyException)
         {

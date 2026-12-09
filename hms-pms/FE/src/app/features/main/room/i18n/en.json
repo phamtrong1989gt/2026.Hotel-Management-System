@@ -30,6 +30,7 @@
     "digits": "Digits",
     "sectionPlace": "Location and type",
     "sectionInfo": "Room details",
+    "sectionOther": "Other options",
     "zonePlaceholder": "Select a zone",
     "zoneSearch": "Search by zone code or name",
     "floorPlaceholder": "Select a floor (after choosing a zone)",
@@ -38,7 +39,6 @@
     "roomTypeSearch": "Search by room type code or name",
     "integerOnly": "The value must be a whole number",
     "orderRange": "The order must be a whole number from {{min}} to {{max}}",
-    "codeLocked": "Cannot be changed because {{n}} other records use it",
     "chipsLabel": "Filter by status",
     "chipAria": "{{label}}, {{count}} rooms",
     "empty": "No rooms yet",
@@ -54,7 +54,8 @@
     "hint": {
       "noZone": "The hotel has no active Hotel-type zone; create a zone before creating rooms.",
       "noFloor": "This zone has no active floor; create a floor before creating rooms.",
-      "noRoomType": "The hotel has no active room type; create a room type before creating rooms."
+      "noRoomType": "The hotel has no active room type; create a room type before creating rooms.",
+      "childAfterSave": "After saving the room, click Edit to add connecting rooms and advanced notes."
     },
     "deleteBlocked": "Cannot delete: {{n}} other records are using it",
     "lockRoom": "Block room",

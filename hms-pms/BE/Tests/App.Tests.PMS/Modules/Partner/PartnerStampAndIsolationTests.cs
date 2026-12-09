@@ -72,7 +72,7 @@ public sealed class PartnerStampAndIsolationTests : IDisposable
         var id = await CreateAsync("P01", "Ten cu");
         var before = LogsOf(id).Count;
 
-        var command = Edit(id, "P01X", "Ten moi", false, StampOf(id), groupId: 12);
+        var command = Edit(id, "P01", "Ten moi", false, StampOf(id), groupId: 12);   // Mã KHÔNG đổi được sau khi tạo (R-03-02-37)
         command.TaxCode = "0101";
         command.Phone = "0909";
         command.Email = "a@b.vn";
@@ -81,22 +81,22 @@ public sealed class PartnerStampAndIsolationTests : IDisposable
         edited.Status.Should().BeTrue(edited.Message);
 
         var lines = LogsOf(id).Skip(before).ToList();
-        lines.Should().HaveCount(8, "8 trường đổi ⇒ 8 dòng: " + string.Join(" | ", lines));
+        lines.Should().HaveCount(7, "7 trường đổi ⇒ 7 dòng (Mã khoá): " + string.Join(" | ", lines));
         lines.Should().Contain("Nhóm đối tác: 'Nhom DAI_LY 1' → 'Nhom OTA 1'");
-        lines.Should().Contain("Mã: 'P01' → 'P01X'");
+        lines.Should().NotContain(l => l.StartsWith("Mã: "), "Mã không đổi được");
         lines.Should().Contain("Tên: 'Ten cu' → 'Ten moi'");
         lines.Should().Contain("Trạng thái: Sử dụng → Không sử dụng");
         foreach (var (label, value) in new[] { ("Mã số thuế", "'0101'"), ("Điện thoại", "'0909'"), ("Email", "'a@b.vn'"), ("Địa chỉ", "'Ha Noi'") })
             lines.Should().Contain(l => l.StartsWith(label + ": ") && l.EndsWith("→ " + value), label);
 
         var stamp = StampOf(id);
-        var same = Edit(id, "P01X", "Ten moi", false, stamp, groupId: 12);
+        var same = Edit(id, "P01", "Ten moi", false, stamp, groupId: 12);
         same.TaxCode = "0101";
         same.Phone = "0909";
         same.Email = "a@b.vn";
         same.Address = "Ha Noi";
         (await _rig.Request(PartnerServiceRig.Dept1).Service.Edit(same)).Status.Should().BeTrue();
-        LogsOf(id).Skip(before).Should().HaveCount(8, "không trường nào đổi ⇒ không ghi nhật ký");
+        LogsOf(id).Skip(before).Should().HaveCount(7, "không trường nào đổi ⇒ không ghi nhật ký");
         StampOf(id).Should().Be(stamp, "không ghi CSDL");
     }
 

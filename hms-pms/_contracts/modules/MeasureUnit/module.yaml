@@ -7,7 +7,7 @@
 ##
 ## Atomic API scopes:
 ##   Create  → INSERT Unit (+ nhật ký từng trường, A-67); HotelId do máy chủ gán từ vai trò (A-83)
-##   Edit    → UPDATE Unit (+ nhật ký MỘT dòng mỗi trường đổi); HotelId không đổi; đổi Name khi còn tham chiếu ⇒ cần ConfirmUnitRename = true, ngược lại TỪ CHỐI không ghi (R-01-03-12)
+##   Edit    → UPDATE Unit (+ nhật ký MỘT dòng mỗi trường đổi); HotelId không đổi; Code gửi lên khác mã đang lưu ⇒ TỪ CHỐI CODE_IMMUTABLE (R-01-03-6); đổi Name khi còn tham chiếu ⇒ TỪ CHỐI UNIT_NAME_LOCKED, không ghi (R-01-03-11/12, dev 2026-12-09)
 ##   Delete  → REJECT khi còn Service / Product của khách sạn tham chiếu (đếm ở dịch vụ, KHÔNG có FK/DB cascade); ngược lại DELETE thật một dòng (R-01-03-9, R-01-03-10)
 ## ═══════════════════════════════════════════════════════════════════════════
 
@@ -26,7 +26,7 @@ module:
   dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84; A-97)
   dbSchema: dbo
   dbTable: Unit
-  description: "Danh mục của MỘT khách sạn các đơn vị đo (Cái, Chai, Lon, Đêm, Giờ, Phần…) gán cho dịch vụ và sản phẩm của khách sạn đó (A-97); mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-01-03-17). Xoá chặn khi còn Service / Product tham chiếu (R-01-03-9, R-01-03-10); đổi tên khi còn tham chiếu phải được xác nhận, máy chủ ép bằng ConfirmUnitRename (R-01-03-11, R-01-03-12)."
+  description: "Danh mục của MỘT khách sạn các đơn vị đo (Cái, Chai, Lon, Đêm, Giờ, Phần…) gán cho dịch vụ và sản phẩm của khách sạn đó (A-97); mọi thao tác chỉ trong khách sạn đang mở, HotelId ghi lúc tạo và bất biến (R-01-03-17). Xoá chặn khi còn Service / Product tham chiếu (R-01-03-9, R-01-03-10); đơn vị đã dùng thì không đổi được Tên, Mã không đổi được sau khi tạo — máy chủ ép (R-01-03-6, R-01-03-11, R-01-03-12; dev 2026-12-09)."
 
 # ─── ROOT FEATURES ───────────────────────────────────────────────────────────
 # Demand-driven từ màn (PRD §12): list + form-dialog dual (GetById/Create/Edit/Delete) + hàng chip (Count) + đếm tham chiếu (CountReferences).
@@ -84,10 +84,10 @@ notes:
     CountReferences/{id} trả [{ bảng, số lượng }] cho các bảng có số đếm > 0 (Service, Product) — FE cộng ra tổng N; đếm UnitId TRONG khách sạn đang mở (repository có phạm vi — R-01-03-8/9/11, A-97); đơn vị của khách sạn khác ⇒ 403.
     Service.UnitId cho phép NULL (dịch vụ Nature 1) — hàng NULL không tính. Delete tự đếm lại ở máy chủ và chặn khi > 0 ("Không thể xoá vì đã có N bản ghi khác sử dụng", R-01-03-9).
   renameGuard: |
-    Edit nhận ConfirmUnitRename (bit, ĐẦU VÀO lệnh, mặc định false, KHÔNG lưu ở Unit — model.yaml commandOnly; api.yaml commands.EditUnitCommand). Khi Name (đã bỏ khoảng trắng đầu/cuối) khác Name đang lưu
-    — so từng ký tự, hoa-thường / dấu cũng tính — máy chủ đếm tham chiếu; > 0 mà ConfirmUnitRename ≠ true ⇒ từ chối, KHÔNG ghi, câu "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên" (nhãn UNIT_RENAME_UNCONFIRMED), kể cả gọi thẳng API (R-01-03-12).
-    Đổi Code KHÔNG cảnh báo (tham chiếu theo Id). Edit KHÔNG đòi cờ xác nhận khi đổi Status true→false: bước cảnh báo M4 (R-01-03-8) là của giao diện [AI-PROPOSED; NEEDS CONFIRMATION: có ép xác nhận ở máy chủ không — mặc định KHÔNG].
-    Đếm lại trong cùng giao dịch ghi (PRD 9.12). Câu báo dùng một chỗ ⇒ hằng private trong service; dùng lại ≥ 2 chỗ ⇒ lớp MeasureUnitMessages (error-codes.yaml messages.moduleMessages).
+    (dev 2026-12-09, R-01-03-11/12; thay luật «cảnh báo rồi cho đổi tên» + tham số ConfirmUnitRename, ĐÃ BỎ.) Đơn vị ĐÃ DÙNG — còn Service.UnitId hoặc Product.UnitId của khách sạn trỏ tới, mọi trạng thái — thì KHÔNG đổi được Name:
+    Edit so Name (đã bỏ khoảng trắng đầu / cuối, chuẩn hoá NFC) với Name đang lưu — so từng ký tự, hoa-thường / dấu cũng tính; khác ⇒ máy chủ đếm lại tham chiếu TRONG giao dịch ghi (SERIALIZABLE) và, > 0 ⇒ TỪ CHỐI UNIT_NAME_LOCKED
+    «Đơn vị tính đã được dùng nên không đổi được Tên» (field Name), KHÔNG ghi, kể cả gọi thẳng API. Đơn vị chưa dùng vẫn đổi tên được. Mã KHÔNG đổi sau khi tạo (CODE_IMMUTABLE, R-01-03-6). Edit KHÔNG đòi cờ xác nhận khi đổi Status true→false:
+    bước cảnh báo M4 (R-01-03-8) là của giao diện [AI-PROPOSED]. Câu báo dùng một chỗ ⇒ hằng private trong service; dùng lại ≥ 2 chỗ ⇒ lớp MeasureUnitMessages (error-codes.yaml messages.moduleMessages).
   pagination: |
     Cỡ trang mặc định 50, tối đa 100 (R-01-03-18, BR-M01-040) — khai ở model.yaml root.listStandard.pageSize { default: 50, max: 100 } (R83 LS8): FE đọc `default` → defaultPageSize,
     BE đọc `default` + `max` → NormalizePageSize. Mặc định sort Id giảm dần.
@@ -99,4 +99,4 @@ notes:
     KHÔNG có dữ liệu khởi tạo lúc CÀI ĐẶT và KHÔNG ghi SeedLedger (R-01-03-14, R-01-03-19; A-97). Khách sạn MỚI được nạp bộ chuẩn khi tạo khách sạn (A-107, đổi 2026-12-03 A-145): HotelDefaultsHotelCreatedHandler nạp HotelStandardCatalog.Units (19 dòng) trong CÙNG giao dịch tạo khách sạn — đường ghi hẹp AddForNewHotelAsync, không nhật ký riêng; dòng chuẩn là bản ghi thường.
     KHÔNG có endpoint seed trong module. Chuyển dữ liệu đang có sang từng khách sạn (trỏ lại UnitId theo Code): script chung của đợt A-97 (ngoài lượt này).
   audit: |
-    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-01-03-16, A-67). ConfirmUnitRename không phải trường dữ liệu ⇒ không có dòng nhật ký.
+    Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-01-03-16, A-67).

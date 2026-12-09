@@ -56,7 +56,7 @@ world.ccDeps = () => ({
 });
 
 const stubs = (m) => ({
-  '@angular/core': 'export const Component = () => (target: any) => target; export const Inject = () => () => {}; export class Injector {} export const ChangeDetectionStrategy = { Eager: 0 };',
+  '@angular/core': 'export const Component = () => (target: any) => target; export const Inject = () => () => {}; export class Injector {} export const ChangeDetectionStrategy = { Eager: 0 }; export class DestroyRef { onDestroy(_f: unknown) {} } export const inject = (_t: unknown) => new DestroyRef();',
   '@angular/material/dialog': 'export class MatDialogRef {} export const MAT_DIALOG_DATA = "MAT_DIALOG_DATA";',
   '@angular/forms': 'export const Validators = { required: () => null, maxLength: () => () => null };',
   rxjs: `import { createRequire } from 'node:module';
@@ -81,11 +81,13 @@ const stubs = (m) => ({
         const w = (globalThis as any).__catalogStampG1World; const s = this as any;
         s.roleContext = w.roleContext; s.service = w.service; s.dialog = w.dialog;
         s.translate = { instant: (k: string, p?: any) => (p && 'n' in p ? k + '#' + p.n : k) };
-        s.fb = { group: () => ({ valid: true, getRawValue: () => ({ ...w.formValue }), get: (n: string) => ({ value: w.formValue[n] }) }) };
+        s.fb = { group: () => ({ valid: true, getRawValue: () => ({ ...w.formValue }), get: (n: string) => ({ value: w.formValue[n], enabled: true, disable() {}, enable() {}, setValue() {} }) }) };   // disable / enable cho khoá ô Mã + Tên khi Sửa (dev 2026-12-09)
+        s.cdr = { markForCheck() {} };
         s.responseAdapter = { mutation: (r: any) => ({ ok: r?.status === true, field: r?.field, message: r?.message }), payload: (r: any) => r?.data };
         s.gSnack = { warn: (x: any) => w.calls.push(['toast', x.title]) };
       }
       errorResult(message: string) { return { status: false, message }; }
+      updateControlOptionsValueByName(_n: string) {}
       initFormWithDto(..._a: any[]) { (globalThis as any).__catalogStampG1World.calls.push(['reload']); }
       onContextChanged(_c: any) {}
     }`,

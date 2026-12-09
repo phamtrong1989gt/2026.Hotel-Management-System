@@ -223,11 +223,11 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
     /// <summary>Sửa phòng (Khu vực · Tầng · Loại phòng · Mã · Thứ tự · Trạng thái).</summary>
     /// <param name="model">Dữ liệu sửa (Id + các trường; Mã đã cắt khoảng trắng ở lệnh; KHÔNG có <c>HotelId</c> / cột buồng phòng).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Trạng thái / Thứ tự / khoá ngoại / trùng / CODE_LOCKED / GATE.</returns>
+    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Trạng thái / Thứ tự / khoá ngoại / trùng / CODE_IMMUTABLE / GATE.</returns>
     /// <remarks>
     /// [Rule] Thứ tự kiểm: NOT_FOUND (phòng khách sạn khác ⇒ 403) → định dạng (Trạng thái bắt buộc) → bắt buộc / miền (R-02-05-2/8) → ba khoá ngoại (cùng khách sạn; tầng thuộc khu vực; cha ĐỔI phải loại Hotel + đang Sử dụng — R-02-05-5/9) → trùng Mã loại trừ chính nó (R-02-05-4)
-    /// → Mã đổi mà DC-12 &gt; 0 ⇒ CODE_LOCKED «Không thể đổi vì đã có N bản ghi khác sử dụng» (R-02-05-13) → TRONG giao dịch ghi: bật lại cần cha đang Sử dụng (R-02-05-12), rồi GATE-08 khi đổi loại / tắt Trạng thái (Chặn ⇒ không ghi; Cảnh báo mà thiếu <c>ConfirmWarnings</c> ⇒ không ghi — R-02-05-10/11).
-    /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký / sự kiện. Đổi Khu vực / Tầng / Mã / Thứ tự KHÔNG qua cổng và KHÔNG phát EV-31 (R-02-05-9/18). Ba cột buồng phòng KHÔNG bao giờ ghi (R-02-05-7).
+    /// → TRONG giao dịch ghi: bật lại cần cha đang Sử dụng (R-02-05-12), rồi GATE-08 khi đổi loại / tắt Trạng thái (Chặn ⇒ không ghi; Cảnh báo mà thiếu <c>ConfirmWarnings</c> ⇒ không ghi — R-02-05-10/11).
+    /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký / sự kiện. Đổi Khu vực / Tầng / Thứ tự KHÔNG qua cổng (Mã không đổi được — CODE_IMMUTABLE, R-02-05-13) và KHÔNG phát EV-31 (R-02-05-9/18). Ba cột buồng phòng KHÔNG bao giờ ghi (R-02-05-7).
     /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-02-05-44) + MỘT dòng <c>adm.Log</c> «trường: cũ → mới» mỗi trường đổi + EV-31 theo thứ tự <c>DOI_LOAI_PHONG</c> rồi <c>NGUNG_SU_DUNG</c> / <c>SU_DUNG_LAI</c> (R-02-05-17) cùng giao dịch.
     /// </remarks>
     public async Task<APIResponse<RoomDTO>> Edit(EditRoomCommand model, CancellationToken ct = default)
@@ -243,6 +243,11 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                 return APIResponseWith<RoomDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
             if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
                 return CatalogEditStamp.StateChanged<RoomDTO>();
+
+            // [Guard] Mã KHÔNG đổi được sau khi tạo (R-02-05-13, dev 2026-12-09): lệnh mang Mã khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, KHÔNG ghi gì.
+            var codeLocked = CatalogCodeLock.Check<RoomDTO>(existing.Code, model.Code);
+            if (codeLocked != null)
+                return codeLocked;
 
             if (model.Status is null)
                 return APIResponseWith<RoomDTO>.WithMessage(false, "Trạng thái không được để trống", nameof(EditRoomCommand.Status));
@@ -271,8 +276,6 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             if (duplicate != null)
                 return APIResponseWith<RoomDTO>.WithMessage(false, duplicate.Value.Message, duplicate.Value.Field);
 
-            var codeChanged = !string.Equals(existing.Code, model.Code, StringComparison.Ordinal);   // CODE_LOCKED đếm TRONG giao dịch ghi (review Room 2026-12-02, lessons #26)
-
             var oldParents = zoneId == existing.ZoneId && floorId == existing.FloorId && !typeChanged
                 ? parents!
                 : await LoadParentNamesAsync(existing.ZoneId, existing.FloorId, existing.RoomTypeId, ct);
@@ -287,7 +290,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             var zoneChanged = zoneId != existing.ZoneId;
             var floorChanged = floorId != existing.FloorId;
 
-            // SERIALIZABLE (decisions #28, lessons #26): bản đọc lại Status cha + đếm CODE_LOCKED + ghi cùng MỘT giao dịch giữ khoá — Zone / Floor / RoomType ngừng sử dụng hoặc tham chiếu mới chen vào phải chờ (hoặc deadlock ⇒ ConcurrentWrite).
+            // SERIALIZABLE (decisions #28, lessons #26): bản đọc lại Status cha + ghi cùng MỘT giao dịch giữ khoá — Zone / Floor / RoomType ngừng sử dụng hoặc tham chiếu mới chen vào phải chờ (hoặc deadlock ⇒ ConcurrentWrite).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<RoomDTO>?>(async () =>
             {
                 if (reactivating || zoneChanged || floorChanged || typeChanged)
@@ -305,13 +308,6 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                         if (parentInactive != null)
                             return parentInactive;
                     }
-                }
-
-                if (codeChanged)
-                {
-                    var references = (await _referenceCounter.CountAsync([existing.Id], ct)).Total(existing.Id);
-                    if (references > 0)
-                        return APIResponseWith<RoomDTO>.WithMessage(false, CodeLockedMessage(references), nameof(EditRoomCommand.Code));
                 }
 
                 var gateError = await CheckEditGateAsync(existing.Id, typeChanged, deactivating, model.ConfirmWarnings == true, ct);

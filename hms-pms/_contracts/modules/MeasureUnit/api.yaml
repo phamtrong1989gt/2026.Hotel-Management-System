@@ -8,7 +8,7 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## API Spec — MeasureUnit
-## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list + form-dialog dual + hàng chip + 3 hộp xác nhận (M3 xoá, M4 ngừng sử dụng, M5 đổi tên).
+## DEMAND-DRIVEN từ screens.yaml (screen-action-map): list + form-dialog dual + hàng chip + 2 hộp xác nhận (M3 xoá, M4 ngừng sử dụng; M5 đổi tên đã bỏ 2026-12-09).
 ## KHÔNG Export / ImportTemplate / Import / BatchDelete (listStandard.exclude — UI-01-03-2, dev duyệt 2026-11-21).
 ## PHẠM VI KHÁCH SẠN (A-97, R-01-03-17): mọi action chỉ làm việc trên bản ghi của khách sạn của vai trò (HotelId do máy chủ suy — A-83; lệnh KHÔNG mang HotelId). Action theo Id (GetById / Edit / Delete / CountReferences) gặp bản ghi khách sạn khác ⇒ 403; đơn vị chưa gán khách sạn ⇒ bị chặn.
 ## DTO / lệnh đặt theo ENTITY gốc `Unit` (UnitDTO, CreateUnitCommand…); controller theo MODULE `MeasureUnit` (conventions.yaml → domain.modulePattern.derivation).
@@ -59,11 +59,10 @@ root:
     body: EditUnitCommand
     response: "UnitDTO"
     note: |
-      Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-03-6), HotelId không đổi. EditUnitCommand mang thêm ConfirmUnitRename (bit, mặc định false, KHÔNG lưu — xem `commands:` dưới).
-      Name (đã bỏ khoảng trắng) khác Name đang lưu — so từng ký tự — VÀ đếm tham chiếu (Service + Product) > 0 VÀ ConfirmUnitRename ≠ true ⇒ TỪ CHỐI, không ghi, câu
-      "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên" (nhãn UNIT_RENAME_UNCONFIRMED; kể cả gọi thẳng API) (R-01-03-11, R-01-03-12, BR-M01-056). Đổi Code không cảnh báo.
-      Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-03-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]. Một lần Lưu vừa đổi tên vừa tắt Status: M5 trước M4,
-      xác nhận cả hai ⇒ MỘT lệnh Edit (R-01-03-13). Đếm lại trong cùng giao dịch ghi — giao dịch SERIALIZABLE khi có đếm (đổi tên chưa xác nhận; A-145, PRD 9.12); bế tắc 1205 ⇒ «Dữ liệu vừa được người khác đổi cùng lúc…», không ghi.
+      Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. HotelId không đổi. Code KHÔNG đổi được sau khi tạo (R-01-03-6, dev 2026-12-09): Code gửi lên khác mã đang lưu (sau khi bỏ khoảng trắng đầu / cuối, phân biệt hoa thường) ⇒ TỪ CHỐI CODE_IMMUTABLE «Mã không đổi được sau khi tạo» (field Code), không ghi.
+      Name (đã bỏ khoảng trắng, chuẩn hoá NFC) khác Name đang lưu — so từng ký tự — VÀ đếm tham chiếu (Service + Product) > 0 ⇒ TỪ CHỐI UNIT_NAME_LOCKED «Đơn vị tính đã được dùng nên không đổi được Tên» (field Name), không ghi, kể cả gọi thẳng API (R-01-03-11, dev 2026-12-09; thay luật «cảnh báo rồi cho đổi» + ConfirmUnitRename, ĐÃ BỎ — client cũ gửi thừa trường thì bị bỏ qua, R-01-03-12). Đơn vị chưa dùng vẫn đổi tên được.
+      Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-03-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]. Một lần Lưu vừa đổi Name vừa tắt Status: đơn vị đã dùng ⇒ Name bị chặn, không ghi gì (R-01-03-13).
+      Đếm lại trong cùng giao dịch ghi — giao dịch SERIALIZABLE khi Name đổi (A-145, PRD 9.12); bế tắc 1205 ⇒ «Dữ liệu vừa được người khác đổi cùng lúc…», không ghi.
       Lệnh Sửa KHÔNG có mặc định cho Status (drift #1 nâng lõi 7.2.1): `[Required] bool?` — thiếu ⇒ 400 «Trạng thái không được để trống», KHÔNG lặng lẽ bật lại bản ghi đang Ngừng (mặc định true chỉ ở Create).
       ExpectedUpdatedDate bắt buộc (A-140 C2): mốc UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại»
       (field ExpectedUpdatedDate), KHÔNG ghi; người khác ghi chen giữa lúc kiểm và lúc lưu (UpdatedDate là concurrency token) ⇒ cùng ERR-STATE. Không trường nào đổi ⇒ không ghi CSDL / nhật ký.
@@ -78,7 +77,7 @@ root:
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận), M4 (đổi Status bật→tắt, R-01-03-8)
-  # và M5 (đổi Name, R-01-03-11). Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Index hay Edit].
+  # và khoá ô Tên của hộp Sửa (R-01-03-11, dev 2026-12-09). Quyền Index (đọc nông, chỉ số đếm) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2); [NEEDS CONFIRMATION: Index hay Edit].
   - action: CountReferences
     method: GET
     route: CountReferences/{id}
@@ -86,7 +85,7 @@ root:
     params: [id: int]
     response: "List<UnitReferenceCountDTO>"
     note: |
-      **Use case:** FE gọi khi bấm Xoá (M2→M3), khi Lưu với Status bật→tắt (M2→M4) và khi Lưu với Name đổi (M2→M5).
+      **Use case:** FE gọi khi bấm Xoá (M2→M3), khi Lưu với Status bật→tắt (M2→M4) và khi mở hộp Sửa (khoá ô Tên nếu đơn vị đã dùng, R-01-03-11).
       **Why exist:** hàm đếm DC-12 phải gọi được TRƯỚC thao tác ghi để chặn / cảnh báo theo R-01-03-8, R-01-03-9, R-01-03-11; máy chủ Delete / Edit vẫn tự đếm lại.
       **Performance:** một EXISTS đơn vị tính + hai COUNT trên Service.UnitId + Product.UnitId (có IX_Service_UnitId, IX_Product_UnitId).
       **Edge cases:** đếm trong khách sạn đang mở (A-97, R-01-03-8/9/11); đơn vị khách sạn khác ⇒ 403; Id không còn ⇒ danh sách rỗng; chỉ trả bảng có số đếm > 0 [AI-PROPOSED]; Service.UnitId NULL không tính; bảng Service / Product do MOD-02.
@@ -94,15 +93,12 @@ root:
 
 # ═════════════════════════════════════════════════════════════════════════════
 # TRƯỜNG CỦA LỆNH (khối `commands:` — CHỈ khi lệch tập suy ra; R56)
-# Tập suy ra từ model.yaml cộng MỌI trường `commandOnly` vào CẢ Create lẫn Edit; ConfirmUnitRename chỉ có nghĩa khi SỬA (R-01-03-12) ⇒ khai tường minh hai lệnh.
+# Tập suy ra từ model.yaml; lệnh Sửa thêm Id + ExpectedUpdatedDate (khoá lạc quan). ConfirmUnitRename ĐÃ BỎ 2026-12-09 (R-01-03-12).
 # ═════════════════════════════════════════════════════════════════════════════
 commands:
-  CreateUnitCommand:
-    fields: [Code, Name, Status]
-    reason: "ConfirmUnitRename (commandOnly) chỉ áp cho lệnh Sửa — thêm mới chưa có bản ghi nào tham chiếu (R-01-03-12)"
   EditUnitCommand:
-    fields: [Id, Code, Name, Status, ConfirmUnitRename, ExpectedUpdatedDate]
-    reason: "thêm ConfirmUnitRename: đầu vào lệnh Sửa, không lưu ở Unit — máy chủ từ chối đổi Name của đơn vị còn tham chiếu khi tham số ≠ true (R-01-03-12, BR-M01-056). Status · ExpectedUpdatedDate kiểu `?` + [Required] (drift #1; A-140 C2): thiếu ⇒ 400; ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), KHÔNG lưu, lệch ⇒ ERR-STATE."
+    fields: [Id, Code, Name, Status, ExpectedUpdatedDate]
+    reason: "Code vẫn có trong lệnh Sửa để máy chủ so với mã đang lưu (CODE_IMMUTABLE, R-01-03-6); Name để so khi đơn vị đã dùng (UNIT_NAME_LOCKED, R-01-03-11). Status · ExpectedUpdatedDate kiểu `?` + [Required] (drift #1; A-140 C2): thiếu ⇒ 400; ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), KHÔNG lưu, lệch ⇒ ERR-STATE."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS
@@ -110,5 +106,5 @@ commands:
 # UnitDTO / MinUnitDTO mặc định luôn có. MinUnitDTO mang Id, Code, Name, Status cho ô chọn / ô lọc ở module khác qua API có phạm vi (Product/SearchUnits, Service/SearchUnits — module.yaml notes.vw10) — không categoryData.
 dtoVariants:
   UnitReferenceCountDTO:
-    purpose: "Số tham chiếu theo từng bảng của một đơn vị tính (Service, Product) — cho M3 / M4 / M5"
+    purpose: "Số tham chiếu theo từng bảng của một đơn vị tính (Service, Product) — cho M3 / M4 và khoá ô Tên"
     fields: [TableName, Count]

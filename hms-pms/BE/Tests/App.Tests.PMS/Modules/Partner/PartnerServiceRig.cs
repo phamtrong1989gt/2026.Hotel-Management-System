@@ -84,7 +84,7 @@ public sealed class PartnerServiceRig : IDisposable
             new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
         var service = new PartnerService(
-            serviceLog, partners, groups, new ReservationRepository(db, _cache, hotel), new PartnerReceiptRepository(db, _cache, hotel),
+            serviceLog, partners, groups, new ReservationRepository(db, _cache, hotel), new PartnerReceiptRepository(db, _cache, hotel), new EInvoiceRepository(db, _cache, hotel),
             new HotelRepository(db, _cache), hotel, logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new PartnerImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, partners, groups, NullLogger<PartnerImportService>.Instance);
         var directory = new PartnerDirectory(NullLogger<PartnerDirectory>.Instance, partners, groups, hotel, mapper);

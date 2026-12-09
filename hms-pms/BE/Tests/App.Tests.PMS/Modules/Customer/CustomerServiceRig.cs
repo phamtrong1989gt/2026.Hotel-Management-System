@@ -138,14 +138,14 @@ public sealed class CustomerServiceRig : IDisposable
         var users = UserRepository();
         var validator = new CustomerInputValidator(nationalities, guestClasses, users);
         var references = new CustomerReferenceCounter(
-            new ReservationRoomCustomerRepository(db, _cache, hotel), reservations, new StayDeclarationRepository(db, _cache, hotel), new NotificationLogRepository(db, _cache, hotel), customers);
+            new ReservationRoomCustomerRepository(db, _cache, hotel), reservations, new StayDeclarationRepository(db, _cache, hotel), new NotificationLogRepository(db, _cache, hotel), customers, new EInvoiceRepository(db, _cache, hotel));
         var commands = new CustomerCommands(commandLogs, customers, consents, new CommandRequestRepository(db, _cache, hotel), validator, hotel, logService, user, transaction);
         var batch = new BatchActionExecutor(
             (IDbContext)db, user, logService, new Mock<IMemoryCacheService>().Object,
             new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
             transaction, new Mock<ILogger<BatchActionExecutor>>().Object);
         PartnerService PartnerWith(ILogService partnerLog) => new(
-            new ListLogger<PartnerService>(), partners, groups, reservations, receipts, hotels, hotel, partnerLog, response, user, mapper, transaction, batch, new NoOpUserMappingService());
+            new ListLogger<PartnerService>(), partners, groups, reservations, receipts, new EInvoiceRepository(db, _cache, hotel), hotels, hotel, partnerLog, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var gateway = new CustomerPartnerGateway(logService, PartnerWith);
         var service = new CustomerService(
             logs, customers, consents, hotels, guestClasses, nationalities, users, validator, references, commands, gateway, hotel,
