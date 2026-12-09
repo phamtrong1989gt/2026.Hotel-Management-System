@@ -64,6 +64,38 @@ public sealed class FolioListSummaryTests : IDisposable
     }
 
     [Fact]
+    public async Task OrderSummaries_DonHuyHetPhong_TinhMoiPhongKeCaChuaGan()
+    {
+        var booking = _rig.SeedOtherBooking(1, "BK-HUY");
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET \"Status\" = 2 WHERE \"Id\" = {booking.Room}");   // huỷ, đã gán 301
+        Assign(booking.Room, Room("301"));
+        _rig.SeedRoom(booking.Reservation, status: 2);   // huỷ, chưa gán
+        _rig.SeedRoom(booking.Reservation, status: 0);   // không đến, chưa gán
+
+        var response = await _rig.Request().Service.GetOrderSummaries(new FolioOrderSummaryQuery { ReservationIds = [booking.Reservation] });
+
+        var row = response.Data.Should().ContainSingle().Which;
+        row.RoomCodes.Should().Equal(new[] { "301" }, "hết phòng còn hiệu lực ⇒ lấy mọi phòng-đơn của đơn, đơn huỷ vẫn hiện được số phòng");
+        row.UnassignedRooms.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task OrderSummaries_CoPhongConHieuLuc_ChuaGanDaHuyBoQua_PhongDaTraVanTinh()
+    {
+        _rig.Base.Execute($"UPDATE \"ReservationRoom\" SET \"Status\" = 3, \"RoomId\" = NULL WHERE \"Id\" = {_rig.Room}");   // phòng đang ở duy nhất còn hiệu lực, chưa gán số — không dựa vào mặc định của rig
+        var checkedOut = _rig.SeedRoom(_rig.Reservation, status: 4);
+        Assign(checkedOut, Room("402"));
+        _rig.SeedRoom(_rig.Reservation, status: 2);   // huỷ, chưa gán — không tính
+        _rig.SeedRoom(_rig.Reservation, status: 0);   // không đến, chưa gán — không tính
+
+        var response = await _rig.Request().Service.GetOrderSummaries(new FolioOrderSummaryQuery { ReservationIds = [_rig.Reservation] });
+
+        var row = response.Data.Should().ContainSingle().Which;
+        row.RoomCodes.Should().Equal(new[] { "402" }, "phòng đã Check-out vẫn là phòng của đơn");
+        row.UnassignedRooms.Should().Be(1, "chỉ phòng-đơn đang ở của đơn gieo sẵn chưa gán số");
+    }
+
+    [Fact]
     public async Task OrderSummaries_SoGopDaNoiDung_KhongBaoThem_IdKhachSanKhacBiBoQua()
     {
         var other = _rig.SeedOtherBooking(2, "BK-OTHER");

@@ -17,9 +17,11 @@
       } @else {
         <span class="g-stack g-min-w-0">
           @if (element.roomCodes) {
-            <span class="g-text--truncate g-text--muted">{{ 'folio.card.noRoom' | translate }}</span>
+            @let noRoomText = noRoomKey(element) | translate: { count: element.unassignedRooms };
+            <span class="g-text--truncate g-text--muted" [attr.title]="noRoomText">{{ noRoomText }}</span>
           } @else if (roomsGuests(element); as rg) {
-            <span class="g-text--truncate g-text--muted">{{ 'reservation.list.roomsGuests' | translate: rg }}</span>
+            @let roomsGuestsText = 'reservation.list.roomsGuests' | translate: rg;
+            <span class="g-text--truncate g-text--muted" [attr.title]="roomsGuestsText">{{ roomsGuestsText }}</span>
           } @else {
             <span class="g-text--muted">—</span>
           }

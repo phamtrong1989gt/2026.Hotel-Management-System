@@ -745,6 +745,14 @@ export function briefRooms(codes: readonly string[] | null | undefined, unassign
   return { text: sorted.slice(0, keep).join(', '), more: total - keep, unassigned: total - codes.length, full: sorted.join(', ') };
 }
 
+/**
+ * Chữ của ô «Phòng» khi đơn chưa có mã phòng nào: một phòng (hoặc chưa biết số) ⇒ «Chưa gán phòng»; nhiều phòng ⇒ «{count} phòng chưa gán» để thu ngân còn thấy đơn có mấy phòng.
+ * Trả KHOÁ i18n (tham số `{ count }` là `unassigned`).
+ */
+export function noRoomLabelKey(unassigned: number | null | undefined): 'folio.orderList.unassignedMore' | 'folio.card.noRoom' {
+  return (unassigned ?? 0) > 1 ? 'folio.orderList.unassignedMore' : 'folio.card.noRoom';
+}
+
 /** Ghép mã phòng / Folio còn nợ vào các dòng vừa tải; phản hồi không có danh sách hoặc không có phần ghép ⇒ trả y nguyên. */
 export function withOrderSummaries<T>(res: T, summaries: readonly FolioOrderSummaryDTO[] | null | undefined): T {
   const rows = (res as { data?: unknown } | null | undefined)?.data;

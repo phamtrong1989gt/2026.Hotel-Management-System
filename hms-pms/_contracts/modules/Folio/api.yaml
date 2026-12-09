@@ -343,8 +343,8 @@ dtoVariants:
     fields: [ProductId, Name, Price, Stock]
   FolioOrderSummaryDTO:
     purpose: "Phần Folio của một dòng danh sách đơn"
-    fields: [ReservationId, RoomCodes, HiddenOwingCount, HiddenOwingAmount]
-    reason: "// R88-OK: RoomCodes là vài mã phòng của MỘT đơn (tính ra, chỉ đọc)."
+    fields: [ReservationId, RoomCodes, UnassignedRooms, HiddenOwingCount, HiddenOwingAmount]
+    reason: "// R88-OK: RoomCodes là vài mã phòng của MỘT đơn (tính ra, chỉ đọc); UnassignedRooms là số phòng-đơn chưa gán số của cùng tập phòng."
   FolioPageInfoDTO:
     fields: [HasRow, ReservationId, FolioReservationRoomId, Page, ReceiverName, ReceiverAddress, ReceiverTaxCode, ReceiverPhone, ReceiverEmail, Note, Version, TaxCodeWarning, IsReadOnly]
   FolioPageInfoSaveResultDTO:

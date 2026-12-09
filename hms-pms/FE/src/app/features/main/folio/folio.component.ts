@@ -12,7 +12,7 @@ import { findDateRange, findSelectApi, findText } from '@ui/table/g-cell-find/fi
 import type { ContextChange } from '@core/services/role-context.service';
 import { FOLIO_ROLE_ACTIONS, FolioReservationRow } from './folio.model';
 import { FolioPickerService } from './folio.service';
-import { PICKER_KEYWORD_PARAM, PICKER_SHORTCUT_IDS, PICKER_SHORTCUT_PARAM, balanceState, balanceTone, briefRooms, checkKeyword, folioDate, folioMoney, pickerCounts, pickerQuery, withOrderSummaries } from './folio.util';
+import { PICKER_KEYWORD_PARAM, PICKER_SHORTCUT_IDS, PICKER_SHORTCUT_PARAM, balanceState, balanceTone, briefRooms, checkKeyword, folioDate, folioMoney, noRoomLabelKey, pickerCounts, pickerQuery, withOrderSummaries } from './folio.util';
 import { RESERVATION_STATUS_PILL, collectedText, roomsGuestsParams, signedMoneyText, statusOptions } from '../reservation/reservation.list.util';
 import { FolioMainComponent } from './main/folio-main.component';
 import { FolioSettingFormComponent } from './setting/folio-setting-form.component';
@@ -35,7 +35,7 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
     // Thứ tự: những gì thu ngân hỏi + «Còn phải thu» đứng trước để màn 1366 thấy ngay; ngay sau là cột NGÀY (không phải số tiền) để chỗ lấp ló mép phải không bị đọc nhầm số.
-    col('roomCodes', { label: 'folio.orderList.col.rooms', width: '120px', sortable: false, cell: cellText(), find: { ...findText({ placeholder: 'folio.orderList.find.room', maxLength: 20 }), param: 'roomCode' } }),
+    col('roomCodes', { label: 'folio.orderList.col.rooms', width: '132px', sortable: false, cell: cellText(), find: { ...findText({ placeholder: 'folio.orderList.find.room', maxLength: 20 }), param: 'roomCode' } }),
     col('bookingName', { width: '128px', sortable: false, cell: cellText(), find: findText({ placeholder: 'folio.orderList.find.bookingName', maxLength: 100 }) }),
     col('ordererFullName', { width: '128px', sortable: false, cell: cellText(), find: { ...findText({ placeholder: 'folio.orderList.find.orderer', maxLength: 100 }), param: PICKER_KEYWORD_PARAM } }),
     col('ordererPhone', { label: 'folio.orderList.col.phone', width: '112px', sortable: false, cell: cellText(), find: findText({ placeholder: 'folio.orderList.find.phone', maxLength: 20 }) }),
@@ -46,7 +46,7 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
     col('departure', { label: 'folio.orderList.col.departure', width: '116px', sortable: false, cell: cellText(), find: findDateRange({ compact: true }) }),
     col('serviceAmount', { label: 'folio.orderList.col.service', width: '110px', sortable: false, align: 'right', cell: cellText() }),
     col('paidAmount', { label: 'folio.orderList.col.paid', width: '110px', sortable: false, align: 'right', cell: cellText() }),
-    col('partnerName', { width: '152px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
+    col('partnerName', { width: '146px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
     col('createdUser', { width: '170px', sortable: false, hidden: true, cell: cellUser('createdUserObject') }),
     col('createdDate', { width: '170px', hidden: true, cell: cellDate(), find: findDateRange({ compact: true }) }),
     colAction(),
@@ -161,6 +161,9 @@ export class FolioComponent extends BaseMainModuleComponent<FolioReservationRow,
 
   /** Ô «Phòng»: mã phòng rút gọn (từ Folio); chưa có mã ⇒ null. */
   rooms(row: FolioReservationRow): ReturnType<typeof briefRooms> { return briefRooms(row.roomCodes, row.unassignedRooms, this.searchedRoom); }
+
+  /** Chữ của ô «Phòng» khi đơn chưa có mã nào: «Chưa gán phòng», hoặc «n phòng chưa gán» khi đơn có nhiều phòng. */
+  noRoomKey(row: FolioReservationRow): ReturnType<typeof noRoomLabelKey> { return noRoomLabelKey(row.unassignedRooms); }
 
   /** Chú giải rê chuột của ô «Phòng»: đủ mã phòng, kèm số phòng chưa gán. */
   roomsTitle(rooms: { full: string; unassigned: number }): string {

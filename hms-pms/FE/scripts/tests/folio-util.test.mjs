@@ -681,6 +681,9 @@ test('Danh sách đơn: ô Phòng một dòng «… +n», mã đang tìm đứng
   assert.deepEqual(u.briefRooms(['101', '102', '103', 'A104'], 0, ' a1 ').text, 'A104, 101');
   assert.equal(u.briefRooms([], 2), null);
   assert.equal(u.briefRooms(undefined, undefined), null);
+  assert.equal(u.noRoomLabelKey(3), 'folio.orderList.unassignedMore', 'đơn nhiều phòng, chưa gán cái nào: còn thấy số phòng');
+  assert.equal(u.noRoomLabelKey(2), 'folio.orderList.unassignedMore');
+  for (const one of [1, 0, undefined, null]) assert.equal(u.noRoomLabelKey(one), 'folio.card.noRoom', `một phòng / chưa biết (${one}) ⇒ «Chưa gán phòng»`);
   const res = { status: true, data: [{ id: 1 }, { id: 2 }], count: 2 };
   const out = u.withOrderSummaries(res, [{ reservationId: 2, roomCodes: ['205'], unassignedRooms: 1, hiddenOwingCount: 1, hiddenOwingAmount: 300000 }]);
   assert.deepEqual(out, { status: true, count: 2, data: [{ id: 1 }, { id: 2, roomCodes: ['205'], unassignedRooms: 1, hiddenOwingCount: 1, hiddenOwingAmount: 300000 }] });

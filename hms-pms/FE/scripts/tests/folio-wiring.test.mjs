@@ -138,6 +138,9 @@ test('Màn chọn đơn (dev 2026-12-09): mỗi ô một dòng · hai cột ẩn
   assert.match(html, /@if \(element\.hiddenOwingCount\)[\s\S]*?'folio\.orderList\.hiddenOwing'/);
   assert.equal(/folio\.pickHint/.test(html), false);
   assert.match(html, /@case \('folioBalance'\)[\s\S]*?balanceWord\(element\) \| translate[\s\S]*?balanceText\(element\)/);
+  // Ô «Phòng» khi đơn chưa có mã nào: khoá chọn theo số phòng chưa gán (một phòng ⇒ «Chưa gán phòng», nhiều ⇒ «n phòng chưa gán»), tham số là số máy chủ đếm, chữ cắt thì rê chuột thấy đủ.
+  assert.match(html, /@case \('roomCodes'\)[\s\S]*?@let noRoomText = noRoomKey\(element\) \| translate: \{ count: element\.unassignedRooms \};\s*<span[^>]*\[attr\.title\]="noRoomText"[^>]*>\{\{ noRoomText \}\}<\/span>/);
+  assert.match(ts, /noRoomKey\(row: FolioReservationRow\)[^{]*\{ return noRoomLabelKey\(row\.unassignedRooms\); \}/);
 });
 
 // ── Tham số · thân lệnh · DTO ⇔ BE ─────────────────────────────────────────
