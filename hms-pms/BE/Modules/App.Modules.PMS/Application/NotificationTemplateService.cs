@@ -164,9 +164,9 @@ public partial class NotificationTemplateService : INotificationTemplateService
     /// <summary>Sửa mẫu, kiểm <c>RowVersion</c> đã nạp.</summary>
     /// <param name="model">Dữ liệu sửa.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản đã lưu; "Dữ liệu không tồn tại"; IMMUTABLE_FIELD; CONCURRENT_EDIT (<c>Field = RowVersion</c>); lỗi dưới đúng ô; hoặc cảnh báo cần xác nhận.</returns>
+    /// <returns>Bản đã lưu; "Dữ liệu không tồn tại"; CODE_IMMUTABLE (<c>Field = Code</c>); IMMUTABLE_FIELD (Loại / Kênh); CONCURRENT_EDIT (<c>Field = RowVersion</c>); lỗi dưới đúng ô; hoặc cảnh báo cần xác nhận.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự: không còn / khách sạn khác (403) → Mã / Loại / Kênh gửi lên khác bản lưu ⇒ từ chối → <c>RowVersion</c> lệch ⇒ chặn, không ghi đè (R-14-01-17) → kiểm Tên và nội dung theo loại / kênh ĐANG LƯU → không trường nào đổi ⇒ không ghi
+    /// [Rule] Thứ tự: không còn / khách sạn khác (403) → Mã gửi lên khác mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code (R-14-01-2) → Loại / Kênh khác bản lưu ⇒ IMMUTABLE_FIELD → <c>RowVersion</c> lệch ⇒ chặn, không ghi đè (R-14-01-17) → kiểm Tên và nội dung theo loại / kênh ĐANG LƯU → không trường nào đổi ⇒ không ghi
     /// → thiếu <c>{{OptOutText}}</c> (R-14-01-12) → tắt mẫu còn quy tắc hoạt động dùng mà thiếu <c>ConfirmDeactivate</c> (R-14-01-13).
     /// Lượt TẮT mẫu chạy giao dịch SERIALIZABLE: phép đếm quy tắc khoá khoảng đọc tới khi commit nên quy tắc không chen được vào giữa lúc đếm và lúc ghi; lượt khác giữ mức mặc định.
     /// Deadlock (bị chọn làm nạn nhân) ⇒ câu «tải lại» dưới ô <c>RowVersion</c>, không lỗi chung (A-140).

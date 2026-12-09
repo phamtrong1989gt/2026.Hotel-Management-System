@@ -57,7 +57,7 @@ root:
     response: "ServiceDTO"
     note: |
       KHOÁ LẠC QUAN (A-140 C2 / A-141; dev chốt theo đề xuất reviewer 2026-12-03, A-142): lệnh mang ExpectedUpdatedDate = mốc dịch vụ lúc mở hộp (UpdatedDate, chưa sửa ⇒ CreatedDate; [Required] DateTime?). Thiếu ⇒ «Thiếu mốc thời gian của bản ghi…»; lệch / ghi chen (UpdatedDate là concurrency token) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (Field = ExpectedUpdatedDate), KHÔNG ghi; hàng mất ⇒ NOT_FOUND. Mốc mới = CatalogEditStamp.Next (luôn tăng). TOÀN BỘ (nạp, kiểm Nature / trùng, chốt KEY_ATTRIBUTE_LOCKED · BILL_TYPE_LOCKED · DISCOUNT_CONFLICT · BOUND_TO_CONFIG · bật lại, ghi) trong MỘT giao dịch SERIALIZABLE (dev chốt Q3); bế tắc 1205 ⇒ ConcurrentWrite.
-      KHÔNG mang ServiceTypeId / Price / TaxRate / ServiceCharge / IsNET (R-02-10-5/15). Thứ tự kiểm [AI-PROPOSED]: NOT_FOUND → ô theo Nature → khoá thuộc tính (IsCash R-02-10-26 · BillType R-02-10-20) → DISCOUNT_CONFLICT (R-02-10-23) → ngày / kho → trùng Mã / Tên (loại trừ chính nó) →
+      KHÔNG mang ServiceTypeId / Price / TaxRate / ServiceCharge / IsNET (R-02-10-5/15). Mã KHÔNG đổi được sau khi tạo (R-02-10-42, dev 2026-12-09): Code gửi lên khác mã đang lưu (sau khi bỏ khoảng trắng đầu / cuối, phân biệt hoa thường) ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» (Field = Code), KHÔNG ghi — kiểm ngay sau bước ExpectedUpdatedDate, trước mọi kiểm khác; phản hồi KHÔNG mang ErrorCode, giao diện phân biệt bằng Message + Field. Thứ tự kiểm [AI-PROPOSED]: NOT_FOUND → ô theo Nature → khoá thuộc tính (IsCash R-02-10-26 · BillType R-02-10-20) → DISCOUNT_CONFLICT (R-02-10-23) → ngày / kho → trùng Mã / Tên (loại trừ chính nó) →
       `BillType` / `IsAllowEditPrice` / `IsDiscountTrans` / `Status` là BẮT BUỘC (nullable + [Required]) — thiếu ⇒ từ chối dưới ô, KHÔNG mặc định ngầm (bài học #13; điều phối bổ sung 2026-11-22 sau review).
       Status: tắt khi đang gán cấu hình ⇒ BOUND_TO_CONFIG (R-02-10-36); bật lại cần loại cha + kho xuất đang Sử dụng (R-02-10-6/31). Lệnh sửa không gửi IsCash / RequirePaymentRef ⇒ giữ giá trị đang lưu. Không trường nào đổi ⇒ không ghi / không nhật ký.
 
@@ -219,7 +219,7 @@ commands:
     reason: "Tập suy ra từ model.yaml; Price / TaxRate / ServiceCharge / IsNET / IsCash / RequirePaymentRef là nullable ở lệnh (thiếu ⇒ máy chủ báo REQUIRED hoặc suy theo Nature, không mặc định lặng lẽ); HotelId serverComputed không có."
   EditServiceCommand:
     fields: [Id, Code, Name, UnitId, BillType, IsAllowEditPrice, IsDiscountTrans, IsCash, RequirePaymentRef, WarehouseId, ValidFrom, ValidTo, Status, ExpectedUpdatedDate]
-    reason: "Sửa KHÔNG mang ServiceTypeId (bất biến — R-02-10-5) và KHÔNG mang Price / TaxRate / ServiceCharge / IsNET (đổi qua ChangePricing — R-02-10-15); IsCash / RequirePaymentRef là bool? (không gửi ⇒ giữ giá trị đang lưu); Status bool? [Required]."
+    reason: "Code vẫn có trong lệnh Sửa để máy chủ so với mã đang lưu (CODE_IMMUTABLE, R-02-10-42). Sửa KHÔNG mang ServiceTypeId (bất biến — R-02-10-5) và KHÔNG mang Price / TaxRate / ServiceCharge / IsNET (đổi qua ChangePricing — R-02-10-15); IsCash / RequirePaymentRef là bool? (không gửi ⇒ giữ giá trị đang lưu); Status bool? [Required]."
 
 commandVariants:
   ChangeServicePricingCommand:

@@ -74,7 +74,7 @@ root:
     body: EditNotificationTemplateCommand
     response: "NotificationTemplateDTO"
     note: |
-      Thứ tự: NOT_FOUND (khách sạn khác ⇒ 403) → Code / TriggerCode / Channel gửi lên KHÁC bản lưu ⇒ IMMUTABLE_FIELD → RowVersion lệch ⇒ CONCURRENT_EDIT "Mẫu đã bị người khác sửa, hãy nạp lại" (Field = RowVersion) → định dạng như Create (theo loại / kênh ĐANG LƯU) → không trường nào đổi ⇒ trả bản hiện có, không ghi
+      Thứ tự: NOT_FOUND (khách sạn khác ⇒ 403) → Code gửi lên KHÁC mã đang lưu ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» (Field = Code; so KHÔNG phân biệt hoa thường, Code bỏ trống = không đổi; phản hồi KHÔNG mang ErrorCode — giao diện phân biệt bằng Message + Field; R-14-01-2, dev 2026-12-09) → TriggerCode / Channel gửi lên KHÁC bản lưu ⇒ IMMUTABLE_FIELD → RowVersion lệch ⇒ CONCURRENT_EDIT "Mẫu đã bị người khác sửa, hãy nạp lại" (Field = RowVersion) → định dạng như Create (theo loại / kênh ĐANG LƯU) → không trường nào đổi ⇒ trả bản hiện có, không ghi
       → thiếu {{OptOutText}} mà chưa ConfirmMissingOptOut ⇒ cảnh báo → Hoạt động true → false còn quy tắc hoạt động trỏ tới mà chưa ConfirmDeactivate ⇒ cảnh báo nêu số quy tắc (R-14-01-13). Nhật ký MỘT dòng mỗi trường đổi Name / Subject / IsActive; BodyTemplate chỉ "đã đổi" (R-14-01-29, -31).
       Lượt TẮT mẫu chạy SERIALIZABLE; bị chọn làm nạn nhân bế tắc (1205) ⇒ "Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại" (Field = RowVersion ⇒ hộp hiện dải «Nạp lại»), không ghi (A-140). Hàng đổi / bị xoá giữa lúc nạp và lúc lưu (DbUpdateConcurrencyException) ⇒ đọc lại: còn ⇒ CONCURRENT_EDIT, mất ⇒ NOT_FOUND.
 
@@ -145,7 +145,7 @@ commands:
     reason: "ConfirmMissingOptOut là cờ xác nhận cảnh báo R-14-01-12 (không phải cột)"
   EditNotificationTemplateCommand:
     fields: [Id, Code, TriggerCode, Channel, Name, Subject, BodyTemplate, IsActive, RowVersion, ConfirmMissingOptOut, ConfirmDeactivate]
-    reason: "Code / TriggerCode / Channel gửi kèm CHỈ để từ chối khi khác (IMMUTABLE_FIELD, bỏ trống được); RowVersion = giá trị đã nạp (R-14-01-17); hai cờ xác nhận R-14-01-12 / -13"
+    reason: "Code / TriggerCode / Channel gửi kèm CHỈ để từ chối khi khác (Code ⇒ CODE_IMMUTABLE, kiểm TRƯỚC RowVersion; TriggerCode / Channel ⇒ IMMUTABLE_FIELD; bỏ trống được); RowVersion = giá trị đã nạp (R-14-01-17); hai cờ xác nhận R-14-01-12 / -13"
 
 dtoVariants:
   NotificationTriggerCatalogDTO:

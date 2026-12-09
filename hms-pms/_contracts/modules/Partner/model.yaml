@@ -3,6 +3,7 @@
 ## ═══════════════════════════════════════════════════════════════════════════
 ## Partner (root, IAggregateRoot, IHotelScoped)  — single-entity, KHÔNG con; THEO KHÁCH SẠN (HotelId — H1, A-84)
 ## (đọc) PartnerGroup / Hotel / Reservation / PartnerReceipt không khai ở đây (module.yaml relatedTables)
+## (đếm) EInvoice — người mua của hoá đơn điện tử (BuyerSourceType = 1 + BuyerSourceId, mọi trạng thái; R-03-02-20, dev 2026-12-09) chỉ được ĐẾM khi Xoá / Đếm tham chiếu qua IEInvoiceRepository; module.yaml relatedTables chưa liệt kê bảng này
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Model Spec — Partner (Đối tác)
@@ -19,7 +20,7 @@ root:
     - { name: HotelId, type: int, serverComputed: true, immutable: true }
 
     - { name: PartnerGroupId, type: int, required: true }                                        # R-03-02-3/17
-    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }       # R-03-02-4/5; KHÔNG đổi sau khi tạo (R-03-02-37, dev 2026-12-09)
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }       # R-03-02-4/5; KHÔNG đổi sau khi tạo (R-03-02-37, dev 2026-12-09): lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu (bỏ khoảng trắng đầu / cuối, phân biệt hoa thường); khác ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, không ghi
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }     # R-03-02-6/7
     - { name: TaxCode, type: "string?", maxLength: 20, sqlType: "nvarchar(20)" }                 # R-03-02-11/13
     - { name: Phone, type: "string?", maxLength: 20, sqlType: "nvarchar(20)" }                   # R-03-02-11

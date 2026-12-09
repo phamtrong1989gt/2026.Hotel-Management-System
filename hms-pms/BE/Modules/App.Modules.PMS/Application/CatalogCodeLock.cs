@@ -8,6 +8,8 @@ namespace App.Modules.PMS.Application;
 /// lệnh Sửa mang <c>Code</c> khác mã đang lưu ⇒ TỪ CHỐI <see cref="ErrorCode"/> «Mã không đổi được sau khi tạo» dưới ô <see cref="Field"/>, không ghi gì. So sau khi bỏ khoảng trắng đầu / cuối, PHÂN BIỆT hoa thường (đổi «vip» → «VIP» cũng là đổi).
 /// Áp cho: Zone, Floor, RoomType, Room, Partner, PartnerGroup, Unit, GuestClass, BookingStatus, Payment, Warehouse, AdvancedNote, ComplaintCategory, Product, Service, ServiceType, NotificationTemplate. Hotel là NGOẠI LỆ (Code = mã đơn vị <c>adm.Department</c>, F-02-01).
 /// <para>Hợp đồng ổn định: các dịch vụ gọi <see cref="Check{T}"/> ngay sau bước khoá lạc quan của lệnh Sửa; FE khoá ô Mã nên lỗi này chỉ gặp khi gọi thẳng API (hoặc client cũ).</para>
+/// <para>Ngoại lệ về cách so: NotificationTemplate CHỈ dùng chung <see cref="Message"/> / <see cref="Field"/> và tự so Mã bằng <c>OrdinalIgnoreCase</c> (lệnh của nó đã bỏ khoảng trắng và đổi CHỮ HOA ở setter; Mã null = không gửi = KHÔNG đổi) ở bước đứng TRƯỚC so <c>RowVersion</c> (mẫu này không có <c>ExpectedUpdatedDate</c>);
+/// 16 danh mục còn lại gọi <see cref="Check{T}"/> / <see cref="IsChanged"/>: so <c>Ordinal</c> sau khi bỏ khoảng trắng đầu / cuối, null coi như rỗng nên KHÁC mã đang lưu.</para>
 /// </summary>
 public static class CatalogCodeLock
 {

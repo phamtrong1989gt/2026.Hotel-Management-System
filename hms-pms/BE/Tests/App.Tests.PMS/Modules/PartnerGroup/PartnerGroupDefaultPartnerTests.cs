@@ -1,3 +1,4 @@
+using System.Data;
 using PTCore.Domain.Core;
 
 namespace App.Tests.PMS.Modules.PartnerGroup;
@@ -77,4 +78,55 @@ public sealed class PartnerGroupDefaultPartnerTests : IDisposable
         result.Data.Failed.Should().ContainSingle(f => f.Id == withDefault && f.Code == "DEFAULT_PARTNER_IN_GROUP" && f.Message == Blocked);
         _rig.Rows("SELECT Id, Status FROM \"PartnerGroup\" ORDER BY Id").Should().Equal($"{withDefault}|1", $"{plain}|0");
     }
+
+    /// <summary>
+    /// BatchDeactivate: đối tác mặc định chuyển vào nhóm SAU bước <c>Validate</c> (ngoài giao dịch) nhưng TRƯỚC giao dịch ghi của dòng ⇒ phép TÌM LẠI trong <c>PerRow</c> vẫn thấy ⇒ dòng bị loại với DEFAULT_PARTNER_IN_GROUP, Status giữ nguyên,
+    /// dòng khác vẫn tắt; mỗi dòng MỘT giao dịch SERIALIZABLE. (Bỏ phép tìm lại trong <c>PerRow</c> ⇒ nhóm bị tắt dù đã chứa đối tác mặc định ⇒ ca này đỏ.)
+    /// </summary>
+    [Fact]
+    public async Task BatchDeactivate_DoiTacMacDinhChenSauKiemTruocKhiGhi_DongBiLoai_DongKhacVanTat()
+    {
+        var late = await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept1, "KHACH", "Khach le");
+        var plain = await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept1, "DAILY", "Dai ly");
+        var request = _rig.Request(PartnerGroupServiceRig.Dept1);
+        request.Transactions.BeforeTransaction = () => SeedDefaultPartner(1, late);   // chen SAU Validate (lúc đó nhóm chưa có đối tác mặc định), TRƯỚC giao dịch ghi của dòng đầu
+
+        var result = await request.Service.BatchDeactivateAsync(new BatchActionRequest { SelectedIds = [late, plain] });
+
+        _rig.Count($"SELECT COUNT(*) FROM \"Partner\" WHERE PartnerGroupId = {late} AND IsDefault = 1").Should().Be(1, "móc đã chạy: đối tác mặc định có trong nhóm trước khi dòng được ghi");
+        result.Data!.SuccessIds.Should().BeEquivalentTo([plain], "dòng khác trong lô vẫn được tắt (lô không nguyên tử)");
+        result.Data.Failed.Should().ContainSingle(f => f.Id == late && f.Code == "DEFAULT_PARTNER_IN_GROUP" && f.Message == Blocked);
+        _rig.Rows("SELECT Id, Status FROM \"PartnerGroup\" ORDER BY Id").Should().Equal($"{late}|1", $"{plain}|0");
+        request.Transactions.Requested.Should().Equal([IsolationLevel.Serializable, IsolationLevel.Serializable], "mỗi dòng MỘT giao dịch SERIALIZABLE (khoá khoảng đọc của Partner)");
+    }
+
+    /// <summary>
+    /// Sửa: chuyển Sử dụng → Ngừng mở giao dịch SERIALIZABLE (kiểm lại đối tác mặc định + ghi cùng giao dịch); sửa KHÔNG tắt nhóm (đổi Tên khi còn Sử dụng, bật lại, đổi Tên khi đã Ngừng sẵn) giữ mức mặc định REPEATABLE READ.
+    /// (Luôn REPEATABLE READ khi tắt nhóm ⇒ dòng đầu đỏ.)
+    /// </summary>
+    [Fact]
+    public async Task Sua_NgungSuDung_GiaoDichSerializable_SuaKhongTatNhom_MucMacDinh()
+    {
+        var id = await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept1, "KHACH", "Khach le");
+
+        var rename = _rig.Request(PartnerGroupServiceRig.Dept1);
+        (await EditWith(rename, id, "Khach le moi", status: true)).Status.Should().BeTrue();
+        rename.Transactions.Requested.Should().Equal([IsolationLevel.RepeatableRead], "đổi Tên, nhóm vẫn Sử dụng ⇒ mức mặc định");
+
+        var deactivate = _rig.Request(PartnerGroupServiceRig.Dept1);
+        (await EditWith(deactivate, id, "Khach le moi", status: false)).Status.Should().BeTrue();
+        deactivate.Transactions.Requested.Should().Equal([IsolationLevel.Serializable], "Sử dụng → Ngừng ⇒ SERIALIZABLE");
+
+        var renameStopped = _rig.Request(PartnerGroupServiceRig.Dept1);
+        (await EditWith(renameStopped, id, "Khach le cu", status: false)).Status.Should().BeTrue();
+        renameStopped.Transactions.Requested.Should().Equal([IsolationLevel.RepeatableRead], "nhóm đã Ngừng sẵn, không phải bước tắt ⇒ mức mặc định");
+
+        var reactivate = _rig.Request(PartnerGroupServiceRig.Dept1);
+        (await EditWith(reactivate, id, "Khach le cu", status: true)).Status.Should().BeTrue();
+        reactivate.Transactions.Requested.Should().Equal([IsolationLevel.RepeatableRead], "Ngừng → Sử dụng ⇒ mức mặc định");
+        _rig.Rows($"SELECT Name, Status FROM \"PartnerGroup\" WHERE Id = {id}").Should().Equal("Khach le cu|1");
+    }
+
+    private Task<APIResponse<App.Modules.PMS.Application.DTO.PartnerGroupDTO>> EditWith(PartnerGroupRequest request, int id, string name, bool status)
+        => request.Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), Code = "KHACH", Name = name, IsOta = false, Status = status });
 }

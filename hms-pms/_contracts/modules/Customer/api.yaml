@@ -86,8 +86,8 @@ root:
     response: "List<CustomerReferenceCountDTO>"
     note: |
       **Use case:** bấm Xoá trước hộp M4 (R-03-03-36).
-      **Why exist:** đếm DC-12 trước khi ghi; Delete tự đếm lại.
-      **Performance:** 5 COUNT.
+      **Why exist:** đếm DC-12 trước khi ghi; Delete tự đếm lại. Sáu bảng: ReservationRoomCustomer, Reservation (OrdererCustomerId), StayDeclaration, NotificationLog, Customer (MergedIntoId) và EInvoice (hoá đơn điện tử có người mua chọn từ danh mục khách: BuyerSourceType = 2 + BuyerSourceId; MỌI trạng thái hoá đơn, cùng khách sạn — R-03-03-36, dev 2026-12-09).
+      **Performance:** 6 COUNT.
       **Security:** Id khách sạn khác ⇒ 403; không còn ⇒ rỗng.
 
   - action: CreateCustomer

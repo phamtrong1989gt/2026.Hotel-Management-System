@@ -20,7 +20,7 @@ root:
     # HotelId: MÁY CHỦ gán từ vai trò (A-83); KHÔNG có trong lệnh; bất biến sau khi tạo — R-02-11-1, BR-M02-002.
     - { name: HotelId, type: int, serverComputed: true, immutable: true }
 
-    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }     # R-02-11-2/3/4 — duy nhất theo (HotelId, Code); KHÔNG đổi sau khi tạo (R-02-11-29, dev 2026-12-09)
+    - { name: Code, type: string, required: true, maxLength: 50, sqlType: "nvarchar(50)" }     # R-02-11-2/3/4 — duy nhất theo (HotelId, Code); KHÔNG đổi sau khi tạo (R-02-11-29, dev 2026-12-09): lệnh Sửa VẪN mang Code để máy chủ so với mã đang lưu (bỏ khoảng trắng đầu / cuối, phân biệt hoa thường); khác ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» dưới ô Code, không ghi
     - { name: Name, type: string, required: true, maxLength: 200, sqlType: "nvarchar(200)" }   # R-02-11-2/3/4 — duy nhất theo (HotelId, Name)
     - { name: UnitId, type: int, required: true }                                               # R-02-11-5/6 — đơn vị đang Sử dụng; khoá khi còn tham chiếu
 

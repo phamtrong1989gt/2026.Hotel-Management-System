@@ -59,7 +59,7 @@ root:
     body: EditZoneCommand
     response: "ZoneDTO"
     note: |
-      Kiểm như Create, loại trừ chính bản ghi; Code sửa được; HotelId KHÔNG đổi (R-02-02-1). Thứ tự [AI-PROPOSED]: NOT_FOUND → định dạng → miền Type → trùng →
+      Kiểm như Create, loại trừ chính bản ghi; HotelId KHÔNG đổi (R-02-02-1). Code KHÔNG đổi được sau khi tạo (R-02-02-20, dev 2026-12-09): Code gửi lên khác mã đang lưu (sau khi bỏ khoảng trắng đầu / cuối, phân biệt hoa thường — «kv01» → «KV01» cũng là đổi) ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» (Field = Code), KHÔNG ghi, không nhật ký — kiểm ngay sau bước ExpectedUpdatedDate, trước mọi kiểm khác; phản hồi KHÔNG mang ErrorCode, giao diện phân biệt bằng Message + Field. Thứ tự [AI-PROPOSED]: NOT_FOUND → định dạng → miền Type → trùng →
       (Type ĐỔI sang khác Hotel khi còn Room mọi trạng thái ⇒ ZONE_HAS_ROOMS "Khu vực đang có phòng, không thể đổi sang loại khác Hotel", field Type — R-02-02-10) →
       (Status true → false khi còn Floor / Room đang Sử dụng ⇒ CHILD_ACTIVE, nêu số tầng + số phòng, field Status — R-02-02-11).
       Cảnh báo ngừng sử dụng khi chỉ còn tham chiếu đã ngừng (R-02-02-13) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Lệnh Sửa KHÔNG có giá trị mặc định cho Status / Type.
@@ -171,7 +171,7 @@ root:
 commands:
   EditZoneCommand:
     fields: [Id, Code, Name, Type, Status, ExpectedUpdatedDate]
-    reason: "ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, CatalogEditStamp)"
+    reason: "Code vẫn có trong lệnh Sửa để máy chủ so với mã đang lưu (CODE_IMMUTABLE, R-02-02-20); ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, CatalogEditStamp)"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

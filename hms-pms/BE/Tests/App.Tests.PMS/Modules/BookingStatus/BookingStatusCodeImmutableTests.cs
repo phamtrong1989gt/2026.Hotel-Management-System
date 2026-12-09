@@ -16,11 +16,14 @@ public sealed class BookingStatusCodeImmutableTests : IDisposable
     {
         var id = await _rig.CreateAsync(Rig.Dept1, "OTA", "Booking OTA");
         var logs = _rig.LogsOf(id).Count;
+        logs.Should().BeGreaterThan(0, "Thêm đã ghi nhật ký của bản ghi này — phép so «không ghi nhật ký» bên dưới không rỗng");
+        var allLogs = _rig.Rows("SELECT COUNT(*) FROM \"Log\"").Single();
 
         var changed = await _rig.Request(Rig.Dept1).Service.Edit(new EditBookingStatusCommand { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), Code = "OTA2", Name = "Booking OTA", Status = true });
         (changed.Status, changed.Field, changed.Message).Should().Be((false, "Code", "Mã không đổi được sau khi tạo"));
         _rig.Rows("SELECT Code FROM \"BookingStatus\"").Should().Equal("OTA");
         _rig.LogsOf(id).Should().HaveCount(logs, "bị chặn ⇒ không ghi nhật ký");
+        _rig.Rows("SELECT COUNT(*) FROM \"Log\"").Single().Should().Be(allLogs, "bị chặn ⇒ cả bảng nhật ký không thêm dòng nào (kể cả dòng gắn ObjectId khác)");
 
         var rename = await _rig.Request(Rig.Dept1).Service.Edit(new EditBookingStatusCommand { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), Code = "OTA", Name = "Booking OTA 2", Status = true });
         rename.Status.Should().BeTrue(rename.Message);

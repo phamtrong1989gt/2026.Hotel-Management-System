@@ -88,8 +88,8 @@ root:
     response: "List<PartnerReferenceCountDTO>"
     note: |
       **Use case:** FE gọi khi bấm Xoá trước hộp M3 (R-03-02-20/21).
-      **Why exist:** đếm DC-12 trước khi ghi; Delete vẫn tự đếm lại.
-      **Performance:** 2 GROUP BY (Reservation, PartnerReceipt) theo PartnerId.
+      **Why exist:** đếm DC-12 trước khi ghi; Delete vẫn tự đếm lại. Ba bảng: Reservation, PartnerReceipt và EInvoice (hoá đơn điện tử có người mua chọn từ danh mục đối tác: BuyerSourceType = 1 + BuyerSourceId; MỌI trạng thái hoá đơn, cùng khách sạn — R-03-02-20, dev 2026-12-09).
+      **Performance:** 3 GROUP BY (Reservation, PartnerReceipt, EInvoice) theo PartnerId / BuyerSourceId.
       **Security:** Id khách sạn khác ⇒ 403; Id không còn ⇒ rỗng.
 
   - action: CountReferencesBatch
@@ -118,7 +118,7 @@ root:
     permission: Edit
     body: EditPartnerCommand
     response: "PartnerDTO"
-    note: "Thứ tự: HotelId (403) → NOT_FOUND / khách sạn khác (403) → ExpectedUpdatedDate (thiếu ⇒ «Thiếu mốc thời gian…»; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», field ExpectedUpdatedDate, KHÔNG ghi — A-140 C2, A-141) → Status bắt buộc → đối tác mặc định không tắt → bắt buộc / độ dài → Email (chỉ khi đổi) → nhóm (đổi ⇒ phải Sử dụng; ĐỌC LẠI trong giao dịch ghi SERIALIZABLE — nhóm bị xoá, hoặc nhóm mới bị Ngừng, chen ⇒ lỗi PartnerGroupId, không ghi — A-145) → trùng Mã loại trừ chính nó → trùng mềm khi Tên / MST / Điện thoại đổi (Field = ConfirmWarnings). Không đổi HotelId, IsDefault. UpdatedDate là concurrency token: người khác sửa / bật-tắt hàng loạt / xoá chen giữa lúc nạp và lúc lưu ⇒ cùng ERR-STATE; bế tắc 1205 ⇒ CONCURRENT_WRITE (ResponseMessages.ConcurrentWrite)."
+    note: "Thứ tự: HotelId (403) → NOT_FOUND / khách sạn khác (403) → ExpectedUpdatedDate (thiếu ⇒ «Thiếu mốc thời gian…»; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», field ExpectedUpdatedDate, KHÔNG ghi — A-140 C2, A-141) → Mã gửi lên khác mã đang lưu (sau khi bỏ khoảng trắng đầu / cuối, phân biệt hoa thường) ⇒ CODE_IMMUTABLE «Mã không đổi được sau khi tạo» (Field = Code), KHÔNG ghi, kể cả đối tác chưa có tham chiếu nào (R-03-02-37, dev 2026-12-09; phản hồi KHÔNG mang ErrorCode — giao diện phân biệt bằng Message + Field) → Status bắt buộc → đối tác mặc định không tắt → bắt buộc / độ dài → Email (chỉ khi đổi) → nhóm (đổi ⇒ phải Sử dụng; ĐỌC LẠI trong giao dịch ghi SERIALIZABLE — nhóm bị xoá, hoặc nhóm mới bị Ngừng, chen ⇒ lỗi PartnerGroupId, không ghi — A-145) → trùng Mã loại trừ chính nó → trùng mềm khi Tên / MST / Điện thoại đổi (Field = ConfirmWarnings). Không đổi HotelId, IsDefault. UpdatedDate là concurrency token: người khác sửa / bật-tắt hàng loạt / xoá chen giữa lúc nạp và lúc lưu ⇒ cùng ERR-STATE; bế tắc 1205 ⇒ CONCURRENT_WRITE (ResponseMessages.ConcurrentWrite)."
 
   - action: Delete
     method: DELETE
@@ -126,7 +126,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "PartnerDTO"
-    note: "Nạp + đếm Reservation / PartnerReceipt + xoá trong MỘT giao dịch SERIALIZABLE (A-140 C3, A-141; PRD §9.7). Mặc định ⇒ «Đối tác mặc định không xoá được»; còn tham chiếu ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; ngược lại xoá thật. Bế tắc 1205 ⇒ CONCURRENT_WRITE."
+    note: "Nạp + đếm Reservation / PartnerReceipt / EInvoice (người mua của hoá đơn điện tử, mọi trạng thái — R-03-02-20) + xoá trong MỘT giao dịch SERIALIZABLE (A-140 C3, A-141; PRD §9.7). Mặc định ⇒ «Đối tác mặc định không xoá được»; còn tham chiếu ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; ngược lại xoá thật. Bế tắc 1205 ⇒ CONCURRENT_WRITE."
 
   - action: BatchDelete
     method: POST
@@ -183,7 +183,7 @@ commands:
     reason: "HotelId (int?) chỉ đối chiếu (A-88); ConfirmWarnings (bool?) xác nhận cảnh báo trùng mềm (R-03-02-9); IsDefault do hệ thống đặt (R-03-02-22)"
   EditPartnerCommand:
     fields: [Id, HotelId, PartnerGroupId, Code, Name, TaxCode, Phone, Email, Address, Status, ConfirmWarnings, ExpectedUpdatedDate]
-    reason: "như Create; Status bool? + [Required] (lessons #13); không đổi HotelId / IsDefault; ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, A-141, CatalogEditStamp)"
+    reason: "như Create; Code vẫn có trong lệnh Sửa để máy chủ so với mã đang lưu (CODE_IMMUTABLE, R-03-02-37); Status bool? + [Required] (lessons #13); không đổi HotelId / IsDefault; ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, A-141, CatalogEditStamp)"
 
 dtoVariants:
   PartnerHotelOptionDTO:

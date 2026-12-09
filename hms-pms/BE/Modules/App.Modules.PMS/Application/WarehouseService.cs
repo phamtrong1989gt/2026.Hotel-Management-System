@@ -226,6 +226,7 @@ public partial class WarehouseService : IWarehouseService
             // (Kho chính KHOÁ Mã — R-02-16-8 — nay là MỘT PHẦN của luật chung «Mã không đổi được sau khi tạo» ở trên (CODE_IMMUTABLE, dev 2026-12-09); Name sửa được.)
 
             // [Guard] Kho thường không được đổi sang Mã dành riêng KHO_CHINH — như trùng Mã, kể cả khi chưa có dòng Kho chính (R-02-16-5).
+            // Hiện KHÔNG THỂ tới được nhánh này: Mã không đổi được sau khi tạo (CODE_IMMUTABLE ở trên) đã chặn mọi lệnh Sửa mang Mã khác; giữ lại làm lớp phòng thủ thứ hai (đường gọi mới / nới luật Mã).
             if (!isMain && IsMainCode(model.Code))
                 return ReservedCodeResponse<WarehouseDTO>(model.Code);
 
