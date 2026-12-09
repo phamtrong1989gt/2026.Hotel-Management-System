@@ -9,9 +9,11 @@
   } @else {
     <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
       @if (blockedReason) {
+        <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
         <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
       }
       @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
           <span class="g-note__body">{{ topNote.text }}</span>
@@ -19,10 +21,15 @@
       }
       <div class="g-note g-note--warn" role="status">
         <mat-icon>warning</mat-icon>
-        <span class="g-note__body">{{ 'folio.cancel.consequence' | translate: { n: data.rows.length, total: total | number } }}</span>
+        <span class="g-note__body">{{ 'folio.cancel.consequence' | translate: { n: data.rows.length, total: money(total) } }}</span>
       </div>
       @if (tooMany) {
+        <!-- NOFIELD-OK: vượt trần số giao dịch của một lệnh — luật của cả lựa chọn -->
         <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.cancel.tooMany' | translate: { max: maxSelected } }}</span></div>
+      }
+      @if (blockedIds.length > 0) {
+        <!-- NOFIELD-OK: máy chủ chặn theo mã giao dịch — không thuộc ô nhập -->
+        <div class="g-note g-note--error" role="alert"><mat-icon>report</mat-icon><span class="g-note__body">{{ 'folio.cancel.blockedIds' | translate: { ids: blockedIds.join(', ') } }}</span></div>
       }
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'folio.cancel.listGroup' | translate }}</span></h3>
@@ -35,11 +42,11 @@
           </thead>
           <tbody>
             @for (row of data.rows; track row.id) {
-              <tr>
+              <tr [class.is-error]="isBlocked(row)">
                 <td>{{ row.id }}</td>
                 <td>{{ row.serviceName }}</td>
-                <td>{{ row.roomCode ?? '—' }}</td>
-                <td [class.g-text--error]="row.total < 0">{{ row.total | number }}</td>
+                <td>{{ row.roomCode ?? (row.useReservationRoomId ? ('folio.card.noRoomShort' | translate) : '—') }}</td>
+                <td [class.g-text--success]="row.total < 0">{{ money(row.total) }}</td>
                 <td>{{ row.dateSystem | date: 'dd/MM/yyyy' }}</td>
                 <td>{{ (row.isCash ? 'folio.yes' : 'folio.no') | translate }}</td>
                 @if (anyFlag) {
@@ -66,4 +73,4 @@
     </form>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.CancelTransaction" [saveApi]="saveApi" [saveLabel]="'folio.cancel.ok' | translate" saveIcon="cancel" [hideSaveNew]="true" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.CancelTransaction" [saveApi]="saveApi" [saveLabel]="'folio.cancel.ok' | translate" saveIcon="cancel" [hideSaveNew]="true" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

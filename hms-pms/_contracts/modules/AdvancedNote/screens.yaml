@@ -6,6 +6,7 @@
 # MÀN RIÊNG trong menu (route FE `advanced-note`, dev chốt 2026-11-22). KHÔNG Xuất Excel / Nhập Excel / «Xuất đã chọn» / màn M5 (dev chốt 2026-11-22: «Đồng ý và ko có xuất nhập excel»).
 
 # A-97 (2026-11-26): danh mục THEO KHÁCH SẠN — máy chủ lọc theo vai trò; màn không đổi bố cục, không ô chọn khách sạn; làm mới tài khoản / quyền thì tải lại trang lưới đang xem.
+# A-145 (2026-12-03): «thử lại» / đồng ý lệnh hàng loạt sau khi đổi khách sạn ⇒ KHÔNG gửi Id cũ và BÁO toast `advanced-note.hotelChanged` (không đóng hộp im lặng) — khuôn Khu vực / Tầng.
 
 module: AdvancedNote
 
@@ -41,8 +42,8 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: type, cell: category, key: advancedNoteTypes, find: select, width: 190 }
-      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: type, cell: category, key: advancedNoteTypes, find: select }   # UL27: độ rộng do lõi tự tính (A-140 C8)
+      - { field: status, cell: status, preset: active, find: bool }   # UL27: độ rộng do lõi tự tính (A-140 C8)
       - { field: createdDate, cell: createdDate, width: 150 }
       - { field: updatedDate, cell: updatedDate, width: 150 }
     filters: [code, name, type, status]

@@ -49,7 +49,7 @@ public sealed class MeasureUnitHotelScopeTests : IDisposable
         var actions = new Dictionary<string, Func<MeasureUnitRequest, Task<bool>>>
         {
             ["GetById"] = async r => (await r.Service.GetById(foreign)).Status,
-            ["Edit"] = async r => (await r.Service.Edit(new EditUnitCommand { Id = foreign, Code = "LON", Name = "Bi doi", Status = false, ConfirmUnitRename = true })).Status,
+            ["Edit"] = async r => (await r.Service.Edit(new EditUnitCommand { Id = foreign, ExpectedUpdatedDate = _rig.StampOf(foreign), Code = "LON", Name = "Bi doi", Status = false, ConfirmUnitRename = true })).Status,
             ["Delete"] = async r => (await r.Service.Delete(foreign)).Status,
             ["CountReferences"] = async r => (await r.Service.CountReferences(foreign)).Status,
         };
@@ -78,22 +78,22 @@ public sealed class MeasureUnitHotelScopeTests : IDisposable
         count.Data!.Select(x => (x.TableName, x.Count)).Should().Equal(("Service", 1), ("Product", 1));
         var blocked1 = await _rig.Request(MeasureUnitServiceRig.Dept1).Service.Delete(used1);
         (blocked1.Status, blocked1.Message).Should().Be((false, "Không thể xoá vì đã có 2 bản ghi khác sử dụng"));
-        var rename1 = await _rig.Request(MeasureUnitServiceRig.Dept1).Service.Edit(new EditUnitCommand { Id = used1, Code = "LON", Name = "Lon nho", Status = true });
+        var rename1 = await _rig.Request(MeasureUnitServiceRig.Dept1).Service.Edit(new EditUnitCommand { Id = used1, ExpectedUpdatedDate = _rig.StampOf(used1), Code = "LON", Name = "Lon nho", Status = true });
         (rename1.Status, rename1.Message).Should().Be((false, "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên"));
 
         // Khách sạn 2 cùng Mã / Tên: đếm và chặn theo tham chiếu CỦA NÓ — xoá bị chặn (1 sản phẩm), đổi tên phải xác nhận.
         var blocked2 = await _rig.Request(MeasureUnitServiceRig.Dept2).Service.Delete(used2);
         (blocked2.Status, blocked2.Message).Should().Be((false, "Không thể xoá vì đã có 1 bản ghi khác sử dụng"));
-        var rename2 = await _rig.Request(MeasureUnitServiceRig.Dept2).Service.Edit(new EditUnitCommand { Id = used2, Code = "LON", Name = "LON", Status = true });
+        var rename2 = await _rig.Request(MeasureUnitServiceRig.Dept2).Service.Edit(new EditUnitCommand { Id = used2, ExpectedUpdatedDate = _rig.StampOf(used2), Code = "LON", Name = "LON", Status = true });
         rename2.Status.Should().BeFalse("đổi hoa thường cũng là đổi tên (R-01-03-11)");
         _rig.Rows("SELECT Id, Name FROM \"Unit\" ORDER BY Id").Should().Equal($"{used1}|Lon", $"{used2}|Lon", $"{free2}|Chai");
 
         // Đơn vị không ai trong khách sạn dùng: đổi tên không cần xác nhận, xoá thật được.
-        var renameFree = await _rig.Request(MeasureUnitServiceRig.Dept2).Service.Edit(new EditUnitCommand { Id = free2, Code = "CHAI", Name = "Chai to", Status = true });
+        var renameFree = await _rig.Request(MeasureUnitServiceRig.Dept2).Service.Edit(new EditUnitCommand { Id = free2, ExpectedUpdatedDate = _rig.StampOf(free2), Code = "CHAI", Name = "Chai to", Status = true });
         renameFree.Status.Should().BeTrue(renameFree.Message);
         (await _rig.Request(MeasureUnitServiceRig.Dept2).Service.Delete(free2)).Status.Should().BeTrue();
 
-        var confirmed = await _rig.Request(MeasureUnitServiceRig.Dept1).Service.Edit(new EditUnitCommand { Id = used1, Code = "LON", Name = "Lon nho", Status = true, ConfirmUnitRename = true });
+        var confirmed = await _rig.Request(MeasureUnitServiceRig.Dept1).Service.Edit(new EditUnitCommand { Id = used1, ExpectedUpdatedDate = _rig.StampOf(used1), Code = "LON", Name = "Lon nho", Status = true, ConfirmUnitRename = true });
         confirmed.Status.Should().BeTrue(confirmed.Message);
         _rig.Rows("SELECT Id, HotelId, Name FROM \"Unit\" ORDER BY Id").Should().Equal($"{used1}|1|Lon nho", $"{used2}|2|Lon");
     }

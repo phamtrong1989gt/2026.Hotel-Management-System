@@ -15,6 +15,8 @@ tra_ngay:                 # điền khi da-tra
 | M3 — Hộp khách sạn (tab 1) | multi-tab-dialog (`dialog-fullscreen`, không footer) | cùng thân với M2 · hiện CHỈ 1 tab (chuẩn 7 tab; tab 2–7 do module sau thêm) | > 12 ô · ≥ 3 nhóm · phụ thuộc · chuẩn ≥ 2 tab | cùng `HotelEditComponent` |
 
 ## Gợi ý sớm (điều đã thấy khi review, chưa đủ để làm ngay)
+- **UL14 (WARN, `fe-layout-lint`) — nợ có chủ đích (decisions #14, #25; A-143):** `HotelEditComponent` 31 ô nhập (≥ 25) mà mở cỡ `dialog-xl` có footer — chuẩn EDIT FULL MODAL đòi `dialog-fullscreen`, không footer, nút ở đầu hộp. Dev 2026-11-22 đã chọn xl (fullscreen bị chê); trả khi làm `/ui-design Hotel --tra-no`.
+- UL27 (2026-12-03): cột `status` của lưới đã bỏ `width: 150px` (lõi tự tính) — đóng.
 - Bố cục wide ≥ 1600px 3 cột (Thông tin + Công ty | Giờ chuẩn + Kênh bán + Thuế phí | 13 tham số) và accordion < 600px — lõi chưa có control lưới, luật cấm CSS riêng (`_pending/…fe-form-lon-thieu-control-va-hook`).
 - ≈ 30 ghi chú ngắn dùng `.g-field__note` làm form dài thêm ~30 dòng ⇒ chuyển `.g-field__note--float` (rv FE #13, cần xem bằng mắt).
 - Pill trạng thái cạnh tiêu đề (dialog-header chưa có slot); nhãn / chú thích 13 tham số do AI đặt cần đối chiếu SRS (decisions.md #10).

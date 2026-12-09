@@ -1,0 +1,24 @@
+<!-- pending/shift-cash-movement-pending.component.html — M1 tab «Chi chờ xác nhận» (list; ux/kinds/list). Không hàng tìm (R-10-08-25 không lọc). #cellTpl: Số tiền · Lý do. -->
+<ng-template #emptyTpl>
+  <g-empty-state icon="pending_actions" title="shift-cash-movement.pending.empty" />
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('amount') { <span>{{ money(element.amount) }}</span> }
+    @case ('reason') { <span [title]="element.reason">{{ element.reason }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'pending_actions'" />
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="shift-cash-movement.loadError.title" errorDescription="shift-cash-movement.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

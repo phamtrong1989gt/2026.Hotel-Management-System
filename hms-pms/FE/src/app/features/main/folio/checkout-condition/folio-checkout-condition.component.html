@@ -1,0 +1,70 @@
+<!-- checkout-condition/folio-checkout-condition.component.html — M24 «Điều kiện trả phòng» (khối CHỈ ĐỌC trên thẻ Folio; F-08-09). UI/UX HOÃN (ui-debt.md UI-08-09-1): g-card + g-note + g-table + g-badge có sẵn, KHÔNG SCSS riêng.
+     Đầu khối: tiêu đề + pill tổng + «Tải lại». Dòng «chỉ để tham khảo» → tóm tắt (số dư đơn · tiền phòng · Folio) → bảng số dư từng bill → danh sách vướng. Màu chỉ ở pill tổng, nhãn mức và pill số dư. -->
+@if (state !== 'hidden') {
+  <section class="g-card g-card--flat" [attr.aria-label]="titleKey | translate">
+    <div class="g-cluster g-cluster--between">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">fact_check</mat-icon><span>{{ titleKey | translate }}</span></h3>
+      <span class="g-cluster">
+        @if (state === 'ready' && dto) {
+          <span class="g-badge" [class.g-badge--success]="pill === 'ok'" [class.g-badge--error]="pill === 'block'" [class.g-badge--warn]="pill === 'warn'">{{ ('folio.condition.pill.' + pill) | translate }}</span>
+        }
+        <g-button type="text" size="sm" icon="refresh" [iconOnly]="true" [disabled]="refreshing || state === 'loading'" [ariaLabel]="'folio.condition.reload' | translate" [matTooltip]="'folio.condition.reload' | translate" (click)="load()" />
+      </span>
+    </div>
+    @switch (state) {
+      @case ('loading') { <g-skeleton [rows]="3" height="24px" /> }
+      @case ('error') { <g-error-state title="folio.condition.loadError" (retry)="load()" /> }
+      @default {
+        @if (dto) {
+          <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ referenceKey | translate }}</span></div>
+          @if (refreshing) { <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'folio.condition.refreshing' | translate }}</p> }
+          <p class="g-m-0 g-cluster">
+            <span>{{ 'folio.condition.orderBalance' | translate }}: <span class="g-text--strong" [class.g-text--error]="dto.orderBalance > 0">{{ money(dto.orderBalance) }}</span></span>
+            <span>
+              {{ 'folio.condition.roomFee' | translate }}:
+              <span class="g-badge" [class.g-badge--success]="dto.roomFeeEnough" [class.g-badge--warn]="!dto.roomFeeEnough">{{ (dto.roomFeeEnough ? 'folio.condition.enough' : 'folio.condition.missing') | translate }}</span>
+              @if (!dto.roomFeeEnough && missingText) { <span class="g-text--sm g-text--muted">{{ 'folio.condition.missingNights' | translate: { nights: missingText } }}</span> }
+            </span>
+            @if (folioLabel) { <span>{{ 'folio.condition.folio' | translate }}: <span class="g-text--strong">{{ folioLabel }}</span></span> }
+          </p>
+          <h4 class="g-text--strong g-m-0">{{ 'folio.condition.billsTitle' | translate: { folio: folioLabel } }}</h4>
+          <!-- Vòng 3 r3-4: Folio chưa có bill ⇒ ẩn bảng, chỉ còn câu chữ phụ (không hàng tiêu đề rỗng) -->
+          @if (dto.bills.length > 0) {
+            <table class="g-table" role="grid">
+              <thead><tr><th>#</th><th>{{ 'folio.col.page' | translate }}</th><th>{{ 'folio.condition.balance' | translate }}</th><th>{{ 'folio.condition.hintCol' | translate }}</th></tr></thead>
+              <tbody>
+                @for (bill of dto.bills; track bill.page; let i = $index) {
+                  <tr [class.g-text--muted]="bill.balance === 0">
+                    <td>{{ i + 1 }}</td>
+                    <td>{{ bill.page }}</td>
+                    <td [class.g-text--strong]="bill.balance !== 0">{{ money(bill.balance) }}</td>
+                    <td>
+                      @if (hintKey(bill.balance); as key) {
+                        <span class="g-badge g-badge--warn">{{ (bill.balance > 0 ? 'folio.condition.owed' : 'folio.condition.surplus') | translate }}</span>
+                        {{ key | translate }}
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="g-m-0 g-text--sm g-text--muted" role="status">{{ 'folio.condition.noBills' | translate }}</p>
+          }
+          @if ((dto.moreBillCount ?? 0) > 0) {
+            <p class="g-m-0 g-text--sm g-text--muted" role="status">{{ 'folio.condition.moreBills' | translate: { count: dto.moreBillCount } }}</p>
+          }
+          <h4 class="g-text--strong g-m-0">{{ 'folio.condition.issuesTitle' | translate }}</h4>
+          @for (issue of dto.issues; track $index) {
+            <p class="g-m-0 g-cluster">
+              <span class="g-badge" [class.g-badge--error]="level(issue) === 'block'" [class.g-badge--warn]="level(issue) === 'warn'">{{ levelText(issue) }}</span>
+              <span>{{ issue.message }}</span>
+            </p>
+          } @empty {
+            <p class="g-m-0 g-text--success" role="status"><mat-icon class="g-icon-baseline">check_circle</mat-icon> {{ noIssueKey | translate }}</p>
+          }
+        }
+      }
+    }
+  </section>
+}

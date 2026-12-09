@@ -1,0 +1,222 @@
+// parts/room-plan-board.component.scss — CHỈ (ui-design.md mục 3; lượt 2 — dev góp ý #6 / #7): «room rack» — mỗi tầng MỘT dòng (lưới 2 cột: ô nhãn tầng hẹp · ô phòng xếp
+// tràn dòng), ô phòng cỡ CỐ ĐỊNH `--rp-w-tile` × `--rp-h-tile` (đặt ở :host của màn; giá trị dự phòng ở đây) nền nhạt + viền trái đậm theo lớp tông `.rp-tone--*`.
+// Token lõi; không màu / cỡ chữ cứng; không !important. Lõi chưa có ô lưới tô theo 9+ sắc — phiếu lõi ĐÃ CÓ `2026-12-06_RoomPlan_luoi-ma-tran-tuong-tac-than-trang`.
+
+@use './room-plan-tones' as rp;
+
+@include rp.tones;
+
+:host {
+  --rp-w-rack-label: 6.5rem;  // ô nhãn tầng: «Tầng 1» / «Khối A» / «6 phòng»; «Ngoài tập cho thuê» gãy 2 dòng
+  display: block;
+  padding: var(--g-space-1) var(--g-space-3);  // thân trong khung viền .tParentLoading: ô không dính mép khung
+}
+
+.rp-rack { display: flex; flex-direction: column; }
+
+// MỘT dòng = MỘT tầng (vạch ngăn mảnh giữa các tầng).
+.rp-rack__row {
+  display: grid;
+  grid-template-columns: var(--rp-w-rack-label) minmax(0, 1fr);
+  gap: var(--g-space-2);
+  padding-block: calc(var(--g-space-1) / 2);
+  border-block-end: 1px solid var(--g-color-outline-variant);
+
+  &:last-child { border-block-end: 0; }
+}
+
+// Ô nhãn tầng: nền trầm, chữ nhỏ; dính TRÊN khi tầng tràn nhiều hàng ô (cuộn qua tầng dài vẫn thấy tên tầng).
+.rp-rack__floor {
+  box-sizing: border-box;  // cao đúng bằng ô phòng (đệm nằm TRONG)
+  position: sticky;
+  inset-block-start: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-inline-size: 0;
+  min-block-size: var(--rp-h-tile, 4.5rem);
+  padding: var(--g-space-1) var(--g-space-2);
+  border-radius: var(--g-radius-md);
+  background: var(--g-color-surface-container-low);
+  line-height: var(--g-leading-tight);
+}
+
+.rp-rack__floor--out { background: var(--g-color-warn-bg); }
+
+.rp-rack__name { font-size: var(--g-text-sm); font-weight: var(--g-weight-medium); color: var(--g-color-on-surface); }
+.rp-rack__meta { font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); }
+// Nhãn «n phòng khớp mã đặt phòng» (ca lọc mã đặt phòng): hẹp hơn chữ ⇒ XUỐNG DÒNG trong ô nhãn tầng (trước tràn đè lên ô phòng bên phải); ô nhãn cao thêm khi cần.
+.rp-rack__floor .g-badge { white-space: normal; text-align: start; max-inline-size: 100%; line-height: var(--g-leading-tight); }
+
+// Ô phòng xếp tràn dòng (không cuộn ngang); khoảng hở vừa đủ cho vòng focus 2px.
+.rp-rack__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--g-space-1);
+  min-inline-size: 0;
+}
+
+.rp-rack__msg { align-self: center; }
+
+.rp-rack__more {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  block-size: var(--rp-h-tile, 4.5rem);
+  padding-inline: var(--g-space-2);
+}
+// Chế độ gọn: «Xem thêm» xuống dòng riêng dưới bảng (không phải một ô trong lưới thẻ).
+.rp-rack__more--row {
+  flex-basis: 100%;
+  block-size: auto;
+}
+
+// Ô PHÒNG: cỡ cố định (đệm + viền nằm TRONG `--rp-w-tile` × `--rp-h-tile`), 3 dòng (mã + cờ · trạng thái · người đặt / ghi chú) — dòng dài thì cắt «…», ô không cao lên.
+.rp-tile {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  inline-size: var(--rp-w-tile, 9rem);
+  block-size: var(--rp-h-tile, 4.5rem);
+  padding: var(--g-space-1) var(--g-space-2);
+  border: 1px solid color-mix(in srgb, var(--rp-c, var(--g-color-outline)) 35%, transparent);
+  border-inline-start: var(--g-space-1) solid var(--rp-c, var(--g-color-outline));
+  border-radius: var(--g-radius-md);
+  background: var(--rp-bg, var(--g-color-surface));
+  color: var(--g-color-on-surface);
+  overflow: hidden;
+  cursor: pointer;
+  outline: none;
+  transition: box-shadow var(--g-dur-fast) var(--g-ease-out);
+
+  &:hover { box-shadow: var(--g-shadow-sm); border-color: var(--rp-c, var(--g-color-outline)); }
+  // Focus bàn phím KHÁC hover (cùng quy ước `.g-card--pick` của lõi); phòng vừa tìm thấy = vòng primary.
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 2px; }
+  &.is-selected { box-shadow: 0 0 0 2px var(--g-color-primary); }
+}
+
+.rp-tile--skel {
+  justify-content: center;
+  border-color: var(--g-color-outline-variant);
+  background: var(--g-color-surface);
+  cursor: default;
+}
+
+.rp-tile__head { display: flex; align-items: center; gap: var(--g-space-1); min-inline-size: 0; padding-inline-end: var(--g-space-6); }  // chừa chỗ cho nút buồng phòng (#15)
+
+// Hộp ô (dev góp ý #15): cỡ = cỡ ô phòng; ô phòng chiếm đầy, hai lớp phủ anh em (nút buồng phòng góc trên phải · ô chọn góc dưới phải). Ô chọn chỉ hiện khi rê / focus / đã chọn.
+.rp-tilebox {
+  position: relative;
+  inline-size: var(--rp-w-tile, 9rem);
+  block-size: var(--rp-h-tile, 4.5rem);
+
+  > .rp-tile { inline-size: 100%; block-size: 100%; }
+  &.is-picked > .rp-tile { box-shadow: 0 0 0 2px var(--g-color-primary); }
+}
+
+.rp-tilebox__hk { position: absolute; inset-block-start: calc(var(--g-space-1) / 2); inset-inline-end: calc(var(--g-space-1) / 2); }
+
+.rp-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--g-space-5);
+  block-size: var(--g-space-5);
+  cursor: pointer;
+
+  input { inline-size: var(--g-space-4); block-size: var(--g-space-4); margin: 0; cursor: inherit; accent-color: var(--g-color-primary); }
+  input:disabled { cursor: not-allowed; }
+}
+
+.rp-tilebox__pick {
+  position: absolute;
+  inset-block-end: calc(var(--g-space-1) / 2);
+  inset-inline-end: calc(var(--g-space-1) / 2);
+  opacity: 0;
+  transition: opacity var(--g-dur-fast) var(--g-ease-out);
+}
+
+.rp-tilebox:hover > .rp-tilebox__pick,
+.rp-tilebox:focus-within > .rp-tilebox__pick,
+.rp-tilebox.is-picked > .rp-tilebox__pick { opacity: 1; }
+
+// Ô khoá: luôn thấy ô (mờ) để biết vì sao không chọn được; lý do ở tooltip + aria.
+.rp-tilebox__pick:has(input:disabled) { opacity: .5; }
+.rp-tilebox:not(:hover):not(:focus-within) > .rp-tilebox__pick:has(input:disabled) { opacity: 0; }
+
+.rp-tile__code {
+  font-size: var(--g-text-lg);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-tight);
+  white-space: nowrap;
+}
+
+.rp-tile__flags { display: inline-flex; align-items: center; gap: 0; margin-inline-start: auto; }
+
+.rp-tile__flag {
+  display: inline-flex;
+
+  .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; }
+}
+
+// Icon cờ ≥ 3:1 trên NỀN của mọi tông (WCAG 1.4.11, ui-review R-16): sắc cờ pha 35% on-surface (đo trên chín nền tông, kể cả nền cam / đỏ đậm hơn).
+.rp-tile__flag--info  { color: color-mix(in srgb, var(--g-color-info) 65%, var(--g-color-on-surface)); }
+.rp-tile__flag--warn  { color: color-mix(in srgb, var(--g-color-warn) 65%, var(--g-color-on-surface)); }
+.rp-tile__flag--error { color: color-mix(in srgb, var(--g-color-error) 65%, var(--g-color-on-surface)); }
+.rp-tile__flag--muted { color: var(--g-color-on-surface-soft); }
+
+.rp-tile__status {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  min-inline-size: 0;
+  font-size: var(--g-text-xs);
+  line-height: var(--g-leading-tight);
+
+  .mat-icon { flex: none; font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; color: var(--rp-ic, inherit); }
+}
+
+.rp-tile__line {
+  padding-inline-end: var(--g-space-5);  // chừa chỗ cho ô chọn nhiều ở góc dưới phải (#15)
+  font-size: var(--g-text-xs);
+  line-height: var(--g-leading-tight);
+  color: var(--g-color-on-surface-soft);   // ≥ 4.5:1 trên mọi nền tông (muted chỉ ≈ 4,2:1 trên nền cam / đỏ — ui-review R-16)
+}
+
+.rp-tile__line--note { font-style: italic; }
+
+// «Chọn cả tầng» trong ô nhãn tầng của chế độ gọn.
+.rp-pickfloor { display: inline-flex; align-items: center; gap: var(--g-space-1); margin-block-start: var(--g-space-1); cursor: pointer; input { margin: 0; accent-color: var(--g-color-primary); cursor: inherit; } }
+
+// Dòng THỨ TƯ của ô (loại phòng) chỉ hiện khi khung RỘNG ≥ 80rem (màn ≥ ~1600px) (ui-review R-17: màn 1920 còn nhiều chỗ — ô cao hơn, thêm một dòng thay vì ô to ra rỗng).
+.rp-tile__type {
+  display: none;
+  padding-inline-end: var(--g-space-5);
+  font-size: var(--g-text-xs);
+  line-height: var(--g-leading-tight);
+  color: var(--g-color-on-surface-soft);
+}
+
+// THÍCH ỨNG THEO BỀ RỘNG KHUNG (`.rp-frame` của trang — container query; ui-review R-04 / R-17): trước 1280 chỉ vừa 5 ô / dòng ⇒ thu ô + nhãn tầng một nấc để vẫn đủ 6 ô / dòng.
+@container rp-frame (max-width: 64rem) {
+  :host { --rp-w-tile: 8.25rem; --rp-w-rack-label: 5.5rem; }
+}
+@container rp-frame (min-width: 80rem) {
+  :host { --rp-h-tile: 5.75rem; }
+  .rp-tile__type { display: block; }
+}
+
+// CẢM ỨNG (ui-review R-07): đích bấm ≥ 44px — ô chọn + nút buồng phòng lớn hơn, ô phòng cao hơn để chứa; chuột / bút giữ cỡ gọn.
+@media (pointer: coarse) {
+  :host { --rp-h-tile: 6.5rem; --rp-w-tile: 10rem; }
+  .rp-pick { inline-size: calc(var(--g-space-7) + var(--g-space-1)); block-size: calc(var(--g-space-7) + var(--g-space-1)); }
+  .rp-pick input { inline-size: var(--g-space-5); block-size: var(--g-space-5); }
+  .rp-tilebox__pick { opacity: 1; }
+}
+
+/* Ghi chú của bảng gọn: span mặc định inline ⇒ `g-text--truncate` (cắt «…») không có tác dụng; block + trần theo ô để chữ KHÔNG tràn đè ô «Đổi nhanh» khi cột hẹp (1366). */
+.rp-compact__note { display: block; min-inline-size: 0; }

@@ -37,23 +37,23 @@ public sealed class FloorCommandBindingTests
     [Fact]
     public void Sua_ThieuStatusHoacThuTu_BiTuChoi_ZoneIdLaBiBoQua_ThemThieuKhuVucBiTuChoi_ThemMacDinhBat()
     {
-        var noStatus = JsonConvert.DeserializeObject<EditFloorCommand>("""{"id":1,"code":"T01","name":"Tang 1","order":1}""", MvcJson)!;
+        var noStatus = JsonConvert.DeserializeObject<EditFloorCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"T01","name":"Tang 1","order":1}""", MvcJson)!;
         noStatus.Status.Should().BeNull("KHÔNG lặng lẽ thành true / false");
         var statusError = Validate(noStatus).Should().ContainSingle().Subject;
         statusError.MemberNames.Should().Contain(nameof(EditFloorCommand.Status));
         statusError.ErrorMessage.Should().Be("Trạng thái không được để trống");
 
-        var nullStatus = JsonConvert.DeserializeObject<EditFloorCommand>("""{"id":1,"code":"T01","name":"Tang 1","order":1,"status":null}""", MvcJson)!;
+        var nullStatus = JsonConvert.DeserializeObject<EditFloorCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"T01","name":"Tang 1","order":1,"status":null}""", MvcJson)!;
         Validate(nullStatus).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditFloorCommand.Status)));
 
-        var noOrder = JsonConvert.DeserializeObject<EditFloorCommand>("""{"id":1,"code":"T01","name":"Tang 1","status":true}""", MvcJson)!;
+        var noOrder = JsonConvert.DeserializeObject<EditFloorCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"T01","name":"Tang 1","status":true}""", MvcJson)!;
         noOrder.Order.Should().BeNull("KHÔNG lặng lẽ thành 0");
         Validate(noOrder).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditFloorCommand.Order)) && e.ErrorMessage == "Thứ tự phải là số nguyên từ 0 đến 9999");
 
-        var outOfRange = JsonConvert.DeserializeObject<EditFloorCommand>("""{"id":1,"code":"T01","name":"Tang 1","order":10000,"status":true}""", MvcJson)!;
+        var outOfRange = JsonConvert.DeserializeObject<EditFloorCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"T01","name":"Tang 1","order":10000,"status":true}""", MvcJson)!;
         Validate(outOfRange).Should().ContainSingle(e => e.ErrorMessage == "Thứ tự phải là số nguyên từ 0 đến 9999");
 
-        var full = JsonConvert.DeserializeObject<EditFloorCommand>("""{"id":5,"zoneId":99,"hotelId":7,"code":"  T05 ","name":" Tang 5 ","order":0,"status":false}""", MvcJson)!;
+        var full = JsonConvert.DeserializeObject<EditFloorCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":5,"zoneId":99,"hotelId":7,"code":"  T05 ","name":" Tang 5 ","order":0,"status":false}""", MvcJson)!;
         Validate(full).Should().BeEmpty();
         (full.Code, full.Name, full.Order, full.Status).Should().Be(("T05", "Tang 5", 0, false), "Mã / Tên cắt khoảng trắng ở setter của lệnh; Status = false và biên 0 giữ nguyên");
         typeof(EditFloorCommand).GetProperty("ZoneId").Should().BeNull("lệnh Sửa KHÔNG có ZoneId — giá trị lạ bị bỏ qua (khu vực bất biến, R-02-03-2)");
@@ -78,5 +78,20 @@ public sealed class FloorCommandBindingTests
         create.Status.Should().BeTrue("mặc định bật CHỈ ở lệnh THÊM");
         var created = mapper.Map<FloorEntity>(create);
         (created.ZoneId, created.Code, created.Order, created.Status, created.HotelId).Should().Be((3, "T01", 1, true, 0), "HotelId do repository đặt, không do lệnh");
+    }
+
+    /// <summary>(A-140 C2) Lệnh Sửa thiếu <c>expectedUpdatedDate</c> ⇒ MVC từ chối dưới khoá <c>ExpectedUpdatedDate</c> (không mặc định); có mốc 7 chữ số lẻ ⇒ giải mã ĐÚNG tick (giao diện gửi lại NGUYÊN chuỗi — so bằng Ticks).</summary>
+    [Fact]
+    public void Sua_ThieuMocExpectedUpdatedDate_BiTuChoi_CoMocGiuDungTick()
+    {
+        var noStamp = JsonConvert.DeserializeObject<EditFloorCommand>("""{"id":1,"code":"T01","name":"Tang 1","order":1,"status":true}""", MvcJson)!;
+        noStamp.ExpectedUpdatedDate.Should().BeNull();
+        var error = Validate(noStamp).Should().ContainSingle().Subject;
+        error.MemberNames.Should().Equal(nameof(EditFloorCommand.ExpectedUpdatedDate));
+        error.ErrorMessage.Should().Be(CatalogEditStamp.ExpectedRequiredMessage);
+
+        var stamped = JsonConvert.DeserializeObject<EditFloorCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"T01","name":"Tang 1","order":1,"status":true}""", MvcJson)!;
+        Validate(stamped).Should().BeEmpty();
+        stamped.ExpectedUpdatedDate!.Value.Ticks.Should().Be(new DateTime(2026, 1, 2, 3, 4, 5).AddTicks(1234567).Ticks);
     }
 }

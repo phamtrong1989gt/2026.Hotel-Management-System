@@ -1,4 +1,5 @@
 <!-- compensation/folio-compensation-form.component.html — M8 «Hộp Ghi đền bù» (form-dialog create-only, dialog-lg, tông warn; F-08-02). UI/UX HOÃN: ct-field + g-note có sẵn, KHÔNG SCSS riêng. CF-29 Bật ⇒ máy chủ báo `canOpen` false: hiện lý do, khoá nút.
+     Dải số dư chỉ là TRẠNG THÁI; vượt số khách còn nợ là lỗi CỦA ô Số tiền (validator `cap` mang câu + số dư, lõi hiện dưới ô — UL34). Bấm nút khi còn lỗi ⇒ lõi nhảy tới ô lỗi đầu ([jumpToInvalid]).
      Footer: «Xác nhận ghi đền bù» + Đóng; KHÔNG «Lưu & thêm mới» (UL22: hộp thao tác, hideSaveNew). -->
 <g-dialog-header [data]="data" [title]="titleText" icon="volunteer_activism" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -9,9 +10,11 @@
   } @else {
     <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
       @if (blockedReason) {
+        <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
         <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
       }
       @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
           <span class="g-note__body">{{ topNote.text }}</span>
@@ -28,15 +31,13 @@
         <div class="g-form-row g-form-row--1">
           <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
         </div>
-        <p class="g-m-0" [class.g-text--error]="overCap" role="status">
-          {{ 'folio.post.compensation.balanceLine' | translate: { now: balanceNow | number, after: (balanceAfter === null ? '—' : (balanceAfter | number)) } }}
-          @if (overCap) { <span> — {{ 'folio.err.compensationCap' | translate: { balance: balanceNow | number } }}</span> }
-        </p>
+        <p class="g-m-0" role="status">{{ 'folio.post.compensation.balanceLine' | translate: { now: money(balanceNow), after: money(balanceAfter) } }}</p>
         <div class="g-form-row g-form-row--1">
           <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" />
         </div>
       </section>
+      <app-folio-amount-summary [query]="amountQuery" />
     </form>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostCompensation" [saveApi]="saveApi" [saveLabel]="'folio.post.compensation.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostCompensation" [saveApi]="saveApi" [saveLabel]="'folio.post.compensation.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

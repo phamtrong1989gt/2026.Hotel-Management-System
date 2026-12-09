@@ -37,8 +37,8 @@ public interface IHotelServiceBindingService : IService<HotelServiceBinding>
 
     /// <summary>Bỏ gán một mã (R-02-12-16).</summary>
     /// <param name="bindingCode">Mã cấu hình.</param>
-    /// <param name="command">Khách sạn (lựa chọn).</param>
+    /// <param name="command">Khách sạn (lựa chọn) + dịch vụ đang thấy ở dòng (<c>ExpectedServiceId</c>).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Dòng vừa bỏ gán; hoặc "Dữ liệu không tồn tại".</returns>
-    Task<APIResponse<HotelServiceBindingDTO>> DeleteBinding(string bindingCode, HotelServiceBindingBoardCommand command, CancellationToken ct = default);
+    /// <returns>Dòng vừa bỏ gán; "Dữ liệu không tồn tại"; hoặc ERR-STATE khi dịch vụ đang gán đã đổi.</returns>
+    Task<APIResponse<HotelServiceBindingDTO>> DeleteBinding(string bindingCode, DeleteHotelServiceBindingCommand command, CancellationToken ct = default);
 }

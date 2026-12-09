@@ -24,6 +24,9 @@ root:
     - { name: CreatedUser, type: int,         audit: true }
     - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
     - { name: UpdatedUser, type: "int?",      audit: true }
+    # ExpectedUpdatedDate: CHỈ lệnh Sửa (api.yaml commands) — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp; DateTime? + [Required]; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+    - { name: ExpectedUpdatedDate, type: "DateTime?", required: true, commandOnly: true }
+    # UpdatedDate là CONCURRENCY TOKEN (TicketPriceEALCheckInConfiguration): mọi đường ghi (Sửa, tắt tiêu đề cùng bộ ba khi bật, lô Ngừng hoạt động, Xoá) bắt DbUpdateConcurrencyException ⇒ ERR-STATE / câu xung đột bật; mốc mới = CatalogEditStamp.Next (lô: Next(…, ctx.Now)) — A-142 — Dev chốt theo đề xuất reviewer 2026-12-03.
 
   indexes:
     - { name: UX_TicketPriceEALCheckIn_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }          # R-04-03-6
@@ -59,7 +62,7 @@ root:
         permission: Edit
         mutation:
           - { field: IsActive, value: false }
-          - { field: UpdatedDate, value: now }
+          - { field: UpdatedDate, value: now }   # = CatalogEditStamp.Next(UpdatedDate, CreatedDate, ctx.Now) — không lùi (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03); MapFailure = HotelCatalogWriteErrors.MapBatchFailure
           - { field: UpdatedUser, value: currentUser }
         idempotentSkip: "entity => entity.IsActive == false"
 
@@ -108,6 +111,9 @@ children:
         values:
           - { name: CheckInSom,   value: 0, displayName: "CheckIn sớm" }
           - { name: CheckOutMuon, value: 1, displayName: "CheckOut muộn" }
+    # KHOÁ LẠC QUAN CỦA MỐC (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; bảng không có UpdatedDate): Hour + bảy cột giá là CONCURRENCY TOKEN (TicketPriceEALCheckInItemConfiguration);
+    # lệnh Sửa mốc mang Expected = TicketPriceItemExpected (giờ + bảy giá LÚC MỞ hộp, [Required]) — lệch giá trị đang lưu / người khác ghi chen ⇒ ERR-STATE Field ExpectedUpdatedDate, không ghi.
+    # Xoá mốc: giao dịch SERIALIZABLE (trước là RepeatableRead mặc định); Thêm / Sửa / Xoá mốc: deadlock 1205 ⇒ CONCURRENT_WRITE.
     indexes:
       - { name: UX_TicketPriceEALCheckInItem_TicketPriceEALCheckInId_Type_Hour, pattern: uniqueIndex, columns: [TicketPriceEALCheckInId, Type, Hour], unique: true }
     search:

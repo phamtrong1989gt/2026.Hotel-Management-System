@@ -21,7 +21,7 @@ public sealed class ZoneImportScopeTests : IDisposable
         await _rig.CreateZoneAsync(ZoneServiceRig.Dept1, "KV01", "Khu A");   // chỉ khách sạn 1 có KV01 / «Khu A»
         await _rig.CreateZoneAsync(ZoneServiceRig.Dept2, "KV02", "Khu B");
         var stopped = await _rig.CreateZoneAsync(ZoneServiceRig.Dept2, "KV03", "Khu Ngung");
-        var deactivate = await _rig.Request(ZoneServiceRig.Dept2).Service.Edit(new() { Id = stopped, Code = "KV03", Name = "Khu Ngung", Type = EZoneType.Hotel, Status = false });
+        var deactivate = await _rig.Request(ZoneServiceRig.Dept2).EditStamped(new() { Id = stopped, Code = "KV03", Name = "Khu Ngung", Type = EZoneType.Hotel, Status = false });
         deactivate.Status.Should().BeTrue("khu vực chưa có tầng / phòng ⇒ ngừng sử dụng được");
 
         var request = _rig.Request(ZoneServiceRig.Dept2);   // vai trò của khách sạn 2

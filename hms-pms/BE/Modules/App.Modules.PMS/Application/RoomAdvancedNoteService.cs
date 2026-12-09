@@ -124,6 +124,9 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
     /// [Rule] Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn CÙNG khách sạn (khác ⇒ 403, không ghi — A-97, A-84) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2; câu của gắn LẺ —
     /// gán hàng loạt dùng «Đã gắn ghi chú này»). Một phòng gắn được nhiều nhãn, kể cả <c>GuestFacing</c> / <c>InternalOnly</c> / chưa phân loại (R-02-08-4).
     /// [Side-effect] INSERT <c>dbo.RoomAdvancedNote</c> + MỘT dòng <c>adm.Log</c> theo phòng cùng giao dịch (R-02-08-9); KHÔNG phát sự kiện.
+    /// [Concurrency] Kiểm trước NGOÀI giao dịch (báo sớm, không mở giao dịch cho lỗi nhập) rồi ĐỌC LẠI phòng + nhãn (còn / Sử dụng) + trùng TRONG giao dịch SERIALIZABLE ngay trước khi ghi
+    /// (review danh mục đợt 2 — Lô 5, decisions #7 RoomAdvancedNote, A-140 C3, lessons #26): Xoá nhãn (<c>AdvancedNote.Delete</c>, Serializable) / Xoá phòng chen vào giữa phải chờ rồi đếm thấy dòng nối mới,
+    /// hoặc lượt này thấy phòng / nhãn đã mất ⇒ không ghi dòng nối mồ côi. Nạn nhân bế tắc 1205 ⇒ <see cref="ResponseMessages.ConcurrentWrite"/>; khoá chính trùng khi hai request đua nhau ⇒ DUPLICATE.
     /// </remarks>
     public async Task<APIResponse<RoomAdvancedNoteDTO>> Create(CreateRoomAdvancedNoteCommand model, CancellationToken ct = default)
     {
@@ -136,32 +139,59 @@ public class RoomAdvancedNoteService : IRoomAdvancedNoteService
             var roomId = model.RoomId.Value;
             var noteId = model.AdvancedNoteId.Value;
 
-            var room = await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct);   // khách sạn khác ⇒ 403
-            if (room is null)
-                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, "Phòng không tồn tại", nameof(CreateRoomAdvancedNoteCommand.RoomId));
-            // [Guard] Khoá ngoại tới entity theo khách sạn (A-84): nhãn khách sạn khác ⇒ ném 403; không tồn tại ⇒ false.
-            var note = await _noteRepository.ExistsInSameHotelAsync(noteId, ct)
-                ? await _noteRepository.GetByIdAsync(noteId, cancellationToken: ct)
-                : null;
-            if (note is null || !note.Status)
-                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_NOTE_INACTIVE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId));
-            if (await _repository.AnyAsync(x => x.RoomId == roomId && x.AdvancedNoteId == noteId, ct))
-                return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId));
+            var (precheck, _, _) = await CheckAttachableAsync(roomId, noteId, ct);
+            if (precheck != null)
+                return precheck;
 
-            await _transaction.ExecuteInTransactionAsync(async () =>
+            return await _transaction.ExecuteInTransactionAsync(async () =>
             {
-                await _repository.AddAsync(new RoomAdvancedNote { RoomId = roomId, AdvancedNoteId = noteId }, ct);
-                await _logService.AddLogAsync("Room", room.Id, $"Gắn ghi chú: {ChangeLogText.Empty} → {ChangeLogText.Quote(note.Code)}");
-                await _repository.SaveChangesAsync(ct);
-            }, cancellationToken: ct);
+                // ĐỌC LẠI trong giao dịch SERIALIZABLE: khoá hàng phòng, hàng nhãn và khoảng (RoomId, AdvancedNoteId) tới khi commit.
+                var (blocked, room, note) = await CheckAttachableAsync(roomId, noteId, ct);
+                if (blocked != null)
+                    return blocked;
 
-            return APIResponseWith<RoomAdvancedNoteDTO>.StatusOk(ToDto(roomId, note));
+                await _repository.AddAsync(new RoomAdvancedNote { RoomId = roomId, AdvancedNoteId = noteId }, ct);
+                await _logService.AddLogAsync("Room", room!.Id, $"Gắn ghi chú: {ChangeLogText.Empty} → {ChangeLogText.Quote(note!.Code)}");
+                await _repository.SaveChangesAsync(ct);
+                return APIResponseWith<RoomAdvancedNoteDTO>.StatusOk(ToDto(roomId, note));
+            }, System.Data.IsolationLevel.Serializable, ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId));
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với Xoá nhãn / Xoá phòng): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống.
+            _logger.LogInformation("Deadlock khi gắn ghi chú {NoteId} cho phòng {RoomId} — giao dịch đã huỷ, báo người dùng thử lại.", model.AdvancedNoteId, model.RoomId);
+            return APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomAdvancedNoteDTO>(ex); }
+    }
+
+    /// <summary>
+    /// Hàm làm gì: kiểm một cặp (phòng, nhãn) có gắn được không — phòng còn và cùng khách sạn (khác ⇒ 403) → nhãn CÙNG khách sạn (khác ⇒ 403 — A-84), còn và đang Sử dụng (R-02-08-1) → cặp chưa có (R-02-08-2).
+    /// Gọi hai lần: trước giao dịch (báo sớm) và TRONG giao dịch SERIALIZABLE (đọc lại ngay trước khi ghi). Tham số: <paramref name="roomId"/>, <paramref name="noteId"/>, <paramref name="ct"/>.
+    /// Trả về: (lỗi dưới ô hoặc <c>null</c>, phòng, nhãn). Tác dụng phụ: chỉ đọc; có thể ném 403 qua phạm vi khách sạn.
+    /// </summary>
+    /// <param name="roomId">Phòng.</param>
+    /// <param name="noteId">Nhãn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Lỗi (nếu có) + phòng + nhãn đã nạp.</returns>
+    private async Task<(APIResponse<RoomAdvancedNoteDTO>? Error, Room? Room, AdvancedNote? Note)> CheckAttachableAsync(int roomId, int noteId, CancellationToken ct)
+    {
+        var room = await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct);   // khách sạn khác ⇒ 403
+        if (room is null)
+            return (APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, "Phòng không tồn tại", nameof(CreateRoomAdvancedNoteCommand.RoomId)), null, null);
+        // [Guard] Khoá ngoại tới entity theo khách sạn (A-84): nhãn khách sạn khác ⇒ ném 403; không tồn tại ⇒ false.
+        var note = await _noteRepository.ExistsInSameHotelAsync(noteId, ct)
+            ? await _noteRepository.GetByIdAsync(noteId, cancellationToken: ct)
+            : null;
+        if (note is null || !note.Status)
+            return (APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_NOTE_INACTIVE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId)), room, null);
+        if (await _repository.AnyAsync(x => x.RoomId == roomId && x.AdvancedNoteId == noteId, ct))
+            return (APIResponseWith<RoomAdvancedNoteDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomAdvancedNoteCommand.AdvancedNoteId)), room, note);
+        return (null, room, note);
     }
 
     /// <summary>Gỡ MỘT nhãn khỏi phòng (xoá thật dòng nối — R-02-08-6).</summary>

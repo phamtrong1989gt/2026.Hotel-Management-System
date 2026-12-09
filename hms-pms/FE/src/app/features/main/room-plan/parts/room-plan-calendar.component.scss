@@ -1,0 +1,405 @@
+// parts/room-plan-calendar.component.scss — CHỈ (ui-design.md mục 3; lượt 2 + 3 — dev góp ý #6 / #7 / #9 / #11): bề rộng cột Phòng / cột ngày (biến `--rp-w-*`), chiều cao CHÍNH thẻ
+// g-simple-table (khung cuộn hai chiều lấp phần còn lại của khung nhìn), dòng phòng ĐẶC 28–30px (nút chữ trần thay g-button sm), dòng phân tầng mảnh, thanh đơn / khoá theo
+// lớp tông `.rp-tone--*`, ô trống «+» khi rê / focus. Token lõi; không màu / cỡ chữ cứng; không !important.
+// Lõi chưa có: nút chữ trần cỡ dòng lưới, thanh đơn trải ô theo 9+ sắc — phiếu lõi ĐÃ CÓ `2026-12-06_RoomPlan_luoi-ma-tran-tuong-tac-than-trang` (không tạo trùng).
+
+@use './room-plan-tones' as rp;
+
+@include rp.tones;
+
+:host {
+  --rp-w-room: 13rem;   // cột Phòng: mã + loại (cắt «…») + icon trạng thái + 1–2 cờ + nút buồng phòng (#15: +1rem so với 12rem)
+  --rp-w-day: 3.75rem;  // cột ngày: «T5 26» không gãy; 7 / 15 ngày thì bảng fixed tự giãn cột lấp khung
+  --rp-pad-y: calc(var(--g-space-1) / 2);  // đệm dọc ô thân (dòng phòng 25px = thanh 20 + 2 × 2 + vạch 1 — ui-review R-03: ≥ 13 dòng phòng ở 1366 × 768; trước 4px ⇒ dòng 29px, 10 dòng)
+  --rp-touch: 2.75rem;    // đích bấm tối thiểu 44px khi màn cảm ứng (`pointer: coarse` — R-07)
+  --rp-w-day-hour: 6rem;  // thang GIỜ: mỗi ngày rộng hơn để thanh theo giờ đọc được (1 giờ = 1/24 cột)
+  position: relative;     // lớp phủ nút lọc trạng thái (`.rp-cal__corner`) đặt tuyệt đối ở góc host
+  display: flex;
+  flex: 1 1 auto;  // lấp phần còn lại của thân trang (cha là cột flex); cha không flex thì vô hại
+  flex-direction: column;
+  min-block-size: 22.5rem;
+}
+
+// Đang KÉO chọn ngày (lớp do component gắn): không bôi đen chữ trong lúc kéo qua các ô.
+:host(.is-dragging) { user-select: none; }
+
+// Khung cuộn hai chiều = chính thẻ bảng (stickyHeader + stickyStart cần khung cuộn có chiều cao).
+.rp-cal { flex: 1 1 auto; min-block-size: 0; }
+// Lõi đặt đệm dọc ô dense bằng biến `--g-table-lite-pad-y` trên chính thẻ bảng ⇒ đặt lại ở đây (cần ::ng-deep để chạm thẻ con của lõi).
+.rp-cal ::ng-deep .g-table-lite--dense { --g-table-lite-pad-y: var(--rp-pad-y); }
+
+// VẠCH DỌC giữa các cột ngày (dev góp ý #8 — «border cell cho dễ nhìn theo ngày»): bảng lõi chỉ kẻ ngang ⇒ màn tự kẻ, cùng màu vạch ngang (outline-variant).
+// Ô thân (không dính): viền mép đầu của ô. Ô tiêu đề DÍNH: viền border-collapse không đi theo ô dính ⇒ vẽ bằng ::before (th dính là khối định vị).
+// Cột Phòng (dính) đã có vạch ::after của lõi; ô trải (thanh đơn / dòng phân tầng) chỉ có vạch ở mép đầu. Lõi chưa có tuỳ chọn vạch dọc —
+// phiếu lõi ĐÃ CÓ `2026-12-06_RoomPlan_luoi-ma-tran-tuong-tac-than-trang` (không tạo trùng).
+.rp-cal ::ng-deep .g-table-lite > tbody > tr:not(.g-simple-table__empty) > td:not(.g-simple-table__sticky) {
+  border-inline-start: 1px solid var(--g-color-outline-variant);
+}
+.rp-cal ::ng-deep .g-table-lite > thead > tr > th:not(.g-simple-table__sticky)::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--g-color-outline-variant);
+  pointer-events: none;
+}
+
+// Dòng phân tầng / chữ phụ của dòng trải: chữ nhỏ, mờ, MỘT dòng, khít (dòng mảnh ≈ 24px trong bảng dense).
+.rp-cal__sep {
+  display: block;
+  text-align: start;  // ô trải của cột ngày căn giữa (align: 'center') — chữ phụ của dòng trải bám mép trái, không trôi ra giữa 31 cột
+  font-size: var(--g-text-xs);
+  line-height: var(--g-leading-tight);
+  color: var(--g-color-on-surface-muted);
+}
+
+// Dòng phòng MỘT hàng (không gãy): mã · loại (co, cắt «…») · icon trạng thái · cờ.
+.rp-cal__room {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  min-inline-size: 0;
+}
+
+.rp-cal__type {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: var(--g-text-xs);
+  color: var(--g-color-on-surface-muted);
+}
+
+// NÚT CHỮ TRẦN của mã phòng / «Xem thêm» — thay g-button size="sm" (cao 32px ⇒ dòng 39px) để dòng phòng đặc 28–30px.
+// Lõi chưa có nút chữ trần cỡ dòng lưới ⇒ tự viết bằng token (phiếu lõi đã có `2026-12-06_RoomPlan_luoi-ma-tran-tuong-tac-than-trang`, không tạo trùng).
+.rp-cal__code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--g-radius-sm);
+  background: transparent;
+  color: var(--g-color-primary);
+  font-family: inherit;
+  font-size: var(--g-text-sm);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 2px; }
+  &:disabled { color: var(--g-color-on-surface-muted); cursor: default; text-decoration: none; }
+
+  .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; }
+}
+
+.rp-cal__more { font-size: var(--g-text-xs); }
+
+// Icon trạng thái (`.rp-chip` của tệp tông) chỉ có icon ⇒ chấm tròn nền nhạt, không vạch trái (vạch trái chỉ dùng cho ô / thanh có chữ).
+.rp-cal__st {
+  padding: calc(var(--g-space-1) / 2);
+  border-inline-start: 0;
+  border-radius: var(--g-radius-full);
+}
+
+// Cờ nhỏ của dòng phòng: icon tô sắc đậm của tông (đỏ quá hạn · xanh còn khách · cam ngoài tập) — luôn kèm tooltip + aria.
+.rp-cal__flag {
+  display: inline-flex;
+  color: var(--rp-ic, var(--g-color-on-surface-muted));   // sắc icon (≥ 3:1 trên nền khung — R-16)
+
+  .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; }
+}
+
+.rp-cal__note {
+  border-radius: var(--g-radius-sm);
+  cursor: help;
+
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 1px; }
+}
+
+// THANH ĐƠN / KHOÁ: nền pha 30% sắc đậm của tông vào surface + viền mảnh + vạch mép trái sắc đậm (chế độ màu), chữ cắt «…» + tooltip, cao 20px (dòng giữ 28–30px). Hai biến thể dùng CHUNG một kiểu:
+//  · `.rp-bar` (thang Ngày) trải ô: lấn qua đệm ngang của ô (chừa 2px mỗi mép để hai thanh liền nhau vẫn tách) ⇒ thanh 1 đêm có thêm 20px cho chữ;
+//  · `.rp-hbar` (thang Giờ) đặt tuyệt đối trong lớp `.rp-hour` theo % bề rộng (`--rp-l` / `--rp-w` = % khung).
+@mixin bar-look {
+  --rp-bar-gap: calc(var(--g-space-1) / 2);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  min-inline-size: 0;
+  block-size: var(--g-space-5);
+  padding: 0 var(--rp-bar-gap) 0 var(--g-space-1);
+  border: 0;
+  border-inline-start: var(--g-space-1) solid var(--rp-c, var(--g-color-outline));
+  border-radius: var(--g-radius-md);
+  // NỀN ĐẬM HƠN (dev góp ý #13 — «màu nền đậm chút để tránh những thẻ khó nhìn»): pha 30% sắc đậm của tông vào surface (trước dùng `--rp-bg` ~10% — thanh xám / xanh nhạt gần như chìm
+  // vào nền ngày quá khứ) + viền mảnh cùng sắc cho rõ mép. Chữ giữ on-surface (độ tương phản đo ≥ 4.5 trên cả 11 tông).
+  background: color-mix(in srgb, var(--rp-c, var(--g-color-outline)) 30%, var(--g-color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rp-c, var(--g-color-outline)) 40%, transparent);
+  color: var(--g-color-on-surface);
+  font-family: inherit;
+  font-size: var(--g-text-xs);
+  line-height: var(--g-leading-tight);
+  text-align: start;
+  overflow: hidden;
+
+    .mat-icon { flex: none; font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; color: var(--rp-ic, inherit); }
+
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 1px; }
+}
+
+.rp-bar {
+  @include bar-look;
+  inline-size: calc(100% + 2 * (var(--g-space-3) - var(--rp-bar-gap)));
+  margin-inline: calc(var(--rp-bar-gap) - var(--g-space-3));
+}
+
+button.rp-bar {
+  cursor: pointer;
+
+  &:hover { background: color-mix(in srgb, var(--rp-c) 42%, var(--g-color-surface)); }
+  &:disabled { cursor: default; }
+}
+
+.rp-bar__text { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+// Ô trống đặt được: nút phủ cả ô (lấn qua đệm ngang + dọc của ô dense), KHÔNG vẽ ô vuông; «+» mờ chỉ hiện khi rê / focus; đã tích ⇒ ✓ (nền primary do cellTone).
+// Cao 28px với lề âm 4px trên / dưới ⇒ chỉ chiếm 20px trong dòng — dòng phòng giữ 28–30px. Không bôi đen chữ khi nhấn giữ (kéo chọn đoạn).
+.rp-cal__free {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: calc(100% + 2 * var(--g-space-3));
+  block-size: calc(var(--g-space-5) + 2 * var(--rp-pad-y));
+  margin: calc(-1 * var(--rp-pad-y)) calc(-1 * var(--g-space-3));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--g-color-on-surface-muted);
+  font-family: inherit;
+  cursor: pointer;
+  user-select: none;
+
+  .mat-icon { font-size: var(--g-text-lg); inline-size: 1em; block-size: 1em; line-height: 1; opacity: 0; }
+
+  &:hover .mat-icon,
+  &:focus-visible .mat-icon { opacity: .7; }
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: -2px; }
+  &.is-on { color: var(--g-color-primary); }
+  &.is-on .mat-icon { opacity: 1; }
+  // Đang kéo THÊM: ✓ nhạt hơn ô đã tích (còn chờ thả chuột). Đang kéo BỎ tích: ô đã tích hiện khung nét đứt, hết nền primary.
+  &.is-drag .mat-icon { opacity: .65; }
+  &.is-off { outline: 1px dashed var(--g-color-outline); outline-offset: -3px; }
+  &.is-off .mat-icon { opacity: .7; }
+}
+
+// ───────── LỌC TRẠNG THÁI Ở Ô GÓC «PHÒNG» (dev góp ý #14) ─────────
+// Lõi chỉ nhận nhãn chữ ở ô tiêu đề ⇒ nút nằm trong LỚP PHỦ tuyệt đối đặt đúng NỬA TRÊN trống của ô góc (vị trí / cỡ do component đo, không viết cứng px), cao hơn tiêu đề dính (z-index 2 / 3 của lõi).
+// Lớp phủ KHÔNG bắt chuột (chỉ nút / ✕ bắt) để không chặn tooltip của tiêu đề. Nút trần cao 24px theo token lõi (không g-button sm — cao 32px không vừa nửa ô).
+// Lõi chưa có: ô tiêu đề cột nhận mẫu tuỳ biến — phiếu lõi ĐÃ CÓ `2026-12-06_RoomPlan_luoi-ma-tran-tuong-tac-than-trang` (không tạo trùng).
+.rp-cal__corner {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding-inline: var(--g-space-2);
+  pointer-events: none;
+}
+.rp-cal__fstat { display: flex; align-items: center; gap: var(--g-space-1); min-inline-size: 0; pointer-events: auto; }
+.rp-cal__fbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-space-1);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: var(--g-space-6);
+  padding-inline: var(--g-space-2);
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-sm);
+  background: var(--g-color-surface);
+  color: var(--g-color-on-surface-muted);
+  font-family: inherit;
+  font-size: var(--g-text-xs);
+  line-height: var(--g-leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+
+  .mat-icon { flex: none; font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; }
+
+  &:hover { background: var(--g-color-surface-container); }
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 1px; }
+}
+.rp-cal__fstat.is-on .rp-cal__fbtn {
+  border-color: color-mix(in srgb, var(--g-color-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--g-color-primary) 12%, var(--g-color-surface));
+  color: var(--g-color-primary);
+}
+.rp-cal__ftext { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.rp-cal__fclear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--g-space-5);
+  block-size: var(--g-space-5);
+  padding: 0;
+  border: 0;
+  border-radius: var(--g-radius-full);
+  background: transparent;
+  color: var(--g-color-on-surface-muted);
+  cursor: pointer;
+
+  .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; }
+
+  &:hover { background: var(--g-color-surface-container); color: var(--g-color-on-surface); }
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 1px; }
+}
+.rp-cal__fcount { flex: none; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); white-space: nowrap; }
+
+// Popover danh sách trạng thái: chín dòng ô tích + icon + tên + số phòng đã nạp; 0 phòng mờ nhưng vẫn bấm được.
+.rp-fpanel { display: flex; flex-direction: column; gap: 0; }
+.rp-fpanel__row { display: block; }
+.rp-fpanel__label { display: inline-flex; align-items: center; gap: var(--g-space-2); inline-size: 100%; }
+.rp-fpanel__name { flex: 1 1 auto; min-inline-size: 0; font-size: var(--g-text-sm); }
+.rp-fpanel__n { flex: none; min-inline-size: var(--g-space-5); text-align: end; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); font-variant-numeric: tabular-nums; }
+.rp-fpanel__row.is-zero .rp-fpanel__label { opacity: .55; }
+.rp-fpanel__foot { display: flex; justify-content: flex-end; padding-top: var(--g-space-1); border-block-start: 1px solid var(--g-color-outline-variant); }
+
+// ───────── THANG GIỜ (dev góp ý #11; chọn giờ #18) ─────────
+// Mỗi dòng phòng = MỘT ô trải hết các cột ngày; `.rp-hour` là lớp định vị phủ cả ô (lấn qua đệm ngang / dọc để vạch chạy suốt dòng):
+// nền «quá khứ» (--rp-past = % bề rộng), vạch NGÀY đậm + vạch 6 GIỜ mờ (gradient lặp theo --rp-n = số ngày), rồi thanh đặt theo %.
+.rp-hour {
+  --rp-hline: color-mix(in srgb, var(--g-color-outline-variant) 55%, transparent);
+  position: relative;
+  isolation: isolate;   // z-index của thanh / đoạn chọn chỉ tính trong dòng — không đè cột Phòng và tiêu đề dính
+  box-sizing: border-box;
+  block-size: calc(var(--g-space-5) + 2 * var(--rp-pad-y));
+  margin: calc(-1 * var(--rp-pad-y)) calc(-1 * var(--g-space-3));
+  background: linear-gradient(90deg, var(--g-color-surface-container) var(--rp-past, 0%), transparent var(--rp-past, 0%));
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(90deg, var(--g-color-outline) 0 1px, transparent 1px calc(100% / var(--rp-n, 1))),
+      repeating-linear-gradient(90deg, var(--rp-hline) 0 1px, transparent 1px calc(100% / (var(--rp-n, 1) * 4)));
+    pointer-events: none;
+  }
+}
+
+.rp-hbar {
+  @include bar-look;
+  position: absolute;
+  inset-block-start: var(--rp-pad-y);
+  inset-inline-start: calc(var(--rp-l) * 1% + var(--rp-bar-gap));
+  inline-size: calc(var(--rp-w) * 1% - 2 * var(--rp-bar-gap));
+  min-inline-size: var(--g-space-6);   // thanh giờ MỎNG (1 giờ ≈ 4px ở khung 31 ngày) vẫn thấy + chạm được: tối thiểu 24px (R-14)
+  z-index: 1;
+
+  // Bị cắt ở mép khoảng xem: mép cắt vuông + mũi tên (icon chevron) trong thanh.
+  &.is-before { border-start-start-radius: 0; border-end-start-radius: 0; }
+  &.is-after { border-start-end-radius: 0; border-end-end-radius: 0; }
+  // ĐÈ GIỜ: viền cam bao thanh + icon cảnh báo (đoạn đè vẽ gạch chéo ở `.rp-hour__ov`).
+  &.is-overlap { box-shadow: inset 0 0 0 1px var(--g-color-warn); }
+  .rp-hbar__warn { color: var(--g-color-warn); }
+
+  &:hover { background: color-mix(in srgb, var(--rp-c) 42%, var(--g-color-surface)); }
+  &:disabled { cursor: default; }
+}
+button.rp-hbar { cursor: pointer; }
+
+// Đoạn ĐÈ GIỜ: gạch chéo cam phủ trên hai thanh (rộng tối thiểu 8px để vẫn thấy khi chỉ đè 1 giờ ở khung 7 ngày).
+.rp-hour__ov {
+  position: absolute;
+  inset-block: var(--rp-pad-y);
+  inset-inline-start: calc(var(--rp-l) * 1%);
+  inline-size: calc(var(--rp-w) * 1%);
+  min-inline-size: var(--g-space-2);
+  z-index: 2;
+  border-inline: 1px solid var(--g-color-warn);
+  background: repeating-linear-gradient(135deg, var(--g-color-warn) 0 2px, transparent 2px 5px);
+  cursor: help;
+}
+
+// CHỌN GIỜ (R-05-01-53): con trỏ chữ thập trên dòng chọn được; đoạn chọn + nhãn nổi trên thanh, không bắt chuột.
+.rp-hour.is-pickable { cursor: crosshair; }
+.rp-hour__pick {
+  position: absolute;
+  inset-block: var(--rp-pad-y);
+  inset-inline-start: calc(var(--rp-l) * 1%);
+  inline-size: calc(var(--rp-w) * 1%);
+  min-inline-size: var(--g-space-1);
+  box-sizing: border-box;
+  z-index: 3;
+  border: 2px solid var(--g-color-primary);
+  border-radius: var(--g-radius-sm);
+  background: color-mix(in srgb, var(--g-color-primary) 24%, transparent);
+  pointer-events: none;
+}
+.rp-hour__label {
+  position: absolute;
+  inset-block: calc(-1 * var(--g-space-1) / 2);
+  inset-inline-start: calc(100% + var(--g-space-1));
+  display: flex;
+  align-items: center;
+  padding-inline: var(--g-space-2);
+  white-space: nowrap;
+  font-size: var(--g-text-xs);
+  border-radius: var(--g-radius-sm);
+  background: var(--g-color-primary);
+  color: var(--g-color-on-primary);
+
+  &.is-before { inset-inline-start: auto; inset-inline-end: calc(100% + var(--g-space-1)); }
+}
+
+// Thước giờ ở dòng phân tầng (thang Giờ): nhãn 6 · 12 · 18 theo % bề rộng, không làm dòng cao thêm.
+.rp-ruler {
+  position: relative;
+  block-size: var(--g-text-xs);
+  margin-inline: calc(-1 * var(--g-space-3));
+  font-size: var(--g-text-xs);
+  line-height: var(--g-leading-tight);
+  color: var(--g-color-on-surface-muted);
+}
+.rp-ruler__tick {
+  position: absolute;
+  inset-inline-start: calc(var(--rp-l) * 1%);
+  translate: -50% 0;
+}
+
+// KHUNG XƯƠNG đúng hình dòng phòng (dev góp ý #16a): vài thanh giả đặt theo % trong dải ngày, cao bằng thanh đơn (`--g-space-5`) nên dòng khung xương cao bằng dòng phòng thật.
+.rp-skel {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--g-space-5);
+}
+.rp-skel__bar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--rp-l);
+  inline-size: var(--rp-w);
+}
+
+// «Xem thêm» đang nạp: icon xoay ngay trong dòng (nút đã khoá); tắt xoay khi người dùng giảm chuyển động.
+.rp-spin { animation: rp-spin 1s linear infinite; }
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rp-spin { animation: none; } }
+
+// Nút buồng phòng cuối ô «Phòng» (dev góp ý #15): cao 24px nhưng lề âm bằng đệm ô ⇒ KHÔNG làm dòng phòng cao thêm (giữ số dòng phòng thấy được ở 1366); vùng bấm vẫn 24 × 24.
+// (24px trừ nửa đệm mỗi phía = vừa 20px nội dung dòng; đệm dọc 2px ⇒ lề âm 2px.)
+.rp-cal__room app-room-plan-hk-button { margin-block: calc(var(--g-space-1) / -2); }
+
+// Nút mã phòng / «Xem thêm»: vùng bấm TỐI THIỂU 24px (token --g-space-6, ui-review R-07) nhưng không làm dòng cao thêm (lề âm cùng cách với nút buồng phòng).
+.rp-cal__code { min-block-size: var(--g-space-6); margin-block: calc(var(--g-space-1) / -2); }
+
+// CẢM ỨNG: dòng cao hơn để mọi đích bấm ≥ 44px (chuột / bút giữ dòng gọn 25px).
+@media (pointer: coarse) {
+  :host { --rp-pad-y: calc((var(--rp-touch) - var(--g-space-5)) / 2); }
+  .rp-cal__code { min-block-size: var(--rp-touch); margin-block: calc((var(--rp-touch) - var(--g-space-5)) / -2); padding-inline: var(--g-space-1); }
+  .rp-cal__room app-room-plan-hk-button { margin-block: calc((var(--rp-touch) - var(--g-space-5)) / -2); }
+}

@@ -19,15 +19,17 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-28 (FIX) · `fp` = `e027fef8465a7d0c`
-- Đã sinh: spec 5 tệp (16 action) · BE 16 endpoint · FE M1–M6 · script `sso-081` (chưa chạy) · test BE 47 ca (`Modules.Customer.`).
-- Review độc lập 2026-11-26: PASS-WITH-WARN, 0 blocker; 2 major đã xử lý (A-97; dev chốt câu 7).
+- Dòng lịch sử cuối: 2026-12-03 (FIX, A-142 / A-143) — `fp` xem cột `fp` của [history.md](history.md).
+- Đã có: spec 5 tệp · BE đợt 1 (16 endpoint) + đợt 2 (9 endpoint: Anonymize ×5, Merge ×2, Copy ×2; GATE-11, EV-24/26/30, phía MOD-13 K56) · FE M1–M6 + hộp đợt 2 (M7 / M8 / M9-M10 / M12) · script `sso-081` (5 quyền, bỏ Detail 2026-12-03) + `sso-109`.
+- GATE-11 đã có đủ bên đăng ký MOD-06 (Reservation), MOD-07 (Declaration), MOD-09 (EInvoice), MOD-13 (Complaint) — `PmsModule.cs`.
+- Lượt FIX A-145 (2026-12-03, Lô 9) ĐÃ LÀM, chờ review + dòng lịch sử của điều phối: câu chặn MOD-09 thêm «của khách sạn [mã]» (R-09-01-43) + test hành vi `CustomerEInvoiceGateTests` (4 ca); hộp M7 / M8 / M9-M10 / M12 chỉ đóng khi khách sạn THẬT SỰ đổi (`closesOnHotelChange`, decisions #58–#59).
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Dev chạy script bảng + `sso-081`, mở thử trên trình duyệt (chưa ai chạy); chốt các quyết định còn mở; hỏi pháp chế về nhật ký đối tác (decisions #17).
+- Điều phối: review lượt A-145 → ghi dòng lịch sử FIX. Còn mở (backlog): kiểm «thời hạn lưu» của lô ẩn danh hoá (`IsBatch`, CON_THOI_HAN_LUU), bên nhận EV-24 / EV-30 của MOD-06 / 07 / 09 / 14 còn thiếu.
+- Dev chạy script bảng + `sso-081` / `sso-109`, mở thử trên trình duyệt; hỏi pháp chế về nhật ký đối tác (decisions #17).
 
 ## Không đụng
 

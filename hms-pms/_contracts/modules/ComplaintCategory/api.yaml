@@ -60,7 +60,7 @@ root:
     permission: Edit
     body: EditComplaintCategoryCommand
     response: "ComplaintCategoryDTO"
-    note: "Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-06-6), HotelId không đổi. KHÔNG có cờ xác nhận đổi tên. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-06-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
+    note: "Khoá lạc quan (A-140 C2): ExpectedUpdatedDate BẮT BUỘC = UpdatedDate ?? CreatedDate của bản ghi lúc mở hộp (giao diện gửi lại NGUYÊN chuỗi); lệch theo tick ⇒ ERR-STATE \"Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại\" (Field = ExpectedUpdatedDate), không ghi; UpdatedDate là concurrency token nên ghi chen giữa lúc nạp và lúc lưu cũng ERR-STATE (hàng đã xoá ⇒ \"Dữ liệu không tồn tại\"). Thứ tự kiểm: NOT_FOUND / 403 → mốc → trùng Mã / Tên. Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-06-6), HotelId không đổi. KHÔNG có cờ xác nhận đổi tên. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-06-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
 
   - action: Delete
     method: DELETE
@@ -68,7 +68,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "ComplaintCategoryDTO"
-    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Complaint.ComplaintCategoryId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-06-9, R-01-06-10). Không cascade."
+    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Complaint.ComplaintCategoryId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-06-9, R-01-06-10). Không cascade. Đếm + xoá trong MỘT giao dịch Serializable (A-140 C3, PRD 9.10 / 9.11); bế tắc 1205 ⇒ lượt thua lùi cả lượt, trả \"Dữ liệu vừa được người khác đổi cùng lúc — chưa ghi gì. Hãy tải lại rồi thử lại.\" (ResponseMessages.ConcurrentWrite). Bản ghi bị người khác SỬA chen giữa lúc nạp và lúc xoá (concurrency token UpdatedDate) ⇒ KHÔNG xoá, trả ERR-STATE \"Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại\"; bị XOÁ chen ⇒ \"Dữ liệu không tồn tại\" (review A-140 nhóm 2)."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 (đổi Status bật→tắt, R-01-06-8).
@@ -110,7 +110,7 @@ root:
     body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
     response: BatchActionResult
     note: |
-      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi — R-01-06-19). `Validate` (R53.R) đếm Complaint.ComplaintCategoryId MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi — R-01-06-19). `ValidateInTransaction` (chỉ lô Atomic) đếm Complaint.ComplaintCategoryId MỘT truy vấn gom TRONG giao dịch Serializable của lô (A-140 C3, lessons #26 — tham chiếu mới không chen được giữa lúc đếm và lúc xoá; bế tắc ⇒ cả lô lùi): dòng còn tham chiếu ⇒ IN_USE
       "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn / của khách sạn khác ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng), đếm trong khách sạn đang mở.
       Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D2 / GAP G5.
 
@@ -158,9 +158,11 @@ root:
       các dòng trong tệp (BuildImportSpec(dryRun) → WithDuplicateCheck, R85). Status trống = true (DefaultValue "1"). Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu" (IMPORT_FILE_INVALID); lỗi dòng ⇒ IMPORT_ROW_INVALID.
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
-# Tập suy ra từ model.yaml (R56): CreateComplaintCategoryCommand = [Code, Name, Status]; EditComplaintCategoryCommand = [Id, Code, Name, Status].
-# Không có trường commandOnly nào (không luật xác nhận đổi tên) ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — CHỈ khai lệnh Sửa (A-140 C2: thêm trường chỉ-ở-lệnh ExpectedUpdatedDate). Lệnh Thêm vẫn suy từ model.yaml (R56): CreateComplaintCategoryCommand = [Code, Name, Status].
+commands:
+  EditComplaintCategoryCommand:
+    fields: [Id, Code, Name, Status, ExpectedUpdatedDate]
+    reason: "Status · ExpectedUpdatedDate là kiểu `?` + [Required] (lessons #13 — thiếu trường bị từ chối, không lặng lẽ bật lại / bỏ khoá lạc quan). ExpectedUpdatedDate là tham số lệnh, KHÔNG phải cột; mốc = UpdatedDate ?? CreatedDate (BE CatalogEditStamp, dùng chung đợt A-140)."
 # ═════════════════════════════════════════════════════════════════════════════
 
 # ═════════════════════════════════════════════════════════════════════════════

@@ -205,3 +205,38 @@ test('R-04-02-33: không cảnh báo ⇒ không dòng; (a) câu máy chủ + t�
     { key: 'ticket-price-for-hour.warning.ealHeaders', params: { n: 1, names: 'P1' } },
   ]);
 });
+
+// ─── A-142 (Dev chốt theo đề xuất reviewer 2026-12-03): hộp tham số mang khách sạn + mốc; mốc mang bản chụp giá ────────────────
+
+test('A-142 · thân lưu tham số: hai tham số + hotelId của hộp LÚC MỞ + mốc dòng tham số (updatedDate ?? createdDate); chưa có dòng / hotelId sai ⇒ null', () => {
+  const dto = { hourTierMode: 0, hourToDayAfterHours: 3, hotelId: 7, createdDate: '2026-12-01T08:00:00', updatedDate: '2026-12-02T09:30:00.1234567' };
+  assert.deepEqual(u.buildSettingSaveBody({ hourTierMode: '1', hourToDayAfterHours: ' 5 ' }, dto),
+    { hourTierMode: 1, hourToDayAfterHours: 5, hotelId: 7, expectedUpdatedDate: '2026-12-02T09:30:00.1234567' });
+  // chưa sửa lần nào ⇒ mốc = createdDate NGUYÊN CHUỖI
+  assert.equal(u.buildSettingSaveBody({ hourTierMode: 0 }, { ...dto, updatedDate: null }).expectedUpdatedDate, '2026-12-01T08:00:00');
+  // khách sạn chưa có dòng (isDefault) ⇒ không mốc, máy chủ thêm mới; hotelId vẫn gửi (GetSetting điền khách sạn đang làm việc)
+  assert.deepEqual(u.buildSettingSaveBody({ hourTierMode: 0, hourToDayAfterHours: '' }, { hourTierMode: 0, isDefault: true, hotelId: 7 }),
+    { hourTierMode: 0, hourToDayAfterHours: null, hotelId: 7, expectedUpdatedDate: null });
+  // ĐỘT BIẾN: hotelId không phải số dương / dto rỗng ⇒ null (không đoán khách sạn)
+  for (const hotelId of [0, -1, '7', null, undefined]) assert.equal(u.buildSettingSaveBody({ hourTierMode: 0 }, { ...dto, hotelId }).hotelId, null, String(hotelId));
+  assert.deepEqual(u.buildSettingSaveBody({ hourTierMode: 0 }, null), { hourTierMode: 0, hourToDayAfterHours: null, hotelId: null, expectedUpdatedDate: null });
+});
+
+test('A-142 · lệnh Sửa mốc mang bản chụp giờ + bảy giá LÚC MỞ (`expected`), không đổi thân gốc; không có dto ⇒ expected null (máy chủ từ chối «thiếu mốc»)', async () => {
+  const shared = await loadTs(join(APP, 'features', 'shared', 'rate-price.util.ts'));
+  try {
+    const r = shared.mod;
+    const dto = { id: 9, hour: 3, priceSunday: 7, priceMonday: 1, priceTuesday: 2, priceWednesday: 3, priceThursday: 4, priceFriday: 5, priceSaturday: 6, isNET: true };
+    const body = { id: 9, ticketPriceForHourId: 2, hour: 4, priceMonday: 10 };
+    const sent = r.withTierStamp(body, dto);
+    assert.deepEqual(sent.expected, { hour: 3, priceSunday: 7, priceMonday: 1, priceTuesday: 2, priceWednesday: 3, priceThursday: 4, priceFriday: 5, priceSaturday: 6 });
+    assert.equal(sent.hour, 4, 'giá trị MỚI giữ nguyên');
+    assert.ok(!('expected' in body), 'không sửa thân gốc');
+    assert.ok(!('id' in sent.expected) && !('isNET' in sent.expected), 'chỉ tám cột khoá');
+    assert.equal(r.withTierStamp(body, null).expected, null);
+    // ĐỘT BIẾN: ô giá chuỗi số ⇒ số; ô trống ⇒ null (máy chủ thấy lệch ⇒ ERR-STATE, không đoán)
+    assert.deepEqual(r.tierSnapshot({ hour: '2', priceMonday: '' }), { hour: 2, priceSunday: null, priceMonday: null, priceTuesday: null, priceWednesday: null, priceThursday: null, priceFriday: null, priceSaturday: null });
+  } finally {
+    shared.cleanup();
+  }
+});

@@ -9,7 +9,11 @@
 5. Cập nhật tiêu đề, nhật ký từng trường, lưu, phát EV-22 một lần, commit.
 6. Vi phạm chỉ mục duy nhất lọc hoặc deadlock khi đang bật ⇒ rollback toàn bộ, câu R-04-03-12.
 
+## Thêm tiêu đề — một giao dịch Serializable (R-04-03-2, 6, 7, 9; A-145)
+bắt buộc chọn → trùng Tên → TRONG giao dịch Serializable: đọc lại loại phòng rồi nhóm cùng khách sạn (khác ⇒ 403, không còn ⇒ lỗi dưới đúng ô) → INSERT (`IsActive` = false) + nhật ký từng trường + EV-22 → commit. Không có khoá ngoại ⇒ xoá loại phòng / nhóm chen giữa không để lại tiêu đề mồ côi; bế tắc 1205 ⇒ CONCURRENT_WRITE («thử lại»), không ghi.
+
 ## Xoá tiêu đề (đơn và từng dòng của lô) — Serializable (R-04-03-22/23/46)
+Lô Xoá: dòng bị chặn (mốc / DC-12 chen vào giữa bước kiểm gom và giao dịch của dòng) ném `BatchRowException(câu, HAS_ITEMS | IN_USE)` — executor trả đúng câu + mã, không ghi lỗi kỹ thuật (A-145).
 đếm mốc > 0 ⇒ HAS_ITEMS · DC-12 > 0 ⇒ IN_USE · ngược lại DELETE + nhật ký (giá trị mới trống) + EV-22.
 
 ## Ghi mốc (R-04-03-14…21, 24)

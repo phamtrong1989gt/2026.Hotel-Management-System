@@ -44,6 +44,7 @@ public sealed class CustomerRegistrationTests : IDisposable
         services.AddSingleton(new Mock<ICurrentUserService>().Object);
         services.AddSingleton<IUserMappingService>(new NoOpUserMappingService());
         services.AddSingleton(new Mock<IUserRepository>().Object);
+        services.AddSingleton(new Mock<IUserRoleDepartmentRepository>().Object);
         services.AddSingleton(new Mock<INationalityRepository>().Object);
         services.AddSingleton(new Mock<IExcelImportService>().Object);
         services.AddKeyedSingleton(RepositoryRole.Operational, logService.Object);
@@ -59,6 +60,19 @@ public sealed class CustomerRegistrationTests : IDisposable
         sp.GetRequiredService<ICustomerDirectory>().Should().BeOfType<CustomerDirectory>();
         sp.GetRequiredService<ICustomerExportSource>().Should().BeOfType<CustomerExportSource>();
         sp.GetRequiredKeyedService<IImportService>("Customer").Should().NotBeNull();
+        // ĐỢT 2 (A-121): dịch vụ ẩn danh / gộp / sao chép + GATE-11 với bên đăng ký MOD-13 + bên nhận EV-24 K56 (bỏ một dòng đăng ký ⇒ đỏ).
+        sp.GetRequiredService<ICustomerErasureService>().Should().BeOfType<CustomerErasureService>();
+        sp.GetRequiredService<ICustomerCopyService>().Should().BeOfType<CustomerCopyService>();
+        sp.GetRequiredService<ICustomerGate>().Should().BeOfType<CustomerGate>();
+        sp.GetServices<ICustomerGateCheck>().Should().ContainSingle(x => x is ComplaintCustomerGateCheck);
+        sp.GetServices<App.Modules.PMS.Application.Events.IEventHandler<App.Modules.PMS.Application.Events.CustomerAnonymizedEvent>>()
+            .Should().Contain(x => x is ComplaintCustomerAnonymizedHandler).And.Contain(x => x is ReservationCustomerErasureHandler).And.Contain(x => x is StayDeclarationPersonalDataHandler);
+        // A-129: bên đăng ký GATE-11 MOD-06 / MOD-07 + bên nhận EV-30 + chỗ cắm F-07-06 + khoá hàng khách CÙNG thể hiện repository (bỏ một dòng ⇒ đỏ).
+        sp.GetServices<ICustomerGateCheck>().Select(x => x.GetType()).Should().Contain([typeof(ReservationCustomerGateCheck), typeof(DeclarationCustomerGateCheck)]);
+        sp.GetServices<App.Modules.PMS.Application.Events.IEventHandler<App.Modules.PMS.Application.Events.CustomerMergedEvent>>()
+            .Should().Contain(x => x is ReservationCustomerErasureHandler).And.Contain(x => x is StayDeclarationPersonalDataHandler);
+        sp.GetRequiredService<IStayDeclarationPersonalDataHandler>().Should().BeOfType<StayDeclarationPersonalDataHandler>();
+        sp.GetRequiredService<App.Modules.PMS.Persistence.ICustomerRowLock>().Should().BeSameAs(sp.GetRequiredService<App.Modules.PMS.Persistence.ICustomerRepository>());
         sp.GetRequiredService<IEntityBaseRepository<App.Modules.PMS.Domain.Customer>>().Should().BeOfType<App.Modules.PMS.Persistence.CustomerRepository>("«Xuất đã chọn» của lõi phải đi qua repository CÓ PHẠM VI");
 
         // Nhóm không tồn tại: module Partner từ chối — đủ để chứng minh dịch vụ đối tác được dựng.

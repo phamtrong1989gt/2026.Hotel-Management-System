@@ -5,7 +5,8 @@ namespace App.Modules.PMS.Persistence;
 /// <summary>
 /// Khoá hàng của các giao dịch TX-01 / 02 / 03 / 10 của đơn đặt phòng (R-06-02-15, R-06-03-10, R-06-05-17, R-06-09-6). Cài trong <c>ReservationRepository.Locks.cs</c> bằng <c>RowLockExtensions.LockRowsAsync</c>
 /// của lõi (bộ lọc khách sạn áp lên trên). PHẢI gọi trong giao dịch đang mở; quá hạn chờ ⇒ ném <see cref="ReservationLockTimeoutException"/> (dịch vụ đổi thành <c>ERR-BUSY</c>).
-/// Thứ tự khoá cố định: <c>TimeSystem</c> → <c>Room</c> (Id tăng dần) → <c>Reservation</c> → <c>ReservationRoom</c> → <c>Customer</c>; TX-10 KHÔNG khoá <c>TimeSystem</c>.
+/// Thứ tự khoá cố định: <c>TimeSystem</c> → (khoá Tồn) → <c>Room</c> (Id tăng dần) → hàng DANH MỤC được tham chiếu (chia sẻ, <see cref="LockCatalogRowsAsync"/>) → <c>Reservation</c> → <c>ReservationRoom</c> → <c>Customer</c>;
+/// TX-10 KHÔNG khoá <c>TimeSystem</c>. Giao dịch đã bị CSDL huỷ ⇒ <see cref="ReservationTransactionAbortedException"/>.
 /// </summary>
 public interface IReservationRowLock
 {
@@ -28,6 +29,19 @@ public interface IReservationRowLock
     /// <param name="timeout">Thời hạn chờ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     Task LockRoomsAsync(IReadOnlyCollection<int> roomIds, RowLockMode mode, TimeSpan timeout, CancellationToken ct = default);
+
+    /// <summary>
+    /// Khoá CHIA SẺ các hàng danh mục mà lệnh ghi sắp tham chiếu (A-146; DDL không có khoá ngoại — A-60): Xoá / Sửa danh mục (đếm tham chiếu rồi xoá) không xen vào giữa lúc kiểm và lúc ghi đơn.
+    /// Thứ tự trong lời gọi: Partner → PartnerGroup → Payment → BookingStatus → RoomType (Id tăng dần). Id null / ≤ 0 bỏ qua; hàng không có ở khách sạn của request thì không khoá (kiểm tồn tại là việc của người gọi).
+    /// </summary>
+    /// <param name="partnerId">Đối tác.</param>
+    /// <param name="partnerGroupId">Nhóm nguồn khách.</param>
+    /// <param name="paymentId">Hình thức thanh toán.</param>
+    /// <param name="bookingStatusId">Nguồn đặt phòng.</param>
+    /// <param name="roomTypeIds">Loại phòng.</param>
+    /// <param name="timeout">Thời hạn chờ khoá.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    Task LockCatalogRowsAsync(int? partnerId, int? partnerGroupId, int? paymentId, int? bookingStatusId, IReadOnlyCollection<int>? roomTypeIds, TimeSpan timeout, CancellationToken ct = default);
 
     /// <summary>Khoá ĐỘC QUYỀN hàng đơn; false khi đơn không còn / không thuộc khách sạn.</summary>
     /// <param name="reservationId">Id đơn.</param>

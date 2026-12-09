@@ -1,0 +1,79 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationLog module                        (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## NotificationLog (root, IAggregateRoot, IHotelScoped) — model + EF + repository ĐÃ CÓ (#20 tạo) ⇒ DÙNG LẠI, chỉ THÊM hàm (entity-reuse ĐỦ)
+## ├── NotificationBatchItem (IHotelScoped)      — TẠO MỚI model + EF + repository (12 cột)
+## ├── NotificationScheduleState (IHotelScoped)  — TẠO MỚI (8 cột)
+## └── NotificationAlertSeen (IHotelScoped)      — TẠO MỚI (4 cột)
+## (đọc) Customer · CustomerChannelConsent · Hotel · NotificationHotelSetting · NotificationRule · NotificationTemplate · Product · Reservation ·
+##       ReservationRoom · ReservationRoomCustomer · Room · RoomType · TimeSystem · Warehouse — chi-doc, dùng nguyên
+##
+## Atomic API scopes:
+##   Resend / ResendOther → kiểm + khoá ứng dụng theo dòng nguồn (phiên) → giao IMessageDispatcher NGOÀI giao dịch → MỘT giao dịch: INSERT NotificationLog + adm.Log ResendNotification + CommandRequest OK
+##   RunNow → quét một khách sạn (đọc) → UPSERT NotificationScheduleState → EV-17 trong tiến trình (mỗi ứng viên một lần khung gửi)
+##   MarkSeen → UPSERT NotificationAlertSeen (một dòng)
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — NotificationLog (Gửi thông báo, nhật ký gửi, tác vụ theo lịch, cảnh báo vận hành)
+## Nguồn: PRD.md v1 · F-14-04 / F-14-05 / F-14-06 (R-14-0x-* — KHÔNG chép lại, trích mã) · prep-prompt.md DEV CHỐT 1–10 (A-147) · conventions.md §3 (H1, A-83, A-84) · 16_NEW_BusinessFlow §3 K73…K76
+## Tạo bởi: pt-dev (gen-module #45, pha spec + be; FE lượt sau — DEV CHỐT 8)
+
+module:
+  name: NotificationLog                   # = thư mục spec = controller = screens.yaml module; route api/main/NotificationLog (R74 duy nhất)
+  rootEntity: NotificationLog
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN (H1): HotelId từ vai trò (A-83), repository có phạm vi (A-84)
+  dbSchema: dbo
+  dbTable: NotificationLog
+  description: "Khung gửi thông báo chung qua IMessageDispatcher của lõi + nhật ký gửi chỉ ghi thêm (F-14-04), quét theo lịch bốn loại mốc + Chạy ngay (F-14-05), cảnh báo vận hành nội bộ + huy hiệu theo người dùng (F-14-06). KHÔNG Thêm / Sửa / Xoá / Xuất / Nhập / hàng loạt."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures: []                          # không export / import / bulk (DEV CHỐT 4)
+
+# ─── RELATED TABLES (cross-module references, chi-doc) ───────────────────────
+relatedTables:
+  - { entity: Customer,                modulePrefix: App, moduleName: Main, repo: ICustomerRepository }                 # R-14-04-25: chỉ cột cố định
+  - { entity: CustomerChannelConsent,  modulePrefix: App, moduleName: Main, repo: ICustomerChannelConsentRepository }   # đồng ý nhóm nhắc
+  - { entity: Hotel,                   modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+  - { entity: NotificationHotelSetting, modulePrefix: App, moduleName: Main, repo: INotificationHotelSettingRepository } # CF-22, CF-26
+  - { entity: NotificationRule,        modulePrefix: App, moduleName: Main, repo: INotificationRuleRepository }
+  - { entity: NotificationTemplate,    modulePrefix: App, moduleName: Main, repo: INotificationTemplateRepository }
+  - { entity: Product,                 modulePrefix: App, moduleName: Main, repo: IProductRepository }                  # EV-13
+  - { entity: Reservation,             modulePrefix: App, moduleName: Main, repo: IReservationRepository }
+  - { entity: ReservationRoom,         modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }
+  - { entity: ReservationRoomCustomer, modulePrefix: App, moduleName: Main, repo: IReservationRoomCustomerRepository }
+  - { entity: Room,                    modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: RoomType,                modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: TimeSystem,              modulePrefix: App, moduleName: Main, repo: ITimeSystemView }                     # VW-01 (conventions §5)
+  - { entity: Warehouse,               modulePrefix: App, moduleName: Main, repo: IWarehouseRepository }                # EV-13
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+validation:
+  uniqueFields: []                        # DedupKey do hệ thống dựng — chốt cuối UX_NotificationLog_DedupKey (R-14-04-12)
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+categoryData:
+  enums: [ENotificationLogStatus, ENotificationChannel, ENotificationTriggerCode]
+  sqlCache: []                            # KHÔNG cache danh mục theo khách sạn (conventions)
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  appendOnly: |
+    R-14-04-4 / INV-01: KHÔNG endpoint Sửa / Xoá. UPDATE chỉ ba ngoại lệ: che RecipientAddress + ErrorMessage + IsAddressMasked (EV-24, CF-26), đổi CustomerId (EV-30) — mỗi cột ghi đè MỘT dòng adm.Log («RecipientAddress: đã đổi», «CustomerId: cũ → mới») CÙNG giao dịch (R-14-04-49). Đọc theo dõi rồi lưu (KHÔNG UpdateWhereAsync / ExecuteUpdate).
+  dispatch: |
+    DEV CHỐT 2: Purpose `pms.notification`; TemplateCode = NotificationTemplate.Code; Mode từ `Pms:Notification:DispatchMode` (mặc định Fake); kênh PMS 0/1 → MessageChannel 1/2; Email HtmlBody = nội dung HTML-encode, xuống dòng → <br>; SMS HtmlBody rỗng;
+    IdempotencyKey `pms-ntf:` + băm DedupKey ĐẦY ĐỦ của dòng sẽ ghi (≤ 100); CorrelationId = SourceEventId hoặc băm DedupKey; SubjectReference `H<HotelId>`.
+    Ánh xạ: Accepted · Delivered · Simulated → Sent; Failed · Undelivered → Failed NHA_CUNG_CAP_LOI (tự thử lại); Bounced → Bounced THU_TRA_LAI; SubmissionUnknown → Failed KHONG_RO_KET_QUA (KHÔNG tự thử lại); ErrorCode route_not_configured → Skipped CHUA_CAU_HINH_TUYEN.
+    Submitting / Pending (lõi chưa trả chốt) → Failed KHONG_RO_KET_QUA [AI-PROPOSED — DEV CHỐT 2 không nêu]. ProviderCode cắt 50, ProviderMessageId cắt 100.
+  lock: |
+    R-14-04-13: khoá ứng dụng sp_getapplock CHỦ = PHIÊN (không giữ giao dịch khi gọi mạng): gửi đầu theo (HotelId, DedupKey) chờ tối đa Messaging:HttpTimeoutSeconds × MaxFallbackAttempts + 5 (mặc định 35 s); thử lại và gửi lại theo (HotelId, Id dòng nguồn) — gửi lại chờ 0 s (R-14-04-40).
+  hotelScope: |
+    H1: ba entity mới cài IHotelScoped, repository kế thừa HotelScopedRepository; mọi truy vấn lọc HotelId; dịch vụ KHÔNG tiêm IPmsDbContext. Bên nhận sự kiện ghi ở SCOPE DI RIÊNG (cùng HttpContext ⇒ cùng khách sạn) — KHÔNG dùng DbContext của nơi phát (EV-23 phát sau rollback).
+  events: |
+    A-55 chưa có ⇒ IEventPublisher đồng bộ. Bên nhận (EV-10, 13, 14, 23, 24, 30, 17) bắt MỌI lỗi, ghi log máy chủ, KHÔNG ném. EV-17 = NotificationMilestoneEvent (MOD-14 tự phát và nhận).
+  job: |
+    DEV CHỐT 5: NotificationScheduler (BackgroundService) bật theo `Pms:NotificationScheduler:Enabled` (mặc định true); mỗi nhịp một scope DI; mỗi khách sạn đang Sử dụng tới hạn ScanIntervalMinutes thì quét; lỗi một khách sạn không dừng khách sạn khác; báo IBackgroundJobRegistry.
+    GAP khung: H1 chỉ phân giải khách sạn từ vai trò của request ⇒ job chạy dưới tài khoản dịch vụ `RunAsUserId` + `RunAsRoleCode` (H1 vẫn kiểm vai trò ở đơn vị khách sạn); chưa cấu hình ⇒ không quét, báo trạng thái.
+  stub: |
+    K75 thư trả lại: STUB (lõi chưa có điểm báo ngược) — backlog. EV-32: không làm (GĐ 2). Gửi theo sự kiện nghiệp vụ + gộp lô: #43 gọi INotificationSender.

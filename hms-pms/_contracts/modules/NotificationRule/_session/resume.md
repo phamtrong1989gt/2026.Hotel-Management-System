@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-29 (GEN) · `fp` = `4bb29b955abb180a`
-- Đã sinh: spec 5 tệp · BE 22 tệp mới (+ 3 tệp #42 thêm hàm) · FE 7 tệp + i18n · test BE 84 ca, FE node 22 ca · 2 script SQL (chưa chạy)
+- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `7ea36be95f4220f8`
+- Hiện trạng (2026-12-03, A-145 Lô 6): spec 5 tệp · BE + test BE 63 ca (`Modules/NotificationRule`) · FE 7 tệp + i18n + node test · 2 script SQL
+- A-145: `UpdatedDate` là concurrency token; lô `Next(…, ctx.Now)` + MapFailure dịch ghi chen ⇒ ERR-STATE; Sửa / Xoá chạm 0 hàng ⇒ ERR-STATE (còn) / NotFound (mất); hộp có dải stale + «Nạp lại» như hộp Mẫu (decisions #20)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: review độc lập → ghi dòng GEN → chạy 2 script SQL (sso-093 trên CSDL SSO; seed 17 quy tắc trên CSDL nghiệp vụ SAU seed mẫu #42). Đợt 2 (R-14-02-31…71) hỏi dev trước.
+- Điều phối: ghi dòng FIX A-145. Đợt 2 (R-14-02-31…71) hỏi dev trước.
 
 ## Không đụng
 

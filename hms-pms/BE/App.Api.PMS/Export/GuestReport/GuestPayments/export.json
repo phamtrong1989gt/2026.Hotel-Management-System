@@ -1,0 +1,87 @@
+{
+  "SheetName": "Thanh_toan_cua_khach",
+  "FileName": "BaoCaoThanhToanCuaKhach",
+  "Columns": [
+    {
+      "PropertyName": "Section",
+      "Header": "Khối"
+    },
+    {
+      "PropertyName": "Label",
+      "Header": "Hình thức / Ca / Mã đơn"
+    },
+    {
+      "PropertyName": "DateSystem",
+      "Header": "Ngày kinh doanh"
+    },
+    {
+      "PropertyName": "CreatedDate",
+      "Header": "Ngày giờ"
+    },
+    {
+      "PropertyName": "RoomLabel",
+      "Header": "Số phòng"
+    },
+    {
+      "PropertyName": "GuestName",
+      "Header": "Khách thanh toán"
+    },
+    {
+      "PropertyName": "ServiceName",
+      "Header": "Hình thức thanh toán"
+    },
+    {
+      "PropertyName": "PaymentKindLabel",
+      "Header": "Loại"
+    },
+    {
+      "PropertyName": "IsCash",
+      "Header": "Tiền mặt",
+      "Format": "#bool(Có,Không)"
+    },
+    {
+      "PropertyName": "Payment",
+      "Header": "Thanh toán"
+    },
+    {
+      "PropertyName": "Deposit",
+      "Header": "Đặt cọc"
+    },
+    {
+      "PropertyName": "Refund",
+      "Header": "Hoàn tiền"
+    },
+    {
+      "PropertyName": "Receivable",
+      "Header": "Ghi công nợ"
+    },
+    {
+      "PropertyName": "CashIn",
+      "Header": "Thu"
+    },
+    {
+      "PropertyName": "CashOut",
+      "Header": "Chi"
+    },
+    {
+      "PropertyName": "Amount",
+      "Header": "Số tiền / Thực thu (không gồm phiếu thu công nợ đối tác)"
+    },
+    {
+      "PropertyName": "PaymentRef",
+      "Header": "Mã tham chiếu"
+    },
+    {
+      "PropertyName": "ShiftLabel",
+      "Header": "Ca"
+    },
+    {
+      "PropertyName": "TransactionKind",
+      "Header": "Loại giao dịch"
+    },
+    {
+      "PropertyName": "CreatedUserName",
+      "Header": "Người thu"
+    }
+  ]
+}

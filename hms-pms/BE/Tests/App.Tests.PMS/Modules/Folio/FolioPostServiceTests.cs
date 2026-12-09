@@ -83,20 +83,16 @@ public sealed class FolioPostServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GiaKhacNiemYet_ThieuLyDo_BiChan_VaKhongChoSuaGiaKhiDichVuKhoaGia()
+    public async Task GiaKhacNiemYet_GhiDungGiaNhap_VaKhongChoSuaGiaKhiDichVuKhoaGia()
     {
         var editable = _rig.SeedService(_rig.RevenueType, "TUYCHINH", "Giá tuỳ chỉnh", price: 10_000m, editPrice: true);
         var request = _rig.Request(FolioRig.Owner);
-        var noReason = _rig.Service(editable, 1m, "p-1");
-        noReason.Price = 12_000m;
-        var withReason = _rig.Service(editable, 1m, "p-2");
-        withReason.Price = 12_000m;
-        withReason.PriceReason = "Khách quen";
+        var changed = _rig.Service(editable, 1m, "p-1");
+        changed.Price = 12_000m;
         var locked = _rig.Service(_rig.WaterService, 1m, "p-3");
         locked.Price = 1m;
 
-        (await request.Service.PostService(noReason)).Status.Should().BeFalse();
-        var ok = await request.Service.PostService(withReason);
+        var ok = await request.Service.PostService(changed);
         var lockedResponse = await request.Service.PostService(locked);
 
         ok.Status.Should().BeTrue(ok.Message + request.Errors);

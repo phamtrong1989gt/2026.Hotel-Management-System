@@ -1,0 +1,166 @@
+{
+  "notification-log": {
+    "title": "Notification log",
+    "title-l": "Notification log list",
+    "tabs": {
+      "log": "Notification log",
+      "schedule": "Scheduled tasks",
+      "alerts": "Operational alerts"
+    },
+    "statuses": {
+      "1": "Sent",
+      "2": "Failed",
+      "3": "Skipped",
+      "4": "Bounced"
+    },
+    "channels": {
+      "0": "Email",
+      "1": "SMS",
+      "2": "Internal"
+    },
+    "triggers": {
+      "EV-01": "Booking confirmed",
+      "CHECKIN_REMINDER": "Check-in reminder",
+      "EV-03": "Check-in welcome",
+      "CHECKOUT_REMINDER": "Check-out reminder",
+      "EV-12": "E-invoice issued",
+      "EV-09": "Room cancelled or no-show",
+      "BIRTHDAY_GREETING": "Birthday greeting",
+      "EV-13": "Negative stock alert",
+      "EV-23": "Night audit failed alert",
+      "EV-20": "Reservation changed",
+      "EV-14": "Shift difference alert",
+      "HOLD_UNTIL": "Hold expiry reminder",
+      "EV-10": "Night audit warning alert",
+      "EV-32": "Channel order no-room alert"
+    },
+    "id": "ID",
+    "createdDate": "Time",
+    "triggerName": "Notification type",
+    "channel": "Channel",
+    "status": "Status",
+    "reasonName": "Reason",
+    "recipientAddress": "Recipient / booking reference",
+    "bookingReference": "Booking reference",
+    "attemptNo": "Attempt",
+    "templateId": "Template",
+    "isManualResend": "Manual resend",
+    "errorMessage": "Error message",
+    "providerCode": "Provider",
+    "providerMessageId": "Provider message ID",
+    "sentDate": "Sent at",
+    "isAddressMasked": "Address masked",
+    "customerId": "Customer ID",
+    "reservationRoomId": "Reservation room",
+    "eInvoiceId": "Invoice",
+    "batchId": "Batch ID",
+    "sourceEventId": "Event ID",
+    "renderedSubject": "Subject",
+    "renderedBody": "Body",
+    "previousLogId": "Source row",
+    "followUpLogId": "Follow-up row",
+    "isHighAlert": "High alert",
+    "currentAddress": "Current address",
+    "newEmail": "New email *",
+    "newPhone": "New phone number *",
+    "newAddress": "New address *",
+    "reason": "Reason *",
+    "hotel": "Hotel",
+    "businessDate": "Business date",
+    "view": "View",
+    "empty": "No notifications in this date range",
+    "emptyFiltered": "No log rows match the filter",
+    "clearFilter": "Clear filter",
+    "loadError": "Could not load data",
+    "loadErrorHint": "Check the connection and try again",
+    "chipsLabel": "Filter by status",
+    "chipAria": "Status {{name}}: {{count}} rows",
+    "err": {
+      "range": {
+        "invalid": "Invalid date",
+        "reversed": "To date must not be earlier than From date",
+        "tooLong": "The date range is at most 92 days"
+      },
+      "searchTooShort": "Enter at least 3 characters",
+      "addressRequired": "New address is required",
+      "emailInvalid": "Invalid email",
+      "smsInvalid": "Invalid phone number",
+      "reason": {
+        "required": "Reason is required",
+        "length": "Reason is at most 500 characters",
+        "personal": "Do not enter email or phone numbers in the reason"
+      }
+    },
+    "detailDialog": {
+      "title": "Notification {{name}}",
+      "hasFollowUp": "A follow-up row exists — open it to resend.",
+      "masked": "The address was erased, so it cannot be resent."
+    },
+    "section": {
+      "notification": "Notification",
+      "result": "Result",
+      "recipient": "Recipient",
+      "object": "Object",
+      "alert": "Alert content"
+    },
+    "resend": "Resend",
+    "resendOther": "Resend to another address",
+    "resendDialog": {
+      "title": "Resend notification?",
+      "note": "The notification will be resent to {{address}} via {{channel}}. A new row is written to the log; the current row stays unchanged.",
+      "ok": "Confirm send"
+    },
+    "resendOtherDialog": {
+      "title": "Resend to another address",
+      "note": "Sending to another address is sensitive: a reason is required; guest and invoice data do not change and the address is not written to the activity log.",
+      "ok": "Confirm send"
+    },
+    "willSendTo": "Will send to: {{address}}",
+    "reasonHint": "Do not enter email or phone numbers in the reason",
+    "resendDone": "Notification resent",
+    "duplicate": "This request was already processed — nothing more was sent",
+    "failed": "The operation failed",
+    "forbidden": "You do not have permission for this operation",
+    "lostResponse": "No response received — press again to continue (no duplicate send)",
+    "close": "Close",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No",
+    "reload": "Refresh",
+    "runNow": "Run now",
+    "runNowDialog": {
+      "title": "Run the reminder scan now?",
+      "note": "Scans the four milestone types of the current hotel once, with the send times set in the rules. Reminders already sent are not resent.",
+      "ok": "Confirm run"
+    },
+    "runNowDone": "Scanned: {{candidates}} candidates, {{emitted}} reminders emitted",
+    "schedule": {
+      "title": "Scheduled tasks and reminders",
+      "band": "Business date {{date}} · now {{now}} · scan interval {{interval}} minutes",
+      "missingBusinessDay": "The hotel has no business date yet",
+      "activeRuleCount": "Active rules",
+      "lastScanAt": "Last scan",
+      "lastCandidateCount": "Candidates",
+      "lastEmittedCount": "Reminders emitted",
+      "lastError": "Last error",
+      "daySkipSince": "Day not closed since",
+      "jobNotConfigured": "The job account is not configured — automatic scan, auto-retry and retention masking do NOT run"
+    },
+    "markSeen": "Mark as seen",
+    "alerts": {
+      "title": "Operational alerts",
+      "newBadge": "{{n}} new",
+      "empty": "No alerts in this date range",
+      "emptyFiltered": "No alerts match the filter",
+      "renderError": "Content build error",
+      "trigger": "Alert type",
+      "isHighAlert": "High alert",
+      "high": "High",
+      "onlyHigh": "High alerts only",
+      "filterLabel": "Alert filter"
+    },
+    "alertDialog": {
+      "title": "Alert content"
+    }
+  }
+}

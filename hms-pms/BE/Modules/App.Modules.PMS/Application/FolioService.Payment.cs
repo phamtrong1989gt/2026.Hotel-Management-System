@@ -61,8 +61,31 @@ public partial class FolioService
         var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId, m.ExpectedDate, exclusive: capped, timeout, ct);
         if (stop is not null)
             return FolioAttempt<FolioPostResultDTO>.Done(stop);
-        var ctx = context!;
 
+        var written = await WritePaymentAsync(context!, date, m, timeout, ct);
+        if (written.Halt is not null)
+            return written.Halt;
+        return await FinishAsync(requestId, [written.Row!], written.BalanceAfter, date, [], ct);
+    }
+
+    /// <summary>
+    /// Kết cục của bước ghi MỘT khoản thanh toán dưới khoá đã có (<see cref="WritePaymentAsync"/>): đã ghi (<see cref="Row"/> + số dư bill sau ghi) HOẶC dừng (<see cref="Halt"/> — từ chối / ERR-STATE, CHƯA ghi gì).
+    /// Đổi ngầm từ <see cref="FolioAttempt{TResult}"/> để thân hàm giữ nguyên các lệnh <c>return Stop(…)</c>.
+    /// </summary>
+    private sealed record PaymentWrite(Transaction? Row, decimal BalanceAfter, FolioAttempt<FolioPostResultDTO>? Halt)
+    {
+        public static implicit operator PaymentWrite(FolioAttempt<FolioPostResultDTO> halt) => new(null, 0, halt);
+    }
+
+    /// <summary>
+    /// LUẬT CHUNG của K15 (R-08-03-1…25, 27) — MỘT nơi duy nhất, dùng cho <c>PostPayment</c> / <c>PostPaymentOnBehalf</c> (sau <c>BeginAsync</c>) và cho cọc lúc tạo đơn (<see cref="IFolioDepositPoster"/>, F-06-02 R-06-02-36 — TRONG giao dịch của MOD-06):
+    /// dịch vụ cùng khách sạn + đúng loại (Nature Payment, PaymentKind = loại, đang Sử dụng) → Folio / trang đích → GATE-09 phần hoá đơn → mã tham chiếu bắt buộc theo dịch vụ → đối tác của Receivable → trùng mã tham chiếu (cảnh báo mềm)
+    /// → ca (tiền mặt cần ca MỞ của chính người ghi — khoá CHIA SẺ hàng ca, khoá CUỐI) → trần theo bill → INSERT giao dịch → nhật ký <c>PostPayment</c>. Mọi kiểm chạy TRƯỚC lần ghi duy nhất (lessons #26).
+    /// Tham số: <paramref name="ctx"/> đơn + phòng-đơn đọc DƯỚI khoá của người gọi; <paramref name="date"/> ngày hệ thống đọc dưới khoá <c>TimeSystem</c>. Trả về: dòng đã ghi + số dư bill sau ghi, hoặc dừng.
+    /// </summary>
+    private async Task<PaymentWrite> WritePaymentAsync(FolioContext ctx, DateTime date, PaymentArgs m, TimeSpan timeout, CancellationToken ct)
+    {
+        var kind = m.Kind;
         await _services.RequireSameHotelAsync(m.ServiceId, ct);
         if (m.FolioRoomId is { } folio)
             await _reservationRooms.RequireSameHotelAsync(folio, ct);
@@ -71,14 +94,15 @@ public partial class FolioService
         var type = service is null ? null : await _serviceTypes.FirstOrDefaultAsync(x => x.Id == service.ServiceTypeId, cancellationToken: ct);
         if (service is null || type is null)
             return Stop(FolioRules.CodeHotelMismatch, FolioRules.MsgNotFound);
-        var serviceKind = (byte)(type.PaymentKind ?? EServiceTypePaymentKind.Payment);
-        if (!service.Status || !type.Status || type.Nature != EServiceTypeNature.Payment || serviceKind != kind)
+        if (!service.Status || !IsPaymentTypeOf(type, kind))
             return Stop(FolioRules.CodeBindingMissing, FolioRules.MsgNoPaymentService(kind));
 
         var (maxPage, _) = await LimitsAsync(ct);
         var page = m.Page;
         if (CheckTarget(ctx, m.FolioRoomId, page, maxPage) is { } blocked)
             return StopWith(blocked);
+        if (await InvoiceLockedTargetAsync(ctx.Reservation.Id, m.FolioRoomId, page, ct) is { } invoiced)   // GATE-09 phần hoá đơn MOD-09 (F-09-06 R-09-06-45, #35)
+            return StopWith(invoiced);
 
         // ── Mã tham chiếu (R-08-03-17): bắt buộc theo cờ của dịch vụ HIỆN HÀNH lúc ghi ──
         var paymentRef = FolioRules.Clean(m.PaymentRef);
@@ -136,8 +160,12 @@ public partial class FolioService
             logLines.Add($"Thanh toán thay khách bỏ đi: bill (Folio {FolioRules.FolioName(m.FolioRoomId)}, trang {page}), số tiền {FolioRules.FormatMoney(amount)}, lý do: {ChangeLogTextQuote(FolioRules.Clean(m.Reason))}");
         await LogAsync("Transaction", row.Id, "PostPayment", logLines);
 
-        return await FinishAsync(requestId, [row], balance + signed, date, [], ct);
+        return new PaymentWrite(row, balance + signed, null);
     }
+
+    /// <summary>Loại dịch vụ ghi được giao dịch loại <paramref name="kind"/> (R-08-03-4): đang Sử dụng, <c>Nature</c> Payment, <c>PaymentKind</c> (trống = Payment) bằng loại. Dùng chung cho K15 và danh sách «Phương thức cọc» của form Tạo đơn.</summary>
+    private static bool IsPaymentTypeOf(ServiceType type, byte kind)
+        => type.Status && type.Nature == EServiceTypeNature.Payment && (byte)(type.PaymentKind ?? EServiceTypePaymentKind.Payment) == kind;
 
     /// <summary>Dựng giao dịch thanh toán / đặt cọc / hoàn tiền / công nợ (R-08-03-5, R-08-03-37): <c>Total</c> CÓ DẤU (Payment, Deposit, Receivable âm; Refund dương), <c>Quantity</c> 1, <c>Price</c> = <c>Total</c>, không thuế phí; snapshot dịch vụ; <c>ShiftId</c> = ca MỞ của người ghi. Dùng chung cho K15 đơn lẻ và thanh toán các bill còn số dư.</summary>
     private Transaction NewPaymentRow(FolioContext ctx, Service service, byte kind, bool cash, int? folioRoomId, int page, decimal signed, string? paymentRef, string? note, DateTime date, int? shiftId)

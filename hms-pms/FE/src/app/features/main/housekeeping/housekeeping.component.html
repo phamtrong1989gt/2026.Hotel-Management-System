@@ -1,0 +1,52 @@
+<!-- housekeeping.component.html — màn chủ «Buồng phòng» (screens.yaml HousekeepingList; decisions #1). Hàng chip = <g-status-chips> của LÕI nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip).
+     Hai cách vẽ CÙNG dữ liệu lưới: bảng (g-table-template, mặc định) và CHẾ ĐỘ GỌN (M2 — màn nhỏ): mỗi phòng một hàng gồm mã, vị trí, nhãn trạng thái và nhóm năm nút ct-choice-group (control có sẵn, KHÔNG CSS riêng);
+     bấm một nút ghi ngay (QuickUpdate), nhóm nút khoá trong lúc chờ, kết quả hiện ở dòng ghi chú ngắn dưới hàng (g-field__note). Phân trang dùng chung g-table-footer. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="housekeeping.emptyFiltered" actionLabel="housekeeping.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="bed" title="housekeeping.empty" description="housekeeping.emptyHint" />
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'cleaning_services'" />
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="housekeeping.chipsLabel" ariaKey="housekeeping.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      @if (!compact) {
+        <g-table-template [host]="this" [emptyTemplate]="emptyTpl" errorTitle="housekeeping.loadError.title" errorDescription="housekeeping.loadError.hint" (rowDblClick)="openRoom($event)"></g-table-template>
+      } @else {
+        <section class="g-fg">
+          @for (row of listData; track row.id + ':' + (quickVersion.get(row.id) ?? 0)) {
+            <div class="g-form-row g-form-row--1">
+              <div class="g-field">
+                <p class="g-field__note">
+                  <strong>{{ row.code }}</strong> · {{ row.roomTypeName }} · {{ row.zoneName }} · {{ row.floorName }}
+                </p>
+                <ct-choice-group
+                  [dataSource]="quickOptions"
+                  [icons]="statusIcons"
+                  size="sm"
+                  [hideLabel]="true"
+                  [ariaLabel]="('housekeeping.quickAria' | translate: { code: row.code })"
+                  [ngModel]="row.housekeepingStatus"
+                  [disabled]="busyRows.has(row.id) || !hasRole(roleKey.Update)"
+                  (ngModelChange)="quickSet(row, $event)" />
+                @if (quickNotes.get(row.id); as note) {
+                  <p class="g-field__note" [class.g-field__note--warn]="note.kind !== 'ok' && note.kind !== 'noChange'">{{ note.text }}</p>
+                }
+              </div>
+            </div>
+          } @empty {
+            <ng-container [ngTemplateOutlet]="emptyTpl" />
+          }
+        </section>
+      }
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

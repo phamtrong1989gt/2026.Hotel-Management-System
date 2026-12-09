@@ -132,6 +132,23 @@ public sealed class ReservationGuestAndReadTests : IDisposable
     }
 
     [Fact]
+    public async Task GetById_TraKhoangLuuTru_NhanSomNhat_TraMuonNhat_ChoDaiDauHopChiTiet()
+    {
+        // Dev 2026-12-03 (ảnh hộp chi tiết): ô «Lưu trú» của dải đầu hiện «—» vì GetById không điền Arrival / Departure (chỉ Search điền).
+        var (reservation, _) = _rig.SeedBooking("BK-2026-00009", checkIn: ReservationRig.Today.AddHours(14), days: 2);
+        _rig.Base.SeedRaw("ReservationRoom", ("ReservationId", reservation), ("HotelId", 1), ("RoomTypeId", _rig.Type), ("Status", 1), ("RentalType", 0),
+            ("CheckInTime", ReservationRig.Text(ReservationRig.Today.AddDays(1).AddHours(14))), ("CheckOutTime", ReservationRig.Text(ReservationRig.Today.AddDays(4).AddHours(12))),
+            ("Adults", 1), ("IsDefaultPrice", 1), ("Price", "0.0"), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
+        var r = _rig.Request();
+
+        var detail = await r.Service.GetById(reservation);
+
+        detail.Status.Should().BeTrue(r.Errors + detail.Message);
+        detail.Data.Arrival.Should().Be(ReservationRig.Today.AddHours(14), "nhận sớm nhất trong các phòng-đơn");
+        detail.Data.Departure.Should().Be(ReservationRig.Today.AddDays(4).AddHours(12), "trả muộn nhất trong các phòng-đơn");
+    }
+
+    [Fact]
     public async Task DanhSachDon_CoTrangSai_TuKhoaVaKhoangNgay_BiTuChoiKhongTraDong()
     {
         _rig.SeedBooking("BK-2026-00001");

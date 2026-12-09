@@ -1,8 +1,12 @@
 /*
+   Sửa 2026-12-03 (A-145, dev chốt sau review toàn bộ danh mục): BỎ quyền ServiceType/Detail thừa — không endpoint nào của ServiceTypeController dùng (api.yaml chỉ Index · Edit · Delete · Export; ServiceType decisions #11 đổi 2026-12-03 A-145: bỏ Detail). Script nay khai 4 hành động.
+       Script KHÔNG xoá dòng adm.RoleAction đã có (khuôn chỉ THÊM): gỡ Detail trên CSDL SSO đã chạy bản cũ — khối «A-145 — gỡ Detail thừa» cuối tệp (KHÔNG tự chạy; điều phối chạy).
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: ServiceType → «Thiết lập» ▸ «Dịch vụ và sản phẩm». Tên vùng gốc cũ «Cấu hình khách sạn» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-22 — sso-068 (PMS): ĐĂNG KÝ CHỨC NĂNG «Loại dịch vụ» (ServiceType — MOD-02 · F-02-09, danh mục THEO KHÁCH SẠN; module #13) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (AppId của @AppCode = hms).
        ServiceType — loại dịch vụ và loại thanh toán của một khách sạn (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…): danh sách / tìm / đếm theo trạng thái / đếm tham chiếu · thêm · sửa (ba thuộc tính Bản chất · Gắn phòng · Loại thanh toán khoá khi đã có dịch vụ) · xoá thật khi không còn dịch vụ tham chiếu · xuất Excel · nhập Excel · thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng)     quyền Index · Detail · Edit · Delete · Export   (route FE service-type)
    Nguồn quyền: src/Apps/PMS/_contracts/modules/ServiceType/api.yaml (R67 + permission tường minh: SearchPaged · Count · GetById · CountReferences · CountReferencesBatch ⇒ Index · Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import ⇒ Edit · Delete · BatchDelete ⇒ Delete · Export ⇒ Export); khớp [AuthorizePermission] của ServiceTypeController.
-   Quyền Detail được đăng ký theo bộ mặc định của prompt 13-ServiceType.md (Index · Detail · Edit · Delete · Export) nhưng KHÔNG endpoint nào dùng (danh mục không có màn xem riêng — module.yaml notes.permission). Script này KHÔNG cấp quyền cho vai trò nào.
+   Quyền Detail (bộ mặc định của prompt 13-ServiceType.md) ĐÃ BỎ 2026-12-03 (A-145): KHÔNG endpoint nào dùng (danh mục không có màn xem riêng — module.yaml notes.permission). Script này KHÔNG cấp quyền cho vai trò nào.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms (adm.App.Id = 12 ở CSDL SSO dev HMS.SSO).
    Menu: vùng gốc «Cấu hình khách sạn» (icon apartment — ĐÃ có ở sso-064; tìm theo (AppId, cha, tên) nên chạy lặp / theo thứ tự nào cũng không tạo trùng) ▸ mục «Loại dịch vụ» (icon room_service [AI-PROPOSED] — tên biểu tượng Material, chưa kiểm trên giao diện; thứ tự 9 [AI-PROPOSED — theo số chức năng F-02-09 trong MOD-02; spec không khai thứ tự menu]; route FE service-type — màn RIÊNG trong menu, dev chốt 2026-11-22, prep-prompt §1).
 
@@ -15,9 +19,9 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Cấu hình khách sạn» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Dịch vụ và sản phẩm» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller ServiceType (Id = tên controller, đúng tên lớp ServiceTypeController bỏ chữ Controller; RouterLink khớp route FE) — chưa có (AppId, Id) thì thêm.
-     3. adm.RoleAction     5 hành động Index · Detail · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
+     3. adm.RoleAction     4 hành động Index · Edit · Delete · Export (KHÔNG Detail — A-145) — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
      5. Ghi sổ adm.SchemaVersion (ngoài giao dịch, chỉ khi KHÔNG chạy thử).
 
@@ -66,14 +70,16 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('CHKS', NULL, N'Cấu hình khách sạn', N'apartment', N'Vùng menu: cấu hình khách sạn (khách sạn, khu vực, tầng, loại phòng, phòng…) — MOD-02', 2, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Cấu hình khách sạn».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('DV', 'TL', N'Dịch vụ và sản phẩm', N'room_service', N'Nhóm: loại dịch vụ, dịch vụ, gán dịch vụ, sản phẩm, đơn vị tính, kho, mức thuế phí (MOD-01 · MOD-02)', 2, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem) VALUES
-    (N'ServiceType', 'CHKS', N'Loại dịch vụ', N'Loại dịch vụ và loại thanh toán của khách sạn (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…): thêm, sửa, xoá, xuất / nhập Excel, thao tác hàng loạt', 9, N'room_service', N'service-type', 0);
+    (N'ServiceType', 'DV', N'Loại dịch vụ', N'Loại dịch vụ và loại thanh toán của khách sạn (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…): thêm, sửa, xoá, xuất / nhập Excel, thao tác hàng loạt', 9, N'room_service', N'service-type', 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.
@@ -85,8 +91,7 @@ DECLARE @Act TABLE (ControllerId nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL
 INSERT @Act (ControllerId, ActionName, Name, [Order], IsShow) VALUES
     -- ServiceType
     (N'ServiceType', N'Index', N'Danh sách', 1, 1),
-    (N'ServiceType', N'Detail', N'Chi tiết', 2, 1),
-    (N'ServiceType', N'Edit', N'Cập nhật', 3, 1),
+    (N'ServiceType', N'Edit', N'Cập nhật', 3, 1),          -- thứ tự giữ như bản cũ (dòng đã có không bị ghi đè); Detail (2) đã bỏ 2026-12-03 A-145
     (N'ServiceType', N'Delete', N'Xóa', 4, 1),
     (N'ServiceType', N'Export', N'Xuất Excel', 5, 1);
 
@@ -221,3 +226,18 @@ END
      DELETE FROM adm.RoleController WHERE AppId = <AppId> AND Id IN (<danh sách controller của script này>) AND NOT EXISTS (SELECT 1 FROM adm.RoleAction a WHERE a.AppId = <AppId> AND a.ControllerId = adm.RoleController.Id);
      DELETE FROM adm.SchemaVersion  WHERE Script = N'2026-11-22_sso-068_service-type.sql';
    COMMIT TRAN;   -- nhóm menu giữ lại (dùng chung với các chức năng khác của phần mềm) */
+
+/* ── A-145 — gỡ Detail thừa (2026-12-03; KHÔNG tự chạy — điều phối / dev chạy tay trên CSDL SSO đã chạy bản cũ của script này; chạy lặp an toàn: lần hai xoá 0 dòng) ──
+   ServiceType/Detail: không endpoint / nút nào dùng ⇒ thu dòng cấp quyền Detail (không đổi quyền thật của ai) rồi xoá hành động. Sau khi chạy: khởi động lại API SSO (nạp lại cache quyền / menu).
+   SET XACT_ABORT ON;
+   BEGIN TRAN;
+     DECLARE @AppIdDetail int = (SELECT Id FROM adm.App WHERE Code = N'hms');
+     -- xem trước: vai trò đang được cấp Detail
+     SELECT d.RoleId, a.ControllerId, a.ActionName FROM adm.RoleDetail d JOIN adm.RoleAction a ON a.Id = d.ActionId
+       WHERE a.AppId = @AppIdDetail AND a.ControllerId = N'ServiceType' AND a.ActionName = N'Detail';
+     DELETE d FROM adm.RoleDetail d JOIN adm.RoleAction a ON a.Id = d.ActionId
+       WHERE a.AppId = @AppIdDetail AND a.ControllerId = N'ServiceType' AND a.ActionName = N'Detail';
+     DELETE FROM adm.RoleAction WHERE AppId = @AppIdDetail AND ControllerId = N'ServiceType' AND ActionName = N'Detail';
+     -- kiểm: phải còn 0 dòng
+     SELECT COUNT(*) AS DetailConLai FROM adm.RoleAction WHERE AppId = @AppIdDetail AND ControllerId = N'ServiceType' AND ActionName = N'Detail';
+   COMMIT TRAN; */

@@ -9,7 +9,7 @@ using PTCore.Persistence.Base;
 namespace App.Modules.PMS.Persistence;
 
 /// <summary>
-/// Cài đặt <see cref="INotificationTemplateRepository"/> trên database Operational (<see cref="HotelScopedRepository{T, TRepo}"/> — H1; mặc định đóng ghi hẹp khách sạn mới: khách sạn mới chưa tự có mẫu, A-101).
+/// Cài đặt <see cref="INotificationTemplateRepository"/> trên database Operational (<see cref="HotelScopedRepository{T, TRepo}"/> — H1; ghi hẹp khách sạn mới MỞ riêng ở đây: khách sạn mới được nạp sẵn bộ mẫu chuẩn qua EV-18, A-107 — thay câu cũ «khách sạn mới chưa tự có mẫu» của A-101).
 /// </summary>
 public class NotificationTemplateRepository : HotelScopedRepository<NotificationTemplate, INotificationTemplateRepository>, INotificationTemplateRepository
 {

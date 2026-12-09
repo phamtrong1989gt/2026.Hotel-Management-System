@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
@@ -37,7 +38,7 @@ public partial class UnitService : IUnitService
     /// <summary>Tên bảng hiện trong kết quả đếm tham chiếu — sản phẩm (<c>Product.UnitId</c>, DC-12).</summary>
     private const string ReferenceTableProduct = "Product";
 
-    /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước — không biết trường nào).</summary>
+    /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước) mà KHÔNG nhận ra trường từ tên chỉ mục — nhận ra thì trả câu + khoá trường qua <see cref="CatalogUniqueViolation"/> (A-145).</summary>
     private const string MSG_DUPLICATE = "Mã hoặc Tên đơn vị tính đã tồn tại";
 
     /// <summary>Câu báo khi đổi Tên đơn vị còn tham chiếu mà chưa xác nhận (nhãn truy vết UNIT_RENAME_UNCONFIRMED; R-01-03-12, BR-M01-056) — nguyên văn của hợp đồng.</summary>
@@ -116,8 +117,8 @@ public partial class UnitService : IUnitService
         {
             var predicate = SearchBuilder.BuildPredicate<Unit, UnitSearchPagedCommand>(command);
             var data = await _repository.SearchPagedAsync(
-                command.PageIndex, NormalizePageSize(command.PageSize), predicate,
-                q => q.OrderByDynamic(ValidateSortBy(command.SortBy), command.SortType == "asc"),
+                command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
+                q => q.OrderByDynamic(ListStandard.ValidateSortBy(command.SortBy, _sortableFields), ListStandard.IsAscending(command.SortType)),
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<Unit, UnitDTO>(data);
             await _userMapping.MapUserObjectsAsync<UnitDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu MinApplicationUserDTO (R30)
@@ -228,7 +229,8 @@ public partial class UnitService : IUnitService
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return APIResponseWith<UnitDTO>.WithMessage(false, MSG_DUPLICATE);
+            // Hai request cùng ghi trùng Mã / Tên, cả hai qua bước kiểm trước ⇒ chỉ mục duy nhất chặn: trả câu + khoá trường ("Code" / "Name") theo TÊN chỉ mục để giao diện đặt lỗi dưới đúng ô (A-145).
+            return CatalogUniqueViolation.Reply<UnitDTO>(ex, MSG_DUPLICATE, "Mã đơn vị tính", model.Code, "Tên đơn vị tính", model.Name);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<UnitDTO>(ex); }
     }
@@ -241,17 +243,30 @@ public partial class UnitService : IUnitService
     /// [Rule] Thứ tự kiểm: dữ liệu (ở lệnh) → NOT_FOUND / khách sạn khác (403) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-03-5) → đổi Tên khi còn tham chiếu của khách sạn mà <c>ConfirmUnitRename</c> ≠ true ⇒ TỪ CHỐI, không ghi (R-01-03-11/12, BR-M01-056). <c>HotelId</c> không đổi (R-01-03-17).
     /// "Đổi tên" = Tên (đã cắt khoảng trắng) khác Tên đang lưu theo từng ký tự, hoa-thường / dấu đều tính, sau khi chuẩn hoá Unicode NFC [AI-PROPOSED: decisions #16]. Đổi Mã KHÔNG cảnh báo (R-01-03-6).
     /// KHÔNG đòi cờ xác nhận khi Status đổi true → false — cảnh báo M4 là của giao diện (decisions #8). Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
-    /// [Side-effect] Đếm lại tham chiếu TRONG giao dịch ghi (PRD 9.12) — CHỈ khi đổi tên mà `ConfirmUnitRename` ≠ true (decisions #18); điền UpdatedDate / UpdatedUser (R-01-03-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
+    /// [Side-effect] Đếm lại tham chiếu TRONG giao dịch ghi SERIALIZABLE (PRD 9.12, A-145) — CHỈ khi đổi tên mà `ConfirmUnitRename` ≠ true (decisions #18); bế tắc 1205 ⇒ «ghi cùng lúc» (ResponseMessages.ConcurrentWrite); điền UpdatedDate / UpdatedUser (R-01-03-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// <c>ConfirmUnitRename</c> không phải trường dữ liệu ⇒ không có dòng nhật ký.
     /// </remarks>
     public async Task<APIResponse<UnitDTO>> Edit(EditUnitCommand model, CancellationToken ct = default)
     {
         try
         {
+            // [Guard] Lệnh sửa KHÔNG có mặc định cho Status (khác lệnh thêm): thiếu trường ⇒ từ chối, KHÔNG lặng lẽ bật lại bản ghi đang Ngừng sử dụng.
+            // Lớp chặn thứ nhất là [Required] của lệnh (MVC); đây là chốt thứ hai cho nơi gọi thẳng dịch vụ mà không qua MVC.
+            if (model.Status is null)
+                return APIResponseWith<UnitDTO>.WithMessage(false, "Trạng thái không được để trống", nameof(EditUnitCommand.Status));
+            // [Guard] Thiếu mốc của bản ghi lúc mở hộp ⇒ từ chối, không đọc / ghi (A-140 C2). Chốt thứ hai sau [Required] của lệnh.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<UnitDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            var status = model.Status.Value;   // từ đây CHỈ dùng giá trị đã kiểm
+
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403 (R-01-03-17)
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại" (PRD 9.7).
             if (existing == null)
                 return APIResponseWith<UnitDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Mốc lệch theo tick ⇒ ERR-STATE (A-140 C2): người khác đã sửa đơn vị sau lúc mở hộp — KHÔNG ghi, KHÔNG nhật ký; giao diện nạp lại bản mới nhất.
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return CatalogEditStamp.StateChanged<UnitDTO>();
 
             var dup = await DuplicateValidator.ValidateFields<Unit>(
                 _repository,
@@ -266,7 +281,7 @@ public partial class UnitService : IUnitService
             if (customError != null) return customError;
 
             // Chụp thay đổi + cờ "đổi tên chưa xác nhận" TRƯỚC khi ánh xạ đè lên entity (cần giá trị cũ để ghi "cũ → mới" và để so tên).
-            var changeLines = BuildChangeLines(existing, model);
+            var changeLines = BuildChangeLines(existing, model, status);
             // [Guard] Không trường nào đổi → không ghi CSDL / nhật ký, trả bản ghi hiện có (A-67 "một dòng mỗi trường đổi").
             if (changeLines.Count == 0)
                 return APIResponseWith<UnitDTO>.StatusOk(await ToDtoAsync(existing));
@@ -274,6 +289,9 @@ public partial class UnitService : IUnitService
             var renameUnconfirmed = !model.ConfirmUnitRename && IsRenamed(existing.Name, model.Name);
 
             // Đếm lại tham chiếu + ghi trong MỘT giao dịch (PRD 9.12). Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → bọc giao dịch; dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
+            // Có đếm (đổi tên chưa xác nhận) ⇒ SERIALIZABLE: khoá khoảng đọc của Service / Product tới khi commit, dịch vụ / sản phẩm gắn đơn vị chen vào sau lần đếm phải chờ (A-145, lessons #26; PRD 9.12).
+            // Không đếm ⇒ giữ mức mặc định của bộ chạy giao dịch.
+            var isolation = renameUnconfirmed ? IsolationLevel.Serializable : IsolationLevel.RepeatableRead;
             var refused = await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 // [Guard] Đổi Tên đơn vị còn Service / Product tham chiếu mà chưa xác nhận → từ chối, KHÔNG ghi gì kể cả khi gọi thẳng API (R-01-03-11/12, BR-M01-056).
@@ -281,7 +299,8 @@ public partial class UnitService : IUnitService
                     return true;
 
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.Status = status;   // giá trị ĐÃ kiểm — không phó mặc bộ ánh xạ cho bool? → bool
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // luôn > mốc cũ (khoá lạc quan)
                 existing.UpdatedUser = _currentUser.UserId;
 
                 await BeforeEditMutateAsync(model, existing, ct);
@@ -291,7 +310,7 @@ public partial class UnitService : IUnitService
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return false;
-            }, cancellationToken: ct);
+            }, isolation, ct);
 
             // [Guard] Giao dịch trên đã từ chối và không ghi gì → trả câu báo của hợp đồng.
             if (refused)
@@ -303,13 +322,19 @@ public partial class UnitService : IUnitService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn" (PRD 9.7).
-            _logger.LogInformation("Đơn vị tính {UnitId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<UnitDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UPDATE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: người khác vừa ghi (ERR-STATE) hoặc vừa xoá ("không còn", PRD 9.7) — giao dịch đã huỷ, kể cả dòng nhật ký.
+            return await ConcurrencyReplyAsync(model.Id, ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return APIResponseWith<UnitDTO>.WithMessage(false, MSG_DUPLICATE);
+            // Hai request cùng ghi trùng Mã / Tên, cả hai qua bước kiểm trước ⇒ chỉ mục duy nhất chặn: trả câu + khoá trường ("Code" / "Name") theo TÊN chỉ mục để giao diện đặt lỗi dưới đúng ô (A-145).
+            return CatalogUniqueViolation.Reply<UnitDTO>(ex, MSG_DUPLICATE, "Mã đơn vị tính", model.Code, "Tên đơn vị tính", model.Name);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của lần đổi tên có đếm tranh khoá khoảng với lượt ghi Service / Product — A-145): SQL Server ĐÃ rollback cả giao dịch, kể cả dòng nhật ký ⇒ báo «thử lại».
+            _logger.LogInformation("Deadlock khi sửa đơn vị tính {UnitId} — giao dịch đã huỷ, báo người dùng thử lại.", model.Id);
+            return APIResponseWith<UnitDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<UnitDTO>(ex); }
     }
@@ -336,7 +361,8 @@ public partial class UnitService : IUnitService
             var customError = await BeforeDeleteValidateAsync(id, entity, ct);
             if (customError != null) return customError;
 
-            // Đếm lại + xoá trong MỘT giao dịch (PRD 9.10): còn tham chiếu thì trả tổng, không ghi gì.
+            // Đếm lại + xoá trong MỘT giao dịch SERIALIZABLE (PRD 9.10, A-140 C3, lessons #26): khoá khoảng đọc tới khi commit nên dịch vụ / sản phẩm gắn đơn vị chen vào giữa lúc đếm và lúc xoá bị chặn;
+            // còn tham chiếu thì trả tổng, không ghi gì.
             var referenced = await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 var total = (await CountReferenceItemsAsync(id, ct)).Sum(x => x.Count);
@@ -346,7 +372,7 @@ public partial class UnitService : IUnitService
                 await _logService.AddLogAsync(entity.Id, $"Xóa đơn vị tính: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);
 
             // [Guard] Còn dịch vụ / sản phẩm tham chiếu → chặn xoá, giữ bản ghi (R-01-03-9); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -358,9 +384,14 @@ public partial class UnitService : IUnitService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn" (PRD 9.7).
-            _logger.LogInformation("Đơn vị tính {UnitId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<UnitDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: người khác vừa sửa (ERR-STATE, không xoá) hoặc vừa xoá ("không còn", PRD 9.7).
+            return await ConcurrencyReplyAsync(id, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của Xoá tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không coi là lỗi hệ thống.
+            _logger.LogInformation("Deadlock khi xoá đơn vị tính {UnitId} — giao dịch đã huỷ, báo người dùng thử lại.", id);
+            return APIResponseWith<UnitDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<UnitDTO>(ex); }
     }
@@ -424,22 +455,6 @@ public partial class UnitService : IUnitService
     // ──────────────────────────────────────────
 
     /// <summary>
-    /// Hàm làm gì: chuẩn hoá cỡ trang theo R-01-03-18 — không gửi / ≤ 0 → 50; vượt 100 → cắt về 100. Lõi mặc định 20 / trần 1000; số lấy từ <c>model.yaml root.listStandard.pageSize</c> (default 50, max 100).
-    /// </summary>
-    /// <param name="requested">Cỡ trang client gửi (0 = không gửi).</param>
-    /// <returns>Cỡ trang dùng thật (1…100).</returns>
-    private static int NormalizePageSize(int requested)
-        => requested <= 0 ? DefaultPageSize : Math.Min(requested, MaxPageSize);
-
-    /// <summary>
-    /// Hàm làm gì: chỉ cho sắp theo cột trong danh sách cho phép (chặn sắp theo cột lạ).
-    /// </summary>
-    /// <param name="sortBy">Cột client yêu cầu (có thể rỗng).</param>
-    /// <returns>Chính <paramref name="sortBy"/> nếu hợp lệ, ngược lại chuỗi rỗng (<c>OrderByDynamic</c> rơi về sắp mặc định).</returns>
-    private static string ValidateSortBy(string? sortBy)
-        => !string.IsNullOrWhiteSpace(sortBy) && _sortableFields.Contains(sortBy.Split(',')[0].Trim()) ? sortBy : string.Empty;
-
-    /// <summary>
     /// Hàm làm gì: cho biết Tên mới có phải là "đổi tên" so với Tên đang lưu hay không — so từng ký tự theo thứ tự (hoa-thường và dấu đều tính là đổi, R-01-03-11, BR-M01-056)
     /// SAU khi chuẩn hoá Unicode NFC cả hai vế để cùng một chữ gõ dạng tổ hợp / dựng sẵn không bị tính nhầm là đổi [AI-PROPOSED: decisions #16]. Tên mới đã được cắt khoảng trắng đầu / cuối ở lệnh.
     /// </summary>
@@ -489,38 +504,41 @@ public partial class UnitService : IUnitService
     private static List<string> BuildCreateLogLines(Unit data)
         =>
         [
-            $"Mã: (trống) → {Quote(data.Code)}",
-            $"Tên: (trống) → {Quote(data.Name)}",
-            $"Trạng thái: (trống) → {FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
+            $"Mã: (trống) → {ChangeLogText.Quote(data.Code)}",
+            $"Tên: (trống) → {ChangeLogText.Quote(data.Name)}",
+            $"Trạng thái: (trống) → {ChangeLogText.FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
         ];
 
     /// <summary>
     /// Hàm làm gì: so entity hiện có với lệnh sửa và dựng MỘT dòng nhật ký "trường: cũ → mới" cho mỗi trường thực sự đổi (A-67). Phải gọi TRƯỚC khi ánh xạ lệnh đè lên entity. <c>ConfirmUnitRename</c> không phải trường dữ liệu nên không có dòng.
     /// </summary>
     /// <param name="before">Entity hiện có (giá trị cũ).</param>
-    /// <param name="after">Lệnh sửa (giá trị mới).</param>
+    /// <param name="after">Lệnh sửa (Mã, Tên mới).</param>
+    /// <param name="status">Trạng thái mới — giá trị ĐÃ kiểm khác null.</param>
     /// <returns>Các dòng nhật ký; rỗng = không trường nào đổi.</returns>
-    private static List<string> BuildChangeLines(Unit before, EditUnitCommand after)
+    private static List<string> BuildChangeLines(Unit before, EditUnitCommand after, bool status)
     {
         var lines = new List<string>();
         if (!string.Equals(before.Code, after.Code, StringComparison.Ordinal))
-            lines.Add($"Mã: {Quote(before.Code)} → {Quote(after.Code)}");
+            lines.Add($"Mã: {ChangeLogText.Quote(before.Code)} → {ChangeLogText.Quote(after.Code)}");
         if (!string.Equals(before.Name, after.Name, StringComparison.Ordinal))
-            lines.Add($"Tên: {Quote(before.Name)} → {Quote(after.Name)}");
-        if (before.Status != after.Status)
-            lines.Add($"Trạng thái: {FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {FlagText(after.Status, "Sử dụng", "Ngừng sử dụng")}");
+            lines.Add($"Tên: {ChangeLogText.Quote(before.Name)} → {ChangeLogText.Quote(after.Name)}");
+        if (before.Status != status)
+            lines.Add($"Trạng thái: {ChangeLogText.FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {ChangeLogText.FlagText(status, "Sử dụng", "Ngừng sử dụng")}");
         return lines;
     }
 
-    /// <summary>Hàm làm gì: hiện một giá trị chuỗi trong dòng nhật ký — trong dấu nháy đơn, hoặc "(trống)" khi không có.</summary>
-    /// <param name="value">Giá trị.</param>
-    /// <returns>Chuỗi hiển thị.</returns>
-    private static string Quote(string? value) => string.IsNullOrEmpty(value) ? "(trống)" : $"'{value}'";
-
-    /// <summary>Hàm làm gì: hiện một cờ bit trong dòng nhật ký bằng chữ tiếng Việt.</summary>
-    /// <param name="value">Giá trị cờ.</param>
-    /// <param name="whenTrue">Chữ khi true.</param>
-    /// <param name="whenFalse">Chữ khi false.</param>
-    /// <returns>Chữ tương ứng.</returns>
-    private static string FlagText(bool value, string whenTrue, string whenFalse) => value ? whenTrue : whenFalse;
+    /// <summary>
+    /// Hàm làm gì: dịch <see cref="DbUpdateConcurrencyException"/> (UPDATE / DELETE chạm 0 dòng vì <c>UpdatedDate</c> là concurrency token — A-140 C2) thành câu cho người dùng: hàng CÒN ⇒ người khác vừa ghi ⇒ ERR-STATE;
+    /// hàng MẤT ⇒ đã bị xoá ⇒ "Dữ liệu không tồn tại" (PRD 9.7). Tham số: <paramref name="id"/> — Id đơn vị; <paramref name="ct"/> — token huỷ. Trả về: phong bì lỗi. Tác dụng phụ: một lần đọc CSDL, một dòng log kỹ thuật.
+    /// </summary>
+    /// <param name="id">Id đơn vị tính.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phong bì lỗi.</returns>
+    private async Task<APIResponse<UnitDTO>> ConcurrencyReplyAsync(int id, CancellationToken ct)
+    {
+        var stillThere = await _repository.ExistsAsync(id, ct);
+        _logger.LogInformation("Đơn vị tính {UnitId} đổi / mất khi lưu (người khác vừa ghi) — còn: {StillThere}.", id, stillThere);
+        return stillThere ? CatalogEditStamp.StateChanged<UnitDTO>() : APIResponseWith<UnitDTO>.WithMessage(false, ResponseMessages.NotFound);
+    }
 }

@@ -18,16 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `b79ba889754fc609`
-- Đã sinh (2026-11-21): spec 6 tệp (PRD v1 + 4 yaml + prep-prompt) · BE 17 tệp (+6 điểm nối chung) · FE 8 tệp (+ route) · script SSO `sso-063` · test 1 lớp (bảng quyền R67) trong 115 test xanh; `review` (BE) 0 chặn, `fe-review` PASS-WITH-WARN 0 chặn; test hành vi chưa sinh (D-32); FE chưa ai xem trong trình duyệt
-- 2026-11-27 `/vibe` A-97: THEO KHÁCH SẠN (spec PRD v2 + BE + FE + test) đã làm, CHƯA ghi history (điều phối ghi sau review độc lập) ⇒ `module-session-check` S5 đỏ là đúng cho tới lúc đó
+- Lần kiểm cuối (history): 2026-12-03 (FIX) · `fp` = `85c3f9c136400ae1` — lượt A-145 (2026-12-03) CHƯA có dòng history (điều phối ghi sau review) ⇒ `module-session-check` S5 đỏ là đúng tới lúc đó.
+- Đã có: spec (PRD v2 + 4 yaml) + BE (`PaymentService` theo khách sạn, lô Bật / Tắt / Xoá, Xuất / Nhập Excel) + script SSO `sso-063` (Index · Edit · Delete · Export — Detail đã bỏ 2026-12-03) + FE (`features/main/payment-method`, M3 / M4 qua helper lõi) + test BE (quyền, phạm vi, mốc, mốc qua JSON MVC, nhật ký, xoá Serializable / 1205, ghi chen, tranh chấp trùng ⇒ field) + test FE (`payment-method-context`, `payment-method-cc-an-edit-stamp`).
+- Chuẩn đã áp: A-140 · A-142 · A-145 (2026-12-03, Lô 1): spec theo A-107 (khách sạn mới nạp 8 hình thức chuẩn), bỏ Detail khỏi sso-063 + khối «Gỡ Detail thừa» cuối tệp, trùng chỉ mục khi tranh chấp trả field — decisions #24.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: review độc lập lượt A-97 rồi ghi dòng history; script chuyển dữ liệu chung của đợt A-97 (kể cả sửa script seed 2026-11-22) — `backlog.md`.
-- Dev: chạy tay `scripts/sql/2026-11-21_sso-063_payment-method.sql` (`@ConfirmDb`, `@DryRun` 1 → 0), tạo bảng `dbo.Payment` bản theo khách sạn (không dữ liệu khởi tạo), tự build FE và xem M1–M4 / M6 / Xuất / Nhập bằng mắt (8 quyết định lặp lại đã chốt theo mặc định, xem `decisions.md`) — xem `backlog.md`.
+- Điều phối: chạy khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-21_sso-063_payment-method.sql` trên SSO dev (xem trước dòng RoleDetail trỏ tới), review lượt A-145 rồi ghi dòng history. Dev: chốt điểm chờ ở `decisions.md` (review 2026-12-03 nêu #17, #22); tự dựng FE và xem bằng mắt. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

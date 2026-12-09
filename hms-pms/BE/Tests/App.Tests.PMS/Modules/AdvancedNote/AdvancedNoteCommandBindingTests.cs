@@ -35,16 +35,16 @@ public sealed class AdvancedNoteCommandBindingTests
     [Fact]
     public void Sua_ThieuStatus_BiTuChoi_LoaiTrongHopLe_AnhXaGiuDungStatusVaType_ThemMacDinhBatVaLoaiTrong()
     {
-        var noStatus = JsonConvert.DeserializeObject<EditAdvancedNoteCommand>("""{"id":1,"code":"GN01","name":"Phòng hướng biển"}""", MvcJson)!;
+        var noStatus = JsonConvert.DeserializeObject<EditAdvancedNoteCommand>("""{"id":1,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"GN01","name":"Phòng hướng biển"}""", MvcJson)!;
         noStatus.Status.Should().BeNull("KHÔNG lặng lẽ thành true / false");
         var statusError = Validate(noStatus).Should().ContainSingle().Subject;
         statusError.MemberNames.Should().Contain(nameof(EditAdvancedNoteCommand.Status));
         statusError.ErrorMessage.Should().Be("Trạng thái không được để trống");
 
-        var nullStatus = JsonConvert.DeserializeObject<EditAdvancedNoteCommand>("""{"id":1,"code":"GN01","name":"Phòng hướng biển","status":null}""", MvcJson)!;
+        var nullStatus = JsonConvert.DeserializeObject<EditAdvancedNoteCommand>("""{"id":1,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"GN01","name":"Phòng hướng biển","status":null}""", MvcJson)!;
         Validate(nullStatus).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditAdvancedNoteCommand.Status)));
 
-        var full = JsonConvert.DeserializeObject<EditAdvancedNoteCommand>("""{"id":5,"code":"  GN02 ","name":" Cần dọn kỹ ","type":null,"status":false}""", MvcJson)!;
+        var full = JsonConvert.DeserializeObject<EditAdvancedNoteCommand>("""{"id":5,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"  GN02 ","name":" Cần dọn kỹ ","type":null,"status":false}""", MvcJson)!;
         Validate(full).Should().BeEmpty("Loại trống hợp lệ");
         (full.Code, full.Name, full.Type, full.Status).Should().Be(("GN02", "Cần dọn kỹ", null, false), "Mã / Tên cắt khoảng trắng ở setter; Status = false giữ nguyên");
 

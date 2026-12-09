@@ -18,15 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `abdbb36f79cd8530`
-- Đã sinh: spec (PRD v1 + module / model / api / screens.yaml, 2026-11-21) + BE (2026-11-21: `Unit` đủ lớp, `Product` / `Service` chỉ model + EF + repository, `MeasureUnitController` 7 endpoint) + gate bảng quyền `MeasureUnitControllersPermissionTests` + script SSO `2026-11-21_sso-059_measure-unit.sql` + FE (2026-11-21: `features/main/measure-unit` — M1 danh sách · M2 hộp thêm / sửa · M3 xoá · M4 ngừng sử dụng · M5 đổi tên · route `measure-unit`; tsc / ngc exit 0); test hành vi chưa sinh
-- **2026-11-26 /vibe A-97 — chuyển THEO KHÁCH SẠN** (spec v2 + BE + FE + test): `Unit : IHotelScoped`, repository có phạm vi, bỏ `categoryData.Units`; Sản phẩm / Dịch vụ nạp qua `SearchUnits` và kiểm đơn vị cùng khách sạn ở mọi đường ghi; đóng nợ đếm liên khách sạn (Product decisions #6, Service #23)
+- Lần kiểm cuối (history): 2026-12-03 (FIX) · `fp` = `9dce5e467c097380` — lượt A-145 (2026-12-03) CHƯA có dòng history (điều phối ghi sau review) ⇒ `module-session-check` S5 đỏ là đúng tới lúc đó.
+- Đã có: spec (PRD v2 + module / model / api / screens.yaml) + BE (`UnitService` theo khách sạn; `Product` / `Service` dùng qua `SearchUnits`) + script SSO `sso-059` (Index · Edit · Delete) + FE (`features/main/measure-unit`, M1–M5) + test BE (quyền, phạm vi, mốc, nhật ký, xoá / đổi tên Serializable + 1205, tranh chấp trùng ⇒ field) + test FE (`measure-unit-wiring`, `catalog-edit-stamp`).
+- Chuẩn đã áp: A-140 · A-142 · A-145 (2026-12-03, Lô 1): spec theo A-107 (khách sạn mới nạp 19 đơn vị chuẩn), PRD bỏ Detail, đổi tên CHƯA xác nhận đếm + ghi trong giao dịch SERIALIZABLE (1205 ⇒ ConcurrentWrite), trùng chỉ mục khi tranh chấp trả field — decisions #36. FE M3 / M4 / M5 GIỮ khối tự viết (một lần đếm cho M5 + M4) [AI-PROPOSED].
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 10 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Review độc lập lượt A-97 (BE + FE, gồm phần đơn vị ở Product / Service) → ghi dòng `history`. Script chuyển dữ liệu A-97 (decisions #33 — phải đi cùng triển khai). Chốt các điểm chờ ở `decisions.md` (#23 = N của `CODE-LEN` cột Mã). Backlog: [backlog.md](backlog.md).
+- Điều phối: review lượt A-145 rồi ghi dòng history. Dev: chốt các điểm chờ ở `decisions.md` (review 2026-12-03 nêu #7–#10, #12, #16, #21–#23 / #30, #33); script chuyển dữ liệu A-97 (decisions #33). Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

@@ -67,6 +67,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm và sửa các tầng của khách sạn đang làm việc. Mỗi tầng thuộc một khu vực và là nơi xếp các phòng; Thứ tự quyết định thứ tự hiện tầng.\nTìm theo khu vực, mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhu vực của tầng không đổi được sau khi tạo. Không thêm được tầng dưới khu vực đã ngừng sử dụng, và không bật lại được tầng khi khu vực của nó đang ngừng sử dụng.\nKhông ngừng sử dụng được tầng còn phòng đang Sử dụng; tầng chỉ còn phòng đã ngừng thì cần xác nhận trước khi lưu. Chỉ xóa được tầng chưa có phòng nào; nếu còn, hãy chuyển tầng sang Ngừng sử dụng."
+    "helpBody": "Xem, tìm, thêm và sửa các tầng của khách sạn đang làm việc. Mỗi tầng thuộc một khu vực và là nơi xếp các phòng; Thứ tự quyết định thứ tự hiện tầng.\nTìm theo khu vực, mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhu vực của tầng không đổi được sau khi tạo. Không thêm được tầng dưới khu vực đã ngừng sử dụng, và không bật lại được tầng khi khu vực của nó đang ngừng sử dụng.\nKhông ngừng sử dụng được tầng còn phòng đang Sử dụng; tầng chỉ còn phòng đã ngừng thì cần xác nhận trước khi lưu. Chỉ xóa được tầng chưa có phòng nào; nếu còn, hãy chuyển tầng sang Ngừng sử dụng.",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

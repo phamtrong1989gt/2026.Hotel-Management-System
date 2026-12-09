@@ -45,7 +45,9 @@ test('M6: hàng loạt qua createGuardedBulkConfirm + countReferencesBatch; ghi 
   assert.match(list, /import \{[^}]*\bactiveRoomCountOf\b[^}]*\} from '\.\/floor\.util'/);
   assert.ok(!list.includes('activeCountOf'), 'dùng activeCountOf mặc định ⇒ mất ghi chú «sẽ bị chặn» (đọc activeCount, BE trả activeRoomCount)');
   assert.ok(!/bulkLineParams|lineParams|\{\{note\}\}/.test(list), 'ghi chú chặn do helper lõi nối qua blockedNote, không tự nhúng vào dòng');
-  assert.match(list, /proceed: \(track\) => this\.runBulk\(label, ids, \(rows\) => track\(this\.service\.batchDeactivate\(rows\)\)\)/);
+  assert.match(list, /proceed: \(track\) => \{[\s\S]{0,200}?this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => track\(this\.service\.batchDeactivate\(rows\)\)\)\)/);
+  // review Room 2026-12-02 mục 3 (áp cùng cách cho Tầng): lượt cũ ⇒ BÁO floor.hotelChanged trước khi trả nguồn rỗng — «Thử lại» / đồng ý lô không được đóng hộp im lặng.
+  assert.match(list, /private sameTurn<R>\(turn: number, call: \(\) => Observable<R>\): Observable<R> \{\s*if \(turn === this\.hotelTurn\) return call\(\);\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('floor\.hotelChanged'\) \}\);\s*return EMPTY;\s*\}/);   // A-140 C7: lượt khách sạn cũ không ghi
 });
 
 test('Cột Khu vực: tên phẳng zoneName, ô lọc CHỌN MỘT qua API SearchZones gửi tham số zoneId, TẮT nút sắp (BE chỉ sắp theo ZoneId — bấm sắp sẽ rơi im về mặc định)', () => {
@@ -99,7 +101,8 @@ test('Mở hộp: Thêm truyền prefillZoneId từ bộ lọc zoneId của lư�
 
 test('M2: lệnh Sửa KHÔNG zoneId (khu vực bất biến — decisions #1) và KHÔNG hotelId (A-83): thân dựng qua buildSavePayload; chỉ nhánh Thêm có zoneId', () => {
   assert.match(edit, /const payload = buildSavePayload\(this\.form\.getRawValue\(\), isEdit\);/);
-  assert.match(edit, /firstValueFrom\(isEdit \? this\.service\.edit\(payload\) : this\.service\.create\(payload\)\)/);
+  assert.match(edit, /if \(!isEdit\) return firstValueFrom\(this\.service\.create\(payload\)\);/);
+  assert.match(edit, /this\.service\.edit\(withEditStamp\(payload, this\.data\?\.dto\)\)/);   // A-140 C2: lệnh Sửa mang mốc khoá lạc quan
   const saveBody = bodyOf(edit, 'private async saveFloor\\(isEdit: boolean\\): Promise<any> \\{', '  ');
   assert.ok(saveBody.length > 200, 'không trích được thân saveFloor');
   assert.ok(!/zoneId|hotelId|HotelId/.test(saveBody), 'saveFloor không được tự ghép zoneId / hotelId vào thân');
@@ -124,8 +127,11 @@ test('M2: ô chọn Khu vực dùng ct-select-for-api THẲNG với [errorText] 
   assert.match(service, /get activeZoneSearchUrl\(\): string \{\s*return `\$\{this\.url\}\/SearchActiveZones`;/);
 });
 
-test('M2: chân hộp — nút Xoá qua [beforeDelete]="checkDelete" (đếm tham chiếu trước), không «Lưu và thêm mới» (hideSaveNew), Lưu khi form lỗi nhảy tới ô lỗi ([jumpToInvalid] + beforeFocusInvalid ép vẽ lại)', () => {
-  assert.match(editHtml, /<g-dialog-footer\b[^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[hideSaveNew\]="true"[^>]*\[jumpToInvalid\]="true"/);
+test('M2: chân hộp — nút Xoá qua [beforeDelete]="checkDelete" (đếm tham chiếu trước), ĐỦ NÚT theo lõi (UL22: không hideSaveNew; «Lưu và thêm mới» điền lại Khu vực + Thứ tự như lúc mở), Lưu khi form lỗi nhảy tới ô lỗi ([jumpToInvalid] + beforeFocusInvalid ép vẽ lại)', () => {
+  assert.match(editHtml, /<g-dialog-footer\b[^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[jumpToInvalid\]="true"/);
+  assert.doesNotMatch(editHtml, /hideSaveNew/);
+  // Sau «Lưu và thêm mới» form về ảnh chụp lúc mở (Khu vực / Thứ tự máy điền SAU lúc mở ⇒ trống) ⇒ móc điền lại khu vực theo bộ lọc rồi GetNextOrder mới (qua applyPrefillZone).
+  assert.match(bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  '), /if \(!this\.isCreate\) return;\s*this\.zoneOptions\$\.pipe\(take\(1\)\)\.subscribe\(\(list\) => this\.applyPrefillZone\(list\)\);/);
   assert.match(edit, /beforeFocusInvalid\(\): void \{\s*this\.cdr\.detectChanges\(\);\s*\}/);
   assert.match(edit, /refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'floor\.deleteBlocked' \}\)/);
   assert.match(edit, /if \(!id\) return \{ ok: false \};/);

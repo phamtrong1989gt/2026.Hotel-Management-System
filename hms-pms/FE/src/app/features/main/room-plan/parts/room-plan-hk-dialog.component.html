@@ -1,0 +1,51 @@
+<!-- parts/room-plan-hk-dialog.component.html — hộp «Cập nhật buồng phòng» (dialog-md, 2 ô < 5 ⇒ MỘT khối xếp dọc; F-05-03 M1; ui-design.md mục 12):
+     đầu hộp + «Lịch sử» → dải chỉ đọc (vị trí · pill · lý do chỉ xem) → hộp báo (chỉ khi có) → `app-rh-body` → «Đóng · Lưu». -->
+<g-dialog-header [data]="headerData" [title]="title" icon="cleaning_services" [actions]="headerActions" [roleCheck]="hasRole" [close]="cancel" [canClose]="canClose">
+  <div class="g-card g-card--band" summary-band>
+    <div class="g-cluster g-cluster--between">
+      <span class="g-text--sm">{{ data.placeText }}</span>
+      <app-rd-head-chips [room]="headRoom" />
+    </div>
+    @if (!lock.ok) {
+      <p class="g-field__note rp-hkd__lock" role="status"><mat-icon class="pms-icon-inline" aria-hidden="true">lock</mat-icon>{{ lockText }}</p>
+    }
+  </div>
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" (ngSubmit)="save()">
+    @if (blockError; as err) {
+      @if (err.kind !== 'loadFailed' || hasDetail) {
+        <!-- NOFIELD-OK: lỗi máy chủ KHÔNG thuộc ô nào (người khác vừa đổi / đang đóng ngày / phòng ngừng dùng hoặc không còn / lỗi mạng) -->
+        <div class="g-note g-note--error" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <div class="g-note__body">
+            @if (err.text) { <span>{{ err.text }}</span> }
+            @if (err.theirNote !== undefined) {
+              <span class="g-note__title">{{ 'room-plan.hk.dialog.theirNote' | translate }}</span>
+              @if (err.theirNote) {
+                <!-- Trần cao + cuộn (khung của lõi): ghi chú dài không đẩy cỡ hộp; rê chuột thấy đủ. -->
+                <div class="g-scroll-frame g-scroll-frame--max g-scroll rp-hkd__theirs" tabindex="0" [title]="err.theirNote">{{ err.theirNote }}</div>
+              } @else {
+                <span>{{ 'room-plan.hk.dialog.theirNoteEmpty' | translate }}</span>
+              }
+            }
+            @if (err.kind === 'errState' || err.kind === 'loadFailed') {
+              <g-button type="outlined" color="neutral" size="sm" icon="refresh" [disabled]="loading" (click)="reload()">{{ (err.kind === 'loadFailed' ? 'room-plan.load.retry' : 'room-plan.hk.dialog.reload') | translate }}</g-button>
+            }
+          </div>
+        </div>
+      }
+    }
+    <section class="g-fg">
+      <app-rh-body [status]="status" [storedStatus]="storedStatus" [statusDisabled]="saving || !lock.ok" [updatedAt]="updatedAt" [hasDetail]="hasDetail" [skeleton]="skeleton"
+                   [noteOptions]="noteOptions" [noteCount]="noteCount" [noteMax]="noteMax" [advancedNotes]="advancedNotes"
+                   [loadError]="openingFailureText" (statusPick)="pickStatus($event)" (retry)="reload()" />
+    </section>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="requestClose()">{{ 'room-plan.close' | translate }}</g-button>
+  @if (lock.ok) {
+    <g-button shape="pill" raised color="primary" icon="save" [loading]="saving" [disabled]="saveDisabled" (click)="save()">{{ 'room-plan.hk.dialog.save' | translate }}</g-button>
+  }
+</mat-dialog-actions>

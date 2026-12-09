@@ -24,8 +24,8 @@ public partial class HotelService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Khách sạn đã lưu; «Dữ liệu không tồn tại»; lỗi dưới đúng ô; <c>Field = "ConfirmWarnings"</c> / <c>"ConfirmDeactivate"</c> kèm danh sách cần xác nhận.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: <c>Status</c> thiếu ⇒ từ chối (KHÔNG mặc định true — khách sạn Ngừng sử dụng không bị bật lại lặng lẽ) → nạp bản ghi → liên trường cứng (R-02-01-19) → trùng Mã / Tên LOẠI TRỪ chính nó (R-02-01-3) → ĐỔI Code ⇒ kiểm lại đơn vị như R-02-01-4 (loại trừ chính khách sạn) và cập nhật <c>DepartmentMappingId</c> (R-02-01-5)
-    /// → hai ô mức mặc định (R-02-01-45, 46; đọc chéo khách sạn CHỈ khi giá trị ĐỔI — GAP G10, xem <c>CheckDefaultRatesAsync</c>) → Status true → false: CHẶN nếu <c>ChannelSyncEnabled</c> (R-02-01-38) → cảnh báo mềm (MST / email / điện thoại + đổi Code) cần <c>ConfirmWarnings</c> (R-02-01-53) → Ngừng sử dụng còn tham chiếu DC-12 cần <c>ConfirmDeactivate</c> (R-02-01-37, 53; lỗi đếm ⇒ KHÔNG ghi).
+    /// [Rule] Thứ tự kiểm: <c>Status</c> / <c>MinutesBlock</c> / <c>ResetHousekeepingOnDayClose</c> thiếu ⇒ từ chối (KHÔNG mặc định — khách sạn Ngừng sử dụng không bị bật lại lặng lẽ) → nạp bản ghi → mốc <c>ExpectedUpdatedDate</c> thiếu / lệch ⇒ ERR-STATE (A-142) → liên trường cứng (R-02-01-19) → trùng Mã / Tên LOẠI TRỪ chính nó (R-02-01-3) → ĐỔI Code ⇒ kiểm lại đơn vị như R-02-01-4 (loại trừ chính khách sạn) và cập nhật <c>DepartmentMappingId</c> (R-02-01-5)
+    /// → hai ô mức mặc định (R-02-01-45, 46; đọc chéo khách sạn CHỈ khi giá trị ĐỔI — GAP G10, xem <c>CheckDefaultRatesAsync</c>; khi đổi, kiểm LẠI trong giao dịch ghi SERIALIZABLE ngay trước khi ghi — A-145) → Status true → false: CHẶN nếu <c>ChannelSyncEnabled</c> (R-02-01-38) → cảnh báo mềm (MST / email / điện thoại + đổi Code) cần <c>ConfirmWarnings</c> (R-02-01-53) → Ngừng sử dụng còn tham chiếu DC-12 cần <c>ConfirmDeactivate</c> (R-02-01-37, 53; lỗi đếm ⇒ KHÔNG ghi).
     /// KHÔNG bao giờ ghi <c>ChannelSyncEnabled</c> / <c>ChannelSyncChangedAt</c> (lệnh không có — R-02-01-40); KHÔNG phát sự kiện (R-02-01-36). Không trường nào đổi ⇒ không ghi CSDL / nhật ký (A-67) [AI-PROPOSED].
     /// [Side-effect] Điền <c>UpdatedDate</c> / <c>UpdatedUser</c> (R-02-01-49) + MỘT dòng <c>adm.Log</c> «trường: cũ → mới» cho MỖI trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu; đổi Code ⇒ xoá cache <c>IHotelResolver</c> của đơn vị cũ VÀ mới sau commit (PRD 9.7, 9.14).
     /// </remarks>
@@ -39,11 +39,21 @@ public partial class HotelService
             // [Guard] Phút ân hạn cũng bắt buộc ở lệnh sửa (int? + [Required]) — cùng lý do; thiếu ⇒ từ chối thay vì lặng lẽ đặt 0.
             if (model.MinutesBlock is null)
                 return APIResponseWith<HotelDTO>.WithMessage(false, "Phút ân hạn không được để trống", nameof(EditHotelCommand.MinutesBlock));
+            // [Guard] CF-27 cũng bắt buộc ở lệnh sửa (bool? + [Required], lessons #13; A-142): thiếu ⇒ từ chối thay vì lặng lẽ bật lại «đặt lại buồng phòng khi chốt ngày».
+            if (model.ResetHousekeepingOnDayClose is null)
+                return APIResponseWith<HotelDTO>.WithMessage(false, "Đặt lại buồng phòng khi chốt ngày không được để trống", nameof(EditHotelCommand.ResetHousekeepingOnDayClose));
 
             var existing = await _repository.GetSingleAsync(false, x => x.Id == model.Id, ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
             // [Guard] Không còn bản ghi để sửa → «Dữ liệu không tồn tại» (PRD 9.10).
             if (existing == null)
                 return APIResponseWith<HotelDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2, A-142): PUT thay TOÀN PHẦN nên hộp mở từ trước phải không đè thay đổi của người khác (hai ô mức mặc định, bật lại khách sạn vừa Ngừng sử dụng, ChannelSync chen giữa).
+            // Thiếu mốc / mốc lệch ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại bản ghi.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<HotelDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return CatalogEditStamp.StateChanged<HotelDTO>();
 
             var input = HotelInput.From(model);
 
@@ -76,10 +86,14 @@ public partial class HotelService
                 codeChanged = !string.Equals(existing.Code, canonicalCode, StringComparison.Ordinal) || newDepartmentId != oldDepartmentId;
             }
 
-            var rateError = await CheckDefaultRatesAsync(existing.Id, model.DefaultServiceCharge, model.DefaultTaxRate, existing.DefaultServiceCharge, existing.DefaultTaxRate, ct);
-            // [Guard] Hai ô mức mặc định: ngoài danh sách mức Sử dụng của khách sạn này / thuế suất ngoài {0,5,8,10} → từ chối (R-02-01-45, 46).
+            // Giá trị ĐANG LƯU của hai ô mặc định — chụp trước khi entity bị ghi đè, để kiểm lại TRONG giao dịch ghi (A-145).
+            var currentServiceCharge = existing.DefaultServiceCharge;
+            var currentTaxRate = existing.DefaultTaxRate;
+            var rateError = await CheckDefaultRatesAsync(existing.Id, model.DefaultServiceCharge, model.DefaultTaxRate, currentServiceCharge, currentTaxRate, ct);
+            // [Guard] Hai ô mức mặc định: ngoài danh sách mức Sử dụng của khách sạn này / thuế suất ngoài {0,5,8,10} → từ chối (R-02-01-45, 46). Bước này báo sớm; bước quyết định là lần kiểm lại TRONG giao dịch ghi bên dưới.
             if (rateError is { } rate)
                 return APIResponseWith<HotelDTO>.WithMessage(false, rate.Message, rate.Field);
+            var recheckRates = DefaultRatesNeedLookup(model.DefaultServiceCharge, model.DefaultTaxRate, currentServiceCharge, currentTaxRate);
 
             var deactivating = existing.Status && !newStatus;
             // [Guard] Ngừng sử dụng khi kết nối kênh bán đang bật ⇒ CHẶN, không ghi — phải tắt bằng ChannelSync trước (R-02-01-38).
@@ -113,17 +127,29 @@ public partial class HotelService
             if (changeLines.Count == 0)
                 return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing));
 
-            existing.UpdatedDate = AppClock.Now;
+            // Mốc mới LUÔN lớn hơn mốc cũ (CatalogEditStamp.Next — đồng hồ lùi / trùng tick không để khoá lạc quan đứng yên). UpdatedDate là concurrency token (HotelConfiguration):
+            // UPDATE … WHERE UpdatedDate = <mốc đã nạp> ⇒ người khác ghi chen giữa lúc nạp và lúc lưu ⇒ 0 dòng ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE (catch bên dưới).
+            existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
             existing.UpdatedUser = _currentUser.UserId;
 
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → bọc giao dịch; dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
-            await _transaction.ExecuteInTransactionAsync(async () =>
+            // Phép đếm DC-12 (75 bảng, kết nối riêng) LUÔN chạy NGOÀI giao dịch này — dev chốt 2026-12-03 (decisions #17, A-142): khoá khoảng 75 bảng quá đắt; khe «tham chiếu mới giữa lúc đếm và lúc ghi» chấp nhận như PRD.
+            // Hai ô mức mặc định ĐỔI sang một mức (A-145, dev chốt — ảnh hưởng TIỀN): đọc lại mức «còn, đang Sử dụng, đúng loại» TRONG giao dịch SERIALIZABLE ngay trước khi ghi ⇒ khoá khoảng các dòng TaxAndServiceCharge vừa đọc tới khi commit;
+            // phía Tax (Sửa / Xoá / lô Xoá / lô Ngừng) cũng đọc Hotel trong giao dịch SERIALIZABLE ⇒ hai lượt chen nhau thì một bên chờ hoặc là nạn nhân bế tắc 1205 (⇒ ConcurrentWrite), không bao giờ «mặc định trỏ mức đã xoá / ngừng».
+            // Không đổi mức ⇒ mức cô lập mặc định như cũ (không đọc gì trong giao dịch).
+            var lateRateError = await _transaction.ExecuteInTransactionAsync<(string Field, string Message)?>(async () =>
             {
+                if (recheckRates && await CheckDefaultRatesAsync(existing.Id, model.DefaultServiceCharge, model.DefaultTaxRate, currentServiceCharge, currentTaxRate, ct) is { } again)
+                    return again;   // mức vừa bị tắt / xoá / đổi bởi người khác sau bước kiểm sớm ⇒ KHÔNG ghi gì (giao dịch trống)
                 _repository.Update(existing);
                 foreach (var line in changeLines)
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
-            }, cancellationToken: ct);
+                return null;
+            }, recheckRates ? System.Data.IsolationLevel.Serializable : System.Data.IsolationLevel.RepeatableRead, ct);
+            // [Guard] Lần kiểm lại trong giao dịch thất bại ⇒ cùng câu / cùng ô như bước kiểm sớm (R-02-01-45, 46), không ghi.
+            if (lateRateError is { } late)
+                return APIResponseWith<HotelDTO>.WithMessage(false, late.Message, late.Field);
 
             if (codeChanged)
             {
@@ -133,6 +159,12 @@ public partial class HotelService
 
             return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing));
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch ghi hoặc phép đếm DC-12 — kể cả khi bộ đếm bọc lỗi trong HotelReferenceCountException): SQL Server ĐÃ rollback, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (A-142, decisions #17).
+            _logger.LogInformation("Deadlock khi sửa khách sạn {HotelId} — giao dịch đã huỷ, báo người dùng thử lại.", model.Id);
+            return APIResponseWith<HotelDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+        }
         catch (HotelReferenceCountException ex)
         {
             _logger.LogError(ex, "Không đếm được số bản ghi tham chiếu của khách sạn khi Ngừng sử dụng (DC-12)");
@@ -140,9 +172,10 @@ public partial class HotelService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị gỡ giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời — với bảng này nghĩa là «không còn» (PRD 9.10).
-            _logger.LogInformation("Khách sạn {HotelId} không còn khi lưu — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<HotelDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (HotelConfiguration): người khác đã Sửa / đổi kết nối kênh bán giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ cùng ERR-STATE như mốc lệch (A-140 C2, A-142).
+            // Khách sạn không bao giờ bị xoá (R-02-01-36) nên 0 dòng nghĩa là «đã đổi», không phải «không còn»; giao diện nạp lại bản ghi.
+            _logger.LogInformation("Khách sạn {HotelId} đã đổi khi lưu — trả ERR-STATE.", model.Id);
+            return CatalogEditStamp.StateChanged<HotelDTO>();
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
@@ -158,7 +191,7 @@ public partial class HotelService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Khách sạn mới nhất; «Dữ liệu không tồn tại»; hoặc lỗi lý do / giá trị.</returns>
     /// <remarks>
-    /// [Rule] Giá trị mới thiếu (<c>bool?</c> null) ⇒ từ chối; lý do trống / quá 500 ký tự (sau khi bỏ khoảng trắng) ⇒ từ chối kể cả gọi thẳng API (REASON_REQUIRED, R-02-01-41); không còn bản ghi ⇒ «Dữ liệu không tồn tại». Dùng được cả khi khách sạn Ngừng sử dụng (để tắt — OQ-M02-040).
+    /// [Rule] Giá trị mới thiếu (<c>bool?</c> null) ⇒ từ chối; lý do trống / quá 500 ký tự (sau khi bỏ khoảng trắng) ⇒ từ chối kể cả gọi thẳng API (REASON_REQUIRED, R-02-01-41); không còn bản ghi ⇒ «Dữ liệu không tồn tại»; <c>ExpectedUpdatedDate</c> thiếu / lệch ⇒ ERR-STATE kèm <c>Field</c> (A-142, A-143). Khách sạn Ngừng sử dụng: CHỈ được TẮT (OQ-M02-040, PRD 5.6) — BẬT ⇒ từ chối dưới ô <c>ChannelSyncEnabled</c> (A-145).
     /// Giá trị BẰNG giá trị hiện có (cột trống đọc là Tắt) ⇒ THÀNH CÔNG, không ghi, không nhật ký, không đổi <c>ChannelSyncChangedAt</c> (NO_CHANGE — R-02-01-42 [AI-PROPOSED: thành công, không phải lỗi]).
     /// KHÔNG gọi module nào, KHÔNG sửa / xoá / phát sự kiện về dữ liệu đã có, KHÔNG lưu thông tin kết nối nhà cung cấp (R-02-01-43).
     /// [Side-effect] Giá trị KHÁC: MỘT giao dịch ghi <c>ChannelSyncEnabled</c>, <c>ChannelSyncChangedAt</c> (giờ Việt Nam UTC+7, mỗi lần đổi một lần, cả bật lẫn tắt), <c>UpdatedDate</c>, <c>UpdatedUser</c> + MỘT dòng <c>adm.Log</c> cho MỖI trường đổi
@@ -182,15 +215,26 @@ public partial class HotelService
             if (existing == null)
                 return APIResponseWith<HotelDTO>.WithMessage(false, ResponseMessages.NotFound);
 
+            // [Guard] Khoá lạc quan (A-142, A-143): công tắc nằm TRONG hộp Sửa — bản hộp đang hiện phải còn là bản mới nhất. Thiếu / lệch mốc ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi (kể cả NO_CHANGE);
+            // giao diện nạp lại. Khớp mốc ⇒ bản trả về chỉ khác bản hộp đang hiện ở hai cột kênh bán (Lưu không ghi hai cột đó), nên hộp nhận mốc mới mà không vượt khoá lạc quan của Sửa.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<HotelDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return CatalogEditStamp.StateChanged<HotelDTO>();
+
             var current = existing.ChannelSyncEnabled ?? false;   // cột trống đọc là Tắt (R-02-01-40)
             // [Guard] Giá trị BẰNG giá trị hiện có ⇒ thành công, không ghi gì, không nhật ký, không đổi ChannelSyncChangedAt (NO_CHANGE).
             if (current == enabled)
                 return APIResponseWith<HotelDTO>.StatusOk(await ToDtoAsync(existing));
 
+            // [Guard] Khách sạn Ngừng sử dụng: ChannelSync CHỈ để TẮT (PRD 5.6 «dùng được cả khi Ngừng sử dụng — để tắt», R-02-01-38, OQ-M02-040; dev chốt 2026-12-03 A-145) ⇒ BẬT bị từ chối dưới ô công tắc, không ghi, không nhật ký.
+            if (enabled && !existing.Status)
+                return APIResponseWith<HotelDTO>.WithMessage(false, HotelRules.ChannelSyncInactiveMessage, nameof(HotelChannelSyncCommand.ChannelSyncEnabled));
+
             var oldChangedAt = existing.ChannelSyncChangedAt;
             existing.ChannelSyncEnabled = enabled;
             existing.ChannelSyncChangedAt = VietnamNow();   // giờ Việt Nam của lần đổi — một lần mỗi lần đổi, cả bật lẫn tắt (R-02-01-42)
-            existing.UpdatedDate = AppClock.Now;
+            existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc LUÔN tăng — hộp Sửa đang mở với mốc cũ sẽ nhận ERR-STATE thay vì đè (A-142)
             existing.UpdatedUser = _currentUser.UserId;
 
             var lines = new List<string>
@@ -212,8 +256,14 @@ public partial class HotelService
         }
         catch (DbUpdateConcurrencyException)
         {
-            _logger.LogInformation("Khách sạn {HotelId} không còn khi đổi kết nối kênh bán — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<HotelDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token: một lượt Sửa chen giữa lúc nạp và lúc lưu ⇒ 0 dòng ⇒ «đã được người khác thay đổi — hãy tải lại» (khách sạn không bị xoá — R-02-01-36), KHÔNG ghi (A-142).
+            _logger.LogInformation("Khách sạn {HotelId} đã đổi khi đổi kết nối kênh bán — trả ERR-STATE.", model.Id);
+            return CatalogEditStamp.StateChanged<HotelDTO>();   // kèm Field = ExpectedUpdatedDate ⇒ giao diện nạp lại như mốc lệch
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            _logger.LogInformation("Deadlock khi đổi kết nối kênh bán của khách sạn {HotelId} — giao dịch đã huỷ, báo người dùng thử lại.", model.Id);
+            return APIResponseWith<HotelDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<HotelDTO>(ex); }
     }

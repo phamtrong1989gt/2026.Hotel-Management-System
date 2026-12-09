@@ -1,0 +1,159 @@
+# SCREEN SPEC — PartnerReceipt (Thu công nợ đối tác) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-08-11 mục «Giao diện» (dev duyệt 2026-11-21, Q-64, A-81) · prep-prompt.md «DEV CHỐT 2026-12-01» (A-115) · R-08-11-*.
+# MÀN RIÊNG route FE `partner-receipt` (menu «Nghiệp vụ ▸ Thu ngân ▸ Công nợ đối tác»). M1 list → M2 hộp công nợ (fullscreen, KPI + hai tab nạp lười) → M3 hộp lập phiếu (2xl, lưới phân bổ) → M4 xác nhận;
+# trong M2 tab Phiếu thu: bấm dòng → M6 chi tiết; «Đảo phiếu» → M5 (confirmWithNote). KHÔNG chip trạng thái, KHÔNG Xuất Excel, KHÔNG Thêm (UI-08-11-2); không sửa / xoá phiếu (R-08-11-8).
+# UI-08-11-7 (lưới phân bổ có ô nhập số — chưa có tiền lệ khung): bảng HTML trong form-dialog, ô ct-money mỗi dòng, phân trang máy khách 50 dòng (decisions #23).
+module: PartnerReceipt
+
+screenCount: 6
+
+uxBrief: "Kế toán xem công nợ còn lại và tuổi nợ của từng đối tác, lập phiếu thu phân bổ vào các khoản công nợ cũ nhất và đảo phiếu khi ghi sai."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách công nợ đối tác (list, mức khách sạn) — UI-08-11-1/2/3 ───
+  # Đầu trang: tiêu đề «Công nợ đối tác», Tải lại, trợ giúp, Lịch sử. Ô tìm ở tiêu đề cột Mã / Tên (L4). Sắp mặc định công nợ giảm dần; 50 dòng.
+  - name: PartnerDebtList
+    type: list
+    ui: { goal: "Xem đối tác còn công nợ ở khách sạn và mở công nợ của một đối tác.", emphasis: [debt, name] }
+    filterRow: true
+    uses: [SearchPaged]
+    columns:
+      - { field: code, cell: text, find: text, filterParam: code, width: 140 }
+      - { field: name, cell: name, find: text, filterParam: name, width: 280 }
+      - { field: status, cell: boolPill, width: 150 }
+      - { field: debt, cell: price, width: 170 }
+      - { field: unallocated, cell: price, width: 170 }
+      - { field: age0To30, cell: price, width: 140, hidden: true }
+      - { field: age31To60, cell: price, width: 140, hidden: true }
+      - { field: age61To90, cell: price, width: 140, hidden: true }
+      - { field: ageOver90, cell: price, width: 140, hidden: true }
+    filters: [code, name]
+    rowActions: [detail]
+    bulkActions: []
+
+  # ─── M2: Hộp công nợ của đối tác (detail-dialog fullscreen, KHÔNG footer) — UI-08-11-4/5/6 ───
+  # Đầu hộp: «Công nợ đối tác · [Mã] [Tên]» + pill khi Ngừng sử dụng; Tải lại (icon); MỘT nút chính «Thu công nợ» (khoá + tooltip khi Khách lẻ / công nợ 0).
+  # KPI (g-stat-tiles, luôn đủ ô, mặc định 0) + dòng riêng «Dư chưa phân bổ: [số]». Hai tab nạp lười: «Giao dịch công nợ» (chip Còn nợ · Tất cả) · «Phiếu thu» (Đảo phiếu trên dòng; bấm dòng mở M6).
+  - name: PartnerDebtDetail
+    type: detail-dialog
+    ui: { goal: "Xem công nợ, tuổi nợ, khoản còn nợ và phiếu thu của một đối tác; lập hoặc đảo phiếu.", emphasis: [debt, unallocated] }
+    dialog: { size: fullscreen, variant: primary }
+    dto: PartnerDebtSummaryDTO
+    uses: [GetPartnerDebt, SearchReceivables, SearchReceipts, GetById, GetCreateContext, Create, Reverse]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: code }
+          - { field: name }
+          - { field: status }
+          - { field: unallocated }
+          - { field: systemDate }
+      - kind: stat-card
+        dto: PartnerDebtSummaryDTO
+        uses: [GetPartnerDebt]
+        nodes:
+          - { field: debt }
+          - { field: age0To30 }
+          - { field: age31To60 }
+          - { field: age61To90 }
+          - { field: ageOver90 }
+      - kind: readonly-table
+        title: "Giao dịch công nợ"
+        dto: PartnerReceivableLineDTO
+        uses: [SearchReceivables]
+        columns:
+          - { field: dateSystem }
+          - { field: bookingReference }
+          - { field: ageDays }
+          - { field: amount }
+          - { field: reversedAmount }
+          - { field: allocatedAmount }
+          - { field: outstanding }
+      - kind: readonly-table
+        title: "Phiếu thu"
+        dto: PartnerReceiptItemDTO
+        uses: [SearchReceipts]
+        actions: [Reverse]
+        columns:
+          - { field: dateSystem }
+          - { field: kind }
+          - { field: serviceName }
+          - { field: paymentRef }
+          - { field: amount }
+          - { field: isReversed }
+          - { field: createdUser }
+
+  # ─── M3: Hộp Phiếu thu công nợ (form-dialog create, dialog-2xl, có footer) — UI-08-11-7 ───
+  # Dải ct-info chỉ đọc: Công nợ còn lại · Dư chưa phân bổ hiện có · Ngày hệ thống. Khối «Thông tin phiếu» 2 cột + khối «Phân bổ vào giao dịch công nợ» (Tự phân bổ, tóm tắt A / B · C, bảng ô nhập).
+  # Footer: Đóng · Xác nhận thực hiện (khoá theo R-08-11-41). Lỗi máy chủ ERR-STATE / ERR-DAY / ERR-BUSY ⇒ g-note lỗi đầu thân, giữ giá trị đã nhập.
+  - name: PartnerReceiptCreateForm
+    type: form-dialog
+    ui: { goal: "Lập một phiếu thu công nợ và phân bổ vào các khoản còn nợ cũ nhất.", emphasis: [amount] }
+    mode: create
+    dialog: { size: 2xl, variant: primary }
+    dto: PartnerReceiptCreateContextDTO
+    command: CreatePartnerReceiptCommand
+    uses: [GetCreateContext, Create]
+    nodes:
+      - kind: form
+        title: "Thông tin phiếu"
+        nodes:
+          - [ { field: serviceId, control: select, key: partnerReceiptServiceOptions }, { field: amount, control: money } ]
+          - { field: paymentRef, control: text }   # bắt buộc khi dịch vụ đã chọn có RequirePaymentRef (cờ của DỮ LIỆU dịch vụ, không phải ô form — FE tự gắn validator, R-08-11-20)
+          - { field: note, control: textarea, rows: 3 }
+
+  # ─── M4: Xác nhận thu (confirm, dialog-md) — UI-08-11-8 ───
+  - name: PartnerReceiptCreateConfirm
+    type: confirm
+    ui: { goal: "Xác nhận lần cuối số tiền, phân bổ và công nợ sau khi thu.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: CreatePartnerReceiptCommand
+    uses: [Create]
+
+  # ─── M5: Hộp lý do đảo phiếu (confirmWithNote, dialog-md) — UI-08-11-9 ───
+  - name: PartnerReceiptReverseConfirm
+    type: confirm
+    ui: { goal: "Đảo một phiếu thu ghi sai, bắt buộc lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: ReversePartnerReceiptCommand
+    uses: [Reverse]
+
+  # ─── M6: Chi tiết phiếu (detail-dialog, dialog-xl, footer Đóng) — UI-08-11-11 ───
+  - name: PartnerReceiptDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một phiếu thu hoặc phiếu đảo và các dòng phân bổ.", emphasis: [amount, kind] }
+    dialog: { size: xl, variant: primary }
+    dto: PartnerReceiptDetailDTO
+    uses: [GetById]
+    nodes:
+      - kind: detail
+        title: "Phiếu"
+        nodes:
+          - { field: id }
+          - { field: kind }
+          - { field: isReversed }
+          - { field: dateSystem }
+          - { field: createdDate }
+          - { field: createdUser }
+          - { field: partnerName }
+          - { field: serviceName }
+          - { field: paymentRef }
+          - { field: amount }
+          - { field: note }
+      - kind: readonly-table
+        title: "Phân bổ"
+        dto: PartnerReceiptDetailDTO
+        uses: [GetById]
+        columns:
+          - { field: bookingReference }
+          - { field: dateSystem }
+          - { field: amount }
+
+relations: []

@@ -1,0 +1,16 @@
+<!-- refresh-result/declaration-refresh-result.component.html — M3 «Kết quả làm mới» (confirm thông báo dialog-md; ux/kinds/confirm). Khung đối tượng ct-info bốn số; g-note cảnh báo khi có phòng-đơn lỗi. -->
+<g-dialog-header [data]="data" [title]="'declaration.refresh.title' | translate" icon="sync" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <ct-info [options]="info" layout="table" [bordered]="true" labelWidth="200px" />
+    @if (hasFailed) {
+      <div class="g-note g-note--warn" role="status">
+        <mat-icon>warning</mat-icon>
+        <div class="g-note__body"><span>{{ 'declaration.refresh.failedHint' | translate }}</span></div>
+      </div>
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button shape="pill" raised color="primary" icon="check" (click)="close(true)">{{ 'declaration.close' | translate }}</g-button>
+</mat-dialog-actions>

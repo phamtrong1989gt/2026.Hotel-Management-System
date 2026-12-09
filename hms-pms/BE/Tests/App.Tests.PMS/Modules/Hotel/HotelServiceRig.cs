@@ -12,6 +12,7 @@ using Moq;
 using PTCore.Application;
 using PTCore.Application.Mapping;
 using PTCore.Common;
+using PTCore.Domain.Core;
 using PTCore.Modules.AuditLog.Application;
 using PTCore.Modules.AuditLog.Persistence;
 using PTCore.Persistence.Base;
@@ -31,14 +32,15 @@ public sealed class HotelServiceRig : IDisposable
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
 
     /// <summary>Dựng giàn thử + schema.</summary>
-    public HotelServiceRig()
+    /// <param name="roleHotelId">Khách sạn mà đơn vị của vai trò được gán (null = CHƯA gán — khách sạn đầu tiên, mặc định). Đặt khi ca cần đọc chéo mức thuế phí của khách sạn đang sửa (<c>GetAllFromHotelAsync</c> đòi ngữ cảnh khách sạn — GAP G10), vd đổi mức mặc định (A-145).</param>
+    public HotelServiceRig(int? roleHotelId = null)
     {
         Connection = new SqliteConnection("DataSource=:memory:");
         Connection.Open();
         Db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
         Db.Database.EnsureCreated();
 
-        var resolver = new FakeHotelResolver(new Dictionary<int, int>());   // không đơn vị nào có khách sạn: ngữ cảnh khách sạn của request RỖNG
+        var resolver = new FakeHotelResolver(roleHotelId is { } roleHotel ? new Dictionary<int, int> { [RoleDepartment] = roleHotel } : new Dictionary<int, int>());   // mặc định không đơn vị nào có khách sạn: ngữ cảnh khách sạn của request RỖNG
         var hotelContext = new HotelContext(new FakeCurrentUserService(RoleDepartment), new FakeAuthorizedUserResolver(), resolver, NullLogger<HotelContext>.Instance);
         hotelContext.PrefetchAsync().GetAwaiter().GetResult();
         Db.Ambient = hotelContext;
@@ -60,13 +62,16 @@ public sealed class HotelServiceRig : IDisposable
             Mock.Of<IResponseService>(),
             ServiceUser,
             PTCoreMapping.CreateMapper(new PmsMappingProfile()),
-            new TransactionExecutor(Db),
+            new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(Db), Isolations),   // ghi mức cô lập của mỗi giao dịch (decisions #17: Sửa / Ngừng KHÔNG Serializable)
             new NoOpUserMappingService(),
             Departments,
             References,
             ResolverCache,
             Events);
     }
+
+    /// <summary>Mức cô lập của mọi giao dịch dịch vụ đã mở (theo thứ tự) — test xoá trước khi đo.</summary>
+    public List<System.Data.IsolationLevel> Isolations { get; } = [];
 
     /// <summary>Người dùng đang đăng nhập của DỊCH VỤ (Id 7) — có móc <c>OnUserIdRead</c> để chèn một thay đổi CSDL «đúng khe» giữa các bước kiểm trước và giao dịch ghi (giả ca TOCTOU / chạy đua).</summary>
     public HookableCurrentUserService ServiceUser { get; }
@@ -98,10 +103,47 @@ public sealed class HotelServiceRig : IDisposable
         SettingCheckInTime = "14:00",
         SettingCheckOutTime = "12:00",
         MinutesBlock = 10,
+        ResetHousekeepingOnDayClose = HotelDefaults.ResetHousekeepingOnDayClose,   // bắt buộc ở lệnh Sửa (A-142)
         DefaultServiceCharge = HotelDefaults.ServiceChargePercentage,
         DefaultTaxRate = HotelDefaults.DefaultTaxPercentage,
         Status = true,
     };
+
+    /// <summary>
+    /// Hàm làm gì: mốc khoá lạc quan HIỆN TẠI của khách sạn (<c>UpdatedDate ?? CreatedDate</c>, A-142) — đúng giá trị giao diện gửi lại ở <c>ExpectedUpdatedDate</c>. Tham số: <paramref name="id"/> — Id khách sạn.
+    /// Trả về: mốc, hoặc null khi không có khách sạn đó. Tác dụng phụ: không (đọc AsNoTracking).
+    /// </summary>
+    /// <param name="id">Id khách sạn.</param>
+    /// <returns>Mốc hiện tại hoặc null.</returns>
+    public DateTime? Stamp(int id)
+    {
+        var row = Db.Set<App.Modules.PMS.Domain.Hotel>().AsNoTracking().Where(x => x.Id == id).Select(x => new { x.UpdatedDate, x.CreatedDate }).SingleOrDefault();
+        return row is null ? null : CatalogEditStamp.Of(row.UpdatedDate, row.CreatedDate);
+    }
+
+    /// <summary>
+    /// Hàm làm gì: gọi <c>HotelService.Edit</c> như giao diện — lệnh chưa mang <c>ExpectedUpdatedDate</c> thì điền mốc HIỆN TẠI (hộp vừa mở). Test khoá lạc quan đặt mốc tay rồi gọi thẳng <c>Service.Edit</c>.
+    /// Tham số: <paramref name="command"/> — lệnh Sửa. Trả về: phản hồi của dịch vụ. Tác dụng phụ: ghi CSDL như dịch vụ.
+    /// </summary>
+    /// <param name="command">Lệnh Sửa.</param>
+    /// <returns>Phản hồi của dịch vụ.</returns>
+    public Task<APIResponse<App.Modules.PMS.Application.DTO.HotelDTO>> EditAsync(EditHotelCommand command)
+    {
+        command.ExpectedUpdatedDate ??= Stamp(command.Id);
+        return Service.Edit(command);
+    }
+
+    /// <summary>
+    /// Hàm làm gì: gọi <c>HotelService.ChannelSync</c> như giao diện — lệnh chưa mang <c>ExpectedUpdatedDate</c> thì điền mốc HIỆN TẠI (hộp vừa mở / vừa nạp; A-143). Test khoá lạc quan đặt mốc tay rồi gọi thẳng <c>Service.ChannelSync</c>.
+    /// Tham số: <paramref name="command"/> — lệnh bật / tắt kết nối kênh bán. Trả về: phản hồi của dịch vụ. Tác dụng phụ: ghi CSDL như dịch vụ.
+    /// </summary>
+    /// <param name="command">Lệnh ChannelSync.</param>
+    /// <returns>Phản hồi của dịch vụ.</returns>
+    public Task<APIResponse<App.Modules.PMS.Application.DTO.HotelDTO>> ChannelSyncAsync(HotelChannelSyncCommand command)
+    {
+        command.ExpectedUpdatedDate ??= Stamp(command.Id);
+        return Service.ChannelSync(command);
+    }
 
     /// <summary>Các <c>Action</c> đã ghi vào <c>adm.Log</c> (theo thứ tự ghi).</summary>
     /// <returns>Danh sách chữ nhật ký.</returns>

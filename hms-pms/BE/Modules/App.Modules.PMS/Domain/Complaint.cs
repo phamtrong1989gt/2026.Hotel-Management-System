@@ -1,15 +1,16 @@
 using System.ComponentModel.DataAnnotations;
+using App.Modules.PMS.Domain.HotelScope;
 using PTCore.Domain.SeedWork;
 
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Khiếu nại của khách (MOD-13 · F01–F04) — bảng DO MODULE KHÁC SỞ HỮU; ở module ComplaintCategory chỉ là mô hình CHỈ ĐỌC để đếm tham chiếu <c>Complaint.ComplaintCategoryId</c> (R-01-06-10, DC-12, luật B1–B2).
-/// KHÔNG có controller, dịch vụ, DTO ở đây (việc của MOD-13). Bảng vật lý do script cài đặt của MOD-13 tạo; hồ sơ tách theo khách sạn (<see cref="HotelId"/>, A-10); khiếu nại KHÔNG bao giờ bị xoá dòng (BR-M13-006).
-/// <para>Cột theo <c>_architecture/sql-table/Complaint.sql</c> (chép đủ cột để MOD-13 dùng nguyên model); kiểu <c>tinyint</c> có enum thì dùng enum <see cref="EComplaintSeverity"/> / <see cref="EComplaintStatus"/> (enums.md — tên giá trị trong mã do AI đặt ◐).
-/// Bảng KHÔNG có khoá ngoại vật lý (A-60).</para>
+/// Khiếu nại của khách (MOD-13 · F-13-01…04, module #41) — THEO KHÁCH SẠN (H1, A-83 / A-84): cài <see cref="IHotelScoped"/>, repository kế thừa <c>HotelScopedRepository</c>; <see cref="HotelId"/> = khách sạn của đơn, máy chủ gán, bất biến (R-13-01-1).
+/// Model do #5 ComplaintCategory tạo (luật B1–B2, đếm <c>ComplaintCategoryId</c> — DC-12); #41 dùng nguyên cột, KHÔNG đổi DDL. Khiếu nại KHÔNG bao giờ bị xoá dòng (BR-M13-006).
+/// <para>Cột theo <c>_architecture/sql-table/Complaint.sql</c>; kiểu <c>tinyint</c> dùng enum <see cref="EComplaintSeverity"/> / <see cref="EComplaintStatus"/> (enums.md ◐). Bảng KHÔNG có khoá ngoại vật lý (A-60).
+/// Cột giao dịch (<see cref="TransactionId"/>, <see cref="RefundTransactionId"/>) chỉ đổi qua lệnh của MOD-13 đi qua Folio (CMD-02 / VW-05) — MOD-13 KHÔNG ghi bảng <c>Transaction</c>.</para>
 /// </summary>
-public class Complaint : IAggregateRoot
+public class Complaint : IAggregateRoot, IHotelScoped
 {
     /// <summary>Khoá chính (IDENTITY).</summary>
     public int Id { get; set; }
@@ -69,36 +70,4 @@ public class Complaint : IAggregateRoot
 
     /// <summary>Người sửa.</summary>
     public int? UpdatedUser { get; set; }
-}
-
-/// <summary>Mức độ khiếu nại (<c>tinyint</c>; MOD-13, BR-M13-008, enums.md ◐ tên giá trị trong mã do AI đặt, SRS chỉ ghi nhãn tiếng Việt); bắt buộc, không có mặc định; giá trị mới chỉ thêm ở cuối — CR-02.</summary>
-public enum EComplaintSeverity : byte
-{
-    /// <summary>Thấp.</summary>
-    [Display(Name = "Thấp")]
-    Low = 0,
-
-    /// <summary>Trung bình.</summary>
-    [Display(Name = "Trung bình")]
-    Medium = 1,
-
-    /// <summary>Cao — đếm ở thẻ "trong đó mức Cao" của danh sách (BR-M13-047).</summary>
-    [Display(Name = "Cao")]
-    High = 2,
-}
-
-/// <summary>Trạng thái khiếu nại (<c>tinyint</c>; MOD-13, BR-M13-007, SM-08, CR-02, CR-11, enums.md ◐). Giá trị 2 thêm ở cuối theo CR-02 nên thứ tự số khác thứ tự luồng (Open 0, InProgress 2, Resolved 1); giá trị mới chỉ thêm ở cuối, không đổi số.</summary>
-public enum EComplaintStatus : byte
-{
-    /// <summary>Mới ghi nhận (KN.Mo) — nhóm Chưa xử lý xong; khi thêm luôn là 0.</summary>
-    [Display(Name = "Mới ghi nhận")]
-    Open = 0,
-
-    /// <summary>Đã xử lý xong (KN.DaXong) — nhóm Đã đóng; có <c>ResolvedNote</c> và <c>ResolvedDate</c>; không xoá dòng (BR-M13-006).</summary>
-    [Display(Name = "Đã xử lý xong")]
-    Resolved = 1,
-
-    /// <summary>Đang xử lý (KN.DangXuLy) — nhóm Chưa xử lý xong; luôn có <c>AssignedUserId</c>.</summary>
-    [Display(Name = "Đang xử lý")]
-    InProgress = 2,
 }

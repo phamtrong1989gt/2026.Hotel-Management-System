@@ -276,13 +276,13 @@ public static partial class HotelStandardCatalog
         new("THUE_XE", "Thuê xe", "TIEN_ICH", "Ngày", 8m, 0m, true, true, false, false, false, EBillType.Default, null),
         new("GIAM_GIA_DON", "Giảm giá toàn đơn", "GIAM_GIA", "Lần", 0m, 0m, false, true, true, false, false, EBillType.Default, null),
         new("TT_TIEN_MAT", "Thanh toán tiền mặt", "THANH_TOAN", null, 0m, 0m, false, false, false, true, false, EBillType.Default, null),
-        new("TT_CHUYEN_KHOAN", "Thanh toán chuyển khoản", "THANH_TOAN", null, 0m, 0m, false, false, false, false, true, EBillType.Default, null),
-        new("TT_THE", "Thanh toán thẻ", "THANH_TOAN", null, 0m, 0m, false, false, false, false, true, EBillType.Default, null),
-        new("TT_QR_VI", "Thanh toán QR / ví điện tử", "THANH_TOAN", null, 0m, 0m, false, false, false, false, true, EBillType.Default, null),
+        new("TT_CHUYEN_KHOAN", "Thanh toán chuyển khoản", "THANH_TOAN", null, 0m, 0m, false, false, false, false, false, EBillType.Default, null),
+        new("TT_THE", "Thanh toán thẻ", "THANH_TOAN", null, 0m, 0m, false, false, false, false, false, EBillType.Default, null),
+        new("TT_QR_VI", "Thanh toán QR / ví điện tử", "THANH_TOAN", null, 0m, 0m, false, false, false, false, false, EBillType.Default, null),
         new("DC_TIEN_MAT", "Đặt cọc tiền mặt", "DAT_COC", null, 0m, 0m, false, false, false, true, false, EBillType.Default, null),
-        new("DC_CHUYEN_KHOAN", "Đặt cọc chuyển khoản", "DAT_COC", null, 0m, 0m, false, false, false, false, true, EBillType.Default, null),
+        new("DC_CHUYEN_KHOAN", "Đặt cọc chuyển khoản", "DAT_COC", null, 0m, 0m, false, false, false, false, false, EBillType.Default, null),
         new("HT_TIEN_MAT", "Hoàn tiền mặt", "HOAN_TIEN", null, 0m, 0m, false, false, false, true, false, EBillType.Default, null),
-        new("HT_CHUYEN_KHOAN", "Hoàn tiền chuyển khoản", "HOAN_TIEN", null, 0m, 0m, false, false, false, false, true, EBillType.Default, null),
+        new("HT_CHUYEN_KHOAN", "Hoàn tiền chuyển khoản", "HOAN_TIEN", null, 0m, 0m, false, false, false, false, false, EBillType.Default, null),
         new("CN_CONG_TY", "Ghi nợ công ty", "CONG_NO", null, 0m, 0m, false, false, false, false, false, EBillType.Default, null),
     ];
 

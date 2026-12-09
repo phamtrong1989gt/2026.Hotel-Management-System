@@ -14,7 +14,7 @@ tra_ngay:                 # điền khi da-tra
 | M2 — Hộp thêm / sửa loại dịch vụ | form-dialog (`dialog-lg`) | 6 ô · 2 nhóm có tiêu đề · 2 ô phụ thuộc (Bản chất ⇒ Loại thanh toán hiện / ẩn, Gắn phòng điền sẵn) · 0 lưới con · 0 tab · 3 ô khoá khi sửa | ô phụ thuộc (≥ 5 ô và 2 nhóm chưa tới ngưỡng) | `FE/src/app/features/main/service-type/edit/service-type-edit.component.{ts,html}` + `service-type-payload.util.ts` + `i18n/{vi,en}.json` |
 
 ## Gợi ý sớm
-- Tiêu đề nhóm `h3` thiếu `g-cluster` (+ icon) so với mẫu Hotel (`hotel-edit…html`) — rv FE #13.
+- (2026-12-09) Đã làm lượt «dễ nhập» thẳng trên màn thật (không qua bản mẫu): nút chọn tròn, chú giải một dòng, khoá Mã khi sửa. Tiêu đề nhóm giữ khuôn `g-fg__head` (test chung UL24).
 - Cách làm ô phụ thuộc đã có recipe B25 ở `fe-patterns.md` (Platform 2.33.0) — thiết kế UI/UX giữ nguyên hành vi (hàm thuần + valueChanges), chỉ đổi trình bày.
 - Nên trả nợ THEO LÔ cùng kiểu màn với các danh mục theo khách sạn (Hotel đã trả đợt A+B, Zone / RoomType màn đơn giản).
 

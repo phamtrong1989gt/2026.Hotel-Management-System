@@ -24,7 +24,7 @@
 ## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Room` ⇒ KHÔNG khai `rootEntity`.
 
 module:
-  name: Room                             # = tên thư mục spec = tên controller = screens.yaml module; quyền Room/Index|Detail|Edit|Delete|Export
+  name: Room                             # = tên thư mục spec = tên controller = screens.yaml module; quyền Room/Index|Edit|Delete|Export (Detail bỏ 2026-12-03, A-145)
   modulePrefix: App
   moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
   dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)

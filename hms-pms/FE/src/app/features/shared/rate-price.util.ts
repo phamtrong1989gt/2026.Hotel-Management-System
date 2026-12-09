@@ -139,3 +139,24 @@ export function findAbnormalPrices(candidate: RateTierValue & { id?: number | nu
 export function isZeroPrice(value: unknown): boolean {
   return numOrNull(value) === 0;
 }
+
+// ─── Khoá lạc quan của MỐC (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03) ───────────────────────────
+
+/** Bản chụp giờ + bảy giá của một mốc LÚC MỞ hộp Sửa (BE `TicketPriceItemExpected`). */
+export type RateTierSnapshot = { hour: number | null } & Record<RatePriceField, number | null>;
+
+/**
+ * Bản chụp giờ + bảy giá của mốc đang sửa (đọc từ `data.dto` — GetById lúc mở hộp; «Lưu» giữ hộp thì lõi thay `data.dto` bằng phản hồi nên đọc ở LÚC GỬI). Bảng mốc không có `updatedDate`:
+ * máy chủ so tám cột này với giá trị đang lưu, lệch ⇒ ERR-STATE (`field: 'ExpectedUpdatedDate'`, nhận bằng `isStaleReply`). Không có `dto` ⇒ null (máy chủ từ chối «thiếu mốc»).
+ */
+export function tierSnapshot(dto: RateTierValue | null | undefined): RateTierSnapshot | null {
+  if (!dto) return null;
+  const snapshot = { hour: numOrNull(dto.hour) } as RateTierSnapshot;
+  for (const field of RATE_PRICE_FIELDS) snapshot[field] = numOrNull(dto[field]);
+  return snapshot;
+}
+
+/** Thân lệnh Sửa mốc kèm bản chụp lúc mở (`expected`) — xem `tierSnapshot`. Không đổi `value`. */
+export function withTierStamp<T extends object>(value: T, dto: RateTierValue | null | undefined): T & { expected: RateTierSnapshot | null } {
+  return { ...value, expected: tierSnapshot(dto) };
+}

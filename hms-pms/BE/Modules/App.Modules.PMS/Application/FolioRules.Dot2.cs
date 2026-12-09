@@ -11,6 +11,7 @@ public static partial class FolioRules
 
     /// <summary>Tối đa mã đơn của một truy vấn VW-06 / VW-22 (R-08-09-6, R-08-09-25).</summary>
     public const int MaxViewReservations = 100;
+    public const int MaxCheckoutBillPages = 10;
 
     public const string CodeNoSelection = "NO_SELECTION";
     public const string CodeNotEffective = "NOT_EFFECTIVE";
@@ -35,6 +36,8 @@ public static partial class FolioRules
     public const string MsgAdjustedAfterClose = "Giao dịch đã được điều chỉnh sau Check-out hoặc sau đóng ngày, không chuyển trang hoặc chuyển Folio được";
     public const string MsgMoveBalanceMismatch = "Tổng số dư của đơn lệch sau khi chuyển; đã huỷ toàn bộ, không ghi gì";
     public const string MsgPayAllInput = "Lệnh thiếu số dư kỳ vọng của các bill, hãy mở lại hộp thoại rồi làm lại";
+    public const string MsgReplaceDiscountMissing = "Giao dịch cũ có chiết khấu, lệnh phải gửi lại chiết khấu (phần trăm hoặc số tiền; 0 nếu bỏ chiết khấu), hãy mở lại hộp rồi làm lại";
+    public const string MsgNullLine = "Danh sách trong lệnh có dòng trống, hãy mở lại hộp rồi làm lại";
     public const string MsgReplaceNoChange = "Chưa có thay đổi nào; không huỷ và ghi lại";
     public const string MsgReplaceReason = "Phải nhập lý do huỷ và ghi lại";
     public const string MsgReceiptNoFolio = "Hãy chọn Folio";
@@ -93,7 +96,7 @@ public static partial class FolioRules
             foreach (var row in all.Where(x => x.FolioReservationRoomId == folio && x.Page == page).OrderBy(x => x.Id))
             {
                 running += row.Total;
-                if ((row.IsRefund && running >= 0) || (row.IsCompensation && running < 0))
+                if ((row.IsRefund && running > 0) || (row.IsCompensation && running < 0))
                     return (folio, page, row.Id);
             }
         }
@@ -117,7 +120,7 @@ public static partial class FolioRules
         var missing = new List<DateTime>();
         if (sameDayCheckout)
             return missing;
-        for (var night = checkIn.Date; night <= checkout.Date && night <= systemDate.Date; night = night.AddDays(1))
+        for (var night = checkIn.Date; night < checkout.Date && night <= systemDate.Date; night = night.AddDays(1))
         {
             if (!paidNights.Contains(night) && !exemptNights.Contains(night))
                 missing.Add(night);

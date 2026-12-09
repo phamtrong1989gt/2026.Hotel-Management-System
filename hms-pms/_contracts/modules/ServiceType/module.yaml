@@ -21,7 +21,7 @@
 ## PHẠM VI LƯỢT NÀY: F-02-09 trọn (M1–M4 + M5–M6 chuẩn khung) ở MÀN RIÊNG. HOÃN: khung phải «Dịch vụ của loại đang chọn» (F-02-10, module #15 CHƯA có) · tab 2 «Mã giao dịch - Dịch vụ» của hộp khách sạn (phần 2 của Hotel #7).
 
 module:
-  name: ServiceType                      # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền ServiceType/Index|Detail|Edit|Delete|Export
+  name: ServiceType                      # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền ServiceType/Index|Edit|Delete|Export (Detail bỏ 2026-12-03 — A-145)
   modulePrefix: App
   moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
   dataContext: B                          # Operational — loại dịch vụ THEO KHÁCH SẠN (HotelId — R-02-09-1, A-10)
@@ -133,4 +133,4 @@ notes:
     Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-09-21, A-67), DepartmentId = khách sạn. CreatedUser = 0 cho dữ liệu nạp (A-59).
   permission: |
     Quyền theo Controller/Action ở SSO (A-09): ServiceType/Index (SearchPaged · Count · GetById · CountReferences · CountReferencesBatch) · ServiceType/Edit (Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import) · ServiceType/Delete (Delete · BatchDelete)
-    · ServiceType/Export (Export, gồm «Xuất đã chọn») · ServiceType/Detail (bộ seed mặc định, KHÔNG endpoint nào dùng — màn xem riêng không có: danh mục, D11). Script đăng ký SSO `sso-NNN` (`@AppCode = hms`) do bước BE dựng, dev tự chạy; script chỉ INSERT hành động, KHÔNG cấp cho vai trò (D12: luồng phẳng).
+    · ServiceType/Export (Export, gồm «Xuất đã chọn») · (ServiceType/Detail ĐÃ BỎ 2026-12-03 — A-145: không endpoint nào dùng; decisions #11 đổi). Script đăng ký SSO `sso-NNN` (`@AppCode = hms`) do bước BE dựng, dev tự chạy; script chỉ INSERT hành động, KHÔNG cấp cho vai trò (D12: luồng phẳng).

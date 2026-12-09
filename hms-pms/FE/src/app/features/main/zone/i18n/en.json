@@ -58,6 +58,7 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add, edit and import from Excel the zones of the hotel you are working in (guest room area, kitchen, spa, other). Only zones of type Guest room area (Hotel) that are in use appear on the room plan and can be assigned to rooms.\nSearch by code, name, type or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete in bulk.\nA zone that still has floors or rooms in use cannot be set to Not in use; a zone that only has floors or rooms already not in use needs confirmation before saving.\nOnly a zone with no floors or rooms can be deleted; if some remain, set the zone to Not in use instead."
+    "helpBody": "View, search, add, edit and import from Excel the zones of the hotel you are working in (guest room area, kitchen, spa, other). Only zones of type Guest room area (Hotel) that are in use appear on the room plan and can be assigned to rooms.\nSearch by code, name, type or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete in bulk.\nA zone that still has floors or rooms in use cannot be set to Not in use; a zone that only has floors or rooms already not in use needs confirmation before saving.\nOnly a zone with no floors or rooms can be deleted; if some remain, set the zone to Not in use instead.",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted)."
   }
 }

@@ -144,7 +144,7 @@ public class EInvoiceTaxRateMapService : IEInvoiceTaxRateMapService
             }, cancellationToken: ct);
             return await EInvoiceResponses.UnlessReplayedAsync(response, () => ReplayAsync(requestId, ct));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+        catch (Exception ex) when (ex is not OperationCanceledException && EInvoiceProviderRules.IsWriteConflict(ex))
         {
             var again = await ReplayAsync(requestId, ct);
             if (again is not null)
@@ -155,7 +155,12 @@ public class EInvoiceTaxRateMapService : IEInvoiceTaxRateMapService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Không đổi gì ⇒ trả OK, không ghi dòng, nhật ký hay <c>CommandRequest</c> [AI-PROPOSED] (R-09-05-22 ghi một dòng cho trường ĐỔI).</remarks>
+    /// <remarks>
+    /// [Rule] Thứ tự: hình dạng <c>RequestId</c> → tra <c>RequestId</c> → loại bắt buộc → mốc bắt buộc → TRONG giao dịch: NOT_FOUND / 403 → mốc <c>ExpectedUpdatedDate</c> lệch ⇒ ERR-STATE
+    /// (A-145 — dev chốt; lưu theo <c>RequestId</c>, <c>Field = ExpectedUpdatedDate</c>) → mức bất biến → miền loại → cặp.
+    /// Không đổi gì ⇒ trả OK, không ghi dòng, nhật ký hay <c>CommandRequest</c> [AI-PROPOSED] (R-09-05-22 ghi một dòng cho trường ĐỔI).
+    /// <c>UpdatedDate</c> là concurrency token: ghi chen giữa lúc nạp và lúc lưu ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ NOT_FOUND.
+    /// </remarks>
     public async Task<APIResponse<Result>> Edit(EditEInvoiceTaxRateMapCommand model, CancellationToken ct = default)
     {
         var requestId = CommandRequestGuard.Normalize(model.RequestId);
@@ -169,12 +174,18 @@ public class EInvoiceTaxRateMapService : IEInvoiceTaxRateMapService
                 return replay;
             if (model.TaxRateType is not { } type)
                 return Reject(EInvoiceCodes.Required, "Loại thuế suất không được để trống", nameof(model.TaxRateType));
+            // Chốt thứ hai sau [Required] của lệnh (gọi dịch vụ không qua MVC): thiếu mốc ⇒ từ chối, không ghi.
+            if (model.ExpectedUpdatedDate is not { } expected)
+                return Reject(EInvoiceCodes.Required, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
 
-            var response = await _transaction.ExecuteInTransactionAsync(async () =>
+            var response = await _transaction.ExecuteInTransactionAsync<APIResponse<Result>?>(async () =>
             {
                 var row = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);
                 if (row is null)
                     return NotFound();
+                // [Guard] Khoá lạc quan (A-145): người khác đã sửa dòng sau lúc mở hộp ⇒ null ⇒ ERR-STATE ở giao dịch riêng (không ghi đè loại thuế suất lặng lẽ).
+                if (!CatalogEditStamp.Matches(row.UpdatedDate, row.CreatedDate, expected))
+                    return null;
                 if (model.TaxRate is { } sent && sent != row.TaxRate)
                     return Reject(EInvoiceCodes.TaxRateImmutable, EInvoiceTaxRateRules.MsgImmutable, nameof(model.TaxRate));
                 if (!Enum.IsDefined(type))
@@ -186,20 +197,22 @@ public class EInvoiceTaxRateMapService : IEInvoiceTaxRateMapService
 
                 var line = EInvoiceTaxRateRules.ChangedLine(row.TaxRateType, type);
                 row.TaxRateType = type;
-                row.UpdatedDate = AppClock.Now;
+                row.UpdatedDate = CatalogEditStamp.Next(row.UpdatedDate, row.CreatedDate);   // mốc luôn tăng (A-145)
                 row.UpdatedUser = _currentUser.UserId;
                 await _logService.AddLogAsync(row.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return await StoreAsync(requestId, new Result { Id = row.Id, Item = ToDto(row) }, ct);
             }, cancellationToken: ct);
+            if (response is null)
+                return await ReplayAsync(requestId, ct) ?? await StaleAsync(requestId, ct);
             return await EInvoiceResponses.UnlessReplayedAsync(response, () => ReplayAsync(requestId, ct));
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Dòng bị người khác xoá giữa lúc nạp và lúc lưu: UPDATE chạm 0 dòng.
-            return await ReplayAsync(requestId, ct) ?? NotFound();
+            // UPDATE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: người khác sửa (dòng CÒN ⇒ ERR-STATE) hoặc xoá (dòng MẤT ⇒ NOT_FOUND) giữa lúc nạp và lúc lưu — đọc lại để phân biệt (A-145).
+            return await ReplayAsync(requestId, ct) ?? await StaleOrGoneAsync(model.Id, requestId, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+        catch (Exception ex) when (ex is not OperationCanceledException && EInvoiceProviderRules.IsWriteConflict(ex))
         {
             return await ReplayAsync(requestId, ct) ?? Busy(requestId);
         }
@@ -233,9 +246,10 @@ public class EInvoiceTaxRateMapService : IEInvoiceTaxRateMapService
         }
         catch (DbUpdateConcurrencyException)
         {
-            return await ReplayAsync(code, ct) ?? NotFound();
+            // DELETE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: người khác vừa SỬA (dòng CÒN ⇒ ERR-STATE, không xoá bản người khác vừa đổi) hoặc vừa XOÁ (⇒ NOT_FOUND) — đọc lại (A-145).
+            return await ReplayAsync(code, ct) ?? await StaleOrGoneAsync(id, code, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+        catch (Exception ex) when (ex is not OperationCanceledException && EInvoiceProviderRules.IsWriteConflict(ex))
         {
             return await ReplayAsync(code, ct) ?? Busy(code);
         }
@@ -262,7 +276,7 @@ public class EInvoiceTaxRateMapService : IEInvoiceTaxRateMapService
                 {
                     return await _transaction.ExecuteInTransactionAsync(() => SeedMissingAsync(requestId, ct), cancellationToken: ct);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+                catch (Exception ex) when (ex is not OperationCanceledException && EInvoiceProviderRules.IsWriteConflict(ex))
                 {
                     _logger.LogInformation("Xung đột khi thêm ba mức phổ biến (lần {Attempt}) — đọc lại, RequestId {RequestId}", attempt, requestId);
                 }
@@ -313,6 +327,20 @@ public class EInvoiceTaxRateMapService : IEInvoiceTaxRateMapService
     private static APIResponse<Result> Duplicate() => Reject(EInvoiceCodes.DuplicateTaxRate, EInvoiceTaxRateRules.MsgDuplicate, "TaxRate");
 
     private static APIResponse<Result> NotFound() => Reject(EInvoiceCodes.NotFound, EInvoiceCodes.MsgNotFound);
+
+    /// <summary>ERR-STATE «đã được người khác thay đổi» LƯU theo <c>RequestId</c> (giao dịch riêng — <c>CommandRequestGuard</c>); phong bì mới gắn <c>Field = ExpectedUpdatedDate</c> để hộp nạp lại dòng (A-145).</summary>
+    private async Task<APIResponse<Result>> StaleAsync(string requestId, CancellationToken ct)
+    {
+        _logger.LogInformation("Ánh xạ mức thuế đã đổi so với lúc mở hộp — trả ERR-STATE, RequestId {RequestId}", requestId);
+        var response = await _guard.RejectStateAsync<Result>(requestId, EInvoiceTaxRateRules.ReasonStale, CatalogEditStamp.StateChangedMessage, ct);
+        if (!response.Status && response.Data?.ResultCode == CommandRequestGuard.CodeErrState)
+            response.Field = CatalogEditStamp.Field;
+        return response;
+    }
+
+    /// <summary>Sau <c>DbUpdateConcurrencyException</c> (giao dịch đã rollback): dòng còn ⇒ ERR-STATE; mất ⇒ NOT_FOUND.</summary>
+    private async Task<APIResponse<Result>> StaleOrGoneAsync(int id, string requestId, CancellationToken ct)
+        => await _repository.AnyAsync(x => x.Id == id, ct) ? await StaleAsync(requestId, ct) : NotFound();
 
     private APIResponse<Result> Busy(string requestId)
     {

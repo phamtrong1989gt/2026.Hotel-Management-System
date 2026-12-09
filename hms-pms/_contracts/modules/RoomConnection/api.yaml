@@ -24,7 +24,7 @@ root:
     permission: Edit
     body: CreateRoomConnectionCommand         # RoomId · ConnectedRoomId (int? + [Required])
     response: RoomConnectionDTO
-    note: "Thứ tự kiểm: bắt buộc → nối chính nó ⇒ SELF_CONNECT «Một phòng không thể thông nhau với chính nó» (R-02-07-3) → CẢ HAI phòng cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-07-4) → phòng ĐƯỢC CHỌN đang Sử dụng ⇒ ROOM_INACTIVE «Chỉ chọn được phòng đang sử dụng» (R-02-07-5) → cặp đã có theo cả hai chiều ⇒ DUPLICATE «Hai phòng này đã thông nhau» (R-02-07-1). Ghi MỘT dòng, RoomId nhỏ trước; nhật ký theo phòng đang mở cùng giao dịch; KHÔNG sự kiện."
+    note: "Thứ tự kiểm: bắt buộc → nối chính nó ⇒ SELF_CONNECT «Một phòng không thể thông nhau với chính nó» (R-02-07-3) → CẢ HAI phòng cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-07-4) → CẢ HAI phòng đang Sử dụng ⇒ ROOM_INACTIVE «Chỉ chọn được phòng đang sử dụng»: phòng ĐƯỢC CHỌN — lỗi dưới ô ConnectedRoomId (R-02-07-5); phòng CHỦ (đang mở hộp) Ngừng sử dụng cũng bị chặn, cùng câu, lỗi gắn ô RoomId (A-141 (6), decisions #7) → cặp đã có theo cả hai chiều ⇒ DUPLICATE «Hai phòng này đã thông nhau» (R-02-07-1). Ghi MỘT dòng, RoomId nhỏ trước; nhật ký theo phòng đang mở cùng giao dịch; Kiểm trước ngoài giao dịch (báo sớm) rồi ĐỌC LẠI hai phòng (còn, cùng khách sạn, phòng chủ và phòng được chọn đang Sử dụng) + trùng TRONG giao dịch SERIALIZABLE ngay trước khi ghi (decisions #13, A-140 C3) — Xoá / Ngừng phòng chen vào không để dòng nối mồ côi; nạn nhân bế tắc 1205 ⇒ ConcurrentWrite «thử lại»; khoá chính ghép trùng khi hai request đua nhau ⇒ DUPLICATE; KHÔNG sự kiện."
 
   - action: Delete
     method: DELETE
@@ -32,7 +32,7 @@ root:
     permission: Delete
     params: [roomId: int, otherRoomId: int]
     response: RoomConnectionDTO
-    note: "Gỡ một cặp (R-02-07-7): xoá thật dòng nối, không đếm tham chiếu, đơn đã xếp phòng không đổi; hai Id theo thứ tự bất kỳ; cặp / phòng không còn ⇒ «Dữ liệu không tồn tại»; phòng khách sạn khác ⇒ 403. Hộp xác nhận gỡ (M7) là bước giao diện."
+    note: "Gỡ một cặp (R-02-07-7): xoá thật dòng nối, không đếm tham chiếu, đơn đã xếp phòng không đổi; hai Id theo thứ tự bất kỳ; cặp / phòng không còn (kể cả cặp bị gỡ chen giữa lúc nạp và lúc xoá — DELETE 0 dòng) ⇒ «Dữ liệu không tồn tại»; phòng khách sạn khác ⇒ 403. Hộp xác nhận gỡ (M7) là bước giao diện."
 
 commandVariants:
   RoomConnectionListCommand:

@@ -58,6 +58,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các khu vực của khách sạn đang làm việc (khu phòng nghỉ, bếp, SPA, khu khác). Chỉ khu vực loại Khu phòng nghỉ (Hotel) đang Sử dụng mới hiện trên sơ đồ phòng và gán được cho phòng.\nTìm theo mã, tên, loại hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhông ngừng sử dụng được khu vực còn tầng hoặc phòng đang Sử dụng; khu vực chỉ còn tầng, phòng đã ngừng thì cần xác nhận trước khi lưu.\nChỉ xóa được khu vực chưa có tầng hay phòng nào; nếu còn, hãy chuyển khu vực sang Ngừng sử dụng."
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các khu vực của khách sạn đang làm việc (khu phòng nghỉ, bếp, SPA, khu khác). Chỉ khu vực loại Khu phòng nghỉ (Hotel) đang Sử dụng mới hiện trên sơ đồ phòng và gán được cho phòng.\nTìm theo mã, tên, loại hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhông ngừng sử dụng được khu vực còn tầng hoặc phòng đang Sử dụng; khu vực chỉ còn tầng, phòng đã ngừng thì cần xác nhận trước khi lưu.\nChỉ xóa được khu vực chưa có tầng hay phòng nào; nếu còn, hãy chuyển khu vực sang Ngừng sử dụng.",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

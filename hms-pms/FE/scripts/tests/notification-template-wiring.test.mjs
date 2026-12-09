@@ -163,19 +163,53 @@ test('đường API của dịch vụ FE khớp controller; tên cờ xác nhậ
 function unwired(edit, list) {
   return [
     ['vòng lưu', /saveWithConfirmations<[\s\S]*?ask: \(kind, message\) => this\.askWarning\(kind, message\)/.test(edit)],
-    ['chặn lưu khi chưa nạp bản đầy đủ', /saveBlockedKey\(isEdit, this\.detailLoaded\)/.test(edit)],
+    ['chặn lưu khi chưa nạp bản đầy đủ', /saveBlockedKey\(isEdit, this\.detailLoaded[,)]/.test(edit)],
     ['đặt cờ đã nạp theo phản hồi GetById', /this\.detailLoaded = this\.responseAdapter\.mutation\(rs\)\.ok/.test(edit)],
     ['lỗi máy chủ theo ô dùng hàm lõi', /placeServerFieldError\(this\.form, result\.field, result\.message\)/.test(edit)],
     ['M7', /needsConfirm = needsDeactivateConfirm\(res\)/.test(list) && /batchDeactivate\(rows, needsConfirm\)/.test(list)],
+    // A-140 C7 (khuôn notification-rule): đổi khách sạn khi hộp / lưới đang mở.
+    ['hộp: nhận đổi khách sạn', /override onContextChanged[\s\S]*?currentDepartment !== this\.openedDepartment[\s\S]*?this\.hotelChanged = true/.test(edit)],
+    ['hộp: chặn Lưu khi đổi khách sạn', /saveBlockedKey\(isEdit, this\.detailLoaded, this\.hotelChanged\)/.test(edit)],
+    ['hộp: không gửi khi đóng / đổi khách sạn', /send: \(flags\) => \{\s*[^\n]*\n\s*if \(this\.closed \|\| this\.hotelChanged\) return Promise\.resolve\(null\);/.test(edit) && /onDestroy\(\(\) => \(this\.closed = true\)\)/.test(edit)],
+    ['hộp: xoá chặn khi đóng / đổi khách sạn', /override deleteApi[\s\S]*?writeGuard\(\{ closed: this\.closed, hotelChanged: this\.hotelChanged \}\)[\s\S]*?done\(null\)/.test(edit) && /checkDelete[\s\S]*?const guard = writeGuard\(/.test(edit)],
+    ['lưới: lượt khách sạn', /override onContextChanged[\s\S]*?this\.hotelTurn\+\+;[\s\S]*?this\.listData = \[\];/.test(list)],
+    ['lưới: lô bắt đầu ở lượt cũ không gửi', /override confirmBulk[\s\S]*?this\.sameTurn\(turn, \(\) => apiCall\(ids, note\)\)/.test(list)
+      && /sameTurn\(turn, \(\) => this\.service\.batchActivate\(rows\)\)/.test(list) && /sameTurn\(turn, \(\) => this\.service\.batchDeactivate\(rows, needsConfirm\)\)/.test(list)
+      && /turn === this\.hotelTurn \? call\(\) : EMPTY/.test(list)],
   ].filter(([, ok]) => !ok).map(([name]) => name);
 }
 
 test('màn nối đúng các hàm thuần; đột biến bỏ từng chỗ bị bắt', () => {
   const edit = read(join(DIR, 'edit', 'notification-template-edit.component.ts'));
   assert.deepEqual(unwired(edit, component), []);
-  assert.deepEqual(unwired(edit.replace('saveBlockedKey(isEdit, this.detailLoaded)', 'null'), component), ['chặn lưu khi chưa nạp bản đầy đủ']);
+  assert.deepEqual(unwired(edit.replace('saveBlockedKey(isEdit, this.detailLoaded, this.hotelChanged)', 'null'), component), ['chặn lưu khi chưa nạp bản đầy đủ', 'hộp: chặn Lưu khi đổi khách sạn']);
   assert.deepEqual(unwired(edit.replace('placeServerFieldError(this.form,', 'showFieldError(this.form,'), component), ['lỗi máy chủ theo ô dùng hàm lõi']);
-  assert.deepEqual(unwired(edit, component.replace('batchDeactivate(rows, needsConfirm)', 'batchDeactivate(rows, true)')), ['M7']);
+  assert.deepEqual(unwired(edit, component.replace('batchDeactivate(rows, needsConfirm)', 'batchDeactivate(rows, true)')), ['M7', 'lưới: lô bắt đầu ở lượt cũ không gửi']);
+});
+
+test('đổi khách sạn khi hộp / lưới đang mở (A-140 C7): mỗi chỗ nối có đột biến bị bắt', () => {
+  const edit = read(join(DIR, 'edit', 'notification-template-edit.component.ts'));
+  const mutate = (source, from, to) => {
+    const out = source.replace(from, to);
+    assert.notEqual(out, source, `đột biến phải đổi mã: ${from}`);
+    return out;
+  };
+  assert.deepEqual(unwired(mutate(edit, 'this.hotelChanged = true;', ''), component), ['hộp: nhận đổi khách sạn']);
+  assert.deepEqual(unwired(mutate(edit, 'saveBlockedKey(isEdit, this.detailLoaded, this.hotelChanged)', 'saveBlockedKey(isEdit, this.detailLoaded)'), component), ['hộp: chặn Lưu khi đổi khách sạn']);
+  assert.deepEqual(unwired(mutate(edit, 'if (this.closed || this.hotelChanged) return Promise.resolve(null);', ''), component), ['hộp: không gửi khi đóng / đổi khách sạn']);
+  assert.deepEqual(unwired(mutate(edit, 'if (writeGuard({ closed: this.closed, hotelChanged: this.hotelChanged })) { done(null); return; }', ''), component), ['hộp: xoá chặn khi đóng / đổi khách sạn']);
+  assert.deepEqual(unwired(mutate(edit, 'const guard = writeGuard(', 'const guard = ('), component), ['hộp: xoá chặn khi đóng / đổi khách sạn']);
+  assert.deepEqual(unwired(edit, mutate(component, 'this.hotelTurn++;', '')), ['lưới: lượt khách sạn']);
+  assert.deepEqual(unwired(edit, mutate(component, 'this.sameTurn(turn, () => apiCall(ids, note))', 'apiCall(ids, note)')), ['lưới: lô bắt đầu ở lượt cũ không gửi']);
+  assert.deepEqual(unwired(edit, mutate(component, 'this.sameTurn(turn, () => this.service.batchActivate(rows))', 'this.service.batchActivate(rows)')), ['lưới: lô bắt đầu ở lượt cũ không gửi']);
+  assert.deepEqual(unwired(edit, mutate(component, 'turn === this.hotelTurn ? call() : EMPTY', 'call()')), ['lưới: lô bắt đầu ở lượt cũ không gửi']);
+});
+
+test('hộp hiện dải «khách sạn đã đổi» như hộp Quy tắc (A-145); đột biến bỏ dải bị bắt', () => {
+  const html = read(join(DIR, 'edit', 'notification-template-edit.component.html'));
+  const band = (source) => /@if \(hotelChanged\) \{\s*<div class="g-note g-note--error">[\s\S]*?'notification-template\.error\.hotelChanged' \| translate/.test(source);
+  assert.equal(band(html), true);
+  assert.equal(band(html.replace('@if (hotelChanged) {', '@if (false) {')), false);
 });
 
 test('route FE đăng ký đúng RouterLink của script SSO', () => {

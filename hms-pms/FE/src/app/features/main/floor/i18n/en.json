@@ -67,6 +67,7 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add and edit the floors of the hotel you are working in. Each floor belongs to a zone and holds rooms; Order decides the order in which floors are shown.\nSearch by zone, code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to set them In use, set them Not in use or delete them in bulk.\nThe zone of a floor cannot be changed after it is created. You cannot add a floor under a zone that is not in use, and you cannot put a floor back in use while its zone is not in use.\nA floor with rooms in use cannot be set to Not in use; a floor that only has rooms not in use needs your confirmation before saving. Only a floor without any room can be deleted; otherwise set it to Not in use."
+    "helpBody": "View, search, add and edit the floors of the hotel you are working in. Each floor belongs to a zone and holds rooms; Order decides the order in which floors are shown.\nSearch by zone, code, name or status right in the column headers; double-click a row to edit it. Select rows on the page to set them In use, set them Not in use or delete them in bulk.\nThe zone of a floor cannot be changed after it is created. You cannot add a floor under a zone that is not in use, and you cannot put a floor back in use while its zone is not in use.\nA floor with rooms in use cannot be set to Not in use; a floor that only has rooms not in use needs your confirmation before saving. Only a floor without any room can be deleted; otherwise set it to Not in use.",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted)."
   }
 }

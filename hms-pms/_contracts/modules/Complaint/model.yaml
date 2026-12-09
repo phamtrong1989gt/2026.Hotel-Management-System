@@ -1,0 +1,90 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Complaint module                              (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## Complaint (root, IAggregateRoot, IHotelScoped) — một khiếu nại gắn MỘT đơn; model + EF + repository ĐÃ CÓ (#5) — KHÔNG đổi cột / DDL
+## (đọc ngoài) Reservation · ReservationRoom · Room · ComplaintCategory · HotelServiceBinding · Service · TimeSystem · Hotel · CommandRequest; Transaction CHỈ qua Folio
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Complaint
+## Nguồn: _architecture/sql-table/Complaint.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §2 / §6 · F-13-01…04 · prep-prompt.md (A-116)
+## Entity THEO KHÁCH SẠN (H1, A-83 / A-84): cài IHotelScoped, repository kế thừa HotelScopedRepository; HotelId máy chủ gán (= khách sạn của đơn), KHÔNG nhận từ client.
+## Không có Status bit: vòng đời = Status (tinyint SM-08). Không xoá dòng (BR-M13-006).
+
+root:
+  entity: Complaint
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                                          # R-13-01-1
+    - { name: ReservationId, type: int, required: true }                                                          # R-13-01-4; đổi khi sửa chỉ khi hai cột giao dịch trống (R-13-01-18)
+    - { name: ReservationRoomId, type: "int?" }                                                                   # R-13-01-10
+    - { name: RoomId, type: "int?", serverComputed: true }                                                        # «Phòng lúc ghi» (R-13-01-13)
+    - { name: ComplaintCategoryId, type: int, required: true }                                                    # R-13-01-7 / 8
+    - { name: Severity, type: EComplaintSeverity, sqlType: tinyint, required: true }                              # R-13-01-9 (không mặc định)
+    - { name: Description, type: string, required: true, maxLength: 2000, sqlType: "nvarchar(2000)" }             # R-13-01-11
+    - { name: Status, type: EComplaintStatus, sqlType: tinyint, serverComputed: true, stateMachine: true }        # SM-08 (R-13-03-3)
+    - { name: AssignedUserId, type: "int?", serverComputed: true }                                                # chỉ đổi qua Assign (R-13-03-6)
+    - { name: ResolvedNote, type: "string?", maxLength: 2000, sqlType: "nvarchar(2000)", serverComputed: true }    # chỉ đổi qua Resolve / Reopen (R-13-03-9 / 14)
+    - { name: ResolvedDate, type: "DateTime?", sqlType: datetime2, serverComputed: true }
+    - { name: TransactionId, type: "int?", serverComputed: true }                                                 # đền bù (F-13-02) — UX_Complaint_TransactionId
+    - { name: RefundTransactionId, type: "int?", serverComputed: true }                                           # hoàn tiền (R-13-03-22) — UX_Complaint_RefundTransactionId
+    - { name: DateSystem, type: "DateOnly?", sqlType: date, serverComputed: true, immutable: true }               # VW-01 lúc ghi (R-13-01-14)
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: datetime2 }                                   # mốc so-sánh-rồi-ghi (R-13-01-19)
+    - { name: UpdatedUser, type: "int?", audit: true }
+
+  stateMachine:
+    field: Status
+    note: "SM-08: Open(0) → InProgress(2) [K52, có người phụ trách] · Open / InProgress → Resolved(1) [K53] · Resolved → Open [K54]. Không InProgress → Open. Chỉ đổi qua Start / Resolve / Reopen (R-13-03-3)."
+
+  indexes:
+    - { name: UX_Complaint_TransactionId, pattern: uniqueFiltered, columns: [TransactionId], filter: "[TransactionId] IS NOT NULL" }
+    - { name: UX_Complaint_RefundTransactionId, pattern: uniqueFiltered, columns: [RefundTransactionId], filter: "[RefundTransactionId] IS NOT NULL" }
+    - { name: IX_Complaint_HotelId_Status_CreatedDate, pattern: compositeIndex, columns: [HotelId, Status, CreatedDate] }
+    - { name: IX_Complaint_HotelId_AssignedUserId, pattern: compositeIndex, columns: [HotelId, AssignedUserId] }
+    - { name: IX_Complaint_ReservationId, pattern: index, columns: [ReservationId] }
+    - { name: IX_Complaint_HotelId_RoomId, pattern: compositeIndex, columns: [HotelId, RoomId] }
+    - { name: IX_Complaint_HotelId_DateSystem, pattern: compositeIndex, columns: [HotelId, DateSystem] }
+    - { name: IX_Complaint_ComplaintCategoryId, pattern: index, columns: [ComplaintCategoryId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # DEV CHỐT 5 (A-116): KHÔNG Xuất / Nhập Excel, KHÔNG xoá, KHÔNG hàng loạt (UI-13-04-6).
+  listStandard:
+    exclude: [export, import]
+    reason: "Dev duyệt 2026-12-01 (chốt, A-116): SRS «Không làm» xuất file / in / hàng loạt — UI-13-04-6"
+    pageSize: { default: 20, max: 50 }     # R-13-04-13 (10 / 20 / 50)
+
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Không thao tác hàng loạt, không xoá (R-13-04-1, DEV CHỐT 5)"
+
+  search:
+    filters:
+      - { field: Status, multiValue: true }                 # chip; «Chưa xử lý xong» = 0 + 2 (decisions #17)
+      - { field: Severity, multiValue: false }
+      - { field: ComplaintCategoryId, multiValue: false }
+      - { field: AssignedUserId, multiValue: false }        # 0 = Chưa phân công (decisions #18)
+      - { field: CreatedDate, mode: range }                 # ngày ghi nhận UTC+7 (R-13-04-7)
+      - { field: Compensation, multiValue: false }          # EComplaintCompensationFilter (R-13-04-8 / 9) — ô lọc ở cột Số tiền đền bù
+      - { field: Keyword, mode: text, maxLength: 100 }      # ô tìm nhanh ở cột Mã đặt phòng (UI-13-04-1; R-13-04-10 / 11)
+    advancedExclude:
+      - { field: Id, reason: "Mã khiếu nại tìm qua ô tìm nhanh (chuỗi toàn số khớp đúng mã — R-13-04-10), không mở ô lọc riêng" }
+      - { field: CreatedUser, reason: "SRS không nêu lọc theo người ghi nhận (F-13-04 bộ lọc R-13-04-3…10); cột ẩn chỉ để xem" }
+    defaultSort:
+      - { field: CreatedDate, direction: desc, order: 1 }   # R-13-04-13
+      - { field: Id, direction: desc, order: 2 }
+    sortableFields: [Id, CreatedDate, Severity, Status]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở {app_module} = App.Modules.PMS.Domain
+    dbTable: Complaint
+    dbSchema: dbo
+
+enums:
+  EComplaintSeverity: { Low: 0, Medium: 1, High: 2 }
+  EComplaintStatus: { Open: 0, Resolved: 1, InProgress: 2 }
+  EComplaintCompensationFilter: { None: 0, Active: 1, Cancelled: 2 }

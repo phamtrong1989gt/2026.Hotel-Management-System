@@ -16,6 +16,8 @@ import { ShiftDTO, ShiftSettingDTO, ShiftSettingSaveResultDTO } from '../shift.m
 import { ShiftService } from '../shift.service';
 import { SettingForm, buildSettingPayload, fewUsersWarning, fingerprintOf, isIntInRange, isWholeMoney, mergeSetting, mustStop, outcomeKind, settingFormOf, settingUnchanged } from '../shift.util';
 import { dupIsSame, newShiftIntent, sendWithIntent } from '../shift.intent';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 const CONTROL_OF_FIELD: Record<string, string> = {
   differenceThreshold: 'differenceThreshold', payoutApprovalLimit: 'payoutApprovalLimit', maxRecountCount: 'maxRecountCount',
@@ -84,9 +86,12 @@ export class ShiftSettingFormComponent extends BaseDialogModuleComponent<ShiftDT
     this.loadSubscription?.unsubscribe();
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng: dữ liệu của ngữ cảnh cũ không còn đúng nên đóng hộp hoặc nạp lại màn. */
-  protected override onContextChanged(): void {
-    this.close();
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Có quyền sửa tham số (Edit) hay không. */

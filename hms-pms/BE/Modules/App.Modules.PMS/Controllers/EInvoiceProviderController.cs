@@ -48,7 +48,7 @@ public class EInvoiceProviderController : BaseController<EInvoiceProviderConfig,
     public async Task<APIResponse<EInvoiceProviderConfigDetailDTO>> GetById(int id, CancellationToken ct)
         => await Service.GetById(id, ct);
 
-    /// <summary>Ba bộ chuyển đổi đã cài và bảng khả năng (chỉ đọc).</summary>
+    /// <summary>Bốn bộ chuyển đổi đã cài (MINVOICE · FAST · VIETTEL · SIMULATOR giả lập — #34 A-144) và bảng khả năng (chỉ đọc).</summary>
     /// <returns>Khai báo.</returns>
     [AuthorizePermission("Index")]
     [HttpGet("GetAdapters")]

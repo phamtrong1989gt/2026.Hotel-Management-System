@@ -1,0 +1,56 @@
+{
+  "SheetName": "Guest Ledger",
+  "FileName": "SoCongNo_GuestLedger",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": ""
+    },
+    {
+      "PropertyName": "BookingReference",
+      "Header": "Mã đặt phòng"
+    },
+    {
+      "PropertyName": "FolioName",
+      "Header": "Folio"
+    },
+    {
+      "PropertyName": "Page",
+      "Header": "Trang"
+    },
+    {
+      "PropertyName": "Guests",
+      "Header": "Khách"
+    },
+    {
+      "PropertyName": "OrdererFullName",
+      "Header": "Người đặt"
+    },
+    {
+      "PropertyName": "PartnerName",
+      "Header": "Đối tác"
+    },
+    {
+      "PropertyName": "CheckInTime",
+      "Header": "Ngày nhận",
+      "Format": "dd/MM/yyyy HH:mm"
+    },
+    {
+      "PropertyName": "CheckOutTime",
+      "Header": "Ngày trả",
+      "Format": "dd/MM/yyyy HH:mm"
+    },
+    {
+      "PropertyName": "Debit",
+      "Header": "Dư nợ"
+    },
+    {
+      "PropertyName": "Credit",
+      "Header": "Dư có"
+    },
+    {
+      "PropertyName": "BillCount",
+      "Header": "Số bill"
+    }
+  ]
+}

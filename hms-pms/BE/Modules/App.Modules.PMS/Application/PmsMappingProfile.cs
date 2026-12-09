@@ -225,5 +225,12 @@ public class PmsMappingProfile : IRegister
             .Map(dest => dest.SendAtTime, src => NotificationRuleRules.FormatSendAt(src.SendAtTime))
             .Map(dest => dest.IsRegistered, src => NotificationRuleRules.IsRegistered(src.TriggerCode, src.Channel))
             .Ignore(dest => dest.TemplateCode!, dest => dest.TemplateName!, dest => dest.TemplateIsActive!);
+
+        // ── EInvoice (MOD-09 · F-09-01…03, module #34) ── CHỈ cho «Xuất dòng chọn» của lõi (IExportService dựng DTO từ entity): cột byte ⇒ enum;
+        // số hiển thị để TRỐNG ⇒ EInvoiceService.EnrichExportRowsAsync dựng lại đủ cột tính (số đơn / bill / dòng, quan hệ, người tạo…).
+        config.NewConfig<EInvoice, EInvoiceListItemDTO>()
+            .Map(dest => dest.InvoiceType, src => (EInvoiceType)src.InvoiceType)
+            .Map(dest => dest.RelationType, src => src.RelationType == null ? (EInvoiceRelationType?)null : (EInvoiceRelationType)src.RelationType.Value)
+            .Ignore(dest => dest.DisplayNumber);
     }
 }

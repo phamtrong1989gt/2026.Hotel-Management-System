@@ -6,8 +6,9 @@
 ## URL: /api/main/Customer/{action}
 ## ═══════════════════════════════════════════════════════════════════════════
 
-## API Spec — Customer (DEMAND-DRIVEN từ screens.yaml). 15 action (≤ 25, R35).
-## CMD-04 / CMD-09 / VW-09 / VW-18 là hợp đồng DI (ICustomerCommands, ICustomerDirectory), KHÔNG phải endpoint. KHÔNG endpoint Anonymize / Merge / Copy (hoãn).
+## API Spec — Customer (DEMAND-DRIVEN từ screens.yaml). 25 action (≤ 25, R35): 16 của đợt 1 + 9 của đợt 2 (A-121: F-03-05 ẩn danh hoá · F-03-07 gộp · F-03-08 sao chép).
+## CMD-04 / CMD-09 / VW-09 / VW-18 là hợp đồng DI (ICustomerCommands, ICustomerDirectory), KHÔNG phải endpoint. GATE-11 (ICustomerGate + ICustomerGateCheck do module khác đăng ký) cũng là hợp đồng DI.
+## Đợt 2 — quyền theo tệp luồng §3 (A-09, A-121 mục 5): Customer/Anonymize (K71, cả theo lô — kế thừa), Customer/Merge (K72), Customer/Copy (K69). Script sso-109, KHÔNG cấp quyền.
 
 baseRoute: api/main/Customer
 
@@ -18,7 +19,7 @@ root:
     permission: Index
     query: "CustomerSearchPagedCommand"
     response: List<CustomerDTO>
-    note: "Mặc định khách sạn của vai trò; `hotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-03-4). 50 / 100 dòng, Id giảm dần; `fullName` = tìm nhanh (R-03-03-40); không lọc trạng thái."
+    note: "Mặc định khách sạn của vai trò; `hotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-03-4), trần 1000 khách khớp bộ lọc — quá ⇒ status false «… hãy lọc hẹp hơn» Field = HotelId (A-142). 50 / 100 dòng, Id giảm dần; `fullName` = tìm nhanh (R-03-03-40); không lọc trạng thái. `nationalityId` = danh sách «1,2» hoặc lặp khoá (CommaSeparatedIntListBinder — A-131(1))."
 
   - action: GetById
     method: GET
@@ -38,7 +39,7 @@ root:
       **Use case:** ô lọc Khách sạn của danh sách (R-03-03-4).
       **Why exist:** chỉ khách sạn đang Sử dụng + khách sạn của vai trò.
       **Performance:** tối đa 10.
-      **Security:** chỉ Mã / Tên khách sạn.
+      **Security:** chỉ Mã / Tên khách sạn. A-129 mục 3: thêm cờ `canCopyFrom` (khách sạn NGUỒN được phép của «Sao chép» — người dùng có vai trò ở đơn vị của khách sạn, đang Sử dụng, khác khách sạn của vai trò).
 
   - action: SearchCareStaff
     method: GET
@@ -72,7 +73,7 @@ root:
     body: FindCustomerDuplicatesCommand
     response: "List<CustomerDuplicateDTO>"
     note: |
-      **Use case:** hộp cảnh báo trùng M3 (R-03-03-24…26, 31).
+      **Use case:** hộp cảnh báo trùng M3 (R-03-03-24…26, 31). `isBlocking` ở chế độ Thêm, và ở chế độ Sửa khi cặp giấy tờ + quốc tịch đổi (A-142); luôn loại trừ chính hồ sơ.
       **Why exist:** phản hồi Thêm / Sửa chỉ mang câu cảnh báo.
       **Performance:** một truy vấn theo giấy tờ / điện thoại trong khách sạn, tối đa 100 dòng.
       **Security:** chỉ khách sạn của vai trò (POST để giấy tờ / điện thoại không nằm trên URL); `id` khách sạn khác ⇒ 403.
@@ -95,7 +96,7 @@ root:
     permission: Create
     body: CreateCustomerCommand
     response: "CustomerDTO"
-    note: "K68 (R-03-03-59). HotelId khác ⇒ 403. Lỗi dưới ô; trùng giấy tờ + quốc tịch ⇒ chặn; trùng khác mà confirmWarnings ≠ true ⇒ không ghi, Field = ConfirmWarnings. Tick đồng ý ⇒ CMD-09 × 2 sau commit; kênh lỗi ở `consentFailedChannels` + câu R-03-03-29 (Status vẫn true). Đường ghi mỗi dòng Nhập Excel."
+    note: "K68 (R-03-03-59). HotelId khác ⇒ 403. Lỗi dưới ô; trùng giấy tờ + quốc tịch ⇒ chặn; trùng khác mà confirmWarnings ≠ true ⇒ không ghi, Field = ConfirmWarnings. Giao dịch Serializable; bế tắc 1205 ⇒ ConcurrentWrite (A-142). Tick đồng ý ⇒ CMD-09 × 2 sau commit; kênh lỗi ở `consentFailedChannels` + câu R-03-03-29 (Status vẫn true). Đường ghi mỗi dòng Nhập Excel."
 
   - action: Edit
     method: PUT
@@ -103,7 +104,7 @@ root:
     permission: Edit
     body: EditCustomerCommand
     response: "CustomerDTO"
-    note: "HotelId (403) → NOT_FOUND / 403 → hồ sơ chỉ đọc → ERR-STATE khi `expectedUpdatedDate` lệch → kiểm → cảnh báo trùng mềm (Field = ConfirmWarnings) → ghi + nhật ký + IdDocRevision + EV-29."
+    note: "HotelId (403) → NOT_FOUND / 403 → hồ sơ chỉ đọc → `expectedUpdatedDate` BẮT BUỘC (UpdatedDate ?? CreatedDate — CatalogEditStamp; thiếu ⇒ «Thiếu mốc…», lệch ⇒ ERR-STATE Field = ExpectedUpdatedDate) → kiểm → giao dịch Serializable: CHẶN trùng giấy tờ + quốc tịch như Thêm khi cặp đó đổi, bỏ chính hồ sơ, kể cả confirmWarnings (Field = ConfirmWarnings — đổi luật A-142) → cảnh báo trùng mềm (Field = ConfirmWarnings) → ghi + nhật ký + IdDocRevision + EV-29; mốc mới CatalogEditStamp.Next; bế tắc 1205 ⇒ ConcurrentWrite."
 
   - action: Delete
     method: DELETE
@@ -111,7 +112,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "CustomerDTO"
-    note: "K70. Hồ sơ ẩn danh / đã gộp ⇒ từ chối; còn tham chiếu ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; tham chiếu mới trong giao dịch ⇒ ERR-STATE; ngược lại xoá khách + dòng đồng ý."
+    note: "K70. Hồ sơ ẩn danh / đã gộp ⇒ từ chối; còn tham chiếu ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; tham chiếu mới trong giao dịch ⇒ ERR-STATE; bế tắc 1205 ⇒ ConcurrentWrite (A-142); ngược lại xoá khách + dòng đồng ý."
 
   - action: CreatePartner
     method: POST
@@ -160,6 +161,96 @@ root:
     response: ImportResultDTO
     note: "Chỉ THÊM vào khách sạn của vai trò; trùng số giấy tờ / điện thoại (CSDL hoặc trong tệp) = lỗi dòng (R-03-03-63)."
 
+  # ─── ĐỢT 2 · F-03-05 Ẩn danh hoá khách (K71 AnonymizeCustomer — KH.BinhThuong → KH.AnDanh) ───
+  - action: CheckAnonymize
+    method: POST
+    route: CheckAnonymize
+    permission: Anonymize
+    body: AnonymizeCustomerCommand
+    response: "CustomerGateResultDTO"
+    note: |
+      **Use case:** nút «Kiểm tra điều kiện» của hộp ẩn danh hoá (R-03-05-7/8): chạy GATE-11 `Operation = Anonymize`, KHÔNG ghi gì.
+      **Why exist:** người dùng xem vướng chặn / cảnh báo trước khi xác nhận (R-03-05-4).
+      **Edge cases:** khách sạn khác ⇒ 403 (H1); khách đã ẩn danh / gộp ⇒ CUSTOMER_LOCKED; bên đăng ký quá CF-31 ⇒ vướng chặn QUA_THOI_GIAN; MOD-13 cắt danh sách ⇒ `truncatedSources` (không chặn).
+      **Security:** chỉ khách sạn của vai trò; vướng chỉ mang mã khách + mã / câu / mức, không dữ liệu cá nhân.
+
+  - action: Anonymize
+    method: POST
+    route: Anonymize
+    permission: Anonymize
+    body: AnonymizeCustomerCommand
+    response: "CustomerAnonymizeResultDTO"
+    note: "K71 (R-03-05-1…21). Thứ tự: HotelId (403) → RequestId (DC-08: đã OK ⇒ ERR-DUP trả kết quả cũ) → lý do 1–500 (REASON_REQUIRED, field Reason) → khách (403 / NOT_FOUND / CUSTOMER_LOCKED) → GATE-11 (vướng chặn ⇒ GATE_BLOCKED, data.issues) → giao dịch TX-09: khoá ĐỘC QUYỀN hàng khách có thời hạn CF-31 + 5 giây (bận ⇒ ERR-BUSY, KHÔNG lưu — A-129 mục 2) → đọc lại + chạy lại GATE-11 SAU khoá (vướng mới ⇒ ERR-STATE lưu theo RequestId) → ghi đè 7 cột (R-03-05-13), IsAnonymized true, xoá đồng ý (R-03-05-15), 2 dòng nhật ký không giá trị cá nhân (R-03-05-18/19), EV-24 (R-03-05-21) → CommandRequest OK."
+
+  - action: PreviewAnonymizeBatch
+    method: POST
+    route: PreviewAnonymizeBatch
+    permission: Anonymize
+    body: AnonymizeBatchPreviewCommand
+    response: "CustomerAnonymizeCandidatePageDTO"
+    note: |
+      **Use case:** «Lập danh sách» của ẩn danh hoá theo lô (R-03-05-29/31): quét MỘT trang 50 khách (Id tăng dần, sau `afterId`, tới `snapshotMaxId`) chưa ẩn danh / chưa gộp / `CreatedDate` < `createdBefore`, chạy GATE-11 dạng tập (kèm kiểm thời hạn lưu — R-03-05-30), trả khách không còn vướng chặn kèm số cảnh báo.
+      **Why exist:** tổng đủ điều kiện chỉ biết sau khi quét hết (R-03-05-31) — giao diện gọi lặp tới khi `isFinished`.
+      **Edge cases:** `createdBefore` trống / sau hôm nay UTC+7 ⇒ CREATED_BEFORE_INVALID (field CreatedBefore); khách tạo sau lần gọi đầu không tính (`snapshotMaxId`).
+      **Performance:** 50 khách mỗi lần gọi; tổng đếm một COUNT.
+      **Security:** chỉ khách sạn của vai trò.
+
+  - action: AnonymizeBatch
+    method: POST
+    route: AnonymizeBatch
+    permission: Anonymize
+    body: AnonymizeBatchCommand
+    response: "CustomerAnonymizeBatchResultDTO"
+    note: "Thao tác con của K71 (R-03-05-32…35): một RequestId cho cả lệnh, lô thứ k mang `RequestId#k`; chia theo CF-10 (Hotel.MaxRoomsPerReservation), lô con CF-11 (Hotel.BatchChunkSize); mỗi dòng một giao dịch như Anonymize (gate chạy lại dưới giao dịch, kiểm thời hạn lưu); dòng Đã xử lý / Bỏ qua (mã vướng) / Lỗi (mã); lô Hoàn tất / Hoàn tất có lỗi ⇒ một dòng nhật ký lô + EV-26. Gửi lại cùng RequestId ⇒ dùng lại lô đã tạo, chỉ chạy dòng chưa có kết quả. A-129 mục 6: mỗi dòng «nhận» lô bằng khoá hàng BatchOperation không chờ (bận ⇒ `runningElsewhere` true, không ghi), đọc lại dòng dưới khoá, đóng lô / EV-26 / nhật ký lô MỘT lần. KHÔNG ERR-LIMIT; trần kỹ thuật 5000 khách mỗi lệnh [AI-PROPOSED]."
+
+  - action: RetryAnonymizeBatch
+    method: POST
+    route: RetryAnonymizeBatch
+    permission: Anonymize
+    body: RetryAnonymizeBatchCommand
+    response: "CustomerAnonymizeBatchResultDTO"
+    note: "R-03-05-33: chỉ chạy lại dòng Lỗi của các lô thuộc `batchRequestId`, cập nhật CHÍNH lô đó; lý do nhập lại (không lưu ở Customer / BatchOperation) [AI-PROPOSED]; quyền kế thừa Anonymize (SM-09 — Còn mở của F-03-05)."
+
+  # ─── ĐỢT 2 · F-03-07 Gộp khách (K72 MergeCustomer — hồ sơ bị gộp KH.BinhThuong → KH.DaGop) ───
+  - action: CheckMerge
+    method: POST
+    route: CheckMerge
+    permission: Merge
+    body: MergeCustomerCommand
+    response: "CustomerGateResultDTO"
+    note: |
+      **Use case:** nút «Kiểm tra điều kiện» của hộp gộp (R-03-07-11): GATE-11 `Operation = Merge` cho CẢ HAI hồ sơ, không ghi.
+      **Edge cases:** hai Id trùng / thiếu ⇒ INVALID_PAIR / KEEP_REQUIRED; khác khách sạn ⇒ 403; đã ẩn danh / gộp ⇒ INVALID_PAIR.
+      **Security:** chỉ khách sạn của vai trò. Ô tìm hồ sơ còn lại dùng SearchPaged `excludeReadOnly=true` (quyền Index).
+
+  - action: Merge
+    method: POST
+    route: Merge
+    permission: Merge
+    body: MergeCustomerCommand
+    response: "CustomerMergeResultDTO"
+    note: "K72 / CMD-07 (R-03-07-1…31): HotelId (403) → RequestId tra TRƯỚC khoá (R-03-07-27) → lý do (REASON_REQUIRED / REASON_TOO_LONG) → cặp (KEEP_REQUIRED / INVALID_PAIR / 403) → GATE-11 cả hai → giao dịch TX-20: khoá ĐỘC QUYỀN hai hàng theo Id tăng dần (bận ⇒ ERR-BUSY, không lưu), đọc lại hai hồ sơ, so `expectedKeepUpdatedDate` / `expectedMergedUpdatedDate` + IsAnonymized / MergedIntoId, chạy lại GATE-11 (lệch ⇒ ERR-STATE lưu) → hồ sơ bị gộp: MergedIntoId, che 7 cột, IsAnonymized true, xoá đồng ý; hồ sơ giữ: đồng ý chặt nhất (R-03-07-19/20), UpdatedDate; nhật ký R-03-07-22/31; EV-30 (R-03-07-25). KHÔNG IdDocRevision, KHÔNG EV-24 / EV-29."
+
+  # ─── ĐỢT 2 · F-03-08 Sao chép hồ sơ khách từ khách sạn khác (K69 CopyCustomer) ───
+  - action: PreviewCopy
+    method: POST
+    route: PreviewCopy
+    permission: Copy
+    body: CopyCustomersCommand
+    response: "CustomerCopyPreviewDTO"
+    note: |
+      **Use case:** «Xem trước» của hộp sao chép (R-03-08-7…11): mỗi khách một kết quả theo thứ tự SourceMerged → SourceAnonymized → AlreadyExists (kèm mã khách ở đích) → DuplicateWarning (kèm khách trùng) → Valid. KHÔNG ghi.
+      **Edge cases:** chưa chọn ⇒ SELECTION_REQUIRED; quá CF-11 của đích ⇒ LIMIT_EXCEEDED «Chỉ chọn tối đa {N} khách mỗi lần»; nguồn trùng đích / Ngừng sử dụng / không tồn tại / mã khách không thuộc nguồn ⇒ SOURCE_INVALID cả lệnh (R-03-08-4).
+      **Security:** đích = khách sạn của vai trò (HotelId khác ⇒ 403); nguồn đọc chéo CHỈ ĐỌC qua GetAllFromHotelAsync; POST để số giấy tờ không nằm trên URL.
+
+  - action: Copy
+    method: POST
+    route: Copy
+    permission: Copy
+    body: CopyCustomersCommand
+    response: "CustomerCopyResultDTO"
+    note: "K69 (R-03-08-12…25): RequestId ≤ 53, không «#»; tra trước (gửi lại ⇒ bảng kết quả lần đầu, ResultJson chỉ Id + mã); kết quả TỪNG dòng lưu ở CommandRequest «RequestId#mã nguồn» TRONG giao dịch của dòng (A-129 mục 6 — bị ngắt rồi gửi lại không sao trùng); nguồn phải thuộc tập khách sạn người dùng có vai trò (A-129 mục 3); kiểm cả lệnh như PreviewCopy; MỖI khách một giao dịch Serializable: đọc lại nguồn, chạy lại kiểm (1)(2)(3)+(4) — khác Xem trước ⇒ Bỏ qua SKIPPED_CHANGED; ghi Customer mới ở đích (10 cột R-03-08-18, hạng khách ánh xạ theo Code) + 2 dòng đồng ý mặc định + MỘT dòng nhật ký CopyCustomer mỗi khách (thêm khách bằng sao chép: khách sạn / mã nguồn, khách sạn / mã đích; không số giấy tờ — R-03-08-23). Dòng Cảnh báo trùng chỉ ghi khi có trong `forceCreateIds`. Không phát sự kiện."
+
 # ═════════════════════════════════════════════════════════════════════════════
 # TRƯỜNG CỦA LỆNH (khối `commands:`) — LỆCH suy diễn (R56)
 # ═════════════════════════════════════════════════════════════════════════════
@@ -169,7 +260,7 @@ commands:
     reason: "HotelId chỉ đối chiếu; ConfirmWarnings «Vẫn tạo mới» (R-03-03-25); AllowNotification = ô tick đồng ý (R-03-03-28)"
   EditCustomerCommand:
     fields: [Id, HotelId, FullName, Sex, NationalityId, IdentificationCard, IdentificationType, Phone, Email, Address, Birthday, GuestClassId, CareStaffId, Note, ExpectedUpdatedDate, ConfirmWarnings]
-    reason: "ExpectedUpdatedDate = mốc lúc mở hộp (R-03-03-32); không ghi HotelId / IsAnonymized / MergedIntoId"
+    reason: "ExpectedUpdatedDate = mốc lúc mở hộp (UpdatedDate ?? CreatedDate, [Required] — R-03-03-32, A-142); không ghi HotelId / IsAnonymized / MergedIntoId"
   CreatePartnerFromCustomerCommand:
     fields: [CustomerId, HotelId, PartnerGroupId, Code, Name, Phone, TaxCode, Email, Address, ConfirmWarnings]
     reason: "R-03-03-55; Status luôn true (R-03-03-56)"
@@ -179,11 +270,32 @@ commands:
   FindCustomerDuplicatesCommand:
     fields: [Id, HotelId, IdentificationCard, NationalityId, Phone]
     reason: "Id khi sửa"
+  AnonymizeCustomerCommand:
+    fields: [CustomerId, HotelId, Reason, RequestId]
+    reason: "Lý do 1–500 chỉ vào nhật ký (R-03-05-3); RequestId = ý định (DC-08, [AI đề xuất] ở F-03-05); CheckAnonymize bỏ qua Reason / RequestId"
+  MergeCustomerCommand:
+    fields: [KeepCustomerId, MergedCustomerId, HotelId, Reason, RequestId, ExpectedKeepUpdatedDate, ExpectedMergedUpdatedDate]
+    reason: "Người dùng CHỌN hồ sơ giữ (R-03-07-5); hai mốc = trạng thái mong đợi lúc mở hộp (R-03-07-12); CheckMerge bỏ qua Reason / RequestId / mốc"
+  AnonymizeBatchPreviewCommand:
+    fields: [HotelId, CreatedBefore, AfterId, SnapshotMaxId]
+    reason: "Quét theo khoá Id tăng dần (R-03-05-31); SnapshotMaxId trống ở lần đầu = máy chủ chốt"
+  AnonymizeBatchCommand:
+    fields: [HotelId, CustomerIds, Reason, RequestId]
+    reason: "Một RequestId cho cả lệnh (R-03-05-34); máy chủ tự chia lô CF-10"
+  RetryAnonymizeBatchCommand:
+    fields: [HotelId, BatchRequestId, Reason]
+    reason: "Thử lại dòng Lỗi của các lô thuộc BatchRequestId (R-03-05-33)"
+  CopyCustomersCommand:
+    fields: [HotelId, SourceHotelId, CustomerIds, ForceCreateIds, RequestId]
+    reason: "HotelId = khách sạn ĐÍCH (đối chiếu vai trò); ForceCreateIds = dòng Cảnh báo trùng chọn «Vẫn tạo» (R-03-08-12); PreviewCopy bỏ qua ForceCreateIds / RequestId"
+  CustomerSearchPagedCommand:
+    fields: [HotelId, FullName, CareStaffId, GuestClassId, Sex, NationalityId, ConsentEmail, ConsentSms, ExcludeReadOnly]
+    reason: "ExcludeReadOnly (đợt 2) = ô tìm hồ sơ còn lại của hộp gộp (R-03-07-2/4)"
 
 dtoVariants:
   CustomerHotelOptionDTO:
-    purpose: "Một khách sạn của ô lọc Khách sạn"
-    fields: [Id, Code, Name, DisplayName, IsCurrent]
+    purpose: "Một khách sạn của ô lọc Khách sạn (+ cờ nguồn sao chép được phép — A-129 mục 3)"
+    fields: [Id, Code, Name, DisplayName, IsCurrent, CanCopyFrom]
   CustomerCareStaffOptionDTO:
     purpose: "Một nhân viên cho ô chọn"
     fields: [Id, DisplayName]
@@ -202,3 +314,40 @@ dtoVariants:
   CustomerExportRowDTO:
     purpose: "Dòng xuất Excel — KHÔNG IdentificationCard, KHÔNG Birthday (R-03-03-62)"
     fields: [Id, FullName, Sex, NationalityId, NationalityName, IdentificationType, Phone, Email, Address, GuestClassId, GuestClassName, Note, IsAnonymized, CreatedDate, UpdatedDate]
+  # ─── ĐỢT 2 (A-121) ───
+  CustomerGateIssueDTO:
+    purpose: "Một vướng của GATE-11 (R-03-05-7, R-03-07-8) — không dữ liệu cá nhân"
+    fields: [CustomerId, Source, Code, Message, Level, LevelName]
+  CustomerGateResultDTO:
+    purpose: "Kết quả GATE-11: vướng + nguồn đã cắt danh sách (cờ «có thể chưa đủ», R-03-05-8 / R-03-07-10)"
+    fields: [Operation, Issues, HasBlocking, TruncatedSources]
+  CustomerAnonymizeResultDTO:
+    purpose: "Kết quả K71 (lưu ResultJson: chỉ Id + mã)"
+    fields: [CustomerId, Issues, TruncatedSources, IsDuplicate, ResultCode]
+  CustomerMergeResultDTO:
+    purpose: "Kết quả K72 (lưu ResultJson: chỉ Id + mã)"
+    fields: [KeepCustomerId, MergedCustomerId, Issues, TruncatedSources, IsDuplicate, ResultCode]
+  CustomerAnonymizeCandidatePageDTO:
+    purpose: "Một trang quét của lô ẩn danh hoá"
+    fields: [SnapshotMaxId, LastId, ScannedCount, TotalCount, IsFinished, Rows]
+  CustomerAnonymizeCandidateDTO:
+    purpose: "Một khách đủ điều kiện (không còn vướng chặn)"
+    fields: [Id, FullName, IdentificationCard, Phone, Email, CreatedDate, WarningCount]
+  CustomerAnonymizeBatchResultDTO:
+    purpose: "Bảng kết quả lô (R-03-05-33)"
+    fields: [RequestId, Items, ProcessedCount, SkippedCount, ErrorCount, RunningElsewhere, IsDuplicate, ResultCode]
+  CustomerAnonymizeBatchItemDTO:
+    purpose: "Một dòng lô"
+    fields: [BatchId, BatchRequestId, BatchStatus, ItemNo, CustomerId, Result, ResultName, ResultCode]
+  CustomerCopyPreviewDTO:
+    purpose: "Xem trước sao chép (R-03-08-7)"
+    fields: [SourceHotelId, SourceHotelName, TargetHotelId, TargetHotelName, Limit, Rows]
+  CustomerCopyPreviewRowDTO:
+    purpose: "Một dòng xem trước"
+    fields: [SourceCustomerId, FullName, IdentificationCard, NationalityName, Outcome, OutcomeName, ExistingCustomerId, Duplicates]
+  CustomerCopyResultDTO:
+    purpose: "Bảng kết quả Áp dụng (R-03-08-17)"
+    fields: [SourceHotelId, Rows, CopiedCount, SkippedCount, ErrorCount, IsDuplicate, ResultCode]
+  CustomerCopyResultRowDTO:
+    purpose: "Một dòng kết quả"
+    fields: [SourceCustomerId, FullName, IdentificationCard, Result, ResultName, Code, TargetCustomerId]

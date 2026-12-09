@@ -1,0 +1,116 @@
+<!-- scan/night-audit-scan.component.html — F-11-06 M1 «Màn Rà soát dữ liệu»: hàng lọc (Từ ngày · Đến ngày · Module · Mã kiểm) → dải tóm tắt lượt → thẻ «Ngày» (Chưa rà soát xong + Chạy lại riêng ngày)
+     → thẻ «Kết quả kiểm» nhóm theo module rồi ngày (dòng UNSUPPORTED hiện «Chưa hỗ trợ rà soát», không phải Đạt) → thẻ «Tổng vướng» theo mã kiểm / người → thẻ «Vướng» (lọc Ngày / Mức, 50 / 100). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'fact_check'" [title]="pageTitle" />
+    @if (!hasRole(roleKey.ScanIndex)) {
+      <g-empty-state icon="lock" title="night-audit.noRole" />
+    } @else {
+      <div class="g-stack">
+        @switch (state) {
+          @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+          @case ('error') { <g-error-state title="night-audit.scan.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="loadInfo()" /> }
+          @default {
+            @if (info && !info.hasBusinessDate) {
+              <div class="g-note g-note--warn" role="status"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'night-audit.noDate' | translate }}</span></div>
+            } @else if (info) {
+              <div class="g-cluster" role="group" [attr.aria-label]="'night-audit.filter.label' | translate">
+                <ct-date class="input-sm mb-0" label="night-audit.scan.from" [ngModel]="asDate(filter.from)" (ngModelChange)="setFilter('from', $event)" />
+                <ct-date class="input-sm mb-0" label="night-audit.scan.to" [ngModel]="asDate(filter.to)" (ngModelChange)="setFilter('to', $event)" />
+                <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [label]="'night-audit.issue.module'" [dataSource]="moduleChoices"
+                  [ngModel]="filter.module ?? ''" (ngModelChange)="setFilter('module', $event)"></ct-select-for-storage>
+                <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [label]="'night-audit.scan.checkCode'" [dataSource]="checkChoices"
+                  [ngModel]="filter.checkCode ?? ''" (ngModelChange)="setFilter('checkCode', $event)"></ct-select-for-storage>
+              </div>
+              <p class="g-text--sm g-text--muted g-m-0">{{ 'night-audit.scan.rangeHint' | translate: { n: info.maxDays, date: (info.businessDate | date: 'dd/MM/yyyy') } }}</p>
+              @if (rangeError) {
+                <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ rangeError.key | translate: rangeError.params }}</span></div>
+              }
+              @if (running) {
+                <mat-progress-bar mode="indeterminate" />
+                <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'night-audit.scan.running' | translate }}</p>
+              }
+              @if (expired) {
+                <div class="g-note g-note--warn" role="status"><mat-icon>history_toggle_off</mat-icon><span class="g-note__body">{{ 'night-audit.scan.expired' | translate }}</span></div>
+              }
+              @if (result) {
+                <section class="g-card g-status-band" [class.g-status-band--ok]="result.totalIssueCount === 0 && unfinished.length === 0" [class.g-status-band--warn]="result.totalIssueCount > 0 || unfinished.length > 0" role="status">
+                  <div class="g-status-band__row g-status-band__row--center">
+                    <mat-icon class="g-status-band__icon">{{ result.status === 'INTERRUPTED' ? 'error' : result.totalIssueCount === 0 ? 'check_circle' : 'report' }}</mat-icon>
+                    <div class="g-status-band__text">
+                      <div class="g-status-band__title">{{ result.message }}</div>
+                      <div class="g-text--sm g-text--muted">{{ 'night-audit.scan.bandRange' | translate: { from: (result.fromDate | date: 'dd/MM/yyyy'), to: (result.toDate | date: 'dd/MM/yyyy'), module: result.module || ('night-audit.filter.all' | translate), check: result.checkCode || ('night-audit.filter.all' | translate) } }}</div>
+                    </div>
+                    <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.scan.bandDone' | translate: { done: result.doneDayCount, n: result.dayCount, ms: result.durationMs } }}</div>
+                  </div>
+                </section>
+                <section class="g-card g-card--titled">
+                  <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">calendar_month</mat-icon><span>{{ 'night-audit.scan.days' | translate }}</span></h3></div>
+                  <div class="g-card__body">
+                    <g-simple-table [columns]="dayColumns" [rows]="result.days" caption="night-audit.scan.days" emptyText="night-audit.scan.noDay">
+                      <ng-template gSimpleCell="date" let-row>{{ row.date | date: 'dd/MM/yyyy' }}</ng-template>
+                      <ng-template gSimpleCell="done" let-row>
+                        @if (row.done) { <span class="g-status g-status--success"><mat-icon>check_circle</mat-icon>{{ 'night-audit.scan.dayDone' | translate }}</span> }
+                        @else { <span class="g-status g-status--warn"><mat-icon>schedule</mat-icon>{{ 'night-audit.scan.dayNotDone' | translate }}</span> }
+                      </ng-template>
+                      <ng-template gSimpleCell="action" let-row>
+                        @if (!row.done && hasRole(roleKey.ScanRun)) {
+                          <g-button type="text" size="sm" icon="replay" [disabled]="running" (click)="rescanDay(row)">{{ 'night-audit.scan.rescanDay' | translate }}</g-button>
+                        }
+                      </ng-template>
+                    </g-simple-table>
+                  </div>
+                </section>
+                <section class="g-card g-card--titled">
+                  <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">fact_check</mat-icon><span>{{ 'night-audit.check.title' | translate }}</span></h3></div>
+                  <div class="g-card__body g-stack">
+                    @for (g of groups; track g.module) {
+                      <h4 class="g-m-0 g-cluster"><span class="g-text--strong">{{ g.module }}</span><span class="g-text--sm g-text--muted">{{ 'night-audit.scan.groupTotal' | translate: { n: g.issueCount } }}</span></h4>
+                      <g-simple-table [columns]="rowColumns" [rows]="g.rows" caption="night-audit.check.caption" emptyText="night-audit.check.empty">
+                        <ng-template gSimpleCell="date" let-row>{{ row.date ? (row.date | date: 'dd/MM/yyyy') : ('night-audit.scan.current' | translate) }}</ng-template>
+                        <ng-template gSimpleCell="status" let-row>
+                          @let t = tone(row.status);
+                          <span class="g-status g-status--{{ t.tone }}"><mat-icon>{{ t.icon }}</mat-icon>{{ t.key | translate }}</span>
+                        </ng-template>
+                        <ng-template gSimpleCell="note" let-row><span class="g-text--sm g-text--muted">{{ row.note }}</span></ng-template>
+                      </g-simple-table>
+                    } @empty {
+                      <p class="g-text--muted g-m-0">{{ 'night-audit.check.empty' | translate }}</p>
+                    }
+                  </div>
+                </section>
+                @if (result.byCheck.length || result.byUser.length) {
+                  <section class="g-card g-card--titled">
+                    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">summarize</mat-icon><span>{{ 'night-audit.scan.totals' | translate }}</span></h3></div>
+                    <div class="g-card__body g-stack">
+                      <dl class="g-cluster g-m-0">
+                        @for (c of result.byCheck; track c.key) { <div class="g-cluster"><dt class="g-text--muted">{{ c.key }}</dt><dd class="g-m-0 g-text--strong">{{ c.count }}</dd></div> }
+                      </dl>
+                      <dl class="g-cluster g-m-0">
+                        @for (u of result.byUser; track u.key) { <div class="g-cluster"><dt class="g-text--muted">{{ u.userName || ('night-audit.issue.unknownActor' | translate) }}</dt><dd class="g-m-0 g-text--strong">{{ u.count }}</dd></div> }
+                      </dl>
+                    </div>
+                  </section>
+                }
+                <section class="g-card g-card--titled">
+                  <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">report</mat-icon><span>{{ 'night-audit.issue.title' | translate }}</span></h3></div>
+                  <div class="g-card__body g-stack">
+                    <div class="g-cluster" role="group" [attr.aria-label]="'night-audit.filter.label' | translate">
+                      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [label]="'night-audit.scan.date'" [dataSource]="dateChoices"
+                        [ngModel]="viewDate ?? ''" (ngModelChange)="setView('date', $event)"></ct-select-for-storage>
+                      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [label]="'night-audit.issue.level'" [dataSource]="levelOptions"
+                        [ngModel]="viewLevel ?? ''" (ngModelChange)="setView('level', $event)"></ct-select-for-storage>
+                    </div>
+                    <app-night-audit-issue-table mode="scan" [items]="issues" [total]="issueTotal" [pageIndex]="pageIndex" [pageSize]="pageSize" [busy]="issuesBusy" (pageChange)="onIssuePage($event)" (openFix)="openFix($event)" />
+                  </div>
+                </section>
+              } @else if (!running && !expired) {
+                <p class="g-text--sm g-text--muted g-m-0">{{ 'night-audit.scan.notRun' | translate }}</p>
+              }
+            }
+          }
+        }
+      </div>
+    }
+  </div>
+</div>

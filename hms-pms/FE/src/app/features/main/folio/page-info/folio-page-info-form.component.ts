@@ -15,6 +15,8 @@ import { FolioPageInfoDTO, FolioPageInfoSaveResultDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { PAGE_INFO_MAX, buildPageInfoPayload, fieldKey, fingerprintOf, folioRoomIdOf, mustStop, outcomeKind, pageInfoAllBlank, pageInfoReadOnly, taxCodeWarning } from '../folio.util';
 import { dupIsSame, newFolioIntent, sendWithIntent } from '../folio.intent';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 export interface FolioPageInfoData {
   reservationId: number;
@@ -79,9 +81,12 @@ export class FolioPageInfoFormComponent extends BaseDialogModuleComponent<FolioP
     this.load(false);
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng: dữ liệu cũ không còn đúng ⇒ đóng hộp (lessons #25). */
-  protected override onContextChanged(): void {
-    this.close();
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Dựng tiêu đề hộp từ khoá dịch của chức năng. */

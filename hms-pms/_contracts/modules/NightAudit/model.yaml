@@ -1,5 +1,6 @@
-# MODEL — NightAudit (Ngày hệ thống) — MOD-11 · F-11-01; DDL: _architecture/sql-table/TimeSystem.sql (không sửa)
-# Entity ĐÃ CÓ ở mã (module #15) — dùng nguyên, KHÔNG sinh lại. Bảng hệ thống tự quản: KHÔNG cột kiểm toán, KHÔNG Status (R-11-01-23).
+# MODEL — NightAudit (Ngày hệ thống · Đóng ngày) — MOD-11 · F-11-01 (đợt 1) · F-11-02…04 (đợt 2, A-114)
+# DDL: _architecture/sql-table/TimeSystem.sql · NightAuditLog.sql · NightAuditAvailability.sql (không sửa)
+# TimeSystem, NightAuditAvailability ĐÃ CÓ ở mã — dùng nguyên. NightAuditLog TẠO ở đợt 2.
 
 root:
   entity: TimeSystem
@@ -7,14 +8,14 @@ root:
   fields:
     - { name: Id, type: int, key: true, identity: true }                                   # nội bộ, không công bố qua VW-01 (R-11-01-18)
     - { name: HotelId, type: int, required: true, serverComputed: true, fk: Hotel }        # R-11-01-2/16 — một dòng mỗi khách sạn
-    - { name: Date, type: DateTime, required: true, sqlType: "datetime2", serverComputed: true }   # R-11-01-12 — ngày thuần, giờ 00:00:00
+    - { name: Date, type: DateTime, required: true, sqlType: "datetime2", serverComputed: true }   # R-11-01-12 — ngày thuần; +1 khi CloseDay, −1 khi ReopenDay (R-11-02-40, R-11-03-24)
 
   indexes:
     - { name: UX_TimeSystem_HotelId, pattern: uniqueIndex, columns: [HotelId] }            # INV-24, R-11-01-11
 
   listStandard:
     exclude: [export, import]
-    reason: "Không có màn danh sách / Excel: chỉ hộp xem một dòng của khách sạn đang chọn (F-11-01 M1; R-11-01-13)"
+    reason: "Không có màn danh sách / Excel cho TimeSystem (F-11-01 M1; R-11-01-13)"
 
   backend:
     modulePrefix: App
@@ -22,3 +23,45 @@ root:
     namespace: "App.Modules.Main.Domain"   # nhãn LOGIC (moduleName: Main); mã thật nằm ở {app_module} = App.Modules.PMS.Domain (S1)
     dbTable: TimeSystem
     dbSchema: dbo
+
+children:
+  - entity: NightAuditLog
+    implements: IAggregateRoot, IHotelScoped
+    relation: "TimeSystem 1 — N NightAuditLog theo HotelId (không khoá ngoại vật lý, A-60)"
+    appendOnly: true   # R-11-02-52, R-11-04-2 — KHÔNG sửa, KHÔNG xoá qua ứng dụng
+    audit: AUD2        # UserId + CreatedDate (OQ-M11-006; decisions #15)
+    fields:
+      - { name: Id, type: int, key: true, identity: true }                                       # dòng mới nhất = Id lớn nhất của HotelId (R-11-04-18)
+      - { name: HotelId, type: int, required: true, serverComputed: true, fk: Hotel }
+      - { name: Date, type: DateTime, required: true, sqlType: "datetime2", serverComputed: true }   # Close: ngày vừa đóng · Reopen: ngày được mở lại (OQ-M11-002) · SetDate: ngày mới
+      - { name: Action, type: ENightAuditAction, required: true, sqlType: "tinyint", serverComputed: true }   # 0 Close · 1 Reopen · 2 SetDate (CK_NightAuditLog_Action)
+      - { name: UserId, type: int, required: true, serverComputed: true }                         # người bấm xác nhận (R-11-04-6)
+      - { name: CreatedDate, type: DateTime, required: true, sqlType: "datetime2", serverComputed: true }   # UTC+7 (R-11-04-7)
+      - { name: Note, type: string, maxLength: 500, nullable: true }                              # Close tuỳ chọn; Reopen bắt buộc (CK_NightAuditLog_Note)
+      - { name: PreviousDate, type: DateTime, sqlType: "date", nullable: true, serverComputed: true }   # chỉ SetDate (CK_NightAuditLog_PreviousDate)
+      - { name: CheckCount, type: int, nullable: true, serverComputed: true }                     # chỉ Close (CK_NightAuditLog_CloseOnlyColumns)
+      - { name: WarningCount, type: int, nullable: true, serverComputed: true }
+      - { name: CheckSummary, type: string, sqlType: "nvarchar(max)", nullable: true, serverComputed: true }   # R-11-02-43
+      - { name: CheckDurationMs, type: int, nullable: true, serverComputed: true }
+      - { name: SealTransactionCount, type: int, nullable: true, serverComputed: true }           # ≥ 0 (CK_NightAuditLog_SealTransactionCount)
+      - { name: SealRevenue, type: decimal, precision: "15,2", nullable: true, serverComputed: true }
+      - { name: SealPayment, type: decimal, precision: "15,2", nullable: true, serverComputed: true }
+      - { name: SealCash, type: decimal, precision: "15,2", nullable: true, serverComputed: true }
+    indexes:
+      - { name: IX_NightAuditLog_HotelId_Id, pattern: index, columns: [HotelId, Id] }
+      - { name: IX_NightAuditLog_HotelId_Date, pattern: index, columns: [HotelId, Date] }
+    backend:
+      dbTable: NightAuditLog
+      dbSchema: dbo
+
+  - entity: NightAuditAvailability
+    implements: IAggregateRoot
+    relation: "NightAuditLog (Close) 1 — N NightAuditAvailability (khoá chính tổ hợp NightAuditLogId + RoomTypeId) — ĐÃ CÓ ở mã"
+    appendOnly: true
+    fields:
+      - { name: NightAuditLogId, type: int, key: true }
+      - { name: RoomTypeId, type: int, key: true }
+      - { name: AvailableRooms, type: int, required: true }      # R-11-02-41
+    backend:
+      dbTable: NightAuditAvailability
+      dbSchema: dbo

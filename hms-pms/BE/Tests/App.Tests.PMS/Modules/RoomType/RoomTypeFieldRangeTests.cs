@@ -74,10 +74,10 @@ public sealed class RoomTypeFieldRangeTests : IDisposable
         _rig.Rows("SELECT Code, GuestNumber, \"Order\" FROM \"RoomType\" ORDER BY Code").Should().Equal("MAX|20|9999", "MIN|1|0");
 
         // ── Sửa: ngoài miền bị từ chối, bản ghi không đổi ──
-        var editGuests = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = max.Data!.Id, Code = "MAX", Name = "Bien cao", GuestNumber = 21, Order = 9999, Status = true });
+        var editGuests = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = max.Data!.Id, Code = "MAX", Name = "Bien cao", GuestNumber = 21, Order = 9999, Status = true });
         editGuests.Status.Should().BeFalse();
         editGuests.Field.Should().Be("GuestNumber");
-        var editOrder = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = max.Data.Id, Code = "MAX", Name = "Bien cao", GuestNumber = 20, Order = 10000, Status = true });
+        var editOrder = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = max.Data.Id, Code = "MAX", Name = "Bien cao", GuestNumber = 20, Order = 10000, Status = true });
         editOrder.Status.Should().BeFalse();
         editOrder.Field.Should().Be("Order");
         _rig.Rows("SELECT Code, GuestNumber, \"Order\" FROM \"RoomType\" WHERE Code = 'MAX'").Should().Equal("MAX|20|9999");
@@ -92,20 +92,20 @@ public sealed class RoomTypeFieldRangeTests : IDisposable
         var own = await _rig.CreateRoomTypeAsync(RoomTypeServiceRig.Dept1, "STD", "Standard", order: 1);
         var foreign = await _rig.CreateRoomTypeAsync(RoomTypeServiceRig.Dept2, "DLX", "Deluxe", order: 2);
 
-        var missing = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = 9999, Code = "X", Name = "X", GuestNumber = 99, Order = -5, Status = null });
+        var missing = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = 9999, Code = "X", Name = "X", GuestNumber = 99, Order = -5, Status = null });
         missing.Status.Should().BeFalse();
         missing.Message.Should().Be(ResponseMessages.NotFound, "NOT_FOUND đứng TRƯỚC định dạng và miền (PRD §5)");
 
         var foreignRequest = _rig.Request(RoomTypeServiceRig.Dept1);
-        var foreignEdit = await foreignRequest.Service.Edit(new() { Id = foreign, Code = "DLX", Name = "Deluxe", GuestNumber = 99, Order = -5, Status = null });
+        var foreignEdit = await foreignRequest.EditStamped(new() { Id = foreign, Code = "DLX", Name = "Deluxe", GuestNumber = 99, Order = -5, Status = null });
         foreignEdit.Status.Should().BeFalse();
         foreignRequest.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("khách sạn khác ⇒ 403 chứ không phải lỗi định dạng / miền");
         _rig.Rows($"SELECT GuestNumber, \"Order\", Status FROM \"RoomType\" WHERE Id = {foreign}").Should().Equal("2|2|1");
 
-        var noStatus = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = own, Code = "STD", Name = "Standard", GuestNumber = 99, Order = 1, Status = null });
+        var noStatus = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = own, Code = "STD", Name = "Standard", GuestNumber = 99, Order = 1, Status = null });
         (noStatus.Field, noStatus.Message).Should().Be(("Status", "Trạng thái không được để trống"), "định dạng đứng TRƯỚC miền: Trạng thái trống báo trước dù Sức chứa cũng sai");
 
-        var badRange = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = own, Code = "STD", Name = "Standard", GuestNumber = 99, Order = 1, Status = true });
+        var badRange = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = own, Code = "STD", Name = "Standard", GuestNumber = 99, Order = 1, Status = true });
         badRange.Field.Should().Be("GuestNumber");
         _rig.Rows($"SELECT GuestNumber, \"Order\", Status FROM \"RoomType\" WHERE Id = {own}").Should().Equal("2|1|1");
     }

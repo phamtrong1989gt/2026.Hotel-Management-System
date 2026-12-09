@@ -20,6 +20,8 @@ open: []
 
 # F-04-03 — Phụ phí đến sớm và về muộn
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho Quản lý khách sạn khai báo phụ phí khi khách nhận phòng sớm hơn giờ chuẩn hoặc trả phòng muộn hơn giờ chuẩn: mỗi **tiêu đề** gắn với MỘT loại phòng và MỘT nhóm nguồn khách, chứa các **mốc giờ lệch** chia hai nhóm (đến sớm, về muộn), mỗi mốc có bảy giá theo thứ trong tuần. Phụ phí không chốt sẵn: MOD-08 tra giá qua VW-08 đúng lúc tính tiền và tự xác định khách đến sớm hay về muộn; MOD-04 chỉ trả số tiền theo loại mốc.
 

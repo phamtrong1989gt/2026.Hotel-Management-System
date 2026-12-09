@@ -15,6 +15,8 @@ import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 import {
   HOUR_NAME_MAX_LENGTH, TicketPriceForHourCommand, TicketPriceForHourDTO, TicketPriceForHourOptionDTO,
 } from '../ticket-price-for-hour.model';
@@ -97,11 +99,6 @@ export class TicketPriceForHourEditComponent
     return this.translate.instant(this.isCreate ? 'ticket-price-for-hour.modal-create' : 'ticket-price-for-hour.modal-edit');
   }
 
-  /** Nhãn nút Lưu: lần đầu hộp giữ mở nên là «Lưu»; khi sửa là «Lưu & đóng». */
-  get saveLabel(): string {
-    return this.translate.instant(this.isCreate ? 'ticket-price-for-hour.save' : 'ticket-price-for-hour.saveClose');
-  }
-
   /** Công tắc đang bị khoá vì chưa có mốc ⇒ hiện ghi chú «Chỉ bật được khi có ít nhất một mốc giờ». */
   get showLockNote(): boolean { return isActiveLocked(this.isCreate, this.data?.dto); }
 
@@ -139,14 +136,40 @@ export class TicketPriceForHourEditComponent
 
   /** Lưu phần cha: Thêm ⇒ giữ hộp (trả null), Sửa ⇒ trả phong bì cho footer đóng hộp; footer đặt lỗi dưới đúng ô theo `field`. */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return isEdit ? this.saveEdit() : this.saveCreate();
+  };
+
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7 / A-142 — khuôn floor-edit, lessons #25) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. Công khai: mẫu HTML truyền xuống lưới mốc ⇒ hộp mốc / nút xoá mốc đối chiếu cùng mốc (A-143). */
+  readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa; người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('ticket-price-for-hour.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.headerId).subscribe({ next: done, error: () => done(null) });
   };
 
   /** Móc trước khi xoá (R-04-02-21): đọc lại số mốc; còn mốc ⇒ chặn kèm câu «Không thể xoá vì còn N mốc giờ», không hỏi; không đọc được ⇒ chặn (fail-closed). */
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.headerId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     const res = await firstValueFrom(this.service.getById(id));
     const m = this.responseAdapter.mutation(res);
     const total = m.ok ? itemCountOf(this.responseAdapter.payload<TicketPriceForHourDTO>(res)) : null;
@@ -159,20 +182,12 @@ export class TicketPriceForHourEditComponent
     return this.translate.instant('ticket-price-for-hour.confirm.delete.message', { name: this.data?.dto?.name ?? '' });
   }
 
-  /** Thêm tiêu đề (không gửi `isActive`); thành công ⇒ toast, chuyển hộp sang chế độ sửa TẠI CHỖ và trả null để footer không đóng; lỗi ⇒ trả phong bì. */
-  private async saveCreate(): Promise<any> {
-    const res = await firstValueFrom(this.service.create(buildCreatePayload(this.form.getRawValue()) as TicketPriceForHourCommand));
-    const m = this.responseAdapter.mutation(res);
-    if (!m.ok) return res;
-    const dto = this.responseAdapter.payload<TicketPriceForHourDTO>(res);
-    if (!dto?.id) return res;
-    this.gSnack.success({ title: m.message ?? '' });
-    this.data.dto = dto;
-    this.data.command = new TicketPriceForHourCommand(dto);
-    this.form.patchValue(this.data.command);
-    this.form.markAsPristine();
-    this.applyDetail();
-    return null;
+  /**
+   * Thêm tiêu đề (không gửi `isActive`): trả NGUYÊN phong bì cho footer. Footer có `[stayOpenOnCreate]` nên «Lưu» ở chế độ Thêm GIỮ hộp và chuyển sang chế độ sửa tại chỗ (lõi đổ `data.dto` / `data.command`, nạp lại chi tiết bằng `GetById`
+   * rồi `applyDetail()` mở khoá tab + công tắc); «Lưu và thêm mới» làm trống form để nhập tiêu đề kế tiếp. Lỗi ⇒ footer đặt lỗi dưới đúng ô theo `field`.
+   */
+  private saveCreate(): Promise<any> {
+    return firstValueFrom(this.service.create(buildCreatePayload(this.form.getRawValue()) as TicketPriceForHourCommand));
   }
 
   /**
@@ -180,6 +195,7 @@ export class TicketPriceForHourEditComponent
    * (loại phòng, nhóm) có tiêu đề bật khác ⇒ hỏi M4 nêu tên tiêu đề sẽ tắt, «Huỷ» ⇒ không ghi; không tìm được ⇒ không ghi. Máy chủ vẫn tự đối chiếu khi ghi.
    */
   private async saveEdit(): Promise<any> {
+    const opened = this.data.dto;   // bản người dùng đang nhìn (GetById lúc mở / lần nạp lại gần nhất) — mốc khoá lạc quan A-141 lấy từ ĐÂY, không từ bản đọc lại
     const read = await firstValueFrom(this.service.getById(this.headerId));
     const readResult = this.responseAdapter.mutation(read);
     const fresh = readResult.ok ? this.responseAdapter.payload<TicketPriceForHourDTO>(read) : null;
@@ -197,7 +213,15 @@ export class TicketPriceForHourEditComponent
       if (other === undefined) return this.errorResult(m.message || this.translate.instant('base.msg-not-data'));
       if (other && !(await this.confirmActivate((name ?? '').trim(), other.name))) return null;
     }
-    return firstValueFrom(this.service.edit(buildEditPayload({ name, isActive: decision.isActive }, fresh) as TicketPriceForHourCommand));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đọc lại / hỏi M4 ⇒ không gửi (lessons #25)
+    // Khoá lạc quan (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): gửi mốc của bản LÚC MỞ; người khác đã đổi / bật-tắt tiêu đề sau đó ⇒ máy chủ trả ERR-STATE ⇒ báo, GIỮ hộp
+    // (bản mới đã đổ vào form ở trên — ô chưa chạm nhận giá trị mới) để người dùng xem lại rồi Lưu lần nữa với mốc mới.
+    const res = await firstValueFrom(this.service.edit(withEditStamp(buildEditPayload({ name, isActive: decision.isActive }, fresh), opened) as unknown as TicketPriceForHourCommand));
+    const m = this.responseAdapter.mutation(res);
+    if (!isStaleReply(m)) return res;
+    this.gSnack.warn({ title: m.message ?? '' });
+    this.cdr.markForCheck();
+    return null;
   }
 
   /** Hộp M4 «Bật tiêu đề …?»: «Bật» ⇒ true, «Huỷ» ⇒ false. */

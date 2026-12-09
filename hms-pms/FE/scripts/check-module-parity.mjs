@@ -21,6 +21,8 @@ const ALLOW = {
     shared: 'Thành phần dùng chung của app (không phải module nghiệp vụ).',
     error: 'Trang lỗi của khung app.',
     'landing-page': 'Trang mở đầu của khung app.',
+    // 2026-12-06 (dev chốt; phiếu lõi _bmad/_pending/2026-12-06_PMS_ban-mau-ui-module-sample-fe): bản mẫu UI vẽ trước bằng FE thật, dữ liệu giả, route chỉ-dev — không có BE theo định nghĩa.
+    sample: 'Module MẪU UI (chỉ FE, dữ liệu giả, route chỉ môi trường dev) — vẽ trước màn phức tạp, chốt rồi chuyển parts sang module thật; không có project BE.',
     // Module CHÍNH của phần mềm: project BE App.Modules.PMS ↔ thư mục FE `features/main` (D1 của khung FE, _bmad/custom/fe/custom/fe-placement.yaml): tên LOGIC `Main` (route / URL `api/main`, `/main/…`)
     // giữ nguyên cho MỌI phần mềm, không đổi theo tên project BE. Ánh xạ cố định main → App.Modules.PMS.
     main: 'Giao diện của module nghiệp vụ App.Modules.PMS — giữ tên thư mục `main` theo tên logic Main của khung (route / URL), không đổi theo tên project BE.',

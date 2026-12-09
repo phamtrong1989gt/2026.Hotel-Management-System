@@ -89,10 +89,11 @@ const gate = (roomId, verdict, message = '') => ({ roomId, code: `P${roomId}`, v
 
 // ─── (1) payload ───────────────────────────────────────────────────────────────
 
-test('buildCreatePayload: ĐÚNG sáu khoá (không id / hotelId / cột buồng phòng / confirmWarnings); Mã đã cắt khoảng trắng; ba khoá ngoại + Thứ tự là số', () => {
+test('buildCreatePayload: ĐÚNG năm khoá (không id / hotelId / cột buồng phòng / confirmWarnings / status — phòng mới LUÔN Sử dụng, decisions #29); Mã đã cắt khoảng trắng; ba khoá ngoại + Thứ tự là số', () => {
   const p = util.buildCreatePayload(raw({ hotelId: 99, housekeepingStatus: 1, confirmWarnings: true }));
-  assert.deepEqual(Object.keys(p).sort(), ['code', 'floorId', 'order', 'roomTypeId', 'status', 'zoneId']);
-  assert.deepEqual(p, { zoneId: 4, floorId: 11, roomTypeId: 2, code: 'P101', order: 5, status: true });
+  assert.deepEqual(Object.keys(p).sort(), ['code', 'floorId', 'order', 'roomTypeId', 'zoneId']);
+  assert.deepEqual(p, { zoneId: 4, floorId: 11, roomTypeId: 2, code: 'P101', order: 5 });
+  assert.equal('status' in util.buildCreatePayload(raw({ status: false })), false, 'form có status=false cũng KHÔNG đi lên máy chủ');
 });
 
 test('buildCreatePayload: ô trống / lạ ⇒ null tường minh (KHÔNG 0 — BE từ chối dưới đúng ô); Thứ tự 0 hợp lệ giữ nguyên', () => {
@@ -150,7 +151,7 @@ test('zoneIdFromFilter + floorFilterApi: chỉ khi lưới lọc ĐÚNG MỘT kh
   assert.equal(util.zoneIdFromFilter('4'), 4);
   assert.equal(util.zoneIdFromFilter([4]), 4);
   for (const bad of [undefined, null, '', [], [1, 2], 0, 'x']) assert.equal(util.zoneIdFromFilter(bad), null, JSON.stringify(bad));
-  assert.equal(util.floorFilterApi(4), 'api/main/Room/SearchFloors?zoneId=4');
+  assert.equal(util.floorFilterApi(4), 'api/main/Room/SearchFloors?zoneId=4&activeOnly=false', 'ô lọc chọn được cả tầng đã Ngừng sử dụng');
   assert.equal(util.floorFilterApi(null), 'api/main/Room/SearchFloors');
   assert.equal(util.floorFilterApi([1, 2]), 'api/main/Room/SearchFloors');
 });
@@ -330,6 +331,9 @@ test('room-blocks.util: làm sạch GetByRoom (thiếu Id ⇒ bỏ dòng; Trạn
   assert.deepEqual(blocks.buildNotePayload(1, 0), { roomId: 1, advancedNoteId: null });
   assert.equal(blocks.noteLabelOf({ code: 'HB', name: 'Hướng biển' }), 'HB – Hướng biển');
   assert.equal(blocks.noteLabelOf({ code: 'HB', name: '' }), 'HB');
+  // câu khoá của khối con: đã đổi khách sạn ⇒ hotelChanged (ưu tiên, kể cả khi đang Thêm); còn lại ⇒ saveFirst (review Room 2026-12-02).
+  assert.equal(blocks.blockLockKey(true), 'room.blocks.hotelChanged');
+  assert.equal(blocks.blockLockKey(false), 'room.blocks.saveFirst');
 });
 
 // ─── (7) cột + i18n ───────────────────────────────────────────────────────────
@@ -379,4 +383,48 @@ test('i18n: vi và en cùng bộ khoá lá; hộp B24 đủ năm khoá, summary 
     assert.ok(vi.room[key], `thiếu ${key} (vi)`);
     assert.ok(en.room[key], `thiếu ${key} (en)`);
   }
+});
+
+// ── review Room 2026-12-02: khoá lạc quan của Sửa + đổi khách sạn khi hộp đang mở + ô lọc mọi trạng thái ──────────────────────────────────
+
+test('Khoá lạc quan: Sửa gửi expectedUpdatedDate = mốc bản ghi HIỆN TẠI (updatedDate, chưa sửa lần nào ⇒ createdDate) NGUYÊN chuỗi; thiếu mốc ⇒ null (máy chủ từ chối, KHÔNG gửi mốc giả)', async () => {
+  const loadedStamp = await loadTs(join(APP, 'features', 'shared', 'catalog-edit-stamp.util.ts'));
+  const stamp = loadedStamp.mod;
+  loadedStamp.cleanup();
+  const payload = util.buildEditPayload(raw(), false);
+  const sent = stamp.withEditStamp(payload, { createdDate: '2026-01-01T08:00:00', updatedDate: '2026-02-03T09:10:11.1234567' });
+  assert.equal(sent.expectedUpdatedDate, '2026-02-03T09:10:11.1234567');
+  assert.equal(stamp.withEditStamp(payload, { createdDate: '2026-01-01T08:00:00', updatedDate: null }).expectedUpdatedDate, '2026-01-01T08:00:00', 'chưa sửa lần nào ⇒ createdDate');
+  assert.equal(stamp.withEditStamp(payload, null).expectedUpdatedDate, null);
+  assert.equal(stamp.withEditStamp(payload, { createdDate: '2026-01-01T08:00:00', updatedDate: '' }).expectedUpdatedDate, null, 'updatedDate sai dạng ⇒ KHÔNG rơi về createdDate (sẽ ERR-STATE oan)');
+  assert.equal(stamp.isStaleReply({ ok: false, field: 'ExpectedUpdatedDate' }), true);
+  assert.equal(stamp.isStaleReply({ ok: false, field: 'Code' }), false);
+  assert.equal(stamp.isStaleReply({ ok: true, field: 'ExpectedUpdatedDate' }), false);
+});
+
+test('Ô lọc lưới: Khu vực / Loại phòng / Tầng gửi activeOnly=false (chọn được cả mục đã Ngừng); ô chọn của hộp Thêm / Sửa KHÔNG gửi (service.zoneSearchUrl / roomTypeSearchUrl trần)', async () => {
+  const loadedModel = await loadTs(join(DIR, 'room.model.ts'));
+  const model = loadedModel.mod;
+  loadedModel.cleanup();
+  assert.equal(model.ROOM_ZONE_FILTER_API, 'api/main/Room/SearchZones?activeOnly=false');
+  assert.equal(model.ROOM_TYPE_FILTER_API, 'api/main/Room/SearchRoomTypes?activeOnly=false');
+  assert.equal(model.ROOM_FLOOR_FILTER_API, 'api/main/Room/SearchFloors', 'chưa lọc khu vực ⇒ địa chỉ trần (BE trả rỗng)');
+  assert.equal(util.floorFilterApi(null), 'api/main/Room/SearchFloors');
+});
+
+test('roomContextEffect: đổi ĐƠN VỊ khi hộp mở ⇒ hotelChanged + bỏ lựa chọn khu vực / tầng / loại; cùng đơn vị ⇒ chỉ nạp lại (giữ lựa chọn); chỉ account mới đổi khách sạn; «Tải lại tất cả» thủ công nạp lại', () => {
+  const diff = util.roomContextEffect({ kind: 'account' }, 11, 22);
+  assert.deepEqual(diff, { hotelChanged: true, reloadLookups: true, clearNote: true, clearCatalogSelection: true });
+  const same = util.roomContextEffect({ kind: 'account' }, 11, 11);
+  assert.deepEqual(same, { hotelChanged: false, reloadLookups: true, clearNote: true, clearCatalogSelection: false }, 'làm mới tài khoản cùng đơn vị: nạp lại, GIỮ loại phòng / khu vực đã chọn');
+  assert.equal(util.roomContextEffect({ kind: 'catalog', manual: true }, 11, 22).hotelChanged, false, 'chỉ sự kiện account mới đổi khách sạn');
+  assert.equal(util.roomContextEffect({ kind: 'catalog', manual: true }, 11, 11).reloadLookups, true);
+  assert.deepEqual(util.roomContextEffect({ kind: 'catalog' }, 11, 22), { hotelChanged: false, reloadLookups: false, clearNote: false, clearCatalogSelection: false });
+  assert.equal(util.roomContextEffect({ kind: 'account' }, null, 0).hotelChanged, false, 'null và 0 cùng nghĩa «chưa gắn đơn vị» (sameHotel)');
+});
+
+test('codeEditableAfterLoad (R-02-05-13, A-145): ô Mã MỞ chỉ khi số tham chiếu đúng 0; > 0 / chưa biết ⇒ KHOÁ (cả khi lần nạp trước đã mở)', () => {
+  assert.equal(util.codeEditableAfterLoad(0), true);
+  assert.equal(util.codeEditableAfterLoad(3), false);
+  assert.equal(util.codeEditableAfterLoad(null), false);
 });

@@ -50,7 +50,7 @@ root:
     permission: Edit
     body: CreateUnitCommand
     response: "UnitDTO"
-    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-03-5). HotelId do máy chủ gán (R-01-03-17). Ghi nhật ký cùng giao dịch (R-01-03-16). KHÔNG nhận ConfirmUnitRename."
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-03-5). HotelId do máy chủ gán (R-01-03-17). Ghi nhật ký cùng giao dịch (R-01-03-16). KHÔNG nhận ConfirmUnitRename. Tranh chấp (hai lượt cùng qua bước kiểm trước, chỉ mục duy nhất chặn) ⇒ cùng câu + field Code / Name theo tên chỉ mục (A-145; Edit cũng vậy)."
 
   - action: Edit
     method: PUT
@@ -63,7 +63,10 @@ root:
       Name (đã bỏ khoảng trắng) khác Name đang lưu — so từng ký tự — VÀ đếm tham chiếu (Service + Product) > 0 VÀ ConfirmUnitRename ≠ true ⇒ TỪ CHỐI, không ghi, câu
       "Đơn vị tính đang được sử dụng, cần xác nhận đổi tên" (nhãn UNIT_RENAME_UNCONFIRMED; kể cả gọi thẳng API) (R-01-03-11, R-01-03-12, BR-M01-056). Đổi Code không cảnh báo.
       Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-03-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]. Một lần Lưu vừa đổi tên vừa tắt Status: M5 trước M4,
-      xác nhận cả hai ⇒ MỘT lệnh Edit (R-01-03-13). Đếm lại trong cùng giao dịch ghi.
+      xác nhận cả hai ⇒ MỘT lệnh Edit (R-01-03-13). Đếm lại trong cùng giao dịch ghi — giao dịch SERIALIZABLE khi có đếm (đổi tên chưa xác nhận; A-145, PRD 9.12); bế tắc 1205 ⇒ «Dữ liệu vừa được người khác đổi cùng lúc…», không ghi.
+      Lệnh Sửa KHÔNG có mặc định cho Status (drift #1 nâng lõi 7.2.1): `[Required] bool?` — thiếu ⇒ 400 «Trạng thái không được để trống», KHÔNG lặng lẽ bật lại bản ghi đang Ngừng (mặc định true chỉ ở Create).
+      ExpectedUpdatedDate bắt buộc (A-140 C2): mốc UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại»
+      (field ExpectedUpdatedDate), KHÔNG ghi; người khác ghi chen giữa lúc kiểm và lúc lưu (UpdatedDate là concurrency token) ⇒ cùng ERR-STATE. Không trường nào đổi ⇒ không ghi CSDL / nhật ký.
 
   - action: Delete
     method: DELETE
@@ -71,7 +74,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "UnitDTO"
-    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Service.UnitId + Product.UnitId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-03-9, R-01-03-10). Không cascade."
+    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Service.UnitId + Product.UnitId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-03-9, R-01-03-10). Đếm lại + xoá trong CÙNG giao dịch SERIALIZABLE (PRD 9.10, A-140 C3); người khác vừa sửa ⇒ ERR-STATE (không xoá). Không cascade."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận), M4 (đổi Status bật→tắt, R-01-03-8)
@@ -98,8 +101,8 @@ commands:
     fields: [Code, Name, Status]
     reason: "ConfirmUnitRename (commandOnly) chỉ áp cho lệnh Sửa — thêm mới chưa có bản ghi nào tham chiếu (R-01-03-12)"
   EditUnitCommand:
-    fields: [Id, Code, Name, Status, ConfirmUnitRename]
-    reason: "thêm ConfirmUnitRename: đầu vào lệnh Sửa, không lưu ở Unit — máy chủ từ chối đổi Name của đơn vị còn tham chiếu khi tham số ≠ true (R-01-03-12, BR-M01-056)"
+    fields: [Id, Code, Name, Status, ConfirmUnitRename, ExpectedUpdatedDate]
+    reason: "thêm ConfirmUnitRename: đầu vào lệnh Sửa, không lưu ở Unit — máy chủ từ chối đổi Name của đơn vị còn tham chiếu khi tham số ≠ true (R-01-03-12, BR-M01-056). Status · ExpectedUpdatedDate kiểu `?` + [Required] (drift #1; A-140 C2): thiếu ⇒ 400; ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), KHÔNG lưu, lệch ⇒ ERR-STATE."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

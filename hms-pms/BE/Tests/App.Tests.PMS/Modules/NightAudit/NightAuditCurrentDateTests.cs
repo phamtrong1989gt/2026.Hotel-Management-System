@@ -126,7 +126,7 @@ public sealed class NightAuditCurrentDateTests : IDisposable
         var module = new ServiceCollection().AddPmsModule();
 
         var service = module.Should().ContainSingle(d => d.ServiceType == typeof(INightAuditService)).Subject;
-        service.ImplementationType.Should().Be(typeof(NightAuditService));
+        (service.ImplementationType ?? service.ImplementationFactory as object).Should().NotBeNull();   // đợt 2: AddRoleService (dịch vụ GHI) — đăng ký bằng hàm dựng theo vai trò
         service.Lifetime.Should().Be(ServiceLifetime.Scoped);
         var view = module.Should().ContainSingle(d => d.ServiceType == typeof(ITimeSystemView)).Subject;
         view.ImplementationType.Should().Be(typeof(TimeSystemView));

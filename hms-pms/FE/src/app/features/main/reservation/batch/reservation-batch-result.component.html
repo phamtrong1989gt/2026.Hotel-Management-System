@@ -1,0 +1,33 @@
+<!-- batch/reservation-batch-result.component.html — bảng kết quả từng dòng của một lô (UI-06-11-1, hộp tự dựng). dev chốt 2026-12-03 (decisions #92, review A9): tổng = hàng pill; bảng g-simple-table cột cố định
+     (STT · Phòng · Kết quả pill · Chi tiết (câu; mã mờ chỉ khi dòng không có chữ nào — Đ3-B) · Phí huỷ đã ghi / Khách đã gán (HỌ TÊN — G7)); không cột mã nội bộ phòng-đơn; «Sao chép danh sách lỗi» (không số giấy tờ). -->
+@if (result; as r) {
+  <div class="g-cluster g-cluster--between">
+    <div class="g-cluster">
+      <span class="g-status g-status--info"><mat-icon aria-hidden="true">info</mat-icon>{{ statusKey | translate }}</span>
+      <span class="g-status g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'reservation.batch.item.processed' | translate }} {{ r.processed }}</span>
+      <span class="g-status"><mat-icon aria-hidden="true">remove_circle_outline</mat-icon>{{ 'reservation.batch.item.skipped' | translate }} {{ r.skipped }}</span>
+      @if (r.held > 0) { <span class="g-status g-status--info"><mat-icon aria-hidden="true">info</mat-icon>{{ 'reservation.batch.item.held' | translate }} {{ r.held }}</span> }
+      <span class="g-status" [class.g-status--error]="r.errors > 0"><mat-icon aria-hidden="true">{{ r.errors > 0 ? 'error' : 'check_circle' }}</mat-icon>{{ 'reservation.batch.item.error' | translate }} {{ r.errors }}</span>
+      @if (r.notProcessed > 0) { <span class="g-status"><mat-icon aria-hidden="true">remove_circle_outline</mat-icon>{{ 'reservation.batch.item.notProcessed' | translate }} {{ r.notProcessed }}</span> }
+    </div>
+    @if (errorLines.length > 0) {
+      <g-button type="text" size="sm" icon="content_copy" (click)="copyErrors()">{{ 'reservation.batch.copyErrors' | translate }}</g-button>
+    }
+  </div>
+  @if (r.runningElsewhere) {
+    <div class="g-note g-note--warn" role="status"><mat-icon>sync</mat-icon><span class="g-note__body">{{ 'reservation.batch.elsewhere' | translate }}</span></div>
+  }
+  @if (r.status === 4) {
+    <div class="g-note g-note--warn" role="status"><mat-icon>event</mat-icon><span class="g-note__body">{{ 'reservation.batch.dayStopped' | translate: { from: day(r.expectedDate), to: day(r.currentSystemDate) } }}</span></div>
+  }
+  <g-simple-table [columns]="columns" [rows]="r.items" caption="reservation.batch.resultCaption" dense fixed>
+    <ng-template gSimpleCell="result" let-item>
+      <span class="g-status" [class.g-status--success]="tone(item) === 'success'" [class.g-status--error]="tone(item) === 'error'" [class.g-status--info]="tone(item) === 'info'" [class.g-status--warn]="tone(item) === 'warn'"><mat-icon aria-hidden="true">{{ toneIcon(item) }}</mat-icon>{{ itemText(item) | translate }}</span>
+    </ng-template>
+    <ng-template gSimpleCell="message" let-item>
+      <span>{{ item.message ?? '' }}</span>
+      @if (item.holdContent) { <span class="g-text--muted"> {{ item.holdContent }}</span> }
+      @if (codeOf(item); as code) { <span class="g-text--xs g-text--muted">{{ code }}</span> }
+    </ng-template>
+  </g-simple-table>
+}

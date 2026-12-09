@@ -1,0 +1,64 @@
+<!-- receive/stock-receive-form.component.html — M4 «Hộp Nhập kho» (form-dialog create, dialog-md, 5 ô ⇒ HAI nhóm có tiêu đề + icon (UL24); ux/kinds/form-dialog). Đầu thân theo thứ tự: ghi chú sau lệnh bị từ chối ·
+     lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống. Footer: «Nhập kho» + «Đóng» + biểu tượng hợp lệ; KHÔNG Xoá, KHÔNG «Lưu và thêm mới» (UI-12-03-2 — hộp THAO TÁC ghi sổ, không phải hộp thêm / sửa). -->
+<g-dialog-header [data]="data" [title]="'stock.modal-create' | translate" icon="add_box" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+        <span class="g-note__body">{{ topNote.text }}</span>
+        @if (topNote.useNewDate) {
+          <g-button type="text" size="sm" icon="event" (click)="useNewDate()">{{ 'stock.useNewDate' | translate }}</g-button>
+        }
+      </div>
+    }
+    @if (contextState === 'failed') {
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>error</mat-icon>
+        <span class="g-note__body">{{ 'stock.contextFailed' | translate }}</span>
+        <g-button type="text" size="sm" icon="refresh" (click)="loadContext()">{{ 'stock.retry' | translate }}</g-button>
+      </div>
+    }
+    @if (contextState === 'ready' && !systemDate) {
+      <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock.noSystemDate' | translate }}</span></p>
+    }
+    <section class="g-fg">
+      <div class="g-fg__head"><mat-icon>warehouse</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.sectionWhere' | translate }}</h3></div>
+      <div class="g-form-row g-form-row--1">
+        <ct-select-for-api class="g-col-full" [dataSource]="productApiUrl" valueField="id" nameField="displayName" label="stock.form.productId" placeholder="stock.productPlaceholder"
+                           placeholderLabel="stock.productSearch" [required]="true" [filteredOptions]="productOptions$" [selectedValue]="form.get('productId')?.value"
+                           [selectedLabel]="productLabel" [errorText]="productError" (valueChange)="onProductPicked($event)" />
+      </div>
+      <div class="g-form-row">
+        <ct-field type="select" [options]="controlOptions.warehouseId" [dataSource]="warehouseChoices" valueField="id" nameField="name" />
+        <ct-field type="date" [options]="controlOptions.expectedDate" />
+      </div>
+    </section>
+    <section class="g-fg">
+      <div class="g-fg__head"><mat-icon>inventory_2</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.sectionHowMuch' | translate }}</h3></div>
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="money" [options]="controlOptions.quantity" [maxDecimals]="3" [allowNegative]="true" [currency]="unitName" />
+      </div>
+      <ct-info [options]="stockInfo" layout="inline" [columns]="2" />
+      @if (negativeAfter) {
+        <p class="g-field__note g-field__note--warn g-m-0" role="status">{{ 'stock.stillNegative' | translate }}</p>
+      }
+      @if (openingHint) {
+        <p class="g-field__note g-m-0">{{ 'stock.openingHint' | translate }}</p>
+      }
+      @if (stockFailed) {
+        <div class="g-note g-note--error" role="alert">
+          <mat-icon>error</mat-icon>
+          <span class="g-note__body">{{ 'stock.stockFailed' | translate }}</span>
+          <g-button type="text" size="sm" icon="refresh" (click)="loadStock()">{{ 'stock.retry' | translate }}</g-button>
+        </div>
+      }
+      <div class="g-form-row g-form-row--1">
+        <ct-textarea [options]="controlOptions.note" [rows]="2">
+          <mat-hint align="end">{{ noteLength }}/500</mat-hint>
+        </ct-textarea>
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Receive" [saveApi]="saveApi" [saveLabel]="'stock.receive' | translate" saveIcon="add_box" [hideSaveNew]="true" [loading]="contextState === 'loading'" [closeAction]="close.bind(this)" />

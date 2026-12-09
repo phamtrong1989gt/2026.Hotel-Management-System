@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-23 (GEN) · `fp` = `9f0628a13f475ac3`
-- Đã sinh (2026-11-23, `pt-dev` PHASES spec,be,fe): BE 14 tệp mới + 3 tệp thêm · spec 5 tệp + `_session` · script SSO `sso-075` · FE 11 tệp (7 mã + 2 i18n + 2 test node) + route · test BE `Modules/TaxAndServiceCharge` (15 tệp) — số ca đo bằng lệnh ở báo cáo bàn giao
+- Lần kiểm cuối có dòng history: 2026-12-02 (FIX) · `fp` = `7181dfab76e06df6` — đợt A-145 (2026-12-03) CHƯA có dòng history (điều phối ghi sau review) ⇒ `module-session-check` S5 báo fingerprint đổi là ĐÚNG.
+- Đợt A-145 (2026-12-03, chuỗi 5 cùng Hotel — decisions #25): Sửa SERIALIZABLE + 1205 ⇒ ConcurrentWrite (Sửa / Xoá); 3 lô `MapBatchFailure` + `Next(…, ctx.Now)`; FE đổi khách sạn (lưới + hộp); bỏ quyền Detail (sso-075 + khối gỡ cuối tệp); PRD / api / screens khớp mã.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: gate máy (dotnet test · tsc · ngc · node test · layout-lint) → review BE + FE (`pt-rev`) → ghi dòng GEN; dev chạy script `sso-075` trên CSDL SSO rồi cấp quyền `TaxAndServiceCharge/*` cho vai trò quản trị.
+- Điều phối: review lô A-145 → ghi dòng history (FIX) → chạy khối «A-145 — gỡ Detail thừa» cuối `scripts/sql/2026-11-23_sso-075_tax-and-service-charge.sql` trên CSDL SSO dev (gỡ RoleDetail + RoleAction `TaxAndServiceCharge/Detail`), khởi động lại API SSO.
+- Chưa kiểm: bế tắc / khoá khoảng thật giữa Tax Sửa ↔ Hotel Sửa trên SQL Server (SQLite không có khoá khoảng); trình duyệt (đổi khách sạn khi màn / hộp mở).
 
 ## Không đụng
 

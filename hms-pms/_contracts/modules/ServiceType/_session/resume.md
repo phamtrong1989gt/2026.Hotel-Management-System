@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (GEN) · `fp` = `cce568c6c71fae00`
-- Đã sinh: BE 20 tệp module + export.json + script SSO sso-068 · test 9 tệp / 26 ca (`App.Tests.PMS` 595 / 595) · FE chưa (Bước 4)
+- Lần kiểm cuối (history): 2026-12-02 (FIX) · `fp` = `1da8cf7fd19e325a` — đã sửa sau đó (A-145)
+- Đã có: spec (PRD + module / model / api / screens.yaml + ui-debt.md) · BE `ServiceTypeService` (.cs / .Read / .Write / .Batch) + nhập / xuất Excel + export.json · test BE 10 tệp (`BE/Tests/App.Tests.PMS/Modules/ServiceType`, có `ServiceTypeReviewA145Tests`) · FE `features/main/service-type` + test node `service-type-payload.util` · script SSO `sso-068` (4 hành động Index · Edit · Delete · Export — Detail bỏ A-145, decisions #11 đổi)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Gate máy 3c + review BE (Bước 4b) → `fe-developer` (Bước 4: `features/main/service-type`) → điều phối ghi dòng GEN đầu vào `history.md` sau review; dev chạy script SSO `sso-068` (xem `context.md` «Việc còn mở»).
+- Đợt sửa A-145 (2026-12-03, review toàn bộ danh mục Lô 3 — dev chốt theo đề xuất) ĐÃ SỬA, CHỜ điều phối: gate cây thật + ghi dòng history FIX + chốt `fp` (`module-session-check` hiện FAIL S5 là đúng — sửa sau lần kiểm cuối). Chi tiết: [decisions.md](decisions.md) dòng A-145 cuối bảng.
+- Điều phối chạy khối «A-145 — gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-068_service-type.sql` trên CSDL SSO dev (gỡ `ServiceType/Detail`), rồi khởi động lại API SSO.
 
 ## Không đụng
 

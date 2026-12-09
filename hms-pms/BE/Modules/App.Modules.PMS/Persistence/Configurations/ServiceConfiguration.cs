@@ -24,5 +24,10 @@ public sealed class ServiceConfiguration : IEntityTypeConfiguration<Service>
         builder.HasIndex(x => x.ServiceTypeId).HasDatabaseName("IX_Service_ServiceTypeId");
         builder.HasIndex(x => x.UnitId).HasDatabaseName("IX_Service_UnitId");   // đếm tham chiếu khi xoá / đổi tên đơn vị tính (MOD-01, DC-12); hàng NULL không tính
         builder.HasIndex(x => x.WarehouseId).HasDatabaseName("IX_Service_WarehouseId");
+
+        // Khoá lạc quan của Sửa / Đổi giá dịch vụ (A-140 C2 / A-141, dev chốt theo đề xuất reviewer 2026-12-03 — A-142): người khác ghi chen giữa lúc nạp và lúc lưu ⇒ UPDATE / DELETE chạm 0 dòng ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE.
+        // EF đưa token này vào WHERE của MỌI UPDATE / DELETE bảng Service — không đổi lược đồ CSDL. Hiện chỉ module Dịch vụ ghi bảng này (Sửa · Đổi giá · Xoá · 5 lô; Nhập Excel và dữ liệu mặc định khi tạo khách sạn chỉ THÊM).
+        // LUẬT cho mọi nơi ghi Service về sau: nạp bản theo dõi SAU khi khoá hàng, hoặc bắt DbUpdateConcurrencyException (cùng luật Room decisions #30).
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
     }
 }

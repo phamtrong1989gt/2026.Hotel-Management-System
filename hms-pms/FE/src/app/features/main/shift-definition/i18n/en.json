@@ -25,6 +25,7 @@
     "toggleFailed": "Could not change the shift status",
     "stateChanged": "The shift was changed by someone else. Please reload and try again.",
     "saveFailed": "Could not save the shift",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (no shift is saved or imported into the previous or the new hotel).",
     "chipOn": "In use",
     "chipOff": "Not in use",
     "chipsLabel": "Filter by status",
@@ -54,6 +55,8 @@
       "cancel": "Cancel"
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "Define the shift catalog of the current hotel (for example Morning, Afternoon, Night): name, start time, end time and order. The catalog is only a label and a hint when opening a shift, not a roster. Shifts are never deleted: use Deactivate and Reactivate. Changing the name or hours of a shift already chosen by working shifts changes the label of those shifts, so it needs confirmation."
+    "helpBody": "Define the shift catalog of the current hotel (for example Morning, Afternoon, Night): name, start time, end time and order. The catalog is only a label and a hint when opening a shift, not a roster. Shifts are never deleted: use Deactivate and Reactivate. Changing the name or hours of a shift already chosen by working shifts changes the label of those shifts, so it needs confirmation.",
+    "duplicateCheck": "The earlier request was already processed with data different from what you are entering — please check before saving again.",
+    "duplicateCreated": "The earlier request already CREATED the shift \"{{name}}\" ({{start}} – {{end}}); what you are entering differs from it. Close the dialog and check the list — saving again would create another shift."
   }
 }

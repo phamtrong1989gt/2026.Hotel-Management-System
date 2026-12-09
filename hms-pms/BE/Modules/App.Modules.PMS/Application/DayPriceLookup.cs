@@ -53,7 +53,7 @@ public sealed class DayPriceLookup : IDayPriceLookup
         {
             IsAccepted = true,
             Reason = DayPriceLookupCodes.MissingPrice,
-            Message = $"Thiếu giá ngày {DayPriceRules.DisplayDate(row.Date)} của loại phòng '{read.RoomTypes[0].Code}', nhóm nguồn khách '{read.Group!.Name}'",
+            Message = $"Thiếu giá ngày {DayPriceRules.DisplayDate(row.Date)} của loại phòng '{read.RoomTypes[0].Code}', nhóm đối tác '{read.Group!.Name}'",
         };
     }
 

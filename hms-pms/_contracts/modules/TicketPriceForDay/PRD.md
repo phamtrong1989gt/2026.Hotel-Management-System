@@ -86,7 +86,10 @@ Không có.
 ## 10. Notes
 - EV-22: `RatePriceChangedEvent` (tệp dùng chung #21 / #22 / #23), phát qua `IEventPublisher` trong giao dịch; chưa có bên nhận (A-55).
 - `IDayPriceReferenceCounter` bản mặc định trả rỗng, đăng ký `TryAdd` để module sau thay.
-- Nhật ký đổi trường tới ~2 dòng × (số loại phòng × 92) mỗi lệnh, mỗi dòng một lần lưu (F-04-01 «Còn mở») — chưa gộp (cần đường ghi gộp ở lõi; số đo ở `_session/backlog.md`). Thêm MỘT dòng thao tác tổng mỗi lệnh ghi (`ObjectId` 0).
+- Nhật ký đổi trường tới ~2 dòng × (số loại phòng × 92) mỗi lệnh — ĐÃ GỘP: ghi MỘT lần lưu qua `ILogService.AddLogsAsync` của lõi (`TicketPriceForDayService.Helpers`; số đo trước khi gộp ở `_session/backlog.md`). Thêm MỘT dòng thao tác tổng mỗi lệnh ghi (`ObjectId` 0).
+- Tranh chấp ghi (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Áp dụng / Xoá giá / Áp dụng sao chép bị chọn làm nạn nhân deadlock 1205 ⇒ CONCURRENT_WRITE («thử lại»), không ghi. Áp dụng / Xoá giá GIỮ mức ReadCommitted; bản đọc lại trạng thái loại phòng (R-04-01-51) trong giao dịch ReadCommitted có cửa sổ hẹp (loại phòng ngừng chen giữa lúc đọc lại và lúc commit vẫn ghi được) — chấp nhận, xem decisions #15.
+- Hộp Sao chép giá: đổi khách sạn khi hộp mở ⇒ bỏ bảng xem trước, khoá Áp dụng, chặn Xem trước / Áp dụng kèm câu `hotelChanged` (A-142).
+- Màn M1 khi lõi báo `account` (A-145): CÙNG khách sạn (làm mới tài khoản / quyền) ⇒ giữ lưới, bản Lưu tạm, giá đã gõ, chỉ nạp lại ô chọn; khách sạn THẬT SỰ đổi ⇒ tăng lượt, bỏ lưới + Lưu tạm + giá đã gõ + ô chọn của khách sạn cũ. Khách sạn đổi trong lúc hộp M3 / M4 mở ⇒ không gửi lệnh, báo `hotelChanged`; trả lời của lệnh gửi ở lượt cũ chỉ báo kết quả, không đụng lưới mới.
 
 ## 11. CategoryData
 Không (entity theo khách sạn — ô chọn nạp qua `Options`).

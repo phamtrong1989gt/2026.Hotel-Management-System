@@ -138,6 +138,17 @@ public partial class PartnerService
         return new PartnerReferenceCounts(reservations, receipts);
     }
 
+    /// <summary>
+    /// Hàm làm gì: ĐỌC LẠI nhóm nguồn khách mà lệnh Thêm / Sửa đối tác trỏ tới, gọi TRONG giao dịch ghi SERIALIZABLE (A-145) — khoá đọc dòng nhóm giữ tới commit nên Xoá / Ngừng nhóm chen vào phải chờ (hoặc bế tắc 1205).
+    /// Tham số: <paramref name="partnerGroupId"/> nhóm của lệnh; <paramref name="requireActive"/> true ⇒ nhóm phải đang Sử dụng (Thêm, hoặc Sửa có ĐỔI nhóm — R-03-02-3); <paramref name="ct"/> token huỷ.
+    /// Trả về: nhóm (không theo dõi) khi còn + cùng khách sạn + đạt điều kiện Sử dụng; null khi không còn / Ngừng. Tác dụng phụ: nhóm của khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403) như lần kiểm đầu.
+    /// </summary>
+    private async Task<PartnerGroup?> ReloadWritableGroupAsync(int partnerGroupId, bool requireActive, CancellationToken ct)
+    {
+        var group = await _groupRepository.GetByIdAsync(partnerGroupId, cancellationToken: ct);   // AsNoTracking ⇒ đọc CSDL thật, không lấy bản đã nạp trước giao dịch
+        return group == null || (requireActive && !group.Status) ? null : group;
+    }
+
     /// <summary>Hàm làm gì: tên một nhóm nguồn khách của khách sạn của vai trò (rỗng khi không còn) — cho dòng nhật ký.</summary>
     private async Task<string> GroupNameAsync(int partnerGroupId, CancellationToken ct)
         => (await _groupRepository.FirstOrDefaultAsync(x => x.Id == partnerGroupId, cancellationToken: ct))?.Name ?? string.Empty;
@@ -191,7 +202,7 @@ public partial class PartnerService
     private static List<string> BuildCreateLogLines(Partner data, string groupName)
     {
         var lines = new List<string>();
-        Add("Nhóm nguồn khách", groupName);
+        Add("Nhóm đối tác", groupName);
         Add("Mã", data.Code);
         Add("Tên", data.Name);
         Add("Mã số thuế", data.TaxCode);
@@ -220,7 +231,7 @@ public partial class PartnerService
     {
         var lines = new List<string>();
         if (before.PartnerGroupId != after.PartnerGroupId)
-            lines.Add($"Nhóm nguồn khách: {ChangeLogText.Quote(oldGroupName)} → {ChangeLogText.Quote(newGroupName)}");
+            lines.Add($"Nhóm đối tác: {ChangeLogText.Quote(oldGroupName)} → {ChangeLogText.Quote(newGroupName)}");
         Add("Mã", before.Code, after.Code);
         Add("Tên", before.Name, after.Name);
         Add("Mã số thuế", before.TaxCode, after.TaxCode);

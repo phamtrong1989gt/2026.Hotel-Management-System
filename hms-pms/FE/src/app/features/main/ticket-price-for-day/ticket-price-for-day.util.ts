@@ -110,6 +110,19 @@ export function readSearch(value: DayPriceFilterValue): { context: DayPriceConte
   return { context: { fromDate, toDate, roomTypeIds, partnerGroupId } };
 }
 
+/**
+ * Lỗi trên ô «Đến ngày» của hàng lọc (validator — Validate = CHỈ lõi, UL34): khoảng ngược (`dateRangeInvalid`) / quá DAY_PRICE_MAX_DAYS (92) ngày (`rangeTooLarge`) — CÙNG luật `readSearch`
+ * (R-04-01-14, 15). Thiếu một ngày ⇒ null (`required` lo). Dạng `{ dateRange: { messageKey } }` — ct-date của lõi hiện câu `messageKey` dưới ô.
+ */
+export function dayRangeIssue(from: unknown, to: unknown): { dateRange: { messageKey: string } } | null {
+  const fromDate = dateValueToIso(from);
+  const toDate = dateValueToIso(to);
+  if (!fromDate || !toDate) return null;
+  const days = inclusiveDays(fromDate, toDate);
+  if (days < 1) return { dateRange: { messageKey: `${PREFIX}.err.dateRangeInvalid` } };
+  return days > DAY_PRICE_MAX_DAYS ? { dateRange: { messageKey: `${PREFIX}.err.rangeTooLarge` } } : null;
+}
+
 /** Ô chọn có còn đúng ngữ cảnh lần Tìm kiếm không; đổi một ô ⇒ giao diện xoá lưới + Lưu tạm (R-04-01-19). Thứ tự chọn loại phòng không tính. */
 export function sameContext(context: DayPriceContextCommand, value: DayPriceFilterValue): boolean {
   const ids = (value.roomTypeIds ?? []).map(Number).sort((a, b) => a - b);
@@ -295,4 +308,27 @@ export function buildRows(grid: DayPriceGridDTO | null, staged: readonly DayPric
       };
     }),
   }));
+}
+
+// ── ĐỔI KHÁCH SẠN KHI MÀN ĐANG MỞ (A-145, khuôn floor / notification-setting) ──
+
+/**
+ * Hàm làm gì: sự kiện `account` có làm màn đổi khách sạn không — đơn vị của vai trò lúc nạp `loadedDepartment` khác đơn vị hiện tại `currentDepartment` ⇒ true.
+ * Chỉ khi true mới bỏ lưới, bản Lưu tạm, giá đã gõ và ô chọn của khách sạn cũ; làm mới tài khoản / quyền CÙNG khách sạn ⇒ false (giữ nguyên). Không tác dụng phụ.
+ */
+export function isHotelSwitch(loadedDepartment: number | null | undefined, currentDepartment: number | null | undefined): boolean {
+  return (loadedDepartment ?? 0) !== (currentDepartment ?? 0);
+}
+
+/** Việc cần làm sau hộp xác nhận M3 / M4: gửi lệnh, bỏ im lặng, hay bỏ lệnh và báo `hotelChanged`. */
+export type DayPriceConfirmOutcome = 'send' | 'skip' | 'hotelChanged';
+
+/**
+ * Hàm làm gì: quyết định sau khi hộp xác nhận Áp dụng (M3) / Xoá giá (M4) đóng. Người dùng huỷ ⇒ `skip`; khách sạn đã đổi trong lúc hộp mở (lượt `turnBefore` ≠ `turnNow`)
+ * ⇒ `hotelChanged` (bỏ lệnh, báo toast — không bỏ IM LẶNG); ngữ cảnh / bản Lưu tạm đã đổi (cùng khách sạn) ⇒ `skip`; còn lại ⇒ `send`. Không tác dụng phụ.
+ */
+export function confirmOutcome(input: { ok: boolean; turnBefore: number; turnNow: number; sameState: boolean }): DayPriceConfirmOutcome {
+  if (!input.ok) return 'skip';
+  if (input.turnBefore !== input.turnNow) return 'hotelChanged';
+  return input.sameState ? 'send' : 'skip';
 }

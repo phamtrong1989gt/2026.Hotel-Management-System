@@ -1,0 +1,23 @@
+// parts/rsv-create-box.component.scss — chỉ token: thẻ bo + bóng nhẹ, icon đầu khối trong vòng tròn nền nhạt, khối Tóm tắt nền nhạt.
+@use './rsv-visual' as v;
+
+:host { display: flex; flex: 1 1 auto; flex-direction: column; min-block-size: 0; }
+.rsc__card { @include v.raised; }
+.rsc__dot { @include v.dot(var(--g-color-primary), var(--g-space-6)); }
+.rsc__dot mat-icon { inline-size: var(--g-space-4); block-size: var(--g-space-4); font-size: var(--g-space-4); line-height: var(--g-space-4); }
+.rsc__sum { @include v.raised; gap: var(--g-space-2); background: color-mix(in srgb, var(--g-color-primary) 5%, var(--g-color-surface)); border-color: color-mix(in srgb, var(--g-color-primary) 28%, var(--g-color-surface)); }
+.rsc__total { border-block-start: 1px solid var(--g-color-outline-variant); padding-block-start: var(--g-space-2); }
+.rsc__nowrap { flex-wrap: nowrap; }
+// MỘT khuôn 4 cột dùng chung cho hàng ngày giờ và hàng đối tác ⇒ mép ô hai khối thẳng nhau. Cột 1 rộng hơn cho tên nhóm đối tác; cột 3, 4 đủ cho «Nguồn đặt phòng» (?) và «Mã đặt phòng trực tuyến» (?).
+.rsc__grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.02fr); }
+// Ba công tắc ở ba cột bằng nhau; ô phụ thuộc mọc DƯỚI công tắc (một hàng thêm khi người dùng bật), công tắc không xê dịch.
+.rsc__toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; column-gap: var(--g-space-3); }
+.rsc__opt { display: flex; flex-direction: column; gap: var(--g-space-2); min-inline-size: 0; }
+// Cột trái xếp sát để bảng 5 loại phòng + Ghi chú vừa khung 1366×768.
+.rsc__main > .g-card { padding-block: var(--g-space-3); }
+.rsc__main > .g-card.g-fg { gap: var(--g-space-3); }
+// Cột phải xếp sát để «Tóm tắt đơn» (tổng tiền) nằm trong khung đầu 1366×768 (thân hộp chỉ còn ~546px).
+.rsc__side { gap: var(--g-space-2); }
+.rsc__side > .g-card { padding-block: var(--g-space-2); gap: var(--g-space-1); }
+.rsc__side > .g-card.g-fg { gap: var(--g-space-3); }   // chừa chỗ cho nhãn nổi của ô đầu tiên
+.rsc__side h3 { flex: 0 0 auto; line-height: var(--g-space-6); white-space: nowrap; }   // tên hồ sơ đang gắn cắt «…», tiêu đề không xuống hàng

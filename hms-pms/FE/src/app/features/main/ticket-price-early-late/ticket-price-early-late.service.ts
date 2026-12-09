@@ -72,7 +72,7 @@ export class TicketPriceEarlyLateService extends BaseCrudService<TicketPriceEALC
   }
 
   /** Sửa mốc (quyền Edit). */
-  item_edit(command: Record<string, number | null>): Observable<ApiResponseData<TicketPriceEALCheckInItemDTO>> {
+  item_edit(command: Record<string, unknown>): Observable<ApiResponseData<TicketPriceEALCheckInItemDTO>> {
     return this.applyMutationPipe(this.http.put<ApiResponseData<TicketPriceEALCheckInItemDTO>>(`${this.url}/TicketPriceEALCheckInItem/Edit`, command));
   }
 

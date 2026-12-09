@@ -151,3 +151,125 @@ test('nút dòng: «Ngừng dùng» chỉ dòng Đang dùng; «Dùng lại» ch�
   assert.deepEqual([util.canDeactivate(null), util.canReactivate(undefined)], [false, false]);
   assert.deepEqual([util.canDeactivate({}), util.canReactivate({})], [false, false]);
 });
+
+// ─── A-140: «Lưu» giữ hộp · ERR-DUP lệch nội dung · khoá ý định gắn mốc · Thứ tự nguyên ─────────────────────────
+
+/**
+ * Máy chủ GIẢ đủ cho khoá lạc quan + RequestId (cùng luật ShiftDefinitionService): mốc lệch ⇒ ERR-STATE; cùng RequestId đã Thành công ⇒ kết quả CŨ (ERR-DUP); Thành công ⇒ mốc MỚI.
+ * Phản hồi Edit THẬT có dạng `{ status, data: { item, resultCode, isDuplicate } }` — KHÔNG có `id` ở gốc `data` (lõi footer vì thế không tự thay `data.dto`).
+ */
+function fakeServer(initial) {
+  let row = { ...initial };
+  let tick = 0;
+  const done = new Map();
+  return {
+    get row() { return row; },
+    edit(p) {
+      if (done.has(p.requestId)) return { status: true, data: { item: done.get(p.requestId), resultCode: 'ERR-DUP', isDuplicate: true } };
+      if (p.expectedUpdatedDate !== row.updatedDate) return { status: false, message: 'Ca đã được người khác đổi', data: { resultCode: 'ERR-STATE' } };
+      row = { ...row, name: p.name, startTime: p.startTime, endTime: p.endTime, order: p.order, updatedDate: `2026-12-01T10:00:0${++tick}.0000001+07:00` };
+      done.set(p.requestId, row);
+      return { status: true, data: { item: row, resultCode: 'OK', isDuplicate: false } };
+    },
+  };
+}
+
+test('BLOCKER «Lưu» giữ hộp — Lưu HAI LẦN liên tiếp: lần hai gửi mốc MỚI của phản hồi lần một ⇒ máy chủ nhận cả hai, không ERR-STATE, không mất thay đổi', () => {
+  const server = fakeServer(dto);
+  let current = { ...dto };   // data.dto của hộp
+  let requestId = 'r-1';
+
+  const first = { ...ok, name: 'Ca sáng sớm' };
+  const res1 = server.edit(util.buildEditPayload(first, current, requestId, false));
+  const step1 = util.applySaveResult(current, first, res1);
+  assert.equal(step1.outcome.ok, true);
+  assert.equal(step1.duplicateMismatch, false);
+  assert.notEqual(step1.dto.updatedDate, dto.updatedDate, 'gốc mới mang mốc MỚI');
+  current = step1.dto;
+  if (step1.outcome.renewRequestId) requestId = 'r-2';
+  assert.equal(util.isUnchanged(current, first), true, 'sau «Lưu» form khớp gốc mới ⇒ nút Lưu khoá lại («chưa đổi gì»)');
+
+  const second = { ...first, order: 2 };
+  const res2 = server.edit(util.buildEditPayload(second, current, requestId, false));
+  const step2 = util.applySaveResult(current, second, res2);
+  assert.equal(step2.outcome.ok, true, 'lần hai KHÔNG bị ERR-STATE');
+  assert.deepEqual([server.row.name, server.row.order], ['Ca sáng sớm', 2], 'cả hai thay đổi đều đã lưu');
+
+  // Đột biến của lỗi cũ: giữ gốc CŨ (bỏ qua step.dto) ⇒ lần hai gửi mốc cũ ⇒ ERR-STATE.
+  const stale = fakeServer(dto);
+  stale.edit(util.buildEditPayload(first, dto, 'x-1', false));
+  assert.equal(util.readSaveOutcome(stale.edit(util.buildEditPayload(second, dto, 'x-2', false))).errState, true, 'giữ dto cũ ⇒ ERR-STATE (chính lỗi đã sửa)');
+});
+
+test('applySaveResult: lỗi / phong bì lạ ⇒ giữ gốc hiện tại; item không có id ⇒ giữ gốc', () => {
+  assert.equal(util.applySaveResult(dto, ok, { status: false, data: { resultCode: 'ERR-STATE' } }).dto, dto);
+  assert.equal(util.applySaveResult(dto, ok, { status: true, data: { item: { name: 'x' }, resultCode: 'OK' } }).dto, dto);
+  assert.equal(util.applySaveResult(null, ok, undefined).dto, null);
+});
+
+test('ERR-DUP (lessons #22): kết quả CŨ cùng nội dung form ⇒ coi là đã lưu; nội dung đã sửa thêm sau lần gửi mất phản hồi ⇒ duplicateMismatch (KHÔNG «đã lưu», hộp báo kiểm lại + nạp lại)', () => {
+  const server = fakeServer(dto);
+  const sent = { ...ok, name: 'Ca sáng sớm' };
+  server.edit(util.buildEditPayload(sent, dto, 'r-lost', false));   // phản hồi lần một bị mất
+
+  const same = util.applySaveResult(dto, sent, server.edit(util.buildEditPayload(sent, dto, 'r-lost', false)));
+  assert.deepEqual([same.outcome.duplicate, same.duplicateMismatch, same.dto.name], [true, false, 'Ca sáng sớm']);
+
+  const edited = { ...sent, order: 5 };   // người dùng sửa thêm rồi bấm lại cùng RequestId
+  const mismatch = util.applySaveResult(dto, edited, server.edit(util.buildEditPayload(edited, dto, 'r-lost', false)));
+  assert.deepEqual([mismatch.outcome.ok, mismatch.outcome.duplicate, mismatch.duplicateMismatch], [true, true, true]);
+  assert.equal(mismatch.dto, dto, 'không nhận ca cũ làm gốc');
+  assert.equal(util.applySaveResult(dto, edited, { status: true, data: { resultCode: 'ERR-DUP', isDuplicate: true } }).duplicateMismatch, true, 'ERR-DUP không kèm ca ⇒ không chứng minh được ⇒ kiểm lại');
+});
+
+test('khoá ý định Ngừng dùng / Dùng lại gắn mốc của dòng: cùng dòng cùng mốc ⇒ GIỮ RequestId (bấm lại sau lỗi mạng); dòng đổi mốc ⇒ ý định MỚI; dọn ý định không còn khớp dòng nào', () => {
+  const store = new Map();
+  const row = { id: 7, updatedDate: 'A' };
+  const k1 = util.toggleIntentKey(row, false);
+  const id1 = util.intentRequestId(store, k1, () => 'r-1');
+  assert.equal(util.intentRequestId(store, util.toggleIntentKey({ ...row }, false), () => 'r-x'), id1, 'bấm lại cùng dòng cùng mốc');
+  const changed = { id: 7, updatedDate: 'B' };
+  assert.notEqual(util.toggleIntentKey(changed, false), k1);
+  assert.equal(util.intentRequestId(store, util.toggleIntentKey(changed, false), () => 'r-2'), 'r-2', 'mốc đổi ⇒ mã MỚI, không gửi lại mã cũ');
+  assert.notEqual(util.toggleIntentKey(row, true), k1, 'hướng khác ⇒ ý định khác');
+
+  util.pruneToggleIntents(store, [changed]);
+  assert.deepEqual([...store.keys()], [util.toggleIntentKey(changed, false)], 'ý định của mốc cũ bị dọn sau lượt tải');
+  util.pruneToggleIntents(store, null);
+  assert.equal(store.size, 0);
+});
+
+test('ô Thứ tự: isIntegerOrBlank — trống để required báo; số / chuỗi số NGUYÊN hợp lệ; số lẻ / chữ ⇒ lỗi', () => {
+  for (const v of [null, undefined, '', '  ', 0, 12, '9999', -3]) assert.equal(util.isIntegerOrBlank(v), true, String(v));
+  for (const v of [1.5, '1.5', 'abc', NaN, '1e', {}]) assert.equal(util.isIntegerOrBlank(v), false, String(v));
+});
+
+test('canImport (review A-140): nút Nhập Excel chỉ hiện khi có CẢ Edit lẫn Create — thiếu một trong hai ⇒ ẩn (máy chủ trả 403)', () => {
+  const keys = { Create: 'c', Edit: 'e' };
+  const holding = (...held) => (k) => held.includes(k);
+  assert.equal(util.canImport(holding('c', 'e'), keys), true);
+  assert.equal(util.canImport(holding('c'), keys), false, 'chỉ Create (thiếu Edit của thuộc tính) ⇒ ẩn');
+  assert.equal(util.canImport(holding('e'), keys), false, 'chỉ Edit (thiếu Create của thân action) ⇒ ẩn');
+  assert.equal(util.canImport(holding('c', 'e'), null), false);
+  assert.equal(util.canImport(() => 1, keys), false, 'hàm quyền trả giá trị lạ ⇒ ẩn (fail-closed)');
+});
+
+test('duplicateNotice (review A-140): hộp THÊM gặp ERR-DUP lệch nội dung ⇒ nêu RÕ ca đã tạo (tên + giờ chuẩn); hộp SỬA hoặc không có ca ⇒ câu chung «kiểm lại»', () => {
+  const created = { name: '  Ca đêm ', startTime: '22:00', endTime: '6:00' };
+  assert.deepEqual(util.duplicateNotice(created, false), { key: 'shift-definition.duplicateCreated', params: { name: 'Ca đêm', start: '22:00', end: '06:00' } });
+  assert.deepEqual(util.duplicateNotice(created, true), { key: 'shift-definition.duplicateCheck', params: {} });
+  assert.deepEqual(util.duplicateNotice(null, false), { key: 'shift-definition.duplicateCheck', params: {} });
+  assert.deepEqual(util.duplicateNotice({ name: '', startTime: '', endTime: '' }, false).key, 'shift-definition.duplicateCheck');
+});
+
+test('guardImportCall (A-145): cùng lượt khách sạn ⇒ gọi thật (cả kiểm thử lẫn nhập thật); lượt đổi ⇒ KHÔNG gọi, trả phản hồi từ chối; lượt đọc ĐÚNG LÚC gọi', () => {
+  let turn = 3;
+  const calls = [];
+  const guarded = util.guardImportCall(3, () => turn, (f, dry) => { calls.push(dry); return 'called'; }, () => 'refused');
+  assert.equal(guarded({}, true), 'called');
+  assert.equal(guarded({}, false), 'called');
+  turn = 4;
+  assert.equal(guarded({}, true), 'refused');
+  assert.equal(guarded({}, false), 'refused');
+  assert.deepEqual(calls, [true, false]);
+});

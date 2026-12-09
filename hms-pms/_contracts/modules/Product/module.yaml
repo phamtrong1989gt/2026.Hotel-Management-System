@@ -21,7 +21,7 @@
 ## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Product` ⇒ KHÔNG khai `rootEntity` (R9).
 
 module:
-  name: Product                          # = thư mục spec = controller = screens.yaml module (C34); quyền Product/Index|Detail|Edit|Delete|Export|EditPricing
+  name: Product                          # = thư mục spec = controller = screens.yaml module (C34); quyền Product/Index|Edit|Delete|Export|EditPricing (Detail bỏ 2026-12-03, A-145)
   modulePrefix: App
   moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main
   dataContext: B                          # Operational — THEO KHÁCH SẠN

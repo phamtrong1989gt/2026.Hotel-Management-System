@@ -1,12 +1,15 @@
 // setting/ticket-price-for-hour-setting.component.ts — M8 «Hộp tham số giá giờ» (screens.yaml TicketPriceHourSettingForm, form-dialog dialog-md, mode edit) + M9 «Cảnh báo sau lưu» (hộp thông báo một nút). Gen bởi fe-developer.
 // Một dòng mỗi khách sạn (R-04-02-30): mở hộp thì lớp nền gọi GetSetting; chỉ có sửa, không thêm / xoá. Thân lưu LUÔN đủ hai trường.
 // «Lưu tham số» khoá khi chưa đổi giá trị, giá trị chưa hợp lệ hoặc đang xử lý (R-04-02-31): chân hộp của lõi khoá theo `form.valid` nên «chưa đổi» là một lỗi mức form.
+// ĐỔI KHÁCH SẠN khi hộp đang mở (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; khuôn floor-edit, lessons #25): `hotelChanged` chặn Lưu + báo; thân lưu mang `hotelId` lúc mở để máy chủ từ chối thêm một lần
+// và `expectedUpdatedDate` (mốc dòng tham số) — lệch ⇒ ERR-STATE ⇒ báo + nạp lại (thay «người ghi sau thắng»).
 // ⚠️ ngOnInit KHÔNG `override`.
 
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AbstractControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
 import { patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -16,8 +19,9 @@ import {
 } from '../ticket-price-for-hour.model';
 import { TicketPriceForHourService } from '../ticket-price-for-hour.service';
 import {
-  HourSettingValue, HourSettingWarningLine, HourTierModeOption, buildSettingPayload, settingUnchangedError, settingWarningLines, tierModeOptions,
+  HourSettingValue, HourSettingWarningLine, HourTierModeOption, buildSettingPayload, buildSettingSaveBody, settingUnchangedError, settingWarningLines, tierModeOptions,
 } from '../ticket-price-for-hour.util';
+import { isStaleReply, sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 @Component({
   selector: 'app-ticket-price-for-hour-setting',
@@ -72,16 +76,27 @@ export class TicketPriceHourSettingComponent
     return this.service.getSetting();
   }
 
-  /** Câu lỗi dưới nhóm nút chọn (ct-radio-group không tự hiện lỗi): lỗi máy chủ gắn lên ô, hoặc «bắt buộc» sau khi chạm. */
-  get tierModeError(): string {
-    const ctrl = this.form.get('hourTierMode');
-    const server = ctrl?.errors?.['server'];
-    if (typeof server === 'string') return server;
-    return ctrl?.touched && ctrl.errors?.['required'] ? this.translate.instant('ticket-price-for-hour.tierModeInvalid') : '';
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-142, lessons #25 — khuôn floor-edit) ─────────────────────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh lưu (tham số đang hiện thuộc khách sạn cũ — trước đây SaveSetting ghi vào khách sạn MỚI); người dùng đóng hộp rồi mở lại. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
   }
 
-  /** Lưu: form hợp lệ (đã đổi) ⇒ `saveSetting`. */
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('ticket-price-for-hour.hotelChanged'));
+  }
+
+  /** Lưu: khách sạn đã đổi ⇒ chặn + báo; form hợp lệ (đã đổi) ⇒ `saveSetting`. */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveSetting();
   };
@@ -95,12 +110,24 @@ export class TicketPriceHourSettingComponent
 
   /** PUT hai tham số; thành công và có cảnh báo mềm ⇒ hiện M9 rồi mới trả phong bì cho footer đóng hộp; lỗi ⇒ trả phong bì để giữ hộp và đặt lỗi dưới ô. */
   private async saveSetting(): Promise<any> {
-    const res = await firstValueFrom(this.service.saveSetting(buildSettingPayload(this.form.getRawValue())));
+    const res = await firstValueFrom(this.service.saveSetting(buildSettingSaveBody(this.form.getRawValue(), this.data?.dto)));
+    if (isStaleReply(this.responseAdapter.mutation(res))) return this.reloadAfterStale(res);
     if (!this.responseAdapter.mutation(res).ok) return res;
     const saved = this.responseAdapter.payload<TicketPriceHourSettingDTO>(res);
     const lines = settingWarningLines(saved?.warnings);
     if (lines.length) await this.showWarnings(lines);
     return res;
+  }
+
+  /**
+   * ERR-STATE (A-142): người khác vừa lưu tham số sau lúc mở hộp ⇒ toast câu của máy chủ, NẠP LẠI tham số mới nhất (GetSetting — mốc mới vào `data.dto`, chụp lại giá trị đang dùng)
+   * và trả null (footer không toast «đã lưu», không đóng). Tham số: `res` phong bì của SaveSetting. Tác dụng phụ: GET GetSetting.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback ⇒ captureBaseline)
+    this.cdr.markForCheck();
+    return null;
   }
 
   /** M9 «Đã lưu tham số. Lưu ý:» — hộp thông báo chỉ có nút «Đóng» (không chặn, R-04-02-33). */

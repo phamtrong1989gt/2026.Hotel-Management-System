@@ -4,6 +4,7 @@
 //     «Tôi đã đọc N cảnh báo» mở khoá nút chạy (cảnh báo tính là đã xác nhận cho cả lần chạy — R-02-05-36). Phòng Chặn KHÔNG chạy (máy chủ ghi dòng lỗi GATE_BLOCKED); mọi phòng đều Chặn ⇒ khoá nút chạy. Không đọc được cổng ⇒ khoá nút (fail-closed).
 //   • GÁN GHI CHÚ: ô Ghi chú (SearchAdvancedNotes — ghi chú đang Sử dụng của khách sạn đang mở, A-97; nạp lại khi làm mới tài khoản — bỏ lựa chọn — hoặc «Tải lại tất cả»); KHÔNG qua cổng, KHÔNG sự kiện; phòng đã có ghi chú ⇒ Bỏ qua «Đã gắn ghi chú này» ở bảng kết quả (máy chủ).
 // Hộp KHÔNG ghi gì: «Xác nhận và chạy» chỉ ĐÓNG và trả `{ roomTypeId }` / `{ advancedNoteId }` cho màn danh sách, nơi `runBulk` gọi BatchChangeRoomType / BatchAssignNote (toast / bảng kết quả từng phòng + «thử lại»); «Đóng» ⇒ trả rỗng, KHÔNG ghi.
+// ĐỔI KHÁCH SẠN khi hộp đang mở (review Room 2026-12-02, lessons #25): `hotelChanged` (từ `roomContextEffect`) khoá «Xác nhận và chạy» ở CẢ HAI chế độ (Id phòng đã chọn thuộc khách sạn cũ) + hiện câu giải thích; danh sách Loại phòng (chế độ Đổi loại) / Ghi chú được nạp lại.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
@@ -18,9 +19,9 @@ import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-f
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ROOM_GATE_KIND, RoomCommand, RoomDTO, RoomGateItemDTO, RoomNoteOptionDTO, RoomTypeOptionDTO } from '../room.model';
 import { RoomService } from '../room.service';
-import { gateItemsOf, optionsOf, positiveIntOrNull, summarizeGate } from '../room.util';
+import { gateItemsOf, optionsOf, positiveIntOrNull, roomContextEffect, summarizeGate } from '../room.util';
 import { GATE_COLUMNS } from './room-bulk.columns';
-import { applyRoomNoteContext, createRoomNoteLoader } from '../blocks/room-blocks.util';
+import { applyPickContext, createTurnLoader } from '../blocks/room-blocks.util';
 
 @Component({
   selector: 'app-room-bulk',
@@ -49,7 +50,7 @@ export class RoomBulkComponent
   private readonly destroyRef = inject(DestroyRef);
 
   /** Bộ nạp ghi chú theo SỐ LƯỢT (chế độ Gán ghi chú): phản hồi muộn (của khách sạn trước) không đè danh sách mới; mỗi lượt gán Observable MỚI để ô chọn bỏ cả kết quả tìm cũ. */
-  private readonly noteLoader = createRoomNoteLoader<RoomNoteOptionDTO>(
+  private readonly noteLoader = createTurnLoader<RoomNoteOptionDTO>(
     (done) => this.service.searchAdvancedNotes('').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => done(this.responseAdapter.mutation(res).ok ? optionsOf<RoomNoteOptionDTO>(this.responseAdapter.payload<unknown>(res)) : null),
       error: () => done(null),
@@ -85,20 +86,42 @@ export class RoomBulkComponent
   ngOnInit() {
     this.initFormWithDto();
     if (this.isChangeType) {
-      this.roomTypeOptions$ = this.service.searchRoomTypes('').pipe(
-        map((res) => (this.responseAdapter.mutation(res).ok ? optionsOf<RoomTypeOptionDTO>(this.responseAdapter.payload<unknown>(res)) : [])),
-        catchError(() => of([] as RoomTypeOptionDTO[])),
-      );
+      this.roomTypeOptions$ = this.loadRoomTypes();
       void this.loadGate();
     } else {
       this.noteLoader.load();
     }
   }
 
-  /** Ngữ cảnh đổi khi hộp «Gán ghi chú» đang mở: `account` ⇒ bỏ ghi chú đang chọn (nút chạy khoá lại) + nạp lại; «Tải lại tất cả» ⇒ nạp lại. Chế độ Đổi loại phòng: không làm gì. */
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG trả giá trị cho màn danh sách nữa (Id phòng đã chọn thuộc khách sạn cũ); người dùng đóng hộp rồi chọn lại phòng ở khách sạn mới. */
+  hotelChanged = false;
+
+  /** Nạp danh sách Loại phòng ban đầu (đang Sử dụng; chế độ Đổi loại): phong bì lỗi / lỗi mạng ⇒ rỗng; mỗi lần gọi trả Observable MỚI để ô chọn bỏ cả kết quả tìm cũ. Trả về: Observable danh sách. */
+  private loadRoomTypes(): Observable<RoomTypeOptionDTO[]> {
+    return this.service.searchRoomTypes('').pipe(
+      map((res) => (this.responseAdapter.mutation(res).ok ? optionsOf<RoomTypeOptionDTO>(this.responseAdapter.payload<unknown>(res)) : [])),
+      catchError(() => of([] as RoomTypeOptionDTO[])),
+    );
+  }
+
+  /**
+   * Ngữ cảnh đổi khi hộp đang mở (`roomContextEffect`): đổi khách sạn ⇒ bật `hotelChanged` (nút chạy khoá). Chế độ Đổi loại: nạp lại Loại phòng của khách sạn hiện tại và — nếu khách sạn đổi — bỏ loại đang chọn.
+   * Chế độ Gán ghi chú: `account` ⇒ bỏ ghi chú đang chọn + nạp lại; «Tải lại tất cả» ⇒ nạp lại. Tác dụng phụ: GET SearchRoomTypes / SearchAdvancedNotes.
+   */
   protected override onContextChanged(change: ContextChange): void {
-    if (this.isChangeType) return;
-    if (applyRoomNoteContext(change, () => this.form.get('advancedNoteId')?.setValue(null), this.noteLoader)) this.noteLoader.load();
+    const effect = roomContextEffect(change, this.openedDepartment, this.roleContext.currentDepartment);
+    if (effect.hotelChanged) this.hotelChanged = true;
+    if (this.isChangeType) {
+      if (effect.clearCatalogSelection) this.form.get('roomTypeId')?.setValue(null);
+      if (effect.reloadLookups) this.roomTypeOptions$ = this.loadRoomTypes();
+      this.cdr.markForCheck();
+      return;
+    }
+    if (applyPickContext(change, () => this.form.get('advancedNoteId')?.setValue(null), this.noteLoader)) this.noteLoader.load();
+    this.cdr.markForCheck();
   }
 
   /** Hộp đang ở chế độ «Đổi loại phòng» (có ô Loại phòng mới + bảng cổng); false ⇒ «Gán ghi chú». */
@@ -153,6 +176,7 @@ export class RoomBulkComponent
    * Nút «Xác nhận và chạy» mở khi: đã chọn giá trị (Loại phòng mới / Ghi chú) VÀ — chế độ Đổi loại — cổng đã kiểm xong (`ready`), còn ít nhất một phòng chạy được (Hợp lệ + Cảnh báo > 0) và, khi có Cảnh báo, đã tích «đã đọc». Hộp KHÔNG ghi: nút chỉ đóng kèm giá trị.
    */
   get canConfirm(): boolean {
+    if (this.hotelChanged) return false;   // khách sạn đã đổi: Id phòng đã chọn thuộc khách sạn cũ ⇒ không chạy
     if (!this.isChangeType) return positiveIntOrNull(this.form.get('advancedNoteId')?.value) !== null;
     return positiveIntOrNull(this.form.get('roomTypeId')?.value) !== null
       && this.gateState === 'ready'
@@ -180,6 +204,7 @@ export class RoomBulkComponent
 
   /** Bấm «Xác nhận và chạy»: đóng hộp và trả `{ roomTypeId }` / `{ advancedNoteId }` cho màn danh sách (chưa đủ điều kiện ⇒ không làm gì). Tác dụng phụ: đóng hộp; màn danh sách mới gọi API ghi. */
   confirm(): void {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.translate.instant('room.hotelChanged') }); return; }
     if (!this.canConfirm) { this.form.markAllAsTouched(); return; }
     this.close(this.isChangeType ? { roomTypeId: positiveIntOrNull(this.form.get('roomTypeId')?.value) } : { advancedNoteId: positiveIntOrNull(this.form.get('advancedNoteId')?.value) });
   }

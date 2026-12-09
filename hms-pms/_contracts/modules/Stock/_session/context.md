@@ -1,0 +1,53 @@
+---
+module: Stock
+project: PMS          # App.Modules.PMS
+feModule: main        # features/main/stock
+# scope = glob (từ gốc 1.DzonAI) của DẤU VÂN TAY fp — chuẩn §4. Luôn loại: _session/**, logs/**, bin/**, obj/**, node_modules/**. Dòng bắt đầu `!` = glob LOẠI TRỪ (vd tệp tên ghép của module khác lọt vào `*{M}*`)
+scope:
+  - _contracts/modules/Stock/**
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*Stock*
+  - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*StockTransfer*"
+  - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*StockCount*"
+  - "!src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/Events/StockNegativeEvent.cs"
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/Command/ReceiveStockCommand.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/IFolioStockSink.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Domain/EStockLevel.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Domain/EStockSourceKind.cs
+  - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/Stock/**
+  - src/Apps/PMS/FE/src/app/features/main/stock/**
+  - src/Apps/PMS/FE/scripts/tests/stock-*.test.mjs
+  - "!src/Apps/PMS/FE/scripts/tests/stock-transfer-*.test.mjs"
+  - "!src/Apps/PMS/FE/scripts/tests/stock-count-*.test.mjs"
+  - src/Apps/PMS/scripts/sql/*sso-106_stock*
+---
+
+# Context — Stock
+
+## Ý nghĩa module
+
+Kho tối thiểu MOD-12 phần 1 (module #38): xem tồn TÍNH RA từ sổ `StockMovement` theo sản phẩm / theo kho kèm Tình trạng so ngưỡng (F-12-01), sổ biến động chỉ đọc (F-12-02), nhập kho K57 có khoá `TimeSystem` → `Product` và chống gửi trùng `RequestId` (F-12-03), ghi kho tự động K59 khi Folio bán / trả / huỷ sản phẩm theo dõi kho + đối soát + bốn kiểm GATE-05 và kiểm GATE-06 (F-12-05). Sổ chỉ ghi thêm.
+
+## Đã sinh và đã vibe
+
+| Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
+|---|---|---|
+| Spec | PRD · module · model · api (13 endpoint) · screens (M1–M8) · flow (2026-12-01, lượt 1) | — |
+| BE | `StockService` (.Inventory / .Ledger / .Receive / .Reconciliation) · `StockRules` · `StockFolioSink` (+ `IFolioStockSink` phía Folio) · `StockIntegrityCollector` + 4 kiểm GATE-05 + 1 kiểm GATE-06 · lệnh / DTO · `EStockLevel`, `EStockSourceKind` · `StockSetting` (model + EF + repository) · `GetStockTotalsAsync` · `StockController` · script `sso-106` (chưa chạy) | — |
+| FE | CHƯA — lượt 2 (DEV CHỐT 6) | — |
+| Test | BE `Tests/App.Tests.PMS/Modules/Stock` (xem STATE) | — |
+
+## Điểm nối dùng chung đã sửa
+
+- `BE/Modules/App.Modules.PMS/Application/FolioService.cs` — tham số tuỳ chọn cuối `IFolioStockSink? stockSink = null` + trường `_stockSink` (không đổi logic tiền / khoá / ca).
+- `BE/Modules/App.Modules.PMS/Application/FolioService.Helpers.cs` — `InsertAsync`: MỘT lời gọi `_stockSink.OnTransactionInsertedAsync`; thêm `LockStockProductsAsync` (khoá TRƯỚC hợp ProductId qua `IFolioStockSink.LockProductsAsync`, vòng sửa review).
+- `FolioService.{Post,Adjust,Cancel,Replace}.cs` — MỘT dòng `await LockStockProductsAsync(…)` SAU khoá Transaction, TRƯỚC lần ghi đầu (R-12-05-16 / 19; decisions #12).
+- `BE/Modules/App.Modules.PMS/PmsModule.cs` — khối «MOD-12 · #38 Stock»: repository StockSetting, `StockIntegrityCollector`, 5 `INightAuditCheck`, `IFolioStockSink`, `IStockService`.
+- `BE/Modules/App.Modules.PMS/Persistence/IPmsDbContext.cs` — `DbSet<StockSetting>`.
+- `BE/Modules/App.Modules.PMS/Persistence/{IStockMovementRepository,StockMovementRepository}.cs` — thêm `GetStockTotalsAsync` (+ `StockTotalRow`).
+- `scripts/sql/README.md` — dòng `sso-106`.
+
+## Việc còn mở
+
+- FE lượt 2 (8 màn) + review; chạy script `sso-106` (dev) rồi cấp quyền; bảng `dbo.StockSetting` ở CSDL PMS.
+- Chế độ `Scan` (XF-33) của bốn kiểm chưa làm (MOD-11 chưa có chế độ) — decisions #18.
+- Quyết định ở `decisions.md`.

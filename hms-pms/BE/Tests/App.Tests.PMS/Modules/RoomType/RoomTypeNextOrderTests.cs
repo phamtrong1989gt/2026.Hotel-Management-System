@@ -23,7 +23,7 @@ public sealed class RoomTypeNextOrderTests : IDisposable
         var five = await _rig.CreateRoomTypeAsync(RoomTypeServiceRig.Dept1, "Z5", "Thu tu 5", order: 5);
         (await _rig.Request(RoomTypeServiceRig.Dept1).Service.GetNextOrder()).Data!.Order.Should().Be(6);
 
-        var stop = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = five, Code = "Z5", Name = "Thu tu 5", GuestNumber = 2, Order = 5, Status = false });
+        var stop = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = five, Code = "Z5", Name = "Thu tu 5", GuestNumber = 2, Order = 5, Status = false });
         stop.Status.Should().BeTrue();
         (await _rig.Request(RoomTypeServiceRig.Dept1).Service.GetNextOrder()).Data!.Order.Should().Be(6, "tính cả loại phòng Ngừng sử dụng");
 

@@ -31,8 +31,14 @@ public partial class ReservationService
             if (room.Status != EReservationRoomStatus.Booked)
                 return APIResponseWith<ReservationCheckInPrecheckDTO>.WithMessage(false, ReservationRules.MsgStateChanged);
 
-            var dto = new ReservationCheckInPrecheckDTO { ReservationRoomId = room.Id, ExpectedRoomId = room.RoomId };
+            var dto = new ReservationCheckInPrecheckDTO
+            {
+                ReservationRoomId = room.Id, ExpectedRoomId = room.RoomId, DefaultActualCheckInTime = AppClock.Now,   // [giờ-thật] chưa có ngày hệ thống ⇒ giờ máy chủ (hộp bị chặn NO_SYSTEM_DATE)
+                CheckInTimeStandard = (await CurrentHotelAsync(ct))?.SettingCheckInTime,
+            };
             var system = await _timeSystem.GetAsync(ct);
+            if (system is not null)
+                dto.DefaultActualCheckInTime = ReservationActualTimeRules.DefaultStamp(AppClock.Now, system.Date);   // ĐỔI 2026-12-04 theo dev (#102 mục 4): NGÀY HỆ THỐNG + giờ hiện tại
             if (system is null)
             {
                 dto.BlockCode = ReservationRules.CodeNoSystemDate;
@@ -104,12 +110,12 @@ public partial class ReservationService
         }
 
         if (physical.HousekeepingStatus is EHousekeepingStatus.Dirty or EHousekeepingStatus.Cleaning or EHousekeepingStatus.DoNotDisturb)
-            warnings.Add($"Phòng {physical.Code} chưa sạch (trạng thái buồng phòng: {physical.HousekeepingStatus})");
+            warnings.Add($"Phòng {physical.Code} chưa sạch (trạng thái buồng phòng: {physical.HousekeepingStatus.ToDisplayName()})");
         if (guests.Count < room.Adults + room.Childrens)
             warnings.Add($"Phòng {physical.Code} có {guests.Count} khách đã gán, ít hơn số khách đặt ({room.Adults} người lớn, {room.Childrens} trẻ em)");
-        var lag = (AppClock.Now.Date - systemDate.Date).Days;
+        var lag = (AppClock.Now.Date - systemDate.Date).Days;   // [giờ-thật] cảnh báo ngày hệ thống trễ ngày ĐỒNG HỒ — cố ý so hai ngày
         if (lag >= 2)
-            warnings.Add($"Ngày hệ thống {ReservationRules.ShowDate(systemDate)} trễ {lag} ngày so với ngày đồng hồ {ReservationRules.ShowDate(AppClock.Now)}. Hãy Đóng ngày; Check-in vẫn ghi theo ngày hệ thống");
+            warnings.Add($"Ngày hệ thống {ReservationRules.ShowDate(systemDate)} trễ {lag} ngày so với ngày đồng hồ {ReservationRules.ShowDate(AppClock.Now)}. Hãy Đóng ngày; Check-in vẫn ghi theo ngày hệ thống");   // [giờ-thật] câu cảnh báo nêu ngày đồng hồ
         return new CheckInEvaluation(null, warnings, guests);
     }
 
@@ -117,7 +123,7 @@ public partial class ReservationService
     /// <remarks>
     /// [Rule] TX-03 (R-06-05-17): khoá chia sẻ <c>TimeSystem</c> → khoá chia sẻ <c>Room</c> → khoá độc quyền <c>Reservation</c> → khoá độc quyền <c>ReservationRoom</c>; so <c>ExpectedStatus</c> / <c>ExpectedRoomId</c> (<c>ERR-STATE</c>, lưu) và <c>ExpectedDate</c> (<c>ERR-DAY</c>, KHÔNG lưu);
     /// kiểm CHẶN lại dưới khoá; có cảnh báo mà chưa <c>AcknowledgedWarnings</c> ⇒ từ chối; đủ giá đêm còn lại (VW-08) / có bảng giá giờ; chỉ đổi MỘT phòng-đơn. Vỡ <c>UX_ReservationRoom_RoomId_Checkin</c> ⇒ hoàn cả giao dịch, <c>ERR-ROOM</c>.
-    /// [Side-effect] UPDATE <c>ReservationRoom</c> (Status 3, ActualCheckInTime UTC+7, StatusDateSystem, PrevStatusDateSystem, StatusChangedAt, UpdatedDate/User), dòng giá, <c>CheckInTime</c> khách, <c>Reservation.Status</c> (KHÔNG UpdatedDate); nhật ký <c>CheckIn</c>; EV-03; SAU commit gọi CMD-09 (Email rồi SMS) cho khách được tick — lỗi KHÔNG hoàn tác.
+    /// [Side-effect] UPDATE <c>ReservationRoom</c> (Status 3, ActualCheckInTime = ngày hệ thống + giờ người dùng xác nhận — #102, StatusDateSystem, PrevStatusDateSystem, StatusChangedAt, UpdatedDate/User), dòng giá, <c>CheckInTime</c> khách, <c>Reservation.Status</c> (KHÔNG UpdatedDate); nhật ký <c>CheckIn</c>; EV-03; SAU commit gọi CMD-09 (Email rồi SMS) cho khách được tick — lỗi KHÔNG hoàn tác.
     /// </remarks>
     public async Task<APIResponse<ReservationRoomSaveResultDTO>> CheckIn(CheckInCommand model, CancellationToken ct = default)
     {
@@ -147,8 +153,10 @@ public partial class ReservationService
         var before = await FindRoomAsync(model.ReservationRoomId, true, ct);
         if (before is null)
             return Stop<ReservationRoomSaveResultDTO>("NOT_FOUND", ReservationRules.MsgNotFound);
-        if (before.RoomId is { } lockRoom)
-            await _rowLock.LockRoomsAsync([lockRoom], RowLockMode.Shared, timeout, ct);
+        // Khoá S phòng đọc trước khoá VÀ phòng giao diện đã thấy (ExpectedRoomId, Id tăng dần — A-146): RoomId đổi giữa lần đọc trước và khoá mà khớp ExpectedRoomId thì phòng đó vẫn đã bị khoá.
+        var lockRooms = new[] { before.RoomId ?? 0, model.ExpectedRoomId ?? 0 }.Where(x => x > 0).Distinct().ToList();
+        if (lockRooms.Count > 0)
+            await _rowLock.LockRoomsAsync(lockRooms, RowLockMode.Shared, timeout, ct);
         if (!await _rowLock.LockReservationAsync(before.ReservationId, timeout, ct) || !await _rowLock.LockReservationRoomAsync(before.Id, timeout, ct))
             return Stop<ReservationRoomSaveResultDTO>("NOT_FOUND", ReservationRules.MsgNotFound);
 
@@ -168,9 +176,15 @@ public partial class ReservationService
         if (missing.Rows is null)
             return Stop<ReservationRoomSaveResultDTO>(missing.Code!, missing.Message!);
 
-        var now = AppClock.Now;
+        var now = AppClock.Now;   // giờ THẬT — chỉ cho StatusChangedAt / UpdatedDate / CreatedDate / nhật ký (lessons #34)
+        // dev chốt 2026-12-04 (decisions #101): giờ nhận THỰC TẾ người dùng xác nhận; kiểm TRƯỚC mọi lần ghi, sai ⇒ lỗi đúng ô.
+        // ĐỔI 2026-12-04 theo dev (#102 mục 4, 7): mặc định = NGÀY HỆ THỐNG + giờ hiện tại (không phải ngày đồng hồ); giới hạn trên = BusinessNow (ngày đồng hồ đã qua ngày hệ thống ⇒ cả ngày hệ thống).
+        var defaultStamp = ReservationActualTimeRules.DefaultStamp(now, systemDate);
+        var actual = model.ActualCheckInTime is { } requested ? ReservationActualTimeRules.Minute(requested) : defaultStamp;
+        if (model.ActualCheckInTime is not null && ReservationActualTimeRules.CheckInIssue(actual, now, systemDate) is { } actualIssue)
+            return StopAt<ReservationRoomSaveResultDTO>(nameof(model.ActualCheckInTime), actualIssue);
         room.Status = EReservationRoomStatus.Checkin;
-        room.ActualCheckInTime = now;
+        room.ActualCheckInTime = actual;
         room.PrevStatusDateSystem = room.StatusDateSystem;
         room.StatusDateSystem = DateOnly.FromDateTime(systemDate);
         room.StatusChangedAt = now;
@@ -191,13 +205,14 @@ public partial class ReservationService
             await _prices.AddRangeAsync([.. missing.Rows.Select(x => new ReservationRoomPrice
             {
                 ReservationRoomId = room.Id, RoomId = room.RoomId, Date = x.Date, Price = x.Price, IsEffective = true, IsNET = x.IsNET, Status = EReservationRoomStatus.Checkin, CreatedDate = now, CreatedUser = _currentUser.UserId,
+                IsManual = false,   // đêm bù luôn theo bảng giá (decisions #97)
             })], ct);
         if (effective.Count > 0 || missing.Rows.Count > 0)
             await _prices.SaveChangesAsync(ct);
 
         foreach (var guest in await _guests.GetAllAsync(x => x.ReservationRoomId == room.Id && x.CheckOutTime == null, ct))
         {
-            guest.CheckInTime = now;   // khách gán lúc Booked nhận ActualCheckInTime (R-06-05-19)
+            guest.CheckInTime = actual;   // khách gán lúc Booked nhận ActualCheckInTime (R-06-05-19)
             _guests.Update(guest);
         }
 
@@ -212,10 +227,10 @@ public partial class ReservationService
             await _reservations.SaveChangesAsync(ct);
         }
 
-        await LogAsync(reservation.Id, $"CheckIn: phòng-đơn {room.Id} của đơn {reservation.BookingReference}: Status: {EReservationRoomStatus.Booked} → {EReservationRoomStatus.Checkin}");
+        await LogAsync(reservation.Id, $"CheckIn: phòng-đơn {room.Id} của đơn {reservation.BookingReference}: Status: {EReservationRoomStatus.Booked} → {EReservationRoomStatus.Checkin}, giờ nhận thực tế {ReservationActualTimeRules.LogText(actual, defaultStamp)}");
         var consent = model.ConsentCustomerIds ?? [];
         await _events.PublishAsync(new ReservationRoomCheckedInEvent(hotel.Id, reservation.Id, room.Id, room.RoomId!.Value,
-            [.. evaluation.Guests.Where(x => x.CheckOutTime == null).Select(x => new ReservationCheckedInGuest(x.CustomerId, consent.Contains(x.CustomerId)))], systemDate, now), ct);
+            [.. evaluation.Guests.Where(x => x.CheckOutTime == null).Select(x => new ReservationCheckedInGuest(x.CustomerId, consent.Contains(x.CustomerId)))], systemDate, actual), ct);
 
         var result = new ReservationRoomSaveResultDTO { ReservationRoomId = room.Id, ReservationId = reservation.Id, Status = room.Status, RoomId = room.RoomId, SystemDate = systemDate };
         await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(result), ct);
@@ -224,7 +239,10 @@ public partial class ReservationService
 
     private sealed record PriceCheck(List<(DateTime Date, decimal Price, bool? IsNET)>? Rows, string? Code = null, string? Message = null);
 
-    /// <summary>R-06-05-16: đủ giá các đêm còn lại (ghi dòng đêm thiếu) hoặc có bảng giá giờ; thiếu ⇒ <c>Rows</c> null kèm mã và câu.</summary>
+    /// <summary>
+    /// R-06-05-16: đủ giá các đêm còn lại (ghi dòng đêm thiếu) hoặc có bảng giá giờ; thiếu ⇒ <c>Rows</c> null kèm mã và câu. Đêm thiếu LUÔN tra VW-08 theo nhóm đối tác của đơn — MỌI phòng-đơn,
+    /// kể cả phòng-đơn giá tay (ĐỔI 2026-12-04 theo dev, decisions #97: KHÔNG chép giá tay, KHÔNG đọc <c>ReservationRoom.Price</c>; muốn giá khác ⇒ sửa tay ở lưới «Sửa giá»).
+    /// </summary>
     private async Task<PriceCheck> CheckInPricesAsync(ReservationRoom room, Reservation reservation, Hotel hotel, DateTime systemDate, CancellationToken ct)
     {
         var type = await _roomTypes.FirstOrDefaultAsync(x => x.Id == room.RoomTypeId, cancellationToken: ct);
@@ -243,17 +261,12 @@ public partial class ReservationService
         {
             if (have.Contains(night))
                 continue;
-            if (!room.IsDefaultPrice)
-            {
-                rows.Add((night, room.Price, true));
-                continue;
-            }
 
             var result = await _dayPrices.GetDayPriceAsync(new DayPriceQuery(hotel.Id, room.RoomTypeId, reservation.PartnerGroupId, night), ct);
             if (result.Price is { } price)
                 rows.Add((night, price, result.IsNET));
             else
-                absent.Add($"Chưa có giá của loại phòng {type?.Name}, nhóm nguồn khách {group?.Name}, đêm {ReservationRules.ShowDate(night)}. Cập nhật bảng giá hoặc nhập giá thủ công.");
+                absent.Add(ReservationEditRules.MsgMissingTablePrice(type?.Name, night));   // không có ô giá tay ở Check-in (decisions #97)
         }
 
         return absent.Count > 0 ? new PriceCheck(null, ReservationRules.CodeMissingPrice, string.Join(Environment.NewLine, absent.Take(ReservationRules.MaxMissingNights))) : new PriceCheck(rows);

@@ -1,8 +1,10 @@
-## ENTITY TREE — NightAudit module (v3.0.0 pattern) — ĐỢT 1: CHỈ F-11-01
-## TimeSystem (root, IAggregateRoot, IHotelScoped) — model + EF + repository ĐÃ CÓ (module #15), dùng nguyên; lượt này chỉ THÊM đường ghi hẹp H1b
-## (đọc) Hotel @Main — lookup, external: Code / Name của khách sạn đang chọn; xác nhận khách sạn vừa ghi trong giao dịch K77
-## Atomic API scopes: (không endpoint ghi) · Bên nhận EV-18 → INSERT đúng một dòng TimeSystem TRONG giao dịch của K77 · CurrentDate → chỉ đọc
-## Nguồn: PRD.md · F-11-01-ngay-he-thong (R-11-01-1…25) · _session/decisions.md (4 DEV CHỐT 2026-11-26)
+## ENTITY TREE — NightAudit module (v3.0.0 pattern) — ĐỢT 1: F-11-01 · ĐỢT 2 (A-114): F-11-02 Đóng ngày · F-11-03 Mở lại ngày · F-11-04 Nhật ký đóng ngày · ĐỢT 3 (A-135): F-11-05 Sửa ngày hệ thống · F-11-06 Rà soát dữ liệu
+## TimeSystem (root, IAggregateRoot, IHotelScoped) — model + EF + repository ĐÃ CÓ (module #15); đợt 1 THÊM đường ghi hẹp H1b; đợt 2 THÊM khoá hàng ITimeSystemRowLock (TX-08)
+## NightAuditLog (IAggregateRoot, IHotelScoped) — ĐỢT 2 tạo model + EF + repository (CHỈ GHI THÊM, R-11-02-52)
+## NightAuditAvailability (đã có, không HotelId) — ĐỢT 2 ghi trong TX-08 của Đóng ngày (R-11-02-41)
+## (đọc) Hotel · Room · Zone · RoomType · RoomBlock @Main — lookup, external
+## Atomic API scopes: CloseDay / ReopenDay = TX-08 · SetDate = TX-18 (khoá độc quyền TimeSystem, một giao dịch) · Preview* / *Issues / SearchPaged / CountByAction / GetById / CurrentDate / Scan* → chỉ đọc (Rà soát: không TX, không khoá — R-11-06-2)
+## Nguồn: PRD.md (mục 0–12 đợt 1, mục 13 đợt 2, mục 14 đợt 3) · F-11-01…06 · _session/decisions.md (#1–11 đợt 1, #12–27 đợt 2, #29–38 đợt 3)
 
 module:
   name: NightAudit
@@ -11,25 +13,37 @@ module:
   dataContext: B
   dbSchema: dbo
   dbTable: TimeSystem
-  description: "Ngày hệ thống của khách sạn (F-11-01): tạo đúng một dòng TimeSystem khi nhận EV-18 của K77 (đồng bộ, cùng giao dịch), công bố VW-01 (HotelId, Date), hộp xem chỉ đọc. Đóng ngày / Mở lại / Nhật ký / Sửa ngày / Rà soát (F-11-02…06) HOÃN."
+  description: "Ngày hệ thống và Đóng ngày của khách sạn (MOD-11): F-11-01 ngày hệ thống (bên nhận EV-18, VW-01); F-11-02 Đóng ngày (GATE-05, TX-08, EV-10); F-11-03 Mở lại ngày (GATE-06, CF-30, EV-11); F-11-04 Nhật ký đóng ngày (chỉ đọc); F-11-05 Sửa ngày hệ thống (GATE-06 với FromDate = min(N, D), TX-18, dòng SetDate, không sự kiện); F-11-06 Rà soát dữ liệu (GATE-05 chế độ Scan theo từng ngày, ≤ 31 ngày, kết quả lưu tạm 60 phút, xuất Excel)."
 
 rootFeatures: []
 
 relatedTables:
   - { entity: Hotel, modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+  - { entity: NightAuditLog, modulePrefix: App, moduleName: Main, repo: INightAuditLogRepository }
+  - { entity: NightAuditAvailability, modulePrefix: App, moduleName: Main, repo: INightAuditAvailabilityRepository }
+  - { entity: CommandRequest, modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }
+  - { entity: Room, modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: Zone, modulePrefix: App, moduleName: Main, repo: IZoneRepository }
+  - { entity: RoomBlock, modulePrefix: App, moduleName: Main, repo: IRoomBlockRepository }
 
 categoryData:
-  enums: []
+  enums: [ENightAuditAction]
   sqlCache: []
 
 notes:
   root: |
-    TimeSystem là root duy nhất của đợt này. KHÔNG Create / Edit / Delete cho người dùng (R-11-01-13); Date không đổi trong đợt này.
+    TimeSystem là root. KHÔNG Create / Edit / Delete cho người dùng; Date CHỈ đổi bằng CloseDay (+1 ngày), ReopenDay (−1 ngày) và SetDate (= ngày mới N, đợt 3) (R-11-02-4, R-11-03-3, R-11-05-3).
   hotelScope: |
-    Entity theo khách sạn (H1): đọc qua ITimeSystemRepository có phạm vi. Bên nhận EV-18 ghi cho khách sạn VỪA TẠO bằng đường ghi hẹp H1b (ICrossHotelWriteRepository<TimeSystem>.AddForNewHotelAsync) — chỉ INSERT, chỉ trong giao dịch đã INSERT khách sạn. KHÔNG [CategorySql], KHÔNG UpdateWhereAsync.
+    Entity theo khách sạn (H1): TimeSystem, NightAuditLog, CommandRequest qua repository có phạm vi. NightAuditAvailability không có HotelId — chỉ ghi kèm dòng Close của khách sạn đang làm việc (R-11-04-24).
+    Bên nhận EV-18 ghi TimeSystem bằng đường ghi hẹp H1b (không đổi ở đợt 2). KHÔNG [CategorySql], KHÔNG UpdateWhereAsync (A-84).
+  gates: |
+    GATE-05 / GATE-06 = cơ chế đăng ký INightAuditCheck (decisions #13): module CHỦ dữ liệu cài kiểm trong tệp mới của module đó; NightAuditGateRunner chạy tuần tự (decisions #20), CF-12 / CF-31, NA-09 / NA-10 / NA-32.
+    Đợt 3: GATE-06 của SetDate = kiểm đã đăng ký (không hai kiểm sẵn của Mở lại ngày), Operation = SetDate, BusinessDate = FromDate, NewDate trong ngữ cảnh. Chế độ Scan (NightAuditCheckMode.Scan) chỉ chạy kiểm khai SupportsScan = true theo danh mục NightAuditScanCatalog (DAILY / CURRENT / NONE — R-11-06-10…12); kiểm chưa đăng ký / chưa hỗ trợ ⇒ dòng UNSUPPORTED (decisions #32).
   events: |
-    Nhận HotelCreatedEvent (EV-18) qua IEventHandler<HotelCreatedEvent> — ĐỒNG BỘ, cùng giao dịch, không EventId / hộp nhận (R-11-01-11, A-55). Từ chối bằng EventRejectedException ⇒ K77 rollback toàn bộ (R-11-01-4).
+    Nhận HotelCreatedEvent (EV-18, đợt 1). Phát EV-10 NightAuditClosedEvent, EV-11 NightAuditReopenedEvent trong TX-08 và EV-23 NightAuditCloseFailedEvent sau rollback qua IEventPublisher (đồng bộ, chưa có bên nhận; outbox chờ A-55).
   publishedViews: |
-    VW-01 = ITimeSystemView.GetAsync → TimeSystemViewDTO { HotelId, Date } (R-11-01-18).
+    VW-01 = ITimeSystemView.GetAsync → TimeSystemViewDTO { HotelId, Date } (R-11-01-18). VW-14 (MOD-15) chưa làm — chưa có bên đọc.
   log: |
-    K22 không có hành động nhật ký (R-11-01-22); xem ngày hệ thống không nhật ký (R-11-01-24).
+    CloseDay / ReopenDay ghi nhật ký lõi trong TX-08 (R-11-02-48, R-11-03-31); SetDate trong TX-18 (R-11-05-25); Scan / ScanDay / ScanExport ghi MỘT dòng nhật ký lõi TRƯỚC khi chạy / xuất (R-11-06-3, 30); xem / xem trước không ghi nhật ký (R-11-04-26).
+  previewCache: |
+    Bản lưu tạm xem trước: IDistributedCache của lõi, hết hạn trượt 60 phút (R-11-02-7; decisions #14). Bản tạm rà soát (NightAuditScanStore): cùng bộ nhớ đệm, khoá (người dùng, khách sạn, ScanRunId), trượt 60 phút; dấu «đang chạy» hết hạn tuyệt đối = tuổi tối đa của lượt (R-11-06-24, 27, 28; OQ-M11-022 theo A-135).

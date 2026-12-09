@@ -29,7 +29,7 @@ public sealed class CustomerGuestClassScopeTests : IDisposable
         create.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("hạng của khách sạn khác ⇒ 403");
 
         var edit = _rig.Request(CustomerServiceRig.Dept1);
-        (await edit.Service.Edit(new EditCustomerCommand { Id = own, FullName = "Khach Mot", Sex = App.Modules.PMS.Domain.ESex.Male, NationalityId = 1, GuestClassId = foreignClass })).Status.Should().BeFalse();
+        (await edit.Service.Edit(new EditCustomerCommand { Id = own, FullName = "Khach Mot", Sex = App.Modules.PMS.Domain.ESex.Male, NationalityId = 1, GuestClassId = foreignClass, ExpectedUpdatedDate = _rig.Stamp(own) })).Status.Should().BeFalse();
         edit.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("sửa sang hạng của khách sạn khác ⇒ 403");
 
         var cmd = _rig.Request(CustomerServiceRig.Dept1);
@@ -67,7 +67,7 @@ public sealed class CustomerGuestClassScopeTests : IDisposable
         _rig.Rows("SELECT FullName, GuestClassId FROM \"Customer\"").Should().Equal($"Doi ten|{CustomerServiceRig.RetiredClass}");
 
         void Assign(int customerId, int guestClassId) => _rig.Rows($"UPDATE \"Customer\" SET GuestClassId = {guestClassId} WHERE Id = {customerId}");
-        DateTime? Stamp(int customerId) => _rig.Request(CustomerServiceRig.Dept1).Service.GetById(customerId, null).GetAwaiter().GetResult().Data!.UpdatedDate;
+        DateTime? Stamp(int customerId) => _rig.Stamp(customerId);   // UpdatedDate ?? CreatedDate (CatalogEditStamp — A-142)
     }
 
     [Fact]

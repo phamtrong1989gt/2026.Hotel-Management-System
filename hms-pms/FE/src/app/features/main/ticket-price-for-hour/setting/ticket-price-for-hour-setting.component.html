@@ -4,10 +4,8 @@
   <form [formGroup]="form" class="body-modal g-w-100">
     <section class="g-fg">
       <div class="g-field">
+        <!-- Lỗi máy chủ gắn lên ô ⇒ ct-radio-group của LÕI tự hiện; «bắt buộc» = nút Lưu của chân hộp khoá (Validate = CHỈ lõi — UL34, bỏ mat-error tự vẽ 2026-12-05) -->
         <ct-field type="radio" [options]="controlOptions.hourTierMode" [dataSource]="tierModes" />
-        @if (tierModeError) {
-          <mat-error>{{ tierModeError }}</mat-error>
-        }
       </div>
       <div class="g-form-row">
         <ct-field type="text" [options]="controlOptions.hourToDayAfterHours" prefixIcon="today" note="ticket-price-for-hour.setting.toDayNote" />

@@ -1,0 +1,10 @@
+// parts/folio-list-screen.component.scss — chỉ phần của bản mẫu: thanh dev mỏng đứng dưới khung `.box-sh` (màn thật không có) và ô một dòng (rút gọn «… +n», số tiền canh phải). Bố cục List là lớp lõi (`fix-page`, `box-sh`, `tParentLoading`).
+:host { display: block; }
+.fls { display: flex; flex-direction: column; }
+.fls > .box-sh { flex: 1 1 auto; min-block-size: 0; }
+.fls__brief { display: flex; align-items: baseline; gap: var(--g-space-1); min-inline-size: 0; }
+.fls__brief > .g-text--truncate { min-inline-size: 0; }
+.fls__more { flex: none; }
+.fls__one { display: block; white-space: nowrap; }
+.fls__money { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--g-space-1); white-space: nowrap; }
+.fls__warn { inline-size: 16px; block-size: 16px; font-size: 16px; }

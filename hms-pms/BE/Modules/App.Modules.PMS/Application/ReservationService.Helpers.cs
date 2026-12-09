@@ -2,7 +2,9 @@ using PTCore.Application;
 using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Application.Events;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -23,7 +25,8 @@ public partial class ReservationService
 
     /// <summary>
     /// Chạy MỘT lệnh ghi theo DC-08: hình dạng RequestId → tra RequestId (phát lại) → thân giao dịch ReadCommitted (khoá hàng bên trong) → ERR-STATE lưu ở giao dịch riêng. Chờ khoá quá hạn ⇒ ERR-BUSY (không lưu);
-    /// vỡ khoá duy nhất do lần gửi song song cùng RequestId ⇒ phát lại kết quả đã lưu.
+    /// vỡ khoá duy nhất do lần gửi song song cùng RequestId ⇒ phát lại kết quả đã lưu. Bế tắc 1205 / giao dịch bị CSDL huỷ ⇒ phát lại nếu đã có, chưa có ⇒ ERR-BUSY + <see cref="ResponseMessages.ConcurrentWrite"/> (không lưu);
+    /// tham chiếu khách sạn khác ⇒ <c>HOTEL_MISMATCH</c>, tham chiếu không còn ⇒ <c>NOT_FOUND</c> (A-146 — không còn «lỗi hệ thống»).
     /// </summary>
     private async Task<APIResponse<TResult>> RunWriteAsync<TResult>(
         string? rawRequestId, Func<string, TimeSpan, Task<Attempt<TResult>>> body, Func<TResult, Task>? rebuild, CancellationToken ct)
@@ -45,10 +48,46 @@ public partial class ReservationService
                 return attempt.Response;
             return await _guard.RejectStateAsync(requestId, attempt.ReasonCode, attempt.StateMessage, ct, rebuild);
         }
+        catch (EventRejectedException ex)
+        {
+            // Bên nhận sự kiện ĐỒNG BỘ từ chối (vd MOD-05 nhận EV-27 khi hoàn tác Check-out — R-06-14-16): giao dịch đã rollback; trả mã + câu của bên nhận, KHÔNG lưu theo RequestId (decisions #43).
+            _logger.LogWarning("Đơn đặt phòng: bên nhận sự kiện từ chối {RejectionCode}", ex.Code);
+            return Reject<TResult>(ex.Code, ex.Message);
+        }
+        catch (ReservationAbortException ex)
+        {
+            // Dừng SAU khi đã ghi một phần (vd cọc lúc tạo đơn bị Folio chặn — R-06-02-38): giao dịch đã rollback, KHÔNG lưu theo RequestId; trả mã + câu + ô.
+            var rejected = APIResponseWith<TResult>.WithMessage(false, ex.Message, ex.Field);
+            rejected.Data = new TResult { ResultCode = ex.Code };
+            return rejected;
+        }
         catch (ReservationLockTimeoutException ex)
         {
             _logger.LogWarning(ex, "Đơn đặt phòng: chờ khoá hàng quá hạn");
             return Reject<TResult>(ReservationRules.CodeErrBusy, ReservationRules.MsgBusy);
+        }
+        catch (Exception ex) when (IsAbortedByDatabase(ex))
+        {
+            // A-146: nạn nhân bế tắc 1205 / giao dịch bị CSDL huỷ — SQL Server ĐÃ rollback. Lần gửi song song cùng RequestId có thể đã ghi xong ⇒ phát lại; chưa có ⇒ ERR-BUSY «ghi cùng lúc», KHÔNG lưu theo RequestId.
+            try
+            {
+                var stored = await _guard.ReplayAsync(requestId, ReservationRules.MsgStateChanged, rebuild, ct);
+                if (stored is not null)
+                    return stored;
+                _logger.LogWarning("Đơn đặt phòng: giao dịch bị CSDL huỷ ({Kind}) — chưa ghi gì, báo người dùng thử lại", ex.GetType().Name);
+                return Reject<TResult>(ReservationRules.CodeErrBusy, ResponseMessages.ConcurrentWrite);
+            }
+            catch (Exception inner) { return _logger.LogErrorAndReturn<TResult>(inner); }
+        }
+        catch (HotelAccessDeniedException)
+        {
+            // Khoá ngoại tới bản ghi khách sạn KHÁC (H1): bộ lọc HotelScopeViolationFilter vẫn trả 403; dịch vụ trả mã + câu, KHÔNG log Error (A-146).
+            _logger.LogWarning("Đơn đặt phòng: tham chiếu tới dữ liệu của khách sạn khác");
+            return Reject<TResult>(ReservationEditRules.CodeHotelMismatch, ReservationRules.MsgReferenceOtherHotel);
+        }
+        catch (HotelReferenceNotFoundException)
+        {
+            return Reject<TResult>(ReservationRules.CodeNotFound, ReservationRules.MsgNotFound);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
@@ -70,6 +109,14 @@ public partial class ReservationService
         catch (Exception ex) { return _logger.LogErrorAndReturn<TResult>(ex); }
     }
 
+    /// <summary>
+    /// Hàm làm gì: lỗi có phải do CSDL đã huỷ giao dịch không — nạn nhân bế tắc 1205 ở bất kỳ tầng nào (helper lõi <see cref="SqlConcurrencyErrors.IsDeadlock"/>) hoặc <see cref="ReservationTransactionAbortedException"/>
+    /// (khoá hàng gặp giao dịch đã chết). Huỷ yêu cầu KHÔNG tính. Trả về: true khi phải trả «ghi cùng lúc».
+    /// </summary>
+    /// <param name="ex">Ngoại lệ bắt được.</param>
+    internal static bool IsAbortedByDatabase(Exception ex)
+        => ex is not OperationCanceledException && (ex is ReservationTransactionAbortedException || SqlConcurrencyErrors.IsDeadlock(ex));
+
     private static bool UniqueIndex(DbUpdateException error, string name)
     {
         for (Exception? current = error; current is not null; current = current.InnerException)
@@ -82,10 +129,33 @@ public partial class ReservationService
     private async Task<TimeSpan> LockTimeoutAsync(CancellationToken ct)
         => ReservationRules.LockTimeout((await CurrentHotelAsync(ct))?.GateRunTimeoutSeconds);
 
+    /// <summary>
+    /// Hàm làm gì: giờ nhận / trả CHUẨN của khách sạn đang mở (CF-07, đọc LÚC LƯU) cho phòng-đơn thuê ngày (decisions #98). Tham số: token huỷ.
+    /// Trả về: (giờ nhận, giờ trả) — cấu hình trống / sai ⇒ 14:00 / 12:00. Tác dụng phụ: một lần đọc Hotel.
+    /// </summary>
+    private async Task<(TimeOnly In, TimeOnly Out)> StandardTimesAsync(CancellationToken ct)
+    {
+        var hotel = await CurrentHotelAsync(ct);
+        return ReservationRules.StandardTimes(hotel?.SettingCheckInTime, hotel?.SettingCheckOutTime);
+    }
+
     private async Task<Hotel?> CurrentHotelAsync(CancellationToken ct)
     {
         var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
         return await _hotels.FirstOrDefaultAsync(x => x.Id == hotelId, cancellationToken: ct);
+    }
+
+    /// <summary>
+    /// GIỜ NGHIỆP VỤ của khách sạn đang mở (ĐỔI 2026-12-04 theo dev, decisions #102 mục 5, lessons #34 — «NHẬT KÝ theo giờ thật, XỬ LÝ GIAO DỊCH theo NGÀY HỆ THỐNG»):
+    /// <c>Stamp</c> = ngày hệ thống + giờ hiện tại (mốc mặc định gán vào trường nghiệp vụ), <c>Now</c> = «bây giờ» để SO (<see cref="ReservationActualTimeRules.BusinessNow"/>).
+    /// Chưa có ngày hệ thống ⇒ cả hai = giờ thật (lệnh ghi đã tự chặn NO_SYSTEM_DATE). Tác dụng phụ: không ghi.
+    /// </summary>
+    private async Task<(DateTime Stamp, DateTime Now)> BusinessClockAsync(CancellationToken ct)
+    {
+        var now = AppClock.Now;
+        return await _timeSystem.GetAsync(ct) is { } system
+            ? (ReservationActualTimeRules.DefaultStamp(now, system.Date), ReservationActualTimeRules.BusinessNow(now, system.Date))
+            : (now, now);
     }
 
     private static APIResponse<TResult> Reject<TResult>(string code, string message) where TResult : class, ICommandRequestResult, new()
@@ -100,6 +170,14 @@ public partial class ReservationService
 
     private static Attempt<TResult> StopAt<TResult>(string field, string message) where TResult : class, ICommandRequestResult, new()
         => new(APIResponseWith<TResult>.WithMessage(false, message, field));
+
+    /// <summary>Từ chối gắn Ô KÈM mã nghiệp vụ (vd <c>GIA_TAY_TRUNG_DEM</c> — decisions #106 mục 7): như <see cref="StopAt{TResult}"/> + <c>Data.ResultCode</c>; không lưu theo RequestId.</summary>
+    private static Attempt<TResult> StopAtCode<TResult>(string field, string code, string message) where TResult : class, ICommandRequestResult, new()
+    {
+        var response = APIResponseWith<TResult>.WithMessage(false, message, field);
+        response.Data = new TResult { ResultCode = code };
+        return new(response);
+    }
 
     private static Attempt<TResult> State<TResult>(string message = ReservationRules.MsgStateChanged, string reason = ReservationRules.ReasonStateChanged) where TResult : class
         => new(null, message, reason);

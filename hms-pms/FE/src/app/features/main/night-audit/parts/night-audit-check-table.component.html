@@ -1,0 +1,7 @@
+<!-- parts/night-audit-check-table.component.html — thẻ «Kết quả kiểm» (g-simple-table của lõi, không phân trang). Ô Trạng thái = nhãn icon + chữ (UL25). -->
+<g-simple-table [columns]="columns" [rows]="rows" caption="night-audit.check.caption" emptyText="night-audit.check.empty">
+  <ng-template gSimpleCell="status" let-row>
+    @let t = tone(row.status);
+    <span class="g-status g-status--{{ t.tone }}"><mat-icon>{{ t.icon }}</mat-icon>{{ t.key | translate }}</span>
+  </ng-template>
+</g-simple-table>

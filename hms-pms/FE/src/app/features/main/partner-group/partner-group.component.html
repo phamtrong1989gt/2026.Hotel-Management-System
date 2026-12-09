@@ -14,7 +14,7 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'diversity_3'" />
-    @if (readOnly) {
+    @if (viewingOtherHotel) {
       <div class="g-note g-note--info" role="status">
         <mat-icon>visibility</mat-icon>
         <div class="g-note__body"><span>{{ 'partner-group.readOnlyBanner' | translate: { name: viewedHotelName } }}</span></div>

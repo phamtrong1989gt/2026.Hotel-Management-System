@@ -1,0 +1,142 @@
+# API CONTRACT — OperationsReport (Báo cáo vận hành) — MOD-15 · F-15-05 / 06 / 07 / 09 / 10 / 12 · module #47 (A-128)
+# Nguồn: _architecture/features/F-15-05…F-15-12 (R-… — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-128)» · _session/decisions.md · định nghĩa chỉ số: PRD.md §3.
+# 16 endpoint (≤ 25 — R35): đọc ×14 (Index ×11 · Detail ×3) · Export ×1 · Print ×1. Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# KHÔNG Create / Edit / Delete / Import (module chỉ đọc — R-15-05-2). HotelId KHÔNG do client gửi (A-83). Lỗi nghiệp vụ trả trong APIResponse (Status false + Message [+ Field]):
+#   NO_SYSTEM_DATE · DATE_REQUIRED · DATE_INVALID · DATE_ORDER · DATE_AFTER_SYSTEM · RANGE_TOO_LONG · PARAM_INVALID · NOT_FOUND · KEYWORD_TOO_SHORT · KEYWORD_TOO_BROAD · REPORT_FAILED · EXPORT_LIMIT · PRINT_LIMIT · LOG_FAILED (bộ mã chung C15).
+# Bảng phân trang ở máy chủ (PageSize ∈ {20, 50, 100}, mặc định 50; ngoài ⇒ PARAM_INVALID), hàng Tổng trên TOÀN kết quả, «Số liệu lúc» + D, 60 giây (R-15-05-39, 40, 42).
+
+baseRoute: api/main/OperationsReport
+
+root:
+  - action: GetContext
+    method: GET
+    route: GetContext
+    permission: Index
+    response: OperationsReportContextDTO
+    note: "Ngày hệ thống D (VW-01; trống ⇒ FE hiện «Khách sạn chưa có ngày hệ thống», khoá Xem — R-15-05-8); mặc định: Ngày kinh doanh F-15-07 (ngày liền trước D nếu có Close, không thì D — R-15-07-6), đầu tháng chứa D (R-15-09-6), đầu tháng cách tháng chứa D hai tháng (R-15-12-6); cỡ trang 20 / 50 / 100, trần Xuất 50.000 / In 2.000; ô lọc Loại phòng (kể cả Ngừng sử dụng — R-15-06-18) và Kho (kể cả Ngừng sử dụng — R-15-09-9)."
+
+  - action: GetPartners
+    method: GET
+    route: GetPartners
+    permission: Index
+    query: OperationsReportPartnerQuery         # Keyword · PageIndex · PageSize ≤ 100
+    response: List<OperationsReportOptionDTO>
+    paged: true
+    note: "Ô Đối tác của City Ledger (R-15-05-35): đối tác của khách sạn đang chọn, kể cả Ngừng sử dụng (nhãn), sắp Name; chỉ Id / Code / Name / Status — KHÔNG liên hệ."
+
+  - action: GetGuestLedger
+    method: GET
+    route: GetGuestLedger
+    permission: Index
+    query: OperationsReportGuestLedgerQuery     # Keyword (2–100 ký tự) · BalanceKind (0 Tất cả khác 0, 1 Chỉ dư nợ, 2 Chỉ dư có) · SortBy · SortType · PageIndex · PageSize
+    response: OperationsReportPageDTO<OperationsReportGuestLedgerRowDTO>
+    note: "F-15-05 thẻ Guest Ledger (M1, LedgerType 0): mỗi bill còn dư của đơn Checkin một dòng (R-15-05-13, 16) — VW-04 trang 100 đơn ⇒ VW-22 MỘT lần mỗi lô (BalanceSign NonZero / Positive / Negative — R-15-05-14); Folio (mã phòng | «Sổ quỹ chung») · Trang · Khách (≤ 3 tên + «và N khách khác») · Người đặt · Đối tác · Ngày nhận / trả · Dư nợ · Dư có (R-15-05-17, 19); sắp |số dư| giảm dần rồi mã đặt phòng, Folio, Trang (R-15-05-18); hàng Tổng: số bill, Σ Dư nợ, Σ Dư có KHÔNG bù trừ."
+
+  - action: GetDeposits
+    method: GET
+    route: GetDeposits
+    permission: Index
+    query: OperationsReportDepositQuery         # Keyword · PageIndex · PageSize
+    response: OperationsReportPageDTO<OperationsReportDepositRowDTO>
+    note: "F-15-05 thẻ Tiền cọc nhận trước (LedgerType 2): mỗi đơn Booked có ít nhất một bill âm một dòng (R-15-05-22) — Tiền cọc = Σ |bill âm|, Dư nợ chưa nhận phòng = Σ bill dương, KHÔNG bù trừ (R-15-05-23); Ngày nhận sớm nhất, Số phòng-đơn Booked, Số bill có cọc (R-15-05-25); sắp Tiền cọc giảm dần rồi mã đặt phòng; chú thích đầu thẻ (R-15-05-24)."
+
+  - action: GetDepositDetail
+    method: GET
+    route: GetDepositDetail
+    permission: Detail
+    query: OperationsReportReservationQuery     # ReservationId
+    response: List<OperationsReportDepositBillDTO>
+    note: "M2 (R-15-05-26): bill có cọc của MỘT đơn Booked — Folio, Trang, Tiền cọc; tổng cột = số của dòng đơn. Đơn không thuộc khách sạn / không Booked ⇒ NOT_FOUND."
+
+  - action: GetCityLedger
+    method: GET
+    route: GetCityLedger
+    permission: Index
+    query: OperationsReportCityLedgerQuery      # AsOfDate (trống = D, sau D ⇒ coi như D) · PartnerId · PageIndex · PageSize
+    response: OperationsReportPageDTO<OperationsReportCityLedgerRowDTO>
+    note: "F-15-05 thẻ City Ledger (LedgerType 1): số VW-20 tại AsOfDate (R-15-05-28, 31) — Công nợ phải thu, bốn thẻ tuổi nợ (0–30, 31–60, 61–90, > 90), Dư chưa phân bổ, Số đơn / Số giao dịch / ngày cũ nhất / gần nhất từ dòng phần còn nợ > 0 (R-15-05-30); phép kiểm Σ bốn thẻ − Dư chưa phân bổ = Công nợ (R-15-05-33); đối tác không còn gì ⇒ không dòng (R-15-05-34). PartnerId lạ ⇒ NOT_FOUND."
+
+  - action: GetCityLedgerDetail
+    method: GET
+    route: GetCityLedgerDetail
+    permission: Detail
+    query: OperationsReportCityLedgerDetailQuery   # PartnerId · AsOfDate · PageIndex · PageSize
+    response: List<OperationsReportCityLedgerDetailRowDTO>
+    paged: true
+    note: "M3 (R-15-05-37): đơn của đối tác có phần còn nợ ≠ 0 — Mã đặt phòng, Số giao dịch còn nợ, Phần còn nợ, Ngày công nợ cũ nhất; sắp Phần còn nợ giảm dần; Σ Phần còn nợ = Σ bốn thẻ của dòng đối tác (phép kiểm)."
+
+  - action: GetArrivalDeparture
+    method: GET
+    route: GetArrivalDeparture
+    permission: Index
+    query: OperationsReportArrivalQuery         # Date (trống = D; mọi ngày) · Tab (0 Khách đến, 1 Khách đi) · Statuses · RoomTypeIds · Keyword · GroupByReservation · PageIndex · PageSize
+    response: OperationsReportArrivalPageDTO
+    note: "F-15-06 (M4): Khách đến = phòng-đơn có date(CheckInTime) = Ngày, Status ∈ ô Trạng thái (mặc định Booked, Checkin, Checkout, NoShow — R-15-06-10); Khách đi = Checkout có StatusDateSystem = Ngày ∪ Checkin có date(CheckOutTime) = Ngày (R-15-06-11); khối tổng hợp KHÔNG theo ô Trạng thái (R-15-06-22); Buồng phòng chỉ thẻ Khách đến, dòng Chưa đến đã xếp phòng, Ngày = D, «Chờ khách cũ trả» (R-15-06-19); Số dư Folio (VW-06) + Bill khác 0 (VW-22) chỉ thẻ Khách đi (R-15-06-20); Gom theo đơn phân trang theo đơn (R-15-06-23)."
+
+  - action: GetArrivalDepartureRooms
+    method: GET
+    route: GetArrivalDepartureRooms
+    permission: Index
+    query: OperationsReportArrivalRoomsQuery    # bộ lọc của M4 + ReservationId · PageIndex · PageSize
+    response: List<OperationsReportArrivalRowDTO>
+    paged: true
+    note: "M5 (R-15-06-23): phòng-đơn khớp bộ lọc của MỘT đơn (dòng đơn khi bật Gom theo đơn), cột như chế độ thường. Đơn lạ ⇒ NOT_FOUND."
+
+  - action: GetDailyFlash
+    method: GET
+    route: GetDailyFlash
+    permission: Index
+    query: OperationsReportDayQuery             # Date (trống = mặc định R-15-07-6; ≤ D)
+    response: OperationsReportDailyFlashDTO
+    note: "F-15-07 (M6): trạng thái số liệu (R-15-07-7) · Công suất (Phòng khả dụng VW-14 / VW-02, Phòng bán — R-15-07-9, 10) · Doanh thu phòng / ADR / RevPAR (R-15-07-11, 12) · Tổng doanh thu + ba phần trong đó (phép kiểm) + ba số phụ (lệch ⇒ dải, không chặn — R-15-07-13…15) · Phòng đến / đi, Khách đến / đi (R-15-07-16…18) · Top 5 dịch vụ (R-15-07-19). Không phân trang."
+
+  - action: GetStock
+    method: GET
+    route: GetStock
+    permission: Index
+    query: OperationsReportStockQuery           # FromDate · ToDate · WarehouseIds (≤ 100) · Keyword · OnlyWarning · PageIndex · PageSize
+    response: OperationsReportPageDTO<OperationsReportStockRowDTO>
+    note: "F-15-09 (M7): Tồn đầu kỳ (VW-13 tại ngày trước Từ ngày) · Nhập · Xuất · Điều chỉnh (tổng kỳ theo loại) · Tồn cuối kỳ (VW-13 tại Đến ngày) — phép kiểm Cuối = Đầu + Nhập + Điều chỉnh − Xuất (R-15-09-10…12); Cảnh báo = Tình trạng tại Đến ngày (R-15-09-17); ô Kho trống ⇒ mỗi sản phẩm một dòng, có chọn ⇒ mỗi (kho, sản phẩm) có dòng sổ (R-15-09-9, 14); tập sản phẩm R-15-09-16; sắp mã sản phẩm, mã kho; KHÔNG hàng Tổng (R-15-09-19). Kho lạ ⇒ NOT_FOUND."
+
+  - action: GetStockMovements
+    method: GET
+    route: GetStockMovements
+    permission: Detail
+    query: OperationsReportStockMovementQuery   # ProductId · FromDate · ToDate · WarehouseIds · PageIndex · PageSize
+    response: List<OperationsReportStockMovementRowDTO>
+    paged: true
+    note: "M8 (R-15-09-21…23): biến động kho của sản phẩm trong kỳ (và các kho đã chọn), sắp Date rồi Id; Ngày · Loại · Kho · Số lượng · Ghi chú (chỉ màn) · Giao dịch liên kết (VW-05 điểm d, lô ≤ 100) · Người ghi · Thời điểm ghi. Sản phẩm lạ ⇒ NOT_FOUND."
+
+  - action: GetDashboard
+    method: GET
+    route: GetDashboard
+    permission: Index
+    query: OperationsReportDayQuery             # Date (trống = D; ≤ D)
+    response: OperationsReportDashboardDTO
+    note: "F-15-10 (M9): Tỷ lệ lấp đầy + Lũy kế tháng (R-15-10-7) · ADR / RevPAR + Lũy kế tháng (R-15-10-8, 9) · «-» chưa cấu hình ROOM_DAY (R-15-10-10) · chưa ghi tiền phòng của ngày chưa đóng (R-15-10-11) · Số phòng trống đêm D+1 theo loại phòng (VW-02 — R-15-10-12) · Khai báo quá hạn (VW-15 — R-15-10-13) · nhãn số liệu (R-15-10-14). Tự nạp khi mở màn (ngoại lệ C13); KHÔNG Xuất / In / nhật ký (R-15-10-23)."
+
+  - action: GetInternalControl
+    method: GET
+    route: GetInternalControl
+    permission: Index
+    query: OperationsReportInternalControlQuery # FromDate · ToDate · ViewMode (0 Theo người, 1 Theo tháng, 2 Theo người và tháng) · PageIndex · PageSize · StockPageIndex · StockPageSize
+    response: OperationsReportInternalControlDTO
+    note: "F-15-12 (M10): phần Đền bù và điều chỉnh — đền bù (COMPENSATION, R-15-12-9, 10) + điều chỉnh (PostMode Adjustment | ReferentType Edit + PostMode Normal, loại COMPENSATION — R-15-12-11…13), Giảm trừ = Σ Total đền bù + điều chỉnh (số đối), Tỷ lệ = Giảm trừ ÷ Doanh thu phòng (R-15-12-17…19), sắp theo ViewMode (R-15-12-20); phần Điều chỉnh kiểm kê — biến động Adjustment nối dòng phiếu (R-15-12-23…27) nhóm (Người lập, Người duyệt, Tuần thứ Hai). Hai phần phân trang RIÊNG (R-15-12-30)."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: OperationsReportOutputCommand         # Report (EOperationsReportKind) + bộ lọc của lần Xem gần nhất
+    response: file
+    note: "LF-M15-02: chạy lại truy vấn, mọi dòng, trần 50.000 ⇒ EXPORT_LIMIT không tệp, không nhật ký; ghi adm.Log của PMS TRƯỚC (mã truy vết M15-Fnn-EXPORT + bộ lọc bằng mã + «Tìm kiếm: có nhập» + số dòng — R-15-05-46, 47; lỗi ⇒ LOG_FAILED) rồi IExportService.ExportRowsAsync (cấu hình Export/OperationsReport/<báo cáo>/export.json). KHÔNG hộp chi tiết (R-15-05-45); KHÔNG cột Ghi chú (R-15-09-23). Dashboard KHÔNG có Xuất (R-15-10-23)."
+
+  - action: Print
+    method: POST
+    route: Print
+    permission: Print
+    body: OperationsReportOutputCommand
+    response: OperationsReportPrintDTO
+    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện) + toàn bộ dòng; FE mở xem trước in. KHÔNG cho Dashboard (R-15-10-23) và Kiểm soát nội bộ (R-15-12-34) ⇒ PARAM_INVALID."
+
+# Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (dòng báo cáo, khối tổng hợp) — `// R88-OK` ở DTO.

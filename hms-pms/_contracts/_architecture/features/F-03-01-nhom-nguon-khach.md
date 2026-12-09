@@ -21,6 +21,8 @@ open: []
 
 # F-03-01 — Nhóm nguồn khách
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Quản lý danh mục nhóm nguồn khách (kênh bán) của MỘT khách sạn: Khách lẻ, Đại lý, OTA, Khách quen hoặc Công ty… Nhóm nguồn khách là khoá tra bảng giá mặc định khi đặt phòng (MOD-04) và là nhóm mà mỗi đối tác (F-03-02) thuộc về; nhóm có cờ `IsOta` để MOD-09 đặt người mua mặc định của hoá đơn đơn OTA. Là danh mục cấu hình (không đổi trạng thái hồ sơ, không thuộc key nào ở tệp luồng; luồng 12, §4), riêng theo khách sạn: nhóm của hai khách sạn là hai bản ghi độc lập (D75).
 

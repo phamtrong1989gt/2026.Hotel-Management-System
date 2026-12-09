@@ -6,17 +6,27 @@ namespace App.Modules.PMS.Application;
 
 public partial class ShiftService
 {
-    /// <summary>Tính số liệu tiền mặt của ca: giao dịch qua <see cref="ITransactionCashReader"/>, nộp két / chi từ <c>ShiftCashMovement</c> (đợt 1: chưa có dòng nào ⇒ 0 — A-104 mục 3).</summary>
+    /// <summary>Tính số liệu tiền mặt của ca: giao dịch qua <see cref="ITransactionCashReader"/>, nộp két / chi qua <see cref="MovementTotalsAsync"/> (CÙNG hàm với báo cáo bàn giao — hai đường không lệch).</summary>
     private async Task<ShiftCashNumbers> ComputeCashAsync(Shift shift, CancellationToken ct)
     {
         var aggregate = await _cash.AggregateAsync(shift.Id, ct);
-        var movements = await _cashMovements.GetAllAsync(x => x.ShiftId == shift.Id && !x.IsVoided, ct);
-        var drop = movements.Where(x => x.Type == EShiftCashMovementType.NopKet).Sum(x => x.Amount);
-        var payoutRows = movements.Where(x => x.Type == EShiftCashMovementType.ChiTienMat).ToList();
-        var payout = payoutRows.Where(x => x.ApprovalStatus != EShiftCashApprovalStatus.Rejected).Sum(x => x.Amount);
-        var pending = payoutRows.Count(x => x.ApprovalStatus == EShiftCashApprovalStatus.Pending);
+        var (drop, payout) = await MovementTotalsAsync(shift.Id, ct);
+        var pending = await PendingPayoutCountAsync(shift.Id, ct);
         var expected = ShiftRules.Expected(shift.OpeningCash, aggregate.CashIn, aggregate.CashOut, drop, payout);
         return new ShiftCashNumbers(aggregate, drop, payout, pending, expected);
+    }
+
+    /// <summary>
+    /// Hàm tổng hợp DUY NHẤT của khoản nộp két / chi (F-10-08, A-112 DEV CHỐT 2) — dùng chung cho <see cref="ComputeCashAsync"/> và báo cáo bàn giao:
+    /// <c>Drop</c> = Σ Nộp két chưa huỷ; <c>Payout</c> = Σ Chi chưa huỷ và KHÔNG Bị từ chối (Chờ xác nhận / Đã xác nhận vẫn trừ). Tổng tính ở CSDL (<c>SumAsync</c>), không nạp dòng.
+    /// </summary>
+    private async Task<(decimal Drop, decimal Payout)> MovementTotalsAsync(int shiftId, CancellationToken ct)
+    {
+        // A-126 mục 5: luật lọc nằm ở ShiftMovementTotals — dùng chung với kiểm NA-13 (tính lại tiền kỳ vọng của ca đóng trong ngày).
+        int[] ids = [shiftId];
+        var drop = await _cashMovements.SumAsync(ShiftMovementTotals.Drop(ids), x => x.Amount, ct);
+        var payout = await _cashMovements.SumAsync(ShiftMovementTotals.Payout(ids), x => x.Amount, ct);
+        return (drop, payout);
     }
 
     /// <summary>Số bàn giao đầu ca (R-10-01-9 / 10): <c>CountedCash</c> của ca Closed có <c>ClosedAt</c> lớn nhất của CHÍNH người mở (CF-44 tắt) hoặc của khách sạn (CF-44 bật; cùng giờ lấy Id lớn nhất).</summary>

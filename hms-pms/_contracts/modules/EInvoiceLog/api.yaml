@@ -1,0 +1,72 @@
+# API CONTRACT — EInvoiceLog (Tra cứu hoá đơn và nhật ký nhà cung cấp) — MOD-09 · F-09-06; bộ sinh #35 (A-147, prep-prompt DEV CHỐT 1–9)
+# Nguồn: _architecture/features/F-09-06-*.md (R-09-06-*, KHÔNG chép lại — trích mã) · conventions §3 (H1, A-83/84) · be-core-api.md.
+# 7 endpoint. CHỈ ĐỌC: KHÔNG Create / Edit / Delete / Export / Import / hàng loạt (R-09-06-2, DEV CHỐT 4). KHÔNG tham số HotelId — máy chủ suy từ vai trò (A-83).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso — script scripts/sql/2026-12-03_sso-119_e-invoice-log.sql). Tên quyền theo DEV CHỐT 3 (thay tên gợi ý của F-09-06 «EInvoice/…»).
+# Lỗi nghiệp vụ: `status: false` + `message`; mã ở cột «Ngoại lệ & mã lỗi» của F-09-06 (NOT_FOUND · DATE_RANGE_INVALID · REQUIRED · NO_PAYLOAD).
+
+baseRoute: api/main/EInvoiceLog
+
+root:
+  # ── M1 · M7 ──────────────────────────────────────────────────────────────
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: EInvoiceLogSearchPagedCommand
+    response: "List<EInvoiceLogListItemDTO>"
+    note: "R-09-06-4…12, 43: hoá đơn MỌI trạng thái của khách sạn, CreatedDate giảm, 20 dòng (10/20/50). Lọc Status (nhiều), InvoiceNumber (chứa), Buyer (BuyerName / BuyerTaxCode chứa), BookingReference (đầu chuỗi, qua EInvoiceReservation + Reservation cùng khách sạn), InvoiceDateFrom/To (phần ngày, hai đầu tính cả), InvoiceType, CancelledBy, ProviderEnvironment (trống chỉ khớp Tất cả), RetentionExpired (R-09-06-9), NightCheckFilter 1/2/3 + NightCheckDate + SignedFrom/SignedTo (CÙNG điều kiện NA-30 — R-09-06-10, 11). Từ > Đến ⇒ DATE_RANGE_INVALID. Cột: R-09-06-5 (Số đơn, Số bill đếm từ EInvoiceReservation; Người huỷ / tên người theo R-09-06-12)."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    response: "List<StatusCountDTO<EInvoiceStatus>>"
+    note: "R-09-06-41: chip trạng thái đếm theo khách sạn (KHÔNG theo bộ lọc khác) bằng truy vấn đếm riêng (StatusCountBuilder, mọi giá trị 0…5)."
+
+  - action: GetContext
+    method: GET
+    route: GetContext
+    permission: Index
+    response: "EInvoiceLogContextDTO"
+    note: "Ngày hệ thống D (VW-01 — mặc định NightCheckDate, R-09-06-10), RetentionYears (EInvoiceSetting, chưa có dòng = 10) và số hoá đơn quá thời hạn lưu (thẻ «[N] hoá đơn đã quá thời hạn lưu [RetentionYears] năm», R-09-06-9, 41)."
+
+  # ── M2 ───────────────────────────────────────────────────────────────────
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail
+    params: [id: int]
+    response: "EInvoiceLogDetailDTO"
+    note: "R-09-06-13…20, 43: chi tiết CHỈ ĐỌC (dùng lại GetById của #34: dòng + nguồn, bill, tổng hợp thuế, chuỗi quan hệ; BuyerIdCard nguyên văn — D90) + mã định danh nhà cung cấp (EInvoiceProviderRef, R-09-06-17) + lịch sử trạng thái dựng từ cột (R-09-06-15, tên người R-09-06-12) + cảnh báo FAST thiếu LookupCode (R-09-06-18) + nhãn «Cần hỗ trợ kỹ thuật» cho Adjusted (R-09-06-20). Khách sạn khác / không còn ⇒ NOT_FOUND «Dữ liệu không tồn tại»."
+
+  # ── M3 · M4 ──────────────────────────────────────────────────────────────
+  - action: LogSearchPaged
+    method: GET
+    route: LogSearchPaged
+    permission: LogIndex
+    query: EInvoiceProviderLogSearchCommand
+    response: "List<EInvoiceProviderLogListItemDTO>"
+    note: "R-09-06-21, 22, 23: EInvoiceProviderLog của khách sạn, CreatedDate giảm, 20 dòng (10/20/50); lọc EInvoiceId / InvoiceNumber, Action (0…8), IsSuccess, CreatedFrom/To. Dòng KHÔNG chứa payload — chỉ cờ HasPayload (R-09-06-23, 26)."
+
+  - action: ViewPayload
+    method: GET
+    route: ViewPayload/{id}
+    permission: ViewPayload
+    params: [id: int]
+    response: "EInvoiceProviderPayloadDTO"
+    note: "R-09-06-23…26: quyền RIÊNG (default deny — R-09-06-3). Dòng của khách sạn khác ⇒ NOT_FOUND; không có payload ⇒ NO_PAYLOAD. Trả nguyên văn, MỖI phần cắt ở 20000 ký tự đầu + cờ Truncated (cắt ở máy chủ). Ghi MỘT dòng adm.Log (ViewProviderPayload: mã dòng log, mã hoá đơn — KHÔNG nội dung) TRƯỚC khi trả; phản hồi Cache-Control: no-store. Log máy chủ / thông điệp lỗi không chứa payload."
+
+  # ── M5 ───────────────────────────────────────────────────────────────────
+  - action: SearchLocks
+    method: GET
+    route: SearchLocks
+    permission: Locks
+    query: EInvoiceLockSearchCommand
+    response: "List<EInvoiceLockBillDTO>"
+    note: "R-09-06-28, 29: BookingReference HOẶC TransactionId (thiếu cả hai ⇒ REQUIRED «Nhập mã đặt phòng hoặc mã giao dịch»). Mã giao dịch quy ra bill chứa nó (VW-05); trang 100 ⇒ «Giao dịch đã huỷ, không thuộc bill nào»; không thuộc khách sạn ⇒ «Không tìm thấy bill nào». Mỗi bill (Folio, trang) có giao dịch doanh thu kèm hoá đơn đang giữ khoá (IsLocked + trạng thái Signed / Issued / Adjusted) hoặc «Chưa lập hoá đơn còn hiệu lực». Không phân trang (một đơn)."
+
+# ── PHẦN HỆ THỐNG (không có endpoint HTTP — dịch vụ trong tiến trình, không qua quyền người dùng — F-09-06 «Phạm vi dữ liệu & quyền») ──
+systemContracts:
+  - { name: IFolioInvoiceLockGate, gate: [GATE-07, GATE-09], rules: [R-09-06-44, R-09-06-45], caller: "FolioService (Cancel / Move / Replace / mọi lệnh ghi giao dịch tiền)", impl: EInvoiceFolioLockGateCheck, default: NoFolioInvoiceLockGate }
+  - { name: INightAuditCheck, gate: GATE-05, code: NA-30, rules: [R-09-06-47, R-09-06-48, R-09-06-49, R-09-06-50, R-09-06-51, R-09-06-52, R-09-06-53, R-09-06-54], impl: EInvoiceNightAuditCheck }
+  - { name: IEInvoiceReportView, view: VW-12, rules: [R-09-06-55], impl: EInvoiceReportView, reader: "MOD-15 — CHƯA nối (DEV CHỐT 2c)" }

@@ -89,6 +89,12 @@ public sealed class TicketPriceForHourRig : IDisposable
     /// <param name="itemRepository">Bọc repository mốc.</param>
     /// <param name="interceptors">Interceptor của EF.</param>
     /// <returns>Request giả.</returns>
+    /// <summary>Log kỹ thuật của executor lô của lần <c>Request</c> gần nhất — ca test kiểm «không LogError giả» (A-145: từ chối nghiệp vụ trong lô là <see cref="PTCore.Domain.Core.BatchRowException"/>).</summary>
+    public Moq.Mock<ILogger<BatchActionExecutor>> ExecutorLog { get; private set; } = new();
+
+    /// <summary>Số lần executor lô của lần <c>Request</c> gần nhất ghi log mức Error.</summary>
+    public int ExecutorErrors => ExecutorLog.Invocations.Count(i => i.Method.Name == nameof(ILogger.Log) && i.Arguments[0] is LogLevel level && level >= LogLevel.Error);
+
     public TicketPriceForHourRequest Request(
         int departmentId = Dept1,
         ITicketPriceForHourReferenceCounter? counter = null,
@@ -122,14 +128,14 @@ public sealed class TicketPriceForHourRig : IDisposable
         var batch = new BatchActionExecutor(
             (IDbContext)db, user, logService, new Moq.Mock<IMemoryCacheService>().Object,
             new BatchIdempotencyStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()))),
-            transaction, new Moq.Mock<ILogger<BatchActionExecutor>>().Object);
+            transaction, (ExecutorLog = new Moq.Mock<ILogger<BatchActionExecutor>>()).Object);
 
         var serviceLog = new ListLogger<TicketPriceForHourService>();
         var itemLog = new ListLogger<TicketPriceForHourItemService>();
         var settingLog = new ListLogger<TicketPriceHourSettingService>();
         var service = new TicketPriceForHourService(serviceLog, headers, items, settings, roomTypes, groups, references, events, logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var itemService = new TicketPriceForHourItemService(itemLog, items, headers, references, events, logService, response, mapper, transaction);
-        var settingService = new TicketPriceHourSettingService(settingLog, settings, headers, items, surcharges, surchargeItems, days, roomTypes, groups, events, logService, user, transaction);
+        var settingService = new TicketPriceHourSettingService(settingLog, settings, headers, items, surcharges, surchargeItems, days, roomTypes, groups, events, logService, user, transaction, hotel);
         var lookup = new HourPriceLookup(headers, items, settings, days, roomTypes, groups, new HotelRepository(db, _cache), hotel);
         return new TicketPriceForHourRequest(db, hotel, service, itemService, settingService, lookup, events, serviceLog, itemLog, settingLog, headers);
     }
@@ -170,7 +176,7 @@ public sealed class TicketPriceForHourRig : IDisposable
     /// <param name="id">Id mốc.</param>
     /// <param name="source">Giá trị.</param>
     /// <returns>Lệnh sửa.</returns>
-    public static EditTicketPriceForHourItemCommand EditOf(int id, CreateTicketPriceForHourItemCommand source) => new()
+    public EditTicketPriceForHourItemCommand EditOf(int id, CreateTicketPriceForHourItemCommand source) => new()
     {
         Id = id,
         TicketPriceForHourId = source.TicketPriceForHourId,
@@ -182,6 +188,7 @@ public sealed class TicketPriceForHourRig : IDisposable
         PriceFriday = source.PriceFriday,
         PriceSaturday = source.PriceSaturday,
         PriceSunday = source.PriceSunday,
+        Expected = ExpectedOf(id),
     };
 
     /// <summary>Thêm mốc bằng dịch vụ; khẳng định thành công.</summary>
@@ -205,7 +212,7 @@ public sealed class TicketPriceForHourRig : IDisposable
     public async Task ActivateAsync(int headerId, string name)
     {
         var request = Request();
-        var response = await request.Service.Edit(new EditTicketPriceForHourCommand { Id = headerId, Name = name, IsActive = true });
+        var response = await request.Service.Edit(new EditTicketPriceForHourCommand { Id = headerId, Name = name, IsActive = true, ExpectedUpdatedDate = Stamp(headerId) });
         if (!response.Status) throw new InvalidOperationException("Bật thất bại: " + response.Message + " " + request.Errors);
     }
 
@@ -253,6 +260,41 @@ public sealed class TicketPriceForHourRig : IDisposable
     /// <param name="skip">Số dòng bỏ qua.</param>
     /// <returns>Các dòng «Object|ObjectId|Action».</returns>
     public List<string> Logs(int skip = 0) => Rows($"SELECT Object, ObjectId, Action FROM \"Log\" ORDER BY Id LIMIT -1 OFFSET {skip}");
+
+    /// <summary>Mốc khoá lạc quan của tiêu đề đọc thẳng CSDL (<c>UpdatedDate ?? CreatedDate</c>, bỏ qua phạm vi khách sạn) — giá trị giao diện gửi lại ở lệnh Sửa (A-141 / A-142).</summary>
+    /// <param name="headerId">Id tiêu đề.</param>
+    /// <returns>Mốc; null khi không còn dòng.</returns>
+    public DateTime? Stamp(int headerId) => ReadDate($"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"TicketPriceForHour\" WHERE Id = {headerId}");
+
+    /// <summary>Mốc khoá lạc quan của dòng tham số giá giờ của một khách sạn (null khi chưa có dòng) — A-142.</summary>
+    /// <param name="hotelId">Khách sạn.</param>
+    /// <returns>Mốc hoặc null.</returns>
+    public DateTime? SettingStamp(int hotelId = 1) => ReadDate($"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"TicketPriceHourSetting\" WHERE HotelId = {hotelId}");
+
+    /// <summary>Bản chụp giờ + bảy giá ĐANG LƯU của một mốc (đọc thẳng CSDL) — giá trị giao diện gửi lại ở lệnh Sửa mốc (A-142); null khi không còn mốc.</summary>
+    /// <param name="itemId">Id mốc.</param>
+    /// <returns>Bản chụp hoặc null.</returns>
+    public TicketPriceItemExpected? ExpectedOf(int itemId)
+    {
+        var rows = Rows($"SELECT Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday FROM \"TicketPriceForHourItem\" WHERE Id = {itemId}");
+        if (rows.Count == 0) return null;
+        var v = rows[0].Split('|');
+        decimal P(int i) => decimal.Parse(v[i], System.Globalization.CultureInfo.InvariantCulture);
+        return new TicketPriceItemExpected
+        {
+            Hour = int.Parse(v[0], System.Globalization.CultureInfo.InvariantCulture),
+            PriceMonday = P(1), PriceTuesday = P(2), PriceWednesday = P(3), PriceThursday = P(4), PriceFriday = P(5), PriceSaturday = P(6), PriceSunday = P(7),
+        };
+    }
+
+    /// <summary>Đọc một ô ngày giờ từ câu SQL thô (chuỗi <c>datetime</c> của SQLite) — null khi không có dòng / ô trống.</summary>
+    /// <param name="sql">Câu SELECT một cột.</param>
+    /// <returns>Giá trị hoặc null.</returns>
+    private DateTime? ReadDate(string sql)
+    {
+        var rows = Rows(sql);
+        return rows.Count == 0 || string.IsNullOrEmpty(rows[0]) ? null : DateTime.Parse(rows[0], System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     /// <summary>Đọc các dòng của một câu SQL thô, cột nối bằng <c>|</c>.</summary>
     /// <param name="sql">Câu SELECT.</param>

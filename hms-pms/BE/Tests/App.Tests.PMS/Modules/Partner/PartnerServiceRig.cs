@@ -56,6 +56,12 @@ public sealed class PartnerServiceRig : IDisposable
 
     public SqliteConnection Connection { get; }
 
+    /// <summary>Mức cô lập của MỌI giao dịch mở qua <c>ITransactionExecutor</c> của các request (A-140 C3 — Sửa / Xoá đơn / Xoá lô).</summary>
+    public List<System.Data.IsolationLevel> Isolations { get; } = [];
+
+    /// <summary>Chạy MỘT lần ngay đầu giao dịch kế tiếp (trước thân giao dịch) — mô phỏng người khác ghi chen / bế tắc.</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
     public PartnerRequest Request(int departmentId)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
@@ -68,7 +74,7 @@ public sealed class PartnerServiceRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(db), Isolations, () => { var inside = InsideNextTransaction; InsideNextTransaction = null; inside?.Invoke(db); });
         var partners = new PartnerRepository(db, _cache, hotel);
         var groups = new PartnerGroupRepository(db, _cache, hotel);
         var serviceLog = new ListLogger<PartnerService>();
@@ -82,7 +88,7 @@ public sealed class PartnerServiceRig : IDisposable
             new HotelRepository(db, _cache), hotel, logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new PartnerImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, partners, groups, NullLogger<PartnerImportService>.Instance);
         var directory = new PartnerDirectory(NullLogger<PartnerDirectory>.Instance, partners, groups, hotel, mapper);
-        return new PartnerRequest(hotel, service, import, serviceLog, partners, response, directory);
+        return new PartnerRequest(hotel, service, import, serviceLog, partners, response, directory, db);
     }
 
     public static CreatePartnerCommand NewPartner(int groupId, string code, string? name = null) => new() { PartnerGroupId = groupId, Code = code, Name = name ?? "Doi tac " + code, ConfirmWarnings = true };
@@ -131,7 +137,7 @@ public sealed class PartnerServiceRig : IDisposable
     private void SeedGroup(int id, int hotelId, string code, bool active)
         => Execute($"INSERT INTO \"PartnerGroup\" (Id, HotelId, Code, Name, Status, IsOta, CreatedDate, CreatedUser) VALUES ({id}, {hotelId}, '{code}', 'Nhom {code} {hotelId}', {(active ? 1 : 0)}, 0, '2026-01-01 00:00:00', 0)");
 
-    private void Execute(string sql)
+    public void Execute(string sql)
     {
         using var command = Connection.CreateCommand();
         command.CommandText = sql;

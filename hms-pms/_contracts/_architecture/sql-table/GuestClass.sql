@@ -21,8 +21,8 @@ CREATE TABLE dbo.GuestClass (
 CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Code ON dbo.GuestClass (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Name ON dbo.GuestClass (HotelId, Name);
 
--- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
--- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-046), theo thứ tự nạp; cả ba dòng Status = 1, Note trống:
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn MỚI được nạp danh mục chuẩn khi tạo (A-107): HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.GuestClasses (8 dòng — danh sách đầy đủ ở mã).
+-- Các dòng khởi tạo của SRS (D88; BR-M01-046) dưới đây là PHẦN ĐẦU của bộ chuẩn A-107, theo thứ tự nạp; cả ba dòng Status = 1, Note trống:
 --   1. Code THUONG, Name "Thường", IsHighlighted 0
 --   2. Code VIP,    Name "VIP",    IsHighlighted 1
 --   3. Code VVIP,   Name "VVIP",   IsHighlighted 1

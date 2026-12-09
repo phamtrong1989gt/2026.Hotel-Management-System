@@ -22,12 +22,13 @@ screens:
   # Hành động hàng loạt: Ngừng hoạt động (BatchDeactivate, quyền Edit) · Xoá (BatchDelete, quyền Delete — cuối). KHÔNG Bật hàng loạt.
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở chân hộp M2 — M7).
   - name: TicketPriceEarlyLateList
+    # Đổi khách sạn (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; lessons #25): tăng lượt hotelTurn, bỏ dòng + lựa chọn + chip + bộ lọc của khách sạn cũ rồi tải lại; lô bắt đầu ở lượt cũ (hộp xác nhận, «Thử lại») báo ticket-price-early-late.hotelChanged, không gửi.
     type: list
     ui: { goal: "Xem, tìm và thao tác nhiều dòng tiêu đề phụ phí đến sớm và về muộn của khách sạn đang mở.", emphasis: [isActive, name] }
     filterRow: true
     uses: [SearchPaged, Count, SearchRoomTypes, SearchPartnerGroups, BatchDeactivate, BatchDelete]
     columns:
-      - { field: isActive, cell: status, preset: active, find: bool, width: 130 }
+      - { field: isActive, cell: status, preset: active, find: bool }   # UL27 / L10: cột cờ KHÔNG khai độ rộng — lõi tự tính (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)
       - { field: name, cell: name, sticky: true, find: text }
       - { field: roomTypeName, cell: text, find: select-api, apiUrl: api/main/TicketPriceEarlyLate/SearchRoomTypes, filterParam: roomTypeId, width: 200 }
       - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/TicketPriceEarlyLate/SearchPartnerGroups, filterParam: partnerGroupId, width: 220 }
@@ -48,6 +49,7 @@ screens:
   # Hai khối child-grid cùng entity, mỗi khối một tab theo `title`, lọc cứng type = 0 / 1; khoá khi chưa có Id ("Lưu tiêu đề trước để thêm mốc giờ").
   # Dải cảnh báo thiếu mốc theo checkInSomMissingToHour / checkOutMuonMissingToHour (R-04-03-31) và ghi chú «Giá mới chỉ áp dụng cho lần ghi tiền sau lúc lưu; giao dịch đã ghi giữ nguyên».
   - name: TicketPriceEarlyLateForm
+    # Khoá lạc quan A-141 (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Lưu gửi ExpectedUpdatedDate của bản LÚC MỞ (chụp trước khi đọc lại); ERR-STATE ⇒ báo câu máy chủ, giữ hộp (bản mới đã đổ vào ô chưa chạm). Đổi khách sạn khi hộp mở ⇒ hotelChanged chặn Lưu / Xoá.
     type: master-detail-dialog
     ui: { goal: "Thêm hoặc sửa một tiêu đề phụ phí và các mốc giờ lệch của nó.", emphasis: [name] }
     mode: dual
@@ -92,6 +94,7 @@ screens:
   # Tiêu đề «Thêm mốc CheckIn sớm» / «Sửa mốc CheckOut muộn»; loại mốc và tiêu đề cha do hộp cha truyền (không có ô chọn — R-04-03-14).
   # Cảnh báo giá bất thường (R-04-03-19) tính ở giao diện từ các mốc cùng loại ⇒ hộp M5 trước khi ghi; giá 0 cảnh báo mềm «Giá bằng 0» (R-04-03-18).
   - name: TicketPriceEALCheckInItemForm
+    # Khoá lạc quan của mốc (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Sửa gửi Expected = giờ + bảy giá lúc mở (data.dto); ERR-STATE ⇒ báo + nạp lại mốc, không đóng.
     type: form-dialog
     ui: { goal: "Nhập một mốc giờ lệch với đủ bảy giá theo thứ trong tuần.", emphasis: [hour] }
     mode: dual

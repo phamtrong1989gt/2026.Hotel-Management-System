@@ -18,6 +18,18 @@ public partial class TransactionRepository : IFolioRowLock
         => Acquire(await _context.LockRowsAsync<Reservation>(x => x.Id == reservationId, exclusive ? RowLockMode.Exclusive : RowLockMode.Shared, timeout, ct)).Row is not null;   // hotel-scope-ok: LockRowsAsync chạy qua bộ lọc truy vấn khách sạn
 
     /// <inheritdoc />
+    public async Task<int> LockReservationRoomsSharedAsync(int reservationId, TimeSpan timeout, CancellationToken ct = default)
+        => Acquire(await _context.LockRowsAsync<ReservationRoom>(x => x.ReservationId == reservationId, RowLockMode.Shared, timeout, ct)).Rows.Count;   // hotel-scope-ok: LockRowsAsync chạy qua bộ lọc truy vấn khách sạn; theo IX_ReservationRoom_ReservationId
+
+    /// <inheritdoc />
+    public async Task LockBatchesAsync(IReadOnlyCollection<int> batchIds, TimeSpan timeout, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(batchIds);
+        var ids = batchIds.Distinct().ToList();
+        Acquire(await _context.LockRowsAsync<BatchOperation>(x => ids.Contains(x.Id), RowLockMode.Exclusive, timeout, ct));   // hotel-scope-ok: LockRowsAsync chạy qua bộ lọc truy vấn khách sạn; theo khoá chính BatchId
+    }
+
+    /// <inheritdoc />
     public async Task<bool> LockShiftSharedAsync(int shiftId, TimeSpan timeout, CancellationToken ct = default)
         => Acquire(await _context.LockRowsAsync<Shift>(x => x.Id == shiftId, RowLockMode.Shared, timeout, ct)).Row is not null;   // hotel-scope-ok: LockRowsAsync chạy qua bộ lọc truy vấn khách sạn
 

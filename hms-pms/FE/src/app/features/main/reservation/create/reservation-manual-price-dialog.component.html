@@ -1,0 +1,25 @@
+<!-- create/reservation-manual-price-dialog.component.html — hộp nhỏ «Giá tay — ‹loại phòng›» (dialog-md) mở từ ✎ ở ô giá (dev 2026-12-03, dòng 23). Khuôn hộp lõi:
+     g-dialog-header · thân form (.body-modal) · hàng nút g-button (Huỷ · Bỏ giá tay · Áp dụng — nút chính cuối cụm). Lỗi = validator của ô (đỏ trên ô — vòng 9), không hộp. -->
+<g-dialog-header [data]="data" [title]="'reservation.create.manualFor' | translate: { name: data.roomTypeName }" icon="price_change" [close]="cancel.bind(this)" />
+<mat-dialog-content>
+  <!-- Khuôn form chuẩn lõi (đối chiếu floor-edit): MỘT form.body-modal + section.g-fg — ô đứng trong .g-fg (margin ct-* = 0) nên ô ↔ ô chỉ MỘT lớp khoảng cách (gap 24) -->
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off">
+    <section class="g-fg">
+      <div class="g-cluster g-cluster--between">
+        <span class="g-text--muted">{{ 'reservation.create.manualCurrent' | translate }}</span>
+        <strong>{{ data.priceText ?? ('reservation.create.priceNone' | translate) }}</strong>
+      </div>
+      <div class="g-form-row g-form-row--1">
+        <ct-field data-field="manualPrice" type="money" [options]="controlOptions.manualPrice" [maxDecimals]="0" [labelTooltip]="'reservation.create.hint.manualPrice' | translate" />
+        <ct-field data-field="manualPriceReason" [options]="controlOptions.manualPriceReason" />
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" icon="close" (click)="cancel()">{{ 'reservation.cancel' | translate }}</g-button>
+  @if (data.hasManual) {
+    <g-button type="outlined" icon="price_check" (click)="remove()">{{ 'reservation.create.manualRemove' | translate }}</g-button>
+  }
+  <g-button icon="check" (click)="applyPrice()">{{ 'reservation.create.manualApply' | translate }}</g-button>
+</mat-dialog-actions>

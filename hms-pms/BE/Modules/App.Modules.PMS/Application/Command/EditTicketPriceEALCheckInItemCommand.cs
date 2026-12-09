@@ -10,4 +10,8 @@ public class EditTicketPriceEALCheckInItemCommand : TicketPriceEALCheckInItemCom
     /// <summary>Id mốc cần sửa.</summary>
     [Range(1, int.MaxValue, ErrorMessage = "Id mốc giờ không hợp lệ")]
     public int Id { get; set; }
+
+    /// <summary>Giờ + bảy giá của mốc LÚC MỞ hộp Sửa (khoá lạc quan của bảng mốc — A-142, Dev chốt theo đề xuất reviewer 2026-12-03): lệch giá trị đang lưu ⇒ ERR-STATE, giao diện nạp lại mốc.</summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public TicketPriceItemExpected? Expected { get; set; }
 }

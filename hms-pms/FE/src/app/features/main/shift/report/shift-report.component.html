@@ -47,8 +47,14 @@
               <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory</mat-icon><span>{{ 'shift.report.block5' | translate }}</span></h3>
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.drops' | translate }}</p>
               <g-simple-table [columns]="movementColumns" [rows]="movementRows('drops')" caption="shift.report.drops" />
+              @if (movementNote('drops')) {
+                <p class="g-text--sm g-text--muted g-m-0" role="note">{{ movementNote('drops') }}</p>
+              }
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.payouts' | translate }}</p>
               <g-simple-table [columns]="movementColumns" [rows]="movementRows('payouts')" caption="shift.report.payouts" />
+              @if (movementNote('payouts')) {
+                <p class="g-text--sm g-text--muted g-m-0" role="note">{{ movementNote('payouts') }}</p>
+              }
               <p class="g-text--sm g-text--strong g-m-0">{{ 'shift.report.edits' | translate }}</p>
               <g-simple-table [columns]="editColumns" [rows]="editRows" caption="shift.report.edits" />
             @if (editsNote) {

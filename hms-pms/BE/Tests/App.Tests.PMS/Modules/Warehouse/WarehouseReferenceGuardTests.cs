@@ -27,19 +27,19 @@ public sealed class WarehouseReferenceGuardTests : IDisposable
         _rig.SeedService(1, "DV-A", small, active: true);
         _rig.SeedService(1, "DV-B", small, active: true);
 
-        var blocked = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(busy, "KHO-BAR", "Kho quầy bar", isActive: false));
+        var blocked = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(busy, "KHO-BAR", "Kho quầy bar", isActive: false));
         blocked.Status.Should().BeFalse();
         blocked.Field.Should().Be("IsActive");
         blocked.Message.Should().Be("Kho đang là kho xuất của dịch vụ DV01, DV02, DV03, DV04, DV05, DV06, DV07, DV08, DV09, DV10 và 2 dịch vụ khác; hãy đổi kho của dịch vụ trước");
         _rig.Rows($"SELECT IsActive FROM \"Warehouse\" WHERE Id = {busy}").Should().Equal("1");
 
-        var fewCodes = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(small, "KHO-NHO", "Kho nhỏ", isActive: false));
+        var fewCodes = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(small, "KHO-NHO", "Kho nhỏ", isActive: false));
         fewCodes.Message.Should().Be("Kho đang là kho xuất của dịch vụ DV-A, DV-B; hãy đổi kho của dịch vụ trước", "≤ 10 mã ⇒ không có «và N dịch vụ khác»");
 
-        var stoppedServiceOnly = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(quiet, "KHO-TANG", "Kho tầng", isActive: false));
+        var stoppedServiceOnly = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(quiet, "KHO-TANG", "Kho tầng", isActive: false));
         stoppedServiceOnly.Status.Should().BeTrue("chỉ còn dịch vụ ĐÃ NGỪNG ⇒ máy chủ không chặn (cảnh báo M4 là của giao diện)");
 
-        var reactivate = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(quiet, "KHO-TANG", "Kho tầng", isActive: true));
+        var reactivate = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(quiet, "KHO-TANG", "Kho tầng", isActive: true));
         reactivate.Status.Should().BeTrue("bật lại làm được ngay, không điều kiện");
     }
 
@@ -116,7 +116,7 @@ public sealed class WarehouseReferenceGuardTests : IDisposable
         _rig.SeedStockCount(1, target);
         _rig.Execute("DELETE FROM \"Log\"");   // bỏ nhật ký của lần Thêm — chỉ đo nhật ký của lần Sửa
 
-        var stop = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(target, "KHO-A", "Kho A", isActive: false));
+        var stop = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(target, "KHO-A", "Kho A", isActive: false));
 
         stop.Status.Should().BeTrue("cảnh báo M4 là bước của giao diện; máy chủ chỉ chặn Kho chính và kho xuất của dịch vụ đang Sử dụng");
         _rig.Rows($"SELECT IsActive, UpdatedUser FROM \"Warehouse\" WHERE Id = {target}").Should().Equal($"0|{WarehouseServiceRig.ActorId}");

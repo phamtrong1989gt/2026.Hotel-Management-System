@@ -1,5 +1,5 @@
 <!-- M2 «Hộp tiêu đề phụ phí» (master-detail-dialog, dialog-xl, createFlow two-phase). Lỗi máy chủ theo trường (Tên đã tồn tại, chưa có mốc, xung đột bật…) do g-dialog-footer đặt lên đúng ô.
-     Chân hộp: Lưu chỉ lưu phần cha (khoá khi form chưa hợp lệ), Xoá (chỉ khi đã lưu; chặn khi còn mốc), Đóng. Hai lưới mốc ghi ngay qua API con. -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30): Lưu chỉ lưu phần cha (khoá khi form chưa hợp lệ); Thêm: «Lưu» (giữ hộp, chuyển sang Sửa tại chỗ — footer [stayOpenOnCreate] của lõi) + «Lưu và thêm mới» (làm trống form) ; Sửa: «Lưu» + «Lưu & đóng»; Xoá (chỉ khi đã lưu; chặn khi còn mốc), Đóng. Hai lưới mốc ghi ngay qua API con. -->
 <g-dialog-header [data]="data" [title]="dialogTitle" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="more_time" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -40,15 +40,15 @@
     <g-tabs variant="pill" lazy preserveContent [tabs]="tabs" [selectedIndex]="tabIndex" (selectedIndexChange)="tabIndex = $event">
       <ng-template gTab="checkIn">
         @if (!isCreate) {
-          <app-ticket-price-early-late-item [parentId]="headerId" [type]="typeCheckIn" [missingToHour]="missingToHour(typeCheckIn)" (changed)="reloadDetail()" />
+          <app-ticket-price-early-late-item [parentId]="headerId" [openedDepartment]="openedDepartment" [type]="typeCheckIn" [missingToHour]="missingToHour(typeCheckIn)" (changed)="reloadDetail()" />
         }
       </ng-template>
       <ng-template gTab="checkOut">
         @if (!isCreate) {
-          <app-ticket-price-early-late-item [parentId]="headerId" [type]="typeCheckOut" [missingToHour]="missingToHour(typeCheckOut)" (changed)="reloadDetail()" />
+          <app-ticket-price-early-late-item [parentId]="headerId" [openedDepartment]="openedDepartment" [type]="typeCheckOut" [missingToHour]="missingToHour(typeCheckOut)" (changed)="reloadDetail()" />
         }
       </ng-template>
     </g-tabs>
   </section>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [saveLabel]="saveLabel" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [stayOpenOnCreate]="true" [closeAction]="close.bind(this)" />

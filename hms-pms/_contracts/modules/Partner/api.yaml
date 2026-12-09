@@ -17,7 +17,7 @@ root:
     permission: Index
     query: "PartnerSearchPagedCommand"
     response: List<PartnerDTO>
-    note: "Mặc định khách sạn của vai trò; `HotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-02-2). 50 / 100 dòng, Id giảm dần; ô «Mã / MST» khớp Code hoặc TaxCode; KHÔNG lọc nhóm (R-03-02-31)."
+    note: "Mặc định khách sạn của vai trò; `HotelId` khác ⇒ ĐỌC CHÉO CHỈ-ĐỌC (khách sạn phải đang Sử dụng — R-03-02-2), trần 1000 dòng khớp bộ lọc (MaxCrossHotelRows — như PartnerGroup; dev chốt 2026-12-03): quá ⇒ từ chối «… hãy lọc hẹp hơn …», field HotelId. 50 / 100 dòng, Id giảm dần; ô «Mã / MST» khớp Code hoặc TaxCode; KHÔNG lọc nhóm (R-03-02-31)."
 
   - action: Count
     method: GET
@@ -25,7 +25,7 @@ root:
     permission: Index
     query: "PartnerCountCommand"
     response: "List<StatusCountDTO<EFlagStatus>>"
-    note: "Hàng chip theo cột Status (bool); cùng quy tắc đọc chéo như SearchPaged."
+    note: "Hàng chip theo cột Status (bool); cùng quy tắc đọc chéo (và cùng trần 1000 dòng) như SearchPaged. Đếm BỎ lọc Status (command.Status = null — chip đếm mọi trạng thái), nên khi đọc chéo trần 1000 được so trên số dòng khớp bộ lọc KHÔNG kể Status: Count có thể từ chối «… hãy lọc hẹp hơn …» trong khi SearchPaged có ô Status vẫn trả được — CHẤP NHẬN, cùng khuôn PartnerGroup (re-review đợt 2 Lô 2; Dev chốt theo đề xuất reviewer 2026-12-03, A-143)."
 
   - action: GetById
     method: GET
@@ -110,7 +110,7 @@ root:
     permission: Edit
     body: CreatePartnerCommand
     response: "PartnerDTO"
-    note: "HotelId khác ⇒ 403. Lỗi dưới ô: PartnerGroupId («Nhóm nguồn khách không hợp lệ»), Code («Mã đã tồn tại»), Email («Email không hợp lệ»), Status (đối tác mặc định). Có trùng mềm mà ConfirmWarnings ≠ true ⇒ không ghi, Field = ConfirmWarnings. IsDefault do hệ thống đặt. Đường ghi mỗi dòng Nhập Excel và của module Customer."
+    note: "HotelId khác ⇒ 403. Ghi trong giao dịch SERIALIZABLE, nhóm ĐỌC LẠI trong giao dịch (còn, cùng khách sạn, đang Sử dụng — nhóm bị Ngừng / xoá chen ⇒ cùng lỗi PartnerGroupId, không ghi); bế tắc 1205 ⇒ CONCURRENT_WRITE (A-145). Lỗi dưới ô: PartnerGroupId («Nhóm nguồn khách không hợp lệ»), Code («Mã đã tồn tại»), Email («Email không hợp lệ»), Status (đối tác mặc định). Có trùng mềm mà ConfirmWarnings ≠ true ⇒ không ghi, Field = ConfirmWarnings. IsDefault do hệ thống đặt. Đường ghi mỗi dòng Nhập Excel và của module Customer."
 
   - action: Edit
     method: PUT
@@ -118,7 +118,7 @@ root:
     permission: Edit
     body: EditPartnerCommand
     response: "PartnerDTO"
-    note: "Thứ tự: HotelId (403) → NOT_FOUND / khách sạn khác (403) → Status bắt buộc → đối tác mặc định không tắt → bắt buộc / độ dài → Email (chỉ khi đổi) → nhóm (đổi ⇒ phải Sử dụng) → trùng Mã loại trừ chính nó → trùng mềm khi Tên / MST / Điện thoại đổi (Field = ConfirmWarnings). Không đổi HotelId, IsDefault."
+    note: "Thứ tự: HotelId (403) → NOT_FOUND / khách sạn khác (403) → ExpectedUpdatedDate (thiếu ⇒ «Thiếu mốc thời gian…»; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», field ExpectedUpdatedDate, KHÔNG ghi — A-140 C2, A-141) → Status bắt buộc → đối tác mặc định không tắt → bắt buộc / độ dài → Email (chỉ khi đổi) → nhóm (đổi ⇒ phải Sử dụng; ĐỌC LẠI trong giao dịch ghi SERIALIZABLE — nhóm bị xoá, hoặc nhóm mới bị Ngừng, chen ⇒ lỗi PartnerGroupId, không ghi — A-145) → trùng Mã loại trừ chính nó → trùng mềm khi Tên / MST / Điện thoại đổi (Field = ConfirmWarnings). Không đổi HotelId, IsDefault. UpdatedDate là concurrency token: người khác sửa / bật-tắt hàng loạt / xoá chen giữa lúc nạp và lúc lưu ⇒ cùng ERR-STATE; bế tắc 1205 ⇒ CONCURRENT_WRITE (ResponseMessages.ConcurrentWrite)."
 
   - action: Delete
     method: DELETE
@@ -126,7 +126,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "PartnerDTO"
-    note: "Mặc định ⇒ «Đối tác mặc định không xoá được»; còn tham chiếu ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; ngược lại xoá thật."
+    note: "Nạp + đếm Reservation / PartnerReceipt + xoá trong MỘT giao dịch SERIALIZABLE (A-140 C3, A-141; PRD §9.7). Mặc định ⇒ «Đối tác mặc định không xoá được»; còn tham chiếu ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; ngược lại xoá thật. Bế tắc 1205 ⇒ CONCURRENT_WRITE."
 
   - action: BatchDelete
     method: POST
@@ -134,7 +134,7 @@ root:
     permission: Delete
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Từng dòng; mặc định ⇒ DEFAULT_PROTECTED; còn tham chiếu ⇒ IN_USE; không còn / khách sạn khác ⇒ NOT_FOUND; ConfirmIrreversible bắt buộc."
+    note: "Từng dòng; mặc định ⇒ DEFAULT_PROTECTED (Validate); còn tham chiếu ⇒ IN_USE (ValidateInTransaction — đếm TRONG giao dịch lô SERIALIZABLE, A-141); không còn / khách sạn khác ⇒ NOT_FOUND; ConfirmIrreversible bắt buộc. Atomic; bế tắc ⇒ CONCURRENT_WRITE, token ⇒ ERR-STATE (MapFailure = HotelCatalogWriteErrors.MapBatchFailure)."
 
   - action: BatchActivate
     method: POST
@@ -142,6 +142,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
+    note: "Non-atomic, idempotent; mốc UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (luôn tăng — hộp Sửa mở trước nhận ERR-STATE); bế tắc ⇒ CONCURRENT_WRITE, token ⇒ ERR-STATE theo dòng (MapFailure)."
 
   - action: BatchDeactivate
     method: POST
@@ -149,7 +150,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đối tác mặc định ⇒ DEFAULT_PROTECTED (R-03-02-24)."
+    note: "Đối tác mặc định ⇒ DEFAULT_PROTECTED (R-03-02-24). Mốc / MapFailure như BatchActivate."
 
   - action: Export
     method: POST
@@ -181,8 +182,8 @@ commands:
     fields: [HotelId, PartnerGroupId, Code, Name, TaxCode, Phone, Email, Address, Status, ConfirmWarnings]
     reason: "HotelId (int?) chỉ đối chiếu (A-88); ConfirmWarnings (bool?) xác nhận cảnh báo trùng mềm (R-03-02-9); IsDefault do hệ thống đặt (R-03-02-22)"
   EditPartnerCommand:
-    fields: [Id, HotelId, PartnerGroupId, Code, Name, TaxCode, Phone, Email, Address, Status, ConfirmWarnings]
-    reason: "như Create; Status bool? + [Required] (lessons #13); không đổi HotelId / IsDefault"
+    fields: [Id, HotelId, PartnerGroupId, Code, Name, TaxCode, Phone, Email, Address, Status, ConfirmWarnings, ExpectedUpdatedDate]
+    reason: "như Create; Status bool? + [Required] (lessons #13); không đổi HotelId / IsDefault; ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, A-141, CatalogEditStamp)"
 
 dtoVariants:
   PartnerHotelOptionDTO:

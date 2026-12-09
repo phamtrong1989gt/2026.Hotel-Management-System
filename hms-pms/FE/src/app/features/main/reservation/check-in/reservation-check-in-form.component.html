@@ -1,46 +1,85 @@
-<!-- check-in/reservation-check-in-form.component.html — M12 «Thông báo chặn» + M13 «Xác nhận Check-in» (F-06-05, dialog-lg). Chặn ⇒ chỉ thông điệp nguyên văn (không số giấy tờ); đạt ⇒ banner hạng cao, cảnh báo, khách + ô tick đồng ý. -->
-<g-dialog-header [data]="data" [title]="titleText" icon="login" [close]="close.bind(this)" />
+<!-- check-in/reservation-check-in-form.component.html — M12 «Thông báo chặn» + M13 «Xác nhận Check-in» (F-06-05, dialog-md — dev chốt 2026-12-03 #92). Đợt 2 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ2»):
+     dải ngữ cảnh ở đầu hộp + badge «Ngày HT» → (khách VIP: một hộp gọn) → MỘT hộp «Cần lưu ý» → thẻ «Giờ nhận phòng» → thẻ «Khách» (ô tick đồng ý theo từng khách) + một câu hậu quả ngắn.
+     Chặn ⇒ MỘT note lỗi nguyên văn (không số giấy tờ) + lối «Mở khách trong phòng» + chân «Đóng». -->
+<g-dialog-header [data]="data" [title]="titleText" icon="login" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
 <mat-dialog-content>
-  <div class="body-modal g-w-100" [attr.aria-busy]="busy">
+  <div class="body-modal g-w-100" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
     @if (topNote) {
       <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
         <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
       </div>
     }
     @if (loading) {
-      <g-skeleton [rows]="4" height="28px" />
+      <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="5" height="28px" />
     } @else if (failed) {
-      <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'reservation.checkIn.loadError' | translate }}</span></div>
-      <g-button type="text" icon="refresh" (click)="loadPrecheck()">{{ 'reservation.retry' | translate }}</g-button>
-    } @else if (precheck && !precheck.canCheckIn) {
-      <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ precheck.blockMessage }}</span></div>
-      @if (precheck.openGuestPanel) { <p class="g-text--muted">{{ 'reservation.checkIn.openGuests' | translate }}</p> }
+      <g-error-state compact title="reservation.checkIn.loadError" (retry)="loadPrecheck()" />
     } @else if (precheck) {
-      @for (v of precheck.vipGuests; track v.customerId) {
-        <div class="g-note g-note--warn" role="status"><mat-icon>star</mat-icon><span class="g-note__body">{{ 'reservation.vip' | translate: { name: v.fullName, cls: v.guestClassName } }}</span></div>
-      }
-      @for (w of precheck.warnings; track w) {
-        <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ w }}</span></div>
-      }
-      @if (hasWarnings) { <p class="g-text--strong">{{ 'reservation.checkIn.stillCheckIn' | translate }}</p> }
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">groups</mat-icon><span>{{ 'reservation.section.guests' | translate }}</span></h3>
-        @for (g of precheck.guests; track g.id) {
-          <div class="g-cluster">
-            <span class="g-text--strong">{{ g.fullName }}</span>
-            <span>{{ ('reservation.doc.' + g.documentState) | translate }}</span>
-            @if (precheck.consentCandidateIds.includes(g.customerId)) {
-              <ct-checkbox [ngModel]="consent.has(g.customerId)" (ngModelChange)="toggleConsent(g.customerId, $event)" [label]="'reservation.checkIn.consent' | translate" />
-            }
-          </div>
+      <div class="g-stack g-stack--sm pms-cards-dense">
+        @if (vipText) {
+          <div class="g-note g-note--info" role="status"><mat-icon>star</mat-icon><span class="g-note__body"><span>{{ 'reservation.checkIn.vipLabel' | translate }}: <strong>{{ vipText }}</strong></span></span></div>
         }
-      </section>
+        @if (!precheck.canCheckIn) {
+          <div class="g-note g-note--error" role="alert">
+            <mat-icon>block</mat-icon>
+            <div class="g-note__body">
+              <span>{{ precheck.blockMessage }}</span>
+              @if (precheck.openGuestPanel) {
+                <div class="g-cluster g-mt-2"><g-button type="outlined" size="sm" icon="group" (click)="openGuests()">{{ 'reservation.checkIn.openGuestsButton' | translate }}</g-button></div>
+              }
+            </div>
+          </div>
+        } @else {
+          @if (hasWarnings) {
+            <div class="g-note g-note--warn" role="status">
+              <mat-icon>warning</mat-icon>
+              <div class="g-note__body">
+                <span class="g-note__title">{{ 'reservation.dlg.attention' | translate: { n: precheck.warnings.length } }}</span>
+                <ul class="g-meta-list g-meta-list--wrap g-m-0">
+                  @for (w of precheck.warnings; track w) { <li class="g-meta-list__row g-meta-list__row--warn"><mat-icon aria-hidden="true">chevron_right</mat-icon><span class="g-meta-list__value">{{ w }}</span></li> }
+                </ul>
+                <span class="g-text--strong">{{ 'reservation.checkIn.stillCheckIn' | translate }}</span>
+              </div>
+            </div>
+          }
+          <section class="g-card g-fg pms-card-raised">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>schedule</mat-icon></span><span>{{ 'reservation.checkIn.actualGroup' | translate }}</span>@if (actualDay) {<span class="g-text--xs g-text--muted" data-slot="business-day">{{ 'reservation.dlg.businessDay' | translate: { day: actualDay } }}</span>}</h3>
+            <!-- dev chốt 2026-12-04 (decisions #101; ĐỔI #102 mục 4): ngày = NGÀY HỆ THỐNG (mốc mặc định của máy chủ = ngày HT + giờ hiện tại) hiện ở tiêu đề khối, GIỜ sửa được, mặc định giờ hiện tại; so giờ chuẩn ngay dưới ô (đọc đủ câu) -->
+            <div class="g-field">
+              <div class="g-form-row g-form-row--2">
+                <ct-field type="time" [options]="controlOptions.actualCheckInTime" [labelTooltip]="'reservation.checkIn.actualTip' | translate: { day: actualDay }" />
+              </div>
+              <p class="g-field__note" [class.g-field__note--warn]="early" aria-live="polite">{{ vsText }}</p>
+            </div>
+          </section>
+          <section class="g-card g-fg pms-card-raised">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>groups</mat-icon></span><span>{{ 'reservation.checkIn.guestsTitle' | translate: { n: precheck.guests.length } }}</span></h3>
+            <g-simple-table class="pms-table-m3" [columns]="guestColumns" [rows]="precheck.guests" caption="reservation.checkIn.guestsTitle" dense fixed>
+              <ng-template gSimpleCell="documentState" let-row>
+                <span class="g-status g-status--sm" [class.g-status--success]="row.documentState === 'Enough'" [class.g-status--warn]="row.documentState === 'Missing'"><mat-icon aria-hidden="true">{{ row.documentState === 'Enough' ? 'check_circle' : row.documentState === 'Missing' ? 'warning' : 'remove_circle_outline' }}</mat-icon>{{ ('reservation.doc.' + row.documentState) | translate }}</span>
+              </ng-template>
+              <ng-template gSimpleCell="consent" let-row>
+                @if (precheck.consentCandidateIds.includes(row.customerId)) {
+                  <ct-checkbox [ngModel]="consent.has(row.customerId)" (ngModelChange)="toggleConsent(row.customerId, $event)" [label]="''"><span class="g-sr-only">{{ 'reservation.checkIn.consentFor' | translate: { name: row.fullName } }}</span></ct-checkbox>
+                } @else {
+                  <span class="g-text--sm g-text--muted">{{ 'reservation.checkIn.consented' | translate }}</span>
+                }
+              </ng-template>
+            </g-simple-table>
+            <span class="g-text--xs g-text--muted">{{ 'reservation.checkIn.consequenceShort' | translate }}</span>
+          </section>
+        }
+      </div>
     }
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
   @if (precheck?.canCheckIn) {
-    <g-button icon="login" [disabled]="busy || loading" (click)="confirm()">{{ (hasWarnings ? 'reservation.checkIn.confirmAnyway' : 'reservation.checkIn.confirm') | translate }}</g-button>
+    <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+    <g-button shape="pill" raised icon="login" [disabled]="hotelChanged || busy || locked" (click)="confirm()">{{ confirmText }}</g-button>
+  } @else {
+    <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
   }
 </mat-dialog-actions>

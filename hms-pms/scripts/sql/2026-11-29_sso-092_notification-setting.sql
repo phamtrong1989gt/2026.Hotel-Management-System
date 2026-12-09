@@ -1,4 +1,6 @@
 /*
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: NotificationSetting → «Thiết lập» ▸ «Thông báo». Tên vùng gốc cũ «Thông báo» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-29 — sso-092 (PMS): ĐĂNG KÝ CHỨC NĂNG «Tham số gửi thông báo» (NotificationSetting — MOD-14 · F-14-03, module #44; cấu hình THEO KHÁCH SẠN — HotelId suy từ vai trò, A-83) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO.
        NotificationSetting — trang một bản ghi mỗi khách sạn: xem và lưu chín tham số gửi thông báo. KHÔNG danh sách, KHÔNG xoá, KHÔNG hàng loạt, KHÔNG Xuất / Nhập Excel, KHÔNG cấu hình nhà cung cấp (A-101).
    Nguồn quyền: src/Apps/PMS/_contracts/modules/NotificationSetting/api.yaml (GetSetting ⇒ Index · Edit ⇒ Edit). CHỈ đăng ký HAI hành động đang dùng (DEV CHỐT 3, A-101; R-14-03-34).
@@ -15,7 +17,7 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Thông báo» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Thông báo» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller NotificationSetting (Id = tên controller, đúng tên lớp NotificationSettingController bỏ chữ Controller; RouterLink notification-setting) — chưa có (AppId, Id) thì thêm.
      3. adm.RoleAction     NotificationSetting: Index · Edit — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
@@ -66,7 +68,9 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('TBAO', NULL, N'Thông báo', N'notifications', N'Vùng menu: thông báo tự động của khách sạn (mẫu, quy tắc, tham số gửi, nhật ký gửi) — MOD-14', 8, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Thông báo».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('TB', 'TL', N'Thông báo', N'notifications', N'Nhóm: mẫu, quy tắc, tham số gửi thông báo (MOD-14)', 7, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0, 1)
@@ -75,7 +79,7 @@ INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL DEFAULT 1);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'NotificationSetting', 'TBAO', N'Tham số gửi thông báo', N'Tham số gửi thông báo của khách sạn: gộp đơn đoàn, thử lại, chờ gộp lô, chu kỳ quét, hạn lưu địa chỉ nhận, đơn kênh bán', 3, N'tune', N'notification-setting', 0, 1);
+    (N'NotificationSetting', 'TB', N'Tham số gửi thông báo', N'Tham số gửi thông báo của khách sạn: gộp đơn đoàn, thử lại, chờ gộp lô, chu kỳ quét, hạn lưu địa chỉ nhận, đơn kênh bán', 3, N'tune', N'notification-setting', 0, 1);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

@@ -19,13 +19,13 @@
   } @else if (col.key === 'consentEmail') {
     @if (!isRetired(element)) {
       <span class="g-cluster">
-        <span class="g-status" [class.g-status--success]="element.consentEmail">{{ (element.consentEmail ? 'customer.consentEmailOn' : 'customer.consentEmailOff') | translate }}</span>
-        <span class="g-status" [class.g-status--success]="element.consentSms">{{ (element.consentSms ? 'customer.consentSmsOn' : 'customer.consentSmsOff') | translate }}</span>
+        <span class="g-status" [class.g-status--success]="element.consentEmail"><mat-icon>{{ element.consentEmail ? 'mark_email_read' : 'block' }}</mat-icon>{{ (element.consentEmail ? 'customer.consentEmailOn' : 'customer.consentEmailOff') | translate }}</span>
+        <span class="g-status" [class.g-status--success]="element.consentSms"><mat-icon>{{ element.consentSms ? 'sms' : 'block' }}</mat-icon>{{ (element.consentSms ? 'customer.consentSmsOn' : 'customer.consentSmsOff') | translate }}</span>
       </span>
     }
   } @else if (col.key === 'consentSms') {
     @if (!isRetired(element)) {
-      <span class="g-status" [class.g-status--success]="element.consentSms">{{ (element.consentSms ? 'customer.consentSmsOn' : 'customer.consentSmsOff') | translate }}</span>
+      <span class="g-status" [class.g-status--success]="element.consentSms"><mat-icon>{{ element.consentSms ? 'sms' : 'block' }}</mat-icon>{{ (element.consentSms ? 'customer.consentSmsOn' : 'customer.consentSmsOff') | translate }}</span>
     }
   } @else if (col.key === 'guestClassId') {
     <g-cell [col]="col" [value]="element.guestClassName" [type]="col.cell_type" [element]="element"></g-cell>

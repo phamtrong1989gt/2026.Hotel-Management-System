@@ -19,5 +19,7 @@ public sealed class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.HasIndex(x => new { x.HotelId, x.Name }).HasDatabaseName("IX_Partner_HotelId_Name");
         builder.HasIndex(x => new { x.HotelId, x.TaxCode }).HasDatabaseName("IX_Partner_HotelId_TaxCode");
         builder.HasIndex(x => new { x.HotelId, x.Phone }).HasDatabaseName("IX_Partner_HotelId_Phone");
+        // Khoá lạc quan (A-140 C2, A-141; CatalogEditStamp): UPDATE / DELETE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — người khác ghi chen giữa lúc nạp và lúc lưu (Sửa, bật / tắt hàng loạt) ⇒ 0 dòng ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE. Không đổi lược đồ.
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
     }
 }

@@ -144,7 +144,7 @@ test('hộp: khoá form khi lưu / nạp mà không mất chữ; Lưu chặn khi
   assert.match(formHtml, /\[hideSaveNew\]="true"/);
   assert.match(formHtml, /\[roleEdit\]="isEdit \? data\.roleKey\.Edit : data\.roleKey\.Create"/);
   assert.doesNotMatch(formHtml, /deleteApi|roleDelete/);
-  assert.match(body(form, 'protected override onContextChanged('), /change\.kind === 'account'\) this\.close\(\)/);
+  assert.match(body(form, 'protected override onContextChanged('), /change\.kind === 'account' && !sameHotel\(this\.openedHotel, this\.roleContext\.currentDepartment\)\) this\.close\(\)/);
   assert.match(formHtml, /\[actions\]="dialogHeaderActions"/);
 });
 
@@ -154,6 +154,22 @@ test('hộp: ô của form phẳng; ô chọn môi trường không chọn sẵn
   assert.match(formHtml, /@if \(isEdit\) \{\s*<div class="g-form-row g-form-row--1">\s*<ct-field type="toggle" \[options\]="controlOptions\.isActive"/);
   assert.match(body(form, 'private rebuildKeys(): void'), /lockedControls\(this\.detail\?\.lockedFields\)\) this\.form\.get\(name\)\?\.disable/);
   assert.match(body(form, 'private rebuildOptions(): void'), /disabled: this\.form\.get\(name\)!\.disabled/);
+});
+
+test('hộp: bộ giả lập theo Môi trường (decisions #33) — đổi Môi trường dựng lại mục Nhà cung cấp; giả lập + Thật ⇒ xoá chọn, báo dưới ô bằng khoá riêng; ô đang khoá thì giữ; lỗi máy chủ EnvironmentLabel về ô Môi trường', () => {
+  assert.match(form, /this\.form\.get\('environmentLabel'\)!\.valueChanges\.pipe\(takeUntilDestroyed\(this\.destroyRef\)\)\.subscribe\(\(\) => this\.onEnvironmentChanged\(\)\)/);
+  const env = body(form, 'private onEnvironmentChanged(): void');
+  assert.match(env, /this\.providerChoices = providerOptions\(this\.adapters, this\.detail\?\.providerCode, provider\.disabled \? null : environment\)/);
+  before(env, 'this.testOnlyCleared = true', 'provider.setValue(null)');
+  assert.match(env, /provider\.enabled && !isProviderAllowed\(provider\.value, environment\)/);
+  assert.match(env, /provider\.markAsTouched\(\)/);
+  assert.match(form, /providerCode: \[null, \[\(c: AbstractControl\) => \(textOf\(c\.value\) === '' \? \{ required: this\.testOnlyCleared \? \{ messageKey: 'einvoice-provider\.simulatorRealCleared' \} : true \} : null\)\]\]/);
+  assert.match(body(form, 'private apply(detail: EInvoiceProviderConfigDetailDTO | null): void'), /this\.testOnlyCleared = false;\s*this\.providerChoices = providerOptions\(this\.adapters, detail\?\.providerCode, detail\?\.environmentLabel\)/);
+  assert.match(body(form, 'private onProviderChanged(): void'), /if \(this\.providerCode\) this\.testOnlyCleared = false/);
+  assert.match(body(form, 'private async send('), /const control = serverFieldControl\(outcome\.field, this\.fields\);\s*if \(control && this\.form\.get\(control\)\?\.enabled\) return \{ \.\.\.\(res as object\), field: control \}/);
+  assert.match(util, /'apiSecret', 'environmentLabel'\]\.includes\(name\)/);
+  assert.match(model, /EINVOICE_TEST_ONLY_PROVIDERS: readonly string\[\] = \['SIMULATOR'\]/);
+  for (const lang of [vi, en]) assert.ok(lang['einvoice-provider'].simulatorRealCleared, 'khoá i18n đủ vi + en');
 });
 
 test('trang: quyền khớp script SSO, fail-closed; nút theo đúng quyền; cỡ trang 50 / 100; không sắp, không hàng tìm, không chọn dòng / Xuất / Nhập / Xoá', () => {
@@ -184,16 +200,18 @@ test('trang: quyền khớp script SSO, fail-closed; nút theo đúng quyền; c
 test('thiết lập: khoá form khi lưu; đọc lại + gộp TRƯỚC khi lấy mã; bản đọc lại không đụng lần chờ; khép / bỏ theo kết cục; ERR-DUP LUÔN cảnh báo + đọc lại, không báo «đã lưu»', () => {
   assert.match(pageHtml, /\[attr\.inert\]="settingSaving \|\| settingLoading \? '' : null"/);
   const save = body(page, 'async saveSetting(): Promise<void>');
-  before(save, 'await this.mergeLatestSetting()', 'intent.next(');
+  before(save, 'await this.mergeLatestSetting(hotel)', 'intent.next(');
   before(save, 'intent.next(', 'this.service.saveSetting(');
   assert.match(save, /if \(outcome\.settled\) intent\.settle\(attempt\.requestId\);\s*else if \(outcome\.rejected\) intent\.reject\(attempt\.requestId\);/);
-  assert.match(save, /if \(outcome\.duplicate\) \{\s*this\.settingNote = this\.t\('duplicateCheck'\);\s*await this\.mergeLatestSetting\(\);\s*return;\s*\}/);
+  assert.match(save, /if \(outcome\.duplicate\) \{\s*this\.settingNote = this\.t\('duplicateCheck'\);\s*await this\.mergeLatestSetting\(hotel\);\s*return;\s*\}/);
   before(save, 'if (outcome.duplicate)', 'settingSaved');
   assert.doesNotMatch(page, /isSameDuplicate/);
-  assert.doesNotMatch(body(page, 'private async mergeLatestSetting()'), /intent/i);
+  assert.doesNotMatch(body(page, 'private async mergeLatestSetting(hotel: number | null)'), /intent/i);
   assert.doesNotMatch(body(page, 'private applySetting('), /Intent\b|settingIntent/);
   assert.match(page, /pendingKey\(this\.modulePrefix, this\.roleContext\.accountInfo\?\.id, this\.roleContext\.currentDepartment, 'setting'\)/);
-  assert.match(body(page, 'protected override onContextChanged('), /this\.settingIntent = this\.newSettingIntent\(\);/);
+  assert.match(body(page, 'private switchHotel(): void'), /this\.settingIntent = this\.newSettingIntent\(\);/);
+  // A-145: chỉ phản ứng khi khách sạn THẬT SỰ đổi; đang Lưu ⇒ để vòng Lưu dừng rồi mới nạp lại (luồng chạy thật: einvoice-provider-setting-flow.test.mjs).
+  assert.match(body(page, 'protected override onContextChanged('), /change\.kind !== 'account' \|\| sameHotel\(this\.settingHotel, this\.roleContext\.currentDepartment\)\) return;/);
   assert.match(page, /canLeave\(\): boolean \| Observable<boolean>/);
   assert.match(page, /@HostListener\('window:beforeunload'/);
   assert.match(pageHtml, /\[disabled\]="!canSaveSetting"/);

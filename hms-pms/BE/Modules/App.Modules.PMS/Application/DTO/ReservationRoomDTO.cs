@@ -30,4 +30,19 @@ public class ReservationRoomDTO
     public string? RepresentativeGuestName { get; set; }
     public bool NeedsReassign { get; set; }
     public decimal? FolioBalance { get; set; }
+
+    /// <summary>(#113) «Tiền DV» — Σ phí (Nature 0, mọi mã, giữ dấu) đã ghi vào Folio CỦA phòng-đơn (gồm tiền phòng đã ghi), không trang 100 (decisions #94.6); null khi không đọc số dư (đếm / xuất).</summary>
+    public decimal? FolioCharges { get; set; }
+
+    /// <summary>(#113) «Đã TT» — Σ thanh toán (Nature 1, mọi loại: thanh toán, cọc, hoàn, công nợ đối tác) của Folio phòng-đơn, ĐỔI DẤU thành số dương (thu ròng — như <c>paidNet</c> dải đầu), không trang 100; null như trên.</summary>
+    public decimal? FolioPaid { get; set; }
+
+    /// <summary>(#113) Phần tiền phòng đã ghi trong <see cref="FolioCharges"/> (ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT — tooltip ô «Tiền DV»); null như trên.</summary>
+    public decimal? FolioRoomPosted { get; set; }
+
+    /// <summary>Giờ rời thực (Check-out, F-06-07 R-06-07-19).</summary>
+    public DateTime? ActualCheckOutTime { get; set; }
+
+    /// <summary>Lần sửa cuối của phòng-đơn — giao diện gửi lại làm <c>ExpectedUpdatedDate</c> khi sửa (R-06-04-7).</summary>
+    public DateTime? UpdatedDate { get; set; }
 }

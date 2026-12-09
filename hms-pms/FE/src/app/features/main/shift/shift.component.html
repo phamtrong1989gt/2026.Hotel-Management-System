@@ -1,6 +1,6 @@
 <!-- shift.component.html — M14 «Danh sách ca» + M12 «Ca chưa đóng» (list; ux/kinds/list). Mẫu theo stock-transfer.
      #emptyTpl: trạng thái rỗng (đang lọc ⇒ «Xóa bộ lọc»). #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Trạng thái (nhãn) · các cột tiền · Loại đóng. Số kỳ vọng / đếm / chênh lệch CHỈ có ở ca Closed (đếm mù — R-10-05-9): ca chưa đóng để «—».
-     #findTpl (`[headerFind]`, khoá `<cột>_find`): ô Trạng thái = chọn một (Tất cả · Chưa đóng · Đang mở · Chờ duyệt đóng · Đã đóng); ô ngày kèm câu lỗi khoảng ngày. -->
+     #findTpl (`[headerFind]`, khoá `<cột>_find`): ô Trạng thái = chọn một (Tất cả · Chưa đóng · Đang mở · Chờ duyệt đóng · Đã đóng); ô ngày = ô khoảng của lõi (bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»). -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="shift.emptyFiltered" actionLabel="shift.emptyClear" (action)="setDefaultFind()" />
@@ -36,9 +36,6 @@
     @default {
       <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
         [params]="params" [paramKey]="findKey(col)"></g-cell-find>
-      @if (col.key === 'openedAt_find' && rangeInvalid) {
-        <p class="g-field__note g-field__note--warn g-m-0" role="alert">{{ 'shift.err.range' | translate }}</p>
-      }
     }
   }
 </ng-template>

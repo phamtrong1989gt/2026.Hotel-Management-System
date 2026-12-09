@@ -8,7 +8,7 @@ root:
     permission: Index
     query: "HotelServiceBindingBoardCommand"     # HotelId (tuỳ chọn)
     response: "List<HotelServiceBindingDTO>"
-    note: "Bảng SÁU dòng cố định theo thứ tự ROOM_DAY, ROOM_HOUR, EAL_IN, EAL_OUT, CANCEL_FEE, COMPENSATION (R-02-12-19): dòng chưa gán có ServiceId null; dòng đã gán mang Mã, Tên, Giá, Thuế, Phí, IsNET của dịch vụ. HotelId ngoài tập được phép ⇒ 403."
+    note: "Bảng BẢY dòng cố định theo thứ tự ROOM_DAY, ROOM_HOUR, EAL_IN, EAL_OUT, CANCEL_FEE, COMPENSATION, DEPOSIT (R-02-12-19; DEPOSIT thêm cuối 2026-12-03 theo dev — R-02-12-20): dòng chưa gán có ServiceId null; dòng đã gán mang Mã, Tên, Giá, Thuế, Phí, IsNET của dịch vụ. HotelId ngoài tập được phép ⇒ 403."
 
   - action: SearchHotels
     method: GET
@@ -23,7 +23,7 @@ root:
     permission: Index
     query: "HotelServiceBindingServiceLookupCommand"   # BindingCode (bắt buộc), HotelId, Key
     response: "List<HotelServiceBindingServiceOptionDTO>"
-    note: "R-02-12-10: dịch vụ thoả R-02-12-4 (cùng khách sạn, Revenue + RequireRoom, Status true), IsDiscountTrans false, BillType 0, chưa gán cho mã khác (dịch vụ đang gán cho CHÍNH mã này vẫn hiện); CANCEL_FEE / COMPENSATION chỉ hiện thêm dịch vụ IsNET true. Tối đa 50 mục, lọc từ khoá Mã / Tên, Mã tăng dần. Mỗi mục kèm Giá · Thuế · Phí · IsNET để xem trước (R-02-12-13)."
+    note: "R-02-12-10: dịch vụ thoả R-02-12-4 (cùng khách sạn, Revenue + RequireRoom, Status true) — riêng DEPOSIT thoả R-02-12-20 (loại Payment + PaymentKind Deposit, loại + dịch vụ Status true), IsDiscountTrans false, BillType 0, chưa gán cho mã khác (dịch vụ đang gán cho CHÍNH mã này vẫn hiện); CANCEL_FEE / COMPENSATION chỉ hiện thêm dịch vụ IsNET true. Tối đa 50 mục, lọc từ khoá Mã / Tên, Mã tăng dần. Mỗi mục kèm Giá · Thuế · Phí · IsNET để xem trước (R-02-12-13)."
 
   - action: SaveBinding
     method: POST
@@ -31,33 +31,36 @@ root:
     permission: Edit
     body: SaveHotelServiceBindingCommand
     response: "HotelServiceBindingDTO"
-    note: "Gán (dòng chưa gán) hoặc Đổi (dòng đã gán) — MỘT lệnh: kiểm lại R-02-12-2…8 ở máy chủ (REQUIRED · BINDING_CODE_INVALID · SERVICE_NOT_ELIGIBLE · SERVICE_BILL_ITEMS · SERVICE_DISCOUNT · SERVICE_ISNET_REQUIRED · SERVICE_ALREADY_BOUND · HOTEL_MISMATCH ⇒ 403). Chọn lại chính dịch vụ đang gán ⇒ không đổi gì, không nhật ký. Đổi: giải phóng dịch vụ cũ trong cùng giao dịch, điền UpdatedDate / UpdatedUser. Có nhật ký."
+    note: "Gán (dòng chưa gán) hoặc Đổi (dòng đã gán) — MỘT lệnh: kiểm lại R-02-12-2…8 ở máy chủ (REQUIRED · BINDING_CODE_INVALID · SERVICE_NOT_ELIGIBLE · SERVICE_BILL_ITEMS · SERVICE_DISCOUNT · SERVICE_ISNET_REQUIRED · SERVICE_ALREADY_BOUND · HOTEL_MISMATCH ⇒ 403). Chọn lại chính dịch vụ đang gán ⇒ không đổi gì, không nhật ký. Đổi: giải phóng dịch vụ cũ trong cùng giao dịch, điền UpdatedDate / UpdatedUser. Có nhật ký. A-142 (dev chốt theo đề xuất reviewer 2026-12-03, decisions #5 · #6): lệnh mang ExpectedServiceId = dịch vụ ĐANG THẤY ở dòng (null = «Chưa gán»); máy chủ so với dịch vụ đang gán TRONG giao dịch SERIALIZABLE — lệch ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (Field = ExpectedServiceId), KHÔNG ghi; nạn nhân deadlock 1205 ⇒ ConcurrentWrite. hotelId / dịch vụ khách sạn khác ⇒ 403, KHÔNG ghi Error."
 
   - action: DeleteBinding
     method: DELETE
     route: DeleteBinding/{bindingCode}
     permission: Delete
     params: [bindingCode: string]
-    query: "HotelServiceBindingBoardCommand"
+    query: "DeleteHotelServiceBindingCommand"
     response: "HotelServiceBindingDTO"
-    note: "Bỏ gán một mã (R-02-12-16): xoá dòng, nhật ký; dòng không còn ⇒ \"Dữ liệu không tồn tại\". Hộp xác nhận nêu hậu quả của mã là bước giao diện."
+    note: "Bỏ gán một mã (R-02-12-16): xoá dòng, nhật ký; dòng không còn ⇒ \"Dữ liệu không tồn tại\". Hộp xác nhận nêu hậu quả của mã là bước giao diện. A-142 (decisions #5 · #6): query mang ExpectedServiceId (bắt buộc) = dịch vụ đang thấy; dịch vụ đang gán khác ⇒ ERR-STATE (Field = ExpectedServiceId), KHÔNG xoá; giao dịch SERIALIZABLE, deadlock ⇒ ConcurrentWrite."
 
 commands:
   SaveHotelServiceBindingCommand:
-    fields: [HotelId, BindingCode, ServiceId]
-    reason: "HotelId là LỰA CHỌN (A-88), không phải giá trị tin cậy: máy chủ kiểm thuộc tập khách sạn được phép; BindingCode / ServiceId bắt buộc (nullable + [Required] ở lệnh — thiếu ⇒ REQUIRED, không mặc định)."
+    fields: [HotelId, BindingCode, ServiceId, ExpectedServiceId]
+    reason: "HotelId là LỰA CHỌN (A-88), không phải giá trị tin cậy: máy chủ kiểm thuộc tập khách sạn được phép; BindingCode / ServiceId bắt buộc (nullable + [Required] ở lệnh — thiếu ⇒ REQUIRED, không mặc định); ExpectedServiceId (int?, KHÔNG [Required] — null mang nghĩa «Chưa gán») = dịch vụ đang thấy, lệch ⇒ ERR-STATE (A-142)."
 
 commandVariants:
   HotelServiceBindingBoardCommand:
-    purpose: "Tham số xem bảng / bỏ gán (query string): HotelId (tuỳ chọn — trống = khách sạn của vai trò)"
+    purpose: "Tham số xem bảng (query string; bỏ gán dùng DeleteHotelServiceBindingCommand kế thừa): HotelId (tuỳ chọn — trống = khách sạn của vai trò)"
     fields: [HotelId]
+  DeleteHotelServiceBindingCommand:
+    purpose: "Tham số bỏ gán (query string, kế thừa HotelServiceBindingBoardCommand): HotelId (tuỳ chọn) · ExpectedServiceId (int? + [Required] — dịch vụ đang thấy ở dòng; lệch ⇒ ERR-STATE, A-142)"
+    fields: [HotelId, ExpectedServiceId]
   HotelServiceBindingServiceLookupCommand:
     purpose: "Tham số ô chọn dịch vụ ở hộp Gán / Đổi (query string): BindingCode (bắt buộc) · HotelId (tuỳ chọn) · Key"
     fields: [BindingCode, HotelId, Key]
 
 dtoVariants:
   HotelServiceBindingDTO:
-    purpose: "Một dòng của bảng sáu mã: BindingCode · ServiceId · ServiceCode · ServiceName · Price · TaxRate · ServiceCharge · IsNET · IsAssigned · CreatedDate · UpdatedDate"
+    purpose: "Một dòng của bảng bảy mã: BindingCode · ServiceId · ServiceCode · ServiceName · Price · TaxRate · ServiceCharge · IsNET · IsAssigned · CreatedDate · UpdatedDate"
     fields: [BindingCode, ServiceId, ServiceCode, ServiceName, Price, TaxRate, ServiceCharge, IsNET, IsAssigned, CreatedDate, UpdatedDate]
   HotelServiceBindingHotelOptionDTO:
     purpose: "Một khách sạn được phép: Id · Code · Name · DisplayName · IsCurrent"

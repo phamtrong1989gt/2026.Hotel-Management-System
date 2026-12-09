@@ -25,7 +25,7 @@ root:
     permission: Edit
     command: ApplyDayPriceCommand
     response: DayPriceWriteResultDTO
-    note: "Một giao dịch (R-04-01-24): kiểm khách sạn / loại phòng / nhóm TRONG giao dịch (R-04-01-2); ngữ cảnh + giá mới và giá lúc Tìm kiếm (R-04-01-19, 8); một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, không ghi / không nhật ký / không sự kiện (R-04-01-51); so giá lúc Tìm kiếm (R-04-01-25), IsNET true (R-04-01-26), adm.Log từng trường (R-04-01-46) + một dòng thao tác tổng (R-04-01-47), một EV-22 (R-04-01-45). Không ô nào đổi ⇒ NO_CHANGE (R-04-01-23). Cảnh báo giá bất thường KHÔNG chặn ở máy chủ (R-04-01-10)."
+    note: "Một giao dịch (R-04-01-24): kiểm khách sạn / loại phòng / nhóm TRONG giao dịch (R-04-01-2); ngữ cảnh + giá mới và giá lúc Tìm kiếm (R-04-01-19, 8); một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, không ghi / không nhật ký / không sự kiện (R-04-01-51); so giá lúc Tìm kiếm (R-04-01-25), IsNET true (R-04-01-26), adm.Log từng trường (R-04-01-46) + một dòng thao tác tổng (R-04-01-47), một EV-22 (R-04-01-45). Không ô nào đổi ⇒ NO_CHANGE (R-04-01-23). Cảnh báo giá bất thường KHÔNG chặn ở máy chủ (R-04-01-10). Nạn nhân deadlock 1205 ⇒ CONCURRENT_WRITE «Dữ liệu vừa được người khác đổi cùng lúc…» (ResponseMessages.ConcurrentWrite), giao dịch đã huỷ, không ghi (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
 
   - action: DeletePrices
     method: POST
@@ -33,7 +33,7 @@ root:
     permission: Delete
     command: DeleteDayPriceCommand
     response: DayPriceWriteResultDTO
-    note: "Một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, không xoá / không nhật ký / không sự kiện (R-04-01-51). Xoá thật ô đang có giá khớp thứ đã tick trong ngữ cảnh (R-04-01-19, 27); đếm tham chiếu DC-12 theo lô ≤ 100 trong cùng giao dịch, > 0 thì không xoá ô nào (R-04-01-28); adm.Log giá cũ + một dòng thao tác tổng (R-04-01-47); một EV-22."
+    note: "Một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, không xoá / không nhật ký / không sự kiện (R-04-01-51). Xoá thật ô đang có giá khớp thứ đã tick trong ngữ cảnh (R-04-01-19, 27); đếm tham chiếu DC-12 theo lô ≤ 100 trong cùng giao dịch, > 0 thì không xoá ô nào (R-04-01-28); adm.Log giá cũ + một dòng thao tác tổng (R-04-01-47); một EV-22. Nạn nhân deadlock 1205 ⇒ CONCURRENT_WRITE «Dữ liệu vừa được người khác đổi cùng lúc…» (ResponseMessages.ConcurrentWrite), giao dịch đã huỷ, không ghi (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
 
   - action: CopyPreview
     method: POST
@@ -49,7 +49,7 @@ root:
     permission: Edit
     command: ApplyCopyDayPriceCommand
     response: DayPriceWriteResultDTO
-    note: "Tính lại từ tham số trong giao dịch; một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, trước khi so mã băm (R-04-01-51); so PreviewDigest (R-04-01-37); còn ô lỗi hoặc không có ô cần ghi thì từ chối (R-04-01-36); ghi TAO_MOI + CAP_NHAT, IsNET true (R-04-01-38), adm.Log + một dòng thao tác tổng (R-04-01-47), MỘT EV-22 (loại phòng đã chọn, nhóm đích, khoảng ngày đích)."
+    note: "Tính lại từ tham số trong giao dịch; một loại phòng được gửi đã ngừng ⇒ từ chối cả lệnh, Field RoomTypeIds, trước khi so mã băm (R-04-01-51); so PreviewDigest (R-04-01-37); còn ô lỗi hoặc không có ô cần ghi thì từ chối (R-04-01-36); ghi TAO_MOI + CAP_NHAT, IsNET true (R-04-01-38), adm.Log + một dòng thao tác tổng (R-04-01-47), MỘT EV-22 (loại phòng đã chọn, nhóm đích, khoảng ngày đích). Nạn nhân deadlock 1205 ⇒ CONCURRENT_WRITE «Dữ liệu vừa được người khác đổi cùng lúc…» (ResponseMessages.ConcurrentWrite), giao dịch đã huỷ, không ghi (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
 
 commands:
   DayPriceContextCommand:

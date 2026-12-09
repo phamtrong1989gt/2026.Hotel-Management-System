@@ -6,3 +6,4 @@ Sổ lệch **code ↔ spec** (và FE / tài liệu / test chưa đồng bộ). 
 
 | # | Ngày | Mô tả (đã làm gì ở code) | Thiếu | Hạn | Trạng thái |
 |---|---|---|---|---|---|
+| 1 | 2026-12-01 | Nâng lõi 7.2.1 (bộ dò edit-command-bool-default, 2026-12-01): EditGuestClassCommand.Status đổi từ bool = true sang [Required] bool? (thiếu trường ⇒ 400 'Trạng thái không được để trống'); GuestClassService.Edit chặn lần hai khi null. Mặc định true (model.yaml default) nay CHỈ áp cho lệnh Thêm — api.yaml cần ghi Edit.Status bắt buộc. FE luôn gửi status nên không đổi. | api | 2026-12-08 | DONE |

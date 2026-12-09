@@ -103,6 +103,9 @@ root:
       - { field: TriggerCode, multiValue: true }
       - { field: Channel, multiValue: true }
       - { field: IsActive }
+    advancedExclude:   # CHECK 48 (A-140 C8)
+      - { field: UpdatedDate, reason: "F-14-01 bộ lọc (R-14-01-32) không nêu lọc theo ngày sửa; cột chỉ để xem và sắp" }
+      - { field: CreatedDate, reason: "F-14-01 bộ lọc (R-14-01-32) không nêu lọc theo ngày tạo; cột ẩn chỉ để xem và sắp mặc định" }
     defaultSort:
       - { field: CreatedDate, direction: desc, order: 1 }
       - { field: Id, direction: desc, order: 2 }          # [AI đề xuất ở đặc tả]

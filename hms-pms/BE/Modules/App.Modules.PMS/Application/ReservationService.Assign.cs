@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Persistence.HotelScope;
 using PTCore.Application;
 using App.Modules.PMS.Application.Command;
@@ -17,7 +18,8 @@ public partial class ReservationService
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] Phòng-đơn PHẢI đang Booked, không có đường đưa <c>RoomId</c> về trống (R-06-03-3, -5). Kiểm theo THỨ TỰ R-06-03-4, dừng ở lỗi đầu: phòng của khách sạn → đang Sử dụng → cùng loại → không khoá hiệu lực → không trùng lịch (INV-15, kèm đệm CF-17).
-    /// [Rule] TX-02 (R-06-03-10): khoá chia sẻ <c>TimeSystem</c> → khoá phòng (mới và <c>ExpectedRoomId</c>, Id tăng dần) → khoá <c>ReservationRoom</c>; so <c>ExpectedStatus</c> và <c>ExpectedRoomId</c> (lệch ⇒ <c>ERR-STATE</c>, lưu theo <c>RequestId</c>); <c>ERR-ROOM</c> / <c>ERR-BUSY</c> KHÔNG lưu.
+    /// [Rule] TX-02 (R-06-03-10): khoá chia sẻ <c>TimeSystem</c> → khoá phòng (mới và <c>ExpectedRoomId</c>, Id tăng dần) → khoá X <c>Reservation</c> → khoá X <c>ReservationRoom</c> (A-146: cùng thứ tự Reservation → ReservationRoom của K05 / K07 / Folio A-136,
+    /// tránh bế tắc với lệnh ghi Folio đang giữ X <c>Reservation</c> và chờ S <c>ReservationRoom</c>); so <c>ExpectedStatus</c> và <c>ExpectedRoomId</c> (lệch ⇒ <c>ERR-STATE</c>, lưu theo <c>RequestId</c>); <c>ERR-ROOM</c> / <c>ERR-BUSY</c> KHÔNG lưu.
     /// [Side-effect] UPDATE <c>ReservationRoom.RoomId</c>, <c>UpdatedDate/User</c>; UPDATE <c>RoomId</c> các dòng giá hiệu lực từ ngày hệ thống; nhật ký <c>AssignRoom</c>; EV-02. Không ghi <c>RoomMoveHistory</c>, <c>Room</c>, <c>Status</c>.
     /// </remarks>
     public Task<APIResponse<ReservationRoomSaveResultDTO>> AssignRoom(AssignRoomCommand model, CancellationToken ct = default)
@@ -38,7 +40,7 @@ public partial class ReservationService
 
         var roomIds = new[] { model.RoomId.Value, before.RoomId ?? 0, model.ExpectedRoomId ?? 0 }.Where(x => x > 0).ToList();
         await _rowLock.LockRoomsAsync(roomIds, RowLockMode.Exclusive, timeout, ct);
-        if (!await _rowLock.LockReservationRoomAsync(before.Id, timeout, ct))
+        if (!await _rowLock.LockReservationAsync(before.ReservationId, timeout, ct) || !await _rowLock.LockReservationRoomAsync(before.Id, timeout, ct))
             return Stop<ReservationRoomSaveResultDTO>("NOT_FOUND", ReservationRules.MsgNotFound);
 
         var current = (await FindRoomAsync(before.Id, false, ct))!;   // đọc lại DƯỚI khoá
@@ -101,7 +103,8 @@ public partial class ReservationService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Phòng thoả R-06-03-4 (đang Sử dụng, cùng loại, không khoá hiệu lực, không trùng lịch); sắp theo <c>Floor.Order</c>, <c>Room.Order</c>, mã. Đơn có từ 2 phòng-đơn: phòng thông nhau với một phòng trống khác xếp ĐẦU kèm nhãn (chỉ ưu tiên hiển thị). Không ghi.</remarks>
+    /// <remarks>[Rule] Phòng thoả R-06-03-4 (đang Sử dụng, cùng loại, không khoá hiệu lực, không trùng lịch) và thuộc khu vực loại Hotel — CÙNG tập phòng tính Tồn VW-02 (<see cref="RentalRoomsAsync"/>, A-146);
+    /// sắp theo <c>Floor.Order</c>, <c>Room.Order</c>, mã. Đơn có từ 2 phòng-đơn: phòng thông nhau với một phòng trống khác xếp ĐẦU kèm nhãn (chỉ ưu tiên hiển thị). Khoá phòng đọc MỘT lần cho cả tập (không N+1). Không ghi.</remarks>
     public async Task<APIResponse<ReservationEmptyRoomsDTO>> GetEmptyRooms(int reservationRoomId, CancellationToken ct = default)
     {
         try
@@ -114,18 +117,18 @@ public partial class ReservationService
 
             var systemDate = (await _timeSystem.GetAsync(ct))?.Date ?? current.CheckInTime.Date;
             var hotel = (await CurrentHotelAsync(ct))!;
-            var candidates = await _rooms.GetAllAsync(x => x.Status && x.RoomTypeId == current.RoomTypeId, ct);
+            var candidates = await RentalRoomsAsync(x => x.Status && x.RoomTypeId == current.RoomTypeId, ct);
             var ids = candidates.Select(x => x.Id).ToList();
             var holders = ids.Count == 0 ? [] : await _reservationRooms.GetAllAsync(x => x.RoomId != null && ids.Contains(x.RoomId.Value) && x.Id != current.Id
                 && (x.Status == EReservationRoomStatus.Booked || x.Status == EReservationRoomStatus.Checkin), ct);
+            var blocked = await _availability.FindBlockedRoomIdsAsync(ids, current.CheckInTime, current.CheckOutTime, systemDate, ct);   // MỘT lần đọc khoá phòng (không N+1)
+            var businessNow = _availability.BusinessNow(systemDate);   // ĐỔI 2026-12-04 theo dev (#107 mục 1): quá hạn ⇔ giờ trả < giờ nghiệp vụ hiện tại (cùng nguồn với FindConflictAsync)
 
-            var free = new List<Room>();
-            foreach (var room in candidates)
-            {
-                var busy = holders.Any(h => h.RoomId == room.Id && ReservationRules.Overlaps(current.CheckInTime, current.CheckOutTime, h.CheckInTime, h.CheckOutTime, hotel.CleaningBufferMinutes));
-                if (!busy && await _availability.FindBlockAsync(room.Id, current.CheckInTime, current.CheckOutTime, systemDate, ct) is null)
-                    free.Add(room);
-            }
+            var free = candidates
+                .Where(room => !blocked.Contains(room.Id)
+                    // Checkin quá hạn giữ phòng tới hết ngày hệ thống (decisions #106 mục 5 — cùng luật FindConflictAsync / Tồn #102 / #104; #107 mục 4: cả khách thuê giờ ở quá giờ)
+                    && !holders.Any(h => h.RoomId == room.Id && ReservationStockTimeline.HoldsRoom(h, current.CheckInTime, current.CheckOutTime, businessNow, hotel.CleaningBufferMinutes)))
+                .ToList();
 
             var floorIds = free.Select(x => x.FloorId).Distinct().ToList();
             var floors = floorIds.Count == 0 ? [] : (await _floors.GetAllAsync(x => floorIds.Contains(x.Id), ct)).ToDictionary(x => x.Id);
@@ -143,13 +146,30 @@ public partial class ReservationService
                 .Select(x => new ReservationEmptyRoomDTO
                 {
                     RoomId = x.Id, Code = x.Code, FloorName = floors.TryGetValue(x.FloorId, out var f) ? f.Name : null, ZoneName = zones.GetValueOrDefault(x.ZoneId),
-                    HousekeepingStatus = x.HousekeepingStatus, IsConnected = connected.Contains(x.Id),
+                    HousekeepingStatus = x.HousekeepingStatus, IsConnected = connected.Contains(x.Id), RoomTypeId = x.RoomTypeId,
                 }).ToList();
+            // dev 2026-12-03 (review vệ tinh A — G2): Tồn VW-02 của loại cho [ngày nhận, ngày trả) — cùng hàm của GetAvailability (một lần đọc, có thể âm); chỉ tham khảo.
+            // ĐỔI 2026-12-04 theo dev (decisions #104): theo KHOẢNG THỜI GIAN của chính phòng-đơn [giờ nhận, giờ trả + đệm CF-17).
+            var stock = (await _availability.GetByWindowAsync(current.RoomTypeId, current.CheckInTime, current.CheckOutTime, await StockSettingsAsync(ct), ct)).FirstOrDefault(x => x.RoomTypeId == current.RoomTypeId);
+            var typeName = stock?.RoomTypeName ?? (await _roomTypes.FirstOrDefaultAsync(x => x.Id == current.RoomTypeId, cancellationToken: ct))?.Name;
+            rooms.ForEach(x => x.RoomTypeName = typeName);
             return APIResponseWith<ReservationEmptyRoomsDTO>.StatusOk(new ReservationEmptyRoomsDTO
             {
                 ReservationRoomId = current.Id, CurrentRoomId = current.RoomId, Rooms = rooms, Message = rooms.Count == 0 ? ReservationRules.MsgNoEmptyRooms : null,
+                RoomTypeName = typeName, Available = stock?.Available,
             });
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ReservationEmptyRoomsDTO>(ex); }
+    }
+
+    /// <summary>
+    /// Hàm làm gì: phòng của khách sạn đang mở thoả <paramref name="filter"/> VÀ thuộc khu vực loại <see cref="EZoneType.Hotel"/> — CÙNG tập phòng mà Tồn VW-02 đếm (<see cref="ReservationAvailability.GetNightlyAsync"/>),
+    /// dùng chung cho danh sách phòng trống (K04) và phòng đổi được (K06) để danh sách không mời phòng nhà hàng / khu khác mà Tồn không tính (A-146, câu hỏi review R4) [AI-PROPOSED].
+    /// Tầng / khu vực Ngừng KHÔNG lọc thêm (Tồn cũng không lọc). Tham số: điều kiện phòng; token huỷ. Trả về: danh sách phòng. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    private async Task<List<Room>> RentalRoomsAsync(Expression<Func<Room, bool>> filter, CancellationToken ct)
+    {
+        var rentalZoneIds = (await _zones.GetAllAsync(x => x.Type == EZoneType.Hotel, ct)).Select(x => x.Id).ToHashSet();
+        return (await _rooms.GetAllAsync(filter, ct)).Where(x => rentalZoneIds.Contains(x.ZoneId)).ToList();
     }
 }

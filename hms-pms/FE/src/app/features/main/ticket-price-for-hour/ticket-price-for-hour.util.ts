@@ -8,6 +8,7 @@ import type {
   TicketPriceForHourDTO, TicketPriceHourSettingDTO, TicketPriceHourSettingWarningsDTO,
 } from './ticket-price-for-hour.model';
 import { RATE_PRICE_FIELDS, isActiveLocked as lockedByItems, numOrNull, ratePriceValidator } from '../../shared/rate-price.util';
+import { editStamp } from '../../shared/catalog-edit-stamp.util';
 import type { RatePriceField, RatePriceWarning, RateTierValue } from '../../shared/rate-price.util';
 
 // Phần chung với phụ phí đến sớm / về muộn nằm ở features/shared/rate-price.util; tệp này xuất lại dưới tên của màn.
@@ -93,6 +94,21 @@ export interface HourSettingValue {
 export function buildSettingPayload(value: { hourTierMode?: unknown; hourToDayAfterHours?: unknown } | null | undefined): HourSettingValue {
   const hours = value?.hourToDayAfterHours;
   return { hourTierMode: numOrNull(value?.hourTierMode), hourToDayAfterHours: numOrNull(typeof hours === 'string' ? hours.trim() : hours) };
+}
+
+/** Thân lệnh lưu tham số gửi thật: hai tham số + khách sạn của hộp LÚC MỞ + mốc của dòng tham số (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03). */
+export interface HourSettingSaveBody extends HourSettingValue {
+  hotelId: number | null;
+  expectedUpdatedDate: string | null;
+}
+
+/**
+ * Dựng thân lưu tham số từ giá trị form + bản đọc lúc mở (`dto` của GetSetting): `hotelId` để máy chủ TỪ CHỐI khi khách sạn đã đổi (không ghi nhầm khách sạn), `expectedUpdatedDate` = mốc dòng tham số
+ * (`updatedDate ?? createdDate`; null khi khách sạn chưa có dòng) để máy chủ chặn «người ghi sau thắng» — lệch ⇒ ERR-STATE, hộp nạp lại.
+ */
+export function buildSettingSaveBody(value: { hourTierMode?: unknown; hourToDayAfterHours?: unknown } | null | undefined, dto: TicketPriceHourSettingDTO | null | undefined): HourSettingSaveBody {
+  const hotelId = typeof dto?.hotelId === 'number' && dto.hotelId > 0 ? dto.hotelId : null;
+  return { ...buildSettingPayload(value), hotelId, expectedUpdatedDate: editStamp(dto) };
 }
 
 /**

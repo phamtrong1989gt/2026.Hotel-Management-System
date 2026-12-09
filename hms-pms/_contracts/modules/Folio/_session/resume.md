@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-01 (GEN) · `fp` = `499aafc00683302a`
+- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `60dc7f168e923e28`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE CHƯA.
-- Drift OPEN: 0
-- Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
+- Drift OPEN: 1
+- Quyết định chờ coder chốt: 4 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Lượt FE (`pt-dev` phase `fe`, chỉ khi BE xanh) → review độc lập → điều phối chạy `2026-11-30_sso-098_folio.sql` (`@DryRun` 1 rồi 0) → đợt 2 (F-08-05, 07, 09 + M11, M12, M14).
+- 2026-12-09: danh sách Folio v2.7 đã áp màn thật (#61). API PMS đã khởi động lại 2026-12-09 10:59, lọc «Tên đặt phòng» đã kiểm trên màn (kể cả gõ không dấu). CHƯA thấy trên màn (dữ liệu dev chưa có): thứ tự đơn đang ở đứng đầu, «… +n» của đơn vừa có phòng đã gán vừa có phòng chưa gán — mới kiểm bằng bài kiểm tự động.
+- 2026-12-09: hộp Thêm dịch vụ ba cột + danh sách Folio đã áp vào màn thật (#59), đã sửa theo soát độc lập (#60) — chờ dev xem. Bản mẫu `folio-adjust-preview` GIỮ LẠI (dev 2026-12-09: «chưa cần xóa bản mẫu đi vội đâu») — chỉ xoá khi dev bảo; dọn «Điều chỉnh một phần» (`backlog.md`).
+- Hai mẫu lỗi của #60 đã sửa xong ở module khác (2026-12-09). Chờ dev: các điểm giữ nguyên.
 
 ## Không đụng
 

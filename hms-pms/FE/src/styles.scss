@@ -73,3 +73,85 @@
 // STYLE RIÊNG của PMS: thêm ở ĐÂY (sau mọi khối của lõi). Quy tắc: màu / cỡ chữ đi qua token --g-* (check:ui-rules UI-01…04), không !important,
 // không sửa luật của lõi dùng chung — cần đổi hành vi của control lõi thì ghi vấn đề cho phiên lõi.
 // -----------------------------------------------------------------------------
+
+// Nút icon nhỏ đứng cạnh tiêu đề nhóm (vd ⟳ «Làm mới phòng trống» ở hộp Tạo đơn): g-button size="sm" cao 30px > dòng tiêu đề 21px
+// ⇒ đội hàng tiêu đề, hai cột cạnh nhau lệch. Lề dọc âm 1 bậc (--g-space-1) để nút nằm trong dòng tiêu đề. TẠM ở app — đã đề nghị lõi
+// thêm cỡ nút gọn cho khe tiêu đề (phiếu yêu-cầu-lõi 2026-12-03 mục 8); lõi có thì xoá lớp này.
+.pms-title-action { margin-block: calc(var(--g-space-1) * -1); }
+
+// Chip giữa hai cặp ngày + giờ (.g-pair — hộp Khách, hộp phòng-đơn; hộp Tạo đơn đã chuyển huy hiệu lên đầu khối ở #120): «1 đêm →» / «12 đêm →» đổi số chữ số làm cột giữa `auto` co giãn ⇒ hai ô hai bên nhảy
+// (dev 2026-12-03 dòng 21: đổi trạng thái không đổi kích thước). Bề rộng TỐI THIỂU cố định + chữ giữa. TẠM ở app — đề nghị lõi (phiếu yêu-cầu-lõi 2026-12-03 mục 12).
+.pms-pair-chip { min-inline-size: calc(var(--g-space-8) * 2.5); justify-content: center; }
+
+// Icon đứng cùng dòng chữ ở màn dày dữ liệu (ô bảng, chú giải, tiêu đề nhóm nhỏ): cỡ gốc 24px lấn chữ 12–14px (dev 2026-12-08 «icon phô quá»).
+.mat-icon.pms-icon-inline { font-size: var(--g-space-4); width: var(--g-space-4); height: var(--g-space-4); line-height: var(--g-space-4); }
+
+// Tab bìa hồ sơ (g-tabs variant="folder" + styleClass="pms-tabs-joined"): lõi cho tab đang chọn đè xuống 1px để che đường kẻ, nhưng Material cắt phần đó
+// (.mat-mdc-tab-label-container overflow hidden) nên đường kẻ hiện cả DƯỚI tab đang chọn. Đường kẻ chuyển thành bóng trong của khay tab (nằm sau các tab) và
+// viền đáy của tab không chọn; thân tab cùng nền với tab. TẠM ở app — lõi sửa ở .tabs-folder thì xoá khối này.
+.mat-mdc-tab-group.pms-tabs-joined .mat-mdc-tab-header { border-block-end: 0; }
+.mat-mdc-tab-group.pms-tabs-joined .mat-mdc-tab-label-container { box-shadow: inset 0 -1px 0 var(--g-color-outline-variant); }
+.mat-mdc-tab-group.pms-tabs-joined .mdc-tab:not(.mdc-tab--active) { border-block-end: 1px solid var(--g-color-outline-variant); }
+.mat-mdc-tab-group.pms-tabs-joined .mat-mdc-tab-body-content { background: var(--g-color-surface); }
+
+// Bảng nhẹ (g-simple-table) theo Material trong hộp (dev 2026-12-08 «chữ table chưa chuẩn material»): ô + đầu cột 14px, màu chữ chính. Lưới danh sách (g-table-template) GIỮ kiểu của lõi (dev: «trang list table theo core»).
+// Gắn lớp `pms-table-m3` vào khung chứa bảng; `--rows`: dòng thoáng hơn (không dùng cho bảng trong hộp phải vừa khung). Đổi TOKEN của lõi trong khung đó — không !important.
+// TẠM ở app — lõi có kiểu bảng này thì xoá khối này.
+.pms-table-m3 { --g-text-sm: var(--g-text-base); }
+.pms-table-m3 .g-table-lite :is(th, td) { letter-spacing: 0.016em; }
+.pms-table-m3 .g-table-lite > thead > tr > th { font-size: var(--g-text-base); color: var(--g-color-on-surface); }
+.pms-table-m3--rows .g-table-lite--dense { --g-table-lite-pad-y: var(--g-space-2); }
+
+// Icon (?) / (i) cạnh nhãn ô (ct-* [labelTooltip]) — lõi đặt cứng 14px, mờ 0.65 ⇒ khó thấy khi dùng thay ghi chú dưới ô (dev 2026-12-03 «cho icon to hơn»).
+// TẠM ở app, dùng token chữ của lõi; đã đề nghị lõi thêm token cỡ icon (phiếu yêu-cầu-lõi 2026-12-03 mục 11) — lõi có thì xoá khối này.
+// Cỡ theo CHỮ NHÃN (em) chứ không px cố định: nhãn thu nhỏ khi nổi lên viền ô (~12px) ⇒ icon 16px cứng bị lệch / to hơn chữ; em tự co theo nhãn, căn giữa dòng chữ.
+.mat-mdc-form-field .ct-label-help {
+  font-size: 1.15em; width: 1.15em; height: 1.15em; line-height: 1;
+  vertical-align: -0.2em; margin-left: 0.25em; opacity: 0.85;
+}
+
+// -----------------------------------------------------------------------------
+// KHỐI THẺ của hộp nghiệp vụ (bản mẫu Đặt phòng dev CHỐT 2026-12-09 — decisions Reservation #120; module Reservation không SCSS riêng nên đặt ở app, tab «Thông tin đơn» sau này dùng lại):
+// thẻ bo + bóng nhẹ · icon đầu thẻ trong vòng tròn nền nhạt · thẻ nhấn nền nhạt màu chính (Tóm tắt). Gắn CẠNH lớp lõi .g-card / .g-card.g-fg; chỉ token.
+// -----------------------------------------------------------------------------
+.pms-card-raised { border-radius: var(--g-radius-lg); box-shadow: var(--g-shadow-sm); }
+.pms-card-dot {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--g-space-6);
+  block-size: var(--g-space-6);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--g-color-primary) 12%, var(--g-color-surface));
+  color: var(--g-color-primary);
+}
+// Thắng cỡ icon của `.g-stack .mat-icon` (cùng độ ưu tiên, đứng sau).
+.pms-card-dot .mat-icon { inline-size: var(--g-space-4); block-size: var(--g-space-4); font-size: var(--g-space-4); line-height: var(--g-space-4); }
+.pms-card-tint {
+  border-color: color-mix(in srgb, var(--g-color-primary) 28%, var(--g-color-surface));
+  background: color-mix(in srgb, var(--g-color-primary) 5%, var(--g-color-surface));
+}
+
+// Cột thẻ xếp sát (hộp nhiều khối phải vừa khung 1366×768): đệm dọc và khoảng trong thẻ gọn hơn khuôn .g-card.g-fg của lõi.
+// `--side`: cột bên hẹp hơn nữa để thẻ cuối (tổng tiền) nằm trong khung đầu; khoảng 12 dưới tiêu đề giữ chỗ cho nhãn nổi của ô đầu; tiêu đề không xuống dòng.
+.pms-cards-dense > .g-card { padding-block: var(--g-space-3); }
+.pms-cards-dense > .g-card.g-fg { gap: var(--g-space-3); }
+.pms-cards-dense--side { gap: var(--g-space-2); }
+.pms-cards-dense--side > .g-card { gap: var(--g-space-1); padding-block: var(--g-space-2); }
+.pms-cards-dense--side > .g-card.g-fg { gap: var(--g-space-3); }
+.pms-cards-dense--side h3 { flex: 0 0 auto; line-height: var(--g-space-6); white-space: nowrap; }
+
+// Hàng đầu thẻ không xuống dòng: chữ dài bên phải (tên hồ sơ đang gắn) cắt «…» thay vì đẩy tiêu đề.
+.pms-cluster-nowrap { flex-wrap: nowrap; }
+
+// MỘT khuôn 4 cột dùng chung cho nhiều hàng .g-form-row--4 xếp chồng (mép ô thẳng nhau): cột 1 rộng hơn cho tên nhóm đối tác, cột 3–4 đủ cho nhãn dài kèm icon (?).
+// Chỉ từ 961px — dưới mốc đó lưới lõi tự về một cột.
+@media (min-width: 961px) {
+  .pms-grid-quad { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.02fr); }
+}
+
+// Hộp Tạo đơn: khung xương và thân hộp thật cùng chiều cao tối thiểu (bố cục chốt lúc mở — form-dialog.md T4): bảng loại phòng chỉ có số dòng sau khi tồn về.
+// 39.25rem = cột trái với 5 loại phòng; nhiều loại hơn thì thân hộp cao thêm một lần.
+// Màn thấp: không đòi cao hơn phần thân hộp còn chỗ (đỉnh hộp + đầu / chân hộp ≈ 202px) ⇒ ít loại phòng không phải cuộn qua khoảng trắng.
+.pms-create-body { min-block-size: min(39.25rem, calc(100vh - var(--g-dialog-top, 8vh) - 202px)); }

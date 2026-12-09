@@ -122,6 +122,18 @@ test('thân lệnh Sửa: luôn có expectedIsActive / expectedEffectiveTo CHÉP
   assert.equal(open.effectiveTo, null);
 });
 
+test('thân lệnh Sửa mang expectedUpdatedDate = updatedDate (chưa sửa thì createdDate) NGUYÊN chuỗi của bản đang mở; không có ⇒ null nhưng vẫn gửi trường (A-140 C2)', () => {
+  const fields = U.keyFields(adapter(), detail());
+  const edited = U.buildEditPayload(raw(), fields, new Set(), 'r', detail({ createdDate: '2026-11-01T08:00:00.1', updatedDate: '2026-12-01T10:30:00.1234567' }));
+  assert.equal(edited.expectedUpdatedDate, '2026-12-01T10:30:00.1234567');
+  const fresh = U.buildEditPayload(raw(), fields, new Set(), 'r', detail({ createdDate: '2026-11-01T08:00:00.1', updatedDate: null }));
+  assert.equal(fresh.expectedUpdatedDate, '2026-11-01T08:00:00.1');
+  const none = U.buildEditPayload(raw(), fields, new Set(), 'r', detail());
+  assert.equal(none.expectedUpdatedDate, null);
+  assert.ok('expectedUpdatedDate' in JSON.parse(JSON.stringify(none)), 'gửi null chứ không bỏ trường');
+  assert.equal(U.providerFingerprint(edited), U.providerFingerprint({ ...edited, expectedUpdatedDate: 'khác' }), 'mốc đối chiếu không đổi dấu ý định');
+});
+
 test('dấu nội dung KHÔNG chứa giá trị khoá, chỉ ghi việc giữ / xoá / thay; đổi trường thường ⇒ dấu khác; cờ xác nhận và mốc đối chiếu không đổi dấu', () => {
   const fields = U.keyFields(adapter(), null);
   const make = (over, cleared = new Set()) => U.buildCreatePayload(raw(over), fields, cleared, 'r');
@@ -184,12 +196,33 @@ test('carriesSecret + matchesItem: chỉ «thay» là mang khoá; bản máy ch�
   assert.equal(U.matchesItem(detail({ effectiveTo: '2026-12-01T00:00:00' }), e), false);
 });
 
-test('lỗi theo ô: chỉ ô chữ / ô mật khẩu nhận câu dưới ô; ô chọn, ô ngày giờ và trường lạ ⇒ ghi chú đầu thân', () => {
+test('lỗi theo ô: ô chữ / ô mật khẩu và ô chọn Môi trường (SIMULATOR_REAL_ENVIRONMENT) nhận câu dưới ô; Nhà cung cấp, ô ngày giờ và trường lạ ⇒ ghi chú đầu thân', () => {
   const fields = U.keyFields(adapter(), null);
   assert.equal(U.serverFieldControl('MaDvcs', fields), 'key_MaDvcs');
   assert.equal(U.serverFieldControl('ApiSecret', fields), 'apiSecret');
   assert.equal(U.serverFieldControl('ApiEndpoint', fields), 'apiEndpoint');
-  for (const f of ['EffectiveFrom', 'EffectiveTo', 'ProviderCode', 'EnvironmentLabel', 'Khac', '']) assert.equal(U.serverFieldControl(f, fields), null, f);
+  assert.equal(U.serverFieldControl('EnvironmentLabel', fields), 'environmentLabel');
+  for (const f of ['EffectiveFrom', 'EffectiveTo', 'ProviderCode', 'Khac', '']) assert.equal(U.serverFieldControl(f, fields), null, f);
+});
+
+test('bộ giả lập SIMULATOR: chỉ chọn được khi Môi trường khác Thật; mục Nhà cung cấp giữ thứ tự máy chủ (giả lập cuối), Thật thì bỏ giả lập kể cả mã của dòng đang sửa', () => {
+  const sim = adapter({ providerCode: 'SIMULATOR', requiresUsername: false, requiresSecret: false, keys: [] });
+  const list = [adapter(), adapter({ providerCode: 'FAST' }), viettel, sim];
+  assert.equal(U.isTestOnlyProvider('SIMULATOR'), true);
+  assert.equal(U.isTestOnlyProvider(' SIMULATOR '), true, 'cắt khoảng trắng như ô chọn');
+  for (const c of ['simulator', 'MINVOICE', '', null, undefined]) assert.equal(U.isTestOnlyProvider(c), false, String(c));
+  assert.equal(U.isProviderAllowed('SIMULATOR', 1), false);
+  assert.equal(U.isProviderAllowed('SIMULATOR', '1'), false, 'giá trị ô chọn dạng chữ');
+  for (const env of [0, null, undefined, '']) assert.equal(U.isProviderAllowed('SIMULATOR', env), true, String(env));
+  assert.equal(U.isProviderAllowed('MINVOICE', 1), true);
+  assert.equal(U.isProviderAllowed(null, 1), true, 'chưa chọn nhà cung cấp');
+  const ids = (env, current) => U.providerOptions(list, current, env).map((o) => o.id);
+  assert.deepEqual(ids(0), ['MINVOICE', 'FAST', 'VIETTEL', 'SIMULATOR']);
+  assert.deepEqual(ids(undefined), ['MINVOICE', 'FAST', 'VIETTEL', 'SIMULATOR'], 'chưa chọn môi trường: đủ mục');
+  assert.deepEqual(ids(1), ['MINVOICE', 'FAST', 'VIETTEL']);
+  assert.deepEqual(ids(1, 'SIMULATOR'), ['MINVOICE', 'FAST', 'VIETTEL']);
+  assert.deepEqual(ids(1, 'BKAV'), ['MINVOICE', 'FAST', 'VIETTEL', 'BKAV'], 'mã của dòng không còn bộ vẫn giữ (R-09-04-23)');
+  assert.deepEqual(U.providerOptions(list)[3], { id: 'SIMULATOR', name: 'SIMULATOR' });
 });
 
 test('ngày giờ: so tới phút, «đến» phải sau «từ»; điền sẵn hiện tại cắt giây; hiển thị dd/MM/yyyy HH:mm', () => {
@@ -339,4 +372,15 @@ test('(c) ERR-DUP chỉ được coi là «đúng lần này» khi: chính nơi 
   assert.equal(R.isSameDuplicate({ ...own, sameContent: false }, false, true), false);
   assert.equal(R.isSameDuplicate(own, true, true), false);
   assert.equal(R.isSameDuplicate(own, false, false), false);
+});
+
+test('vòng «Lưu thiết lập» sau mỗi await (A-145, lessons #25): huỷ trang ⇒ dừng trước tiên; khách sạn khác ⇒ hotelChanged; hộp «Bỏ thay đổi?» mở ⇒ asking; còn lại đi tiếp', () => {
+  const go = { destroyed: false, shownHotel: 3, currentHotel: 3, asking: false };
+  assert.equal(U.settingSaveStop(go), null);
+  assert.equal(U.settingSaveStop({ ...go, currentHotel: 4 }), 'hotelChanged');
+  assert.equal(U.settingSaveStop({ ...go, asking: true }), 'asking');
+  assert.equal(U.settingSaveStop({ ...go, destroyed: true, currentHotel: 4, asking: true }), 'destroyed', 'trang đã huỷ: dừng im lặng, không báo');
+  assert.equal(U.settingSaveStop({ ...go, currentHotel: 4, asking: true }), 'hotelChanged', 'khách sạn đổi được báo trước câu hỏi rời trang');
+  assert.equal(U.settingSaveStop({ ...go, shownHotel: null, currentHotel: 0 }), null, 'chưa biết đơn vị ≡ 0 (cùng quy ước sameHotel)');
+  assert.equal(U.settingSaveStop({ ...go, shownHotel: null, currentHotel: 5 }), 'hotelChanged');
 });

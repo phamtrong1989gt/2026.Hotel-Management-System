@@ -1,10 +1,10 @@
 <!-- room-edit.component.html — M2 «Hộp thêm / sửa phòng» (screens.yaml RoomForm: dialog-lg khi Thêm · dialog-xl khi Sửa; 6 ô ≥ 5 ⇒ gate C30 BUỘC chia ≥ 2 nhóm có tiêu đề: «Vị trí và loại» (Khu vực* · Tầng* · Loại phòng*) và «Thông tin phòng» (Mã* · Thứ tự* · Trạng thái)).
      UI/UX HOÃN (decisions #9): bản cơ bản theo ux/kinds/form-dialog — <g-dialog-header> (+ [actions] «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + HAI <section class="g-fg"> (tiêu đề `h3.g-h6.g-m-0.g-cluster`) + hai khối con + <g-dialog-footer>; KHÔNG CSS / màu / component riêng.
      KHU VỰC / TẦNG / LOẠI PHÒNG: `ct-select-for-api` DÙNG THẲNG (`ct-field type="select-api"` không nối `[errorText]` — fe-patterns §B27 mục 2): lỗi «bắt buộc» + lỗi máy chủ (vd «Tầng không thuộc khu vực đã chọn») hiện qua `zoneError` / `floorError` / `roomTypeError`.
-     Tầng PHỤ THUỘC Khu vực: địa chỉ `floorApiUrl` kèm `?zoneId=` (decisions #18, KHÔNG dependsOn); đổi Khu vực ⇒ xoá lựa chọn Tầng (onZonePicked). Hộp SỬA: `[selectedLabel]` giữ đúng tên đã lưu trước khi danh sách nạp xong.
+     Tầng PHỤ THUỘC Khu vực: địa chỉ `floorApiUrl` kèm `?zoneId=` (decisions #18, KHÔNG dependsOn); đổi Khu vực ⇒ xoá lựa chọn Tầng (onZonePicked). Hộp SỬA (dev 2026-12-06, probe-form bước d): hộp bật `patchDtoOnce` và `detailApi()` chờ chi tiết CÙNG ba danh sách ban đầu ⇒ ô chọn nhận giá trị khi danh sách đã có, nhãn «Mã - Tên» lấy từ danh sách ngay lần vẽ đầu (không nhãn nháp «Tên» rồi đổi chữ); `[selectedLabel]` chỉ còn là DỰ PHÒNG cho mục đã lưu mà danh sách không có (khu vực / loại ngừng sử dụng) — ở ca đó nhãn đứng yên.
      DẢI BUỒNG PHÒNG (chỉ xem — MOD-05 ghi): `ct-info` ở hộp SỬA. Ô Mã khoá theo `referenceCount` (ghi chú «Không thể đổi vì đã có N bản ghi khác sử dụng»). Lỗi TRÙNG Mã, miền Thứ tự và lỗi ô Trạng thái (PARENT_INACTIVE khi bật lại) do BE gắn `field` ⇒ footer đặt `{ server }` lên ô và ô TỰ hiện — KHÔNG mat-error / `<p>` tay.
-     HAI KHỐI CON luôn có mặt: Thêm ⇒ KHOÁ thật (`[disabled]` + câu «Lưu phòng trước…»), Sửa ⇒ lưu từng thao tác; quyền theo controller con (connectionKeys / noteKeys → canView / canAdd / canRemove), KHÔNG theo quyền Room.
-     Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa): ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" rồi mới hộp xác nhận chuẩn + [deleteApi]. M5 «Vẫn lưu» chạy trong `saveApi` (.ts), không có phần tử HTML riêng. [hideSaveNew]="true": Lưu xong đóng hộp và nạp lại danh sách. [jumpToInvalid]="true": bấm Lưu khi còn ô lỗi ⇒ nhảy tới ô lỗi đầu. -->
+     HAI KHỐI CON luôn có mặt: Thêm ⇒ KHOÁ thật (`[disabled]` + câu «Lưu phòng trước…»), đổi khách sạn khi hộp mở (`hotelChanged`) ⇒ cũng KHOÁ, Sửa ⇒ lưu từng thao tác; quyền theo controller con (connectionKeys / noteKeys → canView / canAdd / canRemove), KHÔNG theo quyền Room.
+     Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa): ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" rồi mới hộp xác nhận chuẩn + [deleteApi]. M5 «Vẫn lưu» chạy trong `saveApi` (.ts), không có phần tử HTML riêng.: Lưu xong đóng hộp và nạp lại danh sách. [jumpToInvalid]="true": bấm Lưu khi còn ô lỗi ⇒ nhảy tới ô lỗi đầu. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="meeting_room" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -36,13 +36,15 @@
       <div class="g-form-row">
         <ct-field [options]="controlOptions.code" prefixIcon="tag" [note]="codeNote" />
         <ct-field type="number" [options]="controlOptions.order" prefixIcon="format_list_numbered" [note]="isCreate ? 'room.note.orderCreate' : 'room.note.orderEdit'" />
-        <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+        @if (!isCreate) {   <!-- THÊM: phòng mới LUÔN Sử dụng (decisions #29, R-02-05-7) ⇒ không vẽ công tắc; Ngừng sử dụng chỉ qua Sửa / hàng loạt -->
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
+        }
       </div>
     </section>
   </form>
-  <app-room-connection-block [roomId]="recordId || null" [roomCode]="data?.dto?.code ?? ''" [disabled]="isCreate" [keys]="connectionKeys"
+  <app-room-connection-block [roomId]="recordId || null" [roomCode]="data?.dto?.code ?? ''" [disabled]="isCreate || hotelChanged" [hotelChanged]="hotelChanged" [keys]="connectionKeys"
                              [canView]="hasRole(connectionKeys.Index)" [canAdd]="hasRole(connectionKeys.Edit)" [canRemove]="hasRole(connectionKeys.Delete)" />
-  <app-room-note-block [roomId]="recordId || null" [roomCode]="data?.dto?.code ?? ''" [disabled]="isCreate" [keys]="noteKeys" [noteTypes]="noteTypes"
+  <app-room-note-block [roomId]="recordId || null" [roomCode]="data?.dto?.code ?? ''" [disabled]="isCreate || hotelChanged" [hotelChanged]="hotelChanged" [keys]="noteKeys" [noteTypes]="noteTypes"
                        [canView]="hasRole(noteKeys.Index)" [canAdd]="hasRole(noteKeys.Edit)" [canRemove]="hasRole(noteKeys.Delete)" />
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

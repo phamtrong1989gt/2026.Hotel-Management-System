@@ -1,0 +1,41 @@
+<!-- notification-log.component.html — M1 «Nhật ký gửi thông báo» (list chỉ đọc; ux/kinds/list.md «Màn nhật ký / lịch sử»). Hàng tab chung (U21) + hàng chip Trạng thái của lõi (khoá lọc status).
+     #findTpl: cột Thời điểm (`createdDate_find`) = ct-date-range ghi ĐÚNG khoá BE fromDate / toDate; cột khác (kể cả Địa chỉ nhận — khoá searchText) <g-cell-find> theo `find.param`.
+     KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34): khoảng > 92 ngày / ô tìm < 3 ký tự do máy chủ kiểm (R-14-04-52).
+     #cellTpl: Địa chỉ nhận đã che ⇒ «***» (máy chủ trả sẵn); còn lại <g-cell> mặc định. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="notification-log.emptyFiltered" actionLabel="notification-log.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="outgoing_mail" title="notification-log.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('createdDate_find') {
+      <ct-date-range class="input-sm mb-0" [ngModelFrom]="params['fromDate'] ?? null" [ngModelTo]="params['toDate'] ?? null"
+        (ngModelChangeFrom)="setDate('fromDate', $event)" (ngModelChangeTo)="setDate('toDate', $event)" (enter)="runSearch()" />
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'outgoing_mail'" [title]="'notification-log.title' | translate" />
+    <app-notification-log-tabs page="log" [roles]="tabRoles" />
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="notification-log.chipsLabel" ariaKey="notification-log.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="notification-log.loadError" errorDescription="notification-log.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

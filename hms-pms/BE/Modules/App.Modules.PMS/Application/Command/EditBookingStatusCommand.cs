@@ -35,5 +35,18 @@ public class EditBookingStatusCommand
     }
 
     /// <summary>Sử dụng / Ngừng sử dụng. Bước cảnh báo khi đổi true → false là của giao diện (M4); máy chủ KHÔNG đòi cờ xác nhận (decisions #7).</summary>
-    public bool Status { get; set; } = true;
+    /// <remarks>
+    /// Nâng lõi 7.2.x (bộ dò edit-command-bool-default): lệnh SỬA KHÔNG có mặc định — client bỏ trường thì bị TỪ CHỐI, không lặng lẽ bật lại bản ghi
+    /// đang Ngừng sử dụng (mặc định true chỉ ở lệnh thêm). <c>bool?</c> + <c>[Required]</c> vì MVC giải mã bằng Newtonsoft rồi kiểm DataAnnotations
+    /// (<c>[Required]</c> trên <c>bool</c> không nullable vô tác dụng); dịch vụ chặn lần hai cho nơi gọi thẳng.
+    /// </remarks>
+    [Required(ErrorMessage = "Trạng thái không được để trống")]
+    public bool? Status { get; set; }
+
+    /// <summary>
+    /// Mốc của nguồn đặt phòng lúc người dùng mở hộp Sửa — <c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c> (A-140 C2, <see cref="CatalogEditStamp"/>). Lệch theo tick ⇒ ERR-STATE «đã được người khác thay đổi», KHÔNG ghi
+    /// (vd Đặt Sử dụng / Ngừng sử dụng hàng loạt chạy giữa lúc mở hộp và lúc lưu). Giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ.
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

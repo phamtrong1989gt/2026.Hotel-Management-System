@@ -6,7 +6,7 @@ controller: Reservation
 route: api/main/Reservation
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh đủ F-06-* 2026-12-01 (D-47, D-52, D-63, D-69 ở MODULES.md, A-108…, A-113, A-127, A-137)
 phu_thuoc: [19, 18, 6, 3, 20, 10, 11]
 features: [F-06-01, F-06-02, F-06-03, F-06-04, F-06-05, F-06-06, F-06-07, F-06-08, F-06-09, F-06-10, F-06-11, F-06-12, F-06-13, F-06-14, F-06-15]
 tables:
@@ -189,3 +189,6 @@ Module #28/48 · lớp L5 · loại 🔁 · luồng ✅ (mọi chức năng đã
 
 - `Q-05` (ẩn danh hoá khách mâu thuẫn với nhật ký bất biến): chờ pháp chế NĐ 13/2023 — KHÔNG chặn thiết kế (A-81); các tệp chức năng liên quan giữ mã này ở `open:`.
 - Điểm mở SRS (`OQ-…`) và bảng "Điểm cần dev quyết" của mục Giao diện: dev đã chốt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21) — ghi ở mục `## Còn mở` của từng tệp chức năng.
+- **ĐỢT 2 (A-113, 2026-12-01):** F-06-04, 06, 07, 08 (một phòng-đơn); hoàn tác = đợt 3; lô = đợt 4. Prompt giữ `chua-sinh`.
+- **ĐỢT 3 (A-127, 2026-12-01):** F-06-10, 14, 15 (hoàn tác). Đợt 4 = F-06-11…13. Prompt giữ `chua-sinh`.
+- **ĐỢT 4 (A-137, 2026-12-01):** F-06-11, 12, 13 (lô, xếp phòng tự động, nhập khách từ file) + migration BatchOperation. Xong ⇒ `da-sinh`.

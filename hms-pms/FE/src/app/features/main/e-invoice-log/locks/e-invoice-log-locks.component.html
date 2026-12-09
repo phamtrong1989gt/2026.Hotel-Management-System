@@ -1,0 +1,41 @@
+<!-- locks/e-invoice-log-locks.component.html — M5 «Tab Bill đã lập hoá đơn» (list chỉ đọc; hàng tra cứu hai ô phía trên lưới — UI-09-06-11). Lưới không có hàng lọc cột. -->
+<ng-template #emptyTpl>
+  @if (searched) {
+    <g-empty-state icon="search_off" title="e-invoice-log.locks.notFound" />
+  } @else {
+    <g-empty-state icon="lock" title="e-invoice-log.locks.prompt" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('lockText') {
+      @if (element.isLocked) {
+        <span>{{ 'e-invoice-log.lockState.locked' | translate: { no: element.invoiceDisplayNumber } }}</span>
+      } @else {
+        <span class="g-text--muted">{{ 'e-invoice-log.lockState.notLocked' | translate }}</span>
+      }
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'manage_search'" [title]="'e-invoice-log.title' | translate" />
+    <app-e-invoice-log-tabs page="locks" [can]="tabAccess" />
+    <form class="g-cluster" autocomplete="off" (ngSubmit)="lookup()">
+      <ct-textbox plain clearable class="input-sm mb-0" prefixIcon="confirmation_number" [maxlength]="50" [label]="'e-invoice-log.bookingReference' | translate"
+        [(ngModel)]="bookingReference" [ngModelOptions]="{ standalone: true }" (keydown.enter)="lookup()" />
+      <ct-textbox plain clearable class="input-sm mb-0" prefixIcon="receipt" [maxlength]="9" [label]="'e-invoice-log.transactionId' | translate"
+        [(ngModel)]="transactionId" [ngModelOptions]="{ standalone: true }" (keydown.enter)="lookup()" />
+      <g-button shape="pill" raised color="primary" icon="search" [disabled]="!canLookup" (click)="lookup()">{{ 'e-invoice-log.lookup' | translate }}</g-button>
+    </form>
+    @if (lookupMessage) {
+      <div class="g-note g-note--warn" role="note"><mat-icon>info</mat-icon><div class="g-note__body"><span>{{ lookupMessage }}</span></div></div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="e-invoice-log.loadError" errorDescription="e-invoice-log.loadErrorHint"></g-table-template>
+    </div>
+  </div>
+</div>

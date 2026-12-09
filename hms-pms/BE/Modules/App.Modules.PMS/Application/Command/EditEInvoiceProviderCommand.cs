@@ -25,6 +25,13 @@ public class EditEInvoiceProviderCommand : EInvoiceProviderCommandBase
     /// <summary><c>EffectiveTo</c> lúc mở hộp — lệch (dòng bị đóng giữa chừng) ⇒ ERR-STATE.</summary>
     public DateTime? ExpectedEffectiveTo { get; set; }
 
+    /// <summary>
+    /// Mốc của dòng lúc mở hộp: <c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c> — lệch ⇒ ERR-STATE (A-140 C2: người khác sửa trường bất kỳ cũng bị phát hiện, không ghi đè lặng lẽ).
+    /// Bắt buộc, không mặc định; giao diện gửi NGUYÊN chuỗi nhận từ máy chủ (so theo tick).
+    /// </summary>
+    [Required(ErrorMessage = "Mốc thời gian lúc mở hộp không được để trống")]
+    public DateTime? ExpectedUpdatedDate { get; set; }
+
     /// <summary>Đã xác nhận xoá giá trị khoá của cấu hình đã có hoá đơn dùng (R-09-04-10); thiếu = chưa.</summary>
     public bool? ConfirmRemoveValues { get; set; }
 }

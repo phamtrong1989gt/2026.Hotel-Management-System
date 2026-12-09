@@ -2,6 +2,7 @@ using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
+using Microsoft.EntityFrameworkCore;
 
 namespace App.Tests.PMS.Modules.EInvoiceProvider;
 
@@ -16,6 +17,16 @@ public sealed class EInvoiceTaxRateMapTests : IDisposable
     private static CreateEInvoiceTaxRateMapCommand Add(decimal? rate, ETaxRateType? type, string requestId) => new() { TaxRate = rate, TaxRateType = type, RequestId = requestId };
 
     private EInvoiceTaxRateMapService Service(int departmentId = EInvoiceRig.Dept1) => _rig.Request(departmentId).Tax;
+
+    /// <summary>Mốc khoá lạc quan của dòng như giao diện thấy lúc mở hộp (UpdatedDate, chưa sửa thì CreatedDate — A-145).</summary>
+    private async Task<DateTime> StampAsync(int id)
+    {
+        var row = (await Service().GetById(id)).Data;
+        return CatalogEditStamp.Of(row.UpdatedDate, row.CreatedDate);
+    }
+
+    private static EditEInvoiceTaxRateMapCommand EditOf(int id, ETaxRateType type, string requestId, DateTime stamp)
+        => new() { Id = id, TaxRateType = type, RequestId = requestId, ExpectedUpdatedDate = stamp };
 
     [Theory]
     [InlineData(0, ETaxRateType.Percent0)]
@@ -98,18 +109,18 @@ public sealed class EInvoiceTaxRateMapTests : IDisposable
     {
         var id = (await Service().CreateEInvoiceTaxRateMap(Add(0, ETaxRateType.Percent0, "t1"))).Data.Id!.Value;
 
-        var rateChange = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRate = 5, TaxRateType = ETaxRateType.Percent5, RequestId = "e1" });
+        var rateChange = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRate = 5, TaxRateType = ETaxRateType.Percent5, RequestId = "e1", ExpectedUpdatedDate = await StampAsync(id) });
         rateChange.Data.ResultCode.Should().Be("TAX_RATE_IMMUTABLE");
 
-        var mismatch = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRateType = ETaxRateType.Percent8, RequestId = "e2" });
+        var mismatch = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRateType = ETaxRateType.Percent8, RequestId = "e2", ExpectedUpdatedDate = await StampAsync(id) });
         mismatch.Data.ResultCode.Should().Be("PAIR_MISMATCH");
 
-        var same = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRate = 0, TaxRateType = ETaxRateType.Percent0, RequestId = "e3" });
+        var same = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRate = 0, TaxRateType = ETaxRateType.Percent0, RequestId = "e3", ExpectedUpdatedDate = await StampAsync(id) });
         same.Status.Should().BeTrue();
         _rig.LogLines().Should().HaveCount(1);
         _rig.Base.Count("SELECT COUNT(*) FROM \"EInvoiceTaxRateMap\" WHERE UpdatedDate IS NOT NULL").Should().Be(0);
 
-        var done = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRate = 0, TaxRateType = ETaxRateType.KKKNT_KhongKeKhai, RequestId = "e4" });
+        var done = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRate = 0, TaxRateType = ETaxRateType.KKKNT_KhongKeKhai, RequestId = "e4", ExpectedUpdatedDate = await StampAsync(id) });
         done.Status.Should().BeTrue(done.Message);
         _rig.Base.Rows("SELECT TaxRate, TaxRateType, UpdatedUser FROM \"EInvoiceTaxRateMap\"").Should().Equal($"0.0|5|{EInvoiceRig.ActorId}");
         _rig.LogLines().Last().Should().Be("Loại thuế suất: Thuế suất 0% → Không kê khai, không nộp thuế");
@@ -130,7 +141,7 @@ public sealed class EInvoiceTaxRateMapTests : IDisposable
         var gone = await Service().Delete(id, "d2");
         gone.Data.ResultCode.Should().Be("NOT_FOUND");
         gone.Message.Should().Be("Dữ liệu không tồn tại");
-        (await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRateType = ETaxRateType.Percent8, RequestId = "e1" })).Data.ResultCode.Should().Be("NOT_FOUND");
+        (await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRateType = ETaxRateType.Percent8, RequestId = "e1", ExpectedUpdatedDate = DateTime.Now })).Data.ResultCode.Should().Be("NOT_FOUND");
     }
 
     [Fact]
@@ -202,6 +213,82 @@ public sealed class EInvoiceTaxRateMapTests : IDisposable
         overview.Unmapped[1].AllowedTypes.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A-145 (dev chốt): người khác đổi loại thuế suất SAU lúc mở hộp ⇒ lượt sửa cũ bị ERR-STATE dưới khoá ExpectedUpdatedDate, không ghi đè, không nhật ký; gửi lại cùng RequestId vẫn ERR-STATE (đã lưu);
+    /// thiếu mốc ⇒ từ chối dưới cùng khoá; đọc lại mốc thì lưu được và mốc mới lớn hơn mốc cũ.
+    /// </summary>
+    [Fact]
+    public async Task Sua_MocLech_ErrState_KhongGhiDe_ThieuMocTuChoi()
+    {
+        var id = (await Service().CreateEInvoiceTaxRateMap(Add(0, ETaxRateType.Percent0, "t1"))).Data.Id!.Value;
+        var opened = await StampAsync(id);
+        (await Service().Edit(EditOf(id, ETaxRateType.KCT_KhongChiuThue, "other", opened))).Status.Should().BeTrue();
+        var logs = _rig.LogLines().Count;
+
+        var stale = await Service().Edit(EditOf(id, ETaxRateType.KKKNT_KhongKeKhai, "mine", opened));
+
+        (stale.Status, stale.Message, stale.Field, stale.Data.ResultCode).Should().Be((false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field, "ERR-STATE"));
+        _rig.Base.Rows("SELECT TaxRateType FROM \"EInvoiceTaxRateMap\"").Should().Equal(new[] { ((int)ETaxRateType.KCT_KhongChiuThue).ToString() }, "bản của người khác giữ nguyên");
+        _rig.LogLines().Should().HaveCount(logs);
+        (await Service().Edit(EditOf(id, ETaxRateType.KKKNT_KhongKeKhai, "mine", opened))).Data.ResultCode.Should().Be("ERR-STATE", "gửi lại cùng RequestId trả ERR-STATE đã lưu");
+
+        var missing = await Service().Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRateType = ETaxRateType.KKKNT_KhongKeKhai, RequestId = "m1" });
+        (missing.Status, missing.Field, missing.Message).Should().Be((false, CatalogEditStamp.Field, CatalogEditStamp.ExpectedRequiredMessage));
+
+        var current = await StampAsync(id);
+        var fresh = await Service().Edit(EditOf(id, ETaxRateType.KKKNT_KhongKeKhai, "f1", current));
+        fresh.Status.Should().BeTrue(fresh.Message);
+        fresh.Data.Item!.UpdatedDate.Should().BeAfter(current, "mốc luôn tăng (CatalogEditStamp.Next)");
+        _rig.LogLines().Last().Should().Be("Loại thuế suất: Không chịu thuế → Không kê khai, không nộp thuế");
+    }
+
+    /// <summary>
+    /// A-145: UpdatedDate là concurrency token — người khác ghi CHEN giữa lúc dịch vụ nạp dòng và lúc lưu (context giữ bản mốc cũ) ⇒ UPDATE … WHERE UpdatedDate = mốc cũ chạm 0 dòng ⇒ đọc lại: còn ⇒ ERR-STATE
+    /// (Field ExpectedUpdatedDate), không ghi, không nhật ký. Bỏ <c>IsConcurrencyToken</c> ⇒ UPDATE theo Id ghi đè ⇒ test đỏ.
+    /// </summary>
+    [Fact]
+    public async Task Sua_GhiChenGiuaNapVaLuu_ConcurrencyToken_ErrState()
+    {
+        var id = (await Service().CreateEInvoiceTaxRateMap(Add(0, ETaxRateType.Percent0, "t1"))).Data.Id!.Value;
+        var opened = await StampAsync(id);
+        var request = _rig.Request();
+        await request.Db.Set<EInvoiceTaxRateMap>().FirstAsync(x => x.Id == id);   // context đã theo dõi bản mốc cũ ⇒ dịch vụ nạp lại đúng bản này
+        _rig.Base.Execute($"UPDATE \"EInvoiceTaxRateMap\" SET TaxRateType = {(int)ETaxRateType.KCT_KhongChiuThue}, UpdatedDate = '2030-01-01 00:00:00' WHERE Id = {id}");
+        var logs = _rig.LogLines().Count;
+
+        var result = await request.Tax.Edit(EditOf(id, ETaxRateType.KKKNT_KhongKeKhai, "mine", opened));
+
+        (result.Status, result.Message, result.Field, result.Data.ResultCode).Should().Be((false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field, "ERR-STATE"));
+        _rig.Base.Rows("SELECT TaxRateType FROM \"EInvoiceTaxRateMap\"").Should().Equal(((int)ETaxRateType.KCT_KhongChiuThue).ToString());
+        _rig.LogLines().Should().HaveCount(logs);
+    }
+
+    /// <summary>A-145: Xoá gặp ghi chen (DELETE … WHERE UpdatedDate = mốc cũ chạm 0 dòng) ⇒ đọc lại: dòng còn ⇒ ERR-STATE, KHÔNG xoá bản người khác vừa đổi, không nhật ký.</summary>
+    [Fact]
+    public async Task Xoa_GhiChenGiuaNapVaXoa_ConLai_ErrState_KhongXoa()
+    {
+        var id = (await Service().CreateEInvoiceTaxRateMap(Add(0, ETaxRateType.Percent0, "t1"))).Data.Id!.Value;
+        var request = _rig.Request();
+        await request.Db.Set<EInvoiceTaxRateMap>().FirstAsync(x => x.Id == id);
+        _rig.Base.Execute($"UPDATE \"EInvoiceTaxRateMap\" SET TaxRateType = {(int)ETaxRateType.KCT_KhongChiuThue}, UpdatedDate = '2030-01-01 00:00:00' WHERE Id = {id}");
+        var logs = _rig.LogLines().Count;
+
+        var result = await request.Tax.Delete(id, "d1");
+
+        (result.Status, result.Message, result.Data.ResultCode).Should().Be((false, CatalogEditStamp.StateChangedMessage, "ERR-STATE"));
+        _rig.Rows("EInvoiceTaxRateMap").Should().Be(1);
+        _rig.LogLines().Should().HaveCount(logs);
+    }
+
+    /// <summary>A-145: UpdatedDate là concurrency token của ánh xạ mức thuế VÀ dòng cấu hình nhà cung cấp (bỏ cấu hình ⇒ đỏ).</summary>
+    [Fact]
+    public void UpdatedDate_LaConcurrencyToken()
+    {
+        var db = _rig.Request().Db;
+        db.Model.FindEntityType(typeof(EInvoiceTaxRateMap))!.FindProperty(nameof(EInvoiceTaxRateMap.UpdatedDate))!.IsConcurrencyToken.Should().BeTrue();
+        db.Model.FindEntityType(typeof(EInvoiceProviderConfig))!.FindProperty(nameof(EInvoiceProviderConfig.UpdatedDate))!.IsConcurrencyToken.Should().BeTrue();
+    }
+
     [Fact]
     public async Task KhachSanKhac_KhongThay_DocSuaXoaBiTuChoi403()
     {
@@ -211,7 +298,7 @@ public sealed class EInvoiceTaxRateMapTests : IDisposable
         foreach (var act in new Func<EInvoiceTaxRateMapService, Task<bool>>[]
         {
             async s => (await s.GetById(id)).Status,
-            async s => (await s.Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRateType = ETaxRateType.Percent8, RequestId = "x1" })).Status,
+            async s => (await s.Edit(new EditEInvoiceTaxRateMapCommand { Id = id, TaxRateType = ETaxRateType.Percent8, RequestId = "x1", ExpectedUpdatedDate = DateTime.Now })).Status,
             async s => (await s.Delete(id, "x2")).Status,
         })
         {

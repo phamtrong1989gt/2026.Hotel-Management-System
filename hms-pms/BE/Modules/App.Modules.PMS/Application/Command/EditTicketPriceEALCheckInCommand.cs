@@ -27,4 +27,11 @@ public class EditTicketPriceEALCheckInCommand
 
     /// <summary>Nhóm nguồn khách đang hiện trên hộp (tuỳ chọn) — khác giá trị đã lưu ⇒ từ chối (R-04-03-8).</summary>
     public int? PartnerGroupId { get; set; }
+
+    /// <summary>
+    /// Mốc của tiêu đề phụ phí lúc người dùng mở hộp Sửa (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c>) — lệch lúc lưu ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…» (<c>Field = ExpectedUpdatedDate</c>), giao diện nạp lại
+    /// (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; <see cref="CatalogEditStamp"/>).
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

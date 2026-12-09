@@ -1,0 +1,217 @@
+<!-- create/room-plan-create.component.html — M5 «Tạo đơn từ sơ đồ phòng» (dialog-2xl, form-dialog; F-05-04 M1). ĐỔI 2026-12-08 theo dev: BỐ CỤC = hộp Tạo đơn «Thêm mới» của Đặt phòng;
+     khác DUY NHẤT: khối «Chọn phòng» liệt kê phòng ĐÃ CHỌN trên Lịch (số người + giá tay từng phòng) · câu đổi giờ chuẩn ở khối Lưu trú · phòng không còn đặt được báo ngay dưới dòng và khoá lưu.
+     Lỗi thuộc ô = validator trên ô (UL31); chân hộp chỉ báo lỗi không thuộc ô. Khung hiện đủ ngay khi mở, nạp xong mới điền (không nhảy bố cục). -->
+<g-dialog-header [data]="data" [title]="'reservation.create.title' | translate" icon="add_business" [close]="close.bind(this)" [canClose]="canCloseDialog">
+  <span class="g-badge" title-suffix [class.is-invisible]="!systemDayBadge" [matTooltip]="'reservation.create.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: systemDayBadge ?? '—' } }}</span>
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy || loading ? '' : null" [attr.aria-busy]="busy || loading" (keydown.enter)="onEnter($event)">
+    @if (contextError !== null) {
+      <g-error-state compact title="room-plan.create.noContext" [description]="contextError || undefined" (retry)="loadContext()" />
+    }
+    <div class="g-sidebar">
+      <div class="g-stack g-stack--sm pms-cards-dense">
+        <section class="g-card g-fg pms-card-raised" data-section="stay">
+          <div class="g-fg__head">
+            <div class="g-cluster g-cluster--between">
+              <span class="g-cluster">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>event</mat-icon></span><span>{{ 'reservation.create.step.stay' | translate }}</span></h3>
+                <span class="g-badge g-badge--primary" role="status">{{ lengthText }}</span>
+              </span>
+              <ct-field data-field="rentalType" type="choice" [options]="controlOptions.rentalType" [dataSource]="rentalOptions" [icons]="rentalIcons" [hideLabel]="true" [stretch]="false" size="sm" [ariaLabel]="'reservation.form.rentalType' | translate" />
+            </div>
+          </div>
+          <div class="g-form-row g-form-row--4 pms-grid-quad">
+            <ct-field data-field="stayFrom" type="date" [options]="controlOptions.stayFrom" [minDate]="minCheckIn" />
+            <ct-field data-field="timeIn" type="time" [options]="controlOptions.timeIn" [labelTooltip]="'reservation.create.hint.stdTime' | translate" (focusout)="applyStandardTimes()" />
+            @if (!isHour) {
+              <ct-field data-field="stayTo" type="date" [options]="controlOptions.stayTo" [minDate]="minCheckOut" />
+              <ct-field data-field="timeOut" type="time" [options]="controlOptions.timeOut" [labelTooltip]="'reservation.create.hint.stdTime' | translate" (focusout)="applyStandardTimes()" />
+            } @else {
+              <ct-field data-field="stayHours" type="number" [options]="controlOptions.stayHours" />
+            }
+          </div>
+          <!-- Chỉ có khi lúc mở hộp một mốc 00:00 đã bị đổi sang giờ chuẩn; sửa giờ thì ẩn nhưng GIỮ CHỖ (khối dưới không nhảy). -->
+          @if (stdNoteSlot) {
+            <div class="g-note g-note--info" role="status" [class.is-invisible]="!stayNote"><mat-icon>schedule</mat-icon><span class="g-note__body">{{ 'room-plan.create.stdTime' | translate }}</span></div>
+          }
+        </section>
+
+        <section class="g-card g-fg pms-card-raised" data-section="source">
+          <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>handshake</mat-icon></span><span>{{ 'reservation.create.step.source' | translate }}</span></h3>
+          <div class="g-form-row g-form-row--4 pms-grid-quad">
+            <ct-select-for-api data-field="partnerGroupId" #groupPicker [dataSource]="groupApiUrl" [filteredOptions]="groupInitial$" [queryParams]="groupQuery" [selectedLabel]="groupLabel"
+                               valueField="id" nameField="name" label="reservation.form.partnerGroupId" placeholder="base.choose" [required]="true" [labelTooltip]="'reservation.create.hint.partnerGroup' | translate"
+                               [selectedValue]="form.get('partnerGroupId')?.value" [errorText]="groupError" (valueChange)="onGroupPicked($event, groupPicker.displayItems)" />
+            <ct-select-for-api data-field="partnerId" #partnerPicker [dataSource]="partnerApiUrl" [filteredOptions]="partnerInitial$" [queryParams]="partnerQuery" [searchBlocked]="!hasGroup" [disabled]="!hasGroup"
+                               [selectedLabel]="partnerLabel" valueField="id" nameField="name" label="reservation.create.partner" placeholder="base.choose" [required]="true"
+                               [selectedValue]="form.get('partnerId')?.value" [errorText]="partnerError" (valueChange)="onPartnerPicked($event, partnerPicker.displayItems)" />
+            <ct-field data-field="bookingStatusId" type="select" [options]="controlOptions.bookingStatusId" [dataSource]="context?.bookingStatuses ?? []" valueField="id" nameField="name" [labelTooltip]="'reservation.create.hint.bookingStatus' | translate" />
+            <ct-field data-field="onlineCode" [options]="controlOptions.onlineCode" prefixIcon="confirmation_number" [labelTooltip]="'reservation.create.hint.onlineCodeTip' | translate" />
+          </div>
+        </section>
+
+        <section class="g-card g-fg pms-card-raised" data-section="rooms">
+          <div class="g-fg__head">
+            <div class="g-cluster g-cluster--between">
+              <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>meeting_room</mat-icon></span><span>{{ 'reservation.create.step.rooms' | translate }}</span>@if (checkGate.shown) {<mat-spinner class="spinner-xs" role="status" [attr.aria-label]="'room-plan.create.checking' | translate" />}</h3>
+              <span class="g-text--sm g-text--muted" role="status">{{ 'reservation.create.sum.roomsVal' | translate: { n: rows.length } }}</span>
+            </div>
+          </div>
+          <!-- Ba công tắc của đơn ở ĐẦU khối, ba cột bằng nhau; ô phụ thuộc đứng NGAY DƯỚI công tắc của nó (như «Thêm mới»). -->
+          <div class="g-grid-3">
+            <div class="ct-toggle-field"><ct-field data-field="isBreakfast" type="toggle" [options]="controlOptions.isBreakfast" /></div>
+            <div class="g-stack g-stack--sm g-min-w-0">
+              <div class="ct-toggle-field"><ct-field data-field="isVisitors" type="toggle" [options]="controlOptions.isVisitors" /></div>
+              @if (form.get('isVisitors')?.value) { <ct-field data-field="bookingName" [options]="controlOptions.bookingName" prefixIcon="badge" [labelTooltip]="'reservation.create.hint.bookingName' | translate" /> }
+            </div>
+            <div class="g-stack g-stack--sm g-min-w-0">
+              <div class="ct-toggle-field"><ct-field data-field="isHold" type="toggle" [options]="controlOptions.isHold" /></div>
+              @if (form.get('isHold')?.value) { <ct-field data-field="holdUntil" type="datetime" [options]="controlOptions.holdUntil" [labelTooltip]="'reservation.create.holdHint' | translate" /> }
+            </div>
+          </div>
+          @if (checkFailure !== null) {
+            <g-error-state compact title="room-plan.create.checkFailed" [description]="checkFailure || undefined" (retry)="recheck()" />
+          }
+          <g-simple-table class="pms-table-m3" [columns]="columns" [rows]="rows" [trackBy]="trackRoom" caption="reservation.create.step.rooms" dense fixed
+                          [rowTone]="toneOf" [rowDetailTemplate]="roomError" [rowExpanded]="hasError" [invalid]="checkErrors.length > 0">
+            <ng-template gSimpleCell="code" let-row><span class="g-text--strong">{{ row.code }}</span></ng-template>
+            <ng-template gSimpleCell="type" let-row>
+              <span [attr.title]="row.capacity ? row.roomTypeName + ' · ' + ('reservation.create.capacityLine' | translate: { n: row.capacity }) : row.roomTypeName">
+                <span>{{ row.roomTypeName }}</span>@if (row.capacity) {<span class="g-text--sm g-text--muted">&nbsp;· {{ 'reservation.create.capacityShort' | translate: { n: row.capacity } }}</span>}
+              </span>
+            </ng-template>
+            <ng-template gSimpleCell="price" let-row>
+              @if (!isHour) {
+                <mat-icon class="g-icon-baseline g-text--warn" [class.is-invisible]="!row.manual" [matTooltip]="row.manual ? ('reservation.create.manualMark' | translate: { reason: row.manual.reason }) : ''" [attr.aria-hidden]="row.manual ? null : 'true'">price_change</mat-icon>
+              }
+              @if (row.manualError) {
+                <!-- VALIDATE-OK: giá tay nhập ở hộp nhỏ, ô Giá của dòng không phải ô nhập — câu máy chủ nằm ngay trên ô giá của ĐÚNG phòng -->
+                <span class="g-text--sm g-text--error" role="alert" [matTooltip]="row.manualError">{{ 'reservation.create.rowErr.manualPrice' | translate }}</span>
+              } @else if (isHour) {
+                <span class="g-text--muted">{{ 'reservation.create.priceHour' | translate }}</span>
+              } @else if (row.manual) {
+                <strong>{{ money(row.manual.price) }}</strong>
+              } @else {
+                @let view = price(row);
+                @switch (view.kind) {
+                  @case ('noGroup') { <span class="g-text--muted" [matTooltip]="'reservation.create.priceNoGroup' | translate">—</span> }
+                  @case ('flat') { <span>{{ money(priceFrom(view)) }}</span> }
+                  @case ('from') { <span [matTooltip]="nightTip(row)">{{ 'reservation.create.priceFrom' | translate: { n: money(priceFrom(view)) } }}</span> }
+                  @case ('missing') { <span class="g-text--sm g-text--warn" [matTooltip]="row.priceMissing ?? ''">{{ 'reservation.create.priceNone' | translate }}</span> }
+                  @default { <span class="g-text--muted">—</span> }
+                }
+              }
+              @if (!isHour && canManualPrice) {
+                <g-button type="text" color="neutral" size="sm" icon="edit" iconOnly [ariaLabel]="'reservation.create.manualFor' | translate: { name: row.code }" [matTooltip]="'reservation.create.manualOpen' | translate" (click)="openManual(row)" />
+              }
+            </ng-template>
+            <ng-template gSimpleCell="guests" let-row>
+              <span class="g-cluster g-cluster--center pms-cluster-nowrap">
+                <ct-stepper size="sm" [options]="row.options.guests" [min]="0" [max]="100" [digits]="3" [ariaLabel]="('reservation.create.col.guests' | translate) + ' — ' + row.code" />
+                @let oc = overCapacity(row);
+                <mat-icon class="g-icon-baseline g-text--warn" [class.is-invisible]="!oc" [matTooltip]="oc ? ('reservation.create.overCapacity' | translate: { cap: row.capacity }) : ''" [attr.aria-hidden]="oc ? null : 'true'">warning</mat-icon>
+              </span>
+            </ng-template>
+            <ng-template gSimpleCell="remove" let-row>
+              <g-button type="text" color="neutral" size="sm" icon="close" iconOnly [class.is-invisible]="rows.length < 2" [disabled]="rows.length < 2"
+                        [ariaLabel]="'room-plan.create.dropRoom' | translate: { room: row.code }" [matTooltip]="'room-plan.create.dropRoom' | translate: { room: row.code }" (click)="removeRoom(row.id)" />
+            </ng-template>
+          </g-simple-table>
+        </section>
+
+        <section class="g-card g-fg pms-card-raised" data-section="note">
+          <div class="g-form-row g-form-row--1">
+            <ct-field data-field="note" [options]="controlOptions.note" prefixIcon="notes" />
+          </div>
+        </section>
+      </div>
+
+      <aside class="g-stack pms-cards-dense pms-cards-dense--side">
+        <section class="g-card g-fg pms-card-raised" data-section="orderer">
+          <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>person</mat-icon></span><span>{{ 'reservation.create.step.orderer' | translate }}</span></h3>
+            @if (linkedCustomerName) {
+              <span class="g-cluster pms-cluster-nowrap g-min-w-0">
+                <span class="g-status g-status--info g-min-w-0" [attr.title]="'reservation.create.linkedCustomer' | translate: { name: linkedCustomerName }"><mat-icon aria-hidden="true">badge</mat-icon><span class="g-text--truncate">{{ 'reservation.create.linkedCustomer' | translate: { name: linkedCustomerName } }}</span></span>
+                <g-button type="text" color="neutral" size="sm" icon="link_off" iconOnly [ariaLabel]="'reservation.create.unlinkCustomer' | translate" [matTooltip]="'reservation.create.unlinkCustomer' | translate" (click)="unlinkCustomer()" />
+              </span>
+            } @else {
+              <g-button class="pms-title-action" type="text" size="sm" icon="person_search" [class.is-invisible]="!customerHits.length" [disabled]="!customerHits.length"
+                        [gPopover]="customerPanel" [gPopoverLabel]="'reservation.create.customerHits' | translate">{{ 'reservation.create.customerHitsCount' | translate: { n: customerHits.length } }}</g-button>
+            }
+          </div>
+          <div class="g-form-row g-form-row--2">
+            <ct-field data-field="ordererFullName" class="g-col-full" [options]="controlOptions.ordererFullName" prefixIcon="person" [labelTooltip]="'reservation.create.hint.ordererName' | translate" />
+            <ct-field data-field="ordererPhone" [options]="controlOptions.ordererPhone" [labelTooltip]="'reservation.create.hint.phone' | translate" />
+            <ct-field data-field="ordererEmail" [options]="controlOptions.ordererEmail" />
+            <ct-field data-field="paymentId" class="g-col-full" type="select" [options]="controlOptions.paymentId" [dataSource]="context?.payments ?? []" valueField="id" nameField="name" />
+          </div>
+        </section>
+
+        @if (canDeposit) {
+          <section class="g-card g-fg pms-card-raised" data-section="deposit">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>savings</mat-icon></span><span>{{ 'reservation.create.step.deposit' | translate }}</span></h3>
+            <div class="g-form-row g-form-row--2">
+              <ct-field data-field="depositAmount" type="money" [options]="controlOptions.depositAmount" [maxDecimals]="0" [label]="'reservation.create.depositAmountShort' | translate" [labelTooltip]="'reservation.create.hint.deposit' | translate" />
+              <ct-field data-field="depositServiceId" type="select" [options]="controlOptions.depositServiceId" [dataSource]="context?.depositServices ?? []" valueField="id" nameField="name" [isNumber]="true" [label]="'reservation.create.depositMethodShort' | translate" />
+              @if (refShown) { <ct-field data-field="depositPaymentRef" class="g-col-2" [options]="controlOptions.depositPaymentRef" prefixIcon="tag" /> }
+            </div>
+          </section>
+        }
+
+        @let s = summary;
+        @let dv = depositView;
+        <section class="g-card pms-card-raised pms-card-tint" aria-live="polite">
+          <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span><span>{{ 'reservation.create.sum.title' | translate }}</span></h3>
+          <div class="g-stack g-stack--xs g-fg-title--rule">
+            <div class="g-cluster g-cluster--between"><span class="g-text--muted">{{ 'reservation.create.sum.stay' | translate }}</span><strong>{{ s.stay }}</strong></div>
+            <div class="g-cluster g-cluster--between"><span class="g-text--muted">{{ 'reservation.create.sum.roomsGuests' | translate }}</span><strong>{{ 'reservation.create.summary' | translate: { rooms: s.rooms, guests: s.guests } }}</strong></div>
+          </div>
+          <div class="g-cluster g-cluster--between">
+            <span class="g-stack"><span class="g-text--strong">{{ 'reservation.create.sum.total' | translate }}</span><span class="g-text--xs g-text--muted">{{ (summaryNet ? 'reservation.create.sum.net' : 'reservation.create.sum.notNet') | translate }}</span></span>
+            @if (isHour) {
+              <span class="g-text--muted">{{ 'reservation.create.priceHour' | translate }}</span>
+            } @else if (totalHidden) {
+              <span class="g-text--muted" [matTooltip]="'reservation.create.noBinding' | translate">—</span>
+            } @else {
+              <strong class="g-h4 g-m-0">{{ s.total !== null ? ('reservation.create.sum.money' | translate: { n: money(s.total) }) : '—' }}</strong>
+            }
+          </div>
+          @if (dv) {
+            <div class="g-cluster g-cluster--between g-text--sm">
+              <span><span class="g-text--muted">{{ 'reservation.create.sum.deposit' | translate }}</span>&ngsp;<strong>{{ 'reservation.create.sum.money' | translate: { n: money(dv.deposit) } }}</strong></span>
+              <span><span class="g-text--muted">{{ 'reservation.create.sum.remaining' | translate }}</span>&ngsp;<strong>{{ dv.remaining === null || isHour || totalHidden ? '—' : ('reservation.create.sum.money' | translate: { n: money(dv.remaining) }) }}</strong></span>
+            </div>
+          }
+        </section>
+      </aside>
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <!-- NOFIELD-OK: lỗi không thuộc ô nhập nào (nạp ngữ cảnh, phòng không còn đặt được, mất phản hồi, đơn trùng, lỗi máy chủ không `field` / field không có ô) -->
+  @let note = footNote;
+  @if (note) {
+    <div class="g-note g-flex-1" [class.g-note--warn]="note.tone === 'warn'" [class.g-note--error]="note.tone === 'error'" role="alert">
+      <mat-icon>{{ note.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ note.text }}</span>
+    </div>
+  }
+  <g-button type="text" color="neutral" icon="close" [disabled]="busy" (click)="requestClose()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button type="outlined" icon="open_in_new" [disabled]="busy || blockKey !== null" [loading]="saving === 'open'" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
+  <g-button icon="check" [disabled]="busy || blockKey !== null" [loading]="saving === 'close'" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
+</mat-dialog-actions>
+
+<ng-template #roomError let-row>
+  <!-- NOFIELD-OK: kết quả kiểm phòng (CheckRooms) theo TỪNG PHÒNG, nguyên văn máy chủ -->
+  <div class="g-cluster g-text--sm g-text--error" role="alert"><mat-icon class="g-icon-baseline" aria-hidden="true">block</mat-icon><span>{{ row.error }}</span></div>
+</ng-template>
+
+<ng-template #customerPanel let-popover>
+  <div class="g-stack g-stack--xs" role="group" [attr.aria-label]="'reservation.create.customerHits' | translate">
+    <span class="g-text--sm g-text--muted">{{ 'reservation.create.customerHits' | translate }}</span>
+    @for (c of customerHits; track c.id) {
+      <g-button type="text" size="sm" icon="person" (click)="useCustomer(c); popover.close()">{{ c.fullName }} · {{ c.phone }}</g-button>
+    }
+  </div>
+</ng-template>

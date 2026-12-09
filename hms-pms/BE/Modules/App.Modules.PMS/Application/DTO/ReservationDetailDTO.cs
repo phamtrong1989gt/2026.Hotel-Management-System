@@ -7,11 +7,17 @@ public class ReservationDetailDTO : ReservationDTO
     public int? PaymentId { get; set; }
     public string? PaymentName { get; set; }
     public int? BookingStatusId { get; set; }
-    public string? BookingStatusName { get; set; }
+    // BookingStatusName: kế thừa từ ReservationDTO (dev 2026-12-03 — cột «Nguồn đặt phòng» của danh sách); GetById vẫn điền.
     public int? OrdererCustomerId { get; set; }
     public bool AutoMoveToMain { get; set; }
     public bool IsBreakfast { get; set; }
     public string? ColorVisitors { get; set; }
     public bool ReadOnly { get; set; }
     public int ExportLimit { get; set; } = 100;
+
+    /// <summary>
+    /// (A-146) Người đặt đã ẩn danh hoá: bản sao người đặt của đơn đã bị che (EV-24 — họ tên «ĐÃ ẨN DANH», không điện thoại / email) HOẶC hồ sơ khách <see cref="OrdererCustomerId"/> đã ẩn danh hoá (VW-09).
+    /// FE dùng cờ này thay so chuỗi «ĐÃ ẨN DANH» (không điền sẵn người đặt).
+    /// </summary>
+    public bool OrdererAnonymized { get; set; }
 }

@@ -1,9 +1,9 @@
-<!-- room-note-block.component.html — khối «Ghi chú nâng cao» trong hộp Sửa phòng (F-02-08 M8–M10). Tiêu đề nhóm = section.g-fg + div.g-fg__head (icon + chữ + g-badge đếm dòng); bảng nhỏ = control lõi `g-simple-table` (cột khai ở room-blocks.columns.ts;
+<!-- room-note-block.component.html — khối «Ghi chú nâng cao» trong hộp Sửa phòng (F-02-08 M8–M10). Tiêu đề nhóm = section.g-fg + hàng .g-cluster--between (trái: icon + chữ + g-badge đếm dòng; phải: nút Thêm); bảng nhỏ = control lõi `g-simple-table` (cột khai ở room-blocks.columns.ts;
      KHÔNG <table> viết tay — CTRL-11). Nút Gắn / Gỡ = `g-button` (size sm) và hiện theo quyền của controller RoomAdvancedNote (canAdd / canRemove), không theo quyền Room. Đang THÊM phòng (chưa có Id) ⇒ khối KHOÁ thật: nút Gắn `disabled` + câu «Lưu phòng trước…».
      Ô tuỳ biến `gSimpleCell`: `type` («Chưa phân loại» khi trống — chữ, không chỉ màu), `status` (nhãn đã ngừng sử dụng VẪN hiện, ghi chữ «Ngừng sử dụng») và `actions` (nút Gỡ icon-only có tên truy cập). Màu / khoảng cách = lớp lõi `g-*`, KHÔNG SCSS riêng. -->
 @if (canView()) {
-  <section class="g-fg">
-    <div class="g-fg__head">
+  <section class="g-fg g-mt-6">   <!-- khối con nằm NGOÀI form.body-modal (host phần tử tự đặt) ⇒ lõi không cấp nhịp; g-mt-6 = --g-space-6 = nhịp nhóm ↔ nhóm trong dialog (_form-groups.scss .mat-mdc-dialog-content .body-modal > .g-fg) — review Room 2026-12-02 mục 6 -->
+    <div class="g-cluster g-cluster--between">   <!-- tiêu đề trái + nút Thêm phải trên MỘT hàng (dev xem hộp 2026-12-02: nút xếp dưới tiêu đề thì cách bảng 24 mà cách tiêu đề 8 ⇒ lệch nhịp) -->
       <h3 class="g-h6 g-m-0 g-cluster">
         <mat-icon class="g-icon-baseline">sticky_note_2</mat-icon><span>{{ 'room.note.title' | translate }}</span>
         @if (!disabled()) { <span class="g-badge">{{ rows().length }}</span> }
@@ -13,7 +13,7 @@
       }
     </div>
     @if (disabled()) {
-      <p class="g-text--xs g-text--muted">{{ 'room.blocks.saveFirst' | translate }}</p>
+      <p class="g-text--xs g-text--muted">{{ lockKey() | translate }}</p>   <!-- Thêm ⇒ «Lưu phòng trước…»; đã đổi khách sạn ⇒ room.blocks.hotelChanged (blockLockKey) -->
     } @else {
       @if (failed()) {
         <p class="g-text--xs g-text--muted">

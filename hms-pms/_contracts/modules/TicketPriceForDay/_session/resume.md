@@ -18,15 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Dòng lịch sử cuối: 2026-11-28 (GEN); `fp` hiện hành xem cột `fp` của [history.md](history.md).
-- Đã sinh: spec 5 tệp · BE 45 tệp · FE 10 tệp · script sso-083 (đã chạy trên HMS.SSO 2026-11-28, cấp quyền bằng sso-086) · đã sửa vòng review 2026-11-28
-- VIBE 2026-11-28 (spec + BE + FE + test): R-04-01-51 — Áp dụng, Xoá giá, Xem trước và Áp dụng sao chép từ chối cả lệnh khi gửi loại phòng đã ngừng; ghi nhận dev chấp nhận điểm giao diện khác bản duyệt. Test module BE 103 ca + FE 46 ca. Chờ review và dòng lịch sử (điều phối ghi).
+- Dòng lịch sử cuối: 2026-12-03 (FIX, A-142) — `fp` xem cột `fp` của [history.md](history.md).
+- Đã sinh: spec 5 tệp · BE · FE 10 tệp · script sso-083 (đã chạy trên HMS.SSO, cấp quyền bằng sso-086; nhóm hai vùng A-140 C1).
+- Đã làm và đã review: VIBE R-04-01-51 (từ chối cả lệnh khi gửi loại phòng đã ngừng), A-142 (bế tắc ⇒ ConcurrentWrite, giữ ReadCommitted — decisions #15; hộp Sao chép chặn đổi khách sạn — #17).
+- Lượt FIX A-145 (2026-12-03, Lô 9) ĐÃ LÀM, chờ review + dòng lịch sử của điều phối: màn M1 chỉ bỏ lưới / Lưu tạm / giá đã gõ khi khách sạn THẬT SỰ đổi (`isHotelSwitch` + `hotelTurn`); khách sạn đổi trong lúc hộp M3 / M4 mở ⇒ không gửi, toast `hotelChanged` (`confirmOutcome`) — decisions #18; test node thuần + nối dây.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Review vòng vibe R-04-01-51 và vòng sửa ô tiền 2026-11-28; xem màn trên trình duyệt.
+- Điều phối: review lượt A-145 → ghi dòng lịch sử FIX. Coder xem màn trên trình duyệt (đổi vai trò khác khách sạn khi đang mở hộp Áp dụng).
 
 ## Không đụng
 

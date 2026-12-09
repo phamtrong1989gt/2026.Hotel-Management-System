@@ -1,0 +1,77 @@
+<!-- reopen/night-audit-reopen.component.html — F-11-03 M1 «Màn Mở lại ngày»: hàng thông tin D' · ngày được mở lại · Hạn mở lại (nhãn icon + chữ; «Không cho mở lại» + cách bật) · Tổng số vướng → dải trạng thái
+     (đỏ bị chặn — câu của máy chủ; xanh đủ điều kiện) → thẻ «Kết quả kiểm» → thẻ «Vướng» (ẩn khi dòng mới nhất không phải Close / quá hạn / CF-30 = 0). Không hàng lọc (UI-11-03-7). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'event_repeat'" [title]="pageTitle" />
+    @if (!hasRole(roleKey.ReopenDay)) {
+      <g-empty-state icon="lock" title="night-audit.noRole" />
+    } @else {
+      <div class="g-stack">
+        @switch (state) {
+          @case ('loading') {
+            <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'night-audit.reopen.running' | translate }}</p>
+            <g-skeleton [rows]="8" height="28px" />
+          }
+          @case ('error') { <g-error-state title="night-audit.reopen.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="runPreview()" /> }
+          @default {
+            @if (refreshing) { <mat-progress-bar mode="indeterminate" /> }
+            @if (preview && !preview.hasBusinessDate) {
+              <div class="g-note g-note--warn" role="status"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'night-audit.noDate' | translate }}</span></div>
+            } @else if (preview) {
+              <dl class="g-cluster g-m-0">
+                <div class="g-cluster"><dt class="g-text--muted">{{ 'night-audit.businessDate' | translate }}</dt><dd class="g-m-0 g-text--strong">{{ (preview.businessDate | date: 'dd/MM/yyyy') || '—' }}</dd></div>
+                <div class="g-cluster"><dt class="g-text--muted">{{ 'night-audit.reopen.reopenDate' | translate }}</dt><dd class="g-m-0 g-text--strong">{{ (preview.reopenDate | date: 'dd/MM/yyyy') || '—' }}</dd></div>
+                <div class="g-cluster">
+                  <dt class="g-text--muted">{{ 'night-audit.reopen.deadline' | translate }}</dt>
+                  <dd class="g-m-0">
+                    @if (deadline.text) {
+                      <span class="g-status g-status--{{ deadline.tone }}"><mat-icon>{{ deadline.tone === 'success' ? 'schedule' : deadline.tone === 'error' ? 'block' : 'all_inclusive' }}</mat-icon>{{ deadline.text.key | translate: deadline.text.params }}</span>
+                    } @else { — }
+                  </dd>
+                </div>
+                <div class="g-cluster"><dt class="g-text--muted">{{ 'night-audit.reopen.totalIssues' | translate }}</dt><dd class="g-m-0">{{ preview.totalIssueCount }}</dd></div>
+              </dl>
+              @if (deadline.hint) {
+                <div class="g-note g-note--warn" role="status">
+                  <mat-icon>info</mat-icon>
+                  <div class="g-note__body">
+                    <span>{{ deadline.hint | translate }}</span>
+                    @if (canOpenHotel) { <g-button type="text" size="sm" icon="apartment" (click)="go(['hotel'])">{{ 'night-audit.reopen.openHotel' | translate }}</g-button> }
+                  </div>
+                </div>
+              }
+              <section class="g-card g-status-band" [class.g-status-band--ok]="preview.canReopen" [class.g-status-band--error]="!preview.canReopen" role="status">
+                <div class="g-status-band__row g-status-band__row--center">
+                  <mat-icon class="g-status-band__icon">{{ preview.canReopen ? 'check_circle' : 'block' }}</mat-icon>
+                  <div class="g-status-band__text">
+                    <div class="g-status-band__title">
+                      @if (preview.canReopen) { {{ 'night-audit.reopen.bandReady' | translate: { date: day(preview.reopenDate) } }} }
+                      @else { {{ preview.message || ('night-audit.reopen.bandBlocked' | translate: { date: day(preview.reopenDate), n: preview.blockCount }) }} }
+                    </div>
+                  </div>
+                  <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: preview.totalIssueCount, ms: preview.durationMs } }}</div>
+                </div>
+              </section>
+              <section class="g-card g-card--titled">
+                <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">fact_check</mat-icon><span>{{ 'night-audit.check.title' | translate }}</span></h3></div>
+                <div class="g-card__body"><app-night-audit-check-table [rows]="preview.checks" /></div>
+              </section>
+              @if (!hideIssues) {
+                <section class="g-card g-card--titled">
+                  <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">report</mat-icon><span>{{ 'night-audit.issue.title' | translate }}</span></h3></div>
+                  <div class="g-card__body">
+                    <!-- FIND-NA: F-11-03 không có hàng lọc cho bảng Vướng của Mở lại ngày (UI-11-03-7). -->
+                    <app-night-audit-issue-table mode="reopen" [items]="issues" [total]="issueTotal" [pageIndex]="pageIndex" [pageSize]="pageSize" [busy]="issuesBusy" (pageChange)="onIssuePage($event)" (openFix)="openFix($event)" />
+                  </div>
+                </section>
+              }
+              @if (hasRole(roleKey.Index)) {
+                <p class="g-m-0"><g-button type="text" size="sm" icon="history" (click)="go(['night-audit', 'log'])">{{ 'night-audit.reopen.viewLog' | translate }}</g-button></p>
+              }
+            }
+          }
+        }
+      </div>
+    }
+  </div>
+</div>

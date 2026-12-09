@@ -1,0 +1,19 @@
+<!-- stock-movements/operations-report-stock-movements.component.html — M8 biến động kho (dialog-xl chỉ đọc ⇒ footer chỉ «Đóng»). Dải ct-info + bảng phân trang máy chủ; Ghi chú chỉ ở màn. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="swap_vert" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100 g-stack">
+    <ct-info [options]="info" layout="table" [bordered]="true" [columns]="3" labelWidth="120px" />
+    @if (state === 'error') {
+      <g-error-state [title]="errorMessage" [retryLabel]="'operations-report.retry' | translate" (retry)="load()" />
+    } @else if (state === 'loading' && rows.length === 0) {
+      <g-skeleton [rows]="6" />
+    } @else {
+      @if (state === 'loading') { <mat-progress-bar mode="indeterminate" /> }
+      <g-simple-table [columns]="columns" [rows]="rows" [sttOffset]="sttStart" caption="operations-report.stock.movementsCaption" emptyText="operations-report.stock.movementsEmpty" />
+    }
+    <mat-paginator class="paginator-table" [length]="total" [pageIndex]="pageIndex - 1" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions" (page)="onPage($event)" showFirstLastButtons></mat-paginator>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'operations-report.close' | translate }}</g-button>
+</mat-dialog-actions>

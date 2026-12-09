@@ -6,7 +6,7 @@ controller: Complaint
 route: api/main/Complaint
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE đủ chức năng 2026-12-01 (D-61 ở MODULES.md, A-116)
 phu_thuoc: [28, 11, 5, 31]
 features: [F-13-01, F-13-02, F-13-03, F-13-04]
 tables:

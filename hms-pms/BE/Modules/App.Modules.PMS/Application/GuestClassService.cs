@@ -1,3 +1,4 @@
+using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -32,7 +33,7 @@ public partial class GuestClassService : IGuestClassService
     /// <summary>Tên bảng hiện trong kết quả đếm tham chiếu (DC-12 — hiện chỉ <c>Customer</c>).</summary>
     private const string ReferenceTableCustomer = "Customer";
 
-    /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước — không biết trường nào).</summary>
+    /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước) mà KHÔNG nhận ra trường từ tên chỉ mục — nhận ra thì trả câu + khoá trường qua <see cref="CatalogUniqueViolation"/> (A-145).</summary>
     private const string MSG_DUPLICATE = "Mã hoặc Tên hạng khách đã tồn tại";
 
     /// <summary>Danh sách cột cho phép sắp xếp (model.yaml search.sortableFields) — cột ngoài danh sách rơi về thứ tự mặc định (Id giảm dần), không báo lỗi.</summary>
@@ -104,8 +105,8 @@ public partial class GuestClassService : IGuestClassService
         {
             var predicate = SearchBuilder.BuildPredicate<GuestClass, GuestClassSearchPagedCommand>(command);
             var data = await _repository.SearchPagedAsync(
-                command.PageIndex, NormalizePageSize(command.PageSize), predicate,
-                q => q.OrderByDynamic(ValidateSortBy(command.SortBy), command.SortType == "asc"),
+                command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
+                q => q.OrderByDynamic(ListStandard.ValidateSortBy(command.SortBy, _sortableFields), ListStandard.IsAscending(command.SortType)),
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<GuestClass, GuestClassDTO>(data);
             await _userMapping.MapUserObjectsAsync<GuestClassDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu MinApplicationUserDTO (R30)
@@ -217,7 +218,8 @@ public partial class GuestClassService : IGuestClassService
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return APIResponseWith<GuestClassDTO>.WithMessage(false, MSG_DUPLICATE);
+            // Hai request cùng ghi trùng Mã / Tên, cả hai qua bước kiểm trước ⇒ chỉ mục duy nhất chặn: trả câu + khoá trường ("Code" / "Name") theo TÊN chỉ mục để giao diện đặt lỗi dưới đúng ô (A-145).
+            return CatalogUniqueViolation.Reply<GuestClassDTO>(ex, MSG_DUPLICATE, "Mã hạng khách", model.Code, "Tên hạng khách", model.Name);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<GuestClassDTO>(ex); }
     }
@@ -235,10 +237,27 @@ public partial class GuestClassService : IGuestClassService
     {
         try
         {
+            // [Guard] Lệnh sửa KHÔNG có mặc định cho Status (khác lệnh thêm): thiếu trường ⇒ từ chối, KHÔNG lặng lẽ bật lại bản ghi đang Ngừng sử dụng.
+            // Lớp chặn thứ nhất là [Required] của lệnh (MVC); đây là chốt thứ hai cho nơi gọi thẳng dịch vụ mà không qua MVC.
+            if (model.Status is null)
+                return APIResponseWith<GuestClassDTO>.WithMessage(false, "Trạng thái không được để trống", nameof(EditGuestClassCommand.Status));
+            // [Guard] Cờ Nổi bật cũng KHÔNG có mặc định ở lệnh sửa (A-140, lessons #13): thiếu trường ⇒ từ chối, KHÔNG lặng lẽ tắt cờ. Chốt thứ hai sau [Required] của lệnh.
+            if (model.IsHighlighted is null)
+                return APIResponseWith<GuestClassDTO>.WithMessage(false, "Nổi bật không được để trống", nameof(EditGuestClassCommand.IsHighlighted));
+            // [Guard] Thiếu mốc của bản ghi lúc mở hộp ⇒ từ chối, không đọc / ghi (A-140 C2). Chốt thứ hai sau [Required] của lệnh.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<GuestClassDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            var status = model.Status.Value;              // từ đây CHỈ dùng giá trị đã kiểm
+            var highlighted = model.IsHighlighted.Value;
+
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403 (R-01-02-17)
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại" (PRD 9.7).
             if (existing == null)
                 return APIResponseWith<GuestClassDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Mốc lệch theo tick ⇒ ERR-STATE (A-140 C2): người khác đã sửa hạng sau lúc mở hộp — KHÔNG ghi, KHÔNG nhật ký; giao diện nạp lại bản mới nhất.
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return CatalogEditStamp.StateChanged<GuestClassDTO>();
 
             var dup = await DuplicateValidator.ValidateFields<GuestClass>(
                 _repository,
@@ -253,14 +272,16 @@ public partial class GuestClassService : IGuestClassService
             if (customError != null) return customError;
 
             // Chụp thay đổi TRƯỚC khi ánh xạ đè lên entity (cần giá trị cũ để ghi "cũ → mới").
-            var changeLines = BuildChangeLines(existing, model);
+            var changeLines = BuildChangeLines(existing, model, highlighted, status);
             // [Guard] Không trường nào đổi → không ghi CSDL / nhật ký, trả bản ghi hiện có (decisions #17).
             if (changeLines.Count == 0)
                 return APIResponseWith<GuestClassDTO>.StatusOk(await ToDtoAsync(existing));
 
             _mapper.Map(model, existing);
             existing.Note = NormalizeNote(model.Note);
-            existing.UpdatedDate = AppClock.Now;
+            existing.IsHighlighted = highlighted;   // giá trị ĐÃ kiểm — không phó mặc bộ ánh xạ cho bool? → bool
+            existing.Status = status;
+            existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // luôn > mốc cũ (khoá lạc quan)
             existing.UpdatedUser = _currentUser.UserId;
 
             await BeforeEditMutateAsync(model, existing);
@@ -280,13 +301,13 @@ public partial class GuestClassService : IGuestClassService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn" (PRD 9.7).
-            _logger.LogInformation("Hạng khách {GuestClassId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<GuestClassDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UPDATE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: người khác vừa ghi (ERR-STATE) hoặc vừa xoá ("không còn", PRD 9.7) — giao dịch đã huỷ, kể cả dòng nhật ký.
+            return await ConcurrencyReplyAsync(model.Id, ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return APIResponseWith<GuestClassDTO>.WithMessage(false, MSG_DUPLICATE);
+            // Hai request cùng ghi trùng Mã / Tên, cả hai qua bước kiểm trước ⇒ chỉ mục duy nhất chặn: trả câu + khoá trường ("Code" / "Name") theo TÊN chỉ mục để giao diện đặt lỗi dưới đúng ô (A-145).
+            return CatalogUniqueViolation.Reply<GuestClassDTO>(ex, MSG_DUPLICATE, "Mã hạng khách", model.Code, "Tên hạng khách", model.Name);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<GuestClassDTO>(ex); }
     }
@@ -313,7 +334,8 @@ public partial class GuestClassService : IGuestClassService
             var customError = await BeforeDeleteValidateAsync(id, entity);
             if (customError != null) return customError;
 
-            // Đếm lại + xoá trong MỘT giao dịch (PRD 9.10): còn tham chiếu thì trả tổng, không ghi gì.
+            // Đếm lại + xoá trong MỘT giao dịch SERIALIZABLE (PRD 9.10, A-140 C3, lessons #26): khoá khoảng đọc tới khi commit nên khách gán hạng chen vào giữa lúc đếm và lúc xoá bị chặn;
+            // còn tham chiếu thì trả tổng, không ghi gì.
             var referenced = await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 var total = (await CountReferenceItemsAsync(id, ct)).Sum(x => x.Count);
@@ -323,7 +345,7 @@ public partial class GuestClassService : IGuestClassService
                 await _logService.AddLogAsync(entity.Id, $"Xóa hạng khách: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);
 
             // [Guard] Còn khách tham chiếu → chặn xoá, giữ bản ghi (R-01-02-9); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -335,9 +357,14 @@ public partial class GuestClassService : IGuestClassService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn" (PRD 9.7).
-            _logger.LogInformation("Hạng khách {GuestClassId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<GuestClassDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: người khác vừa sửa (ERR-STATE, không xoá) hoặc vừa xoá ("không còn", PRD 9.7).
+            return await ConcurrencyReplyAsync(id, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của Xoá tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không coi là lỗi hệ thống.
+            _logger.LogInformation("Deadlock khi xoá hạng khách {GuestClassId} — giao dịch đã huỷ, báo người dùng thử lại.", id);
+            return APIResponseWith<GuestClassDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<GuestClassDTO>(ex); }
     }
@@ -393,20 +420,18 @@ public partial class GuestClassService : IGuestClassService
     // ──────────────────────────────────────────
 
     /// <summary>
-    /// Hàm làm gì: chuẩn hoá cỡ trang theo R-01-02-18 — không gửi / ≤ 0 → 50; vượt 100 → cắt về 100. Lõi mặc định 20 / trần 1000 và spec không có khoá cho cỡ trang nên đặt ở dịch vụ.
+    /// Hàm làm gì: dịch <see cref="DbUpdateConcurrencyException"/> (UPDATE / DELETE chạm 0 dòng vì <c>UpdatedDate</c> là concurrency token — A-140 C2) thành câu cho người dùng: hàng CÒN ⇒ người khác vừa ghi ⇒ ERR-STATE;
+    /// hàng MẤT ⇒ đã bị xoá ⇒ "Dữ liệu không tồn tại" (PRD 9.7). Tham số: <paramref name="id"/> — Id hạng; <paramref name="ct"/> — token huỷ. Trả về: phong bì lỗi. Tác dụng phụ: một lần đọc CSDL, một dòng log kỹ thuật.
     /// </summary>
-    /// <param name="requested">Cỡ trang client gửi (0 = không gửi).</param>
-    /// <returns>Cỡ trang dùng thật (1…100).</returns>
-    private static int NormalizePageSize(int requested)
-        => requested <= 0 ? DefaultPageSize : Math.Min(requested, MaxPageSize);
-
-    /// <summary>
-    /// Hàm làm gì: chỉ cho sắp theo cột trong danh sách cho phép (chặn sắp theo cột lạ).
-    /// </summary>
-    /// <param name="sortBy">Cột client yêu cầu (có thể rỗng).</param>
-    /// <returns>Chính <paramref name="sortBy"/> nếu hợp lệ, ngược lại chuỗi rỗng (<c>OrderByDynamic</c> rơi về sắp mặc định).</returns>
-    private static string ValidateSortBy(string? sortBy)
-        => !string.IsNullOrWhiteSpace(sortBy) && _sortableFields.Contains(sortBy.Split(',')[0].Trim()) ? sortBy : string.Empty;
+    /// <param name="id">Id hạng khách.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phong bì lỗi.</returns>
+    private async Task<APIResponse<GuestClassDTO>> ConcurrencyReplyAsync(int id, CancellationToken ct)
+    {
+        var stillThere = await _repository.ExistsAsync(id, ct);
+        _logger.LogInformation("Hạng khách {GuestClassId} đổi / mất khi lưu (người khác vừa ghi) — còn: {StillThere}.", id, stillThere);
+        return stillThere ? CatalogEditStamp.StateChanged<GuestClassDTO>() : APIResponseWith<GuestClassDTO>.WithMessage(false, ResponseMessages.NotFound);
+    }
 
     /// <summary>
     /// Hàm làm gì: ghi chú rỗng / toàn khoảng trắng coi như KHÔNG có ghi chú (lưu NULL) để so sánh "đổi hay không" không lệch giữa "" và NULL [AI-PROPOSED].
@@ -454,13 +479,13 @@ public partial class GuestClassService : IGuestClassService
     {
         var lines = new List<string>
         {
-            $"Mã: (trống) → {Quote(data.Code)}",
-            $"Tên: (trống) → {Quote(data.Name)}",
+            $"Mã: (trống) → {ChangeLogText.Quote(data.Code)}",
+            $"Tên: (trống) → {ChangeLogText.Quote(data.Name)}",
         };
         if (!string.IsNullOrEmpty(data.Note))
-            lines.Add($"Ghi chú: (trống) → {Quote(data.Note)}");
-        lines.Add($"Nổi bật: (trống) → {FlagText(data.IsHighlighted, "Có", "Không")}");
-        lines.Add($"Trạng thái: (trống) → {FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}");
+            lines.Add($"Ghi chú: (trống) → {ChangeLogText.Quote(data.Note)}");
+        lines.Add($"Nổi bật: (trống) → {ChangeLogText.FlagText(data.IsHighlighted, "Có", "Không")}");
+        lines.Add($"Trạng thái: (trống) → {ChangeLogText.FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}");
         return lines;
     }
 
@@ -468,35 +493,25 @@ public partial class GuestClassService : IGuestClassService
     /// Hàm làm gì: so entity hiện có với lệnh sửa và dựng MỘT dòng nhật ký "trường: cũ → mới" cho mỗi trường thực sự đổi (A-67). Phải gọi TRƯỚC khi ánh xạ lệnh đè lên entity.
     /// </summary>
     /// <param name="before">Entity hiện có (giá trị cũ).</param>
-    /// <param name="after">Lệnh sửa (giá trị mới).</param>
+    /// <param name="after">Lệnh sửa (Mã, Tên, Ghi chú mới).</param>
+    /// <param name="highlighted">Nổi bật mới — giá trị ĐÃ kiểm khác null.</param>
+    /// <param name="status">Trạng thái mới — giá trị ĐÃ kiểm khác null.</param>
     /// <returns>Các dòng nhật ký; rỗng = không trường nào đổi.</returns>
-    private static List<string> BuildChangeLines(GuestClass before, EditGuestClassCommand after)
+    private static List<string> BuildChangeLines(GuestClass before, EditGuestClassCommand after, bool highlighted, bool status)
     {
         var lines = new List<string>();
         if (!string.Equals(before.Code, after.Code, StringComparison.Ordinal))
-            lines.Add($"Mã: {Quote(before.Code)} → {Quote(after.Code)}");
+            lines.Add($"Mã: {ChangeLogText.Quote(before.Code)} → {ChangeLogText.Quote(after.Code)}");
         if (!string.Equals(before.Name, after.Name, StringComparison.Ordinal))
-            lines.Add($"Tên: {Quote(before.Name)} → {Quote(after.Name)}");
+            lines.Add($"Tên: {ChangeLogText.Quote(before.Name)} → {ChangeLogText.Quote(after.Name)}");
         var oldNote = NormalizeNote(before.Note);
         var newNote = NormalizeNote(after.Note);
         if (!string.Equals(oldNote, newNote, StringComparison.Ordinal))
-            lines.Add($"Ghi chú: {Quote(oldNote)} → {Quote(newNote)}");
-        if (before.IsHighlighted != after.IsHighlighted)
-            lines.Add($"Nổi bật: {FlagText(before.IsHighlighted, "Có", "Không")} → {FlagText(after.IsHighlighted, "Có", "Không")}");
-        if (before.Status != after.Status)
-            lines.Add($"Trạng thái: {FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {FlagText(after.Status, "Sử dụng", "Ngừng sử dụng")}");
+            lines.Add($"Ghi chú: {ChangeLogText.Quote(oldNote)} → {ChangeLogText.Quote(newNote)}");
+        if (before.IsHighlighted != highlighted)
+            lines.Add($"Nổi bật: {ChangeLogText.FlagText(before.IsHighlighted, "Có", "Không")} → {ChangeLogText.FlagText(highlighted, "Có", "Không")}");
+        if (before.Status != status)
+            lines.Add($"Trạng thái: {ChangeLogText.FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {ChangeLogText.FlagText(status, "Sử dụng", "Ngừng sử dụng")}");
         return lines;
     }
-
-    /// <summary>Hàm làm gì: hiện một giá trị chuỗi trong dòng nhật ký — trong dấu nháy đơn, hoặc "(trống)" khi không có.</summary>
-    /// <param name="value">Giá trị.</param>
-    /// <returns>Chuỗi hiển thị.</returns>
-    private static string Quote(string? value) => string.IsNullOrEmpty(value) ? "(trống)" : $"'{value}'";
-
-    /// <summary>Hàm làm gì: hiện một cờ bit trong dòng nhật ký bằng chữ tiếng Việt.</summary>
-    /// <param name="value">Giá trị cờ.</param>
-    /// <param name="whenTrue">Chữ khi true.</param>
-    /// <param name="whenFalse">Chữ khi false.</param>
-    /// <returns>Chữ tương ứng.</returns>
-    private static string FlagText(bool value, string whenTrue, string whenFalse) => value ? whenTrue : whenFalse;
 }

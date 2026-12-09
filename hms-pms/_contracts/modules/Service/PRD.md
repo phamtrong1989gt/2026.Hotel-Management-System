@@ -26,11 +26,11 @@ status: reviewed
 
 ## 1. Mục đích
 
-Quản lý dịch vụ của khách sạn đang làm việc: thêm / sửa / xoá, ngừng sử dụng, đổi giá-thuế-phí (hành động nhạy cảm riêng), nhập / xuất Excel và thao tác nhiều dòng một lần (Đặt Sử dụng · Ngừng sử dụng · Xoá · Đổi thuế suất · Đổi phí dịch vụ). Mỗi dịch vụ thuộc đúng MỘT khách sạn; `HotelId` KHÔNG do giao diện gửi — máy chủ suy từ vai trò (A-83). Màn riêng route `service` trong menu «Cấu hình khách sạn» (prep-prompt mục 1).
+Quản lý dịch vụ của khách sạn đang làm việc: thêm / sửa / xoá, ngừng sử dụng, đổi giá-thuế-phí (hành động nhạy cảm riêng), nhập / xuất Excel và thao tác nhiều dòng một lần (Đặt Sử dụng · Ngừng sử dụng · Xoá · Đổi thuế suất · Đổi phí dịch vụ). Mỗi dịch vụ thuộc đúng MỘT khách sạn; `HotelId` KHÔNG do giao diện gửi — máy chủ suy từ vai trò (A-83). Màn riêng route `service` trong menu «Thiết lập ▸ Dịch vụ và sản phẩm» (prep-prompt mục 1; vùng gốc «Cấu hình khách sạn» cũ đổi theo sso-096 — A-140 C1).
 
 ## 2. Schema attributes (vocabulary)
 
-`audit: AUD4` (CreatedDate / CreatedUser / UpdatedDate / UpdatedUser — A-59) · `naturalKey: [HotelId+Code, HotelId+Name]` · `permission: Index · Detail · Edit · Delete · Export · ChangePricing` · `volume: small` (vài chục – vài trăm dòng / khách sạn) · `hotelScoped: true` · `categoryData: không sqlCache` (A-84 mục 4; chỉ enum; đơn vị tính theo khách sạn (A-97) nạp qua `Service/SearchUnits`).
+`audit: AUD4` (CreatedDate / CreatedUser / UpdatedDate / UpdatedUser — A-59) · `naturalKey: [HotelId+Code, HotelId+Name]` · `permission: Index · Edit · Delete · Export · ChangePricing` · `volume: small` (vài chục – vài trăm dòng / khách sạn) · `hotelScoped: true` · `categoryData: không sqlCache` (A-84 mục 4; chỉ enum; đơn vị tính theo khách sạn (A-97) nạp qua `Service/SearchUnits`).
 
 ## 3. SQL DDL
 
@@ -58,7 +58,7 @@ Quản lý dịch vụ của khách sạn đang làm việc: thêm / sửa / xo�
 | 5.9 | CountReferencesBatch | Index | Cho hộp xác nhận ngừng sử dụng hàng loạt (recipe B24) |
 | 5.10 | BatchDelete | Delete | Cùng luật Delete đơn (R57 đối xứng) |
 | 5.11 | BatchActivate / BatchDeactivate | Edit | Bật cần loại cha + kho xuất đang Sử dụng (R-02-10-6/31); tắt chặn khi đang gán cấu hình (R-02-10-36) |
-| 5.12 | BatchSetTaxRate · BatchSetServiceCharge | **ChangePricing** | Nhập MỘT giá trị 0–100 (≤ 2 chữ số thập phân) cho mọi dòng chọn; chỉ Revenue — dòng Payment bị bỏ qua kèm lý do (`PAYMENT_SERVICE`); nhật ký lô = MỘT dòng tổng kết (GAP G1) |
+| 5.12 | BatchSetTaxRate · BatchSetServiceCharge | **ChangePricing** | Nhập MỘT giá trị 0–100 (≤ 2 chữ số thập phân) cho mọi dòng chọn; chỉ Revenue — dòng Payment bị bỏ qua kèm lý do (`PAYMENT_SERVICE`); nhật ký: MỖI dịch vụ đã đổi một dòng «Thuế suất / Phí dịch vụ: cũ → mới» + MỘT dòng tổng kết của lô (A-143, decisions #22); hàng loạt «nhập một giá trị» là GAP G1 |
 | 5.13 | Export · ImportTemplate · Import | Export · Edit · Edit | R67 (khung không có quyền Import riêng — D4 như Zone) |
 | 5.14 | SearchServiceTypes | Index | Loại dịch vụ của khách sạn (`activeOnly`), kèm Nature / PaymentKind / RequireRoom cho bố cục hộp M2 |
 | 5.15 | SearchWarehouses | Index | Kho đang Sử dụng của khách sạn (+ «Mặc định: Kho chính» do giao diện thêm, R-02-10-30) |
@@ -71,7 +71,7 @@ Mã ≤ 50 / Tên ≤ 200, cắt khoảng trắng đầu-cuối ở máy chủ (
 
 ## 7. Permission matrix
 
-`Service/Index · Detail · Edit · Delete · Export · ChangePricing` (mỗi action ĐÚNG MỘT quyền — R67 / R73). `Detail` được seed nhưng không endpoint nào dùng (danh mục không có màn xem riêng, D11). `ChangePricing` = quyền riêng của hành động nhạy cảm (R-02-10-16; dev chốt «cùng nhóm Đổi giá, thuế, phí»). Hàng loạt dùng quyền hành động đơn: Đặt Sử dụng / Ngừng sử dụng = `Edit`, Xoá = `Delete`, Đổi thuế / phí = `ChangePricing`. Script `scripts/sql/2026-11-22_sso-072_service.sql`; menu «Dịch vụ» (route `service`) trong nhóm `CHKS` — dev tự chạy.
+`Service/Index · Edit · Delete · Export · ChangePricing` (mỗi action ĐÚNG MỘT quyền — R67 / R73). `Detail` ĐÃ BỎ khỏi script 2026-12-03 (A-145): không endpoint nào dùng (danh mục không có màn xem riêng, D11); CSDL SSO đã chạy bản cũ gỡ bằng khối «A-145 — gỡ Detail thừa» cuối script. `ChangePricing` = quyền riêng của hành động nhạy cảm (R-02-10-16; dev chốt «cùng nhóm Đổi giá, thuế, phí»). Hàng loạt dùng quyền hành động đơn: Đặt Sử dụng / Ngừng sử dụng = `Edit`, Xoá = `Delete`, Đổi thuế / phí = `ChangePricing`. Script `scripts/sql/2026-11-22_sso-072_service.sql`; menu «Dịch vụ» (route `service`) trong nhóm «Thiết lập ▸ Dịch vụ và sản phẩm» (sso-096) — dev tự chạy.
 
 ## 8. State machine
 
@@ -90,10 +90,13 @@ Không có. `Status` là bit Sử dụng / Ngừng sử dụng, KHÔNG vòng đ�
 - **9.9** Đổi thuế / phí hàng loạt: dòng Payment bỏ qua kèm lý do; dòng đã đúng giá trị mới ⇒ bỏ qua (idempotent); giá trị ngoài 0–100 hoặc > 2 chữ số thập phân ⇒ từ chối cả lô, không ghi.
 - **9.10** `TimeSystem` chưa có dòng của khách sạn ⇒ nhãn «Chưa hiệu lực» / «Hết hiệu lực» KHÔNG hiện (chỉ để nhìn, R-02-10-33) [AI-PROPOSED].
 - **9.11** Nhập Excel: cột Loại dịch vụ theo Mã loại; mỗi dòng ghi qua `Create` (H1, HotelId từ vai trò); bước BE có test.
+- **9.12** Khoá lạc quan + ghi tranh chấp (A-140 C2 / C3, A-141; dev chốt theo đề xuất reviewer 2026-12-03 — A-142): lệnh Sửa VÀ Đổi giá (`ChangePricing`, tiền) mang `ExpectedUpdatedDate` (`[Required]`; = `UpdatedDate`, chưa sửa lần nào thì `CreatedDate`) — thiếu ⇒ «Thiếu mốc thời gian của bản ghi…», lệch ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (`field = ExpectedUpdatedDate`), KHÔNG ghi; hộp nạp lại bản ghi. `UpdatedDate` là concurrency token (`ServiceConfiguration`): ghi chen sau bước so mốc (vd đổi thuế / phí hàng loạt) ⇒ ERR-STATE (hàng còn) / «Dữ liệu không tồn tại» (hàng mất). Mốc mới = `CatalogEditStamp.Next` (luôn tăng); 4 lô ghi cột dùng `Next(…, ctx.Now)`.
+- **9.13** Mức cô lập (A-142, lessons #26): Sửa nạp bản ghi + kiểm Nature / trùng + chốt KEY_ATTRIBUTE_LOCKED · BILL_TYPE_LOCKED · DISCOUNT_CONFLICT · BOUND_TO_CONFIG · bật lại + ghi trong MỘT giao dịch **Serializable** (dev chốt Q3: chấp nhận ConcurrentWrite); Xoá đơn nạp lại + đếm + đọc dòng gán + xoá trong giao dịch **Serializable**; Xoá hàng loạt đếm trong giao dịch lô (`ValidateInTransaction`, Atomic **Serializable**); Đặt Sử dụng hàng loạt đọc lại loại cha + kho xuất trong giao dịch **Serializable** của TỪNG dòng (Atomic=false — dev chốt Q2); Đặt Ngừng sử dụng hàng loạt đọc lại dòng gán (BOUND_TO_CONFIG) trong giao dịch **Serializable** của TỪNG dòng (A-143). Bế tắc 1205 ⇒ `ResponseMessages.ConcurrentWrite`; ở lô ⇒ mã dòng `CONCURRENT_WRITE` (`MapFailure = HotelCatalogWriteErrors.MapBatchFailure`, cả 5 lô). Đổi giá: khi TẮT `IsNET` (true → false) chạy giao dịch **Serializable** — phép đọc lại dòng gán BOUND_KEEP_ISNET giữ khoá khoảng tới khi commit nên «Gán dịch vụ cấu hình» CANCEL_FEE / COMPENSATION chen vào phải chờ (hoặc bế tắc ⇒ ConcurrentWrite), không lọt cặp «IsNET tắt + đang gán» (A-143); các đổi giá khác giữ RepeatableRead + khoá lạc quan (A-142). Hàng bị xoá chen ở Sửa / Đổi giá / Xoá ⇒ «Dữ liệu không tồn tại».
+- **9.14** Đổi khách sạn khi màn / hộp đang mở (A-140 C7, lessons #25): lưới tăng lượt `hotelTurn` và bỏ dòng của khách sạn cũ; lệnh ghi hàng loạt còn treo (kể cả «Đổi thuế / phí» qua hai hộp chờ, «Thử lại», hộp xác nhận) báo «Khách sạn đang làm việc đã đổi…» rồi không gửi; hộp Sửa / Đổi giá chặn Lưu / Xoá (`hotelChanged`).
 
 ## 10. Notes
 
-Nhật ký `adm.Log` một dòng mỗi trường đổi (A-67, R-02-10-17/21/22/39), dòng nhật ký TRƯỚC lần lưu; hàng loạt = MỘT dòng tổng kết (executor). KHÔNG `UpdateWhereAsync` / `ExecuteUpdate` (A-85). Chữ nhật ký dùng `ChangeLogText`, kẹp trang dùng `ListStandard` của lõi (lessons #2).
+Nhật ký `adm.Log` một dòng mỗi trường đổi (A-67, R-02-10-17/21/22/39), dòng nhật ký TRƯỚC lần lưu; hàng loạt = MỘT dòng tổng kết (executor), riêng lô Đổi thuế / phí THÊM mỗi dịch vụ đã đổi một dòng «cũ → mới» cùng giao dịch của dòng (`RowAuditAction`, A-143). KHÔNG `UpdateWhereAsync` / `ExecuteUpdate` (A-85). Chữ nhật ký dùng `ChangeLogText`, kẹp trang dùng `ListStandard` của lõi (lessons #2).
 
 ## 11. CategoryData
 

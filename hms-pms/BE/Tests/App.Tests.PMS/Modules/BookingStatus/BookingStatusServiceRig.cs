@@ -64,8 +64,9 @@ public sealed class BookingStatusServiceRig : IDisposable
 
     /// <summary>Hàm làm gì: dựng MỘT request của vai trò thuộc đơn vị <paramref name="departmentId"/>. Trả về: request giả. Tác dụng phụ: mở context trên kết nối chung (rig tự dispose).</summary>
     /// <param name="departmentId">Đơn vị của vai trò đang dùng (chưa ánh xạ ⇒ ngữ cảnh rỗng).</param>
+    /// <param name="wrapTransaction">Tuỳ chọn: bọc bộ chạy giao dịch THẬT (vd <c>CatalogTransactionProbe</c> — đo mức cô lập, cho «người khác» ghi chen trước giao dịch); null = dùng thẳng.</param>
     /// <returns>Request giả.</returns>
-    public BookingStatusRequest Request(int departmentId)
+    public BookingStatusRequest Request(int departmentId, Func<ITransactionExecutor, ITransactionExecutor>? wrapTransaction = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
         _owned.Add(db);
@@ -78,7 +79,8 @@ public sealed class BookingStatusServiceRig : IDisposable
         var logs = new ListLogger<BookingStatusService>();
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
         var logService = new LogService(new LogRepository(db, _cache), user);
-        var transaction = new TransactionExecutor(db);
+        ITransactionExecutor transaction = new TransactionExecutor(db);
+        if (wrapTransaction != null) transaction = wrapTransaction(transaction);
         var repository = new BookingStatusRepository(db, _cache, hotel);
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var batch = new BatchActionExecutor(
@@ -131,6 +133,24 @@ public sealed class BookingStatusServiceRig : IDisposable
         }
         return new MemoryStream(package.GetAsByteArray());
     }
+
+    /// <summary>
+    /// Hàm làm gì: mốc khoá lạc quan HIỆN TẠI của một nguồn đặt phòng — <c>UpdatedDate ?? CreatedDate</c> đọc THẲNG từ CSDL (bỏ qua phạm vi khách sạn), đúng giá trị giao diện nhận ở GetById và gửi lại ở <c>ExpectedUpdatedDate</c> (A-140 C2).
+    /// Trả về: mốc. Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="id">Id bản ghi.</param>
+    /// <returns>Mốc hiện tại.</returns>
+    public DateTime StampOf(int id)
+        => DateTime.Parse(Rows($"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"BookingStatus\" WHERE Id = {id}").Single(), System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Hàm làm gì: chạy THẲNG một câu ghi SQL (bỏ qua mọi lớp phạm vi) — mô phỏng người khác ghi chen. Tham số: <paramref name="sql"/>. Tác dụng phụ: ghi CSDL.</summary>
+    /// <param name="sql">Câu ghi.</param>
+    public void ExecuteSql(string sql) => Execute(sql);
+
+    /// <summary>Hàm làm gì: các dòng nhật ký (<c>adm.Log.Action</c>) của MỘT bản ghi theo thứ tự ghi. Tham số: <paramref name="id"/>. Trả về: danh sách chữ.</summary>
+    /// <param name="id">Id bản ghi (ObjectId).</param>
+    /// <returns>Các dòng nhật ký.</returns>
+    public List<string> LogsOf(int id) => Rows($"SELECT Action FROM \"Log\" WHERE ObjectId = '{id}' ORDER BY Id");
 
     /// <summary>Hàm làm gì: đọc kết quả một câu SELECT thành «a|b|c» mỗi dòng.</summary>
     /// <param name="sql">Câu đọc.</param>

@@ -52,7 +52,7 @@ public sealed class RoomTypeChildGuardTests : IDisposable
         _rig.SeedRoom(1, single, "201", active: true);
 
         // CHILD_ACTIVE khi Sửa: nêu số phòng, dưới ô Trạng thái, không ghi
-        var blocked = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = single, Code = "HP04", Name = "Hang D", GuestNumber = 2, Order = 4, Status = false });
+        var blocked = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = single, Code = "HP04", Name = "Hang D", GuestNumber = 2, Order = 4, Status = false });
         blocked.Status.Should().BeFalse();
         blocked.Field.Should().Be("Status");
         blocked.Message.Should().Be("Loại phòng còn 1 phòng đang Sử dụng, không thể ngừng sử dụng");
@@ -82,9 +82,9 @@ public sealed class RoomTypeChildGuardTests : IDisposable
         _rig.Rows("SELECT Code, Status FROM \"RoomType\" ORDER BY Code").Should().Equal("HP01|1", "HP02|0", "HP03|0", "HP04|1");
 
         // Bật lại không điều kiện; chỉ còn tham chiếu KHÁC phòng ⇒ máy chủ không ép xác nhận khi ngừng
-        var reactivate = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = quiet, Code = "HP02", Name = "Hang B", GuestNumber = 2, Order = 2, Status = true });
+        var reactivate = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = quiet, Code = "HP02", Name = "Hang B", GuestNumber = 2, Order = 2, Status = true });
         reactivate.Status.Should().BeTrue("bật lại làm được ngay, không điều kiện");
-        var stopQuiet = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = quiet, Code = "HP02", Name = "Hang B", GuestNumber = 2, Order = 2, Status = false });
+        var stopQuiet = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = quiet, Code = "HP02", Name = "Hang B", GuestNumber = 2, Order = 2, Status = false });
         stopQuiet.Status.Should().BeTrue("chỉ còn tham chiếu không phải phòng đang Sử dụng ⇒ máy chủ không ép xác nhận (cảnh báo M4 là của giao diện)");
 
         // Hàng loạt Xoá: cùng luật — dòng còn tham chiếu bị loại IN_USE kèm đúng tổng, dòng «trống» xoá được

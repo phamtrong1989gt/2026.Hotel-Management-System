@@ -6,6 +6,8 @@
 //   • LƯU hai bước (R-03-02-8…10): gửi chưa xác nhận → máy chủ trả `field = ConfirmWarnings` → FindDuplicates → M4 → «Vẫn tạo mới» / «Vẫn lưu» gửi lại `confirmWarnings = true`; «Dùng đối tác này» đóng cả hộp, không ghi; «Quay lại» giữ form.
 //   • M3 XOÁ: móc `[beforeDelete]` đếm CountReferences > 0 ⇒ toast chặn, KHÔNG hỏi xác nhận (R-03-02-20); = 0 ⇒ hộp xác nhận chuẩn → `deleteApi` (R-03-02-21). Máy chủ tự đếm lại.
 //   • KHÔNG nút tra cứu mã số thuế (R-03-02-36).
+//   • KHOÁ LẠC QUAN (A-140 C2, A-141): lệnh Sửa mang `expectedUpdatedDate` (`withEditStamp` đọc `data.dto` LÚC GỬI); máy chủ trả ERR-STATE ⇒ toast + nạp lại bản ghi, không đóng hộp.
+//   • ĐỔI KHÁCH SẠN khi hộp đang mở (lessons #25): `hotelChanged` ⇒ chặn Lưu / Xoá kèm câu `partner.hotelChanged`.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
@@ -28,6 +30,8 @@ import {
   saveWithDuplicateGate, showsOldEmailWarning, softWarningKeys, willBeDefaultPartner,
 } from '../partner.util';
 import { PartnerDuplicateComponent } from '../duplicate/partner-duplicate.component';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
+import type { ContextChange } from '@core/services/role-context.service';
 
 @Component({
   selector: 'app-partner-edit',
@@ -86,6 +90,30 @@ export class PartnerEditComponent
     );
     this.loadGroups();
   }
+
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (lessons #25 — khuôn floor-edit) ─────────────────────────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho chân hộp (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('partner.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo chân hộp kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
 
   /** Đang sửa bản ghi đã có. */
   private get isEditing(): boolean {
@@ -183,17 +211,22 @@ export class PartnerEditComponent
    * hoặc `null` khi người dùng không ghi ở M4 — chân hộp không toast.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.savePartner(isEdit);
   };
 
-  /** Ghi qua cổng cảnh báo trùng (`saveWithDuplicateGate`). Payload ĐỦ trường. «Dùng đối tác này» ⇒ đóng hộp, không ghi. Tác dụng phụ: Create / Edit, FindDuplicates. */
+  /**
+   * Ghi qua cổng cảnh báo trùng (`saveWithDuplicateGate`). Payload ĐỦ trường; Sửa mang mốc `expectedUpdatedDate` đọc từ `data.dto` LÚC GỬI (A-140 C2). «Dùng đối tác này» ⇒ đóng hộp, không ghi.
+   * ERR-STATE ⇒ `reloadAfterStale`. Khách sạn đổi trong lúc hỏi M4 ⇒ không gửi lần hai. Tác dụng phụ: Create / Edit, FindDuplicates.
+   */
   private async savePartner(isEdit: boolean): Promise<unknown> {
     const payload = buildWritePayload(this.form.getRawValue(), this.data?.viewedHotelId ?? null, isEdit);
-    const outcome = await saveWithDuplicateGate({
-      send: (confirmWarnings) => {
+    const outcome = await saveWithDuplicateGate<unknown>({
+      send: async (confirmWarnings) => {
+        if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc hỏi M4 ⇒ không gửi (lessons #25)
         const command = { ...payload, confirmWarnings };
-        return firstValueFrom(isEdit ? this.service.edit(command) : this.service.create(command));
+        return firstValueFrom(isEdit ? this.service.edit(withEditStamp(command, this.data?.dto)) : this.service.create(command));
       },
       isWarning: (res) => isDuplicateWarning(this.responseAdapter.mutation(res)),
       findDuplicates: async () => {
@@ -202,8 +235,19 @@ export class PartnerEditComponent
       },
       ask: (rows) => this.askDuplicate(rows, isEdit),
     });
-    if (outcome.kind === 'response') return outcome.response;
+    if (outcome.kind === 'response') return isEdit && isStaleReply(this.responseAdapter.mutation(outcome.response)) ? this.reloadAfterStale(outcome.response) : outcome.response;
     if (outcome.kind === 'use-existing') this.close();
+    return null;
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-140 C2, A-141): đối tác đã bị người khác sửa / bật-tắt hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ, NẠP LẠI bản ghi mới nhất (GetById — mốc mới vào `data.dto`, form đổ lại)
+   * và trả null (chân hộp không toast «đã lưu», không đóng, không đặt lỗi dưới ô). Đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại». Tham số: `res` phong bì của Edit. Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback ⇒ applyDefaultLock)
+    this.cdr.markForCheck();
     return null;
   }
 
@@ -219,6 +263,7 @@ export class PartnerEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id || this.isDefaultRecord) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'partner.deleteBlocked' });
   };
 

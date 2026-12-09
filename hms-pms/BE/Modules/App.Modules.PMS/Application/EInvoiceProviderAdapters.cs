@@ -18,6 +18,9 @@ public static class EInvoiceProviderAdapters
     /// <summary>Mã bộ chuyển đổi Viettel.</summary>
     public const string Viettel = "VIETTEL";
 
+    /// <summary>Mã bộ chuyển đổi GIẢ LẬP (module #34, DEV CHỐT 2 của A-144) — không gọi mạng, CHỈ cấu hình nhãn môi trường Thử (Thật ⇒ từ chối khi lưu cấu hình và khi ký / phát hành).</summary>
+    public const string Simulator = "SIMULATOR";
+
     /// <summary>Tên khoá riêng bị khoá sau khi cấu hình đã có hoá đơn dùng (R-09-04-16).</summary>
     public const string AccountTaxCodeKey = "AccountTaxCode";
 
@@ -96,11 +99,37 @@ public static class EInvoiceProviderAdapters
             CapabilitiesOf(row => row.ViettelCell)),
     ];
 
+    /// <summary>Bộ chuyển đổi chỉ dùng với cấu hình nhãn Thử (chỉ THÊM — #34 review vòng 1 mục 13; tách khỏi <see cref="All"/> để danh sách nhà cung cấp THẬT không đổi).</summary>
+    public static IReadOnlyList<EInvoiceProviderAdapter> TestOnly { get; } =
+    [
+        // Chỉ THÊM (review vòng 1 mục 13): bộ giả lập của module hoá đơn #34 (EInvoiceSimulatorAdapter) — một bước, đủ khả năng, không khoá riêng, không gọi mạng.
+        new(Simulator, RequiresUsername: false, RequiresSecret: false, SupportsConnectionTest: false,
+            Enum.GetValues<ETaxRateType>(),
+            [],
+            Rows.Select(row => new EInvoiceProviderCapability(row.Code, row.Name, SimulatorSupported(row.Code), "Giả lập: không gọi nhà cung cấp, chỉ dùng chạy thử với cấu hình nhãn Thử", null)).ToList()),
+    ];
+
+    /// <summary>Mọi bộ chuyển đổi chọn được khi khai cấu hình: nhà cung cấp thật rồi bộ chỉ dùng thử.</summary>
+    public static IReadOnlyList<EInvoiceProviderAdapter> Catalog { get; } = [.. All, .. TestOnly];
+
+    /// <summary>Hàm làm gì: bộ chuyển đổi chỉ được dùng với cấu hình nhãn Thử (bộ giả lập). Tham số: <paramref name="providerCode"/>. Trả về: true với SIMULATOR. Tác dụng phụ: không.</summary>
+    /// <param name="providerCode">Mã nhà cung cấp.</param>
+    /// <returns>Chỉ nhãn Thử.</returns>
+    public static bool IsTestOnly(string? providerCode) => string.Equals(providerCode, Simulator, StringComparison.Ordinal);
+
+    /// <summary>Khả năng có / không của bộ giả lập theo số khả năng (ô mô tả ⇒ null).</summary>
+    private static bool? SimulatorSupported(string code) => code switch
+    {
+        "2" or "3a" or "3b" or "3c" or "6" or "12" => true,
+        "9" or "10" or "11" or "16" or "17" => false,
+        _ => null,
+    };
+
     /// <summary>Hàm làm gì: tra bộ chuyển đổi theo mã ĐÚNG CHỮ (chọn trong danh sách, không nhập tự do — R-09-04-5). Tham số: <paramref name="providerCode"/> — mã. Trả về: khai báo hoặc <c>null</c> khi chưa cài. Tác dụng phụ: không.</summary>
     /// <param name="providerCode">Mã nhà cung cấp.</param>
     /// <returns>Khai báo hoặc null.</returns>
     public static EInvoiceProviderAdapter? Find(string? providerCode)
-        => All.FirstOrDefault(x => string.Equals(x.ProviderCode, providerCode, StringComparison.Ordinal));
+        => Catalog.FirstOrDefault(x => string.Equals(x.ProviderCode, providerCode, StringComparison.Ordinal));
 
     private static List<EInvoiceProviderCapability> CapabilitiesOf(Func<CapabilityRow, Cell> pick)
         => Rows.Select(row => new EInvoiceProviderCapability(row.Code, row.Name, pick(row).IsSupported, pick(row).Description, pick(row).Evidence)).ToList();

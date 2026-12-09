@@ -59,6 +59,22 @@ public sealed class AdvancedNoteServiceRig : IDisposable
     /// <summary>Kết nối SQLite giữ mở (đóng là mất dữ liệu).</summary>
     public SqliteConnection Connection { get; }
 
+    /// <summary>Bộ ghi các lần đọc bảng tham chiếu <c>RoomAdvancedNote</c> của mọi request (giao dịch nào, mức cô lập nào — A-140 C3).</summary>
+    public CatalogReferenceCountRecorder References { get; } = new("RoomAdvancedNote");
+
+    /// <summary>Việc chạy MỘT lần ở đầu thân giao dịch kế tiếp (bên trong giao dịch, trên context của request) — giả «người khác» ghi / xoá chen, hoặc ném deadlock 1205 (khuôn FloorServiceRig của nhóm 3).</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
+    /// <summary>Hàm làm gì: mốc khoá lạc quan hiện tại của ghi chú nâng cao (<c>UpdatedDate ?? CreatedDate</c>, SQL thô — như giao diện đọc từ GetById). Trả về: mốc; Id không tồn tại ⇒ một mốc bất kỳ. Tác dụng phụ: không.</summary>
+    /// <param name="id">Id bản ghi.</param>
+    /// <returns>Mốc <c>ExpectedUpdatedDate</c> cần gửi.</returns>
+    public DateTime Stamp(int id)
+    {
+        using var command = Connection.CreateCommand();
+        command.CommandText = $"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"AdvancedNote\" WHERE Id = {id}";
+        return command.ExecuteScalar() is string text ? DateTime.Parse(text, System.Globalization.CultureInfo.InvariantCulture) : new DateTime(2026, 1, 1);
+    }
+
     /// <summary>
     /// Hàm làm gì: dựng MỘT request của vai trò thuộc đơn vị <paramref name="departmentId"/> — context mới + dịch vụ ghi chú nâng cao trên repository THẬT. Trả về: bộ request. Tác dụng phụ: mở context trên kết nối chung (rig tự dispose).
     /// </summary>
@@ -66,7 +82,7 @@ public sealed class AdvancedNoteServiceRig : IDisposable
     /// <returns>Request giả.</returns>
     public AdvancedNoteRequest Request(int departmentId = Dept1)
     {
-        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
+        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).AddInterceptors(References).Options);
         _owned.Add(db);
         var resolver = new FakeHotelResolver(new Dictionary<int, int> { [Dept1] = 1, [Dept2] = 2 });
         var hotel = new HotelContext(new FakeCurrentUserService(departmentId), new FakeAuthorizedUserResolver(), resolver, NullLogger<HotelContext>.Instance);
@@ -76,7 +92,7 @@ public sealed class AdvancedNoteServiceRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(db), [], () => { var inside = InsideNextTransaction; InsideNextTransaction = null; inside?.Invoke(db); });
         var serviceLog = new ListLogger<AdvancedNoteService>();
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var batch = new BatchActionExecutor(
@@ -97,15 +113,16 @@ public sealed class AdvancedNoteServiceRig : IDisposable
     public static CreateAdvancedNoteCommand NewNote(string code, string? name = null, EAdvancedNoteType? type = null)
         => new() { Code = code, Name = name ?? "Ghi chu " + code, Type = type, Status = true };
 
-    /// <summary>Lệnh Sửa giữ Mã / Tên / Loại, chỉ đặt Trạng thái (lệnh Sửa luôn mang đủ trường).</summary>
+    /// <summary>Lệnh Sửa đủ trường (PUT ghi đè đầy đủ) kèm mốc khoá lạc quan: vắng <paramref name="stamp"/> ⇒ mốc HIỆN TẠI của bản ghi (như giao diện vừa mở hộp — A-140 C2).</summary>
     /// <param name="id">Id ghi chú.</param>
     /// <param name="code">Mã.</param>
     /// <param name="name">Tên.</param>
     /// <param name="type">Loại.</param>
     /// <param name="status">Trạng thái.</param>
+    /// <param name="stamp">Mốc <c>ExpectedUpdatedDate</c> gửi lên; null ⇒ <see cref="Stamp"/>.</param>
     /// <returns>Lệnh sửa.</returns>
-    public static EditAdvancedNoteCommand EditNote(int id, string code, string name, EAdvancedNoteType? type = null, bool status = true)
-        => new() { Id = id, Code = code, Name = name, Type = type, Status = status };
+    public EditAdvancedNoteCommand EditNote(int id, string code, string name, EAdvancedNoteType? type = null, bool status = true, DateTime? stamp = null)
+        => new() { Id = id, Code = code, Name = name, Type = type, Status = status, ExpectedUpdatedDate = stamp ?? Stamp(id) };
 
     /// <summary>Thêm ghi chú bằng dịch vụ; khẳng định thành công.</summary>
     /// <param name="code">Mã.</param>

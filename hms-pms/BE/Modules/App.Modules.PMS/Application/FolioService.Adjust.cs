@@ -56,7 +56,7 @@ public partial class FolioService
             case ModeProducts:
                 if (ids.Count != 1)
                     return RejectField<FolioPostResultDTO>(nameof(m.TransactionIds), "Điều chỉnh theo sản phẩm chỉ chọn một giao dịch");
-                if (m.Products is not { Count: > 0 } || m.Products.Any(x => x.Quantity < 0 || FolioRules.Scale(x.Quantity) > 3) || m.Products.All(x => x.Quantity == 0))
+                if (m.Products is not { Count: > 0 } || m.Products.Any(x => x is null) || m.Products.Any(x => x.Quantity < 0 || FolioRules.Scale(x.Quantity) > 3) || m.Products.All(x => x.Quantity == 0))
                     return RejectField<FolioPostResultDTO>(nameof(m.Products), "Cần ít nhất một sản phẩm có số lượng trả lớn hơn 0");
                 break;
             case ModePercent:
@@ -105,6 +105,8 @@ public partial class FolioService
         var (maxPage, _) = await LimitsAsync(ct);
         if (CheckTarget(ctx, first.FolioReservationRoomId, first.Page, maxPage) is { } blocked)
             return StopWith(blocked);
+        if (await InvoiceLockedTargetAsync(ctx.Reservation.Id, first.FolioReservationRoomId, first.Page, ct) is { } invoiced)   // GATE-09 phần hoá đơn MOD-09 (F-09-06 R-09-06-45, #35)
+            return StopWith(invoiced);
 
         var adjustments = await _transactions.GetAllAsync(x => x.ReferentId != null && ids.Contains(x.ReferentId.Value) && x.ReferentType == ReferentEdit && x.Page != FolioRules.CancelledPage, ct);
         var remains = roots.ToDictionary(x => x.Id, x => RemainOf(x, adjustments.Where(a => a.ReferentId == x.Id).ToList()));
@@ -218,6 +220,7 @@ public partial class FolioService
         if (created.Any(x => Math.Abs(x.Total) > FolioRules.MaxTotal))
             return StopAt(nameof(m.Amount), FolioRules.MsgTotalLimit);
 
+        await LockStockProductsAsync([], itemRows.Values.SelectMany(x => x).Select(x => x.ProductId), timeout, ct);   // K59 (A-118, R-12-05-16): SAU khoá Transaction, TRƯỚC lần ghi đầu
         var all = new List<Transaction>();
         foreach (var row in created)
         {

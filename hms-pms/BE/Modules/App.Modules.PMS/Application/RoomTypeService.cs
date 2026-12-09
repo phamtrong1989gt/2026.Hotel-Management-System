@@ -185,6 +185,12 @@ public partial class RoomTypeService : IRoomTypeService
         {
             return APIResponseWith<RoomTypeDTO>.WithMessage(false, MSG_DUPLICATE);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi loại phòng — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<RoomTypeDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomTypeDTO>(ex); }
     }
 
@@ -193,7 +199,7 @@ public partial class RoomTypeService : IRoomTypeService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Sức chứa / Thứ tự / trùng / CHILD_ACTIVE.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm (PRD §5 / api.yaml): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-04-1) → định dạng (Trạng thái bắt buộc) → miền Sức chứa 1..20 / Thứ tự 0..9999 (R-02-04-7/8) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-04-6)
+    /// [Rule] Thứ tự kiểm (PRD §5 / api.yaml): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-04-1) → mốc <c>ExpectedUpdatedDate</c> (thiếu / lệch ⇒ ERR-STATE, A-140 C2) → định dạng (Trạng thái bắt buộc) → miền Sức chứa 1..20 / Thứ tự 0..9999 (R-02-04-7/8) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-04-6)
     /// → (Status true → false khi còn phòng ĐANG Sử dụng ⇒ CHILD_ACTIVE nêu số phòng, dưới ô Trạng thái — R-02-04-11). Phép đếm chạy TRONG giao dịch ghi (đếm lại ngay trước khi ghi). KHÔNG đòi cờ xác nhận khi chỉ còn tham chiếu khác (phòng đã ngừng, đơn, lịch sử, bảng giá…) —
     /// cảnh báo M4 là của giao diện (R-02-04-12) [AI-PROPOSED; PRD Q3 điều phối đã chốt: mặc định KHÔNG]. Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
     /// <c>HotelId</c> không bao giờ đổi (lệnh không mang; <c>Update</c> của repository có phạm vi cũng bỏ cột). [Side-effect] Điền UpdatedDate / UpdatedUser (R-02-04-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
@@ -206,6 +212,12 @@ public partial class RoomTypeService : IRoomTypeService
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại" (NOT_FOUND / 403 đứng TRƯỚC kiểm định dạng và miền — PRD §5, api.yaml).
             if (existing == null)
                 return APIResponseWith<RoomTypeDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2): thiếu mốc / mốc lệch (người khác đã sửa, bật / tắt hàng loạt sau lúc mở hộp) ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại bản ghi.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<RoomTypeDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return APIResponseWith<RoomTypeDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
             // [Guard] Status là nullable BẮT BUỘC ở lệnh sửa (không mặc định — chỉ lệnh THÊM mới mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → giá trị mặc định lặng lẽ.
             // Đường API đã bị chặn bởi [Required] ở lệnh; guard này che đường gọi trực tiếp dịch vụ (không qua MVC).
@@ -232,15 +244,16 @@ public partial class RoomTypeService : IRoomTypeService
             if (changeLines.Count == 0)
                 return APIResponseWith<RoomTypeDTO>.StatusOk(await ToDtoAsync(existing));
 
-            // Đếm lại + ghi trong MỘT giao dịch: vi phạm CHILD_ACTIVE thì trả lỗi, không ghi gì (giao dịch trống).
+            // Đếm lại + ghi trong MỘT giao dịch SERIALIZABLE (A-140 C3): khoá khoảng của phép đếm phòng đang Sử dụng tới khi commit; vi phạm CHILD_ACTIVE thì trả lỗi, không ghi gì (giao dịch trống).
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<RoomTypeDTO>?>(async () =>
             {
                 var guard = await CheckEditGuardsAsync(existing, newStatus, ct);
                 if (guard != null) return guard;
 
+                var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = nextStamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
@@ -248,7 +261,7 @@ public partial class RoomTypeService : IRoomTypeService
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);
 
             if (blocked != null)
                 return blocked;
@@ -257,13 +270,20 @@ public partial class RoomTypeService : IRoomTypeService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn".
-            _logger.LogInformation("Loại phòng {RoomTypeId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<RoomTypeDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (RoomTypeConfiguration): người khác đã sửa / bật-tắt / xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ cùng ERR-STATE như lệch ExpectedUpdatedDate (A-140 C2);
+            // giao diện nạp lại (đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại»).
+            _logger.LogInformation("Loại phòng {RoomTypeId} đã đổi / không còn khi lưu — trả ERR-STATE.", model.Id);
+            return APIResponseWith<RoomTypeDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<RoomTypeDTO>.WithMessage(false, MSG_DUPLICATE);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi loại phòng — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<RoomTypeDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomTypeDTO>(ex); }
     }
@@ -271,11 +291,11 @@ public partial class RoomTypeService : IRoomTypeService
     /// <summary>Xoá THẬT một loại phòng khi không còn tham chiếu ở 8 cột của 7 bảng.</summary>
     /// <param name="id">Id loại phòng.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
+    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; ERR-STATE (Field = ExpectedUpdatedDate) khi người khác vừa sửa / bật-tắt bản ghi giữa lúc nạp và lúc xoá (A-145); hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
     /// <remarks>
     /// [Rule] Đếm lại 8 cột (<c>Room</c> · <c>ReservationRoom</c> · <c>RoomMoveHistory</c> From + To · <c>TicketPriceForDay</c> · <c>TicketPriceForHour</c> · <c>TicketPriceEALCheckIn</c> · <c>NightAuditAvailability</c>; MỌI trạng thái, bảng có <c>HotelId</c> trong khách sạn của vai trò)
     /// NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; tổng &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE — R-02-04-13/20). Bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-02-04-5).
-    /// Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, như Zone].
+    /// Giao dịch xoá chạy ở mức SERIALIZABLE (A-140 C3) — không khoá ngoại vật lý (A-60) nên khoá khoảng của phép đếm là thứ chặn bản ghi tham chiếu chen vào.
     /// [Side-effect] Xoá dòng <c>dbo.RoomType</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<RoomTypeDTO>> Delete(int id, CancellationToken ct = default)
@@ -294,10 +314,10 @@ public partial class RoomTypeService : IRoomTypeService
                 if (total > 0) return total;
 
                 _repository.Delete(entity);
-                await _logService.AddLogAsync(entity.Id, $"Xóa loại phòng: '{entity.Name}' (mã '{entity.Code}')");
+                await _logService.AddLogAsync(entity.Id, $"Xoá loại phòng: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-140 C3, lessons #26): khoá khoảng của 8 phép đếm tham chiếu tới khi commit — bản ghi tham chiếu chen vào giữa lúc đếm và lúc xoá phải chờ
 
             // [Guard] Còn tham chiếu → chặn xoá, giữ bản ghi (R-02-04-13); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -307,9 +327,17 @@ public partial class RoomTypeService : IRoomTypeService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn".
-            _logger.LogInformation("Loại phòng {RoomTypeId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<RoomTypeDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE … WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng (UpdatedDate là concurrency token): người khác vừa SỬA / bật-tắt (hàng CÒN ⇒ ERR-STATE, không xoá — giao diện nạp lại)
+            // HOẶC vừa XOÁ (hàng MẤT ⇒ «Dữ liệu không tồn tại») — đọc lại để phân biệt (A-145, khuôn GuestClass / Service).
+            var stillThere = await _repository.ExistsAsync(id, ct);
+            _logger.LogInformation("Loại phòng {RoomTypeId} đổi / mất khi xoá (người khác vừa ghi) — còn: {StillThere}.", id, stillThere);
+            return stillThere ? CatalogEditStamp.StateChanged<RoomTypeDTO>() : APIResponseWith<RoomTypeDTO>.WithMessage(false, ResponseMessages.NotFound);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi loại phòng — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<RoomTypeDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomTypeDTO>(ex); }
     }

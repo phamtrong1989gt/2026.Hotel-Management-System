@@ -21,7 +21,7 @@ public sealed class ShiftDefinitionControllersPermissionTests
         ["DeactivateShiftDefinition"] = "Deactivate",     // quyền RIÊNG
         ["ReactivateShiftDefinition"] = "Reactivate",     // quyền RIÊNG
         ["Export"] = "Export",                            // R67 — quyền RIÊNG, KHÔNG dùng Index
-        ["ImportTemplate"] = "Edit",                      // R67 buộc Import / ImportTemplate ⇒ Edit (DEVIATION D2)
+        ["ImportTemplate"] = "Edit",                      // R67 buộc Import / ImportTemplate ⇒ Edit ở thuộc tính; quyền Create kiểm THÊM trong thân (A-140 — ShiftDefinitionImportPermissionTests)
         ["Import"] = "Edit",
     });
 }

@@ -47,7 +47,7 @@ public class EarlyLatePriceLookup : IEarlyLatePriceLookup
 
         // [Guard] Thiếu / sai đầu vào ⇒ từ chối lời gọi (R-04-03-38).
         if (request.RoomTypeId is not { } roomTypeId || request.PartnerGroupId is not { } partnerGroupId || request.Minutes is not { } minutes || request.Date is not { } date)
-            return Invalid("Thiếu loại phòng, nhóm nguồn khách, số phút hoặc ngày tra phụ phí");
+            return Invalid("Thiếu loại phòng, nhóm đối tác, số phút hoặc ngày tra phụ phí");
         if (request.EalType is not (0 or 1))
             return Invalid("Loại phụ phí chỉ nhận 0 (đến sớm) hoặc 1 (về muộn)");
         if (request.RatePlanId is not null)
@@ -57,7 +57,7 @@ public class EarlyLatePriceLookup : IEarlyLatePriceLookup
         // [Guard] Loại phòng và nhóm phải thuộc đúng khách sạn của lời gọi (R-04-03-2/38). Truy vấn theo điều kiện trên repository có phạm vi: khách sạn khác ⇒ không thấy.
         if (!await _roomTypeRepository.AnyAsync(x => x.Id == roomTypeId && x.HotelId == hotelId, ct)
             || !await _partnerGroupRepository.AnyAsync(x => x.Id == partnerGroupId && x.HotelId == hotelId, ct))
-            return new EarlyLatePriceResult { Reason = EarlyLatePriceResult.ReferenceInvalid, Message = "Loại phòng hoặc nhóm nguồn khách không thuộc khách sạn" };
+            return new EarlyLatePriceResult { Reason = EarlyLatePriceResult.ReferenceInvalid, Message = "Loại phòng hoặc nhóm đối tác không thuộc khách sạn" };
 
         var hotel = await _hotelRepository.GetSingleAsync(true, x => x.Id == hotelId, ct);
         if (hotel is null)

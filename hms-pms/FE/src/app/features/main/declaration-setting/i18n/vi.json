@@ -39,6 +39,7 @@
     "saveHint": "Có hiệu lực ngay, không cần tải lại",
     "saved": "Đã lưu cấu hình khai báo lưu trú",
     "saveFailed": "Chưa lưu được cấu hình, vui lòng thử lại",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — chưa lưu gì. Trang sẽ tải lại cấu hình của khách sạn hiện tại.",
     "reload": "Tải lại",
     "retry": "Thử lại",
     "loadError": "Không tải được cấu hình khai báo lưu trú",

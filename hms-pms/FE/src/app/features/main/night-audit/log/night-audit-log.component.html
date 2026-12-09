@@ -1,0 +1,52 @@
+<!-- log/night-audit-log.component.html — F-11-04 M1 «Danh sách nhật ký đóng ngày» (list chỉ đọc; khuôn list có hàng chip của lõi). Hàng chip Loại = <g-status-chips> nối ba tên của lớp nền (khoá lọc actionFilter).
+     #findTpl: ô lọc Ngày (cột `date_find`) = ct-date-range ghi ĐÚNG khoá BE `fromDate` / `toDate` (NightAuditLogSearchPagedCommand) — KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34: ô khoảng của lõi không cho chọn Từ > Đến; khoảng ngược chỉ lọt qua URL ⇒ không gọi); cột khác <g-cell-find> mặc định theo `find.param`.
+     #cellTpl: hai cột số cảnh báo «—» khi dòng không có dữ liệu kiểm; bốn cột niêm phong tiền đúng dấu lưu. Rỗng / lọc rỗng cùng câu SRS (UI-11-04-10), đang lọc thêm «Xóa bộ lọc». -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="night-audit.log.empty" actionLabel="night-audit.log.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="history" title="night-audit.log.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('actionText') {
+      @let a = actionView(element);
+      <span class="g-status"><mat-icon>{{ a.icon }}</mat-icon>{{ a.key | translate }}</span>
+    }
+    @case ('warningCount') { <span>{{ countText(element, element.warningCount) }}</span> }
+    @case ('highWarningCount') { <span>{{ countText(element, element.highWarningCount) }}</span> }
+    @case ('sealRevenue') { <span>{{ money(element.sealRevenue) }}</span> }
+    @case ('sealPayment') { <span>{{ money(element.sealPayment) }}</span> }
+    @case ('sealCash') { <span>{{ money(element.sealCash) }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('date_find') {
+      <ct-date-range class="input-sm mb-0" [ngModelFrom]="params['fromDate'] ?? null" [ngModelTo]="params['toDate'] ?? null"
+        (ngModelChangeFrom)="setDate('fromDate', $event)" (ngModelChangeTo)="setDate('toDate', $event)" (enter)="runSearch()" />
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'history'" [title]="'night-audit.log.title' | translate" />
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="night-audit.log.chipsLabel" ariaKey="night-audit.log.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="night-audit.log.loadError" errorDescription="night-audit.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

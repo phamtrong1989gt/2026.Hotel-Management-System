@@ -44,7 +44,7 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
     // dev chốt N ⇒ khai `// CODE-LEN: N` và `width = N × 9 + 20` (không quickFilter).
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27 / L10: cột trạng thái KHÔNG khai độ rộng — lõi tự tính
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),
@@ -119,7 +119,7 @@ export class BookingStatusComponent extends BaseMainModuleComponent<BookingStatu
 
   /**
    * Cỡ trang MẶC ĐỊNH của màn = 50 (R-01-04-16; spec `model.yaml` root.listStandard.pageSize.default): ghi đè accessor của lớp nền (`BaseMainModuleComponent.defaultPageSize`, platform ui/base 1.12.0) —
-   * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. BE kẹp tối đa 100 (`NormalizePageSize`).
+   * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. BE kẹp tối đa 100 (`ListStandard.ClampPageSize`).
    */
   protected override get defaultPageSize(): number { return BOOKING_STATUS_PAGE_SIZE; }
 

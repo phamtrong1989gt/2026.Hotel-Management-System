@@ -1,0 +1,35 @@
+// detail/rd-body.component.scss — khung CAO CỐ ĐỊNH (hộp không đổi cỡ giữa đang tải / lỗi / dữ liệu) + hai cột tự cuộn. Chỉ token; không màu / cỡ chữ cứng, không !important.
+// 29rem vừa hai phòng-đơn; khung nhìn thấp hơn 768 thì co theo trần thân hộp của lõi (8vh đỉnh + đầu / chân hộp). SÀN 14rem: màn rất thấp / phóng 400% không co về 0 — khi đó `mat-dialog-content` cuộn.
+:host { display: block; }
+
+.rd { display: flex; flex-direction: column; block-size: max(14rem, min(29rem, calc(100vh - var(--g-dialog-top, 8vh) - 14rem))); min-block-size: 0; }
+.rd__progress { flex: 0 0 auto; block-size: var(--g-space-1); }
+.rd--busy .rd__cols { opacity: 0.6; }
+
+.rd__cols { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); align-items: stretch; min-block-size: 0; transition: opacity var(--g-dur-fast) var(--g-ease-out); }
+
+// Đệm 4px để bóng thẻ không bị khung cuộn cắt.
+.rd__col { display: flex; flex-direction: column; gap: var(--g-space-3); min-block-size: 0; overflow: auto; padding: var(--g-space-1); }
+.rd__col > * { flex: 0 0 auto; }
+// Khoảng giữa các thẻ do `gap` của cột lo (ux-global §4b U1).
+.rd__col > .g-fg { margin-bottom: 0; }
+.rd__col > .g-card { margin: 0; }
+
+section.rd__side { gap: var(--g-space-3); padding-block: var(--g-space-3); }
+.rd__note { white-space: pre-line; overflow-wrap: anywhere; }
+// Tên ghi chú nâng cao dài tới 200 ký tự: riêng nhãn này được xuống dòng (`.g-badge` của lõi giữ một dòng).
+.g-badge.rd__tag { min-inline-size: 0; max-inline-size: 100%; border-radius: var(--g-radius-md); white-space: normal; overflow-wrap: anywhere; }
+
+section.rd__block { gap: var(--g-space-2); padding-block: var(--g-space-3); }
+section.rd__block--overdue { border-color: color-mix(in srgb, var(--g-color-error) 40%, var(--g-color-surface)); background: color-mix(in srgb, var(--g-color-error) 5%, var(--g-color-surface)); }
+.rd__block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--g-space-2); }
+.pms-card-dot.rd__dot-lock { background: color-mix(in srgb, var(--g-color-error) 12%, var(--g-color-surface)); color: var(--g-color-error); }
+
+.rd__none { align-items: center; justify-content: center; }
+.rd__col > .rd__none { flex: 1 0 auto; }
+
+// Dưới 960px lưới lõi về một cột: cuộn cả khung thay vì từng cột.
+@media (max-width: 960px) {
+  .rd__cols { display: flex; flex-direction: column; overflow: auto; }
+  .rd__col { flex: 0 0 auto; overflow: visible; }
+}

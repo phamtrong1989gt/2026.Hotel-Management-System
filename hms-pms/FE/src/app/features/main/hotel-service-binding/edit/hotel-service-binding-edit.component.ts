@@ -18,7 +18,9 @@ import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-f
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { EligibleServiceOptionDTO, HotelServiceBindingCommand, HotelServiceBindingDTO } from '../hotel-service-binding.model';
 import { HotelServiceBindingService } from '../hotel-service-binding.service';
-import { ServicePreview, buildSavePayload, eligibleOptionsOf, formatPercent, hotelIdOrNull, numOrNull, previewOf } from '../hotel-service-binding.util';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { ServicePreview, buildSavePayload, noEligibleKey, dialogShouldLock, eligibleOptionsOf, expectedServiceIdOf, formatPercent, hotelIdOrNull, isStaleBindingReply, numOrNull, previewOf } from '../hotel-service-binding.util';
 
 @Component({
   selector: 'app-hotel-service-binding-edit',
@@ -36,6 +38,9 @@ export class HotelServiceBindingEditComponent
 
   /** Mã cấu hình đang Gán / Đổi (từ dòng của lưới). */
   readonly bindingCode: string;
+
+  /** Khoá câu «Chưa có dịch vụ phù hợp» theo mã của dòng (DEPOSIT có luật dịch vụ riêng — R-02-12-20). */
+  get noEligibleKey(): string { return noEligibleKey(this.bindingCode); }
 
   /** Địa chỉ gốc để ô Dịch vụ tự gọi tìm: dịch vụ ĐỦ ĐIỀU KIỆN cho mã này của khách sạn đang chọn. */
   readonly serviceApiUrl: string;
@@ -182,9 +187,43 @@ export class HotelServiceBindingEditComponent
    * Lưu CHUẨN của hộp (ghi đè saveApi của base): form hợp lệ ⇒ POST /SaveBinding (Gán và Đổi dùng MỘT lệnh). Thân dựng bằng `buildSavePayload` (`hotelId` là LỰA CHỌN, `bindingCode` của dòng, `serviceId` đã chọn). Trả về Promise phong bì
    * để footer toast + đóng (lỗi mang `field` ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp). Tác dụng phụ: gọi SaveBinding (quyền Edit); chọn lại chính dịch vụ đang gán ⇒ máy chủ không đổi gì, không nhật ký.
    */
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (khuôn floor-edit — lessons #25) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /**
+   * Khách sạn đã đổi sau khi mở hộp ⇒ hộp KHOÁ (A-145): ô chọn Dịch vụ `[disabled]` + `[searchBlocked]` (ngừng gọi SearchEligibleServices với khách sạn cũ, bỏ đáp ứng còn bay — tránh 403 ⇒ /error + sự kiện bảo mật giả),
+   * footer `[readonly]` (chỉ còn Đóng), g-note `hotel-service-binding.hotelChanged`; KHÔNG gửi SaveBinding. Người dùng đóng hộp rồi mở lại từ danh sách.
+   */
+  hotelChanged = false;
+
+  /**
+   * Ngữ cảnh đổi khi hộp đang mở (lõi gọi): CHỈ khi khách sạn THẬT SỰ đổi (`dialogShouldLock` — sự kiện `account`, đơn vị khác lúc mở) ⇒ khoá hộp MỘT lần + báo; làm mới tài khoản cùng đơn vị / sự kiện khác ⇒ bỏ qua.
+   * Tham số: `change` sự kiện ngữ cảnh. Tác dụng phụ: bật `hotelChanged`, toast cảnh báo, vẽ lại hộp.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (!dialogShouldLock(change.kind, this.hotelChanged, this.openedDepartment, this.roleContext.currentDepartment)) return;
+    this.hotelChanged = true;
+    this.gSnack.warn({ title: this.translate.instant('hotel-service-binding.hotelChanged') });
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Lưu (Gán / Đổi): form hợp lệ ⇒ SaveBinding kèm `expectedServiceId` = dịch vụ ĐANG THẤY ở dòng lúc mở hộp (null = «Chưa gán» — A-142, decisions #5). Khách sạn đã đổi ⇒ chặn, KHÔNG gửi.
+   * Máy chủ báo ERR-STATE (người khác vừa Gán / Đổi / Bỏ gán) ⇒ toast câu của máy chủ, ĐÓNG hộp (màn nạp lại bảng sáu dòng), trả null (không đặt lỗi dưới ô). Tác dụng phụ: POST SaveBinding.
+   */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged || !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) return this.errorResult(this.translate.instant('hotel-service-binding.hotelChanged'));   // lessons #25
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     const raw = this.form.getRawValue();
-    return firstValueFrom(this.service.saveBinding(buildSavePayload(raw.hotelId, this.bindingCode, raw.serviceId)));
+    return firstValueFrom(this.service.saveBinding(buildSavePayload(raw.hotelId, this.bindingCode, raw.serviceId, expectedServiceIdOf(this.data?.dto))))
+      .then((res) => {
+        const m = this.responseAdapter.mutation(res);
+        if (!isStaleBindingReply(m)) return res;
+        this.gSnack.warn({ title: m.message ?? '' });
+        this.close();
+        return null;
+      });
   };
 }

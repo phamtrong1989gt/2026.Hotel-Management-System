@@ -1,0 +1,38 @@
+{
+  "SheetName": "Huy_va_NoShow",
+  "FileName": "BaoCaoTyLeHuyNoShow",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Loại phòng / Nhóm đối tác"
+    },
+    {
+      "PropertyName": "Booked",
+      "Header": "Phòng-đơn đã đặt"
+    },
+    {
+      "PropertyName": "Cancelled",
+      "Header": "Huỷ"
+    },
+    {
+      "PropertyName": "NoShow",
+      "Header": "Không đến"
+    },
+    {
+      "PropertyName": "CancelPercent",
+      "Header": "Tỷ lệ huỷ (%)"
+    },
+    {
+      "PropertyName": "NoShowPercent",
+      "Header": "Tỷ lệ không đến (%)"
+    },
+    {
+      "PropertyName": "CancelNoShowPercent",
+      "Header": "Tỷ lệ huỷ và không đến (%)"
+    },
+    {
+      "PropertyName": "CancelFee",
+      "Header": "Phí huỷ ghi trong kỳ"
+    }
+  ]
+}

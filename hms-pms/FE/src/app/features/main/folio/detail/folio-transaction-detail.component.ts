@@ -1,16 +1,18 @@
-// detail/folio-transaction-detail.component.ts — M2 «Hộp chi tiết giao dịch» (detail-dialog, dialog-xl, CHỈ ĐỌC — không Lưu, không Xoá; F-08-01 R-08-01-20). Ba nhóm ct-info (Phát sinh · Tiền · Liên kết) + bảng dòng sản phẩm;
-// giao dịch đối ứng mở lại chính hộp này. Mọi lượt nạp dừng khi hộp đóng / khách sạn đổi (lessons #25). UI/UX: ct-info + g-table có sẵn, KHÔNG SCSS riêng.
-import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit } from '@angular/core';
+// detail/folio-transaction-detail.component.ts — M2 «Hộp chi tiết giao dịch» (detail-dialog, dialog-xl, CHỈ ĐỌC — không Lưu, không Xoá; F-08-01 R-08-01-20).
+// [dev 2026-12-08, bản mẫu đã chốt] Cột «Tiền» đọc như phiếu tính (phiếu thu / chi chỉ một dòng) cạnh «Phát sinh» + «Liên kết»; sản phẩm đứng đầu khi dịch vụ theo sản phẩm; ô trống không hiện;
+// giao dịch liên kết mở TRONG cùng hộp, có «Quay lại». Số lấy nguyên từ máy chủ. Mọi lượt nạp dừng khi hộp đóng / khách sạn đổi (lessons #25). KHÔNG SCSS riêng.
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Inject, Injector, OnInit, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
-import { formatMoneyVi } from '@core/utils/money.util';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_CANCELLED_PAGE, FolioTransactionDetailDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
-import { mustStop } from '../folio.util';
+import { folioDate, folioDateTime, folioMoney, folioNumber, folioRate, mustStop, txRoomText } from '../folio.util';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 export interface FolioTransactionDetailData {
   id: number;
@@ -34,8 +36,19 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
   loadState: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
   errorMessage = '';
   tx: FolioTransactionDetailDTO | null = null;
-  groups: { icon: string; titleKey: string; info: CtInfoOption[] }[] = [];
+  /** Các dòng của phiếu tính trước dòng «Tổng» (phiếu thu / chi: rỗng). */
+  moneyLines: { label: string; value: string; hint?: string }[] = [];
+  originInfo: CtInfoOption[] = [];
+  linkInfo: CtInfoOption[] = [];
+  /** Giao dịch đang xem trong hộp (đổi khi mở giao dịch liên kết). */
+  currentId: number;
+  /** Đang nạp giao dịch khác: giữ nội dung cũ (mờ), không vẽ lại khung xương. */
+  busy = false;
+  readonly cancelledPage = FOLIO_CANCELLED_PAGE;
 
+  /** Các giao dịch đã xem trước đó (nút «Quay lại» lùi một bước). */
+  private readonly trail: number[] = [];
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroyed = false;
   private subscription?: Subscription;
 
@@ -46,6 +59,7 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
     injector: Injector,
   ) {
     super(injector, FolioService, dialogRef);
+    this.currentId = data.id;
     this.form = this.fb.group({});
     injector.get(DestroyRef).onDestroy(() => { this.destroyed = true; this.subscription?.unsubscribe(); });
   }
@@ -55,81 +69,110 @@ export class FolioTransactionDetailComponent extends BaseDialogModuleComponent<F
     this.reload();
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng ⇒ đóng hộp (lessons #25). */
-  protected override onContextChanged(): void {
-    this.close();
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Dựng tiêu đề hộp từ khoá dịch của chức năng. */
   get titleText(): string {
-    return this.translate.instant('folio.detail.title', { id: this.data.id, service: this.tx?.serviceName ?? '' });
+    return this.translate.instant('folio.detail.title', { id: this.tx?.id ?? this.currentId, service: this.tx?.serviceName ?? '' });
   }
+
+  /** Giao dịch «Quay lại» sẽ về; null = đang ở giao dịch mở đầu tiên. */
+  get backId(): number | null { return this.trail.length ? this.trail[this.trail.length - 1] : null; }
+
+  /** Dịch vụ theo sản phẩm: bảng sản phẩm là nội dung chính nên đứng đầu. */
+  get itemsFirst(): boolean { return this.tx?.billType === 1; }
 
   /** Nhãn trang: «HỦY» cho trang 100. */
   pageText(page: number): string { return page === FOLIO_CANCELLED_PAGE ? this.translate.instant('folio.pageTab.cancelled') : String(page); }
 
   /** Định dạng số tiền VND nguyên có dấu phân cách hàng nghìn; trống thì hiện dấu gạch. */
-  money(value: number | null | undefined): string { return value === null || value === undefined ? '—' : formatMoneyVi(value, { maxDecimals: 0 }); }
+  money(value: number | null | undefined): string { return folioMoney(value); }
 
   /** Nạp giao dịch mới nhất theo Id (không có / khách sạn khác ⇒ «Dữ liệu không tồn tại»). */
   reload(): void {
     this.subscription?.unsubscribe();
     const turn = this.roleContext.currentDepartment;
-    this.loadState = 'loading';
-    this.subscription = this.service.transaction(this.data.id).subscribe({
+    if (!this.tx) this.loadState = 'loading';
+    this.busy = true;
+    this.subscription = this.service.transaction(this.currentId).subscribe({
       next: (res) => {
         if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
         const outcome = this.responseAdapter.mutation(res);
         const dto = outcome.ok ? this.responseAdapter.payload<FolioTransactionDetailDTO>(res) : null;
+        this.busy = false;
         if (!dto) {
+          this.tx = null;
           this.loadState = 'missing';
           this.errorMessage = outcome.message ?? '';
         } else {
           this.tx = dto;
-          this.buildGroups(dto);
+          this.build(dto);
           this.loadState = 'ready';
+          queueMicrotask(() => this.host.nativeElement.querySelector('mat-dialog-content')?.scrollTo({ top: 0 }));
         }
         this.cdr.markForCheck();
       },
-      error: () => { this.loadState = 'error'; this.cdr.markForCheck(); },
+      error: () => { this.busy = false; this.tx = null; this.loadState = 'error'; this.cdr.markForCheck(); },
     });
   }
 
-  /** Mở chính hộp này cho một giao dịch liên kết (đối ứng / thay thế). */
+  /** Mở một giao dịch liên kết (đối ứng / thay thế) TRONG chính hộp này. */
   openOther(id: number): void {
-    if (id === this.data.id) return;
-    this.dialog.open(FolioTransactionDetailComponent, { data: { ...this.data, id }, autoFocus: false, panelClass: ['dialog-xl'] });
+    if (id === this.currentId) return;
+    this.trail.push(this.currentId);
+    this.currentId = id;
+    this.reload();
   }
 
-  /** Ba nhóm thông tin chỉ đọc theo R-08-01-20. */
-  private buildGroups(d: FolioTransactionDetailDTO): void {
-    const t = (key: string) => this.translate.instant(key);
+  /** Lùi về giao dịch đã xem trước đó. */
+  back(): void {
+    const id = this.trail.pop();
+    if (id === undefined) return;
+    this.currentId = id;
+    this.reload();
+  }
+
+  /** Chế độ ghi bằng CHỮ (H5): 0 «Thường» · 1 «Điều chỉnh» (model.yaml PostMode); trống ⇒ «—», giá trị lạ ⇒ chính số đó. */
+  private postModeText(mode: number | null | undefined): string {
+    if (mode === null || mode === undefined) return '—';
+    return mode === 0 ? this.translate.instant('folio.detail.postModeName.normal') : mode === 1 ? this.translate.instant('folio.detail.postModeName.adjust') : String(mode);
+  }
+
+  /**
+   * Nội dung chỉ đọc theo R-08-01-20 — «Tiền» như phiếu tính (giá × số lượng → giảm giá → trước thuế phí → phí → thuế → tổng; phiếu thu / chi chỉ dòng tổng), «Phát sinh», «Liên kết»; ô trống bỏ.
+   * Ngày hệ thống «dd/MM/yyyy», thời điểm ghi «dd/MM/yyyy HH:mm:ss» (H5). Mã và dịch vụ nằm ở tiêu đề, trang ở nhãn cạnh tiêu đề (và dòng «Trang»).
+   */
+  private build(d: FolioTransactionDetailDTO): void {
+    const t = (key: string, params?: object) => this.translate.instant(key, params);
     const yes = (v: boolean) => t(v ? 'folio.yes' : 'folio.no');
-    const dt = (v: string | null | undefined) => (v ? new Date(v).toLocaleString('vi-VN') : '—');
-    this.groups = [
-      {
-        icon: 'event', titleKey: 'folio.detail.groupOrigin',
-        info: [
-          { label: t('folio.col.id'), value: d.id }, { label: t('folio.col.service'), value: d.serviceName }, { label: t('folio.col.room'), value: d.roomCode ?? '—' },
-          { label: t('folio.detail.folio'), value: d.folioName }, { label: t('folio.col.page'), value: this.pageText(d.page) }, { label: t('folio.col.dateSystem'), value: dt(d.dateSystem).split(',')[0] },
-          { label: t('folio.detail.shift'), value: d.shiftId ?? '—' }, { label: t('folio.col.createdUser'), value: d.createdUserName ?? '—' }, { label: t('folio.detail.createdDate'), value: dt(d.createdDate) },
-        ] as CtInfoOption[],
-      },
-      {
-        icon: 'payments', titleKey: 'folio.detail.groupMoney',
-        info: [
-          { label: t('folio.col.quantity'), value: d.quantity }, { label: t('folio.col.price'), value: this.money(d.price) }, { label: t('folio.col.totalDiscount'), value: this.money(d.totalDiscount) },
-          { label: t('folio.col.totalFirstTax'), value: this.money(d.totalFirstTax) }, { label: t('folio.col.totalService'), value: this.money(d.totalService) }, { label: t('folio.col.totalTax'), value: this.money(d.totalTax) },
-          { label: t('folio.col.total'), value: this.money(d.total) },
-        ] as CtInfoOption[],
-      },
-      {
-        icon: 'link', titleKey: 'folio.detail.groupLink',
-        info: [
-          { label: t('folio.detail.referentType'), value: d.referentType ?? '—' }, { label: t('folio.detail.postMode'), value: d.postMode ?? '—' }, { label: t('folio.detail.hasRealCash'), value: yes(d.hasRealCash) },
-          { label: t('folio.detail.paymentRef'), value: d.paymentRef ?? '—' }, { label: t('folio.col.note'), value: d.note ?? '—' },
-        ] as CtInfoOption[],
-      },
+    const row = (label: string, value: string, hint?: string) => ({ label, value, hint });
+    const filled = (list: { label: string; value: unknown; hint?: string }[]): CtInfoOption[] =>
+      list.filter((o) => o.value !== null && o.value !== undefined && o.value !== '' && o.value !== '—').map((o) => ({ ...o, isTranslate: false }));
+    const discountHint = d.discountRate ? folioRate(d.discountRate) : d.discountPrice ? t('folio.detail.calc.how.discountAmount', { value: this.money(d.discountPrice) }) : undefined;
+    const lines = [
+      // Ghi theo sản phẩm: giá × số lượng đã ở bảng sản phẩm, không lặp.
+      ...(d.billType === 1 && d.items.length ? [] : [row(`${t('folio.col.price')} × ${t('folio.col.quantity')}`, `${this.money(d.price)} × ${folioNumber(d.quantity)}`)]),
+      row(t('folio.detail.calc.discount'), this.money(d.totalDiscount), discountHint),
+      row(t('folio.col.totalFirstTax'), this.money(d.totalFirstTax)),
+      row(t('folio.detail.calc.service'), this.money(d.totalService), d.serviceRate ? folioRate(d.serviceRate) : undefined),
+      row(t('folio.col.totalTax'), this.money(d.totalTax), d.taxRate ? folioRate(d.taxRate) : undefined),
     ];
+    this.moneyLines = d.nature === 1 ? [] : lines;
+    this.originInfo = filled([
+      { label: t('folio.col.room'), value: txRoomText(d, t('folio.card.noRoom')) }, { label: t('folio.detail.folio'), value: d.folioReservationRoomId ? d.folioName : t('folio.card.main') }, { label: t('folio.col.page'), value: this.pageText(d.page) },
+      { label: t('folio.col.dateSystem'), value: folioDate(d.dateSystem) }, { label: t('folio.detail.shift'), value: d.shiftId }, { label: t('folio.col.createdUser'), value: d.createdUserName },
+      { label: t('folio.detail.createdDate'), value: folioDateTime(d.createdDate) },
+    ]);
+    this.linkInfo = filled([
+      { label: t('folio.detail.referentType'), value: d.referentType }, { label: t('folio.detail.postMode'), value: this.postModeText(d.postMode) },
+      { label: t('folio.detail.hasRealCash'), value: yes(d.hasRealCash), hint: t('folio.detail.hasRealCashHint') },
+      { label: t('folio.detail.paymentRef'), value: d.paymentRef }, { label: t('folio.col.note'), value: d.note },
+    ]);
   }
 }

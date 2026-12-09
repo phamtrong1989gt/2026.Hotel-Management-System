@@ -33,6 +33,8 @@ public partial class FolioService
             return RejectField<FolioPostResultDTO>(nameof(m.Amount), "Số tiền phải là số nguyên đồng");
         if (m.PaymentRef is { } reference && reference.Trim().Length > FolioRules.PaymentRefMaxLength)
             return RejectField<FolioPostResultDTO>(nameof(m.PaymentRef), FolioRules.MsgPaymentRefTooLong);
+        if (CheckReason(m.Reason, FolioRules.MsgReasonRequired, FolioRules.MsgReasonTooLong) is { } reason)
+            return RejectField<FolioPostResultDTO>(nameof(m.Reason), reason);
         return null;
     }
 
@@ -56,6 +58,8 @@ public partial class FolioService
         var expected = m.ExpectedBillBalances;
         if (expected is not { Count: > 0 })
             return Reject<FolioPostResultDTO>(FolioRules.CodeErrInput, FolioRules.MsgPayAllInput);
+        if (expected.Any(x => x is null))   // phần tử null trong JSON ⇒ ERR-INPUT, không để chạm NullReference (lỗi 500)
+            return Reject<FolioPostResultDTO>(FolioRules.CodeErrInput, FolioRules.MsgNullLine);
         if (expected.Count > FolioRules.MaxPayAllBills)
             return RejectField<FolioPostResultDTO>(nameof(m.ExpectedBillBalances), FolioRules.MsgPayAllLimit(expected.Count));
         // MỘT bill MỘT cặp: cặp lặp sẽ khiến hai dòng cùng đưa MỘT bill về 0 ⇒ trả gấp đôi (bài học #29).
@@ -94,6 +98,8 @@ public partial class FolioService
         {
             if (CheckTarget(ctx, bill.FolioReservationRoomId, bill.Page, maxPage) is { } blocked)
                 return StopWith(blocked);
+            if (await InvoiceLockedTargetAsync(ctx.Reservation.Id, bill.FolioReservationRoomId, bill.Page, ct) is { } invoiced)   // GATE-09 phần hoá đơn MOD-09 (F-09-06 R-09-06-45, #35)
+                return StopWith(invoiced);
         }
 
         // ── Mã tham chiếu dùng chung (R-08-03-28): bắt buộc khi MỘT dòng dùng dịch vụ có cờ; cảnh báo mềm chỉ so với giao dịch đã commit trước lệnh (R-08-03-19) ──

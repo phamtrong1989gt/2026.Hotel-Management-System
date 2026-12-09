@@ -172,6 +172,54 @@ export function validateExtendForm(v: ExtendFormValues, currentPlannedEnd: unkno
   return e;
 }
 
+// ─── VALIDATOR THEO Ô (lỗi của ô = validator trên control; ô ngày LÕI tự hiện câu `messageKey` dưới ô — UL34) ─────────────
+
+/** Lỗi mang câu của một ô (hợp đồng `{ messageKey }` của control lõi): khoá lỗi → `{ messageKey: 'room-block.err.<khoá>' }`. */
+export type RoomBlockFieldError = Record<string, { messageKey: string }>;
+
+/** Phần tối thiểu của control mà validator ô đọc: nhóm cha (lấy giá trị thô của CẢ form — luật so ngày cần ô khác). Kiểu tự khai ⇒ util KHÔNG import Angular, vẫn chạy bằng `node --test`. */
+export interface RoomBlockRuleControl {
+  parent?: { getRawValue(): unknown } | null;
+}
+
+/** Validator của một ô ngày: nhận control, trả lỗi mang câu hoặc null. */
+export type RoomBlockFieldRule = (control: RoomBlockRuleControl) => RoomBlockFieldError | null;
+
+/**
+ * Khoá lỗi của luật ⇒ lỗi mang câu cho ô: khoá «…Required» đặt vào khoá `required` (dùng KÈM và đứng SAU `Validators.required`: dấu * giữ, câu riêng thay `validate.required` — như `requiredWithMessage` của lõi);
+ * khoá khác ⇒ khoá `roomBlockRule` (control lõi hiện qua `customError`). Không có khoá ⇒ null. Tham số: `key` khoá lỗi của `validateBlockForm` / `validateExtendForm`. Trả về: lỗi hoặc null.
+ */
+export function fieldRuleError(key: string | undefined): RoomBlockFieldError | null {
+  if (!key) return null;
+  const error = { messageKey: `room-block.err.${key}` };
+  return key.endsWith('Required') ? { required: error } : { roomBlockRule: error };
+}
+
+/**
+ * Validator ô «Ngày bắt đầu» / «Ngày cuối khoá dự kiến» của hộp Khoá (M2) và Khoá hàng loạt (B6) — CÙNG luật `validateBlockForm` (R-02-06-4 / 5), đọc giá trị thô của cả form qua `control.parent`.
+ * Ô chưa gắn vào nhóm (lúc dựng) ⇒ null (hộp kiểm lại sau khi gắn). Đổi Ngày bắt đầu / Loại / ngày hệ thống ⇒ hộp phải `updateValueAndValidity` ô phụ thuộc.
+ * Tham số: `field` ô áp luật; `systemDate` hàm đọc ngày hệ thống HIỆN TẠI (null = chưa biết ⇒ lỗi `noSystemDate`). Trả về: validator.
+ */
+export function blockFieldRule(field: 'startDate' | 'plannedEndDate', systemDate: () => string | null): RoomBlockFieldRule {
+  return (control) => {
+    const raw = control.parent?.getRawValue();
+    if (!raw || typeof raw !== 'object') return null;
+    return fieldRuleError(validateBlockForm(raw as BlockFormValues, systemDate())[field]);
+  };
+}
+
+/**
+ * Validator ô «Ngày cuối khoá dự kiến MỚI» của hộp Gia hạn (M3) — CÙNG luật `validateExtendForm` (R-02-06-18): lớn hơn ngày cuối hiện tại, không trước ngày hệ thống; chưa biết ngày hệ thống ⇒ `noSystemDate`.
+ * Tham số: `currentPlannedEnd` hàm đọc ngày cuối dự kiến của khoá cũ; `systemDate` hàm đọc ngày hệ thống hiện tại. Trả về: validator.
+ */
+export function extendFieldRule(currentPlannedEnd: () => unknown, systemDate: () => string | null): RoomBlockFieldRule {
+  return (control) => {
+    const raw = control.parent?.getRawValue();
+    if (!raw || typeof raw !== 'object') return null;
+    return fieldRuleError(validateExtendForm(raw as ExtendFormValues, currentPlannedEnd(), systemDate()).newPlannedEndDate);
+  };
+}
+
 /** Ngày NHỎ NHẤT chọn được ở ô «Ngày cuối mới» của hộp Gia hạn: ngày lớn hơn trong (ngày hệ thống, ngày liền sau ngày cuối hiện tại). Tham số: `currentPlannedEnd`, `systemDate`. Trả về: `yyyy-MM-dd` hoặc null khi chưa biết gì. */
 export function extendMinDate(currentPlannedEnd: unknown, systemDate: string | null): string | null {
   const afterCurrent = addDays(currentPlannedEnd, 1);

@@ -5,6 +5,9 @@ namespace App.Modules.PMS.Application.DTO;
 /// </summary>
 public class DeclarationSettingDTO : DeclarationSettingValuesDTO
 {
+    /// <summary>Khách sạn của bản đọc (suy từ vai trò, A-83) — CHỈ trả về để giao diện nhận ra khách sạn đổi giữa chừng (dừng Lưu, không gộp bản của khách sạn khác — A-145, khuôn NotificationSetting); lệnh Lưu KHÔNG nhận.</summary>
+    public int HotelId { get; set; }
+
     /// <summary>Tên khách sạn đang mở.</summary>
     public string HotelName { get; set; } = string.Empty;
 

@@ -1,10 +1,10 @@
 # SCREEN SPEC — Reservation (Đơn đặt phòng) — format SLS 3.1.0 (cây `nodes`) — ĐỢT 1 (A-104)
 # NGUỒN: mục «Giao diện» của F-06-01 (M1–M4), F-06-02 (M1–M2), F-06-03 (M1), F-06-05 (M1–M2), F-06-09 (M1–M8) [dev duyệt 2026-11-21] · prep-prompt.md (DEV CHỐT 7: màn phức tạp ⇒ HOÃN UI/UX, ux/kinds + control có sẵn, không CSS riêng).
-# MÀN RIÊNG route FE `reservation` (menu «Đặt phòng», nhóm «Đặt phòng»). Màn của đợt 2–4 (M8–M11, M14–M20, M29–M39) KHÔNG dựng; nút / lối vào của chúng KHÔNG hiện hoặc khoá kèm chú thích «sẽ có ở đợt sau».
+# MÀN RIÊNG route FE `reservation` (menu «Đặt phòng», nhóm «Đặt phòng»). Màn của đợt 2–4 dựng theo từng đợt (đợt 4 A-137: hộp lô, tab nhật ký lô, gợi ý xếp phòng, nhập khách — khối cuối); nút / lối vào của chúng KHÔNG hiện hoặc khoá kèm chú thích «sẽ có ở đợt sau».
 # Lượt FE (lượt 2) đọc tệp này + ui-debt.md; spec khung `master-detail-dialog` fullscreen chưa có mẫu biên dịch sống ⇒ dựng bằng g-form-sections + bảng con (ghi nợ UI-06-01-1).
 module: Reservation
 
-screenCount: 9
+screenCount: 23
 
 uxBrief: "Lễ tân xem danh sách đơn của khách sạn đang mở, mở hộp đơn xem phòng-đơn / giá / khách, tạo đơn mới theo loại phòng, xếp phòng, Check-in và quản lý khách trong phòng."
 
@@ -19,67 +19,172 @@ screens:
   # ─── M1: Danh sách đơn (F-06-01 M1) ───
   # Nút trang: «Thêm mới» (mở M5, quyền Create), «Xuất danh sách phòng-đơn» chỉ ở hộp đơn. Dải cảnh báo đơn tạm giữ quá hạn (GetOverdueHoldCount) bấm ⇒ lọc OnlyOverdueHold.
   # Chip Trạng thái 0–4 (NoShow, Booked, Cancel, Checkin, Checkout). Ô Tìm kiếm ≥ 2 ký tự; hai khoảng ngày phải đủ hai đầu (≤ 366 ngày); Đối tác chọn qua SearchPartners (kể cả Ngừng).
+  # A-146 (review R4): ô Tìm đúng 1 ký tự GIỮ chữ ở ô lọc và KHÔNG gọi API (lọc sai cũng không gọi, không xoá ô lọc); đổi ngữ cảnh theo khuôn booking-status — danh mục ⇒ bỏ qua, làm mới cùng
+  # khách sạn ⇒ tải lại giữ lọc, khách sạn khác ⇒ bỏ ngay dòng / tổng / dải tạm giữ của khách sạn cũ rồi về bộ lọc mặc định.
   - name: ReservationList
     type: list
     ui: { goal: "Tìm và mở đơn đặt phòng của khách sạn đang mở.", emphasis: [bookingReference, status] }
     filterRow: true
-    uses: [SearchPaged, GetOverdueHoldCount, SearchPartners]
+    # ĐỔI 2026-12-03 theo dev (decisions #94 / #94.1 / #94.2 — bộ cột chốt): CHUẨN DANH SÁCH CỦA LÕI — ô lọc ở cột + «Tra cứu nâng cao» (BE SearchBuilder trả searchFilter) + tiêu chí riêng ngăn
+    # «Bộ lọc» (keyword · roomCode · guestName · departureFrom/To — trải bảng con, lõi chưa mô tả được: GAP); hàng chip của lõi = LỐI TẮT (shortcut 1…5, GET Count theo ngày hệ thống);
+    # Ngày đặt / ngày trả lọc ở tra cứu nâng cao / ngăn «Bộ lọc» vì lõi chưa có ô lọc khoảng ngày dạng gọn (GAP — phiếu đề nghị); tác vụ dòng MỘT nút theo tình huống + ⋮; Xuất Excel theo bộ lọc.
+    statusChips: { none: true, reason: "Hàng chip của lõi dùng cho LỐI TẮT nghiệp vụ (tham số shortcut — Đến / Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ, GET Count); Trạng thái lọc bằng ô chọn ở cột (decisions #94.2). Khoá statusChips chưa mô tả được chip không phải cột (GAP)" }
+    uses: [SearchPaged, Count, Export, SearchPartners, SearchPartnerGroups, GetFormContext, GetOverdueHoldCount]   # GetOverdueHoldCount: giữ cho bên gọi cũ — lưới dùng lối tắt «Tạm giữ quá hạn» của Count
     columns:
-      - { field: bookingReference, cell: text, width: 150 }
-      - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, width: 220 }
-      - { field: ordererFullName, cell: text, width: 200 }
-      - { field: bookingName, cell: text, width: 180 }
-      - { field: rentalType, cell: text, width: 110 }
-      - { field: status, cell: text, width: 150 }
-      - { field: isVisitors, cell: text, width: 90 }
+      # BỘ CỘT GỌN (dev chốt 2026-12-08, decisions #119): 6 cột hiện vừa khổ 1366; thông tin phụ thành dòng nhỏ trong ô; cột đã gộp ẨN mặc định, GIỮ ô lọc, bật lại ở «Cấu hình cột».
+      - { field: bookingReference, cell: text, find: text, width: 148 }   # dòng phụ «Đặt dd/MM HH:mm»; icon tạm giữ
+      - { field: status, cell: pill, key: EReservationRoomStatus, find: select, filterParam: status, multi: true, sortable: false, width: 116 }   # chọn NHIỀU; dòng phụ Đến / Đi hôm nay
+      - { field: ordererFullName, cell: text, find: text, width: 168 }   # icon khách đoàn; dòng phụ điện thoại · Tên đặt phòng; ô lọc khớp tên HOẶC SĐT
+      - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, multi: true, width: 150 }   # dòng phụ nhóm đối tác khi khác tên
+      - { field: arrival, cell: text, find: dateRange, width: 168 }   # «Lưu trú» (Nhận → Trả · đêm; dòng phụ Phòng · Khách); ô lọc ngày dạng gọn
+      - { field: totalAmount, cell: price, align: right, width: 216 }   # «Số dư Folio»; dòng phụ «DV x · Đã thu y» (Đã thu hiện số dương)
+      - { field: createdDate, cell: createdDate, width: 105, hidden: true }
+      - { field: isVisitors, cell: text, find: bool, align: center, width: 108, hidden: true }
+      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, filterParam: partnerGroupId, multi: true, width: 130, hidden: true }
+      - { field: isArrivalToday, cell: text, find: select, key: ETodayKind, filterParam: todayKind, width: 118, hidden: true }   # «Hôm nay» 1 Đến · 2 Đi — lối chính là chip lối tắt
+      - { field: serviceAmount, cell: price, align: right, width: 110, hidden: true }   # Tổng tiền dịch vụ — Σ Transaction Nature 0 (decisions #94.6)
+      - { field: paidAmount, cell: price, align: right, width: 110, hidden: true }   # Tổng tiền đã thu — Σ Nature 1, giữ dấu
+      - { field: ordererPhone, cell: text, find: text, width: 115, hidden: true }
+      - { field: bookingStatusName, cell: text, width: 130, hidden: true }
+      - { field: rentalType, cell: text, width: 110, hidden: true }
+      - { field: createdUser, cell: user, object: createdUserObject, width: 140, hidden: true }
       - { field: note, cell: text, width: 220, hidden: true }
-      - { field: createdUser, cell: user, object: createdUserObject, width: 160 }
-      - { field: createdDate, cell: createdDate, width: 170 }
-      - { field: updatedDate, cell: text, width: 170, hidden: true }
-    filters: [status, keyword, arrival, departure, partnerId]
+      - { field: updatedDate, cell: date, width: 110, hidden: true }
+    filters: [bookingReference, status, ordererFullName, isVisitors, partnerGroupId, partnerId, arrival, todayKind]
     rowActions: [detail]
     bulkActions: []
 
-  # ─── M2: Hộp thoại đơn (F-06-01 M2; bốn khối I–IV; MỘT hộp cho xem + ghi, chỉ đọc khi Status ∉ {Booked, Checkin}) ───
+  # ─── M2: Hộp CHI TIẾT ĐƠN (F-06-01 M2) — THIẾT KẾ LẠI 2026-12-03, dev DUYỆT bản vẽ + chốt UI-06-01-10…15 (ui-design-detail.md; bản HTML ui-design-detail.mock.html) ───
+  # dialog-fullscreen KHÔNG footer: đầu hộp (mã đơn + pill trạng thái + badge VIP / tạm giữ / chỉ xem; nút Folio · Thêm phòng · ⋮ · Sửa đơn) + DẢI ĐẦU ĐƠN cố định (khối không title — nằm TRÊN tab:
+  # đối tác · nhóm giá / người đặt / lưu trú / tiền của đơn — GetMoneySummary, quyền Detail UI-06-01-13) + BỐN TAB theo thứ tự UI-06-01-11 (block có title = một tab):
+  # (1) Phòng & giá — lưới phòng-đơn × đêm GetPriceGrid (UI-06-01-12; thay bảng phòng 10 cột) + bảng điều khiển phòng-đơn đang chọn (GetRoom / GetRoomGuests / thao tác phòng theo trạng thái)
+  #     + chế độ «Sửa giá» theo đêm (PreviewRoomPrices → hộp «Lưu giá theo đêm» dialog-md có lý do → EditRoomPrices; quyền EditRoomPrice — UI-06-01-14, R-06-04-17 ĐỔI); phân trang máy chủ 20/50/100 NGOÀI lưới
+  #     (g-table-footer, khoá khi đang sửa giá). (2) Thanh toán — CHỈ XEM SearchPayments (chip loại có số + bảng — v2 #108). (3) Thông tin đơn — BA cột thẻ (#121, thay bảng 2 cột #109). (4) Lịch sử — BẢNG GetHistory
+  #     (LOG / PRICE / MOVE / BATCH — v2 #108; «Tải thêm» theo nextCursor; nút «Nhật ký đầy đủ» mở hộp nhật ký lõi). Lô / Xuất / hộp con GIỮ như cũ (A-146: lô xét mọi phòng-đơn đã chọn ở các trang đã mở; đổi khách sạn khi hộp mở ⇒ GIỮ hộp, chỉ xem).
   - name: ReservationDialog
     type: detail-dialog
-    ui: { goal: "Xem thông tin đơn, danh sách phòng-đơn, lược đồ giá và khách trong phòng; mở Xếp phòng / Check-in / Khách.", emphasis: [bookingReference, partnerName] }
+    ui: { goal: "Hub nghiệp vụ của một đơn: chọn phòng-đơn trong lưới giá rồi làm thao tác kế tiếp; đọc tiền / thanh toán; sửa giá theo đêm; tra lịch sử.", emphasis: [bookingReference, status] }
     dialog: { size: fullscreen, variant: primary }
     dto: ReservationDetailDTO
-    uses: [GetById, SearchRooms, GetRoomCounts, GetRoomPrices, GetRoomGuests, GetHighlightedGuests, ExportRooms]
+    uses: [GetById, GetRoomCounts, GetPriceGrid, GetMoneySummary, SearchPayments, GetHistory, PreviewRoomPrices, EditRoomPrices, SearchRooms, GetRoom, GetRoomGuests, GetRoomPrices, GetHighlightedGuests, ExportRooms]   # SearchRooms / GetRoomPrices: hộp con + lô (giữ hợp đồng cũ)
+    # v2 — DEV CHỐT 2026-12-04 (decisions #108; ui-design-detail.md «v2» V2-1…18 + UI-06-01-16…20 theo mặc định). Không đổi API / DTO.
     nodes:
-      - kind: detail
-        title: "I. Người đặt và đối tác"
-        nodes: [ { field: bookingReference }, { field: partnerName }, { field: partnerGroupName }, { field: ordererFullName }, { field: ordererPhone }, { field: ordererEmail } ]
-      - kind: detail
-        title: "II. Thông tin đặt phòng"
-        nodes: [ { field: rentalType }, { field: paymentName }, { field: bookingStatusName }, { field: onlineCode }, { field: isHold }, { field: holdUntil }, { field: note } ]
+      - kind: detail   # DẢI ĐẦU ĐƠN ở khe [summary-band] của g-dialog-header, lớp g-card g-card--band — #111 (dev CHỐT 2026-12-05, thay V2-1 7 ô tỉ lệ khác nhau): 8 ô RỘNG BẰNG NHAU (lưới 8 × 1fr; < 1600 px gồm 1366 ⇒ 2 hàng × 4: hàng 1 đơn, hàng 2 tiền), vạch ngăn đều, lề trong như nhau; mỗi ô subgrid 3 hàng [nhãn muted / giá trị đậm / dòng phụ] THẲNG giữa các ô; chữ dài «…» + title, không xuống dòng. Ô: (1) Trạng thái — pill + «Lập dd/MM/yyyy HH:mm» (createdDate; đếm phòng-đơn theo trạng thái khi ≥ 2 trạng thái ở tooltip pill) · (2) Đối tác — tên + CHỈ nhóm đối tác (bỏ «nguồn …»; nhóm trùng tên ⇒ không dòng phụ) · (3) Người đặt (+ CHỈ SĐT; ẩn danh ⇒ «Đã ẩn danh», không SĐT — #109 W2) · (4) Lưu trú — «dd/MM → dd/MM/yyyy» (thuê giờ «dd/MM HH:mm → HH:mm»), phụ «n đêm · n phòng · n khách»; thứ + NL/TE/EB ở tooltip · (5) Tiền phòng (phụ «đã ghi Folio x» khi > 0) · (6) Tổng tiền dịch vụ — Σ phí đã ghi Folio = balance + paidNet của GetMoneySummary (CÙNG số cột ServiceAmount của danh sách, decisions #94.6; GetById không điền ServiceAmount — không đổi BE), phụ «gồm tiền phòng đã ghi x» khi ≠ 0 · (7) Đã thu (phụ «gồm cọc y» khi > 0) · (8) Số dư Folio (MỘT ⓘ; màu R-08-01-6; phụ «Dự kiến còn thu x» = expectedToCollect khi còn đêm chưa ghi — UI-06-01-16; #121: dòng này IN ĐẬM, đứng riêng dưới số dư). Số tiền căn trái như nhãn. Tiền: vẽ «0» rồi điền, mờ + aria-busy khi nạp lại; lỗi ⇒ «—» (STAT-NA) + ⟳
+        nodes: [ { field: bookingReference }, { field: status }, { field: createdDate }, { field: partnerName }, { field: partnerGroupName }, { field: ordererFullName }, { field: ordererPhone }, { field: rentalType }, { field: roomPlanned }, { field: serviceAmount }, { field: paidNet }, { field: balance } ]   # bookingReference = tiêu đề g-dialog-header «Đơn BK-…» (không phải ô dải); serviceAmount = balance + paidNet (GetMoneySummary — #111 ô 6)
+      - kind: readonly-table   # TAB 1 «Phòng & giá» — .g-table-wrap > g-list-toolbar (không [host]; chip CÓ SỐ, ẩn chip 0 trừ «Tất cả» + chip đang chọn — UI-06-01-17, lọc ở màn; đơn ≤ 1 phòng-đơn ⇒ không chip / ô tìm; #113 mục 1 (dev CHỐT 2026-12-05): BỎ nút «Tìm» + ô nổi — ô tìm của LÕI luôn hiện mép phải; theo v2.17 (#114b) = «Tìm tên khách» (searchPlaceholder «Họ tên khách đang ở…» · searchMaxlength 100 · searchDebounce 400; Enter / ✕ / ngừng gõ mới chốt; 1 ký tự chờ — không gọi API, không báo đỏ; đổi từ khoá ⇒ trang 1), Sửa giá + dấu chờ nạp lại ở toolbar-actions — V2-5/6) + g-simple-table [framed]=false [stickyStart]=5 [stickyEnd]=1|4 THEO KHUNG (v2.16 mục 6 / v2.17: ≥ 1154 px ⇒ 4, hẹp hơn ⇒ 1) stickyHeader stickyFooter [cellSpan] (thuê giờ trải các cột đêm — V2-8); «Loại phòng» nhận phần dư, «Tổng» 130 px sát đêm cuối (UI-06-01-18, V2-7); #113 mục 3–4 (dev CHỐT): nhóm dính PHẢI Tổng 130 → «Tiền DV» 96 (folioCharges; tooltip «Tiền phòng đã ghi x · Dịch vụ, phụ thu y», x = folioRoomPosted, y = DV − x) → «Đã TT» 96 (folioPaid, số dương) → «Số dư Folio» 112; tiêu đề ngắn + headerTooltip; số 0 / không số ⇒ chữ mờ («—» khi null); nạp lại giữ lưới cũ (LoadGate — mờ is-loading + dấu chờ nhỏ khi > 250 ms); lọc TRONG CỘT chờ lõi (backlog #113). #111 mục 9 (VỊ TRÍ đã đổi ở #113): cột «Số dư Folio» (112 px, căn phải) — số dư Folio của phòng-đơn (folioBalance của lưới giá, thiếu ⇒ của phòng-đơn; CÙNG số dòng «Folio» bảng điều khiển), tông chữ theo balanceTone: > 0 warn · < 0 info · 0 muted, null ⇒ «—»; hàng «Tổng theo đêm» ô trống (cả Tiền DV / Đã TT); bấm số không mở gì; chế độ Sửa giá vẫn hiện, chỉ đọc; đêm hôm nay headerClass + headerTooltip; chân «Phòng: n ⓘ», chú giải chỉ mục có trên trang, phân trang chỉ khi > 20 (V2-9). Bảng điều khiển phải (#121, thay 3 dòng V2-10): xem khối «ĐỔI 2026-12-09 (#121)» bên dưới
+        title: "Phòng & giá"
+        columns: [ { field: roomCode }, { field: rowTotal }, { field: folioCharges }, { field: folioPaid }, { field: folioBalance } ]   # #113: nhóm dính phải Tổng → Tiền DV → Đã TT → Số dư Folio (#111 mục 9) — các cột thuộc tính khác vẽ bằng template (vòng 6)
+        # ĐỔI 2026-12-05 theo dev (#114 mục 6–7 — ui-design-detail.md «v2.16 — #114»; THAY ô tìm chung #113 mục 1 ghi ở dòng kind trên):
+        #   • LỌC TRONG CỘT của LÕI (g-simple-table column.find + [(findValue)] + (findChange), findDebounce 400, emptyText «Không có phòng-đơn khớp bộ lọc»): cột Phòng ô chữ «Số phòng»
+        #     (param roomCode) · cột Khách ô chữ «Tên khách» (param guestName — khách ĐANG Ở) · cột Loại phòng ô chọn «Mọi loại phòng» (param roomTypeId — danh mục = loại CÓ trong đơn, từ các
+        #     phòng-đơn hộp đã nạp) · Trạng thái GIỮ chip. Luật ô chữ = máy chủ (CheckKeyword: < 2 ký tự = không lọc — không gọi API, không đỏ; quá 100 ký tự ⇒ máy chủ từ chối đúng trường (MsgSearchLong — #114 mục 7)).
+        #     Đổi ô lọc ⇒ TRANG 1, nạp lại MƯỢT (gridGate giữ lưới cũ — #113 D12); SearchRooms + GetPriceGrid CÙNG tham số; đang lọc cột mà 0 dòng ⇒ bảng VẪN vẽ (giữ hàng lọc) + nút
+        #     «Xoá bộ lọc» ở hàng công cụ. Hàng công cụ KHÔNG còn ô tìm (searchLabel / searchPlaceholder bỏ; i18n grid.search / grid.searchHint gỡ).
+        #   • [stickyEnd] THEO KHUNG: khung còn ≥ 2 đêm TRỌN khi dính cả 4 cột tiền (≥ 1106 px) ⇒ 4 (như #113); hẹp hơn (1366 — khung ~926–950) ⇒ 1: CHỈ «Tổng» dính, ba cột tiền đi TRƯỚC «Tổng»
+        #     và cuộn cùng đêm (thứ tự hẹp Tiền DV → Đã TT → Số dư Folio → Tổng [AI-PROPOSED]); đo trong fitGrid (CÙNG ResizeObserver của lưới); 1366 thấy 2 đêm trọn (#114b; #113: 0).
+        #   • VÌ SAO chỉ ghi chú (không khai `find` ở columns): screen-layout-standard §3 — readonly-table «KHÔNG find» (vocab đóng, cấm bịa khoá) ⇒ ô lọc cột của lưới này = GAP báo điều phối
+        #     (như `matrix:` #110 C4). Khớp mã: roomCode → find text param roomCode · type → find select param roomTypeId (#114b: guests KHÔNG find).
+        # ĐỔI 2026-12-06 theo dev (#114b — ui-design-detail.md «v2.17 — #114b»; decisions #114b):
+        #   • Cột Phòng 84 → 132 px (ô lọc «Số phòng» đọc TRỌN gợi ý + mã — dev «~120», đo thật 120 còn «Số phò»); khối trái 500 px, «Loại phòng» vẫn nhận phần dư; ngưỡng dính 4 = 1154 px.
+        #   • Cột Khách hiện SỐ khách («1/2») ⇒ BỎ ô lọc ở cột; «Tìm tên khách» = ô tìm của LÕI ở mép phải hàng công cụ (g-list-toolbar searchLabel reservation.grid.searchGuest ·
+        #     searchPlaceholder reservation.grid.searchGuestHint · searchMaxlength 100 · searchDebounce 400; param guestName — khách ĐANG Ở; 1 ký tự chờ; đổi ⇒ TRANG 1, gridGate giữ lưới cũ;
+        #     hiện cùng điều kiện chip — đơn > 1 phòng-đơn hoặc đang lọc; «Xoá bộ lọc» xoá cả ô này).
+        #   • Ô lọc Loại phòng KHÔNG placeholder riêng ⇒ chữ chuẩn «Tất cả» của lõi («Mọi loại phòng» bị cắt ở 1366); danh mục = MỌI loại của đơn từ GetRoomCounts.roomTypes (máy chủ cũ ⇒ phòng-đơn đã nạp).
+        #   • Khung hẹp (chỉ «Tổng» dính): thứ tự Tiền DV → Đã TT → Số dư Folio → Tổng — dev CHỐT (hết [AI-PROPOSED] của #114).
+        # ĐỔI 2026-12-06 (#116 — ui-design-detail.md «v2.18 — #116»; decisions #116; review lần 6 W1 / N2 / N4):
+        #   • «Xuất Excel» (R-06-01-19) theo BỘ LỌC ĐANG ÁP của lưới: chip trạng thái + ô lọc cột Phòng / Loại phòng + «Tìm tên khách» (FE `roomListFilter` — CÙNG hàm dựng tham số với trang lưới;
+        #     payload ExportRoomsPayload + roomCode / guestName); câu «Xuất {{n}} dòng» và khoá nút theo `roomsTotal` (số dòng ĐÃ lọc = số dòng của tệp).
+        #   • Ô lọc Loại phòng: loại không có tên ⇒ nhãn i18n `reservation.label.roomTypeRef` («Loại phòng #id»), không chuỗi cứng. Cột «Tổng» (xếp dọc): số căn GIỮA ô, cùng đường chân chữ với số đêm.
+        # ĐỔI 2026-12-06 (#118 — ui-design-detail.md «v2.20 — #118»; decisions #118; dev CHỐT «chốt theo mặc định»): cột đêm của lưới MẶC ĐỊNH chỉ MỘT — đêm của NGÀY HỆ THỐNG
+        #   (nhãn «Hôm nay · T3 01/12», cột 174 px từ #121 (trước 150); ngày hệ thống NGOÀI kỳ lưu trú ⇒ đêm gần nhất — đầu / cuối — nhãn ghi ngày thật + chú thích «Hôm nay chưa thuộc kỳ lưu trú» ở hàng
+        #   dưới lưới cạnh «Phòng: n ⓘ»); g-button lõi sm pill outlined ở toolbar-actions «Xem tất cả lược đồ giá» ⇄ «Chỉ xem hôm nay» (lưới ≤ 1 đêm không nút) ⇒ MỌI đêm như #114b
+        #   (cột 110 px, tự cuộn tới hôm nay, dính theo khung). «Sửa giá» CHỈ ở chế độ xem tất cả (lưới ≤ 1 đêm luôn có); đang Sửa giá khoá chuyển chế độ; mở hộp luôn «hôm nay» (không nhớ);
+        #   nạp lại giữ chế độ + giữ lưới cũ. Hàng «Tổng theo đêm» + chú giải theo cột đang vẽ. BE KHÔNG đổi. Không thêm khoá lạ vào vocab (chỉ ghi chú, như các khối trên).
+        # ĐỔI 2026-12-09 (#121 — dev CHỐT bản mẫu «chi tiết đơn oke rồi, ghép thực tế đi»; ui-design.md v3; THAY phần tương ứng của #108 / #109 / #111 / #113 / #114 / #118 ghi ở trên):
+        #   • Hình thức: tab liền khung (pms-tabs-joined) · bảng pms-table-m3 · icon trong chữ pms-icon-inline · bảng phòng thẻ nổi pms-card-raised.
+        #   • Chip lọc phòng: Tất cả · Chưa xếp · Chưa có khách · rồi trạng thái (Đã đặt · Đang ở · Đã trả · Huỷ · Không đến).
+        #   • Ô «chọn tất cả» ba trạng thái ở tiêu đề cột tick (aria reservation.batch.pickAll): phạm vi = phòng thao tác lô được của TRANG đang xem; trần CF-10 + câu sẵn có; bỏ chọn chỉ bỏ trang này; không phòng chọn được ⇒ ẩn.
+        #   • Cột MỚI «Nhận / Trả» (116 px, sau «Khách», NGOÀI khối dính trái): hai dòng dd/MM/yy HH:mm — giờ thực (SearchRooms actualCheckInTime / actualCheckOutTime) in đậm, chưa có thì giờ dự kiến chữ mờ (thiếu phòng-đơn ⇒ checkInTime / checkOutTime của dòng lưới); tooltip đủ năm; chú giải chân lưới.
+        #   • Ngưỡng dính cả 4 cột tiền = 1270 px (trước 1154); khung hẹp chỉ «Tổng»: phần lẻ dồn cho «Loại phòng» ⇒ cột «Hôm nay» + «Tổng» thấy trọn, không cột tiền nào bị che dở (1366); «tất cả đêm» ở 1366 thấy 1 đêm trọn khi chưa cuộn, 2 sau khi cuộn qua «Nhận / Trả».
+        #   • Cột đêm «Hôm nay» nền TRUNG TÍNH (chỉ dòng đang chọn mang tông primary; Sửa giá giữ tông của ô); phòng đang chọn = nhãn nền đậm + «›»; ô màu chú giải chỉ khi có cột đêm khác hôm nay; cột «Khách» chỉ có icon khi CHƯA có khách.
+        #   • Bảng phòng: đầu = icon trong vòng tròn · mã phòng lớn + loại / tầng · trạng thái; «Lưu trú · n đêm|n giờ» với nút chữ «Đã đổi phòng n lần» (lỗi tải: «Thử lại») trên CÙNG hàng tiêu đề; hai dòng «Nhận» / «Trả» dd/MM/yyyy HH:mm + «Thực tế · dự kiến …» | «Dự kiến»; người; Folio.
+        #     Khách: mỗi người một thẻ; đang nạp khách của phòng vừa chọn ⇒ thẻ khung xương đúng guestCount (0 ⇒ câu «chưa có khách»), không vẽ khách phòng cũ; cảnh báo sức chứa + câu gợi ý máy chủ DƯỚI các thẻ; giờ vào / ra có năm.
+        stickyFirstColumn: true
+        # CỘT ĐÊM sinh lúc chạy (#109 W3 — khớp mã): nguồn footerByDate, khoá / nhãn = date, ô = cells[] khớp date (FE dựng map theo date), số tiền; tông theo isPosted (success) / isManual (primary) /
+        # lockReason quá khứ (muted). KHÔNG trần số cột, KHÔNG nút «Tuần trước / Tuần sau»: lưới CUỘN NGANG (khối 5 cột thuộc tính dính trái + nhóm 4 cột Tổng · Tiền DV · Đã TT · Số dư Folio dính phải — #113; tự cuộn tới đêm hôm nay
+        # khi mở hộp / đổi trang / đổi lọc — #109 mục 6); số đêm tối đa = ReservationRules.MaxStayNights (366).
+        # VÌ SAO KHÔNG khai khoá `matrix:` (#110 C4 — sau review lần 5): nguồn `_bmad/custom/screen-layout-standard.md` §3.6 (gate C46) — `maxColumns` 1..100 BẮT BUỘC và «MÀN phải áp
+        # trần», trái chốt dev #109 mục 6 «bỏ trần số cột, lưới cuộn ngang»; khung chưa có cách khai ma trận cuộn ngang không trần ⇒ khai cột cố định ở đây, cột đêm do màn sinh (GAP báo điều phối).
+      - kind: readonly-table   # TAB 2 «Thanh toán» — CHỈ XEM (R-06-01-27). v2 (V2-11…13): bỏ 5 thẻ số; .g-table-wrap > g-list-toolbar chip loại CÓ SỐ (totalsByKind[].count, ẩn chip 0) + nút bật / tắt «Hiện giao dịch đã huỷ» (g-button toggle, mặc định bật) + bảng [framed]=false, hàng tổng theo chip; MỘT dòng «Chỉ xem…» dưới bảng; 0 giao dịch (kể cả huỷ) ⇒ CHỈ g-empty-state + «Mở Folio» (có quyền); dòng đã huỷ chữ muted, số gạch, không vào tổng. #121: bảng pms-table-m3 pms-table-m3--rows, «Ghi lúc» 160px, Mã tham chiếu không chữ mono
+        title: "Thanh toán"
+        columns: [ { field: dateSystem }, { field: createdDate }, { field: kind }, { field: serviceName }, { field: folioLabel }, { field: paymentRef }, { field: amount }, { field: createdUser }, { field: note } ]
+      - kind: detail   # TAB 3 «Thông tin đơn» — ĐỔI 2026-12-09 (#121, thay MỘT ct-info bảng 2 cột của #109): BA cột thẻ .g-card (g-grid-3), thẻ cuối mỗi cột giãn cho đáy thẳng: cột 1 «Thời gian lưu trú» + «Ghi chú» · cột 2 «Đối tác và nguồn đặt» + «Đơn đặt phòng» · cột 3 «Người đặt» + «Theo dõi»; mỗi thẻ một ct-info inline (Ghi chú = đoạn chữ giữ xuống dòng). Nội dung / điều kiện như #109: bookingName + colorVisitors khi Khách đoàn (#105 S3; màu = mã màu) · holdUntil khi Tạm giữ (#106; isHoldOverdue ⇒ «· Quá hạn» tông warn) · autoMoveToMain khi bật (nhãn «Ghi tiền mặc định vào sổ quỹ chung» — R-08-02-9). Trạng thái = pill sẵn có; roomCount / guestCount = GetRoomCounts. Người đặt ẩn danh ⇒ MỘT dòng «Đã ẩn danh», không SĐT / email, ẩn Tên đặt phòng (#110 C2). Người tạo / sửa = displayName, thiếu ⇒ «Người dùng #id»; chưa sửa ⇒ «—». Không nút riêng (Sửa = «Sửa đơn» đầu hộp; Đổi đối tác = menu ⋮ — #100).
+        title: "Thông tin đơn"
+        nodes:
+          - [ { field: rentalType }, { field: arrival }, { field: departure }, { field: roomCount }, { field: guestCount }, { field: isBreakfast }, { field: isHold }, { field: holdUntil } ]   # cột 1 · thẻ «Thời gian lưu trú»
+          - { field: note }   # cột 1 · thẻ «Ghi chú»
+          - [ { field: partnerGroupName }, { field: partnerName }, { field: bookingStatusName }, { field: onlineCode }, { field: paymentName } ]   # cột 2 · thẻ «Đối tác và nguồn đặt»
+          - [ { field: bookingReference }, { field: status }, { field: isVisitors }, { field: bookingName }, { field: colorVisitors }, { field: autoMoveToMain } ]   # cột 2 · thẻ «Đơn đặt phòng»
+          - [ { field: ordererFullName }, { field: ordererPhone }, { field: ordererEmail } ]   # cột 3 · thẻ «Người đặt»
+          - [ { field: createdDate }, { field: createdUser }, { field: updatedDate }, { field: updatedUser } ]   # cột 3 · thẻ «Theo dõi»
+      - kind: readonly-table   # TAB 4 «Lịch sử» (V2-15…18; UI-06-01-19 BẢNG) — hàng lọc .g-cluster: ct-choice-group sm (loại theo allowedKinds, KHÔNG số; ≤ 1 loại ⇒ không vẽ) · ô «Mọi phòng / P.xxx» (sm, --rv-w-room) lọc reservationRoomId · «Nhật ký đầy đủ» phải hàng; dòng muted khi vai trò không xem được LOG / PRICE (UI-06-01-20 GIỮ #90); g-simple-table dense «Thời điểm · Phòng · Việc · Người làm» mới nhất trên cùng; mục BATCH «<loại lô> (hàng loạt)» / «n phòng · xong x · lỗi y» từ i18n reservation.batch.op.* (V2-17); Tải thêm. #121: bảng pms-table-m3 pms-table-m3--rows, «Thời điểm» 160px
+        title: "Lịch sử"
+        columns: [ { field: at }, { field: roomLabel }, { field: title }, { field: kind }, { field: detail }, { field: reason }, { field: createdUser } ]
 
   # ─── M4: Xác nhận xuất (confirm có ghi chú) — dùng helper confirm lõi, không màn riêng (F-06-01 M4).
-  # ─── M5: Form tạo đơn (F-06-02 M1, fullscreen, MỘT RequestId mỗi ý định) ───
+  # ─── M5: Form tạo đơn (F-06-02 M1, dialog-2xl, MỘT RequestId mỗi ý định) — THIẾT KẾ LẠI 2026-12-03 (decisions #73, dev duyệt + bổ sung 1 «nguồn khách quyết định sơ đồ giá» + bổ sung 2 «dễ nhập nhất») ───
+  # BỐ CỤC 2026-12-09 theo bản mẫu dev CHỐT «Tạo đơn thì oke rồi» (ui-design.md mục v3.2, decisions #120 — thay «Bản 2» #75): .g-sidebar hai cột, khối .g-card.g-fg đầu khối = icon trong vòng tròn + tiêu đề (KHÔNG số thứ tự — decisions #96).
+  # Cột trái: Thời gian lưu trú → Đối tác và nguồn đặt → Chọn phòng → Ghi chú; cột phải: Người đặt → Đặt cọc → Tóm tắt đơn. MỘT thứ tự Tab = thứ tự mắt đọc (CREATE_FIELD_ORDER). Ngày hệ thống = badge khe tiêu đề (dùng chung hộp chi tiết đơn).
+  # Khung xương giữ tới khi bảng loại phòng về và cao bằng thân hộp (#121 — hộp không co giãn lúc mở). Mở hộp KHÔNG tự đặt con trỏ (validate = CHỈ lõi); Enter ở ô nhập một dòng ⇒ «Đặt phòng» khi hợp lệ; Lưu còn lỗi ⇒ lỗi trên ô + lõi đặt con trỏ vào ô lỗi đầu theo thứ tự trên màn.
   - name: ReservationForm
-    type: form-dialog
-    ui: { goal: "Tạo đơn theo loại phòng không thanh toán.", emphasis: [partnerId, ordererFullName] }
+    type: master-detail-dialog   # form-dialog không chứa khối khác form; hộp tạo đơn có bảng loại phòng (A-146)
+    ui: { goal: "Tạo đơn theo loại phòng (kèm đặt cọc tuỳ chọn — dev chốt 2026-12-03) — lễ tân nhập nhanh khi nghe khách gọi.", emphasis: [rentalType, checkInTime, partnerGroupId, partnerId, ordererFullName, paymentId] }
     mode: create
-    dialog: { size: fullscreen, variant: primary }
+    dialog: { size: 2xl, variant: primary }   # 1200 px — ĐỔI 2026-12-04 theo dev «rộng quá, dùng 2xl thôi» (đã thử 3xl 1440 px cùng ngày; 2xl là yêu cầu gốc 2026-12-03)
     dto: ReservationDTO
     command: CreateReservationCommand
-    uses: [GetFormContext, SearchPartners, SearchCustomers, GetAvailability, GetPriceQuote, CreateReservation]
+    uses: [GetFormContext, SearchPartnerGroups, SearchPartners, SearchCustomers, GetAvailability, GetPriceQuote, CreateReservation]
     nodes:
       - kind: form
-        title: "Đối tác và người đặt"
+        title: "Thời gian lưu trú"   # đầu khối: tiêu đề + huy hiệu «n đêm» (Theo giờ «Trả lúc …») NGAY CẠNH tên; Theo ngày / Theo giờ bên phải
         nodes:
-          - { field: partnerId, control: select-api, apiUrl: api/main/Reservation/SearchPartners }
-          - [ { field: ordererFullName, control: text }, { field: ordererPhone, control: text }, { field: ordererEmail, control: text } ]
-          - { field: ordererCustomerId, control: select-api, apiUrl: api/main/Reservation/SearchCustomers }
+          - [ { field: rentalType, control: choice, key: ERentalType }, { field: checkInTime, control: datetime }, { field: checkOutTime, control: datetime } ]   # UI (#120): MỘT hàng bốn ô — Ngày nhận (date) · Giờ nhận (time) · Ngày trả · Giờ trả (giờ mặc định CF-07); ghép thành checkInTime / checkOutTime (lệnh không đổi); Theo giờ: Ngày nhận · Giờ nhận · Số giờ 1–999 (hai ô đầu không nhảy). Cùng khuôn cột với hàng đối tác bên dưới (mép ô thẳng nhau)
+          # ĐỔI 2026-12-04 theo dev (decisions #103 — thay #98): THUÊ NGÀY ⇒ ô Giờ nhận / Giờ trả NHẬP ĐƯỢC, mặc định giờ chuẩn CF-07 (điền khi mở / khi về Theo ngày; đổi ngày không ghi đè); máy chủ dùng giờ gửi; thuê giờ: Giờ nhận nhập + Số giờ. (#104) Tồn tải lại theo ngày + giờ.
       - kind: form
-        title: "Đặt phòng"
+        title: "Đối tác và nguồn đặt"   # #120: khối RIÊNG, icon handshake; MỘT hàng bốn ô; cảnh báo dài của đơn (số loại thiếu giá · khoá thuê giờ · nhóm chưa có đối tác) ở CUỐI khối
         nodes:
-          - [ { field: rentalType, control: select, key: ERentalType }, { field: paymentId, control: select-api, apiUrl: api/main/Reservation/GetFormContext }, { field: bookingStatusId, control: select-api, apiUrl: api/main/Reservation/GetFormContext } ]
-          - [ { field: arrival, control: datetime }, { field: departure, control: datetime } ]
-          - [ { field: isHold, control: checkbox }, { field: holdUntil, control: datetime }, { field: autoMoveToMain, control: checkbox } ]
-          - { field: note, control: textarea, rows: 2 }
-      # Lưới dòng loại phòng (Count, Adults, Tồn, giá nhập tay) tự dựng — UI-06-02-2, ghi nợ.
+          - [ { field: partnerGroupId, control: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, initial: "key rỗng, activeOnly — CHỈ tên (review #10 / #13)" }, { field: partnerId, control: select-api, apiUrl: api/main/Reservation/SearchPartners, dependsOn: partnerGroupId, dependsParam: partnerGroupId, initial: "key rỗng, activeOnly=true, theo nhóm (≤ 20)" }, { field: bookingStatusId, control: select, key: bookingStatuses }, { field: onlineCode, control: text } ]   # dev chốt 2026-12-03 (thay R-06-02-5): Nhóm đối tác TRƯỚC (labelTooltip «Quyết định bảng giá của đơn»), Đối tác khoá tới khi có nhóm, chỉ đối tác đang Sử dụng của nhóm; đổi nhóm ⇒ xoá đối tác không thuộc nhóm; mặc định Khách lẻ (GetFormContext.defaultPartner)
+          # L1 — DEV CHỐT 2026-12-04 (decisions #105): nhóm có ĐÚNG MỘT đối tác đang Sử dụng (danh sách ban đầu SearchPartners theo nhóm, activeOnly) ⇒ chọn sẵn đối tác đó (vẫn đổi được); 0 / ≥ 2 ⇒ trống như cũ; ô đã có đối tác ⇒ không đổi
+          # bookingStatusId: ghi chú «kênh khách đặt». Mã OTA — ĐỔI 2026-12-04 theo dev (decisions #107 mục 8, thay #105 S2 «chỉ khi nhóm OTA, đổi nhóm ⇒ ẩn + xoá»): LUÔN hiện cùng hàng Nguồn đặt phòng, đổi nhóm KHÔNG xoá
+      - kind: form   # ĐẦU khối «Chọn phòng» (CÙNG thẻ với bảng ngay dưới — #120): ba công tắc của đơn, ba cột bằng nhau, LUÔN hiện; ô phụ thuộc đứng NGAY DƯỚI công tắc của nó (công tắc không xê dịch)
+        # ĐỔI 2026-12-04 theo dev (#105): S4 bỏ công tắc «Tự động chuyển qua FOLIO Main» khỏi form TẠO (lệnh gửi autoMoveToMain = false; sửa ở hộp Chi tiết / Sửa đơn)
+        nodes:
+          - [ { field: isBreakfast, control: toggle }, { field: isVisitors, control: toggle }, { field: isHold, control: toggle } ]
+          - { field: bookingName, control: text, showWhen: isVisitors }   # S3 (#105): CHỈ khi bật Khách đoàn, dưới công tắc đó; tắt ⇒ ẩn + xoá; labelTooltip «Tên đoàn — để trống thì theo họ tên người đặt» (lưu: trống ⇒ họ tên người đặt, bookingNameOf)
+          - { field: holdUntil, control: datetime, showWhen: isHold }   # CHỈ hiện khi bật Tạm giữ, dưới công tắc đó (#83; review #26 bị thay bởi #83 — decisions #106 mục 3); tắt ⇒ ẩn + xoá giá trị + lỗi; «Chỉ để nhắc quá hạn…» = labelTooltip; sau ngày nhận ⇒ ghi chú NỔI cảnh báo mềm (R-06-02-23, review #17)
+      - kind: readonly-table   # bảng của khối «Chọn phòng» — g-simple-table dense fixed (.pms-table-m3); tên đậm + «Sức chứa n người» (bỏ cột Sức chứa); Số phòng / Số người = ct-stepper «− n +» của lõi (size sm; trần Số phòng mỗi dòng = còn trống THẬT ∧ CF-10 — KHÔNG CF-16, dev chốt 2026-12-04 / decisions #95: vượt ⇒ lỗi trên ô «Chỉ còn n phòng», máy chủ HET_PHONG gắn vào ô Số phòng của dòng)
+        title: "Chọn phòng"   # đầu khối phải: CHỈ «Còn trống N phòng» + ⟳ (review #14); chưa chọn Nguồn khách ⇒ ẩn bảng, g-empty-state yêu cầu chọn
+        columns: [ roomTypeName, available, price, count, guests ]   # Còn trống = «n phòng» + thanh % (progress lõi) + tooltip «Trống từng đêm: 01/02: 3 · ▼02/02: 1» (ĐỔI 2026-12-04 theo dev, #102 mục 1 — GetAvailability.nights; ▼ = đêm thắt cổ chai); Số phòng / Số người ct-stepper trần CHUNG theo cột (không nhảy bề rộng); tiêu đề giá ngắn «Giá/đêm» (Theo giờ «Giá»); đầu khối KHÔNG còn tên bảng giá (nhóm đối tác xem ở thẻ Đối tác và nguồn đặt — #120)
+        # Review 2026-12-04 (decisions #96): ✎ CHỈ khi có quyền SetManualPrice; Số người ≤ 100 MỖI PHÒNG (trần ↑ = số phòng × 100); khoá ô qua options.disabled; lỗi dòng = câu NGẮN cùng hàng + tooltip («Chỉ còn n» · «Chưa có giá» · «Không đủ phòng»); lỗi máy chủ Lines[i].* ⇒ ô của dòng.
+        rowExpand: [ { field: manualPrice, control: money }, { field: manualPriceReason, control: text } ]   # HỘP NHỎ dialog-md «Giá tay — ‹loại phòng›» mở từ ✎ ở ô giá (✎ luôn có ở thuê ngày, khoá khi số phòng 0); kiểm lỗi ngay trong hộp; Huỷ · Bỏ giá tay · Áp dụng
+      - kind: form
+        title: "Người đặt"   # cột phải; đầu khối phải: «Khách có hồ sơ (n)» mở bảng NỔI g-popover (không đẩy khối — review #8) | hồ sơ đang gắn + bỏ gắn
+        nodes:
+          - { field: ordererFullName, control: text }   # cũng là ô TÌM hồ sơ (SearchCustomers, gợi ý ≤ 3)
+          - [ { field: ordererPhone, control: text }, { field: ordererEmail, control: text } ]   # #120: Họ tên một hàng · Điện thoại + Email một hàng · Thanh toán một hàng. ordererPhone: R-06-02-20 = labelTooltip «Chỉ dùng để liên hệ…» (không cảnh báo khi số đúng)
+          # Tên đặt phòng không ở khối này (#105 S3) — dưới công tắc Khách đoàn ở khối Chọn phòng (#120). Tên hồ sơ đang gắn dài ⇒ cắt «…», title = câu đủ
+          - { field: paymentId, control: select, key: payments, default: "mục code TIEN_MAT" }   # ĐỔI 2026-12-04 theo dev (#105, S1): chọn sẵn «Tiền mặt» (GetFormContext.payments[].code = TIEN_MAT); không có mã ⇒ trống như cũ; vẫn bắt buộc, vẫn đổi được
+      - kind: form   # Ghi chú: thẻ chỉ có một ô, KHÔNG tiêu đề (#120 bỏ «Tùy chọn thêm»); cuối cột trái
+        nodes:
+          - { field: note, control: text }
+      - kind: form
+        title: "Đặt cọc"   # ĐỒNG BỘ 2026-12-04 với mã: khối RIÊNG ở cột phải, giữa «Người đặt» và «Tóm tắt đơn» (R-06-02-36…39, dev 2026-12-03)
+        nodes:
+          - [ { field: depositAmount, control: money }, { field: depositServiceId, control: select, key: depositServices } ]   # một hàng, nhãn ngắn; Số tiền labelTooltip «sổ quỹ chung, trang 1»; Phương thức chọn sẵn HSB DEPOSIT / một mục; tiền trống ⇒ ô kia không bắt buộc
+          - { field: depositPaymentRef, control: text, showWhen: depositServiceId.requirePaymentRef }   # hàng dưới, chỉ hiện khi dịch vụ đòi mã (chỉ đẩy Tóm tắt)
+      # Thẻ «Tóm tắt đơn» (cột phải, nền nhạt màu chính): Lưu trú · «Phòng · khách» MỘT dòng · vạch ngăn · Tổng ước tính (giá NET đã gồm thuế phí) · có cọc ⇒ «Đặt cọc» + «Còn lại» (= tổng − cọc) · gợi ý chọn phòng / thiếu giá — chỉ đọc, không trường
+    footer: "(Huỷ) (Đặt phòng & mở đơn — viền) [Đặt phòng — nút chính cuối cụm]; tổng đã lên thẻ Tóm tắt đơn"
+    # Lệnh: mỗi loại có số phòng > 0 ⇒ dòng K01 (Adults = người MỖI phòng: chia đều, dư ⇒ hai dòng cùng loại để tổng người giữ nguyên); PartnerGroupId = nguồn khách đã chọn. Cọc: depositAmount / depositServiceId / depositPaymentRef chỉ khi có tiền (không ⇒ cả ba null).
 
   # ─── M7: Hộp xếp phòng (F-06-03 M1, dialog-md ≤ 5 ô) ───
   - name: ReservationAssignRoomForm
@@ -90,6 +195,7 @@ screens:
     dto: ReservationEmptyRoomsDTO
     command: AssignRoomCommand
     uses: [GetEmptyRooms, AssignRoom]
+    # v3-Đ2 (2026-12-09): dải «Phòng đơn (mã đơn · khách / người đặt) · Lưu trú»; một thẻ chọn phòng, số phòng còn trống ghi bên phải (cảnh báo khi hết phòng / âm).
     nodes:
       - kind: form
         nodes: [ { field: roomId, control: select-api, apiUrl: api/main/Reservation/GetEmptyRooms } ]
@@ -98,8 +204,10 @@ screens:
   - name: ReservationCheckInDialog
     type: confirm
     ui: { goal: "Check-in một phòng-đơn sau khi kiểm chặn và cảnh báo.", emphasis: [] }
-    dialog: { size: md, variant: primary }
+    dialog: { size: md, variant: primary }   # dev chốt 2026-12-03 #92: md (mã cũ mở lg)
     uses: [GetCheckInPrecheck, CheckIn]
+    # v3-Đ2 (2026-12-09): dải «Phòng · Lưu trú»; thứ tự khối = ghi chú VIP › cảnh báo › thẻ «Giờ nhận phòng» (ô giờ + chú thích tĩnh) › thẻ bảng khách (tick từng khách) › câu hệ quả ngắn.
+    # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ nhận thực tế» (ct-field time, ngày = ngày thao tác) mặc định giờ máy chủ, sửa được (không sau hiện tại, không trước ngày hệ thống), so giờ chuẩn nhận; bấm Check-in ⇒ hộp xác nhận tóm tắt rồi mới ghi (CheckInCommand.ActualCheckInTime).
 
   # ─── M21–M28: Khách trong phòng (F-06-09) — khối ở khối IV của hộp đơn + hộp chọn / thêm / giờ / gỡ / xem ───
   - name: ReservationGuestList
@@ -123,12 +231,20 @@ screens:
     ui: { goal: "Chọn khách có sẵn gán vào phòng-đơn.", emphasis: [customerId] }
     mode: create
     dialog: { size: md, variant: primary }
-    dto: ReservationCustomerOptionDTO
+    dto: ReservationGuestCustomerOptionDTO
     command: AddGuestCommand
-    uses: [SearchCustomers, AddGuest]
+    uses: [SearchGuestCustomers, AddGuest]
+    # dev 2026-12-03 nhóm B (decisions #93): dải ngữ cảnh phòng-đơn; mục chọn «Họ tên · số giấy tờ · SĐT» (SearchGuestCustomers — quyền ManageGuest, R-06-09-5).
+    # ĐỔI 2026-12-05 theo dev (#110 — ui-design-guest.md G-1/G-5/G-6/G-7/G-12, UI-06-09-11/14): tiêu đề «Thêm khách cũ — phòng ‹mã›»; ô = ct-select-for-api của lõi dùng THẲNG, `apiUrl` dưới đây là
+    # đường LOGIC — FE truyền URL TUYỆT ĐỐI từ service (`guestSearchUrl` = serverAPI + api/main/Reservation/SearchGuestCustomers; ct-select-for-api KHÔNG tự nối serverAPI); ô đóng «Chọn khách»,
+    # ô tìm «Gõ họ tên, SĐT, email hoặc số giấy tờ»; dải ngữ cảnh có «Giờ vào» (bỏ ⓘ pickTime); chân hộp «Đóng» · «Khách mới» (đóng hộp với GUEST_OPEN_NEW ⇒ hộp đơn mở Khách mới cho CÙNG
+    # phòng) · «Thêm vào phòng»; câu lỗi dưới ô (g-errors-inline), lỗi máy chủ có field ⇒ đúng ô, không field ⇒ g-note CUỐI thân.
+    # ĐỔI 2026-12-05 theo dev (#114 mục 1–3 — ui-design-guest.md mục 14; luật máy LÕI fe-layout-lint UL31 / UL32 trong `npm run check`): validate CHỈ bộ của lõi — mở hộp KHÔNG đặt con trỏ vào ô nào, KHÔNG ô đỏ;
+    # bấm qua ô / mở rồi Esc ô chọn mà không gõ ⇒ ô chưa chạm không đỏ (ô vừa rời được đỏ theo «touched» của lõi); bấm nút chính khi còn lỗi ⇒ MỌI ô bắt buộc đỏ (markAllAsTouched) + con trỏ
+    # ô lỗi ĐẦU theo DOM (focusFirstInvalid của lõi). Không getter «lỗi đầu» / cờ attempted / focus tự viết; chân hộp vẫn nút tự dựng (hộp gỡ «Huỷ» + nút đỏ, bước hồ sơ trùng ba nút).
     nodes:
       - kind: form
-        nodes: [ { field: customerId, control: select-api, apiUrl: api/main/Reservation/SearchCustomers } ]
+        nodes: [ { field: customerId, control: select-api, apiUrl: api/main/Reservation/SearchGuestCustomers } ]
 
   - name: ReservationGuestNewForm
     type: form-dialog
@@ -137,28 +253,257 @@ screens:
     dialog: { size: lg, variant: primary }
     dto: ReservationGuestDTO
     command: AddNewGuestCommand
-    uses: [AddNewGuest]
+    uses: [AddNewGuest, AddGuest]
+    # dev 2026-12-03 nhóm B (decisions #93): ba nhóm; Số giấy tờ TRƯỚC Loại (D5 — Loại khoá + xoá khi Số trống); Hạng khách + Ghi chú (Q8); Quốc tịch mặc định Việt Nam (Q9); MỘT công tắc đồng ý Email + SMS (Q5);
+    # trùng hồ sơ (Existing / Duplicate) = BƯỚC riêng cùng hộp với tóm tắt ứng viên (candidates[] — GAP-1): «Quay lại sửa» · [Duplicate] «Vẫn tạo hồ sơ mới» · «Dùng hồ sơ này».
+    # ĐỔI 2026-12-05 theo dev (#110 — ui-design-guest.md G-2/G-3/G-4/G-8…G-13, UI-06-09-11…13): tiêu đề «Thêm khách mới — phòng ‹mã›»; HAI nhóm (thay ba nhóm #93) — ① «Khách»: ô bắt buộc +
+    # giấy tờ cần cho Check-in theo thứ tự đọc CCCD / hộ chiếu; ② «Thông tin thêm»: Địa chỉ · Hạng khách · Ghi chú · công tắc đồng ý. Số giấy tờ = ct-field kind=idNumber; Loại giấy tờ TỰ ĐIỀN khi
+    # còn trống (Việt Nam + 12 số ⇒ CCCD, + 9 số ⇒ CMND, quốc tịch khác ⇒ Hộ chiếu; người dùng đã chọn ⇒ không đè) [UI-06-09-12]; nút chữ «Khách có hồ sơ (n)» đầu nhóm ① (chỗ luôn giữ,
+    # g-popover ≤ 3 hồ sơ từ SearchGuestCustomers — khoá: số giấy tờ ≥ 4 · SĐT ≥ 4 số · họ tên ≥ 2 ký tự) ⇒ chọn = sang BƯỚC hồ sơ trùng (outcome 'Hit'); điền sẵn người đặt CHỈ khi CẢ ĐƠN chưa có
+    # khách (R-06-09-14, UI-06-09-13) + dải báo «Điền sẵn từ người đặt»; câu lỗi dưới ô, lỗi máy chủ như PickForm.
+    # ĐỔI 2026-12-05 theo dev (#112 — ui-design-guest.md mục 13): Giới tính = Ô CHỌN bắt buộc (danh mục `sexs` của lõi, có nhãn + *, lỗi dưới ô như mọi ô select) cạnh Họ tên
+    # (thay nhóm nút ẩn nhãn + dòng g-field__note--warn của G-3; phiếu lõi L-1 không còn cần cho hộp này). Máy chủ trả «Created» không có dòng khách ⇒ hộp KHÔNG đóng, báo chưa ghi.
+    # ĐỔI 2026-12-05 theo dev (#114 mục 1–3 — ui-design-guest.md mục 14; luật máy LÕI fe-layout-lint UL31 / UL32 trong `npm run check`): validate CHỈ bộ của lõi — mở hộp KHÔNG đặt con trỏ vào ô nào, KHÔNG ô đỏ;
+    # bấm qua ô / mở rồi Esc ô chọn mà không gõ ⇒ ô chưa chạm không đỏ (ô vừa rời được đỏ theo «touched» của lõi); bấm nút chính khi còn lỗi ⇒ MỌI ô bắt buộc đỏ (markAllAsTouched) + con trỏ
+    # ô lỗi ĐẦU theo DOM (focusFirstInvalid của lõi). Không getter «lỗi đầu» / cờ attempted / focus tự viết; chân hộp vẫn nút tự dựng (hộp gỡ «Huỷ» + nút đỏ, bước hồ sơ trùng ba nút).
+    # Bước hồ sơ trùng: «Dùng hồ sơ này» chưa chọn hồ sơ ⇒ lỗi «bắt buộc» dưới ô radio (Validators.required trên candidateId) + con trỏ — cùng đường lõi.
     nodes:
       - kind: form
-        title: "Thông tin khách"
+        title: "Khách"
         nodes:
-          - [ { field: fullName, control: text }, { field: sex, control: select, key: ESex }, { field: nationalityId, control: select, key: Nationality } ]
-          - [ { field: identificationType, control: select, key: EIdentificationType }, { field: identificationCard, control: text }, { field: birthday, control: date } ]
+          - [ { field: fullName, control: text }, { field: sex, control: select, key: ESex } ]
+          - [ { field: nationalityId, control: select, key: Nationality }, { field: identificationCard, control: text }, { field: identificationType, control: select, key: EIdentificationType } ]
+          - [ { field: birthday, control: date }, { field: phone, control: text }, { field: email, control: text } ]
       - kind: form
-        title: "Liên hệ"
-        nodes: [ [ { field: phone, control: text }, { field: email, control: text } ], { field: address, control: text } ]
+        title: "Thông tin thêm"
+        nodes: [ [ { field: address, control: text }, { field: guestClassId, control: select-api, apiUrl: api/main/Customer/SearchGuestClasses } ] ]   # hạng khách theo khách sạn (Q8; ẩn khi danh mục rỗng)
 
   - name: ReservationGuestTimeForm
     type: form-dialog
     ui: { goal: "Sửa giờ vào / giờ rời của khách trong phòng.", emphasis: [checkInTime] }
     mode: edit
-    dialog: { size: md, variant: primary }
+    dialog: { size: lg, variant: primary }   # dev chốt 2026-12-03 nhóm B D6: lg — cặp [Ngày][Giờ] → [Ngày][Giờ] trên MỘT hàng (.g-pair); gỡ khách (md) không có ô Giờ vào (G2)
     dto: ReservationGuestDTO
     command: UpdateGuestTimeCommand
     uses: [UpdateGuestTime]
     nodes:
       - kind: form
         nodes: [ [ { field: checkInTime, control: datetime }, { field: checkOutTime, control: datetime } ] ]
+
+  # ═══════════════ ĐỢT 2 (A-113): F-06-04 / 06 / 07 / 08 — mục «Giao diện» đã duyệt (A-81); màn phức tạp HOÃN UI/UX (ui-debt.md, luật bố cục lõi 7.2) ═══════════════
+  # Lối vào: nút / menu hành động ở hộp đơn M2 (khối thông tin đơn, dòng phòng-đơn). Mỗi hộp sinh MỘT RequestId khi mở (lessons #22), giữ khi bấm lại; mới sau OK / ERR-STATE.
+  # Nút của thao tác nhạy cảm chỉ hiện khi người dùng có quyền tương ứng (ChangePriceGroup, ChangePartner, ChangeRoomType, ChargeCancelFee; ShortenStay / CancelHoldAny mở ô tương ứng; EditActualCheckOut BỎ theo dev 2026-12-04 — decisions #102 mục 6).
+  # A-146 chốt 1 (MỌI hộp ghi của module, kể cả Tạo đơn / Xếp phòng / Check-in / Khách): đổi ngữ cảnh CHỈ phản ứng khi tài khoản đổi VÀ khách sạn khác lúc mở ⇒ GIỮ hộp + giá trị đã nhập,
+  # khoá nút ghi, báo «khách sạn đã đổi», không nạp lại; danh mục đổi / làm mới tài khoản cùng khách sạn ⇒ bỏ qua. Mất phản hồi ⇒ báo «Mất phản hồi… bấm lại gửi đúng lệnh cũ».
+  # Lô: sửa lý do ở bước Xem trước KHÔNG bắt xem trước lại (thân Chạy lấy lý do đang nhập). Nhật ký lô đọc phong bì qua RESPONSE_ADAPTER.
+  # BỐ CỤC CHUNG các hộp vận hành phòng (dev «chốt theo mặc định» 2026-12-09; ui-design.md «v3-Đ2»): nhãn «Ngày HT dd/MM/yyyy» cạnh tiêu đề; dải ngữ cảnh dưới tiêu đề (g-card--band — ô thiếu dữ liệu hiện «—»);
+  # thân hộp là các thẻ gọn (pms-cards-dense). Màu nút chính: Huỷ phòng / lô Huỷ / Hoàn tác = đỏ; Không đến / lô Không đến = accent; còn lại = primary (Đ2-1 thay phần màu của decisions #92).
+  # ĐỢT 3 (dev «chốt theo mặc định» 2026-12-09; ui-design.md «v3-Đ3»; decisions #124): hộp khách / sửa đơn / thêm–sửa phòng / rút ngày trả / đổi đối tác–nhóm–loại / nhập khách dùng cùng khung trên;
+  # Sửa đơn hiện Nhóm đối tác + Đối tác CHỈ ĐỌC ở khối đầu, «Tên đặt phòng» dưới công tắc Khách đoàn; Nhập khách: «Khi trùng hồ sơ» TRÊN bảng. Bảng kết quả lô (mọi loại) không in mã kỹ thuật sau câu lý do.
+
+  # ─── F-06-04 M1: Sửa thông tin đơn (trong hộp đơn — khối I, II; LƯU / LƯU & ĐÓNG) + Xác nhận đặt phòng ───
+  - name: ReservationEditForm
+    type: form-dialog
+    ui: { goal: "Sửa thông tin người đặt, thanh toán, nguồn đặt, ghi chú, giữ phòng của đơn Booked / Checkin; xác nhận đơn tạm giữ.", emphasis: [ordererFullName, onlineCode] }
+    mode: edit
+    dialog: { size: xl, variant: primary }   # dev chốt 2026-12-03 nhóm B D1: hộp RIÊNG xl theo khuôn .g-sidebar của Tạo đơn (đợt 3 #124: Đối tác và nguồn đặt · Tùy chọn thêm · Ghi chú | Người đặt; không đánh số khối)
+    dto: ReservationDetailDTO
+    command: UpdateReservationCommand
+    uses: [GetById, GetFormContext, SearchCustomers, Edit, ConfirmHold]
+    # A-146: hình thức thanh toán / nguồn đặt phòng của đơn đã Ngừng ⇒ ô hiện mục hiện tại «… (Ngừng)» bị khoá (giữ được giá trị cũ, không chọn lại được sau khi đổi).
+    # ĐT / Email chỉ kiểm định dạng khi ô ĐỔI (R-06-04-6); gắn hồ sơ như Tạo đơn (gợi ý ≤ 3 theo Họ tên / SĐT + pill «Đã gắn hồ sơ khách»); «Tên đặt phòng» (thay «Tên đoàn»); Màu lịch = bảng màu, chỉ khi Khách đoàn (Q6).
+    nodes:
+      - kind: form
+        title: "Người đặt"
+        nodes:
+          - [ { field: ordererFullName, control: text }, { field: ordererPhone, control: text }, { field: ordererEmail, control: text } ]
+          - { field: ordererCustomerId, control: select-api, apiUrl: api/main/Reservation/SearchCustomers }   # gợi ý hồ sơ trong ô Họ tên / SĐT (không còn ô riêng)
+      - kind: form
+        title: "Thông tin đặt phòng"
+        nodes:
+          - [ { field: paymentId, control: select-api, apiUrl: api/main/Reservation/GetFormContext }, { field: bookingStatusId, control: select-api, apiUrl: api/main/Reservation/GetFormContext }, { field: onlineCode, control: text } ]
+          - [ { field: isVisitors, control: checkbox }, { field: bookingName, control: text }, { field: colorVisitors, control: text } ]
+          - [ { field: isBreakfast, control: checkbox }, { field: autoMoveToMain, control: checkbox }, { field: holdUntil, control: datetime } ]
+          - { field: note, control: textarea, rows: 2 }
+
+  # ─── F-06-04 M2: Thêm phòng vào đơn (K03; Lưu / Lưu & Thêm mới tiếp) ───
+  - name: ReservationAddRoomForm
+    type: form-dialog
+    ui: { goal: "Thêm một phòng-đơn Booked vào đơn đang Booked / Checkin.", emphasis: [checkInTime, roomTypeId] }
+    mode: create
+    dialog: { size: lg, variant: primary }   # dev chốt 2026-12-03 nhóm B: lg (mã và đặc tả)
+    dto: ReservationRoomDTO
+    command: AddReservationRoomCommand
+    uses: [GetById, GetFormContext, GetAvailability, GetPriceQuote, AddRoom]
+    # D2: thời gian TRƯỚC Loại phòng (đợt 3 #124: bốn ô ngày giờ một hàng, số đêm ở đầu thẻ; bám ngày hệ thống); tồn .g-progress-block; dòng Giá theo bảng giá nhóm đối tác + «✎ Nhập giá tay» (Q7 — hộp giá tay của Tạo đơn,
+    # gửi useManualPrice / manualPrice / manualPriceReason); ct-stepper số khách; «Lưu và thêm mới» (viền) · «Lưu & đóng» (tô đặc).
+    nodes:
+      - kind: form
+        nodes:
+          - [ { field: checkInTime, control: datetime }, { field: checkOutTime, control: datetime } ]
+          - { field: roomTypeId, control: select-api, apiUrl: api/main/Reservation/GetAvailability }
+          - [ { field: adults, control: number }, { field: childrens, control: number }, { field: babies, control: number } ]
+          - [ { field: isBreakfast, control: checkbox }, { field: note, control: textarea, rows: 2 } ]
+
+  # ─── F-06-04 M3: Cập nhật phòng-đơn (đổi ngày nhận / trả, số khách, ghi chú; rút ngắn Checkin cần ShortenStay + lý do) ───
+  - name: ReservationEditRoomForm
+    type: form-dialog
+    ui: { goal: "Đổi ngày, số khách, ghi chú của một phòng-đơn Booked / Checkin.", emphasis: [checkInTime, checkOutTime] }
+    mode: edit
+    dialog: { size: lg, variant: primary }   # dev chốt 2026-12-03 nhóm B: lg
+    dto: ReservationRoomDTO
+    command: EditReservationRoomCommand
+    uses: [GetById, GetFormContext, GetRoom, GetPriceQuote, GetPriceGrid, EditRoom]
+    # Tiêu đề «Sửa phòng ‹mã› — đơn ‹BK›» (không #Id); khối «Thay đổi khi lưu» (đêm thêm / bỏ, giá ước tính — decisions #97: đêm cũ giữ giá đang lưu, đêm thêm theo bảng giá cho MỌI phòng-đơn, tổng Σ; báo giá thiếu ⇒ lỗi «Chưa có giá …» trên ô Ngày trả / Ngày nhận khi kéo sớm —, đêm đã ghi tiền phòng); không quyền ShortenStay ⇒ ô Ngày trả chặn từ ngày trả hiện tại;
+    # có quyền ⇒ «Lý do rút ngày trả» nhập trong MỘT popup lúc Lưu (Q4 — thay ô chen giữa form + hộp xác nhận thứ hai).
+    # A-146: đọc phòng-đơn theo Id (GetRoom); «Tải lại» chỉ đè ô CHƯA sửa (ngày / số khách đã gõ giữ nguyên).
+    nodes:
+      - kind: form
+        nodes:
+          - [ { field: checkInTime, control: datetime }, { field: checkOutTime, control: datetime } ]
+          - [ { field: adults, control: number }, { field: childrens, control: number }, { field: babies, control: number } ]
+          - [ { field: isBreakfast, control: checkbox }, { field: note, control: textarea, rows: 2 } ]
+          # shortenStayReason: popup «Rút ngày trả phòng ‹mã›?» lúc Lưu (Q4)
+
+  # ─── F-06-04 M4: Ba hộp nhạy cảm (lý do bắt buộc + hộp xác nhận câu cố định): đổi nhóm nguồn khách · đổi đối tác · đổi loại phòng ───
+  - name: ReservationChangePriceGroupForm
+    type: form-dialog
+    ui: { goal: "Đổi Nhóm đối tác của đơn, tính lại giá từ ngày hệ thống.", emphasis: [partnerGroupId] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: ReservationDetailDTO
+    command: ChangeReservationPriceGroupCommand
+    uses: [GetById, SearchPartnerGroups, PreviewChange, ChangePriceGroup]
+    # dev chốt 2026-12-03 nhóm B: một tên «Nhóm đối tác» (Q1); MỘT hộp = hộp xác nhận (Q3 — bỏ lớp thứ hai); khối «Ảnh hưởng khi lưu» từ PreviewChange; đối tác ngoài nhóm mới ⇒ VẪN cho đổi, cảnh báo (Q2).
+    # A-146 chốt 7: chỉ nhóm nguồn khách đang Sử dụng (activeOnly=true) khi CHỌN MỚI; nhóm hiện tại đã Ngừng vẫn hiện ở «Hiện tại».
+    nodes:
+      - kind: form
+        nodes: [ { field: partnerGroupId, control: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups }, { field: reason, control: textarea, rows: 2 } ]
+
+  - name: ReservationChangePartnerForm
+    type: form-dialog
+    ui: { goal: "Đổi đối tác của đơn khi chưa Check-out và chưa từng ghi công nợ.", emphasis: [partnerId] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: ReservationDetailDTO
+    command: ChangeReservationPartnerCommand
+    uses: [GetById, SearchPartnerGroups, SearchPartners, PreviewChange, ChangePartner]
+    # ĐỔI 2026-12-04 theo dev (decisions #100): hộp GỘP «Đổi đối tác» — ô 1 Nhóm đối tác (GỬI, partnerGroupId; đổi nhóm cần thêm ChangePriceGroup, thiếu ⇒ ô khoá) → ô 2 Đối tác lọc theo nhóm (PARTNER_NOT_IN_GROUP); hộp ReservationChangePriceGroupForm không còn lối vào (endpoint giữ).
+    # dev chốt 2026-12-03 nhóm B: Nhóm đối tác (chỉ LỌC) → Đối tác lọc theo nhóm (như Tạo đơn #84); chặn Checkout / từng ghi công nợ hiện ngay khi mở (PreviewChange — GAP-4); bỏ hộp xác nhận thứ hai (Q3).
+    nodes:
+      - kind: form
+        nodes: [ { field: partnerId, control: select-api, apiUrl: api/main/Reservation/SearchPartners }, { field: reason, control: textarea, rows: 2 } ]   # activeOnly=true (A-146 chốt 2)
+
+  - name: ReservationChangeRoomTypeForm
+    type: form-dialog
+    ui: { goal: "Đổi loại phòng của phòng-đơn Booked, giữ giá hoặc tính lại.", emphasis: [roomTypeId] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: ReservationRoomDTO
+    command: ChangeReservationRoomTypeCommand
+    uses: [GetRoom, GetAvailability, PreviewChange, ChangeRoomType]
+    # dev chốt 2026-12-03 nhóm B: Cách tính giá = radio có nhãn; khối «Ảnh hưởng khi lưu» (giá giữ / tính lại, bỏ xếp chắc chắn kèm mã phòng, tồn) từ PreviewChange; bỏ hộp xác nhận thứ hai (Q3).
+    nodes:
+      - kind: form
+        nodes: [ { field: roomTypeId, control: select-api, apiUrl: api/main/Reservation/GetAvailability }, { field: priceMode, control: select, key: EPriceMode }, { field: reason, control: textarea, rows: 2 } ]
+
+  # ─── F-06-06 M1: Hộp đổi phòng (K06) + khối Lịch sử đổi phòng (khối IV hộp đơn, chỉ đọc) ───
+  - name: ReservationChangeRoomForm
+    type: form-dialog
+    ui: { goal: "Đổi phòng cho phòng-đơn đang Checkin, ghi lịch sử đổi phòng.", emphasis: [roomId, reason] }
+    mode: edit
+    dialog: { size: lg, variant: primary }   # dev chốt 2026-12-03 #92: lg — hàng [Phòng mới · Cách tính giá]
+    dto: ReservationEmptyRoomsDTO
+    command: ChangeRoomCommand
+    uses: [GetMoveRooms, GetRoomMoves, ChangeRoom]
+    # v3-Đ2 (2026-12-09): dải «Phòng đang ở · Lưu trú · Khách đại diện (chỉ khi có)»; thẻ «Phòng mới»: cảnh báo phòng chưa dọn đứng TRƯỚC ô Lý do; mục chọn phòng kèm tên loại phòng.
+    nodes:
+      - kind: form
+        nodes: [ { field: roomId, control: select-api, apiUrl: api/main/Reservation/GetMoveRooms }, { field: priceMode, control: select, key: EPriceMode }, { field: reason, control: textarea, rows: 2 } ]
+
+  # ─── F-06-07 M1: Hộp Check-out (LUÔN hiện; bill còn số dư, giờ rời thực, rời sớm / Ra trong ngày nhận phòng) — hộp tự dựng (UI-06-07-1, ghi nợ) ───
+  - name: ReservationCheckOutDialog
+    type: confirm
+    ui: { goal: "Check-out một phòng-đơn khi đủ tiền phòng và mọi bill của Folio phòng bằng 0.", emphasis: [] }
+    dialog: { size: lg, variant: primary }   # dev chốt 2026-12-03 #92: lg (đặc tả cũ xl) — rời sớm gộp MỘT bước
+    uses: [GetCheckOutPrecheck, CheckOut]
+    # v3-Đ2 (2026-12-09): dải «Phòng · Giờ nhận thực tế · Ngày trả dự kiến · Còn lại (số dư có dấu, đỏ khi còn bill)»; ghi chú rời sớm trên cùng; hai cột .g-sidebar — trái: thẻ tiền (Làm mới, Mở Folio, tiền phòng,
+    # bảng bill) + vướng / cảnh báo; phải: thẻ «Rời phòng» (giờ trả thực tế, công tắc, lý do).
+    # ĐỔI 2026-12-04 theo dev (decisions #102 mục 4): ngày của ô = NGÀY HỆ THỐNG (hiện ở tiêu đề khối «Ngày hệ thống dd/MM/yyyy»), mặc định ngày hệ thống + giờ hiện tại; cùng cho hộp Check-in và lô (chú thích ô nêu ngày hệ thống).
+    # ĐỔI 2026-12-04 theo dev (decisions #101): ô «Giờ trả thực tế» (ct-field time) mặc định giờ máy chủ, sửa TUỲ Ý trong giới hạn (không cần EditActualCheckOut / lý do), so giờ chuẩn trả; xác nhận tóm tắt trước khi ghi; khoá khi đã có tiền giờ / phụ phí (R-06-07-6).
+
+  # ─── F-06-08 M1: Hộp Huỷ / NoShow MỘT phòng-đơn (bill còn số dư, ô Phí huỷ + nút Ghi phí huỷ, lý do) — hộp tự dựng (UI-06-08-1, ghi nợ) ───
+  - name: ReservationCancelDialog
+    type: confirm
+    ui: { goal: "Huỷ hoặc đánh dấu khách không đến cho một phòng-đơn Booked, ghi phí huỷ qua Folio nếu có thu.", emphasis: [] }
+    dialog: { size: lg, variant: danger }   # dev chốt 2026-12-03 #92: lg; nút đóng «Đóng»; NoShow chưa tới ngày nhận = trạng thái chặn
+    uses: [GetCancelPrecheck, ChargeCancelFee, Cancel, NoShow]
+    # v3-Đ2 (2026-12-09): tiêu đề chỉ kèm mã phòng, nhãn giữ chỗ cạnh tiêu đề; dải «Phòng (mã đơn · người đặt) · Lưu trú · Cọc · Folio phòng (đỏ khi bill còn chặn)»; câu hệ quả › các bước ngang › thẻ tiền (bảng bill, «Cọc»)
+    # › vướng › thẻ phí huỷ › lý do. Bỏ câu «số dư cần về 0» (đã nêu ở thẻ tiền / vướng).
+    # A-146 chốt 6: GIỮ luật bill chặn Huỷ; đã «Ghi phí huỷ» ⇒ câu hướng dẫn «thu tiền phí ở Folio rồi Làm mới mới Huỷ được»; đóng hộp (nút Huỷ bỏ / X) khi đã ghi phí ⇒ LUÔN hỏi M3,
+    # kể cả khi khách sạn đổi trong lúc hộp mở (hộp không tự đóng — chốt 1).
+    # ĐỔI 2026-12-06 (#117 — decisions #117; review lần 7 W1 / W2; ui-design-detail.md «v2.19 — #117»; F-06-08 M2 «nút Ghi phí huỷ khoá khi số không hợp lệ»): hộp về THUẦN LÕI — Y2 / UI-06-08 «bấm Ghi phí huỷ với phí trống
+    # ⇒ lỗi «Nhập phí huỷ»» THAY BẰNG «nút phụ KHOÁ tới khi Phí + Trang đủ và hợp lệ» (`cancelFeePostable`); validator ô Phí / Trang CHỈ kiểm định dạng (số nguyên đồng > 0 ≤ 9.999.999.999.999 · Trang số nguyên ≥ 1 —
+    # ô trống KHÔNG lỗi: «Huỷ» không cần phí); không cờ nhớ «đã bấm nút phụ». Nút chính khi form sai ⇒ markAllAsTouched + focusFirstInvalid của lõi như mọi hộp (chỉ ô sai đỏ, con trỏ ô sai ĐẦU theo DOM).
+    # Rà lần 8 (2026-12-06): câu lỗi Phí «Phí huỷ phải là số nguyên đồng từ 1 đến {{max}}» (R-06-08-13; trần từ RESERVATION_FEE_MAX); Phí điền sẵn (gợi ý -số dư của máy chủ) CHỈ khi khối Phí hiện VÀ là
+    # số nguyên đồng hợp lệ (`cancelPrefill`) — khối ẩn / gợi ý lẻ ⇒ ô trống, để ô không thấy không khoá nút «Huỷ».
+
+  # ─── ĐỢT 3 (A-127) F-06-10 / F-06-14 / F-06-15 M1: MỘT hộp hoàn tác cho phòng-đơn (Checkin ⇒ hoàn tác Check-in K10 · Checkout ⇒ hoàn tác Check-out K11 · Cancel / NoShow ⇒ hoàn tác Huỷ / NoShow K12).
+  # Mục ở menu dòng phòng-đơn chỉ hiện khi StatusDateSystem = ngày hệ thống VÀ có quyền của action (R-06-10-22, R-06-14-22, R-06-15-22); hộp đơn chỉ đọc vẫn mở được mục hoàn tác Check-out / Huỷ (BR-M06-016).
+  # Hộp tự dựng (ghi nợ UI-06-10-1): đối tượng (mã đơn, phòng-đơn, phòng, giờ), hậu quả, vướng / cảnh báo của GetUndoPrecheck, ô Lý do bắt buộc ≤ 500 + nhắc «Không ghi số giấy tờ hay số điện thoại của khách»; nút Xác nhận hoàn tác khoá khi lý do trống / đang xử lý.
+  - name: ReservationUndoDialog
+    type: confirm
+    ui: { goal: "Hoàn tác Check-in, Check-out hoặc Huỷ / NoShow của một phòng-đơn trong ngày hệ thống, có lý do.", emphasis: [] }
+    dialog: { size: md, variant: danger }
+    uses: [GetUndoPrecheck, UndoCheckIn, UndoCheckOut, UndoCancel]
+    # v3-Đ2 (2026-12-09): dải 2×2 «Phòng · Chuyển trạng thái · Mốc theo loại (giờ nhận / giờ rời thực / lưu trú) · Ngày hệ thống»; nút chính «Hoàn tác …» màu ĐỎ (Đ2-1).
+
+  # ─── ĐỢT 4 (A-137) F-06-11 M1–M3: hộp «Thao tác hàng loạt» (Check-in / Check-out / Huỷ / NoShow / Đổi ngày trả trên phòng-đơn CHỌN ở bảng Danh sách phòng; «Thêm nhiều phòng» mở bằng nút riêng, bảng dòng).
+  # Ba bước trong MỘT hộp: tham số (giờ rời chung + lý do khi sửa; lý do chung Huỷ / NoShow — bắt buộc từ 2 dòng hoặc có phòng-đơn đã hoàn tác Check-in; ngày trả mới; bảng Thêm nhiều phòng) › Xem trước (bảng dòng Hợp lệ /
+  # Cảnh báo / Chặn / Bỏ qua kèm câu nguyên văn — mã kỹ thuật chỉ hiện khi dòng Chặn / Cảnh báo KHÔNG có câu (v3-Đ2); cột Số dư chỉ ở Check-out / Huỷ / NoShow; ô Phí huỷ từng dòng + «Áp một số cho mọi dòng» khi đã gán CANCEL_FEE, khối cảnh báo gộp + ô «Tôi đã đọc N cảnh báo») › Kết quả (tổng theo kết quả, dòng Lỗi + nút Thử lại,
+  # lô Dừng do ERR-DAY hiện ngày cũ / mới + nút Tiếp tục). RequestId sinh MỘT lần khi mở hộp (features/shared/request-intent.util.ts — lessons #22). Đóng hộp không dừng lô. Hộp tự dựng (ghi nợ UI-06-11-1).
+  - name: ReservationBatchDialog
+    type: confirm
+    ui: { goal: "Chạy một thao tác trên nhiều phòng-đơn của một đơn: xem trước, xác nhận một lần, xem kết quả từng dòng, thử lại dòng lỗi.", emphasis: [] }
+    dialog: { size: xl, variant: primary }   # dev chốt 2026-12-03 #92: giữ xl (đặc tả UI-06-11-1 2xl)
+    uses: [BatchPreview, BatchRun, BatchRetry, BatchResume, GetBatch, GetAvailability]
+    # v3-Đ2 (2026-12-09): đầu hộp = dải bước + dòng đếm; bước tham số: thẻ tham số TRƯỚC, bảng phòng-đơn đã chọn (nhãn trạng thái màu) SAU. Nút Chạy: lô Huỷ đỏ · lô Không đến accent · còn lại primary.
+    # ĐỔI 2026-12-04 theo dev (decisions #101): Check-in lô có «Giờ nhận thực tế chung» (ActualCheckInTime); Check-out lô ô giờ mặc định giờ hiện tại.
+
+  # ─── F-06-11 M4: tab «Nhật ký thao tác hàng loạt» của hộp đơn — LUÔN hiện (kể cả đơn chỉ xem), lọc trạng thái lô (chip nhiều — binder dấu phẩy), mới nhất trước; bấm một lô mở bảng kết quả (GetBatch) trong ReservationBatchDialog ở bước Kết quả.
+  # v3-Đ2 (Đ2-2, dev 2026-12-09): nhật ký lô Ở TRONG tab «Lịch sử» (mục BATCH kèm nhãn trạng thái lô), KHÔNG dựng lưới riêng; khai dưới đây chỉ còn là danh sách trường của lệnh đọc.
+  - name: ReservationBatchLogTab
+    type: list
+    ui: { goal: "Xem các lô đã chạy của đơn và kết quả từng dòng.", emphasis: [status] }
+    filterRow: false
+    uses: [BatchLog, GetBatch]
+    columns:
+      - { field: batchId, cell: text, width: 90 }
+      - { field: operationType, cell: badge, key: EReservationBatchOperation, width: 180 }
+      - { field: status, cell: badge, key: EBatchStatus, width: 160 }
+      - { field: expectedDate, cell: date, width: 120 }
+      - { field: createdDate, cell: datetime, width: 160 }
+      - { field: total, cell: number, width: 90 }
+      - { field: processed, cell: number, width: 110 }
+      - { field: errors, cell: number, width: 90 }
+
+  # ─── F-06-12 M1: hộp «Gợi ý xếp phòng» — chỉ hiện khi đơn có phòng-đơn Booked chưa gán phòng. Bảng (phòng-đơn, loại, ngày, phòng gợi ý, nhãn «thông nhau») + danh sách còn thiếu phòng;
+  # sửa tay MỘT dòng bằng ô chọn phòng trống của dòng (GetEmptyRooms — nhãn thông nhau tính lại theo phòng đang chọn; chọn trùng dòng khác ⇒ chặn). «Áp dụng gợi ý» = BatchRun loại AutoAssign; kết quả + Thử lại cùng phòng cho ERR-ROOM.
+  - name: ReservationAutoAssignDialog
+    type: confirm
+    ui: { goal: "Gợi ý phòng cho các phòng-đơn chưa xếp phòng của đơn, sửa tay nếu cần rồi áp dụng một lần.", emphasis: [] }
+    dialog: { size: xl, variant: primary }   # dev chốt 2026-12-03 #92: xl — bảng cột cố định + ô chọn trong dòng
+    uses: [SuggestRooms, GetEmptyRooms, BatchRun, BatchRetry, GetBatch]
+    # v3-Đ2 (2026-12-09): dải đếm «Chưa xếp · Gợi ý được · Còn thiếu (đỏ khi > 0)» chỉ ở bước gợi ý; một thẻ có «Chọn tất cả» + «Gợi ý lại»; nhãn «thông nhau» là pill có biểu tượng.
+
+  # ─── F-06-13 M1–M3: hộp «Nhập danh sách khách» — Nhập (chọn / thả xlsx hoặc csv UTF-8, nút Tải tệp mẫu) › Xem trước (tổng Hợp lệ / Cảnh báo / Lỗi, lọc mức, phân trang 100 dòng; số giấy tờ hiện nguyên văn — D90;
+  # KHÔNG tự chép số giấy tờ vào ô sao chép lỗi) › chọn Chính sách trùng (bắt buộc, không mặc định) › Áp dụng › Kết quả (Đã xử lý / Bỏ qua / Chờ quyết định (HOLD) / Lỗi; dòng HOLD kèm nội dung đọc lại từ tệp tạm; Thử lại dòng Lỗi).
+  - name: ReservationImportGuestsDialog
+    type: confirm
+    ui: { goal: "Nhập nhiều khách vào các phòng-đơn của đơn từ một tệp, xem trước rồi áp dụng.", emphasis: [] }
+    dialog: { size: 2xl, variant: primary }   # dev chốt 2026-12-03 nhóm B: 2xl (UI-06-13-10); dải bước 1 › 2 › 3; xác nhận «Nhập N khách vào đơn ‹BK›?» nêu số dòng Lỗi bị bỏ
+    uses: [ImportGuestsTemplate, ImportGuestsUpload, ImportGuestsPreview, ImportGuestsApply, GetBatch, BatchRetry]
+    # A-146 chốt 7: tải lại CÙNG tệp (tên + dung lượng + lần sửa) đã Áp dụng cho đơn này trong phiên ⇒ cảnh báo «tạo hồ sơ khách lần hai» (không chặn; máy chủ không nhận diện tệp lặp).
 
 relations: []
 

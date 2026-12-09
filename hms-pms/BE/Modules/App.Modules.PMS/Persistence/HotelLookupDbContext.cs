@@ -6,7 +6,7 @@ namespace App.Modules.PMS.Persistence;
 /// <summary>
 /// DbContext RIÊNG, NHỎ của module Hotel dùng cho hai việc mà <c>OperationalContext</c> của request KHÔNG được làm (H1 / README «Ngữ cảnh khách sạn»):
 /// (1) <see cref="HotelResolver"/> đọc <c>Hotel.DepartmentMappingId</c> — chạy NGAY TRONG việc phân giải bộ lọc khách sạn nên dùng context của request sẽ lồng bộ lọc vào chính nó (vòng lặp) hoặc «second operation»;
-/// (2) <see cref="HotelReferenceCounter"/> đếm tham chiếu DC-12 trên 70 bảng theo <c>HotelId</c> của khách sạn ĐANG SỬA — ngoài bộ lọc phạm vi (PRD Hotel GAP G4), nên KHÔNG đi qua <c>HotelScopedDbContext</c> / <c>IgnoreQueryFilters</c>.
+/// (2) <see cref="HotelReferenceCounter"/> đếm tham chiếu DC-12 trên 75 bảng theo <c>HotelId</c> của khách sạn ĐANG SỬA — ngoài bộ lọc phạm vi (PRD Hotel GAP G4), nên KHÔNG đi qua <c>HotelScopedDbContext</c> / <c>IgnoreQueryFilters</c>.
 /// <para>KHÔNG kế thừa <c>HotelScopedDbContext</c>; mô hình chỉ có entity <c>Hotel</c> (KHÔNG phải entity có phạm vi) và kiểu kết quả đếm — KHÔNG entity <c>IHotelScoped</c> nào. Tạo qua <c>IDbContextFactory&lt;HotelLookupDbContext&gt;</c> (host đăng ký cùng chuỗi kết nối Operational),
 /// mỗi lần dùng một thể hiện riêng rồi bỏ — không dùng chung với request, không theo dõi thay đổi, KHÔNG BAO GIỜ ghi.</para>
 /// </summary>

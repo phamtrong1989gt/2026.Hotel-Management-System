@@ -18,14 +18,17 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (GEN) · `fp` = `fb31d9ec764dceab`
+- Lần kiểm cuối: 2026-12-04 (FIX) · `fp` = `bf90c9ca14184256`
 - Đã sinh: spec 4 tệp + PRD · BE (xem module Service) · test 9 ca
+- Sửa 2026-12-03 (review đợt 2, A-142; history đã ghi): `ExpectedServiceId` ở Gán / Đổi / Bỏ gán + Serializable + deadlock ⇒ ConcurrentWrite (decisions #5 #6), sso-072 bỏ `Detail` (#7 — RoleAction Detail cũ ĐÃ GỠ trên HMS.SSO dev 2026-12-03, A-142(10)), FE đổi khách sạn khuôn Floor (#8); test BE `HotelServiceBindingStateTests` (6 ca) + node util / wiring
+- Sửa 2026-12-03 (rereview đợt 2, A-143): hộp Gán / Đổi trả `[hideSaveNew]` — miễn trừ UL22 (#9); PRD menu «Thiết lập ▸ Dịch vụ và sản phẩm» (sso-096); test bind thật `HotelServiceBindingBindingTests`
+- Sửa 2026-12-03 (A-145, review toàn bộ danh mục): hộp Gán / Đổi KHOÁ khi khách sạn thật sự đổi lúc hộp mở — ô Dịch vụ `[disabled]` + `[searchBlocked]` (ngừng gọi tìm với khách sạn cũ), footer chỉ còn Đóng, g-note + toast; hàm thuần `dialogShouldLock` + test util / wiring (#10). Khối gỡ Detail của sso-072 gồm cả HotelServiceBinding (đã gỡ trên dev — chạy lại xoá 0 dòng)
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Pha FE của `/gen-module 15` (màn `hotel-service-binding`), rồi review độc lập.
+- Điều phối ghi history + review độc lập lượt A-145. Chưa xem màn bằng mắt (hộp khoá khi đổi khách sạn) / chưa thử SQL Server thật.
 
 ## Không đụng
 

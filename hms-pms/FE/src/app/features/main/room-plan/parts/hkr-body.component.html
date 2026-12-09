@@ -1,0 +1,68 @@
+<!-- parts/hkr-body — thanh chờ (chỗ dành sẵn) · câu kết luận · số đếm · bảng từng phòng · phân trang khi quá 100 dòng. Mọi kết quả = icon + chữ, không chỉ màu. -->
+<div class="hkr" [class.hkr--short]="short()" [attr.aria-busy]="busy() ? true : null">
+  <div class="hkr__progress">
+    @if (busy()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'room-plan.hk.result.progress' | translate" /> }
+  </div>
+
+  @if (verdict(targetKey() | translate); as v) {
+    <div [class]="'g-note hkr__verdict g-note--' + v.tone" role="status" aria-live="polite">
+      <mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>
+      <div class="g-note__body">
+        <span class="g-note__title">{{ v.title.key | translate: v.title.params }}</span>
+        @for (hint of v.hints; track hint.key) { <span>{{ hint.key | translate: hint.params }}</span> }
+      </div>
+    </div>
+  }
+
+  @if (counts(); as c) {
+    <div class="g-cluster hkr__totals">
+      <span class="g-badge" [class.g-badge--success]="c.done > 0"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'room-plan.hk.result.totalDone' | translate: { n: c.done } }}</span>
+      <span class="g-badge"><mat-icon aria-hidden="true">remove_circle_outline</mat-icon>{{ 'room-plan.hk.result.totalSkipped' | translate: { n: c.skipped } }}</span>
+      <span class="g-badge" [class.g-badge--error]="c.error > 0"><mat-icon aria-hidden="true">error</mat-icon>{{ 'room-plan.hk.result.totalError' | translate: { n: c.error } }}</span>
+      @if (c.pending > 0) {
+        <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">schedule</mat-icon>{{ 'room-plan.hk.result.totalPending' | translate: { n: c.pending } }}</span>
+      }
+      @if (c.changed > 0) {
+        <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">history</mat-icon>{{ 'room-plan.hk.result.totalChanged' | translate: { n: c.changed } }}</span>
+      }
+      <span class="g-text--sm g-text--muted">{{ 'room-plan.hk.result.totalAll' | translate: { n: c.total } }}</span>
+    </div>
+  }
+
+  <g-simple-table class="hkr__table" [columns]="columns()" [rows]="pageRows()" [trackBy]="track" ariaLabel="room-plan.hk.result.tableLabel" fixed dense stickyHeader>
+    <ng-template gSimpleCell="code" [gSimpleCellRows]="pageRows()" let-row><span class="g-text--strong hkr__code">{{ row.code }}</span></ng-template>
+    <ng-template gSimpleCell="now" [gSimpleCellRows]="pageRows()" let-row>
+      @if (row.now) {
+        <span [class]="'rp-chip rp-tone--' + row.now.tone"><mat-icon aria-hidden="true">{{ row.now.icon }}</mat-icon>{{ row.now.key | translate }}</span>
+      } @else {
+        <span class="g-text--muted">—</span>
+      }
+    </ng-template>
+    <ng-template gSimpleCell="result" [gSimpleCellRows]="pageRows()" let-row>
+      <div class="hkr__result">
+        @if (stacked() && row.now) {
+          <span [class]="'rp-chip rp-tone--' + row.now.tone"><mat-icon aria-hidden="true">{{ row.now.icon }}</mat-icon>{{ row.now.key | translate }}</span>
+        }
+        @if (row.sending) {
+          <span class="hkr__outcome g-text--muted"><mat-icon aria-hidden="true">sync</mat-icon>{{ (busy() === 'retry' ? 'room-plan.hk.result.sending' : 'room-plan.hk.result.running') | translate }}</span>
+        } @else {
+          <span class="hkr__outcome" [class]="row.textClass"><mat-icon aria-hidden="true">{{ row.icon }}</mat-icon>{{ row.labelKey | translate }}</span>
+        }
+        @if (row.reasonKey) {
+          <span class="g-text--sm">{{ row.reasonKey | translate }}@if (row.errorCode) {<span class="g-text--xs g-text--muted"> · {{ row.errorCode }}</span>}</span>
+        }
+        @if (row.beforeKey) {
+          <span class="g-text--xs g-text--muted">{{ 'room-plan.hk.result.before' | translate: { status: (row.beforeKey | translate) } }}</span>
+        }
+      </div>
+    </ng-template>
+  </g-simple-table>
+
+  @if (pages() > 1) {
+    <nav class="g-cluster hkr__pager" [attr.aria-label]="'room-plan.hk.result.pageLabel' | translate">
+      <g-button type="text" color="neutral" size="sm" icon="chevron_left" [disabled]="page() <= 0" (click)="turn(-1)">{{ 'room-plan.hk.result.prev' | translate }}</g-button>
+      <span class="g-text--xs g-text--muted">{{ 'room-plan.hk.result.pageOf' | translate: { page: page() + 1, pages: pages() } }}</span>
+      <g-button type="text" color="neutral" size="sm" icon="chevron_right" iconPosition="end" [disabled]="page() >= pages() - 1" (click)="turn(1)">{{ 'room-plan.hk.result.next' | translate }}</g-button>
+    </nav>
+  }
+</div>

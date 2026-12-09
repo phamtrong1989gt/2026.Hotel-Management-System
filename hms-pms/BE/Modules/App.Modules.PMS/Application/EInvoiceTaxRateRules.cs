@@ -7,6 +7,9 @@ namespace App.Modules.PMS.Application;
 /// <summary>Hàm THUẦN của ánh xạ mức thuế (F-09-05): miền mức thuế, cặp hợp lệ mức ↔ loại (R-09-05-6), ba mức phổ biến (R-09-05-9), định dạng hiện.</summary>
 public static class EInvoiceTaxRateRules
 {
+    /// <summary>Mã lý do lưu cùng <c>ERR-STATE</c> khi dòng ánh xạ đã đổi so với lúc mở hộp Sửa (A-145).</summary>
+    public const string ReasonStale = "TAX_RATE_MAP_CHANGED";
+
     /// <summary>Câu miền mức thuế.</summary>
     public const string MsgRateInvalid = "Mức thuế phải từ 0 đến 100, tối đa 3 chữ số thập phân";
 

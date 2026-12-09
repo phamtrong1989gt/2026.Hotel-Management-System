@@ -18,14 +18,17 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-28 (FIX) · `fp` = `bd3afdfa667783fd`
+- Lần kiểm cuối: 2026-12-04 (FIX) · `fp` = `a379e5c998e6a367`
 - Đã sinh (2026-11-26): spec 5 tệp · BE `Partner` 18 endpoint · script SSO `sso-079` · test 7 ca (`Modules/Partner`) · FE `features/main/partner` + 31 ca test node (`partner.util` 18 · `partner.wiring` 13)
+- Sửa 2026-12-03 (FIX, đợt rà danh mục 2 — dev chốt theo đề xuất reviewer, A-142; CHƯA có dòng history — điều phối ghi sau review): khoá lạc quan Sửa (A-140 C2 / A-141), Xoá đơn + Xoá lô SERIALIZABLE, `MapFailure` ba lô, `Next(ctx.Now)`, đọc chéo trần 1000, FE `hotelTurn` / `sameTurn` / `hotelChanged` + cột Trạng thái độ rộng chuẩn, sso-079 bỏ `Detail`; test `PartnerStampAndIsolationTests` (decisions #25–#29)
+- Sửa 2026-12-03 (FIX A-145, review toàn bộ danh mục Lô 9 — CHƯA có dòng history, điều phối ghi): Thêm / Sửa đối tác đọc lại nhóm (còn, cùng khách sạn, Sử dụng khi Thêm / đổi nhóm) TRONG giao dịch ghi SERIALIZABLE (`ReloadWritableGroupAsync`) + Thêm bắt bế tắc 1205 ⇒ `ConcurrentWrite`; test `PartnerGroupRereadInWriteTests` (decisions #31)
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối rà FE `Partner` (`/fe-review`) rồi ghi dòng history; dev chạy `sso-079`, cấp quyền và xem màn trên trình duyệt.
+- Điều phối: review độc lập lượt 2026-12-03 (A-142 + A-145) + gate toàn bộ rồi ghi dòng history; gỡ dòng `Partner/Detail` trên CSDL SSO (khối «Gỡ Detail thừa» cuối sso-079 — agent không chạy SQL).
+- Dev: cấp quyền `Partner/*` và xem màn trên trình duyệt (khoá lạc quan: mở hộp Sửa, Ngừng hàng loạt ở tab khác, Lưu ⇒ phải báo «đã được người khác thay đổi» và nạp lại).
 
 ## Không đụng
 

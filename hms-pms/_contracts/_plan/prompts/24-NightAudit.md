@@ -6,7 +6,7 @@ controller: NightAudit
 route: api/main/NightAudit
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh đủ F-11-01…06 2026-12-01 (D-31, D-54, D-65 ở MODULES.md, A-114, A-135, A-138)
 phu_thuoc: [10]
 features: [F-11-01, F-11-02, F-11-03, F-11-04, F-11-05, F-11-06]
 tables:
@@ -110,3 +110,5 @@ Module #24/48 · lớp L4 · loại 🔁 · luồng ✅ (mọi chức năng đã
 
 - Không có mã mở ở tệp chức năng.
 - Điểm mở SRS (`OQ-…`) và bảng "Điểm cần dev quyết" của mục Giao diện: dev đã chốt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21) — ghi ở mục `## Còn mở` của từng tệp chức năng.
+- **ĐỢT 2 (A-114, 2026-12-01):** F-11-02, 03, 04; F-11-05, 06 = đợt 3. Prompt giữ `chua-sinh`.
+- **ĐỢT 3 (A-135, 2026-12-01):** F-11-05, 06 + chế độ Scan. Xong ⇒ `da-sinh`.

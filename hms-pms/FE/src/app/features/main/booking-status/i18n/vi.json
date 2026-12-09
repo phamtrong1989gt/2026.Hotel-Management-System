@@ -47,6 +47,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các nguồn đặt phòng của khách sạn đang mở (ví dụ Trực tiếp, Điện thoại, Website, OTA). Mỗi khách sạn có danh mục riêng, dùng cho đơn đặt phòng của khách sạn đó.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một nguồn đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xóa được nguồn chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển nguồn sang Ngừng sử dụng."
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các nguồn đặt phòng của khách sạn đang mở (ví dụ Trực tiếp, Điện thoại, Website, OTA). Mỗi khách sạn có danh mục riêng, dùng cho đơn đặt phòng của khách sạn đó.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nNgừng sử dụng một nguồn đang được đơn đặt phòng dùng cần xác nhận trước khi lưu.\nChỉ xóa được nguồn chưa có đơn đặt phòng nào dùng; nếu còn, hãy chuyển nguồn sang Ngừng sử dụng.",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

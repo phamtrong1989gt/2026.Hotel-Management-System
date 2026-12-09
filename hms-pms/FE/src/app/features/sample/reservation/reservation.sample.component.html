@@ -1,0 +1,8 @@
+<!-- reservation.sample.component.html — nền = Danh sách đơn; hộp Chi tiết / Tạo đơn do component mở. `@for … track rev` dựng lại danh sách khi đổi ca. -->
+@for (r of [rev]; track r) {
+  @if (rev > 0) {
+    <app-rsv-list-screen [variant]="variant" [rows]="rows" [total]="total" [phase]="phase" [params]="params" [chips]="chipState.chips" [isChipActive]="isChipActive" [filtered]="filtered" [canWrite]="listState !== 'locked'"
+      (chipSelect)="chipSelect($event)" (findChange)="find($event)" (searched)="search()" (cleared)="clear()" (paged)="page($event)" (retried)="retry()" (opened)="open($event)" (added)="add()" />
+  }
+}
+<app-rsv-sample-bar [nav]="nav" />

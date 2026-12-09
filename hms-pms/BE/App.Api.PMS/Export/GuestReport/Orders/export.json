@@ -1,0 +1,74 @@
+{
+  "SheetName": "Bao_cao_theo_don",
+  "FileName": "BaoCaoTheoDon",
+  "Columns": [
+    {
+      "PropertyName": "BookingReference",
+      "Header": "Mã đơn"
+    },
+    {
+      "PropertyName": "OrderStatusLabel",
+      "Header": "Trạng thái đơn"
+    },
+    {
+      "PropertyName": "GuestName",
+      "Header": "Khách"
+    },
+    {
+      "PropertyName": "PartnerName",
+      "Header": "Đối tác"
+    },
+    {
+      "PropertyName": "RoomCodes",
+      "Header": "Số phòng"
+    },
+    {
+      "PropertyName": "CheckIn",
+      "Header": "Ngày nhận"
+    },
+    {
+      "PropertyName": "CheckOut",
+      "Header": "Ngày trả"
+    },
+    {
+      "PropertyName": "Nights",
+      "Header": "Số đêm (theo lịch)"
+    },
+    {
+      "PropertyName": "RoomCharge",
+      "Header": "Tiền phòng (luỹ kế)"
+    },
+    {
+      "PropertyName": "OtherServices",
+      "Header": "Dịch vụ khác (luỹ kế)"
+    },
+    {
+      "PropertyName": "Discount",
+      "Header": "Giảm giá toàn đơn (luỹ kế)"
+    },
+    {
+      "PropertyName": "Total",
+      "Header": "Tổng cộng (luỹ kế)"
+    },
+    {
+      "PropertyName": "Paid",
+      "Header": "Đã thanh toán (luỹ kế)"
+    },
+    {
+      "PropertyName": "Receivable",
+      "Header": "Ghi công nợ đối tác (luỹ kế)"
+    },
+    {
+      "PropertyName": "Remaining",
+      "Header": "Còn lại (luỹ kế)"
+    },
+    {
+      "PropertyName": "PartnerDebtRemaining",
+      "Header": "Công nợ đối tác còn lại"
+    },
+    {
+      "PropertyName": "Count",
+      "Header": "Số đơn"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using PTCore.Domain.Core;
 
 namespace App.Modules.PMS.Application.Command;
@@ -8,6 +9,7 @@ namespace App.Modules.PMS.Application.Command;
 /// </summary>
 public class RoomBatchAssignNoteRequest : BatchActionRequest
 {
-    /// <summary>Ghi chú nâng cao cần gắn — bắt buộc; thiếu ⇒ lỗi dưới ô «Ghi chú».</summary>
+    /// <summary>Ghi chú nâng cao cần gắn — bắt buộc (<c>int?</c> + <c>[Required]</c>, lessons #13); thiếu ⇒ lỗi dưới ô «Ghi chú».</summary>
+    [Required(ErrorMessage = "Ghi chú không được để trống")]
     public int? AdvancedNoteId { get; set; }
 }

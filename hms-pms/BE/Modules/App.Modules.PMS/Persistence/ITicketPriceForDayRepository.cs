@@ -29,4 +29,14 @@ public interface ITicketPriceForDayRepository : IEntityBaseRepository<TicketPric
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số dòng theo từng Id nhóm có tham chiếu.</returns>
     Task<Dictionary<int, int>> CountByPartnerGroupAsync(IReadOnlyCollection<int> partnerGroupIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: các cặp (loại phòng, nhóm nguồn khách) ĐÃ có ít nhất một giá ngày trong khách sạn đang mở, giới hạn trong tập Id truyền vào — MỘT truy vấn <c>DISTINCT</c> thay vì một <c>AnyAsync</c> mỗi cặp
+    /// (cảnh báo sau lưu tham số giá giờ R-04-02-33; sửa N+1 — A-142, Dev chốt theo đề xuất reviewer 2026-12-03). Tham số: hai tập Id. Trả về: tập cặp có giá. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="roomTypeIds">Id loại phòng cần xét.</param>
+    /// <param name="partnerGroupIds">Id nhóm nguồn khách cần xét.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tập cặp (RoomTypeId, PartnerGroupId) đã có giá ngày.</returns>
+    Task<HashSet<(int RoomTypeId, int PartnerGroupId)>> PricedPairsAsync(IReadOnlyCollection<int> roomTypeIds, IReadOnlyCollection<int> partnerGroupIds, CancellationToken ct = default);
 }

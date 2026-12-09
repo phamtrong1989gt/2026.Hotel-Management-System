@@ -17,4 +17,7 @@ public class CustomerHotelOptionDTO
 
     /// <summary>Là khách sạn của vai trò đang dùng.</summary>
     public bool IsCurrent { get; set; }
+
+    /// <summary>Đợt 2 (A-129 mục 3): <c>true</c> = được làm khách sạn NGUỒN của «Sao chép về khách sạn của tôi» (người dùng có vai trò ở khách sạn này, đang Sử dụng, khác khách sạn của vai trò — R-03-08-4).</summary>
+    public bool CanCopyFrom { get; set; }
 }

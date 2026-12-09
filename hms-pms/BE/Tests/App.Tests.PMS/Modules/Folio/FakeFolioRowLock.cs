@@ -7,7 +7,8 @@ public sealed class FakeFolioRowLock : IFolioRowLock
 {
     private readonly List<string> _journal;
     private readonly Func<bool> _inTransaction;
-    private readonly DateTime? _date;
+    /// <summary>Ngày hệ thống trả khi khoá TimeSystem — test đổi giữa chừng để giả Đóng ngày chen vào lô (ERR-DAY ở dòng sau).</summary>
+    public DateTime? SystemDate { get; set; }
 
     /// <summary>Tạo khoá giả ghi vào <paramref name="journal"/>.</summary>
     /// <param name="journal">Nhật ký thứ tự khoá.</param>
@@ -17,7 +18,7 @@ public sealed class FakeFolioRowLock : IFolioRowLock
     {
         _journal = journal;
         _inTransaction = inTransaction;
-        _date = date;
+        SystemDate = date;
     }
 
     /// <summary>Giả quá hạn ở khoá chia sẻ <c>TimeSystem</c>.</summary>
@@ -27,7 +28,7 @@ public sealed class FakeFolioRowLock : IFolioRowLock
     public Task<DateTime?> LockSystemDateAsync(TimeSpan timeout, CancellationToken ct = default)
     {
         _journal.Add($"time:{timeout.TotalSeconds}:tx={_inTransaction()}");
-        return TimeoutOnSystemDate ? throw new FolioLockTimeoutException() : Task.FromResult(_date);
+        return TimeoutOnSystemDate ? throw new FolioLockTimeoutException() : Task.FromResult(SystemDate);
     }
 
     /// <inheritdoc />
@@ -35,6 +36,33 @@ public sealed class FakeFolioRowLock : IFolioRowLock
     {
         _journal.Add($"reservation:{reservationId}:{(exclusive ? "X" : "S")}:tx={_inTransaction()}");
         return Task.FromResult(true);
+    }
+
+    /// <summary>
+    /// ĐỢT 3 (A-136): các lần khoá CHIA SẺ phòng-đơn của đơn, dạng «rooms:{đơn}:S:tx=…@{vị trí trong nhật ký}» — ghi RIÊNG (không vào nhật ký chung) để test nhật ký khoá của module khác (Complaint) giữ nguyên;
+    /// vị trí = số mục của nhật ký chung lúc gọi (2 = ngay sau time + reservation).
+    /// </summary>
+    public List<string> RoomLocks { get; } = [];
+
+    /// <summary>Móc chạy KHI dịch vụ xin khoá phòng-đơn (giả một giao dịch khác — vd. hoàn tác Check-in — vừa commit ngay trước khi khoá được cấp).</summary>
+    public Action<int>? OnRoomsLock { get; set; }
+
+    /// <inheritdoc />
+    public Task<int> LockReservationRoomsSharedAsync(int reservationId, TimeSpan timeout, CancellationToken ct = default)
+    {
+        RoomLocks.Add($"rooms:{reservationId}:S:tx={_inTransaction()}@{_journal.Count}");
+        OnRoomsLock?.Invoke(reservationId);
+        return Task.FromResult(1);
+    }
+
+    /// <summary>Các lần khoá dòng lô (bước «nhận lô» — review đợt 3 · major 2), ghi riêng như <see cref="RoomLocks"/>.</summary>
+    public List<string> BatchLocks { get; } = [];
+
+    /// <inheritdoc />
+    public Task LockBatchesAsync(IReadOnlyCollection<int> batchIds, TimeSpan timeout, CancellationToken ct = default)
+    {
+        BatchLocks.Add($"batches:{string.Join(',', batchIds.Order())}:X:tx={_inTransaction()}");
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />

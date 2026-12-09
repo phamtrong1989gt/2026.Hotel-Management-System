@@ -24,9 +24,10 @@ import {
 } from '../einvoice-provider.model';
 import { EInvoiceProviderService } from '../einvoice-provider.service';
 import {
-  KeyFieldState, adapterOf, buildCreatePayload, buildEditPayload, canClearSecret, carriesSecret, displayMoment, isRangeInvalid, isSecretMissing, keyControlName, keyFields,
+  KeyFieldState, adapterOf, buildCreatePayload, buildEditPayload, canClearSecret, carriesSecret, displayMoment, isProviderAllowed, isRangeInvalid, isSecretMissing, keyControlName, keyFields,
   lockedControls, matchesItem, nowMinute, prefillOf, providerFingerprint, providerOptions, serverFieldControl, storedValuesCount, textOf,
 } from '../einvoice-provider.util';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 /** Dữ liệu mở hộp: `dto` = dòng lưới khi sửa; `onRecorded` = nạp lại lưới khi máy chủ báo lần trước đã ghi. */
 export interface EInvoiceProviderFormData {
@@ -78,6 +79,8 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
   private destroyed = false;
   /** «Hiệu lực từ» hộp Thêm điền sẵn (null = hộp Sửa) — để dấu của ý định không phụ thuộc phút mở hộp. */
   private prefilledFrom: string | null = null;
+  /** Hộp vừa xoá chọn bộ chỉ dùng thử vì Môi trường đổi sang Thật ⇒ ô «Nhà cung cấp» trống báo câu riêng thay «bắt buộc» (decisions #33). */
+  private testOnlyCleared = false;
   private readonly destroyRef = inject(DestroyRef);
 
   /** Dựng form phẳng và ý định gửi theo việc (thêm / sửa dòng); giá trị đổ ở `load()`. */
@@ -90,7 +93,7 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
     this.intent = new RequestIntent(appSessionStorage, pendingKey(
       'einvoice-provider', this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, data.dto ? `edit:${data.dto.id}` : 'create'));
     this.form = this.fb.group({
-      providerCode: [null, [Validators.required]],
+      providerCode: [null, [(c: AbstractControl) => (textOf(c.value) === '' ? { required: this.testOnlyCleared ? { messageKey: 'einvoice-provider.simulatorRealCleared' } : true } : null)]],
       environmentLabel: [null, [Validators.required]],
       templateNo: [null, [notBlank, Validators.maxLength(EINVOICE_PROVIDER_MAX.templateNo)]],
       seriesSymbol: [null, [notBlank, Validators.maxLength(EINVOICE_PROVIDER_MAX.seriesSymbol)]],
@@ -132,6 +135,7 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
     ];
     this.rebuildOptions();
     this.form.get('providerCode')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onProviderChanged());
+    this.form.get('environmentLabel')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onEnvironmentChanged());
     this.form.get('effectiveFrom')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.form.get('effectiveTo')!.updateValueAndValidity());
     this.load();
   }
@@ -143,9 +147,12 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
     this.clearSecrets();
   }
 
-  /** Đổi vai trò (khách sạn khác): hộp đang mở thuộc khách sạn cũ ⇒ đóng, không cho ghi nhầm. */
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn khi hộp đang mở ⇒ dừng và đóng (lessons #14, #25). Mở khoá màn / đồng bộ lại quyền ở CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
   protected override onContextChanged(change: ContextChange): void {
-    if (change.kind === 'account') this.close();
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Nạp bộ chuyển đổi và (khi sửa) chi tiết dòng; cũng là nút «Tải lại» sau ERR-STATE — nạp lại bỏ mọi khoá đang gõ. */
@@ -298,7 +305,8 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
     this.detail = detail;
     this.cleared.clear();
     this.prefilledFrom = detail ? null : nowMinute(new Date());
-    this.providerChoices = providerOptions(this.adapters, detail?.providerCode);
+    this.testOnlyCleared = false;
+    this.providerChoices = providerOptions(this.adapters, detail?.providerCode, detail?.environmentLabel);
     this.form.enable({ emitEvent: false });
     this.form.reset({
       providerCode: detail?.providerCode ?? null,
@@ -317,11 +325,31 @@ export class EInvoiceProviderFormComponent extends BaseDialogModuleComponent<EIn
 
   /** Đổi nhà cung cấp: giá trị khoá đã gõ cho bộ cũ bị bỏ (kể cả khoá bí mật), ô khoá riêng đổi theo. */
   private onProviderChanged(): void {
+    if (this.providerCode) this.testOnlyCleared = false;
     this.cleared.clear();
     const secret = this.form.get('apiSecret')!;
     secret.enable({ emitEvent: false });
     secret.setValue(null, { emitEvent: false });
     this.rebuildKeys();
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Đổi Môi trường: dựng lại mục «Nhà cung cấp» (Thật ⇒ bỏ bộ chỉ dùng thử); đang chọn bộ chỉ dùng thử mà sang Thật ⇒ xoá chọn và báo dưới ô (decisions #33).
+   * Ô «Nhà cung cấp» đang khoá (dòng đã dùng) thì giữ nguyên cả mục lẫn giá trị — máy chủ chặn SIMULATOR_REAL_ENVIRONMENT, câu hiện dưới ô Môi trường.
+   */
+  private onEnvironmentChanged(): void {
+    const environment = this.form.get('environmentLabel')!.value;
+    const provider = this.form.get('providerCode')!;
+    this.providerChoices = providerOptions(this.adapters, this.detail?.providerCode, provider.disabled ? null : environment);
+    if (provider.enabled && !isProviderAllowed(provider.value, environment)) {
+      this.testOnlyCleared = true;
+      provider.setValue(null);
+      provider.markAsTouched();
+    } else if (this.testOnlyCleared && !this.providerCode) {
+      this.testOnlyCleared = false;
+      provider.updateValueAndValidity();
+    }
     this.cdr.markForCheck();
   }
 

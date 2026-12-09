@@ -90,7 +90,9 @@ public sealed class PartnerIsolationTests : IDisposable
         (await _rig.Request(PartnerServiceRig.Dept1).Service.Delete(booked)).Message.Should().Be("Không thể xoá vì đã có 2 bản ghi khác sử dụng");
         (await _rig.Request(PartnerServiceRig.Dept1).Service.Delete(paid)).Message.Should().Be("Không thể xoá vì đã có 1 bản ghi khác sử dụng");
 
-        var deactivate = await _rig.Request(PartnerServiceRig.Dept1).Service.Edit(new EditPartnerCommand { Id = isDefault, PartnerGroupId = 10, Code = PartnerRules.DefaultCode, Name = "Doi tac KHACH_LE", Status = false });
+        var editor = _rig.Request(PartnerServiceRig.Dept1);
+        var stamp = App.Tests.PMS.Modules.Zone.EditStampReader.Of<App.Modules.PMS.Domain.Partner>(editor.Db, isDefault);
+        var deactivate = await editor.Service.Edit(new EditPartnerCommand { Id = isDefault, PartnerGroupId = 10, Code = PartnerRules.DefaultCode, Name = "Doi tac KHACH_LE", Status = false, ExpectedUpdatedDate = stamp });
         deactivate.Status.Should().BeFalse();
         deactivate.Field.Should().Be("Status", "đối tác mặc định không ngừng sử dụng được (R-03-02-24)");
 

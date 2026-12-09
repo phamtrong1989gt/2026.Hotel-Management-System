@@ -25,8 +25,8 @@ export class CustomerDuplicateComponent {
   readonly data = inject<CustomerDuplicateDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject<MatDialogRef<CustomerDuplicateComponent, DuplicateChoice<CustomerDuplicate>>>(MatDialogRef);
 
-  /** Chế độ Thêm và có khách trùng cả số giấy tờ lẫn quốc tịch ⇒ không được tạo (R-03-03-26). */
-  readonly blocked = !this.data.isEdit && hasBlockingRow(this.data.rows);
+  /** Có khách trùng cả số giấy tờ lẫn quốc tịch (máy chủ đánh dấu `isBlocking`) ⇒ không được tạo / lưu — cả Thêm (R-03-03-26) lẫn Sửa (đổi luật A-142). */
+  readonly blocked = hasBlockingRow(this.data.rows);
 
   /** Dòng thuộc tiêu chí «Trùng giấy tờ và quốc tịch» (pill nhấn màu cảnh báo; hai nhãn còn lại xám). */
   isStrongMatch(row: CustomerDuplicate): boolean {

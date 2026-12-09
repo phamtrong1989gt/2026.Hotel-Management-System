@@ -59,6 +59,15 @@ public sealed class FloorServiceRig : IDisposable
         schema.Database.EnsureCreated();
     }
 
+    /// <summary>Mức cô lập mỗi giao dịch đã xin (dịch vụ + bộ chạy lô, mọi request của giàn thử, theo thứ tự) — test A-140 C3 / lessons #26.</summary>
+    public List<System.Data.IsolationLevel> Isolations { get; } = [];
+
+    /// <summary>Việc chạy MỘT lần ở đầu thân giao dịch kế tiếp (bên trong giao dịch, trên context của request) — để «người khác» chèn bản ghi tham chiếu chen vào giữa (A-140 C3). Tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
+    /// <summary>Việc chạy MỘT lần NGAY TRƯỚC khi mở giao dịch kế tiếp (NGOÀI giao dịch — tự commit, như «người khác» đã lưu xong) — dựng ca «hàng bị sửa / xoá chen giữa lúc nạp và lúc xoá» (A-145, <see cref="App.Tests.PMS.Modules.Service.BeforeTransactionHook"/>). Tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? BeforeNextTransaction { get; set; }
+
     /// <summary>Kết nối SQLite giữ mở (đóng là mất dữ liệu).</summary>
     public SqliteConnection Connection { get; }
 
@@ -85,7 +94,9 @@ public sealed class FloorServiceRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new App.Tests.PMS.Modules.Service.BeforeTransactionHook(
+            new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(db), Isolations, () => { var inside = InsideNextTransaction; InsideNextTransaction = null; inside?.Invoke(db); }),
+            () => { var before = BeforeNextTransaction; BeforeNextTransaction = null; before?.Invoke(db); });
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var serviceLog = new ListLogger<FloorService>();
         var batch = new BatchActionExecutor(
@@ -222,4 +233,13 @@ public sealed record FloorRequest(ProbeOperationalContext Db, HotelContext Hotel
 {
     /// <summary>Lỗi kỹ thuật đã ghi (đưa vào thông điệp assertion để biết nguyên nhân khi dịch vụ đổi ngoại lệ thành thông báo chung).</summary>
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));
+
+    /// <summary>Hàm làm gì: gọi Sửa như giao diện — gửi lại mốc ĐANG lưu (<c>UpdatedDate ?? CreatedDate</c>) khi lệnh chưa gán <c>ExpectedUpdatedDate</c> (A-140 C2). Tham số: <paramref name="model"/> — lệnh sửa. Trả về: phản hồi của dịch vụ. Tác dụng phụ: một câu SELECT + lệnh Sửa.</summary>
+    /// <param name="model">Lệnh sửa.</param>
+    /// <returns>Phản hồi Sửa.</returns>
+    public Task<APIResponse<App.Modules.PMS.Application.DTO.FloorDTO>> EditStamped(EditFloorCommand model)
+    {
+        model.ExpectedUpdatedDate ??= App.Tests.PMS.Modules.Zone.EditStampReader.Of<App.Modules.PMS.Domain.Floor>(Db, model.Id);
+        return Service.Edit(model);
+    }
 }

@@ -27,7 +27,8 @@
     "check:method-docs": "node scripts/check-method-docs.mjs",
     "check:export": "node scripts/check-export.mjs",
     "check:all": "node scripts/check-all.mjs",
-    "check": "node ../../../0.Core/src/Core/FE/tools/check-platform-sync.mjs --here && node ../../../0.Core/src/Core/FE/tools/check-storage.mjs --here && node ../../../0.Core/src/Core/FE/tools/check-fe-security.mjs --here && node scripts/check-architecture.mjs && node scripts/check-module-parity.mjs && node scripts/check-cells.mjs && node scripts/check-platform-glue.mjs && node scripts/check-envelope.mjs && node scripts/check-examples.mjs && node scripts/check-controls.mjs && node scripts/check-ui-rules.mjs && node scripts/check-history.mjs && node scripts/check-doc-v3.mjs && node scripts/check-i18n.mjs && node scripts/check-dependent.mjs && node scripts/check-method-docs.mjs && node scripts/check-export.mjs && node scripts/check-unit.mjs && node ../../../0.Core/src/Core/FE/tools/check-crypto-key.mjs --here && node ../../../0.Core/src/Core/FE/tools/check-subsystem-source.mjs --here",
+    "check": "node ../../../0.Core/src/Core/FE/tools/check-platform-sync.mjs --here && node ../../../0.Core/src/Core/FE/tools/check-storage.mjs --here && node ../../../0.Core/src/Core/FE/tools/check-fe-security.mjs --here && node scripts/check-architecture.mjs && node scripts/check-module-parity.mjs && node scripts/check-cells.mjs && node scripts/check-platform-glue.mjs && node scripts/check-envelope.mjs && node scripts/check-examples.mjs && node scripts/check-controls.mjs && node scripts/check-ui-rules.mjs && node ../../../0.Core/_bmad/tests/probes/fe-layout-lint.mjs src/Apps/PMS/FE/src/app && node scripts/check-history.mjs && node scripts/check-doc-v3.mjs && node scripts/check-i18n.mjs && node scripts/check-dependent.mjs && node scripts/check-method-docs.mjs && node scripts/check-export.mjs && node scripts/check-unit.mjs && node ../../../0.Core/src/Core/FE/tools/check-crypto-key.mjs --here && node ../../../0.Core/src/Core/FE/tools/check-subsystem-source.mjs --here && node ../../../0.Core/src/Core/FE/tools/check-list-toolbar.mjs --here",
+    "check:toolbar": "node ../../../0.Core/src/Core/FE/tools/check-list-toolbar.mjs --here",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,html,scss,json}\"",
@@ -49,7 +50,8 @@
     "check:platform-sync": "node ../../../0.Core/src/Core/FE/tools/check-platform-sync.mjs --here",
     "check:storage": "node ../../../0.Core/src/Core/FE/tools/check-storage.mjs --here",
     "check:security": "node ../../../0.Core/src/Core/FE/tools/check-fe-security.mjs --here",
-    "check:unit": "node scripts/check-unit.mjs"
+    "check:unit": "node scripts/check-unit.mjs",
+    "check:layout": "node ../../../0.Core/_bmad/tests/probes/fe-layout-lint.mjs src/Apps/PMS/FE/src/app"
   },
   "private": true,
   "dependencies": {

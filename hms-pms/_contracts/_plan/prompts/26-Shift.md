@@ -6,7 +6,7 @@ controller: Shift
 route: api/main/Shift
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE đủ chức năng 2026-12-01 (D-46, D-60 ở MODULES.md, A-126)
 phu_thuoc: [25, 24]
 features: [F-10-01, F-10-02, F-10-03, F-10-04, F-10-05, F-10-06, F-10-07]
 tables:
@@ -120,3 +120,4 @@ Module #26/48 · lớp L4 · loại 🔁 · luồng ✅ (mọi chức năng đã
 
 - Không có mã mở ở tệp chức năng.
 - Điểm mở SRS (`OQ-…`) và bảng "Điểm cần dev quyết" của mục Giao diện: dev đã chốt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21) — ghi ở mục `## Còn mở` của từng tệp chức năng.
+- **F-10-07 (A-126, 2026-12-01):** bên nhận EV-10 / EV-11 + ShiftDayCut + kiểm cổng đóng / mở lại ngày.

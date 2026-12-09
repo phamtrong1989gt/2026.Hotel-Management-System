@@ -61,10 +61,12 @@ root:
     body: EditTaxAndServiceChargeCommand
     response: "TaxAndServiceChargeDTO"
     note: |
+      A-140 C2: body mang `ExpectedUpdatedDate` (mốc lúc mở hộp = UpdatedDate ?? CreatedDate, BẮT BUỘC) — kiểm ngay sau NOT_FOUND: thiếu ⇒ từ chối; lệch, hoặc người khác ghi chen trước lần lưu (UpdatedDate là concurrency token) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (field ExpectedUpdatedDate), KHÔNG ghi; giao diện nạp lại.
       Thứ tự kiểm [AI-PROPOSED]: NOT_FOUND (bản ghi khách sạn khác ⇒ 403) → định dạng (bắt buộc Type / Percentage / Status) → miền Type → miền Percentage theo Type → không trường nào đổi ⇒ trả bản ghi hiện có →
       (mức LÀ MẶC ĐỊNH của khách sạn mà đổi Type / Percentage hoặc Status true → false ⇒ DEFAULT_LEVEL_LOCKED «Mức này đang là mức thuế mặc định của khách sạn, chọn mức mặc định khác ở tab 1 trước»
       (hoặc «mức phí dịch vụ mặc định»), field = trường bị chặn — R-02-13-10; chạy TRONG giao dịch ghi, TRƯỚC kiểm trùng) → trùng cặp LOẠI TRỪ chính bản ghi (DUPLICATE_LEVEL). Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có. HotelId KHÔNG đổi (R-02-13-1).
       Lệnh Sửa KHÔNG có giá trị mặc định cho Type / Percentage / Status (lessons #13). Dịch vụ đã dùng mức cũ giữ nguyên số phần trăm đã lưu (R-02-13-8).
+      A-145 (dev chốt 2026-12-03): kiểm mặc định + trùng cặp + ghi chạy trong MỘT giao dịch SERIALIZABLE (đọc lại Hotel ngay trước khi ghi; Hotel Edit cũng kiểm lại mức trong giao dịch SERIALIZABLE) — nạn nhân bế tắc 1205 ⇒ ResponseMessages.ConcurrentWrite «Dữ liệu vừa được người khác đổi cùng lúc…», không ghi.
 
   - action: Delete
     method: DELETE
@@ -72,7 +74,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "TaxAndServiceChargeDTO"
-    note: "Xoá THẬT một dòng — KHÔNG đếm tham chiếu (luôn 0, R-02-13-8). Mức LÀ MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED (R-02-13-10), không ghi. Không còn ⇒ \"Dữ liệu không tồn tại\". Khách sạn khác ⇒ 403. Nhật ký một dòng cùng giao dịch."
+    note: "Xoá THẬT một dòng — KHÔNG đếm tham chiếu (luôn 0, R-02-13-8). Mức LÀ MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED (R-02-13-10), không ghi. Không còn ⇒ \"Dữ liệu không tồn tại\". Khách sạn khác ⇒ 403. Nhật ký một dòng cùng giao dịch. Đọc Hotel + xoá trong MỘT giao dịch SERIALIZABLE (A-140 C3). DELETE chạm 0 dòng ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ NOT_FOUND; bế tắc 1205 ⇒ ConcurrentWrite (A-145)."
 
   # ─── THAO TÁC HÀNG LOẠT — quyền theo hành động đơn ─────────────────────────
   # ICrudServiceSplit đã khai BatchDeleteAsync ⇒ service LUÔN cài; endpoint sinh khi khai dưới đây. BatchActivate / BatchDeactivate = batch EXTRAS (I{X}Service tự khai).
@@ -83,9 +85,9 @@ root:
     body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
     response: BatchActionResult
     note: |
-      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). `Validate` (R53.R) đọc Hotel MỘT lần cho cả lô: dòng LÀ MỨC MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). Atomic SERIALIZABLE; `ValidateInTransaction` (A-140 C3) đọc Hotel MỘT lần cho cả lô TRONG giao dịch xoá: dòng LÀ MỨC MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED
       cùng câu như Delete đơn (giữ nguyên), dòng không còn (hoặc khách sạn khác) ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. KHÔNG đếm tham chiếu (luôn 0). Cùng luật với Delete đơn (R57 đối xứng) — R-02-13-10.
-      Nhật ký lô: MỘT dòng tổng kết (executor) — xem decisions #8.
+      Nhật ký lô: MỘT dòng tổng kết (executor) — xem decisions #8. MapFailure = HotelCatalogWriteErrors.MapBatchFailure (A-145): người khác sửa chen ⇒ cả lô huỷ, ERR-STATE; bế tắc 1205 ⇒ CONCURRENT_WRITE.
 
   - action: BatchActivate
     method: POST
@@ -93,7 +95,7 @@ root:
     permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận."
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (luôn lớn hơn mốc cũ — A-145) / UpdatedUser = ctx.ActorId (R53.O). KHÔNG cần xác nhận. Non-atomic; MapFailure = MapBatchFailure ⇒ dòng bị sửa chen báo ERR-STATE, dòng khác vẫn bật."
 
   - action: BatchDeactivate
     method: POST
@@ -101,7 +103,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng LÀ MỨC MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED (các dòng khác vẫn xử lý — R-02-13-10, Validate gom MỘT lần đọc Hotel). KHÔNG hộp xác nhận theo số tham chiếu (luôn 0)."
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng LÀ MỨC MẶC ĐỊNH của khách sạn ⇒ DEFAULT_LEVEL_LOCKED (các dòng khác vẫn xử lý — R-02-13-10, ValidateInTransaction gom MỘT lần đọc Hotel TRONG giao dịch). Lô ATOMIC SERIALIZABLE (A-140 C3); MapFailure = MapBatchFailure (ERR-STATE / CONCURRENT_WRITE); mốc Next(…, ctx.Now) (A-145). KHÔNG hộp xác nhận theo số tham chiếu (luôn 0)."
 
   # ─── EXPORT (v5.0.0) — block `export` ở model.yaml root.backend ───────────
   # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp) | SelectedIds ("Xuất đã chọn").
@@ -131,11 +133,15 @@ root:
       Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu"; lỗi dòng ⇒ theo câu của luật vi phạm.
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — EditTaxAndServiceChargeCommand LỆCH tập suy diễn từ A-140 C2: thêm ExpectedUpdatedDate (chỉ ở lệnh, không lưu). Dòng dưới là tập suy diễn GỐC (trước A-140).
 # Tập suy ra từ model.yaml (R56): CreateTaxAndServiceChargeCommand = [Type, Percentage, Status]; EditTaxAndServiceChargeCommand = [Id, Type, Percentage, Status]
 # (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai). Type / Percentage kiểu nullable + [Required] ở CẢ HAI lệnh; Status mặc định true chỉ ở lệnh Thêm, nullable + [Required] ở lệnh Sửa (lessons #13).
-# Không có trường commandOnly ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# Trước A-140 không có trường commandOnly; nay lệnh Sửa có ExpectedUpdatedDate ⇒ khai khối commands bên dưới.
 # ═════════════════════════════════════════════════════════════════════════════
+commands:
+  EditTaxAndServiceChargeCommand:
+    fields: [Id, Type, Percentage, Status, ExpectedUpdatedDate]
+    reason: "Type · Percentage · Status kiểu ? + [Required] (lệnh SỬA không mặc định — lessons #13); ExpectedUpdatedDate (DateTime? + [Required]) = mốc khoá lạc quan lúc mở hộp (UpdatedDate ?? CreatedDate) — lệch ⇒ ERR-STATE (A-140 C2)"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

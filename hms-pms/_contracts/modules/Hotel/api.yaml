@@ -81,7 +81,13 @@ root:
       Field = "ConfirmDeactivate", kèm số theo từng bảng (R-02-01-37, 53); ngừng sử dụng KHÔNG phát sự kiện (R-02-01-36). Bật lại false → true: không điều kiện.
       KHÔNG ghi ChannelSyncEnabled / ChannelSyncChangedAt dù lệnh gửi thẳng mang giá trị khác (máy chủ bỏ qua — R-02-01-40). DefaultServiceCharge / DefaultTaxRate: mức Sử dụng đúng Type của TaxAndServiceCharge CÙNG khách sạn này (đọc qua ICrossHotelReadRepository vì
       khách sạn đang sửa có thể ≠ ngữ cảnh khách sạn của vai trò) hoặc trống; ngoài danh sách ⇒ "Chọn mức đang Sử dụng của khách sạn này"; DefaultTaxRate ∉ {0,5,8,10} ⇒ "Thuế suất chỉ nhận 0, 5, 8 hoặc 10" (R-02-01-45/46).
+      A-145 (dev chốt 2026-12-03): mức mặc định ĐỔI ⇒ kiểm LẠI «còn, đang Sử dụng, đúng loại» TRONG giao dịch ghi SERIALIZABLE ngay trước khi ghi (mức bị tắt / xoá chen giữa ⇒ cùng câu dưới đúng ô, không ghi; bế tắc 1205 với Tax Sửa / Xoá ⇒ ConcurrentWrite); không đổi mức ⇒ mức cô lập mặc định.
       Không còn bản ghi ⇒ "Dữ liệu không tồn tại". Giá trị mới của tham số vận hành chỉ áp cho thao tác sau lúc lưu (R-02-01-25).
+      KHOÁ LẠC QUAN (A-140 C2 / A-142 — dev chốt theo đề xuất reviewer 2026-12-03, decisions #18): PUT thay TOÀN PHẦN nên lệnh mang `ExpectedUpdatedDate` (`DateTime?` + [Required]) = `UpdatedDate ?? CreatedDate` lúc mở hộp;
+      thiếu ⇒ "Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại", lệch (so theo tick, `CatalogEditStamp.Matches`) ⇒ ERR-STATE "Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại" (Field = ExpectedUpdatedDate), KHÔNG ghi — chống đè
+      DefaultServiceCharge / DefaultTaxRate và bật lại khách sạn vừa Ngừng sử dụng. Ghi `UpdatedDate = CatalogEditStamp.Next(...)` (luôn tăng); `UpdatedDate` là concurrency token ⇒ ghi chen giữa lúc nạp và lúc lưu ⇒ cùng ERR-STATE.
+      `ResetHousekeepingOnDayClose` (CF-27) là `bool?` + [Required] ở lệnh Sửa (lessons #13; decisions #20): thiếu ⇒ từ chối, không lặng lẽ bật.
+      Ngừng sử dụng: phép đếm DC-12 (75 bảng, kết nối riêng) chạy NGOÀI giao dịch ghi, giao dịch ghi ở mức cô lập MẶC ĐỊNH (KHÔNG Serializable — decisions #17); nạn nhân deadlock 1205 (giao dịch ghi hoặc phép đếm) ⇒ ResponseMessages.ConcurrentWrite «thử lại», không ghi.
 
   # ─── CÔNG TẮC KẾT NỐI KÊNH BÁN (M02-F01-SETTING_EDIT) ──────────────────────
   - action: ChannelSync
@@ -95,7 +101,10 @@ root:
       Giá trị KHÁC giá trị hiện có (cột trống đọc là Tắt): MỘT giao dịch ghi ChannelSyncEnabled + ChannelSyncChangedAt (giờ Việt Nam, mỗi lần đổi một lần, cả bật lẫn tắt) + UpdatedDate + UpdatedUser;
       nhật ký MỘT dòng adm.Log cho MỖI trường đổi (ChannelSyncEnabled, ChannelSyncChangedAt), Action = "trường: cũ → mới", kèm lý do (chỗ đặt lý do trong dòng nhật ký chốt ở GĐ 6) (R-02-01-42, A-67).
       Giá trị BẰNG giá trị hiện có ⇒ thành công, KHÔNG ghi gì, không nhật ký, không đổi ChannelSyncChangedAt (NO_CHANGE) [AI-PROPOSED: thành công, không phải lỗi]. KHÔNG gọi module nào, KHÔNG sửa / xoá / phát sự kiện về dữ liệu đã có,
-      KHÔNG lưu mã hay thông tin kết nối của nhà cung cấp kênh bán (R-02-01-43). Dùng được cả khi khách sạn Ngừng sử dụng (để tắt — OQ-M02-040). Không còn bản ghi ⇒ "Dữ liệu không tồn tại".
+      KHÔNG lưu mã hay thông tin kết nối của nhà cung cấp kênh bán (R-02-01-43). Khách sạn Ngừng sử dụng: CHỈ được TẮT (OQ-M02-040, PRD 5.6) — BẬT ⇒ từ chối dưới ô ChannelSyncEnabled (HotelRules.ChannelSyncInactiveMessage), không ghi, không nhật ký (A-145). Không còn bản ghi ⇒ "Dữ liệu không tồn tại".
+      A-143 (dev chốt theo đề xuất reviewer 2026-12-03): lệnh mang `ExpectedUpdatedDate` (DateTime? + [Required]) = mốc (`UpdatedDate ?? CreatedDate`) của bản hộp Sửa đang hiện; so bằng `CatalogEditStamp.Matches` SAU khi nạp, TRƯỚC NO_CHANGE —
+      thiếu ⇒ "Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại", lệch ⇒ "Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại", cả hai kèm Field = ExpectedUpdatedDate (ERR-STATE), không ghi, giao diện đóng M6 + nạp lại.
+      A-142: ghi `UpdatedDate = CatalogEditStamp.Next(...)` (hộp Sửa đang mở với mốc cũ sẽ nhận ERR-STATE thay vì đè); lượt Sửa chen giữa lúc so mốc và lúc lưu (concurrency token) ⇒ cùng ERR-STATE kèm Field, không ghi; deadlock ⇒ ConcurrentWrite.
 
   # ─── ĐẾM THAM CHIẾU DC-12 (SPECIAL) ────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp M5 (đổi Status bật → tắt). Quyền Index (đọc nông, chỉ số đếm; cùng tiền lệ PaymentMethod) [AI-PROPOSED] — hành động tuỳ biến nên khai TƯỜNG MINH (R84 RA2).
@@ -108,7 +117,7 @@ root:
     note: |
       **Use case:** FE gọi khi Lưu ở hộp khách sạn với Status bật → tắt (M3 → M5), TRƯỚC khi gọi Edit; tổng > 0 ⇒ mở M5 nêu số theo từng bảng, = 0 ⇒ gọi thẳng Edit. Edit vẫn TỰ đếm lại ở máy chủ (R-02-01-37, 53).
       **Why exist:** DC-12 phải gọi được TRƯỚC thao tác ghi để cảnh báo.
-      **Behavior:** trả [{ bảng, số lượng }] CHỈ cho bảng có số đếm > 0; đếm theo `HotelId = {id}` trên MỌI bảng mang cột HotelId ở sql-table/ (trừ chính Hotel): 70 bảng (R-02-01-37; PRD §10 liệt kê cách lấy danh sách — QP-5 chưa chốt nơi giữ).
+      **Behavior:** trả [{ bảng, số lượng }] CHỈ cho bảng có số đếm > 0; đếm theo `HotelId = {id}` trên MỌI bảng mang cột HotelId ở sql-table/ (trừ chính Hotel): 75 bảng (đếm 2026-12-03; danh sách chuẩn = `HotelReferenceTables.cs`, gate HotelReferenceTablesTests) (R-02-01-37; PRD §10 liệt kê cách lấy danh sách — QP-5 chưa chốt nơi giữ).
       Quy tắc cha–con (còn bản ghi con đang Sử dụng thì không ngừng được) KHÔNG áp cho khách sạn. MẪU / quy tắc chung của MOD-14 (HotelId trống) không tính cho khách sạn nào.
       **Performance:** 70 phép đếm trên cột HotelId — gom theo lô, mỗi lần mở M5 một lần; đếm bằng truy vấn, KHÔNG cần model của module khác (prep-prompt). Cần đường đọc đếm ngoài bộ lọc phạm vi của H1 — GAP G4.
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu của bảng. Khách sạn không còn ⇒ "Dữ liệu không tồn tại".
@@ -153,16 +162,16 @@ commands:
     fields: [Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, InitialBusinessDate, ConfirmWarnings]
     reason: "K77: máy chủ đặt Status true, DefaultServiceCharge 5, DefaultTaxRate 10 (R-02-01-30/31) nên không nhận; thêm InitialBusinessDate (chỉ khi thêm, R-02-01-27) + ConfirmWarnings (R-02-01-53); ChannelSync* không nhận (R-02-01-40)"
   EditHotelCommand:
-    fields: [Id, Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, DefaultServiceCharge, DefaultTaxRate, Status, ConfirmWarnings, ConfirmDeactivate]
-    reason: "Sửa nhận hai ô mức mặc định + Status (bool? [Required]) + hai cờ xác nhận ConfirmWarnings / ConfirmDeactivate (R-02-01-45, 53); KHÔNG InitialBusinessDate (R-02-01-27) và KHÔNG ChannelSync* / ChannelSyncReason (R-02-01-40)"
+    fields: [Id, Code, Name, TaxCode, Address, Phone, Email, Fax, CompanyName, CompanyReportTitle1, CompanyReportTitle2, Logo, SettingCheckInTime, SettingCheckOutTime, MinutesBlock, MaxRoomsPerReservation, BatchChunkSize, GateCheckTimeoutSeconds, GuestImportFileRetentionHours, OverbookingLimit, CleaningBufferMinutes, ResetHousekeepingOnDayClose, CompensationRequiresComplaint, ReopenDayWithinHours, GateRunTimeoutSeconds, DataScanMaxDays, CheckInUndoWithinMinutes, BookingTerms, ReservationRetentionYears, DefaultServiceCharge, DefaultTaxRate, Status, ConfirmWarnings, ConfirmDeactivate, ExpectedUpdatedDate]
+    reason: "Sửa nhận hai ô mức mặc định + Status (bool? [Required]) + hai cờ xác nhận ConfirmWarnings / ConfirmDeactivate (R-02-01-45, 53) + ExpectedUpdatedDate (DateTime? [Required], khoá lạc quan A-142); ResetHousekeepingOnDayClose bool? [Required]; KHÔNG InitialBusinessDate (R-02-01-27) và KHÔNG ChannelSync* / ChannelSyncReason (R-02-01-40)"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # COMMAND VARIANTS
 # ═════════════════════════════════════════════════════════════════════════════
 commandVariants:
   HotelChannelSyncCommand:
-    purpose: "Bật / tắt kết nối kênh bán của một khách sạn kèm lý do (M02-F01-SETTING_EDIT, R-02-01-41). ChannelSyncEnabled là bool? + [Required] — thiếu ⇒ từ chối, không mặc định."
-    fields: [Id, ChannelSyncEnabled, ChannelSyncReason]
+    purpose: "Bật / tắt kết nối kênh bán của một khách sạn kèm lý do (M02-F01-SETTING_EDIT, R-02-01-41). ChannelSyncEnabled là bool? + [Required] — thiếu ⇒ từ chối, không mặc định. ExpectedUpdatedDate (DateTime? + [Required]) = mốc khoá lạc quan của bản hộp đang hiện (A-143)."
+    fields: [Id, ChannelSyncEnabled, ChannelSyncReason, ExpectedUpdatedDate]
   HotelDepartmentLookupCommand:
     purpose: "Tham số tìm đơn vị cho ô «Đơn vị / Mã» (query string): Key = chuỗi tìm theo mã / tên; HotelId = khách sạn đang sửa (đơn vị của chính nó vẫn liệt kê), trống khi thêm"
     fields: [Key, HotelId]

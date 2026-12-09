@@ -7,7 +7,7 @@
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, takeWhile } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
@@ -17,6 +17,7 @@ import {
   cellName, cellText, cellBool, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findNumber, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { roleKeyOf } from '@ui/base/object-history';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
@@ -53,8 +54,8 @@ export class ProductComponent extends BaseMainModuleComponent<ProductDTO, Produc
     // Đơn vị tính theo khách sạn (A-97): ô lưới hiện `unitName` máy chủ trả (`field`), ô lọc chọn NHIỀU từ `unitFilterOptions` (`#findTpl`, khoá `unitId_find`) — không đọc categoryData; BE nhận tham số `unitIds` ⇒ khai `param`.
     col('unitId', { field: 'unitName', width: '120px', sortable: false, cell: cellText(), find: { ...findNumber(), param: PRODUCT_UNIT_FILTER_PARAM } }),
     col('price', { width: '130px', cell: { type: 'price' } }),
-    col('useWarehouse', { width: '140px', cell: cellBool() }),
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('useWarehouse', { cell: cellBool() }),   // cột cờ: KHÔNG khai width — lõi tự tính theo nhãn + tiêu đề (UL27, kinds/list.md L10; A-145)
+    col('status', { cell: cellStatus('active'), find: findBool() }),
     col('importPrice', { width: '130px', hidden: true, cell: { type: 'price' } }),
     // Ngưỡng tồn: #cellTpl định dạng kiểu Việt Nam (≤ 2 chữ số thập phân), khoá cột GIỮ khoá BE để sắp đúng.
     col('minimumInventory', { width: '120px', hidden: true, cell: cellText() }),
@@ -120,11 +121,45 @@ export class ProductComponent extends BaseMainModuleComponent<ProductDTO, Produc
     return super.searchPageApi();
   }
 
-  /** Đổi VAI TRÒ (`account`) ⇒ khách sạn đang mở đổi (A-83, A-97): bỏ đơn vị đang lọc, nạp lại và tải lại lưới. «Tải lại tất cả» ⇒ chỉ nạp lại đơn vị. */
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm tham chiếu, hộp xác nhận, «thử lại» của lô) không được ghi tiếp (A-140 C7 / A-142, lessons #25 — khuôn floor.component). */
+  private hotelTurn = 0;
+
+  /**
+   * Đổi VAI TRÒ (`account`) ⇒ khách sạn đang mở có thể đổi (A-83, A-97): bỏ đơn vị đang lọc, nạp lại và tải lại lưới. «Tải lại tất cả» ⇒ chỉ nạp lại đơn vị.
+   * Đơn vị khác lượt trước ⇒ khách sạn khác (A-142): tăng lượt, bỏ NGAY dòng + lựa chọn + tổng số của khách sạn cũ (lô còn treo của lượt cũ không gửi — `sameTurn`).
+   */
   protected override onContextChanged(change: ContextChange): void {
     const reload = applyUnitListContext(change, this.params as unknown as Record<string, unknown>, PRODUCT_UNIT_FILTER_PARAM, this.unitLoader);
-    if (change.kind === 'account') this.search();   // lượt tải này nạp luôn đơn vị tính (searchPageApi)
-    else if (reload) this.loadUnits();
+    if (change.kind === 'account') {
+      const department = this.roleContext.currentDepartment;
+      if (department !== this.loadedDepartment) {
+        this.loadedDepartment = department;
+        this.hotelTurn++;
+        this.listData = [];
+        this.selection.clear();
+        if (this.paginator) this.paginator.length = 0;
+      }
+      this.search();   // lượt tải này nạp luôn đơn vị tính (searchPageApi)
+    } else if (reload) this.loadUnits();
+  }
+
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `product.hotelChanged` rồi không gọi gì (nguồn rỗng) —
+   * «Thử lại» của bảng kết quả lô / đồng ý hộp xác nhận lô không được đóng hộp im lặng (khuôn floor.component, review Room 2026-12-02 mục 3). Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi.
+   */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('product.hotelChanged') });
+    return EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Tên tham số lọc của một cột ở hàng lọc (đọc cả `find.param` — Đơn vị ⇒ `unitIds`). */
@@ -205,7 +240,8 @@ export class ProductComponent extends BaseMainModuleComponent<ProductDTO, Produc
   bulkActivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
-    this.runBulk(this.translate.instant('product.bulkActivate'), ids, (rows) => this.service.batchActivate(rows));
+    const turn = this.hotelTurn;
+    this.runBulk(this.translate.instant('product.bulkActivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchActivate(rows)));
   }
 
   /**
@@ -222,11 +258,15 @@ export class ProductComponent extends BaseMainModuleComponent<ProductDTO, Produc
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('product.bulkDeactivate');
+    const turn = this.hotelTurn;
     await this.deactivate.run({
       ids,
-      countApi: (rows) => this.service.countReferencesBatch(rows),
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
       i18nPrefix: 'product.confirm.deactivateBulk',
-      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows))),
+      proceed: (track) => {
+        if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp xác nhận mở ⇒ không ghi, không đụng lưới mới
+        this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));
+      },
     });
   }
 

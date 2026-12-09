@@ -1,3 +1,4 @@
+using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -36,7 +37,7 @@ public partial class BookingStatusService : IBookingStatusService
     /// <summary>Tên bảng hiện trong kết quả đếm tham chiếu — đơn đặt phòng (<c>Reservation.BookingStatusId</c>, DC-12).</summary>
     private const string ReferenceTableReservation = "Reservation";
 
-    /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước — không biết trường nào).</summary>
+    /// <summary>Câu báo khi hai request cùng thêm / sửa trùng Mã hoặc Tên và chỉ mục duy nhất của CSDL chặn (khe hở sau bước kiểm trước) mà KHÔNG nhận ra trường từ tên chỉ mục — nhận ra thì trả câu + khoá trường qua <see cref="CatalogUniqueViolation"/> (A-145).</summary>
     private const string MSG_DUPLICATE = "Mã hoặc Tên nguồn đặt phòng đã tồn tại";
 
     /// <summary>Danh sách cột cho phép sắp xếp (model.yaml search.sortableFields) — cột ngoài danh sách rơi về thứ tự mặc định (Id giảm dần), không báo lỗi.</summary>
@@ -112,8 +113,8 @@ public partial class BookingStatusService : IBookingStatusService
         {
             var predicate = SearchBuilder.BuildPredicate<BookingStatus, BookingStatusSearchPagedCommand>(command);
             var data = await _repository.SearchPagedAsync(
-                command.PageIndex, NormalizePageSize(command.PageSize), predicate,
-                q => q.OrderByDynamic(ValidateSortBy(command.SortBy), command.SortType == "asc"),
+                command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
+                q => q.OrderByDynamic(ListStandard.ValidateSortBy(command.SortBy, _sortableFields), ListStandard.IsAscending(command.SortType)),
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<BookingStatus, BookingStatusDTO>(data);
             await _userMapping.MapUserObjectsAsync<BookingStatusDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu MinApplicationUserDTO (R30)
@@ -258,7 +259,8 @@ public partial class BookingStatusService : IBookingStatusService
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return APIResponseWith<BookingStatusDTO>.WithMessage(false, MSG_DUPLICATE);
+            // Hai request cùng ghi trùng Mã / Tên, cả hai qua bước kiểm trước ⇒ chỉ mục duy nhất chặn: trả câu + khoá trường ("Code" / "Name") theo TÊN chỉ mục để giao diện đặt lỗi dưới đúng ô (A-145).
+            return CatalogUniqueViolation.Reply<BookingStatusDTO>(ex, MSG_DUPLICATE, "Mã nguồn đặt phòng", model.Code, "Tên nguồn đặt phòng", model.Name);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<BookingStatusDTO>(ex); }
     }
@@ -276,10 +278,23 @@ public partial class BookingStatusService : IBookingStatusService
     {
         try
         {
+            // [Guard] Lệnh sửa KHÔNG có mặc định cho Status (khác lệnh thêm): thiếu trường ⇒ từ chối, KHÔNG lặng lẽ bật lại bản ghi đang Ngừng sử dụng.
+            // Lớp chặn thứ nhất là [Required] của lệnh (MVC); đây là chốt thứ hai cho nơi gọi thẳng dịch vụ mà không qua MVC.
+            if (model.Status is null)
+                return APIResponseWith<BookingStatusDTO>.WithMessage(false, "Trạng thái không được để trống", nameof(EditBookingStatusCommand.Status));
+            // [Guard] Thiếu mốc của bản ghi lúc mở hộp ⇒ từ chối, không đọc / ghi (A-140 C2). Chốt thứ hai sau [Required] của lệnh.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<BookingStatusDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            var status = model.Status.Value;   // từ đây CHỈ dùng giá trị đã kiểm
+
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403 (R-01-04-15)
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại" (PRD 9.7).
             if (existing == null)
                 return APIResponseWith<BookingStatusDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Mốc lệch theo tick ⇒ ERR-STATE (A-140 C2): người khác đã sửa / Đặt Sử dụng · Ngừng sử dụng hàng loạt sau lúc mở hộp — KHÔNG ghi, KHÔNG nhật ký; giao diện nạp lại bản mới nhất.
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return CatalogEditStamp.StateChanged<BookingStatusDTO>();
 
             var dup = await DuplicateValidator.ValidateFields<BookingStatus>(
                 _repository,
@@ -294,7 +309,7 @@ public partial class BookingStatusService : IBookingStatusService
             if (customError != null) return customError;
 
             // Chụp thay đổi TRƯỚC khi ánh xạ đè lên entity (cần giá trị cũ để ghi "cũ → mới").
-            var changeLines = BuildChangeLines(existing, model);
+            var changeLines = BuildChangeLines(existing, model, status);
             // [Guard] Không trường nào đổi → không ghi CSDL / nhật ký, trả bản ghi hiện có (A-67 "một dòng mỗi trường đổi").
             if (changeLines.Count == 0)
                 return APIResponseWith<BookingStatusDTO>.StatusOk(await ToDtoAsync(existing));
@@ -303,7 +318,8 @@ public partial class BookingStatusService : IBookingStatusService
             await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.Status = status;   // giá trị ĐÃ kiểm — không phó mặc bộ ánh xạ cho bool? → bool
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // luôn > mốc cũ (khoá lạc quan)
                 existing.UpdatedUser = _currentUser.UserId;
 
                 await BeforeEditMutateAsync(model, existing, ct);
@@ -320,13 +336,13 @@ public partial class BookingStatusService : IBookingStatusService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn" (PRD 9.7).
-            _logger.LogInformation("Nguồn đặt phòng {BookingStatusId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<BookingStatusDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UPDATE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: người khác vừa ghi (ERR-STATE) hoặc vừa xoá ("không còn", PRD 9.7) — giao dịch đã huỷ, kể cả dòng nhật ký.
+            return await ConcurrencyReplyAsync(model.Id, ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return APIResponseWith<BookingStatusDTO>.WithMessage(false, MSG_DUPLICATE);
+            // Hai request cùng ghi trùng Mã / Tên, cả hai qua bước kiểm trước ⇒ chỉ mục duy nhất chặn: trả câu + khoá trường ("Code" / "Name") theo TÊN chỉ mục để giao diện đặt lỗi dưới đúng ô (A-145).
+            return CatalogUniqueViolation.Reply<BookingStatusDTO>(ex, MSG_DUPLICATE, "Mã nguồn đặt phòng", model.Code, "Tên nguồn đặt phòng", model.Name);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<BookingStatusDTO>(ex); }
     }
@@ -353,7 +369,8 @@ public partial class BookingStatusService : IBookingStatusService
             var customError = await BeforeDeleteValidateAsync(id, entity, ct);
             if (customError != null) return customError;
 
-            // Đếm lại + xoá trong MỘT giao dịch (PRD 9.10): còn tham chiếu thì trả tổng, không ghi gì.
+            // Đếm lại + xoá trong MỘT giao dịch SERIALIZABLE (PRD 9.10, A-140 C3, lessons #26): khoá khoảng đọc tới khi commit nên đơn đặt phòng gán nguồn chen vào giữa lúc đếm và lúc xoá bị chặn;
+            // còn tham chiếu thì trả tổng, không ghi gì.
             var referenced = await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 var total = (await CountReferenceItemsAsync(entity, ct)).Sum(x => x.Count);
@@ -363,7 +380,7 @@ public partial class BookingStatusService : IBookingStatusService
                 await _logService.AddLogAsync(entity.Id, $"Xóa nguồn đặt phòng: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);
 
             // [Guard] Còn đơn đặt phòng tham chiếu → chặn xoá, giữ bản ghi (R-01-04-9); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -375,9 +392,14 @@ public partial class BookingStatusService : IBookingStatusService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn" (PRD 9.7).
-            _logger.LogInformation("Nguồn đặt phòng {BookingStatusId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<BookingStatusDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: người khác vừa sửa (ERR-STATE, không xoá) hoặc vừa xoá ("không còn", PRD 9.7).
+            return await ConcurrencyReplyAsync(id, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của Xoá tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không coi là lỗi hệ thống.
+            _logger.LogInformation("Deadlock khi xoá nguồn đặt phòng {BookingStatusId} — giao dịch đã huỷ, báo người dùng thử lại.", id);
+            return APIResponseWith<BookingStatusDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<BookingStatusDTO>(ex); }
     }
@@ -392,7 +414,8 @@ public partial class BookingStatusService : IBookingStatusService
     /// <returns>Kết quả từng dòng (thành công / thất bại kèm mã).</returns>
     /// <remarks>
     /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>Validate</c> đếm <c>Reservation.BookingStatusId</c> bằng MỘT truy vấn gom cho cả lô; dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên;
-    /// dòng không còn hoặc của khách sạn khác (bộ lọc phạm vi của context che) ⇒ NOT_FOUND (do executor); đếm trong khách sạn (R-01-04-20, A-97). Đếm ở bước kiểm của executor, TRƯỚC giao dịch xoá của lô — khe hở nhỏ chấp nhận (không khoá ngoại vật lý, A-60) [AI-PROPOSED].
+    /// dòng không còn hoặc của khách sạn khác (bộ lọc phạm vi của context che) ⇒ NOT_FOUND (do executor); đếm trong khách sạn (R-01-04-20, A-97). Đếm TRONG giao dịch xoá của lô (<c>ValidateInTransaction</c>,
+    /// <c>AtomicIsolationLevel = Serializable</c> — A-140 C3, lessons #26, PRD 9.10): đơn đặt phòng gán nguồn chen vào giữa lúc nạp lô và lúc xoá vẫn bị bắt ⇒ IN_USE; hai lô tranh chấp bế tắc ⇒ lô rollback, người dùng làm lại.
     /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng thì cả lô rollback; MỘT dòng <c>adm.Log</c> tổng kết do executor ghi (decisions #9).
     /// </remarks>
     public Task<APIResponse<BatchActionResult>> BatchDeleteAsync(BatchActionRequest req, CancellationToken ct = default)
@@ -403,9 +426,10 @@ public partial class BookingStatusService : IBookingStatusService
                 Atomic = true,
                 Irreversible = true,
                 MaxSize = MaxBatchSize,
-                Validate = async (entities, ctx, c) =>
+                AtomicIsolationLevel = IsolationLevel.Serializable,
+                ValidateInTransaction = async (entities, ctx, c) =>
                 {
-                    var counts = await CountReservationsAsync(entities, c);   // MỘT truy vấn gom cho cả lô
+                    var counts = await CountReservationsAsync(entities, c);   // MỘT truy vấn gom cho cả lô, CÙNG DbContext + giao dịch của lô (chỉ ĐỌC — lượt xem trước cũng gọi)
                     return entities
                         .Where(e => counts.ContainsKey(e.Id))
                         .ToDictionary(e => e.Id, e => new BatchActionFailure { Id = e.Id, Message = InUseMessage(counts[e.Id]), Code = "IN_USE" });
@@ -415,6 +439,7 @@ public partial class BookingStatusService : IBookingStatusService
                     _repository.Delete(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // concurrency token chạm 0 dòng ⇒ ERR-STATE; deadlock ⇒ CONCURRENT_WRITE (review sau A-140)
                 AuditAction = "BatchDelete BookingStatus"
             }, ct);
 
@@ -438,11 +463,12 @@ public partial class BookingStatusService : IBookingStatusService
                 PerRow = (entity, ctx, c) =>
                 {
                     entity.Status = true;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng (khoá lạc quan của hộp Sửa — review sau A-140)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,
                 AuditAction = "BatchActivate BookingStatus"
             }, ct);
 
@@ -466,11 +492,12 @@ public partial class BookingStatusService : IBookingStatusService
                 PerRow = (entity, ctx, c) =>
                 {
                     entity.Status = false;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng (khoá lạc quan của hộp Sửa — review sau A-140)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,
                 AuditAction = "BatchDeactivate BookingStatus"
             }, ct);
 
@@ -532,22 +559,6 @@ public partial class BookingStatusService : IBookingStatusService
     // ── HELPERS
     // ──────────────────────────────────────────
 
-    /// <summary>
-    /// Hàm làm gì: chuẩn hoá cỡ trang theo R-01-04-16 — không gửi / ≤ 0 → 50; vượt 100 → cắt về 100. Lõi mặc định 20 / trần 1000; số lấy từ <c>model.yaml root.listStandard.pageSize</c> (default 50, max 100).
-    /// </summary>
-    /// <param name="requested">Cỡ trang client gửi (0 = không gửi).</param>
-    /// <returns>Cỡ trang dùng thật (1…100).</returns>
-    private static int NormalizePageSize(int requested)
-        => requested <= 0 ? DefaultPageSize : Math.Min(requested, MaxPageSize);
-
-    /// <summary>
-    /// Hàm làm gì: chỉ cho sắp theo cột trong danh sách cho phép (chặn sắp theo cột lạ).
-    /// </summary>
-    /// <param name="sortBy">Cột client yêu cầu (có thể rỗng).</param>
-    /// <returns>Chính <paramref name="sortBy"/> nếu hợp lệ, ngược lại chuỗi rỗng (<c>OrderByDynamic</c> rơi về sắp mặc định).</returns>
-    private static string ValidateSortBy(string? sortBy)
-        => !string.IsNullOrWhiteSpace(sortBy) && _sortableFields.Contains(sortBy.Split(',')[0].Trim()) ? sortBy : string.Empty;
-
     /// <summary>Hàm làm gì: dựng câu báo chặn xoá khi còn tham chiếu (nhãn truy vết IN_USE; R-01-04-9) — nguyên văn của hợp đồng, dùng chung cho Xoá đơn và Xoá hàng loạt.</summary>
     /// <param name="count">Số bản ghi đang tham chiếu.</param>
     /// <returns>Câu báo "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
@@ -607,38 +618,41 @@ public partial class BookingStatusService : IBookingStatusService
     private static List<string> BuildCreateLogLines(BookingStatus data)
         =>
         [
-            $"Mã: (trống) → {Quote(data.Code)}",
-            $"Tên: (trống) → {Quote(data.Name)}",
-            $"Trạng thái: (trống) → {FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
+            $"Mã: (trống) → {ChangeLogText.Quote(data.Code)}",
+            $"Tên: (trống) → {ChangeLogText.Quote(data.Name)}",
+            $"Trạng thái: (trống) → {ChangeLogText.FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
         ];
 
     /// <summary>
     /// Hàm làm gì: so entity hiện có với lệnh sửa và dựng MỘT dòng nhật ký "trường: cũ → mới" cho mỗi trường thực sự đổi (A-67). Phải gọi TRƯỚC khi ánh xạ lệnh đè lên entity.
     /// </summary>
     /// <param name="before">Entity hiện có (giá trị cũ).</param>
-    /// <param name="after">Lệnh sửa (giá trị mới).</param>
+    /// <param name="after">Lệnh sửa (Mã, Tên mới).</param>
+    /// <param name="status">Trạng thái mới — giá trị ĐÃ kiểm khác null.</param>
     /// <returns>Các dòng nhật ký; rỗng = không trường nào đổi.</returns>
-    private static List<string> BuildChangeLines(BookingStatus before, EditBookingStatusCommand after)
+    private static List<string> BuildChangeLines(BookingStatus before, EditBookingStatusCommand after, bool status)
     {
         var lines = new List<string>();
         if (!string.Equals(before.Code, after.Code, StringComparison.Ordinal))
-            lines.Add($"Mã: {Quote(before.Code)} → {Quote(after.Code)}");
+            lines.Add($"Mã: {ChangeLogText.Quote(before.Code)} → {ChangeLogText.Quote(after.Code)}");
         if (!string.Equals(before.Name, after.Name, StringComparison.Ordinal))
-            lines.Add($"Tên: {Quote(before.Name)} → {Quote(after.Name)}");
-        if (before.Status != after.Status)
-            lines.Add($"Trạng thái: {FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {FlagText(after.Status, "Sử dụng", "Ngừng sử dụng")}");
+            lines.Add($"Tên: {ChangeLogText.Quote(before.Name)} → {ChangeLogText.Quote(after.Name)}");
+        if (before.Status != status)
+            lines.Add($"Trạng thái: {ChangeLogText.FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {ChangeLogText.FlagText(status, "Sử dụng", "Ngừng sử dụng")}");
         return lines;
     }
 
-    /// <summary>Hàm làm gì: hiện một giá trị chuỗi trong dòng nhật ký — trong dấu nháy đơn, hoặc "(trống)" khi không có.</summary>
-    /// <param name="value">Giá trị.</param>
-    /// <returns>Chuỗi hiển thị.</returns>
-    private static string Quote(string? value) => string.IsNullOrEmpty(value) ? "(trống)" : $"'{value}'";
-
-    /// <summary>Hàm làm gì: hiện một cờ bit trong dòng nhật ký bằng chữ tiếng Việt.</summary>
-    /// <param name="value">Giá trị cờ.</param>
-    /// <param name="whenTrue">Chữ khi true.</param>
-    /// <param name="whenFalse">Chữ khi false.</param>
-    /// <returns>Chữ tương ứng.</returns>
-    private static string FlagText(bool value, string whenTrue, string whenFalse) => value ? whenTrue : whenFalse;
+    /// <summary>
+    /// Hàm làm gì: dịch <see cref="DbUpdateConcurrencyException"/> (UPDATE / DELETE chạm 0 dòng vì <c>UpdatedDate</c> là concurrency token — A-140 C2) thành câu cho người dùng: hàng CÒN ⇒ người khác vừa ghi ⇒ ERR-STATE;
+    /// hàng MẤT ⇒ đã bị xoá ⇒ "Dữ liệu không tồn tại" (PRD 9.7). Tham số: <paramref name="id"/> — Id nguồn; <paramref name="ct"/> — token huỷ. Trả về: phong bì lỗi. Tác dụng phụ: một lần đọc CSDL, một dòng log kỹ thuật.
+    /// </summary>
+    /// <param name="id">Id nguồn đặt phòng.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phong bì lỗi.</returns>
+    private async Task<APIResponse<BookingStatusDTO>> ConcurrencyReplyAsync(int id, CancellationToken ct)
+    {
+        var stillThere = await _repository.ExistsAsync(id, ct);
+        _logger.LogInformation("Nguồn đặt phòng {BookingStatusId} đổi / mất khi lưu (người khác vừa ghi) — còn: {StillThere}.", id, stillThere);
+        return stillThere ? CatalogEditStamp.StateChanged<BookingStatusDTO>() : APIResponseWith<BookingStatusDTO>.WithMessage(false, ResponseMessages.NotFound);
+    }
 }

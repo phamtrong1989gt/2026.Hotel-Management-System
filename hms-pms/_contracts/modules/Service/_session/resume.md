@@ -18,16 +18,19 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-28 (FIX) · `fp` = `61525b0239a80d83`
+- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `9d9d6d7f00a9af78`
 - Đã sinh: spec 4 tệp + PRD · BE: Domain 6 mới (+ sửa `Service.cs`) · Persistence 15 mới (+ sửa 3) · Application 34 · Controllers 2 · `Export/Service/export.json` · script SSO 1 · test 13 tệp (11 lớp) / 85 ca (thư mục Service) (đo bằng lệnh, xem `gen-module.state.md`)
+- Sửa 2026-12-03 (A-142, review danh mục đợt 2 — dev chốt theo đề xuất): khoá lạc quan Sửa + Đổi giá (`ExpectedUpdatedDate`, token `UpdatedDate`, `Next`) · Sửa nạp + chốt KEY_ATTRIBUTE_LOCKED / BILL_TYPE_LOCKED / BOUND_TO_CONFIG trong Serializable · Xoá đơn Serializable · 5 lô `MapFailure` + `Next(ctx.Now)`, Xoá lô `ValidateInTransaction` · Đặt Sử dụng đọc lại loại cha / kho trong PerRow · FE `hotelTurn` / `sameTurn` (cả Đổi thuế / phí qua 2 lần chờ) / `hotelChanged` / `withEditStamp` · cột Trạng thái bỏ width tay · test bind «?unitIds=1,2» (decisions #24–#28)
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 8 (xem [decisions.md](decisions.md))
+- Sửa 2026-12-03 (A-143, re-review đợt 2 Lô 1 — dev chốt theo đề xuất): «Đặt Ngừng sử dụng» lô đọc lại dòng gán trong Serializable từng dòng · Đổi giá tắt IsNET chạy Serializable · lô Đổi thuế / phí ghi mỗi dịch vụ một dòng «cũ → mới» (`RowAuditAction`) · test hàng mất ⇒ NotFound + test trực tiếp `HotelScopedDbContext` khoá tổ hợp (decisions #29–#31)
+- Sửa 2026-12-03 (A-145, review toàn bộ danh mục — dev chốt theo đề xuất): sso-072 bỏ quyền `Service/Detail` thừa (Service nay 5 hành động; HotelServiceBinding giữ 3) + khối gỡ Detail cuối tệp · bốn cột cờ `isNET` / `isAllowEditPrice` / `isDiscountTrans` / `isCash` bỏ width tay (UL27) · PRD quyền + menu «Thiết lập ▸ Dịch vụ và sản phẩm» (decisions #32)
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- 2026-11-26 /vibe MeasureUnit (A-97) đã sửa phần ĐƠN VỊ TÍNH của module này (endpoint `SearchUnits`, kiểm cùng khách sạn, FE ô chọn / ô lọc) — review cùng lượt MeasureUnit rồi ghi dòng `history`.
-
-- Pha FE của `/gen-module 15` (màn Dịch vụ `service` + màn Gán `hotel-service-binding`), rồi review độc lập.
+- Điều phối chạy khối «A-145 — gỡ Detail thừa» cuối script trên SSO dev (thu RoleDetail + xoá RoleAction Detail), khởi động lại API SSO.
+- Review độc lập lượt A-145 rồi điều phối ghi dòng `history`; dev xem màn thật (Sửa / Đổi giá hai tab, đổi khách sạn khi hộp mở, Đổi thuế hàng loạt).
+- Nợ còn: [backlog.md](backlog.md) (Serializable thật trên SQL Server, CHECK 48 advancedExclude, guard Edit null ở tầng dịch vụ).
 
 ## Không đụng
 

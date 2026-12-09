@@ -35,7 +35,7 @@ public sealed class EditComplaintCategoryCommandStatusTests
     [Fact]
     public void ThieuTruongStatus_BiTuChoi()
     {
-        var (command, errors) = Bind("""{"id":5,"code":"A1","name":"Thái độ nhân viên"}""");
+        var (command, errors) = Bind("""{"id":5,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"A1","name":"Thái độ nhân viên"}""");
 
         command.Status.Should().BeNull("lệnh sửa không có mặc định cho Status");
         errors.Should().ContainSingle(e => e.ErrorMessage == MissingMessage && e.MemberNames.Contains(nameof(EditComplaintCategoryCommand.Status)));
@@ -45,7 +45,7 @@ public sealed class EditComplaintCategoryCommandStatusTests
     [Fact]
     public void StatusNull_BiTuChoi()
     {
-        var (command, errors) = Bind("""{"id":5,"code":"A1","name":"Thái độ nhân viên","status":null}""");
+        var (command, errors) = Bind("""{"id":5,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"A1","name":"Thái độ nhân viên","status":null}""");
 
         command.Status.Should().BeNull();
         errors.Should().ContainSingle(e => e.ErrorMessage == MissingMessage);
@@ -55,7 +55,7 @@ public sealed class EditComplaintCategoryCommandStatusTests
     [Fact]
     public void StatusFalse_HopLe_GiuNguyenFalse()
     {
-        var (command, errors) = Bind("""{"id":5,"code":"A1","name":"Thái độ nhân viên","status":false}""");
+        var (command, errors) = Bind("""{"id":5,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"A1","name":"Thái độ nhân viên","status":false}""");
 
         errors.Should().BeEmpty();
         command.Status.Should().BeFalse();
@@ -65,7 +65,7 @@ public sealed class EditComplaintCategoryCommandStatusTests
     [Fact]
     public void StatusTrue_HopLe_GiuNguyenTrue()
     {
-        var (command, errors) = Bind("""{"id":5,"code":"A1","name":"Thái độ nhân viên","status":true}""");
+        var (command, errors) = Bind("""{"id":5,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"A1","name":"Thái độ nhân viên","status":true}""");
 
         errors.Should().BeEmpty();
         command.Status.Should().BeTrue();
@@ -81,5 +81,21 @@ public sealed class EditComplaintCategoryCommandStatusTests
 
         errors.Should().BeEmpty();
         command.Status.Should().BeTrue();
+    }
+
+    /// <summary>A-140 C2: thân JSON Sửa thiếu (hoặc null) <c>expectedUpdatedDate</c> ⇒ bị [Required] từ chối đúng trường — không lặng lẽ bỏ khoá lạc quan; có mốc ⇒ giữ đúng tick.</summary>
+    [Fact]
+    public void ThieuMocExpectedUpdatedDate_BiTuChoi_CoMoc_GiuDungTick()
+    {
+        var (missing, errors) = Bind("""{"id":5,"code":"A1","name":"Thái độ nhân viên","status":true}""");
+        missing.ExpectedUpdatedDate.Should().BeNull();
+        errors.Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditComplaintCategoryCommand.ExpectedUpdatedDate)) && e.ErrorMessage == App.Modules.PMS.Application.CatalogEditStamp.ExpectedRequiredMessage);
+
+        var (nulled, nullErrors) = Bind("""{"id":5,"code":"A1","name":"Thái độ nhân viên","status":true,"expectedUpdatedDate":null}""");
+        nulled.ExpectedUpdatedDate.Should().BeNull();
+        nullErrors.Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditComplaintCategoryCommand.ExpectedUpdatedDate)));
+
+        var (stamped, _) = Bind("""{"id":5,"code":"A1","name":"Thái độ nhân viên","status":true,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567"}""");
+        stamped.ExpectedUpdatedDate!.Value.Ticks.Should().Be(new DateTime(2026, 12, 1, 10, 0, 0).AddTicks(1234567).Ticks, "giữ đủ 7 chữ số lẻ — so theo tick");
     }
 }

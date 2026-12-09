@@ -38,8 +38,8 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
     col('code', { sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
     col('note', { cell: cellText(), sortable: false }),
-    col('isHighlighted', { width: '110px', cell: cellBoolIcon('check_circle', '', 'success', undefined, this.translate.instant('guest-class.isHighlightedTip')) }),   // [AI-PROPOSED] spec không khai tham số boolIcon: chỉ hiện dấu ✓ khi nổi bật (PRD §12 «dấu ✓»), tắt thì để trống
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('isHighlighted', { cell: cellBoolIcon('check_circle', '', 'success', undefined, this.translate.instant('guest-class.isHighlightedTip')) }),   // [AI-PROPOSED] spec không khai tham số boolIcon: chỉ hiện dấu ✓ khi nổi bật (PRD §12 «dấu ✓»), tắt thì để trống
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27 / L10: cột cờ / trạng thái KHÔNG khai độ rộng — lõi tự tính
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),
@@ -61,6 +61,11 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
    */
   constructor(injector: Injector) {
     super(injector, GuestClassService);
+    this.startStatusChips();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu khi đổi khách sạn) hàng chip trạng thái: bộ nối mới của lớp nền ⇒ mọi số đếm về dấu chờ, lượt `Count` cũ bị huỷ; số mới đếm sau lượt tải lưới thành công kế tiếp. */
+  private startStatusChips(): void {
     this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
   }
 
@@ -71,16 +76,30 @@ export class GuestClassComponent extends BaseMainModuleComponent<GuestClassDTO, 
 
   /**
    * Cỡ trang MẶC ĐỊNH của màn = 50 (R-01-02-18; spec `model.yaml` root.listStandard.pageSize.default): ghi đè accessor của lớp nền (`BaseMainModuleComponent.defaultPageSize`, platform ui/base 1.12.0) —
-   * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. Deep-link / tải lại giữ cỡ trang người dùng đã chọn (URL có `pageSize`). BE kẹp tối đa 100 (`GuestClassService.NormalizePageSize`).
+   * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. Deep-link / tải lại giữ cỡ trang người dùng đã chọn (URL có `pageSize`). BE kẹp tối đa 100 (`ListStandard.ClampPageSize` ở `GuestClassService`).
    */
   protected override get defaultPageSize(): number { return GUEST_CLASS_PAGE_SIZE; }
 
+  /** Đơn vị của vai trò ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
   /**
-   * Làm mới tài khoản / quyền (`account`) ⇒ tải lại TRANG ĐANG XEM (kèm đếm chip): khách sạn của vai trò suy từ đơn vị ở máy chủ nên dòng đang hiện có thể đã cũ (A-83, A-97). Đổi VAI TRÒ không đi đường này (lõi nạp lại cả trang).
-   * Ngữ cảnh đổi kiểu khác: không làm gì.
+   * Ngữ cảnh đổi tại chỗ (A-83, A-97; A-140 C7 — khuôn của booking-status.component.ts). Chỉ xử lý `account`. Cùng đơn vị (làm mới tài khoản / quyền) ⇒ tải lại TRANG ĐANG XEM, GIỮ bộ lọc.
+   * Đổi đơn vị ⇒ khách sạn khác: bỏ NGAY dòng + tổng số + số đếm chip của khách sạn cũ (kể cả khi lượt tải mới lỗi), rồi xoá bộ lọc cũ và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay).
+   * Hộp Thêm / Sửa đang mở tự chặn Lưu / Xoá (`hotelChanged` của hộp). Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
    */
   protected override onContextChanged(change: ContextChange): void {
-    if (change.kind === 'account') this.searchPage();
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (department === this.loadedDepartment) {
+      this.searchPage();
+      return;
+    }
+    this.loadedDepartment = department;
+    this.listData = [];
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
   }
 
   // historyPageAction + historyRowAction BẮT BUỘC (gate check:history HIS-01/02); baseHelpAction tự ẩn khi i18n chưa có {prefix}.helpBody.

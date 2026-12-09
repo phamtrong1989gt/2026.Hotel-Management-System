@@ -1,0 +1,41 @@
+# MODEL — GuestReport (Báo cáo khách) — MOD-15 · F-15-14 / 15 / 16 / 17 / 18 / 19; module #48 (A-133)
+# Module KHÔNG sở hữu bảng (prompt 48; R-15-14-1, R-15-15-1; BR-M15-004; A-74): root KỸ THUẬT = ReservationRoom DÙNG CHUNG (module chủ Reservation #28 — model + EF + IReservationRoomRepository ĐỦ).
+# CHỈ ĐỌC: mọi cột immutable — GuestReport KHÔNG ghi bảng nào của PMS (chỉ adm.Log của lõi khi Xuất / In). Số liệu TÍNH khi đọc, không lưu.
+
+root:
+  entity: ReservationRoom
+  shared: true
+  sharedOwner: Main             # dự án module chủ (App.Modules.PMS — moduleName Main); bảng ReservationRoom do module Đặt phòng #28 định nghĩa
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: ReservationId, type: int, immutable: true, fk: Reservation }                     # đơn (VW-04) — F-15-15 nhóm nguồn khách, F-15-19 tập đơn
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                      # H1 — A-10, A-83
+    - { name: RoomTypeId, type: int, immutable: true, fk: RoomType }                           # dòng của F-15-15 / F-15-16 (R-15-15-15, R-15-16-13)
+    - { name: RoomId, type: "int?", immutable: true, fk: Room }                                # Số phòng F-15-19 («Chưa xếp N» khi trống — R-15-19-16)
+    - { name: Status, type: byte, immutable: true }                                            # EReservationRoomStatus: NoShow 0 · Booked 1 · Cancel 2 · Checkin 3 · Checkout 4 (SM-01)
+    - { name: RentalType, type: byte, immutable: true }                                        # ERentalType: Day 0 · Hour 1 (R-15-16-8, 10)
+    - { name: CheckInTime, type: DateTime, immutable: true }                                   # ngày nhận (R-15-14-10, R-15-15-10)
+    - { name: CheckOutTime, type: DateTime, immutable: true }                                  # ngày trả (dự kiến khi Checkin) (R-15-16-8, R-15-19-11)
+
+  enums:
+    - name: EGuestReportKind            # MỚI (Domain, không lưu) — báo cáo của lệnh Xuất / In
+      values: [GuestsByNationality, CancelNoShow, StayLength, ServiceUsage, GuestPayments, Orders]
+
+  listStandard:
+    exclude: [import, batch]
+    reason: "Module chỉ đọc, không danh sách CRUD: Xuất / In là báo cáo tổng hợp (IExportService.ExportRowsAsync) — A-133 mục 1"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS (S1)
+    dbTable: ReservationRoom
+    dbSchema: dbo
+
+# Bảng ĐỌC (lookup, external — ĐÃ CÓ model + EF + repository, dùng nguyên; KHÔNG tạo mới, KHÔNG sửa — rules.md B1–B2; entity-reuse-check bước 0: ĐỦ):
+#   TimeSystem (VW-01 ITimeSystemView) · Hotel · HotelServiceBinding · RoomType · Room · Service · ServiceType (VW-07)
+#   Reservation (VW-04: BookingReference, Status, PartnerId, PartnerGroupId, OrdererFullName, CreatedDate) · ReservationRoomCustomer (VW-21: ReservationRoomId, CustomerId, CheckInTime, CheckOutTime)
+#   Customer (VW-09 ICustomerDirectory — KHÔNG đọc bảng trực tiếp; cột Mod15) · GuestClass (VW-10) · adm.Nationality của lõi (INationalityRepository: Id, Name, IsMainCurrency)
+#   Transaction · TransactionItem (VW-05) · PartnerReceipt · PartnerReceiptAllocation (VW-20 qua PartnerDebtReader) · Partner · PartnerGroup (VW-09 nhóm a).
+sharedTables: []

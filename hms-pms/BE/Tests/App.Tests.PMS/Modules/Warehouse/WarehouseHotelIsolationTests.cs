@@ -28,7 +28,7 @@ public sealed class WarehouseHotelIsolationTests : IDisposable
         read.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("đọc theo Id kho khách sạn khác ⇒ 403 (HOTEL_ACCESS_DENIED)");
 
         var edit = _rig.Request(WarehouseServiceRig.Dept1);
-        var edited = await edit.Service.Edit(WarehouseServiceRig.EditOf(warehouseB, "KHO-B", "Bi doi ten", isActive: false));
+        var edited = await edit.Service.Edit(_rig.EditOf(warehouseB, "KHO-B", "Bi doi ten", isActive: false));
         edited.Status.Should().BeFalse();
         edit.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("sửa kho khách sạn khác ⇒ 403");
 

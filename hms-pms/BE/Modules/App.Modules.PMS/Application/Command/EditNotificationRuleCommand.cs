@@ -32,6 +32,13 @@ public class EditNotificationRuleCommand
     [Required(ErrorMessage = "Trạng thái không được để trống")]
     public bool? IsActive { get; set; }
 
+    /// <summary>
+    /// Mốc của quy tắc lúc giao diện ĐỌC LẠI ngay trước khi Lưu: <c>UpdatedDate</c>, quy tắc chưa sửa lần nào thì <c>CreatedDate</c> — lệch bản đang lưu ⇒ ERR-STATE «tải lại», không ghi đè lặng lẽ (A-140 C2;
+    /// bảng không có cột phiên bản nên so <c>UpdatedDate</c> theo tick). Bắt buộc, không mặc định (lessons #13). Giao diện gửi NGUYÊN chuỗi nhận từ máy chủ.
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
+
     /// <summary>Đã xác nhận các cảnh báo của R-14-02-9 và R-14-02-18.</summary>
     public bool ConfirmWarnings { get; set; }
 }

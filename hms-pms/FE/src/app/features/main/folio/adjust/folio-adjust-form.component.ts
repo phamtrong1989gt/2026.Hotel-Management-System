@@ -11,15 +11,16 @@ import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import { FOLIO_TEXT_MAX, FolioAdjustMode, FolioTransactionDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { adjustModesFor, buildAdjustPayload, cleanText, isPositiveWithin, isWholeMoney, mergeItemsByProduct, mustStop, numOrNull, productsIssue, readMoney } from '../folio.util';
+import { adjustModesFor, buildAdjustPayload, cleanText, moneyValueOf, isPositiveWithin, isWholeMoney, mergeItemsByProduct, mustStop, numOrNull, productsIssue } from '../folio.util';
+import { adjustMaxQuantity, productsOverRemaining } from '../folio.dot2.util';
 
 export interface FolioAdjustData extends FolioWriteData {
   /** Dòng ĐANG HIỆN đã chọn ở M1 (1–200). */
   rows: FolioTransactionDTO[];
 }
 
-/** Dòng «số lượng trả» của từng sản phẩm (kiểu Sản phẩm): lấy từ các dòng sản phẩm của giao dịch gốc. */
-export interface AdjustProductVm { productId: number; name: string; quantity: number | null; price: number | null; original: number }
+/** Dòng «số lượng trả» của từng sản phẩm (kiểu Sản phẩm): lấy từ các dòng sản phẩm của giao dịch gốc; `remaining` = số lượng CÒN LẠI máy chủ trả (đã trừ các lần điều chỉnh trước — A-111 · 6a). */
+export interface AdjustProductVm { productId: number; name: string; quantity: number | null; price: number | null; original: number; remaining: number }
 
 @Component({
   selector: 'app-folio-adjust-form',
@@ -32,7 +33,9 @@ export interface AdjustProductVm { productId: number; name: string; quantity: nu
 export class FolioAdjustFormComponent extends FolioWriteBase implements OnInit {
   modeOptions: { id: string; name: string }[] = [];
   productRows: AdjustProductVm[] = [];
-  /** Trạng thái nạp dòng sản phẩm của giao dịch gốc (chỉ kiểu Sản phẩm cần). */
+  /** Số lượng CÒN LẠI của giao dịch gốc BillType 0 (máy chủ trả ở GetTransaction); null khi chưa nạp. */
+  remaining: number | null = null;
+  /** Trạng thái nạp chi tiết giao dịch gốc (số lượng còn lại · dòng sản phẩm): một dòng chọn thì luôn nạp, kiểu Số lượng / Sản phẩm chặn Lưu tới khi xong. */
   productsState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
   private productsSubscription?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
@@ -74,7 +77,8 @@ export class FolioAdjustFormComponent extends FolioWriteBase implements OnInit {
   get productsError(): string | null {
     if (this.mode !== 'products') return null;
     const issue = productsIssue(this.productRows, Number.POSITIVE_INFINITY);
-    return issue === null ? null : `folio.err.products.${issue}`;
+    if (issue !== null) return `folio.err.products.${issue}`;
+    return productsOverRemaining(this.productRows) ? 'folio.err.products.remaining' : null;
   }
 
   /** Nạp ngữ cảnh (lấy ngày hệ thống làm ExpectedDate); kiểu Sản phẩm nạp thêm dòng sản phẩm của giao dịch gốc. */
@@ -82,9 +86,9 @@ export class FolioAdjustFormComponent extends FolioWriteBase implements OnInit {
     this.loadContext('service', null, () => this.loadProducts());
   }
 
-  /** Nạp dòng sản phẩm của giao dịch gốc (gộp theo ProductId); lỗi ⇒ productsState = error + nút «Nạp lại», KHÔNG để người dùng kẹt (lessons #27). */
+  /** Nạp chi tiết giao dịch gốc: số lượng CÒN LẠI (BillType 0) hoặc dòng sản phẩm gộp theo ProductId kèm số còn lại (BillType 1); lỗi ⇒ productsState = error + nút «Nạp lại», KHÔNG để người dùng kẹt (lessons #27). */
   loadProducts(): void {
-    if (this.data.rows.length !== 1 || this.data.rows[0].billType !== 1) return;
+    if (this.data.rows.length !== 1) return;
     if (this.productsState === 'ready' || this.productsState === 'loading') return;
     this.productsSubscription?.unsubscribe();
     const turn = this.roleContext.currentDepartment;
@@ -92,12 +96,14 @@ export class FolioAdjustFormComponent extends FolioWriteBase implements OnInit {
     this.productsSubscription = this.service.transaction(this.data.rows[0].id).subscribe({
       next: (res) => {
         if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
-        const dto = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<{ items: { productId: number; productName: string; quantity: number; price: number }[] }>(res) : null;
+        const dto = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<{ remainingQuantity?: number | null; items: { productId: number; productName: string; quantity: number; price: number; remainingQuantity?: number | null }[] }>(res) : null;
         if (!dto) {
           this.productsState = 'error';
         } else {
-          this.productRows = mergeItemsByProduct(dto.items ?? []).map((i) => ({ productId: i.productId, name: i.name, quantity: null, price: i.price, original: i.original }));
+          this.remaining = this.data.rows[0].billType === 1 ? null : adjustMaxQuantity(dto.remainingQuantity, this.data.rows[0].quantity);
+          this.productRows = this.data.rows[0].billType === 1 ? mergeItemsByProduct(dto.items ?? []).map((i) => ({ productId: i.productId, name: i.name, quantity: null, price: i.price, original: i.original, remaining: i.remaining })) : [];
           this.productsState = 'ready';
+          this.form.get('quantity')?.updateValueAndValidity({ emitEvent: false });
         }
         this.cdr.markForCheck();
       },
@@ -124,37 +130,34 @@ export class FolioAdjustFormComponent extends FolioWriteBase implements OnInit {
     this.cdr.markForCheck();
   }
 
-  /** Kiểm ô số lượng theo luật máy chủ (dương, tối đa 3 chữ số lẻ, trong giới hạn); giữ lỗi `moneyInput` của ô tiền (lessons #18). */
+  /** Kiểm ô số lượng theo luật máy chủ (dương, tối đa 3 chữ số lẻ, trong giới hạn). */
   private quantityRule(control: AbstractControl): { [key: string]: unknown } | null {
     if (control.disabled) return null;
-    const read = readMoney(control.value, control.errors);
-    if (read.kind === 'bad') return control.errors;
-    if (read.kind === 'blank') return { required: true };
-    const max = this.data?.rows?.length === 1 ? this.data.rows[0].quantity : Number.POSITIVE_INFINITY;
-    return isPositiveWithin(read.value, 3, max) ? null : { quantity: { messageKey: 'folio.err.adjustQuantity' } };
+    const value = moneyValueOf(control.value);
+    if (value === null) return { required: true };
+    const max = this.data?.rows?.length === 1 ? adjustMaxQuantity(this.remaining, this.data.rows[0].quantity) : Number.POSITIVE_INFINITY;
+    return isPositiveWithin(value, 3, max) ? null : { quantity: { messageKey: 'folio.err.adjustQuantity' } };
   }
 
-  /** Kiểm ô phần trăm (lớn hơn 0, không quá 100, tối đa 3 chữ số lẻ); giữ lỗi `moneyInput` của ô tiền (lessons #18). */
+  /** Kiểm ô phần trăm (lớn hơn 0, không quá 100, tối đa 3 chữ số lẻ). */
   private percentRule(control: AbstractControl): { [key: string]: unknown } | null {
     if (control.disabled) return null;
-    const read = readMoney(control.value, control.errors);
-    if (read.kind === 'bad') return control.errors;
-    if (read.kind === 'blank') return { required: true };
-    return isPositiveWithin(read.value, 3, 100) ? null : { percent: { messageKey: 'folio.err.percent' } };
+    const value = moneyValueOf(control.value);
+    if (value === null) return { required: true };
+    return isPositiveWithin(value, 3, 100) ? null : { percent: { messageKey: 'folio.err.percent' } };
   }
 
-  /** Kiểm ô số tiền (số nguyên đồng dương); giữ lỗi `moneyInput` của ô tiền (lessons #18). */
+  /** Kiểm ô số tiền (số nguyên đồng dương). */
   private amountRule(control: AbstractControl): { [key: string]: unknown } | null {
     if (control.disabled) return null;
-    const read = readMoney(control.value, control.errors);
-    if (read.kind === 'bad') return control.errors;
-    if (read.kind === 'blank') return { required: true };
-    return isWholeMoney(read.value) && read.value > 0 ? null : { amount: { messageKey: 'folio.err.amount' } };
+    const value = moneyValueOf(control.value);
+    if (value === null) return { required: true };
+    return isWholeMoney(value) && value > 0 ? null : { amount: { messageKey: 'folio.err.amount' } };
   }
 
   override saveApi = (_isEdit: boolean): any => {
     if (this.asking) return null;   // đang hỏi xác nhận: bỏ lần bấm thừa, không báo lỗi
-    if (this.mode === 'products' && this.productsState !== 'ready') return this.errorResult(this.translate.instant('folio.adjust.productsLoadError'));
+    if ((this.mode === 'products' || this.mode === 'quantity') && this.productsState !== 'ready') return this.errorResult(this.translate.instant('folio.adjust.productsLoadError'));
     if (!this.canSend || !this.form.valid || this.productsError) return this.errorResult(this.translate.instant('validate.format'));
     return this.save();
   };

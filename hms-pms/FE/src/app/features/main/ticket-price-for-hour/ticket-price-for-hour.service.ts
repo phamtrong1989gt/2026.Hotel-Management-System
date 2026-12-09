@@ -85,7 +85,7 @@ export class TicketPriceForHourService extends BaseCrudService<TicketPriceForHou
   }
 
   /** Sửa mốc (quyền Edit). */
-  item_edit(command: Record<string, number | null>): Observable<ApiResponseData<TicketPriceForHourItemDTO>> {
+  item_edit(command: Record<string, unknown>): Observable<ApiResponseData<TicketPriceForHourItemDTO>> {
     return this.applyMutationPipe(this.http.put<ApiResponseData<TicketPriceForHourItemDTO>>(`${this.url}/TicketPriceForHourItem/Edit`, command));
   }
 

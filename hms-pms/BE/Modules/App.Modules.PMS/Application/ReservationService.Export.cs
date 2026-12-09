@@ -20,8 +20,8 @@ public partial class ReservationService
     {
         try
         {
-            if (ReservationRules.CheckKeyword(command.Keyword, out var keyword) is { } keywordError)
-                return APIResponseWith<ExportFileDto>.WithMessage(false, keywordError, nameof(command.Keyword));
+            if (CheckRoomListInput(command, out var keyword) is { } inputError)
+                return APIResponseWith<ExportFileDto>.WithMessage(false, inputError.Message, inputError.Field);
             var context = await RoomListAsync(command, keyword, ct);
             if (context is null)
                 return APIResponseWith<ExportFileDto>.WithMessage(false, ReservationRules.MsgNotFound);

@@ -54,7 +54,7 @@ public sealed class ComplaintCategoryHotelScopeTests : IDisposable
         var sameName = await _rig.Request(Dept1).Service.Create(new CreateComplaintCategoryCommand { Code = "KHAC", Name = "Loi phong" });
         sameName.Status.Should().BeFalse();
         sameName.Field.Should().Be("Name");
-        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditComplaintCategoryCommand { Id = own, Code = "THAI_DO", Name = "Thai do", Status = true });
+        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditComplaintCategoryCommand { Id = own, Code = "THAI_DO", Name = "Thai do", Status = true, ExpectedUpdatedDate = _rig.Stamp(own) });
         reuseOnEdit.Status.Should().BeTrue("Mã / Tên chỉ có ở khách sạn khác thì sửa sang được: " + reuseOnEdit.Message);
 
         _rig.Rows("SELECT HotelId, Code FROM \"ComplaintCategory\" ORDER BY Id").Should().Equal("1|THAI_DO", "2|PHONG", "2|THAI_DO");
@@ -69,7 +69,7 @@ public sealed class ComplaintCategoryHotelScopeTests : IDisposable
         var actions = new Dictionary<string, Func<ComplaintCategoryRequest, Task<bool>>>
         {
             ["GetById"] = async r => (await r.Service.GetById(foreign)).Status,
-            ["Edit"] = async r => (await r.Service.Edit(new EditComplaintCategoryCommand { Id = foreign, Code = "PHONG", Name = "Bi doi", Status = false })).Status,
+            ["Edit"] = async r => (await r.Service.Edit(new EditComplaintCategoryCommand { Id = foreign, Code = "PHONG", Name = "Bi doi", Status = false, ExpectedUpdatedDate = _rig.Stamp(foreign) })).Status,
             ["Delete"] = async r => (await r.Service.Delete(foreign)).Status,
             ["CountReferences"] = async r => (await r.Service.CountReferences(foreign)).Status,
             ["CountReferencesBatch"] = async r => (await r.Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [own, foreign] })).Status,
@@ -108,7 +108,7 @@ public sealed class ComplaintCategoryHotelScopeTests : IDisposable
     {
         var own = await _rig.CreateAsync(Dept1, "PHONG", "Phong");
         var edit = _rig.Request(Dept1);
-        var edited = await edit.Service.Edit(new EditComplaintCategoryCommand { Id = own, Code = "PHONG", Name = "Doi ten", Status = true });
+        var edited = await edit.Service.Edit(new EditComplaintCategoryCommand { Id = own, Code = "PHONG", Name = "Doi ten", Status = true, ExpectedUpdatedDate = _rig.Stamp(own) });
         edited.Status.Should().BeTrue(edited.Message + edit.Errors);
         _rig.Rows("SELECT HotelId, Name FROM \"ComplaintCategory\"").Should().Equal("1|Doi ten");
 

@@ -42,7 +42,8 @@ public sealed class NightAuditRequest : IDisposable
         services.AddScoped<IHotelRepository>(_ => new HotelRepository(Db, cache));
         services.AddScoped<ITimeSystemRepository>(_ => new TimeSystemRepository(Db, cache, HotelContext));
         // Đăng ký THẬT của module cho bộ phát, bên nhận, VW-01, dịch vụ đọc — không khai lại bằng tay.
-        foreach (var descriptor in new ServiceCollection().AddPmsModule().Where(d => d.ServiceType == typeof(IEventPublisher) || (d.ServiceType == typeof(IEventHandler<HotelCreatedEvent>) && d.ImplementationType == typeof(NightAuditHotelCreatedHandler)) || d.ServiceType == typeof(ITimeSystemView) || d.ServiceType == typeof(INightAuditService)))
+        // Đợt 2 (A-114): INightAuditService nay đăng ký bằng AddRoleService (dịch vụ GHI) ⇒ dựng tay ở NightAudit bên dưới bằng repository THẬT.
+        foreach (var descriptor in new ServiceCollection().AddPmsModule().Where(d => d.ServiceType == typeof(IEventPublisher) || (d.ServiceType == typeof(IEventHandler<HotelCreatedEvent>) && d.ImplementationType == typeof(NightAuditHotelCreatedHandler)) || d.ServiceType == typeof(ITimeSystemView)))
             ((IServiceCollection)services).Add(descriptor);
         services.AddScoped<IHotelContext>(_ => HotelContext);
         _provider = services.BuildServiceProvider(validateScopes: true);
@@ -90,8 +91,22 @@ public sealed class NightAuditRequest : IDisposable
     /// <summary>Dịch vụ khách sạn THẬT.</summary>
     public HotelService Service { get; }
 
-    /// <summary>Dịch vụ đọc của MOD-11 lấy từ đăng ký thật.</summary>
-    public INightAuditService NightAudit => _scope.ServiceProvider.GetRequiredService<INightAuditService>();
+    /// <summary>Dịch vụ của MOD-11 dựng bằng repository THẬT của request (VW-01 lấy từ đăng ký thật); không kiểm đăng ký nào.</summary>
+    public INightAuditService NightAudit
+    {
+        get
+        {
+            var cache = new MemoryCache(new MemoryCacheOptions());
+            var timeSystems = new TimeSystemRepository(Db, cache, HotelContext);
+            var users = new NoOpUserMappingService();
+            return new NightAuditService(
+                NullLogger<NightAuditService>.Instance, TimeSystemView, Hotels, HotelContext, timeSystems, timeSystems, new NightAuditLogRepository(Db, cache, HotelContext),
+                new NightAuditAvailabilityRepository(Db, cache), new RoomRepository(Db, cache, HotelContext), new ZoneRepository(Db, cache, HotelContext), new RoomBlockRepository(Db, cache, HotelContext),
+                new NightAuditGateRunner([], NullLogger<NightAuditGateRunner>.Instance),
+                new NightAuditPreviewStore(new Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache(Microsoft.Extensions.Options.Options.Create(new MemoryDistributedCacheOptions()))),
+                _scope.ServiceProvider.GetRequiredService<IEventPublisher>(), Log, new FakeCurrentUserService(99) { UserId = 7 }, Transaction, users, new CommandRequestRepository(Db, cache, HotelContext));
+        }
+    }
 
     /// <summary>VW-01 lấy từ đăng ký thật.</summary>
     public ITimeSystemView TimeSystemView => _scope.ServiceProvider.GetRequiredService<ITimeSystemView>();

@@ -9,4 +9,7 @@ public class ReservationAvailabilityDTO
     public int TotalRooms { get; set; }
     public int HeldRooms { get; set; }
     public int Available { get; set; }
+
+    /// <summary>Tồn TỪNG ĐÊM của khoảng [nhận, trả), đêm tăng dần (THÊM 2026-12-04 theo dev, decisions #102 mục 1 — tooltip cột «Còn trống»); <see cref="Available"/> = nhỏ nhất của danh sách này.</summary>
+    public List<ReservationStockNightDTO> Nights { get; set; } = [];
 }

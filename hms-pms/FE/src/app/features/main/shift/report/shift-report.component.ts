@@ -13,7 +13,9 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { SHIFT_CLOSE_KIND, SHIFT_PAGE_SIZE, ShiftDTO, ShiftReportDTO, ShiftSettleRowDTO, ShiftTransactionDTO } from '../shift.model';
 import { formatDmy } from '../../room-block/room-block.util';
 import { ShiftService } from '../shift.service';
-import { editsTruncation, statusKey } from '../shift.util';
+import { dayCutRow, editsTruncation, statusKey } from '../shift.util';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 const MAX_APPENDIX_PAGES = 200;
 
@@ -83,7 +85,7 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
   readonly cutColumns: SimpleTableColumn[] = [
     { key: 'dateText', label: 'shift.day.date', type: 'text' },
     { key: 'cutText', label: 'shift.cut.at', type: 'text' },
-    { key: 'cutByName', label: 'shift.cut.by', type: 'text' },
+    { key: 'byText', label: 'shift.cut.by', type: 'text' },
   ];
   readonly transactionColumns: SimpleTableColumn[] = [
     { key: 'id', label: 'shift.tx.id', type: 'text' },
@@ -116,9 +118,12 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
     this.loadSubscription?.unsubscribe();
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng: dữ liệu của ngữ cảnh cũ không còn đúng nên đóng hộp hoặc nạp lại màn. */
-  protected override onContextChanged(): void {
-    this.close();   // báo cáo của khách sạn cũ không còn thuộc ngữ cảnh
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Tiêu đề hộp, dựng từ khoá dịch kèm mã bản ghi đang mở. */
@@ -202,7 +207,10 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
   get days() { return (this.report?.days ?? []).map((d) => ({ ...d, dateText: this.fmtDate(d.date) })); }
 
   /** Mốc đóng ngày nằm trong ca kèm ngày giờ đã định dạng. */
-  get cuts() { return (this.report?.dayCuts ?? []).map((c) => ({ ...c, dateText: this.fmtDate(c.businessDate), cutText: this.fmtDateTime(c.cutAt) })); }
+  get cuts() {
+    const unknown = this.translate.instant('shift.cut.unknown');
+    return (this.report?.dayCuts ?? []).map((c) => dayCutRow(c, unknown, (v) => this.fmtDate(v), (v) => this.fmtDateTime(v)));
+  }
 
   /** Dòng «Sửa sổ» kèm ngày đã định dạng. */
   settleRows(list: ShiftSettleRowDTO[] | undefined) { return (list ?? []).map((x) => ({ ...x, dateText: this.fmtDate(x.dateSystem) })); }
@@ -225,6 +233,13 @@ export class ShiftReportComponent extends BaseDialogModuleComponent<ShiftDTO, ne
         : m.approvalStatus === null ? this.translate.instant('shift.movement.effective') : this.translate.instant(`shift.movement.approval.${m.approvalStatus}`),
       markText: [m.writtenAfterFirstCount ? this.translate.instant('shift.movement.afterCount') : '', m.voidedAfterFirstCount ? this.translate.instant('shift.movement.voidAfterCount') : ''].filter(Boolean).join(' · '),
     }));
+  }
+
+  /** Dòng chú thích khi khối 5a / 5b bị cắt trần 200 khoản mới nhất (R88, #27); rỗng khi đủ. */
+  movementNote(kind: 'drops' | 'payouts'): string {
+    const total = kind === 'drops' ? this.report?.dropCount : this.report?.payoutCount;
+    const cut = editsTruncation(total, this.report?.[kind].length ?? 0);
+    return cut ? this.translate.instant('shift.report.movementsTruncated', cut) : '';
   }
 
   /** Dòng chú thích khi khối 5c bị cắt trần 200 lần sửa mới nhất (R88); rỗng khi đủ. */

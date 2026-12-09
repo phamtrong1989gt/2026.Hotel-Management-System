@@ -1,4 +1,6 @@
 /*
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: EInvoiceProvider → «Thiết lập» ▸ «Hoá đơn điện tử» · EInvoiceTaxRateMap → «Thiết lập» ▸ «Hoá đơn điện tử». Tên vùng gốc cũ «Hoá đơn điện tử» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-28 — sso-089 (PMS): ĐĂNG KÝ CHỨC NĂNG «Cấu hình hoá đơn điện tử» và «Ánh xạ mức thuế» (EInvoiceProvider · EInvoiceTaxRateMap — MOD-09 · F-09-04, F-09-05, module #33; dữ liệu THEO KHÁCH SẠN — HotelId suy từ vai trò, A-83) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO.
        EInvoiceProvider   — trang cấu hình: dòng cấu hình nhà cung cấp (khoá mã hoá, không hiện lại), thiết lập, bộ chuyển đổi đã cài. KHÔNG xoá cấu hình, KHÔNG Kiểm tra kết nối (đợt sau), KHÔNG Xuất / Nhập Excel, KHÔNG hàng loạt (DEV CHỐT 5).
        EInvoiceTaxRateMap — ánh xạ mức thuế: danh sách, khung chưa ánh xạ, thêm, sửa, xoá, thêm ba mức phổ biến.
@@ -17,7 +19,7 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Hoá đơn điện tử» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Hoá đơn điện tử» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller EInvoiceProvider (RouterLink einvoice-provider) và EInvoiceTaxRateMap (RouterLink einvoice-tax-rate-map) — chưa có (AppId, Id) thì thêm.
      3. adm.RoleAction     EInvoiceProvider: Index · Create · Edit · EditSetting; EInvoiceTaxRateMap: Index · Create · Edit · Delete · SeedDefault — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
@@ -68,7 +70,9 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('HDDT', NULL, N'Hoá đơn điện tử', N'receipt_long', N'Vùng menu: hoá đơn điện tử của khách sạn (cấu hình nhà cung cấp, ánh xạ mức thuế; lập và phát hành làm ở đợt sau) — MOD-09', 6, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Hoá đơn điện tử».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('HD', 'TL', N'Hoá đơn điện tử', N'receipt_long', N'Nhóm: cấu hình nhà cung cấp hoá đơn điện tử, ánh xạ mức thuế (MOD-09)', 8, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0, 1)
@@ -77,8 +81,8 @@ INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL DEFAULT 1);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'EInvoiceProvider', 'HDDT', N'Cấu hình hoá đơn điện tử', N'Cấu hình nhà cung cấp hoá đơn điện tử của khách sạn (khoá mã hoá), thiết lập của chức năng, bộ chuyển đổi đã cài', 1, N'settings', N'einvoice-provider', 0, 1),
-    (N'EInvoiceTaxRateMap', 'HDDT', N'Ánh xạ mức thuế', N'Ánh xạ mức thuế suất của giao dịch sang loại thuế suất trên hoá đơn; mức thuế chưa ánh xạ', 2, N'percent', N'einvoice-tax-rate-map', 0, 1);
+    (N'EInvoiceProvider', 'HD', N'Cấu hình hoá đơn điện tử', N'Cấu hình nhà cung cấp hoá đơn điện tử của khách sạn (khoá mã hoá), thiết lập của chức năng, bộ chuyển đổi đã cài', 1, N'settings', N'einvoice-provider', 0, 1),
+    (N'EInvoiceTaxRateMap', 'HD', N'Ánh xạ mức thuế', N'Ánh xạ mức thuế suất của giao dịch sang loại thuế suất trên hoá đơn; mức thuế chưa ánh xạ', 2, N'percent', N'einvoice-tax-rate-map', 0, 1);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

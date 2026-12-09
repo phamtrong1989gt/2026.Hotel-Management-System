@@ -3,6 +3,7 @@
 import type {
   CreateEInvoiceTaxRateMapPayload, EInvoiceTaxRateMapDTO, EditEInvoiceTaxRateMapPayload,
 } from './einvoice-tax-rate-map.model';
+import { editStamp } from '../../shared/catalog-edit-stamp.util';
 
 /** Số của ô: trống / chữ lạ ⇒ null (KHÔNG thành 0). */
 export function numberOrNull(v: unknown): number | null {
@@ -35,9 +36,9 @@ export function buildCreatePayload(raw: { taxRate?: unknown; taxRateType?: unkno
   return { taxRate: numberOrNull(raw.taxRate), taxRateType: numberOrNull(raw.taxRateType), requestId };
 }
 
-/** Thân lệnh sửa: mức thuế chép NGUYÊN từ dòng đang mở (chỉ đổi loại — R-09-05-13). */
+/** Thân lệnh sửa: mức thuế chép NGUYÊN từ dòng đang mở (chỉ đổi loại — R-09-05-13) + mốc khoá lạc quan của dòng đó (`editStamp` — A-145; đọc ở LÚC GỬI từ `data.dto` hiện tại của hộp). */
 export function buildEditPayload(row: EInvoiceTaxRateMapDTO, raw: { taxRateType?: unknown }, requestId: string): EditEInvoiceTaxRateMapPayload {
-  return { id: row.id, taxRate: row.taxRate, taxRateType: numberOrNull(raw.taxRateType), requestId };
+  return { id: row.id, taxRate: row.taxRate, taxRateType: numberOrNull(raw.taxRateType), expectedUpdatedDate: editStamp(row), requestId };
 }
 
 /** Dấu nội dung của lệnh thêm / sửa (không có bí mật). */

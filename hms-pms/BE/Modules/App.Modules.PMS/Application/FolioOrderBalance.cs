@@ -7,4 +7,12 @@ namespace App.Modules.PMS.Application;
 /// <param name="IsCompleted">Đơn hoàn tất theo DC-16 (mọi phòng-đơn nhóm Cuối và mọi bill bằng 0).</param>
 /// <param name="ReceivableOutstanding">Tổng <c>Total</c> CÓ DẤU của Receivable hiệu lực (khác 0 nghĩa là còn công nợ đối tác treo).</param>
 /// <param name="EverHadReceivable">Đơn từng có bất kỳ giao dịch Receivable nào, kể cả đã đảo dấu hoặc huỷ.</param>
-public sealed record FolioOrderBalance(int ReservationId, decimal Balance, IReadOnlyList<FolioFolioBalance> Folios, bool IsCompleted, decimal ReceivableOutstanding, bool EverHadReceivable);
+public sealed record FolioOrderBalance(int ReservationId, decimal Balance, IReadOnlyList<FolioFolioBalance> Folios, bool IsCompleted, decimal ReceivableOutstanding, bool EverHadReceivable)
+{
+    /// <summary>
+    /// (THÊM 2026-12-05 — Reservation decisions #113, cột «Tiền DV» / «Đã TT» của lưới Phòng &amp; giá) Khối tiền của TỪNG Folio phòng-đơn, tính từ CÙNG lần đọc giao dịch của <see cref="Balance"/>
+    /// (không thêm truy vấn): khoá = <c>FolioReservationRoomId</c>; CÙNG quy ước <see cref="FolioListMoney"/> của danh sách đơn (decisions #94.6 — không trang 100, giữ dấu sổ). Sổ quỹ chung KHÔNG có khoá;
+    /// phòng-đơn chưa có giao dịch hiệu lực KHÔNG có khoá (người đọc coi là 0). KHÔNG áp <c>AsOfDate</c>. Thuộc tính khởi tạo (không đổi chữ ký vị trí của record).
+    /// </summary>
+    public IReadOnlyDictionary<int, FolioListMoney> RoomMoney { get; init; } = new Dictionary<int, FolioListMoney>();
+}

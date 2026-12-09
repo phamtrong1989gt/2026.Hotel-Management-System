@@ -1,0 +1,146 @@
+<!-- customer-anonymize-batch.component.html — M8 «Ẩn danh hoá theo lô» (dialog-2xl; F-03-05 M3). Dải chữ «1 Lập danh sách › 2 Xác nhận › 3 Kết quả» (không mat-stepper — UI-03-05-7).
+     Bảng = g-simple-table của lõi (KHÔNG <table> viết tay), phân trang ở trình duyệt bằng hai nút Trước / Sau (cùng cách hộp lô housekeeping). Footer tự dựng bằng g-button (không g-dialog-footer). -->
+<g-dialog-header [data]="data" [title]="'customer.batch.title' | translate" icon="group_remove" [close]="closeDialog.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <p class="g-text--xs g-text--muted" role="status">
+      <span [class.g-text--primary]="step === 'list'">{{ 'customer.batch.step1' | translate }}</span> ›
+      <span [class.g-text--primary]="step === 'confirm'">{{ 'customer.batch.step2' | translate }}</span> ›
+      <span [class.g-text--primary]="step === 'result'">{{ 'customer.batch.step3' | translate }}</span>
+    </p>
+    @switch (step) {
+      @case ('list') {
+        <section class="g-fg">
+          <div class="g-form-row">
+            <ct-field type="date" [options]="controlOptions.createdBefore" [note]="createdBeforeInvalid ? 'customer.batch.createdBeforeInvalid' : 'customer.batch.createdBeforeNote'" [noteMode]="createdBeforeInvalid ? 'warn' : 'normal'" />
+            <div class="g-cluster">
+              <g-button type="outlined" color="primary" shape="pill" icon="manage_search" [loading]="scanning" [disabled]="!createdBefore || scanning" (click)="build()">{{ 'customer.batch.build' | translate }}</g-button>
+            </div>
+          </div>
+          @if (scan) {
+            <p class="g-field__note" role="status">{{ 'customer.batch.progress' | translate: { a: scan.scanned, b: scan.total, c: rows.length } }}</p>
+            <mat-progress-bar [mode]="scanning && scan.total === 0 ? 'indeterminate' : 'determinate'" [value]="progress" />
+            @if (!scanning && !scan.finished) {
+              <div class="g-note g-note--warn" role="alert">
+                <mat-icon>{{ scanFailed ? 'error' : 'pause_circle' }}</mat-icon>
+                <div class="g-note__body">
+                  <span>{{ (scanFailed ? 'customer.batch.scanFailed' : 'customer.batch.scanPaused') | translate }}</span>
+                  <g-button type="text" color="primary" size="sm" icon="refresh" (click)="resumeScan()">{{ 'customer.retry' | translate }}</g-button>
+                </div>
+              </div>
+            }
+            <div class="g-cluster">
+              <span class="g-text--xs" role="status">{{ 'customer.batch.selected' | translate: { n: selectedIds.length } }}</span>
+              <g-button type="text" size="sm" icon="done_all" [disabled]="!scan.finished || scanning || rows.length === 0" (click)="selectAll()">{{ 'customer.batch.selectAll' | translate: { n: rows.length } }}</g-button>
+              <g-button type="text" size="sm" icon="remove_done" [disabled]="selectedIds.length === 0" (click)="clearSelection()">{{ 'customer.batch.clear' | translate }}</g-button>
+            </div>
+            <!-- NOFIELD-OK: số hồ sơ chọn vượt trần lô (batchMax) — luật cả danh sách chọn, không thuộc ô nhập nào -->
+            @if (selectionError === 'tooMany') {
+              <div class="g-note g-note--error" role="alert">
+                <mat-icon>error</mat-icon>
+                <div class="g-note__body"><span>{{ 'customer.batch.tooMany' | translate: { max: batchMax } }}</span></div>
+              </div>
+            }
+            <g-simple-table [columns]="candidateColumns" [rows]="pageRows" [sttOffset]="sttOffset" caption="customer.batch.candidatesCaption" emptyText="customer.batch.empty" dense>
+              <ng-template gSimpleCell="select" let-row>
+                <ct-checkbox [ngModel]="isSelected(row.id)" [ngModelOptions]="{ standalone: true }" (ngModelChange)="toggle(row.id, $event)" [label]="''" />
+              </ng-template>
+              <ng-template gSimpleCell="warningCount" let-row>
+                @if (row.warningCount > 0) {
+                  <span class="g-status g-status--warn"><mat-icon>warning</mat-icon>{{ row.warningCount }}</span>
+                } @else { 0 }
+              </ng-template>
+            </g-simple-table>
+            @if (pageCount > 1) {
+              <div class="g-cluster g-gap-2">
+                <g-button type="text" size="sm" icon="chevron_left" [disabled]="page <= 0" (click)="turnPage(-1)">{{ 'customer.ops.prev' | translate }}</g-button>
+                <span class="g-text--xs g-text--muted">{{ 'customer.ops.pageOf' | translate: { page: page + 1, pages: pageCount } }}</span>
+                <g-button type="text" size="sm" icon="chevron_right" iconPosition="end" [disabled]="page >= pageCount - 1" (click)="turnPage(1)">{{ 'customer.ops.next' | translate }}</g-button>
+              </div>
+            }
+          }
+        </section>
+      }
+      @case ('confirm') {
+        <div class="g-note g-note--error" role="alert">
+          <mat-icon>warning</mat-icon>
+          <div class="g-note__body"><span>{{ 'customer.batch.irreversible' | translate }}</span></div>
+        </div>
+        <section class="g-fg">
+          <p role="status">{{ 'customer.batch.summary' | translate: { n: selectedIds.length } }}</p>
+          @if (warned > 0) {
+            <p class="g-field__note g-text--warning">{{ 'customer.batch.warned' | translate: { n: warned } }}</p>
+          }
+          <ct-textarea class="g-col-full" [options]="controlOptions.reason" [rows]="3" [maxlength]="reasonMax">
+            <mat-hint align="end">{{ (form.get('reason')?.value ?? '').length }}/{{ reasonMax }}</mat-hint>
+          </ct-textarea>
+          <p class="g-field__note">{{ 'customer.anonymize.reasonNoPersonal' | translate }}</p>
+          <ct-checkbox formControlName="acknowledged" [label]="'customer.anonymize.ack' | translate" />
+          @if (saving) {
+            <p class="g-field__note" role="status">{{ 'customer.batch.running' | translate }}</p>
+          }
+        </section>
+      }
+      @case ('result') {
+        <section class="g-fg">
+          <div class="g-cluster" role="group" [attr.aria-label]="'customer.batch.filterAria' | translate">
+            <g-button size="sm" shape="pill" [type]="resultFilter === null ? 'tonal' : 'text'" (click)="setFilter(null)">{{ 'customer.batch.filterAll' | translate: { n: result?.items?.length ?? 0 } }}</g-button>
+            <g-button size="sm" shape="pill" icon="check_circle" [type]="resultFilter === results.processed ? 'tonal' : 'text'" (click)="setFilter(results.processed)">{{ 'customer.batch.filterProcessed' | translate: { n: counts.processed } }}</g-button>
+            <g-button size="sm" shape="pill" icon="skip_next" [type]="resultFilter === results.skipped ? 'tonal' : 'text'" (click)="setFilter(results.skipped)">{{ 'customer.batch.filterSkipped' | translate: { n: counts.skipped } }}</g-button>
+            <g-button size="sm" shape="pill" icon="error" [type]="resultFilter === results.error ? 'tonal' : 'text'" (click)="setFilter(results.error)">{{ 'customer.batch.filterError' | translate: { n: counts.error } }}</g-button>
+            @if (counts.notProcessed > 0) {
+              <g-button size="sm" shape="pill" icon="pending" [type]="resultFilter === results.notProcessed ? 'tonal' : 'text'" (click)="setFilter(results.notProcessed)">{{ 'customer.batch.filterWaiting' | translate: { n: counts.notProcessed } }}</g-button>
+            }
+          </div>
+          <g-simple-table [columns]="resultColumns" [rows]="resultRows" [sttOffset]="resultSttOffset" caption="customer.batch.resultCaption" emptyText="customer.batch.resultEmpty" dense>
+            <ng-template gSimpleCell="customerId" let-row>#{{ row.customerId }}</ng-template>
+            <ng-template gSimpleCell="result" let-row>
+              @switch (row.result) {
+                @case (results.processed) { <span class="g-cluster g-gap-1 g-text--success"><mat-icon class="g-icon-baseline" aria-hidden="true">check_circle</mat-icon><span>{{ row.resultName }}</span></span> }
+                @case (results.error) { <span class="g-cluster g-gap-1 g-text--error"><mat-icon class="g-icon-baseline" aria-hidden="true">error</mat-icon><span>{{ row.resultName }}</span></span> }
+                @case (results.notProcessed) { <span class="g-cluster g-gap-1 g-text--warning"><mat-icon class="g-icon-baseline" aria-hidden="true">pending</mat-icon><span>{{ row.resultName }}</span></span> }
+                @default { <span class="g-cluster g-gap-1 g-text--muted"><mat-icon class="g-icon-baseline" aria-hidden="true">skip_next</mat-icon><span>{{ row.resultName }}</span></span> }
+              }
+            </ng-template>
+          </g-simple-table>
+          @if (resultPageCount > 1) {
+            <div class="g-cluster g-gap-2">
+              <g-button type="text" size="sm" icon="chevron_left" [disabled]="resultPage <= 0" (click)="turnResultPage(-1)">{{ 'customer.ops.prev' | translate }}</g-button>
+              <span class="g-text--xs g-text--muted">{{ 'customer.ops.pageOf' | translate: { page: resultPage + 1, pages: resultPageCount } }}</span>
+              <g-button type="text" size="sm" icon="chevron_right" iconPosition="end" [disabled]="resultPage >= resultPageCount - 1" (click)="turnResultPage(1)">{{ 'customer.ops.next' | translate }}</g-button>
+            </div>
+          }
+          @if (counts.error > 0) {
+            <ct-textarea class="g-col-full" [options]="controlOptions.retryReason" [rows]="2" [maxlength]="reasonMax">
+              <mat-hint align="end">{{ (form.get('retryReason')?.value ?? '').length }}/{{ reasonMax }}</mat-hint>
+            </ct-textarea>
+            <p class="g-field__note">{{ 'customer.anonymize.reasonNoPersonal' | translate }}</p>
+          }
+          @if (saving) {
+            <p class="g-field__note" role="status">{{ 'customer.batch.running' | translate }}</p>
+          }
+        </section>
+      }
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @switch (step) {
+    @case ('list') {
+      <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+      <g-button type="filled" color="primary" shape="pill" icon="arrow_forward" [disabled]="!canContinue" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
+    }
+    @case ('confirm') {
+      <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+      <g-button type="outlined" color="neutral" shape="pill" icon="arrow_back" [disabled]="saving" (click)="back()">{{ 'customer.ops.back' | translate }}</g-button>
+      <g-button type="filled" color="danger" shape="pill" icon="group_remove" [loading]="saving" [disabled]="!canConfirm || saving" (click)="confirm()">{{ 'customer.batch.confirm' | translate }}</g-button>
+    }
+    @case ('result') {
+      <g-button type="text" color="neutral" shape="pill" icon="content_copy" [disabled]="counts.error === 0" (click)="copyErrors()">{{ 'customer.batch.copyErrors' | translate }}</g-button>
+      @if (counts.error > 0) {
+        <g-button type="outlined" color="neutral" shape="pill" icon="replay" [loading]="saving" [disabled]="!canRetry" (click)="retry()">{{ 'customer.batch.retry' | translate: { n: counts.error } }}</g-button>
+      }
+      <g-button type="filled" color="primary" shape="pill" icon="check" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+    }
+  }
+</mat-dialog-actions>

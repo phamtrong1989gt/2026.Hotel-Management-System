@@ -73,6 +73,7 @@ root:
           Status false → true: không điều kiện cha (R-02-09-18).
       Lệnh Sửa: `Status` · `RequireRoom` kiểu `bool?` + [Required] + guard `is null` (KHÔNG `= true`, KHÔNG `required bool` — Newtonsoft của host; probe edit-command-bool-default).
       Điền UpdatedDate / UpdatedUser; nhật ký MỘT dòng mỗi trường đổi (R-02-09-20/21).
+      ExpectedUpdatedDate bắt buộc (A-140 C2): mốc UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; thiếu ⇒ 400 «Thiếu mốc thời gian…»; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (field ExpectedUpdatedDate), KHÔNG ghi, giao diện nạp lại; người khác ghi chen giữa lúc kiểm và lúc lưu (UpdatedDate là concurrency token) ⇒ cùng ERR-STATE. Giao dịch ghi SERIALIZABLE (A-140 C3).
 
   - action: Delete
     method: DELETE
@@ -80,7 +81,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "ServiceTypeDTO"
-    note: "Đếm Service.ServiceTypeId (DC-12, mọi dịch vụ kể cả đã ngừng); > 0 ⇒ chặn IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-09-19). Không cascade. Mã / tên đã xoá thật dùng lại được (R-02-09-6)."
+    note: "Đếm Service.ServiceTypeId (DC-12, mọi dịch vụ kể cả đã ngừng); > 0 ⇒ chặn IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-09-19). Không cascade. Mã / tên đã xoá thật dùng lại được (R-02-09-6). Người khác sửa / bật-tắt bản ghi giữa lúc nạp và lúc xoá (concurrency token UpdatedDate) ⇒ đọc lại: còn ⇒ ERR-STATE (Field ExpectedUpdatedDate, không xoá), mất ⇒ NOT_FOUND (A-145)."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi mở hộp / hiện xác nhận: (1) mở hộp Sửa — khoá ba ô thuộc tính khoá kèm lý do (R-02-09-12); (2) M3 xoá (> 0 thì chặn, không hiện xác nhận — R-02-09-19);
@@ -132,7 +133,7 @@ root:
     permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = true từng dòng, KHÔNG điều kiện cha (R-02-09-18); dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận."
+    note: "Đặt Status = true từng dòng, KHÔNG điều kiện cha (R-02-09-18); dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Mốc UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (luôn tăng — A-145). UpdatedUser = ctx.ActorId (R53.O). KHÔNG cần xác nhận."
 
   - action: BatchDeactivate
     method: POST
@@ -142,6 +143,7 @@ root:
     response: BatchActionResult
     note: |
       Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng còn dịch vụ ĐANG Sử dụng ⇒ HAS_ACTIVE_CHILD (chặn riêng dòng đó, `Validate` gom MỘT truy vấn — R-02-09-16), dòng khác vẫn xử lý.
+      PerRow TỰ bọc MỘT giao dịch SERIALIZABLE mỗi dòng và ĐẾM LẠI dịch vụ đang Sử dụng trước khi ghi — dịch vụ bật / thêm chen vào sau Validate vẫn bị HAS_ACTIVE_CHILD; bế tắc ⇒ CONCURRENT_WRITE (A-145). Mốc UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (luôn tăng — A-145).
       Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này.
 
   # ─── EXPORT (R-02-09-22 + prep-prompt; v5.0.0) — block `export` ở model.yaml root.backend ───
@@ -173,10 +175,15 @@ root:
       HotelId lấy từ ngữ cảnh request, tệp không có cột khách sạn. Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu" (IMPORT_FILE_INVALID); lỗi dòng ⇒ IMPORT_ROW_INVALID.
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — CHỈ EditServiceTypeCommand lệch tập suy diễn: thêm ExpectedUpdatedDate (chỉ ở lệnh, không lưu — A-140 C2, 2026-12-01)
 # Tập suy ra từ model.yaml (R56): CreateServiceTypeCommand = [Code, Name, Nature, RequireRoom, PaymentKind, Status]; EditServiceTypeCommand = [Id, Code, Name, Nature, RequireRoom, PaymentKind, Status].
 # (HotelId: serverComputed + immutable ⇒ không có trong lệnh nào.) Không có trường commandOnly (không luật xác nhận phụ) ⇒ không lệch suy diễn ⇒ không cần khối commands.
 # ═════════════════════════════════════════════════════════════════════════════
+
+commands:
+  EditServiceTypeCommand:
+    fields: [Id, Code, Name, Nature, RequireRoom, PaymentKind, Status, ExpectedUpdatedDate]
+    reason: "ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, CatalogEditStamp)"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

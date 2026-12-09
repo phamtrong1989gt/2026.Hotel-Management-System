@@ -1,7 +1,7 @@
 <!-- partner-edit.component.html — M2 «Hộp thêm / sửa đối tác» (dialog-lg, 2 cột, 8 ô chia 2 nhóm có tiêu đề).
      Cảnh báo mềm / email cũ sai dạng = [note] + noteMode="warn" của ct-field (R-03-02-12/13); lỗi cứng tự hiện dưới ô (ô đang báo lỗi thì ghi chú ẩn).
      Ô nhóm dùng ct-select-for-api thẳng (cần danh sách ban đầu); lỗi qua [errorText].
-     Chân hộp: Đóng · Xoá (chỉ khi sửa; ẨN với đối tác mặc định — roleDelete rỗng) · Lưu (khoá khi form chưa hợp lệ / đang xử lý); không «Lưu và thêm mới» (UI-03-02-12). -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-03-02-12): Đóng · Xoá (chỉ khi sửa; ẨN với đối tác mặc định — roleDelete rỗng) · Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (khoá khi form chưa hợp lệ / đang xử lý). -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="handshake" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -37,4 +37,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isDefaultRecord ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [saveLabel]="'partner.save' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isDefaultRecord ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />

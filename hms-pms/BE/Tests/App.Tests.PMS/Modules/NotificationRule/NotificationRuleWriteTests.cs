@@ -1,6 +1,7 @@
 using System.Data;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
+using Microsoft.EntityFrameworkCore;
 using PTCore.Domain.Core;
 using Rig = App.Tests.PMS.Modules.NotificationRule.NotificationRuleRig;
 
@@ -347,6 +348,42 @@ public sealed class NotificationRuleWriteTests : IDisposable
         _rig.Row(foreign).Should().StartWith("2|").And.EndWith("|0|");
     }
 
+    /// <summary>
+    /// Khoá lạc quan (A-140 C2): người khác sửa (hoặc Tắt hàng loạt) sau lúc đọc ⇒ ERR-STATE «tải lại» dưới ô ExpectedUpdatedDate, KHÔNG ghi đè; thiếu mốc ⇒ từ chối; đọc lại thì lưu được.
+    /// Mốc luôn tăng kể cả khi đồng hồ đứng yên.
+    /// </summary>
+    [Fact]
+    public async Task Sua_MocLech_ErrState_KhongGhiDe_DocLaiThiLuu()
+    {
+        var (id, _) = _rig.SeedPair(1, ENotificationTriggerCode.CheckInReminder, active: true, leadOffset: 1);
+        var stale = await _rig.EditOfAsync(id);
+        var other = await _rig.EditOfAsync(id);
+        other.LeadOffset = 2;
+        (await _rig.Request().Service.Edit(other)).Status.Should().BeTrue();
+
+        stale.LeadOffset = 3;
+        var refused = await _rig.Request().Service.Edit(stale);
+        refused.Status.Should().BeFalse();
+        refused.Field.Should().Be("ExpectedUpdatedDate");
+        refused.Message.Should().Be(App.Modules.PMS.Application.CatalogEditStamp.StateChangedMessage);
+        _rig.Row(id).Should().Contain("|2|", "bản của người khác giữ nguyên");
+
+        var missing = await _rig.EditOfAsync(id);
+        missing.ExpectedUpdatedDate = null;
+        missing.LeadOffset = 3;
+        (await _rig.Request().Service.Edit(missing)).Field.Should().Be("ExpectedUpdatedDate");
+
+        var fresh = await _rig.EditOfAsync(id);
+        (await _rig.Request().Service.BatchDeactivateAsync(new BatchActionRequest { SelectedIds = [id] })).Status.Should().BeTrue();
+        fresh.LeadOffset = 3;
+        (await _rig.Request().Service.Edit(fresh)).Field.Should().Be("ExpectedUpdatedDate", "Tắt hàng loạt cũng đổi mốc");
+
+        var again = await _rig.EditOfAsync(id);
+        again.LeadOffset = 3;
+        (await _rig.Request().Service.Edit(again)).Status.Should().BeTrue();
+        _rig.Row(id).Should().Contain("|3|");
+    }
+
     /// <summary>Dòng đăng ký của module khác: không sửa, không xoá (R-14-02-16).</summary>
     [Fact]
     public async Task DongDangKy_KhongSuaKhongXoa()
@@ -395,6 +432,39 @@ public sealed class NotificationRuleWriteTests : IDisposable
 
         request.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>();
         _rig.RuleCount().Should().Be(1);
+    }
+
+    /// <summary>UpdatedDate là concurrency token (A-145): UPDATE / DELETE mang mốc đã nạp trong WHERE ⇒ ghi chen bị phát hiện cả ở lô không nạp lại.</summary>
+    [Fact]
+    public void UpdatedDate_LaConcurrencyToken()
+    {
+        using var db = new App.Tests.PMS.HotelScope.ProbeOperationalContext(
+            new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<App.Api.PMS.Persistence.OperationalContext>().UseSqlite(_rig.Base.Connection).Options);
+        db.Model.FindEntityType(typeof(App.Modules.PMS.Domain.NotificationRule))!.FindProperty(nameof(App.Modules.PMS.Domain.NotificationRule.UpdatedDate))!
+            .IsConcurrencyToken.Should().BeTrue();
+    }
+
+    /// <summary>Sửa / Xoá: hàng bị đổi chen lúc ghi (câu lệnh chạm 0 hàng ⇒ DbUpdateConcurrencyException) ⇒ đọc lại: còn ⇒ ERR-STATE dưới ô ExpectedUpdatedDate (hộp hiện dải «Nạp lại»), không ghi, không nhật ký (A-145).</summary>
+    [Fact]
+    public async Task SuaXoa_GhiChamKhongHang_ConHang_ErrState()
+    {
+        var (id, _) = _rig.SeedPair(1, ENotificationTriggerCode.CheckInReminder, active: false, leadOffset: 1);
+        var edit = await _rig.EditOfAsync(id);
+        edit.LeadOffset = 2;
+        _rig.Base.Execute("CREATE TRIGGER boom_u BEFORE UPDATE ON \"NotificationRule\" BEGIN SELECT RAISE(IGNORE); END");
+        _rig.Base.Execute("CREATE TRIGGER boom_d BEFORE DELETE ON \"NotificationRule\" BEGIN SELECT RAISE(IGNORE); END");
+
+        var edited = await _rig.Request().Service.Edit(edit);
+        var deleted = await _rig.Request().Service.Delete(id);
+
+        edited.Status.Should().BeFalse();
+        edited.Field.Should().Be("ExpectedUpdatedDate");
+        edited.Message.Should().Be(App.Modules.PMS.Application.CatalogEditStamp.StateChangedMessage);
+        deleted.Status.Should().BeFalse();
+        deleted.Message.Should().Be(App.Modules.PMS.Application.CatalogEditStamp.StateChangedMessage);
+        _rig.Row(id).Should().Contain("|1|");
+        _rig.RuleCount().Should().Be(1);
+        _rig.LogLines(id).Should().BeEmpty();
     }
 
     /// <summary>Bị chọn làm nạn nhân deadlock (1205) ⇒ câu «vui lòng tải lại», không phải lỗi hệ thống — thêm, sửa, xoá.</summary>

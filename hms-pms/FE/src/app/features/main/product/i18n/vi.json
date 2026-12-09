@@ -1,5 +1,6 @@
 {
   "product": {
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "title": "Quản lý sản phẩm",
     "title-l": "Danh sách sản phẩm",
     "modal-create": "Thêm mới sản phẩm",

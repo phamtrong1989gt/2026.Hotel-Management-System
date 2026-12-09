@@ -45,6 +45,8 @@ export class ZoneDTO {
 // ─── Command (ghi — trường của form Thêm / Sửa; CreateZoneCommand + EditZoneCommand cùng tập, Edit thêm `id`) ──
 export class ZoneCommand {
   id?: number;
+  /** Chỉ lệnh SỬA: mốc khoá lạc quan (`updatedDate ?? createdDate` NGUYÊN CHUỖI của bản ghi đang sửa — A-140 C2; dựng bằng `withEditStamp` của features/shared/catalog-edit-stamp.util). */
+  expectedUpdatedDate?: string | null;
   code?: string;
   name?: string;
   type: number = ZONE_TYPE_OTHER;

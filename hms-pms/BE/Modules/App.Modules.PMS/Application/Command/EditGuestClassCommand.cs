@@ -38,9 +38,27 @@ public class EditGuestClassCommand
     [MaxLength(2000, ErrorMessage = "Ghi chú tối đa 2000 ký tự")]
     public string? Note { get; set; }
 
-    /// <summary>Cờ nổi bật.</summary>
-    public bool IsHighlighted { get; set; }
+    /// <summary>Cờ nổi bật (R-01-02-12).</summary>
+    /// <remarks>
+    /// A-140 (lessons #13): lệnh SỬA không có mặc định — <c>bool</c> không-null cũ khiến client bỏ trường thì lặng lẽ TẮT cờ. <c>bool?</c> + <c>[Required]</c> để MVC từ chối;
+    /// dịch vụ chặn lần hai cho nơi gọi thẳng và chỉ dùng giá trị đã kiểm.
+    /// </remarks>
+    [Required(ErrorMessage = "Nổi bật không được để trống")]
+    public bool? IsHighlighted { get; set; }
 
     /// <summary>Sử dụng / Ngừng sử dụng. Bước cảnh báo khi đổi true → false là của giao diện (M4); máy chủ KHÔNG đòi cờ xác nhận (decisions #6, PRD 5.5).</summary>
-    public bool Status { get; set; } = true;
+    /// <remarks>
+    /// Nâng lõi 7.2.x (bộ dò edit-command-bool-default): lệnh SỬA KHÔNG có mặc định — client bỏ trường thì bị TỪ CHỐI, không lặng lẽ bật lại bản ghi
+    /// đang Ngừng sử dụng (mặc định true chỉ ở lệnh thêm). <c>bool?</c> + <c>[Required]</c> vì MVC giải mã bằng Newtonsoft rồi kiểm DataAnnotations
+    /// (<c>[Required]</c> trên <c>bool</c> không nullable vô tác dụng); dịch vụ chặn lần hai cho nơi gọi thẳng.
+    /// </remarks>
+    [Required(ErrorMessage = "Trạng thái không được để trống")]
+    public bool? Status { get; set; }
+
+    /// <summary>
+    /// Mốc của hạng lúc người dùng mở hộp Sửa — <c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c> (A-140 C2, <see cref="CatalogEditStamp"/>). Lệch theo tick ⇒ ERR-STATE «đã được người khác thay đổi», KHÔNG ghi.
+    /// Giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ.
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

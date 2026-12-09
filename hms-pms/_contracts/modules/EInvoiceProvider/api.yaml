@@ -36,7 +36,7 @@ root:
     route: GetAdapters
     permission: Index
     response: List<EInvoiceProviderAdapterDTO>
-    note: "Bản khai báo tĩnh ba bộ chuyển đổi: khoá riêng, cờ bắt buộc, loại thuế suất gửi được, bảng khả năng (R-09-04-8 / 26). Chỉ đọc."
+    note: "Bản khai báo tĩnh các bộ chuyển đổi chọn được (EInvoiceProviderAdapters.Catalog = ba nhà cung cấp thật MINVOICE / FAST / VIETTEL rồi bộ GIẢ LẬP SIMULATOR — #34, A-144): khoá riêng, cờ bắt buộc, loại thuế suất gửi được, bảng khả năng (R-09-04-8 / 26). SIMULATOR: không khoá riêng, không tên đăng nhập / khoá, không kiểm kết nối, mọi loại thuế suất; khả năng 2 · 3a · 3b · 3c · 6 · 12 có, 9 · 10 · 11 · 16 · 17 không, còn lại chỉ mô tả (IsSupported trống), không mức bằng chứng; chỉ dùng với cấu hình nhãn Thử. Chỉ đọc."
 
   - action: GetSetting
     method: GET
@@ -53,12 +53,14 @@ root:
     response: "EInvoiceProviderSaveResultDTO"
     note: |
       Thứ tự: hình dạng RequestId → tra RequestId (đã OK ⇒ ERR-DUP; đã ERR-STATE ⇒ câu cũ) → bắt buộc / độ dài (REQUIRED / LENGTH) → bộ chuyển đổi (PROVIDER_NOT_INSTALLED) → địa chỉ (ENDPOINT_NOT_HTTPS / ENDPOINT_HAS_CREDENTIALS)
+      → bộ giả lập SIMULATOR mà EnvironmentLabel = Thật ⇒ SIMULATOR_REAL_ENVIRONMENT «Bộ chuyển đổi giả lập chỉ dùng với cấu hình nhà cung cấp ở chế độ Thử» (trường EnvironmentLabel; không lưu — #34 DEV CHỐT 2, A-144)
       → khoá (KEY_NOT_ALLOWED / MISSING_REQUIRED_KEY / LENGTH) → giao dịch Serializable: ConfirmCloseConfigId khác dòng mở ⇒ ERR-STATE (lưu) → EffectiveFrom không lớn hơn của dòng mở hoặc giao dòng IsActive khác ⇒ EFFECTIVE_RANGE_OVERLAP «Khoảng hiệu lực trùng với cấu hình [mã]»
       → có dòng mở mà thiếu ConfirmCloseConfigId ⇒ CONFIRM_CLOSE_REQUIRED (Data.ConfirmClose: dòng sẽ đóng + hoá đơn Signed chưa phát hành tối đa 20 khi đổi ProviderCode — R-09-04-12 / 14; không lưu)
       → MỘT giao dịch: đặt EffectiveTo dòng cũ = EffectiveFrom mới, INSERT cấu hình (IsActive true, EffectiveTo trống) + khoá riêng, nhật ký, CommandRequest(OK) (R-09-04-34).
       Xung đột đồng thời ⇒ «Cấu hình vừa được người khác thay đổi, vui lòng thử lại.» (ERR-BUSY, không lưu) [AI-PROPOSED].
       Khoá mã hoá của hệ thống sai / thiếu khi phải đọc khoá của dòng đang mở ⇒ SECRET_UNREADABLE «Không đọc được khoá đã lưu vì khoá mã hoá của hệ thống đã đổi hoặc thiếu; liên hệ quản trị hệ thống. Chưa có gì được ghi.» (không ghi, không lưu) [AI-PROPOSED].
       Mọi từ chối dựng trong giao dịch: tra RequestId lần nữa trước khi trả (lần gửi song song cùng mã đã ghi ⇒ trả kết quả đó).
+      Đóng dòng mở: UpdatedDate = CatalogEditStamp.Next(mốc cũ, now) (luôn tăng); UpdatedDate là concurrency token — dòng mở bị ghi chen giữa nạp và đóng ⇒ rollback cả giao dịch ⇒ ERR-STATE (lưu) (A-145).
 
   - action: Edit
     method: PUT
@@ -67,11 +69,12 @@ root:
     body: EditEInvoiceProviderCommand
     response: "EInvoiceProviderSaveResultDTO"
     note: |
-      RequestId → tra → bắt buộc / độ dài → giao dịch Serializable: nạp dòng (403 / NOT_FOUND) → ExpectedEffectiveTo / ExpectedIsActive lệch ⇒ ERR-STATE → ô khoá của dòng đã dùng ⇒ FIELD_LOCKED (R-09-04-16)
-      → ProviderCode đổi sang mã chưa cài ⇒ PROVIDER_NOT_INSTALLED (giữ mã cũ chưa còn bộ chuyển đổi vẫn lưu được — R-09-04-23) → địa chỉ → khoá → EFFECTIVE_TO_INVALID → EFFECTIVE_RANGE_OVERLAP (khi dòng bật)
+      RequestId → tra → bắt buộc / độ dài → giao dịch Serializable: nạp dòng (403 / NOT_FOUND) → ExpectedEffectiveTo / ExpectedIsActive / ExpectedUpdatedDate lệch ⇒ ERR-STATE «Trạng thái hoá đơn đã thay đổi so với lúc bạn mở màn hình, vui lòng tải lại rồi làm lại.» (ExpectedUpdatedDate = UpdatedDate, chưa sửa thì CreatedDate; so theo tick — A-140 C2; mốc lệch mà cùng RequestId vừa thắng ⇒ trả kết quả cũ ERR-DUP: tra lại RequestId TRƯỚC khi lưu ERR-STATE — chốt kép, #34) → ô khoá của dòng đã dùng ⇒ FIELD_LOCKED (R-09-04-16)
+      → ProviderCode đổi sang mã chưa cài ⇒ PROVIDER_NOT_INSTALLED (giữ mã cũ chưa còn bộ chuyển đổi vẫn lưu được — R-09-04-23) → địa chỉ → SIMULATOR với EnvironmentLabel = Thật ⇒ SIMULATOR_REAL_ENVIRONMENT (câu như lệnh Thêm — #34 DEV CHỐT 2, A-144) → khoá → EFFECTIVE_TO_INVALID → EFFECTIVE_RANGE_OVERLAP (khi dòng bật)
       → dòng đã dùng mà bỏ giá trị đang có, thiếu ConfirmRemoveValues ⇒ REMOVE_VALUE_CONFIRM_REQUIRED (R-09-04-10; không lưu) → ghi cấu hình + khoá + nhật ký + CommandRequest(OK).
       Nạp dòng / khoá riêng gặp khoá mã hoá hệ thống sai / thiếu ⇒ SECRET_UNREADABLE (câu như lệnh Thêm; không ghi) [AI-PROPOSED]. Từ chối trong giao dịch ⇒ tra RequestId lần nữa.
       Khoá: null / chỉ khoảng trắng = giữ · "" = xoá · khác = thay (đã bỏ khoảng trắng). Đổi ProviderCode: giá trị khoá cũ không còn tính, khoá không nhập lại bị xoá (ValueEnc NULL) (R-09-04-9).
+      A-145: ERR-STATE MỚI của lệnh Sửa gắn field ExpectedUpdatedDate (CatalogEditStamp.Field — hộp vẫn đi nhánh ERR-STATE, dải «Nạp lại»; phát lại ERR-STATE đã lưu theo RequestId thì không có field). UpdatedDate là concurrency token: ghi chen giữa nạp và lưu ⇒ đọc lại: còn ⇒ ERR-STATE (field), mất ⇒ NOT_FOUND. Xung đột ghi (vỡ duy nhất / deadlock 1205) nhận bằng helper lõi IsUniqueViolation + SqlConcurrencyErrors.IsDeadlock (EInvoiceProviderRules.IsWriteConflict).
 
   - action: EditSetting
     method: PUT
@@ -92,8 +95,8 @@ commands:
     fields: [ProviderCode, TemplateNo, SeriesSymbol, ApiEndpoint, ApiUsername, ApiSecret, Keys, EnvironmentLabel, EffectiveFrom, ConfirmCloseConfigId, RequestId]
     reason: "Không IsActive / EffectiveTo (R-09-04-41). Keys = danh sách { KeyName, Value }. EnvironmentLabel / EffectiveFrom nullable + [Required]. ApiSecret / Value chỉ đi VÀO."
   EditEInvoiceProviderCommand:
-    fields: [Id, ProviderCode, TemplateNo, SeriesSymbol, ApiEndpoint, ApiUsername, ApiSecret, Keys, EnvironmentLabel, IsActive, EffectiveFrom, EffectiveTo, ExpectedIsActive, ExpectedEffectiveTo, ConfirmRemoveValues, RequestId]
-    reason: "IsActive / ExpectedIsActive nullable + [Required] (không âm thầm tắt dòng). EffectiveTo / ExpectedEffectiveTo: null = để trống — giao diện LUÔN gửi. ApiSecret / Keys[].Value: null = giữ, \"\" = xoá. ApiUsername gửi nguyên ô (trống = xoá)."
+    fields: [Id, ProviderCode, TemplateNo, SeriesSymbol, ApiEndpoint, ApiUsername, ApiSecret, Keys, EnvironmentLabel, IsActive, EffectiveFrom, EffectiveTo, ExpectedIsActive, ExpectedEffectiveTo, ExpectedUpdatedDate, ConfirmRemoveValues, RequestId]
+    reason: "IsActive / ExpectedIsActive nullable + [Required] (không âm thầm tắt dòng). ExpectedUpdatedDate DateTime? + [Required] — CHỈ ở lệnh Sửa (A-140 C2): mốc UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi máy chủ trả. EffectiveTo / ExpectedEffectiveTo: null = để trống — giao diện LUÔN gửi. ApiSecret / Keys[].Value: null = giữ, \"\" = xoá. ApiUsername gửi nguyên ô (trống = xoá)."
   EditEInvoiceSettingCommand:
     fields: [MaxLinesPerInvoice, MaxOrdersPerInvoice, LateInvoiceWarnDays, MaxIssueAttempts, RetentionYears, SendBuyerIdToProvider, RequestId]
     reason: "Số int? + [Required] + [Range] (LateInvoiceWarnDays trống được — R-09-04-29); SendBuyerIdToProvider bool? + [Required]; không Id / HotelId."
@@ -130,7 +133,7 @@ dtoVariants:
     purpose: "Thiết lập hiện hành + mặc định"
     fields: [MaxLinesPerInvoice, MaxOrdersPerInvoice, LateInvoiceWarnDays, MaxIssueAttempts, RetentionYears, SendBuyerIdToProvider, IsDefault, UpdatedDate, UpdatedUser, Defaults]
   EInvoiceProviderSaveResultDTO:
-    purpose: "Kết quả thêm / sửa cấu hình. ResultCode: OK · ERR-DUP · ERR-STATE · ERR-BUSY · CONFIRM_CLOSE_REQUIRED · REMOVE_VALUE_CONFIRM_REQUIRED · mã từ chối (REQUIRED, LENGTH, ENDPOINT_NOT_HTTPS, ENDPOINT_HAS_CREDENTIALS, PROVIDER_NOT_INSTALLED, MISSING_REQUIRED_KEY, KEY_NOT_ALLOWED, EFFECTIVE_RANGE_OVERLAP, EFFECTIVE_TO_INVALID, FIELD_LOCKED, NOT_FOUND, SECRET_UNREADABLE)"
+    purpose: "Kết quả thêm / sửa cấu hình. ResultCode: OK · ERR-DUP · ERR-STATE · ERR-BUSY · CONFIRM_CLOSE_REQUIRED · REMOVE_VALUE_CONFIRM_REQUIRED · mã từ chối (REQUIRED, LENGTH, ENDPOINT_NOT_HTTPS, ENDPOINT_HAS_CREDENTIALS, PROVIDER_NOT_INSTALLED, MISSING_REQUIRED_KEY, KEY_NOT_ALLOWED, EFFECTIVE_RANGE_OVERLAP, EFFECTIVE_TO_INVALID, FIELD_LOCKED, NOT_FOUND, SECRET_UNREADABLE, SIMULATOR_REAL_ENVIRONMENT)"
     fields: [ConfigId, ClosedConfigId, Item, ConfirmClose, ConfirmRemove, IsDuplicate, ResultCode]
   EInvoiceCloseConfirmDTO:
     purpose: "Nội dung hộp xác nhận đóng dòng cũ (R-09-04-12 / 14)"

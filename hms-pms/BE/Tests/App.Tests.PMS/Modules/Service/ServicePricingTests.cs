@@ -18,8 +18,8 @@ public sealed class ServicePricingTests : IDisposable
 
     public void Dispose() => _rig.Dispose();
 
-    private static ChangeServicePricingCommand Change(int id, decimal price = 100000, decimal tax = 10, decimal charge = 5, bool net = true)
-        => new() { Id = id, Price = price, TaxRate = tax, ServiceCharge = charge, IsNET = net };
+    private ChangeServicePricingCommand Change(int id, decimal price = 100000, decimal tax = 10, decimal charge = 5, bool net = true)
+        => new() { Id = id, Price = price, TaxRate = tax, ServiceCharge = charge, IsNET = net, ExpectedUpdatedDate = _rig.StampOf(id) };   // như hộp Đổi giá: gửi lại mốc vừa nạp (A-142)
 
     [Fact]
     public async Task DoiGiaThueSuatPhi_MotDongNhatKyMoiTruongDoi_VaChiGhiTruongDoi()

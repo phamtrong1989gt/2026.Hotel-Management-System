@@ -21,6 +21,12 @@ public class FolioTransactionDetailDTO : FolioTransactionDTO
     /// <summary>Thành tiền CÒN LẠI của giao dịch gốc sau các dòng điều chỉnh còn hiệu lực; trống khi không phải gốc doanh thu.</summary>
     public decimal? RemainingTotal { get; set; }
 
+    /// <summary>Chiết khấu theo phần trăm ĐÃ ghi của giao dịch doanh thu (giá trị CŨ cho hộp M14 «Huỷ và ghi lại»; hộp phải gửi lại đủ — review đợt 2); trống ở giao dịch thanh toán.</summary>
+    public decimal? DiscountRate { get; set; }
+
+    /// <summary>Chiết khấu theo số tiền ĐÃ ghi của giao dịch doanh thu; trống ở giao dịch thanh toán.</summary>
+    public decimal? DiscountPrice { get; set; }
+
     /// <summary>Mã lý do KHÔNG «Huỷ và ghi lại» được (R-08-04-31); trống = đủ điều kiện (máy chủ vẫn kiểm lại khi ghi).</summary>
     public string? ReplaceBlockCode { get; set; }
 

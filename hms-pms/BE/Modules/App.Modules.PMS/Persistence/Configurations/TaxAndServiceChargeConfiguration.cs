@@ -18,6 +18,8 @@ public sealed class TaxAndServiceChargeConfiguration : IEntityTypeConfiguration<
     public void Configure(EntityTypeBuilder<TaxAndServiceCharge> builder)
     {
         builder.ToTable("TaxAndServiceCharge", "dbo");
+        // Khoá lạc quan của lệnh Sửa (A-140 C2, CatalogEditStamp): UPDATE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — người khác ghi chen giữa lúc nạp và lúc lưu ⇒ 0 dòng ⇒ ERR-STATE. Không đổi lược đồ.
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
 
         builder.Property(x => x.Percentage).HasPrecision(5, 3);
         builder.HasIndex(x => new { x.HotelId, x.Type, x.Percentage }).IsUnique().HasDatabaseName("UX_TaxAndServiceCharge_HotelId_Type_Percentage");

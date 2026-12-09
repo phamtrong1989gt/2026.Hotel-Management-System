@@ -6,7 +6,7 @@ controller: RevenueReport
 route: api/main/RevenueReport
 loai: xem
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-12-01 (D-56 ở MODULES.md, A-124, A-131)
 phu_thuoc: []
 features: [F-15-01, F-15-02, F-15-03, F-15-04, F-15-08, F-15-11, F-15-13]
 tables:
@@ -127,3 +127,4 @@ Module #46/48 · lớp L12 · loại 📊 · luồng ✅ (mọi chức năng đ�
 
 - Không có mã mở ở tệp chức năng.
 - Điểm mở SRS (`OQ-…`) và bảng "Điểm cần dev quyết" của mục Giao diện: dev đã chốt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21) — ghi ở mục `## Còn mở` của từng tệp chức năng.
+- **ĐỢT 1 (A-124, 2026-12-01):** F-15-01, 02, 03, 04, 08, 13; F-15-11 hoãn (#34 tạm dừng). Prompt giữ `chua-sinh`.

@@ -1,17 +1,37 @@
-// reservation.component.ts — M1 «Danh sách đơn đặt phòng» (list; F-06-01 R-06-01-3…10, ĐỢT 1 — A-104). Route `reservation`. Lọc: Trạng thái (chọn một) · Tìm kiếm (≥ 2 ký tự) · khoảng Ngày nhận · khoảng Ngày trả · Đối tác.
-// Dải «Có [n] đơn tạm giữ quá hạn giữ phòng» (bấm ⇒ lọc đơn đó; chỉ hiển thị). Mở hộp đơn bằng nút Xem / nhấp đúp. «Thêm mới», sửa đơn, huỷ, hàng loạt… thuộc đợt sau: KHÔNG hiện (ui-debt.md). UI/UX HOÃN: control có sẵn, không SCSS riêng.
-import { ChangeDetectionStrategy, Component, Injector, OnDestroy } from '@angular/core';
+// reservation.component.ts — M1 «Danh sách đơn đặt phòng» (list; F-06-01 R-06-01-3…10; dev chốt 2026-12-03 — decisions #94 / #94.1 / #94.2). Route `reservation`.
+// CHUẨN DANH SÁCH CỦA LÕI: ô lọc ở cột (Mã · Trạng thái · Người đặt · Đối tác · Lưu trú = khoảng ngày nhận; cột ẩn giữ ô lọc riêng — #119) + «Tra cứu nâng cao» của hàng công cụ lõi (máy chủ trả danh sách trường lọc —
+// BE dùng SearchBuilder) + tiêu chí riêng trong ngăn «Bộ lọc» (từ khoá mọi trường, số phòng, khách đang ở, khoảng ngày trả — lõi chưa mô tả được trường của bảng con) + hàng chip LỐI TẮT có số
+// (Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ — GET Count, theo ngày hệ thống). Nút chính của dòng theo tình huống (Check-in / Thu tiền / Xem), bấm dòng mở hộp chi tiết, xuất Excel theo bộ lọc.
+import { ChangeDetectionStrategy, Component, Injector, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';
-import { BaseMainModuleComponent, TableColumnConfig, col, colStt, colAction, pageBtn, rowBtn, cellText, cellDate, cellUser } from '@ui/base/base-main-module.component';
-import { findDateRange, findSelectApi, findText } from '@ui/table/g-cell-find/find.model';
+import { BaseMainModuleComponent, TableColumnConfig, col, colStt, colAction, pageBtn, exportBtn, cellText, cellDate, cellUser, cellPill, cellCreatedDate } from '@ui/base/base-main-module.component';
+import { findBool, findDateRange, findSelectApi, findText } from '@ui/table/g-cell-find/find.model';
+import { roleKeyOf } from '@ui/base/object-history';
 import type { ContextChange } from '@core/services/role-context.service';
-import { RESERVATION_PAGE_SIZE, RESERVATION_ROLE_ACTIONS, RESERVATION_STATUS_KEYS, ReservationDTO } from './reservation.model';
+import { RESERVATION_PAGE_SIZE, RESERVATION_ROLE_ACTIONS, ReservationDTO } from './reservation.model';
 import { ReservationService } from './reservation.service';
-import { checkKeyword, checkRange, statusKey } from './reservation.util';
+import { gridContextAction, listQuery } from './reservation.ui.util';
+import {
+  RESERVATION_SHORTCUTS, RESERVATION_STATUS_PILL, balanceView, bookingNameLine, collectedText, ordererLine, signedMoneyText, totalView, countQuery, keywordState, moneyText, partnerGroupLine, roomsGuestsParams, rowPrimary, shortcutOptions, statusOptions, stayParams,
+} from './reservation.list.util';
 import { ReservationDetailComponent } from './detail/reservation-detail.component';
 import { ReservationCreateFormComponent } from './create/reservation-create-form.component';
+import { FolioMainComponent } from '../folio/main/folio-main.component';
+import { FOLIO_ROLE_ACTIONS } from '../folio/folio.model';
+import { openWhenReady } from '../../shared/stable-load.util';
+
+/** Bản nháp tiêu chí riêng của ngăn «Bộ lọc» (từ khoá, số phòng, khách đang ở, khoảng ngày trả). */
+interface OtherDraft { keyword: string; roomCode: string; guestName: string; departureFrom: string | null; departureTo: string | null }
+
+/** Ngày (Date / chuỗi) → `yyyy-MM-dd` (BE DateOnly); trống / sai ⇒ null. */
+function isoDay(value: unknown): string | null {
+  if (!value) return null;
+  if (typeof value === 'string') return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+  return null;
+}
 
 @Component({
   selector: 'app-reservation',
@@ -26,33 +46,84 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   override tableColumnSettingKey = 'Reservation';
   override modulePrefix = 'reservation';
 
+  // Bộ cột GỌN (dev chốt 2026-12-08 — decisions #119): 6 cột hiện, vừa khổ 1366 không cuộn ngang. Thông tin phụ gộp thành dòng nhỏ trong ô: Ngày đặt dưới Mã · Đến / Đi hôm nay dưới
+  // Trạng thái · Đoàn thành icon cạnh Người đặt · Nhóm đối tác dưới Đối tác · Tổng tiền dịch vụ + Đã thu dưới «Số dư Folio». Cột đã gộp ẨN mặc định, bật lại ở «Cấu hình cột»; chúng GIỮ
+  // ô lọc để «Tra cứu nâng cao» dùng đúng danh sách chọn (Đoàn · Nhóm đối tác · Nguồn đặt phòng · Hình thức thuê); Đến / Đi hôm nay lọc bằng chip lối tắt.
   override columnConfigs: TableColumnConfig[] = [
     colStt(),
-    col('bookingReference', { width: '150px', cell: cellText('strong'), find: { ...findText(), param: 'keyword' } }),
-    col('partnerName', { width: '200px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId' }) } }),
-    col('ordererFullName', { width: '190px', sortable: false, cell: cellText() }),
-    col('bookingName', { width: '170px', sortable: false, cell: cellText() }),
-    col('arrival', { width: '150px', sortable: false, cell: cellDate(), find: findDateRange() }),
-    col('departure', { width: '150px', sortable: false, cell: cellDate(), find: findDateRange() }),
-    col('rentalType', { width: '110px', sortable: false, cell: cellText() }),
-    col('status', { width: '150px', sortable: false, cell: cellText() }),
-    col('isVisitors', { width: '90px', sortable: false, cell: cellText(), hidden: true }),
+    // Mã: codeLength lõi (không «…») + icon Tạm giữ có tooltip (quá hạn tông cảnh báo); dòng phụ «Đặt dd/MM HH:mm».
+    col('bookingReference', { width: '148px', codeLength: 13, cell: cellText('strong'), find: findText() }),
+    // WIDTH-OK: ô có thêm dòng phụ «Đến hôm nay» / «Đi hôm nay» ngoài nhãn trạng thái. Pill — MỘT bảng với hộp chi tiết; lọc chọn ở cột.
+    col('status', { width: '116px', sortable: false, cell: cellPill(RESERVATION_STATUS_PILL), find: { type: 'select', items: () => this.statusFindOptions, isNumber: true, multi: true, param: 'status' } }),
+    // Người đặt: dòng phụ = điện thoại (+ Tên đặt phòng khi khác tên); ô lọc khớp CẢ tên lẫn SĐT (BE — decisions #94.4).
+    col('ordererFullName', { width: '168px', sortable: false, cell: cellText(), find: findText() }),
+    col('partnerName', { width: '150px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
+    // Lưu trú = Nhận → Trả · số đêm (thuê giờ: giờ nhận · số giờ); dòng phụ Phòng · Khách. Ô lọc khoảng ngày NHẬN dạng gọn.
+    col('arrival', { label: 'reservation.list.colStay', width: '168px', sortable: false, cell: cellText(), find: findDateRange({ compact: true }) }),
+    // «Số dư Folio» (MÁY CHỦ tính từ bảng Transaction — decisions #94.6); dòng phụ «DV x · Đã thu y».
+    col('totalAmount', { label: 'reservation.grid.colFolio', width: '216px', sortable: false, align: 'right', cell: cellText() }),
+    // ── Cột đã gộp (ẩn mặc định) ──
+    col('createdDate', { label: 'reservation.list.colCreated', width: '105px', cell: cellCreatedDate(), hidden: true }),
+    col('isVisitors', { label: 'reservation.list.colVisitors', width: '108px', sortable: false, align: 'center', cell: cellText(), hidden: true,
+      find: findBool({ trueLabel: 'reservation.list.visitorsTrue', falseLabel: 'reservation.list.visitorsFalse' }) }),
+    col('partnerGroupName', { width: '130px', sortable: false, cell: cellText(), hidden: true, find: { ...findSelectApi('api/main/Reservation/SearchPartnerGroups', { value: 'id', label: 'name', param: 'partnerGroupId', multi: true }) } }),
+    col('isArrivalToday', { label: 'reservation.list.colToday', width: '118px', sortable: false, cell: cellText(), hidden: true,
+      find: { type: 'select', items: () => this.todayOptions, isNumber: true, param: 'todayKind' } }),
+    col('serviceAmount', { label: 'reservation.list.colService', width: '110px', sortable: false, align: 'right', cell: cellText(), hidden: true }),
+    col('paidAmount', { label: 'reservation.list.colPaid', width: '110px', sortable: false, align: 'right', cell: cellText(), hidden: true }),
+    col('ordererPhone', { width: '115px', sortable: false, cell: cellText(), hidden: true, find: findText() }),
+    col('bookingStatusName', { width: '130px', sortable: false, cell: cellText(), hidden: true, find: { type: 'select', items: () => this.bookingStatusOptions, isNumber: true, param: 'bookingStatusId' } }),
+    col('rentalType', { width: '110px', sortable: false, cell: cellText(), hidden: true, find: { type: 'select', items: () => this.rentalOptions, isNumber: true, param: 'rentalType' } }),
+    col('createdUser', { width: '140px', sortable: false, cell: cellUser('createdUserObject'), hidden: true }),
     col('note', { width: '220px', sortable: false, cell: cellText(), hidden: true }),
-    col('createdUser', { width: '170px', sortable: false, cell: cellUser('createdUserObject') }),
-    col('createdDate', { width: '170px', cell: cellDate() }),
-    col('updatedDate', { width: '170px', cell: cellDate(), hidden: true }),
+    col('updatedDate', { width: '110px', cell: cellDate(), hidden: true }),
     colAction(),
   ];
 
-  readonly statusOptions: { id: string; name: string }[] = [];
-  /** Số đơn tạm giữ quá hạn (dải cảnh báo; chỉ hiển thị, R-06-01-10). */
-  holdOverdue = 0;
+  /** Nhãn của trường «Tra cứu nâng cao» KHÔNG có cột (lõi tra theo tên trường máy chủ trả). */
+  override advancedFieldLabels: Record<string, string> = {
+    ordererEmail: 'reservation.ordererEmail', onlineCode: 'reservation.onlineCode', isHold: 'reservation.isHold',
+  };
+
+  /** Tham số do tiêu chí riêng của ngăn «Bộ lọc» giữ (thẻ điều kiện + «Xóa» của lõi xoá được). */
+  override otherSearchKeys = ['keyword', 'roomCode', 'guestName', 'departureFrom', 'departureTo'];
+  /** Bản nháp của tiêu chí riêng (chỉ ghi vào tham số khi «Áp dụng»). */
+  otherDraft: OtherDraft = { keyword: '', roomCode: '', guestName: '', departureFrom: null, departureTo: null };
+  /** Từ khoá nháp 1 ký tự ⇒ gợi ý «Nhập ít nhất 2 ký tự» (R-06-01-5). */
+  get keywordHint(): boolean { return keywordState(this.otherDraft.keyword).state === 'hint'; }
+
+  /** Ô nhập tiêu chí riêng — lõi vẽ trong ngăn «Bộ lọc» (hook `otherSearchTemplate`). */
+  @ViewChild('otherSearch', { static: true }) set otherTpl(tpl: TemplateRef<unknown>) { this.otherSearchTemplate = tpl; }
+
+  // Hàm thuần dùng ở mẫu (reservation.list.util.ts).
+  readonly bookingNameLine = bookingNameLine;
+  readonly partnerGroupLine = partnerGroupLine;
+  readonly roomsGuestsParams = roomsGuestsParams;
+  readonly stayParams = stayParams;
+  readonly moneyText = moneyText;
+  readonly balanceView = balanceView;
+  readonly totalView = totalView;
+  readonly signedMoneyText = signedMoneyText;
+  readonly collectedText = collectedText;
+  readonly ordererLine = ordererLine;
+
   /** Lỗi ô lọc hiện dưới hàng lọc; khoá nút tìm khi có (R-06-01-7). */
   filterError: string | null = null;
   private destroyed = false;
+  /** Đơn vị của vai trò ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị (A-83). */
+  private loadedDepartment = this.roleContext.currentDepartment;
+  /** Nguồn đặt phòng cho ô chọn của cột ẩn / «Tra cứu nâng cao» (GetFormContext — quyền Index, nạp MỘT lần). */
+  bookingStatusOptions: { id: number; name: string }[] = [];
+  private statusFindCache: { id: number; name: string }[] | null = null;
+  private rentalCache: { id: number; name: string }[] | null = null;
 
+  /** Dựng màn danh sách: gắn service vào lớp nền rồi bật hàng chip LỐI TẮT của lõi (chưa gọi mạng — số đếm nạp sau lượt tải lưới đầu tiên). */
   constructor(injector: Injector) {
     super(injector, ReservationService);
+    // Lõi chỉ có MỘT hàng chip ⇒ hàng chip = lối tắt nghiệp vụ (chọn nhiều = HOẶC; bấm lại là bỏ); trạng thái lọc ở cột (decisions #94.2). Số đếm ở MÁY CHỦ theo CÙNG bộ lọc đã chuẩn hoá.
+    this.initStatusChips({ param: 'shortcut', multi: true, highlightMulti: true, order: RESERVATION_SHORTCUTS.map((s) => s.id) },
+      () => shortcutOptions((key) => this.translate.instant(key)),
+      (p) => this.service.count(this.convertArrayParamsToString(countQuery(p) as any)));
   }
 
   /** Cỡ trang mặc định 50 (chỉ nhận 20 / 50 / 100 — máy chủ từ chối giá trị khác). */
@@ -66,55 +137,97 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
     if (declared) for (const a of RESERVATION_ROLE_ACTIONS) keys[a] ??= `__no-role-${a}__`;
   }
 
-  /** Khởi tạo màn: nạp dữ liệu đầu tiên của hộp / danh sách. */
+  /** Khởi tạo màn: nạp dữ liệu đầu tiên + danh sách Nguồn đặt phòng cho ô chọn của «Tra cứu nâng cao». */
   override ngOnInit() {
-    this.statusOptions.push({ id: '', name: this.translate.instant('reservation.filter.all') });
-    for (const value of [0, 1, 2, 3, 4]) this.statusOptions.push({ id: String(value), name: this.translate.instant(`reservation.statusName.${RESERVATION_STATUS_KEYS[value]}`) });
     super.ngOnInit();
-    this.loadHoldAlert();
+    this.loadBookingStatuses();
   }
 
   /** Đánh dấu màn đã huỷ và huỷ các lượt nạp đang bay để không ghi đè màn đã đóng (lessons #25). */
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.cancelOpening?.();
   }
 
-  /** Kiểm ô lọc TRƯỚC khi gọi: từ khoá < 2 ký tự không gửi, hai khoảng ngày phải đủ hai đầu / không đảo / ≤ 366 ngày (R-06-01-5, -7). */
+  /** Hộp Tạo đơn đang NẠP TRƯỚC ngữ cảnh (nút «Thêm mới» quay [loading], bấm lặp bị bỏ). */
+  openingCreate = false;
+  private cancelOpening: (() => void) | null = null;
+
+  /**
+   * Kiểm ô lọc TRƯỚC khi gọi (R-06-01-5, -7) trên BẢN SAO tham số (`listQuery`): từ khoá đúng 1 ký tự ⇒ KHÔNG gọi API, giữ lưới; từ khoá quá 100 / khoảng ngày sai ⇒ báo lỗi dưới hàng lọc, không gọi API.
+   * Trả false ⇒ lớp nền không gọi `searchPageApi`.
+   */
+  override initCheckParrams(): boolean {
+    const checked = listQuery(this.params as unknown as Record<string, unknown>);
+    this.filterError = checked.error;
+    return checked.query !== null;
+  }
+
+  /** Gọi SearchPaged với tham số ĐÃ KIỂM (bản sao, dựng NGAY lúc gửi để mang `filterMeta` / `filter` của «Tra cứu nâng cao» mà lớp nền vừa gắn). */
   override searchPageApi(): Observable<any> {
-    const p = this.params as Record<string, any>;
-    this.filterError = null;
-    const word = checkKeyword(p['keyword']);
-    if (word.error) this.filterError = 'reservation.err.keywordLong';
-    if (!word.keyword) delete p['keyword'];
-    for (const key of ['arrival', 'departure']) {
-      const error = checkRange(p[key + 'From'], p[key + 'To']);
-      if (error) { this.filterError = `reservation.err.range.${error}`; delete p[key + 'From']; delete p[key + 'To']; }
-    }
-    return this.service.searchPaged(this.convertArrayParamsToString(this.params));
+    const query = listQuery(this.params as unknown as Record<string, unknown>).query ?? {};
+    return this.service.searchPaged(this.convertArrayParamsToString(query as any));
   }
 
-  /** Xoá bộ lọc: về trang 1, cỡ trang mặc định rồi tìm lại. */
-  override setDefaultFind(): void {
-    this.params = { pageIndex: 1, pageSize: this.defaultPageSize };
-    this.searchPage();
-  }
-
-  /** Đổi khách sạn / tài khoản: dữ liệu ngữ cảnh cũ không còn đúng ⇒ về bộ lọc mặc định (lessons #25). */
+  /**
+   * Ngữ cảnh đổi tại chỗ (khuôn booking-status, A-145): danh mục đổi ⇒ bỏ qua; làm mới tài khoản cùng đơn vị ⇒ tải lại GIỮ bộ lọc; khách sạn khác ⇒ bỏ NGAY dòng / tổng / lựa chọn của khách sạn cũ
+   * (kể cả khi lượt tải mới lỗi), xoá bộ lọc rồi tải lại (lessons #25). Tham số: `change` sự kiện ngữ cảnh của lõi.
+   */
   protected override onContextChanged(change: ContextChange): void {
-    if (change.kind === 'account') this.setDefaultFind(); else this.search();
-    this.loadHoldAlert();
+    const action = gridContextAction(change, this.loadedDepartment, this.roleContext.currentDepartment);
+    if (action === 'ignore') return;
+    if (action === 'reload') {
+      this.search();
+      return;
+    }
+    this.loadedDepartment = this.roleContext.currentDepartment;
+    this.listData = [];
+    this.selection.clear();
+    if (this.paginator) this.paginator.length = 0;
+    this.filterError = null;
+    this.bookingStatusOptions = [];
+    this.setDefaultFind();
+    this.loadBookingStatuses();
   }
 
   readonly runSearch = (): void => this.search();
 
-  /** Giá trị ô lọc Trạng thái suy ngược từ tham số tìm kiếm hiện có. */
-  get statusFilter(): string { const s = (this.params as any)['status']; return s === undefined || s === null || s === '' ? '' : String(s); }
+  // ───────────── Ô chọn của cột ─────────────
 
-  /** Đặt ô lọc Trạng thái vào tham số status rồi tìm lại. */
-  setStatusFilter(value: string | null): void {
-    const params = this.params as unknown as Record<string, unknown>;
-    if (value === null || value === '') delete params['status']; else params['status'] = Number(value);
-    this.search();
+  /** Danh sách ô chọn Trạng thái ở tiêu đề cột — GIỮ cùng mảng khi nhãn không đổi (control lõi không dựng lại mỗi vòng — lessons #31). */
+  get statusFindOptions(): { id: number; name: string }[] {
+    const next = statusOptions((key) => this.translate.instant(key));
+    if (!this.statusFindCache || next.some((o, i) => o.name !== this.statusFindCache![i]?.name)) this.statusFindCache = next;
+    return this.statusFindCache;
+  }
+
+  /** Danh sách ô lọc cột «Hôm nay» (1 Đến hôm nay · 2 Đi hôm nay — khớp TodayKind của BE) — giữ cùng mảng. */
+  get todayOptions(): { id: number; name: string }[] {
+    const next = [{ id: 1, name: this.translate.instant('reservation.list.badgeArrival') }, { id: 2, name: this.translate.instant('reservation.list.badgeDeparture') }];
+    if (!this.todayCache || next.some((o, i) => o.name !== this.todayCache![i].name)) this.todayCache = next;
+    return this.todayCache;
+  }
+  private todayCache: { id: number; name: string }[] | null = null;
+
+  /** Danh sách Hình thức thuê (cột ẩn / «Tra cứu nâng cao») — giữ cùng mảng. */
+  get rentalOptions(): { id: number; name: string }[] {
+    const next = [{ id: 0, name: this.translate.instant('reservation.rental.day') }, { id: 1, name: this.translate.instant('reservation.rental.hour') }];
+    if (!this.rentalCache || next.some((o, i) => o.name !== this.rentalCache![i].name)) this.rentalCache = next;
+    return this.rentalCache;
+  }
+
+  /** Nạp MỘT lần danh sách Nguồn đặt phòng (GetFormContext); lỗi ⇒ ô chọn trống, danh sách vẫn dùng được. */
+  private loadBookingStatuses(): void {
+    const turn = this.roleContext.currentDepartment;
+    this.service.formContext().subscribe({
+      next: (res) => {
+        if (this.destroyed || turn !== this.roleContext.currentDepartment) return;
+        const ctx = this.responseAdapter.payload<{ bookingStatuses?: { id: number; name: string }[] }>(res);
+        this.bookingStatusOptions = (ctx?.bookingStatuses ?? []).map((x) => ({ id: x.id, name: x.name }));
+        this.cdr.markForCheck();
+      },
+      error: () => { /* thiếu danh mục không chặn danh sách */ },
+    });
   }
 
   /** Khoá tham số của ô lọc cột (ưu tiên find.param). */
@@ -122,75 +235,138 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   /** Ghi giá trị ô lọc vào tham số tìm kiếm. */
   setFindValue(column: any, value: unknown): void { (this.params as any)[this.findKey(column)] = value; }
 
-  /** Nhãn trạng thái đã dịch của đơn / phòng-đơn. */
-  statusText(row: ReservationDTO): string { return this.translate.instant(`reservation.statusName.${statusKey(row.status)}`); }
   /** Nhãn hình thức thuê đã dịch (ngày / giờ). */
   rentalText(row: ReservationDTO): string { return this.translate.instant(row.rentalType === 1 ? 'reservation.rental.hour' : 'reservation.rental.day'); }
 
-  /** Dải tạm giữ quá hạn: MỘT lần gọi đếm ở máy chủ, KHÔNG gọi từng đơn (R-06-01-10). */
-  private loadHoldAlert(): void {
-    const turn = this.roleContext.currentDepartment;
-    this.service.holdAlert().subscribe({
-      next: (res) => {
-        if (this.destroyed || turn !== this.roleContext.currentDepartment) return;
-        this.holdOverdue = this.responseAdapter.payload<{ count: number }>(res)?.count ?? 0;
-        this.cdr.markForCheck();
-      },
-      error: () => { this.holdOverdue = 0; },
-    });
+  // ───────────── Tiêu chí riêng của ngăn «Bộ lọc» (hook ScreenCriteria của lõi) ─────────────
+
+  /** Mở ngăn / chọn bộ lọc đã lưu: dựng bản nháp từ tham số đang lọc. */
+  openOtherSearch(): void {
+    const p = this.params as unknown as Record<string, unknown>;
+    const text = (key: string) => (typeof p[key] === 'string' ? (p[key] as string) : '');
+    this.otherDraft = { keyword: text('keyword'), roomCode: text('roomCode'), guestName: text('guestName'), departureFrom: isoDay(p['departureFrom']), departureTo: isoDay(p['departureTo']) };
   }
 
-  /** Bấm dải cảnh báo ⇒ lọc chỉ còn đơn tạm giữ quá hạn. */
-  filterOverdueHold(): void {
-    (this.params as any)['onlyOverdueHold'] = true;
-    this.search();
+  /** «Áp dụng» / «Lưu»: ghi bản nháp vào tham số (chữ đã cắt, trống ⇒ xoá khoá — không gửi chuỗi rỗng). */
+  applyOtherSearch(): void {
+    const p = this.params as unknown as Record<string, unknown>;
+    const put = (key: string, value: string | null) => { if (value) p[key] = value; else delete p[key]; };
+    put('keyword', this.otherDraft.keyword.trim() || null);
+    put('roomCode', this.otherDraft.roomCode.trim() || null);
+    put('guestName', this.otherDraft.guestName.trim() || null);
+    put('departureFrom', isoDay(this.otherDraft.departureFrom));
+    put('departureTo', isoDay(this.otherDraft.departureTo));
   }
 
-  /** Bỏ lọc đơn tạm giữ quá hạn rồi tìm lại. */
-  clearOverdueHold(): void {
-    delete (this.params as any)['onlyOverdueHold'];
-    this.search();
+  /** «Xoá hết điều kiện»: bản nháp về trống. */
+  resetOtherSearch(): void { this.otherDraft = { keyword: '', roomCode: '', guestName: '', departureFrom: null, departureTo: null }; }
+
+  /** Ghi một ô của bản nháp (ô ngày nhận Date của control lõi). */
+  setDraft(key: keyof OtherDraft, value: unknown): void {
+    (this.otherDraft as unknown as Record<string, unknown>)[key] = key === 'departureFrom' || key === 'departureTo' ? isoDay(value) : (value ?? '');
   }
 
-  /** Đang lọc chỉ đơn tạm giữ quá hạn hay không. */
-  get overdueFiltered(): boolean { return !!(this.params as any)['onlyOverdueHold']; }
+  /** Thẻ điều kiện của tiêu chí riêng trên hàng công cụ của lõi (bỏ bằng ×). */
+  otherSearchTags(): { text: string; params: string[] }[] {
+    const p = this.params as unknown as Record<string, unknown>;
+    const tags: { text: string; params: string[] }[] = [];
+    for (const key of ['keyword', 'roomCode', 'guestName']) {
+      const v = p[key];
+      if (typeof v === 'string' && v.trim()) tags.push({ text: this.translate.instant(`reservation.list.tag.${key}`, { v: v.trim() }), params: [key] });
+    }
+    const from = isoDay(p['departureFrom']);
+    const to = isoDay(p['departureTo']);
+    if (from || to) tags.push({ text: this.translate.instant('reservation.list.tag.departure', { from: from ?? '…', to: to ?? '…' }), params: ['departureFrom', 'departureTo'] });
+    return tags;
+  }
 
-  /** Nút trên đầu trang: Thêm mới (K01, quyền Create) + nút nền; sửa đơn / huỷ / hàng loạt thuộc đợt sau nên KHÔNG hiện. */
+  // ───────────── Đầu trang / dòng ─────────────
+
+  /** Nút đầu trang: Thêm mới (K01, quyền Create) + Xuất Excel theo bộ lọc (⋮, quyền Export — decisions #94.2 mục E) + nút nền. */
   get pageActions() {
     return [
-      pageBtn('add', this.translate.instant('reservation.add'), () => this.openCreate(), { role: this.roleKey.Create, primary: true }),
+      pageBtn('add', this.translate.instant('reservation.add'), () => this.openCreate(), { role: this.roleKey.Create, primary: true, loading: this.openingCreate }),
+      { ...exportBtn(() => this.exportList(), this.roleKey.Export), label: this.translate.instant('reservation.list.export'), out: false },   // menu ⋮ đầu trang (decisions #94.2 mục E)
       ...this.basePageActions,
       this.baseHelpAction,
     ];
   }
 
-  /** Mở form Tạo đơn (K01, quyền Create); sau khi tạo xong nạp lại danh sách, nút «& cập nhật» mở luôn hộp đơn vừa tạo (R-06-02-29). */
-  openCreate(): void {
-    if (!this.hasRole(this.roleKey.Create)) return;
-    this.dialog.open(ReservationCreateFormComponent, {
-      data: {
-        modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey,
-        onCreated: (id: number, open: boolean) => { this.search(); this.loadHoldAlert(); if (open && id > 0) this.openDetail({ id } as ReservationDTO); },
-      },
-      autoFocus: false, panelClass: ['dialog-xl'], disableClose: true,
-    });
+  /** Xuất Excel danh sách theo bộ lọc hiện tại (POST /Export { search } — chuẩn xuất của lõi; bộ lọc đã chuẩn hoá như lượt tìm). */
+  exportList(): void {
+    if (!this.hasRole(this.roleKey.Export)) return;
+    const search = { ...(listQuery(this.params as unknown as Record<string, unknown>).query ?? {}) };
+    delete search['pageIndex'];
+    delete search['pageSize'];
+    this.runExport({ search: this.convertArrayParamsToString(search as any) }, 'DanhSachDonDatPhong');
   }
 
-  /** Hành động của từng dòng: Xem đơn, lọc theo quyền Detail. */
+  /** Mở form Tạo đơn (K01, quyền Create); sau khi tạo xong nạp lại danh sách, nút «Đặt phòng & mở đơn» mở luôn hộp đơn vừa tạo (R-06-02-29). */
+  openCreate(): void {
+    if (!this.hasRole(this.roleKey.Create) || this.openingCreate) return;
+    // Chống nháy (dev 2026-12-03): NẠP TRƯỚC ngữ cảnh rồi mới mở — API về trong 400 ms ⇒ hộp 1440 px mở ra đã đủ form.
+    this.cancelOpening = openWhenReady(ReservationCreateFormComponent.source(this.service), (ready) => {
+      this.cancelOpening = null;
+      this.dialog.open(ReservationCreateFormComponent, {
+        data: {
+          modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, ready,
+          onCreated: (id: number, open: boolean) => { this.search(); if (open && id > 0) this.openDetail({ id } as ReservationDTO); },
+        },
+        autoFocus: false, panelClass: ['dialog-2xl'], disableClose: true,   // 1200 px — ĐỔI 2026-12-04 theo dev «rộng quá, dùng 2xl thôi» (đã thử 3xl 1440 px cùng ngày)
+      });
+    }, { onBusy: (busy) => { this.openingCreate = busy; this.cdr.markForCheck(); } });
+  }
+
+  /** Khoá quyền «Folio/Index» (module KHÁC — đọc từ danh mục quyền; chưa seed ⇒ không có). */
+  private get folioKey(): string | number | null { return roleKeyOf(this.roleContext, 'Folio', 'Index') ?? null; }
+
+  /** Nút chính của dòng theo tình huống (decisions #94.2 mục D): Check-in (đến hôm nay + quyền) · Thu tiền (còn nợ + quyền Folio) · Xem. */
+  primaryOf(row: ReservationDTO): 'checkIn' | 'collect' | 'view' {
+    const folio = this.folioKey;
+    return rowPrimary(row, { checkIn: this.hasRole(this.roleKey.CheckIn), folio: !!folio && this.hasRole(folio) });
+  }
+
+  /**
+   * Tác vụ của dòng (khuôn g-row-actions của lõi: MỘT nút ngoài + ⋮): nút ngoài đổi icon / chữ theo {@link primaryOf} (một nút ⇒ cột tác vụ hẹp); ⋮: Xem đơn (khi nút ngoài không phải Xem) · Mở Folio.
+   * Check-in mở hộp chi tiết đơn (các nút Check-in theo phòng-đơn nằm ở đó — R-06-01-27).
+   */
   get rowActions() {
+    // MỘT nút ngoài, KHÔNG ⋮ (decisions #94.4 — bề rộng 1920 cho khối tiền): Xem = bấm dòng; Folio mở từ hộp chi tiết; nút đổi icon / chữ theo {@link primaryOf}.
+    const icon: Record<string, string> = { checkIn: 'login', collect: 'payments', view: 'visibility' };
+    const label = (el: ReservationDTO) => this.translate.instant(`reservation.list.primary.${this.primaryOf(el)}`);
     return [
-      rowBtn('visibility', (el: ReservationDTO) => this.openDetail(el), {
-        label: this.translate.instant('reservation.row.view'), tooltip: this.translate.instant('reservation.row.view'), role: this.roleKey.Detail, out: true,
-      }),
+      { icon: (el: ReservationDTO) => icon[this.primaryOf(el)], label, tooltip: label, role: this.roleKey.Detail, out: true,
+        click: (el: ReservationDTO) => { this.actionAt = Date.now(); if (this.primaryOf(el) === 'collect') this.openFolio(el); else this.openDetail(el); } },
     ];
   }
 
-  /** Mở hộp thoại đơn (nạp lại đơn mới nhất theo Id ở hộp — R-06-01-11). */
+
+  /** Lúc bấm nút trên dòng gần nhất — nút của g-row-actions không chặn nổi bọt nên cú bấm đó KHÔNG được mở hộp chi tiết lần nữa qua (rowClick). */
+  private actionAt = 0;
+
+  /** Bấm dòng (một lần) mở hộp chi tiết (decisions #94.2 mục D); bỏ qua cú bấm vừa thuộc nút tác vụ của dòng (≤ 400 ms). */
+  onRowClick(row: ReservationDTO): void {
+    if (Date.now() - this.actionAt < 400) return;
+    this.openDetail(row);
+  }
+
+  /** Mở màn Folio (hộp toàn màn hình) của đơn — cùng cách hộp chi tiết mở (quyền từng hộp con của Folio theo danh mục quyền, thiếu ⇒ khoá không khớp). */
+  openFolio(row: ReservationDTO): void {
+    const folio = this.folioKey;
+    if (!row || !folio || !this.hasRole(folio)) return;
+    const roleKey: Record<string, string> = {};
+    for (const action of FOLIO_ROLE_ACTIONS) roleKey[action] = (roleKeyOf(this.roleContext, 'Folio', action) as string | undefined) ?? `__no-role-${action}__`;
+    this.dialog.open(FolioMainComponent, {
+      data: { reservationId: row.id, modulePrefix: 'folio', moduleName: 'Folio', roleKey, onChanged: () => this.search() }, autoFocus: false, panelClass: ['dialog-fullscreen'],
+    });
+  }
+
+  /** Mở hộp thoại đơn (nạp lại đơn mới nhất theo Id ở hộp — R-06-01-11); hộp chi tiết là hub nghiệp vụ toàn màn hình (ui-design-detail.md 2, KHÔNG footer). */
   openDetail(row: ReservationDTO | null): void {
     if (!row || !this.hasRole(this.roleKey.Detail)) return;
     this.dialog.open(ReservationDetailComponent, {
       data: { id: row.id, modulePrefix: this.modulePrefix, moduleName: this.moduleName, roleKey: this.roleKey, onChanged: () => this.search() },
-      autoFocus: false, panelClass: ['dialog-xl'],
+      autoFocus: false, panelClass: ['dialog-fullscreen'],
     });
   }
 }

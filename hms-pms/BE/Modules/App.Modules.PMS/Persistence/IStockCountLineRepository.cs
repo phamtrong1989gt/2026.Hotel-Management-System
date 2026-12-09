@@ -18,4 +18,13 @@ public interface IStockCountLineRepository : IEntityBaseRepository<StockCountLin
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số dòng theo từng Id sản phẩm có tham chiếu.</returns>
     Task<Dictionary<int, int>> CountByProductAsync(IReadOnlyCollection<int> productIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: số dòng + số dòng lệch của từng phiếu bằng MỘT câu GROUP BY (danh sách M1 / M4 của #39 — A-131, không đọc từng dòng), CHỈ trong khách sạn của request.
+    /// Tham số: <paramref name="stockCountIds"/> — các phiếu (≤ một trang); <paramref name="ct"/> — token huỷ. Trả về: số liệu của phiếu CÓ dòng. Tác dụng phụ: một lần đọc, không ghi.
+    /// </summary>
+    /// <param name="stockCountIds">Các phiếu.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số liệu theo phiếu.</returns>
+    Task<List<StockCountLineStat>> StatsByCountAsync(IReadOnlyCollection<int> stockCountIds, CancellationToken ct = default);
 }

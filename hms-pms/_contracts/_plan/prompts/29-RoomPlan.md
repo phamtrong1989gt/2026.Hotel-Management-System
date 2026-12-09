@@ -6,7 +6,7 @@ controller: RoomPlan
 route: api/main/RoomPlan
 loai: xem
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-12-01 (D-62 ở MODULES.md, A-119)
 phu_thuoc: []
 features: [F-05-01, F-05-02, F-05-04]
 tables:

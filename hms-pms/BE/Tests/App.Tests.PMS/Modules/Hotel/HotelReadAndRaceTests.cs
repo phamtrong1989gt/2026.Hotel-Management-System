@@ -31,7 +31,7 @@ public sealed class HotelReadAndRaceTests : IDisposable
         var third = await _rig.CreateAsync("KS03", "Hotel 03", 23);
         var deactivate = HotelServiceRig.UnchangedEdit(third, "KS03", "Hotel 03");
         deactivate.Status = false;
-        (await _rig.Service.Edit(deactivate)).Status.Should().BeTrue(_rig.Errors);
+        (await _rig.EditAsync(deactivate)).Status.Should().BeTrue(_rig.Errors);
 
         (await Chips()).Should().Be((3, 2, 1));
         (await Chips(new HotelCountCommand { Status = false })).Should().Be((3, 2, 1), "cột chip KHÔNG lọc chính nó — nếu không số đếm co về chip đang chọn");
@@ -121,7 +121,7 @@ public sealed class HotelReadAndRaceTests : IDisposable
         var id = await _rig.CreateAsync();
         var logsBefore = _rig.LogActions().Count;
 
-        var response = await _rig.Service.Edit(HotelServiceRig.UnchangedEdit(id, code: "ks01"));
+        var response = await _rig.EditAsync(HotelServiceRig.UnchangedEdit(id, code: "ks01"));
 
         response.Status.Should().BeTrue("cùng đơn vị, chỉ khác hoa thường ⇒ không cần ConfirmWarnings: " + response.Message + _rig.Errors);
         _rig.Rows("SELECT Code FROM Hotel").Single().Should().Be("KS01");
@@ -138,14 +138,14 @@ public sealed class HotelReadAndRaceTests : IDisposable
         var logsBefore = _rig.LogActions().Count;
         var edit = HotelServiceRig.UnchangedEdit(id, code: "ks02");
 
-        var rejected = await _rig.Service.Edit(edit);
+        var rejected = await _rig.EditAsync(edit);
         rejected.Status.Should().BeFalse();
         rejected.Field.Should().Be("ConfirmWarnings");
         rejected.Message.Should().Contain("Đổi mã khách sạn");
         _rig.Rows("SELECT Code FROM Hotel").Single().Should().Be("KS01");
 
         edit.ConfirmWarnings = true;
-        var accepted = await _rig.Service.Edit(edit);
+        var accepted = await _rig.EditAsync(edit);
 
         accepted.Status.Should().BeTrue(accepted.Message + _rig.Errors);
         _rig.Rows("SELECT Code, DepartmentMappingId FROM Hotel").Single().Should().Be("KS02|22", "lưu đúng chữ của đơn vị mới + nối DepartmentMappingId");
@@ -166,7 +166,7 @@ public sealed class HotelReadAndRaceTests : IDisposable
         var logsBefore = _rig.LogActions().Count;
         var edit = HotelServiceRig.UnchangedEdit(id, code: "ks01");   // chữ gõ khác hoa thường nhưng khớp ĐƠN VỊ KHÁC; chữ đơn vị «KS01» = chữ đang lưu
 
-        var rejected = await _rig.Service.Edit(edit);
+        var rejected = await _rig.EditAsync(edit);
 
         rejected.Status.Should().BeFalse();
         rejected.Field.Should().Be("ConfirmWarnings", "DepartmentMappingId đổi 21 → 30 là đổi đơn vị — phải cảnh báo dù chữ Code y nguyên (R-02-01-5)");
@@ -174,7 +174,7 @@ public sealed class HotelReadAndRaceTests : IDisposable
         _rig.Rows("SELECT DepartmentMappingId FROM Hotel").Single().Should().Be("21");
 
         edit.ConfirmWarnings = true;
-        var accepted = await _rig.Service.Edit(edit);
+        var accepted = await _rig.EditAsync(edit);
 
         accepted.Status.Should().BeTrue(accepted.Message + _rig.Errors);
         _rig.Rows("SELECT Code, DepartmentMappingId FROM Hotel").Single().Should().Be("KS01|30");

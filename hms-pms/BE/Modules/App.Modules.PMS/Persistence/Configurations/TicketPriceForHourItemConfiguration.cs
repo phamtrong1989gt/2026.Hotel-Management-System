@@ -18,6 +18,15 @@ public sealed class TicketPriceForHourItemConfiguration : IEntityTypeConfigurati
     public void Configure(EntityTypeBuilder<TicketPriceForHourItem> builder)
     {
         builder.ToTable("TicketPriceForHourItem", "dbo");
+        // Khoá lạc quan của MỐC (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; bảng không có UpdatedDate): giờ + bảy giá là concurrency token ⇒ UPDATE / DELETE chạm 0 dòng khi người khác vừa đổi mốc ⇒ ERR-STATE.
+        builder.Property(x => x.Hour).IsConcurrencyToken();
+        builder.Property(x => x.PriceMonday).IsConcurrencyToken();
+        builder.Property(x => x.PriceTuesday).IsConcurrencyToken();
+        builder.Property(x => x.PriceWednesday).IsConcurrencyToken();
+        builder.Property(x => x.PriceThursday).IsConcurrencyToken();
+        builder.Property(x => x.PriceFriday).IsConcurrencyToken();
+        builder.Property(x => x.PriceSaturday).IsConcurrencyToken();
+        builder.Property(x => x.PriceSunday).IsConcurrencyToken();
 
         builder.HasIndex(x => new { x.TicketPriceForHourId, x.Hour }).IsUnique().HasDatabaseName("UX_TicketPriceForHourItem_TicketPriceForHourId_Hour");
     }

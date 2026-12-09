@@ -42,9 +42,9 @@ root:
     method: GET
     route: SearchZones
     permission: Index
-    query: "RoomLookupCommand"
+    query: "RoomLookupCommand"          # Key · ActiveOnly (mặc định true)
     response: List<RoomZoneOptionDTO>
-    note: "Ô lọc / ô chọn Khu vực: CHỈ khu vực loại Hotel ĐANG Sử dụng của khách sạn (R-02-05-5); tìm Mã / Tên; tối đa 20 mục [AI-PROPOSED]. Có phạm vi — KHÔNG sửa ZoneController."
+    note: "Ô lọc / ô chọn Khu vực: CHỈ khu vực loại Hotel (R-02-05-5); ActiveOnly (mặc định true — hộp Thêm / Sửa) = chỉ khu vực ĐANG Sử dụng; ô LỌC của lưới gửi ActiveOnly=false để chọn được cả khu vực đã Ngừng (review Room 2026-12-02); tìm Mã / Tên; tối đa 20 mục [AI-PROPOSED]. Có phạm vi — KHÔNG sửa ZoneController."
 
   - action: SearchFloors
     method: GET
@@ -52,7 +52,7 @@ root:
     permission: Index
     query: "RoomFloorLookupCommand"      # ZoneId · Key · ActiveOnly (mặc định true)
     response: List<RoomFloorOptionDTO>
-    note: "Ô chọn Tầng PHỤ THUỘC Khu vực (R-02-05-5): chỉ tầng của khu vực đã chọn, đang Sử dụng; chưa chọn khu vực ⇒ rỗng. FE xoá lựa chọn Tầng khi đổi Khu vực."
+    note: "Ô chọn Tầng PHỤ THUỘC Khu vực (R-02-05-5): chỉ tầng của khu vực đã chọn, đang Sử dụng (ActiveOnly=true mặc định; ô LỌC của lưới gửi ActiveOnly=false); chưa chọn khu vực ⇒ rỗng. FE xoá lựa chọn Tầng khi đổi Khu vực."
 
   - action: SearchRoomTypes
     method: GET
@@ -60,7 +60,8 @@ root:
     permission: Index
     query: "RoomLookupCommand"
     response: List<RoomTypeLookupDTO>
-    note: "Ô lọc / ô chọn Loại phòng (đang Sử dụng của khách sạn) và hộp hàng loạt «Đổi loại phòng»."
+    query: "RoomLookupCommand"          # Key · ActiveOnly (mặc định true)
+    note: "Ô lọc / ô chọn Loại phòng và hộp hàng loạt «Đổi loại phòng»: mặc định chỉ loại ĐANG Sử dụng của khách sạn (hộp Thêm / Sửa / hàng loạt); ô LỌC của lưới gửi ActiveOnly=false để chọn được cả loại đã Ngừng (review Room 2026-12-02)."
 
   - action: SearchAdvancedNotes
     method: GET
@@ -102,7 +103,7 @@ root:
     response: RoomDTO
     note: |
       Thứ tự kiểm: Mã (bắt buộc, ≤ 50, đã trim) + Order 0..9999 → ba khoá ngoại qua RequireSameHotelAsync (khác khách sạn ⇒ 403; không tồn tại ⇒ lỗi dưới ô) → tầng THUỘC khu vực, khu vực loại Hotel, ba cha đang Sử dụng (R-02-05-5) → trùng Mã theo khách sạn, không phân biệt hoa thường, kể cả phòng Ngừng sử dụng (R-02-05-3/4).
-      HousekeepingStatus = Dirty, ba cột buồng phòng còn lại trống (R-02-05-7). Một giao dịch: ghi Room + nhật ký từng trường (A-67) + EV-31 THEM_PHONG (R-02-05-16). HotelId do repository gán từ vai trò.
+      HousekeepingStatus = Dirty, ba cột buồng phòng còn lại trống (R-02-05-7). Status LUÔN true — lệnh KHÔNG nhận Status từ client (decisions #29 chốt 2026-12-02, R-02-05-7); phòng Ngừng sử dụng chỉ có qua Sửa / hàng loạt. Một giao dịch SERIALIZABLE: ĐỌC LẠI Status khu vực / tầng / loại phòng + ghi Room + nhật ký từng trường (A-67) + EV-31 THEM_PHONG (R-02-05-16); cha ngừng chen vào giữa ⇒ lỗi dưới ô; bị chọn làm nạn nhân bế tắc 1205 ⇒ ConcurrentWrite «ghi cùng lúc» (decisions #28). HotelId do repository gán từ vai trò.
 
   - action: Edit
     method: PUT
@@ -111,9 +112,11 @@ root:
     body: EditRoomCommand
     response: RoomDTO
     note: |
-      Khu vực · Tầng · Loại phòng ĐỔI ĐƯỢC (R-02-05-5/9 — KHÁC Floor.ZoneId bất biến); đổi Khu vực mà giữ Tầng cũ ⇒ lỗi dưới ô Tầng. Mã đổi mà DC-12 > 0 ⇒ CODE_LOCKED «Không thể đổi vì đã có N bản ghi khác sử dụng» (R-02-05-13).
+      KHOÁ LẠC QUAN (A-140 C2, review Room 2026-12-02): lệnh mang ExpectedUpdatedDate = mốc phòng lúc mở hộp (UpdatedDate, chưa sửa lần nào ⇒ CreatedDate; [Required] DateTime?). Thiếu ⇒ lỗi «Thiếu mốc thời gian…» (Field = ExpectedUpdatedDate); lệch (người khác đã sửa / ngừng sử dụng hàng loạt / đổi loại hàng loạt sau lúc mở) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (Field = ExpectedUpdatedDate), KHÔNG ghi; UpdatedDate là concurrency token (RoomConfiguration) nên ghi chen SAU bước so mốc cũng ra ERR-STATE (hàng còn) hoặc «Dữ liệu không tồn tại» (hàng đã xoá). Mốc mới = CatalogEditStamp.Next (luôn tăng).
+      Khu vực · Tầng · Loại phòng ĐỔI ĐƯỢC (R-02-05-5/9 — KHÁC Floor.ZoneId bất biến); đổi Khu vực mà giữ Tầng cũ ⇒ lỗi dưới ô Tầng. Mã đổi mà DC-12 > 0 ⇒ CODE_LOCKED «Không thể đổi vì đã có N bản ghi khác sử dụng» (R-02-05-13) — đếm TRONG giao dịch ghi.
+      Giao dịch ghi SERIALIZABLE (decisions #28): ĐỌC LẠI Status khu vực / tầng / loại phòng khi đổi cha hoặc bật lại, đếm CODE_LOCKED, GATE-08, ghi — cùng một giao dịch; bế tắc 1205 ⇒ ConcurrentWrite.
       Đổi loại / tắt Trạng thái ⇒ GATE-08 TRONG giao dịch ghi: Chặn ⇒ không ghi (lỗi dưới ô RoomTypeId / Status); Cảnh báo mà ConfirmWarnings ≠ true ⇒ không ghi (lỗi dưới ô ConfirmWarnings nêu cảnh báo — R-02-05-10/11). Bật lại: cha phải đang Sử dụng, đọc lại trong giao dịch, KHÔNG qua cổng (R-02-05-12).
-      EV-31 theo thứ tự DOI_LOAI_PHONG rồi NGUNG_SU_DUNG / SU_DUNG_LAI (R-02-05-17); KHÔNG phát khi chỉ đổi Mã / Thứ tự / khu vực / tầng (R-02-05-18). Không trường nào đổi ⇒ không ghi. Lệnh: Status / khoá ngoại / Order là kiểu «chưa chọn» + [Required] (lessons #13).
+      EV-31 theo thứ tự DOI_LOAI_PHONG rồi NGUNG_SU_DUNG / SU_DUNG_LAI (R-02-05-17); KHÔNG phát khi chỉ đổi Mã / Thứ tự / khu vực / tầng (R-02-05-18). Không trường nào đổi ⇒ không ghi. Lệnh: Status / khoá ngoại / Order / ExpectedUpdatedDate là kiểu «chưa chọn» + [Required] (lessons #13).
 
   - action: Delete
     method: DELETE
@@ -121,7 +124,7 @@ root:
     permission: Delete
     params: [id: int]
     response: RoomDTO
-    note: "Đếm lại DC-12 trong giao dịch xoá; > 0 ⇒ IN_USE «Không thể xoá vì đã có N bản ghi khác sử dụng». = 0 ⇒ xoá thật phòng CÙNG các dòng RoomConnection (cả hai chiều) và RoomAdvancedNote (R-02-05-14); EV-31 XOA_PHONG chỉ khi phòng đang Sử dụng (R-02-05-16/18)."
+    note: "Đếm lại DC-12 (7 bảng) + xoá trong MỘT giao dịch SERIALIZABLE (lessons #26; bế tắc 1205 ⇒ ConcurrentWrite); bản ghi vừa bị sửa chen giữa lúc nạp và lúc xoá ⇒ ERR-STATE (Field = ExpectedUpdatedDate; hàng còn), đã bị xoá ⇒ «Dữ liệu không tồn tại». > 0 ⇒ IN_USE «Không thể xoá vì đã có N bản ghi khác sử dụng». = 0 ⇒ xoá thật phòng CÙNG các dòng RoomConnection (cả hai chiều) và RoomAdvancedNote (R-02-05-14); EV-31 XOA_PHONG chỉ khi phòng đang Sử dụng (R-02-05-16/18)."
 
   - action: PreviewRange
     method: POST
@@ -137,7 +140,7 @@ root:
     permission: Edit
     body: RoomRangeCommand
     response: RoomRangeResultDTO
-    note: "Tạo theo dải — KIỂM LẠI ở máy chủ; có dòng Chặn ⇒ không tạo phòng nào; chỉ có Bỏ qua ⇒ tạo phần Hợp lệ (R-02-05-26). Chạy theo lô con, MỖI phòng một giao dịch riêng + EV-31 THEM_PHONG (BatchId trống); phòng lỗi không hoàn lại phòng khác (R-02-05-27). Không BatchOperation / RequestId / Thử lại."
+    note: "Tạo theo dải — KIỂM LẠI ở máy chủ; có dòng Chặn ⇒ không tạo phòng nào; chỉ có Bỏ qua ⇒ tạo phần Hợp lệ (R-02-05-26). Chạy theo lô con, MỖI phòng một giao dịch riêng + EV-31 THEM_PHONG (BatchId trống); phòng lỗi không hoàn lại phòng khác (R-02-05-27). Mỗi giao dịch phòng là SERIALIZABLE và ĐỌC LẠI Status khu vực / tầng / loại phòng (bản xem trước có thể đã cũ): cha ngừng chen giữa lô ⇒ dòng Lỗi «… đã ngừng sử dụng», bế tắc 1205 ⇒ dòng Lỗi mang câu ConcurrentWrite; CHƯA bắt Serializable cho CẢ lô (dev chốt). Không BatchOperation / RequestId / Thử lại."
 
   - action: BatchChangeRoomType
     method: POST
@@ -145,7 +148,7 @@ root:
     permission: Edit
     body: RoomBatchChangeTypeRequest     # BatchActionRequest + RoomTypeId — «nhập MỘT giá trị» (lessons #12: khoá idempotency ghép giá trị)
     response: BatchActionResult
-    note: "Hàng loạt CHUẨN (A-90 mục 2): loại phòng mới đang Sử dụng cùng khách sạn (sai ⇒ từ chối cả lô); GATE-08 MỘT lần cho phòng thực sự đổi — Chặn / cổng hỏng ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE; Cảnh báo ⇒ vẫn chạy (xác nhận MỘT lần). Phòng đã đúng loại ⇒ coi là xong. EV-31 DOI_LOAI_PHONG từng phòng."
+    note: "Hàng loạt CHUẨN (A-90 mục 2): loại phòng mới đang Sử dụng cùng khách sạn (sai ⇒ từ chối cả lô); GATE-08 MỘT lần cho phòng thực sự đổi — Chặn / cổng hỏng ⇒ dòng lỗi GATE_BLOCKED / GATE_UNAVAILABLE; Cảnh báo ⇒ vẫn chạy (xác nhận MỘT lần). Phòng đã đúng loại ⇒ coi là xong. Mỗi phòng một giao dịch SERIALIZABLE ĐỌC LẠI Status loại phòng đích (ngừng chen giữa lô ⇒ dòng PARENT_INACTIVE); mốc UpdatedDate = CatalogEditStamp.Next; MapFailure: bế tắc ⇒ CONCURRENT_WRITE, concurrency token chạm 0 dòng ⇒ ERR-STATE. RoomTypeId là int? + [Required]. EV-31 DOI_LOAI_PHONG từng phòng."
 
   - action: BatchAssignNote
     method: POST
@@ -153,7 +156,7 @@ root:
     permission: Edit
     body: RoomBatchAssignNoteRequest     # BatchActionRequest + AdvancedNoteId
     response: BatchActionResult
-    note: "Gắn MỘT ghi chú đang Sử dụng của khách sạn đang mở cho mọi phòng chọn (R-02-05-38); ghi chú của khách sạn khác ⇒ 403, từ chối cả thao tác, không ghi (A-97); không còn ⇒ lỗi dưới ô; phòng đã có ⇒ dòng ALREADY_ATTACHED «Đã gắn ghi chú này» (Bỏ qua); KHÔNG qua GATE-08, KHÔNG sự kiện, KHÔNG xoá ghi chú đã gắn."
+    note: "Gắn MỘT ghi chú đang Sử dụng của khách sạn đang mở cho mọi phòng chọn (R-02-05-38); ghi chú của khách sạn khác ⇒ 403, từ chối cả thao tác, không ghi (A-97); không còn ⇒ lỗi dưới ô; phòng đã có ⇒ dòng ALREADY_ATTACHED «Đã gắn ghi chú này» (Bỏ qua); KHÔNG qua GATE-08, KHÔNG sự kiện, KHÔNG xoá ghi chú đã gắn. AdvancedNoteId là int? + [Required]. Mỗi phòng MỘT giao dịch SERIALIZABLE (khuôn A-141 (2); review lại đợt 2 Lô 5, decisions #32): ĐỌC LẠI phòng (còn ⇒ không thì NOT_FOUND) + ghi chú (còn, cùng khách sạn, đang Sử dụng ⇒ không thì dòng NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng») + cặp trùng (ALREADY_ATTACHED) ngay trước khi ghi ⇒ Xoá / Ngừng ghi chú chen giữa lô không để dòng nối mồ côi; Serializable từng phòng, CHƯA cho cả lô. MapFailure: bế tắc ⇒ CONCURRENT_WRITE."
 
   - action: BatchDeactivate
     method: POST
@@ -161,7 +164,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Ngừng sử dụng hàng loạt (R-02-05-39): GATE-08 MỘT lần cho phòng đang Sử dụng; Chặn ⇒ dòng lỗi; phòng đã ngừng ⇒ coi là xong. EV-31 NGUNG_SU_DUNG từng phòng. Bước cảnh báo tham chiếu (CountReferencesBatch + MỘT hộp B24 — R-02-05-15) là của giao diện; máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED]. Nhật ký lô = MỘT dòng tổng kết."
+    note: "Ngừng sử dụng hàng loạt (R-02-05-39): GATE-08 MỘT lần cho phòng đang Sử dụng; Chặn ⇒ dòng lỗi; phòng đã ngừng ⇒ coi là xong. EV-31 NGUNG_SU_DUNG từng phòng; mốc UpdatedDate = CatalogEditStamp.Next (hộp Sửa mở trước đó bị ERR-STATE); MapFailure: bế tắc ⇒ CONCURRENT_WRITE, token ⇒ ERR-STATE. Bước cảnh báo tham chiếu (CountReferencesBatch + MỘT hộp B24 — R-02-05-15) là của giao diện; máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED]. Nhật ký lô = MỘT dòng tổng kết."
 
   - action: Export
     method: POST
@@ -186,11 +189,11 @@ root:
 
 commands:
   CreateRoomCommand:
-    fields: [ZoneId, FloorId, RoomTypeId, Code, Order, Status]
-    reason: "Không HotelId (A-83) và không cột buồng phòng (R-02-05-7); ba khoá ngoại + Order là int? + [Required] (không âm thầm 0); Code cắt khoảng trắng ở setter."
+    fields: [ZoneId, FloorId, RoomTypeId, Code, Order]
+    reason: "KHÔNG Status (phòng mới luôn Sử dụng — decisions #29), không HotelId (A-83) và không cột buồng phòng (R-02-05-7); ba khoá ngoại + Order là int? + [Required] (không âm thầm 0); Code cắt khoảng trắng ở setter."
   EditRoomCommand:
-    fields: [Id, ZoneId, FloorId, RoomTypeId, Code, Order, Status, ConfirmWarnings]
-    reason: "Khu vực / Tầng / Loại phòng đổi được (R-02-05-9). Status = bool? + [Required] (lessons #13). ConfirmWarnings = bool? tuỳ chọn: xác nhận cảnh báo mềm GATE-08 (R-02-05-11)."
+    fields: [Id, ZoneId, FloorId, RoomTypeId, Code, Order, Status, ConfirmWarnings, ExpectedUpdatedDate]
+    reason: "Khu vực / Tầng / Loại phòng đổi được (R-02-05-9). Status = bool? + [Required] (lessons #13). ConfirmWarnings = bool? tuỳ chọn: xác nhận cảnh báo mềm GATE-08 (R-02-05-11). ExpectedUpdatedDate = DateTime? + [Required]: khoá lạc quan (A-140 C2)."
 
 commandVariants:
   RoomSearchPagedCommand:
@@ -203,8 +206,8 @@ commandVariants:
     purpose: "Tầng cần tính Thứ tự điền sẵn"
     fields: [FloorId]
   RoomLookupCommand:
-    purpose: "Từ khoá ô chọn rút gọn (Mã / Tên chứa)"
-    fields: [Key]
+    purpose: "Từ khoá ô chọn rút gọn (Mã / Tên chứa); ActiveOnly (mặc định true) chỉ SearchZones / SearchRoomTypes đọc — ô lọc của lưới gửi false"
+    fields: [Key, ActiveOnly]
   RoomFloorLookupCommand:
     purpose: "Ô chọn Tầng phụ thuộc Khu vực"
     fields: [ZoneId, Key, ActiveOnly]

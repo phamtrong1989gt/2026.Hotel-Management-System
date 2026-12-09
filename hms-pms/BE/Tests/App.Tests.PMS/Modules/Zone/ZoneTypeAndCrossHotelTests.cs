@@ -36,19 +36,19 @@ public sealed class ZoneTypeAndCrossHotelTests : IDisposable
         (created.Field, created.Message).Should().Be(("Type", "Loại khu vực không hợp lệ"));
         _rig.Count("SELECT COUNT(*) FROM \"Zone\" WHERE Code = 'KV09'").Should().Be(0);
 
-        var edited = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = own, Code = "KV01", Name = "Khu A", Type = (EZoneType)4, Status = true });
+        var edited = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = own, Code = "KV01", Name = "Khu A", Type = (EZoneType)4, Status = true });
         edited.Status.Should().BeFalse();
         (edited.Field, edited.Message).Should().Be(("Type", "Loại khu vực không hợp lệ"));
         _rig.Rows($"SELECT Type FROM \"Zone\" WHERE Id = {own}").Should().Equal(["0"], "Loại không đổi");
 
-        var missing = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = 9999, Code = "KV99", Name = "Khu 99", Type = (EZoneType)9, Status = null });
+        var missing = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = 9999, Code = "KV99", Name = "Khu 99", Type = (EZoneType)9, Status = null });
         missing.Message.Should().Be(ResponseMessages.NotFound, "NOT_FOUND đứng TRƯỚC kiểm định dạng và miền Loại (PRD §5.5)");
 
-        var noStatus = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = own, Code = "KV01", Name = "Khu A", Type = EZoneType.Hotel, Status = null });
+        var noStatus = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = own, Code = "KV01", Name = "Khu A", Type = EZoneType.Hotel, Status = null });
         (noStatus.Field, noStatus.Message).Should().Be(("Status", "Trạng thái không được để trống"), "đường gọi thẳng dịch vụ (không qua [Required] của MVC) cũng bị chặn");
 
         var foreignRequest = _rig.Request(ZoneServiceRig.Dept1);
-        var foreignEdit = await foreignRequest.Service.Edit(new() { Id = foreign, Code = "KV02", Name = "Khu B", Type = (EZoneType)9, Status = true });
+        var foreignEdit = await foreignRequest.EditStamped(new() { Id = foreign, Code = "KV02", Name = "Khu B", Type = (EZoneType)9, Status = true });
         foreignEdit.Status.Should().BeFalse();
         foreignRequest.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("khách sạn khác ⇒ 403 chứ không phải TYPE_INVALID (PRD §5.5 bước 1)");
         _rig.Rows($"SELECT Type FROM \"Zone\" WHERE Id = {foreign}").Should().Equal("0");

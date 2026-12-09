@@ -10,26 +10,10 @@ using PTCore.Modules.Identity.Application.DTO;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Phần HÀM DÙNG CHUNG của <see cref="ZoneService"/> (chỉ hàm riêng — không phải API công khai): chuẩn hoá cỡ trang / cột sắp, câu báo chặn, ánh xạ DTO, kiểm ZONE_HAS_ROOMS / CHILD_ACTIVE của Sửa, dựng dòng nhật ký «trường: cũ → mới» (A-67).
+/// Phần HÀM DÙNG CHUNG của <see cref="ZoneService"/> (chỉ hàm riêng — không phải API công khai): câu báo chặn, ánh xạ DTO, kiểm ZONE_HAS_ROOMS / CHILD_ACTIVE của Sửa, dựng dòng nhật ký «trường: cũ → mới» (A-67). Cỡ trang / cột sắp / chữ nhật ký dùng helper CỦA LÕI (<c>ListStandard</c>, <c>ChangeLogText</c> — A-140 C6, lessons #2).
 /// </summary>
 public partial class ZoneService
 {
-    /// <summary>
-    /// Hàm làm gì: chuẩn hoá cỡ trang theo R-02-02-18 — không gửi / ≤ 0 → 50; vượt 100 → cắt về 100. Lõi mặc định 20 / trần 1000; số lấy từ <c>model.yaml root.listStandard.pageSize</c> (default 50, max 100).
-    /// </summary>
-    /// <param name="requested">Cỡ trang client gửi (0 = không gửi).</param>
-    /// <returns>Cỡ trang dùng thật (1…100).</returns>
-    private static int NormalizePageSize(int requested)
-        => requested <= 0 ? DefaultPageSize : Math.Min(requested, MaxPageSize);
-
-    /// <summary>
-    /// Hàm làm gì: chỉ cho sắp theo cột trong danh sách cho phép (chặn sắp theo cột lạ).
-    /// </summary>
-    /// <param name="sortBy">Cột client yêu cầu (có thể rỗng).</param>
-    /// <returns>Chính <paramref name="sortBy"/> nếu hợp lệ, ngược lại chuỗi rỗng (<c>OrderByDynamic</c> rơi về sắp mặc định Code tăng dần).</returns>
-    private static string ValidateSortBy(string? sortBy)
-        => !string.IsNullOrWhiteSpace(sortBy) && _sortableFields.Contains(sortBy.Split(',')[0].Trim()) ? sortBy : string.Empty;
-
     /// <summary>Hàm làm gì: dựng câu báo chặn xoá khi còn tham chiếu (nhãn truy vết IN_USE; R-02-02-14) — nguyên văn của hợp đồng, dùng chung cho Xoá đơn và Xoá hàng loạt.</summary>
     /// <param name="count">Số bản ghi đang tham chiếu (tầng + phòng).</param>
     /// <returns>Câu báo "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
@@ -91,10 +75,10 @@ public partial class ZoneService
     private static List<string> BuildCreateLogLines(Zone data)
         =>
         [
-            $"Mã: (trống) → {Quote(data.Code)}",
-            $"Tên: (trống) → {Quote(data.Name)}",
+            $"Mã: (trống) → {ChangeLogText.Quote(data.Code)}",
+            $"Tên: (trống) → {ChangeLogText.Quote(data.Name)}",
             $"Loại: (trống) → {data.Type.ToDisplayName()}",
-            $"Trạng thái: (trống) → {FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
+            $"Trạng thái: (trống) → {ChangeLogText.FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
         ];
 
     /// <summary>
@@ -107,25 +91,30 @@ public partial class ZoneService
     {
         var lines = new List<string>();
         if (!string.Equals(before.Code, after.Code, StringComparison.Ordinal))
-            lines.Add($"Mã: {Quote(before.Code)} → {Quote(after.Code)}");
+            lines.Add($"Mã: {ChangeLogText.Quote(before.Code)} → {ChangeLogText.Quote(after.Code)}");
         if (!string.Equals(before.Name, after.Name, StringComparison.Ordinal))
-            lines.Add($"Tên: {Quote(before.Name)} → {Quote(after.Name)}");
+            lines.Add($"Tên: {ChangeLogText.Quote(before.Name)} → {ChangeLogText.Quote(after.Name)}");
         if (after.Type is { } newType && before.Type != newType)
             lines.Add($"Loại: {before.Type.ToDisplayName()} → {newType.ToDisplayName()}");
         if (after.Status is { } newStatus && before.Status != newStatus)
-            lines.Add($"Trạng thái: {FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {FlagText(newStatus, "Sử dụng", "Ngừng sử dụng")}");
+            lines.Add($"Trạng thái: {ChangeLogText.FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {ChangeLogText.FlagText(newStatus, "Sử dụng", "Ngừng sử dụng")}");
         return lines;
     }
 
-    /// <summary>Hàm làm gì: hiện một giá trị chuỗi trong dòng nhật ký — trong dấu nháy đơn, hoặc "(trống)" khi không có.</summary>
-    /// <param name="value">Giá trị.</param>
-    /// <returns>Chuỗi hiển thị.</returns>
-    private static string Quote(string? value) => string.IsNullOrEmpty(value) ? "(trống)" : $"'{value}'";
-
-    /// <summary>Hàm làm gì: hiện một cờ bit trong dòng nhật ký bằng chữ tiếng Việt.</summary>
-    /// <param name="value">Giá trị cờ.</param>
-    /// <param name="whenTrue">Chữ khi true.</param>
-    /// <param name="whenFalse">Chữ khi false.</param>
-    /// <returns>Chữ tương ứng.</returns>
-    private static string FlagText(bool value, string whenTrue, string whenFalse) => value ? whenTrue : whenFalse;
+    /// <summary>
+    /// Hàm làm gì: sau <c>DbUpdateConcurrencyException</c> của Xoá (UpdatedDate là concurrency token) đọc LẠI khu vực để phân biệt «bị sửa chen» với «đã bị xoá» (A-145, khuôn <c>ComplaintCategoryService.StaleOrGoneAsync</c>).
+    /// Tham số: <paramref name="id"/> — Id khu vực; <paramref name="ct"/> — token huỷ. Trả về: còn ⇒ ERR-STATE (<c>CatalogEditStamp.StateChangedMessage</c>); mất ⇒ «Dữ liệu không tồn tại».
+    /// Tác dụng phụ: MỘT lần đọc CSDL không theo dõi; lỗi đọc ⇒ ghi log kỹ thuật, trả lỗi chung.
+    /// </summary>
+    private async Task<APIResponse<ZoneDTO>> StaleOrGoneAsync(int id, CancellationToken ct)
+    {
+        try
+        {
+            var current = await _repository.GetByIdAsync(id, asNoTracking: true, cancellationToken: ct);
+            return current is null
+                ? APIResponseWith<ZoneDTO>.WithMessage(false, ResponseMessages.NotFound)
+                : APIResponseWith<ZoneDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<ZoneDTO>(ex); }
+    }
 }

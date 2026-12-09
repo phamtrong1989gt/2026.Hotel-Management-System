@@ -44,7 +44,8 @@
       "subject": "Subject is required, single line, at most 200 characters",
       "body": "Body is required and at most {{max}} characters",
       "bodyRequired": "Body is required",
-      "detailMissing": "The template content could not be loaded; reload before saving"
+      "detailMissing": "The template content could not be loaded; reload before saving",
+      "hotelChanged": "The working hotel has changed, close this dialog and open it again to avoid saving to the wrong hotel"
     },
     "note": {
       "smsNoSubject": "SMS has no subject",

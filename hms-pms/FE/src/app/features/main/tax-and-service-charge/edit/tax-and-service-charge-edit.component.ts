@@ -6,7 +6,10 @@
 //     (`[roleDelete]` rỗng), nút Lưu ẩn (`[readonly]` — không còn gì sửa được). Ô khoá vẫn nằm trong `getRawValue()`. Máy chủ vẫn là nơi chặn thật (DEFAULT_LEVEL_LOCKED).
 //   • LƯU: thân dựng bằng hàm thuần `buildCreatePayload` / `buildEditPayload` — ĐỦ trường (`type`, `percentage`, `status`; Sửa thêm `id`), KHÔNG `hotelId`, `status` bool thật (lessons #13; test payload). Lỗi máy chủ theo trường (Percentage: TAX_RATE_INVALID / PERCENT_RANGE / DUPLICATE_LEVEL;
 //     Type: TYPE_INVALID) hiện DƯỚI ĐÚNG Ô: BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và `ct-field` (chọn / số / công tắc) tự hiện — KHÔNG `<mat-error>` tay.
-//   • XOÁ (T3): nút «Xóa» CHUẨN của `g-dialog-footer` + hộp xác nhận chuẩn (`[confirmMessage]`: nêu «Thuế 8%» và «Dịch vụ đã dùng mức này giữ nguyên số phần trăm đã lưu» — R-02-13-8) → `deleteApi` chuẩn của base. KHÔNG đếm tham chiếu (số tham chiếu luôn 0) — KHÔNG `[beforeDelete]`.
+//   • KHOÁ LẠC QUAN (A-140 C2): Sửa gửi thêm `expectedUpdatedDate` (mốc của `data.dto` lúc GỬI — `withEditStamp` dùng chung); ERR-STATE ⇒ nạp lại bản mới nhất. «Lưu» giữ hộp: footer lõi thay `data.dto` bằng bản vừa lưu ⇒ lần sau gửi mốc mới.
+//   • XOÁ (T3): nút «Xóa» CHUẨN của `g-dialog-footer` + hộp xác nhận chuẩn (`[confirmMessage]`: nêu «Thuế 8%» và «Dịch vụ đã dùng mức này giữ nguyên số phần trăm đã lưu» — R-02-13-8) → `deleteApi` (chặn khi khách sạn đã đổi). KHÔNG đếm tham chiếu (số tham chiếu luôn 0) — KHÔNG `[beforeDelete]`.
+//   • ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7 / A-145, lessons #25 — khuôn BookingStatus / Floor): đơn vị khác lúc mở (`!sameHotel`) ⇒ `hotelChanged` — Lưu / Xoá không gửi, báo `tax-and-service-charge.hotelChanged`;
+//     kiểm lại SAU MỖI await (phản hồi Edit về sau khi đã đổi khách sạn ⇒ KHÔNG nạp lại GetById của khách sạn cũ — sẽ 403 trên khách sạn mới).
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
@@ -22,6 +25,8 @@ import {
   TaxRateOption, applyTypeChange, buildCreatePayload, buildEditPayload, defaultLockedNoteKey, isHotelDefaultRow, levelName,
   percentageDomain, percentageError, PercentageDomain, taxRateOptions,
 } from '../tax-and-service-charge.util';
+import type { ContextChange } from '@core/services/role-context.service';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 
 /** Ba ô bị khoá khi mở một mức là mặc định của khách sạn (R-02-13-10). */
 const LOCKED_WHEN_DEFAULT = ['type', 'percentage', 'status'] as const;
@@ -83,6 +88,15 @@ export class TaxAndServiceChargeEditComponent
   afterSetFormFromDto(): void {
     if (this.isHotelDefault) this.lockDefaultFields();
     this.syncPercentageAvailability();
+  }
+
+  /**
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (Loại trống) nhưng ô Mức còn ở trạng thái khoá / mở của Loại vừa dùng (reset không phát lại thay đổi Loại vì ô chưa dirty)
+   * ⇒ đặt lại khoá ô Mức theo Loại (trống ⇒ khoá). Tác dụng phụ: disable / enable ô Mức.
+   */
+  afterResetForNext(): void {
+    this.syncPercentageAvailability();
+    this.cdr.markForCheck();
   }
 
   /** Id mức đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
@@ -158,6 +172,30 @@ export class TaxAndServiceChargeEditComponent
     return `${this.modulePrefix}.${defaultLockedNoteKey(this.data?.dto?.type, this.data?.dto?.status)}`;
   }
 
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7 / A-145, lessons #25) ───────────────────────────────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): CHỈ khi khách sạn THẬT SỰ đổi (`!sameHotel`) mới bật `hotelChanged`; làm mới tài khoản cùng đơn vị ⇒ bỏ qua. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant(`${this.modulePrefix}.hotelChanged`));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp / hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
   // ── LƯU (Create / Edit) ─────────────────────────────────────────────────────
 
   /**
@@ -165,11 +203,23 @@ export class TaxAndServiceChargeEditComponent
    * Trả về Promise phong bì để footer toast + đóng (lỗi theo trường mang `field` ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp). Tác dụng phụ: POST /Create hoặc PUT /Edit.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     const raw = this.form.getRawValue();
-    const body = (isEdit ? buildEditPayload(raw, this.recordId) : buildCreatePayload(raw)) as unknown as TaxAndServiceChargeCommand;
-    return firstValueFrom(isEdit ? this.service.edit(body) : this.service.create(body));
+    if (isEdit) return this.submitEdit(raw);
+    return firstValueFrom(this.service.create(buildCreatePayload(raw) as unknown as TaxAndServiceChargeCommand));
   };
+
+  /**
+   * Sửa với khoá lạc quan (A-140 C2 — mức thuế phí ảnh hưởng TIỀN): thân `buildEditPayload` + `expectedUpdatedDate` đọc từ bản ghi HIỆN TẠI của hộp (`data.dto` — sau «Lưu» giữ hộp, footer lõi đã thay bằng
+   * bản vừa lưu ⇒ mốc MỚI). ERR-STATE (người khác đã đổi Loại / Mức / Trạng thái) ⇒ nạp lại bản mới nhất (footer toast câu của máy chủ). Trả về: phong bì cho footer. Tác dụng phụ: PUT Edit; có thể GET GetById.
+   */
+  private async submitEdit(raw: unknown): Promise<any> {
+    const res = await firstValueFrom(this.service.edit(withEditStamp(buildEditPayload(raw, this.recordId), this.data?.dto) as unknown as TaxAndServiceChargeCommand));
+    if (this.hotelChanged) return res;   // khách sạn đổi trong lúc chờ phản hồi ⇒ KHÔNG nạp lại GetById của bản ghi khách sạn cũ (403 trên khách sạn mới); trả nguyên phong bì cho footer
+    if (isStaleReply(this.responseAdapter.mutation(res))) this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, TaxAndServiceChargeCommand);
+    return res;
+  }
 
   // ── XOÁ (T3) ────────────────────────────────────────────────────────────────
 

@@ -44,8 +44,8 @@ commands:
 # ═════════════════════════════════════════════════════════════════════════════
 dtoVariants:
   DeclarationSettingDTO:
-    purpose: "Cấu hình hiện hành của khách sạn đang mở + giá trị mặc định + danh sách bộ chuyển đổi"
-    fields: [HotelName, IsDefault, DomesticCutoffTime, DomesticNextDayDeadlineTime, ForeignDeadlineHours, ExportFileRetentionHours, RecordRetentionYears, NoIdAgeThreshold, FormatCode, UpdatedDate, UpdatedUser, Defaults, FormatOptions]
+    purpose: "Cấu hình hiện hành của khách sạn đang mở + giá trị mặc định + danh sách bộ chuyển đổi. HotelId CHỈ trả về (lệnh không nhận) để giao diện dừng Lưu khi khách sạn đổi giữa chừng (A-145, khuôn NotificationSetting)"
+    fields: [HotelId, HotelName, IsDefault, DomesticCutoffTime, DomesticNextDayDeadlineTime, ForeignDeadlineHours, ExportFileRetentionHours, RecordRetentionYears, NoIdAgeThreshold, FormatCode, UpdatedDate, UpdatedUser, Defaults, FormatOptions]
   DeclarationSettingValuesDTO:
     purpose: "Bảy tham số (dùng cho giá trị mặc định)"
     fields: [DomesticCutoffTime, DomesticNextDayDeadlineTime, ForeignDeadlineHours, ExportFileRetentionHours, RecordRetentionYears, NoIdAgeThreshold, FormatCode]

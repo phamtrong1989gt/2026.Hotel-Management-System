@@ -3,6 +3,7 @@ using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using PTCore.Application;
 using PTCore.Common;
 using PTCore.Domain.Core;
@@ -133,6 +134,12 @@ public partial class TicketPriceForDayService
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Reject<DayPriceWriteResultDTO>(DayPriceMessages.PreviewStale);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (áp bản sao chép giá ngày tranh khoá với lượt ghi giá ngày khác): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+            _logger.LogInformation("Deadlock khi áp bản sao chép giá ngày — giao dịch đã huỷ, báo người dùng thử lại.");
+            return Reject<DayPriceWriteResultDTO>(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<DayPriceWriteResultDTO>(ex); }
     }

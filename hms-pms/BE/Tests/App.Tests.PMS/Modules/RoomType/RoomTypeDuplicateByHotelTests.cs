@@ -28,17 +28,17 @@ public sealed class RoomTypeDuplicateByHotelTests : IDisposable
         sameName.Status.Should().BeFalse();
         sameName.Field.Should().Be("Name");
 
-        var stop = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = first, Code = "STD", Name = "Standard", GuestNumber = 2, Order = 1, Status = false });
+        var stop = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = first, Code = "STD", Name = "Standard", GuestNumber = 2, Order = 1, Status = false });
         stop.Status.Should().BeTrue();   // chưa có phòng ⇒ ngừng sử dụng được
         var stillHeld = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Create(RoomTypeServiceRig.NewRoomType("STD", "Moi"));
         stillHeld.Status.Should().BeFalse("loại phòng chỉ Ngừng sử dụng vẫn giữ chỗ Mã / Tên (R-02-04-4)");
         stillHeld.Field.Should().Be("Code");
 
         var other = await _rig.CreateRoomTypeAsync(RoomTypeServiceRig.Dept1, "DLX", "Deluxe", order: 2);
-        var takeCode = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = other, Code = "std", Name = "Deluxe", GuestNumber = 2, Order = 2, Status = true });
+        var takeCode = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = other, Code = "std", Name = "Deluxe", GuestNumber = 2, Order = 2, Status = true });
         takeCode.Status.Should().BeFalse("Sửa sang Mã của loại phòng khác ⇒ trùng");
         takeCode.Field.Should().Be("Code");
-        var keepSelf = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Edit(new() { Id = other, Code = "DLX", Name = "Deluxe moi", GuestNumber = 3, Order = 2, Status = true });
+        var keepSelf = await _rig.Request(RoomTypeServiceRig.Dept1).EditStamped(new() { Id = other, Code = "DLX", Name = "Deluxe moi", GuestNumber = 3, Order = 2, Status = true });
         keepSelf.Status.Should().BeTrue("kiểm trùng LOẠI TRỪ chính bản ghi đang sửa");
 
         var removed = await _rig.Request(RoomTypeServiceRig.Dept1).Service.Delete(first);

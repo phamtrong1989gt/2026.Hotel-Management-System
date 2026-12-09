@@ -6,7 +6,7 @@ controller: GuestReport
 route: api/main/GuestReport
 loai: xem
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-12-01 (D-67 ở MODULES.md, A-133)
 phu_thuoc: []
 features: [F-15-14, F-15-15, F-15-16, F-15-17, F-15-18, F-15-19]
 tables:

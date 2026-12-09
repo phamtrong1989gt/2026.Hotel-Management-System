@@ -1,0 +1,284 @@
+# SCREEN SPEC — OperationsReport (Báo cáo vận hành) — format SLS 3.1.0
+# NGUỒN: F-15-05 / 06 / 07 / 09 / 10 / 12 mục «Giao diện» (M1–M10; [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-128)».
+# MỘT route FE `operations-report` (menu «Nghiệp vụ ▸ Báo cáo ▸ Vận hành»), sáu báo cáo + Dashboard chọn bằng thanh chọn báo cáo trên đầu trang. Điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
+# mở màn KHÔNG tự chạy («Chọn khách sạn và bộ lọc rồi bấm Xem») — TRỪ Dashboard tự nạp (R-15-10-6), vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng.
+# DEV CHỐT 3: Dashboard HOÃN UI/UX — dùng control / lưới có sẵn của lõi, KHÔNG CSS riêng; khai bằng khuôn analytics-dashboard (thẻ số + bảng chỉ đọc). FE ở lượt 2.
+module: OperationsReport
+
+screenCount: 10
+
+uxBrief: "Lễ tân, Kế toán và Quản lý xem số liệu vận hành của khách sạn đang chọn: sổ công nợ đang mở, khách đến và đi trong ngày, báo cáo nhanh cuối ngày, tồn kho, Dashboard và kiểm soát nội bộ; bấm Xem mới chạy (Dashboard tự nạp), Xuất Excel hoặc In đúng bộ lọc vừa xem."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1 Sổ công nợ đang mở (F-15-05): ba thẻ Guest Ledger (mặc định) | City Ledger | Tiền cọc nhận trước; Guest Ledger / Tiền cọc có ô Tìm kiếm (2–100 ký tự), Guest Ledger có Loại số dư;
+  # City Ledger có Đến ngày (mặc định D, sau D chú thích) + Đối tác (GetPartners). Nút Mở Folio chỉ điều hướng (F-08-01). Bấm Tiền cọc ⇒ M2; bấm Công nợ phải thu ⇒ M3.
+  - name: OperationsLedger
+    type: analytics-dashboard
+    ui: { goal: "Xem công nợ đang mở của khách đang ở, tiền cọc nhận trước của đơn chưa đến và công nợ đối tác theo tuổi nợ.", emphasis: [debit, credit, debt] }
+    uses: [GetContext, GetPartners, GetGuestLedger, GetDeposits, GetCityLedger, GetDepositDetail, GetCityLedgerDetail, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Guest Ledger"
+        dto: OperationsReportGuestLedgerRowDTO
+        uses: [GetContext, GetGuestLedger]
+        actions: [Export, Print]
+        columns:
+          - { field: bookingReference }
+          - { field: folioName }
+          - { field: page }
+          - { field: guests }
+          - { field: ordererFullName }
+          - { field: partnerName }
+          - { field: checkInTime }
+          - { field: checkOutTime }
+          - { field: debit }
+          - { field: credit }
+      - kind: readonly-table
+        title: "Tiền cọc nhận trước"
+        dto: OperationsReportDepositRowDTO
+        uses: [GetDeposits]
+        actions: [GetDepositDetail, Export, Print]
+        columns:
+          - { field: bookingReference }
+          - { field: ordererFullName }
+          - { field: partnerName }
+          - { field: earliestCheckIn }
+          - { field: roomCount }
+          - { field: depositBillCount }
+          - { field: deposit }
+          - { field: unpaidDebit }
+      - kind: readonly-table
+        title: "City Ledger"
+        dto: OperationsReportCityLedgerRowDTO
+        uses: [GetPartners, GetCityLedger]
+        actions: [GetCityLedgerDetail, Export, Print]
+        columns:
+          - { field: partnerName }
+          - { field: partnerGroupName }
+          - { field: reservationCount }
+          - { field: transactionCount }
+          - { field: debt }
+          - { field: age0To30 }
+          - { field: age31To60 }
+          - { field: age61To90 }
+          - { field: ageOver90 }
+          - { field: unallocated }
+          - { field: oldestDate }
+          - { field: latestDate }
+
+  # ─── M4 Khách đến và đi (F-15-06): Ngày (mặc định D, mọi ngày), thẻ Khách đến | Khách đi, Trạng thái chọn nhiều, Loại phòng, Tìm kiếm, Gom theo đơn; khối tổng hợp đầu bảng;
+  # dòng «Chưa đến» / «Chờ trả phòng» / Số dư Folio ≠ 0 tô nổi; Mở đơn chỉ điều hướng (MOD-06); bật Gom theo đơn ⇒ dòng đơn mở M5.
+  - name: OperationsArrivalDeparture
+    type: analytics-dashboard
+    ui: { goal: "Xem phòng-đơn đến và đi trong một ngày, việc còn lại của lễ tân và số dư Folio trước khi trả phòng.", emphasis: [statusLabel, folioBalance] }
+    uses: [GetContext, GetArrivalDeparture, GetArrivalDepartureRooms, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Khách đến và đi"
+        dto: OperationsReportArrivalRowDTO
+        uses: [GetContext, GetArrivalDeparture]
+        actions: [GetArrivalDepartureRooms, Export, Print]
+        columns:
+          - { field: bookingReference }
+          - { field: ordererFullName }
+          - { field: partnerName }
+          - { field: roomCode }
+          - { field: roomTypeName }
+          - { field: checkInTime }
+          - { field: checkOutTime }
+          - { field: nights }
+          - { field: statusLabel }
+          - { field: guests }
+          - { field: guestCount }
+          - { field: housekeeping }
+          - { field: folioBalance }
+          - { field: nonZeroBills }
+
+  # ─── M6 Báo cáo nhanh cuối ngày (F-15-07): Ngày kinh doanh (mặc định ngày liền trước D nếu đã đóng, không thì D); thẻ khối Công suất · ADR / RevPAR · Doanh thu · Khách đến / đi + bảng Top 5.
+  - name: OperationsDailyFlash
+    type: analytics-dashboard
+    ui: { goal: "Xem nhanh công suất, doanh thu, ADR, RevPAR và khách đến / đi của một ngày kinh doanh.", emphasis: [occupancyPercent, totalRevenue] }
+    uses: [GetContext, GetDailyFlash, Export, Print]
+    nodes:
+      - kind: detail
+        dto: OperationsReportDailyFlashDTO
+        uses: [GetContext, GetDailyFlash]
+        nodes:
+          - [ { field: date }, { field: dataState }, { field: stateNote } ]
+          - [ { field: available }, { field: sold }, { field: occupancyPercent } ]
+          - [ { field: roomRevenue }, { field: adr }, { field: revpar } ]
+          - [ { field: totalRevenue }, { field: roomPart }, { field: hourPart }, { field: otherPart } ]
+          - [ { field: netAmount }, { field: serviceCharge }, { field: tax }, { field: mismatch } ]
+          - [ { field: arrivals }, { field: departures }, { field: arrivalGuests }, { field: departureGuests } ]
+      - kind: readonly-table
+        title: "Top 5 dịch vụ"
+        dto: OperationsReportTopServiceDTO
+        uses: [GetDailyFlash]
+        actions: [Export, Print]
+        columns:
+          - { field: code }
+          - { field: name }
+          - { field: total }
+
+  # ─── M7 Báo cáo tồn kho (F-15-09): Từ ngày / Đến ngày (mặc định đầu tháng … D), Kho (chọn nhiều ≤ 100), Tìm kiếm, Chỉ hiện sản phẩm có cảnh báo; KHÔNG hàng Tổng; bấm Tồn cuối kỳ ⇒ M8.
+  - name: OperationsStock
+    type: analytics-dashboard
+    ui: { goal: "Xem tồn đầu kỳ, nhập, xuất, điều chỉnh và tồn cuối kỳ của từng sản phẩm, cảnh báo tồn.", emphasis: [closing, levelLabel] }
+    uses: [GetContext, GetStock, GetStockMovements, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Tồn kho"
+        dto: OperationsReportStockRowDTO
+        uses: [GetContext, GetStock]
+        actions: [GetStockMovements, Export, Print]
+        columns:
+          - { field: productCode }
+          - { field: productName }
+          - { field: warehouseName }
+          - { field: unitName }
+          - { field: opening }
+          - { field: import }
+          - { field: export }
+          - { field: adjustment }
+          - { field: closing }
+          - { field: minimumInventory }
+          - { field: maximumInventory }
+          - { field: levelLabel }
+
+  # ─── M9 Dashboard (F-15-10): Ngày xem (mặc định D, tự nạp, nút Làm mới); bốn thẻ chỉ số + thẻ Khai báo quá hạn + bảng phòng trống ngày mai theo loại phòng. Xem chi tiết ⇒ #46 RevenueReport.
+  - name: OperationsDashboard
+    type: analytics-dashboard
+    ui: { goal: "Nhìn nhanh tỷ lệ lấp đầy, ADR, RevPAR, phòng còn bán được đêm mai và khai báo lưu trú quá hạn của khách sạn.", emphasis: [occupancyPercent, tomorrowFree] }
+    uses: [GetContext, GetDashboard]
+    nodes:
+      - kind: detail
+        dto: OperationsReportDashboardDTO
+        uses: [GetContext, GetDashboard]
+        nodes:
+          - [ { field: date }, { field: dataState }, { field: stateNote } ]
+          - [ { field: occupancyPercent }, { field: monthOccupancyPercent }, { field: adr }, { field: monthAdr } ]
+          - [ { field: revpar }, { field: monthRevpar }, { field: tomorrowFree } ]
+          - [ { field: overdueTotal }, { field: overdueVietnam }, { field: overdueForeign }, { field: overdueNoGuest } ]
+      - kind: readonly-table
+        title: "Phòng trống đêm mai theo loại phòng"
+        dto: OperationsReportTomorrowRowDTO
+        uses: [GetDashboard]
+        columns:
+          - { field: roomTypeName }
+          - { field: totalRooms }
+          - { field: heldRooms }
+          - { field: freeRooms }
+
+  # ─── M10 Báo cáo kiểm soát nội bộ (F-15-12): Từ ngày / Đến ngày (mặc định ba tháng gần nhất), Xem theo (Theo người | Theo tháng | Theo người và tháng); hai bảng phân trang riêng; chỉ Xuất (không In).
+  - name: OperationsInternalControl
+    type: analytics-dashboard
+    ui: { goal: "Giám sát đền bù, điều chỉnh doanh thu và điều chỉnh kiểm kê theo người, theo tháng và theo tuần.", emphasis: [deduction, percent] }
+    uses: [GetContext, GetInternalControl, Export]
+    nodes:
+      - kind: readonly-table
+        title: "Đền bù và điều chỉnh"
+        dto: OperationsReportInternalControlRowDTO
+        uses: [GetContext, GetInternalControl]
+        actions: [Export]
+        columns:
+          - { field: label }
+          - { field: compensationCount }
+          - { field: compensationTotal }
+          - { field: compensationNet }
+          - { field: adjustmentCount }
+          - { field: adjustmentTotal }
+          - { field: adjustmentNet }
+          - { field: deduction }
+          - { field: roomRevenue }
+          - { field: percent }
+      - kind: readonly-table
+        title: "Điều chỉnh kiểm kê"
+        dto: OperationsReportInternalStockRowDTO
+        uses: [GetInternalControl]
+        columns:
+          - { field: label }
+          - { field: resolvedUserName }
+          - { field: weekStart }
+          - { field: decreaseCount }
+          - { field: decreaseValue }
+          - { field: increaseCount }
+          - { field: increaseValue }
+
+  # ─── M2 Hộp chi tiết tiền cọc (detail-dialog, dialog-md, chỉ đọc — F-15-05 M2).
+  - name: OperationsDepositDetail
+    type: detail-dialog
+    ui: { goal: "Xem các bill có tiền cọc của một đơn chưa nhận phòng.", emphasis: [deposit] }
+    dialog: { size: md, variant: primary }
+    dto: OperationsReportDepositBillDTO
+    uses: [GetDepositDetail]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: folioName }
+          - { field: page }
+          - { field: deposit }
+
+  # ─── M3 Hộp chi tiết công nợ đối tác (detail-dialog, dialog-lg, chỉ đọc — F-15-05 M3): đơn có phần còn nợ, sắp Phần còn nợ giảm dần, phân trang.
+  - name: OperationsCityLedgerDetail
+    type: detail-dialog
+    ui: { goal: "Xem các đơn còn nợ của một đối tác tại Đến ngày.", emphasis: [outstanding] }
+    dialog: { size: lg, variant: primary }
+    dto: OperationsReportCityLedgerDetailRowDTO
+    uses: [GetCityLedgerDetail]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: bookingReference }
+          - { field: transactionCount }
+          - { field: outstanding }
+          - { field: oldestDate }
+
+  # ─── M5 Hộp phòng-đơn của một đơn (detail-dialog, dialog-xl — F-15-06 M2, chỉ khi bật Gom theo đơn).
+  - name: OperationsArrivalRooms
+    type: detail-dialog
+    ui: { goal: "Xem các phòng-đơn khớp bộ lọc của một đơn khi gom theo đơn.", emphasis: [roomCode, statusLabel] }
+    dialog: { size: xl, variant: primary }
+    dto: OperationsReportArrivalRowDTO
+    uses: [GetArrivalDepartureRooms]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: roomCode }
+          - { field: roomTypeName }
+          - { field: checkInTime }
+          - { field: checkOutTime }
+          - { field: statusLabel }
+          - { field: guests }
+          - { field: folioBalance }
+
+  # ─── M8 Hộp biến động kho của sản phẩm (detail-dialog, dialog-xl — F-15-09 M2): phân trang, sắp Date rồi Id.
+  - name: OperationsStockMovements
+    type: detail-dialog
+    ui: { goal: "Xem các dòng biến động kho của một sản phẩm trong kỳ.", emphasis: [quantity, typeLabel] }
+    dialog: { size: xl, variant: primary }
+    dto: OperationsReportStockMovementRowDTO
+    uses: [GetStockMovements]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: date }
+          - { field: typeLabel }
+          - { field: warehouseName }
+          - { field: quantity }
+          - { field: note }
+          - { field: transactionId }
+          - { field: createdUserObject }
+          - { field: createdDate }
+
+relations: []
+
+extraScreens: []
+
+supportActions: []

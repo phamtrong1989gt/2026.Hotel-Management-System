@@ -29,4 +29,7 @@ public class FolioPostResultDTO : ICommandRequestResult
 
     /// <summary>Huỷ và ghi lại: mã giao dịch MỚI (K18, R-08-04-42); <c>CancelledIds</c> mang mã giao dịch cũ.</summary>
     public int? ReplacementId { get; set; }
+
+    /// <summary>ĐỢT 3 (F-08-06 R-08-06-17): số tiền tính LẠI lúc ghi khi dòng bị trả về «Cần xác nhận lại» (<c>CAN_XAC_NHAN_LAI</c>); trống ở mọi lệnh khác.</summary>
+    public decimal? RecomputedTotal { get; set; }
 }

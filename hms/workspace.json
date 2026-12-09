@@ -3,7 +3,7 @@
   "platform": {
     "path": "../../0.Core",
     "repo": "Core",
-    "ref": "7.0.x"
+    "ref": "7.2.x"
   },
   "repos": {
     "hms": { "path": "." },

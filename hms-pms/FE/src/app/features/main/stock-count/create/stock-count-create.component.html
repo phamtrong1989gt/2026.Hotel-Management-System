@@ -1,0 +1,38 @@
+<!-- create/stock-count-create.component.html — M2 «Hộp lập phiếu» (form-dialog create, dialog-md; ux/kinds/form-dialog). Đầu thân: ghi chú sau lệnh bị từ chối · lỗi nạp ngữ cảnh + «Thử lại» · chưa có ngày hệ thống.
+     Footer: «Đóng» + «Lập phiếu» (khoá khi form sai / chưa có ngày hệ thống / đang xử lý); KHÔNG «Lập và thêm mới». -->
+<g-dialog-header [data]="data" [title]="'stock-count.create.title' | translate" icon="fact_check" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        @if (reloadable) { <g-button type="text" size="sm" icon="refresh" (click)="loadContext()">{{ 'stock-count.reload' | translate }}</g-button> }
+      </div>
+    }
+    @if (contextState === 'failed') {
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>error</mat-icon><span class="g-note__body">{{ 'stock-count.contextFailed' | translate }}</span>
+        <g-button type="text" size="sm" icon="refresh" (click)="loadContext()">{{ 'stock-count.retry' | translate }}</g-button>
+      </div>
+    }
+    @if (contextState === 'ready' && !systemDate) {
+      <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock-count.noSystemDate' | translate }}</span></p>
+    }
+    @if (systemDate) {
+      <div class="g-note" role="status"><mat-icon>event</mat-icon><span class="g-note__body">{{ 'stock-count.create.countDate' | translate: { date: countDateText } }}</span></div>
+    }
+    @if (data.prefill?.productId) {
+      <div class="g-note" role="status"><mat-icon>inventory_2</mat-icon><span class="g-note__body">{{ 'stock-count.create.withProduct' | translate }}</span></div>
+    }
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="select" [options]="controlOptions.warehouseId" [dataSource]="warehouseOptions" valueField="id" nameField="name" />
+    </div>
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" [note]="reasonLength + '/' + reasonMax" />
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'stock-count.close' | translate }}</g-button>
+  <g-button icon="fact_check" [disabled]="!canSave" (click)="save()">{{ 'stock-count.create.ok' | translate }}</g-button>
+</mat-dialog-actions>

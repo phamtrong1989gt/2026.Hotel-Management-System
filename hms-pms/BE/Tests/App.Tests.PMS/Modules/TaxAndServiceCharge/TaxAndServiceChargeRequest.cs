@@ -20,6 +20,9 @@ namespace App.Tests.PMS.Modules.TaxAndServiceCharge;
 /// <param name="Log">Nhật ký thao tác thật.</param>
 public sealed record TaxAndServiceChargeRequest(ProbeOperationalContext Db, HotelContext Hotel, TaxAndServiceChargeService Service, TaxAndServiceChargeImportService Import, ListLogger<TaxAndServiceChargeService> ServiceLog, TaxAndServiceChargeRepository Repository, IResponseService Response, ILogService Log)
 {
+    /// <summary>Bộ chạy giao dịch của request (bọc bộ chạy THẬT): mức cô lập đã xin + việc «người khác ghi chen» trước giao dịch đầu tiên (A-140 C3).</summary>    public App.Tests.PMS.Modules.CatalogStamp.CatalogTransactionProbe Transactions { get; init; } = null!;
+    public App.Tests.PMS.Modules.CatalogStamp.CatalogTransactionProbe Transactions { get; init; } = null!;
+
     /// <summary>Lỗi kỹ thuật đã ghi (đưa vào thông điệp assertion để biết nguyên nhân khi dịch vụ đổi ngoại lệ thành thông báo chung).</summary>
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= Microsoft.Extensions.Logging.LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));
 }

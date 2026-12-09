@@ -20,6 +20,7 @@
 - **GĐ 5 — XONG (2026-11-21):** kế hoạch 48 module ở `_plan/MODULES.md` (A-80): 86 bảng mỗi bảng một ô (81 vào module, 5 hạ tầng), 127 chức năng, 80 key mỗi key một module; 10/48 module ✅ luồng, **10 prompt đã sinh**; khung sửa cùng lượt (khuôn prompt v2 `plan_no`, chữ S7).
 
 ## Việc kế tiếp
+0. (A-149, A-150, A-153, A-156…A-161) RoomPlan lên màn thật, gồm quét giờ và mọi hộp con mới; chưa commit, chờ dev xem. (A-151, A-152, A-154) Folio lên màn thật, đã chốt đích thu, chờ dev xem.
 1. ✔ **XONG 2026-11-21 (A-81):** dev chốt đợt 2 đến 5 và Q-60…Q-73 theo mặc định toàn bộ; tệp luồng KHÔNG sửa; 127/127 `chot`; 38 prompt module còn lại đã sinh (48/48, `_plan/prompts/`, D-15 ở `MODULES.md`).
 2. ✔ **XONG 2026-11-21 (A-81):** đã thêm cột `ReservationRoom.PrevHousekeepingStatus` (F-06-07 ghi, F-06-14 đọc; `sql/schema.current.sql` dựng lại, 86 bảng); thêm cột bằng script migration (CR-01) khi sinh mã. **CHƯA chạy `verify.ps1`** (cần SQL Server + hỏi dev). Nơi giữ danh sách tham chiếu logic cho DC-12 = `sql-table/_config.json` (mặc định, làm khi sinh mã).
 3. **Trước khi push:** thư mục SRS `hms-pms/doc/` chưa được git theo dõi trong khi tệp kiến trúc trỏ tới nó (repo GitHub công khai) — quyết có đưa vào repo không.

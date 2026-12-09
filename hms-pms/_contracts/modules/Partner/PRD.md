@@ -62,7 +62,7 @@ Partner (root, IAggregateRoot, IHotelScoped)   — sở hữu; KHÔNG con
 
 ## 5. Functions / Endpoints (mức nghiệp vụ)
 
-18 endpoint (≤ 25, R35). Mỗi action đúng MỘT quyền: đọc ⇒ `Index`; Thêm / Sửa / Đặt Sử dụng / Ngừng sử dụng / Nhập ⇒ `Edit`; Xoá / Xoá hàng loạt ⇒ `Delete`; Xuất ⇒ `Export`. `Detail` đăng ký ở SSO, không endpoint nào dùng.
+18 endpoint (≤ 25, R35). Mỗi action đúng MỘT quyền: đọc ⇒ `Index`; Thêm / Sửa / Đặt Sử dụng / Ngừng sử dụng / Nhập ⇒ `Edit`; Xoá / Xoá hàng loạt ⇒ `Delete`; Xuất ⇒ `Export`. Không có quyền `Detail` (đã bỏ khỏi sso-079 2026-12-03 — không endpoint nào dùng).
 
 ### 5.1 SearchPaged
 Lọc: Mã / MST (một ô, khớp `Code` HOẶC `TaxCode`), Tên, Mã số thuế, Điện thoại, Email, Địa chỉ (chứa chuỗi), Trạng thái, Khách sạn (`HotelId`, trống = khách sạn của vai trò). KHÔNG lọc theo nhóm (R-03-02-31). 50 dòng, tối đa 100, `Id` giảm dần. Khách sạn khác ⇒ đọc chéo CHỈ-ĐỌC (R-03-02-2), sắp + cắt trang trong bộ nhớ [AI-PROPOSED]. Mỗi dòng kèm tên khách sạn, tên nhóm, `IsDefault`, cờ `EmailInvalid` (email đã lưu sai dạng).
@@ -86,19 +86,19 @@ Khách sạn đang xem đã có đối tác mặc định chưa — nuôi dải 
 Nhập: `Name`, `TaxCode`, `Phone`, `Id` (đang sửa). Trả đối tác CÙNG khách sạn (kể cả Ngừng sử dụng) trùng MỘT trong ba (R-03-02-8), kèm cờ cột nào trùng, `Id` giảm dần, tối đa 100 [AI-PROPOSED: trần]. Khi `Id` có: loại trừ chính nó, và chỉ tìm khi một trong ba giá trị ĐỔI so với đang lưu (R-03-02-10).
 
 ### 5.8 Create
-Nhập: Nhóm*, Mã*, Tên*, Mã số thuế, Điện thoại, Email, Địa chỉ, Trạng thái (mặc định true — R-03-02-18), `HotelId` (tuỳ chọn, đối chiếu), `ConfirmWarnings`. Thứ tự: khách sạn của lệnh (403) → bắt buộc / độ dài (R-03-02-4/6/11) → Email (R-03-02-12) → nhóm cùng khách sạn đang Sử dụng (R-03-02-3) → trùng Mã «Mã đã tồn tại» (R-03-02-5) → đối tác mặc định (R-03-02-22/24) → trùng mềm: chưa xác nhận ⇒ không ghi, trả `Field = ConfirmWarnings` kèm câu đếm (R-03-02-9) → ghi + nhật ký một dòng mỗi trường cùng giao dịch (R-03-02-29/30). ĐÂY LÀ ĐƯỜNG THÊM DUY NHẤT (form, Nhập Excel, module #20).
+Nhập: Nhóm*, Mã*, Tên*, Mã số thuế, Điện thoại, Email, Địa chỉ, Trạng thái (mặc định true — R-03-02-18), `HotelId` (tuỳ chọn, đối chiếu), `ConfirmWarnings`. Thứ tự: khách sạn của lệnh (403) → bắt buộc / độ dài (R-03-02-4/6/11) → Email (R-03-02-12) → nhóm cùng khách sạn đang Sử dụng (R-03-02-3) → trùng Mã «Mã đã tồn tại» (R-03-02-5) → đối tác mặc định (R-03-02-22/24) → trùng mềm: chưa xác nhận ⇒ không ghi, trả `Field = ConfirmWarnings` kèm câu đếm (R-03-02-9) → ghi + nhật ký một dòng mỗi trường cùng giao dịch SERIALIZABLE; nhóm được ĐỌC LẠI trong giao dịch ghi (bị Ngừng / xoá chen ⇒ cùng lỗi nhóm, không ghi; bế tắc 1205 ⇒ CONCURRENT_WRITE — A-145) (R-03-02-29/30). ĐÂY LÀ ĐƯỜNG THÊM DUY NHẤT (form, Nhập Excel, module #20).
 
 ### 5.9 Edit
-Như Create, loại trừ chính nó; `Status` bắt buộc gửi; đối tác mặc định không tắt được (R-03-02-24); Email chỉ kiểm khi ĐỔI (R-03-02-12); nhóm: giữ nguyên nhóm đang gắn thì không đòi còn Sử dụng, đổi nhóm thì nhóm mới phải đang Sử dụng [AI-PROPOSED — DDL «nhóm đang Sử dụng khi chọn mới»]; trùng mềm chỉ khi đổi Tên / MST / Điện thoại (R-03-02-10); đổi nhóm không đổi đơn đã có (R-03-02-17); không trường nào đổi ⇒ không ghi.
+Như Create, loại trừ chính nó; `ExpectedUpdatedDate` bắt buộc — mốc khoá lạc quan của bản ghi lúc mở hộp (thiếu ⇒ «Thiếu mốc thời gian…»; lệch, hoặc người khác sửa / bật-tắt hàng loạt / xoá chen giữa lúc nạp và lúc lưu — `UpdatedDate` là concurrency token ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», không ghi; A-140 C2, A-141); `Status` bắt buộc gửi; đối tác mặc định không tắt được (R-03-02-24); Email chỉ kiểm khi ĐỔI (R-03-02-12); nhóm: giữ nguyên nhóm đang gắn thì không đòi còn Sử dụng, đổi nhóm thì nhóm mới phải đang Sử dụng [AI-PROPOSED — DDL «nhóm đang Sử dụng khi chọn mới»] — nhóm ĐỌC LẠI trong giao dịch ghi SERIALIZABLE (A-145); trùng mềm chỉ khi đổi Tên / MST / Điện thoại (R-03-02-10); đổi nhóm không đổi đơn đã có (R-03-02-17); không trường nào đổi ⇒ không ghi.
 
 ### 5.10 Delete
-Đối tác mặc định ⇒ từ chối «Đối tác mặc định không xoá được» (R-03-02-24). Đếm lại `Reservation` + `PartnerReceipt` trong giao dịch xoá; > 0 ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng» (R-03-02-20); = 0 ⇒ xoá thật + nhật ký (R-03-02-21: hộp xác nhận ở giao diện).
+Đối tác mặc định ⇒ từ chối «Đối tác mặc định không xoá được» (R-03-02-24). Nạp bản ghi + đếm lại `Reservation` + `PartnerReceipt` + xoá trong MỘT giao dịch SERIALIZABLE (§9.7; bế tắc ⇒ CONCURRENT_WRITE); > 0 ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng» (R-03-02-20); = 0 ⇒ xoá thật + nhật ký (R-03-02-21: hộp xác nhận ở giao diện).
 
 ### 5.11 CountReferences · 5.12 CountReferencesBatch
 Số tham chiếu theo bảng (một dòng) / theo dòng đã chọn, cho hộp đếm-trước.
 
 ### 5.13 BatchDelete · 5.14 BatchActivate · 5.15 BatchDeactivate
-Từng dòng, tối đa 100 (R-03-02-35). Xoá: dòng mặc định ⇒ `DEFAULT_PROTECTED`, dòng còn tham chiếu ⇒ `IN_USE`. Ngừng: dòng mặc định ⇒ `DEFAULT_PROTECTED`. Dòng không còn / khách sạn khác ⇒ `NOT_FOUND`. Nhật ký lô: một dòng tổng kết (DEVIATION D2).
+Từng dòng, tối đa 100 (R-03-02-35). Xoá: dòng mặc định ⇒ `DEFAULT_PROTECTED`, dòng còn tham chiếu ⇒ `IN_USE`. Ngừng: dòng mặc định ⇒ `DEFAULT_PROTECTED`. Dòng không còn / khách sạn khác ⇒ `NOT_FOUND`. Nhật ký lô: một dòng tổng kết (DEVIATION D2). Xoá lô đếm tham chiếu TRONG giao dịch lô SERIALIZABLE (`ValidateInTransaction`); bật / tắt đặt mốc `CatalogEditStamp.Next(…, ctx.Now)`; bế tắc ⇒ `CONCURRENT_WRITE`, token ⇒ `ERR-STATE` theo dòng (A-141).
 
 ### 5.16 Export
 Quyền `Export`, CHỈ khách sạn của vai trò (khách sạn khác ⇒ 403, cả hai chế độ); toàn bộ theo bộ lọc hoặc đã chọn; cột Mã · Tên · Nhóm nguồn khách · Mã số thuế · Điện thoại · Email · Địa chỉ · Trạng thái · Ngày tạo · Ngày sửa (R-03-02-33).
@@ -115,7 +115,7 @@ Trích mã: bắt buộc / độ dài / cắt khoảng trắng R-03-02-4/6/11 (�
 
 ## 7. Permission matrix
 
-`Partner/Index` (SearchPaged · Count · GetById · SearchHotels · SearchGroups · GetDefaultStatus · FindDuplicates · CountReferences · CountReferencesBatch) · `Edit` (Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import) · `Delete` (Delete · BatchDelete) · `Export` (Export) · `Detail` (đăng ký, không dùng). Script SSO `scripts/sql/2026-11-26_sso-079_partner.sql` (menu «Đối tác»). SRS mã `M03-F02-*` chỉ để truy vết (A-09).
+`Partner/Index` (SearchPaged · Count · GetById · SearchHotels · SearchGroups · GetDefaultStatus · FindDuplicates · CountReferences · CountReferencesBatch) · `Edit` (Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import) · `Delete` (Delete · BatchDelete) · `Export` (Export). Không đăng ký `Detail` (bỏ 2026-12-03, dev chốt). Script SSO `scripts/sql/2026-11-26_sso-079_partner.sql` (menu «Đối tác»). SRS mã `M03-F02-*` chỉ để truy vết (A-09).
 
 ## 8. State machine
 
@@ -130,13 +130,13 @@ Chỉ tạo Mã `KHACH_LE` (mọi kiểu hoa thường / khoảng trắng) khi k
 ### 9.3 Module #20 Customer
 «Tạo đối tác từ khách này» gọi `IPartnerService.Create`; luật riêng R-03-03-56 (từ chối `KHACH_LE`, `Status` true) do #20 kiểm TRƯỚC bằng `PartnerRules.IsDefaultCode`.
 ### 9.4 Đọc chéo khách sạn
-Chỉ SearchPaged · Count · GetDefaultStatus; khách sạn xem phải đang Sử dụng. GetById / FindDuplicates / CountReferences không đọc chéo.
+Chỉ SearchPaged · Count · GetDefaultStatus; khách sạn xem phải đang Sử dụng. GetById / FindDuplicates / CountReferences không đọc chéo. SearchPaged / Count: trần 1000 đối tác khớp bộ lọc (như PartnerGroup — dev chốt 2026-12-03); quá ⇒ «… hãy lọc hẹp hơn …» (field `HotelId`). Hàm đọc chéo không phân trang ở CSDL — backlog.
 ### 9.5 Ghi vào khách sạn khác
 Create / Edit mang `HotelId` khác ⇒ 403; theo Id khách sạn khác ⇒ 403; hàng loạt ⇒ NOT_FOUND từng dòng; Xuất ⇒ 403; `PartnerGroupId` của khách sạn khác ⇒ 403.
 ### 9.6 Email cũ sai dạng
 Lưu được khi `Email` không đổi (so sau khi cắt khoảng trắng); đổi sang giá trị sai ⇒ chặn (R-03-02-12).
 ### 9.7 Xoá khi có tham chiếu phát sinh giữa lúc đếm và ghi
-Đếm lại trong giao dịch xoá; khe hở còn lại chấp nhận (không khoá ngoại vật lý) [AI-PROPOSED].
+Xoá đơn và Xoá lô đếm lại trong giao dịch xoá ở mức SERIALIZABLE (khoá khoảng của phép đếm giữ tới khi commit) — KHÔNG còn «khe chấp nhận» (dev chốt 2026-12-03, A-141 / A-142). Bế tắc 1205 ⇒ «ghi cùng lúc, thử lại» (CONCURRENT_WRITE), không ghi gì.
 ### 9.8 Bản ghi không còn
 «Dữ liệu không tồn tại».
 ### 9.9 Nhập Excel

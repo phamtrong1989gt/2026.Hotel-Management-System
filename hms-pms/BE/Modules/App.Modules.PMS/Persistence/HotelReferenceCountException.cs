@@ -1,7 +1,7 @@
 namespace App.Modules.PMS.Persistence;
 
 /// <summary>
-/// Không đếm được tham chiếu DC-12 của khách sạn (lỗi hạ tầng, hoặc MỘT trong 70 bảng của <see cref="HotelReferenceTables"/> chưa có trong CSDL thật) — NÉM ra chứ KHÔNG nuốt / bỏ qua bảng thiếu (fail-closed: không đếm được thì KHÔNG cho Ngừng sử dụng;
+/// Không đếm được tham chiếu DC-12 của khách sạn (lỗi hạ tầng, hoặc MỘT trong 75 bảng của <see cref="HotelReferenceTables"/> chưa có trong CSDL thật) — NÉM ra chứ KHÔNG nuốt / bỏ qua bảng thiếu (fail-closed: không đếm được thì KHÔNG cho Ngừng sử dụng;
 /// PRD Hotel 9.9, dev: «thiếu bảng trong CSDL thật ⇒ không nuốt lỗi im lặng»). <see cref="Exception.InnerException"/> là lỗi gốc của CSDL (thường nêu đúng tên bảng thiếu).
 /// </summary>
 public sealed class HotelReferenceCountException : Exception

@@ -67,7 +67,7 @@ CREATE TABLE dbo.GuestClass (
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Code ON dbo.GuestClass (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Name ON dbo.GuestClass (HotelId, Name);
--- KHÔNG có dữ liệu khởi tạo lúc cài đặt (R-01-02-14, R-01-02-19; A-97): "khách sạn mới tự tạo danh mục mặc định" làm sau.
+-- KHÔNG có dữ liệu khởi tạo lúc CÀI ĐẶT (R-01-02-14, R-01-02-19; A-97). Khách sạn MỚI được nạp 8 hạng khách chuẩn khi tạo khách sạn (A-107 — HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.GuestClasses; xem §9.8).
 ```
 
 > Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ TRONG khách sạn đó; khách sạn khác dùng cùng Mã / Tên được (R-01-02-3, R-01-02-4).
@@ -270,7 +270,7 @@ Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M01-F02-VIEW/-ADD/-
 | Delete | `[AuthorizePermission("Delete")]` |
 | Export · Import · BatchDelete | KHÔNG có (UI-01-02-2) |
 
-Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `GuestClass/Index`, `GuestClass/Detail`, `GuestClass/Edit`, `GuestClass/Delete` — theo `01-GuestClass.md` "Quyền cần seed". `Detail` được seed theo bộ mặc định nhưng KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) `[AI-PROPOSED]`.
+Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `GuestClass/Index`, `GuestClass/Edit`, `GuestClass/Delete` — theo `01-GuestClass.md` "Quyền cần seed". `Detail` (bộ mặc định của prompt) ĐÃ BỎ khỏi script SSO — KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) (A-140 C1 / A-145).
 
 ## 8. State machine
 
@@ -282,6 +282,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Trigger:** thêm / sửa với Mã (hoặc Tên) đã có TRONG khách sạn đang mở — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
 - **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_GuestClass_HotelId_Code`, `UX_GuestClass_HotelId_Name` bắt race condition.
 - **Handling:** Reject với message "Mã đã tồn tại" / "Tên đã tồn tại" dưới đúng ô; không ghi (R-01-02-5).
+- **Tranh chấp (A-145):** hai lượt Thêm / Sửa cùng Mã (hoặc Tên) đều qua bước kiểm trước ⇒ chỉ mục duy nhất chặn lượt sau; máy chủ đọc TÊN chỉ mục (`UX_GuestClass_HotelId_Code` / `_Name`) và trả đúng câu của bước kiểm trước («Mã hạng khách 'X' đã tồn tại» / «Tên hạng khách 'X' đã tồn tại») kèm `field` `Code` / `Name` ⇒ lỗi dưới đúng ô; không nhận ra chỉ mục ⇒ câu chung «Mã hoặc Tên … đã tồn tại» không kèm `field`. Không ghi gì (giao dịch huỷ).
 - **Confidence:** ✅ Cert
 - **Why/Alternative considered:** Mã / Tên của bản ghi chỉ ngừng sử dụng KHÔNG được dùng lại; của bản ghi đã xoá thật thì được (R-01-02-4).
 
@@ -322,11 +323,11 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** Reject với message "Dữ liệu không tồn tại".
 - **Confidence:** ✅ Cert
 
-### 9.8 Khách sạn mới — danh mục trống
-- **Trigger:** khách sạn mới được tạo.
-- **Detection:** danh sách hạng khách của khách sạn rỗng.
-- **Handling:** script cài đặt KHÔNG nạp dữ liệu khởi tạo và KHÔNG ghi `SeedLedger` (R-01-02-14, R-01-02-19; A-97): quản trị viên tự tạo. "Khách sạn mới tự tạo danh mục mặc định" (THUONG "Thường", VIP "VIP", VVIP "VVIP"; hai hạng sau bật Nổi bật) — LÀM SAU.
-- **Confidence:** ✅ Cert (A-97)
+### 9.8 Khách sạn mới — được nạp sẵn hạng khách chuẩn (A-107)
+- **Trigger:** khách sạn mới được tạo (sự kiện EV-18 của module Hotel).
+- **Detection:** bên nhận EV-18 `HotelDefaultsHotelCreatedHandler` (đồng bộ, CÙNG giao dịch tạo khách sạn, sau bản ghi con).
+- **Handling:** nạp 8 hạng khách của `HotelStandardCatalog.GuestClasses` cho khách sạn VỪA tạo (THUONG «Thường», VIP, VVIP, KHACH_QUEN, DOANH_NGHIEP, DOAN_TOUR, NOI_BO, CAN_LUU_Y; VIP / VVIP / KHACH_QUEN / CAN_LUU_Y bật Nổi bật; Trạng thái Sử dụng) bằng đường ghi hẹp `AddForNewHotelAsync` (H1b — chỉ INSERT, chỉ khách sạn vừa INSERT trong chính giao dịch); KHÔNG nhật ký riêng (nhật ký tạo khách sạn là MỘT dòng); đụng chỉ mục duy nhất ⇒ rollback cả việc tạo khách sạn (`HOTEL_DEFAULTS_CONFLICT`). Sau khi nạp, dòng chuẩn là bản ghi THƯỜNG: sửa / ngừng / xoá như mọi hạng khách. Script CÀI ĐẶT vẫn KHÔNG nạp dữ liệu khởi tạo và KHÔNG ghi `SeedLedger` (R-01-02-14, R-01-02-19; A-97); module KHÔNG có endpoint seed. Danh sách trống chỉ còn khi quản trị viên tự xoá hết (màn rỗng + nút Thêm).
+- **Confidence:** ✅ Cert (A-107 thay «LÀM SAU» của A-97; mã: `HotelDefaultsHotelCreatedHandler.cs:145-151` + `HotelStandardCatalog.cs`) — đổi 2026-12-03 A-145.
 
 ### 9.9 Hạng Ngừng sử dụng trong module khác
 - **Trigger:** ô chọn hạng khi TẠO MỚI khách / đơn ở module khác.
@@ -336,9 +337,9 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.10 Có khách gán hạng giữa lúc đếm và lúc xoá
 - **Trigger:** `Customer` mới trỏ tới hạng ngay sau lần đếm, trước khi xoá.
-- **Detection:** máy chủ đếm lại ngay trước khi xoá, trong cùng giao dịch xoá.
-- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.6. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
-- **Confidence:** ⚠️ Verify
+- **Detection:** máy chủ đếm lại ngay trước khi xoá, trong cùng giao dịch xoá ở mức **SERIALIZABLE** (khoá khoảng đọc tới khi commit — A-140 C3, lessons #26).
+- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.6. Khách gán hạng chen vào SAU lần đếm lại phải chờ giao dịch xoá kết thúc (hoặc một bên bị huỷ vì bế tắc và làm lại). Không có khoá ngoại vật lý (A-60): phía GHI khách (MOD-03) mà không kiểm lại hạng còn tồn tại thì sau khi xoá đã commit vẫn có thể gán Id cũ — khe hở đó còn, chấp nhận `[AI-PROPOSED]`.
+- **Confidence:** ✅ Cert (đếm lại trong giao dịch — A-140) · ⚠️ Verify (khe hở phía ghi khách)
 
 ### 9.11 Đếm tham chiếu khi bảng Customer chưa có trong CSDL
 - **Trigger:** triển khai MOD-01 trước khi bảng `Customer` (MOD-03) được tạo.
@@ -358,6 +359,12 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** từ chối ở máy chủ (403), không ghi (F-01-02 bảng Ngoại lệ; R-01-02-17, R-01-02-18).
 - **Confidence:** ✅ Cert
 
+### 9.14 Sửa bản ghi người khác vừa đổi
+- **Trigger:** hai người cùng mở hộp Sửa cùng một hạng khách; người thứ nhất Lưu trước khi người thứ hai Lưu.
+- **Detection:** lệnh Sửa mang `ExpectedUpdatedDate` = mốc `UpdatedDate` (chưa sửa ⇒ `CreatedDate`) lúc mở hộp; máy chủ so theo tick với mốc đang lưu, và `UpdatedDate` là concurrency token nên người khác ghi chen giữa lúc so và lúc lưu cũng bị bắt (A-140 C2).
+- **Handling:** Reject ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (trường `ExpectedUpdatedDate`), KHÔNG ghi, KHÔNG nhật ký; giao diện nạp lại bản mới nhất vào hộp. «Lưu» giữ hộp mở dùng mốc của bản vừa lưu nên lưu lần hai của CHÍNH người dùng không bị chặn. Thiếu mốc ⇒ 400 «Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại».
+- **Confidence:** ✅ Cert (A-140, dev «chốt hết theo đề xuất»)
+
 ## 10. Notes
 
 - **Nguồn quy tắc:** `F-01-02-hang-khach.md` R-01-02-1…19 (dẫn BR-M01-xxx ở cột nguồn từng dòng §6 / §9).
@@ -369,7 +376,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Hàm đếm tham chiếu DC-12:** hiện chỉ `Customer.GuestClassId` (R-01-02-13); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá đều ghi cùng giao dịch (R-01-02-16).
 - **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng.
-- **Quyền SSO & script SQL:** seed quyền (`GuestClass/Index · Detail · Edit · Delete`) và script chuyển dữ liệu dùng chung sang từng khách sạn (đợt A-97, lượt sau) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`01-GuestClass.md`).
+- **Quyền SSO & script SQL:** seed quyền (`GuestClass/Index · Edit · Delete`) và script chuyển dữ liệu dùng chung sang từng khách sạn (đợt A-97, lượt sau) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`01-GuestClass.md`).
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 - **Hạng khách KHÔNG ảnh hưởng giá** (R-01-02-11); banner thuộc MOD-06 (R-01-02-12).
 

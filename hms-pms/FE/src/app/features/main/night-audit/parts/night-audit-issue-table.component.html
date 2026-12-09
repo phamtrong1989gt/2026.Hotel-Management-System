@@ -1,0 +1,39 @@
+<!-- parts/night-audit-issue-table.component.html — thẻ «Vướng» (readonly-table = g-simple-table của lõi) + phân trang 50 / 100. Ô tuỳ biến: Mức (nhãn icon + chữ), Mã vướng / mã kiểm, Thông điệp (xuống dòng + «Hiện n trong N»), Người thực hiện, tác vụ. -->
+<div [class.is-muted]="busy" [attr.aria-busy]="busy">
+  <g-simple-table [columns]="columns" [rows]="items" caption="night-audit.issue.caption" [emptyText]="emptyText" [sttOffset]="(pageIndex - 1) * pageSize">
+    <ng-template gSimpleCell="date" let-row>{{ row.date ? (row.date | date: 'dd/MM/yyyy') : ('night-audit.scan.current' | translate) }}</ng-template>
+    <ng-template gSimpleCell="level" let-row>
+      @let t = tone(row.level);
+      <span class="g-status g-status--{{ t.tone }}"><mat-icon>{{ t.icon }}</mat-icon>{{ t.key | translate }}</span>
+    </ng-template>
+    <ng-template gSimpleCell="issueCode" let-row>
+      <div class="g-text--strong">{{ row.issueCode }}</div>
+      <div class="g-text--xs g-text--muted">{{ row.checkCode }}</div>
+    </ng-template>
+    <ng-template gSimpleCell="message" let-row>
+      <div>{{ row.message }}</div>
+      @let m = more(row);
+      @if (m) { <div class="g-text--xs g-text--muted">{{ m.key | translate: m.params }}</div> }
+    </ng-template>
+    <ng-template gSimpleCell="actorName" let-row>
+      <div>{{ row.actorName || ('night-audit.issue.unknownActor' | translate) }}</div>
+      @if (row.actedAt) { <div class="g-text--xs g-text--muted">{{ row.actedAt | date: 'dd/MM/yyyy HH:mm' }}</div> }
+    </ng-template>
+    <ng-template gSimpleCell="fix" let-row>
+      @let target = fixTarget(row);
+      <span class="g-cluster">
+        @if (target) {
+          <g-button type="text" size="sm" icon="build" [iconOnly]="true" [ariaLabel]="'night-audit.issue.openFix' | translate" [matTooltip]="'night-audit.issue.openFix' | translate" (click)="openFix.emit(target)" />
+          @if (more(row)) {
+            <g-button type="text" size="sm" icon="list" [iconOnly]="true" [ariaLabel]="'night-audit.issue.viewAll' | translate" [matTooltip]="'night-audit.issue.viewAll' | translate" (click)="openFix.emit(listTarget(row)!)" />
+          }
+        } @else if (support(row)) {
+          <span class="g-status g-status--info g-status--sm" [matTooltip]="'night-audit.issue.needsSupportHint' | translate"><mat-icon>support_agent</mat-icon>{{ 'night-audit.issue.needsSupport' | translate }}</span>
+        }
+      </span>
+    </ng-template>
+  </g-simple-table>
+  @if (total > pageSizeOptions[0]) {
+    <mat-paginator class="paginator-table" [length]="total" [pageSize]="pageSize" [pageIndex]="pageIndex - 1" [pageSizeOptions]="pageSizeOptions" (page)="onPage($event)" showFirstLastButtons />
+  }
+</div>

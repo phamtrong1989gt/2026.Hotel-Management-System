@@ -3,7 +3,7 @@
 Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — ghi ở đây + RULE-DEBT nếu là luật). Mỗi mục: mô tả · loại (VIBE/FIX/SPEC/LÕI) · lớp (BE/FE/spec).
 
 - [ ] Tra cứu mã số thuế (R-03-02-14…16): chờ chọn dịch vụ ngoài (R-03-02-36) · VIBE · BE/FE
-- [ ] Đọc chéo khách sạn có phân trang ở CSDL (hiện `GetAllFromHotelAsync` tải hết rồi cắt trang; đối tác có thể nhiều) · LÕI/module · BE
+- [ ] Đọc chéo khách sạn có phân trang ở CSDL (hiện `GetAllFromHotelAsync` tải hết tập khớp bộ lọc rồi cắt trang; từ 2026-12-03 có trần 1000 dòng ⇒ báo «lọc hẹp hơn», nhưng vẫn nạp cả tập trước khi so trần — cần hàm `Take` / `Count` đọc chéo ở lớp nền HotelScope, ngoài module) · LÕI/module · BE
 - [ ] Khung nhập Excel chưa có mức CẢNH BÁO riêng cho dòng hợp lệ (module nối vào `Message`) · LÕI · BE/FE
 - [ ] `CatalogImportBase.WithDuplicateCheck` ghi nhớ giá trị của cả dòng bị loại vì lỗi khác ⇒ lượt Kiểm tra lệch lượt Nhập · LÕI · BE
 - [ ] Từ giai đoạn phân quyền theo khách sạn: kiểm vai trò ở khách sạn nguồn trước khi đọc chéo (A-84) · FIX · BE

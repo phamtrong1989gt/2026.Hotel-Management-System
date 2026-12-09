@@ -12,6 +12,9 @@ namespace App.Tests.PMS.Modules.Warehouse;
 /// <param name="ServiceLog">Nhật ký kỹ thuật của dịch vụ.</param>
 public sealed record WarehouseRequest(ProbeOperationalContext Db, HotelContext Hotel, WarehouseService Service, ListLogger<WarehouseService> ServiceLog)
 {
+    /// <summary>Bộ chạy giao dịch của request (bọc bộ chạy THẬT): mức cô lập đã xin + việc «người khác ghi chen» trước giao dịch đầu tiên (A-140 C3).</summary>
+    public App.Tests.PMS.Modules.CatalogStamp.CatalogTransactionProbe Transactions { get; init; } = null!;
+
     /// <summary>Lỗi kỹ thuật đã ghi (đưa vào thông điệp assertion để biết nguyên nhân khi dịch vụ đổi ngoại lệ thành thông báo chung).</summary>
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));
 }

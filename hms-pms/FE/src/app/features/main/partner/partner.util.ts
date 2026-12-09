@@ -10,7 +10,10 @@
 import { PARTNER_DEFAULT_CODE } from './partner.model';
 import type { PartnerDuplicate, PartnerGroupOption, PartnerHotelOption } from './partner.model';
 
-/** Payload ghi (Thêm / Sửa) — ĐỦ trường của CreatePartnerCommand / EditPartnerCommand: `id` chỉ có khi Sửa; `hotelId` = khách sạn màn đang xem (đối chiếu ở máy chủ), null = không gửi. */
+/**
+ * Payload ghi (Thêm / Sửa) — ĐỦ trường của CreatePartnerCommand / EditPartnerCommand: `id` chỉ có khi Sửa; `hotelId` = khách sạn màn đang xem (đối chiếu ở máy chủ), null = không gửi.
+ * `expectedUpdatedDate` CHỈ khi Sửa — mốc khoá lạc quan (A-140 C2, A-141) do hộp gắn LÚC GỬI bằng `withEditStamp` (`features/shared/catalog-edit-stamp.util.ts`), `buildWritePayload` KHÔNG đặt.
+ */
 export interface PartnerWritePayload {
   id?: number;
   hotelId: number | null;
@@ -23,6 +26,7 @@ export interface PartnerWritePayload {
   address: string | null;
   status: boolean;
   confirmWarnings: boolean;
+  expectedUpdatedDate?: string | null;
 }
 
 /** Thân của POST /FindDuplicates (BE FindPartnerDuplicatesCommand). */

@@ -18,7 +18,7 @@ public sealed class EInvoiceReplayRaceTests : IDisposable
 
     private static CreateEInvoiceTaxRateMapCommand Add(decimal rate, ETaxRateType type, string requestId) => new() { TaxRate = rate, TaxRateType = type, RequestId = requestId };
 
-    private static EditEInvoiceTaxRateMapCommand Change(int id, ETaxRateType type, string requestId) => new() { Id = id, TaxRateType = type, RequestId = requestId };
+    private static EditEInvoiceTaxRateMapCommand Change(int id, ETaxRateType type, string requestId, DateTime stamp) => new() { Id = id, TaxRateType = type, RequestId = requestId, ExpectedUpdatedDate = stamp };   // mốc lúc mở hộp (A-145)
 
     private static T Run<T>(Task<APIResponse<T>> command) where T : class
     {
@@ -72,7 +72,10 @@ public sealed class EInvoiceReplayRaceTests : IDisposable
         var loser = _rig.Request(beforeTransaction: () =>
         {
             Run(_rig.Request().Service.Edit(Command("2", "r2")));
-            Run(_rig.Request().Service.Edit(Command("3", "r3")));
+            // Lần sửa thứ hai mở hộp SAU lần r2 (mốc ExpectedUpdatedDate mới — A-140 C2), không dùng chi tiết cũ.
+            var afterR2 = EInvoiceRig.EditOf(_rig.DetailAsync(item.Id).GetAwaiter().GetResult(), "r3");
+            afterR2.TemplateNo = "3";
+            Run(_rig.Request().Service.Edit(afterR2));
             _rig.SeedInvoice(1, item.Id);
         });
 
@@ -107,14 +110,15 @@ public sealed class EInvoiceReplayRaceTests : IDisposable
     [Fact]
     public async Task SuaAnhXa_BenThangVuaGhiRoiDongBiXoa_TraKetQuaCu_KhongBaoKhongTonTai()
     {
-        var id = Run(_rig.Request().Tax.CreateEInvoiceTaxRateMap(Add(0, ETaxRateType.Percent0, "t1"))).Id!.Value;
+        var created = Run(_rig.Request().Tax.CreateEInvoiceTaxRateMap(Add(0, ETaxRateType.Percent0, "t1")));
+        var (id, opened) = (created.Id!.Value, created.Item!.CreatedDate);   // cả hai lượt cùng mở hộp trên bản chưa sửa
         var loser = _rig.Request(beforeTransaction: () =>
         {
-            Run(_rig.Request().Tax.Edit(Change(id, ETaxRateType.KCT_KhongChiuThue, "t2")));
+            Run(_rig.Request().Tax.Edit(Change(id, ETaxRateType.KCT_KhongChiuThue, "t2", opened)));
             Run(_rig.Request().Tax.Delete(id, "t3"));
         });
 
-        var response = await loser.Tax.Edit(Change(id, ETaxRateType.KCT_KhongChiuThue, "t2"));
+        var response = await loser.Tax.Edit(Change(id, ETaxRateType.KCT_KhongChiuThue, "t2", opened));
 
         AssertReplayed(response.Status, response.Data.IsDuplicate, response.Data.ResultCode);
         _rig.Rows("EInvoiceTaxRateMap").Should().Be(0);

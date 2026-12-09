@@ -1,0 +1,46 @@
+{
+  "SheetName": "Đền bù và điều chỉnh",
+  "FileName": "BaoCaoKiemSoatNoiBo",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Người / Tháng"
+    },
+    {
+      "PropertyName": "CompensationCount",
+      "Header": "Số GD đền bù"
+    },
+    {
+      "PropertyName": "CompensationTotal",
+      "Header": "Đền bù - Tổng cộng"
+    },
+    {
+      "PropertyName": "CompensationNet",
+      "Header": "Đền bù - Doanh thu thuần"
+    },
+    {
+      "PropertyName": "AdjustmentCount",
+      "Header": "Số GD điều chỉnh"
+    },
+    {
+      "PropertyName": "AdjustmentTotal",
+      "Header": "Điều chỉnh - Tổng cộng"
+    },
+    {
+      "PropertyName": "AdjustmentNet",
+      "Header": "Điều chỉnh - Doanh thu thuần"
+    },
+    {
+      "PropertyName": "Deduction",
+      "Header": "Giảm trừ"
+    },
+    {
+      "PropertyName": "RoomRevenue",
+      "Header": "Doanh thu phòng"
+    },
+    {
+      "PropertyName": "Percent",
+      "Header": "Tỷ lệ (%)"
+    }
+  ]
+}

@@ -27,7 +27,7 @@ public sealed class PartnerGroupHotelIsolationTests : IDisposable
         read.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("đọc theo Id nhóm khách sạn khác ⇒ 403 (HOTEL_ACCESS_DENIED)");
 
         var edit = _rig.Request(PartnerGroupServiceRig.Dept1);
-        var edited = await edit.Service.Edit(new() { Id = groupB, Code = "OTA-B", Name = "Bi doi ten", IsOta = false, Status = false });
+        var edited = await edit.Service.Edit(new() { Id = groupB, ExpectedUpdatedDate = _rig.StampOf(groupB), Code = "OTA-B", Name = "Bi doi ten", IsOta = false, Status = false });
         edited.Status.Should().BeFalse();
         edit.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("sửa nhóm khách sạn khác ⇒ 403");
 
@@ -62,7 +62,7 @@ public sealed class PartnerGroupHotelIsolationTests : IDisposable
         _rig.Count("SELECT COUNT(*) FROM \"PartnerGroup\" WHERE Code = 'DAI_LY'").Should().Be(0, "không ghi ở khách sạn nào");
 
         var edit = _rig.Request(PartnerGroupServiceRig.Dept1);
-        var edited = await edit.Service.Edit(new() { Id = own, HotelId = 2, Code = "KHACH_LE", Name = "Doi ten", IsOta = true, Status = true });
+        var edited = await edit.Service.Edit(new() { Id = own, ExpectedUpdatedDate = _rig.StampOf(own), HotelId = 2, Code = "KHACH_LE", Name = "Doi ten", IsOta = true, Status = true });
         edited.Status.Should().BeFalse();
         edit.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("Sửa mang HotelId của khách sạn KHÁC ⇒ 403 dù Id là nhóm của mình");
         _rig.Rows($"SELECT Name, IsOta FROM \"PartnerGroup\" WHERE Id = {own}").Should().Equal(["Khach le|0"], "Sửa bị từ chối trước khi đọc / ghi ⇒ tên và cờ OTA không đổi");

@@ -14,3 +14,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] LÕI: `g-dialog-footer` xác nhận xoá không nhận tiêu đề / nhãn nút / cỡ hộp (spec F-09-05 M3) · LÕI · FE
 - [ ] LÕI: ô chọn và ô tiền của lõi không vẽ lỗi máy chủ dưới ô; nút `g-header` không có trạng thái đang nạp · LÕI · FE
 - [ ] Chỉ mục cho câu đếm mức thuế của khung «chưa ánh xạ» (`TransactionRepository.CountRevenueByTaxRateAsync`: lọc HotelId · Nature · Page, nhóm TaxRate): đo trên dữ liệu lớn trước rồi mới đề xuất; lượt này KHÔNG đổi DDL · FIX · sql
+- [ ] Ghi nợ A-140: ApiEndpoint nhận được chuỗi query chứa token (vd ?token=…) và lưu rõ, hiện ở nhật ký / lưới — mặc định KHÔNG chặn; khi chặn: từ chối query có khoá dạng token / key / secret hoặc chuyển sang ô khoá mã hoá · VIBE · BE+FE
+- [ ] A-140 review (lessons #13): EditEInvoiceSettingCommand.LateInvoiceWarnDays là int? KHÔNG [Required] (trống = tắt cảnh báo — R-09-04-29) ⇒ client bỏ trường cũng lặng lẽ tắt cảnh báo; FE luôn gửi đủ. Khi sửa: tách «trống có chủ đích» khỏi «thiếu trường» (vd cờ riêng hoặc [Required] + giá trị 0 = tắt) · VIBE · BE+FE.

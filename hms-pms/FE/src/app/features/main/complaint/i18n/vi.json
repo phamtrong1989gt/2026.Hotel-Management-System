@@ -1,0 +1,296 @@
+{
+  "complaint": {
+    "title": "Khiếu nại",
+    "title-l": "Danh sách khiếu nại",
+    "helpTitle": "Màn này dùng để làm gì?",
+    "helpBody": "Ghi và theo dõi khiếu nại của khách theo đơn đặt phòng của khách sạn đang mở: phân công người phụ trách, bắt đầu xử lý, đóng với cách xử lý và mở lại khi khách phản hồi; ghi hoặc gắn đền bù bằng tiền và hoàn tiền sau Check-out. Ba thẻ đếm không đổi theo bộ lọc. Không xuất / nhập Excel, không xoá khiếu nại.",
+    "id": "Mã khiếu nại",
+    "createdDate": "Ngày ghi nhận",
+    "bookingReference": "Mã đặt phòng",
+    "roomCode": "Phòng lúc ghi",
+    "currentRoomCode": "Phòng hiện tại",
+    "complaintCategoryId": "Loại",
+    "severity": "Mức độ",
+    "status": "Trạng thái",
+    "assignedUserId": "Người phụ trách",
+    "assignedUserName": "Người phụ trách",
+    "compensationAmount": "Số tiền đền bù",
+    "createdUser": "Người ghi nhận",
+    "description": "Mô tả",
+    "reservationStatus": "Trạng thái đơn",
+    "ordererFullName": "Người đặt",
+    "bookingName": "Tên đặt phòng",
+    "reservationRoomId": "Phòng liên quan",
+    "rooms": "Phòng-đơn của đơn",
+    "resolvedNote": "Cách xử lý",
+    "resolvedDate": "Ngày xử lý xong",
+    "hasActiveCompensation": "Có đền bù hiệu lực",
+    "isAnonymized": "Đã ẩn danh hoá",
+    "unlinkedCompensationCount": "Giao dịch đền bù chưa gắn",
+    "add": "Ghi khiếu nại",
+    "viewDetail": "Xem chi tiết",
+    "close": "Đóng",
+    "cancel": "Huỷ",
+    "save": "Lưu",
+    "confirm": "Xác nhận",
+    "retry": "Thử lại",
+    "reload": "Tải lại",
+    "unassigned": "Chưa phân công",
+    "cancelled": "Đã huỷ",
+    "noRoom": "Chưa xếp phòng",
+    "categoryInactive": "Ngừng sử dụng",
+    "empty": "Khách sạn chưa có khiếu nại nào",
+    "emptyFiltered": "Không có khiếu nại khớp bộ lọc",
+    "clearFilter": "Xóa bộ lọc",
+    "clearFilterN": "Xóa bộ lọc ({{n}})",
+    "loadError": "Không tải được danh sách khiếu nại",
+    "loadErrorHint": "Kiểm tra kết nối rồi bấm Thử lại.",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "{{label}}, {{count}} khiếu nại",
+    "noCompensation": "Chưa có đền bù bằng tiền",
+    "noRefund": "Chưa gắn giao dịch hoàn tiền",
+    "notAssignedHint": "Chưa có người phụ trách, hãy phân công trước",
+    "dupWarn": "Lệnh này đã được xử lý ở lần gửi trước với nội dung khác; hãy kiểm tra lại khiếu nại trước khi làm tiếp.",
+    "lost": "Không nhận được phản hồi của máy chủ. Bấm lại để gửi đúng lệnh cũ (không ghi hai lần).",
+    "saveFailed": "Không lưu được, vui lòng thử lại.",
+    "filter": {
+      "me": "Tôi"
+    },
+    "tiles": {
+      "label": "Số khiếu nại cần chú ý",
+      "open": "Chưa xử lý xong",
+      "high": "Mức Cao",
+      "mine": "Giao cho tôi",
+      "error": "Không tải được số đếm"
+    },
+    "statusName": {
+      "open": "Mới ghi nhận",
+      "inProgress": "Đang xử lý",
+      "resolved": "Đã xử lý xong",
+      "unknown": "Không rõ"
+    },
+    "severityName": {
+      "low": "Thấp",
+      "medium": "Trung bình",
+      "high": "Cao",
+      "unknown": "Không rõ"
+    },
+    "compensationFilter": {
+      "0": "Không",
+      "1": "Có",
+      "2": "Đã huỷ"
+    },
+    "roomStatus": {
+      "noShow": "Khách không đến",
+      "booked": "Giữ chỗ",
+      "cancel": "Đã huỷ",
+      "checkin": "Đang ở",
+      "checkout": "Đã trả phòng",
+      "unknown": "Không rõ"
+    },
+    "section": {
+      "complaint": "Khiếu nại",
+      "reservation": "Đơn đặt phòng",
+      "content": "Nội dung khiếu nại",
+      "handling": "Xử lý",
+      "compensation": "Đền bù bằng tiền",
+      "refund": "Hoàn tiền sau Check-out"
+    },
+    "act": {
+      "edit": "Sửa",
+      "assign": "Phân công",
+      "start": "Bắt đầu xử lý",
+      "resolve": "Đã xử lý xong",
+      "reopen": "Mở lại",
+      "compensate": "Ghi đền bù",
+      "linkCompensation": "Gắn đền bù đã ghi",
+      "unlinkCompensation": "Gỡ gắn đền bù",
+      "linkRefund": "Gắn hoàn tiền",
+      "unlinkRefund": "Gỡ gắn hoàn tiền"
+    },
+    "postBlock": {
+      "notConfigured": "Khách sạn chưa cấu hình dịch vụ đền bù",
+      "ended": "Đơn không còn phòng đang giữ chỗ hoặc đang ở, không ghi được đền bù; hoàn tiền sau Check-out ghi bằng điều chỉnh ở chức năng giao dịch rồi gắn vào khiếu nại",
+      "stateUnknown": "Không xác định được trạng thái của đơn, không ghi được đền bù"
+    },
+    "detail": {
+      "title": "Khiếu nại {{id}}",
+      "loadError": "Không tải được khiếu nại",
+      "missing": "Dữ liệu không tồn tại",
+      "audit": {
+        "created": "Ghi lúc {{at}} bởi {{by}}",
+        "updated": "cập nhật lúc {{at}} bởi {{by}}"
+      }
+    },
+    "tx": {
+      "service": "Dịch vụ",
+      "amount": "Số tiền",
+      "folio": "Folio và trang",
+      "folioRoom": "Folio phòng-đơn {{id}} · trang {{page}}",
+      "folioMain": "Sổ quỹ chung · trang {{page}}",
+      "room": "Phòng liên quan",
+      "dateSystem": "Ngày hệ thống",
+      "createdUser": "Người ghi",
+      "reason": "Lý do",
+      "note": "Ghi chú"
+    },
+    "form": {
+      "reservationKeyword": "Tìm đơn",
+      "reservationId": "Đơn",
+      "reservationRoomId": "Phòng liên quan",
+      "complaintCategoryId": "Loại khiếu nại",
+      "severity": "Mức độ",
+      "description": "Mô tả",
+      "assignedUserId": "Người phụ trách",
+      "resolvedNote": "Cách xử lý",
+      "reopenReason": "Lý do mở lại",
+      "useReservationRoomId": "Phòng liên quan",
+      "folioReservationRoomId": "Folio chịu ghi",
+      "page": "Trang",
+      "amount": "Số tiền đền bù",
+      "reason": "Lý do đền bù",
+      "linkReason": "Lý do gắn",
+      "generalRoom": "Khiếu nại chung của đơn",
+      "searchHint": "Gõ từ 2 ký tự: mã đặt phòng, tên đặt phòng, người đặt hoặc số phòng",
+      "searchMore": "Có nhiều hơn 20 đơn, hãy nhập chuỗi tìm cụ thể hơn",
+      "reservationLocked": "Đã gắn giao dịch, gỡ gắn để đổi đơn",
+      "noIdHint": "Không nhập số giấy tờ của khách",
+      "valid": "Đã nhập đủ thông tin",
+      "invalid": "Còn thông tin chưa hợp lệ"
+    },
+    "edit": {
+      "titleCreate": "Ghi khiếu nại",
+      "titleEdit": "Sửa khiếu nại {{id}}",
+      "loadError": "Không tải được dữ liệu của hộp",
+      "resolved": "Khiếu nại đã xử lý xong, không sửa được"
+    },
+    "duplicate": {
+      "title": "Đã có khiếu nại cùng loại",
+      "message": "Đơn này đã có khiếu nại cùng loại chưa xử lý xong: mã {{id}}",
+      "hint": "Hai khiếu nại cùng loại vẫn hợp lệ nếu là hai sự việc khác nhau",
+      "ok": "Vẫn ghi",
+      "dismiss": "Đóng cảnh báo"
+    },
+    "assign": {
+      "title": "Phân công khiếu nại {{id}}",
+      "group": "Người phụ trách",
+      "toMe": "Giao cho tôi"
+    },
+    "resolve": {
+      "title": "Đã xử lý xong khiếu nại {{id}}",
+      "group": "Cách xử lý",
+      "anonymized": "Khách của đơn đã ẩn danh hoá: mô tả khiếu nại và cách xử lý bạn nhập sẽ bị che khi đóng",
+      "noCompensation": "Khiếu nại này chưa gắn đền bù bằng tiền; sau khi đóng chỉ ghi hoặc gắn được đền bù nếu mở lại",
+      "unlinked": "Đơn có {{n}} giao dịch đền bù đã ghi chưa gắn khiếu nại nào; gắn trước khi đóng nếu liên quan"
+    },
+    "reopen": {
+      "title": "Mở lại khiếu nại {{id}}",
+      "group": "Lý do mở lại",
+      "consequence": "Cách xử lý và ngày xử lý xong hiện có sẽ bị xoá; nhật ký chỉ ghi lý do mở lại"
+    },
+    "compensate": {
+      "title": "Ghi đền bù cho khiếu nại {{id}}",
+      "loadError": "Không tải được dữ liệu ghi đền bù",
+      "blocked": "Không ghi được đền bù cho khiếu nại này",
+      "service": "Dịch vụ đền bù",
+      "systemDate": "Ngày hệ thống",
+      "groupPlace": "Nơi ghi",
+      "groupAmount": "Khoản đền bù",
+      "mainFolio": "Sổ quỹ chung",
+      "roomFolio": "Folio phòng {{room}}",
+      "pageOption": "Trang {{page}} · còn nợ {{balance}}",
+      "capNote": "Trần so theo tổng sau thuế / phí của dịch vụ đền bù; máy chủ kiểm lại lúc ghi",
+      "balanceLine": "Số khách còn nợ: {{now}} · Còn lại sau đền bù: {{after}}",
+      "submit": "Xác nhận ghi đền bù",
+      "confirmTitle": "Ghi đền bù cho khiếu nại {{id}}?",
+      "confirmMessage": "Bạn có muốn ghi đền bù cho khiếu nại này không?",
+      "confirmConsequence": "Khoản {{amount}} đ sẽ trừ vào bill {{folio}}, trang {{page}}; giao dịch ghi vào sổ cái và chỉ huỷ được ở chức năng giao dịch",
+      "ok": "Ghi đền bù"
+    },
+    "link": {
+      "loadError": "Không tải được danh sách giao dịch",
+      "choose": "Chọn giao dịch này",
+      "compensation": {
+        "title": "Gắn đền bù đã ghi vào khiếu nại {{id}}",
+        "group": "Giao dịch đền bù của đơn",
+        "empty": "Đơn chưa có giao dịch đền bù để gắn",
+        "submit": "Xác nhận gắn đền bù",
+        "confirmTitle": "Gắn đền bù vào khiếu nại",
+        "confirmMessage": "Bạn có muốn gắn đền bù này vào khiếu nại này không? Đền bù đã gắn chỉ gỡ được khi khiếu nại chưa xử lý xong",
+        "confirmFacts": "Khiếu nại {{id}} · Giao dịch {{tx}} · Số tiền {{amount}}",
+        "ok": "Gắn đền bù"
+      },
+      "refund": {
+        "title": "Gắn hoàn tiền vào khiếu nại {{id}}",
+        "group": "Giao dịch hoàn tiền sau Check-out của đơn",
+        "empty": "Đơn chưa có giao dịch hoàn tiền để gắn",
+        "submit": "Xác nhận gắn hoàn tiền"
+      }
+    },
+    "unlink": {
+      "reason": "Lý do gỡ gắn (bắt buộc)",
+      "ok": "Gỡ gắn",
+      "complaint": "Khiếu nại",
+      "transaction": "Giao dịch đang gắn",
+      "compensation": {
+        "title": "Gỡ gắn đền bù khỏi khiếu nại {{id}}",
+        "message": "Bạn có muốn gỡ gắn đền bù khỏi khiếu nại này không? Giao dịch đền bù vẫn còn ở Folio"
+      },
+      "refund": {
+        "title": "Gỡ gắn hoàn tiền khỏi khiếu nại {{id}}",
+        "message": "Bạn có muốn gỡ gắn hoàn tiền khỏi khiếu nại này không? Giao dịch hoàn tiền vẫn còn ở Folio"
+      }
+    },
+    "done": {
+      "create": "Đã ghi khiếu nại {{id}}",
+      "edit": "Đã lưu khiếu nại",
+      "assign": "Đã phân công khiếu nại",
+      "start": "Đã chuyển khiếu nại sang Đang xử lý",
+      "resolve": "Đã đóng khiếu nại",
+      "reopen": "Đã mở lại khiếu nại",
+      "compensate": "Đã ghi đền bù. Số dư bill: {{balance}}",
+      "link": {
+        "compensation": "Đã gắn đền bù vào khiếu nại",
+        "refund": "Đã gắn hoàn tiền vào khiếu nại"
+      },
+      "unlink": {
+        "compensation": "Đã gỡ gắn đền bù",
+        "refund": "Đã gỡ gắn hoàn tiền"
+      }
+    },
+    "err": {
+      "dateRange": "Đến ngày phải không nhỏ hơn Từ ngày",
+      "keywordTooLong": "Chuỗi tìm không quá 100 ký tự",
+      "reservationRequired": "Bạn chưa chọn đơn đặt phòng",
+      "reservationNotFound": "Không tìm thấy đơn trong khách sạn này",
+      "categoryRequired": "Bạn chưa chọn loại khiếu nại",
+      "severityInvalid": "Mức độ không hợp lệ",
+      "descriptionRequired": "Bạn chưa nhập mô tả khiếu nại",
+      "descriptionTooLong": "Mô tả không quá 2000 ký tự",
+      "noActiveCategory": "Chưa có loại khiếu nại đang sử dụng, hãy thêm loại ở danh mục Loại khiếu nại trước",
+      "useRoomRequired": "Bạn chưa chọn phòng liên quan",
+      "folioRequired": "Bạn chưa chọn Folio chịu ghi",
+      "pageRequired": "Bạn chưa chọn trang",
+      "linkReasonTooLong": "Lý do gắn không quá 500 ký tự",
+      "resolve": {
+        "required": "Bạn chưa nhập cách xử lý",
+        "tooLong": "Cách xử lý không quá 2000 ký tự"
+      },
+      "reopen": {
+        "required": "Bạn chưa nhập lý do mở lại",
+        "tooLong": "Lý do mở lại không quá 500 ký tự"
+      },
+      "compensateReason": {
+        "required": "Bạn chưa nhập lý do đền bù",
+        "tooLong": "Lý do đền bù không quá 500 ký tự"
+      },
+      "amount": {
+        "required": "Số tiền đền bù phải lớn hơn 0",
+        "notPositive": "Số tiền đền bù phải lớn hơn 0",
+        "notWhole": "Số tiền đền bù phải là số nguyên đồng",
+        "notOwing": "Bill này không còn nợ, không ghi được đền bù",
+        "cap": "Đền bù vượt số khách còn nợ {{balance}}; phần vượt xử lý ngoài hệ thống"
+      }
+    }
+  }
+}

@@ -1,13 +1,16 @@
 <!-- room-connection-pick.component.html — M6 «Hộp chọn phòng thông nhau» (dialog-sm compact, 1 ô < 5 ⇒ MỘT khối không tiêu đề, gate C30 không buộc chia nhóm). <g-dialog-header [title]> + MỘT <form class="body-modal"> + <g-dialog-footer>.
      Ô Phòng = `ct-select-for-api` DÙNG THẲNG (không CVA ⇒ `[errorText]`, fe-patterns §B27 mục 2): lỗi «bắt buộc» + lỗi máy chủ gắn khoá `connectedRoomId` hiện qua `fieldError`. Nút Lưu do footer khoá khi form chưa hợp lệ / đang xử lý.
-     [hideSaveNew]="true": hộp chỉ còn Đóng · Lưu & đóng. Quyền nút Lưu theo controller RoomConnection (`data.roleKey.Edit`), KHÔNG theo quyền Room. -->
+     [hideSaveNew]="true": hộp chỉ còn Đóng · Lưu & đóng; đổi khách sạn khi hộp mở ⇒ `hotelChanged`: ô chọn khoá, footer `readonly` (chỉ còn Đóng), hiện `room.blocks.hotelChanged`. Quyền nút Lưu theo controller RoomConnection (`data.roleKey.Edit`), KHÔNG theo quyền Room. -->
 <g-dialog-header [data]="data" [title]="'room.connection.pickTitle' | translate" icon="meeting_room" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
     <div class="g-form-row g-form-row--1">
       <ct-select-for-api [dataSource]="searchUrl" valueField="id" nameField="displayName" label="room.connection.connectedRoomId" placeholder="room.connection.pickPlaceholder" placeholderLabel="room.connection.pickSearch"
-                         [required]="true" [filteredOptions]="roomOptions$" [selectedValue]="form.get('connectedRoomId')?.value" [errorText]="fieldError" (valueChange)="onPicked($event)" />
+                         [required]="true" [disabled]="hotelChanged" [filteredOptions]="roomOptions$" [selectedValue]="form.get('connectedRoomId')?.value" [errorText]="fieldError" (valueChange)="onPicked($event)" />
     </div>
+    @if (hotelChanged) {
+      <p class="g-text--xs g-text--muted">{{ 'room.blocks.hotelChanged' | translate }}</p>
+    }
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [hideSaveNew]="true" [compact]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [hideSaveNew]="true" [readonly]="hotelChanged" [compact]="true" [closeAction]="close.bind(this)" />

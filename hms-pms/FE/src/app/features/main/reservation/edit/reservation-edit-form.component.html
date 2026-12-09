@@ -1,0 +1,120 @@
+<!-- edit/reservation-edit-form.component.html — F-06-04 «Sửa thông tin đơn» (dialog-xl — dev chốt 2026-12-03 D1, khuôn .g-sidebar của Tạo đơn) + «Xác nhận đặt phòng» khi tạm giữ.
+     Đợt 3 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»): đọc như hộp Tạo đơn — dải ô ở đầu hộp + badge «Ngày HT» → (trái) «Đối tác và nguồn đặt» · «Tùy chọn thêm» · Ghi chú → (phải) «Người đặt».
+     Lỗi đỏ dưới đúng ô; MỘT nút chính tô đặc ở cuối. Chỉ lớp / control lõi, không SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="edit_note" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        @if (reloadable) { <g-button type="text" icon="refresh" (click)="load()">{{ 'reservation.reload' | translate }}</g-button> }
+      </div>
+    }
+    @if (loadState === 'loading' || loadGate.pending) {
+      <div class="g-sidebar" aria-hidden="true">
+        <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="8" height="40px" lastWidth="100%" />
+        <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="5" height="40px" />
+      </div>
+    } @else if (loadState === 'failed') {
+      <g-error-state title="reservation.edit.loadError" (retry)="load()" />
+    } @else {
+      <div class="g-sidebar">
+        <div class="g-stack pms-cards-dense--side">
+          <!-- ĐỐI TÁC VÀ NGUỒN ĐẶT (như hộp Tạo đơn). Nhóm đối tác / Đối tác CHỈ ĐỌC (đổi ở «Đổi đối tác…») — form riêng đã khoá, không nằm trong lệnh sửa đơn. -->
+          <section class="g-card g-fg pms-card-raised" data-section="source">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>handshake</mat-icon></span><span>{{ 'reservation.create.step.source' | translate }}</span></h3>
+            <div class="g-form-row g-form-row--2">
+              <ct-field data-field="partnerGroupId" type="select" [options]="partnerOptions.partnerGroupId" [dataSource]="partnerGroupChoices" valueField="id" nameField="name" [labelTooltip]="'reservation.edit.hint.partnerLocked' | translate" />
+              <ct-field data-field="partnerId" type="select" [options]="partnerOptions.partnerId" [dataSource]="partnerChoices" valueField="id" nameField="name" [labelTooltip]="'reservation.edit.hint.partnerLocked' | translate" />
+              <ct-select-for-storage data-field="bookingStatusId" [options]="controlOptions.bookingStatusId" [dataSource]="bookingStatusChoices" valueField="id" nameField="name" [isNumber]="true" disabledField="stopped"
+                                     [labelTooltip]="'reservation.create.hint.bookingStatus' | translate" />
+              <ct-field data-field="onlineCode" [options]="controlOptions.onlineCode" prefixIcon="confirmation_number" [labelTooltip]="'reservation.create.hint.onlineCodeTip' | translate" />
+            </div>
+          </section>
+
+          <section class="g-card g-fg pms-card-raised" data-section="more">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>tune</mat-icon></span><span>{{ 'reservation.create.step.more' | translate }}</span></h3>
+            <!-- Mỗi cột = công tắc rồi ô của nó (thứ tự Tab); ô phụ thuộc đứng DƯỚI công tắc. -->
+            <div class="g-form-row g-form-row--2">
+              <div class="g-stack g-stack--sm">
+                <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isBreakfast" /></div>
+                <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.autoMoveToMain" /></div>
+              </div>
+              <div class="g-stack g-stack--sm">
+                <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isVisitors" /></div>
+                <ct-field data-field="bookingName" [options]="controlOptions.bookingName" prefixIcon="badge" [labelTooltip]="'reservation.create.hint.bookingName' | translate" />
+              </div>
+            </div>
+            @if (dto?.isHold) {
+              <!-- Tạm giữ đứng HÀNG RIÊNG dưới hai cột công tắc. Có hay không quyết định MỘT lần khi nạp (IsHold chỉ đọc ở thao tác này — R-06-04-5) ⇒ không nhảy bố cục -->
+              <div class="g-form-row g-form-row--3" data-section="hold">
+                <div class="ct-toggle-field"><span class="form-slide-toggle"><span class="g-status g-status--warn"><mat-icon aria-hidden="true">pause_circle</mat-icon>{{ 'reservation.edit.holding' | translate }}</span></span></div>
+                <ct-field data-field="holdUntil" type="datetime" [options]="controlOptions.holdUntil" />
+                @if (holdConfirmAllowed) {
+                  <div class="ct-toggle-field"><span class="form-slide-toggle"><g-button type="outlined" size="sm" icon="event_available" [disabled]="hotelChanged || busy" (click)="confirmHold()">{{ 'reservation.edit.holdConfirm' | translate }}</g-button></span></div>
+                }
+              </div>
+            }
+            <!-- Dải màu chiếm cả bề ngang thẻ (trong một cột hẹp nó xuống 3 hàng và đẩy ô Ghi chú ra khỏi khung). -->
+            @if (form.get('isVisitors')?.value) {
+              <div data-field="colorVisitors">
+                <g-color-swatches [control]="colorControl" [label]="'reservation.edit.form.colorVisitors' | translate" [noneLabel]="'reservation.edit.colorNone' | translate"
+                                  [hint]="legacyColor ? ('reservation.edit.colorLegacy' | translate: { value: legacyColor }) : ''" />
+              </div>
+            }
+          </section>
+
+          <section class="g-card g-fg pms-card-raised" data-section="note">
+            <div class="g-form-row g-form-row--1">
+              <ct-field data-field="note" type="textarea" [options]="controlOptions.note" [rows]="2" />
+            </div>
+          </section>
+        </div>
+
+        <!-- NGƯỜI ĐẶT (cột phải; thứ tự Tab: Họ tên → Điện thoại → Email → Thanh toán). Hồ sơ đang gắn / gợi ý hồ sơ đứng ở đầu thẻ. -->
+        <aside class="g-stack pms-cards-dense--side">
+          <section class="g-card g-fg pms-card-raised" data-section="orderer">
+            <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+              <h3 class="g-h6 g-m-0 g-cluster pms-cluster-nowrap"><span class="pms-card-dot" aria-hidden="true"><mat-icon>person</mat-icon></span><span>{{ 'reservation.create.step.orderer' | translate }}</span></h3>
+              @if (form.get('ordererCustomerId')?.value) {
+                <span class="g-cluster pms-cluster-nowrap g-min-w-0" data-slot="linked">
+                  <span class="g-status g-status--info g-status--sm g-min-w-0" [attr.title]="'reservation.create.linkedCustomer' | translate: { name: linkedCustomerName ?? '' }"><mat-icon aria-hidden="true">badge</mat-icon><span class="g-text--truncate">{{ linkedCustomerName }}</span></span>
+                  @if (!dto?.readOnly) {
+                    <g-button type="text" color="neutral" size="sm" icon="link_off" iconOnly [ariaLabel]="'reservation.create.unlinkCustomer' | translate" [matTooltip]="'reservation.create.unlinkCustomer' | translate" (click)="unlinkCustomer()" />
+                  }
+                </span>
+              } @else {
+                <!-- Chỗ LUÔN giữ (is-invisible) ⇒ gợi ý về không làm thẻ đổi chiều cao; danh sách NỔI như hộp Tạo đơn -->
+                <g-button class="pms-title-action" data-slot="hits" type="text" size="sm" icon="person_search" [class.is-invisible]="!customerHits.length" [disabled]="!customerHits.length"
+                          [gPopover]="hitsPanel" [gPopoverLabel]="'reservation.create.customerHits' | translate">{{ 'reservation.create.customerHitsCount' | translate: { n: customerHits.length } }}</g-button>
+              }
+            </div>
+            <ng-template #hitsPanel let-popover>
+              <div class="g-stack g-stack--xs" role="group" [attr.aria-label]="'reservation.create.customerHits' | translate">
+                @for (c of customerHits; track c.id) {
+                  <g-button type="text" size="sm" icon="person" (click)="useCustomer(c); popover.close()">{{ c.fullName }}{{ c.phone ? ' · ' + c.phone : '' }}</g-button>
+                }
+              </div>
+            </ng-template>
+            <div class="g-form-row g-form-row--1">
+              <ct-field data-field="ordererFullName" [options]="controlOptions.ordererFullName" prefixIcon="person" [labelTooltip]="'reservation.create.hint.ordererName' | translate" />
+              <ct-field data-field="ordererPhone" [options]="controlOptions.ordererPhone" prefixIcon="call" [labelTooltip]="'reservation.edit.hint.phone' | translate" />
+              <ct-field data-field="ordererEmail" [options]="controlOptions.ordererEmail" prefixIcon="mail" [warning]="emailWarning" />
+              <ct-select-for-storage data-field="paymentId" [options]="controlOptions.paymentId" [dataSource]="paymentChoices" valueField="id" nameField="name" [isNumber]="true" disabledField="stopped" />
+            </div>
+          </section>
+        </aside>
+      </div>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
+  @if (!dto?.readOnly) {
+    <g-button type="outlined" icon="save" [disabled]="hotelChanged || busy || loadState !== 'ready'" (click)="save(false)">{{ 'reservation.edit.save' | translate }}</g-button>
+    <g-button icon="check" [disabled]="hotelChanged || busy || loadState !== 'ready'" (click)="save(true)">{{ 'reservation.edit.saveClose' | translate }}</g-button>
+  }
+</mat-dialog-actions>

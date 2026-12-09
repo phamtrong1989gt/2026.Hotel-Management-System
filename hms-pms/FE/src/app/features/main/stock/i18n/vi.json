@@ -1,0 +1,184 @@
+{
+  "stock": {
+    "title": "Tồn kho",
+    "title-l": "Tồn kho",
+    "modal-create": "Nhập kho",
+    "tabs": {
+      "inventory": "Tồn kho",
+      "movement": "Sổ biến động",
+      "reconciliation": "Đối soát kho",
+      "autoLines": "Dòng kho tự sinh",
+      "integrity": "Kiểm toàn vẹn kho"
+    },
+    "productName": "Sản phẩm",
+    "warehouseName": "Kho",
+    "unitName": "Đơn vị tính",
+    "stock": "Tồn tại ngày tra",
+    "minimumInventory": "Tối thiểu",
+    "maximumInventory": "Tối đa",
+    "level": "Tình trạng",
+    "date": "Ngày",
+    "type": "Loại",
+    "quantity": "Số lượng",
+    "stockChange": "Thay đổi tồn",
+    "isAuto": "Nguồn",
+    "transferId": "Phiếu chuyển kho",
+    "note": "Ghi chú",
+    "createdUser": "Người tạo",
+    "createdDate": "Thời điểm tạo",
+    "sourceKind": "Nguồn dòng",
+    "transactionId": "Mã giao dịch",
+    "referenceTransactionItemId": "Mã dòng chi tiết giao dịch",
+    "transactionDate": "Ngày hệ thống của giao dịch",
+    "serviceName": "Dịch vụ",
+    "itemQuantity": "Số lượng dòng chi tiết",
+    "page": "Trang",
+    "stoppedSuffix": "(đã ngừng)",
+    "noSystemDate": "Khách sạn chưa có ngày hệ thống",
+    "chipsLabel": "Lọc theo tình trạng",
+    "chipAria": "{{name}}: {{count}} sản phẩm",
+    "asOfDate": "Ngày tra",
+    "warehouseFilter": "Kho",
+    "allWarehouses": "Tất cả kho",
+    "byWarehouse": "Xem theo từng kho",
+    "futureHint": "Chưa có biến động sau ngày hệ thống; tồn hiện là tồn hiện tại.",
+    "thresholdNote": "Ngưỡng là của sản phẩm.",
+    "empty": "Khách sạn chưa có sản phẩm theo dõi kho.",
+    "emptyHint": "Bật theo dõi kho cho sản phẩm ở danh mục Sản phẩm (cấu hình khách sạn cho phép quản lý kho).",
+    "emptyFiltered": "Không có sản phẩm khớp bộ lọc.",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được danh sách tồn kho",
+      "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
+    },
+    "viewMovement": "Xem biến động",
+    "receive": "Nhập kho",
+    "transfer": "Chuyển kho",
+    "count": "Kiểm kê",
+    "view": "Xem",
+    "viewStock": "Xem tồn",
+    "viewTransaction": "Xem giao dịch",
+    "noTransaction": "Không tìm thấy giao dịch nguồn của dòng kho này",
+    "openFix": "Mở chỗ sửa",
+    "refresh": "Làm mới",
+    "close": "Đóng",
+    "retry": "Thử lại",
+    "useNewDate": "Dùng ngày mới",
+    "systemUser": "Hệ thống",
+    "unknownUser": "Không xác định",
+    "cancelledPage": "Đã huỷ",
+    "levels": {
+      "0": "Đã tắt theo dõi",
+      "1": "Tồn âm",
+      "2": "Dưới tối thiểu",
+      "3": "Vượt tối đa",
+      "4": "Bình thường"
+    },
+    "types": {
+      "0": "Nhập kho",
+      "1": "Xuất kho",
+      "2": "Điều chỉnh"
+    },
+    "sources": {
+      "0": "Thủ công",
+      "1": "Tự sinh"
+    },
+    "sourceKinds": {
+      "0": "Bán hàng",
+      "1": "Trả hàng một phần",
+      "2": "Huỷ giao dịch bán",
+      "3": "Huỷ giao dịch trả hàng"
+    },
+    "issueLevels": {
+      "0": "Chặn",
+      "1": "Cảnh báo cao",
+      "2": "Cảnh báo cần lý do",
+      "3": "Cảnh báo"
+    },
+    "movement": {
+      "title": "Sổ biến động kho",
+      "chipsLabel": "Lọc theo loại",
+      "empty": "Chưa có biến động kho nào.",
+      "emptyFiltered": "Không có biến động khớp bộ lọc.",
+      "loadError": "Không tải được sổ biến động kho"
+    },
+    "movementDetail": {
+      "title": "{{type}} · {{product}} · {{date}}",
+      "groupMovement": "Biến động",
+      "groupSource": "Nguồn",
+      "groupRecord": "Ghi nhận"
+    },
+    "reconciliation": {
+      "title": "Đối soát kho",
+      "empty": "Chưa có dòng kho tự sinh nào.",
+      "emptyFiltered": "Không có dòng kho tự sinh khớp bộ lọc.",
+      "loadError": "Không tải được danh sách dòng kho tự sinh"
+    },
+    "reconciliationDetail": {
+      "title": "Dòng kho {{id}} · {{product}}",
+      "groupLine": "Dòng kho",
+      "groupSource": "Giao dịch nguồn"
+    },
+    "integrity": {
+      "title": "Đối soát kho",
+      "checkDate": "Ngày kiểm",
+      "currentStateNote": "Kiểm này theo trạng thái hiện tại.",
+      "checkCode": "Mã kiểm",
+      "issueCode": "Mã vướng",
+      "level": "Mức khi đóng ngày",
+      "message": "Thông điệp",
+      "date": "Ngày",
+      "productName": "Sản phẩm",
+      "userId": "Người thực hiện",
+      "objectId": "Mã đối tượng",
+      "actedAt": "Thời điểm ghi",
+      "groupIssue": "Vướng",
+      "detailTitle": "{{check}} · {{issue}}",
+      "empty": "Không có vướng nào ở ngày {{date}}.",
+      "emptyFiltered": "Không có vướng khớp bộ lọc.",
+      "loadError": "Không chạy được kiểm toàn vẹn kho"
+    },
+    "detail": {
+      "missing": "Dữ liệu không tồn tại",
+      "loadError": "Không tải được dòng kho",
+      "loadErrorHint": "Kiểm tra kết nối rồi thử lại."
+    },
+    "form": {
+      "productId": "Sản phẩm *",
+      "warehouseId": "Kho *",
+      "quantity": "Số lượng *",
+      "expectedDate": "Ngày",
+      "note": "Ghi chú"
+    },
+    "productPlaceholder": "Chọn sản phẩm",
+    "productSearch": "Gõ mã hoặc tên sản phẩm",
+    "sectionWhere": "Nhập vào đâu",
+    "sectionHowMuch": "Nhập bao nhiêu",
+    "stockCurrent": "Tồn hiện tại ở {{warehouse}}",
+    "stockAfter": "Tồn sau nhập",
+    "stillNegative": "Kho này vẫn âm sau khi nhập.",
+    "openingHint": "Sản phẩm chưa có biến động kho; lần nhập này là tồn đầu kỳ.",
+    "stockFailed": "Không đọc được tồn kho",
+    "contextFailed": "Không tải được ngày hệ thống và danh sách kho",
+    "saveFailed": "Không nhập kho được, vui lòng thử lại",
+    "success": "Đã nhập {{quantity}} {{unit}} {{product}} vào {{warehouse}}",
+    "saved": "Đã nhập kho",
+    "duplicate": {
+      "same": "Lần nhập này đã được ghi ở lần gửi trước: {{quantity}} {{unit}} {{product}} vào {{warehouse}} ngày {{date}}. Không ghi thêm.",
+      "check": "Lần gửi trước đã được ghi: {{quantity}} {{unit}} {{product}} vào {{warehouse}} ngày {{date}}. Nội dung đang nhập CHƯA được ghi thêm; kiểm tra tồn rồi bấm «Nhập kho» nếu vẫn cần nhập.",
+      "unknown": "Lần gửi trước đã được ghi. Nội dung đang nhập CHƯA được ghi thêm; kiểm tra sổ biến động trước khi nhập tiếp."
+    },
+    "err": {
+      "productRequired": "Vui lòng chọn sản phẩm.",
+      "warehouseRequired": "Vui lòng chọn kho.",
+      "quantityPositive": "Số lượng nhập phải lớn hơn 0",
+      "quantityTooLarge": "Số lượng nhập tối đa 9,999,999.999",
+      "quantityScale": "Số lượng nhập tối đa 3 chữ số thập phân",
+      "noteTooLong": "Ghi chú tối đa 500 ký tự.",
+      "range": "Từ ngày không được lớn hơn Đến ngày."
+    },
+    "helpBody": "Kho xem tồn của từng sản phẩm (cộng các kho hoặc theo từng kho, tại một ngày bất kỳ) kèm tình trạng so ngưỡng, tra sổ biến động kho, nhập hàng vào một kho, và đối soát các dòng kho do hệ thống tự ghi khi bán sản phẩm cùng các kiểm toàn vẹn kho của Đóng ngày. Sổ chỉ ghi thêm: không sửa, không xoá.",
+    "warehouseId": "Kho",
+    "expectedDate": "Ngày"
+  }
+}

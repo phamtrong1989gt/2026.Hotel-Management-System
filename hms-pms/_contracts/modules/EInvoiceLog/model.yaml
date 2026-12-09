@@ -1,0 +1,111 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — EInvoiceLog module                              (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## EInvoiceProviderRef (root KỸ THUẬT, shared — chủ #34) — model + EF + repository ĐÃ CÓ: KHÔNG đổi cột / DDL / cấu hình EF
+## └── EInvoiceProviderLog (shared — chủ #34)        — ĐÃ CÓ: chỉ đọc (M6 hoãn ⇒ không ghi)
+## Bảng đọc khác (EInvoice, EInvoiceItem, EInvoiceItemSource, EInvoiceReservation, EInvoiceTaxSummary, EInvoiceSetting, Reservation, ReservationRoom,
+## Transaction, TimeSystem, Hotel): khai ở module.yaml relatedTables; spec của chúng ở modules/EInvoice/model.yaml (#34) và module chủ tương ứng.
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — EInvoiceLog
+## Nguồn: _architecture/sql-table/EInvoiceProviderRef.sql · EInvoiceProviderLog.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §2 / §4 · F-09-06
+## CHỈ ĐỌC: mọi cột serverComputed (do #34 ghi); module này không có lệnh ghi.
+
+root:
+  entity: EInvoiceProviderRef
+  implements: IAggregateRoot, IHotelScoped
+  shared: true                            # spec-prep: module chỉ đọc ⇒ root kỹ thuật của module khác
+  sharedOwner: EInvoice                   # #34 sở hữu model + EF + repository (B2)
+  appendOnly: true                        # R-09-06-17 — bảng chỉ ghi thêm, không sửa, không xoá
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                                   # R-09-06-1
+    - { name: EInvoiceId, type: int, serverComputed: true, immutable: true }
+    - { name: RefKey, type: string, maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }          # R-09-06-17
+    - { name: RefValue, type: string, maxLength: 500, sqlType: "nvarchar(500)", serverComputed: true }
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+    - { name: CreatedUser, type: int, audit: true }
+  indexes:
+    - { name: UX_EInvoiceProviderRef_EInvoiceId_RefKey, pattern: uniqueIndex, columns: [EInvoiceId, RefKey], unique: true }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [export, import]
+    reason: "dev duyệt 2026-12-03 (DEV CHỐT 4, A-147): R-09-06-2 / BR-M09-092 CẤM xuất danh sách và chi tiết; màn chỉ đọc nên không Nhập, không chọn dòng / hàng loạt."
+    pageSize: { default: 20, max: 50 }    # DC-14 (R-09-06-4, R-09-06-21: 10 / 20 / 50)
+
+  detailExport: { enabled: false, reason: "dev duyệt 2026-12-03 (DEV CHỐT 4): R-09-06-2 cấm xuất chi tiết hoá đơn ra file (BR-M09-092)." }
+
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Chỉ đọc (R-09-06-2): không bật / tắt, không xoá, không hàng loạt (DEV CHỐT 4)."
+
+  search:
+    filters:   # EInvoiceLogSearchPagedCommand (M1) — R-09-06-6, 7, 8, 9, 10
+      - { field: Status, multiValue: true }                    # chip trạng thái 0…5 / Tất cả
+      - { field: InvoiceNumber, mode: text, maxLength: 20 }    # chứa chuỗi (R-09-06-7)
+      - { field: Buyer, mode: text, maxLength: 200 }           # BuyerName hoặc BuyerTaxCode, chứa chuỗi
+      - { field: BookingReference, mode: text, maxLength: 50 } # khớp đầu hoặc đủ chuỗi
+      - { field: InvoiceDate, mode: range }                    # theo phần ngày, hai đầu tính cả (R-09-06-8)
+      - { field: InvoiceType, multiValue: false }
+      - { field: CancelledBy, multiValue: false }              # mã người dùng của lõi
+      - { field: ProviderEnvironment, multiValue: false }      # trống không khớp Thử / Thật (R-09-06-7)
+      - { field: RetentionExpired, multiValue: false }         # R-09-06-9
+      - { field: NightCheckFilter, multiValue: false }         # R-09-06-10, 11 (+ NightCheckDate, SignedFrom, SignedTo)
+      # M3 — EInvoiceProviderLogSearchCommand (R-09-06-21; screens-check đọc MỘT danh sách lọc của root cho mọi màn list ⇒ khai chung ở đây)
+      - { field: EInvoiceId, multiValue: false }
+      - { field: Action, multiValue: false }
+      - { field: IsSuccess, multiValue: false }
+      - { field: CreatedDate, mode: range }
+      # M5 — EInvoiceLockSearchCommand (R-09-06-28)
+      - { field: TransactionId, multiValue: false }
+    advancedFields: []
+    advancedExclude:
+      - { field: RefKey, reason: "Mã định danh nhà cung cấp chỉ hiện ở chi tiết (R-09-06-17); không có lưới riêng." }
+      - { field: RefValue, reason: "Mã định danh nhà cung cấp chỉ hiện ở chi tiết (R-09-06-17); không lọc." }
+    defaultSort:
+      - { field: CreatedDate, direction: desc, order: 1 }      # R-09-06-4 / R-09-06-21
+      - { field: Id, direction: desc, order: 2 }
+    sortableFields: [CreatedDate, InvoiceDate, LegalInvoiceDate, TotalAmount, InvoiceNumber, Id]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật App.Modules.PMS.Domain
+    dbTable: EInvoiceProviderRef
+    dbSchema: dbo
+
+children:
+  EInvoiceProviderLog:
+    relation: one-to-many
+    parentKey: EInvoiceId
+    implements: IAggregateRoot, IHotelScoped
+    appendOnly: true                       # R-09-06-21 — bảng không bao giờ xoá
+    shared: true                           # chủ #34 — đọc ở M3 / M4
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: EInvoiceId, type: int, serverComputed: true, immutable: true }
+      - { name: Action, type: EInvoiceProviderLogAction, sqlType: tinyint, serverComputed: true }          # R-09-06-22
+      - { name: RequestId, type: "string?", maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }
+      - { name: AttemptNo, type: "int?", serverComputed: true }
+      - { name: RequestPayload, type: "string?", sqlType: "nvarchar(max)", serverComputed: true, sensitive: true }    # nguyên văn (D90) — chỉ qua ViewPayload
+      - { name: ResponsePayload, type: "string?", sqlType: "nvarchar(max)", serverComputed: true, sensitive: true }
+      - { name: IsSuccess, type: bool, serverComputed: true }
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+      - { name: CreatedUser, type: int, audit: true }                                                       # R-09-06-56
+    indexes:
+      - { name: IX_EInvoiceProviderLog_EInvoiceId_CreatedDate, pattern: compositeIndex, columns: [EInvoiceId, CreatedDate] }
+      - { name: IX_EInvoiceProviderLog_HotelId_CreatedDate, pattern: compositeIndex, columns: [HotelId, CreatedDate] }
+    search:
+      filters:   # EInvoiceProviderLogSearchCommand (M3) — R-09-06-21
+        - { field: EInvoiceId, multiValue: false }
+        - { field: InvoiceNumber, mode: text, maxLength: 20 }
+        - { field: Action, multiValue: false }
+        - { field: IsSuccess, multiValue: false }
+        - { field: CreatedDate, mode: range }
+      advancedExclude:
+        - { field: RequestPayload, reason: "Nội dung nhạy cảm (khoá, token, số giấy tờ — D90, R-09-06-26): không lọc, chỉ xem qua ViewPayload." }
+        - { field: ResponsePayload, reason: "Nội dung nhạy cảm (D90, R-09-06-26): không lọc." }
+        - { field: RequestId, reason: "Mã kỹ thuật của lần phát hành — R-09-06-21 không nêu lọc." }

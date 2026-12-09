@@ -1,0 +1,51 @@
+## ENTITY TREE — GuestReport module (MOD-15 · F-15-14 / 15 / 16 / 17 / 18 / 19, module #48, A-133)
+## ReservationRoom (root KỸ THUẬT dùng chung, chủ = Reservation #28) — CHỈ ĐỌC; module KHÔNG sở hữu bảng, KHÔNG ghi bảng nghiệp vụ nào
+## (đọc) Reservation (VW-04) · ReservationRoomCustomer (VW-21) · Customer (VW-09 qua ICustomerDirectory — chỉ cột được phép của người đọc Mod15) · GuestClass + adm.Nationality của lõi (VW-10)
+##       Transaction · TransactionItem (VW-05) · bill của đơn (VW-22 qua IFolioBalanceView) · công nợ đối tác (VW-20 qua PartnerDebtReader) · Partner · PartnerGroup (VW-09 nhóm a)
+##       Room · RoomType · Service · ServiceType · HotelServiceBinding · Hotel (VW-07) · TimeSystem (VW-01)
+## Nguồn: PRD.md · F-15-14 (R-15-14-1…37) · F-15-15 (R-15-15-1…35) · F-15-16 (R-15-16-1…27) · F-15-17 (R-15-17-1…39) · F-15-18 (R-15-18-1…42) · F-15-19 (R-15-19-1…41) · prep-prompt «DEV CHỐT (A-133)» · _session/decisions.md
+
+module:
+  name: GuestReport
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: ReservationRoom
+  description: "Báo cáo khách (MOD-15): khách theo quốc tịch và hạng khách (M1 — F-15-14), tỷ lệ huỷ và NoShow (M2 — F-15-15), số đêm lưu trú trung bình và số khách (M3 — F-15-16), danh sách dịch vụ sử dụng (M4 — F-15-17), báo cáo thanh toán của khách (M5 — F-15-18), báo cáo theo đơn + hộp chi tiết một đơn (M6, M7 — F-15-19). Xem / Xuất Excel / In; module KHÔNG sở hữu bảng: chỉ đọc."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: ReservationRoom,          modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }          # root dùng chung — chỉ đọc (VW-03)
+  - { entity: Reservation,              modulePrefix: App, moduleName: Main, repo: IReservationRepository }              # VW-04
+  - { entity: ReservationRoomCustomer,  modulePrefix: App, moduleName: Main, repo: IReservationRoomCustomerRepository }  # VW-21 (F-15-14 khách; F-15-16 GuestCount; tên khách đại diện F-15-17 / 18 / 19)
+  - { entity: Transaction,              modulePrefix: App, moduleName: Main, repo: ITransactionRepository }              # VW-05
+  - { entity: TransactionItem,          modulePrefix: App, moduleName: Main, repo: ITransactionItemRepository }          # VW-05 dòng sản phẩm (F-15-17 R-15-17-26)
+  - { entity: GuestClass,               modulePrefix: App, moduleName: Main, repo: IGuestClassRepository }               # VW-10 hạng khách theo khách sạn (A-97)
+  - { entity: RoomType,                 modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: Room,                     modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: Service,                  modulePrefix: App, moduleName: Main, repo: IServiceRepository }
+  - { entity: ServiceType,              modulePrefix: App, moduleName: Main, repo: IServiceTypeRepository }
+  - { entity: HotelServiceBinding,      modulePrefix: App, moduleName: Main, repo: IHotelServiceBindingRepository }      # cảnh báo chưa gán CANCEL_FEE (R-15-15-20)
+  - { entity: Partner,                  modulePrefix: App, moduleName: Main, repo: IPartnerRepository }                  # VW-09 nhóm a — ô Đối tác tìm qua máy chủ (F-15-19)
+  - { entity: PartnerGroup,             modulePrefix: App, moduleName: Main, repo: IPartnerGroupRepository }             # VW-09 nhóm a — tên nhóm nguồn khách (F-15-15)
+  - { entity: Hotel,                    modulePrefix: App, moduleName: Main, repo: IHotelRepository }                    # VW-07 tiêu đề Xuất / In
+
+categoryData:
+  enums: []        # EGuestReportKind không [CategoryEnum]: FE gắn nhãn bằng i18n
+  sqlCache: []
+
+notes:
+  hotelScope: |
+    Mọi đọc qua repository CÓ PHẠM VI (H1, A-84): truy vấn theo điều kiện ⇒ lọc. HotelId KHÔNG do client gửi (A-83). Mã trong yêu cầu (loại phòng, loại dịch vụ, dịch vụ, đối tác, đơn) kiểm bằng ĐỌC THEO ĐIỀU KIỆN
+    rồi so số lượng ⇒ thiếu = «Không tìm thấy dữ liệu.» cho CẢ yêu cầu (R-15-15-4, R-15-16-4, R-15-17-4, R-15-18-4, R-15-19-4). Mã ca không có danh mục ⇒ chỉ cho kết quả rỗng (R-15-18-4 c).
+    VW-09 (ICustomerDirectory.GetByIdsAsync) luôn mang HotelId của ngữ cảnh. KHÔNG tiêm IPmsDbContext, KHÔNG ghi.
+  views: |
+    VW-01 ITimeSystemView · VW-09 ICustomerDirectory (người đọc Mod15; F-15-14 chỉ NationalityId / GuestClassId / IsAnonymized — DEV CHỐT 4) · VW-10 IGuestClassRepository + INationalityRepository (lõi, IsMainCurrency — DEV CHỐT 3)
+    VW-22 IFolioBalanceView.GetBillsAsync (Balance của đơn — R-15-19-22) · VW-20 PartnerDebtReader + IFolioReceivableView.GetByIdsAsync (công nợ đối tác còn lại — R-15-19-23).
+    VW-03 / VW-05 dạng tổng gom CHƯA công bố ⇒ gom ở CSDL bằng CountAsync / SumAsync / SearchPagedAsync khi được; còn lại chiếu cột (SearchAsync<TResult>) + trần cứng đếm trước (A-131 mục 2, GAPS).
+  log: |
+    Xem / Xem chi tiết KHÔNG ghi. Xuất / In ghi MỘT dòng adm.Log (ILogService, đối tượng GuestReport, mã truy vết M15-F14…F19-EXPORT|PRINT + bộ lọc bằng ngày + mã + cờ + số dòng; ô tìm kiếm «Tìm kiếm: có nhập») TRƯỚC khi dựng tệp / trả bản in; lỗi ⇒ LOG_FAILED.
+  limits: |
+    Trần Xuất 50.000 dòng · In 2.000 dòng · 60 giây mỗi lần chạy (OQ-M15-021) · trần quét phòng-đơn 100.000 / dòng khách 200.000 / giao dịch 200.000 (RANGE_TOO_HEAVY) — hằng số ở GuestReportRules.

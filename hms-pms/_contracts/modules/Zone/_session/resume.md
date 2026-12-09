@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (GEN) · `fp` = `98c5a2fdffc6db2e`
-- Đã sinh (bước BE, 2026-11-22): BE 28 tệp mới (Zone + Floor + Room chỉ model / EF / repository, ZoneService 4 tệp, controller 14 endpoint, export.json) · script SSO `sso-066` · test 12 ca hành vi + 1 bảng quyền (`Modules/Zone`, sau sửa vòng hai) · FE chưa
+- Lần ghi history cuối: 2026-12-02 (FIX) · `fp` = `28211967d7ff665f`. Lượt A-145 (2026-12-03, dưới đây) **CHƯA ghi history** (điều phối ghi sau gate cuối) ⇒ `module-session-check` S5 FAIL là dự kiến
+- Hiện trạng: ĐÃ sinh đủ spec + BE + FE (route `zone`) + test; theo chuẩn danh mục A-140 / A-141 (mốc + concurrency token, Sửa / Xoá / lô Xoá Serializable, MapFailure 1205 ⇒ CONCURRENT_WRITE, hộp chặn đổi khách sạn, lưới hotelTurn / sameTurn báo `zone.hotelChanged`)
+- A-145: lô Ngừng đếm lại trong PerRow Serializable; lô Bật / Ngừng dùng Next(…, ctx.Now); Xoá concurrency đọc lại (ERR-STATE / NotFound); `sso-066` bỏ Detail — test `ZoneBatchRecheckTests` 4 ca (decisions #21)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: gate máy BE (3c) → review BE (4b) → `/fe-developer` (route `zone`) → ghi dòng GEN; dev chạy script `sso-066` trên CSDL SSO rồi cấp quyền; module #10 RoomType DÙNG NGUYÊN `Room` / `IRoomRepository` của chuỗi này (đừng tạo lại).
+- Điều phối: gỡ `Zone/Detail` trên CSDL SSO dev bằng khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-066_zone.sql`, khởi động lại API SSO; ghi history.
+- Còn mở (framework, điều phối ghi phiếu lõi): hộp Nhập Excel không theo dõi đổi khách sạn. Kiểm trên SQL Server thật (Serializable / bế tắc chỉ đo ở SQLite). Dev: chốt #8–#10. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

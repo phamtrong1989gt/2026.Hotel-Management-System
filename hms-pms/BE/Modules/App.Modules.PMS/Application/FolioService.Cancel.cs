@@ -17,7 +17,7 @@ public partial class FolioService
     /// <remarks>
     /// [Rule] K16 (R-08-04-4…25, TX-07): tra <c>RequestId</c> → kiểm đầu vào (1..200 giao dịch, lý do) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> (ĐỘC QUYỀN khi có Refund / <c>COMPENSATION</c>) → <c>Shift</c> chia sẻ của người huỷ → giao dịch gốc độc quyền theo <c>Id</c> tăng dần
     /// → GATE-07 cho TỪNG giao dịch (một giao dịch vướng ⇒ từ chối CẢ lệnh) → ghi giao dịch ĐẢO DẤU (<c>Page</c> 100, <c>ReferentType</c> CreateCancel, <c>ShiftId</c> = ca MỞ của người huỷ cho giao dịch tiền mặt) + dòng sản phẩm đối trừ → đổi ĐÚNG ba cột của gốc (<c>Page</c> 100, <c>ReferentId</c>, <c>ReferentType</c> Cancel;
-    /// gốc là giao dịch thay thế chỉ đổi <c>Page</c>) → nhật ký → <c>CommandRequest</c>. Dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ nên số của ca đã đóng không đổi (R-10-02-19). Bỏ qua (đợt 1): kiểm hoá đơn MOD-09, phân bổ phiếu thu công nợ #32, EV-06.
+    /// gốc là giao dịch thay thế chỉ đổi <c>Page</c>) → nhật ký → <c>CommandRequest</c>. Dòng đảo dấu của giao dịch tiền mặt thuộc ca của NGƯỜI HUỶ nên số của ca đã đóng không đổi (R-10-02-19). GATE-07 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, R-09-06-44). Bỏ qua (đợt 1): phân bổ phiếu thu công nợ #32, EV-06.
     /// </remarks>
     public Task<APIResponse<FolioPostResultDTO>> CancelTransaction(CancelFolioTransactionCommand model, CancellationToken ct = default)
         => ExecuteAsync<FolioPostResultDTO>(model.RequestId, () => ValidateCancel(model), timeout => RunCancelAsync(model, timeout, ct), ct);
@@ -96,6 +96,26 @@ public partial class FolioService
             }
         }
 
+        // ── R-08-11-39 (#32): Receivable GỐC đang được phân bổ bởi phiếu thu CHƯA đảo ⇒ từ chối CẢ lệnh; đọc DƯỚI khoá độc quyền giao dịch gốc (TX-07) nên đua với lập phiếu (TX-19 khoá cùng hàng) cho một kết quả ──
+        var receivableIds = roots.Where(x => x.Nature == 1 && x.PaymentKind == KindReceivable).Select(x => x.Id).ToList();
+        if (_allocationCheck is not null && receivableIds.Count > 0)
+        {
+            var allocated = await _allocationCheck.GetAllocatedAsync(receivableIds, ct);
+            foreach (var id in receivableIds.Where(allocated.Contains).Where(x => !blockedIds.Contains(x)))
+            {
+                blocks.Add((PartnerReceiptRules.CodeReceivableAllocated, $"Giao dịch {id}: {PartnerReceiptRules.MsgReceivableAllocated}"));
+                blockedIds.Add(id);
+            }
+        }
+
+        // ── GATE-07 phần hoá đơn MOD-09 (F-09-06 R-09-06-44, #35): giao dịch nằm trong bill thuộc hoá đơn còn hiệu lực ⇒ Chặn; đọc DƯỚI khoá Reservation + Transaction đang giữ ──
+        foreach (var invoiced in await InvoiceLockedTransactionsAsync(FolioInvoiceLockOperation.Cancel, roots.Where(x => !blockedIds.Contains(x.Id)), null, ct))
+        {
+            blocks.Add((invoiced.Code, invoiced.Message));
+            if (invoiced.TransactionId is { } invoicedId)
+                blockedIds.Add(invoicedId);
+        }
+
         if (blocks.Count > 0)
             return StopBlocked(blocks[0].Code, string.Join("; ", blocks.Select(x => x.Message)), blockedIds);
 
@@ -114,6 +134,7 @@ public partial class FolioService
             return Stop("HASREALCASH_INVALID", FolioRules.MsgAllocatedHasRealCash);
 
         var reason = FolioRules.Clean(m.Reason)!;
+        await LockStockProductsAsync(roots.Select(x => x.Id).ToList(), null, timeout, ct);   // K59 (A-118, R-12-05-16): hợp sản phẩm của MỌI gốc, SAU khoá Transaction, TRƯỚC lần ghi đầu
         var reversals = new List<Transaction>();
         var billPage = roots[0].Page;   // trang gốc của bill TRƯỚC khi đổi sang trang 100
         var delta = 0m;
@@ -154,7 +175,7 @@ public partial class FolioService
         return await FinishAsync(requestId, reversals, BillBalance(after, first.FolioReservationRoomId, billPage), date, [], ct, roots.Select(x => x.Id).ToList());
     }
 
-    /// <summary>GATE-07 phần của MOD-08 cho MỘT giao dịch (R-08-04-6…12): chưa huỷ, đúng ngày hệ thống, Folio chưa đóng sổ (trừ <c>CANCEL_FEE</c> của phòng-đơn Cancel / NoShow cùng ngày), không còn dòng điều chỉnh hiệu lực. Bỏ qua: hoá đơn MOD-09 (#34), phân bổ phiếu thu #32.</summary>
+    /// <summary>GATE-07 phần của MOD-08 cho MỘT giao dịch (R-08-04-6…12): chưa huỷ, đúng ngày hệ thống, Folio chưa đóng sổ (trừ <c>CANCEL_FEE</c> của phòng-đơn Cancel / NoShow cùng ngày), không còn dòng điều chỉnh hiệu lực. Bỏ qua: hoá đơn MOD-09 (#34). Phân bổ phiếu thu #32 (R-08-11-39) kiểm ở <c>RunCancelAsync</c> ngay sau vòng này (cần đọc CSDL qua <c>IPartnerReceiptAllocationCheck</c>).</summary>
     private (string Code, string Message)? CancelBlock(FolioContext ctx, Transaction root, DateTime date, IReadOnlyList<FolioBillTotal> bills, List<Transaction> reversals, List<Transaction> adjustments)
     {
         if (root.Page == FolioRules.CancelledPage || reversals.Any(x => x.ReferentId == root.Id) || root.ReferentType == ReferentCreateCancel)

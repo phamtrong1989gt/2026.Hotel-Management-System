@@ -1,0 +1,96 @@
+{
+ "module": "20",
+ "name": "Customer",
+ "measuredAt": "2026-12-01T13:11:18.011Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#20 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-26T10:57:52.796Z",
+   "last": "2026-11-26T18:13:53.899Z",
+   "turns": 170,
+   "input": 340,
+   "cacheWrite": 1688778,
+   "cacheRead": 92705646,
+   "output": 417311
+  },
+  {
+   "label": "#20 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-26T11:46:39.690Z",
+   "last": "2026-11-26T12:15:29.315Z",
+   "turns": 141,
+   "input": 282,
+   "cacheWrite": 553701,
+   "cacheRead": 47902154,
+   "output": 221973
+  },
+  {
+   "label": "#20 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-26T12:15:58.333Z",
+   "last": "2026-11-26T18:17:22.299Z",
+   "turns": 107,
+   "input": 214,
+   "cacheWrite": 1151461,
+   "cacheRead": 35060588,
+   "output": 115931
+  },
+  {
+   "label": "#20 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T08:56:45.303Z",
+   "last": "2026-12-01T12:57:24.644Z",
+   "turns": 332,
+   "input": 668,
+   "cacheWrite": 1250224,
+   "cacheRead": 150199883,
+   "output": 362496
+  },
+  {
+   "label": "#20 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T11:25:52.201Z",
+   "last": "2026-12-01T12:05:31.347Z",
+   "turns": 170,
+   "input": 342,
+   "cacheWrite": 817940,
+   "cacheRead": 44072282,
+   "output": 184895
+  },
+  {
+   "label": "#20 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T11:55:19.795Z",
+   "last": "2026-12-01T12:06:25.868Z",
+   "turns": 83,
+   "input": 168,
+   "cacheWrite": 254512,
+   "cacheRead": 14669192,
+   "output": 54698
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 1003,
+  "input": 2014,
+  "cacheWrite": 5716616,
+  "cacheRead": 384609745,
+  "output": 1357304
+ },
+ "equivInput": 52395279
+}

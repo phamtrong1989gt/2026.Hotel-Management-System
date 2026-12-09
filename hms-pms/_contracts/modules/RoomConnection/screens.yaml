@@ -24,6 +24,7 @@ screens:
     dto: RoomConnectionDTO
     command: CreateRoomConnectionCommand
     uses: [GetByRoom, SearchRooms, Create]
+    # Đổi khách sạn khi hộp mở (lessons #25, decisions #14): KHOÁ hộp (ô chọn khoá, chân hộp chỉ còn Đóng, Lưu bị chặn) + câu room.blocks.hotelChanged; làm mới tài khoản CÙNG khách sạn ⇒ giữ phòng đang chọn; «Tải lại tất cả» ⇒ nạp lại danh sách.
     nodes:
       - kind: form
         nodes:

@@ -8,6 +8,9 @@
 /** Cỡ trang MẶC ĐỊNH của danh sách = 50 (R-01-05-18, BR-M01-040; model.yaml root.listStandard.pageSize.default). BE tự ép 50 khi không gửi và cắt ở 100; màn đọc hằng này ở accessor `defaultPageSize`. */
 export const ADVANCED_NOTE_PAGE_SIZE = 50;
 
+/** Icon của nhãn Loại trong lưới (UL25: mọi trạng thái hiện ICON + CHỮ); khoá = giá trị `EAdvancedNoteType` (0 Khách thấy được · 1 Chỉ nhân viên thấy). */
+export const ADVANCED_NOTE_TYPE_ICONS: { [value: string]: string } = { 0: 'visibility', 1: 'lock' };
+
 /** Tập ký tự của Mã: chữ không dấu, chữ số, `_`, `-` (model.yaml Code.pattern; R-01-05-1, BR-M01-048). Kiểm trên giá trị ĐÃ cắt khoảng trắng đầu / cuối (BR-M01-047). */
 export const ADVANCED_NOTE_CODE_PATTERN = /^[A-Za-z0-9_-]+$/;
 
@@ -46,6 +49,8 @@ export class AdvancedNoteCommand {
   name?: string;
   type?: number | null;
   status: boolean;
+  /** Mốc khoá lạc quan của lệnh Sửa (A-140 C2): KHÔNG nằm trên form — `withEditStamp` (features/shared/catalog-edit-stamp.util) gắn lúc gửi từ `data.dto` (updatedDate ?? createdDate, nguyên chuỗi máy chủ). */
+  expectedUpdatedDate?: string | null;
 
   /** Dựng lệnh ghi từ bản ghi đọc: có `dto` ⇒ sao chép mọi trường của DTO vào lệnh (hộp Sửa nạp sẵn dữ liệu); không truyền ⇒ lệnh trống (Thêm mới). */
   constructor(dto?: AdvancedNoteDTO) {

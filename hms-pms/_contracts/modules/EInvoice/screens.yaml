@@ -1,0 +1,254 @@
+# SCREEN SPEC — EInvoice (Hoá đơn điện tử) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-09-01, 02, 03 mục «Giao diện» (dev duyệt 2026-11-21, A-81) · prompt 34 bảng Màn hình (M1–M11) · prep-prompt.md DEV CHỐT 1–12 (A-144) · R-09-0n-*.
+# MỘT route FE `e-invoice` (menu «Kế toán ▸ Hoá đơn điện tử»); M1 / M2 / M6 / M8 là TAB của trang. FE ở LƯỢT 2 (DEV CHỐT 10); M4 / M5 / M10 HOÃN UI/UX (DEV CHỐT 9) — ux/kinds + control có sẵn, ghi nợ ui-debt.md.
+# Xuất Excel CÓ ở M1 / M6 / M8; KHÔNG Nhập Excel (DEV CHỐT 6). Chọn nhiều dòng: Xoá nháp (M1), Ký nhiều (M6 — từng hoá đơn một lệnh).
+module: EInvoice
+
+screenCount: 11
+
+uxBrief: "Kế toán lập hoá đơn điện tử nháp từ bill của đơn hoàn tất, kiểm và xem trước, ký để khoá bill, phát hành qua nhà cung cấp (thử lại, đối soát khi chưa rõ kết quả), rồi điều chỉnh, thay thế hoặc huỷ hoá đơn đã phát hành."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách hoá đơn nháp (tab 1) — chip trạng thái (chỉ Draft), cờ Cần kiểm lại, chọn dòng ⇒ Xoá nháp ───
+  - name: EInvoiceDraftList
+    type: list
+    ui: { goal: "Xem nháp của khách sạn, mở sửa / kiểm tra / xem trước, xoá nháp; mở màn lập nháp.", emphasis: [totalAmount, needsRecheck] }
+    filterRow: true
+    uses: [SearchPaged, GetContext, GetById, Validate, PreviewDraft, DeleteDraft, Export]
+    columns:
+      - { field: displayNumber, cell: text, width: 120 }
+      - { field: invoiceDate, cell: date, find: daterange, width: 120 }
+      - { field: buyerName, cell: name, find: text, filterParam: keyword, width: 220 }
+      - { field: orderCount, cell: text, width: 80 }
+      - { field: billCount, cell: text, width: 80 }
+      - { field: lineCount, cell: text, width: 80 }
+      - { field: totalAmount, cell: money, width: 140 }
+      - { field: invoiceType, cell: category, key: eInvoiceTypes, width: 140 }
+      - { field: relationText, cell: text, width: 180 }
+      - { field: needsRecheck, cell: boolIcon, find: bool, filterParam: needsRecheck, width: 110 }
+      - { field: createdUserName, cell: text, width: 150 }
+    filters: [invoiceDate, keyword, bookingReference, needsRecheck]
+    filterGaps:
+      - { field: Status, reason: "Tab cố định Draft (R-09-01-55)." }
+      - { field: InvoiceNumber, reason: "Nháp chưa có số hoá đơn." }
+      - { field: LegalInvoiceDate, reason: "Nháp chưa có ngày lập pháp lý." }
+      - { field: CreatedDate, reason: "R-09-01-55 lọc theo InvoiceDate." }
+    rowActions: [edit, validate, preview, delete]
+    bulkActions: [delete]
+
+  # ─── M2: Bill chưa lập hoá đơn (tab 2) — chỉ đọc; chọn bill ⇒ Chuyển sang lập (M3 / M4) ───
+  - name: EInvoiceUninvoicedBillList
+    type: list
+    ui: { goal: "Thấy bill của đơn hoàn tất có doanh thu chưa nằm trong hoá đơn còn hiệu lực; chuyển bill đã chọn sang lập nháp.", emphasis: [revenueTotal] }
+    filterRow: true
+    uses: [SearchBills, GetContext]
+    columns:
+      - { field: bookingReference, cell: text, find: text, filterParam: bookingReferences, width: 140 }
+      - { field: partnerName, cell: text, width: 180 }
+      - { field: completedDate, cell: date, find: daterange, width: 120 }
+      - { field: folioName, cell: text, width: 130 }
+      - { field: page, cell: text, width: 70 }
+      - { field: revenueTotal, cell: money, width: 140 }
+      - { field: inDraftText, cell: text, width: 160 }
+    filters: [completedDate, partnerId, bookingReferences]
+    rowActions: []
+    bulkActions: [moveToCreate]
+
+  # ─── M3: Chọn bill để lập hoá đơn (trang lập) — bill không đủ điều kiện hiện xám + mã, Chọn tất cả ≤ 1000 ───
+  - name: EInvoiceBillPicker
+    type: list
+    ui: { goal: "Chọn bill đủ điều kiện của các đơn hoàn tất để lập nháp; xem lý do bill bị loại.", emphasis: [eligibilityText] }
+    filterRow: true
+    uses: [SearchBills, PrepareDraft, GetContext]
+    columns:
+      - { field: bookingReference, cell: text, find: text, filterParam: bookingReferences, width: 140 }
+      - { field: partnerName, cell: text, width: 180 }
+      - { field: completedDate, cell: date, find: daterange, width: 120 }
+      - { field: folioName, cell: text, width: 130 }
+      - { field: page, cell: text, width: 70 }
+      - { field: revenueCount, cell: text, width: 90 }
+      - { field: revenueTotal, cell: money, width: 140 }
+      - { field: hasGuestInfo, cell: boolIcon, width: 100 }
+      - { field: revenuePageCount, cell: text, width: 100 }
+      - { field: eligibilityText, cell: text, width: 240 }
+    filters: [completedDate, partnerId, bookingReferences, showIneligible]
+    rowActions: []
+    bulkActions: [createDraft]
+
+  # ─── M4: Hộp lập hoá đơn nháp (form-dialog, dialog-xl, hai cột) — HOÃN UI/UX ───
+  - name: EInvoiceDraftCreate
+    type: form-dialog
+    mode: create-only
+    ui: { goal: "Kiểm dòng, tổng, tổng hợp thuế; chọn / sửa người mua, loại hoá đơn, hình thức thanh toán; lưu nháp (tách k nháp khi vượt trần).", emphasis: [buyerName, paymentMethod] }
+    dialog: { size: xl, variant: primary }
+    dto: EInvoiceDraftPreviewDTO
+    command: CreateEInvoiceDraftCommand
+    uses: [PrepareDraft, SearchBuyers, LoadIdCard, CreateDraft]
+    nodes:
+      - kind: form
+        title: "Người mua"
+        nodes:
+          - { field: buyerSourceType, control: select, key: eInvoiceBuyerSourceTypes }
+          - { field: buyerSourceId, control: select-api, apiUrl: api/main/EInvoice/SearchBuyers }
+          - { field: buyerName, control: text }
+          - { field: buyerTaxCode, control: text }
+          - { field: buyerAddress, control: text }
+          - { field: buyerIdCard, control: text }
+          - { field: buyerIdType, control: select, key: eInvoiceBuyerIdTypes }
+          - { field: buyerBudgetUnitCode, control: text }
+          - { field: buyerEmail, control: text }
+      - kind: form
+        title: "Hoá đơn"
+        nodes:
+          - { field: invoiceType, control: select, key: eInvoiceTypes }
+          - { field: hasTaxAuthorityCode, control: checkbox }
+          - { field: paymentMethod, control: select, key: ePaymentMethodTypes }
+          - { field: linesMerged, control: checkbox }
+
+  # ─── M5: Hộp sửa nháp (multi-tab-dialog, fullscreen, KHÔNG footer) — HOÃN UI/UX ───
+  - name: EInvoiceDraftEdit
+    type: multi-tab-dialog
+    ui: { goal: "Sửa người mua, thiết lập, bill và mô tả / mã hàng / đơn vị tính từng dòng của nháp (kể cả nháp thay thế).", emphasis: [buyerName] }
+    dialog: { size: fullscreen, variant: primary }
+    dto: EInvoiceDetailDTO
+    command: EditEInvoiceDraftCommand
+    uses: [GetById, PrepareDraft, SearchBills, SearchBuyers, LoadIdCard, Validate, PreviewDraft, EditDraft]
+    nodes:
+      - kind: form
+        title: "Người mua và thiết lập"
+        nodes:
+          - { field: buyerSourceType, control: select, key: eInvoiceBuyerSourceTypes }
+          - { field: buyerName, control: text }
+          - { field: buyerTaxCode, control: text }
+          - { field: buyerAddress, control: text }
+          - { field: buyerIdCard, control: text }
+          - { field: buyerIdType, control: select, key: eInvoiceBuyerIdTypes }
+          - { field: buyerBudgetUnitCode, control: text }
+          - { field: buyerEmail, control: text }
+          - { field: invoiceType, control: select, key: eInvoiceTypes }
+          - { field: hasTaxAuthorityCode, control: checkbox }
+          - { field: paymentMethod, control: select, key: ePaymentMethodTypes }
+          - { field: linesMerged, control: checkbox }
+      - kind: readonly-table
+        title: "Dòng hoá đơn (sửa Mô tả · Mã hàng · Đơn vị tính tại chỗ — gửi trong EditDraft.Lines)"
+        field: items
+      - kind: readonly-table
+        title: "Bill (bỏ bill / thêm bill qua EInvoiceBillPicker — gửi trong EditDraft.Bills)"
+        field: bills
+
+  # ─── M6: Danh sách chờ ký / đã ký (tab 3) — chip Draft · Signed; Ký / Ký và phát hành / Phát hành / Thử lại / Đối soát / Huỷ đã ký ───
+  - name: EInvoiceSignList
+    type: list
+    ui: { goal: "Ký nháp, phát hành hoá đơn đã ký, thử lại / đối soát khi lỗi, huỷ hoá đơn đã ký.", emphasis: [status, issueUnknownResult] }
+    filterRow: true
+    statusChips: { field: status }
+    uses: [SearchPaged, Count, GetContext, GetById, Sign, SignIssue, Issue, Reconcile, CancelSigned, Export]
+    columns:
+      - { field: displayNumber, cell: text, width: 130 }
+      - { field: status, cell: category, key: eInvoiceStatuses, find: select, filterParam: status, width: 120 }
+      - { field: buyerName, cell: name, find: text, filterParam: keyword, width: 220 }
+      - { field: billCount, cell: text, width: 80 }
+      - { field: completedDate, cell: date, width: 120 }
+      - { field: totalAmount, cell: money, width: 140 }
+      - { field: legalInvoiceDate, cell: date, width: 120 }
+      - { field: issueAttemptCount, cell: text, width: 90 }
+      - { field: issueUnknownResult, cell: boolIcon, width: 110 }
+      - { field: lastError, cell: text, width: 220 }
+      - { field: providerEnvironment, cell: category, key: invoiceEnvironments, width: 110 }
+      - { field: createdDate, cell: dateTime, find: daterange, width: 150 }
+    filters: [status, keyword, createdDate]
+    rowActions: [sign, signIssue, issue, reconcile, cancelSigned, detail]
+    bulkActions: [sign]
+
+  # ─── M7: Hộp xác nhận ký / ký và phát hành / phát hành (confirm, dialog-md) — LUÔN hiện (R-09-02-5) ───
+  - name: EInvoiceSignConfirm
+    type: confirm
+    ui: { goal: "Xác nhận ký / ký và phát hành / phát hành kèm tổng hợp thuế và cảnh báo.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: EInvoiceSignCommand
+    uses: [Sign, SignIssue, Issue]
+
+  # ─── M8: Danh sách đã phát hành (tab 4) — chip Issued (mặc định) · Adjusted · Replaced · Cancelled; Điều chỉnh / Thay thế / Huỷ / Chuỗi quan hệ ───
+  - name: EInvoiceIssuedList
+    type: list
+    ui: { goal: "Xem hoá đơn đã phát hành; lập nháp điều chỉnh / thay thế; huỷ hoá đơn; xem chuỗi quan hệ.", emphasis: [invoiceNumber, status] }
+    filterRow: true
+    statusChips: { field: status, default: 2 }
+    uses: [SearchPaged, Count, GetContext, GetById, CreateAdjustment, CreateReplacement, CancelIssued, Export]
+    columns:
+      - { field: invoiceNumber, cell: text, find: text, filterParam: invoiceNumber, width: 130 }
+      - { field: seriesSymbol, cell: text, width: 100 }
+      - { field: status, cell: category, key: eInvoiceStatuses, find: select, filterParam: status, width: 130 }
+      - { field: buyerName, cell: name, find: text, filterParam: keyword, width: 220 }
+      - { field: totalAmount, cell: money, width: 140 }
+      - { field: legalInvoiceDate, cell: date, find: daterange, width: 120 }
+      - { field: lookupCode, cell: text, width: 130 }
+      - { field: relationText, cell: text, width: 180 }
+      - { field: providerEnvironment, cell: category, key: invoiceEnvironments, width: 110 }
+    filters: [status, keyword, invoiceNumber, legalInvoiceDate]
+    rowActions: [adjust, replace, cancelIssued, relationChain]
+    bulkActions: []
+
+  # ─── M9: Hộp huỷ hoá đơn đã phát hành (form-dialog, dialog-md, hộp tự dựng) ───
+  - name: EInvoiceCancelIssued
+    type: form-dialog
+    mode: create-only
+    ui: { goal: "Nhập lý do và văn bản thoả thuận để huỷ hoá đơn đã phát hành (ghi nhận tay khi nhà cung cấp không có Huỷ).", emphasis: [reason] }
+    dialog: { size: md, variant: danger }
+    dto: EInvoiceDetailDTO
+    command: CancelIssuedEInvoiceCommand
+    uses: [CancelIssued]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: reason, control: textarea }
+          - { field: agreementRef, control: text }
+          - { field: agreementDate, control: date }
+          - { field: manualCancelConfirmed, control: checkbox }
+
+  # ─── M10: Hộp sửa nháp điều chỉnh (master-detail-dialog, dialog-2xl) — HOÃN UI/UX ───
+  - name: EInvoiceAdjustmentEdit
+    type: master-detail-dialog
+    ui: { goal: "Chọn bill điều chỉnh của các đơn thuộc hoá đơn gốc; xem dòng chênh lệch và tổng sau điều chỉnh; sửa lý do / văn bản.", emphasis: [reason] }
+    dialog: { size: 2xl, variant: primary }
+    dto: EInvoiceDetailDTO
+    command: EditEInvoiceAdjustmentCommand
+    uses: [GetById, SearchBills, CreateAdjustment, EditAdjustment]
+    nodes:
+      - kind: form
+        title: "Điều chỉnh"
+        nodes:
+          - { field: reason, control: textarea }
+          - { field: agreementRef, control: text }
+          - { field: agreementDate, control: date }
+      - kind: readonly-table
+        title: "Bill điều chỉnh và dòng chênh lệch (chọn bill qua SearchBills AdjustmentOf — gửi trong EditAdjustment.Bills)"
+        field: items
+
+  # ─── M11: Hộp chuỗi quan hệ (detail-dialog, dialog-xl, footer Đóng) ───
+  - name: EInvoiceRelationChain
+    type: detail-dialog
+    ui: { goal: "Xem chuỗi gốc ↔ điều chỉnh / thay thế: số, loại, trạng thái, ngày ký, lý do.", emphasis: [] }
+    dialog: { size: xl, variant: primary }
+    dto: EInvoiceDetailDTO
+    uses: [GetById]
+    nodes:
+      - kind: detail
+        title: "Hoá đơn"
+        nodes:
+          - { field: displayNumber }
+          - { field: status }
+          - { field: buyerName }
+          - { field: totalAmount }
+      - kind: readonly-table
+        title: "Chuỗi quan hệ"
+        field: relations
+
+supportActions: [Count, GetContext]

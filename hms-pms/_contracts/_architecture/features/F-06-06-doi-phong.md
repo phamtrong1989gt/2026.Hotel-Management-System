@@ -29,6 +29,8 @@ open: []
 
 # F-06-06 — Đổi phòng
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho lễ tân đổi phòng cho khách đang ở (phòng-đơn `Checkin`) sang một phòng khác cùng loại hoặc khác loại (nâng hoặc hạ hạng), ghi lịch sử đổi phòng, giữ nguyên giao dịch và giá của các đêm đã qua ở phòng cũ, để giao dịch phát sinh sau mang phòng mới. Đây là đường DUY NHẤT làm đổi `RoomId` của phòng-đơn đang `Checkin` (INV-06). Đổi phòng không đổi `Status` của phòng-đơn.
 
@@ -187,6 +189,8 @@ Sự kiện EV-04 phần không đồng bộ (MOD-07 làm mới khai báo lưu t
 | UI-06-06-6 | Cảnh báo "phòng chưa sạch" hiện ngay khi chọn phòng bằng `g-note` cảnh báo, không chặn | Hiện thêm ở hộp xác nhận M3: người dùng thấy hai lần |
 | UI-06-06-7 | Khối Lịch sử đổi phòng là lưới chỉ đọc trong khối IV của hộp thoại đơn, đúng SRS (dòng thời gian của phòng-đơn) | Dùng nút `Lịch sử` ở đầu hộp thoại (nhật ký của lõi): không đủ vì lịch sử đổi phòng là dữ liệu nghiệp vụ (`RoomMoveHistory`) có loại phòng và lý do riêng |
 | UI-06-06-8 | Không có Xuất / Nhập Excel và không có nút Lịch sử riêng cho hộp Đổi phòng (điểm chung C3) | Thêm `Xuất Excel` lịch sử đổi phòng: ngoài SRS, cần endpoint `Export` |
+
+> **dev 2026-12-03 (decisions #92 — thiết kế lại hộp vệ tinh nhóm A, `_contracts/modules/Reservation/ui-review-ve-tinh-A.md`):** Hộp Đổi phòng `dialog-lg`: khối ngữ cảnh 2 cột; hàng [Phòng mới* · Cách tính giá*] — «Cách tính giá» CHỈ khi thuê ngày VÀ phòng mới khác loại (GetMoveRooms trả `roomTypeId` / `roomTypeName` của từng phòng), ẩn ⇒ gửi Giữ giá; Lý do* cả hàng (tooltip «Không ghi số giấy tờ…»); bỏ dòng lỗi xám ở đáy (lỗi đỏ trên ô); ⟳ ở đầu nhóm; nút «Đổi sang phòng ‹mã›»; hộp xác nhận M3 thêm câu hậu quả tiền khi chọn Tính lại. Nhóm «Khoá phòng cũ» VẪN chưa dựng (CMD-05 ở ChangeRoomCommand — ghi nợ, không đổi ở lượt này). Khuôn chung nhóm A: thứ tự thân theo `confirm.md` của lõi (hậu quả → đối tượng → tiền → MỘT hộp cảnh báo gộp → ô nhập); MỘT nút chính tô đặc, bo pill, ghi đúng động từ + đối tượng; lỗi ô đỏ trên ô (nút chính chỉ khoá khi vướng không thuộc ô); không dòng lỗi xám ở đáy; ngày giờ `dd/MM/yyyy HH:mm` qua formatter lõi; không mã nội bộ phòng-đơn ở tiêu đề / bảng.
 
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).

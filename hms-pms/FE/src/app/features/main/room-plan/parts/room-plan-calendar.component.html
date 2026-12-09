@@ -1,0 +1,237 @@
+<!-- parts/room-plan-calendar.component.html — THÂN «Lịch phòng»: MỘT g-simple-table của lõi (ui-design.md 2.2 «Thân ⑤»; lượt 2 + 3 — dev góp ý #6 / #7 / #9 / #11) — fixed · stickyHeader ·
+     [stickyStart]="1" · dense · [cellSpan] · [rowTone]; khung cuộn HAI chiều = chính thẻ bảng. MỘT lưới: mỗi tầng MỘT dòng phân tầng mảnh (không thu / mở), dòng phòng ĐẶC
+     (mã phòng = nút chữ trần), thanh đơn tô theo chế độ màu + icon / chữ / aria, khoá phòng đỏ, ô trống «+» chỉ khi rê / focus. -->
+<g-simple-table class="rp-cal" [columns]="columns" [rows]="rows" [trackBy]="trackRow" [framed]="false" fixed stickyHeader [stickyStart]="1" dense
+                [cellSpan]="spanOf" [rowTone]="toneOf" ariaLabel="room-plan.grid.calendarLabel">
+  <!-- Cột Phòng (dính trái): nhãn theo kiểu dòng. -->
+  <ng-template gSimpleCell="room" [gSimpleCellRows]="rows" let-row>
+    @switch (row.kind) {
+      @case ('occupancy') { <span class="g-text--sm g-text--strong">{{ 'room-plan.grid.occupancyRow' | translate }}</span> }
+      @case ('unassigned') { <span class="g-text--sm g-text--strong">{{ 'room-plan.unassigned' | translate }}</span> }
+      @case ('floor') {
+        @let ft = floorText(row);
+        <span class="rp-cal__sep g-text--truncate" [title]="ft">{{ ft }}</span>
+      }
+      @case ('room') {
+        @if (row.room; as room) {
+          @let st = status(room.displayStatus);
+          <div class="rp-cal__room">
+            <!-- Nút chữ TRẦN (không g-button sm — cao 32px làm dòng 39px): xem scss `.rp-cal__code`. -->
+            <button type="button" class="rp-cal__code" [attr.data-rp-room]="room.id" [attr.aria-label]="'room-plan.grid.openRoom' | translate: { room: room.code }"
+                    [matTooltip]="'room-plan.grid.openRoomHint' | translate" (click)="openRoom.emit(room)" (dblclick)="openHousekeeping.emit(room)">{{ room.code }}</button>
+            <span class="rp-cal__type g-text--truncate" [title]="room.roomTypeName || ''">{{ room.roomTypeName }}</span>
+            <span class="rp-chip rp-cal__st" [class]="st.tone" role="img" [attr.aria-label]="st.name" [matTooltip]="st.name"><mat-icon aria-hidden="true">{{ st.icon }}</mat-icon></span>
+            @if (room.blockOverdue) {
+              @let od = 'room-plan.blockOverdue' | translate;
+              <span class="rp-cal__flag rp-tone--red" role="img" [attr.aria-label]="od" [matTooltip]="od"><mat-icon aria-hidden="true">event_busy</mat-icon></span>
+            }
+            @if (room.stillOccupiedUntil; as until) {
+              @let still = stillText(until);
+              <span class="rp-cal__flag rp-tone--blue" role="img" [attr.aria-label]="still" [matTooltip]="still"><mat-icon aria-hidden="true">schedule</mat-icon></span>
+            }
+            @if (row.overlapCount > 0) {
+              @let ovr = overlapRoomTip(row);
+              <span class="rp-cal__flag rp-tone--orange" role="img" [attr.aria-label]="ovr" [matTooltip]="ovr"><mat-icon aria-hidden="true">warning</mat-icon></span>
+            }
+            @if (room.outOfSetReason !== null && room.outOfSetReason !== undefined) {
+              @let why = outKey(room.outOfSetReason) | translate;
+              <span class="rp-cal__flag rp-tone--orange" role="img" [attr.aria-label]="why" [matTooltip]="why"><mat-icon aria-hidden="true">info</mat-icon></span>
+            }
+            @if (hasNote(room)) {
+              @let nt = noteText(room);
+              <!-- Ghi chú: icon + tooltip nội dung; tabindex để bàn phím cũng đọc được (tooltip hiện khi focus). -->
+              <span class="rp-cal__flag rp-cal__note" tabindex="0" role="img" [attr.aria-label]="nt" [matTooltip]="nt" matTooltipClass="g-tooltip--multiline">
+                <mat-icon aria-hidden="true">sticky_note_2</mat-icon>
+              </span>
+            }
+            <!-- Buồng phòng (dev góp ý #15): nút nhỏ CUỐI ô Phòng — bấm mở menu năm trạng thái; khoá có lý do; đang ghi ⇒ icon xoay. -->
+            @if (room.status !== 3 && room.displayStatus !== 0) {
+              <app-room-plan-hk-button [room]="room" [allowed]="hkAllowed" [pending]="hkPendingIds.has(room.id)" (pick)="hkPick.emit({ room, value: $event })" (edit)="hkEdit.emit(room)" />
+            }
+          </div>
+        }
+      }
+      @case ('more') {
+        <!-- Lọc trạng thái bật: nút vẫn hiện (lọc chỉ áp cho phòng ĐÃ NẠP) + tooltip nói rõ. -->
+        <button type="button" class="rp-cal__code rp-cal__more" [disabled]="isBusy(row.groupKey)" [attr.title]="statuses.length ? ('room-plan.statusFilter.moreTip' | translate) : null"
+                (click)="loadMore.emit(row.groupKey)">
+          <mat-icon aria-hidden="true" [class.rp-spin]="isBusy(row.groupKey)">{{ isBusy(row.groupKey) ? 'autorenew' : 'expand_more' }}</mat-icon>{{ isBusy(row.groupKey) ? ('room-plan.load.moreBusy' | translate) : ('room-plan.grid.more' | translate: { n: row.more }) }}
+        </button>
+      }
+      @case ('error') {
+        <span class="g-status g-status--error g-status--sm"><mat-icon aria-hidden="true">error</mat-icon>{{ 'room-plan.grid.loadFail' | translate }}</span>
+      }
+      @case ('skeleton') { <g-skeleton [rows]="1" height="12px" lastWidth="100%" /> }
+    }
+  </ng-template>
+
+  <!-- Mỗi cột ngày dùng CHUNG mẫu #dayCell (dòng trải chỉ vẽ ô ngày đầu — các ô sau bị phủ). -->
+  @for (key of dayKeys; track key; let i = $index) {
+    <ng-template [gSimpleCell]="key" [gSimpleCellRows]="rows" let-row>
+      <ng-container [ngTemplateOutlet]="dayCell" [ngTemplateOutletContext]="{ $implicit: row, i: i }" />
+    </ng-template>
+  }
+</g-simple-table>
+<!-- LỌC TRẠNG THÁI (dev góp ý #14): nút nhỏ đặt ở NỬA TRÊN trống của ô góc «Phòng» (ô trải hai dòng tiêu đề, chữ «Phòng» nằm đáy). Lõi chỉ nhận nhãn chữ ở ô tiêu đề (không nhúng mẫu được)
+     ⇒ LỚP PHỦ tuyệt đối ở góc host, cỡ đo bằng ResizeObserver trên thead (`corner`); ô góc dính cả hai chiều nên không trôi khi cuộn. Bấm nút ⇒ gPopover (lõi) danh sách chín trạng thái. -->
+@if (corner; as c) {
+  <div class="rp-cal__corner" [style.inset-block-start.px]="c.top" [style.inset-inline-start.px]="c.left" [style.inline-size.px]="c.width" [style.block-size.px]="c.height">
+    <div class="rp-cal__fstat" [class.is-on]="statuses.length > 0">
+      <button type="button" class="rp-cal__fbtn" [gPopover]="statusTpl" [gPopoverTitle]="'room-plan.statusFilter.title' | translate" [gPopoverLabel]="'room-plan.statusFilter.title' | translate"
+              gPopoverShowClose [gPopoverCloseLabel]="'room-plan.close' | translate" gPopoverWidth="16rem" [attr.aria-label]="statusAria" [attr.title]="statusText">
+        <mat-icon aria-hidden="true">filter_list</mat-icon><span class="rp-cal__ftext">{{ statusText }}</span>
+      </button>
+      @if (statuses.length) {
+        <button type="button" class="rp-cal__fclear" [attr.aria-label]="'room-plan.statusFilter.clear' | translate" [attr.title]="'room-plan.statusFilter.clear' | translate" (click)="clearStatuses()">
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+        @if (hasTotals) { <span class="rp-cal__fcount" aria-hidden="true">{{ shownRooms }}/{{ totalRooms }}</span> }
+      }
+    </div>
+  </div>
+}
+
+<!-- Danh sách trạng thái trong popover: ô tích + icon tông (như cột Phòng) + tên + số phòng ĐÃ NẠP (0 phòng: mờ, vẫn bấm được). Tích là áp ngay; ↑ ↓ chuyển giữa các dòng; Esc đóng (lõi trả focus về nút). -->
+<ng-template #statusTpl>
+  <div class="rp-fpanel" role="group" [attr.aria-label]="'room-plan.statusFilter.title' | translate" (keydown)="onStatusKey($event)">
+    @for (o of statusOptions; track o.id) {
+      <ct-checkbox class="rp-fpanel__row" [class.is-zero]="o.count === 0" [ngModel]="o.on" [ngModelOptions]="{ standalone: true }" (change)="toggleStatus(o.id, $event)">
+        <span class="rp-fpanel__label">
+          <span class="rp-chip rp-cal__st" [class]="o.tone" aria-hidden="true"><mat-icon>{{ o.icon }}</mat-icon></span>
+          <span class="rp-fpanel__name">{{ o.name }}</span>
+          <span class="rp-fpanel__n">{{ o.count ?? '—' }}</span>
+        </span>
+      </ct-checkbox>
+    }
+    <div class="rp-fpanel__foot">
+      <g-button type="text" size="sm" icon="filter_alt_off" [disabled]="!statuses.length" (click)="clearStatuses()">{{ 'room-plan.clearFilter' | translate }}</g-button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- Vùng báo cho trình đọc màn hình khi lọc trạng thái đổi: «Hiện 7 / 30 phòng» (chỉ có chữ khi đang lọc). -->
+<span class="g-sr-only" role="status" aria-live="polite">{{ liveText }}</span>
+
+<ng-template #dayCell let-row let-i="i">
+  @switch (row.kind) {
+    @case ('occupancy') {
+      <span class="g-text--xs g-text--strong" [class.g-text--muted]="row.texts[i].main === '–'" [attr.title]="occupancyTip(row, i) || null">{{ row.texts[i].main }}</span>
+    }
+    @case ('unassigned') {
+      @if (row.texts[i].main) { <span class="g-text--xs g-text--strong" [attr.title]="unassignedTip(row, i)">{{ row.texts[i].main }}</span> }
+    }
+    @case ('floor') {
+      @if (row.outOfSet) {
+        @let hint = 'room-plan.outOfSetHint' | translate;
+        <span class="rp-cal__sep g-text--truncate" [title]="hint">{{ hint }}</span>
+      } @else if (scale === 'hour') {
+        @if (i === 0) {
+          <!-- Thước giờ (thang Giờ): mốc 6 · 12 · 18 của MỌI ngày, đặt ở dòng phân tầng vì tiêu đề cột của bảng lõi chỉ nhận chữ trơn. -->
+          <div class="rp-ruler" aria-hidden="true">
+            @for (tk of ruler; track $index) { <span class="rp-ruler__tick" [style.--rp-l]="tk.left">{{ tk.label }}</span> }
+          </div>
+        }
+      } @else if (row.bookingMatch !== null) {
+        <span class="rp-cal__sep">{{ 'room-plan.bookingMatch' | translate: { n: row.bookingMatch } }}</span>
+      }
+    }
+    @case ('more') { <span class="rp-cal__sep">{{ moreText(row) }}</span> }
+    @case ('error') {
+      <div class="g-cluster">
+        <g-button type="text" size="sm" icon="refresh" (click)="retry.emit(row.groupKey)">{{ 'room-plan.grid.retry' | translate }}</g-button>
+        <span class="g-text--xs g-text--muted">{{ row.error }}</span>
+      </div>
+    }
+    @case ('empty') {
+      <div class="g-cluster">
+        <mat-icon class="g-cell-suffix g-text--muted" aria-hidden="true">meeting_room</mat-icon>
+        @if (row.emptyBy === 'status') {
+          <!-- Lọc trạng thái không khớp phòng nào đã nạp: «Bỏ lọc» chỉ xoá bộ lọc trạng thái (chip của hàng công cụ giữ nguyên). -->
+          <span class="g-text--sm g-text--muted">{{ 'room-plan.statusFilter.none' | translate }}</span>
+          <g-button type="text" size="sm" icon="filter_alt_off" (click)="clearStatuses()">{{ 'room-plan.clearFilter' | translate }}</g-button>
+        } @else {
+          <span class="g-text--sm g-text--muted">{{ 'room-plan.noRoomMatch' | translate }}</span>
+          @if (!row.groupKey) {
+            <g-button type="text" size="sm" icon="filter_alt_off" (click)="clearFilters.emit()">{{ 'room-plan.clearFilter' | translate }}</g-button>
+          }
+        }
+      </div>
+    }
+    @case ('skeleton') {
+      <!-- Dòng khung xương ĐÚNG HÌNH dòng phòng (dev góp ý #16a): cao bằng thanh đơn, vài thanh giả theo % — dữ liệu về không đổi chiều cao dòng. -->
+      <div class="rp-skel" aria-hidden="true">
+        @for (b of skeletonBars(row.key); track $index) {
+          <g-skeleton class="rp-skel__bar" [rows]="1" height="var(--g-space-5)" lastWidth="100%" [style.--rp-l]="b.left" [style.--rp-w]="b.width" />
+        }
+      </div>
+    }
+    @case ('room') {
+      @if (row.hour; as hv) {
+        <!-- THANG GIỜ: MỘT ô trải hết các cột ngày; lớp định vị chứa nền quá khứ, vạch ngày (đậm) / vạch 6 giờ (mờ) và các thanh đặt theo % bề rộng. -->
+        @if (i === 0) {
+          <div class="rp-hour" [class.is-pickable]="hourPickable(row.room)" [attr.data-rp-hour]="row.key" [style.--rp-n]="days.length" [style.--rp-past]="pastPct + '%'">
+            @if (row.pick; as p) {
+              <!-- Đoạn giờ đang chọn (R-05-01-53): chỉ để nhìn — chữ đầy đủ đọc ở dải chọn (aria-live). -->
+              <span class="rp-hour__pick" aria-hidden="true" [style.--rp-l]="p.left" [style.--rp-w]="p.width"><span class="rp-hour__label" [class.is-before]="p.flip">{{ p.label }}</span></span>
+            }
+            @for (b of hv.bars; track b.key) {
+              <button type="button" [class]="hourBarClass(b)" [class.is-overlap]="b.overlap" [class.is-before]="b.startsBefore" [class.is-after]="b.endsAfter"
+                      [style.--rp-l]="b.left" [style.--rp-w]="b.width" [disabled]="!canOpenBar" [matTooltip]="hourBarTip(b, hv, row.room?.code)" matTooltipClass="g-tooltip--multiline"
+                      [attr.aria-label]="hourBarAria(b, hv)" (click)="openBar.emit(b.bar)">
+                @if (b.startsBefore) { <mat-icon aria-hidden="true">chevron_left</mat-icon> }
+                @if (b.overlap) { <mat-icon class="rp-hbar__warn" aria-hidden="true">warning</mat-icon> }
+                @if (b.bar.needsReassign) { <mat-icon aria-hidden="true">warning</mat-icon> }
+                <span class="rp-bar__text">{{ hourBarText(b) }}</span>
+                @if (b.endsAfter) { <mat-icon aria-hidden="true">chevron_right</mat-icon> }
+              </button>
+            }
+            @for (blk of hv.blocks; track blk.key) {
+              @let b = block(blk.block);
+              <span class="rp-hbar rp-tone--red" tabindex="0" role="img" [style.--rp-l]="blk.left" [style.--rp-w]="blk.width" [attr.aria-label]="b.tip" [matTooltip]="b.tip"
+                    matTooltipClass="g-tooltip--multiline">
+                <mat-icon aria-hidden="true">{{ blk.block.isOverdue ? 'event_busy' : 'block' }}</mat-icon><span class="rp-bar__text">{{ b.label }}</span>
+              </span>
+            }
+            @for (o of hv.overlaps; track o.key) {
+              @let ot = overlapTip(o.overlap);
+              <span class="rp-hour__ov" role="img" [style.--rp-l]="o.left" [style.--rp-w]="o.width" [attr.aria-label]="ot" [matTooltip]="ot"></span>
+            }
+          </div>
+        }
+      } @else {
+        @let cell = row.cells[i];
+        @switch (cell.kind) {
+          @case ('bar') {
+            @if (cell.bar; as bar) {
+              <button type="button" [class]="barClass(bar)" [disabled]="!canOpenBar" [matTooltip]="barTip(bar, row.room?.code)" matTooltipClass="g-tooltip--multiline"
+                      [attr.aria-label]="barAria(bar)" (click)="openBar.emit(bar)">
+                @if (bar.needsReassign) { <mat-icon aria-hidden="true">warning</mat-icon> }
+                @if (bar.rentalType === 1) { <mat-icon aria-hidden="true">schedule</mat-icon> }
+                <span class="rp-bar__text">{{ barText(bar) }}</span>
+              </button>
+            }
+          }
+          @case ('block') {
+            @if (cell.block; as blk) {
+              @let b = block(blk);
+              <span class="rp-bar rp-tone--red" tabindex="0" role="img" [attr.aria-label]="b.tip" [matTooltip]="b.tip" matTooltipClass="g-tooltip--multiline">
+                <mat-icon aria-hidden="true">{{ blk.isOverdue ? 'event_busy' : 'block' }}</mat-icon><span class="rp-bar__text">{{ b.label }}</span>
+              </span>
+            }
+          }
+          @case ('free') {
+            @if (canSelect && cell.bookable) {
+              @let mk = row.marks[i];
+              <!-- Ô trống = nút «tích / bỏ tích» (aria-pressed): bấm · kéo chuột (pointer events, không setPointerCapture) · Shift+bấm đoạn. ✓ khi đã tích / đang kéo thêm.
+                   Bộ lắng nghe UỶ QUYỀN ở host (không còn 3 bộ / ô) + roving tabindex: MỘT điểm dừng Tab cho cả lưới, mũi tên đi giữa các ô (R-06 / R-09). -->
+              <button type="button" class="rp-cal__free" [class.is-on]="mk === 'on' || mk === 'drag'" [class.is-drag]="mk === 'drag'" [class.is-off]="mk === 'off'"
+                      [attr.aria-pressed]="mk === 'on'" [attr.aria-label]="freeAria(row, i)" [attr.data-rp-r]="row.key" [attr.data-rp-i]="i" [attr.tabindex]="cellTab(row, i)">
+                <mat-icon aria-hidden="true">{{ mk === 'on' || mk === 'drag' ? 'check' : 'add' }}</mat-icon>
+              </button>
+            }
+          }
+        }
+      }
+    }
+  }
+</ng-template>

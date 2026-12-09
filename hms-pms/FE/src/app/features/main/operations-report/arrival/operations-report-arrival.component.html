@@ -1,0 +1,73 @@
+<!-- arrival/operations-report-arrival.component.html — M4 «Khách đến và đi» (analytics-dashboard «xuất sổ»: thanh chọn báo cáo · ô «Sổ» g-tabs segmented · hàng lọc sm · khối tổng hợp g-stat-tiles · thẻ kết quả;
+     UI/UX HOÃN, không CSS riêng). Bảng g-simple-table + mat-paginator máy chủ; dòng việc còn lại: chữ Trạng thái tông cảnh báo + biểu tượng; cột Tác vụ: «Mở đơn» / «Xem phòng» (Gom theo đơn). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'luggage'" [title]="'operations-report.arrival.title' | translate" />
+    <app-operations-report-tabs [page]="page" />
+    <g-tabs variant="segmented" headerOnly [tabs]="sideTabs" [selectedIndex]="filter.tab" (selectedIndexChange)="selectSide($event)" />
+    <app-operations-report-toolbar [host]="this">
+      <ct-date class="input-sm mb-0" label="operations-report.arrival.date" [ngModel]="asDate(filter.date)" (ngModelChange)="setDay('date', $event)" (enter)="view()" />
+      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="statusOptions"
+        [label]="'operations-report.arrival.status' | translate" [placeholder]="'operations-report.arrival.defaultStatuses' | translate" [ngModel]="filter.statuses" (ngModelChange)="setIds('statuses', $event)"></ct-select-for-storage>
+      <g-button size="sm" type="text" color="neutral" (click)="selectAllStatuses()">{{ 'operations-report.selectAll' | translate }}</g-button>
+      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" [searchable]="true" valueField="id" nameField="name" [dataSource]="roomTypeOptions"
+        [label]="'operations-report.roomTypes' | translate" [placeholder]="'operations-report.all' | translate" [ngModel]="filter.roomTypeIds" (ngModelChange)="setIds('roomTypeIds', $event)"></ct-select-for-storage>
+      <ct-textbox class="input-sm mb-0" [label]="'operations-report.keyword' | translate" [maxlength]="100" [ngModel]="filter.keyword" (ngModelChange)="setField('keyword', $event ?? '')" (enter)="view()" />
+      <ct-checkbox [ngModel]="filter.groupByReservation" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('groupByReservation', !!$event)" [label]="'operations-report.arrival.groupByReservation' | translate" />
+    </app-operations-report-toolbar>
+
+    @if (viewed && !failed) {
+      <div class="g-stat-tiles" role="group" [attr.aria-label]="'operations-report.arrival.summaryTitle' | translate">
+        @for (t of summaryTiles; track t.key) {
+          <div class="g-stat-tile" [class.g-stat-tile--warn]="t.tone === 'warn'"><div class="g-stat-tile__value">{{ num(t.value) }}</div><div class="g-stat-tile__label">{{ t.key | translate }}</div></div>
+        }
+      </div>
+    }
+
+    <section class="g-card g-card--titled">
+      <div class="g-card__header">
+        <div class="g-stack g-stack--xs g-min-w-0">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">luggage</mat-icon><span>{{ 'operations-report.arrival.tabs.' + (applied?.tab ?? filter.tab) | translate }}</span></h3>
+          @if (viewed && applied) {
+            <p class="g-card__subtitle">{{ 'operations-report.arrival.subtitle' | translate: { day: dmy(applied.date ?? systemDate), n: result?.totalRows ?? 0 } }}</p>
+          }
+        </div>
+      </div>
+      <div class="g-card__body g-stack">
+        @if (!viewed) {
+          <g-empty-state icon="query_stats" title="operations-report.notViewed" />
+        } @else if (failed) {
+          <g-error-state [title]="failedMessage || ('operations-report.loadFailed' | translate)" [retryLabel]="'operations-report.retry' | translate" (retry)="retry()" />
+        } @else if (isProcess.listDataTable && !result) {
+          <g-skeleton [rows]="6" />
+        } @else {
+          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          <g-simple-table [columns]="columns" [rows]="listData" [sttOffset]="sttStart" caption="operations-report.arrival.title" [emptyText]="'operations-report.arrival.empty.' + (applied?.tab ?? 0)">
+            <ng-template gSimpleCell="statusLabel" let-row>
+              @if (isHighlight(row)) {
+                <span class="g-status g-status--warn"><mat-icon>priority_high</mat-icon>{{ row.statusLabel }}</span>
+              } @else {
+                {{ row.statusLabel }}
+              }
+            </ng-template>
+            <ng-template gSimpleCell="actions" let-row>
+              @if (canOpenRooms(row)) {
+                <g-button size="sm" type="text" color="neutral" icon="meeting_room" iconOnly [ariaLabel]="'operations-report.arrival.openRooms' | translate: { code: row.bookingReference }"
+                  [attr.title]="'operations-report.arrival.openRooms' | translate: { code: row.bookingReference }" (click)="openRooms(row)" />
+              }
+              @if (reservationAllowed) {
+                <g-button size="sm" type="text" color="neutral" icon="open_in_new" iconOnly [ariaLabel]="'operations-report.arrival.openReservation' | translate"
+                  [attr.title]="'operations-report.arrival.openReservation' | translate" (click)="openReservation(row)" />
+              }
+            </ng-template>
+          </g-simple-table>
+        }
+        <mat-paginator class="paginator-table" [hidden]="!viewed || failed" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </div>
+    </section>
+
+    @if (printData) {
+      <app-operations-report-print [data]="printData" [kind]="reportKey" [tab]="applied?.tab ?? 0" [groupByReservation]="!!applied?.groupByReservation" (closed)="closePrint()" />
+    }
+  </div>
+</div>

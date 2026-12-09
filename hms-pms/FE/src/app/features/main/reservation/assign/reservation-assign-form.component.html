@@ -1,27 +1,37 @@
-<!-- assign/reservation-assign-form.component.html — M7 «Hộp xếp phòng» (F-06-03, dialog-md, ≤ 5 ô): một ô chọn phòng trống + nút Làm mới. UI/UX HOÃN — control có sẵn, không SCSS riêng. -->
-<g-dialog-header [data]="data" [title]="titleText" icon="meeting_room" [close]="close.bind(this)" />
+<!-- assign/reservation-assign-form.component.html — M7 «Hộp xếp phòng» (F-06-03, dialog-md). Đợt 2 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ2»): dải ngữ cảnh ở đầu hộp (Phòng · Lưu trú) + badge «Ngày HT» →
+     MỘT thẻ «Phòng trống» (số phòng còn + ⟳ ở đầu thẻ, C5) → một ô chọn; ô giữ chỗ khi đang nạp / rỗng / lỗi (không nhảy — Y4); đổi phòng đã xếp ⇒ mặc định phòng hiện tại, nút Gán khoá khi trùng. Chỉ lớp / control lõi + pms-*. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="meeting_room" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
 <mat-dialog-content>
-  <div class="body-modal g-w-100" [attr.aria-busy]="busy">
+  <form [formGroup]="form" class="body-modal g-w-100" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy" autocomplete="off">
     @if (topNote) {
       <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
         <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
       </div>
     }
-    @if (loading) {
-      <g-skeleton [rows]="3" height="28px" />
-    } @else if (options.length === 0) {
-      <g-empty-state icon="meeting_room" [title]="emptyMessage || 'reservation.assign.noRooms'" />
-    } @else {
-      <section class="g-fg">
-        <ct-select-for-storage class="input-sm mb-0" [isNumber]="true" valueField="id" nameField="name" [dataSource]="options" [(ngModel)]="roomId"></ct-select-for-storage>
-      </section>
-    }
-    <div class="g-cluster">
-      <g-button type="text" icon="refresh" [disabled]="loading || busy" (click)="loadRooms()">{{ 'reservation.assign.refresh' | translate }}</g-button>
+    <div class="pms-cards-dense">
+    <section class="g-card g-fg pms-card-raised">
+      <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+        <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>meeting_room</mat-icon></span><span>{{ 'reservation.assign.group' | translate }}</span></h3>
+        <span class="g-cluster">
+          @if (!loading && !failed) { <span class="g-text--sm" [class.g-text--warn]="stockLow" [class.g-text--muted]="!stockLow">{{ countText }}</span> }
+          <g-button class="pms-title-action" iconOnly type="text" color="neutral" size="sm" icon="refresh" [ariaLabel]="'reservation.assign.refresh' | translate" [matTooltip]="'reservation.assign.refresh' | translate" [disabled]="hotelChanged || loading || busy" (click)="loadRooms()" />
+        </span>
+      </div>
+      @if (loading) {
+        <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="1" height="36px" />
+      } @else if (failed) {
+        <g-error-state compact title="reservation.assign.loadError" (retry)="loadRooms()" />
+      } @else {
+        <ct-field type="select" [options]="controlOptions.roomId" [dataSource]="options" valueField="id" nameField="name" [isNumber]="true" [labelTooltip]="'reservation.assign.roomTip' | translate" />
+      }
+    </section>
     </div>
-  </div>
+  </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
-  <g-button icon="check" [disabled]="roomId === null || busy || loading" (click)="save()">{{ 'reservation.assign.confirm' | translate }}</g-button>
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button shape="pill" raised icon="check" [disabled]="hotelChanged || pickBlocked || busy || loading" (click)="save()">{{ confirmText }}</g-button>
 </mat-dialog-actions>

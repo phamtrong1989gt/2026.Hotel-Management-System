@@ -35,7 +35,7 @@ public sealed class WarehouseCrudTests : IDisposable
         var id = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO-BAR", "Kho quầy bar");
         _rig.Execute("DELETE FROM \"Log\"");
 
-        var edited = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(id, "KHO-BAR-2", "Kho quầy bar", isActive: false));
+        var edited = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(id, "KHO-BAR-2", "Kho quầy bar", isActive: false));
 
         edited.Status.Should().BeTrue();
         edited.Data!.UpdatedUser.Should().Be(WarehouseServiceRig.ActorId);
@@ -43,7 +43,7 @@ public sealed class WarehouseCrudTests : IDisposable
         _rig.Rows("SELECT Action FROM \"Log\" ORDER BY Id").Should().Equal("Mã: 'KHO-BAR' → 'KHO-BAR-2'", "Trạng thái: Sử dụng → Ngừng sử dụng");
 
         _rig.Execute("DELETE FROM \"Log\"");
-        var unchanged = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(id, "KHO-BAR-2", "Kho quầy bar", isActive: false));
+        var unchanged = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(id, "KHO-BAR-2", "Kho quầy bar", isActive: false));
         unchanged.Status.Should().BeTrue("không trường nào đổi ⇒ trả bản ghi hiện có");
         _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(0, "không đổi ⇒ không nhật ký");
     }
@@ -62,7 +62,7 @@ public sealed class WarehouseCrudTests : IDisposable
 
         var again = await _rig.Request(WarehouseServiceRig.Dept1).Service.Delete(id);
         again.Message.Should().Be(ResponseMessages.NotFound);
-        var edit = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(id, "KHO-BAR", "Kho quầy bar"));
+        var edit = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(id, "KHO-BAR", "Kho quầy bar"));
         edit.Message.Should().Be(ResponseMessages.NotFound);
         var get = await _rig.Request(WarehouseServiceRig.Dept1).Service.GetById(id);
         get.Message.Should().Be(ResponseMessages.NotFound);

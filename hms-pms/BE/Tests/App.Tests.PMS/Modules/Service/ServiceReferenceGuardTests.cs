@@ -106,7 +106,7 @@ public sealed class ServiceReferenceGuardTests : IDisposable
 
         (blocked.Status, blocked.Field, blocked.Message).Should().Be((false, "IsCash", "Không thể đổi vì đã có 1 bản ghi khác sử dụng"));
         allowed.Status.Should().BeTrue(allowed.Message);
-        _rig.Rows("SELECT Code, IsCash, RequirePaymentRef FROM \"Service\" ORDER BY Code").Should().Equal("CHUA_DUNG|0|1", "DA_DUNG|1|0");   // đổi IsCash đổi điều kiện của RequirePaymentRef (R-02-10-28)
+        _rig.Rows("SELECT Code, IsCash, RequirePaymentRef FROM \"Service\" ORDER BY Code").Should().Equal("CHUA_DUNG|0|0", "DA_DUNG|1|0");   // đổi IsCash đổi điều kiện của RequirePaymentRef (R-02-10-28)
     }
 
     private async Task<PTCore.Domain.Core.APIResponse<App.Modules.PMS.Application.DTO.ServiceDTO>> FlipCash(int id)

@@ -1,0 +1,26 @@
+<!-- assign/complaint-assign-form.component.html — M10 «Phân công khiếu nại» (form-dialog edit, dialog-md; F-13-03 M2). Một ô người dùng của lõi + «Giao cho tôi» / «Chưa phân công»; lỗi máy chủ ở `g-note` đầu thân. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="person_add" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        @if (reloadable) { <g-button type="text" size="sm" icon="refresh" (click)="reloadParent()">{{ 'complaint.reload' | translate }}</g-button> }
+      </div>
+    }
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">support_agent</mat-icon><span>{{ 'complaint.assign.group' | translate }}</span>
+        <g-button type="text" size="sm" icon="person_pin" [disabled]="busy" (click)="assignToMe()">{{ 'complaint.assign.toMe' | translate }}</g-button>
+        @if (canUnassign) { <g-button type="text" size="sm" icon="person_off" [disabled]="busy" (click)="unassign()">{{ 'complaint.unassigned' | translate }}</g-button> }
+      </h3>
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="select-api" [options]="controlOptions.assignedUserId" [apiUrl]="assigneeApiUrl" nameField="displayName" [selectedLabel]="selectedName" />
+      </div>
+      @if (chosen === null) { <p class="g-text--muted g-m-0">{{ 'complaint.unassigned' | translate }}</p> }
+    </section>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
+  <g-button icon="save" [disabled]="!canSave" (click)="save()">{{ 'complaint.save' | translate }}</g-button>
+</mat-dialog-actions>

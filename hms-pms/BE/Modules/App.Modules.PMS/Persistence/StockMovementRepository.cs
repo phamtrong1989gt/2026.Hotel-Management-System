@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
@@ -64,5 +65,47 @@ public class StockMovementRepository : HotelScopedRepository<StockMovement, ISto
             .Select(g => new { WarehouseId = g.Key, Stock = g.Sum(x => x.Type == EStockMovementType.Export ? -x.Quantity : x.Quantity) })
             .ToListAsync(ct);
         return rows.ToDictionary(x => x.WarehouseId, x => x.Stock);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một câu GROUP BY (R-12-01-16, 22): chỉ mục <c>IX_StockMovement_HotelId_ProductId_Date</c> (cộng các kho) / <c>IX_StockMovement_HotelId_WarehouseId_ProductId_Date</c> (theo kho). <c>Export</c> đổi dấu, <c>Adjustment</c> cộng thẳng (BR-M12-004).</remarks>
+    public async Task<List<StockTotalRow>> GetStockTotalsAsync(IReadOnlyCollection<int>? warehouseIds, DateTime? asOf, bool byWarehouse, CancellationToken ct = default)
+    {
+        var query = (await ScopedQueryAsync(ct)).AsNoTracking();   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        if (asOf is { } value)
+        {
+            var day = value.Date;
+            query = query.Where(x => x.Date <= day);
+        }
+
+        if (warehouseIds is { Count: > 0 })
+        {
+            var ids = warehouseIds.Distinct().ToList();
+            query = query.Where(x => ids.Contains(x.WarehouseId));
+        }
+
+        if (byWarehouse)
+        {
+            var split = await query
+                .GroupBy(x => new { x.ProductId, x.WarehouseId })
+                .Select(g => new { g.Key.ProductId, g.Key.WarehouseId, Stock = g.Sum(x => x.Type == EStockMovementType.Export ? -x.Quantity : x.Quantity) })
+                .ToListAsync(ct);
+            return split.Select(x => new StockTotalRow(x.ProductId, x.WarehouseId, x.Stock)).ToList();
+        }
+
+        var merged = await query
+            .GroupBy(x => x.ProductId)
+            .Select(g => new { ProductId = g.Key, Stock = g.Sum(x => x.Type == EStockMovementType.Export ? -x.Quantity : x.Quantity) })
+            .ToListAsync(ct);
+        return merged.Select(x => new StockTotalRow(x.ProductId, null, x.Stock)).ToList();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Một câu GROUP BY trên <c>Type</c> của truy vấn đã lọc theo khách sạn (thay ba lần đếm).</remarks>
+    public async Task<Dictionary<EStockMovementType, int>> CountByTypeAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed)
+        return await query.AsNoTracking().Where(predicate).CountByKeyAsync(x => x.Type, ct);
     }
 }

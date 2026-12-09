@@ -21,6 +21,12 @@ public class ReservationRoomSearchCommand : BaseSearchPagedCommand
     /// <summary>Số phòng hoặc họ tên khách đang ở (tối đa 100 ký tự).</summary>
     public string? Keyword { get; set; }
 
+    /// <summary>#114 — ô lọc cột «Phòng»: số phòng chứa chuỗi này (không phân biệt hoa thường / dấu; cắt khoảng trắng; dưới 2 ký tự = không lọc; tối đa 100 ký tự — R-06-01-5).</summary>
+    public string? RoomCode { get; set; }
+
+    /// <summary>#114 — ô lọc cột «Khách»: họ tên một khách ĐANG Ở của phòng-đơn chứa chuỗi này (không dấu, như <see cref="Keyword"/>; dưới 2 ký tự = không lọc; tối đa 100 ký tự).</summary>
+    public string? GuestName { get; set; }
+
     /// <summary>Chỉ phòng-đơn chưa gán phòng.</summary>
     public bool? Unassigned { get; set; }
 

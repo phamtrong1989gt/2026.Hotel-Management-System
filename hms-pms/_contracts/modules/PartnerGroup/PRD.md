@@ -61,7 +61,7 @@ PartnerGroup (root, IAggregateRoot, IHotelScoped)   — sở hữu; KHÔNG con
 
 ## 5. Functions / Endpoints (mức nghiệp vụ)
 
-Số endpoint = 15 (≤ 25, R35). Mọi action đúng MỘT quyền (R67/R73): đọc / đếm / danh sách khách sạn ⇒ `Index`; Thêm / Sửa / Đặt Sử dụng / Ngừng sử dụng hàng loạt / Nhập ⇒ `Edit`; Xoá / Xoá hàng loạt ⇒ `Delete`; Xuất ⇒ `Export`. Quyền `Detail` được đăng ký ở SSO nhưng không endpoint nào dùng.
+Số endpoint = 15 (≤ 25, R35). Mọi action đúng MỘT quyền (R67/R73): đọc / đếm / danh sách khách sạn ⇒ `Index`; Thêm / Sửa / Đặt Sử dụng / Ngừng sử dụng hàng loạt / Nhập ⇒ `Edit`; Xoá / Xoá hàng loạt ⇒ `Delete`; Xuất ⇒ `Export`. KHÔNG đăng ký quyền `Detail` (không endpoint nào dùng — bỏ 2026-12-03, A-145; decisions #12).
 
 ### 5.1 SearchPaged
 Nhập: Mã, Tên (chứa, không phân biệt hoa thường), Nhóm OTA (có / không), Trạng thái, Khách sạn (`HotelId`, trống = khách sạn của vai trò), phân trang, sắp xếp. Hành vi: (1) khách sạn xem = khách sạn của vai trò ⇒ đọc bằng repository có phạm vi; (2) khác ⇒ kiểm khách sạn tồn tại và đang Sử dụng (không thì từ chối «Khách sạn không hợp lệ»), rồi ĐỌC CHÉO tường minh bằng `GetAllFromHotelAsync` kèm cùng bộ lọc, sắp + cắt trang trong bộ nhớ (số nhóm mỗi khách sạn rất ít) [AI-PROPOSED: `GetAllFromHotelAsync` không có phân trang]. Mặc định 50 dòng, tối đa 100, `Id` giảm dần (R-03-01-20). Kết quả kèm tên khách sạn đang xem. Quyền Index (cũng là quyền đọc chéo — prep-prompt mục 1).
@@ -76,10 +76,10 @@ Nạp bản ghi mới nhất theo Id trước khi mở hộp sửa; không còn 
 Danh sách khách sạn cho ô lọc: MỌI khách sạn đang Sử dụng (VW-07), tối đa 10 mục khớp `key` (Mã / Tên, trống = 10 đầu theo Mã); mục `IsCurrent = true` là khách sạn của vai trò (luôn có mặt dù ở trạng thái nào). Khách sạn Ngừng sử dụng KHÔNG có trong danh sách (R-03-01-2). Quyền Index.
 
 ### 5.5 Create
-Nhập: Mã, Tên, Nhóm OTA (mặc định false), Trạng thái (mặc định true), `HotelId` (tuỳ chọn — khách sạn đang xem). Hành vi: `HotelId` mang theo khác khách sạn của vai trò ⇒ 403 (HOTEL_MISMATCH); bỏ khoảng trắng đầu / cuối Mã + Tên rồi kiểm bắt buộc, độ dài (R-03-01-3/4); trùng Mã rồi Tên trong khách sạn, không phân biệt hoa thường, kể cả Ngừng sử dụng ⇒ lỗi dưới đúng ô (R-03-01-5/6/8); ghi kèm `HotelId` từ vai trò, `CreatedDate`, `CreatedUser` (R-03-01-18) + nhật ký MỘT dòng mỗi trường cùng giao dịch (R-03-01-19). Đây cũng là đường ghi MỖI DÒNG của Nhập Excel.
+Nhập: Mã, Tên, Nhóm OTA (mặc định false), Trạng thái (mặc định true), `HotelId` (tuỳ chọn — hộp FE gửi khách sạn ĐÃ BIẾT lúc mở: đang xem, hoặc khách sạn của vai trò; khác null — A-145). Hành vi: `HotelId` mang theo khác khách sạn của vai trò ⇒ 403 (HOTEL_MISMATCH); bỏ khoảng trắng đầu / cuối Mã + Tên rồi kiểm bắt buộc, độ dài (R-03-01-3/4); trùng Mã rồi Tên trong khách sạn, không phân biệt hoa thường, kể cả Ngừng sử dụng ⇒ lỗi dưới đúng ô (R-03-01-5/6/8); ghi kèm `HotelId` từ vai trò, `CreatedDate`, `CreatedUser` (R-03-01-18) + nhật ký MỘT dòng mỗi trường cùng giao dịch (R-03-01-19). Đây cũng là đường ghi MỖI DÒNG của Nhập Excel.
 
 ### 5.6 Edit
-Nhập: Id, Mã, Tên, Nhóm OTA, Trạng thái (cả hai cờ BẮT BUỘC — không mặc định, lessons #13), `HotelId` tuỳ chọn. Thứ tự kiểm: khách sạn lệnh ⇒ NOT_FOUND / khách sạn khác (403) ⇒ bắt buộc cờ ⇒ định dạng ⇒ trùng loại trừ chính nó. Mã sửa được (R-03-01-9); `HotelId` bất biến (R-03-01-1); đổi cờ `IsOta` luôn được (R-03-01-16); tắt Trạng thái KHÔNG bị chặn, KHÔNG đếm, KHÔNG cảnh báo (R-03-01-12). Nhật ký MỘT dòng mỗi trường đổi cũ → mới, kể cả `IsOta`; không trường nào đổi ⇒ không ghi.
+Nhập: Id, Mã, Tên, Nhóm OTA, Trạng thái (cả hai cờ BẮT BUỘC — không mặc định, lessons #13), `ExpectedUpdatedDate` (mốc lúc mở hộp = `UpdatedDate ?? CreatedDate`, bắt buộc — A-140 C2), `HotelId` tuỳ chọn. Thứ tự kiểm: khách sạn lệnh ⇒ NOT_FOUND / khách sạn khác (403) ⇒ mốc (thiếu ⇒ từ chối; lệch / người khác ghi chen ⇒ ERR-STATE `field = ExpectedUpdatedDate`, không ghi) ⇒ bắt buộc cờ ⇒ định dạng ⇒ trùng loại trừ chính nó. Mã sửa được (R-03-01-9); `HotelId` bất biến (R-03-01-1); đổi cờ `IsOta` luôn được (R-03-01-16); tắt Trạng thái KHÔNG bị chặn, KHÔNG đếm, KHÔNG cảnh báo (R-03-01-12). Nhật ký MỘT dòng mỗi trường đổi cũ → mới, kể cả `IsOta`; không trường nào đổi ⇒ không ghi.
 
 ### 5.7 Delete
 Đếm lại tham chiếu ở máy chủ (DC-12) trong giao dịch xoá: `Partner`, `Reservation`, `TicketPriceForDay`, `TicketPriceForHour`, `TicketPriceEALCheckIn`; tổng > 0 ⇒ chặn «Không thể xoá vì đã có N bản ghi khác sử dụng» (R-03-01-13); = 0 ⇒ xoá thật + nhật ký (R-03-01-14). Mã / Tên của nhóm đã xoá thật dùng lại được (R-03-01-7).
@@ -99,7 +99,7 @@ Trích mã, không chép: bắt buộc / độ dài / bỏ khoảng trắng R-03
 
 ## 7. Permission matrix
 
-`PartnerGroup/Index` (SearchPaged · Count · GetById · SearchHotels · CountReferences · CountReferencesBatch) · `Edit` (Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import) · `Delete` (Delete · BatchDelete) · `Export` (Export) · `Detail` (đăng ký, không dùng). Script SSO `scripts/sql/2026-11-23_sso-076_partner-group.sql` (menu «Nhóm đối tác»).
+`PartnerGroup/Index` (SearchPaged · Count · GetById · SearchHotels · CountReferences · CountReferencesBatch) · `Edit` (Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import) · `Delete` (Delete · BatchDelete) · `Export` (Export) — KHÔNG `Detail` (bỏ 2026-12-03, A-145). Script SSO `scripts/sql/2026-11-23_sso-076_partner-group.sql` (menu «Nhóm đối tác»).
 
 ## 8. State machine
 
@@ -114,15 +114,15 @@ Nhóm xoá thật dùng lại được; nhóm chỉ Ngừng sử dụng thì kh�
 ### 9.3 Đọc chéo khách sạn ⚠️ Verify
 Chọn khách sạn khác ở ô lọc ⇒ lưới hiện nhóm của khách sạn đó CHỈ ĐỌC; chọn lại khách sạn đang mở ⇒ mở lại nút ghi. Khách sạn Ngừng sử dụng không có trong danh sách chọn; gọi thẳng `HotelId` của khách sạn Ngừng sử dụng / không tồn tại ⇒ từ chối. Đổi ô lọc không đổi `HotelId` của bản ghi nào.
 ### 9.4 Ghi vào khách sạn khác
-Lệnh Thêm / Sửa mang `HotelId` khác khách sạn của vai trò ⇒ 403; Sửa / Xoá / GetById / CountReferences theo Id của khách sạn khác ⇒ 403; hàng loạt với Id khách sạn khác ⇒ từng dòng NOT_FOUND (không ghi); Nhập Excel luôn ghi vào khách sạn của vai trò.
+Lệnh Thêm / Sửa mang `HotelId` khác khách sạn của vai trò ⇒ 403; Sửa / Xoá / GetById / CountReferences theo Id của khách sạn khác ⇒ 403; hàng loạt với Id khách sạn khác ⇒ từng dòng NOT_FOUND (không ghi); Nhập Excel luôn ghi vào khách sạn của vai trò. Đổi vai trò sang khách sạn khác khi hộp Thêm / Sửa đang mở: hộp gửi khách sạn lúc mở ⇒ máy chủ 403; hộp tự chặn Lưu / Xoá («Khách sạn đang làm việc đã đổi…», kiểm lại sau mỗi lượt chờ máy chủ) — chỉ khi khách sạn ĐỔI THẬT, làm mới tài khoản cùng khách sạn không chặn (A-145).
 ### 9.5 Đơn vị chưa gán khách sạn
 Fail-closed (400 `HOTEL_NOT_ASSIGNED`) do bộ lọc toàn cục.
 ### 9.6 Ngừng sử dụng khi còn tham chiếu
 KHÔNG chặn, KHÔNG cảnh báo (R-03-01-12); nhóm Ngừng sử dụng bị ẩn khỏi ô chọn mới ở module khác (R-03-01-11 — việc của module đó).
 ### 9.7 Xoá khi còn tham chiếu / có tham chiếu mới giữa lúc đếm và ghi
-Đếm lại trong giao dịch xoá; khe hở còn lại chấp nhận (không khoá ngoại vật lý — A-60) [AI-PROPOSED].
+Đếm lại TRONG giao dịch xoá: xoá đơn ở mức SERIALIZABLE; xoá hàng loạt đếm ở bước `ValidateInTransaction` của lô (giao dịch SERIALIZABLE của lõi) — tham chiếu thêm vào giữa lúc kiểm và lúc ghi bị chặn (IN_USE), không lọt; hai lượt tranh chấp có thể bế tắc ⇒ lượt sau bị huỷ cả lượt, người dùng làm lại (A-140 C3, lessons #26; không khoá ngoại vật lý — A-60).
 ### 9.8 Sửa hoặc xoá bản ghi không còn
-«Dữ liệu không tồn tại» (hàng bị xoá giữa lúc nạp và lưu cũng vậy).
+«Dữ liệu không tồn tại». Sửa: người khác ghi / xoá chen giữa lúc nạp và lưu ⇒ ERR-STATE (nạp lại). Xoá: DELETE chạm 0 dòng ⇒ đọc lại — còn ⇒ ERR-STATE, mất ⇒ «Dữ liệu không tồn tại»; bế tắc 1205 ở Xoá đơn / lô ⇒ «ghi cùng lúc, thử lại» (A-145).
 ### 9.9 Cờ `IsOta`
 Đổi mọi lúc, không hộp xác nhận, không đổi đơn / giá đã có (R-03-01-16).
 ### 9.10 Không có dữ liệu khởi tạo

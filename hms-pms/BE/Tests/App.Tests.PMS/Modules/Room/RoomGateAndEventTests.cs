@@ -25,7 +25,7 @@ public sealed class RoomGateAndEventTests : IDisposable
 
         var block = ScriptedRoomChangeGate.Always(ERoomGateVerdict.Blocked, "Phòng đang Checkin");
         var blocked = _rig.Request(RoomServiceRig.Dept1, block);
-        var res = await blocked.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, true, confirm: true));
+        var res = await blocked.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, true, confirm: true));
         res.Status.Should().BeFalse("cổng Chặn thì KHÔNG ghi dù đã xác nhận");
         (res.Message, res.Field).Should().Be(("Phòng đang Checkin", "RoomTypeId"));
         _rig.Count($"SELECT RoomTypeId FROM \"Room\" WHERE Id = {room}").Should().Be(typeA);
@@ -38,7 +38,7 @@ public sealed class RoomGateAndEventTests : IDisposable
         foreach (bool? confirm in new bool?[] { null, false })
         {
             var unconfirmed = _rig.Request(RoomServiceRig.Dept1, warn);
-            var refused = await unconfirmed.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, true, confirm));
+            var refused = await unconfirmed.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, true, confirm));
             refused.Status.Should().BeFalse("cảnh báo mà người dùng chưa xác nhận ⇒ KHÔNG ghi (R-02-05-11)");
             refused.Field.Should().Be("ConfirmWarnings");
             refused.Message.Should().Contain("BK01");
@@ -48,13 +48,13 @@ public sealed class RoomGateAndEventTests : IDisposable
         _rig.Count($"SELECT RoomTypeId FROM \"Room\" WHERE Id = {room}").Should().Be(typeA);
 
         var confirmed = _rig.Request(RoomServiceRig.Dept1, warn);
-        (await confirmed.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, true, confirm: true))).Status.Should().BeTrue();
+        (await confirmed.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, true, confirm: true))).Status.Should().BeTrue();
         _rig.Count($"SELECT RoomTypeId FROM \"Room\" WHERE Id = {room}").Should().Be(type2);
         confirmed.Events.Events.Select(e => e.ChangeType).Should().Equal("DOI_LOAI_PHONG");
 
         var broken = new ScriptedRoomChangeGate((_, _) => throw new InvalidOperationException("MOD-06 không trả lời"));
         var down = _rig.Request(RoomServiceRig.Dept1, broken);
-        var refusedDown = await down.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, status: false, confirm: true));
+        var refusedDown = await down.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, status: false, confirm: true));
         refusedDown.Status.Should().BeFalse("cổng không trả được ⇒ tính là Chặn (R-02-05-10)");
         refusedDown.Message.Should().Be("Không kiểm tra được phòng này; hãy thử lại");
         refusedDown.Field.Should().Be("Status");
@@ -70,14 +70,20 @@ public sealed class RoomGateAndEventTests : IDisposable
         var gate = ScriptedRoomChangeGate.Always(ERoomGateVerdict.Blocked, "không được gọi");
 
         var before = _rig.Count("SELECT COUNT(*) FROM \"Log\"");   // 6 dòng của lần Thêm
+        var lastLogId = _rig.Count("SELECT IFNULL(MAX(Id), 0) FROM \"Log\"");
+        var oldOrder = _rig.Rows($"SELECT \"Order\" FROM \"Room\" WHERE Id = {room}").Single();
         var request = _rig.Request(RoomServiceRig.Dept1, gate);
-        (await request.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101B", 7, true))).Status.Should().BeTrue();
+        (await request.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101B", 7, true))).Status.Should().BeTrue();
         gate.Calls.Should().BeEmpty("chỉ đổi Mã / Thứ tự ⇒ không qua GATE-08");
         request.Events.Events.Should().BeEmpty("chỉ đổi Mã / Thứ tự ⇒ không phát EV-31 (R-02-05-18)");
         _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(before + 2, "MỘT dòng nhật ký mỗi trường đổi (Mã, Thứ tự — A-67)");
+        // Nội dung từng dòng: đúng chuỗi Action «cũ → mới» và ObjectId = Id phòng (A-140 C5, A-145).
+        _rig.Rows($"SELECT ObjectId, Action FROM \"Log\" WHERE Id > {lastLogId} ORDER BY Id").Should().Equal(
+            $"{room}|Mã: '101' → '101B'",
+            $"{room}|Thứ tự: {oldOrder} → 7");
 
         var nothing = _rig.Request(RoomServiceRig.Dept1, gate);
-        (await nothing.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101B", 7, true))).Status.Should().BeTrue();
+        (await nothing.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101B", 7, true))).Status.Should().BeTrue();
         _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(before + 2, "không trường nào đổi ⇒ không ghi nhật ký");
     }
 
@@ -96,13 +102,13 @@ public sealed class RoomGateAndEventTests : IDisposable
         _rig.Rows($"SELECT HousekeepingStatus, Status FROM \"Room\" WHERE Id = {room}").Should().Equal("0|1");
 
         var both = _rig.Request(RoomServiceRig.Dept1);
-        (await both.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, status: false))).Status.Should().BeTrue();
+        (await both.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, status: false))).Status.Should().BeTrue();
         both.Events.Events.Select(e => (e.ChangeType, e.RoomTypeId, e.OldRoomTypeId)).Should().Equal(
             [("DOI_LOAI_PHONG", type2, (int?)typeA), ("NGUNG_SU_DUNG", type2, (int?)null)],
             "một lần Lưu vừa đổi loại vừa tắt: DOI_LOAI_PHONG rồi NGUNG_SU_DUNG, cùng RoomTypeId hiện tại (R-02-05-17)");
 
         var again = _rig.Request(RoomServiceRig.Dept1);
-        (await again.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, status: true))).Status.Should().BeTrue();
+        (await again.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, type2, "101", 1, status: true))).Status.Should().BeTrue();
         again.Events.Events.Select(e => e.ChangeType).Should().Equal("SU_DUNG_LAI");
 
         var active = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "102");
@@ -145,7 +151,7 @@ public sealed class RoomGateAndEventTests : IDisposable
         var nullGate = new ScriptedRoomChangeGate((_, _) => null!);   // bên đăng ký «trả được» nhưng không có kết quả ⇒ cũng là vướng mức chặn (R-02-05-10)
 
         var edit = _rig.Request(RoomServiceRig.Dept1, nullGate);
-        var refused = await edit.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101", 1, status: false, confirm: true));
+        var refused = await edit.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101", 1, status: false, confirm: true));
         (refused.Status, refused.Field, refused.Message).Should().Be((false, "Status", "Không kiểm tra được phòng này; hãy thử lại"));
         _rig.Count($"SELECT Status FROM \"Room\" WHERE Id = {room}").Should().Be(1, "không ghi");
         edit.Events.Events.Should().BeEmpty();

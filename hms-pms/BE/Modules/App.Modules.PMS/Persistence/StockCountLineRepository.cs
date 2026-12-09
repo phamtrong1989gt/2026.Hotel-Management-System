@@ -34,4 +34,20 @@ public class StockCountLineRepository : HotelScopedRepository<StockCountLine, IS
 
         return await query.AsNoTracking().Where(x => ids.Contains(x.ProductId)).CountByKeyAsync(x => x.ProductId, ct);
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] #39: một câu GROUP BY trên <c>StockCountId</c> trên truy vấn đã lọc theo khách sạn; danh sách rỗng ⇒ không truy vấn.</remarks>
+    public async Task<List<StockCountLineStat>> StatsByCountAsync(IReadOnlyCollection<int> stockCountIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(stockCountIds);
+        var ids = stockCountIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);
+        if (ids.Count == 0) return [];
+
+        return await query.AsNoTracking()
+            .Where(x => ids.Contains(x.StockCountId))
+            .GroupBy(x => x.StockCountId)
+            .Select(g => new StockCountLineStat(g.Key, g.Count(), g.Count(x => x.CountedQuantity != null && x.CountedQuantity != x.ExpectedStock)))
+            .ToListAsync(ct);
+    }
 }

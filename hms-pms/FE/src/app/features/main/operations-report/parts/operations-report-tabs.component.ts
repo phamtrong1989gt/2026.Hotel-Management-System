@@ -1,0 +1,51 @@
+// parts/operations-report-tabs.component.ts — THANH CHỌN BÁO CÁO của module Báo cáo vận hành (screens.yaml: MỘT mục menu «Báo cáo ▸ Vận hành», sáu báo cáo chọn trên đầu trang).
+// Mỗi báo cáo là MỘT route con dưới `operations-report` (RouterLink của adm.RoleController OperationsReport — script sso-112): Sổ công nợ (`operations-report`) · Khách đến và đi ·
+// Báo cáo nhanh cuối ngày · Tồn kho · Dashboard · Kiểm soát nội bộ. Dựng bằng `g-tabs headerOnly` của lõi (cùng cách #46); bấm tab ⇒ điều hướng dưới vai trò đang dùng (`/manage/<vai trò>/…`).
+
+import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { RoleContextService } from '@core/services/role-context.service';
+import { GTabsComponent, GTabDef } from '@ui/tabs/g-tabs.component';
+import { OPERATIONS_REPORT_PAGE, OperationsReportPage } from '../operations-report.model';
+
+/** Một tab: trang, khoá i18n, biểu tượng, các đoạn route dưới `/manage/<vai trò>/`. */
+interface OperationsReportTab { page: OperationsReportPage; key: string; icon: string; path: string[]; }
+
+/** Sáu báo cáo theo thứ tự screens.yaml (F-15-05, 06, 07, 09, 10, 12). */
+export const OPERATIONS_REPORT_TABS: readonly OperationsReportTab[] = [
+  { page: OPERATIONS_REPORT_PAGE.Ledger, key: 'operations-report.tabs.ledger', icon: 'account_balance_wallet', path: ['operations-report'] },
+  { page: OPERATIONS_REPORT_PAGE.Arrival, key: 'operations-report.tabs.arrival', icon: 'luggage', path: ['operations-report', 'arrival-departure'] },
+  { page: OPERATIONS_REPORT_PAGE.Flash, key: 'operations-report.tabs.flash', icon: 'flash_on', path: ['operations-report', 'daily-flash'] },
+  { page: OPERATIONS_REPORT_PAGE.Stock, key: 'operations-report.tabs.stock', icon: 'inventory_2', path: ['operations-report', 'stock'] },
+  { page: OPERATIONS_REPORT_PAGE.Dashboard, key: 'operations-report.tabs.dashboard', icon: 'dashboard', path: ['operations-report', 'dashboard'] },
+  { page: OPERATIONS_REPORT_PAGE.Control, key: 'operations-report.tabs.control', icon: 'policy', path: ['operations-report', 'internal-control'] },
+];
+
+@Component({
+  selector: 'app-operations-report-tabs',
+  standalone: true,
+  imports: [GTabsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `<g-tabs variant="pill" headerOnly [tabs]="tabs" [selectedIndex]="index" (selectedIndexChange)="go($event)" />`,
+})
+export class OperationsReportTabsComponent {
+  /** Trang đang mở. */
+  @Input({ required: true }) page: OperationsReportPage = OPERATIONS_REPORT_PAGE.Ledger;
+
+  private readonly router = inject(Router);
+  private readonly roleContext = inject(RoleContextService);
+  private readonly translate = inject(TranslateService);
+
+  /** Nhãn tab đã dịch. */
+  get tabs(): GTabDef[] { return OPERATIONS_REPORT_TABS.map((t) => ({ id: t.path.join('/'), label: this.translate.instant(t.key), icon: t.icon })); }
+
+  /** Vị trí tab đang sáng. */
+  get index(): number { return Math.max(0, OPERATIONS_REPORT_TABS.findIndex((t) => t.page === this.page)); }
+
+  /** Bấm tab khác báo cáo đang mở ⇒ sang route của báo cáo đó. */
+  go(index: number): void {
+    const tab = OPERATIONS_REPORT_TABS[index];
+    if (tab && index !== this.index) void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...tab.path]);
+  }
+}

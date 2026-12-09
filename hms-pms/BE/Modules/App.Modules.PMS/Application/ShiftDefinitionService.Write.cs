@@ -77,6 +77,10 @@ public partial class ShiftDefinitionService
         {
             return await ConflictAsync(requestId, cleanName, ct);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            return DeadlockReply("CreateShiftDefinition", requestId);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ShiftDefinitionSaveResultDTO>(ex); }
     }
 
@@ -138,7 +142,7 @@ public partial class ShiftDefinitionService
                 existing.StartTime = start;
                 existing.EndTime = end;
                 existing.Order = order;
-                existing.UpdatedDate = NextUpdatedDate(existing.UpdatedDate);
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc mới LUÔN lớn hơn mốc cũ — helper chung (A-145, thay hàm tự viết)
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
@@ -159,6 +163,10 @@ public partial class ShiftDefinitionService
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return await ConflictAsync(requestId, cleanName, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            return DeadlockReply("Edit", requestId);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ShiftDefinitionSaveResultDTO>(ex); }
     }
@@ -211,7 +219,7 @@ public partial class ShiftDefinitionService
             var result = await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 existing.IsActive = activate;
-                existing.UpdatedDate = NextUpdatedDate(existing.UpdatedDate);
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc mới LUÔN lớn hơn mốc cũ — helper chung (A-145, thay hàm tự viết)
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
@@ -232,6 +240,10 @@ public partial class ShiftDefinitionService
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return await ConflictAsync(requestId, name: null, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            return DeadlockReply(activate ? "ReactivateShiftDefinition" : "DeactivateShiftDefinition", requestId);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ShiftDefinitionSaveResultDTO>(ex); }
     }
@@ -256,8 +268,8 @@ public partial class ShiftDefinitionService
         if (existing is null)
             return (null, APIResponseWith<ShiftDefinitionSaveResultDTO>.WithMessage(false, ResponseMessages.NotFound));
 
-        // So bằng Ticks (không phân biệt Kind): giá trị đọc từ datetime2 là Unspecified, giá trị giải mã từ JSON là Local — cùng tick ⇒ cùng mốc (decisions #16).
-        if (existing.UpdatedDate.Ticks != expected.Value.Ticks)
+        // So theo tick (không phân biệt Kind: datetime2 đọc ra Unspecified, JSON giải mã ra Local — decisions #16) bằng helper chung CatalogEditStamp (A-145 thay phép so tay); UpdatedDate NOT NULL nên mốc = UpdatedDate.
+        if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected.Value))
             return (null, await _guard.RejectStateAsync<ShiftDefinitionSaveResultDTO>(requestId, ReasonStale, MSG_STATE_CHANGED, ct, RebuildUsersAsync));
         return (existing, null);
     }
@@ -280,12 +292,16 @@ public partial class ShiftDefinitionService
             : NameDuplicate(name);
     }
 
-    /// <summary>Hàm làm gì: mốc <c>UpdatedDate</c> mới = giờ hiện tại, nhưng LUÔN lớn hơn mốc cũ (đồng hồ lùi / trùng tick không được để mốc đứng yên — khoá lạc quan sẽ hỏng). Tham số: <paramref name="previous"/> — mốc cũ. Trả về: mốc mới. Tác dụng phụ: không.</summary>
-    /// <param name="previous">Mốc UpdatedDate cũ.</param>
-    /// <returns>Mốc mới.</returns>
-    private static DateTime NextUpdatedDate(DateTime previous)
+    /// <summary>
+    /// Hàm làm gì: phản hồi khi lệnh ghi bị SQL Server chọn làm nạn nhân deadlock (1205) — giao dịch ĐÃ rollback cả dòng + nhật ký + <c>CommandRequest</c>, KHÔNG ghi gì ⇒ «thử lại» (<see cref="ResponseMessages.ConcurrentWrite"/>), không phải lỗi hệ thống;
+    /// KHÔNG lưu theo <c>RequestId</c> nên gửi lại cùng mã vẫn chạy (A-145, khuôn BookingStatus / ComplaintCategory). Tham số: <paramref name="action"/> — tên lệnh (ghi nhật ký kỹ thuật); <paramref name="requestId"/> — mã ý định. Trả về: phản hồi lỗi. Tác dụng phụ: một dòng log Information.
+    /// </summary>
+    /// <param name="action">Tên lệnh.</param>
+    /// <param name="requestId">Mã ý định thao tác.</param>
+    /// <returns>Phản hồi «ghi đồng thời — thử lại».</returns>
+    private APIResponse<ShiftDefinitionSaveResultDTO> DeadlockReply(string action, string requestId)
     {
-        var now = AppClock.Now;
-        return now > previous ? now : previous.AddTicks(1);
+        _logger.LogInformation("Deadlock ở {Action} danh mục ca — giao dịch đã huỷ, báo người dùng thử lại (RequestId {RequestId}).", action, requestId);
+        return APIResponseWith<ShiftDefinitionSaveResultDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
     }
 }

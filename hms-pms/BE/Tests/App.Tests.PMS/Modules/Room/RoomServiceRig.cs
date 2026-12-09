@@ -65,6 +65,18 @@ public sealed class RoomServiceRig : IDisposable
         schema.Database.EnsureCreated();
     }
 
+    /// <summary>Mức cô lập mỗi giao dịch đã xin (dịch vụ + bộ chạy lô, mọi request của giàn thử, theo thứ tự) — test lessons #26 / decisions #28.</summary>
+    public List<System.Data.IsolationLevel> Isolations { get; } = [];
+
+    /// <summary>Việc chạy MỘT lần ở đầu thân giao dịch kế tiếp (bên trong giao dịch, trên context của request) — để «người khác» ghi chen vào giữa (ngừng cha, thêm tham chiếu, ném deadlock giả). Tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
+    /// <summary>Việc chạy MỘT lần ngay trước khi sự kiện EV-31 kế tiếp được phát (nằm GIỮA PerRow và lần lưu của lô không bọc giao dịch — Ngừng sử dụng hàng loạt). Tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? OnNextPublish { get; set; }
+
+    /// <summary>Việc chạy MỘT lần ngay trước khi thêm dòng nối phòng — ghi chú (PerRow của Gán ghi chú hàng loạt). Tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? OnNextNoteAdd { get; set; }
+
     /// <summary>Kết nối SQLite dùng chung.</summary>
     public SqliteConnection Connection { get; }
 
@@ -92,7 +104,7 @@ public sealed class RoomServiceRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(db), Isolations, () => { var inside = InsideNextTransaction; InsideNextTransaction = null; inside?.Invoke(db); });
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var serviceLog = new ListLogger<RoomService>();
         var batch = new BatchActionExecutor(
@@ -105,12 +117,12 @@ public sealed class RoomServiceRig : IDisposable
         var floors = new FloorRepository(db, _cache, hotel);
         var types = new RoomTypeRepository(db, _cache, hotel);
         var notes = new AdvancedNoteRepository(db, _cache, hotel);
-        var roomNotes = new RoomAdvancedNoteRepository(db, _cache);
+        var roomNotes = new HookedRoomAdvancedNoteRepository(db, _cache, () => { var hook = OnNextNoteAdd; OnNextNoteAdd = null; hook?.Invoke(db); });
         var connections = new RoomConnectionRepository(db, _cache);
         var counter = new RoomReferenceCounter(
             new ReservationRoomRepository(db, _cache, hotel), new ReservationRoomPriceRepository(db, _cache, hotel), new RoomMoveHistoryRepository(db, _cache, hotel),
-            new StayDeclarationRepository(db, _cache, hotel), new RoomBlockRepository(db, _cache, hotel), new TransactionRepository(db, _cache, hotel), new ComplaintRepository(db, _cache));
-        var events = new RecordingEventPublisher();
+            new StayDeclarationRepository(db, _cache, hotel), new RoomBlockRepository(db, _cache, hotel), new TransactionRepository(db, _cache, hotel), new ComplaintRepository(db, _cache, hotel));
+        var events = new RecordingEventPublisher(() => { var hook = OnNextPublish; OnNextPublish = null; hook?.Invoke(db); });
         var usedGate = gate ?? new AllowAllRoomChangeGate(NullLogger<AllowAllRoomChangeGate>.Instance);
         var service = new RoomService(
             serviceLog, rooms, zones, floors, types, notes, roomNotes, connections, counter, usedGate, events,
@@ -121,9 +133,20 @@ public sealed class RoomServiceRig : IDisposable
         return new RoomRequest(db, hotel, service, connectionService, noteService, import, events, serviceLog);
     }
 
+    /// <summary>Repository nối phòng — ghi chú có móc test: chạy <c>before</c> trước mỗi lần thêm (ghi chen / ném bế tắc giả).</summary>
+    private sealed class HookedRoomAdvancedNoteRepository(ProbeOperationalContext db, IMemoryCache cache, Action before) : RoomAdvancedNoteRepository(db, cache)
+    {
+        /// <inheritdoc />
+        public override Task AddAsync(App.Modules.PMS.Domain.RoomAdvancedNote entity, CancellationToken cancellationToken = default)
+        {
+            before();
+            return base.AddAsync(entity, cancellationToken);
+        }
+    }
+
     // ─── lệnh mẫu ───────────────────────────────────────────────────────────────
 
-    /// <summary>Hàm làm gì: lệnh Thêm phòng mặc định bật. Trả về: lệnh.</summary>
+    /// <summary>Hàm làm gì: lệnh Thêm phòng (lệnh không có Status — phòng mới luôn Sử dụng, decisions #29). Trả về: lệnh.</summary>
     /// <param name="zoneId">Khu vực.</param>
     /// <param name="floorId">Tầng.</param>
     /// <param name="typeId">Loại phòng.</param>
@@ -131,7 +154,7 @@ public sealed class RoomServiceRig : IDisposable
     /// <param name="order">Thứ tự.</param>
     /// <returns>Lệnh thêm.</returns>
     public static CreateRoomCommand NewRoom(int zoneId, int floorId, int typeId, string code, int order = 1)
-        => new() { ZoneId = zoneId, FloorId = floorId, RoomTypeId = typeId, Code = code, Order = order, Status = true };
+        => new() { ZoneId = zoneId, FloorId = floorId, RoomTypeId = typeId, Code = code, Order = order };
 
     /// <summary>Hàm làm gì: lệnh Sửa đủ trường. Trả về: lệnh.</summary>
     /// <param name="room">Phòng hiện có (Id).</param>

@@ -1,20 +1,25 @@
 // room-connection-pick.component.ts — M6 «Hộp chọn phòng thông nhau» (RoomConnection screens.yaml RoomConnectionForm, form-dialog create, dialog-sm compact; UI/UX HOÃN — bản cơ bản theo ux/kinds/form-dialog).
 // MỘT ô «Phòng» = `ct-select-for-api` (tìm theo mã, phân trang ở máy chủ — SearchRooms; chỉ phòng đang Sử dụng, khác phòng đang mở, chưa thông nhau với nó, R-02-07-5/11). DÙNG THẲNG ct-select-for-api (không CVA ⇒ truyền
-// `[errorText]` để lỗi máy chủ «Một phòng không thể thông nhau với chính nó» / «Chỉ chọn được phòng đang sử dụng» / «Cặp phòng đã tồn tại» hiện dưới ô — fe-patterns §B27 mục 2). Nút Lưu khoá khi chưa chọn phòng / đang xử lý (footer).
+// `[errorText]` để lỗi máy chủ «Một phòng không thể thông nhau với chính nó» / «Chỉ chọn được phòng đang sử dụng» / «Hai phòng này đã thông nhau» hiện dưới ô — fe-patterns §B27 mục 2). Nút Lưu khoá khi chưa chọn phòng / đang xử lý (footer).
+// Danh sách phòng THEO KHÁCH SẠN: nạp bằng bộ nạp theo SỐ LƯỢT `createTurnLoader` (như hộp ghi chú); hộp ghi đè `onContextChanged` theo `pickContextEffect` (decisions #12, #14): đổi khách sạn ⇒ KHOÁ hộp + báo `room.blocks.hotelChanged`;
+// làm mới tài khoản CÙNG khách sạn ⇒ giữ phòng đang chọn; «Tải lại tất cả» ⇒ nạp lại.
 // Lưu = Create của RoomConnection (quyền Edit CỦA controller con, KHÔNG quyền Room); thành công ⇒ footer toast + đóng và trả phong bì cho khối cha tải lại lưới nhỏ.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
-import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
+import { Observable, firstValueFrom, of } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
 import { serverErrorText } from '@core/utils/server-field-error.util';
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { CreateRoomConnectionPayload, RoomConnectionDTO, RoomConnectionRoomOptionDTO } from './room-blocks.model';
 import { RoomConnectionService } from './room-connection.service';
-import { buildConnectionPayload, idOrNull } from './room-blocks.util';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { buildConnectionPayload, createTurnLoader, idOrNull, pickContextEffect } from './room-blocks.util';
 
 @Component({
   selector: 'app-room-connection-pick',
@@ -33,8 +38,25 @@ export class RoomConnectionPickComponent
   /** Địa chỉ ô chọn phòng (đã kèm `?roomId=` của phòng đang mở): ct-select-for-api nối `&key=` khi gõ ≥ 2 ký tự. */
   readonly searchUrl: string;
 
-  /** Danh sách phòng ban đầu của ô chọn (SearchRooms rỗng — đầu danh sách, tối đa 50); lỗi nạp ⇒ rỗng (interceptor đã báo; vẫn gõ ≥ 2 ký tự để tìm). */
+  /** Danh sách phòng ban đầu của ô chọn (SearchRooms rỗng — đầu danh sách, trang 1 tối đa 50, decisions #9); lỗi nạp ⇒ rỗng (interceptor đã báo; vẫn gõ ≥ 2 ký tự để tìm). Mỗi lượt nạp gán Observable MỚI để ô chọn bỏ cả kết quả tìm cũ. */
   roomOptions$: Observable<RoomConnectionRoomOptionDTO[]> = of([]);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Đơn vị (khách sạn) lúc mở hộp — so với đơn vị hiện tại bằng `sameHotel` (lessons #25). */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Đã đổi khách sạn khi hộp đang mở ⇒ hộp KHOÁ (ô chọn khoá, footer chỉ còn Đóng, Lưu bị chặn) + hiện `room.blocks.hotelChanged`. */
+  hotelChanged = false;
+
+  /** Bộ nạp phòng theo SỐ LƯỢT (dùng chung hàm thuần với hộp ghi chú): phản hồi muộn (của khách sạn trước) không đè danh sách mới. */
+  private readonly roomLoader = createTurnLoader<RoomConnectionRoomOptionDTO>(
+    (done) => this.service.searchRooms(this.data.roomId, '').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => done(this.responseAdapter.mutation(res).ok ? ((this.responseAdapter.payload<unknown[]>(res) ?? []) as RoomConnectionRoomOptionDTO[]) : null),
+      error: () => done(null),
+    }),
+    (options) => { this.roomOptions$ = of(options); this.cdr.markForCheck(); },
+  );
 
   /** Dựng hộp: gắn service + dialogRef vào base, khai MỘT ô `connectedRoomId` bắt buộc. `data.roomId` = phòng đang mở; `data.roleKey` = khoá quyền của controller RoomConnection (cho nút Lưu). */
   constructor(
@@ -52,10 +74,24 @@ export class RoomConnectionPickComponent
   /** Khởi tạo hộp: dựng `controlOptions` (nhãn / dấu *) và nạp danh sách phòng ban đầu (GET SearchRooms). Không có bản ghi nên base không gọi GetById. */
   ngOnInit() {
     this.initFormWithDto();
-    this.roomOptions$ = this.service.searchRooms(this.data.roomId, '').pipe(
-      map((res) => (this.responseAdapter.mutation(res).ok ? ((this.responseAdapter.payload<unknown[]>(res) ?? []) as RoomConnectionRoomOptionDTO[]) : [])),
-      catchError(() => of([] as RoomConnectionRoomOptionDTO[])),
-    );
+    this.roomLoader.load();
+  }
+
+  /** Ngữ cảnh đổi khi hộp đang mở (`pickContextEffect`): đổi khách sạn ⇒ khoá hộp; làm mới tài khoản CÙNG khách sạn ⇒ giữ phòng đang chọn, không làm gì; «Tải lại tất cả» ⇒ nạp lại danh sách (giữ lựa chọn — máy chủ kiểm lại khi Lưu). */
+  protected override onContextChanged(change: ContextChange): void {
+    const effect = pickContextEffect(change, sameHotel(this.openedDepartment, this.roleContext.currentDepartment));
+    if (effect === 'lock') this.lockForHotelChange();
+    else if (effect === 'reload' && !this.hotelChanged) { this.roomLoader.reset(); this.roomLoader.load(); }
+  }
+
+  /** Khoá hộp khi khách sạn đổi (MỘT lần): bỏ phòng đang chọn + danh sách (vô hiệu lượt đang bay của khách sạn cũ), bật `hotelChanged` (ô chọn khoá, footer `readonly`), báo `room.blocks.hotelChanged`. */
+  private lockForHotelChange(): void {
+    if (this.hotelChanged) return;
+    this.hotelChanged = true;
+    this.form.get('connectedRoomId')?.setValue(null);
+    this.roomLoader.reset();
+    this.gSnack.warn({ title: this.translate.instant('room.blocks.hotelChanged') });
+    this.cdr.markForCheck();
   }
 
   /** Người dùng chọn / xoá phòng ở ô chọn: ghi Id vào ô `connectedRoomId` (xoá ⇒ null) + đánh dấu đã sửa / đã chạm để hiện «bắt buộc» và lỗi máy chủ. Tham số: `value` giá trị ô chọn phát ra (Id số, '' khi xoá). */
@@ -78,6 +114,7 @@ export class RoomConnectionPickComponent
 
   /** Lưu CHUẨN của hộp (ghi đè saveApi của base): form hợp lệ ⇒ Create của RoomConnection với cặp (phòng đang mở, phòng được chọn). Trả NGUYÊN phong bì cho footer (toast + đóng; lỗi mang `field` ⇒ đặt lên ô). Tác dụng phụ: POST /Create. */
   override saveApi = (_isEdit: boolean): any => {
+    if (this.hotelChanged || !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) return this.errorResult(this.translate.instant('room.blocks.hotelChanged'));   // lessons #25
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return firstValueFrom(this.service.create(buildConnectionPayload(this.data.roomId, this.form.get('connectedRoomId')?.value)));
   };

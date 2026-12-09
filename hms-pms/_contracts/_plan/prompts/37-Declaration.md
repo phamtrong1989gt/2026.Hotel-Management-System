@@ -6,7 +6,7 @@ controller: Declaration
 route: api/main/Declaration
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE đủ chức năng 2026-12-01 (D-59 ở MODULES.md, A-120, A-130)
 phu_thuoc: [28, 20, 11]
 features: [F-07-01, F-07-02, F-07-03, F-07-04, F-07-06, F-07-07]
 tables:

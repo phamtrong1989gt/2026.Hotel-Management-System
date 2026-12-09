@@ -25,3 +25,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] Review lượt A-97 (2026-11-26): 0 chặn · 2 nên sửa (F1 script seed cũ — điều phối xử lý cùng script chuyển dữ liệu; F2 «Lịch sử» của lõi không lọc theo khách sạn — đã ghi `_pending`) · 11 gợi ý; đã sửa F3, F4, F5, F6, F10, F12, F13 · REVIEW · BE/FE
 - [ ] F7, F8 (review A-97) — ĐIỀU KIỆN của script chuyển dữ liệu: trỏ lại `Customer.GuestClassId` theo `Code` sang hạng của đúng khách sạn TRƯỚC khi mở dùng · SQL
 - [ ] F9, F11 (review A-97) — hoãn, không sửa ở lượt này; nội dung theo báo cáo review do điều phối giữ (lời giao không kèm mô tả) · REVIEW
+- [ ] Đề xuất LÕI (điều phối chốt sau review A-140): `BE/Modules/App.Modules.PMS/Application/CatalogEditStamp.cs` (khoá lạc quan `ExpectedUpdatedDate` + `StateChanged<T>` + `Next` luôn tăng) và `FE/src/app/features/shared/catalog-edit-stamp.util.ts` ở lại PMS; đưa vào lõi khi có app thứ hai cần · LÕI · BE + FE

@@ -10,6 +10,8 @@ import { formatMoneyVi } from '@core/utils/money.util';
 import { ShiftCloseRequestDTO, ShiftDTO } from '../shift.model';
 import { ShiftService } from '../shift.service';
 import { requestStatusKey } from '../shift.util';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 @Component({
   selector: 'app-shift-close-request-detail',
@@ -50,9 +52,12 @@ export class ShiftCloseRequestDetailComponent extends BaseDialogModuleComponent<
     this.loadSubscription?.unsubscribe();
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng: dữ liệu của ngữ cảnh cũ không còn đúng nên đóng hộp hoặc nạp lại màn. */
-  protected override onContextChanged(): void {
-    this.close();
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Tiêu đề hộp, dựng từ khoá dịch kèm mã bản ghi đang mở. */

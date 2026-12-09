@@ -47,4 +47,22 @@ public class TicketPriceForDayRepository : HotelScopedRepository<TicketPriceForD
 
         return await query.AsNoTracking().Where(x => ids.Contains(x.PartnerGroupId)).CountByKeyAsync(x => x.PartnerGroupId, ct);
     }
+
+    /// <inheritdoc />
+    public async Task<HashSet<(int RoomTypeId, int PartnerGroupId)>> PricedPairsAsync(IReadOnlyCollection<int> roomTypeIds, IReadOnlyCollection<int> partnerGroupIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(roomTypeIds);
+        ArgumentNullException.ThrowIfNull(partnerGroupIds);
+        var roomTypes = roomTypeIds.Distinct().ToList();
+        var groups = partnerGroupIds.Distinct().ToList();
+        var query = await ScopedQueryAsync(ct);   // ngữ cảnh rỗng ⇒ ném (fail-closed) kể cả khi không có Id nào
+        if (roomTypes.Count == 0 || groups.Count == 0) return [];
+
+        var pairs = await query.AsNoTracking()
+            .Where(x => roomTypes.Contains(x.RoomTypeId) && groups.Contains(x.PartnerGroupId))
+            .Select(x => new { x.RoomTypeId, x.PartnerGroupId })
+            .Distinct()
+            .ToListAsync(ct);
+        return pairs.Select(x => (x.RoomTypeId, x.PartnerGroupId)).ToHashSet();
+    }
 }

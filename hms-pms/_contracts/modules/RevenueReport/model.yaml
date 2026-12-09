@@ -1,0 +1,55 @@
+# MODEL — RevenueReport (Báo cáo doanh thu) — MOD-15 · F-15-01 / 02 / 03 / 04 / 08 / 13; module #46 (A-124)
+# Module KHÔNG sở hữu bảng (prompt 46; R-15-01-2, R-15-04-2, R-15-08-1, R-15-13-1; A-74): root KỸ THUẬT = Transaction DÙNG CHUNG (module chủ Folio #31 — model + EF + ITransactionRepository ĐỦ).
+# CHỈ ĐỌC: mọi cột immutable — RevenueReport KHÔNG ghi bảng nào của PMS (chỉ adm.Log của lõi khi Xuất / In). Số liệu TÍNH khi đọc, không lưu (R-15-02-2).
+
+root:
+  entity: Transaction
+  shared: true
+  sharedOwner: Folio
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }                                                        # ReadMark = Id lớn nhất lúc đọc (R-15-02-21)
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                       # H1 — A-10, A-83
+    - { name: ReservationId, type: int, immutable: true, fk: Reservation }                      # F-15-13 doanh thu theo đơn (R-15-13-20)
+    - { name: RoomId, type: "int?", immutable: true, fk: Room }                                 # mã phòng snapshot (R-15-04-30, R-15-08-22)
+    - { name: ServiceId, type: int, immutable: true, fk: Service }                              # loại dịch vụ (R-15-04-25)
+    - { name: ServiceName, type: string, maxLength: 200, sqlType: "nvarchar(200)", immutable: true }   # tên đã chép lúc ghi (R-15-04-33)
+    - { name: BindingCode, type: "string?", maxLength: 30, sqlType: "varchar(30)", immutable: true }    # ROOM_DAY / EAL_IN / EAL_OUT / ROOM_HOUR (R-15-02-15)
+    - { name: IsDiscountTrans, type: bool, immutable: true }                                    # Giảm giá toàn đơn (R-15-02-29)
+    - { name: Nature, type: byte, immutable: true }                                             # 0 Revenue · 1 Payment (R-15-04-14)
+    - { name: PaymentKind, type: "byte?", immutable: true }                                     # khối (c) F-15-08 (R-15-08-14)
+    - { name: IsCash, type: bool, immutable: true }
+    - { name: HasRealCash, type: bool, immutable: true }                                        # khối (d) (R-15-08-15)
+    - { name: Page, type: int, immutable: true }                                                # KHÔNG lọc (R-15-04-22); nhãn Loại giao dịch (R-15-04-31)
+    - { name: Quantity, type: decimal, sqlType: "decimal(18,3)", immutable: true }
+    - { name: TotalFirstTax, type: decimal, sqlType: "decimal(18,0)", immutable: true }
+    - { name: TotalService, type: decimal, sqlType: "decimal(18,0)", immutable: true }
+    - { name: TotalTax, type: decimal, sqlType: "decimal(18,0)", immutable: true }
+    - { name: Total, type: decimal, sqlType: "decimal(18,0)", immutable: true }                 # số chính (D83)
+    - { name: ReferentType, type: "byte?", immutable: true }
+    - { name: DateSystem, type: DateTime, sqlType: "date", immutable: true }                    # ngày kinh doanh (R-15-02-13)
+    - { name: ShiftId, type: "int?", immutable: true }
+    - { name: Note, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", immutable: true } # chỉ màn M7, KHÔNG xuất / in (R-15-08-24)
+    - { name: CreatedDate, type: DateTime, immutable: true }
+    - { name: CreatedUser, type: int, immutable: true }
+
+  enums:
+    - name: ERevenueReportKind           # MỚI (Application, không lưu) — báo cáo của lệnh Xuất / In
+      values: [Occupancy, Adr, Revpar, ServiceRevenue, NightAudit, RevenueBySource]
+
+  listStandard:
+    exclude: [import, batch]
+    reason: "Module chỉ đọc, không danh sách CRUD: Xuất / In là báo cáo tổng hợp (IExportService.ExportRowsAsync) — A-124 mục 3, 5"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS (S1)
+    dbTable: Transaction
+    dbSchema: dbo
+
+# Bảng ĐỌC (lookup, external — ĐÃ CÓ model + EF + repository, dùng nguyên; KHÔNG tạo mới, KHÔNG sửa — rules.md B1–B2):
+#   TimeSystem (VW-01 ITimeSystemView) · Hotel · HotelServiceBinding · RoomType · Room · Zone / RoomBlock (qua VW-02 IReservationAvailability)
+#   ReservationRoom (VW-03) · Reservation (VW-04) · NightAuditLog · NightAuditAvailability (VW-14) · Service · ServiceType · Partner · PartnerGroup (VW-09 nhóm a) · PartnerReceipt (VW-20)
+#   Bill âm của đơn Booked: IFolioBalanceView.GetBillsAsync (VW-22). KHÔNG đọc EInvoice* (F-15-11 hoãn), Customer, StayDeclaration, ShiftDayCut.
+sharedTables: []

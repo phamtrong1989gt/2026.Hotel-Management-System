@@ -1,0 +1,48 @@
+{
+ "module": "30",
+ "name": "Housekeeping",
+ "measuredAt": "2026-12-01T12:37:06.758Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#30 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T08:27:54.454Z",
+   "last": "2026-12-01T11:30:30.997Z",
+   "turns": 445,
+   "input": 894,
+   "cacheWrite": 1641979,
+   "cacheRead": 242424473,
+   "output": 451762
+  },
+  {
+   "label": "#30 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T10:26:58.846Z",
+   "last": "2026-12-01T10:43:25.849Z",
+   "turns": 53,
+   "input": 108,
+   "cacheWrite": 397467,
+   "cacheRead": 6787309,
+   "output": 40610
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 498,
+  "input": 1002,
+  "cacheWrite": 2039446,
+  "cacheRead": 249211782,
+  "output": 492372
+ },
+ "equivInput": 29933348
+}

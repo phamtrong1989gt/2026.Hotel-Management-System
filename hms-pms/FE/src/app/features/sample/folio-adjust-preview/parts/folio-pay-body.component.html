@@ -1,0 +1,43 @@
+<!-- parts/folio-pay-body.component.html — thân hộp Thanh toán / Đặt cọc / Hoàn tiền (ui-design.md v2.5.8). Ghép từ doc-v3: dialog-parts-size (dialog-lg) · form-groups · ct-field (select, money) · expansion-size-sm (khối thu gọn) ·
+     states-lifecycle (lỗi tải). Vượt trần hoàn tiền / công nợ là lỗi CỦA ô Số tiền (lõi hiện dưới ô) — không dải lỗi riêng. -->
+@if (phase() === 'error') {
+  <div class="body-modal g-w-100"><g-error-state title="folio.post.loadError" (retry)="retry.emit()" /></div>
+} @else {
+  <form [formGroup]="form()" class="body-modal g-w-100" autocomplete="off">
+    @if (done(); as d) {
+      <div class="g-note g-note--info" role="status"><mat-icon aria-hidden="true">check_circle</mat-icon><span class="g-note__body">{{ 'folio.pay.done' | translate: { kind: ('folio.post.payment.title.' + kind() | translate), amount: d.amount, balance: balanceWords(d.balance) } }}</span></div>
+    }
+    <app-folio-context-strip [ctx]="ctx()" />
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster fv-gh"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ 'folio.post.payment.group' | translate }}</span></h3>
+      @if (oneMethod(); as m) {
+        <!-- Chỉ một phương thức được cấu hình: không bắt người dùng chọn -->
+        <p class="g-text--sm g-m-0 g-cluster"><span class="g-text--muted">{{ 'folio.pay.method' | translate }}:</span><strong>{{ m.name }}</strong></p>
+        <div class="g-form-row g-form-row--1"><ct-field type="money" [options]="options()['amount']" [maxDecimals]="0" /></div>
+      } @else {
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="select" [options]="options()['serviceId']" [dataSource]="methods()" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="money" [options]="options()['amount']" [maxDecimals]="0" />
+        </div>
+      }
+      <!-- Số dư viết bằng CHỮ (Còn nợ / Thừa / Đã đủ), nền trung tính: đây là thông tin, không phải lỗi. -->
+      <div class="fpy__balance">
+        <p class="g-m-0" role="status">{{ 'folio.pay.balanceWords' | translate: { now: balanceWords(balance()), after: balanceWords(after) } }}</p>
+        @if (showRefill) {
+          <g-button type="text" size="sm" icon="exposure_zero" [matTooltip]="'folio.post.payment.zeroTip' | translate" (click)="refill.emit()">{{ 'folio.post.payment.zero' | translate }}</g-button>
+        }
+      </div>
+      <mat-accordion class="accordion-flat accordion-sm">
+        <mat-expansion-panel [expanded]="moreOpen()" (opened)="moreChange.emit(true)" (closed)="moreChange.emit(false)">
+          <mat-expansion-panel-header>
+            <mat-panel-title><mat-icon aria-hidden="true">tune</mat-icon>{{ 'folio.pay.more.title' | translate }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <div class="g-form fpy__more">
+            <div class="g-form-row g-form-row--1"><ct-field type="text" [options]="options()['paymentRef']" /></div>
+            <div class="g-form-row g-form-row--1"><ct-field type="textarea" [options]="options()['note']" [rows]="2" /></div>
+          </div>
+        </mat-expansion-panel>
+      </mat-accordion>
+    </section>
+  </form>
+}

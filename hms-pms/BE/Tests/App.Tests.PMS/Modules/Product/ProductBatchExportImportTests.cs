@@ -104,11 +104,11 @@ public sealed class ProductBatchExportImportTests : IDisposable
     }
 
     /// <summary>
-    /// Hành vi LỆCH của lõi (đã ghi <c>_session/backlog.md</c>): <c>CatalogImportBase.WithDuplicateCheck</c> (chỉ lượt Kiểm tra) ghi nhớ Mã của CẢ dòng sẽ bị loại, nên dòng dưới cùng Mã bị báo trùng
-    /// trong khi lượt Nhập ghi được dòng đó. Test mô tả hành vi THẬT — lõi sửa thì test đỏ để cập nhật cùng mục backlog.
+    /// «Kiểm tra» = «Nhập» khi dòng trên bị loại (R-02-11-26, bài học #15): <c>CatalogImportBase.WithDuplicateCheck</c> chỉ ghi nhớ Mã / Tên ở <c>ImportSpec.RowAccepted</c> (dòng được nhận —
+    /// lõi db0bbca 2026-11-28, _pending «nhap-excel-kiem-tra-ghi-nho-ma-cua-dong-bi-loai» đã xong), nên dòng dưới cùng Mã không bị báo trùng ở lượt Kiểm tra và được ghi ở lượt Nhập (decisions #20).
     /// </summary>
     [Fact]
-    public async Task Nhap_DongTrenLoiRoiDongDuoiCungMa_KiemTraBaoTrung_NhungNhapGhiDongDuoi()
+    public async Task Nhap_DongTrenLoiRoiDongDuoiCungMa_KiemTraVaNhapCungNhanDongDuoi()
     {
         _rig.SeedUnit("LON");
         _rig.SeedService(1, "BAR");
@@ -124,9 +124,9 @@ public sealed class ProductBatchExportImportTests : IDisposable
         using var second = ProductServiceRig.ImportFile(writer.Import, rows);
         var real = await writer.Import.ImportAsync(second, dryRun: false);
 
-        dryRun.Data!.Rows.Select(r => r.Ok).Should().Equal([false, false], string.Join(" ; ", dryRun.Data.Rows.Select(r => r.Message)));
+        dryRun.Data!.Rows.Select(r => r.Ok).Should().Equal([false, true], string.Join(" ; ", dryRun.Data.Rows.Select(r => r.Message)));
         dryRun.Data.Rows[0].Message.Should().Contain("Chọn Có hoặc Không cho ô Theo dõi tồn kho");
-        dryRun.Data.Rows[1].Message.Should().Contain("trùng một dòng phía trên trong tệp");
+        (dryRun.Data.Rows[1].Message ?? "").Should().NotContain("trùng", "dòng trên bị loại không được ghi nhớ cho kiểm trùng trong tệp");
         real.Data!.Rows.Select(r => r.Ok).Should().Equal([false, true], string.Join(" ; ", real.Data.Rows.Select(r => r.Message)) + " // " + writer.Errors);
         _rig.Rows("SELECT Code, Name FROM \"Product\"").Should().Equal("TRUNG|Ten B");
     }

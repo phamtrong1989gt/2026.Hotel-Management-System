@@ -12,7 +12,7 @@
 </ng-template>
 <ng-template #findTpl let-col="col">
   @if (col.key === 'unitId_find') {
-    <ct-select-for-storage [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="unitFilterOptions"
+    <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="unitFilterOptions"
       [ngModel]="params['unitIds']" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
   } @else {
     <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"

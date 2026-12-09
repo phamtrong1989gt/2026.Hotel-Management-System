@@ -29,9 +29,9 @@ root:
     - { name: EnvironmentLabel, type: "EInvoiceEnvironment?", enum: EInvoiceEnvironment, sqlType: "tinyint" }  # R-09-04-19
     - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
     - { name: CreatedUser, type: int, audit: true }
-    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2", concurrencyToken: true }   # khoá lạc quan Sửa / đóng dòng (A-145, CatalogEditStamp)
     - { name: UpdatedUser, type: "int?", audit: true }
-    # Trường CHỈ-Ở-LỆNH (không lưu): Keys, ConfirmCloseConfigId, ConfirmRemoveValues, ExpectedEffectiveTo, ExpectedIsActive, RequestId — api.yaml `commands:`.
+    # Trường CHỈ-Ở-LỆNH (không lưu): Keys, ConfirmCloseConfigId, ConfirmRemoveValues, ExpectedEffectiveTo, ExpectedIsActive, ExpectedUpdatedDate (chỉ lệnh Sửa, [Required] — A-140 C2), RequestId — api.yaml `commands:`.
 
   # ─── CHỈ MỤC (R82) — đã có ở DDL ───────────────────────────────────────────
   indexes:

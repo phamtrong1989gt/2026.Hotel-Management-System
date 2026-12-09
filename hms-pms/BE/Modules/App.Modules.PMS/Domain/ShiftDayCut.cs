@@ -5,7 +5,7 @@ using PTCore.Domain.SeedWork;
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Mốc đóng ngày / mở lại ngày ghi vào ca (MOD-10 · F-10-07; EV-10, EV-11) — CHỈ GHI THÊM. ĐỢT 1 (A-104): CHỈ model + EF + repository; F-10-07 hoãn nên KHÔNG có dịch vụ ghi bảng này; báo cáo bàn giao (R-10-05-21) đọc được khi có dữ liệu.
+/// Mốc đóng ngày / mở lại ngày ghi vào ca (MOD-10 · F-10-07; EV-10, EV-11) — CHỈ GHI THÊM: <c>ShiftDayCutRecorder</c> INSERT một dòng mỗi EV-10 / EV-11 (F-10-07, A-126); báo cáo bàn giao (R-10-05-21) và kiểm GATE-06 (R-10-07-33) chỉ đọc.
 /// THEO KHÁCH SẠN (H1). Biến thể audit: chỉ <see cref="CreatedDate"/>; người thực hiện ở <see cref="CutByUserId"/>.
 /// </summary>
 public class ShiftDayCut : IAggregateRoot, IHotelScoped

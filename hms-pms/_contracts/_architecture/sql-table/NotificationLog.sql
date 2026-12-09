@@ -36,7 +36,7 @@ CREATE TABLE dbo.NotificationLog (
     CONSTRAINT CK_NotificationLog_TriggerCode CHECK (TriggerCode IN (N'EV-01', N'CHECKIN_REMINDER', N'EV-03', N'CHECKOUT_REMINDER', N'EV-12', N'EV-09', N'BIRTHDAY_GREETING', N'EV-13', N'EV-23', N'EV-20', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32')),
     CONSTRAINT CK_NotificationLog_Channel CHECK (Channel IS NULL OR Channel IN (0, 1, 2)),
     CONSTRAINT CK_NotificationLog_Status CHECK (Status IN (1, 2, 3, 4)),
-    CONSTRAINT CK_NotificationLog_ReasonCode CHECK (ReasonCode IS NULL OR ReasonCode IN (N'KHONG_CO_QUY_TAC', N'KHONG_CO_NHA_CUNG_CAP', N'KHONG_CO_BO_CHUYEN_DOI', N'MAU_KHONG_HOAT_DONG', N'KHONG_CO_NGUOI_NHAN', N'KHONG_CO_DIA_CHI', N'KHONG_DONG_Y', N'DA_AN_DANH', N'DA_DOI_TRANG_THAI', N'NHA_CUNG_CAP_LOI', N'KHONG_DOC_DUOC_DU_LIEU', N'THU_TRA_LAI', N'QUA_HAN', N'DON_KENH_BAN', N'DON_TAM_GIU')),
+    CONSTRAINT CK_NotificationLog_ReasonCode CHECK (ReasonCode IS NULL OR ReasonCode IN (N'KHONG_CO_QUY_TAC', N'KHONG_CO_NHA_CUNG_CAP', N'KHONG_CO_BO_CHUYEN_DOI', N'MAU_KHONG_HOAT_DONG', N'KHONG_CO_NGUOI_NHAN', N'KHONG_CO_DIA_CHI', N'KHONG_DONG_Y', N'DA_AN_DANH', N'DA_DOI_TRANG_THAI', N'NHA_CUNG_CAP_LOI', N'KHONG_DOC_DUOC_DU_LIEU', N'THU_TRA_LAI', N'QUA_HAN', N'DON_KENH_BAN', N'DON_TAM_GIU', N'KHONG_RO_KET_QUA', N'CHUA_CAU_HINH_TUYEN')),   -- hai mã cuối thêm 2026-12-03 (A-147, CR-02; script scripts/sql/2026-12-03_notification-log-reason-codes.sql)
     -- ReasonCode: Sent thì trống; Failed, Skipped, Bounced thì bắt buộc (BR-M14-054)
     CONSTRAINT CK_NotificationLog_Status_ReasonCode CHECK ((Status = 1 AND ReasonCode IS NULL) OR (Status IN (2, 3, 4) AND ReasonCode IS NOT NULL)),
     -- Channel và TemplateId: Sent, Failed, Bounced luôn có cả hai; chỉ Skipped được trống (BR-M14-052)

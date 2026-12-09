@@ -1,0 +1,232 @@
+# SCREEN SPEC — Stock (Kho) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: mục «Giao diện» của F-12-01 (M1), F-12-02 (M1, M2), F-12-03 (M1), F-12-05 (M1–M4) — dev duyệt 2026-11-21 (A-81) · prep-prompt.md «DEV CHỐT (A-118)» · R-12-*.
+# Đánh số màn THEO MODULE (prompt 38): M1 tồn kho · M2 sổ biến động · M3 xem một dòng · M4 nhập kho · M5 đối soát · M6 chi tiết dòng kho · M7 kiểm toàn vẹn · M8 chi tiết vướng.
+# Hàng tab chung của module Kho (UI-12-01-1): «Tồn kho» (M1) · «Sổ biến động» (M2) · «Đối soát kho» (M5 | M7 — hai tab trong trang, UI-12-05-1). FE ở lượt sau (DEV CHỐT 6).
+# KHÔNG Xuất / Nhập Excel, KHÔNG Lịch sử, KHÔNG ô chọn dòng / hàng loạt ở mọi màn (DEV CHỐT 3; R-12-01-24, R-12-02-23, UI-12-05-7).
+module: Stock
+
+screenCount: 8
+
+uxBrief: "Quản lý kho xem tồn của từng sản phẩm (cộng các kho hoặc theo từng kho, tại một ngày bất kỳ) kèm tình trạng so ngưỡng, tra sổ biến động kho, nhập hàng vào một kho, và đối soát các dòng kho do hệ thống tự ghi khi bán sản phẩm cùng các kiểm toàn vẹn kho của Đóng ngày. Sổ chỉ ghi thêm: không sửa, không xoá."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách tồn kho (list, chỉ đọc) — F-12-01 ───
+  # Đầu trang: hàng tab chung (tab «Tồn kho»); nút «Làm mới» + trợ giúp (UI-12-01-9: KHÔNG Thêm / Xuất / Lịch sử). Hàng chip Tình trạng có số đếm (UI-12-01-2).
+  # Cụm tham số VW-13 ở hàng công cụ (UI-12-01-7, KHÔNG là ô lọc cột): Ngày tra (điền sẵn ngày hệ thống) · Kho (chọn nhiều, «(đã ngừng)») · công tắc «Xem theo từng kho».
+  # Cột Kho chỉ hiện khi bật «Xem theo từng kho». Chú thích «Ngưỡng là của sản phẩm» dưới lưới khi đang chọn kho hoặc bật công tắc (R-12-01-14).
+  # Menu ⋮ dòng: Xem biến động (M2 lọc sản phẩm) · Nhập kho (M4, chỉ UseWarehouse + Status) · Chuyển kho (#40, cùng điều kiện) · Kiểm kê (#39, chỉ UseWarehouse). Bấm đúp ⇒ Xem biến động (UI-12-01-8).
+  - name: StockInventoryList
+    type: list
+    ui: { goal: "Xem tồn tại một ngày của mọi sản phẩm theo dõi kho, cộng các kho hoặc theo từng kho, và lọc theo tình trạng so ngưỡng.", emphasis: [productName, stock, level] }
+    filterRow: true
+    statusChips: { field: level }
+    filterGaps: [{ field: Date, reason: "Ngày tra là tham số AsOfDate ở hàng công cụ (UI-12-01-7)" }, { field: ProductId, reason: "Tìm sản phẩm bằng Key ở tiêu đề cột (R-12-01-17)" }, { field: Type, reason: "Tồn không lọc theo loại dòng" }, { field: ReferenceTransactionItemId, reason: "Tồn không lọc theo nguồn" }]
+    uses: [SearchInventory, CountInventory, GetFormContext]
+    columns:
+      - { field: productName, cell: name, sticky: true, find: text, filterParam: key, width: 260 }
+      - { field: warehouseName, cell: text, width: 180 }
+      - { field: unitName, cell: text, width: 110 }
+      - { field: stock, cell: text, width: 150 }
+      - { field: minimumInventory, cell: text, width: 120 }
+      - { field: maximumInventory, cell: text, width: 120 }
+      - { field: level, cell: category, key: stockLevels, find: select, filterParam: level, width: 170 }
+    filters: [key, level, asOfDate, warehouseId, byWarehouse]
+    rowActions: [custom]
+    bulkActions: []
+
+  # ─── M2: Danh sách sổ biến động (list, chỉ đọc) — F-12-02 ───
+  # Đầu trang: hàng tab chung (tab «Sổ biến động»); nút «Nhập kho» (chính, quyền Receive — mở M4), «Chuyển kho» (viền, #40 — UI-12-02-5), menu ⋮ trang «Phiếu kiểm kê» (#39), trợ giúp.
+  # Hàng chip Loại có số đếm (UI-12-02-3). Cột hiện mặc định 8; ẩn: Phiếu chuyển kho · Ghi chú · Người tạo · Thời điểm tạo (UI-12-02-2). Thay đổi tồn có dấu rõ, không tô đỏ (UI-12-02-7).
+  # Menu ⋮ dòng: Xem (M3) · Xem tồn (M1 lọc sản phẩm) · Xem giao dịch (dòng Tự sinh, mở MOD-08). Bấm đúp ⇒ M3.
+  - name: StockMovementList
+    type: list
+    ui: { goal: "Tra sổ biến động kho của khách sạn theo sản phẩm, kho, loại, nguồn và khoảng ngày; mở một dòng để đọc đủ.", emphasis: [date, productName, stockChange] }
+    filterRow: true
+    statusChips: { field: type }
+    filterGaps: [{ field: ReferenceTransactionItemId, reason: "Lọc qua tham số Source (0 Thủ công · 1 Tự sinh — R-12-02-7, R-12-02-11)" }]
+    uses: [SearchPaged, Count, SearchFilterProducts, GetFormContext]
+    columns:
+      - { field: date, cell: date, find: dateRange, width: 150 }
+      - { field: productName, cell: name, find: select-api, apiUrl: api/main/Stock/SearchFilterProducts, filterParam: productId, width: 240 }
+      - { field: warehouseName, cell: text, find: select-api, apiUrl: api/main/Stock/GetFormContext, filterParam: warehouseId, width: 180 }
+      - { field: type, cell: category, key: stockMovementTypes, find: select, filterParam: type, width: 140 }
+      - { field: quantity, cell: text, width: 120 }
+      - { field: stockChange, cell: text, width: 130 }
+      - { field: isAuto, cell: category, key: stockMovementSources, find: select, filterParam: source, width: 120 }
+      - { field: transferId, cell: text, width: 130, hidden: true }
+      - { field: note, cell: text, width: 240, hidden: true }
+      - { field: createdUser, cell: user, object: createdUserObject, width: 160, hidden: true }
+      - { field: createdDate, cell: createdDate, width: 170, hidden: true }
+    filters: [date, productId, warehouseId, type, source]
+    rowActions: [detail, custom]
+    bulkActions: []
+
+  # ─── M3: Hộp xem một dòng sổ (detail-dialog, dialog-lg, chỉ đọc, footer «Đóng») — F-12-02 ───
+  # Đầu hộp «[Loại] · [Sản phẩm] · [dd/MM/yyyy]» kèm pill Loại; nút phụ «Xem tồn» và (dòng Tự sinh) «Xem giao dịch». ct-info table hai cột, ba nhóm (Biến động · Nguồn · Ghi nhận); ô rỗng «—».
+  - name: StockMovementDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một dòng sổ kho, kể cả nguồn và ghi chú.", emphasis: [type, stockChange] }
+    dialog: { size: lg, variant: primary }
+    dto: StockMovementDetailDTO
+    uses: [GetById]
+    nodes:
+      - kind: detail
+        title: "Biến động"
+        nodes:
+          - { field: date }
+          - { field: type }
+          - { field: productName }
+          - { field: unitName }
+          - { field: warehouseName }
+          - { field: quantity }
+          - { field: stockChange }
+      - kind: detail
+        title: "Nguồn"
+        nodes:
+          - { field: isAuto }
+          - { field: referenceTransactionItemId }
+          - { field: transferId }
+          - { field: note }
+      - kind: detail
+        title: "Ghi nhận"
+        nodes:
+          - { field: createdUser }
+          - { field: createdDate }
+
+  # ─── M4: Hộp «Nhập kho» (form-dialog create, dialog-md, hai nhóm) — F-12-03 ───
+  # Nhóm «Nhập vào đâu»: Sản phẩm* (select-api, cả hàng; điền sẵn khi mở từ M1 nhưng đổi được — UI-12-03-5) · Kho* (kho đang Sử dụng, điền sẵn Kho chính / kho của dòng) · Ngày (chỉ đọc = ngày hệ thống).
+  # Nhóm «Nhập bao nhiêu»: Số lượng* (số, 3 số lẻ, hậu tố đơn vị) · dải tồn chỉ đọc «Tồn hiện tại ở [Kho] → Tồn sau nhập» (cảnh báo khi vẫn âm — UI-12-03-7; gợi ý tồn đầu kỳ khi chưa có dòng) · Ghi chú (textarea 2 dòng, ≤ 500).
+  # Lỗi chặn (ERR-DAY + nút «Dùng ngày mới» giữ RequestId · ERR-BUSY · ERR-INPUT · NO_SYSTEM_DATE · lỗi ghi) = g-note đầu thân, giữ giá trị. Footer: «Nhập kho» + «Đóng» + biểu tượng hợp lệ; không xác nhận (UI-12-03-4).
+  - name: StockReceiveForm
+    type: form-dialog
+    ui: { goal: "Nhập một sản phẩm vào một kho sau khi thấy tồn hiện tại và tồn sau nhập.", emphasis: [productId, quantity] }
+    mode: create
+    dialog: { size: md, variant: primary }
+    dto: StockMovementDTO
+    command: ReceiveStockCommand
+    uses: [SearchProducts, GetFormContext, GetStock, Receive]
+    nodes:
+      - kind: form
+        title: "Nhập vào đâu"
+        nodes:
+          - { field: productId, control: select-api, apiUrl: api/main/Stock/SearchProducts }
+          - [ { field: warehouseId, control: select-api, apiUrl: api/main/Stock/GetFormContext }, { field: expectedDate, control: date } ]
+      - kind: form
+        title: "Nhập bao nhiêu"
+        nodes:
+          - { field: quantity, control: number }
+          - { field: note, control: textarea, rows: 2 }
+
+  # ─── M5: Đối soát dòng kho tự sinh (list, chỉ đọc) — F-12-05 ───
+  # Trang «Đối soát kho», tab «Dòng kho tự sinh» (UI-12-05-1). Không chip (UI-12-05-2). Cột ẩn: Mã dòng chi tiết · Ngày hệ thống của giao dịch · Dịch vụ · Số lượng dòng chi tiết · Trang («Đã huỷ» khi 100).
+  # Nguồn dòng là pill chỉ hiển thị, KHÔNG lọc (UI-12-05-3). Cột tác vụ «Xem giao dịch» (luôn hiện — UI-12-05-9); bấm đúp ⇒ M6.
+  - name: StockReconciliationList
+    type: list
+    ui: { goal: "Đối chiếu các dòng kho do hệ thống tự ghi với giao dịch bán, trả, huỷ nguồn.", emphasis: [productName, sourceKind, transactionId] }
+    filterRow: true
+    filterGaps: [{ field: ReferenceTransactionItemId, reason: "Màn chỉ liệt kê dòng tự sinh — điều kiện cố định ở máy chủ (R-12-05-21)" }]
+    uses: [SearchReconciliation, SearchFilterProducts, GetFormContext]
+    columns:
+      - { field: date, cell: date, find: dateRange, width: 150 }
+      - { field: productName, cell: name, find: select-api, apiUrl: api/main/Stock/SearchFilterProducts, filterParam: productId, width: 240 }
+      - { field: warehouseName, cell: text, find: select-api, apiUrl: api/main/Stock/GetFormContext, filterParam: warehouseId, width: 180 }
+      - { field: type, cell: category, key: stockAutoTypes, find: select, filterParam: type, width: 130 }
+      - { field: quantity, cell: text, width: 110 }
+      - { field: sourceKind, cell: category, key: stockSourceKinds, width: 190 }
+      - { field: transactionId, cell: text, width: 130 }
+      - { field: referenceTransactionItemId, cell: text, width: 140, hidden: true }
+      - { field: transactionDate, cell: date, width: 150, hidden: true }
+      - { field: serviceName, cell: text, width: 200, hidden: true }
+      - { field: itemQuantity, cell: text, width: 140, hidden: true }
+      - { field: page, cell: text, width: 100, hidden: true }
+    filters: [date, productId, warehouseId, type]
+    rowActions: [detail, custom]
+    bulkActions: []
+
+  # ─── M6: Chi tiết dòng kho (detail-dialog, dialog-xl, chỉ đọc) — F-12-05 ───
+  # Đầu hộp «Dòng kho [Id] · [Sản phẩm]», nút «Xem giao dịch». Hai nhóm: Dòng kho · Giao dịch nguồn. Chân hộp chỉ «Đóng».
+  - name: StockReconciliationDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một dòng kho tự sinh cùng giao dịch nguồn.", emphasis: [sourceKind, transactionId] }
+    dialog: { size: xl, variant: primary }
+    dto: StockReconciliationDTO
+    uses: [GetReconciliationById]
+    nodes:
+      - kind: detail
+        title: "Dòng kho"
+        nodes:
+          - { field: date }
+          - { field: productName }
+          - { field: warehouseName }
+          - { field: type }
+          - { field: quantity }
+          - { field: sourceKind }
+          - { field: note }
+          - { field: createdUser }
+          - { field: createdDate }
+      - kind: detail
+        title: "Giao dịch nguồn"
+        nodes:
+          - { field: transactionId }
+          - { field: transactionDate }
+          - { field: serviceName }
+          - { field: referenceTransactionItemId }
+          - { field: itemQuantity }
+          - { field: page }
+
+  # ─── M7: Kiểm toàn vẹn kho (list, chỉ đọc) — F-12-05 ───
+  # Trang «Đối soát kho», tab «Kiểm toàn vẹn kho». Hàng công cụ: ô Ngày kiểm (≤ ngày hệ thống; khoá + ghi chú «Kiểm này theo trạng thái hiện tại» khi lọc NA-27 / NA-28 — UI-12-05-6) + nút «Làm mới».
+  # Mức khi Đóng ngày: pill «Cảnh báo cần lý do» cam / «Cảnh báo» vàng. Thông điệp cắt một dòng có title. Cột tác vụ «Mở chỗ sửa» khi có FixLink; bấm đúp ⇒ M8. Chưa có ngày hệ thống ⇒ g-note, không chạy kiểm.
+  - name: StockIntegrityList
+    type: list
+    ui: { goal: "Xem đầy đủ các vướng của bốn kiểm toàn vẹn kho của Đóng ngày cho một ngày và mở chỗ sửa.", emphasis: [checkCode, message] }
+    filterRow: true
+    filterGaps: [{ field: ProductId, reason: "Vướng tính ra, lọc Kiểm và Ngày (R-12-05-38)" }, { field: WarehouseId, reason: "Như trên" }, { field: Type, reason: "Như trên" }, { field: ReferenceTransactionItemId, reason: "Như trên" }]
+    uses: [SearchIntegrity]
+    columns:
+      - { field: checkCode, cell: text, find: select, key: stockIntegrityChecks, filterParam: checkCode, width: 130 }
+      - { field: issueCode, cell: text, width: 200 }
+      - { field: level, cell: category, key: stockIssueLevels, width: 170 }
+      - { field: message, cell: text, width: 360 }
+      - { field: date, cell: date, width: 130 }
+      - { field: productName, cell: text, width: 200 }
+      - { field: userId, cell: user, object: userObject, width: 170 }
+      - { field: objectId, cell: text, width: 130, hidden: true }
+      - { field: actedAt, cell: dateTime, width: 170, hidden: true }
+    filters: [checkCode, date]
+    rowActions: [detail, custom]
+    bulkActions: []
+
+  # ─── M8: Chi tiết vướng (detail-dialog, dialog-md, chỉ đọc) — F-12-05 ───
+  # ct-info + khối Thông điệp đầy đủ (g-text-block). Nút đầu hộp «Mở chỗ sửa» (khi có FixLink). Dữ liệu là dòng M7 đã tải (vướng tính khi xem, không lưu ⇒ không endpoint riêng).
+  - name: StockIntegrityDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ thông điệp của một vướng kiểm và mở chỗ sửa.", emphasis: [issueCode, message] }
+    dialog: { size: md, variant: primary }
+    dto: StockIntegrityIssueDTO
+    uses: [SearchIntegrity]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: checkCode }
+          - { field: issueCode }
+          - { field: level }
+          - { field: date }
+          - { field: productName }
+          - { field: objectId }
+          - { field: userId }
+          - { field: actedAt }
+          - { field: message }
+
+relations: []
+
+supportActions:
+  # GAP C38: gate đòi action tên ĐÚNG «Count» cho MỌI màn có hàng chip; M1 đếm Tình trạng qua CountInventory (tập dữ liệu khác M2 — sản phẩm, không phải dòng sổ). FE M1 nối countInventory; Count là đếm Loại của M2.
+  - { action: Count, purpose: "Đếm chip Loại của M2 (UI-12-02-3); khai thêm ở đây để M1 qua C38 — M1 thực gọi CountInventory (UI-12-01-2)" }

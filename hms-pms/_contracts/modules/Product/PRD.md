@@ -26,11 +26,11 @@ status: reviewed
 
 ## 1. Mục đích
 
-Thêm / sửa / xoá sản phẩm của khách sạn đang làm việc, gắn dịch vụ bán, đổi giá - giá nhập - cờ kho (hành động nhạy cảm riêng), ngừng sử dụng, nhập / xuất Excel và thao tác nhiều dòng. `HotelId` KHÔNG do giao diện gửi — máy chủ suy từ vai trò (A-83). Màn RIÊNG route `product` trong menu «Cấu hình khách sạn» (DEV CHỐT 3).
+Thêm / sửa / xoá sản phẩm của khách sạn đang làm việc, gắn dịch vụ bán, đổi giá - giá nhập - cờ kho (hành động nhạy cảm riêng), ngừng sử dụng, nhập / xuất Excel và thao tác nhiều dòng. `HotelId` KHÔNG do giao diện gửi — máy chủ suy từ vai trò (A-83). Màn RIÊNG route `product` trong menu «Thiết lập ▸ Dịch vụ và sản phẩm» (DEV CHỐT 3; vùng gốc «Cấu hình khách sạn» cũ đổi theo sso-096 — A-140 C1).
 
 ## 2. Schema attributes (vocabulary)
 
-`audit: AUD4` (A-59) · `naturalKey: [HotelId+Code, HotelId+Name]` (R-02-11-3) · `permission: Index · Detail · Edit · Delete · Export · EditPricing` (DEV CHỐT 2) · `volume: small` (vài trăm dòng / khách sạn) `[AI-PROPOSED]` · `hotelScoped: true` · `categoryData: không sqlCache` (A-84 mục 4; không enum; đơn vị tính theo khách sạn (A-97) nạp qua `Product/SearchUnits`).
+`audit: AUD4` (A-59) · `naturalKey: [HotelId+Code, HotelId+Name]` (R-02-11-3) · `permission: Index · Edit · Delete · Export · EditPricing` (DEV CHỐT 2) · `volume: small` (vài trăm dòng / khách sạn) `[AI-PROPOSED]` · `hotelScoped: true` · `categoryData: không sqlCache` (A-84 mục 4; không enum; đơn vị tính theo khách sạn (A-97) nạp qua `Product/SearchUnits`).
 
 ## 3. SQL DDL
 
@@ -80,7 +80,7 @@ Thứ tự kiểm theo mục Luồng chính của F-02-11 (khách sạn → bắ
 
 ## 7. Permission matrix
 
-`Product/Index · Detail · Edit · Delete · Export · EditPricing` (DEV CHỐT 2). Nhập Excel và bật / tắt hàng loạt = `Edit`; xoá hàng loạt = `Delete`; đổi giá / giá nhập / cờ kho = `EditPricing` (R-02-11-28). `Detail` được đăng ký theo bộ chốt nhưng không endpoint nào dùng (không màn xem riêng — D11). Script `scripts/sql/2026-11-26_sso-078_product.sql` — dev tự chạy.
+`Product/Index · Edit · Delete · Export · EditPricing` (DEV CHỐT 2; `Detail` bỏ 2026-12-03 — A-145). Nhập Excel và bật / tắt hàng loạt = `Edit`; xoá hàng loạt = `Delete`; đổi giá / giá nhập / cờ kho = `EditPricing` (R-02-11-28). `Detail` (bộ chốt ban đầu) ĐÃ BỎ khỏi script 2026-12-03 (A-145): không endpoint nào dùng (không màn xem riêng — D11); CSDL SSO đã chạy bản cũ gỡ bằng khối «A-145 — gỡ Detail thừa» cuối script. Script `scripts/sql/2026-11-26_sso-078_product.sql` — dev tự chạy.
 
 ## 8. State machine
 
@@ -94,11 +94,14 @@ Không có. `Status` là bit Sử dụng / Ngừng sử dụng.
 - **9.4** Đổi `UseWarehouse` Không → Có qua EditPricing ⇒ máy chủ trả cờ nhắc nhập tồn đầu kỳ (`NeedsOpeningStock`), không ghi dữ liệu kho (R-02-11-18); Có → Không không nhắc.
 - **9.5** Dịch vụ đã liên kết nay Ngừng sử dụng / đổi `BillType` ⇒ lần Sửa kế tiếp bị từ chối tới khi bỏ liên kết (F-02-11 mục Còn mở `[AI-PROPOSED]` của tệp chức năng).
 - **9.6** Sản phẩm mất hết liên kết (dịch vụ bị xoá) ⇒ nhãn «Chưa gắn dịch vụ»; Sửa phải chọn lại (R-02-11-21). Đổi giá KHÔNG đòi liên kết (không phải trường của thao tác đó) `[AI-PROPOSED]`.
-- **9.7** Xoá: đếm bốn bảng trong giao dịch ghi; > 0 ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; = 0 ⇒ xoá thật sản phẩm + dòng liên kết (R-02-11-19).
+- **9.7** Xoá: đếm bốn bảng trong giao dịch ghi **Serializable** (9.13); > 0 ⇒ «Không thể xoá vì đã có N bản ghi khác sử dụng»; = 0 ⇒ xoá thật sản phẩm + dòng liên kết (R-02-11-19).
 - **9.8** Ngừng sử dụng khi còn tham chiếu: được phép, cảnh báo và xác nhận là bước của giao diện (CountReferences) — máy chủ không ép cờ xác nhận `[AI-PROPOSED: cùng khuôn Service #15]` (R-02-11-20).
 - **9.9** Hàng loạt (R-02-11-27): Đặt Sử dụng — dòng không có dịch vụ liên kết hợp lệ bị bỏ kèm lý do (cùng luật Lưu, R-02-11-12) `[NEEDS CONFIRMATION: Q1]`; Đặt Ngừng sử dụng — không kiểm liên kết (ngừng là lối thoát duy nhất của sản phẩm đã tham chiếu, R-02-11-15) `[NEEDS CONFIRMATION: Q1]`; dòng đã đúng trạng thái bỏ qua; xoá — `IN_USE` theo dòng.
 - **9.10** Khách sạn khác (bản ghi hoặc dịch vụ liên kết) ⇒ 403 `HotelAccessDeniedException`; đơn vị chưa gán khách sạn ⇒ fail-closed 400 (R-02-11-1, A-84).
 - **9.11** Nhập Excel (R-02-11-26): hai lượt «Kiểm tra» / «Nhập» dùng chung bộ đọc và bộ kiểm; ô «Mã dịch vụ» nhiều mã cách nhau bằng dấu `;` `[AI-PROPOSED]`; ô chữ có một dấu phân cách và đúng 3 chữ số bị từ chối vì không rõ nghìn hay thập phân — cột giá chỉ dấu `.`, cột ngưỡng tồn cả `.` và `,` (bài học #15) `[AI-PROPOSED]`.
+- **9.12** Khoá lạc quan + ghi tranh chấp (A-140 C2 / C3, A-141; dev chốt theo đề xuất reviewer 2026-12-03 — A-142): lệnh Sửa VÀ Đổi giá mang `ExpectedUpdatedDate` (`[Required]`; = `UpdatedDate`, chưa sửa lần nào thì `CreatedDate`) — thiếu ⇒ «Thiếu mốc thời gian của bản ghi…», lệch ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (`field = ExpectedUpdatedDate`), KHÔNG ghi; hộp nạp lại bản ghi. `UpdatedDate` là concurrency token (`ProductConfiguration`): ghi chen sau bước so mốc ⇒ ERR-STATE (hàng còn) / «Dữ liệu không tồn tại» (hàng mất). Mốc mới = `CatalogEditStamp.Next` (luôn tăng); lô bật / tắt dùng `Next(…, ctx.Now)`.
+- **9.13** Mức cô lập (A-142, lessons #26): Sửa (nạp + UNIT_LOCKED + đọc lại dịch vụ liên kết + ghi) và Xoá đơn (nạp lại + đếm bốn bảng + xoá) chạy trong MỘT giao dịch **Serializable**; Xoá hàng loạt đếm trong giao dịch lô (`ValidateInTransaction`, Atomic **Serializable**); Đặt Sử dụng hàng loạt đọc lại liên kết + dịch vụ trong giao dịch **Serializable** của TỪNG dòng (Atomic=false — dev chốt Q2). Bế tắc 1205 ⇒ «Dữ liệu vừa được người khác đổi cùng lúc…» (`ResponseMessages.ConcurrentWrite`); ở lô ⇒ mã dòng `CONCURRENT_WRITE` (`MapFailure = HotelCatalogWriteErrors.MapBatchFailure`, cả 3 lô). Đổi giá giữ mức mặc định RepeatableRead (không đếm tham chiếu) + khoá lạc quan.
+- **9.14** Đổi khách sạn khi màn / hộp đang mở (A-140 C7, lessons #25): lưới tăng lượt `hotelTurn` và bỏ dòng của khách sạn cũ; lệnh ghi hàng loạt còn treo (kể cả «Thử lại», hộp xác nhận) báo «Khách sạn đang làm việc đã đổi…» rồi không gửi; hộp Sửa / Đổi giá chặn Lưu / Xoá (`hotelChanged`).
 
 ## 10. Notes
 

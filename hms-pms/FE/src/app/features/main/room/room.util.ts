@@ -5,12 +5,14 @@
 //   (4) cổng GATE-08 (CheckGate): loại thay đổi của một lần Sửa, gom kết quả nhiều lần kiểm, đếm Hợp lệ / Cảnh báo / Chặn, câu tóm tắt cảnh báo cho hộp xác nhận «Vẫn lưu» / hàng loạt;
 //   (5) Tạo theo dải: thân lệnh, kiểm miền, «mã đầu · mã cuối» tính tức thì, lọc + phân trang 100 dòng cho bảng Xem trước / Kết quả;
 //   (6) thân lệnh hàng loạt «nhập MỘT giá trị» (Đổi loại phòng / Gán ghi chú) và khoá quyền của hai controller con (RoomConnection / RoomAdvancedNote).
-// Test: scripts/tests/room.util.test.mjs (nạp bằng typescript.transpileModule; loader đi theo import tương đối — tệp này KHÔNG được import Angular / @core / @ui).
+//   (7) `roomContextEffect`: việc hộp hàng loạt / Tạo theo dải làm khi ngữ cảnh đổi (đổi khách sạn ⇒ chặn lệnh ghi, bỏ lựa chọn, nạp lại danh sách tra cứu).
+// Test: scripts/tests/room.util.test.mjs (nạp bằng typescript.transpileModule; loader đi theo import tương đối — tệp này KHÔNG được import Angular / @core / @ui; hàm thuần dùng chung `features/shared/catalog-edit-stamp.util.ts` cũng là tệp thuần).
 
 import {
-  ROOM_BATCH_MAX, ROOM_FLOOR_FILTER_API, ROOM_GATE_KIND, ROOM_GATE_VERDICT, ROOM_ORDER_MAX, ROOM_ORDER_MIN, ROOM_RANGE_LIMITS, ROOM_RANGE_PAGE_SIZE,
+  ROOM_ALL_STATES_PARAM, ROOM_BATCH_MAX, ROOM_FLOOR_FILTER_API, ROOM_GATE_KIND, ROOM_GATE_VERDICT, ROOM_ORDER_MAX, ROOM_ORDER_MIN, ROOM_RANGE_LIMITS, ROOM_RANGE_PAGE_SIZE,
   type RoomCreatePayload, type RoomEditPayload, type RoomGateItemDTO, type RoomGateKind, type RoomRangeItemDTO, type RoomRangePayload, type RoomRangeResultDTO, type RoomReferenceCountDTO,
 } from './room.model';
+import { sameHotel } from '../../shared/catalog-edit-stamp.util';
 
 /** Các đầu vào quyết định có điền Thứ tự vừa tính được vào ô hay không (xem `canApplyNextOrder`). */
 export interface NextOrderApplyInput {
@@ -59,8 +61,7 @@ export function buildCreatePayload(raw: Record<string, unknown>): RoomCreatePayl
     roomTypeId: positiveIntOrNull(raw['roomTypeId']),
     code: trimmed(raw['code']),
     order: toNumberOrNull(raw['order']),
-    status: raw['status'] !== false,
-  };
+  };   // KHÔNG gửi status: phòng mới LUÔN Sử dụng (R-02-05-7, decisions #29) — phòng Ngừng chỉ có qua Sửa / hàng loạt
 }
 
 /**
@@ -124,7 +125,7 @@ export function zoneIdFromFilter(value: unknown): number | null {
  */
 export function floorFilterApi(zoneFilter: unknown): string {
   const zoneId = zoneIdFromFilter(zoneFilter);
-  return zoneId === null ? ROOM_FLOOR_FILTER_API : `${ROOM_FLOOR_FILTER_API}?zoneId=${zoneId}`;
+  return zoneId === null ? ROOM_FLOOR_FILTER_API : `${ROOM_FLOOR_FILTER_API}?zoneId=${zoneId}&${ROOM_ALL_STATES_PARAM}`;   // ô lọc: cả tầng đã Ngừng sử dụng
 }
 
 /** Đọc danh sách mục rút gọn (khu vực / tầng / loại phòng / ghi chú) từ phần `data` của API tìm: chỉ giữ phần tử là đối tượng có `id` nguyên dương; `displayName` thiếu ⇒ «Mã - Tên». Không phải mảng ⇒ rỗng. Tham số: `payload`. Trả về: danh sách đã làm sạch. */
@@ -362,6 +363,14 @@ export function buildGateBody(roomIds: number[], kind: RoomGateKind): { roomIds:
   return { roomIds, kind };
 }
 
+/**
+ * Hàm làm gì: ô Mã của hộp SỬA có được MỞ sau một lần nạp GetById không (R-02-05-13, fail-closed): CHỈ khi số tham chiếu đọc từ phản hồi THÀNH CÔNG đúng bằng 0; > 0 / chưa biết (phản hồi lỗi) ⇒ khoá —
+ * kể cả khi lần nạp TRƯỚC đã mở (vd «Nạp lại» sau ERR-STATE thấy phòng vừa có tham chiếu; A-145). Tham số: `referenceCount` số đã làm sạch hoặc null. Trả về: true = mở. Không tác dụng phụ.
+ */
+export function codeEditableAfterLoad(referenceCount: number | null): boolean {
+  return referenceCount === 0;
+}
+
 /** Bộ khoá quyền của MỘT controller con (RoomConnection / RoomAdvancedNote): tên hành động → mã băm quyền. */
 export interface ChildRoleKeys { Index: string; Edit: string; Delete: string; }
 
@@ -380,4 +389,37 @@ export function childRoleKeys(roleControllers: unknown, controllerId: string): C
     if ((name === 'Index' || name === 'Edit' || name === 'Delete') && typeof a.hashRole === 'string' && a.hashRole !== '') keys[name] = a.hashRole;
   }
   return keys;
+}
+
+// ── ĐỔI KHÁCH SẠN / NGỮ CẢNH KHI HỘP ĐANG MỞ (review Room 2026-12-02, lessons #25 / A-140 C7) ──
+
+/** Việc hộp (hàng loạt · Tạo theo dải) phải làm khi lõi báo ngữ cảnh đổi. */
+export interface RoomContextEffect {
+  /** Đơn vị của vai trò khác lúc mở hộp ⇒ khách sạn khác ⇒ KHÔNG gửi lệnh ghi nào nữa (Id phòng đã chọn thuộc khách sạn cũ). */
+  hotelChanged: boolean;
+  /** Phải nạp lại các danh sách tra cứu theo khách sạn (loại phòng · khu vực · ghi chú — không nằm trong categoryData nên lõi không tự thay): làm mới tài khoản hoặc «Tải lại tất cả» do người dùng bấm. */
+  reloadLookups: boolean;
+  /** Phải bỏ ghi chú đang chọn (làm mới tài khoản: có thể là ghi chú của khách sạn cũ — hành vi cũ của hộp Gán ghi chú). */
+  clearNote: boolean;
+  /** Phải bỏ lựa chọn khu vực / tầng / loại phòng đang chọn (CHỈ khi khách sạn đổi — cùng khách sạn thì giữ). */
+  clearCatalogSelection: boolean;
+}
+
+/**
+ * Hàm làm gì: quyết định hộp làm gì khi ngữ cảnh đổi. Tham số: `change` sự kiện ngữ cảnh của lõi (`kind`, `manual`); `openedDepartment` đơn vị lúc mở hộp; `currentDepartment` đơn vị hiện tại.
+ * Trả về: các cờ việc cần làm. Chỉ `account` có thể đổi khách sạn (máy chủ suy khách sạn từ đơn vị — A-83). Không tác dụng phụ.
+ */
+export function roomContextEffect(
+  change: { kind: string; manual?: boolean },
+  openedDepartment: number | null | undefined,
+  currentDepartment: number | null | undefined,
+): RoomContextEffect {
+  const account = change.kind === 'account';
+  const hotelChanged = account && !sameHotel(openedDepartment, currentDepartment);
+  return {
+    hotelChanged,
+    reloadLookups: account || (change.kind === 'catalog' && change.manual === true),
+    clearNote: account,
+    clearCatalogSelection: hotelChanged,
+  };
 }

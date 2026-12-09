@@ -59,12 +59,12 @@ public sealed class RoomReferenceGuardTests : IDisposable
         (await _rig.Request(RoomServiceRig.Dept1).Service.GetById(used)).Data!.ReferenceCount.Should().Be(1, "FE khoá ô Mã khi > 0");
         (await _rig.Request(RoomServiceRig.Dept1).Service.GetById(free)).Data!.ReferenceCount.Should().Be(0);
 
-        var locked = await _rig.Request(RoomServiceRig.Dept1).Service.Edit(RoomServiceRig.Edit(used, zoneA, floorA, typeA, "101X", 1, true));
+        var locked = await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(used, zoneA, floorA, typeA, "101X", 1, true));
         locked.Status.Should().BeFalse();
         locked.Field.Should().Be("Code");
         locked.Message.Should().Be("Không thể đổi vì đã có 1 bản ghi khác sử dụng");
-        (await _rig.Request(RoomServiceRig.Dept1).Service.Edit(RoomServiceRig.Edit(used, zoneA, floorA, typeA, "101", 9, true))).Status.Should().BeTrue("giữ nguyên Mã thì vẫn sửa được trường khác");
-        (await _rig.Request(RoomServiceRig.Dept1).Service.Edit(RoomServiceRig.Edit(free, zoneA, floorA, typeA, "102X", 1, true))).Status.Should().BeTrue("đếm bằng 0 ⇒ đổi Mã được");
+        (await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(used, zoneA, floorA, typeA, "101", 9, true))).Status.Should().BeTrue("giữ nguyên Mã thì vẫn sửa được trường khác");
+        (await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(free, zoneA, floorA, typeA, "102X", 1, true))).Status.Should().BeTrue("đếm bằng 0 ⇒ đổi Mã được");
         _rig.Rows($"SELECT Code FROM \"Room\" WHERE Id IN ({used}, {free}) ORDER BY Id").Should().Equal("101", "102X");
     }
 
@@ -91,7 +91,7 @@ public sealed class RoomReferenceGuardTests : IDisposable
             (blocked.Status, blocked.Message).Should().Be((false, "Không thể xoá vì đã có 1 bản ghi khác sử dụng"), $"{table} > 0 ⇒ IN_USE");
             _rig.Count($"SELECT COUNT(*) FROM \"Room\" WHERE Id = {room}").Should().Be(1, "giữ bản ghi");
 
-            var locked = await _rig.Request(RoomServiceRig.Dept1).Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "X" + n, 1, true));
+            var locked = await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "X" + n, 1, true));
             (locked.Status, locked.Field, locked.Message).Should().Be((false, "Code", "Không thể đổi vì đã có 1 bản ghi khác sử dụng"), $"{table} > 0 ⇒ CODE_LOCKED");
         }
 

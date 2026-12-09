@@ -49,7 +49,7 @@ root:
     permission: Edit
     body: CreateGuestClassCommand
     response: "GuestClassDTO"
-    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-02-5). HotelId do máy chủ gán (R-01-02-17). Ghi nhật ký cùng giao dịch (R-01-02-16)."
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-02-5). HotelId do máy chủ gán (R-01-02-17). Ghi nhật ký cùng giao dịch (R-01-02-16). Tranh chấp (hai lượt cùng qua bước kiểm trước, chỉ mục duy nhất chặn) ⇒ cùng câu + field Code / Name theo tên chỉ mục (A-145; Edit cũng vậy)."
 
   - action: Edit
     method: PUT
@@ -57,7 +57,12 @@ root:
     permission: Edit
     body: EditGuestClassCommand
     response: "GuestClassDTO"
-    note: "Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-02-6), HotelId không đổi. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-02-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
+    note: |
+      Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-02-6), HotelId không đổi. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-02-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED].
+      Lệnh Sửa KHÔNG có mặc định (drift #1 nâng lõi 7.2.1 + A-140, lessons #13): Status và IsHighlighted là `[Required] bool?` — thiếu ⇒ 400 «Trạng thái / Nổi bật không được để trống», KHÔNG lặng lẽ bật lại / tắt cờ
+      (mặc định true / false chỉ áp cho Create). ExpectedUpdatedDate bắt buộc (A-140 C2): mốc UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; lệch theo tick ⇒ ERR-STATE
+      «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (field ExpectedUpdatedDate), KHÔNG ghi; người khác ghi chen giữa lúc kiểm và lúc lưu (UpdatedDate là concurrency token) ⇒ cùng ERR-STATE.
+      Không trường nào đổi ⇒ không ghi CSDL / nhật ký.
 
   - action: Delete
     method: DELETE
@@ -65,7 +70,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "GuestClassDTO"
-    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Customer.GuestClassId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-02-9, R-01-02-13). Không cascade."
+    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Customer.GuestClassId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-02-9, R-01-02-13). Không cascade. Đếm lại + xoá trong CÙNG giao dịch SERIALIZABLE (PRD 9.10, A-140 C3). Người khác vừa sửa bản ghi ⇒ ERR-STATE (không xoá)."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 (đổi Status bật→tắt,
@@ -82,6 +87,14 @@ root:
       **Performance:** một EXISTS hạng khách + một COUNT trên Customer.GuestClassId (có IX_Customer_GuestClassId).
       **Edge cases:** đếm trong khách sạn đang mở (A-97, R-01-02-8/9); hạng khách sạn khác ⇒ 403; Id không còn ⇒ danh sách rỗng; bảng Customer do MOD-03.
       **Security:** chỉ trả số đếm theo bảng, không lộ dữ liệu khách.
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH — EditGuestClassCommand lệch tập suy từ model.yaml (R56): thêm ExpectedUpdatedDate (chỉ ở lệnh, không lưu — A-140 C2) và bỏ mặc định của bool ở lệnh Sửa.
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  EditGuestClassCommand:
+    fields: [Id, Code, Name, Note, IsHighlighted, Status, ExpectedUpdatedDate]
+    reason: "IsHighlighted · Status · ExpectedUpdatedDate là kiểu `?` + [Required] — lệnh SỬA không có mặc định (lessons #13; drift #1; A-140): thiếu ⇒ 400, không lặng lẽ đổi cờ. ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), KHÔNG lưu, lệch ⇒ ERR-STATE."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

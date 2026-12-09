@@ -1,3 +1,5 @@
+using System.Data;
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
@@ -26,5 +28,41 @@ public class NotificationLogRepository : HotelScopedRepository<NotificationLog, 
         ArgumentNullException.ThrowIfNull(templateIds);
         var query = await ScopedQueryAsync(ct);
         return await query.AsNoTracking().Where(x => x.TemplateId != null && templateIds.Contains(x.TemplateId.Value)).CountByKeyAsync(x => x.TemplateId!.Value, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<byte, int>> CountByStatusAsync(Expression<Func<NotificationLog, bool>> predicate, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        var query = await ScopedQueryAsync(ct);
+        return await query.AsNoTracking().Where(predicate).CountByKeyAsync(x => x.Status, ct);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] R-14-04-13: khoá chủ = PHIÊN (KHÔNG giữ giao dịch khi gọi mạng); khoá chạy, không phải dòng nhật ký. Tên khoá do dịch vụ dựng có HotelId nên không chạm khách sạn khác.</remarks>
+    public async Task<IAsyncDisposable?> TryAcquireSendLockAsync(string resource, TimeSpan timeout, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(resource);
+        var database = _context.Database;   // hotel-scope-ok: khoá ứng dụng, không chạm dữ liệu
+        var opened = database.GetDbConnection().State != ConnectionState.Open;   // hotel-scope-ok: xem trên
+        if (opened)
+            await database.OpenConnectionAsync(ct);   // hotel-scope-ok: xem trên
+        try
+        {
+            var ms = (int)Math.Max(0, Math.Ceiling(timeout.TotalMilliseconds));
+            var rows = await database.SqlQueryRaw<int>(NotificationSendLock.AcquireSql, resource, ms).ToListAsync(ct);   // hotel-scope-ok: xem trên
+            if (rows.Count > 0 && rows[0] >= 0)
+                return new NotificationSendLock(database, resource, opened);
+        }
+        catch
+        {
+            if (opened)
+                await database.CloseConnectionAsync();   // hotel-scope-ok: xem trên
+            throw;
+        }
+
+        if (opened)
+            await database.CloseConnectionAsync();   // hotel-scope-ok: xem trên
+        return null;
     }
 }

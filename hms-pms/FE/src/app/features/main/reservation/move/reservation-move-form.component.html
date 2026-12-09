@@ -1,0 +1,47 @@
+<!-- move/reservation-move-form.component.html — F-06-06 M2 «Đổi phòng» (dialog-lg). dev chốt 2026-12-03 (decisions #92, review A3); đợt 2 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ2»): dải ngữ cảnh ở đầu hộp (Phòng · Lưu trú · Khách)
+     + badge «Ngày HT» → MỘT thẻ «Phòng mới» (⟳ ở đầu thẻ — C5): hàng [Phòng mới* · Cách tính giá*] (Cách tính giá CHỈ khi thuê ngày VÀ phòng mới khác loại — ẩn trong cùng hàng, không nhảy) → cảnh báo phòng chưa sạch → Lý do* cả hàng;
+     lỗi đỏ trên ô (không dòng xám đáy). Nhóm «Khoá phòng cũ» chưa dựng (CMD-05 — GAP G4). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="swap_horiz" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100 pms-cards-dense" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    <section class="g-card g-fg pms-card-raised">
+      <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+        <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>meeting_room</mat-icon></span><span>{{ 'reservation.move.newGroup' | translate }}</span></h3>
+        <span class="g-cluster">
+          @if (!loading && !failed && options.length === 0) { <span class="g-text--sm g-text--warn">{{ emptyMessage || ('reservation.move.noRooms' | translate) }}</span> }
+          <g-button class="pms-title-action" iconOnly type="text" color="neutral" size="sm" icon="refresh" [ariaLabel]="'reservation.dlg.refresh' | translate" [matTooltip]="'reservation.dlg.refresh' | translate" [disabled]="hotelChanged || loading || busy" (click)="loadRooms()" />
+        </span>
+      </div>
+      @if (loading) {
+        <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="2" height="36px" />
+      } @else if (failed) {
+        <g-error-state compact title="reservation.move.loadError" (retry)="loadRooms()" />
+      } @else {
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="select" [options]="controlOptions.roomId" [dataSource]="options" valueField="id" nameField="name" [isNumber]="true" [labelTooltip]="'reservation.move.roomTip' | translate" />
+          @if (priceApplies) {
+            <ct-field type="select" [options]="controlOptions.priceMode" [dataSource]="priceModes" valueField="id" nameField="name" [isNumber]="true" [labelTooltip]="priceTip" />
+          }
+        </div>
+        @if (notClean && selected) {
+          <div class="g-note g-note--warn" role="status"><mat-icon>cleaning_services</mat-icon><span class="g-note__body">{{ 'reservation.move.notClean' | translate: { room: selected.code, state: housekeepingText(selected.housekeepingStatus) } }}</span></div>
+        }
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" [labelTooltip]="'reservation.dlg.reasonTip' | translate" />
+        </div>
+      }
+    </section>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button shape="pill" raised icon="swap_horiz" [disabled]="hotelChanged || busy || locked" (click)="save()">{{ confirmText }}</g-button>
+</mat-dialog-actions>

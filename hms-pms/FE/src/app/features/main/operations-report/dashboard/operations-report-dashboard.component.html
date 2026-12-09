@@ -1,0 +1,81 @@
+<!-- dashboard/operations-report-dashboard.component.html — M9 «Dashboard» (analytics-dashboard; DEV CHỐT 3: ô số g-stat-tiles + bảng g-simple-table của lõi, KHÔNG biểu đồ, KHÔNG CSS riêng — HOÃN UI/UX).
+     Dải trạng thái số liệu = g-note theo tông; ô Khai báo quá hạn tô cảnh báo khi Tổng > 0; lỗi ⇒ g-error-state toàn trang, không số nào. -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'dashboard'" [title]="'operations-report.dashboard.title' | translate" />
+    <app-operations-report-tabs [page]="page" />
+    <app-operations-report-toolbar [host]="this" viewLabel="operations-report.dashboard.refresh" viewIcon="refresh">
+      <ct-date class="input-sm mb-0" label="operations-report.dashboard.date" [maxDate]="maxDate!" [ngModel]="asDate(filter.date)" (ngModelChange)="setDay('date', $event)" (enter)="view()" />
+    </app-operations-report-toolbar>
+
+    @if (failed) {
+      <g-error-state [title]="failedMessage || ('operations-report.loadFailed' | translate)" [retryLabel]="'operations-report.retry' | translate" (retry)="retry()" />
+    } @else if (!report && !reportLoading) {
+      <g-empty-state icon="dashboard" title="operations-report.dashboard.empty" />
+    } @else {
+      @if (reportLoading) { <mat-progress-bar mode="indeterminate" /> }
+      @if (report; as r) {
+        <p class="g-note g-m-0" [class.g-note--success]="state.tone === 'success'" [class.g-note--warn]="state.tone !== 'success'" role="status">
+          <mat-icon>{{ state.tone === 'success' ? 'verified' : 'schedule' }}</mat-icon>
+          <span class="g-note__body"><strong>{{ state.key | translate }}</strong> · {{ 'operations-report.dashboard.date' | translate }} {{ r.date | date: 'dd/MM/yyyy' }}@if (r.stateNote) { — {{ r.stateNote }} }</span>
+        </p>
+        @if (r.roomDayNotConfigured) {
+          <p class="g-note g-note--warn g-m-0"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'operations-report.roomDayNotConfigured' | translate }}</span></p>
+        }
+        @if (r.roomRevenueMissing) {
+          <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'operations-report.dashboard.roomRevenueMissing' | translate }}</span></p>
+        }
+
+        <div class="g-stat-tiles" role="group" [attr.aria-label]="'operations-report.dashboard.metrics' | translate">
+          <div class="g-stat-tile g-stack g-stack--xs">
+            <div class="g-stat-tile__value">{{ num(r.occupancyPercent, 1) }}</div>
+            <div class="g-stat-tile__label">{{ 'operations-report.col.occupancyPercent' | translate }}</div>
+            <div class="g-stat-tile__label">{{ 'operations-report.dashboard.soldOf' | translate: { sold: num(r.sold), available: num(r.available) } }}</div>
+            <div class="g-stat-tile__label">{{ 'operations-report.dashboard.month' | translate }} {{ num(r.monthOccupancyPercent, 1) }}</div>
+            @if (revenueAllowed) { <g-button size="sm" type="text" (click)="openRevenue('')">{{ 'operations-report.dashboard.detail' | translate }}</g-button> }
+          </div>
+          <div class="g-stat-tile g-stack g-stack--xs">
+            <div class="g-stat-tile__value">{{ num(r.adr) }}</div>
+            <div class="g-stat-tile__label">{{ 'operations-report.col.adr' | translate }}</div>
+            <div class="g-stat-tile__label">{{ (r.monthUntilPrevious ? 'operations-report.dashboard.monthUntilPrevious' : 'operations-report.dashboard.month') | translate }} {{ num(r.monthAdr) }}</div>
+            @if (revenueAllowed) { <g-button size="sm" type="text" (click)="openRevenue('adr')">{{ 'operations-report.dashboard.detail' | translate }}</g-button> }
+          </div>
+          <div class="g-stat-tile g-stack g-stack--xs">
+            <div class="g-stat-tile__value">{{ num(r.revpar) }}</div>
+            <div class="g-stat-tile__label">{{ 'operations-report.col.revpar' | translate }}</div>
+            <div class="g-stat-tile__label">{{ (r.monthUntilPrevious ? 'operations-report.dashboard.monthUntilPrevious' : 'operations-report.dashboard.month') | translate }} {{ num(r.monthRevpar) }}</div>
+            @if (revenueAllowed) { <g-button size="sm" type="text" (click)="openRevenue('revpar')">{{ 'operations-report.dashboard.detail' | translate }}</g-button> }
+          </div>
+          <div class="g-stat-tile g-stack g-stack--xs">
+            <div class="g-stat-tile__value">{{ num(r.tomorrowFree) }}</div>
+            <div class="g-stat-tile__label">{{ 'operations-report.col.tomorrowFree' | translate }}</div>
+            <div class="g-stat-tile__label">{{ 'operations-report.dashboard.tomorrowHint' | translate: { day: dmy(r.tomorrow) } }}</div>
+          </div>
+        </div>
+
+        <section class="g-card g-card--titled" [attr.aria-label]="'operations-report.dashboard.overdue' | translate">
+          <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">assignment_late</mat-icon><span>{{ 'operations-report.dashboard.overdue' | translate }}</span></h3></div>
+          <div class="g-card__body g-stack">
+            <div class="g-stat-tiles" role="group" [attr.aria-label]="'operations-report.dashboard.overdue' | translate">
+              <div class="g-stat-tile" [class.g-stat-tile--warn]="r.overdueTotal > 0"><div class="g-stat-tile__value">{{ num(r.overdueTotal) }}</div><div class="g-stat-tile__label">{{ 'operations-report.col.overdueTotal' | translate }}</div></div>
+              <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(r.overdueVietnam) }}</div><div class="g-stat-tile__label">{{ 'operations-report.col.overdueVietnam' | translate }}</div></div>
+              <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(r.overdueForeign) }}</div><div class="g-stat-tile__label">{{ 'operations-report.col.overdueForeign' | translate }}</div></div>
+              <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(r.overdueNoGuest) }}</div><div class="g-stat-tile__label">{{ 'operations-report.col.overdueNoGuest' | translate }}</div></div>
+            </div>
+            <p class="g-text--xs g-text--muted g-m-0">{{ 'operations-report.dashboard.overdueHint' | translate }}</p>
+            @if (declarationAllowed) { <div><g-button size="sm" type="text" (click)="openOverdue()">{{ 'operations-report.dashboard.overdueList' | translate }}</g-button></div> }
+          </div>
+        </section>
+
+        <section class="g-card g-card--titled" [attr.aria-label]="'operations-report.dashboard.tomorrowTitle' | translate">
+          <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">bed</mat-icon><span>{{ 'operations-report.dashboard.tomorrowTitle' | translate }}</span></h3></div>
+          <div class="g-card__body">
+            <g-simple-table [columns]="tomorrowCols" [rows]="r.tomorrowRows" caption="operations-report.dashboard.tomorrowTitle" emptyText="operations-report.empty" />
+          </div>
+        </section>
+      } @else {
+        <g-skeleton [rows]="8" />
+      }
+    }
+  </div>
+</div>

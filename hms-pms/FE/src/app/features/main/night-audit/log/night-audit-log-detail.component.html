@@ -1,0 +1,50 @@
+<!-- log/night-audit-log-detail.component.html — F-11-04 M2 (dialog-xl, chỉ đọc, chân hộp chỉ «Đóng»). Nhóm = section.g-fg có icon + tiêu đề (UL24); cặp nhãn–giá trị = ct-info bảng có viền; Tóm tắt kiểm = g-simple-table. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="history" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="night-audit.log.loadError" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'night-audit.log.notFound'" /> }
+      @default {
+        @if (row) {
+          <p class="g-m-0"><span class="g-status"><mat-icon>{{ actionView.icon }}</mat-icon>{{ actionView.key | translate }}</span></p>
+          <section class="g-fg">
+            <div class="g-fg__head"><mat-icon>info</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.log.sectionGeneral' | translate }}</h3></div>
+            <ct-info [options]="generalInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="180px" />
+          </section>
+          @if (oldClose) {
+            <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'night-audit.log.noCheckData' | translate }}</span></div>
+          }
+          @if (showChecks) {
+            <section class="g-fg">
+              <div class="g-fg__head"><mat-icon>fact_check</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.log.sectionChecks' | translate }}</h3></div>
+              <ct-info [options]="checkInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="180px" />
+            </section>
+            <section class="g-fg">
+              <div class="g-fg__head"><mat-icon>lock</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.log.sectionSeal' | translate }}</h3></div>
+              <ct-info [options]="sealInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="180px" />
+              <p class="g-text--xs g-text--muted g-m-0">{{ 'night-audit.log.sealHint' | translate }}</p>
+            </section>
+            <section class="g-fg">
+              <div class="g-fg__head"><mat-icon>summarize</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.log.sectionSummary' | translate }}</h3></div>
+              <g-simple-table [columns]="summaryColumns" [rows]="row.summaryLines" caption="night-audit.log.sectionSummary" emptyText="night-audit.log.noSummary" dense>
+                <ng-template gSimpleCell="checkCode" let-line>
+                  @if (line.parsed) { {{ line.checkCode }} } @else { <span class="g-text--muted">{{ line.raw }}</span> }
+                </ng-template>
+                <ng-template gSimpleCell="level" let-line>
+                  @if (line.parsed) { <span class="g-status g-status--{{ levelTone(line.level) }}"><mat-icon>flag</mat-icon>{{ levelKey(line.level) | translate }}</span> }
+                </ng-template>
+                <ng-template gSimpleCell="byUser" let-line>{{ line.parsed ? users(line) : '' }}</ng-template>
+                <ng-template gSimpleCell="reason" let-line>{{ line.reason || '—' }}</ng-template>
+              </g-simple-table>
+            </section>
+          }
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'night-audit.close' | translate }}</g-button>
+</mat-dialog-actions>

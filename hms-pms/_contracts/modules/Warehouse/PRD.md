@@ -204,7 +204,7 @@ Mọi endpoint chỉ xử lý khách sạn đang làm việc (suy từ vai trò 
 ### 5.5 Edit
 **`PUT /api/main/Warehouse/Edit`** · Permission: Edit
 
-**Input fields:** như Create + `Id` (bắt buộc). Không có trường xác nhận phụ.
+**Input fields:** như Create + `Id` (bắt buộc) + `ExpectedUpdatedDate` (mốc lúc mở hộp = `UpdatedDate ?? CreatedDate`, bắt buộc — A-140 C2: thiếu ⇒ từ chối; lệch hoặc người khác ghi chen trước lần lưu ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…», `field = ExpectedUpdatedDate`, KHÔNG ghi). Không có trường xác nhận phụ.
 
 **Business behavior** (thứ tự kiểm `[AI-PROPOSED]`: NOT_FOUND / khách sạn → định dạng → Kho chính khoá Mã → trùng → ngừng sử dụng):
 1. Nạp bản ghi theo Id; không còn ⇒ báo không tồn tại; thuộc khách sạn khác ⇒ từ chối (R-02-16-1).
@@ -357,7 +357,7 @@ Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M02-F16-VIEW/-ADD/-
 | Create · Edit · BatchActivate · BatchDeactivate | `[AuthorizePermission("Edit")]` |
 | Delete · BatchDelete | `[AuthorizePermission("Delete")]` |
 
-Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy; script dự kiến `scripts/sql/2026-11-22_sso-071_warehouse.sql`, việc của bước BE — nhóm menu `CHKS` «Cấu hình khách sạn» đã có): `Warehouse/Index`, `Warehouse/Detail`, `Warehouse/Edit`, `Warehouse/Delete` — theo bộ mặc định, **KHÔNG `Warehouse/Export`** (không có Xuất Excel; prompt 14 «Quyền cần seed» khớp). `Detail` được seed nhưng KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) `[AI-PROPOSED]`. Gợi ý cấp quyền (F-02-16 «Phạm vi dữ liệu & quyền»): khi lập vai trò Quản lý kho, cho xem danh mục kho cùng quyền xem sản phẩm; thêm / sửa / xoá kho chỉ cấp khi quản trị quyết định `[AI đề xuất của F-02-16]`.
+Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy; script dự kiến `scripts/sql/2026-11-22_sso-071_warehouse.sql`, việc của bước BE — nhóm menu `CHKS` «Cấu hình khách sạn» đã có): `Warehouse/Index`, `Warehouse/Edit`, `Warehouse/Delete` — **KHÔNG `Warehouse/Export`** (không có Xuất Excel), **KHÔNG `Warehouse/Detail`** (bộ mặc định cũ của prompt 14 có `Detail` nhưng KHÔNG endpoint nào dùng — màn xem riêng không có; đã bỏ khỏi script 2026-12-03, A-145; gỡ dòng cũ trên CSDL SSO: khối «Gỡ Detail thừa» cuối script). Gợi ý cấp quyền (F-02-16 «Phạm vi dữ liệu & quyền»): khi lập vai trò Quản lý kho, cho xem danh mục kho cùng quyền xem sản phẩm; thêm / sửa / xoá kho chỉ cấp khi quản trị quyết định `[AI đề xuất của F-02-16]`.
 
 ## 8. State machine
 
@@ -465,7 +465,7 @@ _(không có)_ — `IsActive` là bit phân loại Sử dụng / Ngừng sử d�
 
 ### 9.17 Hàng loạt: Ngừng sử dụng (M6), Xoá và dòng bị chặn
 - **Trigger:** chọn ≥ 1 dòng → `Đặt Ngừng sử dụng` hoặc `Xoá hàng loạt`.
-- **Detection:** `Đặt Ngừng sử dụng`: giao diện gọi 5.8; danh sách trả về không rỗng (có dòng còn tham chiếu, dòng Kho chính, dòng là kho xuất của dịch vụ đang Sử dụng).
+- **Detection:** `Đặt Ngừng sử dụng`: giao diện gọi 5.8; danh sách trả về không rỗng (có dòng còn tham chiếu, dòng Kho chính, dòng là kho xuất của dịch vụ đang Sử dụng). Ngoại lệ (đồng bộ mã — decisions #27, drift #1): helper lõi `createGuardedBulkConfirm` LỌC dòng đếm 0 ⇒ chọn RIÊNG Kho chính (0 tham chiếu) thì KHÔNG hiện M6 mà đi thẳng 5.8; máy chủ chặn MAIN_WAREHOUSE_NO_DEACTIVATE và lý do hiện ở bảng kết quả từng dòng.
 - **Handling:** hiện MỘT hộp xác nhận chung M6 nêu tổng số bản ghi đang tham chiếu (tính CẢ dòng sẽ bị chặn) và số của từng dòng; dòng bị chặn nêu thêm «sẽ bị chặn (…)» với lý do (Kho chính · còn N dịch vụ đang dùng làm kho xuất) `[điều phối 2026-11-22]`; Xác nhận ⇒ áp cho MỌI dòng đã chọn; Từ chối ⇒ không ghi gì. Dòng Kho chính và dòng kho xuất của dịch vụ đang Sử dụng luôn bị chặn ở máy chủ dù đã xác nhận — hiện ở bảng kết quả hàng loạt, các dòng khác vẫn xử lý. Danh sách rỗng ⇒ ghi thẳng. `Xoá hàng loạt`: dùng hộp xác nhận của lõi (ô «Tôi hiểu…») + bảng kết quả; Kho chính và dòng còn tham chiếu thất bại, dòng khác vẫn xoá. Phương án khác (xác nhận từng dòng, bỏ qua dòng bị chặn) KHÔNG chọn — dev chốt MỘT hộp chung.
 - **Confidence:** ✅ Cert (nghiệp vụ) · ⚠️ Verify (khung chưa có bước xác nhận cho bật / tắt hàng loạt — phương án gần nhất ở §10, helper `createGuardedBulkConfirm` của lõi)
 
@@ -478,8 +478,8 @@ _(không có)_ — `IsActive` là bit phân loại Sử dụng / Ngừng sử d�
 ### 9.19 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
 - **Trigger:** dịch vụ / giao dịch / phiếu kho mới trỏ tới kho ngay sau lần đếm, trước khi Xoá / Ngừng sử dụng / hàng loạt.
 - **Detection:** máy chủ đếm lại ngay trước khi ghi, trong cùng giao dịch.
-- **Handling:** nếu lúc đếm lại đã vi phạm ⇒ chặn như 9.7 / 9.10. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
-- **Confidence:** ⚠️ Verify
+- **Handling:** nếu lúc đếm lại đã vi phạm ⇒ chặn như 9.7 / 9.10. Sửa (tắt kho): đếm dịch vụ đang dùng kho + ghi trong MỘT giao dịch SERIALIZABLE (A-145); Xoá đơn: đếm + xoá trong MỘT giao dịch SERIALIZABLE; Xoá hàng loạt: đếm ở bước `ValidateInTransaction` của lô (giao dịch SERIALIZABLE của lõi) — tham chiếu chen vào giữa lúc kiểm và lúc xoá bị chặn (IN_USE), không lọt; hai lượt tranh chấp có thể bế tắc ⇒ cả lượt bị huỷ, người dùng làm lại (A-140 C3, lessons #26). Ngừng sử dụng hàng loạt (lô từng dòng độc lập — lõi chỉ cho `ValidateInTransaction` ở lô atomic): bước kiểm của lô đếm gom cho cả lô để báo sớm, rồi MỖI dòng tự bọc MỘT giao dịch SERIALIZABLE, ĐẾM LẠI dịch vụ đang Sử dụng dùng kho làm kho xuất và ghi trong cùng giao dịch — dịch vụ chen vào sau bước kiểm ⇒ dòng bị chặn USED_BY_ACTIVE_SERVICE, không lọt (A-145, khuôn Service A-143). Mọi lượt bị chọn làm nạn nhân bế tắc 1205 ⇒ báo «ghi cùng lúc» (`ConcurrentWrite` / dòng `CONCURRENT_WRITE`), không ghi.
+- **Confidence:** ✅ Cert (A-140, A-145)
 
 ### 9.20 Không có Xuất / Nhập Excel
 - **Trigger:** người dùng tìm nút `Xuất Excel` / `Nhập Excel` / mục «Xuất đã chọn».
@@ -502,7 +502,7 @@ _(không có)_ — `IsActive` là bit phân loại Sử dụng / Ngừng sử d�
 - **Hàm đếm DC-12:** biết đúng năm tham chiếu `Service.WarehouseId`, `TransactionItem.WarehouseId`, `StockMovement.WarehouseId`, `StockCount.WarehouseId`, `StockTransfer.FromWarehouseId` + `ToWarehouseId` (F-02-16 «Tác động bảng»); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-02-16-x` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67), `DepartmentId` = khách sạn; thêm, sửa, Ngừng sử dụng, bật lại, xoá đều ghi cùng giao dịch (R-02-16-18); thao tác hàng loạt: xem 9.18.
 - **Phát sự kiện:** KHÔNG (R-02-16-15).
-- **Quyền SSO & script SQL:** seed quyền (`Warehouse/Index · Detail · Edit · Delete`) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`, dự kiến `scripts/sql/2026-11-22_sso-071_warehouse.sql`); không chạy trên CSDL thật khi chưa duyệt (`14-Warehouse.md`). KHÔNG script dữ liệu khởi tạo.
+- **Quyền SSO & script SQL:** seed quyền (`Warehouse/Index · Edit · Delete` — Detail đã bỏ, A-145) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`, dự kiến `scripts/sql/2026-11-22_sso-071_warehouse.sql`); không chạy trên CSDL thật khi chưa duyệt (`14-Warehouse.md`). KHÔNG script dữ liệu khởi tạo.
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 
 ## 11. CategoryData

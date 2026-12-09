@@ -1,0 +1,20 @@
+<!-- resolve/stock-count-resolve.component.html — F-12-06 M3 Duyệt / M4 Từ chối (hộp có ghi chú, dialog-md; ux/kinds/confirm: hậu quả → đối tượng → ô nhập → footer). Lỗi giữ ghi chú đã nhập. -->
+<g-dialog-header [data]="data" [title]="titleText" [icon]="mode === 'approve' ? 'verified' : 'block'" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    <div class="g-note" [class.g-note--warn]="mode === 'reject'" role="status"><mat-icon>{{ mode === 'approve' ? 'info' : 'warning' }}</mat-icon><span class="g-note__body">{{ consequence }}</span></div>
+    <ct-info [options]="facts" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="textarea" [options]="controlOptions.note" [rows]="3" [note]="length + '/' + max" />
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'stock-count.cancel' | translate }}</g-button>
+  <g-button [icon]="mode === 'approve' ? 'verified' : 'block'" [color]="mode === 'reject' ? 'danger' : 'primary'" [disabled]="!canSave" (click)="save()">{{ ('stock-count.' + mode + '.ok') | translate }}</g-button>
+</mat-dialog-actions>

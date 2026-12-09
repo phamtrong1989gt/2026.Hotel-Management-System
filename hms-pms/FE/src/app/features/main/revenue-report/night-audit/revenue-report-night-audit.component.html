@@ -1,0 +1,50 @@
+<!-- night-audit/revenue-report-night-audit.component.html — M7 «Báo cáo Night Audit» (analytics-dashboard dạng lưới thẻ; UI/UX HOÃN, không CSS riêng). Tám khối dùng chung với bản in; thẻ 9 bảng giao dịch
+     phân trang máy chủ (g-simple-table + mat-paginator của lớp nền) — lỗi lật trang chỉ trong thẻ bảng. Ô Ngày kinh doanh = ct-select-for-storage có ô tìm (ngày đã đóng, mới nhất trước). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'nights_stay'" [title]="'revenue-report.na.title' | translate" />
+    <app-revenue-report-tabs [kind]="kind" />
+    <app-revenue-report-toolbar [host]="this">
+      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" [searchable]="true" valueField="id" nameField="name" [dataSource]="closedDayOptions"
+        [label]="'revenue-report.na.businessDay' | translate" [ngModel]="filter.date" (ngModelChange)="setField('date', $event || null)"></ct-select-for-storage>
+    </app-revenue-report-toolbar>
+    @if (noClosedDay) {
+      <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'revenue-report.na.noClosedDay' | translate }}</span></p>
+    }
+    @if (closedDayState === 'failed') {
+      <p class="g-note g-note--error g-m-0" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'revenue-report.na.closedDaysFailed' | translate }}</span></p>
+    }
+
+    @if (!viewed) {
+      <g-empty-state icon="query_stats" title="revenue-report.notViewed" />
+    } @else if (failed) {
+      <g-error-state [title]="failedMessage" [retryLabel]="'revenue-report.retry' | translate" (retry)="retry()" />
+    } @else if (reportLoading || !report) {
+      <g-skeleton [rows]="8" />
+    } @else {
+      <app-revenue-report-night-audit-blocks [data]="report" />
+    }
+
+    <section class="g-card g-card--titled" [hidden]="!report || !hasRole(roleKey['Detail'])" [attr.aria-label]="'revenue-report.na.transactionTitle' | translate">
+      <div class="g-card__header">
+        <div class="g-stack g-stack--xs g-min-w-0">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'revenue-report.na.transactionTitle' | translate }}</span></h3>
+          <p class="g-card__subtitle">{{ 'revenue-report.na.transactionSubtitle' | translate: { n: report?.transactionCount ?? 0 } }}</p>
+        </div>
+      </div>
+      <div class="g-card__body g-stack">
+        @if (transactionMessage || loadError) {
+          <g-error-state [title]="transactionMessage || ('revenue-report.loadFailed' | translate)" [retryLabel]="'revenue-report.retry' | translate" (retry)="retryTransactions()" />
+        } @else {
+          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          <g-simple-table [columns]="transactionColumns" [rows]="listData" [sttOffset]="sttStart" caption="revenue-report.na.transactionTitle" emptyText="revenue-report.empty" />
+        }
+        <mat-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </div>
+    </section>
+
+    @if (printData) {
+      <app-revenue-report-print [data]="printData" [kind]="kind" (closed)="closePrint()" />
+    }
+  </div>
+</div>

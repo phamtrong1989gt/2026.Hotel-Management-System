@@ -1,0 +1,19 @@
+<!-- process-result/declaration-process-result.component.html — M11 «Kết quả từng dòng» (dialog-lg; g-simple-table của lõi). Kết quả là CHỮ có biểu tượng (không chỉ màu). -->
+<g-dialog-header [data]="data" [title]="'declaration.result.title.' + data.dto.action | translate" icon="checklist" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <p class="g-text--xs" role="status">{{ 'declaration.result.summary' | translate: { x: summary.processed, y: summary.excluded } }}</p>
+    <g-simple-table [columns]="columns" [rows]="rows" caption="declaration.result.caption">
+      <ng-template gSimpleCell="ok" let-row>
+        @if (row.ok) {
+          <span class="g-cluster g-gap-1 g-text--success"><mat-icon class="g-icon-baseline" aria-hidden="true">check_circle</mat-icon><span>{{ 'declaration.result.ok' | translate }}</span></span>
+        } @else {
+          <span class="g-cluster g-gap-1 g-text--warning"><mat-icon class="g-icon-baseline" aria-hidden="true">block</mat-icon><span>{{ 'declaration.result.excluded' | translate }}</span></span>
+        }
+      </ng-template>
+    </g-simple-table>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button shape="pill" raised color="primary" icon="check" (click)="close(true)">{{ 'declaration.close' | translate }}</g-button>
+</mat-dialog-actions>

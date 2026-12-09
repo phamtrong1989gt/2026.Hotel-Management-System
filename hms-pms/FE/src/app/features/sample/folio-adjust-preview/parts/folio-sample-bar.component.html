@@ -1,0 +1,48 @@
+<!-- parts/folio-sample-bar.component.html — thanh dev mỏng của bản mẫu. Ghép từ doc-v3: button (g-button outlined sm + mat-menu) · popover (ghi chú đóng sẵn) · badge (nhãn). -->
+<div class="fsb" role="group" [attr.aria-label]="'folio.adjustPreview.sample.bar.label' | translate">
+  <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">science</mat-icon>{{ 'folio.adjustPreview.sample.bar.label' | translate }}</span>
+  <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="viewMenu">
+    {{ 'folio.adjustPreview.sample.bar.view' | translate }}: {{ 'folio.adjustPreview.sample.view.' + nav().view | translate }}
+  </g-button>
+  <mat-menu #viewMenu="matMenu" class="g-action-menu">
+    @for (v of views; track v) {
+      <button mat-menu-item type="button" (click)="nav().go(v, first(v))"><span>{{ 'folio.adjustPreview.sample.view.' + v | translate }}</span></button>
+    }
+  </mat-menu>
+  <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="stateMenu">
+    {{ 'folio.adjustPreview.sample.bar.state' | translate }}: {{ 'folio.adjustPreview.sample.state.' + nav().view + '.' + nav().state | translate }}
+  </g-button>
+  <mat-menu #stateMenu="matMenu" class="g-action-menu">
+    @for (s of states; track s) {
+      <button mat-menu-item type="button" (click)="nav().go(nav().view, s)"><span>{{ 'folio.adjustPreview.sample.state.' + nav().view + '.' + s | translate }}</span></button>
+    }
+  </mat-menu>
+  @if (nav().view === 'folio') {
+    <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="layoutMenu" data-fo="bar-layout">
+      {{ 'folio.adjustPreview.sample.bar.layout' | translate }}: {{ 'folio.adjustPreview.sample.layout.' + nav().layout | translate }}
+    </g-button>
+    <mat-menu #layoutMenu="matMenu" class="g-action-menu">
+      @for (l of layouts; track l) {
+        <button mat-menu-item type="button" (click)="nav().setLayout(l)"><span>{{ 'folio.adjustPreview.sample.layout.' + l | translate }}</span></button>
+      }
+    </mat-menu>
+    @if (nav().layout === 'tabs') {
+      <g-button type="outlined" color="neutral" size="sm" shape="pill" icon="expand_more" iconPosition="end" [matMenuTriggerFor]="pagesMenu" data-fo="bar-pages">
+        {{ 'folio.adjustPreview.sample.bar.pages' | translate }}: {{ 'folio.adjustPreview.sample.pages.' + nav().pages | translate }}
+      </g-button>
+      <mat-menu #pagesMenu="matMenu" class="g-action-menu">
+        @for (m of pageModes; track m) {
+          <button mat-menu-item type="button" (click)="nav().setPages(m)"><span>{{ 'folio.adjustPreview.sample.pages.' + m | translate }}</span></button>
+        }
+      </mat-menu>
+    }
+  }
+  <g-button type="text" color="neutral" size="sm" shape="pill" icon="restart_alt" (click)="nav().reset()">{{ 'folio.adjustPreview.sample.bar.reset' | translate }}</g-button>
+  <g-button type="text" color="neutral" size="sm" shape="pill" icon="sticky_note_2" iconOnly [ariaLabel]="'folio.adjustPreview.sample.bar.notes' | translate" [matTooltip]="'folio.adjustPreview.sample.bar.notes' | translate" [gPopover]="noteTpl" [gPopoverLabel]="'folio.adjustPreview.sample.bar.notes' | translate" gPopoverWidth="460px" />
+  <ng-template #noteTpl>
+    <div class="g-stack g-stack--sm">
+      <p class="g-text--sm g-m-0">{{ 'folio.adjustPreview.sample.hint.' + nav().view + '.' + nav().state | translate }}</p>
+      <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.adjustPreview.sample.bar.note' | translate }}</p>
+    </div>
+  </ng-template>
+</div>

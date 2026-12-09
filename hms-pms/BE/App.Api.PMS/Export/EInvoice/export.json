@@ -1,0 +1,20 @@
+{
+  "SheetName": "Danh sách hoá đơn điện tử",
+  "FileName": "DanhSachHoaDonDienTu",
+  "Columns": [
+    { "PropertyName": "DisplayNumber", "Header": "Số hoá đơn / số nháp" },
+    { "PropertyName": "Status", "Header": "Trạng thái" },
+    { "PropertyName": "InvoiceType", "Header": "Loại hoá đơn" },
+    { "PropertyName": "BuyerName", "Header": "Người mua" },
+    { "PropertyName": "BuyerTaxCode", "Header": "Mã số thuế người mua" },
+    { "PropertyName": "OrderCount", "Header": "Số đơn" },
+    { "PropertyName": "BillCount", "Header": "Số bill" },
+    { "PropertyName": "LineCount", "Header": "Số dòng" },
+    { "PropertyName": "TotalAmount", "Header": "Tổng tiền", "Format": "#,##0" },
+    { "PropertyName": "InvoiceDate", "Header": "Ngày lập nháp", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "LegalInvoiceDate", "Header": "Ngày lập pháp lý", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "RelationText", "Header": "Quan hệ" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày tạo", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "CreatedUserName", "Header": "Người tạo" }
+  ]
+}

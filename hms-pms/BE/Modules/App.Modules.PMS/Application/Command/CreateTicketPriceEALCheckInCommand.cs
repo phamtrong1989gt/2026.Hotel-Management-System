@@ -15,8 +15,8 @@ public class CreateTicketPriceEALCheckInCommand
     public int? RoomTypeId { get; set; }
 
     /// <summary>Nhóm nguồn khách của khách sạn đang mở — bắt buộc khi thêm, không đổi sau đó (R-04-03-2/7/8).</summary>
-    [Required(ErrorMessage = "Bạn chưa chọn nhóm nguồn khách")]
-    [Range(1, int.MaxValue, ErrorMessage = "Nhóm nguồn khách không hợp lệ")]
+    [Required(ErrorMessage = "Bạn chưa chọn nhóm đối tác")]
+    [Range(1, int.MaxValue, ErrorMessage = "Nhóm đối tác không hợp lệ")]
     public int? PartnerGroupId { get; set; }
 
     /// <summary>Tên tiêu đề — cắt khoảng trắng đầu / cuối khi gán, bắt buộc, ≤ 200 (R-04-03-5).</summary>

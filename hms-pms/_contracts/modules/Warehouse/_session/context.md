@@ -41,5 +41,6 @@ Danh mục kho của MỘT khách sạn (Kho chính, kho quầy bar, kho tầng)
 ## Việc còn mở
 
 - **Dev chạy tay:** script SSO `scripts/sql/2026-11-22_sso-071_warehouse.sql` (DryRun trước; menu «Kho» thứ tự 16) + cấp quyền cho vai trò. Bốn bảng chi-doc mới (`StockCount` · `StockMovement` · `StockTransfer` · `TransactionItem`) do MOD-12 / MOD-08 tạo bằng script riêng — EF model đã khớp DDL `sql-table/`; bảng phải có trước khi dùng Xoá / Ngừng sử dụng (lệnh đếm tham chiếu truy vấn cả 5 bảng).
+- **Điều phối chạy (A-145, 2026-12-03):** gỡ hành động `Warehouse/Detail` cũ trên CSDL SSO dev — khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-071_warehouse.sql` (script nay chỉ khai Index · Edit · Delete).
 - **Chờ coder:** xem [decisions.md](decisions.md) (#6 · #12 · #13); điểm khung GAP (#4 · #18 · FE #24–#28).
 - **Chưa kiểm bằng mắt:** pill «Kho mặc định», khoá ô Kho chính, câu chặn dưới công tắc, hộp M3 / M4 / M6; chưa chạy SQL Server thật / pipeline MVC thật.

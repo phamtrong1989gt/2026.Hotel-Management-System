@@ -1,0 +1,186 @@
+# SCREEN SPEC — GuestReport (Báo cáo khách) — format SLS 3.1.0
+# NGUỒN: F-15-14 … F-15-19 mục «Giao diện» (M1 mỗi tệp; [dev duyệt 2026-11-21] A-81) + prep-prompt «DEV CHỐT (A-133)». FE ở lượt 2 (PHASES fe).
+# MỘT route FE `guest-report` (menu «Nghiệp vụ ▸ Báo cáo ▸ Khách»), sáu báo cáo chọn bằng thanh chọn báo cáo (khuôn #46 — DEV CHỐT 8). Bảy điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
+# `ct-date-range` cho khoảng ngày, mở màn KHÔNG tự chạy, vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng, chú thích «Tạm tính» khi kỳ chứa D.
+# DEV CHỐT 8: HOÃN UI/UX — control / lưới có sẵn của lõi, KHÔNG CSS riêng; lối mở đơn / Folio chỉ hiện khi có quyền.
+module: GuestReport
+
+screenCount: 7
+
+uxBrief: "Quản lý khách sạn và Chủ sở hữu xem cơ cấu khách, tỷ lệ huỷ và không đến, số đêm và số khách trung bình, dịch vụ khách đã dùng, thanh toán của khách và số tiền theo từng đơn của khách sạn đang chọn trong một khoảng ngày không vượt ngày hệ thống; bấm Xem mới chạy, Xuất Excel hoặc In đúng bộ lọc vừa xem."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1 Khách theo quốc tịch và hạng khách (F-15-14): lọc khoảng ngày (mặc định đầu tháng … D), Xem theo (Theo quốc tịch | Theo hạng khách); khối tổng hợp 5 ô đầu bảng; KHÔNG ô tìm khách, KHÔNG hộp chi tiết (R-15-14-8).
+  - name: GuestsByNationality
+    type: analytics-dashboard
+    ui: { goal: "Xem số khách khác nhau đã lưu trú trong kỳ theo quốc tịch hoặc theo hạng khách để biết cơ cấu khách.", emphasis: [guests, sharePercent] }
+    uses: [GetContext, GetGuestsByNationality, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Khách theo quốc tịch và hạng khách"
+        dto: GuestReportGuestRowDTO
+        uses: [GetContext, GetGuestsByNationality]
+        actions: [Export, Print]
+        columns:
+          - { field: label }
+          - { field: isDomestic }
+          - { field: isHighlighted }
+          - { field: guests }
+          - { field: sharePercent }
+
+  # ─── M2 Tỷ lệ huỷ và NoShow (F-15-15): Xem theo (loại phòng | nhóm nguồn khách), Tính theo (Ngày nhận | Ngày đặt), Loại phòng chọn nhiều; ghi chú «Tính theo: …»; cảnh báo chưa cấu hình phí huỷ.
+  - name: CancelNoShow
+    type: analytics-dashboard
+    ui: { goal: "Xem tỷ lệ phòng-đơn bị huỷ và khách không đến theo loại phòng hoặc nhóm nguồn khách cùng phí huỷ ghi trong kỳ.", emphasis: [cancelNoShowPercent, booked] }
+    uses: [GetContext, GetCancelNoShow, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Tỷ lệ huỷ và NoShow"
+        dto: GuestReportCancelRowDTO
+        uses: [GetContext, GetCancelNoShow]
+        actions: [Export, Print]
+        columns:
+          - { field: label }
+          - { field: booked }
+          - { field: cancelled }
+          - { field: noShow }
+          - { field: cancelPercent }
+          - { field: noShowPercent }
+          - { field: cancelNoShowPercent }
+          - { field: cancelFee }
+
+  # ─── M3 Số đêm lưu trú trung bình và số khách (F-15-16): Loại phòng chọn nhiều; dòng «Phòng-đơn thuê giờ không tính: N» dưới bảng.
+  - name: StayLength
+    type: analytics-dashboard
+    ui: { goal: "Xem số đêm lưu trú trung bình và số khách trung bình của phòng-đơn đã trả phòng theo loại phòng.", emphasis: [averageNights, averageGuests] }
+    uses: [GetContext, GetStayLength, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Số đêm lưu trú trung bình và số khách"
+        dto: GuestReportStayRowDTO
+        uses: [GetContext, GetStayLength]
+        actions: [Export, Print]
+        columns:
+          - { field: label }
+          - { field: stays }
+          - { field: nights }
+          - { field: averageNights }
+          - { field: guests }
+          - { field: averageGuests }
+
+  # ─── M4 Danh sách dịch vụ sử dụng (F-15-17): Loại dịch vụ / Dịch vụ (Nature Revenue, chọn nhiều), Mã đơn hoặc số phòng, Người ghi, hộp «Gồm giao dịch đã huỷ và dòng đảo dấu»; dòng con sản phẩm; dải «Lệch n đồng».
+  - name: ServiceUsage
+    type: analytics-dashboard
+    ui: { goal: "Xem từng giao dịch dịch vụ khách đã dùng trong kỳ với đủ doanh thu thuần, phí dịch vụ, thuế và tổng cộng.", emphasis: [total, serviceName] }
+    uses: [GetContext, GetServiceUsage, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Danh sách dịch vụ sử dụng"
+        dto: GuestReportServiceUsageRowDTO
+        uses: [GetContext, GetServiceUsage]
+        actions: [Export, Print]
+        columns:
+          - { field: dateSystem }
+          - { field: bookingReference }
+          - { field: roomCode }
+          - { field: guestName }
+          - { field: serviceName }
+          - { field: serviceTypeName }
+          - { field: quantity }
+          - { field: price }
+          - { field: discount }
+          - { field: netAmount }
+          - { field: serviceCharge }
+          - { field: tax }
+          - { field: total }
+          - { field: transactionKind }
+          - { field: note }
+
+  # ─── M5 Báo cáo thanh toán của khách (F-15-18): Hình thức (dịch vụ Payment), Loại (4 giá trị, mặc định cả bốn), Ca (nhập mã), «Chỉ giao dịch không gắn ca», Mã đơn hoặc số phòng, hộp huỷ;
+  # bảng theo hình thức + bảng tiền mặt theo ca (số trên đầu) + bảng giao dịch.
+  - name: GuestPayments
+    type: analytics-dashboard
+    ui: { goal: "Xem khách đã trả, đặt cọc, được hoàn hay ghi công nợ bằng hình thức nào, ở ca nào và tiền mặt thực thu theo ca.", emphasis: [amount, paymentKindLabel] }
+    uses: [GetContext, GetGuestPayments, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Thanh toán của khách"
+        dto: GuestReportPaymentRowDTO
+        uses: [GetContext, GetGuestPayments]
+        actions: [Export, Print]
+        columns:
+          - { field: dateSystem }
+          - { field: createdDate }
+          - { field: bookingReference }
+          - { field: roomLabel }
+          - { field: guestName }
+          - { field: serviceName }
+          - { field: paymentKindLabel }
+          - { field: amount }
+          - { field: paymentRef }
+          - { field: shiftLabel }
+          - { field: transactionKind }
+
+  # ─── M6 Báo cáo theo đơn (F-15-19): Tính theo (Ngày trả | Ngày nhận | Ngày ghi giao dịch), Trạng thái đơn, Đối tác (tìm qua GetPartners), Số phòng; THÊM cột Trạng thái đơn (DEV CHỐT 5);
+  # nút mở hộp M7 (quyền Detail; khoá khi đơn không có giao dịch); lật trang gửi lại mã đơn của trang (GetOrderRows).
+  - name: Orders
+    type: analytics-dashboard
+    ui: { goal: "Xem tiền phòng, dịch vụ, giảm giá, đã thanh toán, ghi công nợ và còn lại của từng đơn được chọn theo khoảng ngày.", emphasis: [remaining, total] }
+    uses: [GetContext, GetPartners, GetOrders, GetOrderRows, GetOrderDetail, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Báo cáo theo đơn"
+        dto: GuestReportOrderRowDTO
+        uses: [GetContext, GetPartners, GetOrders, GetOrderRows]
+        actions: [GetOrderDetail, Export, Print]
+        columns:
+          - { field: bookingReference }
+          - { field: orderStatusLabel }
+          - { field: guestName }
+          - { field: partnerName }
+          - { field: roomCodes }
+          - { field: checkIn }
+          - { field: checkOut }
+          - { field: nights }
+          - { field: roomCharge }
+          - { field: otherServices }
+          - { field: discount }
+          - { field: total }
+          - { field: paid }
+          - { field: receivable }
+          - { field: remaining }
+          - { field: partnerDebtRemaining }
+
+  # ─── M7 Hộp chi tiết một đơn (detail-dialog, dialog-fullscreen, chỉ đọc — F-15-19 VIEW_DETAIL): mọi giao dịch của đơn, phân trang, dải tổng theo nhóm.
+  - name: OrderDetail
+    type: detail-dialog
+    ui: { goal: "Xem mọi giao dịch của một đơn cùng tổng theo nhóm khớp số của dòng đơn.", emphasis: [total, group] }
+    dialog: { size: fullscreen, variant: primary }
+    dto: GuestReportOrderDetailRowDTO
+    uses: [GetOrderDetail]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: id }
+          - { field: dateSystem }
+          - { field: createdDate }
+          - { field: roomCode }
+          - { field: serviceName }
+          - { field: group }
+          - { field: quantity }
+          - { field: total }
+          - { field: page }
+          - { field: transactionKind }
+
+relations: []
+
+extraScreens: []
+
+supportActions: []

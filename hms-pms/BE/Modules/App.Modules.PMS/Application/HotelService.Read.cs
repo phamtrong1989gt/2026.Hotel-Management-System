@@ -32,8 +32,8 @@ public partial class HotelService
         {
             var predicate = SearchBuilder.BuildPredicate<Hotel, HotelSearchPagedCommand>(command);
             var data = await _repository.SearchPagedAsync(
-                command.PageIndex, NormalizePageSize(command.PageSize), predicate,
-                q => q.OrderByDynamic(ValidateSortBy(command.SortBy), command.SortType == "asc"),
+                command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
+                q => q.OrderByDynamic(ListStandard.ValidateSortBy(command.SortBy, _sortableFields), ListStandard.IsAscending(command.SortType)),   // helper lõi (lessons #2, coreFirstHelpers) — không tự viết cỡ trang / cột sắp
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<Hotel, HotelDTO>(data);
             await _userMapping.MapUserObjectsAsync<HotelDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu MinApplicationUserDTO (R30)
@@ -82,7 +82,7 @@ public partial class HotelService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>CHỈ bảng có số đếm &gt; 0; rỗng = ngừng thẳng được. «Dữ liệu không tồn tại» khi không còn khách sạn.</returns>
     /// <remarks>
-    /// [Rule] Đếm theo <c>HotelId = id</c> trên MỌI bảng ở <see cref="HotelReferenceTables"/> (70 bảng, trừ Hotel) qua bộ đếm KẾT NỐI RIÊNG — ngoài bộ lọc phạm vi (G4). Quy tắc cha–con KHÔNG áp cho khách sạn. Lỗi hạ tầng / thiếu bảng ⇒ báo lỗi RÕ, KHÔNG trả danh sách một phần (fail-closed).
+    /// [Rule] Đếm theo <c>HotelId = id</c> trên MỌI bảng ở <see cref="HotelReferenceTables"/> (75 bảng, trừ Hotel) qua bộ đếm KẾT NỐI RIÊNG — ngoài bộ lọc phạm vi (G4). Quy tắc cha–con KHÔNG áp cho khách sạn. Lỗi hạ tầng / thiếu bảng ⇒ báo lỗi RÕ, KHÔNG trả danh sách một phần (fail-closed).
     /// [Side-effect] Chỉ đọc, không nhật ký.
     /// </remarks>
     public async Task<APIResponse<List<HotelReferenceCountDTO>>> CountReferences(int id, CancellationToken ct = default)
@@ -169,16 +169,4 @@ public partial class HotelService
     /// <param name="rate">Dòng mức thuế / phí.</param>
     /// <returns>Mục ô chọn.</returns>
     private static HotelRateOptionDTO ToRateOption(TaxAndServiceCharge rate) => new() { Id = rate.Id, Percentage = rate.Percentage };
-
-    /// <summary>Hàm làm gì: chuẩn hoá cỡ trang theo R-02-01-51 — không gửi / ≤ 0 → 50; vượt 100 → cắt về 100. Tham số: <paramref name="requested"/> — cỡ trang client gửi (0 = không gửi). Trả về: cỡ trang dùng thật (1…100).</summary>
-    /// <param name="requested">Cỡ trang client gửi.</param>
-    /// <returns>Cỡ trang dùng thật.</returns>
-    private static int NormalizePageSize(int requested)
-        => requested <= 0 ? DefaultPageSize : Math.Min(requested, MaxPageSize);
-
-    /// <summary>Hàm làm gì: chỉ cho sắp theo cột trong danh sách cho phép (chặn sắp theo cột lạ). Tham số: <paramref name="sortBy"/> — cột client yêu cầu. Trả về: chính nó nếu hợp lệ, ngược lại chuỗi rỗng (rơi về sắp mặc định Code tăng dần).</summary>
-    /// <param name="sortBy">Cột client yêu cầu (có thể rỗng).</param>
-    /// <returns>Cột sắp hợp lệ hoặc chuỗi rỗng.</returns>
-    private static string ValidateSortBy(string? sortBy)
-        => !string.IsNullOrWhiteSpace(sortBy) && _sortableFields.Contains(sortBy.Split(',')[0].Trim()) ? sortBy : string.Empty;
 }

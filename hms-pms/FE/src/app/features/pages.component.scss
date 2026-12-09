@@ -153,14 +153,19 @@
     }
 }
 
+// Nâng lõi 7.2.x (như khuôn dự án mới): ẩn MẶC ĐỊNH — onPageScroll chỉ bật display:flex khi đã cuộn quá ngưỡng;
+// đặt CAO hơn hàng phân trang (g-table-footer ~56px + lề) để không đè nút «trang cuối»: bottom 84px.
 .back-to-top{
+    display: none;
+    align-items: center;
+    justify-content: center;
     position: fixed;
     width: 40px;
     height: 40px;
     cursor: pointer;
     z-index: 999999;
     right: 20px;
-    bottom: 20px;
+    bottom: 84px;
     opacity: .5;
     color: #fff;
     background-color: rgba(0,0,0,.75);

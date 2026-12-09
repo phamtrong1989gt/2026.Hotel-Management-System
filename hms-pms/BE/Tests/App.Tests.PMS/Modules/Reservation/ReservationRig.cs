@@ -8,6 +8,7 @@ using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
 using App.Tests.PMS.HotelScope;
+using App.Tests.PMS.Modules.Folio;
 using App.Tests.PMS.Modules.Hotel;
 using App.Tests.PMS.Modules.Room;
 using App.Tests.PMS.Modules.StockTransfer;
@@ -76,10 +77,20 @@ public sealed class ReservationRig : IDisposable
     public int OtherPartner { get; }
     public int Payment { get; }
 
-    public ReservationRequest Request(int departmentId = Dept1)
+    /// <summary>Dựng một request. <paramref name="wrapBalance"/> (đợt 3): bọc VW-06 mà ReservationService dùng (vd giả lập Folio không trả kết quả); Folio thật vẫn dùng bản gốc.
+    /// <paramref name="clock"/> (decisions #107): đồng hồ của VW-02 ⇒ GIỜ NGHIỆP VỤ HIỆN TẠI (ngày hệ thống + giờ của đồng hồ) quyết định «quá hạn»; null ⇒ giờ thật (ngày đồng hồ đã qua <see cref="Today"/> ⇒ cuối ngày 21/11).</summary>
+    public ReservationRequest Request(int departmentId = Dept1, Func<IFolioBalanceView, IFolioBalanceView>? wrapBalance = null, Func<IReservationInvoiceGate, IReservationInvoiceGate>? wrapInvoiceGate = null, bool withoutDeposit = false,
+        Func<DateTime>? clock = null,
+        Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? spy = null,   // đếm lệnh SQL (test «không N+1» của hộp chi tiết đơn 2026-12-03)
+        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? join = null)   // (decisions #95) chạy TRONG giao dịch đang mở của request khác (test đua lấy phòng cuối dưới khoá tồn)
     {
-        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
+        var options = new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection);
+        if (spy is not null)
+            options.AddInterceptors(spy);
+        var db = new ProbeOperationalContext(options.Options);
         _owned.Add(db);
+        if (join is not null)
+            db.Database.UseTransaction(Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(join));
         var hotel = new HotelContext(new FakeCurrentUserService(departmentId), Base.Users, Base.Resolver, NullLogger<HotelContext>.Instance);
         hotel.PrefetchAsync().GetAwaiter().GetResult();
         db.Ambient = hotel;
@@ -103,17 +114,31 @@ public sealed class ReservationRig : IDisposable
         var customers = new FakeCustomerDirectory();
         var commands = new FakeCustomerCommands();
         var events = new RecordingReservationPublisher(InTransaction);
-        var availability = new RecordingReservationAvailability(new ReservationAvailability(rooms, roomTypes, zones, new RoomBlockRepository(db, _cache, hotel), reservationRooms, timeView), journal);
+        var availability = new RecordingReservationAvailability(new ReservationAvailability(rooms, roomTypes, zones, new RoomBlockRepository(db, _cache, hotel), reservationRooms, timeView, clock), journal);
         var export = new Mock<IExportService>();
         export.Setup(x => x.ExportRowsAsync(It.IsAny<IReadOnlyList<ReservationRoomExportRowDTO>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(APIResponseWith<ExportFileDto>.StatusOk(new ExportFileDto { FileName = "x.xlsx", Content = [1] }));
+        // ĐỢT 2 (A-113): VW-06 / VW-22, GATE-03 / GATE-04 và điểm nối phí huỷ là bản THẬT của Folio trên cùng CSDL (test hành vi tiền — lessons #29); khoá Folio giả.
+        var transactions = new TransactionRepository(db, _cache, hotel);
+        var balanceView = new FolioBalanceView(transactions, new ReservationRepository(db, _cache, hotel), reservationRooms, new ReservationRoomPriceRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel), timeView);
+        var gate = new RecordingFolioCheckoutGate(new FolioCheckoutGate(transactions, reservationRooms, balanceView, new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel)), journal, InTransaction);
+        var folio = new FolioService(
+            new ListLogger<FolioService>(), transactions, new TransactionItemRepository(db, _cache, hotel), new FolioPageInfoRepository(db, _cache, hotel), new FolioSettingRepository(db, _cache, hotel),
+            new FakeFolioRowLock(journal, InTransaction, Today), new ReservationRepository(db, _cache, hotel), reservationRooms, rooms, new ServiceRepository(db, _cache, hotel),
+            new ServiceTypeRepository(db, _cache, hotel), new HotelServiceBindingRepository(db, _cache, hotel), new ProductRepository(db, _cache, hotel), new ProductsServiceRepository(db, _cache),
+            new WarehouseRepository(db, _cache, hotel), new PartnerRepository(db, _cache, hotel), new ShiftRepository(db, _cache, hotel), new HotelRepository(db, _cache), new CommandRequestRepository(db, _cache, hotel), hotel,
+            timeView, logService, new ResponseService(PTCoreMapping.CreateMapper(new PmsMappingProfile()), new NoOpUserMappingService()), user, transaction, new NoOpUserMappingService(), balanceView, gate);
+        // A-146: GATE-12 (4) — bên kiểm THẬT của MOD-09 trên cùng CSDL (dòng EInvoiceReservation + trạng thái hoá đơn); <paramref name="wrapInvoiceGate"/> giả lập kiểm lỗi.
+        var invoiceGate = new EInvoiceReservationUndoGateCheck(new EInvoiceReservationRepository(db, _cache, hotel), new EInvoiceRepository(db, _cache, hotel));
         var service = new ReservationService(
             serviceLog, new ReservationRepository(db, _cache, hotel), reservationRooms, new ReservationRoomPriceRepository(db, _cache, hotel), new ReservationRoomCustomerRepository(db, _cache, hotel),
             new PartnerRepository(db, _cache, hotel), new PartnerGroupRepository(db, _cache, hotel), rooms, roomTypes, new FloorRepository(db, _cache, hotel), zones,
             new RoomConnectionRepository(db, _cache), new PaymentRepository(db, _cache, hotel), new BookingStatusRepository(db, _cache, hotel), new GuestClassRepository(db, _cache, hotel),
             new HotelRepository(db, _cache), new HotelServiceBindingRepository(db, _cache, hotel), hotel, timeView, new CommandRequestRepository(db, _cache, hotel),
-            locks, sequence, availability, dayPrices, hourPrices, customers, commands, events, logService, export.Object, user, transaction, new NoOpUserMappingService());
-        return new ReservationRequest(db, hotel, service, locks, sequence, dayPrices, hourPrices, customers, commands, events, journal, serviceLog, export);
+            locks, sequence, availability, dayPrices, hourPrices, customers, commands, events, logService, export.Object, user, transaction, new NoOpUserMappingService(),
+            new RoomMoveHistoryRepository(db, _cache, hotel), wrapBalance?.Invoke(balanceView) ?? balanceView, gate, folio, wrapInvoiceGate?.Invoke(invoiceGate) ?? invoiceGate,
+            withoutDeposit ? null : folio);   // đặt cọc lúc tạo đơn (R-06-02-36): Folio THẬT trên cùng CSDL / giao dịch
+        return new ReservationRequest(db, hotel, service, locks, sequence, dayPrices, hourPrices, customers, commands, events, journal, serviceLog, export, gate, user, balanceView) { Availability = availability };
     }
 
     public CreateReservationCommand Create(int rooms = 1, int nights = 2, string requestId = "req-1") => new()
@@ -143,6 +168,55 @@ public sealed class ReservationRig : IDisposable
     public long Prices() => Base.Count("SELECT COUNT(*) FROM \"ReservationRoomPrice\"");
     public long Requests() => Base.Count("SELECT COUNT(*) FROM \"CommandRequest\"");
     public long Logs() => Base.Count("SELECT COUNT(*) FROM \"Log\"");
+    public long Transactions() => Base.Count("SELECT COUNT(*) FROM \"Transaction\"");
+    public long Moves() => Base.Count("SELECT COUNT(*) FROM \"RoomMoveHistory\"");
+    public static string Dec(decimal value) => value.ToString("0.0###", CultureInfo.InvariantCulture);
+
+    /// <summary>Gieo dòng giá một đêm của phòng-đơn (mặc định hiệu lực; giá 0 = đêm miễn tiền phòng ở VW-06).</summary>
+    public int SeedPrice(int roomId, DateTime night, decimal price = 0, bool effective = true, int? physicalRoom = null, int status = 1, int hotelId = 1)
+        => Base.SeedRaw("ReservationRoomPrice", ("ReservationRoomId", roomId), ("HotelId", hotelId), ("RoomId", physicalRoom), ("Date", Text(night.Date)), ("Price", Dec(price)),
+            ("IsEffective", effective ? 1 : 0), ("IsNET", 1), ("Status", status), ("CreatedDate", Stamp), ("CreatedUser", 0));
+
+    /// <summary>Gieo một giao dịch của Folio (vd <c>ROOM_DAY</c> một đêm, hoặc số dư bill) — chỉ để DỰNG tình huống; Reservation KHÔNG ghi bảng này.</summary>
+    public int SeedTransaction(int reservationId, int? folioRoom, int? useRoom, decimal total, string? binding = null, DateTime? dateSystem = null, int page = 1, byte nature = 0, byte? paymentKind = null, int hotelId = 1)
+        => Base.SeedRaw("Transaction", ("HotelId", hotelId), ("ReservationId", reservationId), ("FolioReservationRoomId", folioRoom), ("UseReservationRoomId", useRoom), ("ServiceId", 1), ("ServiceName", "Dịch vụ gieo"), ("BindingCode", binding),
+            ("IsDiscountTrans", 0), ("Nature", nature), ("PaymentKind", paymentKind), ("IsCash", 0), ("BillType", 0), ("Page", page), ("Price", Dec(total)), ("Quantity", "1.0"), ("TaxRate", "0.0"),
+            ("ServiceRate", "0.0"), ("TotalDiscount", "0.0"), ("TotalFirstTax", Dec(total)), ("TotalService", "0.0"), ("TotalTax", "0.0"), ("Total", Dec(total)), ("IsNET", 0),
+            ("DateSystem", Text((dateSystem ?? Today).Date)), ("PostMode", 0), ("HasRealCash", 1), ("CreatedDate", Stamp), ("CreatedUser", 0));
+
+    /// <summary>Gieo thêm một phòng-đơn vào đơn có sẵn (mặc định Booked, nhận hôm nay, 2 đêm).</summary>
+    public int SeedRoom(int reservationId, int status = 1, int? roomId = null, DateTime? checkIn = null, int days = 2, int typeId = 0, int hotelId = 1, int rental = 0, int undo = 0)
+    {
+        var start = checkIn ?? Today.AddHours(14);
+        return Base.SeedRaw("ReservationRoom", ("ReservationId", reservationId), ("HotelId", hotelId), ("RoomTypeId", typeId == 0 ? Type : typeId), ("RoomId", roomId), ("Status", status), ("RentalType", rental),
+            ("CheckInTime", Text(start)), ("CheckOutTime", Text(start.Date.AddDays(days).AddHours(12))), ("Adults", 1), ("IsDefaultPrice", 1), ("Price", "0.0"), ("CheckInUndoCount", undo),
+            ("ActualCheckInTime", status == 3 ? Text(start) : null), ("CreatedDate", Stamp), ("CreatedUser", 0));
+    }
+
+    /// <summary>Gieo một dịch vụ THANH TOÁN (loại Nature 1, <c>PaymentKind</c> = <paramref name="kind"/>) của khách sạn <paramref name="hotelId"/>; <paramref name="binding"/> ⇒ gán mã HSB đó. Trả Id dịch vụ.</summary>
+    public int SeedPaymentService(string code, byte kind = 1, bool cash = false, bool requireRef = false, string? binding = null, bool active = true, int hotelId = 1)
+    {
+        var type = Base.SeedRaw("ServiceType", ("HotelId", hotelId), ("Code", "K" + code), ("Name", "Loại " + code), ("Nature", 1), ("RequireRoom", 0), ("PaymentKind", kind), ("Status", 1), ("CreatedDate", Stamp), ("CreatedUser", 0));
+        var id = Base.SeedRaw("Service", ("HotelId", hotelId), ("ServiceTypeId", type), ("Code", code), ("Name", "Phương thức " + code), ("Price", "0.0"), ("TaxRate", "0.0"), ("ServiceCharge", "0.0"), ("IsNET", 0), ("BillType", 0),
+            ("IsAllowEditPrice", 0), ("IsDiscountTrans", 0), ("IsCash", cash ? 1 : 0), ("RequirePaymentRef", requireRef ? 1 : 0), ("Status", active ? 1 : 0), ("CreatedDate", Stamp), ("CreatedUser", 0));
+        if (binding is not null)
+            Base.SeedRaw("HotelServiceBinding", ("HotelId", hotelId), ("BindingCode", binding), ("ServiceId", id), ("CreatedDate", Stamp), ("CreatedUser", 0));
+        return id;
+    }
+
+    /// <summary>Gieo ca của người thao tác (<see cref="ActorId"/>) ở khách sạn 1: 0 = Mở, 1 = Đóng, 2 = Chờ duyệt đóng.</summary>
+    public int SeedShift(int status = 0)
+        => Base.SeedRaw("Shift", ("HotelId", 1), ("UserId", ActorId), ("Status", status), ("OpenedAt", Text(Today.AddHours(8))), ("OpeningCash", "0.0"), ("CreatedDate", Stamp), ("CreatedUser", ActorId));
+
+    /// <summary>Gieo một dịch vụ doanh thu (mặc định IsNET) và gán mã <paramref name="binding"/> cho khách sạn 1.</summary>
+    public int SeedBoundService(string code, string binding)
+    {
+        var type = Base.SeedRaw("ServiceType", ("HotelId", 1), ("Code", "DV" + code), ("Name", "Dịch vụ " + code), ("Nature", 0), ("RequireRoom", 0), ("Status", 1), ("CreatedDate", Stamp), ("CreatedUser", 0));
+        var id = Base.SeedRaw("Service", ("Id", 9001), ("HotelId", 1), ("ServiceTypeId", type), ("Code", code), ("Name", "Phí " + code), ("Price", "0.0"), ("TaxRate", "0.0"), ("ServiceCharge", "0.0"), ("IsNET", 1), ("BillType", 0),
+            ("IsAllowEditPrice", 1), ("IsDiscountTrans", 0), ("IsCash", 0), ("RequirePaymentRef", 0), ("Status", 1), ("CreatedDate", Stamp), ("CreatedUser", 0));
+        Base.SeedRaw("HotelServiceBinding", ("HotelId", 1), ("BindingCode", binding), ("ServiceId", id), ("CreatedDate", Stamp), ("CreatedUser", 0));
+        return id;
+    }
     public static string Text(DateTime value) => value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
     private void SeedHotel(int id, int departmentId)

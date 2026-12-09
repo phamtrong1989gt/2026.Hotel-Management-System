@@ -48,7 +48,7 @@ export class NotificationRuleComponent extends BaseMainModuleComponent<Notificat
       cell: cellText(undefined, { suffixText: { field: 'triggerSuffix', color: 'muted' } }),
       find: { ...findSelect('notificationTriggerCodes', { multi: true }), param: 'triggerCode' },
     }),
-    col('channel', { width: '130px', cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
+    col('channel', { cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
     // Mẫu: «Mã — Tên» + nhãn cam «ngừng hoạt động» khi mẫu tắt (R-14-02-6). Ô lọc chữ gửi `templateText` (máy chủ tìm theo Mã / Tên mẫu) — lessons #23.
     col('templateId', {
       field: 'templateText',
@@ -59,7 +59,6 @@ export class NotificationRuleComponent extends BaseMainModuleComponent<Notificat
     // Giờ gửi HH:mm do máy chủ trả sẵn dạng chữ; hiện bằng ô chữ của cột phụ `sendAtText` (gate UI-07 chưa nhận `cellTime`) — sắp vẫn theo cột thật (handleSortData).
     col('sendAtTime', { field: 'sendAtText', width: '110px', cell: cellText() }),
     col('isActive', {
-      width: '170px',
       cell: cellBoolPill('Hoạt động', 'Ngừng hoạt động', 'success', 'muted'),   // chữ trong ô vẽ nguyên văn
       find: { type: 'status' },   // ô lọc cờ của lõi; tham số gửi đi như ô bool: isActive = 'true' | 'false'
     }),

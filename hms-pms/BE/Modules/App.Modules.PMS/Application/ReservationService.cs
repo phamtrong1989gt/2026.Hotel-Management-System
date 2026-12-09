@@ -17,7 +17,8 @@ namespace App.Modules.PMS.Application;
 /// <summary>
 /// Dịch vụ ĐƠN ĐẶT PHÒNG (MOD-06 đợt 1) — THEO KHÁCH SẠN (H1, A-83 / A-84): mọi đọc / ghi qua repository có phạm vi; <c>HotelId</c> suy từ vai trò, KHÔNG từ client. Chống gửi trùng bằng <c>RequestId</c> qua <see cref="CommandRequestGuard"/>;
 /// khoá hàng qua <see cref="IReservationRowLock"/>; sự kiện qua <see cref="IEventPublisher"/> (trong giao dịch, trước commit); ngày hệ thống ngoài khoá qua VW-01 <see cref="ITimeSystemView"/>.
-/// Chia partial: <c>.Read</c> · <c>.Lookup</c> · <c>.Create</c> · <c>.Assign</c> · <c>.CheckIn</c> · <c>.Guests</c> · <c>.Helpers</c>.
+/// Chia partial: <c>.Read</c> · <c>.Lookup</c> · <c>.Create</c> · <c>.Assign</c> · <c>.CheckIn</c> · <c>.Guests</c> · <c>.Helpers</c>; ĐỢT 2 (A-113): <c>.Edit</c> · <c>.Rooms</c> · <c>.Sensitive</c> · <c>.Move</c> · <c>.CheckOut</c> · <c>.Cancel</c> · <c>.EditHelpers</c>.
+/// Đợt 2 KHÔNG đọc / ghi <c>Transaction</c>: số dư và đêm đã có tiền phòng qua <see cref="IFolioBalanceView"/>, cổng GATE-03 / GATE-04 qua <see cref="IFolioCheckoutGate"/>, phí huỷ qua <see cref="IFolioCancelFeePoster"/>, đặt cọc lúc tạo đơn qua <see cref="IFolioDepositPoster"/> (dev chốt 2026-12-03 — Folio ghi, TRONG TX-01).
 /// </summary>
 public partial class ReservationService : IReservationService
 {
@@ -57,9 +58,15 @@ public partial class ReservationService : IReservationService
     private readonly ITransactionExecutor _transaction;
     private readonly IUserMappingService _userMapping;
     private readonly CommandRequestGuard _guard;
+    private readonly IRoomMoveHistoryRepository _moves;
+    private readonly IFolioBalanceView _folioBalance;
+    private readonly IFolioCheckoutGate _folioGate;
+    private readonly IFolioCancelFeePoster _cancelFee;
+    private readonly IReservationInvoiceGate _invoiceGate;   // GATE-12 (4) — MOD-09 cài đặt (A-146)
+    private readonly IFolioDepositPoster? _deposit;   // cọc lúc tạo đơn (R-06-02-36…39) — Folio cài đặt; null ⇒ có nhập cọc thì BINDING_MISSING
 
     /// <summary>
-    /// Hàm làm gì: khởi tạo dịch vụ đơn đặt phòng. Tham số: các phụ thuộc DI — repository có phạm vi, khoá hàng, bộ cấp số, VW-02 / VW-08 / VW-09, CMD-04 / CMD-09, sự kiện, nhật ký, giao dịch.
+    /// Hàm làm gì: khởi tạo dịch vụ đơn đặt phòng. Tham số: các phụ thuộc DI — repository có phạm vi, khoá hàng, bộ cấp số, VW-02 / VW-08 / VW-09, CMD-04 / CMD-09, sự kiện, nhật ký, giao dịch; đợt 2: lịch sử đổi phòng, VW-06 / VW-22, GATE-03 / GATE-04, phí huỷ của Folio; cọc lúc tạo đơn qua <see cref="IFolioDepositPoster"/> (tuỳ chọn — rig cũ không truyền).
     /// Trả về: không. Tác dụng phụ: không.
     /// </summary>
     public ReservationService(
@@ -95,7 +102,13 @@ public partial class ReservationService : IReservationService
         IExportService export,
         ICurrentUserService currentUser,
         ITransactionExecutor transaction,
-        IUserMappingService userMapping)
+        IUserMappingService userMapping,
+        IRoomMoveHistoryRepository moves,
+        IFolioBalanceView folioBalance,
+        IFolioCheckoutGate folioGate,
+        IFolioCancelFeePoster cancelFee,
+        IReservationInvoiceGate invoiceGate,
+        IFolioDepositPoster? depositPoster = null)
     {
         _logger = logger;
         _reservations = reservations;
@@ -130,5 +143,11 @@ public partial class ReservationService : IReservationService
         _transaction = transaction;
         _userMapping = userMapping;
         _guard = new CommandRequestGuard(commandRequests, transaction, logger);
+        _moves = moves;
+        _folioBalance = folioBalance;
+        _folioGate = folioGate;
+        _cancelFee = cancelFee;
+        _invoiceGate = invoiceGate;
+        _deposit = depositPoster;
     }
 }

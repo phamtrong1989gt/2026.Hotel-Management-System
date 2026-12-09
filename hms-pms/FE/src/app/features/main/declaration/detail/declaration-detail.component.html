@@ -1,0 +1,48 @@
+<!-- detail/declaration-detail.component.html — M2 «Hộp chi tiết hồ sơ» (dialog-xl chỉ đọc ⇒ footer chỉ «Đóng»; ux/kinds/detail-dialog). Ba nhóm ct-info table + lưới con lịch sử (g-simple-table của lõi,
+     phân trang bằng hai nút Trước / Sau — cùng khuôn housekeeping-batch). Nút «Lịch sử» (nhật ký lõi) ở đầu hộp qua `dialogHeaderActions` của lớp nền. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="badge" [actions]="dialogHeaderActions" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="declaration.detail.loadError" description="declaration.loadErrorHint" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'declaration.detail.missing'" /> }
+      @default {
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>person</mat-icon><h3 class="g-h6 g-m-0">{{ 'declaration.detail.groupDeclare' | translate }}</h3></div>
+          <ct-info [options]="declareInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="140px" />
+        </section>
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>fact_check</mat-icon><h3 class="g-h6 g-m-0">{{ 'declaration.detail.groupState' | translate }}</h3></div>
+          <ct-info [options]="stateInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+        </section>
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>layers</mat-icon><h3 class="g-h6 g-m-0">{{ 'declaration.detail.groupVersion' | translate }}</h3></div>
+          <ct-info [options]="versionInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+        </section>
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>history</mat-icon><h3 class="g-h6 g-m-0">{{ 'declaration.detail.groupHistory' | translate }}</h3></div>
+          @if (historyState === 'error') {
+            <g-error-state title="declaration.detail.historyError" description="declaration.loadErrorHint" (retry)="loadHistory(historyPage)" />
+          } @else {
+            <g-simple-table [columns]="historyColumns" [rows]="history" caption="declaration.detail.groupHistory" emptyText="declaration.detail.historyEmpty">
+              <ng-template gSimpleCell="fromStatus" let-row>{{ statusText(row.fromStatus) }}</ng-template>
+              <ng-template gSimpleCell="toStatus" let-row>{{ statusText(row.toStatus) }}</ng-template>
+              <ng-template gSimpleCell="createdUser" let-row>{{ userText(row.createdUser) }}</ng-template>
+            </g-simple-table>
+            @if (historyPages > 1) {
+              <div class="g-cluster g-gap-2">
+                <g-button type="text" size="sm" icon="chevron_left" [disabled]="historyPage <= 1 || historyState === 'loading'" (click)="loadHistory(historyPage - 1)">{{ 'declaration.prev' | translate }}</g-button>
+                <span class="g-text--xs g-text--muted">{{ 'declaration.pageOf' | translate: { page: historyPage, pages: historyPages } }}</span>
+                <g-button type="text" size="sm" icon="chevron_right" iconPosition="end" [disabled]="historyPage >= historyPages || historyState === 'loading'" (click)="loadHistory(historyPage + 1)">{{ 'declaration.next' | translate }}</g-button>
+              </div>
+            }
+          }
+        </section>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'declaration.close' | translate }}</g-button>
+</mat-dialog-actions>

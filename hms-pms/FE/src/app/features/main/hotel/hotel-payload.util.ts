@@ -109,14 +109,18 @@ export function buildCreatePayload(raw: HotelFormValue, confirmWarnings: boolean
  * Dựng EditHotelCommand (PUT thay TOÀN PHẦN): phần chung + `id` + `status` + hai mức mặc định + cờ ConfirmDeactivate — luôn gửi ĐỦ mọi khoá (kể cả công tắc / số có mặc định, `reservationRetentionYears` nạp từ bản ghi).
  * KHÔNG `initialBusinessDate`, KHÔNG `channelSync*` (R-02-01-27, 40). Tham số: `raw` giá trị thô của form; `id` Id khách sạn; `confirmWarnings` / `confirmDeactivate` cờ xác nhận. Trả về: lệnh Sửa.
  */
-export function buildEditPayload(raw: HotelFormValue, id: number, confirmWarnings: boolean, confirmDeactivate: boolean): EditHotelPayload {
+export function buildEditPayload(raw: HotelFormValue, id: number, confirmWarnings: boolean, confirmDeactivate: boolean, expectedUpdatedDate: string | null = null): EditHotelPayload {
   return {
     ...buildBase(raw, confirmWarnings),
+    // CF-27 BẮT BUỘC ở lệnh Sửa (BE [Required], A-142): form luôn đổ từ bản ghi nên gửi true / false; ô THIẾU ⇒ null TƯỜNG MINH để máy chủ từ chối dưới ô — KHÔNG tự gán Bật (lessons #13, A-143).
+    resetHousekeepingOnDayClose: optBool(raw.resetHousekeepingOnDayClose),
     id,
     status: raw.status === true,
     defaultServiceCharge: numOrNull(raw.defaultServiceCharge),
     defaultTaxRate: numOrNull(raw.defaultTaxRate),
     confirmDeactivate,
+    // Mốc khoá lạc quan (A-142): `editStamp(dto)` = UpdatedDate ?? CreatedDate của bản ghi lúc mở / lần nạp gần nhất — luôn có khoá (null TƯỜNG MINH ⇒ máy chủ báo thiếu mốc, không bỏ qua kiểm).
+    expectedUpdatedDate: typeof expectedUpdatedDate === 'string' && expectedUpdatedDate.trim() !== '' ? expectedUpdatedDate : null,
   };
 }
 

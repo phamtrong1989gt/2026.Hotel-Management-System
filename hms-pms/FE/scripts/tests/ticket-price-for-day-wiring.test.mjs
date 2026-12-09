@@ -72,7 +72,7 @@ test('hộp sao chép: đổi tham số xoá bảng; nút Áp dụng khoá theo 
   assert.match(dialog, /form\.valueChanges\.subscribe\(\(\) => this\.onParametersChanged\(\)\)/);
   assert.match(dialog, /copyFingerprint\(this\.value\) !== this\.previewFingerprint\) this\.clearPreview\(\);/);
   assert.match(dialogHtml, /\[disabled\]="!canApply" \(click\)="applyCopy\(\)"/);
-  assert.match(dialog, /return !!this\.preview && !this\.blockReason &&/);
+  assert.match(dialog, /return !this\.hotelChanged && !!this\.preview && !this\.blockReason &&/);
   assert.match(dialog, /copyApply\(\{ \.\.\.command, previewDigest: preview\.previewDigest \}\)/);
   assert.match(dialog, /this\.close\(\{ targetPartnerGroupId: command\.targetPartnerGroupId \}\);/);
   assert.match(page, /this\.context\.partnerGroupId === result\.targetPartnerGroupId\) this\.loadGrid\(this\.context\);/);
@@ -107,14 +107,16 @@ test('lệnh ghi dựng theo HÀNG lưới: component truyền grid cho buildApp
   assert.match(page, /this\.service\.deletePrices\(buildDeleteCommand\(context, grid, weekdays\)\)/);
 });
 
-test('tiền đề đường hiện lỗi — đọc mẫu control LÕI: ngày / số / tiền vẽ messageKey, ô chọn và nhóm nút vẽ serverError (nhóm nút: lõi 7.2), nhóm nút không vẽ messageKey', () => {
+test('tiền đề đường hiện lỗi — đọc mẫu control LÕI: ngày / số / tiền vẽ messageKey, ô chọn và nhóm nút vẽ serverError (nhóm nút: lõi 7.2), nhóm nút vẽ cả messageKey trên dòng cảnh báo riêng (lõi 2026-12-06), không mat-error', () => {
   for (const file of [['ct-date', 'ct-date.component.html'], ['ct-numberbox', 'ct-numberbox.component.html'], ['ct-money', 'ct-money.component.html']])
     assert.match(core(...file), /customError\.messageKey \| translate/, file[0]);
   assert.match(core('ct-select-for-storage', 'ct-select-for-storage.component.html'), /serverError && !hasProjectedError/);
-  // Lõi 7.2 thêm dòng lỗi MÁY CHỦ theo trường cho nhóm nút (khoá `server`). Màn này vẫn KHÔNG đặt lỗi cho nhóm nút (copyFieldError trả null ⇒ câu lỗi đi qua gSnack), nên không hiện hai lần.
+  // Lõi 7.2 thêm dòng lỗi MÁY CHỦ theo trường cho nhóm nút (khoá `server`); lõi 2026-12-06 cho dòng đó hiện cả lỗi bắt buộc và lỗi mang câu `{ key: { messageKey } }` (`customError`).
+  // Màn này vẫn KHÔNG đặt lỗi cho nhóm nút (copyFieldError trả null ⇒ câu lỗi đi qua gSnack; ba nhóm nút không có validator) ⇒ không hiện hai lần, không có dòng mới.
   const choice = core('ct-choice-group', 'ct-choice-group.component.html');
   assert.match(choice, /serverError/);
-  assert.doesNotMatch(choice, /mat-error|customError/);
+  assert.match(choice, /customError\?\.messageKey \| translate/);
+  assert.doesNotMatch(choice, /mat-error/);
 });
 
 test('bảng loại control của hộp sao chép khớp mẫu thật của từng ô', () => {
@@ -149,7 +151,7 @@ test('mẫu dùng routerLink ⇒ component nạp RouterLink (không thì liên k
 
 test('lỗi đặt tay của hộp sao chép được tính lại khi đổi tham số và TRƯỚC khi kiểm điều kiện Xem trước', () => {
   assert.match(dialog, /private onParametersChanged\(\) \{\s*this\.clearFieldErrors\(\);/);
-  assert.match(dialog, /if \(this\.isLoadingPreview \|\| this\.isApplying\) return;\s*this\.clearFieldErrors\(\);\s*const error = copyError\(this\.value\);/);
+  assert.match(dialog, /if \(this\.isLoadingPreview \|\| this\.isApplying\) return;\s*if \(this\.blockedByHotelChange\(\)\) return;\s*this\.clearFieldErrors\(\);\s*const error = copyError\(this\.value\);/);
   assert.match(dialog, /private clearFieldErrors\(\) \{\s*clearCopyFieldErrors\(Object\.values\(this\.form\.controls\)\);\s*\}/);
 });
 
@@ -159,8 +161,11 @@ test('đang Áp dụng sao chép: nút Đóng khoá và dấu × bị chặn', (
   assert.match(dialogHtml, /icon="close" \[disabled\]="isApplying" \(click\)="close\(\)"/);
 });
 
-test('đổi vai trò: xoá giá chung, giá riêng, tick lại bảy thứ; lượt nạp ô chọn trước bị huỷ', () => {
+test('đổi khách sạn (A-145): cùng khách sạn chỉ nạp lại ô chọn, GIỮ lưới + giá đã gõ; khách sạn khác ⇒ tăng lượt, xoá giá chung, giá riêng, tick lại bảy thứ; lượt nạp ô chọn trước bị huỷ', () => {
   const changed = page.slice(page.indexOf('protected override onContextChanged'), page.indexOf('get pageActions()'));
+  const same = changed.slice(0, changed.indexOf('this.hotelTurn++'));
+  assert.match(changed, /if \(!isHotelSwitch\(this\.loadedDepartment, department\)\) \{\s*if \(this\.hasRole\(this\.roleKey\.Index\)\) this\.loadOptions\(\);\s*return;\s*\}\s*this\.loadedDepartment = department;\s*this\.hotelTurn\+\+;\s*this\.resetFilter\(\);/);
+  assert.doesNotMatch(same, /resetFilter|resetPriceInputs|clearGrid/, 'cùng khách sạn không được bỏ lưới / giá đã gõ');
   assert.match(changed, /this\.resetPriceInputs\(\);/);
   assert.match(changed, /this\.optionsSubscription\?\.unsubscribe\(\);/);
   assert.match(page, /private resetPriceInputs\(\) \{\s*this\.priceForm\.reset\(\);[^\n]*\n\s*this\.roomPriceForm = this\.formBuilder\.group\(\{\}\);/);
@@ -202,9 +207,43 @@ test('hàng lọc: cụm flex của lõi, mọi ô cỡ sm; nhóm nút ẩn nhã
 });
 
 
-test('Lưu tạm xét hợp lệ CẢ HAI form giá trước khi đọc giá; ô không hợp lệ ⇒ đánh dấu đã chạm, bỏ bản Lưu tạm và khoá Áp dụng (R-04-01-8, 21, 22)', () => {
+test('Lưu tạm xét hợp lệ CẢ HAI form giá trước khi đọc giá; ô không hợp lệ ⇒ bỏ bản Lưu tạm, khoá Áp dụng, lỗi hiện TRÊN ô + nhảy tới ô đầu, KHÔNG snack (R-04-01-8, 21, 22; UL34 2026-12-05)', () => {
   const stageBody = page.slice(page.indexOf('  stage() {'), page.indexOf('  async apply() {'));
   assert.match(stageBody, /invalidPrice: this\.priceForm\.invalid \|\| this\.roomPriceForm\.invalid,/);
-  assert.match(stageBody, /if \(!result\.cells\) \{\s*this\.priceForm\.markAllAsTouched\(\);\s*this\.roomPriceForm\.markAllAsTouched\(\);\s*if \(result\.discardStaged\) this\.discardStaged\(\);\s*this\.gSnack\.warn\(/);
+  assert.match(stageBody, /if \(!result\.cells\) \{\s*if \(result\.discardStaged\) this\.discardStaged\(\);[^\n]*\n[^\n]*\n\s*if \(this\.priceForm\.invalid \|\| this\.roomPriceForm\.invalid\) \{ void this\.revealPriceErrors\(\); return; \}/, 'ô giá sai ⇒ hiện lỗi trên ô, return TRƯỚC snack');
+  assert.match(page, /private async revealPriceErrors\(\): Promise<void> \{\s*this\.priceForm\.markAllAsTouched\(\);\s*this\.roomPriceForm\.markAllAsTouched\(\);\s*this\.cdr\.detectChanges\(\);\s*await focusFirstInvalid\(this\.host\);\s*\}/);
+  assert.doesNotMatch(stageBody.slice(0, stageBody.indexOf('this.staged = result.cells')), /markAllAsTouched\(\);\s*[^\n]*gSnack/, 'không snack ngay sau markAllAsTouched');
   assert.match(page, /private discardStaged\(\) \{\s*this\.staged = \[\];\s*this\.isStaged = false;\s*this\.render\(\);\s*\}/);
+});
+
+// ─── A-142 (Dev chốt theo đề xuất reviewer 2026-12-03): hộp Sao chép giá chặn khi đổi khách sạn — có CA ĐỘT BIẾN trên bản sao chuỗi ───
+
+test('A-142 · hộp sao chép: đổi khách sạn khi hộp mở ⇒ bỏ bảng xem trước, khoá Áp dụng, chặn Xem trước / Áp dụng (kể cả sau hộp M5) kèm câu hotelChanged', () => {
+  const mutate = (text, from, to = '') => { assert.ok(text.includes(from), 'ca đột biến phải chạm mã thật: ' + from); return text.replace(from, to); };
+  const ctx = /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(change\.kind !== 'account' \|\| sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) return;\s*this\.hotelChanged = true;\s*this\.clearPreview\(\);/;
+  assert.match(dialog, ctx);
+  const block = /private blockedByHotelChange\(\): boolean \{\s*if \(!this\.hotelChanged\) return false;\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('ticket-price-for-day\.hotelChanged'\) \}\);\s*return true;\s*\}/;
+  assert.match(dialog, block);
+  const afterConfirm = /if \(!ok \|\| this\.preview !== preview\) return;[^\n]*\n\s*if \(this\.blockedByHotelChange\(\)\) return;[^\n]*\n\s*this\.isApplying = true;/;
+  assert.match(dialog, afterConfirm);
+  assert.doesNotMatch(mutate(dialog, 'this.clearPreview();\n    this.cdr.markForCheck();\n  }', 'this.cdr.markForCheck();\n  }'), ctx, 'giữ bảng xem trước của khách sạn cũ');
+  assert.doesNotMatch(mutate(dialog, '    if (this.blockedByHotelChange()) return;      // khách sạn đổi trong lúc hộp M5 mở ⇒ không gửi (lessons #25)\n'), afterConfirm, 'gửi Áp dụng sau khi đổi khách sạn');
+  const floor = (lang) => JSON.parse(readFileSync(join(APP, 'features', 'main', 'floor', 'i18n', lang + '.json'), 'utf8')).floor.hotelChanged;
+  for (const lang of ['vi', 'en']) assert.equal(JSON.parse(read('i18n', lang + '.json'))['ticket-price-for-day'].hotelChanged, floor(lang), lang);
+});
+
+test('A-145 · hộp M3 / M4: lượt khách sạn chụp TRƯỚC hộp, quyết định qua confirmOutcome; hotelChanged ⇒ toast ticket-price-for-day.hotelChanged; trả lời của lượt cũ không đụng lưới mới', () => {
+  const apply = page.slice(page.indexOf('  async apply()'), page.indexOf('  async deletePrices()'));
+  const del = page.slice(page.indexOf('  async deletePrices()'), page.indexOf('  private proceedAfterConfirm('));
+  for (const [name, body, state] of [['apply', apply, 'this.context === context && this.staged === cells'], ['delete', del, 'this.context === context']]) {
+    assert.ok(body.indexOf('const turn = this.hotelTurn;') >= 0 && body.indexOf('const turn = this.hotelTurn;') < body.indexOf('await this.confirm('), name + ': lượt chụp trước hộp');
+    assert.ok(body.includes(`if (!this.proceedAfterConfirm(ok, turn, ${state})) return;`), name);
+    assert.match(body, /this\.send\([^\n]*, context, turn, \(data\) =>/, name);
+  }
+  assert.match(page, /private proceedAfterConfirm\(ok: boolean, turn: number, sameState: boolean\): boolean \{\s*const outcome = confirmOutcome\(\{ ok, turnBefore: turn, turnNow: this\.hotelTurn, sameState \}\);\s*if \(outcome === 'hotelChanged'\) this\.gSnack\.warn\(\{ title: this\.translate\.instant\('ticket-price-for-day\.hotelChanged'\) \}\);\s*return outcome === 'send';/);
+  const send = page.slice(page.indexOf('  private send('), page.indexOf('  private async confirm('));
+  const stale = send.slice(send.indexOf('if (turn !== this.hotelTurn) {'), send.indexOf('if (!result.ok) {'));
+  assert.ok(stale.length > 50, 'nhánh lượt cũ có mặt, đứng TRƯỚC xử lý lưới');
+  assert.match(stale, /return;\s*\}\s*$/);
+  assert.doesNotMatch(stale, /loadGrid|loadOptions|clearGrid/);
 });

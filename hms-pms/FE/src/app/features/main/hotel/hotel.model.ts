@@ -223,6 +223,10 @@ export interface EditHotelPayload extends HotelPayloadBase {
   defaultTaxRate: number | null;
   /** Cờ xác nhận NGỪNG SỬ DỤNG khi còn bản ghi tham chiếu (M5, R-02-01-37, 53). */
   confirmDeactivate: boolean;
+  /** CF-27 — BẮT BUỘC ở lệnh Sửa (BE `[Required]`, A-142): form đổ từ bản ghi nên là true / false; ô thiếu ⇒ null tường minh (máy chủ từ chối — lessons #13, KHÔNG tự gán Bật). */
+  resetHousekeepingOnDayClose: boolean | null;
+  /** Mốc khoá lạc quan (A-142): `UpdatedDate ?? CreatedDate` của bản ghi lúc mở hộp — nơi gọi truyền `editStamp(dto)` (`features/shared/catalog-edit-stamp.util.ts`) vào `buildEditPayload`; lệch ⇒ ERR-STATE. */
+  expectedUpdatedDate: string | null;
 }
 
 /** HotelChannelSyncCommand (action ChannelSync, M6): bật / tắt kết nối kênh bán kèm lý do 1–500 ký tự (R-02-01-41). */
@@ -230,6 +234,8 @@ export interface HotelChannelSyncPayload {
   id: number;
   channelSyncEnabled: boolean;
   channelSyncReason: string;
+  /** Mốc khoá lạc quan (A-142, A-143): `editStamp(dto)` của bản hộp Sửa đang hiện; lệch ⇒ ERR-STATE kèm Field ⇒ nạp lại, không ghi. */
+  expectedUpdatedDate: string | null;
 }
 
 // ─── DTO phụ (api.yaml dtoVariants) ──────────────────────────────────────────────────────────────────────────────────────────

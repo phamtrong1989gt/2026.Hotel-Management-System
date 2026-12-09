@@ -98,22 +98,6 @@ public partial class ServiceTypeService : IServiceTypeService
     // ── HELPERS
     // ──────────────────────────────────────────
 
-    /// <summary>
-    /// Hàm làm gì: chuẩn hoá cỡ trang theo R-02-09-22 — không gửi / ≤ 0 → 50; vượt 100 → cắt về 100. Lõi mặc định 20 / trần 1000; số lấy từ <c>model.yaml root.listStandard.pageSize</c> (default 50, max 100).
-    /// </summary>
-    /// <param name="requested">Cỡ trang client gửi (0 = không gửi).</param>
-    /// <returns>Cỡ trang dùng thật (1…100).</returns>
-    private static int NormalizePageSize(int requested)
-        => requested <= 0 ? DefaultPageSize : Math.Min(requested, MaxPageSize);
-
-    /// <summary>
-    /// Hàm làm gì: chỉ cho sắp theo cột trong danh sách cho phép (chặn sắp theo cột lạ).
-    /// </summary>
-    /// <param name="sortBy">Cột client yêu cầu (có thể rỗng).</param>
-    /// <returns>Chính <paramref name="sortBy"/> nếu hợp lệ, ngược lại chuỗi rỗng (<c>OrderByDynamic</c> rơi về sắp mặc định theo Mã).</returns>
-    private static string ValidateSortBy(string? sortBy)
-        => !string.IsNullOrWhiteSpace(sortBy) && _sortableFields.Contains(sortBy.Split(',')[0].Trim()) ? sortBy : string.Empty;
-
     /// <summary>Hàm làm gì: dựng câu báo chặn xoá khi còn tham chiếu (nhãn truy vết IN_USE; R-02-09-19) — nguyên văn của hợp đồng, dùng chung cho Xoá đơn và Xoá hàng loạt.</summary>
     /// <param name="count">Số bản ghi đang tham chiếu.</param>
     /// <returns>Câu báo "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
@@ -209,14 +193,14 @@ public partial class ServiceTypeService : IServiceTypeService
     {
         var lines = new List<string>
         {
-            $"Mã: (trống) → {Quote(data.Code)}",
-            $"Tên: (trống) → {Quote(data.Name)}",
+            $"Mã: (trống) → {ChangeLogText.Quote(data.Code)}",
+            $"Tên: (trống) → {ChangeLogText.Quote(data.Name)}",
             $"Bản chất: (trống) → {data.Nature.ToDisplayName()}",
-            $"Gắn phòng: (trống) → {FlagText(data.RequireRoom, "Có", "Không")}",
+            $"Gắn phòng: (trống) → {ChangeLogText.FlagText(data.RequireRoom, "Có", "Không")}",
         };
         if (data.PaymentKind is { } kind)
             lines.Add($"Loại thanh toán: (trống) → {kind.ToDisplayName()}");
-        lines.Add($"Trạng thái: (trống) → {FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}");
+        lines.Add($"Trạng thái: (trống) → {ChangeLogText.FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}");
         return lines;
     }
 
@@ -230,17 +214,17 @@ public partial class ServiceTypeService : IServiceTypeService
     {
         var lines = new List<string>();
         if (!string.Equals(before.Code, after.Code, StringComparison.Ordinal))
-            lines.Add($"Mã: {Quote(before.Code)} → {Quote(after.Code)}");
+            lines.Add($"Mã: {ChangeLogText.Quote(before.Code)} → {ChangeLogText.Quote(after.Code)}");
         if (!string.Equals(before.Name, after.Name, StringComparison.Ordinal))
-            lines.Add($"Tên: {Quote(before.Name)} → {Quote(after.Name)}");
+            lines.Add($"Tên: {ChangeLogText.Quote(before.Name)} → {ChangeLogText.Quote(after.Name)}");
         if (before.Nature != after.Nature)
             lines.Add($"Bản chất: {before.Nature.ToDisplayName()} → {after.Nature!.Value.ToDisplayName()}");
         if (before.RequireRoom != after.RequireRoom)
-            lines.Add($"Gắn phòng: {FlagText(before.RequireRoom, "Có", "Không")} → {FlagText(after.RequireRoom!.Value, "Có", "Không")}");
+            lines.Add($"Gắn phòng: {ChangeLogText.FlagText(before.RequireRoom, "Có", "Không")} → {ChangeLogText.FlagText(after.RequireRoom!.Value, "Có", "Không")}");
         if (before.PaymentKind != after.PaymentKind)
             lines.Add($"Loại thanh toán: {KindText(before.PaymentKind)} → {KindText(after.PaymentKind)}");
         if (before.Status != after.Status)
-            lines.Add($"Trạng thái: {FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {FlagText(after.Status!.Value, "Sử dụng", "Ngừng sử dụng")}");
+            lines.Add($"Trạng thái: {ChangeLogText.FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {ChangeLogText.FlagText(after.Status!.Value, "Sử dụng", "Ngừng sử dụng")}");
         return lines;
     }
 
@@ -257,18 +241,6 @@ public partial class ServiceTypeService : IServiceTypeService
         if (before.PaymentKind != after.PaymentKind) return ServiceTypeRules.PaymentKindField;
         return null;
     }
-
-    /// <summary>Hàm làm gì: hiện một giá trị chuỗi trong dòng nhật ký — trong dấu nháy đơn, hoặc "(trống)" khi không có.</summary>
-    /// <param name="value">Giá trị.</param>
-    /// <returns>Chuỗi hiển thị.</returns>
-    private static string Quote(string? value) => string.IsNullOrEmpty(value) ? "(trống)" : $"'{value}'";
-
-    /// <summary>Hàm làm gì: hiện một cờ bit trong dòng nhật ký bằng chữ tiếng Việt.</summary>
-    /// <param name="value">Giá trị cờ.</param>
-    /// <param name="whenTrue">Chữ khi true.</param>
-    /// <param name="whenFalse">Chữ khi false.</param>
-    /// <returns>Chữ tương ứng.</returns>
-    private static string FlagText(bool value, string whenTrue, string whenFalse) => value ? whenTrue : whenFalse;
 
     /// <summary>Hàm làm gì: hiện Loại thanh toán trong dòng nhật ký bằng nhãn tiếng Việt, hoặc "(trống)" ở loại Doanh thu.</summary>
     /// <param name="kind">Loại thanh toán (null = trống).</param>

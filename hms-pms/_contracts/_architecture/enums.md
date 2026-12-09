@@ -13,7 +13,7 @@
 | `ERoomBlockType` | `ERoomBlockType` | `RoomBlock.Type` | 2 | — (chưa có mã) |
 | `EHousekeepingStatus` | `EHousekeepingStatus` | `Room.HousekeepingStatus` | 5 | — (chưa có mã) |
 | `ETaxServiceChargeType` | `ETaxServiceChargeType` | `TaxAndServiceCharge.Type` | 2 | — (chưa có mã) |
-| `EBindingCode` | `EBindingCode` | `HotelServiceBinding.BindingCode`, `Transaction.BindingCode` | 6 | — (chưa có mã) |
+| `EBindingCode` | `EBindingCode` | `HotelServiceBinding.BindingCode`, `Transaction.BindingCode` | 7 | — (chưa có mã) |
 | `EBatchStatus` | `EBatchStatus` | BatchOperation.Status | 5 | — (chưa có mã) |
 | `EBatchItemResult` | `EBatchItemResult` | BatchOperationItem.Result | 4 | — (chưa có mã) |
 | `EProcessLogAction` | `EProcessLogAction` | cột "Hành động nhật ký" của §3 ở 16_NEW_BusinessFlow.md | 67 | — (chưa có mã) |
@@ -54,7 +54,7 @@
 | `EInvoiceEnvironment` | `EInvoiceEnvironment` | `EInvoice.ProviderEnvironment`, `EInvoiceProviderConfig.EnvironmentLabel` | 2 (cả hai cột cho phép trống) | — (chưa có mã) |
 | `ENotificationLogStatus` | `ENotificationLogStatus` | `NotificationLog.Status` | 5 (giá trị 0 Pending không được ghi) | — (chưa có mã) |
 | `ENotificationTriggerCode` | `ENotificationTriggerCode` | `NotificationTemplate.TriggerCode`, `NotificationRule.TriggerCode`, `NotificationLog.TriggerCode`, `NotificationBatchItem.TriggerCode` (chỉ EV-03, EV-09, EV-20), `NotificationScheduleState.TriggerCode` (chỉ bốn loại mốc) | 14 | — (chưa có mã) |
-| `ENotificationReasonCode` | `ENotificationReasonCode` | `NotificationLog.ReasonCode` | 15 (cột cho phép trống) | — (chưa có mã) |
+| `ENotificationReasonCode` | `ENotificationReasonCode` | `NotificationLog.ReasonCode` | 17 (cột cho phép trống) | `Domain/NotificationReasonCodes.cs` (#45) |
 
 <!-- Mỗi enum thêm một dòng ở bảng trên, ví dụ:
 | `EOrderStatus` | `EOrderStatus` | `Order.Status` | 4 | — (chưa có mã) |
@@ -137,6 +137,7 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | EAL_OUT | `EalOut` | Phụ phí về muộn |
 | `CANCEL_FEE` | `CancelFee` | Phí huỷ phòng |
 | `COMPENSATION` | `Compensation` | Đền bù cho khách |
+| `DEPOSIT` | `Deposit` | Đặt cọc — dịch vụ chọn sẵn ô «Phương thức cọc» của form Tạo đơn (thêm cuối 2026-12-03 theo dev; F-02-12 R-02-12-20; chỉ ở `HotelServiceBinding`, giao dịch cọc để `Transaction.BindingCode` trống) |
 
 ### `EBatchStatus` — trạng thái lô thao tác hàng loạt (nền tảng, SM-09; `tinyint`) ◐ số và tên do AI đặt, SRS chỉ có tên tiếng Việt
 
@@ -594,3 +595,5 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | `QUA_HAN` | `Expired` | Skipped — đã quá hạn gửi: quá ngày mục tiêu hoặc quá giờ chuẩn trả phòng (BR-M14-098); mới của bản 0.9 |
 | `DON_KENH_BAN` | `ChannelOrder` | Skipped — đơn kênh bán khi `SendChannelOrderNotices` tắt (BR-M14-105); mới của bản 0.9 |
 | `DON_TAM_GIU` | `HeldOrder` | Skipped — EV-01 của đơn tạm giữ (BR-M14-035); mới của bản 0.16 (hợp đồng 0.4.47) |
+| `KHONG_RO_KET_QUA` | `SubmissionUnknown` | Failed — lõi gửi tin trả `SubmissionUnknown` (không rõ đã gửi chưa) ⇒ KHÔNG tự thử lại (tránh gửi trùng), gửi lại tay được; thêm 2026-12-03 (A-147, CR-02) |
+| `CHUA_CAU_HINH_TUYEN` | `RouteNotConfigured` | Skipped — lõi trả `route_not_configured` (chưa có tuyến gửi cho mục đích `pms.notification`); thêm 2026-12-03 (A-147, CR-02) |

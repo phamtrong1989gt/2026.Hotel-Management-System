@@ -1,0 +1,28 @@
+<!-- amount-summary/folio-amount-summary.component.html — khối tóm tắt tiền dùng chung (dev 2026-12-03): tiêu đề nhóm + MỘT dòng chữ trạng thái (cách tính NET / cộng thêm, hoặc lý do của máy chủ) + bảng một dòng
+     g-simple-table dense fixed (cột như bill, Tổng đậm, số canh phải). Chỗ cố định: luôn vẽ đủ ba phần; chưa có số ⇒ «—». Số cũ mờ (aria-busy) trong lúc máy chủ tính lại. `compact`: cùng số, vẽ thành dải hẹp (Trước thuế + Phí + Thuế → Tổng). -->
+@if (compact) {
+  @let row = rows()[0];
+  <section class="fo-am" [attr.aria-busy]="pending()" aria-live="polite" [attr.aria-label]="'folio.amountBox.title' | translate">
+    <div class="fo-am__calc g-text--sm g-text--muted" [class.g-text--warn]="status().tone === 'warn'">
+      @if (row.totalDiscount) { <span class="g-text--success">{{ 'folio.col.discount' | translate }} <span class="g-num">− {{ money(row.totalDiscount) }}</span></span> }
+      <span class="fo-am__sum">
+        <span>{{ 'folio.amountBox.col.firstTax' | translate }} <span class="g-num">{{ row.totalFirstTax === null ? '—' : money(row.totalFirstTax) }}</span></span>
+        <span>+ {{ 'folio.col.totalService' | translate }} {{ rate(row.serviceRate) }} <span class="g-num">{{ row.totalService === null ? '—' : money(row.totalService) }}</span></span>
+        <span>+ {{ 'folio.col.totalTax' | translate }} {{ rate(row.taxRate) }} <span class="g-num">{{ row.totalTax === null ? '—' : money(row.totalTax) }}</span></span>
+      </span>
+      @if (status().tone === 'warn') { <span>{{ status().key | translate: status().params }}</span> }
+    </div>
+    <div class="fo-am__total" [matTooltip]="status().key | translate: status().params">
+      <span class="g-text--sm g-text--muted">{{ 'folio.col.total' | translate }}</span>
+      <span class="fo-am__big g-num" [class.g-text--muted]="pending()">{{ row.total === null ? '—' : money(row.total) }}</span>
+    </div>
+  </section>
+} @else {
+  <section class="g-fg" [attr.aria-busy]="pending()" aria-live="polite">
+    <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ heading() || ('folio.amountBox.title' | translate) }}</span></h3>
+    <p class="g-text--sm g-m-0" [class.g-text--muted]="status().tone === 'muted'" [class.g-text--warn]="status().tone === 'warn'">{{ status().key | translate: status().params }}</p>
+    <g-simple-table [class.g-text--muted]="pending()" [columns]="columns" [rows]="rows()" caption="folio.amountBox.caption" dense fixed>
+      <ng-template gSimpleCell="total" let-row><span class="g-text--strong">{{ row.total === null ? '—' : money(row.total) }}</span></ng-template>
+    </g-simple-table>
+  </section>
+}

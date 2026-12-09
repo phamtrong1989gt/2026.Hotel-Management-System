@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (GEN) · `fp` = `49b4bf772459dde8`
-- Đã sinh: spec (PRD + module / model / api / screens.yaml, 14 action) · BE chưa (model + EF + `IFloorRepository` đã có từ chuỗi Zone #8) · FE chưa · test chưa
+- Lần kiểm cuối (history): 2026-12-02 (FIX) · `fp` = `83562ad11d19d672` — đã sửa sau đó (A-145)
+- Đã có: spec (PRD + module / model / api / screens.yaml) · BE `FloorService` (.cs / .Read / .Batch / .Helpers) + `FloorController` (14 endpoint) · test BE 14 tệp (`BE/Tests/App.Tests.PMS/Modules/Floor`, có `FloorReviewA145Tests`) · FE `features/main/floor` + test node `floor.util` / `floor-wiring` / `zone-floor-context` · script SSO `sso-070` (3 hành động Index · Edit · Delete — Detail bỏ A-145)
 - Drift OPEN: 1
-- Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Bước 3b: BE `FloorService` / `FloorController` + `IRoomRepository.CountByFloorAsync` + script SSO `sso-070` (`pt-agent-dev-backend`); sau đó review BE, `/fe-developer` cho `features/main/floor`.
+- Đợt sửa A-145 (2026-12-03, review toàn bộ danh mục Lô 3 — dev chốt theo đề xuất) ĐÃ SỬA, CHỜ điều phối: gate cây thật + ghi dòng history FIX + chốt `fp` (`module-session-check` hiện FAIL S5 là đúng — sửa sau lần kiểm cuối). Chi tiết: [decisions.md](decisions.md) dòng A-145 cuối bảng.
+- Điều phối chạy khối «A-145 — gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-070_floor.sql` trên CSDL SSO dev (gỡ `Floor/Detail`), rồi khởi động lại API SSO.
+- Đóng drift #1 trước 2026-12-08 (`/spec-update` đồng bộ tệp kiến trúc F-02-03).
 
 ## Không đụng
 

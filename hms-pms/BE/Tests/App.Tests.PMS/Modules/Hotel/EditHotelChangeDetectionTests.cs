@@ -25,7 +25,7 @@ public sealed class EditHotelChangeDetectionTests : IDisposable
         var id = await _rig.CreateAsync();
         var command = HotelServiceRig.UnchangedEdit(id);
         seed(command);
-        var saved = await _rig.Service.Edit(command);
+        var saved = await _rig.EditAsync(command);
         saved.Status.Should().BeTrue(saved.Message + _rig.Errors);
         return (id, _rig.LogActions().Count);
     }
@@ -41,7 +41,7 @@ public sealed class EditHotelChangeDetectionTests : IDisposable
 
         var edit = HotelServiceRig.UnchangedEdit(id);
         edit.BookingTerms = changed;
-        var response = await _rig.Service.Edit(edit);
+        var response = await _rig.EditAsync(edit);
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         Column("BookingTerms").Should().Be(changed, "đổi chỉ ở phần bị cắt khỏi dòng nhật ký VẪN phải lưu");
@@ -58,7 +58,7 @@ public sealed class EditHotelChangeDetectionTests : IDisposable
 
         var edit = HotelServiceRig.UnchangedEdit(id);
         edit.Address = changed;
-        var response = await _rig.Service.Edit(edit);
+        var response = await _rig.EditAsync(edit);
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         Column("Address").Should().Be(changed);
@@ -78,7 +78,7 @@ public sealed class EditHotelChangeDetectionTests : IDisposable
 
         var edit = HotelServiceRig.UnchangedEdit(id, name: field == "Name" ? original : "Khach san 01");
         Assign(edit, field, changed);
-        var response = await _rig.Service.Edit(edit);
+        var response = await _rig.EditAsync(edit);
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         Column(field).Should().Be(changed, field);
@@ -92,7 +92,7 @@ public sealed class EditHotelChangeDetectionTests : IDisposable
 
         var edit = HotelServiceRig.UnchangedEdit(id);
         edit.BookingTerms = "dong 1 dong 2";   // chữ hiển thị trong nhật ký GIỐNG HỆT (xuống dòng → dấu cách) nhưng giá trị gốc khác
-        var response = await _rig.Service.Edit(edit);
+        var response = await _rig.EditAsync(edit);
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         Column("BookingTerms").Should().Be("dong 1 dong 2");
@@ -107,7 +107,7 @@ public sealed class EditHotelChangeDetectionTests : IDisposable
 
         var edit = HotelServiceRig.UnchangedEdit(id, name: "Khach san 01 moi");
         edit.BookingTerms = original.Remove(150, 1).Insert(150, "b");
-        var response = await _rig.Service.Edit(edit);
+        var response = await _rig.EditAsync(edit);
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         var lines = _rig.LogActions().Skip(logsBefore).ToList();
@@ -125,7 +125,7 @@ public sealed class EditHotelChangeDetectionTests : IDisposable
 
         var edit = HotelServiceRig.UnchangedEdit(id);
         edit.BookingTerms = original;
-        var response = await _rig.Service.Edit(edit);
+        var response = await _rig.EditAsync(edit);
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         _rig.LogActions().Count.Should().Be(logsBefore, "không đổi gì ⇒ không nhật ký");
@@ -138,7 +138,7 @@ public sealed class EditHotelChangeDetectionTests : IDisposable
         var id = await _rig.CreateAsync();
         var logsBefore = _rig.LogActions().Count;
 
-        var response = await _rig.Service.Edit(HotelServiceRig.UnchangedEdit(id));
+        var response = await _rig.EditAsync(HotelServiceRig.UnchangedEdit(id));
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         _rig.LogActions().Count.Should().Be(logsBefore);

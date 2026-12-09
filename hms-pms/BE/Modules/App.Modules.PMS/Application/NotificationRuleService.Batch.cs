@@ -50,7 +50,7 @@ public partial class NotificationRuleService
                     return Task.CompletedTask;
                 },
                 RowAuditAction = (entity, ctx) => DeleteLogLine(entity),
-                MapFailure = MapDeadlock,
+                MapFailure = MapWriteConflict,
                 AuditAction = "BatchDelete NotificationRule"
             }, ct);
 
@@ -147,13 +147,13 @@ public partial class NotificationRuleService
                 if (entity.IsActive == target) return;   // người khác đã đổi từ lúc lô nạp dòng — không ghi, không nhật ký
                 if (check != null) await check(entity, c);
                 entity.IsActive = target;
-                entity.UpdatedDate = ctx.Now;
+                entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng theo giờ của lô ⇒ lệnh Sửa đang mở nhận ERR-STATE (A-140 C2, A-145)
                 entity.UpdatedUser = ctx.ActorId;
                 _repository.Update(entity);
                 changed.Add(entity.Id);
             },
             RowAuditAction = (entity, ctx) => changed.Contains(entity.Id) ? ActiveChangeLine(!target, target) : null,
-            MapFailure = MapDeadlock,
+            MapFailure = MapWriteConflict,
             AuditAction = $"{actionName} NotificationRule"
         };
 
@@ -177,9 +177,12 @@ public partial class NotificationRuleService
 
     private static BatchActionFailure Failure(int id, string message, string code) => new() { Id = id, Message = message, Code = code };
 
-    /// <summary>Hàm làm gì: dịch deadlock lúc ghi lô thành câu cho người dùng (lõi mặc định câu chung). Trả về: lỗi dòng hoặc null. Tác dụng phụ: không.</summary>
-    private static BatchRowException? MapDeadlock(Exception exception)
+    /// <summary>
+    /// Hàm làm gì: dịch lỗi ghi tranh chấp của lô thành câu cho người dùng (lõi mặc định «Lỗi xử lý bản ghi» chung): deadlock 1205 ⇒ <c>CONCURRENT_WRITE</c> câu «tải lại» của quy tắc;
+    /// <c>UpdatedDate</c> (concurrency token) chạm 0 dòng vì người khác sửa / xoá chen ⇒ <c>ERR-STATE</c> qua <see cref="HotelCatalogWriteErrors.MapBatchFailure"/> (A-145). Trả về: lỗi dòng hoặc null. Tác dụng phụ: không.
+    /// </summary>
+    private static BatchRowException? MapWriteConflict(Exception exception)
         => SqlConcurrencyErrors.IsDeadlock(exception)
             ? new BatchRowException(NotificationRuleRules.ConcurrentWriteMessage, NotificationRuleRules.CodeConcurrentWrite)
-            : null;
+            : HotelCatalogWriteErrors.MapBatchFailure(exception);
 }

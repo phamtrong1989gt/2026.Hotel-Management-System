@@ -169,6 +169,7 @@ public partial class NotificationTemplateService : INotificationTemplateService
     /// [Rule] Thứ tự: không còn / khách sạn khác (403) → Mã / Loại / Kênh gửi lên khác bản lưu ⇒ từ chối → <c>RowVersion</c> lệch ⇒ chặn, không ghi đè (R-14-01-17) → kiểm Tên và nội dung theo loại / kênh ĐANG LƯU → không trường nào đổi ⇒ không ghi
     /// → thiếu <c>{{OptOutText}}</c> (R-14-01-12) → tắt mẫu còn quy tắc hoạt động dùng mà thiếu <c>ConfirmDeactivate</c> (R-14-01-13).
     /// Lượt TẮT mẫu chạy giao dịch SERIALIZABLE: phép đếm quy tắc khoá khoảng đọc tới khi commit nên quy tắc không chen được vào giữa lúc đếm và lúc ghi; lượt khác giữ mức mặc định.
+    /// Deadlock (bị chọn làm nạn nhân) ⇒ câu «tải lại» dưới ô <c>RowVersion</c>, không lỗi chung (A-140).
     /// [Side-effect] Điền UpdatedDate / UpdatedUser + MỘT dòng <c>adm.Log</c> mỗi trường đổi (BodyTemplate chỉ "đã đổi") cùng giao dịch (R-14-01-29, -31).
     /// </remarks>
     public async Task<APIResponse<NotificationTemplateDTO>> Edit(EditNotificationTemplateCommand model, CancellationToken ct = default)
@@ -244,6 +245,12 @@ public partial class NotificationTemplateService : INotificationTemplateService
             _logger.LogInformation("Mẫu thông báo {TemplateId} đã đổi hoặc không còn khi lưu.", model.Id);
             return await ConcurrencyFailureAsync(model.Id, nameof(EditNotificationTemplateCommand.RowVersion), ct);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Lượt TẮT mẫu (SERIALIZABLE) chạm lượt ghi quy tắc ⇒ giao dịch đã huỷ, không ghi gì; báo «tải lại» dưới ô RowVersion để hộp hiện dải «Nạp lại» (A-140).
+            _logger.LogInformation("Deadlock khi sửa mẫu thông báo {TemplateId} — huỷ giao dịch, báo người dùng tải lại.", model.Id);
+            return Fail<NotificationTemplateDTO>(NotificationTemplateRules.ConcurrentWriteMessage, nameof(EditNotificationTemplateCommand.RowVersion));
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<NotificationTemplateDTO>(ex); }
     }
 
@@ -288,6 +295,11 @@ public partial class NotificationTemplateService : INotificationTemplateService
         {
             _logger.LogInformation("Mẫu thông báo {TemplateId} đã đổi hoặc không còn khi xoá.", id);
             return await ConcurrencyFailureAsync(id, null, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            _logger.LogInformation("Deadlock khi xoá mẫu thông báo {TemplateId} — huỷ giao dịch, báo người dùng tải lại.", id);
+            return Fail<NotificationTemplateDTO>(NotificationTemplateRules.ConcurrentWriteMessage);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<NotificationTemplateDTO>(ex); }
     }

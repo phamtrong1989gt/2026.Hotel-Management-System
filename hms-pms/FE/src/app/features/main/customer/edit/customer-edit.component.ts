@@ -7,7 +7,9 @@
 //   • Thêm mà kênh đồng ý chưa ghi được ⇒ hộp thông báo chỉ nút Đóng nêu câu của máy chủ (R-03-03-29, UI-03-03-7).
 //   • XOÁ: móc `[beforeDelete]` đếm CountReferences > 0 ⇒ toast chặn, giữ hộp; = 0 ⇒ hộp xác nhận chuẩn (R-03-03-36/39).
 //   • CHỈ XEM (UI-03-03-4): khách sạn khác / ẩn danh / đã gộp / màn đang khoá / nạp lỗi ⇒ khoá mọi ô, chỉ nút Đóng.
-// Mốc đồng thời: `expectedUpdatedDate` = `updatedDate` của bản GetById, gửi NGUYÊN CHUỖI (R-03-03-32). KHÔNG ghi dữ liệu cá nhân vào console / storage / URL.
+// Mốc đồng thời: `expectedUpdatedDate` = `editStamp(data.dto)` (`updatedDate`, chưa sửa lần nào thì `createdDate`) NGUYÊN CHUỖI, đọc LÚC GỬI (R-03-03-32; A-142 — `features/shared/catalog-edit-stamp.util`);
+// ERR-STATE (`isStaleReply`) ⇒ báo + nạp lại bản mới nhất, giữ hộp. Đổi khách sạn khi hộp đang mở (lessons #25) ⇒ `hotelChanged`: không Lưu / Xoá / mở Đồng ý nữa. KHÔNG ghi dữ liệu cá nhân vào console / storage / URL.
+// Trùng «giấy tờ + quốc tịch» CHẶN cả khi Sửa (A-142): M3 ẩn «Vẫn lưu» khi có dòng chặn.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { ChangeDetectionStrategy, Component, DestroyRef, Inject, Injector, OnInit, inject } from '@angular/core';
@@ -33,6 +35,7 @@ import {
 } from '../customer.util';
 import { CustomerDuplicateComponent } from '../duplicate/customer-duplicate.component';
 import { CustomerConsentComponent } from '../consent/customer-consent.component';
+import { editStamp, isStaleReply, sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 /** Dữ liệu mở hộp khách do màn danh sách truyền. */
 export interface CustomerEditDialogData {
@@ -79,6 +82,17 @@ export class CustomerEditComponent
 
   /** Trạng thái nạp hồ sơ mới nhất. */
   detailState: CustomerDetailState = 'new';
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi (lessons #25). */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (hồ sơ thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho chân hộp (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('customer.hotelChanged'));
+  }
 
   private readonly destroyRef = inject(DestroyRef);
   /** «Đếm trước rồi xác nhận» của lõi (recipe fe-patterns §B24). */
@@ -144,6 +158,7 @@ export class CustomerEditComponent
 
   /** Ngữ cảnh đổi khi hộp đang mở: `account` hoặc «Tải lại tất cả» ⇒ nạp lại hạng khách (không nằm trong categoryData nên lớp nền không tự thay); giá trị đang chọn giữ nguyên, máy chủ kiểm lại khi lưu. */
   protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
     if (!reloadsGuestClasses(change)) return;
     this.guestClassLoader.reset();
     this.loadGuestClasses();
@@ -320,6 +335,7 @@ export class CustomerEditComponent
   /** Mở hộp «Đồng ý nhận thông báo» chồng lên hộp khách (`dialog-md`). */
   openConsent(): void {
     if (this.isViewOnly) return;
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); return; }
     this.openEditDialog(CustomerConsentComponent, this.data.dto, 'dialog-md', () => { }, { viewedHotelId: this.data.viewedHotelId ?? null });
   }
 
@@ -330,17 +346,22 @@ export class CustomerEditComponent
    * hoặc `null` khi không ghi ở M3 — chân hộp không toast.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid || this.isViewOnly) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveCustomer(isEdit);
   };
 
-  /** Ghi qua cổng cảnh báo trùng. «Dùng hồ sơ này» ⇒ đóng hộp, không ghi, trả chuỗi tìm cho danh sách. Tác dụng phụ: CreateCustomer / Edit, FindDuplicates. */
+  /**
+   * Ghi qua cổng cảnh báo trùng. «Dùng hồ sơ này» ⇒ đóng hộp, không ghi, trả chuỗi tìm cho danh sách. Mốc khoá lạc quan đọc từ `data.dto` LÚC GỬI (`editStamp`); khách sạn đổi trong lúc hộp M3 mở ⇒ không gửi;
+   * Sửa bị ERR-STATE ⇒ báo + nạp lại bản mới nhất, trả null (giữ hộp). Tác dụng phụ: CreateCustomer / Edit, FindDuplicates, GetById khi ERR-STATE.
+   */
   private async saveCustomer(isEdit: boolean): Promise<unknown> {
     const payload = buildWritePayload(this.form.getRawValue(), {
-      isEdit, viewedHotelId: this.data.viewedHotelId ?? null, currentHotelId: this.data.currentHotelId ?? null, id: this.data.dto?.id, updatedDate: this.data.dto?.updatedDate,
+      isEdit, viewedHotelId: this.data.viewedHotelId ?? null, currentHotelId: this.data.currentHotelId ?? null, id: this.data.dto?.id, stamp: editStamp(this.data.dto),
     });
     const outcome = await saveWithDuplicateGate<any, CustomerDuplicate>({
-      send: (confirmWarnings) => {
+      send: async (confirmWarnings) => {
+        if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc hỏi M3 ⇒ không gửi (lessons #25)
         const command = { ...payload, confirmWarnings };
         return firstValueFrom(isEdit ? this.service.edit(command) : this.service.create(command));
       },
@@ -353,7 +374,20 @@ export class CustomerEditComponent
     });
     if (outcome.kind === 'use-existing') this.close({ useExisting: existingSearchKey(outcome.row) });
     if (outcome.kind !== 'response') return null;
+    if (isEdit && isStaleReply(this.responseAdapter.mutation(outcome.response))) return this.reloadAfterStale(outcome.response);
     return isEdit ? outcome.response : this.reportConsentFailure(outcome.response);
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-142, khuôn floor-edit): người khác đã sửa / ẩn danh / gộp hồ sơ sau lúc mở hộp ⇒ toast câu của máy chủ, NẠP LẠI bản mới nhất (GetById — mốc mới vào `data.dto`, form đổ lại)
+   * và trả null (chân hộp không toast «đã lưu», không đóng). Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    this.detailState = 'loading';
+    await this.reloadDetailAfterCreate();
+    this.applyViewLock();
+    return null;
   }
 
   /** Thêm thành công nhưng có kênh đồng ý chưa ghi ⇒ hộp thông báo (chỉ nút Đóng) nêu câu của máy chủ; toast của chân hộp chỉ báo đã lưu (R-03-03-29). */
@@ -376,7 +410,7 @@ export class CustomerEditComponent
   /** Mở M3 (`dialog-lg`, Esc / nền không đóng) và chờ lựa chọn; có dòng chặn thì không bao giờ nhận «Vẫn tạo mới». */
   private async askDuplicate(rows: CustomerDuplicate[], isEdit: boolean): Promise<DuplicateChoice<CustomerDuplicate>> {
     const ref = this.dialog.open(CustomerDuplicateComponent, { data: { rows, isEdit }, panelClass: 'dialog-lg', disableClose: true, autoFocus: false });
-    return duplicateChoiceOf<CustomerDuplicate>(await firstValueFrom(ref.afterClosed()), !isEdit && hasBlockingRow(rows));
+    return duplicateChoiceOf<CustomerDuplicate>(await firstValueFrom(ref.afterClosed()), hasBlockingRow(rows));   // dòng chặn: cả Thêm lẫn Sửa (A-142)
   }
 
   // ── XOÁ (M4) ────────────────────────────────────────────────────────────────
@@ -385,7 +419,19 @@ export class CustomerEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = positiveIntOrNull(this.data.dto?.id);
     if (id === null || this.isViewOnly) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'customer.deleteBlocked' });
+  };
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi (lessons #25). Tham số: `done` báo chân hộp kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    const id = positiveIntOrNull(this.data.dto?.id);
+    if (this.hotelChanged || id === null) {
+      if (this.hotelChanged) this.gSnack.warn({ title: this.hotelChangedResult().message });
+      done(null);
+      return;
+    }
+    this.service.delete(id).subscribe({ next: done, error: () => done(null) });
   };
 
   /** Câu hỏi của hộp xác nhận xoá chuẩn: «Xoá khách [Họ tên]?» + hậu quả. */

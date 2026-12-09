@@ -1,0 +1,276 @@
+<!-- room-plan.component.html — «Sơ đồ phòng» (ui-design.md 2.1; UI đã chốt 2026-12-06): g-header → .tParentLoading { hàng A · hàng B · (dải kết quả tìm) · (Lịch) dải chọn · thân }.
+     Thân = parts/ (chỉ @Input / @Output); trạng thái ở `st` (RoomPlanStore), nạp ở `loader`, chọn ở `picker`, buồng phòng ở `hk`. Mở ở BẢNG PHÒNG; Lịch qua nút chuyển hoặc `?view=calendar`. -->
+<div class="fix-page" [class.fix-page--fill]="st.isCalendar && !!st.systemDate">
+  <div class="box-sh">
+    <g-header [host]="this" icon="grid_view" [title]="pageTitle">
+      <!-- «Cập nhật lúc HH:mm:ss» (kể cả làm mới ngầm 30 giây) ↔ lỗi «Không làm mới được — Thử lại» (còn dữ liệu cũ): CÙNG MỘT ô cố định bề rộng nên đổi chữ không đẩy nút bên cạnh. -->
+      @if (st.systemDate) {
+        <span class="g-text--xs rp-updated" role="status" aria-live="polite">
+          @if (st.loadError === 'stale') {
+            <mat-icon class="rp-updated__icon" aria-hidden="true">error_outline</mat-icon><span class="g-text--warn">{{ 'room-plan.load.failStale' | translate }}</span>
+            <g-button type="text" size="sm" (click)="loader.retryLoad()">{{ 'room-plan.load.retry' | translate }}</g-button>
+          } @else if (st.updatedText) {
+            <span class="g-text--muted">{{ 'room-plan.load.updatedAt' | translate: { time: st.updatedText } }}</span>
+          }
+        </span>
+      }
+    </g-header>
+
+    <div class="g-stack g-stack--md rp-page">
+      @if (!hasRole(roleKey.Index)) {
+        <g-empty-state icon="lock" title="room-plan.noRole" />
+      } @else if (st.pageState === 'loading') {
+        <g-skeleton [rows]="8" height="28px" />
+      } @else if (st.pageState === 'error') {
+        <g-error-state title="room-plan.loadError" [description]="st.errorMessage || 'room-plan.loadErrorHint'" (retry)="loader.loadContext()" />
+      } @else if (!st.systemDate) {
+        <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">event_busy</mat-icon><span class="g-note__body">{{ 'room-plan.noSystemDate' | translate }}</span></div>
+      } @else {
+        <div class="tParentLoading rp-frame" [formGroup]="filterForm">
+          <div class="g-table-progress-slot">
+            @if (refreshing) { <mat-progress-bar mode="indeterminate" class="g-table-progress" /> }
+          </div>
+
+          <!-- Ô «Tìm phòng» + nút Xoá lọc dùng chung Lịch / Bảng phòng — khai ở ĐÂY (trong [formGroup]) để ct-field nhận đúng form; mỗi chế độ đặt ở chỗ riêng (xem hàng A / B). -->
+          <ng-template #searchTpl>
+            <div class="g-cluster rp-toolbar__search">
+              <ct-field size="sm" class="mb-0 rp-w-search" [options]="filterOptions['keyword']" suffixIcon="search" [note]="st.keywordNote" noteMode="float"
+                        (suffixClick)="finder.findRoom()" (keydown.enter)="finder.findRoom()" />
+              <g-button type="text" color="neutral" size="sm" icon="filter_alt_off" [iconOnly]="true" [ariaLabel]="'room-plan.clearFilter' | translate"
+                        [matTooltip]="'room-plan.clearFilter' | translate" (click)="loader.clearFilters()" />
+            </div>
+          </ng-template>
+
+          @if (st.isCalendar) {
+            <!-- ② HÀNG A (Lịch) — LỌC + hiển thị: Lịch|Bảng · Loại phòng · Tìm phòng + Xoá lọc ··· Thang Ngày|Giờ · Màu thanh · Chú giải. -->
+            <div table-top class="rp-toolbar">
+              <ct-field type="choice" size="sm" class="mb-0 g-w-fit" [options]="filterOptions['view']" [dataSource]="viewOptions" [isNumber]="false" [stretch]="false"
+                        [hideLabel]="true" [ariaLabel]="'room-plan.filter.view' | translate" />
+              <ct-field type="multi-select" size="sm" class="mb-0 rp-w-roomtype" [options]="filterOptions['roomTypeIds']" [dataSource]="st.context?.roomTypes ?? []" optionFormat="{code} - {name}" />
+              <ng-container [ngTemplateOutlet]="searchTpl" />
+              <div class="g-cluster g-cluster--end g-flex-1 rp-toolbar__opts">
+                <!-- Thang thời gian: Ngày = chọn ngày tạo đơn · Giờ = thanh theo giờ thật, quét chọn đoạn giờ tạo đơn. Không có nhãn chữ (hết chỗ ở 1366): tên ở aria + tooltip. -->
+                <div class="g-cluster">
+                  <ct-field type="choice" size="sm" class="mb-0 g-w-fit" [options]="filterOptions['scale']" [dataSource]="scaleOptions" [isNumber]="false" [stretch]="false"
+                            [hideLabel]="true" [ariaLabel]="'room-plan.filter.scale' | translate" [matTooltip]="'room-plan.filter.scale' | translate" />
+                </div>
+                <span class="g-text--sm g-text--muted rp-toolbar__lbl">{{ 'room-plan.colorLabel' | translate }}</span>
+                <ct-field type="choice" size="sm" class="mb-0 g-w-fit" [options]="filterOptions['colorMode']" [dataSource]="colorOptions" [isNumber]="false" [stretch]="false"
+                          [hideLabel]="true" [ariaLabel]="'room-plan.colorLabel' | translate" />
+                <ng-container [ngTemplateOutlet]="legendBtn" />
+              </div>
+            </div>
+
+            <!-- ③ HÀNG B (Lịch) — NGÀY + CHIP: Hôm nay ‹ ngày đầu › · Số ngày xem · «Tổng n» + chip đếm (bấm = bật / tắt lọc; số «–» khi chưa về, KHÔNG đổi khi bật / tắt) -->
+            <div table-top class="rp-toolbar">
+              <div class="g-cluster rp-toolbar__date">
+                <g-button type="outlined" size="sm" icon="today" [iconOnly]="true" [ariaLabel]="'room-plan.today' | translate" [matTooltip]="'room-plan.today' | translate" (click)="loader.today()" />
+                <g-button type="text" color="neutral" size="sm" icon="chevron_left" [iconOnly]="true" [ariaLabel]="'room-plan.prev' | translate"
+                          [matTooltip]="'room-plan.prev' | translate" (click)="loader.shift(-1)" />
+                <ct-field type="date" size="sm" class="mb-0 rp-w-date" [options]="filterOptions['fromDate']" [minDate]="st.minFrom!" [maxDate]="st.maxFrom!" />
+                <g-button type="text" color="neutral" size="sm" icon="chevron_right" [iconOnly]="true" [ariaLabel]="'room-plan.next' | translate"
+                          [matTooltip]="'room-plan.next' | translate" (click)="loader.shift(1)" />
+              </div>
+              <div class="g-cluster rp-toolbar__days">
+                <span class="g-text--sm g-text--muted rp-toolbar__lbl">{{ 'room-plan.daysLabel' | translate }}</span>
+                <ct-field type="choice" size="sm" class="mb-0 g-w-fit" [options]="filterOptions['days']" [dataSource]="dayOptions" [stretch]="false"
+                          [hideLabel]="true" [ariaLabel]="'room-plan.filter.days' | translate" />
+              </div>
+              <!-- «Tổng n» ĐỨNG TRƯỚC chip: chip giãn lấp cụm (để hàng chip co giãn của lõi đo đúng) nên chữ đứng sau sẽ trôi ra giữa hàng ở khung rộng. -->
+              <div class="g-cluster rp-toolbar__chips">
+                <span class="g-text--sm g-text--muted" [matTooltip]="'room-plan.totalTip' | translate">{{ 'room-plan.tile.total' | translate }} <span class="g-text--strong">{{ st.totalText }}</span></span>
+                <g-status-chips class="g-flex-1" [chips]="st.rowChips" [isActive]="isChipActive" groupLabelKey="room-plan.chipsLabel" ariaKey="room-plan.chipAria" (chipSelect)="loader.onChip($event)" />
+              </div>
+            </div>
+          } @else {
+            <!-- ② HÀNG A (Bảng phòng) — LỌC: Lịch|Bảng · Khu · Tầng · Loại phòng · Mã đặt phòng (Tìm phòng + Xoá lọc dời xuống hàng B) -->
+            <div table-top class="rp-toolbar">
+              <ct-field type="choice" size="sm" class="mb-0 g-w-fit" [options]="filterOptions['view']" [dataSource]="viewOptions" [isNumber]="false" [stretch]="false"
+                        [hideLabel]="true" [ariaLabel]="'room-plan.filter.view' | translate" />
+              <ct-field type="multi-select" size="sm" class="mb-0 rp-w-zone" [options]="filterOptions['zoneIds']" [dataSource]="st.context?.zones ?? []" optionFormat="{code} - {name}" />
+              <ct-field type="multi-select" size="sm" class="mb-0 rp-w-floor" [options]="filterOptions['floorIds']" [dataSource]="st.floorChoices" />
+              <ct-field type="multi-select" size="sm" class="mb-0 rp-w-roomtype" [options]="filterOptions['roomTypeIds']" [dataSource]="st.context?.roomTypes ?? []" optionFormat="{code} - {name}" />
+              <ct-field size="sm" class="mb-0 rp-w-booking" [options]="filterOptions['bookingReference']" [note]="st.bookingNote" noteMode="float" autocomplete="off" spellcheck="false"
+                        (keydown.enter)="loader.applyBookingRef()" />
+              <!-- Màn RỘNG (≥ 1600px): «Chọn tất cả · Chế độ gọn · Chú giải» lên HÀNG A cho hàng B đủ chỗ cho chip (ui-review R-22); khung hẹp: ở hàng B. -->
+              @if (wide) {
+                <div class="g-cluster g-cluster--end g-flex-1 rp-toolbar__right">
+                  <ng-container [ngTemplateOutlet]="boardTools" />
+                </div>
+              }
+            </div>
+
+            <!-- ③ HÀNG B (Bảng phòng) — chip đếm (bấm = bật / tắt lọc) · Tìm phòng + Xoá lọc · phụ trợ bên phải -->
+            <div table-top class="rp-toolbar">
+              <div class="g-cluster rp-toolbar__chips">
+                <span class="g-text--xs g-text--muted">{{ 'room-plan.chipGroupRoom' | translate }}</span>
+                <span class="g-text--sm g-text--muted" [matTooltip]="'room-plan.totalTip' | translate">{{ 'room-plan.tile.total' | translate }} <span class="g-text--strong">{{ st.totalText }}</span></span>
+                <g-status-chips class="g-flex-1" [chips]="st.baseChips" [isActive]="isChipActive" groupLabelKey="room-plan.chipGroupRoom" ariaKey="room-plan.chipAria" (chipSelect)="loader.onChip($event)" />
+              </div>
+              <ng-container [ngTemplateOutlet]="searchTpl" />
+              <div class="g-cluster rp-toolbar__chips rp-toolbar__chips--hk">
+                <span class="g-text--xs g-text--muted">{{ 'room-plan.chipGroupHousekeeping' | translate }}</span>
+                <g-status-chips class="g-flex-1" [chips]="st.hkChips" [isActive]="isChipActive" groupLabelKey="room-plan.chipGroupHousekeeping" ariaKey="room-plan.chipAria" (chipSelect)="loader.onChip($event)" />
+              </div>
+              <!-- CỤM PHẢI (khung hẹp): «Chọn tất cả · Chế độ gọn · Chú giải». Chọn phòng ⇒ thanh «n phòng đã chọn» DÍNH ĐÁY màn (`.rp-bulk`, dưới khung). -->
+              @if (!wide) {
+                <div class="g-cluster g-cluster--end g-flex-1 rp-toolbar__right">
+                  <ng-container [ngTemplateOutlet]="boardTools" />
+                </div>
+              }
+            </div>
+          }
+
+          <!-- MỘT dòng note khi không có quyền buồng phòng (ui-review R-18): thay cho việc mỗi ô tự mờ; tooltip lý do ở từng nút vẫn giữ. -->
+          @if (!hkAllowed) {
+            <div class="g-note g-note--info rp-note" role="status"><mat-icon aria-hidden="true">lock</mat-icon><span class="g-note__body">{{ 'room-plan.hk.readOnlyNote' | translate }}</span></div>
+          }
+
+          <!-- Dải kết quả tìm phòng (nhiều kết quả) -->
+          @if (st.hits?.length) {
+            <div table-top class="rp-toolbar" role="list" [attr.aria-label]="'room-plan.hitsLabel' | translate">
+              <span class="g-text--sm g-text--muted">{{ 'room-plan.hitsLabel' | translate }}</span>
+              @for (hit of st.hits; track hit.roomId) {
+                <g-button type="outlined" size="sm" role="listitem" (click)="finder.goToHit(hit)">{{ finder.hitText(hit) }}</g-button>
+              }
+            </div>
+          }
+
+          <!-- ④ DẢI CHỌN (Lịch) — cao cố định MỘT dòng: gợi ý ↔ «N phòng · M đêm» + [Tạo đơn] [Bỏ chọn]; Tạo đơn chỉ bật khi ngày tích của MỖI phòng là một đoạn liền và mọi phòng cùng khoảng ngày; thang Giờ: MỘT đoạn giờ của một phòng (R-05-01-53).
+               Không có quyền Tạo đơn ⇒ không có dải (không chọn ngày). -->
+          @if (st.isCalendar && canCreate) {
+            @let isHour = st.scale === 'hour';
+            @let picked = isHour ? !!st.hourPick : !!st.selection;
+            <div class="g-note g-note--info rp-strip" role="status" aria-live="polite">
+              <mat-icon aria-hidden="true">{{ picked ? 'check_box' : 'touch_app' }}</mat-icon>
+              <div class="g-note__body g-flex-1"><div class="g-cluster rp-strip__row">
+                @if (picked) {
+                  <span class="g-text--sm g-text--strong g-text--truncate rp-strip__sum" [title]="isHour ? st.hourSummary : st.strip.tip">{{ isHour ? st.hourSummary : st.strip.summary }}</span>
+                  <g-button color="primary" size="sm" icon="add" [disabled]="!canReadReservation || (!isHour && !st.strip.canCreate)" (click)="openCreate()">{{ 'room-plan.createFromSelection' | translate }}</g-button>
+                  <g-button type="text" color="neutral" size="sm" icon="close" [matTooltip]="'room-plan.clearSelectionTip' | translate" (click)="picker.clearSelection()">{{ 'room-plan.clearSelection' | translate }}</g-button>
+                } @else {
+                  @let hintTip = (isHour ? 'room-plan.hour.hintTip' : 'room-plan.selection.hintTip') | translate;
+                  <span class="g-text--sm g-text--truncate" [title]="hintTip">{{ (isHour ? 'room-plan.hour.hint' : 'room-plan.selection.hint') | translate }}</span>
+                }
+                @if (picked && !canReadReservation) {
+                  <!-- NOFIELD-OK: thiếu quyền đọc đơn đặt phòng không thuộc ô nhập nào — lý do nút «Tạo đơn» khoá (R-05-04-41) -->
+                  <span class="g-text--sm g-text--error g-text--truncate" [title]="'room-plan.noReservationRead' | translate">{{ 'room-plan.noReservationRead' | translate }}</span>
+                }
+                @if (!isHour && st.strip.error) {
+                  <span class="g-text--sm g-text--error g-text--truncate" [title]="st.strip.error">{{ st.strip.error }}</span>
+                }
+                @if (st.selectionNote) {
+                  <span class="g-text--sm g-text--warn g-text--truncate" [title]="st.selectionNote">{{ st.selectionNote }}</span>
+                }
+              </div></div>
+            </div>
+          }
+
+          <!-- ⑤ THÂN — Lịch: MỘT lưới cuộn 2 chiều trong khung · Bảng phòng: room rack mỗi tầng một dòng. Nạp lại: giữ dữ liệu, mờ nhẹ + aria-busy. -->
+          <div class="rp-body" [class.is-loading]="refreshing" [attr.aria-busy]="refreshing || skeletonOn">
+            @if (st.loadError === 'first') {
+              <!-- Lỗi nạp lần đầu (chưa có dữ liệu): dòng thông báo + Thử lại đúng chỗ thân. -->
+              <g-empty-state icon="cloud_off" title="room-plan.load.failFirst" actionLabel="room-plan.load.retry" compact (action)="loader.retryLoad()" />
+            } @else if (st.isCalendar) {
+              <app-room-plan-calendar [days]="st.days" [systemDate]="st.systemDate" [calendar]="st.calendar" [zones]="st.zones" [groups]="st.groups"
+                                      [outGroup]="st.outGroup" [outOfSetCount]="st.summary?.outOfSetCount ?? 0" [selection]="st.selection" [highlightRoomId]="st.highlightRoomId" [highlightTick]="st.highlightTick"
+                                      [loading]="skeletonOn" [revealRoomId]="st.revealRoomId" [epoch]="st.epoch" [hkAllowed]="hkAllowed" [hkPendingIds]="st.hkPendingIds" [colorMode]="st.colorMode"
+                                      [canSelect]="canCreate" [canOpenBar]="canOpenBar" [scale]="st.scale" [hourPick]="st.hourPick" [statuses]="st.statuses" [statusTotals]="st.displayTotals" [chipsNarrowed]="st.chipsNarrowed" (statusesChange)="picker.onStatusesChanged($event)"
+                                      (cellClick)="picker.onCellClick($event)" (rangeSelect)="picker.onRangeSelect($event)" (hourSelect)="picker.onHourSelect($event)" (openBar)="onOpenBar($event)" (openRoom)="onOpenRoom($event)" (openHousekeeping)="hk.openDialog($event)"
+                                      (hkPick)="hk.onPick($event)" (hkEdit)="hk.openDialog($event)"
+                                      (loadMore)="loader.onLoadMore($event)" (retry)="loader.onRetry($event)" (clearFilters)="loader.clearFilters()" />
+            } @else {
+              <app-room-plan-board [zones]="st.zones" [groups]="st.groups" [outGroup]="st.outGroup" [outOfSetCount]="st.summary?.outOfSetCount ?? 0"
+                                   [emptyKey]="emptyKey" [highlightRoomId]="st.highlightRoomId" [highlightTick]="st.highlightTick" [revealRoomId]="st.revealRoomId" [epoch]="st.epoch" [loading]="skeletonOn" [compact]="st.compact"
+                                   [hkAllowed]="hkAllowed" [hkPendingIds]="st.hkPendingIds" [selected]="st.selected" [batchBusy]="!!st.batch" [needFloor]="st.needFloor"
+                                   (openRoom)="onOpenRoom($event)" (openHousekeeping)="hk.openDialog($event)"
+                                   (hkPick)="hk.onPick($event)" (hkEdit)="hk.openDialog($event)" (selectToggle)="picker.onSelectToggle($event)" (selectMany)="picker.onSelectMany($event)"
+                                   (loadMore)="loader.onLoadMore($event)" (retry)="loader.onRetry($event)" (clearFilters)="loader.clearFilters()" />
+            }
+          </div>
+        </div>
+
+        <span class="g-sr-only" role="status" aria-live="polite">{{ st.liveNote }}</span>
+
+        <!-- THANH CHỌN NHIỀU PHÒNG (Bảng phòng; ui-review R-05): DÍNH ĐÁY màn, nằm NGOÀI khung `.rp-frame` (khung có overflow:hidden làm hỏng sticky) — hiện ra không đẩy gì phía trên (không nhảy bố cục).
+             role=region + aria-live polite: «n phòng đã chọn» / tiến độ lô được đọc; năm nút CÓ CHỮ NGẮN (không chỉ icon); Bỏ chọn / Esc. -->
+        @if (!st.isCalendar && st.selected.size) {
+          <div class="g-cluster rp-bulk" role="region" [attr.aria-label]="'room-plan.hk.bulkLabel' | translate">
+            <span class="g-text--sm g-text--strong rp-bulk__n" role="status" aria-live="polite">
+              @if (st.batch || st.resending) { {{ 'room-plan.hk.running' | translate }} } @else { {{ 'room-plan.hk.bulkSelected' | translate: { n: st.selected.size } }} }
+            </span>
+            <span class="g-text--sm g-text--muted rp-bulk__to">{{ 'room-plan.hk.bulkTo' | translate }}</span>
+            @for (v of hk.values; track v) {
+              @let nm = hk.name(v);
+              <g-button type="outlined" size="sm" [icon]="hk.icons[v]" [disabled]="!!st.batch || !!st.resending || !hkAllowed" [ariaLabel]="'room-plan.hk.setTo' | translate: { status: nm }"
+                        [matTooltip]="'room-plan.hk.setTo' | translate: { status: nm }" (click)="hk.onBatchTarget(v)">{{ nm }}</g-button>
+            }
+            <g-button type="text" color="neutral" size="sm" icon="close" [disabled]="!!st.batch" [matTooltip]="'room-plan.hk.clearPick' | translate" (click)="picker.clearHkSelection()">{{ 'room-plan.hk.clearPick' | translate }}</g-button>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</div>
+
+<!-- «Chọn tất cả · Chế độ gọn · Chú giải» của Bảng phòng (vẽ ở hàng A khi khung rộng, hàng B khi hẹp — CSS container query chọn cái nào hiện). -->
+<ng-template #boardTools>
+  @if (hkAllowed) {
+    <g-button type="text" color="neutral" size="sm" icon="checklist" [iconOnly]="true" [ariaLabel]="'room-plan.hk.selectAll' | translate"
+              [matTooltip]="'room-plan.hk.selectAll' | translate" (click)="picker.selectAllByFilter()" />
+  }
+  <ct-field type="toggle" size="sm" class="mb-0 g-w-fit" [options]="filterOptions['compact']" />
+  <ng-container [ngTemplateOutlet]="legendBtn" />
+</ng-template>
+
+<!-- Nút «Chú giải» (popover lõi): chín trạng thái phòng = CÙNG lớp tông của ô Bảng phòng / icon Lịch · cờ của ô · màu thanh đơn / khoá của Lịch theo chế độ màu -->
+<ng-template #legendBtn>
+  <!-- Chỉ icon (hàng chip ở 1366 hết chỗ cho chữ «Chú giải»): tên ở aria + tooltip. -->
+  <g-button type="text" color="neutral" size="sm" icon="info" [iconOnly]="true" [gPopover]="legendTpl" [gPopoverLabel]="'room-plan.legend' | translate" gPopoverShowClose
+            [gPopoverCloseLabel]="'room-plan.close' | translate" [ariaLabel]="'room-plan.legendOpen' | translate" [matTooltip]="'room-plan.legendOpen' | translate" />
+</ng-template>
+<ng-template #legendTpl>
+  <div class="g-stack g-stack--sm rp-legend">
+    <span class="g-text--xs g-text--muted">{{ 'room-plan.legendRooms' | translate }}</span>
+    <div class="g-cluster">
+      @for (d of legendStatuses; track d.key) { <span class="rp-chip" [class]="d.tone"><mat-icon aria-hidden="true">{{ d.icon }}</mat-icon>{{ d.key | translate }}</span> }
+    </div>
+    <span class="g-text--xs g-text--muted">{{ (st.isCalendar ? 'room-plan.legendKeysCal' : 'room-plan.legendKeysBoard') | translate }}</span>
+    <span class="g-text--xs g-text--muted rp-legend__hk"><mat-icon aria-hidden="true">cleaning_services</mat-icon>{{ 'room-plan.legendHk' | translate }}</span>
+    @if (st.isCalendar) {
+      <span class="g-text--xs g-text--muted">{{ (st.colorMode === 'group' ? 'room-plan.legendColorGroup' : 'room-plan.legendColorStatus') | translate }}</span>
+      <div class="g-cluster">
+        @if (st.colorMode === 'group') {
+          @for (gt of legendGroups; track gt.n) { <span class="rp-chip" [class]="gt.tone">{{ 'room-plan.legendGroupSample' | translate: { n: gt.n } }}</span> }
+        }
+        <span class="rp-chip rp-tone--green">{{ 'room-plan.rrStatus.checkin' | translate }}</span>
+        <span class="rp-chip rp-tone--blue">{{ 'room-plan.rrStatus.booked' | translate }}</span>
+        <span class="rp-chip rp-tone--grey">{{ 'room-plan.rrStatus.checkout' | translate }}</span>
+      </div>
+      <span class="g-text--xs g-text--muted">{{ 'room-plan.legendBars' | translate }}</span>
+      <div class="g-cluster">
+        <span class="rp-chip rp-tone--red"><mat-icon aria-hidden="true">block</mat-icon>{{ 'room-plan.blockType.outOfOrder' | translate }}</span>
+        <span class="rp-chip"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'room-plan.needsReassign' | translate }}</span>
+        <span class="rp-chip"><mat-icon aria-hidden="true">schedule</mat-icon>{{ 'room-plan.rental.hour' | translate }}</span>
+        <span class="rp-chip"><mat-icon aria-hidden="true">sticky_note_2</mat-icon>{{ 'room-plan.noteMark' | translate }}</span>
+      </div>
+      <span class="g-text--xs g-text--muted">{{ 'room-plan.legendSelect' | translate }}</span>
+      <span class="g-text--xs g-text--muted">{{ 'room-plan.legendHour' | translate }}</span>
+      <div class="g-cluster">
+        <span class="rp-legend__lines" aria-hidden="true"></span>
+        <span class="rp-legend__ov" aria-hidden="true"></span><span class="g-text--xs">{{ 'room-plan.legendOverlap' | translate }}</span>
+        <span class="rp-chip rp-tone--orange"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'room-plan.legendOverlapFlag' | translate }}</span>
+      </div>
+    } @else {
+      <span class="g-text--xs g-text--muted">{{ 'room-plan.legendFlags' | translate }}</span>
+      <div class="g-cluster">
+        <span class="rp-chip rp-tone--blue"><mat-icon aria-hidden="true">login</mat-icon>{{ 'room-plan.arrivalToday' | translate }}</span>
+        <span class="rp-chip rp-tone--orange"><mat-icon aria-hidden="true">priority_high</mat-icon>{{ 'room-plan.urgentClean' | translate }}</span>
+        <span class="rp-chip rp-tone--orange"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'room-plan.needsReassign' | translate }}</span>
+        <span class="rp-chip rp-tone--red"><mat-icon aria-hidden="true">block</mat-icon>{{ 'room-plan.blockType.outOfOrder' | translate }}</span>
+        <span class="rp-chip rp-tone--red"><mat-icon aria-hidden="true">event_busy</mat-icon>{{ 'room-plan.blockOverdue' | translate }}</span>
+        <span class="rp-chip"><mat-icon aria-hidden="true">sticky_note_2</mat-icon>{{ 'room-plan.noteMark' | translate }}</span>
+      </div>
+    }
+  </div>
+</ng-template>

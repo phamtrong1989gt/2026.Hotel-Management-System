@@ -11,6 +11,7 @@ import {
 } from '@ui/base/base-main-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { HOUR_ITEM_PAGE_SIZE, TicketPriceForHourItemDTO } from '../ticket-price-for-hour.model';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { TicketPriceForHourService } from '../ticket-price-for-hour.service';
 import { HOUR_PRICE_FIELDS, HourTierWarning } from '../ticket-price-for-hour.util';
 import { TicketPriceForHourItemEditComponent } from '../item-edit/ticket-price-for-hour-item-edit.component';
@@ -41,6 +42,12 @@ export class TicketPriceForHourItemComponent extends BaseMainModuleComponent<Tic
 
   /** Phát sau mỗi lần thêm / sửa / xoá mốc hoặc tải lại: hộp cha nạp lại số mốc, cảnh báo và khoá công tắc. */
   @Output() changed = new EventEmitter<void>();
+
+  /** Đơn vị của vai trò LÚC MỞ hộp tiêu đề cha (hộp cha truyền xuống) — khách sạn đổi sau đó ⇒ KHÔNG mở hộp mốc, KHÔNG xoá mốc (A-143 — Dev chốt theo đề xuất reviewer 2026-12-03; như hộp cha). */
+  @Input({ required: true }) openedDepartment: number | null | undefined = null;
+
+  /** Khách sạn đã đổi so với lúc mở hộp cha; đã bật thì giữ (như `hotelChanged` của hộp cha). */
+  hotelChanged = false;
 
   override moduleName = 'TicketPriceForHour';
   override modulePrefix = 'ticket-price-for-hour';
@@ -109,10 +116,11 @@ export class TicketPriceForHourItemComponent extends BaseMainModuleComponent<Tic
 
   /** Mở hộp mốc (M3, dialog-lg): null = thêm. Hộp đóng THẾ NÀO cũng nạp lại bảng và báo hộp cha — mốc có thể đã bị người khác xoá (hộp báo «Dữ liệu không tồn tại» rồi người dùng bấm Đóng). */
   openItemDialog(item: TicketPriceForHourItemDTO | null): void {
+    if (this.blockedByHotel()) return;
     this.openEditDialogAny(
       TicketPriceForHourItemEditComponent, item, 'dialog-lg',
       () => this.afterWrite(),
-      { headerId: this._parentId },
+      { headerId: this._parentId, openedDepartment: this.openedDepartment },
     );
   }
 
@@ -121,6 +129,7 @@ export class TicketPriceForHourItemComponent extends BaseMainModuleComponent<Tic
    * lưới, số mốc và cảnh báo đang cũ. Từ chối ⇒ không ghi.
    */
   async removeItem(item: TicketPriceForHourItemDTO): Promise<void> {
+    if (this.blockedByHotel()) return;
     const data: ConfirmationDialogData = {
       title: this.translate.instant('ticket-price-for-hour.confirm.itemDelete.title', { hour: item.hour }),
       message: this.translate.instant('ticket-price-for-hour.confirm.itemDelete.message'),
@@ -130,6 +139,7 @@ export class TicketPriceForHourItemComponent extends BaseMainModuleComponent<Tic
     };
     const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-sm', 'dialog-confirmation'] });
     if (!(await firstValueFrom(ref.afterClosed()))) return;
+    if (this.blockedByHotel()) return;   // khách sạn đổi trong lúc hỏi M6 ⇒ không gửi (lessons #25)
     this.service.item_delete(item.id).subscribe({
       next: (res) => {
         const m = this.responseAdapter.mutation(res);
@@ -139,6 +149,17 @@ export class TicketPriceForHourItemComponent extends BaseMainModuleComponent<Tic
       },
       error: () => this.afterWrite(),   // interceptor chung đã báo lỗi HTTP; vẫn nạp lại để màn không giữ dữ liệu cũ
     });
+  }
+
+  /**
+   * Chặn thao tác mốc khi khách sạn đang làm việc KHÁC lúc mở hộp cha (A-143): báo `ticket-price-for-hour.hotelChanged` và trả true — nơi gọi không mở hộp / không gửi.
+   * Trả về: true khi phải chặn. Tác dụng phụ: có thể bật `hotelChanged` và hiện toast.
+   */
+  private blockedByHotel(): boolean {
+    if (!sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+    if (!this.hotelChanged) return false;
+    this.gSnack.warn({ title: this.translate.instant('ticket-price-for-hour.hotelChanged') });
+    return true;
   }
 
   /** Nạp lại bảng và báo hộp cha tính lại (sau mỗi lần ghi, đóng hộp mốc, xoá hỏng hoặc bấm «Tải lại»). */

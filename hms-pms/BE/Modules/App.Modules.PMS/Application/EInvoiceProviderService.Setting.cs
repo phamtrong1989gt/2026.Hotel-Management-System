@@ -53,7 +53,7 @@ public partial class EInvoiceProviderService
 
             return APIResponseWith<EInvoiceSettingSaveResultDTO>.StatusOk(result);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+        catch (Exception ex) when (ex is not OperationCanceledException && EInvoiceProviderRules.IsWriteConflict(ex))
         {
             _logger.LogInformation("Xung đột khi lưu thiết lập hoá đơn điện tử — huỷ giao dịch, tra lại RequestId {RequestId}", requestId);
             return await EInvoiceResponses.ReplayAsync<EInvoiceSettingSaveResultDTO>(_guard, requestId, MsgSettingConflict, rebuild: null, ct)

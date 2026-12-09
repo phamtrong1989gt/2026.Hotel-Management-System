@@ -5,11 +5,13 @@
 //      «Tạo» khoá khi còn dòng Chặn (`canCreate` của máy chủ); «Quay lại» giữ giá trị đã nhập; «Đóng» ở bước này KHÔNG ghi gì.
 //   3) KẾT QUẢ (CreateRange — máy chủ KIỂM LẠI, mỗi phòng một giao dịch, phòng lỗi không hoàn lại phòng khác): bảng Đã tạo / Bỏ qua kèm lý do / Lỗi kèm lý do + chip lọc + phân trang 100; «Đóng» ⇒ lớp nền tải lại danh sách.
 // Khu vực ĐỔI ⇒ xoá lựa chọn Tầng (decisions #18). Lỗi máy chủ theo trường (vd Số lượng) đặt lên đúng ô qua `placeServerFieldError`; còn lại toast. Cờ bận chặn bấm đôi Xem trước / Tạo.
+// ĐỔI KHÁCH SẠN khi hộp đang mở (review Room 2026-12-02, lessons #25): `hotelChanged` khoá «Xem trước» / «Tạo» (cả khi đã gửi: kiểm lại trước lệnh ghi), bỏ Khu vực · Tầng · Loại phòng đang chọn, về bước Nhập, nạp lại hai danh sách.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import type { ContextChange } from '@core/services/role-context.service';
 import { Validators } from '@angular/forms';
 import { BehaviorSubject, Observable, catchError, distinctUntilChanged, firstValueFrom, map, of, shareReplay, switchMap } from 'rxjs';
 import { patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
@@ -22,7 +24,7 @@ import {
   RoomCommand, RoomDTO, RoomFloorOptionDTO, RoomRangeItemDTO, RoomRangeResultDTO, RoomTypeOptionDTO, RoomZoneOptionDTO,
 } from '../room.model';
 import { RoomService } from '../room.service';
-import { buildRangePayload, filterRangeItems, floorAfterZoneChange, isRangePayloadValid, optionsOf, positiveIntOrNull, rangeCounts, rangePageCount, rangePageOf, rangeResultOf, rangeSpan } from '../room.util';
+import { buildRangePayload, filterRangeItems, floorAfterZoneChange, isRangePayloadValid, optionsOf, positiveIntOrNull, rangeCounts, rangePageCount, rangePageOf, rangeResultOf, rangeSpan, roomContextEffect } from '../room.util';
 import { RANGE_COLUMNS } from '../bulk/room-bulk.columns';
 
 /** Ba trạng thái của hộp: Nhập → Xem trước → Kết quả (dải chữ «1 Nhập › 2 Xem trước › 3 Kết quả»). */
@@ -117,6 +119,31 @@ export class RoomRangeComponent
     this.roomTypeOptions$ = this.loadOptions<RoomTypeOptionDTO>(this.service.searchRoomTypes(''));
   }
 
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi Xem trước / Tạo nữa (ba Id đã chọn thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại. */
+  hotelChanged = false;
+
+  /**
+   * Ngữ cảnh đổi khi hộp đang mở (`roomContextEffect`): đổi khách sạn ⇒ bật `hotelChanged`, XOÁ Khu vực · Tầng · Loại phòng đang chọn (và danh sách Tầng), về bước Nhập (bảng Xem trước là của khách sạn cũ); cần nạp lại ⇒ nạp lại Khu vực / Loại phòng.
+   * Bước Kết quả giữ nguyên (chỉ báo việc đã làm). Tác dụng phụ: GET SearchZones / SearchRoomTypes.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    const effect = roomContextEffect(change, this.openedDepartment, this.roleContext.currentDepartment);
+    if (effect.hotelChanged) {
+      this.hotelChanged = true;
+      for (const name of ['zoneId', 'floorId', 'roomTypeId']) this.form.get(name)?.setValue(null);
+      this.zoneId$.next(null);
+      if (this.step === 'preview') this.back();
+    }
+    if (effect.reloadLookups) {
+      this.zoneOptions$ = this.loadOptions<RoomZoneOptionDTO>(this.service.searchZones(''));
+      this.roomTypeOptions$ = this.loadOptions<RoomTypeOptionDTO>(this.service.searchRoomTypes(''));
+    }
+    this.cdr.markForCheck();
+  }
+
   /** Nạp MỘT danh sách rút gọn cho ô chọn: phong bì lỗi / lỗi mạng ⇒ rỗng; chia sẻ kết quả. Tham số: `source` Observable phong bì của API tìm. Trả về: Observable danh sách đã làm sạch. */
   private loadOptions<T extends { id: number; code: string; name: string; displayName: string }>(source: Observable<any>): Observable<T[]> {
     return source.pipe(
@@ -181,7 +208,7 @@ export class RoomRangeComponent
 
   /** Nút «Xem trước» mở khi form hợp lệ, thân lệnh trong miền (`isRangePayloadValid`) và không đang gọi máy chủ. Máy chủ kiểm lại. */
   get canPreview(): boolean {
-    return this.form.valid && isRangePayloadValid(this.payload()) && !this.busy;
+    return !this.hotelChanged && this.form.valid && isRangePayloadValid(this.payload()) && !this.busy;
   }
 
   /**
@@ -193,6 +220,7 @@ export class RoomRangeComponent
     this.busy = true;
     try {
       const res = await firstValueFrom(this.service.previewRange(this.payload()));
+      if (this.hotelChanged) return;   // khách sạn đổi trong lúc chờ: bảng thuộc khách sạn cũ ⇒ bỏ (hộp đã về bước Nhập, ô chọn đã xoá)
       const m = this.responseAdapter.mutation(res);
       const out = m.ok ? rangeResultOf(this.responseAdapter.payload<unknown>(res)) : null;
       if (out) this.show('preview', out);
@@ -216,7 +244,7 @@ export class RoomRangeComponent
 
   /** Nút «Tạo N phòng» mở khi máy chủ cho tạo (`canCreate`, không còn dòng Chặn), có ít nhất một dòng Hợp lệ và không đang gọi máy chủ. */
   get canCreate(): boolean {
-    return this.step === 'preview' && this.result?.canCreate === true && (this.counts[ROOM_RANGE_RESULT.Valid] ?? 0) > 0 && !this.busy;
+    return !this.hotelChanged && this.step === 'preview' && this.result?.canCreate === true && (this.counts[ROOM_RANGE_RESULT.Valid] ?? 0) > 0 && !this.busy;
   }
 
   /** Số phòng Hợp lệ sẽ tạo (hiện trên nút «Tạo N phòng»). */

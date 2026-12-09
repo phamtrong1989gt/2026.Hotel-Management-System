@@ -119,7 +119,7 @@ notes:
     MinPaymentDTO: Id, Code, Name, Status — kể cả Ngừng sử dụng, bên dùng tự ẩn khỏi ô chọn mới, R-01-07-7, R-01-07-12) [AI-PROPOSED]. CHƯA làm: chưa module nào dùng; MinPaymentDTO giữ lại cho việc đó
     [NEEDS CONFIRMATION: VW-10 là interface DI riêng khi MOD-06 sinh].
   seed: |
-    KHÔNG có dữ liệu khởi tạo lúc cài đặt và KHÔNG ghi SeedLedger (R-01-07-13, R-01-07-18; A-97): khách sạn mới có danh mục trống; "khách sạn mới tự tạo danh mục mặc định" TIEN_MAT "Tiền mặt" / CHUYEN_KHOAN "Chuyển khoản" / THE "Thẻ" — LÀM SAU.
+    KHÔNG có dữ liệu khởi tạo lúc CÀI ĐẶT và KHÔNG ghi SeedLedger (R-01-07-13, R-01-07-18; A-97). Khách sạn MỚI được nạp bộ chuẩn khi tạo khách sạn (A-107, đổi 2026-12-03 A-145): HotelDefaultsHotelCreatedHandler nạp HotelStandardCatalog.PaymentMethods (8 dòng) trong CÙNG giao dịch tạo khách sạn — đường ghi hẹp AddForNewHotelAsync, không nhật ký riêng; dòng chuẩn là bản ghi thường.
     KHÔNG có endpoint seed trong module. Chuyển dữ liệu đang có sang từng khách sạn: script chung của đợt A-97 (ngoài lượt này).
   audit: |
     Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-01-07-15, A-67).

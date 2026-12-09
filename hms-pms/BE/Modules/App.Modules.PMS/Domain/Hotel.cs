@@ -6,7 +6,7 @@ using PTCore.Domain.SeedWork;
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
-/// Khách sạn (MOD-02 · F-02-01, module <c>Hotel</c>) — gốc của MỌI dữ liệu theo khách sạn: <see cref="Id"/> CHÍNH LÀ <c>HotelId</c> của 70 bảng khác (A-10). Bảng <c>dbo.Hotel</c> KHÔNG có cột <c>HotelId</c> và KHÔNG cài <see cref="IHotelScoped"/>:
+/// Khách sạn (MOD-02 · F-02-01, module <c>Hotel</c>) — gốc của MỌI dữ liệu theo khách sạn: <see cref="Id"/> CHÍNH LÀ <c>HotelId</c> của 75 bảng khác (A-10). Bảng <c>dbo.Hotel</c> KHÔNG có cột <c>HotelId</c> và KHÔNG cài <see cref="IHotelScoped"/>:
 /// dữ liệu CHUNG toàn công ty, controller KHÔNG lọc theo khách sạn của vai trò (R-02-01-48). Khách sạn ↔ đơn vị (<c>adm.Department</c>) nối bằng <see cref="DepartmentMappingId"/> (A-83) — cột nuôi <c>IHotelResolver</c> (R-02-01-6).
 /// <para>Cài <see cref="IHotelRoot"/> (H1b, A-86 ◐): CHỈ entity này — để K77 (<c>HotelService.CreateHotel</c>) ghi <c>TaxAndServiceCharge</c> / <c>Warehouse</c> cho khách sạn VỪA THÊM bằng <c>AddForNewHotelAsync</c>.
 /// <see cref="Id"/> PHẢI do CSDL cấp (IDENTITY / <c>ValueGeneratedOnAdd</c>) và lệnh Thêm / Sửa KHÔNG nhận Id (gate <c>HotelScopeArchitectureTests</c>).</para>

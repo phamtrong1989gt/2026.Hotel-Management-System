@@ -1,0 +1,53 @@
+<!-- detail/partner-receipt-detail.component.html — M6 «Chi tiết phiếu» (dialog-xl chỉ đọc ⇒ footer chỉ «Đóng»; ux/kinds/detail-dialog). Nút «Lịch sử» ở đầu hộp. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+      @case ('error') { <g-error-state title="partner-receipt.loadError.title" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" title="partner-receipt.detail.missing" /> }
+      @default {
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>receipt_long</mat-icon><h3 class="g-h6 g-m-0">{{ 'partner-receipt.detail.groupReceipt' | translate }}</h3></div>
+          <ct-info [options]="info" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+          @if (linkText) {
+            <p class="g-m-0 g-text--muted">{{ linkText }}</p>
+          }
+        </section>
+        @if (receipt?.kind === 0) {
+          <section class="g-fg">
+            <div class="g-fg__head"><mat-icon>call_split</mat-icon><h3 class="g-h6 g-m-0">{{ 'partner-receipt.detail.groupAllocation' | translate }}</h3></div>
+            @if ((receipt?.allocations?.length ?? 0) === 0) {
+              <p class="g-text--muted g-m-0">{{ 'partner-receipt.detail.noAllocation' | translate }}</p>
+            } @else {
+              <table class="g-table" role="grid">
+                <thead>
+                  <tr><th>{{ 'base.order' | translate }}</th><th>{{ 'partner-receipt.columns.bookingReference' | translate }}</th><th>{{ 'partner-receipt.columns.dateSystem' | translate }}</th><th>{{ 'partner-receipt.columns.allocation' | translate }}</th></tr>
+                </thead>
+                <tbody>
+                  @for (a of pagedAllocations; track a.transactionId; let i = $index) {
+                    <tr><td>{{ (page - 1) * pageSize + i + 1 }}</td><td class="g-text--strong">{{ a.bookingReference || '—' }}</td><td>{{ date(a.dateSystem) }}</td><td>{{ money(a.amount) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+              @if (pages > 1) {
+                <div class="g-cluster">
+                  <g-button type="text" size="sm" icon="chevron_left" [disabled]="page <= 1" (click)="page = page - 1">{{ 'partner-receipt.page.prev' | translate }}</g-button>
+                  <span>{{ 'partner-receipt.page.of' | translate: { page: page, pages: pages } }}</span>
+                  <g-button type="text" size="sm" icon="chevron_right" [disabled]="page >= pages" (click)="page = page + 1">{{ 'partner-receipt.page.next' | translate }}</g-button>
+                </div>
+              }
+            }
+            <p class="g-m-0 g-cluster">
+              <span>{{ 'partner-receipt.detail.allocated' | translate }}: <span class="g-text--strong">{{ money(receipt?.allocatedAmount) }}</span></span>
+              <span>{{ 'partner-receipt.detail.unallocated' | translate }}: <span class="g-text--strong">{{ money(receipt?.unallocated) }}</span></span>
+            </p>
+          </section>
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'partner-receipt.close' | translate }}</g-button>
+</mat-dialog-actions>

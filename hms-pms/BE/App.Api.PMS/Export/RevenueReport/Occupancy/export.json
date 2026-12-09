@@ -1,0 +1,35 @@
+{
+  "SheetName": "Công suất theo ngày",
+  "FileName": "BaoCaoCongSuatPhong",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Ngày"
+    },
+    {
+      "PropertyName": "Available",
+      "Header": "Phòng khả dụng"
+    },
+    {
+      "PropertyName": "Sold",
+      "Header": "Phòng bán"
+    },
+    {
+      "PropertyName": "Booked",
+      "Header": "Đã đặt chưa đến"
+    },
+    {
+      "PropertyName": "Unsold",
+      "Header": "Phòng chưa bán"
+    },
+    {
+      "PropertyName": "OccupancyPercent",
+      "Header": "Công suất (%)"
+    },
+    {
+      "PropertyName": "Provisional",
+      "Header": "Số liệu",
+      "Format": "#bool(Tạm tính,)"
+    }
+  ]
+}

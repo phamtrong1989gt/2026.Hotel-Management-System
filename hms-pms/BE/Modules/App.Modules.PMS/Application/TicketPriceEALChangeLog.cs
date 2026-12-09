@@ -21,7 +21,7 @@ public static class TicketPriceEALChangeLog
     public static List<string> HeaderCreated(TicketPriceEALCheckIn header, string? roomTypeName, string? partnerGroupName) =>
     [
         $"Loại phòng: {ChangeLogText.Empty} → {ChangeLogText.Quote(roomTypeName)}",
-        $"Nhóm nguồn khách: {ChangeLogText.Empty} → {ChangeLogText.Quote(partnerGroupName)}",
+        $"Nhóm đối tác: {ChangeLogText.Empty} → {ChangeLogText.Quote(partnerGroupName)}",
         $"Tên: {ChangeLogText.Empty} → {ChangeLogText.Quote(header.Name)}",
         $"Hoạt động: {ChangeLogText.Empty} → {ChangeLogText.FlagText(header.IsActive, RatePriceChangeLog.ActiveText, RatePriceChangeLog.InactiveText)}",
     ];
@@ -36,7 +36,7 @@ public static class TicketPriceEALChangeLog
     public static List<string> HeaderDeleted(TicketPriceEALCheckIn header, string? roomTypeName, string? partnerGroupName) =>
     [
         $"Loại phòng: {ChangeLogText.Quote(roomTypeName)} → {ChangeLogText.Empty}",
-        $"Nhóm nguồn khách: {ChangeLogText.Quote(partnerGroupName)} → {ChangeLogText.Empty}",
+        $"Nhóm đối tác: {ChangeLogText.Quote(partnerGroupName)} → {ChangeLogText.Empty}",
         $"Tên: {ChangeLogText.Quote(header.Name)} → {ChangeLogText.Empty}",
         $"Hoạt động: {ChangeLogText.FlagText(header.IsActive, RatePriceChangeLog.ActiveText, RatePriceChangeLog.InactiveText)} → {ChangeLogText.Empty}",
     ];

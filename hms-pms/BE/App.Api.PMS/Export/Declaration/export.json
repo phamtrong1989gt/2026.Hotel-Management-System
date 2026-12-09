@@ -1,0 +1,17 @@
+{
+  "SheetName": "Danh sách khách lưu trú",
+  "FileName": "DanhSachKhachLuuTru",
+  "Columns": [
+    { "PropertyName": "Sequence", "Header": "STT" },
+    { "PropertyName": "FullName", "Header": "Họ và tên" },
+    { "PropertyName": "Sex", "Header": "Giới tính" },
+    { "PropertyName": "Birthday", "Header": "Ngày sinh", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "NationalityName", "Header": "Quốc tịch" },
+    { "PropertyName": "IdentificationText", "Header": "Loại và số giấy tờ" },
+    { "PropertyName": "Address", "Header": "Địa chỉ" },
+    { "PropertyName": "RoomCode", "Header": "Số phòng" },
+    { "PropertyName": "ArrivalDate", "Header": "Ngày đến", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "DepartureDate", "Header": "Ngày đi", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "DeclarationStatusText", "Header": "Trạng thái khai báo" }
+  ]
+}

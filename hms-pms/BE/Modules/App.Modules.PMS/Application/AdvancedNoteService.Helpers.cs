@@ -95,6 +95,26 @@ public partial class AdvancedNoteService
         return SearchBuilder.BuildPredicate<AdvancedNote, AdvancedNoteSearchPagedCommand>(command, typeFilter);
     }
 
+    /// <summary>
+    /// Hàm làm gì: phân biệt hai nghĩa của lỗi đồng thời (UPDATE / DELETE chạm 0 dòng vì concurrency token <c>UpdatedDate</c>): đọc lại bản ghi — còn ⇒ ERR-STATE (A-140 C2), không còn ⇒ "Dữ liệu không tồn tại" (PRD 9.8).
+    /// Trả về: phản hồi lỗi. Tác dụng phụ: MỘT lần đọc CSDL (không theo dõi); lỗi đọc ⇒ ghi log kỹ thuật, trả lỗi chung.
+    /// </summary>
+    /// <param name="id">Id ghi chú nâng cao.</param>
+    /// <param name="field">Khoá trường gắn vào câu ERR-STATE (<c>ExpectedUpdatedDate</c> ở lệnh Sửa; null ở lệnh Xoá).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phản hồi lỗi.</returns>
+    private async Task<APIResponse<AdvancedNoteDTO>> StaleOrGoneAsync(int id, string? field, CancellationToken ct)
+    {
+        try
+        {
+            var current = await _repository.GetByIdAsync(id, asNoTracking: true, cancellationToken: ct);
+            return current is null
+                ? APIResponseWith<AdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound)
+                : APIResponseWith<AdvancedNoteDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, field);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<AdvancedNoteDTO>(ex); }
+    }
+
     /// <summary>Hàm làm gì: dựng câu báo chặn xoá khi còn tham chiếu (nhãn truy vết IN_USE; R-01-05-9) — nguyên văn của hợp đồng, dùng chung cho Xoá đơn và Xoá hàng loạt.</summary>
     /// <param name="count">Số bản ghi đang tham chiếu.</param>
     /// <returns>Câu báo "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>

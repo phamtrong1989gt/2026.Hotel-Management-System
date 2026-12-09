@@ -4,19 +4,22 @@
 // `requestId` (R-07-05-20, `SaveIntent`): sinh khi mở trang; bấm lại / gửi lại khi form còn đúng nội dung đã gửi GIỮ mã (lần đầu đã ghi ⇒ máy chủ trả kết quả cũ ERR-DUP, không ghi lần hai, không đè người khác);
 // giữ qua tải lại trang khi máy chủ còn ở mốc lần gửi đầu (lần gửi chưa rõ kết quả nằm ở trường của trang, chép ra phiên trình duyệt). Mã mới: sau Thành công, khi đổi nội dung, hoặc khi NẠP trang / «Tải lại» thấy máy chủ khác mốc.
 // ERR-DUP là Thành công (bảng «Ngoại lệ & mã lỗi»): KHÔNG đổ kết quả cũ vào form, chỉ nạp lại từ máy chủ. Đang lưu / đang nạp lại ⇒ form khoá (`inert`) để chữ gõ không mất lặng lẽ.
+// Khách sạn đổi giữa chừng (A-145, khuôn notification-setting): CHỈ khi đơn vị của vai trò THẬT SỰ đổi ⇒ tải lại (sửa dở thì hỏi; đang Lưu thì đợi vòng Lưu xong); Lưu DỪNG khi bản đọc lại
+// có `hotelId` khác bản đang hiện (không gộp, báo `declaration-setting.hotelChanged`). Rời trang giữa lúc Lưu, hoặc hộp «Bỏ thay đổi?» đang mở ⇒ vòng Lưu dừng sau `await`, không gửi (lessons #25).
 
 import { Component, DestroyRef, HostListener, Injector, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import { ControlOptions } from '@core/models/app.model';
+import type { ContextChange } from '@core/services/role-context.service';
 import { patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
 import { fMoney } from '@core/utils/money.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseMainModuleComponent, TableColumnConfig } from '@ui/base/base-main-module.component';
-import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
+import { UNSAVED_CHANGES_DIALOG_ID, confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import {
   DECLARATION_SETTING_RANGES, DeclarationSettingDTO, DeclarationSettingGuestKindCountsDTO, DeclarationSettingSaveResultDTO,
@@ -24,8 +27,9 @@ import {
 import { DeclarationSettingService } from './declaration-setting.service';
 import {
   DECLARATION_SETTING_KEYS, DeclarationFormatChoice, DeclarationSettingKey, SaveIntent, buildPayload, canSave, fingerprintOf, formValuesOf, formatChoicesOf,
-  isChanged, isPairInvalid, mergeUntouched, serverMarkOf,
+  isChanged, isPairInvalid, isSameHotel, mergeUntouched, serverMarkOf,
 } from './declaration-setting.util';
+import { sameHotel } from '../../shared/catalog-edit-stamp.util';
 
 /** Giờ «H:mm» / «HH:mm» 00:00…23:59 (R-07-05-4) — cùng luật máy chủ. */
 const TIME_PATTERN = /^([01]?\d|2[0-3]):[0-5]\d$/;
@@ -91,6 +95,14 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
   private saved: ReturnType<typeof formValuesOf> | null = null;
   /** `requestId` theo ý định của khách sạn đang mở (dựng ở `ngOnInit`, khi đã biết đường dẫn vai trò). */
   private intent!: SaveIntent;
+  /** Trang đã bị huỷ: mọi đoạn chạy tiếp sau `await` phải dừng. */
+  private destroyed = false;
+  /** Cần tải lại sau khi vòng Lưu kết thúc (khách sạn đổi lúc đang Lưu, hoặc bản đọc lại thuộc khách sạn khác). */
+  private contextStale = false;
+  /** Đơn vị của vai trò ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+  /** Lượt nạp cấu hình gần nhất (huỷ trước khi nạp lượt mới — bản của khách sạn cũ về muộn không đè bản mới). */
+  private loadRequest: Subscription | null = null;
 
   constructor(injector: Injector) {
     super(injector, DeclarationSettingService);
@@ -113,12 +125,26 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
     this.form.get('domesticCutoffTime')!.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.form.get('domesticNextDayDeadlineTime')!.updateValueAndValidity());
     this.intent = new SaveIntent(appSessionStorage, PENDING_KEY + this.roleContext.currentRoleCodePath);
+    this.watchDestroy();
     this.loadSetting();
     this.loadCounts();
   }
 
   /** Lớp nền gọi sau thao tác chung — với trang này là «Tải lại». */
   override searchPage(): void { this.reload(); }
+
+  /**
+   * Làm mới tài khoản / quyền (`account`): CHỈ khi đơn vị của vai trò THẬT SỰ đổi (= khách sạn khác, `sameHotel`) mới tải lại (đang sửa dở thì hỏi); đang Lưu thì để vòng Lưu kết thúc rồi mới tải.
+   * Cùng đơn vị ⇒ không làm gì. Đổi VAI TRÒ không đi đường này (lõi nạp lại cả trang). Tham số: `change` sự kiện ngữ cảnh của lõi.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (sameHotel(this.loadedDepartment, department)) return;
+    this.loadedDepartment = department;
+    if (this.saving) this.contextStale = true;
+    else this.reload();
+  }
 
   /** Đầu trang: Tải lại · Lịch sử (nhật ký của chức năng — UI-07-05-6) · Trợ giúp. */
   get pageActions() {
@@ -156,7 +182,7 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
   /** «Tải lại»: đang sửa dở thì hỏi bỏ thay đổi trước. */
   reload(): void {
     if (!this.hasUnsaved) { this.reloadAll(); return; }
-    this.askDiscard().subscribe((ok) => { if (ok) this.reloadAll(); });
+    this.askDiscard().subscribe((ok) => { if (ok && !this.destroyed) this.reloadAll(); });
   }
 
   /** «Đặt lại»: đưa mọi ô về giá trị đã lưu (UI-07-05-1). */
@@ -166,11 +192,12 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
     this.form.get('domesticNextDayDeadlineTime')!.updateValueAndValidity();
   }
 
-  /** Nạp cấu hình (thẻ 1). Lỗi ⇒ g-error-state «Thử lại». */
+  /** Nạp cấu hình (thẻ 1), bỏ lượt nạp còn đang bay (bản cũ — có thể của khách sạn cũ — về muộn không đè bản mới). Lỗi ⇒ g-error-state «Thử lại». */
   loadSetting(): void {
+    this.loadRequest?.unsubscribe();
     this.loading = true;
     this.settingFailed = false;
-    this.service.getSetting().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.loadRequest = this.service.getSetting().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         const m = this.responseAdapter.mutation(res);
         const dto = m.ok ? this.responseAdapter.payload<DeclarationSettingDTO>(res) : null;
@@ -200,20 +227,27 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
     });
   }
 
-  /** Lưu: đọc lại cấu hình ⇒ gộp ô chưa chạm ⇒ kiểm lại ⇒ gửi với `requestId` của ý định ⇒ nạp lại. Lỗi giữ nguyên giá trị đã nhập. */
+  /**
+   * Lưu: đọc lại cấu hình ⇒ (đúng khách sạn?) gộp ô chưa chạm ⇒ kiểm lại ⇒ gửi với `requestId` của ý định ⇒ nạp lại. Lỗi giữ nguyên giá trị đã nhập.
+   * Dừng, KHÔNG gửi: trang đã huỷ, bản đọc lại thuộc khách sạn khác bản đang hiện (A-145), hoặc hộp «Bỏ thay đổi?» đang mở (người dùng chưa quyết — lessons #25).
+   */
   async save(): Promise<void> {
     if (!this.canSaveNow) {
       if (this.canEdit) this.form.markAllAsTouched();
       return;
     }
+    const hotelId = this.dto?.hotelId;   // khách sạn của những ô người dùng đang sửa — lượt đọc lại phải đúng khách sạn này
     this.saving = true;
     try {
       const held = fingerprintOf(this.form.getRawValue());   // nội dung người dùng đang cầm, TRƯỚC khi gộp — quyết «gửi lại» hay «thao tác khác»
-      const serverMark = await this.mergeLatest();
+      const serverMark = await this.mergeLatest(hotelId);
       if (serverMark === null) return;
+      // Đang hỏi «bỏ thay đổi?» khi rời trang / tải lại (trang chưa bị huỷ): người dùng chưa quyết nên KHÔNG ghi; chọn «ở lại» thì bấm Lưu lại.
+      if (this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID)) return;
       const values = this.form.getRawValue();
       const requestId = this.intent.next(held, fingerprintOf(values), serverMark);
       const res = await firstValueFrom(this.service.saveSetting(buildPayload(values, requestId)));
+      if (this.destroyed) return;
       const outcome = this.responseAdapter.mutation(res);
       if (!outcome.ok) {
         if (!placeServerFieldError(this.form, outcome.field, outcome.message)) this.gSnack.warn({ title: outcome.message || this.t('saveFailed') });
@@ -228,6 +262,10 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
       // lỗi mạng / HTTP: interceptor chung đã báo; giữ giá trị đã nhập và `requestId` đang chờ để bấm lại không ghi trùng
     } finally {
       this.saving = false;
+      if (this.contextStale && !this.destroyed) {   // khách sạn đổi trong lúc Lưu / bản đọc lại thuộc khách sạn khác ⇒ tải lại đúng MỘT lần sau vòng Lưu (sửa dở thì hỏi)
+        this.contextStale = false;
+        this.reload();
+      }
     }
   }
 
@@ -273,13 +311,19 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
     }
   }
 
-  /** Đọc lại cấu hình mới nhất và gộp vào ô chưa chạm; trả mốc máy chủ vừa đọc, null = không đọc được hoặc bản gộp không còn hợp lệ (hiện lỗi dưới ô, không gửi). */
-  private async mergeLatest(): Promise<string | null> {
+  /** Đọc lại cấu hình mới nhất và gộp vào ô chưa chạm; trả mốc máy chủ vừa đọc. null = KHÔNG gửi: trang đã huỷ, không đọc được, bản đọc thuộc khách sạn khác `hotelId` (không gộp, sẽ tải lại), hoặc bản gộp không còn hợp lệ (hiện lỗi dưới ô). */
+  private async mergeLatest(hotelId: number | undefined): Promise<string | null> {
     const res = await firstValueFrom(this.service.getSetting());
+    if (this.destroyed) return null;
     const m = this.responseAdapter.mutation(res);
     const fresh = m.ok ? this.responseAdapter.payload<DeclarationSettingDTO>(res) : null;
     if (!fresh || !this.saved) {
       this.gSnack.warn({ title: m.message || this.t('saveFailed') });
+      return null;
+    }
+    if (!isSameHotel(hotelId, fresh.hotelId)) {   // khách sạn đổi giữa chừng: KHÔNG gộp bản của khách sạn khác vào ô đang sửa, KHÔNG gửi; tải lại sau vòng Lưu
+      this.contextStale = true;
+      this.gSnack.warn({ title: this.t('hotelChanged') });
       return null;
     }
     const latest = formValuesOf(fresh);
@@ -294,14 +338,13 @@ export class DeclarationSettingComponent extends BaseMainModuleComponent<Declara
 
   /** Hộp hỏi bỏ thay đổi chưa lưu; true khi người dùng đồng ý bỏ. */
   private askDiscard(): Observable<boolean> {
-    const data: ConfirmationDialogData = {
-      title: this.t('discardTitle'),
-      message: this.t('discardMessage'),
-      okLabel: this.t('discardOk'),
-      variant: 'warn',
-    };
-    return this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-md', 'dialog-confirmation'] })
-      .afterClosed().pipe(map((ok) => !!ok));
+    // Hộp «Bỏ thay đổi?» của LÕI (mã UNSAVED_CHANGES_DIALOG_ID — `save()` nhận ra hộp đang mở; lượt hỏi trùng dùng chung một hộp), chữ của trang này.
+    return confirmDiscard(this.dialog, this.translate, { title: this.t('discardTitle'), message: this.t('discardMessage'), okLabel: this.t('discardOk') });
+  }
+
+  /** Rời trang giữa lúc đang Lưu: đánh dấu đã huỷ để vòng Lưu dừng sau `await` (không gửi, không báo, không đổ bản ghi lên trang đã đóng). */
+  private watchDestroy(): void {
+    this.destroyRef.onDestroy(() => { this.destroyed = true; });
   }
 
   /** Dịch một khoá i18n của trang này (tự nối `modulePrefix`). */

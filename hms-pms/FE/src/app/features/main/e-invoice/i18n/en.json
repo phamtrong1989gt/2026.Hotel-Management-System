@@ -1,0 +1,306 @@
+{
+  "e-invoice": {
+    "title": "E-invoices",
+    "helpTitle": "E-invoices",
+    "helpBody": "Create DRAFT invoices from bills of completed bookings; validate, preview, edit or delete drafts.\nSigning locks the bills and snapshots the provider configuration; issuing sends the invoice to the provider — reconcile before retrying when the result is unknown.\nIssued invoices: create an adjustment / replacement draft (when the provider supports it) or cancel.",
+    "tabs": {
+      "drafts": "Drafts",
+      "uninvoiced": "Uninvoiced bills",
+      "create": "Create invoice",
+      "sign": "Sign and issue",
+      "issued": "Issued"
+    },
+    "statuses": {
+      "0": "Draft",
+      "1": "Signed",
+      "2": "Issued",
+      "3": "Cancelled",
+      "4": "Adjusted",
+      "5": "Replaced"
+    },
+    "environments": {
+      "0": "Test",
+      "1": "Production"
+    },
+    "invoiceTypes": {
+      "0": "VAT invoice",
+      "1": "Sales invoice"
+    },
+    "paymentMethods": {
+      "0": "Cash",
+      "1": "Bank transfer"
+    },
+    "buyerSources": {
+      "0": "Manual",
+      "1": "Partner",
+      "2": "Guest"
+    },
+    "idTypes": {
+      "1": "Citizen ID",
+      "2": "Passport"
+    },
+    "taxRateTypes": {
+      "0": "0% rate",
+      "1": "5% rate",
+      "2": "8% rate",
+      "3": "10% rate",
+      "4": "Not taxable",
+      "5": "Not declared"
+    },
+    "displayNumber": "Invoice / draft no.",
+    "invoiceDate": "Draft date",
+    "buyerName": "Buyer",
+    "orderCount": "Bookings",
+    "billCount": "Bills",
+    "lineCount": "Lines",
+    "totalAmount": "Total",
+    "invoiceType": "Invoice type",
+    "relationText": "Relation",
+    "needsRecheck": "Needs recheck",
+    "createdUserName": "Created by",
+    "status": "Status",
+    "completedDate": "Completed on",
+    "legalInvoiceDate": "Legal date",
+    "issueAttemptCount": "Attempts",
+    "issueUnknownResult": "Unknown result",
+    "lastError": "Last error",
+    "providerEnvironment": "Environment",
+    "createdDate": "Created on",
+    "invoiceNumber": "Invoice no.",
+    "seriesSymbol": "Series",
+    "lookupCode": "Lookup code",
+    "bookingReference": "Booking ref.",
+    "partnerName": "Partner",
+    "folioName": "Folio",
+    "page": "Page",
+    "revenueTotal": "Revenue",
+    "inDraftText": "In drafts",
+    "revenueCount": "Revenue items",
+    "hasGuestInfo": "Guest info",
+    "revenuePageCount": "Revenue pages",
+    "eligibilityText": "Eligibility",
+    "buyerSourceType": "Buyer source",
+    "buyerKeyword": "Find buyer",
+    "buyerSourceId": "Partner / guest",
+    "buyerTaxCode": "Tax code",
+    "buyerAddress": "Address",
+    "buyerIdCard": "ID number",
+    "buyerIdType": "ID type",
+    "buyerBudgetUnitCode": "Budget unit code",
+    "buyerEmail": "Email",
+    "hasTaxAuthorityCode": "With tax authority code",
+    "paymentMethod": "Payment method",
+    "linesMerged": "Merge lines",
+    "editLineNo": "Line",
+    "editDescription": "Description",
+    "editItemCode": "Item code",
+    "editUnit": "Unit",
+    "bookingRefSearch": "Add bills by booking ref.",
+    "reason": "Reason",
+    "agreementRef": "Agreement no.",
+    "agreementDate": "Agreement date",
+    "lineNo": "Line",
+    "description": "Description",
+    "itemCode": "Item code",
+    "unit": "Unit",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "amountBeforeTax": "Amount before tax",
+    "taxRateType": "Tax rate type",
+    "taxAmount": "Tax",
+    "actions": "Actions",
+    "select": "Select",
+    "hasAdjustmentTransaction": "Has adjustment",
+    "relationType": "Type",
+    "signedAt": "Signed at",
+    "relationReason": "Reason",
+    "isLocked": "Locked",
+    "providerCode": "Provider",
+    "sellerName": "Seller",
+    "taxAuthorityCode": "Tax authority code",
+    "amountInWords": "In words",
+    "cancelReason": "Cancel reason",
+    "createAction": "Create invoice",
+    "edit": "Edit draft",
+    "validate": "Validate",
+    "preview": "Preview",
+    "viewDetail": "View details",
+    "deleteDraft": "Delete draft",
+    "deleteDraftN": "Delete drafts ({{n}})",
+    "signAction": "Sign",
+    "signIssue": "Sign and issue",
+    "issue": "Issue",
+    "retry": "Retry issuing",
+    "reconcile": "Reconcile",
+    "cancelSigned": "Cancel signed invoice",
+    "cancelIssued": "Cancel invoice",
+    "adjust": "Adjust",
+    "replace": "Replace",
+    "relationChain": "Relation chain",
+    "signN": "Sign ({{n}})",
+    "moveToCreate": "Move to Create ({{n}})",
+    "createDraftN": "Create draft ({{n}})",
+    "selectAllEligible": "Select all eligible bills",
+    "showIneligible": "Show ineligible bills",
+    "emptyFiltered": "No rows match the filter",
+    "clearFilter": "Clear filter",
+    "loadError": "Could not load data",
+    "loadErrorHint": "Check the connection and try again",
+    "needsRecheckLabel": "Needs recheck",
+    "lateLabel": "Late",
+    "chipsLabel": "Status",
+    "chipAria": "Filter by status",
+    "bookingRefsHint": "Separate with commas, up to {{max}}",
+    "validateBlock": "{{n}} blocking issue(s): {{first}}",
+    "validateWarn": "{{n}} warning(s): {{first}}",
+    "validateOk": "No issues",
+    "validateWarnOnly": "No blocking issues; warnings remain",
+    "previewFailed": "Could not get the invoice file from the provider, try again later",
+    "deleteConfirm": "Delete draft {{no}}?",
+    "deleteConfirmN": "Delete {{n}} selected drafts?",
+    "deleteMax": "Up to {{max}} drafts per delete",
+    "deleted": "Draft deleted",
+    "lostResponse": "Lost response — click again to resend (no duplicate)",
+    "forbidden": "You do not have permission to perform this action",
+    "duplicate": "This command was already processed; the earlier result is kept.",
+    "failed": "The operation failed",
+    "reconciled": "Reconciled with the provider",
+    "signConfirmN": "Sign {{n}} selected drafts? Content becomes read-only and bills are locked.",
+    "signResult": "Signed {{done}}, failed {{failed}}: {{first}}",
+    "signedN": "Signed {{n}} invoice(s)",
+    "noEligibleSelected": "No eligible bill selected",
+    "noEligible": "No eligible bill",
+    "buyerSearchHint": "Type a name / tax code and click search",
+    "buyerNotFound": "No buyer found",
+    "taxCodeWarn": "Tax code is not 10 or 13 digits, please check",
+    "loadIdCard": "Load guest ID number",
+    "noLines": "No lines",
+    "noBills": "No bills",
+    "noRelations": "No related invoices",
+    "saveDraft": "Save draft",
+    "save": "Save",
+    "close": "Close",
+    "cancel": "Cancel",
+    "reload": "Reload",
+    "draftCreated": "Created {{n}} draft(s)",
+    "saved": "Saved",
+    "linesRebuilt": "Bills / merge changed: lines rebuilt, manual edits dropped",
+    "applyLine": "Apply to line",
+    "removeBill": "Remove bill",
+    "addBill": "Add bill",
+    "lineEditRequired": "Description and unit are required",
+    "lastBill": "A draft needs at least one bill — use Delete draft",
+    "testEnvironment": "Provider configuration is in Test mode: invoices go to the provider test environment, not real invoices",
+    "unknownResultHint": "The last result is unknown or the provider has no lookup: check the provider portal before retrying",
+    "manualReconcile": "I checked on the provider portal that the invoice has not been issued",
+    "manual": {
+      "reconcile": "I checked on the provider portal that the invoice has not been issued",
+      "cancel": "I cancelled this invoice on the provider portal and checked its status there"
+    },
+    "agreementHint": "Invoice already sent to the buyer: an agreement or error notice is recommended",
+    "noPersonalDataHint": "Do not put personal data (ID numbers, phone…) in the reason",
+    "err": {
+      "reason": {
+        "required": "Reason is required",
+        "length": "Reason must be 5 to 500 characters"
+      }
+    },
+    "yes": "Yes",
+    "no": "No",
+    "done": {
+      "sign": "Invoice signed",
+      "signIssue": "Invoice signed and issued",
+      "issue": "Invoice issued",
+      "cancelSigned": "Signed invoice cancelled",
+      "cancelIssued": "Invoice cancelled",
+      "adjust": "Adjustment draft created",
+      "replace": "Replacement draft created"
+    },
+    "section": {
+      "buyer": "Buyer",
+      "invoice": "Invoice",
+      "lines": "Lines",
+      "taxSummary": "Tax summary",
+      "bills": "Bills",
+      "candidates": "Bills to add",
+      "adjustment": "Adjustment",
+      "adjustBills": "Adjustment bills",
+      "relations": "Relation chain"
+    },
+    "drafts": {
+      "empty": "No drafts yet"
+    },
+    "uninvoiced": {
+      "title": "Uninvoiced bills",
+      "empty": "No uninvoiced bills in the range"
+    },
+    "create": {
+      "title": "Select bills to invoice",
+      "empty": "No bills match the filter"
+    },
+    "sign": {
+      "title": "Invoices to sign and signed",
+      "empty": "No invoices to sign"
+    },
+    "issued": {
+      "title": "Issued invoices",
+      "empty": "No issued invoices"
+    },
+    "createDialog": {
+      "title": "Create draft from {{n}} bill(s)",
+      "overLimit": "The invoice has {{lines}} lines from {{orders}} bookings, over the per-invoice limit.",
+      "merge": "Merge lines",
+      "split": "Split into {{groups}} drafts"
+    },
+    "editDialog": {
+      "title": "Edit draft {{no}}",
+      "titleReplacement": "Edit replacement draft {{no}}"
+    },
+    "adjustDialog": {
+      "title": "Edit adjustment draft {{no}}",
+      "noManualLine": "No manual lines: differences come from adjustment bill transactions"
+    },
+    "detailDialog": {
+      "title": "Invoice {{no}}"
+    },
+    "signDialog": {
+      "sign": {
+        "title": "Sign invoice",
+        "note": "Sign draft {{no}} for {{buyer}}, total {{total}}? Content becomes read-only and bills are locked.",
+        "ok": "Sign"
+      },
+      "signIssue": {
+        "title": "Sign and issue",
+        "note": "Sign draft {{no}} for {{buyer}}, total {{total}}? After signing it is sent to provider {{provider}}.",
+        "ok": "Sign and issue"
+      },
+      "issue": {
+        "title": "Issue invoice",
+        "note": "Issue invoice {{no}} for {{buyer}}, total {{total}} via provider {{provider}}?",
+        "ok": "Issue"
+      }
+    },
+    "reasonDialog": {
+      "cancelSigned": {
+        "title": "Cancel signed invoice {{no}}",
+        "note": "Cancelling unlocks the bills. If the provider already issued it, use Cancel issued invoice instead.",
+        "ok": "Cancel invoice"
+      },
+      "cancelIssued": {
+        "title": "Cancel invoice {{no}}",
+        "note": "Cancelling unlocks the bills so a new invoice can be created.",
+        "ok": "Confirm cancel"
+      },
+      "adjust": {
+        "title": "Adjust invoice {{no}}",
+        "note": "Creates an adjustment draft; pick adjustment bills next. The original keeps its bills locked.",
+        "ok": "Create adjustment draft"
+      },
+      "replace": {
+        "title": "Replace invoice {{no}}",
+        "note": "Creates a replacement draft with all bills of the original (current amounts).",
+        "ok": "Create replacement draft"
+      }
+    }
+  }
+}

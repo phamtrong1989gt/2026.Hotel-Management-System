@@ -1,5 +1,6 @@
 {
   "service": {
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "title": "Service management",
     "title-l": "Service list",
     "modal-create": "Add service",
@@ -37,9 +38,8 @@
     "createdDate": "Created date",
     "updatedDate": "Updated date",
     "sectionMain": "Main information",
-    "sectionPricing": "Price, tax, charge",
-    "sectionBilling": "Transaction posting",
     "sectionPayment": "Payment",
+    "sectionOther": "Other options",
     "chipsLabel": "Filter by status",
     "chipAria": "{{label}}, {{count}} services",
     "empty": "No services yet",
@@ -67,7 +67,7 @@
       "noProduct": "No product linked"
     },
     "billTypeOption": {
-      "0": "Default",
+      "0": "Per service",
       "1": "Per product"
     },
     "serviceTypePlaceholder": "Pick a service type",
@@ -75,7 +75,6 @@
     "warehouseDefault": "Default: Main warehouse",
     "warehouseSearch": "Type the warehouse code or name",
     "pickFromCatalog": "Pick from catalog",
-    "cashPlaceholder": "Pick Yes or No",
     "pickTypeFirst": "Pick a service type before saving",
     "priceRange": "Price must be a whole amount from {{min}} to 9,999,999,999,999",
     "taxRateRange": "Tax rate must be between {{min}} and {{max}}",
@@ -83,6 +82,7 @@
     "validToBeforeFrom": "The end date cannot be before the start date",
     "note": {
       "typeLocked": "Cannot be changed after creation",
+      "discountLock": "Entered when posting; no products",
       "pickType": "Pick a service type to continue: Revenue types have price, tax and charge; Payment types only have Code, Name and how the money is recorded.",
       "pricingReadonly": "Price, tax and charge are read-only here. To change them, use the Change price, tax, charge button on the service row.",
       "warehouse": "The new warehouse only applies to transactions created after saving.",

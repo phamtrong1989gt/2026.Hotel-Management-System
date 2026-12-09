@@ -23,6 +23,8 @@ open: []
 
 # F-15-17 — Danh sách dịch vụ sử dụng
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho Kế toán, Quản lý khách sạn và Lễ tân xem từng giao dịch dịch vụ (doanh thu) đã ghi trong một khoảng ngày kinh doanh, mỗi dòng một giao dịch, đủ đơn giá, chiết khấu, doanh thu thuần, phí dịch vụ, thuế và tổng cộng, để đối chiếu với khách và với hoá đơn. Đây là báo cáo chi tiết nên hiện đủ các cột thuế và phí, là ngoại lệ có tên của quy tắc "số tổng bằng `Total`" (R-15-17-19).
 

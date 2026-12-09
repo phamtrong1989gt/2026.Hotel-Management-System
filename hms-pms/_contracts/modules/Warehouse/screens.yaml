@@ -33,6 +33,8 @@ screens:
   # Hàng chip: MỘT cột chính = Trạng thái (bool `isActive`, chọn đơn) — cột duy nhất kiểu trạng thái.
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa M2, ẩn ở Kho chính — đúng F-02-16 M2).
   # Rỗng do lọc: câu riêng + «Xóa bộ lọc»; lỗi tải: «Thử lại» (không có trạng thái rỗng «chưa có dữ liệu» — luôn có Kho chính).
+  # Đổi khách sạn khi màn đang mở (A-140 C7 / A-145, lessons #25; khuôn Floor): CHỈ khi đơn vị THẬT SỰ đổi — lưới tăng lượt hotelTurn, bỏ dòng + lựa chọn + tổng số + chip của khách sạn cũ, xoá bộ lọc rồi tải lại; MỌI lệnh ghi hàng loạt
+  #   (kể cả «Thử lại», đồng ý Xoá hàng loạt, M6 đang mở, số đếm M6 về muộn) qua sameTurn — lượt cũ ⇒ báo warehouse.hotelChanged rồi không gửi. Làm mới tài khoản cùng đơn vị ⇒ chỉ tải lại, giữ bộ lọc.
   - name: WarehouseList
     type: list
     ui: { goal: "Xem, tìm và thao tác nhiều dòng kho của khách sạn đang làm việc.", emphasis: [code, name] }
@@ -41,7 +43,7 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: isActive, cell: status, preset: active, find: bool, width: 150 }
+      - { field: isActive, cell: status, preset: active, find: bool }   # độ rộng do lõi tính (UL27, A-140 C8)
       - { field: createdDate, cell: createdDate, width: 150 }
       - { field: updatedDate, cell: updatedDate, width: 150 }
     filters: [code, name, isActive]
@@ -55,6 +57,8 @@ screens:
   # FE dựng TAY (không có khoá trong screens.yaml — GAP G3; cùng _pending ServiceType_slc-thieu-visiblewhen… `lockedWhen`): (a) Kho chính (Code = KHO_CHINH): ô Mã + công tắc Trạng thái khoá thật (disabled) kèm lý do,
   #   dải g-note «Kho chính là kho mặc định: mã không đổi được, không ngừng sử dụng, không xoá», ẨN nút Xoá (UI-02-16-2); (b) khi sửa kho thường: tắt công tắc bị chặn vì kho xuất của dịch vụ ⇒ thông báo lỗi trong hộp nêu ≤ 10 mã dịch vụ dạng nhãn
   #   kèm «và N dịch vụ khác» (CountReferences — ActiveCount / ActiveCodes; KHÔNG liên kết điều hướng — UI-02-16-3), giữ hộp.
+  # Khoá lạc quan (A-140 C2): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở (A-145; sameHotel so đơn vị lúc mở) ⇒ hotelChanged:
+  #   chặn Lưu / kiểm Xoá / Xoá, kiểm lại SAU await đếm M4 — báo warehouse.hotelChanged, không gửi lệnh nào của khách sạn cũ.
   - name: WarehouseForm
     type: form-dialog
     ui: { goal: "Thêm kho mới hoặc sửa kho đang chọn.", emphasis: [code, name] }

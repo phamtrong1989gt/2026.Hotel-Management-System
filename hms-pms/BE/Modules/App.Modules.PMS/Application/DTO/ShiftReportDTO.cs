@@ -81,13 +81,19 @@ public class ShiftReportDTO
     /// <summary>Mốc đóng ngày nằm trong ca.</summary>
     public List<ShiftDayCutDTO> DayCuts { get; set; } = [];
 
-    // R88-OK: khối 5a in một lần; số dòng do #27 (F-10-08) sinh khi ghi khoản nộp két của chủ ca — đợt 1 chưa có dòng nào; tổng TotalDrop tính từ chính danh sách này nên chưa cắt trần — #27 phải thêm trần + tổng tính ở CSDL (backlog).
+    // R88-OK: khối 5a in một lần; khoản do #27 (F-10-08) ghi; trần 200 khoản Nộp két MỚI NHẤT (sắp lại tăng dần theo giờ) kèm DropCount = tổng số khoản thật; TotalDrop tính trên MỌI khoản (không trên danh sách đã cắt).
     /// <summary>5a Nộp két.</summary>
     public List<ShiftCashMovementDTO> Drops { get; set; } = [];
 
-    // R88-OK: khối 5b in một lần; số dòng do #27 sinh khi ghi khoản chi — đợt 1 chưa có dòng nào; tổng TotalPayout tính từ chính danh sách này nên chưa cắt trần — #27 phải thêm trần + tổng tính ở CSDL (backlog).
+    /// <summary>Tổng số khoản Nộp két THẬT của ca (khối 5a chỉ trả tối đa 200 khoản mới nhất).</summary>
+    public int DropCount { get; set; }
+
+    // R88-OK: khối 5b in một lần; khoản do #27 ghi; trần 200 khoản Chi MỚI NHẤT (sắp lại tăng dần theo giờ) kèm PayoutCount = tổng số khoản thật; TotalPayout tính trên MỌI khoản (không trên danh sách đã cắt).
     /// <summary>5b Chi tiền mặt.</summary>
     public List<ShiftCashMovementDTO> Payouts { get; set; } = [];
+
+    /// <summary>Tổng số khoản Chi tiền mặt THẬT của ca (khối 5b chỉ trả tối đa 200 khoản mới nhất).</summary>
+    public int PayoutCount { get; set; }
 
     // R88-OK: khối 5c in một lần, chỉ chủ ca sửa khi ca còn mở và mỗi lần cần lý do; trần 200 lần sửa MỚI NHẤT (sắp lại tăng dần theo giờ — R-10-05-23) kèm OpeningEditCount = tổng số lần sửa thật.
     /// <summary>5c Sửa tiền đầu ca.</summary>

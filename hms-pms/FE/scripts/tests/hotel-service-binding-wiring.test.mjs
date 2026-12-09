@@ -53,15 +53,25 @@ test('Dữ liệu: KHÔNG SearchPaged — bảng sáu dòng đọc bằng GetBin
   assert.match(list, /onHotelPicked\(value: unknown\): void \{\s*this\.hotelId = hotelIdOrNull\(value\);\s*this\.search\(\);/);
 });
 
-test('Ô lọc KHÁCH SẠN Ở ĐẦU màn: ct-select-for-api chọn MỘT, danh sách do máy chủ trả (SearchHotels), đứng TRƯỚC lưới; chọn sẵn khách sạn của vai trò (initialHotelId) chỉ khi người dùng chưa chọn gì', () => {
+test('Ô lọc KHÁCH SẠN Ở ĐẦU màn: ct-select-for-api chọn MỘT, danh sách do máy chủ trả (SearchHotels), đứng TRƯỚC lưới; danh sách về muộn chỉ áp ĐÚNG lượt khách sạn (acceptHotels — hàm thuần, kiểm ở hotel-service-binding.util.test.mjs)', () => {
   const select = /<ct-select-for-api\b[^>]*>/.exec(listHtml)?.[0] ?? '';
   assert.ok(select, 'thiếu ô lọc Khách sạn');
   for (const binding of ['[dataSource]="hotelApiUrl"', '[filteredOptions]="hotels$"', '[selectedValue]="hotelId"', '(valueChange)="onHotelPicked($event)"']) assert.ok(select.includes(binding), `ô lọc thiếu ${binding}`);
   const order = ['<g-header', '<ct-select-for-api', '<g-table-template'].map((n) => listHtml.indexOf(n));
   assert.ok(order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2], `thứ tự đầu màn: ${JSON.stringify(order)}`);
   assert.match(service, /get hotelSearchUrl\(\): string \{\s*return `\$\{this\.url\}\/SearchHotels`;/);
-  assert.match(list, /if \(this\.hotelId === null\) this\.hotelId = initialHotelId\(list\);/);
+  assert.match(list, /const next = acceptHotels\(turn, this\.hotelTurn, this\.hotelId, list\);\s*if \(!next\) return;\s*this\.hotels = next\.hotels;\s*this\.hotelId = next\.hotelId;/);
   assert.match(list, /this\.service\.searchHotels\(\)\.pipe\(\s*map\(\(res\) => \(this\.responseAdapter\.mutation\(res\)\.ok \? hotelOptionsOf\(/);
+});
+
+test('Đổi khách sạn (khuôn Floor, lessons #25): onContextChanged quyết bằng contextChangeAction (hàm thuần); «reset» ⇒ tăng lượt, BỎ hotelId + danh sách cũ, nạp LẠI SearchHotels rồi tải bảng', () => {
+  const body = bodyOf(list, 'protected override onContextChanged\\(change: ContextChange\\): void \\{', '  ');
+  assert.ok(body.length > 100, 'không trích được thân onContextChanged');
+  assert.match(body, /contextChangeAction\(change\.kind, this\.loadedDepartment, this\.roleContext\.currentDepartment\)/);
+  const order = ['this.hotelTurn++', 'this.hotelId = null', 'this.hotels = []', 'this.loadHotels()', 'this.search()'].map((n) => body.indexOf(n));
+  assert.ok(order.every((i) => i >= 0), `thiếu bước: ${JSON.stringify(order)}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, `thứ tự bước: ${JSON.stringify(order)}`);
+  assert.ok(!/readonly hotels\$/.test(list), 'hotels$ phải nạp lại được khi đổi khách sạn');
 });
 
 test('Lưới SÁU dòng cố định: KHÔNG ô chọn dòng, KHÔNG phân trang / g-table-footer, KHÔNG hàng tìm, KHÔNG Thêm / Xuất / Nhập Excel; nút trang chỉ Lịch sử (lõi); cột đủ theo spec và không sắp', () => {
@@ -95,11 +105,12 @@ test('Nút dòng: Gán (dòng chưa gán, Edit) · Đổi (đã gán, Edit) · B
 test('Bỏ gán: LUÔN hỏi xác nhận nêu HẬU QUẢ của mã TRƯỚC khi gọi DeleteBinding; Huỷ / đóng ⇒ KHÔNG ghi; chỉ dòng đã gán', () => {
   const body = bodyOf(list, 'async unbind\\(el: HotelServiceBindingDTO\\) \\{', '  ');
   assert.ok(body.length > 500, 'không trích được thân unbind');
-  const order = ['if (!el?.isAssigned) return;', 'ConfirmationDialogComponent', 'code.${code}.consequence', 'if (ok !== true) return;', 'this.service.deleteBinding('].map((n) => body.indexOf(n));
+  const order = ['if (!el?.isAssigned) return;', 'const turn = this.hotelTurn;', 'deleteParamsOf(this.hotelId, expectedServiceIdOf(el))', 'ConfirmationDialogComponent', 'code.${code}.consequence', 'if (ok !== true) return;', 'if (turn !== this.hotelTurn)', 'this.service.deleteBinding('].map((n) => body.indexOf(n));
   assert.ok(order.every((i) => i >= 0), `thiếu bước: ${JSON.stringify(order)}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, `thứ tự bước: ${JSON.stringify(order)}`);
   assert.match(body, /variant: 'warn'/);
-  assert.match(body, /this\.service\.deleteBinding\(code, this\.hotelId\)/);
+  assert.match(body, /this\.service\.deleteBinding\(code, params\)/, 'gửi khách sạn + dịch vụ CHỤP lúc bấm (A-142), không đọc lại this.hotelId sau hộp xác nhận');
+  assert.match(body, /hotel-service-binding\.hotelChanged/);
 });
 
 test('Hộp Gán / Đổi: Khách sạn CHỌN SẴN theo ô lọc và DISABLED ngay khi dựng form (§1f); Dịch vụ = ct-select-for-api với [errorText] từ SearchEligibleServices theo MÃ + khách sạn; lưu bằng MỘT lệnh SaveBinding qua buildSavePayload', () => {
@@ -112,16 +123,36 @@ test('Hộp Gán / Đổi: Khách sạn CHỌN SẴN theo ô lọc và DISABLED 
   for (const binding of ['[errorText]="serviceError"', '[filteredOptions]="eligible$"', '[required]="true"', '(valueChange)="onServicePicked($event)"', '[selectedLabel]="currentLabel"']) assert.ok(select.includes(binding), `ô Dịch vụ thiếu ${binding}`);
   assert.match(edit, /this\.service\.eligibleServiceSearchUrl\(this\.bindingCode, hotelId\)/);
   assert.match(edit, /this\.service\.searchEligibleServices\(this\.bindingCode, hotelIdOrNull\(this\.data\?\.hotelId\), ''\)/);
-  assert.match(edit, /firstValueFrom\(this\.service\.saveBinding\(buildSavePayload\(raw\.hotelId, this\.bindingCode, raw\.serviceId\)\)\)/);
+  assert.match(edit, /firstValueFrom\(this\.service\.saveBinding\(buildSavePayload\(raw\.hotelId, this\.bindingCode, raw\.serviceId, expectedServiceIdOf\(this\.data\?\.dto\)\)\)\)/, 'gửi dịch vụ ĐANG THẤY (A-142)');
+  assert.match(edit, /if \(!isStaleBindingReply\(m\)\) return res;\s*this\.gSnack\.warn\(\{ title: m\.message \?\? '' \}\);\s*this\.close\(\);\s*return null;/, 'ERR-STATE ⇒ báo + đóng hộp (màn nạp lại bảng), không đặt lỗi dưới ô');
+  assert.match(edit, /if \(this\.hotelChanged \|\| !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) return this\.errorResult\(this\.translate\.instant\('hotel-service-binding\.hotelChanged'\)\);/, 'đổi khách sạn khi hộp mở ⇒ KHÔNG gửi (kiểm cả đơn vị hiện tại — lessons #25)');
   assert.match(list, /super\.openEditDialog\(HotelServiceBindingEditComponent, data, 'dialog-md', undefined, \{ hotelId: this\.hotelId, hotelName: hotel\?\.displayName \?\? '' \}\)/);
   assert.ok(!editHtml.includes('<mat-error') && !editHtml.includes('g-field__note--warn'), 'lỗi máy chủ qua [errorText] / cơ chế lõi — không `<mat-error>` / `<p>` tay');
   assert.match(service, /eligibleServiceSearchUrl\(bindingCode: string, hotelId: number \| null\): string \{[\s\S]*?new URLSearchParams\(\{ bindingCode \}\)[\s\S]*?query\.set\('hotelId', String\(hotelId\)\)/);
 });
 
+test('Hộp Gán / Đổi — đổi khách sạn khi hộp mở (A-145): onContextChanged quyết bằng dialogShouldLock (hàm thuần, CHỈ khi khách sạn thật sự đổi) ⇒ bật hotelChanged + báo MỘT lần; ô Dịch vụ [disabled] + [searchBlocked] (ngừng gọi tìm với khách sạn cũ); footer [readonly]; g-note', () => {
+  const body = bodyOf(edit, 'protected override onContextChanged\\(change: ContextChange\\): void \\{', '  ');
+  assert.ok(body.length > 80, 'không trích được thân onContextChanged');
+  const order = ['if (!dialogShouldLock(change.kind, this.hotelChanged, this.openedDepartment, this.roleContext.currentDepartment)) return;', 'this.hotelChanged = true;', "this.translate.instant('hotel-service-binding.hotelChanged')", 'this.cdr.markForCheck();'].map((n) => body.indexOf(n));
+  assert.ok(order.every((i) => i >= 0), `thiếu bước: ${JSON.stringify(order)}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, `thứ tự bước: ${JSON.stringify(order)}`);
+  assert.match(edit, /import \{[^}]*\bdialogShouldLock\b[^}]*\} from '\.\.\/hotel-service-binding\.util';/);
+  assert.match(edit, /private readonly openedDepartment = this\.roleContext\.currentDepartment;/, 'chụp đơn vị LÚC MỞ hộp');
+  const select = /<ct-select-for-api\b[^>]*serviceApiUrl[^>]*>/.exec(editHtml)?.[0] ?? '';
+  assert.ok(select.includes('[disabled]="hotelChanged"'), 'ô Dịch vụ phải KHOÁ khi khách sạn đổi');
+  assert.ok(select.includes('[searchBlocked]="hotelChanged"'), 'ô Dịch vụ phải NGỪNG gọi SearchEligibleServices với khách sạn cũ (tránh 403 ⇒ /error)');
+  const footer = /<g-dialog-footer\b[^>]*>/.exec(editHtml)?.[0] ?? '';
+  assert.ok(footer.includes('[readonly]="hotelChanged"'), 'chân hộp chỉ còn Đóng khi khách sạn đổi');
+  assert.match(editHtml, /@if \(hotelChanged\) \{\s*<div class="g-note g-note--warn">[\s\S]*?'hotel-service-binding\.hotelChanged' \| translate/, 'g-note báo khách sạn đã đổi');
+});
+
 test('Hộp Gán / Đổi: không GetById (dòng không có id) — detailApi trả EMPTY; không nút Xóa; Lưu khi form lỗi nhảy tới ô lỗi; khối xem trước CHỈ ĐỌC đủ bốn dòng Giá · Thuế · Phí · Giá đã gồm thuế phí + ghi chú «dùng nút Đổi giá, thuế, phí»', () => {
   assert.match(edit, /override detailApi\(\): Observable<any> \{\s*return EMPTY;\s*\}/);
   assert.ok(!/\[deleteApi\]|\[roleDelete\]/.test(editHtml), 'Bỏ gán là nút dòng + hộp xác nhận ở màn danh sách');
-  assert.match(editHtml, /<g-dialog-footer\b[^>]*\[saveApi\]="saveApi"[^>]*\[hideSaveNew\]="true"[^>]*\[jumpToInvalid\]="true"/);
+  // UL22 MIỄN TRỪ có chủ đích (A-143, decisions #9 — dev chốt 2026-12-03): bảng 6 dòng cố định, lệnh Gán / Đổi không có Id ⇒ khung coi là Thêm; nút phụ «Lưu và thêm mới» vô nghĩa và
+  // giữ data.dto cũ ⇒ Lưu lần 2 ERR-STATE đóng hộp. Chân hộp: Đóng · «Lưu & đóng». Miễn trừ ghi bằng dấu `<!-- SAVENEW-NA: <lý do> -->` ngay trên footer (fe-layout-lint UL22, 2026-12-05 — trước ở sổ nợ dự án).
+  assert.match(editHtml, /<g-dialog-footer\b[^>]*\[saveApi\]="saveApi"[^>]*\[jumpToInvalid\]="true"[^>]*\[hideSaveNew\]="true"/, 'thiếu [hideSaveNew]="true" ⇒ «Lưu và thêm mới» với data.dto cũ');
   assert.match(edit, /beforeFocusInvalid\(\): void \{\s*this\.cdr\.detectChanges\(\);\s*\}/);
   assert.match(editHtml, /<ct-info \[options\]="previewFacts"/);
   for (const key of ['price', 'taxRate', 'serviceCharge', 'isNET']) assert.match(edit, new RegExp(`label: 'hotel-service-binding\\.preview\\.${key}'`), `khối xem trước thiếu dòng ${key}`);
@@ -132,7 +163,9 @@ test('Hộp Gán / Đổi: không GetById (dòng không có id) — detailApi tr
 test('Service ↔ BE: mọi route FE gọi có thật ở HotelServiceBindingController; quyền: đọc = Index · SaveBinding = Edit (POST) · DeleteBinding = Delete (DELETE /{bindingCode}); FE không tham số HotelId bắt buộc (chỉ lựa chọn); không RAW_ERROR', (t) => {
   for (const ep of ["'/GetBindings'", "'/SearchHotels'", "'/SearchEligibleServices'", "'/SaveBinding'", '/DeleteBinding/']) assert.ok(service.includes(ep), `service thiếu ${ep}`);
   assert.match(service, /this\.http\.post<ApiResponseData<HotelServiceBindingDTO>>\(this\.url \+ '\/SaveBinding', payload\)/);
-  assert.match(service, /this\.http\.delete<ApiResponseData<HotelServiceBindingDTO>>\(`\$\{this\.url\}\/DeleteBinding\/\$\{encodeURIComponent\(bindingCode\)\}`/);
+  assert.match(service, /this\.http\.delete<ApiResponseData<HotelServiceBindingDTO>>\(`\$\{this\.url\}\/DeleteBinding\/\$\{encodeURIComponent\(bindingCode\)\}`, this\.appCommon\.getHeaders\(params\)\)/);
+  const del = readBe('Application', 'Command', 'DeleteHotelServiceBindingCommand.cs');
+  if (del) assert.match(del, /\[Required[^\]]*\]\s*public int\? ExpectedServiceId \{ get; set; \}/, 'BE: Bỏ gán đòi ExpectedServiceId');
   assert.match(service, /serverAPI \+ '\/api\/main\/HotelServiceBinding'/);
   assert.ok(!/RAW_ERROR|HttpContext/.test(service));
   assert.match(model, /hotelId: number \| null;\s*bindingCode: string;\s*serviceId: number \| null;/);
@@ -142,7 +175,7 @@ test('Service ↔ BE: mọi route FE gọi có thật ở HotelServiceBindingCon
     assert.match(ctrl, new RegExp(`\\[AuthorizePermission\\("${perm}"\\)\\]\\s*\\[${verb}\\("${route.replace(/[{}]/g, '\\$&')}"\\)\\]`), `BE: ${route} phải là ${verb} + quyền ${perm}`);
   }
   const cmd = readBe('Application', 'Command', 'SaveHotelServiceBindingCommand.cs');
-  if (cmd) for (const p of ['HotelId', 'BindingCode', 'ServiceId']) assert.match(cmd, new RegExp(`public [\\w?]+ ${p} \\{ get; set; \\}`), `BE: SaveHotelServiceBindingCommand thiếu ${p}`);
+  if (cmd) for (const p of ['HotelId', 'BindingCode', 'ServiceId', 'ExpectedServiceId']) assert.match(cmd, new RegExp(`public [\\w?]+ ${p} \\{ get; set; \\}`), `BE: SaveHotelServiceBindingCommand thiếu ${p}`);
 });
 
 test('i18n: vi và en CÙNG bộ khoá lá và CÙNG tham số; một khoá gốc `hotel-service-binding`; đủ ý nghĩa + hậu quả cho CẢ SÁU mã (đúng BINDING_CODES của model)', () => {
@@ -159,9 +192,9 @@ test('i18n: vi và en CÙNG bộ khoá lá và CÙNG tham số; một khoá gố
     assert.deepEqual(params(lv[key]), params(le[key]), `tham số của ${key} lệch giữa vi và en`);
   }
   const codes = [...(/BINDING_CODES = \[([^\]]*)\]/.exec(model)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
-  assert.deepEqual(codes, ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION']);
+  assert.deepEqual(codes, ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION', 'DEPOSIT']);   // DEPOSIT thêm CUỐI 2026-12-03 (R-02-12-20)
   for (const lang of [vi, en]) {
-    assert.deepEqual(Object.keys(lang['hotel-service-binding'].code), codes, 'khoá code.* phải đủ sáu mã theo thứ tự');
+    assert.deepEqual(Object.keys(lang['hotel-service-binding'].code), codes, 'khoá code.* phải đủ bảy mã theo thứ tự');
     for (const c of codes) assert.ok(lang['hotel-service-binding'].code[c].meaning && lang['hotel-service-binding'].code[c].consequence, `thiếu ý nghĩa / hậu quả của ${c}`);
     assert.deepEqual(params(lang['hotel-service-binding'].dialog.titleAssign), ['code', 'meaning']);
     assert.deepEqual(params(lang['hotel-service-binding'].confirm.unassign.target), ['code', 'service']);

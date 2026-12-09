@@ -43,7 +43,7 @@ public sealed class ServiceDuplicateByHotelTests : IDisposable
         (await _rig.Request(ServiceServiceRig.Dept1).Service.Edit(stop)).Status.Should().BeTrue();
 
         var reuse = await _rig.Request(ServiceServiceRig.Dept1).Service.Create(ServiceServiceRig.NewRevenue(_type1, _unit, "TP", "Moi"));
-        var keepOwn = ServiceServiceRig.EditOf(current);
+        var keepOwn = ServiceServiceRig.EditOf((await _rig.Request(ServiceServiceRig.Dept1).Service.GetById(id)).Data!);   // mở lại hộp: mốc mới sau lần Ngừng sử dụng (A-142)
         keepOwn.Status = false; keepOwn.Name = "Tien phong (sua)";
         var edit = await _rig.Request(ServiceServiceRig.Dept1).Service.Edit(keepOwn);
         (await _rig.Request(ServiceServiceRig.Dept1).Service.Delete(id)).Status.Should().BeTrue();

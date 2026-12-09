@@ -1,5 +1,6 @@
 <!-- form/einvoice-provider-form.component.html — M2 «Hộp cấu hình» (form-dialog lg, F-09-04 mục Giao diện M2; UI/UX phức tạp HOÃN — control có sẵn, không SCSS riêng).
-     Hai nhóm: «Kết nối» và «Khoá riêng của [Nhà cung cấp]». Lỗi chặn của máy chủ ở ghi chú đầu thân (giữ mọi giá trị), lỗi theo ô dưới ô. Footer: Lưu + Đóng; KHÔNG Xoá, KHÔNG «Lưu và thêm mới».
+     Hai nhóm: «Kết nối» và «Khoá riêng của [Nhà cung cấp]». Lỗi chặn của máy chủ ở ghi chú đầu thân (giữ mọi giá trị), lỗi theo ô dưới ô; Lưu khi form lỗi ⇒ footer [jumpToInvalid] nhảy tới ô lỗi đầu. Footer: Lưu + Đóng; KHÔNG Xoá, KHÔNG «Lưu và thêm mới»
+     (MIỄN TRỪ UL22 dev chốt — decisions #34 / A-145: mỗi khách sạn một cấu hình mở, Thêm mới ĐÓNG dòng đang mở ⇒ «Lưu và thêm mới» chỉ đóng ngay dòng vừa thêm).
      Ô khoá bí mật kiểu mật khẩu (autocomplete new-password do control lõi đặt); tên đăng nhập và khoá riêng autocomplete off — trình duyệt không tự điền khoá đăng nhập vào đây. -->
 <g-dialog-header [data]="data" [title]="headerTitle" icon="receipt_long" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -104,4 +105,5 @@
     </form>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'einvoice-provider.save' | translate" [hideSaveNew]="true" [loading]="state !== 'ready'" [closeAction]="close.bind(this)" />
+<!-- SAVENEW-NA: decisions #34 / A-145 — mỗi khách sạn một cấu hình mở, Thêm mới ĐÓNG dòng đang mở ⇒ «Lưu và thêm mới» chỉ đóng ngay dòng vừa thêm. -->
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'einvoice-provider.save' | translate" [hideSaveNew]="true" [loading]="state !== 'ready'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

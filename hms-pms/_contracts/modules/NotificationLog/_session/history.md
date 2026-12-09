@@ -1,0 +1,10 @@
+# History — NotificationLog
+
+Dòng MỚI NHẤT ở TRÊN. Khuôn + ý nghĩa cột: `_bmad/custom/module-session-standard.md` §2.1. Quá 20 dòng → chuyển dòng cũ nhất sang [history-archive.md](history-archive.md).
+
+**Loại** `GEN` · `VIBE` · `SPEC` · `FIX` · `HOTFIX` — **Spec** `synced` · `drift#N` · `n/a` — **Kiểm** `khoá=giá-trị;` (build test probes review fe-review check tsc ngc screens security log perf usage; giá trị ok · warn(n) · fail · na · số) — **fp** dấu vân tay (`node _bmad/tests/module-session-check.mjs --module NotificationLog --print-fp`).
+
+| Ngày | Loại | Thay đổi | Tệp | Spec | Kiểm | fp |
+|---|---|---|---|---|---|---|
+| 2026-12-09 | FIX | Hộp thoại không còn tự đóng khi lõi đồng bộ danh mục / làm mới tài khoản cùng khách sạn (mất phần đang nhập); chỉ đóng khi đổi khách sạn | src/Apps/PMS/FE/src/app/features/main/notification-log/resend-other/notification-resend-other.component.ts, src/Apps/PMS/FE/src/app/features/main/notification-log/alerts/notification-alert-detail.component.ts, src/Apps/PMS/FE/src/app/features/main/notification-log/detail/notification-log-detail.component.ts, src/Apps/PMS/FE/scripts/tests/dialog-context-and-money-rules.test.mjs | n/a | build=na(lượt chỉ sửa FE; build FE do hook chặn, coder tự build); test=2653/0(FE toàn bộ); tsc=ok; ngc=ok; review=na(lượt không sửa BE); fe-review=ok(soát độc lập chỉ ra lỗi; bản sửa tự soát + test canh); check=ok; screens=na(screens.yaml không đổi); ui-snap=na(không đổi giao diện; hành vi canh bằng test, chưa bấm riêng màn này) | cf1b3c4815f390c2 |
+| 2026-12-03 | GEN | gen-module 45 (A-147): F-14-04/05/06 (K73–K76) — 12 endpoint, 8 màn, 3 entity mới; IMessageDispatcher (Fake mặc định), job lịch RunAs (chưa cấu hình ⇒ không quét), cảnh báo EV-10/13/14/23, EV-24/30 che trong giao dịch nơi phát; 2 mã lý do mới (CK nới đã chạy); sso-120 đã chạy; review 3 vòng (4 major đã sửa); 4c 13✅/3⚠️/7 N/A | spec 6 tệp + BE ~75 + FE 19 + test 4 + 2 SQL (scope-gaps 100/100) | synced | test=4016/0; build=ok; tsc=ok; ngc=ok; review=warn(2); fe-review=ok; screens=ok; check=warn(3 ngoài module); security=ok; log=ok; ui-snap=skip(chưa có tài khoản) | 355f54b7ecdd145d |

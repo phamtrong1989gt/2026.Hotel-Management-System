@@ -48,8 +48,8 @@ public sealed class ServiceTypeCommandBindingTests
 
     /// <summary>JSON Sửa KHÔNG có <c>status</c> / <c>requireRoom</c> ⇒ bị từ chối (lệnh Sửa không được lặng lẽ bật lại hay đổi Gắn phòng).</summary>
     [Theory]
-    [InlineData("""{"id":1,"code":"PHONG","name":"Phòng","nature":0,"requireRoom":true}""", "Status", "Trạng thái không được để trống")]
-    [InlineData("""{"id":1,"code":"PHONG","name":"Phòng","nature":0,"status":true}""", "RequireRoom", "Gắn phòng không được để trống")]
+    [InlineData("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"PHONG","name":"Phòng","nature":0,"requireRoom":true}""", "Status", "Trạng thái không được để trống")]
+    [InlineData("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"PHONG","name":"Phòng","nature":0,"status":true}""", "RequireRoom", "Gắn phòng không được để trống")]
     public void Sua_ThieuTrangThaiHoacGanPhong_BiTuChoi(string json, string field, string message)
     {
         var command = JsonConvert.DeserializeObject<EditServiceTypeCommand>(json, MvcJson)!;
@@ -83,5 +83,20 @@ public sealed class ServiceTypeCommandBindingTests
 
         (existing.Code, existing.Name, existing.Nature, existing.RequireRoom, existing.PaymentKind, existing.Status).Should().Be(("PHONG", "Phong", EServiceTypeNature.Revenue, true, null, false));
         (existing.Id, existing.HotelId, existing.CreatedUser).Should().Be((5, 2, 9));
+    }
+
+    /// <summary>(A-140 C2) Lệnh Sửa thiếu <c>expectedUpdatedDate</c> ⇒ MVC từ chối dưới khoá <c>ExpectedUpdatedDate</c> (không mặc định); có mốc 7 chữ số lẻ ⇒ giải mã ĐÚNG tick (giao diện gửi lại NGUYÊN chuỗi — so bằng Ticks).</summary>
+    [Fact]
+    public void Sua_ThieuMocExpectedUpdatedDate_BiTuChoi_CoMocGiuDungTick()
+    {
+        var noStamp = JsonConvert.DeserializeObject<EditServiceTypeCommand>("""{"id":1,"code":"PHONG","name":"Phòng","nature":0,"requireRoom":true,"status":true}""", MvcJson)!;
+        noStamp.ExpectedUpdatedDate.Should().BeNull();
+        var error = Validate(noStamp).Should().ContainSingle().Subject;
+        error.MemberNames.Should().Equal(nameof(EditServiceTypeCommand.ExpectedUpdatedDate));
+        error.ErrorMessage.Should().Be(CatalogEditStamp.ExpectedRequiredMessage);
+
+        var stamped = JsonConvert.DeserializeObject<EditServiceTypeCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"PHONG","name":"Phòng","nature":0,"requireRoom":true,"status":true}""", MvcJson)!;
+        Validate(stamped).Should().BeEmpty();
+        stamped.ExpectedUpdatedDate!.Value.Ticks.Should().Be(new DateTime(2026, 1, 2, 3, 4, 5).AddTicks(1234567).Ticks);
     }
 }

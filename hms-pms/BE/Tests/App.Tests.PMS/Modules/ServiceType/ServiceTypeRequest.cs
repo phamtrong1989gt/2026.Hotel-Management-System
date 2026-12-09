@@ -47,7 +47,9 @@ public sealed class ServiceTypeRequest : IDisposable
 
         var currentUser = new FakeCurrentUserService(department) { UserId = 7 };
         var log = new LogService(new LogRepository(Db, _cache), currentUser);
-        var transaction = new TransactionExecutor(Db);
+        var transaction = new App.Tests.PMS.Modules.Service.BeforeTransactionHook(
+            new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(Db), rig.Isolations, () => { var inside = rig.InsideNextTransaction; rig.InsideNextTransaction = null; inside?.Invoke(Db); }),
+            () => { var before = rig.BeforeNextTransaction; rig.BeforeNextTransaction = null; before?.Invoke(Db); });
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
         var response = new FakeResponseService(mapper);
         Repository = new ServiceTypeRepository(Db, _cache, HotelCtx);
@@ -143,6 +145,15 @@ public sealed class ServiceTypeRequest : IDisposable
             PaymentKind = current.PaymentKind,
             Status = current.Status,
         };
+    }
+
+    /// <summary>Hàm làm gì: gọi Sửa như giao diện — gửi lại mốc ĐANG lưu (<c>UpdatedDate ?? CreatedDate</c>) khi lệnh chưa gán <c>ExpectedUpdatedDate</c> (A-140 C2). Tham số: <paramref name="model"/> — lệnh sửa. Trả về: phản hồi của dịch vụ. Tác dụng phụ: một câu SELECT + lệnh Sửa.</summary>
+    /// <param name="model">Lệnh sửa.</param>
+    /// <returns>Phản hồi Sửa.</returns>
+    public Task<PTCore.Domain.Core.APIResponse<App.Modules.PMS.Application.DTO.ServiceTypeDTO>> EditStamped(EditServiceTypeCommand model)
+    {
+        model.ExpectedUpdatedDate ??= App.Tests.PMS.Modules.Zone.EditStampReader.Of<ServiceTypeEntity>(Db, model.Id);
+        return Service.Edit(model);
     }
 
     /// <inheritdoc />

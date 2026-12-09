@@ -1,0 +1,17 @@
+# prep-prompt — Reservation ĐỢT 4 (dev chốt 2026-12-01, A-137)
+
+```
+Module: Reservation — MỞ RỘNG (đợt 1–3 đã có: D-47, D-52, D-63).
+DEV CHỐT (A-137)
+1. F-06-11 lô trên phòng-đơn của MỘT đơn: 6 loại (Check-in, Check-out, Huỷ, NoShow, Thêm nhiều phòng, Đổi ngày trả); chọn 1…CF-10 phòng-đơn (Thêm nhiều phòng: nhập bảng dòng); xem trước từng dòng → xác nhận MỘT lần → chạy tuần tự, mỗi dòng MỘT giao dịch riêng GỌI ĐÚNG lệnh đơn lẻ đợt 1–2 (không viết lại luật, không nhân bản kiểm tra); kết quả từng dòng; Thử lại dòng Lỗi; Tiếp tục khi lô dừng do ngày hệ thống đổi (ExpectedDate); tab nhật ký các lô của đơn.
+2. OQ-M06-072: Thử lại dòng đã ghi phí huỷ KHÔNG ghi lại phí — RequestId của lệnh phí xác định theo (BatchId, mã phòng-đơn, FEE). OQ-M06-028: Huỷ / NoShow lô dùng quyền đơn lẻ có sẵn + lý do bắt buộc, không thêm mã.
+3. BatchOperation tạo lúc XÁC NHẬN (không có dòng Chờ xác nhận từ lúc xem trước); tham số chung (giờ rời, ngày trả mới, lý do, chính sách trùng, khoá tệp tạm) lưu ParamsJson để Thử lại / Tiếp tục không bắt nhập lại. Nhận lô / dòng bằng TryClaim không chờ (khuôn CustomerErasureService.Batch của #20, A-129), đọc lại dòng dưới khoá, đóng lô + nhật ký lô MỘT lần. BatchOperation dùng chung với Housekeeping (#30) và Customer (#20): lọc theo OperationType, không đổi hành vi của họ.
+4. F-06-12 xếp phòng tự động: gợi ý VW-19 chỉ đọc, xác định, không giữ chỗ; thuật toán tham lam theo mã phòng-đơn (OQ-M06-058 giữ); sửa tay dòng gợi ý; áp dụng qua khung lô F-06-11, mỗi dòng gọi hàm gán phòng F-06-03; nhãn thông nhau tính lại theo phòng đang chọn; Thử lại cùng phòng cho dòng ERR-ROOM.
+5. F-06-13 nhập danh sách khách từ CSV UTF-8 / xlsx: Nhập › Xem trước (Hợp lệ, Cảnh báo trùng hồ sơ, Lỗi) › Kết quả, dòng lỗi không chặn dòng khác; chọn chính sách trùng; áp dụng bằng lô, mỗi dòng gán một khách vào một phòng-đơn (qua dịch vụ của #20 Customer nếu cần tạo / tìm hồ sơ — KHÔNG sửa tệp #20, thiếu hàm thì báo GAP); tệp tạm 24 giờ (CF-15 Hotel.GuestImportFileRetentionHours), xoá sớm khi lô kết thúc; kho tệp theo khuôn DeclarationTempFileStore của #37 (thư mục quyền chỉ tiến trình, tác vụ dọn); KHÔNG lưu số giấy tờ ở bảng của MOD-06 kể cả BatchOperationItem; Hold = Result 2 (Bỏ qua) + ResultCode HOLD; thứ tự phòng-đơn theo mã tăng dần, chạy theo số dòng tệp; nút Tải tệp mẫu; phân trang 100 dòng.
+6. Migration HMS.OPER (A-81, CR-01, chỉ THÊM cột nullable, idempotent, @DryRun, ghi adm.SchemaVersion theo khuôn /migrate): BatchOperation.ReservationId int NULL + chỉ mục (HotelId, ReservationId); BatchOperation.ParamsJson nvarchar(max) NULL; BatchOperationItem.FeeAmount decimal(15,2) NULL; BatchOperationItem.CustomerId int NULL. Cập nhật entity + cấu hình EF (thuộc tính nullable, không phá #20 / #30). Tệp scripts/sql/2026-12-01_<việc>.sql theo quy ước đặt tên migrate. Điều phối chạy SQL; agent KHÔNG chạy.
+7. Sự kiện: mỗi dòng phát đúng sự kiện của lệnh đơn lẻ (EV-04 / 08 / 09 / 20…); bên nhận Housekeeping giữ nguyên.
+8. Quyền theo tệp luồng §3 (Reservation/Batch*, SuggestRooms, ImportGuests); script 2026-12-01_sso-117_reservation-dot-4.sql (nhóm có sẵn, KHÔNG tạo nhóm gốc, @DryRun=1, @ConfirmDb trống, KHÔNG cấp quyền, tên hành động ≤ 100 ký tự).
+9. List trên query có binder dấu phẩy (A-131); trần cứng cho bảng nhập / gợi ý; H1; RequestId; IDOR khách sạn 2.
+10. Test hành vi + đột biến; hai lượt (spec,be rồi fe), một review.
+```
+- Quy ước: conventions.md (H1). Bài học: lessons.md (#3 đột biến trên BẢN SAO RIÊNG ngoài cây git, #13, #22, #25, #26, #29).

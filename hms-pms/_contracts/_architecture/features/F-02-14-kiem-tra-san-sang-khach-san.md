@@ -21,6 +21,8 @@ open: []
 
 # F-02-14 — Kiểm tra sẵn sàng khách sạn
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho quản trị viên xem khách sạn đang mở còn thiếu điều kiện cấu hình nào của MOD-02 trước khi chạy thật, để không phát hiện muộn khi lễ tân hoặc thu ngân đã thao tác (XF-01 bước 12). Chức năng **chỉ đọc** dữ liệu của chính MOD-02, không ghi và không chặn thao tác nào. Là tiện ích của luồng 12, không có vòng đời và không phải key quy trình.
 

@@ -107,14 +107,14 @@ public sealed class ProductWriteTests : IDisposable
         var product = await _rig.CreateAsync(ProductServiceRig.Dept1, ProductServiceRig.New(unit, "BIA", false, minibar));
         var logs = _rig.Count("SELECT COUNT(*) FROM \"Log\"");
 
-        var same = await _rig.Request(ProductServiceRig.Dept1).Service.EditPricing(new EditProductPricingCommand { Id = product.Id, Price = 25000, ImportPrice = 18000, UseWarehouse = false });
+        var same = await _rig.Request(ProductServiceRig.Dept1).Service.EditPricing(ProductServiceRig.PricingOf(product, 25000, 18000, false));
         same.Status.Should().BeTrue(same.Message);
         _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(logs, "không đổi giá trị thì không ghi (R-02-11-17)");
 
-        var odd = await _rig.Request(ProductServiceRig.Dept1).Service.EditPricing(new EditProductPricingCommand { Id = product.Id, Price = 25000.5m, ImportPrice = 18000, UseWarehouse = false });
+        var odd = await _rig.Request(ProductServiceRig.Dept1).Service.EditPricing(ProductServiceRig.PricingOf(product, 25000.5m, 18000, false));
         (odd.Status, odd.Field).Should().Be((false, "Price"));
 
-        var changed = await _rig.Request(ProductServiceRig.Dept1).Service.EditPricing(new EditProductPricingCommand { Id = product.Id, Price = 26000, ImportPrice = 18000, UseWarehouse = true });
+        var changed = await _rig.Request(ProductServiceRig.Dept1).Service.EditPricing(ProductServiceRig.PricingOf(product, 26000, 18000, true));
 
         changed.Status.Should().BeTrue(changed.Message);
         changed.Data!.NeedsOpeningStock.Should().BeTrue("Không → Có (R-02-11-18)");

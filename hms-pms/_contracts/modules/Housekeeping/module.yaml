@@ -1,0 +1,44 @@
+## ENTITY TREE — Housekeeping module (MOD-05 · F-05-03, module #30, A-117)
+## Room (root DÙNG CHUNG, chủ = Room #11) — chỉ ba cột buồng phòng; BatchOperation → BatchOperationItem (bảng nền tảng dùng chung, TẠO ở lượt này)
+## (đọc) Zone · Floor · RoomType · RoomAdvancedNote · AdvancedNote · ReservationRoom · Hotel · TimeSystem (VW-01) · CommandRequest (DC-08)
+## Atomic API scopes: Update / QuickUpdate → TX-12 một phòng · BatchUpdate / BatchRetry / BatchResume → mỗi dòng một TX-12 (TX-16) · ba bên nhận sự kiện (EV-08, EV-04, EV-10) chạy trong giao dịch của bên phát
+## Nguồn: PRD.md · F-05-03 (R-05-03-1…39) · prep-prompt «DEV CHỐT (A-117)» · _session/decisions.md
+
+module:
+  name: Housekeeping
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: Room
+  description: "Cập nhật trạng thái buồng phòng (F-05-03): một phòng (M1), đổi nhanh ở chế độ gọn (M2), đặt trạng thái cho nhiều phòng theo lô có kết quả từng dòng, thử lại, tiếp tục (M3, M4) — K65; tự đặt Dirty khi Check-out / Đổi phòng / đóng ngày (K66); trả trạng thái khi hoàn tác Check-out (K67 — chỗ cắm). Module KHÔNG sở hữu bảng: ghi ba cột buồng phòng của Room."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: Room,               modulePrefix: App, moduleName: Main, repo: IRoomRepository }              # root dùng chung — ghi 3 cột
+  - { entity: BatchOperation,     modulePrefix: App, moduleName: Main, repo: IBatchOperationRepository }    # TẠO MỚI (dùng chung)
+  - { entity: BatchOperationItem, modulePrefix: App, moduleName: Main, repo: IBatchOperationItemRepository }  # TẠO MỚI (dùng chung)
+  - { entity: CommandRequest,     modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }
+  - { entity: Zone,               modulePrefix: App, moduleName: Main, repo: IZoneRepository }
+  - { entity: Floor,              modulePrefix: App, moduleName: Main, repo: IFloorRepository }
+  - { entity: RoomType,           modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: RoomAdvancedNote,   modulePrefix: App, moduleName: Main, repo: IRoomAdvancedNoteRepository }
+  - { entity: AdvancedNote,       modulePrefix: App, moduleName: Main, repo: IAdvancedNoteRepository }
+  - { entity: ReservationRoom,    modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }
+  - { entity: Hotel,              modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+
+categoryData:
+  enums: [EHousekeepingStatus]     # đã có (Domain/Room.cs) — FE khoá housekeepingStatuses
+  sqlCache: []
+
+notes:
+  hotelScope: |
+    Mọi đọc / ghi qua repository CÓ PHẠM VI (H1): phòng / lô khách sạn khác ⇒ HotelAccessDeniedException ⇒ 403 (R-05-03-2). KHÔNG UpdateWhereAsync / ExecuteUpdate: nạp Room có phạm vi (theo dõi) rồi SaveChangesAsync (A-85).
+  lock: |
+    TX-12: khoá ĐỘC QUYỀN hàng Room bằng RowLockExtensions.LockRowsAsync của lõi (IHousekeepingRowLock, cài ở BatchOperationRepository.Locks.cs — cùng DbContext), chờ CF-31 + 5 giây; quá hạn ⇒ ERR-BUSY (R-05-03-10). KHÔNG khoá TimeSystem.
+  events: |
+    Nhận: EV-08 ReservationRoomCheckedOutEvent · EV-04 ReservationRoomMovedEvent (IEventHandler H3, ĐỒNG BỘ trong giao dịch bên phát) · EV-10 NightAuditClosedEvent (A-123: phát SAU commit TX-08, lỗi bên nhận không rollback; mỗi phòng một giao dịch TX-12 riêng + khoá Room + đọc lại dưới khoá). EV-27 ReservationRoomCheckOutUndoneEvent (K67 — HousekeepingCheckOutUndoneHandler, ĐỒNG BỘ trong giao dịch hoàn tác Check-out; A-146, decisions #17).
+    Phát: EV-16 HousekeepingStatusChangedEvent · EV-26 HousekeepingBatchFinishedEvent (H3; outbox chờ A-55).
+  log: |
+    adm.Log: dòng đổi giá trị theo PHÒNG (đối tượng «Room», Id phòng) — R-05-03-35…37; dòng tóm tắt lô theo LÔ (đối tượng «BatchOperation», Id lô).

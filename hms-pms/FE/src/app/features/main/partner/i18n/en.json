@@ -59,6 +59,7 @@
     "bulkDelete": "Delete selected",
     "bulkDeleteTitle": "Delete the selected partners",
     "bulkDeleteMessage": "Delete the selected partners? The default partner and partners still referenced by other records are kept and reported per row. This cannot be undone.",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "duplicate": {
       "title": "Duplicate partner warning",
       "summary": "{{n}} partners already share the name, tax code or phone number of this partner",

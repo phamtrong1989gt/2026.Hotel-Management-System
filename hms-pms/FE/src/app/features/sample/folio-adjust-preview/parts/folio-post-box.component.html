@@ -1,0 +1,20 @@
+<!-- parts/folio-post-box.component.html — hộp «Thêm giao dịch dịch vụ» / «Huỷ và ghi lại»: g-dialog-header · mat-dialog-content (thân = app-folio-post-body) · g-dialog-footer. Thanh dev mỏng ở chân. -->
+<g-dialog-header [data]="data" [title]="titleText" [icon]="replacing ? 'edit_note' : 'add_shopping_cart'" [close]="closeFn" [canClose]="confirmClose">
+  <!-- Nơi ghi (chỉ đọc) đứng cạnh tiêu đề thay cho dải riêng -->
+  <span title-suffix class="fpx__ctx" [matTooltip]="'folio.ctx.lockedTip' | translate">
+    <span class="g-text--muted">{{ 'folio.ctx.writeTo' | translate }}</span>
+    @for (seg of contextPath; track $index; let last = $last) {
+      <strong>{{ seg }}</strong>
+      @if (!last) { <span class="g-text--muted" aria-hidden="true">›</span> }
+    }
+    @if (ctx.autoMoved) { <span class="g-badge">{{ 'folio.main.autoMove' | translate }}</span> }
+  </span>
+</g-dialog-header>
+<mat-dialog-content>
+  <app-folio-post-body [style.--fpc-offset]="data.fromMain ? null : '19.5rem'" [phase]="postCase.phase" [form]="form" [options]="options" [services]="services" [rooms]="rooms" [recent]="recent" [selected]="selected" [replaceId]="replacing?.id ?? null"
+                       [amount]="amount" [gross]="gross" [done]="done" [products]="productRows" [quantityOptions]="quantityOptions" [pending]="pending" [productsMissing]="productsMissing"
+                       (step)="step($event)" (pickService)="pickService($event)" (retry)="retry()" />
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [saveApi]="saveApi" [saveLabel]="(replacing ? 'folio.replace.ok' : 'folio.post.save') | translate" saveIcon="check" [hideSaveNew]="!!replacing" [jumpToInvalid]="true"
+                 [loading]="postCase.phase !== 'ready'" [afterResetForNext]="afterResetForNext" [closeAction]="footerClose" />
+@if (!data.fromMain) { <app-folio-sample-bar [nav]="data.nav" /> }

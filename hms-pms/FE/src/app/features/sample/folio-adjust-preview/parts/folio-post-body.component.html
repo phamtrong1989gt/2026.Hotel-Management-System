@@ -1,0 +1,153 @@
+<!-- parts/folio-post-body.component.html — thân hộp «Thêm giao dịch dịch vụ» ba cột: Loại dịch vụ → Dịch vụ (danh sách + ô tìm) → phần nhập + tiền của giao dịch.
+     Ghép từ doc-v3: dialog-parts (dialog-2xl) · ct-field · ct-money · states-lifecycle. Mỗi cột tự cuộn, hộp không nhảy khi đổi dịch vụ. -->
+@switch (phase()) {
+  @case ('loading') { <div class="body-modal g-w-100"><g-skeleton [rows]="6" /></div> }
+  @case ('error') { <div class="body-modal g-w-100"><g-error-state title="folio.post.loadError" (retry)="retry.emit()" /></div> }
+  @default {
+    <form [formGroup]="form()" class="body-modal g-w-100 fpc" autocomplete="off">
+      @if (replaceId()) {
+        <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">warning</mat-icon><span class="g-note__body">{{ 'folio.replace.warn' | translate: { id: '#' + replaceId() } }}</span></div>
+      }
+      <div class="fpc__cols">
+        <!-- Cột 1: loại dịch vụ. Chấm = loại của dịch vụ đang nhập; số cam = món đã chọn mà chưa ghi -->
+        <nav class="fpc__types" [attr.aria-label]="'folio.postCols.types' | translate">
+          <p class="fpc__head">{{ 'folio.postCols.types' | translate }}</p>
+          <div class="fpc__scroll">
+            <button type="button" class="fpc__type" [class.is-on]="!searching() && typeId() === recentTab" [attr.aria-pressed]="!searching() && typeId() === recentTab" (click)="openType(recentTab)">
+              <mat-icon aria-hidden="true" class="icon-sm">history</mat-icon><span class="fpc__typename">{{ 'folio.postCols.recent' | translate }}</span>
+            </button>
+            @for (t of types(); track t.id) {
+              <button type="button" class="fpc__type" [class.is-on]="!searching() && typeId() === t.id" [attr.aria-pressed]="!searching() && typeId() === t.id" (click)="openType(t.id)">
+                <span class="fpc__typename" [class.is-current]="selected()?.serviceTypeId === t.id">{{ t.name }}</span>
+                @if (pendingByType()[t.id]; as n) { <span class="fpc__left g-text--xs">{{ n }}</span> }
+                <span class="g-text--xs g-text--muted">{{ t.count }}</span>
+              </button>
+            }
+          </div>
+        </nav>
+
+        <!-- Cột 2: dịch vụ của loại đang mở -->
+        <section class="fpc__services" [attr.aria-label]="'folio.postCols.services' | translate">
+          <label class="fpc__search">
+            <mat-icon aria-hidden="true" class="icon-sm">search</mat-icon>
+            <input type="text" [value]="keyword()" [placeholder]="'folio.postCols.search' | translate" [attr.aria-label]="'folio.postCols.search' | translate" (input)="keyword.set($any($event.target).value)" (keydown.enter)="pickFirst($event)" />
+          </label>
+          @if (serviceMissing) { <p class="g-text--sm g-text--error fpc__missing" role="alert">{{ 'folio.postCols.serviceRequired' | translate }}</p> }
+          <div class="fpc__scroll">
+            @for (hit of visible(); track hit.service.id) {
+              <button type="button" class="fpc__svc" [class.is-on]="selected()?.id === hit.service.id" [attr.aria-pressed]="selected()?.id === hit.service.id" (click)="pick(hit)">
+                <span class="fpc__svcname">
+                  <span>{{ hit.service.name }}</span>
+                  @if (searching() || typeId() === recentTab) { <span class="g-text--xs g-text--muted">{{ hit.service.serviceTypeName }}@if (hit.product) { › {{ hit.product }} }</span> }
+                  @if (pending()[hit.service.id]; as n) { <span class="g-text--xs g-text--warn">{{ 'folio.postCols.pendingItems' | translate: { n: n } }}</span> }
+                </span>
+                <span class="fpc__svcprice">
+                  @if (hit.service.billType === 1) {
+                    <span class="g-text--xs g-text--muted">{{ 'folio.postCols.byProduct' | translate }}</span>
+                  } @else {
+                    <span class="g-num">{{ money(hit.service.price) }}</span>
+                    <span class="g-text--xs g-text--muted">{{ (hit.service.isNET ? 'folio.postCols.net' : 'folio.postCols.notNet') | translate }}</span>
+                  }
+                </span>
+              </button>
+            } @empty {
+              <p class="g-text--sm g-text--muted fpc__none">{{ (!searching() && typeId() === recentTab ? 'folio.postCols.recentNone' : 'folio.postCols.noMatch') | translate }}</p>
+            }
+          </div>
+        </section>
+
+        <!-- Cột 3: phần nhập; tiền của giao dịch ghim đáy -->
+        <section class="fpc__entry">
+          <div class="fpc__inputs" [class.is-products]="byProduct()">
+            @if (done()) {
+              <p class="fpc__done g-text--sm g-text--success" role="status"><mat-icon aria-hidden="true" class="icon-sm">check_circle</mat-icon><span>{{ done() }}</span></p>
+            }
+            @if (selected(); as s) {
+              <div class="fpc__title">
+                <div class="fpc__heading">
+                  <p class="fpc__name">{{ s.name }}</p>
+                  <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.postCols.current' | translate }} · {{ s.serviceTypeName }} · {{ (s.isNET ? 'folio.post.service.net' : 'folio.post.service.notNet') | translate }}</p>
+                </div>
+                <div class="fpc__room"><ct-field type="select" [options]="options()['useReservationRoomId']" [dataSource]="roomOptions()" valueField="id" nameField="name" [isNumber]="true" /></div>
+              </div>
+              <div class="g-form fpc__form">
+                @if (byProduct()) {
+                  @if (!products().length) {
+                    <!-- NOFIELD-OK: dịch vụ chưa gắn sản phẩm — điều kiện của cả hộp, không thuộc một ô -->
+                    <div class="g-note g-note--error" role="alert"><mat-icon>link_off</mat-icon><span class="g-note__body">{{ 'folio.post.products.notLinked' | translate }}</span></div>
+                  } @else {
+                    <div class="fpc__pbar">
+                      <label class="fpc__search fpc__search--line">
+                        <mat-icon aria-hidden="true" class="icon-sm">search</mat-icon>
+                        <input type="text" [value]="productKeyword()" [placeholder]="'folio.postCols.searchProduct' | translate: { n: products().length }" [attr.aria-label]="'folio.postCols.searchProduct' | translate: { n: products().length }" (input)="productKeyword.set($any($event.target).value)" (keydown.enter)="addFirstProduct($event)" />
+                      </label>
+                      <g-button [type]="onlyPicked() ? 'tonal' : 'outlined'" color="neutral" size="sm" icon="checklist" [disabled]="!pickedCount()" [attr.aria-pressed]="onlyPicked()" (click)="togglePicked()">{{ 'folio.postCols.picked' | translate: { n: pickedCount() } }}</g-button>
+                    </div>
+                  }
+                  <div class="fpc__plist">
+                  <ul class="fpc__products">
+                    @for (p of shownProducts(); track p.productId) {
+                      <li class="fpc__product" [class.is-picked]="p.quantity > 0">
+                        <span class="fpc__pname g-text--truncate" [attr.title]="p.name">{{ p.name }}</span>
+                        <span class="fpc__pstock g-text--xs g-text--muted">
+                          @if (tracksStock(p)) {
+                            <span [class.g-text--warn]="p.stock! <= 0 || overStock(p)">{{ 'folio.postCols.stock' | translate: { n: p.stock } }}@if (overStock(p)) { · {{ 'folio.postCols.overStock' | translate }} }</span>
+                          }
+                        </span>
+                        <span class="fpc__pprice g-num g-text--sm">{{ money(p.price) }}</span>
+                        <!-- Cùng bộ «− n +» của đơn đặt phòng (Số phòng / Số người) -->
+                        <ct-stepper size="sm" [options]="quantityOptions()[p.productId]" [min]="0" [max]="maxQuantity" [digits]="3" [ariaLabel]="('folio.product.quantity' | translate) + ' — ' + p.name" />
+                      </li>
+                    }
+                  </ul>
+                  @if (products().length && !shownProducts().length) { <p class="g-text--sm g-text--muted fpc__none">{{ 'folio.postCols.noProduct' | translate }}</p> }
+                  </div>
+                  @if (productsMissing() && products().length) {
+                    <!-- NOFIELD-OK: lỗi của cả bảng sản phẩm, không thuộc một ô (như hộp thật) -->
+                    <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.err.products.none' | translate }}</span></div>
+                  }
+                } @else {
+                  <div class="g-form-row g-form-row--2">
+                    <ct-field type="money" [options]="options()['price']" [maxDecimals]="0" />
+                    <ct-field type="money" [options]="options()['quantity']" [maxDecimals]="3" [currency]="''" />
+                  </div>
+                }
+                <!-- Giảm giá và ghi chú luôn hiện: không còn khối gấp che giá trị sẽ ghi -->
+                <div class="g-form-row g-form-row--3">
+                  <ct-field type="money" [options]="options()['discountRate']" [maxDecimals]="3" [currency]="'%'" />
+                  <ct-field type="money" [options]="options()['discountPrice']" [maxDecimals]="0" />
+                  <ct-field type="textarea" [options]="options()['note']" [rows]="1" />
+                </div>
+                @if (replaceId()) {
+                  <div class="g-form-row g-form-row--1"><ct-field type="textarea" [options]="options()['reason']" [rows]="2" /></div>
+                }
+              </div>
+            } @else {
+              <g-empty-state compact icon="room_service" title="folio.postCols.pickService" />
+            }
+          </div>
+
+          <!-- Tiền của giao dịch sẽ ghi (máy chủ tính): giảm giá nói trước, rồi các phần CỘNG thành «Tổng» -->
+          @if (selected()) {
+            <div class="fpc__tx" aria-live="polite">
+              <div class="fpc__calc g-text--sm g-text--muted">
+                @if (amount()?.totalDiscount) {
+                  <span class="g-text--success"><span class="g-num">{{ money(gross()) }}</span> − {{ 'folio.col.discount' | translate }} <span class="g-num">{{ money(amount()!.totalDiscount) }}</span></span>
+                }
+                <span class="fpc__sum">
+                  <span>{{ 'folio.amountBox.col.firstTax' | translate }} <span class="g-num">{{ amount() ? money(amount()!.totalFirstTax) : '—' }}</span></span>
+                  <span>+ {{ 'folio.detail.calc.service' | translate }} <span class="g-num">{{ amount() ? money(amount()!.totalService) : '—' }}</span></span>
+                  <span>+ {{ 'folio.detail.calc.tax' | translate }} <span class="g-num">{{ amount() ? money(amount()!.totalTax) : '—' }}</span></span>
+                </span>
+              </div>
+              <div class="fpc__total">
+                <span class="g-text--sm g-text--muted">{{ 'folio.col.total' | translate }}</span>
+                <span class="fpc__big g-num">{{ amount() ? money(amount()!.total) : '—' }}</span>
+              </div>
+            </div>
+          }
+        </section>
+      </div>
+    </form>
+  }
+}

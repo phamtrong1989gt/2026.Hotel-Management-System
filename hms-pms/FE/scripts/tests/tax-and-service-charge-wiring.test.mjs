@@ -100,12 +100,14 @@ test('ĐỔI Loại ⇒ Mức làm trống: valueChanges của ô Loại → onT
   assert.match(edit, /status: \[true\]/, 'Trạng thái bật sẵn (R-02-13-9)');
 });
 
-test('LƯU: saveApi dựng thân bằng hàm thuần ĐỦ trường (Sửa kèm id), không hotelId, không gửi thẳng form; Create dùng service.create, Edit dùng service.edit', () => {
+test('LƯU: saveApi dựng thân bằng hàm thuần ĐỦ trường (Sửa kèm id + mốc khoá lạc quan A-140 C2), không hotelId, không gửi thẳng form; Create dùng service.create, Edit dùng service.edit; ERR-STATE ⇒ nạp lại', () => {
   const save = /override saveApi = \(isEdit: boolean\): any => \{[\s\S]*?\n  \};/.exec(edit)?.[0] ?? '';
   assert.ok(save, 'thiếu saveApi');
   assert.match(save, /const raw = this\.form\.getRawValue\(\);/, 'getRawValue gồm cả ô đang khoá (mức mặc định)');
-  assert.match(save, /isEdit \? buildEditPayload\(raw, this\.recordId\) : buildCreatePayload\(raw\)/);
-  assert.match(save, /firstValueFrom\(isEdit \? this\.service\.edit\(body\) : this\.service\.create\(body\)\)/);
+  assert.match(save, /if \(isEdit\) return this\.submitEdit\(raw\);/);
+  assert.match(save, /firstValueFrom\(this\.service\.create\(buildCreatePayload\(raw\) as unknown as TaxAndServiceChargeCommand\)\)/);
+  assert.match(edit, /this\.service\.edit\(withEditStamp\(buildEditPayload\(raw, this\.recordId\), this\.data\?\.dto\) as unknown as TaxAndServiceChargeCommand\)/, 'mốc đọc từ data.dto LÚC GỬI (sau «Lưu» giữ hộp footer đã thay bản mới)');
+  assert.match(edit, /if \(isStaleReply\(this\.responseAdapter\.mutation\(res\)\)\) this\.initFormWithDto\(/, 'ERR-STATE ⇒ nạp lại bản mới nhất');
   assert.doesNotMatch(edit, /hotelId/i, 'KHÔNG hotelId ở hộp Sửa (A-83)');
   assert.doesNotMatch(model, /hotelId/i, 'KHÔNG hotelId ở model');
   assert.match(util, /export function buildEditPayload[\s\S]*?status: r\.status === true/, 'status bool thật khi Sửa');
@@ -124,7 +126,10 @@ test('MỨC MẶC ĐỊNH (R-02-13-10): ba ô Loại · Mức · Trạng thái k
 });
 
 test('XOÁ (T3): nút Xoá CHUẨN của footer + hộp xác nhận chuẩn nêu tên mức; KHÔNG móc beforeDelete (không đếm tham chiếu); hộp một cột, MỘT khối không tiêu đề (3 ô < 5), KHÔNG CSS riêng', () => {
-  assert.match(editHtml, /<g-dialog-footer [^>]*\[deleteApi\]="deleteApi"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[hideSaveNew\]="true"/);
+  // UL22 (lõi 2026-11-30): đủ nút — KHÔNG ẩn nút phụ. «Lưu và thêm mới» ⇒ Loại về trống ⇒ móc khoá lại ô Mức theo Loại.
+  assert.match(editHtml, /<g-dialog-footer [^>]*\[deleteApi\]="deleteApi"[^>]*\[confirmMessage\]="deleteConfirmMessage"/);
+  assert.doesNotMatch(editHtml, /hideSaveNew/);
+  assert.match(edit, /afterResetForNext\(\): void \{\s*this\.syncPercentageAvailability\(\);/);
   assert.doesNotMatch(editHtml, /beforeDelete/);
   assert.match(edit, /confirm\.delete\.message`, \{ name \}/);
   assert.match(editHtml, /<section class="g-fg">\s*<div class="g-form-row g-form-row--1">/);
@@ -152,7 +157,7 @@ test('ROUTE: main.routes.ts có đúng một khối path `tax-and-service-charge
 
 test('SSO: script đăng ký ĐÚNG RouterLink `tax-and-service-charge` và controller TaxAndServiceCharge (khớp route + moduleName)', () => {
   const sql = readFileSync(join(ROOT, '..', 'scripts', 'sql', '2026-11-23_sso-075_tax-and-service-charge.sql'), 'utf8');
-  assert.match(sql, /\(N'TaxAndServiceCharge', 'CHKS', N'Mức thuế phí'[^\n]*N'tax-and-service-charge', 0\)/);
+  assert.match(sql, /\(N'TaxAndServiceCharge', '[A-Z]+', N'Mức thuế phí'[^\n]*N'tax-and-service-charge', 0\)/, 'nhóm menu do script SSO quyết (A-140 C1 — hai vùng); test chỉ canh controller + RouterLink');
   assert.match(list, /override moduleName = 'TaxAndServiceCharge';/);
   assert.match(list, /override modulePrefix = 'tax-and-service-charge';/);
 });

@@ -1,0 +1,23 @@
+<!-- parts/room-plan-hk-button.component.html — nút buồng phòng nhỏ + menu năm trạng thái (xem .ts). Nút KHÔNG `disabled` khi khoá (vẫn focus được để đọc lý do); mousedown / click / dblclick KHÔNG nổi lên ô cha
+     (ô Bảng phòng mở chi tiết khi bấm; ô Lịch bắt đầu chọn ngày khi nhấn chuột) — chặn ở vỏ `.rp-hk-wrap`. Tooltip đặt ở VỎ (không ở nút): lõi gán `pointer-events: none` cho mọi `[aria-disabled='true']`, nút khoá sẽ không nhận chuột ⇒ tooltip lý do chỉ hiện khi rê vào vỏ; nút focus bằng PHÍM (`:focus-visible`) cũng mở tooltip. -->
+<span class="rp-hk-wrap" [class.is-locked]="!lock.ok" [class.is-pending]="pending" [matTooltip]="tip" #tt="matTooltip" (mousedown)="$event.stopPropagation()" (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
+  <button type="button" [class]="'rp-hk ' + tone" [class.is-locked]="!lock.ok" [class.is-pending]="pending"
+          [attr.aria-label]="aria" [attr.aria-disabled]="canOpen ? null : 'true'" [attr.aria-busy]="pending ? 'true' : null" [matMenuTriggerFor]="canOpen ? menu : null"
+          (focus)="$any($event.target).matches(':focus-visible') && tt.show()" (blur)="tt.hide()">
+    <mat-icon aria-hidden="true" [class.rp-spin]="pending">{{ pending ? 'progress_activity' : icon }}</mat-icon>
+  </button>
+</span>
+
+<mat-menu #menu="matMenu" class="g-action-menu rp-hk-menu" [aria-label]="menuLabel">
+  @for (r of rows; track r.value) {
+    <button mat-menu-item type="button" role="menuitemradio" [class.is-current]="r.current" [attr.aria-checked]="r.current" (click)="pick.emit(r.value)">
+      <mat-icon aria-hidden="true" [class]="r.tone + ' rp-hk-menu__icon'">{{ r.icon }}</mat-icon>
+      <span>{{ r.name }}</span>
+      @if (r.current) { <span class="rp-hk-menu__now"><mat-icon aria-hidden="true">check</mat-icon>{{ 'room-plan.hk.current' | translate }}</span> }
+    </button>
+  }
+  <button mat-menu-item type="button" class="rp-hk-menu__edit" (click)="edit.emit()">
+    <mat-icon aria-hidden="true">edit_note</mat-icon>
+    <span>{{ 'room-plan.hk.editNote' | translate }}</span>
+  </button>
+</mat-menu>

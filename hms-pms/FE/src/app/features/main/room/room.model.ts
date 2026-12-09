@@ -6,6 +6,9 @@
 /** Cỡ trang MẶC ĐỊNH của danh sách = 50 (R-02-05-19; model.yaml root.listStandard.pageSize.default). BE tự ép 50 khi không gửi và cắt ở 100. */
 export const ROOM_PAGE_SIZE = 50;
 
+/** Icon của nhãn Trạng thái buồng phòng trong lưới (UL25: mọi trạng thái hiện ICON + CHỮ); khoá = giá trị `EHousekeepingStatus` (0 Bẩn · 1 Đang dọn · 2 Đã dọn · 3 Đã kiểm tra · 4 Không làm phiền). */
+export const ROOM_HOUSEKEEPING_ICONS: { [value: string]: string } = { 0: 'delete_sweep', 1: 'cleaning_services', 2: 'check_circle', 3: 'verified', 4: 'do_not_disturb_on' };
+
 /** Miền Thứ tự: số nguyên 0–9999 (R-02-05-8; model.yaml Order.range) — máy chủ kiểm lần hai. */
 export const ROOM_ORDER_MIN = 0;
 export const ROOM_ORDER_MAX = 9999;
@@ -13,10 +16,14 @@ export const ROOM_ORDER_MAX = 9999;
 /** Độ dài tối đa của Mã (R-02-05-2; model.yaml Code.maxLength). */
 export const ROOM_CODE_MAX_LENGTH = 50;
 
-/** Địa chỉ TƯƠNG ĐỐI của ba ô LỌC ở tiêu đề cột (g-cell-find ghép `serverAPI`): Khu vực / Tầng / Loại phòng (api.yaml SearchZones · SearchFloors · SearchRoomTypes). */
-export const ROOM_ZONE_FILTER_API = 'api/main/Room/SearchZones';
+/**
+ * Địa chỉ TƯƠNG ĐỐI của ba ô LỌC ở tiêu đề cột (g-cell-find ghép `serverAPI`): Khu vực / Tầng / Loại phòng (api.yaml SearchZones · SearchFloors · SearchRoomTypes).
+ * Ô LỌC phải chọn được CẢ mục đã Ngừng sử dụng (phòng cũ vẫn nằm ở đó) ⇒ gửi `activeOnly=false` (review Room 2026-12-02); hộp Thêm / Sửa gọi `SearchZones` / `SearchRoomTypes` trần (mặc định chỉ mục Sử dụng).
+ */
+export const ROOM_ALL_STATES_PARAM = 'activeOnly=false';
+export const ROOM_ZONE_FILTER_API = `api/main/Room/SearchZones?${ROOM_ALL_STATES_PARAM}`;
 export const ROOM_FLOOR_FILTER_API = 'api/main/Room/SearchFloors';
-export const ROOM_TYPE_FILTER_API = 'api/main/Room/SearchRoomTypes';
+export const ROOM_TYPE_FILTER_API = `api/main/Room/SearchRoomTypes?${ROOM_ALL_STATES_PARAM}`;
 
 /** Số phòng tối đa mỗi lần Tạo theo dải (R-02-05-22) và số phòng tối đa mỗi lần hàng loạt / CheckGate (BE `RoomIds` 1–100, maxBatchSize 100). */
 export const ROOM_RANGE_MAX_COUNT = 1000;
@@ -82,7 +89,7 @@ export class RoomCommand {
   code?: string;
   order: number | null;
   /** Cờ Sử dụng: bool THẬT hoặc null khi chưa chọn (lệnh Sửa dùng `bool?` + [Required] — lessons #13). */
-  status: boolean | null = true;
+  status?: boolean | null = true;
   /** Chỉ lệnh Sửa: người dùng đã xác nhận cảnh báo mềm GATE-08 (R-02-05-11). */
   confirmWarnings?: boolean;
 
@@ -159,5 +166,4 @@ export interface RoomCreatePayload {
   roomTypeId: number | null;
   code: string;
   order: number | null;
-  status: boolean;
 }

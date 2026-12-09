@@ -171,7 +171,9 @@ test('lớp nền hộp: ngày hệ thống CHỈ từ GetSystemDate (chưa có 
   assert.match(base, /this\.service\.getSystemDate\(\)\.pipe\(takeUntilDestroyed\(this\.destroyRef\)\)/);
   assert.match(base, /const date = m\.ok \? systemDateOf\(this\.responseAdapter\.payload<unknown>\(res\)\) : null;/);
   assert.match(base, /this\.dateState = 'failed';\s*this\.dateMessage = m\.message \|\| this\.translate\.instant\('room-block\.sysDateFailed'\);/);
-  assert.match(base, /if \(plannedEndRequired\(this\.form\.get\('type'\)\?\.value\)\) \{\s*ctrl\.setValidators\(\[Validators\.required\]\);\s*ctrl\.enable\(\{ emitEvent: false \}\);/);
+  assert.match(base, /if \(plannedEndRequired\(this\.form\.get\('type'\)\?\.value\)\) \{\s*ctrl\.setValidators\(\[Validators\.required, this\.plannedEndRule\]\);\s*ctrl\.enable\(\{ emitEvent: false \}\);/, 'OutOfOrder ⇒ bắt buộc + GIỮ luật so ngày (đứng sau required)');
+  assert.match(base, /protected readonly startDateRule: ValidatorFn = blockFieldRule\('startDate', \(\) => this\.systemDate\);/);
+  assert.match(base, /protected readonly plannedEndRule: ValidatorFn = blockFieldRule\('plannedEndDate', \(\) => this\.systemDate\);/);
   assert.match(base, /ctrl\.clearValidators\(\);\s*ctrl\.setValue\(null, \{ emitEvent: false \}\);\s*ctrl\.disable\(\{ emitEvent: false \}\);/);
   assert.match(base, /this\.updateControlOptionsValueByName\('plannedEndDate'\);/);
   assert.ok(!/ngOnInit|ngOnChanges|ngAfterViewInit/.test(base), 'lớp nền không decorator ⇒ không vòng đời Angular');
@@ -194,14 +196,26 @@ test('M3 Gia hạn: thân qua buildExtendPayload(…, this.requestId); RequestId
   assert.match(extendHtml, /<ct-field type="date" \[options\]="controlOptions\.newPlannedEndDate" \[minDate\]="minDate" \/>/);
 });
 
+test('UL34: lỗi ô ngày = validator TRÊN Ô (M2 / M3 / B6), ô ngày lõi tự hiện; KHÔNG chữ lỗi tự vẽ, KHÔNG validator cấp form; đổi Ngày bắt đầu ⇒ kiểm lại ô ngày cuối', () => {
+  assert.match(form, /startDate: \[null, \[Validators\.required, this\.startDateRule\]\]/);
+  assert.match(form, /plannedEndDate: \[null, \[Validators\.required, this\.plannedEndRule\]\]/);
+  assert.match(extend, /newPlannedEndDate: \[null, \[Validators\.required, extendFieldRule\(\(\) => this\.data\?\.dto\?\.plannedEndDate, \(\) => this\.systemDate\)\]\]/);
+  for (const ts of [form, batch]) assert.match(ts, /this\.form\.get\('startDate'\)\?\.valueChanges\.pipe\(takeUntilDestroyed\(this\.destroyRef\)\)\.subscribe\(\(\) => this\.revalidate\('plannedEndDate'\)\)/);
+  for (const ts of [form, batch, extend]) assert.ok(!/validators: \[/.test(ts), 'không validator cấp form');
+  for (const html of [formHtml, batchHtml, extendHtml]) assert.ok(!/g-field__note--warn/.test(html), 'không chữ lỗi tự vẽ dưới ô');
+});
+
 test('B6 hàng loạt: KHÔNG footer lưu, KHÔNG RequestId, KHÔNG gọi API ghi; «Khoá N phòng» đóng kèm bộ giá trị; nút chạy khoá khi chưa có ngày hệ thống / sai luật / ngoài 1–100 phòng', () => {
   assert.ok(!/g-dialog-footer/.test(batchHtml), 'hộp không ghi gì — footer lưu sẽ toast «đã lưu» sai nghĩa');
   assert.ok(!/requestId|newRequestId|createRoomBlock|batchCreate\(/i.test(batch + batchHtml), 'RequestId / API ghi KHÔNG ở hộp (khoá idempotency do máy chủ ghép hash)');
-  assert.match(batch, /get canConfirm\(\): boolean \{\s*return this\.dateState === 'ready' && this\.sizeOk && this\.form\.valid;/);
+  assert.match(batch, /get canConfirm\(\): boolean \{\s*return this\.dateState === 'ready' && this\.sizeOk;/, 'nút chạy khoá theo ngày hệ thống + số phòng, KHÔNG theo lỗi ô');
   assert.match(batch, /return this\.roomCount >= 1 && this\.roomCount <= ROOM_BLOCK_BATCH_MAX;/);
-  assert.match(batch, /if \(!this\.canConfirm\) \{ this\.form\.markAllAsTouched\(\); return; \}\s*this\.close\(this\.form\.getRawValue\(\) as BlockFormValues\);/);
+  assert.match(batch, /if \(!this\.canConfirm\) return;\s*if \(this\.form\.invalid\) \{ await this\.revealErrors\(\); return; \}\s*this\.close\(this\.form\.getRawValue\(\) as BlockFormValues\);/);
+  assert.match(batch, /this\.form\.markAllAsTouched\(\);\s*this\.cdr\.detectChanges\(\);\s*await focusFirstInvalid\(this\.host\.nativeElement\);/, 'form lỗi ⇒ hiện lỗi dưới ô + nhảy tới ô lỗi đầu (lõi)');
   assert.match(batchHtml, /<g-button [^>]*\[disabled\]="!canConfirm" \(click\)="confirm\(\)">\{\{ runLabel \}\}<\/g-button>/);
-  assert.match(batch, /validateBlockForm\(\(group as FormGroup\)\.getRawValue\(\) as BlockFormValues, this\.systemDate\)/);
+  // CÙNG luật M2 (validateBlockForm) — nay là validator TRÊN Ô (lớp nền), không còn validator cấp form
+  assert.match(batch, /startDate: \[null, \[Validators\.required, this\.startDateRule\]\]/);
+  assert.match(batch, /plannedEndDate: \[null, \[Validators\.required, this\.plannedEndRule\]\]/);
 });
 
 test('R-02-06-4 + «KHÔNG CSS riêng»: ngày hệ thống KHÔNG lấy từ đồng hồ máy (không `new Date()` rỗng, không `Date.now()` ngoài nguồn sinh RequestId); KHÔNG .scss / style="…"; KHÔNG route / menu riêng cho RoomBlock', () => {
@@ -232,7 +246,7 @@ test('PHẦN THÊM ở màn Room (#11): «Khoá phòng» ở menu ⋮ của dòn
 test('PHẦN THÊM ở màn Room — khoá HÀNG LOẠT: ≤ 100 phòng (isBatchSizeOk) TRƯỚC khi mở hộp; hộp dialog-md nhận Id phòng; đóng có giá trị ⇒ runBulk(label, ids, batchCreate(rows, values)); Đóng ⇒ không ghi', () => {
   const body = bodyOf(room, '  bulkLock\\(\\)', '  ');
   assert.match(body, /const ids = roomIdsOf\(this\.selection\.selected\);\s*if \(!isBatchSizeOk\(ids\)\) return;/);
-  assert.match(body, /this\.openEditDialogAny\(RoomBlockBatchComponent, null, 'dialog-md', \(values: BlockFormValues \| null\) => \{\s*if \(values\) this\.runBulk\(label, ids, \(rows\) => this\.roomBlockService\.batchCreate\(rows, values\)\);\s*\}, \{ roomIds: ids, room: null \}\);/);
+  assert.match(body, /this\.openEditDialogAny\(RoomBlockBatchComponent, null, 'dialog-md', \(values: BlockFormValues \| null\) => \{\s*if \(values && turn === this\.hotelTurn\) this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => this\.roomBlockService\.batchCreate\(rows, values\)\)\);\s*\}, \{ roomIds: ids, room: null \}\);/);   // review Room 2026-12-02: lượt khách sạn
 });
 
 test('i18n: mọi khoá `room-block.*` mà mã dùng (chuỗi tĩnh) đều có ở vi.json VÀ en.json; vi / en cùng bộ khoá lá; khoá `room.lockRoom` / `room.bulkLock` của màn Room có đủ hai ngôn ngữ', () => {

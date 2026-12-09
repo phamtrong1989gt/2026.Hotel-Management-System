@@ -16,4 +16,8 @@ public enum ECustomerDuplicateType
     /// <summary>Trùng điện thoại.</summary>
     [Display(Name = "Trùng điện thoại")]
     Phone = 2,
+
+    /// <summary>Trùng họ tên, ngày sinh và quốc tịch — CHỈ ở Xem trước sao chép, cho khách không số giấy tờ và không điện thoại (F-03-08 R-03-08-10).</summary>
+    [Display(Name = "Trùng họ tên, ngày sinh và quốc tịch")]
+    NameBirthdayNationality = 3,
 }

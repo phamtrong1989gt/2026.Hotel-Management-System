@@ -19,6 +19,7 @@
     "emptyAdd": "Thêm hình thức thanh toán",
     "emptyClear": "Xóa bộ lọc",
     "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
     "bulkDelete": "Xóa hàng loạt",

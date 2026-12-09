@@ -10,6 +10,8 @@ import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import type { SimpleTableColumn } from '@ui/simple-table';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import {
   CopyDayPriceCommand, DAY_PRICE_ADJUST, DAY_PRICE_DIRECTION, DAY_PRICE_OVERWRITE, DAY_PRICE_PREVIEW_PAGE_SIZE, DAY_PRICE_PREVIEW_PAGE_SIZES,
   DayPriceCopyCellDTO, DayPriceCopyPreviewDTO, DayPriceOptionsDTO, DayPriceRoomTypeOptionDTO, DayPriceWriteResultDTO,
@@ -156,9 +158,32 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
     return this.preview ? copyBlockReason(this.preview) : null;
   }
 
-  /** Được bấm Áp dụng sao chép: có bảng, không bị khoá, không đang chạy, có quyền Sửa (R-04-01-36). */
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; khuôn floor-edit, lessons #25) ──────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ không Xem trước / Áp dụng nữa (loại phòng, nhóm, bảng xem trước thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): đơn vị khác lúc mở ⇒ bật `hotelChanged`, bỏ bảng xem trước (khoá «Áp dụng sao chép»). Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account' || sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) return;
+    this.hotelChanged = true;
+    this.clearPreview();
+    this.cdr.markForCheck();
+  }
+
+  /** Báo «khách sạn đã đổi» khi người dùng còn bấm Xem trước / Áp dụng. Trả về: true khi đã chặn. */
+  private blockedByHotelChange(): boolean {
+    if (!this.hotelChanged) return false;
+    this.gSnack.warn({ title: this.translate.instant('ticket-price-for-day.hotelChanged') });
+    return true;
+  }
+
+  /** Được bấm Áp dụng sao chép: có bảng, không bị khoá, không đang chạy, có quyền Sửa (R-04-01-36), khách sạn chưa đổi (A-142). */
   get canApply(): boolean {
-    return !!this.preview && !this.blockReason && !this.isApplying && !this.isLoadingPreview && this.hasRole(this.data.roleKey?.Edit);
+    return !this.hotelChanged && !!this.preview && !this.blockReason && !this.isApplying && !this.isLoadingPreview && this.hasRole(this.data.roleKey?.Edit);
   }
 
   /** Tổng số ô bỏ qua của bảng đang hiện. */
@@ -193,6 +218,7 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
   /** «Xem trước»: kiểm điều kiện ở giao diện (thiếu ⇒ báo dưới đúng ô, KHÔNG gọi máy chủ) rồi gọi trang 1. */
   loadPreview() {
     if (this.isLoadingPreview || this.isApplying) return;
+    if (this.blockedByHotelChange()) return;
     this.clearFieldErrors();
     const error = copyError(this.value);
     if (error) {
@@ -278,6 +304,7 @@ export class TicketPriceForDayCopyComponent extends BaseDialogModuleComponent<Da
     const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-md', 'dialog-confirmation'] });
     const ok = !!(await firstValueFrom(ref.afterClosed()));
     if (!ok || this.preview !== preview) return;   // Từ chối: giữ hộp và bảng xem trước
+    if (this.blockedByHotelChange()) return;      // khách sạn đổi trong lúc hộp M5 mở ⇒ không gửi (lessons #25)
 
     this.isApplying = true;
     this.subscriptions.add(this.service.copyApply({ ...command, previewDigest: preview.previewDigest }).subscribe({

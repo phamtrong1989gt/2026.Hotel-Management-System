@@ -1,4 +1,4 @@
-# API CONTRACT — Shift (Ca làm việc) — MOD-10 · F-10-01…06, module #26 ĐỢT 1 (F-10-07 hoãn)
+# API CONTRACT — Shift (Ca làm việc) — MOD-10 · F-10-01…06 (module #26 ĐỢT 1) · F-10-07 ĐỢT 2 (A-126) KHÔNG thêm endpoint: bên nhận EV-10 / EV-11 + kiểm cổng MOD-11 (xem module.yaml notes.dayCut / gateChecks)
 # Nguồn: _architecture/features/F-10-01…06 (R-10-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-11-29, A-104) · conventions §3 (H1, A-83/84).
 # 18 endpoint: đọc ×8 (Index ×5 · Detail ×3) · ghi ×10. KHÔNG Export / Import / Delete / Batch (SRS «không xuất file»; ca Closed bất biến).
 # QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 6): Open (K26 + Sửa tiền đầu ca, bài học #28) · Close (K27 + Xem chênh lệch) · WithdrawClose (K28) · Approve (K29) · Reject (K30) · ForceClose (K31 + Xem của quản lý); lưu tham số F-10-06 ⇒ Edit (R67).
@@ -185,7 +185,7 @@ dtoVariants:
   ShiftDayRowDTO:
     fields: [Date, CashIn, CashOut, Settle, NonCashIn, NonCashOut]
   ShiftDayCutDTO:
-    fields: [Id, BusinessDate, CutAt, CutByName]
+    fields: [Id, BusinessDate, CutAt, CutByName]   # R-10-05-21: chỉ mốc Close còn hiệu lực trong khoảng ca (Reopen có NightAuditLogId lớn hơn liền sau — kể cả sau khi ca đóng — làm mốc biến mất); trống ⇒ FE hiện «Không rõ»
   ShiftCashMovementDTO:
     fields: [Id, Type, CreatedDate, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByName, DecisionNote, WrittenAfterFirstCount, VoidedAfterFirstCount]
   ShiftOpeningEditDTO:

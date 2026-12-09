@@ -31,6 +31,16 @@ public sealed class CustomerControllersPermissionTests
         ["Export"] = "Export",
         ["ImportTemplate"] = "Edit",
         ["Import"] = "Edit",
+        // ĐỢT 2 (A-121, tệp luồng §3) — hành động nhạy cảm có tên riêng; lô ẩn danh hoá kế thừa quyền ẩn danh hoá
+        ["CheckAnonymize"] = "Anonymize",
+        ["Anonymize"] = "Anonymize",
+        ["PreviewAnonymizeBatch"] = "Anonymize",
+        ["AnonymizeBatch"] = "Anonymize",
+        ["RetryAnonymizeBatch"] = "Anonymize",
+        ["CheckMerge"] = "Merge",
+        ["Merge"] = "Merge",
+        ["PreviewCopy"] = "Copy",
+        ["Copy"] = "Copy",
     });
 
     [Fact]

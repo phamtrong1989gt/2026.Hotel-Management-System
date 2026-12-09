@@ -9,8 +9,10 @@ namespace App.Modules.PMS.Persistence;
 /// <summary>
 /// Cài đặt <see cref="ITimeSystemRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc theo khách sạn của request — H1; đăng ký bằng <c>AddRoutedRepository</c>).
 /// </summary>
-public class TimeSystemRepository : HotelScopedRepository<TimeSystem, ITimeSystemRepository>, ITimeSystemRepository
+public partial class TimeSystemRepository : HotelScopedRepository<TimeSystem, ITimeSystemRepository>, ITimeSystemRepository
 {
+    private readonly IHotelContext _lockHotelContext;
+
     /// <summary>
     /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
     /// Trả về: không. Tác dụng phụ: không (chưa mở kết nối).
@@ -20,6 +22,7 @@ public class TimeSystemRepository : HotelScopedRepository<TimeSystem, ITimeSyste
     /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
     public TimeSystemRepository(DbContext context, IMemoryCache cache, IHotelContext hotelContext) : base(context, cache, hotelContext)
     {
+        _lockHotelContext = hotelContext;   // khoá hàng TX-08 (TimeSystemRepository.Locks.cs — MOD-11 đợt 2)
     }
 
     /// <inheritdoc />

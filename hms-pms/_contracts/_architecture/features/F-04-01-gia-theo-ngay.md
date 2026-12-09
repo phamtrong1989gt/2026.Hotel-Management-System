@@ -17,6 +17,8 @@ open: []
 
 # F-04-01 — Giá theo ngày
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho Quản lý khách sạn xem và sửa hàng loạt giá phòng từng đêm của từng loại phòng, cho MỘT nhóm nguồn khách, trên lưới loại phòng và ngày (Tìm kiếm, rồi Lưu tạm, rồi Áp dụng); dựng nhanh bảng giá bằng **Sao chép giá** từ nhóm nguồn khách hoặc khoảng ngày khác (có cộng trừ phần trăm hoặc số tiền, qua bước Xem trước); **Xoá giá** đưa ô về "chưa có giá". MOD-06 tra giá từng đêm qua khung nhìn VW-08 và chép thành giá từng đêm của đơn lúc đặt phòng, nên sửa bảng giá sau đó không đổi đơn cũ; từ giai đoạn 2 MOD-16 tra giá cả cửa sổ đồng bộ qua VW-08 dạng khoảng ngày.
 

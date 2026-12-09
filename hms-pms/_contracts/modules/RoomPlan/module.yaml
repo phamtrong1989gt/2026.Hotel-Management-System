@@ -1,0 +1,50 @@
+## ENTITY TREE — RoomPlan module (MOD-05 · F-05-01 / 02 / 04, module #29, A-119)
+## Room (root KỸ THUẬT dùng chung, chủ = Room #11) — CHỈ ĐỌC; module KHÔNG sở hữu bảng, KHÔNG ghi bảng nào trực tiếp
+## (đọc) Zone · Floor · RoomType · RoomBlock (VW-07) · ReservationRoom · Reservation (VW-03 / VW-04) · Partner · PartnerGroup (VW-09) · RoomAdvancedNote · AdvancedNote (VW-10) · Hotel · TimeSystem (VW-01)
+## Atomic API scopes: CreateReservation → CMD-01 chế độ THEO PHÒNG của MOD-06 (IReservationByRoomCreator — TX-01 của ReservationService, một giao dịch) · NA-35 → INightAuditCheck chỉ đọc
+## Nguồn: PRD.md · F-05-01 (R-05-01-1…44) · F-05-02 (R-05-02-1…41) · F-05-04 (R-05-04-1…37) · prep-prompt «DEV CHỐT (A-119)» · _session/decisions.md
+
+module:
+  name: RoomPlan
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: Room
+  description: "Sơ đồ phòng (MOD-05): Lịch phòng theo trục ngày 7 / 15 / 31 ngày (M1, F-05-01), Bảng phòng theo tầng tại ngày hệ thống + bảng chi tiết phòng + chế độ gọn (M2–M4, F-05-02), hộp tạo đơn kéo thả cho khách vãng lai (M5, F-05-04 — K02, gọi CMD-01 của MOD-06). Kiểm NA-35 «khoá phòng quá hạn» cho Đóng ngày (GATE-05). Module KHÔNG sở hữu bảng: chỉ đọc."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: Room,                    modulePrefix: App, moduleName: Main, repo: IRoomRepository }                     # root dùng chung — chỉ đọc
+  - { entity: Zone,                    modulePrefix: App, moduleName: Main, repo: IZoneRepository }
+  - { entity: Floor,                   modulePrefix: App, moduleName: Main, repo: IFloorRepository }
+  - { entity: RoomType,                modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: RoomBlock,               modulePrefix: App, moduleName: Main, repo: IRoomBlockRepository }
+  - { entity: ReservationRoom,         modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }
+  - { entity: Reservation,             modulePrefix: App, moduleName: Main, repo: IReservationRepository }
+  - { entity: Partner,                 modulePrefix: App, moduleName: Main, repo: IPartnerRepository }
+  - { entity: RoomAdvancedNote,        modulePrefix: App, moduleName: Main, repo: IRoomAdvancedNoteRepository }
+  - { entity: AdvancedNote,            modulePrefix: App, moduleName: Main, repo: IAdvancedNoteRepository }
+  - { entity: Hotel,                   modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+
+categoryData:
+  enums: []        # ERoomPlanStatus / ERoomPlanDisplayStatus / ERoomPlanOutOfSetReason KHÔNG [CategoryEnum]: FE gắn nhãn bằng i18n (chín màu chú giải — R-05-02-22); EHousekeepingStatus đã có (khoá housekeepingStatuses)
+  sqlCache: []
+
+notes:
+  hotelScope: |
+    Mọi đọc qua repository CÓ PHẠM VI (H1, A-84): truy vấn theo điều kiện ⇒ lọc (không thấy); theo Id (GetRoomDetail, CheckRooms, CreateReservation) ⇒ ExistsInSameHotelAsync / RequireSameHotelAsync ⇒ khác khách sạn = 403 (R-05-01-1, R-05-02-1, R-05-04-2).
+    KHÔNG tiêm IPmsDbContext, KHÔNG UpdateWhereAsync / ExecuteUpdate (module không ghi).
+  views: |
+    VW-01 ITimeSystemView (ngày hệ thống D) · VW-02 IReservationAvailability.GetNightlyAsync (hàng công suất Giữ / Tổng — R-05-01-23) + FindBlockAsync / FindConflictAsync (kiểm ô — R-05-04-4)
+    · VW-07 RoomBlockRules.EffectiveFrom / EffectiveTo / IsOverdue (#12 là chủ định nghĩa — R-05-01-5) · VW-21 IReservationService.GetRoomGuests (chỉ họ tên khách chưa rời — R-05-02-26).
+    VW-02 «dạng theo khách sạn» (InHouseRooms / DueOutRooms / BookedExclDueOutRooms) CHƯA được #28 công bố ⇒ ô đếm tính từ ReservationRoom theo đúng định nghĩa R-05-01-7…9 (decisions #5, GAPS).
+  create: |
+    F-05-04 (K02): RoomPlanService kiểm tập hiển thị (R-05-04-36) + bảng màu (R-05-04-18) rồi GỌI IReservationByRoomCreator.CreateByRoomAsync — phần cài là tệp MỚI ReservationService.CreateByRoom.cs
+    (partial của dịch vụ #28): TX-01 khoá TimeSystem (chia sẻ) → khoá Tồn của khách sạn → khoá Room theo Id tăng dần → phòng cùng khách sạn / đang Sử dụng → CF-10 → khoá hiệu lực / trùng lịch từng phòng (ERR-ROOM)
+    → TÁI DÙNG RunCreateAsync (K01: người đặt, đối tác, giá, BookingReference, nhật ký Create, EV-01, CommandRequest) → gán RoomId + EV-02 cho từng phòng-đơn. Không viết lại luật tạo đơn (DEV CHỐT 3).
+  nightAudit: |
+    NA-35 (R-05-02-34…38): RoomPlanBlockOverdueNightAuditCheck : INightAuditCheck (Close, MOD-05, mức Warning) — một lần đọc RoomBlock OutOfOrder chưa đóng có IsOverdue của phòng thuộc tập hiển thị; KHÔNG ghi, KHÔNG khoá.
+  log: |
+    RoomPlan KHÔNG ghi adm.Log. Nhật ký Create của K02 do CMD-01 (MOD-06) ghi trong cùng giao dịch (R-05-04-33) + một dòng «Create: gán phòng …» của phần theo phòng.

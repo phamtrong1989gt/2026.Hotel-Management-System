@@ -6,7 +6,7 @@ controller: Stock
 route: api/main/Stock
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-12-01 (D-53 ở MODULES.md, A-118, A-125)
 phu_thuoc: [16, 14, 31]
 features: [F-12-01, F-12-02, F-12-03, F-12-05]
 tables:

@@ -19,8 +19,8 @@ CREATE TABLE dbo.Payment (
 CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_HotelId_Code ON dbo.Payment (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_HotelId_Name ON dbo.Payment (HotelId, Name);
 
--- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
--- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-034, 06_tich-hop.md), theo thứ tự nạp; cả ba dòng Status = 1:
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn MỚI được nạp danh mục chuẩn khi tạo (A-107): HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.PaymentMethods (8 dòng — danh sách đầy đủ ở mã).
+-- Các dòng khởi tạo của SRS (D88; BR-M01-034, 06_tich-hop.md) dưới đây là PHẦN ĐẦU của bộ chuẩn A-107, theo thứ tự nạp; cả ba dòng Status = 1:
 --   1. Code TIEN_MAT,     Name "Tiền mặt"
 --   2. Code CHUYEN_KHOAN, Name "Chuyển khoản"
 --   3. Code THE,          Name "Thẻ"

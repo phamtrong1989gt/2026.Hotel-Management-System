@@ -36,19 +36,19 @@ public static class TicketPriceEALRules
     public const string MsgRoomTypeInvalid = "Loại phòng không hợp lệ";
 
     /// <summary>Câu báo nhóm nguồn khách không thuộc khách sạn đang mở (R-04-03-2, REF_INVALID) — [AI đề xuất câu chữ].</summary>
-    public const string MsgPartnerGroupInvalid = "Nhóm nguồn khách không hợp lệ";
+    public const string MsgPartnerGroupInvalid = "Nhóm đối tác không hợp lệ";
 
     /// <summary>Câu báo đổi loại phòng sau lần lưu đầu (R-04-03-8, IMMUTABLE_FIELD) — [AI đề xuất câu chữ].</summary>
     public const string MsgRoomTypeImmutable = "Không thể đổi loại phòng sau khi đã lưu";
 
     /// <summary>Câu báo đổi nhóm nguồn khách sau lần lưu đầu (R-04-03-8, IMMUTABLE_FIELD) — [AI đề xuất câu chữ].</summary>
-    public const string MsgPartnerGroupImmutable = "Không thể đổi nhóm nguồn khách sau khi đã lưu";
+    public const string MsgPartnerGroupImmutable = "Không thể đổi nhóm đối tác sau khi đã lưu";
 
     /// <summary>Câu báo bật tiêu đề chưa có mốc (R-04-03-10, NO_ITEMS).</summary>
     public const string MsgNoItems = "Tiêu đề chưa có mốc giờ, hãy thêm ít nhất một mốc trước khi bật Hoạt động";
 
     /// <summary>Câu báo xung đột bật cùng lúc (R-04-03-12, ACTIVE_CONFLICT).</summary>
-    public const string MsgActiveConflict = "Tiêu đề đang bật của cặp loại phòng và nhóm nguồn khách này vừa đổi, hãy tải lại danh sách và thử lại";
+    public const string MsgActiveConflict = "Tiêu đề đang bật của cặp loại phòng và nhóm đối tác này vừa đổi, hãy tải lại danh sách và thử lại";
 
     /// <summary>Hậu tố nhãn nhóm nguồn khách chưa có tiêu đề bật (R-04-03-30).</summary>
     public const string NoActivePriceSuffix = " (chưa có phụ phí)";

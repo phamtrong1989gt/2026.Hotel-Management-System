@@ -22,5 +22,7 @@ public sealed class FloorConfiguration : IEntityTypeConfiguration<Floor>
         builder.HasIndex(x => new { x.HotelId, x.Code }).IsUnique().HasDatabaseName("UX_Floor_HotelId_Code");
         builder.HasIndex(x => new { x.HotelId, x.ZoneId, x.Name }).IsUnique().HasDatabaseName("UX_Floor_HotelId_ZoneId_Name");
         builder.HasIndex(x => x.ZoneId).HasDatabaseName("IX_Floor_ZoneId");   // đếm tham chiếu khi xoá / ngừng khu vực (F-02-02, DC-12)
+        // Khoá lạc quan của lệnh Sửa (A-140 C2, CatalogEditStamp): UPDATE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — người khác ghi chen giữa lúc nạp và lúc lưu ⇒ 0 dòng ⇒ ERR-STATE. Không đổi lược đồ.
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
     }
 }

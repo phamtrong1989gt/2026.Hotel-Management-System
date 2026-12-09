@@ -1,0 +1,241 @@
+# SCREEN SPEC — Complaint (Khiếu nại và đền bù) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-13-01…04 mục «Giao diện» (dev duyệt 2026-11-21, A-81) · prep-prompt.md «DEV CHỐT 2026-12-01» (A-116) · R-13-0n-*.
+# MÀN RIÊNG route FE `complaint` (menu «Nghiệp vụ ▸ Lễ tân ▸ Khiếu nại»). M3 «Khối Đền bù» là MỘT khối trong chi tiết M9 (không màn riêng).
+# KHÔNG Xuất / Nhập Excel, KHÔNG xoá, KHÔNG chọn nhiều dòng / hàng loạt (UI-13-04-6, DEV CHỐT 5). UI/UX màn phức tạp HOÃN (DEV CHỐT 9) — lượt FE ghi nợ ui-debt.md.
+module: Complaint
+
+screenCount: 14
+
+uxBrief: "Lễ tân ghi khiếu nại của khách theo một đơn đặt phòng, theo dõi người phụ trách và trạng thái xử lý, ghi hoặc gắn đền bù bằng tiền và hoàn tiền, đóng và mở lại khi khách phản hồi."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M15: Danh sách khiếu nại (list) — ba thẻ đếm + chip trạng thái (Chưa xử lý xong = 0 + 2 chọn sẵn ở FE) ───
+  # Nút trang: Ghi khiếu nại (mở M1). Bấm đúp / Xem chi tiết ⇒ M9. Ô tìm nhanh ở tiêu đề cột Mã đặt phòng (UI-13-04-1, khoá keyword).
+  - name: ComplaintList
+    type: list
+    ui: { goal: "Tìm và theo dõi khiếu nại của khách sạn theo trạng thái, mức độ, người phụ trách; mở chi tiết hoặc ghi khiếu nại mới.", emphasis: [status, severity] }
+    filterRow: true
+    statusChips: { field: status, order: [0, 2, 1] }
+    uses: [SearchPaged, Count, Summary, CategoryOptions, SearchAssignees, GetById, CreateComplaint]
+    columns:
+      - { field: id, cell: text, width: 100 }
+      - { field: createdDate, cell: date, find: dateRange, width: 150 }
+      - { field: bookingReference, cell: text, find: text, filterParam: keyword, width: 180 }
+      - { field: roomCode, cell: text, width: 110 }
+      - { field: complaintCategoryId, cell: category, key: complaintCategories, find: select, filterParam: complaintCategoryId, width: 170 }
+      - { field: severity, cell: category, key: complaintSeverity, find: select, filterParam: severity, width: 140 }
+      - { field: status, cell: category, key: complaintStatus, find: select, filterParam: status, width: 150 }
+      - { field: currentRoomCode, cell: text, width: 120, hidden: true }
+      - { field: assignedUserId, cell: text, find: select-api, apiUrl: api/main/Complaint/SearchAssignees, filterParam: assignedUserId, width: 180, hidden: true }
+      - { field: compensationAmount, cell: price, find: select, key: complaintCompensationFilter, filterParam: compensation, width: 150, hidden: true }
+      - { field: createdUser, cell: text, width: 170, hidden: true }
+    filters: [createdDate, keyword, complaintCategoryId, severity, status, assignedUserId, compensation]
+    rowActions: [detail]
+    bulkActions: []
+
+  # ─── M1: Hộp Ghi / Sửa khiếu nại (form-dialog DUAL create + edit, dialog-lg) ───
+  - name: ComplaintForm
+    type: form-dialog
+    ui: { goal: "Ghi hoặc sửa một khiếu nại gắn với một đơn của khách sạn.", emphasis: [reservationId, description] }
+    mode: both
+    dialog: { size: lg, variant: primary }
+    dto: ComplaintDetailDTO
+    command: CreateComplaintCommand
+    uses: [SearchReservations, GetReservation, CategoryOptions, CreateComplaint, Edit]
+    nodes:
+      - kind: form
+        title: "Đơn đặt phòng"
+        nodes:
+          - { field: reservationId, control: select-api, apiUrl: api/main/Complaint/SearchReservations }
+          - { field: reservationRoomId, control: select, key: reservationRooms }
+      - kind: form
+        title: "Nội dung khiếu nại"
+        nodes:
+          - { field: complaintCategoryId, control: select, key: complaintCategories }
+          - { field: severity, control: select, key: complaintSeverity }
+          - { field: description, control: textarea, rows: 5 }
+
+  # ─── M2: Hộp cảnh báo trùng (confirm, dialog-md) — «Vẫn ghi» gửi lại cùng RequestId + ConfirmDuplicate ───
+  - name: ComplaintDuplicateConfirm
+    type: confirm
+    ui: { goal: "Báo đơn đã có khiếu nại cùng loại chưa xử lý xong; cho ghi tiếp nếu là sự việc khác.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: CreateComplaintCommand
+    uses: [CreateComplaint]
+
+  # ─── M9: Chi tiết khiếu nại (detail-dialog, dialog-xl, chỉ đọc, footer Đóng) — gồm M3 khối Đền bù + khối Hoàn tiền ───
+  # Nút đầu hộp theo trạng thái: Lịch sử · Sửa (M1) · Phân công (M10) · Bắt đầu xử lý (Start, không hộp) · Đã xử lý xong (M11) · Mở lại (M12).
+  - name: ComplaintDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một khiếu nại, đơn, xử lý, đền bù và hoàn tiền; làm bước kế tiếp.", emphasis: [status, severity] }
+    dialog: { size: xl, variant: primary }
+    dto: ComplaintDetailDTO
+    uses: [GetById, Start]
+    nodes:
+      - kind: detail
+        title: "Khiếu nại"
+        nodes:
+          - { field: id }
+          - { field: createdDate }
+          - { field: complaintCategoryName }
+          - { field: severity }
+          - { field: status }
+          - { field: createdUserName }
+          - { field: description }
+      - kind: detail
+        title: "Đơn đặt phòng"
+        nodes:
+          - { field: bookingReference }
+          - { field: reservationStatus }
+          - { field: ordererFullName }
+          - { field: bookingName }
+          - { field: roomCode }
+          - { field: currentRoomCode }
+      - kind: detail
+        title: "Xử lý"
+        nodes:
+          - { field: assignedUserName }
+          - { field: resolvedNote }
+          - { field: resolvedDate }
+      - kind: detail
+        title: "Đền bù bằng tiền"
+        nodes:
+          - { field: compensation }
+      - kind: detail
+        title: "Hoàn tiền sau Check-out"
+        nodes:
+          - { field: refund }
+
+  # ─── M10: Hộp phân công (form-dialog edit, dialog-md) ───
+  - name: ComplaintAssignForm
+    type: form-dialog
+    ui: { goal: "Chọn người phụ trách khiếu nại (hoặc Giao cho tôi).", emphasis: [assignedUserId] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: ComplaintDetailDTO
+    command: AssignComplaintCommand
+    uses: [SearchAssignees, Assign]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: assignedUserId, control: select-api, apiUrl: api/main/Complaint/SearchAssignees }
+
+  # ─── M11: Hộp đã xử lý xong (form-dialog edit, dialog-md) — dòng nhắc ẩn danh / chưa gắn đền bù ───
+  - name: ComplaintResolveForm
+    type: form-dialog
+    ui: { goal: "Đóng khiếu nại với cách xử lý.", emphasis: [resolvedNote] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: ComplaintDetailDTO
+    command: ResolveComplaintCommand
+    uses: [Resolve]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: resolvedNote, control: textarea, rows: 5 }
+
+  # ─── M12: Hộp mở lại (form-dialog edit, dialog-md) ───
+  - name: ComplaintReopenForm
+    type: form-dialog
+    ui: { goal: "Mở lại khiếu nại đã xử lý xong với lý do.", emphasis: [reason] }
+    mode: edit
+    dialog: { size: md, variant: warn }
+    dto: ComplaintDetailDTO
+    command: ReopenComplaintCommand
+    uses: [Reopen]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: reason, control: textarea, rows: 4 }
+
+  # ─── M4: Hộp ghi đền bù (form-dialog edit, dialog-lg) — số khách còn nợ / còn lại sau đền bù chỉ để xem ───
+  - name: ComplaintCompensateForm
+    type: form-dialog
+    ui: { goal: "Ghi đền bù bằng tiền cho khiếu nại vào bill của đơn.", emphasis: [amount] }
+    mode: edit
+    dialog: { size: lg, variant: primary }
+    dto: ComplaintCompensationContextDTO
+    command: CompensateComplaintCommand
+    uses: [GetCompensationContext, Compensate]
+    nodes:
+      - kind: form
+        title: "Nơi ghi"
+        nodes:
+          - { field: useReservationRoomId, control: select, key: compensationRooms }
+          - { field: folioReservationRoomId, control: select, key: folioOptions }
+          - { field: page, control: select, key: compensationBills }
+      - kind: form
+        title: "Khoản đền bù"
+        nodes:
+          - { field: amount, control: money }
+          - { field: reason, control: textarea, rows: 3 }
+
+  # ─── M5: Hộp xác nhận ghi đền bù (confirm, dialog-md) ───
+  - name: ComplaintCompensateConfirm
+    type: confirm
+    ui: { goal: "Xác nhận ghi khoản đền bù vào sổ cái.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: CompensateComplaintCommand
+    uses: [Compensate]
+
+  # ─── M6: Hộp gắn đền bù đã ghi (form-dialog edit, dialog-xl) — lưới chọn MỘT giao dịch + lý do gắn tuỳ chọn ───
+  - name: ComplaintLinkCompensationForm
+    type: form-dialog
+    ui: { goal: "Chọn một giao dịch đền bù đã ghi ở Folio để gắn vào khiếu nại.", emphasis: [transactionId] }
+    mode: edit
+    dialog: { size: xl, variant: primary }
+    dto: ComplaintDetailDTO
+    command: LinkComplaintTransactionCommand
+    uses: [CompensationCandidates, LinkCompensation]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: transactionId, control: radio }
+          - { field: reason, control: textarea, rows: 3 }
+
+  # ─── M7: Hộp xác nhận gắn (confirm, dialog-md) ───
+  - name: ComplaintLinkCompensationConfirm
+    type: confirm
+    ui: { goal: "Xác nhận gắn giao dịch đền bù vào khiếu nại.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: LinkComplaintTransactionCommand
+    uses: [LinkCompensation]
+
+  # ─── M8: Hộp gỡ gắn đền bù (confirm có lý do bắt buộc — confirmWithNote của lõi, dialog-md) ───
+  - name: ComplaintUnlinkCompensationConfirm
+    type: confirm
+    ui: { goal: "Gỡ gắn giao dịch đền bù khỏi khiếu nại, bắt buộc lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: UnlinkComplaintTransactionCommand
+    uses: [UnlinkCompensation]
+
+  # ─── M13: Hộp gắn hoàn tiền (form-dialog edit, dialog-xl) — lưới chọn MỘT giao dịch, không hộp xác nhận thứ hai ───
+  - name: ComplaintLinkRefundForm
+    type: form-dialog
+    ui: { goal: "Chọn một giao dịch hoàn tiền sau Check-out để gắn vào khiếu nại.", emphasis: [transactionId] }
+    mode: edit
+    dialog: { size: xl, variant: primary }
+    dto: ComplaintDetailDTO
+    command: LinkComplaintTransactionCommand
+    uses: [RefundCandidates, LinkRefund]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: transactionId, control: radio }
+
+  # ─── M14: Hộp gỡ gắn hoàn tiền (confirm có lý do bắt buộc — confirmWithNote của lõi, dialog-md) ───
+  - name: ComplaintUnlinkRefundConfirm
+    type: confirm
+    ui: { goal: "Gỡ gắn giao dịch hoàn tiền khỏi khiếu nại, bắt buộc lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: UnlinkComplaintTransactionCommand
+    uses: [UnlinkRefund]
+
+relations: []

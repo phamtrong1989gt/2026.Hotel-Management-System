@@ -1,0 +1,41 @@
+# Resume — ShiftCashMovement
+
+> Điểm vào để làm tiếp module **ShiftCashMovement** khi mất phiên. Chuẩn: `_bmad/custom/module-session-standard.md`. File này TỰ LÀM MỚI sau mỗi thay đổi (≤ ~40 dòng).
+
+## ⚠️ Luật vibe (đọc TRƯỚC khi sửa bất cứ thứ gì)
+
+- Vibe = **cùng chuẩn core FE + BE** như mã sinh; dùng lại lõi, cấm viết lại; lõi thiếu → ghi `backlog.md` + hỏi, **không tự vá lõi**.
+- Sửa xong **đồng bộ spec** (`api.yaml` / `screens.yaml` / `model.yaml` / `flow.md`) — hoặc `--hotfix` + ghi `drift.md` (hạn 3 ngày).
+- **Postflight bắt buộc**: build + test · `/review` (BE) · `/fe-review` + `npm run check` + `tsc` + `ngc` (FE) · `screens-check` (spec). Ghi kết quả vào `history.md` cột `Kiểm` + `fp`.
+- **KHÔNG** `git add / commit / push`. Dùng `/vibe` làm điểm vào.
+- GIỮ: đếm mù A-108 (không DTO / thông điệp nào trả tổng / tiền kỳ vọng); Bị từ chối KHÔNG trừ, Chờ xác nhận VẪN trừ (DEV CHỐT 2) — công thức nằm ở Shift (`ComputeCashAsync`, `FillCashBlock`).
+
+## Mở phiên
+
+1. Đọc [context.md](context.md) + 5 dòng đầu [history.md](history.md) + [drift.md](drift.md) (OPEN) + [decisions.md](decisions.md) (chờ chốt).
+2. `node _bmad/tests/module-session-check.mjs --module ShiftCashMovement` — có sửa sau lần kiểm cuối không?
+3. `git status --short | head -40` (chỉ quan sát).
+4. Báo ≤ 10 dòng: trạng thái, drift, việc kế tiếp. **Chờ coder xác nhận trước khi sửa.**
+
+## Trạng thái hiện tại
+
+- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `29f91c57b7e9dbad`
+- Đã sinh (2026-12-01, gen-module #27): spec 6 tệp · BE 15 tệp + điểm nối Shift · FE 13 tệp + i18n · test BE 64 ca + node 25 ca · script SSO sso-100
+- Drift OPEN: 0
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
+
+## Việc kế tiếp
+
+- Review độc lập (điều phối); chạy sso-100 (`@ConfirmDb`, `@DryRun = 1` trước); kiểm khoá TX-14 trên SQL Server thật.
+
+## Không đụng
+
+- Lõi `PTCore.*`, FE dùng chung `src/Core/FE/**`, module khác (trừ điểm nối Shift đã ghi ở context.md) — hỏi coder trước.
+
+## Lệnh kiểm nhanh
+
+```
+dotnet test BE/Tests/App.Tests.PMS -c Release --filter "FullyQualifiedName~ShiftCashMovement"
+cd FE && node --test scripts/tests/shift-cash-movement-*.test.mjs && npx ngc -p tsconfig.app.json --noEmit
+powershell -NoProfile -File _bmad/tests/screens-check.ps1 -Module <hms-pms>/_contracts/modules/ShiftCashMovement   # chạy ở lõi
+```

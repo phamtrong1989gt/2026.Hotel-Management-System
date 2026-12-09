@@ -1,8 +1,12 @@
 /*
+   Sửa 2026-12-03 (A-145 — review toàn bộ danh mục, lô 2; dev chốt theo đề xuất): BỎ quyền Detail thừa — không endpoint nào của ZoneController dùng (api.yaml chỉ Index · Edit · Delete · Export). Script nay khai 4 hành động.
+       Script KHÔNG xoá dòng adm.RoleAction đã có (khuôn chỉ THÊM): gỡ Detail trên CSDL SSO đã chạy bản cũ là việc của điều phối / dev — câu lệnh ở khối «Gỡ Detail thừa» cuối tệp (KHÔNG tự chạy).
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: Zone → «Thiết lập» ▸ «Khách sạn và phòng». Tên vùng gốc cũ «Cấu hình khách sạn» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-22 — sso-066 (PMS): ĐĂNG KÝ CHỨC NĂNG «Khu vực» (Zone — MOD-02 · F-02-02, module #8; danh mục THEO KHÁCH SẠN — HotelId suy từ vai trò, A-83) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (AppId của @AppCode = hms).
-       Zone — khu vực của khách sạn (Khu phòng nghỉ, Bếp, SPA, Khác): danh sách / tìm / đếm theo trạng thái / đếm tham chiếu (Floor.ZoneId, Room.ZoneId) · thêm · sửa (chặn đổi Loại khi còn phòng, chặn Ngừng sử dụng khi còn tầng / phòng đang Sử dụng) · xoá thật khi không còn tầng / phòng tham chiếu · xuất Excel · nhập Excel · thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng)     quyền Index · Detail · Edit · Delete · Export   (route FE zone)
+       Zone — khu vực của khách sạn (Khu phòng nghỉ, Bếp, SPA, Khác): danh sách / tìm / đếm theo trạng thái / đếm tham chiếu (Floor.ZoneId, Room.ZoneId) · thêm · sửa (chặn đổi Loại khi còn phòng, chặn Ngừng sử dụng khi còn tầng / phòng đang Sử dụng) · xoá thật khi không còn tầng / phòng tham chiếu · xuất Excel · nhập Excel · thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng)     quyền Index · Edit · Delete · Export   (route FE zone)
    Nguồn quyền: src/Apps/PMS/_contracts/modules/Zone/api.yaml (R67 + permission tường minh: SearchPaged · Count · GetById · CountReferences · CountReferencesBatch ⇒ Index · Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import ⇒ Edit · Delete · BatchDelete ⇒ Delete · Export ⇒ Export); khớp [AuthorizePermission] của ZoneController. Mã controller = «Zone» (HashRole = MD5("zone/<action>")).
-   Quyền Detail được đăng ký theo bộ mặc định của prompt 08-Zone.md (Index · Detail · Edit · Delete · Export) nhưng KHÔNG endpoint nào dùng (danh mục không có màn xem riêng — PRD §7). Script này KHÔNG cấp quyền cho vai trò nào: cấp ở màn Vai trò của SSO (giai đoạn 1 luồng phẳng — D12: vai trò quản trị có tất cả quyền). Khách sạn được suy từ vai trò đang dùng ở máy chủ PMS (A-83), KHÔNG có dữ liệu theo khách sạn ở SSO.
+   Quyền Detail (bộ mặc định của prompt 08-Zone.md) ĐÃ BỎ 2026-12-03 (A-145): không endpoint nào dùng (danh mục không có màn xem riêng — PRD §7). Script này KHÔNG cấp quyền cho vai trò nào: cấp ở màn Vai trò của SSO (giai đoạn 1 luồng phẳng — D12: vai trò quản trị có tất cả quyền). Khách sạn được suy từ vai trò đang dùng ở máy chủ PMS (A-83), KHÔNG có dữ liệu theo khách sạn ở SSO.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms (adm.App.Id = 12 ở CSDL SSO dev HMS.SSO).
    Menu: vùng gốc «Cấu hình khách sạn» (icon apartment — ĐÃ có ở sso-064 Hotel; tìm theo (AppId, cha, tên) nên chạy lặp / theo thứ tự nào cũng không tạo trùng) ▸ mục «Khu vực» (icon holiday_village [AI-PROPOSED] — tên biểu tượng Material, chưa kiểm trên giao diện; thứ tự 2 [AI-PROPOSED — theo sau Khách sạn (1); spec không khai thứ tự menu]; route FE zone — khớp features/main/zone; dev chốt 2026-11-22: màn RIÊNG trong menu, không phải tab của hộp khách sạn).
 
@@ -15,9 +19,9 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Cấu hình khách sạn» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Khách sạn và phòng» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller Zone (Id = tên controller, đúng tên lớp ZoneController bỏ chữ Controller; RouterLink khớp route FE) — chưa có (AppId, Id) thì thêm.
-     3. adm.RoleAction     5 hành động Index · Detail · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
+     3. adm.RoleAction     4 hành động Index · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
      5. Ghi sổ adm.SchemaVersion (ngoài giao dịch, chỉ khi KHÔNG chạy thử).
 
@@ -66,14 +70,16 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('CHKS', NULL, N'Cấu hình khách sạn', N'apartment', N'Vùng menu: cấu hình khách sạn (khách sạn, khu vực, tầng, loại phòng, phòng…) — MOD-02', 2, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Cấu hình khách sạn».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('KP', 'TL', N'Khách sạn và phòng', N'apartment', N'Nhóm: khách sạn, khu vực, tầng, loại phòng, phòng (MOD-02)', 1, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem) VALUES
-    (N'Zone', 'CHKS', N'Khu vực', N'Danh mục khu vực của khách sạn (khu phòng nghỉ, bếp, SPA, khu khác): thêm, sửa, xoá, xuất / nhập Excel, thao tác hàng loạt', 2, N'holiday_village', N'zone', 0);
+    (N'Zone', 'KP', N'Khu vực', N'Danh mục khu vực của khách sạn (khu phòng nghỉ, bếp, SPA, khu khác): thêm, sửa, xoá, xuất / nhập Excel, thao tác hàng loạt', 2, N'holiday_village', N'zone', 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.
@@ -85,8 +91,7 @@ DECLARE @Act TABLE (ControllerId nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL
 INSERT @Act (ControllerId, ActionName, Name, [Order], IsShow) VALUES
     -- Zone
     (N'Zone', N'Index', N'Danh sách', 1, 1),
-    (N'Zone', N'Detail', N'Chi tiết', 2, 1),
-    (N'Zone', N'Edit', N'Cập nhật', 3, 1),
+    (N'Zone', N'Edit', N'Cập nhật', 3, 1),          -- thứ tự giữ như bản cũ (dòng đã có không bị ghi đè); Detail (2) đã bỏ 2026-12-03 (A-145)
     (N'Zone', N'Delete', N'Xóa', 4, 1),
     (N'Zone', N'Export', N'Xuất Excel', 5, 1);
 
@@ -221,3 +226,10 @@ END
      DELETE FROM adm.RoleController WHERE AppId = <AppId> AND Id IN (<danh sách controller của script này>) AND NOT EXISTS (SELECT 1 FROM adm.RoleAction a WHERE a.AppId = <AppId> AND a.ControllerId = adm.RoleController.Id);
      DELETE FROM adm.SchemaVersion  WHERE Script = N'2026-11-22_sso-066_zone.sql';
    COMMIT TRAN;   -- nhóm menu giữ lại (dùng chung với các chức năng khác của phần mềm) */
+
+/* ── Gỡ Detail thừa (2026-12-03, A-145 — KHÔNG tự chạy; điều phối / dev chạy tay trên CSDL SSO đã chạy bản cũ của script này; thay <AppId> bằng adm.App.Id của @AppCode) ──
+   BEGIN TRAN;
+     -- Detail đã được cấp cho vai trò? Có dòng ⇒ thu quyền ở màn Vai trò trước, KHÔNG xoá thẳng:
+     SELECT d.RoleId FROM adm.RoleDetail d JOIN adm.RoleAction a ON a.Id = d.ActionId WHERE a.AppId = <AppId> AND a.ControllerId = N'Zone' AND a.ActionName = N'Detail';
+     DELETE FROM adm.RoleAction WHERE AppId = <AppId> AND ControllerId = N'Zone' AND ActionName = N'Detail' AND Id NOT IN (SELECT ActionId FROM adm.RoleDetail);
+   COMMIT TRAN;   -- xong: khởi động lại API SSO (nạp lại cache quyền) */

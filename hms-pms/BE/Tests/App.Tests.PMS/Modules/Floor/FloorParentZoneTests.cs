@@ -58,26 +58,26 @@ public sealed class FloorParentZoneTests : IDisposable
     {
         var zone = _rig.SeedZone(1, "KV-A", "Khu A");
         var floor = await _rig.CreateFloorAsync(FloorServiceRig.Dept1, zone, "T01", "Tang 1", order: 2);
-        (await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(floor, "T01", "Tang 1", 2, status: false))).Status.Should().BeTrue();   // tầng ngừng (chưa có phòng)
+        (await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01", "Tang 1", 2, status: false))).Status.Should().BeTrue();   // tầng ngừng (chưa có phòng)
         _rig.SetZoneStatus(zone, active: false);   // quản trị viên khác ngừng khu vực (Zone cho phép vì tầng đã ngừng)
 
         var rowBefore = _rig.Rows($"SELECT Status, UpdatedDate, UpdatedUser FROM \"Floor\" WHERE Id = {floor}");
-        var reactivate = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(floor, "T01", "Tang 1", 2, status: true));
+        var reactivate = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01", "Tang 1", 2, status: true));
         reactivate.Status.Should().BeFalse();
         reactivate.Field.Should().Be("Status");
         reactivate.Message.Should().Be("Hãy dùng lại khu vực KV-A trước");
         _rig.Rows($"SELECT Status, UpdatedDate, UpdatedUser FROM \"Floor\" WHERE Id = {floor}").Should().Equal(rowBefore, "bị chặn ⇒ tầng vẫn Ngừng sử dụng, không ghi gì (Trạng thái · UpdatedDate · UpdatedUser nguyên vẹn)");
-        var rename = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: false));
+        var rename = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: false));
         rename.Status.Should().BeTrue("không bật lại ⇒ không phụ thuộc trạng thái khu vực cha");
 
         _rig.SetZoneStatus(zone, active: true);
-        var again = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: true));
+        var again = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: true));
         again.Status.Should().BeTrue(again.Message);
         again.Data!.ZoneId.Should().Be(zone, "khu vực của tầng KHÔNG đổi khi sửa (R-02-03-2)");
         _rig.Rows($"SELECT ZoneId, Status FROM \"Floor\" WHERE Id = {floor}").Should().Equal([$"{zone}|1"]);
 
         _rig.SetZoneStatus(zone, active: false);   // khu vực ngừng lúc tầng đang Sử dụng (dữ liệu lệch tạm thời): ngừng sử dụng tầng vẫn được
-        (await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: false))).Status.Should().BeTrue("tắt tầng không cần khu vực cha đang Sử dụng");
+        (await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01B", "Tang 1 moi", 5, status: false))).Status.Should().BeTrue("tắt tầng không cần khu vực cha đang Sử dụng");
         _rig.Rows($"SELECT ZoneId FROM \"Floor\" WHERE Id = {floor}").Should().Equal([$"{zone}"]);
     }
 
@@ -99,7 +99,7 @@ public sealed class FloorParentZoneTests : IDisposable
         {
             var code = id == underOn ? "T01" : "T02";
             var name = id == underOn ? "Tang 1" : "Tang 2";
-            (await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(id, code, name, id == underOn ? 1 : 2, status: false))).Status.Should().BeTrue();
+            (await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(id, code, name, id == underOn ? 1 : 2, status: false))).Status.Should().BeTrue();
         }
         _rig.SetZoneStatus(zoneOff, active: false);
 

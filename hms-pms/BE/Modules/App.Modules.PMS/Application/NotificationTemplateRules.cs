@@ -60,6 +60,12 @@ public static partial class NotificationTemplateRules
     /// <summary>Câu cảnh báo thiếu <c>{{OptOutText}}</c> (R-14-01-12).</summary>
     public const string MissingOptOutMessage = "Mẫu nhắc và tiếp thị nên có {{OptOutText}} (hướng dẫn từ chối nhận thông báo)";
 
+    /// <summary>Hai lượt ghi chạm nhau (deadlock) — cùng câu «tải lại» của quy tắc thông báo (<see cref="NotificationRuleRules.ConcurrentWriteMessage"/>; A-140) [AI đề xuất].</summary>
+    public const string ConcurrentWriteMessage = NotificationRuleRules.ConcurrentWriteMessage;
+
+    /// <summary>Mã dòng lỗi deadlock ở thao tác hàng loạt (cùng mã phía quy tắc).</summary>
+    public const string CodeConcurrentWrite = NotificationRuleRules.CodeConcurrentWrite;
+
     /// <summary>Hàm làm gì: chuẩn hoá Mã — bỏ khoảng trắng hai đầu và đổi sang chữ hoa (R-14-01-2). Tham số: <paramref name="code"/> — chuỗi nhập. Trả về: Mã đã chuẩn hoá (null → rỗng). Tác dụng phụ: không.</summary>
     /// <param name="code">Mã nhập.</param>
     /// <returns>Mã chuẩn hoá.</returns>

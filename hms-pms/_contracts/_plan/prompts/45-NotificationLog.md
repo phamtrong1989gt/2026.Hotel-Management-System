@@ -6,7 +6,7 @@ controller: NotificationLog
 route: api/main/NotificationLog
 loai: van-hanh
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # sinh xong 2026-12-03 (D-72, A-147)
 phu_thuoc: [28, 34, 20]
 features: [F-14-04, F-14-05, F-14-06]
 tables:

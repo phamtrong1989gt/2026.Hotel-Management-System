@@ -1,0 +1,108 @@
+{
+ "module": "28",
+ "name": "Reservation",
+ "measuredAt": "2026-12-01T13:54:38.564Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#28 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-29T07:46:17.723Z",
+   "last": "2026-11-30T09:47:00.354Z",
+   "turns": 348,
+   "input": 694,
+   "cacheWrite": 4483786,
+   "cacheRead": 185481246,
+   "output": 495823
+  },
+  {
+   "label": "#28 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-29T23:54:31.725Z",
+   "last": "2026-11-30T00:00:45.623Z",
+   "turns": 46,
+   "input": 92,
+   "cacheWrite": 237731,
+   "cacheRead": 6977783,
+   "output": 44702
+  },
+  {
+   "label": "#28 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T07:59:52.689Z",
+   "last": "2026-12-01T09:19:33.161Z",
+   "turns": 212,
+   "input": 424,
+   "cacheWrite": 637274,
+   "cacheRead": 92825517,
+   "output": 290163
+  },
+  {
+   "label": "#28 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T09:21:14.601Z",
+   "last": "2026-12-01T11:15:31.997Z",
+   "turns": 211,
+   "input": 438,
+   "cacheWrite": 2569313,
+   "cacheRead": 70739021,
+   "output": 217607
+  },
+  {
+   "label": "#28 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T10:19:06.502Z",
+   "last": "2026-12-01T10:35:27.913Z",
+   "turns": 59,
+   "input": 120,
+   "cacheWrite": 241475,
+   "cacheRead": 9611534,
+   "output": 36382
+  },
+  {
+   "label": "#28 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T11:40:23.419Z",
+   "last": "2026-12-01T13:37:21.124Z",
+   "turns": 207,
+   "input": 416,
+   "cacheWrite": 921634,
+   "cacheRead": 68283840,
+   "output": 189232
+  },
+  {
+   "label": "#28 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T13:07:13.051Z",
+   "last": "2026-12-01T13:22:41.774Z",
+   "turns": 65,
+   "input": 130,
+   "cacheWrite": 183850,
+   "cacheRead": 8535268,
+   "output": 40141
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 1148,
+  "input": 2314,
+  "cacheWrite": 9275063,
+  "cacheRead": 442454209,
+  "output": 1314050
+ },
+ "equivInput": 62411814
+}

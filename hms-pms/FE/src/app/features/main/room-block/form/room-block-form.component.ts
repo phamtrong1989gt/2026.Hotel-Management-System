@@ -2,19 +2,20 @@
 // Ngày bắt đầu* (mặc định NGÀY HỆ THỐNG từ GetSystemDate, không chọn được ngày trước đó; chỉ NGÀY — UI-02-06-4) · Ngày cuối khoá dự kiến (BẮT BUỘC khi OutOfOrder; khoá `disabled` thật + trống khi OutOfService — R-02-06-5).
 // CHỐNG GỬI TRÙNG (DC-08 / R-02-06-10 / 11): MỘT `RequestId` cho MỖI lần mở hộp, GIỮ khi bấm lại sau lỗi mạng / lỗi chặn; sinh MỚI sau Thành công hoặc ERR-STATE (lỗi mang `Data.ResultCode = ERR-STATE`, decisions #23). Gửi lại cùng RequestId đã Thành công
 // ⇒ máy chủ trả `Status true` + `IsDuplicate` ⇒ coi như thành công, KHÔNG báo lỗi (decisions #13). Lỗi chặn (kể cả thông điệp GATE-08 NGUYÊN VĂN) hiện `g-note` tông lỗi ĐẦU thân, GIỮ giá trị đã nhập (không toast). Thành công có cảnh báo ⇒ hộp đóng kèm phong bì
-// để danh sách mở M5 SAU khi ghi (UI-02-06-3). Nút «Khoá phòng» khoá khi form chưa hợp lệ hoặc CHƯA có ngày hệ thống (fail-closed). Mọi màn đơn giản ⇒ theo ux/kinds, KHÔNG CSS riêng.
+// để danh sách mở M5 SAU khi ghi (UI-02-06-3). Nút «Khoá phòng» khoá khi đang nạp ngày hệ thống; form lỗi (kể cả CHƯA có ngày hệ thống — lỗi `noSystemDate` trên ô Ngày bắt đầu, fail-closed) ⇒ bấm thì footer [jumpToInvalid] nhảy tới ô lỗi đầu.
+// Lỗi của ô ngày = validator trên control (`startDateRule` / `plannedEndRule` của lớp nền — CÙNG luật `validateBlockForm`), ô ngày LÕI tự hiện câu dưới ô — KHÔNG chữ lỗi tự vẽ (UL34). Mọi màn đơn giản ⇒ theo ux/kinds, KHÔNG CSS riêng.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { AbstractControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { notBlank } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RoomBlockFormData, ROOM_BLOCK_REASON_MAX, ROOM_BLOCK_TYPE } from '../room-block.model';
 import { RoomBlockService } from '../room-block.service';
-import { buildCreatePayload, dateOnlyToDate, formatDmy, newRequestId, readSaveOutcome, validateBlockForm, type BlockFormValues } from '../room-block.util';
+import { buildCreatePayload, dateOnlyToDate, formatDmy, newRequestId, readSaveOutcome, type BlockFormValues } from '../room-block.util';
 import { RoomBlockDialogBase } from '../dialogs/room-block-dialog.base';
 
 @Component({
@@ -42,30 +43,26 @@ export class RoomBlockFormComponent extends RoomBlockDialogBase implements OnIni
     this.form = this.fb.group({
       type: [ROOM_BLOCK_TYPE.OutOfOrder, [Validators.required]],
       reason: [null, [Validators.required, notBlank, Validators.maxLength(ROOM_BLOCK_REASON_MAX)]],
-      startDate: [null, [Validators.required]],
-      plannedEndDate: [null, [Validators.required]],
-    }, { validators: [(group: AbstractControl) => this.groupError(group)] });   // FORM-REQ-NA: luật SO NGÀY (bắt đầu không trước ngày hệ thống, ngày cuối không trước ngày bắt đầu) chỉ khoá nút Lưu; các ô bắt buộc tự có Validators.required trên FormControl
+      startDate: [null, [Validators.required, this.startDateRule]],          // R-02-06-4 · luật đứng SAU required (câu riêng đè `required: true`)
+      plannedEndDate: [null, [Validators.required, this.plannedEndRule]],    // R-02-06-5 · syncPlannedEnd gắn / gỡ theo Loại
+    });
   }
 
-  /** Khởi tạo hộp: dựng `controlOptions` (nhãn / dấu *), nối đổi Loại ⇒ đồng bộ ô «Ngày cuối dự kiến», rồi nạp ngày hệ thống. Không có bản ghi nên base không gọi GetById. */
+  /** Khởi tạo hộp: dựng `controlOptions` (nhãn / dấu *), nối đổi Loại ⇒ đồng bộ ô «Ngày cuối dự kiến» và đổi Ngày bắt đầu ⇒ kiểm lại ô ngày cuối (luật «không trước ngày bắt đầu»), rồi nạp ngày hệ thống. Không có bản ghi nên base không gọi GetById. */
   ngOnInit() {
     this.initFormWithDto();
     this.form.get('type')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.syncPlannedEnd());
+    this.form.get('startDate')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.revalidate('plannedEndDate'));
     this.syncPlannedEnd();
+    this.revalidate('startDate');   // lúc dựng ô chưa gắn nhóm ⇒ luật chưa chạy; kiểm lại để có câu riêng
     this.loadSystemDate();
   }
 
-  /** Luật cấp FORM (lớp đầu của R-02-06-2…5): gom lỗi của `validateBlockForm` (Loại · Lý do · ngày bắt đầu không trước ngày hệ thống · ngày cuối theo Loại); chưa có ngày hệ thống ⇒ lỗi ⇒ Lưu khoá. Trả về: `{ block }` hoặc null. */
-  private groupError(group: AbstractControl): ValidationErrors | null {
-    const errors = validateBlockForm((group as FormGroup).getRawValue() as BlockFormValues, this.systemDate);
-    return Object.keys(errors).length ? { block: errors } : null;
-  }
-
-  /** Sau khi có ngày hệ thống: điền «Ngày bắt đầu» mặc định = ngày hệ thống (chỉ khi ô còn trống — không đè ngày người dùng đã chọn) rồi kiểm lại form. Tham số: `date` ngày hệ thống. */
+  /** Sau khi có ngày hệ thống: điền «Ngày bắt đầu» mặc định = ngày hệ thống (chỉ khi ô còn trống — không đè ngày người dùng đã chọn) rồi kiểm lại ô (luật «không trước ngày hệ thống» đọc ngày vừa về). Tham số: `date` ngày hệ thống. */
   protected override onSystemDate(date: string): void {
     const start = this.form.get('startDate');
     if (start && !start.value) start.setValue(dateOnlyToDate(date));
-    this.form.updateValueAndValidity();
+    this.revalidate('startDate');
   }
 
   /** Tiêu đề hộp: «Khoá phòng [Mã]». */
@@ -81,23 +78,8 @@ export class RoomBlockFormComponent extends RoomBlockDialogBase implements OnIni
     return [first, room?.roomTypeName ?? '', date].filter((s) => s.trim() !== '').join(' · ');
   }
 
-  /** Câu lỗi dưới ô «Ngày bắt đầu»: bắt buộc (chỉ sau khi chạm ô) · trước ngày hệ thống · chưa có ngày hệ thống; '' khi hợp lệ. */
-  get startDateError(): string {
-    const key = validateBlockForm(this.form.getRawValue() as BlockFormValues, this.systemDate).startDate;
-    if (key === 'startRequired' && !this.form.get('startDate')?.touched) return '';
-    return this.errorText(key);
-  }
-
-  /** Câu lỗi dưới ô «Ngày cuối khoá dự kiến»: bắt buộc (chỉ sau khi chạm ô) · trước ngày bắt đầu; '' khi hợp lệ hoặc ô đã khoá (OutOfService). */
-  get plannedEndError(): string {
-    const key = validateBlockForm(this.form.getRawValue() as BlockFormValues, this.systemDate).plannedEndDate;
-    if (key === 'plannedRequired' && !this.form.get('plannedEndDate')?.touched) return '';
-    return this.errorText(key);
-  }
-
-  /** Ghi chú dưới ô «Ngày cuối khoá dự kiến»: lỗi nếu có; không thì «Khoá dài hạn không có ngày cuối» khi OutOfService, ngược lại «Ngày cuối cùng phòng còn bị khoá theo kế hoạch, tính cả ngày đó». */
+  /** Ghi chú GỢI Ý dưới ô «Ngày cuối khoá dự kiến» (không phải lỗi — lỗi do ô ngày lõi tự hiện): «Khoá dài hạn không có ngày cuối» khi OutOfService (ô khoá), ngược lại «Ngày cuối cùng phòng còn bị khoá theo kế hoạch, tính cả ngày đó». */
   get plannedEndNote(): string {
-    if (this.plannedEndError) return this.plannedEndError;
     return this.translate.instant(this.form.get('plannedEndDate')?.disabled ? 'room-block.note.plannedLocked' : 'room-block.note.plannedHint');
   }
 

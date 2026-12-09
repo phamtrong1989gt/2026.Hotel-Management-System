@@ -62,6 +62,11 @@ root:
     defaultSort:
       - { field: Id, direction: desc, order: 1 }    # R-01-02-18, BR-M01-040
     sortableFields: [Id, Code, Name, IsHighlighted, Status, CreatedDate, UpdatedDate]
+    advancedExclude:   # screens-check C48 (A-140 C8): cột lưới KHÔNG mở ô lọc nâng cao — kèm lý do
+      - { field: Note, reason: "Ghi chú là chữ tự do — SRS không có ô lọc Ghi chú (UI-01-02-1 chỉ lọc Mã / Tên / Trạng thái)" }
+      - { field: IsHighlighted, reason: "SRS không nêu lọc theo Nổi bật (UI-01-02-1); cột chỉ hiện dấu ✓" }
+      - { field: CreatedDate, reason: "Ngày tạo / sửa chỉ để xem và sắp xếp (sortableFields); SRS không có ô lọc theo ngày (UI-01-02-1)" }
+      - { field: UpdatedDate, reason: "Như trên" }
 
   # ═══════════════════════════════════════════════════════════════════════════
   # BACKEND BLOCK (BE-only)

@@ -24,5 +24,12 @@ public sealed class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.HasIndex(x => x.ZoneId).HasDatabaseName("IX_Room_ZoneId");           // đếm tham chiếu khi đổi Loại / ngừng / xoá khu vực (F-02-02, DC-12)
         builder.HasIndex(x => x.FloorId).HasDatabaseName("IX_Room_FloorId");
         builder.HasIndex(x => x.RoomTypeId).HasDatabaseName("IX_Room_RoomTypeId");   // đếm tham chiếu loại phòng (module #10)
+
+        // Khoá lạc quan của lệnh Sửa phòng (A-140 C2, review Room 2026-12-02): hai người cùng sửa ⇒ UPDATE thứ hai chạm 0 dòng ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE.
+        // EF đưa token này vào WHERE của MỌI UPDATE bảng Room (kể cả lệnh chỉ ghi cột buồng phòng của MOD-05) — không đổi lược đồ CSDL.
+        // An toàn vì mọi nơi ghi buồng phòng nạp bản THEO DÕI SAU khi khoá hàng: HousekeepingService.Update.cs:89-91, HousekeepingService.Batch.cs:392-393,
+        // HousekeepingDayClosedHandler.cs:117-119; ReservationService.CheckOut.cs:115 / Move.cs:128 khoá Exclusive trước EV-08 / EV-04 (decisions Room #30).
+        // LUẬT cho mọi nơi ghi Room về sau: nạp bản theo dõi SAU khi khoá hàng, hoặc bắt DbUpdateConcurrencyException.
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
     }
 }

@@ -1,75 +1,40 @@
-<!-- post-service/folio-post-service-form.component.html — M5 «Hộp Thêm giao dịch dịch vụ» (form-dialog create-only, dialog-xl; F-08-02 K13; kể cả bán theo sản phẩm). UI/UX HOÃN (ui-debt.md UI-08-02-1): ct-field + bảng g-table có sẵn, KHÔNG SCSS riêng.
-     Thân: ghi chú chặn / lỗi ở ĐẦU thân (giữ mọi giá trị) → nhóm Dịch vụ → nhóm Số tiền (hoặc bảng sản phẩm). Footer: LƯU & ĐÓNG · LƯU & THÊM MỚI (hộp có «Lưu & thêm mới» hợp lệ — UL22). Tổng thuế phí do máy chủ tính, hiện sau khi ghi. -->
-<g-dialog-header [data]="data" [title]="titleText" icon="add_shopping_cart" [close]="close.bind(this)" />
+<!-- post-service/folio-post-service-form.component.html — M5 «Hộp Thêm giao dịch dịch vụ» (form-dialog create-only, dialog-2xl; F-08-02 K13; kể cả bán theo sản phẩm).
+     [dev 2026-12-09, bản mẫu folio-adjust-preview] «Ghi vào …» chỉ đọc cạnh tiêu đề (R-08-02-9) → ghi chú chặn / lỗi ở ĐẦU thân (giữ mọi giá trị) → thân ba cột app-folio-post-body, khối tiền do MÁY CHỦ tính ghim đáy cột nhập.
+     Footer: LƯU & ĐÓNG · LƯU & THÊM MỚI (UL22). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="add_shopping_cart" [close]="close.bind(this)" [canClose]="confirmClose">
+  <span title-suffix class="g-cluster g-text--sm g-ml-3" [matTooltip]="(autoMoved ? 'folio.ctx.autoMovedTip' : 'folio.ctx.lockedTip') | translate">
+    <span class="g-text--muted">{{ 'folio.post.reservationLine' | translate: { ref: data.bookingReference } }}</span>
+    @if (targetPath.length) {
+      <span class="g-text--muted">· {{ 'folio.ctx.writeTo' | translate }}</span>
+      <strong>{{ targetPath.join(' › ') }}</strong>
+    }
+    @if (autoMoved) { <span class="g-badge">{{ 'folio.main.autoMove' | translate }}</span> }
+  </span>
+</g-dialog-header>
 <mat-dialog-content>
   @if (loadState === 'loading') {
     <g-skeleton [rows]="6" />
   } @else if (loadState === 'failed') {
     <g-error-state title="folio.post.loadError" (retry)="load()" />
   } @else {
-    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+    <div class="g-w-100" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
       @if (blockedReason) {
+        <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
         <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
       }
       @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
           <span class="g-note__body">{{ topNote.text }}</span>
         </div>
       }
-      @if (lastResult) {
-        <div class="g-note g-note--info" role="status"><mat-icon>check_circle</mat-icon><span class="g-note__body">{{ 'folio.post.lastResult' | translate: { balance: lastResult.billBalance | number } }}</span></div>
-      }
-      <p class="g-text--muted g-m-0">{{ 'folio.post.reservationLine' | translate: { ref: data.bookingReference } }}</p>
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">room_service</mat-icon><span>{{ 'folio.post.group.service' | translate }}</span></h3>
-        <div class="g-form-row g-form-row--1">
-          <ct-field type="select" [options]="controlOptions.serviceId" [dataSource]="serviceOptions" valueField="id" nameField="name" [isNumber]="true" />
-        </div>
-        <div class="g-form-row g-form-row--3">
-          <ct-field type="select" [options]="controlOptions.useReservationRoomId" [dataSource]="useRoomOptions" valueField="id" nameField="name" [isNumber]="true" />
-          <ct-field type="select" [options]="controlOptions.folioReservationRoomId" [dataSource]="folioOptions" valueField="id" nameField="name" [isNumber]="true" />
-          <ct-field type="number" [options]="controlOptions.page" />
-        </div>
-      </section>
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'folio.post.group.money' | translate }}</span></h3>
-        @if (productMode) {
-          <table class="g-table" role="grid">
-            <thead><tr><th>{{ 'folio.product.name' | translate }}</th><th>{{ 'folio.product.quantity' | translate }}</th><th>{{ 'folio.product.price' | translate }}</th></tr></thead>
-            <tbody>
-              @for (row of productRows; track row.productId) {
-                <tr>
-                  <td>{{ row.name }}</td>
-                  <td><ct-money class="input-sm" [ngModel]="row.quantity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setRow(row, 'quantity', $event)" [maxDecimals]="3" [currency]="''" /></td>
-                  <td><ct-money class="input-sm" [ngModel]="row.price" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setRow(row, 'price', $event)" [maxDecimals]="0" /></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          @if (productsError) {
-            <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ productsError | translate }}</span></div>
-          }
-        } @else {
-          <div class="g-form-row g-form-row--2">
-            <ct-field type="money" [options]="controlOptions.price" [maxDecimals]="0" />
-            <ct-field type="money" [options]="controlOptions.quantity" [maxDecimals]="3" [currency]="''" />
-          </div>
-          @if (showPriceReason) {
-            <div class="g-form-row g-form-row--1">
-              <ct-field type="textarea" [options]="controlOptions.priceReason" [rows]="2" />
-            </div>
-          }
-        }
-        <div class="g-form-row g-form-row--2">
-          <ct-field type="money" [options]="controlOptions.discountRate" [maxDecimals]="3" [currency]="'%'" />
-          <ct-field type="money" [options]="controlOptions.discountPrice" [maxDecimals]="0" />
-        </div>
-        <div class="g-form-row g-form-row--1">
-          <ct-field type="textarea" [options]="controlOptions.note" [rows]="2" />
-        </div>
-      </section>
-    </form>
+      <app-folio-post-body [form]="form" [options]="controlOptions" [services]="context?.services ?? []" [roomOptions]="useRoomOptions" [recent]="recentServices" [selected]="selectedService"
+          [done]="doneText" [products]="productRows" [quantityOptions]="quantityOptions" [priceOptions]="priceOptions" [maxQuantity]="context?.maxQuantity ?? 0" [pending]="pending" [productsMissing]="productsTried && !!productsError"
+          (pickService)="pickService($event)" (addOne)="step($event, 1)">
+        <app-folio-amount-summary [query]="amountQuery" compact (totalChange)="onTotal($event)" />
+      </app-folio-post-body>
+    </div>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostService" [saveApi]="saveApi" [saveLabel]="'folio.post.save' | translate" saveIcon="check" [afterResetForNext]="afterResetForNext" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostService" [saveApi]="saveApi" [saveLabel]="'folio.post.save' | translate" saveIcon="check" [afterResetForNext]="afterResetForNext" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="footerClose" />

@@ -28,7 +28,7 @@ public interface IEInvoiceProviderService : IService<EInvoiceProviderConfig>
     /// <returns>Chi tiết.</returns>
     Task<APIResponse<EInvoiceProviderConfigDetailDTO>> GetById(int id, CancellationToken ct = default);
 
-    /// <summary>Ba bộ chuyển đổi đã cài kèm bảng khả năng (R-09-04-8, -26).</summary>
+    /// <summary>Bốn bộ chuyển đổi đã cài (MINVOICE · FAST · VIETTEL · SIMULATOR giả lập — #34 A-144) kèm bảng khả năng (R-09-04-8, -26).</summary>
     /// <returns>Khai báo.</returns>
     APIResponse<List<EInvoiceProviderAdapterDTO>> GetAdapters();
 

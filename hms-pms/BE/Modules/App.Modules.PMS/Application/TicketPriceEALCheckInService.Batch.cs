@@ -42,13 +42,14 @@ public partial class TicketPriceEALCheckInService
                         await _transaction.ExecuteInTransactionAsync(async () =>
                         {
                             entity.IsActive = false;
-                            entity.UpdatedDate = ctx.Now;
+                            entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // một giờ chung cho cả lô nhưng mốc KHÔNG lùi (A-142)
                             entity.UpdatedUser = ctx.ActorId;
                             _repository.Update(entity);
                             await _logService.AddLogAsync(entity.Id, RatePriceChangeLog.ActiveChange(true, false));
                             await _repository.SaveChangesAsync(c);
                             await PublishPriceChangedAsync(entity, c);
                         }, cancellationToken: c),
+                    MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token UpdatedDate ⇒ ERR-STATE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)
                     AuditAction = "BatchDeactivate TicketPriceEALCheckIn",
                 }, ct);
         }
@@ -67,11 +68,10 @@ public partial class TicketPriceEALCheckInService
     {
         try
         {
-            var raced = new Dictionary<int, (string Message, string Code)>();
             var roomTypeNames = new Dictionary<int, string>();
             var partnerGroupNames = new Dictionary<int, string>();
 
-            var response = await _batchExecutor.RunAsync<TicketPriceEALCheckIn>(req,
+            return await _batchExecutor.RunAsync<TicketPriceEALCheckIn>(req,
                 new BatchActionConfig<TicketPriceEALCheckIn>
                 {
                     ActionName = "BatchDelete",
@@ -88,11 +88,8 @@ public partial class TicketPriceEALCheckInService
                         await _transaction.ExecuteInTransactionAsync(async () =>
                         {
                             var block = await CheckDeleteBlockedAsync(entity.Id, c);
-                            if (block != null)
-                            {
-                                raced[entity.Id] = block.Value;
-                                throw new InvalidOperationException(block.Value.Message);   // huỷ giao dịch của dòng; câu + mã được trả đúng ở dưới
-                            }
+                            if (block is { } refused)
+                                throw new BatchRowException(refused.Message, refused.Code);   // huỷ giao dịch của dòng; executor trả đúng câu + mã, không LogError (A-145)
 
                             _repository.Delete(entity);
                             foreach (var line in TicketPriceEALChangeLog.HeaderDeleted(entity, roomTypeNames.GetValueOrDefault(entity.RoomTypeId), partnerGroupNames.GetValueOrDefault(entity.PartnerGroupId)))
@@ -100,17 +97,9 @@ public partial class TicketPriceEALCheckInService
                             await _repository.SaveChangesAsync(c);
                             await PublishPriceChangedAsync(entity, c);
                         }, IsolationLevel.Serializable, c),
+                    MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token UpdatedDate ⇒ ERR-STATE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)
                     AuditAction = "BatchDelete TicketPriceEALCheckIn",
                 }, ct);
-
-            foreach (var failure in response.Data?.Failed ?? [])
-            {
-                if (!raced.TryGetValue(failure.Id, out var block)) continue;
-                failure.Message = block.Message;
-                failure.Code = block.Code;
-            }
-
-            return response;
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<BatchActionResult>(ex); }
     }

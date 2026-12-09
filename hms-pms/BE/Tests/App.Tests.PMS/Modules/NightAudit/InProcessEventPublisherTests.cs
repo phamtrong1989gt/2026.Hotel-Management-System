@@ -88,8 +88,12 @@ public sealed class InProcessEventPublisherTests
         publisher.Lifetime.Should().Be(ServiceLifetime.Scoped, "bên nhận phải dùng chung DbContext / giao dịch của request");
 
         var handlers = module.Where(d => d.ServiceType.IsGenericType && d.ServiceType.GetGenericTypeDefinition() == typeof(IEventHandler<>)).ToList();
-        // MOD-11 (ngày hệ thống) rồi bộ chuẩn của khách sạn mới (A-107); thêm bên nhận nữa = sửa test này có chủ đích.
-        handlers.Select(d => d.ImplementationType).Should().Equal(typeof(NightAuditHotelCreatedHandler), typeof(HotelDefaultsHotelCreatedHandler));
-        handlers.Should().OnlyContain(d => d.ServiceType == typeof(IEventHandler<HotelCreatedEvent>) && d.Lifetime == ServiceLifetime.Scoped);
+        // MOD-11 (ngày hệ thống) rồi bộ chuẩn của khách sạn mới (A-107); thêm bên nhận EV-18 nữa = sửa test này có chủ đích.
+        handlers.Where(d => d.ServiceType == typeof(IEventHandler<HotelCreatedEvent>)).Select(d => d.ImplementationType)
+            .Should().Equal(typeof(NightAuditHotelCreatedHandler), typeof(HotelDefaultsHotelCreatedHandler));
+        handlers.Should().OnlyContain(d => d.Lifetime == ServiceLifetime.Scoped);
+        // Bên nhận sự kiện KHÁC do module nhận tự canh ở test riêng của mình (vd ba bên nhận K66 của module Buồng phòng #30 — HousekeepingWiringTests; đăng ký AddRoleService nên descriptor dùng factory).
+        handlers.Select(d => d.ServiceType).Should().Contain(
+            [typeof(IEventHandler<ReservationRoomCheckedOutEvent>), typeof(IEventHandler<ReservationRoomMovedEvent>), typeof(IEventHandler<NightAuditClosedEvent>)]);
     }
 }

@@ -1,0 +1,84 @@
+<!-- create/e-invoice-create.component.html — M4 «Hộp lập hoá đơn nháp» (form-dialog create-only, dialog-xl; HOÃN UI/UX — ui-debt.md: control có sẵn, KHÔNG CSS riêng).
+     Thân: thanh vượt trần (hai lựa chọn) → vướng Chặn / cảnh báo → nhóm Người mua → nhóm Hoá đơn → bảng dòng + tổng hợp thuế + tổng (chỉ xem). Chân: Đóng · Lưu nháp. -->
+<g-dialog-header [data]="data" [title]="'e-invoice.createDialog.title' | translate: { n: data.dto.bills.length }" icon="post_add" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (loading) {
+      <g-skeleton [rows]="6" height="28px" />
+    } @else {
+      @if (preview?.overLimit) {
+        <div class="g-note g-note--warn" role="alert">
+          <mat-icon>call_split</mat-icon>
+          <div class="g-note__body">
+            <span>{{ 'e-invoice.createDialog.overLimit' | translate: { lines: preview?.lines?.length, orders: preview?.orderCount, groups: preview?.groupCount } }}</span>
+            <div class="g-cluster g-gap-2">
+              @if (!form.get('linesMerged')?.value) { <g-button type="text" size="sm" icon="merge" (click)="mergeLines()">{{ 'e-invoice.createDialog.merge' | translate }}</g-button> }
+              <g-button type="text" size="sm" icon="call_split" [disabled]="split" (click)="chooseSplit()">{{ 'e-invoice.createDialog.split' | translate: { groups: preview?.groupCount } }}</g-button>
+            </div>
+          </div>
+        </div>
+      }
+      @for (i of blockIssues; track $index) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><div class="g-note__body"><span>{{ i.code }}: {{ i.message }}</span></div></div>
+      }
+      @for (i of warnIssues; track $index) {
+        <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ i.message }}</span></div></div>
+      }
+      @if (errorText) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><div class="g-note__body"><span>{{ errorText }}</span></div></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">person</mat-icon><span>{{ 'e-invoice.section.buyer' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="select" [options]="controlOptions.buyerSourceType" [dataSource]="buyerSources" valueField="id" nameField="name" [isNumber]="true" />
+          @if (sourceType !== 0) {
+            <ct-field type="text" [options]="controlOptions.buyerKeyword" suffixIcon="search" (suffixClick)="searchBuyers(reservationIds)" [note]="'e-invoice.buyerSearchHint' | translate" />
+          }
+        </div>
+        @if (sourceType !== 0) {
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="select" [options]="controlOptions.buyerSourceId" [dataSource]="buyerOptions" valueField="id" nameField="name" [isNumber]="true" />
+          </div>
+        }
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="text" [options]="controlOptions.buyerName" />
+          <ct-field type="text" [options]="controlOptions.buyerTaxCode" kind="taxCode" [note]="taxCodeWarn ? ('e-invoice.taxCodeWarn' | translate) : ''" noteMode="warn" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="text" [options]="controlOptions.buyerAddress" />
+        </div>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="text" [options]="controlOptions.buyerIdCard" [note]="idCardNote" />
+          <ct-field type="select" [options]="controlOptions.buyerIdType" [dataSource]="idTypes" valueField="id" nameField="name" [isNumber]="true" />
+        </div>
+        @if (sourceType === 2) {
+          <g-button type="text" size="sm" icon="badge" [disabled]="!form.get('buyerSourceId')?.value" (click)="loadIdCard()">{{ 'e-invoice.loadIdCard' | translate }}</g-button>
+        }
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="text" [options]="controlOptions.buyerBudgetUnitCode" />
+          <ct-field type="text" [options]="controlOptions.buyerEmail" kind="email" />
+        </div>
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'e-invoice.section.invoice' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="select" [options]="controlOptions.invoiceType" [dataSource]="invoiceTypes" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="select" [options]="controlOptions.paymentMethod" [dataSource]="paymentMethods" valueField="id" nameField="name" [isNumber]="true" />
+        </div>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="checkbox" [options]="controlOptions.hasTaxAuthorityCode" />
+          <ct-field type="checkbox" [options]="controlOptions.linesMerged" />
+        </div>
+      </section>
+      <section class="g-fg">
+        <g-simple-table [columns]="lineColumns" [rows]="lineRows" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense />
+        <g-simple-table [columns]="taxColumns" [rows]="taxRows" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
+        <p class="g-m-0"><strong>{{ 'e-invoice.totalAmount' | translate }}:</strong> {{ (preview?.totalAmount ?? 0) | money }} · {{ preview?.amountInWords }}</p>
+      </section>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="busy" (click)="close()">{{ 'e-invoice.close' | translate }}</g-button>
+  <g-button shape="pill" raised icon="save" [loading]="busy" [disabled]="!canSave" (click)="save()">{{ 'e-invoice.saveDraft' | translate }}</g-button>
+</mat-dialog-actions>

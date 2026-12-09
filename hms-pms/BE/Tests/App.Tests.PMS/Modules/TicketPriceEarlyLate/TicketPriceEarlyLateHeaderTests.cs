@@ -36,7 +36,7 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
         _rig.Rows($"SELECT HotelId, Name, IsActive, CreatedUser, IFNULL(UpdatedUser, '') FROM \"TicketPriceEALCheckIn\" WHERE Id = {id}").Should().Equal($"1|Moi|0|{Rig.ActorId}|");
         _rig.Count($"SELECT COUNT(*) FROM \"TicketPriceEALCheckIn\" WHERE Id = {old} AND IsActive = 1").Should().Be(1, "thêm không làm cặp mất phụ phí");
         _rig.Logs(before).Select(x => x.Split('|')[2]).Should().Equal(
-            "Loại phòng: (trống) → 'Deluxe'", "Nhóm nguồn khách: (trống) → 'Khach le'", "Tên: (trống) → 'Moi'", "Hoạt động: (trống) → Ngừng");
+            "Loại phòng: (trống) → 'Deluxe'", "Nhóm đối tác: (trống) → 'Khach le'", "Tên: (trống) → 'Moi'", "Hoạt động: (trống) → Ngừng");
         var raised = request.Events.Events.Should().ContainSingle().Subject;
         (raised.HotelId, raised.PriceSet, raised.PartnerGroupId, raised.FromDate, raised.ToDate).Should().Be((1, "EAL", (int?)Rig.Walkin, null, null));
         raised.RoomTypeIds.Should().Equal(Rig.Deluxe);
@@ -50,16 +50,16 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
         Messages(new CreateTicketPriceEALCheckInCommand { Name = "   ", RoomTypeId = 1, PartnerGroupId = 1 }).Should().Equal("Bạn chưa nhập tên");
         Messages(new CreateTicketPriceEALCheckInCommand { Name = new string('a', 201), RoomTypeId = 1, PartnerGroupId = 1 }).Should().Equal("Tên tối đa 200 ký tự");
         Messages(new CreateTicketPriceEALCheckInCommand { Name = " " + new string('a', 200) + " ", RoomTypeId = 1, PartnerGroupId = 1 }).Should().BeEmpty("cắt khoảng trắng trước khi đếm");
-        Messages(new EditTicketPriceEALCheckInCommand { Id = 1, Name = "x" }).Should().Equal("Trạng thái hoạt động không được để trống");
+        Messages(new EditTicketPriceEALCheckInCommand { Id = 1, Name = "x" }).Should().Equal("Trạng thái hoạt động không được để trống", CatalogEditStamp.ExpectedRequiredMessage);   // A-141: lệnh Sửa bắt buộc mốc
 
         var first = await _rig.CreateHeaderAsync("Phu phi A");
         var duplicate = await _rig.Request().Service.Create(new() { Name = "Phu phi A", RoomTypeId = Rig.Suite, PartnerGroupId = Rig.Ota });
         (duplicate.Status, duplicate.Message).Should().Be((false, "Tên đã tồn tại"));
 
         var other = await _rig.CreateHeaderAsync("Phu phi B", Rig.Suite);
-        var renamed = await _rig.Request().Service.Edit(new() { Id = other, Name = "Phu phi A", IsActive = false });
+        var renamed = await _rig.Request().Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.Stamp(other), Name = "Phu phi A", IsActive = false });
         renamed.Message.Should().Be("Tên đã tồn tại");
-        (await _rig.Request().Service.Edit(new() { Id = first, Name = "Phu phi A", IsActive = false })).Status.Should().BeTrue("loại trừ chính nó");
+        (await _rig.Request().Service.Edit(new() { Id = first, ExpectedUpdatedDate = _rig.Stamp(first), Name = "Phu phi A", IsActive = false })).Status.Should().BeTrue("loại trừ chính nó");
 
         await _rig.CreateHeaderAsync("Phu phi A", Rig.OtherHotelRoomType, Rig.OtherHotelGroup, Rig.Dept2);
         _rig.Count("SELECT COUNT(*) FROM \"TicketPriceEALCheckIn\"").Should().Be(3);
@@ -79,7 +79,7 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
         crossGroup.Hotel.Violation.Should().NotBeNull();
 
         (await _rig.Request().Service.Create(new() { Name = "X", RoomTypeId = 999, PartnerGroupId = Rig.Walkin })).Message.Should().Be("Loại phòng không hợp lệ");
-        (await _rig.Request().Service.Create(new() { Name = "X", RoomTypeId = Rig.Deluxe, PartnerGroupId = 999 })).Message.Should().Be("Nhóm nguồn khách không hợp lệ");
+        (await _rig.Request().Service.Create(new() { Name = "X", RoomTypeId = Rig.Deluxe, PartnerGroupId = 999 })).Message.Should().Be("Nhóm đối tác không hợp lệ");
         _rig.Count("SELECT COUNT(*) FROM \"TicketPriceEALCheckIn\"").Should().Be(0);
     }
 
@@ -89,11 +89,11 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
     {
         var id = await _rig.CreateHeaderAsync("A");
 
-        (await _rig.Request().Service.Edit(new() { Id = id, Name = "B", IsActive = false, RoomTypeId = Rig.Suite })).Message.Should().Be(TicketPriceEALRules.MsgRoomTypeImmutable);
-        (await _rig.Request().Service.Edit(new() { Id = id, Name = "B", IsActive = false, PartnerGroupId = Rig.Ota })).Message.Should().Be(TicketPriceEALRules.MsgPartnerGroupImmutable);
+        (await _rig.Request().Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "B", IsActive = false, RoomTypeId = Rig.Suite })).Message.Should().Be(TicketPriceEALRules.MsgRoomTypeImmutable);
+        (await _rig.Request().Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "B", IsActive = false, PartnerGroupId = Rig.Ota })).Message.Should().Be(TicketPriceEALRules.MsgPartnerGroupImmutable);
         _rig.Rows("SELECT RoomTypeId, PartnerGroupId, Name FROM \"TicketPriceEALCheckIn\"").Should().Equal($"{Rig.Deluxe}|{Rig.Walkin}|A");
 
-        var ok = await _rig.Request().Service.Edit(new() { Id = id, Name = "B", IsActive = false, RoomTypeId = Rig.Deluxe, PartnerGroupId = Rig.Walkin });
+        var ok = await _rig.Request().Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "B", IsActive = false, RoomTypeId = Rig.Deluxe, PartnerGroupId = Rig.Walkin });
         ok.Status.Should().BeTrue();
         _rig.Rows("SELECT RoomTypeId, PartnerGroupId, Name, UpdatedUser FROM \"TicketPriceEALCheckIn\"").Should().Equal($"{Rig.Deluxe}|{Rig.Walkin}|B|{Rig.ActorId}");
     }
@@ -110,14 +110,14 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
         await _rig.ActivateAsync(old, "Cu");
         await _rig.ActivateAsync(otherPair, "Cap khac");
 
-        var blocked = await _rig.Request().Service.Edit(new() { Id = next, Name = "Moi", IsActive = true });
+        var blocked = await _rig.Request().Service.Edit(new() { Id = next, ExpectedUpdatedDate = _rig.Stamp(next), Name = "Moi", IsActive = true });
         (blocked.Status, blocked.Message).Should().Be((false, TicketPriceEALRules.MsgNoItems));
         _rig.Count($"SELECT COUNT(*) FROM \"TicketPriceEALCheckIn\" WHERE Id = {old} AND IsActive = 1").Should().Be(1);
 
         await _rig.CreateItemAsync(next, 2, ETicketPriceEALCheckInItemType.CheckOutMuon);   // mốc ở loại NÀO cũng được
         var before = _rig.Logs().Count;
         var request = _rig.Request();
-        var response = await request.Service.Edit(new() { Id = next, Name = "Moi", IsActive = true });
+        var response = await request.Service.Edit(new() { Id = next, ExpectedUpdatedDate = _rig.Stamp(next), Name = "Moi", IsActive = true });
 
         response.Status.Should().BeTrue(response.Message + request.Errors);
         _rig.Rows("SELECT Id, IsActive, IFNULL(UpdatedUser, '') FROM \"TicketPriceEALCheckIn\" ORDER BY Id").Should().Equal($"{old}|0|{Rig.ActorId}", $"{next}|1|{Rig.ActorId}", $"{otherPair}|1|{Rig.ActorId}");
@@ -125,11 +125,11 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
         request.Events.Events.Should().ContainSingle();
 
         var same = _rig.Request();
-        (await same.Service.Edit(new() { Id = next, Name = "Moi", IsActive = true })).Status.Should().BeTrue();
+        (await same.Service.Edit(new() { Id = next, ExpectedUpdatedDate = _rig.Stamp(next), Name = "Moi", IsActive = true })).Status.Should().BeTrue();
         same.Events.Events.Should().BeEmpty("không đổi giá trị ⇒ không EV-22");
         _rig.Logs(before).Should().HaveCount(2, "và không dòng nhật ký nào thêm");
 
-        (await _rig.Request().Service.Edit(new() { Id = next, Name = "Moi", IsActive = false })).Status.Should().BeTrue();
+        (await _rig.Request().Service.Edit(new() { Id = next, ExpectedUpdatedDate = _rig.Stamp(next), Name = "Moi", IsActive = false })).Status.Should().BeTrue();
         _rig.Count($"SELECT COUNT(*) FROM \"TicketPriceEALCheckIn\" WHERE IsActive = 1").Should().Be(1);
     }
 
@@ -144,7 +144,7 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
         var interceptor = new TicketPriceEarlyLateActivationInterceptor { Competitor = $"UPDATE \"TicketPriceEALCheckIn\" SET IsActive = 1 WHERE Id = {theirs}" };
 
         var request = _rig.Request(interceptors: interceptor);
-        var response = await request.Service.Edit(new() { Id = mine, Name = "Cua toi", IsActive = true });
+        var response = await request.Service.Edit(new() { Id = mine, ExpectedUpdatedDate = _rig.Stamp(mine), Name = "Cua toi", IsActive = true });
 
         interceptor.Fired.Should().BeTrue("tình huống đua phải được dựng");
         (response.Status, response.Message).Should().Be((false, TicketPriceEALRules.MsgActiveConflict), request.Errors);
@@ -163,9 +163,9 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
         var act = () => _rig.Execute($"UPDATE \"TicketPriceEALCheckIn\" SET IsActive = 1 WHERE Id = {b}");
         act.Should().Throw<DbException>().WithMessage("*UNIQUE*");
 
-        ConcurrentWriteConflict.IsConflict(new InvalidOperationException("transient", new DbUpdateException("x", new FakeSqlError(1205)))).Should().BeTrue();
-        ConcurrentWriteConflict.IsConflict(new DbUpdateException("x", new FakeSqlError(547))).Should().BeFalse();
-        ConcurrentWriteConflict.IsConflict(new InvalidOperationException("khac")).Should().BeFalse();
+        RatePriceRules.IsWriteConflict(new InvalidOperationException("transient", new DbUpdateException("x", new FakeSqlError(1205)))).Should().BeTrue();
+        RatePriceRules.IsWriteConflict(new DbUpdateException("x", new FakeSqlError(547))).Should().BeFalse();
+        RatePriceRules.IsWriteConflict(new InvalidOperationException("khac")).Should().BeFalse();
     }
 
     /// <summary>R-04-03-40: bên nhận EV-22 từ chối ⇒ cả lệnh rollback (không đổi, không nhật ký).</summary>
@@ -177,7 +177,7 @@ public sealed class TicketPriceEarlyLateHeaderTests : IDisposable
         var request = _rig.Request();
         request.Events.Fail = true;
 
-        (await request.Service.Edit(new() { Id = id, Name = "B", IsActive = false })).Status.Should().BeFalse();
+        (await request.Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "B", IsActive = false })).Status.Should().BeFalse();
 
         _rig.Rows("SELECT Name, IFNULL(UpdatedUser, '') FROM \"TicketPriceEALCheckIn\"").Should().Equal("A|");
         _rig.Logs(before).Should().BeEmpty();

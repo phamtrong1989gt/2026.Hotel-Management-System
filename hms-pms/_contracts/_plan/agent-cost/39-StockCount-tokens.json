@@ -1,0 +1,48 @@
+{
+ "module": "39",
+ "name": "StockCount",
+ "measuredAt": "2026-12-01T15:28:55.694Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#39 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T13:26:45.318Z",
+   "last": "2026-12-01T15:25:25.662Z",
+   "turns": 351,
+   "input": 702,
+   "cacheWrite": 1727405,
+   "cacheRead": 189504157,
+   "output": 462323
+  },
+  {
+   "label": "#39 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T14:56:34.973Z",
+   "last": "2026-12-01T15:08:49.434Z",
+   "turns": 70,
+   "input": 140,
+   "cacheWrite": 232059,
+   "cacheRead": 11412896,
+   "output": 52316
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 421,
+  "input": 842,
+  "cacheWrite": 1959464,
+  "cacheRead": 200917053,
+  "output": 514639
+ },
+ "equivInput": 25115072
+}

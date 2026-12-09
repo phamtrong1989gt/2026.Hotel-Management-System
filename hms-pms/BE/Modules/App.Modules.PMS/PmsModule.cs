@@ -31,7 +31,7 @@ namespace App.Modules.PMS;
 /// + MOD-01 · F-01-05 Ghi chú nâng cao (<c>AdvancedNote</c>, module #4: THEO KHÁCH SẠN — A-97; hàng loạt, KHÔNG Xuất / Nhập Excel; kèm model + repository <c>RoomAdvancedNote</c> chỉ để đếm)
 /// + MOD-02 · F-02-16 Danh mục kho (<c>Warehouse</c>, module #14: THEO KHÁCH SẠN — repository có phạm vi H1; KHÔNG Xuất / Nhập Excel; hàng loạt; Kho chính <c>KHO_CHINH</c> khoá Mã / không ngừng / không xoá, chặn Ngừng sử dụng khi là kho xuất của dịch vụ đang Sử dụng, chặn xoá khi còn tham chiếu ở 5 bảng; kèm model + repository <c>StockCount</c> / <c>StockMovement</c> / <c>StockTransfer</c> / <c>TransactionItem</c> chỉ để đếm)
 /// + MOD-10 · F-10-09 Danh mục ca (<c>ShiftDefinition</c>, module #25: THEO KHÁCH SẠN — repository có phạm vi H1; Xuất / Nhập Excel; KHÔNG xoá / hàng loạt; chống gửi trùng <c>RequestId</c> qua lớp dùng chung <c>CommandRequestGuard</c>, khoá lạc quan <c>ExpectedUpdatedDate</c>, xác nhận <c>ConfirmUsed</c>; kèm model + repository chỉ đọc <c>Shift</c> để đếm <c>UsedCount</c>)
-/// + MOD-11 · F-11-01 Ngày hệ thống (<c>NightAudit</c>, module #24 đợt 1: bên nhận EV-18 tạo <c>TimeSystem</c>, VW-01 <c>ITimeSystemView</c>, một endpoint đọc; F-11-02…06 HOÃN).
+/// + MOD-11 · F-11-01 Ngày hệ thống (<c>NightAudit</c>, module #24 đợt 1: bên nhận EV-18 tạo <c>TimeSystem</c>, VW-01 <c>ITimeSystemView</c>, một endpoint đọc; đợt 2 A-114: F-11-02 Đóng ngày · F-11-03 Mở lại ngày · F-11-04 Nhật ký — GATE-05 / GATE-06 bằng INightAuditCheck; F-11-05 / 06 HOÃN).
 /// + MOD-03 · F-03-03 / F-03-04 Khách hàng (<c>Customer</c>, module #20: THEO KHÁCH SẠN, dữ liệu cá nhân; Xuất (quyền riêng) / Nhập Excel; đọc chéo chỉ đọc; CMD-04 / CMD-09, VW-09 / VW-18; tạo đối tác từ khách).
 /// + MOD-02 · F-02-10 Dịch vụ (<c>Service</c>, module #15) · F-02-11 Sản phẩm (<c>Product</c>, module #16): THEO KHÁCH SẠN, có dịch vụ / controller riêng (xem hai khối đăng ký phía dưới)
 /// + mô hình chỉ đọc <c>Reservation</c> (MOD-06), <c>Complaint</c> (MOD-13) — luật B1–B2.
@@ -91,6 +91,10 @@ public static class PmsModule
 
         // ── MOD-13 Khiếu nại (Complaint) — CHỈ model + repository (luật B1–B2): ComplaintCategory đếm Complaint.ComplaintCategoryId trong khách sạn (DC-12, A-97 — lọc HotelId tường minh); dịch vụ / controller do module Khiếu nại và đền bù sinh sau ──
         services.AddRoutedRepository<IComplaintRepository, ComplaintRepository>(RepositoryRole.Operational);
+        // ── MOD-13 · F-13-01…04 Khiếu nại và đền bù (Complaint; module #41, A-116) ── THEO KHÁCH SẠN (H1, A-84): repository trên nay có phạm vi; khoá hàng = CÙNG thể hiện ComplaintRepository (một DbContext / giao dịch);
+        // dịch vụ ghi đền bù QUA IFolioCompensationPoster, đọc giao dịch QUA IFolioTransactionView (đăng ký ở khối Folio) — KHÔNG đọc / ghi thẳng Transaction.
+        services.AddScoped<IComplaintRowLock>(sp => (IComplaintRowLock)sp.GetRequiredService<IComplaintRepository>());
+        services.AddRoleService<IComplaintService, ComplaintService>(RepositoryRole.Operational);
 
         // ── MOD-01 · F-01-07 Hình thức thanh toán (PaymentMethod; entity gốc Payment — D-02) ── THEO KHÁCH SẠN (A-97): repository có phạm vi gắn route + dịch vụ (nhận IBatchActionExecutor) + Xuất / Nhập Excel + thao tác hàng loạt.
         // KHÔNG AddOperationalCategoryCache / [CategorySql] (cache lõi theo TÊN KIỂU, dùng chung mọi khách sạn ⇒ lộ chéo — gate HotelScopeArchitectureTests); ô chọn ở module Đặt phòng nạp qua API có phạm vi.
@@ -227,7 +231,26 @@ public static class PmsModule
         // ── A-107 · bên nhận EV-18 thứ hai: nạp BỘ DANH MỤC + CẤU HÌNH CHUẨN (HotelStandardCatalog) cho khách sạn MỚI — ĐỒNG BỘ trong giao dịch K77, ghi bằng đường H1b theo cặp (gate HotelScopeArchitectureTests); repository của các bảng đích đã đăng ký ở các khối module tương ứng (luật B2).
         services.AddScoped<IEventHandler<HotelCreatedEvent>, HotelDefaultsHotelCreatedHandler>();
         services.AddScoped<ITimeSystemView, TimeSystemView>();
-        services.AddScoped<INightAuditService, NightAuditService>();
+        // ── MOD-11 đợt 2 (A-114) · F-11-02 Đóng ngày · F-11-03 Mở lại ngày · F-11-04 Nhật ký ── dịch vụ nay GHI (ILogService / ITransactionExecutor ⇒ AddRoleService); NightAuditLog THEO KHÁCH SẠN (HotelScopedRepository);
+        // khoá TX-08 = CÙNG thể hiện TimeSystemRepository (một DbContext / giao dịch, mẫu IShiftRowLock); chủ cổng GATE-05 / GATE-06 + bản lưu tạm (IDistributedCache của lõi, 60 phút trượt).
+        // Kiểm do module CHỦ dữ liệu cài (tệp mới trong module đó) và đăng ký INightAuditCheck: MOD-06 NA-02 / 03 / 04 + GATE-06, MOD-08 NA-06 / 07 / 34 + GATE-06, MOD-10 NA-08. Kiểm của module chưa sinh: CHƯA đăng ký ⇒ NA-32 chặn (A-114 mục 2).
+        services.AddRoutedRepository<INightAuditLogRepository, NightAuditLogRepository>(RepositoryRole.Operational);
+        services.AddScoped<ITimeSystemRowLock>(sp => (ITimeSystemRowLock)sp.GetRequiredService<ITimeSystemRepository>());
+        services.AddScoped<INightAuditGateRunner, NightAuditGateRunner>();
+        services.AddScoped<NightAuditPreviewStore>();
+        services.AddScoped<INightAuditCheck, ReservationDueCheckoutNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ReservationNotArrivedNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ReservationHoldExpiredNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ReservationNewDayReopenCheck>();
+        services.AddScoped<INightAuditCheck, FolioRoomChargeNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioClosedOrderBalanceNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioSealNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, FolioNewDayReopenCheck>();
+        services.AddScoped<INightAuditCheck, ShiftOpenNightAuditCheck>();
+        services.AddRoleService<INightAuditService, NightAuditService>(RepositoryRole.Operational);
+        // ── MOD-11 đợt 3 (A-135) · F-11-05 Sửa ngày hệ thống (trong INightAuditService) · F-11-06 Rà soát dữ liệu: bản tạm (IDistributedCache của lõi) + dịch vụ ghi nhật ký lõi ⇒ AddRoleService.
+        services.AddScoped<NightAuditScanStore>();
+        services.AddRoleService<INightAuditScanService, NightAuditScanService>(RepositoryRole.Operational);
 
         // ── MOD-03 · F-03-01 Nhóm đối tác (PartnerGroup; module #18) ── THEO KHÁCH SẠN (H1, A-84): repository kế thừa HotelScopedRepository + dịch vụ (nhận IBatchActionExecutor / ITransactionExecutor ⇒ AddRoleService) + Xuất / Nhập Excel + thao tác hàng loạt;
         // ô lọc Khách sạn ĐỌC CHÉO CHỈ-ĐỌC qua ICrossHotelReadRepository<PartnerGroup> (đường tường minh của H1 — KHÔNG nới repository mặc định).
@@ -265,6 +288,22 @@ public static class PmsModule
         AddCustomerPartnerGateway(services);
         services.AddRoleService<ICustomerService, CustomerService>(RepositoryRole.Operational);
         services.AddKeyedScoped<IImportService, CustomerImportService>("Customer");   // Nhập Excel (R-03-03-63): khoá = tên controller
+        // ── ĐỢT 2 (A-121): F-03-05 ẩn danh hoá (từng khách + lô) · F-03-07 gộp · F-03-08 sao chép + GATE-11 (MOD-03 làm chủ; bên đăng ký ICustomerGateCheck do module chủ dữ liệu tự thêm — EP-12) ──
+        services.AddScoped<ICustomerGate, CustomerGate>();
+        services.AddRoleService<ICustomerErasureService, CustomerErasureService>(RepositoryRole.Operational);
+        services.AddRoleService<ICustomerCopyService, CustomerCopyService>(RepositoryRole.Operational);
+        // MOD-13 (A-121 mục 2 — tệp MỚI phía Complaint, không sửa luồng #41): kiểm GATE-11 «khiếu nại chưa đóng» (chỉ cảnh báo) + bên nhận EV-24 K56 (che mô tả khiếu nại — OQ-M13-009)
+        services.AddScoped<ICustomerGateCheck, ComplaintCustomerGateCheck>();
+        services.AddRoleService<IEventHandler<CustomerAnonymizedEvent>, ComplaintCustomerAnonymizedHandler>(RepositoryRole.Operational);
+        // A-129 (vòng sửa #20 đợt 2): khoá hàng khách = CÙNG thể hiện repository; GATE-11 bên đăng ký TỐI THIỂU MOD-06 / MOD-07 + bên nhận EV-24 / EV-30 phía Reservation / StayDeclaration (tệp MỚI — không sửa tệp #28 / #37; cài chỗ cắm F-07-06)
+        services.AddScoped<ICustomerRowLock>(sp => (ICustomerRowLock)sp.GetRequiredService<ICustomerRepository>());
+        services.AddScoped<ICustomerGateCheck, ReservationCustomerGateCheck>();
+        services.AddScoped<ICustomerGateCheck, DeclarationCustomerGateCheck>();
+        services.AddRoleService<IEventHandler<CustomerAnonymizedEvent>, ReservationCustomerErasureHandler>(RepositoryRole.Operational);
+        services.AddRoleService<IEventHandler<CustomerMergedEvent>, ReservationCustomerErasureHandler>(RepositoryRole.Operational);
+        services.AddScoped<IStayDeclarationPersonalDataHandler, StayDeclarationPersonalDataHandler>();
+        services.AddScoped<IEventHandler<CustomerAnonymizedEvent>>(sp => (StayDeclarationPersonalDataHandler)sp.GetRequiredService<IStayDeclarationPersonalDataHandler>());
+        services.AddScoped<IEventHandler<CustomerMergedEvent>>(sp => (StayDeclarationPersonalDataHandler)sp.GetRequiredService<IStayDeclarationPersonalDataHandler>());
 
         // ── MOD-04 · F-04-01 Giá theo ngày (TicketPriceForDay; module #21) ── THEO KHÁCH SẠN (H1, A-84): repository ITicketPriceForDayRepository ĐÃ đăng ký ở khối «chỉ model + repository» phía trên (luật B2 — không đăng ký lại); loại phòng / nhóm đối tác dùng lại đăng ký sẵn.
         // Dịch vụ có nhật ký + giao dịch ⇒ AddRoleService; IDayPriceLookup = VW-08 phần giá ngày (dịch vụ NỘI BỘ, không controller, CHỈ ĐỌC — A-98); bộ đếm tham chiếu DC-12 mặc định trả 0, TryAdd để module giữ khoá ngoại về sau đè. KHÔNG Xuất / Nhập Excel; KHÔNG AddOperationalCategoryCache.
@@ -297,14 +336,48 @@ public static class PmsModule
         services.AddRoutedRepository<IStayDeclarationSettingRepository, StayDeclarationSettingRepository>(RepositoryRole.Operational);
         services.AddRoleService<IDeclarationSettingService, DeclarationSettingService>(RepositoryRole.Operational);
 
+        // ── MOD-07 · F-07-01, 02, 03, 04, 06, 07 Khai báo lưu trú (Declaration; module #37, A-120) ── THEO KHÁCH SẠN (H1, A-84): hai repository MỚI (lịch sử, lô xuất) + dịch vụ (nhận ILogService / ITransactionExecutor ⇒ AddRoleService).
+        // Dùng lại đăng ký sẵn (luật B2): IStayDeclarationRepository (#11, #37 sở hữu thêm truy vấn), IStayDeclarationSettingRepository (#36), IReservationRoomRepository / IReservationRoomCustomerRepository / IReservationRepository (#28, chỉ đọc),
+        // ICustomerRepository (#20, chỉ đọc), IRoomRepository, IHotelRepository, ICommandRequestRepository, ITimeSystemView (VW-01), INationalityRepository + IExportService của lõi. Kho tệp tạm: một thể hiện (thư mục tạm của máy chủ — decisions #11).
+        // NA-05 / NA-31 đăng ký vào GATE-05 (Close). KHÔNG nối bên nhận EV-* (decisions #9); F-07-06 chỉ có interface IStayDeclarationPersonalDataHandler (chưa đăng ký — DEV CHỐT 3).
+        services.AddRoutedRepository<IStayDeclarationHistoryRepository, StayDeclarationHistoryRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IStayDeclarationExportRepository, StayDeclarationExportRepository>(RepositoryRole.Operational);
+        services.AddOptions<DeclarationFileStoreOptions>().BindConfiguration(DeclarationFileStoreOptions.Section);   // A-130 mục 2: thư mục cấu hình được (mặc định ngoài /tmp)
+        services.TryAddSingleton<IDeclarationFileStore, DeclarationTempFileStore>();
+        services.AddHostedService<DeclarationFileSweeper>();   // dọn file hết hạn khi khởi động + mỗi SweepMinutes (R-07-02-16)
+        services.AddScoped<IDeclarationRowLock>(sp => (IDeclarationRowLock)sp.GetRequiredService<IStayDeclarationRepository>());   // khoá hàng = CÙNG thể hiện repository (một DbContext / giao dịch)
+        services.AddRoleService<IDeclarationService, DeclarationService>(RepositoryRole.Operational);
+        services.AddScoped<INightAuditCheck, DeclarationOverdueNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, DeclarationMissingRecordNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, DeclarationSetDateCheck>();   // GATE-06 CHỈ cho Sửa ngày hệ thống (R-07-01-47, A-138 (1)) — tệp MỚI phía Declaration
+
         // ── MOD-12 · F-12-07 Chuyển kho (StockTransfer; module #40) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IStockTransferRepository / IStockMovementRepository (#14), IProductRepository, IWarehouseRepository,
         // IUnitRepository, IHotelRepository, ICommandRequestRepository (#12), IEventPublisher (H3), ITimeSystemView (VW-01). THÊM: khoá hàng TX-28 = CÙNG thể hiện StockTransferRepository (một DbContext / giao dịch của dịch vụ).
         // Dịch vụ nhận ILogService / ITransactionExecutor ⇒ AddRoleService. KHÔNG Excel / hàng loạt nên KHÔNG IImportService; KHÔNG AddOperationalCategoryCache (gate HotelScopeArchitectureTests).
         services.AddScoped<IStockTransferRowLock>(sp => (IStockTransferRowLock)sp.GetRequiredService<IStockTransferRepository>());
         services.AddRoleService<IStockTransferService, StockTransferService>(RepositoryRole.Operational);
 
-        // ── MOD-10 · F-10-01…06 Ca làm việc (Shift; module #26, ĐỢT 1 — F-10-07 hoãn) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IShiftRepository (#25, thêm khoá hàng TX-14), ITransactionRepository, IShiftDefinitionRepository, IHotelRepository, ICommandRequestRepository, IEventPublisher.
-        // THÊM: 5 repository (ShiftOpeningEdit / ShiftCloseRequest / ShiftSetting / ShiftDayCut / ShiftCashMovement — hai bảng cuối CHỈ model + repository), khoá hàng TX-14 = CÙNG thể hiện ShiftRepository, cổng đọc tiền mặt ITransactionCashReader (#31 sẽ thay) và dịch vụ (nhận ILogService / ITransactionExecutor ⇒ AddRoleService).
+        // ── MOD-12 · F-12-01 / 02 / 03 / 05 Kho (Stock; module #38, A-118) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IStockMovementRepository, IStockTransferRowLock (#40 — một chỗ SQL khoá TX-13),
+        // IProductRepository, IWarehouseRepository, IUnitRepository, IHotelRepository, ITransaction(Item)Repository, IServiceRepository, IStockCountRepository, INightAuditLogRepository, ICommandRequestRepository, IEventPublisher, ITimeSystemView.
+        // THÊM: StockSetting (model + repository, F-12-06 #39 dùng) · bộ thu vướng + 4 kiểm GATE-05 (NA-21 / 27 / 28 / 29 của MOD-12) + 1 kiểm GATE-06 · bên nhận K59 IFolioStockSink (FolioService nhận qua tham số tuỳ chọn) · dịch vụ (ILogService / ITransactionExecutor ⇒ AddRoleService).
+        services.AddRoutedRepository<IStockSettingRepository, StockSettingRepository>(RepositoryRole.Operational);
+        services.AddScoped<StockIntegrityCollector>();
+        services.AddScoped<INightAuditCheck, StockWrongDateNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, StockPendingCountNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, StockNegativeNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, StockTransactionMismatchNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, StockNewDayReopenCheck>();
+        services.AddScoped<IFolioStockSink, StockFolioSink>();
+        services.AddRoleService<IStockService, StockService>(RepositoryRole.Operational);
+
+        // ── MOD-12 · F-12-04 / 06 Kiểm kê (StockCount; module #39, A-132) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IStockCountRepository / IStockCountLineRepository (#14 / #16), IStockMovementRepository,
+        // IStockTransferRowLock (#40 — khoá S TimeSystem / X Product), IStockSettingRepository (#38), IProductRepository, IWarehouseRepository, IUnitRepository, IHotelRepository, ICommandRequestRepository, ITimeSystemView.
+        // THÊM: khoá X hàng phiếu = CÙNG thể hiện StockCountRepository (một DbContext / giao dịch) · dịch vụ (ILogService / ITransactionExecutor ⇒ AddRoleService). NA-27 đã có ở khối #38 (StockPendingCountNightAuditCheck) — KHÔNG đăng ký lần hai.
+        services.AddScoped<IStockCountRowLock>(sp => (IStockCountRowLock)sp.GetRequiredService<IStockCountRepository>());
+        services.AddRoleService<IStockCountService, StockCountService>(RepositoryRole.Operational);
+
+        // ── MOD-10 · F-10-01…06 Ca làm việc (Shift; module #26 ĐỢT 1; ĐỢT 2 F-10-07 — A-126, khối ngay dưới) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IShiftRepository (#25, thêm khoá hàng TX-14), ITransactionRepository, IShiftDefinitionRepository, IHotelRepository, ICommandRequestRepository, IEventPublisher.
+        // THÊM: 5 repository (ShiftOpeningEdit / ShiftCloseRequest / ShiftSetting / ShiftDayCut — ghi bởi bên nhận EV-10 / EV-11 của F-10-07 / ShiftCashMovement — #27 sở hữu), khoá hàng TX-14 = CÙNG thể hiện ShiftRepository, cổng đọc tiền mặt ITransactionCashReader (#31 sẽ thay) và dịch vụ (nhận ILogService / ITransactionExecutor ⇒ AddRoleService).
         // KHÔNG Excel / hàng loạt nên KHÔNG IImportService; KHÔNG AddOperationalCategoryCache (gate HotelScopeArchitectureTests).
         services.AddRoutedRepository<IShiftOpeningEditRepository, ShiftOpeningEditRepository>(RepositoryRole.Operational);
         services.AddRoutedRepository<IShiftCloseRequestRepository, ShiftCloseRequestRepository>(RepositoryRole.Operational);
@@ -314,6 +387,21 @@ public static class PmsModule
         services.AddScoped<IShiftRowLock>(sp => (IShiftRowLock)sp.GetRequiredService<IShiftRepository>());
         services.AddScoped<ITransactionCashReader, TransactionCashReader>();
         services.AddRoleService<IShiftService, ShiftService>(RepositoryRole.Operational);
+        // ── MOD-10 · F-10-07 (Shift; module #26 ĐỢT 2, A-126) ── bên NHẬN EV-10 / EV-11 (MOD-11 phát SAU commit — A-123): bộ ghi mốc tự mở giao dịch RIÊNG (ITransactionExecutor ⇒ AddRoleService), lỗi chỉ log, KHÔNG ném;
+        // bên nhận đăng ký TRƯỚC HousekeepingDayClosedHandler (thứ tự gọi = thứ tự đăng ký). Kiểm cổng MOD-10 CHỈ ĐỌC: NA-11 / 12 / 13 / 14 (GATE-05; NA-08 của #24 ở khối MOD-11) + GATE-06.
+        services.AddRoleService<ShiftDayCutRecorder, ShiftDayCutRecorder>(RepositoryRole.Operational);
+        services.AddScoped<IShiftAuditQueries>(sp => (IShiftAuditQueries)sp.GetRequiredService<IShiftRepository>());   // truy vấn gom NA-12 / NA-13 (A-123(3)) = CÙNG thể hiện ShiftRepository (mẫu IShiftRowLock)
+        services.AddScoped<IEventHandler<NightAuditClosedEvent>, ShiftDayClosedHandler>();
+        services.AddScoped<IEventHandler<NightAuditReopenedEvent>, ShiftDayReopenedHandler>();
+        services.AddScoped<INightAuditCheck, ShiftCashNoShiftNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ShiftTransactionLinkNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ShiftClosedAuditNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ShiftOwnOverdueNightAuditCheck>();
+        services.AddScoped<INightAuditCheck, ShiftDayCutReopenCheck>();
+
+        // ── MOD-10 · F-10-08 Nộp két và chi tiền mặt trong ca (ShiftCashMovement; module #27, A-112) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IShiftCashMovementRepository / IShiftSettingRepository / IShiftRowLock (#26),
+        // IShiftRepository, IHotelRepository, ICommandRequestRepository. THÊM: dịch vụ (nhận ILogService / ITransactionExecutor ⇒ AddRoleService). KHÔNG Excel / hàng loạt; KHÔNG AddOperationalCategoryCache.
+        services.AddRoleService<IShiftCashMovementService, ShiftCashMovementService>(RepositoryRole.Operational);
 
         // ── MOD-08 · F-08-01, 02, 03, 04, 10 Folio / sổ giao dịch (Folio; module #31, ĐỢT 1 — A-110; F-08-05…09, 11 hoãn) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): ITransactionRepository (#15 / #26, thêm hàm tổng theo bill + khoá hàng TX-05 / TX-07),
         // ITransactionItemRepository, IReservation* / IRoom / IService / IServiceType / IHotelServiceBinding / IProduct / IProductsService / IWarehouse / IPartner / IShift / IHotel / ICommandRequest, ITimeSystemView (VW-01).
@@ -326,6 +414,18 @@ public static class PmsModule
         // ĐỢT 2 (A-111): VW-06 / VW-22 (IFolioBalanceView) và kiểm GATE-03 / GATE-04 (IFolioCheckoutGate) công bố cho module khác DƯỚI DẠNG DỊCH VỤ TRONG TIẾN TRÌNH (CHỈ ĐỌC — không khoá, không nhật ký; KHÔNG ILogService / ITransactionExecutor ⇒ AddScoped). Reservation #28 đợt 3 sẽ gọi; ĐỢT 2 KHÔNG sửa Reservation.
         services.AddScoped<IFolioBalanceView, FolioBalanceView>();
         services.AddScoped<IFolioCheckoutGate, FolioCheckoutGate>();
+        // #35 (A-147, DEV CHỐT 2a): GATE-07 / GATE-09 PHẦN HOÁ ĐƠN — bản mặc định «không vướng» (TryAdd); MOD-09 đăng ký bản thật ở khối EInvoiceLog bên dưới (đăng ký sau cùng thắng).
+        services.TryAddScoped<IFolioInvoiceLockGate, NoFolioInvoiceLockGate>();
+
+        // ── MOD-08 · F-08-11 Thu công nợ đối tác (PartnerReceipt; module #32, A-115) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): IPartnerReceiptRepository (#15), IPartner* / IService* / IHotel / ICommandRequest, ITimeSystemView (VW-01).
+        // THÊM: repository PartnerReceiptAllocation; khoá TX-19 (TimeSystem chia sẻ + Partner độc quyền) = CÙNG thể hiện PartnerReceiptRepository; điểm nối HẸP của Folio IFolioReceivableView (đọc Receivable + khoá qua IFolioRowLock — DEV CHỐT 4);
+        // VW-20 IPartnerDebtView + kiểm R-08-11-39 IPartnerReceiptAllocationCheck (CHỈ ĐỌC ⇒ AddScoped). Dịch vụ nhận ILogService / ITransactionExecutor ⇒ AddRoleService. KHÔNG Excel, KHÔNG AddOperationalCategoryCache.
+        services.AddRoutedRepository<IPartnerReceiptAllocationRepository, PartnerReceiptAllocationRepository>(RepositoryRole.Operational);
+        services.AddScoped<IPartnerReceiptRowLock>(sp => (IPartnerReceiptRowLock)sp.GetRequiredService<IPartnerReceiptRepository>());
+        services.AddScoped<IFolioReceivableView, FolioReceivableView>();
+        services.AddScoped<IPartnerDebtView, PartnerDebtView>();
+        services.AddScoped<IPartnerReceiptAllocationCheck, PartnerReceiptAllocationCheck>();
+        services.AddRoleService<IPartnerReceiptService, PartnerReceiptService>(RepositoryRole.Operational);
 
         // ── MOD-06 Đặt phòng (Reservation; module #28, ĐỢT 1: F-06-01, 02, 03, 05, 09) ── THEO KHÁCH SẠN (H1, A-84). Reservation CHUYỂN sang IHotelScoped (repository HotelScopedRepository, đã đăng ký ở khối MOD-06 phía trên).
         // Dùng lại đăng ký sẵn (luật B2): IReservation* / IPartner* / IRoom* / IZone / IFloor / IRoomConnection / IPayment / IBookingStatus / IGuestClass / IHotel / IHotelServiceBinding / ICommandRequest / IRoomBlock, ITimeSystemView (VW-01),
@@ -334,7 +434,47 @@ public static class PmsModule
         services.AddScoped<IReservationRowLock>(sp => (IReservationRowLock)sp.GetRequiredService<IReservationRepository>());
         services.AddScoped<IBookingReferenceSequence>(sp => (IBookingReferenceSequence)sp.GetRequiredService<IReservationRepository>());
         services.AddScoped<IReservationAvailability, ReservationAvailability>();
+        // ĐỢT 2 (A-113 mục 4): điểm nối HẸP của Folio cho phí huỷ (TX-05 của Folio) — Reservation KHÔNG ghi Transaction; FolioService nhận ILogService / ITransactionExecutor ⇒ AddRoleService.
+        services.AddRoleService<IFolioCancelFeePoster, FolioService>(RepositoryRole.Operational);
+        // #41 Khiếu nại (A-116 DEV CHỐT 2 / 3): điểm nối HẸP của Folio — CMD-02 đền bù từ khiếu nại chạy TRONG giao dịch của người gọi (không CommandRequest riêng, không CF-29) + VW-05 chỉ đọc.
+        services.AddRoleService<IFolioCompensationPoster, FolioService>(RepositoryRole.Operational);
+        // Đặt cọc lúc tạo đơn (F-06-02 R-06-02-36…39, dev chốt 2026-12-03): điểm nối HẸP của Folio — luật K15 dùng chung, chạy TRONG TX-01 của ReservationService (tham số TUỲ CHỌN của hàm dựng, ActivatorUtilities tự nhận).
+        services.AddRoleService<IFolioDepositPoster, FolioService>(RepositoryRole.Operational);
+        services.AddScoped<IFolioTransactionView, FolioTransactionView>();
         services.AddRoleService<IReservationService, ReservationService>(RepositoryRole.Operational);
+        // ĐỢT 4 (A-137): khung lô F-06-11 / 12 / 13 — dùng lại IBatchOperation* (#30), IReservationService (mỗi dòng gọi lệnh đơn lẻ), ICustomerCommands (CMD-04), INationalityRepository (lõi), IExcelImportService (lõi).
+        // THÊM: «nhận» lô = CÙNG thể hiện ReservationRepository (một DbContext / giao dịch); kho tệp tạm nhập khách + tác vụ dọn (khuôn #37, A-130 mục 2).
+        services.AddScoped<IReservationBatchClaim>(sp => (IReservationBatchClaim)sp.GetRequiredService<IReservationRepository>());
+        services.AddScoped<IReservationBatchItemCounts>(sp => (IReservationBatchItemCounts)sp.GetRequiredService<IReservationRepository>());   // đếm dòng theo lô bằng GroupBy ở SQL (tab nhật ký lô)
+        services.AddOptions<ReservationGuestImportFileOptions>().BindConfiguration(ReservationGuestImportFileOptions.Section);
+        services.TryAddSingleton<IReservationGuestImportFileStore, ReservationGuestImportFileStore>();
+        services.AddHostedService<ReservationGuestImportFileSweeper>();
+        services.AddRoleService<IReservationBatchService, ReservationBatchService>(RepositoryRole.Operational);
+        // Hộp chi tiết đơn thiết kế lại 2026-12-03 (dev chốt UI-06-01-10…15): đọc tiền / thanh toán / lịch sử gộp — CHỈ ĐỌC (VW-06 / VW-05 của Folio + adm.Log của đơn trên CSDL Operational).
+        services.AddRoutedRepository<IReservationLogRepository, ReservationLogRepository>(RepositoryRole.Operational);
+        services.AddRoleService<IReservationDetailService, ReservationDetailService>(RepositoryRole.Operational);
+
+        // ── MOD-05 · F-05-01 / 02 / 04 Sơ đồ phòng (RoomPlan; module #29, A-119) ── KHÔNG sở hữu bảng: dùng lại đăng ký sẵn (luật B2) IRoom* / IZone / IFloor / IRoomType / IRoomBlock / IReservation* / IPartner* /
+        // IRoomAdvancedNote / IAdvancedNote / IHotel, ITimeSystemView (VW-01), IReservationAvailability (VW-02), IReservationService (đọc). THÊM: điểm nối HẸP CMD-01 theo phòng = CHÍNH thể hiện IReservationService
+        // (cùng DbContext / giao dịch / RequestId — decisions #3 của RoomPlan) · kiểm NA-35 (GATE-05) · dịch vụ chỉ đọc + chuyển lệnh (AddRoleService). KHÔNG Excel; KHÔNG AddOperationalCategoryCache.
+        services.AddScoped<IReservationByRoomCreator>(sp => (IReservationByRoomCreator)sp.GetRequiredService<IReservationService>());
+        services.AddScoped<INightAuditCheck, RoomPlanBlockOverdueNightAuditCheck>();
+        services.AddRoleService<IRoomPlanService, RoomPlanService>(RepositoryRole.Operational);
+
+        // ── MOD-15 · F-15-01 / 02 / 03 / 04 / 08 / 13 Báo cáo doanh thu (RevenueReport; module #46, A-124) ── KHÔNG sở hữu bảng, CHỈ ĐỌC: dùng lại đăng ký sẵn (luật B2) ITransaction / IReservation* / INightAudit* /
+        // IRoomType / IRoom / IService* / IHotelServiceBinding / IPartner* / IPartnerReceipt / IHotel, ITimeSystemView (VW-01), IReservationAvailability (VW-02), IFolioBalanceView (VW-22). Dịch vụ nhận ILogService
+        // (một dòng adm.Log khi Xuất / In) + IExportService ⇒ AddRoleService. KHÔNG AddOperationalCategoryCache.
+        services.AddRoleService<IRevenueReportService, RevenueReportService>(RepositoryRole.Operational);
+
+        // ── MOD-15 · F-15-05 / 06 / 07 / 09 / 10 / 12 Báo cáo vận hành (OperationsReport; module #47, A-128) ── KHÔNG sở hữu bảng, CHỈ ĐỌC: dùng lại đăng ký sẵn (luật B2) IReservation* / ITransaction* /
+        // INightAudit* / IRoom* / IService / IHotelServiceBinding / IPartner* / IProduct / IUnit / IWarehouse / IStock* / IHotel, ITimeSystemView (VW-01), IReservationAvailability (VW-02), IFolioBalanceView (VW-06 / 22),
+        // IFolioReceivableView (VW-20), ICustomerDirectory (VW-09), IDeclarationService (VW-15). Dịch vụ nhận ILogService (một dòng adm.Log khi Xuất / In) + IExportService ⇒ AddRoleService. KHÔNG AddOperationalCategoryCache.
+        services.AddRoleService<IOperationsReportService, OperationsReportService>(RepositoryRole.Operational);
+
+        // ── MOD-15 · F-15-14 / 15 / 16 / 17 / 18 / 19 Báo cáo khách (GuestReport; module #48, A-133) ── KHÔNG sở hữu bảng, CHỈ ĐỌC: dùng lại đăng ký sẵn (luật B2) IReservation* / IReservationRoomCustomer /
+        // ITransaction* / IGuestClass / IRoomType / IRoom / IService* / IHotelServiceBinding / IPartner* / IPartnerReceipt* / IHotel, INationalityRepository của lõi, ITimeSystemView (VW-01), ICustomerDirectory (VW-09),
+        // IFolioBalanceView (VW-22), IFolioReceivableView (VW-20). Dịch vụ nhận ILogService (một dòng adm.Log khi Xuất / In) + IExportService ⇒ AddRoleService. KHÔNG AddOperationalCategoryCache.
+        services.AddRoleService<IGuestReportService, GuestReportService>(RepositoryRole.Operational);
 
         // ── MOD-09 · F-09-04 / F-09-05 Cấu hình hoá đơn điện tử và Ánh xạ mức thuế (EInvoiceProvider; module #33) ── THEO KHÁCH SẠN (H1, A-84): năm repository kế thừa HotelScopedRepository; EInvoice CHỈ ĐỌC (module hoá đơn dùng nguyên, luật B1–B2).
         // Dùng lại đăng ký sẵn: ITransactionRepository (#15, thêm hàm đếm theo mức thuế), IHotelRepository, ICommandRequestRepository (#12). Khoá nhà cung cấp mã hoá bằng cột mã hoá của lõi (IColumnEncryptor do PlatformModule trong AddCoreModules đăng ký).
@@ -346,6 +486,34 @@ public static class PmsModule
         services.AddRoutedRepository<IEInvoiceRepository, EInvoiceRepository>(RepositoryRole.Operational);
         services.AddRoleService<IEInvoiceProviderService, EInvoiceProviderService>(RepositoryRole.Operational);
         services.AddRoleService<IEInvoiceTaxRateMapService, EInvoiceTaxRateMapService>(RepositoryRole.Operational);
+
+        // ── MOD-09 · F-09-01 / 02 / 03 Hoá đơn điện tử (EInvoice; module #34, A-144) ── THEO KHÁCH SẠN (H1, A-84): bốn bảng con + hai bảng dùng chung (EInvoiceProviderLog / Ref — B2, chỉ model + EF + repository).
+        // Dùng lại đăng ký sẵn (B2): IEInvoiceRepository (#33, thêm đếm theo trạng thái + khoá TX-15), IEInvoiceSetting / ProviderConfig / ConfigValue / TaxRateMap (#33), ITransaction(Item), IFolioPageInfo, IReservation(Room / RoomCustomer),
+        // IRoom, IService, IUnit, ICustomer, IPartner(Group), IHotel, ICommandRequest, ITimeSystemView (VW-01), IFolioBalanceView (VW-22 / DC-16). Dịch vụ nhận ILogService / ITransactionExecutor ⇒ AddRoleService.
+        // Khoá hàng TX-15 = CÙNG thể hiện EInvoiceRepository (một DbContext / giao dịch). Bộ chuyển đổi: CHỈ bộ GIẢ LẬP (DEV CHỐT 2); EV-12 = điểm móc no-op (A-55, DEV CHỐT 3); GATE-11 = EInvoiceCustomerGateCheck.
+        services.AddRoutedRepository<IEInvoiceItemRepository, EInvoiceItemRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IEInvoiceItemSourceRepository, EInvoiceItemSourceRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IEInvoiceReservationRepository, EInvoiceReservationRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IEInvoiceTaxSummaryRepository, EInvoiceTaxSummaryRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IEInvoiceProviderLogRepository, EInvoiceProviderLogRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IEInvoiceProviderRefRepository, EInvoiceProviderRefRepository>(RepositoryRole.Operational);
+        services.AddScoped<IEInvoiceRowLock>(sp => (IEInvoiceRowLock)sp.GetRequiredService<IEInvoiceRepository>());
+        services.AddScoped<EInvoiceBillReader>();
+        services.AddSingleton<IEInvoiceAdapter, EInvoiceSimulatorAdapter>();
+        services.AddSingleton<IEInvoiceAdapterRegistry, EInvoiceAdapterRegistry>();
+        services.AddScoped<IEInvoiceIssuedPublisher, NoOpEInvoiceIssuedPublisher>();
+        services.AddScoped<ICustomerGateCheck, EInvoiceCustomerGateCheck>();
+        // GATE-12 (4) (A-146, R-09-06-46): MOD-09 đăng ký kiểm «đơn còn bill trong hoá đơn hiệu lực» cho hoàn tác Check-out / Huỷ - NoShow của MOD-06 — CHỈ ĐỌC, repository có phạm vi (cùng DbContext / giao dịch của ReservationService).
+        services.AddScoped<IReservationInvoiceGate, EInvoiceReservationUndoGateCheck>();
+        services.AddRoleService<IEInvoiceService, EInvoiceService>(RepositoryRole.Operational);
+
+        // ── MOD-09 · F-09-06 Tra cứu hoá đơn và nhật ký nhà cung cấp (EInvoiceLog; module #35, A-147) ── CHỈ ĐỌC, THEO KHÁCH SẠN (H1): dùng lại mọi repository của #33 / #34 (B2), chỉ THÊM hàm đọc.
+        // Phần hệ thống (DEV CHỐT 2): GATE-07 / GATE-09 phía hoá đơn (đè bản mặc định của Folio) · NA-30 vào GATE-05 · VW-12 (MOD-15 chưa nối). GATE-12 đã có ở khối #34.
+        services.AddScoped<IFolioInvoiceLockGate, EInvoiceFolioLockGateCheck>();
+        services.AddScoped<EInvoiceNightCheckQuery>();
+        services.AddScoped<INightAuditCheck, EInvoiceNightAuditCheck>();
+        services.AddScoped<IEInvoiceReportView, EInvoiceReportView>();
+        services.AddRoleService<IEInvoiceLogService, EInvoiceLogService>(RepositoryRole.Operational);
 
         // ── MOD-14 · F-14-01 Mẫu thông báo (NotificationTemplate; module #42) ── THEO KHÁCH SẠN (H1, A-84): bảng chi-doc NotificationRule (đếm quy tắc trỏ tới mẫu — DC-12, luật B1–B2; #43 dùng lại, không đăng ký lại); NotificationLog đã đăng ký ở khối Khách hàng.
         // KHÔNG AddOperationalCategoryCache / [CategorySql] (cache lõi theo TÊN KIỂU, dùng chung mọi khách sạn ⇒ lộ chéo — gate HotelScopeArchitectureTests).
@@ -362,6 +530,48 @@ public static class PmsModule
         // ── MOD-14 · F-14-02 Quy tắc thông báo (NotificationRule; module #43, đợt 1) ── THEO KHÁCH SẠN (H1, A-84). Dùng lại đăng ký sẵn (luật B2): INotificationRuleRepository + INotificationTemplateRepository (#42), INotificationHotelSettingRepository (#44), IHotelRepository.
         // Dịch vụ nhận ILogService / ITransactionExecutor / IBatchActionExecutor ⇒ AddRoleService. KHÔNG Xuất / Nhập Excel (R-14-02-73); KHÔNG AddOperationalCategoryCache.
         services.AddRoleService<INotificationRuleService, NotificationRuleService>(RepositoryRole.Operational);
+
+        // ── MOD-14 · F-14-04 / 05 / 06 Gửi thông báo, nhật ký gửi, tác vụ theo lịch, cảnh báo vận hành (NotificationLog; module #45, A-147) ── THEO KHÁCH SẠN (H1, A-84): ba repository MỚI (vùng đệm lô, trạng thái quét, mốc đã xem).
+        // Dùng lại đăng ký sẵn (luật B2): INotificationLogRepository (#20, #45 THÊM hàm), INotificationRuleRepository · INotificationTemplateRepository · INotificationHotelSettingRepository (#42–#44), ICustomerRepository · ICustomerChannelConsentRepository (#20),
+        // IReservationRepository · IReservationRoomRepository · IReservationRoomCustomerRepository (#28), IRoomRepository · IRoomTypeRepository · IProductRepository · IWarehouseRepository · IHotelRepository · ICommandRequestRepository · ITimeSystemView · IEventPublisher (CHỈ ĐỌC / phát).
+        // Gửi tin qua IMessageDispatcher của LÕI (module Notification của PTCore.Host — DEV CHỐT 2); bên nhận EV-* ghi ở scope riêng, không ném ra nơi phát (DEV CHỐT 1); job quét lịch trong API (DEV CHỐT 5). KHÔNG Excel / hàng loạt.
+        services.AddRoutedRepository<INotificationBatchItemRepository, NotificationBatchItemRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<INotificationScheduleStateRepository, NotificationScheduleStateRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<INotificationAlertSeenRepository, NotificationAlertSeenRepository>(RepositoryRole.Operational);
+        services.AddOptions<NotificationDispatchOptions>().BindConfiguration(NotificationDispatchOptions.Section);
+        services.AddOptions<NotificationSchedulerOptions>().BindConfiguration(NotificationSchedulerOptions.Section);
+        services.AddScoped<INotificationComposer, NotificationComposer>();
+        services.AddScoped<INotificationDispatchGateway, NotificationDispatchGateway>();
+        services.AddScoped<INotificationTargetReader, NotificationTargetReader>();
+        services.AddScoped<INotificationSender, NotificationSender>();
+        services.AddScoped<INotificationAlertWriter, NotificationAlertWriter>();
+        services.AddRoleService<INotificationAddressMasker, NotificationAddressMasker>(RepositoryRole.Operational);
+        services.AddScoped<INotificationScheduleRunner, NotificationScheduleRunner>();
+        services.AddRoleService<INotificationLogService, NotificationLogService>(RepositoryRole.Operational);
+        services.TryAddSingleton<NotificationEventScope>();
+        services.AddScoped<IEventHandler<NotificationMilestoneEvent>, NotificationMilestoneHandler>();       // EV-17 (F-14-05)
+        services.AddScoped<IEventHandler<NightAuditClosedEvent>, NotificationNightAuditClosedHandler>();     // EV-10 (F-14-06)
+        services.AddScoped<IEventHandler<StockNegativeEvent>, NotificationStockNegativeHandler>();           // EV-13
+        services.AddScoped<IEventHandler<ShiftClosedEvent>, NotificationShiftClosedHandler>();               // EV-14
+        services.AddScoped<IEventHandler<NightAuditCloseFailedEvent>, NotificationNightAuditCloseFailedHandler>();   // EV-23 (phát sau rollback ⇒ scope riêng)
+        services.AddScoped<IEventHandler<CustomerAnonymizedEvent>, NotificationCustomerAnonymizedHandler>(); // EV-24 — K76
+        services.AddScoped<IEventHandler<CustomerMergedEvent>, NotificationCustomerMergedHandler>();         // EV-30
+        services.AddHostedService<NotificationScheduler>();   // Pms:NotificationScheduler:Enabled (mặc định bật)
+
+        // ── MOD-05 · F-05-03 Cập nhật trạng thái buồng phòng (Housekeeping; module #30, A-117) ── KHÔNG sở hữu bảng: ghi ba cột buồng phòng của Room qua IRoomRepository (đăng ký sẵn ở khối Floor · Room — luật B2).
+        // Dùng lại đăng ký sẵn: IRoomRepository · IZoneRepository · IFloorRepository · IRoomTypeRepository · IRoomAdvancedNoteRepository · IAdvancedNoteRepository · IReservationRoomRepository · IHotelRepository · ICommandRequestRepository · ITimeSystemView · IEventPublisher.
+        // THÊM: bảng NỀN TẢNG dùng chung BatchOperation / BatchOperationItem (repository có phạm vi / thường) + khoá hàng TX-12 = CÙNG thể hiện BatchOperationRepository (một DbContext / giao dịch; mẫu IStockTransferRowLock)
+        // + dịch vụ (ILogService / ITransactionExecutor ⇒ AddRoleService) + ba bên NHẬN K66 (EV-08 Check-out · EV-04 Đổi phòng · EV-10 đóng ngày — ĐỒNG BỘ, cùng giao dịch của bên phát; nhật ký cùng database ⇒ AddRoleService).
+        // K67 (EV-27) đăng ký ở cuối khối (A-146). KHÔNG Excel / AddOperationalCategoryCache.
+        services.AddRoutedRepository<IBatchOperationRepository, BatchOperationRepository>(RepositoryRole.Operational);
+        services.AddRoutedRepository<IBatchOperationItemRepository, BatchOperationItemRepository>(RepositoryRole.Operational);
+        services.AddScoped<IHousekeepingRowLock>(sp => (IHousekeepingRowLock)sp.GetRequiredService<IBatchOperationRepository>());
+        services.AddRoleService<IHousekeepingService, HousekeepingService>(RepositoryRole.Operational);
+        services.AddRoleService<IEventHandler<ReservationRoomCheckedOutEvent>, HousekeepingCheckedOutHandler>(RepositoryRole.Operational);
+        services.AddRoleService<IEventHandler<ReservationRoomMovedEvent>, HousekeepingRoomMovedHandler>(RepositoryRole.Operational);
+        services.AddRoleService<IEventHandler<NightAuditClosedEvent>, HousekeepingDayClosedHandler>(RepositoryRole.Operational);
+        // K67 (A-146): bên NHẬN EV-27 hoàn tác Check-out — ĐỒNG BỘ trong TX-04 biến thể hoàn tác của MOD-06 (trả PrevHousekeepingStatus, HousekeepingAutoRules.ShouldRestoreOnUndoCheckout).
+        services.AddRoleService<IEventHandler<ReservationRoomCheckOutUndoneEvent>, HousekeepingCheckOutUndoneHandler>(RepositoryRole.Operational);
 
         return services;
     }

@@ -1,0 +1,99 @@
+<!-- cancel/reservation-cancel-form.component.html — F-06-08 M2 «Huỷ phòng / Khách không đến» MỘT phòng-đơn (dialog-lg). dev chốt 2026-12-03 (decisions #92, review A6); đợt 2 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ2»):
+     dải ngữ cảnh ở đầu hộp (Phòng · Lưu trú · Đã cọc · Số dư Folio) + badge «Tạm giữ» / «Ngày HT» → hậu quả → các bước Ghi phí › Thu / hoàn ở Folio › Huỷ (một hàng) → thẻ tiền (kết luận, bill có nhãn «Cọc»; ⟳ / Mở Folio ở đầu thẻ)
+     → MỘT hộp vướng → thẻ Phí huỷ (lỗi trên ô) → Lý do → «Đóng» · «Huỷ phòng ‹mã›». CHẶN (blockCode, NoShow chưa tới ngày nhận) ⇒ chỉ dải ngữ cảnh + MỘT note lỗi + «Đóng» (không vẽ ô nhập rồi khoá — C1). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="event_busy" [close]="tryClose.bind(this)">
+  <span class="g-cluster" title-suffix>
+    @if (precheck?.isHold) { <span class="g-badge g-badge--warn">{{ 'reservation.hold' | translate }}</span> }
+    @if (systemDay; as d) { <span class="g-badge" [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  </span>
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <!-- NOFIELD-OK: lỗi nạp / lỗi máy chủ KHÔNG gắn ô (không field) của cả hộp — ô có field thì lõi tự đặt lên ô -->
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    @if (loading) {
+      <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="7" height="28px" />
+    } @else if (failed) {
+      <g-error-state compact title="reservation.cancelRoom.loadError" (retry)="loadPrecheck()" />
+    } @else if (precheck) {
+      @if (blockedState) {
+        <!-- NOFIELD-OK: trạng thái CHẶN do máy chủ (blockCode) / NoShow chưa tới ngày nhận — điều kiện của cả hộp, không gắn ô nào -->
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ precheck.blockCode ? precheck.blockMessage : notYetText }}</span></div>
+      } @else {
+        <div class="g-stack g-stack--sm pms-cards-dense">
+          <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ ('reservation.cancelRoom.consequence.' + mode) | translate }}</span></div>
+          @if (steps.length > 0) {
+            <div class="g-cluster" role="list" [attr.aria-label]="'reservation.cancelRoom.stepsTitle' | translate">
+              @for (s of steps; track s.key; let last = $last) {
+                <span class="g-cluster g-text--sm" role="listitem" [attr.aria-current]="s.state === 'current' ? 'step' : null" [class.g-text--strong]="s.state === 'current'" [class.g-text--muted]="s.state !== 'current'">
+                  <mat-icon class="g-icon-baseline pms-icon-inline" [class.g-text--primary]="s.state === 'current'" [class.g-text--success]="s.state === 'done'" aria-hidden="true">{{ s.state === 'done' ? 'check_circle' : s.state === 'current' ? 'pending' : s.state === 'skip' ? 'remove_circle_outline' : 'radio_button_unchecked' }}</mat-icon><span>{{ stepText(s.key) }}</span>
+                </span>
+                @if (!last) { <mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" aria-hidden="true">chevron_right</mat-icon> }
+              }
+            </div>
+          }
+          <section class="g-card g-fg pms-card-raised">
+            <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+              <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span><span>{{ 'reservation.cancelRoom.moneyGroup' | translate }}</span></h3>
+              <span class="g-cluster pms-cluster-nowrap">
+                <span class="g-status g-status--sm" [class.g-status--success]="!billsBlocking" [class.g-status--error]="billsBlocking"><mat-icon aria-hidden="true">{{ billsBlocking ? 'error' : 'check_circle' }}</mat-icon>{{ (billsBlocking ? 'reservation.cancelRoom.notReady' : 'reservation.cancelRoom.ready') | translate }}</span>
+                <g-button class="pms-title-action" iconOnly type="text" color="neutral" size="sm" icon="refresh" [ariaLabel]="'reservation.dlg.refresh' | translate" [matTooltip]="'reservation.dlg.refresh' | translate" [disabled]="busy" (click)="loadPrecheck()" />
+                @if (folioAllowed) { <g-button class="pms-title-action" type="text" size="sm" icon="open_in_new" (click)="openFolio()">{{ 'reservation.cancelRoom.openFolio' | translate }}</g-button> }
+              </span>
+            </div>
+            @if (bills.length > 0) {
+              <g-simple-table class="pms-table-m3" [columns]="billColumns" [rows]="bills" caption="reservation.cancelRoom.moneyGroup" dense fixed>
+                <ng-template gSimpleCell="folioName" let-row>
+                  <span class="g-cluster"><span>{{ row.folioName }}</span>@if (row.hasDeposit) { <span class="g-badge">{{ 'reservation.dlg.deposit' | translate }}</span> }</span>
+                </ng-template>
+              </g-simple-table>
+            } @else {
+              <span class="g-text--sm g-text--muted">{{ 'reservation.cancelRoom.noBills' | translate }}</span>
+            }
+          </section>
+          @if (precheck.blocks.length > 0) {
+            <!-- NOFIELD-OK: GATE-04 chặn huỷ (precheck.blocks) — luật của cả phòng-đơn, không thuộc một ô -->
+            <div class="g-note g-note--error" role="alert">
+              <mat-icon>block</mat-icon>
+              <div class="g-note__body">
+                <span class="g-note__title">{{ 'reservation.dlg.blocked' | translate: { n: precheck.blocks.length } }}</span>
+                <ul class="g-meta-list g-meta-list--wrap g-m-0">
+                  @for (b of precheck.blocks; track b) { <li class="g-meta-list__row g-meta-list__row--error"><mat-icon aria-hidden="true">chevron_right</mat-icon><span class="g-meta-list__value">{{ b }}</span></li> }
+                </ul>
+              </div>
+            </div>
+          }
+          <section class="g-card g-fg pms-card-raised">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>payments</mat-icon></span><span>{{ 'reservation.cancelRoom.feeGroup' | translate }}</span></h3>
+            @if (!precheck.hasCancelFeeBinding) {
+              <span class="g-text--sm g-text--muted">{{ 'reservation.cancelRoom.noFeeBinding' | translate }}</span>
+            } @else if (precheck.isHold) {
+              <span class="g-text--sm g-text--muted">{{ 'reservation.cancelRoom.holdNoFee' | translate }}</span>
+            } @else if (feeVisible) {
+              <div class="g-form-row g-form-row--4">
+                <ct-field type="money" [options]="controlOptions.feeAmount" [maxDecimals]="0" [labelTooltip]="'reservation.cancelRoom.feeTip' | translate" />
+                <ct-field type="select" [options]="controlOptions.folioReservationRoomId" [dataSource]="targets" valueField="id" nameField="name" [isNumber]="true" />
+                <ct-field type="number" [options]="controlOptions.page" />
+                <div class="g-cluster"><g-button type="outlined" icon="add_card" [disabled]="hotelChanged || busy || !!feePosted || !feePostable" (click)="postFee()">{{ 'reservation.cancelRoom.postFee' | translate }}</g-button></div>
+              </div>
+            }
+          </section>
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" [labelTooltip]="reasonTip" />
+          </div>
+        </div>
+      }
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="tryClose()">{{ 'reservation.cancelRoom.dismiss' | translate }}</g-button>
+  @if (precheck && !blockedState) {
+    <g-button shape="pill" raised [color]="mode === 'cancel' ? 'danger' : 'accent'" [icon]="mode === 'cancel' ? 'cancel' : 'person_off'" [disabled]="hotelChanged || busy || loading || locked" (click)="confirm()">{{ confirmText }}</g-button>
+  }
+</mat-dialog-actions>

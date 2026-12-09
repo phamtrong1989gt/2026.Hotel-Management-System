@@ -22,5 +22,11 @@ public sealed class StayDeclarationConfiguration : IEntityTypeConfiguration<Stay
         builder.HasIndex(x => new { x.HotelId, x.ReservationRoomId, x.CustomerId }).IsUnique().HasDatabaseName("UX_StayDeclaration_HotelId_ReservationRoomId_CustomerId");
         builder.HasIndex(x => x.RoomId).HasDatabaseName("IX_StayDeclaration_RoomId");   // đếm tham chiếu phòng (module #11, DC-12)
         builder.HasIndex(x => x.ReservationId).HasDatabaseName("IX_StayDeclaration_ReservationId");
+        // Module sở hữu #37 (Declaration): đủ chỉ mục của DDL — lọc khoảng ngày đến / trạng thái (F01, F03, F04), tìm theo khách / quốc tịch / lô.
+        builder.HasIndex(x => new { x.HotelId, x.ArrivedAt }).HasDatabaseName("IX_StayDeclaration_HotelId_ArrivedAt");
+        builder.HasIndex(x => new { x.HotelId, x.Status }).HasDatabaseName("IX_StayDeclaration_HotelId_Status");
+        builder.HasIndex(x => x.CustomerId).HasDatabaseName("IX_StayDeclaration_CustomerId");
+        builder.HasIndex(x => x.NationalityId).HasDatabaseName("IX_StayDeclaration_NationalityId");
+        builder.HasIndex(x => x.LastExportId).HasDatabaseName("IX_StayDeclaration_LastExportId");
     }
 }

@@ -45,7 +45,7 @@ public partial class FolioService
             if (query.RoomStatus is { } status)
                 filtered = filtered.Where(x => x.RoomStatus == status).ToList();
             if (search is not null)
-                filtered = filtered.Where(x => x.Code.Contains(search, StringComparison.OrdinalIgnoreCase) || (x.RoomCode?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+                filtered = filtered.Where(x => x.Code.Contains(search, StringComparison.OrdinalIgnoreCase) || (x.RoomCode?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? (x.FolioKey != 0 && FolioRules.UnassignedRoomText.Contains(search, StringComparison.OrdinalIgnoreCase)))).ToList();
 
             var pageIndex = Math.Max(query.PageIndex, 1);
             var selected = query.FolioKey ?? filtered.FirstOrDefault()?.FolioKey;
@@ -84,7 +84,7 @@ public partial class FolioService
         };
         cards.AddRange(ctx.Rooms.Select(room => new FolioCardDTO
         {
-            FolioKey = room.Id, Code = room.Id.ToString(), RoomCode = room.RoomId is { } id && codes.TryGetValue(id, out var code) ? code : "KXĐ",
+            FolioKey = room.Id, Code = room.Id.ToString(), RoomCode = room.RoomId is { } id && codes.TryGetValue(id, out var code) ? code : null,
             RoomStatus = (byte)room.Status, Balance = bills.Where(x => x.FolioReservationRoomId == room.Id).Sum(x => x.Total), IsClosed = IsFolioClosed(ctx, room.Id, bills),
         }));
         return cards;
@@ -263,6 +263,11 @@ public partial class FolioService
             var users = await UserNamesAsync([tx.CreatedUser], ct);
             var dto = new FolioTransactionDetailDTO();
             FillRow(dto, tx, types, rooms, users, await ClosedShiftIdsAsync([tx], ct));
+            if (tx.Nature == 0)
+            {
+                dto.DiscountRate = tx.DiscountRate ?? 0;
+                dto.DiscountPrice = tx.DiscountPrice ?? 0;
+            }
 
             var items = await _items.GetAllAsync(x => x.TransactionId == id, ct);
             dto.Items = items.OrderBy(x => x.Id).Select(x => new FolioItemDTO { Id = x.Id, ProductId = x.ProductId, ProductName = x.ProductName, WarehouseId = x.WarehouseId, Quantity = x.Quantity, Price = x.Price, Total = x.Total }).ToList();
@@ -321,7 +326,7 @@ public partial class FolioService
                     break;
                 case "payment":
                     var paymentKind = query.PaymentKind ?? 0;
-                    picked = allServices.Where(x => types.TryGetValue(x.ServiceTypeId, out var t) && t.Nature == EServiceTypeNature.Payment && (byte)(t.PaymentKind ?? EServiceTypePaymentKind.Payment) == paymentKind).OrderBy(x => x.Name);
+                    picked = allServices.Where(x => types.TryGetValue(x.ServiceTypeId, out var t) && IsPaymentTypeOf(t, paymentKind)).OrderBy(x => x.Name);   // R-08-03-4 — CÙNG luật với K15 và «Phương thức cọc» của form Tạo đơn
                     var partner = await _partners.FirstOrDefaultAsync(x => x.Id == ctx.Reservation.PartnerId, cancellationToken: ct);
                     dto.HasNonDefaultPartner = partner is { IsDefault: false };
                     dto.CanOpen = hasOpenRoom && picked.Any() && (paymentKind != KindReceivable || dto.HasNonDefaultPartner);
@@ -339,12 +344,16 @@ public partial class FolioService
             var productLinks = await _productsServices.GetAllAsync(x => pickedList.Select(s => s.Id).Contains(x.ServiceId), ct);
             var productIds = productLinks.Select(x => x.ProductId).Distinct().ToList();
             var products = productIds.Count == 0 ? [] : (await _products.GetAllAsync(x => productIds.Contains(x.Id) && x.Status, ct)).ToDictionary(x => x.Id);
+            var itemServices = pickedList.Where(x => x.BillType == EBillType.BillItems).ToList();
+            var (saleWarehouses, saleStock) = await SaleStockAsync(itemServices, itemServices.Count > 0 && products.Values.Any(x => x.UseWarehouse), systemDate, ct);
+            decimal? StockOf(int serviceId, Product product)
+                => product.UseWarehouse && saleWarehouses.GetValueOrDefault(serviceId) is { } warehouse ? saleStock.GetValueOrDefault((warehouse, product.Id)) : null;
             dto.Services = pickedList.Select(x => new FolioServiceOptionDTO
             {
                 Id = x.Id, Code = x.Code, Name = x.Name, ServiceTypeId = x.ServiceTypeId, ServiceTypeName = types.TryGetValue(x.ServiceTypeId, out var t) ? t.Name : string.Empty,
                 Price = x.Price, TaxRate = x.TaxRate, ServiceCharge = x.ServiceCharge, IsNET = x.IsNET, BillType = (byte)x.BillType, IsAllowEditPrice = x.IsAllowEditPrice,
                 RequireRoom = t?.RequireRoom ?? false, IsCash = x.IsCash, RequirePaymentRef = x.RequirePaymentRef, ValidFrom = x.ValidFrom, ValidTo = x.ValidTo,
-                Products = productLinks.Where(l => l.ServiceId == x.Id && products.ContainsKey(l.ProductId)).Select(l => new FolioProductOptionDTO { ProductId = l.ProductId, Name = products[l.ProductId].Name, Price = products[l.ProductId].Price }).OrderBy(p => p.Name).ToList(),
+                Products = productLinks.Where(l => l.ServiceId == x.Id && products.ContainsKey(l.ProductId)).Select(l => new FolioProductOptionDTO { ProductId = l.ProductId, Name = products[l.ProductId].Name, Price = products[l.ProductId].Price, Stock = StockOf(x.Id, products[l.ProductId]) }).OrderBy(p => p.Name).ToList(),
             }).ToList();
             return APIResponseWith<FolioPostContextDTO>.StatusOk(dto);
         }

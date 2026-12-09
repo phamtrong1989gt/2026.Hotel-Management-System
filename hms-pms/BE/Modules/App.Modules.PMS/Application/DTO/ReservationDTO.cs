@@ -31,4 +31,45 @@ public class ReservationDTO
     public DateTime? UpdatedDate { get; set; }
     public int? UpdatedUser { get; set; }
     public MinApplicationUserDTO? UpdatedUserObject { get; set; }
+
+    // ── Cột thêm của DANH SÁCH đơn (dev 2026-12-03, R-06-01-9; chỉ SearchPaged điền — GetById để mặc định) ──
+
+    /// <summary>Tên Nguồn đặt phòng (<c>BookingStatus</c>) của đơn; null khi đơn không có nguồn.</summary>
+    public string? BookingStatusName { get; set; }
+
+    /// <summary>Số phòng-đơn CÒN HIỆU LỰC (Booked / Checkin / Checkout); đơn đã Huỷ / NoShow hết ⇒ đếm mọi phòng-đơn của đơn.</summary>
+    public int RoomCount { get; set; }
+
+    /// <summary>Tổng khách DỰ KIẾN (người lớn + trẻ em) của các phòng-đơn được đếm ở <see cref="RoomCount"/>.</summary>
+    public int GuestCount { get; set; }
+
+    /// <summary>Tổng tiền dịch vụ = Σ Total mọi giao dịch PHÍ (Nature 0) chưa huỷ — gồm tiền phòng đã ghi, dịch vụ, phí huỷ, phụ thu, giảm giá / điều chỉnh (decisions #94.6, VW-06 GetListMoneyAsync).</summary>
+    public decimal ServiceAmount { get; set; }
+
+    /// <summary>Phần tiền phòng đã ghi trong <see cref="ServiceAmount"/> (tooltip «gồm tiền phòng đã ghi x»).</summary>
+    public decimal RoomPostedAmount { get; set; }
+
+    /// <summary>Tổng tiền đã thu = Σ Total mọi giao dịch THANH TOÁN (Nature 1: thanh toán, cọc, hoàn, công nợ đối tác), GIỮ DẤU sổ (thu âm, hoàn dương).</summary>
+    public decimal PaidAmount { get; set; }
+
+    /// <summary>Phần đặt cọc trong <see cref="PaidAmount"/> (giữ dấu).</summary>
+    public decimal DepositAmount { get; set; }
+
+    /// <summary>Phần công nợ đối tác trong <see cref="PaidAmount"/> (giữ dấu).</summary>
+    public decimal ReceivableAmount { get; set; }
+
+    /// <summary>Tổng = Tổng tiền dịch vụ + Tổng tiền đã thu = số dư Folio toàn đơn (&gt; 0 khách còn phải trả, &lt; 0 khách đang dư). Tiền phòng dự kiến đã BỎ khỏi danh sách theo dev 2026-12-04.</summary>
+    public decimal TotalAmount { get; set; }
+
+    /// <summary>Số dư Folio của đơn (VW-06 <c>Balance</c>, như GetMoneySummary B3); &gt; 0 = còn phải thu.</summary>
+    public decimal FolioBalance { get; set; }
+
+    /// <summary>Có phòng-đơn Booked nhận trong NGÀY HỆ THỐNG — dấu «Đến hôm nay» dưới mã (decisions #94.2).</summary>
+    public bool IsArrivalToday { get; set; }
+
+    /// <summary>Có phòng-đơn Checkin trả trong NGÀY HỆ THỐNG — dấu «Đi hôm nay» dưới mã.</summary>
+    public bool IsDepartureToday { get; set; }
+
+    /// <summary>Tên trạng thái (SRS, R-06-01-4) cho tệp xuất Excel danh sách.</summary>
+    public string? StatusName { get; set; }
 }

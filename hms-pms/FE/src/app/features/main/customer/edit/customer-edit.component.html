@@ -1,7 +1,7 @@
 <!-- customer-edit.component.html — M2 «Hộp khách» (dialog-lg; bốn nhóm, 13 ô). Cảnh báo mềm = [note] của ct-field (R-03-03-11/13/15/21/22); lỗi cứng tự hiện dưới ô.
      Ô giấy tờ / điện thoại / email KHÔNG dùng `kind` của lõi: luật của chức năng khác (điện thoại lưu nguyên văn R-03-03-11; email cũ sai dạng được giữ R-03-03-15; GPLX cũng cảnh báo 12 số R-03-03-21).
      Màn nhập hồ sơ KHÁCH: autocomplete="off" để trình duyệt không nhớ dữ liệu cá nhân.
-     Chỉ xem: dải lý do, mọi ô khoá, chân hộp chỉ còn Đóng. Chân hộp: Đóng · Xoá (chỉ khi sửa) · Lưu (khoá khi form chưa hợp lệ / đang xử lý); không «Lưu và thêm mới» (SRS đóng hộp sau khi lưu). -->
+     Chỉ xem: dải lý do, mọi ô khoá, chân hộp chỉ còn Đóng. Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ «SRS đóng hộp sau khi lưu»): Đóng · Xoá (chỉ khi sửa) · Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng»; `[jumpToInvalid]="true"` (probe c′ 2026-12-06): hai nút Lưu KHÔNG khoá theo form lỗi (chỉ khoá khi đang xử lý / chờ kiểm async) — bấm Lưu khi còn ô sai ⇒ lõi đánh dấu mọi ô đã chạm (ô đỏ) + nhảy con trỏ tới ô lỗi đầu, KHÔNG gọi `saveApi`. Công tắc «Đồng ý nhận thông báo» (đúng / sai ⇒ công tắc, luật UL23; nhãn khoá allowNotification-label). -->
 <g-dialog-header [data]="data" [title]="isViewOnly && detailState !== 'loading' ? ('customer.modal-view' | translate) : undefined" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="person" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -55,10 +55,13 @@
           <mat-hint align="end">{{ noteLength }}/{{ noteMax }}</mat-hint>
         </ct-textarea>
         @if (!isEditing) {
-          <ct-field class="g-col-full" type="checkbox" [options]="controlOptions.allowNotification" [note]="'customer.allowNotificationHint'" />
+          <div class="g-field g-col-full">
+            <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.allowNotification" /></div>
+            <p class="g-field__note">{{ 'customer.allowNotificationHint' | translate }}</p>
+          </div>
         }
       </div>
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [readonly]="isViewOnly" [roleDelete]="isViewOnly ? '' : data.roleKey.Delete" [roleEdit]="isEditing ? data.roleKey.Edit : data.roleKey.Create" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [saveLabel]="'customer.save' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [readonly]="isViewOnly" [roleDelete]="isViewOnly ? '' : data.roleKey.Delete" [roleEdit]="isEditing ? data.roleKey.Edit : data.roleKey.Create" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

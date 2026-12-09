@@ -1,0 +1,91 @@
+<!-- guest-list/declaration-guest-list.component.html — M16 «Danh sách khách lưu trú giao công an» (khuôn «xuất sổ» của analytics-dashboard: hàng lọc riêng + bảng phân trang). Ô lọc cỡ sm (UL6).
+     Bảng = g-table-template của lõi (không hàng tìm ở cột — lọc ở hàng lọc); bản in là khối riêng hiện khi bấm In (bố cục A4 HOÃN — ui-debt.md). -->
+<ng-template #emptyTpl>
+  @if (!viewed) {
+    <g-empty-state icon="list_alt" title="declaration.guest.notViewed" />
+  } @else {
+    <g-empty-state icon="person_off" title="declaration.guest.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('departureDate') {
+      <span>{{ element.departureDate | date: 'dd/MM/yyyy' }}@if (element.departureIsPlanned) { {{ 'declaration.guest.planned' | translate }} }</span>
+    }
+    @case ('declarationStatusText') {
+      <span [class.g-text--error]="element.declarationStatusText?.includes('quá hạn')" [attr.title]="element.declarationStatusText">{{ element.declarationStatusText }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'list_alt'" [title]="'declaration.guest.title' | translate" />
+    <app-declaration-tabs page="guestList" />
+    <div class="g-cluster g-gap-2" role="search">
+      <ct-choice-group class="input-sm" size="sm" [stretch]="false" [ariaLabel]="'declaration.guest.mode' | translate" [dataSource]="modeOptions" [ngModel]="modeValue" (ngModelChange)="setMode($event)" />
+      @if (mode === 'day') {
+        <ct-date class="input-sm mb-0" label="declaration.guest.day" [ngModel]="asDate(day)" (ngModelChange)="setDay('day', $event)" />
+      } @else {
+        <ct-date class="input-sm mb-0" label="declaration.guest.from" [ngModel]="asDate(from)" (ngModelChange)="setDay('from', $event)" />
+        <ct-date class="input-sm mb-0" label="declaration.guest.to" [ngModel]="asDate(to)" (ngModelChange)="setDay('to', $event)" />
+      }
+      <ct-select-for-storage class="input-sm mb-0" [label]="'declaration.guest.nationality' | translate" [isNumber]="true" valueField="id" nameField="name" [dataSource]="nationalityOptions"
+        [ngModel]="nationalityKind" (ngModelChange)="nationalityKind = $event ?? 0"></ct-select-for-storage>
+      <ct-select-for-storage class="input-sm mb-0" [label]="'declaration.guest.state' | translate" [isNumber]="true" valueField="id" nameField="name" [dataSource]="stateOptions"
+        [placeholder]="'declaration.guest.allStates' | translate" [ngModel]="declarationState" (ngModelChange)="declarationState = $event ?? null"></ct-select-for-storage>
+      <ct-textbox class="input-sm mb-0" [label]="'declaration.roomCode' | translate" [maxlength]="roomCodeMax" [ngModel]="roomCode" (ngModelChange)="roomCode = $event ?? ''" (enter)="view()" />
+      <!-- Bộ lọc sai (thiếu ngày / Từ > Đến / > 31 ngày) ⇒ «Xem» khoá, lý do ở `title` của nút — KHÔNG chữ lỗi chen vào hàng lọc (kinds/list.md «Lỗi của ô lọc», UL34) -->
+      <g-button size="sm" icon="visibility" [disabled]="!!filterError || isProcess.listDataTable && viewed" [attr.title]="filterError ? (filterError | translate) : null" (click)="view()">{{ 'declaration.guest.view' | translate }}</g-button>
+      <g-button size="sm" type="text" color="neutral" icon="restart_alt" [ariaLabel]="'declaration.guest.reset' | translate" (click)="resetFilter()">{{ 'declaration.guest.reset' | translate }}</g-button>
+      @if (hasRole(roleKey['Export'])) {
+        <g-button size="sm" type="outlined" color="neutral" icon="table_view" [disabled]="!!outputBlock" [loading]="running" [attr.title]="outputBlock ? (outputBlock | translate) : null" (click)="exportGuestList()">{{ 'declaration.guest.export' | translate }}</g-button>
+        <g-button size="sm" type="outlined" color="neutral" icon="print" [disabled]="!!outputBlock" [loading]="running" [attr.title]="outputBlock ? (outputBlock | translate) : null" (click)="printGuestList()">{{ 'declaration.guest.print' | translate }}</g-button>
+      }
+    </div>
+    <p class="g-text--xs g-text--muted g-m-0">
+      {{ 'declaration.guest.hint' | translate: { day: (systemDate ? (asDate(systemDate) | date: 'dd/MM/yyyy') : '—') } }}
+    </p>
+    @if (errorNote) {
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>error</mat-icon>
+        <div class="g-note__body"><span>{{ errorNote }}</span></div>
+      </div>
+    }
+    @if (viewed && !errorNote) {
+      <p class="g-text--xs g-m-0" role="status">
+        {{ 'declaration.guest.totalLine' | translate: { n: total } }}
+        @if (tooMany) { · <span class="g-text--warning">{{ 'declaration.guest.tooMany' | translate }}</span> }
+      </p>
+    }
+    <div class="tParentLoading">
+      <!-- FIND-NA: lọc ở hàng lọc riêng phía trên (UI-07-07-2 — bộ lọc là tham số chạy, mỗi lần Xem ghi nhật ký) -->
+      <g-table-template [host]="this" [isShowFindRow]="false" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+    @if (printData) {
+      <section class="g-fg" [attr.aria-label]="'declaration.guest.printTitle' | translate">
+        <div class="g-cluster g-gap-2">
+          <h3 class="g-h6 g-m-0">{{ 'declaration.guest.printTitle' | translate }}</h3>
+          <g-button size="sm" type="text" color="neutral" icon="close" (click)="closePrint()">{{ 'declaration.close' | translate }}</g-button>
+        </div>
+        <p class="g-m-0"><strong>{{ printData.hotelName }}</strong></p>
+        <p class="g-m-0">{{ printData.hotelAddress }}</p>
+        <p class="g-m-0">{{ 'declaration.guest.taxCode' | translate: { code: printData.hotelTaxCode || '—' } }}</p>
+        <p class="g-m-0">{{ 'declaration.guest.printRange' | translate: { from: (printData.fromDate | date: 'dd/MM/yyyy'), to: (printData.toDate | date: 'dd/MM/yyyy'), at: (printData.printedAt | date: 'dd/MM/yyyy HH:mm'), by: preparedBy } }}</p>
+        <g-simple-table [columns]="printColumns" [rows]="printData.rows" caption="declaration.guest.printTitle">
+          <ng-template gSimpleCell="departureDate" let-row>{{ row.departureDate | date: 'dd/MM/yyyy' }}@if (row.departureIsPlanned) { {{ 'declaration.guest.planned' | translate }} }</ng-template>
+        </g-simple-table>
+        <p class="g-m-0"><strong>{{ 'declaration.guest.totalLine' | translate: { n: printData.rows.length } }}</strong></p>
+        <div class="g-cluster g-gap-2">
+          <span>{{ 'declaration.guest.signPreparer' | translate }}</span>
+          <span>{{ 'declaration.guest.signHotel' | translate }}</span>
+        </div>
+      </section>
+    }
+  </div>
+</div>

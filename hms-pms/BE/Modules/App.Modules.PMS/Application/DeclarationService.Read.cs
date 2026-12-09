@@ -1,0 +1,307 @@
+using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Application.DTO;
+using App.Modules.PMS.Domain;
+using App.Modules.PMS.Persistence;
+using PTCore.Application;
+using PTCore.Common;
+using PTCore.Domain.Core;
+
+namespace App.Modules.PMS.Application;
+
+/// <summary>Truy vấn chỉ đọc của <see cref="DeclarationService"/>: lưới M1 / M4 / M7 / M12, chip, thẻ đếm, chi tiết, lịch sử, ba thẻ dữ liệu cá nhân (F-07-01, 02, 03, 04, 06). KHÔNG ghi nhật ký (thao tác xem).</summary>
+public partial class DeclarationService
+{
+    /// <summary>Trạng thái của tập nhắc quá hạn (R-07-04-3).</summary>
+    private static readonly EStayDeclarationStatus[] _undeclared = [EStayDeclarationStatus.Incomplete, EStayDeclarationStatus.Ready, EStayDeclarationStatus.Exported, EStayDeclarationStatus.Error];
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] R-07-01-36…42: khách sạn đang mở, trừ hết hiệu lực (trừ khi bật công tắc) và có yêu cầu xoá; mặc định dòng thiếu khách trước rồi giờ đến tăng; 50 / tối đa 100.</remarks>
+    public async Task<APIResponse<List<DeclarationItemDTO>>> SearchPagedAsync(DeclarationSearchCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var nationalities = await NationalitiesAsync(ct);
+            var (filter, error, field) = BuildFilter(command, nationalities, withStatus: true);
+            if (filter is null) return APIResponseWith<List<DeclarationItemDTO>>.WithMessage(false, error!, field);
+            return await PageAsync(command, filter, nationalities, ct);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationItemDTO>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Hàng chip theo MỌI bộ lọc TRỪ trạng thái (StatusCountBuilder của lõi, đủ năm giá trị theo thứ tự 0…4).</remarks>
+    public async Task<APIResponse<List<StatusCountDTO<EStayDeclarationStatus>>>> CountAsync(DeclarationSearchCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var nationalities = await NationalitiesAsync(ct);
+            var (filter, error, field) = BuildFilter(command, nationalities, withStatus: false);
+            if (filter is null) return APIResponseWith<List<StatusCountDTO<EStayDeclarationStatus>>>.WithMessage(false, error!, field);
+            var counts = await _declarations.CountByStatusAsync(filter, ct);
+            return APIResponseWith<List<StatusCountDTO<EStayDeclarationStatus>>>.StatusOk(StatusCountBuilder.BuildAllValues(counts));
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<StatusCountDTO<EStayDeclarationStatus>>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] R-07-04-15: thẻ toàn khách sạn, không theo bộ lọc, tính lại mỗi lần gọi — đếm TẠI CSDL theo hai danh sách quốc tịch (A-130 mục 5), không nạp hồ sơ, không đọc ngày sinh; R-07-04-18: phòng Checkin từ trước 15 phút chưa có hồ sơ còn hiệu lực.</remarks>
+    public async Task<APIResponse<DeclarationOverdueCountsDTO>> GetOverdueCountsAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var now = AppClock.Now;
+            var counts = await _declarations.CountOverdueAsync(UndeclaredFilter, await DeadlineQueryAsync(now, ct), ct);
+            var missingRooms = await _declarations.FindCheckedInRoomsWithoutDeclarationAsync(now.AddMinutes(-DeclarationRules.MissingRecordGraceMinutes), ct);
+            return APIResponseWith<DeclarationOverdueCountsDTO>.StatusOk(new DeclarationOverdueCountsDTO
+            {
+                OverdueVietnam = counts.OverdueVietnam,
+                OverdueForeign = counts.OverdueForeign,
+                OverdueNoGuest = counts.OverdueNoGuest,
+                Undetermined = counts.Undetermined,
+                RoomsWithoutRecord = missingRooms.Count,
+                EarliestMissingCheckIn = missingRooms.Count == 0 ? null : missingRooms.Min(x => x.CheckInAt),
+            });
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<DeclarationOverdueCountsDTO>(ex); }
+    }
+
+    /// <inheritdoc />
+    public async Task<APIResponse<DeclarationFilterDefaultsDTO>> GetFilterDefaultsAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var hotelId = await _hotelContext.RequireHotelIdAsync(ct);
+            var hotel = await _hotels.FirstOrDefaultAsync(x => x.Id == hotelId, cancellationToken: ct);
+            var settings = await SettingsAsync(ct);
+            var day = await _timeSystem.GetAsync(ct);
+            return APIResponseWith<DeclarationFilterDefaultsDTO>.StatusOk(new DeclarationFilterDefaultsDTO
+            {
+                SystemDate = day?.Date,
+                NoIdAgeThreshold = settings.NoIdAgeThreshold,
+                ExportFileRetentionHours = settings.ExportFileRetentionHours,
+                HotelName = hotel?.Name,
+                HotelAddress = hotel?.Address,
+                HotelTaxCode = hotel?.TaxCode,
+            });
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<DeclarationFilterDefaultsDTO>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Hồ sơ không còn, có <c>ErasureRequestedAt</c> hoặc thuộc khách sạn khác (lọc theo điều kiện ⇒ không thấy) ⇒ «Dữ liệu không tồn tại» (R-07-01-36, ngoại lệ NOT_FOUND).</remarks>
+    public async Task<APIResponse<DeclarationDetailDTO>> GetByIdAsync(int id, CancellationToken ct = default)
+    {
+        try
+        {
+            var row = await _declarations.FirstOrDefaultAsync(x => x.Id == id && x.ErasureRequestedAt == null, cancellationToken: ct);
+            if (row is null) return APIResponseWith<DeclarationDetailDTO>.WithMessage(false, DeclarationRules.MsgNotFound);
+
+            var now = AppClock.Now;
+            var nationalities = await NationalitiesAsync(ct);
+            var settings = await SettingsAsync(ct);
+            var item = (await ToItemsAsync([row], nationalities, settings, now, ct))[0];
+            var batch = row.LastExportId is { } exportId ? await _exports.FirstOrDefaultAsync(x => x.Id == exportId, cancellationToken: ct) : null;
+
+            var dto = new DeclarationDetailDTO();
+            foreach (var property in typeof(DeclarationItemDTO).GetProperties()) property.SetValue(dto, property.GetValue(item));
+            dto.DeclaredBy = row.DeclaredBy;
+            dto.DeclaredContentVersion = row.DeclaredContentVersion;
+            dto.DeadlineBasisAt = row.DeadlineBasisAt;
+            dto.CheckinRevertedAt = row.CheckinRevertedAt;
+            dto.PersonalDataClearedAt = row.PersonalDataClearedAt;
+            dto.CreatedDate = row.CreatedDate;
+            dto.CreatedUser = row.CreatedUser;
+            dto.UpdatedDate = row.UpdatedDate;
+            dto.UpdatedUser = row.UpdatedUser;
+            dto.LastExport = batch is null ? null : ToBatchDto(batch, now);
+            return APIResponseWith<DeclarationDetailDTO>.StatusOk(dto);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<DeclarationDetailDTO>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Hồ sơ cha phải thấy được (cùng khách sạn, không có yêu cầu xoá); mới nhất trước (R-07-01-43).</remarks>
+    public async Task<APIResponse<List<DeclarationHistoryDTO>>> SearchHistoryAsync(DeclarationHistorySearchCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var parentId = command.StayDeclarationId;
+            if (!await _declarations.AnyAsync(x => x.Id == parentId && x.ErasureRequestedAt == null, ct))
+                return APIResponseWith<List<DeclarationHistoryDTO>>.WithMessage(false, DeclarationRules.MsgNotFound);
+
+            var pageIndex = Math.Max(command.PageIndex, 1);
+            var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
+            var page = await _history.SearchPagedAsync(pageIndex, pageSize, x => x.StayDeclarationId == parentId,
+                q => q.OrderByDescending(x => x.CreatedDate).ThenByDescending(x => x.Id), cancellationToken: ct);
+            var items = (page.Data ?? []).Select(x => new DeclarationHistoryDTO
+            {
+                Id = x.Id, FromStatus = x.FromStatus, ToStatus = x.ToStatus, Trigger = x.Trigger, TriggerName = StayDeclarationTriggers.DisplayName(x.Trigger),
+                ExportId = x.ExportId, Detail = x.Detail, CreatedDate = x.CreatedDate, CreatedUser = x.CreatedUser,
+            }).ToList();
+            return APIResponse<List<DeclarationHistoryDTO>>.CreatePaged(items, page.Total, pageSize, pageIndex);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationHistoryDTO>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] R-07-02-3: Sẵn sàng / Đã xuất, đủ dữ liệu, còn hiệu lực, chưa dọn, không yêu cầu xoá, không Cần huỷ khai báo; giờ đến tăng dần rồi Id.</remarks>
+    public async Task<APIResponse<List<DeclarationItemDTO>>> SearchExportableAsync(DeclarationSearchCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var nationalities = await NationalitiesAsync(ct);
+            var (filter, error, field) = BuildFilter(command, nationalities, withStatus: false);
+            if (filter is null) return APIResponseWith<List<DeclarationItemDTO>>.WithMessage(false, error!, field);
+            return await PageAsync(command, ExportableFilter(filter), nationalities, ct);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationItemDTO>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] R-07-03-6: Đã xuất / Lỗi / Đã khai báo; trạng thái trống ⇒ «Chờ xử lý» (Đã xuất + Lỗi); trừ yêu cầu xoá (luôn).</remarks>
+    public async Task<APIResponse<List<DeclarationItemDTO>>> SearchProcessingAsync(DeclarationSearchCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var nationalities = await NationalitiesAsync(ct);
+            var (filter, error, field) = BuildFilter(command, nationalities, withStatus: false);
+            if (filter is null) return APIResponseWith<List<DeclarationItemDTO>>.WithMessage(false, error!, field);
+            EStayDeclarationStatus[] allowed = [EStayDeclarationStatus.Exported, EStayDeclarationStatus.Error, EStayDeclarationStatus.Declared];
+            var statuses = command.Status.Count == 0 ? [EStayDeclarationStatus.Exported, EStayDeclarationStatus.Error] : command.Status.Where(allowed.Contains).Distinct().ToList();
+            if (statuses.Count == 0) return APIResponse<List<DeclarationItemDTO>>.CreatePaged([], 0, DeclarationRules.DefaultPageSize, 1);
+            return await PageAsync(command, filter with { Statuses = statuses }, nationalities, ct);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationItemDTO>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// [Rule] R-07-04-3, 9…14: tập chưa khai báo (trừ hết hiệu lực / đã dọn), tình trạng hạn mặc định Quá hạn; hạn tăng dần, chưa xác định ở cuối. Hạn, lọc tình trạng, sắp và phân trang TẠI CSDL theo hai danh sách
+    /// quốc tịch (A-130 mục 5 — thay decisions #14); chỉ trang đang xem lên máy chủ; chỉ đọc (R-07-04-1).
+    /// </remarks>
+    public async Task<APIResponse<List<DeclarationItemDTO>>> SearchOverdueAsync(DeclarationOverdueSearchCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var keyword = command.Keyword?.Trim();
+            if (keyword is { Length: > DeclarationRules.KeywordMaxLength })
+                return APIResponseWith<List<DeclarationItemDTO>>.WithMessage(false, "Ô tìm tối đa 100 ký tự", nameof(command.Keyword));
+            if (command.ArrivalDateFrom is { } from && command.ArrivalDateTo is { } to && from.Date > to.Date)
+                return APIResponseWith<List<DeclarationItemDTO>>.WithMessage(false, DeclarationRules.MsgRangeInverted, nameof(command.ArrivalDateFrom));
+
+            var nationalities = await NationalitiesAsync(ct);
+            var filter = ApplyGuestKind(UndeclaredFilter with
+            {
+                ArrivalFrom = command.ArrivalDateFrom?.Date,
+                ArrivalToExclusive = command.ArrivalDateTo?.Date.AddDays(1),
+                Keyword = string.IsNullOrEmpty(keyword) ? null : keyword,
+            }, command.GuestKind, nationalities);
+            var now = AppClock.Now;
+            var pageIndex = Math.Max(command.PageIndex, 1);
+            var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
+            var (rows, total) = await _declarations.SearchByDeadlineAsync(filter, DeclarationRules.DeadlineQuery(await SettingsAsync(ct), nationalities.Values, now),
+                command.DeadlineState ?? 0, pageIndex, pageSize, ct);
+            var items = await ToItemsAsync(rows.Select(x => x.Row).ToList(), nationalities, await SettingsAsync(ct), now, ct);
+            return APIResponse<List<DeclarationItemDTO>>.CreatePaged(items, total, pageSize, pageIndex);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationItemDTO>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// [Rule] R-07-06-27…30: View 0 Đã dọn (mới dọn trước) · 1 Chờ dọn khi hết thời hạn lưu (Đã khai báo + yêu cầu xoá, chưa dọn) · 2 Hết thời hạn lưu (chưa dọn, ngày đến cách ngày hệ thống ≥ số năm lưu).
+    /// KHÔNG trả họ tên / số giấy tờ. Khách sạn chưa có ngày hệ thống ⇒ thẻ 2 rỗng.
+    /// </remarks>
+    public async Task<APIResponse<List<DeclarationPersonalDataItemDTO>>> SearchPersonalDataAsync(DeclarationPersonalDataSearchCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var pageIndex = Math.Max(command.PageIndex, 1);
+            var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
+            var settings = await SettingsAsync(ct);
+            var systemDate = (await _timeSystem.GetAsync(ct))?.Date.Date;
+            var years = settings.RecordRetentionYears;
+            APIResponse<List<StayDeclaration>> page;
+            switch (command.View ?? 0)
+            {
+                case 1:
+                    page = await _declarations.SearchPagedAsync(pageIndex, pageSize,
+                        x => x.Status == EStayDeclarationStatus.Declared && x.ErasureRequestedAt != null && !x.IsPersonalDataCleared,
+                        q => q.OrderBy(x => x.ArrivedAt).ThenBy(x => x.Id), cancellationToken: ct);
+                    break;
+                case 2:
+                    if (systemDate is null) return APIResponse<List<DeclarationPersonalDataItemDTO>>.CreatePaged([], 0, pageSize, pageIndex);
+                    var limit = systemDate.Value.AddYears(-years).AddDays(1);   // ngày đến + năm ≤ ngày hệ thống ⟺ ArrivedAt < ngày hệ thống − năm + 1 ngày
+                    page = await _declarations.SearchPagedAsync(pageIndex, pageSize,
+                        x => !x.IsPersonalDataCleared && x.ArrivedAt != null && x.ArrivedAt < limit,
+                        q => q.OrderBy(x => x.ArrivedAt).ThenBy(x => x.Id), cancellationToken: ct);
+                    break;
+                default:
+                    var customerId = command.CustomerId;
+                    var from = command.DateFrom?.Date;
+                    var to = command.DateTo?.Date.AddDays(1);
+                    page = await _declarations.SearchPagedAsync(pageIndex, pageSize,
+                        x => x.IsPersonalDataCleared && (customerId == null || x.CustomerId == customerId)
+                             && (from == null || x.PersonalDataClearedAt >= from) && (to == null || x.PersonalDataClearedAt < to),
+                        q => q.OrderByDescending(x => x.PersonalDataClearedAt).ThenByDescending(x => x.Id), cancellationToken: ct);
+                    break;
+            }
+
+            var rows = page.Data ?? [];
+            var reservationIds = rows.Select(x => x.ReservationId).Distinct().ToList();
+            var bookings = reservationIds.Count == 0 ? [] : (await _reservations.SearchAsync(predicate: x => reservationIds.Contains(x.Id), select: x => new Reservation { Id = x.Id, BookingReference = x.BookingReference }, cancellationToken: ct))
+                .ToDictionary(x => x.Id, x => x.BookingReference);
+            var items = rows.Select(x =>
+            {
+                DateOnly? due = x.ArrivedAt is { } arrived ? DateOnly.FromDateTime(arrived).AddYears(years) : null;
+                return new DeclarationPersonalDataItemDTO
+                {
+                    Id = x.Id, CustomerId = x.CustomerId, ReservationRoomId = x.ReservationRoomId, BookingReference = bookings.GetValueOrDefault(x.ReservationId), Status = x.Status,
+                    ArrivedAt = x.ArrivedAt, PersonalDataClearedAt = x.PersonalDataClearedAt, ErasureRequestedAt = x.ErasureRequestedAt, RetentionDueDate = due,
+                    YearsStored = systemDate is { } sys && x.ArrivedAt is { } a ? DeclarationRules.AgeOn(a.Date, sys) : null,
+                };
+            }).ToList();
+            return APIResponse<List<DeclarationPersonalDataItemDTO>>.CreatePaged(items, page.Total, pageSize, pageIndex);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<DeclarationPersonalDataItemDTO>>(ex); }
+    }
+
+    /// <summary>Hàm làm gì: điều kiện của lưới xuất (R-07-02-3). Tham số: điều kiện của người dùng. Trả về: điều kiện thêm tập nền. Tác dụng phụ: không.</summary>
+    /// <param name="filter">Điều kiện người dùng.</param>
+    /// <returns>Điều kiện lưới xuất.</returns>
+    private static StayDeclarationFilter ExportableFilter(StayDeclarationFilter filter) => filter with
+    {
+        Statuses = [EStayDeclarationStatus.Ready, EStayDeclarationStatus.Exported],
+        RequireComplete = true,
+        IncludeObsolete = false,
+        ExcludeCleared = true,
+        ExcludeCheckinReverted = true,
+        OnlyCheckinReverted = false,
+        SortBy = null,
+    };
+
+    /// <summary>Hàm làm gì: một trang hồ sơ đã lọc → dòng lưới. Tham số: lệnh (trang); điều kiện; quốc tịch; token huỷ. Trả về: phản hồi phân trang. Tác dụng phụ: đọc CSDL.</summary>
+    /// <param name="command">Lệnh tìm.</param>
+    /// <param name="filter">Điều kiện.</param>
+    /// <param name="nationalities">Quốc tịch.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Trang dòng.</returns>
+    private async Task<APIResponse<List<DeclarationItemDTO>>> PageAsync(BaseSearchPagedCommand command, StayDeclarationFilter filter, IReadOnlyDictionary<int, PTCore.Modules.Category.Domain.Nationality> nationalities, CancellationToken ct)
+    {
+        var pageIndex = Math.Max(command.PageIndex, 1);
+        var pageSize = ListStandard.ClampPageSize(command.PageSize, DeclarationRules.DefaultPageSize, DeclarationRules.MaxPageSize);
+        var (rows, total) = await _declarations.SearchFilteredAsync(filter, pageIndex, pageSize, ct);
+        var items = await ToItemsAsync(rows, nationalities, await SettingsAsync(ct), AppClock.Now, ct);
+        return APIResponse<List<DeclarationItemDTO>>.CreatePaged(items, total, pageSize, pageIndex);
+    }
+
+    /// <summary>Tập nhắc quá hạn (R-07-04-3): chưa khai báo, còn hiệu lực, chưa dọn, không Cần huỷ khai báo (R-07-01-32).</summary>
+    private static StayDeclarationFilter UndeclaredFilter => new() { Statuses = _undeclared, ExcludeCleared = true, ExcludeCheckinReverted = true };
+
+    /// <summary>Hàm làm gì: tham số hạn tính tại CSDL (cấu hình + hai danh sách quốc tịch + giờ). Tham số: giờ; token huỷ. Trả về: tham số. Tác dụng phụ: hai lần đọc (cấu hình, quốc tịch).</summary>
+    /// <param name="now">Giờ hiện tại.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tham số hạn.</returns>
+    private async Task<DeclarationDeadlineQuery> DeadlineQueryAsync(DateTime now, CancellationToken ct)
+        => DeclarationRules.DeadlineQuery(await SettingsAsync(ct), (await NationalitiesAsync(ct)).Values, now);
+}

@@ -1,0 +1,113 @@
+# API CONTRACT — PartnerReceipt (Thu công nợ đối tác) — MOD-08 · F-08-11, module #32
+# Nguồn: _architecture/features/F-08-11 (R-08-11-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-12-01, A-115) · conventions §3 (H1, A-83/84).
+# 8 endpoint: đọc ×6 (Index ×4 · Detail ×1 · Create ×1) · ghi ×2. KHÔNG Export / Import / Delete / Edit / Batch (R-08-11-8, R-08-11-52, UI-08-11-2 — decisions #11).
+# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (R-08-11-1, R-08-11-53): Create (K20) · Reverse (K21).
+# Công nợ / tuổi nợ / phần còn nợ TÍNH RA tại D = ngày hệ thống hiện tại (R-08-11-10…14), đọc Receivable QUA IFolioReceivableView (DEV CHỐT 4).
+
+baseRoute: api/main/PartnerReceipt
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "PartnerDebtSearchPagedCommand"
+    response: List<PartnerDebtItemDTO>
+    note: "M1 (R-08-11-5, R-08-11-42): đối tác có công nợ khác 0 ở khách sạn đã chọn (kể cả Ngừng sử dụng; trừ Khách lẻ không có Receivable). Lọc Code / Name (chứa, không phân biệt hoa thường). Sắp mặc định Debt giảm dần rồi Id; SortBy ∈ Code · Name · Debt · Unallocated. 50 / tối đa 100. Mỗi dòng: Debt, Unallocated, 4 thẻ tuổi nợ."
+  - action: GetPartnerDebt
+    method: GET
+    route: GetPartnerDebt/{partnerId}
+    permission: Index
+    response: PartnerDebtSummaryDTO
+    note: "M2 đầu hộp + KPI (R-08-11-10…14): đối tác (Mã, Tên, Status, IsDefault), Debt, Unallocated, Age0To30 / Age31To60 / Age61To90 / AgeOver90, SystemDate, CanReceive (= không mặc định và Debt > 0). Đối tác khách sạn khác ⇒ 403 (RequireSameHotelAsync); không còn ⇒ «Dữ liệu không tồn tại»."
+  - action: SearchReceivables
+    method: GET
+    route: SearchReceivables
+    permission: Index
+    query: "PartnerReceivableSearchPagedCommand"
+    response: List<PartnerReceivableLineDTO>
+    note: "M2 tab «Giao dịch công nợ» (R-08-11-11, R-08-11-14, UI-08-11-5): Receivable GỐC của đối tác (bỏ trang 100 và dòng đối ứng), cũ nhất trước (DateSystem, TransactionId); OnlyOutstanding mặc định true (chỉ Outstanding > 0). 50 / tối đa 100. Dòng: TransactionId, ReservationId, BookingReference, DateSystem, AgeDays, Amount (|Total|), ReversedAmount, AllocatedAmount, Outstanding."
+  - action: SearchReceipts
+    method: GET
+    route: SearchReceipts
+    permission: Index
+    query: "PartnerReceiptSearchPagedCommand"
+    response: List<PartnerReceiptItemDTO>
+    note: "M2 tab «Phiếu thu» (UI-08-11-6): phiếu Kind 0 và Kind 1 của đối tác, mới nhất trước (DateSystem, Id giảm). 50 / tối đa 100. IsReversed (phiếu thu đã có phiếu đảo), ReversedById, AllocatedAmount, AllocationCount, ServiceName, CreatedUserObject."
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail
+    response: PartnerReceiptDetailDTO
+    note: "M6 chi tiết phiếu (chỉ đọc): thông tin phiếu + dòng liên kết (đã bị đảo bởi phiếu [số] ngày [ngày] / đảo của phiếu [số]) + dòng phân bổ (Mã đơn, Ngày ghi nợ, Số phân bổ — phiếu gốc khi là phiếu đảo: không có dòng) + Tổng phân bổ, Dư chưa phân bổ của phiếu. Khách sạn khác ⇒ 403 (GetByIdAsync)."
+  - action: GetCreateContext
+    method: GET
+    route: GetCreateContext/{partnerId}
+    permission: Create
+    response: PartnerReceiptCreateContextDTO
+    note: "M3 (R-08-11-15, 16, 23, 27): đối tác + Debt + Unallocated + SystemDate (= ExpectedDate) + dịch vụ chọn được (Payment 0, Nature 1, IsCash false, đang dùng, cùng khách sạn: Id, Code, Name, RequirePaymentRef) + tối đa 500 Receivable còn nợ > 0 cũ nhất (ReceivableTotal = tổng số). Danh sách dịch vụ rỗng ⇒ FE hiện «Khách sạn chưa cấu hình dịch vụ thanh toán không tiền mặt» và khoá hộp."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Create
+    body: CreatePartnerReceiptCommand
+    response: PartnerReceiptSaveResultDTO
+    note: "K20 CreatePartnerReceipt (R-08-11-15…34, 49). RequestId → tra → kiểm đầu vào TRƯỚC khoá (ERR-INPUT ExpectedDate · PartnerId · ServiceId · Amount: 0 ⇒ AMOUNT_ZERO, âm / lẻ / quá trần ⇒ field Amount · PaymentRef ≤ 50 · Note ≤ 500 · dòng phân bổ âm / lẻ ⇒ ALLOCATION_INVALID · > 200 dòng ⇒ ALLOCATION_TOO_MANY · tổng > Amount ⇒ ALLOCATION_EXCEEDS_AMOUNT; dòng 0 bỏ, dòng trùng TransactionId cộng dồn) → TX-19: khoá chia sẻ TimeSystem (không có ⇒ NO_SYSTEM_DATE; khác ExpectedDate ⇒ ERR-DAY) → RequireSameHotelAsync(đối tác) (khác ⇒ HOTEL_MISMATCH) → đối tác mặc định ⇒ NO_DEBT → RequireSameHotelAsync(dịch vụ) (khác khách sạn ⇒ HOTEL_MISMATCH 403 — A-84 thắng câu SERVICE_INVALID của bảng mã lỗi, decisions #24) → dịch vụ (ngừng / không phải Payment ⇒ SERVICE_INVALID; IsCash ⇒ CASH_NOT_SUPPORTED) → mã tham chiếu bắt buộc ⇒ PAYMENT_REF_REQUIRED (field) → trùng mã (phiếu thu chưa đảo hoặc giao dịch Payment hiệu lực) và ConfirmDuplicateRef false ⇒ WARN_DUP_PAYMENTREF → công nợ đọc: = 0 ⇒ NO_DEBT, Amount > Debt ⇒ AMOUNT_EXCEEDS_DEBT, dòng không thuộc Receivable của đối tác ⇒ ALLOCATION_INVALID, vượt phần còn nợ ⇒ ALLOCATION_INVALID «… [X]» → khoá độc quyền Partner → khoá độc quyền Receivable (Id tăng) → tính lại dưới khoá: Amount > Debt hoặc vượt phần còn nợ / Receivable đã huỷ ⇒ ERR-STATE (lưu) → INSERT PartnerReceipt (Kind 0, DateSystem) + PartnerReceiptAllocation → nhật ký CreatePartnerReceipt → CommandRequest OK. Mọi mã khác ERR-STATE không lưu."
+  - action: Reverse
+    method: POST
+    route: Reverse
+    permission: Reverse
+    body: ReversePartnerReceiptCommand
+    response: PartnerReceiptSaveResultDTO
+    note: "K21 ReversePartnerReceipt (R-08-11-35…37, 50). ExpectedDate (ERR-INPUT) · ReceiptId · Reason 1–500 sau khi cắt (field Reason, REASON_REQUIRED) TRƯỚC khoá → TX-19: khoá chia sẻ TimeSystem (ERR-DAY) → RequireSameHotelAsync(phiếu) (khác ⇒ HOTEL_MISMATCH; không còn ⇒ NOT_FOUND) → phiếu Kind 1 ⇒ REVERSE_NOT_ALLOWED → khoá độc quyền Partner → đã có phiếu đảo ⇒ REVERSE_NOT_ALLOWED → INSERT phiếu Kind 1 (Amount = phiếu gốc, ServiceId = phiếu gốc, PaymentRef trống, ReversesReceiptId, Note = lý do, DateSystem) → nhật ký ReversePartnerReceipt → CommandRequest OK. Không dòng phân bổ, không kiểm RequirePaymentRef. Vỡ UX_PartnerReceipt_ReversesReceiptId (đua) ⇒ ERR-STATE."
+
+commandVariants:
+  PartnerDebtSearchPagedCommand:
+    fields: [Code, Name]
+    reason: "Ô tìm ở tiêu đề cột Mã / Tên (UI-08-11-3); PageIndex / PageSize / SortBy / SortType của BaseSearchPagedCommand."
+  PartnerReceivableSearchPagedCommand:
+    fields: [PartnerId, OnlyOutstanding]
+    reason: "OnlyOutstanding bool? — trống = true (chip «Còn nợ» mặc định, UI-08-11-5)."
+  PartnerReceiptSearchPagedCommand:
+    fields: [PartnerId]
+  CreatePartnerReceiptCommand:
+    fields: [PartnerId, ServiceId, Amount, PaymentRef, Note, Allocations, ConfirmDuplicateRef, ExpectedDate, RequestId]
+    reason: "Allocations = List<PartnerReceiptAllocationInput { TransactionId, Amount }>. HotelId / Kind / DateSystem KHÔNG có (máy chủ gán). ConfirmDuplicateRef bool mặc định false — bỏ trường chỉ làm hiện lại cảnh báo (an toàn, bài học #13)."
+  ReversePartnerReceiptCommand:
+    fields: [ReceiptId, Reason, ExpectedDate, RequestId]
+
+dtoVariants:
+  PartnerDebtItemDTO:
+    purpose: "Một dòng M1"
+    fields: [Id, Code, Name, Status, IsDefault, Debt, Unallocated, Age0To30, Age31To60, Age61To90, AgeOver90]
+  PartnerDebtSummaryDTO:
+    purpose: "M2 đầu hộp + KPI"
+    fields: [Id, Code, Name, Status, IsDefault, Debt, Unallocated, Age0To30, Age31To60, Age61To90, AgeOver90, SystemDate, CanReceive]
+  PartnerReceivableLineDTO:
+    purpose: "Phần còn nợ của một Receivable gốc (M2 tab 1, M3 lưới phân bổ)"
+    fields: [TransactionId, ReservationId, BookingReference, DateSystem, AgeDays, Amount, ReversedAmount, AllocatedAmount, Outstanding]
+  PartnerReceiptItemDTO:
+    purpose: "Một phiếu (M2 tab 2)"
+    fields: [Id, Kind, ServiceId, ServiceName, PaymentRef, Amount, DateSystem, Note, ReversesReceiptId, IsReversed, ReversedById, AllocatedAmount, AllocationCount, CreatedDate, CreatedUser, CreatedUserObject]
+  PartnerReceiptDetailDTO:
+    purpose: "M6 chi tiết phiếu"
+    fields: [Id, Kind, PartnerId, PartnerCode, PartnerName, ServiceId, ServiceName, PaymentRef, Amount, DateSystem, Note, ReversesReceiptId, IsReversed, ReversedById, ReversedByDate, AllocatedAmount, Unallocated, Allocations, CreatedDate, CreatedUser, CreatedUserObject]
+  PartnerReceiptAllocationLineDTO:
+    purpose: "Một dòng phân bổ của phiếu (M6)"
+    fields: [TransactionId, ReservationId, BookingReference, DateSystem, Amount]
+  PartnerReceiptServiceOptionDTO:
+    purpose: "Một dịch vụ chọn được ở M3"
+    fields: [Id, Code, Name, RequirePaymentRef]
+  PartnerReceiptCreateContextDTO:
+    purpose: "Ngữ cảnh M3"
+    fields: [PartnerId, PartnerCode, PartnerName, PartnerStatus, IsDefault, Debt, Unallocated, SystemDate, Services, Receivables, ReceivableTotal]
+  PartnerReceiptSaveResultDTO:
+    purpose: "Kết quả lệnh ghi: ResultCode (OK · ERR-DUP · ERR-STATE · mã từ chối) · IsDuplicate · ReceiptId · PartnerId · Amount · AllocatedAmount · DebtAfter"
+    fields: [IsDuplicate, ResultCode, ReceiptId, PartnerId, Amount, AllocatedAmount, DebtAfter]
+
+inProcessViews:
+  IPartnerDebtView:
+    note: "VW-20 cho MOD-15 (R-08-11-43…46): GetAsync(PartnerDebtViewQuery { PartnerId, AsOfDate, ReservationIds, FromDate, ToDate, PageIndex, PageSize }) ⇒ PartnerDebtViewResult (IsAccepted, ErrorMessage, Debt, Unallocated, 4 thẻ, Lines (phần còn nợ kể cả 0, có ReservationId), LineTotal, Receipts (Id, Kind, Amount, DateSystem)). Lỗi: LIST_EMPTY / LIST_TOO_LONG / DATE_RANGE_INVALID."
+  IPartnerReceiptAllocationCheck:
+    note: "R-08-11-39 cho Folio (F-08-04 / F-08-08): GetAllocatedAsync(transactionIds) — tập giao dịch đang được phân bổ bởi phiếu thu CHƯA bị đảo (rỗng = không). Chưa có bên gọi (backlog Folio — decisions #22)."

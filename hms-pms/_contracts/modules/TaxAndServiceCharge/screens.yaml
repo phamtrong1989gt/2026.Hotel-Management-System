@@ -34,15 +34,17 @@ screens:
   # Hàng chip: MỘT cột chính = Trạng thái (bool, chọn đơn). Loại là phân loại (không phải trạng thái) nên không phải cột chip.
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa T2; nút ẨN khi mức là mặc định của khách sạn — R-02-13-10).
   # Rỗng chưa có dữ liệu: "Chưa có mức thuế phí" + nút "Thêm mức" (nội dung FE).
+  # ĐỔI KHÁCH SẠN khi màn đang mở (A-140 C7 / A-145, khuôn Floor): CHỈ khi khách sạn THẬT SỰ đổi (`!sameHotel`) ⇒ bỏ dòng / lựa chọn / tổng số / chip của khách sạn cũ, xoá bộ lọc, tải lại;
+  #   lệnh hàng loạt của lượt cũ («Thử lại», đồng ý xác nhận Xoá) KHÔNG gửi, báo `tax-and-service-charge.hotelChanged`. Làm mới tài khoản cùng khách sạn ⇒ không làm gì.
   - name: TaxAndServiceChargeList
     type: list
     ui: { goal: "Xem, lọc, nhập / xuất Excel và thao tác nhiều dòng mức thuế và phí dịch vụ của khách sạn đang làm việc.", emphasis: [type, percentage] }
     filterRow: true
     uses: [SearchPaged, Count, Export, ImportTemplate, Import, BatchDelete, BatchActivate, BatchDeactivate]
     columns:
-      - { field: type, cell: category, key: taxServiceChargeTypes, find: select, width: 160 }
+      - { field: type, cell: category, key: taxServiceChargeTypes, find: select }   # độ rộng do lõi tính (UL27, A-140 C8)
       - { field: percentage, cell: name, width: 260 }   # cell lõi `cellName(…, { suffixText })` + pill «Mặc định của khách sạn» đọc trường `defaultLabel` do afterLoadData gắn (SLS không khai được suffixText — dựng ở mã, GAP G2); chữ đậm số phần trăm; KHÔNG ô lọc
-      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: status, cell: status, preset: active, find: bool }   # UL27
       - { field: createdDate, cell: createdDate, width: 150 }
       - { field: updatedDate, cell: updatedDate, width: 150 }
     filters: [type, status]
@@ -57,6 +59,7 @@ screens:
   #   tối đa 2 chữ số thập phân (R-02-13-4); ĐỔI Loại ⇒ ô Mức làm trống (UI-02-13); chưa chọn Loại ⇒ ô Mức khoá. Hàm thuần có test (miền Mức theo Loại).
   # (b) khi sửa mức LÀ MẶC ĐỊNH của khách sạn: ô Loại · Mức · Trạng thái KHOÁ THẬT + ghi chú nêu lý do theo Loại (R-02-13-10; chữ của máy chủ: «Mức này đang là mức … mặc định của khách sạn, chọn mức mặc định khác ở tab 1 trước»), nút Xoá ẨN và nút Lưu ẨN (g-dialog-footer [readonly] — chỉ còn Đóng).
   # (c) lệnh Sửa gửi ĐỦ Type + Percentage + Status (lessons #13; test payload). Lỗi máy chủ theo trường (Percentage: TAX_RATE_INVALID / PERCENT_RANGE / DUPLICATE_LEVEL) đặt dưới ô Mức.
+  # (d) ĐỔI KHÁCH SẠN khi hộp đang mở (A-140 C7 / A-145): đơn vị khác lúc mở ⇒ Lưu / Xoá KHÔNG gửi, toast `tax-and-service-charge.hotelChanged`; phản hồi Edit về SAU khi đổi (kể cả ERR-STATE) ⇒ KHÔNG nạp lại GetById của khách sạn cũ.
   - name: TaxAndServiceChargeForm
     type: form-dialog
     ui: { goal: "Thêm mức thuế / phí dịch vụ mới hoặc sửa mức đang chọn.", emphasis: [type, percentage] }

@@ -1,0 +1,68 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Complaint module                              (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## Complaint (root, IAggregateRoot, IHotelScoped) — THEO KHÁCH SẠN (H1, A-83, A-84); model + EF + repository ĐÃ CÓ (do #5 ComplaintCategory tạo, luật B1–B2) — dùng lại, KHÔNG đổi cột / DDL
+## (đọc) Reservation · ReservationRoom · Room · ComplaintCategory · HotelServiceBinding · Service · TimeSystem (VW-01) · Hotel (CF-31)
+## (qua Folio, A-08) Transaction — VW-05 IFolioTransactionView (đọc) · CMD-02 IFolioCompensationPoster (ghi đền bù, trong giao dịch của Complaint)
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08) qua lớp dùng chung CommandRequestGuard
+##
+## Atomic API scopes (ReadCommitted; khoá Complaint là khoá CUỐI — R-13-02-18):
+##   Create   → [tra RequestId] → kiểm đầu vào → { đơn cùng khách sạn → loại đang Sử dụng → phòng-đơn thuộc đơn → cảnh báo trùng mềm → INSERT → nhật ký CreateComplaint → CommandRequest OK }
+##   Edit / Assign / Start / Resolve / Reopen / Link* / Unlink* → [tra RequestId] → kiểm đầu vào → { RequireSameHotel → khoá Complaint → nạp lại → so Status / UpdatedDate (/ TransactionId) → kiểm → UPDATE → nhật ký → CommandRequest }
+##   Compensate → [tra RequestId] → kiểm đầu vào → { RequireSameHotel → so trạng thái (đọc) → IFolioCompensationPoster (khoá chia sẻ TimeSystem → khoá độc quyền Reservation → GATE-09 của Folio → INSERT Transaction) → khoá Complaint → so lại → UPDATE TransactionId → nhật ký → CommandRequest }
+##   ERR-STATE lưu CommandRequest ở giao dịch RIÊNG (giao dịch chính hoàn lại, kể cả dòng sổ cái); ERR-BUSY / ERR-DAY / ERR-INPUT / mọi từ chối khác không lưu.
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Complaint (Khiếu nại và đền bù)
+## Nguồn: PRD.md v1 · F-13-01 (R-13-01-1 … 39) · F-13-02 (R-13-02-1 … 34) · F-13-03 (R-13-03-1 … 31) · F-13-04 (R-13-04-1 … 21) · prep-prompt.md (DEV CHỐT 2026-12-01, A-116) · _plan/prompts/41-Complaint.md · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #41, lượt 1/2: spec + be)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Complaint` ⇒ KHÔNG khai `rootEntity`.
+
+module:
+  name: Complaint
+  modulePrefix: App
+  moduleName: Main                        # D1: route api/main, FE features/main
+  dataContext: B                          # Operational — THEO KHÁCH SẠN
+  dbSchema: dbo
+  dbTable: Complaint
+  description: "Khiếu nại và đền bù (MOD-13 · F-13-01…04; K51 CreateComplaint · K52 StartComplaint · K53 ResolveComplaint · K54 ReopenComplaint · K55 CompensateComplaint): ghi khiếu nại gắn một đơn, phân công, xử lý, đóng, mở lại; ghi đền bù bằng tiền qua Folio; gắn / gỡ gắn đền bù và hoàn tiền; danh sách lọc. Không xoá, không Excel, không hàng loạt. K56 / GATE-11 / EV-15 hoãn (DEV CHỐT 1)."
+
+rootFeatures:
+  - searchPaged
+  - getById
+
+relatedTables:
+  - { entity: Reservation,         modulePrefix: App, moduleName: Main, repo: IReservationRepository }          # chi-doc (VW-04): tìm đơn, hiển thị, dấu ẩn danh khi đóng
+  - { entity: ReservationRoom,     modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }      # chi-doc (VW-03): phòng-đơn của đơn, nhóm trạng thái SM-01
+  - { entity: Room,                modulePrefix: App, moduleName: Main, repo: IRoomRepository }                 # chi-doc (VW-07): số phòng
+  - { entity: ComplaintCategory,   modulePrefix: App, moduleName: Main, repo: IComplaintCategoryRepository }    # chi-doc (VW-10): loại đang Sử dụng + tra theo Id
+  - { entity: HotelServiceBinding, modulePrefix: App, moduleName: Main, repo: IHotelServiceBindingRepository }  # chi-doc: dịch vụ gán COMPENSATION (CF-01)
+  - { entity: Service,             modulePrefix: App, moduleName: Main, repo: IServiceRepository }              # chi-doc: tên / giá mặc định của dịch vụ đền bù
+  - { entity: TimeSystem,          modulePrefix: App, moduleName: Main, repo: ITimeSystemView }                 # chi-doc qua VW-01 (A-96) — DateSystem lúc ghi, ngày mong đợi
+  - { entity: Hotel,               modulePrefix: App, moduleName: Main, repo: IHotelRepository }                # chi-doc: GateRunTimeoutSeconds (CF-31)
+  - { entity: Transaction,         modulePrefix: App, moduleName: Main, repo: IFolioTransactionView }           # CHỈ qua Folio (VW-05 đọc · CMD-02 IFolioCompensationPoster ghi) — KHÔNG ghi thẳng
+  - { entity: CommandRequest,      modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }       # doc-ghi: ĐÃ CÓ (#12)
+
+validation:
+  uniqueFields: []     # không có khoá tự nhiên; UX_Complaint_TransactionId / RefundTransactionId (lọc NOT NULL) là chốt «một giao dịch một khiếu nại»
+
+categoryData:
+  enums: [EComplaintSeverity, EComplaintStatus, EComplaintCompensationFilter]
+  sqlCache: []
+
+notes:
+  root: |
+    Complaint là root DUY NHẤT (R33: 1 entity). Model + EF + repository + DbSet + DI do #5 tạo (mô hình chỉ đọc để đếm tham chiếu); #41 chuyển sang IHotelScoped + HotelScopedRepository (A-84), gỡ mục nợ ở HotelScopeArchitectureTests, THÊM khoá hàng IComplaintRowLock, hàm đếm theo trạng thái; dịch vụ, controller, lệnh / DTO, test.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): HotelId repository đóng dấu (A-83) = khách sạn của đơn (đơn đọc qua repository có phạm vi nên cùng khách sạn). Lệnh theo Id ⇒ RequireSameHotelAsync (khách sạn khác ⇒ 403 / HOTEL_MISMATCH; không còn ⇒ NOT_FOUND); GetById ⇒ GetByIdAsync (403).
+    KHÔNG UpdateWhereAsync / ExecuteUpdate — khoá hàng, nạp bản ghi có phạm vi, cập nhật theo dõi + SaveChangesAsync.
+  folioJoint: |
+    Điểm nối Folio (DEV CHỐT 2 / 3, A-08): IFolioCompensationPoster (CMD-02 Normal — dịch vụ COMPENSATION, Quantity −1, Price = số tiền, lý do vào Note; KHÔNG kiểm CF-29; khoá chia sẻ TimeSystem → khoá độc quyền Reservation; trần số khách còn nợ dưới khoá; chạy TRONG giao dịch của Complaint, không lưu CommandRequest riêng)
+    và IFolioTransactionView (VW-05 — giao dịch theo mã, ứng viên gắn đền bù / hoàn tiền của đơn, cờ đã huỷ = trang 100 có giao dịch đảo dấu). Complaint KHÔNG tiêm ITransactionRepository.
+  idempotency: |
+    DC-08: RequestId do FE sinh MỘT lần theo ý định (features/shared/request-intent.util.ts, bài học #22). Chỉ OK và ERR-STATE lưu theo RequestId. Cảnh báo trùng (K51) KHÔNG lưu — gửi lại cùng RequestId + ConfirmDuplicate.
+  deferred: |
+    K56 (che mô tả khi EV-24), GATE-11 (MOD-03 chưa có điểm đăng ký), EV-15 (outbox lõi chờ A-55) — backlog.md; prompt 41 giữ chua-sinh tới khi K56 xong (DEV CHỐT 1).
+  repositoryAdditions: |
+    IComplaintRepository: + CountByStatusAsync(predicate) (GROUP BY có phạm vi cho chip). IComplaintRowLock (ComplaintRepository.Locks.cs): LockComplaintAsync — khoá độc quyền một hàng. Hàm cũ CountByComplaintCategoryAsync / CountByRoomAsync giữ chữ ký, chạy trên truy vấn có phạm vi.

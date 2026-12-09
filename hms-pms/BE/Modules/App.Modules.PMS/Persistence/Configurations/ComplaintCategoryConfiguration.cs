@@ -22,5 +22,8 @@ public sealed class ComplaintCategoryConfiguration : IEntityTypeConfiguration<Co
 
         builder.HasIndex(x => new { x.HotelId, x.Code }).IsUnique().HasDatabaseName("UX_ComplaintCategory_HotelId_Code");
         builder.HasIndex(x => new { x.HotelId, x.Name }).IsUnique().HasDatabaseName("UX_ComplaintCategory_HotelId_Name");
+
+        // Khoá lạc quan của lệnh Sửa (A-140 C2): UPDATE / DELETE ... WHERE UpdatedDate = <mốc đã nạp> (NULL ⇒ IS NULL) — người khác ghi chen giữa lúc nạp và lúc lưu ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE (khuôn ShiftDefinitionConfiguration).
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
     }
 }

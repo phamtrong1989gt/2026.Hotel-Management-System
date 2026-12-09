@@ -1,0 +1,96 @@
+# API CONTRACT — Housekeeping (Cập nhật trạng thái buồng phòng) — MOD-05 · F-05-03 · module #30 (A-117)
+# Nguồn: _architecture/features/F-05-03-cap-nhat-trang-thai-buong-phong.md (R-05-03-* — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-117)» · decisions.md · conventions §3 (H1).
+# 11 endpoint (≤ 25 — R35): đọc ×6 (Index) · ghi ×5 (Update). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). Quyền RIÊNG `Update` = K65 (tệp luồng §3, R-05-03-1 / 38):
+# đổi nhanh / lô / thử lại / tiếp tục là thao tác con của K65 (A-18) nên CÙNG quyền Update. KHÔNG Create / Edit / Delete / Export / Import (A-117 mục 5, R-05-03-3).
+# Lỗi nghiệp vụ trả trong APIResponse (Status false + Message) kèm `ResultCode` ở Data khi cần cho giao diện: NO_CHANGE · ROOM_INACTIVE · ERR-STATE · ERR-BUSY · ERR-DAY · ERR-DUP · BATCH_STATE_INVALID.
+
+baseRoute: api/main/Housekeeping
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: HousekeepingSearchPagedCommand
+    response: List<HousekeepingRoomDTO>
+    note: "Lưới phòng của khách sạn đang mở (tập hiển thị: Status = Sử dụng ∧ khu vực loại Hotel — R-05-03-6). Lọc: Code (chứa) · ZoneId · FloorId · RoomTypeId · HousekeepingStatus (nhiều giá trị). Sắp mặc định Code; cỡ trang ListStandard (50 / 100). Tên khu vực / tầng / loại phòng gắn theo lô (không N+1)."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: HousekeepingCountCommand
+    response: "List<StatusCountDTO<EHousekeepingStatus>>"
+    note: "Hàng chip Tất cả + 5 trạng thái (StatusCountBuilder.BuildAllValues) theo bộ lọc đang bật, BỎ lọc HousekeepingStatus."
+
+  - action: GetById
+    method: GET
+    route: "GetById/{id}"
+    permission: Index
+    response: HousekeepingRoomDTO
+    note: "M1 bước 1 (R-05-03-13): nạp lại Room mới nhất + tên khu vực / tầng / loại phòng + TÊN các nhãn Ghi chú nâng cao (chỉ đọc, mọi Type). Không còn / ngừng sử dụng / ngoài tập hiển thị ⇒ «Dữ liệu không tồn tại»; khách sạn khác ⇒ 403."
+
+  - action: GetContext
+    method: GET
+    route: GetContext
+    permission: Index
+    response: HousekeepingContextDTO
+    note: "Ngày hệ thống D (VW-01) cho ExpectedDate của lô + CF-10 (MaxRoomsPerReservation = cỡ lô) + CF-11 (BatchChunkSize) — câu «hệ thống tự chia lô tối đa [CF-10] phòng» của M3 và ngày mới của M4."
+
+  - action: SelectAll
+    method: GET
+    route: SelectAll
+    permission: Index
+    query: HousekeepingSearchPagedCommand
+    response: HousekeepingSelectAllDTO
+    note: "«Chọn tất cả theo bộ lọc» (R-05-03-16): Id · Mã · trạng thái ĐANG LƯU của phòng khớp bộ lọc (tập hiển thị), CSDL chiếu + sắp + cắt 1000 (decisions #11) kèm cờ Truncated — làm ExpectedHousekeepingStatus cho phòng chưa nạp."
+
+  - action: GetBatch
+    method: GET
+    route: GetBatch
+    permission: Index
+    query: HousekeepingBatchQueryCommand
+    response: HousekeepingBatchResultDTO
+    note: "Bảng kết quả gộp mọi lô con của MỘT ý định (RequestId gốc; lô k > 1 mang «RequestId#k» — decisions #5): lô · STT dòng · phòng · kết quả · lý do / mã · trạng thái hiện tại (đọc Room lúc đọc — decisions #4) + tổng theo kết quả + ngày hệ thống hiện tại. Lô khách sạn khác / lô của module khác dùng chung bảng (OperationType không phải HousekeepingStatus.*) ⇒ không thấy (lọc)."
+
+  - action: Update
+    method: POST
+    route: Update
+    permission: Update
+    body: HousekeepingUpdateCommand            # RoomId · HousekeepingStatus? [Required] · HousekeepingNote · ExpectedHousekeepingStatus? [Required]
+    response: HousekeepingUpdateResultDTO
+    note: "K65 M1 (R-05-03-7…12, 35): TX-12 — khoá Room độc quyền (CF-31 + 5 giây ⇒ ERR-BUSY) → ngừng sử dụng ⇒ ROOM_INACTIVE → trạng thái + ghi chú trùng ⇒ NO_CHANGE (Status true, không ghi) → trạng thái đổi mà giá trị đang lưu ≠ Expected ⇒ ERR-STATE → ghi 3 cột (UpdatedAt chỉ khi trạng thái đổi) + nhật ký từng trường + EV-16 (khi trạng thái đổi). Không RequestId (R-05-03-23)."
+
+  - action: QuickUpdate
+    method: POST
+    route: QuickUpdate
+    permission: Update
+    body: HousekeepingQuickUpdateCommand       # RoomId · HousekeepingStatus? [Required] · ExpectedHousekeepingStatus? [Required]
+    response: HousekeepingUpdateResultDTO
+    note: "K65 M2 đổi nhanh (R-05-03-14): như Update nhưng GIỮ NGUYÊN ghi chú; bấm giá trị đang hiện ⇒ NO_CHANGE."
+
+  - action: BatchUpdate
+    method: POST
+    route: BatchUpdate
+    permission: Update
+    body: HousekeepingBatchCommand             # RequestId · TargetStatus? [Required] · ExpectedDate? [Required] · Items[{RoomId, ExpectedHousekeepingStatus? [Required]}]
+    response: HousekeepingBatchResultDTO
+    note: "K65 M3 (R-05-03-15…23): ≤ 1000 phòng (máy chủ chặn); RequestId đã dùng cho lô module khác ⇒ REQUEST_ID_CONFLICT; lô đang chạy ở yêu cầu khác ⇒ BATCH_RUNNING; RequestId đã OK ⇒ ERR-DUP trả bảng cũ; phòng khách sạn khác ⇒ 403 (không tạo lô); chia lô CF-10 theo mã tăng dần, lô con CF-11; mỗi dòng TX-12 (đọc lại ngày ≠ ExpectedDate ⇒ dừng ERR-DAY các dòng chưa chạy; ERR-BUSY / ERR-STATE ⇒ dòng Lỗi, không dừng); gửi lại cùng RequestId chỉ chạy dòng chưa có kết quả; EV-16 mang BatchId; EV-26 + dòng nhật ký tóm tắt mỗi lần lô sang trạng thái cuối."
+
+  - action: BatchRetry
+    method: POST
+    route: BatchRetry
+    permission: Update
+    body: HousekeepingBatchRetryCommand        # RequestId (MỚI) · BatchRequestId · Items[{BatchId, ItemNo, ExpectedHousekeepingStatus? [Required]}]
+    response: HousekeepingBatchResultDTO
+    note: "M3 «Thử lại dòng lỗi» (R-05-03-19): CHỈ dòng Lỗi trong chính BatchOperation (không lô mới); lô kẹt quá 2 × (CF-31 + 5 s) không nhịp được gỡ trước, lô còn chạy ⇒ BATCH_RUNNING; không có dòng Lỗi ⇒ BATCH_STATE_INVALID; thiếu giá trị đang hiện của dòng Lỗi ⇒ ITEMS_INCOMPLETE; RequestId mới (đã OK ⇒ ERR-DUP)."
+
+  - action: BatchResume
+    method: POST
+    route: BatchResume
+    permission: Update
+    body: HousekeepingBatchResumeCommand       # RequestId (MỚI) · BatchRequestId · ExpectedDate? [Required] (ngày MỚI đọc lúc xác nhận) · Items[{BatchId, ItemNo, ExpectedHousekeepingStatus?}]
+    response: HousekeepingBatchResultDTO
+    note: "M4 «Tiếp tục» (R-05-03-21): chỉ lô Dừng do ERR-DAY (khác ⇒ BATCH_STATE_INVALID); ngày hệ thống hiện tại ≠ ExpectedDate của lệnh ⇒ ERR-DAY (không đổi gì); lô sang Đang chạy với ngày mới, chạy CHỈ dòng «Chưa xử lý (ERR-DAY)»."
+
+# Không có API con: BatchOperationItem chỉ đọc qua GetBatch (bảng kết quả của MỘT ý định, ≤ CF-10 × số lô dòng — không phải danh sách con của một bản ghi cha có màn riêng).

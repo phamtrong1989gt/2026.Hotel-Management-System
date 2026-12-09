@@ -26,12 +26,12 @@
       "title": "Không tải được danh sách loại phòng",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
     },
-    "deleteBlocked": "Không thể xóa vì đã có {{n}} bản ghi khác sử dụng",
+    "deleteBlocked": "Không thể xoá vì đã có {{n}} bản ghi khác sử dụng",
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
-    "bulkDelete": "Xóa hàng loạt",
-    "bulkDeleteTitle": "Xóa các loại phòng đã chọn",
-    "bulkDeleteMessage": "Xóa các loại phòng đã chọn? Loại phòng còn phòng, đơn đặt phòng hoặc bảng giá tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "bulkDelete": "Xoá hàng loạt",
+    "bulkDeleteTitle": "Xoá các loại phòng đã chọn",
+    "bulkDeleteMessage": "Xoá các loại phòng đã chọn? Loại phòng còn phòng, đơn đặt phòng hoặc bảng giá tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "refTable": {
       "Room": "Phòng",
       "ReservationRoom": "Phòng trong đơn đặt",
@@ -48,7 +48,7 @@
     },
     "confirm": {
       "delete": {
-        "message": "Xóa loại phòng '{{name}}'? Loại phòng chưa có phòng, đơn hay bảng giá nào tham chiếu; xóa xong mã và tên dùng lại được."
+        "message": "Xoá loại phòng '{{name}}'? Loại phòng chưa có phòng, đơn hay bảng giá nào tham chiếu; xoá xong mã và tên dùng lại được."
       },
       "deactivate": {
         "title": "Ngừng sử dụng loại phòng?",
@@ -67,6 +67,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại phòng (hạng phòng như Standard, Deluxe…) của khách sạn đang làm việc. Loại phòng là cơ sở để cấu hình giá và để khách chọn khi đặt phòng theo hạng.\nTìm theo mã, tên, sức chứa hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhông ngừng sử dụng được loại phòng còn phòng đang Sử dụng; loại phòng chỉ còn tham chiếu khác (phòng đã ngừng, đơn đặt phòng, bảng giá…) thì cần xác nhận trước khi lưu.\nChỉ xóa được loại phòng chưa có phòng, đơn hay bảng giá nào tham chiếu; nếu còn, hãy chuyển loại phòng sang Ngừng sử dụng."
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại phòng (hạng phòng như Standard, Deluxe…) của khách sạn đang làm việc. Loại phòng là cơ sở để cấu hình giá và để khách chọn khi đặt phòng theo hạng.\nTìm theo mã, tên, sức chứa hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xoá hàng loạt.\nKhông ngừng sử dụng được loại phòng còn phòng đang Sử dụng; loại phòng chỉ còn tham chiếu khác (phòng đã ngừng, đơn đặt phòng, bảng giá…) thì cần xác nhận trước khi lưu.\nChỉ xoá được loại phòng chưa có phòng, đơn hay bảng giá nào tham chiếu; nếu còn, hãy chuyển loại phòng sang Ngừng sử dụng.",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

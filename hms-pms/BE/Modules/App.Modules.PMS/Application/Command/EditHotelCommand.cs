@@ -124,7 +124,11 @@ public class EditHotelCommand
     [Range(0, 240, ErrorMessage = "Giá trị phải từ 0 đến 240")]
     public int? CleaningBufferMinutes { get; set; }
 
-    /// <summary>CF-27 — trống ⇒ lưu Bật (R-02-01-13, 16).</summary>
+    /// <summary>
+    /// CF-27 — BẮT BUỘC gửi lên ở lệnh SỬA (<c>bool?</c> + <c>[Required]</c>, lessons #13): bỏ trường KHÔNG được lặng lẽ bật lại cờ (mặc định Bật chỉ áp cho lệnh THÊM — R-02-01-13, 16).
+    /// Dev chốt theo đề xuất reviewer 2026-12-03 (A-142); dịch vụ có thêm guard <c>is null</c> cho đường gọi trực tiếp.
+    /// </summary>
+    [Required(ErrorMessage = "Đặt lại buồng phòng khi chốt ngày không được để trống")]
     public bool? ResetHousekeepingOnDayClose { get; set; }
 
     /// <summary>CF-29 — trống đọc là Tắt (R-02-01-17).</summary>
@@ -173,4 +177,11 @@ public class EditHotelCommand
 
     /// <summary>Cờ xác nhận NGỪNG SỬ DỤNG khi còn bản ghi tham chiếu (hộp M5) — không lưu ở Hotel, mặc định false; chỉ có nghĩa khi <see cref="Status"/> đổi true → false (R-02-01-37, 53).</summary>
     public bool ConfirmDeactivate { get; set; }
+
+    /// <summary>
+    /// Mốc của khách sạn lúc người dùng mở hộp Sửa (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c>) — lệch lúc lưu ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…» (<c>Field = ExpectedUpdatedDate</c>), giao diện nạp lại
+    /// (A-140 C2 / A-142; <see cref="CatalogEditStamp"/>). Chống PUT toàn phần đè hai ô mức mặc định / bật lại khách sạn vừa Ngừng sử dụng. Giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ; <c>DateTime?</c> + <c>[Required]</c>: thiếu ⇒ từ chối.
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

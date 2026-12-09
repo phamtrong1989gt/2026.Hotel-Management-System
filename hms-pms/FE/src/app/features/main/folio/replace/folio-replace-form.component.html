@@ -1,0 +1,124 @@
+<!-- replace/folio-replace-form.component.html — M14 «Hộp Huỷ và ghi lại» (form-dialog create-only, dialog-xl, tông warn; F-08-04 K18; hành động nhạy cảm). UI/UX HOÃN (ui-debt.md UI-08-04-2): ct-field + g-note + g-table có sẵn, KHÔNG SCSS riêng.
+     Đầu thân: chặn / lỗi (giữ mọi giá trị) → dải chỉ đọc Folio · Trang · Dịch vụ · Ngày → khung «Thay đổi tức thời» → nhóm Giao dịch → nhóm Số tiền (hoặc bảng sản phẩm / số tiền thanh toán) → Lý do. Ô ĐÃ ĐỔI hiện «Đã đổi» + «Cũ: …» + Khôi phục. Footer: hideSaveNew (UL22). -->
+<ng-template #changedTpl let-key="key">
+  @if (changed(key)) {
+    <p class="g-text--sm g-m-0 g-cluster" role="status">
+      <span class="g-badge g-badge--info">{{ 'folio.replace.changed' | translate }}</span>
+      <span class="g-text--muted">{{ 'folio.replace.old' | translate: { value: oldText(key) } }}</span>
+      <g-button type="text" size="sm" icon="restart_alt" [iconOnly]="true" [ariaLabel]="'folio.replace.restore' | translate" [matTooltip]="'folio.replace.restore' | translate" (click)="restore(key)" />
+    </p>
+  }
+</ng-template>
+<g-dialog-header [data]="data" [title]="titleText" icon="edit_note" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="8" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.post.loadError" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (blockedReason) {
+        <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
+      }
+      @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      @if (inactiveBlocked) {
+        <div class="g-note g-note--warn" role="alert"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.replace.inactiveNote' | translate }}</span></div>
+      }
+      <p class="g-text--muted g-m-0">{{ headLine }}</p>
+      <section class="g-card g-card--flat" [attr.aria-label]="'folio.replace.changesGroup' | translate">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">difference</mat-icon><span>{{ 'folio.replace.changesGroup' | translate }}</span></h3>
+        @for (line of changeLines; track $index) {
+          <p class="g-m-0" role="status">{{ line }}</p>
+        } @empty {
+          <p class="g-text--muted g-m-0" role="status">{{ 'folio.replace.noChange' | translate }}</p>
+        }
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">room_service</mat-icon><span>{{ 'folio.replace.group.tx' | translate }}</span></h3>
+        <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.replace.kindFixed' | translate }}</p>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="select" [options]="controlOptions.serviceId" [dataSource]="serviceOptions" valueField="id" nameField="name" [isNumber]="true" />
+        </div>
+        <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'serviceId' }" />
+        <div class="g-form-row g-form-row--3">
+          @if (revenue) {
+            <ct-field type="select" [options]="controlOptions.useReservationRoomId" [dataSource]="useRoomOptions" valueField="id" nameField="name" [isNumber]="true" />
+          }
+          <ct-field type="select" [options]="controlOptions.folioReservationRoomId" [dataSource]="folioOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="number" [options]="controlOptions.page" />
+        </div>
+        <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'useReservationRoomId' }" />
+        <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'folioReservationRoomId' }" />
+        <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'page' }" />
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'folio.replace.group.money' | translate }}</span></h3>
+        @if (!revenue) {
+          <div class="g-form-row g-form-row--2">
+            <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
+            <ct-field type="text" [options]="controlOptions.paymentRef" />
+          </div>
+          <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'amount' }" />
+          <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'paymentRef' }" />
+          <!-- Trần Hoàn tiền theo bill đích (R-08-04-38) = validator `cap` của ô Số tiền (amountRule) — lỗi hiện ở CHÍNH ô đó (Validate chỉ lõi, UL30), không hộp đỏ lặp lại. -->
+        } @else if (productMode) {
+          <table class="g-table" role="grid">
+            <thead><tr><th>{{ 'folio.product.name' | translate }}</th><th>{{ 'folio.product.quantity' | translate }}</th><th>{{ 'folio.product.price' | translate }}</th></tr></thead>
+            <tbody>
+              @for (row of productRows; track row.productId) {
+                <tr>
+                  <td>{{ row.name }}</td>
+                  <td><ct-money class="input-sm" [ngModel]="row.quantity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setRow(row, 'quantity', $event)" [maxDecimals]="3" [currency]="''" /></td>
+                  <td><ct-money class="input-sm" [ngModel]="row.price" [ngModelOptions]="{ standalone: true }" [disabled]="!selectedService?.isAllowEditPrice" (ngModelChange)="setRow(row, 'price', $event)" [maxDecimals]="0" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="g-m-0 g-cluster">
+            <g-button type="text" size="sm" icon="restart_alt" (click)="restoreProducts()">{{ 'folio.replace.restoreProducts' | translate }}</g-button>
+          </p>
+          @if (productsError) {
+            <!-- NOFIELD-OK: lỗi của bảng sản phẩm (nạp / cả bảng) — không thuộc một ô -->
+            <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ productsError | translate }}</span></div>
+          }
+        } @else {
+          <div class="g-form-row g-form-row--2">
+            <ct-field type="money" [options]="controlOptions.quantity" [maxDecimals]="3" [currency]="''" />
+            <ct-field type="money" [options]="controlOptions.price" [maxDecimals]="0" />
+          </div>
+          <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'quantity' }" />
+          <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'price' }" />
+        }
+        @if (revenue) {
+          <div class="g-form-row g-form-row--2">
+            <ct-field type="money" [options]="controlOptions.discountRate" [maxDecimals]="3" [currency]="'%'" />
+            <ct-field type="money" [options]="controlOptions.discountPrice" [maxDecimals]="0" />
+          </div>
+          <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'discountRate' }" />
+          <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'discountPrice' }" />
+        }
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.note" [rows]="2" />
+        </div>
+        <ng-container [ngTemplateOutlet]="changedTpl" [ngTemplateOutletContext]="{ key: 'note' }" />
+      </section>
+      @if (revenue) {
+        <app-folio-amount-summary [query]="amountQuery" />
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">edit_note</mat-icon><span>{{ 'folio.replace.group.reason' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" />
+        </div>
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.ReplaceTransaction" [saveApi]="saveApi" [saveLabel]="'folio.replace.ok' | translate" saveIcon="edit_note" [hideSaveNew]="true" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

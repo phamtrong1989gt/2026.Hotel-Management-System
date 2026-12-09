@@ -24,6 +24,8 @@ import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.compon
 import { ZONE_TYPE_OTHER, ZoneCommand, ZoneDTO } from '../zone.model';
 import { ZoneService } from '../zone.service';
 import { ZoneActiveBlock, activeBlockOf, maskWhenActive } from '../zone-references.util';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
+import type { ContextChange } from '@core/services/role-context.service';
 
 @Component({
   selector: 'app-zone-edit',
@@ -47,6 +49,9 @@ export class ZoneEditComponent
    * (bật lại ⇒ ghi chú tự ẩn, không cần theo dõi giá trị).
    */
   activeBlock: ZoneActiveBlock | null = null;
+
+  /** Đã hẹn toast «Loại khác» sau khi hộp đóng (chỉ hẹn MỘT lần dù lưu nhiều lần khi hộp còn mở — «Lưu» / «Lưu và thêm mới»). */
+  private otherWarnScheduled = false;
 
   /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; Loại mặc định Khác, Trạng thái bật sẵn — PRD §12). */
   constructor(
@@ -79,6 +84,31 @@ export class ZoneEditComponent
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
   }
 
+
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (review N2, lessons #25 — khuôn booking-status-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('zone.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
   // ── GHI CHÚ / LỖI DƯỚI Ô ────────────────────────────────────────────────────
 
   /** Loại đang chọn là «Khác» (3) ⇒ hiện `g-note` cảnh báo mềm dưới ô Loại (R-02-02-8, PRD 9.11): khu vực loại khác Hotel không hiện trên sơ đồ phòng. Không chặn. */
@@ -91,18 +121,6 @@ export class ZoneEditComponent
     return this.form.get('status')?.value === false ? this.activeBlock : null;
   }
 
-  /** Câu lỗi MÁY CHỦ đã đặt lên ô có tên truyền vào (tham số `name`, vd `type` / `status` — KHÔNG phải ô Tên; khoá `server` — lỗi `field` của phong bì); '' khi không có. Dùng cho ô KHÔNG tự hiện khoá `server` (ô chọn, công tắc). Tham số: `name` tên ô. */
-  serverError(name: string): string {
-    const v = this.form.get(name)?.errors?.['server'];
-    return typeof v === 'string' ? v : '';
-  }
-
-  /** Lỗi máy chủ đặt lên ô Loại (ZONE_HAS_ROOMS «Khu vực đang có phòng, không thể đổi sang loại khác Hotel», R-02-02-10); '' khi không có. Tự mất khi người dùng đổi Loại. */
-  get typeError(): string { return this.serverError('type'); }
-
-  /** Lỗi máy chủ đặt lên công tắc Trạng thái (CHILD_ACTIVE «Khu vực còn N tầng và M phòng đang Sử dụng, không thể ngừng sử dụng», R-02-02-11); '' khi không có. Tự mất khi người dùng gạt công tắc. */
-  get statusError(): string { return this.serverError('status'); }
-
   // ── LƯU (Create / Edit) + M4 ────────────────────────────────────────────────
 
   /**
@@ -110,6 +128,7 @@ export class ZoneEditComponent
    * CHILD_ACTIVE mang `field` ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp), hoặc `null` khi người dùng Từ chối M4 — footer không toast, không đóng.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveZone(isEdit);
   };
@@ -135,9 +154,22 @@ export class ZoneEditComponent
         if (gate.outcome === 'cancelled') return null;                          // Từ chối M4 ⇒ không ghi, giữ hộp (R-02-02-13)
       }
     }
-    const res = await firstValueFrom(isEdit ? this.service.edit(value) : this.service.create(value));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đếm / hỏi M4 ⇒ không gửi (lessons #25)
+    const res = await firstValueFrom(isEdit ? this.service.edit(withEditStamp(value, this.data?.dto)) : this.service.create(value));
+    if (isEdit && isStaleReply(this.responseAdapter.mutation(res))) return this.reloadAfterStale(res);
     if (this.responseAdapter.mutation(res).ok && value.type === ZONE_TYPE_OTHER) this.warnOtherTypeAfterClose();
     return res;
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-140 C2): bản ghi đã bị người khác đổi / bật-tắt hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»), NẠP LẠI bản ghi mới nhất (GetById — mốc mới vào `data.dto`, form đổ lại)
+   * và trả null (footer không toast «đã lưu», không đóng, không đặt lỗi dưới ô). Bản ghi đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại». Tham số: `res` phong bì của Edit. Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback)
+    this.cdr.markForCheck();
+    return null;
   }
 
   /**
@@ -153,6 +185,8 @@ export class ZoneEditComponent
 
   /** Hẹn toast cảnh báo «Khu vực loại khác Hotel sẽ không hiện trên sơ đồ phòng» (không chặn) SAU KHI hộp đóng — mở trước đó thì toast «đã lưu» của footer đè mất (MatSnackBar chỉ giữ một toast). Không có `dialogRef` ⇒ toast ngay. */
   private warnOtherTypeAfterClose(): void {
+    if (this.otherWarnScheduled) return;   // «Lưu» / «Lưu và thêm mới» giữ hộp mở và có thể chạy nhiều lần ⇒ hẹn đúng MỘT toast khi hộp đóng
+    this.otherWarnScheduled = true;
     const warn = () => this.gSnack.warn({ title: this.translate.instant('zone.note.otherType') });
     if (this.dialogRef) this.dialogRef.afterClosed().pipe(take(1)).subscribe(warn);
     else warn();
@@ -168,6 +202,7 @@ export class ZoneEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'zone.deleteBlocked' });
   };
 

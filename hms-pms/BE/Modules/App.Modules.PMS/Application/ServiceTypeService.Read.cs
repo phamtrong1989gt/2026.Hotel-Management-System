@@ -29,8 +29,8 @@ public partial class ServiceTypeService
         {
             var predicate = SearchBuilder.BuildPredicate<ServiceType, ServiceTypeSearchPagedCommand>(command);
             var data = await _repository.SearchPagedAsync(
-                command.PageIndex, NormalizePageSize(command.PageSize), predicate,
-                q => q.OrderByDynamic(ValidateSortBy(command.SortBy), string.Equals(command.SortType, "asc", StringComparison.OrdinalIgnoreCase)),
+                command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
+                q => q.OrderByDynamic(ListStandard.ValidateSortBy(command.SortBy, _sortableFields), ListStandard.IsAscending(command.SortType)),
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<ServiceType, ServiceTypeDTO>(data);
             await _userMapping.MapUserObjectsAsync<ServiceTypeDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu MinApplicationUserDTO (R30)
@@ -101,8 +101,8 @@ public partial class ServiceTypeService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Mỗi dòng (Id, Mã, Tên, số đếm, số đang Sử dụng) có số đếm &gt; 0, sắp theo Id; rỗng = ngừng thẳng không cần cảnh báo.</returns>
     /// <remarks>
-    /// [Rule] Dòng đã Ngừng sử dụng bị bỏ qua (BatchDeactivate cũng bỏ qua dòng đó); Id không còn hoặc thuộc khách sạn khác bị bỏ qua (lọc, không 403 — H1; BatchDeactivate sẽ báo NOT_FOUND). Quá <see cref="MaxBatchSize"/> hoặc rỗng ⇒ từ chối như hàm lô khác.
-    /// [Side-effect] Hai truy vấn đọc (tải dòng đang Sử dụng của khách sạn + MỘT GROUP BY trên Service); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED].
+    /// [Rule] Dòng đã Ngừng sử dụng bị bỏ qua (BatchDeactivate cũng bỏ qua dòng đó); Id không còn bị bỏ qua; có Id của khách sạn KHÁC ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, không trả một phần (<c>GetByIdsAsync</c> có phạm vi — A-84 mục 3; thống nhất với RoomType #10, decisions #18 bản 2026-12-01). Quá <see cref="MaxBatchSize"/> hoặc rỗng ⇒ từ chối như hàm lô khác.
+    /// [Side-effect] Hai truy vấn đọc (tải dòng theo Id — có phạm vi + MỘT GROUP BY trên Service); không ghi, không nhật ký. Hình dạng hàm [AI-PROPOSED].
     /// </remarks>
     public async Task<APIResponse<List<ServiceTypeBatchReferenceCountDTO>>> CountReferencesBatch(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -115,7 +115,8 @@ public partial class ServiceTypeService
             if (ids.Count > MaxBatchSize)
                 return APIResponseWith<List<ServiceTypeBatchReferenceCountDTO>>.WithMessage(false, $"Số lượng vượt quá giới hạn cho phép ({MaxBatchSize} dòng/lần).");
 
-            var active = await _repository.GetAllAsync(x => ids.Contains(x.Id) && x.Status, ct);   // điều kiện (không theo Id thuần) ⇒ chỉ LỌC khách sạn, không 403
+            var found = await _repository.GetByIdsAsync(ids, ct);   // THEO ID (fail-closed, như RoomType #10 — A-140 C8, decisions #18): Id khách sạn khác ⇒ HotelAccessDeniedException ⇒ 403, không trả một phần; Id không còn ⇒ bỏ qua
+            var active = found.Where(x => x.Status).ToList();
             var counts = active.Count == 0
                 ? new Dictionary<int, (int Total, int Active)>()
                 : await _serviceRepository.CountByServiceTypeAsync(active.Select(x => x.Id).ToList(), ct);

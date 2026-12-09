@@ -23,16 +23,16 @@ public sealed class ZoneChildGuardTests : IDisposable
         _rig.SeedRoom(hotelId: 1, zoneId: zone, code: "101", active: false);   // phòng ĐÃ NGỪNG vẫn chặn đổi Loại (mọi trạng thái)
         _rig.SeedRoom(hotelId: 2, zoneId: free, code: "X99", active: true);     // phòng của khách sạn KHÁC trỏ cùng ZoneId — không tính
 
-        var change = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = zone, Code = "KV01", Name = "Khu A", Type = EZoneType.Kitchen, Status = true });
+        var change = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = zone, Code = "KV01", Name = "Khu A", Type = EZoneType.Kitchen, Status = true });
         change.Status.Should().BeFalse();
         change.Field.Should().Be("Type");
         change.Message.Should().Be("Khu vực đang có phòng, không thể đổi sang loại khác Hotel");
         _rig.Rows($"SELECT Type FROM \"Zone\" WHERE Id = {zone}").Should().Equal("0");
 
-        var rename = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = zone, Code = "KV01", Name = "Khu A moi", Type = EZoneType.Hotel, Status = true });
+        var rename = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = zone, Code = "KV01", Name = "Khu A moi", Type = EZoneType.Hotel, Status = true });
         rename.Status.Should().BeTrue("Loại không đổi ⇒ không kiểm phòng");
 
-        var otherHotelRoomIgnored = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = free, Code = "KV02", Name = "Khu B", Type = EZoneType.Kitchen, Status = true });
+        var otherHotelRoomIgnored = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = free, Code = "KV02", Name = "Khu B", Type = EZoneType.Kitchen, Status = true });
         otherHotelRoomIgnored.Status.Should().BeTrue("phòng của khách sạn khác không tính vào ZONE_HAS_ROOMS");
 
         var remove = await _rig.Request(ZoneServiceRig.Dept1).Service.Delete(zone);
@@ -67,7 +67,7 @@ public sealed class ZoneChildGuardTests : IDisposable
         _rig.SeedFloor(1, quiet, "T2", active: false);   // chỉ còn con đã ngừng
         _rig.SeedRoom(1, single, "201", active: true);
 
-        var blocked = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = single, Code = "KV04", Name = "Khu D", Type = EZoneType.Hotel, Status = false });
+        var blocked = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = single, Code = "KV04", Name = "Khu D", Type = EZoneType.Hotel, Status = false });
         blocked.Status.Should().BeFalse();
         blocked.Field.Should().Be("Status");
         blocked.Message.Should().Be("Khu vực còn 0 tầng và 1 phòng đang Sử dụng, không thể ngừng sử dụng");
@@ -82,9 +82,9 @@ public sealed class ZoneChildGuardTests : IDisposable
         batch.Data.Failed.Should().ContainSingle(f => f.Id == 9999 && f.Code == "NOT_FOUND");
         _rig.Rows("SELECT Code, Status FROM \"Zone\" ORDER BY Code").Should().Equal("KV01|1", "KV02|0", "KV03|0", "KV04|1");
 
-        var single2 = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = quiet, Code = "KV02", Name = "Khu B", Type = EZoneType.Hotel, Status = true });
+        var single2 = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = quiet, Code = "KV02", Name = "Khu B", Type = EZoneType.Hotel, Status = true });
         single2.Status.Should().BeTrue("bật lại làm được ngay, không điều kiện");
-        var stopQuiet = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = quiet, Code = "KV02", Name = "Khu B", Type = EZoneType.Hotel, Status = false });
+        var stopQuiet = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = quiet, Code = "KV02", Name = "Khu B", Type = EZoneType.Hotel, Status = false });
         stopQuiet.Status.Should().BeTrue("chỉ còn con đã ngừng ⇒ máy chủ không ép xác nhận (cảnh báo M4 là của giao diện)");
     }
 }

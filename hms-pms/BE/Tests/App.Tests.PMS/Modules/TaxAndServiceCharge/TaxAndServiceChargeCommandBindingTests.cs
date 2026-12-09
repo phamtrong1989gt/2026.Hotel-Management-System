@@ -30,24 +30,29 @@ public sealed class TaxAndServiceChargeCommandBindingTests
     [Fact]
     public void Sua_ThieuLoaiMucHoacTrangThai_BiTuChoi_DuTruongThiHopLe()
     {
-        var noType = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":1,"percentage":5,"status":true}""", MvcJson)!;
+        var noType = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","percentage":5,"status":true}""", MvcJson)!;
         noType.Type.Should().BeNull("KHÔNG lặng lẽ thành Thuế (= 0, mặc định của enum)");
         Validate(noType).Should().ContainSingle().Which.ErrorMessage.Should().Be("Loại không được để trống");
 
-        var noPercentage = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":1,"type":1,"status":true}""", MvcJson)!;
+        var noPercentage = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","type":1,"status":true}""", MvcJson)!;
         noPercentage.Percentage.Should().BeNull("KHÔNG lặng lẽ thành 0");
         Validate(noPercentage).Should().ContainSingle().Which.ErrorMessage.Should().Be("Mức (%) không được để trống");
 
-        var noStatus = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":1,"type":1,"percentage":5}""", MvcJson)!;
+        var noStatus = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","type":1,"percentage":5}""", MvcJson)!;
         noStatus.Status.Should().BeNull("KHÔNG lặng lẽ bật lại mức đang Ngừng sử dụng");
         Validate(noStatus).Should().ContainSingle().Which.ErrorMessage.Should().Be("Trạng thái không được để trống");
 
-        var nullStatus = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":1,"type":1,"percentage":5,"status":null}""", MvcJson)!;
+        var nullStatus = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","type":1,"percentage":5,"status":null}""", MvcJson)!;
         Validate(nullStatus).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditTaxAndServiceChargeCommand.Status)));
 
-        var full = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":4,"type":1,"percentage":7.5,"status":false}""", MvcJson)!;
+        var full = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":4,"expectedUpdatedDate":"2026-01-01T00:00:00","type":1,"percentage":7.5,"status":false}""", MvcJson)!;
         Validate(full).Should().BeEmpty();
         (full.Type, full.Percentage, full.Status).Should().Be((ETaxServiceChargeType.ServiceCharge, 7.5m, false), "Status = false giữ nguyên, không rơi về mặc định");
+
+        var noStamp = JsonConvert.DeserializeObject<EditTaxAndServiceChargeCommand>("""{"id":4,"type":1,"percentage":7.5,"status":false}""", MvcJson)!;
+        noStamp.ExpectedUpdatedDate.Should().BeNull();
+        Validate(noStamp).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditTaxAndServiceChargeCommand.ExpectedUpdatedDate)))
+            .Which.ErrorMessage.Should().Be(App.Modules.PMS.Application.CatalogEditStamp.ExpectedRequiredMessage, "thiếu mốc khoá lạc quan ⇒ từ chối, không ghi đè mù (A-140 C2)");
     }
 
     [Fact]

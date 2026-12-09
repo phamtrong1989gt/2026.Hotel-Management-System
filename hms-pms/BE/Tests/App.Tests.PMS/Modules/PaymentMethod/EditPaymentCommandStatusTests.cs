@@ -36,8 +36,8 @@ public sealed class EditPaymentCommandStatusTests
 
     /// <summary>Hàm làm gì: JSON KHÔNG có <c>status</c> (hoặc <c>status: null</c>) ⇒ bị từ chối ở đúng trường Status, KHÔNG rơi về true. Trả về: không (xUnit).</summary>
     [Theory]
-    [InlineData("""{"id":1,"code":"TIEN_MAT","name":"Tiền mặt"}""")]
-    [InlineData("""{"id":1,"code":"TIEN_MAT","name":"Tiền mặt","status":null}""")]
+    [InlineData("""{"id":1,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"TIEN_MAT","name":"Tiền mặt"}""")]
+    [InlineData("""{"id":1,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"TIEN_MAT","name":"Tiền mặt","status":null}""")]
     public void ThieuTruongStatus_BiTuChoi_KhongRoiVeTrue(string json)
     {
         var command = Decode(json);
@@ -53,7 +53,7 @@ public sealed class EditPaymentCommandStatusTests
     [Fact]
     public void StatusFalse_HopLe_GiuNguyenFalse()
     {
-        var command = Decode("""{"id":1,"code":"TIEN_MAT","name":"Tiền mặt","status":false}""");
+        var command = Decode("""{"id":1,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"TIEN_MAT","name":"Tiền mặt","status":false}""");
 
         Assert.Empty(Validate(command));
         Assert.False(command.Status);
@@ -63,7 +63,7 @@ public sealed class EditPaymentCommandStatusTests
     [Fact]
     public void StatusTrue_HopLe_GiuNguyenTrue()
     {
-        var command = Decode("""{"id":1,"code":"TIEN_MAT","name":"Tiền mặt","status":true}""");
+        var command = Decode("""{"id":1,"expectedUpdatedDate":"2026-12-01T10:00:00.1234567","code":"TIEN_MAT","name":"Tiền mặt","status":true}""");
 
         Assert.Empty(Validate(command));
         Assert.True(command.Status);
@@ -85,5 +85,19 @@ public sealed class EditPaymentCommandStatusTests
         mapper.Map(command, existing);
 
         Assert.Equal(commandStatus, existing.Status);
+    }
+
+    /// <summary>A-140 C2: JSON Sửa thiếu (hoặc null) <c>expectedUpdatedDate</c> ⇒ bị [Required] từ chối đúng trường — không lặng lẽ bỏ khoá lạc quan. Trả về: không (xUnit).</summary>
+    [Theory]
+    [InlineData("""{"id":1,"code":"TIEN_MAT","name":"Tiền mặt","status":true}""")]
+    [InlineData("""{"id":1,"code":"TIEN_MAT","name":"Tiền mặt","status":true,"expectedUpdatedDate":null}""")]
+    public void ThieuMocExpectedUpdatedDate_BiTuChoi(string json)
+    {
+        var command = Decode(json);
+
+        Assert.Null(command.ExpectedUpdatedDate);
+        var error = Assert.Single(Validate(command));
+        Assert.Contains(nameof(EditPaymentCommand.ExpectedUpdatedDate), error.MemberNames);
+        Assert.Equal(App.Modules.PMS.Application.CatalogEditStamp.ExpectedRequiredMessage, error.ErrorMessage);
     }
 }

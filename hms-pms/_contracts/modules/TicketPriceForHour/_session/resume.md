@@ -18,15 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-28 (VIBE) · `fp` = `2018b55635620c30`
-- Đã sinh: spec 6 tệp · BE (Application 19 + Command 10 + DTO 7 + Controller 3 + Domain / Persistence 6) · test 15 tệp (83 ca) · script `sso-084` (đã chạy trên HMS.SSO 2026-11-28, cấp quyền bằng `sso-086`) · FE 15 tệp + 1 route + `features/shared/rate-price.util.ts` (chung với #23) · 38 ca node
+- Dòng lịch sử cuối: 2026-12-03 (FIX, A-143) — `fp` xem cột `fp` của [history.md](history.md).
+- Đã sinh: spec 6 tệp · BE · test BE · script `sso-084` (đã chạy trên HMS.SSO, cấp quyền bằng `sso-086`) · FE 15 tệp + 1 route.
+- Lượt FIX A-145 (2026-12-03, Lô 9) ĐÃ LÀM, chờ review + dòng lịch sử của điều phối: lô Xoá từ chối dòng bằng `BatchRowException` (bỏ từ điển `raced`, không LogError giả); Thêm tiêu đề đọc lại loại phòng / nhóm TRONG giao dịch Serializable, bế tắc ⇒ CONCURRENT_WRITE (decisions #40–#41; test `TicketPriceForHourCreateRecheckTests`, `TicketPriceReferenceReadProbe` dùng chung với giàn phụ phí).
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
-- Vibe 2026-11-28 (R-04-02-48: ô Tên chưa sửa lấy giá trị mới nhất + ghi chép «theo đề xuất») đã làm, chờ review; dòng lịch sử do điều phối ghi.
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Review lượt vibe 2026-11-28, ghi dòng lịch sử; coder xem màn trên trình duyệt (gồm ca hai tab cùng sửa một tiêu đề).
+- Điều phối: review lượt A-145 → ghi dòng lịch sử FIX. Coder xem màn trên trình duyệt; kiểm Serializable / bế tắc trên SQL Server thật (SQLite chỉ đo mức yêu cầu).
 
 ## Không đụng
 

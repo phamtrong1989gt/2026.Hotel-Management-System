@@ -49,4 +49,11 @@ public class EditRoomCommand
 
     /// <summary>Người dùng đã xác nhận cảnh báo mềm của GATE-08 (đơn Booked giữ phòng…) — R-02-05-11; <c>null</c> / <c>false</c> = chưa xác nhận.</summary>
     public bool? ConfirmWarnings { get; set; }
+
+    /// <summary>
+    /// Mốc của phòng lúc người dùng mở hộp Sửa (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c>) — lệch lúc lưu ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…» (<c>Field = ExpectedUpdatedDate</c>), KHÔNG ghi (A-140 C2 áp cho Room, review 2026-12-02).
+    /// Giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ; <c>DateTime?</c> + <c>[Required]</c>: thiếu ⇒ từ chối (lessons #13, không mặc định).
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

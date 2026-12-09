@@ -56,10 +56,13 @@ public class ReservationRoom : IAggregateRoot, IHotelScoped
     [MaxLength(1000)]
     public string? Note { get; set; }
 
-    /// <summary>true: giá lấy từ bảng giá; false: giá thủ công.</summary>
+    /// <summary>
+    /// true: giá lấy từ bảng giá; false: phòng-đơn tạo / thêm bằng giá thủ công và còn ít nhất một đêm giá thủ công (<c>ReservationRoomPrice.IsManual</c>). Cờ HIỂN THỊ / nhật ký:
+    /// đêm MỚI (đổi ngày, bù lúc Check-in) LUÔN tra bảng giá bất kể cờ này (decisions #97, 2026-12-04).
+    /// </summary>
     public bool IsDefaultPrice { get; set; } = true;
 
-    /// <summary>Giá nhập một giá cho mọi đêm khi <see cref="IsDefaultPrice"/> = false (VND, số nguyên đồng 0..9,999,999,999,999).</summary>
+    /// <summary>Giá nhập MỘT giá cho mọi đêm lúc tạo khi <see cref="IsDefaultPrice"/> = false (VND, số nguyên đồng 0..9,999,999,999,999); nhập theo đêm ⇒ 0 (R-06-02-12). Chỉ để xem — KHÔNG dùng làm giá đêm mới (decisions #97).</summary>
     [Precision(15, 2)]
     public decimal Price { get; set; }
 

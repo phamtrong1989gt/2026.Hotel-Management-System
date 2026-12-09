@@ -18,15 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối ĐÃ GHI history: 2026-11-22 (GEN). Lượt VIBE A-97 (2026-11-26/27) đã làm, **CHƯA ghi dòng history** (điều phối ghi sau review độc lập) ⇒ `module-session-check` S5 FAIL là dự kiến
-- Hiện trạng: danh mục THEO KHÁCH SẠN (spec PRD v2 + yaml · BE · FE · test); phần dùng ở Room / RoomAdvancedNote đã theo cùng khách sạn
-- Gate lượt A-97: build Release + test lọc xanh trừ `HotelReferenceTablesTests` (đỏ vì bảng A-97 khác chưa chuyển); `tsc` / `ngc` xanh; `npm run check` đỏ chỉ ở gate lõi (`check-platform-sync`, test lõi — baseline kho tách)
+- Lần ghi history cuối: 2026-12-03 (FIX — tác dụng phụ chéo A-142 / A-143). Lượt A-145 (2026-12-03, dưới đây) **CHƯA ghi history** (điều phối ghi sau gate cuối) ⇒ `module-session-check` S5 FAIL là dự kiến
+- Hiện trạng: danh mục THEO KHÁCH SẠN (A-97) theo chuẩn danh mục A-140 (mốc ExpectedUpdatedDate + concurrency token, Xoá / lô Xoá Serializable, MapFailure, Next(…, ctx.Now), hộp chặn đổi khách sạn); dữ liệu HMS.OPER đã chuyển 2026-11-27
+- A-145: lệnh hàng loạt sau đổi khách sạn báo `advanced-note.hotelChanged` (test node `advanced-note-context` 13 ca, đột biến bỏ báo ⇒ đỏ); `sso-069` bỏ Detail (decisions #23)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Review độc lập lượt A-97 rồi ghi history; viết script SQL chuyển `dbo.AdvancedNote` sang theo khách sạn (chưa có) TRƯỚC khi chạy mã mới trên CSDL thật; chốt #8 ở `decisions.md`. Backlog: [backlog.md](backlog.md).
+- Điều phối: gỡ `AdvancedNote/Detail` trên CSDL SSO dev bằng khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-069_advanced-note.sql` (thu quyền ở màn Vai trò trước nếu đã cấp), khởi động lại API SSO; chạy `npm run i18n:build` / `npm run check` một lần cuối; ghi history.
+- Dev: chốt #8; tự build FE và xem màn trong trình duyệt (chưa ai xem). Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

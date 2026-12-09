@@ -1,0 +1,147 @@
+// =============================================================================
+// reservation-guest-112.test.mjs — đợt #112 (dev báo 2026-12-05; Reservation decisions #112; ui-design-guest.md mục 13): hộp «Khách mới» bấm «Thêm vào phòng» KHÔNG lưu.
+//   NGUYÊN NHÂN GỐC (tái hiện thật bằng CDP trên https://localhost:4900, đơn BK-2026-00005): form INVALID chỉ vì `sex` = null (Validators.required) ⇒ save() dừng ở
+//   errorKey 'sex' TRƯỚC khi gửi (0 yêu cầu AddNewGuest, 0 lỗi Console) — ô Giới tính là nhóm nút ẩn nhãn (không *, không viền đỏ), câu báo duy nhất là dòng cảnh báo
+//   CAM nhỏ ⇒ người dùng không biết ô nào sai. Sửa: Giới tính = ct-field type="select" bắt buộc (danh mục `sexs` của lõi), lỗi dưới ô như mọi ô select; nút ghi không
+//   thoát im lặng (thiếu quyền ⇒ dải báo).
+//   (1) HÀNH VI (FormGroup THẬT của @angular/forms + hàm thuần guest/reservation-guest.util.ts): Giới tính trống ⇒ ô lỗi đầu = 'sex'; Nam (id 0) / Nữ ⇒ hợp lệ;
+//       ô khoá bị bỏ qua; lý do chặn nút ghi (thiếu quyền ⇒ 'right').
+//   (2) NỐI DÂY: ô chọn cạnh Họ tên (cùng hàng), không còn nhóm nút / dòng cảnh báo tay; bắt buộc đặt TRƯỚC getAllControlOptions (dấu *); mọi ô của MODE_FIELDS có
+//       chỗ vẽ trong mẫu; save() / useCandidate() qua blocked(); khớp `[Required]` của BE và hình mục enum của lõi; i18n vi / en.
+//   Đột biến trên BẢN SAO: đặt `RESERVATION_FE_DIR`. Chạy: `node --test scripts/tests/reservation-guest-112.test.mjs`.
+// =============================================================================
+
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP, ROOT, loadTs } from './_ts-loader.mjs';
+
+const DIR = process.env.RESERVATION_FE_DIR || join(APP, 'features', 'main', 'reservation');
+const BE = join(ROOT, '..', 'BE', 'Modules', 'App.Modules.PMS', 'Application', 'Command', 'CustomerInputCommand.cs');
+const CORE_ENTRY = join(ROOT, '..', '..', '..', '0.Core', 'src', 'Core', 'Framework', 'PTCore.Application', 'Configurations', 'CategoryEntry.cs');
+const raw = (...p) => readFileSync(join(...p), 'utf8');
+const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
+const i18n = (lang) => JSON.parse(raw(DIR, 'i18n', `${lang}.json`));
+const pick = (obj, key) => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), obj);
+
+let util;
+let forms;
+const cleanups = [];
+before(async () => {
+  const r = await loadTs(join(DIR, 'guest', 'reservation-guest.util.ts'));
+  util = r.mod;
+  cleanups.push(r.cleanup);
+  await import('@angular/compiler');   // FormGroup THẬT (gói Angular biên dịch một phần cần JIT khi chạy ngoài ứng dụng — khuôn reservation-ui.test.mjs)
+  forms = await import('@angular/forms');
+});
+after(() => { for (const c of cleanups) c(); });
+
+/** Form «Khách mới» dựng như hộp: ô theo GUEST_MODE_FIELDS.new, bắt buộc theo GUEST_REQUIRED.new; Loại giấy tờ KHOÁ khi chưa có Số (R-06-09-13); điền sẵn người đặt (G-11) + Quốc tịch VN (Q9). */
+function newGuestForm(values = {}) {
+  const { FormGroup, FormControl, Validators } = forms;
+  const controls = {};
+  for (const name of util.GUEST_MODE_FIELDS.new) controls[name] = new FormControl(name === 'identificationType' ? { value: null, disabled: true } : null);
+  const form = new FormGroup(controls);
+  for (const name of util.GUEST_REQUIRED.new) form.get(name).setValidators(Validators.required);
+  form.patchValue({ fullName: 'fdfsdf', nationalityId: 1, phone: '0987265582', ...values });
+  form.updateValueAndValidity();
+  for (const c of Object.values(form.controls)) c.updateValueAndValidity();
+  return form;
+}
+const firstError = (form) => util.firstInvalidField(util.GUEST_MODE_FIELDS.new, (n) => form.get(n));
+
+test('NGUYÊN NHÂN GỐC (hành vi): Giới tính trống ⇒ nút ghi dừng ở ô «sex» (không gửi); chọn Nam (id 0 của enum lõi) / Nữ ⇒ không còn ô lỗi', () => {
+  assert.equal(firstError(newGuestForm()), 'sex', 'đúng trạng thái tái hiện: form INVALID chỉ vì sex = null');
+  assert.equal(firstError(newGuestForm({ sex: 0 })), null, 'Nam = id 0 là giá trị HỢP LỆ (Validators.required không coi 0 là trống)');
+  assert.equal(firstError(newGuestForm({ sex: 1 })), null);
+  assert.equal(firstError(newGuestForm({ sex: 0, fullName: '' })), 'fullName', 'thứ tự Tab: Họ tên trước Giới tính');
+  assert.equal(firstError(newGuestForm({ sex: 0, nationalityId: null })), 'nationalityId');
+});
+
+test('ô lỗi đầu bỏ qua ô KHOÁ và ô không có trong form; chỉ ô đang mở mới chặn', () => {
+  const { Validators } = forms;
+  const form = newGuestForm({ sex: 2 });
+  const type = form.get('identificationType');
+  type.setValidators(Validators.required);
+  type.updateValueAndValidity();
+  assert.equal(firstError(form), null, 'Loại giấy tờ khoá (chưa có Số) không chặn');
+  type.enable();
+  assert.equal(firstError(form), 'identificationType', 'mở khoá + trống ⇒ chặn đúng ô');
+  assert.equal(util.firstInvalidField(['khongCo', 'sex'], (n) => form.get(n)), null);
+});
+
+test('nút ghi KHÔNG thoát im lặng: guestSaveBlock — thiếu quyền ⇒ «right» (hộp báo), khách sạn đổi / đang gửi ⇒ nút đã khoá', () => {
+  assert.equal(util.guestSaveBlock({ hotelChanged: false, busy: false, allowed: true }), null);
+  assert.equal(util.guestSaveBlock({ hotelChanged: false, busy: false, allowed: false }), 'right');
+  assert.equal(util.guestSaveBlock({ hotelChanged: true, busy: false, allowed: false }), 'hotel');
+  assert.equal(util.guestSaveBlock({ hotelChanged: false, busy: true, allowed: true }), 'busy');
+  const ts = code(raw(DIR, 'guest', 'reservation-guest-form.component.ts'));
+  assert.match(ts, /private blocked\(\): boolean \{\s*const why = guestSaveBlock\(\{ hotelChanged: this\.hotelChanged, busy: this\.busy, allowed: this\.hasRole\(this\.data\.roleKey\?\.ManageGuest\) \}\);\s*if \(why === 'right'\) \{\s*this\.serverNote = \{ tone: 'error', text: this\.translate\.instant\('reservation\.guest\.noRight'\) \};/);
+  assert.equal((ts.match(/if \(this\.blocked\(\)\) return;/g) ?? []).length, 2, 'save() và useCandidate() cùng đi qua blocked()');
+  assert.ok(!/!this\.hasRole\(this\.data\.roleKey\.ManageGuest\)\) return;/.test(ts), 'không còn nhánh thiếu quyền thoát im lặng');
+});
+
+test('NGUYÊN NHÂN GỐC 2 (hành vi): máy chủ trả «Created» KHÔNG có dòng khách ⇒ hộp KHÔNG đóng như đã lưu, giữ giá trị + báo «chưa ghi»', () => {
+  // đáp ứng thật (đã giải mã) lấy được khi tái hiện trên CSDL dev — trường null bị máy chủ bỏ khỏi JSON
+  const real = { reservationRoomId: 12, outcome: 'Created', nameMismatch: false, candidateIds: [], candidates: [], messages: [], isDuplicate: false, resultCode: 'OK' };
+  assert.equal(util.newGuestLanded(real), false);
+  assert.equal(util.newGuestLanded({ ...real, reservationRoomCustomerId: 0 }), false);
+  assert.equal(util.newGuestLanded(null), false);
+  assert.equal(util.newGuestLanded({ ...real, customerId: 900, reservationRoomCustomerId: 31 }), true);
+  const ts = code(raw(DIR, 'guest', 'reservation-guest-form.component.ts'));
+  const guard = ts.indexOf("if (this.mode === 'new' && !newGuestLanded(result)) {");
+  assert.ok(guard > ts.indexOf("result?.outcome === 'Existing' || result?.outcome === 'Duplicate'") && guard < ts.indexOf('this.close(true);', guard), 'kiểm SAU nhánh hồ sơ trùng, TRƯỚC khi đóng hộp');
+  assert.match(ts.slice(guard, guard + 400), /this\.serverNote = \{ tone: 'error', text: this\.translate\.instant\('reservation\.guest\.failed'\) \};\s*return;/);
+});
+
+test('NGUYÊN NHÂN GỐC 2 (BE nối dây): AddNewGuest gọi CMD-04 chế độ Apply; «Created» không mã ⇒ lỗi (test hành vi: ReservationGuest112Tests.cs)', (t) => {
+  const svc = join(ROOT, '..', 'BE', 'Modules', 'App.Modules.PMS', 'Application', 'ReservationService.Guests.cs');
+  if (!existsSync(svc)) return t.skip('không thấy ReservationService.Guests.cs');
+  const cs = readFileSync(svc, 'utf8');
+  assert.match(cs, /FindOrCreateAsync\(new FindOrCreateCustomerCommand\s*\{\s*Mode = ECustomerCommandMode\.Apply,/);
+  // #116 (N1): mọi kết quả NGOÀI Created / Existing / Duplicate (gồm None) CŨNG ⇒ MsgGuestNotCreated; «Created» không mã vẫn ⇒ lỗi
+  assert.match(cs, /if \(outcome\.Outcome is not \(ECustomerCommandOutcome\.Created or ECustomerCommandOutcome\.Existing or ECustomerCommandOutcome\.Duplicate\)\s*\|\|\s*\(outcome\.Outcome == ECustomerCommandOutcome\.Created && outcome\.CustomerId is null\)\)\s*return APIResponseWith<ReservationGuestSaveResultDTO>\.WithMessage\(false, ReservationRules\.MsgGuestNotCreated\);/);
+});
+
+test('Giới tính = Ô CHỌN bắt buộc cạnh Họ tên (cùng hàng); bỏ nhóm nút ẩn nhãn + dòng cảnh báo tay', () => {
+  const html = code(raw(DIR, 'guest', 'reservation-guest-form.component.html'));
+  const ts = code(raw(DIR, 'guest', 'reservation-guest-form.component.ts'));
+  assert.match(html, /<div class="g-form-row g-form-row--3">\s*<div class="g-col-2" data-field="fullName"><ct-field \[options\]="controlOptions\.fullName" prefixIcon="person" \/><\/div>\s*<ct-field data-field="sex" type="select" \[options\]="controlOptions\.sex" \[dataSource\]="sexOptions" valueField="id" nameField="name" \/>\s*<\/div>/,
+    'Họ tên (2 cột) + Giới tính (1 cột) cùng MỘT hàng');
+  const sexTag = html.match(/<ct-field data-field="sex"[^>]*\/>/)?.[0] ?? '';
+  assert.ok(!/hideLabel|ariaLabel|\[label\]/.test(sexTag), 'ô có nhãn «Giới tính» + dấu * của lõi (không ẩn nhãn)');
+  assert.ok(!/sexError|g-field__note--warn|type="choice"|sexAria/.test(html + ts), 'không còn nhóm nút / dòng cảnh báo tay / nhãn ẩn');
+  assert.match(ts, /get sexOptions\(\): any\[\] \{ return this\.categoryData\?\.\['sexs'\] \?\? \[\]; \}/, 'danh mục `sexs` của lõi (khuôn customer.model.ts CUSTOMER_CATEGORY.sex)');
+  // bắt buộc đặt trong constructor TRƯỚC initFormWithDto / getAllControlOptions ⇒ controlOptions.sex.required = true ⇒ dấu * + không có mục rỗng + lỗi dưới ô
+  const ctor = ts.indexOf('for (const name of GUEST_REQUIRED[data.mode]) this.form.get(name)!.setValidators(Validators.required);');
+  assert.ok(ctor > 0 && ctor < ts.indexOf('this.initFormWithDto();') && ctor < ts.indexOf("getAllControlOptions(this.form, 'reservation.guest.form')"), 'bắt buộc đặt trước khi dựng controlOptions');
+  assert.ok(util.GUEST_REQUIRED.new.includes('sex'));
+  // #114: không còn getter errorKey — ô của chế độ chỉ để quyết có gửi (modeInvalid); ô lỗi đầu do focusFirstInvalid của lõi tìm theo DOM
+  assert.match(ts, /private modeInvalid\(\): boolean \{\s*return firstInvalidField\(GUEST_MODE_FIELDS\[this\.mode\], \(name\) => this\.form\.get\(name\)\) !== null;/);
+});
+
+test('mọi ô của MODE_FIELDS đều có chỗ vẽ trong mẫu (ô chặn gửi luôn THẤY được — focusFirstInvalid #114 tìm theo DOM); ô bắt buộc của «new» vẽ bằng ct-field của lõi', () => {
+  const html = code(raw(DIR, 'guest', 'reservation-guest-form.component.html'));
+  for (const [mode, fields] of Object.entries(util.GUEST_MODE_FIELDS)) {
+    for (const f of fields) assert.ok(html.includes(`data-field="${f}"`), `${mode}: thiếu data-field="${f}"`);
+  }
+  for (const f of util.GUEST_REQUIRED.new) assert.ok(html.includes(`[options]="controlOptions.${f}"`), `ô bắt buộc ${f} vẽ bằng ct-field (dấu * + lỗi dưới ô)`);
+});
+
+test('khớp BE + lõi: Sex là [Required] ở CustomerInputCommand; mục enum của lõi có Id / Name (valueField / nameField)', (t) => {
+  if (!existsSync(BE)) return t.skip('không thấy CustomerInputCommand.cs');
+  assert.match(readFileSync(BE, 'utf8'), /\[Required\(ErrorMessage = CustomerRules\.RequiredMessage\)\]\s*public ESex\? Sex \{ get; set; \}/);
+  if (!existsSync(CORE_ENTRY)) return t.skip('không thấy CategoryEntry.cs của lõi');
+  const core = readFileSync(CORE_ENTRY, 'utf8');
+  assert.match(core, /Id\s*=\s*\(TId\)Convert\.ChangeType\(e, typeof\(TId\)\)/);
+  assert.match(core, /Name\s*=\s*e\.ToDisplayName\(\)/);
+});
+
+test('i18n vi / en: khoá báo thiếu quyền + nhãn Giới tính; khoá nhãn ẩn đã gỡ', () => {
+  for (const lang of ['vi', 'en']) {
+    const j = i18n(lang);
+    for (const k of ['guest.noRight', 'guest.form.sex']) assert.equal(typeof pick(j, `reservation.${k}`), 'string', `${lang}: reservation.${k}`);
+    assert.equal(pick(j, 'reservation.guest.form.sexAria'), undefined, `${lang}: gỡ guest.form.sexAria`);
+  }
+});

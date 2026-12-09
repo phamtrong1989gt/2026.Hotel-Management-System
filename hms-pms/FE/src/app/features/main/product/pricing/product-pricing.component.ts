@@ -7,6 +7,7 @@ import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@a
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
@@ -14,6 +15,7 @@ import { countConfirmDialogConfig } from '@ui/dialogs/count-confirm/count-confir
 import { ProductCommand, ProductDTO } from '../product.model';
 import { ProductService } from '../product.service';
 import { buildPricingPayload, formatPricingValue, needsOpeningStockNotice, priceValidator, pricingChanges } from '../product-payload.util';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 
 /** Mục tĩnh của ô chọn Có / Không (id bool THẬT — recipe §B25 mục 6). */
 interface BoolOption { id: boolean; name: string; }
@@ -83,8 +85,27 @@ export class ProductPricingComponent
     return pricingChanges(dto, buildPricingPayload(raw, dto.id)).length === 0 ? { unchanged: true } : null;
   };
 
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7 / A-142, lessons #25 — khuôn floor-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh Đổi giá (bản ghi của khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('product.hotelChanged'));
+  }
+
   /** Lưu CHUẨN của hộp (ghi đè saveApi của base): form hợp lệ ⇒ `savePricing`; trả `null` khi người dùng Huỷ hộp xác nhận (footer không toast, không đóng). */
   override saveApi = (_isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.savePricing();
   };
@@ -107,9 +128,22 @@ export class ProductPricingComponent
       to: formatPricingValue(c.field, c.to, yes, no),
     }));
     if (!(await this.confirmPricing(dto.name, lines))) return null;
-    const res = await firstValueFrom(this.service.editPricing(payload));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc hộp xác nhận mở ⇒ không gửi (lessons #25)
+    const res = await firstValueFrom(this.service.editPricing(withEditStamp(payload, this.data?.dto)));   // A-142: Đổi giá (tiền) mang mốc khoá lạc quan
+    if (isStaleReply(this.responseAdapter.mutation(res))) return this.reloadAfterStale(res);
     if (this.responseAdapter.mutation(res).ok && needsOpeningStockNotice(this.responseAdapter.payload<unknown>(res))) this.openOpeningStockNotice();
     return res;
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-142): giá / cờ kho đã bị người khác đổi (hoặc sản phẩm bị sửa / bật-tắt) sau lúc mở hộp ⇒ toast câu của máy chủ, NẠP LẠI bản ghi mới nhất (GetById — mốc + giá mới vào form)
+   * và trả null (không toast «đã lưu», không đóng) — người dùng xem giá mới rồi quyết định lại. Tham số: `res` phong bì của EditPricing. Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback)
+    this.cdr.markForCheck();
+    return null;
   }
 
   /** Hộp xác nhận đổi giá: câu nhắc «chỉ áp dụng cho giao dịch phát sinh sau khi lưu» + từng dòng «cũ → mới». Trả về: true khi bấm Xác nhận. */

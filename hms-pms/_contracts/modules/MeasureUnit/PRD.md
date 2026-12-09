@@ -23,7 +23,7 @@ status: reviewed
 - **Giá trị:** mỗi khách sạn tự quản bộ đơn vị đo của mình (A-97, thay BR-M01-015).
 - **Độ phức tạp:** Simple (1 entity, 3 cột nghiệp vụ + 4 cột kiểm toán, không bảng con) — nhưng có HAI nghiệp vụ đặc biệt: (1) đếm tham chiếu trên HAI bảng (`Service`, `Product`) trước khi xoá / ngừng sử dụng / đổi tên; (2) luật xác nhận đổi tên mà máy chủ ép kể cả khi gọi thẳng API (`ConfirmUnitRename`, R-01-03-12).
 - **Rủi ro chính:** (1) danh sách tham chiếu logic (DC-12) chưa chốt nơi giữ — QP-5 `[NEEDS CONFIRMATION: QP-5]`; (2) bảng `Service` / `Product` thuộc MOD-02 (xem 9.13); dữ liệu đang có từ bản dùng chung phải được chuyển theo khách sạn bằng script riêng (ngoài module, A-97); (3) "đổi tên" được định nghĩa theo từng ký tự (hoa-thường, dấu cũng tính) nên cần thống nhất cách so sánh (9.15).
-- **Ngoài phạm vi:** Xuất / Nhập Excel, thao tác hàng loạt (UI-01-03-2, dev duyệt 2026-11-21); màn xem riêng (danh mục, D11); hiển thị tên + số lượng đã ghi ở bản ghi của MOD-02 (R-01-03-11, thuộc module bên dùng); nạp danh mục mặc định cho khách sạn mới (LÀM SAU — R-01-03-14, R-01-03-19; A-97); công bố VW-10 bằng giao diện DI (xem §10).
+- **Ngoài phạm vi:** Xuất / Nhập Excel, thao tác hàng loạt (UI-01-03-2, dev duyệt 2026-11-21); màn xem riêng (danh mục, D11); hiển thị tên + số lượng đã ghi ở bản ghi của MOD-02 (R-01-03-11, thuộc module bên dùng); nạp dữ liệu khởi tạo ở script CÀI ĐẶT (R-01-03-14, R-01-03-19; A-97) — khách sạn MỚI được nạp bộ chuẩn bởi bên nhận EV-18 của module Hotel (A-107, §9.10), không phải việc của module này; công bố VW-10 bằng giao diện DI (xem §10).
 
 ## 1. Mục đích
 
@@ -65,7 +65,7 @@ CREATE TABLE dbo.Unit (
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_Unit_HotelId_Code ON dbo.Unit (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_Unit_HotelId_Name ON dbo.Unit (HotelId, Name);
--- KHÔNG có dữ liệu khởi tạo lúc cài đặt (R-01-03-14, R-01-03-19; A-97): "khách sạn mới tự tạo danh mục mặc định" làm sau.
+-- KHÔNG có dữ liệu khởi tạo lúc CÀI ĐẶT (R-01-03-14, R-01-03-19; A-97). Khách sạn MỚI được nạp 19 đơn vị tính chuẩn khi tạo khách sạn (A-107 — HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.Units; xem §9.10).
 ```
 
 > Chỉ mục duy nhất là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ TRONG khách sạn đó; khách sạn khác dùng cùng Mã / Tên được (R-01-03-3, R-01-03-4).
@@ -276,7 +276,7 @@ Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M01-F03-VIEW/-ADD/-
 | Delete | `[AuthorizePermission("Delete")]` |
 | Export · Import · BatchDelete | KHÔNG có (UI-01-03-2) |
 
-Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `MeasureUnit/Index`, `MeasureUnit/Detail`, `MeasureUnit/Edit`, `MeasureUnit/Delete` — theo `02-MeasureUnit.md` "Quyền cần seed" (KHÔNG `Export` / `Import`). `Detail` được seed theo bộ mặc định nhưng KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) `[AI-PROPOSED]`.
+Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `MeasureUnit/Index`, `MeasureUnit/Edit`, `MeasureUnit/Delete` — theo `02-MeasureUnit.md` "Quyền cần seed" (KHÔNG `Export` / `Import`). `Detail` (bộ mặc định của prompt) ĐÃ BỎ khỏi script SSO — KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) (A-140 C1 / A-145).
 
 ## 8. State machine
 
@@ -288,6 +288,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Trigger:** thêm / sửa với Mã (hoặc Tên) đã có — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
 - **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) trong khách sạn đang mở + DB UNIQUE `UX_Unit_HotelId_Code`, `UX_Unit_HotelId_Name` bắt race condition.
 - **Handling:** Reject với message "Mã đã tồn tại" / "Tên đã tồn tại" dưới đúng ô; không ghi (R-01-03-5).
+- **Tranh chấp (A-145):** hai lượt Thêm / Sửa cùng Mã (hoặc Tên) đều qua bước kiểm trước ⇒ chỉ mục duy nhất chặn lượt sau; máy chủ đọc TÊN chỉ mục (`UX_Unit_HotelId_Code` / `_Name`) và trả đúng câu của bước kiểm trước («Mã đơn vị tính 'X' đã tồn tại» / «Tên đơn vị tính 'X' đã tồn tại») kèm `field` `Code` / `Name` ⇒ lỗi dưới đúng ô; không nhận ra chỉ mục ⇒ câu chung «Mã hoặc Tên … đã tồn tại» không kèm `field`. Không ghi gì (giao dịch huỷ).
 - **Confidence:** ✅ Cert
 - **Why/Alternative considered:** Mã / Tên của bản ghi chỉ ngừng sử dụng KHÔNG được dùng lại; của bản ghi đã xoá thật thì được (R-01-03-4). Hai khách sạn khác nhau được dùng cùng Mã / Tên (A-97).
 
@@ -341,11 +342,11 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** Reject với message "Dữ liệu không tồn tại".
 - **Confidence:** ✅ Cert
 
-### 9.10 Khách sạn mới chưa có đơn vị tính
-- **Trigger:** khách sạn vừa tạo mở danh sách / ô chọn đơn vị.
-- **Detection:** không có dòng `Unit` của khách sạn.
-- **Handling:** danh sách và ô chọn trống; quản trị viên tự tạo. Script cài đặt KHÔNG nạp dữ liệu khởi tạo và KHÔNG ghi `SeedLedger` (R-01-03-14, R-01-03-19; A-97). "Khách sạn mới tự tạo danh mục mặc định" (CAI / CHAI / LON / DEM / GIO / PHAN) — LÀM SAU.
-- **Confidence:** ✅ Cert (A-97)
+### 9.10 Khách sạn mới — được nạp sẵn đơn vị tính chuẩn (A-107)
+- **Trigger:** khách sạn mới được tạo (sự kiện EV-18 của module Hotel).
+- **Detection:** bên nhận EV-18 `HotelDefaultsHotelCreatedHandler` (đồng bộ, CÙNG giao dịch tạo khách sạn, sau bản ghi con).
+- **Handling:** nạp 19 đơn vị tính của `HotelStandardCatalog.Units` cho khách sạn VỪA tạo (CAI «Cái», CHAI, LON, DEM «Đêm», GIO «Giờ», PHAN, LY, HOP, GOI, BO, KG, LIT, TUI, CHIEC, LUOT, LAN, NGAY, NGUOI, CHUYEN; Trạng thái Sử dụng) bằng đường ghi hẹp `AddForNewHotelAsync` (H1b — chỉ INSERT, chỉ khách sạn vừa INSERT trong chính giao dịch); KHÔNG nhật ký riêng (nhật ký tạo khách sạn là MỘT dòng); đụng chỉ mục duy nhất ⇒ rollback cả việc tạo khách sạn (`HOTEL_DEFAULTS_CONFLICT`). Sau khi nạp, dòng chuẩn là bản ghi THƯỜNG: sửa / ngừng / xoá như mọi đơn vị tính. Script CÀI ĐẶT vẫn KHÔNG nạp dữ liệu khởi tạo và KHÔNG ghi `SeedLedger` (R-01-03-14, R-01-03-19; A-97); module KHÔNG có endpoint seed. Danh sách trống chỉ còn khi quản trị viên tự xoá hết (màn rỗng + nút Thêm).
+- **Confidence:** ✅ Cert (A-107 thay «LÀM SAU» của A-97; mã: `HotelDefaultsHotelCreatedHandler.cs:145-151` + `HotelStandardCatalog.cs`) — đổi 2026-12-03 A-145.
 
 ### 9.11 Đơn vị Ngừng sử dụng trong module khác
 - **Trigger:** ô chọn đơn vị khi TẠO MỚI dịch vụ / sản phẩm ở MOD-02.
@@ -355,9 +356,9 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.12 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
 - **Trigger:** `Service` / `Product` mới trỏ tới đơn vị ngay sau lần đếm, trước khi Lưu (đổi tên) hoặc Xoá.
-- **Detection:** máy chủ đếm lại ngay trước khi ghi (đổi tên) hoặc xoá, trong cùng giao dịch.
-- **Handling:** Xoá: nếu lúc đếm lại đã > 0 ⇒ chặn như 9.8. Đổi tên: nếu lúc đếm lại > 0 mà giao diện đã hiểu là "không cần xác nhận" (`ConfirmUnitRename` ≠ true) ⇒ từ chối như 9.6 và giao diện nạp lại. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
-- **Confidence:** ⚠️ Verify
+- **Detection:** máy chủ đếm lại ngay trước khi ghi (đổi tên) hoặc xoá, trong cùng giao dịch; giao dịch XOÁ chạy ở mức **SERIALIZABLE** (khoá khoảng đọc tới khi commit — A-140 C3, lessons #26).
+- **Handling:** Xoá: nếu lúc đếm lại đã > 0 ⇒ chặn như 9.8; dịch vụ / sản phẩm gắn đơn vị chen vào SAU lần đếm lại phải chờ giao dịch xoá kết thúc (hoặc một bên bị huỷ vì bế tắc và làm lại). Đổi tên: nếu lúc đếm lại > 0 mà giao diện đã hiểu là "không cần xác nhận" (`ConfirmUnitRename` ≠ true) ⇒ từ chối như 9.6 và giao diện nạp lại; đổi tên CÓ đếm (chưa xác nhận) chạy đếm + ghi trong MỘT giao dịch **SERIALIZABLE** (A-145, lessons #26) — dịch vụ / sản phẩm gắn đơn vị chen vào phải chờ; nạn nhân bế tắc 1205 ⇒ «Dữ liệu vừa được người khác đổi cùng lúc — chưa ghi gì. Hãy tải lại rồi thử lại.», không ghi, không nhật ký. Không đổi tên / đã xác nhận ⇒ không đếm, giữ mức mặc định. Không có khoá ngoại vật lý (A-60).
+- **Confidence:** ✅ Cert (Xoá — A-140; đổi tên — A-145)
 
 ### 9.13 Đếm tham chiếu khi bảng Service / Product chưa có trong CSDL
 - **Trigger:** triển khai MOD-01 trước khi bảng `Service` / `Product` (MOD-02) được tạo.
@@ -377,6 +378,12 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** khác ⇒ tính là đổi tên (R-01-03-11, BR-M01-056); kiểm trùng Tên ở 9.1 vẫn không phân biệt hoa thường và loại trừ chính bản ghi nên đổi "chai" → "Chai" KHÔNG báo trùng. Chuẩn hoá Unicode về dạng dựng sẵn (NFC) trước khi so để gõ tổ hợp / dựng sẵn không bị tính nhầm là đổi `[AI-PROPOSED]`.
 - **Confidence:** ⚠️ Verify `[AI-PROPOSED]` — phần chuẩn hoá Unicode không có trong nguồn.
 
+### 9.16 Sửa bản ghi người khác vừa đổi
+- **Trigger:** hai người cùng mở hộp Sửa cùng một đơn vị tính; người thứ nhất Lưu trước khi người thứ hai Lưu.
+- **Detection:** lệnh Sửa mang `ExpectedUpdatedDate` = mốc `UpdatedDate` (chưa sửa ⇒ `CreatedDate`) lúc mở hộp; máy chủ so theo tick với mốc đang lưu, và `UpdatedDate` là concurrency token nên người khác ghi chen giữa lúc so và lúc lưu cũng bị bắt (A-140 C2).
+- **Handling:** Reject ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (trường `ExpectedUpdatedDate`), KHÔNG ghi, KHÔNG nhật ký; giao diện nạp lại bản mới nhất vào hộp. «Lưu» giữ hộp mở dùng mốc của bản vừa lưu nên lưu lần hai của CHÍNH người dùng không bị chặn. Thiếu mốc ⇒ 400 «Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại».
+- **Confidence:** ✅ Cert (A-140, dev «chốt hết theo đề xuất»)
+
 ## 10. Notes
 
 - **Nguồn quy tắc:** `F-01-03-don-vi-tinh.md` R-01-03-1…19 (dẫn BR-M01-xxx ở cột nguồn từng dòng §6 / §9).
@@ -390,7 +397,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Hàm đếm tham chiếu DC-12:** hiện biết đúng hai tham chiếu `Service.UnitId` + `Product.UnitId` (R-01-03-10); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá đều ghi cùng giao dịch (R-01-03-16).
 - **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng.
-- **Quyền SSO & script SQL:** seed quyền (`MeasureUnit/Index · Detail · Edit · Delete`) là việc chạy tay của dev (A-97: KHÔNG còn script nạp đơn vị khởi tạo; script chuyển dữ liệu đang có sang từng khách sạn là việc chung của đợt A-97, ngoài module) (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`02-MeasureUnit.md`).
+- **Quyền SSO & script SQL:** seed quyền (`MeasureUnit/Index · Edit · Delete`) là việc chạy tay của dev (A-97: KHÔNG còn script nạp đơn vị khởi tạo; script chuyển dữ liệu đang có sang từng khách sạn là việc chung của đợt A-97, ngoài module) (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`02-MeasureUnit.md`).
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 
 ## 11. CategoryData

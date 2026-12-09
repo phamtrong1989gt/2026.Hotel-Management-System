@@ -10,6 +10,9 @@
 // (đổi vai trò ở tab khác rồi bấm Sửa / Xoá dòng cũ) thì interceptor lõi đá sang trang lỗi — nợ lõi `_pending/2026-11-22_Chung_error-interceptor-thieu-nhanh-ma-hotel`, xem GAPS của báo cáo.
 
 import { Component, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { EMPTY, Observable, takeWhile } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
@@ -49,7 +52,7 @@ export class RoomTypeComponent extends BaseMainModuleComponent<RoomTypeDTO, Room
     col('code', { width: '190px', cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),                            // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
     col('guestNumber', { width: '130px', cell: cellText(), find: findNumber() }),            // R-02-04-7 · khớp đúng giá trị (model.yaml search.filters GuestNumber)
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),         // DEVIATION D6 (PRD §12): icon ✓ / ✗, không pill chữ — như BookingStatus / Zone
+    col('status', { cell: cellStatus('active'), find: findBool() }),         // DEVIATION D6 (PRD §12): icon ✓ / ✗, không pill chữ — như BookingStatus / Zone
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),
@@ -71,7 +74,56 @@ export class RoomTypeComponent extends BaseMainModuleComponent<RoomTypeDTO, Room
    */
   constructor(injector: Injector) {
     super(injector, RoomTypeService);
+    this.startStatusChips();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu) hàng chip trạng thái: bộ nối mới của lớp nền ⇒ mọi số đếm về dấu chờ, lượt `Count` cũ bị huỷ; số mới được đếm sau lượt tải lưới thành công kế tiếp. */
+  private startStatusChips(): void {
     this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
+  }
+
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm tham chiếu, hộp xác nhận, «thử lại» của lô) không được ghi / mở tiếp (review N3, lessons #25). */
+  private hotelTurn = 0;
+
+  /**
+   * Ngữ cảnh đổi tại chỗ (A-83, A-97; khuôn zone.component — review N3). Chỉ xử lý `account`. Cùng đơn vị (làm mới tài khoản / quyền) ⇒ tải lại lưới, GIỮ bộ lọc.
+   * Đổi đơn vị ⇒ khách sạn khác: tăng lượt, bỏ NGAY dòng + lựa chọn + tổng số + số đếm chip của khách sạn cũ, rồi xoá bộ lọc cũ và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay).
+   * Không làm vậy thì lưới giữ Id của khách sạn cũ và CountReferencesBatch / lệnh ghi theo Id bị 403 ⇒ lõi đá sang /error. Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (department === this.loadedDepartment) {
+      this.search();
+      return;
+    }
+    this.loadedDepartment = department;
+    this.hotelTurn++;
+    this.listData = [];
+    this.selection.clear();
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
+  }
+
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `room-type.hotelChanged` rồi không gọi gì (nguồn rỗng).
+   * Vì sao báo ở đây (review Room 2026-12-02 mục 3, áp cùng cách Tầng / Phòng): «Thử lại» của bảng kết quả lô / đồng ý hộp xác nhận lô gọi `runBulk` lõi ⇒ hộp đóng; nguồn rỗng không phát gì nên trước đây đóng IM LẶNG.
+   * Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi.
+   */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('room-type.hotelChanged') });
+    return EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
@@ -136,7 +188,8 @@ export class RoomTypeComponent extends BaseMainModuleComponent<RoomTypeDTO, Room
   bulkActivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
-    this.runBulk(this.translate.instant('room-type.bulkActivate'), ids, (rows) => this.service.batchActivate(rows));
+    const turn = this.hotelTurn;
+    this.runBulk(this.translate.instant('room-type.bulkActivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchActivate(rows)));
   }
 
   /**
@@ -154,15 +207,19 @@ export class RoomTypeComponent extends BaseMainModuleComponent<RoomTypeDTO, Room
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('room-type.bulkDeactivate');
+    const turn = this.hotelTurn;
     await this.deactivate.run({
       ids,
-      countApi: (rows) => this.service.countReferencesBatch(rows),
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
       i18nPrefix: 'room-type.confirm.deactivateBulk',
       lineParams: (row) => ({
         code: row.code, name: row.name, n: row.count,
         note: activeRoomCountOf(row) > 0 ? this.translate.instant('room-type.confirm.deactivateBulk.blockedNote', { a: activeRoomCountOf(row) }) : '',
       }),
-      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows))),   // Từ chối M6 / không đếm được ⇒ không ghi gì
+      proceed: (track) => {
+        if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp M6 mở ⇒ không ghi, không đụng lưới mới
+        this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));   // Từ chối M6 / không đếm được ⇒ không ghi gì
+      },
     });
   }
 

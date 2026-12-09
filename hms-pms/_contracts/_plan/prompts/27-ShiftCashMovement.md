@@ -6,7 +6,7 @@ controller: ShiftCashMovement
 route: api/main/ShiftCashMovement
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-12-01 (D-51 ở MODULES.md, A-112)
 phu_thuoc: [26]
 features: [F-10-08]
 tables:

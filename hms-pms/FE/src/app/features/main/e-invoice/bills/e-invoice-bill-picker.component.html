@@ -1,0 +1,47 @@
+<!-- bills/e-invoice-bill-picker.component.html — M3 «Chọn bill để lập hoá đơn» (list + ô chọn dòng; ux/kinds/list.md). Bill không đủ điều kiện: chữ mờ + mã vướng. Công tắc hiện / ẩn bill không đủ điều kiện. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="e-invoice.emptyFiltered" actionLabel="e-invoice.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="post_add" title="e-invoice.create.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('eligibilityText') {
+      <span [class.g-text--muted]="!element.isEligible" [class.g-text--error]="!element.isEligible" [attr.title]="element.eligibilityText">{{ element.eligibilityText }}</span>
+      @if (element.inDraftText) { <span class="g-text--xs g-text--warning"> · {{ element.inDraftText }}</span> }
+    }
+    @case ('bookingReference') {
+      <span [class.g-text--muted]="!element.isEligible">{{ element.bookingReference }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+  @if (col.key === 'bookingReference_find') {
+    <p class="g-field__note g-m-0">{{ 'e-invoice.bookingRefsHint' | translate: { max: 50 } }}</p>
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'post_add'" [title]="'e-invoice.create.title' | translate" />
+    <app-e-invoice-tabs page="create" />
+    @for (w of ctx?.warnings ?? []; track w) {
+      <div class="g-note" [class.g-note--error]="ctx?.isTestEnvironment" [class.g-note--warn]="!ctx?.isTestEnvironment" role="note">
+        <mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ w }}</span></div>
+      </div>
+    }
+    <ct-checkbox [ngModel]="showIneligible" (ngModelChange)="toggleIneligible($event)" [label]="'e-invoice.showIneligible' | translate" />
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="e-invoice.loadError" errorDescription="e-invoice.loadErrorHint"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

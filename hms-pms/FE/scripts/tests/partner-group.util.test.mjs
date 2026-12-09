@@ -95,3 +95,48 @@ test('bulkLineParams: nội suy dòng hộp đếm-trước xoá hàng loạt {c
   assert.deepEqual(util.bulkLineParams('lạ'), { code: '', name: '', n: 0 });
   assert.deepEqual(util.bulkLineParams({ code: 7, name: null, count: '3' }), { code: '', name: '', n: 0 });
 });
+
+test('readOnlyReasonOf theo LƯỢT TẢI (A-140 C7, lessons #14): ô lọc đổi sang khách sạn khác mà CHƯA bấm tìm ⇒ chỉ đọc (pendingSearch); quay ô lọc về ⇒ ghi được; đã tải khách sạn khác ⇒ otherHotel; fail-closed khi đang hỏi lại / chưa tải / chưa biết khách sạn của vai trò', () => {
+  // Đã tải khách sạn của vai trò (null = vai trò), vai trò = 1.
+  assert.equal(util.readOnlyReasonOf(false, null, null, 1), null, 'đúng khách sạn của vai trò ⇒ ghi được');
+  assert.equal(util.readOnlyReasonOf(false, null, 1, 1), null, 'chọn chính khách sạn của vai trò ⇒ ghi được');
+  assert.equal(util.readOnlyReasonOf(false, null, 2, 1), 'pendingSearch', 'ô lọc đổi chưa tìm ⇒ dòng đang hiện vẫn của khách sạn 1 nhưng KHOÁ (không biết người dùng định ghi khách sạn nào)');
+  assert.equal(util.readOnlyReasonOf(false, 2, 2, 1), 'otherHotel', 'đã tải khách sạn 2 ⇒ chỉ đọc');
+  assert.equal(util.readOnlyReasonOf(false, 2, null, 1), 'pendingSearch', 'xoá ô lọc mà chưa tìm ⇒ dòng đang hiện vẫn của khách sạn 2 ⇒ vẫn KHOÁ');
+  assert.equal(util.readOnlyReasonOf(false, 1, null, 1), null);
+  assert.equal(util.readOnlyReasonOf(true, null, null, 1), 'checkingRole');
+  assert.equal(util.readOnlyReasonOf(false, undefined, null, 1), 'notLoaded');
+  assert.equal(util.readOnlyReasonOf(false, 2, 2, null), 'unknownRoleHotel');
+  assert.equal(util.readOnlyReasonOf(false, null, null, null), null, 'không chọn + chưa biết vai trò: máy chủ dùng khách sạn của vai trò ⇒ ghi được');
+});
+
+test('isOtherHotelOnScreen / readOnlyHintKey / needsGridReload', () => {
+  assert.equal(util.isOtherHotelOnScreen(undefined, 1), false);
+  assert.equal(util.isOtherHotelOnScreen(2, 1), true);
+  assert.equal(util.isOtherHotelOnScreen(null, 1), false);
+  assert.equal(util.readOnlyHintKey(null), '');
+  assert.equal(util.readOnlyHintKey('otherHotel'), 'partner-group.readOnlyHint');
+  assert.equal(util.readOnlyHintKey('pendingSearch'), 'partner-group.readOnlyHints.pendingSearch');
+  assert.deepEqual([util.needsGridReload(null, 1), util.needsGridReload(1, 2), util.needsGridReload(1, 1)], [true, true, false]);
+});
+
+test('listFailureMessage (review A-140): status false + câu ⇒ câu của máy chủ (đã cắt); thành công / phong bì lạ / không câu ⇒ \'\' (không báo)', () => {
+  const tooMany = 'Khách sạn đang xem có hơn 1000 nhóm đối tác khớp bộ lọc — hãy lọc hẹp hơn theo Mã / Tên';
+  assert.equal(util.listFailureMessage({ ok: false, message: ' ' + tooMany + ' ' }), tooMany);
+  assert.equal(util.listFailureMessage({ ok: true, message: 'Thành công' }), '');
+  assert.equal(util.listFailureMessage({ ok: false, message: '' }), '');
+  assert.equal(util.listFailureMessage({ ok: false }), '');
+  assert.equal(util.listFailureMessage({ ok: undefined, message: 'x' }), '', 'không chắc là lỗi ⇒ không báo');
+  assert.equal(util.listFailureMessage(null), '');
+});
+
+test('writeHotelIdOf (A-145): hộp ghi gửi khách sạn ĐÃ BIẾT — đang xem khách sạn của vai trò (viewed = null) ⇒ gửi khách sạn của vai trò (KHÁC null, máy chủ đối chiếu ⇒ 403 khi vai trò đổi giữa chừng); chỉ null khi chưa biết cả hai', () => {
+  assert.equal(util.writeHotelIdOf(null, 7), 7, 'xem khách sạn của vai trò ⇒ gửi Id vai trò, không gửi null');
+  assert.equal(util.writeHotelIdOf(undefined, 7), 7);
+  assert.equal(util.writeHotelIdOf(9, 7), 9, 'lượt tải đọc chéo ⇒ khách sạn của dòng đang hiện (lưới đã chỉ đọc, máy chủ vẫn 403)');
+  assert.equal(util.writeHotelIdOf(7, null), 7);
+  assert.equal(util.writeHotelIdOf(null, null), null, 'chưa biết gì ⇒ null (hộp còn chặn bằng sameHotel)');
+  assert.equal(util.writeHotelIdOf(0, -3), null, 'Id không dương ⇒ bỏ');
+  const payload = util.buildWritePayload({ code: 'A', name: 'B', isOta: false, status: true }, util.writeHotelIdOf(null, 7), false);
+  assert.equal(payload.hotelId, 7, 'payload Thêm mang khách sạn của vai trò');
+});

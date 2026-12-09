@@ -154,6 +154,8 @@ Tệp tạm của lần nhập nằm ở chỗ tạm của máy chủ, KHÔNG ph
 
 **M2 — Xác nhận (`confirm`, `dialog-md`).** Tiêu đề "Nhập [N] khách vào đơn [BookingReference]?"; câu hậu quả "Chính sách trùng: [tên]. [L] dòng Lỗi sẽ không được nhập; dòng Cảnh báo xử lý theo chính sách đã chọn."; nút `Nhập N khách` (chính, không phải nút nguy hiểm) / `Huỷ`.
 
+**ĐỔI dev 2026-12-03 (nhóm B — decisions #93, `modules/Reservation/ui-review-ve-tinh-B.md` mục 5).** Hộp `dialog-2xl` (UI-06-13-10 — mã trước đó mở xl); dải bước «1 Chọn tệp › 2 Xem trước › 3 Kết quả»; bước 1 có dòng ngữ cảnh «Đơn có N phòng-đơn nhận khách», vùng thả có viền, dòng chín cột + chú thích luật «đúng một trong Mã phòng / Thứ tự phòng-đơn» và hạn giữ tệp; bước 2 lọc mức có số đếm, mức là pill theo tông, «Khi trùng hồ sơ*» bắt buộc không chọn sẵn (lỗi đỏ khi bấm Nhập); nút «Nhập N khách»; xác nhận đúng M2 («Nhập N khách vào đơn ‹BK›?», nêu số dòng Lỗi bị bỏ). Mục menu «Nhập khách từ tệp…».
+
 **Hình phác (M1, trạng thái 2).**
 ```
  M1 (2xl)  Nhập danh sách khách — đơn BK-2026-00600

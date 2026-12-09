@@ -14,6 +14,7 @@ public sealed class FolioBalanceView : IFolioBalanceView
     private const string RoomHour = "ROOM_HOUR";
     private const string EalIn = "EAL_IN";
     private const string EalOut = "EAL_OUT";
+    private const string CancelFee = "CANCEL_FEE";
 
     private readonly ITransactionRepository _transactions;
     private readonly IReservationRepository _reservations;
@@ -28,6 +29,9 @@ public sealed class FolioBalanceView : IFolioBalanceView
 
     /// <summary>Cột hẹp của giao dịch cho VW-22 (nhiều đơn).</summary>
     private sealed record BillRow(int ReservationId, int? FolioReservationRoomId, int Page, byte Nature, byte? PaymentKind, decimal Total);
+
+    /// <summary>Một giao dịch hiệu lực cho khối tiền (decisions #94.6): tính chất, mã gán, loại thanh toán, thành tiền có dấu — đầu vào CHUNG của <see cref="SumMoney"/>.</summary>
+    private readonly record struct MoneyLine(byte Nature, string? BindingCode, byte? PaymentKind, decimal Total);
 
     /// <summary>Tạo cửa đọc số dư.</summary>
     /// <param name="transactions">Repository giao dịch (có phạm vi khách sạn).</param>
@@ -47,7 +51,8 @@ public sealed class FolioBalanceView : IFolioBalanceView
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] R-08-09-4…8, 16, 17, 20: <c>Balance</c> = tổng <c>Total</c> mọi giao dịch (kể cả trang 100); <c>AsOfDate</c> trống hoặc sau ngày hệ thống = ngày hệ thống, KHÔNG lỗi. [Side-effect] Chỉ đọc.</remarks>
+    /// <remarks>[Rule] R-08-09-4…8, 16, 17, 20: <c>Balance</c> = tổng <c>Total</c> mọi giao dịch (kể cả trang 100); <c>AsOfDate</c> trống hoặc sau ngày hệ thống = ngày hệ thống, KHÔNG lỗi.
+    /// Reservation #113: thêm <see cref="FolioOrderBalance.RoomMoney"/> từ cùng lần đọc (không trang 100, không áp AsOfDate). [Side-effect] Chỉ đọc.</remarks>
     public async Task<FolioOrderBalance?> GetOrderBalanceAsync(int reservationId, DateTime? asOfDate = null, CancellationToken ct = default)
     {
         var reservation = await _reservations.FirstOrDefaultAsync(x => x.Id == reservationId, cancellationToken: ct);
@@ -62,15 +67,19 @@ public sealed class FolioBalanceView : IFolioBalanceView
         if (asOfDate is { } asOf)
         {
             var systemDate = (await _timeSystem.GetAsync(ct))?.Date;
-            var cap = asOf.Date;   // sau ngày hệ thống ⇒ ngày hệ thống, không lỗi (R-08-09-7)
+            var cap = systemDate is { } today && asOf.Date > today.Date ? today.Date : asOf.Date;   // sau ngày hệ thống ⇒ ngày hệ thống, không lỗi (R-08-09-7)
             counted = counted.Where(x => x.DateSystem.Date <= cap);
         }
 
         var folios = new List<FolioFolioBalance> { new(null, counted.Where(x => x.FolioReservationRoomId == null).Sum(x => x.Total), FolioRules.IsOrderCompleted(statuses, bills)) };
         folios.AddRange(rooms.OrderBy(x => x.Id).Select(room => new FolioFolioBalance(room.Id, counted.Where(x => x.FolioReservationRoomId == room.Id).Sum(x => x.Total), !FolioRules.IsOpenGroup(room.Status))));
         var receivables = rows.Where(x => x.Nature == 1 && x.PaymentKind == 3).ToList();
+        // Reservation decisions #113: khối tiền TỪNG Folio phòng-đơn từ CÙNG lần đọc trên (không thêm truy vấn) — công thức chung SumMoney của danh sách đơn (#94.6: không trang 100); không áp asOfDate.
+        var roomMoney = rows.Where(x => x.Page != FolioRules.CancelledPage && x.FolioReservationRoomId is not null)
+            .GroupBy(x => x.FolioReservationRoomId!.Value)
+            .ToDictionary(g => g.Key, g => SumMoney(g.Select(x => new MoneyLine(x.Nature, x.BindingCode, x.PaymentKind, x.Total)).ToList()));
         return new FolioOrderBalance(reservationId, counted.Sum(x => x.Total), folios, FolioRules.IsOrderCompleted(statuses, bills),
-            receivables.Where(x => x.Page != FolioRules.CancelledPage).Sum(x => x.Total), receivables.Count > 0);
+            receivables.Where(x => x.Page != FolioRules.CancelledPage).Sum(x => x.Total), receivables.Count > 0) { RoomMoney = roomMoney };
     }
 
     /// <inheritdoc />
@@ -118,6 +127,7 @@ public sealed class FolioBalanceView : IFolioBalanceView
         // Giao dịch GỐC tiền phòng: hiệu lực, không phải dòng điều chỉnh một phần, không phải dòng bổ sung F-08-08 (R-08-09-12).
         bool IsRoot(TxRow x) => x.ReferentType != 2 && x.PostMode != 1;
         var missing = new List<DateTime>();
+        var chargedNights = new List<DateTime>();   // công bố cho module khác (decisions #35): CÙNG tập «đã trả» của MissingNights
         bool enough;
         if (room.RentalType == ERentalType.Hour)
         {
@@ -127,6 +137,7 @@ public sealed class FolioBalanceView : IFolioBalanceView
         {
             var priceRows = await _prices.GetAllAsync(x => x.ReservationRoomId == reservationRoomId, ct);
             var paid = rows.Where(x => x.BindingCode == RoomDay && IsRoot(x)).Select(x => x.DateSystem.Date).ToHashSet();
+            chargedNights = paid.OrderBy(x => x).ToList();
             var exempt = priceRows.GroupBy(x => x.Date.Date).Where(g => g.All(x => !x.IsEffective) || g.Any(x => x.IsEffective && x.Price == 0)).Select(g => g.Key).ToHashSet();
             missing = FolioRules.MissingNights(room.CheckInTime, checkoutDate ?? room.CheckOutTime, systemDate ?? DateTime.MaxValue, sameDayCheckout, paid, exempt);
             enough = missing.Count == 0;
@@ -134,11 +145,77 @@ public sealed class FolioBalanceView : IFolioBalanceView
 
         var hourRows = rows.Where(x => x.BindingCode == RoomHour).ToList();
         var charged = rows.Where(x => x.BindingCode is RoomHour or EalOut && x.ChargedToTime != null).Select(x => x.ChargedToTime).DefaultIfEmpty().Max();
+        var cancelFees = rows.Where(x => x.BindingCode == CancelFee).ToList();   // công bố cho Reservation đợt 3 (decisions #38): chỉ THÊM, không đổi logic tiền
         return new FolioRoomFacts(reservationRoomId, !FolioRules.IsOpenGroup(room.Status), enough, missing, rows.Count, charged, hourRows.Sum(x => x.Total),
-            rows.Any(x => x.BindingCode is RoomHour or EalIn or EalOut), rows.Any(x => x.BindingCode == EalOut), setting?.AllowManualHourPrice ?? false);
+            rows.Any(x => x.BindingCode is RoomHour or EalIn or EalOut), rows.Any(x => x.BindingCode == EalOut), setting?.AllowManualHourPrice ?? false, chargedNights,
+            hourRows.Count > 0, cancelFees.Count > 0 ? cancelFees.Sum(x => x.Total) : null);
     }
 
     /// <inheritdoc />
     public async Task<bool> IsOrderCompletedAsync(int reservationId, CancellationToken ct = default)
         => (await GetOrderBalanceAsync(reservationId, null, ct))?.IsCompleted ?? false;
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Cùng điều kiện «đêm đã trả» của <see cref="GetRoomFactsAsync"/> (R-08-09-12: chỉ giao dịch GỐC ROOM_DAY, không trang 100) nhưng cho nhiều phòng-đơn một lần (không N+1 — lưới giá B1, sửa giá B2). [Side-effect] Chỉ đọc.</remarks>
+    public async Task<IReadOnlyDictionary<int, IReadOnlySet<DateTime>>> GetChargedNightsAsync(int reservationId, IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(reservationRoomIds);
+        var ids = reservationRoomIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, IReadOnlySet<DateTime>>();
+        var rows = await _transactions.SearchAsync(x => x.ReservationId == reservationId && x.UseReservationRoomId != null && ids.Contains(x.UseReservationRoomId.Value)
+                                                         && x.BindingCode == RoomDay && x.Page != FolioRules.CancelledPage, null,
+            x => new { RoomId = x.UseReservationRoomId!.Value, x.DateSystem, x.ReferentType, x.PostMode }, ct);
+        return rows.Where(x => x.ReferentType != 2 && x.PostMode != 1)   // giao dịch GỐC (như IsRoot của GetRoomFactsAsync)
+            .GroupBy(x => x.RoomId)
+            .ToDictionary(g => g.Key, g => (IReadOnlySet<DateTime>)g.Select(x => x.DateSystem.Date).ToHashSet());
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] Cùng công thức <c>Balance</c> của <see cref="GetOrderBalanceAsync"/> (không <c>asOfDate</c>): tổng <c>Total</c> mọi giao dịch của đơn kể cả trang 100 (R-08-09-4…8), cho nhiều đơn một lần
+    /// (danh sách đơn F-06-01 — không N+1). Cộng ở bộ nhớ sau MỘT lần chiếu hai cột (SQLite của test không cộng được <c>decimal</c> — như <c>SumByBillAsync</c>). [Side-effect] Chỉ đọc.</remarks>
+    public async Task<IReadOnlyDictionary<int, decimal>> GetOrderBalancesAsync(IReadOnlyCollection<int> reservationIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(reservationIds);
+        var ids = reservationIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, decimal>();
+        var rows = await _transactions.SearchAsync(x => ids.Contains(x.ReservationId), null, x => new { x.ReservationId, x.Total }, ct);
+        var sums = rows.GroupBy(x => x.ReservationId).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+        return ids.ToDictionary(id => id, id => sums.GetValueOrDefault(id));
+    }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] decisions #94.6: Σ Total mọi giao dịch không trang 100 &gt; 0 (thu ghi âm ⇒ đây là số dư Folio); gom VÀ lọc ngưỡng 0,005 ở CSDL (<c>ITransactionRepository.OwingReservationIdsAsync</c> —
+    /// HAVING, Reservation decisions #106 mục 8: không kéo số dư mọi đơn về bộ nhớ). [Side-effect] Chỉ đọc.</remarks>
+    public async Task<IReadOnlyList<int>> GetOwingReservationIdsAsync(CancellationToken ct = default)
+        => await _transactions.OwingReservationIdsAsync(0.005, ct);   // ngưỡng 0,005 đồng: bỏ sai số cộng số thực (decisions #94.6)
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] decisions #94.6: không trang 100; Charges = Nature 0 (mọi mã, giữ dấu), RoomPosted = phần ROOM_DAY / ROOM_HOUR / EAL_IN / EAL_OUT, Paid = Nature 1 (mọi loại, giữ dấu), Deposit = loại 1, Receivable = loại 3.
+    /// MỘT lần chiếu bốn cột rồi cộng ở bộ nhớ (SQLite của test không cộng decimal). [Side-effect] Chỉ đọc.</remarks>
+    public async Task<IReadOnlyDictionary<int, FolioListMoney>> GetListMoneyAsync(IReadOnlyCollection<int> reservationIds, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(reservationIds);
+        var ids = reservationIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, FolioListMoney>();
+        var rows = await _transactions.SearchAsync(x => ids.Contains(x.ReservationId) && x.Page != FolioRules.CancelledPage, null,
+            x => new { x.ReservationId, x.Nature, x.BindingCode, x.PaymentKind, x.Total }, ct);
+        var byOrder = rows.GroupBy(x => x.ReservationId).ToDictionary(g => g.Key, g => g.Select(x => new MoneyLine(x.Nature, x.BindingCode, x.PaymentKind, x.Total)).ToList());
+        return ids.ToDictionary(id => id, id => SumMoney(byOrder.GetValueOrDefault(id) ?? []));
+    }
+
+    /// <summary>
+    /// Công thức CHUNG của khối tiền (decisions #94.6) — danh sách đơn (<see cref="GetListMoneyAsync"/>) và từng Folio phòng-đơn (<see cref="FolioOrderBalance.RoomMoney"/>, Reservation #113):
+    /// Charges = Nature 0 (mọi mã, giữ dấu), RoomPosted = phần ROOM_DAY / ROOM_HOUR / EAL_IN / EAL_OUT, Paid = Nature 1 (mọi loại, giữ dấu), Deposit = loại 1, Receivable = loại 3.
+    /// Người gọi đã bỏ trang 100. Tác dụng phụ: không.
+    /// </summary>
+    private static FolioListMoney SumMoney(IReadOnlyCollection<MoneyLine> lines)
+    {
+        var charges = lines.Where(x => x.Nature == 0).ToList();
+        var paid = lines.Where(x => x.Nature == 1).ToList();
+        return new FolioListMoney(charges.Sum(x => x.Total), charges.Where(x => x.BindingCode is RoomDay or RoomHour or EalIn or EalOut).Sum(x => x.Total),
+            paid.Sum(x => x.Total), paid.Where(x => x.PaymentKind == 1).Sum(x => x.Total), paid.Where(x => x.PaymentKind == 3).Sum(x => x.Total));
+    }
 }

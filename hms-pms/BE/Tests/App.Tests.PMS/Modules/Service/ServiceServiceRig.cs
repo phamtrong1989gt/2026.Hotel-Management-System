@@ -75,6 +75,15 @@ public sealed class ServiceServiceRig : IDisposable
     /// <summary>Bộ kiểm quyền người dùng giả.</summary>
     public FakeAuthorizedUserResolver Users { get; }
 
+    /// <summary>Mức cô lập mà dịch vụ xin cho từng giao dịch (theo thứ tự) — test Serializable (A-140 C3 / A-142).</summary>
+    public List<System.Data.IsolationLevel> Isolations { get; } = [];
+
+    /// <summary>Việc chạy MỘT lần ở ĐẦU thân giao dịch kế tiếp (bên TRONG giao dịch) — dựng ca «người khác ghi chen» / bế tắc giả; tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
+    /// <summary>Việc chạy MỘT lần NGAY TRƯỚC khi mở giao dịch kế tiếp (NGOÀI giao dịch — tự commit) — dựng ca «hàng bị xoá chen giữa lúc nạp và lúc ghi» (<see cref="BeforeTransactionHook"/>); tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? BeforeNextTransaction { get; set; }
+
     /// <summary>MỘT request của người dùng thuộc đơn vị <paramref name="departmentId"/> (khách sạn của vai trò đó).</summary>
     /// <param name="departmentId">Đơn vị của vai trò.</param>
     /// <param name="onUserIdRead">Móc chạy MỘT lần ở lần đầu dịch vụ đọc <c>UserId</c> (giữa lúc nạp bản ghi và lúc lưu) — dựng ca «hàng bị đổi / xoá xen giữa»; null = không móc.</param>
@@ -92,7 +101,9 @@ public sealed class ServiceServiceRig : IDisposable
             : new HookableCurrentUserService(departmentId) { UserId = ActorId, OnUserIdRead = onUserIdRead };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new BeforeTransactionHook(
+            new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(db), Isolations, () => { var inside = InsideNextTransaction; InsideNextTransaction = null; inside?.Invoke(db); }),
+            () => { var before = BeforeNextTransaction; BeforeNextTransaction = null; before?.Invoke(db); });
         var serviceLog = new ListLogger<ServiceService>();
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var batch = new BatchActionExecutor(
@@ -194,7 +205,15 @@ public sealed class ServiceServiceRig : IDisposable
             Id = current.Id, Code = current.Code, Name = current.Name, UnitId = current.UnitId, BillType = current.BillType, IsAllowEditPrice = current.IsAllowEditPrice,
             IsDiscountTrans = current.IsDiscountTrans, IsCash = current.IsCash, RequirePaymentRef = current.RequirePaymentRef, WarehouseId = current.WarehouseId,
             ValidFrom = current.ValidFrom, ValidTo = current.ValidTo, Status = current.Status,
+            ExpectedUpdatedDate = CatalogEditStamp.Of(current.UpdatedDate, current.CreatedDate),   // như giao diện: gửi lại mốc của bản vừa nạp (A-142)
         };
+
+    /// <summary>Mốc hiện tại của dịch vụ <paramref name="id"/> đọc thẳng từ CSDL (như giao diện gửi lại mốc vừa nạp — A-142). Trả về: mốc, hoặc null khi không có.</summary>
+    public DateTime? StampOf(int id)
+    {
+        using var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
+        return App.Tests.PMS.Modules.Zone.EditStampReader.Of<App.Modules.PMS.Domain.Service>(db, id);
+    }
 
     /// <summary>Thêm một dịch vụ Revenue qua <c>Create</c> (ném khi lỗi) và trả Id.</summary>
     public async Task<int> CreateRevenueAsync(int departmentId, int typeId, int unitId, string code, string? name = null)

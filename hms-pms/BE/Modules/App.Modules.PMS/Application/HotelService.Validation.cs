@@ -114,6 +114,7 @@ public partial class HotelService
     /// <c>TaxAndServiceCharge</c> CÙNG khách sạn đang sửa (đọc chéo khách sạn qua <c>ICrossHotelReadRepository.GetAllFromHotelAsync</c> vì khách sạn đang sửa có thể khác khách sạn của vai trò).
     /// <para>[AI-PROPOSED — GAP G10] Giá trị KHÔNG đổi thì KHÔNG kiểm lại bằng đọc chéo: nó đã được kiểm lúc đặt (K77 đặt 5 / 10; module F-02-13 chặn Ngừng mức đang là mặc định — BR-M02-138) và <c>GetAllFromHotelAsync</c> của H1 đòi ngữ cảnh khách sạn của request —
     /// vai trò thuộc đơn vị CHƯA gán khách sạn (quản trị cấp công ty, khách sạn đầu tiên) sửa tên / liên hệ sẽ bị 400 «Đơn vị hiện tại chưa được gán khách sạn» nếu cứ kiểm.</para>
+    /// <para>Lệnh Sửa gọi hàm này HAI lần khi mức đổi (A-145): một lần sớm (báo lỗi trước cảnh báo mềm / xác nhận) và một lần TRONG giao dịch ghi SERIALIZABLE ngay trước khi ghi — lần sau là lần quyết định (mức bị tắt / xoá chen giữa ⇒ từ chối, không ghi).</para>
     /// Tham số: <paramref name="hotelId"/> — khách sạn đang sửa; <paramref name="serviceCharge"/> / <paramref name="taxRate"/> — hai ô gửi lên; <paramref name="currentServiceCharge"/> / <paramref name="currentTaxRate"/> — giá trị đang lưu; <paramref name="ct"/> — token huỷ.
     /// Trả về: (tên trường, thông điệp) khi sai; <c>null</c> khi hợp lệ. Tác dụng phụ: đọc CSDL khi giá trị đổi (không ghi).
     /// </summary>
@@ -143,6 +144,19 @@ public partial class HotelService
 
         return null;
     }
+
+    /// <summary>
+    /// Hàm làm gì: lệnh Sửa có ĐỔI một trong hai ô mức mặc định sang một mức (khác trống VÀ khác giá trị đang lưu) không — đúng điều kiện <see cref="CheckDefaultRatesAsync"/> phải tra <c>TaxAndServiceCharge</c>.
+    /// Dùng để quyết định giao dịch ghi của Sửa chạy SERIALIZABLE + kiểm lại mức trong giao dịch (A-145); trống / không đổi ⇒ false (GAP G10: không tra lại giá trị đã kiểm lúc đặt).
+    /// Tham số: hai ô gửi lên và hai giá trị đang lưu. Trả về: true khi phải tra mức. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="serviceCharge">Phí dịch vụ mặc định gửi lên.</param>
+    /// <param name="taxRate">Thuế mặc định gửi lên.</param>
+    /// <param name="currentServiceCharge">Phí dịch vụ mặc định đang lưu.</param>
+    /// <param name="currentTaxRate">Thuế mặc định đang lưu.</param>
+    /// <returns>Có phải tra mức không.</returns>
+    private static bool DefaultRatesNeedLookup(decimal? serviceCharge, decimal? taxRate, decimal? currentServiceCharge, decimal? currentTaxRate)
+        => (serviceCharge is { } fee && fee != currentServiceCharge) || (taxRate is { } rate && rate != currentTaxRate);
 
     /// <summary>
     /// Hàm làm gì: ánh xạ entity sang <see cref="HotelDTO"/> và gắn người tạo / sửa (<see cref="MinApplicationUserDTO"/>) qua <see cref="IUserMappingService"/>. Tham số: <paramref name="entity"/> — entity nguồn.

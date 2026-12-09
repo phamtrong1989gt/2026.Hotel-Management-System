@@ -7,10 +7,21 @@ public class ReservationFormContextDTO
     public string? CheckInTimeStandard { get; set; }
     public string? CheckOutTimeStandard { get; set; }
     public int MaxRoomsPerReservation { get; set; }
+
+    /// <summary>CF-16 của khách sạn — CHỈ để tương thích: KHÔNG dùng theo dev 2026-12-04 (decisions #95 — máy chủ chặn <c>HET_PHONG</c> khi vượt Tồn THẬT, không còn nới theo CF-16); trần ô Số phòng = Tồn.</summary>
     public int? OverbookingLimit { get; set; }
     public int MinutesBlock { get; set; }
     public bool HasRoomDayBinding { get; set; }
     public bool HasRoomHourBinding { get; set; }
     public List<ReservationOptionDTO> Payments { get; set; } = [];
     public List<ReservationOptionDTO> BookingStatuses { get; set; } = [];
+
+    /// <summary>Đối tác mặc định «Khách lẻ» (đang Sử dụng, nhóm đang Sử dụng) để form điền sẵn nhóm + đối tác; null nếu không có (dev chốt 2026-12-03).</summary>
+    public ReservationDefaultPartnerDTO? DefaultPartner { get; set; }
+
+    /// <summary>Ô «Phương thức cọc» (R-06-02-37): dịch vụ Payment + PaymentKind Deposit đang Sử dụng, theo Tên (dev chốt 2026-12-03).</summary>
+    public List<ReservationDepositServiceDTO> DepositServices { get; set; } = [];
+
+    /// <summary>Dịch vụ chọn sẵn: gán HSB <c>DEPOSIT</c> (còn hợp lệ) ⇒ nó; danh sách một mục ⇒ mục đó; còn lại null.</summary>
+    public int? DefaultDepositServiceId { get; set; }
 }

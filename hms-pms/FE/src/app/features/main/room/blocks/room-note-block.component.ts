@@ -3,7 +3,7 @@
 // Ngừng sử dụng VẪN hiện (R-02-08-3, cột Trạng thái); Loại trống = «Chưa phân loại» (R-02-08-4) — nhãn Loại tra từ categoryData `advancedNoteTypes` do hộp cha truyền xuống. Đang THÊM phòng (chưa có Id) khối KHOÁ thật.
 // UI/UX HOÃN: bảng nhỏ `g-simple-table` + `g-button` của lõi — KHÔNG CSS / màu / component riêng. Không phải màn kế thừa base ⇒ `OnPush` + signal cho trạng thái cục bộ.
 
-import { Component, DestroyRef, ChangeDetectionStrategy, booleanAttribute, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, ChangeDetectionStrategy, booleanAttribute, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { Subscription, firstValueFrom } from 'rxjs';
@@ -17,7 +17,8 @@ import { RoomAdvancedNoteDTO } from './room-blocks.model';
 import { NOTE_COLUMNS } from './room-blocks.columns';
 import { RoomAdvancedNoteService } from './room-advanced-note.service';
 import { RoomNotePickComponent } from './room-note-pick.component';
-import { noteLabelOf, noteRowsOf } from './room-blocks.util';
+import { blockActive, blockLockKey, noteLabelOf, noteRowsOf, removeFromBlock } from './room-blocks.util';
+import type { BlockState } from './room-blocks.util';
 
 @Component({
   selector: 'app-room-note-block',
@@ -32,8 +33,12 @@ export class RoomNoteBlockComponent {
   readonly roomId = input<number | null>(null);
   /** Mã phòng đang mở (chỉ để hiện trong hộp con). */
   readonly roomCode = input<string>('');
-  /** Khoá thật (đang Thêm phòng chưa có Id): không gọi mạng, nút Gắn khoá, hiện câu «Lưu phòng trước…». */
+  /** Khoá thật (đang Thêm phòng chưa có Id, hoặc hộp Sửa đã thấy đổi khách sạn): không gọi mạng, nút Gắn khoá, hiện câu theo `lockKey`. */
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** Lý do khoá: hộp Sửa đã thấy ĐỔI KHÁCH SẠN (cha truyền `hotelChanged`) ⇒ câu `room.blocks.hotelChanged` thay cho «Lưu phòng trước…» (review Room 2026-12-02). Chỉ đổi câu, không tự khoá — khoá vẫn do `disabled`. */
+  readonly hotelChanged = input(false, { transform: booleanAttribute });
+  /** Khoá i18n của câu hiện khi khối bị khoá (xem `blockLockKey`). */
+  protected readonly lockKey = computed(() => blockLockKey(this.hotelChanged()));
   /** Quyền xem của controller RoomAdvancedNote (Index): thiếu ⇒ ẩn cả khối. */
   readonly canView = input(false, { transform: booleanAttribute });
   /** Quyền Gắn (Edit của RoomAdvancedNote): thiếu ⇒ ẩn nút «Gắn ghi chú». */
@@ -67,16 +72,27 @@ export class RoomNoteBlockComponent {
   constructor() {
     this.destroyRef.onDestroy(() => this.loadSub?.unsubscribe());
     effect(() => {
-      const id = this.roomId();
-      const active = this.canView() && !this.disabled() && id !== null;
-      untracked(() => (active ? this.reload() : this.rows.set([])));
+      const active = blockActive(this.state());
+      untracked(() => (active ? this.reload() : this.clear()));
     });
+  }
+
+  /** Trạng thái HIỆN HÀNH của khối (đọc signal tại lúc gọi — dùng lại sau mỗi `await`, A-145). */
+  private state(): BlockState {
+    return { canView: this.canView(), disabled: this.disabled(), roomId: this.roomId() };
+  }
+
+  /** Khối khoá / thiếu quyền: huỷ lần tải đang bay (phản hồi muộn không được đổ lại lưới của khách sạn cũ) và xoá lưới. */
+  private clear(): void {
+    this.loadSub?.unsubscribe();
+    this.busy.set(false);
+    this.rows.set([]);
   }
 
   /** Tải lại lưới bằng GetByRoom (quyền Index của RoomAdvancedNote): phản hồi lỗi ⇒ lưới rỗng + cờ lỗi (interceptor đã toast); lần tải cũ còn bay bị huỷ. Tác dụng phụ: GET /GetByRoom. */
   reload(): void {
     const id = this.roomId();
-    if (id === null) return;
+    if (id === null || !blockActive(this.state())) return;   // khối đã khoá (đổi khách sạn) ⇒ không gọi mạng (A-145)
     this.loadSub?.unsubscribe();
     this.busy.set(true);
     this.failed.set(false);
@@ -105,7 +121,7 @@ export class RoomNoteBlockComponent {
     this.dialog.open(RoomNotePickComponent, {
       data: { roomId: id, roomCode: this.roomCode(), roleKey: keys, modulePrefix: 'room', moduleName: 'RoomAdvancedNote' },
       panelClass: 'dialog-sm', autoFocus: false, disableClose: true,
-    }).afterClosed().subscribe((res) => { if (res) this.reload(); });
+    }).afterClosed().subscribe((res) => { if (res && blockActive(this.state())) this.reload(); });   // khối đã khoá trong lúc hộp chọn mở ⇒ không tải lại (A-145)
   }
 
   /**
@@ -113,8 +129,9 @@ export class RoomNoteBlockComponent {
    * Tham số: `row` dòng cần gỡ. Tác dụng phụ: mở hộp xác nhận; gọi API xoá; toast.
    */
   async remove(row: RoomAdvancedNoteDTO): Promise<void> {
-    if (this.busy()) return;
-    const ok = await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, {
+    if (this.busy() || !blockActive(this.state())) return;
+    await removeFromBlock({
+      confirm: async () => (await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, {
       ...countConfirmDialogConfig(),
       panelClass: ['dialog-sm', 'dialog-confirmation'],
       data: {
@@ -124,19 +141,17 @@ export class RoomNoteBlockComponent {
         okLabel: this.translate.instant('room.note.removeOk'),
         cancelLabel: this.translate.instant('room.note.removeCancel'),
       },
-    }).afterClosed(), { defaultValue: false });
-    if (ok !== true) return;
-    this.busy.set(true);
-    try {
-      const res = await firstValueFrom(this.service.removeNote(row.roomId, row.advancedNoteId));
-      const m = this.adapter.mutation(res);
-      if (m.ok) this.snack.success({ title: m.message || this.translate.instant('room.note.removed') });
-      else this.snack.warn({ title: m.message || this.translate.instant('base.msg-not-data') });
-    } catch {
-      // lỗi mạng / HTTP: interceptor chung đã báo — chỉ nhả cờ bận và tải lại để lưới khớp máy chủ
-    } finally {
-      this.busy.set(false);
-      this.reload();
-    }
+    }).afterClosed(), { defaultValue: false })) === true,
+      state: () => this.state(),
+      send: () => firstValueFrom(this.service.removeNote(row.roomId, row.advancedNoteId)),
+      report: (res) => {
+        const m = this.adapter.mutation(res);
+        if (m.ok) this.snack.success({ title: m.message || this.translate.instant('room.note.removed') });
+        else this.snack.warn({ title: m.message || this.translate.instant('base.msg-not-data') });
+      },
+      locked: () => this.snack.warn({ title: this.translate.instant(this.lockKey()) }),   // khách sạn đổi trong lúc hộp xác nhận mở ⇒ không gửi
+      setBusy: (busy) => this.busy.set(busy),
+      reload: () => this.reload(),   // lỗi mạng / HTTP: interceptor chung đã báo — vẫn tải lại (khi khối còn mở) để lưới khớp máy chủ
+    });
   }
 }

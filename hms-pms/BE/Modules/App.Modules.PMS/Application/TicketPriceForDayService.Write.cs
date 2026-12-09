@@ -4,6 +4,7 @@ using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using PTCore.Application;
 using PTCore.Domain.Core;
 using PTCore.Persistence.Base;
@@ -108,6 +109,12 @@ public partial class TicketPriceForDayService
             // Người khác tạo trước ô này: không để lộ lỗi trùng khoá (R-04-01-25).
             return Reject<DayPriceWriteResultDTO>(DayPriceMessages.PriceChanged);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (áp giá ngày tranh khoá với lượt ghi giá ngày khác): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+            _logger.LogInformation("Deadlock khi áp giá ngày — giao dịch đã huỷ, báo người dùng thử lại.");
+            return Reject<DayPriceWriteResultDTO>(ResponseMessages.ConcurrentWrite);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<DayPriceWriteResultDTO>(ex); }
     }
 
@@ -172,6 +179,12 @@ public partial class TicketPriceForDayService
         {
             // Ô bị người khác đổi / xoá giữa lúc nạp và lúc xoá ⇒ không xoá ô nào, yêu cầu tìm kiếm lại.
             return Reject<DayPriceWriteResultDTO>(DayPriceMessages.PriceChanged);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (xoá giá ngày tranh khoá với lượt ghi giá ngày khác): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+            _logger.LogInformation("Deadlock khi xoá giá ngày — giao dịch đã huỷ, báo người dùng thử lại.");
+            return Reject<DayPriceWriteResultDTO>(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<DayPriceWriteResultDTO>(ex); }
     }

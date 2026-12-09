@@ -9,13 +9,13 @@ using PTCore.Domain.Core;
 namespace App.Modules.PMS.Controllers;
 
 /// <summary>
-/// Folio / sổ giao dịch của đơn (<see cref="Transaction"/>; MOD-08 · F-08-01, 02, 03, 04, 10, module #31 ĐỢT 1 — A-110) — route <c>api/main/Folio</c>, 23 endpoint (≤ 25; 16 đợt 1 + 7 đợt 2): đọc ×9 (Index / Detail / ReceiptView / CheckoutCondition) · ghi ×14 (quyền RIÊNG theo tệp luồng §3 và A-110 mục 8:
+/// Folio / sổ giao dịch của đơn (<see cref="Transaction"/>; MOD-08 · F-08-01, 02, 03, 04, 10, module #31 ĐỢT 1 — A-110) — route <c>api/main/Folio</c>, 29 endpoint (16 đợt 1 + 7 đợt 2 + 4 đợt 3 ở tệp partial <c>FolioController.Ops.cs</c> + xem trước tiền + phần Folio của danh sách đơn): đọc ×12 (Index / Detail / ReceiptView / CheckoutCondition / xem trước PostRoomCharge) · ghi ×17 (quyền RIÊNG theo tệp luồng §3 và A-110 mục 8:
 /// SavePageInfo · ClearPageInfo · PostService · AdjustPartial · PostCompensation · PostDiscount · PostPayment · CancelTransaction · Edit = lưu cấu hình số trang F-08-10).
 /// KHÔNG Xuất / Nhập Excel, KHÔNG Delete (sổ cái chỉ ghi thêm; huỷ = ghi giao dịch đảo dấu). Mọi lệnh ghi tiền mang <c>ExpectedDate</c> và <c>RequestId</c> (DC-08). Hành động nhạy cảm (<c>CancelTransaction</c>, <c>PostDiscount</c>, <c>PostCompensation</c>) khai <c>default: deny</c> ở script SSO.
 /// </summary>
 [Route("api/main/[controller]")]
 [ApiController]
-public class FolioController : BaseController<Transaction, IFolioService>
+public partial class FolioController : BaseController<Transaction, IFolioService>
 {
     /// <summary>Khởi tạo controller với dịch vụ Folio.</summary>
     /// <param name="service">Dịch vụ Folio.</param>
@@ -42,6 +42,12 @@ public class FolioController : BaseController<Transaction, IFolioService>
     [HttpGet("SearchBills")]
     public async Task<APIResponse<List<FolioBillDTO>>> SearchBills([FromQuery] FolioBillSearchCommand model, CancellationToken ct)
         => await Service.SearchBills(model, ct);
+
+    /// <summary>Mã phòng và Folio còn nợ của các đơn đang hiện ở danh sách chọn đơn.</summary>
+    [AuthorizePermission("Index")]
+    [HttpGet("GetOrderSummaries")]
+    public async Task<APIResponse<List<FolioOrderSummaryDTO>>> GetOrderSummaries([FromQuery] FolioOrderSummaryQuery model, CancellationToken ct)
+        => await Service.GetOrderSummaries(model, ct);
 
     /// <summary>Ngữ cảnh các hộp ghi (M5, M8, M9, M10).</summary>
     [AuthorizePermission("Index")]

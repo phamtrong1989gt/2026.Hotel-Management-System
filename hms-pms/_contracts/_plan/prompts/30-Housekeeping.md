@@ -6,7 +6,7 @@ controller: Housekeeping
 route: api/main/Housekeeping
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-12-01 (D-55 ở MODULES.md, A-117)
 phu_thuoc: []
 features: [F-05-03]
 tables:

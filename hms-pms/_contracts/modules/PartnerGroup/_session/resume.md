@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-23 (GEN) · `fp` = `6f63b6bdda0c81d1`
+- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `713061b2081a5d91`
 - Đã sinh (2026-11-23, pt-dev): spec 5 tệp + `_session` · BE 23 tệp mới (PartnerGroup + Partner chi-doc, service 4 tệp partial, controller 15 endpoint, export.json) + 8 repository thêm `CountByPartnerGroupAsync` + script SSO `sso-076` · FE 9 tệp (`features/main/partner-group`) + route + 2 tệp test node (17 ca) · test BE `Modules/PartnerGroup` 33 ca (11 tệp)
+- Sửa 2026-12-01 (A-140) — xem history. Sửa 2026-12-03 (FIX A-145, review toàn bộ danh mục Lô 4 — CHƯA có dòng history, điều phối ghi): hộp Thêm / Sửa gửi `hotelId` khách sạn đã biết lúc mở (`writeHotelIdOf`, khác null ⇒ máy chủ 403 khi lệch) + `hotelChanged` / `sameHotel` (kiểm lại sau mỗi await, khoá i18n `partner-group.hotelChanged`); 3 lô `MapFailure` + `Next(ctx.Now)`; Xoá đơn bắt 1205 ⇒ `ConcurrentWrite`; sso-076 bỏ `Detail` (decisions #12 đổi, #19); test BE `PartnerGroupBatchStampAndDeadlockTests`, test node `writeHotelIdOf` + wiring hộp đổi khách sạn
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 6 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: chạy lại gate độc lập (dotnet test · tsc · ngc · node test · layout-lint) → `pt-rev` (review BE + FE) → ghi dòng GEN; dev chạy script `sso-076` trên CSDL SSO rồi cấp quyền, tạo bảng `PartnerGroup` + `Partner` ở CSDL PMS; module #19 Partner DÙNG NGUYÊN `Partner` / `IPartnerRepository` của chuỗi này.
+- Điều phối: gate độc lập (dotnet test · ngc · node test · `npm run i18n:build` / `npm run check`) → review lượt A-145 → ghi dòng history; gỡ dòng `PartnerGroup/Detail` trên CSDL SSO (khối «Gỡ Detail thừa» cuối sso-076 — agent không chạy SQL).
+- Dev: xem trên trình duyệt — mở hộp Thêm, đổi vai trò sang khách sạn khác ở tab khác, Lưu ⇒ phải báo «Khách sạn đang làm việc đã đổi…», không ghi.
 
 ## Không đụng
 

@@ -1,0 +1,62 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — ShiftCashMovement module                      (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## ShiftCashMovement (root, IAggregateRoot, IHotelScoped) — THEO KHÁCH SẠN (H1, A-83, A-84); model + EF + repository ĐÃ CÓ (do #26 tạo) — dùng lại, KHÔNG đổi cột / EF
+## (đọc) Shift · ShiftSetting (CF-19) · Hotel (CF-31) · TimeSystem (khoá chia sẻ)
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08) qua lớp dùng chung CommandRequestGuard
+##
+## Atomic API scopes (TX-14: khoá chia sẻ TimeSystem → khoá độc quyền Shift; ReadCommitted):
+##   Add     → [tra RequestId] → kiểm đầu vào → TX-14 { ca chưa đóng của tôi (CA_CHUA_MO / CA_CHO_DUYET) → khoá Shift → kiểm Open → CF-19 → INSERT ShiftCashMovement → nhật ký AddCashMovement → CommandRequest }
+##   Void    → [tra RequestId] → kiểm lý do → TX-14 { RequireSameHotel(khoản) → khoá Shift của khoản → chủ ca / Open / chưa huỷ / không Bị từ chối → UPDATE IsVoided… → nhật ký VoidCashMovement → CommandRequest }
+##   Confirm / Reject → [tra RequestId] → kiểm ghi chú → TX-14 { RequireSameHotel(khoản) → khoá Shift → khác người chi / Pending / chưa huỷ / ca Open → UPDATE ApprovalStatus… → nhật ký → CommandRequest }
+##   ERR-STATE lưu CommandRequest ở giao dịch RIÊNG; ERR-BUSY và mọi từ chối khác không lưu.
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — ShiftCashMovement (Nộp két và chi tiền mặt trong ca)
+## Nguồn: PRD.md v1 · F-10-08 (R-10-08-1 … R-10-08-34) · prep-prompt.md (DEV CHỐT 2026-12-01, A-112) · _plan/prompts/27-ShiftCashMovement.md · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #27, pha spec + be + fe)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `ShiftCashMovement` ⇒ KHÔNG khai `rootEntity`.
+
+module:
+  name: ShiftCashMovement
+  modulePrefix: App
+  moduleName: Main                        # D1: route api/main, FE features/main
+  dataContext: B                          # Operational — THEO KHÁCH SẠN
+  dbSchema: dbo
+  dbTable: ShiftCashMovement
+  description: "Nộp két và chi tiền mặt trong ca (MOD-10 · F-10-08; K32 AddCashMovement · K33 VoidCashMovement · K34 ConfirmCashMovement · K35 RejectCashMovement): chủ ca ghi khoản tiền mặt đưa ra khỏi két (nộp két / chi), huỷ khoản ghi nhầm; khoản chi vượt hạn mức CF-19 chờ người thứ hai xác nhận hoặc từ chối. Không phải giao dịch; đếm mù."
+
+rootFeatures:
+  - searchPaged
+  - getById
+
+relatedTables:
+  - { entity: Shift,          modulePrefix: App, moduleName: Main, repo: IShiftRepository }          # chi-doc + khoá hàng TX-14 (IShiftRowLock, #26)
+  - { entity: ShiftSetting,   modulePrefix: App, moduleName: Main, repo: IShiftSettingRepository }   # chi-doc: PayoutApprovalLimit (CF-19)
+  - { entity: Hotel,          modulePrefix: App, moduleName: Main, repo: IHotelRepository }          # chi-doc: GateRunTimeoutSeconds (CF-31)
+  - { entity: TimeSystem,     modulePrefix: App, moduleName: Main, repo: ITimeSystemRepository }     # chỉ khoá chia sẻ (qua IShiftRowLock)
+  - { entity: CommandRequest, modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository } # doc-ghi: ĐÃ CÓ (#12)
+
+validation:
+  uniqueFields: []     # không có khoá tự nhiên
+
+categoryData:
+  enums: [EShiftCashMovementType, EShiftCashApprovalStatus]
+  sqlCache: []
+
+notes:
+  root: |
+    ShiftCashMovement là root DUY NHẤT (R33: 1 entity). Model + EF + repository + DbSet + DI do #26 tạo; #27 chỉ THÊM dịch vụ, controller, lệnh / DTO và test.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): HotelId repository đóng dấu (A-83). Lệnh ghi theo Id khoản ⇒ RequireSameHotelAsync (khách sạn khác ⇒ 403; không còn ⇒ NOT_FOUND); GetById ⇒ GetByIdAsync (403). KHÔNG UpdateWhereAsync / ExecuteUpdate — nạp bản ghi có phạm vi, cập nhật theo dõi + SaveChangesAsync.
+  locks: |
+    TX-14 dùng lại IShiftRowLock (#26): LockSystemTimeSharedAsync → LockShiftAsync(ShiftId của khoản / của ca tôi). SET LOCK_TIMEOUT = CF-31 + 5 giây ⇒ ShiftLockTimeoutException ⇒ ERR-BUSY (không lưu RequestId).
+  blindCount: |
+    Đếm mù (R-10-08-9, A-108): KHÔNG DTO / thông điệp nào trả TotalDrop / TotalPayout / ExpectedCash; chỉ từng khoản. Tiền kỳ vọng do Shift tính (ShiftService.ComputeCashAsync / báo cáo bàn giao) — module này không tính.
+  shiftJoint: |
+    Điểm nối DUY NHẤT vào #26: ShiftService.Report.cs — khối 5a (Drops) / 5b (Payouts) trần 200 khoản MỚI NHẤT mỗi khối + DropCount / PayoutCount (R88); tổng TotalDrop / TotalPayout tính trên MỌI khoản đã đọc ở máy chủ, không trên danh sách đã cắt trong DTO.
+  idempotency: |
+    DC-08: RequestId do FE sinh MỘT lần theo ý định (features/shared/request-intent.util.ts, bài học #22). Chỉ OK và ERR-STATE lưu theo RequestId.
+  repositoryAdditions: |
+    KHÔNG thêm hàm repository: đọc / đếm bằng hàm chung của IEntityBaseRepository (SearchPagedAsync, CountAsync, GetAllAsync, FirstOrDefaultAsync, RequireSameHotelAsync).

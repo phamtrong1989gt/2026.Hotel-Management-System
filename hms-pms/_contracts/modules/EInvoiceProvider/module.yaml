@@ -35,7 +35,7 @@ rootFeatures: []
 
 # ─── RELATED TABLES (cross-module references) ────────────────────────────────
 relatedTables:
-  - { entity: EInvoice,       modulePrefix: App, moduleName: Main, repo: IEInvoiceRepository }          # chi-doc: model TẠO MỚI ở #33, module hoá đơn dùng nguyên
+  - { entity: EInvoice,       modulePrefix: App, moduleName: Main, repo: IEInvoiceRepository }          # chi-doc: model TẠO MỚI ở #33, module hoá đơn dùng nguyên; EInvoiceStatus gắn [CategoryEnum] từ #34 (categoryData của module hoá đơn — module này không dùng khoá đó)
   - { entity: Transaction,    modulePrefix: App, moduleName: Main, repo: ITransactionRepository }       # chi-doc: thêm MỘT hàm đếm theo mức thuế (R-09-05-16)
   - { entity: Hotel,          modulePrefix: App, moduleName: Main, repo: IHotelRepository }             # chi-doc
   - { entity: CommandRequest, modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }    # doc-ghi
@@ -60,11 +60,13 @@ notes:
     THEO KHÁCH SẠN (H1): bốn bảng sở hữu + EInvoice cài IHotelScoped; repository kế thừa HotelScopedRepository. KHÔNG UpdateWhereAsync / ExecuteUpdate; KHÔNG [CategorySql] / cache danh mục; dịch vụ KHÔNG tiêm IPmsDbContext.
   adapters: |
     Ba bộ chuyển đổi MINVOICE / FAST / VIETTEL khai báo TĨNH trong mã (khoá riêng, cờ bắt buộc, kiểu, mặc định, bảng 20 khả năng) — nguồn doc/modules/MOD-09_hoa-don-dien-tu/06_tich-hop.md mục «Bảng khả năng»; «không có (KC)» khai KHÔNG có. KHÔNG có mã gọi mạng.
+    Bộ GIẢ LẬP SIMULATOR (#34, A-144; decisions #29) khai ở danh sách RIÊNG EInvoiceProviderAdapters.TestOnly, KHÔNG ở All (All giữ đúng ba nhà cung cấp thật); Catalog = All + TestOnly dùng cho Find (PROVIDER_NOT_INSTALLED, HasAdapter) và GetAdapters.
+    SIMULATOR chỉ dùng với cấu hình nhãn Thử: Thêm / Sửa với EnvironmentLabel = Thật ⇒ SIMULATOR_REAL_ENVIRONMENT (IsTestOnly; module hoá đơn #34 chặn tiếp lúc ký). Không khoá riêng, không gọi mạng.
     Giá trị mặc định của khoá (KVL, "1") chỉ để giao diện điền sẵn ở hộp Thêm; máy chủ không tự chèn [AI-PROPOSED].
   idempotency: |
     R-09-04-33 / R-09-05-19: RequestId (≤ 64) + CommandRequestGuard; tra TRƯỚC khi kiểm khoảng hiệu lực / trùng; chỉ lưu OK (cùng giao dịch) và ERR-STATE. Yêu cầu xác nhận (đóng dòng cũ, xoá giá trị khoá) KHÔNG lưu.
   concurrency: |
     Thêm / sửa cấu hình: giao dịch Serializable (không có chỉ mục duy nhất cho khoảng hiệu lực). Deadlock / vỡ chỉ mục duy nhất (ConcurrentWriteConflict) ⇒ tra lại RequestId, không có thì «Cấu hình vừa được người khác thay đổi, vui lòng thử lại.» [AI-PROPOSED].
-    Sửa mang ExpectedEffectiveTo + ExpectedIsActive: dòng bị đóng / tắt giữa chừng ⇒ ERR-STATE [AI-PROPOSED].
+    Sửa mang ExpectedEffectiveTo + ExpectedIsActive + ExpectedUpdatedDate ([Required]; UpdatedDate ?? CreatedDate lúc mở hộp, so theo tick, mốc ghi luôn tăng — A-140 C2): dòng bị đóng / tắt hoặc người khác sửa trường bất kỳ giữa chừng ⇒ ERR-STATE [AI-PROPOSED].
   log: |
     R-09-04-36 / 37: mỗi lệnh MỘT dòng thao tác; sửa thêm một dòng mỗi trường đổi «nhãn: cũ → mới». Dòng cấu hình ghi theo Id dòng (đối tượng = controller); thiết lập ghi tên đối tượng EInvoiceSetting.

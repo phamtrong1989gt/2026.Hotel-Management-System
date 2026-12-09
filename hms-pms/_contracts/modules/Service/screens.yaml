@@ -28,6 +28,7 @@ screens:
   # Nút trang: Thêm dịch vụ (từ form-dialog) · Xuất Excel · Nhập Excel (ImportTemplate + Import → hộp lõi) · Lịch sử (nút lõi). Nút dòng: Sửa (bấm đúp cũng mở) · Đổi giá, thuế, phí (chỉ Revenue, quyền ChangePricing — khai ở extraScreens/ServicePricingForm).
   # Menu «Hành động (N)» + «Bỏ chọn»: Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng (hộp xác nhận đếm tham chiếu, recipe B24) · Đổi thuế suất · Đổi phí dịch vụ (hộp nhập MỘT giá trị — GAP G1) · Xoá hàng loạt (mục phá huỷ đặt CUỐI).
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở footer hộp Sửa).
+  # Đổi khách sạn khi màn đang mở (A-140 C7 / A-142, lessons #25): lưới tăng lượt hotelTurn, bỏ dòng + lựa chọn của khách sạn cũ; MỌI lệnh ghi hàng loạt (kể cả «Thử lại», hộp xác nhận, hai hộp chờ của Đổi thuế / phí) qua sameTurn — lượt cũ ⇒ báo service.hotelChanged rồi không gửi.
   - name: ServiceList
     type: list
     ui: { goal: "Xem, tìm, nhập / xuất Excel và thao tác nhiều dòng dịch vụ của khách sạn đang làm việc.", emphasis: [code, name] }
@@ -42,12 +43,12 @@ screens:
       - { field: price, cell: text, width: 130 }
       - { field: taxRate, cell: text, width: 100 }
       - { field: serviceCharge, cell: text, width: 120 }
-      - { field: status, cell: status, preset: active, find: bool, width: 150 }
-      - { field: isNET, cell: bool, width: 130 }
+      - { field: status, cell: status, preset: active, find: bool }   # bỏ width tay (UL27, A-140 C8 — review 2026-12-03, A-142): rộng theo chuẩn của lõi
+      - { field: isNET, cell: bool }   # bốn cột cờ bỏ width tay (UL27, kinds/list.md L10 — A-145): lõi tự tính
       - { field: billType, cell: category, key: billTypes, width: 160 }
-      - { field: isAllowEditPrice, cell: bool, width: 120 }
-      - { field: isDiscountTrans, cell: bool, width: 130 }
-      - { field: isCash, cell: bool, width: 120 }
+      - { field: isAllowEditPrice, cell: bool }
+      - { field: isDiscountTrans, cell: bool }
+      - { field: isCash, cell: bool }
       - { field: warehouseName, cell: text, width: 160 }
       - { field: validFrom, cell: date, width: 130 }
       - { field: validTo, cell: date, width: 130 }
@@ -58,57 +59,53 @@ screens:
     bulkActions: [export, custom, delete]
     statusChips: { field: status }
 
-  # ─── S2: Hộp thêm / sửa dịch vụ (dialog-xl cho CẢ HAI Nature — GAP G2, dialog.size chỉ MỘT giá trị) ──
-  # UI/UX HOÃN (nợ ui-debt.md, dev chốt 2026-11-22): bản cơ bản theo ux/kinds/form-dialog — các nhóm không áp dụng cho Nature của loại đang chọn bị ẨN (`visibleWhen`).
-  # Nhóm «Thông tin chính»: Loại dịch vụ* (chọn khi THÊM — SearchServiceTypes ActiveOnly; KHOÁ khi sửa) · Mã* · Tên* · Đơn vị tính* (Revenue; SearchUnits — đơn vị của khách sạn, chỉ đơn vị Sử dụng + đơn vị đang gắn) · Trạng thái (bật sẵn).
-  # Nhóm «Giá, thuế, phí» (Revenue): Giá niêm yết* (số nguyên đồng; về 0 + khoá khi Giao dịch Discount) · Thuế suất* (SỐ tự do 0–100 + ô «Chọn từ danh mục» ← SearchTaxLevels; điền sẵn GetCreateDefaults) ·
-  #   Phí dịch vụ (%)* (SỐ tự do 0–100, ≤ 2 chữ số thập phân + «Chọn từ danh mục» ← SearchChargeLevels) · Giá đã gồm thuế phí (bật sẵn). KHI SỬA nhóm này CHỈ ĐỌC («Muốn đổi, dùng nút Đổi giá, thuế, phí ở dòng»).
-  #   Cảnh báo mềm M7 «mức thuế chưa có trong danh mục» (R-02-10-13) và M8 Đặt cọc / Hoàn tiền không tiền mặt (R-02-10-27): chữ FE, hộp xác nhận lần lượt (UI-02-10-6).
-  # Nhóm «Cách ghi giao dịch» (Revenue): Cách ghi bill* (khoá khi Discount) · Cho sửa giá · Giao dịch Discount · Kho xuất khi bán (SearchWarehouses + «Mặc định: Kho chính»; chỉ khi BillType = BillItems) ·
-  #   Có hiệu lực từ / đến (chỉ khi Giao dịch Discount).
-  # Nhóm «Thanh toán» (Payment): ô «Vào tiền mặt» là ô chọn Có / Không KHÔNG chọn sẵn — `key: flagYesNo` là tên giữ chỗ, FE dựng hai lựa chọn tay (GAP G5: khung chưa có control «bool bắt buộc không điền sẵn», recipe B25); Vào tiền mặt của ca* (Có / Không, KHÔNG chọn sẵn; ẩn ở Receivable) · Bắt buộc mã tham chiếu thanh toán (chỉ khi Không, hoặc ngay ở Receivable; bật sẵn).
+  # ─── S2: Hộp thêm / sửa dịch vụ (dialog-lg cho CẢ HAI Nature — dialog.size chỉ MỘT giá trị) ──
+  # Dev 2026-12-09 «ưu tiên dễ nhập»: ô hay nhập đứng đầu đúng thứ tự gõ (Loại · Mã · Tên · Đơn vị · Giá · Thuế · Phí), ô ít dùng gom ở «Tuỳ chọn khác»; ô không áp dụng cho Nature bị ẨN (`visibleWhen`).
+  # Loại dịch vụ: chọn khi THÊM (SearchServiceTypes ActiveOnly), KHOÁ khi sửa. Giá / Thuế / Phí điền sẵn GetCreateDefaults, gõ đè được, KHÔNG có ô chọn mức từ danh mục; SearchTaxLevels chỉ nuôi cảnh báo mềm M7 «mức thuế chưa có trong danh mục» (R-02-10-13).
+  #   KHI SỬA: Giá / Thuế / Phí / Giá đã gồm thuế phí CHỈ ĐỌC («Muốn đổi, dùng nút Đổi giá, thuế, phí ở dòng»). M8 Đặt cọc / Hoàn tiền không tiền mặt (R-02-10-27): hộp xác nhận lần lượt (UI-02-10-6).
+  # Giao dịch Discount ⇒ Giá về 0 + khoá, Cách ghi bill khoá, hiện hai ngày. Kho xuất chỉ khi BillType = BillItems (SearchWarehouses + «Mặc định: Kho chính»).
+  # billType / isCash = nút chọn tròn (dev chê nhóm nút liền khối «không đẹp»). isCash KHÔNG chọn sẵn, ẩn ở Receivable — `key: flagYesNo` là tên giữ chỗ, FE dựng hai lựa chọn tay (GAP G5). Mã tham chiếu hiện khi Không, hoặc ngay ở Receivable. «Lưu và thêm mới» giữ Loại + Đơn vị.
+  # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu / Xoá, báo service.hotelChanged.
   - name: ServiceForm
     type: form-dialog
     ui: { goal: "Thêm dịch vụ mới (Revenue hoặc Payment) hoặc sửa dịch vụ đang chọn.", emphasis: [code, name] }
     mode: dual
-    dialog: { size: xl, variant: primary }
+    dialog: { size: lg, variant: primary }
     dto: ServiceDTO
     command: ServiceCommand
-    uses: [GetById, Create, Edit, Delete, SearchServiceTypes, SearchWarehouses, SearchUnits, SearchTaxLevels, SearchChargeLevels, GetCreateDefaults]
+    uses: [GetById, Create, Edit, Delete, SearchServiceTypes, SearchWarehouses, SearchUnits, SearchTaxLevels, GetCreateDefaults]
     nodes:
       - kind: form
         title: "Thông tin chính"
         nodes:
           - { field: serviceTypeId, control: select-api, apiUrl: api/main/Service/SearchServiceTypes, readonlyWhenEdit: true }
-          - { field: code, control: text }
+          - { field: code, control: text, readonlyWhenEdit: true }
           - { field: name, control: text }
           - { field: unitId, control: select-api, apiUrl: api/main/Service/SearchUnits, visibleWhen: "nature == 0" }
-          - { field: status, control: toggle, default: true }
-      - kind: form
-        title: "Giá, thuế, phí"
-        nodes:
           - { field: price, control: number, visibleWhen: "nature == 0" }
           - { field: taxRate, control: number, visibleWhen: "nature == 0" }
           - { field: serviceCharge, control: number, visibleWhen: "nature == 0" }
-          - { field: isNET, control: toggle, visibleWhen: "nature == 0" }
-      - kind: form
-        title: "Cách ghi giao dịch"
-        nodes:
-          - { field: billType, control: select, source: categoryData, key: billTypes, default: 0, visibleWhen: "nature == 0" }
-          - { field: isAllowEditPrice, control: toggle, default: false, visibleWhen: "nature == 0" }
-          - { field: isDiscountTrans, control: toggle, default: false, visibleWhen: "nature == 0" }
-          - { field: warehouseId, control: select-api, apiUrl: api/main/Service/SearchWarehouses, visibleWhen: "billType == 1" }
-          - { field: validFrom, control: date, visibleWhen: "isDiscountTrans == true" }
-          - { field: validTo, control: date, visibleWhen: "isDiscountTrans == true" }
       - kind: form
         title: "Thanh toán"
         nodes:
-          - { field: isCash, control: select, source: categoryData, key: flagYesNo, visibleWhen: "nature == 1" }
+          - { field: isCash, control: radio, source: categoryData, key: flagYesNo, visibleWhen: "nature == 1" }
           - { field: requirePaymentRef, control: toggle, visibleWhen: "nature == 1" }
+      - kind: form
+        title: "Tuỳ chọn khác"
+        nodes:
+          - { field: isNET, control: toggle, visibleWhen: "nature == 0" }
+          - { field: isAllowEditPrice, control: toggle, default: false, visibleWhen: "nature == 0" }
+          - { field: billType, control: radio, source: categoryData, key: billTypes, default: 0, visibleWhen: "nature == 0" }
+          - { field: warehouseId, control: select-api, apiUrl: api/main/Service/SearchWarehouses, visibleWhen: "billType == 1" }
+          - { field: isDiscountTrans, control: toggle, default: false, visibleWhen: "nature == 0" }
+          - { field: status, control: toggle, default: true }
+          - { field: validFrom, control: date, visibleWhen: "isDiscountTrans == true" }
+          - { field: validTo, control: date, visibleWhen: "isDiscountTrans == true" }
 
   # ─── S3: Đổi giá, thuế, phí (dialog-md) — nút dòng của dịch vụ Revenue, quyền ChangePricing ──
   # Tên dịch vụ + loại ở đầu hộp; bốn ô Giá* · Thuế suất* · Phí dịch vụ (%)* · Giá đã gồm thuế phí (+ «Chọn từ danh mục»); KHÔNG điền sẵn mức mặc định (R-02-10-12);
   # ghi chú nổi «Giá, thuế, phí mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu». Nút «Lưu thay đổi» khoá khi chưa hợp lệ / chưa đổi gì → xác nhận giá cũ → mới (ServicePricingConfirm).
+  # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu, báo service.hotelChanged.
   - name: ServicePricingForm
     type: form-dialog
     ui: { goal: "Đổi giá niêm yết, thuế suất, phí dịch vụ và cờ giá đã gồm thuế phí của một dịch vụ doanh thu.", emphasis: [price] }
@@ -116,7 +113,7 @@ screens:
     dialog: { size: md, variant: primary }
     dto: ServiceDTO
     command: ChangeServicePricingCommand
-    uses: [ChangePricing]
+    uses: [ChangePricing, SearchTaxLevels, SearchChargeLevels]
     nodes:
       - kind: form
         nodes:

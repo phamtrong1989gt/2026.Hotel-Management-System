@@ -1,0 +1,68 @@
+<!-- overdue/declaration-overdue.component.html — M12 «Nhắc khai báo quá hạn» (list chỉ đọc; ux/kinds/list.md). Hàng tab chung; dải thẻ đếm bấm được (L6, giữ số cũ khi tải); thẻ phòng chưa có hồ sơ.
+     #findTpl: ô mặc định <g-cell-find> theo `param` (Tình trạng hạn = ô lọc cột Thời gian) — KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34). #cellTpl: Họ tên (dòng phụ số giấy tờ; thiếu khách «Chưa có khách») · Thời gian (chữ màu — một cột màu mạnh). -->
+<ng-template #emptyTpl>
+  @if (params['deadlineState'] === 0 || params['deadlineState'] === '0') {
+    <g-empty-state icon="task_alt" title="declaration.overdue.emptyOverdue" actionLabel="declaration.overdue.showAll" (action)="showAll()" />
+  } @else {
+    <g-empty-state icon="filter_alt_off" title="declaration.overdue.emptyFiltered" actionLabel="declaration.clearFilter" (action)="setDefaultFind()" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('fullName') {
+      <div class="g-stack">
+        @if (element.guestKind === 2 && !element.fullName) {
+          <span class="g-text--muted">{{ 'declaration.noGuest' | translate }}</span>
+        } @else {
+          <span class="g-text--strong" [attr.title]="element.fullName">{{ element.fullName || '—' }}</span>
+        }
+        <span class="g-text--xs g-text--muted">{{ element.identificationCard }}</span>
+      </div>
+    }
+    @case ('missingLabels') {
+      <span [attr.title]="(element.missingLabels || []).join(' · ')">{{ (element.missingLabels || []).join(' · ') || '—' }}</span>
+    }
+    @case ('minutesOverdue') {
+      <span class="g-text--strong" [class]="timeCell(element).tone">{{ timeCell(element).text }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'alarm'" [title]="'declaration.overdue.title' | translate" />
+    <app-declaration-tabs page="overdue" />
+    @if (hasRole(roleKey['Index'])) {
+      <div class="g-cluster g-gap-2" role="group" [attr.aria-label]="'declaration.overdueStrip' | translate" [attr.aria-busy]="countsLoading">
+        <g-button type="outlined" size="sm" [color]="(counts?.overdueVietnam ?? 0) > 0 ? 'danger' : 'neutral'" (click)="applyCard(0, 0)">{{ 'declaration.counts.vietnam' | translate: { n: counts?.overdueVietnam ?? 0 } }}</g-button>
+        <g-button type="outlined" size="sm" [color]="(counts?.overdueForeign ?? 0) > 0 ? 'danger' : 'neutral'" (click)="applyCard(0, 1)">{{ 'declaration.counts.foreign' | translate: { n: counts?.overdueForeign ?? 0 } }}</g-button>
+        <g-button type="outlined" size="sm" [color]="(counts?.overdueNoGuest ?? 0) > 0 ? 'danger' : 'neutral'" (click)="applyCard(0, 2)">{{ 'declaration.counts.noGuest' | translate: { n: counts?.overdueNoGuest ?? 0 } }}</g-button>
+        <g-button type="outlined" size="sm" color="neutral" (click)="applyCard(2, null)">{{ 'declaration.counts.undetermined' | translate: { n: counts?.undetermined ?? 0 } }}</g-button>
+        @if (countsError) {
+          <g-button type="text" size="sm" icon="refresh" (click)="loadCounts()">{{ 'declaration.retry' | translate }}</g-button>
+        }
+        @if (computedAt) {
+          <span class="g-text--xs g-text--muted">{{ 'declaration.overdue.computedAt' | translate: { time: (computedAt | date: 'HH:mm:ss') } }}</span>
+        }
+      </div>
+      <div class="g-cluster g-gap-2">
+        <span class="g-text--xs">{{ 'declaration.overdue.roomsWithoutRecord' | translate: { n: counts?.roomsWithoutRecord ?? 0 } }}</span>
+        @if ((counts?.roomsWithoutRecord ?? 0) > 0) {
+          <g-button type="text" size="sm" icon="sync" [disabled]="!refreshRange" (click)="openRefresh()">{{ 'declaration.overdue.openRefresh' | translate }}</g-button>
+        }
+      </div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

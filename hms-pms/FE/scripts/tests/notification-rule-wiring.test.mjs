@@ -186,6 +186,21 @@ function unwired(editSource, listSource) {
   ].filter(([, ok]) => !ok).map(([name]) => name);
 }
 
+/** ERR-STATE ⇒ dải stale + «Nạp lại» như hộp Mẫu (A-145): màn đặt / xoá `staleMessage`, khuôn hiện dải có nút reload(). */
+function staleBandWired(editSource, html) {
+  return /if \(outcome\.stale !== undefined\) \{\s*this\.staleMessage = outcome\.stale;/.test(editSource)
+    && /if \(outcome === 'loaded'\) this\.staleMessage = '';/.test(editSource)
+    && /@if \(staleMessage\) \{[\s\S]*?\{\{ staleMessage \}\}[\s\S]*?\(click\)="reload\(\)"/.test(html);
+}
+
+test('ERR-STATE hiện dải stale + «Nạp lại» (A-145); đột biến bỏ từng chỗ bị bắt', () => {
+  const html = read(join(DIR, 'edit', 'notification-rule-edit.component.html'));
+  assert.equal(staleBandWired(edit, html), true);
+  assert.equal(staleBandWired(edit.replace('this.staleMessage = outcome.stale;', ''), html), false);
+  assert.equal(staleBandWired(edit.replace("if (outcome === 'loaded') this.staleMessage = '';", ''), html), false);
+  assert.equal(staleBandWired(edit, html.replace('@if (staleMessage) {', '@if (false) {')), false);
+});
+
 test('màn nối đúng các hàm thuần; đột biến bỏ từng chỗ bị bắt', () => {
   assert.deepEqual(unwired(edit, component), []);
   assert.deepEqual(unwired(edit.replace('mergeWithFresh(raw, touched, payload)', 'raw'), component), ['đọc lại trước khi sửa + gộp ô chưa chạm']);
@@ -212,5 +227,8 @@ test('route FE đăng ký đúng RouterLink của script SSO', () => {
   assert.match(routes, /path: 'notification-rule',[\s\S]{0,300}NotificationRuleComponent/);
   const sql = read(join(ROOT, '..', 'scripts', 'sql', '2026-11-29_sso-093_notification-rule.sql'));
   assert.ok(sql.includes("N'notification-rule'"));
-  assert.ok(sql.includes("(N'NotificationRule', 'TBAO'"));
+  // A-140 C1: menu theo cấu trúc hai vùng sso-096 — «Thiết lập» ▸ «Thông báo», không còn vùng gốc cũ TBAO.
+  assert.ok(sql.includes("(N'NotificationRule', 'TB'"));
+  assert.ok(sql.includes("('TB', 'TL', N'Thông báo'"));
+  assert.ok(!sql.includes("('TBAO', NULL"), 'không khai nhóm gốc cũ');
 });

@@ -1,0 +1,30 @@
+<!-- parts/guest-report-print.component.html — khung in riêng (hiện khi bấm In; bố cục A4 HOÃN — ui-debt.md). Đầu in theo LF-M15-02; bảng g-simple-table đủ cột (không Ghi chú) + hàng Tổng. -->
+<section class="g-fg" [attr.aria-label]="'guest-report.printTitle' | translate">
+  <div class="g-cluster g-gap-2">
+    <div class="g-fg__head"><mat-icon>print</mat-icon><h3 class="g-h6 g-m-0">{{ 'guest-report.printTitle' | translate }}</h3></div>
+    <g-button size="sm" type="text" color="neutral" icon="close" (click)="closed.emit()">{{ 'guest-report.closePrint' | translate }}</g-button>
+  </div>
+  <div class="g-cluster g-gap-2">
+    @if (data.header.logo) { <img [src]="data.header.logo" [attr.alt]="data.header.hotelName" height="56" /> }
+    <div class="g-stack g-stack--xs">
+      @if (data.header.companyReportTitle1) { <p class="g-m-0"><strong>{{ data.header.companyReportTitle1 }}</strong></p> }
+      @if (data.header.companyReportTitle2) { <p class="g-m-0">{{ data.header.companyReportTitle2 }}</p> }
+      <p class="g-m-0"><strong>{{ data.header.hotelName }}</strong></p>
+      @if (data.header.address) { <p class="g-m-0">{{ data.header.address }}</p> }
+    </div>
+  </div>
+  <h2 class="g-h5 g-m-0">{{ data.header.reportName | uppercase }}</h2>
+  <p class="g-m-0">{{ data.header.filterText }}</p>
+  <p class="g-text--xs g-m-0">{{ 'guest-report.printMeta' | translate: { at: (data.header.dataAt | date: 'dd/MM/yyyy HH:mm'), by: printedBy } }}</p>
+  @if (kind === K.GuestsByNationality && data.guests; as g) {
+    <p class="g-m-0">{{ 'guest-report.guests.summaryLine' | translate: g.summary }}</p>
+  }
+  @if (kind === K.GuestPayments && data.payments; as p) {
+    <g-simple-table [columns]="methodCols" [rows]="p.methods" [footer]="p.methodTotal" footerLabelColumn="serviceName" caption="guest-report.payments.methods" emptyText="guest-report.empty" />
+    <g-simple-table [columns]="shiftCols" [rows]="p.shifts" [footer]="p.shiftTotal" footerLabelColumn="label" caption="guest-report.payments.shifts" emptyText="guest-report.empty" />
+  }
+  @if (table; as t) {
+    <g-simple-table [columns]="columns" [rows]="t.rows" [footer]="t.total" [footerLabelColumn]="footerLabelColumn" caption="guest-report.printTitle" emptyText="guest-report.empty" />
+    @for (n of t.notes; track $index) { <p class="g-text--xs g-text--muted g-m-0">{{ n }}</p> }
+  }
+</section>

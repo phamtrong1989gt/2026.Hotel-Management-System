@@ -45,4 +45,11 @@ public class EditAdvancedNoteCommand
     /// </summary>
     [Required(ErrorMessage = "Trạng thái không được để trống")]
     public bool? Status { get; set; }
+
+    /// <summary>
+    /// Mốc khoá lạc quan (A-140 C2): <c>UpdatedDate ?? CreatedDate</c> của bản ghi lúc người dùng mở hộp Sửa — giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ. Lệch (so theo tick) ⇒ ERR-STATE <see cref="CatalogEditStamp.StateChangedMessage"/> (<c>Field = ExpectedUpdatedDate</c>), không ghi.
+    /// Kiểu <c>DateTime?</c> + <c>[Required]</c> (lessons #13): JSON thiếu trường bị từ chối thay vì lặng lẽ bỏ khoá lạc quan.
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

@@ -1,5 +1,6 @@
 {
   "service": {
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "title": "Quản lý dịch vụ",
     "title-l": "Danh sách dịch vụ",
     "modal-create": "Thêm mới dịch vụ",
@@ -37,9 +38,8 @@
     "createdDate": "Ngày tạo",
     "updatedDate": "Ngày sửa",
     "sectionMain": "Thông tin chính",
-    "sectionPricing": "Giá, thuế, phí",
-    "sectionBilling": "Cách ghi giao dịch",
     "sectionPayment": "Thanh toán",
+    "sectionOther": "Tuỳ chọn khác",
     "chipsLabel": "Lọc theo trạng thái",
     "chipAria": "{{label}}, {{count}} dịch vụ",
     "empty": "Chưa có dịch vụ",
@@ -67,7 +67,7 @@
       "noProduct": "Chưa gắn sản phẩm"
     },
     "billTypeOption": {
-      "0": "Mặc định",
+      "0": "Một dòng theo dịch vụ",
       "1": "Theo từng sản phẩm"
     },
     "serviceTypePlaceholder": "Chọn loại dịch vụ",
@@ -75,7 +75,6 @@
     "warehouseDefault": "Mặc định: Kho chính",
     "warehouseSearch": "Gõ mã hoặc tên kho",
     "pickFromCatalog": "Chọn từ danh mục",
-    "cashPlaceholder": "Chọn Có hoặc Không",
     "pickTypeFirst": "Hãy chọn loại dịch vụ trước khi lưu",
     "priceRange": "Giá phải là số nguyên đồng từ {{min}} đến 9.999.999.999.999",
     "taxRateRange": "Thuế suất phải từ {{min}} đến {{max}}",
@@ -83,6 +82,7 @@
     "validToBeforeFrom": "Ngày hết hiệu lực không được trước ngày bắt đầu hiệu lực",
     "note": {
       "typeLocked": "Không đổi được sau khi tạo",
+      "discountLock": "Giá nhập lúc ghi, không bán theo sản phẩm",
       "pickType": "Chọn loại dịch vụ để nhập tiếp: loại Doanh thu có giá, thuế, phí; loại Thanh toán chỉ có Mã, Tên và cách ghi tiền.",
       "pricingReadonly": "Giá, thuế, phí chỉ xem ở đây. Muốn đổi, dùng nút Đổi giá, thuế, phí ở dòng dịch vụ.",
       "warehouse": "Kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu.",

@@ -69,7 +69,7 @@ public sealed class TaxAndServiceChargePreCheckTests
     {
         var (service, repository) = NewEditService(duplicateExists: true);
 
-        var result = await service.Edit(new() { Id = 5, Type = ETaxServiceChargeType.Tax, Percentage = 10m, Status = true });   // đổi Mức 8 → 10 mà cặp (Thuế, 10) đã có ở mức KHÁC
+        var result = await service.Edit(new() { Id = 5, Type = ETaxServiceChargeType.Tax, Percentage = 10m, Status = true, ExpectedUpdatedDate = default(DateTime) });   // đổi Mức 8 → 10 mà cặp (Thuế, 10) đã có ở mức KHÁC
 
         (result.Status, result.Message, result.Field).Should().Be((false, "Mức này đã tồn tại", "Percentage"));
         repository.Verify(r => r.Update(It.IsAny<LevelEntity>()), Times.Never, "kiểm trùng đứng TRƯỚC bước ghi");
@@ -82,7 +82,7 @@ public sealed class TaxAndServiceChargePreCheckTests
         // Ca này CHỈ Verify Update / SaveChanges: IMapper giả trả null nên bước dựng DTO sau khi ghi rơi vào catch chung (không khẳng định kết quả trả về) — mục đích duy nhất là chứng minh giàn giả đi TỚI bước ghi khi không trùng.
         var (service, repository) = NewEditService(duplicateExists: false);
 
-        await service.Edit(new() { Id = 5, Type = ETaxServiceChargeType.Tax, Percentage = 10m, Status = true });
+        await service.Edit(new() { Id = 5, Type = ETaxServiceChargeType.Tax, Percentage = 10m, Status = true, ExpectedUpdatedDate = default(DateTime) });
 
         repository.Verify(r => r.Update(It.Is<LevelEntity>(x => x.Id == 5 && x.Percentage == 10m)), Times.Once, "không trùng ⇒ tới bước ghi (cùng giàn giả với ca trên ⇒ kết quả khác nhau là do kiểm trùng, không do giàn)");
         repository.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);

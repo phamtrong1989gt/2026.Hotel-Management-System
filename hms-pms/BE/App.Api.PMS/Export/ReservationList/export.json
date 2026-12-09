@@ -1,0 +1,24 @@
+{
+  "SheetName": "Danh sách đơn đặt phòng",
+  "FileName": "DanhSachDonDatPhong",
+  "Columns": [
+    { "PropertyName": "BookingReference", "Header": "Mã đặt phòng" },
+    { "PropertyName": "CreatedDate", "Header": "Ngày đặt", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "StatusName", "Header": "Trạng thái" },
+    { "PropertyName": "OrdererFullName", "Header": "Người đặt" },
+    { "PropertyName": "BookingName", "Header": "Tên đặt phòng" },
+    { "PropertyName": "IsVisitors", "Header": "Khách đoàn" },
+    { "PropertyName": "PartnerName", "Header": "Đối tác" },
+    { "PropertyName": "PartnerGroupName", "Header": "Nhóm đối tác" },
+    { "PropertyName": "BookingStatusName", "Header": "Nguồn đặt phòng" },
+    { "PropertyName": "OnlineCode", "Header": "Mã đặt phòng ngoài" },
+    { "PropertyName": "Arrival", "Header": "Nhận", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "Departure", "Header": "Trả", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "RoomCount", "Header": "Số phòng" },
+    { "PropertyName": "GuestCount", "Header": "Số khách" },
+    { "PropertyName": "ServiceAmount", "Header": "Tổng tiền dịch vụ" },
+    { "PropertyName": "PaidAmount", "Header": "Tổng tiền đã thu" },
+    { "PropertyName": "TotalAmount", "Header": "Tổng" },
+    { "PropertyName": "Note", "Header": "Ghi chú" }
+  ]
+}

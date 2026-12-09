@@ -93,14 +93,14 @@ public sealed class ServiceTypeBatchTests : IDisposable
         var inactiveOther = await other.CreateAsync(ServiceTypeRequest.Revenue("Y", "Ngung cua khach san 2"));
         var edit = await other.UnchangedEditAsync(inactiveOther);
         edit.Status = false;
-        (await other.Service.Edit(edit)).Status.Should().BeTrue();
+        (await other.EditStamped(edit)).Status.Should().BeTrue();
 
         using var setup = _rig.As(ServiceTypeRig.Dept1);
         var mineInactive = await setup.CreateAsync(ServiceTypeRequest.Revenue("P", "Cua toi dang ngung"));
         var mineActive = await setup.CreateAsync(ServiceTypeRequest.Revenue("Q", "Cua toi dang dung"));
         var editMine = await setup.UnchangedEditAsync(mineInactive);
         editMine.Status = false;
-        (await setup.Service.Edit(editMine)).Status.Should().BeTrue();
+        (await setup.EditStamped(editMine)).Status.Should().BeTrue();
 
         using (var activate = _rig.As(ServiceTypeRig.Dept1))
         {

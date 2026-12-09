@@ -44,6 +44,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm và mở sửa các đơn vị tính của khách sạn đang mở (ví dụ Cái, Chai, Lon, Đêm, Giờ, Phần). Mỗi khách sạn có danh mục riêng, dùng cho dịch vụ và sản phẩm của khách sạn đó.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nĐổi tên một đơn vị đang được dịch vụ hoặc sản phẩm sử dụng sẽ làm các bản ghi đó hiển thị tên mới, nên cần xác nhận trước khi lưu.\nChỉ xóa được đơn vị chưa có dịch vụ hay sản phẩm nào dùng; nếu còn, hãy chuyển đơn vị sang Ngừng sử dụng."
+    "helpBody": "Xem, tìm và mở sửa các đơn vị tính của khách sạn đang mở (ví dụ Cái, Chai, Lon, Đêm, Giờ, Phần). Mỗi khách sạn có danh mục riêng, dùng cho dịch vụ và sản phẩm của khách sạn đó.\nTìm theo mã, tên hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa.\nĐổi tên một đơn vị đang được dịch vụ hoặc sản phẩm sử dụng sẽ làm các bản ghi đó hiển thị tên mới, nên cần xác nhận trước khi lưu.\nChỉ xóa được đơn vị chưa có dịch vụ hay sản phẩm nào dùng; nếu còn, hãy chuyển đơn vị sang Ngừng sử dụng.",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

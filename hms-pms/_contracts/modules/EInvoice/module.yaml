@@ -1,0 +1,84 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — EInvoice module                               (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## EInvoice (root, IAggregateRoot, IHotelScoped) — model + EF + repository ĐÃ CÓ (#33, dùng nguyên — B2; KHÔNG sửa cột / cấu hình EF); #34 sở hữu: thêm hàm repository + khoá hàng
+## ├── EInvoiceItem         (con 1-N, IHotelScoped, AUD2) — TẠO MỚI
+## ├── EInvoiceItemSource   (nguồn dòng gộp, IHotelScoped, AUD2) — TẠO MỚI
+## ├── EInvoiceReservation  (bill của hoá đơn, IHotelScoped; IsLocked = khoá bill INV-13) — TẠO MỚI
+## └── EInvoiceTaxSummary   (tổng hợp thuế ghi cứng, IHotelScoped) — TẠO MỚI
+## (dùng chung, B2) EInvoiceProviderLog · EInvoiceProviderRef — CHỈ model + EF + repository, chỉ ghi thêm
+## (đọc) Transaction · TransactionItem · FolioPageInfo · Reservation · ReservationRoom · Room · Service · Unit · Customer · Partner · PartnerGroup · Hotel ·
+##       EInvoiceSetting · EInvoiceTaxRateMap · EInvoiceProviderConfig · EInvoiceProviderConfigValue · TimeSystem (VW-01)
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08): dùng nguyên CommandRequestGuard
+##
+## Atomic API scopes:
+##   CreateDraft / EditDraft / CreateAdjustment / CreateReplacement / EditAdjustment → MỘT giao dịch: EInvoice + Item + ItemSource + Reservation + TaxSummary + nhật ký + CommandRequest(OK)
+##   Sign → TX-15: khoá TimeSystem (chia sẻ) → Reservation (độc quyền, mã tăng) → Transaction (chia sẻ, mã tăng) → EInvoice (độc quyền) → Customer (chia sẻ, khi người mua là khách)
+##   Issue / Retry → (a) giao dịch riêng: IssueRequestId + IssueStartedAt (so-sánh-rồi-ghi) → (b) gọi bộ chuyển đổi NGOÀI giao dịch, mỗi cuộc gọi MỘT EInvoiceProviderLog (giao dịch riêng)
+##                   → (c) TX-15 ghi kết quả (Issued + gốc Adjusted / Replaced + mở khoá bill) hoặc tăng IssueAttemptCount
+##   CancelSigned / CancelIssued → (gọi Tra cứu / Huỷ ngoài giao dịch khi cần) → TX-15: Cancelled + mở / trả khoá bill
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — EInvoice (Hoá đơn điện tử)
+## Nguồn: PRD.md v1 · F-09-01, 02, 03 (R-09-0n-*) · prep-prompt.md (DEV CHỐT 1–12, A-144) · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #34, lượt 1: spec + be)
+
+module:
+  name: EInvoice                          # = thư mục spec = controller = screens.yaml module; quyền EInvoice/<Action>
+  rootEntity: EInvoice
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main/e-invoice; mã sinh vào {app_module}
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: EInvoice
+  description: "Hoá đơn điện tử (MOD-09 · F-09-01, 02, 03; K37…K42): lập / sửa / kiểm / xem trước / xoá nháp từ bill của đơn hoàn tất; ký (khoá bill), phát hành qua bộ chuyển đổi nhà cung cấp (thử lại, đối soát), huỷ hoá đơn đã ký; nháp điều chỉnh / thay thế và huỷ hoá đơn đã phát hành. Bộ chuyển đổi: giao diện chung + GIẢ LẬP (DEV CHỐT 2)."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures: [draft-from-bills, split-by-limit, merge-lines, sign-lock-bills, issue-via-adapter, retry-reconcile, cancel-signed, adjustment, replacement, cancel-issued, export-excel]
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: Transaction,                 modulePrefix: App, moduleName: Main, repo: ITransactionRepository }                 # chi-doc (VW-05 — GAP: Folio chưa công bố khung nhìn đủ cột) R-09-01-11…16
+  - { entity: TransactionItem,             modulePrefix: App, moduleName: Main, repo: ITransactionItemRepository }             # chi-doc: mô tả dòng BillType 1 (R-09-01-11)
+  - { entity: FolioPageInfo,               modulePrefix: App, moduleName: Main, repo: IFolioPageInfoRepository }               # chi-doc (VW-22): thông tin khách của bill (R-09-01-27)
+  - { entity: Reservation,                 modulePrefix: App, moduleName: Main, repo: IReservationRepository }                 # chi-doc (VW-04) + khoá độc quyền trong TX-15 (R-09-02-6)
+  - { entity: ReservationRoom,             modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }             # chi-doc (VW-03): ngày hoàn tất đơn (R-09-01-7)
+  - { entity: Room,                        modulePrefix: App, moduleName: Main, repo: IRoomRepository }                        # chi-doc (VW-07): mã phòng ở mô tả dòng
+  - { entity: Service,                     modulePrefix: App, moduleName: Main, repo: IServiceRepository }                     # chi-doc (VW-07): mã hàng, đơn vị tính (R-09-01-31)
+  - { entity: Unit,                        modulePrefix: App, moduleName: Main, repo: IUnitRepository }                        # chi-doc (VW-10): tên đơn vị tính
+  - { entity: Customer,                    modulePrefix: App, moduleName: Main, repo: ICustomerRepository }                    # chi-doc (VW-09 / VW-18): chỉ cột của R-09-01-37 + khoá chia sẻ TX-15
+  - { entity: Partner,                     modulePrefix: App, moduleName: Main, repo: IPartnerRepository }                     # chi-doc (VW-09): người mua đối tác (R-09-01-19)
+  - { entity: PartnerGroup,                modulePrefix: App, moduleName: Main, repo: IPartnerGroupRepository }                # chi-doc: IsOta (R-09-01-26)
+  - { entity: Hotel,                       modulePrefix: App, moduleName: Main, repo: IHotelRepository }                       # chi-doc (VW-07): người bán, GateRunTimeoutSeconds
+  - { entity: EInvoiceSetting,             modulePrefix: App, moduleName: Main, repo: IEInvoiceSettingRepository }             # chi-doc (#33): trần, số lần thử, lập chậm
+  - { entity: EInvoiceTaxRateMap,          modulePrefix: App, moduleName: Main, repo: IEInvoiceTaxRateMapRepository }          # chi-doc (#33): TaxRate → TaxRateType
+  - { entity: EInvoiceProviderConfig,      modulePrefix: App, moduleName: Main, repo: IEInvoiceProviderConfigRepository }      # chi-doc (#33): cấu hình hiệu lực / đã chụp
+  - { entity: EInvoiceProviderConfigValue, modulePrefix: App, moduleName: Main, repo: IEInvoiceProviderConfigValueRepository } # chi-doc (#33): khoá riêng
+  - { entity: CommandRequest,              modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }              # doc-ghi (DC-08)
+  - { entity: TimeSystem,                  modulePrefix: App, moduleName: Main, repo: ITimeSystemView }                        # chi-doc (VW-01) + khoá chia sẻ đầu tiên của TX-15
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+validation:
+  uniqueFields: []                        # không có khoá tự nhiên nhập tay; duy nhất do máy chủ giữ (chỉ mục ở model.yaml)
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+categoryData:
+  enums: [EInvoiceStatus, EInvoiceType, EPaymentMethodType, EInvoiceBuyerSourceType, EInvoiceBuyerIdType, EInvoiceRelationType, EInvoiceProviderLogAction, ETaxRateType, EInvoiceEnvironment]
+  sqlCache: []                            # entity theo khách sạn: KHÔNG [CategorySql] (A-84 mục 4)
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): mọi entity cài IHotelScoped; repository kế thừa HotelScopedRepository; HotelId = khách sạn của vai trò (A-83), KHÔNG do client gửi.
+    Khoá ngoại tới entity theo khách sạn (Reservation, Partner, Customer, EInvoice gốc) kiểm bằng RequireSameHotelAsync. KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext.
+  idempotency: |
+    Mọi lệnh ghi mang RequestId ≤ 64 (CommandRequestGuard): tra TRƯỚC khi so trạng thái / lấy khoá; chỉ lưu OK và ERR-STATE; ResultJson chỉ Id + mã kết quả (KHÔNG cột người mua — R-09-01-53).
+    Phát hành: IssueRequestId (GUID 32 ký tự hoa) + IssueStartedAt (5 phút) ghi ở giao dịch riêng TRƯỚC cuộc gọi (R-09-02-12, 13).
+  adapter: |
+    DEV CHỐT 2: IEInvoiceProviderClient (ký / phát hành / huỷ / điều chỉnh / thay thế / tra cứu / xem trước + bảng khả năng EInvoiceClientCapabilities) + EInvoiceSimulatedProviderClient (mã SIMULATOR, không gọi mạng,
+    CHỈ chạy với cấu hình nhãn Thử). Mã chưa có bộ chuyển đổi (MINVOICE / FAST / VIETTEL) ⇒ PROVIDER_ADAPTER_MISSING, fail-closed. Mã SIMULATOR chưa nằm trong danh sách chọn của F-09-04 (EInvoiceProviderAdapters của #33) — backlog.
+  personalData: |
+    Nhật ký lõi: năm cột người mua chỉ «Tên trường: đã đổi» (R-09-01-53, R-09-03-24); dòng Sign / Issue / Cancel chỉ trạng thái cũ → mới (R-09-02-42). Payload EInvoiceProviderLog lưu nguyên văn (D90) — bảng nghiệp vụ, không phải adm.Log.
+  plugs: |
+    EV-11 / EV-24 / EV-30 (nhận) và EV-12 (phát): CHỈ điểm móc (IEInvoiceEventHandler, IEInvoiceIssuedPublisher no-op) — A-55 chưa có (DEV CHỐT 3). GATE-11: EInvoiceCustomerGateCheck (ICustomerGateCheck). GATE-12 (4) cho hoàn tác Check-out / Huỷ của MOD-06: EInvoiceReservationUndoGateCheck (IReservationInvoiceGate — A-146, decisions #30).
+    GATE-06 (MOD-11 hỏi) và GATE-10 bên đăng ký của MOD-06 / 08 / 03 dạng hợp đồng riêng: backlog (dùng IFolioBalanceView.IsOrderCompletedAsync cho DC-16).

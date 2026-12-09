@@ -40,7 +40,7 @@ screens:
       - { field: code, cell: name, find: text }
       - { field: name, cell: text, find: text }
       - { field: guestNumber, cell: text, find: number, width: 130 }
-      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: status, cell: status, preset: active, find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
       - { field: createdDate, cell: createdDate, width: 150 }
       - { field: updatedDate, cell: updatedDate, width: 150 }
     filters: [code, name, guestNumber, status]

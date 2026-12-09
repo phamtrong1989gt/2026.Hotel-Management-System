@@ -1,0 +1,85 @@
+<!-- customer-anonymize.component.html — M7 «Ẩn danh hoá khách» (dialog-lg; F-03-05 M2). Thân theo thứ tự hộp xác nhận tự dựng: hậu quả → đối tượng → nội dung → ô nhập → footer (UI-03-05-3).
+     Footer tự dựng bằng g-button (KHÔNG g-dialog-footer: hộp không «Lưu» theo khuôn footer — cùng cách hộp lô của housekeeping). Bảng vướng = g-simple-table của lõi. Số giấy tờ nguyên văn (D90). -->
+<g-dialog-header [data]="data" [title]="(step === 'reason' ? 'customer.anonymize.title' : 'customer.anonymize.titleConfirm') | translate" icon="person_off" [close]="closeDialog.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100">
+    <p class="g-text--xs g-text--muted" role="status">{{ (step === 'reason' ? 'customer.anonymize.step1' : 'customer.anonymize.step2') | translate }}</p>
+    <div class="g-note g-note--error" role="alert">
+      <mat-icon>warning</mat-icon>
+      <div class="g-note__body"><span>{{ 'customer.anonymize.consequence' | translate }}</span></div>
+    </div>
+    @switch (loadState) {
+      @case ('loading') { <p class="g-text--muted" role="status">{{ 'customer.ops.loading' | translate }}</p> }
+      @case ('failed') {
+        <div class="g-note g-note--warn" role="alert">
+          <mat-icon>error</mat-icon>
+          <div class="g-note__body">
+            <span>{{ 'customer.ops.loadFailed' | translate }}</span>
+            <g-button type="text" color="primary" size="sm" icon="refresh" (click)="load()">{{ 'customer.retry' | translate }}</g-button>
+          </div>
+        </div>
+      }
+      @case ('ready') {
+        @if (customer) {
+          <ct-info layout="table" [bordered]="true" [options]="info" />
+          @if (locked) {
+            <div class="g-note g-note--warn" role="status">
+              <mat-icon>lock</mat-icon>
+              <div class="g-note__body"><span>{{ 'customer.ops.locked' | translate }}</span></div>
+            </div>
+          }
+        }
+      }
+    }
+    @if (step === 'reason') {
+      <section class="g-fg">
+        <ct-textarea class="g-col-full" [options]="controlOptions.reason" [rows]="3" [maxlength]="reasonMax">
+          <mat-hint align="end">{{ (form.get('reason')?.value ?? '').length }}/{{ reasonMax }}</mat-hint>
+        </ct-textarea>
+        <p class="g-field__note">{{ 'customer.anonymize.reasonNoPersonal' | translate }}</p>
+        <p class="g-field__note">{{ 'customer.anonymize.reasonNote' | translate }}</p>
+      </section>
+    } @else {
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">fact_check</mat-icon><span>{{ 'customer.ops.gateTitle' | translate }}</span></h3>
+        @if (hasBlocking) {
+          <div class="g-note g-note--error" role="alert">
+            <mat-icon>block</mat-icon>
+            <div class="g-note__body"><span>{{ 'customer.anonymize.blocked' | translate }}</span></div>
+          </div>
+        }
+        <g-simple-table [columns]="gateColumns" [rows]="gateRows" caption="customer.ops.gateTitle" emptyText="customer.ops.noIssue" dense>
+          <ng-template gSimpleCell="levelName" let-row>
+            <span class="g-status" [class.g-status--error]="row.level === level.block" [class.g-status--warn]="row.level === level.warn">
+              <mat-icon>{{ row.level === level.block ? 'block' : 'warning' }}</mat-icon>{{ row.levelName }}
+            </span>
+          </ng-template>
+        </g-simple-table>
+        @if (openComplaint) {
+          <p class="g-field__note">{{ 'customer.anonymize.complaintNote' | translate }}</p>
+        }
+        @for (source of gate?.truncatedSources ?? []; track source) {
+          <p class="g-field__note g-text--warning">{{ 'customer.ops.truncated' | translate: { source: source } }}</p>
+        }
+        <p class="g-field__note">{{ 'customer.anonymize.reasonShown' | translate }}: {{ form.get('reason')?.value }}</p>
+        <ct-checkbox formControlName="acknowledged" [label]="(warnings.length ? 'customer.anonymize.ackWarn' : 'customer.anonymize.ack') | translate: { n: warnings.length }" />
+      </section>
+    }
+    @if (step === 'reason' && gate) {
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">fact_check</mat-icon><span>{{ 'customer.ops.gateTitle' | translate }}</span></h3>
+        <p class="g-field__note" role="status">{{ 'customer.ops.gateSummary' | translate: { block: blocks.length, warn: warnings.length } }}</p>
+      </section>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+  @if (step === 'reason') {
+    <g-button type="outlined" color="neutral" shape="pill" icon="fact_check" [loading]="checking" [disabled]="!writable || checking" (click)="check()">{{ 'customer.ops.check' | translate }}</g-button>
+    <g-button type="filled" color="primary" shape="pill" icon="arrow_forward" [disabled]="!canContinue" (click)="next()">{{ 'customer.ops.continue' | translate }}</g-button>
+  } @else {
+    <g-button type="outlined" color="neutral" shape="pill" icon="arrow_back" [disabled]="saving" (click)="back()">{{ 'customer.ops.back' | translate }}</g-button>
+    <g-button type="filled" color="danger" shape="pill" icon="person_off" [loading]="saving" [disabled]="!canConfirm" (click)="confirm()">{{ 'customer.anonymize.confirm' | translate }}</g-button>
+  }
+</mat-dialog-actions>

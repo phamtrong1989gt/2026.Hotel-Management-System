@@ -1,0 +1,104 @@
+<!-- parts/revenue-report-night-audit-blocks.component.html — tám khối của báo cáo Night Audit (F-15-08 thẻ 1…8). Thẻ lõi `g-card--titled`; ô số `g-stat-tiles` luôn đủ ô (UL18); bảng `g-simple-table` có hàng Tổng. -->
+<div class="g-stack">
+  <!-- 1. Đầu báo cáo -->
+  <section class="g-card g-card--titled" [attr.aria-label]="'revenue-report.na.headTitle' | translate">
+    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">event_available</mat-icon><span>{{ 'revenue-report.na.headTitle' | translate }}</span></h3></div>
+    <div class="g-card__body g-stack">
+      <ct-info [options]="headInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+      @if (data.reopened) {
+        <p class="g-note g-note--info g-m-0"><mat-icon>schedule</mat-icon><span class="g-note__body">{{ 'revenue-report.note.reopened' | translate }}</span></p>
+      }
+    </div>
+  </section>
+
+  <!-- 2. (a) Tóm tắt công suất -->
+  <section class="g-card g-card--titled" [attr.aria-label]="'revenue-report.na.occupancyTitle' | translate">
+    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">hotel</mat-icon><span>{{ 'revenue-report.na.occupancyTitle' | translate }}</span></h3></div>
+    <div class="g-card__body g-stack">
+      @if (data.roomDayNotConfigured) {
+        <p class="g-note g-note--warn g-m-0"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'revenue-report.roomDayNotConfigured' | translate }}</span></p>
+      }
+      <div class="g-stat-tiles" role="group" [attr.aria-label]="'revenue-report.na.occupancyTitle' | translate">
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.available) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.available' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.sold) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.sold' | translate }}</div></div>
+        <div class="g-stat-tile g-stat-tile--primary"><div class="g-stat-tile__value">{{ num(data.occupancyPercent, 1) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.occupancyPercent' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.roomRevenue) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.roomRevenue' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.adr) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.adr' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.revpar) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.col.revpar' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.arrivals) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.arrivals' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.departures) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.departures' | translate }}</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. (b) Doanh thu theo loại dịch vụ -->
+  <section class="g-card g-card--titled" [attr.aria-label]="'revenue-report.na.serviceTitle' | translate">
+    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">room_service</mat-icon><span>{{ 'revenue-report.na.serviceTitle' | translate }}</span></h3></div>
+    <div class="g-card__body g-stack">
+      @if (data.mismatchCount > 0) {
+        <p class="g-note g-note--warn g-m-0"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'revenue-report.mismatchBand' | translate: { n: data.mismatchCount } }}</span></p>
+      }
+      <g-simple-table [columns]="serviceColumns" [rows]="data.serviceTypes" [footer]="data.serviceTotal" footerLabelColumn="label" caption="revenue-report.na.serviceTitle" emptyText="revenue-report.empty" />
+      <p class="g-text--xs g-text--muted g-m-0">{{ 'revenue-report.note.adjustment' | translate }}</p>
+    </div>
+  </section>
+
+  <!-- 4. (c) Thanh toán -->
+  <section class="g-card g-card--titled" [attr.aria-label]="'revenue-report.na.paymentTitle' | translate">
+    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'revenue-report.na.paymentTitle' | translate }}</span></h3></div>
+    <div class="g-card__body g-stack">
+      <g-simple-table [columns]="paymentColumns" [rows]="data.payments" caption="revenue-report.na.paymentTitle" emptyText="revenue-report.empty" />
+      <p class="g-m-0">{{ 'revenue-report.na.partnerCollection' | translate }}: <strong>{{ num(data.partnerCollection) }}</strong></p>
+      <p class="g-text--xs g-text--muted g-m-0">{{ 'revenue-report.na.partnerCollectionNote' | translate }}</p>
+    </div>
+  </section>
+
+  <!-- 5. (d) Thanh toán theo ca -->
+  <section class="g-card g-card--titled" [attr.aria-label]="'revenue-report.na.shiftTitle' | translate">
+    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">schedule</mat-icon><span>{{ 'revenue-report.na.shiftTitle' | translate }}</span></h3></div>
+    <div class="g-card__body">
+      <g-simple-table [columns]="shiftColumns" [rows]="data.shifts" caption="revenue-report.na.shiftTitle" emptyText="revenue-report.empty" />
+    </div>
+  </section>
+
+  <!-- 6. (e) (f) Công nợ và tiền cọc -->
+  <section class="g-card g-card--titled" [attr.aria-label]="'revenue-report.na.debtTitle' | translate">
+    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ 'revenue-report.na.debtTitle' | translate }}</span></h3></div>
+    <div class="g-card__body g-stack">
+      <div class="g-stat-tiles" role="group" [attr.aria-label]="'revenue-report.na.debtTitle' | translate">
+        <div class="g-stat-tile" [attr.title]="'revenue-report.na.debtChangeTitle' | translate"><div class="g-stat-tile__value">{{ num(data.debtChange) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.debtChange' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.deposit) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.deposit' | translate }}</div></div>
+      </div>
+      <p class="g-text--xs g-text--muted g-m-0">{{ (data.deposit == null ? 'revenue-report.na.depositOnlyLatest' : 'revenue-report.na.depositAtView') | translate }}</p>
+    </div>
+  </section>
+
+  <!-- 7. (g) Kết quả kiểm khi đóng ngày -->
+  <section class="g-card g-card--titled" [attr.aria-label]="'revenue-report.na.checkTitle' | translate">
+    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">fact_check</mat-icon><span>{{ 'revenue-report.na.checkTitle' | translate }}</span></h3></div>
+    <div class="g-card__body g-stack">
+      <div class="g-stat-tiles" role="group" [attr.aria-label]="'revenue-report.na.checkTitle' | translate">
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.checkCount) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.checkCount' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.warningCount) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.warningCount' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.highWarningCount) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.highWarningCount' | translate }}</div></div>
+        <div class="g-stat-tile"><div class="g-stat-tile__value">{{ num(data.checkSeconds, 1) }}</div><div class="g-stat-tile__label">{{ 'revenue-report.na.checkSeconds' | translate }}</div></div>
+      </div>
+      @if (checkEmptyKey) {
+        <p class="g-m-0">{{ checkEmptyKey | translate }}</p>
+      } @else {
+        <g-simple-table [columns]="checkColumns" [rows]="data.checks" caption="revenue-report.na.checkTitle" />
+      }
+    </div>
+  </section>
+
+  <!-- 8. (h) Niêm phong -->
+  <section class="g-card g-card--titled" [attr.aria-label]="'revenue-report.na.sealTitle' | translate">
+    <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">verified</mat-icon><span>{{ 'revenue-report.na.sealTitle' | translate }}</span></h3></div>
+    <div class="g-card__body g-stack">
+      <g-simple-table [columns]="sealColumns" [rows]="data.seal" caption="revenue-report.na.sealTitle" emptyText="revenue-report.empty" />
+      @if (data.reopened) {
+        <p class="g-text--xs g-text--muted g-m-0">{{ 'revenue-report.na.sealBeforeReopen' | translate }}</p>
+      }
+    </div>
+  </section>
+</div>

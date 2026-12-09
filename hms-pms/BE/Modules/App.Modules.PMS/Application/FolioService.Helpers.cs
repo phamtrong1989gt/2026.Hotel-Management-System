@@ -57,6 +57,24 @@ public partial class FolioService
             await _items.AddRangeAsync(items, ct);
             await _items.SaveChangesAsync(ct);
         }
+
+        // K59 (MOD-12, A-118): ghi kho tự động trong CÙNG giao dịch — giao dịch có dòng sản phẩm (EV-05) hoặc giao dịch đảo dấu (EV-06). Bên nhận lỗi ⇒ ném ⇒ hoàn cả giao dịch.
+        if (_stockSink is not null && (items is { Count: > 0 } || row.ReferentType == 1))
+            await _stockSink.OnTransactionInsertedAsync(row, items ?? [], ct);
+    }
+
+    /// <summary>
+    /// K59 (MOD-12, A-118; R-12-05-16 / 19): nhờ bên nhận kho khoá TRƯỚC — MỘT lần, theo <c>ProductId</c> tăng dần — hợp sản phẩm của mọi dòng lệnh sắp chèn (dòng sản phẩm của <paramref name="transactionIds"/> + <paramref name="productIds"/>).
+    /// Gọi SAU các khoá của Folio (TimeSystem → Reservation → Shift → Transaction) và TRƯỚC lần <c>InsertAsync</c> đầu. Folio KHÔNG biết luật kho: bên nhận tự chọn sản phẩm cần khoá. Không có bên nhận ⇒ không làm gì.
+    /// </summary>
+    private async Task LockStockProductsAsync(IReadOnlyCollection<int> transactionIds, IEnumerable<int>? productIds, TimeSpan timeout, CancellationToken ct)
+    {
+        if (_stockSink is null)
+            return;
+        var ids = new HashSet<int>(productIds ?? []);
+        if (transactionIds.Count > 0)
+            ids.UnionWith((await _items.GetAllAsync(x => transactionIds.Contains(x.TransactionId), ct)).Select(x => x.ProductId));
+        await _stockSink.LockProductsAsync(ids, timeout, ct);
     }
 
     /// <summary>Kết thúc một lệnh ghi thành công: dựng kết quả MỎNG (chỉ Id và số), lưu <c>CommandRequest</c> OK CÙNG giao dịch, trả phản hồi (R-08-02-18).</summary>

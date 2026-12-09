@@ -1,0 +1,8 @@
+// parts/rsv-info-tab.component.scss — chỉ token: cùng kiểu thẻ + icon trong vòng tròn nhạt như hộp Tạo đơn.
+@use './rsv-visual' as v;
+
+:host { display: flex; flex-direction: column; gap: var(--g-space-3); }
+.rsi__card { @include v.raised; }
+.rsi__dot { @include v.dot(var(--g-color-primary), var(--g-space-6)); }
+.rsi__dot mat-icon { inline-size: var(--g-space-4); block-size: var(--g-space-4); font-size: var(--g-space-4); line-height: var(--g-space-4); }
+.rsi__note { white-space: pre-line; }

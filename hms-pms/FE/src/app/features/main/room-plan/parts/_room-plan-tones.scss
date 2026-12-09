@@ -1,0 +1,46 @@
+// parts/_room-plan-tones.scss — LỚP TÔNG dùng chung của «Sơ đồ phòng» (Bảng phòng: nền ô phòng · Lịch: thanh đơn + icon trạng thái · trang: chú giải). Tên tông ⇔ `room-plan-tones.ts`.
+// Mỗi lớp `.rp-tone--{tên}` đặt BA biến: `--rp-c` (VẠCH — viền trái ô / thanh), `--rp-bg` (NỀN) và (dòng cuối) `--rp-ic` (sắc ICON / chữ nhỏ: pha thêm on-surface cho đủ 3:1 trên chính nền của tông — WCAG 1.4.11, ui-review R-16).
+// CHỈ token lõi (`--g-color-{x}` / `-light` / `-dark` của bảng màu mở rộng v1.1 + `color-mix`); không hex, không !important.
+// ĐO LẠI LƯỢT 5 (ui-review R-01): chín tông trạng thái được CHỌN bằng phép đo ΔE CIE76 mọi cặp (nền ≥ 10, vạch ≥ 25 ở thị giác thường; thêm mô phỏng mù màu Machado) —
+// trước đó «Bẩn» (amber-dark ≈ warn) trùng «Sắp trả» (ΔE vạch 1,0) và «Đã kiểm» chàm gần «Không làm phiền» tím (ΔE nền 4). Bảng số đo ở ui-design.md mục 9 (lượt 5).
+// Lý do có tệp: lõi chưa có lớp nền theo 9+ sắc cho ô lưới / thanh đơn (phiếu lõi đã có `2026-12-06_RoomPlan_luoi-ma-tran-tuong-tac-than-trang` — KHÔNG tạo trùng).
+// GAP lõi: token màu THANG buồng phòng (chín trạng thái, vạch + nền + icon) — hôm nay pha `color-mix` tại đây.
+// Dùng: `@use './room-plan-tones' as rp;` rồi `@include rp.tones;`.
+
+@mixin tones {
+  // Chín tông của trạng thái hiển thị (đỏ · cam · xanh lá · xanh dương · VÀNG · xám đậm · ngọc · chàm · tím).
+  .rp-tone--red    { --rp-c: color-mix(in srgb, var(--g-color-error) 85%, var(--g-color-on-surface));   --rp-bg: color-mix(in srgb, var(--g-color-error) 26%, var(--g-color-surface)); }
+  .rp-tone--orange { --rp-c: color-mix(in srgb, var(--g-color-warn) 85%, var(--g-color-on-surface));    --rp-bg: color-mix(in srgb, var(--g-color-warn) 26%, var(--g-color-surface)); }
+  .rp-tone--green  { --rp-c: var(--g-color-success-light);                                              --rp-bg: color-mix(in srgb, var(--g-color-success-light) 14%, var(--g-color-surface)); }
+  .rp-tone--blue   { --rp-c: var(--g-color-info-light);                                                 --rp-bg: color-mix(in srgb, var(--g-color-info-light) 22%, var(--g-color-surface)); }
+  .rp-tone--amber  { --rp-c: var(--g-color-amber);                                                      --rp-bg: color-mix(in srgb, var(--g-color-amber) 18%, var(--g-color-surface)); }
+  .rp-tone--grey   { --rp-c: color-mix(in srgb, var(--g-color-neutral-deep) 85%, var(--g-color-on-surface)); --rp-bg: color-mix(in srgb, var(--g-color-neutral-deep) 26%, var(--g-color-surface)); }
+  .rp-tone--teal   { --rp-c: var(--g-color-teal);                                                       --rp-bg: color-mix(in srgb, var(--g-color-teal) 25%, var(--g-color-surface)); }
+  .rp-tone--indigo { --rp-c: var(--g-color-primary);                                                    --rp-bg: color-mix(in srgb, var(--g-color-primary) 26%, var(--g-color-surface)); }
+  .rp-tone--purple { --rp-c: color-mix(in srgb, var(--g-color-purple-light) 60%, var(--g-color-on-surface)); --rp-bg: color-mix(in srgb, var(--g-color-purple-light) 10%, var(--g-color-surface)); }
+  // Hai tông chỉ dùng cho màu ĐOÀN của thanh đơn (không phải trạng thái phòng).
+  .rp-tone--rose   { --rp-c: var(--g-color-rose);  --rp-bg: var(--g-color-rose-bg); }
+  .rp-tone--cyan   { --rp-c: var(--g-color-cyan);  --rp-bg: var(--g-color-cyan-bg); }
+
+  // Sắc ICON của mọi tông: vạch pha 30% on-surface (đo ≥ 3:1 trên nền của tông — R-16). Biến tham chiếu `--rp-c` ngay trên phần tử mang lớp tông.
+  [class*='rp-tone--'] { --rp-ic: color-mix(in srgb, var(--rp-c) 70%, var(--g-color-on-surface)); }
+  // Vàng (sáng nhất) cần pha thêm: 70% cho icon:nền 2,97 (< 3:1) ⇒ 60% (đo thật trên trang).
+  .rp-tone--amber { --rp-ic: color-mix(in srgb, var(--rp-c) 60%, var(--g-color-on-surface)); }
+
+  // Nhãn trạng thái nhỏ theo tông (icon tô sắc đậm + chữ thường) — cột Phòng của Lịch, chú giải.
+  .rp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--g-space-1);
+    padding: 0 var(--g-space-2);
+    border-radius: var(--g-radius-lg);
+    border-inline-start: var(--g-space-1) solid var(--rp-c, var(--g-color-outline-variant));
+    background: var(--rp-bg, var(--g-color-surface-container-low));
+    color: var(--g-color-on-surface);
+    font-size: var(--g-text-xs);
+    line-height: var(--g-leading-normal);
+    white-space: nowrap;
+
+    .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; color: var(--rp-ic, inherit); }
+  }
+}

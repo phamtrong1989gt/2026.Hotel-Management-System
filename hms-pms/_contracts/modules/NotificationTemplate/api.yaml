@@ -76,6 +76,7 @@ root:
     note: |
       Thứ tự: NOT_FOUND (khách sạn khác ⇒ 403) → Code / TriggerCode / Channel gửi lên KHÁC bản lưu ⇒ IMMUTABLE_FIELD → RowVersion lệch ⇒ CONCURRENT_EDIT "Mẫu đã bị người khác sửa, hãy nạp lại" (Field = RowVersion) → định dạng như Create (theo loại / kênh ĐANG LƯU) → không trường nào đổi ⇒ trả bản hiện có, không ghi
       → thiếu {{OptOutText}} mà chưa ConfirmMissingOptOut ⇒ cảnh báo → Hoạt động true → false còn quy tắc hoạt động trỏ tới mà chưa ConfirmDeactivate ⇒ cảnh báo nêu số quy tắc (R-14-01-13). Nhật ký MỘT dòng mỗi trường đổi Name / Subject / IsActive; BodyTemplate chỉ "đã đổi" (R-14-01-29, -31).
+      Lượt TẮT mẫu chạy SERIALIZABLE; bị chọn làm nạn nhân bế tắc (1205) ⇒ "Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại" (Field = RowVersion ⇒ hộp hiện dải «Nạp lại»), không ghi (A-140). Hàng đổi / bị xoá giữa lúc nạp và lúc lưu (DbUpdateConcurrencyException) ⇒ đọc lại: còn ⇒ CONCURRENT_EDIT, mất ⇒ NOT_FOUND.
 
   - action: Delete
     method: DELETE
@@ -83,7 +84,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "NotificationTemplateDTO"
-    note: "IsActive true ⇒ TEMPLATE_ACTIVE; còn NotificationRule / NotificationLog trỏ TemplateId (trong khách sạn) ⇒ IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; còn lại xoá thật + một dòng nhật ký (R-14-01-14)."
+    note: "IsActive true ⇒ TEMPLATE_ACTIVE; còn NotificationRule / NotificationLog trỏ TemplateId (trong khách sạn) ⇒ IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; còn lại xoá thật + một dòng nhật ký (R-14-01-14). Đếm và xoá trong giao dịch SERIALIZABLE; bị chọn làm nạn nhân bế tắc (1205) ⇒ \"Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại\", không xoá (A-140); hàng đổi / bị xoá chen (DbUpdateConcurrencyException) ⇒ đọc lại: còn ⇒ CONCURRENT_EDIT, mất ⇒ NOT_FOUND."
 
   - action: CountReferences
     method: GET
@@ -125,7 +126,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "IsActive = true; dòng đã hoạt động tính thành công, không ghi (R-14-01-36). Không so RowVersion (R-14-01-35)."
+    note: "IsActive = true; dòng đã hoạt động tính thành công, không ghi (R-14-01-36). Không so RowVersion đã nạp (R-14-01-35), nhưng RowVersion vẫn là concurrency token: dòng bị người khác sửa / xoá chen giữa lúc nạp và lúc ghi (hoặc bị chọn làm nạn nhân bế tắc) ⇒ dòng đó CONCURRENT_WRITE \"Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại\" (MapFailure, A-145), dòng khác vẫn ghi."
 
   - action: BatchDeactivate
     method: POST
@@ -133,7 +134,7 @@ root:
     permission: Edit
     body: NotificationTemplateBatchDeactivateRequest      # kế thừa BatchActionRequest + ConfirmInUse
     response: BatchActionResult
-    note: "ConfirmInUse ≠ true: lô ATOMIC, đếm quy tắc hoạt động trỏ tới các mẫu ĐANG hoạt động TRONG giao dịch ghi (SERIALIZABLE); tổng > 0 ⇒ KHÔNG ghi mẫu nào, Status = false, Field = ConfirmInUse (R-14-01-37); lỗi lúc ghi ⇒ rollback cả lô. ConfirmInUse = true: từng dòng độc lập, không đếm. Dòng đã ngừng tính thành công, không ghi."
+    note: "ConfirmInUse ≠ true: lô ATOMIC, đếm quy tắc hoạt động trỏ tới các mẫu ĐANG hoạt động TRONG giao dịch ghi (SERIALIZABLE); tổng > 0 ⇒ KHÔNG ghi mẫu nào, Status = false, Field = ConfirmInUse (R-14-01-37); lỗi lúc ghi ⇒ rollback cả lô. ConfirmInUse = true: từng dòng độc lập, không đếm. Dòng đã ngừng tính thành công, không ghi. Dòng bị sửa / xoá chen (RowVersion chạm 0 hàng) hoặc nạn nhân bế tắc ⇒ CONCURRENT_WRITE \"Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại\" (MapFailure, A-145)."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # TRƯỜNG CỦA LỆNH — lệch suy diễn R56

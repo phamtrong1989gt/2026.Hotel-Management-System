@@ -24,22 +24,24 @@ screens:
     uses: [SearchPaged, Count, SearchZones, SearchFloors, SearchRoomTypes, SearchAdvancedNotes, CountReferencesBatch, CheckGate, PreviewRange, CreateRange, Export, ImportTemplate, Import, BatchChangeRoomType, BatchAssignNote, BatchDeactivate]
     columns:
       - { field: code, cell: name, sticky: true, find: text }
-      - { field: zoneName, cell: text, find: select-api, apiUrl: api/main/Room/SearchZones, filterParam: zoneId, width: 160 }
-      - { field: floorName, cell: text, find: select-api, apiUrl: api/main/Room/SearchFloors, filterParam: floorId, width: 140 }
-      - { field: roomTypeName, cell: text, find: select-api, apiUrl: api/main/Room/SearchRoomTypes, filterParam: roomTypeId, width: 160 }
+      - { field: zoneName, cell: text, find: select-api, apiUrl: api/main/Room/SearchZones?activeOnly=false, filterParam: zoneId, width: 160 }       # ô LỌC: cả khu vực đã Ngừng (review Room 2026-12-02)
+      - { field: floorName, cell: text, find: select-api, apiUrl: api/main/Room/SearchFloors, filterParam: floorId, width: 140 }                      # FE dựng lại kèm ?zoneId=…&activeOnly=false khi lưới lọc đúng MỘT khu vực (decisions #21)
+      - { field: roomTypeName, cell: text, find: select-api, apiUrl: api/main/Room/SearchRoomTypes?activeOnly=false, filterParam: roomTypeId, width: 160 }
       - { field: order, cell: text, width: 100 }
       - { field: housekeepingStatus, cell: category, key: housekeepingStatuses, width: 140 }
       - { field: status, cell: status, preset: active, find: bool, width: 150 }
       - { field: createdDate, cell: createdDate, width: 150 }
       - { field: updatedDate, cell: updatedDate, width: 150 }
     filters: [zoneId, floorId, roomTypeId, code, status]
-    rowActions: [edit]
-    bulkActions: [export, custom]
+    rowActions: [edit]                   # + «Khoá phòng» (menu ⋮, quyền RoomBlock/Index — decisions #3, #12 RoomBlock) + Lịch sử
+    bulkActions: [export, custom]        # custom = Đổi loại phòng · Gán ghi chú · «Khoá phòng» (RoomBlock/BatchCreate) · Ngừng sử dụng
     statusChips: { field: status }
 
   # ─── M2: Thêm / Sửa phòng (form-dialog dual) — Khu vực* (chỉ loại Hotel, đang Sử dụng) → Tầng* (nạp lại theo khu vực, XOÁ lựa chọn cũ khi đổi) · Loại phòng* · Mã* (khoá khi ReferenceCount > 0 — «Không thể đổi vì đã có N bản ghi khác sử dụng») ·
   # Thứ tự* (điền sẵn = lớn nhất cùng tầng + 1, 0–9999) · Trạng thái. Ba ô buồng phòng CHỈ HIỆN (MOD-05 sở hữu). Khi SỬA: hai khối con (Phòng thông nhau — RoomConnection.GetByRoom / Create / Delete; Ghi chú nâng cao — RoomAdvancedNote.GetByRoom / Create / Delete,
   # mỗi khối có hộp chọn nhỏ + xác nhận gỡ) và nút Xoá (hộp xác nhận đếm tham chiếu). Hai khối con là lưới nhỏ KHÔNG phân trang (GetByRoom) [AI-PROPOSED — UI hoãn]; nút Thêm / Gỡ của chúng hiện theo quyền của controller con (Edit / Delete của RoomConnection / RoomAdvancedNote), KHÔNG theo quyền Room.
+  # NẠP HỘP SỬA KHÔNG NHÁY (dev 2026-12-06, máy canh `ui-snap --probe-form` bước d — nhãn ba ô chọn từng đổi chữ «Tầng 1» → «TANG_1 - Tầng 1» ~390 ms sau khi mở; Room decisions #35): bật `patchDtoOnce` và `detailApi()` chờ GetById CÙNG ba danh sách ban đầu
+  #   (Khu vực · Tầng của khu vực dòng lưới · Loại phòng) rồi mới đổ dto MỘT lần; thân hộp vô hình giữ chỗ trong lúc chờ. Nhãn ô chọn lấy từ MỘT nguồn — mục của danh sách «Mã - Tên» (`displayName`); tên của dòng lưới chỉ là dự phòng cho mục đã lưu mà danh sách không có.
   - name: RoomForm
     type: form-dialog
     ui: { goal: "Thêm phòng mới hoặc sửa phòng đang chọn; khi sửa còn quản lý phòng thông nhau và ghi chú nâng cao của phòng.", emphasis: [code, roomTypeId] }
@@ -57,7 +59,7 @@ screens:
           - { field: roomTypeId, control: select-api, apiUrl: api/main/Room/SearchRoomTypes }
           - { field: code, control: text }
           - { field: order, control: number }
-          - { field: status, control: toggle, default: true }
+          - { field: status, control: toggle, default: true }   # CHỈ khi SỬA — hộp THÊM ẨN công tắc, lệnh Thêm không gửi Status, phòng mới luôn Sử dụng (decisions #29); Sửa gửi kèm expectedUpdatedDate (khoá lạc quan, ERR-STATE ⇒ nạp lại bản ghi)
       - kind: form
         title: "Buồng phòng (chỉ xem)"
         nodes:

@@ -41,7 +41,7 @@ Dùng thay cho «phê bình ảnh» (không có ảnh). Bằng chứng `tệp:d�
 8. **Chú thích còn nhắc tab không có:** «…để dùng các tab còn lại» (`vi.json` `deactivatedNote`).
 9. **Thiếu «biểu tượng hợp lệ»** của SRS; Lưu chạy kiểu nhảy-tới-lỗi nên không có chỗ nào nói «còn thiếu N ô».
 10. **Nhãn / chú thích 13 tham số:** SRS có chữ sẵn cho CF-29, 30, 31, 32, 48, 49 (BR-M02-123, 126, 128, 129, 167, 168) nhưng mã dùng chữ AI đặt, khác SRS, ở nhãn CF-31, CF-32 (`vi.json` 42–43) và ghi chú CF-30, 31, 32, 48 (`vi.json` 101–105) — chính là điều `decisions.md` #10 còn treo.
-11. **Cái đã đúng, giữ:** nút chính ở đầu hộp qua `[saveFlow]`; dải tóm tắt E4; `g-skeleton` / `g-error-state`; tìm đơn vị bằng `ct-select-for-api`; ô giờ `ct-time`; M5 theo recipe B24 (`createCountConfirm`); M6 mở `BatchConfirmDialogComponent`.
+11. **Cái đã đúng, giữ:** nút chính ở đầu hộp qua `[saveFlow]`; dải tóm tắt E4; `g-error-state` (khung xương `g-skeleton` đã thay bằng thân vô hình giữ chỗ — 2026-12-06, xem M3 «Trạng thái»); tìm đơn vị bằng `ct-select-for-api`; ô giờ `ct-time`; M5 theo recipe B24 (`createCountConfirm`); M6 mở `BatchConfirmDialogComponent`.
 
 **Đối chiếu control MỚI của lõi (platform 2.32.0 — nguồn cải thiện rẻ nhất):**
 | Control mới | Áp được cho Hotel? | Ghi chú |
@@ -188,7 +188,7 @@ Phần 8 khi mở:
 |  | dùng. Để cấu hình cho khách sạn này, chọn vai trò thuộc đơn vị «HD» rồi mở:                      |
 |  | [ Khu vực ] [ Loại phòng ] [ Loại dịch vụ ] ...      (chỉ hiện nút khi có quyền Index màn đó)   |
 ```
-**Trạng thái:** rỗng — không áp dụng · đang tải `g-skeleton` (đủ bảy thẻ giả — thay `rows 12` bằng số hàng gần bố cục mới) · lỗi nạp `g-error-state` + «Thử lại» (đã có) · chỉ xem — như 2.1 · đang lưu — nút Lưu `loading`; thành công ⇒ toast + đồng bộ lại tóm tắt · lưu một phần / cảnh báo — M4 · ngừng sử dụng — M5 (kênh bán bật ⇒ lỗi dưới công tắc Trạng thái, công tắc về Bật).
+**Trạng thái:** rỗng — không áp dụng · đang tải — **(2026-12-06, probe-form bước d; thay `g-skeleton` bảy thẻ giả)** thân hộp VÔ HÌNH giữ chỗ nhờ `patchDtoOnce` (form-dialog T2 + T4): form luôn có mặt, mọi thẻ mở sẵn ngay lúc mở, dải tóm tắt ẩn theo `dtoPending`, KHÔNG skeleton thay form (hộp từng mở 0 ô rồi 27 ô) · lỗi nạp `g-error-state` + «Thử lại» (đã có) · chỉ xem — như 2.1 · đang lưu — nút Lưu `loading`; thành công ⇒ toast + đồng bộ lại tóm tắt · lưu một phần / cảnh báo — M4 · ngừng sử dụng — M5 (kênh bán bật ⇒ lỗi dưới công tắc Trạng thái, công tắc về Bật).
 **Nút:** `Lưu` (chính, đầu hộp, luôn hiện vì chỉ có tab 1; ẩn khi sau này có ≥ 2 tab và đang ở tab khác — mã đã có) · `Lịch sử` · `Tải lại` (icon; hỏi bỏ thay đổi). Hai nút «Kiểm tra sẵn sàng» / «Sao chép danh mục» HOÃN (F-02-14, F-02-15); khi dựng ⇒ menu ⋮ ở đầu hộp (`HeaderAction.out: false`) hoặc thẻ phần 8, không thêm thanh công cụ.
 **Chữ giao diện:** như 2.1; thêm `hotel.sectionNext` («Thiết lập tiếp theo»), `hotel.next.*` (câu dẫn + nhãn nút), `hotel.codeChangeWarn` (cảnh báo đổi mã), `hotel.deactivatedNote` (câu mới), `hotel.titleEditInactive` («Khách sạn {name} (ngừng sử dụng)»).
 **Tiếp cận:** như 2.1; nút liên kết có `aria-label` nêu cả đích «Mở màn Khu vực»; điều hướng từ hộp phải qua hỏi bỏ thay đổi (đóng hộp trước khi đổi trang).

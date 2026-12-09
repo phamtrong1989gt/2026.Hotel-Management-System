@@ -40,6 +40,15 @@ public sealed class ServiceTypeRig : IDisposable
     /// <returns>Request mới (cần <c>Dispose</c>).</returns>
     public ServiceTypeRequest As(int department) => new(this, department);
 
+    /// <summary>Mức cô lập mỗi giao dịch đã xin (dịch vụ + bộ chạy lô, mọi request của giàn thử, theo thứ tự) — test A-140 C3 / lessons #26.</summary>
+    public List<System.Data.IsolationLevel> Isolations { get; } = [];
+
+    /// <summary>Việc chạy MỘT lần ở đầu thân giao dịch kế tiếp (bên trong giao dịch, trên context của request) — để «người khác» chèn bản ghi tham chiếu chen vào giữa (A-140 C3). Tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
+    /// <summary>Việc chạy MỘT lần NGAY TRƯỚC khi mở giao dịch kế tiếp (NGOÀI giao dịch — tự commit, như «người khác» đã lưu xong) — dựng ca «hàng bị sửa / xoá chen giữa lúc nạp và lúc xoá» (A-145, <see cref="App.Tests.PMS.Modules.Service.BeforeTransactionHook"/>). Tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? BeforeNextTransaction { get; set; }
+
     /// <summary>Dựng <c>OperationalContext</c> thật trên kết nối giữ mở.</summary>
     /// <returns>Context mới (chưa gắn ngữ cảnh khách sạn).</returns>
     public ProbeOperationalContext NewDb() => new(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);

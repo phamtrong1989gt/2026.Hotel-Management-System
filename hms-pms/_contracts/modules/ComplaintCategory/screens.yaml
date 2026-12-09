@@ -2,6 +2,7 @@
 # NGUỒN: PRD.md §12 (đã [dev duyệt 2026-11-21] — mục Giao diện F-01-06, M1–M2 + M5–M6) · prep-prompt.md "── MÀN HÌNH ──".
 # Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
 # A-97 (2026-11-27): danh mục THEO KHÁCH SẠN — máy chủ lọc theo vai trò; màn không đổi bố cục, không ô chọn khách sạn; đổi ngữ cảnh tài khoản thì tải lại, đổi khách sạn thì xoá dòng / lựa chọn / số đếm / bộ lọc cũ trước khi tải lại [AI-PROPOSED — cùng cách BookingStatus].
+# A-145 (2026-12-03): «thử lại» / đồng ý lệnh hàng loạt sau khi đổi khách sạn ⇒ KHÔNG gửi Id cũ và BÁO toast `complaint-category.hotelChanged` (không đóng hộp im lặng) — khuôn Khu vực / Tầng.
 # 2 màn top-level (screens) + 3 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns §B24 / §B18; KHÔNG business logic).
 # Hộp Nhập Excel (M5) và hộp xoá hàng loạt + kết quả từng dòng = hộp của LÕI (GImportDialog · bulkDelete() / BulkResultDialog) ⇒ KHÔNG khai thành màn; mở bởi nút / mục menu của M1 qua `uses`.
 
@@ -37,7 +38,7 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: status, cell: status, preset: active, find: bool }   # UL27: độ rộng do lõi tự tính (A-140 C8)
       - { field: createdDate, cell: createdDate, width: 150 }
       - { field: updatedDate, cell: updatedDate, width: 150 }
     filters: [code, name, status]

@@ -1,6 +1,7 @@
 <!-- batch/room-block-batch.component.html — B6 «Hộp khoá phòng HÀNG LOẠT» (screens.yaml RoomBlockBatchForm: form-dialog create, dialog-md; 4 ô < 5 ⇒ MỘT khối không tiêu đề, gate C30 không buộc chia nhóm). UI/UX theo ux/kinds, KHÔNG CSS riêng.
      <g-dialog-header [title]> + MỘT <form class="body-modal"> (dòng «Số phòng đã chọn: N (tối đa 100)» + bốn ô giống M2) + nút `g-button` (Đóng · Khoá N phòng). KHÔNG `g-dialog-footer`: hộp KHÔNG ghi gì (footer lưu sẽ toast «đã lưu» sai nghĩa) — «Khoá N phòng»
-     chỉ ĐÓNG và trả bộ giá trị cho màn Room, nơi `runBulk` ghi MỘT lần cho cả lô và hiện bảng kết quả từng phòng của lõi. KHÔNG ô RequestId (lessons #12). Chưa nạp được ngày hệ thống ⇒ `g-note` cảnh báo + «Thử lại», nút chạy khoá (fail-closed). -->
+     chỉ ĐÓNG và trả bộ giá trị cho màn Room, nơi `runBulk` ghi MỘT lần cho cả lô và hiện bảng kết quả từng phòng của lõi. KHÔNG ô RequestId (lessons #12). Chưa nạp được ngày hệ thống ⇒ `g-note` cảnh báo + «Thử lại», nút chạy khoá (fail-closed).
+     Lỗi của ô ngày = validator trên control, ô ngày LÕI tự hiện dưới ô (UL34); nút chạy KHÔNG khoá vì lỗi ô — bấm khi form lỗi ⇒ nhảy tới ô lỗi đầu (`confirm` → focusFirstInvalid). -->
 <g-dialog-header [data]="data" [title]="titleText" icon="lock" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -18,13 +19,10 @@
         <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" />
       </div>
       <div class="g-form-row">
-        <div class="g-field">
-          <ct-field type="date" [options]="controlOptions.startDate" [minDate]="minDate" />
-          @if (startDateError) { <p class="g-field__note g-field__note--warn">{{ startDateError }}</p> }
-        </div>
+        <ct-field type="date" [options]="controlOptions.startDate" [minDate]="minDate" />
         <div class="g-field">
           <ct-field type="date" [options]="controlOptions.plannedEndDate" [minDate]="minDate" />
-          <p class="g-field__note" [class.g-field__note--warn]="!!plannedEndError">{{ plannedEndNote }}</p>
+          <p class="g-field__note">{{ plannedEndNote }}</p>
         </div>
       </div>
     </section>

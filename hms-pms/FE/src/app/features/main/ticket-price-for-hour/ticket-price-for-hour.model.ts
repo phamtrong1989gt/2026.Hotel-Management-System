@@ -140,12 +140,21 @@ export class TicketPriceHourSettingDTO {
   hourToDayAfterHours?: number | null;
   isDefault?: boolean;
   warnings?: TicketPriceHourSettingWarningsDTO | null;
+  /** Khách sạn của tham số (khách sạn đang làm việc khi chưa có dòng) — hộp gửi lại khi lưu, máy chủ từ chối nếu khách sạn đã đổi (A-142). */
+  hotelId?: number | null;
+  /** Mốc khoá lạc quan của dòng tham số (trống khi chưa có dòng) — A-142. */
+  createdDate?: string | null;
+  updatedDate?: string | null;
 }
 
 /** Lệnh lưu tham số (SaveTicketPriceHourSettingCommand). Thân gửi LUÔN đủ hai trường: số giờ trống = không chuyển giá ngày. */
 export class TicketPriceHourSettingCommand {
   hourTierMode?: number | null;
   hourToDayAfterHours?: number | null;
+  /** Khách sạn của hộp LÚC MỞ (A-142). */
+  hotelId?: number | null;
+  /** Mốc của dòng tham số lúc mở (null khi chưa có dòng) — A-142. */
+  expectedUpdatedDate?: string | null;
 
   /** Dựng lệnh từ tham số đọc được; không truyền ⇒ lệnh trống. */
   constructor(dto?: TicketPriceHourSettingDTO) {

@@ -1,5 +1,6 @@
 {
   "product": {
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "title": "Product management",
     "title-l": "Product list",
     "modal-create": "Add product",

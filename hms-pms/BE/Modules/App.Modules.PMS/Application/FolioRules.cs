@@ -12,6 +12,9 @@ public static partial class FolioRules
     /// <summary>Trang dành riêng cho giao dịch đã huỷ (DC-15).</summary>
     public const int CancelledPage = 100;
 
+    /// <summary>Chữ máy chủ tự ghép khi phòng-đơn chưa gán phòng (nhãn phiếu in, ô tìm Folio). Trường <c>RoomCode</c> của DTO để TRỐNG trong trường hợp này — giao diện tự đặt chữ.</summary>
+    public const string UnassignedRoomText = "Chưa gán phòng";
+
     /// <summary>Số dòng mỗi trang của bảng giao dịch / bill (R-08-01-9, R-08-01-10).</summary>
     public const int DefaultPageSize = 50;
 

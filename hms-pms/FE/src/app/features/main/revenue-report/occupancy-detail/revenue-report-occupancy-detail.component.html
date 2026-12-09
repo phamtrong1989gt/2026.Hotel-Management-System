@@ -1,0 +1,19 @@
+<!-- occupancy-detail/revenue-report-occupancy-detail.component.html — M2 «Phòng bán ngày X» (dialog-xl chỉ đọc ⇒ footer chỉ «Đóng»; ux/kinds/detail-dialog). Bảng g-simple-table + phân trang máy chủ. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="hotel" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100 g-stack">
+    <p class="g-text--xs g-text--muted g-m-0">{{ 'revenue-report.occupancy.detailSubtitle' | translate: { n: total } }}</p>
+    @if (state === 'error') {
+      <g-error-state [title]="errorMessage" [retryLabel]="'revenue-report.retry' | translate" (retry)="load()" />
+    } @else if (state === 'loading' && rows.length === 0) {
+      <g-skeleton [rows]="6" />
+    } @else {
+      @if (state === 'loading') { <mat-progress-bar mode="indeterminate" /> }
+      <g-simple-table [columns]="columns" [rows]="rows" [sttOffset]="sttStart" caption="revenue-report.occupancy.detailCaption" emptyText="revenue-report.empty" />
+    }
+    <mat-paginator class="paginator-table" [length]="total" [pageIndex]="pageIndex - 1" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions" (page)="onPage($event)" showFirstLastButtons></mat-paginator>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'revenue-report.close' | translate }}</g-button>
+</mat-dialog-actions>

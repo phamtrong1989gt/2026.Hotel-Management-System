@@ -1,0 +1,34 @@
+<!-- process-dialog/declaration-process-dialog.component.html — M8 / M9 / M10 (confirm dialog-md; ux/kinds/confirm: g-note → khung đối tượng → ô văn bản → nút). Chữ theo `action`. -->
+<g-dialog-header [data]="data" [title]="'declaration.processDialog.' + action + '.title' | translate" [icon]="action === 'confirm' ? 'verified' : action === 'reportError' ? 'report' : 'restart_alt'" [close]="cancel.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" (ngSubmit)="submit()">
+    <div class="g-note" [class.g-note--info]="action === 'confirm'" [class.g-note--warn]="action !== 'confirm'" role="note">
+      <mat-icon>{{ action === 'confirm' ? 'info' : 'warning' }}</mat-icon>
+      <div class="g-note__body"><span>{{ 'declaration.processDialog.' + action + '.note' | translate: { n: data.dto.ids.length } }}</span></div>
+    </div>
+    <ct-info [options]="info" layout="table" [bordered]="true" labelWidth="96px" />
+    <section class="g-fg">
+      <div class="g-form-row g-form-row--1">
+        <ct-textarea [options]="controlOptions[controlName]" [rows]="3" [maxlength]="textMax" />
+        <p class="g-field__note">{{ 'declaration.processDialog.counter' | translate: { n: text.length, max: textMax } }} · {{ 'declaration.processDialog.noIdHint' | translate }}</p>
+        @if (hasIdNumber) {
+          <p class="g-field__note g-field__note--warn" role="alert">{{ 'declaration.processDialog.idWarn' | translate }}</p>
+          <ct-checkbox [ngModel]="notIdNumberConfirmed" [ngModelOptions]="{ standalone: true }" (ngModelChange)="notIdNumberConfirmed = $event" [label]="'declaration.processDialog.notIdNumber' | translate" />
+        }
+      </div>
+    </section>
+    @if (running) {
+      <p class="g-field__note" role="status">{{ 'declaration.processDialog.running' | translate }}</p>
+    }
+    @if (errorText) {
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>error</mat-icon>
+        <div class="g-note__body"><span>{{ errorText }}</span></div>
+      </div>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="running" (click)="cancel()">{{ 'declaration.cancel' | translate }}</g-button>
+  <g-button shape="pill" raised [color]="action === 'redeclare' ? 'accent' : 'primary'" icon="check" [loading]="running" [disabled]="!canSubmit" (click)="submit()">{{ 'declaration.processDialog.' + action + '.ok' | translate }}</g-button>
+</mat-dialog-actions>

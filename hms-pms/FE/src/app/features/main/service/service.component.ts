@@ -11,7 +11,7 @@
 
 import { Component, Injector, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, firstValueFrom } from 'rxjs';
+import { EMPTY, Observable, firstValueFrom, takeWhile } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
@@ -21,6 +21,7 @@ import {
   cellName, cellText, cellBool, cellStatus, cellDate, cellCreatedDate, cellUpdatedDate, findText, findNumber, findSelectApi, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { activeCountOf, countConfirmDialogConfig, createBusyGuard } from '@ui/dialogs/count-confirm/count-confirm';
 import { createGuardedBulkConfirm, trackBusy } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
@@ -74,13 +75,14 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
     // `handleSortData` đổi về `taxRate` / `serviceCharge` khi sắp (SERVICE_SORT_KEY).
     col('taxRateText', { width: '100px', cell: cellText() }),
     col('serviceChargeText', { width: '120px', cell: cellText() }),
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),   // DEVIATION (screens.yaml): icon ✓ / ✗, không pill chữ — như Zone / Floor
-    col('isNET', { width: '130px', hidden: true, sortable: false, cell: cellBool() }),
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // DEVIATION (screens.yaml): icon ✓ / ✗, không pill chữ — như Zone / Floor
+    // Bốn cột cờ dưới: KHÔNG khai width — lõi tự tính theo nhãn + tiêu đề (UL27, kinds/list.md L10; A-145).
+    col('isNET', { hidden: true, sortable: false, cell: cellBool() }),
     // Cách ghi bill: spec khai `cellCategory('billTypes')` nhưng BE KHÔNG có `[CategoryEnum]` cho EBillType ⇒ không có categoryData.billTypes ⇒ chữ phẳng `billTypeText` do `afterLoadData` dựng từ i18n (không sắp được theo cột này).
     col('billTypeText', { width: '160px', hidden: true, sortable: false, cell: cellText() }),
-    col('isAllowEditPrice', { width: '120px', hidden: true, sortable: false, cell: cellBool() }),
-    col('isDiscountTrans', { width: '130px', hidden: true, sortable: false, cell: cellBool() }),
-    col('isCash', { width: '120px', hidden: true, sortable: false, cell: cellBool() }),
+    col('isAllowEditPrice', { hidden: true, sortable: false, cell: cellBool() }),
+    col('isDiscountTrans', { hidden: true, sortable: false, cell: cellBool() }),
+    col('isCash', { hidden: true, sortable: false, cell: cellBool() }),
     col('warehouseName', { width: '160px', hidden: true, sortable: false, cell: cellText() }),
     col('validFrom', { width: '130px', hidden: true, sortable: false, cell: cellDate() }),
     col('validTo', { width: '130px', hidden: true, sortable: false, cell: cellDate() }),
@@ -148,12 +150,46 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
     return super.searchPageApi();
   }
 
-  /** Đổi VAI TRÒ (`account`) ⇒ khách sạn đang mở đổi (A-83, A-97): bỏ loại dịch vụ và đơn vị đang lọc, nạp lại đơn vị và tải lại lưới. «Tải lại tất cả» ⇒ chỉ nạp lại đơn vị. */
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm tham chiếu, hộp nhập / xác nhận, «thử lại» của lô) không được ghi tiếp (A-140 C7 / A-142, lessons #25 — khuôn floor.component). */
+  private hotelTurn = 0;
+
+  /**
+   * Đổi VAI TRÒ (`account`) ⇒ khách sạn đang mở có thể đổi (A-83, A-97): bỏ loại dịch vụ và đơn vị đang lọc, nạp lại đơn vị và tải lại lưới. «Tải lại tất cả» ⇒ chỉ nạp lại đơn vị.
+   * Đơn vị khác lượt trước ⇒ khách sạn khác (A-142): tăng lượt, bỏ NGAY dòng + lựa chọn + tổng số của khách sạn cũ (lô còn treo của lượt cũ không gửi — `sameTurn`).
+   */
   protected override onContextChanged(change: ContextChange): void {
     dropServiceTypeFilter(change, this.params as unknown as Record<string, unknown>);
     const reload = applyUnitListContext(change, this.params as unknown as Record<string, unknown>, SERVICE_UNIT_FILTER_PARAM, this.unitLoader);
-    if (change.kind === 'account') this.search();   // lượt tải này nạp luôn đơn vị tính (searchPageApi)
-    else if (reload) this.loadUnits();
+    if (change.kind === 'account') {
+      const department = this.roleContext.currentDepartment;
+      if (department !== this.loadedDepartment) {
+        this.loadedDepartment = department;
+        this.hotelTurn++;
+        this.listData = [];
+        this.selection.clear();
+        if (this.paginator) this.paginator.length = 0;
+      }
+      this.search();   // lượt tải này nạp luôn đơn vị tính (searchPageApi)
+    } else if (reload) this.loadUnits();
+  }
+
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `service.hotelChanged` rồi không gọi gì (nguồn rỗng) —
+   * «Thử lại» của bảng kết quả lô / đồng ý hộp xác nhận lô không được đóng hộp im lặng (khuôn floor.component, review Room 2026-12-02 mục 3). Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi.
+   */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('service.hotelChanged') });
+    return EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Tên tham số lọc của một cột ở hàng lọc (đọc cả `find.param` — Loại dịch vụ ⇒ `serviceTypeId`, Đơn vị ⇒ `unitIds`). */
@@ -234,9 +270,9 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
     return item?.code && item?.name ? `${item.code} – ${item.name}` : (item?.name ?? item?.code ?? item?.id);
   }
 
-  /** Mở hộp Thêm / Sửa dịch vụ (S2, `dialog-xl` cho CẢ HAI bản chất — GAP G2, ẩn nhóm không áp dụng): `data` null ⇒ Thêm mới; có dòng ⇒ Sửa (hộp tự nạp lại bản ghi mới nhất bằng GetById). Đóng xong lớp nền tải lại lưới và đếm lại chip. */
+  /** Mở hộp Thêm / Sửa dịch vụ (S2, `dialog-lg` cho CẢ HAI bản chất, ẩn nhóm không áp dụng): `data` null ⇒ Thêm mới; có dòng ⇒ Sửa (hộp tự nạp lại bản ghi mới nhất bằng GetById). Đóng xong lớp nền tải lại lưới và đếm lại chip. */
   openEditDialogLocal(data: ServiceDTO | null) {
-    super.openEditDialog(ServiceEditComponent, data, 'dialog-xl');
+    super.openEditDialog(ServiceEditComponent, data, 'dialog-lg');
   }
 
   /** Mở hộp «Đổi giá, thuế, phí» (S3, `dialog-md`) của một dịch vụ Revenue. Đóng xong lớp nền tải lại lưới (giá mới hiện ngay). Tham số: `data` dòng đã chọn. */
@@ -253,7 +289,8 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
   bulkActivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
-    this.runBulk(this.translate.instant('service.bulkActivate'), ids, (rows) => this.service.batchActivate(rows));
+    const turn = this.hotelTurn;
+    this.runBulk(this.translate.instant('service.bulkActivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchActivate(rows)));
   }
 
   /**
@@ -275,12 +312,16 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('service.bulkDeactivate');
+    const turn = this.hotelTurn;
     await this.deactivate.run({
       ids,
-      countApi: (rows) => this.service.countReferencesBatch(rows),
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
       i18nPrefix: 'service.confirm.deactivateBulk',
       blockedBy: activeCountOf,
-      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows))),   // Từ chối / không đếm được ⇒ không ghi gì
+      proceed: (track) => {
+        if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp xác nhận mở ⇒ không ghi, không đụng lưới mới
+        this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));   // Từ chối / không đếm được ⇒ không ghi gì
+      },
     });
   }
 
@@ -293,6 +334,7 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
   async bulkSetRate(field: 'taxRate' | 'serviceCharge') {
     const rows = [...this.selection.selected] as ServiceDTO[];
     if (!rows.length) return;
+    const turn = this.hotelTurn;   // A-142: hộp nhập + hộp xác nhận là HAI lần chờ — đổi khách sạn ở giữa ⇒ báo rồi dừng, không ghi Id của khách sạn cũ
     await this.rateBusy.run(async () => {
       const ids = rows.map((x) => x.id);
       const fieldKey = field === 'taxRate' ? 'taxRate' : 'serviceCharge';
@@ -302,6 +344,7 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
       }).afterClosed());
       const value = parseRateValue(input?.value);
       if (value === null) return;   // Đóng / giá trị không hợp lệ ⇒ dừng, không ghi
+      if (turn !== this.hotelTurn) { this.gSnack.warn({ title: this.translate.instant('service.hotelChanged') }); return; }
       const summary = rateBulkSummary(rows, field, value);
       const fieldText = this.translate.instant(`service.confirm.rateBulk.field.${fieldKey}`);
       const lines = [
@@ -324,7 +367,7 @@ export class ServiceComponent extends BaseMainModuleComponent<ServiceDTO, Servic
         },
       }).afterClosed());
       if (ok !== true) return;   // Từ chối ⇒ KHÔNG ghi gì
-      this.runBulk(label, ids, (r) => trackBusy(this.rateBusy, field === 'taxRate' ? this.service.batchSetTaxRate(r, value) : this.service.batchSetServiceCharge(r, value)));
+      this.runBulk(label, ids, (r) => this.sameTurn(turn, () => trackBusy(this.rateBusy, field === 'taxRate' ? this.service.batchSetTaxRate(r, value) : this.service.batchSetServiceCharge(r, value))));   // lượt cũ ⇒ báo + không ghi (cả «thử lại»)
     });
   }
 

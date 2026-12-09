@@ -1,0 +1,86 @@
+<!-- ledger/operations-report-ledger.component.html — M1 «Sổ công nợ đang mở» (analytics-dashboard «xuất sổ»: thanh chọn báo cáo · ô «Sổ» g-tabs segmented · hàng lọc sm · thẻ kết quả g-card--titled; UI/UX HOÃN, không CSS riêng).
+     Bảng = g-simple-table của lõi (hàng Tổng chân bảng) + mat-paginator máy chủ 20 · 50 · 100. Ô Tiền cọc / Công nợ phải thu = nút liên kết mở M2 / M3; cột Tác vụ = nút icon «Mở Folio». -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'account_balance_wallet'" [title]="'operations-report.ledger.title' | translate" />
+    <app-operations-report-tabs [page]="page" />
+    <g-tabs variant="segmented" headerOnly [tabs]="ledgerTabs" [selectedIndex]="ledgerIndex" (selectedIndexChange)="selectLedger($event)" />
+    <app-operations-report-toolbar [host]="this">
+      @if (hasKeyword) {
+        <ct-textbox class="input-sm mb-0" [label]="'operations-report.keyword' | translate" [maxlength]="100" [ngModel]="filter.keyword" (ngModelChange)="setField('keyword', $event ?? '')" (enter)="view()" />
+      }
+      @if (ledgerKind === K.GuestLedger) {
+        <ct-choice-group class="input-sm" size="sm" [stretch]="false" [ariaLabel]="'operations-report.ledger.balanceKind' | translate" [dataSource]="balanceOptions"
+          [ngModel]="filter.balanceKind" (ngModelChange)="setField('balanceKind', +$event)" />
+      }
+      @if (ledgerKind === K.CityLedger) {
+        <ct-select-for-api class="input-sm mb-0" [dataSource]="partnerSearchUrl" valueField="id" nameField="name" [filteredOptions]="partnerInitial$" [selectedValue]="filter.partnerId"
+          [selectedLabel]="partnerLabel" [label]="'operations-report.ledger.partner' | translate" [placeholder]="'operations-report.all' | translate"
+          [placeholderLabel]="'operations-report.ledger.partnerSearch' | translate" (valueChange)="selectPartner($event)"></ct-select-for-api>
+        <ct-date class="input-sm mb-0" label="operations-report.ledger.asOfDate" [ngModel]="asDate(filter.asOfDate)" (ngModelChange)="setDay('asOfDate', $event)" (enter)="view()" />
+      }
+    </app-operations-report-toolbar>
+    @if (ledgerKind === K.CityLedger && partnersFailed) {
+      <p class="g-note g-note--warn g-m-0"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'operations-report.ledger.partnersFailed' | translate }}</span></p>
+    }
+
+    <section class="g-card g-card--titled">
+      <div class="g-card__header">
+        <div class="g-stack g-stack--xs g-min-w-0">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ ledgerTabs[ledgerIndex].label }}</span></h3>
+          @if (viewed && applied) {
+            <p class="g-card__subtitle">
+              @if (ledgerKind === K.CityLedger) { {{ 'operations-report.ledger.asOfLine' | translate: { day: dmy(applied.asOfDate ?? systemDate) } }} · }
+              {{ 'operations-report.rowsLine' | translate: { n: result?.totalRows ?? 0 } }}
+            </p>
+          }
+        </div>
+      </div>
+      <div class="g-card__body g-stack">
+        @if (ledgerKind === K.Deposit) {
+          <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'operations-report.ledger.depositNote' | translate }}</span></p>
+        }
+        @if (!viewed) {
+          <g-empty-state icon="query_stats" title="operations-report.notViewed" />
+        } @else if (failed) {
+          <g-error-state [title]="failedMessage || ('operations-report.loadFailed' | translate)" [retryLabel]="'operations-report.retry' | translate" (retry)="retry()" />
+        } @else if (isProcess.listDataTable && !result) {
+          <g-skeleton [rows]="6" />
+        } @else {
+          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          <g-simple-table [columns]="columns" [rows]="listData" [footer]="footer" [footerLabel]="footerLabel" [footerLabelColumn]="footerLabelColumn" [sttOffset]="sttStart"
+            caption="operations-report.ledger.title" emptyText="operations-report.empty">
+            <ng-template gSimpleCell="deposit" let-row>
+              @if (canOpenDeposit(row)) {
+                <g-button size="sm" type="text" [ariaLabel]="'operations-report.ledger.openDeposit' | translate: { code: row.bookingReference }" (click)="openDeposit(row)">{{ num(row.deposit) }}</g-button>
+              } @else {
+                {{ num(row.deposit) }}
+              }
+            </ng-template>
+            <ng-template gSimpleCell="debt" let-row>
+              @if (canOpenCity(row)) {
+                <g-button size="sm" type="text" [ariaLabel]="'operations-report.ledger.openCity' | translate: { name: row.partnerName }" (click)="openCity(row)">{{ num(row.debt) }}</g-button>
+              } @else {
+                {{ num(row.debt) }}
+              }
+            </ng-template>
+            <ng-template gSimpleCell="actions" let-row>
+              @if (folioAllowed && row.reservationId) {
+                <g-button size="sm" type="text" color="neutral" icon="open_in_new" iconOnly [ariaLabel]="'operations-report.ledger.openFolio' | translate"
+                  [attr.title]="'operations-report.ledger.openFolio' | translate" (click)="openFolio(row)" />
+              }
+            </ng-template>
+          </g-simple-table>
+          @for (n of notes; track $index) {
+            <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ n }}</span></p>
+          }
+        }
+        <mat-paginator class="paginator-table" [hidden]="!viewed || failed" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </div>
+    </section>
+
+    @if (printData) {
+      <app-operations-report-print [data]="printData" [kind]="ledgerKind" (closed)="closePrint()" />
+    }
+  </div>
+</div>

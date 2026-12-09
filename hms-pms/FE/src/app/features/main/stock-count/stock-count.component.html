@@ -1,0 +1,51 @@
+<!-- stock-count.component.html — M1 «Danh sách phiếu kiểm kê» (list; ux/kinds/list.md). Hàng chip Trạng thái = <g-status-chips> của lõi (chọn nhiều, Count). Dải «Khách sạn chưa có ngày hệ thống» khi chưa có ngày.
+     #findTpl (khoá `<cột>_find`): ô Kho chọn NHIỀU; ô ngày = ô khoảng của lõi (bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»); cột khác <g-cell-find>. #cellTpl: Kho (tên), Số dòng lệch («—» khi đếm mù). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="stock-count.emptyFiltered" actionLabel="stock-count.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="fact_check" title="stock-count.empty" [actionLabel]="hasRole(roleKey.Create) && !noSystemDate ? 'stock-count.create.button' : ''" (action)="openCreate(null)" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('warehouseId') {
+      <span [attr.title]="element.warehouseName">{{ element.warehouseName || '—' }}@if (!element.warehouseActive) { {{ 'stock-count.stoppedSuffix' | translate }} }</span>
+    }
+    @case ('diffLineCount') {
+      <span>{{ diffText(element) }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('warehouseId_find') {
+      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="warehouseFilterOptions"
+        [ngModel]="params['warehouseId']" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'fact_check'" />
+    @if (noSystemDate) {
+      <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock-count.noSystemDate' | translate }}</span></p>
+    }
+    <div class="g-cluster g-gap-2">
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock-count.chipsLabel" ariaKey="stock-count.chipAria" (chipSelect)="selectStatusChip($event)" />
+    </div>
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="stock-count.loadError.title" errorDescription="stock-count.loadError.hint" (rowDblClick)="openCount($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

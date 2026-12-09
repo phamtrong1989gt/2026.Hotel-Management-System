@@ -40,19 +40,19 @@ public static class TicketPriceForHourRules
     public const string MsgRoomTypeInvalid = "Loại phòng không hợp lệ";
 
     /// <summary>Nhóm nguồn khách thiếu hoặc không hợp lệ (R-04-02-2/7). [AI-PROPOSED] câu chữ.</summary>
-    public const string MsgPartnerGroupInvalid = "Nhóm nguồn khách không hợp lệ";
+    public const string MsgPartnerGroupInvalid = "Nhóm đối tác không hợp lệ";
 
     /// <summary>Đổi loại phòng sau lần lưu đầu (R-04-02-8). [AI-PROPOSED] câu chữ.</summary>
     public const string MsgRoomTypeImmutable = "Không thể đổi loại phòng sau khi đã lưu";
 
     /// <summary>Đổi nhóm sau lần lưu đầu (R-04-02-8). [AI-PROPOSED] câu chữ.</summary>
-    public const string MsgPartnerGroupImmutable = "Không thể đổi nhóm nguồn khách sau khi đã lưu";
+    public const string MsgPartnerGroupImmutable = "Không thể đổi nhóm đối tác sau khi đã lưu";
 
     /// <summary>Bật khi chưa có mốc (R-04-02-10).</summary>
     public const string MsgNoItems = "Tiêu đề chưa có mốc giờ, hãy thêm ít nhất một mốc trước khi bật Hoạt động";
 
     /// <summary>Xung đột khi hai người bật cùng lúc (R-04-02-12).</summary>
-    public const string MsgActiveConflict = "Tiêu đề đang bật của cặp loại phòng và nhóm nguồn khách này vừa đổi, hãy tải lại danh sách và thử lại";
+    public const string MsgActiveConflict = "Tiêu đề đang bật của cặp loại phòng và nhóm đối tác này vừa đổi, hãy tải lại danh sách và thử lại";
 
     /// <summary>Cách chọn mốc ngoài 0 / 1 (R-04-02-31).</summary>
     public const string MsgTierModeInvalid = "Cách chọn mốc không hợp lệ";
@@ -62,6 +62,12 @@ public static class TicketPriceForHourRules
 
     /// <summary>Hai người cùng lưu tham số lần đầu. [AI-PROPOSED] câu chữ.</summary>
     public const string MsgSettingConflict = "Tham số giá giờ vừa được người khác lưu, hãy tải lại và thử lại";
+
+    /// <summary>Câu khi khách sạn của hộp Tham số giá giờ khác khách sạn đang làm việc (A-142(4) — Dev chốt: chốt thứ hai ở máy chủ; giao diện đã chặn bằng <c>hotelChanged</c>).</summary>
+    public const string MsgSettingHotelChanged = "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu tham số của khách sạn cũ)";
+
+    /// <summary>Câu khi lệnh lưu Tham số giá giờ thiếu khách sạn của hộp (A-143 — HotelId bắt buộc). [AI-PROPOSED] câu chữ.</summary>
+    public const string MsgSettingHotelMissing = "Thiếu khách sạn của hộp tham số — đóng hộp này rồi mở lại từ danh sách";
 
     /// <summary>Hậu tố của nhóm đang Sử dụng chưa có tiêu đề giá giờ đang bật nào (R-04-02-29).</summary>
     public const string NoActivePriceSuffix = " (chưa có giá giờ)";

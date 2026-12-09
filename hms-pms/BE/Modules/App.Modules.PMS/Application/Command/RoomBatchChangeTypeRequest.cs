@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using PTCore.Domain.Core;
 
 namespace App.Modules.PMS.Application.Command;
@@ -8,6 +9,7 @@ namespace App.Modules.PMS.Application.Command;
 /// </summary>
 public class RoomBatchChangeTypeRequest : BatchActionRequest
 {
-    /// <summary>Loại phòng mới — bắt buộc; thiếu ⇒ lỗi dưới ô «Loại phòng».</summary>
+    /// <summary>Loại phòng mới — bắt buộc (<c>int?</c> + <c>[Required]</c>, lessons #13: thiếu trường bị từ chối ở bind, không thành 0); thiếu ⇒ lỗi dưới ô «Loại phòng».</summary>
+    [Required(ErrorMessage = "Loại phòng không được để trống")]
     public int? RoomTypeId { get; set; }
 }

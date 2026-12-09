@@ -13,6 +13,7 @@ public sealed class FolioControllerPermissionTests
         ["SearchTransactions"] = "Index",
         ["SearchBills"] = "Index",
         ["GetPostContext"] = "Index",
+        ["GetOrderSummaries"] = "Index",
         ["GetPageInfo"] = "Index",
         ["GetSetting"] = "Index",
         ["GetTransaction"] = "Detail",                  // M2 chi tiết giao dịch
@@ -33,5 +34,11 @@ public sealed class FolioControllerPermissionTests
         ["PostPaymentOnBehalf"] = "PostPaymentOnBehalf",
         ["PostPaymentAllBills"] = "PostPaymentAllBills",
         ["ReplaceTransaction"] = "ReplaceTransaction",  // K18
+        // ── ĐỢT 3 (A-136): tệp partial FolioController.Ops.cs ──
+        ["AmountPreview"] = "Index",                  // xem trước tiền MỘT dòng (chỉ đọc) — khối tóm tắt tiền của hộp chọn dịch vụ (dev 2026-12-03)
+        ["RoomChargePreview"] = "PostRoomCharge",       // K14 xem trước (chỉ đọc) dùng chung quyền K14
+        ["PostRoomCharge"] = "PostRoomCharge",          // K14
+        ["PostServiceByRoom"] = "PostService",          // M7 — thao tác con của K13 (R-08-02-31)
+        ["Adjust"] = "Adjust",                          // K19, nhạy cảm (default: deny)
     });
 }

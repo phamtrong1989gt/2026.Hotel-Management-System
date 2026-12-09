@@ -1,0 +1,61 @@
+<!-- close/night-audit-close.component.html — F-11-02 M1 «Màn Đóng ngày» (hình phác ở mục «Giao diện»): ct-info ngang D · C · D + 1 → dải trạng thái (mảng màu duy nhất) → hàng ô số (luôn đủ, không skeleton — U22)
+     → thẻ «Kết quả kiểm» → thẻ «Vướng» (hàng lọc Module · Mức · Xóa lọc cỡ sm; phân trang 50 / 100). Khách sạn chưa có ngày hệ thống: g-note, ẩn hai thẻ, khoá cả hai nút. -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'event_available'" [title]="pageTitle" />
+    @if (!hasRole(roleKey.CloseDay)) {
+      <g-empty-state icon="lock" title="night-audit.noRole" />
+    } @else {
+      <div class="g-stack">
+        @switch (state) {
+          @case ('loading') {
+            <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'night-audit.closeDay.running' | translate }}</p>
+            <g-skeleton [rows]="8" height="28px" />
+          }
+          @case ('error') { <g-error-state title="night-audit.closeDay.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="runPreview()" /> }
+          @default {
+            @if (refreshing) { <mat-progress-bar mode="indeterminate" /> }
+            @if (preview && !preview.hasBusinessDate) {
+              <div class="g-note g-note--warn" role="status"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'night-audit.noDate' | translate }}</span></div>
+            } @else if (preview) {
+              <ct-info [options]="infoOptions" layout="inline" [columns]="3" />
+              @if (band) {
+                <section class="g-card g-status-band" [class.g-status-band--ok]="band.tone === 'ok'" [class.g-status-band--warn]="band.tone === 'warn'" [class.g-status-band--error]="band.tone === 'error'" role="status">
+                  <div class="g-status-band__row g-status-band__row--center">
+                    <mat-icon class="g-status-band__icon">{{ band.icon }}</mat-icon>
+                    <div class="g-status-band__text"><div class="g-status-band__title">{{ band.text.key | translate: band.text.params }}</div></div>
+                    <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'night-audit.closeDay.bandTotal' | translate: { n: preview.totalIssueCount, ms: preview.durationMs } }}</div>
+                  </div>
+                </section>
+              }
+              <div class="g-stat-tiles" [attr.aria-busy]="refreshing">
+                <div class="g-stat-tile"><div class="g-stat-tile__value">{{ preview.checkCount }}</div><div class="g-stat-tile__label">{{ 'night-audit.tile.checks' | translate }}</div></div>
+                <div class="g-stat-tile"><div class="g-stat-tile__value">{{ preview.blockCount }}</div><div class="g-stat-tile__label">{{ 'night-audit.tile.block' | translate }}</div></div>
+                <div class="g-stat-tile"><div class="g-stat-tile__value">{{ preview.reasonWarningCount }}</div><div class="g-stat-tile__label">{{ 'night-audit.tile.reason' | translate }}</div></div>
+                <div class="g-stat-tile"><div class="g-stat-tile__value">{{ preview.warningCount }}</div><div class="g-stat-tile__label">{{ 'night-audit.tile.warn' | translate }}</div></div>
+                <div class="g-stat-tile"><div class="g-stat-tile__value">{{ preview.highWarningCount }}</div><div class="g-stat-tile__label">{{ 'night-audit.tile.high' | translate }}</div></div>
+              </div>
+              <section class="g-card g-card--titled">
+                <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">fact_check</mat-icon><span>{{ 'night-audit.check.title' | translate }}</span></h3></div>
+                <div class="g-card__body"><app-night-audit-check-table [rows]="preview.checks" /></div>
+              </section>
+              <section class="g-card g-card--titled">
+                <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">report</mat-icon><span>{{ 'night-audit.issue.title' | translate }}</span></h3></div>
+                <div class="g-card__body g-stack">
+                  <div class="g-cluster" role="group" [attr.aria-label]="'night-audit.filter.label' | translate">
+                    <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [label]="'night-audit.issue.module'" [dataSource]="moduleChoices"
+                      [ngModel]="moduleFilter" (ngModelChange)="setModule($event)"></ct-select-for-storage>
+                    <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [label]="'night-audit.issue.level'" [dataSource]="levelOptions"
+                      [ngModel]="levelFilter" (ngModelChange)="setLevel($event)"></ct-select-for-storage>
+                    <g-button type="text" size="sm" icon="filter_alt_off" [iconOnly]="true" [disabled]="!moduleFilter && !levelFilter" [ariaLabel]="'night-audit.filter.clear' | translate" [matTooltip]="'night-audit.filter.clear' | translate" (click)="clearFilters()" />
+                  </div>
+                  <app-night-audit-issue-table mode="close" [items]="issues" [total]="issueTotal" [pageIndex]="pageIndex" [pageSize]="pageSize" [busy]="issuesBusy" (pageChange)="onIssuePage($event)" (openFix)="openFix($event)" />
+                </div>
+              </section>
+            }
+          }
+        }
+      </div>
+    }
+  </div>
+</div>

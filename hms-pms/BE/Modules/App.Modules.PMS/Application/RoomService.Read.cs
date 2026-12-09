@@ -118,15 +118,16 @@ public partial class RoomService
     /// <param name="command">Từ khoá.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Khu vực rút gọn.</returns>
-    /// <remarks>[Rule] CHỈ khu vực loại <c>Hotel</c> đang Sử dụng (R-02-05-5) — dùng cho cả ô lọc và ô chọn; máy chủ vẫn kiểm lại khi lưu (không tin ô chọn).</remarks>
+    /// <remarks>[Rule] CHỈ khu vực loại <c>Hotel</c> (R-02-05-5); đang Sử dụng khi <c>ActiveOnly</c> (mặc định — hộp Thêm / Sửa), mọi trạng thái khi ô lọc gửi <c>ActiveOnly=false</c>; máy chủ vẫn kiểm lại khi lưu (không tin ô chọn).</remarks>
     public async Task<APIResponse<List<RoomZoneOptionDTO>>> SearchZones(RoomLookupCommand command, CancellationToken ct = default)
     {
         try
         {
             var key = (command.Key ?? string.Empty).Trim().ToLower();
+            var activeOnly = command.ActiveOnly;   // ô lọc lưới gửi false để chọn được cả khu vực đã Ngừng sử dụng
             var zones = await _zoneRepository.SearchTopAsync(
                 MaxOptions,
-                x => x.Type == EZoneType.Hotel && x.Status && (key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key)),
+                x => x.Type == EZoneType.Hotel && (!activeOnly || x.Status) && (key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key)),
                 q => q.OrderBy(x => x.Code),
                 cancellationToken: ct);
             return APIResponseWith<List<RoomZoneOptionDTO>>.StatusOk(zones.Select(x => new RoomZoneOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name, DisplayName = $"{x.Code} - {x.Name}" }).ToList());
@@ -166,9 +167,10 @@ public partial class RoomService
         try
         {
             var key = (command.Key ?? string.Empty).Trim().ToLower();
+            var activeOnly = command.ActiveOnly;   // ô lọc lưới gửi false để chọn được cả loại phòng đã Ngừng sử dụng
             var types = await _roomTypeRepository.SearchTopAsync(
                 MaxOptions,
-                x => x.Status && (key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key)),
+                x => (!activeOnly || x.Status) && (key == "" || x.Code.ToLower().Contains(key) || x.Name.ToLower().Contains(key)),
                 q => q.OrderBy(x => x.Order).ThenBy(x => x.Code),
                 cancellationToken: ct);
             return APIResponseWith<List<RoomTypeLookupDTO>>.StatusOk(types.Select(x => new RoomTypeLookupDTO { Id = x.Id, Code = x.Code, Name = x.Name, DisplayName = $"{x.Code} - {x.Name}" }).ToList());

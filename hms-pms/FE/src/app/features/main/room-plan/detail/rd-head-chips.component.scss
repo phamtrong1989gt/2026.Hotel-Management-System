@@ -1,0 +1,6 @@
+// detail/rd-head-chips.component.scss — lớp tông + `.rp-chip` DÙNG CHUNG của Sơ đồ phòng (không chép bảng màu).
+@use '../parts/room-plan-tones' as rp;
+
+@include rp.tones;
+
+:host { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--g-space-2); }

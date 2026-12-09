@@ -33,7 +33,7 @@ const SHARED = ['Code', 'Name', 'TaxCode', 'Address', 'Phone', 'Email', 'Fax', '
   'ResetHousekeepingOnDayClose', 'CompensationRequiresComplaint', 'ReopenDayWithinHours', 'GateRunTimeoutSeconds', 'DataScanMaxDays', 'CheckInUndoWithinMinutes', 'BookingTerms',
   'ReservationRetentionYears'];
 const CREATE_KEYS = [...SHARED, 'InitialBusinessDate', 'ConfirmWarnings'].map(lowerFirst).sort();
-const EDIT_KEYS = ['Id', ...SHARED, 'DefaultServiceCharge', 'DefaultTaxRate', 'Status', 'ConfirmWarnings', 'ConfirmDeactivate'].map(lowerFirst).sort();
+const EDIT_KEYS = ['Id', ...SHARED, 'DefaultServiceCharge', 'DefaultTaxRate', 'Status', 'ConfirmWarnings', 'ConfirmDeactivate', 'ExpectedUpdatedDate'].map(lowerFirst).sort();
 
 /** Giá trị thô GIỐNG `form.getRawValue()` của hộp ở chế độ SỬA: đủ ô, kể cả ô khoá và `initialBusinessDate` (ô vô hiệu vẫn nằm trong getRawValue). */
 const rawFull = (over = {}) => ({
@@ -62,13 +62,23 @@ test('hợp đồng không trôi: danh sách khoá mong đợi khớp api.yaml c
   assert.deepEqual(fieldsOf('EditHotelCommand'), EDIT_KEYS, 'EditHotelCommand.fields ≠ danh sách khoá của test — cập nhật hotel-payload.util.ts + test cùng lúc');
 });
 
-test('Sửa gửi ĐỦ 34 khoá của EditHotelCommand — kể cả khi form trả giá trị thiếu / trống', () => {
+test('Sửa gửi ĐỦ 35 khoá của EditHotelCommand — kể cả khi form trả giá trị thiếu / trống', () => {
   const full = util.buildEditPayload(rawFull(), 7, false, false);
   assert.deepEqual(Object.keys(full).sort(), EDIT_KEYS);
   assert.deepEqual(wireKeys(full), EDIT_KEYS, 'sau JSON vẫn đủ khoá (không khoá nào là undefined)');
   const empty = util.buildEditPayload({}, 7, false, false);   // raw trống hoàn toàn: mọi khoá phải VẪN có mặt
   assert.deepEqual(wireKeys(empty), EDIT_KEYS);
   for (const [k, v] of Object.entries(empty)) assert.notEqual(v, undefined, `khoá ${k} là undefined ⇒ bị JSON bỏ mất`);
+});
+
+test('Sửa: expectedUpdatedDate (A-142) gửi NGUYÊN chuỗi mốc nhận từ máy chủ; thiếu / rỗng ⇒ null TƯỜNG MINH (máy chủ báo thiếu mốc), CF-27 thiếu ⇒ null', () => {
+  assert.equal(util.buildEditPayload(rawFull(), 7, false, false, '2026-12-03T10:15:00.1234567').expectedUpdatedDate, '2026-12-03T10:15:00.1234567');
+  assert.strictEqual(util.buildEditPayload(rawFull(), 7, false, false).expectedUpdatedDate, null);
+  assert.strictEqual(util.buildEditPayload(rawFull(), 7, false, false, '  ').expectedUpdatedDate, null);
+  assert.strictEqual(JSON.parse(JSON.stringify(util.buildEditPayload({}, 7, false, false))).expectedUpdatedDate, null, 'khoá vẫn có mặt sau JSON');
+  assert.strictEqual(util.buildEditPayload(rawFull({ resetHousekeepingOnDayClose: false }), 7, false, false).resetHousekeepingOnDayClose, false);
+  assert.strictEqual(util.buildEditPayload({}, 7, false, false).resetHousekeepingOnDayClose, null, 'ô thiếu ⇒ null TƯỜNG MINH (máy chủ từ chối), KHÔNG tự gán Bật — lessons #13, A-143');
+  assert.ok('resetHousekeepingOnDayClose' in JSON.parse(JSON.stringify(util.buildEditPayload({}, 7, false, false))), 'khoá vẫn có mặt sau JSON (null, không undefined)');
 });
 
 test('Sửa: ô tuỳ chọn trống gửi `null` TƯỜNG MINH (không undefined, không chuỗi rỗng)', () => {

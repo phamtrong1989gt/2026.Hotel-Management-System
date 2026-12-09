@@ -1,0 +1,336 @@
+// =============================================================================
+// folio-money-path.test.mjs — canh HÀNH VI đường tiền của Màn Folio (review 2026-12-08): lấy NGUYÊN VĂN thành viên lớp từ component (TypeScript AST),
+// biên dịch thành một lớp thử rồi chạy trên màn GIẢ — không dựng Angular / DOM / BE.
+//   (1) hộp Thêm dịch vụ / thu chi: thân lệnh mang đúng Folio + trang đang xem, hoặc sổ quỹ chung khi AutoMoveToMain;
+//   (2) M1: đổi Folio rồi bấm ghi ngay / nhịp tự làm mới đè lượt đổi / nạp lỗi — không hộp nào mở với Trang của Folio cũ, dòng Folio cũ không còn chọn được;
+//   (3) chờ số dư mới sau lệnh ghi: khoá «Tính số dư về 0» và Lưu; ERR-STATE tính lại ô chưa sửa;
+//   (4) chip lối tắt của màn chọn đơn trên lớp chip THẬT của lõi; (5) lỗi số lượng nằm ĐÚNG ô của món.
+//   Đột biến thử trên BẢN SAO: đặt `FOLIO_FE_DIR` (thư mục module). Chạy: `node --test scripts/tests/folio-money-path.test.mjs`.
+// =============================================================================
+
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import ts from 'typescript';
+import { APP, ROOT, loadTs } from './_ts-loader.mjs';
+
+const DIR = process.env.FOLIO_FE_DIR || join(APP, 'features', 'main', 'folio');
+const CORE = join(ROOT, '..', '..', '..', '0.Core', 'src', 'Core', 'FE', 'platform');
+const STUBS = { '@core/utils/money.util': readFileSync(join(CORE, 'core', 'utils', 'money.util.ts'), 'utf8') };
+
+let u;
+let m;
+let chips;
+const cleanups = [];
+
+before(async () => {
+  const util = await loadTs(join(DIR, 'folio.util.ts'), { stubs: STUBS });
+  const model = await loadTs(join(DIR, 'folio.model.ts'));
+  const state = await loadTs(join(CORE, 'ui', 'status-chips', 'status-chips.state.ts'));
+  [u, m, chips] = [util.mod, model.mod, state.mod];
+  cleanups.push(util.cleanup, model.cleanup, state.cleanup);
+});
+
+after(() => cleanups.forEach((fn) => fn()));
+
+/** Lớp thử chỉ gồm các thành viên `names` (nguyên văn) của lớp đầu tiên trong tệp; `scope` = các tên tự do mã đó dùng. */
+function probe(file, names, scope = {}) {
+  const path = join(DIR, ...file.split('/'));
+  const source = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.ES2022, true);
+  const cls = source.statements.find((s) => ts.isClassDeclaration(s));
+  const members = names.map((name) => {
+    const member = cls.members.find((x) => x.name?.getText(source) === name);
+    assert.ok(member, `${file}: thiếu thành viên ${name}`);
+    return member.getText(source);
+  });
+  const js = ts.transpileModule(`class Probe {\n${members.join('\n')}\n}`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const all = { ...u, ...m, ...scope };
+  return new Function(...Object.keys(all), `${js}\nreturn Probe;`)(...Object.values(all));
+}
+
+const control = (value) => ({
+  value, pristine: true, errors: null,
+  setValue(next) { this.value = next; }, updateValueAndValidity() {}, markAsDirty() { this.pristine = false; },
+});
+const fakeForm = (values) => {
+  const controls = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, control(v)]));
+  return {
+    get: (k) => controls[k],
+    patchValue(patch) { for (const [k, v] of Object.entries(patch)) if (controls[k]) controls[k].value = v; },
+    getRawValue: () => Object.fromEntries(Object.entries(controls).map(([k, c]) => [k, c.value])),
+  };
+};
+
+// ── (1) thân lệnh theo bill đang xem ───────────────────────────────────────
+const context = {
+  maxPage: 9, systemDate: '2026-12-08', services: [{ id: 4, name: 'Tiền mặt', isCash: true }], rooms: [{ folioKey: 10, code: 'F10', roomCode: '103', roomStatus: 3 }],
+  bills: [{ folioReservationRoomId: 10, page: 2, balance: 700000 }, { folioReservationRoomId: null, page: 2, balance: 90000 }],
+};
+const WRITE_CASES = [
+  { title: 'xem Folio phòng', data: { folioKey: 10, page: 2, autoMoveToMain: false }, room: 10, page: 2, amount: 700000 },
+  { title: 'tự chuyển ghi', data: { folioKey: 10, page: 2, autoMoveToMain: true }, room: null, page: 2, amount: 90000 },
+  { title: 'xem sổ quỹ chung', data: { folioKey: 0, page: 2, autoMoveToMain: false }, room: null, page: 2, amount: 90000 },
+];
+
+/** Hộp thu chi thử: nạp ngữ cảnh `ctx` rồi trả hộp cùng bộ đổi ngữ cảnh (lượt nạp sau thấy số dư mới). */
+function paymentBox(data, ctx) {
+  const Payment = probe('payment/folio-payment-form.component.ts', ['load', 'prefill', 'fixedTarget', 'target', 'kind', 'balanceNow', 'afterResetForNext'], { lastMethodId: () => null });
+  const box = Object.assign(new Payment(), {
+    data, context: ctx, memoryScope: '1:1', prefilled: false,
+    form: fakeForm({ serviceId: null, folioReservationRoomId: null, page: null, amount: null, paymentRef: null, note: null }),
+    translate: { instant: (k) => k }, cdr: { markForCheck() {} }, loadContext(_kind, _payment, then) { then(this.context); },
+  });
+  box.load();
+  return box;
+}
+const bodyOf = (box) => u.buildPaymentPayload(box.form.getRawValue(), 9, box.data.kind, false, context.systemDate, 'r');
+/** Thêm bill sổ quỹ chung ở Trang 3 (Folio phòng không có gì ở Trang 3 = đã cân). */
+const withMainPage3 = { ...context, bills: [...context.bills, { folioReservationRoomId: null, page: 3, balance: 40000 }] };
+
+test('Thu chi: thân lệnh mang đúng bill đích; tự chuyển ghi chỉ đẩy về sổ quỹ chung khi bill đang xem đã cân; số điền sẵn theo ĐÚNG bill đích', () => {
+  const cases = [
+    { title: 'xem Folio phòng', data: { folioKey: 10, page: 2, autoMoveToMain: false }, room: 10, page: 2, amount: 700000, moved: false },
+    { title: 'tự chuyển ghi, bill phòng còn nợ ⇒ thu vào phòng', data: { folioKey: 10, page: 2, autoMoveToMain: true }, room: 10, page: 2, amount: 700000, moved: false },
+    { title: 'tự chuyển ghi, bill phòng đã cân ⇒ sổ quỹ chung', data: { folioKey: 10, page: 3, autoMoveToMain: true }, room: null, page: 3, amount: 40000, moved: true },
+    { title: 'xem sổ quỹ chung', data: { folioKey: 0, page: 2, autoMoveToMain: true }, room: null, page: 2, amount: 90000, moved: false },
+  ];
+  for (const c of cases) {
+    const box = paymentBox({ ...c.data, kind: m.FOLIO_PAYMENT_KIND.Payment }, withMainPage3);
+    const body = bodyOf(box);
+    assert.deepEqual([body.folioReservationRoomId, body.page, body.amount, body.serviceId, box.autoMoved], [c.room, c.page, c.amount, 4, c.moved], c.title);
+  }
+});
+
+test('Thu chi tự chuyển ghi, bill phòng còn số dư: Hoàn tiền · Công nợ ghi vào phòng, Đặt cọc vẫn vào sổ quỹ chung', () => {
+  const data = { folioKey: 10, page: 2, autoMoveToMain: true };
+  const owing = (kind) => bodyOf(paymentBox({ ...data, kind }, context)).folioReservationRoomId;
+  const { Refund, Receivable, Deposit } = m.FOLIO_PAYMENT_KIND;
+  assert.deepEqual([owing(Refund), owing(Receivable), owing(Deposit)], [10, 10, null]);
+});
+
+test('Thu chi: đích chốt lúc mở — bill về 0 sau lệnh đã ghi, «Lưu & thêm mới» và «Thử lại» vẫn ghi vào phòng', () => {
+  const box = paymentBox({ folioKey: 10, page: 2, autoMoveToMain: true, kind: m.FOLIO_PAYMENT_KIND.Payment }, context);
+  box.context = { ...context, bills: [{ folioReservationRoomId: 10, page: 2, balance: 0 }] };
+  box.afterResetForNext();
+  box.load();
+  const body = bodyOf(box);
+  assert.deepEqual([body.folioReservationRoomId, body.page, body.amount, box.autoMoved], [10, 2, null, false]);
+});
+
+test('Thêm dịch vụ: thân lệnh mang đúng Folio + trang đang xem (tự chuyển ghi ⇒ sổ quỹ chung)', () => {
+  const Post = probe('post-service/folio-post-service-form.component.ts', ['load', 'target']);
+  for (const c of WRITE_CASES) {
+    const box = Object.assign(new Post(), {
+      data: c.data, context, form: fakeForm({ serviceId: 4, useReservationRoomId: 10, folioReservationRoomId: null, page: null, quantity: 1, price: 1000, discountRate: null, discountPrice: null, note: null }),
+      translate: { instant: (k) => k }, cdr: { markForCheck() {} }, loadContext: (_kind, _payment, then) => then(context), rebuildUseRooms() {}, syncUseRoom() {}, rebuildRecent() {},
+    });
+    box.load();
+    const body = u.buildPostServicePayload(box.form.getRawValue(), 9, { id: 4, billType: 0 }, [], context.systemDate, 'r');
+    assert.deepEqual([body.folioReservationRoomId, body.page, body.useReservationRoomId], [c.room, c.page, 10], c.title);
+  }
+});
+
+test('Thu chi: màn còn hiện nợ nhưng máy khác vừa thu xong ⇒ vẫn mở vào phòng, ô tiền TRỐNG (không điền số của sổ quỹ chung)', () => {
+  const settled = { ...context, bills: [{ folioReservationRoomId: null, page: 2, balance: 90000 }] };
+  const box = paymentBox({ folioKey: 10, page: 2, autoMoveToMain: true, kind: m.FOLIO_PAYMENT_KIND.Payment, shownBalance: 700000 }, settled);
+  const body = bodyOf(box);
+  assert.deepEqual([body.folioReservationRoomId, body.amount, box.autoMoved], [10, null, false]);
+});
+
+// ── (2) M1: chốt bill vừa đổi ──────────────────────────────────────────────
+const MAIN_MEMBERS = ['loadOverview', 'apply', 'loadTransactions', 'selectCard', 'selectTab', 'dropStaleRows', 'billPending', 'refresh', 'openChild', 'writeData', 'openPostService', 'openPayment',
+  'openCompensation', 'openDiscount', 'openOnBehalf', 'currentTab'];
+const pageTab = (page, count) => ({ page, count, balance: count * 1000, hasInfo: false });
+/** Folio 10 có giao dịch ở Trang 2; Folio 11 chỉ có ở Trang 1 (nhưng cũng trả thẻ Trang 2 trống). */
+const overviewOf = (key, auto = false) => ({
+  selectedFolioKey: key, folios: [{ folioKey: 10 }, { folioKey: 11 }], pages: key === 10 ? [pageTab(2, 3)] : [pageTab(1, 2), pageTab(2, 0)],
+  countZero: 2, countNegative: 0, countPositive: 0, autoMoveToMain: auto, bookingReference: 'BK1',
+});
+const gate = () => ({ on: false, start() { this.on = true; }, stop() { this.on = false; } });
+
+function mainScreen() {
+  const Main = probe('main/folio-main.component.ts', MAIN_MEMBERS, {
+    ALL: -1, FolioPostServiceFormComponent: 'service', FolioPaymentFormComponent: 'payment', FolioCompensationFormComponent: 'compensation', FolioDiscountFormComponent: 'discount', FolioOnBehalfFormComponent: 'onBehalf',
+  });
+  const overview = [];
+  const rows = [];
+  const opened = [];
+  const request = (list) => (params) => ({ subscribe: (handlers) => { list.push({ params, ...handlers }); return {}; } });
+  const roleKey = { PostService: 1, PostPayment: 2, PostCompensation: 3, PostDiscount: 4, PostPaymentOnBehalf: 5 };
+  const screen = Object.assign(new Main(), {
+    data: { reservationId: 9, roleKey }, roleContext: { currentDepartment: 1 }, destroyed: false, subscriptions: [], overviewSeq: 0, txSeq: 0, lastListAt: Date.now(), childOpen: 0, conditionReload: 0,
+    overview: overviewOf(10), selectedKey: 10, page: 2, tabs: [], lastCard: null, knownCards: [], billStale: false, rowPage: 1, rowPageSize: 50, selectedIds: [7], pickLocked: false,
+    txPage: { rows: [{ id: 7 }] }, txState: 'ready', form: { getRawValue: () => ({ useReservationRoomId: -1, serviceId: -1, dateFrom: null, dateTo: null }) },
+    service: { overview: request(overview), transactions: request(rows) },
+    responseAdapter: { mutation: (res) => ({ ok: res.ok }), payload: (res) => res.data },
+    dialog: { open: (component, config) => { opened.push({ component, data: config.data }); return { afterClosed: () => ({ subscribe() {} }) }; } },
+    listGate: gate(), txGate: gate(), loadGate: gate(), cdr: { markForCheck() {} }, gSnack: { warn() {} }, translate: { instant: (k) => k }, close() {},
+    overviewParams() { return { folioKey: this.selectedKey }; }, setPickLocked(on) { this.pickLocked = on; }, resetSelection() { this.selectedIds = []; },
+    syncOverviewView() {}, syncSelection() {}, syncRail() {}, syncBill() {}, syncFooter() {}, schedule() {}, showRangeError() {},
+    postState: () => ({ enabled: true }), refundState: () => ({ enabled: true }),
+  });
+  return { screen, overview, rows, opened };
+}
+const reply = (request, data) => request.next({ ok: true, data });
+
+test('M1: writeData mang Folio + trang đang xem và cờ AutoMoveToMain của tổng quan', () => {
+  const { screen, opened } = mainScreen();
+  screen.openPostService();
+  screen.overview = overviewOf(10, true);
+  screen.openPayment(1);
+  assert.deepEqual(opened.map((o) => [o.component, o.data.folioKey, o.data.page, o.data.autoMoveToMain]), [['service', 10, 2, false], ['payment', 10, 2, true]]);
+  screen.tabs = [{ page: 2, balance: 3000 }];
+  screen.openPayment(1);
+  assert.equal(opened.at(-1).data.shownBalance, 3000, 'hộp thu chi nhận số dư màn đang hiện');
+});
+
+test('M1: đổi Folio rồi bấm ghi ngay ⇒ KHÔNG mở hộp; bill về thì Trang là mặc định của Folio MỚI', () => {
+  const { screen, overview, rows, opened } = mainScreen();
+  screen.selectCard({ folioKey: 11 });
+  screen.openPostService();
+  assert.equal(opened.length, 0, 'chưa có bill của Folio mới thì không mở');
+  screen.refundState = () => ({ enabled: false });   // số dư đang hiện còn của Folio cũ
+  const asked = overview.length;
+  screen.openPayment(m.FOLIO_PAYMENT_KIND.Refund);
+  assert.equal(overview.length, asked + 1, '«Hoàn tiền» chốt bill trước khi xét số dư');
+  reply(overview.at(-1), overviewOf(11));
+  assert.deepEqual([screen.selectedKey, screen.page, screen.billStale, screen.listGate.on], [11, 1, false, false]);
+  assert.deepEqual([rows.at(-1).params.folioKey, rows.at(-1).params.page], [11, 1]);
+  screen.openPostService();
+  assert.deepEqual([opened[0].data.folioKey, opened[0].data.page], [11, 1]);
+});
+
+test('M1: nhịp tự làm mới đè lượt đổi Folio ⇒ lượt im lặng vẫn áp danh sách, đặt trang mặc định, tắt mờ', () => {
+  const { screen, overview, rows } = mainScreen();
+  screen.selectCard({ folioKey: 11 });
+  screen.refresh(false);
+  reply(overview[0], overviewOf(11));
+  assert.equal(screen.billStale, true, 'lượt đổi đã bị đè nên bị bỏ');
+  reply(overview[1], overviewOf(11));
+  assert.deepEqual([screen.page, screen.billStale, screen.listGate.on], [1, false, false]);
+  assert.equal(rows.length, 1);
+  assert.equal(screen.txGate.on, true, 'bảng nạp theo kiểu thường (lỗi thì báo, không giữ dòng cũ)');
+});
+
+test('M1: nạp lỗi sau khi đổi Folio ⇒ bỏ dòng Folio cũ; mọi hộp ghi vẫn bị chặn; «Thử lại» nạp cả đơn', () => {
+  for (const silentTick of [false, true]) {
+    const { screen, overview, rows, opened } = mainScreen();
+    screen.selectCard({ folioKey: 11 });
+    if (silentTick) screen.refresh(false);
+    overview.at(-1).error();
+    assert.deepEqual([screen.txPage, screen.txState, screen.selectedIds, screen.listGate.on], [null, 'error', [], false], `silentTick ${silentTick}`);
+    for (const open of ['openCompensation', 'openDiscount', 'openOnBehalf', 'openPostService']) screen[open]();
+    screen.openPayment(1);
+    assert.equal(opened.length, 0);
+    const before = overview.length;
+    screen.loadTransactions();
+    assert.equal(overview.length, before + 1);
+    assert.equal(rows.length, 0, 'không nạp giao dịch Folio mới với Trang cũ');
+  }
+});
+
+// ── (3) chờ số dư mới sau lệnh ghi ─────────────────────────────────────────
+test('Thu chi: số dư mới chưa về thì «Tính số dư về 0» và Lưu không làm gì; ERR-STATE tính lại ô chưa sửa, sau lệnh ĐÃ ghi giữ trống', () => {
+  const Payment = probe('payment/folio-payment-form.component.ts', ['zeroBalance', 'zeroAvailable', 'saveApi', 'onContextReloaded', 'kind', 'balanceNow']);
+  const make = (reloading) => Object.assign(new Payment(), {
+    data: { kind: 0 }, context, reloading, asking: false, canSend: true, partnerBlocked: false, cdr: { markForCheck() {} }, save: () => 'sent',
+    form: Object.assign(fakeForm({ folioReservationRoomId: 10, page: 2, amount: null }), { valid: true }),
+  });
+  const waiting = make(true);
+  waiting.zeroBalance();
+  assert.deepEqual([waiting.form.get('amount').value, waiting.zeroAvailable, waiting.saveApi(false)], [null, false, null]);
+  const ready = make(false);
+  assert.equal(ready.saveApi(false), 'sent');
+  ready.onContextReloaded(false);
+  assert.equal(ready.form.get('amount').value, null, 'sau lệnh đã ghi không điền lại (R-08-03-20)');
+  ready.onContextReloaded(true);
+  assert.equal(ready.form.get('amount').value, 700000);
+  ready.form.get('amount').value = 5;
+  ready.form.get('amount').markAsDirty();
+  ready.onContextReloaded(true);
+  assert.equal(ready.form.get('amount').value, 5, 'ô người ghi đã sửa được giữ');
+  // Khoá khi đang chờ số dư mới, nhưng nạp hỏng thì nhả để bấm được «Thử lại» (lớp phủ của chân hộp che cả thân hộp).
+  assert.match(readFileSync(join(DIR, 'payment', 'folio-payment-form.component.html'), 'utf8'), /\[loading\]="loadState === 'loading' \|\| \(reloading && loadState !== 'failed'\)"/);
+});
+
+test('Khung hộp ghi: cờ `reloading` bật tới khi ngữ cảnh mới về; hộp thu chi nạp lại hỏng thì hiện lỗi + «Thử lại»', () => {
+  const Base = probe('folio.write-base.ts', ['loadContext', 'reloadContext', 'onContextReloaded']);
+  const sent = [];
+  const box = (retryWhenStale) => Object.assign(new Base(), {
+    context: { old: true }, loadState: 'ready', reloading: false, retryWhenStale, destroyed: false, roleContext: { currentDepartment: 1 }, reservationId: 9,
+    service: { postContext: () => ({ subscribe: (h) => { sent.push(h); return { unsubscribe() {} }; } }) },
+    responseAdapter: { mutation: (res) => ({ ok: res.ok }), payload: (res) => res.data }, translate: { instant: (k) => k }, cdr: { markForCheck() {} },
+  });
+  const ok = box(true);
+  ok.reloadContext('payment', 1, false);
+  assert.equal(ok.reloading, true);
+  reply(sent.at(-1), { fresh: true });
+  assert.deepEqual([ok.reloading, ok.context], [false, { fresh: true }]);
+  const lost = box(true);
+  lost.reloadContext('payment', 1, false);
+  sent.at(-1).error();
+  assert.deepEqual([lost.reloading, lost.loadState], [true, 'failed']);
+  const other = box(false);
+  other.reloadContext('service', null, false);
+  sent.at(-1).error();
+  assert.equal(other.loadState, 'ready', 'hộp khác giữ như cũ');
+});
+
+// ── (4) chip lối tắt của màn chọn đơn ──────────────────────────────────────
+test('Chip màn chọn đơn: Count trả năm lối tắt nhưng chỉ còn «Tất cả», 3, 2, 5 trên lớp chip thật của lõi', () => {
+  const answer = { status: true, message: 'x', data: [null, 1, 2, 3, 4, 5].map((status, i) => ({ status, count: i })) };
+  const row = (rows) => {
+    const state = new chips.StatusChipsState({ param: 'shortcut', multi: true, highlightMulti: true, order: [3, 2, 5] }, () => [{ id: 3, name: 'Đang ở' }, { id: 2, name: 'Đi hôm nay' }, { id: 5, name: 'Còn nợ' }]);
+    state.build();
+    state.applyCounts(rows);
+    return state.chips.map((c) => [c.key, c.count]);
+  };
+  const kept = u.pickerCounts(answer);
+  assert.deepEqual([kept.status, kept.message], [true, 'x'], 'giữ vỏ phản hồi');
+  assert.deepEqual(row(kept.data), [['all', 0], ['3', 3], ['2', 2], ['5', 5]]);
+  assert.ok(row(answer.data).length > 4, 'không lọc thì lõi vẽ thêm chip nhãn là mã số');
+  const failed = { status: false, data: null };
+  assert.equal(u.pickerCounts(failed), failed);
+  assert.match(readFileSync(join(DIR, 'folio.component.ts'), 'utf8'), /this\.service\.count\(p\)\.pipe\(map\(pickerCounts\)\)/);
+});
+
+// ── (5) lỗi số lượng đúng ô ────────────────────────────────────────────────
+test('Lưới món: số lượng vượt trần là lỗi của ĐÚNG ô món đó (form không hợp lệ); khối chung chỉ còn «chưa chọn món»', async () => {
+  await import('@angular/compiler');
+  const forms = await import('@angular/forms');
+  const Post = probe('post-service/folio-post-service-form.component.ts', ['bindProductRows', 'productPriceRule', 'setRow', 'step', 'productsError'], {
+    FormGroup: forms.FormGroup, FormControl: forms.FormControl, takeUntilDestroyed: () => (source) => source, ControlOptions: class { constructor(data) { Object.assign(this, data); } },
+  });
+  const box = Object.assign(new Post(), {
+    form: new forms.FormGroup({ productQuantities: new forms.FormGroup({}) }), context: { maxQuantity: 10 }, productMode: true, selectedService: { isAllowEditPrice: true }, destroyRef: null, cdr: { markForCheck() {} },
+  });
+  box.bindProductRows(u.productRowsOf({ products: [{ productId: 1, name: 'Bia', price: 1 }, { productId: 2, name: 'Nước', price: 1 }] }));
+  assert.equal(box.productsError, 'folio.err.products.none');
+  const field = (id) => box.quantityOptions[id].form.get(String(id));
+  field(2).setValue(11);
+  assert.equal(field(1).errors, null);
+  assert.equal(field(2).errors.quantity.messageKey, 'folio.post.products.max');
+  assert.deepEqual([box.form.valid, box.productRows[1].quantity, box.productsError], [false, 11, null]);
+  field(2).setValue(10);
+  assert.equal(box.form.valid, true);
+  box.step(box.productRows[0], 1);
+  assert.deepEqual([box.productRows[0].quantity, field(1).value, field(1).dirty], [1, 1, true]);
+  // Giá từng món cũng nằm trong form: món đã lấy mà xoá giá thì «Lưu» bị chặn; sửa đúng lại thì hết lỗi; món chưa lấy không bị đòi giá.
+  const price = (id) => box.priceOptions[id].form.get(String(id));
+  price(1).setValue(null);
+  assert.deepEqual([box.form.valid, price(1).errors, box.productRows[0].price], [false, { required: true }, null]);
+  price(1).setValue(25000);
+  assert.deepEqual([box.form.valid, price(1).errors, box.productRows[0].price], [true, null, 25000]);
+  box.step(box.productRows[0], -1);
+  price(1).setValue(null);
+  assert.equal(box.form.valid, true);
+  box.step(box.productRows[0], 1);
+  assert.equal(box.form.valid, false);
+  // Dịch vụ không cho sửa giá: không có ô giá nào.
+  box.selectedService = { isAllowEditPrice: false };
+  box.bindProductRows(u.productRowsOf({ products: [{ productId: 1, name: 'Bia', price: 1 }] }));
+  assert.deepEqual(box.priceOptions, {});
+  // Ô số lượng là bộ «− n +» của lõi, gắn đúng control của món (một món một dòng).
+  assert.match(readFileSync(join(DIR, 'post-service', 'folio-post-body.component.html'), 'utf8'), /<ct-stepper [^>]*\[options\]="quantityOptions\(\)\[p\.productId\]"/);
+});

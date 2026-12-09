@@ -64,6 +64,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại dịch vụ của khách sạn đang làm việc (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…). Mỗi loại cho biết dịch vụ thuộc nhóm Doanh thu hay Thanh toán, có bắt buộc gắn phòng hay không và, với loại Thanh toán, là thanh toán, đặt cọc, hoàn tiền hay ghi công nợ đối tác.\nTìm theo mã, tên, bản chất hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhi loại đã có dịch vụ thì Bản chất, Yêu cầu gắn phòng và Loại thanh toán bị khóa, không đổi được; muốn đổi hãy tạo loại và dịch vụ mới.\nLoại còn dịch vụ đang Sử dụng thì chưa ngừng sử dụng được; loại còn dịch vụ (kể cả đã ngừng) thì chưa xóa được."
+    "helpBody": "Xem, tìm, thêm, sửa và nhập từ Excel các loại dịch vụ của khách sạn đang làm việc (Phòng, Minibar, Thanh toán tiền, Đặt cọc, Hoàn tiền…). Mỗi loại cho biết dịch vụ thuộc nhóm Doanh thu hay Thanh toán, có bắt buộc gắn phòng hay không và, với loại Thanh toán, là thanh toán, đặt cọc, hoàn tiền hay ghi công nợ đối tác.\nTìm theo mã, tên, bản chất hoặc trạng thái ngay ở tiêu đề cột; bấm đúp một dòng để sửa. Chọn các dòng trong trang để xuất, đặt Sử dụng, đặt Ngừng sử dụng hoặc xóa hàng loạt.\nKhi loại đã có dịch vụ thì Bản chất, Yêu cầu gắn phòng và Loại thanh toán bị khóa, không đổi được; muốn đổi hãy tạo loại và dịch vụ mới.\nLoại còn dịch vụ đang Sử dụng thì chưa ngừng sử dụng được; loại còn dịch vụ (kể cả đã ngừng) thì chưa xóa được.",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

@@ -1,0 +1,18 @@
+// parts/_folio-visual.scss — HÌNH THỨC MATERIAL dùng chung của các hộp bản mẫu (vòng 5, dev: «hơi thô và khô»). Token lõi (--g-*); không màu / cỡ cứng, không !important, không ::ng-deep.
+// Cần sửa cả màn thật khi dev chốt UI: lõi chưa có lớp «tiêu đề nhóm có đĩa icon» (GAP — NÂNG LÊN LÕI: `.g-fg__title` với icon trong đĩa tô nhạt).
+@mixin group-head {
+  .fv-gh { align-items: center; }
+  .fv-gh > .mat-icon {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--g-space-7);
+    block-size: var(--g-space-7);
+    border-radius: var(--g-radius-full);
+    font-size: var(--g-text-md);
+    line-height: 1;
+    background: var(--g-surface-primary-subtle);
+    color: var(--g-color-primary);
+  }
+}

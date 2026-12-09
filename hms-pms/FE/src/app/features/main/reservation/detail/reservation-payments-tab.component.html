@@ -1,0 +1,52 @@
+<!-- detail/reservation-payments-tab.component.html — tab «Thanh toán» (CHỈ XEM, ui-design-detail.md 2.5; v2 V2-11…13 — dev chốt 2026-12-04, decisions #108):
+     đơn CHƯA có giao dịch nào (kể cả đã huỷ) ⇒ CHỈ trạng thái rỗng (+ «Mở Folio» khi có quyền); còn lại MỘT khung bảng con .g-table-wrap: g-list-toolbar không [host]
+     (chip loại CÓ SỐ, ẩn chip 0 · nút bật / tắt «Hiện giao dịch đã huỷ» ở khe toolbar-actions) + bảng [framed]=false có hàng tổng theo chip; một dòng chỉ xem ngắn dưới bảng (U6). -->
+@switch (loadGate.pending ? 'loading' : loadState) {
+  @case ('loading') { <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="6" height="28px" /> }
+  @case ('error') { <g-error-state title="reservation.pay.loadError" (retry)="load()" /> }
+  @default {
+    @if (allEmpty) {
+      <!-- V2-13: không vẽ hàng / bảng toàn 0 -->
+      <g-empty-state icon="payments" title="reservation.pay.empty" description="reservation.pay.emptyHint" [actionLabel]="folioAllowed && !frozen ? 'reservation.pay.openFolio' : undefined" (action)="openFolio.emit()" />
+    } @else {
+      <div class="g-stack g-stack--sm">
+        <div class="g-table-wrap">
+          <g-list-toolbar [chips]="shownChips" [isChipActive]="isChipActive" (chipSelect)="selectChip($event)">
+            <g-button toolbar-actions size="sm" shape="pill" color="neutral" type="outlined" toggle [pressed]="includeCancelled" [disabled]="frozen" icon="block"
+              (click)="setIncludeCancelled(!includeCancelled)">{{ 'reservation.pay.showCancelled' | translate }}</g-button>
+          </g-list-toolbar>
+          @if (rows.length === 0) {
+            <g-empty-state icon="filter_alt_off" title="reservation.pay.noMatch" [compact]="true" />
+          } @else {
+            <g-simple-table class="pms-table-m3 pms-table-m3--rows" [columns]="columns" [rows]="rows" caption="reservation.pay.caption" dense [framed]="false" [footer]="footer" [footerLabel]="footerLabel" footerLabelColumn="dateSystem">
+              <ng-template gSimpleCell="kind" let-row>
+                <span class="g-cluster">
+                  <span class="g-status g-status--sm" [ngClass]="row.isCancelled ? '' : kindTone(row.kind)"><mat-icon aria-hidden="true">{{ kindIcon(row.kind) }}</mat-icon>{{ kindText(row.kind) }}</span>
+                  @if (row.isCancelled) { <span class="g-status g-status--sm g-status--error"><mat-icon aria-hidden="true">block</mat-icon>{{ 'reservation.pay.cancelled' | translate }}</span> }
+                </span>
+              </ng-template>
+              <!-- V2-12: liên kết «Folio · trang» trên dòng GIỮ (lối vào Folio của đúng dòng) -->
+              <ng-template gSimpleCell="folioLabel" let-row>
+                @if (folioAllowed && !frozen) {
+                  <g-button type="text" size="sm" (click)="openFolio.emit()">{{ row.folioLabel }} · {{ pageText(row.page) }}</g-button>
+                } @else {
+                  <span>{{ row.folioLabel }} · {{ pageText(row.page) }}</span>
+                }
+              </ng-template>
+              <ng-template gSimpleCell="amount" let-row>
+                @if (row.isCancelled) {
+                  <s class="g-text--muted">{{ money(amountOf(row)) }}</s><span class="g-sr-only">{{ 'reservation.pay.cancelled' | translate }}</span>
+                } @else {
+                  <span [class.g-text--warn]="row.kind === KIND.Refund">{{ money(amountOf(row)) }}</span>
+                }
+              </ng-template>
+              <ng-template gSimpleCell="note" let-row><span class="g-text-block">{{ row.note || '—' }}</span></ng-template>
+            </g-simple-table>
+          }
+        </div>
+        <!-- V2-12: câu chỉ xem MỘT dòng ngắn dưới bảng (U6 — một chỗ gợi ý; nút Folio ở đầu hộp) -->
+        <span class="g-text--xs g-text--muted">{{ 'reservation.pay.readOnlyShort' | translate }}</span>
+      </div>
+    }
+  }
+}

@@ -287,12 +287,13 @@ export interface CustomerWritePayload {
 
 /**
  * Dựng payload ĐỦ trường từ `form.getRawValue()` (gồm cả ô đang khoá): số giấy tờ trống ⇒ loại cũng trống (R-03-03-23); điện thoại giữ NGUYÊN VĂN (R-03-03-11/19), chỉ khoảng trắng ⇒ null;
- * Sửa gửi `id` + `expectedUpdatedDate` NGUYÊN CHUỖI (R-03-03-32); chỉ Thêm gửi `allowNotification` (R-03-03-28). Không đổi đầu vào.
+ * Sửa gửi `id` + `expectedUpdatedDate` = `context.stamp` NGUYÊN CHUỖI (nơi gọi tính bằng `editStamp(dto)` của `features/shared/catalog-edit-stamp.util` — `updatedDate`, chưa sửa thì `createdDate`; R-03-03-32, A-142);
+ * chỉ Thêm gửi `allowNotification` (R-03-03-28). Không đổi đầu vào.
  * `hotelId`: Thêm gửi khách sạn ĐANG THẤY (`viewedHotelId`, rỗng ⇒ `currentHotelId` — khách sạn của vai trò lúc mở màn) để máy chủ từ chối khi vai trò đã đổi khách sạn (R-03-03-3/5); Sửa chỉ gửi `viewedHotelId`.
  */
 export function buildWritePayload(
   value: Record<string, unknown>,
-  context: { isEdit: boolean; viewedHotelId: number | null; currentHotelId?: number | null; id?: unknown; updatedDate?: unknown },
+  context: { isEdit: boolean; viewedHotelId: number | null; currentHotelId?: number | null; id?: unknown; stamp?: unknown },
 ): CustomerWritePayload {
   const card = normalizeCard(value['identificationCard']);
   const phone = value['phone'];
@@ -315,7 +316,7 @@ export function buildWritePayload(
   if (context.isEdit) {
     const id = positiveIntOrNull(context.id);
     if (id !== null) payload.id = id;
-    payload.expectedUpdatedDate = typeof context.updatedDate === 'string' && context.updatedDate.trim() !== '' ? context.updatedDate : null;
+    payload.expectedUpdatedDate = typeof context.stamp === 'string' && context.stamp.trim() !== '' ? context.stamp : null;
   } else {
     payload.allowNotification = value['allowNotification'] === true;
   }

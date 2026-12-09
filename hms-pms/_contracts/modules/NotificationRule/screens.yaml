@@ -29,13 +29,13 @@ screens:
     uses: [SearchPaged, Count, Catalog, BatchDelete, BatchActivate, BatchDeactivate]
     columns:
       - { field: triggerCode, cell: category, key: notificationTriggerCodes, find: select, sticky: true }
-      - { field: channel, cell: category, key: notificationChannels, find: select, width: 130 }
+      - { field: channel, cell: category, key: notificationChannels, find: select }   # độ rộng do lõi tính (UL27, A-140 C8)
       # Ô lọc chữ theo Mã / Tên mẫu: FE gửi khoá templateText (cột lưu là templateId).
       - { field: templateId, cell: text, find: text }
       - { field: leadOffset, cell: text, width: 130 }
       - { field: sendAtTime, cell: time, width: 110 }
       # Ô lọc: FE khai kiểu `status` của lõi (nhãn «Sử dụng / Không sử dụng»; tham số như bool) — từ vựng `find` của spec chỉ có `bool`.
-      - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool, width: 170 }
+      - { field: isActive, cell: boolPill, onText: "Hoạt động", offText: "Ngừng hoạt động", find: bool }   # độ rộng do lõi tính (UL27)
       - { field: updatedDate, cell: updatedDate, width: 150 }
       - { field: createdDate, cell: createdDate, width: 150, hidden: true }
     filters: [triggerCode, channel, templateId, isActive]
@@ -44,7 +44,8 @@ screens:
     statusChips: { field: isActive }
 
   # M2 — dialog lg, hai nhóm. Ô phụ thuộc (FE dựng tay trong khung): Kênh chỉ còn kênh cho phép của loại; Số nhắc và Giờ gửi LUÔN hiện, khoá + trống kèm ghi chú khi loại không dùng (UI-14-02-4), điền sẵn theo loại; nhãn Số nhắc đổi theo đơn vị;
-  # Mẫu nạp theo Loại + Kênh (TemplateOptions), rỗng ⇒ câu «Chưa có mẫu hoạt động phù hợp…» và khoá Lưu. Sửa: Loại, Kênh readonly; chưa nạp được GetById ⇒ dải báo + «Nạp lại», không cho lưu.
+  # Mẫu nạp theo Loại + Kênh (TemplateOptions), rỗng ⇒ câu «Chưa có mẫu hoạt động phù hợp…» và khoá Lưu. Sửa: Loại, Kênh readonly; chưa nạp được GetById ⇒ dải báo + «Nạp lại», không cho lưu. Máy chủ trả ERR-STATE (Field = ExpectedUpdatedDate) ⇒ dải câu máy chủ + «Nạp lại» như hộp Mẫu (A-145); đổi khách sạn khi hộp mở ⇒ dải «khách sạn đã đổi», không gửi.
+  # Footer theo luật UL22 (A-140, decisions #16): Đóng · Xoá (khi sửa) · Thêm «Lưu và thêm mới» + «Lưu & đóng»; Sửa «Lưu» (giữ hộp; mỗi lần Lưu đọc lại quy tắc nên mốc ExpectedUpdatedDate luôn mới) + «Lưu & đóng».
   - name: NotificationRuleForm
     type: form-dialog
     ui: { goal: "Thêm quy tắc mới hoặc đổi mẫu, thời điểm và trạng thái của quy tắc đang chọn.", emphasis: [triggerCode, channel, templateId] }

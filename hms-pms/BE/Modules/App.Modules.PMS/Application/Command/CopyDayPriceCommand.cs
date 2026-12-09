@@ -10,8 +10,8 @@ namespace App.Modules.PMS.Application.Command;
 public class CopyDayPriceCommand
 {
     /// <summary>Chép từ nhóm.</summary>
-    [Required(ErrorMessage = "Bạn chưa chọn nhóm nguồn khách để chép từ")]
-    [Range(1, int.MaxValue, ErrorMessage = "Bạn chưa chọn nhóm nguồn khách để chép từ")]
+    [Required(ErrorMessage = "Bạn chưa chọn nhóm đối tác để chép từ")]
+    [Range(1, int.MaxValue, ErrorMessage = "Bạn chưa chọn nhóm đối tác để chép từ")]
     public int? SourcePartnerGroupId { get; set; }
 
     /// <summary>Từ ngày nguồn.</summary>
@@ -23,8 +23,8 @@ public class CopyDayPriceCommand
     public DateTime? SourceToDate { get; set; }
 
     /// <summary>Chép đến nhóm.</summary>
-    [Required(ErrorMessage = "Bạn chưa chọn nhóm nguồn khách để chép đến")]
-    [Range(1, int.MaxValue, ErrorMessage = "Bạn chưa chọn nhóm nguồn khách để chép đến")]
+    [Required(ErrorMessage = "Bạn chưa chọn nhóm đối tác để chép đến")]
+    [Range(1, int.MaxValue, ErrorMessage = "Bạn chưa chọn nhóm đối tác để chép đến")]
     public int? TargetPartnerGroupId { get; set; }
 
     /// <summary>Ngày đầu khoảng đích.</summary>

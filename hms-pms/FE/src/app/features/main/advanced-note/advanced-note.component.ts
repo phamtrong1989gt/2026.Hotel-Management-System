@@ -3,10 +3,12 @@
 // listStandard.exclude: [export, import]) ⇒ KHÔNG nút Xuất / Nhập, KHÔNG quyền Export; danh mục THEO KHÁCH SẠN (A-97, R-01-05-17: máy chủ lọc / gán khách sạn theo vai trò — màn KHÔNG gửi HotelId, không ô chọn khách sạn; làm mới tài khoản / quyền thì tải lại trang lưới đang xem); KHÔNG có dữ liệu khởi tạo (R-01-05-14).
 // Menu "Hành động (N)": Đặt Sử dụng · Đặt Ngừng sử dụng (M6 khi còn tham chiếu — recipe fe-patterns §B24, `createGuardedBulkConfirm` của lõi) · Xoá hàng loạt (đặt CUỐI). KHÔNG nút xoá ở dòng (batch_gate: bulkActions có delete ⇒ rowActions chỉ [edit]; xoá MỘT bản ghi = nút Xóa ở footer hộp Sửa M2).
 // Tìm ở TIÊU ĐỀ CỘT Mã / Tên / Loại / Trạng thái, không ô tìm nhanh riêng (UI-01-05-1, luật L4).
+// Đổi khách sạn (đơn vị của vai trò — A-83) khi màn đang mở (A-140 C7, khuôn payment-method / complaint-category): bỏ dòng, lựa chọn, số đếm, bộ lọc cũ và chặn mọi lệnh ghi hàng loạt còn treo của khách sạn cũ (số thứ tự lượt `hotelTurn`).
 // Cột Loại (decisions #7, GAP G6): ô lọc chọn nhiều có thêm lựa chọn «Chưa phân loại» + ô lưới trống hiện chữ «Chưa phân loại» — khung chưa có khoá khai ⇒ dựng bằng `[headerFind]` / `[content]` của g-table-template (HTML) và
 // `applyTypeFilter` (advanced-note-filter.util.ts) đổi mục giả thành `typeUnclassified=true` cho cả SearchPaged lẫn Count.
 
 import { Component, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { EMPTY, Observable, takeWhile } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
@@ -16,9 +18,10 @@ import {
   cellName, cellText, cellCategory, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findSelect, findBool,
 } from '@ui/base/base-main-module.component';
 import type { ContextChange } from '@core/services/role-context.service';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
-import { ADVANCED_NOTE_PAGE_SIZE, AdvancedNoteDTO } from './advanced-note.model';
+import { ADVANCED_NOTE_PAGE_SIZE, ADVANCED_NOTE_TYPE_ICONS, AdvancedNoteDTO } from './advanced-note.model';
 import { AdvancedNoteService } from './advanced-note.service';
 import { AdvancedNoteEditComponent } from './edit/advanced-note-edit.component';
 import { TypeFilterOption, applyTypeFilter, buildTypeFilterOptions } from './advanced-note-filter.util';
@@ -47,8 +50,8 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
     // Loại = enum object-backed (C15 / C16): cellCategory + findSelect CÙNG key `advancedNoteTypes`, chọn nhiều; pill KHÔNG màu (xám trung tính, như Zone / ServiceType — ux/kinds/list.md L68). Ô lọc THỰC TẾ do `#findTpl` ở .html vẽ (thêm
     // «Chưa phân loại»; hàng lọc của lõi dùng khoá `type_find` — xem chú thích đầu .html); ô lưới Loại trống (NULL) do `#cellTpl` vẽ chữ mờ «Chưa phân loại» (cột dữ liệu giữ khoá `type`).
-    col('type', { width: '190px', cell: cellCategory('advancedNoteTypes', { pill: true }), find: findSelect('advancedNoteTypes', { multi: true }) }),
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('type', { cell: cellCategory('advancedNoteTypes', { pill: true, icons: ADVANCED_NOTE_TYPE_ICONS }), find: findSelect('advancedNoteTypes', { multi: true }) }),
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27: độ rộng do lõi tự tính (nhãn dài nhất + tiêu đề + ô lọc)
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),
@@ -70,8 +73,19 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
    */
   constructor(injector: Injector) {
     super(injector, AdvancedNoteService);
+    this.startStatusChips();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu) hàng chip trạng thái: bộ nối mới của lớp nền ⇒ mọi số đếm về dấu chờ, lượt `Count` cũ bị huỷ; số mới được đếm sau lượt tải lưới thành công kế tiếp. */
+  private startStatusChips(): void {
     this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
   }
+
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm tham chiếu, hộp xác nhận, «thử lại» của lô) không được ghi / mở tiếp. */
+  private hotelTurn = 0;
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
   private flagOptions(): StatusOption[] {
@@ -85,11 +99,41 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
   protected override get defaultPageSize(): number { return ADVANCED_NOTE_PAGE_SIZE; }
 
   /**
-   * Làm mới tài khoản / quyền (`account`) ⇒ tải lại TRANG ĐANG XEM (kèm đếm chip): khách sạn của vai trò suy từ đơn vị ở máy chủ nên dòng đang hiện có thể đã cũ (A-83, A-97). Đổi VAI TRÒ không đi đường này (lõi nạp lại cả trang).
-   * Ngữ cảnh đổi kiểu khác: không làm gì (ô lọc không mang giá trị theo khách sạn nên không phải xoá).
+   * Ngữ cảnh đổi tại chỗ (A-83, A-97; A-140 C7). Chỉ xử lý `account` (danh mục đổi không liên quan). Cùng đơn vị (làm mới tài khoản / quyền) ⇒ tải lại TRANG ĐANG XEM, GIỮ bộ lọc.
+   * Đổi đơn vị ⇒ khách sạn khác: tăng lượt, bỏ NGAY dòng + lựa chọn + tổng số + số đếm chip của khách sạn cũ (kể cả khi lượt tải mới lỗi), rồi xoá bộ lọc cũ (kể cả ô Loại / «Chưa phân loại») và tải lại
+   * (`setDefaultFind` — lớp nền huỷ lượt tải đang bay nên phản hồi muộn không ghi đè). Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
    */
   protected override onContextChanged(change: ContextChange): void {
-    if (change.kind === 'account') this.searchPage();
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (department === this.loadedDepartment) {
+      this.searchPage();
+      return;
+    }
+    this.loadedDepartment = department;
+    this.hotelTurn++;
+    this.listData = [];
+    this.selection.clear();
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
+  }
+
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `advanced-note.hotelChanged` rồi không gọi gì (nguồn rỗng).
+   * Vì sao báo (A-145, khuôn Khu vực / Tầng — review Room 2026-12-02 mục 3): «Thử lại» của bảng kết quả lô / đồng ý hộp xác nhận lô gọi `runBulk` lõi ⇒ hộp đóng; nguồn rỗng không phát gì nên trước đây đóng IM LẶNG.
+   * Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi.
+   */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('advanced-note.hotelChanged') });
+    return EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   // ── Ô LỌC LOẠI CÓ «CHƯA PHÂN LOẠI» (decisions #7 (c), GAP G6) ───────────────────────────────────────────────
@@ -176,7 +220,8 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
   bulkActivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
-    this.runBulk(this.translate.instant('advanced-note.bulkActivate'), ids, (rows) => this.service.batchActivate(rows));
+    const turn = this.hotelTurn;
+    this.runBulk(this.translate.instant('advanced-note.bulkActivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchActivate(rows)));
   }
 
   /**
@@ -189,17 +234,22 @@ export class AdvancedNoteComponent extends BaseMainModuleComponent<AdvancedNoteD
    * Đặt Ngừng sử dụng hàng loạt (R-01-05-23, R-01-05-8): `deactivate.run` gọi CountReferencesBatch cho các dòng đã chọn; tổng > 0 ⇒ MỘT hộp xác nhận chung M6 nêu TỔNG số ghi chú gắn phòng đang tham chiếu + số của TỪNG dòng
    * (khoá i18n `advanced-note.confirm.deactivateBulk.*`), Xác nhận ⇒ BatchDeactivate cho mọi dòng đã chọn, Từ chối ⇒ không ghi gì (giữ nguyên lựa chọn); tổng = 0 ⇒ KHÔNG hiện hộp, gọi thẳng BatchDeactivate.
    * Không đếm được (lỗi mạng / BE báo lỗi / phản hồi lạ) ⇒ không ghi (fail-closed; lỗi chưa ai báo thì toast). Ghi chú nâng cao KHÔNG có con chặn (máy chủ không chặn ngừng sử dụng) ⇒ KHÔNG khai `blockedBy` / `lineParams`.
+   * Đổi khách sạn giữa chừng: phản hồi đếm về muộn bị bỏ (không mở M6; coi như không đếm được), đồng ý M6 / «thử lại» của lượt cũ không gửi gì.
    * Tác dụng phụ: POST /CountReferencesBatch (Index) rồi POST /BatchDeactivate (Edit); có thể mở hộp M6. Không có dòng chọn hoặc đang bận ⇒ không làm gì.
    */
   async bulkDeactivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('advanced-note.bulkDeactivate');
+    const turn = this.hotelTurn;
     await this.deactivate.run({
       ids,
-      countApi: (rows) => this.service.countReferencesBatch(rows),
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
       i18nPrefix: 'advanced-note.confirm.deactivateBulk',   // title · summary({ n }) · line({ code, name, n } — mặc định của helper) · ok · cancel
-      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows))),   // Từ chối M6 / không đếm được ⇒ không ghi gì (R-01-05-23)
+      proceed: (track) => {
+        if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp M6 mở ⇒ không ghi, không đụng lưới mới
+        this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));   // Từ chối M6 / không đếm được ⇒ không ghi gì (R-01-05-23)
+      },
     });
   }
 

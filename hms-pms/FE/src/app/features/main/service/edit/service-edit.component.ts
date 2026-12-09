@@ -1,13 +1,14 @@
-// edit/service-edit.component.ts — S2 «Hộp thêm / sửa dịch vụ» (screens.yaml ServiceForm, form-dialog dual, dialog-xl cho CẢ HAI bản chất — GAP G2: `dialog.size` chỉ MỘT giá trị) + các hộp xác nhận bespoke (extraScreens ServiceDeleteConfirm /
-// ServiceDeactivateConfirm, STUB; cảnh báo mềm M7 / M8). Gen bởi fe-developer (extends BaseDialogModuleComponent). UI/UX HOÃN (nợ ui-debt.md, dev chốt 2026-11-22): bản CƠ BẢN theo ux/kinds/form-dialog, KHÔNG pt-ui, KHÔNG CSS riêng.
+// edit/service-edit.component.ts — S2 «Hộp thêm / sửa dịch vụ» (screens.yaml ServiceForm, form-dialog dual, dialog-lg cho CẢ HAI bản chất — `dialog.size` chỉ MỘT giá trị) + các hộp xác nhận bespoke (extraScreens ServiceDeleteConfirm /
+// ServiceDeactivateConfirm, STUB; cảnh báo mềm M7 / M8). Gen bởi fe-developer (extends BaseDialogModuleComponent). Ưu tiên DỄ NHẬP (dev 2026-12-09): nút chọn tròn thay ô chọn hai giá trị, ô hay nhập đứng đầu, ô ít dùng gom xuống «Tuỳ chọn khác»,
+// «Lưu và thêm mới» GIỮ Loại + Đơn vị, hộp Sửa đổ dữ liệu MỘT lần (`patchDtoOnce`). KHÔNG CSS riêng.
 // Bố cục theo `Nature` của loại đã chọn (R-02-10-7; recipe fe-patterns §B25): nhóm «Giá, thuế, phí» + «Cách ghi giao dịch» CHỈ khi Doanh thu; nhóm «Thanh toán» CHỈ khi Thanh toán. Ô ẩn = `@if` (KHÔNG `[hidden]`), validator bắt buộc GỠ khi ẩn (`syncRules`).
 //   • LOẠI DỊCH VỤ (R-02-10-5/6): hộp THÊM = ô chọn TÌM THEO API (`ct-select-for-api`, SearchServiceTypes `activeOnly=true`; dùng THẲNG để có `[errorText]`, fe-patterns §B27 mục 2) — danh sách ban đầu `typeOptions$` (≤ 50 mục kèm Nature / PaymentKind) nuôi bố cục;
 //     hộp SỬA = ô CHỈ ĐỌC (`serviceTypeName` disabled) + ghi chú «không đổi được sau khi tạo» (lệnh Sửa KHÔNG mang loại).
-//   • GIÁ · THUẾ SUẤT · PHÍ · IsNET (R-02-10-9…12, 15): hộp THÊM nhập TỰ DO (Giá số nguyên đồng `ct-money maxDecimals=0`; Thuế suất / Phí `ct-money maxDecimals=2` hậu tố «%», miền 0–100) + ô «Chọn từ danh mục» (SearchTaxLevels / SearchChargeLevels) lấy GIÁ TRỊ
-//     (KHÔNG Id) điền vào ô; điền sẵn mức mặc định khách sạn (GetCreateDefaults, chỉ khi ô trống / do máy điền) và IsNET bật sẵn. Hộp SỬA: bốn ô CHỈ ĐỌC (disabled NGAY khi dựng form — `getAllControlOptions` chụp cờ lúc dựng, §1f) + ghi chú «dùng nút Đổi giá, thuế, phí ở dòng».
+//   • GIÁ · THUẾ SUẤT · PHÍ · IsNET (R-02-10-9…12, 15): hộp THÊM nhập TỰ DO (Giá số nguyên đồng `ct-money maxDecimals=0`; Thuế suất / Phí `ct-money maxDecimals=2` hậu tố «%», miền 0–100); KHÔNG có ô chọn mức từ danh mục (dev 2026-12-09) —
+//     điền sẵn mức mặc định khách sạn (GetCreateDefaults, chỉ khi ô trống / do máy điền) và IsNET bật sẵn. Hộp SỬA: bốn ô CHỈ ĐỌC (disabled NGAY khi dựng form — `getAllControlOptions` chụp cờ lúc dựng, §1f) + ghi chú «dùng nút Đổi giá, thuế, phí ở dòng».
 //   • GIAO DỊCH DISCOUNT (R-02-10-22/32): bật ⇒ Cách ghi bill về Mặc định + ô khoá, Giá về 0 + khoá (khi Thêm), hiện hai ngày hiệu lực; tắt ⇒ hai ngày về trống. Kho xuất CHỈ khi «Theo từng sản phẩm» (R-02-10-30; mục «Mặc định: Kho chính» = giá trị trống).
 //   • ĐƠN VỊ TÍNH theo khách sạn (R-02-10-8, A-97): danh sách nạp qua SearchUnits (không categoryData), chỉ đơn vị đang Sử dụng + đơn vị đang gắn; đổi vai trò / «Tải lại tất cả» ⇒ nạp lại (hộp Thêm bỏ đơn vị không còn trong danh sách mới); không tải được ⇒ ghi chú dưới ô.
-//   • «VÀO TIỀN MẶT CỦA CA» (R-02-10-24/25): bool BẮT BUỘC chọn, KHÔNG điền sẵn — `ct-field select` + danh sách tĩnh Có / Không bool THẬT, ô khai `[null, required]` (recipe §B25 mục 6; false KHÔNG bị `required` coi là trống); ẩn ở loại Ghi công nợ. Mã tham chiếu hiện theo `paymentRefVisible`, tick sẵn.
+//   • «VÀO TIỀN MẶT CỦA CA» (R-02-10-24/25): bool BẮT BUỘC chọn, KHÔNG điền sẵn — `ct-field radio` Có / Không, giá trị bool THẬT, ô khai `[null, required]` (recipe §B25 mục 6; false KHÔNG bị `required` coi là trống); ẩn ở loại Ghi công nợ. Mã tham chiếu hiện theo `paymentRefVisible`, tick sẵn.
 //   • HỘP XÁC NHẬN LẦN LƯỢT (UI-02-10-6; từ chối ⇒ DỪNG, KHÔNG ghi): M7 thuế suất chưa có trong danh mục (CHỈ khi Thêm; thuế suất ở hộp Sửa chỉ đọc) → M8 Đặt cọc / Hoàn tiền không tiền mặt → M6 ngừng sử dụng khi còn tham chiếu (recipe B24, `refConfirm.inDialog`
 //     với `blockedBy: activeCountOf` — còn dòng đang gán cấu hình ⇒ không mở hộp, VẪN gọi Edit để MÁY CHỦ chặn BOUND_TO_CONFIG; không đếm được ⇒ KHÔNG ghi, fail-closed). Máy chủ KHÔNG đòi cờ xác nhận — các bước này chỉ ở giao diện.
 //   • XOÁ (R-02-10-36/37): nút «Xóa» CHUẨN của `g-dialog-footer` + móc lõi `[beforeDelete]="checkDelete"`: `refConfirm.deleteGate` đếm CountReferences > 0 (gồm dòng gán cấu hình) ⇒ toast «Không thể xóa vì đã có N bản ghi khác sử dụng», KHÔNG hộp xác nhận; = 0 ⇒ hộp «Xóa dịch vụ [Mã]?».
@@ -31,6 +32,7 @@ import { activeCountOf, countConfirmDialogConfig } from '@ui/dialogs/count-confi
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
 import type { ContextChange } from '@core/services/role-context.service';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 import { UnitOption, createUnitOptionsLoader, reloadsUnitOptions, unitInOptions, unitOptionsOf } from '../../../shared/unit-options.util';
 import {
   SERVICE_BILL_TYPE, SERVICE_CODE_MAX_LENGTH, SERVICE_NAME_MAX_LENGTH, SERVICE_PRICE_MAX, SERVICE_PRICE_MIN, SERVICE_RATE_MAX, SERVICE_RATE_MIN,
@@ -42,7 +44,7 @@ import {
   isPayment, isRevenue, natureOf, needsCashConfirm, needsTaxConfirm, numOrNull, paymentKindOf, paymentRefVisible, rateLevelOptions, rejectedRateFields, validRangeOk, warehouseAfterBillType,
 } from '../service-payload.util';
 
-/** Mục tĩnh của ô chọn Có / Không (id bool THẬT — recipe §B25 mục 6) và của ô Cách ghi bill (id số). */
+/** Mục tĩnh của các nhóm nút hai lựa chọn (id bool THẬT — recipe §B25 mục 6) và của nhóm Cách ghi bill (id số). */
 interface BoolOption { id: boolean; name: string; }
 interface NumOption { id: number; name: string; }
 
@@ -89,9 +91,15 @@ export class ServiceEditComponent
     },
   );
 
-  /** Danh sách tĩnh của ô «Vào tiền mặt của ca» (id là bool THẬT) và của ô «Cách ghi bill». */
+  /** Mục tĩnh của ba nhóm nút: «Vào tiền mặt của ca» và «Giá đã gồm thuế phí» (id là bool THẬT), «Cách ghi bill» (id số). Chữ trên nút tự nói nghĩa nên không cần nhãn. */
   readonly yesNoOptions: BoolOption[];
   readonly billTypeOptions: NumOption[];
+
+  /** Hộp Sửa đổ dữ liệu vào form MỘT lần sau khi chi tiết về (không đổ dòng lưới trước rồi đổ lại ⇒ ô không nháy). */
+  protected override readonly patchDtoOnce = true;
+
+  /** Loại và Đơn vị của lượt vừa lưu — «Lưu và thêm mới» chọn lại để nhập liên tiếp nhiều dịch vụ cùng loại. */
+  private keptForNext: { typeId: number | null; unitId: number | null } = { typeId: null, unitId: null };
 
   /** Địa chỉ gốc để ô chọn Loại dịch vụ (hộp THÊM) và Kho xuất tự gọi tìm. */
   readonly serviceTypeApiUrl: string;
@@ -107,9 +115,8 @@ export class ServiceEditComponent
   nature: number | null = null;
   paymentKind: number | null = null;
 
-  /** Mức thuế / phí đang Sử dụng của khách sạn dạng mục ô chọn (`id` = giá trị %); null = CHƯA nạp được (cảnh báo M7 bỏ qua). Chỉ nạp ở hộp Thêm. */
+  /** Mức thuế đang Sử dụng của khách sạn (`id` = giá trị %) cho cảnh báo M7; null = CHƯA nạp được (bỏ qua cảnh báo). Chỉ nạp ở hộp Thêm. */
   taxLevelOptions: NumOption[] | null = null;
-  chargeLevelOptions: NumOption[] | null = null;
 
   /** Mức mặc định của khách sạn (GetCreateDefaults) — null khi chưa nạp / lỗi. */
   private createDefaults: ServiceCreateDefaultsDTO | null = null;
@@ -143,12 +150,12 @@ export class ServiceEditComponent
       { id: SERVICE_BILL_TYPE.Default, name: this.translate.instant('service.billTypeOption.0') },
       { id: SERVICE_BILL_TYPE.BillItems, name: this.translate.instant('service.billTypeOption.1') },
     ];
-    const editing = !!data?.dto;   // hộp SỬA: Loại · Giá · Thuế · Phí · IsNET CHỈ ĐỌC (disabled NGAY khi dựng form — `getAllControlOptions` chụp cờ `disabled` lúc dựng, fe-codegen-guide §1f)
+    const editing = !!data?.dto;   // hộp SỬA: Loại · Mã (dev 2026-12-09: mã không đổi sau khi tạo) · Giá · Thuế · Phí · IsNET CHỈ ĐỌC (disabled NGAY khi dựng form — `getAllControlOptions` chụp cờ `disabled` lúc dựng, fe-codegen-guide §1f)
     this.form = this.fb.group({
       id: [0],
       serviceTypeId: [{ value: null, disabled: editing }, [Validators.required]],                                                                   // R-02-10-5 · bắt buộc khi Thêm; loại CÙNG khách sạn + đang Sử dụng do máy chủ kiểm lại
       serviceTypeName: [{ value: null, disabled: true }],                                                                                           // ô Loại chỉ đọc khi Sửa (lệnh Sửa không mang loại)
-      code: [null, [Validators.required, notBlank, Validators.maxLength(SERVICE_CODE_MAX_LENGTH)]],                                                 // R-02-10-2 · Code ≤ 50, KHÔNG luật tập ký tự
+      code: [{ value: null, disabled: editing }, [Validators.required, notBlank, Validators.maxLength(SERVICE_CODE_MAX_LENGTH)]],                  // R-02-10-2 · Code ≤ 50, KHÔNG luật tập ký tự; chỉ nhập khi Thêm
       name: [null, [Validators.required, notBlank, Validators.maxLength(SERVICE_NAME_MAX_LENGTH)]],                                                 // R-02-10-2 · Name ≤ 200
       unitId: [null],                                                                                                                               // R-02-10-8 · bắt buộc CÓ ĐIỀU KIỆN (Doanh thu) — xem syncRules
       status: [true],                                                                                                                               // R-02-10-35 · mặc định bật (Sử dụng)
@@ -156,8 +163,6 @@ export class ServiceEditComponent
       taxRate: [{ value: null, disabled: editing }, [rangeWithMessage(SERVICE_RATE_MIN, SERVICE_RATE_MAX, 'service.taxRateRange')]],               // R-02-10-10 · 0–100, ≤ 2 chữ số thập phân (ô tiền maxDecimals 2)
       serviceCharge: [{ value: null, disabled: editing }, [rangeWithMessage(SERVICE_RATE_MIN, SERVICE_RATE_MAX, 'service.serviceChargeRange')]],   // R-02-10-11
       isNET: [{ value: null, disabled: editing }],                                                                                                  // R-02-10-14 · điền sẵn bật khi Thêm Doanh thu
-      taxLevelPick: [null],                                                                                                                         // «Chọn từ danh mục» thuế — KHÔNG gửi lên máy chủ (chỉ nạp giá trị vào taxRate)
-      serviceChargeLevelPick: [null],                                                                                                               // «Chọn từ danh mục» phí — như trên
       billType: [SERVICE_BILL_TYPE.Default],                                                                                                        // R-02-10-19 · Mặc định
       isAllowEditPrice: [false],                                                                                                                    // R-02-10-21
       isDiscountTrans: [false],                                                                                                                     // R-02-10-22
@@ -180,6 +185,8 @@ export class ServiceEditComponent
       (form, rs, data) => { },
       ServiceCommand,
     );
+    // `patchDtoOnce` chưa đổ form khi còn chờ chi tiết, nhưng dòng lưới đã đủ dữ kiện chọn KHỐI HIỆN ⇒ dựng bố cục ngay lúc mở (thân hộp đang ẩn), hộp không nở thêm khi chi tiết về.
+    if (this.dtoPending) this.shapeFromRow();
     this.unitLoader.load();
     this.warehouseOptions$ = this.service.searchWarehouses('').pipe(
       map((res) => this.listOf<ServiceWarehouseOptionDTO>(res)),
@@ -189,8 +196,31 @@ export class ServiceEditComponent
     if (this.isCreate) this.initCreateMode();
   }
 
-  /** Ngữ cảnh đổi khi hộp đang mở: `account` hoặc «Tải lại tất cả» ⇒ nạp lại đơn vị tính (không nằm trong categoryData nên lớp nền không tự thay); máy chủ kiểm lại khi lưu. */
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7 / A-142, lessons #25 — khuôn floor-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('service.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (gọi Delete của dịch vụ HTTP) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
+  /**
+   * Ngữ cảnh đổi khi hộp đang mở: đơn vị khác lúc mở ⇒ bật `hotelChanged` (chặn Lưu / Xoá); `account` hoặc «Tải lại tất cả» ⇒ nạp lại đơn vị tính
+   * (không nằm trong categoryData nên lớp nền không tự thay); máy chủ kiểm lại khi lưu.
+   */
   protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
     if (!reloadsUnitOptions(change)) return;
     this.unitLoader.reset();
     this.unitLoader.load();
@@ -234,16 +264,10 @@ export class ServiceEditComponent
     return this.unitMemo.get(this.units, numOrNull(this.form?.get('unitId')?.value) ?? this.data?.dto?.unitId ?? null);
   }
 
-  /** Hộp «Chọn từ danh mục» thuế hiện khi THÊM và danh mục có mức nào (rỗng / chưa nạp ⇒ ẩn). */
-  get showTaxPick(): boolean { return this.isCreate && (this.taxLevelOptions?.length ?? 0) > 0; }
-
-  /** Hộp «Chọn từ danh mục» phí hiện khi THÊM và danh mục có mức nào. */
-  get showChargePick(): boolean { return this.isCreate && (this.chargeLevelOptions?.length ?? 0) > 0; }
-
   // ── NỐI LUỒNG THEO DÕI GIÁ TRỊ (recipe §B25 mục 3: chỉ phản ứng khi NGƯỜI DÙNG đổi) ──────────────────────────
 
   /**
-   * Nối các `valueChanges` của form (ở hàm dựng): Thuế / Phí gõ tay ⇒ bỏ cờ máy điền; «Chọn từ danh mục» ⇒ nạp giá trị vào ô rồi trả ô chọn về trống; Giao dịch Discount · Cách ghi bill · Vào tiền mặt ⇒ luật phụ thuộc;
+   * Nối các `valueChanges` của form (ở hàm dựng): Thuế / Phí gõ tay ⇒ bỏ cờ máy điền; Giao dịch Discount · Cách ghi bill · Vào tiền mặt ⇒ luật phụ thuộc;
    * Ngày từ đổi ⇒ kiểm lại Ngày đến. Mọi phản ứng BỎ QUA khi `applyingDependents` (chính máy đang đặt giá trị) hoặc khi ô CHƯA `dirty` (nạp dữ liệu từ DTO bằng patchValue không phải người dùng đổi).
    */
   private wireValueChanges(): void {
@@ -251,8 +275,6 @@ export class ServiceEditComponent
     sub('taxRate', () => { if (!this.applyingDependents) this.taxAutoFilled = false; });
     sub('serviceCharge', () => { if (!this.applyingDependents) this.chargeAutoFilled = false; });
     sub('requirePaymentRef', () => { if (!this.applyingDependents) this.refAutoFilled = false; });
-    sub<number | null>('taxLevelPick', (v) => this.onLevelPicked('taxRate', 'taxLevelPick', v));
-    sub<number | null>('serviceChargeLevelPick', (v) => this.onLevelPicked('serviceCharge', 'serviceChargeLevelPick', v));
     sub<boolean>('isDiscountTrans', (v) => this.onDiscountChanged(v === true));
     sub<number | null>('billType', (v) => this.onBillTypeChanged(v));
     sub<boolean | null>('isCash', (v) => this.onCashChanged(v));
@@ -267,24 +289,6 @@ export class ServiceEditComponent
     const from = control.parent?.get('validFrom')?.value;
     return validRangeOk(from, control.value) ? null : { validRange: { messageKey: 'service.validToBeforeFrom', params: {} } };
   };
-
-  /**
-   * Người dùng chọn một mức ở «Chọn từ danh mục» (thuế hoặc phí): ghi GIÁ TRỊ vào ô số tương ứng (đánh dấu đã sửa — KHÔNG phải giá trị máy điền) rồi đưa ô chọn về trống để chọn lại được. Chọn trống / lúc máy đặt ⇒ bỏ qua.
-   * Tham số: `target` ô số; `pickName` ô chọn; `value` mức vừa chọn (số %). Tác dụng phụ: đổi `taxRate` / `serviceCharge`.
-   */
-  private onLevelPicked(target: 'taxRate' | 'serviceCharge', pickName: string, value: number | null): void {
-    if (this.applyingDependents || value === null || value === undefined) return;
-    const n = numOrNull(value);
-    this.applyingDependents = true;
-    try {
-      if (n !== null) { this.form.get(target)?.setValue(n); this.form.get(target)?.markAsDirty(); }
-      this.form.get(pickName)?.setValue(null, { emitEvent: false });
-    } finally {
-      this.applyingDependents = false;
-    }
-    if (target === 'taxRate') this.taxAutoFilled = false; else this.chargeAutoFilled = false;
-    this.cdr.markForCheck();
-  }
 
   /**
    * Người dùng bật / tắt Giao dịch Discount (R-02-10-22): áp `applyDiscountChange` lên Cách ghi bill · Giá · hai ngày rồi khoá / mở ô Cách ghi bill (và ô Giá khi THÊM). Bỏ qua khi máy đang đặt giá trị hoặc ô chưa `dirty`
@@ -337,7 +341,7 @@ export class ServiceEditComponent
 
   /**
    * Chuẩn bị riêng cho hộp THÊM: nạp danh sách loại ĐANG Sử dụng ban đầu (SearchServiceTypes `activeOnly`, MỘT lần, chia sẻ) và nhớ Nature / PaymentKind theo Id; nạp mặc định khách sạn (GetCreateDefaults — điền sẵn Thuế / Phí khi đã chọn Doanh thu)
-   * và hai danh mục mức thuế / phí (cho «Chọn từ danh mục» + cảnh báo M7). Lỗi mạng / HTTP đã được interceptor chung báo ⇒ nuốt tại đây (KHÔNG chặn mở hộp); danh mục lỗi ⇒ null (M7 bỏ qua, ô chọn ẩn).
+   * và danh mục mức thuế (cho cảnh báo M7). Lỗi mạng / HTTP đã được interceptor chung báo ⇒ nuốt tại đây (KHÔNG chặn mở hộp); danh mục lỗi ⇒ null (M7 bỏ qua).
    */
   private initCreateMode(): void {
     this.typeOptions$ = this.service.searchServiceTypes('', true).pipe(
@@ -346,21 +350,42 @@ export class ServiceEditComponent
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     this.typeOptions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => list.forEach((t) => this.typeCache.set(t.id, t)));
+    this.isProcess.initData = true;   // chân hộp phủ «Loading» + khoá Lưu cho tới khi mức mặc định về
     this.service.getCreateDefaults().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.createDefaults = this.responseAdapter.mutation(res).ok ? (this.responseAdapter.payload<ServiceCreateDefaultsDTO | null>(res) ?? null) : null;
-        if (this.nature !== null) { this.applyTypeDependents(); this.cdr.markForCheck(); }
+        this.isProcess.initData = false;
+        if (this.nature !== null) this.applyTypeDependents();
+        this.cdr.markForCheck();
       },
-      error: () => { this.createDefaults = null; },
+      error: () => { this.createDefaults = null; this.isProcess.initData = false; this.cdr.markForCheck(); },
     });
     this.service.searchTaxLevels().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (res) => { this.taxLevelOptions = this.responseAdapter.mutation(res).ok ? rateLevelOptions(this.responseAdapter.payload<unknown>(res)) : null; this.cdr.markForCheck(); },
+      next: (res) => {
+        this.taxLevelOptions = this.responseAdapter.mutation(res).ok ? rateLevelOptions(this.responseAdapter.payload<unknown>(res)) : null;
+        this.cdr.markForCheck();
+      },
       error: () => { this.taxLevelOptions = null; },
     });
-    this.service.searchChargeLevels().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (res) => { this.chargeLevelOptions = this.responseAdapter.mutation(res).ok ? rateLevelOptions(this.responseAdapter.payload<unknown>(res)) : null; this.cdr.markForCheck(); },
-      error: () => { this.chargeLevelOptions = null; },
-    });
+  }
+
+  /**
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở nhưng trạng thái NGOÀI form còn của lượt trước (Bản chất / loại thanh toán đã nhớ, ba cờ «máy điền», luật bắt buộc, khoá ô) ⇒ đặt về «chưa chọn Loại»
+   * (`useType(null)`), rồi CHỌN LẠI Loại và Đơn vị vừa dùng (`keptForNext`) để nhập tiếp dịch vụ cùng loại: Thuế / Phí điền lại mức mặc định, các ô còn lại trống. Giá trị chọn lại không đánh dấu `dirty` ⇒ đóng hộp ngay không bị hỏi bỏ thay đổi.
+   */
+  afterResetForNext(): void {
+    if (!this.isCreate) return;
+    this.taxAutoFilled = false;
+    this.chargeAutoFilled = false;
+    this.refAutoFilled = false;
+    this.useType(null);
+    const { typeId, unitId } = this.keptForNext;
+    if (typeId !== null) {
+      this.setValuesQuietly({ serviceTypeId: typeId });
+      this.useType(typeId);
+      if (this.isRevenue && unitId !== null && unitInOptions(this.units, unitId)) this.setValuesQuietly({ unitId });
+    }
+    this.cdr.markForCheck();
   }
 
   /** Lấy mảng `data` của một phong bì ĐỌC thành công; phong bì lỗi / dữ liệu lạ ⇒ mảng rỗng. Tham số: `res` phong bì. Trả về: mảng kiểu `T`. */
@@ -423,6 +448,13 @@ export class ServiceEditComponent
     this.refAutoFilled = next.refAutoFilled;
     this.syncRules();
     this.syncLocks();
+  }
+
+  /** Đặt trước các ô quyết định khối nào hiện (Cách ghi bill · Discount, rồi Bản chất… qua `afterSetFormFromDto`) theo DÒNG LƯỚI; chi tiết về sẽ đổ đè toàn bộ. */
+  private shapeFromRow(): void {
+    const row = this.data.dto;
+    this.setValuesQuietly({ billType: row.billType, isDiscountTrans: row.isDiscountTrans });
+    this.afterSetFormFromDto();
   }
 
   // ── LUẬT BẮT BUỘC / KHOÁ THEO BẢN CHẤT ──────────────────────────────────────
@@ -532,7 +564,9 @@ export class ServiceEditComponent
    * (lỗi trùng Mã / Tên, miền, khoá thuộc tính… mang `field` ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp), hoặc `null` khi người dùng Từ chối một hộp xác nhận — footer không toast, không đóng.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
+    this.keptForNext = { typeId: numOrNull(this.form.get('serviceTypeId')?.value), unitId: numOrNull(this.form.get('unitId')?.value) };
     return this.saveService(isEdit);
   };
 
@@ -567,9 +601,23 @@ export class ServiceEditComponent
         if (gate.outcome === 'cancelled' && !gate.blocked) return null;         // Từ chối M6 ⇒ không ghi, giữ hộp (R-02-10-35)
         // `gate.blocked` > 0 ⇒ còn dòng đang gán cấu hình: xác nhận cũng vô ích nên không hỏi — nhưng vẫn gọi Edit để MÁY CHỦ trả câu BOUND_TO_CONFIG; số đếm chỉ là gợi ý giao diện.
       }
-      return firstValueFrom(this.service.edit(payload as unknown as ServiceCommand));
+      if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc hỏi M7 / M8 / M6 ⇒ không gửi (lessons #25)
+      const res = await firstValueFrom(this.service.edit(withEditStamp(payload, this.data?.dto) as unknown as ServiceCommand));   // A-142: lệnh Sửa mang mốc khoá lạc quan
+      return isStaleReply(this.responseAdapter.mutation(res)) ? this.reloadAfterStale(res) : res;
     }
+    if (this.hotelChanged) return this.hotelChangedResult();
     return firstValueFrom(this.service.create(buildCreatePayload(raw, this.nature, this.paymentKind) as unknown as ServiceCommand));
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-140 C2 / A-142): bản ghi đã bị người khác đổi / đổi giá / ghi hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»), NẠP LẠI bản ghi mới nhất
+   * (GetById — mốc mới vào `data.dto`, form đổ lại) và trả null (footer không toast «đã lưu», không đóng). Tham số: `res` phong bì của lệnh ghi. Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback)
+    this.cdr.markForCheck();
+    return null;
   }
 
   /**
@@ -594,6 +642,7 @@ export class ServiceEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'service.deleteBlocked' });
   };
 

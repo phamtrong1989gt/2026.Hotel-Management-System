@@ -39,6 +39,7 @@ public sealed class CustomerPersonalDataTests : IDisposable
         {
             Id = id, FullName = "Tran Thi Kinmat", Sex = ESex.Female, NationalityId = CustomerServiceRig.Usa, IdentificationCard = "B7654321", IdentificationType = EIdentificationType.Passport,
             Phone = "0902000222", Email = "kinmat@vidu.vn", Address = "99 Pho Kin", Note = "ghi chu kin 2", Birthday = new DateTime(1991, 7, 8), GuestClassId = CustomerServiceRig.Vip,
+            ExpectedUpdatedDate = _rig.Stamp(id),
         };
         var saved = await request.Service.Edit(edit);
         saved.Status.Should().BeTrue(saved.Message + request.Errors);
@@ -105,7 +106,7 @@ public sealed class CustomerPersonalDataTests : IDisposable
         log.Should().ContainSingle(x => x.EndsWith($"|CreateCustomer: tạo đối tác từ khách (đối tác #{created.Data!.Id})"));
         var partnerLines = log.Where(x => x.StartsWith($"Partner|{created.Data!.Id}|")).Select(x => x.Split('|')[2]).ToList();
         partnerLines.Should().Equal(
-            ["Nhóm nguồn khách: đã đổi", "Mã: đã đổi", "Tên: đã đổi", "Mã số thuế: đã đổi", "Điện thoại: đã đổi", "Email: đã đổi", "Địa chỉ: đã đổi", "Trạng thái: đã đổi"],
+            ["Nhóm đối tác: đã đổi", "Mã: đã đổi", "Tên: đã đổi", "Mã số thuế: đã đổi", "Điện thoại: đã đổi", "Email: đã đổi", "Địa chỉ: đã đổi", "Trạng thái: đã đổi"],
             "dòng nhật ký của module Partner mang đối tượng Partner và CHỈ ghi tên trường (R-03-03-58, dev chốt 2026-11-26)");
         // KHÔNG dòng nào của TOÀN BỘ nhật ký (kể cả đối tượng Partner, sau hai lần tạo đối tác) còn dữ liệu cá nhân hay mã số thuế.
         AssertNoSecret(log);

@@ -25,35 +25,35 @@
 | 17 | TaxAndServiceCharge | 📚 | ✅ | [`17-TaxAndServiceCharge.md`](17-TaxAndServiceCharge.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-23 (D-27) |
 | 18 | PartnerGroup | 📚 | ✅ | [`18-PartnerGroup.md`](18-PartnerGroup.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-23 (D-28) |
 | 19 | Partner | 🗂 | ✅ | [`19-Partner.md`](19-Partner.md) — **đã sinh 2026-11-21** | #18 · H1 | ✔ |
-| 20 | Customer | 🗂 | ✅ | [`20-Customer.md`](20-Customer.md) — **đã sinh 2026-11-21** | #1 · H1 | 🔄 một phần (đợt 1) |
+| 20 | Customer | 🗂 | ✅ | [`20-Customer.md`](20-Customer.md) — **đã sinh 2026-11-21** | #1 · H1 | ✔ (D-32, D-57) |
 | 21 | TicketPriceForDay | 🗂 | ✅ | [`21-TicketPriceForDay.md`](21-TicketPriceForDay.md) — **đã sinh 2026-11-21** | #18, #10 · H1 | ✔ 2026-11-28 (D-36) |
 | 22 | TicketPriceForHour | 🗂 | ✅ | [`22-TicketPriceForHour.md`](22-TicketPriceForHour.md) — **đã sinh 2026-11-21** | #18, #10 · H1 | ✔ 2026-11-28 (D-37) |
 | 23 | TicketPriceEarlyLate | 🗂 | ✅ | [`23-TicketPriceEarlyLate.md`](23-TicketPriceEarlyLate.md) — **đã sinh 2026-11-21** | #18, #10 · H1 | ✔ 2026-11-28 (D-38) |
-| 24 | NightAudit | 🔁 | ✅ | [`24-NightAudit.md`](24-NightAudit.md) — **đã sinh 2026-11-21** | #10 · H1 | 🔄 một phần (đợt 1) |
+| 24 | NightAudit | 🔁 | ✅ | [`24-NightAudit.md`](24-NightAudit.md) — **đã sinh 2026-11-21** | #10 · H1 | ✔ (D-31, D-54, D-65) |
 | 25 | ShiftDefinition | 📚 | ✅ | [`25-ShiftDefinition.md`](25-ShiftDefinition.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-23 (D-29) |
-| 26 | Shift | 🔁 | ✅ | [`26-Shift.md`](26-Shift.md) — **đã sinh 2026-11-21** | #25, #24 · H1 | 🔄 một phần (đợt 1, D-46) |
-| 27 | ShiftCashMovement | 🔁 | ✅ | [`27-ShiftCashMovement.md`](27-ShiftCashMovement.md) — **đã sinh 2026-11-21** | #26 · H1 | ⬜ |
-| 28 | Reservation | 🔁 | ✅ | [`28-Reservation.md`](28-Reservation.md) — **đã sinh 2026-11-21** | #19, #18, #6, #3, #20, #10, #11 · H1 | 🔄 một phần (đợt 1, D-47) |
-| 29 | RoomPlan | 📊 | ✅ | [`29-RoomPlan.md`](29-RoomPlan.md) — **đã sinh 2026-11-21** | không | ⬜ |
-| 30 | Housekeeping | 🔁 | ✅ | [`30-Housekeeping.md`](30-Housekeeping.md) — **đã sinh 2026-11-21** | không | ⬜ |
-| 31 | Folio | 🔁 | ✅ | [`31-Folio.md`](31-Folio.md) — **đã sinh 2026-11-21** | #28, #11, #15, #26, #16, #14 · H1 | 🔄 một phần (đợt 1, D-49) |
-| 32 | PartnerReceipt | 🔁 | ✅ | [`32-PartnerReceipt.md`](32-PartnerReceipt.md) — **đã sinh 2026-11-21** | #19, #15, #31 · H1 | ⬜ |
+| 26 | Shift | 🔁 | ✅ | [`26-Shift.md`](26-Shift.md) — **đã sinh 2026-11-21** | #25, #24 · H1 | ✔ (D-46, D-60) |
+| 27 | ShiftCashMovement | 🔁 | ✅ | [`27-ShiftCashMovement.md`](27-ShiftCashMovement.md) — **đã sinh 2026-11-21** | #26 · H1 | ✔ (D-51) |
+| 28 | Reservation | 🔁 | ✅ | [`28-Reservation.md`](28-Reservation.md) — **đã sinh 2026-11-21** | #19, #18, #6, #3, #20, #10, #11 · H1 | ✔ (D-47, D-52, D-63, D-69) |
+| 29 | RoomPlan | 📊 | ✅ | [`29-RoomPlan.md`](29-RoomPlan.md) — **đã sinh 2026-11-21** | không | ✔ (D-62) |
+| 30 | Housekeeping | 🔁 | ✅ | [`30-Housekeeping.md`](30-Housekeeping.md) — **đã sinh 2026-11-21** | không | ✔ (D-55) |
+| 31 | Folio | 🔁 | ✅ | [`31-Folio.md`](31-Folio.md) — **đã sinh 2026-11-21** | #28, #11, #15, #26, #16, #14 · H1 | ✔ (D-49, D-50, D-68) |
+| 32 | PartnerReceipt | 🔁 | ✅ | [`32-PartnerReceipt.md`](32-PartnerReceipt.md) — **đã sinh 2026-11-21** | #19, #15, #31 · H1 | ✔ (D-58) |
 | 33 | EInvoiceProvider | 📚 | ✅ | [`33-EInvoiceProvider.md`](33-EInvoiceProvider.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-28 (D-42) |
-| 34 | EInvoice | 🔁 | ✅ | [`34-EInvoice.md`](34-EInvoice.md) — **đã sinh 2026-11-21** | #31, #28 · H1 | ⏸ tạm dừng (A-103) |
-| 35 | EInvoiceLog | ⚙ | ✅ | [`35-EInvoiceLog.md`](35-EInvoiceLog.md) — **đã sinh 2026-11-21** | #34 · H1 | ⏸ tạm dừng (A-103) |
+| 34 | EInvoice | 🔁 | ✅ | [`34-EInvoice.md`](34-EInvoice.md) — **đã sinh 2026-11-21** | #31, #28 · H1 | ✔ 2026-12-03 (D-70) |
+| 35 | EInvoiceLog | ⚙ | ✅ | [`35-EInvoiceLog.md`](35-EInvoiceLog.md) — **đã sinh 2026-11-21** | #34 · H1 | ✔ 2026-12-03 (D-71) |
 | 36 | DeclarationSetting | 📚 | ✅ | [`36-DeclarationSetting.md`](36-DeclarationSetting.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-28 (D-40) |
-| 37 | Declaration | 🔁 | ✅ | [`37-Declaration.md`](37-Declaration.md) — **đã sinh 2026-11-21** | #28, #20, #11 · H1 | ⬜ |
-| 38 | Stock | 🔁 | ✅ | [`38-Stock.md`](38-Stock.md) — **đã sinh 2026-11-21** | #16, #14, #31 · H1 | ⬜ |
-| 39 | StockCount | 🔁 | ✅ | [`39-StockCount.md`](39-StockCount.md) — **đã sinh 2026-11-21** | #14, #16, #38 · H1 | ⬜ |
+| 37 | Declaration | 🔁 | ✅ | [`37-Declaration.md`](37-Declaration.md) — **đã sinh 2026-11-21** | #28, #20, #11 · H1 | ✔ (D-59) |
+| 38 | Stock | 🔁 | ✅ | [`38-Stock.md`](38-Stock.md) — **đã sinh 2026-11-21** | #16, #14, #31 · H1 | ✔ (D-53) |
+| 39 | StockCount | 🔁 | ✅ | [`39-StockCount.md`](39-StockCount.md) — **đã sinh 2026-11-21** | #14, #16, #38 · H1 | ✔ (D-66) |
 | 40 | StockTransfer | 🔁 | ✅ | [`40-StockTransfer.md`](40-StockTransfer.md) — **đã sinh 2026-11-21** | #14, #16 · H1 | ✔ 2026-11-28 (D-41) |
-| 41 | Complaint | 🔁 | ✅ | [`41-Complaint.md`](41-Complaint.md) — **đã sinh 2026-11-21** | #28, #11, #5, #31 · H1 | ⬜ |
+| 41 | Complaint | 🔁 | ✅ | [`41-Complaint.md`](41-Complaint.md) — **đã sinh 2026-11-21** | #28, #11, #5, #31 · H1 | ✔ (D-61) |
 | 42 | NotificationTemplate | 📚 | ✅ | [`42-NotificationTemplate.md`](42-NotificationTemplate.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-29 (D-43) |
 | 43 | NotificationRule | 📚 | ✅ | [`43-NotificationRule.md`](43-NotificationRule.md) — **đã sinh 2026-11-21** | không · H1 | 🔄 một phần (đợt 1, D-45) |
 | 44 | NotificationSetting | 📚 | ✅ | [`44-NotificationSetting.md`](44-NotificationSetting.md) — **đã sinh 2026-11-21** | không · H1 | ✔ 2026-11-29 (D-44) |
-| 45 | NotificationLog | ⚙ | ✅ | [`45-NotificationLog.md`](45-NotificationLog.md) — **đã sinh 2026-11-21** | #28, #34, #20 · H1 | ⬜ |
-| 46 | RevenueReport | 📊 | ✅ | [`46-RevenueReport.md`](46-RevenueReport.md) — **đã sinh 2026-11-21** | không | ⬜ |
-| 47 | OperationsReport | 📊 | ✅ | [`47-OperationsReport.md`](47-OperationsReport.md) — **đã sinh 2026-11-21** | không | ⬜ |
-| 48 | GuestReport | 📊 | ✅ | [`48-GuestReport.md`](48-GuestReport.md) — **đã sinh 2026-11-21** | không | ⬜ |
+| 45 | NotificationLog | ⚙ | ✅ | [`45-NotificationLog.md`](45-NotificationLog.md) — **đã sinh 2026-11-21** | #28, #34, #20 · H1 | ✔ 2026-12-03 (D-72) |
+| 46 | RevenueReport | 📊 | ✅ | [`46-RevenueReport.md`](46-RevenueReport.md) — **đã sinh 2026-11-21** | không | ✔ (D-56) |
+| 47 | OperationsReport | 📊 | ✅ | [`47-OperationsReport.md`](47-OperationsReport.md) — **đã sinh 2026-11-21** | không | ✔ (D-64) |
+| 48 | GuestReport | 📊 | ✅ | [`48-GuestReport.md`](48-GuestReport.md) — **đã sinh 2026-11-21** | không | ✔ (D-67) |
 
 > **Tình trạng 2026-11-21:** kế hoạch chốt ở [`../MODULES.md`](../MODULES.md) (48 module). Khuôn v2 đã sửa (khoá `plan_no` — QP-1 xong): **48/48 prompt đã sinh** — 10 prompt đợt đầu cho module ✅ luồng + 38 prompt sinh sau khi dev chốt theo mặc định toàn bộ (A-81, D-15). Việc kế: SINH MÃ từng module bằng `/gen-module NN` (thứ tự theo lớp / phụ thuộc, `MODULES.md` mục 4); cột «Trạng thái» ⬜ = chưa sinh mã.
 

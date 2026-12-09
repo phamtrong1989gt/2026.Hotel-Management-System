@@ -35,7 +35,7 @@ public sealed class ServiceTypeRulesTests : IDisposable
             edit.Nature = EServiceTypeNature.Payment;
             edit.RequireRoom = false;
             edit.PaymentKind = EServiceTypePaymentKind.Deposit;
-            var response = await free.Service.Edit(edit);
+            var response = await free.EditStamped(edit);
             response.Status.Should().BeTrue(response.Message + " " + free.Errors);
             _rig.Rows("SELECT Nature, RequireRoom, PaymentKind FROM ServiceType").Should().Equal("1|0|1");
         }
@@ -54,7 +54,7 @@ public sealed class ServiceTypeRulesTests : IDisposable
             using var locked = _rig.As(ServiceTypeRig.Dept1);
             var edit = await locked.UnchangedEditAsync(id);
             mutate(edit);
-            var response = await locked.Service.Edit(edit);
+            var response = await locked.EditStamped(edit);
 
             response.Status.Should().BeFalse($"đổi {field} khi đã có dịch vụ phải bị chặn");
             response.Field.Should().Be(field, "lỗi đặt dưới đúng ô bị đổi");
@@ -68,7 +68,7 @@ public sealed class ServiceTypeRulesTests : IDisposable
             var edit = await rename.UnchangedEditAsync(id);
             edit.Code = "COC";
             edit.Name = "Dat coc";
-            (await rename.Service.Edit(edit)).Status.Should().BeTrue("Mã / Tên không thuộc ba thuộc tính khoá");
+            (await rename.EditStamped(edit)).Status.Should().BeTrue("Mã / Tên không thuộc ba thuộc tính khoá");
         }
 
         using (var delete = _rig.As(ServiceTypeRig.Dept1))
@@ -145,7 +145,7 @@ public sealed class ServiceTypeRulesTests : IDisposable
         {
             var edit = await single.UnchangedEditAsync(withActive);
             edit.Status = false;
-            var response = await single.Service.Edit(edit);
+            var response = await single.EditStamped(edit);
             response.Status.Should().BeFalse();
             response.Field.Should().Be("Status");
             response.Message.Should().Contain("còn 1 dịch vụ đang Sử dụng");
@@ -174,7 +174,7 @@ public sealed class ServiceTypeRulesTests : IDisposable
         {
             var edit = await done.UnchangedEditAsync(withActive);
             edit.Status = false;
-            var response = await done.Service.Edit(edit);
+            var response = await done.EditStamped(edit);
             response.Status.Should().BeTrue(response.Message + " " + done.Errors);
             _rig.Rows($"SELECT Status FROM ServiceType WHERE Id = {withActive}").Should().Equal("0");
         }

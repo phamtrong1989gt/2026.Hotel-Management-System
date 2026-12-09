@@ -1,0 +1,5 @@
+<!-- folio-adjust-preview.sample.component.html — TRANG MẪU «Folio» vòng 5: nền = List chọn đơn THẬT vẽ lại (parts/folio-list-screen); Màn Folio và các hộp là MatDialog thật do component điều phối mở (không vẽ ở đây).
+     `@for … track rev` dựng lại List khi đổi ca / «Đặt lại ca». Không khung giả, không thanh chọn ca ngoài màn (thanh dev mỏng nằm trong từng màn / hộp). -->
+@for (r of [rev]; track r) {
+  <app-folio-list-screen [nav]="nav" [state]="listState" [openRow]="openRow" />
+}

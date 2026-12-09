@@ -1,0 +1,91 @@
+# SCREEN SPEC — Housekeeping (Cập nhật trạng thái buồng phòng) — format SLS 3.1.0
+# NGUỒN: F-05-03 mục «Giao diện» (M1–M4, [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-117)» + decisions #1: màn chủ HousekeepingList (route `housekeeping`) là ĐIỂM VÀO
+# của M1–M4 vì Lịch / Bảng phòng (F-05-01 / 02) chưa sinh — chỉ là lưới phòng + hàng chip + chế độ gọn, KHÔNG thêm tính năng. M2 = chế độ gọn (cùng màn, nút bật / tắt) dùng control có sẵn (ct-choice-group), KHÔNG CSS riêng.
+module: Housekeeping
+
+screenCount: 3
+
+uxBrief: "Nhân viên buồng phòng, lễ tân và GM xem trạng thái buồng phòng của mọi phòng đang sử dụng trong khách sạn, mở một phòng để đổi trạng thái và ghi chú, hoặc chọn nhiều phòng để đặt một trạng thái cho cả nhóm và xem kết quả từng phòng. Trên điện thoại dùng chế độ gọn: mỗi phòng một hàng với năm nút đổi nhanh."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── Màn chủ: lưới phòng — cột Mã · Khu vực · Tầng · Loại phòng · Buồng phòng · Ghi chú buồng phòng · Cập nhật lần cuối. Lọc ở tiêu đề cột: Mã (chứa), Khu vực / Tầng / Loại phòng (chọn một, dùng ô chọn
+  # có phạm vi của controller Room — quyền Room/Index), Buồng phòng = hàng chip (chọn nhiều). Hàng: nút «Đổi trạng thái buồng phòng» (mở M1). Hàng loạt: «Đặt trạng thái buồng phòng» (mở M3) + «Chọn tất cả theo bộ lọc» (SelectAll).
+  # Nút trang: «Chế độ gọn» (bật / tắt M2: mỗi hàng thêm ct-choice-group năm giá trị — bấm ghi ngay qua QuickUpdate, kết quả hiện dưới hàng) · Lịch sử.
+  - name: HousekeepingList
+    type: list
+    ui: { goal: "Xem và đổi trạng thái buồng phòng của các phòng đang sử dụng trong khách sạn đang làm việc.", emphasis: [code, housekeepingStatus] }
+    filterRow: true
+    uses: [SearchPaged, Count, GetContext, SelectAll, QuickUpdate]
+    columns:
+      - { field: code, cell: name, sticky: true, find: text, codeLength: 10 }
+      - { field: zoneName, cell: text, width: 160 }
+      - { field: floorName, cell: text, width: 140 }
+      - { field: roomTypeName, cell: text, width: 160 }
+      - { field: housekeepingStatus, cell: category, key: housekeepingStatuses, find: select, width: 170 }
+      - { field: housekeepingNote, cell: text, width: 240 }
+      - { field: housekeepingUpdatedAt, cell: dateTime, width: 160 }
+    filters: [code, housekeepingStatus]   # vị trí chỉ hiện — ô chọn có phạm vi của Room đòi quyền Room/Index (decisions #13)
+    rowActions: [custom]
+    bulkActions: [custom]
+    statusChips: { field: housekeepingStatus }
+
+  # ─── M1: Hộp cập nhật buồng phòng của MỘT phòng (dialog-md, chỉ Sửa — UI-05-03-1). Đầu hộp «Cập nhật buồng phòng · Phòng [Mã]» + nút Lịch sử (UI-05-03-6). Dải chỉ đọc «[Loại phòng] · [Khu vực] · [Tầng]».
+  # Ô: Trạng thái buồng phòng* (select từ enum — UI-05-03-2) · Ghi chú buồng phòng (textarea 3 dòng, đếm x/500, ghi chú «Giữ nguyên qua Check-out») · Nhãn ghi chú nâng cao (chỉ đọc, pill hoặc «Chưa gắn nhãn»;
+  # ghi chú «Gắn hoặc gỡ nhãn ở màn Phòng») · «Cập nhật lần cuối lúc …» khi có. Lỗi chặn (ERR-STATE / ERR-BUSY / ngừng sử dụng) = g-note lỗi đầu thân; ERR-STATE kèm nút «Tải lại» (UI-05-03-5). Thiếu quyền Update ⇒ hai ô disabled, ẩn Lưu.
+  # Ghi chú không bị đè (decisions #20): đọc lại (GetById) ngay trước Update; người khác vừa đổi ghi chú mà mình cũng sửa ⇒ chưa ghi, g-note nêu ghi chú đang lưu, bấm lưu lần nữa; «Tải lại» giữ chữ đang gõ và khoá hai nút lưu tới khi đọc xong; đang lưu thì ✕ không đóng. Chân hộp «Lưu» + «Lưu & đóng».
+  - name: HousekeepingForm
+    type: form-dialog
+    ui: { goal: "Đổi trạng thái buồng phòng và ghi chú buồng phòng của một phòng.", emphasis: [housekeepingStatus] }
+    mode: edit
+    dialog: { size: md, variant: primary }
+    dto: HousekeepingRoomDTO
+    command: HousekeepingUpdateCommand
+    uses: [GetById, Update]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: housekeepingStatus, control: select, source: categoryData, key: housekeepingStatuses, required: true }
+          - { field: housekeepingNote, control: textarea, maxLength: 500 }
+
+  # ─── M3: Hộp đặt trạng thái cho nhiều phòng (dialog-xl, HAI trạng thái trong một hộp — UI-05-03-4). Chọn: «Đặt trạng thái cho [N] phòng», «Đã chọn [N] phòng; hệ thống tự chia lô tối đa [CF-10] phòng»,
+  # ô Trạng thái đích*, ghi chú «Ghi chú buồng phòng của từng phòng không đổi»; Xác nhận / Đóng. Kết quả: dải tóm tắt «Đã xử lý · Bỏ qua · Lỗi · Chưa xử lý», bảng gộp mọi lô (STT · Lô · Phòng · Kết quả pill ·
+  # Lý do hoặc mã · Trạng thái hiện tại) phân trang 100 dòng ở giao diện (UI-05-03-8); nút «Thử lại [n] dòng lỗi» · «Tiếp tục» (lô Dừng do ERR-DAY ⇒ M4) · «Sao chép danh sách lỗi» · Đóng (lô đang chạy vẫn chạy — UI-05-03-9).
+  # KHÔNG dùng confirmBulk / BulkResultDialog của khung (chỉ Thành công / Lỗi — F-05-03 UI-05-03-4).
+  # Mã yêu cầu theo NỘI DUNG gửi (R-05-03-20, decisions #18). Mất phản hồi: thông báo «Chưa nhận được kết quả … có thể một số phòng đã đổi» (Xác nhận giữ ở «Chọn»; Thử lại / Tiếp tục đọc lại bảng — thêm GetBatch);
+  # «Tiếp tục» không đọc được ngày ⇒ «chưa gửi gì». Dòng Đã xử lý / «Không có thay đổi» mà phòng đã đổi tiếp: kết quả «Đã đổi sau đó» + «Trạng thái hiện tại» + dải cảnh báo, KHÔNG tự gửi lại.
+  # Máy chủ từ chối 4xx ⇒ hiện lý do; «Thử lại» / «Tiếp tục» bị phát lại mà còn dòng Lỗi ⇒ cảnh báo lần trước đã chạy; báo ngay + báo lại sau khi đọc lại bảng, nút còn khoá; đóng hộp lúc đang gửi mà lệnh hỏng vẫn báo (decisions #19).
+  - name: HousekeepingBatchDialog
+    type: form-dialog
+    ui: { goal: "Đặt một trạng thái buồng phòng cho nhiều phòng đã chọn và xem kết quả từng phòng.", emphasis: [targetStatus] }
+    mode: create
+    dialog: { size: xl, variant: primary }
+    dto: HousekeepingBatchResultDTO
+    command: HousekeepingBatchCommand
+    uses: [GetContext, BatchUpdate, BatchRetry, GetBatch]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: targetStatus, control: select, source: categoryData, key: housekeepingStatuses, required: true }
+
+relations: []
+
+# ─── extraScreens ───
+# M4: Xác nhận tiếp tục lô (confirm, dialog-md): «Tiếp tục đặt trạng thái cho [n] phòng?»; «Ngày hệ thống đã đổi từ [d1] sang [d2]; [n] dòng 'Chưa xử lý (ERR-DAY)' sẽ chạy tiếp với ngày mới; dòng đã có kết quả không chạy lại»;
+# nút Tiếp tục (chính) / Huỷ ⇒ GetContext (ngày mới) rồi BatchResume.
+extraScreens:
+  - name: HousekeepingResumeConfirm
+    type: confirm
+    dialog: { size: md, variant: primary }
+    trigger: row
+    command: HousekeepingBatchResumeCommand
+    endpoint: { get: GetContext, save: BatchResume }
+    stub: true
+
+supportActions: []

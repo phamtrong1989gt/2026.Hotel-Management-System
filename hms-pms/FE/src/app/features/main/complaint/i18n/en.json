@@ -1,0 +1,296 @@
+{
+  "complaint": {
+    "title": "Complaints",
+    "title-l": "Complaint list",
+    "helpTitle": "What is this screen for?",
+    "helpBody": "Record and follow guest complaints per reservation of the open hotel: assign an owner, start handling, close with a resolution and reopen when the guest replies; post or link a money compensation and a post-checkout refund. The three counters do not follow the filters. No Excel import / export, complaints cannot be deleted.",
+    "id": "Complaint ID",
+    "createdDate": "Recorded on",
+    "bookingReference": "Booking reference",
+    "roomCode": "Room when recorded",
+    "currentRoomCode": "Current room",
+    "complaintCategoryId": "Category",
+    "severity": "Severity",
+    "status": "Status",
+    "assignedUserId": "Owner",
+    "assignedUserName": "Owner",
+    "compensationAmount": "Compensation amount",
+    "createdUser": "Recorded by",
+    "description": "Description",
+    "reservationStatus": "Reservation status",
+    "ordererFullName": "Booker",
+    "bookingName": "Booking name",
+    "reservationRoomId": "Related room",
+    "rooms": "Rooms of the reservation",
+    "resolvedNote": "Resolution",
+    "resolvedDate": "Resolved on",
+    "hasActiveCompensation": "Has active compensation",
+    "isAnonymized": "Anonymized",
+    "unlinkedCompensationCount": "Unlinked compensations",
+    "add": "Record complaint",
+    "viewDetail": "View details",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "confirm": "Confirm",
+    "retry": "Retry",
+    "reload": "Reload",
+    "unassigned": "Unassigned",
+    "cancelled": "Cancelled",
+    "noRoom": "No room assigned",
+    "categoryInactive": "Inactive",
+    "empty": "This hotel has no complaints yet",
+    "emptyFiltered": "No complaint matches the filters",
+    "clearFilter": "Clear filters",
+    "clearFilterN": "Clear filters ({{n}})",
+    "loadError": "Could not load the complaint list",
+    "loadErrorHint": "Check the connection and press Retry.",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{label}}, {{count}} complaints",
+    "noCompensation": "No money compensation yet",
+    "noRefund": "No refund transaction linked",
+    "notAssignedHint": "No owner yet, assign one first",
+    "dupWarn": "This command was already processed earlier with different content; check the complaint before continuing.",
+    "lost": "No response from the server. Press again to resend the same command (it will not be recorded twice).",
+    "saveFailed": "Could not save, please try again.",
+    "filter": {
+      "me": "Me"
+    },
+    "tiles": {
+      "label": "Complaints needing attention",
+      "open": "Not resolved",
+      "high": "High severity",
+      "mine": "Assigned to me",
+      "error": "Could not load the counters"
+    },
+    "statusName": {
+      "open": "New",
+      "inProgress": "In progress",
+      "resolved": "Resolved",
+      "unknown": "Unknown"
+    },
+    "severityName": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "unknown": "Unknown"
+    },
+    "compensationFilter": {
+      "0": "No",
+      "1": "Yes",
+      "2": "Cancelled"
+    },
+    "roomStatus": {
+      "noShow": "No show",
+      "booked": "Booked",
+      "cancel": "Cancelled",
+      "checkin": "In house",
+      "checkout": "Checked out",
+      "unknown": "Unknown"
+    },
+    "section": {
+      "complaint": "Complaint",
+      "reservation": "Reservation",
+      "content": "Complaint content",
+      "handling": "Handling",
+      "compensation": "Money compensation",
+      "refund": "Post-checkout refund"
+    },
+    "act": {
+      "edit": "Edit",
+      "assign": "Assign",
+      "start": "Start handling",
+      "resolve": "Resolved",
+      "reopen": "Reopen",
+      "compensate": "Post compensation",
+      "linkCompensation": "Link posted compensation",
+      "unlinkCompensation": "Unlink compensation",
+      "linkRefund": "Link refund",
+      "unlinkRefund": "Unlink refund"
+    },
+    "postBlock": {
+      "notConfigured": "The hotel has not configured the compensation service",
+      "ended": "The reservation has no booked or in-house room, compensation cannot be posted; post-checkout refunds are posted as adjustments in the transaction function and then linked to the complaint",
+      "stateUnknown": "The reservation status cannot be determined, compensation cannot be posted"
+    },
+    "detail": {
+      "title": "Complaint {{id}}",
+      "loadError": "Could not load the complaint",
+      "missing": "The record no longer exists",
+      "audit": {
+        "created": "Recorded at {{at}} by {{by}}",
+        "updated": "updated at {{at}} by {{by}}"
+      }
+    },
+    "tx": {
+      "service": "Service",
+      "amount": "Amount",
+      "folio": "Folio and page",
+      "folioRoom": "Room folio {{id}} · page {{page}}",
+      "folioMain": "Main folio · page {{page}}",
+      "room": "Related room",
+      "dateSystem": "System date",
+      "createdUser": "Posted by",
+      "reason": "Reason",
+      "note": "Note"
+    },
+    "form": {
+      "reservationKeyword": "Find reservation",
+      "reservationId": "Reservation",
+      "reservationRoomId": "Related room",
+      "complaintCategoryId": "Complaint category",
+      "severity": "Severity",
+      "description": "Description",
+      "assignedUserId": "Owner",
+      "resolvedNote": "Resolution",
+      "reopenReason": "Reopen reason",
+      "useReservationRoomId": "Related room",
+      "folioReservationRoomId": "Charged folio",
+      "page": "Page",
+      "amount": "Compensation amount",
+      "reason": "Compensation reason",
+      "linkReason": "Link reason",
+      "generalRoom": "General complaint of the reservation",
+      "searchHint": "Type at least 2 characters: booking reference, booking name, booker or room number",
+      "searchMore": "More than 20 reservations, type a more specific search",
+      "reservationLocked": "Transactions are linked, unlink them to change the reservation",
+      "noIdHint": "Do not enter guest ID document numbers",
+      "valid": "All required information entered",
+      "invalid": "Some information is not valid yet"
+    },
+    "edit": {
+      "titleCreate": "Record complaint",
+      "titleEdit": "Edit complaint {{id}}",
+      "loadError": "Could not load the dialog data",
+      "resolved": "The complaint is resolved and cannot be edited"
+    },
+    "duplicate": {
+      "title": "A complaint of the same category exists",
+      "message": "This reservation already has an unresolved complaint of the same category: ID {{id}}",
+      "hint": "Two complaints of the same category are still valid if they are different incidents",
+      "ok": "Record anyway",
+      "dismiss": "Close warning"
+    },
+    "assign": {
+      "title": "Assign complaint {{id}}",
+      "group": "Owner",
+      "toMe": "Assign to me"
+    },
+    "resolve": {
+      "title": "Resolve complaint {{id}}",
+      "group": "Resolution",
+      "anonymized": "The reservation guest has been anonymized: the complaint description and the resolution you enter will be masked on closing",
+      "noCompensation": "This complaint has no money compensation linked; after closing, compensation can only be posted or linked after reopening",
+      "unlinked": "The reservation has {{n}} posted compensation transactions not linked to any complaint; link them before closing if related"
+    },
+    "reopen": {
+      "title": "Reopen complaint {{id}}",
+      "group": "Reopen reason",
+      "consequence": "The current resolution and resolved date will be cleared; the log only records the reopen reason"
+    },
+    "compensate": {
+      "title": "Post compensation for complaint {{id}}",
+      "loadError": "Could not load the compensation data",
+      "blocked": "Compensation cannot be posted for this complaint",
+      "service": "Compensation service",
+      "systemDate": "System date",
+      "groupPlace": "Where to post",
+      "groupAmount": "Compensation",
+      "mainFolio": "Main folio",
+      "roomFolio": "Room folio {{room}}",
+      "pageOption": "Page {{page}} · owing {{balance}}",
+      "capNote": "The cap is compared with the total after tax / service charge; the server re-checks when posting",
+      "balanceLine": "Guest owes: {{now}} · Remaining after compensation: {{after}}",
+      "submit": "Confirm compensation",
+      "confirmTitle": "Post compensation for complaint {{id}}?",
+      "confirmMessage": "Do you want to post a compensation for this complaint?",
+      "confirmConsequence": "The amount {{amount}} will be deducted from bill {{folio}}, page {{page}}; the transaction is posted to the ledger and can only be cancelled in the transaction function",
+      "ok": "Post compensation"
+    },
+    "link": {
+      "loadError": "Could not load the transactions",
+      "choose": "Select this transaction",
+      "compensation": {
+        "title": "Link a posted compensation to complaint {{id}}",
+        "group": "Compensation transactions of the reservation",
+        "empty": "The reservation has no compensation transaction to link",
+        "submit": "Confirm link",
+        "confirmTitle": "Link compensation to the complaint",
+        "confirmMessage": "Do you want to link this compensation to this complaint? A linked compensation can only be unlinked while the complaint is not resolved",
+        "confirmFacts": "Complaint {{id}} · Transaction {{tx}} · Amount {{amount}}",
+        "ok": "Link compensation"
+      },
+      "refund": {
+        "title": "Link a refund to complaint {{id}}",
+        "group": "Post-checkout refund transactions of the reservation",
+        "empty": "The reservation has no refund transaction to link",
+        "submit": "Confirm refund link"
+      }
+    },
+    "unlink": {
+      "reason": "Unlink reason (required)",
+      "ok": "Unlink",
+      "complaint": "Complaint",
+      "transaction": "Linked transaction",
+      "compensation": {
+        "title": "Unlink compensation from complaint {{id}}",
+        "message": "Do you want to unlink the compensation from this complaint? The compensation transaction stays in the folio"
+      },
+      "refund": {
+        "title": "Unlink refund from complaint {{id}}",
+        "message": "Do you want to unlink the refund from this complaint? The refund transaction stays in the folio"
+      }
+    },
+    "done": {
+      "create": "Complaint {{id}} recorded",
+      "edit": "Complaint saved",
+      "assign": "Complaint assigned",
+      "start": "Complaint moved to In progress",
+      "resolve": "Complaint closed",
+      "reopen": "Complaint reopened",
+      "compensate": "Compensation posted. Bill balance: {{balance}}",
+      "link": {
+        "compensation": "Compensation linked to the complaint",
+        "refund": "Refund linked to the complaint"
+      },
+      "unlink": {
+        "compensation": "Compensation unlinked",
+        "refund": "Refund unlinked"
+      }
+    },
+    "err": {
+      "dateRange": "The To date must not be earlier than the From date",
+      "keywordTooLong": "The search text must not exceed 100 characters",
+      "reservationRequired": "You have not selected a reservation",
+      "reservationNotFound": "No reservation found in this hotel",
+      "categoryRequired": "You have not selected a complaint category",
+      "severityInvalid": "Invalid severity",
+      "descriptionRequired": "You have not entered the complaint description",
+      "descriptionTooLong": "The description must not exceed 2000 characters",
+      "noActiveCategory": "No active complaint category, add one in the Complaint category list first",
+      "useRoomRequired": "You have not selected the related room",
+      "folioRequired": "You have not selected the charged folio",
+      "pageRequired": "You have not selected the page",
+      "linkReasonTooLong": "The link reason must not exceed 500 characters",
+      "resolve": {
+        "required": "You have not entered the resolution",
+        "tooLong": "The resolution must not exceed 2000 characters"
+      },
+      "reopen": {
+        "required": "You have not entered the reopen reason",
+        "tooLong": "The reopen reason must not exceed 500 characters"
+      },
+      "compensateReason": {
+        "required": "You have not entered the compensation reason",
+        "tooLong": "The compensation reason must not exceed 500 characters"
+      },
+      "amount": {
+        "required": "The compensation amount must be greater than 0",
+        "notPositive": "The compensation amount must be greater than 0",
+        "notWhole": "The compensation amount must be a whole number",
+        "notOwing": "This bill is not owing, compensation cannot be posted",
+        "cap": "The compensation exceeds the guest's outstanding {{balance}}; the excess is handled outside the system"
+      }
+    }
+  }
+}

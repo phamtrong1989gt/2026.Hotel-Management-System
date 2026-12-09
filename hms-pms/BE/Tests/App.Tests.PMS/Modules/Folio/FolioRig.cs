@@ -74,7 +74,11 @@ public sealed class FolioRig : IDisposable
     public int Room { get; }
 
     /// <summary>Dựng một «yêu cầu» của người dùng <paramref name="userId"/> ở khách sạn của đơn vị <paramref name="departmentId"/>.</summary>
-    public FolioRequest Request(int userId = Owner, int departmentId = RoomServiceRig.Dept1, DateTime? systemDate = null)
+    /// <param name="hourPrices">ĐỢT 3: VW-08 giá giờ (bản giả của test); null ⇒ biến thể ROOM_HOUR báo «chưa cấu hình».</param>
+    /// <param name="earlyLatePrices">ĐỢT 3: VW-08 phụ phí (bản giả của test).</param>
+    /// <param name="allocationCheck">ĐỢT 3: kiểm phân bổ phiếu thu #32 (bản giả của test).</param>
+    public FolioRequest Request(int userId = Owner, int departmentId = RoomServiceRig.Dept1, DateTime? systemDate = null, IHourPriceLookup? hourPrices = null, IEarlyLatePriceLookup? earlyLatePrices = null,
+        IPartnerReceiptAllocationCheck? allocationCheck = null, IFolioStockSink? stockSink = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Base.Connection).Options);
         _owned.Add(db);
@@ -104,7 +108,9 @@ public sealed class FolioRig : IDisposable
             new ReservationRepository(db, _cache, hotel), new ReservationRoomRepository(db, _cache, hotel), new RoomRepository(db, _cache, hotel), new ServiceRepository(db, _cache, hotel),
             new ServiceTypeRepository(db, _cache, hotel), new HotelServiceBindingRepository(db, _cache, hotel), new ProductRepository(db, _cache, hotel), new ProductsServiceRepository(db, _cache),
             new WarehouseRepository(db, _cache, hotel), new PartnerRepository(db, _cache, hotel), new ShiftRepository(db, _cache, hotel), new HotelRepository(db, _cache), new CommandRequestRepository(db, _cache, hotel), hotel,
-            timeView, logService, response, user, transaction, users, balanceView, gate);
+            timeView, logService, response, user, transaction, users, balanceView, gate,
+            stockSink: stockSink, allocationCheck: allocationCheck, batches: new BatchOperationRepository(db, _cache, hotel), batchItems: new BatchOperationItemRepository(db, _cache),
+            hourPrices: hourPrices, earlyLatePrices: earlyLatePrices, roomPrices: new ReservationRoomPriceRepository(db, _cache, hotel), floors: new FloorRepository(db, _cache, hotel), stockMovements: new StockMovementRepository(db, _cache, hotel));
         return new FolioRequest(db, hotel, service, new TransactionCashReader(transactions), locks, transaction, journal, serviceLog, balanceView, gate);
     }
 

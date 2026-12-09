@@ -1,0 +1,119 @@
+<!-- room-charge/folio-room-charge-dialog.component.html — M17 / M19 «Hộp tính tiền phòng» (form-dialog 2xl; F-08-06): dải ngày hệ thống + dịch vụ gán · chip phạm vi · chip trạng thái dòng (đếm từ máy chủ) · lưới chọn dòng
+     phân trang máy chủ 50 · Trang + Ghi chú dùng chung · tóm tắt tập chọn. Kết quả: dải đếm + bảng từng dòng + Thử lại / Tiếp tục / Xác nhận lại. KHÔNG SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="hotel" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (previewState === 'loading' && !preview) {
+    <g-skeleton [rows]="6" />
+  } @else if (previewState === 'error' && !preview) {
+    <g-error-state title="folio.roomCharge.loadError" (retry)="loadPreview()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (preview?.notConfiguredMessage) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ preview?.notConfiguredMessage }}</span></div>
+      }
+      @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      <p class="g-text--muted g-m-0">{{ 'folio.roomCharge.band' | translate: { date: (preview?.systemDate ?? '') | date: 'dd/MM/yyyy', service: preview?.serviceName ?? '—', ref: data.bookingReference } }}@if (preview?.serviceName) { · {{ 'folio.roomCharge.rates' | translate: { tax: preview?.taxRate ?? 0, fee: preview?.serviceRate ?? 0 } }} }</p>
+
+      @if (mode === 'preview') {
+        <div class="g-cluster">
+          <g-button size="sm" [type]="scopeOrder ? 'tonal' : 'outlined'" (click)="setScope(true)">{{ 'folio.roomCharge.scope.order' | translate }}</g-button>
+          <g-button size="sm" [type]="scopeOrder ? 'outlined' : 'tonal'" (click)="setScope(false)">{{ 'folio.roomCharge.scope.hotel' | translate }}</g-button>
+          @for (chip of chips; track chip.key) {
+            <g-button size="sm" [type]="rowFilter === chip.key ? 'tonal' : 'outlined'" (click)="setRowFilter(chip.key)">{{ chip.label | translate }} ({{ chip.count }})</g-button>
+          }
+        </div>
+        <div class="g-cluster" (keydown.enter)="applyBooking()">
+          <ct-textbox class="input-sm" plain [label]="'folio.roomCharge.bookingFilter' | translate" [ngModel]="booking" [ngModelOptions]="{ standalone: true }" (ngModelChange)="booking = $event ?? ''" [maxlength]="50" />
+          <g-button size="sm" type="outlined" icon="search" (click)="applyBooking()">{{ 'folio.roomCharge.search' | translate }}</g-button>
+          <g-button size="sm" type="outlined" icon="done_all" [disabled]="!preview?.canCommit" (click)="selectAllByFilter()">{{ 'folio.roomCharge.selectAll' | translate: { n: preview?.countValid ?? 0 } }}</g-button>
+          <g-button size="sm" type="text" [disabled]="picks.size === 0" (click)="clearPicks()">{{ 'folio.roomCharge.clear' | translate }}</g-button>
+        </div>
+        @if ((preview?.rows?.length ?? 0) === 0) {
+          <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.roomCharge.empty' | translate }}</span></div>
+        } @else {
+          <table class="g-table" role="grid">
+            <thead>
+              <tr>
+                <th></th><th>{{ 'folio.roomCharge.col.room' | translate }}</th><th>{{ 'folio.roomCharge.col.booking' | translate }}</th><th>{{ 'folio.roomCharge.col.folio' | translate }}</th>
+                <th>{{ 'folio.roomCharge.col.inOut' | translate }}</th><th class="g-num">{{ 'folio.roomCharge.col.price' | translate }}</th><th class="g-num">{{ 'folio.col.totalFirstTax' | translate }}</th><th class="g-num">{{ 'folio.col.totalService' | translate }}</th><th class="g-num">{{ 'folio.col.totalTax' | translate }}</th><th class="g-num">{{ 'folio.roomCharge.col.total' | translate }}</th>
+                <th>{{ 'folio.roomCharge.col.status' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of preview?.rows ?? []; track row.reservationRoomId) {
+                <tr>
+                  <td><ct-slide-toggle [ngModel]="isPicked(row)" [ngModelOptions]="{ standalone: true }" (ngModelChange)="toggle(row)" [disabled]="!canPick(row)" [label]="''" [attr.aria-label]="'folio.roomCharge.pickAria' | translate: { room: row.roomCode ?? '—' }" /></td>
+                  <td>{{ row.roomCode ?? '—' }}</td>
+                  <td>{{ row.bookingReference }}</td>
+                  <td>{{ row.folioReservationRoomId ? row.folioReservationRoomId : 'MAIN' }}</td>
+                  <td>{{ row.inTime | date: 'dd/MM HH:mm' }} – {{ row.chargedToTime ? (row.chargedToTime | date: 'dd/MM HH:mm') : '—' }}@if (row.minutes !== null && row.minutes !== undefined) { · {{ row.minutes }}′ }</td>
+                  <td class="g-num">{{ money(row.price) }}</td>
+                  <td class="g-num">{{ money(row.totalFirstTax) }}</td>
+                  <td class="g-num">{{ row.total === null || row.total === undefined ? '—' : money(row.totalService) }}</td>
+                  <td class="g-num">{{ row.total === null || row.total === undefined ? '—' : money(row.totalTax) }}</td>
+                  <td class="g-num g-text--strong" [title]="('folio.roomCharge.taxTitle' | translate: { tax: money(row.totalTax), fee: money(row.totalService) })">{{ money(row.total) }}</td>
+                  <td [title]="row.rowMessage ?? row.notice ?? ''">
+                    @if (!row.rowCode) {
+                      <span class="g-badge g-badge--success">{{ 'folio.roomCharge.valid' | translate }}</span>
+                    } @else {
+                      <span class="g-badge" [class.g-badge--warn]="row.rowCode === 'TRUNG' || row.rowCode === 'CHUA_CO_GIO_RA'" [class.g-badge--error]="row.rowCode !== 'TRUNG' && row.rowCode !== 'CHUA_CO_GIO_RA'">{{ ('folio.rowCode.' + row.rowCode) | translate }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="g-cluster">
+            <g-button size="sm" type="text" icon="chevron_left" [disabled]="pageIndex <= 1" (click)="goPage(-1)">{{ 'folio.roomCharge.prev' | translate }}</g-button>
+            <span class="g-text--sm">{{ 'folio.roomCharge.pageOf' | translate: { page: pageIndex, pages: pageCount, total: preview?.totalCount ?? 0 } }}</span>
+            <g-button size="sm" type="text" icon="chevron_right" [disabled]="pageIndex >= pageCount" (click)="goPage(1)">{{ 'folio.roomCharge.next' | translate }}</g-button>
+          </div>
+        }
+        <div class="g-form-row g-form-row--3">
+          <ct-field type="number" [options]="controlOptions.page" />
+          <ct-field type="textarea" class="g-col-full" [options]="controlOptions.note" />
+        </div>
+        <p class="g-m-0" role="status">{{ 'folio.roomCharge.picked' | translate: { n: summary.count, total: money(summary.total), batches: summary.batches } }}</p>
+        @if (overLimit) {
+          <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.roomCharge.overLimit' | translate: { max: preview?.maxRowsPerBatch ?? 100 } }}</span></div>
+        }
+      } @else {
+        <p class="g-m-0" role="status">{{ 'folio.batch.summary' | translate: { processed: view.processed, skipped: view.skipped, errors: view.errors, pending: view.notProcessed } }}</p>
+        @if (view.duplicate) {
+          <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.batch.duplicate' | translate }}</span></div>
+        }
+        <table class="g-table" role="grid">
+          <thead>
+            <tr><th>{{ 'folio.roomCharge.col.roomOrder' | translate }}</th><th class="g-num">{{ 'folio.roomCharge.col.total' | translate }}</th><th>{{ 'folio.batch.col.result' | translate }}</th><th>{{ 'folio.batch.col.message' | translate }}</th></tr>
+          </thead>
+          <tbody>
+            @for (row of result?.rows ?? []; track row.batchNo + '-' + row.itemNo) {
+              <tr>
+                <td>{{ row.reservationRoomId }}</td>
+                <td class="g-num">{{ money(row.total) }}</td>
+                <td><span [class]="'g-badge g-badge--' + tone(row.result)">{{ ('folio.batch.result.' + row.result) | translate }}</span></td>
+                <td>{{ row.resultCode && row.resultCode !== 'OK' ? (('folio.rowCode.' + row.resultCode) | translate) : '' }} {{ row.message && row.resultCode !== 'OK' ? row.message : '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="g-cluster">
+          @if (view.canRetry) {
+            <g-button size="sm" icon="replay" [disabled]="saving" (click)="retry()">{{ (view.dayStopped ? 'folio.batch.continue' : 'folio.batch.retry') | translate: { n: view.errors + view.notProcessed } }}</g-button>
+          }
+          @if (view.reconfirm.length > 0) {
+            <g-button size="sm" type="outlined" icon="fact_check" [disabled]="saving" (click)="reconfirm()">{{ 'folio.roomCharge.reconfirm' | translate: { n: view.reconfirm.length } }}</g-button>
+          }
+          <g-button size="sm" type="text" icon="arrow_back" [disabled]="saving" (click)="backToPreview()">{{ 'folio.roomCharge.backToPreview' | translate }}</g-button>
+        </div>
+      }
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostRoomCharge" [saveApi]="saveApi" [saveLabel]="'folio.roomCharge.create' | translate" saveIcon="check" [hideSaveNew]="true" [readonly]="mode === 'result'" [loading]="previewState === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

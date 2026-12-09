@@ -1,4 +1,6 @@
-<!-- reservation.component.html — M1 «Danh sách đơn đặt phòng» (list, F-06-01). #cellTpl: trạng thái, hình thức thuê, huy hiệu «Tạm giữ»; #findTpl: ô Trạng thái = chọn một. Dải tạm giữ quá hạn chỉ hiển thị. -->
+<!-- reservation.component.html — M1 «Danh sách đơn đặt phòng» (list, F-06-01; dev chốt 2026-12-03 — decisions #94 / #94.1 / #94.2). CHUẨN DANH SÁCH CỦA LÕI: hàng công cụ lõi (chip LỐI TẮT có số + thẻ điều kiện
+     + «Bộ lọc» / tra cứu nâng cao) trong g-table-template; ô lọc ở cột; #otherSearch = tiêu chí riêng trong ngăn «Bộ lọc». #cellTpl (bộ cột gọn — decisions #119): Mã (+ Tạm giữ, ngày đặt),
+     Trạng thái (+ Đến / Đi hôm nay), Người đặt (+ icon đoàn, điện thoại), Đối tác (+ nhóm), Lưu trú (+ Phòng · Khách), Số dư Folio (+ DV · Đã thu). Bấm dòng mở hộp chi tiết. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="reservation.emptyFiltered" actionLabel="reservation.emptyClear" (action)="setDefaultFind()" />
@@ -6,25 +8,112 @@
     <g-empty-state icon="hotel" title="reservation.empty" />
   }
 </ng-template>
+<ng-template #otherSearch>
+  <!-- Tiêu chí trải bảng con (lõi chưa mô tả được thành trường nâng cao): từ khoá mọi trường (R-06-01-5/6), số phòng, khách đang ở, khoảng ngày trả (R-06-01-7) -->
+  <div class="g-form-row g-form-row--2">
+    <ct-textbox class="g-col-full" label="reservation.list.keyword" [maxlength]="100" [placeholder]="'reservation.list.keywordHint' | translate"
+      [ngModel]="otherDraft.keyword" (ngModelChange)="setDraft('keyword', $event)" [warning]="keywordHint ? 'reservation.list.keywordMin' : null" />
+    <ct-textbox label="reservation.list.roomCode" [maxlength]="100" [ngModel]="otherDraft.roomCode" (ngModelChange)="setDraft('roomCode', $event)" />
+    <ct-textbox label="reservation.list.guestName" [maxlength]="100" [ngModel]="otherDraft.guestName" (ngModelChange)="setDraft('guestName', $event)" />
+    <ct-date-range class="g-col-full" label="reservation.list.departure" [ngModelFrom]="otherDraft.departureFrom" [ngModelTo]="otherDraft.departureTo"
+      (ngModelChangeFrom)="setDraft('departureFrom', $event)" (ngModelChangeTo)="setDraft('departureTo', $event)" />
+  </div>
+</ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
-    @case ('status') { <span class="g-text--strong">{{ statusText(element) }}</span> }
-    @case ('rentalType') { <span>{{ rentalText(element) }}</span> }
     @case ('bookingReference') {
-      <span class="g-text--strong">{{ element.bookingReference }}</span>
-      @if (element.isHold) { <span class="g-badge" [class.g-badge--warn]="element.isHoldOverdue">{{ 'reservation.hold' | translate }}</span> }
+      <!-- «Tạm giữ» = ICON có tooltip (giờ giữ; quá hạn ⇒ tông cảnh báo) cạnh mã (vòng 7); dòng phụ = ngày đặt (#119) -->
+      <span class="g-stack g-min-w-0">
+        <span class="g-cluster">
+          <span class="g-text--strong">{{ element.bookingReference }}</span>
+          @if (element.isHold) {
+            <mat-icon class="g-icon-baseline pms-icon-inline" [class.g-text--warn]="element.isHoldOverdue" [class.g-text--muted]="!element.isHoldOverdue"
+              [matTooltip]="(element.isHoldOverdue ? 'reservation.holdOverdueTip' : 'reservation.holdTip') | translate: { at: (element.holdUntil | date: 'dd/MM HH:mm') ?? '—' }"
+              [attr.aria-label]="(element.isHoldOverdue ? 'reservation.holdOverdueTip' : 'reservation.holdTip') | translate: { at: (element.holdUntil | date: 'dd/MM HH:mm') ?? '—' }">schedule</mat-icon>
+          }
+        </span>
+        @if (element.createdDate) { <span class="g-text--xs g-text--muted">{{ 'reservation.list.bookedAt' | translate: { at: (element.createdDate | date: 'dd/MM HH:mm') } }}</span> }
+      </span>
     }
-    @case ('isVisitors') { <span>{{ (element.isVisitors ? 'reservation.yes' : 'reservation.no') | translate }}</span> }
+    @case ('status') {
+      <!-- Pill của lõi + dòng phụ Đến / Đi hôm nay (ngày hệ thống — #119) -->
+      <span class="g-stack g-min-w-0">
+        <g-cell [col]="col" [value]="element.status" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+        @if (element.isArrivalToday) { <span class="g-text--xs g-text--info">{{ 'reservation.list.badgeArrival' | translate }}</span> }
+        @if (element.isDepartureToday) { <span class="g-text--xs g-text--warn">{{ 'reservation.list.badgeDeparture' | translate }}</span> }
+      </span>
+    }
+    @case ('ordererFullName') {
+      <!-- decisions #94.4: dòng phụ = điện thoại (+ Tên đặt phòng khi khác tên); khách đoàn = icon cạnh tên (#119) -->
+      <span class="g-stack g-min-w-0">
+        <span class="g-text--truncate" [attr.title]="element.ordererFullName">
+          @if (element.isVisitors) {
+            <mat-icon class="g-icon-baseline pms-icon-inline g-text--info" title="" [matTooltip]="'reservation.list.visitorsTip' | translate" [attr.aria-label]="'reservation.list.visitorsTip' | translate">groups</mat-icon>
+          }
+          {{ element.ordererFullName }}
+        </span>
+        @if (ordererLine(element); as sub) { <span class="g-text--xs g-text--muted g-text--truncate" [attr.title]="sub">{{ sub }}</span> }
+      </span>
+    }
+    @case ('isVisitors') {
+      @if (element.isVisitors) {
+        <mat-icon class="g-icon-baseline g-text--info" [matTooltip]="'reservation.list.visitorsTip' | translate" [attr.aria-label]="'reservation.list.visitorsTip' | translate">groups</mat-icon>
+      }
+    }
+    <!-- C1 (#110 — gate ui-snap §1b): chữ dài cắt «…» NGAY trên phần tử mang title (khuôn ô Người đặt: g-stack g-min-w-0 > span g-text--truncate) ⇒ rê chuột đọc đủ -->
+    @case ('partnerGroupName') { <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.partnerGroupName">{{ element.partnerGroupName || '—' }}</span></span> }
+    @case ('partnerName') {
+      <!-- Dòng phụ = nhóm đối tác khi KHÁC tên đối tác (#119) -->
+      <span class="g-stack g-min-w-0">
+        <span class="g-text--truncate" [attr.title]="element.partnerName">{{ element.partnerName || '—' }}</span>
+        @if (partnerGroupLine(element); as group) { <span class="g-text--xs g-text--muted g-text--truncate" [attr.title]="group">{{ group }}</span> }
+      </span>
+    }
+    @case ('arrival') {
+      <!-- Lưu trú: Nhận → Trả · số đêm (thuê giờ: giờ nhận · số giờ); dòng phụ Phòng · Khách -->
+      <span class="g-stack g-min-w-0">
+        @if (stayParams(element); as stay) { <span>{{ stay.key | translate: stay.params }}</span> } @else { <span class="g-text--muted">—</span> }
+        @if (roomsGuestsParams(element); as rg) { <span class="g-text--xs g-text--muted">{{ 'reservation.list.roomsGuests' | translate: rg }}</span> }
+      </span>
+    }
+    @case ('isArrivalToday') {
+      @if (element.isArrivalToday) { <span class="g-badge g-badge--info">{{ 'reservation.list.badgeArrival' | translate }}</span> }
+      @if (element.isDepartureToday) { <span class="g-badge g-badge--warn">{{ 'reservation.list.badgeDeparture' | translate }}</span> }
+    }
+    @case ('serviceAmount') {
+      <!-- decisions #94.6: Σ giao dịch PHÍ (Transaction, Nature 0) — gồm tiền phòng đã ghi -->
+      <span class="g-num" [matTooltip]="(element.roomPostedAmount ?? 0) !== 0 ? ('reservation.list.serviceTip' | translate: { room: signedMoneyText(element.roomPostedAmount) }) : ''">{{ signedMoneyText(element.serviceAmount) }}</span>
+    }
+    @case ('paidAmount') {
+      <!-- Σ giao dịch THU (Nature 1) GIỮ DẤU sổ: thu âm, hoàn dương — «Tổng = DV + Đã thu» cộng thẳng được -->
+      <span class="g-num" [matTooltip]="'reservation.list.paidTip' | translate: { deposit: signedMoneyText(element.depositAmount ?? 0), receivable: signedMoneyText(element.receivableAmount ?? 0) }">{{ signedMoneyText(element.paidAmount) }}</span>
+    }
+    @case ('totalAmount') {
+      <!-- Số dư Folio + dòng phụ «DV x · Đã thu y» (#119); tooltip tách tiền như hai cột ẩn; Đã thu / cọc / công nợ hiện số dương -->
+      @let total = totalView(element.totalAmount);
+      <span class="g-stack">
+        <span class="g-num g-text--strong" [ngClass]="total.cls" [matTooltip]="total.tipKey ? (total.tipKey | translate) : ''">{{ total.text }}</span>
+        <!-- Hai cụm không gãy giữa số; hẹp thì xuống dòng GIỮA hai cụm (&ngsp; giữ khoảng trắng) -->
+        <span class="g-text--xs g-text--muted g-text--right">
+          <span class="g-num" [matTooltip]="(element.roomPostedAmount ?? 0) !== 0 ? ('reservation.list.serviceTip' | translate: { room: signedMoneyText(element.roomPostedAmount) }) : ''">{{ 'reservation.list.moneySubService' | translate: { v: signedMoneyText(element.serviceAmount) } }} <span aria-hidden="true">·</span></span>&ngsp;
+          <span class="g-num" [matTooltip]="'reservation.list.paidTip' | translate: { deposit: collectedText(element.depositAmount ?? 0), receivable: collectedText(element.receivableAmount ?? 0) }">{{ 'reservation.list.moneySubPaid' | translate: { v: collectedText(element.paidAmount) } }}</span>
+        </span>
+      </span>
+    }
+    @case ('rentalType') { <span>{{ rentalText(element) }}</span> }
     @default {
       <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
     }
   }
 </ng-template>
 <ng-template #findTpl let-col="col">
+  <!-- Gợi ý NGẮN vừa ô (g-cell-find của lõi luôn ghi «Lọc theo <tên cột>» — FindDef chưa nhận placeholder: GAP); cùng control lõi ct-textbox ở chế độ lọc, cùng khoá tham số của cột -->
   @switch (col.key) {
-    @case ('status_find') {
-      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [dataSource]="statusOptions"
-        [ngModel]="statusFilter" (ngModelChange)="setStatusFilter($event)" (enter)="runSearch()"></ct-select-for-storage>
+    @case ('bookingReference_find') {
+      <ct-textbox [placeholder]="'reservation.list.findCode' | translate" [ngModel]="params[findKey(col)]" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()" />
+    }
+    @case ('ordererFullName_find') {
+      <ct-textbox [placeholder]="'reservation.list.findOrderer' | translate" [ngModel]="params[findKey(col)]" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()" />
     }
     @default {
       <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
@@ -35,22 +124,11 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'hotel'" />
-    @if (holdOverdue > 0) {
-      <div class="g-note g-note--warn" role="status">
-        <mat-icon>schedule</mat-icon>
-        <span class="g-note__body">{{ 'reservation.holdAlert' | translate: { n: holdOverdue } }}</span>
-        @if (overdueFiltered) {
-          <g-button type="text" icon="filter_alt_off" (click)="clearOverdueHold()">{{ 'reservation.holdClear' | translate }}</g-button>
-        } @else {
-          <g-button type="text" icon="filter_alt" (click)="filterOverdueHold()">{{ 'reservation.holdFilter' | translate }}</g-button>
-        }
-      </div>
-    }
     @if (filterError) {
       <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ filterError | translate }}</span></div>
     }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="reservation.loadError.title" errorDescription="reservation.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="reservation.loadError.title" errorDescription="reservation.loadError.hint" (rowClick)="onRowClick($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

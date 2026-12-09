@@ -69,6 +69,8 @@ public partial class FolioService
         var page = m.Page!.Value;
         if (CheckTarget(ctx, m.FolioReservationRoomId, page, maxPage) is { } blocked)
             return StopWith(blocked);
+        if (await InvoiceLockedTargetAsync(ctx.Reservation.Id, m.FolioReservationRoomId, page, ct) is { } invoiced)   // GATE-09 phần hoá đơn MOD-09 (F-09-06 R-09-06-45, #35)
+            return StopWith(invoiced);
 
         var amount = m.Amount!.Value;
         var amounts = FolioMath.Compute(amount, -1, 0, 0, service.TaxRate, service.ServiceCharge, service.IsNET);
@@ -159,6 +161,8 @@ public partial class FolioService
         var page = m.Page!.Value;
         if (CheckTarget(ctx, m.FolioReservationRoomId, page, maxPage) is { } blocked)
             return StopWith(blocked);
+        if (await InvoiceLockedTargetAsync(ctx.Reservation.Id, m.FolioReservationRoomId, page, ct) is { } invoiced)   // GATE-09 phần hoá đơn MOD-09 (F-09-06 R-09-06-45, #35)
+            return StopWith(invoiced);
         if (type.RequireRoom && m.UseReservationRoomId is null)
             return StopAt(nameof(m.UseReservationRoomId), FolioRules.MsgRoomRequired);
         if (CheckUseRoom(ctx, m.UseReservationRoomId, anyStatus: false) is { } roomBlocked)
@@ -174,9 +178,7 @@ public partial class FolioService
             if (!service.IsNET)
                 return StopAt(nameof(m.Percent), FolioRules.MsgDiscountNotNet);
             // Cơ sở = tổng Total Revenue hiệu lực (không ở trang 100) của bill tại lúc ghi, kể cả khoản giảm âm đã ghi — đọc DƯỚI khoá độc quyền (R-08-02-45).
-            var folioRoom = m.FolioReservationRoomId;
-            var rows = await _transactions.GetAllAsync(x => x.ReservationId == ctx.Reservation.Id && x.FolioReservationRoomId == folioRoom && x.Page == page && x.Nature == 0, ct);
-            var basis = rows.Sum(x => x.Total);
+            var basis = await DiscountBasisAsync(ctx.Reservation.Id, m.FolioReservationRoomId, page, ct);
             if (basis <= 0)
                 return StopAt(nameof(m.Percent), FolioRules.MsgDiscountNoBase);
             amount = FolioMath.Round(basis * m.Percent!.Value / 100m);
@@ -206,5 +208,17 @@ public partial class FolioService
         await LogAsync("Transaction", row.Id, "PostService", [$"Bill Folio {FolioRules.FolioName(m.FolioReservationRoomId)} trang {page}", logLine]);
 
         return await FinishAsync(requestId, [row], BalanceAfter(bills, m.FolioReservationRoomId, page, row.Total), date, warnings, ct);
+    }
+
+    /// <summary>Cơ sở của giảm giá phần trăm (R-08-02-45): tổng <c>Total</c> các dòng Revenue (Nature 0) của bill — kể cả khoản giảm âm đã ghi. Dùng CHUNG cho lệnh ghi (đọc dưới khoá) và xem trước (AmountPreview, không khoá).</summary>
+    /// <param name="reservationId">Đơn.</param>
+    /// <param name="folioRoom">Folio của bill (null = MAIN).</param>
+    /// <param name="page">Trang của bill.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Cơ sở giảm.</returns>
+    private async Task<decimal> DiscountBasisAsync(int reservationId, int? folioRoom, int page, CancellationToken ct)
+    {
+        var rows = await _transactions.GetAllAsync(x => x.ReservationId == reservationId && x.FolioReservationRoomId == folioRoom && x.Page == page && x.Nature == 0, ct);
+        return rows.Sum(x => x.Total);
     }
 }

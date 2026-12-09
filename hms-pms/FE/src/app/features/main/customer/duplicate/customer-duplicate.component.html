@@ -31,7 +31,7 @@
               <td>{{ row.nationalityName }}</td>
               <td>{{ row.phone }}</td>
               <td>{{ row.createdDate | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td><span class="g-status" [class.g-status--warn]="isStrongMatch(row)">{{ row.matchTypeName }}</span></td>
+              <td><span class="g-status" [class.g-status--warn]="isStrongMatch(row)"><mat-icon>{{ isStrongMatch(row) ? 'warning' : 'info' }}</mat-icon>{{ row.matchTypeName }}</span></td>
               <td><g-button type="text" color="primary" size="sm" icon="how_to_reg" (click)="useExisting(row)">{{ 'customer.duplicate.useExisting' | translate }}</g-button></td>
             </tr>
           }
@@ -43,7 +43,9 @@
 <mat-dialog-actions align="end">
   @if (data.isEdit) {
     <g-button type="text" color="neutral" shape="pill" icon="arrow_back" (click)="back()">{{ 'customer.duplicate.back' | translate }}</g-button>
-    <g-button type="filled" color="primary" shape="pill" icon="save" (click)="confirm()">{{ 'customer.duplicate.saveAnyway' | translate }}</g-button>
+    @if (!blocked) {
+      <g-button type="filled" color="primary" shape="pill" icon="save" (click)="confirm()">{{ 'customer.duplicate.saveAnyway' | translate }}</g-button>
+    }
   } @else {
     <g-button type="text" color="neutral" shape="pill" icon="arrow_back" (click)="back()">{{ 'customer.duplicate.backToForm' | translate }}</g-button>
     @if (!blocked) {

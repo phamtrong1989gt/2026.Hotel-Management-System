@@ -15,8 +15,9 @@ public partial class AdvancedNoteService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng (thành công / thất bại kèm mã).</returns>
     /// <remarks>
-    /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>Validate</c> đếm <c>RoomAdvancedNote.AdvancedNoteId</c> bằng MỘT truy vấn gom cho cả lô; dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên;
-    /// dòng không còn ⇒ NOT_FOUND (do executor). Đếm ở bước kiểm của executor, TRƯỚC giao dịch xoá của lô — khe hở nhỏ chấp nhận (không khoá ngoại vật lý, A-60) [AI-PROPOSED].
+    /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>ValidateInTransaction</c> đếm <c>RoomAdvancedNote.AdvancedNoteId</c> bằng MỘT truy vấn gom cho cả lô TRONG giao dịch xoá của lô (lõi chạy lô mức <c>Serializable</c> —
+    /// phòng mới gắn nhãn không chen được giữa lúc đếm và lúc xoá; A-140 C3, lessons #26, PRD 9.11); dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên, các dòng còn lại vẫn xoá;
+    /// dòng không còn ⇒ NOT_FOUND (do executor). Bế tắc / lỗi lúc ghi ⇒ cả lô lùi (Atomic).
     /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng thì cả lô rollback; MỘT dòng <c>adm.Log</c> tổng kết do executor ghi (decisions #12).
     /// </remarks>
     public Task<APIResponse<BatchActionResult>> BatchDeleteAsync(BatchActionRequest req, CancellationToken ct = default)
@@ -27,7 +28,7 @@ public partial class AdvancedNoteService
                 Atomic = true,
                 Irreversible = true,
                 MaxSize = MaxBatchSize,
-                Validate = async (entities, ctx, c) =>
+                ValidateInTransaction = async (entities, ctx, c) =>
                 {
                     var counts = await _roomAdvancedNoteRepository.CountByAdvancedNoteAsync(entities.Select(e => e.Id).ToList(), c);   // MỘT truy vấn gom cho cả lô
                     return entities
@@ -39,6 +40,7 @@ public partial class AdvancedNoteService
                     _repository.Delete(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review A-140 nhóm 2 mục 5 / 6; dùng chung với nhóm 3)
                 AuditAction = "BatchDelete AdvancedNote"
             }, ct);
 
@@ -62,11 +64,12 @@ public partial class AdvancedNoteService
                 PerRow = (entity, ctx, c) =>
                 {
                     entity.Status = true;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng dù đồng hồ lùi (review A-140 nhóm 2 mục 4)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review A-140 nhóm 2 mục 5 / 6; dùng chung với nhóm 3)
                 AuditAction = "BatchActivate AdvancedNote"
             }, ct);
 
@@ -90,11 +93,12 @@ public partial class AdvancedNoteService
                 PerRow = (entity, ctx, c) =>
                 {
                     entity.Status = false;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng dù đồng hồ lùi (review A-140 nhóm 2 mục 4)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review A-140 nhóm 2 mục 5 / 6; dùng chung với nhóm 3)
                 AuditAction = "BatchDeactivate AdvancedNote"
             }, ct);
 }

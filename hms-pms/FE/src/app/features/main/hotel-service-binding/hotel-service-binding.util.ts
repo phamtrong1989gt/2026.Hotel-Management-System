@@ -2,8 +2,11 @@
 // phần tử lạ bị bỏ), chọn khách sạn ban đầu của ô lọc, dựng thân SaveBinding, gắn chữ «Ý nghĩa» / hậu quả / nhãn «Chưa gán» cho sáu dòng, xem trước Giá · Thuế · Phí của dịch vụ đã chọn.
 // Chỉ import tương đối (`./hotel-service-binding.model`) — loader test (`_ts-loader.mjs`) từ chối import không tương đối.
 
-import { BINDING_CODES, BINDING_REQUIRED_CODE } from './hotel-service-binding.model';
-import type { EligibleServiceOptionDTO, HotelOptionDTO, HotelServiceBindingDTO, SaveHotelServiceBindingPayload } from './hotel-service-binding.model';
+import { BINDING_CODES, BINDING_PAYMENT_CODES, BINDING_REQUIRED_CODE } from './hotel-service-binding.model';
+import type { DeleteHotelServiceBindingParams, EligibleServiceOptionDTO, HotelOptionDTO, HotelServiceBindingDTO, SaveHotelServiceBindingPayload } from './hotel-service-binding.model';
+
+/** Tên trường máy chủ gắn vào phong bì ERR-STATE khi dịch vụ đang gán đã đổi (BE `SaveHotelServiceBindingCommand.ExpectedServiceId` / `DeleteHotelServiceBindingCommand.ExpectedServiceId`). */
+export const STALE_BINDING_FIELD = 'ExpectedServiceId';
 
 /** Số hữu hạn hoặc null (trống / chuỗi rỗng / không phải số ⇒ null). Tham số: `v` giá trị bất kỳ. Trả về: số hoặc null. */
 export function numOrNull(v: unknown): number | null {
@@ -27,7 +30,15 @@ export function formatPercent(value: unknown): string {
   return text === '' ? '—' : `${text}%`;
 }
 
-/** Có phải MỘT trong sáu mã cấu hình không (phân biệt hoa / thường — mã là hằng cố định). Tham số: `v` giá trị bất kỳ. Trả về: true khi là mã hợp lệ. */
+/**
+ * Khoá i18n của câu «Chưa có dịch vụ phù hợp» trong hộp Gán / Đổi theo mã: DEPOSIT ⇒ câu của luật dịch vụ đặt cọc (R-02-12-20); sáu mã cũ ⇒ câu Revenue + RequireRoom (R-02-12-4).
+ * Tham số: `code` mã của dòng. Trả về: khoá i18n. Tác dụng phụ: không.
+ */
+export function noEligibleKey(code: unknown): string {
+  return (BINDING_PAYMENT_CODES as readonly unknown[]).includes(code) ? 'hotel-service-binding.note.noEligibleDeposit' : 'hotel-service-binding.note.noEligible';
+}
+
+/** Có phải MỘT trong bảy mã cấu hình không (phân biệt hoa / thường — mã là hằng cố định). Tham số: `v` giá trị bất kỳ. Trả về: true khi là mã hợp lệ. */
 export function isBindingCode(v: unknown): boolean {
   return typeof v === 'string' && (BINDING_CODES as readonly string[]).includes(v);
 }
@@ -74,9 +85,61 @@ export function hotelIdOrNull(v: unknown): number | null {
  * Thân SaveBinding từ giá trị hộp Gán / Đổi: `hotelId` là LỰA CHỌN (khoá, lấy từ ô lọc); `bindingCode` cắt khoảng trắng; `serviceId` chỉ nhận số dương (trống ⇒ null ⇒ máy chủ báo REQUIRED, KHÔNG mặc định).
  * Mọi khoá luôn có mặt (null tường minh). Tham số: `hotelId`, `bindingCode`, `serviceId` giá trị thô. Trả về: lệnh.
  */
-export function buildSavePayload(hotelId: unknown, bindingCode: unknown, serviceId: unknown): SaveHotelServiceBindingPayload {
+export function buildSavePayload(hotelId: unknown, bindingCode: unknown, serviceId: unknown, expectedServiceId: number | null = null): SaveHotelServiceBindingPayload {
   const sid = numOrNull(serviceId);
-  return { hotelId: hotelIdOrNull(hotelId), bindingCode: typeof bindingCode === 'string' ? bindingCode.trim() : '', serviceId: sid !== null && sid > 0 ? sid : null };
+  return { hotelId: hotelIdOrNull(hotelId), bindingCode: typeof bindingCode === 'string' ? bindingCode.trim() : '', serviceId: sid !== null && sid > 0 ? sid : null, expectedServiceId: hotelIdOrNull(expectedServiceId) };
+}
+
+/**
+ * Dịch vụ ĐANG THẤY của một dòng (A-142, decisions #5): dòng đã gán ⇒ Id dịch vụ (số dương); dòng «Chưa gán» / dữ liệu lạ ⇒ null. Đây là giá trị gửi ở `expectedServiceId` của Gán / Đổi / Bỏ gán.
+ * Tham số: `row` dòng của lưới (có thể null). Trả về: Id hoặc null.
+ */
+export function expectedServiceIdOf(row: Pick<HotelServiceBindingDTO, 'isAssigned' | 'serviceId'> | null | undefined): number | null {
+  return row?.isAssigned === true ? hotelIdOrNull(row.serviceId) : null;
+}
+
+/**
+ * Tham số query của Bỏ gán: `hotelId` (lựa chọn, CHỤP lúc bấm — không phải khách sạn đang chọn lúc gửi) + `expectedServiceId`; khoá null bị BỎ (không gửi «null» thành chữ). Tham số: giá trị thô. Trả về: bản ghi query.
+ */
+export function deleteParamsOf(hotelId: unknown, expectedServiceId: unknown): DeleteHotelServiceBindingParams {
+  const out: DeleteHotelServiceBindingParams = {};
+  const h = hotelIdOrNull(hotelId);
+  const e = hotelIdOrNull(expectedServiceId);
+  if (h !== null) out.hotelId = h;
+  if (e !== null) out.expectedServiceId = e;
+  return out;
+}
+
+/** Phong bì ghi là ERR-STATE «dòng đã được người khác thay đổi» (trường `ExpectedServiceId`, không phân biệt hoa / thường). Tham số: `m` kết quả đã chuẩn hoá của adapter. Trả về: true ⇒ nạp lại bảng, KHÔNG đặt lỗi dưới ô. */
+export function isStaleBindingReply(m: { ok: boolean; field?: string | null } | null | undefined): boolean {
+  return !!m && !m.ok && (m.field ?? '').toLowerCase() === STALE_BINDING_FIELD.toLowerCase();
+}
+
+/**
+ * Ngữ cảnh đổi (`onContextChanged`, sự kiện `account`) — khuôn Floor (A-140 C7, lessons #25): cùng đơn vị ⇒ `reload` (tải lại bảng, GIỮ khách sạn đang chọn); đơn vị khác ⇒ `reset` (khách sạn khác: tăng lượt, bỏ `hotelId` cũ — Id cũ ngoài tập được phép ⇒ 403 đá /error —,
+ * nạp LẠI danh sách khách sạn rồi tải bảng của khách sạn mới); sự kiện khác ⇒ `ignore`. Tham số: `kind` loại sự kiện; `loadedDepartment` đơn vị ứng với dữ liệu đang hiện; `currentDepartment` đơn vị hiện tại. Trả về: việc cần làm.
+ */
+export function contextChangeAction(kind: unknown, loadedDepartment: number | null | undefined, currentDepartment: number | null | undefined): 'ignore' | 'reload' | 'reset' {
+  if (kind !== 'account') return 'ignore';
+  return (loadedDepartment ?? 0) === (currentDepartment ?? 0) ? 'reload' : 'reset';
+}
+
+/**
+ * Hộp Gán / Đổi đang mở mà ngữ cảnh đổi: có KHOÁ hộp NGAY lượt này không (A-145, khuôn room-connection-pick — lessons #25). Chỉ sự kiện `account` mà đơn vị KHÁC lúc mở hộp (khách sạn THẬT SỰ đổi, cùng
+ * nghĩa `sameHotel`: null = 0) và hộp CHƯA khoá ⇒ true (bật `hotelChanged`: ô chọn Dịch vụ khoá + ngừng gọi SearchEligibleServices với khách sạn cũ — tránh 403 ⇒ /error + sự kiện bảo mật giả —, footer chỉ còn Đóng, báo MỘT lần).
+ * Làm mới tài khoản cùng đơn vị, sự kiện khác, hoặc đã khoá ⇒ false. Tham số: `kind` loại sự kiện; `locked` hộp đã khoá chưa; `openedDepartment` đơn vị lúc mở hộp; `currentDepartment` đơn vị hiện tại. Không tác dụng phụ.
+ */
+export function dialogShouldLock(kind: unknown, locked: boolean, openedDepartment: number | null | undefined, currentDepartment: number | null | undefined): boolean {
+  return kind === 'account' && !locked && (openedDepartment ?? 0) !== (currentDepartment ?? 0);
+}
+
+/**
+ * Áp danh sách khách sạn (SearchHotels) về muộn: chỉ áp khi còn ĐÚNG lượt khách sạn lúc gọi (đổi khách sạn giữa chừng ⇒ bỏ, không chọn sẵn Id của khách sạn cũ); áp ⇒ giữ `hotelId` người dùng đã chọn, chưa chọn ⇒ `initialHotelId`.
+ * SearchHotels lỗi ⇒ `list` rỗng ⇒ `hotelId` giữ nguyên (null = khách sạn của vai trò — máy chủ tự suy), KHÔNG rơi về Id cũ. Tham số: `startTurn` / `currentTurn` lượt; `currentHotelId` ô lọc hiện tại; `list` danh sách. Trả về: `null` = bỏ; ngược lại trạng thái mới.
+ */
+export function acceptHotels(startTurn: number, currentTurn: number, currentHotelId: number | null, list: readonly HotelOptionDTO[]): { hotels: HotelOptionDTO[]; hotelId: number | null } | null {
+  if (startTurn !== currentTurn) return null;
+  return { hotels: [...list], hotelId: currentHotelId ?? initialHotelId(list) };
 }
 
 /**

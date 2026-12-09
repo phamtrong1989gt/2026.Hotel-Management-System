@@ -1,0 +1,161 @@
+# SCREEN SPEC — NotificationLog — format SLS 3.x (cây `nodes`)
+# NGUỒN: F-14-04 (M1–M4), F-14-05 (M1–M2 → M5–M6), F-14-06 (M1–M2 → M7–M8) mục «Giao diện» ([dev duyệt 2026-11-21], A-81) · prompt 45 bảng Màn hình · prep-prompt.md DEV CHỐT 1–10 (A-147).
+# DEV CHỐT 6: ba mục menu «Nhật ký gửi thông báo» · «Tác vụ theo lịch» · «Cảnh báo vận hành» cùng nhóm cha với Mẫu / Quy tắc / Thiết lập thông báo; BA route con dưới `notification-log` (một RouterLink controller).
+# DEV CHỐT 4: KHÔNG Xuất / Nhập, KHÔNG chọn dòng / hàng loạt. DEV CHỐT 7: không màn phức tạp (bỏ 1b). FE ở LƯỢT 2 (DEV CHỐT 8).
+# Gate R66: _bmad/tests/screens-check.ps1.
+module: NotificationLog
+
+screenCount: 6
+
+uxBrief: "Lễ tân và quản lý xem nhật ký gửi thông báo của khách sạn (đã gửi, lỗi, bỏ qua kèm lý do), gửi lại thư lỗi hoặc gửi tới địa chỉ khác; quản lý theo dõi tác vụ nhắc theo lịch và bấm Chạy ngay; quản lý xem cảnh báo vận hành nội bộ với huy hiệu cảnh báo mới."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Nhật ký gửi thông báo (list) — chip trạng thái + Count; khoảng ngày cột Thời điểm BẮT BUỘC (defaultTimeWindow 7 ngày, ≤ 92);
+  #     MỘT ô tìm ở tiêu đề cột Địa chỉ nhận (khoá searchText ≥ 3 ký tự — BE khớp địa chỉ chứa hoặc mã đặt phòng bằng, R-14-04-51; UI-14-04-2 phương án «một ô»); 8 cột mặc định; bấm đúp ⇒ M2.
+  - name: NotificationLogList
+    type: list
+    ui: { goal: "Xem đã gửi thông báo cho khách chưa, lý do bỏ qua hoặc lỗi; mở chi tiết để gửi lại.", emphasis: [status, reasonName] }
+    filterRow: true
+    statusChips: { field: status }
+    uses: [SearchPaged, Count, Catalog, GetById]
+    columns:
+      - { field: createdDate, cell: datetime, find: daterange, width: 150 }
+      - { field: triggerName, cell: text, find: select, key: notificationTriggerCodes, filterParam: triggerCode, width: 210 }
+      - { field: channel, cell: category, key: notificationChannels, find: select, width: 100 }
+      - { field: status, cell: category, key: notificationLogStatuses, find: select, width: 110 }
+      - { field: reasonName, cell: text, find: select, key: notificationReasonCodes, filterParam: reasonCode, width: 210 }
+      - { field: recipientAddress, cell: text, find: text, filterParam: searchText, width: 220 }
+      - { field: bookingReference, cell: text, width: 150 }
+      - { field: attemptNo, cell: text, width: 80 }
+    filters: [createdDate, triggerCode, channel, status, reasonCode, searchText]
+    filterGaps:
+      - { field: SentDate, reason: "R-14-04-51 lọc theo CreatedDate." }
+      - { field: AttemptNo, reason: "SRS không có bộ lọc này." }
+    rowActions: [view]
+    bulkActions: []
+
+  # ─── M5: Tác vụ theo lịch và nhắc (ops-config-page) — dải trạng thái: ngày hệ thống + giờ hiện tại (hoặc «Khách sạn chưa có ngày hệ thống»), nút Làm mới · Chạy ngay (M6);
+  #     MỘT thẻ mỗi loại mốc (bốn thẻ, BE-driven theo Rows của GetSchedule): số quy tắc hoạt động, lần quét gần nhất, số ứng viên, số EV-17, lỗi gần nhất, «chưa đóng ngày từ».
+  - name: NotificationSchedulePage
+    type: ops-config-page
+    ui: { goal: "Xem tác vụ nhắc theo lịch có chạy không, lỗi gì; chạy ngay một lượt quét.", emphasis: [] }
+    uses: [GetSchedule, RunNow]
+    nodes:
+      - kind: status-band
+      - kind: config-card
+        name: Milestone
+        title: "Loại mốc"
+        uses: [RunNow]
+        result: true
+        polling: false
+
+  # ─── M7: Cảnh báo vận hành (list) — huy hiệu «N cảnh báo mới» + nút «Đánh dấu đã xem» ở đầu trang; dải g-note «chưa đóng ngày» khi AlertSummary trả;
+  #     khoảng ngày bắt buộc (7 ngày); chip «Chỉ cảnh báo cao»; nhãn «Cao» / «Lỗi dựng nội dung»; bấm đúp ⇒ M8.
+  - name: NotificationAlertList
+    type: list
+    ui: { goal: "Thấy cảnh báo vận hành mới của khách sạn (tồn kho âm, đóng ngày, chênh lệch ca, hạn giữ phòng) và đánh dấu đã xem.", emphasis: [renderedSubject, isHighAlert] }
+    filterRow: true
+    uses: [SearchAlerts, AlertSummary, MarkSeen, GetAlert]
+    columns:
+      - { field: createdDate, cell: datetime, find: daterange, width: 150 }
+      - { field: triggerName, cell: text, find: select, key: notificationTriggerCodes, filterParam: triggerCode, width: 230 }
+      - { field: renderedSubject, cell: text, width: 360 }
+      - { field: isHighAlert, cell: text }   # nhãn «Cao» (i18n); lọc = MỘT chip bật/tắt «Chỉ cảnh báo cao» ngoài lưới (R-14-06-20)
+    filters: [createdDate, triggerCode]
+    filterGaps:
+      - { field: Status, reason: "Chỉ Sent + Failed KHONG_DOC_DUOC_DU_LIEU của kênh Internal (R-14-06-18)." }
+    rowActions: [view]
+    bulkActions: []
+    pageActions: [markSeen]
+
+  # ─── M2: Chi tiết dòng nhật ký (detail-dialog, dialog-xl) — chỉ đọc; đầu hộp: «Gửi lại» (M3) · «Gửi lại tới địa chỉ khác» (M4) · Lịch sử (nút lõi);
+  #     dòng đã che: *** + hằng văn bản; nút khoá / ẩn theo CanResend / CanResendOther (R-14-04-53).
+  - name: NotificationLogDetail
+    type: detail-dialog
+    ui: { goal: "Xem đủ một lần gửi và gửi lại khi được phép.", emphasis: [status, reasonCode, errorMessage] }
+    dialog: { size: xl, variant: primary }
+    dto: NotificationLogDetailDTO
+    uses: [GetById, Resend, ResendOther]
+    nodes:
+      - kind: detail
+        title: "Lần gửi"
+        nodes:
+          - { field: createdDate }
+          - { field: triggerCode }
+          - { field: channel }
+          - { field: status }
+          - { field: reasonCode }
+          - { field: recipientAddress }
+          - { field: bookingReference }
+          - { field: attemptNo }
+          - { field: isManualResend }
+          - { field: sentDate }
+      - kind: detail
+        title: "Nhà cung cấp và nội dung"
+        nodes:
+          - { field: errorMessage }
+          - { field: providerCode }
+          - { field: providerMessageId }
+          - { field: renderedSubject }
+          - { field: renderedBody }
+          - { field: previousLogId }
+          - { field: followUpLogId }
+
+  # ─── M4: Gửi tới địa chỉ khác (form-dialog tự dựng, dialog-md): địa chỉ + lý do ≤ 500, dòng «Sẽ gửi tới»; nút «Xác nhận gửi» khoá khi sai / trống / đang xử lý.
+  - name: NotificationResendOther
+    type: form-dialog
+    mode: create-only
+    ui: { goal: "Gửi lại thông báo tới địa chỉ khách vừa cung cấp, kèm lý do.", emphasis: [newAddress] }
+    dialog: { size: md, variant: primary }
+    dto: NotificationLogDetailDTO
+    command: NotificationResendOtherCommand
+    uses: [ResendOther]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: newAddress, control: text }
+          - { field: reason, control: textarea }
+
+  # ─── M8: Nội dung cảnh báo (detail-dialog, dialog-md).
+  - name: NotificationAlertDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ tiêu đề và nội dung một cảnh báo.", emphasis: [renderedBody] }
+    dialog: { size: md, variant: primary }
+    dto: NotificationAlertDTO
+    uses: [GetAlert]
+    nodes:
+      - kind: detail
+        title: "Cảnh báo"
+        nodes:
+          - { field: createdDate }
+          - { field: triggerCode }
+          - { field: renderedSubject }
+          - { field: renderedBody }
+
+# ─── extraScreens — hộp xác nhận (STUB) ──────────────────────────────────────
+# M3 Xác nhận gửi lại (confirm, dialog-md, API chạy TRONG hộp): nêu địa chỉ sẽ nhận; OK ⇒ Resend (RequestId — lessons #22).
+# M6 Xác nhận chạy ngay (confirm, dialog-md): nêu khách sạn + ngày hệ thống; «Xác nhận chạy» ⇒ RunNow; kết quả số ứng viên / số EV-17.
+extraScreens:
+  - name: NotificationResendConfirm
+    type: confirm
+    dialog: { size: md, variant: primary }
+    trigger: row
+    command: NotificationResendCommand
+    endpoint: { get: GetById, save: Resend }
+    stub: true
+  - name: NotificationRunNowConfirm
+    type: confirm
+    dialog: { size: md, variant: primary }
+    trigger: page
+    command: NotificationRunNowCommand
+    endpoint: { get: GetSchedule, save: RunNow }
+    stub: true
+
+supportActions: []

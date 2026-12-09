@@ -1,0 +1,129 @@
+{
+  "shift-cash-movement": {
+    "title": "Cash drops and payouts",
+    "title-l": "cash drops and payouts",
+    "id": "Movement no.",
+    "shiftId": "Shift no.",
+    "type": "Type",
+    "amount": "Amount",
+    "reason": "Reason",
+    "recipient": "Recipient",
+    "isVoided": "Status",
+    "voidReason": "Void reason",
+    "approvalStatus": "Approval",
+    "createdDate": "Recorded at",
+    "createdUser": "Shift owner",
+    "decidedByName": "Decided by",
+    "decidedAt": "Decided at",
+    "decisionNote": "Note",
+    "voidedByName": "Voided by",
+    "updatedDate": "Voided at",
+    "marks": "Marks",
+    "columns": {
+      "id": "Movement no.",
+      "shiftId": "Shift no.",
+      "type": "Type",
+      "amount": "Amount",
+      "reason": "Reason",
+      "recipient": "Recipient",
+      "isVoided": "Status",
+      "voidReason": "Void reason",
+      "approvalStatus": "Approval",
+      "createdDate": "Recorded at",
+      "createdUser": "Shift owner",
+      "decidedByName": "Decided by",
+      "decidedAt": "Decided at",
+      "decisionNote": "Note",
+      "voidedByName": "Voided by",
+      "updatedDate": "Voided at",
+      "marks": "Marks"
+    },
+    "addDrop": "Cash drop",
+    "addPayout": "Cash payout",
+    "pendingTab": "Payouts awaiting approval ({{n}})",
+    "backToMine": "My shift movements",
+    "refresh": "Refresh",
+    "view": "View",
+    "close": "Close",
+    "openShift": "Open a shift",
+    "loading": "Loading your shift…",
+    "active": "Active",
+    "voided": "Voided",
+    "writtenAfterFirstCount": "Recorded after first count",
+    "voidedAfterFirstCount": "Voided after first count",
+    "openedAt": "Your shift opened at {{at}}",
+    "payoutNote": "A payout is only for reconciling the shift cash; it does not replace a payment voucher.",
+    "confirmAdd": "Record",
+    "added": "Movement recorded",
+    "overLimit": "The payout exceeds the limit {{limit}} and awaits approval by a second person.",
+    "duplicateCheck": "This command was already processed; the earlier result is kept. Please check the list before continuing.",
+    "saveFailed": "Could not save, please try again.",
+    "empty": "This shift has no cash drops or payouts yet",
+    "emptyFiltered": "No movements match the filter",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load data",
+      "hint": "Try again"
+    },
+    "filter": {
+      "all": "All"
+    },
+    "typeValue": {
+      "drop": "Cash drop",
+      "payout": "Cash payout",
+      "unknown": "—"
+    },
+    "approvalValue": {
+      "pending": "Awaiting approval",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected",
+      "unknown": "—"
+    },
+    "form": {
+      "amount": "Amount *",
+      "reason": "Reason *",
+      "recipient": "Recipient"
+    },
+    "err": {
+      "noShift": "You have not opened a shift",
+      "pendingClose": "The shift is awaiting close approval; this movement cannot be recorded.",
+      "amount": "The amount must be a whole number greater than 0.",
+      "range": "The end date must be on or after the start date."
+    },
+    "note": {
+      "label": "Note *"
+    },
+    "void": {
+      "open": "Void",
+      "title": "Void movement {{id}}?",
+      "consequence": "The movement no longer counts toward the expected shift cash; the row stays in the list labelled \"Voided\" and cannot be restored. The note is the void reason.",
+      "ok": "Confirm void",
+      "done": "Movement voided"
+    },
+    "confirm": {
+      "open": "Confirm",
+      "title": "Confirm payout {{id}}?",
+      "consequence": "The payout still counts toward the expected shift cash.",
+      "ok": "Confirm payout",
+      "done": "Payout confirmed"
+    },
+    "reject": {
+      "open": "Reject",
+      "title": "Reject payout {{id}}?",
+      "consequence": "The payout no longer counts toward the expected cash: at shift close it shows as a shortage the owner must explain. The note is the rejection reason.",
+      "ok": "Confirm rejection",
+      "done": "Payout rejected"
+    },
+    "pending": {
+      "empty": "No payouts are awaiting approval"
+    },
+    "detail": {
+      "title": "Movement {{id}} · {{type}}",
+      "missing": "The record does not exist",
+      "groupMovement": "Movement",
+      "groupStatus": "Status",
+      "groupDecision": "Decision",
+      "groupVoid": "Void"
+    }
+  }
+}

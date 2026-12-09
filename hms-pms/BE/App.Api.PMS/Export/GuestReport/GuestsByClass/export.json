@@ -1,0 +1,23 @@
+{
+  "SheetName": "Khach_theo_hang",
+  "FileName": "BaoCaoKhachTheoHang",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Hạng khách"
+    },
+    {
+      "PropertyName": "IsHighlighted",
+      "Header": "Nổi bật",
+      "Format": "#bool(Có,Không)"
+    },
+    {
+      "PropertyName": "Guests",
+      "Header": "Số khách"
+    },
+    {
+      "PropertyName": "SharePercent",
+      "Header": "Tỷ trọng (%)"
+    }
+  ]
+}

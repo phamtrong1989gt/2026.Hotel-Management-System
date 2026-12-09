@@ -18,17 +18,19 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-28 (FIX) · `fp` = `fc964aa12316a07c`
+- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `20b0f06ad38828a9`
 - Đã sinh (2026-11-26): spec (PRD + 4 yaml + ui-debt) · BE (dịch vụ, controller 17 endpoint gồm `SearchUnits` — A-97, nhập / xuất, StockCountLine) · script `sso-078` · FE `features/main/product` (route `product`) · test `Modules/Product` + node `scripts/tests/product-*.test.mjs`
 - Sửa 2026-11-27 (dev chốt + review): tìm dịch vụ phía máy chủ · chữ «phân hệ Kho» · câu trần ngưỡng tồn · chú thích cũ / summary · test nhập dòng lỗi cùng Mã · CHƯA xem trên trình duyệt
+- Sửa 2026-12-03 (A-142, review danh mục đợt 2 — dev chốt theo đề xuất): khoá lạc quan Sửa + Đổi giá (`ExpectedUpdatedDate`, token `UpdatedDate`, `Next`) · Sửa / Xoá đơn Serializable nạp trong giao dịch, bế tắc ⇒ ConcurrentWrite · 3 lô `MapFailure` + `Next(ctx.Now)`, Xoá lô `ValidateInTransaction` · Đặt Sử dụng đọc lại dịch vụ trong PerRow · FE `hotelTurn` / `sameTurn` / `hotelChanged` / `withEditStamp` · cột Trạng thái bỏ width tay · test bind «?unitIds=1,2» (decisions #21–#25)
+- Sửa 2026-12-03 (A-145, review toàn bộ danh mục — dev chốt theo đề xuất): sso-078 bỏ quyền `Detail` thừa (script nay 5 hành động) + khối gỡ Detail cuối tệp · cột cờ `useWarehouse` bỏ width tay (UL27) · decisions #15 menu «Thiết lập ▸ Dịch vụ và sản phẩm» · PRD / context cập nhật quyền + menu (decisions #27)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- 2026-11-26 /vibe MeasureUnit (A-97) đã sửa phần ĐƠN VỊ TÍNH của module này (endpoint `SearchUnits`, kiểm cùng khách sạn, FE ô chọn / ô lọc) — review cùng lượt MeasureUnit rồi ghi dòng `history`.
-
-- Review độc lập lượt sửa; dev tự chạy `sso-078` rồi xem màn thật.
+- Điều phối chạy khối «A-145 — gỡ Detail thừa» cuối script trên SSO dev (thu RoleDetail + xoá RoleAction Detail), khởi động lại API SSO.
+- Review độc lập lượt A-145 rồi điều phối ghi dòng `history`; dev xem màn thật (Sửa / Đổi giá hai tab, đổi khách sạn khi hộp mở).
+- Nợ còn: [backlog.md](backlog.md) (Serializable thật trên SQL Server, CHECK 48 advancedExclude, hộp M2 UI/UX).
 
 ## Không đụng
 

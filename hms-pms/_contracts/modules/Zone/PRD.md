@@ -460,7 +460,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 ### 9.10 Sửa hoặc xoá bản ghi không còn
 - **Trigger:** hai quản trị viên thao tác cùng bản ghi; bản ghi đã bị xoá; dòng đã chọn ở trang bị xoá trước khi bấm hàng loạt.
 - **Detection:** nạp theo Id không thấy.
-- **Handling:** Reject với message "Dữ liệu không tồn tại"; ở thao tác hàng loạt ghi NOT_FOUND vào kết quả dòng đó, các dòng khác vẫn xử lý.
+- **Handling:** Reject với message "Dữ liệu không tồn tại"; ở thao tác hàng loạt ghi NOT_FOUND vào kết quả dòng đó, các dòng khác vẫn xử lý. Xoá đơn mà DELETE chạm 0 dòng vì concurrency token (người khác vừa sửa / bật-tắt bản ghi) ⇒ máy chủ đọc lại: bản ghi còn ⇒ ERR-STATE «dữ liệu đã đổi» (giao diện nạp lại), không còn ⇒ "Dữ liệu không tồn tại" (A-145).
 - **Confidence:** ✅ Cert
 
 ### 9.11 Cảnh báo mềm khi Loại là Khác
@@ -519,9 +519,16 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.20 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
 - **Trigger:** `Floor` / `Room` mới trỏ tới khu vực ngay sau lần đếm, trước khi Xoá / Ngừng sử dụng / hàng loạt.
-- **Detection:** máy chủ đếm lại ngay trước khi ghi, trong cùng giao dịch.
-- **Handling:** nếu lúc đếm lại đã vi phạm ⇒ chặn như 9.7 / 9.9. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
+- **Detection:** máy chủ đếm lại ngay trước khi ghi, TRONG CHÍNH giao dịch ghi ở mức `Serializable` (A-140 C3, lessons #26): Xoá đơn, Sửa (kể cả Ngừng sử dụng) mở giao dịch `IsolationLevel.Serializable`; Xoá hàng loạt (Atomic) đếm trong `ValidateInTransaction` của bộ chạy lô (giao dịch lô `Serializable`) — KHÔNG đếm ở bước kiểm trước giao dịch. Ngừng sử dụng hàng loạt (không Atomic): bước xử lý từng dòng TỰ mở giao dịch `Serializable`, đếm lại tầng / phòng đang Sử dụng rồi mới ghi (A-145 — đóng nợ «Ngừng hàng loạt ↔ thêm con»; Thêm tầng / phòng đọc lại Trạng thái khu vực trong giao dịch `Serializable` của nó).
+- **Handling:** nếu lúc đếm lại đã vi phạm ⇒ chặn như 9.7 / 9.9. Không có khoá ngoại vật lý (A-60): khoá khoảng của phép đếm giữ tới khi commit nên bản ghi tham chiếu chen vào phải CHỜ (không còn khe hở); hai giao dịch tranh chấp có thể bế tắc ⇒ một bên bị huỷ cả lượt, KHÔNG ghi gì, người dùng làm lại (sửa 2026-12-01 theo A-140 C3).
 - **Confidence:** ⚠️ Verify
+
+### 9.21 Sửa bản ghi người khác vừa đổi (ERR-STATE)
+- **Trigger:** hai người cùng mở hộp Sửa cùng một khu vực; người thứ nhất Lưu (hoặc Đặt Sử dụng / Ngừng sử dụng hàng loạt chạy) trước khi người thứ hai Lưu.
+- **Detection:** lệnh Sửa mang `ExpectedUpdatedDate` = mốc `UpdatedDate` (chưa sửa ⇒ `CreatedDate`) lúc mở hộp; máy chủ so theo tick với mốc đang lưu, và `UpdatedDate` là concurrency token nên người khác ghi chen giữa lúc so và lúc lưu cũng bị bắt (A-140 C2).
+- **Handling:** Reject ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (trường `ExpectedUpdatedDate`), KHÔNG ghi, KHÔNG nhật ký; giao diện báo câu đó và nạp lại bản mới nhất vào hộp. «Lưu» giữ hộp mở dùng mốc của bản vừa lưu nên lần lưu thứ hai của CHÍNH người dùng không bị chặn. Thiếu mốc ⇒ 400 «Thiếu mốc thời gian…». Bị chọn làm nạn nhân deadlock (1205) ở giao dịch SERIALIZABLE của Thêm / Sửa / Xoá ⇒ «Dữ liệu vừa được người khác đổi cùng lúc — chưa ghi gì. Hãy tải lại rồi thử lại.», không ghi; hàng loạt: dòng mang mã CONCURRENT_WRITE (deadlock) / ERR-STATE (ghi chen).
+- **Nợ đã biết:** Đặt Ngừng sử dụng HÀNG LOẠT chạy từng dòng (không atomic) nên KHÔNG đóng khe với lượt «thêm con» chen vào giữa bước kiểm của bộ chạy lô và lúc ghi dòng — chấp nhận, ghi nợ (điều phối chốt sau review A-140, mặc định reviewer); Sửa / Ngừng từng bản ghi đã đóng khe bằng SERIALIZABLE.
+- **Confidence:** ✅ Cert (A-140, dev «chốt hết theo đề xuất»; review N1 / N8)
 
 ## 10. Notes
 

@@ -1,0 +1,133 @@
+// room-plan.component.scss — CHỈ (ui-design.md mục 3; UI đã chốt 2026-12-06): bề rộng ô lọc (biến `--rp-w-*`, U11 — `ct-field` nhận `class`), chuỗi flex để THÂN Lịch lấp phần còn lại của khung nhìn
+// (`.fix-page--fill` của lõi chỉ nối tới `.tParentLoading` qua `:has(.scroll-table.is-fill)` — màn này không dùng g-table-template), hai luật UL7 / UL8 của hàng công cụ,
+// dải chọn cao cố định một dòng; cỡ ô phòng của Bảng phòng (lượt 2 — `--rp-w-tile` / `--rp-h-tile`, thân đọc qua kế thừa biến); lớp tông cho chú giải (popover vẽ từ mẫu
+// của trang). Token lõi; không màu / cỡ chữ cứng; không !important.
+
+@use './parts/room-plan-tones' as rp;
+
+@include rp.tones;
+
+:host {
+  --rp-w-tile: 9rem;        // ô phòng Bảng phòng: «B201» + 3 cờ · «Không làm phiền» · người đặt (cắt «…»)
+  --rp-h-tile: 4.5rem;      // 3 dòng; 5 tầng × 6 phòng + dòng ngoài tập cho thuê
+
+  // Bề rộng ô lọc (dev góp ý #10 — «input đừng bé quá»): đủ chữ + nhãn nổi + nút ở ĐÚNG cỡ ô sm; đã điền sẵn (ca `?state=filtered`) vẫn đọc được.
+  --rp-w-date: 10.5rem;     // «26/11/2026» + nút lịch
+  --rp-w-roomtype: 13rem;   // «Loại phòng» + «STD-S - Standard đơn…» (nhiều giá trị: lõi nối chữ rồi cắt «…»; danh sách đủ ở bảng chọn)
+  --rp-w-zone: 11rem;       // «A - Khối A»
+  --rp-w-floor: 12rem;      // «A · Tầng 1, A · Tầng 2» (hai tầng vừa trọn)
+  --rp-w-booking: 12rem;    // mã đặt phòng 2–20 ký tự (14 ký tự «BK-2026-000001» vừa)
+  --rp-w-search: 11rem;     // số phòng / từ khoá + kính lúp
+  --rp-w-chips: 33rem;      // cụm chip (cơ sở flex): hai cụm của Bảng phòng không vừa một hàng ở 1366 ⇒ CẢ cụm thứ hai xuống dòng (1920 vừa một hàng)
+  --rp-w-chips-hk: 46rem;   // cụm «Buồng phòng» 6 chip (đến «Không làm phiền», «Cần dọn gấp») — 33rem làm chip cuối bị gom «+1» dù hàng còn chỗ
+}
+
+.rp-w-date { inline-size: var(--rp-w-date); }
+.rp-w-roomtype { inline-size: var(--rp-w-roomtype); }
+.rp-w-zone { inline-size: var(--rp-w-zone); }
+.rp-w-floor { inline-size: var(--rp-w-floor); }
+.rp-w-booking { inline-size: var(--rp-w-booking); }
+.rp-w-search { inline-size: var(--rp-w-search); }
+
+// Lấp khung nhìn (chỉ có tác dụng trong `.fix-page--fill` — Lịch): trang → khung viền → thân → bảng (bảng tự cuộn 2 chiều).
+.rp-page { flex: 1 1 auto; min-block-size: 0; }
+.rp-frame { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; container: rp-frame / inline-size; }   // container query của thân (Bảng: thu / phóng ô theo bề rộng khung — R-04 / R-17)
+.rp-body { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
+// NẠP LẠI (dev góp ý #16b): giữ nội dung cũ, mờ nhẹ (token lõi --g-dur-fast = 120 ms; không đổi bố cục — chỉ opacity); thanh tiến trình mảnh nằm trong chỗ chừa sẵn `.g-table-progress-slot` của lõi.
+.rp-body { transition: opacity var(--g-dur-fast) var(--g-ease-out); }
+.rp-body.is-loading { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .rp-body { transition: none; } }
+
+// «Cập nhật lúc …» / «Không làm mới được — Thử lại» trên đầu trang: ô CỐ ĐỊNH bề rộng, canh phải, một dòng — đổi chữ không đẩy nút bên cạnh.
+.rp-updated {
+  order: -1;   // khung nút của đầu trang là flex, nội dung chiếu vào đứng SAU các nút ⇒ đưa lên trước để nút sát mép phải (dev #17)
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--g-space-1);
+  box-sizing: border-box;
+  inline-size: 16rem;
+  block-size: var(--g-space-6);   // thấp hơn nút của đầu trang ⇒ KHÔNG làm đầu trang cao thêm (giữ số dòng phòng thấy được)
+  line-height: 1;
+  white-space: nowrap;
+  overflow: visible;   // nút «Thử lại» (sm) cao hơn ô: tràn đều hai phía, không đổi chiều cao đầu trang
+}
+.rp-updated__icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; color: var(--g-color-warn); }
+
+
+// Hàng công cụ: cụm ngày ‹ ô › không gãy; cụm chip của Bảng phòng giữ nguyên một khối (hẹp thì CẢ cụm xuống dòng).
+.rp-toolbar__date { flex-wrap: nowrap; }
+// Nhóm nhỏ không gãy giữa chừng: Tìm phòng + Xoá lọc · Số ngày xem · cụm Thang / Màu thanh / Chú giải (hàng hẹp thì CẢ nhóm xuống dòng).
+.rp-toolbar__search, .rp-toolbar__days, .rp-toolbar__opts { flex-wrap: nowrap; }
+// Cụm chip có bề ngang THẬT (cơ sở --rp-w-chips, giãn lấp hàng) để hàng chip co giãn của lõi đo đúng chỗ — cụm co theo nội dung thì chip bị gom «+N» dù còn chỗ.
+.rp-toolbar__chips { flex: 1 1 var(--rp-w-chips); flex-wrap: nowrap; min-inline-size: 0; }
+.rp-toolbar__chips--hk { flex-basis: var(--rp-w-chips-hk); }
+
+// UL7 — chip đứng cùng hàng với cụm khác: bỏ đệm đáy của lõi, cao bằng ô sm.
+.rp-toolbar g-status-chips ::ng-deep .status-chips { padding: 0; min-block-size: var(--g-space-7); }
+// UL8 — ô trong hàng công cụ không chừa vùng chữ lỗi / gợi ý ở đáy (ghi chú `note` của ct-field là phần tử riêng, không bị ẩn).
+.rp-toolbar ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
+
+// Dải chọn ④: MỘT dòng, cao cố định (gợi ý ↔ đang chọn không đổi chiều cao — 0b #4); viền khung dùng của `.tParentLoading`.
+.rp-strip { align-items: center; padding-block: var(--g-space-1); border-radius: 0; }
+.rp-strip__row { flex-wrap: nowrap; min-block-size: var(--g-space-7); min-inline-size: 0; }
+
+// Dải chọn: tóm tắt «N phòng · M đêm» co được (cắt «…», chú thích đủ ở title) để nút Tạo đơn / Bỏ chọn luôn hiện.
+.rp-strip__sum { flex: 0 1 auto; min-inline-size: 0; }
+
+// Nội dung popover chú giải: chip xuống dòng trong bề ngang vừa đọc.
+.rp-legend { max-inline-size: 34rem; }
+
+// Mẫu thang Giờ trong chú giải: ô nhỏ có vạch ngày (đậm) + vạch 6 giờ (mờ); ô đoạn đè giờ gạch chéo cam. Vẽ lại đúng kiểu của thân Lịch (`.rp-hour` / `.rp-hour__ov`).
+.rp-legend__lines,
+.rp-legend__ov {
+  display: inline-block;
+  box-sizing: border-box;
+  inline-size: var(--g-space-6);
+  block-size: var(--g-space-4);
+  border: 1px solid var(--g-color-outline-variant);
+}
+.rp-legend__lines {
+  background-image:
+    linear-gradient(90deg, var(--g-color-outline) 0 1px, transparent 1px),
+    repeating-linear-gradient(90deg, var(--g-color-outline-variant) 0 1px, transparent 1px 25%);
+  background-size: 100% 100%;
+}
+.rp-legend__ov {
+  border-color: var(--g-color-warn);
+  background: repeating-linear-gradient(135deg, var(--g-color-warn) 0 2px, transparent 2px 5px);
+}
+
+// Cụm phải của hàng B (Bảng phòng): «Chọn tất cả · Chế độ gọn · Chú giải» KHÔNG xuống dòng (hàng không cao thêm).
+.rp-toolbar__right { flex-wrap: nowrap; min-inline-size: 0; }
+.rp-legend__hk { display: inline-flex; align-items: center; gap: var(--g-space-1); .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; } }
+
+// ───────── LƯỢT 5 (ui-review R-03 / R-04 / R-05 / R-22) ─────────
+// Hàng công cụ GỌN: đệm dọc 8px (lõi 12px) ⇒ mỗi hàng thấp 16px — Lịch thêm chỗ cho ≥ 13 dòng phòng ở 1366 × 768; dải chọn của Lịch bỏ đệm dọc riêng (hàng đã cao tối thiểu một dòng).
+.rp-toolbar { padding-block: var(--g-space-2); }
+.rp-strip { padding-block: 0; }
+
+// KHUNG HẸP (container query trên `.rp-frame`; ≈ màn ≤ 1280): thu ô lọc một nấc + ẩn nhãn chữ «Màu thanh» / «Số ngày» (tên ở aria + tooltip) để hàng A và B của Lịch vẫn MỖI hàng một dòng (không 4 hàng công cụ).
+@container rp-frame (max-width: 64rem) {
+  .rp-toolbar { --rp-w-date: 9.5rem; --rp-w-roomtype: 11rem; --rp-w-zone: 9rem; --rp-w-floor: 10rem; --rp-w-booking: 10rem; --rp-w-search: 9.5rem; }
+  .rp-toolbar__lbl { display: none; }
+}
+
+// THANH CHỌN NHIỀU PHÒNG (Bảng phòng, R-05): DÍNH ĐÁY MÀN bằng vị trí cố định (fixed) — ra khỏi luồng nên hiện ra KHÔNG đẩy / dời gì (đo CLS ≈ 0), không bị khung `.rp-frame` (overflow:hidden) cắt;  trong luồng
+// sticky trong luồng bị cắt đáy 8px khi trang cao hơn màn. Đặt góc phải dưới (không che thanh bên trái). Chỉ hiện khi có phòng được chọn.
+.rp-bulk {
+  position: fixed;
+  inset-inline-end: var(--g-space-6);
+  inset-block-end: var(--g-space-4);
+  max-inline-size: calc(100vw - 2 * var(--g-space-6));
+  z-index: 3;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--g-space-2);
+  padding: var(--g-space-2) var(--g-space-3);
+  border: 1px solid var(--g-color-outline-variant);
+  border-radius: var(--g-radius-md);
+  background: var(--g-color-surface);
+  box-shadow: var(--g-shadow-lg);
+}
+.rp-bulk__n { min-inline-size: 7.5rem; white-space: nowrap; }   // «Đã chọn 5 phòng» ↔ «Đang đặt…» cùng ô — nút không nhảy chỗ

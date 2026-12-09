@@ -43,6 +43,9 @@
       @if (!$last) { <mat-icon class="g-icon-baseline" aria-hidden="true">chevron_right</mat-icon> }
     }
   </nav>
+  @if (hotelChanged) {
+    <div class="g-note g-note--warn" role="alert"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ 'room.hotelChanged' | translate }}</span></div></div>
+  }
   @switch (step) {
     @case ('input') {
       <form [formGroup]="form" class="body-modal g-w-100" (ngSubmit)="preview()">

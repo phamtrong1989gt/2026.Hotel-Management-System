@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-26 (GEN) · `fp` = `d3dae400e18b2415`
+- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `7fa5e5f289f08d1d`
 - Đã sinh (2026-11-26, đợt 1 F-11-01): spec 5 tệp · BE + H3 + script `sso-080` · FE `main/night-audit` · test BE 31 ca / FE 11 ca. Đã review độc lập vòng một (0 blocker / 6 major / 8 minor) và sửa vòng hai; CHƯA review lại, CHƯA chạy SQL / trình duyệt.
+- Đợt 2 (A-114, 2026-12-01, pt-dev `spec,be`): spec cập nhật (PRD §13, 10 endpoint, 7 màn) · BE Đóng ngày / Mở lại ngày / Nhật ký + cơ chế `INightAuditCheck` + 9 kiểm ở module chủ · `sso-102` · test BE `Modules/NightAudit` 78 ca. FE đợt 2 CHƯA làm (lượt `fe` riêng — 7 màn > 3).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối ghi history `row` (Bước 5); dev chạy `scripts/sql/2026-11-26_sso-080_night-audit.sql` và cấp quyền `NightAudit/Index`.
+- Điều phối: review độc lập đợt 2 BE, giao lượt `fe` (màn Đóng ngày / Mở lại ngày / Nhật ký), rồi ghi history `row` (Bước 5).
+- Dev: chạy `sso-080` (nếu chưa) + `2026-12-01_sso-102_night-audit-dot-2.sql`, cấp quyền `NightAudit/CloseDay` · `ReopenDay` · `Detail`; tạo bảng `dbo.NightAuditLog` ở CSDL PMS; thử khoá XLOCK / HOLDLOCK trên SQL Server thật.
 
 ## Không đụng
 

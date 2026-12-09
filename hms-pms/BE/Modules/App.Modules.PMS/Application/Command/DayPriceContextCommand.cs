@@ -22,7 +22,7 @@ public class DayPriceContextCommand
     public List<int> RoomTypeIds { get; set; } = [];
 
     /// <summary>Nhóm nguồn khách (đúng một — không có lựa chọn Tất cả).</summary>
-    [Required(ErrorMessage = "Bạn chưa chọn nhóm nguồn khách")]
-    [Range(1, int.MaxValue, ErrorMessage = "Bạn chưa chọn nhóm nguồn khách")]
+    [Required(ErrorMessage = "Bạn chưa chọn nhóm đối tác")]
+    [Range(1, int.MaxValue, ErrorMessage = "Bạn chưa chọn nhóm đối tác")]
     public int? PartnerGroupId { get; set; }
 }

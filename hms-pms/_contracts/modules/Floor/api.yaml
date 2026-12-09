@@ -40,7 +40,7 @@ root:
   - action: GetById
     method: GET
     route: GetById/{id}
-    permission: Index                      # R67: GetById nhận Index HOẶC Detail; theo Zone / RoomType dùng Index (Detail vẫn seed nhưng không endpoint nào dùng) [AI-PROPOSED]
+    permission: Index                      # R67: GetById nhận Index HOẶC Detail; theo Zone / RoomType dùng Index (Detail ĐÃ BỎ khỏi sso-070 — A-145) [AI-PROPOSED]
     params: [id: int]
     response: "FloorDTO"
     note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\" (F-02-03 luồng Sửa bước 1); Id của khách sạn khác ⇒ 403 HotelAccessDeniedException (R-02-03-1; A-84 §3). DTO mang ZoneId + ZoneName cho ô Khu vực chỉ đọc."
@@ -100,6 +100,7 @@ root:
       NOT_FOUND / 403 (hàm THEO ID có phạm vi — Id khách sạn khác ⇒ 403 HotelAccessDeniedException, A-84 §3) → Status BẮT BUỘC (lệnh Sửa không có mặc định bool) → miền Order 0–9999 (cùng bắt buộc + độ dài Code / Name) → trùng Mã (theo khách sạn) / Tên (theo khu vực HIỆN CỦA tầng) loại trừ chính bản ghi
       → Status false→true: khu vực cha Status = false ⇒ PARENT_INACTIVE «Hãy dùng lại khu vực [Mã] trước», field Status (R-02-03-11) → Status true→false: còn Room.Status = 1 ⇒ CHILD_ACTIVE nêu số phòng «Tầng còn N phòng đang Sử dụng, không thể ngừng sử dụng» (R-02-03-12; câu chữ [AI-PROPOSED] như F-02-03).
       HotelId và ZoneId KHÔNG đổi (R-02-03-1/2; EditFloorCommand không có ZoneId — giá trị lạ bị bỏ qua, DEVIATION D5). Còn phòng đã ngừng (tổng > 0, đang Sử dụng = 0) ⇒ cảnh báo M4 là bước của giao diện — máy chủ không ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION].
+      ExpectedUpdatedDate bắt buộc (A-140 C2): mốc UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; thiếu ⇒ 400 «Thiếu mốc thời gian…»; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (field ExpectedUpdatedDate), KHÔNG ghi, giao diện nạp lại; người khác ghi chen giữa lúc kiểm và lúc lưu (UpdatedDate là concurrency token) ⇒ cùng ERR-STATE. Giao dịch ghi SERIALIZABLE (A-140 C3).
 
   - action: Delete
     method: DELETE
@@ -107,7 +108,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "FloorDTO"
-    note: "Nạp bằng hàm THEO ID có phạm vi: Id khách sạn khác ⇒ 403, không còn ⇒ NOT_FOUND (A-84 §3). Đếm Room.FloorId (mọi trạng thái, DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-03-14). Không cascade, không xoá mềm."
+    note: "Nạp bằng hàm THEO ID có phạm vi: Id khách sạn khác ⇒ 403, không còn ⇒ NOT_FOUND (A-84 §3). Đếm Room.FloorId (mọi trạng thái, DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-03-14). Không cascade, không xoá mềm. Người khác sửa / bật-tắt bản ghi giữa lúc nạp và lúc xoá (concurrency token UpdatedDate) ⇒ đọc lại: còn ⇒ ERR-STATE (Field ExpectedUpdatedDate, không xoá), mất ⇒ NOT_FOUND (A-145)."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận), M4 (đổi Status bật→tắt, R-02-03-13) và g-note CHILD_ACTIVE của M2 (R-02-03-12).
@@ -161,7 +162,7 @@ root:
     permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND; dòng dưới khu vực đang Ngừng sử dụng ⇒ PARENT_INACTIVE «Hãy dùng lại khu vực [Mã] trước» theo dòng (R-02-03-11; Validate gom MỘT truy vấn trạng thái khu vực cho cả lô), các dòng khác vẫn xử lý. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận."
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND; dòng dưới khu vực đang Ngừng sử dụng ⇒ PARENT_INACTIVE «Hãy dùng lại khu vực [Mã] trước» theo dòng (R-02-03-11; Validate gom MỘT truy vấn trạng thái khu vực cho cả lô), các dòng khác vẫn xử lý. PerRow TỰ bọc MỘT giao dịch SERIALIZABLE mỗi dòng và ĐỌC LẠI Status khu vực trước khi ghi — khu vực bị ngừng chen vào sau Validate vẫn bị PARENT_INACTIVE; bế tắc ⇒ CONCURRENT_WRITE (A-145). Mốc UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (luôn tăng — A-145). UpdatedUser = ctx.ActorId (R53.O). KHÔNG cần xác nhận."
 
   - action: BatchDeactivate
     method: POST
@@ -169,14 +170,19 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (nêu số phòng; các dòng khác vẫn xử lý — R-02-03-12, Validate gom MỘT truy vấn đếm Room.Status = 1). Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này."
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (nêu số phòng; các dòng khác vẫn xử lý — R-02-03-12, Validate gom MỘT truy vấn đếm Room.Status = 1; PerRow TỰ bọc MỘT giao dịch SERIALIZABLE mỗi dòng và ĐẾM LẠI phòng đang Sử dụng trước khi ghi — phòng bật / thêm chen vào sau Validate vẫn bị CHILD_ACTIVE; bế tắc ⇒ CONCURRENT_WRITE — A-145). Mốc UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (luôn tăng — A-145). Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này."
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — CHỈ EditFloorCommand lệch tập suy diễn: thêm ExpectedUpdatedDate (chỉ ở lệnh, không lưu — A-140 C2, 2026-12-01)
 # Tập suy ra từ model.yaml (R56): CreateFloorCommand = [ZoneId, Code, Name, Order, Status]; EditFloorCommand = [Id, Code, Name, Order, Status]
 # (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai; ZoneId immutable ⇒ KHÔNG có ở Sửa). Không có trường commandOnly (không luật xác nhận phụ) ⇒ không lệch suy diễn ⇒ không cần khối commands.
 # ZoneId / Order: thuộc tính lệnh int? + [Required] (Order thêm [Range 0..9999]) để client bỏ trường bị từ chối, không âm thầm 0 (xem model.yaml).
 # ═════════════════════════════════════════════════════════════════════════════
+
+commands:
+  EditFloorCommand:
+    fields: [Id, Code, Name, Order, Status, ExpectedUpdatedDate]
+    reason: "ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, CatalogEditStamp)"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

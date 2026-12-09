@@ -10,6 +10,7 @@ using App.Modules.PMS.Persistence;
 using App.Tests.PMS.HotelScope;
 using App.Tests.PMS.Modules.Hotel;
 using Microsoft.Data.Sqlite;
+using PTCore.Persistence.Base;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -66,6 +67,8 @@ public sealed class CustomerServiceRig : IDisposable
         HttpContextStub.EnsureInit();
         Connection = new SqliteConnection("DataSource=:memory:");
         Connection.Open();
+        // #110 A7: tìm nhanh họ tên qua AccentInsensitiveFilter (COLLATE của SQL Server) — SQLite cần khai bảng so sánh cùng tên để câu CHẠY được (bỏ dấu kiểm ở CustomerQuickSearchAccentTests)
+        Connection.CreateCollation(AccentInsensitiveFilter.Collation, (a, b) => string.Compare(a, b, StringComparison.OrdinalIgnoreCase));
         using var schema = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
         schema.Database.EnsureCreated();
         SeedHotel(1, "KS1", Dept1);
@@ -86,6 +89,25 @@ public sealed class CustomerServiceRig : IDisposable
 
     public List<ApplicationUser> Users { get; } = [new() { Id = ActorId, UserName = "letan", DisplayName = "Lễ tân 1" }];
 
+    /// <summary>Mức cô lập mỗi giao dịch dịch vụ / lệnh đã xin (mọi request của giàn thử, theo thứ tự) — test A-142 (Serializable).</summary>
+    public List<System.Data.IsolationLevel> Isolations { get; } = [];
+
+    /// <summary>Việc chạy MỘT lần ở đầu thân giao dịch kế tiếp (bên trong giao dịch, trên context của request) — vd ném bế tắc 1205. Tự xoá trước khi chạy.</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
+    /// <summary>Việc chạy MỘT lần NGAY TRƯỚC giao dịch kế tiếp, NGOÀI mọi giao dịch (vd «lần gửi song song» commit thật rồi ném bế tắc). Tự xoá trước khi chạy.</summary>
+    public Func<Task>? BeforeNextTransaction { get; set; }
+
+    /// <summary>Mốc khoá lạc quan hiện tại của một khách (<c>UpdatedDate ?? CreatedDate</c> — CatalogEditStamp), đọc qua GetById của khách sạn <paramref name="departmentId"/>.</summary>
+    /// <param name="customerId">Id khách.</param>
+    /// <param name="departmentId">Đơn vị của vai trò (mặc định khách sạn 1).</param>
+    /// <returns>Mốc để gán <c>ExpectedUpdatedDate</c>.</returns>
+    public DateTime Stamp(int customerId, int departmentId = Dept1)
+    {
+        var dto = Request(departmentId).Service.GetById(customerId, null).GetAwaiter().GetResult().Data!;
+        return CatalogEditStamp.Of(dto.UpdatedDate, dto.CreatedDate);
+    }
+
     public CustomerRequest Request(int departmentId, ILogService? logOverride = null)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
@@ -98,7 +120,7 @@ public sealed class CustomerServiceRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = logOverride ?? new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new CustomerTransactionProbe(new TransactionExecutor(db), this, db);
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var logs = new ListLogger<CustomerService>();
         var commandLogs = new ListLogger<CustomerCommands>();

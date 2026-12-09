@@ -4,7 +4,7 @@ using App.Modules.PMS.Domain.HotelScope;
 
 namespace App.Tests.PMS.Modules.Service;
 
-/// <summary>Gán dịch vụ cấu hình (R-02-12-1…19): sáu dòng cố định, điều kiện dịch vụ đủ điều kiện (R-02-12-4…8), Đổi giải phóng dịch vụ cũ, chọn lại chính dịch vụ ⇒ không đổi, Bỏ gán, <c>hotelId</c> chỉ là lựa chọn (A-88 ⇒ 403).</summary>
+/// <summary>Gán dịch vụ cấu hình (R-02-12-1…20): bảy dòng cố định (DEPOSIT thêm cuối 2026-12-03, luật dịch vụ riêng R-02-12-20), điều kiện dịch vụ đủ điều kiện (R-02-12-4…8), Đổi giải phóng dịch vụ cũ, chọn lại chính dịch vụ ⇒ không đổi, Bỏ gán, <c>hotelId</c> chỉ là lựa chọn (A-88 ⇒ 403).</summary>
 public sealed class HotelServiceBindingTests : IDisposable
 {
     private readonly ServiceServiceRig _rig = new();
@@ -21,18 +21,22 @@ public sealed class HotelServiceBindingTests : IDisposable
 
     private ServiceRequest Request(int dept = ServiceServiceRig.Dept1) => _rig.Request(dept);
 
-    private static SaveHotelServiceBindingCommand Bind(string code, int serviceId, int? hotelId = null) => new() { BindingCode = code, ServiceId = serviceId, HotelId = hotelId };
+    /// <summary>Lệnh Gán / Đổi; <paramref name="expected"/> = dịch vụ giao diện ĐANG THẤY ở dòng (null = «Chưa gán» — A-142, decisions #5).</summary>
+    private static SaveHotelServiceBindingCommand Bind(string code, int serviceId, int? hotelId = null, int? expected = null) => new() { BindingCode = code, ServiceId = serviceId, HotelId = hotelId, ExpectedServiceId = expected };
+
+    /// <summary>Tham số Bỏ gán: dịch vụ đang thấy ở dòng + khách sạn (lựa chọn).</summary>
+    private static DeleteHotelServiceBindingCommand Unbind(int? expected, int? hotelId = null) => new() { ExpectedServiceId = expected, HotelId = hotelId };
 
     [Fact]
-    public async Task Bang_LuonSauDongCoDinhTheoThuTu_DongChuaGanTrong()
+    public async Task Bang_LuonBayDongCoDinhTheoThuTu_DongChuaGanTrong()
     {
         var service = _rig.SeedService(1, _roomType, "TP", _unit);
         _rig.SeedBinding(1, HotelServiceBindingCodes.RoomHour, service);
 
         var board = (await Request().Binding.GetBindings(new())).Data!;
 
-        board.Select(r => r.BindingCode).Should().Equal("ROOM_DAY", "ROOM_HOUR", "EAL_IN", "EAL_OUT", "CANCEL_FEE", "COMPENSATION");
-        board.Select(r => r.IsAssigned).Should().Equal(false, true, false, false, false, false);
+        board.Select(r => r.BindingCode).Should().Equal("ROOM_DAY", "ROOM_HOUR", "EAL_IN", "EAL_OUT", "CANCEL_FEE", "COMPENSATION", "DEPOSIT");   // mã mới chỉ thêm CUỐI (CR-02)
+        board.Select(r => r.IsAssigned).Should().Equal(false, true, false, false, false, false, false);
         var row = board[1];
         (row.ServiceId, row.ServiceCode, row.Price, row.TaxRate, row.ServiceCharge, row.IsNET).Should().Be((service, "TP", 100000m, 10m, 5m, true));
     }
@@ -44,7 +48,7 @@ public sealed class HotelServiceBindingTests : IDisposable
 
         var first = await Request().Binding.SaveBinding(Bind("ROOM_DAY", service));
         _rig.Execute("DELETE FROM \"Log\"");
-        var again = await Request().Binding.SaveBinding(Bind("ROOM_DAY", service));
+        var again = await Request().Binding.SaveBinding(Bind("ROOM_DAY", service, expected: service));
 
         first.Status.Should().BeTrue(first.Message);
         again.Status.Should().BeTrue();
@@ -59,7 +63,7 @@ public sealed class HotelServiceBindingTests : IDisposable
         var newService = _rig.SeedService(1, _roomType, "MOI", _unit);
         _rig.SeedBinding(1, HotelServiceBindingCodes.RoomDay, oldService);
 
-        var response = await Request().Binding.SaveBinding(Bind("ROOM_DAY", newService));
+        var response = await Request().Binding.SaveBinding(Bind("ROOM_DAY", newService, expected: oldService));
         var reuse = await Request().Binding.SaveBinding(Bind("ROOM_HOUR", oldService));   // dịch vụ cũ đã được giải phóng ⇒ gán cho mã khác được
 
         response.Status.Should().BeTrue(response.Message);
@@ -100,6 +104,41 @@ public sealed class HotelServiceBindingTests : IDisposable
         _rig.Count("SELECT COUNT(*) FROM \"HotelServiceBinding\"").Should().Be(2, "chỉ ROOM_HOUR (có sẵn) và ROOM_DAY ← KHONG_NET");
     }
 
+    /// <summary>R-02-12-20 (dev chốt 2026-12-03): DEPOSIT nhận dịch vụ loại Payment + PaymentKind Deposit đang Sử dụng; từ chối Revenue, Payment thường, loại / dịch vụ Ngừng; sáu mã cũ KHÔNG nhận dịch vụ đặt cọc (luật cũ không nới).</summary>
+    [Fact]
+    public async Task Deposit_ChiNhanDichVuDatCoc_SauMaCuKhongDoiLuat()
+    {
+        var depositType = _rig.SeedType(1, "COC", 1, paymentKind: 1);
+        var payType = _rig.SeedType(1, "TT", 1, paymentKind: 0);
+        var stoppedDepositType = _rig.SeedType(1, "COC_NG", 1, paymentKind: 1, active: false);
+        var deposit = _rig.SeedService(1, depositType, "A_COC", null, isNet: false);
+        var otherDeposit = _rig.SeedService(1, depositType, "B_COC", null, isNet: false);
+        var payment = _rig.SeedService(1, payType, "C_TT", null, isNet: false);
+        var revenue = _rig.SeedService(1, _roomType, "D_PHONG", _unit);
+        var stopped = _rig.SeedService(1, depositType, "E_NG", null, isNet: false, active: false);
+        var stoppedType = _rig.SeedService(1, stoppedDepositType, "F_LOAI_NG", null, isNet: false);
+        const string notEligibleDeposit = "Dịch vụ phải thuộc khách sạn này, đang sử dụng và thuộc loại dịch vụ Payment có loại thanh toán Đặt cọc";
+        const string notEligible = "Dịch vụ phải thuộc khách sạn này, thuộc loại dịch vụ Revenue và loại đó phải có yêu cầu gắn phòng";
+
+        async Task<string> MessageOf(string code, int id) => (await Request().Binding.SaveBinding(Bind(code, id))).Message;
+
+        (await MessageOf("DEPOSIT", revenue)).Should().Be(notEligibleDeposit);
+        (await MessageOf("DEPOSIT", payment)).Should().Be(notEligibleDeposit);
+        (await MessageOf("DEPOSIT", stopped)).Should().Be(notEligibleDeposit);
+        (await MessageOf("DEPOSIT", stoppedType)).Should().Be(notEligibleDeposit);
+        (await MessageOf("ROOM_DAY", deposit)).Should().Be(notEligible, "sáu mã cũ giữ R-02-12-4 — không nhận dịch vụ đặt cọc");
+        (await MessageOf("CANCEL_FEE", deposit)).Should().Be(notEligible);
+        var forDeposit = (await Request().Binding.SearchEligibleServices(new HotelServiceBindingServiceLookupCommand { BindingCode = "DEPOSIT" })).Data!;
+        var forRoomDay = (await Request().Binding.SearchEligibleServices(new HotelServiceBindingServiceLookupCommand { BindingCode = "ROOM_DAY" })).Data!;
+        var saved = await Request().Binding.SaveBinding(Bind("DEPOSIT", deposit));
+
+        forDeposit.Select(s => s.Code).Should().Equal("A_COC", "B_COC");
+        forRoomDay.Select(s => s.Code).Should().Equal("D_PHONG");
+        saved.Status.Should().BeTrue(saved.Message);
+        _rig.Rows("SELECT BindingCode, ServiceId FROM \"HotelServiceBinding\"").Should().Equal($"DEPOSIT|{deposit}");
+        otherDeposit.Should().BeGreaterThan(0);
+    }
+
     [Fact]
     public async Task MaNgoaiSauMa_VaThieuDichVu_BiTuChoi()
     {
@@ -119,8 +158,8 @@ public sealed class HotelServiceBindingTests : IDisposable
         var service = _rig.SeedService(1, _roomType, "TP", _unit);
         _rig.SeedBinding(1, HotelServiceBindingCodes.RoomDay, service);
 
-        var first = await Request().Binding.DeleteBinding("ROOM_DAY", new());
-        var second = await Request().Binding.DeleteBinding("ROOM_DAY", new());
+        var first = await Request().Binding.DeleteBinding("ROOM_DAY", Unbind(service));
+        var second = await Request().Binding.DeleteBinding("ROOM_DAY", Unbind(service));
 
         first.Status.Should().BeTrue(first.Message);
         first.Data!.IsAssigned.Should().BeFalse("dòng trở về «Chưa gán»");
@@ -144,7 +183,7 @@ public sealed class HotelServiceBindingTests : IDisposable
         foreignBoard.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>();
 
         var foreignDelete = Request();
-        (await foreignDelete.Binding.DeleteBinding("ROOM_DAY", new HotelServiceBindingBoardCommand { HotelId = 2 })).Status.Should().BeFalse();
+        (await foreignDelete.Binding.DeleteBinding("ROOM_DAY", Unbind(service, hotelId: 2))).Status.Should().BeFalse();
         foreignDelete.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>();
 
         var foreignService = Request();
@@ -182,7 +221,7 @@ public sealed class HotelServiceBindingTests : IDisposable
         // Giữa «đã nạp dòng gán» và «lưu» người khác bỏ gán dòng đó (hook chạy ở lần đầu dịch vụ đọc UserId = điền UpdatedUser).
         var request = _rig.Request(ServiceServiceRig.Dept1, onUserIdRead: () => _rig.Execute("DELETE FROM \"HotelServiceBinding\" WHERE BindingCode = 'ROOM_DAY'"));
 
-        var response = await request.Binding.SaveBinding(Bind("ROOM_DAY", newService));
+        var response = await request.Binding.SaveBinding(Bind("ROOM_DAY", newService, expected: oldService));
 
         (response.Status, response.Message).Should().Be((false, "Dữ liệu không tồn tại"), request.Errors);
         // (Không đếm lại dòng: hook xoá cùng kết nối / cùng giao dịch SQLite nên bị rollback cùng giao dịch ghi — chỉ phản hồi + nhật ký lỗi là thứ kiểm được.)
@@ -197,7 +236,7 @@ public sealed class HotelServiceBindingTests : IDisposable
         // Hook chạy ở lần đầu LogService đọc UserId = ngay trước khi lưu: người khác bỏ gán trước ⇒ DELETE chạm 0 dòng.
         var request = _rig.Request(ServiceServiceRig.Dept1, onUserIdRead: () => _rig.Execute("DELETE FROM \"HotelServiceBinding\" WHERE BindingCode = 'ROOM_DAY'"));
 
-        var response = await request.Binding.DeleteBinding("ROOM_DAY", new());
+        var response = await request.Binding.DeleteBinding("ROOM_DAY", Unbind(service));
 
         (response.Status, response.Message).Should().Be((false, "Dữ liệu không tồn tại"), request.Errors);
     }

@@ -135,7 +135,7 @@ public partial class FloorService : IFloorService
     /// (khu vực khách sạn KHÁC ⇒ <c>HotelAccessDeniedException</c> ⇒ 403; không tồn tại ⇒ lỗi dưới ô Khu vực — R-02-03-1, A-84 mục 2) → khu vực Ngừng sử dụng ⇒ PARENT_INACTIVE «Khu vực [Mã] đã ngừng sử dụng» dưới ô Khu vực (R-02-03-11) → trùng Mã THEO KHÁCH SẠN rồi trùng Tên THEO KHU VỰC,
     /// kể cả tầng Ngừng sử dụng, không phân biệt hoa thường (R-02-03-4/6/7; Mã qua <c>DuplicateValidator</c>, Tên pre-check riêng — GAP G6). <c>HotelId</c> do <c>HotelScopedRepository.AddAsync</c> gán từ ngữ cảnh khách sạn (giá trị nào khác bị bỏ — R-02-03-1); đơn vị chưa gán khách sạn ⇒ <c>HotelContextRequiredException</c> (fail-closed, 400).
     /// Điền CreatedDate / CreatedUser = người đang đăng nhập (R-02-03-16, A-59). KHÔNG tự tăng Thứ tự khi lưu (R-02-03-9).
-    /// [Side-effect] ĐỌC LẠI <c>Status</c> khu vực TRONG chính giao dịch ghi (A-85 — không khoá hàng, khoảng hở nhỏ bù bằng chiều ngược của Zone #8; GAP G2) rồi ghi <c>dbo.Floor</c> + MỘT dòng <c>adm.Log</c> mỗi trường (A-67) trong CÙNG giao dịch (khoá chỉ có sau lần lưu đầu); KHÔNG cache danh mục, KHÔNG phát sự kiện (F-02-03).
+    /// [Side-effect] ĐỌC LẠI <c>Status</c> khu vực TRONG chính giao dịch ghi mức SERIALIZABLE (A-85 không cho <c>UpdateWhereAsync</c>; khoá đọc giữ tới khi commit — decisions #15 bản 2026-12-01, A-140 C3; chiều ngược: Zone #8 Sửa ngừng sử dụng cũng SERIALIZABLE) rồi ghi <c>dbo.Floor</c> + MỘT dòng <c>adm.Log</c> mỗi trường (A-67) trong CÙNG giao dịch (khoá chỉ có sau lần lưu đầu); KHÔNG cache danh mục, KHÔNG phát sự kiện (F-02-03).
     /// </remarks>
     public async Task<APIResponse<FloorDTO>> Create(CreateFloorCommand model, CancellationToken ct = default)
     {
@@ -181,7 +181,7 @@ public partial class FloorService : IFloorService
                 foreach (var line in BuildCreateLogLines(data, zone.Name))
                     await _logService.AddLogAsync(data.Id, line);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (decisions #15, A-140 C3): bản đọc lại Status khu vực giữ khoá tới khi commit — Zone ngừng sử dụng chen vào giữa phải chờ, rồi bị CHILD_ACTIVE chặn vì tầng mới
 
             if (blocked != null)
                 return blocked;
@@ -197,6 +197,12 @@ public partial class FloorService : IFloorService
         {
             return APIResponseWith<FloorDTO>.WithMessage(false, MSG_DUPLICATE);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi tầng — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<FloorDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<FloorDTO>(ex); }
     }
 
@@ -205,7 +211,7 @@ public partial class FloorService : IFloorService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Trạng thái / Thứ tự / trùng / PARENT_INACTIVE / CHILD_ACTIVE.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm (PRD §5.8 / api.yaml Edit): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-03-1) → định dạng (Trạng thái bắt buộc) → bắt buộc / độ dài / miền Thứ tự (R-02-03-3/5/8) → trùng Mã (theo khách sạn) / Tên (theo khu vực HIỆN CỦA tầng) LOẠI TRỪ chính bản ghi (R-02-03-7)
+    /// [Rule] Thứ tự kiểm (PRD §5.8 / api.yaml Edit): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-03-1) → mốc <c>ExpectedUpdatedDate</c> (thiếu / lệch ⇒ ERR-STATE, A-140 C2) → định dạng (Trạng thái bắt buộc) → bắt buộc / độ dài / miền Thứ tự (R-02-03-3/5/8) → trùng Mã (theo khách sạn) / Tên (theo khu vực HIỆN CỦA tầng) LOẠI TRỪ chính bản ghi (R-02-03-7)
     /// → (Status false → true khi khu vực cha đang Ngừng sử dụng ⇒ PARENT_INACTIVE «Hãy dùng lại khu vực [Mã] trước», dưới ô Trạng thái — R-02-03-11) → (Status true → false khi còn phòng ĐANG Sử dụng ⇒ CHILD_ACTIVE nêu số phòng, dưới ô Trạng thái — R-02-03-12).
     /// Hai phép kiểm chạy TRONG giao dịch ghi (đọc lại / đếm lại ngay trước khi ghi). KHÔNG đòi cờ xác nhận khi chỉ còn phòng đã ngừng — cảnh báo M4 là của giao diện (R-02-03-13) [AI-PROPOSED; NEEDS CONFIRMATION: Q3].
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"]. <c>HotelId</c> và <c>ZoneId</c> không bao giờ đổi (lệnh không mang — R-02-03-1/2).
@@ -219,6 +225,12 @@ public partial class FloorService : IFloorService
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
             if (existing == null)
                 return APIResponseWith<FloorDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2): thiếu mốc / mốc lệch (người khác đã sửa, bật / tắt hàng loạt sau lúc mở hộp) ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại bản ghi.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<FloorDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return APIResponseWith<FloorDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
             // [Guard] Status là nullable BẮT BUỘC ở lệnh sửa (không mặc định — chỉ lệnh THÊM mới mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → giá trị mặc định lặng lẽ.
             // Đường API đã bị chặn bởi [Required] ở lệnh; guard này che đường gọi trực tiếp dịch vụ (không qua MVC).
@@ -242,15 +254,16 @@ public partial class FloorService : IFloorService
             if (changeLines.Count == 0)
                 return APIResponseWith<FloorDTO>.StatusOk(await ToDtoAsync(existing, zoneName: null, ct));
 
-            // Kiểm lại + ghi trong MỘT giao dịch: vi phạm PARENT_INACTIVE / CHILD_ACTIVE thì trả lỗi, không ghi gì (giao dịch trống).
-            // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
+            // Kiểm lại + ghi trong MỘT giao dịch SERIALIZABLE (A-140 C3): đọc lại Status khu vực / đếm phòng đang Sử dụng giữ khoá khoảng tới khi commit ⇒ khu vực ngừng / phòng thêm chen vào giữa phải chờ;
+            // vi phạm PARENT_INACTIVE / CHILD_ACTIVE thì trả lỗi, không ghi gì (giao dịch trống). Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<FloorDTO>?>(async () =>
             {
                 var guard = await CheckEditGuardsAsync(existing, newStatus, ct);
                 if (guard != null) return guard;
 
+                var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = nextStamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
@@ -258,7 +271,7 @@ public partial class FloorService : IFloorService
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);
 
             if (blocked != null)
                 return blocked;
@@ -267,13 +280,20 @@ public partial class FloorService : IFloorService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn".
-            _logger.LogInformation("Tầng {FloorId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<FloorDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (FloorConfiguration): người khác đã sửa / bật-tắt / xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ cùng ERR-STATE như lệch ExpectedUpdatedDate (A-140 C2);
+            // giao diện nạp lại (đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại»).
+            _logger.LogInformation("Tầng {FloorId} đã đổi / không còn khi lưu — trả ERR-STATE.", model.Id);
+            return APIResponseWith<FloorDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<FloorDTO>.WithMessage(false, MSG_DUPLICATE);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi tầng — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<FloorDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<FloorDTO>(ex); }
     }
@@ -281,7 +301,7 @@ public partial class FloorService : IFloorService
     /// <summary>Xoá THẬT một tầng khi không còn phòng tham chiếu.</summary>
     /// <param name="id">Id tầng.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
+    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; ERR-STATE (Field = ExpectedUpdatedDate) khi người khác vừa sửa / bật-tắt bản ghi giữa lúc nạp và lúc xoá (A-145); hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
     /// <remarks>
     /// [Rule] Đếm lại <c>Room.FloorId</c> (MỌI trạng thái, trong khách sạn của vai trò) NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; tổng &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE — R-02-03-14, DC-12). Bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403).
     /// Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-02-03-7). Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, PRD 9.19].
@@ -306,7 +326,7 @@ public partial class FloorService : IFloorService
                 await _logService.AddLogAsync(entity.Id, $"Xóa tầng: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-140 C3, lessons #26): khoá khoảng của phép đếm Room.FloorId tới khi commit — phòng chen vào giữa lúc đếm và lúc xoá phải chờ
 
             // [Guard] Còn phòng tham chiếu → chặn xoá, giữ bản ghi (R-02-03-14); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -316,9 +336,17 @@ public partial class FloorService : IFloorService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn".
-            _logger.LogInformation("Tầng {FloorId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<FloorDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE … WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng (UpdatedDate là concurrency token): người khác vừa SỬA / bật-tắt (hàng CÒN ⇒ ERR-STATE, không xoá — giao diện nạp lại)
+            // HOẶC vừa XOÁ (hàng MẤT ⇒ «Dữ liệu không tồn tại») — đọc lại để phân biệt (A-145, khuôn GuestClass / Service).
+            var stillThere = await _repository.ExistsAsync(id, ct);
+            _logger.LogInformation("Tầng {FloorId} đổi / mất khi xoá (người khác vừa ghi) — còn: {StillThere}.", id, stillThere);
+            return stillThere ? CatalogEditStamp.StateChanged<FloorDTO>() : APIResponseWith<FloorDTO>.WithMessage(false, ResponseMessages.NotFound);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi tầng — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<FloorDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<FloorDTO>(ex); }
     }

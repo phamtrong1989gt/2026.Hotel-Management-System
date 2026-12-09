@@ -91,7 +91,7 @@ public sealed class PartnerGroupReferenceGuardTests : IDisposable
             SeedOne(table, 1, bulk);
         }
 
-        var edit = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = single, Code = "OTA", Name = "Khach OTA", IsOta = false, Status = false });
+        var edit = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = single, ExpectedUpdatedDate = _rig.StampOf(single), Code = "OTA", Name = "Khach OTA", IsOta = false, Status = false });
         edit.Status.Should().BeTrue("Ngừng sử dụng KHÔNG bị chặn dù còn tham chiếu (R-03-01-12): " + edit.Message);
         _rig.Rows($"SELECT Status FROM \"PartnerGroup\" WHERE Id = {single}").Should().Equal("0");
         _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Trạng thái: Sử dụng → Ngừng sử dụng'").Should().Be(1);
@@ -137,7 +137,7 @@ public sealed class PartnerGroupReferenceGuardTests : IDisposable
         _rig.SeedPartner(1, a, "P1");
         _rig.SeedPartner(1, b, "P2");
         _rig.SeedPartner(1, b, "P3");
-        var stop = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = b, Code = "DAI_LY", Name = "Dai ly", IsOta = false, Status = false });
+        var stop = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = b, ExpectedUpdatedDate = _rig.StampOf(b), Code = "DAI_LY", Name = "Dai ly", IsOta = false, Status = false });
         stop.Status.Should().BeTrue();
 
         var result = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [c, b, a] });

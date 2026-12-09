@@ -3,6 +3,7 @@
 # Gate R66: _bmad/tests/screens-check.ps1. Mọi enum chọn từ fe-ui-catalog.yaml.
 # 2 màn top-level (screens) + 1 hộp xác nhận bespoke (extraScreens, STUB — FE tự dựng theo fe-patterns; KHÔNG business logic).
 # Hộp Nhập Excel (S3) = hộp của LÕI (GImportDialog) ⇒ KHÔNG khai thành màn; mở bởi nút «Nhập Excel» của S1 qua `uses`.
+# ĐỔI KHÁCH SẠN khi màn / hộp mở (A-140 C7 / A-145; khuôn Zone / BookingStatus): CHỈ khi đơn vị thật sự đổi ⇒ S1 xoá lưới + ý định + chip rồi tải lại; hộp Nhập (S3) mở ở lượt cũ không gửi, S2 không gửi — cùng câu «shift-definition.hotelChanged».
 # MÀN RIÊNG trong menu «Ca làm việc» (route FE `shift-definition`). Mọi màn ĐƠN GIẢN (hộp 4 ô) ⇒ KHÔNG nợ UI/UX, KHÔNG ui-debt.md.
 
 module: ShiftDefinition
@@ -37,9 +38,9 @@ screens:
       - { field: name, cell: name, sticky: true, find: text }
       - { field: startTime, cell: text, width: 130 }
       - { field: endTime, cell: text, width: 130 }
-      - { field: isOvernight, cell: boolText, width: 140 }
+      - { field: isOvernight, cell: boolText }   # độ rộng do lõi tính (UL27, A-140 C8)
       - { field: order, cell: text, width: 110 }
-      - { field: isActive, cell: boolPill, onText: "Đang dùng", offText: "Ngừng dùng", find: bool, width: 150 }
+      - { field: isActive, cell: boolPill, onText: "Đang dùng", offText: "Ngừng dùng", find: bool }   # UL27
       - { field: usedCount, cell: text, width: 190 }
       - { field: createdDate, cell: createdDate, width: 150 }
       - { field: updatedDate, cell: updatedDate, width: 150 }

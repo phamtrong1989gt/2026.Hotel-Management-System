@@ -2,7 +2,7 @@
      <g-dialog-header [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa> + MỘT <form class="body-modal"> + MỘT <section class="g-fg"> + <g-dialog-footer>. Đầu thân, theo thứ tự: (1) `g-note` tông LỖI khi máy chủ chặn không gắn ô (ERR-STATE «Ca đã được người khác đổi…» …;
      giá trị được GIỮ — riêng ERR-STATE nạp lại bản ghi), (2) khi Sửa ca ĐÃ được chọn: `g-note` thông tin «Ca này đã được chọn ở [n] ca làm việc.» (UI-10-09-9). Lưới hai cột: Tên chiếm cả hàng (`g-col-full`), Giờ bắt đầu · Giờ kết thúc, Thứ tự.
      Ô giờ = `ct-field type="time"` (lõi TỰ hiện lỗi `required` / mang `messageKey` / `server` và dấu * — KHÔNG tự dựng thông báo lỗi giờ, sẽ hiện HAI lần; fe-patterns B27 mục 1). Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09; lỗi trùng Tên của máy chủ hiện dưới ô qua khoá `server`).
-     Dòng chỉ đọc «Ca qua nửa đêm: từ … tới … sáng hôm sau» / «Ca trong ngày» tính từ hàm thuần `overnightKind` (không lưu). KHÔNG nút Xoá, KHÔNG công tắc Trạng thái, KHÔNG «Lưu và thêm mới» (hideSaveNew). Hộp xác nhận M3 mở từ `saveApi` (.ts), không có phần tử HTML riêng. -->
+     Dòng chỉ đọc «Ca qua nửa đêm: từ … tới … sáng hôm sau» / «Ca trong ngày» tính từ hàm thuần `overnightKind` (không lưu). KHÔNG nút Xoá, KHÔNG công tắc Trạng thái, Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» — KHÔNG ẩn nút phụ, nhãn nút chính mặc định «Lưu & đóng» (bỏ saveLabel «Lưu» cũ). Hộp xác nhận M3 mở từ `saveApi` (.ts), không có phần tử HTML riêng. -->
 <g-dialog-header [data]="data" [title]="titleText" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="schedule" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -27,4 +27,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'shift-definition.save' | translate" [hideSaveNew]="true" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

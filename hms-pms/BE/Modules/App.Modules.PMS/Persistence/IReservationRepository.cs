@@ -61,6 +61,26 @@ public interface IReservationRepository : IEntityBaseRepository<Reservation>, IR
     Task<(List<Reservation> Items, int Total)> SearchFilteredAsync(ReservationSearchFilter filter, CancellationToken ct = default);
 
     /// <summary>
+    /// Hàm làm gì: đếm đơn của khách sạn đang mở theo TỪNG trạng thái cho hàng chip của danh sách (F-06-01 UI-06-01-3, R-06-01-4; dev 2026-12-03) — CÙNG điều kiện với <see cref="SearchFilteredAsync"/>
+    /// (từ khoá, hai khoảng ngày, đối tác, tạm giữ quá hạn), trong MỘT câu GROUP BY. Tham số: <paramref name="filter"/> — bộ lọc đã kiểm (người gọi bỏ <c>Status</c>: số của mỗi chip không phụ thuộc chip đang chọn);
+    /// <paramref name="ct"/> — token huỷ. Trả về: «trạng thái → số đơn» (chỉ nhóm có đơn). Tác dụng phụ: một lần đọc, không ghi.
+    /// </summary>
+    /// <param name="filter">Bộ lọc (bỏ trạng thái).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số đơn theo trạng thái.</returns>
+    Task<Dictionary<EReservationRoomStatus, int>> CountByStatusAsync(ReservationSearchFilter filter, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm đơn theo từng LỐI TẮT nghiệp vụ (1 Đến hôm nay · 2 Đi hôm nay · 3 Đang ở · 4 Tạm giữ quá hạn · 5 Còn nợ — decisions #94.2) trong tập của <paramref name="filter"/> (bỏ lối tắt đang bật).
+    /// Tham số: <paramref name="filter"/> — bộ lọc đã kiểm, có ngày hệ thống / giờ hiện tại / đơn còn nợ; <paramref name="ct"/> — token huỷ.
+    /// Trả về: tổng số đơn của tập + «mã lối tắt → số đơn» (đủ 5 mã). Tác dụng phụ: hai lần đọc, không ghi.
+    /// </summary>
+    /// <param name="filter">Bộ lọc.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tổng và số theo lối tắt.</returns>
+    Task<(int Total, Dictionary<int, int> Counts)> CountShortcutsAsync(ReservationSearchFilter filter, CancellationToken ct = default);
+
+    /// <summary>
     /// Hàm làm gì: đếm đơn tạm giữ quá hạn của khách sạn đang mở bằng MỘT truy vấn (R-06-01-10): <c>IsHold</c>, còn phòng-đơn Booked, <c>HoldUntil</c> không sau <paramref name="now"/>.
     /// Tham số: <paramref name="now"/> — thời điểm hiện tại UTC+7; <paramref name="ct"/> — token huỷ. Trả về: số đơn. Tác dụng phụ: một lần đọc, không ghi.
     /// </summary>

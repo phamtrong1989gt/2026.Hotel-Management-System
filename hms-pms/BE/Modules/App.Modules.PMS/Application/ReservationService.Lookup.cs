@@ -13,7 +13,9 @@ namespace App.Modules.PMS.Application;
 public partial class ReservationService
 {
     /// <inheritdoc />
-    /// <remarks>[Rule] Chưa có dòng <c>TimeSystem</c> ⇒ <c>NO_SYSTEM_DATE</c> (khoá lệnh ghi, R-06-02 BR-M06-006). Hình thức thanh toán và nguồn đặt phòng chỉ gồm bản ghi ĐANG Sử dụng của khách sạn (R-06-02-3, -22).</remarks>
+    /// <remarks>[Rule] Chưa có dòng <c>TimeSystem</c> ⇒ <c>NO_SYSTEM_DATE</c> (khoá lệnh ghi, R-06-02 BR-M06-006). Hình thức thanh toán và nguồn đặt phòng chỉ gồm bản ghi ĐANG Sử dụng của khách sạn (R-06-02-3, -22).
+    /// Đối tác mặc định (<c>Partner.IsDefault</c>, «Khách lẻ») đang Sử dụng VÀ nhóm của nó đang Sử dụng ⇒ trả kèm để form điền sẵn nhóm + đối tác (dev chốt 2026-12-03); không có / Ngừng ⇒ null.
+    /// «Phương thức cọc» + dịch vụ chọn sẵn do Folio cung cấp (<see cref="IFolioDepositPoster.GetDepositChoicesAsync"/> — R-06-02-37, CÙNG luật R-08-03-4 của K15); điểm nối chưa đăng ký ⇒ danh sách rỗng.</remarks>
     public async Task<APIResponse<ReservationFormContextDTO>> GetFormContext(CancellationToken ct = default)
     {
         try
@@ -32,14 +34,35 @@ public partial class ReservationService
                 HasRoomHourBinding = await _bindings.AnyAsync(x => x.BindingCode == HotelServiceBindingCodes.RoomHour, ct),
                 Payments = payments.OrderBy(x => x.Name).Select(x => new ReservationOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name }).ToList(),
                 BookingStatuses = statuses.OrderBy(x => x.Name).Select(x => new ReservationOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name }).ToList(),
+                DefaultPartner = await DefaultPartnerAsync(ct),
             };
+            if (_deposit is not null)
+            {
+                var choices = await _deposit.GetDepositChoicesAsync(ct);
+                dto.DepositServices = choices.Services;
+                dto.DefaultDepositServiceId = choices.DefaultServiceId;
+            }
             return APIResponseWith<ReservationFormContextDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ReservationFormContextDTO>(ex); }
     }
 
+    /// <summary>Đối tác mặc định đang Sử dụng của khách sạn đang mở, nhóm của nó cũng đang Sử dụng (nhiều dòng IsDefault ⇒ Id nhỏ nhất); không có ⇒ null.</summary>
+    private async Task<ReservationDefaultPartnerDTO?> DefaultPartnerAsync(CancellationToken ct)
+    {
+        var partner = (await _partners.SearchTopAsync(1, x => x.IsDefault && x.Status, q => q.OrderBy(x => x.Id), cancellationToken: ct)).FirstOrDefault();
+        if (partner is null)
+            return null;
+        var group = await _partnerGroups.FirstOrDefaultAsync(x => x.Id == partner.PartnerGroupId && x.Status, cancellationToken: ct);
+        return group is null ? null : new ReservationDefaultPartnerDTO { Id = partner.Id, Name = partner.Name, PartnerGroupId = partner.PartnerGroupId, PartnerGroupName = group.Name };
+    }
+
     /// <inheritdoc />
-    /// <remarks>[Rule] Đối tác ĐANG Sử dụng của khách sạn đang mở, tối đa 20 (R-06-02-5); kèm nhóm nguồn khách, điện thoại, email. Ô LỌC danh sách (kể cả đối tác Ngừng) dùng cờ <c>Status</c> của dòng.</remarks>
+    /// <remarks>
+    /// [Rule] Đối tác của khách sạn đang mở, tối đa 20 (R-06-02-5); kèm nhóm nguồn khách, điện thoại, email. <c>ActiveOnly</c> = true (ô chọn của FORM ghi — A-146) ⇒ CHỈ đối tác đang Sử dụng, lọc TRƯỚC khi cắt 20
+    /// (không để 20 dòng đầu toàn đối tác Ngừng); false (mặc định — ô LỌC lưới) ⇒ cả đối tác Ngừng, dòng mang cờ <c>Status</c>.
+    /// <c>PartnerGroupId</c> có giá trị ⇒ chỉ đối tác THUỘC nhóm đó (form tạo đơn chọn nhóm trước — dev chốt 2026-12-03, thay R-06-02-5), cũng lọc trước khi cắt 20.
+    /// </remarks>
     public async Task<APIResponse<List<ReservationPartnerOptionDTO>>> SearchPartners(ReservationLookupCommand command, CancellationToken ct = default)
     {
         try
@@ -48,7 +71,10 @@ public partial class ReservationService
             if (key.Length > ReservationRules.MaxKeywordLength)
                 return APIResponseWith<List<ReservationPartnerOptionDTO>>.WithMessage(false, ReservationRules.MsgSearchLong, nameof(command.Key));
             var folded = AccentInsensitiveFilter.Contains<Partner>(key, x => x.Code, x => x.Name);
-            var partners = await _partners.SearchTopAsync(MaxLookupItems, folded, q => q.OrderBy(x => x.Name), cancellationToken: ct);
+            var filter = command.ActiveOnly ? (folded is null ? x => x.Status : SearchBuilder.Combine(folded, x => x.Status)) : folded;
+            if (command.PartnerGroupId is { } groupId)   // nhóm chọn trước (dev 2026-12-03): chỉ đối tác của nhóm, lọc TRƯỚC khi cắt 20
+                filter = filter is null ? x => x.PartnerGroupId == groupId : SearchBuilder.Combine(filter, x => x.PartnerGroupId == groupId);
+            var partners = await _partners.SearchTopAsync(MaxLookupItems, filter, q => q.OrderBy(x => x.Name), cancellationToken: ct);
             var groupIds = partners.Select(x => x.PartnerGroupId).Distinct().ToList();
             var groups = groupIds.Count == 0 ? [] : (await _partnerGroups.GetAllAsync(x => groupIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
             return APIResponseWith<List<ReservationPartnerOptionDTO>>.StatusOk(partners.Select(x => new ReservationPartnerOptionDTO
@@ -57,6 +83,27 @@ public partial class ReservationService
             }).ToList());
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ReservationPartnerOptionDTO>>(ex); }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// [Rule] (A-146) Nhóm nguồn khách của khách sạn đang mở, tối đa 20, sắp theo tên; từ khoá so mã / tên không dấu. <c>ActiveOnly</c> = true ⇒ chỉ nhóm đang Sử dụng (chọn MỚI ở form);
+    /// false ⇒ cả nhóm Ngừng (mang <c>Status</c> = false — ô lọc / hiện giá trị đang gắn). Thay cách FE suy nhóm từ 20 đối tác đầu.
+    /// (Cờ <c>IsOta</c> thêm cho #105 S2 đã BỎ — ĐỔI 2026-12-04 theo dev, decisions #107 mục 8: ô «Mã đặt phòng trực tuyến» luôn hiện.)
+    /// </remarks>
+    public async Task<APIResponse<List<ReservationPartnerGroupOptionDTO>>> SearchPartnerGroups(ReservationLookupCommand command, CancellationToken ct = default)
+    {
+        try
+        {
+            var key = (command.Key ?? string.Empty).Trim();
+            if (key.Length > ReservationRules.MaxKeywordLength)
+                return APIResponseWith<List<ReservationPartnerGroupOptionDTO>>.WithMessage(false, ReservationRules.MsgSearchLong, nameof(command.Key));
+            var folded = AccentInsensitiveFilter.Contains<PartnerGroup>(key, x => x.Code, x => x.Name);
+            var filter = command.ActiveOnly ? (folded is null ? x => x.Status : SearchBuilder.Combine(folded, x => x.Status)) : folded;
+            var groups = await _partnerGroups.SearchTopAsync(MaxLookupItems, filter, q => q.OrderBy(x => x.Name).ThenBy(x => x.Id), cancellationToken: ct);
+            return APIResponseWith<List<ReservationPartnerGroupOptionDTO>>.StatusOk(groups.Select(x => new ReservationPartnerGroupOptionDTO { Id = x.Id, Code = x.Code, Name = x.Name, Status = x.Status }).ToList());
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<List<ReservationPartnerGroupOptionDTO>>(ex); }
     }
 
     /// <inheritdoc />
@@ -86,7 +133,8 @@ public partial class ReservationService
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] VW-02 dạng loại phòng cho [ngày nhận, ngày trả) (R-06-02-7). Chỉ để tham khảo; lúc lưu tồn được tính lại dưới khoá. Tồn có thể âm.</remarks>
+    /// <remarks>[Rule] VW-02 dạng loại phòng cho [nhận, trả) (R-06-02-7). Chỉ để tham khảo; lúc lưu tồn được tính lại dưới khoá. Tồn có thể âm.
+    /// ĐỔI 2026-12-04 theo dev (decisions #104): theo KHOẢNG THỜI GIAN [giờ nhận, giờ trả + đệm CF-17) — mốc chỉ có ngày (00:00) ⇒ giờ chuẩn CF-07; kèm Tồn từng đêm (cửa sổ đêm).</remarks>
     public async Task<APIResponse<List<ReservationAvailabilityDTO>>> GetAvailability(ReservationAvailabilityQuery query, CancellationToken ct = default)
     {
         try
@@ -95,7 +143,10 @@ public partial class ReservationService
                 return APIResponseWith<List<ReservationAvailabilityDTO>>.WithMessage(false, ReservationRules.MsgCheckOutDay, nameof(query.To));
             if (ReservationRules.StayTooLong(from, to))
                 return APIResponseWith<List<ReservationAvailabilityDTO>>.WithMessage(false, ReservationRules.MsgStayTooLong, nameof(query.To));
-            return APIResponseWith<List<ReservationAvailabilityDTO>>.StatusOk(await _availability.GetByRoomTypeAsync(query.RoomTypeId, from, to, ct));
+            var settings = await StockSettingsAsync(ct);
+            var checkIn = ReservationRules.StayStamp(ERentalType.Day, from, settings.StdIn);   // chỉ có ngày ⇒ giờ chuẩn (khách cũ / bên gọi theo ngày)
+            var checkOut = ReservationRules.StayStamp(ERentalType.Day, to, settings.StdOut);
+            return APIResponseWith<List<ReservationAvailabilityDTO>>.StatusOk(await _availability.GetByWindowAsync(query.RoomTypeId, checkIn, checkOut, settings, ct));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<ReservationAvailabilityDTO>>(ex); }
     }
@@ -136,11 +187,17 @@ public partial class ReservationService
             return quote;
         }
 
-        for (var night = from.Date; night < to.Date; night = night.AddDays(1))
+        // VW-08 dạng KHOẢNG: MỘT lần đọc cho mọi đêm [from, to) (cùng đường đọc với dạng một ngày — R-04-01-44); từ chối cả lời gọi ⇒ mọi đêm thiếu giá (review #28 đợt 2, bỏ N+1).
+        if (from.Date < to.Date)
         {
-            var result = await _dayPrices.GetDayPriceAsync(new DayPriceQuery(hotelId, roomTypeId, partnerGroupId, night), ct);
-            var missing = !result.IsAccepted || result.Price is null;
-            quote.Nights.Add(new ReservationPriceNightDTO { Date = night, Price = result.Price, IsNET = result.IsNET, Reason = missing ? ReservationRules.CodeMissingPrice : null });
+            var range = await _dayPrices.GetDayPriceRangeAsync(new DayPriceRangeQuery(hotelId, [roomTypeId], partnerGroupId, from.Date, to.Date.AddDays(-1)), ct);
+            var cells = range.IsAccepted ? range.Rows.Where(x => x.RoomTypeId == roomTypeId).ToDictionary(x => x.Date.Date) : [];
+            for (var night = from.Date; night < to.Date; night = night.AddDays(1))
+            {
+                var cell = cells.GetValueOrDefault(night);
+                var missing = cell?.Price is null;
+                quote.Nights.Add(new ReservationPriceNightDTO { Date = night, Price = cell?.Price, IsNET = cell?.IsNET, Reason = missing ? ReservationRules.CodeMissingPrice : null });
+            }
         }
 
         if (quote.Nights.Any(x => x.Reason is not null))

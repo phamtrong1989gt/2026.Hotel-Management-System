@@ -4,7 +4,7 @@
   "Columns": [
     { "PropertyName": "Code", "Header": "Mã" },
     { "PropertyName": "Name", "Header": "Tên" },
-    { "PropertyName": "PartnerGroupName", "Header": "Nhóm nguồn khách" },
+    { "PropertyName": "PartnerGroupName", "Header": "Nhóm đối tác" },
     { "PropertyName": "TaxCode", "Header": "Mã số thuế" },
     { "PropertyName": "Phone", "Header": "Điện thoại" },
     { "PropertyName": "Email", "Header": "Email" },

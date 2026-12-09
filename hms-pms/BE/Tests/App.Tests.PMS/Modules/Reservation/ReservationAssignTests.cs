@@ -16,7 +16,7 @@ public sealed class ReservationAssignTests : IDisposable
     [Fact]
     public async Task GanLanDau_GhiRoomIdVaDongGiaHieuLuc_PhatEv02_ThuTuKhoa()
     {
-        var (_, room) = _rig.SeedBooking("BK-2026-00001");
+        var (reservation, room) = _rig.SeedBooking("BK-2026-00001");
         _rig.Base.SeedRaw("ReservationRoomPrice", ("ReservationRoomId", room), ("HotelId", 1), ("Date", ReservationRig.Text(ReservationRig.Today)), ("Price", "100000.0"), ("IsEffective", 1), ("Status", 1), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
         var r = _rig.Request();
         var result = await r.Service.AssignRoom(Assign(room, _rig.Room101));
@@ -24,7 +24,7 @@ public sealed class ReservationAssignTests : IDisposable
         result.Status.Should().BeTrue(r.Errors + result.Message);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoom\" WHERE Id = {room} AND RoomId = {_rig.Room101} AND UpdatedUser = {ReservationRig.ActorId}").Should().Be(1);
         _rig.Base.Count($"SELECT COUNT(*) FROM \"ReservationRoomPrice\" WHERE RoomId = {_rig.Room101}").Should().Be(1, "dòng giá hiệu lực từ ngày hệ thống đổi RoomId (R-06-03-14)");
-        r.Journal.Should().Equal($"date:65:tx=True", $"rooms:{_rig.Room101}:Exclusive", $"reservationRoom:{room}");
+        r.Journal.Should().Equal($"date:65:tx=True", $"rooms:{_rig.Room101}:Exclusive", $"reservation:{reservation}", $"reservationRoom:{room}");   // A-146: Reservation TRƯỚC ReservationRoom (như K05 / K07 / Folio A-136)
         r.Events.Published.Should().ContainSingle(x => x.Event is ReservationRoomAssignedEvent).Which.InTransaction.Should().BeTrue();
         _rig.Base.Count("SELECT COUNT(*) FROM \"RoomMoveHistory\"").Should().Be(0, "gán khi Booked KHÔNG ghi RoomMoveHistory");
     }

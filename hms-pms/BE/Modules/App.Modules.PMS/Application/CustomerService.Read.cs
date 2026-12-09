@@ -20,7 +20,8 @@ public partial class CustomerService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Một trang <see cref="CustomerDTO"/> kèm tổng số dòng.</returns>
     /// <remarks>
-    /// [Rule] 50 dòng, tối đa 100 (R-03-03-43), mặc định <c>Id</c> giảm dần. Đọc chéo: tải theo điều kiện từ khách sạn nguồn rồi sắp + cắt trang TRONG BỘ NHỚ (đường đọc chéo của H1 chưa phân trang ở CSDL). [Side-effect] Không ghi.
+    /// [Rule] 50 dòng, tối đa 100 (R-03-03-43), mặc định <c>Id</c> giảm dần. Đọc chéo: tải theo điều kiện từ khách sạn nguồn rồi sắp + cắt trang TRONG BỘ NHỚ (đường đọc chéo của H1 chưa phân trang ở CSDL),
+    /// có TRẦN <see cref="MaxCrossHotelRows"/> như PartnerGroup (A-140, A-131(2)) — quá trần ⇒ lỗi rõ «hãy lọc hẹp hơn» (Field = HotelId), không trả trang từ một tập không giới hạn. [Side-effect] Không ghi.
     /// </remarks>
     public async Task<APIResponse<List<CustomerDTO>>> SearchPagedAsync(CustomerSearchPagedCommand command, CancellationToken ct = default)
     {
@@ -44,6 +45,9 @@ public partial class CustomerService
             else
             {
                 var rows = await _repository.GetAllFromHotelAsync(source, predicate, ct);   // CHỈ ĐỌC
+                // [Guard] Quá trần đọc chéo ⇒ lỗi rõ, không cắt trang trong bộ nhớ (A-142; khuôn PartnerGroupService.Read).
+                if (rows.Count > MaxCrossHotelRows)
+                    return APIResponseWith<List<CustomerDTO>>.WithMessage(false, CrossHotelTooManyMessage, nameof(CustomerSearchPagedCommand.HotelId));
                 var page = Math.Max(command.PageIndex, 1);
                 var items = rows.AsQueryable().OrderByDynamic(sortBy, ascending).ThenByDescending(x => x.Id).Skip((page - 1) * size).Take(size).ToList();
                 data = APIResponseWith<List<Customer>>.WithData(items, rows.Count, size, page);
@@ -158,26 +162,34 @@ public partial class CustomerService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Khách trùng của khách sạn của vai trò, dòng chặn xếp đầu.</returns>
     /// <remarks>
-    /// [Rule] Nhãn đầu tiên theo thứ tự giấy tờ + quốc tịch → giấy tờ khác quốc tịch → điện thoại (R-03-03-24); thêm: dòng «giấy tờ + quốc tịch» là CHẶN (R-03-03-26); sửa: chỉ khi giấy tờ / điện thoại đổi, loại trừ chính hồ sơ (R-03-03-31). [Side-effect] Không ghi.
+    /// [Rule] Nhãn đầu tiên theo thứ tự giấy tờ + quốc tịch → giấy tờ khác quốc tịch → điện thoại (R-03-03-24); thêm: dòng «giấy tờ + quốc tịch» là CHẶN (R-03-03-26); sửa: dòng đó cũng CHẶN khi cặp giấy tờ + quốc tịch đổi (A-142),
+    /// trùng mềm chỉ khi giấy tờ / điện thoại đổi (R-03-03-31), luôn loại trừ chính hồ sơ. [Side-effect] Không ghi.
     /// </remarks>
     public async Task<APIResponse<List<CustomerDuplicateDTO>>> FindDuplicates(FindCustomerDuplicatesCommand command, CancellationToken ct = default)
     {
         try
         {
             await EnsureWriteHotelAsync(command.HotelId, ct);
+            // Thêm: luôn xét chặn + mềm. Sửa: chặn khi cặp giấy tờ + quốc tịch đổi (A-142, như Edit), mềm khi giấy tờ / điện thoại đổi (R-03-03-31) — cùng điều kiện với Edit để hộp hiện đúng lý do máy chủ từ chối.
+            var checkBlocking = true;
+            var checkSimilar = true;
             if (command.Id is { } id)
             {
                 var existing = await _repository.GetByIdAsync(id, cancellationToken: ct);
                 if (existing == null)
                     return APIResponseWith<List<CustomerDuplicateDTO>>.WithMessage(false, ResponseMessages.NotFound);
-                if (!DuplicateKeysChanged(existing, command.IdentificationCard, command.Phone))
+                checkBlocking = command.NationalityId is { } nationality && SameDocumentKeyChanged(existing, command.IdentificationCard, nationality);
+                checkSimilar = DuplicateKeysChanged(existing, command.IdentificationCard, command.Phone);
+                if (!checkBlocking && !checkSimilar)
                     return APIResponseWith<List<CustomerDuplicateDTO>>.StatusOk([]);
             }
 
-            var rows = await CustomerQueries.FindDuplicatesAsync(_repository, command.IdentificationCard, CustomerRules.NormalizePhone(command.Phone), command.Id ?? 0, MaxDuplicates, ct);
-            // Hồ sơ chặn phải luôn hiện, kể cả khi nằm ngoài trần số dòng.
-            if (command.Id is null && command.NationalityId is { } nationalityId
-                && await CustomerQueries.FindSameDocumentAsync(_repository, command.IdentificationCard, nationalityId, ct) is { } blocking
+            var rows = checkSimilar
+                ? await CustomerQueries.FindDuplicatesAsync(_repository, command.IdentificationCard, CustomerRules.NormalizePhone(command.Phone), command.Id ?? 0, MaxDuplicates, ct)
+                : [];
+            // Hồ sơ chặn phải luôn hiện, kể cả khi nằm ngoài trần số dòng; loại trừ chính hồ sơ đang sửa.
+            if (checkBlocking && command.NationalityId is { } nationalityId
+                && await CustomerQueries.FindSameDocumentAsync(_repository, command.IdentificationCard, nationalityId, ct, excludeId: command.Id ?? 0) is { } blocking
                 && rows.All(x => x.Id != blocking.Id))
                 rows.Insert(0, blocking);
 
@@ -199,7 +211,7 @@ public partial class CustomerService
                         CreatedDate = x.CreatedDate,
                         MatchType = type,
                         MatchTypeName = type.ToDisplayName(),
-                        IsBlocking = command.Id is null && type == ECustomerDuplicateType.IdAndNationality,
+                        IsBlocking = checkBlocking && type == ECustomerDuplicateType.IdAndNationality,
                     };
                 })
                 .OrderBy(x => x.MatchType)
@@ -226,4 +238,13 @@ public partial class CustomerService
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<CustomerReferenceCountDTO>>(ex); }
     }
+
+    /// <summary>
+    /// Trần CỨNG số khách khớp bộ lọc khi ĐỌC CHÉO khách sạn khác (A-140 «PartnerGroup đọc chéo có trần»; A-131(2); Dev chốt theo đề xuất reviewer 2026-12-03, A-142). Hàm đọc chéo của H1 (<c>GetAllFromHotelAsync</c>) không phân trang ở CSDL
+    /// nên nhánh đọc chéo sắp + cắt trang trong bộ nhớ; quá trần ⇒ lỗi rõ «hãy lọc hẹp hơn». [AI-PROPOSED: 1000 như PartnerGroup; phân trang / đếm ở CSDL cần thêm hàm vào lớp nền HotelScope (ngoài module — backlog).]
+    /// </summary>
+    public const int MaxCrossHotelRows = 1000;
+
+    /// <summary>Câu báo khi đọc chéo vượt <see cref="MaxCrossHotelRows"/> (không chứa dữ liệu cá nhân — R-03-03-61).</summary>
+    public static readonly string CrossHotelTooManyMessage = $"Khách sạn đang xem có hơn {MaxCrossHotelRows} khách khớp bộ lọc — hãy lọc hẹp hơn (Họ tên, Điện thoại, Quốc tịch…)";
 }

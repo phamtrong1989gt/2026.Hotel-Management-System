@@ -1,7 +1,17 @@
-<!-- detail/folio-transaction-detail.component.html — M2 «Hộp chi tiết giao dịch» (detail-dialog, dialog-xl, CHỈ ĐỌC; F-08-01). Ba nhóm ct-info (bảng có khung, hai cột) + bảng dòng sản phẩm; footer chỉ «Đóng» (không Lưu / Xoá). KHÔNG SCSS riêng. -->
-<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [close]="close.bind(this)" />
+<!-- detail/folio-transaction-detail.component.html — M2 «Hộp chi tiết giao dịch» (detail-dialog, dialog-xl, CHỈ ĐỌC; F-08-01). [dev 2026-12-08, bản mẫu folio-adjust-preview] Tiêu đề + nhãn trang · «Quay lại» khi đang xem giao dịch liên kết ·
+     sản phẩm đứng đầu (dịch vụ theo sản phẩm) · hai cột: «Tiền» như phiếu tính, dòng cuối là Tổng | «Phát sinh» + «Liên kết». Footer chỉ «Đóng» (không Lưu / Xoá). KHÔNG SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [close]="close.bind(this)">
+  @if (tx) {
+    <span class="g-badge" [class.g-badge--warn]="tx.page === cancelledPage" title-suffix>{{ (tx.page === cancelledPage ? 'folio.pageTab.cancelled' : 'folio.detail.pageBadge') | translate: { page: tx.page } }}</span>
+  }
+</g-dialog-header>
 <mat-dialog-content>
-  <div class="body-modal g-w-100">
+  <div class="body-modal g-w-100" [class.is-loading]="busy && !!tx" [attr.aria-busy]="busy">
+    @if (backId !== null) {
+      <div class="g-cluster">
+        <g-button type="text" color="neutral" size="sm" icon="chevron_left" (click)="back()">{{ 'folio.detail.backTo' | translate: { id: backId } }}</g-button>
+      </div>
+    }
     @switch (loadState) {
       @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
       @case ('error') { <g-error-state title="folio.detail.loadError" (retry)="reload()" /> }
@@ -11,42 +21,64 @@
           @if (tx.isCancelled) {
             <div class="g-note g-note--warn" role="status"><mat-icon>cancel</mat-icon><span class="g-note__body">{{ 'folio.detail.cancelledNote' | translate }}</span></div>
           }
-          @for (group of groups; track group.titleKey) {
-            <section class="g-fg">
-              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">{{ group.icon }}</mat-icon><span>{{ group.titleKey | translate }}</span></h3>
-              <ct-info [options]="group.info" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
-            </section>
-          }
-          @if (tx.relatedIds.length || tx.replacedById) {
-            <section class="g-fg">
-              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">swap_horiz</mat-icon><span>{{ 'folio.detail.related' | translate }}</span></h3>
-              <div class="g-cluster">
-                @for (id of tx.relatedIds; track id) {
-                  <g-button type="text" icon="open_in_new" (click)="openOther(id)">{{ 'folio.detail.openRelated' | translate: { id: id } }}</g-button>
-                }
-                @if (tx.replacedById) {
-                  <g-button type="text" icon="open_in_new" (click)="openOther(tx.replacedById)">{{ 'folio.detail.openReplaced' | translate: { id: tx.replacedById } }}</g-button>
-                }
+          @if (itemsFirst && tx.items.length) { <ng-container [ngTemplateOutlet]="itemsTpl" /> }
+          <div class="g-grid-auto">
+            <section class="g-card g-card--compact">
+              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'folio.detail.groupMoney' | translate }}</span></h3>
+              @if (moneyLines.length) {
+                <dl class="g-m-0 g-stack g-stack--sm">
+                  @for (line of moneyLines; track line.label) {
+                    <div class="g-flex g-justify-between g-gap-3">
+                      <dt><span>{{ line.label }}</span>@if (line.hint) {&ngsp;<span class="g-text--xs g-text--muted">{{ line.hint }}</span>}</dt>
+                      <dd class="g-m-0 g-num g-text--right">{{ line.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
+              <div class="g-flex g-justify-between g-gap-3 g-p-3 g-bg-muted g-text--lg g-text--strong">
+                <span>{{ 'folio.col.total' | translate }}</span>
+                <span class="g-num g-text--right">{{ money(tx.total) }}</span>
               </div>
             </section>
-          }
-          @if (tx.items.length) {
-            <section class="g-fg">
-              <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'folio.detail.items' | translate }}</span></h3>
-              <table class="g-table" role="grid">
-                <thead><tr><th>{{ 'folio.product.name' | translate }}</th><th>{{ 'folio.detail.warehouse' | translate }}</th><th>{{ 'folio.product.quantity' | translate }}</th><th>{{ 'folio.product.price' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th></tr></thead>
-                <tbody>
-                  @for (item of tx.items; track item.id) {
-                    <tr><td>{{ item.productName }}</td><td>{{ item.warehouseId ?? '—' }}</td><td>{{ item.quantity }}</td><td>{{ money(item.price) }}</td><td>{{ money(item.total) }}</td></tr>
-                  }
-                </tbody>
-              </table>
-            </section>
-          }
+            <div class="g-stack g-stack--md">
+              <section class="g-card g-card--compact">
+                <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">event</mat-icon><span>{{ 'folio.detail.groupOrigin' | translate }}</span></h3>
+                <ct-info [options]="originInfo" layout="stacked" [columns]="3" dense />
+              </section>
+              <section class="g-card g-card--compact">
+                <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">link</mat-icon><span>{{ 'folio.detail.groupLink' | translate }}</span></h3>
+                <ct-info [options]="linkInfo" layout="stacked" [columns]="3" dense />
+                @if (tx.relatedIds.length || tx.replacedById) {
+                  <div class="g-cluster" role="group" [attr.aria-label]="'folio.detail.related' | translate">
+                    @for (id of tx.relatedIds; track id) {
+                      <g-button type="text" size="sm" icon="open_in_new" (click)="openOther(id)">{{ 'folio.detail.openRelated' | translate: { id: id } }}</g-button>
+                    }
+                    @if (tx.replacedById) {
+                      <g-button type="text" size="sm" icon="open_in_new" (click)="openOther(tx.replacedById)">{{ 'folio.detail.openReplaced' | translate: { id: tx.replacedById } }}</g-button>
+                    }
+                  </div>
+                }
+              </section>
+            </div>
+          </div>
+          @if (!itemsFirst && tx.items.length) { <ng-container [ngTemplateOutlet]="itemsTpl" /> }
         }
       }
     }
   </div>
+  <ng-template #itemsTpl>
+    <section class="g-card g-card--compact">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'folio.detail.items' | translate }}</span></h3>
+      <table class="g-table" role="grid">
+        <thead><tr><th>{{ 'folio.product.name' | translate }}</th><th>{{ 'folio.detail.warehouse' | translate }}</th><th class="g-text--right">{{ 'folio.product.quantity' | translate }}</th><th class="g-text--right">{{ 'folio.product.price' | translate }}</th><th class="g-text--right">{{ 'folio.col.total' | translate }}</th></tr></thead>
+        <tbody>
+          @for (item of tx?.items ?? []; track item.id) {
+            <tr><td>{{ item.productName }}</td><td>{{ item.warehouseId ?? '—' }}</td><td class="g-num g-text--right">{{ item.quantity }}</td><td class="g-num g-text--right">{{ money(item.price) }}</td><td class="g-num g-text--right">{{ money(item.total) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  </ng-template>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'folio.close' | translate }}</g-button>

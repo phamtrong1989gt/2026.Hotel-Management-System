@@ -15,7 +15,7 @@ public sealed class PartnerGroupBatchTests : IDisposable
 
     private async Task DeactivateAsync(int department, int id, string code, string name)
     {
-        var response = await _rig.Request(department).Service.Edit(new() { Id = id, Code = code, Name = name, IsOta = false, Status = false });
+        var response = await _rig.Request(department).Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.StampOf(id), Code = code, Name = name, IsOta = false, Status = false });
         response.Status.Should().BeTrue("Ngừng sử dụng không bị chặn: " + response.Message);
     }
 

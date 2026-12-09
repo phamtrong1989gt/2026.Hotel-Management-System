@@ -14,10 +14,16 @@
 ##   SaveConsents   → INSERT / UPDATE CustomerChannelConsent (đọc lại Customer trong giao dịch)
 ##   Import         → INSERT từng dòng qua CreateCustomer (trùng = lỗi dòng)
 ##   SearchPaged / GetById → đọc khách sạn của vai trò; ĐỌC CHÉO CHỈ-ĐỌC khi hotelId khác
+##   ── ĐỢT 2 (A-121) ──
+##   Anonymize (K71)     → Serializable: đọc lại + GATE-11 lại → UPDATE Customer (7 cột che, IsAnonymized) + DELETE CustomerChannelConsent + 2 dòng nhật ký + EV-24 + CommandRequest OK (MỘT giao dịch)
+##   AnonymizeBatch      → INSERT BatchOperation / BatchOperationItem (theo CF-10) → MỖI dòng một giao dịch như Anonymize → lô: nhật ký + EV-26
+##   Merge (K72 / CMD-07)→ Serializable: đọc lại 2 hồ sơ theo Id tăng dần → UPDATE 2 Customer + gộp / xoá CustomerChannelConsent + nhật ký + EV-30 + CommandRequest OK (MỘT giao dịch)
+##   Copy (K69)          → MỖI khách một giao dịch Serializable: đọc lại nguồn (đọc chéo chỉ đọc) → INSERT Customer + 2 CustomerChannelConsent ở khách sạn ĐÍCH + nhật ký; CommandRequest OK cuối lệnh
 ## ═══════════════════════════════════════════════════════════════════════════
 
 ## Module Spec — Customer (Khách hàng)
 ## Nguồn: PRD.md v1 · F-03-03 (R-03-03-1…64) · F-03-04 (R-03-04-1…22) · prep-prompt.md (dev chốt 2026-11-26) · _plan/prompts/20-Customer.md
+##        ĐỢT 2: F-03-05 (R-03-05-1…36) · F-03-07 (R-03-07-1…32) · F-03-08 (R-03-08-1…26) · prep-prompt-dot2.md (A-121, dev chốt 2026-12-01)
 ## Tạo bởi: analyst (generate-spec-from-sql)
 ##
 ## Tên module = tên entity gốc = tên thư mục spec = tên controller = `Customer` ⇒ KHÔNG khai `rootEntity` (R9).
@@ -29,7 +35,7 @@ module:
   dataContext: B                          # Operational — THEO KHÁCH SẠN (A-83, A-84)
   dbSchema: dbo
   dbTable: Customer
-  description: "Hồ sơ khách của MỘT khách sạn (dữ liệu cá nhân): tìm / lọc, xem chỉ đọc khách sạn khác, thêm kèm cảnh báo trùng giấy tờ / điện thoại, sửa có mốc đồng thời và EV-29, xoá khi không còn tham chiếu, đồng ý nhận thông báo Email / SMS, tạo đối tác từ khách, xuất / nhập Excel; công bố CMD-04, CMD-09, VW-09, VW-18. Ẩn danh hoá, gộp, sao chép hồ sơ HOÃN."
+  description: "Hồ sơ khách của MỘT khách sạn (dữ liệu cá nhân): tìm / lọc, xem chỉ đọc khách sạn khác, thêm kèm cảnh báo trùng giấy tờ / điện thoại, sửa có mốc đồng thời và EV-29, xoá khi không còn tham chiếu, đồng ý nhận thông báo Email / SMS, tạo đối tác từ khách, xuất / nhập Excel; công bố CMD-04, CMD-09, VW-09, VW-18. Đợt 2 (A-121): ẩn danh hoá (từng khách + theo lô) qua GATE-11, gộp khách (CMD-07), sao chép hồ sơ từ khách sạn khác."
 
 rootFeatures:
   - searchPaged
@@ -81,6 +87,15 @@ relatedTables:
     modulePrefix: App
     moduleName: Main
     repo: ICommandRequestRepository
+  # ĐỢT 2 (A-121) — bảng nền tảng của lô ẩn danh hoá (đã có model + repository từ module Housekeeping, dùng nguyên — luật B2)
+  - entity: BatchOperation
+    modulePrefix: App
+    moduleName: Main
+    repo: IBatchOperationRepository
+  - entity: BatchOperationItem
+    modulePrefix: App
+    moduleName: Main
+    repo: IBatchOperationItemRepository
 
 # ─── VALIDATION ──────────────────────────────────────────────────────────────
 # KHÔNG trường duy nhất (R-03-03-17).
@@ -132,3 +147,20 @@ notes:
     KHÔNG dữ liệu khởi tạo.
   audit: |
     adm.Log (R-03-03-58, R-03-04-13); ObjectType / ObjectId = Customer / khách; DepartmentId do lõi.
+  # ─── ĐỢT 2 (A-121) ───
+  gate11: |
+    GATE-11 do MOD-03 làm chủ (R-03-05-5, R-03-07-8): ICustomerGate chạy MỌI ICustomerGateCheck đã đăng ký DI (module khác thêm tệp của MÌNH + một dòng đăng ký — EP-12), gộp vướng (mã, câu, mức Chặn / Cảnh báo).
+    Kiểm sẵn của chủ cổng = lý do 1–500 (kiểm như lỗi ô Reason TRƯỚC khi chạy cổng). Bên đăng ký quá CF-31 (Hotel.GateRunTimeoutSeconds, trống = 60) ⇒ vướng CHẶN QUA_THOI_GIAN; ném lỗi ⇒ vướng CHẶN KIEM_TRA_LOI [AI-PROPOSED] (fail-closed).
+    Bên đăng ký hiện có: MOD-13 ComplaintCustomerGateCheck (cảnh báo KHIEU_NAI_CHUA_DONG, cờ cắt CF-12); A-129 mục 1 (tệp MỚI, tối thiểu): MOD-06 ReservationCustomerGateCheck (CHẶN DANG_O — khách thuộc phòng-đơn Checkin chưa rời), MOD-07 DeclarationCustomerGateCheck (CHẶN KHAI_BAO_CHUA_GUI — hồ sơ Sẵn sàng / Đã xuất / Lỗi). MOD-09 + kiểm thời hạn lưu của lô CHƯA (backlog).
+  anonymize: |
+    R-03-05-12…19: che 7 cột (FullName = «ĐÃ ẨN DANH», 6 cột còn lại NULL), GIỮ IdentificationType / Sex / NationalityId / GuestClassId / CareStaffId / IdDocRevision; xoá thật dòng đồng ý; nhật ký 2 dòng (AnonymizeCustomer + lý do; IsAnonymized: false → true) KHÔNG giá trị cột cá nhân; không hoàn tác.
+    Khoá TX-09 / TX-20 (A-129 mục 2): ICustomerRowLock (CustomerRepository.Locks.cs, LockRowsAsync của lõi) khoá ĐỘC QUYỀN hàng khách theo Id tăng dần, thời hạn CF-31 + 5 giây đọc NGOÀI giao dịch; bận ⇒ ERR-BUSY không lưu; GATE-11 chạy lại SAU khi giữ khoá.
+  anonymizeBatch: |
+    R-03-05-29…35: quét theo khoá Id (50 / lần), BatchOperation OperationType = ANONYMIZE_CUSTOMER, ExpectedDate trống; lô k mang RequestId «gốc#k»; chạy đồng bộ trong yêu cầu (như Housekeeping).
+  merge: |
+    R-03-07-12…31: hai hồ sơ cùng khách sạn của vai trò; người dùng chọn hồ sơ giữ; hồ sơ bị gộp che như ẩn danh + MergedIntoId; đồng ý của hồ sơ giữ = giá trị CHẶT NHẤT; KHÔNG chép cột cá nhân sang hồ sơ giữ; KHÔNG IdDocRevision / EV-24 / EV-29.
+  copy: |
+    R-03-08-4…25: đích = khách sạn của vai trò; nguồn = khách sạn khác đang Sử dụng (đọc chéo CHỈ ĐỌC — ngoại lệ có tên INV-05); tối đa CF-11 của đích; chỉ 10 cột; hạng khách ánh xạ theo Code ở đích (không thấy ⇒ trống); không Note / CareStaffId / đồng ý của nguồn; không phát sự kiện.
+  erasureEvents: |
+    EV-24 CustomerAnonymizedEvent { CustomerId, HotelId, OccurredAt, ActorUserId, BatchId? } · EV-30 CustomerMergedEvent { KeepCustomerId, MergedCustomerId, HotelId, OccurredAt, ActorUserId } · EV-26 CustomerAnonymizeBatchFinishedEvent — qua IEventPublisher ĐỒNG BỘ trong giao dịch ghi (A-55 outbox chờ lõi); không giá trị cá nhân.
+    Bên nhận hiện có: MOD-13 ComplaintCustomerAnonymizedHandler (K56 — OQ-M13-009); A-129 mục 5 (tệp MỚI, tối thiểu): MOD-06 ReservationCustomerErasureHandler (EV-24 che Orderer*; EV-30 chuyển OrdererCustomerId + ReservationRoomCustomer.CustomerId), MOD-07 StayDeclarationPersonalDataHandler (cài chỗ cắm IStayDeclarationPersonalDataHandler của #37: EV-24 dọn 4 cột / ErasureRequestedAt; EV-30 đổi CustomerId hoặc IsObsolete). MOD-09 / 14 / NotificationLog (#45) chưa (backlog).

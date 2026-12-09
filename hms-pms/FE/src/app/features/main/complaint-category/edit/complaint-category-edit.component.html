@@ -3,7 +3,7 @@
      Câu «Mã chỉ gồm…» (codeFormat) KHÔNG cần khối mat-error viết tay: ô Mã khai validator chung `patternWithMessage(…, 'complaint-category.codeFormat')` (core/utils) ở .ts — `ct-textbox` tự hiện dưới ô. Lỗi TRÙNG Mã / Tên (R-01-06-5) cũng KHÔNG cần mat-error tay:
      BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và `ct-textbox` tự hiện dưới ô. Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09).
      Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
-     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-01-06-3) ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-01-06-3 «Lưu xong đóng hộp»): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="report_problem" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -16,4 +16,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />

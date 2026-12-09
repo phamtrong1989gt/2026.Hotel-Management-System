@@ -45,8 +45,8 @@ export class HotelComponent extends BaseMainModuleComponent<HotelDTO, HotelServi
     col('address', { cell: cellText() }),                           // Địa chỉ KHÔNG tìm (UI-02-01-2)
     col('phone', { cell: cellText(), find: findText() }),
     col('email', { cell: cellText(), find: findText() }),
-    // Pill có viền — nhãn «Sử dụng / Ngừng sử dụng» qua i18n của lõi (`cellBoolPillPreset('inUse')`, `base.pill.*`; Platform 2.33.0 — khoá thiếu ⇒ chữ Việt); tắt = xám (không phải lỗi).
-    col('status', { width: '150px', cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),
+    // Pill có viền — nhãn «Sử dụng / Ngừng sử dụng» qua i18n của lõi (`cellBoolPillPreset('inUse')`, `base.pill.*`; Platform 2.33.0 — khoá thiếu ⇒ chữ Việt); tắt = xám (không phải lỗi). KHÔNG khai `width` — lõi tự tính (UL27, kinds/list.md L10).
+    col('status', { cell: cellBoolPillPreset('inUse', 'success', 'muted'), find: findBool() }),
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
     colAction(),

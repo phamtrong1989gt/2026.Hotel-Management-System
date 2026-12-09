@@ -30,6 +30,12 @@ public interface IFolioService : IService<Transaction>
     /// <returns>Một trang bill.</returns>
     Task<APIResponse<List<FolioBillDTO>>> SearchBills(FolioBillSearchCommand command, CancellationToken ct = default);
 
+    /// <summary>Hàm làm gì: phần Folio của các đơn đang hiện ở danh sách (mã phòng, Folio còn nợ bị số gộp che), CHỈ ĐỌC. Trả về: mỗi đơn của khách sạn đang chọn một dòng; Id lạ bị bỏ qua. Tác dụng phụ: chỉ đọc.</summary>
+    /// <param name="query">Id các đơn (tối đa 100).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Một dòng mỗi đơn.</returns>
+    Task<APIResponse<List<FolioOrderSummaryDTO>>> GetOrderSummaries(FolioOrderSummaryQuery query, CancellationToken ct = default);
+
     /// <summary>Hàm làm gì: chi tiết MỘT giao dịch, CHỈ ĐỌC (M2). Trả về: <see cref="FolioTransactionDetailDTO"/>; giao dịch khách sạn khác ⇒ «Dữ liệu không tồn tại». Tác dụng phụ: chỉ đọc.</summary>
     /// <param name="id">Id giao dịch.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -150,4 +156,36 @@ public interface IFolioService : IService<Transaction>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả ghi.</returns>
     Task<APIResponse<FolioPostResultDTO>> ReplaceTransaction(ReplaceFolioTransactionCommand model, CancellationToken ct = default);
+
+    // ── ĐỢT 3 (A-136) ──
+
+    /// <summary>Hàm làm gì: xem trước tiền phòng hệ thống của MỘT biến thể (F-08-06, M17): danh sách phòng-đơn Checkin phù hợp, số tiền từng dòng, mã dòng lỗi / trùng / chỉ xem, phân trang và tập chọn «theo bộ lọc». Tác dụng phụ: chỉ đọc, không khoá.</summary>
+    /// <param name="query">Biến thể, phạm vi, bộ lọc, trang.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Bảng xem trước.</returns>
+    Task<APIResponse<FolioRoomChargePreviewDTO>> RoomChargePreview(FolioRoomChargePreviewQuery query, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: xem trước tiền của MỘT dòng sắp ghi (dev 2026-12-03 — khối tóm tắt tiền của mọi hộp chọn dịch vụ): chọn đơn giá / thuế suất / phí / IsNET theo luật của đường ghi tương ứng rồi gọi CHUNG FolioMath.Compute. Tác dụng phụ: chỉ đọc, không khoá.</summary>
+    /// <param name="query">Kiểu dòng, dịch vụ, giá, số lượng, chiết khấu / số tiền / phần trăm.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Các thành phần tiền như một dòng bill.</returns>
+    Task<APIResponse<FolioAmountPreviewDTO>> AmountPreview(FolioAmountPreviewQuery query, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: Commit tiền phòng theo lô (F-08-06 K14, M18 / M19): lô <c>TINH_TIEN_PHONG</c>, mỗi dòng MỘT giao dịch TX-05 riêng (partial-commit), bảng kết quả từng dòng. Tác dụng phụ: <c>BatchOperation</c> / <c>BatchOperationItem</c>; mỗi dòng INSERT <c>Transaction</c>, nhật ký, <c>CommandRequest</c> của khoá con.</summary>
+    /// <param name="model">Lệnh Commit.</param>
+    /// <param name="ct">Mã thông báo huỷ (chỉ dùng TRƯỚC khi lô chạy).</param>
+    /// <returns>Kết quả lô.</returns>
+    Task<APIResponse<FolioBatchResultDTO>> PostRoomCharge(PostFolioRoomChargeCommand model, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: Ghi dịch vụ theo số phòng (M7, K13): xem trước từng dòng hoặc ghi theo lô <c>GHI_DICH_VU_THEO_SO_PHONG</c> (mỗi dòng MỘT lệnh K13 trong TX-05 riêng). Tác dụng phụ: như <see cref="PostRoomCharge"/> khi ghi; xem trước chỉ đọc.</summary>
+    /// <param name="model">Lệnh.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Bảng xem trước / kết quả lô.</returns>
+    Task<APIResponse<FolioBatchResultDTO>> PostServiceByRoom(PostFolioServiceByRoomCommand model, CancellationToken ct = default);
+
+    /// <summary>Hàm làm gì: Điều chỉnh sau Check-out / sau đóng ngày (F-08-08 K19, M21–M23): xem trước (điều kiện mở, dòng đã tính, bill bị chạm) hoặc ghi MỘT giao dịch TX-05 các dòng PostMode 1 vào sổ quỹ chung + dòng cân về 0. Tác dụng phụ: INSERT <c>Transaction</c> (+ <c>TransactionItem</c>), nhật ký, <c>CommandRequest</c>.</summary>
+    /// <param name="model">Lệnh.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Kết quả xem trước / ghi.</returns>
+    Task<APIResponse<FolioAdjustResultDTO>> Adjust(AdjustFolioAfterCloseCommand model, CancellationToken ct = default);
 }

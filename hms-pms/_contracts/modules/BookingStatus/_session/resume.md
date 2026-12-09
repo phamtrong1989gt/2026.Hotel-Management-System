@@ -18,15 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `cc4ff9b74c0966ce`
-- Đã sinh: spec (PRD v2 + module / model / api / screens.yaml) + BE (`App.Modules.PMS`: theo khách sạn) + script SSO `sso-060` + FE (`features/main/booking-status`); test: quyền + phạm vi khách sạn (BE) + hành vi đổi ngữ cảnh (FE); coder chưa dựng / xem FE bằng mắt
+- Lần kiểm cuối (history): 2026-12-02 (FIX) · `fp` = `2cdd1149a804420b` — lượt A-145 (2026-12-03) CHƯA có dòng history (điều phối ghi sau review) ⇒ `module-session-check` S5 đỏ là đúng tới lúc đó.
+- Đã có: spec (PRD v2 + module / model / api / screens.yaml) + BE (`BookingStatusService` theo khách sạn, lô Bật / Tắt / Xoá, Xuất / Nhập Excel) + script SSO `sso-060` (Index · Edit · Delete · Export) + FE (`features/main/booking-status`, M1–M6) + test BE (quyền, phạm vi, mốc, nhật ký, lô Xoá Serializable, «Lưu» giữ hộp, xoá 1205, tranh chấp trùng ⇒ field) + test FE (`booking-status-context`, `catalog-edit-stamp`).
+- Chuẩn đã áp: A-140 · A-142 · A-145 (2026-12-03, Lô 1): spec theo A-107 (khách sạn mới nạp 14 nguồn chuẩn), PRD bỏ Detail, M3 / M4 qua helper lõi `createCountConfirm`, trùng chỉ mục khi tranh chấp trả field; decisions #16 ĐÓNG (`Reservation` đã `IHotelScoped`) — decisions #20.
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 8 (xem [decisions.md](decisions.md))
-- A-97 (2026-11-26, `/vibe`): ĐÃ chuyển sang THEO KHÁCH SẠN (spec + BE + FE + test). `dotnet test -c Release` toàn dự án 1253/1254: chỉ đỏ `HotelReferenceTablesTests` (thiếu `AdvancedNote`, `ComplaintCategory`, `Payment` — danh mục chưa chuyển lúc chạy)
+- Quyết định chờ coder chốt: 7 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Review độc lập lượt A-97 rồi ghi dòng lịch sử; dev chạy script chuyển dữ liệu chung (chưa viết) trước khi dùng trên CSDL cũ; chốt các điểm ở `decisions.md`; sửa `EditBookingStatusCommand.Status` (backlog); tự dựng FE và xem bằng mắt M1–M6 + đổi vai trò khi đang mở màn.
+- Điều phối: review lượt A-145 rồi ghi dòng history. Dev: chốt các điểm chờ ở `decisions.md` (review 2026-12-03 nêu #5, #6, #7, #9, #11, #12, #19); tự dựng FE và xem M1–M6 bằng mắt. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

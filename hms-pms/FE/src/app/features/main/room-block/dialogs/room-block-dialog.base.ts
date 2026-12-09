@@ -6,11 +6,11 @@
 import { DestroyRef, Injector, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef } from '@angular/material/dialog';
-import { Validators } from '@angular/forms';
+import { Validators, type ValidatorFn } from '@angular/forms';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { RoomBlockDTO, CreateRoomBlockPayload } from '../room-block.model';
 import { RoomBlockService } from '../room-block.service';
-import { dateOnlyToDate, plannedEndRequired, systemDateOf } from '../room-block.util';
+import { blockFieldRule, dateOnlyToDate, plannedEndRequired, systemDateOf } from '../room-block.util';
 
 export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<RoomBlockDTO, CreateRoomBlockPayload, RoomBlockService> {
   override modulePrefix = 'room-block';
@@ -26,6 +26,12 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
 
   /** Câu của máy chủ khi nạp ngày hệ thống lỗi (vd «Khách sạn chưa có ngày hệ thống»); '' khi không có. */
   dateMessage = '';
+
+  /** Validator ô «Ngày bắt đầu» (M2 / B6): luật `validateBlockForm` — bắt buộc · không trước ngày hệ thống · chưa có ngày hệ thống; ô ngày LÕI tự hiện câu dưới ô (UL34). Đọc ngày hệ thống HIỆN TẠI mỗi lần kiểm. */
+  protected readonly startDateRule: ValidatorFn = blockFieldRule('startDate', () => this.systemDate);
+
+  /** Validator ô «Ngày cuối khoá dự kiến» (M2 / B6): bắt buộc khi OutOfOrder · không trước ngày bắt đầu (R-02-06-5); gắn / gỡ cùng `Validators.required` ở `syncPlannedEnd`. */
+  protected readonly plannedEndRule: ValidatorFn = blockFieldRule('plannedEndDate', () => this.systemDate);
 
   /** Ngày NHỎ NHẤT chọn được ở ô ngày (`Date` dựng MỘT lần — mảng / đối tượng mới mỗi vòng kiểm tra thay đổi làm control đọc lại input); undefined khi chưa biết. */
   minDate: Date | undefined;
@@ -77,14 +83,14 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
   }
 
   /**
-   * Đồng bộ ô «Ngày cuối khoá dự kiến» theo Loại (R-02-06-5): OutOfOrder ⇒ bắt buộc (có dấu *) và mở; OutOfService (hoặc chưa chọn Loại) ⇒ XOÁ giá trị + khoá `disabled` thật. Hộp không có ô này (Gia hạn) ⇒ không làm gì.
+   * Đồng bộ ô «Ngày cuối khoá dự kiến» theo Loại (R-02-06-5): OutOfOrder ⇒ bắt buộc (có dấu *) + luật so ngày `plannedEndRule` và mở; OutOfService (hoặc chưa chọn Loại) ⇒ XOÁ giá trị + khoá `disabled` thật. Hộp không có ô này (Gia hạn) ⇒ không làm gì.
    * Tác dụng phụ: đổi validator / trạng thái khoá của ô, dựng lại `controlOptions.plannedEndDate` (ô chụp `disabled` lúc dựng — fe-codegen-guide §1f) và đánh dấu vẽ lại.
    */
   protected syncPlannedEnd(): void {
     const ctrl = this.form?.get('plannedEndDate');
     if (!ctrl) return;
     if (plannedEndRequired(this.form.get('type')?.value)) {
-      ctrl.setValidators([Validators.required]);
+      ctrl.setValidators([Validators.required, this.plannedEndRule]);   // luật đứng SAU required: câu riêng «Khoá tạm thời phải có ngày cuối…» đè `required: true`
       ctrl.enable({ emitEvent: false });
     } else {
       ctrl.clearValidators();
@@ -96,8 +102,8 @@ export abstract class RoomBlockDialogBase extends BaseDialogModuleComponent<Room
     this.cdr.markForCheck();
   }
 
-  /** Câu lỗi của một khoá lỗi (i18n `room-block.err.<khoá>`); khoá trống ⇒ ''. Tham số: `key` khoá lỗi do `validateBlockForm` / `validateExtendForm` trả. Trả về: câu đã dịch. */
-  protected errorText(key: string | undefined): string {
-    return key ? this.translate.instant(`room-block.err.${key}`) : '';
+  /** Kiểm lại MỘT ô: luật so ngày đọc ô khác / ngày hệ thống, đổi chúng KHÔNG tự kiểm lại ô này. Tham số: `name` tên ô; ô không có ⇒ bỏ qua. Tác dụng phụ: chạy validator của ô (và cập nhật trạng thái form). */
+  protected revalidate(name: string): void {
+    this.form?.get(name)?.updateValueAndValidity();
   }
 }

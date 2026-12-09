@@ -1,6 +1,7 @@
 {
   "ticket-price-for-hour": {
     "title": "Giá theo giờ",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "title-l": "Danh sách giá theo giờ",
     "modal-create": "Thêm tiêu đề giá giờ",
     "modal-edit": "Sửa tiêu đề giá giờ",

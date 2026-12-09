@@ -76,8 +76,9 @@ public sealed class NotificationTemplateServiceRig : IDisposable
 
     /// <summary>Dựng một request của vai trò thuộc đơn vị <paramref name="departmentId"/>.</summary>
     /// <param name="departmentId">Đơn vị.</param>
+    /// <param name="countFailure">Ngoại lệ ném ra khi dịch vụ đếm quy tắc (mô phỏng deadlock trong giao dịch SERIALIZABLE của lượt Tắt — A-140); null = đếm thật.</param>
     /// <returns>Request giả.</returns>
-    public NotificationTemplateRequest Request(int departmentId)
+    public NotificationTemplateRequest Request(int departmentId, Exception? countFailure = null)
     {
         var db = new NotificationTemplateTestContext(Options_());
         _owned.Add(db);
@@ -95,6 +96,8 @@ public sealed class NotificationTemplateServiceRig : IDisposable
             .Returns((IReadOnlyCollection<int> ids, bool activeOnly, CancellationToken ct) =>
             {
                 RuleCounts.Add((activeOnly, transaction.Current));
+                if (countFailure is not null)
+                    throw countFailure;
                 return rules.CountByTemplateAsync(ids, activeOnly, ct);
             });
         var serviceLog = new ListLogger<NotificationTemplateService>();
@@ -212,5 +215,8 @@ public sealed class NotificationTemplateServiceRig : IDisposable
         Connection.Dispose();
     }
 
-    private DbContextOptions<OperationalContext> Options_() => new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options;
+    /// <summary>Bộ ghi câu SQL mọi request đã chạy (dùng lại bộ ghi của giàn quy tắc) — để khẳng định danh sách KHÔNG đọc cột BodyTemplate (A-140).</summary>
+    public App.Tests.PMS.Modules.NotificationRule.NotificationRuleCommandSpy Spy { get; } = new();
+
+    private DbContextOptions<OperationalContext> Options_() => new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).AddInterceptors(Spy).Options;
 }

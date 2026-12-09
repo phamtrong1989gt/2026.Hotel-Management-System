@@ -40,6 +40,7 @@ const stubs = {
         const w = (globalThis as any).__complaintCategoryWorld;
         const self = this as any;
         self.calls = []; self.roleContext = w.roleContext; self.service = w.service; self.translate = { instant: (k: string) => k };
+        self.snacks = []; self.gSnack = { warn: (x: any) => self.snacks.push(x.title) };   // A-145: sameTurn báo <ns>.hotelChanged
         self.roleKey = {}; self.listData = [{ id: 1 }, { id: 2 }]; self.paginator = { length: 2 };
         self.params = { pageIndex: 3, pageSize: 20, code: 'PHONG', status: 'true' };
         self.selection = { selected: [{ id: 1 }, { id: 2 }], clear() { this.selected = []; } };
@@ -201,6 +202,32 @@ test('Đặt Sử dụng hàng loạt: «thử lại» sau khi đổi khách s�
   switchHotel(view);
   view.retry();
   assert.equal(writes.length, 2);
+});
+
+test('A-145 — «thử lại» / đồng ý lô sau khi đổi khách sạn: BÁO complaint-category.hotelChanged (không đóng hộp im lặng), không ghi; còn đúng lượt thì không báo', () => {
+  const a = screen();
+  a.view.bulkActivate();
+  a.view.retry();
+  assert.deepEqual(a.view.snacks, [], 'cùng khách sạn ⇒ không báo');
+  switchHotel(a.view);
+  a.view.retry();
+  assert.deepEqual(a.view.snacks, ['complaint-category.hotelChanged']);
+  assert.equal(a.writes.length, 2, 'không gửi Id của khách sạn cũ');
+
+  const b = screen();
+  b.view.bulkDelete();
+  switchHotel(b.view);
+  b.view.accept();
+  assert.deepEqual(b.view.snacks, ['complaint-category.hotelChanged']);
+  assert.deepEqual(b.writes, []);
+});
+
+test('A-145 — khoá complaint-category.hotelChanged có thật ở i18n vi + en của module (thiếu ⇒ toast hiện tên khoá)', () => {
+  for (const lang of ['vi', 'en']) {
+    const dict = JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8'));
+    assert.equal(typeof dict['complaint-category']?.hotelChanged, 'string', `complaint-category/i18n/${lang}.json thiếu complaint-category.hotelChanged`);
+    assert.ok(dict['complaint-category'].hotelChanged.length > 10);
+  }
 });
 
 test('Xoá hàng loạt: đồng ý hộp của lõi sau khi đổi khách sạn không gửi gì; cùng khách sạn thì gửi kèm ghi chú', () => {

@@ -45,4 +45,14 @@ public interface ITransactionRepository : IEntityBaseRepository<Transaction>, IR
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Tổng theo bill.</returns>
     Task<List<FolioBillTotal>> SumByBillAsync(int reservationId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: (THÊM 2026-12-04 cho chip «Còn nợ» của danh sách đơn MOD-06 — decisions #94.6; SỬA 2026-12-04 — Reservation decisions #106 mục 8: lọc ngưỡng TRONG SQL) Id các đơn có số dư Folio
+    /// = Σ <c>Total</c> CÓ DẤU mọi giao dịch chưa huỷ (không trang 100) &gt; <paramref name="threshold"/>, gom và lọc ở CSDL bằng MỘT câu (GROUP BY … HAVING; tổng theo số thực — SQLite của test không cộng decimal).
+    /// Tham số: ngưỡng; token huỷ. Trả về: Id đơn còn nợ (chỉ đơn có giao dịch). Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="threshold">Ngưỡng số dư (đồng) — đơn có số dư LỚN HƠN mới được trả.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Id đơn còn nợ.</returns>
+    Task<List<int>> OwingReservationIdsAsync(double threshold, CancellationToken ct = default);
 }

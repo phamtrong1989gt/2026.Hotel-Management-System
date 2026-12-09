@@ -68,6 +68,12 @@ public partial class ServiceTypeService
         {
             return APIResponseWith<ServiceTypeDTO>.WithMessage(false, MSG_DUPLICATE);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi loại dịch vụ — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<ServiceTypeDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ServiceTypeDTO>(ex); }
     }
 
@@ -76,7 +82,7 @@ public partial class ServiceTypeService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; lỗi trùng Mã / Tên; KEY_ATTRIBUTE_LOCKED; hoặc HAS_ACTIVE_CHILD.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: dữ liệu + luật chéo trường → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-09-7) → (TRONG giao dịch ghi, đếm lại <c>Service.ServiceTypeId</c> bằng MỘT câu GROUP BY — R-02-09-12 / PRD §9.11):
+    /// [Rule] Thứ tự kiểm: NOT_FOUND / 403 → mốc <c>ExpectedUpdatedDate</c> (thiếu / lệch ⇒ ERR-STATE, A-140 C2) → dữ liệu + luật chéo trường → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-09-7) → (TRONG giao dịch ghi, đếm lại <c>Service.ServiceTypeId</c> bằng MỘT câu GROUP BY — R-02-09-12 / PRD §9.11):
     /// (a) đổi <c>Nature</c> / <c>RequireRoom</c> / <c>PaymentKind</c> mà đã có dịch vụ (tổng &gt; 0, kể cả đã Ngừng sử dụng) ⇒ CHẶN KEY_ATTRIBUTE_LOCKED, Field = thuộc tính bị đổi, kể cả gọi thẳng API (R-02-09-12/13);
     /// (b) Status true → false mà còn dịch vụ ĐANG Sử dụng ⇒ CHẶN HAS_ACTIVE_CHILD, Field = Status, nêu số (R-02-09-16). Không còn dịch vụ đang Sử dụng nhưng tổng &gt; 0 ⇒ cảnh báo M4 là bước của giao diện — máy chủ KHÔNG đòi cờ xác nhận (R-02-09-17) [AI-PROPOSED]. Bật lại không điều kiện cha (R-02-09-18).
     /// Bản ghi thuộc khách sạn khác ⇒ repository ném <c>HotelAccessDeniedException</c> (403 qua bộ lọc), không ghi. Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
@@ -91,6 +97,12 @@ public partial class ServiceTypeService
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại".
             if (existing == null)
                 return APIResponseWith<ServiceTypeDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2): thiếu mốc / mốc lệch (người khác đã sửa, bật / tắt hàng loạt sau lúc mở hộp) ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại bản ghi.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<ServiceTypeDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return APIResponseWith<ServiceTypeDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
             // [Guard] Bản chất / Gắn phòng / Trạng thái chưa có, hoặc luật chéo trường sai → từ chối, không ghi (R-02-09-8…10).
             var invalid = ValidateInput(model.Nature, model.RequireRoom, model.PaymentKind);
@@ -119,7 +131,7 @@ public partial class ServiceTypeService
             var lockedField = FirstChangedLockedAttribute(existing, model);
             var deactivating = existing.Status && model.Status == false;
 
-            // Đếm lại + ghi trong MỘT giao dịch (PRD §9.11): có dịch vụ mới phát sinh giữa lúc người dùng mở hộp và lúc lưu vẫn bị bắt; bị chặn thì không ghi gì.
+            // Đếm lại + ghi trong MỘT giao dịch SERIALIZABLE (PRD §9.11, A-140 C3 — khoá khoảng của phép đếm tới khi commit): có dịch vụ mới phát sinh giữa lúc người dùng mở hộp và lúc lưu vẫn bị bắt; bị chặn thì không ghi gì.
             APIResponse<ServiceTypeDTO>? blocked = null;
             await _transaction.ExecuteInTransactionAsync(async () =>
             {
@@ -140,8 +152,9 @@ public partial class ServiceTypeService
                     }
                 }
 
+                var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = nextStamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 await BeforeEditMutateAsync(model, existing, ct);
@@ -150,7 +163,7 @@ public partial class ServiceTypeService
                 foreach (var line in changeLines)
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);
 
             if (blocked != null) return blocked;
 
@@ -160,13 +173,20 @@ public partial class ServiceTypeService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn".
-            _logger.LogInformation("Loại dịch vụ {ServiceTypeId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<ServiceTypeDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (ServiceTypeConfiguration): người khác đã sửa / bật-tắt / xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ cùng ERR-STATE như lệch ExpectedUpdatedDate (A-140 C2);
+            // giao diện nạp lại (đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại»).
+            _logger.LogInformation("Loại dịch vụ {ServiceTypeId} đã đổi / không còn khi lưu — trả ERR-STATE.", model.Id);
+            return APIResponseWith<ServiceTypeDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<ServiceTypeDTO>.WithMessage(false, MSG_DUPLICATE);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi loại dịch vụ — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<ServiceTypeDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ServiceTypeDTO>(ex); }
     }
@@ -174,10 +194,10 @@ public partial class ServiceTypeService
     /// <summary>Xoá THẬT một loại dịch vụ khi không còn dịch vụ tham chiếu.</summary>
     /// <param name="id">Id loại dịch vụ.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
+    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; ERR-STATE (Field = ExpectedUpdatedDate) khi người khác vừa sửa / bật-tắt bản ghi giữa lúc nạp và lúc xoá (A-145); hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
     /// <remarks>
     /// [Rule] Đếm lại <c>Service.ServiceTypeId</c> (mọi dịch vụ, kể cả đã ngừng) NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN IN_USE, giữ bản ghi (R-02-09-19, PRD §9.11). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-02-09-6).
-    /// Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED]. Bản ghi thuộc khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403 qua bộ lọc), không xoá.
+    /// Giao dịch xoá chạy ở mức SERIALIZABLE (A-140 C3) — không khoá ngoại vật lý (A-60) nên khoá khoảng của phép đếm là thứ chặn dịch vụ chen vào. Bản ghi thuộc khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403 qua bộ lọc), không xoá.
     /// [Side-effect] Xoá dòng <c>dbo.ServiceType</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<ServiceTypeDTO>> Delete(int id, CancellationToken ct = default)
@@ -204,7 +224,7 @@ public partial class ServiceTypeService
                 await _logService.AddLogAsync(entity.Id, $"Xóa loại dịch vụ: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-140 C3, lessons #26): khoá khoảng của phép đếm Service.ServiceTypeId tới khi commit — dịch vụ chen vào giữa lúc đếm và lúc xoá phải chờ
 
             // [Guard] Còn dịch vụ tham chiếu → chặn xoá, giữ bản ghi (R-02-09-19, IN_USE); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -216,9 +236,17 @@ public partial class ServiceTypeService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời — mục tiêu đã đạt: "không còn".
-            _logger.LogInformation("Loại dịch vụ {ServiceTypeId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<ServiceTypeDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE … WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng (UpdatedDate là concurrency token): người khác vừa SỬA / bật-tắt (hàng CÒN ⇒ ERR-STATE, không xoá — giao diện nạp lại)
+            // HOẶC vừa XOÁ (hàng MẤT ⇒ «Dữ liệu không tồn tại») — đọc lại để phân biệt (A-145, khuôn GuestClass / Service).
+            var stillThere = await _repository.ExistsAsync(id, ct);
+            _logger.LogInformation("Loại dịch vụ {ServiceTypeId} đổi / mất khi xoá (người khác vừa ghi) — còn: {StillThere}.", id, stillThere);
+            return stillThere ? CatalogEditStamp.StateChanged<ServiceTypeDTO>() : APIResponseWith<ServiceTypeDTO>.WithMessage(false, ResponseMessages.NotFound);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi loại dịch vụ — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<ServiceTypeDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ServiceTypeDTO>(ex); }
     }

@@ -1,0 +1,25 @@
+// parts/folio-detail-box.component.scss — hộp Chi tiết giao dịch: hai cột («Tiền» đọc như phiếu tính · «Phát sinh» / «Liên kết»), gọn để vừa một màn. Chỉ token --g-*; màu chỉ khi có nghĩa; không !important, không ::ng-deep.
+@use './folio-visual' as fv;
+
+@include fv.group-head;
+
+.fdb { display: flex; flex-direction: column; gap: var(--g-space-3); }
+.fdb-label { font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); }
+.fdb-cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--g-space-3); align-items: start; }
+.fdb-side { display: flex; flex-direction: column; gap: var(--g-space-3); min-inline-size: 0; }
+.fdb-card { display: flex; flex-direction: column; gap: var(--g-space-2); min-inline-size: 0; padding: var(--g-space-3) var(--g-space-4); border: 1px solid var(--g-color-outline-variant); border-radius: var(--g-radius-lg); }
+.fdb-receipt, .fdb-facts { margin: 0; }
+.fdb-receipt dd, .fdb-facts dd { margin: 0; }
+.fdb-line { display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-3); padding-block: var(--g-space-2); border-block-start: 1px solid var(--g-color-outline-variant); }
+.fdb-line:first-child { border-block-start: 0; }
+.fdb-line dt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--g-space-2); min-inline-size: 0; }
+.fdb-line dd { text-align: end; white-space: nowrap; }
+.fdb-line--final { margin-inline: calc(-1 * var(--g-space-4)); margin-block-end: calc(-1 * var(--g-space-3)); padding: var(--g-space-3) var(--g-space-4); font-size: var(--g-text-lg); font-weight: 500; background: var(--g-surface-primary-subtle); border-block-start-color: var(--g-color-outline); border-end-start-radius: var(--g-radius-lg); border-end-end-radius: var(--g-radius-lg); }
+.fdb-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g-space-2) var(--g-space-3); }
+.fdb-facts dd { overflow-wrap: anywhere; }
+.fdb-facts__wide { grid-column: span 2; }
+.fdb-num { text-align: end; }
+@media (max-width: 720px) {
+  .fdb-cols { grid-template-columns: minmax(0, 1fr); }
+  .fdb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

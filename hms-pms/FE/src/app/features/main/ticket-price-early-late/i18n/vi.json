@@ -1,6 +1,7 @@
 {
   "ticket-price-early-late": {
     "title": "Phụ phí đến sớm và về muộn",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "title-l": "Danh sách phụ phí đến sớm và về muộn",
     "modal-create": "Thêm tiêu đề phụ phí",
     "modal-edit": "Sửa tiêu đề phụ phí",

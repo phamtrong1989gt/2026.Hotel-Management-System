@@ -50,9 +50,9 @@ public sealed class TaxAndServiceChargeDefaultLevelTests : IDisposable
     {
         var tax10 = _rig.SeedLevel(1, 0, 10m);
 
-        var toCharge = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(tax10, ETaxServiceChargeType.ServiceCharge, 10m));
-        var toEight = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(tax10, ETaxServiceChargeType.Tax, 8m));
-        var stop = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(tax10, ETaxServiceChargeType.Tax, 10m, status: false));
+        var toCharge = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(tax10, ETaxServiceChargeType.ServiceCharge, 10m));
+        var toEight = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(tax10, ETaxServiceChargeType.Tax, 8m));
+        var stop = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(tax10, ETaxServiceChargeType.Tax, 10m, status: false));
 
         (toCharge.Status, toCharge.Field).Should().Be((false, "Type"));
         (toEight.Status, toEight.Field).Should().Be((false, "Percentage"));
@@ -68,8 +68,8 @@ public sealed class TaxAndServiceChargeDefaultLevelTests : IDisposable
     {
         var charge5 = _rig.SeedLevel(1, 1, 5m, active: false);   // dữ liệu cũ: mức mặc định đang Ngừng
 
-        var same = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(charge5, ETaxServiceChargeType.ServiceCharge, 5m, status: false));
-        var reactivate = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(charge5, ETaxServiceChargeType.ServiceCharge, 5m, status: true));
+        var same = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(charge5, ETaxServiceChargeType.ServiceCharge, 5m, status: false));
+        var reactivate = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(charge5, ETaxServiceChargeType.ServiceCharge, 5m, status: true));
 
         same.Status.Should().BeTrue("không đổi gì — không phải một trong bốn việc bị cấm");
         reactivate.Status.Should().BeTrue("bật lại Trạng thái của mức mặc định không bị chặn");
@@ -81,7 +81,7 @@ public sealed class TaxAndServiceChargeDefaultLevelTests : IDisposable
     {
         var tax8 = _rig.SeedLevel(1, 0, 8m);
 
-        var toFive = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(tax8, ETaxServiceChargeType.Tax, 5m, status: false));
+        var toFive = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(tax8, ETaxServiceChargeType.Tax, 5m, status: false));
 
         toFive.Status.Should().BeTrue(toFive.Message);
     }
@@ -93,7 +93,7 @@ public sealed class TaxAndServiceChargeDefaultLevelTests : IDisposable
         var tax10 = _rig.SeedLevel(1, 0, 10m);
         var charge5 = _rig.SeedLevel(1, 1, 5m);
 
-        (await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(tax10, ETaxServiceChargeType.Tax, 10m, status: false))).Status.Should().BeTrue();
+        (await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(tax10, ETaxServiceChargeType.Tax, 10m, status: false))).Status.Should().BeTrue();
         (await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Delete(charge5)).Status.Should().BeTrue("cột Hotel.Default* trống ⇒ không có mức mặc định");
     }
 

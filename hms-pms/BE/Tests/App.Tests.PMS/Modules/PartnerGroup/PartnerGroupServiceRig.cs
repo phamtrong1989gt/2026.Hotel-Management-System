@@ -5,6 +5,7 @@ using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Application.Import;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using App.Tests.PMS.Modules.CatalogStamp;
 using App.Tests.PMS.HotelScope;
 using App.Tests.PMS.Modules.Hotel;
 using Microsoft.Data.Sqlite;
@@ -98,7 +99,7 @@ public sealed class PartnerGroupServiceRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new CatalogTransactionProbe(new TransactionExecutor(db));   // bộ chạy THẬT + ghi mức cô lập + chỗ «người khác ghi chen» (A-140 C3)
         var groups = new PartnerGroupRepository(db, _cache, hotel);
         var serviceLog = new ListLogger<PartnerGroupService>();
         var response = new ResponseService(mapper, new NoOpUserMappingService());
@@ -111,7 +112,7 @@ public sealed class PartnerGroupServiceRig : IDisposable
             new TicketPriceForDayRepository(db, _cache, hotel), new TicketPriceForHourRepository(db, _cache, hotel), new TicketPriceEALCheckInRepository(db, _cache, hotel),
             new HotelRepository(db, _cache), hotel, logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new PartnerGroupImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, groups, NullLogger<PartnerGroupImportService>.Instance);
-        return new PartnerGroupRequest(db, hotel, service, import, serviceLog, groups, response, logService);
+        return new PartnerGroupRequest(db, hotel, service, import, serviceLog, groups, response, logService) { Transactions = transaction };
     }
 
     /// <summary>Lệnh Thêm hợp lệ (không OTA, Sử dụng) — mặc định tên suy từ <paramref name="code"/>.</summary>
@@ -213,6 +214,17 @@ public sealed class PartnerGroupServiceRig : IDisposable
         return rows;
     }
 
+    /// <summary>Mốc HIỆN TẠI của một nhóm (<c>UpdatedDate</c>, chưa sửa thì <c>CreatedDate</c> — <c>CatalogEditStamp.Of</c>) đọc thẳng bằng SQL — đóng vai giao diện gửi lại mốc nhận từ GetById (A-140 C2); không còn dòng ⇒ null.</summary>
+    /// <param name="id">Id nhóm.</param>
+    /// <returns>Mốc hoặc null.</returns>
+    public DateTime? StampOf(int id)
+    {
+        using var command = Connection.CreateCommand();
+        command.CommandText = $"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"PartnerGroup\" WHERE Id = {id}";
+        var value = command.ExecuteScalar();
+        return value is null or DBNull ? null : DateTime.Parse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)!, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Đếm số dòng của một câu SQL thô <c>SELECT COUNT(*) …</c>.</summary>
     /// <param name="sql">Câu đếm.</param>
     /// <returns>Số đếm.</returns>
@@ -252,6 +264,9 @@ public sealed class PartnerGroupServiceRig : IDisposable
 /// <param name="Log">Nhật ký thao tác thật.</param>
 public sealed record PartnerGroupRequest(ProbeOperationalContext Db, HotelContext Hotel, PartnerGroupService Service, PartnerGroupImportService Import, ListLogger<PartnerGroupService> ServiceLog, PartnerGroupRepository Repository, IResponseService Response, ILogService Log)
 {
+    /// <summary>Bộ chạy giao dịch của request (bọc bộ chạy THẬT): mức cô lập đã xin + việc «người khác ghi chen» trước giao dịch đầu tiên (A-140 C3).</summary>    public App.Tests.PMS.Modules.CatalogStamp.CatalogTransactionProbe Transactions { get; init; } = null!;
+    public App.Tests.PMS.Modules.CatalogStamp.CatalogTransactionProbe Transactions { get; init; } = null!;
+
     /// <summary>Lỗi kỹ thuật đã ghi (đưa vào thông điệp assertion để biết nguyên nhân khi dịch vụ đổi ngoại lệ thành thông báo chung).</summary>
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));
 }

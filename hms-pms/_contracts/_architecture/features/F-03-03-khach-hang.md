@@ -25,6 +25,8 @@ open: [Q-05]
 
 # F-03-03 — Khách hàng
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Quản lý hồ sơ khách (người thực sự ở phòng) của MỘT khách sạn: xem, tìm, lọc; thêm kèm cảnh báo mềm khi trùng khách; sửa; xoá hồ sơ tạo nhầm chưa được tham chiếu. Chức năng còn cung cấp cho module khác việc tìm khách (VW-09), đọc số giấy tờ theo lô (VW-18), lệnh "tạo hoặc tìm khách" (CMD-04) khi gán khách vào phòng-đơn, và tạo đối tác loại cá nhân từ hồ sơ khách. Khách ở hai khách sạn là hai hồ sơ độc lập (D75). Số giấy tờ lưu và hiện nguyên văn đã chuẩn hoá, không mã hoá, không che (D90).
 

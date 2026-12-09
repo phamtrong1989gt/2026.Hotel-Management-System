@@ -51,7 +51,7 @@ public sealed class GuestClassHotelScopeTests : IDisposable
         var actions = new Dictionary<string, Func<GuestClassRequest, Task<bool>>>
         {
             ["GetById"] = async r => (await r.Service.GetById(foreign)).Status,
-            ["Edit"] = async r => (await r.Service.Edit(new EditGuestClassCommand { Id = foreign, Code = "VIP", Name = "Bi doi", Status = false })).Status,
+            ["Edit"] = async r => (await r.Service.Edit(new EditGuestClassCommand { Id = foreign, ExpectedUpdatedDate = _rig.StampOf(foreign), IsHighlighted = false, Code = "VIP", Name = "Bi doi", Status = false })).Status,
             ["Delete"] = async r => (await r.Service.Delete(foreign)).Status,
             ["CountReferences"] = async r => (await r.Service.CountReferences(foreign)).Status,
         };
@@ -70,7 +70,7 @@ public sealed class GuestClassHotelScopeTests : IDisposable
     {
         var own = await _rig.CreateAsync(GuestClassServiceRig.Dept1, "VIP", "Khach VIP");
         var edit = _rig.Request(GuestClassServiceRig.Dept1);
-        var edited = await edit.Service.Edit(new EditGuestClassCommand { Id = own, Code = "VIP", Name = "Doi ten", Status = true });
+        var edited = await edit.Service.Edit(new EditGuestClassCommand { Id = own, ExpectedUpdatedDate = _rig.StampOf(own), IsHighlighted = false, Code = "VIP", Name = "Doi ten", Status = true });
         edited.Status.Should().BeTrue(edited.Message + edit.Errors);
         _rig.Rows("SELECT HotelId, Name FROM \"GuestClass\"").Should().Equal("1|Doi ten");
 

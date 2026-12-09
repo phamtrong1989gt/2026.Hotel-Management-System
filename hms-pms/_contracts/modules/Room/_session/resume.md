@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `4ec095cbf344ccae`
-- Đã sinh: spec 5 tệp + PRD · BE (22 endpoint, 6 tệp RoomService, 3 model chi-doc mới) · test 34 ca (Room.; đã vá sau review: DC-12 đủ 7 bảng, Tạo theo dải lỗi giữa chừng, cổng trả null, Kind ngoài enum) · FE màn `room` (27 tệp: M1 · M2 + 2 khối con · M3 · hộp hàng loạt · i18n vi/en) + 2 node test (48 ca)
+- Lần kiểm cuối: 2026-12-06 (FIX) · `fp` = `35e5096141cebb5a`
+- Hiện trạng (2026-12-03, A-145 Lô 7): spec 5 tệp + PRD · BE 22 endpoint (6 tệp RoomService) · test BE 51 ca (`Modules/Room`) · FE màn `room` (27 tệp: M1 · M2 + 2 khối con · M3 · hộp hàng loạt · i18n vi/en) + node test `room-wiring` 29 ca · `room.util` 28 ca · `room-note-options` 12 ca · `room-connection-pick` 3 ca
+- A-145 đã sửa: bỏ `Room/Detail` khỏi sso-073 (+ khối «Gỡ Detail thừa» chưa chạy trên CSDL SSO); test nhật ký so `Action` + `ObjectId`; ô Mã khoá lại khi nạp lại thấy `referenceCount` > 0; hai khối con kiểm lại sau `await` (decisions #34)
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
+- Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Review độc lập BE + FE của `/gen-module 11`; dev chạy sso-073 + xem giao diện; UI/UX M2 / M3 (nợ `ui-debt.md`).
+- Điều phối: ghi dòng FIX A-145 (`module-session-tool row`); chạy khối «Gỡ Detail thừa» của sso-073 trên SSO dev (thu quyền ở màn Vai trò trước nếu đã cấp); xác nhận RoomConnection #10 / RoomAdvancedNote #8 (còn giữ Detail).
+- Chưa kiểm: bế tắc / Serializable thật trên SQL Server, giao diện trên trình duyệt; UI/UX M2 / M3 (nợ `ui-debt.md`).
 
 ## Không đụng
 

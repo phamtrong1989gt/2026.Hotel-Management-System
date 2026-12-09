@@ -1,0 +1,22 @@
+<!-- parts/room-plan-hk-result — vỏ hộp: đầu · thân · chân. Có việc phải làm («Thử lại» / «Tiếp tục») thì đó là nút chính, «Đóng» là nút phụ; không còn việc thì «Đóng» là nút chính. -->
+<g-dialog-header [data]="headerData" [title]="'room-plan.hk.result.title' | translate: { status: (targetKey | translate) }" icon="fact_check" [close]="close" />
+<mat-dialog-content>
+  <div class="body-modal">
+    <app-hkr-body [rows]="rows" [target]="data.target" [busy]="busy" />
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (counts.error + counts.pending > 0) {
+    <g-button type="text" color="neutral" shape="pill" icon="content_copy" (click)="copy()">{{ 'room-plan.hk.result.copy' | translate }}</g-button>
+    <span class="g-flex-1"></span>
+    <g-button type="text" color="neutral" shape="pill" (click)="close()">{{ 'room-plan.close' | translate }}</g-button>
+  } @else {
+    <g-button shape="pill" raised color="primary" (click)="close()">{{ 'room-plan.close' | translate }}</g-button>
+  }
+  <!-- Còn phòng chưa xử lý ⇒ CHỈ «Tiếp tục»: máy chủ từ chối «Thử lại» khi lô chưa chạy hết. -->
+  @if (counts.pending > 0 && data.resume) {
+    <g-button shape="pill" raised color="primary" icon="play_arrow" [loading]="busy === 'resume'" [disabled]="busy !== '' || asking" (click)="resume()">{{ 'room-plan.hk.result.resume' | translate: { n: counts.pending } }}</g-button>
+  } @else if (counts.error > 0 && counts.pending === 0) {
+    <g-button shape="pill" raised color="primary" icon="refresh" [loading]="busy === 'retry'" [disabled]="busy !== ''" (click)="retry()">{{ 'room-plan.hk.result.retry' | translate: { n: counts.error } }}</g-button>
+  }
+</mat-dialog-actions>

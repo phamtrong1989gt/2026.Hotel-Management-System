@@ -13,6 +13,8 @@ import { ShiftService } from '../shift.service';
 import { buildForcePayload, buildViewPayload, cleanText, fingerprintOf, isWholeMoney, mustStop, outcomeKind } from '../shift.util';
 import { dupIsSame, newShiftIntent, sendWithIntent } from '../shift.intent';
 import { ShiftDifferencePanelComponent } from '../difference-panel/shift-difference-panel.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 export interface ShiftForceData {
   dto: ShiftDTO;
@@ -72,9 +74,12 @@ export class ShiftForceFormComponent extends BaseDialogModuleComponent<ShiftDTO,
     this.destroyed = true;
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng: dữ liệu của ngữ cảnh cũ không còn đúng nên đóng hộp hoặc nạp lại màn. */
-  protected override onContextChanged(): void {
-    this.close();
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Tiêu đề hộp: mã ca và tên chủ ca. */

@@ -89,7 +89,8 @@ public class CustomerCommands : ICustomerCommands
     /// <inheritdoc />
     /// <remarks>
     /// [Rule] Thứ tự: HotelId bắt buộc, đúng ngữ cảnh → (Apply) RequestId + tra kết quả cũ → trường bắt buộc / cặp giấy tờ / ngày sinh (không lưu) → <c>Existing</c> (trùng giấy tờ + quốc tịch, bất kể chính sách)
-    /// → <c>Duplicate</c> theo chính sách → <c>Created</c> (đòi quốc tịch / hạng khách đang Sử dụng [AI-PROPOSED]). Apply: tra lại và ghi trong giao dịch Serializable cùng dòng <c>CommandRequest</c>.
+    /// → <c>Duplicate</c> theo chính sách → <c>Created</c> (đòi quốc tịch / hạng khách đang Sử dụng [AI-PROPOSED]). Apply: tra lại và ghi trong giao dịch Serializable cùng dòng <c>CommandRequest</c>;
+    /// bế tắc 1205 ⇒ tra Replay theo RequestId trước, chưa có ⇒ <c>ResponseMessages.ConcurrentWrite</c> (A-142).
     /// [Side-effect] <c>Check</c> không ghi gì; <c>Apply</c> ghi khách + đồng ý + nhật ký khi <c>Created</c>, và luôn ghi <c>CommandRequest</c>.
     /// </remarks>
     public async Task<APIResponse<CustomerFindOrCreateResultDTO>> FindOrCreateAsync(FindOrCreateCustomerCommand command, CancellationToken ct = default)
@@ -144,6 +145,14 @@ public class CustomerCommands : ICustomerCommands
             // Lần gửi song song cùng RequestId đã thắng ⇒ trả kết quả đã lưu (không báo lỗi).
             return await ReplayCustomerAsync(requestId, ct)
                 ?? APIResponseWith<CustomerFindOrCreateResultDTO>.WithMessage(false, BusyMessage);
+        }
+        catch (Exception ex) when (apply && CustomerService.IsDeadlockVictim(ex))
+        {
+            // [Guard] Nạn nhân bế tắc 1205 của giao dịch Serializable (SQL Server đã rollback, không ghi gì): XEM REPLAY TRƯỚC — lần gửi song song cùng RequestId có thể đã thắng
+            // và commit ⇒ trả kết quả đã lưu; chưa có ⇒ «ghi cùng lúc», gửi lại cùng RequestId an toàn (A-140 C3, A-142).
+            _logger.LogInformation("Bế tắc khi CMD-04 ghi khách — tra kết quả theo RequestId trước khi báo thử lại.");
+            return await ReplayCustomerAsync(requestId, ct)
+                ?? APIResponseWith<CustomerFindOrCreateResultDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<CustomerFindOrCreateResultDTO>(ex); }
     }

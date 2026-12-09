@@ -135,6 +135,30 @@ test('kiểm form Gia hạn: ngày mới LỚN HƠN ngày cuối hiện tại (b
   assert.equal(util.validateExtendForm(v({ newPlannedEndDate: new Date(2026, 10, 24) }), null, SYS).newPlannedEndDate, undefined);
 });
 
+test('validator THEO Ô (UL34): khoá «…Required» ⇒ `required: { messageKey }` (đè `required: true` khi đứng sau Validators.required); khoá khác ⇒ `roomBlockRule`; ô chưa gắn nhóm ⇒ null; đọc ngày hệ thống HIỆN TẠI mỗi lần kiểm', () => {
+  assert.equal(util.fieldRuleError(undefined), null);
+  assert.deepEqual(util.fieldRuleError('startRequired'), { required: { messageKey: 'room-block.err.startRequired' } });
+  assert.deepEqual(util.fieldRuleError('plannedBeforeStart'), { roomBlockRule: { messageKey: 'room-block.err.plannedBeforeStart' } });
+  const ctl = (raw) => ({ parent: { getRawValue: () => raw } });
+  let sys = SYS;
+  const start = util.blockFieldRule('startDate', () => sys);
+  const planned = util.blockFieldRule('plannedEndDate', () => sys);
+  assert.equal(start({ parent: null }), null, 'lúc dựng ô chưa có nhóm cha');
+  assert.equal(start(ctl(form())), null);
+  assert.deepEqual(start(ctl(form({ startDate: new Date(2026, 10, 22) }))), { roomBlockRule: { messageKey: 'room-block.err.startBeforeSystem' } });
+  assert.deepEqual(start(ctl(form({ startDate: null }))), { required: { messageKey: 'room-block.err.startRequired' } });
+  assert.deepEqual(planned(ctl(form({ startDate: new Date(2026, 10, 25), plannedEndDate: new Date(2026, 10, 24) }))), { roomBlockRule: { messageKey: 'room-block.err.plannedBeforeStart' } });
+  assert.deepEqual(planned(ctl(form({ plannedEndDate: null }))), { required: { messageKey: 'room-block.err.plannedRequired' } });
+  assert.equal(planned(ctl(form({ type: 1, plannedEndDate: null }))), null, 'OutOfService không ngày cuối ⇒ hợp lệ');
+  sys = null;
+  assert.deepEqual(start(ctl(form())), { roomBlockRule: { messageKey: 'room-block.err.noSystemDate' } }, 'chưa có ngày hệ thống ⇒ lỗi trên ô (fail-closed)');
+  const ext = util.extendFieldRule(() => '2026-11-25', () => SYS);
+  assert.equal(ext(ctl({ reason: 'a', newPlannedEndDate: new Date(2026, 10, 26) })), null);
+  assert.deepEqual(ext(ctl({ reason: 'a', newPlannedEndDate: new Date(2026, 10, 25) })), { roomBlockRule: { messageKey: 'room-block.err.newEndNotAfterCurrent' } });
+  assert.deepEqual(ext(ctl({ reason: 'a', newPlannedEndDate: null })), { required: { messageKey: 'room-block.err.newEndRequired' } });
+  assert.equal(ext(ctl({ reason: '', newPlannedEndDate: new Date(2026, 10, 26) })), null, 'lỗi Lý do thuộc ô Lý do, KHÔNG đặt lên ô ngày');
+});
+
 test('ngày nhỏ nhất của ô «Ngày cuối mới»: ngày lớn hơn trong (ngày hệ thống, ngày liền sau ngày cuối hiện tại)', () => {
   assert.equal(util.extendMinDate('2026-11-25', SYS), '2026-11-26');
   assert.equal(util.extendMinDate('2026-11-10', SYS), '2026-11-23');

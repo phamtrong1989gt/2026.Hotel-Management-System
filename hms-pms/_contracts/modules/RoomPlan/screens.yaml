@@ -1,0 +1,190 @@
+# SCREEN SPEC — RoomPlan (Sơ đồ phòng) — format SLS 3.1.0
+# NGUỒN: F-05-01 / F-05-02 / F-05-04 mục «Giao diện» (M1–M5, [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-119)».
+# MỘT route FE `room-plan` (menu «Nghiệp vụ ▸ Lễ tân ▸ Sơ đồ phòng»), hai chế độ xem chuyển bằng nút trên đầu trang: Bảng phòng (M2, MỞ SẴN — dev chốt UI 2026-12-06, Q6; R-05-01-46) · Lịch phòng (M1, nút hoặc `?view=calendar`); Chế độ gọn M4 là công tắc của M2.
+# CHỐT UI 2026-12-06: dev đã duyệt bản mẫu `features/sample/room-plan` (ui-design.md §0b #1–#16, §9 vòng 6; F-05-01 R-05-01-45…52, F-05-02 R-05-02-42…45) — hai màn dựng bằng lớp lõi (g-simple-table, g-status-chips, g-card…), KHÔNG control mới;
+# DEV CHỐT 4 «HOÃN UI/UX, không CSS riêng» ĐÃ TRẢ NỢ (decisions.md #15). Khai báo bên dưới vẫn theo khuôn analytics-dashboard (nodes giữ nguyên: màn tuỳ biến, nhóm khu ▸ tầng và dải chọn chỉ biết lúc chạy).
+module: RoomPlan
+
+screenCount: 4
+
+uxBrief: "Lễ tân, GM và nhân viên buồng phòng nhìn tổng thể sơ đồ phòng của khách sạn đang mở trên một màn không cuộn nhiều: Bảng phòng (mở sẵn) theo tầng tại ngày hệ thống với mười hai chip đếm kiêm bộ lọc, ô phòng tô nền theo trạng thái, đổi nhanh buồng phòng ngay trên ô, bảng chi tiết một phòng và chế độ gọn cho màn nhỏ; Lịch phòng theo trục 7, 15 hoặc 31 ngày với thanh đơn, hàng công suất và khối chưa gán phòng. Lễ tân chọn ngày trống theo từng phòng trên Lịch (kéo hoặc tích ô) để tạo nhanh đơn cho khách vãng lai."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1 Lịch phòng (F-05-01; CHỐT UI 2026-12-06): MỘT khung viền hai hàng — Hàng A (32px): [Lịch phòng | Bảng phòng], Hôm nay, ‹ ngày ›, [7 | 15 | 31], Loại phòng (chọn nhiều), Thang [Ngày | Giờ], Tìm phòng (một ô), Xoá lọc;
+  # Hàng B: sáu chip bật / tắt (Trống, Đang ở, Đã đặt, Hỏng, Sắp trả, Bẩn) + «Tổng n» (không bấm), Màu thanh [Theo đoàn | Theo trạng thái], Chú giải (popover); lọc tự áp (bỏ nút Tìm kiếm); dải chọn cao cố định.
+  # Thân: MỘT g-simple-table cuộn 2 chiều (cột Phòng dính trái + nút lọc «Trạng thái» ở ô góc; hàng Công suất MỘT dòng; «Chưa gán phòng» MỘT dòng); MỘT lưới liền mọi tầng — mỗi tầng MỘT dòng phân tầng + 50 phòng đầu + «Xem thêm n phòng» (KHÔNG thu / mở; Q3);
+  # nhóm «Phòng ngoài tập cho thuê còn đơn mở». Bắt đầu ở D − 5 (Q4). Thanh đơn: tooltip tám mục, bấm ⇒ hộp sửa đơn của MOD-06; mã phòng bấm ⇒ hộp chi tiết, menu nút buồng phòng «Sửa kèm ghi chú…» ⇒ hộp cập nhật trạng thái + ghi chú của sơ đồ (F-05-03; decisions #25); đổi nhanh buồng phòng ở dòng phòng (phòng Hỏng không có — Q1);
+  # chọn ngày trống THEO TỪNG PHÒNG (kéo / tích ô, bấm ô phòng khác = thêm phòng; bỏ Ctrl và công tắc «Chọn nhiều phòng» — R-05-01-48) ⇒ dải chọn «Tạo đơn» ⇒ CheckRooms ⇒ M5. Tự nạp lại 30 giây, nạp mượt không nháy (R-05-01-51). Thêm mới chỉ ở Lịch.
+  - name: RoomPlanCalendar
+    type: analytics-dashboard
+    ui: { goal: "Xem phòng nào trống, đang ở, đã đặt, sắp trả hay hỏng theo từng ngày và tạo nhanh đơn cho khách vãng lai.", emphasis: [vacant, percent] }
+    uses: [GetContext, GetSummary, GetCalendar, GetRooms, SearchRooms, CheckRooms]
+    nodes:
+      - kind: detail
+        dto: RoomPlanCountsDTO
+        uses: [GetContext, GetSummary]
+        nodes:
+          - [ { field: vacant }, { field: occupied }, { field: reserved }, { field: outOfOrder }, { field: dueOut }, { field: dirty }, { field: total } ]
+      # [CHỐT UI 2026-12-06 · review RP-09] Cửa sổ lọc «Trạng thái» ở ô góc lưới Lịch: chín dòng + số phòng (R-05-01-45); số lấy NGUYÊN từ GetSummary.DisplayTotals — FE không tự đếm lại; vắng ⇒ hiện «—».
+      - kind: readonly-table
+        title: "Trạng thái hiển thị"
+        dto: RoomPlanDisplayCountDTO
+        uses: [GetSummary]
+        columns:
+          - { field: displayStatus }
+          - { field: count }
+      - kind: readonly-table
+        title: "Công suất"
+        dto: RoomPlanDayDTO
+        uses: [GetCalendar]
+        columns:
+          - { field: date }
+          - { field: heldRooms }
+          - { field: totalRooms }
+          - { field: percent }
+      - kind: readonly-table
+        title: "Phòng"
+        dto: RoomPlanRoomDTO
+        uses: [GetContext, GetRooms, SearchRooms]   # GetContext cấp Khu ▸ Tầng ▸ Loại phòng để nhóm các dòng phòng (R-05-01-38)
+        actions: [CheckRooms]
+        columns:
+          - { field: code }
+          - { field: roomTypeName }
+          - { field: displayStatus }
+          - { field: housekeepingStatus }
+
+  # ─── M2 Bảng phòng (F-05-02; CHỐT UI 2026-12-06, MỞ SẴN): hai hàng công cụ — Hàng A [Lịch phòng | Bảng phòng], Khu vực / Tầng / Loại phòng (chọn nhiều), Mã đặt phòng, Tìm phòng, Xoá lọc; Hàng B hai cụm chip «Phòng:» (Trống, Đang ở, Đã đặt, Hỏng, Sắp trả, «Tổng n»)
+  # và «Buồng phòng:» (Bẩn, Đang dọn, Sạch, Đã kiểm, Không làm phiền, Cần dọn gấp; năm chip nền bật, còn lại tắt) + Chế độ gọn + Chú giải (popover chín màu); KHÔNG công suất, KHÔNG Thêm mới (Q6). Tổng KHÔNG gồm phòng Hỏng; Trống = Tổng − Đang ở − Đã đặt − Sắp trả; Hỏng chip riêng (Q2).
+  # Lưới ô phòng: MỘT lưới liền, mỗi tầng một dòng (ô nhãn tầng bên trái) + 50 phòng đầu + «Xem thêm n phòng» (Q3; ô nhỏ tô nền theo chín trạng thái, ô: mã + cờ Đến hôm nay / Cần dọn gấp / Cần xếp lại / Khoá / Quá hạn / Có ghi chú; trạng thái; MỘT dòng người đặt · đối tác, không có thì ghi chú; loại phòng chỉ khi khung ≥ 80rem — R-05-02-44);
+  # bấm ô ⇒ M3; đổi nhanh buồng phòng ở góc ô (menu năm trạng thái + Hoàn tác — phòng Hỏng KHÔNG có nút, không ô chọn: Q1, R-05-02-43); tích ô + thanh thao tác CỐ ĐỊNH cuối màn (năm nút trạng thái buồng phòng ⇒ hộp xác nhận ⇒ BatchUpdate của Housekeeping ⇒ hộp kết quả của sơ đồ, F-05-03; tối đa 1000 phòng; đổi lọc / chip thì bỏ chọn).
+  # Hộp kết quả lô (CHỐT UI 2026-12-09, UI-05-03-17…23; ui-design.md mục 13): `dialog-md`; thanh chờ không số · câu kết luận · số đếm · bảng Phòng | Đang là | Kết quả (phòng CHƯA đổi lên đầu, 100 dòng một trang, màn hẹp gộp «Đang là»);
+  # còn việc: `Sao chép danh sách lỗi` + `Đóng` + MỘT nút chính (`Tiếp tục (n)` ⇒ hộp xác nhận nêu ngày cũ → mới, ngược lại `Thử lại dòng lỗi (n)`); xong hết chỉ `Đóng`. BatchRetry / BatchResume mang giá trị «Đang là» đang hiện.
+  # Đóng được khi đang gửi (báo «Lô vẫn đang chạy…»), lệnh không bị huỷ theo hộp; trong lúc đó năm nút ở thanh đáy khoá, thanh ghi «Đang đặt…»; đổi khách sạn / tài khoản ⇒ hộp đóng.
+  # Mất phản hồi ⇒ «chưa nhận được kết quả», đọc lại sơ đồ / bảng (Housekeeping/GetBatch); RequestId theo nội dung gửi (F-05-03 M3, decisions #33).
+  # M4 Chế độ gọn = công tắc: danh sách một cột phòng của khu / tầng đã chọn (chưa chọn ⇒ «Chọn khu hoặc tầng», nhớ tầng cuối theo phiên — Q5), mỗi hàng năm nút đổi nhanh (Housekeeping/QuickUpdate — quyền Housekeeping/Update).
+  - name: RoomPlanBoard
+    type: analytics-dashboard
+    ui: { goal: "Xem tình trạng mọi phòng tại ngày hệ thống theo tầng, lọc theo trạng thái và mở chi tiết một phòng.", emphasis: [vacant, displayStatus] }
+    uses: [GetContext, GetSummary, GetRooms, SearchRooms, GetRoomDetail]
+    nodes:
+      - kind: detail
+        dto: RoomPlanCountsDTO
+        uses: [GetContext, GetSummary]
+        nodes:
+          - [ { field: vacant }, { field: occupied }, { field: reserved }, { field: outOfOrder }, { field: dueOut }, { field: total } ]
+          - [ { field: dirty }, { field: cleaning }, { field: clean }, { field: inspected }, { field: doNotDisturb }, { field: urgentClean } ]
+      # [CHỐT UI 2026-12-06 · review RP-09] Bảng trạng thái hiển thị (chín dòng + số phòng) của cửa sổ lọc «Trạng thái» — nguyên từ GetSummary.DisplayTotals (R-05-02-9); FE không tự đếm lại.
+      - kind: readonly-table
+        title: "Trạng thái hiển thị"
+        dto: RoomPlanDisplayCountDTO
+        uses: [GetSummary]
+        columns:
+          - { field: displayStatus }
+          - { field: count }
+      - kind: readonly-table
+        title: "Phòng"
+        dto: RoomPlanRoomDTO
+        uses: [GetContext, GetRooms, SearchRooms]   # GetContext cấp Khu ▸ Tầng ▸ Loại phòng để nhóm các dòng phòng (R-05-01-38)
+        actions: [GetRoomDetail]
+        columns:
+          - { field: code }
+          - { field: roomTypeName }
+          - { field: displayStatus }
+          - { field: housekeepingStatus }
+          - { field: decidingPartnerName }
+          - { field: decidingOrdererName }
+
+  # ─── M3 Bảng chi tiết phòng (detail-dialog, dialog-xl, footer chỉ Đóng — F-05-02 M2). CHỐT UI 2026-12-09 (ui-design mục 11, dev «ok làm theo mặc định»):
+  # Đầu hộp: «Phòng [mã] · [loại]» + pill trạng thái hiển thị (cùng màu ô phòng) + «Đến hôm nay» + nút «Đổi trạng thái buồng phòng» (⇒ hộp «Cập nhật buồng phòng» của sơ đồ, xem khối dưới; thiếu Housekeeping/Index ẨN; đang tải / lỗi khoá giữ chỗ;
+  # phòng ngoài tập / ngừng sử dụng khoá kèm lý do R-05-03-6; phòng Hỏng bấm được). Thân cao CỐ ĐỊNH, hai cột thẻ: TRÁI = ghi chú ngoài tập · khoá phòng hiệu lực (trên đơn) · mỗi phòng-đơn một thẻ (mã + chép,
+  # trạng thái, loại thuê, Cần xếp lại, «Mở đơn» khi có Reservation/Detail, nhận / trả, người đặt, đối tác, họ tên khách đang ở) hoặc «Hôm nay không có đơn giữ phòng»; PHẢI = Vị trí · Buồng phòng.
+  # Đọc lại sau khi hộp con đóng giữ nội dung cũ; lỗi ⇒ g-error-state + Thử lại; khách sạn đổi ⇒ đóng hộp (danh mục / làm mới tài khoản cùng khách sạn không ảnh hưởng). KHÔNG nút Khoá / Mở khoá (R-05-02-28).
+  - name: RoomPlanRoomDetail
+    type: detail-dialog
+    ui: { goal: "Xem đủ thông tin một phòng tại ngày hệ thống: buồng phòng, đơn đang giữ phòng, khách đang ở và khoá phòng.", emphasis: [displayStatus, housekeepingStatus] }
+    dialog: { size: xl, variant: primary }
+    dto: RoomPlanRoomDetailDTO
+    uses: [GetRoomDetail]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: code }
+          - { field: roomTypeName }
+          - { field: zoneName }
+          - { field: floorName }
+          - { field: displayStatus }
+          - { field: housekeepingStatus }
+          - { field: housekeepingNote }
+          - { field: housekeepingUpdatedAt }
+          - { field: advancedNoteNames }
+          - { field: arrivalToday }
+          - { field: outOfSetReason }
+          - { field: reservations }
+          - { field: block }
+
+  # ─── Hộp «Cập nhật buồng phòng» (F-05-03 M1, dialog-md; CHỐT UI 2026-12-09, ui-design mục 12, dev «ok làm theo mặc định») — KHÔNG khai ở screens: lệnh ghi và DTO thuộc module Housekeeping (Housekeeping/Update).
+  # MỘT hộp cho hai lối mở: menu «Sửa kèm ghi chú…» trên M1 / M2 (khoá cả phòng Hỏng) và nút ở đầu M3 (KHÔNG khoá phòng Hỏng — R-05-02-43); chỉ xem khi thiếu Housekeeping/Update hoặc phòng ngoài tập; khoá tính theo bản đọc mới nhất.
+  # Đầu hộp + «Lịch sử» · dải «Loại · Khu · Tầng» + pill trạng thái + «Đến hôm nay» · năm ô trạng thái có màu · ghi chú 3 dòng · nhãn nâng cao · chân «Đóng · Lưu» (lưu xong đóng). Đọc GetRoomDetail khi mở và ngay trước khi ghi.
+
+  # ─── M5 Hộp tạo đơn từ sơ đồ phòng (form-dialog, dialog-2xl) — ĐỔI 2026-12-08 theo dev: bố cục, chữ và nút của hộp «Thêm mới» Reservation (F-05-04 M1; ui-design mục 10, dev duyệt bản mẫu 2026-12-08).
+  # Cột trái: Thời gian lưu trú (Theo ngày | Theo giờ; ngày + giờ nhận / trả hoặc số giờ — FE tách checkInTime / checkOutTime) · Đối tác và nguồn đặt · Chọn phòng (ba công tắc + BẢNG phòng đã chọn:
+  # Phòng · Loại phòng · Giá tham khảo (nút sửa giá tay khi thuê ngày VÀ có Reservation/SetManualPrice, mở ReservationManualPriceDialog) · Số người 0–100 · bỏ phòng khi ≥ 2) · Ghi chú.
+  # Cột phải: Người đặt (gợi ý hồ sơ khách ⇒ ordererCustomerId) · Đặt cọc (CHỈ khi có Reservation/Create) · Tóm tắt đơn. Chân: câu lỗi ngoài ô · Huỷ · Đặt phòng & mở đơn · Đặt phòng.
+  # RequestId sinh MỘT lần khi mở hộp (features/shared/request-intent.util.ts — lessons #22). Lỗi CMD-01 hiện NGUYÊN VĂN, giữ hộp + dữ liệu. Chữ dùng khoá reservation.create.*.
+  - name: RoomPlanCreateDialog
+    type: form-dialog
+    ui: { goal: "Tạo nhanh một đơn cho khách vãng lai với các phòng vừa chọn trên Lịch phòng.", emphasis: [ordererFullName, partnerId] }
+    mode: create
+    dialog: { size: 2xl, variant: primary }
+    dto: ReservationSaveResultDTO
+    command: CreateReservationByRoomCommand
+    uses: [CheckRooms, CreateReservation]       # tra cứu / giá: api/main/Reservation (GetFormContext · SearchPartnerGroups · SearchPartners · SearchCustomers · GetPriceQuote) — R-05-04-31
+    nodes:
+      - kind: form
+        nodes:
+          - { field: rentalType, control: select, key: ERentalType, required: true }
+          - { field: checkInTime, control: datetime, required: true }
+          - { field: checkOutTime, control: datetime, required: true }
+          - { field: partnerGroupId, control: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, required: true }
+          - { field: partnerId, control: select-api, apiUrl: api/main/Reservation/SearchPartners, dependsOn: partnerGroupId, dependsParam: partnerGroupId, required: true }
+          - { field: bookingStatusId, control: select-api, apiUrl: api/main/Reservation/GetFormContext }
+          - { field: onlineCode, control: text, maxLength: 100 }
+          - { field: isBreakfast, control: checkbox }
+          - { field: isVisitors, control: checkbox }
+          - { field: bookingName, control: text, maxLength: 100 }
+          - { field: isHold, control: checkbox }
+          - { field: holdUntil, control: datetime }
+          - { field: note, control: textarea, maxLength: 2000 }
+          - { field: ordererFullName, control: text, maxLength: 100, required: true }
+          - { field: ordererPhone, control: text, maxLength: 20 }
+          - { field: ordererEmail, control: text, maxLength: 100 }
+          - { field: paymentId, control: select-api, apiUrl: api/main/Reservation/GetFormContext, required: true }
+          # Đặt cọc: CHỈ hiện khi người dùng giữ Reservation/Create (R-05-04-38); thiếu quyền ⇒ ẩn và lệnh không mang trường cọc.
+          - { field: depositAmount, control: money }
+          - { field: depositServiceId, control: select-api, apiUrl: api/main/Reservation/GetFormContext }
+          - { field: depositPaymentRef, control: text, maxLength: 50 }
+
+relations: []
+
+# ─── extraScreens ───
+# M4 Chế độ gọn (F-05-02 M3; Q5: chưa chọn khu / tầng ⇒ «Chọn khu hoặc tầng» + nhớ tầng đã chọn lần trước trong phiên): công tắc trên M2 — danh sách MỘT cột phòng của khu / tầng đã chọn, mỗi hàng: mã, nhãn trạng thái, huy hiệu buồng phòng, ghi chú, năm nút
+# đổi nhanh (ct-choice-group — ghi qua Housekeeping/QuickUpdate, quyền Housekeeping/Update, R-05-02-33) + ô chọn; 50 phòng / lần (GetRooms). STUB: cùng màn M2, FE dựng ở lượt 2.
+extraScreens:
+  - name: RoomPlanCompactMode
+    type: confirm
+    dialog: { size: md, variant: primary }
+    trigger: page
+    endpoint: { get: GetRooms }
+    stub: true
+
+supportActions:
+  # ĐỔI 2026-12-08: hai endpoint của hộp cũ còn ở BE nhưng KHÔNG màn nào gọi (hộp M5 đọc qua api/main/Reservation — R-05-04-31). Bỏ khi dev đồng ý.
+  - { action: GetCreateContext, purpose: "Giữ lại từ hộp tạo đơn cũ; FE không còn gọi từ 2026-12-08, chờ dev đồng ý bỏ" }
+  - { action: SearchPartners, purpose: "Giữ lại từ hộp tạo đơn cũ; FE không còn gọi từ 2026-12-08, chờ dev đồng ý bỏ" }

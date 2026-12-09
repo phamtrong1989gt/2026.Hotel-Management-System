@@ -9,6 +9,9 @@
 // khi đó lõi đá sang /error — nợ `_pending` interceptor (error-interceptor-thieu-nhanh-ma-hotel), module không chặn được trong khung.
 
 import { Component, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { EMPTY, Observable, takeWhile } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
@@ -20,7 +23,7 @@ import {
 import { createGuardedBulkConfirm, trackBusy } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { createBusyGuard, type CountedRow } from '@ui/dialogs/count-confirm/count-confirm';
 import { StatusOption } from '@ui/status-chips';
-import { SERVICE_TYPE_PAGE_SIZE, ServiceTypeBatchReferenceCountDTO, ServiceTypeDTO } from './service-type.model';
+import { SERVICE_TYPE_NATURE_ICONS, SERVICE_TYPE_PAGE_SIZE, SERVICE_TYPE_PAYMENT_KIND_ICONS, ServiceTypeBatchReferenceCountDTO, ServiceTypeDTO } from './service-type.model';
 import { ServiceTypeService } from './service-type.service';
 import { ServiceTypeEditComponent } from './edit/service-type-edit.component';
 
@@ -47,10 +50,10 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
     // Enum ⇒ cell category CÙNG khoá với ô lọc (RD-01 / C16); pill xám trung tính (SLS không có khoá màu cho cột category — màu do khung quyết, nợ UI hoãn).
-    col('nature', { width: '150px', cell: cellCategory('serviceTypeNatures', { pill: true }), find: findSelect('serviceTypeNatures', { multi: true }) }),
-    col('requireRoom', { width: '120px', label: 'service-type.requireRoomShort', cell: cellBoolText() }),   // tiêu đề «Gắn phòng» (nhãn ô trong hộp là «Yêu cầu gắn phòng»)
-    col('paymentKind', { width: '190px', cell: cellCategory('serviceTypePaymentKinds', { pill: true }) }),
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('nature', { cell: cellCategory('serviceTypeNatures', { pill: true, icons: SERVICE_TYPE_NATURE_ICONS }), find: findSelect('serviceTypeNatures', { multi: true }) }),
+    col('requireRoom', { label: 'service-type.requireRoomShort', cell: cellBoolText() }),   // tiêu đề «Gắn phòng» (nhãn ô trong hộp là «Yêu cầu gắn phòng»)
+    col('paymentKind', { cell: cellCategory('serviceTypePaymentKinds', { pill: true, icons: SERVICE_TYPE_PAYMENT_KIND_ICONS }) }),
+    col('status', { cell: cellStatus('active'), find: findBool() }),
     colAction(),
   ];
 
@@ -70,7 +73,56 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
    */
   constructor(injector: Injector) {
     super(injector, ServiceTypeService);
+    this.startStatusChips();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu) hàng chip trạng thái: bộ nối mới của lớp nền ⇒ mọi số đếm về dấu chờ, lượt `Count` cũ bị huỷ; số mới được đếm sau lượt tải lưới thành công kế tiếp. */
+  private startStatusChips(): void {
     this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
+  }
+
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm tham chiếu, hộp xác nhận, «thử lại» của lô) không được ghi / mở tiếp (review N3, lessons #25). */
+  private hotelTurn = 0;
+
+  /**
+   * Ngữ cảnh đổi tại chỗ (A-83, A-97; khuôn zone.component — review N3). Chỉ xử lý `account`. Cùng đơn vị (làm mới tài khoản / quyền) ⇒ tải lại lưới, GIỮ bộ lọc.
+   * Đổi đơn vị ⇒ khách sạn khác: tăng lượt, bỏ NGAY dòng + lựa chọn + tổng số + số đếm chip của khách sạn cũ, rồi xoá bộ lọc cũ và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay).
+   * Không làm vậy thì lưới giữ Id của khách sạn cũ và CountReferencesBatch / lệnh ghi theo Id bị 403 ⇒ lõi đá sang /error. Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (department === this.loadedDepartment) {
+      this.search();
+      return;
+    }
+    this.loadedDepartment = department;
+    this.hotelTurn++;
+    this.listData = [];
+    this.selection.clear();
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
+  }
+
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `service-type.hotelChanged` rồi không gọi gì (nguồn rỗng).
+   * Vì sao báo ở đây (review Room 2026-12-02 mục 3, áp cùng cách Tầng / Phòng): «Thử lại» của bảng kết quả lô / đồng ý hộp xác nhận lô gọi `runBulk` lõi ⇒ hộp đóng; nguồn rỗng không phát gì nên trước đây đóng IM LẶNG.
+   * Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi.
+   */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('service-type.hotelChanged') });
+    return EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
@@ -137,7 +189,8 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('service-type.bulkActivate');
-    await this.activateBusy.run(() => this.runBulk(label, ids, (rows) => trackBusy(this.activateBusy, this.service.batchActivate(rows))));
+    const turn = this.hotelTurn;
+    await this.activateBusy.run(() => this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => trackBusy(this.activateBusy, this.service.batchActivate(rows)))));
   }
 
   /** Cờ bận của nút Đặt Sử dụng (không cần đếm / xác nhận nên chỉ cần cờ + `trackBusy`, không cần `createGuardedBulkConfirm`). */
@@ -155,12 +208,16 @@ export class ServiceTypeComponent extends BaseMainModuleComponent<ServiceTypeDTO
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('service-type.bulkDeactivate');
+    const turn = this.hotelTurn;
     await this.deactivateGate.run({
       ids,
-      countApi: (rows) => this.service.countReferencesBatch(rows),
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
       i18nPrefix: 'service-type.confirm.deactivateBulk',
       lineParams: (row) => this.deactivateLineParams(row),
-      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows))),
+      proceed: (track) => {
+        if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp M6 mở ⇒ không ghi, không đụng lưới mới
+        this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));
+      },
     });
   }
 

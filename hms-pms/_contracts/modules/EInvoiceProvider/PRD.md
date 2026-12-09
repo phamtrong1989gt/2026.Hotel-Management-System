@@ -14,7 +14,7 @@ nguon: prep-prompt.md (DEV CHOT 1-6) · F-09-04 · F-09-05 · A-100
 > Một module spec, HAI controller. Khung buộc một tên cho thư mục spec / `module:` / controller (screens-check C26 / C34, R84) ⇒ phần của controller thứ hai nằm ở thư mục con `EInvoiceTaxRateMap/` (api.yaml · screens.yaml · model.yaml · module.yaml) — GAP báo ở báo cáo sinh.
 
 ## 0. Executive Summary
-Quản trị viên khai nhà cung cấp hoá đơn điện tử của khách sạn đang mở (một dòng mỗi lần đổi, khoá mã hoá ở cột, không hiện lại), lưu thiết lập của module và xem bảng khả năng ba bộ chuyển đổi (bản khai báo tĩnh). Kế toán khai ánh xạ mức thuế sang loại thuế suất và xem khung mức chưa ánh xạ. KHÔNG gọi nhà cung cấp qua mạng, KHÔNG Kiểm tra kết nối (đợt sau, D87).
+Quản trị viên khai nhà cung cấp hoá đơn điện tử của khách sạn đang mở (một dòng mỗi lần đổi, khoá mã hoá ở cột, không hiện lại), lưu thiết lập của module và xem bảng khả năng bốn bộ chuyển đổi (ba nhà cung cấp thật + bộ giả lập SIMULATOR, #34 — bản khai báo tĩnh). Kế toán khai ánh xạ mức thuế sang loại thuế suất và xem khung mức chưa ánh xạ. KHÔNG gọi nhà cung cấp qua mạng, KHÔNG Kiểm tra kết nối (đợt sau, D87).
 
 ## 1. Mục đích
 CF-02 (nhà cung cấp), CF-09 / CF-14 / CF-23 (thiết lập), BR-M09-078…083 (ánh xạ). Chuẩn bị dữ liệu cho lập, ký và phát hành hoá đơn (F-09-01, F-09-02 — chưa sinh).
@@ -62,8 +62,10 @@ KHÔNG có: Xoá cấu hình (R-09-04-15 — không khai route, gọi thẳng b�
 
 ## 9. Edge cases
 - Hai lệnh đồng thời thêm cấu hình: giao dịch Serializable đọc lại dòng của khách sạn; lệnh sau thấy dòng mở đã đổi ⇒ `ERR-STATE`, hoặc deadlock ⇒ câu «thử lại» ([AI-PROPOSED], không lưu `RequestId`).
-- Hộp sửa mở trước khi dòng bị đóng ⇒ `ERR-STATE` (lệnh Sửa mang `ExpectedEffectiveTo`, `ExpectedIsActive`) [AI-PROPOSED].
+- Hộp sửa mở trước khi dòng bị đóng / tắt, hoặc người khác đã sửa dòng (bất kỳ trường nào) ⇒ `ERR-STATE` «Trạng thái hoá đơn đã thay đổi so với lúc bạn mở màn hình, vui lòng tải lại rồi làm lại.», không ghi (lệnh Sửa mang `ExpectedEffectiveTo`, `ExpectedIsActive` và `ExpectedUpdatedDate` — mốc `UpdatedDate`, chưa sửa thì `CreatedDate`, so theo tick; thiếu mốc ⇒ từ chối «Mốc thời gian lúc mở hộp không được để trống»; A-140 C2 ✅ Cert) [AI-PROPOSED].
 - Mức 0 chỉ một loại (R-09-05-11); mức lạ vẫn liệt kê, không ánh xạ được (R-09-05-12, -16).
+- Sửa ánh xạ có khoá lạc quan (A-145 — dev chốt): hộp gửi `ExpectedUpdatedDate` của dòng lúc mở; người khác đã đổi loại thuế suất ⇒ `ERR-STATE` «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», hộp nạp lại dòng; Xoá gặp ghi chen ⇒ `ERR-STATE`, không xoá.
+- Lưu thiết lập khi khách sạn đổi giữa chừng (đọc lại / gửi) ⇒ dừng, báo «khách sạn đã đổi», nạp lại theo khách sạn mới — không ghi giá trị của khách sạn cũ sang khách sạn mới (A-145, lessons #25).
 - Thiếu khoá chủ ⇒ lệnh ghi lỗi, không lưu bản rõ (R-09-04-9). Lệnh đọc chỉ lấy cờ «đã đặt», không giải mã.
 
 ## 10. Notes

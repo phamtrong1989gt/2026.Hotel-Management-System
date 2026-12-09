@@ -53,7 +53,7 @@ export class StockTransferComponent extends BaseMainModuleComponent<StockTransfe
     colAction(),
   ];
 
-  /** Khoảng ngày đang lọc sai (Từ > Đến): hiện lỗi dưới ô ngày và chặn gọi (R-12-07-25). */
+  /** Khoảng ngày đang lọc sai (Từ > Đến — chỉ tới được qua tham số, ô khoảng của lõi không cho chọn): chặn gọi (R-12-07-25). */
   rangeInvalid = false;
 
   /** Danh sách kho của khách sạn cho hai ô lọc (gồm cả kho đã ngừng). */
@@ -144,10 +144,9 @@ export class StockTransferComponent extends BaseMainModuleComponent<StockTransfe
     return col?.find?.param || this.getParamKey(col);
   }
 
-  /** Ghi giá trị một ô lọc vào `params`; ô ngày đổi thì xoá câu lỗi khoảng ngày cũ. */
+  /** Ghi giá trị một ô lọc vào `params` (khoảng ngày do ô khoảng của lõi giữ Từ ≤ Đến; `searchPage` vẫn chặn khoảng sai trước khi gọi máy chủ). */
   setFindValue(col: any, value: unknown): void {
     (this.params as any)[this.findKey(col)] = value;
-    this.rangeInvalid = dateRangeInvalid(this.params as unknown as Record<string, unknown>);
   }
 
   /** Nút trang: «Chuyển kho» (quyền Create) + nút chung của lõi + trợ giúp. */

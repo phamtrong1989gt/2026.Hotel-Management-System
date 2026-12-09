@@ -29,6 +29,8 @@ import {
 } from '../room-type.model';
 import { RoomTypeService } from '../room-type.service';
 import { activeRoomsOf, buildSavePayload, canPrefillOrder, maskWhenActive, nextOrderOf } from '../room-type.util';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
+import type { ContextChange } from '@core/services/role-context.service';
 
 @Component({
   selector: 'app-room-type-edit',
@@ -114,21 +116,45 @@ export class RoomTypeEditComponent
     });
   }
 
+  /**
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (Thứ tự TRỐNG vì do GetNextOrder điền SAU khi hộp mở, không nằm trong ảnh chụp lúc mở) ⇒ điền lại Thứ tự MỚI (loại phòng vừa lưu
+   * đã đổi số lớn nhất). Tác dụng phụ: GET /GetNextOrder.
+   */
+  afterResetForNext(): void {
+    if (!this.data?.dto) this.prefillOrder();
+  }
+
+
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (review N2, lessons #25 — khuôn booking-status-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('room-type.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
   // ── GHI CHÚ / LỖI DƯỚI Ô ────────────────────────────────────────────────────
 
   /** Số phòng đang Sử dụng cần nêu ở `g-note` dưới công tắc: chỉ khi công tắc đang TẮT và lần đếm gần nhất thấy còn phòng đang Sử dụng; null khi không cần hiện. */
   get childActiveRooms(): number | null {
     return this.form.get('status')?.value === false ? this.activeRooms : null;
   }
-
-  /** Câu lỗi MÁY CHỦ đã đặt lên ô `name` (khoá `server` — lỗi `field` của phong bì); '' khi không có. Dùng cho ô KHÔNG tự hiện khoá `server` (công tắc). Tham số: `name` tên ô. */
-  serverError(name: string): string {
-    const v = this.form.get(name)?.errors?.['server'];
-    return typeof v === 'string' ? v : '';
-  }
-
-  /** Lỗi máy chủ đặt lên công tắc Trạng thái (CHILD_ACTIVE «Loại phòng còn N phòng đang Sử dụng, không thể ngừng sử dụng», R-02-04-11); '' khi không có. Tự mất khi người dùng gạt công tắc. */
-  get statusError(): string { return this.serverError('status'); }
 
   // ── LƯU (Create / Edit) + M4 ────────────────────────────────────────────────
 
@@ -137,6 +163,7 @@ export class RoomTypeEditComponent
    * CHILD_ACTIVE mang `field` ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp), hoặc `null` khi người dùng Huỷ M4 — footer không toast, không đóng.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveRoomType(isEdit);
   };
@@ -162,7 +189,21 @@ export class RoomTypeEditComponent
         if (gate.outcome === 'cancelled') return null;                          // Huỷ M4 ⇒ không ghi, giữ hộp (R-02-04-12)
       }
     }
-    return firstValueFrom(isEdit ? this.service.edit(value) : this.service.create(value));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đếm / hỏi M4 ⇒ không gửi (lessons #25)
+    if (!isEdit) return firstValueFrom(this.service.create(value));
+    const res = await firstValueFrom(this.service.edit(withEditStamp(value, this.data?.dto)));
+    return isStaleReply(this.responseAdapter.mutation(res)) ? this.reloadAfterStale(res) : res;
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-140 C2): bản ghi đã bị người khác đổi / bật-tắt hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»), NẠP LẠI bản ghi mới nhất (GetById — mốc mới vào `data.dto`, form đổ lại)
+   * và trả null (footer không toast «đã lưu», không đóng, không đặt lỗi dưới ô). Bản ghi đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại». Tham số: `res` phong bì của Edit. Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback)
+    this.cdr.markForCheck();
+    return null;
   }
 
   /**
@@ -186,6 +227,7 @@ export class RoomTypeEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'room-type.deleteBlocked' });
   };
 

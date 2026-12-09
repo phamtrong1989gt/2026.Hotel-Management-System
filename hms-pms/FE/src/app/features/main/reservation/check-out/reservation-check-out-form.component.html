@@ -1,0 +1,109 @@
+<!-- check-out/reservation-check-out-form.component.html — F-06-07 M2 «Check-out» (dialog-lg) + M3 rời sớm GỘP MỘT BƯỚC (dev chốt 2026-12-03 #1, decisions #92). Đợt 2 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ2»):
+     dải ngữ cảnh ở đầu hộp (Phòng · Check-in lúc · Ngày trả dự kiến · Còn phải xử lý) + badge «Ngày HT» → hậu quả (chỉ khi rời sớm) → HAI cột: trái = tiền (kết luận + tiền phòng + bảng bill; ⟳ / Mở Folio ở đầu thẻ — C5)
+     rồi MỘT hộp vướng + MỘT hộp lưu ý; phải = thẻ «Rời phòng». Hẹp ≤ 960px tự thành một cột (.g-sidebar). Lỗi đỏ trên ô. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="logout" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    @if (loading) {
+      <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="7" height="28px" />
+    } @else if (failed) {
+      <g-error-state compact title="reservation.checkOut.loadError" (retry)="loadPrecheck()" />
+    } @else if (precheck) {
+      @if (precheck.blockCode) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ precheck.blockMessage }}</span></div>
+      } @else {
+        <div class="g-stack g-stack--sm">
+          @if (action.kind === 'early') {
+            <div class="g-note g-note--warn" role="status">
+              <mat-icon>warning</mat-icon>
+              <div class="g-note__body">
+                <span>{{ 'reservation.checkOut.earlyNote' | translate: { room: precheck.roomCode ?? '', ref: precheck.bookingReference, departure: day(precheck.checkOutTime), to: day(precheck.earlyCheckOutDate), n: precheck.earlyCutNights } }}</span>
+                @if (!canShorten) { <span class="g-text--strong">{{ 'reservation.checkOut.err.shortenNotAllowed' | translate }}</span> }
+              </div>
+            </div>
+          }
+          <div class="g-sidebar">
+            <div class="g-stack g-stack--sm pms-cards-dense">
+              <section class="g-card g-fg pms-card-raised">
+                <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+                  <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span><span>{{ 'reservation.checkOut.moneyGroup' | translate }}</span></h3>
+                  <span class="g-cluster pms-cluster-nowrap">
+                    <g-button class="pms-title-action" iconOnly type="text" color="neutral" size="sm" icon="refresh" [ariaLabel]="'reservation.dlg.refresh' | translate" [matTooltip]="'reservation.dlg.refresh' | translate" [disabled]="busy" (click)="loadPrecheck()" />
+                    @if (folioAllowed) { <g-button class="pms-title-action" type="text" size="sm" icon="open_in_new" (click)="openFolio()">{{ 'reservation.checkOut.openFolio' | translate }}</g-button> }
+                  </span>
+                </div>
+                <div class="g-cluster g-cluster--between">
+                  <span class="g-text--sm" [class.g-text--warn]="precheck.roomFeeEnough === false">{{ roomFeeText }}</span>
+                  <span class="g-status g-status--sm" [class.g-status--success]="eligible" [class.g-status--error]="!eligible"><mat-icon aria-hidden="true">{{ eligible ? 'check_circle' : 'error' }}</mat-icon>{{ (eligible ? 'reservation.checkOut.eligible' : 'reservation.checkOut.notEligible') | translate }}</span>
+                </div>
+                @if (bills.length > 0) {
+                  <g-simple-table class="pms-table-m3" [columns]="billColumns" [rows]="bills" caption="reservation.checkOut.moneyGroup" dense fixed>
+                    <ng-template gSimpleCell="folioName" let-row>
+                      <span>{{ row.folioName }}</span>
+                      @if (row.hasDeposit) { <span class="g-status g-status--sm g-status--info"><mat-icon aria-hidden="true">info</mat-icon>{{ 'reservation.dlg.deposit' | translate }}</span> }
+                    </ng-template>
+                  </g-simple-table>
+                }
+              </section>
+              @if (precheck.blocks.length > 0) {
+                <div class="g-note g-note--error" role="alert">
+                  <mat-icon>block</mat-icon>
+                  <div class="g-note__body">
+                    <span class="g-note__title">{{ 'reservation.dlg.blocked' | translate: { n: precheck.blocks.length } }}</span>
+                    <ul class="g-meta-list g-meta-list--wrap g-m-0">
+                      @for (b of precheck.blocks; track b) { <li class="g-meta-list__row g-meta-list__row--error"><mat-icon aria-hidden="true">chevron_right</mat-icon><span class="g-meta-list__value">{{ b }}</span></li> }
+                    </ul>
+                  </div>
+                </div>
+              }
+              @if (precheck.warnings.length > 0) {
+                <div class="g-note g-note--warn" role="status">
+                  <mat-icon>warning</mat-icon>
+                  <div class="g-note__body">
+                    <span class="g-note__title">{{ 'reservation.dlg.attention' | translate: { n: precheck.warnings.length } }}</span>
+                    <ul class="g-meta-list g-meta-list--wrap g-m-0">
+                      @for (w of precheck.warnings; track w) { <li class="g-meta-list__row g-meta-list__row--warn"><mat-icon aria-hidden="true">chevron_right</mat-icon><span class="g-meta-list__value">{{ w }}</span></li> }
+                    </ul>
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="g-stack g-stack--sm pms-cards-dense">
+              <section class="g-card g-fg pms-card-raised">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>schedule</mat-icon></span><span>{{ 'reservation.checkOut.leaveGroup' | translate }}</span>@if (actualDay) {<span class="g-text--xs g-text--muted" data-slot="business-day">{{ 'reservation.dlg.businessDay' | translate: { day: actualDay } }}</span>}</h3>
+                <!-- dev chốt 2026-12-04 (decisions #101; ĐỔI #102 mục 4): «Giờ trả thực tế» = NGÀY HỆ THỐNG (tiêu đề khối) + GIỜ sửa được (mặc định giờ hiện tại); so giờ chuẩn trả ngay dưới ô (đọc đủ câu); xác nhận tóm tắt trước khi ghi -->
+                <div class="g-field">
+                  <ct-field type="time" [options]="controlOptions.actualCheckOutTime" [labelTooltip]="actualTip" />
+                  <p class="g-field__note" [class.g-field__note--warn]="late" aria-live="polite">{{ vsText }}</p>
+                </div>
+                @if (precheck.canSameDayCheckout) {
+                  <ct-field type="toggle" [options]="controlOptions.sameDayCheckout" [labelTooltip]="'reservation.checkOut.sameDayNote' | translate" />
+                  @if (sameDay) { <ct-field type="textarea" [options]="controlOptions.earlyReason" [rows]="2" [labelTooltip]="'reservation.dlg.reasonTip' | translate" /> }
+                }
+                @if (action.kind === 'early') {
+                  <div class="g-form-row g-form-row--1">
+                    <ct-field type="textarea" [options]="controlOptions.earlyReason" [rows]="2" [labelTooltip]="'reservation.checkOut.earlyTip' | translate" />
+                  </div>
+                }
+              </section>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ (precheck?.blockCode ? 'reservation.close' : 'reservation.cancel') | translate }}</g-button>
+  @if (precheck && !precheck.blockCode) {
+    <g-button shape="pill" raised icon="logout" [disabled]="hotelChanged || busy || loading || locked" (click)="confirm()">{{ confirmText }}</g-button>
+  }
+</mat-dialog-actions>

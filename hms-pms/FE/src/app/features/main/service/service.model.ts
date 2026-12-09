@@ -185,6 +185,8 @@ export interface ChangePricingPayload {
   taxRate: number | null;
   serviceCharge: number | null;
   isNET: boolean | null;
+  /** Mốc khoá lạc quan của bản ghi lúc mở hộp (A-142) — gắn bằng `withEditStamp` lúc gửi, nguyên chuỗi máy chủ trả. */
+  expectedUpdatedDate?: string | null;
 }
 
 /**

@@ -7,6 +7,8 @@
 ##
 ## Atomic API scopes (mỗi lệnh ghi = MỘT giao dịch, mức ReadCommitted + khoá hàng của lõi RowLockExtensions):
 ##   CreateReservation → TX-01 · AssignRoom → TX-02 · CheckIn → TX-03 · AddGuest / AddNewGuest / UpdateGuestTime / RemoveGuest / ToggleNoIdDocument → TX-10
+##   ĐỢT 2 (A-113): Edit / ConfirmHold / AddRoom / EditRoom / ChangePriceGroup / ChangePartner / ChangeRoomType → TX-01 · ChangeRoom → TX-02 · CheckOut → TX-04 · Cancel / NoShow → TX-06 · ChargeCancelFee → TX-05 CỦA FOLIO (IFolioCancelFeePoster)
+##   ĐỢT 3 (A-127): UndoCheckIn → TX-03 · UndoCheckOut → TX-04 biến thể hoàn tác · UndoCancel → TX-06 biến thể hoàn tác
 ## ════════════════════════════════════════════════════════════════════════
 
 ## Module Spec — Reservation (Đơn đặt phòng) — ĐỢT 1
@@ -21,7 +23,7 @@ module:
   dataContext: B                          # Operational — THEO KHÁCH SẠN
   dbSchema: dbo
   dbTable: Reservation
-  description: "Đơn đặt phòng (MOD-06, đợt 1): xem / tìm đơn và phòng-đơn, tạo đơn theo loại phòng (K01), xếp phòng (K04), Check-in (K05), khách trong phòng. Đợt 2–4: sửa đơn, đổi phòng, check-out, huỷ / noshow, hoàn tác, hàng loạt, nhập khách."
+  description: "Đơn đặt phòng (MOD-06): ĐỢT 1 xem / tìm đơn và phòng-đơn, tạo đơn theo loại phòng (K01), xếp phòng (K04), Check-in (K05), khách trong phòng. ĐỢT 2 (A-113): sửa đơn, thêm phòng (K03), đổi ngày, đổi nhóm / đối tác / loại phòng, xác nhận đặt phòng, đổi phòng (K06), Check-out (K07), Huỷ / NoShow một phòng-đơn (K08 / K09) + ghi phí huỷ qua Folio. ĐỢT 3 (A-127): hoàn tác Check-in (K10), Check-out (K11), Huỷ / NoShow (K12) một phòng-đơn. Đợt 4: hàng loạt, xếp tự động, nhập khách."
 
 rootFeatures: [searchPaged, getById, export]
 
@@ -29,7 +31,7 @@ relatedTables:
   - { entity: ReservationRoom,         repo: IReservationRoomRepository }           # CÓ SẴN
   - { entity: ReservationRoomPrice,    repo: IReservationRoomPriceRepository }     # CÓ SẴN
   - { entity: ReservationRoomCustomer, repo: IReservationRoomCustomerRepository }  # CÓ SẴN
-  - { entity: RoomMoveHistory,         repo: IRoomMoveHistoryRepository }          # CÓ SẴN — chưa ghi
+  - { entity: RoomMoveHistory,         repo: IRoomMoveHistoryRepository }          # CÓ SẴN — ĐỢT 2 ghi (ChangeRoom, chỉ INSERT)
   - { entity: CommandRequest,          repo: ICommandRequestRepository }           # doc-ghi
   - { entity: Partner,                 repo: IPartnerRepository }
   - { entity: PartnerGroup,            repo: IPartnerGroupRepository }
@@ -61,4 +63,20 @@ notes:
     DC-08: CreateReservation / AssignRoom / CheckIn / AddGuest / AddNewGuest / UpdateGuestTime / RemoveGuest / ToggleNoIdDocument mang RequestId; CommandRequestGuard của lõi PMS: chỉ lưu OK và ERR-STATE; ERR-ROOM / ERR-DAY / ERR-BUSY / từ chối khác không lưu. FE dùng features/shared/request-intent.util.ts (lessons #22).
   events: |
     EV-01 ReservationCreatedEvent, EV-02 ReservationRoomAssignedEvent (cũng khi tạo theo phòng — chưa có đường đó ở đợt 1), EV-03 ReservationRoomCheckedInEvent, EV-19 ReservationGuestChangedEvent qua IEventPublisher trong giao dịch, trước commit; outbox lõi chờ A-55.
-  noPayments: "Không thanh toán / đặt cọc lúc tạo đơn, không Folio / số dư, không hoá đơn, không kênh bán (A-103, A-104)."
+  noPayments: "Không thanh toán lúc tạo đơn, không hoá đơn, không kênh bán (A-103, A-104). ĐẶT CỌC lúc tạo đơn CÓ từ 2026-12-03 (dev chốt, thay decisions #2): Folio ghi qua IFolioDepositPoster trong TX-01 (R-06-02-36…39). ĐỢT 2: Reservation KHÔNG đọc / ghi Transaction — đọc qua IFolioBalanceView (VW-06 / VW-22), kiểm qua IFolioCheckoutGate (GATE-03 / GATE-04), phí huỷ ghi qua IFolioCancelFeePoster (A-113 mục 2, 4)."
+  dot2: |
+    Quyền mới (sso-101, chỉ đăng ký): Edit · AddRoom · EditRoom · ChangePriceGroup · ChangePartner · ChangeRoomType · ChangeRoom · CheckOut · Cancel · NoShow · ChargeCancelFee + ba mã kiểm bằng PermissionFilter.Holds: ShortenStay · EditActualCheckOut · CancelHoldAny (decisions #33).
+    Thứ tự khoá chung: TimeSystem (S) → applock tồn theo khách sạn (chỉ khi đọc Tồn: AddRoom / EditRoom đổi ngày / ChangeRoomType / ChangeRoom — A-109) → Room (Id tăng dần) → Reservation (X) → ReservationRoom (X). Kiểm Expected* DƯỚI khoá; mọi từ chối xảy ra TRƯỚC lần ghi đầu tiên (không ghi một phần).
+    ExpectedUpdatedDate (R-06-04-7): so tới giây với UpdatedDate (trống = chưa sửa lần nào); KHÔNG thêm cột phiên bản.
+    Sự kiện mới: EV-04 ReservationRoomMovedEvent, EV-08 ReservationRoomCheckedOutEvent, EV-09 ReservationRoomCancelledEvent, EV-20 ReservationChangedEvent; EV-01 phát lại khi ConfirmHold. Phần ĐỒNG BỘ của EV-04 / EV-08 (MOD-05 đặt Dirty) chưa có bên nhận ⇒ gap.
+  dot3: |
+    ĐỢT 3 (A-127): hoàn tác MỘT phòng-đơn — UndoCheckIn (K10, TX-03) · UndoCheckOut (K11, TX-04 biến thể) · UndoCancel (K12, TX-06 biến thể; Cancel và NoShow) + GetUndoPrecheck (Detail). Lệnh chung UndoReservationRoomCommand (ExpectedStatus, ExpectedRoomId, ExpectedDate, Reason, RequestId).
+    Quyền mới (sso-111, chỉ đăng ký, KHÔNG cấp): UndoCheckIn · UndoCheckOut · UndoCancel (tệp luồng §3 K10–K12).
+    Không đọc Transaction: VW-06 IFolioBalanceView.GetRoomFactsAsync — EffectiveCount (K10), HasRoomHour / HasEalOut (nhắc tiền giờ K11), CancelFeeTotal (CON_PHI_HUY K12; Folio THÊM trường, decisions #38). Hoá đơn MOD-09 (GATE-12 điều kiện 4): IReservationInvoiceGate — MOD-09 cài đặt EInvoiceReservationUndoGateCheck, gọi trong K11 / K12 + xem trước (A-146, thay decisions #41).
+    Sự kiện mới: EV-25 ReservationRoomCheckInUndoneEvent · EV-27 ReservationRoomCheckOutUndoneEvent (bên nhận đồng bộ MOD-05 HousekeepingCheckOutUndoneHandler — K67, A-146; bên nhận ném EventRejectedException ⇒ rollback, trả mã của bên nhận) · EV-28 ReservationRoomCancelUndoneEvent.
+  dot4: |
+    ĐỢT 4 (A-137) — khung lô dùng chung F-06-11 / 12 / 13: dịch vụ RIÊNG ReservationBatchService (IReservationBatchService; partial .Preview · .Run · .Rows · .Log · .Suggest · .Import) gọi IReservationService (lệnh đơn lẻ đợt 1–2) cho từng dòng — KHÔNG sửa constructor ReservationService.
+    Bảng nền tảng BatchOperation / BatchOperationItem (#30) dùng lại; migration 2026-12-01_lo-dat-phong-them-cot-batch-operation.sql THÊM cột nullable ReservationId (+ chỉ mục), ParamsJson, FeeAmount, CustomerId — điều phối chạy.
+    «Nhận» lô: IReservationBatchClaim (ReservationRepository.BatchClaim, LockRowsAsync X thời hạn 0). Tệp tạm nhập khách: IReservationGuestImportFileStore + ReservationGuestImportFileSweeper (khuôn #37); xlsx qua IExcelImportService của lõi, CSV UTF-8 tự đọc.
+    Quyền mới (sso-117, chỉ đăng ký): BatchPreview · BatchRun · BatchRetry · BatchLog · SuggestRooms · ImportGuestsPreview · ImportGuestsApply. Sự kiện mới: EV-26 ReservationBatchFinishedEvent.
+    relatedTables thêm: BatchOperation (IBatchOperationRepository, doc-ghi) · BatchOperationItem (IBatchOperationItemRepository, doc-ghi) · Nationality (INationalityRepository của lõi, chỉ đọc).

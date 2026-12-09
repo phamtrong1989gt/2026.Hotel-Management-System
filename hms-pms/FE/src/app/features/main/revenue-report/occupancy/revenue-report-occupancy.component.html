@@ -1,0 +1,63 @@
+<!-- occupancy/revenue-report-occupancy.component.html — M1 «Công suất phòng» (analytics-dashboard «xuất sổ / thống kê»: thanh chọn báo cáo · hàng lọc sm · thẻ kết quả g-card--titled; UI/UX HOÃN, không CSS riêng).
+     Bảng = g-simple-table của lõi (hàng Tổng chân bảng — g-table-template không có hàng Tổng) + mat-paginator máy chủ 20 · 50 · 100. Ô Phòng bán = nút liên kết mở M2; cột Số liệu = pill «Tạm tính» có `title`. -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'hotel'" [title]="'revenue-report.occupancy.title' | translate" />
+    <app-revenue-report-tabs [kind]="kind" />
+    <app-revenue-report-toolbar [host]="this">
+      <ct-date-range class="input-sm mb-0" label="revenue-report.range" [ngModelFrom]="asDate(filter.fromDate)" [ngModelTo]="asDate(filter.toDate)" [maxDate]="maxDate!"
+        (ngModelChangeFrom)="setDay('fromDate', $event)" (ngModelChangeTo)="setDay('toDate', $event)" (enter)="view()" />
+      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" [searchable]="true" valueField="id" nameField="name" [dataSource]="roomTypeOptions"
+        [label]="'revenue-report.roomTypes' | translate" [placeholder]="'revenue-report.all' | translate" [ngModel]="filter.roomTypeIds" (ngModelChange)="setIds('roomTypeIds', $event)"></ct-select-for-storage>
+      <g-button size="sm" type="text" color="neutral" (click)="selectAllRoomTypes()">{{ 'revenue-report.selectAll' | translate }}</g-button>
+      <g-button size="sm" type="text" color="neutral" (click)="clearRoomTypes()">{{ 'revenue-report.clearAll' | translate }}</g-button>
+      <ct-choice-group class="input-sm" size="sm" [stretch]="false" [ariaLabel]="'revenue-report.viewMode' | translate" [dataSource]="viewModeOptions"
+        [ngModel]="filter.viewMode" (ngModelChange)="setField('viewMode', +$event)" />
+    </app-revenue-report-toolbar>
+
+    <section class="g-card g-card--titled">
+      <div class="g-card__header">
+        <div class="g-stack g-stack--xs g-min-w-0">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">hotel</mat-icon><span>{{ 'revenue-report.occupancy.card' | translate }}</span></h3>
+          @if (viewed && applied) {
+            <p class="g-card__subtitle">{{ 'revenue-report.subtitle' | translate: { hotel: context?.hotelName ?? '', from: dmy(applied.fromDate), to: dmy(applied.toDate), mode: ('revenue-report.occupancy.viewModes.' + applied.viewMode | translate), n: result?.totalRows ?? 0 } }}</p>
+          }
+        </div>
+      </div>
+      <div class="g-card__body g-stack">
+        @if (!viewed) {
+          <g-empty-state icon="query_stats" title="revenue-report.notViewed" />
+        } @else if (failed) {
+          <g-error-state [title]="failedMessage || ('revenue-report.loadFailed' | translate)" [retryLabel]="'revenue-report.retry' | translate" (retry)="retry()" />
+        } @else if (isProcess.listDataTable && !result) {
+          <g-skeleton [rows]="6" />
+        } @else {
+          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          <g-simple-table [columns]="columns" [rows]="listData" [footer]="result?.total" footerLabelColumn="label" [sttOffset]="sttStart" caption="revenue-report.occupancy.card" emptyText="revenue-report.empty">
+            <ng-template gSimpleCell="sold" let-row>
+              @if (canOpen(row)) {
+                <g-button size="sm" type="text" [ariaLabel]="'revenue-report.occupancy.openDetail' | translate: { day: row.label }" (click)="openDetail(row)">{{ num(row.sold) }}</g-button>
+              } @else {
+                {{ num(row.sold) }}
+              }
+            </ng-template>
+            <ng-template gSimpleCell="provisional" let-row>
+              @if (provisionalKey(row); as key) {
+                <span class="g-status g-status--info" [attr.title]="key | translate"><mat-icon>schedule</mat-icon>{{ 'revenue-report.provisional' | translate }}</span>
+              }
+            </ng-template>
+          </g-simple-table>
+          @for (n of notes; track n.key) {
+            <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ n.key | translate: n.params }}</span></p>
+          }
+          @if ((applied?.viewMode ?? 0) === 0) { <p class="g-text--xs g-text--muted g-m-0">{{ 'revenue-report.occupancy.bookedHint' | translate }}</p> }
+        }
+        <mat-paginator class="paginator-table" [hidden]="!viewed || failed" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </div>
+    </section>
+
+    @if (printData) {
+      <app-revenue-report-print [data]="printData" [kind]="kind" [viewMode]="applied?.viewMode ?? 0" (closed)="closePrint()" />
+    }
+  </div>
+</div>

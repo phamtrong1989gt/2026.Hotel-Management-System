@@ -17,5 +17,8 @@ public sealed class EInvoiceProviderConfigConfiguration : IEntityTypeConfigurati
         builder.ToTable("EInvoiceProviderConfig", "dbo");
 
         builder.HasIndex(x => new { x.HotelId, x.IsActive, x.EffectiveFrom }).HasDatabaseName("IX_EInvoiceProviderConfig_HotelId_IsActive_EffectiveFrom");
+
+        // Khoá lạc quan (A-145, khuôn CatalogEditStamp): UPDATE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — người khác sửa / đóng dòng chen giữa lúc nạp và lúc lưu ⇒ chạm 0 dòng ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE.
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
     }
 }

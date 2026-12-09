@@ -1,5 +1,5 @@
 <!-- stock-transfer.component.html — M1 «Danh sách phiếu chuyển kho» (list, chỉ đọc; ux/kinds/list.md). Không hàng chip, không chân hành động hàng loạt.
-     #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): hai ô kho chọn NHIỀU; ô ngày kèm câu lỗi khoảng ngày; cột khác vẽ <g-cell-find> mặc định.
+     #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): hai ô kho chọn NHIỀU; ô ngày = ô khoảng của lõi (bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»); cột khác vẽ <g-cell-find> mặc định.
      #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên + dòng phụ mã) · hai cột kho (kèm «(đã ngừng)») · Số lượng; cột khác vẽ <g-cell>. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
@@ -43,9 +43,6 @@
     @default {
       <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
         [params]="params" [paramKey]="findKey(col)"></g-cell-find>
-      @if (col.key === 'date_find' && rangeInvalid) {
-        <p class="g-field__note g-field__note--warn g-m-0" role="alert">{{ 'stock-transfer.err.range' | translate }}</p>
-      }
     }
   }
 </ng-template>

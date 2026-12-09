@@ -2,7 +2,9 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
+using Microsoft.Extensions.Logging;
 using PTCore.Common;
+using PTCore.Persistence.Base;
 using PTCore.Domain.Core;
 using PTCore.Modules.Identity.Application.DTO;
 
@@ -129,17 +131,36 @@ public partial class CustomerService
         => CustomerRules.NormalizeIdentificationCard(before.IdentificationCard) != card
             || CustomerRules.NormalizePhone(before.Phone) != CustomerRules.NormalizePhone(phone);
 
-    /// <summary>Hàm làm gì: sau khi mất cuộc đua cập nhật — còn bản ghi ⇒ ERR-STATE, không còn ⇒ «Dữ liệu không tồn tại».</summary>
-    private async Task<APIResponse<CustomerDTO>> StaleAsync(int id, CancellationToken ct)
+    /// <summary>
+    /// Hàm làm gì: cặp «số giấy tờ + quốc tịch» (khoá CHẶN trùng — R-03-03-26) của lệnh Sửa có khác hồ sơ đang lưu không. Số giấy tờ trống ⇒ không có khoá ⇒ false.
+    /// Chỉ khi đổi mới kiểm chặn, để hồ sơ CŨ đã trùng sẵn (dữ liệu trước luật) vẫn sửa được các ô khác [AI-PROPOSED]. Tham số: hồ sơ đang lưu, số giấy tờ đã chuẩn hoá, quốc tịch của lệnh. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="before">Hồ sơ đang lưu.</param>
+    /// <param name="card">Số giấy tờ của lệnh (đã chuẩn hoá).</param>
+    /// <param name="nationalityId">Quốc tịch của lệnh.</param>
+    /// <returns>true khi phải kiểm chặn trùng.</returns>
+    private static bool SameDocumentKeyChanged(Customer before, string? card, int nationalityId)
+        => card is not null && (CustomerRules.NormalizeIdentificationCard(before.IdentificationCard) != card || before.NationalityId != nationalityId);
+
+    /// <summary>Hàm làm gì: sau khi mất cuộc đua cập nhật — còn bản ghi ⇒ ERR-STATE (gắn <paramref name="field"/> để hộp Sửa nạp lại), không còn ⇒ «Dữ liệu không tồn tại».</summary>
+    /// <param name="id">Id khách.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <param name="field">Trường gắn vào phong bì ERR-STATE (<see cref="CatalogEditStamp.Field"/> cho Sửa; null cho Xoá).</param>
+    private async Task<APIResponse<CustomerDTO>> StaleAsync(int id, CancellationToken ct, string? field = null)
         => await _repository.AnyAsync(x => x.Id == id, ct)
-            ? Invalid(CustomerRules.StateChangedMessage, null)
+            ? Invalid(CustomerRules.StateChangedMessage, field)
             : Invalid(ResponseMessages.NotFound, null);
 
-    /// <summary>Hàm làm gì: mốc <c>UpdatedDate</c> mới = giờ hiện tại nhưng LUÔN lớn hơn mốc cũ (đồng hồ lùi không được để mốc đứng yên).</summary>
-    private static DateTime NextUpdatedDate(DateTime? previous)
+    /// <summary>Hàm làm gì: có phải nạn nhân bế tắc 1205 của giao dịch SERIALIZABLE không (nhận diện bằng helper LÕI <see cref="SqlConcurrencyErrors.IsDeadlock"/>); huỷ yêu cầu KHÔNG tính. Trả về: true khi là bế tắc.</summary>
+    /// <param name="ex">Ngoại lệ bắt được.</param>
+    internal static bool IsDeadlockVictim(Exception ex) => ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex);
+
+    /// <summary>Hàm làm gì: phản hồi «thử lại» cho nạn nhân bế tắc — SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ <see cref="ResponseMessages.ConcurrentWrite"/>, không phải lỗi hệ thống. Tác dụng phụ: log mức Information (không dữ liệu cá nhân — R-03-03-61).</summary>
+    /// <param name="action">Chữ thao tác cho log (thêm / sửa / xoá).</param>
+    private APIResponse<CustomerDTO> DeadlockResponse(string action)
     {
-        var now = AppClock.Now;
-        return previous is { } old && now <= old ? old.AddTicks(1) : now;
+        _logger.LogInformation("Bế tắc khi {Action} khách — giao dịch đã huỷ, báo người dùng thử lại.", action);
+        return Invalid(ResponseMessages.ConcurrentWrite, null);
     }
 
     private static string DuplicateWarningMessage(int count) => $"Đã có {count} khách trùng số giấy tờ hoặc điện thoại";

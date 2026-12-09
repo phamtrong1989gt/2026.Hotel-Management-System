@@ -3,6 +3,7 @@ using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Persistence;
+using App.Tests.PMS.Modules.CatalogStamp;
 using App.Tests.PMS.HotelScope;
 using App.Tests.PMS.Modules.Hotel;
 using Microsoft.Data.Sqlite;
@@ -84,7 +85,7 @@ public sealed class WarehouseServiceRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new CatalogTransactionProbe(new TransactionExecutor(db));   // bộ chạy THẬT + ghi mức cô lập + chỗ «người khác ghi chen» (A-140 C3)
         var serviceLog = new ListLogger<WarehouseService>();
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var batch = new BatchActionExecutor(
@@ -96,7 +97,7 @@ public sealed class WarehouseServiceRig : IDisposable
             new TransactionItemRepository(db, _cache, hotel), new StockMovementRepository(db, _cache, hotel),
             new StockCountRepository(db, _cache, hotel), new StockTransferRepository(db, _cache, hotel),
             logService, response, user, mapper, transaction, batch, new NoOpUserMappingService());
-        return new WarehouseRequest(db, hotel, service, serviceLog);
+        return new WarehouseRequest(db, hotel, service, serviceLog) { Transactions = transaction };
     }
 
     /// <summary>Lệnh Thêm hợp lệ (Sử dụng) — mặc định tên suy từ <paramref name="code"/>.</summary>
@@ -105,13 +106,13 @@ public sealed class WarehouseServiceRig : IDisposable
     /// <returns>Lệnh thêm.</returns>
     public static CreateWarehouseCommand NewWarehouse(string code, string? name = null) => new() { Code = code, Name = name ?? "Kho " + code, IsActive = true };
 
-    /// <summary>Lệnh Sửa hợp lệ (giữ Mã / Tên, chỉ đổi trạng thái hoặc tên khi truyền).</summary>
+    /// <summary>Lệnh Sửa hợp lệ (giữ Mã / Tên, chỉ đổi trạng thái hoặc tên khi truyền) — mang mốc HIỆN TẠI của kho (<see cref="StampOf"/>, A-140 C2) như giao diện vừa mở hộp.</summary>
     /// <param name="id">Id kho.</param>
     /// <param name="code">Mã.</param>
     /// <param name="name">Tên.</param>
     /// <param name="isActive">Trạng thái.</param>
     /// <returns>Lệnh sửa.</returns>
-    public static EditWarehouseCommand EditOf(int id, string code, string name, bool isActive = true) => new() { Id = id, Code = code, Name = name, IsActive = isActive };
+    public EditWarehouseCommand EditOf(int id, string code, string name, bool isActive = true) => new() { Id = id, Code = code, Name = name, IsActive = isActive, ExpectedUpdatedDate = StampOf(id) };
 
     /// <summary>Thêm kho thường bằng dịch vụ của khách sạn của <paramref name="departmentId"/>; khẳng định thành công.</summary>
     /// <param name="departmentId">Đơn vị của vai trò.</param>
@@ -182,6 +183,17 @@ public sealed class WarehouseServiceRig : IDisposable
         while (reader.Read())
             rows.Add(string.Join("|", Enumerable.Range(0, reader.FieldCount).Select(i => Convert.ToString(reader.GetValue(i), System.Globalization.CultureInfo.InvariantCulture))));
         return rows;
+    }
+
+    /// <summary>Mốc HIỆN TẠI của một kho (<c>UpdatedDate</c>, chưa sửa thì <c>CreatedDate</c> — <c>CatalogEditStamp.Of</c>) đọc thẳng bằng SQL — đóng vai giao diện gửi lại mốc nhận từ GetById (A-140 C2); không còn dòng ⇒ null.</summary>
+    /// <param name="id">Id kho.</param>
+    /// <returns>Mốc hoặc null.</returns>
+    public DateTime? StampOf(int id)
+    {
+        using var command = Connection.CreateCommand();
+        command.CommandText = $"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"Warehouse\" WHERE Id = {id}";
+        var value = command.ExecuteScalar();
+        return value is null or DBNull ? null : DateTime.Parse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)!, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>Đếm số dòng của một câu SQL thô <c>SELECT COUNT(*) …</c> (hoặc lấy MỘT số nguyên bất kỳ).</summary>

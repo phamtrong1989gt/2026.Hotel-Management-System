@@ -38,6 +38,8 @@ export class RoomTypeDTO {
 // ─── Command (ghi — trường của form Thêm / Sửa; CreateRoomTypeCommand + EditRoomTypeCommand cùng tập, Edit thêm `id`) ──
 export class RoomTypeCommand {
   id?: number;
+  /** Chỉ lệnh SỬA: mốc khoá lạc quan (`updatedDate ?? createdDate` NGUYÊN CHUỖI của bản ghi đang sửa — A-140 C2; dựng bằng `withEditStamp` của features/shared/catalog-edit-stamp.util). */
+  expectedUpdatedDate?: string | null;
   code?: string;
   name?: string;
   guestNumber: number | null = ROOM_TYPE_GUEST_NUMBER_DEFAULT;

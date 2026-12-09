@@ -15,6 +15,7 @@ import { ConfirmationDialogComponent, type ConfirmationDialogData } from '@ui/di
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { countConfirmDialogConfig } from '@ui/dialogs/count-confirm/count-confirm';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
+import type { ContextChange } from '@core/services/role-context.service';
 import {
   NotificationChannelRule, NotificationTemplateCommand, NotificationTemplateDTO, NotificationTemplatePreview, NotificationTriggerCatalog, NotificationVariable,
 } from '../notification-template.model';
@@ -22,7 +23,7 @@ import { NotificationTemplateService } from '../notification-template.service';
 import {
   CODE_PATTERN, ConfirmKind, ERROR_CODE_KEY, VariableTarget, allowedVariables, bodyError, buildCreatePayload, buildEditPayload, buildPreviewPayload, canPreview,
   channelAfterTriggerChange, channelOptions, channelRule, countCharacters, insertAt, isSubjectLocked, numberOrNull, saveBlockedKey, saveWithConfirmations,
-  subjectError, triggerOptions, variableTarget, variableToken,
+  subjectError, triggerOptions, variableTarget, variableToken, writeGuard,
 } from '../notification-template-form.util';
 import { NotificationTemplatePreviewComponent } from '../preview/notification-template-preview.component';
 
@@ -56,6 +57,12 @@ export class NotificationTemplateEditComponent
   /** Ô nhập vừa đứng — chip biến chèn vào đó. */
   focused: VariableTarget = 'bodyTemplate';
 
+  /** Hộp đã đóng: việc đang chờ (hộp cảnh báo, lượt gửi lại kèm cờ) không được gửi tiếp (lessons #25). */
+  private closed = false;
+  /** Đơn vị của vai trò lúc mở hộp: đổi ⇒ khách sạn khác (A-83), hộp Thêm sẽ tạo mẫu ở khách sạn MỚI ⇒ không được gửi (lessons #25, A-140 C7 — khuôn notification-rule). */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+  hotelChanged = false;
+
   /** Dựng form bảy ô và nối các ô phụ thuộc (loại → kênh → tiêu đề / nội dung); mã tự đổi chữ hoa. */
   constructor(
     dialogRef: MatDialogRef<NotificationTemplateEditComponent>,
@@ -77,6 +84,7 @@ export class NotificationTemplateEditComponent
     this.form.get('triggerCode')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => this.onTriggerChanged(v));
     this.form.get('channel')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshDependents());
     this.form.get('code')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => this.upperCode(v));
+    this.destroyRef.onDestroy(() => (this.closed = true));
   }
 
   /** Khoá Mã / Loại / Kênh khi sửa, đổ bản ghi (nạp lại theo Id) rồi nạp danh mục loại (gọi API). */
@@ -132,12 +140,6 @@ export class NotificationTemplateEditComponent
   /** Nút Xem trước khoá khi đang gọi hoặc chưa đủ loại, kênh, nội dung. */
   get previewDisabled(): boolean {
     return this.previewBusy || !canPreview(this.form.getRawValue());
-  }
-
-  /** Lỗi máy chủ của ô chọn (ô chọn của khung không tự hiện khoá `server`). */
-  serverError(name: string): string {
-    const value = this.form?.get(name)?.errors?.['server'];
-    return typeof value === 'string' ? value : '';
   }
 
   /** Nạp danh mục loại / kênh / biến của máy chủ (GET Catalog) rồi dựng lại các ô phụ thuộc. */
@@ -243,8 +245,16 @@ export class NotificationTemplateEditComponent
     }
   }
 
+  /** Ngữ cảnh đổi khi hộp đang mở: đơn vị khác lúc mở ⇒ khách sạn khác ⇒ KHÔNG gửi gì nữa (lessons #25); đóng hộp rồi mở lại. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && this.roleContext.currentDepartment !== this.openedDepartment) {
+      this.hotelChanged = true;
+      this.cdr.markForCheck();
+    }
+  }
+
   override saveApi = (isEdit: boolean): any => {
-    const blocked = saveBlockedKey(isEdit, this.detailLoaded);
+    const blocked = saveBlockedKey(isEdit, this.detailLoaded, this.hotelChanged);
     if (blocked) return this.errorResult(this.translate.instant(blocked));
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.submit(isEdit);
@@ -257,12 +267,17 @@ export class NotificationTemplateEditComponent
   private async submit(isEdit: boolean): Promise<unknown> {
     const raw = this.form.getRawValue();
     const outcome = await saveWithConfirmations<unknown>({
-      send: (flags) => firstValueFrom(isEdit
-        ? this.service.edit(buildEditPayload(raw, this.recordId, this.data?.dto?.rowVersion, flags) as unknown as NotificationTemplateCommand)
-        : this.service.create(buildCreatePayload(raw, flags) as unknown as NotificationTemplateCommand)),
-      read: (response) => this.responseAdapter.mutation(response),
+      send: (flags) => {
+        // Hộp đóng / khách sạn đổi trong lúc hộp cảnh báo M6 mở ⇒ đồng ý cũng KHÔNG gửi (lessons #25).
+        if (this.closed || this.hotelChanged) return Promise.resolve(null);
+        return firstValueFrom(isEdit
+          ? this.service.edit(buildEditPayload(raw, this.recordId, this.data?.dto?.rowVersion, flags) as unknown as NotificationTemplateCommand)
+          : this.service.create(buildCreatePayload(raw, flags) as unknown as NotificationTemplateCommand));
+      },
+      read: (response) => (response ? this.responseAdapter.mutation(response) : { ok: true }),
       ask: (kind, message) => this.askWarning(kind, message),
     });
+    if (this.closed || this.hotelChanged) return null;
     if (outcome.stale !== undefined) {
       this.staleMessage = outcome.stale;
       this.cdr.markForCheck();
@@ -290,9 +305,17 @@ export class NotificationTemplateEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    const guard = writeGuard({ closed: this.closed, hotelChanged: this.hotelChanged });
+    if (guard) return { ok: false, message: guard === 'hotelChanged' ? this.translate.instant('notification-template.error.hotelChanged') : undefined };   // khách sạn đã đổi / hộp đã đóng ⇒ không hỏi, không xoá
     // R-14-01-14: mẫu đang hoạt động không xoá được — báo ngay, không hỏi (máy chủ vẫn chặn).
     if (this.data?.dto?.isActive === true) return { ok: false, message: this.translate.instant('notification-template.deleteActive') };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'notification-template.deleteBlocked' });
+  };
+
+  /** Xoá mẫu đang sửa: đã đóng hộp hoặc đã đổi khách sạn (hộp «Tôi hiểu…» đang mở lúc đổi) ⇒ KHÔNG gửi (nhả nút Xoá); còn lại gọi service.delete như lớp nền (lessons #25). */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (writeGuard({ closed: this.closed, hotelChanged: this.hotelChanged })) { done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
   };
 
   /** Tiêu đề và tông của hộp xác nhận xoá (M4), nêu mã mẫu. */

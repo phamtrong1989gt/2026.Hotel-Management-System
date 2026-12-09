@@ -1,0 +1,80 @@
+<!-- sensitive/reservation-sensitive-form.component.html — F-06-04 M3 / M4 (dialog-md; dev chốt 2026-12-03 — ui-review-ve-tinh-B.md mục 3.3): MỘT hộp đồng thời là hộp xác nhận (khuôn confirm.md «tự dựng»).
+     Đợt 3 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»): đối tượng ở dải đầu hộp + badge «Ngày HT» (thay bảng ba dòng ⇒ ô «Lý do*» nằm trong khung 1366×768) → hậu quả → MỘT thẻ: ô đích →
+     «Ảnh hưởng khi lưu» P3 (xem trước của máy chủ) → Lý do* (P2, ô cuối) → Huỷ · nút động từ (tô đặc). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="swap_horiz" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        @if (reloadable) { <g-button type="text" icon="refresh" (click)="load()">{{ 'reservation.reload' | translate }}</g-button> }
+      </div>
+    }
+    @if (loadState === 'loading' || loadGate.pending) {
+      <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="5" height="40px" lastWidth="100%" />
+    } @else if (loadState === 'failed') {
+      <g-error-state title="reservation.sensitive.loadError" (retry)="load()" />
+    } @else {
+      <div class="g-stack g-stack--sm pms-cards-dense">
+        @if (blockMessage; as block) {
+          <div class="g-note g-note--error" role="alert" data-note="blocked"><mat-icon>block</mat-icon><span class="g-note__body g-text--sm">{{ block }}</span></div>
+        } @else {
+          <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body g-text--sm">{{ consequence }}</span></div>
+        }
+        <section class="g-card g-fg pms-card-raised">
+          @if (mode === 'partner') {
+            <!-- ĐỔI 2026-12-04 theo dev (decisions #100): hộp GỘP — ô 1 Nhóm đối tác (gửi đi; thiếu quyền Đổi nhóm đối tác ⇒ khoá ở nhóm hiện tại) → ô 2 Đối tác lọc theo nhóm,
+                 khoá tới khi có nhóm, đổi nhóm ⇒ bỏ đối tác đã chọn (như Tạo đơn #84); mỗi ô một hàng (md 480 px, tên dài) -->
+            <div class="g-form-row g-form-row--1">
+              <ct-field data-field="partnerGroupId" type="select" [options]="controlOptions.partnerGroupId" [dataSource]="groupOptions" valueField="id" nameField="name" [isNumber]="true" disabledField="stopped"
+                        [labelTooltip]="(canChangeGroup ? 'reservation.sensitive.hint.groupFilter' : 'reservation.sensitive.hint.groupLocked') | translate" />
+              <ct-select-for-api data-field="target" [dataSource]="partnerApiUrl" [filteredOptions]="partnerInitial$" [queryParams]="partnerQuery" [searchBlocked]="!partnerQuery" [disabled]="!partnerQuery || !!blockMessage"
+                                 valueField="id" nameField="name" [label]="'reservation.sensitive.target.partner'" placeholder="base.choose" [required]="true"
+                                 [selectedValue]="form.get('target')?.value" [fieldControl]="form.get('target')" (valueChange)="onPartnerPicked($event)" />
+            </div>
+          } @else {
+            <div class="g-form-row g-form-row--1">
+              <ct-field data-field="target" type="select" [options]="controlOptions.target" [dataSource]="options" valueField="id" nameField="name" [isNumber]="true" disabledField="current"
+                        [labelTooltip]="(mode === 'priceGroup' ? 'reservation.create.hint.partnerGroup' : 'reservation.sensitive.hint.roomType') | translate" />
+            </div>
+          }
+          @if (mode === 'roomType') {
+            <div class="g-form-row g-form-row--1">
+              <ct-field data-field="priceMode" type="radio" [options]="controlOptions.priceMode" [dataSource]="priceModes" valueField="id" nameField="name" />
+            </div>
+          }
+          <!-- KHỐI «Ảnh hưởng khi lưu» (P3): luôn có (câu trung tính khi chưa chọn) — số liệu của máy chủ; «ước tính» là ⓘ cạnh tiêu đề -->
+          <!-- #110 B3 / B4: tính lại ⇒ GIỮ dòng cũ (mờ nhẹ — is-loading của lõi) + dấu chờ nhỏ ở tiêu đề khi chờ > 250 ms; chưa có xem trước ⇒ khung xương ĐÚNG CHỖ (không một dòng «đang tải») -->
+          @if (!blockMessage) {
+            @let rv = impactView;
+            <div class="g-stack g-stack--xs" data-section="impact" aria-live="polite" [attr.aria-busy]="previewLoading">
+              <div class="g-cluster">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>bolt</mat-icon></span><span>{{ 'reservation.impact.title' | translate }}</span>@if (rv.mark) {<mat-spinner class="spinner-xs" [attr.aria-label]="'reservation.impact.loading' | translate" />}</h3>
+                @if (estimated) { <mat-icon class="g-icon-baseline g-text--muted" data-slot="estimate" tabindex="0" [matTooltip]="'reservation.sensitive.impact.estimate' | translate" [attr.aria-label]="'reservation.sensitive.impact.estimate' | translate">info</mat-icon> }
+              </div>
+              @if (rv.skeleton) {
+                <g-skeleton [class.is-invisible]="!previewGate.shown" [rows]="2" height="20px" />
+              }
+              <div class="g-meta-list g-meta-list--wrap g-text--sm" [class.is-loading]="rv.dim" [class.is-hidden]="rv.skeleton">
+                @for (line of impact; track $index) {
+                  <div class="g-meta-list__row" [class.g-meta-list__row--warn]="line.tone === 'warn'" [class.g-meta-list__row--error]="line.tone === 'error'"><mat-icon aria-hidden="true">{{ line.icon }}</mat-icon><span>{{ line.text }}</span></div>
+                }
+              </div>
+            </div>
+          }
+          <!-- KHỐI «Lý do» (P2): luôn là ô CUỐI, ngay trên chân hộp -->
+          <div class="g-form-row g-form-row--1">
+            <ct-field data-field="reason" type="textarea" [options]="controlOptions.reason" [rows]="2" [labelTooltip]="'reservation.reasonBlock.tip' | translate" />
+          </div>
+        </section>
+      </div>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button icon="check" [disabled]="hotelChanged || busy || loadState !== 'ready' || previewLoading || !!blockMessage || !!reservation?.readOnly" (click)="save()">{{ ('reservation.sensitive.ok.' + mode) | translate }}</g-button>
+</mat-dialog-actions>

@@ -43,4 +43,11 @@ public class EditPartnerGroupCommand
     /// <summary>Trạng thái — bắt buộc gửi; tắt KHÔNG bị chặn (R-03-01-12).</summary>
     [Required(ErrorMessage = "Trạng thái không được để trống")]
     public bool? Status { get; set; }
+
+    /// <summary>
+    /// Mốc <c>UpdatedDate</c> của nhóm lúc người dùng mở hộp Sửa (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c> — <see cref="CatalogEditStamp"/>; giao diện gửi lại NGUYÊN chuỗi nhận từ GetById; <c>DateTime?</c> + <c>[Required]</c>: thiếu ⇒ từ chối) — lệch mốc hiện tại ⇒ ERR-STATE, không ghi
+    /// (A-140 C2: danh mục có bật / tắt hàng loạt — chống ghi đè thay đổi của người khác, kể cả lượt bật / tắt hàng loạt chen giữa).
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

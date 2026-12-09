@@ -1,0 +1,102 @@
+<!-- debt/partner-receipt-debt.component.html — M2 «Hộp công nợ của đối tác» (detail-dialog fullscreen, KHÔNG footer — UL10; ux/kinds/detail-dialog). Mọi nút ở đầu hộp (headerActions).
+     KPI: g-stat-tiles LUÔN vẽ đủ năm ô (mặc định 0 — L6) + dòng riêng «Dư chưa phân bổ». Hai tab g-tabs kiểu pill, nạp lười: bảng g-table của lõi, phân trang máy chủ 50 dòng. KHÔNG SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="handshake" [close]="close.bind(this)" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100 g-stack">
+    @switch (loadState) {
+      @case ('error') { <g-error-state title="partner-receipt.loadError.title" (retry)="refresh()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" title="partner-receipt.debtBox.missing" /> }
+    }
+    @if (summary && !summary.status) {
+      <p class="g-m-0"><span class="g-badge g-badge--muted">{{ 'partner-receipt.statusValue.inactive' | translate }}</span></p>
+    }
+    <div class="g-stat-tiles" role="group" [attr.aria-label]="'partner-receipt.debtBox.kpi' | translate">
+      <div class="g-stat-tile g-stat-tile--primary"><div class="g-stat-tile__value">{{ money(summary?.debt) }}</div><div class="g-stat-tile__label">{{ 'partner-receipt.debt' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(summary?.age0To30) }}</div><div class="g-stat-tile__label">{{ 'partner-receipt.age0To30' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(summary?.age31To60) }}</div><div class="g-stat-tile__label">{{ 'partner-receipt.age31To60' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(summary?.age61To90) }}</div><div class="g-stat-tile__label">{{ 'partner-receipt.age61To90' | translate }}</div></div>
+      <div class="g-stat-tile"><div class="g-stat-tile__value">{{ money(summary?.ageOver90) }}</div><div class="g-stat-tile__label">{{ 'partner-receipt.ageOver90' | translate }}</div></div>
+    </div>
+    <p class="g-m-0">{{ 'partner-receipt.debtBox.unallocatedLine' | translate: { amount: money(summary?.unallocated) } }}</p>
+
+    <g-tabs variant="pill" lazy preserveContent [tabs]="tabs" [selectedIndex]="tabIndex" (selectedIndexChange)="selectTab($event)">
+      <ng-template gTab="receivables">
+        <div class="g-stack g-stack--sm">
+          <div class="g-cluster" role="group" [attr.aria-label]="'partner-receipt.chip.label' | translate">
+            <g-button size="sm" [type]="onlyOutstanding ? 'tonal' : 'outlined'" [pressed]="onlyOutstanding" (click)="setOnlyOutstanding(true)">{{ 'partner-receipt.chip.outstanding' | translate }}</g-button>
+            <g-button size="sm" [type]="onlyOutstanding ? 'outlined' : 'tonal'" [pressed]="!onlyOutstanding" (click)="setOnlyOutstanding(false)">{{ 'partner-receipt.chip.all' | translate }}</g-button>
+          </div>
+          @switch (receivables.state) {
+            @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+            @case ('error') { <g-error-state title="partner-receipt.loadError.title" (retry)="onReceivablePage({ pageIndex: receivables.pageIndex - 1, pageSize: pageSize, length: receivables.total })" /> }
+            @default {
+              @if (receivables.rows.length === 0) {
+                <g-empty-state icon="task_alt" title="partner-receipt.receivable.empty" [compact]="true" />
+              } @else {
+                <table class="g-table" role="grid">
+                  <thead>
+                    <tr>
+                      <th>{{ 'base.order' | translate }}</th><th>{{ 'partner-receipt.columns.dateSystem' | translate }}</th><th>{{ 'partner-receipt.columns.bookingReference' | translate }}</th>
+                      <th>{{ 'partner-receipt.columns.ageDays' | translate }}</th><th>{{ 'partner-receipt.columns.amount' | translate }}</th><th>{{ 'partner-receipt.columns.reversedAmount' | translate }}</th>
+                      <th>{{ 'partner-receipt.columns.allocatedAmount' | translate }}</th><th>{{ 'partner-receipt.columns.outstanding' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of receivables.rows; track r.transactionId; let i = $index) {
+                      <tr>
+                        <td>{{ (receivables.pageIndex - 1) * pageSize + i + 1 }}</td><td>{{ date(r.dateSystem) }}</td><td class="g-text--strong">{{ r.bookingReference }}</td>
+                        <td>{{ 'partner-receipt.ageValue' | translate: { n: r.ageDays } }}</td><td>{{ money(r.amount) }}</td><td>{{ money(r.reversedAmount) }}</td>
+                        <td>{{ money(r.allocatedAmount) }}</td><td class="g-text--strong">{{ money(r.outstanding) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <mat-paginator class="paginator-table" [length]="receivables.total" [pageSize]="pageSize" [pageIndex]="receivables.pageIndex - 1" [hidePageSize]="true" (page)="onReceivablePage($event)" />
+              }
+            }
+          }
+        </div>
+      </ng-template>
+      <ng-template gTab="receipts">
+        @switch (receipts.state) {
+          @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+          @case ('error') { <g-error-state title="partner-receipt.loadError.title" (retry)="onReceiptPage({ pageIndex: receipts.pageIndex - 1, pageSize: pageSize, length: receipts.total })" /> }
+          @default {
+            @if (receipts.rows.length === 0) {
+              <g-empty-state icon="receipt_long" title="partner-receipt.receipt.empty" [compact]="true" />
+            } @else {
+              <table class="g-table" role="grid">
+                <thead>
+                  <tr>
+                    <th>{{ 'base.order' | translate }}</th><th>{{ 'partner-receipt.columns.dateSystem' | translate }}</th><th>{{ 'partner-receipt.columns.kind' | translate }}</th>
+                    <th>{{ 'partner-receipt.columns.serviceName' | translate }}</th><th>{{ 'partner-receipt.columns.paymentRef' | translate }}</th><th>{{ 'partner-receipt.columns.amount' | translate }}</th>
+                    <th>{{ 'partner-receipt.columns.receiptStatus' | translate }}</th><th>{{ 'partner-receipt.columns.createdUser' | translate }}</th><th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of receipts.rows; track r.id; let i = $index) {
+                    <tr class="g-row--clickable" tabindex="0" (click)="openDetail(r)" (keydown.enter)="openDetail(r)">
+                      <td>{{ (receipts.pageIndex - 1) * pageSize + i + 1 }}</td><td>{{ date(r.dateSystem) }}</td>
+                      <td><span class="g-badge" [class.g-badge--success]="r.kind === 0" [class.g-badge--muted]="r.kind !== 0">{{ kindText(r) }}</span></td>
+                      <td>{{ r.serviceName }}</td><td>{{ r.paymentRef || '—' }}</td><td class="g-text--strong">{{ money(r.amount) }}</td>
+                      <td>
+                        @if (statusText(r)) { <span class="g-badge" [class.g-badge--success]="!r.isReversed" [class.g-badge--muted]="r.isReversed">{{ statusText(r) }}</span> }
+                      </td>
+                      <td>{{ r.createdUserObject?.displayName || r.createdUser }}</td>
+                      <td>
+                        @if (reversible(r)) {
+                          <g-button type="text" size="sm" icon="undo" color="danger" (click)="openReverse(r, $event)">{{ 'partner-receipt.reverse.open' | translate }}</g-button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <mat-paginator class="paginator-table" [length]="receipts.total" [pageSize]="pageSize" [pageIndex]="receipts.pageIndex - 1" [hidePageSize]="true" (page)="onReceiptPage($event)" />
+            }
+          }
+        }
+      </ng-template>
+    </g-tabs>
+  </div>
+</mat-dialog-content>

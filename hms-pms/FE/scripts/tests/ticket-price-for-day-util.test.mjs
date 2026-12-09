@@ -206,3 +206,20 @@ test('Lưu tạm: ô hợp lệ thì tính như cũ; thiếu điều kiện khá
   assert.equal(noWeekday.errorKey.split('.').pop(), 'noWeekday');
   assert.ok(!noWeekday.discardStaged);
 });
+
+test('A-145 · đổi khách sạn: chỉ khi đơn vị THẬT SỰ khác mới là đổi khách sạn (làm mới tài khoản cùng khách sạn giữ lưới + giá đã gõ)', () => {
+  assert.equal(mod.isHotelSwitch(11, 11), false, 'làm mới tài khoản / quyền cùng đơn vị');
+  assert.equal(mod.isHotelSwitch(11, 22), true);
+  assert.equal(mod.isHotelSwitch(null, undefined), false);
+  assert.equal(mod.isHotelSwitch(undefined, 11), true);
+});
+
+test('A-145 · sau hộp M3 / M4: huỷ ⇒ skip; khách sạn đổi trong lúc hộp mở ⇒ hotelChanged (báo, không bỏ im lặng) — kể cả khi ngữ cảnh cũng đã bị xoá; cùng lượt mà ngữ cảnh đổi ⇒ skip; còn lại ⇒ send', () => {
+  const o = (over) => mod.confirmOutcome({ ok: true, turnBefore: 0, turnNow: 0, sameState: true, ...over });
+  assert.equal(o({}), 'send');
+  assert.equal(o({ ok: false }), 'skip');
+  assert.equal(o({ ok: false, turnNow: 1 }), 'skip', 'người dùng đã huỷ thì không cần báo');
+  assert.equal(o({ turnNow: 1 }), 'hotelChanged');
+  assert.equal(o({ turnNow: 1, sameState: false }), 'hotelChanged', 'đổi khách sạn xoá ngữ cảnh ⇒ vẫn phải báo hotelChanged');
+  assert.equal(o({ sameState: false }), 'skip');
+});

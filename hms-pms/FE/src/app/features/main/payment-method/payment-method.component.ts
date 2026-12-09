@@ -44,7 +44,7 @@ export class PaymentMethodComponent extends BaseMainModuleComponent<PaymentDTO, 
     // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`. Mã khởi tạo dài nhất hiện biết = CHUYEN_KHOAN (12 ký tự), nằm gọn trong 190px.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27: độ rộng do lõi tự tính (nhãn dài nhất + tiêu đề + ô lọc)
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),

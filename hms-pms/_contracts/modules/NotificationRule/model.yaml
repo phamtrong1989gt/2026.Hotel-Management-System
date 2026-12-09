@@ -31,6 +31,7 @@ root:
     - { name: CreatedUser, type: int,         audit: true }
     - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
     - { name: UpdatedUser, type: "int?",      audit: true }
+    # Trường CHỈ-Ở-LỆNH (không lưu): ConfirmWarnings; ExpectedUpdatedDate (chỉ lệnh Sửa, [Required] — khoá lạc quan theo UpdatedDate ?? CreatedDate, so theo tick, mốc ghi luôn tăng; A-140 C2) — api.yaml `commands:`.
 
   # ENotificationChannel / ENotificationTriggerCode ĐÃ CÓ (#42, #3) — dùng nguyên, không tạo enum nghiệp vụ mới. ENotificationLeadUnit (None / Day / Minute) chỉ là kiểu của DTO danh mục.
   enums:
@@ -88,6 +89,10 @@ root:
       - { field: Channel, multiValue: true }
       - { field: TemplateId, mode: contains }          # ô chữ «Mẫu»: lọc theo Mã / Tên của mẫu (tham số TemplateText) — M1
       - { field: IsActive }
+    advancedExclude:   # CHECK 48 (A-140 C8)
+      - { field: LeadOffset, reason: "Số nhắc có đơn vị theo loại (ngày / phút) nên lọc số trần không có nghĩa; bộ lọc M1 (R-14-02-29) không nêu; cột chỉ để xem và sắp" }
+      - { field: UpdatedDate, reason: "Bộ lọc M1 (R-14-02-29) không nêu lọc theo ngày sửa; cột chỉ để xem và sắp" }
+      - { field: CreatedDate, reason: "Bộ lọc M1 (R-14-02-29) không nêu lọc theo ngày tạo; cột ẩn chỉ để xem" }
     defaultSort:
       - { field: TriggerCode, direction: asc, order: 1 }
       - { field: Channel, direction: asc, order: 2 }

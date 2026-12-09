@@ -1,0 +1,90 @@
+<!-- edit/e-invoice-edit.component.html — M5 «Hộp sửa nháp» (multi-tab-dialog toàn màn, KHÔNG footer; HOÃN UI/UX — ui-debt.md). Ba khối có tiêu đề: Người mua và thiết lập · Dòng hoá đơn (+ ô sửa tay) · Bill (+ thêm bill). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="edit_note" [actions]="headerActions" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (loadState === 'loading') {
+      <g-skeleton [rows]="6" height="28px" />
+    } @else if (loadState === 'failed') {
+      <g-error-state title="e-invoice.loadError" (retry)="load()" />
+    } @else {
+      @if (detail?.needsRecheck) {
+        <div class="g-note g-note--warn" role="note"><mat-icon>report</mat-icon><div class="g-note__body"><span>{{ 'e-invoice.needsRecheckLabel' | translate }}</span></div></div>
+      }
+      @for (i of blockIssues; track $index) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><div class="g-note__body"><span>{{ i.code }}: {{ i.message }}</span></div></div>
+      }
+      @for (i of warnIssues; track $index) {
+        <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ i.message }}</span></div></div>
+      }
+      @if (errorText) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><div class="g-note__body"><span>{{ errorText }}</span>
+          <g-button type="text" size="sm" icon="refresh" (click)="load()">{{ 'e-invoice.reload' | translate }}</g-button></div></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">person</mat-icon><span>{{ 'e-invoice.section.buyer' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--3">
+          <ct-field type="select" [options]="controlOptions.buyerSourceType" [dataSource]="buyerSources" valueField="id" nameField="name" [isNumber]="true" />
+          @if (sourceType !== 0) {
+            <ct-field type="text" [options]="controlOptions.buyerKeyword" suffixIcon="search" (suffixClick)="searchBuyers(reservationIds)" />
+            <ct-field type="select" [options]="controlOptions.buyerSourceId" [dataSource]="buyerOptions" valueField="id" nameField="name" [isNumber]="true" />
+          }
+        </div>
+        <div class="g-form-row g-form-row--3">
+          <ct-field type="text" [options]="controlOptions.buyerName" />
+          <ct-field type="text" [options]="controlOptions.buyerTaxCode" kind="taxCode" [note]="taxCodeWarn ? ('e-invoice.taxCodeWarn' | translate) : ''" noteMode="warn" />
+          <ct-field type="text" [options]="controlOptions.buyerEmail" kind="email" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="text" [options]="controlOptions.buyerAddress" />
+        </div>
+        <div class="g-form-row g-form-row--3">
+          <ct-field type="text" [options]="controlOptions.buyerIdCard" [note]="idCardNote" />
+          <ct-field type="select" [options]="controlOptions.buyerIdType" [dataSource]="idTypes" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="text" [options]="controlOptions.buyerBudgetUnitCode" />
+        </div>
+        @if (sourceType === 2) {
+          <g-button type="text" size="sm" icon="badge" [disabled]="!form.get('buyerSourceId')?.value" (click)="loadIdCard()">{{ 'e-invoice.loadIdCard' | translate }}</g-button>
+        }
+        <div class="g-form-row g-form-row--4">
+          <ct-field type="select" [options]="controlOptions.invoiceType" [dataSource]="invoiceTypes" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="select" [options]="controlOptions.paymentMethod" [dataSource]="paymentMethods" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="checkbox" [options]="controlOptions.hasTaxAuthorityCode" />
+          <ct-field type="checkbox" [options]="controlOptions.linesMerged" />
+        </div>
+      </section>
+      <section class="g-fg">
+        <g-simple-table [columns]="lineColumns" [rows]="lineRows" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense />
+        @if (structureChanged) {
+          <p class="g-field__note g-field__note--warn g-m-0">{{ 'e-invoice.linesRebuilt' | translate }}</p>
+        } @else {
+          <div class="g-form-row g-form-row--4">
+            <ct-field type="select" [options]="controlOptions.editLineNo" [dataSource]="lineRows" valueField="lineNo" nameField="lineNo" [isNumber]="true" />
+            <ct-field type="text" [options]="controlOptions.editDescription" />
+            <ct-field type="text" [options]="controlOptions.editItemCode" />
+            <ct-field type="text" [options]="controlOptions.editUnit" />
+          </div>
+          <g-button type="text" size="sm" icon="check" [disabled]="editLineNo === null" (click)="applyLineEdit()">{{ 'e-invoice.applyLine' | translate }}</g-button>
+        }
+        <g-simple-table [columns]="taxColumns" [rows]="taxRows" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
+        <p class="g-m-0"><strong>{{ 'e-invoice.totalAmount' | translate }}:</strong> {{ (preview?.totalAmount ?? 0) | money }} · {{ preview?.amountInWords }}</p>
+      </section>
+      <section class="g-fg">
+        <g-simple-table [columns]="billColumns" [rows]="bills" caption="e-invoice.section.bills" emptyText="e-invoice.noBills" dense>
+          <ng-template gSimpleCell="action" let-row>
+            <g-button type="text" size="sm" icon="remove_circle" color="danger" (click)="removeBill(row)">{{ 'e-invoice.removeBill' | translate }}</g-button>
+          </ng-template>
+        </g-simple-table>
+        <div class="g-cluster g-gap-2">
+          <ct-field type="text" [options]="controlOptions.bookingRefSearch" suffixIcon="search" (suffixClick)="searchCandidates()" />
+        </div>
+        @if (candidates.length) {
+          <g-simple-table [columns]="billColumns" [rows]="candidates" caption="e-invoice.section.candidates" emptyText="e-invoice.noBills" dense>
+            <ng-template gSimpleCell="action" let-row>
+              <g-button type="text" size="sm" icon="add_circle" (click)="addBill(row)">{{ 'e-invoice.addBill' | translate }}</g-button>
+            </ng-template>
+          </g-simple-table>
+        }
+      </section>
+    }
+  </form>
+</mat-dialog-content>

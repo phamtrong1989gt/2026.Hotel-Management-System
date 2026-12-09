@@ -1,0 +1,166 @@
+{
+  "partner-receipt": {
+    "title": "Công nợ đối tác",
+    "title-l": "công nợ đối tác",
+    "code": "Mã",
+    "name": "Tên đối tác",
+    "status": "Trạng thái",
+    "debt": "Công nợ còn lại",
+    "unallocated": "Dư chưa phân bổ",
+    "age0To30": "0–30 ngày",
+    "age31To60": "31–60 ngày",
+    "age61To90": "61–90 ngày",
+    "ageOver90": "Trên 90 ngày",
+    "systemDate": "Ngày hệ thống",
+    "columns": {
+      "code": "Mã",
+      "name": "Tên đối tác",
+      "status": "Trạng thái",
+      "debt": "Công nợ còn lại",
+      "unallocated": "Dư chưa phân bổ",
+      "age0To30": "0–30 ngày",
+      "age31To60": "31–60 ngày",
+      "age61To90": "61–90 ngày",
+      "ageOver90": "Trên 90 ngày",
+      "id": "Số phiếu",
+      "kind": "Loại",
+      "receiptStatus": "Trạng thái",
+      "dateSystem": "Ngày",
+      "bookingReference": "Mã đơn",
+      "ageDays": "Tuổi nợ",
+      "amount": "Số tiền",
+      "reversedAmount": "Đã đảo dấu",
+      "allocatedAmount": "Đã phân bổ",
+      "outstanding": "Còn nợ",
+      "allocation": "Số phân bổ",
+      "serviceName": "Dịch vụ",
+      "paymentRef": "Mã tham chiếu",
+      "createdUser": "Người ghi",
+      "createdDate": "Thời điểm ghi",
+      "partner": "Đối tác",
+      "note": "Ghi chú",
+      "reason": "Lý do đảo"
+    },
+    "statusValue": {
+      "active": "Sử dụng",
+      "inactive": "Ngừng sử dụng"
+    },
+    "kindValue": {
+      "receipt": "Phiếu thu",
+      "reversal": "Phiếu đảo",
+      "unknown": "—"
+    },
+    "receiptStatus": {
+      "recorded": "Đã ghi",
+      "reversed": "Đã đảo"
+    },
+    "ageValue": "{{n}} ngày",
+    "refresh": "Tải lại",
+    "view": "Xem",
+    "close": "Đóng",
+    "receive": "Thu công nợ",
+    "empty": "Chưa có đối tác nào còn công nợ",
+    "emptyFiltered": "Không có đối tác nào khớp bộ lọc",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được dữ liệu",
+      "hint": "Kiểm tra kết nối rồi bấm Thử lại"
+    },
+    "lock": {
+      "default": "Đối tác mặc định Khách lẻ không thu công nợ",
+      "noDebt": "Đối tác không có công nợ cần thu"
+    },
+    "tab": {
+      "receivables": "Giao dịch công nợ",
+      "receipts": "Phiếu thu"
+    },
+    "chip": {
+      "label": "Lọc giao dịch công nợ",
+      "outstanding": "Còn nợ",
+      "all": "Tất cả"
+    },
+    "receivable": {
+      "empty": "Không có giao dịch công nợ còn nợ"
+    },
+    "receipt": {
+      "empty": "Chưa có phiếu thu"
+    },
+    "debtBox": {
+      "title": "Công nợ đối tác · {{code}} {{name}}",
+      "kpi": "Công nợ và tuổi nợ",
+      "unallocatedLine": "Dư chưa phân bổ: {{amount}}",
+      "missing": "Dữ liệu không tồn tại"
+    },
+    "form": {
+      "serviceId": "Dịch vụ",
+      "amount": "Số tiền",
+      "paymentRef": "Mã tham chiếu",
+      "paymentRefRequired": "Mã tham chiếu *",
+      "note": "Ghi chú"
+    },
+    "create": {
+      "title": "Phiếu thu công nợ · {{code}} {{name}}",
+      "groupInfo": "Thông tin phiếu",
+      "groupAllocation": "Phân bổ vào giao dịch công nợ",
+      "auto": "Tự phân bổ",
+      "summary": "Tổng phân bổ {{a}} / Số tiền phiếu {{b}} · Dư chưa phân bổ của phiếu {{c}}",
+      "capped": "Hiện {{shown}} khoản còn nợ cũ nhất (tổng {{total}} khoản)",
+      "ok": "Xác nhận thực hiện",
+      "done": "Đã thu công nợ {{amount}} của {{name}}"
+    },
+    "confirm": {
+      "title": "Thu công nợ {{name}}?",
+      "message": "Phiếu chỉ ghi thêm, không sửa hay xoá được; ghi sai thì đảo phiếu. Dịch vụ: {{service}} · Mã tham chiếu: {{ref}} · Số tiền: {{amount}} · Phân bổ {{count}} giao dịch, tổng {{allocated}} · Dư chưa phân bổ của phiếu: {{left}} · Công nợ còn lại sau khi thu: {{after}}",
+      "ok": "Xác nhận"
+    },
+    "dupRef": {
+      "title": "Mã tham chiếu đã được dùng",
+      "ok": "Vẫn ghi"
+    },
+    "reverse": {
+      "open": "Đảo phiếu",
+      "title": "Đảo phiếu thu?",
+      "consequence": "Công nợ của {{name}} tăng {{amount}}; phần còn nợ của {{n}} giao dịch đã phân bổ trở lại; phiếu gốc và phân bổ giữ nguyên; phiếu đảo không đảo lại được.",
+      "reason": "Lý do",
+      "ok": "Xác nhận thực hiện",
+      "done": "Đã đảo phiếu thu"
+    },
+    "detail": {
+      "title": "Phiếu {{id}}",
+      "groupReceipt": "Thông tin phiếu",
+      "groupAllocation": "Phân bổ",
+      "noAllocation": "Phiếu không có dòng phân bổ",
+      "allocated": "Tổng phân bổ",
+      "unallocated": "Dư chưa phân bổ của phiếu",
+      "reversedBy": "Đã bị đảo bởi phiếu {{id}} ngày {{date}}",
+      "reversalOf": "Đảo của phiếu {{id}}",
+      "missing": "Dữ liệu không tồn tại"
+    },
+    "page": {
+      "prev": "Trước",
+      "next": "Sau",
+      "of": "Trang {{page}} / {{pages}}"
+    },
+    "err": {
+      "amount": "Số tiền phải là số nguyên đồng từ 1 đến 9,999,999,999,999",
+      "amountZero": "Số tiền không thể bằng 0",
+      "overDebt": "Số tiền vượt công nợ còn lại {{debt}}",
+      "allocation": "Số phân bổ từ 0 đến phần còn nợ của giao dịch {{max}}",
+      "tooMany": "Phiếu tối đa 200 dòng phân bổ, hãy chia thành nhiều phiếu",
+      "noService": "Khách sạn chưa cấu hình dịch vụ thanh toán không tiền mặt"
+    },
+    "duplicateCheck": "Máy chủ báo lệnh này đã được ghi trước đó; hãy kiểm tra lại danh sách phiếu trước khi làm tiếp.",
+    "saveFailed": "Không ghi được, vui lòng thử lại",
+    "alloc": {
+      "label": "Số phân bổ của giao dịch",
+      "serviceId": "Dịch vụ",
+      "amount": "Số tiền",
+      "paymentRef": "Mã tham chiếu",
+      "note": "Ghi chú"
+    },
+    "reason": "Lý do",
+    "serviceId": "Dịch vụ",
+    "paymentRef": "Mã tham chiếu",
+    "note": "Ghi chú"
+  }
+}

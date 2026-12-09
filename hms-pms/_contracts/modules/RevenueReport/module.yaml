@@ -1,0 +1,47 @@
+## ENTITY TREE — RevenueReport module (MOD-15 · F-15-01 / 02 / 03 / 04 / 08 / 13, module #46, A-124)
+## Transaction (root KỸ THUẬT dùng chung, chủ = Folio #31) — CHỈ ĐỌC; module KHÔNG sở hữu bảng, KHÔNG ghi bảng nghiệp vụ nào
+## (đọc) ReservationRoom · Reservation (VW-03 / VW-04) · NightAuditLog · NightAuditAvailability (VW-14) · Room · RoomType (VW-02 qua IReservationAvailability) · Service · ServiceType · HotelServiceBinding · Partner · PartnerGroup · PartnerReceipt · Hotel · TimeSystem (VW-01)
+## Nguồn: PRD.md · F-15-01 (R-15-01-1…44) · F-15-02 (R-15-02-1…42) · F-15-03 (R-15-03-1…42) · F-15-04 (R-15-04-1…45) · F-15-08 (R-15-08-1…35) · F-15-13 (R-15-13-1…32) · prep-prompt «DEV CHỐT (A-124)» · _session/decisions.md
+
+module:
+  name: RevenueReport
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: Transaction
+  description: "Báo cáo doanh thu (MOD-15): công suất phòng + chi tiết phòng bán (M1, M2 — F-15-01), ADR (M3 — F-15-02), RevPAR (M4 — F-15-03), doanh thu theo nhóm dịch vụ + chi tiết giao dịch (M5, M6 — F-15-04), báo cáo Night Audit của một ngày đã đóng (M7 — F-15-08), doanh thu và số đêm theo nhóm nguồn khách / đối tác (M9 — F-15-13). Xem / Xuất Excel / In; module KHÔNG sở hữu bảng: chỉ đọc."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: Transaction,             modulePrefix: App, moduleName: Main, repo: ITransactionRepository }              # root dùng chung — chỉ đọc (VW-05)
+  - { entity: ReservationRoom,         modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }          # VW-03
+  - { entity: Reservation,             modulePrefix: App, moduleName: Main, repo: IReservationRepository }              # VW-04
+  - { entity: NightAuditLog,           modulePrefix: App, moduleName: Main, repo: INightAuditLogRepository }            # VW-14
+  - { entity: NightAuditAvailability,  modulePrefix: App, moduleName: Main, repo: INightAuditAvailabilityRepository }   # VW-14 — lọc theo mã dòng Close ĐÃ lọc khách sạn
+  - { entity: RoomType,                modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: Room,                    modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: Service,                 modulePrefix: App, moduleName: Main, repo: IServiceRepository }
+  - { entity: ServiceType,             modulePrefix: App, moduleName: Main, repo: IServiceTypeRepository }
+  - { entity: HotelServiceBinding,     modulePrefix: App, moduleName: Main, repo: IHotelServiceBindingRepository }
+  - { entity: Partner,                 modulePrefix: App, moduleName: Main, repo: IPartnerRepository }
+  - { entity: PartnerGroup,            modulePrefix: App, moduleName: Main, repo: IPartnerGroupRepository }
+  - { entity: PartnerReceipt,          modulePrefix: App, moduleName: Main, repo: IPartnerReceiptRepository }           # VW-20
+  - { entity: Hotel,                   modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+
+categoryData:
+  enums: []        # ERevenueReportKind không [CategoryEnum]: FE gắn nhãn bằng i18n
+  sqlCache: []
+
+notes:
+  hotelScope: |
+    Mọi đọc qua repository CÓ PHẠM VI (H1, A-84): truy vấn theo điều kiện ⇒ lọc. Mã trong yêu cầu (loại phòng, loại dịch vụ, dịch vụ, nhóm, đối tác) kiểm bằng ĐỌC THEO ĐIỀU KIỆN rồi so số lượng ⇒ thiếu = «Không tìm thấy dữ liệu.» cho CẢ yêu cầu (R-15-01-6, R-15-04-6, R-15-13-4).
+    NightAuditAvailability không có HotelId: chỉ đọc theo mã dòng Close lấy từ INightAuditLogRepository có phạm vi (R-15-08-3). KHÔNG tiêm IPmsDbContext, KHÔNG UpdateWhereAsync / ExecuteUpdate (module không ghi).
+  views: |
+    VW-01 ITimeSystemView · VW-02 IReservationAvailability.GetNightlyAsync (MỘT lần cho cả khoảng — R-15-01-15) · VW-22 IFolioBalanceView.GetBillsAsync (khối f — R-15-08-17).
+    VW-03 / VW-05 / VW-14 dạng tổng gom CHƯA công bố ⇒ RevenueReportReader đọc qua repository có phạm vi bằng SearchAsync<TResult> (lọc + chiếu ở CSDL), cộng ở RevenueReportMath (decisions #5, GAPS).
+  log: |
+    Xem / Xem chi tiết KHÔNG ghi. Xuất / In ghi MỘT dòng adm.Log (ILogService, đối tượng RevenueReport, mã truy vết M15-Fnn-EXPORT|PRINT + bộ lọc bằng mã + số dòng) TRƯỚC khi dựng tệp / trả bản in; lỗi ⇒ LOG_FAILED (R-15-01-39, 40).
+  limits: |
+    Trần Xuất 50.000 dòng · In 2.000 dòng · 60 giây mỗi lần chạy (OQ-M15-021, A-124 mục 3) — hằng số ở RevenueReportRules.

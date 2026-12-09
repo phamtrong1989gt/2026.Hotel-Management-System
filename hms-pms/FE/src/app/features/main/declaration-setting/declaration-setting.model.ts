@@ -33,6 +33,8 @@ export interface DeclarationSettingFormatOptionDTO {
 
 /** GET GetSetting — cấu hình hiện hành của khách sạn đang mở. */
 export interface DeclarationSettingDTO extends DeclarationSettingValuesDTO {
+  /** Khách sạn của bản đọc (suy từ vai trò, A-83) — CHỈ trả về để dừng Lưu khi khách sạn đổi giữa chừng (A-145); lệnh Lưu không gửi. */
+  hotelId: number;
   hotelName: string;
   /** Khách sạn chưa có hàng: bảy giá trị là mặc định (R-07-05-3). */
   isDefault: boolean;

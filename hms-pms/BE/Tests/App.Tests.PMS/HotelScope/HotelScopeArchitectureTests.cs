@@ -34,7 +34,6 @@ public sealed class HotelScopeArchitectureTests
     /// </summary>
     private static readonly Dictionary<Type, string> OutstandingReadOnlyModels = new()
     {
-        [typeof(Complaint)] = "MOD-13 (khiếu nại) — mô hình chỉ đọc để đếm Complaint.ComplaintCategoryId; module Khiếu nại chưa sinh",
     };
 
     /// <summary>Mẫu truy cập ĐI VÒNG phạm vi trong tệp nguồn repository có phạm vi.</summary>
@@ -232,7 +231,7 @@ public sealed class HotelScopeArchitectureTests
         var stale = OutstandingReadOnlyModels.Keys.Where(k => !violating.Contains(k)).Select(k => k.Name).ToList();
 
         stale.Should().BeEmpty("mô hình đã chuyển sang phạm vi khách sạn thì GỠ khỏi danh sách nợ (nếu không, entity cùng tên sau này sẽ lọt)");
-        OutstandingReadOnlyModels.Values.Should().OnlyContain(reason => reason.Length > 20);
+        OutstandingReadOnlyModels.Values.Where(reason => reason.Length <= 20).Should().BeEmpty("mỗi mục nợ phải ghi lý do (danh sách được phép RỖNG khi mọi module chủ đã sinh — #41 gỡ mục Complaint)");
     }
 
     [Fact]

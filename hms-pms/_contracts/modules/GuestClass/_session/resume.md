@@ -18,15 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `1b9177245028d0f9`
-- Đã sinh: spec (PRD v2 + module / model / api / screens.yaml) + BE (`App.Modules.PMS`: GuestClass đủ lớp, theo khách sạn) + script SSO `sso-058` + FE (`features/main/guest-class`); test: quyền + phạm vi khách sạn; coder chưa dựng / xem FE bằng mắt
+- Lần kiểm cuối (history): 2026-12-03 (FIX) · `fp` = `dcb66e23f3334cbc` — lượt A-145 (2026-12-03) CHƯA có dòng history (điều phối ghi sau review) ⇒ `module-session-check` S5 đỏ là đúng tới lúc đó.
+- Đã có: spec (PRD v2 + module / model / api / screens.yaml) + BE (`GuestClassService`, theo khách sạn — A-97) + script SSO `sso-058` (Index · Edit · Delete) + FE (`features/main/guest-class`) + test BE (quyền, phạm vi khách sạn, khoá lạc quan, nhật ký từng trường, xoá Serializable / 1205, tranh chấp trùng ⇒ field) + test FE `catalog-edit-stamp.test.mjs` (mốc, đổi khách sạn, M3 / M4 fail-closed).
+- Chuẩn đã áp: A-140 (C2 mốc · C3 xoá Serializable · C5 nhật ký · C7 đổi khách sạn) · A-142 (1205 ⇒ ConcurrentWrite) · A-145 (2026-12-03, Lô 1): spec theo A-107 (khách sạn mới nạp 8 hạng chuẩn), PRD bỏ Detail, M3 / M4 qua helper lõi `createCountConfirm`, trùng chỉ mục khi tranh chấp trả field — decisions #35.
+- Khách sạn MỚI có sẵn 8 hạng chuẩn (A-107, `HotelDefaultsHotelCreatedHandler`); script cài đặt không nạp gì.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
-- A-97 (2026-11-26, `/vibe`): ĐÃ chuyển sang THEO KHÁCH SẠN (spec + BE + FE + test; Customer đổi phần dùng hạng khách). `dotnet test -c Release` toàn dự án: chỉ đỏ `HotelReferenceTablesTests` (thiếu `AdvancedNote`, `BookingStatus`, `ComplaintCategory`, `Payment`, `Unit` — lượt sau). Đã review (0 chặn; F3–F6, F10, F12, F13 đã sửa; F7–F9, F11 ở backlog); dòng `row` do điều phối ghi.
 
 ## Việc kế tiếp
 
-- Dev chạy script chuyển dữ liệu chung (chưa viết; điều kiện F7, F8) trước khi dùng trên CSDL cũ; dev chốt 5 điểm ở `decisions.md`; sửa `Edit*Command` bool mặc định (backlog); tự dựng FE và xem bằng mắt M1–M4 + ô Hạng khách ở module Khách hàng. Backlog chi tiết: [backlog.md](backlog.md).
+- Điều phối: review lượt A-145 rồi ghi dòng history (agent không ghi). Dev: chốt 5 điểm chờ ở `decisions.md` (review 2026-12-03 nêu #5, #6, #16, #17, #20, #25); tự dựng FE và xem M1–M4 bằng mắt. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

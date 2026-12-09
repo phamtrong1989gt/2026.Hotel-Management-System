@@ -1,0 +1,65 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — EInvoiceLog module                            (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## EInvoiceProviderRef (root KỸ THUẬT, shared — chủ #34 EInvoice; model + EF + repository ĐÃ CÓ, dùng nguyên — B2)
+## └── EInvoiceProviderLog (shared, chủ #34) — đọc ở M3 / M4
+## (đọc) EInvoice · EInvoiceItem · EInvoiceItemSource · EInvoiceReservation · EInvoiceTaxSummary · EInvoiceSetting ·
+##       EInvoiceProviderConfig · EInvoiceProviderConfigValue (M6 hoãn — chưa đọc) · Reservation · ReservationRoom · Transaction · TimeSystem (VW-01) · Hotel
+## KHÔNG ghi bảng nghiệp vụ nào (M6 hoãn — DEV CHỐT 1). Ghi duy nhất: adm.Log khi xem payload (R-09-06-25, 26).
+##
+## Phần hệ thống (DEV CHỐT 2):
+##   GATE-07 / GATE-09 phía hoá đơn: IFolioInvoiceLockGate (giao diện phía Folio, bản mặc định «không vướng» TryAdd) ← EInvoiceFolioLockGateCheck (MOD-09, AddScoped đè)
+##   NA-30: EInvoiceNightAuditCheck : INightAuditCheck (GATE-05, luôn MỘT dòng kết quả)
+##   VW-12: IEInvoiceReportView / EInvoiceReportView (MOD-15 — CHƯA nối bên đọc)
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — EInvoiceLog (Tra cứu hoá đơn và nhật ký nhà cung cấp)
+## Nguồn: PRD.md v1 · F-09-06 (R-09-06-*) · prep-prompt.md (DEV CHỐT 1–9, A-147) · conventions.md (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #35, lượt 1: spec + be)
+
+module:
+  name: EInvoiceLog                       # = thư mục spec = controller = screens.yaml module; quyền EInvoiceLog/<Action>
+  rootEntity: EInvoiceProviderRef         # root kỹ thuật (chỉ để khung) — màn đọc EInvoice / EInvoiceProviderLog
+  modulePrefix: App
+  moduleName: Main                        # D1: route api/main/EInvoiceLog, FE features/main/e-invoice-log; mã sinh vào {app_module}
+  dataContext: B                          # Operational — THEO KHÁCH SẠN (H1, A-83, A-84)
+  dbSchema: dbo
+  dbTable: EInvoiceProviderRef
+  description: "Tra cứu hoá đơn điện tử và nhật ký nhà cung cấp (MOD-09 · F-09-06): danh sách mọi hoá đơn + chi tiết chỉ đọc, nhật ký gọi nhà cung cấp + xem nội dung (quyền riêng), bill đã lập hoá đơn; kiểm GATE-07 / GATE-09 phía hoá đơn, NA-30 (GATE-05), VW-12. CHỈ ĐỌC."
+
+rootFeatures: [invoice-search, invoice-detail, provider-log, view-payload, invoice-locks, gate-07-09-invoice, na-30, vw-12]
+
+relatedTables:
+  - { entity: EInvoice,             modulePrefix: App, moduleName: Main, repo: IEInvoiceRepository }             # chi-doc (#34): danh sách, chi tiết, NA-30, VW-12
+  - { entity: EInvoiceItem,         modulePrefix: App, moduleName: Main, repo: IEInvoiceItemRepository }         # chi-doc: dòng; nguồn NA-30 (a)
+  - { entity: EInvoiceItemSource,   modulePrefix: App, moduleName: Main, repo: IEInvoiceItemSourceRepository }   # chi-doc: bảng kê dòng gộp; nguồn NA-30 (a)
+  - { entity: EInvoiceReservation,  modulePrefix: App, moduleName: Main, repo: IEInvoiceReservationRepository }  # chi-doc: bill + IsLocked (M5, GATE-07/09, NA-30 (c), VW-12)
+  - { entity: EInvoiceTaxSummary,   modulePrefix: App, moduleName: Main, repo: IEInvoiceTaxSummaryRepository }   # chi-doc: tổng hợp thuế (chi tiết, VW-12)
+  - { entity: EInvoiceProviderLog,  modulePrefix: App, moduleName: Main, repo: IEInvoiceProviderLogRepository }  # chi-doc (M6 hoãn ⇒ không ghi)
+  - { entity: EInvoiceSetting,      modulePrefix: App, moduleName: Main, repo: IEInvoiceSettingRepository }      # chi-doc: RetentionYears (R-09-06-9)
+  - { entity: Reservation,          modulePrefix: App, moduleName: Main, repo: IReservationRepository }          # chi-doc: BookingReference
+  - { entity: ReservationRoom,      modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }      # chi-doc (VW-03): ngày hoàn tất đơn (NA-30 (c))
+  - { entity: Transaction,          modulePrefix: App, moduleName: Main, repo: ITransactionRepository }          # chi-doc (VW-05): quy mã giao dịch ra bill; nguồn NA-30 (a)
+  - { entity: TimeSystem,           modulePrefix: App, moduleName: Main, repo: ITimeSystemView }                 # chi-doc (VW-01): ngày D mặc định
+
+validation:
+  uniqueFields: []                        # chỉ đọc
+
+categoryData:
+  enums: [EInvoiceStatus, EInvoiceType, EInvoiceEnvironment, EInvoiceProviderLogAction, EInvoiceRelationType, ETaxRateType, EInvoiceNightCheckFilter]
+  sqlCache: []                            # theo khách sạn: KHÔNG [CategorySql] (A-84 mục 4)
+
+notes:
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): mọi đọc qua repository HotelScoped; HotelId = khách sạn của vai trò (A-83), KHÔNG tham số HotelId. Mã của khách sạn khác ⇒ «Dữ liệu không tồn tại» (R-09-06-1).
+    KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext; KHÔNG cache danh mục theo khách sạn.
+  readOnly: |
+    KHÔNG Create / Edit / Delete / Export / Import / hàng loạt (R-09-06-2, BR-M09-092, DEV CHỐT 4). Ghi duy nhất: adm.Log một dòng mỗi lần xem payload
+    (người, thời điểm, mã dòng log — KHÔNG nội dung, R-09-06-25, 26) + phản hồi Cache-Control: no-store.
+  plugs: |
+    GATE-07 (R-09-06-44): Folio Cancel / Move / Replace gọi IFolioInvoiceLockGate.CheckTransactionsAsync DƯỚI khoá Reservation + Transaction đang giữ.
+    GATE-09 (R-09-06-45): mọi lệnh ghi giao dịch tiền của Folio gọi IFolioInvoiceLockGate.CheckPostAsync ngay sau kiểm Folio / trang đích (CheckTarget) — TRƯỚC lần ghi đầu.
+    NA-30 (R-09-06-47…54): EInvoiceNightAuditCheck — Đạt / Cảnh báo, luôn MỘT dòng; SupportsScan = true (chỉ phần a, R-09-06-53).
+    VW-12 (R-09-06-55): IEInvoiceReportView — chưa có bên đọc (MOD-15). GATE-12: ĐÃ CÓ (#34 EInvoiceReservationUndoGateCheck, A-146) — không làm lại.
+  deferred: |
+    M6 «Xem hoá đơn đã phát hành» + quyền ViewFile (R-09-06-30…41 phần xem file) — HOÃN (DEV CHỐT 1, D87) ⇒ backlog.

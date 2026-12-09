@@ -1,0 +1,6 @@
+// folio-context-strip.component.scss — chỗ xếp dải: dòng 1 «Ghi vào … (+ phòng, Đổi)», dòng 2 ba ô thông tin chỉ đọc (ct-info stacked, 3 cột). Token lõi, không màu / cỡ cứng, không !important.
+.fcs__body { display: flex; flex-direction: column; align-items: stretch; gap: var(--g-space-2); min-inline-size: 0; }
+.fcs__head { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--g-space-5); row-gap: var(--g-space-1); }
+.fcs__group { display: inline-flex; align-items: center; gap: var(--g-space-2); }
+.fcs__chip { display: inline-flex; align-items: center; gap: var(--g-space-1); max-inline-size: 100%; white-space: nowrap; }
+.fcs { margin-block-end: var(--g-space-4); }

@@ -1,6 +1,6 @@
 // edit/service-type-edit.component.ts — M2 «Hộp thêm / sửa loại dịch vụ» (screens.yaml ServiceTypeForm, form-dialog dual, dialog-lg, 6 ô · 2 nhóm «Bản chất» / «Thông tin») + hộp xác nhận bespoke M3 / M4
 // (extraScreens ServiceTypeDeleteConfirm / ServiceTypeDeactivateConfirm, STUB). Gen bởi fe-developer (extends BaseDialogModuleComponent). M6 (hàng loạt) nằm ở màn danh sách.
-// UI/UX HOÃN (dev chốt 2026-11-22: M2 phức tạp — ô phụ thuộc): bản CƠ BẢN theo ux/kinds/form-dialog + control / style có sẵn của lõi, KHÔNG CSS riêng, KHÔNG tự thiết kế thêm (nợ ghi ui-debt.md ở Bước 5).
+// Theo ux/kinds/form-dialog + control / style có sẵn của lõi, KHÔNG CSS riêng. Dev 2026-12-09 «ưu tiên dễ nhập»: Bản chất / Gắn phòng là nút chọn tròn, lý do khoá nêu MỘT lần; Mã chỉ nhập khi Thêm (Sửa khoá).
 //
 // HÀNH VI PHỤ THUỘC — khung giao diện KHÔNG có khoá cho chúng (spec G1 / G2 / G3, PRD §12) nên FE tự làm, quy tắc thuần nằm ở service-type-payload.util.ts (có test):
 //   • G1 Bản chất ⇒ Loại thanh toán + Gắn phòng (R-02-09-9/10): chọn Thanh toán ⇒ ô Loại thanh toán HIỆN (`@if (isPayment)`) giá trị Thanh toán (0) + ô Gắn phòng điền sẵn Không CHỈ khi đang trống hoặc đang là giá trị do máy điền (người dùng / bản ghi đã chọn Có · Không thì GIỮ); chọn Doanh thu ⇒ Loại thanh toán ẨN và xoá giá trị,
@@ -8,12 +8,12 @@
 //     Loại thanh toán bắt buộc CÓ ĐIỀU KIỆN (khi Thanh toán) ⇒ add/removeValidators + `updateControlOptionsValueByName` (FORM-REQ-03) để dấu * khớp luật.
 //   • G2 Khoá ba ô Bản chất · Gắn phòng · Loại thanh toán khi loại đã có dịch vụ (R-02-09-12/13, UI-02-09-4): khi SỬA gọi CountReferences/{id} CÙNG LÚC GetById; trong lúc chờ ba ô khoá sẵn (disable TRƯỚC khi dựng controlOptions —
 //     fe-codegen-guide §1f), đếm > 0 ⇒ giữ khoá + ghi chú «Đã có N dịch vụ thuộc loại này nên không đổi được…», đếm = 0 ⇒ mở khoá, KHÔNG đếm được ⇒ giữ khoá + câu báo (fail-closed; máy chủ vẫn kiểm KEY_ATTRIBUTE_LOCKED).
-//   • G3 Gắn phòng là bool BẮT BUỘC chọn, không điền sẵn: `select` + danh sách tĩnh `requireRoomOptions` (Có = true · Không = false), `Validators.required` (false KHÔNG bị coi là trống).
+//   • G3 Gắn phòng là bool BẮT BUỘC chọn, không điền sẵn: nút chọn tròn + danh sách tĩnh `requireRoomOptions` (Có = true · Không = false), `Validators.required` (false KHÔNG bị coi là trống).
 //   • M3 XOÁ: nút «Xóa» CHUẨN của `g-dialog-footer` + móc `[beforeDelete]="checkDelete"` (helper lõi B24 `deleteGate`): CountReferences > 0 ⇒ toast «Không thể xóa vì đã có N bản ghi khác sử dụng», KHÔNG hộp xác nhận; = 0 ⇒ hộp xác nhận chuẩn.
 //   • M4 NGỪNG SỬ DỤNG (R-02-09-16/17): `saveApi` khi Sửa mà Trạng thái bật → tắt ⇒ CountReferences: còn dịch vụ ĐANG Sử dụng (activeCount > 0) ⇒ CHẶN, nêu số DƯỚI công tắc, KHÔNG hiện M4; chỉ còn dịch vụ đã ngừng ⇒ hộp cảnh báo (variant warn,
 //     «Xác nhận» / «Từ chối»), Từ chối ⇒ không ghi, giữ hộp; không còn ⇒ ghi thẳng. Một lượt đếm dùng cho cả hai nhánh nên ghép hàm thuần của lõi (`readCountResponse` + `buildCountConfirmData`) thay vì `refConfirm.inDialog`.
-//   • Lỗi MÁY CHỦ theo trường (PaymentKind «Loại thanh toán không hợp lệ», KEY_ATTRIBUTE_LOCKED, HAS_ACTIVE_CHILD …): `g-dialog-footer` đặt `{ server }` lên ô cùng tên; ô chọn / công tắc KHÔNG tự hiện ⇒ chiếu `g-field__note--warn` dưới ô.
-//     Ô chữ (Mã / Tên) tự hiện lỗi trùng «… đã tồn tại» dưới đúng ô (R-02-09-7) — KHÔNG `<mat-error>` tay.
+//   • Lỗi MÁY CHỦ theo trường (PaymentKind «Loại thanh toán không hợp lệ», KEY_ATTRIBUTE_LOCKED, HAS_ACTIVE_CHILD …): `g-dialog-footer` đặt `{ server }` lên ô cùng tên; control LÕI (ô chọn / công tắc — ui/forms 1.20.0;
+//     ô chữ Mã / Tên — lỗi trùng R-02-09-7) tự hiện dưới đúng ô — KHÔNG chiếu tay (UL34), KHÔNG `<mat-error>` tay.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
@@ -35,6 +35,8 @@ import {
   applyNatureChange, buildCreatePayload, buildEditPayload, isPaymentNature, numOrNull, pickLockableValues, requireRoomOrNull, sumActiveCount,
 } from '../service-type-payload.util';
 import { ServiceTypeService } from '../service-type.service';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
+import type { ContextChange } from '@core/services/role-context.service';
 
 /** Trạng thái khoá ba ô thuộc tính khoá: `none` = mở (Thêm, hoặc Sửa loại CHƯA có dịch vụ) · `loading` = đang đếm (khoá tạm) · `locked` = đã có dịch vụ ⇒ khoá · `unknown` = không đếm được ⇒ giữ khoá (fail-closed). */
 type LockState = 'none' | 'loading' | 'locked' | 'unknown';
@@ -101,12 +103,13 @@ export class ServiceTypeEditComponent
   }
 
   /**
-   * Khởi tạo form của hộp: khi SỬA khoá ba ô thuộc tính khoá NGAY (trước khi dựng `controlOptions` — ảnh chụp `disabled` lúc dựng, §1f), nhờ base nạp form (có dto ⇒ GetById nạp lại bản MỚI NHẤT; không có dto ⇒ để trống = Thêm mới)
+   * Khởi tạo form của hộp: khi SỬA khoá ô Mã (dev 2026-12-09: mã không đổi sau khi tạo) và ba ô thuộc tính khoá NGAY (trước khi dựng `controlOptions` — ảnh chụp `disabled` lúc dựng, §1f), nhờ base nạp form (có dto ⇒ GetById nạp lại bản MỚI NHẤT; không có dto ⇒ để trống = Thêm mới)
    * rồi gọi CountReferences cùng lúc để quyết định khoá hay mở (G2). Tác dụng phụ: GET /GetById và GET /CountReferences/{id} (chỉ khi Sửa).
    */
   ngOnInit() {
     if (this.isEdit) {
       this.lockState = 'loading';
+      this.form.get('code')?.disable({ emitEvent: false });   // không nằm trong LOCKABLE_FIELDS: khoá luôn, không phụ thuộc số tham chiếu
       for (const name of LOCKABLE_FIELDS) this.form.get(name)?.disable({ emitEvent: false });
     }
     this.initFormWithDto(
@@ -120,6 +123,16 @@ export class ServiceTypeEditComponent
   /** Hook của lớp nền (gọi SAU mỗi lần đổ dữ liệu vào form: lúc mở bằng dòng lưới rồi lúc GetById về): đặt luật «Loại thanh toán bắt buộc khi Bản chất = Thanh toán» theo Bản chất vừa nạp. */
   afterSetFormFromDto(): void {
     this.syncPaymentKindRule();
+  }
+
+  /**
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (Bản chất trống) nhưng hai trạng thái NGOÀI form còn của lượt trước: cờ «Gắn phòng do máy điền» và luật bắt buộc của Loại thanh toán
+   * (reset không đi qua đường đổi Bản chất vì ô chưa dirty) ⇒ đặt lại cờ và luật theo form mới. Tác dụng phụ: sửa validator của ô Loại thanh toán.
+   */
+  afterResetForNext(): void {
+    this.requireRoomAutoFilled = false;
+    this.syncPaymentKindRule();
+    this.cdr.markForCheck();
   }
 
   /** Id loại dịch vụ đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
@@ -233,39 +246,44 @@ export class ServiceTypeEditComponent
     this.cdr.markForCheck();
   }
 
-  // ── GHI CHÚ / LỖI DƯỚI Ô (g-field__note) ────────────────────────────────────────────────────────────────────
 
-  /** Câu lỗi MÁY CHỦ đã đặt lên ô `name` (khoá `server` — lỗi `field` của phong bì); '' khi không có. Dùng cho ô KHÔNG tự hiện khoá `server` (ô chọn, công tắc). Tham số: `name` tên ô. */
-  serverError(name: string): string {
-    const v = this.form.get(name)?.errors?.['server'];
-    return typeof v === 'string' ? v : '';
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (review N2, lessons #25 — khuôn booking-status-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
   }
 
-  /** Ghi chú lý do khoá dưới ba ô thuộc tính khoá: «Đã có N dịch vụ thuộc loại này nên không đổi được; muốn đổi hãy tạo loại và dịch vụ mới» (đã có dịch vụ) hoặc câu «chưa kiểm tra được» (không đếm được); '' khi ba ô đang mở / đang đếm. */
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('service-type.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
+  // ── CHÚ GIẢI NHÓM «BẢN CHẤT» (một dòng cố định) — lỗi máy chủ theo trường do control LÕI tự hiện (UL34), không chiếu ở đây ──────────
+
+  /** Dòng chú giải DUY NHẤT dưới nhóm «Bản chất», LUÔN chiếm một dòng để hộp không đổi chiều cao khi đếm xong (form-dialog T4): đang đếm ⇒ rỗng (`&nbsp;` ở mẫu giữ chỗ); đã khoá / không đếm được ⇒ lý do khoá; còn lại ⇒ giải thích ô Gắn phòng. */
+  get natureNote(): string {
+    if (this.lockState === 'loading') return '';
+    return this.lockNote || this.translate.instant('service-type.note.requireRoom');
+  }
+
+  /** Lý do khoá ba ô thuộc tính khoá:«Đã có N dịch vụ thuộc loại này nên không đổi được; muốn đổi hãy tạo loại và dịch vụ mới» (đã có dịch vụ) hoặc câu «chưa kiểm tra được» (không đếm được); '' khi ba ô đang mở / đang đếm. */
   get lockNote(): string {
     if (this.lockState === 'locked') return this.translate.instant('service-type.note.locked', { n: this.referenceTotal });
     if (this.lockState === 'unknown') return this.translate.instant('service-type.note.lockUnknown');
     return '';
-  }
-
-  /** Câu dưới ô Bản chất: lỗi máy chủ (vd KEY_ATTRIBUTE_LOCKED gắn Field = Nature) hoặc ghi chú khoá; '' khi không có. */
-  get natureNote(): string {
-    return this.serverError('nature') || this.lockNote;
-  }
-
-  /** Câu dưới ô Gắn phòng: lỗi máy chủ, ghi chú khoá, hoặc ghi chú cố định «Có: mọi giao dịch của loại này phải gắn một phòng. Không: có thể để trống, ví dụ Đặt cọc». */
-  get requireRoomNote(): string {
-    return this.serverError('requireRoom') || this.lockNote || this.translate.instant('service-type.note.requireRoom');
-  }
-
-  /** Câu dưới ô Loại thanh toán: lỗi máy chủ (vd «Loại thanh toán không hợp lệ») hoặc ghi chú khoá; '' khi không có. */
-  get paymentKindNote(): string {
-    return this.serverError('paymentKind') || this.lockNote;
-  }
-
-  /** Câu dưới công tắc Trạng thái: câu chặn Ngừng sử dụng (còn dịch vụ ĐANG Sử dụng) hoặc lỗi máy chủ đặt lên ô `status` (HAS_ACTIVE_CHILD); '' khi không có. */
-  get statusError(): string {
-    return this.statusBlockedMsg || this.serverError('status');
   }
 
   // ── LƯU (Create / Edit) + M4 ────────────────────────────────────────────────────────────────────────────────
@@ -275,6 +293,7 @@ export class ServiceTypeEditComponent
    * (lỗi theo trường ⇒ footer đặt lỗi dưới đúng ô, không toast, giữ hộp), hoặc `null` khi bị chặn / người dùng Từ chối M4 — footer không toast, không đóng.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveServiceType(isEdit);
   };
@@ -285,15 +304,30 @@ export class ServiceTypeEditComponent
    */
   private async saveServiceType(isEdit: boolean): Promise<any> {
     const raw = this.form.getRawValue();
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!isEdit) return firstValueFrom(this.service.create(buildCreatePayload(raw)));
 
     if (this.data?.dto?.status === true && raw.status === false) {
       const gate = await this.checkDeactivate();
       if (gate !== 'proceed') return gate === 'cancelled' ? null : gate;   // chặn / Từ chối ⇒ không ghi, giữ hộp (footer không toast khi null); không đếm được ⇒ phong bì lỗi để footer toast
     }
-    const result = await firstValueFrom(this.service.edit(buildEditPayload(raw, this.recordId)));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đếm / hỏi M4 ⇒ không gửi (lessons #25)
+    const result = await firstValueFrom(this.service.edit(withEditStamp(buildEditPayload(raw, this.recordId), this.data?.dto)));
+    if (isStaleReply(this.responseAdapter.mutation(result))) return this.reloadAfterStale(result);
     this.relockWhenAttributeLocked(result);
     return result;
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-140 C2): bản ghi đã bị người khác đổi / bật-tắt hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»), NẠP LẠI bản ghi mới nhất (GetById — mốc mới vào `data.dto`, form đổ lại)
+   * và trả null (footer không toast «đã lưu», không đóng, không đặt lỗi dưới ô). Bản ghi đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại». Tham số: `res` phong bì của Edit. Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback)
+    this.loadReferenceLock(true);           // ba ô khoá theo số dịch vụ MỚI (có thể đã phát sinh dịch vụ sau lúc mở hộp)
+    this.cdr.markForCheck();
+    return null;
   }
 
   /**
@@ -342,6 +376,7 @@ export class ServiceTypeEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'service-type.deleteBlocked' });
   };
 

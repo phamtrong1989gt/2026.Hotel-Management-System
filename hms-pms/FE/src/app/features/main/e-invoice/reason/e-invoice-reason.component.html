@@ -1,0 +1,34 @@
+<!-- reason/e-invoice-reason.component.html — hộp lý do (form-dialog dialog-md; ux/kinds/form-dialog): g-note (cảnh báo theo chế độ + nhắc văn bản thoả thuận) → Lý do* (đếm ký tự) → văn bản thoả thuận → ô tick → nút. -->
+<g-dialog-header [data]="data" [title]="'e-invoice.reasonDialog.' + mode + '.title' | translate: { no: row.displayNumber }" [icon]="mode === 'adjust' ? 'tune' : mode === 'replace' ? 'swap_horiz' : 'block'" [close]="cancel.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" (ngSubmit)="submit()">
+    <div class="g-note" [class.g-note--warn]="mode === 'cancelSigned' || mode === 'cancelIssued'" [class.g-note--info]="mode === 'adjust' || mode === 'replace'" role="note">
+      <mat-icon>{{ mode === 'adjust' || mode === 'replace' ? 'info' : 'warning' }}</mat-icon>
+      <div class="g-note__body"><span>{{ 'e-invoice.reasonDialog.' + mode + '.note' | translate: { no: row.displayNumber } }}</span></div>
+    </div>
+    @if (showAgreement) {
+      <p class="g-field__note g-m-0">{{ 'e-invoice.agreementHint' | translate }}</p>
+    }
+    <section class="g-fg">
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" [note]="('e-invoice.noPersonalDataHint' | translate) + ' · ' + length + '/' + reasonMax" />
+      </div>
+      @if (showAgreement) {
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="text" [options]="controlOptions.agreementRef" />
+          <ct-field type="date" [options]="controlOptions.agreementDate" />
+        </div>
+      }
+      @if (manualKind) {
+        <ct-checkbox [ngModel]="manualConfirmed" [ngModelOptions]="{ standalone: true }" (ngModelChange)="manualConfirmed = $event" [label]="'e-invoice.manual.' + manualKind | translate" />
+      }
+    </section>
+    @if (errorText) {
+      <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><div class="g-note__body"><span>{{ errorText }}</span></div></div>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="running" (click)="cancel()">{{ 'e-invoice.cancel' | translate }}</g-button>
+  <g-button shape="pill" raised [color]="mode === 'cancelSigned' || mode === 'cancelIssued' ? 'danger' : 'primary'" icon="check" [loading]="running" [disabled]="!canSubmit" (click)="submit()">{{ 'e-invoice.reasonDialog.' + mode + '.ok' | translate }}</g-button>
+</mat-dialog-actions>

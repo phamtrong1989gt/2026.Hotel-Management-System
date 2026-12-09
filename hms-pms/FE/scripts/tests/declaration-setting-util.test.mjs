@@ -318,3 +318,9 @@ test('parsePending: vắng / hỏng / thiếu trường (kể cả mốc máy ch
   }
   assert.deepEqual(util.parsePending(JSON.stringify({ ...full, them: 1 })), full);
 });
+
+test('isSameHotel (A-145): chỉ đúng khi CÙNG mã khách sạn dương; thiếu / 0 ở một bên ⇒ false (thà dừng Lưu còn hơn ghi sang khách sạn khác)', () => {
+  assert.equal(util.isSameHotel(1, 1), true);
+  assert.equal(util.isSameHotel(1, 2), false);
+  for (const [a, b] of [[undefined, undefined], [null, null], [0, 0], [1, undefined], [undefined, 1], [-1, -1], ['1', 1]]) assert.equal(util.isSameHotel(a, b), false, `${a} / ${b}`);
+});

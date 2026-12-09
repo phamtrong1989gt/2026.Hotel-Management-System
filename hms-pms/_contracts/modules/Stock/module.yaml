@@ -1,0 +1,77 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Stock module                                  (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## StockMovement (root, IAggregateRoot, IHotelScoped) — CHỈ GHI THÊM (INV-01); THEO KHÁCH SẠN (H1, A-83, A-84); model + EF + repository ĐÃ CÓ (dùng nguyên, thêm hàm đọc tổng tồn)
+## StockSetting (bảng riêng theo khách sạn) — TỰ TẠO model + EF + repository (repo-only ở lượt này; F-12-06 #39 dùng)
+## (đọc) Product · Warehouse · Unit · TimeSystem · Hotel · Transaction · TransactionItem · Service · StockCount · NightAuditLog
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08) qua CommandRequestGuard
+##
+## Atomic API scopes:
+##   Receive → [tra RequestId] → ERR-INPUT → TX-13 { khoá S TimeSystem → ERR-DAY → khoá X Product → kiểm → INSERT Import → tồn < 0 ⇒ EV-13 → nhật ký ReceiveStock → CommandRequest(OK) }
+##   K59 (không API) → trong TX-05 / TX-07 / TX-21 của Folio: IFolioStockSink.OnTransactionInsertedAsync → khoá X Product → INSERT Export / Import tự sinh → EV-13?
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Stock (Kho: tồn, sổ biến động, nhập kho, ghi kho tự động, đối soát)
+## Nguồn: PRD.md v1 · F-12-01 · F-12-02 · F-12-03 · F-12-05 · prep-prompt.md (dev chốt 2026-12-01, A-118) · _plan/prompts/38-Stock.md · conventions.md §3 (H1)
+## Tạo bởi: pt-dev (gen-module #38, lượt 1 spec + be)
+##
+## Tên spec = thư mục = controller = `Stock`; entity gốc `StockMovement` ⇒ khai `rootEntity`.
+
+module:
+  name: Stock
+  rootEntity: StockMovement
+  modulePrefix: App
+  moduleName: Main                        # D1: route api/main, FE features/main; mã sinh vào {app_module}
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: StockMovement
+  description: "Kho tối thiểu (MOD-12 phần 1, Quản lý kho): tồn kho tính ra từ sổ theo sản phẩm / theo kho kèm Tình trạng so ngưỡng (F-12-01), sổ biến động chỉ đọc (F-12-02), nhập kho K57 trong giao dịch có khoá TimeSystem và Product, chống gửi trùng bằng RequestId, EV-13 khi tồn còn âm (F-12-03), ghi kho tự động K59 khi Folio bán / trả / huỷ sản phẩm theo dõi kho + đối soát dòng tự sinh + kiểm toàn vẹn kho (GATE-05, GATE-06) (F-12-05). Sổ chỉ ghi thêm; không Excel, không hàng loạt."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures:
+  - searchPaged
+  - getById
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: Product,         modulePrefix: App, moduleName: Main, repo: IProductRepository }          # chi-doc + khoá hàng (TX-13)
+  - { entity: Warehouse,       modulePrefix: App, moduleName: Main, repo: IWarehouseRepository }        # chi-doc
+  - { entity: Unit,            modulePrefix: App, moduleName: Main, repo: IUnitRepository }             # chi-doc (VW-10)
+  - { entity: Hotel,           modulePrefix: App, moduleName: Main, repo: IHotelRepository }            # chi-doc: GateRunTimeoutSeconds (CF-31)
+  - { entity: TimeSystem,      modulePrefix: App, moduleName: Main, repo: ITimeSystemRepository }       # chi-doc: VW-01 qua ITimeSystemView + khoá chia sẻ
+  - { entity: Transaction,     modulePrefix: App, moduleName: Main, repo: ITransactionRepository }      # chi-doc: giao dịch nguồn (VW-05 chưa có mã)
+  - { entity: TransactionItem, modulePrefix: App, moduleName: Main, repo: ITransactionItemRepository }  # chi-doc: dòng chi tiết nguồn
+  - { entity: Service,         modulePrefix: App, moduleName: Main, repo: IServiceRepository }          # chi-doc: tên dịch vụ
+  - { entity: StockCount,      modulePrefix: App, moduleName: Main, repo: IStockCountRepository }       # chi-doc: NA-27
+  - { entity: NightAuditLog,   modulePrefix: App, moduleName: Main, repo: INightAuditLogRepository }    # chi-doc: dòng Close (VW-14)
+  - { entity: CommandRequest,  modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }   # doc-ghi: ĐÃ CÓ (#12)
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Không cột duy nhất nghiệp vụ; thứ tự kiểm và câu chữ theo R-12-03-3…8, 12 (dịch vụ tự kiểm, đúng MỘT câu mỗi lần).
+validation:
+  uniqueFields: []
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# Entity theo khách sạn ⇒ KHÔNG [CategorySql] / cache danh mục (A-84 mục 4). Enum vào categoryData nhờ [CategoryEnum] nếu FE cần.
+categoryData:
+  enums: [EStockMovementType]
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    StockMovement là root (module này sở hữu). Model + EF + repository đã có từ #14 / #40 — dùng nguyên; chỉ thêm hàm đọc tổng tồn (một câu GROUP BY). StockSetting: TỰ TẠO model + EF + repository (repo-only; F-12-06 #39).
+  hotelScope: |
+    THEO KHÁCH SẠN (H1, A-83 / A-84): HotelId suy từ vai trò; sản phẩm khác khách sạn ⇒ 403 (GetByIdAsync có phạm vi); kho khác khách sạn ⇒ không thấy (truy vấn theo điều kiện có phạm vi) ⇒ câu theo ô; KHÔNG UpdateWhereAsync / ExecuteUpdate; KHÔNG [CategorySql].
+  locks: |
+    TX-13 (R-12-03-13): dùng lại IStockTransferRowLock (một chỗ SQL khoá của MOD-12) — khoá chia sẻ TimeSystem rồi khoá độc quyền Product; thời hạn (GateRunTimeoutSeconds ?? 60) + 5 giây ⇒ ERR-BUSY.
+  idempotency: |
+    DC-08 (R-12-03-15): CommandRequestGuard; tra TRƯỚC khi so ExpectedDate hay khoá; CHỈ lưu OK (cùng giao dịch); ERR-BUSY / ERR-DAY / ERR-INPUT / từ chối khác không lưu.
+  folioHook: |
+    K59 (R-12-05-1…19; DEV CHỐT 2): interface hẹp IFolioStockSink phía Folio, gọi MỘT lần trong FolioService.InsertAsync sau khi lưu dòng sản phẩm (Post, Adjust, Cancel, Replace); bên cài StockFolioSink phía Stock. ReferentType 1 (CreateCancel) ⇒ EV-06; khác ⇒ EV-05. Lỗi ⇒ FolioAbortException ⇒ Folio hoàn cả giao dịch. KHÔNG đổi logic tiền / khoá / ca của Folio.
+  nightAudit: |
+    INightAuditCheck: NA-21 (MOD-12, GHI_SAI_NGAY), NA-27 (KIEM_KE_TREO), NA-28 (TON_AM), NA-29 (KHO_LECH_GIAO_DICH) cho GATE-05; KHO_CO_BIEN_DONG_NGAY_MOI cho GATE-06. Tab Kiểm toàn vẹn chạy lại cùng bộ thu vướng (đủ vướng, không cắt 200). Chế độ Scan (XF-33) chưa có ở MOD-11 ⇒ GAP.
+  events: |
+    EV-13 = StockNegativeEvent (có sẵn) phát bằng IEventPublisher TRONG giao dịch sau mỗi dòng ghi làm tồn (kho, sản phẩm) tại ngày hệ thống < 0.
+  stock: |
+    Tồn = Σ Import − Σ Export + Σ Adjustment (có dấu) với Date ≤ ngày tra (LF-M12-02, R-12-01-3); KHÔNG lưu (BR-M12-003).

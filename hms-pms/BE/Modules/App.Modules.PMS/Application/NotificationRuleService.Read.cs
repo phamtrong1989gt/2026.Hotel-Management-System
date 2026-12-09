@@ -131,7 +131,16 @@ public partial class NotificationRuleService
         if (!string.IsNullOrWhiteSpace(command.TemplateText))
         {
             var text = command.TemplateText.Trim();
-            var templateIds = await _templates.SearchAsync(x => x.Code.Contains(text) || x.Name.Contains(text), orderBy: null, select: x => x.Id, cancellationToken: ct);
+            // Có TRẦN (A-140): tối đa MaxTemplateFilterMatches mẫu khớp chữ (theo Mã) đưa vào IN — mẫu một khách sạn thực tế ít hơn nhiều; vượt trần thì phần dư không vào bộ lọc [AI-PROPOSED].
+            // Đọc trần + 1 để BIẾT đã chạm trần: chạm ⇒ cắt về trần và ghi cảnh báo kỹ thuật (không lặng lẽ thiếu kết quả).
+            var templateIds = (await _templates.SearchTopAsync(MaxTemplateFilterMatches + 1, x => x.Code.Contains(text) || x.Name.Contains(text),
+                    q => q.OrderBy(x => x.Code).ThenBy(x => x.Id), x => new NotificationTemplate { Id = x.Id }, cancellationToken: ct))
+                .Select(x => x.Id).ToList();
+            if (templateIds.Count > MaxTemplateFilterMatches)
+            {
+                templateIds.RemoveRange(MaxTemplateFilterMatches, templateIds.Count - MaxTemplateFilterMatches);
+                _logger.LogWarning("Ô lọc «Mẫu» của quy tắc thông báo khớp quá {Max} mẫu — chỉ {Max} mẫu đầu (theo Mã) vào bộ lọc; người dùng nên gõ cụ thể hơn.", MaxTemplateFilterMatches, MaxTemplateFilterMatches);
+            }
             custom = SearchBuilder.Combine(custom, x => x.TemplateId != null && templateIds.Contains(x.TemplateId.Value));
         }
         return SearchBuilder.BuildPredicate<NotificationRule, TCommand>(command, custom);

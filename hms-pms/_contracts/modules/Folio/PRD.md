@@ -5,7 +5,7 @@ trang_thai: gen-dot-1
 nguon: F-08-01, 02, 03, 04, 10 · prep-prompt.md (A-110) · _plan/prompts/31-Folio.md
 ---
 
-# PRD — Folio (Folio / sổ giao dịch của đơn) — MOD-08 · F-08-01, 02, 03, 04, 10 (đợt 1; F-08-05…09, 11 hoãn)
+# PRD — Folio (Folio / sổ giao dịch của đơn) — MOD-08 · F-08-01, 02, 03, 04, 10 (đợt 1, A-110) + F-08-05, 07, 09 + M11, M12, M14 (đợt 2, A-111) + F-08-06, 08 + M7 (đợt 3, A-136); F-08-11 thuộc #32
 
 > Quy tắc chuẩn nằm ở `_architecture/features/F-08-0n-*.md` (mã `R-08-0n-*`); tệp này CHỈ trỏ và chốt phạm vi đợt 1, không chép nguyên văn quy tắc.
 
@@ -39,3 +39,24 @@ DEV CHỐT (A-110): (1) đợt 1 = 5 chức năng trên; (2) huỷ chỉ HUỶ; 
 
 ## 5. Màn hình (đợt 1)
 M1 màn Folio của đơn (hộp toàn màn hình) · M2 chi tiết giao dịch · M3 thông tin khách của bill · M4 xoá thông tin khách của đơn · M5 thêm giao dịch dịch vụ · M6 điều chỉnh một phần · M8 ghi đền bù · M9 giảm giá toàn đơn · M10 hộp thanh toán · M13 huỷ giao dịch · M25 cấu hình số trang. UI/UX phức tạp hoãn (`ui-debt.md`).
+
+## 6. ĐỢT 2 (A-111, dev chốt 2026-12-01)
+
+Mở rộng CÙNG module Folio (cùng controller, cùng spec, cùng thư mục FE) — KHÔNG đổi cột / EF, KHÔNG module mới:
+- **F-08-05** Chuyển trang và chuyển Folio (K17 `MoveTransaction`, M15 / M16); **F-08-07** Phiếu thanh toán Folio (M20; `ReceiptView` / `ReceiptPrint`); **F-08-09** (một phần) số dư và kiểm điều kiện: dịch vụ trong tiến trình `IFolioBalanceView` (VW-06, VW-22, DC-16) và `IFolioCheckoutGate` (GATE-03, GATE-04), khối M24 (`CheckoutCondition`);
+- **F-08-03** M11 Thanh toán thay khách bỏ đi (`PostPaymentOnBehalf`), M12 Thanh toán các bill còn số dư (`PostPaymentAllBills`); **F-08-04** M14 Huỷ và ghi lại (K18 `ReplaceTransaction`);
+- Dọn nợ đợt 1: số lượng CÒN LẠI (theo giao dịch / sản phẩm), `BillsWithInfoCount`, `BlockedIds` (G4), lọc `SearchBills`.
+
+KHÔNG làm (ở đợt 2): GATE-05, 06, 10, 12 và kiểm NA (kể cả NA-34); EV-07 và mọi sự kiện; F-08-06, F-08-08, M7, M17–M19, M21–M23 (đợt 3).
+Quyền mới: `MoveTransaction` · `ReceiptView` · `ReceiptPrint` · `CheckoutCondition` · `PostPaymentOnBehalf` · `PostPaymentAllBills` · `ReplaceTransaction` (script `2026-12-01_sso-099_folio-dot-2.sql`; nhạy cảm khai `default: deny`).
+
+## 7. ĐỢT 3 (A-136, dev chốt 2026-12-01)
+
+Mở rộng CÙNG module Folio (cùng spec, cùng dịch vụ `FolioService`, cùng thư mục FE) — KHÔNG đổi cột / EF, KHÔNG bảng mới (dùng lại bảng nền tảng `BatchOperation` / `BatchOperationItem` của #30). Bốn endpoint mới ở cùng controller `Folio` (tệp partial `FolioController.Ops.cs`, route `api/main/Folio`):
+- **F-08-06** Tính tiền phòng hàng loạt — K14 `Folio/PostRoomCharge` (xem trước `RoomChargePreview` + Commit `PostRoomCharge`; M17 / M18 / M19): bốn biến thể `ROOM_DAY` (giá đêm đã chốt) · `ROOM_HOUR` · `EAL_IN` · `EAL_OUT` (VW-08 của MOD-04); MỘT hàm báo giá dùng chung cho xem trước và ghi; partial-commit theo lô `TINH_TIEN_PHONG` (CF-10 dòng mỗi lô, mỗi dòng MỘT giao dịch TX-05 riêng, khoá con «RequestId#k.n»); «Cần xác nhận lại» khi lệch số tiền; trùng (TRUNG) kiểm dưới khoá + chỉ mục duy nhất; ERR-DAY dừng lô, Thử lại / Tiếp tục cập nhật CHÍNH lô; đường DUY NHẤT ghi tiền phòng (PostService chặn bốn mã gán), cùng định nghĩa «đủ tiền phòng» với VW-06 và kiểm NA-06.
+- **F-08-02 M7** Ghi dịch vụ theo số phòng — thao tác con của K13 (`Folio/PostService`, endpoint `PostServiceByRoom` có cờ xem trước): lô `GHI_DICH_VU_THEO_SO_PHONG`, mỗi dòng gọi ĐÚNG đường ghi K13; phòng-đơn PHẢI còn Checkin dưới khoá.
+- **F-08-08** Điều chỉnh sau Check-out / sau đóng ngày — K19 `Folio/Adjust` (`Adjust` có cờ xem trước; M21 / M22 / M23): dòng MỚI ở sổ quỹ chung, `PostMode` 1, ngày hệ thống hiện tại; ba dạng dòng (có gốc · bổ sung · đảo dấu thanh toán của ngày đã đóng) + dòng cân để MỖI bill bị chạm về ĐÚNG 0; gọi `IPartnerReceiptAllocationCheck` (#32) cho Receivable; OQ-M08-001 / 010 / 032 / 054 / 070 theo mặc định SRS.
+- **Drift #28 đợt 3 (A-134)**: MỌI lệnh ghi giao dịch của Folio khoá CHIA SẺ phòng-đơn của đơn ngay sau khoá `Reservation`, TRƯỚC khi đọc trạng thái / INSERT (thứ tự TimeSystem → Reservation → ReservationRoom → Shift → Transaction → Product, cùng chiều K07 / K10).
+
+Quyền mới: `PostRoomCharge` · `Adjust` (script `2026-12-01_sso-116_folio-dot-3.sql`; `Adjust` nhạy cảm, `default: deny`). M7 dùng `PostService` có sẵn. Nợ UI (ui-design.md, 5 điểm) và lỗi M5 BR-M08-047: lượt FE.
+KHÔNG làm (chưa có module chủ): GATE-09 phần hoá đơn MOD-09 (#34), EV-05 ngoài điểm nối kho K59, EV-26 (chờ A-55), GATE-05 / 06 phía Đóng ngày (#24).

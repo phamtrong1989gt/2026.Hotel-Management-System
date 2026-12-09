@@ -1,0 +1,254 @@
+# API CONTRACT — Declaration (Khai báo lưu trú) — MOD-07 · F-07-01, 02, 03, 04, 06, 07; bộ sinh #37 (A-120, prep-prompt DEV CHỐT 1–7)
+# Nguồn: _architecture/features/F-07-0n-*.md (R-07-0n-*, KHÔNG chép lại — trích mã) · conventions §3 (H1, A-83/84) · be-core-api.md.
+# 21 endpoint (≤ 25 — R35). KHÔNG Create / Edit / Delete / Import (R-07-01-49). KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso — script scripts/sql/2026-12-01_sso-108_declaration.sql).
+# Lỗi nghiệp vụ trả `status: false` + `message` (mã gợi ý đứng đầu «MÃ: câu», vd «RANGE_TOO_LARGE: Khoảng ngày đến tối đa 31 ngày»); `field` khi lỗi gắn một ô.
+
+baseRoute: api/main/Declaration
+
+root:
+  # ── F-07-01 · M1 / M2 / M3 ──────────────────────────────────────────────
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: DeclarationSearchCommand
+    response: "List<DeclarationItemDTO>"
+    note: "Hồ sơ của khách sạn đang mở, trừ IsObsolete (trừ khi ShowObsolete) và ErasureRequestedAt (R-07-01-36, 39). Khoảng ngày đến theo ngày đồng hồ của ArrivedAt; GuestKind 0/1/2; Keyword chứa ở FullName hoặc mã đặt phòng (≤ 100). Mặc định dòng thiếu khách trước rồi ArrivedAt tăng (R-07-01-40); 50 / tối đa 100. Dòng có Deadline / IsOverdue / BirthdayHint tính khi đọc (R-07-01-41, 42; F-07-04). Hồ sơ đã dọn ⇒ FullName «ĐÃ ẨN DANH», số trống."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: DeclarationSearchCommand
+    response: "List<StatusCountDTO<EStayDeclarationStatus>>"
+    note: "Hàng chip trạng thái theo MỌI bộ lọc TRỪ trạng thái (StatusCountBuilder của lõi, thứ tự 0…4)."
+
+  - action: GetOverdueCounts
+    method: GET
+    route: GetOverdueCounts
+    permission: Index
+    response: "DeclarationOverdueCountsDTO"
+    note: "Thẻ đếm toàn khách sạn, KHÔNG theo bộ lọc (R-07-04-15): quá hạn Việt Nam / nước ngoài / chưa có khách, chưa xác định hạn, phòng đang ở chưa có hồ sơ (R-07-04-18) + ngày Check-in sớm nhất của nhóm đó (R-07-04-20)."
+
+  - action: GetFilterDefaults
+    method: GET
+    route: GetFilterDefaults
+    permission: Index
+    response: "DeclarationFilterDefaultsDTO"
+    note: "Ngày hệ thống (VW-01; trống khi khách sạn chưa có — R-07-01-39), NoIdAgeThreshold, ExportFileRetentionHours (R-07-02-29), tên / địa chỉ / mã số thuế khách sạn (đầu in F-07-07)."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail
+    params: [id: int]
+    response: "DeclarationDetailDTO"
+    note: "Mọi cột trừ Id / HotelId + số phòng + mã đặt phòng + lô xuất gần nhất (một đối tượng) (R-07-01-43). Lịch sử: action con SearchHistory (R88). Không còn / có ErasureRequestedAt / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+
+  - action: Refresh
+    method: POST
+    route: Refresh
+    permission: Index
+    body: DeclarationRefreshCommand
+    response: "DeclarationRefreshResultDTO"
+    note: "[AI-PROPOSED quyền — decisions #8] Nút Làm mới dữ liệu (K44): khoảng bắt buộc (RANGE_REQUIRED) và ≤ 31 ngày (RANGE_TOO_LARGE); phòng-đơn Checkin / Checkout giao khoảng + phòng-đơn có hồ sơ còn hiệu lực đến trong khoảng; mỗi đơn MỘT giao dịch, nhóm lỗi đếm vào FailedRooms và bỏ qua (R-07-01-37, 38); MỘT dòng nhật ký (khoảng ngày + bốn số, không dữ liệu cá nhân). Không RequestId (lặp lại vô hại)."
+
+  # ── F-07-02 · M4 / M5 / M6 ──────────────────────────────────────────────
+  - action: SearchExportable
+    method: GET
+    route: SearchExportable
+    permission: Index
+    query: DeclarationSearchCommand
+    response: "List<DeclarationItemDTO>"
+    note: "Hồ sơ đủ điều kiện xuất (R-07-02-3): Status Ready / Exported, MissingCodes rỗng, không IsObsolete / IsPersonalDataCleared / ErasureRequestedAt / CheckinRevertedAt; lọc khoảng ngày đến, loại khách, Keyword; ArrivedAt tăng dần rồi Id."
+
+  - action: SearchExports
+    method: GET
+    route: SearchExports
+    permission: Index
+    query: DeclarationExportSearchCommand
+    response: "List<DeclarationExportBatchDTO>"
+    note: "Lô của khách sạn, mới nhất trước (R-07-02-28). Trước khi đọc: lô Creating quá 15 phút ⇒ Failed + hồ sơ Đã xuất của lô ⇒ Lỗi LOI_TAO_FILE (R-07-02-17); xoá file hết hạn / lô không còn hồ sơ Đã xuất (R-07-02-16 — làm lười, decisions #11)."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: DeclarationExportCommand
+    response: "DeclarationExportResultDTO"
+    note: |
+      K45 (R-07-02-1…27; A-130 mục 1). Thứ tự: RequestId (≤ 64) → tra RequestId (đã có kết quả ⇒ kết quả cũ; đang chạy ⇒ status false + ResultCode IN_PROGRESS — giao diện GIỮ mã) → chọn Ids (≤ 500, EXPORT_LIMIT) hoặc SelectAllByFilter (≤ 5.000, EXPORT_ALL_LIMIT) → GIỮ CHỖ RequestId (dòng CommandRequest «PENDING» khoá P:SHA-1) → không còn hồ sơ ⇒ lưu ERR-STATE NOTHING_TO_EXPORT → làm mới phòng-đơn (R-07-02-5) → kiểm lại từng hồ sơ (loại kèm lý do) → không còn ⇒ «Không có hồ sơ đủ điều kiện để xuất» →
+      cắt lô 500 (ArrivedAt, Id) → mỗi lô: giao dịch A (lô Creating + Ready → Exported + ExportedContentVersion + LastExportId + lịch sử EXPORT + nhật ký) → đọc số / loại giấy tờ (VW-18, trừ hồ sơ miễn) → không đọc được ⇒ Lỗi KHONG_DOC_DUOC_GIAY_TO →
+      bộ chuyển đổi mặc định XML (R-07-02-11, 12) ghi file tạm KhaiBaoLuuTru_<HotelId>_<yyyyMMdd_HHmmss>.xml → giao dịch C (RowCount / FailedCount / Result / FileExpiresAt); lỗi file ⇒ Lỗi LOI_TAO_FILE, Result Failed. Lô lỗi không dừng lô sau.
+
+  - action: DownloadExport
+    method: GET
+    route: DownloadExport/{id}
+    permission: Export
+    params: [id: int]
+    response: "file (application/xml)"
+    note: "Chỉ Result Succeeded / PartiallySucceeded, FileDeletedAt trống, giờ hiện tại < FileExpiresAt; quá hạn ⇒ «File đã hết hạn và đã bị xoá. Hãy xuất lại.» và xoá file, FileDeletedAt CHỈ khi máy này xoá được (R-07-02-22; A-130 mục 2); còn hạn mà file vắng trên máy này ⇒ FILE_NOT_ON_SERVER, không đánh dấu. Mỗi lần tải một dòng nhật ký (R-07-02-25). Lô khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+
+  # ── F-07-03 · M7…M11 ───────────────────────────────────────────────────
+  - action: SearchProcessing
+    method: GET
+    route: SearchProcessing
+    permission: Index
+    query: DeclarationSearchCommand
+    response: "List<DeclarationItemDTO>"
+    note: "Hồ sơ Exported / Error / Declared (Status trống ⇒ «Chờ xử lý» = Exported + Error), trừ ErasureRequestedAt (R-07-03-6); lọc ExportId, khoảng ngày đến, Keyword."
+
+  - action: Confirm
+    method: POST
+    route: Confirm
+    permission: Confirm
+    body: DeclarationProcessCommand
+    response: "DeclarationProcessResultDTO"
+    note: "K46 (R-07-03-1, 7…10): chỉ Exported + MissingCodes rỗng + ExportedContentVersion = ContentVersion, sau khi làm mới phòng-đơn; Note ≤ 500 (Text), không chuỗi số giấy tờ trừ khi NotIdNumberConfirmed (R-07-03-20). Ghi Declared, DeclaredAt / By / ContentVersion, lịch sử CONFIRM. Kết quả từng dòng (R-07-03-18)."
+
+  - action: ReportError
+    method: POST
+    route: ReportError
+    permission: ReportError
+    body: DeclarationProcessCommand
+    response: "DeclarationProcessResultDTO"
+    note: "K47 (R-07-03-2, 12): chỉ Exported; lý do (Text) bắt buộc 1…500 ⇒ ErrorCode CONG_TU_CHOI + ErrorMessage; lịch sử REPORT_ERROR; nhật ký «Thông điệp lỗi: đã đổi»."
+
+  - action: Retry
+    method: POST
+    route: Retry
+    permission: Retry
+    body: DeclarationProcessCommand
+    response: "DeclarationProcessResultDTO"
+    note: "K48 (R-07-03-3, 13): sau làm mới, chỉ Error + MissingCodes rỗng ⇒ Ready, xoá ErrorCode / ErrorMessage, lịch sử RETRY (Detail = mã lỗi cũ); ngược lại loại RETRY_NOT_ALLOWED kèm mã thiếu."
+
+  - action: Redeclare
+    method: POST
+    route: Redeclare
+    permission: Redeclare
+    body: DeclarationProcessCommand
+    response: "DeclarationProcessResultDTO"
+    note: "K49 (R-07-03-4, 14…16): chỉ Declared, không IsObsolete / IsPersonalDataCleared / ErasureRequestedAt / CheckinRevertedAt (REDECLARE_NOT_ALLOWED), sau làm mới vẫn Declared; lý do bắt buộc 1…500 chỉ vào nhật ký (không lưu hồ sơ / lịch sử); Ready + DeadlineBasisAt = lúc khai báo lại; lịch sử REDECLARE."
+
+  # ── F-07-04 · M12 ──────────────────────────────────────────────────────
+  - action: SearchOverdue
+    method: GET
+    route: SearchOverdue
+    permission: Index
+    query: DeclarationOverdueSearchCommand
+    response: "List<DeclarationItemDTO>"
+    note: "Tập nhắc (R-07-04-3): Status ≠ Declared, không IsObsolete / IsPersonalDataCleared. DeadlineState 0 Quá hạn (mặc định) · 1 Còn hạn · 2 Chưa xác định hạn · 3 Tất cả; Deadline tăng dần, chưa xác định ở cuối (R-07-04-13, 14); MinutesOverdue dương = quá hạn. Hạn, lọc, sắp, phân trang TẠI CSDL theo hai danh sách quốc tịch (A-130 mục 5)."
+
+  # ── F-07-06 · M13 / M14 / M15 ──────────────────────────────────────────
+  - action: SearchPersonalData
+    method: GET
+    route: SearchPersonalData
+    permission: Index
+    query: DeclarationPersonalDataSearchCommand
+    response: "List<DeclarationPersonalDataItemDTO>"
+    note: "View 0 Đã dọn (PersonalDataClearedAt giảm dần, lọc CustomerId + khoảng ngày dọn — R-07-06-27) · 1 Chờ dọn khi hết thời hạn lưu (Declared + ErasureRequestedAt + chưa dọn, RetentionDueDate tăng — R-07-06-28) · 2 Hết thời hạn lưu (chưa dọn, ngày ArrivedAt cách ngày hệ thống ≥ RecordRetentionYears, YearsStored — R-07-06-29). KHÔNG họ tên / số giấy tờ."
+
+  # ── F-07-07 · M16 ──────────────────────────────────────────────────────
+  - action: SearchGuestList
+    method: GET
+    route: SearchGuestList
+    permission: Index
+    query: DeclarationGuestListCommand
+    response: "List<DeclarationGuestListRowDTO>"
+    note: "MỘT dòng mỗi (phòng-đơn Checkin / Checkout giao khoảng [ngày nhận, ngày trả), khách) — R-07-07-5…22; khoảng ≤ 31 ngày; thứ tự số phòng tự nhiên → họ tên → mã khách (R-07-07-9); STT liên tục. PageIndex ≤ 1 ⇒ máy chủ ghi MỘT dòng nhật ký TRƯỚC khi trả dữ liệu (R-07-07-32, 34; A-130 mục 3 — cờ LogView không dùng). Không lưu / đệm (R-07-07-3)."
+
+  - action: ExportGuestList
+    method: POST
+    route: ExportGuestList
+    permission: Export
+    body: DeclarationGuestListCommand
+    response: "file (xlsx)"
+    note: "Cùng bộ lọc, MỌI dòng (1…5.000, vượt ⇒ «Kết quả vượt 5.000 dòng, hãy thu hẹp bộ lọc», không đọc giấy tờ, không nhật ký — R-07-07-31); tên tệp DanhSachKhachLuuTru_<HotelId>_<yyyyMMdd_HHmmss>.xlsx (R-07-07-28); nhật ký ghi XONG mới trả tệp (R-07-07-34)."
+
+  - action: PrintGuestList
+    method: POST
+    route: PrintGuestList
+    permission: Export
+    body: DeclarationGuestListCommand
+    response: "DeclarationGuestListPrintDTO"
+    note: "Dữ liệu cho bản in của trình duyệt (máy chủ KHÔNG dựng PDF — R-07-07-29): đầu in + MỌI dòng (1…5.000); một dòng nhật ký «In» (R-07-07-32); quyền Export (R-07-07-35 — Xuất Excel và In cùng nhóm, [AI-PROPOSED])."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CON 1-N — lịch sử của hồ sơ (R88: chi tiết KHÔNG nhúng danh sách con)
+# ═════════════════════════════════════════════════════════════════════════════
+children:
+  StayDeclarationHistory:
+    parent: StayDeclaration
+    controller: Declaration
+    endpoints:
+      - action: SearchPaged
+        method: GET
+        route: SearchHistory
+        permission: Index
+        query: "DeclarationHistorySearchCommand"
+        response: "List<DeclarationHistoryDTO>"
+        note: "Quyền Index (R67 — SearchPaged ⇒ Index; lịch sử chỉ chứa mã, không dữ liệu cá nhân). Bắt buộc stayDeclarationId; CreatedDate giảm dần rồi Id (R-07-01-43); 50 / tối đa 100. Hồ sơ cha khách sạn khác / có ErasureRequestedAt ⇒ «Dữ liệu không tồn tại». Detail chỉ chứa mã."
+
+# ═════════════════════════════════════════════════════════════════════════════
+# TRƯỜNG CỦA LỆNH
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  DeclarationSearchCommand:
+    fields: [ArrivalDateFrom, ArrivalDateTo, Status, GuestKind, ShowObsolete, OnlyCheckinReverted, ExportId, Keyword, PageIndex, PageSize, SortBy, SortType]
+    reason: "Một lệnh tìm cho ba lưới (M1, M4, M7); mỗi action áp tập nền riêng. GuestKind: 0 Việt Nam · 1 Nước ngoài · 2 Chưa có khách."
+  DeclarationRefreshCommand:
+    fields: [ArrivalDateFrom, ArrivalDateTo]
+    reason: "Khoảng ngày đến (R-07-01-37); không RequestId."
+  DeclarationExportCommand:
+    fields: [Ids, SelectAllByFilter, ArrivalDateFrom, ArrivalDateTo, GuestKind, Keyword, RequestId]
+    reason: "Chọn từng dòng (Ids ≤ 500) HOẶC SelectAllByFilter = true với bộ lọc của lưới (R-07-02-4, 19); `bool?` + kiểm tường minh (lessons #13)."
+  DeclarationProcessCommand:
+    fields: [Ids, Text, NotIdNumberConfirmed, RequestId]
+    reason: "Dùng chung cho Confirm (Text = Ghi chú, tuỳ chọn) / ReportError, Redeclare (Text = Lý do, bắt buộc) / Retry (Text bỏ qua). Ids ≤ 100 (R-07-03-27)."
+  DeclarationOverdueSearchCommand:
+    fields: [DeadlineState, GuestKind, ArrivalDateFrom, ArrivalDateTo, Keyword, PageIndex, PageSize]
+  DeclarationPersonalDataSearchCommand:
+    fields: [View, CustomerId, DateFrom, DateTo, PageIndex, PageSize]
+  DeclarationGuestListCommand:
+    fields: [FromDate, ToDate, NationalityKind, DeclarationState, RoomCode, LogView, PageIndex, PageSize]
+    reason: "NationalityKind 0 Tất cả · 1 Trong nước · 2 Nước ngoài; DeclarationState trống = Tất cả, 0 Chưa đủ · 1 Chờ khai báo · 2 Đã khai báo · 3 Lỗi · 4 Chưa có hồ sơ (R-07-07-10…15)."
+  DeclarationExportSearchCommand:
+    fields: [PageIndex, PageSize]
+  DeclarationHistorySearchCommand:
+    fields: [StayDeclarationId, PageIndex, PageSize]
+
+# ═════════════════════════════════════════════════════════════════════════════
+# DTO VARIANTS
+# ═════════════════════════════════════════════════════════════════════════════
+dtoVariants:
+  DeclarationItemDTO:
+    purpose: "Một dòng lưới (M1, M4, M7, M12)"
+    fields: [Id, ReservationId, ReservationRoomId, CustomerId, BookingReference, RoomId, RoomCode, FullName, NationalityId, NationalityCode, NationalityName, GuestKind, IdentificationType, IdentificationTypeName, IdentificationCard, NoIdDocument, ArrivedAt, DepartedOn, Status, MissingCodes, MissingLabels, Deadline, DeadlineState, MinutesOverdue, IsOverdue, LastExportId, LastExportedAt, Note, IsCheckinReverted, IsObsolete, IsPersonalDataCleared, ErrorCode, ErrorMessage, DeclaredAt, ContentVersion, ExportedContentVersion, BirthdayHint]
+  DeclarationDetailDTO:
+    purpose: "Chi tiết một hồ sơ (kế thừa dòng lưới) + lô gần nhất"
+    fields: ["(DeclarationItemDTO)", DeclaredBy, DeclaredContentVersion, DeadlineBasisAt, CheckinRevertedAt, PersonalDataClearedAt, CreatedDate, CreatedUser, UpdatedDate, UpdatedUser, LastExport]
+  DeclarationHistoryDTO:
+    fields: [Id, FromStatus, ToStatus, Trigger, TriggerName, ExportId, Detail, CreatedDate, CreatedUser]
+  DeclarationExportBatchDTO:
+    fields: [Id, ArrivalDateFrom, ArrivalDateTo, RowCount, FailedCount, FormatCode, FileName, FileExpiresAt, FileDeletedAt, Result, ErrorMessage, CreatedDate, CreatedUser, CanDownload]
+  DeclarationRefreshResultDTO:
+    fields: [Created, Updated, Obsoleted, FailedRooms]
+  DeclarationExportResultDTO:
+    purpose: "Kết quả xuất (M6): các lô + hồ sơ bị loại (Id + mã lý do, không họ tên — DEV CHỐT 4)"
+    fields: [Batches, Excluded, IsDuplicate, ResultCode]
+  DeclarationProcessResultDTO:
+    purpose: "Kết quả từng dòng (M11)"
+    fields: [Rows, ProcessedCount, IsDuplicate, ResultCode]
+  DeclarationRowResultDTO:
+    fields: [Id, Ok, ReasonCode, Message]
+  DeclarationOverdueCountsDTO:
+    fields: [OverdueVietnam, OverdueForeign, OverdueNoGuest, Undetermined, RoomsWithoutRecord, EarliestMissingCheckIn]
+  DeclarationFilterDefaultsDTO:
+    fields: [SystemDate, NoIdAgeThreshold, ExportFileRetentionHours, HotelName, HotelAddress, HotelTaxCode]
+  DeclarationPersonalDataItemDTO:
+    fields: [Id, CustomerId, ReservationRoomId, BookingReference, Status, ArrivedAt, PersonalDataClearedAt, ErasureRequestedAt, RetentionDueDate, YearsStored]
+  DeclarationGuestListRowDTO:
+    fields: [Sequence, RoomCode, CustomerId, FullName, Sex, Birthday, Address, NationalityName, IdentificationText, ArrivalDate, DepartureDate, DepartureIsPlanned, DeclarationStatusText]
+  DeclarationGuestListPrintDTO:
+    fields: [HotelName, HotelAddress, HotelTaxCode, FromDate, ToDate, PrintedAt, Rows]

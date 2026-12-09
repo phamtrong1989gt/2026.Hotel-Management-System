@@ -1,4 +1,6 @@
 /*
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: RoomBlock → «Thiết lập» ▸ «Khách sạn và phòng». Tên vùng gốc cũ «Cấu hình khách sạn» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-23 — sso-074 (PMS): ĐĂNG KÝ CHỨC NĂNG «Khoá phòng» (RoomBlock — MOD-02 · F-02-06, module #12; THEO KHÁCH SẠN — HotelId suy từ vai trò, A-83) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (adm.App.Code = @AppCode = 'hms').
        RoomBlock — khoá phòng của MỘT khách sạn (chỉ THÊM và ĐÓNG, không sửa / xoá): xem danh sách khoá của một phòng (+ chip đếm + ngày hệ thống) · khoá phòng (K78) · gia hạn (K79) · mở khoá = đóng khoá (K80) · xuất Excel · khoá phòng HÀNG LOẠT (R-02-05-40).
    Nguồn quyền: src/Apps/PMS/_contracts/modules/RoomBlock/api.yaml (SearchPaged · Count · GetSystemDate ⇒ Index · CreateRoomBlock ⇒ Create (quyền RIÊNG, K78) · ExtendRoomBlock ⇒ Extend (K79) · CloseRoomBlock ⇒ Close (K80) · BatchCreate ⇒ BatchCreate (khoá hàng loạt, Quản trị viên) · Export ⇒ Export).
@@ -17,7 +19,7 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Cấu hình khách sạn» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Khách sạn và phòng» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller RoomBlock (Id = tên controller, đúng tên lớp RoomBlockController bỏ chữ Controller; IsShow = 0 và RouterLink rỗng) — chưa có (AppId, Id) thì thêm.
      3. adm.RoleAction     RoomBlock: Index · Export · Create · Extend · Close · BatchCreate — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
@@ -68,14 +70,16 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('CHKS', NULL, N'Cấu hình khách sạn', N'apartment', N'Vùng menu: cấu hình khách sạn (khách sạn, khu vực, tầng, loại phòng, phòng…) — MOD-02', 2, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Cấu hình khách sạn».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('KP', 'TL', N'Khách sạn và phòng', N'apartment', N'Nhóm: khách sạn, khu vực, tầng, loại phòng, phòng (MOD-02)', 1, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'RoomBlock', 'CHKS', N'Khoá phòng', N'Chức năng ẨN (mở từ menu ⋮ của dòng phòng ở màn Phòng): xem danh sách khoá của một phòng, khoá phòng, gia hạn, mở khoá, xuất Excel, khoá phòng hàng loạt', 8, N'lock', N'', 0, 0);
+    (N'RoomBlock', 'KP', N'Khoá phòng', N'Chức năng ẨN (mở từ menu ⋮ của dòng phòng ở màn Phòng): xem danh sách khoá của một phòng, khoá phòng, gia hạn, mở khoá, xuất Excel, khoá phòng hàng loạt', 8, N'lock', N'', 0, 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

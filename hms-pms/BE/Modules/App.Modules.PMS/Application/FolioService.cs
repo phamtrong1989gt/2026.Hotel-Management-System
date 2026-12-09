@@ -15,6 +15,7 @@ namespace App.Modules.PMS.Application;
 /// <summary>
 /// Dịch vụ FOLIO / sổ giao dịch của đơn (<see cref="Transaction"/>; MOD-08 · F-08-01, 02, 03, 04, 10; module #31, ĐỢT 1 — A-110) — THEO KHÁCH SẠN (H1, A-83 / A-84): repository có phạm vi nên bản ghi khách sạn khác không thấy (đọc theo điều kiện) hoặc bị từ chối (theo Id). Chia theo tệp:
 /// <c>.Execute</c> (khung TX-05 / TX-07: RequestId → ngày → khoá) · <c>.Read</c> (đọc) · <c>.PageInfo</c> (F-08-01 thông tin khách) · <c>.Post</c> (K13 dịch vụ) · <c>.Special</c> (đền bù, giảm giá) · <c>.Payment</c> (K15) · <c>.Adjust</c> (điều chỉnh một phần) · <c>.Cancel</c> (K16) · <c>.Setting</c> (F-08-10) · <c>.Helpers</c>.
+/// ĐỢT 3 (A-136): <c>.Batch</c> (khung lô partial-commit DC-13) · <c>.RoomCharge</c> (F-08-06 K14) · <c>.ServiceByRoom</c> (M7, K13) · <c>.AdjustAfter</c> (F-08-08 K19).
 /// Sổ cái CHỈ GHI THÊM: không sửa / xoá giao dịch; huỷ đổi đúng ba cột của gốc. Dịch vụ KHÔNG tiêm <c>IPmsDbContext</c> / <c>Database()</c> (A-84 mục 5). KHÔNG phát EV-05 / EV-06 / EV-26 (A-110 mục 4); KHÔNG trừ kho (A-110 mục 3).
 /// </summary>
 public partial class FolioService : IFolioService
@@ -77,6 +78,15 @@ public partial class FolioService : IFolioService
     /// <param name="userMapping">Dịch vụ ánh xạ người dùng.</param>
     /// <param name="balanceView">VW-06 / VW-22 (số dư, bill, đơn hoàn tất) — chỉ đọc; dùng cho khối «Điều kiện trả phòng» (M24).</param>
     /// <param name="checkoutGate">Kiểm GATE-03 / GATE-04 của MOD-08 — chỉ đọc; dùng cho khối «Điều kiện trả phòng» (M24).</param>
+    /// <param name="stockSink">Điểm nối ghi kho tự động K59 (MOD-12, tuỳ chọn — A-118); không đổi logic tiền / khoá / ca.</param>
+    /// <param name="allocationCheck">Kiểm R-08-11-39 của Thu công nợ đối tác (#32, tuỳ chọn): Receivable đang được phân bổ bởi phiếu thu chưa đảo thì KHÔNG huỷ được.</param>
+    /// <param name="batches">ĐỢT 3 (tuỳ chọn): repository lô dùng chung <c>BatchOperation</c> (DC-13) cho F-08-06 / M7; null ⇒ hai lệnh lô từ chối «chưa cấu hình».</param>
+    /// <param name="batchItems">ĐỢT 3 (tuỳ chọn): repository dòng lô <c>BatchOperationItem</c>.</param>
+    /// <param name="hourPrices">ĐỢT 3 (tuỳ chọn): VW-08 phần giá giờ của MOD-04 (F-04-02) cho biến thể ROOM_HOUR.</param>
+    /// <param name="earlyLatePrices">ĐỢT 3 (tuỳ chọn): VW-08 phần phụ phí của MOD-04 (F-04-03) cho EAL_IN / EAL_OUT.</param>
+    /// <param name="roomPrices">ĐỢT 3 (tuỳ chọn): giá đêm đã chốt <c>ReservationRoomPrice</c> (VW-03 của MOD-06, chỉ đọc) cho ROOM_DAY.</param>
+    /// <param name="floors">ĐỢT 3 (tuỳ chọn): tầng (lọc Tầng của xem trước tiền phòng, chỉ đọc).</param>
+    /// <param name="invoiceLockGate">GATE-07 / GATE-09 phần hoá đơn MOD-09 (tuỳ chọn — F-09-06 R-09-06-44, 45; #35): null ⇒ không kiểm (rig test cũ).</param>
     public FolioService(
         ILogger<FolioService> logger,
         ITransactionRepository transactions,
@@ -105,8 +115,19 @@ public partial class FolioService : IFolioService
         ITransactionExecutor transaction,
         IUserMappingService userMapping,
         IFolioBalanceView balanceView,
-        IFolioCheckoutGate checkoutGate)
+        IFolioCheckoutGate checkoutGate,
+        IFolioStockSink? stockSink = null,
+        IPartnerReceiptAllocationCheck? allocationCheck = null,
+        IBatchOperationRepository? batches = null,
+        IBatchOperationItemRepository? batchItems = null,
+        IHourPriceLookup? hourPrices = null,
+        IEarlyLatePriceLookup? earlyLatePrices = null,
+        IReservationRoomPriceRepository? roomPrices = null,
+        IFloorRepository? floors = null,
+        IFolioInvoiceLockGate? invoiceLockGate = null,
+        IStockMovementRepository? stockMovements = null)
     {
+        _stockMovements = stockMovements;
         _logger = logger;
         _transactions = transactions;
         _items = items;
@@ -134,8 +155,34 @@ public partial class FolioService : IFolioService
         _userMapping = userMapping;
         _balanceView = balanceView;
         _checkoutGate = checkoutGate;
+        _stockSink = stockSink;
+        _allocationCheck = allocationCheck;
+        _batches = batches;
+        _batchItems = batchItems;
+        _hourPrices = hourPrices;
+        _earlyLatePrices = earlyLatePrices;
+        _roomPrices = roomPrices;
+        _floors = floors;
+        _invoiceLockGate = invoiceLockGate;
         _guard = new CommandRequestGuard(commandRequests, transaction, logger);
     }
+
+    // ── ĐỢT 3 (A-136): phụ thuộc TUỲ CHỌN — tham số mới của hàm dựng không đổi nơi gọi cũ (prep-prompt-dot3 mục 6). DI của AddPmsModule đã đăng ký cả sáu (test FolioDot3RegistrationTests). ──
+    private readonly IBatchOperationRepository? _batches;
+    private readonly IBatchOperationItemRepository? _batchItems;
+    private readonly IHourPriceLookup? _hourPrices;
+    private readonly IEarlyLatePriceLookup? _earlyLatePrices;
+    private readonly IReservationRoomPriceRepository? _roomPrices;
+    private readonly IFloorRepository? _floors;
+
+    /// <summary>Sổ kho của MOD-12 — CHỈ ĐỌC để hiện số tồn ở hộp Thêm dịch vụ; null ⇒ không hiện tồn.</summary>
+    private readonly IStockMovementRepository? _stockMovements;
+
+    /// <summary>Điểm nối HẸP ghi kho tự động K59 của MOD-12 (#38, A-118): null ⇒ không ghi kho (rig test / khi module kho chưa đăng ký). Gọi MỘT chỗ — <c>InsertAsync</c> (FolioService.Helpers.cs).</summary>
+    private readonly IFolioStockSink? _stockSink;
+
+    /// <summary>Kiểm R-08-11-39 (#32, A-115): Receivable đã có phân bổ của phiếu thu CHƯA đảo ⇒ chặn huỷ (<c>RECEIVABLE_ALLOCATED</c>). null ⇒ bỏ qua (rig test cũ của Folio).</summary>
+    private readonly IPartnerReceiptAllocationCheck? _allocationCheck;
 
     /// <summary>Đơn đã nạp kèm mọi phòng-đơn (mọi trạng thái) — nền của danh sách Folio và điều kiện đóng sổ (R-08-01-4, R-08-01-38).</summary>
     private sealed record FolioContext(Reservation Reservation, List<ReservationRoom> Rooms);

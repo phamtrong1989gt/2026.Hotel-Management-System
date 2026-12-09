@@ -57,7 +57,7 @@ public partial class NotificationRuleService
     }
 
     /// <summary>
-    /// Hàm làm gì: đổi lỗi «ghi chạm 0 hàng» thành câu cho người dùng — quy tắc không còn ⇒ "Dữ liệu không tồn tại"; còn ⇒ báo tải lại. Tham số: <paramref name="id"/>, <paramref name="ct"/>.
+    /// Hàm làm gì: đổi lỗi «ghi chạm 0 hàng» (concurrency token <c>UpdatedDate</c>) thành câu cho người dùng — đọc lại: quy tắc không còn ⇒ "Dữ liệu không tồn tại"; còn ⇒ ERR-STATE «tải lại» dưới ô <c>ExpectedUpdatedDate</c> (hộp hiện dải «Nạp lại»; A-145). Tham số: <paramref name="id"/>, <paramref name="ct"/>.
     /// Trả về: phản hồi từ chối; lỗi khi đọc lại ⇒ phản hồi lỗi chung. Tác dụng phụ: một truy vấn tồn tại.
     /// </summary>
     private async Task<APIResponse<NotificationRuleDTO>> ConcurrencyFailureAsync(int id, CancellationToken ct)
@@ -65,7 +65,7 @@ public partial class NotificationRuleService
         try
         {
             return await _repository.ExistsAsync(id, ct)
-                ? Fail<NotificationRuleDTO>(NotificationRuleRules.ConcurrentWriteMessage)
+                ? CatalogEditStamp.StateChanged<NotificationRuleDTO>()
                 : Fail<NotificationRuleDTO>(ResponseMessages.NotFound);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<NotificationRuleDTO>(ex); }

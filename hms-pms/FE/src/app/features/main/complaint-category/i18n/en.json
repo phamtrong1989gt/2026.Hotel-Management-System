@@ -20,6 +20,7 @@
     "emptyAdd": "Add complaint category",
     "emptyClear": "Clear filter",
     "deleteBlocked": "Cannot delete: {{n}} other records are using it",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "bulkActivate": "Set In use",
     "bulkDeactivate": "Set Not in use",
     "bulkDelete": "Delete in bulk",

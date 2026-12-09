@@ -26,6 +26,7 @@
     "bulkActivate": "Đặt Sử dụng",
     "bulkDeactivate": "Đặt Ngừng sử dụng",
     "bulkDelete": "Xóa hàng loạt",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "bulkDeleteTitle": "Xóa các kho đã chọn",
     "bulkDeleteMessage": "Xóa các kho đã chọn? Kho chính và kho còn dịch vụ, giao dịch, biến động kho, kiểm kê hoặc chuyển kho tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
     "refTable": {

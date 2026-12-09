@@ -37,7 +37,7 @@
     "roomTypePlaceholder": "Select a room type",
     "roomTypeSearch": "Search by room type code or name",
     "integerOnly": "The value must be a whole number",
-    "orderRange": "Order must be a whole number from {{min}} to {{max}}",
+    "orderRange": "The order must be a whole number from {{min}} to {{max}}",
     "codeLocked": "Cannot be changed because {{n}} other records use it",
     "chipsLabel": "Filter by status",
     "chipAria": "{{label}}, {{count}} rooms",
@@ -56,12 +56,12 @@
       "noFloor": "This zone has no active floor; create a floor before creating rooms.",
       "noRoomType": "The hotel has no active room type; create a room type before creating rooms."
     },
-    "deleteBlocked": "Cannot delete because {{n}} other records use it",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
     "lockRoom": "Block room",
     "bulkChangeType": "Change room type",
     "bulkAssignNote": "Assign advanced note",
     "bulkLock": "Block rooms",
-    "bulkDeactivate": "Set Inactive",
+    "bulkDeactivate": "Set Not in use",
     "refTable": {
       "ReservationRoom": "Reserved rooms",
       "ReservationRoomPrice": "Reservation room prices",
@@ -110,6 +110,7 @@
     },
     "blocks": {
       "saveFirst": "Save the room first to add connecting rooms and notes.",
+      "hotelChanged": "The working hotel has changed — close the dialog and reopen it from the list.",
       "loadError": "Could not load the list.",
       "retry": "Retry"
     },
@@ -212,6 +213,7 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add and edit the rooms of the hotel you are working in. Every room belongs to a zone, a floor and a room type; Order decides the order rooms are listed in.\nSearch by code, zone, floor, room type or status right in the column header; double-click a row to edit it. Use «Create by range» or «Import Excel» to build many rooms at once; «Export Excel» downloads the list for the current filter.\nSelect rows on the page to change the room type, assign an advanced note or set them inactive. Changing the type and deactivating may be blocked or warned by the booking gate — the dialog shows each room.\nThe Edit dialog also holds the connecting rooms and advanced notes of the room; each action is saved on its own. Only rooms without references can be deleted; otherwise set the room to Inactive."
+    "helpBody": "View, search, add and edit the rooms of the hotel you are working in. Every room belongs to a zone, a floor and a room type; Order decides the order rooms are listed in.\nSearch by code, zone, floor, room type or status right in the column header; double-click a row to edit it. Use «Create by range» or «Import Excel» to build many rooms at once; «Export Excel» downloads the list for the current filter.\nSelect rows on the page to change the room type, assign an advanced note or set them inactive. Changing the type and deactivating may be blocked or warned by the booking gate — the dialog shows each room.\nThe Edit dialog also holds the connecting rooms and advanced notes of the room; each action is saved on its own. Only rooms without references can be deleted; otherwise set the room to Inactive.",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (rooms of the previous hotel are not saved, deleted or processed in bulk)."
   }
 }

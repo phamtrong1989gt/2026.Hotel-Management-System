@@ -1,0 +1,203 @@
+# SCREEN SPEC — RevenueReport (Báo cáo doanh thu) — format SLS 3.1.0
+# NGUỒN: F-15-01 / 02 / 03 / 04 / 08 / 13 mục «Giao diện» (M1–M7, M9; [dev duyệt 2026-11-21] Q-64 / A-81) + prep-prompt «DEV CHỐT (A-124)». M8 (F-15-11) KHÔNG dựng.
+# MỘT route FE `revenue-report` (menu «Nghiệp vụ ▸ Báo cáo ▸ Doanh thu»), sáu báo cáo chọn bằng thanh chọn báo cáo trên đầu trang. Bảy điểm chung UI-15-xx-1…7: bộ lọc + nút Xem / Đặt lại / Xuất / In,
+# `ct-date-range` cho khoảng ngày, mở màn KHÔNG tự chạy («Chọn khách sạn và bộ lọc rồi bấm Xem»), vượt trần báo bằng dải `g-note`, hàng Tổng cuối bảng, nhãn «Tạm tính» ở cột Số liệu.
+# DEV CHỐT 7: màn bảng điều khiển HOÃN UI/UX — dùng control / lưới có sẵn của lõi, KHÔNG CSS riêng; khai bằng khuôn analytics-dashboard (thẻ số + bảng chỉ đọc). FE ở lượt 2.
+module: RevenueReport
+
+screenCount: 8
+
+uxBrief: "Quản lý, Kế toán và Lễ tân xem số liệu kinh doanh của khách sạn đang chọn trong một khoảng ngày không vượt ngày hệ thống: công suất phòng, ADR, RevPAR, doanh thu theo nhóm dịch vụ, báo cáo một ngày đã đóng và doanh thu theo nguồn khách; bấm Xem mới chạy, Xuất Excel hoặc In đúng bộ lọc vừa xem."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1 Công suất phòng (F-15-01): lọc Từ ngày / Đến ngày (mặc định D − 6 … D), Cách xem (Theo ngày | Theo loại phòng), Loại phòng chọn nhiều (Chọn tất cả / Bỏ tất cả, nhãn «Ngừng sử dụng»);
+  # bảng phân trang 20 / 50 / 100 + hàng Tổng; số ở cột Phòng bán (Theo ngày, > 0) bấm được ⇒ M2; chú thích Tạm tính / đổi loại phòng (R-15-01-13, 26).
+  - name: RevenueOccupancy
+    type: analytics-dashboard
+    ui: { goal: "Xem tỷ lệ phòng-đêm đã bán trên phòng-đêm khả dụng theo ngày hoặc theo loại phòng.", emphasis: [occupancyPercent, sold] }
+    uses: [GetContext, GetOccupancy, GetOccupancyDetail, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Công suất phòng"
+        dto: RevenueReportOccupancyRowDTO
+        uses: [GetContext, GetOccupancy]
+        actions: [GetOccupancyDetail, Export, Print]
+        columns:
+          - { field: label }
+          - { field: available }
+          - { field: sold }
+          - { field: booked }
+          - { field: unsold }
+          - { field: occupancyPercent }
+          - { field: provisional }
+
+  # ─── M3 ADR (F-15-02): lọc khoảng ngày (mặc định đầu tháng … D), Cách xem (Theo ngày | Theo tháng); cảnh báo chưa cấu hình ROOM_DAY; cột Giảm giá toàn đơn / Thuê giờ ẩn mặc định nhưng có ở tệp Xuất.
+  - name: RevenueAdr
+    type: analytics-dashboard
+    ui: { goal: "Xem giá phòng bình quân thực thu trên mỗi phòng-đêm bán theo ngày hoặc theo tháng.", emphasis: [adr, roomRevenue] }
+    uses: [GetContext, GetAdr, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "ADR"
+        dto: RevenueReportAdrRowDTO
+        uses: [GetContext, GetAdr]
+        actions: [Export, Print]
+        columns:
+          - { field: label }
+          - { field: roomDay }
+          - { field: earlyIn }
+          - { field: lateOut }
+          - { field: roomRevenue }
+          - { field: soldNights }
+          - { field: adr }
+          - { field: hourRevenue }
+          - { field: discount }
+          - { field: provisional }
+
+  # ─── M4 RevPAR (F-15-03): cùng bộ lọc M3; cột tham chiếu Phòng-đêm bán, Công suất, ADR.
+  - name: RevenueRevpar
+    type: analytics-dashboard
+    ui: { goal: "Xem doanh thu phòng trên mỗi phòng-đêm khả dụng theo ngày hoặc theo tháng.", emphasis: [revpar, roomRevenue] }
+    uses: [GetContext, GetRevpar, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "RevPAR"
+        dto: RevenueReportRevparRowDTO
+        uses: [GetContext, GetRevpar]
+        actions: [Export, Print]
+        columns:
+          - { field: label }
+          - { field: roomRevenue }
+          - { field: availableNights }
+          - { field: revpar }
+          - { field: soldNights }
+          - { field: occupancyPercent }
+          - { field: adr }
+          - { field: discount }
+          - { field: provisional }
+
+  # ─── M5 Doanh thu theo nhóm dịch vụ (F-15-04): lọc khoảng ngày, Loại dịch vụ (chọn nhiều, Nature Revenue), Xem theo (loại dịch vụ | dịch vụ), Giảm giá toàn đơn (Tất cả | Chỉ khoản giảm | Trừ khoản giảm),
+  # Chia theo ngày; dải cảnh báo «Lệch n đồng» (≤ 20 nhóm); số Tổng cộng bấm được ⇒ M6 (khoá khi Giảm giá toàn đơn khác Tất cả — R-15-04-29).
+  - name: RevenueServiceRevenue
+    type: analytics-dashboard
+    ui: { goal: "Xem doanh thu của từng loại dịch vụ và từng dịch vụ, tách doanh thu thuần, phí dịch vụ và thuế.", emphasis: [total, sharePercent] }
+    uses: [GetContext, GetServiceRevenue, GetServiceRevenueDetail, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Doanh thu theo nhóm dịch vụ"
+        dto: RevenueReportServiceRowDTO
+        uses: [GetContext, GetServiceRevenue]
+        actions: [GetServiceRevenueDetail, Export, Print]
+        columns:
+          - { field: label }
+          - { field: date }
+          - { field: quantity }
+          - { field: netAmount }
+          - { field: serviceCharge }
+          - { field: tax }
+          - { field: total }
+          - { field: sharePercent }
+          - { field: mismatch }
+
+  # ─── M7 Báo cáo Night Audit (F-15-08): ô Ngày kinh doanh = các ngày đã đóng (mới nhất trước); thẻ đầu báo cáo + tám khối (a)…(h) + bảng giao dịch phân trang (cùng ReadMark).
+  - name: RevenueNightAudit
+    type: analytics-dashboard
+    ui: { goal: "Xem toàn bộ số liệu của một ngày kinh doanh đã đóng: công suất, doanh thu, thanh toán, ca, kết quả kiểm và niêm phong.", emphasis: [roomRevenue, occupancyPercent] }
+    uses: [GetContext, GetClosedDays, GetNightAudit, GetNightAuditTransactions, Export, Print]
+    nodes:
+      - kind: detail
+        dto: RevenueReportNightAuditDTO
+        uses: [GetContext, GetClosedDays, GetNightAudit]
+        nodes:
+          - [ { field: date }, { field: reopened }, { field: closedAt }, { field: reopenCount } ]
+          - [ { field: available }, { field: sold }, { field: occupancyPercent }, { field: arrivals }, { field: departures } ]
+          - [ { field: roomRevenue }, { field: adr }, { field: revpar }, { field: debtChange }, { field: deposit } ]
+      - kind: readonly-table
+        title: "Giao dịch"
+        dto: RevenueReportTransactionRowDTO
+        uses: [GetNightAuditTransactions]
+        actions: [Export, Print]
+        columns:
+          - { field: id }
+          - { field: createdDate }
+          - { field: bookingReference }
+          - { field: roomCode }
+          - { field: page }
+          - { field: serviceName }
+          - { field: quantity }
+          - { field: total }
+          - { field: transactionKind }
+          - { field: note }
+
+  # ─── M9 Doanh thu và số đêm theo nguồn khách (F-15-13): lọc khoảng ngày, Xem theo (nhóm nguồn khách | đối tác), Nhóm nguồn khách (chọn nhiều + «Chưa xếp nhóm»), Đối tác (chọn nhiều, tìm qua GetPartners).
+  - name: RevenueBySource
+    type: analytics-dashboard
+    ui: { goal: "Xem doanh thu và số đêm phòng của từng nhóm nguồn khách và từng đối tác cùng tỷ trọng.", emphasis: [revenue, nights] }
+    uses: [GetContext, GetPartners, GetRevenueBySource, Export, Print]
+    nodes:
+      - kind: readonly-table
+        title: "Doanh thu theo nguồn khách"
+        dto: RevenueReportSourceRowDTO
+        uses: [GetContext, GetPartners, GetRevenueBySource]
+        actions: [Export, Print]
+        columns:
+          - { field: label }
+          - { field: revenue }
+          - { field: revenuePercent }
+          - { field: nights }
+          - { field: nightsPercent }
+
+  # ─── M2 Hộp chi tiết Phòng bán (detail-dialog, dialog-xl, chỉ nút Đóng — F-15-01 M2): danh sách phân trang phòng-đơn của ngày X.
+  - name: RevenueOccupancyDetail
+    type: detail-dialog
+    ui: { goal: "Xem các phòng-đơn đã tính vào Phòng bán của một ngày.", emphasis: [bookingReference, roomCode] }
+    dialog: { size: xl, variant: primary }
+    dto: RevenueReportOccupancyDetailRowDTO
+    uses: [GetOccupancyDetail]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: bookingReference }
+          - { field: roomCode }
+          - { field: roomTypeName }
+          - { field: checkInTime }
+          - { field: checkOutTime }
+          - { field: status }
+          - { field: ordererFullName }
+
+  # ─── M6 Hộp chi tiết giao dịch (detail-dialog, dialog-fullscreen, không footer — F-15-04 M2): giao dịch cấu thành dòng, sắp Id, phân trang; tổng từng cột = số của dòng đã bấm.
+  - name: RevenueServiceRevenueDetail
+    type: detail-dialog
+    ui: { goal: "Xem từng giao dịch cấu thành doanh thu của một loại dịch vụ hoặc một dịch vụ.", emphasis: [total, transactionKind] }
+    dialog: { size: fullscreen, variant: primary }
+    dto: RevenueReportTransactionRowDTO
+    uses: [GetServiceRevenueDetail]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: id }
+          - { field: dateSystem }
+          - { field: createdDate }
+          - { field: bookingReference }
+          - { field: roomCode }
+          - { field: serviceName }
+          - { field: quantity }
+          - { field: netAmount }
+          - { field: serviceCharge }
+          - { field: tax }
+          - { field: total }
+          - { field: page }
+          - { field: transactionKind }
+
+relations: []
+
+extraScreens: []
+
+supportActions: []

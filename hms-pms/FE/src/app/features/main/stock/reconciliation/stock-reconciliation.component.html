@@ -1,0 +1,74 @@
+<!-- reconciliation/stock-reconciliation.component.html — M5 «Đối soát dòng kho tự sinh» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung + hàng tab con «Dòng kho tự sinh | Kiểm toàn vẹn kho» (UI-12-05-1). KHÔNG chip (UI-12-05-2).
+     #findTpl (`[headerFind]`, khoá `<cột>_find`): Kho (chọn NHIỀU) · Loại (chọn một: Nhập kho / Xuất kho); ô ngày = ô khoảng của lõi (bộ chọn không cho Từ > Đến; KHÔNG vẽ chữ lỗi dưới ô lọc — kinds/list.md «Lỗi của ô lọc»); cột khác <g-cell-find> mặc định.
+     #cellTpl: Sản phẩm (tên + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Số lượng · Nguồn dòng trống «-» · Số lượng dòng chi tiết (có dấu) · Trang («Đã huỷ» khi 100); cột khác <g-cell>. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="stock.reconciliation.emptyFiltered" actionLabel="stock.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="sync_alt" title="stock.reconciliation.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('productName') {
+      <div class="g-stack">
+        <span class="g-text--strong" [attr.title]="element.productName">{{ element.productName || '—' }}</span>
+        <span class="g-text--xs g-text--muted">{{ element.productCode }}</span>
+      </div>
+    }
+    @case ('warehouseName') {
+      <span [attr.title]="warehouseText(element)">{{ warehouseText(element) || '—' }}</span>
+    }
+    @case ('quantity') {
+      <span>{{ numberText(element.quantity) }}</span>
+    }
+    @case ('itemQuantity') {
+      <span>{{ numberText(element.itemQuantity) }}</span>
+    }
+    @case ('sourceKind') {
+      @if (element.sourceKind == null) {
+        <span class="g-text--muted">-</span>
+      } @else {
+        <g-cell [col]="col" [value]="element.sourceKind" [type]="col.cell_type" [element]="element"></g-cell>
+      }
+    }
+    @case ('page') {
+      @if (isCancelledPage(element.page)) {
+        <span class="g-status g-status--sm g-status--warn"><mat-icon>cancel</mat-icon>{{ 'stock.cancelledPage' | translate }}</span>
+      } @else {
+        <span>{{ element.page ?? '—' }}</span>
+      }
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('warehouseName_find') {
+      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="warehouseFilterOptions"
+        [ngModel]="warehouseValue()" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @case ('type_find') {
+      <ct-select-for-storage class="input-sm mb-0" [isNumber]="true" valueField="id" nameField="name" [dataSource]="typeOptions"
+        [ngModel]="typeValue()" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'fact_check'" [title]="'stock.reconciliation.title' | translate" />
+    <app-stock-tabs page="reconciliation" />
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="stock.reconciliation.loadError" errorDescription="stock.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

@@ -10,7 +10,7 @@ namespace App.Modules.PMS.Persistence;
 /// Cài đặt <see cref="ICustomerRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1, A-84; đăng ký bằng <c>AddRoutedRepository</c>).
 /// KHÔNG ghi đè <c>AllowNewHotelWrites</c> / <c>AllowSharedWrites</c> (mặc định đóng). Chưa có truy vấn riêng — dịch vụ dùng hàm chuẩn của lớp nền.
 /// </summary>
-public class CustomerRepository : HotelScopedRepository<Customer, ICustomerRepository>, ICustomerRepository
+public partial class CustomerRepository : HotelScopedRepository<Customer, ICustomerRepository>, ICustomerRepository
 {
     /// <summary>
     /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền;

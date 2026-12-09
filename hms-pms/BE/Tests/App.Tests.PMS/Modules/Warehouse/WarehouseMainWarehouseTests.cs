@@ -26,7 +26,7 @@ public sealed class WarehouseMainWarehouseTests : IDisposable
         lower.Status.Should().BeFalse();
         (lower.Field, lower.Message).Should().Be(("Code", "Mã kho 'kho_chinh' đã tồn tại"));
 
-        var rename = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(plain, "Kho_Chinh", "Kho quầy bar"));
+        var rename = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(plain, "Kho_Chinh", "Kho quầy bar"));
         rename.Status.Should().BeFalse("kho thường không được đổi sang mã dành riêng");
         rename.Field.Should().Be("Code");
         _rig.Rows($"SELECT Code FROM \"Warehouse\" WHERE Id = {plain}").Should().Equal("KHO-BAR");
@@ -44,22 +44,22 @@ public sealed class WarehouseMainWarehouseTests : IDisposable
         await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO-BAR", "Kho quầy bar");
         _rig.Execute("DELETE FROM \"Log\"");   // bỏ nhật ký của lần Thêm kho phụ — chỉ đo nhật ký của lần Sửa
 
-        var changeCode = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(main, "KHO-MOI", "Kho chính"));
+        var changeCode = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(main, "KHO-MOI", "Kho chính"));
         changeCode.Status.Should().BeFalse();
         (changeCode.Field, changeCode.Message).Should().Be(("Code", "Mã của Kho chính không đổi được"));
 
-        var caseOnly = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(main, "kho_chinh", "Kho chính"));
+        var caseOnly = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(main, "kho_chinh", "Kho chính"));
         (caseOnly.Status, caseOnly.Field).Should().Be((false, "Code"), "ĐỔI Mã kể cả chỉ đổi hoa thường ⇒ vẫn khoá");
 
-        var codeAndDeactivate = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(main, "KHO-MOI", "Kho chính", isActive: false));
+        var codeAndDeactivate = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(main, "KHO-MOI", "Kho chính", isActive: false));
         codeAndDeactivate.Field.Should().Be("Code", "thứ tự kiểm: khoá Mã Kho chính TRƯỚC ngừng sử dụng (api.yaml Edit)");
 
-        var rename = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(main, "KHO_CHINH", "Kho trung tâm"));
+        var rename = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(main, "KHO_CHINH", "Kho trung tâm"));
         rename.Status.Should().BeTrue("Name của Kho chính sửa được");
         _rig.Rows($"SELECT Code, Name, IsActive, UpdatedUser FROM \"Warehouse\" WHERE Id = {main}").Should().Equal($"KHO_CHINH|Kho trung tâm|1|{WarehouseServiceRig.ActorId}");
         _rig.Rows("SELECT Action FROM \"Log\" WHERE Action LIKE 'Tên:%'").Should().Equal("Tên: 'Kho chính' → 'Kho trung tâm'");
 
-        var unchanged = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(main, "KHO_CHINH", "Kho trung tâm"));
+        var unchanged = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(main, "KHO_CHINH", "Kho trung tâm"));
         unchanged.Status.Should().BeTrue("không trường nào đổi ⇒ trả bản ghi hiện có, không ghi");
         _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Tên:%'").Should().Be(1);
     }
@@ -70,7 +70,7 @@ public sealed class WarehouseMainWarehouseTests : IDisposable
     {
         var main = _rig.SeedMainWarehouse(hotelId: 1);
 
-        var deactivate = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(main, "KHO_CHINH", "Kho chính", isActive: false));
+        var deactivate = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(main, "KHO_CHINH", "Kho chính", isActive: false));
         deactivate.Status.Should().BeFalse();
         (deactivate.Field, deactivate.Message).Should().Be(("IsActive", "Kho chính là kho mặc định, không ngừng sử dụng được"));
 
@@ -81,7 +81,7 @@ public sealed class WarehouseMainWarehouseTests : IDisposable
 
         // Dữ liệu nạp sai: Kho chính đang Ngừng sử dụng — bật lại không điều kiện (R-02-16-13).
         var stoppedMain = _rig.SeedMainWarehouse(hotelId: 2, active: false);
-        var reactivate = await _rig.Request(WarehouseServiceRig.Dept2).Service.Edit(WarehouseServiceRig.EditOf(stoppedMain, "KHO_CHINH", "Kho chính", isActive: true));
+        var reactivate = await _rig.Request(WarehouseServiceRig.Dept2).Service.Edit(_rig.EditOf(stoppedMain, "KHO_CHINH", "Kho chính", isActive: true));
         reactivate.Status.Should().BeTrue();
     }
 

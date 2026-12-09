@@ -59,11 +59,14 @@ root:
     body: EditWarehouseCommand
     response: "WarehouseDTO"
     note: |
+      A-140 C2: body mang `ExpectedUpdatedDate` (mốc lúc mở hộp = UpdatedDate ?? CreatedDate, BẮT BUỘC) — kiểm ngay sau NOT_FOUND: thiếu ⇒ từ chối; lệch, hoặc người khác ghi chen trước lần lưu (UpdatedDate là concurrency token) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (field ExpectedUpdatedDate), KHÔNG ghi; giao diện nạp lại.
       Kiểm như Create, loại trừ chính bản ghi; HotelId KHÔNG đổi (R-02-16-1). Thứ tự [AI-PROPOSED]: NOT_FOUND → định dạng → (Kho chính: ĐỔI Code ⇒ MAIN_WAREHOUSE_CODE_LOCKED "Mã của Kho chính không đổi được", field Code — R-02-16-8) → trùng →
       (IsActive true → false: (a) Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE "Kho chính là kho mặc định, không ngừng sử dụng được", field IsActive; (b) kho là kho xuất của ≥ 1 dịch vụ Status true ⇒ USED_BY_ACTIVE_SERVICE
       "Kho đang là kho xuất của dịch vụ [Code]; hãy đổi kho của dịch vụ trước" — nêu TỐI ĐA 10 mã dịch vụ đầu theo Code, vượt 10 thêm «và N dịch vụ khác», field IsActive — R-02-16-11).
       Cảnh báo ngừng sử dụng khi còn tham chiếu khác (DC-12 > 0, R-02-16-12) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION: Q2]. Bật lại (false → true) không điều kiện (R-02-16-13).
       Lệnh Sửa KHÔNG có giá trị mặc định cho IsActive. Kho thường: Code / Name sửa được, đổi không đổi tham chiếu (R-02-16-9).
+      A-145: kiểm (a)/(b) + ghi chạy trong MỘT giao dịch SERIALIZABLE (khoá khoảng của phép đếm Service.WarehouseId giữ tới khi commit — dịch vụ Sử dụng chen vào giữa lúc đếm và lúc ghi phải chờ, PRD 9.19);
+      bế tắc 1205 ⇒ "Dữ liệu vừa được người khác đổi cùng lúc…" (ResponseMessages.ConcurrentWrite), không ghi.
 
   - action: Delete
     method: DELETE
@@ -71,7 +74,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "WarehouseDTO"
-    note: "Kho chính ⇒ chặn MAIN_WAREHOUSE_NO_DELETE \"Kho chính là kho mặc định, không xoá được\" KỂ CẢ khi chưa có tham chiếu (R-02-16-8). Đếm Service.WarehouseId + TransactionItem.WarehouseId + StockMovement.WarehouseId + StockCount.WarehouseId + StockTransfer (FromWarehouseId HOẶC ToWarehouseId) — mọi trạng thái, DC-12; > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-16-14). Không cascade, không xoá mềm."
+    note: "Kho chính ⇒ chặn MAIN_WAREHOUSE_NO_DELETE \"Kho chính là kho mặc định, không xoá được\" KỂ CẢ khi chưa có tham chiếu (R-02-16-8). Đếm Service.WarehouseId + TransactionItem.WarehouseId + StockMovement.WarehouseId + StockCount.WarehouseId + StockTransfer (FromWarehouseId HOẶC ToWarehouseId) — mọi trạng thái, DC-12; > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-02-16-14). Không cascade, không xoá mềm. Đếm + xoá trong MỘT giao dịch SERIALIZABLE (A-140 C3); bế tắc 1205 ⇒ ResponseMessages.ConcurrentWrite (A-145); DELETE chạm 0 dòng ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ «Dữ liệu không tồn tại»."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận), M4 (đổi IsActive bật→tắt, R-02-16-12) và thông báo chặn «kho xuất của dịch vụ» ở M2 (R-02-16-11b, UI-02-16-3).
@@ -115,9 +118,9 @@ root:
     body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
     response: BatchActionResult
     note: |
-      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). `Validate` (R53.R): Kho chính ⇒ MAIN_WAREHOUSE_NO_DELETE "Kho chính là kho mặc định, không xoá được"; đếm Service + TransactionItem + StockMovement + StockCount + StockTransfer mỗi bảng MỘT truy vấn gom:
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi). `ValidateInTransaction` (R53.R; lô Atomic SERIALIZABLE — A-140 C3): Kho chính ⇒ MAIN_WAREHOUSE_NO_DELETE "Kho chính là kho mặc định, không xoá được"; đếm Service + TransactionItem + StockMovement + StockCount + StockTransfer mỗi bảng MỘT truy vấn gom:
       dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn (hoặc khách sạn khác) ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng) — R-02-16-8, R-02-16-14.
-      Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D7.
+      Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D7. MapFailure (A-145): bế tắc 1205 ⇒ dòng CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE.
 
   - action: BatchActivate
     method: POST
@@ -125,7 +128,7 @@ root:
     permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A); KHÔNG quyền riêng
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt IsActive = true từng dòng; dòng đã Sử dụng (gồm Kho chính) ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId (R53.O). KHÔNG cần xác nhận (R-02-16-13)."
+    note: "Đặt IsActive = true từng dòng; dòng đã Sử dụng (gồm Kho chính) ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (mốc KHÔNG lùi — A-145), UpdatedUser = ctx.ActorId (R53.O). KHÔNG cần xác nhận (R-02-16-13). MapFailure: bế tắc ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (A-145)."
 
   - action: BatchDeactivate
     method: POST
@@ -133,15 +136,19 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt IsActive = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE; dòng là kho xuất của dịch vụ đang Sử dụng ⇒ USED_BY_ACTIVE_SERVICE (nêu ≤ 10 mã; các dòng khác vẫn xử lý — R-02-16-8, R-02-16-11, Validate gom MỘT truy vấn). Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION: Q2]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này."
+    note: "Đặt IsActive = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE; dòng là kho xuất của dịch vụ đang Sử dụng ⇒ USED_BY_ACTIVE_SERVICE (nêu ≤ 10 mã; các dòng khác vẫn xử lý — R-02-16-8, R-02-16-11, Validate gom MỘT truy vấn). Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; NEEDS CONFIRMATION: Q2]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này. A-145: PerRow tự bọc MỘT giao dịch SERIALIZABLE mỗi kho, ĐẾM LẠI dịch vụ đang Sử dụng dùng kho làm kho xuất rồi ghi (dịch vụ chen vào sau Validate ⇒ dòng USED_BY_ACTIVE_SERVICE, PRD 9.19); UpdatedDate = CatalogEditStamp.Next(…, ctx.Now); MapFailure: bế tắc ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE."
 
   # KHÔNG Export / ImportTemplate / Import — dev chốt 2026-11-22 (model.yaml listStandard.exclude: [export, import]); KHÔNG quyền Export.
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — EditWarehouseCommand LỆCH tập suy diễn từ A-140 C2: thêm ExpectedUpdatedDate (chỉ ở lệnh, không lưu). Dòng dưới là tập suy diễn GỐC (trước A-140).
 # Tập suy ra từ model.yaml (R56): CreateWarehouseCommand = [Code, Name, IsActive]; EditWarehouseCommand = [Id, Code, Name, IsActive]
-# (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai). Không có trường commandOnly (không luật xác nhận phụ) ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# (HotelId serverComputed + immutable ⇒ KHÔNG có ở cả hai). Trước A-140 không có trường commandOnly; nay lệnh Sửa có ExpectedUpdatedDate ⇒ khai khối commands bên dưới.
 # ═════════════════════════════════════════════════════════════════════════════
+commands:
+  EditWarehouseCommand:
+    fields: [Id, Code, Name, IsActive, ExpectedUpdatedDate]
+    reason: "IsActive bool? + [Required] (lệnh SỬA không mặc định); ExpectedUpdatedDate (DateTime? + [Required]) = mốc khoá lạc quan lúc mở hộp (UpdatedDate ?? CreatedDate) — lệch ⇒ ERR-STATE (A-140 C2)"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

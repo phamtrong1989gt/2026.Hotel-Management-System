@@ -6,7 +6,7 @@ controller: Folio
 route: api/main/Folio
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh đủ F-08-01…10 2026-12-01 (D-49, D-50, D-68 ở MODULES.md, A-110, A-111, A-136)
 phu_thuoc: [28, 11, 15, 26, 16, 14]
 features: [F-08-01, F-08-02, F-08-03, F-08-04, F-08-05, F-08-06, F-08-07, F-08-08, F-08-09, F-08-10]
 tables:
@@ -171,3 +171,4 @@ Module #31/48 · lớp L6 · loại 🔁 · luồng ✅ (mọi chức năng đã
 - Điểm mở SRS (`OQ-…`) và bảng "Điểm cần dev quyết" của mục Giao diện: dev đã chốt theo mặc định (đợt 1: A-67; đợt 2–5: A-81, 2026-11-21) — ghi ở mục `## Còn mở` của từng tệp chức năng.
 - **ĐỢT 1 (A-110, 2026-11-30):** F-08-01, 02, 03, 04 (chỉ huỷ), 10; không dựng M7, M11, M12, M14–M24; không trừ kho khi bán sản phẩm; đợt 2 = F-08-05, 07, 09; đợt 3 = F-08-06, 08. Prompt giữ `chua-sinh`; module phụ thuộc hỏi dev trước khi chạy.
 - **ĐỢT 2 (A-111, 2026-12-01):** F-08-05, 07, 09 (phần Check-out + số dư), M11, M12, M14; đợt 3 = F-08-06, 08 + M7. Prompt giữ `chua-sinh`.
+- **ĐỢT 3 (A-136, 2026-12-01):** F-08-06, 08 + M7 + khoá phòng-đơn khi ghi + nợ UI. Xong ⇒ `da-sinh`.

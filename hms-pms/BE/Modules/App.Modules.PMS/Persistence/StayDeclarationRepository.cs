@@ -11,7 +11,7 @@ namespace App.Modules.PMS.Persistence;
 /// Cài đặt <see cref="IStayDeclarationRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1; đăng ký bằng <c>AddRoutedRepository</c>).
 /// Chỉ có hai truy vấn đếm (theo phòng — #11; khách theo quốc tịch — #36); module sở hữu thêm khi sinh (không ghi đè phần đã có).
 /// </summary>
-public class StayDeclarationRepository : HotelScopedRepository<StayDeclaration, IStayDeclarationRepository>, IStayDeclarationRepository
+public partial class StayDeclarationRepository : HotelScopedRepository<StayDeclaration, IStayDeclarationRepository>, IStayDeclarationRepository
 {
     /// <summary>
     /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.

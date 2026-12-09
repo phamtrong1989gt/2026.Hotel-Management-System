@@ -54,7 +54,7 @@ test('dev chốt 2026-11-27: KHÔNG Xuất / Nhập Excel; hàng loạt CHỈ «
   assert.ok(bulk.indexOf('bulkBtn(') < bulk.indexOf('deleteBulk('), 'mục phá huỷ đặt cuối');
   assert.match(bulk, /deleteBulk\(\(\) => this\.bulkDelete\(\), this\.roleKey\.Delete\)/);
   assert.equal((bulk.match(/bulkBtn\(/g) ?? []).length, 1);
-  assert.match(bodyOf(list, 'bulkDeactivate\\(\\) \\{'), /const ids = this\.selection\.selected\.map\([^;]*\);\s*if \(!ids\.length\) return;\s*this\.runBulk\([^;]*\(rows\) => this\.service\.batchDeactivate\(rows\)\);/);
+  assert.match(bodyOf(list, 'bulkDeactivate\\(\\) \\{'), /const ids = this\.selection\.selected\.map\([^;]*\);\s*if \(!ids\.length\) return;\s*const turn = this\.hotelTurn;\s*this\.runBulk\([^;]*\(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchDeactivate\(rows\)\)\);/);
   assert.match(service, /this\.batchAction\('\/BatchDeactivate', \{ selectedIds: ids, note \}\)/);
   assert.ok(!/deleteRow/.test(list));
   assert.ok(!/createCountConfirm|new MatDialog/.test(list), 'xoá hàng loạt dùng hộp của lõi (bulkDelete), không tự dựng');
@@ -98,7 +98,7 @@ test('lessons #1: không mẫu HTML nào so col.key === tên cột (khoá ô l�
 });
 
 test('M2: lưới mốc nhận tiêu đề + cảnh báo và báo lại; chưa lưu thì khoá kèm câu, không dựng lưới; ô loại phòng / nhóm chỉ ở hộp Thêm, nối đúng ô', () => {
-  assert.match(editHtml, /@if \(isCreate\) \{\s*<div class="g-note g-note--info">[\s\S]*?ticket-price-for-hour\.note\.saveFirst[\s\S]*?\} @else \{\s*<app-ticket-price-for-hour-item \[parentId\]="headerId" \[warning\]="tierWarning" \(changed\)="reloadDetail\(\)" \/>\s*\}/);
+  assert.match(editHtml, /@if \(isCreate\) \{\s*<div class="g-note g-note--info">[\s\S]*?ticket-price-for-hour\.note\.saveFirst[\s\S]*?\} @else \{\s*<app-ticket-price-for-hour-item \[parentId\]="headerId" \[openedDepartment\]="openedDepartment" \[warning\]="tierWarning" \(changed\)="reloadDetail\(\)" \/>\s*\}/);
   assert.match(editHtml, /@if \(isCreate\) \{\s*<ct-select-for-api \[dataSource\]="roomTypeApiUrl"[\s\S]*?<ct-select-for-api \[dataSource\]="partnerGroupApiUrl"[\s\S]*?\} @else \{\s*<ct-field \[options\]="controlOptions\.roomTypeName"/);
   assert.match(editHtml, /\[filteredOptions\]="roomTypeOptions\$"[^>]*\[errorText\]="selectError\('roomTypeId'\)" \(valueChange\)="onPicked\('roomTypeId', \$event\)"/);
   assert.match(editHtml, /\[filteredOptions\]="partnerGroupOptions\$"[^>]*\[errorText\]="selectError\('partnerGroupId'\)" \(valueChange\)="onPicked\('partnerGroupId', \$event\)"/);
@@ -108,17 +108,21 @@ test('M2: lưới mốc nhận tiêu đề + cảnh báo và báo lại; chưa l
   assert.match(bodyOf(edit, 'private loadInitialOptions\\(\\)'), /this\.roomTypeOptions\$ = options\(this\.service\.searchActiveRoomTypes\(\)\);\s*this\.partnerGroupOptions\$ = options\(this\.service\.searchActivePartnerGroups\(\)\);/);
 });
 
-test('M2: khoá công tắc TRƯỚC khi base chụp controlOptions, đổi khoá tại chỗ phải cập nhật controlOptions và cảnh báo; lưu lần đầu giữ hộp (trả null) và không gửi isActive', () => {
+test('M2: khoá công tắc TRƯỚC khi base chụp controlOptions, đổi khoá tại chỗ phải cập nhật controlOptions và cảnh báo; lưu lần đầu giữ hộp ([stayOpenOnCreate] của lõi) và không gửi isActive', () => {
   const init = bodyOf(edit, '\\n  ngOnInit\\(\\)');
   assert.ok(init.indexOf("this.form.get('isActive')?.disable()") >= 0 && init.indexOf("this.form.get('isActive')?.disable()") < init.indexOf('this.initFormWithDto('));
   assert.match(init, /\(form, rs, data\) => this\.applyDetail\(\),\s*TicketPriceForHourCommand,/);
   const apply = bodyOf(edit, 'private applyDetail\\(\\)');
   assert.match(apply, /isActiveLocked\(this\.isCreate, dto\)/);
   assert.match(apply, /this\.tierWarning = tierWarningOf\(dto\);/);
-  const create = bodyOf(edit, 'private async saveCreate\\(\\)');
-  assert.match(create, /this\.service\.create\(buildCreatePayload\(this\.form\.getRawValue\(\)\)/);
-  assert.match(create, /if \(!m\.ok\) return res;/);
-  assert.match(create, /this\.data\.dto = dto;\s*this\.data\.command = new TicketPriceForHourCommand\(dto\);\s*this\.form\.patchValue\(this\.data\.command\);\s*this\.form\.markAsPristine\(\);\s*this\.applyDetail\(\);\s*return null;\s*\n  \}$/);
+  // UL22 (lõi 2026-11-30): hai bước do LÕI lo — footer [stayOpenOnCreate]: «Lưu» ở chế độ Thêm GIỮ hộp, chuyển sang Sửa tại chỗ (lõi đổ data.dto / data.command
+  // bằng commandClass của initFormWithDto rồi nạp lại chi tiết qua lastCallback = applyDetail); thêm «Lưu và thêm mới». saveCreate chỉ gửi lệnh và trả NGUYÊN phong bì.
+  const create = bodyOf(edit, 'private saveCreate\\(\\)');
+  assert.match(create, /return firstValueFrom\(this\.service\.create\(buildCreatePayload\(this\.form\.getRawValue\(\)\) as TicketPriceForHourCommand\)\);\s*\n  \}$/);
+  assert.doesNotMatch(create, /return null|data\.command =|data\.dto =/, 'không tự chuyển chế độ — lõi lo');
+  assert.match(editHtml, /<g-dialog-footer\b[^>]*\[stayOpenOnCreate\]="true"/);
+  assert.doesNotMatch(editHtml, /hideSaveNew|saveLabel/);
+  assert.doesNotMatch(edit, /get saveLabel\(\)/);
 });
 
 test('M4 · DỮ LIỆU CŨ: Lưu khi sửa ĐỌC LẠI getById trước, quyết định bằng hàm thuần, gửi true thì tìm tiêu đề bật khác (dừng khi Huỷ / không đọc được) TRƯỚC khi gọi Edit', () => {
@@ -130,7 +134,7 @@ test('M4 · DỮ LIỆU CŨ: Lưu khi sửa ĐỌC LẠI getById trước, quy�
   assert.match(save, /const other = m\.ok \? findOtherActive<TicketPriceForHourDTO>\(this\.responseAdapter\.payload<unknown>\(res\), fresh\.id\) : undefined;\s*if \(other === undefined\) return this\.errorResult\(/);
   assert.match(save, /if \(other && !\(await this\.confirmActivate\([^;]*\)\)\) return null;/);
   assert.ok(save.indexOf('confirmActivate(') < save.indexOf('this.service.edit('), 'hỏi trước khi ghi');
-  assert.match(save, /return firstValueFrom\(this\.service\.edit\(buildEditPayload\(\{ name, isActive: decision\.isActive \}, fresh\) as TicketPriceForHourCommand\)\);\s*\n  \}$/);
+  assert.match(save, /if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);\s*const res = await firstValueFrom\(this\.service\.edit\(withEditStamp\(buildEditPayload\(\{ name, isActive: decision\.isActive \}, fresh\), opened\) as unknown as TicketPriceForHourCommand\)\);\s*const m = this\.responseAdapter\.mutation\(res\);\s*if \(!isStaleReply\(m\)\) return res;\s*this\.gSnack\.warn\(\{ title: m\.message \?\? '' \}\);\s*this\.cdr\.markForCheck\(\);\s*return null;\s*\n  \}$/);
   assert.ok(!/this\.data\.dto!/.test(save), 'không dùng bản lúc mở hộp');
   assert.match(bodyOf(edit, 'private async confirmActivate\\('), /return !!\(await firstValueFrom\(ref\.afterClosed\(\)\)\);/);
 });
@@ -152,7 +156,7 @@ test('R-04-02-48 · DỮ LIỆU CŨ (ô Tên): applyDetail đồng bộ ô Tên 
 });
 
 test('M7: xoá tiêu đề đi qua [beforeDelete] đọc lại số mốc bằng getById VỪA GỌI, câu chặn nêu N, fail-closed', () => {
-  assert.match(editHtml, /<g-dialog-footer \[form\]="form" \[data\]="data" \[roleDelete\]="data\.roleKey\.Delete" \[roleEdit\]="data\.roleKey\.Edit" \[deleteApi\]="deleteApi" \[beforeDelete\]="checkDelete" \[confirmMessage\]="deleteConfirmMessage" \[saveApi\]="saveApi" \[hideSaveNew\]="true"/);
+  assert.match(editHtml, /<g-dialog-footer \[form\]="form" \[data\]="data" \[roleDelete\]="data\.roleKey\.Delete" \[roleEdit\]="data\.roleKey\.Edit" \[deleteApi\]="deleteApi" \[beforeDelete\]="checkDelete" \[confirmMessage\]="deleteConfirmMessage" \[saveApi\]="saveApi" \[stayOpenOnCreate\]="true"/);
   const gate = bodyOf(edit, 'checkDelete = async');
   assert.match(gate, /const res = await firstValueFrom\(this\.service\.getById\(id\)\);\s*const m = this\.responseAdapter\.mutation\(res\);\s*const total = m\.ok \? itemCountOf\(this\.responseAdapter\.payload<TicketPriceForHourDTO>\(res\)\) : null;/);
   assert.match(gate, /if \(total === null\) return \{ ok: false/);
@@ -180,11 +184,11 @@ test('Lưới mốc: đọc theo tiêu đề, không gọi khi chưa có Id, đ�
 
 test('lessons #3 · lưới mốc: xoá (hỏi M6 trước; thành công, bị từ chối, lỗi HTTP), đóng hộp mốc THẾ NÀO và «Tải lại» đều nạp lưới + báo hộp cha; nút gọi đúng hàm đúng quyền', () => {
   const remove = bodyOf(item, 'async removeItem\\(');
-  assert.match(remove, /if \(!\(await firstValueFrom\(ref\.afterClosed\(\)\)\)\) return;\s*this\.service\.item_delete\(item\.id\)\.subscribe\(\{\s*next: \(res\) => \{\s*const m = this\.responseAdapter\.mutation\(res\);\s*if \(m\.ok\) this\.gSnack\.success\([^;]*\);\s*else this\.gSnack\.warn\([^;]*\);\s*this\.afterWrite\(\);\s*\},\s*error: \(\) => this\.afterWrite\(\),\s*\}\);\s*\n  \}$/);
+  assert.match(remove, /if \(!\(await firstValueFrom\(ref\.afterClosed\(\)\)\)\) return;\s*if \(this\.blockedByHotel\(\)\) return;\s*this\.service\.item_delete\(item\.id\)\.subscribe\(\{\s*next: \(res\) => \{\s*const m = this\.responseAdapter\.mutation\(res\);\s*if \(m\.ok\) this\.gSnack\.success\([^;]*\);\s*else this\.gSnack\.warn\([^;]*\);\s*this\.afterWrite\(\);\s*\},\s*error: \(\) => this\.afterWrite\(\),\s*\}\);\s*\n  \}$/);
   assert.match(bodyOf(item, '\\n  afterWrite\\(\\): void'), /this\.reload\(\);\s*this\.changed\.emit\(\);/);
   assert.match(item, /reload\(\): void \{ this\.searchPage\(\); \}/);
   assert.match(bodyOf(item, 'openItemDialog\\(item: '),
-    /this\.openEditDialogAny\(\s*TicketPriceForHourItemEditComponent, item, 'dialog-lg',\s*\(\) => this\.afterWrite\(\),\s*\{ headerId: this\._parentId \},\s*\);/);
+    /this\.openEditDialogAny\(\s*TicketPriceForHourItemEditComponent, item, 'dialog-lg',\s*\(\) => this\.afterWrite\(\),\s*\{ headerId: this\._parentId, openedDepartment: this\.openedDepartment \},\s*\);/);
   assert.match(item, /editRow\(\(el: TicketPriceForHourItemDTO\) => this\.openItemDialog\(el\), this\.roleKey\.Edit\)/);
   assert.match(item, /rowBtn\('delete_outline', \(el: TicketPriceForHourItemDTO\) => this\.removeItem\(el\), \{[^\n]*role: this\.roleKey\.Delete/);
   assert.match(itemHtml, /\[roles-is\]="roleKey\.Edit" \(click\)="openItemDialog\(null\)"/);
@@ -202,7 +206,7 @@ test('M3 / M5: ô tiền cho gõ số lẻ / số âm để validator TỪ CHỐ
   const save = bodyOf(itemEdit, 'private async saveItem\\(');
   assert.match(save, /const value = this\.form\.getRawValue\(\);\s*const id = isEdit \? this\.data\.dto!\.id : null;/);
   assert.match(save, /item_searchPaged\(this\.data\.headerId, \{ pageIndex: 1, pageSize: HOUR_ITEM_COMPARE_SIZE \}\)/);
-  assert.match(save, /const warnings = findAbnormalPrices\(\{ \.\.\.value, id \}, siblings\);\s*if \(warnings\.length && !\(await this\.confirmAbnormal\(warnings\)\)\) return null;\s*const payload = buildItemPayload\(value, \{ headerId: this\.data\.headerId, id \}\);\s*return firstValueFrom\(isEdit \? this\.service\.item_edit\(payload\) : this\.service\.item_create\(payload\)\);/);
+  assert.match(save, /const warnings = findAbnormalPrices\(\{ \.\.\.value, id \}, siblings\);\s*if \(warnings\.length && !\(await this\.confirmAbnormal\(warnings\)\)\) return null;\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);\s*const payload = buildItemPayload\(value, \{ headerId: this\.data\.headerId, id \}\);\s*if \(!isEdit\) return firstValueFrom\(this\.service\.item_create\(payload\)\);\s*const res = await firstValueFrom\(this\.service\.item_edit\(withTierStamp\(payload, this\.data\.dto\)\)\);\s*return isStaleReply\(this\.responseAdapter\.mutation\(res\)\) \? this\.reloadAfterStale\(res\) : res;/);
   assert.match(itemEdit, /return this\.service\.item_getById\(this\.data\.dto!\.id\);/);
   assert.match(bodyOf(itemEdit, 'private async confirmAbnormal\\('), /return !!\(await firstValueFrom\(ref\.afterClosed\(\)\)\);/);
   assert.match(itemEdit, /import \{ fMoney \} from '@core\/utils\/money\.util';/);
@@ -223,8 +227,9 @@ test('M8: nạp bằng GetSetting, khoá khi chưa đổi / chưa nạp được
   assert.match(bodyOf(setting, 'private captureBaseline\\('), /this\.baseline = this\.responseAdapter\.mutation\(rs\)\.ok \? buildSettingPayload\(this\.form\.getRawValue\(\)\) : null;\s*this\.form\.updateValueAndValidity\(\);/);
   assert.match(setting, /hourTierMode: \[null, \[Validators\.required\]\],/);
   assert.match(setting, /hourToDayAfterHours: \[null, \[rangeWithMessage\(HOUR_TO_DAY_MIN, HOUR_TO_DAY_MAX, 'ticket-price-for-hour\.toDayHoursInvalid'\), patternWithMessage\(/);
-  assert.match(settingHtml, /<ct-field type="radio" \[options\]="controlOptions\.hourTierMode" \[dataSource\]="tierModes" \/>\s*@if \(tierModeError\) \{\s*<mat-error>\{\{ tierModeError \}\}<\/mat-error>/);
-  assert.match(bodyOf(setting, 'get tierModeError\\(\\)'), /const server = ctrl\?\.errors\?\.\['server'\];\s*if \(typeof server === 'string'\) return server;/);
+  // 2026-12-05 (UL34 — Validate = CHỈ lõi): bỏ <mat-error> tự vẽ dưới nhóm nút — lỗi máy chủ trên ô do ct-radio-group của lõi tự hiện; «bắt buộc» = nút Lưu của chân hộp khoá
+  assert.match(settingHtml, /<ct-field type="radio" \[options\]="controlOptions\.hourTierMode" \[dataSource\]="tierModes" \/>/);
+  assert.ok(!/<mat-error|tierModeError/.test(settingHtml + setting), 'không chữ lỗi tự vẽ / getter lỗi riêng cho nhóm nút');
   // Ô CHỮ có chủ đích: ô số của trình duyệt trả TRỐNG khi gõ chữ không đọc được ⇒ sẽ thành «không chuyển» lặng lẽ.
   assert.match(settingHtml, /<ct-field type="text" \[options\]="controlOptions\.hourToDayAfterHours"[^>]*note="ticket-price-for-hour\.setting\.toDayNote"/);
   assert.ok(!/type="number"/.test(settingHtml));
@@ -237,7 +242,7 @@ test('M8: nạp bằng GetSetting, khoá khi chưa đổi / chưa nạp được
 test('M8 / M9: lưu gửi đủ hai trường bằng PUT SaveSetting; chỉ khi thành công và có cảnh báo mới hiện hộp một nút «Đóng», rồi trả phản hồi cho footer', () => {
   assert.match(bodyOf(setting, 'override saveApi ='), /if \(!this\.form\?\.valid\) return this\.errorResult\([^;]*\);\s*return this\.saveSetting\(\);\s*\n  \}/);
   const save = bodyOf(setting, 'private async saveSetting\\(\\)');
-  assert.match(save, /const res = await firstValueFrom\(this\.service\.saveSetting\(buildSettingPayload\(this\.form\.getRawValue\(\)\)\)\);\s*if \(!this\.responseAdapter\.mutation\(res\)\.ok\) return res;/);
+  assert.match(save, /const res = await firstValueFrom\(this\.service\.saveSetting\(buildSettingSaveBody\(this\.form\.getRawValue\(\), this\.data\?\.dto\)\)\);\s*if \(isStaleReply\(this\.responseAdapter\.mutation\(res\)\)\) return this\.reloadAfterStale\(res\);\s*if \(!this\.responseAdapter\.mutation\(res\)\.ok\) return res;/);
   assert.match(save, /const lines = settingWarningLines\(saved\?\.warnings\);\s*if \(lines\.length\) await this\.showWarnings\(lines\);\s*return res;/);
   const show = bodyOf(setting, 'private async showWarnings\\(');
   assert.match(show, /hideCancel: true,/);
@@ -263,4 +268,95 @@ test('i18n: vi / en cùng bộ khoá; mọi khoá mã dùng (kể cả khoá gh�
   for (const field of ['priceSunday', 'priceMonday', 'priceTuesday', 'priceWednesday', 'priceThursday', 'priceFriday', 'priceSaturday', 'summary.mode-0', 'summary.mode-1', 'summary.line', 'hourTierMode', 'hourToDayAfterHours', 'name', 'isActive', 'isActive-label', 'hour', 'roomTypeName', 'partnerGroupName', 'bulkDeleteTitle', 'bulkDeleteMessage', 'helpTitle', 'helpBody', 'title', 'title-l']) used.add(field);
   const missing = [...used].filter((k) => !keys.has(k) && ![...keys].some((x) => x.startsWith(`${k}.`)));
   assert.deepEqual(missing, []);
+});
+
+// ─── A-142 (Dev chốt theo đề xuất reviewer 2026-12-03): đổi khách sạn + khoá lạc quan. Mỗi luật có CA ĐỘT BIẾN trên bản sao chuỗi (phá đúng dòng canh ⇒ biểu thức phải hụt). ───
+
+/** Bản sao đã phá: thay \`from\` bằng \`to\` (phải có \`from\` — nếu không, ca đột biến vô nghĩa). */
+const mutate = (text, from, to = '') => { assert.ok(text.includes(from), 'ca đột biến phải chạm mã thật: ' + from); return text.replace(from, to); };
+
+test('A-142 · lưới: đổi khách sạn tăng hotelTurn, bỏ dòng + lựa chọn + bộ lọc của khách sạn cũ; lô bắt đầu ở lượt cũ (xác nhận / «thử lại») báo hotelChanged và KHÔNG gửi', () => {
+  const ctx = /protected override onContextChanged\(change: ContextChange\) \{\s*if \(change\.kind !== 'account'\) return;\s*this\.setting = null;\s*this\.loadSetting\(\);\s*this\.reloadForHotel\(\);\s*\}/;
+  assert.match(list, ctx);
+  const reload = /if \(department === this\.loadedDepartment\) \{\s*this\.search\(\);\s*return;\s*\}\s*this\.loadedDepartment = department;\s*this\.hotelTurn\+\+;\s*this\.listData = \[\];\s*this\.selection\.clear\(\);[\s\S]*?this\.setDefaultFind\(\);/;
+  assert.match(list, reload);
+  const turn = /private sameTurn<R>\(turn: number, call: \(\) => Observable<R>\): Observable<R> \{\s*if \(turn === this\.hotelTurn\) return call\(\);\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('ticket-price-for-hour\.hotelChanged'\) \}\);\s*return EMPTY;\s*\}/;
+  assert.match(list, turn);
+  const confirm = /protected override confirmBulk\([\s\S]*?\): void \{\s*const turn = this\.hotelTurn;\s*super\.confirmBulk\(label, dialogData, \(ids, note\) => this\.sameTurn\(turn, \(\) => apiCall\(ids, note\)\)\);\s*\}/;
+  assert.match(list, confirm);
+  // ĐỘT BIẾN
+  assert.doesNotMatch(mutate(list, 'this.reloadForHotel();'), ctx, 'quên tải lại lưới khi đổi khách sạn');
+  assert.doesNotMatch(mutate(list, 'this.hotelTurn++;'), reload, 'không tăng lượt');
+  assert.doesNotMatch(mutate(list, 'if (turn === this.hotelTurn) return call();', 'return call();'), turn, 'gửi lô của khách sạn cũ');
+  assert.doesNotMatch(mutate(list, '(ids, note) => this.sameTurn(turn, () => apiCall(ids, note))', 'apiCall'), confirm, 'xoá hàng loạt không canh lượt');
+});
+
+test('A-142 · cột Hoạt động KHÔNG khai độ rộng tay (UL27 / L10 — lõi tự tính)', () => {
+  assert.match(list, /col\('isActive', \{ cell: cellStatus\('active'\), find: findBool\(\) \}\)/);
+  assert.doesNotMatch(list, /col\('isActive', \{ width:/);
+});
+
+test('A-142 · hộp tham số: khách sạn đổi khi hộp mở ⇒ chặn Lưu + báo (không ghi nhầm khách sạn); thân lưu mang hotelId + mốc; ERR-STATE ⇒ báo + nạp lại, không đóng', () => {
+  const ctx = /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;\s*\}/;
+  assert.match(setting, ctx);
+  assert.match(setting, /private readonly openedDepartment = this\.roleContext\.currentDepartment;/);
+  const guard = /override saveApi = \(isEdit: boolean\): any => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/;
+  assert.match(setting, guard);
+  assert.match(bodyOf(setting, 'private hotelChangedResult\\(\\)'), /this\.errorResult\(this\.translate\.instant\('ticket-price-for-hour\.hotelChanged'\)\)/);
+  const stale = /private async reloadAfterStale\(res: unknown\): Promise<null> \{\s*this\.gSnack\.warn\([^;]*\);\s*await this\.reloadDetailAfterCreate\(\);\s*this\.cdr\.markForCheck\(\);\s*return null;\s*\}/;
+  assert.match(setting, stale);
+  // ĐỘT BIẾN
+  assert.doesNotMatch(mutate(setting, '    if (this.hotelChanged) return this.hotelChangedResult();\n'), guard, 'Lưu không chặn khi khách sạn đổi');
+  assert.doesNotMatch(mutate(setting, '!sameHotel(', 'sameHotel('), ctx, 'đảo điều kiện cùng khách sạn');
+  assert.doesNotMatch(mutate(setting, 'await this.reloadDetailAfterCreate();'), stale, 'ERR-STATE mà không nạp lại');
+});
+
+test('A-141 / A-142 · hộp tiêu đề: mốc lấy từ bản LÚC MỞ (trước khi đọc lại), hotelChanged chặn Lưu / Xoá; hộp mốc gửi bản chụp giá lúc mở', () => {
+  const save = bodyOf(edit, 'private async saveEdit\\(\\)');
+  assert.ok(save.indexOf('const opened = this.data.dto;') >= 0 && save.indexOf('const opened = this.data.dto;') < save.indexOf('this.service.getById('), 'chụp bản lúc mở TRƯỚC khi đọc lại');
+  assert.doesNotMatch(mutate(save, 'fresh), opened)', 'fresh), fresh)'), /withEditStamp\(buildEditPayload\([^)]*\), opened\)/, 'mốc lấy nhầm bản vừa đọc lại');
+  assert.match(edit, /override saveApi = \(isEdit: boolean\): any => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/);
+  assert.match(bodyOf(edit, 'override deleteApi ='), /if \(this\.hotelChanged\) \{ this\.gSnack\.warn\([^;]*\); done\(null\); return; \}/);
+  assert.match(bodyOf(edit, 'checkDelete = async'), /if \(this\.hotelChanged\) return \{ ok: false, message: this\.hotelChangedResult\(\)\.message \};/);
+  assert.match(bodyOf(itemEdit, 'private async reloadAfterStale\\('), /await this\.reloadDetailAfterCreate\(\);/);
+});
+
+test('A-142 · i18n: hotelChanged cùng câu vi / en với floor (một nghĩa — một câu)', () => {
+  const floor = (lang) => JSON.parse(readFileSync(join(APP, 'features', 'main', 'floor', 'i18n', lang + '.json'), 'utf8')).floor.hotelChanged;
+  for (const lang of ['vi', 'en']) assert.equal(i18n(lang).hotelChanged, floor(lang), lang);
+});
+
+/** Bản sao đã phá bằng biểu thức (dòng có chú thích cuối dòng — `code()` để lại khoảng trắng nên không thay chuỗi trần được). */
+const mutateRe = (text, re, to = '') => { assert.match(text, re, 'ca đột biến phải chạm mã thật: ' + re); return text.replace(re, to); };
+
+test('A-143 · lưới mốc + hộp mốc: khách sạn đổi so với lúc mở hộp cha ⇒ KHÔNG mở hộp mốc, KHÔNG xoá mốc, KHÔNG lưu mốc; báo ticket-price-for-hour.hotelChanged (như hộp cha)', () => {
+  assert.match(editHtml, /\[openedDepartment\]="openedDepartment"/);
+  assert.match(edit, /\n  readonly openedDepartment = this\.roleContext\.currentDepartment;/);
+  const block = /private blockedByHotel\(\): boolean \{\s*if \(!sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;\s*if \(!this\.hotelChanged\) return false;\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('ticket-price-for-hour\.hotelChanged'\) \}\);\s*return true;\s*\}/;
+  assert.match(item, block);
+  assert.match(item, /@Input\(\{ required: true \}\) openedDepartment: number \| null \| undefined = null;/);
+  const open = /openItemDialog\(item: TicketPriceForHourItemDTO \| null\): void \{\s*if \(this\.blockedByHotel\(\)\) return;\s*this\.openEditDialogAny\(/;
+  assert.match(item, open);
+  const removeFirst = /async removeItem\(item: TicketPriceForHourItemDTO\): Promise<void> \{\s*if \(this\.blockedByHotel\(\)\) return;/;
+  assert.match(item, removeFirst);
+  const removeAfter = /if \(!\(await firstValueFrom\(ref\.afterClosed\(\)\)\)\) return;\s*if \(this\.blockedByHotel\(\)\) return;\s*this\.service\.item_delete/;
+  assert.match(item, removeAfter);
+  const init = /this\.openedDepartment = data\.openedDepartment !== undefined \? data\.openedDepartment : this\.roleContext\.currentDepartment;\s*this\.hotelChanged = !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\);/;
+  assert.match(itemEdit, init);
+  const ctx = /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;\s*\}/;
+  assert.match(itemEdit, ctx);
+  const guard = /override saveApi = \(isEdit: boolean\): any => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/;
+  assert.match(itemEdit, guard);
+  const afterM5 = /if \(warnings\.length && !\(await this\.confirmAbnormal\(warnings\)\)\) return null;\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);\s*const payload/;
+  assert.match(itemEdit, afterM5);
+  assert.match(bodyOf(itemEdit, 'private hotelChangedResult\\(\\)'), /this\.errorResult\(this\.translate\.instant\('ticket-price-for-hour\.hotelChanged'\)\)/);
+  // ĐỘT BIẾN
+  assert.doesNotMatch(mutate(item, '!sameHotel(this.openedDepartment', 'sameHotel(this.openedDepartment'), block, 'đảo điều kiện cùng khách sạn ở lưới mốc');
+  assert.doesNotMatch(mutate(item, '    if (this.blockedByHotel()) return;\n    this.openEditDialogAny(', '    this.openEditDialogAny('), open, 'mở hộp mốc khi khách sạn đã đổi');
+  assert.doesNotMatch(mutateRe(item, /(Promise<void> \{)\s*if \(this\.blockedByHotel\(\)\) return;/, '$1'), removeFirst, 'hỏi M6 khi khách sạn đã đổi');
+  assert.doesNotMatch(mutateRe(item, /(afterClosed\(\)\)\)\) return;)\s*if \(this\.blockedByHotel\(\)\) return;/, '$1'), removeAfter, 'xoá mốc khi khách sạn đổi trong lúc hỏi M6');
+  assert.doesNotMatch(mutate(itemEdit, '    if (this.hotelChanged) return this.hotelChangedResult();\n    if (!this.form?.valid)', '    if (!this.form?.valid)'), guard, 'Lưu mốc không chặn');
+  assert.doesNotMatch(mutateRe(itemEdit, /(confirmAbnormal\(warnings\)\)\) return null;)\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/, '$1'), afterM5, 'gửi mốc khi khách sạn đổi trong lúc đọc mốc / hỏi M5');
+  assert.doesNotMatch(mutate(itemEdit, 'this.hotelChanged = !sameHotel(', 'this.hotelChanged = sameHotel('), init, 'hộp mốc mở khi đã đổi khách sạn mà không chặn');
+  assert.doesNotMatch(mutate(itemEdit, "change.kind === 'account' && !sameHotel(", "change.kind === 'account' && sameHotel("), ctx, 'đảo điều kiện ở hộp mốc');
 });

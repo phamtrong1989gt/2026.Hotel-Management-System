@@ -16,6 +16,8 @@ public sealed class RecordingReservationAvailability : IReservationAvailability
         _journal = journal;
     }
 
+    public DateTime BusinessNow(DateTime systemDate) => _inner.BusinessNow(systemDate);
+
     public Task<List<ReservationAvailabilityDTO>> GetByRoomTypeAsync(int? roomTypeId, DateTime from, DateTime to, CancellationToken ct = default)
     {
         _journal.Add("stock-read");
@@ -28,9 +30,33 @@ public sealed class RecordingReservationAvailability : IReservationAvailability
         return _inner.GetNightlyAsync(roomTypeId, from, to, ct);
     }
 
+    public Task<List<ReservationAvailabilityDTO>> GetByWindowAsync(int? roomTypeId, DateTime checkIn, DateTime checkOut, ReservationStockSettings settings, CancellationToken ct = default)
+    {
+        _journal.Add("stock-read");
+        return _inner.GetByWindowAsync(roomTypeId, checkIn, checkOut, settings, ct);
+    }
+
+    public Task<ReservationStockWindow> CheckDemandAsync(int roomTypeId, IReadOnlyCollection<ReservationStockSpan> demand, ReservationStockSettings settings, CancellationToken ct = default)
+    {
+        _journal.Add("stock-read");
+        return _inner.CheckDemandAsync(roomTypeId, demand, settings, ct);
+    }
+
+    public Task<ReservationStockWindow> CheckDemandAsync(int roomTypeId, IReadOnlyCollection<ReservationStockSpan> demand, ReservationStockSettings settings, DateTime businessNow, CancellationToken ct = default)
+    {
+        _journal.Add("stock-read");
+        return _inner.CheckDemandAsync(roomTypeId, demand, settings, businessNow, ct);
+    }
+
     public Task<ReservationRoom?> FindConflictAsync(int roomId, DateTime from, DateTime to, int excludeReservationRoomId, int bufferMinutes, CancellationToken ct = default)
         => _inner.FindConflictAsync(roomId, from, to, excludeReservationRoomId, bufferMinutes, ct);
 
+    public Task<ReservationRoom?> FindConflictAsync(int roomId, DateTime from, DateTime to, int excludeReservationRoomId, int bufferMinutes, DateTime businessNow, CancellationToken ct = default)
+        => _inner.FindConflictAsync(roomId, from, to, excludeReservationRoomId, bufferMinutes, businessNow, ct);
+
     public Task<App.Modules.PMS.Domain.RoomBlock?> FindBlockAsync(int roomId, DateTime from, DateTime to, DateTime systemDate, CancellationToken ct = default)
         => _inner.FindBlockAsync(roomId, from, to, systemDate, ct);
+
+    public Task<HashSet<int>> FindBlockedRoomIdsAsync(IReadOnlyCollection<int> roomIds, DateTime from, DateTime to, DateTime systemDate, CancellationToken ct = default)
+        => _inner.FindBlockedRoomIdsAsync(roomIds, from, to, systemDate, ct);
 }

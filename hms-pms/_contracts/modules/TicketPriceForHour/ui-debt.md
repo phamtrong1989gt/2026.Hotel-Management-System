@@ -14,7 +14,7 @@ tra_ngay:                 # điền khi da-tra
 | M2 — Hộp tiêu đề giá giờ | master-detail-dialog `dialog-xl` | 4 ô · 1 nhóm · 0 phụ thuộc · 1 lưới con · 0 tab | lưới con | `FE/src/app/features/main/ticket-price-for-hour/{edit,item}/` |
 
 ## Điểm bản cơ bản chưa đạt
-- Lưới mốc trong hộp cao cố định (như module phụ phí).
+- Lưới mốc trong hộp cao cố định (như module phụ phí) — fe-layout-lint UL2, decisions #35.
 
 ## Đã chấp nhận, không còn là nợ (dev chốt 2026-11-28 «theo đề xuất»)
 - M1 không có «Xoá» ở menu dòng (xoá trong hộp sửa; decisions #17).

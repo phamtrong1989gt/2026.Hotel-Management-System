@@ -52,6 +52,10 @@ root:
     filters:
       - { field: Name, mode: contains }
       - { field: IsActive }
+    advancedExclude:   # CHECK 48 (A-140 C8): cột lưới KHÔNG mở lọc nâng cao — lý do từng cột
+      - { field: Order, reason: "Thứ tự là khoá sắp mặc định (R-10-09-21); hàng tìm chỉ có Tên + Trạng thái (UI-10-09-8)" }
+      - { field: CreatedDate, reason: "Ngày tạo / Ngày sửa chỉ để xem (cột kiểm toán); SRS không có ô lọc theo ngày ở danh mục này" }
+      - { field: UpdatedDate, reason: "Như CreatedDate" }
     defaultSort:
       - { field: Order, direction: asc, order: 1 }        # R-10-09-21 / BR-M10-110
       - { field: StartTime, direction: asc, order: 2 }

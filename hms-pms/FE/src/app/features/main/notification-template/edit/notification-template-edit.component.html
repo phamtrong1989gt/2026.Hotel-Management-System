@@ -1,8 +1,14 @@
 <!-- notification-template-edit.component.html — M2 «Hộp thêm / sửa mẫu» (screens.yaml NotificationTemplateForm: dialog-lg, HAI nhóm «Loại và kênh» / «Nội dung»). UI/UX HOÃN (A-101): bản cơ bản theo ux/kinds/form-dialog, KHÔNG CSS riêng.
-     Ô chọn không tự hiện lỗi máy chủ ⇒ chiếu g-field__note--warn dưới ô. Chip biến = g-button nhỏ (rê chuột hiện nghĩa), bấm chèn vào ô đang đứng. Footer: [ng-left] «Xem trước» · Đóng · Xoá (khi sửa) · Lưu & đóng; không «Lưu và thêm mới». -->
+     Lỗi máy chủ theo trường (khoá `server`) do ô chọn LÕI tự hiện dưới ô (ui/forms 1.20.0) — KHÔNG chiếu tay (UL34). Chip biến = g-button nhỏ (rê chuột hiện nghĩa), bấm chèn vào ô đang đứng. Footer: [ng-left] «Xem trước» · Đóng · Xoá (khi sửa) · Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (luật UL22, coder 2026-11-30; thay quyết định cũ «không Lưu và thêm mới»). -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="drafts" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
+    @if (hotelChanged) {
+      <div class="g-note g-note--error">
+        <mat-icon>swap_horiz</mat-icon>
+        <div class="g-note__body"><span>{{ 'notification-template.error.hotelChanged' | translate }}</span></div>
+      </div>
+    }
     @if (staleMessage) {
       <div class="g-note g-note--error">
         <mat-icon>sync_problem</mat-icon>
@@ -22,27 +28,17 @@
       </div>
     }
     <section class="g-fg">
-      <h3 class="g-h6 g-m-0">{{ 'notification-template.sectionTriggerCode' | translate }}</h3>
+      <div class="g-fg__head"><mat-icon>notifications_active</mat-icon><h3 class="g-h6 g-m-0">{{ 'notification-template.sectionTriggerCode' | translate }}</h3></div>
       <div class="g-form-row">
-        <div class="g-field">
-          <ct-field type="select" [options]="controlOptions.triggerCode" [dataSource]="triggerList" [optionFormat]="'{name}'" />
-          @if (serverError('triggerCode')) {
-            <p class="g-field__note g-field__note--warn">{{ serverError('triggerCode') }}</p>
-          }
-        </div>
-        <div class="g-field">
-          <ct-field type="select" [options]="controlOptions.channel" [dataSource]="channelList" [optionFormat]="'{name}'" />
-          @if (serverError('channel')) {
-            <p class="g-field__note g-field__note--warn">{{ serverError('channel') }}</p>
-          }
-        </div>
+        <ct-field type="select" [options]="controlOptions.triggerCode" [dataSource]="triggerList" [optionFormat]="'{name}'" />
+        <ct-field type="select" [options]="controlOptions.channel" [dataSource]="channelList" [optionFormat]="'{name}'" />
         <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
         <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isActive" /></div>
       </div>
     </section>
     <section class="g-fg">
-      <h3 class="g-h6 g-m-0">{{ 'notification-template.sectionSubject' | translate }}</h3>
+      <div class="g-fg__head"><mat-icon>subject</mat-icon><h3 class="g-h6 g-m-0">{{ 'notification-template.sectionSubject' | translate }}</h3></div>
       <div class="g-form-row g-form-row--1">
         <div class="g-field" data-field="subject" (focusin)="focused = 'subject'">
           <ct-textbox [options]="controlOptions.subject" prefixIcon="title" />
@@ -70,6 +66,6 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="'notification-template.confirm.delete.message' | translate" [confirmData]="deleteConfirmData" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)">
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="'notification-template.confirm.delete.message' | translate" [confirmData]="deleteConfirmData" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)">
   <g-button ng-left type="outlined" shape="pill" icon="visibility" [loading]="previewBusy" [disabled]="previewDisabled" (click)="preview()">{{ 'notification-template.preview.button' | translate }}</g-button>
 </g-dialog-footer>

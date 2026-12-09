@@ -5,7 +5,7 @@
 ##  ├─ ReservationRoom          (IHotelScoped)  phòng-đơn, N dòng mỗi đơn
 ##  │    ├─ ReservationRoomPrice    (IHotelScoped)  giá từng đêm (thuê ngày)
 ##  │    └─ ReservationRoomCustomer (IHotelScoped)  khách trong phòng; AUD2 (không cột sửa)
-##  └─ RoomMoveHistory          (IHotelScoped)  CHỈ model + repository ở đợt 1 — đổi phòng làm đợt 2 (F-06-06)
+##  └─ RoomMoveHistory          (IHotelScoped)  ĐỢT 2: INSERT khi Đổi phòng (F-06-06); không UPDATE / DELETE
 ## ════════════════════════════════════════════════════════════════════════
 
 ## Model Spec — Reservation (Đơn đặt phòng)
@@ -54,6 +54,20 @@ root:
   search:
     defaultSort: [{ field: Id, direction: desc, order: 1 }]                                 # R-06-01-3
     sortableFields: [Id, CreatedDate, UpdatedDate, BookingReference]
+    # ĐỔI 2026-12-03 theo dev (decisions #94.1): SearchPaged / Count / Export dùng bộ tìm CHUẨN của lõi (SearchBuilder) — ô lọc cột + tra cứu nâng cao. Tiêu chí trải bảng con (Keyword, RoomCode,
+    # GuestName, Arrival/Departure From-To, Shortcut, OnlyOverdueHold, BookingName, InHouseFirst) là thuộc tính [SearchIgnore] của lệnh — dịch vụ tự dựng (R-06-01-5…7, -10; lối tắt decisions #94.2).
+    filters:
+      - { field: BookingReference, mode: contains }
+      - { field: OrdererFullName, mode: contains }     # ô cột: dịch vụ đổi sang khớp không dấu (R-06-01-6)
+      - { field: OrdererPhone, mode: contains }        # ô cột: ≥ 2 chữ số ⇒ so dãy chữ số (R-06-01-6)
+      - { field: Status, multiValue: true }          # ô cột chọn NHIỀU (IN) — dev 2026-12-04
+      - { field: IsVisitors }
+      - { field: PartnerId, multiValue: true }
+      - { field: PartnerGroupId, multiValue: true }    # cột «Nhóm đối tác» (dev 2026-12-04)
+    advancedFields: [OrdererEmail, OnlineCode, BookingStatusId, RentalType, IsHold, CreatedUser, CreatedDate]
+    advancedExclude:
+      - { field: Note, reason: "Ghi chú tự do — không lọc (cột ẩn mặc định)" }
+      - { field: UpdatedDate, reason: "Ngày sửa chỉ để xem / sắp xếp (cột ẩn mặc định)" }
   backend: { modulePrefix: App, moduleName: Main, dbTable: Reservation, dbSchema: dbo }
 
 children:
@@ -62,12 +76,19 @@ children:
     note: "28 cột có sẵn. Đợt 1 ghi: tạo (Booked, RoomId trống), gán RoomId, Check-in (Status 3, ActualCheckInTime, StatusDateSystem, PrevStatusDateSystem, StatusChangedAt, UpdatedDate/User). UX_ReservationRoom_RoomId_Checkin là chốt cuối INV-15 (R-06-05-21)."
   - entity: ReservationRoomPrice
     implements: IAggregateRoot, IHotelScoped
-    note: "10 cột có sẵn. Đợt 1: INSERT mỗi đêm khi tạo (thuê ngày), UPDATE RoomId (gán), INSERT đêm thiếu + Status 3 (Check-in). Không DELETE."
+    note: "11 cột (THÊM 2026-12-03 IsManual bit NOT NULL DEFAULT 0 — đêm giá nhập tay, script 2026-12-03_reservation-room-price-is-manual.sql, decisions #86). Đợt 1: INSERT mỗi đêm khi tạo (thuê ngày; IsManual = dòng giá tay), UPDATE RoomId (gán), INSERT đêm thiếu + Status 3 (Check-in). 2026-12-03: UPDATE Price / IsNET / IsManual theo đêm (EditRoomPrices, R-06-04-17 ĐỔI); đổi nhóm / đối tác / loại phòng bỏ qua đêm IsManual. 2026-12-04 (decisions #97, dev chốt): đêm MỚI (đổi ngày R-06-04-13, bù lúc Check-in R-06-05-16) của MỌI phòng-đơn (kể cả giá tay) LUÔN tra VW-08, IsManual 0; thiếu ⇒ THIEU_GIA; KHÔNG chép giá tay, KHÔNG đọc ReservationRoom.Price. Không DELETE."
   - entity: ReservationRoomCustomer
     implements: IAggregateRoot, IHotelScoped
     note: "9 cột có sẵn, AUD2 (CreatedDate/CreatedUser). Gán = INSERT; sửa giờ / gỡ / tick = UPDATE; KHÔNG DELETE (R-06-09-29). Mọi lần sửa ghi adm.Log."
   - entity: RoomMoveHistory
     implements: IAggregateRoot, IHotelScoped
-    note: "12 cột có sẵn — đợt 1 KHÔNG ghi (F-06-06 đợt 2)."
+    note: "12 cột có sẵn — ĐỢT 2 (A-113): INSERT một dòng mỗi lần Đổi phòng (R-06-06-12/13: FromRoomId, ToRoomId, FromRoomTypeId, ToRoomTypeId LUÔN có, MovedDate UTC+7, MovedDateSystem, Reason ≤ 500, HotelId do repository đóng dấu); KHÔNG UPDATE / DELETE (R-06-06-14). Không đổi cột / EF."
 
 # KHÔNG tạo: BatchOperation · BatchOperationItem · FolioSetting (đợt 3–4, #31). Bảng đếm BookingReference: chưa có ở sql-table (GAP — xem decisions).
+
+## ĐỢT 4 (A-137) — khung lô: bảng NỀN TẢNG dùng chung (A-61; tạo ở #30) — MOD-06 là bên dùng; migration chỉ THÊM cột nullable (CR-01)
+# BatchOperation: + ReservationId int NULL (IX_BatchOperation_HotelId_ReservationId) · + ParamsJson nvarchar(max) NULL (tham số chung; KHÔNG dữ liệu cá nhân)
+#   OperationType MOD-06: M06-BATCH_CHECKIN · _CHECKOUT · _CANCEL · _NOSHOW · _ADD_ROOMS · _CHANGE_CHECKOUT_DATE · _AUTO_ASSIGN · _IMPORT_GUESTS (R-06-11-38 [AI-PROPOSED mã])
+# BatchOperationItem: + FeeAmount decimal(15,2) NULL (phí huỷ đã ghi) · + CustomerId int NULL (khách đã gán — lô nhập); TargetId = phòng-đơn (0 khi chưa xác định / chưa tạo);
+#   ItemNo = thứ tự chạy (mã phòng-đơn tăng dần; Thêm nhiều phòng: thứ tự dòng; lô nhập: số dòng tệp); HOLD = Result 2 + ResultCode HOLD (không đổi CHECK)
+# KHÔNG thêm (khác F-06-11 «Tác động bảng», theo prep-prompt-dot4 mục 6): FeeTransactionId, BatchOperationItem.HotelId, ItemParamsJson, ResultDetail, TargetId cho phép NULL — xem decisions #47.

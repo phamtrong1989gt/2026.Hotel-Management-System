@@ -1,6 +1,7 @@
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
+using System.Data;
 using App.Modules.PMS.Persistence;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
@@ -156,6 +157,12 @@ public partial class ZoneService : IZoneService
         {
             return APIResponseWith<ZoneDTO>.WithMessage(false, MSG_DUPLICATE);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi khu vực — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<ZoneDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ZoneDTO>(ex); }
     }
 
@@ -164,7 +171,7 @@ public partial class ZoneService : IZoneService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Loại / trùng / ZONE_HAS_ROOMS / CHILD_ACTIVE.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm (PRD §5.5 / api.yaml Edit): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-02-1) → định dạng (bắt buộc Loại / Trạng thái) → miền Loại (<c>Enum.IsDefined</c>, R-02-02-7) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-02-6)
+    /// [Rule] Thứ tự kiểm (PRD §5.5 / api.yaml Edit): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-02-1) → mốc <c>ExpectedUpdatedDate</c> (thiếu / lệch ⇒ ERR-STATE, A-140 C2) → định dạng (bắt buộc Loại / Trạng thái) → miền Loại (<c>Enum.IsDefined</c>, R-02-02-7) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-02-6)
     /// → (Loại ĐỔI sang khác Hotel khi còn phòng, MỌI trạng thái ⇒ ZONE_HAS_ROOMS dưới ô Loại — R-02-02-10) → (Status true → false khi còn tầng / phòng ĐANG Sử dụng ⇒ CHILD_ACTIVE nêu số tầng + số phòng, dưới ô Trạng thái — R-02-02-11).
     /// Hai phép đếm chạy TRONG giao dịch ghi (đếm lại ngay trước khi ghi — PRD 9.20). KHÔNG đòi cờ xác nhận khi chỉ còn tham chiếu đã ngừng — cảnh báo M4 là của giao diện (R-02-02-13) [AI-PROPOSED; NEEDS CONFIRMATION: Q3].
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"]. <c>HotelId</c> không bao giờ đổi (lệnh không mang; <c>Update</c> của repository có phạm vi cũng bỏ cột).
@@ -178,6 +185,12 @@ public partial class ZoneService : IZoneService
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
             if (existing == null)
                 return APIResponseWith<ZoneDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2): thiếu mốc / mốc lệch (người khác đã sửa, bật / tắt hàng loạt sau lúc mở hộp) ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại bản ghi.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<ZoneDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return APIResponseWith<ZoneDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
             // [Guard] Status / Type là nullable BẮT BUỘC ở lệnh sửa (không mặc định — chỉ lệnh THÊM mới mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → giá trị mặc định lặng lẽ.
             // Đường API đã bị chặn bởi [Required] ở lệnh; guard này che đường gọi trực tiếp dịch vụ (không qua MVC).
@@ -206,15 +219,16 @@ public partial class ZoneService : IZoneService
             if (changeLines.Count == 0)
                 return APIResponseWith<ZoneDTO>.StatusOk(await ToDtoAsync(existing));
 
-            // Đếm lại + ghi trong MỘT giao dịch (PRD 9.20): vi phạm ZONE_HAS_ROOMS / CHILD_ACTIVE thì trả lỗi, không ghi gì (giao dịch trống).
-            // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
+            // Đếm lại + ghi trong MỘT giao dịch SERIALIZABLE (PRD 9.20, A-140 C3): khoá khoảng đọc của phép đếm tầng / phòng tới khi commit ⇒ tầng / phòng thêm chen vào giữa lúc đếm và lúc ghi phải chờ;
+            // vi phạm ZONE_HAS_ROOMS / CHILD_ACTIVE thì trả lỗi, không ghi gì (giao dịch trống). Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<ZoneDTO>?>(async () =>
             {
                 var guard = await CheckEditGuardsAsync(existing, newType, newStatus, ct);
                 if (guard != null) return guard;
 
+                var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = nextStamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
@@ -222,7 +236,7 @@ public partial class ZoneService : IZoneService
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);
 
             if (blocked != null)
                 return blocked;
@@ -231,13 +245,20 @@ public partial class ZoneService : IZoneService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn" (PRD 9.10).
-            _logger.LogInformation("Khu vực {ZoneId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<ZoneDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (ZoneConfiguration): người khác đã sửa / bật-tắt / xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ cùng ERR-STATE như lệch ExpectedUpdatedDate (A-140 C2);
+            // giao diện nạp lại (đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại»).
+            _logger.LogInformation("Khu vực {ZoneId} đã đổi / không còn khi lưu — trả ERR-STATE.", model.Id);
+            return APIResponseWith<ZoneDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<ZoneDTO>.WithMessage(false, MSG_DUPLICATE);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi khu vực — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<ZoneDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ZoneDTO>(ex); }
     }
@@ -245,7 +266,7 @@ public partial class ZoneService : IZoneService
     /// <summary>Xoá THẬT một khu vực khi không còn tầng / phòng tham chiếu.</summary>
     /// <param name="id">Id khu vực.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
+    /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; ERR-STATE khi bản ghi bị sửa chen giữa lúc nạp và lúc xoá (A-145); hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
     /// <remarks>
     /// [Rule] Đếm lại <c>Floor.ZoneId</c> + <c>Room.ZoneId</c> (MỌI trạng thái, trong khách sạn của vai trò) NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; tổng &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE — R-02-02-14, PRD 9.9 / 9.20).
     /// Bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-02-02-5). Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, PRD 9.20].
@@ -270,7 +291,7 @@ public partial class ZoneService : IZoneService
                 await _logService.AddLogAsync(entity.Id, $"Xóa khu vực: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-140 C3, lessons #26): khoá khoảng của phép đếm Floor.ZoneId / Room.ZoneId tới khi commit — tầng / phòng chen vào giữa lúc đếm và lúc xoá phải chờ
 
             // [Guard] Còn tầng / phòng tham chiếu → chặn xoá, giữ bản ghi (R-02-02-14); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -280,9 +301,16 @@ public partial class ZoneService : IZoneService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn" (PRD 9.10).
-            _logger.LogInformation("Khu vực {ZoneId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<ZoneDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: hàng bị xoá (PRD 9.10) HOẶC bị người khác sửa / bật-tắt chen (UpdatedDate là concurrency token — A-140 C2) — đọc lại để phân biệt (A-145):
+            // còn ⇒ ERR-STATE (giao diện nạp lại rồi người dùng quyết lại), mất ⇒ «Dữ liệu không tồn tại».
+            _logger.LogInformation("Khu vực {ZoneId} đã đổi / không còn khi xoá (người khác ghi chen) — đọc lại để phân biệt.", id);
+            return await StaleOrGoneAsync(id, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && PTCore.Persistence.Base.SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review N1).
+            _logger.LogInformation("Deadlock khi ghi khu vực — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<ZoneDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ZoneDTO>(ex); }
     }

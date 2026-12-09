@@ -25,6 +25,9 @@ root:
     - { name: CreatedUser, type: int,         audit: true }
     - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
     - { name: UpdatedUser, type: "int?",      audit: true }
+    # ExpectedUpdatedDate: CHỈ lệnh Sửa (api.yaml commands) — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp; DateTime? + [Required]; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+    - { name: ExpectedUpdatedDate, type: "DateTime?", required: true, commandOnly: true }
+    # UpdatedDate là CONCURRENCY TOKEN (TicketPriceForHourConfiguration): mọi đường ghi (Sửa, tắt tiêu đề cùng bộ ba khi bật, lô Ngừng hoạt động, Xoá) bắt DbUpdateConcurrencyException ⇒ ERR-STATE / câu xung đột bật; mốc mới = CatalogEditStamp.Next (lô: Next(…, ctx.Now)) — A-142 — Dev chốt theo đề xuất reviewer 2026-12-03.
 
   indexes:
     - { name: UX_TicketPriceForHour_HotelId_Name, pattern: uniqueIndex, columns: [HotelId, Name], unique: true }          # R-04-02-6
@@ -60,7 +63,7 @@ root:
         permission: Edit
         mutation:
           - { field: IsActive, value: false }
-          - { field: UpdatedDate, value: now }
+          - { field: UpdatedDate, value: now }   # = CatalogEditStamp.Next(UpdatedDate, CreatedDate, ctx.Now) — không lùi (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03); MapFailure = HotelCatalogWriteErrors.MapBatchFailure
           - { field: UpdatedUser, value: currentUser }
         idempotentSkip: "entity => entity.IsActive == false"
 
@@ -101,6 +104,9 @@ children:
       - { name: PriceSaturday,  type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
       - { name: PriceSunday,    type: decimal, required: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }
       - { name: IsNET, type: "bool?", serverComputed: true }                                   # R-04-02-19: mọi lần ghi đặt true
+    # KHOÁ LẠC QUAN CỦA MỐC (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; bảng không có UpdatedDate): Hour + bảy cột giá là CONCURRENCY TOKEN (TicketPriceForHourItemConfiguration);
+    # lệnh Sửa mốc mang Expected = TicketPriceItemExpected (giờ + bảy giá LÚC MỞ hộp, [Required]) — lệch giá trị đang lưu / người khác ghi chen ⇒ ERR-STATE Field ExpectedUpdatedDate, không ghi.
+    # Xoá mốc: giao dịch SERIALIZABLE (trước là RepeatableRead mặc định); Thêm / Sửa / Xoá mốc: deadlock 1205 ⇒ CONCURRENT_WRITE.
     indexes:
       - { name: UX_TicketPriceForHourItem_TicketPriceForHourId_Hour, pattern: uniqueIndex, columns: [TicketPriceForHourId, Hour], unique: true }
     search:
@@ -116,4 +122,5 @@ children:
 # ─── THAM SỐ GIÁ GIỜ (bảng của module này, model đã tạo ở #23 — dùng nguyên) ─
 # TicketPriceHourSetting (sql-table/TicketPriceHourSetting.sql): Id, HotelId (bất biến), HourTierMode (EHourTierMode tinyint, mặc định 0), HourToDayAfterHours int? (1..24), AUD4;
 # IAggregateRoot, IHotelScoped; UX_TicketPriceHourSetting_HotelId (R-04-02-30). Chỉ đọc / tạo / cập nhật, KHÔNG xoá, KHÔNG danh sách.
+# KHOÁ LẠC QUAN (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): UpdatedDate là concurrency token; SaveSetting mang HotelId (khách sạn của hộp lúc mở — khác khách sạn đang làm việc ⇒ từ chối) + ExpectedUpdatedDate (đã có dòng mà mốc trống / lệch ⇒ ERR-STATE, thay người ghi sau thắng); GetSetting trả HotelId + CreatedDate + UpdatedDate.
 # EHourTierMode: SmallestNotBelow = 0, LargestNotAbove = 1 (enums.md).

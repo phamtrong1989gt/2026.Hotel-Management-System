@@ -1,0 +1,39 @@
+{
+  "SheetName": "Khách đến và đi theo đơn",
+  "FileName": "KhachDenVaDi_TheoDon",
+  "Columns": [
+    {
+      "PropertyName": "BookingReference",
+      "Header": "Mã đặt phòng"
+    },
+    {
+      "PropertyName": "OrdererFullName",
+      "Header": "Người đặt"
+    },
+    {
+      "PropertyName": "PartnerName",
+      "Header": "Đối tác"
+    },
+    {
+      "PropertyName": "RoomCount",
+      "Header": "Số phòng-đơn"
+    },
+    {
+      "PropertyName": "GuestCount",
+      "Header": "Số khách"
+    },
+    {
+      "PropertyName": "Date",
+      "Header": "Ngày",
+      "Format": "dd/MM/yyyy HH:mm"
+    },
+    {
+      "PropertyName": "StatusSummary",
+      "Header": "Trạng thái"
+    },
+    {
+      "PropertyName": "FolioBalance",
+      "Header": "Số dư Folio"
+    }
+  ]
+}

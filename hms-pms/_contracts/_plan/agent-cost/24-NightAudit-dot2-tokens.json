@@ -1,0 +1,84 @@
+{
+ "module": "24",
+ "name": "NightAudit",
+ "measuredAt": "2026-12-01T12:37:06.401Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#24 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-26T09:44:57.852Z",
+   "last": "2026-11-26T15:52:40.459Z",
+   "turns": 188,
+   "input": 380,
+   "cacheWrite": 2578366,
+   "cacheRead": 78341156,
+   "output": 271808
+  },
+  {
+   "label": "#24 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-26T10:21:53.034Z",
+   "last": "2026-11-26T10:54:09.972Z",
+   "turns": 66,
+   "input": 132,
+   "cacheWrite": 759584,
+   "cacheRead": 14989613,
+   "output": 93502
+  },
+  {
+   "label": "#24 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T07:59:52.701Z",
+   "last": "2026-12-01T11:31:51.178Z",
+   "turns": 335,
+   "input": 674,
+   "cacheWrite": 1263668,
+   "cacheRead": 151655926,
+   "output": 368017
+  },
+  {
+   "label": "#24 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T08:53:39.378Z",
+   "last": "2026-12-01T09:25:29.310Z",
+   "turns": 170,
+   "input": 340,
+   "cacheWrite": 460804,
+   "cacheRead": 50960657,
+   "output": 187337
+  },
+  {
+   "label": "#24 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T09:30:54.311Z",
+   "last": "2026-12-01T09:37:54.518Z",
+   "turns": 53,
+   "input": 108,
+   "cacheWrite": 178142,
+   "cacheRead": 6488940,
+   "output": 31930
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 812,
+  "input": 1634,
+  "cacheWrite": 5240564,
+  "cacheRead": 302436292,
+  "output": 952594
+ },
+ "equivInput": 41558938
+}

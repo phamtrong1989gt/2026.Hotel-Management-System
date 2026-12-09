@@ -1,11 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using PTCore.Domain.Core;
 
 namespace App.Modules.PMS.Domain;
 
 /// <summary>
 /// Trạng thái hoá đơn điện tử (<c>tinyint</c>, mặc định 0; MOD-09, SM-02, enums.md; giá trị mới chỉ thêm ở cuối — CR-02). Ở module cấu hình CHỈ ĐỌC: tìm hoá đơn <see cref="Signed"/> chưa phát hành (R-09-04-14).
-/// KHÔNG gắn <c>[CategoryEnum]</c>: module hoá đơn quyết định cách hiện khi sinh.
+/// Module hoá đơn (#34) gắn <c>[CategoryEnum]</c> — gói categoryData nuôi chip / cột Trạng thái của các màn hoá đơn.
 /// </summary>
+[CategoryEnum]
 public enum EInvoiceStatus : byte
 {
     /// <summary>Nháp.</summary>

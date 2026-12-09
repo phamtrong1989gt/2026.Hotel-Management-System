@@ -12,6 +12,8 @@ public sealed class PartnerGroupConfiguration : IEntityTypeConfiguration<Partner
     public void Configure(EntityTypeBuilder<PartnerGroup> builder)
     {
         builder.ToTable("PartnerGroup", "dbo");
+        // Khoá lạc quan của lệnh Sửa (A-140 C2, CatalogEditStamp): UPDATE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — người khác ghi chen giữa lúc nạp và lúc lưu ⇒ 0 dòng ⇒ ERR-STATE. Không đổi lược đồ.
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
 
         builder.HasIndex(x => new { x.HotelId, x.Code }).IsUnique().HasDatabaseName("UX_PartnerGroup_HotelId_Code");
         builder.HasIndex(x => new { x.HotelId, x.Name }).IsUnique().HasDatabaseName("UX_PartnerGroup_HotelId_Name");

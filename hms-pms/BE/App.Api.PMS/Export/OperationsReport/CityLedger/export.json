@@ -1,0 +1,60 @@
+{
+  "SheetName": "City Ledger",
+  "FileName": "SoCongNo_CityLedger",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": ""
+    },
+    {
+      "PropertyName": "PartnerName",
+      "Header": "Đối tác"
+    },
+    {
+      "PropertyName": "PartnerGroupName",
+      "Header": "Nhóm đối tác"
+    },
+    {
+      "PropertyName": "ReservationCount",
+      "Header": "Số đơn"
+    },
+    {
+      "PropertyName": "TransactionCount",
+      "Header": "Số giao dịch"
+    },
+    {
+      "PropertyName": "Debt",
+      "Header": "Công nợ phải thu"
+    },
+    {
+      "PropertyName": "Age0To30",
+      "Header": "0-30 ngày"
+    },
+    {
+      "PropertyName": "Age31To60",
+      "Header": "31-60 ngày"
+    },
+    {
+      "PropertyName": "Age61To90",
+      "Header": "61-90 ngày"
+    },
+    {
+      "PropertyName": "AgeOver90",
+      "Header": "Trên 90 ngày"
+    },
+    {
+      "PropertyName": "Unallocated",
+      "Header": "Dư chưa phân bổ"
+    },
+    {
+      "PropertyName": "OldestDate",
+      "Header": "Ngày công nợ cũ nhất",
+      "Format": "dd/MM/yyyy"
+    },
+    {
+      "PropertyName": "LatestDate",
+      "Header": "Ngày công nợ gần nhất",
+      "Format": "dd/MM/yyyy"
+    }
+  ]
+}

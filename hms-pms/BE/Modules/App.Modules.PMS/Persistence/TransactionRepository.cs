@@ -68,4 +68,15 @@ public partial class TransactionRepository : HotelScopedRepository<Transaction, 
             .OrderBy(x => x.FolioReservationRoomId).ThenBy(x => x.Page)
             .ToList();
     }
+
+    /// <inheritdoc />
+    /// <remarks>[Rule] decisions #94.6: Σ Total mọi giao dịch không trang 100, theo double, gom ở CSDL; SỬA 2026-12-04 (review độc lập — Reservation decisions #106 mục 8): điều kiện «&gt; ngưỡng» nằm
+    /// TRONG câu SQL (GROUP BY … HAVING SUM &gt; ngưỡng) ⇒ chỉ trả Id đơn còn nợ, không kéo số dư MỌI đơn về bộ nhớ. Cùng phạm vi khách sạn (<c>ScopedQueryAsync</c>). [Side-effect] Chỉ đọc.</remarks>
+    public async Task<List<int>> OwingReservationIdsAsync(double threshold, CancellationToken ct = default)
+        => await (await ScopedQueryAsync(ct)).AsNoTracking()
+            .Where(x => x.Page != 100)
+            .GroupBy(x => x.ReservationId)
+            .Where(g => g.Sum(x => (double)x.Total) > threshold)
+            .Select(g => g.Key)
+            .ToListAsync(ct);
 }

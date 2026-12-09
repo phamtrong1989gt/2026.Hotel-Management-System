@@ -21,7 +21,7 @@ public sealed class PartnerGroupCrossHotelReadTests : IDisposable
         var b1 = await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept2, "B1", "Nhom B1", isOta: true);
         var b2 = await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept2, "B2", "Nhom B2");
         await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept2, "B3", "Nhom B3");
-        var stop = await _rig.Request(PartnerGroupServiceRig.Dept2).Service.Edit(new() { Id = b2, Code = "B2", Name = "Nhom B2", IsOta = false, Status = false });
+        var stop = await _rig.Request(PartnerGroupServiceRig.Dept2).Service.Edit(new() { Id = b2, ExpectedUpdatedDate = _rig.StampOf(b2), Code = "B2", Name = "Nhom B2", IsOta = false, Status = false });
         stop.Status.Should().BeTrue(stop.Message);
         b1.Should().BeGreaterThan(0);
     }

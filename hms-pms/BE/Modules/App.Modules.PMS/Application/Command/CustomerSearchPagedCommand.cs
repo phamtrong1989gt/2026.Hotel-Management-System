@@ -41,4 +41,8 @@ public class CustomerSearchPagedCommand : BaseSearchPagedCommand
     /// <summary>Đồng ý nhận thông báo qua SMS.</summary>
     [SearchIgnore]
     public bool? ConsentSms { get; set; }
+
+    /// <summary>Đợt 2 (A-121): <c>true</c> = bỏ khách đã ẩn danh hoá / đã bị gộp — ô tìm hồ sơ còn lại của hộp Gộp khách (F-03-07 R-03-07-2/4). Trống / false = không lọc.</summary>
+    [SearchIgnore]
+    public bool? ExcludeReadOnly { get; set; }
 }

@@ -209,6 +209,8 @@ export interface SaveOutcome {
   usedCount: number;
   /** Phải sinh RequestId MỚI: sau Thành công hoặc ERR-STATE. Lỗi khác GIỮ mã (gửi lại sau khi sửa vẫn chạy, không ghi trùng). */
   renewRequestId: boolean;
+  /** Ca sau khi ghi (`data.item`, có `id` nguyên dương) khi thành công — mang `updatedDate` MỚI; null khi lỗi / phong bì lạ. */
+  item: ShiftDefinitionDTO | null;
 }
 
 /**
@@ -231,7 +233,59 @@ export function readSaveOutcome(res: unknown): SaveOutcome {
     needsConfirm: !ok && code === SHIFT_DEFINITION_RESULT_CODE.UsedConfirmRequired,
     usedCount: usedCountOf(item.usedCount),
     renewRequestId: ok || errState,
+    item: ok && positiveIntOrNull((item as { id?: unknown }).id) !== null ? (item as ShiftDefinitionDTO) : null,
   };
+}
+
+/** Kết luận của hộp Thêm / Sửa sau MỘT lần gửi (hàm thuần — hộp chỉ làm theo; test node «Lưu hai lần liên tiếp»). */
+export interface SaveStep {
+  /** Phong bì đã đọc. */
+  outcome: SaveOutcome;
+  /**
+   * Bản ghi hộp phải giữ làm GỐC cho lần gửi kế (mốc `expectedUpdatedDate` + luật «chưa đổi gì ⇒ khoá Lưu»): thành công và có `item` ⇒ `item` (mốc MỚI — phản hồi Sửa KHÔNG có `id` ở gốc `data`
+   * nên footer lõi không tự thay `data.dto`; giữ bản cũ ⇒ «Lưu» lần hai gửi mốc cũ ⇒ ERR-STATE, mất thay đổi); ngược lại giữ nguyên `current`.
+   */
+  dto: ShiftDefinitionDTO | null;
+  /**
+   * Kết quả CŨ của cùng RequestId (ERR-DUP) nhưng nội dung form KHÁC bản ghi máy chủ trả (người dùng sửa thêm sau lần gửi mất phản hồi) ⇒ KHÔNG coi là «đã lưu»:
+   * báo «yêu cầu trước đã được xử lý — hãy kiểm lại» và nạp lại bản ghi (lessons #22).
+   */
+  duplicateMismatch: boolean;
+}
+
+/**
+ * Đọc kết quả một lần gửi Thêm / Sửa của hộp. Tham số: `current` bản ghi gốc hiện tại của hộp (null khi Thêm); `raw` giá trị form ĐÃ gửi; `res` phong bì máy chủ.
+ * Trả về: `SaveStep` (bản ghi gốc mới + cờ ERR-DUP lệch nội dung). Không đổi đầu vào.
+ */
+export function applySaveResult(current: ShiftDefinitionDTO | null | undefined, raw: ShiftFormValues, res: unknown): SaveStep {
+  const outcome = readSaveOutcome(res);
+  const duplicateMismatch = outcome.duplicate && (outcome.item === null || !isUnchanged(outcome.item, raw));
+  return {
+    outcome,
+    dto: outcome.ok && !duplicateMismatch && outcome.item !== null ? outcome.item : (current ?? null),
+    duplicateMismatch,
+  };
+}
+
+/**
+ * Khoá ý định của nút Ngừng dùng / Dùng lại trên MỘT dòng: gắn Id + mốc `updatedDate` NGUYÊN CHUỖI của dòng + hướng. Dòng đã đổi (mốc khác, vd sau khi tải lại) ⇒ khoá khác ⇒ RequestId MỚI —
+ * không gửi lại mã cũ (đã gắn với mốc cũ ⇒ máy chủ trả kết quả CŨ thay vì xét lại); cùng dòng cùng mốc (bấm lại sau lỗi mạng) ⇒ GIỮ mã (R-10-09-15; lessons #22).
+ */
+export function toggleIntentKey(row: Pick<ShiftDefinitionDTO, 'id' | 'updatedDate'>, activate: boolean): string {
+  return `${row.id}:${rawStamp(row.updatedDate) ?? '-'}:${activate ? 'on' : 'off'}`;
+}
+
+/** Bỏ mọi ý định Ngừng dùng / Dùng lại KHÔNG còn khớp dòng nào đang hiện (mốc đã đổi sau khi tải lại) — gọi sau mỗi lượt tải danh sách. Tác dụng phụ: xoá khoá khỏi `store`. */
+export function pruneToggleIntents(store: Map<string, string>, rows: readonly Pick<ShiftDefinitionDTO, 'id' | 'updatedDate'>[] | null | undefined): void {
+  const live = new Set<string>();
+  for (const row of rows ?? []) { live.add(toggleIntentKey(row, true)); live.add(toggleIntentKey(row, false)); }
+  for (const key of [...store.keys()]) if (!live.has(key)) store.delete(key);
+}
+
+/** Validator thuần của ô Thứ tự: trống ⇒ để `required` báo; có giá trị mà KHÔNG phải số nguyên (1.5, «abc») ⇒ lỗi. Trả về: true khi hợp lệ / trống. */
+export function isIntegerOrBlank(v: unknown): boolean {
+  if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return true;
+  return integerOrNull(v) !== null;
 }
 
 /** Nút «Ngừng dùng» chỉ ở dòng ĐANG DÙNG; «Dùng lại» chỉ ở dòng NGỪNG DÙNG (UI-10-09-3). */
@@ -242,4 +296,30 @@ export function canDeactivate(row: Pick<ShiftDefinitionDTO, 'isActive'> | null |
 /** Nút «Dùng lại» chỉ ở dòng NGỪNG DÙNG (`isActive === false`); dữ liệu lạ ⇒ false. */
 export function canReactivate(row: Pick<ShiftDefinitionDTO, 'isActive'> | null | undefined): boolean {
   return row?.isActive === false;
+}
+
+/**
+ * Nút «Nhập Excel» có hiện không: Nhập = THÊM ca nên máy chủ đòi CẢ quyền `Edit` (thuộc tính `[AuthorizePermission]` của Import / ImportTemplate — bảng R67) LẪN quyền `Create`
+ * (kiểm THÊM trong thân action — A-140). Thiếu một trong hai ⇒ ẩn (không hiện nút rồi bấm ra 403). Tham số: `has` hàm hỏi quyền của màn (`hasRole`); `keys` khoá quyền SSO. Trả về: true khi đủ hai quyền.
+ */
+export function canImport(has: (key: any) => boolean, keys: { Create?: unknown; Edit?: unknown } | null | undefined): boolean {
+  return !!keys && has(keys.Create) === true && has(keys.Edit) === true;
+}
+
+/**
+ * Câu báo khi ERR-DUP lệch nội dung (`SaveStep.duplicateMismatch`). Hộp THÊM: lần gửi trước (mất phản hồi) ĐÃ TẠO ca ⇒ nêu RÕ ca đã tạo (tên + giờ) để người dùng không bấm Lưu lần nữa
+ * mà vô tình tạo ca thứ hai (review A-140); hộp SỬA hoặc không có ca kèm theo ⇒ câu chung «kiểm lại». Trả về: khoá i18n + tham số nội suy.
+ */
+export function duplicateNotice(item: Pick<ShiftDefinitionDTO, 'name' | 'startTime' | 'endTime'> | null | undefined, isEdit: boolean): { key: string; params: Record<string, string> } {
+  if (isEdit || !item || trimmedText(item.name) === '') return { key: 'shift-definition.duplicateCheck', params: {} };
+  return { key: 'shift-definition.duplicateCreated', params: { name: trimmedText(item.name), start: normalizeTime(item.startTime) ?? '', end: normalizeTime(item.endTime) ?? '' } };
+}
+
+/**
+ * Bọc lời gọi Nhập Excel của hộp Nhập mở ở lượt khách sạn `openedTurn` (A-145, khuôn `hotelTurn` / `sameTurn` của Zone): còn đúng lượt ⇒ gọi `call` như thường; khách sạn đã đổi trong lúc hộp mở ⇒
+ * KHÔNG gọi máy chủ (kể cả bước kiểm thử `dryRun` — kết quả sẽ so với ca của khách sạn MỚI), trả `refused()` (phong bì «khách sạn đã đổi» cho hộp hiện). Tham số: `openedTurn` lượt lúc mở hộp;
+ * `currentTurn` đọc lượt hiện tại ĐÚNG LÚC gọi; `call` lời gọi thật; `refused` dựng phản hồi từ chối. Trả về: hàm cùng chữ ký `call`. Không tác dụng phụ ngoài `call` / `refused`.
+ */
+export function guardImportCall<R>(openedTurn: number, currentTurn: () => number, call: (file: File, dryRun: boolean) => R, refused: () => R): (file: File, dryRun: boolean) => R {
+  return (file: File, dryRun: boolean) => (currentTurn() === openedTurn ? call(file, dryRun) : refused());
 }

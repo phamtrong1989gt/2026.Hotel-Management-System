@@ -37,6 +37,7 @@ screens:
   # Mức thuế* (0…100, tối đa 3 chữ số lẻ — ô cho gõ 4 để chữ số thứ tư bị từ chối chứ không tự cắt; khoá khi sửa — R-09-05-13).
   # Loại thuế suất*: ô chọn đủ SÁU loại, không chọn sẵn, không lọc theo mức (sai cặp thì máy chủ từ chối — R-09-05-6); mục do FE khai, cùng chữ với lưới. Mức đúng bằng 0 ⇒ dải cảnh báo (R-09-05-11).
   # Footer khi sửa: Xoá (hộp xác nhận M8 của footer lõi). Một RequestId mỗi ý định (lưu và xoá riêng); ERR-DUP luôn cảnh báo và nạp lại, không báo «đã lưu».
+  # Sửa gửi expectedUpdatedDate = mốc của `data.dto` HIỆN TẠI lúc bấm Lưu (A-145); «Lưu» giữ hộp ⇒ data.dto = bản ghi vừa lưu (mốc mới). ERR-STATE ⇒ hộp đọc lại dòng (GetById): thay mốc + đặt ô Loại về giá trị đang lưu, dải cảnh báo câu máy chủ, nạp lại màn.
   - name: EInvoiceTaxRateMapForm
     type: form-dialog
     ui: { goal: "Thêm một ánh xạ mới hoặc đổi loại thuế suất của dòng đang chọn.", emphasis: [taxRate, taxRateType] }

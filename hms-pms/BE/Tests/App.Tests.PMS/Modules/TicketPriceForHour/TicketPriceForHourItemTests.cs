@@ -87,8 +87,8 @@ public sealed class TicketPriceForHourItemTests : IDisposable
 
         var duplicate = await _rig.Request().Items.Create(Rig.NewItem(header, 1));
         (duplicate.Status, duplicate.Message).Should().Be((false, "Mốc giờ đã tồn tại"));
-        (await _rig.Request().Items.Edit(Rig.EditOf(two, Rig.NewItem(header, 1)))).Message.Should().Be("Mốc giờ đã tồn tại");
-        (await _rig.Request().Items.Edit(Rig.EditOf(two, Rig.NewItem(header, 2, 5)))).Status.Should().BeTrue("loại trừ chính mốc");
+        (await _rig.Request().Items.Edit(_rig.EditOf(two, Rig.NewItem(header, 1)))).Message.Should().Be("Mốc giờ đã tồn tại");
+        (await _rig.Request().Items.Edit(_rig.EditOf(two, Rig.NewItem(header, 2, 5)))).Status.Should().BeTrue("loại trừ chính mốc");
         (await _rig.Request().Items.Create(Rig.NewItem(other, 1))).Status.Should().BeTrue("tiêu đề khác");
         await _rig.Request().Items.Delete(one);
         (await _rig.Request().Items.Create(Rig.NewItem(header, 1))).Status.Should().BeTrue("giờ của mốc đã xoá dùng lại được");
@@ -103,20 +103,20 @@ public sealed class TicketPriceForHourItemTests : IDisposable
         var before = _rig.Logs().Count;
 
         var same = _rig.Request();
-        (await same.Items.Edit(Rig.EditOf(id, Rig.NewItem(header, 1, 100)))).Status.Should().BeTrue(same.Errors);
+        (await same.Items.Edit(_rig.EditOf(id, Rig.NewItem(header, 1, 100)))).Status.Should().BeTrue(same.Errors);
         same.Events.Events.Should().BeEmpty();
         _rig.Logs(before).Should().BeEmpty();
 
         var changed = Rig.NewItem(header, 1, 100);
         changed.PriceSunday = 900;
         var request = _rig.Request();
-        (await request.Items.Edit(Rig.EditOf(id, changed))).Status.Should().BeTrue(request.Errors);
+        (await request.Items.Edit(_rig.EditOf(id, changed))).Status.Should().BeTrue(request.Errors);
         _rig.Logs(before).Should().Equal($"TicketPriceForHour|{header}|Mốc 1 giờ · Giá Chủ nhật: 107 → 900");
         request.Events.Events.Should().ContainSingle();
 
         _rig.Execute("UPDATE \"TicketPriceForHourItem\" SET IsNET = NULL");
         var restamp = _rig.Request();
-        (await restamp.Items.Edit(Rig.EditOf(id, changed))).Data!.IsNET.Should().BeTrue();
+        (await restamp.Items.Edit(_rig.EditOf(id, changed))).Data!.IsNET.Should().BeTrue();
         _rig.Count("SELECT COUNT(*) FROM \"TicketPriceForHourItem\" WHERE IsNET = 1").Should().Be(1);
         restamp.Events.Events.Should().ContainSingle();
     }
@@ -156,9 +156,9 @@ public sealed class TicketPriceForHourItemTests : IDisposable
         (await foreign.SearchPagedAsync(new TicketPriceForHourItemSearchPagedCommand { TicketPriceForHourId = header })).Message.Should().Be(notFound);
         (await _rig.Request(Rig.Dept2).Items.GetById(id)).Message.Should().Be(notFound);
         (await _rig.Request(Rig.Dept2).Items.Create(Rig.NewItem(header, 3))).Message.Should().Be(notFound);
-        (await _rig.Request(Rig.Dept2).Items.Edit(Rig.EditOf(id, Rig.NewItem(header, 3)))).Message.Should().Be(notFound);
+        (await _rig.Request(Rig.Dept2).Items.Edit(_rig.EditOf(id, Rig.NewItem(header, 3)))).Message.Should().Be(notFound);
         (await _rig.Request(Rig.Dept2).Items.Delete(id)).Message.Should().Be(notFound);
-        (await _rig.Request().Items.Edit(Rig.EditOf(id, Rig.NewItem(other, 3)))).Message.Should().Be(notFound, "mốc không thuộc tiêu đề đã nêu");
+        (await _rig.Request().Items.Edit(_rig.EditOf(id, Rig.NewItem(other, 3)))).Message.Should().Be(notFound, "mốc không thuộc tiêu đề đã nêu");
         _rig.Rows("SELECT TicketPriceForHourId, Hour FROM \"TicketPriceForHourItem\"").Should().Equal($"{header}|1");
     }
 

@@ -8,7 +8,7 @@
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
     <section class="g-fg">
-      <h3 class="g-h6 g-m-0">{{ 'guest-class.sectionCode' | translate }}</h3>
+      <div class="g-fg__head"><mat-icon>info</mat-icon><h3 class="g-h6 g-m-0">{{ 'guest-class.sectionCode' | translate }}</h3></div>
       <div class="g-form-row">
         <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
@@ -17,7 +17,7 @@
     </section>
 
     <section class="g-fg">
-      <h3 class="g-h6 g-m-0">{{ 'guest-class.sectionIsHighlighted' | translate }}</h3>
+      <div class="g-fg__head"><mat-icon>tune</mat-icon><h3 class="g-h6 g-m-0">{{ 'guest-class.sectionIsHighlighted' | translate }}</h3></div>
       <div class="g-form-row">
         <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isHighlighted" /></div>
         <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
@@ -25,4 +25,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />

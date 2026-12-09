@@ -82,4 +82,11 @@ public class EditPartnerCommand
 
     /// <summary>true = người dùng đã chọn «Vẫn lưu» ở hộp cảnh báo trùng mềm (R-03-02-10).</summary>
     public bool? ConfirmWarnings { get; set; }
+
+    /// <summary>
+    /// Mốc của đối tác lúc người dùng mở hộp Sửa (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c>) — lệch lúc lưu (người khác đã sửa / bật-tắt hàng loạt) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…»
+    /// (<c>Field = ExpectedUpdatedDate</c>), giao diện nạp lại (A-140 C2, A-141; <see cref="CatalogEditStamp"/>). Giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ; <c>DateTime?</c> + <c>[Required]</c>: thiếu ⇒ từ chối (không mặc định). KHÔNG lưu.
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

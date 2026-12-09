@@ -27,6 +27,7 @@ screens:
   # Cột «Dịch vụ liên kết»: chuỗi tên dịch vụ nối «, » do máy chủ trả (serviceNames), dài thì cắt «…» (đủ chữ ở title); không có liên kết ⇒ pill cảnh báo «Chưa gắn dịch vụ» (FE vẽ ở #cellTpl từ HasNoService, R-02-11-21).
   # Nhãn nhỏ từng dịch vụ + «+N» của mục Giao diện F-02-11 CHƯA làm: khung không có ô lưới loại này (nợ ghi ở ui-debt.md).
   # Cột Tồn tối thiểu / tối đa (ẩn mặc định): FE định dạng kiểu Việt Nam ≤ 2 chữ số thập phân ở #cellTpl; không khai ⇒ «—».
+  # Đổi khách sạn khi màn đang mở (A-140 C7 / A-142, lessons #25): lưới tăng lượt hotelTurn, bỏ dòng + lựa chọn của khách sạn cũ; MỌI lệnh ghi hàng loạt (kể cả «Thử lại», hộp xác nhận) qua sameTurn — lượt cũ ⇒ báo product.hotelChanged rồi không gửi.
   - name: ProductList
     type: list
     ui: { goal: "Xem, tìm, nhập / xuất Excel và thao tác nhiều dòng sản phẩm của khách sạn đang làm việc.", emphasis: [code, name] }
@@ -39,8 +40,8 @@ screens:
       # Đơn vị tính theo khách sạn (A-97): ô lưới hiện dto.unitName (không tra categoryData); ô lọc chọn NHIỀU (model.yaml search.filters UnitId multiValue ⇒ tham số unitIds) trong toàn bộ đơn vị của khách sạn — nguồn là GET api/main/Product/SearchUnits, ct-select-for-storage dựng tay ở FE (từ vựng chưa có «select nhiều từ API», không khai key categoryData); đổi vai trò thì bỏ giá trị lọc. filterParam unitIds = tên tham số thật của BE; screens-check CHECK 27 so theo tên field nên còn WARN (đã biết).
       - { field: unitId, cell: text, find: select-api, apiUrl: api/main/Product/SearchUnits, filterParam: unitIds, width: 120 }
       - { field: price, cell: text, width: 130 }
-      - { field: useWarehouse, cell: bool, width: 140 }
-      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: useWarehouse, cell: bool }   # bỏ width tay (UL27, kinds/list.md L10 — A-145): lõi tự tính
+      - { field: status, cell: status, preset: active, find: bool }   # bỏ width tay (UL27, A-140 C8 — review 2026-12-03, A-142): rộng theo chuẩn của lõi
       - { field: importPrice, cell: text, width: 130, hidden: true }
       - { field: minimumInventory, cell: text, width: 120, hidden: true }
       - { field: maximumInventory, cell: text, width: 120, hidden: true }
@@ -56,6 +57,7 @@ screens:
   # Khi SỬA: Giá bán · Giá nhập · Theo dõi tồn kho CHỈ ĐỌC (UI-02-11-3, đổi bằng nút ở dòng); Đơn vị tính khoá khi CountReferences > 0 kèm ghi chú «Đã có N bản ghi sử dụng nên không đổi được».
   # Theo dõi tồn kho: ô chọn Có / Không KHÔNG chọn sẵn khi thêm (R-02-11-9) — `key: flagYesNo` là tên giữ chỗ, FE dựng hai lựa chọn tay (recipe B25).
   # Chưa có dịch vụ BillType 1 đang Sử dụng ⇒ khoá Lưu kèm dải hướng dẫn (UI-02-11-2).
+  # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu / Xoá, báo product.hotelChanged.
   - name: ProductForm
     type: form-dialog
     ui: { goal: "Thêm sản phẩm mới hoặc sửa sản phẩm đang chọn và các dịch vụ bán nó.", emphasis: [code, name] }
@@ -92,6 +94,7 @@ screens:
   # ─── M3: Đổi giá, giá nhập và cờ kho (dialog-md) — nút dòng, quyền EditPricing ──
   # Tên sản phẩm ở đầu hộp; ba ô Giá bán* · Giá nhập* · Theo dõi tồn kho* (chọn sẵn giá trị hiện tại); ghi chú nổi «Giá và cờ kho mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu».
   # «Lưu thay đổi» khoá khi chưa hợp lệ / chưa đổi gì → xác nhận giá cũ → mới (ProductPricingConfirm); NeedsOpeningStock ⇒ hộp nhắc tồn đầu kỳ (R-02-11-18).
+  # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu, báo product.hotelChanged.
   - name: ProductPricingForm
     type: form-dialog
     ui: { goal: "Đổi giá bán, giá nhập và cờ theo dõi tồn kho của một sản phẩm.", emphasis: [price] }

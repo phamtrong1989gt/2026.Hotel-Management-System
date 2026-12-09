@@ -1,0 +1,17 @@
+<!-- integrity-detail/stock-integrity-detail.component.html — M8 «Chi tiết vướng» (dialog-md chỉ đọc ⇒ chân hộp chỉ «Đóng»; ux/kinds/detail-dialog). ct-info table + khối Thông điệp đầy đủ; mỗi nhóm icon + tiêu đề (UL24). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="rule" [actions]="headerActions" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <section class="g-fg">
+      <div class="g-fg__head"><mat-icon>info</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.integrity.groupIssue' | translate }}</h3></div>
+      <ct-info [options]="info" layout="table" [bordered]="true" labelWidth="160px" />
+    </section>
+    <section class="g-fg">
+      <div class="g-fg__head"><mat-icon>notes</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.integrity.message' | translate }}</h3></div>
+      <p class="g-m-0">{{ data.dto.message }}</p>
+    </section>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'stock.close' | translate }}</g-button>
+</mat-dialog-actions>

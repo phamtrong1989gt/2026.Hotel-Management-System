@@ -23,6 +23,8 @@ open: []
 
 # F-04-02 — Giá theo giờ
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho Quản lý khách sạn khai báo giá thuê phòng theo giờ: mỗi **tiêu đề** gắn với MỘT loại phòng và MỘT nhóm nguồn khách, chứa các **mốc giờ**, mỗi mốc có bảy giá theo thứ trong tuần. Khối **tham số giá giờ** của khách sạn (CF-18) quy định cách chọn mốc và việc chuyển sang giá ngày khi số giờ tính vượt mốc cao nhất. Giá giờ không chốt sẵn: MOD-08 tra giá qua VW-08 đúng lúc tính tiền phòng; MOD-06 tra thử VW-08 để kiểm có bảng giá giờ khi tạo đơn và Check-in.
 

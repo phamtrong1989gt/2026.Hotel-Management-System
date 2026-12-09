@@ -1,0 +1,45 @@
+<!-- compensate/complaint-compensate-form.component.html — M4 «Ghi đền bù» (form-dialog edit, dialog-lg; F-13-02 M2). Đầu thân: lỗi chặn (nguyên văn máy chủ / Folio) ở `g-note`, dải ct-info Dịch vụ đền bù · Ngày hệ thống.
+     Hai nhóm: Nơi ghi (ba ô chọn) · Khoản đền bù (ô tiền nguyên đồng + dòng số còn nợ / còn lại + lý do). Chân: Đóng · Xác nhận ghi đền bù (mở M5). UI/UX HOÃN: control có sẵn, KHÔNG SCSS riêng.
+     Dòng số còn nợ chỉ là TRẠNG THÁI; «bill không còn nợ» / vượt trần là lỗi CỦA ô Số tiền (validator mang câu — lõi hiện dưới ô, UL34). Nút Xác nhận KHÔNG khoá theo lỗi ô: bấm khi còn lỗi ⇒ hiện mọi lỗi + con trỏ tới ô lỗi đầu (focusFirstInvalid của lõi). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="volunteer_activism" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    @if (loadState === 'loading') {
+      <g-skeleton [rows]="5" height="28px" />
+    } @else if (loadState === 'failed') {
+      <g-error-state title="complaint.compensate.loadError" (retry)="load()" />
+    } @else {
+      @if (blockMessage) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockMessage }}</span></div>
+      }
+      <ct-info [options]="info" layout="table" [bordered]="true" [columns]="2" labelWidth="140px" />
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'complaint.compensate.groupPlace' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--3">
+          <ct-field type="select" [options]="controlOptions.useReservationRoomId" [dataSource]="roomOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="select" [options]="controlOptions.folioReservationRoomId" [dataSource]="folioOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="select" [options]="controlOptions.page" [dataSource]="pageOptions" valueField="id" nameField="name" [isNumber]="true" />
+        </div>
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'complaint.compensate.groupAmount' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" [note]="'complaint.compensate.capNote' | translate" />
+        </div>
+        <p class="g-m-0" role="status">{{ 'complaint.compensate.balanceLine' | translate: { now: money(balanceNow), after: money(balanceLeft) } }}</p>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" [note]="'complaint.form.noIdHint' | translate" />
+        </div>
+      </section>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
+  <g-button icon="check" [disabled]="!canSave" (click)="save()">{{ 'complaint.compensate.submit' | translate }}</g-button>
+</mat-dialog-actions>

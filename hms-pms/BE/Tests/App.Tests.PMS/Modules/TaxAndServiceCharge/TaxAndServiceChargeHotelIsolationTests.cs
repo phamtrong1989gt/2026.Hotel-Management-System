@@ -23,7 +23,7 @@ public sealed class TaxAndServiceChargeHotelIsolationTests : IDisposable
         read.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("đọc theo Id mức của khách sạn khác ⇒ 403 (HOTEL_ACCESS_DENIED)");
 
         var edit = _rig.Request(TaxAndServiceChargeRig.Dept1);
-        var edited = await edit.Service.Edit(TaxAndServiceChargeRig.EditLevel(levelB, ETaxServiceChargeType.ServiceCharge, 4m, status: false));
+        var edited = await edit.Service.Edit(_rig.EditLevel(levelB, ETaxServiceChargeType.ServiceCharge, 4m, status: false));
         edited.Status.Should().BeFalse();
         edit.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("sửa mức khách sạn khác ⇒ 403");
 
@@ -51,7 +51,7 @@ public sealed class TaxAndServiceChargeHotelIsolationTests : IDisposable
         var id = await _rig.CreateLevelAsync(TaxAndServiceChargeRig.Dept2, ETaxServiceChargeType.Tax, 0m);
         _rig.Rows($"SELECT HotelId FROM \"TaxAndServiceCharge\" WHERE Id = {id}").Should().Equal(["2"]);
 
-        var edited = await _rig.Request(TaxAndServiceChargeRig.Dept2).Service.Edit(TaxAndServiceChargeRig.EditLevel(id, ETaxServiceChargeType.Tax, 5m));
+        var edited = await _rig.Request(TaxAndServiceChargeRig.Dept2).Service.Edit(_rig.EditLevel(id, ETaxServiceChargeType.Tax, 5m));
         edited.Status.Should().BeTrue();
         _rig.Rows($"SELECT HotelId FROM \"TaxAndServiceCharge\" WHERE Id = {id}").Should().Equal(["2"], "HotelId bất biến sau khi sửa");
     }

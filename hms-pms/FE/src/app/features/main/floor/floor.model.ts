@@ -43,6 +43,8 @@ export class FloorDTO {
 // ─── Command (ghi — trường của form Thêm / Sửa; thân gửi thật do `buildSavePayload` ở floor.util.ts dựng) ──
 export class FloorCommand {
   id?: number;
+  /** Chỉ lệnh SỬA: mốc khoá lạc quan (`updatedDate ?? createdDate` NGUYÊN CHUỖI của bản ghi đang sửa — A-140 C2; dựng bằng `withEditStamp` của features/shared/catalog-edit-stamp.util). */
+  expectedUpdatedDate?: string | null;
   zoneId?: number | null;
   zoneName?: string | null;
   code?: string;

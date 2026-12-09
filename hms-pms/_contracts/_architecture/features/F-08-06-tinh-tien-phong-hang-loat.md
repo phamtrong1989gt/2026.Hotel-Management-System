@@ -35,6 +35,8 @@ open: []
 
 # F-08-06 — Tính tiền phòng hàng loạt
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Tính và ghi tiền phòng hệ thống cho các phòng-đơn đang Check-in, theo bốn biến thể: **theo ngày** (`ROOM_DAY`), **theo giờ** (`ROOM_HOUR`), **phụ phí đến sớm** (`EAL_IN`), **phụ phí về muộn** (`EAL_OUT`). Màn xem trước từng dòng rồi Commit theo lô; dòng lỗi không chặn dòng hợp lệ (partial-commit) và có bảng kết quả từng dòng. Đây là đường duy nhất ghi tiền phòng hệ thống (dịch vụ gán mã tiền phòng bị loại khỏi màn ghi dịch vụ thường); màn có phạm vi MỘT đơn hoặc TOÀN khách sạn theo ngày hệ thống.
 

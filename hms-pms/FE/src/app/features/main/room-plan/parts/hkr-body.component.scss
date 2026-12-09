@@ -1,0 +1,43 @@
+// parts/hkr-body.component.scss — CHỈ bố cục thân hộp (cao cố định, bảng tự cuộn, chỗ dành sẵn) + cỡ icon. Chip trạng thái = lớp tông DÙNG CHUNG của Sơ đồ phòng; token lõi; không !important.
+@use './room-plan-tones' as rp;
+
+@include rp.tones;
+
+:host { display: block; }
+
+// Cao cố định theo cỡ lô (số phòng không đổi khi thử lại / tiếp tục) ⇒ hộp không đổi cỡ giữa các bước.
+.hkr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-space-2);
+  block-size: max(16rem, min(29rem, calc(100vh - var(--g-dialog-top, 8vh) - 14rem)));
+}
+
+.hkr--short { block-size: max(16rem, min(22rem, calc(100vh - var(--g-dialog-top, 8vh) - 14rem))); }
+
+.hkr__progress { flex: 0 0 auto; block-size: var(--g-space-1); }
+
+// Giữ chỗ tiêu đề + hai dòng hướng dẫn ⇒ bảng không nhảy khi câu đổi.
+.hkr__verdict { flex: 0 0 auto; min-block-size: 6rem; }
+
+.hkr__totals { flex: 0 0 auto; }
+
+.hkr__table { flex: 1 1 auto; min-block-size: 0; }
+
+.hkr__code { overflow-wrap: anywhere; }
+
+.hkr__result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.hkr__outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-space-1);
+
+  .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; }
+}
+
+.hkr__pager { flex: 0 0 auto; justify-content: center; }

@@ -1,0 +1,38 @@
+<!-- export-result/declaration-export-result.component.html — M6 «Kết quả xuất» (dialog-lg; ux/kinds/detail-dialog). Hai g-simple-table của lõi (lô · hồ sơ bị loại), g-note lỗi / cảnh báo. -->
+<g-dialog-header [data]="data" [title]="'declaration.exportResult.title' | translate" icon="task" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @if (anyFailed) {
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>error</mat-icon>
+        <div class="g-note__body"><span>{{ 'declaration.exportResult.failed' | translate }}</span></div>
+      </div>
+    }
+    @if (nothing) {
+      <div class="g-note g-note--warn" role="status">
+        <mat-icon>warning</mat-icon>
+        <div class="g-note__body"><span>{{ 'declaration.exportResult.nothing' | translate }}</span></div>
+      </div>
+    }
+    <section class="g-fg">
+      <div class="g-fg__head"><mat-icon>inventory_2</mat-icon><h3 class="g-h6 g-m-0">{{ 'declaration.exportResult.batches' | translate }}</h3></div>
+      <g-simple-table [columns]="batchColumns" [rows]="batches" caption="declaration.exportResult.batches" emptyText="declaration.exportResult.noBatch">
+        <ng-template gSimpleCell="download" let-row>
+          @if (canDownload(row)) {
+            <g-button type="text" size="sm" icon="download" [loading]="downloading" (click)="download(row)">{{ 'declaration.batch.download' | translate }}</g-button>
+          }
+        </ng-template>
+      </g-simple-table>
+    </section>
+    @if (excluded.length) {
+      <section class="g-fg">
+        <div class="g-fg__head"><mat-icon>block</mat-icon><h3 class="g-h6 g-m-0">{{ 'declaration.exportResult.excluded' | translate }}</h3></div>
+        <g-simple-table [columns]="excludedColumns" [rows]="excluded" caption="declaration.exportResult.excluded" />
+      </section>
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close(true)">{{ 'declaration.close' | translate }}</g-button>
+  <g-button shape="pill" raised color="primary" icon="fact_check" (click)="openProcess()">{{ 'declaration.exportResult.openProcess' | translate }}</g-button>
+</mat-dialog-actions>

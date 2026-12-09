@@ -24,7 +24,7 @@ status: reviewed
 - **Giá trị:** mỗi khách sạn tự quản danh mục hình thức thanh toán của mình; giá trị KHÔNG điều khiển logic và KHÔNG tạo / đổi giao dịch (R-01-07-10, BR-M01-029, D15).
 - **Độ phức tạp:** Simple về dữ liệu (1 entity, 3 cột nghiệp vụ + 4 cột kiểm toán, không bảng con), cùng khuôn #3 BookingStatus: có Xuất / Nhập Excel + thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng · xuất đã chọn) và hai kiểu đếm tham chiếu (một dòng; nhiều dòng cho hộp xác nhận chung M6).
 - **Rủi ro chính:** (1) danh sách tham chiếu logic (DC-12) chưa chốt nơi giữ — QP-5 `[NEEDS CONFIRMATION: QP-5]`; (2) bảng `Reservation` thuộc MOD-06; model + repository của nó đã do #3 BookingStatus tạo (entity-reuse-check 2026-11-21: ĐỦ ⇒ dùng nguyên), bảng vật lý vẫn do MOD-06 (xem 9.11); (3) nhật ký của thao tác hàng loạt: nguồn đòi mỗi dòng ghi như thao tác đơn (R-01-07-21) còn bộ thực thi lô của khung ghi MỘT dòng tổng kết cho cả lô (xem 9.16); (4) tên module `PaymentMethod` ≠ entity `Payment` — mọi tên lớp theo ENTITY, chỉ controller / quyền / thư mục spec / thư mục `Export/` / khoá dịch vụ Nhập theo MODULE (xem §10).
-- **Ngoài phạm vi:** màn xem riêng (danh mục, D11); nạp dữ liệu khởi tạo (không còn ở script cài đặt — A-97; «khách sạn mới tự tạo danh mục mặc định» làm sau, R-01-07-13, R-01-07-18); bắt buộc chọn hình thức khi tạo đơn (việc của MOD-06, R-01-07-12); công bố VW-10 bằng giao diện DI (xem §10); tách nhỏ bảng tham chiếu logic (QP-5).
+- **Ngoài phạm vi:** màn xem riêng (danh mục, D11); nạp dữ liệu khởi tạo ở script CÀI ĐẶT (A-97; R-01-07-13, R-01-07-18) — khách sạn MỚI được nạp bộ chuẩn bởi bên nhận EV-18 của module Hotel (A-107, §9.8), không phải việc của module này; bắt buộc chọn hình thức khi tạo đơn (việc của MOD-06, R-01-07-12); công bố VW-10 bằng giao diện DI (xem §10); tách nhỏ bảng tham chiếu logic (QP-5).
 
 ## 1. Mục đích
 
@@ -68,7 +68,7 @@ CREATE TABLE dbo.Payment (
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_HotelId_Code ON dbo.Payment (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_HotelId_Name ON dbo.Payment (HotelId, Name);
--- KHÔNG có dữ liệu khởi tạo (A-97): giá trị TIEN_MAT / CHUYEN_KHOAN / THE giữ ở cuối tệp bảng cho lượt "khách sạn mới tự tạo danh mục mặc định" (R-01-07-13).
+-- KHÔNG có dữ liệu khởi tạo lúc CÀI ĐẶT (R-01-07-13, R-01-07-18; A-97). Khách sạn MỚI được nạp 8 hình thức thanh toán chuẩn khi tạo khách sạn (A-107 — HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.PaymentMethods; xem §9.8).
 ```
 
 > Chỉ mục duy nhất theo khách sạn `(HotelId, Code)` / `(HotelId, Name)` là chỉ mục THƯỜNG, không lọc theo `Status`; so hoa thường theo collation CSDL (A-60) — nên trong cùng khách sạn "a1" trùng "A1" và bản ghi Ngừng sử dụng vẫn giữ chỗ (R-01-07-3, R-01-07-4); hai khách sạn được dùng cùng Mã / Tên.
@@ -375,7 +375,7 @@ Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M01-F07-VIEW/-ADD/-
 | Delete · BatchDelete | `[AuthorizePermission("Delete")]` |
 | Export (cả dòng đã chọn) | `[AuthorizePermission("Export")]` |
 
-Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `PaymentMethod/Index`, `PaymentMethod/Detail`, `PaymentMethod/Edit`, `PaymentMethod/Delete`, `PaymentMethod/Export` — theo `06-PaymentMethod.md` "Quyền cần seed"; tên quyền theo CONTROLLER `PaymentMethod` (không phải entity `Payment`). `Detail` được seed theo bộ mặc định nhưng KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) `[AI-PROPOSED]`.
+Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `PaymentMethod/Index`, `PaymentMethod/Edit`, `PaymentMethod/Delete`, `PaymentMethod/Export` — theo `06-PaymentMethod.md` "Quyền cần seed"; tên quyền theo CONTROLLER `PaymentMethod` (không phải entity `Payment`). `Detail` (bộ mặc định của prompt) ĐÃ BỎ khỏi script SSO — KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) (A-140 C1 / A-145).
 
 **Phạm vi dữ liệu (A-97, R-01-07-16):** mọi quyền trên chỉ tác động tới bản ghi của khách sạn của vai trò đang dùng; vi phạm khách sạn ⇒ 403, đơn vị chưa gán khách sạn ⇒ máy chủ chặn.
 
@@ -389,6 +389,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Trigger:** thêm / sửa / nhập Excel với Mã (hoặc Tên) đã có TRONG khách sạn đang mở — kể cả khác hoa thường ("a1" ↔ "A1"), kể cả bản ghi đã Ngừng sử dụng.
 - **Detection:** App-layer pre-check trùng Mã, trùng Tên (loại trừ chính bản ghi khi sửa) + DB UNIQUE `UX_Payment_HotelId_Code`, `UX_Payment_HotelId_Name` bắt race condition.
 - **Handling:** Reject với message "Mã hình thức thanh toán 'X' đã tồn tại" / "Tên hình thức thanh toán 'X' đã tồn tại" (`Field` = "Code" / "Name") dưới đúng ô; không ghi (R-01-07-5); câu do `DuplicateValidator` của khung sinh: nhãn lấy từ `module.yaml → validation.uniqueFields[].label`, `X` = giá trị người dùng nhập, kèm `Field` = "Code" / "Name" để giao diện đặt lỗi dưới đúng ô.
+- **Tranh chấp (A-145):** hai lượt Thêm / Sửa cùng Mã (hoặc Tên) đều qua bước kiểm trước ⇒ chỉ mục duy nhất chặn lượt sau; máy chủ đọc TÊN chỉ mục (`UX_Payment_HotelId_Code` / `_Name`) và trả đúng câu của bước kiểm trước («Mã hình thức thanh toán 'X' đã tồn tại» / «Tên hình thức thanh toán 'X' đã tồn tại») kèm `field` `Code` / `Name` ⇒ lỗi dưới đúng ô; không nhận ra chỉ mục ⇒ câu chung «Mã hoặc Tên … đã tồn tại» không kèm `field`. Không ghi gì (giao dịch huỷ).
 - **Confidence:** ✅ Cert
 - **Why/Alternative considered:** Trong cùng khách sạn, Mã / Tên của bản ghi chỉ ngừng sử dụng KHÔNG được dùng lại; của bản ghi đã xoá thật thì được (R-01-07-4); khách sạn khác dùng cùng Mã / Tên là hợp lệ (R-01-07-3).
 
@@ -427,13 +428,15 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Trigger:** hai quản trị viên thao tác cùng bản ghi; bản ghi đã bị xoá; dòng đã chọn ở trang bị xoá trước khi bấm hàng loạt.
 - **Detection:** nạp theo Id không thấy.
 - **Handling:** Reject với message "Dữ liệu không tồn tại"; ở thao tác hàng loạt ghi NOT_FOUND vào kết quả dòng đó, các dòng khác vẫn xử lý (R-01-07-21).
+- **Xoá đơn gặp ghi chen (review A-140 nhóm 2, điều phối chốt):** bản ghi bị SỬA chen giữa lúc nạp và lúc xoá ⇒ KHÔNG xoá, ERR-STATE "Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại"; bị XOÁ chen ⇒ "Dữ liệu không tồn tại"; nạn nhân bế tắc 1205 ⇒ "Dữ liệu vừa được người khác đổi cùng lúc — chưa ghi gì. Hãy tải lại rồi thử lại." (lô: dòng CONCURRENT_WRITE / ERR-STATE; bật / tắt hàng loạt gặp ghi chen ⇒ dòng ERR-STATE, mốc UpdatedDate luôn tăng).
+- **Biến thể «bản ghi CÒN nhưng đã bị người khác ghi» (A-140 C2):** lệnh Sửa mang `ExpectedUpdatedDate` = `UpdatedDate ?? CreatedDate` lúc mở hộp (bắt buộc); lệch theo tick (người khác Sửa / bật-tắt hàng loạt) ⇒ từ chối "Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại" (`Field = ExpectedUpdatedDate`, ERR-STATE), không ghi, không nhật ký; giao diện nạp lại bản ghi. Ghi chen giữa lúc nạp và lúc lưu: `UpdatedDate` là concurrency token ⇒ cùng ERR-STATE (hàng đã xoá ⇒ "Dữ liệu không tồn tại") (R-01-07-14).
 - **Confidence:** ✅ Cert
 
-### 9.8 Khách sạn mới chưa có hình thức thanh toán nào
-- **Trigger:** khách sạn mới tạo, mở danh sách.
-- **Detection:** danh sách trống.
-- **Handling:** hiện màn rỗng + nút "Thêm hình thức thanh toán"; quản trị viên tự tạo. Script cài đặt KHÔNG nạp dữ liệu khởi tạo và KHÔNG ghi `SeedLedger` (R-01-07-13, R-01-07-18, A-97); "khách sạn mới tự tạo danh mục mặc định" (`TIEN_MAT` "Tiền mặt", `CHUYEN_KHOAN` "Chuyển khoản", `THE` "Thẻ") LÀM SAU — cách chống nạp lại / khoá `SeedLedger` theo khách sạn quyết ở lượt đó.
-- **Confidence:** ✅ Cert (A-97)
+### 9.8 Khách sạn mới — được nạp sẵn hình thức thanh toán chuẩn (A-107)
+- **Trigger:** khách sạn mới được tạo (sự kiện EV-18 của module Hotel).
+- **Detection:** bên nhận EV-18 `HotelDefaultsHotelCreatedHandler` (đồng bộ, CÙNG giao dịch tạo khách sạn, sau bản ghi con).
+- **Handling:** nạp 8 hình thức thanh toán của `HotelStandardCatalog.PaymentMethods` cho khách sạn VỪA tạo (TIEN_MAT «Tiền mặt», CHUYEN_KHOAN, THE, QR, VI_DIEN_TU, CONG_NO, VOUCHER, OTA_THU_HO; Trạng thái Sử dụng) bằng đường ghi hẹp `AddForNewHotelAsync` (H1b — chỉ INSERT, chỉ khách sạn vừa INSERT trong chính giao dịch); KHÔNG nhật ký riêng (nhật ký tạo khách sạn là MỘT dòng); đụng chỉ mục duy nhất ⇒ rollback cả việc tạo khách sạn (`HOTEL_DEFAULTS_CONFLICT`). Sau khi nạp, dòng chuẩn là bản ghi THƯỜNG: sửa / ngừng / xoá như mọi hình thức thanh toán. Script CÀI ĐẶT vẫn KHÔNG nạp dữ liệu khởi tạo và KHÔNG ghi `SeedLedger` (R-01-07-13, R-01-07-18; A-97); module KHÔNG có endpoint seed. Danh sách trống chỉ còn khi quản trị viên tự xoá hết (màn rỗng + nút Thêm).
+- **Confidence:** ✅ Cert (A-107 thay «LÀM SAU» của A-97; mã: `HotelDefaultsHotelCreatedHandler.cs:145-151` + `HotelStandardCatalog.cs`) — đổi 2026-12-03 A-145.
 
 ### 9.9 Hình thức Ngừng sử dụng trong module khác
 - **Trigger:** ô chọn hình thức thanh toán khi TẠO MỚI đơn ở MOD-06.
@@ -443,9 +446,9 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.10 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
 - **Trigger:** `Reservation` mới trỏ tới hình thức ngay sau lần đếm, trước khi Xoá / Xoá hàng loạt.
-- **Detection:** máy chủ đếm lại ngay trước khi xoá, trong cùng giao dịch.
-- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.6. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
-- **Confidence:** ⚠️ Verify
+- **Detection:** máy chủ đếm lại ngay trước khi xoá, TRONG giao dịch xoá mức `Serializable` (khoá khoảng đọc giữ tới khi commit) — Xoá đơn: đếm + xoá cùng một giao dịch; Xoá hàng loạt: phép đếm gom cả lô chạy trong giao dịch của lô (`ValidateInTransaction` của bộ chạy lô, chỉ lô Atomic) (A-140 C3, lessons #26).
+- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.6 (lô: dòng đó IN_USE, các dòng khác vẫn xoá). `Reservation` mới không chen được giữa lúc đếm và lúc xoá (không cần khoá ngoại vật lý — A-60). Hai lượt tranh chấp có thể bế tắc ⇒ lượt thua LÙI CẢ LƯỢT (xoá đơn: lỗi chung; lô: cả lô rollback), không ghi dòng nào — người dùng thực hiện lại.
+- **Confidence:** ✅ Cert (dev «chốt hết theo đề xuất» — A-140)
 
 ### 9.11 Đếm tham chiếu khi bảng Reservation chưa có trong CSDL
 - **Trigger:** triển khai MOD-01 trước khi bảng `Reservation` (MOD-06) được tạo.
@@ -504,7 +507,7 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Hàm đếm tham chiếu DC-12:** hiện biết đúng một tham chiếu `Reservation.PaymentId` (R-01-07-11); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` ⇒ tạm theo từng quy tắc `R-…` của chức năng `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá, nhập đều ghi cùng giao dịch (R-01-07-15); thao tác hàng loạt: xem 9.16.
 - **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng.
-- **Quyền SSO & script SQL:** seed quyền (`PaymentMethod/Index · Detail · Edit · Delete · Export`) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`06-PaymentMethod.md`). CSDL đã có bảng `Payment` bản dùng chung cần script chuyển dữ liệu (thêm `HotelId`, chép cho mọi khách sạn đang có, trỏ lại `Reservation.PaymentId` theo `Code`, đổi chỉ mục) — việc chung của đợt A-97, chưa viết.
+- **Quyền SSO & script SQL:** seed quyền (`PaymentMethod/Index · Edit · Delete · Export`) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt (`06-PaymentMethod.md`). CSDL đã có bảng `Payment` bản dùng chung cần script chuyển dữ liệu (thêm `HotelId`, chép cho mọi khách sạn đang có, trỏ lại `Reservation.PaymentId` theo `Code`, đổi chỉ mục) — việc chung của đợt A-97, chưa viết.
 - **Mẫu Excel xuất:** thư mục cấu hình xuất theo TÊN CONTROLLER: `Export/PaymentMethod/export.json` do bộ sinh tạo (controller truyền `module: "PaymentMethod"` cho `ExportAsync`; `ExcelExportService.ResolveExportJsonPath` dò `Export/{module}/export.json`; `typeof(TEntity).Name` chỉ dùng khi `module = null`; tiền lệ `UsersController` module `"Users"` cho entity `ApplicationUser`); `export.xlsx` (mẫu có tiêu đề + độ rộng) là tệp dev cung cấp — thiếu thì lõi sinh trang tính trần (R47.G WARN, không chặn) [AI-PROPOSED — sửa vòng hai theo mã lõi thật; `generate-module.md` Section 10b dòng 3211 ghi `Export/{rootEntity}/` là chỗ lệch với mã].
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 

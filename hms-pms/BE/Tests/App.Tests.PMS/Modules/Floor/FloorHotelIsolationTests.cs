@@ -30,7 +30,7 @@ public sealed class FloorHotelIsolationTests : IDisposable
         read.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("đọc theo Id tầng khách sạn khác ⇒ 403 (HOTEL_ACCESS_DENIED)");
 
         var edit = _rig.Request(FloorServiceRig.Dept1);
-        var edited = await edit.Service.Edit(FloorServiceRig.Edit(floorB, "T-B", "Bi doi ten", 4, status: false));
+        var edited = await edit.EditStamped(FloorServiceRig.Edit(floorB, "T-B", "Bi doi ten", 4, status: false));
         edited.Status.Should().BeFalse();
         edit.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("sửa tầng khách sạn khác ⇒ 403");
 

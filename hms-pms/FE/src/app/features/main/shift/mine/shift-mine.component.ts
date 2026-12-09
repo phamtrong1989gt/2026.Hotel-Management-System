@@ -24,6 +24,8 @@ import { ShiftDifferencePanelComponent } from '../difference-panel/shift-differe
 import { ShiftOpenFormComponent } from '../open/shift-open-form.component';
 import { ShiftEditOpeningFormComponent } from '../edit-opening/shift-edit-opening-form.component';
 import { ShiftNoteDialogComponent } from '../note/shift-note-dialog.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 interface TopNote {
   tone: 'warn' | 'error' | 'info';
@@ -92,9 +94,12 @@ export class ShiftMineComponent extends BaseDialogModuleComponent<ShiftDTO, unkn
     this.loadSubscription?.unsubscribe();
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng: dữ liệu của ngữ cảnh cũ không còn đúng nên đóng hộp hoặc nạp lại màn. */
-  protected override onContextChanged(): void {
-    this.close();   // đổi khách sạn / tài khoản: ca của khách sạn cũ không còn thuộc ngữ cảnh
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Trạng thái các nút của «Ca của tôi» theo ca hiện tại và việc Mở ca có bị chặn không (mineActions). */

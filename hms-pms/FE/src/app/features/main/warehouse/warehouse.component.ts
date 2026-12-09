@@ -7,8 +7,11 @@
 // `mainLabel` mà `afterLoadData` gắn cho dòng Kho chính (KHÔNG tự viết ô, KHÔNG CSS riêng).
 // PHẠM VI KHÁCH SẠN (A-83, fe-patterns §B26): khách sạn do máy chủ suy từ VAI TRÒ, màn không gửi. Vai trò thuộc đơn vị CHƯA gắn khách sạn ⇒ SearchPaged 400 `HOTEL_NOT_ASSIGNED` (interceptor chung toast câu của máy chủ + lưới hiện lỗi «Thử lại» kèm dòng mô tả
 // `warehouse.loadError.*`). 403 `HOTEL_ACCESS_DENIED` (dòng cũ sau khi đổi vai trò) do `errorInterceptor` xử lý — toast, KHÔNG sang /error — nên màn KHÔNG nhánh 403 riêng và KHÔNG `RAW_ERROR` cho request lưới.
+// ĐỔI KHÁCH SẠN khi màn đang mở (A-140 C7 / A-145, khuôn Floor / BookingStatus): `onContextChanged` CHỈ khi đơn vị THẬT SỰ đổi — xoá lưới + bỏ chọn + tăng lượt `hotelTurn` + dựng lại chip + xoá bộ lọc rồi tải lại;
+// lệnh ghi hàng loạt còn treo của lượt cũ (đếm M6 về muộn, M6 đang mở, «thử lại» / đồng ý xoá hàng loạt) KHÔNG gửi và BÁO `warehouse.hotelChanged`. Làm mới tài khoản cùng đơn vị ⇒ chỉ tải lại, giữ bộ lọc.
 
 import { Component, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { EMPTY, Observable, takeWhile } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
@@ -17,6 +20,8 @@ import {
   addBtn, editRow, bulkBtn, deleteBulk,
   cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool,
 } from '@ui/base/base-main-module.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { createGuardedBulkConfirm, trackBusy } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { createBusyGuard } from '@ui/dialogs/count-confirm/count-confirm';
 import { StatusOption } from '@ui/status-chips';
@@ -46,7 +51,7 @@ export class WarehouseComponent extends BaseMainModuleComponent<WarehouseRow, Wa
     // (pill tự cắt «…» khi hẹp — không cắt chính Mã); dev chốt N ⇒ khai `codeLength: N` và bỏ `width`. Pill = `suffixText` đọc trường `mainLabel` trên dòng (do `afterLoadData` gắn cho Kho chính).
     col('code', { width: '260px', sticky: true, cell: cellName(undefined, { suffixText: { field: 'mainLabel', color: 'info' } }), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('isActive', { width: '150px', cell: cellStatus('active'), find: findBool() }),   // cột icon (decisions.md #20): ✓ Sử dụng / ✗ Ngừng sử dụng; dữ liệu cột = `isActive` (KHÔNG `status`)
+    col('isActive', { cell: cellStatus('active'), find: findBool() }),   // cột icon (decisions.md #20): ✓ Sử dụng / ✗ Ngừng sử dụng; dữ liệu cột = `isActive` (KHÔNG `status`)
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),
@@ -68,7 +73,56 @@ export class WarehouseComponent extends BaseMainModuleComponent<WarehouseRow, Wa
    */
   constructor(injector: Injector) {
     super(injector, WarehouseService);
+    this.startStatusChips();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu khi đổi khách sạn) hàng chip trạng thái: bộ nối mới của lớp nền ⇒ mọi số đếm về dấu chờ, lượt `Count` cũ bị huỷ; số mới được đếm sau lượt tải lưới thành công kế tiếp. */
+  private startStatusChips(): void {
     this.initStatusChips({ param: 'isActive', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
+  }
+
+  // ── ĐỔI KHÁCH SẠN KHI MÀN ĐANG MỞ (A-140 C7 / A-145, lessons #25 — khuôn floor.component) ─────────────
+
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm M6, hộp xác nhận, «thử lại» của lô) không được ghi / mở tiếp. */
+  private hotelTurn = 0;
+
+  /**
+   * Ngữ cảnh đổi tại chỗ (A-83, A-97). Chỉ xử lý `account`. Cùng đơn vị (làm mới tài khoản / quyền) ⇒ tải lại lưới, GIỮ bộ lọc. Đơn vị KHÁC ⇒ khách sạn khác: tăng lượt, bỏ NGAY dòng + lựa chọn + tổng số + số đếm chip
+   * của khách sạn cũ, rồi xoá bộ lọc cũ và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay). Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (department === this.loadedDepartment) {
+      this.search();
+      return;
+    }
+    this.loadedDepartment = department;
+    this.hotelTurn++;
+    this.listData = [];
+    this.selection.clear();
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
+  }
+
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `warehouse.hotelChanged` rồi không gọi gì (nguồn rỗng) — «thử lại» / đồng ý lô không đóng hộp im lặng.
+   * Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi. Trả về: lời gọi ghi hoặc nguồn rỗng.
+   */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('warehouse.hotelChanged') });
+    return EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
@@ -143,7 +197,8 @@ export class WarehouseComponent extends BaseMainModuleComponent<WarehouseRow, Wa
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('warehouse.bulkActivate');
-    await this.activateBusy.run(() => this.runBulk(label, ids, (rows) => trackBusy(this.activateBusy, this.service.batchActivate(rows))));
+    const turn = this.hotelTurn;
+    await this.activateBusy.run(() => this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => trackBusy(this.activateBusy, this.service.batchActivate(rows)))));
   }
 
   /**
@@ -162,14 +217,18 @@ export class WarehouseComponent extends BaseMainModuleComponent<WarehouseRow, Wa
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('warehouse.bulkDeactivate');
+    const turn = this.hotelTurn;
     await this.deactivateGate.run({
       ids,
-      countApi: (rows) => this.service.countReferencesBatch(rows),
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),   // số đếm về MUỘN sau khi đổi khách sạn ⇒ bỏ (không mở M6, không ghi)
       i18nPrefix: 'warehouse.confirm.deactivateBulk',
       titleParams: { n: ids.length },
       blockedBy: bulkBlockedActive,
       lineParams: (row) => bulkLineParams(row, this.translate.instant('warehouse.confirm.deactivateBulk.mainNote')),
-      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows))),   // Từ chối M6 / không đếm được ⇒ không ghi gì
+      proceed: (track) => {
+        if (turn !== this.hotelTurn) return;   // đã đổi khách sạn trong lúc hộp M6 mở ⇒ không ghi, không đụng lưới mới
+        this.runBulk(label, ids, (rows) => this.sameTurn(turn, () => track(this.service.batchDeactivate(rows))));   // Từ chối M6 / không đếm được ⇒ không ghi gì
+      },
     });
   }
 

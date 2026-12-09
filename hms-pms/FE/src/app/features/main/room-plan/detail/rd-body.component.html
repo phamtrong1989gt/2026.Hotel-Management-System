@@ -1,0 +1,87 @@
+<!-- detail/rd-body.component.html — ghép từ doc-v3: layout/layout-split (.g-sidebar) · form/form-group-card · cards/cards-note (ngoài tập) · states/states-lifecycle (khung xương / lỗi / rỗng) · ct-info/ct-info-layouts (bảng viền).
+     Thứ tự Tab = thứ tự đọc: cột trái (Mở đơn từng phòng-đơn) → cột phải. Khối «không có đơn» CHỈ hiện khi cột trái sẽ trống (không đơn, không khoá, phòng trong tập) — ui-design.md mục 11. -->
+<div class="rd" [class.rd--busy]="reloading()" [attr.aria-busy]="state() === 'loading' || reloading()">
+  <div class="rd__progress">
+    @if (reloading()) { <mat-progress-bar mode="indeterminate" [attr.aria-label]="'room-plan.detail.reloading' | translate" /> }
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <!-- Khung xương ĐÚNG hình hai cột, nằm trong cùng khung cao cố định -->
+      <div class="g-sidebar rd__cols" aria-hidden="true">
+        <div class="rd__col">
+          <div class="g-card pms-card-raised"><g-skeleton [rows]="1" height="28px" lastWidth="45%" /><g-skeleton [rows]="2" height="32px" lastWidth="100%" /><g-skeleton [rows]="1" height="28px" lastWidth="60%" /></div>
+        </div>
+        <div class="rd__col">
+          <div class="g-card pms-card-raised"><g-skeleton [rows]="4" height="16px" /></div>
+          <div class="g-card pms-card-raised"><g-skeleton [rows]="5" height="16px" /></div>
+        </div>
+      </div>
+    }
+    @case ('error') {
+      <g-error-state title="room-plan.detail.loadError" [description]="errorMessage() || 'room-plan.loadErrorHint'" retryLabel="room-plan.load.retry" (retry)="retry.emit()" />
+    }
+    @default {
+      @let hk = housekeeping();
+      @let lock = block();
+      <div class="g-sidebar rd__cols">
+        <div class="rd__col">
+          @if (outOfSetKey()) {
+            <!-- Dòng 2 = lý do nút đầu hộp bị khoá (R-05-02-43): nút khoá không nhận tiêu điểm nên không chỉ dựa vào tooltip. Ghi chú là khối ĐẦU thân hộp (detail-dialog, hộp thường). -->
+            <div class="g-note g-note--warn" role="status">
+              <mat-icon aria-hidden="true">report_problem</mat-icon>
+              <span class="g-note__body">{{ outOfSetKey() | translate }}<br><span class="g-text--xs">{{ 'room-plan.hk.lock.outOfSet' | translate }}</span></span>
+            </div>
+          }
+
+          @if (lock) {
+            <section class="g-card g-fg pms-card-raised rd__block" [class.rd__block--overdue]="lock.overdue">
+              <div class="rd__block-head">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot rd__dot-lock" aria-hidden="true"><mat-icon>block</mat-icon></span><span>{{ 'room-plan.detail.block' | translate }}</span></h3>
+                @if (lock.overdue) { <span class="g-badge g-badge--error"><mat-icon aria-hidden="true">event_busy</mat-icon>{{ 'room-plan.blockOverdue' | translate }}</span> }
+              </div>
+              <ct-info layout="table" bordered [columns]="2" labelWidth="152px" [options]="lock.info" />
+            </section>
+          }
+
+          @for (item of room()?.reservations ?? []; track item.reservationRoomId) {
+            <app-rd-reservation-card [item]="item" [canOpen]="canOpenOrder()" (openOrder)="openOrder.emit(item)" (copyReference)="copyReference.emit($event)" />
+          } @empty {
+            @if (!lock && !outOfSetKey()) {
+              <div class="g-card pms-card-raised rd__none">
+                <g-empty-state compact icon="event_available" title="room-plan.detail.noReservation" description="room-plan.detail.noReservationHint" />
+              </div>
+            }
+          }
+        </div>
+
+        <aside class="rd__col">
+          <section class="g-card g-fg pms-card-raised rd__side">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>place</mat-icon></span><span>{{ 'room-plan.detail.location' | translate }}</span></h3>
+            <ct-info layout="table" bordered labelWidth="96px" [options]="location()" />
+          </section>
+
+          <section class="g-card g-fg pms-card-raised rd__side">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>cleaning_services</mat-icon></span><span>{{ 'room-plan.detail.housekeeping' | translate }}</span></h3>
+            <div class="g-stack g-stack--xs">
+              <span><span class="g-status g-status--{{ hk.tone }}"><mat-icon aria-hidden="true">{{ hk.icon }}</mat-icon>{{ hk.key | translate }}</span></span>
+              @if (hk.updated) { <span class="g-text--xs g-text--muted">{{ 'room-plan.housekeepingUpdatedAt' | translate }} {{ hk.updated }}</span> }
+            </div>
+            <div class="g-stack g-stack--xs">
+              <span class="g-text--xs g-text--muted">{{ 'room-plan.housekeepingNote' | translate }}</span>
+              <span class="g-text--sm rd__note">{{ hk.note || '—' }}</span>
+            </div>
+            <div class="g-stack g-stack--xs">
+              <span class="g-text--xs g-text--muted">{{ 'room-plan.advancedNoteNames' | translate }}</span>
+              @if (hk.tags.length) {
+                <span class="g-cluster">@for (tag of hk.tags; track $index) { <span class="g-badge rd__tag">{{ tag }}</span> }</span>
+              } @else {
+                <span class="g-text--sm">—</span>
+              }
+            </div>
+          </section>
+        </aside>
+      </div>
+    }
+  }
+</div>

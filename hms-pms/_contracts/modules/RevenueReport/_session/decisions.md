@@ -1,0 +1,39 @@
+# Decisions — RevenueReport
+
+Quyết định và mặc định đã chọn (kể cả mặc định AI tự chọn khi sinh / vibe) để KHÔNG hỏi lại. Trạng thái (cột cuối, bắt đầu bằng MỘT trong): `đã chốt YYYY-MM-DD` · `mặc định theo luật {R…}` (AI áp luật hiện có, không có lựa chọn thật) · `GAP khung — đã báo _pending/{slug}` (từ vựng/tài liệu không diễn đạt được, đã làm phương án gần nhất trong khung) · `chờ coder chốt — nghiệp vụ: <lý do>` (**CHỈ** quyết định đổi dữ liệu thấy được / quyền / luồng; `resume.md` chỉ đếm loại này) · `đã đổi`.
+
+## DEV CHỐT (A-124) — chép nguyên từ `prep-prompt.md` (2026-12-01), KHÔNG sửa ở đây
+
+```
+Module: RevenueReport (moduleName Main; spec = thư mục = controller = RevenueReport; route api/main/RevenueReport; FE features/main/revenue-report) — module XEM, KHÔNG sở hữu bảng.
+Bảng (chỉ đọc): Reservation*, Room, RoomType, Transaction / TransactionItem (QUA dịch vụ Folio), NightAuditLog, NightAuditAvailability, Partner, PartnerGroup, PartnerReceipt, Hotel, HotelServiceBinding, Service, ServiceType, TimeSystem. KHÔNG đọc EInvoice* (F-15-11 hoãn).
+MÀN: M1 công suất phòng + M2 chi tiết phòng bán · M3 ADR · M4 RevPAR · M5 doanh thu theo nhóm dịch vụ + M6 chi tiết giao dịch · M7 báo cáo Night Audit · M9 doanh thu và số đêm theo nhóm nguồn khách / đối tác. KHÔNG dựng M8.
+DEV CHỐT (A-124)
+1. Phạm vi F-15-01, 02, 03, 04, 08, 13; HOÃN F-15-11 (#34 tạm dừng). Prompt 46 giữ `chua-sinh`.
+2. Đọc qua dịch vụ / repository có sẵn (Folio IFolioBalanceView / sổ giao dịch, NightAudit, Reservation); KHÔNG sửa tệp của các module đó (chuỗi #28, #24 đang chạy). Tổng hợp (GROUP BY / SUM) ở CSDL, phân trang, trần dòng; không N+1.
+3. OQ-M15-021: trần Xuất 50.000 dòng · In 2.000 dòng · thời gian tối đa 60 giây (vượt ⇒ thông báo, không trả nửa vời). OQ-M15-033: định nghĩa chỉ số theo SRS (ghi rõ công thức trong spec).
+4. Cô lập khách sạn (H1) cho mọi truy vấn; dữ liệu cá nhân không vào Xuất / nhật ký ngoài trường đặc tả cho phép.
+5. Quyền RevenueReport/Index · Export (+ hành động riêng nếu đặc tả); script 2026-12-01_sso-110_revenue-report.sql, menu «Báo cáo ▸ Doanh thu» (theo _plan/menu.md), KHÔNG cấp quyền.
+6. Test: số liệu đúng trên bộ dữ liệu gieo (công suất, ADR, RevPAR theo định nghĩa; doanh thu theo nhóm khớp sổ giao dịch, loại giao dịch huỷ / trang 100), biên kỳ, trần, IDOR khách sạn khác; đột biến cho công thức.
+7. Hai lượt pt-dev (spec,be rồi fe), một review; màn bảng điều khiển HOÃN UI/UX (control có sẵn, không CSS riêng).
+```
+
+## Mặc định của lượt sinh (pt-dev, 2026-12-01 — lượt 1/2 spec,be)
+
+| # | Quyết định / mặc định | Lý do | Phương án khác | Trạng thái |
+|---|---|---|---|---|
+| 1 | Root spec = `Transaction` khai `shared: true` + `sharedOwner: Folio`, mọi cột immutable; RevenueReport KHÔNG ghi bảng nào | prompt 46 «không sở hữu bảng»; gen-module Bước 0 mục 3; R-15-01-2 / R-15-04-2; mẫu RoomPlan | root riêng (không có bảng) — bộ sinh không nhận | mặc định theo luật gen-module Bước 0 mục 3 |
+| 2 | MỘT controller `RevenueReport`, 14 endpoint: `GetContext` · `GetPartners` · `GetClosedDays` · `Get{Occupancy,Adr,Revpar,ServiceRevenue,NightAudit,RevenueBySource}` · `GetOccupancyDetail` · `GetServiceRevenueDetail` · `GetNightAuditTransactions` · `Export` · `Print` (Xuất / In dùng MỘT lệnh `RevenueReportOutputCommand` có `Report`) | R35 ≤ 25 endpoint; sáu báo cáo cùng khuôn LF-M15-01 / 02 | mỗi báo cáo ba endpoint Xem / Xuất / In (24 endpoint) | mặc định theo luật R35 |
+| 3 | Quyền: `Index` (xem 6 báo cáo + ô lọc) · `Detail` (M2, M6, bảng giao dịch M7) · `Export` · `Print` | A-124 mục 5 «Index · Export (+ hành động riêng nếu đặc tả)»; đặc tả tách VIEW_DETAIL và PRINT (R-15-01-1, R-15-04-1); tên `Reporting/<Báo cáo><Hành động>` của tệp chức năng là [AI đề xuất], GĐ 6 chốt | quyền riêng từng báo cáo (`Reporting/OccupancyIndex`…) | chờ coder chốt — nghiệp vụ: gộp quyền sáu báo cáo vào bốn hành động |
+| 4 | `HotelId` KHÔNG do client gửi — khách sạn của vai trò (H1, A-83); ô Khách sạn của đặc tả = khách sạn đang chọn ở đầu trang; HOTEL_FORBIDDEN do `HotelContext` chặn | conventions §3 (A-10, A-83) thắng «client gửi HotelId» của R-15-01-6 | nhận `HotelId` ở truy vấn rồi so tập | mặc định theo luật A-83 |
+| 5 | Khung nhìn VW-03 / VW-05 / VW-14 dạng tổng gom CHƯA được #28 / #31 / #24 công bố ⇒ đọc qua repository có phạm vi của module chủ (`IReservationRoomRepository`, `ITransactionRepository`, `INightAuditLogRepository`, `INightAuditAvailabilityRepository` theo mã dòng Close đã lọc khách sạn) bằng `SearchAsync<TResult>` (lọc + chiếu cột ở CSDL), CỘNG ở MỘT hàm chung `RevenueReportMath` (SQLite của test không SUM decimal — cùng cách `TransactionRepository.SumByBillAsync`); VW-02 dùng `IReservationAvailability.GetNightlyAsync` MỘT lần cho cả khoảng | A-124 mục 2; DEV CHỐT 2 cấm sửa tệp của #28 / #31 / #24 | thêm hàm GROUP BY vào repository của module chủ (sửa tệp người khác) | GAP khung — VW-03 / VW-05 / VW-14 dạng tổng gom chưa có (backlog) |
+| 6 | `ReadMark` = `Id` lớn nhất của `Transaction` khách sạn lúc đọc đầu; phần ngày đã qua lọc `Id ≤ mốc`; phần ngày D đọc LẶP tối đa 5 lượt so chữ ký (số dòng + 4 tổng tiền theo nhóm) | R-15-02-21, 22 · R-15-04-16, 17 · R-15-08-26 · R-15-13-24 (OQ-M15-056 mặc định 5) | không đọc lặp | mặc định theo luật R-15-02-22 |
+| 7 | Cặp huỷ: KHÔNG lọc `Page` (gốc + đảo dấu cùng `DateSystem` ở trang 100 tự triệt tiêu — `FolioService.Cancel` ghi cả hai ở trang 100) | R-15-02-19, R-15-03-15, R-15-04-22, R-15-13-10 (đặc tả thắng EXTRA «loại trang 100»); tổng bằng nhau ở cả hai cách, hộp chi tiết M6 / bảng M7 phải hiện CẢ HAI dòng | loại trang 100 như Folio | mặc định theo luật R-15-04-22 |
+| 8 | Giao dịch `IsDiscountTrans` = true ⇒ CHỈ vào cột Giảm giá toàn đơn, KHÔNG vào Doanh thu phòng dù mang mã gán phòng | R-15-02-29, R-15-03-28 | xét mã gán trước | mặc định theo luật R-15-02-29 [AI-PROPOSED thứ tự xét] |
+| 9 | Làm tròn «nửa lên» = `MidpointRounding.AwayFromZero` (số âm: −0,5 ⇒ −1) | R-15-01-23, R-15-02-25 không nói số âm | `ToPositiveInfinity` | mặc định theo luật R-15-02-25 [AI-PROPOSED phần số âm] |
+| 10 | Xuất: ghi dòng nhật ký RIÊNG của PMS (`ILogService`, mã truy vết `M15-Fnn-EXPORT`, bộ lọc, số dòng) TRƯỚC, rồi `IExportService.ExportRowsAsync` (lõi ghi thêm MỘT dòng «Kết xuất dữ liệu» trước khi dựng tệp); tiêu đề khách sạn / logo / bộ lọc của tệp KHÔNG có ở khuôn cột lõi ⇒ tên tệp + tên trang tính; tệp F-15-08 chỉ trang tính «Giao dịch» | R-15-01-39 (ghi trước); IExportService không có dòng tiêu đề / nhiều trang tính | tự dựng xlsx (cấm — core-first) | GAP khung — ExportRowsAsync chưa có dòng tiêu đề / nhiều trang tính (backlog) |
+| 11 | In = máy chủ trả TOÀN BỘ dòng (≤ 2.000) + đầu báo cáo (`RevenueReportHeaderDTO`: tiêu đề khách sạn, logo, bộ lọc, «Số liệu lúc», người thực hiện) sau khi ghi nhật ký; FE mở bản xem trước in | R-15-01-38; mẫu `DeclarationService.PrintGuestListAsync` | trả HTML | mặc định theo luật R-15-01-38 |
+| 12 | Cột Số lượng của F-15-04 (R-15-04-24) TÍNH từ `Quantity` đã lưu (đọc thẳng qua repository, không chờ VW-05 thêm cột) | repository có cột `Quantity`; không đổi số tiền | để trống chờ MOD-08 | mặc định theo luật R-15-04-24 [AI-PROPOSED] |
+| 13 | F-15-08 khối (f) Tiền cọc nhận trước: đơn Booked qua `IReservationRepository` + bill âm qua `IFolioBalanceView.GetBillsAsync` (lô ≤ 100 mã); chỉ khi ngày chọn là ngày Close mới nhất | R-15-08-17 | — | mặc định theo luật R-15-08-17 |
+| 14 | Cột Ghi chú (`Transaction.Note`) của bảng giao dịch M7: HIỆN ở màn, KHÔNG xuất / in (chờ pháp chế OQ-M15-043) | R-15-08-24 mặc định SRS | xuất cả cột | mặc định theo luật R-15-08-24 |
+| 15 | Vòng sửa review: binder dấu phẩy cho mọi List<int> của query GET + JsonConverter cho body; trần cứng 200.000 giao dịch / 100.000 phòng-đơn mỗi lần đọc ⇒ RANGE_TOO_HEAVY; token huỷ trong vòng cộng; M6 / M7 lọc Id ≤ ReadMark (kiểm 0 < mốc ≤ hiện tại); đơn không đọc được vào «Chưa xếp nhóm» | A-131 mục 1, 2; review #46 (1 blocker, 1 major) | tổng gom ở CSDL ngay | đã chốt 2026-12-01 |

@@ -239,7 +239,7 @@ public sealed class TicketPriceForDayCopyTests : IDisposable
     [InlineData("percent1001", "Phần trăm điều chỉnh từ 0 đến 1000, tối đa hai chữ số thập phân")]
     [InlineData("percent3dp", "Phần trăm điều chỉnh từ 0 đến 1000, tối đa hai chữ số thập phân")]
     [InlineData("amountFraction", "Số tiền điều chỉnh phải là số nguyên đồng từ 0 đến 9,999,999,999,999")]
-    [InlineData("noSource", "Bạn chưa chọn nhóm nguồn khách để chép từ")]
+    [InlineData("noSource", "Bạn chưa chọn nhóm đối tác để chép từ")]
     [InlineData("noTargetFrom", "Bạn chưa chọn ngày bắt đầu khoảng đích")]
     [InlineData("noMode", "Lựa chọn điều chỉnh không hợp lệ")]
     [InlineData("noOverwrite", "Lựa chọn điều chỉnh không hợp lệ")]

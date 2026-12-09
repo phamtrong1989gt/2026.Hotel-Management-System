@@ -9,12 +9,18 @@
       <div class="g-form-row g-form-row--1">
         <ct-field type="select" [options]="controlOptions.hotelId" [dataSource]="hotelChoices" prefixIcon="apartment" [note]="'hotel-service-binding.note.hotelLocked'" />
         <ct-select-for-api [dataSource]="serviceApiUrl" valueField="id" nameField="displayName" label="hotel-service-binding.serviceId" placeholder="hotel-service-binding.servicePlaceholder" placeholderLabel="hotel-service-binding.serviceSearch"
-                           [required]="true" [filteredOptions]="eligible$" [selectedValue]="form.get('serviceId')?.value" [selectedLabel]="currentLabel" [errorText]="serviceError" (valueChange)="onServicePicked($event)" />
+                           [required]="true" [disabled]="hotelChanged" [searchBlocked]="hotelChanged" [filteredOptions]="eligible$" [selectedValue]="form.get('serviceId')?.value" [selectedLabel]="currentLabel" [errorText]="serviceError" (valueChange)="onServicePicked($event)" />
       </div>
-      @if (showEmptyHint) {
+      @if (hotelChanged) {
+        <div class="g-note g-note--warn">
+          <mat-icon>warning</mat-icon>
+          <div class="g-note__body"><span>{{ 'hotel-service-binding.hotelChanged' | translate }}</span></div>
+        </div>
+      }
+      @if (showEmptyHint && !hotelChanged) {
         <div class="g-note g-note--warn">
           <mat-icon>info</mat-icon>
-          <div class="g-note__body"><span>{{ 'hotel-service-binding.note.noEligible' | translate }}</span></div>
+          <div class="g-note__body"><span>{{ noEligibleKey | translate }}</span></div>
         </div>
       }
       @if (previewFacts.length) {
@@ -27,4 +33,7 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [hideSaveNew]="true" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />
+<!-- SAVENEW-NA: [hideSaveNew]="true" CÓ CHỦ ĐÍCH — miễn trừ UL22 (A-143, decisions #9, dev chốt theo đề xuất reviewer 2026-12-03): bảng gán là 6 dòng CỐ ĐỊNH (sáu mã BindingCode), lệnh Gán / Đổi luôn không có Id
+     ⇒ khung coi là chế độ Thêm và nút phụ thành «Lưu và thêm mới» — không có «bản ghi kế tiếp» để thêm, form giữ data.dto cũ ⇒ lần Lưu thứ hai ERR-STATE. Chân hộp: Đóng · «Lưu & đóng».
+     [readonly]="hotelChanged" (A-145): khách sạn đổi khi hộp mở ⇒ chân hộp chỉ còn Đóng; ô Dịch vụ [disabled] + [searchBlocked] (không gọi tìm với khách sạn cũ). -->
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [jumpToInvalid]="true" [hideSaveNew]="true" [readonly]="hotelChanged" [closeAction]="close.bind(this)" />

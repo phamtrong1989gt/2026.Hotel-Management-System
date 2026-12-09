@@ -1,3 +1,4 @@
+using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -188,9 +189,10 @@ public partial class WarehouseService : IWarehouseService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi định dạng / khoá Mã Kho chính / trùng / MAIN_WAREHOUSE_NO_DEACTIVATE / USED_BY_ACTIVE_SERVICE.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm (PRD §5.5 / api.yaml Edit): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-16-1) → định dạng (Trạng thái bắt buộc; Mã, Tên bắt buộc + độ dài) → KHO CHÍNH ĐỔI Mã (kể cả chỉ đổi hoa thường) ⇒ MAIN_WAREHOUSE_CODE_LOCKED dưới ô Mã (R-02-16-8)
+    /// [Rule] Thứ tự kiểm (PRD §5.5 / api.yaml Edit): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-16-1) → mốc <c>ExpectedUpdatedDate</c> (thiếu ⇒ từ chối; lệch ⇒ ERR-STATE, <c>Field = ExpectedUpdatedDate</c> — A-140 C2) → định dạng (Trạng thái bắt buộc; Mã, Tên bắt buộc + độ dài) → KHO CHÍNH ĐỔI Mã (kể cả chỉ đổi hoa thường) ⇒ MAIN_WAREHOUSE_CODE_LOCKED dưới ô Mã (R-02-16-8)
     /// → kho thường đổi sang Mã dành riêng <c>KHO_CHINH</c> ⇒ như trùng Mã (R-02-16-5) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-16-4) → (IsActive true → false: (a) Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE dưới ô Trạng thái; (b) kho xuất của ≥ 1 dịch vụ ĐANG Sử dụng ⇒ USED_BY_ACTIVE_SERVICE nêu ≤ 10 mã — R-02-16-8/11).
-    /// Phép đếm (b) chạy TRONG giao dịch ghi (đếm lại ngay trước khi ghi — PRD 9.19). KHÔNG đòi cờ xác nhận khi chỉ còn tham chiếu khác — cảnh báo M4 là của giao diện (R-02-16-12) [AI-PROPOSED; NEEDS CONFIRMATION: Q2]. Bật lại (false → true) không điều kiện (R-02-16-13).
+    /// Phép đếm (b) chạy TRONG giao dịch ghi mức SERIALIZABLE (đếm lại ngay trước khi ghi — PRD 9.19; A-145): khoá khoảng của phép đếm <c>Service.WarehouseId</c> giữ tới khi commit ⇒ dịch vụ được bật / trỏ vào kho chen vào giữa lúc đếm và lúc ghi phải chờ (R-02-16-11);
+    /// bế tắc 1205 với lượt ghi dịch vụ ⇒ <see cref="ResponseMessages.ConcurrentWrite"/>, không ghi gì. KHÔNG đòi cờ xác nhận khi chỉ còn tham chiếu khác — cảnh báo M4 là của giao diện (R-02-16-12) [AI-PROPOSED; NEEDS CONFIRMATION: Q2]. Bật lại (false → true) không điều kiện (R-02-16-13).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"]. <c>HotelId</c> không bao giờ đổi (lệnh không mang; <c>Update</c> của repository có phạm vi cũng bỏ cột).
     /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-02-16-17) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
@@ -202,6 +204,12 @@ public partial class WarehouseService : IWarehouseService
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
             if (existing == null)
                 return APIResponseWith<WarehouseDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2, CatalogEditStamp): thiếu mốc ⇒ từ chối; mốc lệch (người khác đã sửa / bật-tắt hàng loạt từ lúc mở hộp) ⇒ ERR-STATE, không ghi — giao diện nạp lại.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<WarehouseDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return APIResponseWith<WarehouseDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
             // [Guard] IsActive là nullable BẮT BUỘC ở lệnh sửa (không mặc định — chỉ lệnh THÊM mới mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → false lặng lẽ. Che đường gọi trực tiếp dịch vụ (đường API đã bị [Required] chặn).
             if (model.IsActive is null)
@@ -235,15 +243,16 @@ public partial class WarehouseService : IWarehouseService
             if (changeLines.Count == 0)
                 return APIResponseWith<WarehouseDTO>.StatusOk(await ToDtoAsync(existing));
 
-            // Đếm lại + ghi trong MỘT giao dịch (PRD 9.19): vi phạm MAIN_WAREHOUSE_NO_DEACTIVATE / USED_BY_ACTIVE_SERVICE thì trả lỗi, không ghi gì (giao dịch trống).
+            // Đếm lại + ghi trong MỘT giao dịch SERIALIZABLE (PRD 9.19, A-145 — khuôn Floor / Service): vi phạm MAIN_WAREHOUSE_NO_DEACTIVATE / USED_BY_ACTIVE_SERVICE thì trả lỗi, không ghi gì (giao dịch trống).
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<WarehouseDTO>?>(async () =>
             {
                 var guard = await CheckDeactivateGuardsAsync(existing, newActive, ct);
                 if (guard != null) return guard;
 
+                var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = nextStamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
@@ -251,7 +260,7 @@ public partial class WarehouseService : IWarehouseService
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-145, lessons #26): phép đếm dịch vụ đang dùng kho giữ khoá khoảng tới khi commit — dịch vụ Sử dụng trỏ vào kho không chen được trước khi kho Ngừng
 
             if (blocked != null)
                 return blocked;
@@ -260,13 +269,18 @@ public partial class WarehouseService : IWarehouseService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn" (PRD 9.11).
-            _logger.LogInformation("Kho {WarehouseId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<WarehouseDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (WarehouseConfiguration): người khác đã sửa / bật-tắt / xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ cùng ERR-STATE như lệch mốc (A-140 C2);
+            // giao diện nạp lại (đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại» — PRD 9.11).
+            _logger.LogInformation("Kho {WarehouseId} đã bị đổi / xoá bởi người khác khi lưu — trả ERR-STATE.", model.Id);
+            return APIResponseWith<WarehouseDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<WarehouseDTO>.WithMessage(false, MSG_DUPLICATE);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse(model.Id, "sửa");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<WarehouseDTO>(ex); }
     }
@@ -276,8 +290,9 @@ public partial class WarehouseService : IWarehouseService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; MAIN_WAREHOUSE_NO_DELETE; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
     /// <remarks>
-    /// [Rule] Kho chính ⇒ CHẶN KỂ CẢ khi chưa có tham chiếu (R-02-16-8, R-02-16-14). Đếm lại <c>Service</c> + <c>TransactionItem</c> + <c>StockMovement</c> + <c>StockCount</c> + <c>StockTransfer</c> (hai cột kho) — MỌI trạng thái, trong khách sạn của vai trò — NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá;
+    /// [Rule] Kho chính ⇒ CHẶN KỂ CẢ khi chưa có tham chiếu (R-02-16-8, R-02-16-14). Đếm lại <c>Service</c> + <c>TransactionItem</c> + <c>StockMovement</c> + <c>StockCount</c> + <c>StockTransfer</c> (hai cột kho) — MỌI trạng thái, trong khách sạn của vai trò — NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá ở mức SERIALIZABLE (A-140 C3, lessons #26);
     /// tổng &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE — R-02-16-14, PRD 9.10 / 9.19). Bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-02-16-4). Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, PRD 9.19].
+    /// Bế tắc 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác) ⇒ <see cref="ResponseMessages.ConcurrentWrite"/>, không xoá (A-145). DELETE chạm 0 dòng ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ «Dữ liệu không tồn tại».
     /// [Side-effect] Xoá dòng <c>dbo.Warehouse</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<WarehouseDTO>> Delete(int id, CancellationToken ct = default)
@@ -303,7 +318,7 @@ public partial class WarehouseService : IWarehouseService
                 await _logService.AddLogAsync(entity.Id, $"Xóa kho: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);   // SERIALIZABLE (lessons #26, A-140 C3): khoá khoảng đọc của phép đếm tới khi commit — tham chiếu mới không chen được giữa lúc đếm và lúc xoá
 
             // [Guard] Còn bản ghi tham chiếu → chặn xoá, giữ bản ghi (R-02-16-14); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -313,9 +328,15 @@ public partial class WarehouseService : IWarehouseService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn" (PRD 9.11).
-            _logger.LogInformation("Kho {WarehouseId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<WarehouseDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE chạm 0 dòng: hàng đã bị xoá (mục tiêu đã đạt — «không còn», PRD 9.11) HOẶC người khác vừa sửa (UpdatedDate là concurrency token) ⇒ hàng còn ⇒ ERR-STATE, không xoá.
+            _logger.LogInformation("Kho {WarehouseId} đã bị đổi / xoá bởi người khác khi xoá.", id);
+            return await _repository.AnyAsync(x => x.Id == id, CancellationToken.None)
+                ? APIResponseWith<WarehouseDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage)
+                : APIResponseWith<WarehouseDTO>.WithMessage(false, ResponseMessages.NotFound);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse(id, "xoá");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<WarehouseDTO>(ex); }
     }

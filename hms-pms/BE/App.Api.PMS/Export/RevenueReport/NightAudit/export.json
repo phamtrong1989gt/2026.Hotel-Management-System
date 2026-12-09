@@ -1,0 +1,71 @@
+{
+  "SheetName": "Giao dịch",
+  "FileName": "BaoCaoNightAudit",
+  "Columns": [
+    {
+      "PropertyName": "Id",
+      "Header": "Mã giao dịch"
+    },
+    {
+      "PropertyName": "CreatedDate",
+      "Header": "Giờ ghi",
+      "Format": "dd/MM/yyyy HH:mm"
+    },
+    {
+      "PropertyName": "BookingReference",
+      "Header": "Mã đặt phòng"
+    },
+    {
+      "PropertyName": "RoomCode",
+      "Header": "Phòng"
+    },
+    {
+      "PropertyName": "FolioReservationRoomId",
+      "Header": "Folio"
+    },
+    {
+      "PropertyName": "Page",
+      "Header": "Trang"
+    },
+    {
+      "PropertyName": "ServiceName",
+      "Header": "Dịch vụ"
+    },
+    {
+      "PropertyName": "ServiceTypeName",
+      "Header": "Loại dịch vụ"
+    },
+    {
+      "PropertyName": "Quantity",
+      "Header": "Số lượng"
+    },
+    {
+      "PropertyName": "Total",
+      "Header": "Tổng cộng (giữ dấu lưu)"
+    },
+    {
+      "PropertyName": "NetAmount",
+      "Header": "Doanh thu thuần"
+    },
+    {
+      "PropertyName": "ServiceCharge",
+      "Header": "Phí dịch vụ"
+    },
+    {
+      "PropertyName": "Tax",
+      "Header": "Thuế"
+    },
+    {
+      "PropertyName": "ShiftId",
+      "Header": "Ca"
+    },
+    {
+      "PropertyName": "CreatedUserName",
+      "Header": "Người ghi"
+    },
+    {
+      "PropertyName": "TransactionKind",
+      "Header": "Loại giao dịch"
+    }
+  ]
+}

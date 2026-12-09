@@ -1,0 +1,26 @@
+<!-- order-detail/guest-report-order-detail.component.html — M7 chi tiết giao dịch của đơn (dialog-fullscreen chỉ đọc ⇒ footer chỉ «Đóng»). Dải tổng theo nhóm + bảng + phân trang máy chủ. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="list_alt" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100 g-stack">
+    @if (detail; as d) {
+      <p class="g-text--xs g-text--muted g-m-0">{{ 'guest-report.orders.detailSubtitle' | translate: { n: d.totalRows } }}</p>
+      <div class="g-cluster g-gap-2" role="group" [attr.aria-label]="'guest-report.orders.groupsTitle' | translate">
+        @for (g of d.groups; track g.group) {
+          <span class="g-text--sm">{{ g.group }}: <strong>{{ money(g.total) }}</strong></span>
+        }
+      </div>
+    }
+    @if (state === 'error') {
+      <g-error-state [title]="errorMessage" [retryLabel]="'guest-report.retry' | translate" (retry)="load()" />
+    } @else if (state === 'loading' && !detail) {
+      <g-skeleton [rows]="6" />
+    } @else {
+      @if (state === 'loading') { <mat-progress-bar mode="indeterminate" /> }
+      <g-simple-table [columns]="columns" [rows]="detail?.rows ?? []" [sttOffset]="sttStart" caption="guest-report.orders.detailCaption" emptyText="guest-report.empty" />
+    }
+    <mat-paginator class="paginator-table" [length]="detail?.totalRows ?? 0" [pageIndex]="pageIndex - 1" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions" (page)="onPage($event)" showFirstLastButtons></mat-paginator>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'guest-report.close' | translate }}</g-button>
+</mat-dialog-actions>

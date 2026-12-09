@@ -1,30 +1,56 @@
 // check-in/reservation-check-in-form.component.ts — M12 + M13 «Check-in» (F-06-05, dialog-lg): chạy kiểm CHẶN ở máy chủ TRƯỚC (dừng ở lỗi đầu, hiện nguyên văn; thiếu khách / giấy tờ kèm lối sang khách trong phòng),
 // qua hết mới hiện hộp xác nhận: banner khách hạng cao, cảnh báo mềm («Vẫn Check-in?»), danh sách khách kèm ô tick đồng ý nhận thông báo (mặc định KHÔNG tick). Gửi ĐỦ ExpectedStatus / ExpectedRoomId / ExpectedDate / AcknowledgedWarnings;
 // RequestId theo ý định (lessons #22); ERR-DAY / ERR-STATE ⇒ nạp lại kiểm trước; lỗi giữ hộp. Hộp tự dựng vì cần ô tick THEO TỪNG khách (UI-06-05-6).
-import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+// dev chốt 2026-12-03 (decisions #92, review A4): dialog-md; MỘT hộp «Cần lưu ý»; bảng khách; chặn vì khách ⇒ nút «Mở khách trong phòng» đóng hộp với kết quả 'openGuests' (hộp đơn chọn phòng-đơn).
+// Đợt 2 UI (bản mẫu dev chốt 2026-12-09): đối tượng = dải ngữ cảnh ở đầu hộp (thay bảng nhiều dòng), hậu quả = một câu ngắn dưới bảng khách.
+import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
+import { requiredWithMessage } from '@core/utils/field-validators.util';
+import { placeServerFieldError } from '@core/utils/server-field-error.util';
+import { revealInvalidFields } from '../reservation.write-base';
+import { firstValueFrom } from 'rxjs';
+import { ConfirmationDialogComponent } from '@ui/dialogs/confirmation/confirmation.component';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import type { Observable } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
-import { GSkeletonComponent } from '@ui/states';
+import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import type { SimpleTableColumn } from '@ui/simple-table';
+import { formatDateTime } from '@core/utils/date.util';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
+import type { ContextChange } from '@core/services/role-context.service';
 import type { RequestIntent } from '../../../shared/request-intent.util';
-import { ReservationCheckInPrecheckDTO, ReservationDTO, ReservationRoomDTO, ReservationRoomSaveResultDTO } from '../reservation.model';
+import { ReservationCheckInPrecheckDTO, ReservationDTO, ReservationGuestDTO, ReservationRoomDTO, ReservationRoomSaveResultDTO } from '../reservation.model';
 import { ReservationService } from '../reservation.service';
+import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 import { buildCheckInPayload, dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
+import { dialogContextReaction } from '../reservation.ui.util';
+import { DIALOG_DAY, DIALOG_STAMP, actualIssue, businessNow, composeActual, durationText, timeOfStamp, vsStandard } from '../reservation.dialog.util';
+import { BandCell, roomBandCell, stayBandCell } from '../reservation.band.util';
+import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
+import { systemDayText } from '../reservation.detail.util';
+
+/** Kết quả đóng hộp khi người dùng bấm «Mở khách trong phòng» ở trạng thái chặn (G8 — hộp đơn chọn phòng-đơn, mở khu khách). */
+export const CHECK_IN_OPEN_GUESTS = 'openGuests';
 
 export interface ReservationCheckInData {
   room: ReservationRoomDTO;
+  /** Mã đặt phòng + người đặt (dải ngữ cảnh — G1). */
+  bookingReference?: string | null;
+  ordererFullName?: string | null;
   modulePrefix: string;
   roleKey: any;
   moduleName?: string;
   onChanged?: () => void;
+  /** Kết quả lượt nạp đầu đã gọi trước khi mở hộp (`openWhenReady`) — dùng MỘT lần qua `takeReady`. */
+  ready?: Observable<any> | null;
 }
 
 @Component({
   selector: 'app-reservation-check-in-form',
   templateUrl: './reservation-check-in-form.component.html',
-  imports: [SharedModule, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, ReservationContextBandComponent],
   providers: [ReservationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -33,14 +59,32 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
   override moduleName = 'Reservation';
   override modulePrefix = 'reservation';
 
-  loading = true;
+  /** Đang nạp — chống nháy: khung xương chỉ hiện khi nạp > 250 ms, đã hiện thì giữ ≥ 300 ms (features/shared/stable-load.util.ts). Gán `loading = …` bật / tắt `loadGate`. */
+  get loading(): boolean { return this.loadGate.pending; }
+  /** Đặt trạng thái nạp: đi qua LoadGate (stable-load.util) — khung xương chỉ hiện khi chờ quá ~250 ms, tránh chớp khi mở hộp. Tham số: true = đang nạp. Trả về: không. */
+  set loading(value: boolean) { this.loadGate.set(value); }
+  readonly loadGate = new LoadGate(() => this.cdr.markForCheck());
   busy = false;
   failed = false;
   precheck: ReservationCheckInPrecheckDTO | null = null;
   topNote: { tone: 'warn' | 'error'; text: string } | null = null;
   consent = new Set<number>();
+  /** Dải ngữ cảnh ở đầu hộp: Phòng (mã đơn · khách) · Lưu trú. */
+  band: BandCell[] = [];
+  /** Cột bảng khách: Họ tên (còn lại) · Giấy tờ 124 · Nhận thông báo 128 (cột cố định — Y4). */
+  readonly guestColumns: SimpleTableColumn<ReservationGuestDTO>[] = [
+    { key: 'fullName', label: 'reservation.fullName', ellipsis: true },
+    { key: 'documentState', label: 'reservation.checkIn.colDocument', width: '124px' },
+    { key: 'consent', label: 'reservation.checkIn.colConsent', width: '128px' },
+  ];
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ giữ hộp, khoá Check-in (chốt 1 A-146). */
+  hotelChanged = false;
   private readonly intent: RequestIntent;
   private destroyed = false;
+  /** Đơn vị của vai trò LÚC MỞ hộp (A-83). */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+  /** Phần tử gốc của hộp — `revealInvalidFields` (write-base; `focusFirstInvalid` của lõi) tìm ô lỗi ĐẦU theo DOM trong phần tử này (#115). */
+  private readonly host: HTMLElement;
 
   /** Dựng form / bộ giữ mã lệnh theo người dùng + khách sạn + việc và gắn dịch vụ đơn đặt phòng cho hộp. */
   constructor(
@@ -49,42 +93,96 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
     injector: Injector,
   ) {
     super(injector, ReservationService, dialogRef);
-    this.form = this.fb.group({});
+    this.host = injector.get(ElementRef).nativeElement as HTMLElement;
+    // dev chốt 2026-12-04 (decisions #101): «Giờ nhận thực tế» = ngày của mốc mặc định (giờ máy chủ lúc mở hộp) + giờ người dùng chọn; lỗi đỏ trên ô (validator)
+    // Bắt buộc khai ở FormControl (FORM-REQ-04 — decisions #106 mục 6): Validators.required cấp dấu *, requiredWithMessage giữ đúng câu «Nhập giờ nhận thực tế» như trước
+    this.form = this.fb.group({
+      actualCheckInTime: [null as string | null, [Validators.required, requiredWithMessage('reservation.checkIn.err.actual.required'), (c: AbstractControl) => this.actualValidator(c)]],
+    });
     this.intent = newReservationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `checkin:${data.room.id}`);
+  }
+
+  /** Lượt nạp đầu của hộp — hộp đơn gọi TRƯỚC khi mở (`openWhenReady`: API về nhanh ⇒ hộp mở ra đã đủ nội dung, không khung xương / đổi chiều cao); hộp tự gọi khi Thử lại / Làm mới. */
+  static source(service: ReservationService, data: ReservationCheckInData) {
+    return service.checkInPrecheck(data.room.id);
   }
 
   /** Khởi tạo màn: nạp dữ liệu đầu tiên của hộp / danh sách. */
   ngOnInit(): void {
+    this.initFormWithDto();
+    const options = this.controlOptions?.['actualCheckInTime'];
+    if (options) options.label = 'reservation.checkIn.form.actualCheckInTime';   // dấu * từ Validators.required của ô (không gán tay)
+    this.buildBand();
     this.loadPrecheck();
   }
 
   /** Đánh dấu màn đã huỷ và huỷ các lượt nạp đang bay để không ghi đè màn đã đóng (lessons #25). */
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.loadGate.dispose();
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng: dữ liệu cũ không còn đúng nên đóng hộp. */
-  protected override onContextChanged(): void {
-    this.close();
+  /** Ngữ cảnh đổi khi hộp mở (chốt 1 A-146): CHỈ tài khoản đổi + khách sạn khác lúc mở ⇒ GIỮ hộp, khoá Check-in, báo; danh mục / làm mới cùng khách sạn ⇒ bỏ qua. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (dialogContextReaction(change, this.openedDepartment, this.roleContext.currentDepartment) !== 'lock') return;
+    this.hotelChanged = true;
+    this.topNote = { tone: 'error', text: this.translate.instant('reservation.hotelChanged') };
+    this.cdr.markForCheck();
   }
 
-  /** Tiêu đề hộp dựng từ khoá dịch kèm mã bản ghi đang mở. */
-  get titleText(): string { return this.translate.instant('reservation.checkIn.title', { id: this.data.room.id, room: this.data.room.roomCode ?? '' }); }
+  /** Mã phòng ở tiêu đề / nút chính (loại phòng đã ở dải ngữ cảnh); phòng-đơn chưa xếp ⇒ «Chưa xếp». */
+  private get roomLabel(): string { return this.data.room.roomCode || this.translate.instant('reservation.dlg.unassigned'); }
+
+  /** Tiêu đề hộp dựng từ khoá dịch kèm mã phòng đang mở. */
+  get titleText(): string {
+    const room = this.roomLabel;
+    return this.translate.instant(this.precheck && !this.precheck.canCheckIn ? 'reservation.checkIn.titleBlocked' : 'reservation.checkIn.title', { room });
+  }
+
+  /** Chữ nút chính: «Check-in phòng ‹mã›» / «Vẫn Check-in» khi có cảnh báo (C4). */
+  get confirmText(): string {
+    if (this.hasWarnings) return this.translate.instant('reservation.checkIn.confirmAnyway');
+    return this.translate.instant('reservation.checkIn.confirmRoom', { room: this.roomLabel });
+  }
+
+  /** Dựng dải ngữ cảnh từ phòng-đơn hộp đơn đã truyền (không chờ API — chiều cao đầu hộp không đổi khi kiểm trước về). */
+  private buildBand(): void {
+    const t = (key: string, params?: Record<string, unknown>) => this.translate.instant(key, params);
+    this.band = [
+      roomBandCell(this.data.room, [this.data.bookingReference, this.data.room.representativeGuestName ?? this.data.ordererFullName], t, 1.1),
+      stayBandCell(this.data.room, BAND_FORMAT, t),
+    ];
+  }
+
+  /** Chữ badge «Ngày HT» của đầu hộp (ngày hệ thống máy chủ trả ở kiểm trước). */
+  get systemDay(): string | null { return systemDayText(this.precheck?.systemDate, (i) => this.translate.instant(`reservation.grid.dow.${i}`)); }
+
+  /** Khách hạng cao của phòng-đơn «Họ tên (Hạng)» — MỘT hộp thông tin gọn (không chặn, A4-4); rỗng ⇒ không hiện. */
+  get vipText(): string { return (this.precheck?.vipGuests ?? []).map((v) => `${v.fullName ?? ''} (${v.guestClassName ?? ''})`).join(', '); }
+
+  /** Lối ra khi chặn vì thiếu khách / giấy tờ: đóng hộp với kết quả 'openGuests' — hộp đơn chọn phòng-đơn này và mở khu khách (G8, UI-06-05-2). */
+  openGuests(): void { this.close(CHECK_IN_OPEN_GUESTS); }
+
+  /** Nút chính khoá khi đang nạp hoặc lượt đọc gần nhất hỏng — không cho bấm theo kiểm trước cũ. Giờ đã nhập + ô đồng ý giữ nguyên để Thử lại không đè. */
+  get locked(): boolean { return this.loading || this.failed; }
 
   /** Có cảnh báo mềm ⇒ hộp hỏi «Vẫn Check-in?» (người dùng xác nhận mới gửi AcknowledgedWarnings = true). */
   get hasWarnings(): boolean { return (this.precheck?.warnings.length ?? 0) > 0; }
 
   /** Kiểm trước ở máy chủ (không ghi); hộp xác nhận KHÔNG hiện trước khi mọi kiểm chặn đạt (R-06-05-4). */
   loadPrecheck(): void {
+    if (this.hotelChanged) return;
     this.loading = true;
     this.failed = false;
     const turn = this.roleContext.currentDepartment;
-    this.service.checkInPrecheck(this.data.room.id).subscribe({
+    takeReady(this.data, () => ReservationCheckInFormComponent.source(this.service, this.data)).subscribe({
       next: (res) => {
-        if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
+        if (this.hotelChanged || mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false)) return;
         const outcome = this.responseAdapter.mutation(res);
         this.precheck = outcome.ok ? this.responseAdapter.payload<ReservationCheckInPrecheckDTO>(res) : null;
         if (!this.precheck) this.topNote = { tone: 'error', text: outcome.message || this.translate.instant('reservation.checkIn.failed') };
+        const time = this.form.get('actualCheckInTime')!;
+        if (this.precheck && time.pristine) time.setValue(timeOfStamp(this.precheck.defaultActualCheckInTime ?? null), { emitEvent: false });   // mặc định = giờ máy chủ; người dùng đã sửa thì giữ khi nạp lại
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -97,15 +195,69 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
     if (on) this.consent.add(customerId); else this.consent.delete(customerId);
   }
 
-  /** Check-in: một ý định = một RequestId; lỗi giữ hộp; state / day ⇒ nạp lại kiểm trước. */
+  /** Mốc giờ nhận thực tế đang chọn «yyyy-MM-ddTHH:mm» (ngày của mốc mặc định + giờ ở ô); sai ⇒ null. */
+  get actualStamp(): string | null { return composeActual(this.precheck?.defaultActualCheckInTime, this.form.get('actualCheckInTime')?.value); }
+
+  /** Ngày của giờ nhận thực tế (dd/MM/yyyy — tooltip của ô giờ). */
+  get actualDay(): string { return this.precheck?.defaultActualCheckInTime ? formatDateTime(this.precheck.defaultActualCheckInTime, DIALOG_DAY) || '' : ''; }
+
+  /**
+   * «Bây giờ» để chặn giờ tương lai — theo NGÀY HỆ THỐNG (ĐỔI 2026-12-04 theo dev, decisions #102 mục 4, 7): ngày máy khách đã qua ngày hệ thống ⇒ cả ngày hệ thống hợp lệ (23:59);
+   * lấy lớn hơn với mốc mặc định của máy chủ (= ngày hệ thống + giờ máy chủ) để máy khách chậm giờ không làm hỏng mặc định.
+   */
+  private get nowStamp(): string | null {
+    const client = businessNow(this.precheck?.systemDate, new Date());
+    const server = (this.precheck?.defaultActualCheckInTime ?? '').slice(0, 16).replace(' ', 'T') || null;
+    return server && server > client ? server : client;
+  }
+
+  /** Validator ô giờ nhận thực tế: thiếu / sau hiện tại / trước ngày hệ thống ⇒ lỗi mang câu (đỏ trên ô — Y2). */
+  private actualValidator(c: AbstractControl): ValidationErrors | null {
+    if (!this.precheck) return null;
+    const issue = actualIssue(composeActual(this.precheck.defaultActualCheckInTime, c.value), this.nowStamp, this.precheck.systemDate ? `${this.precheck.systemDate.slice(0, 10)}T00:00` : null);
+    return issue ? { actualCheckIn: { messageKey: `reservation.checkIn.err.actual.${issue}` } } : null;
+  }
+
+  /** So giờ nhận thực tế với giờ chuẩn nhận phòng: «Sớm 3 giờ 10 phút so với giờ nhận chuẩn 14:00 — phụ thu nhận sớm (EAL_IN) ghi ở Folio nếu khách sạn thu» (R-06-05-13 (b), luật tiền hiện có). */
+  get vsText(): string {
+    const v = vsStandard(this.actualStamp, this.precheck?.checkInTimeStandard, 'in');
+    if (!v) return '';
+    const t = (key: string, params?: Record<string, unknown>) => this.translate.instant(key, params);
+    return t(`reservation.checkIn.vs.${v.tone}`, { d: durationText(v.minutes, t), std: this.precheck?.checkInTimeStandard ?? '' });
+  }
+
+  /** Giờ nhận thực tế sớm hơn giờ chuẩn (tô cảnh báo dòng so sánh). */
+  get early(): boolean { return vsStandard(this.actualStamp, this.precheck?.checkInTimeStandard, 'in')?.tone === 'early'; }
+
+  /** Bước XÁC NHẬN tóm tắt (dev chốt 2026-12-04): phòng, giờ nhận thực tế, so giờ chuẩn / phụ thu — hộp xác nhận ngắn của lõi. */
+  private async confirmSummary(stamp: string): Promise<boolean> {
+    const room = this.roomLabel;
+    const at = formatDateTime(stamp, DIALOG_STAMP) || stamp;
+    const ref = this.dialog.open(ConfirmationDialogComponent, {
+      data: {
+        title: this.translate.instant('reservation.checkIn.summaryTitle', { room }), message: this.translate.instant('reservation.checkIn.summary', { at, vs: this.vsText }),
+        icon: 'login', variant: 'primary', okLabel: this.translate.instant('reservation.checkIn.summaryOk'), cancelLabel: this.translate.instant('reservation.cancel'), focusOk: true,
+      },
+      disableClose: true, autoFocus: false, panelClass: ['dialog-sm', 'dialog-confirmation'],
+    });
+    return !!(await firstValueFrom(ref.afterClosed()));
+  }
+
+  /** Check-in: giờ nhận thực tế hợp lệ (lỗi ⇒ đỏ trên ô) → XÁC NHẬN tóm tắt → ghi; một ý định = một RequestId; lỗi giữ hộp; state / day ⇒ nạp lại kiểm trước. */
   async confirm(): Promise<void> {
     const p = this.precheck;
-    if (!p?.canCheckIn || !p.systemDate || this.busy || !this.hasRole(this.data.roleKey.CheckIn)) return;
+    if (this.hotelChanged || this.locked || !p?.canCheckIn || !p.systemDate || this.busy || !this.hasRole(this.data.roleKey.CheckIn)) return;
+    const time = this.form.get('actualCheckInTime')!;
+    time.updateValueAndValidity({ emitEvent: false });
+    const actual = this.actualStamp;
+    if (time.invalid || !actual) { await revealInvalidFields([this.form], this.host, this.cdr, this.destroyed); return; }   // #115: lõi hiện lỗi TRÊN ô + nhảy tới ô
+    const asked = this.roleContext.currentDepartment;
+    if (!(await this.confirmSummary(actual)) || mustStop(this.destroyed, asked, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID)) || this.hotelChanged) return;   // lessons #25
     this.busy = true;
     this.topNote = null;
     const turn = this.roleContext.currentDepartment;
     try {
-      const draft = buildCheckInPayload(this.data.room, p.systemDate.slice(0, 10), this.hasWarnings, [...this.consent], '');
+      const draft = buildCheckInPayload(this.data.room, p.systemDate.slice(0, 10), this.hasWarnings, [...this.consent], '', actual);
       const sent = await sendWithIntent(this.intent, fingerprintOf({ ...draft, warnings: p.warnings }), (requestId) => this.service.checkIn({ ...draft, requestId }));
       if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return;
       const kind = outcomeKind(sent.outcome.ok, sent.outcome.code, sent.outcome.field);
@@ -113,7 +265,7 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
       if (kind === 'ok' || (kind === 'dup' && dupAccepted(sent.attempt, saved?.status === 3 && saved.reservationRoomId === this.data.room.id))) {
         this.data.onChanged?.();
         const messages = this.responseAdapter.payload<{ consentMessages?: string[] }>(sent.res)?.consentMessages ?? [];
-        if (messages.length > 0) this.snackBar.open(messages.join(' '), undefined, { duration: 6000 });
+        if (messages.length > 0) this.gSnack.info({ title: this.translate.instant('reservation.checkIn.consentDone'), description: messages.join(' '), duration: 6000 });
         this.close(true);
         return;
       }
@@ -123,11 +275,14 @@ export class ReservationCheckInFormComponent extends BaseDialogModuleComponent<R
         this.data.onChanged?.();
         return;
       }
+      // máy chủ từ chối giờ nhận thực tế (field ActualCheckInTime — sau hiện tại / trước ngày hệ thống) ⇒ câu máy chủ TRÊN ô, không g-note (#115: placeServerFieldError của lõi, bỏ setErrors tay)
+      if (placeServerFieldError(this.form, sent.outcome.field, sent.outcome.message)) return;
       this.topNote = { tone: kind === 'state' || kind === 'busy' || kind === 'day' || kind === 'room' ? 'warn' : 'error', text: sent.outcome.message || this.translate.instant('reservation.checkIn.failed') };
       // CONFIRM_REQUIRED: cảnh báo mới xuất hiện / đã đổi sau lần kiểm trước ⇒ nạp lại kiểm trước để người dùng thấy ĐÚNG danh sách cảnh báo rồi xác nhận lại.
       if (kind === 'state' || kind === 'day' || sent.outcome.code === 'CONFIRM_REQUIRED') { this.data.onChanged?.(); this.loadPrecheck(); }
     } catch {
-      // mất phản hồi: giữ hộp + mã chờ
+      // mất phản hồi: giữ hộp + mã chờ — báo rõ, không im lặng
+      this.topNote = { tone: 'warn', text: this.translate.instant('reservation.lost') };
     } finally {
       this.busy = false;
       this.cdr.markForCheck();

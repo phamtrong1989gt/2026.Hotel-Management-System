@@ -69,6 +69,8 @@ root:
       - { field: Sex, multiValue: false }
       - { field: ConsentEmail }
       - { field: ConsentSms }
+      # Đợt 2 (A-121): ô tìm «hồ sơ còn lại» của hộp Gộp khách chỉ lấy khách chưa ẩn danh hoá, chưa bị gộp (R-03-07-2/4) — cờ lọc tuỳ chọn, SearchIgnore, điều kiện tay [AI-PROPOSED]
+      - { field: ExcludeReadOnly }
     defaultSort:
       - { field: Id, direction: desc, order: 1 }
     sortableFields: [Id, FullName, Sex, Phone, Email, Birthday, NationalityId, GuestClassId, CreatedDate, UpdatedDate]

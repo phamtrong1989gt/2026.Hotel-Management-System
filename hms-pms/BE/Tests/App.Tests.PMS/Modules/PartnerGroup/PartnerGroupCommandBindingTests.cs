@@ -34,24 +34,29 @@ public sealed class PartnerGroupCommandBindingTests
     [Fact]
     public void Sua_ThieuIsOtaHoacStatus_BiTuChoi_ThemMacDinhKhongOtaVaBat()
     {
-        var noOta = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":1,"code":"OTA","name":"Khach OTA","status":true}""", MvcJson)!;
+        var noOta = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","code":"OTA","name":"Khach OTA","status":true}""", MvcJson)!;
         noOta.IsOta.Should().BeNull("KHÔNG lặng lẽ thành false");
         var otaError = Validate(noOta).Should().ContainSingle().Subject;
         otaError.MemberNames.Should().Contain(nameof(EditPartnerGroupCommand.IsOta));
         otaError.ErrorMessage.Should().Be("Nhóm OTA không được để trống");
 
-        var noStatus = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":1,"code":"OTA","name":"Khach OTA","isOta":true}""", MvcJson)!;
+        var noStatus = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","code":"OTA","name":"Khach OTA","isOta":true}""", MvcJson)!;
         noStatus.Status.Should().BeNull("KHÔNG lặng lẽ thành true / false");
         var statusError = Validate(noStatus).Should().ContainSingle().Subject;
         statusError.MemberNames.Should().Contain(nameof(EditPartnerGroupCommand.Status));
         statusError.ErrorMessage.Should().Be("Trạng thái không được để trống");
 
-        var nullBoth = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":1,"code":"OTA","name":"Khach OTA","isOta":null,"status":null}""", MvcJson)!;
+        var nullBoth = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","code":"OTA","name":"Khach OTA","isOta":null,"status":null}""", MvcJson)!;
         Validate(nullBoth).Should().HaveCount(2);
 
-        var full = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":5,"code":"  DAI_LY ","name":" Dai ly ","isOta":false,"status":false}""", MvcJson)!;
+        var full = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":5,"expectedUpdatedDate":"2026-01-01T00:00:00","code":"  DAI_LY ","name":" Dai ly ","isOta":false,"status":false}""", MvcJson)!;
         Validate(full).Should().BeEmpty();
         (full.Code, full.Name, full.IsOta, full.Status).Should().Be(("DAI_LY", "Dai ly", false, false), "Mã / Tên cắt khoảng trắng ở setter; false giữ nguyên");
+
+        var noStamp = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":5,"code":"DAI_LY","name":"Dai ly","isOta":false,"status":false}""", MvcJson)!;
+        noStamp.ExpectedUpdatedDate.Should().BeNull();
+        Validate(noStamp).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditPartnerGroupCommand.ExpectedUpdatedDate)))
+            .Which.ErrorMessage.Should().Be(App.Modules.PMS.Application.CatalogEditStamp.ExpectedRequiredMessage, "thiếu mốc khoá lạc quan ⇒ từ chối, không ghi đè mù (A-140 C2)");
 
         var create = JsonConvert.DeserializeObject<CreatePartnerGroupCommand>("""{"code":"KHACH_LE","name":"Khach le"}""", MvcJson)!;
         Validate(create).Should().BeEmpty();
@@ -63,7 +68,7 @@ public sealed class PartnerGroupCommandBindingTests
     public void AnhXa_KhongGhiHotelIdTuLenh_GiuDungCoFalse()
     {
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var edit = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":5,"hotelId":99,"code":"DAI_LY","name":"Dai ly","isOta":false,"status":false}""", MvcJson)!;
+        var edit = JsonConvert.DeserializeObject<EditPartnerGroupCommand>("""{"id":5,"expectedUpdatedDate":"2026-01-01T00:00:00","hotelId":99,"code":"DAI_LY","name":"Dai ly","isOta":false,"status":false}""", MvcJson)!;
         edit.HotelId.Should().Be(99, "lệnh mang HotelId — dịch vụ đối chiếu (403), mapper không ghi");
 
         var existing = new PartnerGroupEntity { Id = 5, HotelId = 2, Code = "OTA", Name = "Khach OTA", IsOta = true, Status = true, CreatedUser = 9 };

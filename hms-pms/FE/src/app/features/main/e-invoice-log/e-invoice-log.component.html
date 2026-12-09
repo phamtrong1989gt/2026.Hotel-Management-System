@@ -1,0 +1,55 @@
+<!-- e-invoice-log.component.html — M1 «Tab Hoá đơn» (list chỉ đọc + hàng chip Trạng thái của lõi; ux/kinds/list.md). Hàng tab chung của module (U21).
+     #cellTpl: Số hoá đơn (đậm) · mặc định <g-cell>. #findTpl: ô lọc mặc định <g-cell-find> theo `param` của cột (khoá cột `<cột>_find` — lessons #23). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="e-invoice-log.emptyFiltered" actionLabel="e-invoice-log.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="receipt_long" title="e-invoice-log.invoices.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('displayNumber') { <span class="g-text--strong">{{ element.displayNumber }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+  @if (col.key === 'orderCount_find') {
+    <p class="g-field__note g-m-0">{{ 'e-invoice-log.bookingReferenceHint' | translate }}</p>
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'manage_search'" [title]="'e-invoice-log.title' | translate" />
+    <app-e-invoice-log-tabs page="invoices" [can]="tabAccess" />
+    @if (hasRole(roleKey.Index)) {
+      <div class="g-cluster g-cluster--between">
+        <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="e-invoice-log.chipsLabel" ariaKey="e-invoice-log.chipAria" (chipSelect)="selectStatusChip($event)" />
+        <div class="g-cluster">
+          @if (retentionCount > 0) {
+            <g-button size="sm" shape="pill" icon="history_toggle_off" [type]="retentionActive ? 'tonal' : 'outlined'" [pressed]="retentionActive"
+              [matTooltip]="'e-invoice-log.retentionTooltip' | translate: { n: retentionCount, years: ctx?.retentionYears }" (click)="toggleRetention()">
+              {{ 'e-invoice-log.retentionChip' | translate: { n: retentionCount } }}
+            </g-button>
+          }
+          <g-button size="sm" shape="pill" icon="fact_check" [type]="nightActive ? 'tonal' : 'outlined'" [pressed]="nightActive" (click)="openNightCheck()">
+            {{ (nightActive ? 'e-invoice-log.nightCheckActive' : 'e-invoice-log.nightCheck') | translate }}
+          </g-button>
+          @if (hasActiveFilter) {
+            <g-button size="sm" shape="pill" type="text" color="neutral" icon="filter_alt_off" (click)="setDefaultFind()">{{ 'e-invoice-log.clearFilter' | translate }}</g-button>
+          }
+        </div>
+      </div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="e-invoice-log.loadError" errorDescription="e-invoice-log.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

@@ -24,6 +24,7 @@ screens:
     dto: RoomAdvancedNoteDTO
     command: CreateRoomAdvancedNoteCommand
     uses: [GetByRoom, SearchNotes, Create]
+    # Đổi khách sạn khi hộp mở (lessons #25, decisions #9): KHOÁ hộp (ô chọn khoá, chân hộp chỉ còn Đóng, Lưu bị chặn) + câu room.blocks.hotelChanged; làm mới tài khoản CÙNG khách sạn ⇒ giữ nhãn đang chọn; «Tải lại tất cả» ⇒ nạp lại danh sách.
     nodes:
       - kind: form
         nodes:
@@ -31,7 +32,7 @@ screens:
 
 relations: []
 
-# M10: Xác nhận gỡ (confirm, dialog-sm): «Gỡ ghi chú [Mã] khỏi phòng?» + «Ghi chú ở danh mục chung còn nguyên»; nút Gỡ (cảnh báo) / Huỷ ⇒ Delete. GetByRoom nuôi lưới nhỏ trong hộp Sửa phòng (không phải màn riêng).
+# M10: Xác nhận gỡ (confirm, dialog-sm): «Gỡ ghi chú [Mã] khỏi phòng?» + «Bản ghi ghi chú nâng cao còn nguyên» (danh mục THEO KHÁCH SẠN — A-97; gỡ chỉ xoá dòng nối, R-02-08-6); nút Gỡ (cảnh báo) / Huỷ ⇒ Delete. GetByRoom nuôi lưới nhỏ trong hộp Sửa phòng (không phải màn riêng).
 extraScreens:
   - name: RoomAdvancedNoteDeleteConfirm
     type: confirm

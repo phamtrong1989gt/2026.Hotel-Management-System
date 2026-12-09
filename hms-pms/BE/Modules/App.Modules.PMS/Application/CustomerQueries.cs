@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using PTCore.Persistence.Base;
 
 namespace App.Modules.PMS.Application;
 
@@ -27,6 +28,10 @@ public static class CustomerQueries
     {
         var text = keyword.Trim().ToLower();
         Expression<Func<Customer, bool>> predicate = x => x.FullName.ToLower().Contains(text) || (x.Email != null && x.Email.ToLower().Contains(text));
+        // SỬA 2026-12-05 (#110 A7 — B-7): họ tên tìm KHÔNG phân biệt dấu bằng bộ lọc SẴN CÓ của lõi (như ô tìm đối tác ReservationService.Lookup) — CSDL dev collation
+        // SQL_Latin1_General_CP1_CI_AS phân biệt dấu ⇒ «Nguyen» không ra «Nguyễn». Giữ vế ToLower (CSDL thử SQLite: COLLATE không tham gia instr — xem AccentInsensitiveFilter).
+        if (AccentInsensitiveFilter.Contains<Customer>(keyword, x => x.FullName) is { } folded)
+            predicate = Or(predicate, folded);
 
         if (CustomerRules.NormalizeIdentificationCard(keyword) is { } card)
         {
@@ -92,14 +97,15 @@ public static class CustomerQueries
     /// <param name="cardKey">Số giấy tờ chuẩn hoá.</param>
     /// <param name="nationalityId">Quốc tịch.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <param name="excludeId">Hồ sơ đang SỬA (loại trừ chính nó — A-142); 0 = Thêm / CMD-04.</param>
     /// <returns>Khách hoặc null.</returns>
-    public static async Task<Customer?> FindSameDocumentAsync(ICustomerRepository repository, string? cardKey, int nationalityId, CancellationToken ct)
+    public static async Task<Customer?> FindSameDocumentAsync(ICustomerRepository repository, string? cardKey, int nationalityId, CancellationToken ct, int excludeId = 0)
     {
         if (cardKey is null)
             return null;
         var rows = await repository.SearchTopAsync(
             1,
-            x => x.IdentificationCard == cardKey && x.NationalityId == nationalityId && !x.IsAnonymized && x.MergedIntoId == null,
+            x => x.IdentificationCard == cardKey && x.NationalityId == nationalityId && !x.IsAnonymized && x.MergedIntoId == null && x.Id != excludeId,
             q => q.OrderBy(x => x.Id),
             cancellationToken: ct);
         return rows.Count == 0 ? null : rows[0];

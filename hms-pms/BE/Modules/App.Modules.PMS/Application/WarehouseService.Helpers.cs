@@ -2,11 +2,13 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using Microsoft.Extensions.Logging;
 using PTCore.Application;
 using PTCore.Common;
 using PTCore.Domain.Core;
 using PTCore.Modules.Identity.Application;
 using PTCore.Modules.Identity.Application.DTO;
+using PTCore.Persistence.Base;
 
 namespace App.Modules.PMS.Application;
 
@@ -80,6 +82,25 @@ public partial class WarehouseService
     }
 
     /// <summary>
+    /// Hàm làm gì: có phải nạn nhân bế tắc 1205 (giao dịch SERIALIZABLE của Sửa / Xoá tranh khoá khoảng với lượt ghi khác) không — dùng <see cref="SqlConcurrencyErrors.IsDeadlock"/> của lõi (không tự dò mã lỗi); huỷ yêu cầu KHÔNG tính (A-145).
+    /// </summary>
+    /// <param name="ex">Ngoại lệ bắt được.</param>
+    /// <returns><c>true</c> khi là bế tắc và không phải huỷ yêu cầu.</returns>
+    private static bool IsDeadlockVictim(Exception ex) => ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex);
+
+    /// <summary>
+    /// Hàm làm gì: phản hồi «thử lại» cho nạn nhân bế tắc — SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ <see cref="ResponseMessages.ConcurrentWrite"/>, không phải lỗi hệ thống. Tác dụng phụ: một dòng log mức Information.
+    /// </summary>
+    /// <param name="id">Id kho.</param>
+    /// <param name="action">Chữ thao tác cho log («sửa» / «xoá»).</param>
+    /// <returns>Phong bì lỗi ConcurrentWrite.</returns>
+    private APIResponse<WarehouseDTO> DeadlockResponse(int id, string action)
+    {
+        _logger.LogInformation("Bế tắc khi {Action} kho {WarehouseId} — giao dịch đã huỷ, báo người dùng thử lại.", action, id);
+        return APIResponseWith<WarehouseDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+    }
+
+    /// <summary>
     /// Hàm làm gì: ánh xạ entity sang <see cref="WarehouseDTO"/> và gắn người tạo / sửa (<see cref="MinApplicationUserDTO"/>) qua <see cref="IUserMappingService"/>.
     /// </summary>
     /// <param name="entity">Entity nguồn.</param>
@@ -111,7 +132,7 @@ public partial class WarehouseService
     }
 
     /// <summary>
-    /// Hàm làm gì: kiểm hai luật CHẶN Ngừng sử dụng của Sửa — gọi TRONG giao dịch ghi, TRƯỚC khi ánh xạ lệnh đè lên <paramref name="existing"/> (cần trạng thái CŨ). Chỉ chạy khi đổi true → false; bật lại (false → true) không điều kiện (R-02-16-13).
+    /// Hàm làm gì: kiểm hai luật CHẶN Ngừng sử dụng của Sửa — gọi TRONG giao dịch ghi SERIALIZABLE (A-145), TRƯỚC khi ánh xạ lệnh đè lên <paramref name="existing"/> (cần trạng thái CŨ). Chỉ chạy khi đổi true → false; bật lại (false → true) không điều kiện (R-02-16-13).
     /// Thứ tự (R-02-16-11): (a) Kho chính ⇒ MAIN_WAREHOUSE_NO_DEACTIVATE (không đếm gì thêm); (b) kho xuất của ≥ 1 dịch vụ ĐANG Sử dụng ⇒ USED_BY_ACTIVE_SERVICE nêu ≤ 10 mã; đều đặt lỗi dưới ô Trạng thái (<c>IsActive</c>).
     /// Cảnh báo (c) «còn tham chiếu khác» KHÔNG chặn ở máy chủ — là bước M4 của giao diện (R-02-16-12) [AI-PROPOSED; NEEDS CONFIRMATION: Q2].
     /// </summary>

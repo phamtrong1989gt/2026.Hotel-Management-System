@@ -39,6 +39,7 @@
     "saveHint": "Applies immediately, no reload needed",
     "saved": "Declaration settings saved",
     "saveFailed": "The settings were not saved, please try again",
+    "hotelChanged": "The working hotel has changed — nothing was saved. The page will reload the settings of the current hotel.",
     "reload": "Reload",
     "retry": "Retry",
     "loadError": "Could not load the declaration settings",

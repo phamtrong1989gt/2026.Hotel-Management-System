@@ -11,6 +11,9 @@ public class ReservationRoomSaveResultDTO : ICommandRequestResult
     public int? RoomId { get; set; }
     public DateTime? SystemDate { get; set; }
     public List<string> ConsentMessages { get; set; } = [];
+
+    /// <summary>Cảnh báo mềm của lệnh đợt 2 (vượt sức chứa, vướng mức Cảnh báo của GATE-03, bỏ gán phòng khi hoàn tác) — không chặn. Vượt Tồn KHÔNG còn là cảnh báo từ 2026-12-04: <c>HET_PHONG</c> chặn (decisions #95).</summary>
+    public List<string> Warnings { get; set; } = [];
     public bool IsDuplicate { get; set; }
     public string ResultCode { get; set; } = CommandRequestGuard.CodeOk;
 }

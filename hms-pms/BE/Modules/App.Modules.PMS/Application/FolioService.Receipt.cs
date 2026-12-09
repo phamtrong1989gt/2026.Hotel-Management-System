@@ -41,7 +41,7 @@ public partial class FolioService
                     new FolioReceiptFolioDTO { FolioKey = 0, Label = "FOLIO MAIN - MAIN", Pages = PagesOf(null) },
                     .. ctx.Rooms.Select(room => new FolioReceiptFolioDTO
                     {
-                        FolioKey = room.Id, Label = $"FOLIO {room.Id} - {(room.RoomId is { } id && codes.TryGetValue(id, out var code) ? code : "KXĐ")}", RoomStatus = (byte)room.Status,
+                        FolioKey = room.Id, Label = $"FOLIO {room.Id} - {(room.RoomId is { } id && codes.TryGetValue(id, out var code) ? code : FolioRules.UnassignedRoomText)}", RoomStatus = (byte)room.Status,
                         Pages = PagesOf(room.Id),
                     }),
                 ],
@@ -83,7 +83,7 @@ public partial class FolioService
             return body;
         }
 
-        var rows = await _transactions.GetAllAsync(x => x.ReservationId == ctx.Reservation.Id && pages.Contains(x.Page) && x.Page != FolioRules.CancelledPage, ct);
+        var rows = await _transactions.GetAllAsync(x => x.ReservationId == ctx.Reservation.Id && x.FolioReservationRoomId == folioRoomId && pages.Contains(x.Page) && x.Page != FolioRules.CancelledPage, ct);
         var infos = await _pageInfos.GetAllAsync(x => x.ReservationId == ctx.Reservation.Id && x.FolioReservationRoomId == folioRoomId, ct);
         var types = await ServiceTypeNamesAsync(rows.Select(x => x.ServiceId).Distinct().ToList(), ct);
         var rowIds = rows.Where(x => x.BillType == (byte)EBillType.BillItems).Select(x => x.Id).ToList();
@@ -92,7 +92,7 @@ public partial class FolioService
         foreach (var number in pages)
         {
             var pageRows = rows.Where(x => x.Page == number).OrderBy(x => x.DateSystem).ThenBy(x => x.Id).ToList();
-            var info = infos.FirstOrDefault();
+            var info = infos.FirstOrDefault(x => x.Page == number);
             var totals = FolioRules.ReceiptTotals(pageRows.Select(x => (x.Nature, x.PaymentKind, x.Total)));
             body.Sections.Add(new FolioReceiptSectionDTO
             {
@@ -147,7 +147,7 @@ public partial class FolioService
 
             try
             {
-                var action = $"ReceiptPrint: {ctx.Reservation.OrdererFullName} đơn {ctx.Reservation.Id}, Folio {(key == 0 ? "MAIN" : key.ToString())}, trang {(model.Page is { } p ? p.ToString() : "tất cả")}";
+                var action = $"ReceiptPrint: đơn {ctx.Reservation.Id}, Folio {(key == 0 ? "MAIN" : key.ToString())}, trang {(model.Page is { } p ? p.ToString() : "tất cả")}";
                 await _logService.AddLogsAsync([new LogLine("Folio", ctx.Reservation.Id.ToString(), action)]);
             }
             catch (Exception ex)

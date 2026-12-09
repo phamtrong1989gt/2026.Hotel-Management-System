@@ -63,7 +63,7 @@ test('form: đúng bảy control khớp DECLARATION_SETTING_KEYS; ô giờ có �
 test('Lưu: đọc lại + gộp ô chưa chạm TRƯỚC khi gửi; mã lấy từ SaveIntent theo mốc vừa đọc TRƯỚC khi gọi API; khép ý định chỉ sau Thành công; lỗi máy chủ đặt dưới ô', () => {
   const save = bodyOf('async save\\(\\)');
   assert.match(save, /if \(!this\.canSaveNow\)/);
-  const order = ['const held = fingerprintOf(this.form.getRawValue());', 'const serverMark = await this.mergeLatest();', 'if (serverMark === null) return;', 'const requestId = this.intent.next(held, fingerprintOf(values), serverMark);',
+  const order = ['const held = fingerprintOf(this.form.getRawValue());', 'const serverMark = await this.mergeLatest(hotelId);', 'if (serverMark === null) return;', 'const requestId = this.intent.next(held, fingerprintOf(values), serverMark);',
     'this.service.saveSetting(buildPayload(values, requestId))', 'if (!outcome.ok)', 'placeServerFieldError(this.form, outcome.field, outcome.message)', 'this.intent.finish();',
     'if (result?.item && !result.isDuplicate) this.apply(result.item);', 'this.loadSetting()'];
   let at = -1;
@@ -94,9 +94,9 @@ test('khoá form khi đang lưu HOẶC đang nạp lại: `inert` trên form (kh
   assert.match(component, /get locked\(\): boolean \{ return this\.saving \|\| this\.loading; \}/);
   assert.match(html, /<form [^>]*\[attr\.inert\]="locked \? '' : null"/);
   const save = bodyOf('async save\\(\\)');
-  assert.ok(save.indexOf('this.saving = true;') < save.indexOf('this.mergeLatest()'), 'khoá trước khi đọc lại');
+  assert.ok(save.indexOf('this.saving = true;') < save.indexOf('this.mergeLatest('), 'khoá trước khi đọc lại');
   assert.ok(save.indexOf('this.loadSetting()') < save.indexOf('this.saving = false;'), 'cờ nạp bật trước khi nhả cờ lưu');
-  assert.match(bodyOf('loadSetting\\(\\): void'), /^loadSetting\(\): void \{\s*this\.loading = true;/);
+  assert.match(bodyOf('loadSetting\\(\\): void'), /^loadSetting\(\): void \{\s*this\.loadRequest\?\.unsubscribe\(\);\s*this\.loading = true;/);
 });
 
 test('mẫu: đúng loại ô, MỘT nút Lưu (khoá theo canSaveNow), «Đặt lại» chỉ khi đã đổi, cả hai ẩn khi thiếu quyền; pill «Đang dùng mặc định»', () => {

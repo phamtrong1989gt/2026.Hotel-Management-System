@@ -28,8 +28,6 @@ public partial class FolioService
             return input;
         if (m.Note is { } note && note.Trim().Length > FolioRules.ReasonMaxLength)
             return RejectField<FolioPostResultDTO>(nameof(m.Note), "Ghi chú tối đa 500 ký tự");
-        if (m.PriceReason is { } reason && reason.Trim().Length > FolioRules.ReasonMaxLength)
-            return RejectField<FolioPostResultDTO>(nameof(m.PriceReason), FolioRules.MsgReasonTooLong);
         if (m.Price is < 0)
             return RejectField<FolioPostResultDTO>(nameof(m.Price), FolioRules.MsgPriceNegative);
         if (m.Price is > FolioRules.MaxPrice)
@@ -45,7 +43,8 @@ public partial class FolioService
         return null;
     }
 
-    private async Task<FolioAttempt<FolioPostResultDTO>> RunPostServiceAsync(PostFolioServiceCommand m, TimeSpan timeout, CancellationToken ct)
+    /// <param name="requireCheckin">ĐỢT 3 (M7, R-08-02-31): dòng của lô «ghi theo số phòng» ⇒ phòng-đơn phát sinh PHẢI còn Checkin, đọc DƯỚI khoá phòng-đơn (mặc định false: K13 thường nhận Giữ chỗ / Đang ở).</param>
+    private async Task<FolioAttempt<FolioPostResultDTO>> RunPostServiceAsync(PostFolioServiceCommand m, TimeSpan timeout, CancellationToken ct, bool requireCheckin = false)
     {
         var requestId = CommandRequestGuard.Normalize(m.RequestId);
         var (context, date, stop) = await BeginAsync<FolioPostResultDTO>(m.ReservationId!.Value, m.ExpectedDate, exclusive: false, timeout, ct);
@@ -74,18 +73,19 @@ public partial class FolioService
         var page = m.Page!.Value;
         if (CheckTarget(ctx, m.FolioReservationRoomId, page, maxPage) is { } blocked)
             return StopWith(blocked);
+        if (await InvoiceLockedTargetAsync(ctx.Reservation.Id, m.FolioReservationRoomId, page, ct) is { } invoiced)   // GATE-09 phần hoá đơn MOD-09 (F-09-06 R-09-06-45, #35)
+            return StopWith(invoiced);
         if (type.RequireRoom && m.UseReservationRoomId is null)
             return StopAt(nameof(m.UseReservationRoomId), FolioRules.MsgRoomRequired);
         if (CheckUseRoom(ctx, m.UseReservationRoomId, anyStatus: false) is { } roomBlocked)
             return StopWith(roomBlocked);
         var useRoom = m.UseReservationRoomId is { } useId ? ctx.Rooms.First(x => x.Id == useId) : null;
+        if (requireCheckin && useRoom?.Status != EReservationRoomStatus.Checkin)
+            return Stop(FolioRules.RowNotCheckin, "Phòng-đơn không còn đang Checkin");
 
-        // ── Giá (R-08-02-10): chỉ sửa khi IsAllowEditPrice; khác niêm yết ⇒ lý do bắt buộc ──
+        // ── Giá (R-08-02-10): chỉ sửa khi IsAllowEditPrice; khác niêm yết không hỏi lý do, chỉ ghi nhật ký hai giá ──
         var listPrice = service.Price;
         var price = service.IsAllowEditPrice && m.Price is { } typed ? typed : listPrice;
-        var priceReason = FolioRules.Clean(m.PriceReason);
-        if (price != listPrice && CheckReason(m.PriceReason, FolioRules.MsgReasonRequired, FolioRules.MsgReasonTooLong) is { } reasonError)
-            return StopAt(nameof(m.PriceReason), reasonError);
 
         decimal quantity;
         decimal itemSum = 0;
@@ -124,11 +124,12 @@ public partial class FolioService
             return StopAt(nameof(m.Quantity), FolioRules.MsgTotalLimit);
 
         var row = NewRevenue(ctx, service, bindingCode, useRoom, m.FolioReservationRoomId, page, price, quantity, discountRate, discountPrice, amounts, FolioRules.Clean(m.Note), date, (byte)service.BillType);
+        await LockStockProductsAsync([], items?.Select(x => x.ProductId), timeout, ct);   // K59 (A-118, R-12-05-16): khoá Product TRƯỚC lần ghi đầu
         await InsertAsync(row, items, ct);
 
         var lines = new List<string> { $"Folio: {FolioRules.FolioName(m.FolioReservationRoomId)}, trang {page}", $"Total: {FolioRules.FormatMoney(row.Total)}" };
         if (price != listPrice && service.BillType == EBillType.Default)
-            lines.Add($"Giá khác niêm yết: niêm yết {FolioRules.FormatMoney(listPrice)}, dùng {FolioRules.FormatMoney(price)}, lý do: {ChangeLogTextQuote(priceReason)}");
+            lines.Add($"Giá khác niêm yết: niêm yết {FolioRules.FormatMoney(listPrice)}, dùng {FolioRules.FormatMoney(price)}");
         await LogAsync("Transaction", row.Id, "PostService", lines);
 
         var bills = await _transactions.SumByBillAsync(ctx.Reservation.Id, ct);
@@ -141,6 +142,8 @@ public partial class FolioService
         var linked = (await _productsServices.GetAllAsync(x => x.ServiceId == service.Id, ct)).Select(x => x.ProductId).ToHashSet();
         if (linked.Count == 0)
             return (null, FolioRules.MsgNoProductLinked);
+        if (lines is not null && lines.Any(x => x is null))   // phần tử null trong JSON ⇒ từ chối, không để chạm NullReference (lỗi 500)
+            return (null, FolioRules.MsgNullLine);
         var wanted = (lines ?? []).Where(x => x.Quantity != 0).ToList();
         if (wanted.Count == 0)
             return (null, "Cần ít nhất một sản phẩm có số lượng khác 0");

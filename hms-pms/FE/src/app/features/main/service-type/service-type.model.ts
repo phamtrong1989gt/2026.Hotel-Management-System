@@ -7,6 +7,12 @@
 /** Cỡ trang MẶC ĐỊNH của danh sách = 50 (R-02-09-22; model.yaml root.listStandard.pageSize.default). BE tự ép 50 khi không gửi và cắt ở 100 (NormalizePageSize); màn đọc hằng này ở accessor `defaultPageSize`. */
 export const SERVICE_TYPE_PAGE_SIZE = 50;
 
+/** Icon của nhãn Bản chất trong lưới (UL25: mọi trạng thái hiện ICON + CHỮ); khoá = giá trị `EServiceTypeNature` (0 Doanh thu · 1 Thanh toán). */
+export const SERVICE_TYPE_NATURE_ICONS: { [value: string]: string } = { 0: 'receipt_long', 1: 'payments' };
+
+/** Icon của nhãn Loại thanh toán trong lưới; khoá = giá trị `EServiceTypePaymentKind` (0 Thanh toán · 1 Đặt cọc · 2 Hoàn tiền · 3 Ghi công nợ đối tác). */
+export const SERVICE_TYPE_PAYMENT_KIND_ICONS: { [value: string]: string } = { 0: 'payments', 1: 'savings', 2: 'undo', 3: 'account_balance' };
+
 /** Giá trị số của EServiceTypeNature (model.yaml enums): Revenue «Doanh thu» = 0 · Payment «Thanh toán» = 1 (R-02-09-8). */
 export const SERVICE_TYPE_NATURE = { Revenue: 0, Payment: 1 } as const;
 
@@ -37,6 +43,8 @@ export class ServiceTypeDTO {
 // ─── Command (khung dữ liệu của hộp — sao chép DTO vào form; thân GỬI đi do service-type-payload.util dựng) ──
 export class ServiceTypeCommand {
   id?: number;
+  /** Chỉ lệnh SỬA: mốc khoá lạc quan (`updatedDate ?? createdDate` NGUYÊN CHUỖI của bản ghi đang sửa — A-140 C2; dựng bằng `withEditStamp` của features/shared/catalog-edit-stamp.util). */
+  expectedUpdatedDate?: string | null;
   code?: string;
   name?: string;
   nature?: number | null;

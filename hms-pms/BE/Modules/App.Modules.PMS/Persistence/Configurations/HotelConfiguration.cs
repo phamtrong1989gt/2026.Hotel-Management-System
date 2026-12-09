@@ -32,5 +32,8 @@ public sealed class HotelConfiguration : IEntityTypeConfiguration<Hotel>
         builder.Property(x => x.SettingCheckOutTime).HasColumnType("varchar(10)");
         builder.Property(x => x.DefaultServiceCharge).HasPrecision(5, 3);
         builder.Property(x => x.DefaultTaxRate).HasPrecision(5, 3);
+
+        // Khoá lạc quan của lệnh Sửa + ChannelSync (A-140 C2, A-142, CatalogEditStamp): UPDATE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — người khác ghi chen giữa lúc nạp và lúc lưu ⇒ 0 dòng ⇒ ERR-STATE. Không đổi lược đồ.
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
     }
 }

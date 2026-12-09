@@ -1,0 +1,112 @@
+<!-- adjust-after/folio-adjust-after-form.component.html — M21 «Điều chỉnh sau Check-out / sau đóng ngày» (form-dialog FULLSCREEN, tông warn; F-08-08): hậu quả · Balance đơn · dòng (gốc / bổ sung / đảo dấu) ·
+     «Tính lại» (máy chủ) · bill bị chạm (trước · S · cân · sau) · dòng cân · bill điều chỉnh + lý do. Số tiền chỉ lấy từ máy chủ. KHÔNG SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="history_edu" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="8" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.adjustAfter.loadError" (retry)="open()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.adjustAfter.consequence' | translate }}</span></div>
+      @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      <p class="g-text--muted g-m-0">{{ 'folio.adjustAfter.band' | translate: { ref: data.bookingReference, balance: money(head?.orderBalance ?? 0), date: (systemDate ?? '') | date: 'dd/MM/yyyy' } }}</p>
+
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">edit_note</mat-icon><span>{{ 'folio.adjustAfter.linesGroup' | translate }}</span></h3>
+        <table class="g-table" role="grid">
+          <thead>
+            <tr><th>{{ 'folio.adjustAfter.col.kind' | translate }}</th><th>{{ 'folio.adjustAfter.col.source' | translate }}</th><th>{{ 'folio.adjustAfter.col.input' | translate }}</th><th class="g-num">{{ 'folio.col.totalFirstTax' | translate }}</th><th class="g-num">{{ 'folio.col.totalService' | translate }}</th><th class="g-num">{{ 'folio.amountBox.col.taxRate' | translate }}</th><th class="g-num">{{ 'folio.col.totalTax' | translate }}</th><th class="g-num">{{ 'folio.adjustAfter.col.total' | translate }}</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (line of lines; track $index; let i = $index) {
+              <tr>
+                <td>{{ ('folio.adjustAfter.kind.' + line.kind) | translate }}</td>
+                <td>
+                  @if (line.kind === 'add') {
+                    <ct-select-for-storage plain class="input-sm" [dataSource]="revenueOptions" valueField="id" nameField="name" [isNumber]="true" [ngModel]="line.serviceId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'serviceId', $event)" [label]="'folio.adjustAfter.col.source' | translate" />
+                  } @else {
+                    {{ line.rootId }} · {{ rowOf(line.rootId)?.serviceName ?? '' }} ({{ money(rowOf(line.rootId)?.total ?? 0) }})
+                  }
+                </td>
+                <td>
+                  @if (line.kind === 'edit') {
+                    <div class="g-cluster">
+                      <ct-select-for-storage plain class="input-sm" [dataSource]="modeOptions" valueField="id" nameField="name" [isNumber]="false" [ngModel]="line.mode" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'mode', $event)" [label]="'folio.adjustAfter.col.input' | translate" />
+                      @if (line.mode === 'amount') {
+                        <ct-money class="input-sm" [ngModel]="line.amount" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'amount', $event)" [maxDecimals]="0" />
+                      } @else if (line.mode === 'percent') {
+                        <ct-money class="input-sm" [ngModel]="line.percent" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'percent', $event)" [maxDecimals]="3" [currency]="''" />
+                      } @else {
+                        <ct-money class="input-sm" [ngModel]="line.quantity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'quantity', $event)" [maxDecimals]="3" [currency]="''" />
+                      }
+                    </div>
+                  } @else if (line.kind === 'add') {
+                    <div class="g-cluster">
+                      <ct-money class="input-sm" [ngModel]="line.price" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'price', $event)" [maxDecimals]="0" />
+                      <ct-money class="input-sm" [ngModel]="line.quantity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'quantity', $event)" [maxDecimals]="3" [currency]="''" />
+                    </div>
+                  } @else {
+                    @if (rowOf(line.rootId)?.isCash && rowOf(line.rootId)?.sourceShiftClosed) {
+                      <ct-slide-toggle [ngModel]="line.hasRealCash !== false" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setLine(line, 'hasRealCash', $event)" [label]="'folio.adjustAfter.realCash' | translate" />
+                    } @else { — }
+                  }
+                </td>
+                @let calc = preview?.lines?.[i];
+                <td class="g-num">{{ calc ? money(calc.totalFirstTax) : '—' }}</td>
+                <td class="g-num">{{ calc ? money(calc.totalService) : '—' }}</td>
+                <td class="g-num">{{ calc && calc.taxRate !== undefined ? rate(calc.taxRate) : '—' }}</td>
+                <td class="g-num">{{ calc ? money(calc.totalTax) : '—' }}</td>
+                <td class="g-num g-text--strong">{{ calc ? money(calc.total) : '—' }}</td>
+                <td><g-button type="text" size="sm" icon="delete" color="danger" [iconOnly]="true" [ariaLabel]="'folio.adjustAfter.removeLine' | translate" (click)="removeLine(i)" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="g-cluster">
+          <g-button type="outlined" size="sm" icon="add" (click)="addLine()">{{ 'folio.adjustAfter.addLine' | translate }}</g-button>
+          <g-button size="sm" icon="calculate" [disabled]="saving || lines.length === 0" (click)="recompute()">{{ 'folio.adjustAfter.recompute' | translate }}</g-button>
+        </div>
+      </section>
+
+      @if (preview) {
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ 'folio.adjustAfter.billsGroup' | translate }}</span></h3>
+          <table class="g-table" role="grid">
+            <thead><tr><th>{{ 'folio.col.page' | translate }}</th><th class="g-num">{{ 'folio.adjustAfter.col.before' | translate }}</th><th class="g-num">S</th><th class="g-num">{{ 'folio.adjustAfter.col.balancing' | translate }}</th><th class="g-num">{{ 'folio.adjustAfter.col.after' | translate }}</th></tr></thead>
+            <tbody>
+              @for (b of preview.bills; track b.page) {
+                <tr>
+                  <td>MAIN · {{ b.page }}</td><td class="g-num">{{ money(b.balanceBefore) }}</td><td class="g-num">{{ money(b.sum) }}</td><td class="g-num">{{ money(b.balancingTotal) }}</td>
+                  <td class="g-num" [class.g-text--error]="b.balanceAfter !== 0">{{ money(b.balanceAfter) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @for (b of balances; track $index) {
+            <div class="g-cluster">
+              <span>{{ ('folio.adjustAfter.balanceKind.' + b.kind) | translate }} · {{ 'folio.col.page' | translate }} {{ b.page }}</span>
+              <ct-select-for-storage plain class="input-sm" [dataSource]="paymentOptions[b.kind] ?? []" valueField="id" nameField="name" [isNumber]="true" [ngModel]="b.serviceId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setBalance(b, 'serviceId', $event)" [label]="'folio.adjustAfter.method' | translate" />
+              <ct-money class="input-sm" [ngModel]="b.amount" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setBalance(b, 'amount', $event)" [maxDecimals]="0" />
+              <ct-textbox class="input-sm" plain [label]="'folio.paymentRef' | translate" [ngModel]="b.paymentRef" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setBalance(b, 'paymentRef', $event)" [maxlength]="50" />
+            </div>
+          }
+        </section>
+      }
+
+      <div class="g-form-row g-form-row--3">
+        <ct-field type="number" [options]="controlOptions.page" />
+        <ct-field type="textarea" class="g-col-full" [options]="controlOptions.reason" />
+      </div>
+      @if (!canConfirm) {
+        <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.adjustAfter.recomputeFirst' | translate }}</p>
+      }
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Adjust" [saveApi]="saveApi" [saveLabel]="'folio.adjustAfter.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

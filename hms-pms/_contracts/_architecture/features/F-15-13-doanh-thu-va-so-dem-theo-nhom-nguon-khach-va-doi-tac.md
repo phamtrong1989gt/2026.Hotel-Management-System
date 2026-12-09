@@ -21,6 +21,8 @@ open: []
 
 # F-15-13 — Doanh thu và số đêm theo nhóm nguồn khách và đối tác
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho Quản lý khách sạn, Chủ sở hữu và Kế toán xem **doanh thu (đã gồm thuế và phí) và số đêm phòng** của MỘT khách sạn trong một khoảng ngày kinh doanh, nhóm theo **nhóm nguồn khách của đơn** hoặc theo **đối tác của đơn**, kèm tổng và tỷ trọng, để biết nguồn khách nào mang lại doanh thu và đêm phòng. **Chỉ đọc**: không thay báo cáo doanh thu theo nhóm dịch vụ (F-15-04) và không phải báo cáo theo kênh bán (để giai đoạn 2 cùng MOD-16, D78).
 

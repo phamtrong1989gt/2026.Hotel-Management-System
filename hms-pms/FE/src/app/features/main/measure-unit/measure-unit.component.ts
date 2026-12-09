@@ -38,7 +38,7 @@ export class MeasureUnitComponent extends BaseMainModuleComponent<UnitDTO, Measu
     // dev chốt N ⇒ khai `// CODE-LEN: N` và `width = N × 9 + 20` (không quickFilter).
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27 / L10: cột trạng thái KHÔNG khai độ rộng — lõi tự tính
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),
@@ -60,6 +60,11 @@ export class MeasureUnitComponent extends BaseMainModuleComponent<UnitDTO, Measu
    */
   constructor(injector: Injector) {
     super(injector, MeasureUnitService);
+    this.startStatusChips();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu khi đổi khách sạn) hàng chip trạng thái: bộ nối mới của lớp nền ⇒ mọi số đếm về dấu chờ, lượt `Count` cũ bị huỷ; số mới đếm sau lượt tải lưới thành công kế tiếp. */
+  private startStatusChips(): void {
     this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
   }
 
@@ -70,13 +75,30 @@ export class MeasureUnitComponent extends BaseMainModuleComponent<UnitDTO, Measu
 
   /**
    * Cỡ trang MẶC ĐỊNH của màn = 50 (R-01-03-18; spec `model.yaml` root.listStandard.pageSize.default): ghi đè accessor của lớp nền (`BaseMainModuleComponent.defaultPageSize`, platform ui/base 1.12.0) —
-   * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. Deep-link / tải lại giữ cỡ trang người dùng đã chọn (URL có `pageSize`). BE kẹp tối đa 100 (`UnitService.NormalizePageSize`).
+   * dùng cho `params` lúc dựng, «Xóa bộ lọc» và paginator. Deep-link / tải lại giữ cỡ trang người dùng đã chọn (URL có `pageSize`). BE kẹp tối đa 100 (`ListStandard.ClampPageSize` ở `UnitService`).
    */
   protected override get defaultPageSize(): number { return MEASURE_UNIT_PAGE_SIZE; }
 
-  /** Đổi VAI TRÒ (`account`) ⇒ khách sạn đang mở đổi (A-83, A-97): dòng và số đếm đang hiện là của khách sạn cũ ⇒ tải lại lưới. Ngữ cảnh đổi kiểu khác: không làm gì. */
+  /** Đơn vị của vai trò ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /**
+   * Ngữ cảnh đổi tại chỗ (A-83, A-97; A-140 C7 — khuôn của booking-status.component.ts). Chỉ xử lý `account`. Cùng đơn vị (làm mới tài khoản / quyền) ⇒ tải lại lưới, GIỮ bộ lọc.
+   * Đổi đơn vị ⇒ khách sạn khác: bỏ NGAY dòng + tổng số + số đếm chip của khách sạn cũ (kể cả khi lượt tải mới lỗi), rồi xoá bộ lọc cũ và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay).
+   * Hộp Thêm / Sửa đang mở tự chặn Lưu / Xoá (`hotelChanged` của hộp). Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
+   */
   protected override onContextChanged(change: ContextChange): void {
-    if (change.kind === 'account') this.search();
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (department === this.loadedDepartment) {
+      this.search();
+      return;
+    }
+    this.loadedDepartment = department;
+    this.listData = [];
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
   }
 
   // historyPageAction + historyRowAction BẮT BUỘC (gate check:history HIS-01/02); baseHelpAction tự ẩn khi i18n chưa có {prefix}.helpBody.

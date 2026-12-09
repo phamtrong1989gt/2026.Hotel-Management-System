@@ -22,6 +22,8 @@ open: []
 
 # F-15-15 — Tỷ lệ huỷ và NoShow
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho Quản lý khách sạn và Chủ sở hữu xem, trong một khoảng ngày của MỘT khách sạn, **bao nhiêu phòng-đơn bị huỷ (Cancel) và không đến (NoShow) trên tổng số phòng-đơn đã đặt**, tính theo ngày nhận của phòng-đơn (mặc định) hoặc theo ngày đặt của đơn (ô Tính theo), nhóm theo loại phòng hoặc nhóm nguồn khách, kèm tổng **phí huỷ đã ghi** từ giao dịch `CANCEL_FEE`, để biết nguồn và loại phòng nào hay bị huỷ và khoản phí đã thu. **Chỉ đọc.**
 

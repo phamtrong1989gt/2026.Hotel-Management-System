@@ -26,6 +26,7 @@ import { errorInterceptor } from '@core/http/error.interceptor';
 import { syncInterceptor } from '@core/http/sync.interceptor';
 import { uploadProgressInterceptor } from '@core/http/upload-progress.interceptor';
 import { provideApiBase } from '@core/config/api-config';
+import { provideAdaptiveToolbar } from '@core/config/adaptive-toolbar.config';
 import { provideCategory } from '@modules/category/category.config';
 import { provideAccount } from '@modules/identity/account/account.config';
 import { AccountService } from '@modules/identity/account/account.service';
@@ -106,6 +107,9 @@ export const appConfig: ApplicationConfig = {
   { provide: MatPaginatorIntl, useClass: CustomMatPaginatorIntl },
   // 2026-10-01: toast lỗi HTTP chung (errorInterceptor) cùng kiểu g-snackbar — core khai ERROR_NOTIFIER, ui cấp bản này. Bỏ dòng = toast thô cũ.
   provideGSnackbarErrorNotifier(),
+  // Nâng lõi 7.2 (D-CORE-194, phiếu HMS-PMS-to-7.2): hàng công cụ của lõi — nút đầu màn thu thành biểu tượng, chip trạng thái gom «+N»,
+  // hàng «Bộ lọc nâng cao» + bộ lọc đã lưu trên mọi màn danh sách trang (bảng con / hộp thoại giữ như cũ). Bỏ dòng = bố cục không co giãn.
+  provideAdaptiveToolbar(),
     provideHttpClient(withXhr(), 
       // 11.150: syncInterceptor đọc X-*-Version. review 2026-10-06 (lượt 2 n-C): uploadProgressInterceptor PHẢI đứng cuối (sát backend) —
       // nghe tiến độ tải lên ngoài zone rồi đưa sự kiện về zone trước khi tới các interceptor khác.

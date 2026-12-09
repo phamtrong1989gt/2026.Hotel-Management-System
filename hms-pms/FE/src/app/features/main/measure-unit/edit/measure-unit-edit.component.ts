@@ -21,6 +21,8 @@ import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 import {
   MEASURE_UNIT_CODE_PATTERN, isUnitRenamed,
   UnitCommand, UnitDTO, UnitReferenceCountDTO,
@@ -78,6 +80,43 @@ export class MeasureUnitEditComponent
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
   }
 
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7, lessons #25 — khuôn `hotelTurn` của booking-status / `writeGuard` của notification-rule) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('measure-unit.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
+  // ── KHOÁ LẠC QUAN (A-140 C2) ──────────────────────────────────────────────────
+
+  /**
+   * Gửi Sửa kèm `expectedUpdatedDate` = mốc của bản ghi HIỆN TẠI của hộp (`data.dto`: GetById lúc mở; «Lưu» giữ hộp thì footer đã thay bằng bản vừa lưu — phản hồi Edit có `id`).
+   * ERR-STATE (máy chủ: «đã được người khác thay đổi», trường `ExpectedUpdatedDate`) ⇒ nạp lại bản MỚI NHẤT vào hộp (GetById) rồi trả phong bì để footer toast câu của máy chủ, giữ hộp.
+   * Tham số: `payload` giá trị form (+ cờ riêng của lệnh). Trả về: phong bì Edit. Tác dụng phụ: PUT Edit; có thể GET GetById.
+   */
+  private async submitEdit(payload: Record<string, unknown>): Promise<any> {
+    const res = await firstValueFrom(this.service.edit(withEditStamp(payload, this.data?.dto) as unknown as UnitCommand));
+    if (isStaleReply(this.responseAdapter.mutation(res))) this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, UnitCommand);
+    return res;
+  }
+
   // ── LƯU (Create / Edit) + M5 + M4 ───────────────────────────────────────────
 
   /**
@@ -85,6 +124,7 @@ export class MeasureUnitEditComponent
    * hoặc `null` khi người dùng Từ chối M4 / M5 — footer không toast, không đóng.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveUnit(isEdit);
   };
@@ -114,7 +154,8 @@ export class MeasureUnitEditComponent
         if (deactivating && !(await this.confirmDeactivate(refs.items, refs.total))) return null;   // Từ chối M4 ⇒ không ghi, giữ hộp (R-01-03-8)
       }
     }
-    return firstValueFrom(this.service.edit({ ...value, confirmUnitRename }));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đếm / hỏi M5 · M4 ⇒ không gửi (lessons #25)
+    return this.submitEdit({ ...value, confirmUnitRename });
   }
 
   /**
@@ -183,6 +224,7 @@ export class MeasureUnitEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     const refs = await this.loadReferences(id);
     if (refs.error) return { ok: false, message: refs.error.message };
     return refs.total > 0 ? { ok: false, message: this.translate.instant('measure-unit.deleteBlocked', { n: refs.total }) } : { ok: true };

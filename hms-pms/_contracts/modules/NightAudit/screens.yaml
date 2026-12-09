@@ -1,11 +1,11 @@
-# SCREEN SPEC — NightAudit (Ngày hệ thống) — format SLS 3.1.0
-# NGUỒN: F-11-01 mục «Giao diện» M1 (dev duyệt 2026-11-21, UI-11-01-1…5) + prep-prompt «DEV CHỐT» mục 4: mở từ mục menu «Ngày hệ thống», KHÔNG chip ở thanh đầu.
-# Menu của khung chỉ điều hướng theo đường dẫn ⇒ route `night-audit` = trang chứa một thẻ + tự mở hộp M1 (đóng hộp còn nút «Xem ngày hệ thống») [AI-PROPOSED].
+# SCREEN SPEC — NightAudit (Ngày hệ thống · Đóng ngày) — format SLS 3.1.0
+# NGUỒN: F-11-01 M1 (đợt 1) · F-11-02 M1–M3, F-11-03 M1–M3, F-11-04 M1–M2 mục «Giao diện» (dev duyệt 2026-11-21, A-81) · prep-prompt-dot2.md (A-114) · F-11-05 M1–M2, F-11-06 M1 · prep-prompt-dot3.md (A-135).
+# Đợt 2 / 3: UI/UX HOÃN (state Bước 1b) — bố cục chi tiết theo mục Giao diện của từng tệp chức năng; nợ ghi ở ui-debt.md.
 module: NightAudit
 
-screenCount: 1
+screenCount: 10
 
-uxBrief: "Người trực ca xem nhanh khách sạn đang ở ngày kinh doanh nào và lệch ngày đồng hồ bao nhiêu; chỉ đọc."
+uxBrief: "Người trực ca xem ngày hệ thống; lễ tân ca đêm xem trước bộ kiểm rồi đóng ngày; quản lý mở lại ngày vừa đóng trong hạn, sửa ngày hệ thống khi nhập sai và rà soát dữ liệu các ngày đã qua; kế toán tra nhật ký đóng ngày."
 
 feDomain:
   parent: features
@@ -15,7 +15,7 @@ feDomain:
   endpointMode: raw
 
 screens:
-  # M1: hộp «Ngày hệ thống» (detail-dialog, dialog-md, chỉ đọc): đầu hộp nút «Tải lại»; thân ct-info inline 4 ô; g-note cảnh báo khi LagDays >= 2 hoặc < 0; chưa có dòng => g-empty-state; footer chỉ «Đóng».
+  # M1 (đợt 1): hộp «Ngày hệ thống» (detail-dialog, dialog-md, chỉ đọc).
   - name: NightAuditCurrentDateDetail
     type: detail-dialog
     ui: { goal: "Biết ngay ngày hệ thống của khách sạn đang chọn và mức lệch với ngày đồng hồ.", emphasis: [businessDate] }
@@ -29,6 +29,222 @@ screens:
           - { field: businessDate }
           - { field: clockDate }
           - { field: lagDays }
+
+  # F-11-02 M1: trang Đóng ngày — mượn khuôn analytics-dashboard (UI-11-02-1): ct-info ngang D · C · D+1, dải trạng thái, ô số, thẻ Kết quả kiểm + thẻ Vướng (phân trang 50 / 100, lọc Module · Mức). Nút Kiểm tra lại (viền) · Đóng ngày (chính; khoá theo R-11-02-54).
+  - name: NightAuditCloseBoard
+    type: analytics-dashboard
+    ui: { goal: "Xem trước mọi điều kiện đóng ngày và biết còn vướng nào phải xử lý.", emphasis: [businessDate, nextDate] }
+    uses: [PreviewClose, CloseIssues]
+    nodes:
+      - kind: detail
+        dto: NightAuditClosePreviewDTO
+        uses: [PreviewClose]
+        nodes:
+          - [ { field: businessDate }, { field: clockDate }, { field: nextDate } ]
+      - kind: readonly-table
+        title: "Kết quả kiểm"
+        dto: NightAuditCheckRowDTO
+        uses: [PreviewClose]
+        columns:
+          - { field: checkCode }
+          - { field: module }
+          - { field: status }
+          - { field: issueCount }
+          - { field: durationMs }
+      - kind: readonly-table
+        title: "Vướng"
+        dto: NightAuditIssueDTO
+        uses: [CloseIssues]
+        columns:
+          - { field: level }
+          - { field: issueCode }
+          - { field: message }
+          - { field: module }
+          - { field: groupKey }
+          - { field: actorName }
+
+  # F-11-02 M2: hộp xác nhận đóng ngày (dialog-xl, hộp tự dựng — UI-11-02-3): chạy lại xem trước khi mở (R-11-02-55); một ô Lý do (10–500) cho MỖI mã kiểm mức R; Ghi chú tuỳ chọn ≤ 500; RequestId theo features/shared/request-intent.util.ts (bài học #22).
+  - name: NightAuditCloseConfirm
+    type: form-dialog
+    mode: create-only
+    ui: { goal: "Xác nhận đóng ngày, nhập lý do cho mỗi mã kiểm cần lý do.", emphasis: [checkReasons] }
+    dialog: { size: xl, variant: primary }
+    dto: NightAuditClosePreviewDTO
+    command: CloseDayCommand
+    uses: [PreviewClose, CloseDay]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: checkReasons, control: textarea }
+          - { field: note, control: textarea }
+
+  # F-11-03 M1: trang Mở lại ngày — mượn khuôn analytics-dashboard: ct-info D' · ngày được mở lại · Hạn mở lại (DeadlineState) · tổng vướng; dải trạng thái; thẻ Kết quả kiểm + thẻ Vướng.
+  - name: NightAuditReopenBoard
+    type: analytics-dashboard
+    ui: { goal: "Biết có mở lại được ngày vừa đóng không và còn vướng gì.", emphasis: [reopenDate, deadline] }
+    uses: [PreviewReopen, ReopenIssues]
+    nodes:
+      - kind: detail
+        dto: NightAuditReopenPreviewDTO
+        uses: [PreviewReopen]
+        nodes:
+          - [ { field: businessDate }, { field: reopenDate }, { field: deadline }, { field: totalIssueCount } ]
+      - kind: readonly-table
+        title: "Kết quả kiểm"
+        dto: NightAuditCheckRowDTO
+        uses: [PreviewReopen]
+        columns:
+          - { field: checkCode }
+          - { field: module }
+          - { field: status }
+          - { field: issueCount }
+          - { field: durationMs }
+      - kind: readonly-table
+        title: "Vướng"
+        dto: NightAuditIssueDTO
+        uses: [ReopenIssues]
+        columns:
+          - { field: issueCode }
+          - { field: message }
+          - { field: module }
+          - { field: actorName }
+
+  # F-11-03 M2: hộp cảnh báo trách nhiệm (confirmWithNote, dialog-md) — lý do bắt buộc 1–500 (R-11-03-9, 10).
+  - name: NightAuditReopenConfirm
+    type: confirm
+    ui: { goal: "Xác nhận chịu trách nhiệm khi mở lại ngày vừa đóng, bắt buộc lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: ReopenDayCommand
+    uses: [ReopenDay]
+
+  # F-11-04 M1: danh sách nhật ký đóng ngày — chỉ đọc; chip Loại (CountByAction); lọc ngày từ–đến + Loại; sắp Id giảm dần; 50 / 100.
+  - name: NightAuditLogList
+    type: list
+    ui: { goal: "Tra lại các lần đóng ngày, mở lại ngày và sửa ngày hệ thống của khách sạn.", emphasis: [date, action] }
+    filterRow: true
+    dto: NightAuditLogDTO
+    uses: [SearchPaged, CountByAction]
+    columns:
+      - { field: date }
+      - { field: action }
+      - { field: userName }
+      - { field: createdDate }
+      - { field: note }
+      - { field: warningCount }
+      - { field: highWarningCount }
+
+  # F-11-04 M2: hộp xem một dòng (dialog-xl, chỉ đọc, footer Đóng): nhóm chung + nhóm Kết quả kiểm (chỉ dòng Close) + tóm tắt kiểm tách dòng + bốn số niêm phong.
+  - name: NightAuditLogDetail
+    type: detail-dialog
+    ui: { goal: "Xem đủ một lần đóng ngày, kể cả kết quả kiểm và niêm phong.", emphasis: [date, action] }
+    dialog: { size: xl, variant: primary }
+    dto: NightAuditLogDetailDTO
+    uses: [GetById]
+    nodes:
+      - kind: detail
+        nodes:
+          - { field: date }
+          - { field: action }
+          - { field: userName }
+          - { field: createdDate }
+          - { field: note }
+          - { field: checkCount }
+          - { field: warningCount }
+          - { field: highWarningCount }
+          - { field: checkDurationMs }
+          - { field: sealTransactionCount }
+          - { field: sealRevenue }
+          - { field: sealPayment }
+          - { field: sealCash }
+
+  # F-11-05 M1 (đợt 3, A-135): trang Sửa ngày hệ thống — route night-audit/set-date (cùng controller, quyền SetDate): ct-info D · C · L · khoảng chọn được; ô Ngày mới N (luôn nhập được, R-11-05-30);
+  # đổi N hợp lệ ⇒ xem trước GATE-06 (FromDate = min(N, D)); dải trạng thái; thẻ Kết quả kiểm + thẻ Vướng (50 / 100). Nút Kiểm tra lại (viền) · Sửa ngày hệ thống (chính; khoá theo R-11-05-30).
+  - name: NightAuditSetDateBoard
+    type: analytics-dashboard
+    ui: { goal: "Đổi ngày hệ thống khi nhập sai, biết trước còn vướng nào chặn.", emphasis: [businessDate, lastClosedDate] }
+    uses: [PreviewSetDate, SetDateIssues]
+    nodes:
+      - kind: detail
+        dto: NightAuditSetDatePreviewDTO
+        uses: [PreviewSetDate]
+        nodes:
+          - [ { field: businessDate }, { field: clockDate }, { field: lastClosedDate }, { field: maxDate } ]
+      - kind: readonly-table
+        title: "Kết quả kiểm"
+        dto: NightAuditCheckRowDTO
+        uses: [PreviewSetDate]
+        columns:
+          - { field: checkCode }
+          - { field: module }
+          - { field: status }
+          - { field: issueCount }
+          - { field: durationMs }
+      - kind: readonly-table
+        title: "Vướng"
+        dto: NightAuditIssueDTO
+        uses: [SetDateIssues]
+        columns:
+          - { field: issueCode }
+          - { field: message }
+          - { field: module }
+          - { field: actorName }
+
+  # F-11-05 M2: hộp xác nhận sửa ngày (confirm, dialog-md, variant warn) — câu SRS «Sửa ngày hệ thống từ [D] sang [N]? …»; ô Lý do bắt buộc 1–500 (R-11-05-18); RequestId theo features/shared/request-intent.util.ts (bài học #22).
+  - name: NightAuditSetDateConfirm
+    type: confirm
+    ui: { goal: "Xác nhận đổi ngày hệ thống, bắt buộc lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: SetDateCommand
+    uses: [SetDate]
+
+  # F-11-06 M1 (đợt 3, A-135): trang Rà soát dữ liệu — route night-audit/scan (quyền ScanIndex / ScanRun / ScanExport): hàng lọc Từ ngày · Đến ngày · Module · Mã kiểm + Chạy rà soát;
+  # thẻ Ngày (Done / Chưa rà soát xong + Chạy lại riêng ngày) · thẻ Kết quả (nhóm module rồi ngày) · thẻ tổng theo mã kiểm / người · thẻ Vướng (50 / 100) · Xuất file (Excel).
+  - name: NightAuditScanBoard
+    type: analytics-dashboard
+    ui: { goal: "Rà lại bộ kiểm toàn vẹn cho các ngày đã qua để thấy vi phạm sót và người chịu trách nhiệm.", emphasis: [totalIssueCount] }
+    uses: [ScanInfo, Scan, ScanDay, ScanResult, ScanIssues, ScanExport]
+    nodes:
+      - kind: detail
+        dto: NightAuditScanResultDTO
+        uses: [ScanResult]
+        nodes:
+          - [ { field: fromDate }, { field: toDate }, { field: doneDayCount }, { field: totalIssueCount } ]
+      - kind: readonly-table
+        title: "Ngày"
+        dto: NightAuditScanDayDTO
+        uses: [ScanResult]
+        actions: [ScanDay]
+        columns:
+          - { field: date }
+          - { field: done }
+          - { field: issueCount }
+          - { field: durationMs }
+      - kind: readonly-table
+        title: "Kết quả kiểm"
+        dto: NightAuditScanRowDTO
+        uses: [ScanResult]
+        actions: [Scan, ScanInfo]
+        columns:
+          - { field: module }
+          - { field: date }
+          - { field: checkCode }
+          - { field: status }
+          - { field: issueCount }
+          - { field: durationMs }
+      - kind: readonly-table
+        title: "Vướng"
+        dto: NightAuditScanIssueDTO
+        uses: [ScanIssues]
+        actions: [ScanExport]
+        columns:
+          - { field: date }
+          - { field: checkCode }
+          - { field: issueCode }
+          - { field: level }
+          - { field: message }
+          - { field: groupKey }
+          - { field: actorName }
+          - { field: actedAt }
 
 relations: []
 

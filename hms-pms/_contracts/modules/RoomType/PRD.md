@@ -160,7 +160,7 @@ RoomType (root, IAggregateRoot, IHotelScoped)       — single-entity, no childr
 ---
 
 ### 5.3 GetById
-**`GET /api/main/RoomType/GetById/{id}`** · Permission: Index `[AI-PROPOSED]` — như #3 (quyền `Detail` vẫn seed nhưng không endpoint nào dùng — xem §7)
+**`GET /api/main/RoomType/GetById/{id}`** · Permission: Index `[AI-PROPOSED]` — như #3 (quyền `Detail` ĐÃ BỎ 2026-12-03 — A-145, xem §7)
 
 **Input fields:** `id` (int, bắt buộc).
 
@@ -421,7 +421,7 @@ Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M02-F04-VIEW/-ADD/-
 | Delete · BatchDelete | `[AuthorizePermission("Delete")]` |
 | Export (cả dòng đã chọn) | `[AuthorizePermission("Export")]` |
 
-Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `RoomType/Index`, `RoomType/Detail`, `RoomType/Edit`, `RoomType/Delete`, `RoomType/Export` — đúng bộ prep-prompt nêu. KHÔNG có quyền `Import` riêng: khung dùng `Edit` cho `Import` / `ImportTemplate` (R67) nên KHÔNG có điểm lệch với prep-prompt «Import theo khung» `[AI-PROPOSED]`. `Detail` được seed theo bộ mặc định nhưng KHÔNG endpoint nào dùng (GetById dùng `Index` như #3; màn xem riêng không có — danh mục, D11) `[AI-PROPOSED]`. Phân quyền theo khách sạn giai đoạn 1: luồng phẳng, vai trò quản trị có mọi quyền (A-56, A-57, D12); phạm vi dữ liệu theo khách sạn do lớp H1 canh, không phải do quyền.
+Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `RoomType/Index`, `RoomType/Edit`, `RoomType/Delete`, `RoomType/Export` (bộ prep-prompt nêu thêm `Detail` — ĐÃ BỎ 2026-12-03, A-145). KHÔNG có quyền `Import` riêng: khung dùng `Edit` cho `Import` / `ImportTemplate` (R67) nên KHÔNG có điểm lệch với prep-prompt «Import theo khung» `[AI-PROPOSED]`. `RoomType/Detail` ĐÃ BỎ 2026-12-03 (A-145, dev chốt): KHÔNG endpoint nào dùng (GetById dùng `Index` như #3; màn xem riêng không có — danh mục, D11); CSDL SSO đã chạy bản cũ gỡ bằng khối «A-145 — gỡ Detail thừa» cuối sso-067. Phân quyền theo khách sạn giai đoạn 1: luồng phẳng, vai trò quản trị có mọi quyền (A-56, A-57, D12); phạm vi dữ liệu theo khách sạn do lớp H1 canh, không phải do quyền.
 
 ## 8. State machine
 
@@ -492,8 +492,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.11 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
 - **Trigger:** `Room` / `ReservationRoom` / dòng bảng giá… mới trỏ tới loại phòng ngay sau lần đếm, trước khi Xoá / Ngừng sử dụng / hàng loạt.
-- **Detection:** máy chủ đếm lại ngay trước khi ghi, trong cùng giao dịch.
-- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.9 / 9.7. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
+- **Detection:** máy chủ đếm lại ngay trước khi ghi, TRONG CHÍNH giao dịch ghi ở mức `Serializable` (A-140 C3, lessons #26): Xoá đơn, Sửa (kể cả Ngừng sử dụng) mở giao dịch `IsolationLevel.Serializable`; Xoá hàng loạt (Atomic) đếm trong `ValidateInTransaction` của bộ chạy lô (giao dịch lô `Serializable`) — KHÔNG đếm ở bước kiểm trước giao dịch.
+- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.9 / 9.7. Không có khoá ngoại vật lý (A-60): khoá khoảng của phép đếm giữ tới khi commit nên bản ghi tham chiếu chen vào phải CHỜ (không còn khe hở); hai giao dịch tranh chấp có thể bế tắc ⇒ một bên bị huỷ cả lượt, KHÔNG ghi gì, người dùng làm lại (sửa 2026-12-01 theo A-140 C3).
 - **Confidence:** ⚠️ Verify
 
 ### 9.12 Loại phòng Ngừng sử dụng trong module khác
@@ -545,6 +545,13 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** bộ thực thi lô của khung ghi ĐÚNG MỘT dòng nhật ký tổng kết cho cả lô và cấm ghi nhật ký từng dòng trong bước xử lý dòng — nên nhật ký từng trường theo từng dòng (A-67) KHÔNG làm được trong khung hiện tại; phương án gần nhất = một dòng tổng kết của lô `[DEVIATION D2 — như #3; điều phối chốt 2026-11-22]`.
 - **Confidence:** ⚠️ Verify
 
+### 9.20 Sửa bản ghi người khác vừa đổi (ERR-STATE)
+- **Trigger:** hai người cùng mở hộp Sửa cùng một loại phòng; người thứ nhất Lưu (hoặc Đặt Sử dụng / Ngừng sử dụng hàng loạt chạy) trước khi người thứ hai Lưu.
+- **Detection:** lệnh Sửa mang `ExpectedUpdatedDate` = mốc `UpdatedDate` (chưa sửa ⇒ `CreatedDate`) lúc mở hộp; máy chủ so theo tick với mốc đang lưu, và `UpdatedDate` là concurrency token nên người khác ghi chen giữa lúc so và lúc lưu cũng bị bắt (A-140 C2).
+- **Handling:** Reject ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (trường `ExpectedUpdatedDate`), KHÔNG ghi, KHÔNG nhật ký; giao diện báo câu đó và nạp lại bản mới nhất vào hộp. «Lưu» giữ hộp mở dùng mốc của bản vừa lưu nên lần lưu thứ hai của CHÍNH người dùng không bị chặn. Thiếu mốc ⇒ 400 «Thiếu mốc thời gian…». Bị chọn làm nạn nhân deadlock (1205) ở giao dịch SERIALIZABLE của Sửa / Xoá (Thêm không dùng SERIALIZABLE, nhánh bắt deadlock ở Thêm giữ lại vì vô hại) ⇒ «Dữ liệu vừa được người khác đổi cùng lúc — chưa ghi gì. Hãy tải lại rồi thử lại.», không ghi; hàng loạt: dòng mang mã CONCURRENT_WRITE (deadlock) / ERR-STATE (ghi chen).
+- **Khe hàng loạt — ĐÃ ĐÓNG 2026-12-03 (A-145, dev chốt):** Đặt Ngừng sử dụng HÀNG LOẠT vẫn chạy từng dòng (không atomic) nhưng MỖI dòng một giao dịch SERIALIZABLE (PerRow) ĐẾM LẠI phòng đang Sử dụng ngay trước khi ghi ⇒ phòng được bật / thêm chen vào giữa bước kiểm của bộ chạy lô và lúc ghi vẫn bị chặn CHILD_ACTIVE; mốc lô = `CatalogEditStamp.Next(…, ctx.Now)` (luôn tăng). Xoá: người khác sửa / bật-tắt bản ghi giữa lúc nạp và lúc xoá (concurrency token) ⇒ đọc lại: còn ⇒ ERR-STATE (không xoá, giao diện nạp lại), mất ⇒ «Dữ liệu không tồn tại».
+- **Confidence:** ✅ Cert (A-140, dev «chốt hết theo đề xuất»; review N1 / N8)
+
 ## 10. Notes
 
 - **Nguồn quy tắc:** `F-02-04-loai-phong.md` R-02-04-1…20 (dẫn BR-M02-xxx ở cột nguồn từng dòng §6 / §9) + prep-prompt (dev chốt 2026-11-22) cho Xuất / Nhập Excel, hàng loạt, `GetNextOrder`.
@@ -555,13 +562,13 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Tên cột `Order`:** trùng từ khoá SQL — DDL viết `[Order]`; EF tự đặt dấu ngoặc. Tên thuộc tính lọc `Order` không được đụng khoá của lõi `SearchPagedCommand` `[NOT VERIFIED — bước BE kiểm khi sinh lệnh]`.
 - **Trường lệnh bắt buộc kiểu số:** `GuestNumber` và `Order` là `int` NOT NULL nhưng lệnh Thêm / Sửa phải TỪ CHỐI khi client không gửi (không âm thầm 0): thuộc tính lệnh `int?` + `[Required]` + `[Range]` — cùng cách `Hotel.Status` (module.yaml của #7) `[AI-PROPOSED]`. Mặc định 2 của Sức chứa chỉ là giá trị ĐIỀN SẴN ở giao diện / nhập Excel (R-02-04-7), không phải mặc định ngầm của máy chủ.
 - **`GetNextOrder`:** hàm AI thêm, quyền `Index`; không đổi dữ liệu (xem 5.4).
-- **Thao tác hàng loạt:** `BatchDelete` theo `ICrudServiceSplit` của lõi (quyền Delete, bắt `ConfirmIrreversible`, `Validate` đếm tham chiếu gom truy vấn theo bảng, dòng còn tham chiếu ⇒ IN_USE); `BatchActivate` / `BatchDeactivate` (quyền Edit) khai ở `model.yaml → root.batchActions.actions` kiểu tuỳ chỉnh (tầng 3) với đột biến `Status` bool — bộ đặt sẵn `Activate / Deactivate` đòi cờ trạng thái enum 2 giá trị (GAP G2, như #3); `BatchDeactivate` thêm `Validate` đếm `Room.Status = 1` ⇒ CHILD_ACTIVE từng dòng (R53.R). Không có bước xác nhận trong bộ đặt sẵn ⇒ M6 là hộp `confirm` bespoke (extraScreens, STUB, `trigger: bulk`) gọi `CountReferencesBatch` rồi `BatchDeactivate` (GAP G3, như #3).
+- **Thao tác hàng loạt:** `BatchDelete` theo `ICrudServiceSplit` của lõi (quyền Delete, bắt `ConfirmIrreversible`, `Validate` đếm tham chiếu gom truy vấn theo bảng, dòng còn tham chiếu ⇒ IN_USE); `BatchActivate` / `BatchDeactivate` (quyền Edit) khai ở `model.yaml → root.batchActions.actions` kiểu tuỳ chỉnh (tầng 3) với đột biến `Status` bool — bộ đặt sẵn `Activate / Deactivate` đòi cờ trạng thái enum 2 giá trị (GAP G2, như #3); `BatchDeactivate` thêm `Validate` đếm `Room.Status = 1` ⇒ CHILD_ACTIVE từng dòng (R53.R) + đếm lại trong giao dịch SERIALIZABLE của từng dòng (PerRow, A-145). Không có bước xác nhận trong bộ đặt sẵn ⇒ M6 là hộp `confirm` bespoke (extraScreens, STUB, `trigger: bulk`) gọi `CountReferencesBatch` rồi `BatchDeactivate` (GAP G3, như #3).
 - **Nhập Excel:** khung lõi `CatalogImportBase<CreateRoomTypeCommand>` — `Application/Import/RoomTypeImportService.cs` (mỗi lớp một tệp), đăng ký keyed `"RoomType"` (= tên controller); `GetImportSpec()` năm cột Mã · Tên · Sức chứa (`DefaultValue "2"`) · Thứ tự (BẮT BUỘC, không mặc định) · Trạng thái (`DefaultValue "1"`); `BuildImportSpec(dryRun)` gọi `WithDuplicateCheck` cho Code và Name (R85 / RD-76 — không dùng `RD-76-OPTOUT`: phạm vi khách sạn lấy từ repository có phạm vi).
 - **Công bố cho module khác (VW):** KHÔNG có `categoryData` / `sqlCache` (H1). Ô chọn loại phòng của Phòng / Đặt phòng / Bảng giá lấy qua API có phạm vi do module đó dựng; giao diện DI giữa các module BE (A-08) KHÔNG nằm trong 4 tệp spec ⇒ `[NEEDS CONFIRMATION: cách công bố loại phòng cho module khác — làm ở lượt module dùng]`.
 - **Hàm đếm tham chiếu DC-12:** biết đúng 8 cột của 7 bảng (R-02-04-20); danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 ở `MODULES.md` (tệp `sql-table/_config.json` chưa có khoá cho danh sách) ⇒ tạm theo R-02-04-20 `[NEEDS CONFIRMATION: QP-5]`.
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng «trường: cũ → mới» (A-67), `DepartmentId` = khách sạn; thêm, sửa, xoá, nhập đều ghi cùng giao dịch (R-02-04-16); thao tác hàng loạt: xem 9.19. KHÔNG phát sự kiện (R-02-04-18); KHÔNG dữ liệu khởi tạo (R-02-04-19).
 - **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng.
-- **Quyền SSO & script SQL:** seed quyền (`RoomType/Index · Detail · Edit · Delete · Export`) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt. Không có script nạp dữ liệu.
+- **Quyền SSO & script SQL:** seed quyền (`RoomType/Index · Edit · Delete · Export` — Detail bỏ, A-145) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt. Không có script nạp dữ liệu.
 - **Mẫu Excel xuất:** `Export/RoomType/export.json` do bộ sinh tạo; `export.xlsx` (mẫu có tiêu đề + độ rộng) là tệp dev cung cấp — thiếu thì lõi sinh trang tính trần (R47.G WARN, không chặn).
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 

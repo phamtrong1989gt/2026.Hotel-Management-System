@@ -15,10 +15,10 @@ root:
     - { name: HousekeepingNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", serverComputed: true }   # R-02-05-7 — MOD-05; chỉ hiện
     - { name: HousekeepingUpdatedAt, type: "DateTime?", sqlType: "datetime2", serverComputed: true }              # R-02-05-7 — MOD-05; chỉ hiện
     - { name: Order, type: int, required: true, range: [0, 9999] }          # R-02-05-8 «Thứ tự phải là số nguyên từ 0 đến 9999»; điền sẵn = lớn nhất cùng tầng + 1
-    - { name: Status, type: bool, default: true }                           # R-02-05-10/12/15 — Ngừng sử dụng / bật lại; DDL DF_Room_Status
+    - { name: Status, type: bool, default: true }                           # R-02-05-10/12/15 — Ngừng sử dụng / bật lại; DDL DF_Room_Status; Thêm LUÔN true (lệnh Thêm không nhận Status — decisions #29)
     - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
     - { name: CreatedUser, type: int,         audit: true }
-    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2", concurrencyToken: true }   # khoá lạc quan của Sửa (A-140 C2, review Room 2026-12-02): EF IsConcurrencyToken (RoomConfiguration), lệnh Sửa gửi ExpectedUpdatedDate; cột buồng phòng (MOD-05) không đụng cột này; không đổi DDL
     - { name: UpdatedUser, type: "int?",      audit: true }
 
   enums:

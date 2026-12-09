@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mô phỏng — Chi tiết đơn đặt phòng (ReservationDialog, F-06-01 M2)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=swap" rel="stylesheet">
+<!--
+  Bản NHÌN ĐƯỢC cho dev duyệt. Giá trị token lấy từ lõi: 0.Core/src/Core/FE/platform/theme/styles/_custom.scss
+  (--g-color-*, --g-space-*, --g-radius-*, --g-text-*), skin mặc định indigo-light (--app-brand #3f51b5), .g-card, .g-badge, .g-status,
+  .g-note, g-dialog-header (.ddh-title: 12px 56px 12px 20px, viền dưới), tabs-pill--bar, g-simple-table (stickyFirstColumn, group, cellTone).
+  Đây KHÔNG phải mã FE: chỉ mô phỏng để xem bố cục. Dữ liệu là mẫu giả.
+-->
+<style>
+:root{
+  --app-brand:#3f51b5;
+  --g-color-primary:var(--app-brand); --g-color-on-primary:#fff;
+  --g-color-surface:#fff; --g-color-surface-container:#f4f2fc; --g-color-surface-container-low:#f9f7ff;
+  --g-color-on-surface:#1a1b22; --g-color-on-surface-muted:#5c5d6b; --g-color-on-surface-soft:#333;
+  --g-color-outline:#757684; --g-color-outline-variant:#c5c5d4;
+  --g-color-success:#2e7d32; --g-color-success-bg:#e8f5e9;
+  --g-color-warn:#ed6c02; --g-color-warn-bg:#fff4e5; --g-color-warn-dark:#ef6c00;
+  --g-color-error:#d32f2f; --g-color-error-bg:#fdecea;
+  --g-color-info:#0288d1; --g-color-info-bg:#e1f5fe;
+  --g-color-neutral-50:#fafafa; --g-color-neutral-100:#f5f5f5; --g-color-neutral-200:#eeeeee; --g-color-neutral-300:#e0e0e0;
+  --g-color-neutral-500:#9e9e9e; --g-color-neutral-800:#424242;
+  --g-color-amber:#f9a825; --g-color-amber-bg:#fff8e1;
+  --g-space-1:4px; --g-space-2:8px; --g-space-3:12px; --g-space-4:16px; --g-space-5:20px; --g-space-6:24px;
+  --g-radius-md:4px; --g-radius-lg:8px; --g-radius-pill:9999px;
+  --g-text-2xs:11px; --g-text-xs:12px; --g-text-sm:13px; --g-text-base:14px; --g-text-lg:16px; --g-text-xl:18px; --g-text-2xl:20px;
+  --g-shadow-sm:0 1px 2px rgba(0,0,0,.05); --g-shadow-md:0 2px 6px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04); --g-shadow-xl:0 16px 32px rgba(0,0,0,.12),0 4px 8px rgba(0,0,0,.06);
+  --brand-tint:color-mix(in srgb,var(--app-brand) 12%,#fff);
+  --brand-tint-soft:color-mix(in srgb,var(--app-brand) 6%,#fff);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:'Roboto',system-ui,sans-serif;font-size:var(--g-text-base);color:var(--g-color-on-surface);background:#3b3d4a}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:20px;line-height:1;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;vertical-align:middle;user-select:none}
+.ms.s14{font-size:14px}.ms.s16{font-size:16px}.ms.s18{font-size:18px}.ms.s12{font-size:12px}
+.muted{color:var(--g-color-on-surface-muted)} .xs{font-size:var(--g-text-xs)} .sm{font-size:var(--g-text-sm)} .strong{font-weight:500}
+.mono{font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+/* ===== Hộp dialog-fullscreen, variant primary (border-top 3px) ===== */
+.dlg{position:fixed;inset:0;background:var(--g-color-surface);display:flex;flex-direction:column;border-top:3px solid var(--app-brand)}
+.ddh{display:flex;align-items:center;gap:12px;padding:12px 56px 12px 20px;border-bottom:1px solid var(--g-color-outline-variant);position:relative;min-height:56px}
+.ddh .ms.title-ic{font-size:24px;color:var(--app-brand)}
+.ddh-text{font-size:var(--g-text-lg);font-weight:500;color:var(--app-brand);letter-spacing:-.01em;white-space:nowrap}
+.ddh-suffix{display:flex;gap:6px;align-items:center}
+.ddh-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.ddh-close{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
+.content{flex:1;min-height:0;padding:20px 20px 12px;display:flex;flex-direction:column;gap:var(--g-space-4)}
+
+/* ===== g-button ===== */
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:var(--g-radius-pill);font:500 var(--g-text-sm)/1 'Roboto',sans-serif;border:1px solid var(--g-color-outline-variant);background:#fff;color:var(--g-color-on-surface);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--g-color-neutral-100)}
+.btn .ms{font-size:18px}
+.btn.primary{background:var(--app-brand);border-color:var(--app-brand);color:#fff;box-shadow:var(--g-shadow-md)}
+.btn.primary:hover{background:#3949ab}
+.btn.text{border-color:transparent;background:transparent;color:var(--app-brand);padding:0 8px}
+.btn.text:hover{background:var(--brand-tint-soft)}
+.btn.danger{color:var(--g-color-error);border-color:color-mix(in srgb,var(--g-color-error) 40%,transparent)}
+.btn.icon{width:32px;padding:0;justify-content:center}
+.btn.xs{height:28px;padding:0 10px;font-size:var(--g-text-xs)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn.on{background:var(--brand-tint);border-color:var(--app-brand);color:var(--app-brand)}
+
+/* ===== badges / status ===== */
+.g-status{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:var(--g-text-xs);font-weight:500;line-height:1.5;white-space:nowrap;border:1px solid;background:color-mix(in srgb,var(--g-color-on-surface-muted) 10%,#fff);color:var(--g-color-on-surface-muted);border-color:color-mix(in srgb,var(--g-color-on-surface-muted) 25%,transparent)}
+.g-status .ms{font-size:14px}
+.g-status.sm{padding:0 6px;font-size:var(--g-text-2xs);line-height:18px}
+.st-success{background:color-mix(in srgb,var(--g-color-success) 12%,#fff);color:var(--g-color-success);border-color:color-mix(in srgb,var(--g-color-success) 30%,transparent)}
+.st-warn{background:color-mix(in srgb,var(--g-color-warn) 12%,#fff);color:var(--g-color-warn-dark);border-color:color-mix(in srgb,var(--g-color-warn) 30%,transparent)}
+.st-error{background:color-mix(in srgb,var(--g-color-error) 12%,#fff);color:var(--g-color-error);border-color:color-mix(in srgb,var(--g-color-error) 30%,transparent)}
+.st-info{background:color-mix(in srgb,var(--g-color-info) 12%,#fff);color:var(--g-color-info);border-color:color-mix(in srgb,var(--g-color-info) 30%,transparent)}
+.st-primary{background:var(--brand-tint);color:var(--app-brand);border-color:color-mix(in srgb,var(--app-brand) 30%,transparent)}
+.g-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;font-size:var(--g-text-xs);font-weight:500;border-radius:999px;background:var(--g-color-neutral-200);color:var(--g-color-neutral-800);white-space:nowrap}
+.g-badge.primary{background:var(--brand-tint);color:var(--app-brand)}
+.g-badge.warn{background:var(--g-color-warn-bg);color:var(--g-color-warn-dark)}
+.g-badge.btn-like{cursor:pointer;border:0}
+
+/* ===== Dải đầu đơn (summary band) ===== */
+.band{display:grid;grid-template-columns:1.05fr 1.05fr 1.15fr 1.75fr;border:1px solid var(--g-color-outline-variant);border-radius:var(--g-radius-md);background:var(--g-color-surface)}
+.band>div{padding:10px 16px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.band>div+div{border-left:1px solid var(--g-color-outline-variant)}
+.band .lbl{font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted);display:flex;align-items:center;gap:4px}
+.band .lbl .ms{font-size:14px}
+.band .v1{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .v2{font-size:var(--g-text-sm);color:var(--g-color-on-surface-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.money{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end}
+.money .k{font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted);display:flex;gap:4px;align-items:center;white-space:nowrap}
+.money .n{font-size:var(--g-text-xl);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.money .n.neg{color:var(--g-color-warn-dark)} .money .n.pos{color:var(--g-color-error)} .money .n.zero{color:var(--g-color-success)}
+.money .sub{font-size:var(--g-text-2xs);color:var(--g-color-on-surface-muted);white-space:nowrap}
+.help{cursor:help;color:var(--g-color-on-surface-muted)}
+
+/* ===== tabs-pill--bar ===== */
+.tabs-shell{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--g-color-outline-variant);border-radius:var(--g-radius-md);overflow:hidden}
+.tabbar{display:flex;gap:6px;align-items:center;background:var(--g-color-neutral-100);padding:8px 16px}
+.tab{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:var(--g-color-on-surface-muted);font:500 var(--g-text-sm) 'Roboto',sans-serif;cursor:pointer}
+.tab:hover{background:var(--g-color-neutral-200)}
+.tab.active{background:#fff;color:var(--app-brand);box-shadow:var(--g-shadow-md)}
+.tab .cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--app-brand);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.tab:not(.active) .cnt{background:var(--g-color-neutral-500)}
+.tabbar .hint{margin-left:auto;font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted)}
+.tabbody{flex:1;min-height:0;display:none;padding:12px 16px 12px}
+.tabbody.active{display:flex;flex-direction:column;gap:10px}
+
+/* ===== tab 1 layout: grid | side panel (.g-sidebar) ===== */
+.t1{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+.t1.no-side{grid-template-columns:minmax(0,1fr)} .t1.no-side .side{display:none}
+.colmain{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-height:32px}
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--g-color-outline-variant);background:#fff;font-size:var(--g-text-xs);color:var(--g-color-on-surface);cursor:pointer;white-space:nowrap}
+.chip b{font-weight:500;color:var(--g-color-on-surface-muted)}
+.chip.on{background:var(--brand-tint);border-color:var(--app-brand);color:var(--app-brand)} .chip.on b{color:var(--app-brand)}
+.chip.dot-warn::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--g-color-warn)}
+.search{display:flex;align-items:center;gap:6px;height:32px;border:1px solid var(--g-color-outline-variant);border-radius:var(--g-radius-md);padding:0 8px;width:220px;color:var(--g-color-on-surface-muted);font-size:var(--g-text-sm);background:#fff}
+.spacer{flex:1}
+
+/* ===== g-simple-table dạng ma trận ===== */
+.tblwrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--g-color-outline-variant);border-radius:var(--g-radius-md);position:relative}
+table.mx{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:var(--g-text-sm)}
+.mx th,.mx td{border-bottom:1px solid var(--g-color-neutral-300);border-right:1px solid var(--g-color-neutral-300);padding:0 10px;height:44px;background:#fff}
+.mx thead th{position:sticky;top:0;z-index:3;background:var(--g-color-neutral-50);font-weight:500;color:var(--g-color-on-surface-muted);font-size:var(--g-text-xs);height:30px;text-align:center}
+.mx thead tr.r2 th{top:30px;height:34px}
+.mx tfoot td{position:sticky;bottom:0;z-index:2;background:var(--g-color-neutral-50);font-weight:500;height:36px;border-top:1px solid var(--g-color-outline-variant)}
+.mx .stk{position:sticky;left:0;z-index:2}
+.mx .stk2{position:sticky;left:40px;z-index:2;box-shadow:2px 0 0 var(--g-color-neutral-300)}
+.mx thead .stk,.mx thead .stk2{z-index:4}
+.mx td.cb,.mx th.cb{width:40px;min-width:40px;padding:0;text-align:center}
+.mx td.room,.mx th.room{width:220px;min-width:220px;text-align:left}
+.mx td.night,.mx th.night{width:112px;min-width:112px;text-align:right}
+.mx th.night{text-align:center;cursor:default}
+.mx th.night.today{color:var(--app-brand);background:var(--brand-tint-soft)}
+.mx th.night .dd{display:block;font-size:var(--g-text-sm);color:var(--g-color-on-surface);font-weight:500}
+.mx th.night.today .dd{color:var(--app-brand)}
+.mx td.tot,.mx th.tot{width:130px;min-width:130px;text-align:right;font-weight:500}
+.mx tbody tr{cursor:pointer}
+.mx tbody tr:hover td{background:var(--g-color-neutral-50)}
+.mx tbody tr.sel td{background:var(--brand-tint-soft)}
+.mx tbody tr.sel td.room{box-shadow:inset 3px 0 0 var(--app-brand),2px 0 0 var(--g-color-neutral-300)}
+.rc1{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.rc1 .code{font-weight:500;font-size:var(--g-text-base)}
+.rc1 .code.none{color:var(--g-color-warn-dark);font-weight:500;font-size:var(--g-text-sm)}
+.rc2{font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted);white-space:nowrap;display:flex;gap:6px;align-items:center}
+/* tông ô (cellTone) — luôn kèm biểu tượng, màu không là kênh duy nhất */
+.c{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.c .mk{width:14px;display:inline-flex;justify-content:center}
+td.t-posted{background:color-mix(in srgb,var(--g-color-success) 9%,#fff)!important}
+td.t-posted .mk{color:var(--g-color-success)}
+td.t-manual{background:color-mix(in srgb,var(--app-brand) 7%,#fff)!important}
+td.t-manual .mk{color:var(--app-brand)}
+td.t-out{background:var(--g-color-neutral-100)!important;color:var(--g-color-neutral-500)}
+td.t-past{color:var(--g-color-on-surface-muted)}
+td.t-cut{background:var(--g-color-neutral-100)!important;color:var(--g-color-neutral-500)}
+/* chế độ sửa giá */
+.editing td.night.lock{background:repeating-linear-gradient(135deg,var(--g-color-neutral-100) 0 6px,#fff 6px 12px)!important;color:var(--g-color-on-surface-muted);cursor:not-allowed}
+.editing td.night.lock .mk{color:var(--g-color-on-surface-muted)}
+.editing td.night.ed{cursor:cell;padding:4px 6px}
+.editing td.night.ed .cin{width:100%;height:30px;border:1px solid var(--g-color-outline-variant);border-radius:var(--g-radius-md);text-align:right;padding:0 6px;font:400 var(--g-text-sm) 'Roboto';font-variant-numeric:tabular-nums;background:#fff}
+.editing td.night.ed .cin:focus{outline:2px solid var(--app-brand);outline-offset:-1px;border-color:var(--app-brand)}
+.editing td.night.draft{background:var(--g-color-warn-bg)!important;box-shadow:inset 3px 0 0 var(--g-color-warn)}
+.editing td.night.draft .cin{border-color:var(--g-color-warn);font-weight:500}
+.editing td.night.picked{outline:2px solid var(--app-brand);outline-offset:-2px}
+.editing th.night{cursor:pointer} .editing th.night:hover{background:var(--brand-tint)}
+.editing td.room .pickrow{display:inline-flex}
+.pickrow{display:none;color:var(--app-brand);font-size:var(--g-text-2xs);gap:2px;align-items:center}
+.editbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--g-radius-md);background:var(--g-color-warn-bg);border:1px solid color-mix(in srgb,var(--g-color-warn) 35%,transparent)}
+.editbar .ms{color:var(--g-color-warn-dark)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted);align-items:center}
+.legend span{display:inline-flex;gap:4px;align-items:center}
+.sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--g-color-neutral-300);display:inline-block}
+.pager{display:flex;align-items:center;gap:8px;font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted)}
+/* tooltip */
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;z-index:50;bottom:calc(100% + 6px);right:0;min-width:180px;max-width:280px;white-space:normal;text-align:left;background:#424242;color:#fff;font-size:var(--g-text-xs);font-weight:400;line-height:1.4;padding:6px 8px;border-radius:4px;box-shadow:var(--g-shadow-md);pointer-events:none}
+
+/* ===== Side panel (phòng đang chọn) ===== */
+.side{min-height:0;overflow:auto;border:1px solid var(--g-color-outline-variant);border-radius:var(--g-radius-md);display:flex;flex-direction:column}
+.side .hd{padding:12px 14px;border-bottom:1px solid var(--g-color-outline-variant);display:flex;flex-direction:column;gap:8px;background:var(--g-color-surface-container-low)}
+.side .ttl{display:flex;align-items:center;gap:8px}
+.side .ttl .big{font-size:var(--g-text-xl);font-weight:500}
+.side .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sec{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.sec+.sec{border-top:1px solid var(--g-color-neutral-300)}
+.sec h4{margin:0;font-size:var(--g-text-sm);font-weight:500;display:flex;align-items:center;gap:6px}
+.sec h4 .ms{font-size:18px;color:var(--app-brand)}
+.sec h4 .aside{margin-left:auto;display:flex;gap:2px}
+.kv{display:grid;grid-template-columns:104px 1fr;row-gap:4px;column-gap:8px;font-size:var(--g-text-sm)}
+.kv .k{color:var(--g-color-on-surface-muted)}
+.guest{display:flex;gap:10px;align-items:center;padding:6px 0}
+.guest+.guest{border-top:1px dashed var(--g-color-neutral-300)}
+.av{width:30px;height:30px;border-radius:50%;background:var(--brand-tint);color:var(--app-brand);display:flex;align-items:center;justify-content:center;font-weight:500;font-size:var(--g-text-xs);flex:0 0 auto}
+.guest .gm{min-width:0;flex:1}
+.guest .gn{font-weight:500;font-size:var(--g-text-sm);display:flex;gap:4px;align-items:center}
+.guest .gs{font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted)}
+.menu{position:absolute;z-index:60;background:#fff;border-radius:4px;box-shadow:var(--g-shadow-xl);padding:6px 0;min-width:220px;display:none}
+.menu.open{display:block}
+.menu button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:8px 16px;font:400 var(--g-text-sm) 'Roboto';color:var(--g-color-on-surface);cursor:pointer;text-align:left}
+.menu button:hover{background:var(--g-color-neutral-100)}
+.menu button.danger{color:var(--g-color-error)} .menu hr{border:0;border-top:1px solid var(--g-color-neutral-300);margin:4px 0}
+.menu .mh{padding:6px 16px 2px;font-size:var(--g-text-2xs);color:var(--g-color-on-surface-muted);text-transform:uppercase;letter-spacing:.04em}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted)}
+.field input,.field textarea{height:36px;border:1px solid var(--g-color-outline-variant);border-radius:4px;padding:0 10px;font:400 var(--g-text-base) 'Roboto';font-variant-numeric:tabular-nums}
+.field textarea{height:72px;padding:8px 10px;resize:none}
+.field input:focus,.field textarea:focus{outline:2px solid var(--app-brand);outline-offset:-1px}
+.g-note{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:4px;background:var(--g-color-surface-container-low);color:var(--g-color-on-surface-muted);font-size:var(--g-text-sm);line-height:1.45}
+.g-note .ms{font-size:18px;color:var(--app-brand)}
+.g-note.info{background:var(--g-color-info-bg);color:var(--g-color-on-surface)} .g-note.info .ms{color:var(--g-color-info)}
+.g-note.warn{background:var(--g-color-warn-bg);color:var(--g-color-on-surface)} .g-note.warn .ms{color:var(--g-color-warn)}
+
+/* ===== Tab 2 Thanh toán ===== */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.stat{border:1px solid var(--g-color-outline-variant);border-radius:var(--g-radius-md);padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-left:4px solid var(--g-color-outline-variant);cursor:pointer;background:#fff}
+.stat .k{font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted);display:flex;gap:6px;align-items:center}
+.stat .n{font-size:var(--g-text-xl);font-weight:500;font-variant-numeric:tabular-nums}
+.stat .s{font-size:var(--g-text-2xs);color:var(--g-color-on-surface-muted)}
+.stat.dep{border-left-color:var(--app-brand)} .stat.pay{border-left-color:var(--g-color-success)} .stat.ref{border-left-color:var(--g-color-warn)} .stat.rcv{border-left-color:var(--g-color-info)}
+.stat.net{background:var(--g-color-surface-container-low);border-left-color:var(--g-color-on-surface);cursor:default}
+.stat.on{outline:2px solid var(--app-brand);outline-offset:-1px}
+table.lt{border-collapse:separate;border-spacing:0;width:100%;font-size:var(--g-text-sm)}
+.lt th,.lt td{padding:0 12px;height:40px;border-bottom:1px solid var(--g-color-neutral-300);text-align:left;white-space:nowrap}
+.lt thead th{position:sticky;top:0;background:var(--g-color-neutral-50);font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted);font-weight:500;height:34px;z-index:1}
+.lt tr.cx td{color:var(--g-color-neutral-500)} .lt tr.cx td .amt{text-decoration:line-through}
+.lt td.wrap{white-space:normal;min-width:200px}
+.lt tfoot td{background:var(--g-color-neutral-50);font-weight:500;position:sticky;bottom:0}
+
+/* ===== Tab 3 Thông tin đơn: ct-info layout=table bordered ===== */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.card{border:1px solid var(--g-color-outline-variant);border-radius:var(--g-radius-md);padding:16px;display:flex;flex-direction:column;gap:12px;background:#fff}
+.card .ch{display:flex;align-items:center;gap:8px}
+.card .ch h3{margin:0;font-size:15px;font-weight:500;display:flex;gap:8px;align-items:center}
+.card .ch h3 .ms{color:var(--app-brand)}
+.card .ch .aside{margin-left:auto;display:flex;gap:4px}
+table.info{border-collapse:collapse;width:100%;font-size:var(--g-text-sm)}
+.info td{border:1px solid var(--g-color-neutral-300);padding:0 12px;height:38px}
+.info td.l{width:196px;white-space:nowrap;background:var(--g-color-neutral-50);color:var(--g-color-on-surface-muted)}
+.info .no{color:var(--g-color-neutral-500)}
+.audit{font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted);display:flex;gap:16px;align-items:center}
+
+/* ===== Tab 4 Lịch sử ===== */
+.tl{flex:1;min-height:0;overflow:auto;padding-right:4px}
+.tlday{font-size:var(--g-text-xs);font-weight:500;color:var(--g-color-on-surface-muted);text-transform:uppercase;letter-spacing:.04em;padding:10px 0 6px;position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--g-color-neutral-300)}
+.tli{display:grid;grid-template-columns:52px 32px minmax(0,1fr) auto;gap:10px;padding:10px 0;align-items:start;border-bottom:1px dashed var(--g-color-neutral-300)}
+.tli .tm{font-size:var(--g-text-sm);color:var(--g-color-on-surface-muted);padding-top:6px;font-variant-numeric:tabular-nums}
+.tli .ic{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.tli .ic .ms{font-size:18px}
+.ic.k-log{background:var(--brand-tint);color:var(--app-brand)} .ic.k-move{background:var(--g-color-info-bg);color:var(--g-color-info)} .ic.k-batch{background:var(--g-color-amber-bg);color:var(--g-color-warn-dark)} .ic.k-price{background:var(--g-color-warn-bg);color:var(--g-color-warn-dark)}
+.tli .t1x{font-weight:500;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tli .t2x{font-size:var(--g-text-sm);color:var(--g-color-on-surface-soft);margin-top:2px}
+.tli .t3x{font-size:var(--g-text-xs);color:var(--g-color-on-surface-muted);margin-top:2px}
+.arrow{color:var(--g-color-on-surface-muted)}
+
+/* ===== trạng thái rỗng / đang tải ===== */
+.g-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--g-color-on-surface-muted);text-align:center;padding:32px}
+.g-empty > .ms{font-size:48px;color:var(--g-color-neutral-500)}
+.g-empty .t{font-size:var(--g-text-lg);color:var(--g-color-on-surface);font-weight:500}
+.sk{background:linear-gradient(90deg,var(--g-color-neutral-200) 25%,var(--g-color-neutral-100) 37%,var(--g-color-neutral-200) 63%);background-size:400% 100%;animation:sh 1.4s ease infinite;border-radius:4px}
+@keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+/* ===== hộp xác nhận lưu giá (dialog-md) ===== */
+.ovl{position:fixed;inset:0;background:rgba(0,0,0,.32);display:none;align-items:center;justify-content:center;z-index:100}
+.ovl.open{display:flex}
+.mdl{width:600px;max-height:86vh;background:#fff;border-radius:4px;border-top:3px solid var(--app-brand);box-shadow:var(--g-shadow-xl);display:flex;flex-direction:column}
+.mdl .mb{padding:20px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.mdl .mf{padding:10px 20px;border-top:1px solid var(--g-color-outline-variant);display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 16px;border-radius:4px;font-size:var(--g-text-sm);display:none;z-index:120;box-shadow:var(--g-shadow-xl)}
+
+/* ===== bảng điều khiển mô phỏng (không thuộc thiết kế) ===== */
+.demo{position:fixed;right:12px;bottom:12px;z-index:200;background:#263238;color:#fff;border-radius:8px;padding:6px;display:flex;gap:4px;align-items:center;font-size:11px;box-shadow:var(--g-shadow-xl);opacity:.92}
+.demo span{padding:0 6px;color:#b0bec5}
+.demo button{border:0;background:transparent;color:#cfd8dc;font:500 11px 'Roboto';padding:5px 8px;border-radius:5px;cursor:pointer}
+.demo button.on{background:#546e7a;color:#fff}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="dlg" id="dlg">
+  <!-- ===== g-dialog-header: tiêu đề + [title-suffix] trạng thái + [actions] (Sửa đơn = primary, cuối cụm; phần ít dùng vào menu ⋮ — D2) ===== -->
+  <header class="ddh">
+    <span class="ms title-ic">hotel</span>
+    <span class="ddh-text">Đơn BK-2026-000318</span>
+    <span class="ddh-suffix" id="suffix"></span>
+    <span class="ddh-actions" id="hdrActs">
+      <button class="btn" data-w><span class="ms">receipt_long</span>Folio</button>
+      <button class="btn" data-w><span class="ms">add</span>Thêm phòng</button>
+      <button class="btn icon" data-w id="moreBtn" title="Khác" aria-label="Thao tác khác của đơn"><span class="ms">more_vert</span></button>
+      <button class="btn primary" data-w><span class="ms">edit_note</span>Sửa đơn</button>
+    </span>
+    <button class="btn icon text ddh-close" aria-label="Đóng"><span class="ms" style="color:var(--g-color-on-surface-muted)">close</span></button>
+  </header>
+  <div class="menu" id="moreMenu" style="right:100px;top:52px">
+    <div class="mh">Đơn</div>
+    <button><span class="ms s18">groups</span>Đổi nhóm giá…</button>
+    <button><span class="ms s18">handshake</span>Đổi đối tác…</button>
+    <hr><div class="mh">Phòng</div>
+    <button><span class="ms s18">library_add</span>Thêm nhiều phòng…</button>
+    <button><span class="ms s18">auto_awesome</span>Xếp phòng tự động…</button>
+    <button><span class="ms s18">group_add</span>Nhập khách từ Excel…</button>
+    <hr>
+    <button><span class="ms s18">download</span>Xuất danh sách phòng</button>
+    <button><span class="ms s18">refresh</span>Tải lại</button>
+  </div>
+
+  <div class="content">
+    <!-- ===== Dải đầu đơn: 4 ô, cố định, không cuộn ===== -->
+    <section class="band" id="band"></section>
+
+    <!-- ===== g-tabs variant=pill tabs-pill--bar lazy preserveContent ===== -->
+    <section class="tabs-shell">
+      <nav class="tabbar" role="tablist">
+        <button class="tab active" data-tab="rooms"><span class="ms s18">bed</span>Phòng &amp; giá <span class="cnt" id="cntRooms">4</span></button>
+        <button class="tab" data-tab="pay"><span class="ms s18">payments</span>Thanh toán <span class="cnt" id="cntPay">4</span></button>
+        <button class="tab" data-tab="info"><span class="ms s18">description</span>Thông tin đơn</button>
+        <button class="tab" data-tab="hist"><span class="ms s18">history</span>Lịch sử <span class="cnt" id="cntHist">9</span></button>
+        <span class="hint" id="sysdate">Ngày hệ thống: <b>CN 06/12/2026</b></span>
+      </nav>
+
+      <!-- ================= TAB 1: PHÒNG & GIÁ ================= -->
+      <div class="tabbody active" id="tab-rooms">
+        <div class="t1" id="t1">
+          <div class="colmain">
+            <div class="toolbar" id="tbView">
+              <div class="chips" id="roomChips"></div>
+              <span class="spacer"></span>
+              <span class="search" style="width:170px"><span class="ms s18">search</span>Phòng / tên khách</span>
+              <button class="btn" id="editBtn"><span class="ms">edit</span>Sửa giá</button>
+            </div>
+            <div class="toolbar hidden" id="tbBatch">
+              <span class="g-badge primary" id="batchCount">Đã chọn 2 / 500</span>
+              <button class="btn xs"><span class="ms s16">login</span>Check-in (1)</button>
+              <button class="btn xs"><span class="ms s16">meeting_room</span>Xếp phòng (1)</button>
+              <button class="btn xs"><span class="ms s16">free_breakfast</span>Bữa sáng (2)</button>
+              <button class="btn xs danger"><span class="ms s16">cancel</span>Huỷ phòng (2)</button>
+              <span class="spacer"></span>
+              <button class="btn text xs" id="batchClear">Bỏ chọn</button>
+            </div>
+            <div class="editbar hidden" id="tbEdit">
+              <span class="ms">edit_note</span>
+              <span class="sm"><b>Đang sửa giá theo đêm.</b> Gõ thẳng vào ô · Ctrl/Shift + bấm để chọn nhiều ô · bấm tên phòng = cả dòng · bấm tiêu đề đêm = cả cột. Ô sọc là ô khoá — rê chuột để xem lý do.</span>
+            </div>
+            <div class="tblwrap" id="gridWrap"><table class="mx" id="grid"></table></div>
+            <div class="toolbar" id="belowGrid">
+              <div class="legend" id="legend">
+                <span><i class="sw" style="background:#fff"></i>Giá bảng giá (chốt lúc tạo)</span>
+                <span><i class="sw" style="background:color-mix(in srgb,#3f51b5 7%,#fff)"></i><span class="ms s12" style="color:var(--app-brand)">edit</span>Giá tay</span>
+                <span><i class="sw" style="background:color-mix(in srgb,#2e7d32 9%,#fff)"></i><span class="ms s12" style="color:var(--g-color-success)">check_circle</span>Đã ghi tiền phòng (Folio)</span>
+                <span><i class="sw" style="background:var(--g-color-neutral-100)"></i>Ngoài thời gian ở</span>
+                <span class="edit-only hidden"><i class="sw" style="background:repeating-linear-gradient(135deg,#f5f5f5 0 3px,#fff 3px 6px)"></i><span class="ms s12">lock</span>Khoá</span>
+                <span class="edit-only hidden"><i class="sw" style="background:var(--g-color-warn-bg);box-shadow:inset 3px 0 0 var(--g-color-warn)"></i>Đã sửa, chưa lưu</span>
+              </div>
+              <span class="spacer"></span>
+              <span class="pager" id="pager"><span>1–4 / 4 phòng</span><button class="btn icon text" disabled><span class="ms">chevron_left</span></button><button class="btn icon text" disabled><span class="ms">chevron_right</span></button></span>
+            </div>
+            <div class="editbar hidden" id="saveBar" style="background:#fff;border-color:var(--g-color-outline-variant)">
+              <span class="ms" style="color:var(--app-brand)">calculate</span>
+              <span class="sm" id="diffText"></span>
+              <span class="spacer"></span>
+              <button class="btn" id="cancelEdit">Huỷ thay đổi</button>
+              <button class="btn primary" id="saveEdit"><span class="ms">save</span>Lưu giá…</button>
+            </div>
+          </div>
+          <aside class="side" id="side"></aside>
+        </div>
+      </div>
+
+      <!-- ================= TAB 2: THANH TOÁN (chỉ xem) ================= -->
+      <div class="tabbody" id="tab-pay">
+        <div class="stats" id="payStats"></div>
+        <div class="toolbar">
+          <span class="sm muted"><span class="ms s16">visibility</span> Chỉ xem — giao dịch thanh toán, đặt cọc, hoàn tiền, công nợ của mọi Folio của đơn (kể cả sổ quỹ chung MAIN).</span>
+          <span class="spacer"></span>
+          <label class="sm" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="showCx" checked> Hiện giao dịch đã huỷ</label>
+          <button class="btn" data-w><span class="ms">receipt_long</span>Mở Folio để thao tác</button>
+        </div>
+        <div class="tblwrap" id="payWrap"><table class="lt" id="payTbl"></table></div>
+      </div>
+
+      <!-- ================= TAB 3: THÔNG TIN ĐƠN ================= -->
+      <div class="tabbody" id="tab-info" style="overflow:auto">
+        <div class="g2">
+          <div class="card">
+            <div class="ch"><h3><span class="ms">person</span>Người đặt và đối tác</h3>
+              <span class="aside"><button class="btn text xs" data-w><span class="ms s16">handshake</span>Đổi đối tác</button><button class="btn text xs" data-w><span class="ms s16">groups</span>Đổi nhóm giá</button></span></div>
+            <table class="info">
+              <tr><td class="l">Mã đơn</td><td class="mono">BK-2026-000318</td></tr>
+              <tr><td class="l">Đối tác</td><td>Vietravel – Chi nhánh Đà Nẵng</td></tr>
+              <tr><td class="l">Nhóm nguồn khách</td><td>Đại lý lữ hành <span class="muted xs">(quyết định bảng giá)</span></td></tr>
+              <tr><td class="l">Người đặt</td><td>Nguyễn Minh Anh <span class="g-badge warn"><span class="ms s14">star</span>Kim cương</span></td></tr>
+              <tr><td class="l">Điện thoại</td><td class="mono">0912 345 678</td></tr>
+              <tr><td class="l">Email</td><td>minhanh.nguyen@gmail.com</td></tr>
+              <tr><td class="l">Tên đặt phòng</td><td>Đoàn Vietravel 05/12</td></tr>
+            </table>
+          </div>
+          <div class="card">
+            <div class="ch"><h3><span class="ms">event_note</span>Thông tin đặt phòng</h3>
+              <span class="aside"><button class="btn text xs" data-w><span class="ms s16">edit_note</span>Sửa</button></span></div>
+            <table class="info">
+              <tr><td class="l">Hình thức thuê</td><td>Theo ngày</td></tr>
+              <tr><td class="l">Nguồn đặt phòng</td><td>Điện thoại</td></tr>
+              <tr><td class="l">Mã đặt phòng trực tuyến</td><td class="no">—</td></tr>
+              <tr><td class="l">Hình thức thanh toán</td><td>Chuyển khoản</td></tr>
+              <tr><td class="l">Có bữa sáng</td><td>Có</td></tr>
+              <tr><td class="l">Khách đoàn</td><td>Có</td></tr>
+              <tr><td class="l">Tự chuyển qua FOLIO Main</td><td class="no">Không</td></tr>
+              <tr><td class="l">Tạm giữ phòng</td><td class="no">Không</td></tr>
+              <tr><td class="l">Ghi chú</td><td>Khách cần phòng không hút thuốc, tầng thấp.</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="audit"><span><span class="ms s14">add_circle</span> Tạo 02/12/2026 11:47 · Lê Thị Hoa</span><span><span class="ms s14">edit</span> Sửa lần cuối 03/12/2026 16:02 · Trần Văn Nam</span></div>
+      </div>
+
+      <!-- ================= TAB 4: LỊCH SỬ ================= -->
+      <div class="tabbody" id="tab-hist">
+        <div class="toolbar">
+          <div class="chips" id="histChips"></div>
+          <span class="spacer"></span>
+          <span class="search" style="width:170px"><span class="ms s18">meeting_room</span>Mọi phòng<span class="ms s18" style="margin-left:auto">arrow_drop_down</span></span>
+          <button class="btn text" data-tip="Mở Nhật ký hành động của lõi (đủ bộ lọc: IP, kết quả…) đã lọc theo đơn này"><span class="ms">open_in_new</span>Nhật ký đầy đủ</button>
+        </div>
+        <div class="tl" id="tl"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- hộp xác nhận lưu giá (dialog-md, CÓ footer) -->
+<div class="ovl" id="ovl">
+  <div class="mdl">
+    <header class="ddh" style="border-top:0"><span class="ms title-ic">price_change</span><span class="ddh-text">Lưu giá theo đêm</span>
+      <button class="btn icon text ddh-close" id="ovlX" aria-label="Đóng"><span class="ms" style="color:var(--g-color-on-surface-muted)">close</span></button></header>
+    <div class="mb" id="ovlBody"></div>
+    <div class="mf"><button class="btn" id="ovlCancel">Quay lại sửa</button><button class="btn primary" id="ovlOk" disabled><span class="ms">save</span>Lưu giá</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="demo">
+  <span>Mô phỏng:</span>
+  <button data-st="data" class="on">Có dữ liệu</button>
+  <button data-st="empty">Rỗng</button>
+  <button data-st="loading">Đang tải</button>
+  <button data-st="ro">Chỉ xem (đổi khách sạn)</button>
+</div>
+
+<script>
+/* ================== DỮ LIỆU MẪU ================== */
+const SYS = '2026-12-06';
+const NIGHTS = [
+  {d:'2026-12-05', w:'T7', dd:'05/12'}, {d:'2026-12-06', w:'CN', dd:'06/12'},
+  {d:'2026-12-07', w:'T2', dd:'07/12'}, {d:'2026-12-08', w:'T3', dd:'08/12'}];
+const RATE = { 'Deluxe Double': {'2026-12-05':1350000, def:1200000}, 'Family Suite':{def:2100000}, 'Superior Twin':{def:950000} };
+const rateOf = (t,d) => (RATE[t][d] ?? RATE[t].def);
+const ROOMS = [
+  { id:1021, code:'301', type:'Deluxe Double', st:'checkin', guests:2, adults:2, ch:0, rep:'Nguyễn Minh Anh', inT:'05/12/2026 14:00', inA:'05/12 14:20', outT:'09/12/2026 12:00', bf:true, folio:1350000,
+    nights:{'2026-12-05':{p:1350000,posted:true},'2026-12-06':{p:1200000},'2026-12-07':{p:1200000},'2026-12-08':{p:1200000}},
+    gl:[{n:'Nguyễn Minh Anh',id:'079190001234',doc:'Đủ',rep:true,t:'05/12 14:20 →'},{n:'Trần Thu Hà',id:'079192005678',doc:'Đủ',t:'05/12 14:20 →'}], moves:0 },
+  { id:1022, code:'302', type:'Deluxe Double', st:'checkin', guests:2, adults:2, ch:0, rep:'Lê Hoàng Phúc', inT:'05/12/2026 14:00', inA:'05/12 14:25', outT:'09/12/2026 12:00', bf:true, folio:1200000,
+    nights:{'2026-12-05':{p:1050000,posted:true,man:true},'2026-12-06':{p:1050000,man:true},'2026-12-07':{p:1050000,man:true},'2026-12-08':{p:1050000,man:true}},
+    gl:[{n:'Lê Hoàng Phúc',id:'048088009911',doc:'Đủ',rep:true,t:'05/12 14:25 →'},{n:'Võ Thị Lan',id:'—',doc:'Thiếu giấy tờ',t:'05/12 14:25 →'}], moves:1 },
+  { id:1023, code:'405', type:'Family Suite', st:'booked', guests:0, adults:2, ch:1, rep:null, inT:'06/12/2026 14:00', inA:null, outT:'09/12/2026 12:00', bf:true, folio:0,
+    nights:{'2026-12-06':{p:2100000},'2026-12-07':{p:2100000},'2026-12-08':{p:2100000}}, gl:[], moves:0 },
+  { id:1024, code:null, type:'Superior Twin', st:'booked', guests:0, adults:2, ch:0, rep:null, inT:'07/12/2026 14:00', inA:null, outT:'09/12/2026 12:00', bf:false, folio:0,
+    nights:{'2026-12-07':{p:950000},'2026-12-08':{p:950000}}, gl:[], moves:0 },
+];
+const ST = { booked:['Đã đặt','st-info','event_available'], checkin:['Đang ở','st-success','hotel'], checkout:['Đã trả','','logout'], cancel:['Đã huỷ','st-error','cancel'], noshow:['Không đến','st-error','person_off'] };
+const PAY = [
+  {ds:'02/12/2026', at:'02/12 11:52', k:1, m:'Chuyển khoản Vietcombank', f:'MAIN', pg:'1', ref:'VCB 88123', a:5000000, u:'Lê Thị Hoa', note:'Cọc khi tạo đơn'},
+  {ds:'05/12/2026', at:'05/12 14:31', k:1, m:'Tiền mặt', f:'P.301', pg:'1', ref:'—', a:1000000, u:'Phạm Quang Huy', note:'Cọc khi Check-in'},
+  {ds:'05/12/2026', at:'05/12 14:40', k:1, m:'Tiền mặt', f:'P.302', pg:'100', ref:'—', a:300000, u:'Phạm Quang Huy', note:'Nhập nhầm phòng', cx:true},
+  {ds:'05/12/2026', at:'05/12 21:10', k:0, m:'Thẻ POS', f:'P.302', pg:'1', ref:'POS 004512', a:500000, u:'Phạm Quang Huy', note:'Thanh toán minibar + giặt là'},
+  {ds:'05/12/2026', at:'05/12 21:15', k:2, m:'Tiền mặt', f:'MAIN', pg:'1', ref:'—', a:200000, u:'Phạm Quang Huy', note:'Hoàn chênh cọc'},
+];
+const KIND = { 0:['Thanh toán','st-success','pay'], 1:['Đặt cọc','st-primary','dep'], 2:['Hoàn tiền','st-warn','ref'], 3:['Công nợ đối tác','st-info','rcv'] };
+const HIST = [
+  {day:'Chủ nhật 06/12/2026', t:'09:12', k:'log', ic:'meeting_room', a:'Xếp phòng', room:'#1023', d:'Phòng: <span class="muted">—</span> <span class="arrow">→</span> <b>405</b> (Family Suite)', u:'Lê Thị Hoa'},
+  {day:'Chủ nhật 06/12/2026', t:'08:05', k:'price', ic:'price_change', a:'Sửa giá theo đêm', room:'#1024', d:'07/12: 1.000.000 → <b>950.000</b> · 08/12: 1.000.000 → <b>950.000</b>', r:'Lý do: Áp giá hợp đồng đoàn', u:'Trần Văn Nam'},
+  {day:'Thứ bảy 05/12/2026', t:'15:05', k:'move', ic:'swap_horiz', a:'Đổi phòng', room:'#1022', d:'P.304 <span class="arrow">→</span> <b>P.302</b> · cùng loại Deluxe Double · giữ giá', r:'Lý do: Khách xin tầng thấp', u:'Phạm Quang Huy'},
+  {day:'Thứ bảy 05/12/2026', t:'14:25', k:'log', ic:'login', a:'Check-in', room:'#1022', d:'Trạng thái: Đã đặt <span class="arrow">→</span> <b>Đang ở</b> · 2 khách', u:'Phạm Quang Huy'},
+  {day:'Thứ bảy 05/12/2026', t:'14:20', k:'log', ic:'login', a:'Check-in', room:'#1021', d:'Trạng thái: Đã đặt <span class="arrow">→</span> <b>Đang ở</b> · 2 khách', u:'Phạm Quang Huy'},
+  {day:'Thứ sáu 04/12/2026', t:'10:30', k:'batch', ic:'auto_awesome', a:'Lô: Xếp phòng tự động', room:'2 phòng-đơn', d:'<span class="g-status sm st-success">2/2 thành công</span> #1021 → 301 · #1022 → 304', u:'Lê Thị Hoa', link:'Xem kết quả lô'},
+  {day:'Thứ năm 03/12/2026', t:'16:02', k:'log', ic:'edit_note', a:'Sửa đơn', room:null, d:'Ghi chú: <span class="muted">—</span> <span class="arrow">→</span> «Khách cần phòng không hút thuốc, tầng thấp.»', u:'Trần Văn Nam'},
+  {day:'Thứ tư 02/12/2026', t:'11:52', k:'log', ic:'receipt_long', a:'Xuất danh sách phòng', room:null, d:'4 dòng · lý do: Gửi đại lý xác nhận', u:'Lê Thị Hoa'},
+  {day:'Thứ tư 02/12/2026', t:'11:47', k:'log', ic:'add_circle', a:'Tạo đơn', room:null, d:'4 phòng-đơn · 05/12 → 09/12 · Đối tác Vietravel – CN Đà Nẵng · nhóm Đại lý lữ hành', u:'Lê Thị Hoa'},
+];
+const HK = { all:'Tất cả', log:'Thao tác đơn', price:'Giá', move:'Đổi phòng', batch:'Hàng loạt' };
+
+/* ================== TRẠNG THÁI MÀN ================== */
+let S = { mode:'data', tab:'rooms', sel:1021, edit:false, picked:new Set(), drafts:{}, lockedTried:new Set(), batch:new Set(), roomFilter:'all', payKind:null, histKind:'all' };
+const fmt = n => n.toLocaleString('vi-VN');
+const $ = id => document.getElementById(id);
+const key = (rid,d) => rid+'|'+d;
+const NBSP = ' ';
+
+function lockReason(r, d){
+  const n = r.nights[d]; if(!n) return null;
+  if (n.posted) return `Đêm ${d.slice(8,10)}/12 đã ghi tiền phòng vào Folio — không sửa được (sửa ở Folio bằng huỷ / điều chỉnh).`;
+  if (d < SYS) return `Đêm trước ngày hệ thống (06/12/2026) — không sửa được.`;
+  if (['checkout','cancel','noshow'].includes(r.st)) return 'Phòng-đơn đã ở trạng thái cuối — không sửa giá.';
+  return null;
+}
+function priceOf(r,d){ const k=key(r.id,d); return S.drafts[k] ? S.drafts[k].p : r.nights[d].p; }
+function rowTotal(r){ return Object.keys(r.nights).reduce((s,d)=>s+priceOf(r,d),0); }
+function grand(){ return ROOMS.reduce((s,r)=>s+rowTotal(r),0); }
+
+/* ================== DẢI ĐẦU ================== */
+function renderSuffix(){
+  const ro = S.mode==='ro';
+  $('suffix').innerHTML = S.mode==='loading' ? '<span class="sk" style="width:70px;height:20px"></span>' :
+    `${S.mode==='empty'?'<span class="g-status st-info"><span class="ms">event_available</span>Đã đặt</span>':'<span class="g-status st-success"><span class="ms">hotel</span>Đang ở</span>'}
+     <button class="g-badge warn btn-like" data-tip="Khách hạng cao: Nguyễn Minh Anh (Kim cương) — người đặt, ở P.301. Chỉ là nhãn, không chặn thao tác (R-06-01-18)."><span class="ms s14">star</span>1 khách VIP</button>
+     ${ro ? '<span class="g-status st-error" role="alert"><span class="ms">domain_disabled</span>Khách sạn đã đổi — chỉ xem</span>' : ''}`;
+}
+function renderBand(){
+  const b = $('band');
+  if (S.mode==='loading'){ b.innerHTML = [1,2,3,4].map(()=>'<div><span class="sk" style="width:60%;height:12px"></span><span class="sk" style="width:85%;height:18px;margin-top:6px"></span><span class="sk" style="width:70%;height:12px;margin-top:6px"></span></div>').join(''); return; }
+  const empty = S.mode==='empty';
+  const tot = empty?0:ROOMS.reduce((s,r)=>s+Object.values(r.nights).reduce((a,n)=>a+n.p,0),0); // số ĐÃ LƯU — nháp sửa giá không đổi dải đầu
+  b.innerHTML = `
+  <div><span class="lbl"><span class="ms">handshake</span>Đối tác · nhóm giá</span>
+       <span class="v1">Vietravel – CN Đà Nẵng</span><span class="v2">Đại lý lữ hành · nguồn Điện thoại</span></div>
+  <div><span class="lbl"><span class="ms">person</span>Người đặt</span>
+       <span class="v1">Nguyễn Minh Anh</span><span class="v2 mono">0912 345 678 · minhanh.nguyen@gmail.com</span></div>
+  <div><span class="lbl"><span class="ms">date_range</span>Lưu trú · theo ngày</span>
+       <span class="v1">T7 05/12 → T4 09/12/2026 · 4 đêm</span><span class="v2">${empty?'0 phòng':'4 phòng · 7 khách (6 NL, 1 TE)'}</span></div>
+  <div><span class="lbl"><span class="ms">payments</span>Tiền của đơn</span>
+    <div class="money">
+      <div><div class="k">Tiền phòng dự kiến <span class="ms s14 help" data-tip="Tổng giá chốt mọi đêm hiệu lực của các phòng-đơn chưa huỷ (lưới Phòng & giá). Chưa gồm dịch vụ.">info</span></div><div class="n">${fmt(tot)}</div><div class="sub">${empty?'—':'Đã ghi Folio 2.400.000'}</div></div>
+      <div><div class="k">Đã thu <span class="ms s14 help" data-tip="Cọc + thanh toán + công nợ đối tác − hoàn tiền, mọi Folio kể cả sổ quỹ chung (tab Thanh toán).">info</span></div><div class="n">${empty?'0':'6.300.000'}</div><div class="sub">${empty?'—':'trong đó cọc 6.000.000'}</div></div>
+      <div><div class="k">Số dư Folio <span class="ms s14 help" data-tip="Tổng giao dịch đã ghi của đơn (VW-06). Âm = khách đang dư tiền; dương = khách còn nợ. Không phải «tổng − đã thu».">info</span></div><div class="n ${empty?'zero':'neg'}">${empty?'0':'−3.750.000'}</div><div class="sub">${empty?'Sạch':'Âm = khách đang dư tiền'}</div></div>
+    </div></div>`;
+}
+
+/* ================== TAB 1: LƯỚI ================== */
+function chipsRooms(){
+  const c = [['all','Tất cả',4],['booked','Đã đặt',2],['checkin','Đang ở',2],['checkout','Đã trả',0],['cancel','Huỷ/NoShow',0],['unassigned','Chưa xếp',1,'dot-warn'],['noguest','Chưa có khách',2]];
+  $('roomChips').innerHTML = c.map(([k,l,n,x])=>`<button class="chip ${x||''} ${S.roomFilter===k?'on':''}" data-rf="${k}">${l} <b>${n}</b></button>`).join('');
+}
+function visibleRooms(){
+  if (S.mode==='empty') return [];
+  return ROOMS.filter(r => S.roomFilter==='all' || (S.roomFilter==='unassigned' ? !r.code : S.roomFilter==='noguest' ? r.guests===0 : r.st===S.roomFilter));
+}
+function renderGrid(){
+  const wrap=$('gridWrap');
+  if (!wrap.querySelector('table')) wrap.innerHTML='<table class="mx" id="grid"></table>';
+  const g = wrap.querySelector('table');
+  wrap.classList.toggle('editing', S.edit);
+  if (S.mode==='loading'){ g.innerHTML = '<tbody>'+[1,2,3,4,5,6].map(()=>'<tr><td style="width:900px"><span class="sk" style="display:block;height:18px"></span></td></tr>').join('')+'</tbody>'; return; }
+  const rows = visibleRooms();
+  if (!rows.length){
+    g.innerHTML='';
+    wrap.innerHTML = S.mode==='empty'
+      ? `<div class="g-empty"><span class="ms">meeting_room</span><div class="t">Đơn chưa có phòng-đơn</div><div class="sm">Thêm phòng để bắt đầu xếp phòng và Check-in.</div><button class="btn primary" data-w><span class="ms">add</span>Thêm phòng</button></div>`
+      : `<div class="g-empty"><span class="ms">filter_alt_off</span><div class="t">Không có phòng-đơn khớp bộ lọc</div><button class="btn" onclick="S.roomFilter='all';renderAll()">Xoá bộ lọc</button></div>`;
+    return;
+  }
+  const T = g;
+  const today = d => d===SYS;
+  let h = `<thead><tr><th class="cb stk" rowspan="2"></th><th class="room stk2" rowspan="2" style="text-align:left">Phòng-đơn</th>
+    <th colspan="${NIGHTS.length}">Tháng 12/2026 · giá / đêm (VND, đã gồm thuế phí)</th><th class="tot" rowspan="2">Tổng</th></tr><tr class="r2">`;
+  NIGHTS.forEach(n=> h += `<th class="night ${today(n.d)?'today':''}" data-col="${n.d}">${n.w}${today(n.d)?' · hôm nay':''}<span class="dd">${n.dd}</span></th>`);
+  h += `</tr></thead><tbody>`;
+  rows.forEach(r=>{
+    const [sl,sc] = ST[r.st];
+    const manualRoom = Object.values(r.nights).every(n=>n.man);
+    h += `<tr data-rid="${r.id}" class="${S.sel===r.id && !S.edit?'sel':''}">
+      <td class="cb stk" data-cb="1"><input type="checkbox" ${S.batch.has(r.id)?'checked':''} aria-label="Chọn phòng-đơn #${r.id} cho thao tác hàng loạt" ${S.mode==='ro'||S.edit?'disabled':''}></td>
+      <td class="room stk2" data-room="${r.id}">
+        <div class="rc1">${r.code?`<span class="code">P.${r.code}</span>`:'<span class="code none"><span class="ms s16">help</span>Chưa xếp phòng</span>'}
+          <span class="g-status sm ${sc}">${sl}</span>${manualRoom?'<span class="g-status sm st-primary" data-tip="Phòng nhập giá tay (IsDefaultPrice = false)">Giá tay</span>':''}
+          <span class="pickrow"><span class="ms s14">select_all</span>cả dòng</span></div>
+        <div class="rc2">#${r.id} · ${r.type} · <span class="ms s14">person</span>${r.guests}/${r.adults+r.ch}${r.guests===0?' <span style="color:var(--g-color-warn-dark)">chưa có khách</span>':''}</div>
+      </td>`;
+    NIGHTS.forEach(n=>{
+      const nn = r.nights[n.d];
+      if (!nn){ h += `<td class="night t-out"><div class="c">—</div></td>`; return; }
+      const k = key(r.id,n.d), lr = lockReason(r,n.d), dr = S.drafts[k];
+      const man = dr ? dr.man : nn.man;
+      let cls = 'night'; let mk='';
+      if (nn.posted){ cls+=' t-posted'; mk='<span class="ms s14">check_circle</span>'; }
+      else if (man){ cls+=' t-manual'; mk='<span class="ms s14">edit</span>'; }
+      else if (n.d < SYS) cls+=' t-past';
+      if (S.edit){
+        if (lr){ cls+=' lock'; h += `<td class="${cls}" data-k="${k}" data-tip="${lr}"><div class="c"><span class="mk"><span class="ms s14">lock</span></span>${fmt(nn.p)}</div></td>`; return; }
+        cls += ' ed' + (dr?' draft':'') + (S.picked.has(k)?' picked':'');
+        const tip = dr ? `Trước: ${fmt(nn.p)} → mới: ${fmt(dr.p)}${dr.man?' (giá tay)':' (tra lại bảng giá)'}` : (man?'Giá tay':'Giá bảng giá đã chốt lúc tạo');
+        h += `<td class="${cls}" data-k="${k}" data-tip="${tip}"><input class="cin" value="${fmt(priceOf(r,n.d))}" aria-label="Giá đêm ${n.dd} của #${r.id}"></td>`;
+        return;
+      }
+      const tip = nn.posted ? 'Đã ghi tiền phòng vào Folio' + (man?' · giá tay':'') : man ? 'Giá tay (đã gồm thuế phí)' : 'Giá bảng giá chốt lúc tạo đơn';
+      h += `<td class="${cls}" data-tip="${tip}"><div class="c">${man && nn.posted?'<span class="ms s12" style="color:var(--app-brand)">edit</span>':''}<span class="mk">${mk}</span>${fmt(nn.p)}</div></td>`;
+    });
+    const rt = rowTotal(r), base = Object.values(r.nights).reduce((s,n)=>s+n.p,0);
+    h += `<td class="tot num">${fmt(rt)}${rt!==base?`<div class="xs" style="color:var(--g-color-warn-dark);font-weight:400">${rt>base?'+':'−'}${fmt(Math.abs(rt-base))}</div>`:''}</td></tr>`;
+  });
+  h += `</tbody><tfoot><tr><td class="cb stk"></td><td class="room stk2">Tổng theo đêm</td>`;
+  NIGHTS.forEach(n=> h += `<td class="night num">${fmt(rows.reduce((s,r)=>s+(r.nights[n.d]?priceOf(r,n.d):0),0))}</td>`);
+  h += `<td class="tot num">${fmt(rows.reduce((s,r)=>s+rowTotal(r),0))}</td></tr></tfoot>`;
+  T.innerHTML = h;
+}
+function guestBlock(r){
+  if (!r.gl.length) return `<div class="g-note warn"><span class="ms">group_add</span><span>Chưa có khách trong phòng. ${r.st==='booked'?'Thêm khách trước khi Check-in.':''}</span></div>`;
+  return r.gl.map(g=>`<div class="guest"><span class="av">${g.n.split(' ').slice(-1)[0][0]}${g.n[0]}</span>
+     <div class="gm"><div class="gn">${g.n}${g.rep?'<span class="ms s14" style="color:var(--g-color-amber)" title="Khách đại diện">star</span>':''}</div>
+     <div class="gs mono">${g.id} · <span class="${g.doc==='Đủ'?'':'g-status sm st-warn'}">${g.doc==='Đủ'?'Đủ giấy tờ':g.doc}</span></div><div class="gs">Vào ${g.t.replace(' →','')}</div></div>
+     <button class="btn icon text" data-w aria-label="Thao tác với khách ${g.n}" data-tip="Sửa giờ · Không có giấy tờ · Gỡ khỏi phòng"><span class="ms">more_vert</span></button></div>`).join('');
+}
+function roomActions(r){
+  // MỘT nút chính theo trạng thái + 1–2 nút phụ hay dùng + menu ⋮ cho phần còn lại (chỉ hiện thao tác hợp lệ & có quyền)
+  if (r.st==='checkin') return {p:['logout','Check-out'], s:[['swap_horiz','Đổi phòng'],['edit_calendar','Sửa phòng']], m:[['category','Đổi loại phòng'],['undo','Hoàn tác Check-in']]};
+  if (r.st==='booked' && r.code) return {p:['login','Check-in'], s:[['meeting_room','Xếp lại phòng'],['edit_calendar','Sửa phòng']], m:[['category','Đổi loại phòng'],['person_off','Không đến (NoShow)','danger'],['cancel','Huỷ phòng','danger']]};
+  return {p:['meeting_room','Xếp phòng'], s:[['edit_calendar','Sửa phòng']], m:[['category','Đổi loại phòng'],['cancel','Huỷ phòng','danger']]};
+}
+function renderSide(){
+  const side = $('side');
+  $('t1').classList.toggle('no-side', S.mode==='empty');
+  if (S.mode==='empty'){ side.innerHTML=''; return; }
+  if (S.mode==='loading'){ side.innerHTML = '<div class="sec"><span class="sk" style="height:24px;width:60%"></span><span class="sk" style="height:32px"></span><span class="sk" style="height:120px"></span></div>'; return; }
+  if (S.edit) return renderEditSide();
+  const r = ROOMS.find(x=>x.id===S.sel);
+  if (!r){ side.innerHTML = `<div class="g-empty"><span class="ms">touch_app</span><div class="t">Chọn một phòng-đơn</div><div class="sm">Bấm một dòng của lưới để xem khách và thao tác phòng.</div></div>`; return; }
+  const [sl,sc,si] = ST[r.st]; const a = roomActions(r); const ro = S.mode==='ro';
+  const tot = rowTotal(r);
+  side.innerHTML = `
+   <div class="hd">
+     <div class="ttl"><span class="big">${r.code?'P.'+r.code:'Chưa xếp phòng'}</span><span class="g-status ${sc}"><span class="ms">${si}</span>${sl}</span></div>
+     <div class="xs muted">Phòng-đơn #${r.id} · ${r.type}${r.code?' · Tầng '+r.code[0]:''}</div>
+     ${ro ? '<div class="g-note"><span class="ms">lock</span><span>Chỉ xem — khách sạn đang làm việc đã đổi.</span></div>' :
+     `<div class="acts" role="toolbar" aria-label="Thao tác phòng">
+        <button class="btn primary" data-w><span class="ms">${a.p[0]}</span>${a.p[1]}</button>
+        ${a.s.map(s=>`<button class="btn" data-w><span class="ms">${s[0]}</span>${s[1]}</button>`).join('')}
+        <button class="btn icon" id="roomMore" aria-label="Thao tác phòng khác"><span class="ms">more_vert</span></button>
+      </div>
+      <div class="menu" id="roomMenu" style="right:24px">${a.m.map(m=>`<button class="${m[2]||''}"><span class="ms s18">${m[0]}</span>${m[1]}…</button>`).join('')}<hr><button><span class="ms s18">receipt_long</span>Mở Folio phòng</button></div>`}
+   </div>
+   <div class="sec">
+     <h4><span class="ms">schedule</span>Lưu trú</h4>
+     <div class="kv">
+       <span class="k">Nhận</span><span>${r.inT}${r.inA?` <span class="xs muted">· thực ${r.inA.slice(6)}</span>`:''}</span>
+       <span class="k">Trả</span><span>${r.outT}</span>
+       <span class="k">Số đêm · người</span><span>${Object.keys(r.nights).length} đêm · ${r.adults} NL${r.ch?' · '+r.ch+' TE':''} · ${r.bf?'có bữa sáng':'không bữa sáng'}</span>
+       <span class="k">Tiền phòng</span><span class="mono strong">${fmt(tot)}</span>
+       <span class="k">Số dư Folio</span><span class="mono">${r.folio?`<span style="color:var(--g-color-error)">${fmt(r.folio)}</span>`:'<span style="color:var(--g-color-success)">0</span>'} <a href="#" class="xs" style="color:var(--app-brand)">Mở Folio</a></span>
+     </div>
+     ${r.moves?`<div class="xs muted"><span class="ms s14">swap_horiz</span> Đã đổi phòng ${r.moves} lần · gần nhất 05/12 15:05 P.304 → P.302 — <a href="#" onclick="go('hist');return false" style="color:var(--app-brand)">xem Lịch sử</a></div>`:''}
+   </div>
+   <div class="sec">
+     <h4><span class="ms">groups</span>Khách (${r.gl.length})
+       ${ro?'':`<span class="aside"><button class="btn text xs" data-w><span class="ms s16">person_search</span>Khách cũ</button><button class="btn text xs" data-w><span class="ms s16">person_add</span>Khách mới</button></span>`}</h4>
+     ${guestBlock(r)}
+   </div>`;
+  const rm=$('roomMore'); if(rm) rm.onclick=e=>{e.stopPropagation(); $('roomMenu').classList.toggle('open'); $('roomMenu').style.top=(rm.offsetTop+36)+'px';};
+}
+function renderEditSide(){
+  const ks=[...S.picked]; const cells = ks.map(k=>{const [rid,d]=k.split('|'); const r=ROOMS.find(x=>x.id==rid); return {r,d,p:priceOf(r,d)};});
+  const ps=[...new Set(cells.map(c=>c.p))];
+  const names = cells.map(c=>`${c.r.code?'P.'+c.r.code:'#'+c.r.id} ${c.d.slice(8,10)}/12`).join(', ');
+  const tried=[...S.lockedTried];
+  $('side').innerHTML = `
+   <div class="hd"><div class="ttl"><span class="ms" style="color:var(--app-brand)">price_change</span><span class="strong">Sửa giá — ${ks.length} đêm đang chọn</span></div>
+     <div class="xs muted">${ks.length?names:'Chưa chọn ô nào. Bấm ô, tên phòng hoặc tiêu đề đêm.'}</div></div>
+   <div class="sec">
+     <div class="kv"><span class="k">Giá hiện tại</span><span class="mono">${ps.length===0?'—':ps.length===1?fmt(ps[0]):fmt(Math.min(...ps))+' – '+fmt(Math.max(...ps))}</span></div>
+     <div class="field"><label>Giá mới / đêm (VND, đã gồm thuế phí) *</label><input id="newPrice" value="${ks.length?'900.000':''}" ${ks.length?'':'disabled'}></div>
+     <div class="acts"><button class="btn primary" id="applyBtn" ${ks.length?'':'disabled'}><span class="ms">done_all</span>Áp cho ${ks.length} đêm</button>
+       <button class="btn" id="rateBtn" ${ks.length?'':'disabled'} data-tip="Tra lại giá theo bảng giá của nhóm nguồn khách hiện tại cho các đêm đang chọn (bỏ giá tay của các đêm đó)."><span class="ms">sync</span>Tra lại bảng giá</button></div>
+     <div class="xs muted">Áp xong vẫn CHƯA lưu: các ô đổi tô cam; bấm «Lưu giá…» dưới lưới để nhập lý do và lưu một lần.</div>
+   </div>
+   <div class="sec"><h4><span class="ms">lock</span>Đêm không sửa được</h4>
+     <div class="xs">${tried.length?tried.map(t=>'• '+t).join('<br>'):'<span class="muted">Ô khoá có sọc; rê chuột vào ô để xem lý do. Chọn cả dòng / cột sẽ tự bỏ qua ô khoá và liệt kê ở đây.</span>'}</div>
+     <div class="kv xs" style="margin-top:4px"><span class="k">Luật</span><span class="muted">Chỉ đêm từ ngày hệ thống và chưa ghi tiền phòng; phòng-đơn chưa ở trạng thái cuối; không áp cho thuê giờ.</span></div>
+   </div>`;
+  const ap=$('applyBtn'); if(ap) ap.onclick=()=>{ const v=parseInt(($('newPrice').value||'').replace(/\D/g,''),10); if(!v&&v!==0) return; ks.forEach(k=>{S.drafts[k]={p:v,man:true};}); renderAll(); };
+  const rb=$('rateBtn'); if(rb) rb.onclick=()=>{ cells.forEach(c=>{ S.drafts[key(c.r.id,c.d)]={p:rateOf(c.r.type,c.d),man:false}; }); renderAll(); };
+}
+function diffSummary(){
+  const ks=Object.keys(S.drafts); let diff=0; const rooms=new Set();
+  ks.forEach(k=>{const [rid,d]=k.split('|'); const r=ROOMS.find(x=>x.id==rid); diff+=S.drafts[k].p - r.nights[d].p; rooms.add(rid);});
+  return {n:ks.length, rooms:rooms.size, diff};
+}
+function renderEditChrome(){
+  const ro=S.mode==='ro', vis = S.mode==='data';
+  $('editBtn').classList.toggle('hidden', ro || !vis || S.edit);
+  $('tbView').classList.toggle('hidden', S.edit || S.batch.size>0);
+  $('tbBatch').classList.toggle('hidden', S.edit || S.batch.size===0);
+  $('batchCount').textContent = `Đã chọn ${S.batch.size} / 500`;
+  $('tbEdit').classList.toggle('hidden', !S.edit);
+  $('saveBar').classList.toggle('hidden', !S.edit);
+  document.querySelectorAll('.edit-only').forEach(e=>e.classList.toggle('hidden',!S.edit));
+  $('roomChips').classList.toggle('hidden', S.mode==='empty'); $('belowGrid').classList.toggle('hidden', S.mode==='empty');
+  $('pager').classList.toggle('hidden', S.edit);
+  if (S.edit){ const d=diffSummary(); $('diffText').innerHTML = d.n ? `Đã sửa <b>${d.n} đêm</b> của <b>${d.rooms} phòng</b> · chênh lệch <b style="color:${d.diff<0?'var(--g-color-success)':'var(--g-color-error)'}">${d.diff>0?'+':'−'}${fmt(Math.abs(d.diff))} ₫</b> · tổng đơn mới ${fmt(grand())} ₫` : 'Chưa có thay đổi.'; $('saveEdit').disabled = !d.n; }
+}
+
+/* ================== TAB 2 ================== */
+function renderPay(){
+  const st=$('payStats'), w=$('payWrap');
+  if (S.mode==='loading'){ st.innerHTML=[1,2,3,4,5].map(()=>'<div class="stat"><span class="sk" style="height:12px;width:60%"></span><span class="sk" style="height:22px;margin-top:6px"></span></div>').join(''); w.innerHTML='<div style="padding:12px"><span class="sk" style="display:block;height:200px"></span></div>'; return; }
+  const rows = S.mode==='empty'?[]:PAY;
+  const live = rows.filter(p=>!p.cx);
+  const sum = k => live.filter(p=>p.k===k).reduce((s,p)=>s+p.a,0), cnt = k=>live.filter(p=>p.k===k).length;
+  const net = sum(1)+sum(0)+sum(3)-sum(2);
+  st.innerHTML = [1,0,2,3].map(k=>`<div class="stat ${KIND[k][2]} ${S.payKind===k?'on':''}" data-pk="${k}" role="button" tabindex="0"><span class="k">${KIND[k][0]}</span><span class="n">${fmt(sum(k))}</span><span class="s">${cnt(k)} giao dịch hiệu lực</span></div>`).join('')
+    + `<div class="stat net"><span class="k">Đã thu ròng <span class="ms s14 help" data-tip="Cọc + thanh toán + công nợ − hoàn tiền; giao dịch đã huỷ (trang 100) không tính.">info</span></span><span class="n">${fmt(net)}</span><span class="s">= ô «Đã thu» ở dải đầu</span></div>`;
+  if (!rows.length){ w.innerHTML = `<div class="g-empty"><span class="ms">payments</span><div class="t">Chưa có giao dịch thanh toán hay đặt cọc</div><div class="sm">Ghi cọc / thanh toán ở Folio của đơn.</div><button class="btn" data-w><span class="ms">receipt_long</span>Mở Folio</button></div>`; return; }
+  const show = rows.filter(p=>($('showCx').checked||!p.cx) && (S.payKind===null||p.k===S.payKind));
+  let h = `<thead><tr><th>Ngày HT</th><th>Ghi lúc</th><th>Loại</th><th>Phương thức</th><th>Folio · trang</th><th>Mã tham chiếu</th><th style="text-align:right">Số tiền</th><th>Người ghi</th><th>Ghi chú</th></tr></thead><tbody>`;
+  show.forEach(p=>{ const [kl,kc]=KIND[p.k];
+    h += `<tr class="${p.cx?'cx':''}"><td>${p.ds}</td><td class="muted">${p.at}</td><td><span class="g-status sm ${p.cx?'':kc}">${kl}</span>${p.cx?' <span class="g-status sm st-error">Đã huỷ</span>':''}</td><td>${p.m}</td>
+      <td><a href="#" style="color:var(--app-brand)">${p.f}</a> · ${p.pg==='100'?'Huỷ':'T'+p.pg}</td><td class="mono">${p.ref}</td>
+      <td class="num"><span class="amt" style="${p.k===2&&!p.cx?'color:var(--g-color-warn-dark)':''}">${p.k===2?'−':''}${fmt(p.a)}</span></td><td>${p.u}</td><td class="wrap">${p.note}</td></tr>`; });
+  h += `</tbody><tfoot><tr><td colspan="6">${show.length} dòng${S.payKind!==null?' · lọc: '+KIND[S.payKind][0]:''}</td><td class="num">${fmt(show.filter(p=>!p.cx).reduce((s,p)=>s+(p.k===2?-p.a:p.a),0))}</td><td colspan="2"></td></tr></tfoot>`;
+  w.innerHTML = '<table class="lt">'+h+'</table>';
+}
+
+/* ================== TAB 4 ================== */
+function renderHist(){
+  const tl=$('tl');
+  const rows = S.mode==='empty'? HIST.filter(h=>h.a==='Tạo đơn') : HIST;
+  const c = k => k==='all'?rows.length:rows.filter(h=>h.k===k).length;
+  $('histChips').innerHTML = Object.entries(HK).map(([k,l])=>`<button class="chip ${S.histKind===k?'on':''}" data-hk="${k}">${l} <b>${c(k)}</b></button>`).join('');
+  if (S.mode==='loading'){ tl.innerHTML=[1,2,3,4].map(()=>'<div class="tli"><span class="sk" style="height:14px"></span><span class="sk" style="height:32px;border-radius:50%"></span><span><span class="sk" style="display:block;height:14px;width:40%"></span><span class="sk" style="display:block;height:12px;width:70%;margin-top:6px"></span></span><span></span></div>').join(''); return; }
+  const show = rows.filter(h=>S.histKind==='all'||h.k===S.histKind);
+  if (!show.length){ tl.innerHTML = `<div class="g-empty"><span class="ms">history</span><div class="t">Chưa có mục nào thuộc loại này</div><div class="sm">${S.mode==='empty'?'Đơn mới tạo — chưa có thao tác nào khác.':''}</div></div>`; return; }
+  let h='', day='';
+  show.forEach(x=>{ if (x.day!==day){ day=x.day; h+=`<div class="tlday">${day}</div>`; }
+    h += `<div class="tli"><span class="tm">${x.t}</span><span class="ic k-${x.k}"><span class="ms">${x.ic}</span></span>
+      <div><div class="t1x">${x.a}${x.room?` <span class="g-badge">${x.room}</span>`:''}</div><div class="t2x">${x.d}</div>${x.r?`<div class="t2x muted">${x.r}</div>`:''}<div class="t3x"><span class="ms s14">person</span> ${x.u}</div></div>
+      <span>${x.link?`<button class="btn xs"><span class="ms s16">open_in_new</span>${x.link}</button>`:''}</span></div>`; });
+  tl.innerHTML = h;
+}
+
+/* ================== CHUNG ================== */
+function renderAll(){
+  renderSuffix(); renderBand(); chipsRooms(); renderGrid(); renderSide(); renderEditChrome(); renderPay(); renderHist();
+  const ro = S.mode==='ro';
+  document.querySelectorAll('[data-w]').forEach(b=>{ b.classList.toggle('hidden', ro); });
+  $('cntRooms').textContent = S.mode==='empty'?'0':'4';
+  $('cntPay').textContent = S.mode==='empty'?'0':'4';
+  $('cntHist').textContent = S.mode==='empty'?'1':String(HIST.length);
+  ['cntRooms','cntPay','cntHist'].forEach(i=>$(i).classList.toggle('hidden', $(i).textContent==='0' || S.mode==='loading'));
+  bindGrid();
+}
+function go(t){ S.tab=t; document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t)); document.querySelectorAll('.tabbody').forEach(b=>b.classList.toggle('active',b.id==='tab-'+t)); }
+function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast._h); toast._h=setTimeout(()=>t.style.display='none',2600); }
+function bindGrid(){
+  const T=$('gridWrap').querySelector('table'); if(!T) return;
+  T.querySelectorAll('tbody tr').forEach(tr=>{
+    tr.onclick = e => {
+      const rid = +tr.dataset.rid;
+      if (e.target.closest('[data-cb]')) { const cb=tr.querySelector('input'); if(e.target!==cb) cb.checked=!cb.checked; if(cb.disabled) return; cb.checked?S.batch.add(rid):S.batch.delete(rid); renderEditChrome(); return; }
+      if (!S.edit){ S.sel = rid; renderGrid(); renderSide(); bindGrid(); return; }
+      const roomCell = e.target.closest('td.room'); const r=ROOMS.find(x=>x.id===rid);
+      if (roomCell){ if(!(e.ctrlKey||e.shiftKey)) S.picked.clear(); Object.keys(r.nights).forEach(d=>{ const lr=lockReason(r,d); if(lr) S.lockedTried.add(`${r.code?'P.'+r.code:'#'+r.id} ${d.slice(8,10)}/12 — ${lr.split(' — ')[0].replace(/^Đêm \d\d\/12 /,'')}`); else S.picked.add(key(rid,d)); }); renderAll(); return; }
+      const td = e.target.closest('td.night'); if(!td || !td.dataset.k) return;
+      if (td.classList.contains('lock')) { S.lockedTried.add(`${r.code?'P.'+r.code:'#'+r.id} ${td.dataset.k.slice(-2)}/12 — ${td.dataset.tip.split(' — ')[0]}`); renderSide(); return; }
+      const k=td.dataset.k; if (e.ctrlKey||e.shiftKey){ S.picked.has(k)?S.picked.delete(k):S.picked.add(k); } else { S.picked.clear(); S.picked.add(k); }
+      T.querySelectorAll('td.night.picked').forEach(x=>x.classList.remove('picked')); T.querySelectorAll('td.night').forEach(x=>{ if(S.picked.has(x.dataset.k)) x.classList.add('picked'); });
+      renderSide();
+    };
+  });
+  T.querySelectorAll('input.cin').forEach(inp=>{
+    inp.onchange = () => { const k=inp.closest('td').dataset.k; const [rid,d]=k.split('|'); const r=ROOMS.find(x=>x.id==rid); const v=parseInt(inp.value.replace(/\D/g,''),10);
+      if (isNaN(v)) { inp.value=fmt(priceOf(r,d)); return; }
+      if (v===r.nights[d].p) delete S.drafts[k]; else S.drafts[k]={p:v,man:true}; renderAll(); };
+  });
+  T.querySelectorAll('th.night').forEach(th=>{ th.onclick = e => { if(!S.edit) return; if(!(e.ctrlKey||e.shiftKey)) S.picked.clear(); const d=th.dataset.col;
+    visibleRooms().forEach(r=>{ if(!r.nights[d]) return; const lr=lockReason(r,d); if(lr) S.lockedTried.add(`${r.code?'P.'+r.code:'#'+r.id} ${d.slice(8,10)}/12 — ${lr.split(' — ')[0].replace(/^Đêm \d\d\/12 /,'')}`); else S.picked.add(key(r.id,d)); }); renderAll(); }; });
+}
+
+/* sự kiện */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+document.addEventListener('click', e=>{
+  const rf=e.target.closest('[data-rf]'); if(rf){ S.roomFilter=rf.dataset.rf; renderAll(); }
+  const pk=e.target.closest('[data-pk]'); if(pk){ const k=+pk.dataset.pk; S.payKind = S.payKind===k?null:k; renderPay(); }
+  const hk=e.target.closest('[data-hk]'); if(hk){ S.histKind=hk.dataset.hk; renderHist(); }
+  const st=e.target.closest('[data-st]'); if(st){ S.mode=st.dataset.st; S.edit=false; S.drafts={}; S.picked.clear(); S.batch.clear(); S.roomFilter='all'; document.querySelectorAll('.demo button').forEach(b=>b.classList.toggle('on',b===st)); renderAll(); }
+  if (!e.target.closest('#moreBtn') && !e.target.closest('#roomMore')) document.querySelectorAll('.menu').forEach(m=>m.classList.remove('open'));
+});
+$('moreBtn').onclick=e=>{ e.stopPropagation(); $('moreMenu').classList.toggle('open'); };
+$('showCx').onchange=renderPay;
+$('batchClear').onclick=()=>{ S.batch.clear(); renderAll(); };
+$('editBtn').onclick=()=>{ S.edit=true; S.picked=new Set(['1024|2026-12-07','1024|2026-12-08']);
+  // trạng thái mẫu: 4 ô đã sửa chưa lưu
+  S.drafts={'1021|2026-12-07':{p:1100000,man:true},'1021|2026-12-08':{p:1100000,man:true},'1024|2026-12-07':{p:900000,man:true},'1024|2026-12-08':{p:900000,man:true}};
+  S.lockedTried=new Set(); renderAll(); };
+$('cancelEdit').onclick=()=>{ S.edit=false; S.drafts={}; S.picked.clear(); S.lockedTried.clear(); renderAll(); };
+$('saveEdit').onclick=()=>{
+  const by={}; Object.entries(S.drafts).forEach(([k,v])=>{ const [rid,d]=k.split('|'); (by[rid]=by[rid]||[]).push({d,v}); });
+  const d=diffSummary();
+  const excluded = [...new Set([...S.lockedTried, ...ROOMS.filter(r=>by[r.id]).flatMap(r=>Object.keys(r.nights).filter(n=>lockReason(r,n)).map(n=>`${r.code?'P.'+r.code:'#'+r.id} ${n.slice(8,10)}/12 — ${r.nights[n].posted?'đã có giao dịch tiền phòng':'trước ngày hệ thống'}`))])];
+  $('ovlBody').innerHTML = `
+    <div class="g-note info"><span class="ms">info</span><span>Giá nhập tay luôn <b>đã gồm thuế phí</b>. Chỉ đêm từ ngày hệ thống 06/12/2026 và chưa ghi tiền phòng được đổi. Mỗi đêm đổi ghi nhật ký kèm lý do.</span></div>
+    <table class="lt"><thead><tr><th>Phòng-đơn</th><th>Đêm</th><th style="text-align:right">Giá cũ</th><th style="text-align:right">Giá mới</th><th>Nguồn</th></tr></thead><tbody>
+    ${Object.entries(by).map(([rid,list])=>{ const r=ROOMS.find(x=>x.id==rid); return list.map(x=>`<tr><td>${r.code?'P.'+r.code:'#'+r.id} · ${r.type}</td><td>${x.d.slice(8,10)}/12</td><td class="num muted">${fmt(r.nights[x.d].p)}</td><td class="num strong">${fmt(x.v.p)}</td><td>${x.v.man?'Giá tay':'Bảng giá'}</td></tr>`).join(''); }).join('')}
+    </tbody><tfoot><tr><td colspan="3">${d.n} đêm · ${d.rooms} phòng</td><td class="num">${d.diff>0?'+':'−'}${fmt(Math.abs(d.diff))}</td><td></td></tr></tfoot></table>
+    <div class="xs"><b>Đêm bị loại (không đổi):</b> ${excluded.length?excluded.join(' · '):'không có'}</div>
+    <div class="field"><label>Lý do đổi giá *</label><textarea id="reason" placeholder="Vd: Áp giá hợp đồng đoàn theo email đại lý 05/12"></textarea></div>`;
+  $('ovl').classList.add('open'); const ok=$('ovlOk'); ok.disabled=true; $('reason').oninput=e=>ok.disabled=!e.target.value.trim(); $('reason').focus();
+};
+['ovlX','ovlCancel'].forEach(i=>$(i).onclick=()=>$('ovl').classList.remove('open'));
+$('ovlOk').onclick=()=>{ const n=Object.keys(S.drafts).length; Object.entries(S.drafts).forEach(([k,v])=>{ const [rid,d]=k.split('|'); const r=ROOMS.find(x=>x.id==rid); r.nights[d].p=v.p; r.nights[d].man=v.man; });
+  S.drafts={}; S.edit=false; S.picked.clear(); $('ovl').classList.remove('open'); renderAll(); toast(`Đã lưu giá ${n} đêm. Nhật ký ghi ở tab Lịch sử.`); };
+
+renderAll();
+/* mở thẳng một trạng thái qua địa chỉ: #edit · #pay · #info · #hist · #empty · #ro · #loading · #save */
+(function(){ const h=location.hash;
+  const st=['empty','ro','loading'].find(x=>h.includes(x)); if(st) document.querySelector(`[data-st="${st}"]`).click();
+  ['pay','info','hist'].forEach(t=>{ if(h.includes(t)) go(t); });
+  if(h.includes('edit')||h.includes('save')) $('editBtn').onclick();
+  if(h.includes('save')) $('saveEdit').onclick();
+})();
+</script>
+</body>
+</html>

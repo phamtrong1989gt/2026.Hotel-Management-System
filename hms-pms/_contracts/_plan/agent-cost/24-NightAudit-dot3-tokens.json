@@ -1,0 +1,120 @@
+{
+ "module": "24",
+ "name": "NightAudit",
+ "measuredAt": "2026-12-01T15:19:51.653Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#24 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-26T09:44:57.852Z",
+   "last": "2026-11-26T15:52:40.459Z",
+   "turns": 188,
+   "input": 380,
+   "cacheWrite": 2578366,
+   "cacheRead": 78341156,
+   "output": 271808
+  },
+  {
+   "label": "#24 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-11-26T10:21:53.034Z",
+   "last": "2026-11-26T10:54:09.972Z",
+   "turns": 66,
+   "input": 132,
+   "cacheWrite": 759584,
+   "cacheRead": 14989613,
+   "output": 93502
+  },
+  {
+   "label": "#24 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T07:59:52.701Z",
+   "last": "2026-12-01T11:31:51.178Z",
+   "turns": 335,
+   "input": 674,
+   "cacheWrite": 1263668,
+   "cacheRead": 151655926,
+   "output": 368017
+  },
+  {
+   "label": "#24 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T08:53:39.378Z",
+   "last": "2026-12-01T09:25:29.310Z",
+   "turns": 170,
+   "input": 340,
+   "cacheWrite": 460804,
+   "cacheRead": 50960657,
+   "output": 187337
+  },
+  {
+   "label": "#24 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T09:30:54.311Z",
+   "last": "2026-12-01T09:37:54.518Z",
+   "turns": 53,
+   "input": 108,
+   "cacheWrite": 178142,
+   "cacheRead": 6488940,
+   "output": 31930
+  },
+  {
+   "label": "#24 - sửa CanReopen",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T13:26:45.357Z",
+   "last": "2026-12-01T13:36:10.589Z",
+   "turns": 24,
+   "input": 48,
+   "cacheWrite": 43277,
+   "cacheRead": 971789,
+   "output": 12757
+  },
+  {
+   "label": "#24 - dev đợt 3",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T13:29:40.920Z",
+   "last": "2026-12-01T15:18:15.829Z",
+   "turns": 321,
+   "input": 650,
+   "cacheWrite": 3302074,
+   "cacheRead": 147368622,
+   "output": 379559
+  },
+  {
+   "label": "#24 - rev đợt 3",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T14:37:46.199Z",
+   "last": "2026-12-01T14:49:21.639Z",
+   "turns": 80,
+   "input": 160,
+   "cacheWrite": 259767,
+   "cacheRead": 12790450,
+   "output": 47536
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 1237,
+  "input": 2492,
+  "cacheWrite": 8845682,
+  "cacheRead": 463567153,
+  "output": 1392446
+ },
+ "equivInput": 64378540
+}

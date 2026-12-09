@@ -38,7 +38,7 @@ root:
 
     - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }   # R-02-11-22
     - { name: CreatedUser, type: int,         audit: true }
-    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2", concurrencyToken: true }   # khoá lạc quan của Sửa / Đổi giá (A-140 C2 / A-141; dev chốt theo đề xuất reviewer 2026-12-03, A-142): EF IsConcurrencyToken (ProductConfiguration), lệnh Sửa / Đổi giá mang ExpectedUpdatedDate; không đổi DDL
     - { name: UpdatedUser, type: "int?",      audit: true }
 
   # ─── CHỈ MỤC (R82) — khớp DDL; duy nhất theo khách sạn, KHÔNG lọc Status (A-60) ──

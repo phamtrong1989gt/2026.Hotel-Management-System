@@ -5,7 +5,7 @@
 import { toDateOnlyString } from '../room-block/room-block.util';
 import {
   ClosePayload, DecidePayload, EditOpeningPayload, ForceClosePayload, OpenShiftPayload, SHIFT_CODES, SHIFT_DEFAULT_DAYS_BACK, SHIFT_MONEY_MAX, SHIFT_STATUS, SHIFT_TEXT_MAX,
-  SaveSettingPayload, ShiftCurrentDTO, ShiftSettingDTO, ViewDifferencePayload, WithdrawPayload,
+  SaveSettingPayload, ShiftCurrentDTO, ShiftDayCutDTO, ShiftSettingDTO, ViewDifferencePayload, WithdrawPayload,
 } from './shift.model';
 
 // ── Số tiền và lý do (R-10-01-8, R-10-01-22, R-10-02-6, R-10-04-6, R-10-06-4/5) ──
@@ -316,4 +316,15 @@ export function failClosedRoleKeys<T extends Record<string, string | number>>(ro
 /** Khối 5c bị cắt trần (R88): số lần sửa thật lớn hơn số dòng đang hiện ⇒ hiện dòng «Chỉ hiện {shown} lần sửa gần nhất (tổng {total} lần)». Trả null khi không cắt. */
 export function editsTruncation(total: number | null | undefined, shown: number): { shown: number; total: number } | null {
   return typeof total === 'number' && total > shown ? { shown, total } : null;
+}
+
+/**
+ * Dòng bảng «Mốc đóng ngày trong ca» của báo cáo bàn giao (R-10-05-21; mốc do bên nhận EV-10 / EV-11 ghi — F-10-07, A-126): ngày kinh doanh hoặc người thực hiện TRỐNG
+ * (phong bì thiếu — R-10-07-6) ⇒ chữ `unknown` («Không rõ»), không để ô trắng. `fmtDate` / `fmtDateTime` do component truyền (định dạng hiển thị).
+ */
+export function dayCutRow(
+  cut: ShiftDayCutDTO, unknown: string, fmtDate: (value: string) => string, fmtDateTime: (value: string) => string,
+): ShiftDayCutDTO & { dateText: string; cutText: string; byText: string } {
+  const dateText = cut.businessDate ? fmtDate(cut.businessDate) : '';
+  return { ...cut, dateText: dateText || unknown, cutText: fmtDateTime(cut.cutAt), byText: cleanText(cut.cutByName) ?? unknown };
 }

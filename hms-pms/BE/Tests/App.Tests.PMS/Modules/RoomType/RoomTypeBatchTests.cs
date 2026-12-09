@@ -16,7 +16,7 @@ public sealed class RoomTypeBatchTests : IDisposable
 
     private async Task DeactivateAsync(int department, int id, string code, string name)
     {
-        var response = await _rig.Request(department).Service.Edit(new() { Id = id, Code = code, Name = name, GuestNumber = 2, Order = 1, Status = false });
+        var response = await _rig.Request(department).EditStamped(new() { Id = id, Code = code, Name = name, GuestNumber = 2, Order = 1, Status = false });
         response.Status.Should().BeTrue("loại phòng chưa có phòng ⇒ ngừng sử dụng được");
     }
 

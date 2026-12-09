@@ -52,7 +52,7 @@ root:
     permission: Edit
     body: EditTicketPriceEALCheckInCommand
     response: "TicketPriceEALCheckInDTO"
-    note: "Chỉ Name + IsActive; gửi RoomTypeId / PartnerGroupId khác giá trị đã lưu ⇒ từ chối (R-04-03-8); bật: có mốc (R-04-03-10), tắt tiêu đề đang bật khác cùng giao dịch (R-04-03-11), xung đột ⇒ câu R-04-03-12."
+    note: "Chỉ Name + IsActive; gửi RoomTypeId / PartnerGroupId khác giá trị đã lưu ⇒ từ chối (R-04-03-8); bật: có mốc (R-04-03-10), tắt tiêu đề đang bật khác cùng giao dịch (R-04-03-11), xung đột ⇒ câu R-04-03-12. Khoá lạc quan (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): ExpectedUpdatedDate bắt buộc, so CatalogEditStamp.Matches — lệch / người khác ghi chen (UpdatedDate là concurrency token) ⇒ ERR-STATE Field ExpectedUpdatedDate, không ghi; mốc mới = CatalogEditStamp.Next; tiêu đề cùng bộ ba bị đổi chen khi đang tắt nó ⇒ câu R-04-03-12; deadlock khi không bật ⇒ CONCURRENT_WRITE."
 
   - action: Delete
     method: DELETE
@@ -60,7 +60,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "TicketPriceEALCheckInDTO"
-    note: "Còn mốc ⇒ \"Không thể xoá vì còn N mốc giờ\" (R-04-03-22); DC-12 > 0 ⇒ \"Không thể xoá vì còn N bản ghi tham chiếu\" (R-04-03-23)."
+    note: "Còn mốc ⇒ \"Không thể xoá vì còn N mốc giờ\" (R-04-03-22); DC-12 > 0 ⇒ \"Không thể xoá vì còn N bản ghi tham chiếu\" (R-04-03-23). Nạp + đếm + xoá trong MỘT giao dịch SERIALIZABLE (nạp lại sau khi khoá); deadlock 1205 ⇒ CONCURRENT_WRITE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
 
   - action: BatchDelete
     method: POST
@@ -68,7 +68,7 @@ root:
     permission: Delete
     body: BatchActionRequest
     response: "BatchActionResult"
-    note: "Xoá hàng loạt, từng dòng một giao dịch (R-04-03-46); ConfirmIrreversible bắt buộc."
+    note: "Xoá hàng loạt, từng dòng một giao dịch (R-04-03-46); ConfirmIrreversible bắt buộc. MapFailure = HotelCatalogWriteErrors.MapBatchFailure: deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
 
   - action: BatchDeactivate
     method: POST
@@ -76,7 +76,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: "BatchActionResult"
-    note: "Ngừng hoạt động hàng loạt, từng dòng một giao dịch (R-04-03-45)."
+    note: "Ngừng hoạt động hàng loạt, từng dòng một giao dịch (R-04-03-45). Mốc UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (không lùi); MapFailure = HotelCatalogWriteErrors.MapBatchFailure (deadlock ⇒ CONCURRENT_WRITE, người khác ghi chen ⇒ ERR-STATE) (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
 
   - action: SearchRoomTypes
     method: GET
@@ -160,7 +160,7 @@ children:
         permission: Edit
         body: EditTicketPriceEALCheckInItemCommand
         response: "TicketPriceEALCheckInItemDTO"
-        note: "Không đổi Type và tiêu đề cha (R-04-03-14/21); trùng giờ loại trừ chính mốc (R-04-03-16)."
+        note: "Không đổi Type và tiêu đề cha (R-04-03-14/21); trùng giờ loại trừ chính mốc (R-04-03-16). Khoá lạc quan của mốc (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Expected (giờ + bảy giá LÚC MỞ hộp, TicketPriceItemExpected) bắt buộc — lệch giá trị đang lưu / người khác ghi chen (tám cột là concurrency token) ⇒ ERR-STATE Field ExpectedUpdatedDate, không ghi; deadlock ⇒ CONCURRENT_WRITE."
 
       - action: Delete
         method: DELETE
@@ -168,7 +168,7 @@ children:
         permission: Delete
         params: [id: int]
         response: "TicketPriceEALCheckInItemDTO"
-        note: "Không bị chặn bởi giá (R-04-03-24); DC-12 (R-04-03-23)."
+        note: "Không bị chặn bởi giá (R-04-03-24); DC-12 (R-04-03-23). Giao dịch SERIALIZABLE (trước là RepeatableRead mặc định); deadlock ⇒ CONCURRENT_WRITE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03). DELETE chạm 0 dòng (giờ + bảy giá là concurrency token): mốc CÒN ⇒ ERR-STATE như nhánh Sửa; mốc MẤT ⇒ «Dữ liệu không tồn tại» (A-143)."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # TRƯỜNG CỦA LỆNH — chỉ khai chỗ LỆCH suy diễn từ model.yaml
@@ -178,14 +178,14 @@ commands:
     fields: [RoomTypeId, PartnerGroupId, Name]
     reason: "R-04-03-9: IsActive luôn false khi thêm — lệnh không mang trường này (client gửi true bị bỏ)."
   EditTicketPriceEALCheckInCommand:
-    fields: [Id, Name, IsActive, RoomTypeId, PartnerGroupId]
-    reason: "R-04-03-8 đòi máy chủ TỪ CHỐI lệnh đổi RoomTypeId / PartnerGroupId ⇒ lệnh sửa nhận hai trường (tuỳ chọn) chỉ để đối chiếu, không bao giờ ghi; IsActive bool? + [Required] (lessons #13)."
+    fields: [Id, Name, IsActive, RoomTypeId, PartnerGroupId, ExpectedUpdatedDate]
+    reason: "R-04-03-8 đòi máy chủ TỪ CHỐI lệnh đổi RoomTypeId / PartnerGroupId ⇒ lệnh sửa nhận hai trường (tuỳ chọn) chỉ để đối chiếu, không bao giờ ghi; IsActive bool? + [Required] (lessons #13). ExpectedUpdatedDate DateTime? + [Required] (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
   CreateTicketPriceEALCheckInItemCommand:
     fields: [TicketPriceEALCheckInId, Type, Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday]
     reason: "IsNET do máy chủ đặt (R-04-03-20); Type / Hour / giá là kiểu ? + [Required] (thiếu ⇒ báo thiếu, không ghi 0)."
   EditTicketPriceEALCheckInItemCommand:
-    fields: [Id, TicketPriceEALCheckInId, Type, Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday]
-    reason: "TicketPriceEALCheckInId + Type chỉ để đối chiếu (R-04-03-14/21): khác giá trị đã lưu ⇒ từ chối."
+    fields: [Id, TicketPriceEALCheckInId, Type, Hour, PriceMonday, PriceTuesday, PriceWednesday, PriceThursday, PriceFriday, PriceSaturday, PriceSunday, Expected]
+    reason: "TicketPriceEALCheckInId + Type chỉ để đối chiếu (R-04-03-14/21): khác giá trị đã lưu ⇒ từ chối. Expected = TicketPriceItemExpected (giờ + bảy giá lúc mở hộp, [Required]) — khoá lạc quan của mốc (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)."
 
 dtoVariants:
   TicketPriceEALCheckInDTO:

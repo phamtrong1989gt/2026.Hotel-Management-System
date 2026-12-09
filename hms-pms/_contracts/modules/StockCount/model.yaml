@@ -1,0 +1,134 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — StockCount module                              (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## StockCount (root, IAggregateRoot, IHotelScoped) — vòng đời SM-10
+## └── StockCountLine (one-to-many, IAggregateRoot, IHotelScoped)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — StockCount
+## Nguồn: _architecture/sql-table/StockCount.sql, StockCountLine.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 · F-12-04 · F-12-06
+## Cả hai entity ĐÃ CÓ ở mã (Domain/StockCount.cs, Domain/StockCountLine.cs) — dùng nguyên.
+
+root:
+  entity: StockCount
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }                                                                     # số phiếu (BR-M12-049)
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                                    # R-12-04-1 — máy chủ gán (A-83)
+    - { name: WarehouseId, type: int, required: true, immutable: true }                                      # R-12-04-3 — bất biến sau khi tạo
+    - { name: Status, type: EStockCountStatus, required: true, serverComputed: true, stateMachine: true }    # SM-10 (R-12-04-32, R-12-06-15)
+    - { name: CountDate, type: DateTime, serverComputed: true, immutable: true, sqlType: "datetime2" }       # R-12-04-7 — ngày hệ thống lúc lập
+    - { name: Reason, type: string, required: true, maxLength: 400, sqlType: "nvarchar(400)", immutable: true }   # R-12-04-5
+    - { name: SubmittedUser, type: "int?", serverComputed: true }                                            # R-12-04-23
+    - { name: SubmittedDate, type: "DateTime?", serverComputed: true, sqlType: "datetime2" }
+    - { name: ThresholdAtSubmit, type: "decimal?", serverComputed: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }   # R-12-04-45, R-12-06-28
+    - { name: ResolvedUser, type: "int?", serverComputed: true }                                             # R-12-06-15, 18
+    - { name: ResolvedDate, type: "DateTime?", serverComputed: true, sqlType: "datetime2" }
+    - { name: ResolveNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", serverComputed: true }   # R-12-06-7, 17 — vào qua lệnh Duyệt / Từ chối
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }                            # R-12-04-35 — luôn lớn hơn giá trị cũ
+    - { name: UpdatedUser, type: "int?", audit: true }
+
+  enums:
+    EStockCountStatus: { values: { Draft: 0, PendingApproval: 1, Posted: 2, Rejected: 3 }, labels: { Draft: "Nháp", PendingApproval: "Chờ duyệt", Posted: "Đã ghi", Rejected: "Từ chối" } }   # đã có ở Domain; KHÔNG thêm giá trị KK.Bo (DEV CHỐT 5)
+
+  stateMachine:
+    field: Status
+    initial: Draft
+    transitions:
+      - { from: Draft, to: PendingApproval, action: Post }          # K61 có dòng vượt ngưỡng (R-12-04-23)
+      - { from: Draft, to: Posted, action: Post }                   # K61 mọi dòng xong (R-12-04-32)
+      - { from: Draft, to: Posted, action: RemoveLine }             # R-12-04-19
+      - { from: PendingApproval, to: Posted, action: Approve }      # K63 (R-12-06-15)
+      - { from: PendingApproval, to: Rejected, action: Reject }     # K64 (R-12-06-18)
+    terminal: [Posted, Rejected]
+    deleteFrom: [Draft]                                             # K62 xoá thật (R-12-04-39)
+
+  # ─── CHỈ MỤC (R82) — đã có ở DDL / cấu hình EF ─────────────────────────────
+  indexes:
+    - { name: IX_StockCount_HotelId_Status_CountDate, pattern: compositeIndex, columns: [HotelId, Status, CountDate] }
+    - { name: IX_StockCount_WarehouseId, pattern: compositeIndex, columns: [WarehouseId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [export, import]
+    reason: "dev duyệt 2026-11-21 (A-81) + A-132: SRS «không xuất file, không in» (UI-12-04-9, UI-12-06-8); phiếu nhập qua màn, không Nhập Excel"
+    pageSize: { default: 50, max: 100 }     # R-12-04-44, R-12-06-31 (DC-14)
+  detailExport: { enabled: false, reason: "dev duyệt 2026-11-21 (A-81, UI-12-04-9): không xuất / in phiếu kiểm kê; phiếu đếm tay tự chép từ màn (và đếm mù — DEV CHỐT 1 A-132 — không in tồn)" }
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Phiếu có vòng đời và lệnh ghi từng phiếu (K61…K64); SRS không có thao tác hàng loạt; phiếu kiểm kê không chạy qua BatchOperation (R-12-04-25)"
+
+  # ─── SEARCH SPEC (M1 / M4) ───────────────────────────────────────────────────
+  search:
+    filters:
+      - { field: Id, mode: exact }                    # Số phiếu (UI M1)
+      - { field: Status, multiValue: true }           # chip Trạng thái (R-12-04-44, R-12-06-31)
+      - { field: WarehouseId, multiValue: true }
+      - { field: CountDate, mode: range }             # Từ / Đến ngày
+    defaultSort:
+      - { field: CreatedDate, direction: desc, order: 1 }   # M1 (R-12-04-44); M4 sắp SubmittedDate tăng dần (R-12-06-31)
+      - { field: Id, direction: desc, order: 2 }
+    sortableFields: [Id, CountDate, Status, CreatedDate, SubmittedDate, ResolvedDate]
+    advancedExclude:
+      - { field: Reason, reason: "Lý do là chữ tự do; SRS không có ô lọc Lý do (UI M1, M4)" }
+      - { field: CreatedUser, reason: "Người lập / gửi / duyệt chỉ hiển thị (cột ẩn mặc định); SRS không lọc theo người" }
+      - { field: SubmittedUser, reason: "Như trên" }
+      - { field: ResolvedUser, reason: "Như trên" }
+      - { field: SubmittedDate, reason: "Thời điểm gửi chỉ để sắp (R-12-06-31), không lọc" }
+      - { field: ResolvedDate, reason: "Chỉ hiển thị" }
+      - { field: ThresholdAtSubmit, reason: "Chỉ hiển thị" }
+      - { field: CreatedDate, reason: "Chỉ để sắp mặc định" }
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở {app_module} = App.Modules.PMS.Domain
+    dbTable: StockCount
+    dbSchema: dbo
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN
+# ═════════════════════════════════════════════════════════════════════════════
+children:
+  StockCountLine:
+    entity: StockCountLine
+    parent: StockCount
+    relation: one-to-many
+    parentFk: StockCountId
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: StockCountId, type: int, required: true, immutable: true, serverComputed: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: ProductId, type: int, required: true, immutable: true }                                           # R-12-04-10, 11
+      - { name: ExpectedStock, type: decimal, serverComputed: true, precision: 15, scale: 3, sqlType: "decimal(15,3)" }   # R-12-04-13 — ẩn khi đếm mù (DEV CHỐT 1)
+      - { name: CountedQuantity, type: "decimal?", precision: 10, scale: 3, sqlType: "decimal(10,3)" }           # R-12-04-15
+      - { name: UnitPrice, type: decimal, serverComputed: true, precision: 15, scale: 2, sqlType: "decimal(15,2)" }       # R-12-04-14
+      - { name: Result, type: EStockCountLineResult, serverComputed: true }                                       # R-12-04-26…30
+      - { name: StockAtPosting, type: "decimal?", serverComputed: true, precision: 15, scale: 3, sqlType: "decimal(15,3)" }
+      - { name: Difference, type: "decimal?", serverComputed: true, precision: 15, scale: 3, sqlType: "decimal(15,3)" }
+      - { name: StockMovementId, type: "int?", serverComputed: true }                                             # R-12-04-27
+      - { name: ResultMessage, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", serverComputed: true }
+      - { name: Note, type: "string?", maxLength: 400, sqlType: "nvarchar(400)" }                                 # R-12-04-6
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+      - { name: CreatedUser, type: int, audit: true }
+      - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+      - { name: UpdatedUser, type: "int?", audit: true }
+    enums:
+      EStockCountLineResult: { values: { NotPosted: 0, Posted: 1, Matched: 2, StockChanged: 3, Skipped: 4 }, labels: { NotPosted: "Chưa ghi", Posted: "Đã ghi", Matched: "Khớp", StockChanged: "Tồn đã đổi", Skipped: "Bỏ qua" } }   # đã có ở Domain
+    indexes:
+      - { name: UX_StockCountLine_StockCountId_ProductId, pattern: compositeIndex, unique: true, columns: [StockCountId, ProductId] }   # R-12-04-11
+      - { name: IX_StockCountLine_ProductId, pattern: compositeIndex, columns: [ProductId] }
+    search:
+      filters:
+        - { field: ProductId, mode: keyword }         # Sản phẩm (chữ — Mã / Tên)
+        - { field: Result, multiValue: true }         # Kết quả
+      defaultSort:
+        - { field: Id, direction: asc, order: 1 }     # thứ tự thêm dòng
+      sortableFields: [Id, Result]
+    # export: không (listStandard.exclude của root)

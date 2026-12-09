@@ -1,6 +1,8 @@
-# API CONTRACT — Folio (Folio / sổ giao dịch của đơn) — MOD-08 · F-08-01, 02, 03, 04, 10, module #31 ĐỢT 1 (A-110; F-08-05…09, 11 hoãn)
+# API CONTRACT — Folio (Folio / sổ giao dịch của đơn) — MOD-08 · F-08-01, 02, 03, 04, 10 (ĐỢT 1, A-110) + F-08-05, 07, 09 + M11, M12, M14 (ĐỢT 2, A-111) + F-08-06, 08, M7 (ĐỢT 3, A-136); F-08-11 thuộc #32
 # Nguồn: _architecture/features/F-08-01, 02, 03, 04, 10 (R-08-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-11-30, A-110) · conventions §3 (H1, A-83/84).
-# 16 endpoint: đọc ×7 (Index ×6 · Detail ×1) · ghi ×9. KHÔNG Export / Import / Delete / Batch (DEV CHỐT 7; sổ cái chỉ ghi thêm — huỷ = ghi giao dịch đảo dấu).
+# 29 endpoint (đợt 1 = 16 · đợt 2 = +7 · đợt 3 = +4 ở tệp partial FolioController.Ops.cs · vibe 2026-12-03 = +1 AmountPreview · vibe 2026-12-09 = +1 GetOrderSummaries): đọc ×12 (Index ×8 · Detail · ReceiptView · CheckoutCondition · xem trước PostRoomCharge) · ghi ×17. KHÔNG Export / Import / Delete / Batch (DEV CHỐT 7; sổ cái chỉ ghi thêm — huỷ = ghi giao dịch đảo dấu).
+# ĐỢT 2 (A-111): quyền MỚI MoveTransaction · ReceiptView · ReceiptPrint · CheckoutCondition · PostPaymentOnBehalf · PostPaymentAllBills · ReplaceTransaction (script sso-099). Dịch vụ TRONG TIẾN TRÌNH (không endpoint): IFolioBalanceView (VW-06, VW-22, DC-16) · IFolioCheckoutGate (GATE-03, GATE-04) — Reservation #28 đợt 3 sẽ gọi.
+# ĐỢT 3 (A-136): quyền MỚI PostRoomCharge (K14: xem trước + Commit) · Adjust (K19, nhạy cảm default: deny) — script sso-116; M7 dùng PostService (thao tác con của K13). «Batch» ở dòng trên nói về Xuất/Nhập/Delete hàng loạt của danh sách — lô DC-13 của K14 / M7 là chức năng nghiệp vụ.
 # QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 8): SavePageInfo · ClearPageInfo · PostService (K13 + Điều chỉnh một phần dùng AdjustPartial) · PostCompensation · PostDiscount · PostPayment (K15) · CancelTransaction (K16) · Edit (lưu cấu hình F-08-10 — Create và Edit chung Edit, bài học #28). Hành động nhạy cảm (CancelTransaction, PostDiscount, PostCompensation, ClearPageInfo): default: deny.
 # DEVIATION: F-08-10 đề xuất `FolioSetting/Index|Edit`; R74 chỉ cho MỘT tên controller `Folio` ⇒ đọc cấu hình qua `Folio/Index` (GetSetting), ghi qua `Folio/Edit` (SaveSetting) — DEV CHỐT 8.
 # MỌI lệnh GHI TIỀN mang ExpectedDate BẮT BUỘC (R-08-02-19) + RequestId (DC-08). Lệnh thông tin khách và cấu hình mang ExpectedUpdatedDate + RequestId, KHÔNG ExpectedDate.
@@ -35,7 +37,14 @@ root:
     permission: Index
     query: "FolioPostContextQuery"
     response: FolioPostContextDTO
-    note: "M5 / M8 / M9 / M10. Ngày hệ thống (làm ExpectedDate), CF-08, CF-43, dịch vụ chọn được theo loại hộp (service · compensation · discount · payment + PaymentKind), phòng-đơn và số dư từng bill; CanOpen / BlockedReason (R-08-01-18 e, f; R-08-03-4). Máy chủ VẪN kiểm lại mọi điều kiện khi ghi."
+    note: "M5 / M8 / M9 / M10. Ngày hệ thống (làm ExpectedDate), CF-08, CF-43, dịch vụ chọn được theo loại hộp (service · compensation · discount · payment + PaymentKind), phòng-đơn và số dư từng bill; CanOpen / BlockedReason (R-08-01-18 e, f; R-08-03-4). Máy chủ VẪN kiểm lại mọi điều kiện khi ghi. dev 2026-12-09: món của dịch vụ theo sản phẩm kèm Stock (tồn kho bán tại ngày hệ thống — kho của dịch vụ, không có thì kho chính; null = sản phẩm không theo dõi kho) CHỈ ĐỂ HIỂN THỊ, không chặn bán quá tồn."
+  - action: GetOrderSummaries
+    method: GET
+    route: GetOrderSummaries
+    permission: Index
+    query: "FolioOrderSummaryQuery"
+    response: List<FolioOrderSummaryDTO>
+    note: "Màn chọn đơn (dev 2026-12-09). Chỉ đọc. Phần Folio của các dòng đang hiện (≤ 100 Id): mã phòng của các phòng còn hiệu lực (Booked / Checkin / Checkout; không còn phòng nào thì mọi phòng), số phòng-đơn chưa gán số của cùng tập (unassignedRooms) và số Folio còn nợ + số tiền nợ khi số dư cả đơn CHE MẤT (tổng số dư dương của từng Folio, không tính trang 100, lớn hơn phần dương của số dư đơn). H1: Id của khách sạn khác bị bỏ qua."
   - action: GetPageInfo
     method: GET
     route: GetPageInfo
@@ -119,6 +128,95 @@ root:
     response: FolioSettingSaveResultDTO
     note: "M25; F-08-10 (R-08-10-2…18). Ba giá trị lưu CHUNG; so ExpectedUpdatedDate (lệch / chưa có dòng lúc mở mà nay đã có ⇒ ERR-STATE); giảm MaxPage dưới trang đang dùng ⇒ MAX_PAGE_IN_USE (KHÔNG lưu); y nguyên ⇒ OK, Changed = false, KHÔNG nhật ký. KHÔNG ExpectedDate, KHÔNG khoá TimeSystem. Khoá ĐỘC QUYỀN dòng FolioSetting trước khi đọc – so – ghi."
 
+  # ── ĐỢT 2 (A-111): +7 endpoint, quyền RIÊNG; nhạy cảm (MoveTransaction, PostPaymentOnBehalf, PostPaymentAllBills, ReplaceTransaction) khai default: deny ở sso-099. Tổng 23 ≤ 25. ──
+  - action: MoveTransaction
+    method: POST
+    route: MoveTransaction
+    permission: MoveTransaction
+    body: MoveFolioTransactionCommand
+    response: FolioPostResultDTO
+    note: "K17; M15 / M16; TX-07 (R-08-05-1…26). Mode page|folio; 1..200 giao dịch HIỆU LỰC cùng MỘT Folio và MỘT trang (kèm dòng điều chỉnh đi cùng gốc — ADJUSTMENT_PAIR); đổi ĐÚNG hai cột Page / FolioReservationRoomId, KHÔNG đổi tiền / ca / ngày, KHÔNG sinh giao dịch. GATE-07 từng giao dịch (NOT_EFFECTIVE, FOLIO_CLOSED, ADJUSTED_AFTER_CLOSE) trả BlockedIds; kiểm dấu bill bị chạm (SIGN_RULE); tổng Balance đơn trước = sau (BALANCE_MISMATCH: ném để hoàn lại). Khoá Reservation ĐỘC QUYỀN luôn (decisions #30). ExpectedFolioKey / ExpectedPage lệch ở BẤT KỲ giao dịch nào của lệnh (so từng giao dịch, không chỉ giao dịch đầu) ⇒ ERR-STATE. EV-07 và kiểm hoá đơn #34 BỎ QUA. Hành động nhạy cảm."
+  - action: ReceiptView
+    method: GET
+    route: ReceiptView
+    permission: ReceiptView
+    query: "FolioReceiptQuery"
+    response: FolioReceiptDTO
+    note: "M20; F-08-07 (R-08-07-1…17). CHỈ ĐỌC: danh sách Folio (MAIN luôn có) kèm trang CÓ giao dịch hiệu lực; có FolioKey ⇒ phiếu xem trước (mỗi trang một phần kèm thông tin khách riêng; số cuối theo D89 — FolioRules.ReceiptTotals). Folio đóng sổ vẫn in được. KHÔNG phải hoá đơn, KHÔNG in số giấy tờ."
+  - action: ReceiptPrint
+    method: POST
+    route: ReceiptPrint
+    permission: ReceiptPrint
+    body: LogFolioReceiptPrintCommand
+    response: FolioPrintResultDTO
+    note: "M20; F-08-07 (R-08-07-14, 15; LOG-01 / LOG-02). Lệnh NHẸ: KHÔNG ExpectedDate / RequestId / khoá TimeSystem / ghi sổ cái; MỘT dòng adm.Log «ReceiptPrint: đơn, Folio, trang», không dữ liệu cá nhân. Lỗi ghi nhật ký ⇒ «Không ghi nhận được lần in, hãy thử lại» (FE KHÔNG mở hộp in)."
+  - action: CheckoutCondition
+    method: GET
+    route: CheckoutCondition
+    permission: CheckoutCondition
+    query: "FolioCheckoutConditionQuery"
+    response: FolioCheckoutConditionDTO
+    note: "M24; F-08-09 (R-08-09-67, 68). Xem trước GATE-03 (phòng-đơn Checkin) hoặc GATE-04 (Booked); phòng-đơn nhóm Cuối / MAIN ⇒ Applicable false. Chỉ đọc, chỉ để tham khảo. Đọc HẾT các trang bill của đơn (trần 10 trang × 100); còn dư ⇒ MoreBillCount > 0 (FE hiện «Còn [M] bill chưa hiện»), không cắt lặng lẽ."
+  - action: PostPaymentOnBehalf
+    method: POST
+    route: PostPaymentOnBehalf
+    permission: PostPaymentOnBehalf
+    body: PostFolioPaymentOnBehalfCommand
+    response: FolioPostResultDTO
+    note: "K15 điểm vào PAY_ON_BEHALF; M11 (R-08-03-26, 27). Thanh toán THẬT (PaymentKind 0), MỘT ô Reason 1..500 (Note + nhật ký); bill PHẢI dư dương (BILL_NO_DEBT), số tiền ≤ số dư (ONBEHALF_CAP) đọc DƯỚI khoá Reservation ĐỘC QUYỀN; dịch vụ IsCash cần ca mở của CHÍNH người ghi. Dùng chung lõi RunPaymentCoreAsync với PostPayment."
+  - action: PostPaymentAllBills
+    method: POST
+    route: PostPaymentAllBills
+    permission: PostPaymentAllBills
+    body: PostFolioPaymentAllBillsCommand
+    response: FolioPostResultDTO
+    note: "K15 điểm vào PAY_ALL_BILLS; M12 (R-08-03-28…31). MỘT giao dịch, mỗi bill trong ExpectedBillBalances MỘT dòng đưa về ĐÚNG 0 (dư dương Payment, dư âm Refund; Total = −số dư); 1..200 bill, mỗi bill MỘT cặp (lặp ⇒ ERR-INPUT — lessons #29); số dư thật ≠ kỳ vọng ⇒ ERR-STATE (lưu theo RequestId); Folio đóng sổ / trang sai ⇒ từ chối cả lệnh; IsCash cần ca mở (CA_CHUA_MO / CA_CHO_DUYET); phần tử null trong ExpectedBillBalances ⇒ ERR-INPUT. Khoá Reservation ĐỘC QUYỀN."
+  - action: ReplaceTransaction
+    method: POST
+    route: ReplaceTransaction
+    permission: ReplaceTransaction
+    body: ReplaceFolioTransactionCommand
+    response: FolioPostResultDTO
+    note: "K18; M14; TX-21 (R-08-04-29…43). Huỷ giao dịch cũ (đảo dấu, ba cột của gốc; gốc thay thế chỉ đổi Page) + ghi MỚI (ReferentId = cũ, ReferentType Replace) trong MỘT giao dịch. Lệnh mang GIÁ TRỊ CUỐI (decisions #33); ExpectedUpdated 4 cột (lệch ⇒ ERR-STATE); đủ điều kiện (đúng ngày, Folio mở, không dòng điều chỉnh, loại được thay) — vướng trả BlockedIds; Refund mới tính NHƯ THỂ cũ đã huỷ (REFUND_CAP); mã tham chiếu chỉ kiểm khi đổi dịch vụ / mã; SERVICE_INACTIVE; NO_CHANGE; tiền mặt cũ HOẶC mới cần ca mở của người sửa (CA_CHUA_MO / CA_CHO_DUYET). Giao dịch doanh thu cũ CÓ chiết khấu mà lệnh không gửi cả DiscountRate lẫn DiscountPrice ⇒ ERR-INPUT (fail-closed, KHÔNG mặc định 0; hộp lấy giá trị cũ từ GetTransaction.DiscountRate / DiscountPrice và gửi đủ — review đợt 2); Products có phần tử null ⇒ ERR-INPUT. Điều kiện cho hộp đọc từ GetTransaction (ReplaceBlockCode / Message). Hành động nhạy cảm."
+
+  # ── ĐỢT 3 (A-136): cùng controller Folio (tệp partial FolioController.Ops.cs) — quyền theo tệp luồng §3 ──
+  - action: RoomChargePreview
+    method: GET
+    route: RoomChargePreview
+    permission: PostRoomCharge
+    query: "FolioRoomChargePreviewQuery"
+    response: FolioRoomChargePreviewDTO
+    note: "M17 (F-08-06 R-08-06-2…16, 22, 23, 27). Chỉ đọc, không khoá. Biến thể ROOM_DAY / ROOM_HOUR / EAL_IN / EAL_OUT; thiếu mã gán ⇒ NotConfiguredMessage. Ứng viên Checkin theo biến thể; MỘT hàm báo giá dùng chung với Commit (giá đêm đã chốt · VW-08 giờ · VW-08 phụ phí, Minutes cắt giây, MinutesBlock); mã dòng TRUNG · THIEU_GIA · THIEU_MOC_GIO · CHUA_CO_GIO_RA. Lọc Tầng / Đơn (khớp ĐÚNG mã đặt phòng hoặc Id) / Loại thuê; chip HOP_LE / LOI / TRUNG; trang 50 (≤ 100); SelectAll ⇒ tập chọn mọi dòng hợp lệ khớp bộ lọc (≤ 1000) + tổng tạm tính + số lô. Trần ứng viên 2000 (vượt ⇒ thu hẹp bộ lọc — A-131). Không có List trên query ⇒ không cần binder dấu phẩy."
+  # ── dev 2026-12-03 (vibe): khối tóm tắt tiền của MỌI hộp chọn dịch vụ — UI-08-02-9 ──
+  - action: AmountPreview
+    method: GET
+    route: AmountPreview
+    permission: Index
+    query: "FolioAmountPreviewQuery"
+    response: FolioAmountPreviewDTO
+    note: "M5 / M7 / M8 / M9 / M14 (UI-08-02-9, dev 2026-12-03). Chỉ đọc, không khoá, không nhật ký. Chọn giá / thuế suất / phí / IsNET theo ĐÚNG luật của đường ghi (Kind 0 ghi dịch vụ: R-08-02-10 giá chỉ sửa khi IsAllowEditPrice, R-08-02-14 bán theo sản phẩm qua BuildItemsAsync dùng chung với K13, TransactionId cùng dịch vụ ⇒ snapshot R-08-04-33; Kind 1 khoản giảm SL −1 như M8 / M9 số tiền, BindingCode COMPENSATION khi không chọn dịch vụ; Kind 2 giảm % R-08-02-43, 45 — cơ sở qua DiscountBasisAsync dùng chung với lệnh ghi) rồi gọi FolioMath.Compute — MỘT hàm cho mọi đường ghi (R-08-02-15, DEV CHỐT 5). Thiếu / sai số ⇒ Ready false + Message (câu của lệnh ghi), 200. H1: dịch vụ / giao dịch / đơn khách sạn khác ⇒ «Dữ liệu không tồn tại». KHÔNG thay kiểm của lệnh ghi (trần, phòng, cổng)."
+  - action: PostRoomCharge
+    method: POST
+    route: PostRoomCharge
+    permission: PostRoomCharge
+    body: PostFolioRoomChargeCommand
+    response: FolioBatchResultDTO
+    note: "K14; M18 / M19 (R-08-06-17…28). Lô TINH_TIEN_PHONG chia CF-10 dòng theo mã phòng-đơn tăng dần (lô con «RequestId#k»); MỖI dòng MỘT giao dịch TX-05 riêng với khoá con «mã-lượt#k.n» (partial-commit, dòng lỗi không chặn dòng khác). Dòng: báo giá lại DƯỚI khoá (TimeSystem S → Reservation S → ReservationRoom S); lệch ExpectedTotal / ExpectedPriceBasis ⇒ Bỏ qua CAN_XAC_NHAN_LAI kèm số mới; trùng ⇒ Bỏ qua TRUNG (kiểm dưới khoá + UX_Transaction_UseReservationRoomId_DateSystem_BindingCode); CHUA_CO_GIO_RA ⇒ Lỗi; ERR-DAY ⇒ DỪNG lô (dòng chưa chạy «Chưa xử lý (ERR-DAY)»); ERR-BUSY ⇒ Lỗi, không dừng. Gửi lại cùng RequestId ⇒ chỉ dòng chưa có kết quả, lô xong ⇒ ERR-DUP (bảng cũ, chỉ mã). Thử lại / Tiếp tục: RetryOfRequestId + RequestId MỚI + đủ dòng như lần đầu ⇒ chạy lại dòng Lỗi và Chưa xử lý của CHÍNH lô. Hình dạng: mã lô ≤ 48 không «#», dòng không lặp phòng-đơn (bài học #29), ≤ 1000 dòng, phạm vi đơn ≤ CF-10 (ERR-LIMIT); phòng-đơn khách sạn khác ⇒ HOTEL_MISMATCH trước khi tạo lô. CheckoutTime (hộp Check-out MOD-06) chỉ với MỘT dòng, nằm giữa giờ vào và giờ hiện tại."
+  - action: PostServiceByRoom
+    method: POST
+    route: PostServiceByRoom
+    permission: PostService
+    body: PostFolioServiceByRoomCommand
+    response: FolioBatchResultDTO
+    note: "M7 — thao tác con của K13 (F-08-02 R-08-02-31…35). Preview true ⇒ kiểm từng dòng, không ghi, không khoá (Hợp lệ HOP_LE / Chặn kèm mã: PHONG_KHONG_CON_CHECKIN «Phòng [số phòng] không có phòng-đơn đang Checkin», SERVICE_ROUTE, NO_PRODUCT_LINKED, PRODUCT_INVALID, QTY_INVALID, PAGE_INVALID). Ghi: còn dòng Chặn ⇒ ROWS_BLOCKED (không tạo lô); đủ ⇒ lô GHI_DICH_VU_THEO_SO_PHONG, mỗi dòng gọi ĐÚNG PostService với khoá con; phòng-đơn PHẢI còn Checkin DƯỚI khoá. Giá niêm yết, không chiết khấu; Folio DC-17; trang của dòng / của lệnh / 1. Phòng / dịch vụ / sản phẩm khách sạn khác ⇒ HOTEL_MISMATCH trước khi tạo lô."
+  - action: Adjust
+    method: POST
+    route: Adjust
+    permission: Adjust
+    body: AdjustFolioAfterCloseCommand
+    response: FolioAdjustResultDTO
+    note: "K19 AdjustTransaction; M21 / M22 / M23 (F-08-08 R-08-08-1…35). Preview true ⇒ điều kiện mở (NOT_ELIGIBLE + câu M23), bill mặc định, dòng đã tính bằng hàm thuế phí duy nhất, S theo bill + gợi ý dòng cân — không ghi, không khoá. Ghi: MỘT TX-05 { TimeSystem S → Reservation X → ReservationRoom S → Shift S (tiền mặt) → gốc X theo Id tăng dần } — dòng MỚI ở sổ quỹ chung, PostMode 1, ngày hiện tại; edit (quantity / amount / percent / products ≤ phần còn lại; QTY_EXCEEDS / AMOUNT_EXCEEDS / PERCENT_INVALID), add (cấm COMPENSATION / giảm giá / ROOM_HOUR / EAL_* — SERVICE_NOT_ALLOWED; cho ROOM_DAY, CANCEL_FEE), reverse (thanh toán của ngày đã đóng; đã đảo ⇒ ERR-STATE lưu; Receivable đã phân bổ ⇒ RECEIVABLE_ALLOCATED qua IPartnerReceiptAllocationCheck #32; HasRealCash false chỉ cho tiền mặt ca đã chốt — CASH_FLAG_INVALID; PaymentRef KHÔNG chép — OQ-M08-054); dòng cân Payment / Receivable khi S > 0, Refund khi S < 0, mã tham chiếu theo dịch vụ; bill bị chạm phải trống trước (BILL_NOT_EMPTY) và về ĐÚNG 0 sau (BILL_NOT_ZERO); ≤ CF-10 dòng kể cả dòng cân (ERR-LIMIT). Hành động nhạy cảm (default: deny)."
+
 commandVariants:
   FolioOverviewQuery:
     fields: [ReservationId, Search, RoomStatus, ShowZero, ShowNegative, ShowPositive, FolioKey]
@@ -129,6 +227,9 @@ commandVariants:
     fields: [ReservationId]
   FolioPostContextQuery:
     fields: [ReservationId, Kind, PaymentKind]
+  FolioOrderSummaryQuery:
+    fields: [ReservationIds]
+    reason: "dev 2026-12-09: List<int> qua query ⇒ gắn CommaSeparatedIntListBinder (nhận cả «1,2» và lặp tham số); quá 100 Id chỉ lấy 100 Id đầu."
   FolioPageInfoQuery:
     fields: [ReservationId, FolioKey, Page]
   SaveFolioPageInfoCommand:
@@ -137,7 +238,7 @@ commandVariants:
   ClearFolioPageInfoCommand:
     fields: [ReservationId, Reason]
   PostFolioServiceCommand:
-    fields: [ReservationId, ServiceId, UseReservationRoomId, FolioReservationRoomId, Page, Quantity, Price, PriceReason, DiscountRate, DiscountPrice, Note, Products, ExpectedDate, RequestId]
+    fields: [ReservationId, ServiceId, UseReservationRoomId, FolioReservationRoomId, Page, Quantity, Price, DiscountRate, DiscountPrice, Note, Products, ExpectedDate, RequestId]
     reason: "PaymentRef KHÔNG có (dịch vụ doanh thu không có — R-08-02-22); PostMode / ShiftId / snapshot do máy chủ gán."
   FolioProductLine:
     fields: [ProductId, Quantity, Price]
@@ -160,10 +261,62 @@ commandVariants:
     fields: [MaxPage, MaxQuantity, AllowManualHourPrice, ExpectedUpdatedDate, RequestId]
     reason: "MaxPage / MaxQuantity / AllowManualHourPrice là nullable + [Required] (bài học #13): client bỏ trường không được lặng lẽ đặt 0 / tắt."
 
+  MoveFolioTransactionCommand:
+    fields: [ReservationId, TransactionIds, Mode, TargetPage, TargetFolioKey, ExpectedFolioKey, ExpectedPage, Note, ExpectedDate, RequestId]
+    reason: "Mode là string + [Required] (bài học #13); TargetFolioKey 0 = MAIN; Expected* tuỳ chọn để phát hiện trạng thái đổi."
+  FolioReceiptQuery:
+    fields: [ReservationId, FolioKey, Page]
+  LogFolioReceiptPrintCommand:
+    fields: [ReservationId, FolioKey, Page]
+    reason: "Lệnh nhẹ: KHÔNG ExpectedDate / RequestId (R-08-07-14)."
+  FolioCheckoutConditionQuery:
+    fields: [ReservationId, FolioKey]
+  PostFolioPaymentOnBehalfCommand:
+    fields: [ReservationId, ServiceId, FolioReservationRoomId, Page, Amount, PaymentRef, Reason, ConfirmDuplicateRef, ExpectedDate, RequestId]
+    reason: "Không có Kind / Note: Kind luôn 0, lý do vào Note; cờ «thay khách bỏ đi» do máy chủ đặt theo điểm vào."
+  PostFolioPaymentAllBillsCommand:
+    fields: [ReservationId, PaymentServiceId, RefundServiceId, PaymentRef, ConfirmDuplicateRef, ExpectedBillBalances, ExpectedDate, RequestId]
+    reason: "Không mang số tiền từng dòng: máy chủ đọc số dư DƯỚI khoá và ghi −số dư."
+  FolioExpectedBill:
+    fields: [FolioReservationRoomId, Page, Balance]
+  ReplaceFolioTransactionCommand:
+    fields: [ReservationId, TransactionId, Reason, ServiceId, UseReservationRoomId, FolioReservationRoomId, Page, Quantity, Price, DiscountRate, DiscountPrice, Amount, Products, Note, PaymentRef, ExpectedUpdated, ExpectedDate, RequestId]
+  FolioExpectedState:
+    fields: [Page, FolioReservationRoomId, ReferentId, ReferentType]
+  FolioBillSearchCommand:
+    fields: [ReservationId, BalanceSign, OnlyOpenFolios]
+    reason: "ĐỢT 2: thêm lọc dấu số dư (VW-22) và chỉ Folio chưa đóng sổ cho hộp M12."
+
+  # ── ĐỢT 3 (A-136) ──
+  FolioRoomChargePreviewQuery:
+    fields: [BindingCode, ReservationId, ReservationRoomId, CheckoutTime, FloorId, Booking, RentalType, RowFilter, SelectAll, PageIndex, PageSize]
+    reason: "Không có thuộc tính List ⇒ không cần binder dấu phẩy (A-131 mục 1)."
+  FolioAmountPreviewQuery:
+    fields: [Kind, ServiceId, BindingCode, TransactionId, Price, Quantity, DiscountRate, DiscountPrice, Products, Amount, Percent, ReservationId, FolioReservationRoomId, Page]
+    reason: "dev 2026-12-03: Products là List<FolioProductLine> (đối tượng) ⇒ FE gửi theo chỉ số products[i].productId (ràng buộc mặc định của MVC, có test FolioAmountPreviewBindingTests) — không phải List<int> nên không cần binder dấu phẩy (A-131 mục 1)."
+  PostFolioRoomChargeCommand:
+    fields: [BindingCode, ReservationId, CheckoutTime, Page, Note, Lines, RetryOfRequestId, ExpectedDate, RequestId]
+    reason: "RequestId của lô ≤ 48 ký tự, không «#» (khoá con «RequestId#k.n» ≤ 64 — DC-08)."
+  FolioRoomChargeLine:
+    fields: [ReservationRoomId, ExpectedTotal, ExpectedPriceBasis]
+  PostFolioServiceByRoomCommand:
+    fields: [Preview, ReservationId, Page, Lines, RetryOfRequestId, ExpectedDate, RequestId]
+  FolioServiceByRoomLine:
+    fields: [RoomId, ReservationRoomId, ServiceId, ProductId, Quantity, Page]
+    reason: "ReservationRoomId (lượt FE): mở từ màn Folio của một đơn chọn thẳng phòng-đơn đang ở; có giá trị thì thay RoomId."
+  AdjustFolioAfterCloseCommand:
+    fields: [Preview, ReservationId, Page, Lines, Balances, Reason, ExpectedDate, RequestId]
+  FolioAdjustLine:
+    fields: [Kind, RootId, Mode, Quantity, Amount, Percent, Products, ServiceId, Price, UseReservationRoomId, HasRealCash, Page]
+    reason: "Kind edit · add · reverse; Mode quantity · amount · percent · products (edit)."
+  FolioAdjustBalanceLine:
+    fields: [Page, Kind, ServiceId, Amount, PaymentRef]
+    reason: "Kind 0 Payment · 2 Refund · 3 Receivable; Amount DƯƠNG, máy chủ gán dấu."
+
 dtoVariants:
   FolioOverviewDTO:
     purpose: "Màn Folio của đơn (M1)"
-    fields: [ReservationId, BookingReference, BookingName, OrdererFullName, AutoMoveToMain, TotalBalance, TotalPaid, TotalRoom, TotalCancelFee, TotalCompensation, TotalService, PartnerDebt, ByServiceType, FolioTotal, Folios, CountZero, CountNegative, CountPositive, SelectedFolioKey, Pages, MaxPage, SystemDate, DelayDays]
+    fields: [ReservationId, BookingReference, BookingName, OrdererFullName, AutoMoveToMain, TotalBalance, TotalPaid, TotalRoom, TotalCancelFee, TotalCompensation, TotalService, PartnerDebt, ByServiceType, FolioTotal, Folios, CountZero, CountNegative, CountPositive, BillsWithInfoCount, SelectedFolioKey, Pages, MaxPage, SystemDate, DelayDays]
   FolioCardDTO:
     fields: [FolioKey, Code, RoomCode, RoomStatus, Balance, IsClosed]
   FolioPageTabDTO:
@@ -176,18 +329,22 @@ dtoVariants:
     fields: [Id, ReservationId, UseReservationRoomId, FolioReservationRoomId, RoomId, RoomCode, ServiceId, ServiceName, ServiceTypeId, ServiceTypeName, BindingCode, Nature, PaymentKind, IsCash, IsDiscountTrans, BillType, Page, Price, Quantity, TaxRate, ServiceRate, TotalDiscount, TotalFirstTax, TotalService, TotalTax, Total, ReferentId, ReferentType, DateSystem, ShiftId, PaymentRef, PostMode, HasRealCash, Note, CreatedDate, CreatedUser, CreatedUserName, IsCancelled, SourceShiftClosed, CanSelect]
   FolioTransactionDetailDTO:
     purpose: "Hộp chi tiết giao dịch chỉ đọc (M2)"
-    fields: [Items, RelatedIds, ReplacedById, FolioName]
+    fields: [Items, RelatedIds, ReplacedById, FolioName, RemainingQuantity, RemainingTotal, DiscountRate, DiscountPrice, ReplaceBlockCode, ReplaceBlockMessage]
     reason: "Kế thừa FolioTransactionDTO. // R88-OK: Items / RelatedIds là dòng sản phẩm và mã liên kết của MỘT giao dịch (vài dòng), cần đủ cho hộp chỉ đọc."
   FolioItemDTO:
-    fields: [Id, ProductId, ProductName, WarehouseId, Quantity, Price, Total]
+    fields: [Id, ProductId, ProductName, WarehouseId, Quantity, Price, Total, RemainingQuantity]
   FolioBillDTO:
-    fields: [FolioReservationRoomId, FolioName, Page, RevenueTotal, PaymentTotal, Balance, Count, HasInfo]
+    fields: [FolioReservationRoomId, FolioName, Page, RevenueTotal, PaymentTotal, Balance, Count, HasInfo, IsFolioClosed, HasDeposit]
   FolioPostContextDTO:
     fields: [SystemDate, MaxPage, MaxQuantity, Services, Rooms, Bills, CanOpen, BlockedReason, CompensationServiceId, HasNonDefaultPartner]
   FolioServiceOptionDTO:
     fields: [Id, Code, Name, ServiceTypeId, ServiceTypeName, Price, TaxRate, ServiceCharge, IsNET, BillType, IsAllowEditPrice, RequireRoom, IsCash, RequirePaymentRef, ValidFrom, ValidTo, Products]
   FolioProductOptionDTO:
-    fields: [ProductId, Name, Price]
+    fields: [ProductId, Name, Price, Stock]
+  FolioOrderSummaryDTO:
+    purpose: "Phần Folio của một dòng danh sách đơn"
+    fields: [ReservationId, RoomCodes, HiddenOwingCount, HiddenOwingAmount]
+    reason: "// R88-OK: RoomCodes là vài mã phòng của MỘT đơn (tính ra, chỉ đọc)."
   FolioPageInfoDTO:
     fields: [HasRow, ReservationId, FolioReservationRoomId, Page, ReceiverName, ReceiverAddress, ReceiverTaxCode, ReceiverPhone, ReceiverEmail, Note, Version, TaxCodeWarning, IsReadOnly]
   FolioPageInfoSaveResultDTO:
@@ -195,8 +352,59 @@ dtoVariants:
   FolioClearResultDTO:
     fields: [Deleted]
   FolioPostResultDTO:
-    fields: [IsDuplicate, ResultCode, TransactionIds, CancelledIds, BillBalance, DateSystem, Warnings]
+    fields: [IsDuplicate, ResultCode, TransactionIds, CancelledIds, BillBalance, DateSystem, Warnings, BlockedIds, ReplacementId]
   FolioSettingDTO:
     fields: [HasRow, MaxPage, MaxQuantity, AllowManualHourPrice, Version, UpdatedUser, HotelName]
   FolioSettingSaveResultDTO:
     fields: [IsDuplicate, ResultCode, Changed, Setting]
+  FolioReceiptDTO:
+    purpose: "Hộp Phiếu thanh toán (M20)"
+    fields: [Folios, Body]
+    reason: "// R88-OK: Folios là các Folio của MỘT đơn, tính toán."
+  FolioReceiptFolioDTO:
+    fields: [FolioKey, Label, RoomStatus, Pages]
+  FolioReceiptBodyDTO:
+    fields: [Title, Disclaimer, HotelName, BookingReference, OrdererFullName, FolioKey, FolioLabel, RoomCode, CheckInTime, CheckOutTime, Page, PrintedAt, IsEmpty, EmptyMessage, Sections, ServiceTotal, PaidTotal, ReceivableTotal, Balance]
+  FolioReceiptSectionDTO:
+    fields: [Page, Info, Groups, ServiceTotal, PaidTotal, ReceivableTotal, Balance]
+  FolioReceiptInfoDTO:
+    fields: [ReceiverName, ReceiverAddress, ReceiverTaxCode, ReceiverPhone, ReceiverEmail, Note]
+  FolioReceiptGroupDTO:
+    fields: [ServiceTypeName, Lines, Total]
+  FolioReceiptLineDTO:
+    fields: [Id, DateSystem, ServiceName, Quantity, Price, TotalDiscount, TotalService, TotalTax, Total, Items]
+  FolioReceiptItemDTO:
+    fields: [ProductName, Quantity, Price, Total]
+  FolioPrintResultDTO:
+    fields: [Logged]
+  FolioCheckoutConditionDTO:
+    purpose: "Khối Điều kiện trả phòng (M24)"
+    fields: [Applicable, NotApplicableReason, Gate, ReservationRoomId, RoomStatus, OrderBalance, Bills, MoreBillCount, RoomFeeEnough, MissingNights, Issues, HasBlock, SystemDate]
+  FolioGateIssueDTO:
+    fields: [Code, Message, Level, FolioReservationRoomId, Page, Balance]
+  # ── dev 2026-12-03 (vibe, UI-08-02-9) ──
+  FolioAmountPreviewDTO:
+    purpose: "Khối tóm tắt tiền của hộp chọn dịch vụ (M5 / M7 / M8 / M9 / M14) — như MỘT dòng bill"
+    fields: [Ready, Message, ServiceId, ServiceName, IsNET, TaxRate, ServiceRate, Price, Quantity, Basis, TotalDiscount, TotalFirstTax, TotalService, TotalTax, Total]
+  # ── ĐỢT 3 (A-136) ──
+  FolioRoomChargePreviewDTO:
+    purpose: "Hộp tính tiền phòng — Xem trước (M17)"
+    fields: [BindingCode, Title, SystemDate, ServiceId, ServiceName, NotConfiguredMessage, TaxRate, ServiceRate, Rows, TotalCount, CountAll, CountValid, CountError, CountDuplicate, CountViewOnly, CanCommit, Selection, SelectionTotal, SelectionBatchCount, MaxRowsPerBatch]
+    reason: "// R88-OK: Rows / Selection là dòng xem trước TÍNH RA (không phải bảng con lưu)."
+  FolioRoomChargeRowDTO:
+    fields: [ReservationRoomId, ReservationId, BookingReference, RoomCode, FloorId, RentalType, FolioReservationRoomId, InTime, ChargedToTime, Minutes, ChargedHours, Price, IsNET, TotalTax, TotalService, TotalFirstTax, Total, PriceBasis, Notice, RowCode, RowMessage, Selectable]
+  FolioBatchResultDTO:
+    purpose: "Bảng xem trước / kết quả lô (M7, M19)"
+    fields: [IsDuplicate, ResultCode, BatchRequestId, Status, ExpectedDate, BatchCount, Rows, CountProcessed, CountSkipped, CountError, CountNotProcessed, Total]
+    reason: "// R88-OK: Rows là kết quả từng dòng của lô (BatchOperationItem + phản hồi lượt chạy)."
+  FolioBatchRowDTO:
+    fields: [BatchNo, ItemNo, InputIndex, ReservationRoomId, ReservationId, FolioReservationRoomId, Page, Result, ResultCode, Message, TransactionId, Total]
+  FolioAdjustResultDTO:
+    purpose: "Màn Điều chỉnh sau Check-out (M21–M23)"
+    fields: [IsDuplicate, ResultCode, Eligible, NotEligibleMessage, SystemDate, DefaultPage, OrderBalance, CanUseReceivable, MaxLines, Lines, Bills, TransactionIds]
+    reason: "// R88-OK: Lines / Bills là kế hoạch tính ra của MỘT lần điều chỉnh."
+  FolioAdjustLineDTO:
+    fields: [Kind, Index, RootId, ServiceId, ServiceName, Page, Quantity, Price, TotalFirstTax, TotalService, TotalTax, TaxRate, ServiceRate, Total, TransactionId]
+    reason: "dev 2026-12-03: TaxRate / ServiceRate (snapshot của dòng) để cột M21 hiện như bill (UI-08-02-9)."
+  FolioAdjustBillDTO:
+    fields: [Page, BalanceBefore, Sum, BalancingTotal, SuggestedKind, SuggestedAmount, BalanceAfter]

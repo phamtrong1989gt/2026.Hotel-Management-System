@@ -1,0 +1,47 @@
+<!-- logs/e-invoice-log-logs.component.html — M3 «Tab Nhật ký nhà cung cấp» (list chỉ đọc; ux/kinds/list.md). #cellTpl: Hoá đơn = liên kết mở M2. #findTpl: ô lọc theo `param` của cột (khoá `<cột>_find`). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="e-invoice-log.emptyFiltered" actionLabel="e-invoice-log.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="history_edu" title="e-invoice-log.logs.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('invoiceDisplayNumber') {
+      @if (hasRole(roleKey.Detail)) {
+        <g-button type="text" size="sm" (click)="openDetail({ id: element.eInvoiceId })">{{ element.invoiceDisplayNumber }}</g-button>
+      } @else {
+        <span>{{ element.invoiceDisplayNumber }}</span>
+      }
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'manage_search'" [title]="'e-invoice-log.title' | translate" />
+    <app-e-invoice-log-tabs page="logs" [can]="tabAccess" />
+    @if (invoiceFilter) {
+      <div class="g-note g-note--info" role="note">
+        <mat-icon>filter_alt</mat-icon>
+        <div class="g-note__body">
+          <span>{{ 'e-invoice-log.logs.ofInvoice' | translate: { id: invoiceFilter } }}</span>
+          <g-button type="text" size="sm" icon="close" (click)="clearInvoiceFilter()">{{ 'e-invoice-log.clearFilter' | translate }}</g-button>
+        </div>
+      </div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="e-invoice-log.loadError" errorDescription="e-invoice-log.loadErrorHint"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

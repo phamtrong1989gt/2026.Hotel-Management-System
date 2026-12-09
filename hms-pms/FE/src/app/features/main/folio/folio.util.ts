@@ -1,13 +1,44 @@
-// folio.util.ts — HÀM THUẦN của module Folio (#31 đợt 1): số tiền / lý do khớp câu máy chủ, thân lệnh LUÔN đủ trường (lessons #13), dấu nội dung của lệnh (lessons #22),
+// folio.util.ts — HÀM THUẦN của module Folio (#31 đợt 1; hàm đợt 2 ở folio.dot2.util.ts): số tiền / lý do khớp câu máy chủ, thân lệnh LUÔN đủ trường (lessons #13), dấu nội dung của lệnh (lessons #22),
 // kết cục lệnh ghi, dừng sau await (lessons #25), điều kiện nút theo Folio / dòng chọn (R-08-01-18), số dư trước / sau khi ghi, gộp bản đọc lại tham số (lessons #20).
 // KHÔNG Angular, KHÔNG gọi API. KHÔNG tính thuế phí ở FE: công thức là MỘT hàm duy nhất ở máy chủ (FolioMath.Compute — DEV CHỐT 5); FE chỉ hiện kết quả máy chủ trả.
 import {
   AdjustPartialPayload, CancelTransactionPayload, ClearPageInfoPayload, FOLIO_ADJUST_MODES, FOLIO_CANCELLED_PAGE, FOLIO_CODES, FOLIO_MAX_SELECTED, FOLIO_MONEY_MAX, FOLIO_PAYMENT_KIND,
   FOLIO_PERCENT_REASON_MAX, FOLIO_REFRESH, FOLIO_TEXT_MAX, FolioAdjustMode, FolioBillDTO, FolioCardDTO, FolioPageInfoDTO, FolioPageTabDTO, FolioPaymentKind, FolioProductLinePayload,
-  FolioServiceOptionDTO, FolioSettingDTO, FolioTransactionDTO, PostCompensationPayload, PostDiscountPayload, PostPaymentPayload, PostServicePayload, SavePageInfoPayload, SaveSettingPayload,
+  FolioServiceOptionDTO, FolioSettingDTO, FolioTransactionDTO, PostCompensationPayload, PostDiscountPayload, PostPaymentPayload, PostServicePayload, SavePageInfoPayload, SaveSettingPayload, FolioOrderSummaryDTO,
 } from './folio.model';
+import { formatMoneyVi } from '@core/utils/money.util';
 
 // ───────────────────────────── Chữ và số ─────────────────────────────
+
+/** Tiền VND MỘT kiểu «2.000.000» ở MỌI chỗ của module (vòng 4 R4-4 — thay `money()` chép tay và `Intl.NumberFormat`): helper tiền của lõi, số nguyên; trống ⇒ `empty` («—»). */
+export function folioMoney(value: number | null | undefined, empty = '—'): string {
+  return typeof value === 'number' && Number.isFinite(value) ? formatMoneyVi(value, { maxDecimals: 0 }) : empty;
+}
+
+/** Số giữ số lẻ (số lượng, tỷ lệ, tiền của câu so sánh — tối đa 3 lẻ, dấu phẩy thập phân) — cùng helper tiền của lõi; trống ⇒ `empty`. */
+export function folioNumber(value: number | null | undefined, empty = '—'): string {
+  return typeof value === 'number' && Number.isFinite(value) ? formatMoneyVi(value, { maxDecimals: 3 }) : empty;
+}
+
+/** Tỷ lệ «10%» / «8,5%» (tối đa 3 số lẻ) — cùng kiểu cột tỷ lệ của bảng tóm tắt tiền; trống ⇒ `empty`. */
+export function folioRate(value: number | null | undefined, empty = '—'): string {
+  return typeof value === 'number' && Number.isFinite(value) ? `${formatMoneyVi(value, { maxDecimals: 3 })}%` : empty;
+}
+
+/** Cột «Phòng» của một giao dịch: số phòng; có phòng phát sinh nhưng chưa gán số ⇒ `noRoom`; cấp cả đơn ⇒ null (màn hiện «—»). */
+export function txRoomText(row: { roomCode?: string | null; useReservationRoomId?: number | null }, noRoom: string): string | null {
+  return row.roomCode ?? (row.useReservationRoomId ? noRoom : null);
+}
+
+/** Nhãn phòng-đơn trong ô chọn: «{mã Folio} · {số phòng}»; chưa gán phòng ⇒ `noRoom` (khoá i18n `folio.card.noRoom` — vòng 4 R4-8, thay chữ cứng; `noRoomShort` chỉ cho ô bảng dưới tiêu đề «Phòng»). */
+export function folioRoomName(r: { code: string; roomCode?: string | null }, noRoom: string): string {
+  return `${r.code} · ${r.roomCode ?? noRoom}`;
+}
+
+/** Nhãn Folio trong ô chọn: thẻ MAIN (khoá 0) ⇒ «MAIN»; còn lại = `folioRoomName`. */
+export function folioOptionName(r: { folioKey: number; code: string; roomCode?: string | null }, noRoom: string): string {
+  return r.folioKey === 0 ? 'MAIN' : folioRoomName(r, noRoom);
+}
 
 /** Cắt khoảng trắng; trống ⇒ null (cùng `FolioRules.Clean` của máy chủ). */
 export function cleanText(value: unknown): string | null {
@@ -45,6 +76,14 @@ export function readMoney(value: unknown, errors: Record<string, unknown> | null
   if (errors && errors['moneyInput']) return { kind: 'bad' };
   if (value === null || value === undefined || value === '') return { kind: 'blank' };
   return typeof value === 'number' && Number.isFinite(value) ? { kind: 'ok', value } : { kind: 'bad' };
+}
+
+/**
+ * Giá trị của ô tiền cho một LUẬT KIỂM (validator): chỉ đọc giá trị. Chuỗi bị từ chối ⇒ mô hình null và chính `ct-money` gắn `moneyInput` lên control, câu của nó hiện trước câu «bắt buộc» (lessons #18).
+ * Luật kiểm KHÔNG đọc `control.errors`: trong validator đó là lỗi của lượt TRƯỚC, trả lại thì ô đỏ mãi dù người dùng đã sửa đúng (2026-12-09).
+ */
+export function moneyValueOf(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 /** Lỗi lý do: trống khi bắt buộc / quá dài (câu khớp máy chủ). */
@@ -209,6 +248,11 @@ export function writeAction(card: Pick<FolioCardDTO, 'isClosed'> | null | undefi
   return card.isClosed ? locked('folio.lock.closed') : ENABLED;
 }
 
+/** Nút GHI vào bill đang xem (vòng 4 R4-1, ui-design v2.3 #6): bill Đã huỷ (trang 100) chỉ để xem ⇒ khoá kèm lý do; trang khác giữ NGUYÊN trạng thái của `writeAction`. */
+export function billWriteAction(base: ActionState, page: number | null | undefined): ActionState {
+  return base.enabled && page === FOLIO_CANCELLED_PAGE ? locked('folio.lock.cancelledPage') : base;
+}
+
 /** Mục menu cần chọn dòng (Huỷ giao dịch · Điều chỉnh một phần): Folio mở sổ + chọn 1–200 dòng cùng bill (bảng chỉ có MỘT bill nên đủ). */
 export function selectionAction(card: Pick<FolioCardDTO, 'isClosed'> | null | undefined, count: number, hasRole: boolean): ActionState {
   const base = writeAction(card, hasRole);
@@ -295,11 +339,6 @@ export function isProductService(service: Pick<FolioServiceOptionDTO, 'billType'
   return !!service && service.billType === 1;
 }
 
-/** Giá khác niêm yết ⇒ bắt buộc «Lý do sửa giá». */
-export function priceReasonRequired(service: Pick<FolioServiceOptionDTO, 'price'> | null | undefined, price: number | null): boolean {
-  return !!service && price !== null && price !== service.price;
-}
-
 /** Chiết khấu % và tiền loại trừ nhau: một ô khác 0 thì ô kia khoá. */
 export function discountLock(rate: number | null, price: number | null): { rateLocked: boolean; priceLocked: boolean } {
   return { rateLocked: !!price && price !== 0, priceLocked: !!rate && rate !== 0 };
@@ -318,18 +357,20 @@ export function productLines(lines: readonly { productId: number; quantity: numb
 }
 
 /** Dòng sản phẩm của giao dịch gốc gộp theo ProductId (một sản phẩm có thể có nhiều dòng TransactionItem): số lượng gốc cộng dồn, giá dòng đầu. */
-export function mergeItemsByProduct(items: readonly { productId: number; productName: string; quantity: number; price: number }[]): { productId: number; name: string; original: number; price: number }[] {
-  const merged = new Map<number, { productId: number; name: string; original: number; price: number }>();
+export function mergeItemsByProduct(items: readonly { productId: number; productName: string; quantity: number; price: number; remainingQuantity?: number | null }[]): { productId: number; name: string; original: number; price: number; remaining: number }[] {
+  const merged = new Map<number, { productId: number; name: string; original: number; price: number; remaining: number | null }>();
   for (const i of items) {
     const known = merged.get(i.productId);
     if (known) known.original = Math.round((known.original + i.quantity) * 1000) / 1000;
-    else merged.set(i.productId, { productId: i.productId, name: i.productName, original: i.quantity, price: i.price });
+    else merged.set(i.productId, { productId: i.productId, name: i.productName, original: i.quantity, price: i.price, remaining: typeof i.remainingQuantity === 'number' ? i.remainingQuantity : null });
   }
-  return [...merged.values()];
+  // Số lượng CÒN LẠI theo sản phẩm do máy chủ tính (đã trừ các lần điều chỉnh trước — A-111 · 6a); thiếu ⇒ số gốc (máy chủ vẫn kiểm).
+  return [...merged.values()].map((m) => ({ productId: m.productId, name: m.name, original: m.original, price: m.price, remaining: m.remaining ?? m.original }));
 }
 
 /** Mã chặn của máy chủ có câu giải thích riêng ở FE (khoá i18n folio.code.MÃ) hay không; không có ⇒ null (dùng thông điệp máy chủ). */
 export function blockedMessageKey(code: string): string | null {
+  if (code === FOLIO_CODES.AdjustmentPair) return 'folio.code.ADJUSTMENT_PAIR';
   return code === FOLIO_CODES.AmountZero ? 'folio.code.AMOUNT_ZERO' : null;
 }
 
@@ -339,6 +380,13 @@ export function productsIssue(lines: readonly { quantity: number | null }[], max
   if (qty.every((q) => q <= 0)) return 'none';
   if (qty.some((q) => scaleOf(q) > 3)) return 'scale';
   return qty.some((q) => q > maxQuantity) ? 'max' : null;
+}
+
+/** Lỗi của MỘT ô số lượng món (trống / 0 = không chọn): âm hoặc quá 3 chữ số lẻ, vượt trần CF-43 của khách sạn — cùng luật máy chủ, câu hiện dưới đúng ô. */
+export function productQuantityError(value: unknown, maxQuantity: number): { quantity: { messageKey: string; params?: { max: string } } } | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (value < 0 || scaleOf(value) > 3) return { quantity: { messageKey: 'folio.err.products.scale' } };
+  return value > maxQuantity ? { quantity: { messageKey: 'folio.post.products.max', params: { max: folioNumber(maxQuantity) } } } : null;
 }
 
 /** Dựng thân lệnh Thêm dịch vụ: LUÔN đủ trường; dịch vụ theo sản phẩm gửi bảng sản phẩm thay cho số lượng và giá. */
@@ -352,7 +400,6 @@ export function buildPostServicePayload(raw: Record<string, unknown>, reservatio
     page: numOrNull(raw['page']),
     quantity: product ? null : numOrNull(raw['quantity']),
     price: product ? null : numOrNull(raw['price']),
-    priceReason: priceReasonRequired(service, numOrNull(raw['price'])) ? cleanText(raw['priceReason']) : null,
     discountRate: numOrNull(raw['discountRate']),
     discountPrice: numOrNull(raw['discountPrice']),
     note: cleanText(raw['note']),
@@ -508,6 +555,39 @@ export function checkKeyword(raw: string | null | undefined): { keyword: string 
 /** Khoá tham số tìm đơn phía Đặt phòng (ReservationSearchPagedCommand.Keyword). */
 export const PICKER_KEYWORD_PARAM = 'keyword';
 
+/** Chip lọc nhanh của màn chọn đơn = lối tắt của Đặt phòng (`shortcut`), theo thứ tự vẽ: 3 «Đang ở» · 2 «Đi hôm nay» · 5 «Còn nợ» (dev 2026-12-08 / 09). */
+export const PICKER_SHORTCUT_PARAM = 'shortcut';
+export const PICKER_SHORTCUT_IDS: readonly number[] = [3, 2, 5];
+
+/**
+ * `Reservation/Count` trả đủ NĂM lối tắt; hàng chip của lõi vẽ chip tạm (nhãn = mã số) cho mọi mã ngoài danh mục ⇒ chỉ giữ dòng tổng (`status` null) và các lối tắt của màn.
+ * Giữ nguyên vỏ phản hồi; phản hồi không có danh sách thì trả y nguyên.
+ */
+export function pickerCounts<T>(res: T): T {
+  const rows = (res as { data?: unknown } | null | undefined)?.data;
+  if (!Array.isArray(rows)) return res;
+  return { ...res, data: rows.filter((row: { status?: number | null }) => row.status === null || row.status === undefined || PICKER_SHORTCUT_IDS.includes(row.status)) };
+}
+
+/** Các ô TÌM CHỮ của màn chọn đơn (tên tham số của `Reservation/SearchPaged`) kèm số ký tự tối thiểu máy chủ nhận. */
+export const PICKER_TEXT_PARAMS: Readonly<Record<string, number>> = { roomCode: 2, bookingName: 2, [PICKER_KEYWORD_PARAM]: 2, ordererPhone: 1, bookingReference: 1 };
+
+/**
+ * Tham số gửi đi của màn chọn đơn: ô chữ chưa đủ ký tự thì không gửi (chữ vẫn nằm trong ô); đang tìm chữ thì tìm trong TẤT CẢ đơn — bỏ `shortcut` (chip giữ nguyên trên màn).
+ * Ô chọn và khoảng ngày vẫn kết hợp với chip. `skipped` = đã bỏ một lựa chọn chip đang bật.
+ */
+export function pickerQuery(params: Record<string, unknown>): { query: Record<string, unknown>; skipped: boolean } {
+  const query = { ...params };
+  let searching = false;
+  for (const [key, min] of Object.entries(PICKER_TEXT_PARAMS)) {
+    if (String(query[key] ?? '').trim().length >= min) searching = true;
+    else delete query[key];
+  }
+  if (!searching || !query[PICKER_SHORTCUT_PARAM]) return { query, skipped: false };
+  delete query[PICKER_SHORTCUT_PARAM];
+  return { query, skipped: true };
+}
+
 /** Giá trị ô chọn phòng-đơn / Folio ⇒ mã gửi đi: 0 (MAIN / «Cấp cả đơn») hoặc trống ⇒ null. */
 export function roomIdOf(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
@@ -526,4 +606,224 @@ export function toDateParam(value: unknown): string | null {
 export function rangeIssue(from: string | null, to: string | null): 'incomplete' | 'reversed' | null {
   if ((from === null) !== (to === null)) return 'incomplete';
   return from !== null && to !== null && to < from ? 'reversed' : null;
+}
+
+// ───────────────────────────── Trình bày M1 v2 (ui-design.md «v2.3», 2026-12-06) ─────────────────────────────
+
+/** Ngày «dd/MM/yyyy» từ chuỗi ngày của máy chủ / Date (ngày hệ thống, ngày giao dịch — H5); trống / không đọc được ⇒ «—». */
+export function folioDate(value: string | Date | null | undefined): string {
+  // Chuỗi có phần ngày «yyyy-MM-dd…» ⇒ đọc thẳng phần ngày (ngày hệ thống là NGÀY, không đổi theo múi giờ của trình duyệt — `new Date('2026-11-30')` là nửa đêm UTC).
+  const ymd = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null;
+  if (ymd) return `${ymd[3]}/${ymd[2]}/${ymd[1]}`;
+  const d = value instanceof Date ? value : typeof value === 'string' && value ? new Date(value) : null;
+  if (!d || Number.isNaN(d.getTime())) return '—';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+/** Thời điểm «dd/MM/yyyy HH:mm:ss» (thời điểm ghi — giờ thật; H5); trống / không đọc được ⇒ «—». */
+export function folioDateTime(value: string | Date | null | undefined): string {
+  const d = value instanceof Date ? value : typeof value === 'string' && value ? new Date(value) : null;
+  if (!d || Number.isNaN(d.getTime())) return '—';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${folioDate(d)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** Nghĩa CHỮ của số dư (màu không phải kênh duy nhất — P8): > 0 khách còn nợ · < 0 khách thừa · = 0 đã cân (cùng dấu với `balanceTone`). */
+export function balanceState(balance: number): 'due' | 'credit' | 'even' {
+  return balance > 0 ? 'due' : balance < 0 ? 'credit' : 'even';
+}
+
+/** Chip dư nợ CHỌN MỘT của danh sách Folio (v2.3 #3). */
+export type FolioBalanceChip = 'all' | 'due' | 'credit' | 'even';
+
+/** Ba ô form `showZero / showNegative / showPositive` (giữ tên = tham số BE) theo chip: «Tất cả» = cả ba true, chip khác = chỉ ô đó true. */
+export function balanceChipFlags(chip: FolioBalanceChip): { showZero: boolean; showNegative: boolean; showPositive: boolean } {
+  return { showZero: chip === 'all' || chip === 'even', showNegative: chip === 'all' || chip === 'credit', showPositive: chip === 'all' || chip === 'due' };
+}
+
+/** Chip đang sáng theo ba ô form; tổ hợp không ứng với chip nào (chỉ có khi nạp dữ liệu cũ) ⇒ «Tất cả». */
+export function balanceChipOf(flags: { showZero: unknown; showNegative: unknown; showPositive: unknown }): FolioBalanceChip {
+  const z = flags.showZero !== false;
+  const n = flags.showNegative !== false;
+  const p = flags.showPositive !== false;
+  if (p && !n && !z) return 'due';
+  if (n && !p && !z) return 'credit';
+  if (z && !p && !n) return 'even';
+  return 'all';
+}
+
+/** Tông pill trạng thái phòng-đơn trên thẻ Folio (0 không đến · 1 đã đặt · 2 huỷ · 3 đang ở · 4 đã trả); không rõ ⇒ trung tính (chuỗi rỗng). */
+export function roomStatusTone(status: number | null | undefined): string {
+  switch (status) {
+    case 1: return 'g-status--info';
+    case 3: return 'g-status--success';
+    case 0: return 'g-status--warn';
+    case 2: return 'g-status--error';
+    default: return '';
+  }
+}
+
+/** Bảng giao dịch đang lọc (ít nhất một trong bốn ô khác «Tất cả» / trống) — quyết định «Xoá lọc» và câu rỗng (v2.3 #7, #8). */
+export function txFilterActive(raw: { useReservationRoomId?: unknown; serviceId?: unknown; dateFrom?: unknown; dateTo?: unknown }, allValue: number): boolean {
+  const set = (v: unknown) => v !== null && v !== undefined && v !== '' && v !== allValue;
+  return set(raw.useReservationRoomId) || set(raw.serviceId) || set(raw.dateFrom) || set(raw.dateTo);
+}
+
+// ───────────────────────────── Đích ghi · điền sẵn của hộp ghi (bản mẫu chốt, dev 2026-12-08) ─────────────────────────────
+
+export interface WriteTarget { folioKey: number; page: number; autoMoved: boolean }
+
+/** Đích của hộp Thêm dịch vụ (R-08-02-9; hộp thu chi qua `paymentTargetOf`): Folio + trang ĐANG XEM; `AutoMoveToMain` bật ⇒ sổ quỹ chung (khoá 0), giữ trang; đang xem trang HỦY hoặc trang vượt CF-08 ⇒ trang 1. */
+export function writeTargetOf(viewedKey: number | null | undefined, page: number | null | undefined, autoMoveToMain: boolean | null | undefined, maxPage?: number | null): WriteTarget {
+  const viewed = viewedKey ?? 0;
+  const bill = postPageOf(page);
+  return { folioKey: autoMoveToMain ? 0 : viewed, page: maxPage && bill > maxPage ? 1 : bill, autoMoved: !!autoMoveToMain && viewed !== 0 };
+}
+
+/**
+ * Đích của hộp thu chi (dev 2026-12-08): Thanh toán · Hoàn tiền · Công nợ ghi vào CHÍNH bill đang xem khi bill đó còn số dư, kể cả đang bật `AutoMoveToMain`;
+ * bill đã cân, và Đặt cọc, đi theo `writeTargetOf`. Hộp chốt kết quả một lần lúc mở. `shownBalance` = số dư màn Folio đang hiện lúc bấm: máy khác vừa thu xong thì hộp vẫn ở bill người dùng thấy còn nợ, không lặng lẽ sang sổ quỹ chung.
+ */
+export function paymentTargetOf(kind: FolioPaymentKind, viewedKey: number | null | undefined, page: number | null | undefined, autoMoveToMain: boolean | null | undefined, bills: readonly FolioBillDTO[], maxPage?: number | null, shownBalance?: number | null): WriteTarget {
+  const viewed = writeTargetOf(viewedKey, page, false, maxPage);
+  const stays = kind !== FOLIO_PAYMENT_KIND.Deposit && (!!shownBalance || billBalance(bills, roomIdOf(viewed.folioKey), viewed.page) !== 0);
+  return stays ? viewed : writeTargetOf(viewedKey, page, autoMoveToMain, maxPage);
+}
+
+/** Phòng-đơn còn mở (đã đặt / đang ở) — cùng `FolioRules.IsOpenGroup` của máy chủ. */
+export function isOpenRoom(room: Pick<FolioCardDTO, 'folioKey' | 'roomStatus'>): boolean {
+  return room.folioKey !== 0 && (room.roomStatus === 1 || room.roomStatus === 3);
+}
+
+/**
+ * Phòng phát sinh điền sẵn (R-08-02-9: không đổi theo Folio đích): dịch vụ không đòi phòng ⇒ 0 «Cấp cả đơn»; đang xem Folio phòng ⇒ đúng phòng đó nếu còn mở;
+ * đang ở sổ quỹ chung ⇒ phòng mở DUY NHẤT; còn lại null (người ghi phải chọn).
+ */
+export function defaultUseRoom(viewedKey: number | null | undefined, rooms: readonly Pick<FolioCardDTO, 'folioKey' | 'roomStatus'>[], service: Pick<FolioServiceOptionDTO, 'requireRoom'> | null | undefined): number | null {
+  if (service && !service.requireRoom) return 0;
+  const open = rooms.filter(isOpenRoom);
+  if (viewedKey) return open.some((r) => r.folioKey === viewedKey) ? viewedKey : null;
+  return open.length === 1 ? open[0].folioKey : null;
+}
+
+/** Một món của lưới sản phẩm (dịch vụ BillType 1): số lượng mặc định 0, giá mặc định giá sản phẩm. */
+export interface ProductRowVm { productId: number; name: string; defaultPrice: number; quantity: number | null; price: number | null; stock?: number | null }
+
+/** Lưới món của một dịch vụ (số lượng 0). */
+export function productRowsOf(service: Pick<FolioServiceOptionDTO, 'products'> | null | undefined): ProductRowVm[] {
+  return (service?.products ?? []).map((p) => ({ productId: p.productId, name: p.name, defaultPrice: p.price, quantity: 0, price: p.price, stock: p.stock ?? null }));
+}
+
+/** Phần người ghi đã nhập cho MỘT dịch vụ ở hộp Thêm dịch vụ: đổi qua dịch vụ khác rồi quay lại không mất, và KHÔNG mang sang dịch vụ khác. */
+export interface FolioPostDraft { price: number | null; quantity: number | null; discountRate: number | null; discountPrice: number | null; note: string | null; rows: ProductRowVm[] }
+
+/** Phần nhập lúc mới chọn dịch vụ: giá niêm yết, số lượng 1, không giảm giá / ghi chú, món về 0. */
+export function freshPostDraft(service: Pick<FolioServiceOptionDTO, 'price' | 'products'> | null | undefined): FolioPostDraft {
+  return { price: service?.price ?? null, quantity: 1, discountRate: null, discountPrice: null, note: null, rows: productRowsOf(service) };
+}
+
+/** Người ghi đã nhập gì cho dịch vụ này chưa (khác phần điền sẵn) — chỉ chọn dịch vụ thì chưa tính. */
+export function isPostDraftTouched(service: Pick<FolioServiceOptionDTO, 'price' | 'billType'> | null | undefined, draft: FolioPostDraft): boolean {
+  if (!service) return false;
+  if (draft.discountRate || draft.discountPrice || cleanText(draft.note)) return true;
+  if (isProductService(service)) return draft.rows.some((r) => (r.quantity ?? 0) > 0);
+  return draft.price !== service.price || draft.quantity !== 1;
+}
+
+/**
+ * Ô «Phòng» một dòng của danh sách đơn: đơn không quá `max` phòng thì hiện đủ mã, nhiều hơn thì bớt một mã để nhường chỗ cho «… +n»; mã khớp ô tìm phòng đứng TRƯỚC để thấy ngay vì sao đơn hiện ra.
+ * `unassigned` = số phòng-đơn chưa gán số (máy chủ đếm — KHÔNG lấy số phòng trừ số mã, hai phòng-đơn có thể cùng một phòng). Chưa có mã nào ⇒ null.
+ */
+export function briefRooms(codes: readonly string[] | null | undefined, unassigned: number | null | undefined, searched = '', max = 3): { text: string; more: number; unassigned: number; full: string } | null {
+  if (!codes?.length) return null;
+  const k = searched.trim().toLowerCase();
+  const hit = (code: string) => Number(k !== '' && code.toLowerCase().includes(k));
+  const sorted = [...codes].sort((a, b) => hit(b) - hit(a));
+  const total = codes.length + (unassigned ?? 0);
+  const keep = total > max ? Math.min(codes.length, max - 1) : codes.length;
+  return { text: sorted.slice(0, keep).join(', '), more: total - keep, unassigned: total - codes.length, full: sorted.join(', ') };
+}
+
+/** Ghép mã phòng / Folio còn nợ vào các dòng vừa tải; phản hồi không có danh sách hoặc không có phần ghép ⇒ trả y nguyên. */
+export function withOrderSummaries<T>(res: T, summaries: readonly FolioOrderSummaryDTO[] | null | undefined): T {
+  const rows = (res as { data?: unknown } | null | undefined)?.data;
+  if (!Array.isArray(rows) || !summaries?.length) return res;
+  const byId = new Map(summaries.map((s) => [s.reservationId, s]));
+  return {
+    ...res,
+    data: rows.map((row: { id: number }) => {
+      const s = byId.get(row.id);
+      return s ? { ...row, roomCodes: s.roomCodes, unassignedRooms: s.unassignedRooms, hiddenOwingCount: s.hiddenOwingCount, hiddenOwingAmount: s.hiddenOwingAmount } : row;
+    }),
+  };
+}
+
+/** Nút − / + của một món: cộng trừ trong khoảng 0…trần CF-43, giữ tối đa 3 chữ số lẻ. */
+export function stepQuantity(current: number | null, delta: number, max: number): number {
+  return Math.round(Math.min(Math.max((current ?? 0) + delta, 0), max) * 1000) / 1000;
+}
+
+/** Số tiền điền sẵn của hộp thu chi: Thanh toán = số còn nợ, Hoàn tiền = số đang thừa; Đặt cọc và Công nợ để trống. */
+export function defaultPaymentAmount(kind: FolioPaymentKind, balance: number): number | null {
+  return kind === FOLIO_PAYMENT_KIND.Payment || kind === FOLIO_PAYMENT_KIND.Refund ? zeroBalanceAmount(kind, balance) : null;
+}
+
+/** Phương thức chọn sẵn: dùng gần nhất trong phiên (còn trong danh sách), không có thì phương thức DUY NHẤT; còn lại để trống. */
+export function defaultMethodId(services: readonly { id: number }[], remembered: number | null | undefined): number | null {
+  if (remembered && services.some((s) => s.id === remembered)) return remembered;
+  return services.length === 1 ? services[0].id : null;
+}
+
+// ───────────────────────────── M1: tab Folio, hàng tab Trang (bản mẫu chốt, dev 2026-12-08) ─────────────────────────────
+
+/** Thẻ của Folio đang chọn: thẻ trong danh sách; không khớp bộ lọc / trang danh sách ⇒ thẻ đã biết với số dư cộng từ mọi Trang (cùng cách máy chủ tính số dư thẻ — kể cả trang 100). */
+export function cardOfSelected(folios: readonly FolioCardDTO[], selectedKey: number | null, fallbacks: readonly (FolioCardDTO | null | undefined)[], pages: readonly FolioPageTabDTO[]): FolioCardDTO | null {
+  if (selectedKey === null) return null;
+  const listed = folios.find((c) => c.folioKey === selectedKey);
+  if (listed) return listed;
+  const known = fallbacks.find((c) => c?.folioKey === selectedKey);
+  return known ? { ...known, balance: pages.reduce((sum, p) => sum + p.balance, 0) } : null;
+}
+
+/** Cột tab Folio: Folio đang xem không có trong danh sách (lọc / phân trang) thì ghim đầu — bộ lọc không bao giờ đổi Folio đang chọn. */
+export function railCards(folios: readonly FolioCardDTO[], selected: FolioCardDTO | null): { cards: FolioCardDTO[]; pinnedKey: number | null } {
+  const listed = !selected || folios.some((c) => c.folioKey === selected.folioKey);
+  return listed ? { cards: [...folios], pinnedKey: null } : { cards: [selected, ...folios], pinnedKey: selected.folioKey };
+}
+
+/** Hàng tab Trang (luôn hiện): «+ Trang mới» tách riêng, chỉ thành tab khi đang xem nó. */
+export function billRowOf(tabs: readonly TabVm[], page: number | null): { tabs: TabVm[]; newTab: TabVm | null } {
+  const fresh = tabs.find((t) => t.kind === 'new') ?? null;
+  const shown = tabs.filter((t) => t.kind !== 'new' || t.page === page);
+  return { tabs: shown, newTab: fresh && fresh.page !== page ? fresh : null };
+}
+
+/** «Hoàn tiền» khoá kèm lý do khi bill đích không thừa tiền. Tự chuyển ghi + Folio phòng đã cân ⇒ đích là sổ quỹ chung (`paymentTargetOf`) ⇒ không khoá ở đây, hộp và máy chủ kiểm trần. */
+export function refundAction(base: ActionState, balance: number, autoMoveToMain: boolean, viewedKey: number | null): ActionState {
+  const elsewhere = autoMoveToMain && !!viewedKey && balance === 0;
+  return base.enabled && !elsewhere && balance >= 0 ? locked('folio.pay.noCredit') : base;
+}
+
+/** Số dư viết bằng chữ, không dấu âm: «Còn nợ 500.000» · «Thừa 200.000» · «Đã cân». */
+export function balanceWords(balance: number, translate: (key: string) => string): string {
+  const word = translate(`folio.list.chip.${balanceState(balance)}`);
+  return balance === 0 ? word : `${word} ${folioMoney(Math.abs(balance))}`;
+}
+
+/** Đường dẫn của một Folio: sổ quỹ chung = một đoạn; Folio phòng = «P.103» › «Folio 10». */
+export function folioSegments(card: Pick<FolioCardDTO, 'code' | 'roomCode'> | null | undefined, folioKey: number | null, translate: (key: string, params?: object) => string): string[] {
+  if (folioKey === 0) return [translate('folio.card.main')];
+  if (!card) return [];
+  return [card.roomCode ? translate('folio.card.room', { room: card.roomCode }) : translate('folio.card.noRoom'), translate('folio.main.folio', { code: card.code })];
+}
+
+/** Phím mũi tên / Home / End trong một hàng tab (`x`) hoặc cột tab (`y`) ⇒ vị trí tab kế; phím khác ⇒ null. */
+export function tabKeyTarget(key: string, at: number, length: number, axis: 'x' | 'y'): number | null {
+  if (length === 0) return null;
+  const [prev, next] = axis === 'x' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+  if (key === next) return (at + 1) % length;
+  if (key === prev) return (at - 1 + length) % length;
+  if (key === 'Home') return 0;
+  return key === 'End' ? length - 1 : null;
 }

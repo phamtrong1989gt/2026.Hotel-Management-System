@@ -14,4 +14,10 @@ public class ReservationCheckInPrecheckDTO
     public List<ReservationGuestDTO> Guests { get; set; } = [];
     public List<int> ConsentCandidateIds { get; set; } = [];
     public List<ReservationVipGuestDTO> VipGuests { get; set; } = [];
+
+    /// <summary>Giờ nhận thực tế MẶC ĐỊNH = NGÀY HỆ THỐNG + giờ hiện tại của máy chủ UTC+7 lúc mở hộp (dev chốt 2026-12-04, decisions #101; ĐỔI 2026-12-04 #102 mục 4 — trước: ngày đồng hồ) — người dùng sửa GIỜ rồi xác nhận.</summary>
+    public DateTime DefaultActualCheckInTime { get; set; }
+
+    /// <summary>Giờ chuẩn nhận phòng <c>HH:mm</c> của khách sạn (so sớm / muộn ở hộp — R-06-05-13 (b)). Chỉ đọc.</summary>
+    public string? CheckInTimeStandard { get; set; }
 }

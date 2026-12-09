@@ -31,12 +31,13 @@ public sealed class TicketPriceEarlyLateItemTests : IDisposable
         raised.PartnerGroupId.Should().Be(Rig.Ota);
 
         before = _rig.Logs().Count;
-        var change = Rig.EditOf(added.Data.Id, Rig.NewItem(header, 1, ETicketPriceEALCheckInItemType.CheckOutMuon, 80000));
+        var change = _rig.EditOf(added.Data.Id, Rig.NewItem(header, 1, ETicketPriceEALCheckInItemType.CheckOutMuon, 80000));
         change.PriceSunday = 0;
         var edit = _rig.Request();
         (await edit.Items.Edit(change)).Status.Should().BeTrue(edit.Errors);
         _rig.Logs(before).Should().Equal($"TicketPriceEarlyLate|{header}|Mốc CheckOut muộn 1 giờ · Giá Chủ nhật: 80,007 → 0");
         edit.Events.Events.Should().ContainSingle();
+        change.Expected = _rig.ExpectedOf(added.Data.Id);   // hộp mở lại sau lần lưu ⇒ bản chụp mới (A-142)
 
         var noop = _rig.Request();
         (await noop.Items.Edit(change)).Status.Should().BeTrue();
@@ -93,9 +94,9 @@ public sealed class TicketPriceEarlyLateItemTests : IDisposable
         await _rig.CreateItemAsync(other, 1);
 
         (await _rig.Request().Items.Create(Rig.NewItem(header, 1))).Message.Should().Be("Mốc giờ đã tồn tại");
-        (await _rig.Request().Items.Edit(Rig.EditOf(second, Rig.NewItem(header, 1)))).Message.Should().Be("Mốc giờ đã tồn tại");
-        (await _rig.Request().Items.Edit(Rig.EditOf(first, Rig.NewItem(header, 1, price: 5)))).Status.Should().BeTrue("giữ nguyên giờ của chính nó");
-        (await _rig.Request().Items.Edit(Rig.EditOf(first, Rig.NewItem(header, 1, ETicketPriceEALCheckInItemType.CheckOutMuon)))).Message.Should().Be(TicketPriceEALRules.MsgTypeImmutable);
+        (await _rig.Request().Items.Edit(_rig.EditOf(second, Rig.NewItem(header, 1)))).Message.Should().Be("Mốc giờ đã tồn tại");
+        (await _rig.Request().Items.Edit(_rig.EditOf(first, Rig.NewItem(header, 1, price: 5)))).Status.Should().BeTrue("giữ nguyên giờ của chính nó");
+        (await _rig.Request().Items.Edit(_rig.EditOf(first, Rig.NewItem(header, 1, ETicketPriceEALCheckInItemType.CheckOutMuon)))).Message.Should().Be(TicketPriceEALRules.MsgTypeImmutable);
         _rig.Count($"SELECT COUNT(*) FROM \"TicketPriceEALCheckInItem\" WHERE Id = {first} AND Type = 0 AND Hour = 1").Should().Be(1);
     }
 
@@ -112,8 +113,8 @@ public sealed class TicketPriceEarlyLateItemTests : IDisposable
         (await b.Items.GetById(item)).Message.Should().Be(notFound);
         (await b.Items.SearchPagedAsync(new() { TicketPriceEALCheckInId = header, Type = ETicketPriceEALCheckInItemType.CheckInSom })).Message.Should().Be(notFound);
         (await b.Items.Create(Rig.NewItem(header, 5))).Message.Should().Be(notFound);
-        (await b.Items.Edit(Rig.EditOf(item, Rig.NewItem(header, 6)))).Message.Should().Be(notFound);
-        (await b.Items.Edit(Rig.EditOf(item, Rig.NewItem(mineB, 6)))).Message.Should().Be(notFound, "mốc không thuộc tiêu đề đã nêu");
+        (await b.Items.Edit(_rig.EditOf(item, Rig.NewItem(header, 6)))).Message.Should().Be(notFound);
+        (await b.Items.Edit(_rig.EditOf(item, Rig.NewItem(mineB, 6)))).Message.Should().Be(notFound, "mốc không thuộc tiêu đề đã nêu");
         (await b.Items.Delete(item)).Message.Should().Be(notFound);
         b.Events.Events.Should().BeEmpty();
 

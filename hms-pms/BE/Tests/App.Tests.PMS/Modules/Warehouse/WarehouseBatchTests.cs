@@ -21,7 +21,7 @@ public sealed class WarehouseBatchTests : IDisposable
         var referenced = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO-TANG", "Kho tầng");
         var clean = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO-SACH", "Kho sạch");
         var stopped = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO-NGUNG", "Kho ngừng");
-        await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(stopped, "KHO-NGUNG", "Kho ngừng", isActive: false));
+        await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(stopped, "KHO-NGUNG", "Kho ngừng", isActive: false));
         _rig.SeedService(1, "DV-MINIBAR", busy, active: true);
         _rig.SeedService(1, "DV-GIAT-LA", busy, active: true);
         _rig.SeedTransactionItem(1, referenced);   // chỉ còn tham chiếu khác — không chặn ở máy chủ
@@ -42,7 +42,7 @@ public sealed class WarehouseBatchTests : IDisposable
     {
         var stopped = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO-A", "Kho A");
         var active = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO-B", "Kho B");
-        await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(stopped, "KHO-A", "Kho A", isActive: false));
+        await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(stopped, "KHO-A", "Kho A", isActive: false));
 
         var result = await _rig.Request(WarehouseServiceRig.Dept1).Service.BatchActivateAsync(new BatchActionRequest { SelectedIds = [stopped, active, 9999] });
 
@@ -96,7 +96,7 @@ public sealed class WarehouseBatchTests : IDisposable
         _rig.SeedService(1, "DV-2", busy, active: false);
         _rig.SeedStockCount(1, referenced);
         _rig.SeedStockCount(1, stopped);
-        await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(stopped, "KHO-NGUNG", "Kho ngừng", isActive: false));
+        await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(stopped, "KHO-NGUNG", "Kho ngừng", isActive: false));
 
         var counts = await _rig.Request(WarehouseServiceRig.Dept1).Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [stopped, clean, referenced, busy, main, 9999] });
 

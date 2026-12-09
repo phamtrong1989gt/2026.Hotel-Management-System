@@ -11,6 +11,9 @@ public static class HotelRules
     /// <summary>Câu CHẶN Ngừng sử dụng khi kết nối kênh bán đang bật (R-02-01-38) — nguyên văn của nguồn.</summary>
     public const string ChannelSyncOnMessage = "Hãy tắt kết nối kênh bán trước khi ngừng sử dụng khách sạn";
 
+    /// <summary>Câu CHẶN BẬT kết nối kênh bán khi khách sạn đang Ngừng sử dụng (PRD 5.6 «để tắt», R-02-01-38; dev chốt 2026-12-03 A-145) [AI-PROPOSED: chữ do AI soạn — nguồn chỉ nói «dùng được khi Ngừng sử dụng để tắt»].</summary>
+    public const string ChannelSyncInactiveMessage = "Khách sạn đang Ngừng sử dụng — chỉ được tắt kết nối kênh bán, hãy bật lại khách sạn trước";
+
     /// <summary>Câu cảnh báo mềm: mã số thuế không đủ 10 / 13 chữ số (R-02-01-7) — nguyên văn của nguồn.</summary>
     public const string TaxCodeWarning = "Mã số thuế không đủ 10 hoặc 13 chữ số, hãy kiểm tra lại";
 

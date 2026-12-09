@@ -19,7 +19,13 @@ public sealed record ReservationRequest(
     RecordingReservationPublisher Events,
     List<string> Journal,
     ListLogger<ReservationService> ServiceLog,
-    Moq.Mock<PTCore.Application.IExportService> Export)
+    Moq.Mock<PTCore.Application.IExportService> Export,
+    RecordingFolioCheckoutGate Gate,
+    FakeCurrentUserService User,
+    IFolioBalanceView BalanceView)
 {
+    /// <summary>VW-02 của CHÍNH request (cùng đồng hồ tiêm vào — decisions #107) — đọc Tồn theo đêm như RoomPlan / dashboard / báo cáo.</summary>
+    public IReservationAvailability Availability { get; init; } = null!;
+
     public string Errors => string.Join(" | ", ServiceLog.Entries.Where(e => e.Level >= LogLevel.Warning).Select(e => e.Message + (e.Exception is null ? "" : " // " + e.Exception.GetType().Name + ": " + e.Exception.Message)));
 }

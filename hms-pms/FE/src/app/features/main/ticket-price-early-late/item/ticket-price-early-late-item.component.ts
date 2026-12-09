@@ -11,6 +11,7 @@ import {
 } from '@ui/base/base-main-module.component';
 import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { EAL_ITEM_PAGE_SIZE, EAL_TYPE_CHECK_IN, TicketPriceEALCheckInItemDTO } from '../ticket-price-early-late.model';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { TicketPriceEarlyLateService } from '../ticket-price-early-late.service';
 import { EAL_PRICE_FIELDS } from '../ticket-price-early-late.util';
 import { TicketPriceEarlyLateItemEditComponent } from '../item-edit/ticket-price-early-late-item-edit.component';
@@ -44,6 +45,12 @@ export class TicketPriceEarlyLateItemComponent extends BaseMainModuleComponent<T
 
   /** Phát sau mỗi lần thêm / sửa / xoá mốc: hộp cha nạp lại số mốc, cảnh báo và khoá công tắc. */
   @Output() changed = new EventEmitter<void>();
+
+  /** Đơn vị của vai trò LÚC MỞ hộp tiêu đề cha (hộp cha truyền xuống) — khách sạn đổi sau đó ⇒ KHÔNG mở hộp mốc, KHÔNG xoá mốc (A-143 — Dev chốt theo đề xuất reviewer 2026-12-03; như hộp cha). */
+  @Input({ required: true }) openedDepartment: number | null | undefined = null;
+
+  /** Khách sạn đã đổi so với lúc mở hộp cha; đã bật thì giữ (như `hotelChanged` của hộp cha). */
+  hotelChanged = false;
 
   override moduleName = 'TicketPriceEarlyLate';
   override modulePrefix = 'ticket-price-early-late';
@@ -112,10 +119,11 @@ export class TicketPriceEarlyLateItemComponent extends BaseMainModuleComponent<T
 
   /** Mở hộp mốc (M3, dialog-lg) cho loại của bảng: null = thêm. Hộp đóng THẾ NÀO cũng nạp lại bảng và báo hộp cha — mốc có thể đã bị người khác xoá (hộp báo «Dữ liệu không tồn tại» rồi người dùng bấm Đóng). */
   openItemDialog(item: TicketPriceEALCheckInItemDTO | null): void {
+    if (this.blockedByHotel()) return;
     this.openEditDialogAny(
       TicketPriceEarlyLateItemEditComponent, item, 'dialog-lg',
       () => this.afterWrite(),
-      { headerId: this._parentId, itemType: this.type },
+      { headerId: this._parentId, itemType: this.type, openedDepartment: this.openedDepartment },
     );
   }
 
@@ -124,6 +132,7 @@ export class TicketPriceEarlyLateItemComponent extends BaseMainModuleComponent<T
    * lưới, số đếm trên tab và cảnh báo đang cũ. Từ chối ⇒ không ghi.
    */
   async removeItem(item: TicketPriceEALCheckInItemDTO): Promise<void> {
+    if (this.blockedByHotel()) return;
     const kind = this.translate.instant(this.type === EAL_TYPE_CHECK_IN ? 'ticket-price-early-late.tabCheckInSom' : 'ticket-price-early-late.tabCheckOutMuon');
     const data: ConfirmationDialogData = {
       title: this.translate.instant('ticket-price-early-late.confirm.itemDelete.title', { hour: item.hour, kind }),
@@ -134,6 +143,7 @@ export class TicketPriceEarlyLateItemComponent extends BaseMainModuleComponent<T
     };
     const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-sm', 'dialog-confirmation'] });
     if (!(await firstValueFrom(ref.afterClosed()))) return;
+    if (this.blockedByHotel()) return;   // khách sạn đổi trong lúc hỏi M6 ⇒ không gửi (lessons #25)
     this.service.item_delete(item.id).subscribe({
       next: (res) => {
         const m = this.responseAdapter.mutation(res);
@@ -143,6 +153,17 @@ export class TicketPriceEarlyLateItemComponent extends BaseMainModuleComponent<T
       },
       error: () => this.afterWrite(),   // interceptor chung đã báo lỗi HTTP; vẫn nạp lại để màn không giữ dữ liệu cũ
     });
+  }
+
+  /**
+   * Chặn thao tác mốc khi khách sạn đang làm việc KHÁC lúc mở hộp cha (A-143): báo `ticket-price-early-late.hotelChanged` và trả true — nơi gọi không mở hộp / không gửi.
+   * Trả về: true khi phải chặn. Tác dụng phụ: có thể bật `hotelChanged` và hiện toast.
+   */
+  private blockedByHotel(): boolean {
+    if (!sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+    if (!this.hotelChanged) return false;
+    this.gSnack.warn({ title: this.translate.instant('ticket-price-early-late.hotelChanged') });
+    return true;
   }
 
   /** Nạp lại bảng và báo hộp cha tính lại (sau mỗi lần ghi, đóng hộp mốc hoặc xoá hỏng). */

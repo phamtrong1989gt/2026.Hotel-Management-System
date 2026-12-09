@@ -105,7 +105,16 @@ test('hộp: hai ô, loại không chọn sẵn, mức khoá khi sửa; mã lưu
   before(send, 'this.saveIntent.next(', 'this.service.createMap(');
   assert.match(send, /if \(outcome\.settled\) this\.saveIntent\.settle\(attempt\.requestId\);\s*else if \(outcome\.rejected\) this\.saveIntent\.reject\(attempt\.requestId\);/);
   assert.match(send, /if \(outcome\.duplicate\) \{\s*this\.data\.onRecorded\?\.\(\);\s*this\.topNote = \{ tone: 'warn', text: this\.t\('duplicateCheck'\) \};\s*return null;\s*\}/);
-  before(send, 'if (outcome.duplicate)', 'if (outcome.ok) return saved;');
+  before(send, 'if (outcome.duplicate)', 'if (outcome.ok) return result?.item ? { ...saved, data: result.item } : saved;');
+  // A-145: mốc đọc ở LÚC GỬI từ `data.dto` hiện tại; «Lưu» giữ hộp trả BẢN GHI (item) để footer thay data.dto bằng bản có mốc mới; ERR-STATE ⇒ nạp lại dòng vào hộp.
+  assert.match(send, /const row = this\.data\.dto;[\s\S]*?buildEditPayload\(row, raw, ''\)/);
+  assert.match(send, /if \(outcome\.code === EINVOICE_TAX_RATE_MAP_CODES\.ErrState && row\) \{\s*[\s\S]*?await this\.reloadRow\(row\.id, /);
+  const reload = body(dialog, 'private async reloadRow(id: number, message: string): Promise<void>');
+  assert.match(reload, /this\.service\.getById\(id\)/);
+  assert.match(reload, /if \(this\.destroyed\) return;/);
+  assert.match(reload, /this\.data\.dto = fresh;\s*this\.form\.patchValue\(\{ taxRateType: fresh\.taxRateType \}\);/);
+  assert.equal(model.match(/ErrState: 'ERR-STATE'/)?.length, 1);
+  assert.match(model, /expectedUpdatedDate: string \| null;/);
   assert.doesNotMatch(dialog, /isSameDuplicate/);
   assert.match(send, /saveIntent.reject\(attempt\.requestId\);[\s\S]*?if \(this\.destroyed\) \{\s*if \(outcome\.ok\) this\.data\.onRecorded\?\.\(\);\s*return null;\s*\}\s*if \(outcome\.duplicate\)/);
   assert.match(body(dialog, 'ngOnDestroy(): void'), /this\.destroyed = true;/);
@@ -114,8 +123,10 @@ test('hộp: hai ô, loại không chọn sẵn, mức khoá khi sửa; mã lưu
   assert.match(dialogHtml, /\[attr\.inert\]="saving \? '' : null"/);
   assert.match(dialogHtml, /\[maxDecimals\]="4"/);
   assert.match(dialogHtml, /@if \(zeroRate\)/);
-  assert.match(dialogHtml, /\[hideSaveNew\]="true"/);
-  assert.match(body(dialog, 'protected override onContextChanged('), /change\.kind === 'account'\) this\.close\(\)/);
+  // UL22 (lõi 2026-11-30): hộp thêm / sửa đủ nút của lõi — KHÔNG ẩn nút phụ, nhãn nút chính mặc định (bỏ saveLabel «Lưu» cũ).
+  assert.doesNotMatch(dialogHtml, /hideSaveNew|saveLabel/);
+  assert.match(dialogHtml, /<g-dialog-footer\b[^>]*\[saveApi\]="saveApi"/);
+  assert.match(body(dialog, 'protected override onContextChanged('), /change\.kind === 'account' && !sameHotel\(this\.openedHotel, this\.roleContext\.currentDepartment\)\) this\.close\(\)/);
 });
 
 test('xoá: hỏi xác nhận của footer (câu hỏi + hậu quả), mã xoá lấy trước khi gửi, thành công / không còn dòng thì đóng, bị từ chối giữ hộp', () => {

@@ -1,0 +1,41 @@
+<!-- schedule/notification-schedule.component.html — M5 (ops-config-page; ux/kinds/ops-config-page.md): hàng tab → dải trạng thái (ĐẦU) → một thẻ mỗi loại mốc (config-card, `result` = dòng lỗi gần nhất). Chạy ngay ở đầu trang (M6). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'schedule_send'" [title]="'notification-log.schedule.title' | translate" />
+    <app-notification-log-tabs page="schedule" [roles]="tabRoles" />
+    <div class="body-modal g-w-100 g-stack">
+      @if (loadState === 'loading' && !schedule) {
+        <g-skeleton [rows]="6" height="28px" />
+      } @else if (loadState === 'failed') {
+        <g-error-state title="notification-log.loadError" (retry)="load()" />
+      } @else if (schedule) {
+        <section class="g-card g-status-band" [class.g-status-band--ok]="bandTone === 'ok'" [class.g-status-band--warn]="bandTone === 'warn'" [class.g-status-band--error]="bandTone === 'error'" role="status">
+          <div class="g-status-band__row g-status-band__row--center">
+            <mat-icon class="g-status-band__icon">{{ bandTone === 'error' ? 'event_busy' : bandTone === 'warn' ? 'warning' : 'event_available' }}</mat-icon>
+            <div class="g-status-band__text">
+              <div class="g-status-band__title">
+                @if (schedule.businessDate) {
+                  {{ 'notification-log.schedule.band' | translate: { date: (schedule.businessDate | date: 'dd/MM/yyyy'), now: (schedule.clockNow | date: 'dd/MM/yyyy HH:mm'), interval: schedule.scanIntervalMinutes } }}
+                } @else {
+                  {{ schedule.message || ('notification-log.schedule.missingBusinessDay' | translate) }}
+                }
+              </div>
+            </div>
+            @if (lastRun) {
+              <div class="g-status-band__actions g-text--sm g-text--muted">{{ 'notification-log.runNowDone' | translate: { candidates: lastRun.candidateCount, emitted: lastRun.emittedCount } }}</div>
+            }
+          </div>
+        </section>
+        @if (!schedule.autoScanConfigured) {
+          <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ schedule.autoScanMessage || ('notification-log.schedule.jobNotConfigured' | translate) }}</span></div></div>
+        }
+        @for (card of cards; track card.row.triggerCode) {
+          <section class="g-card g-card--titled">
+            <div class="g-card__header"><h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">alarm</mat-icon><span>{{ triggerText(card.row.triggerCode) }}</span></h3></div>
+            <div class="g-card__body"><ct-info [options]="card.info" layout="table" [bordered]="true" [columns]="2" labelWidth="170px" /></div>
+          </section>
+        }
+      }
+    </div>
+  </div>
+</div>

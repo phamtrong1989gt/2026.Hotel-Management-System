@@ -35,7 +35,10 @@ root:
     # (probe edit-command-bool-default: bỏ trường sẽ lặng lẽ BẬT LẠI khu vực đang Ngừng sử dụng).
     - { name: Status, type: bool, default: true }   # R-02-02-11/13/15, BR-M02-009/010/012; DDL DF_Zone_Status
 
-    # KHÔNG có trường chỉ-ở-lệnh (commandOnly): F-02-02 không có luật xác nhận đổi tên / cờ xác nhận ở máy chủ ⇒ lệnh Create / Edit suy hoàn toàn từ fields[] (R56).
+    # Không cờ xác nhận phụ ở máy chủ (F-02-02); Create suy hoàn toàn từ fields[] (R56). Edit thêm MỘT trường chỉ-ở-lệnh (A-140 C2):
+    # ── Trường CHỈ-Ở-LỆNH (commandOnly) — KHÔNG map cột DB, KHÔNG lưu, KHÔNG vào DTO đọc ──
+    # ExpectedUpdatedDate: CHỈ lệnh Sửa (api.yaml commands) — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; DateTime? + [Required]; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-140 C2; PRD 9.21).
+    - { name: ExpectedUpdatedDate, type: "DateTime?", required: true, commandOnly: true }
 
     # ── Audit fields (R-02-02-16, A-59) ──
     - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
@@ -113,6 +116,9 @@ root:
       - { field: Name, mode: contains }
       - { field: Type, multiValue: true }
       - { field: Status }
+    advancedExclude:   # screens-check C48 (A-140 C8): cột lưới KHÔNG mở ô lọc nâng cao — kèm lý do
+      - { field: CreatedDate, reason: "UI-02-02-2 chỉ nêu tìm ở tiêu đề cột Mã / Tên / Loại / Trạng thái; cột ngày chỉ để xem — A-140 C8" }
+      - { field: UpdatedDate, reason: "UI-02-02-2 chỉ nêu tìm ở tiêu đề cột Mã / Tên / Loại / Trạng thái; cột ngày chỉ để xem — A-140 C8" }
     defaultSort:
       - { field: Code, direction: asc, order: 1 }    # R-02-02-18 (mặc định của SRS, OQ-M02-022 còn mở — dùng mặc định)
     sortableFields: [Id, Code, Name, Type, Status, CreatedDate, UpdatedDate]

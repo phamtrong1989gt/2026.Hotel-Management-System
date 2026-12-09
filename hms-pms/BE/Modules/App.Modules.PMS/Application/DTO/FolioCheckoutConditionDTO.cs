@@ -27,6 +27,9 @@ public class FolioCheckoutConditionDTO
     /// <summary>Số dư từng bill của Folio (không gồm trang 100). // R88-OK: các bill của MỘT Folio (tối đa CF-08 trang), tính toán để hiện khối, không phải danh sách con.</summary>
     public List<FolioBillDTO> Bills { get; set; } = [];
 
+    /// <summary>Số bill của ĐƠN chưa được đọc vì vượt trần số trang (<c>MaxCheckoutBillPages</c> × 100); 0 = đã đọc hết. FE hiện «Còn [M] bill chưa hiện» khi &gt; 0.</summary>
+    public int MoreBillCount { get; set; }
+
     /// <summary>Đã ghi đủ tiền phòng (GATE-03; luôn true với GATE-04).</summary>
     public bool RoomFeeEnough { get; set; }
 

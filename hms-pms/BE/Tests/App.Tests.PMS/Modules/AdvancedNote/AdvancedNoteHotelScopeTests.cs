@@ -56,7 +56,7 @@ public sealed class AdvancedNoteHotelScopeTests : IDisposable
         var own = await _rig.CreateNoteAsync("HILL", "Hướng đồi", departmentId: Dept2);
         await _rig.CreateNoteAsync("GARDEN", "Hướng vườn", departmentId: Dept1);
         var reuse = _rig.Request(Dept2);
-        var edited = await reuse.Service.Edit(AdvancedNoteServiceRig.EditNote(own, "GARDEN", "Hướng vườn"));
+        var edited = await reuse.Service.Edit(_rig.EditNote(own, "GARDEN", "Hướng vườn"));
         edited.Status.Should().BeTrue(edited.Message + reuse.Errors);
         _rig.Rows($"SELECT HotelId, Code, Name FROM \"AdvancedNote\" WHERE Id = {own}").Should().Equal("2|GARDEN|Hướng vườn");
     }
@@ -72,7 +72,7 @@ public sealed class AdvancedNoteHotelScopeTests : IDisposable
         var actions = new Dictionary<string, Func<AdvancedNoteRequest, Task<(bool Status, object? Data)>>>
         {
             ["GetById"] = async r => { var x = await r.Service.GetById(foreign); return (x.Status, x.Data); },
-            ["Edit"] = async r => { var x = await r.Service.Edit(AdvancedNoteServiceRig.EditNote(foreign, "SEA", "Bị đổi", status: false)); return (x.Status, x.Data); },
+            ["Edit"] = async r => { var x = await r.Service.Edit(_rig.EditNote(foreign, "SEA", "Bị đổi", status: false)); return (x.Status, x.Data); },
             ["Delete"] = async r => { var x = await r.Service.Delete(foreign); return (x.Status, x.Data); },
             ["CountReferences"] = async r => { var x = await r.Service.CountReferences(foreign); return (x.Status, x.Data); },
             ["CountReferencesBatch"] = async r => { var x = await r.Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [own, foreign] }); return (x.Status, x.Data); },
@@ -119,7 +119,7 @@ public sealed class AdvancedNoteHotelScopeTests : IDisposable
         var own = await _rig.CreateNoteAsync("SEA", "Hướng biển", departmentId: Dept1);
         var twin = await _rig.CreateNoteAsync("SEA", "Hướng biển", departmentId: Dept2);
         var edit = _rig.Request(Dept1);
-        var edited = await edit.Service.Edit(AdvancedNoteServiceRig.EditNote(own, "SEA", "Hướng biển mới"));
+        var edited = await edit.Service.Edit(_rig.EditNote(own, "SEA", "Hướng biển mới"));
         edited.Status.Should().BeTrue(edited.Message + edit.Errors);
         _rig.Rows($"SELECT HotelId, Name FROM \"AdvancedNote\" WHERE Id = {own}").Should().Equal("1|Hướng biển mới");
 

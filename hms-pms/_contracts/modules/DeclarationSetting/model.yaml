@@ -13,7 +13,7 @@ root:
   implements: IAggregateRoot, IHotelScoped
   fields:
     - { name: Id, type: int, key: true }
-    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-07-05-2 — từ vai trò (A-83), bất biến
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }   # R-07-05-2 — từ vai trò (A-83), bất biến; DTO GetSetting / kết quả Lưu TRẢ VỀ (chỉ đọc — A-145) để FE dừng Lưu khi khách sạn đổi giữa chừng; lệnh Lưu KHÔNG nhận
     - { name: DomesticCutoffTime, type: TimeOnly, required: true, sqlType: "time(0)", default: "23:00" }            # R-07-05-4; lệnh / DTO dùng chuỗi "HH:mm"
     - { name: DomesticNextDayDeadlineTime, type: TimeOnly, required: true, sqlType: "time(0)", default: "08:00" }   # R-07-05-4 / 9 — PHẢI sớm hơn DomesticCutoffTime
     - { name: ForeignDeadlineHours, type: int, required: true, sqlType: "int", default: 12 }       # R-07-05-5 — 1..72

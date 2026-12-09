@@ -12,8 +12,10 @@ import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
 import type { RequestIntent } from '../../../shared/request-intent.util';
 import { FOLIO_CODES, FolioSettingDTO, FolioSettingSaveResultDTO } from '../folio.model';
 import { FolioService } from '../folio.service';
-import { SettingForm, buildSettingPayload, fieldKey, fingerprintOf, isPositiveWithin, mergeSetting, mustStop, outcomeKind, readMoney, settingFormOf, settingUnchanged } from '../folio.util';
+import { SettingForm, buildSettingPayload, fieldKey, fingerprintOf, moneyValueOf, isPositiveWithin, mergeSetting, mustStop, outcomeKind, settingFormOf, settingUnchanged } from '../folio.util';
 import { dupIsSame, newFolioIntent, sendWithIntent } from '../folio.intent';
+import type { ContextChange } from '@core/services/role-context.service';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 export interface FolioSettingData {
   modulePrefix: string;
@@ -66,9 +68,12 @@ export class FolioSettingFormComponent extends BaseDialogModuleComponent<FolioSe
     this.load(false);
   }
 
-  /** Đổi khách sạn / tài khoản giữa chừng: cấu hình cũ không còn đúng ⇒ đóng hộp (lessons #25). */
-  protected override onContextChanged(): void {
-    this.close();
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn giữa chừng ⇒ đóng hộp (lessons #25). Lõi đồng bộ danh mục hay làm mới tài khoản CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Dựng tiêu đề hộp từ khoá dịch của chức năng. */
@@ -122,20 +127,18 @@ export class FolioSettingFormComponent extends BaseDialogModuleComponent<FolioSe
     return { maxPage: typeof raw.maxPage === 'number' ? raw.maxPage : null, maxQuantity: typeof raw.maxQuantity === 'number' ? raw.maxQuantity : null, allowManualHourPrice: raw.allowManualHourPrice === true };
   }
 
-  /** Số trang tối đa: số nguyên 1–99; ô giữ chuỗi bị từ chối giữ lỗi `moneyInput` (lessons #18). */
+  /** Số trang tối đa: số nguyên 1–99. */
   private maxPageRule(control: AbstractControl): { [key: string]: unknown } | null {
-    const read = readMoney(control.value, control.errors);
-    if (read.kind === 'bad') return control.errors;
-    if (read.kind === 'blank') return { required: true };
-    return Number.isInteger(read.value) && read.value >= 1 && read.value <= 99 ? null : { maxPage: { messageKey: 'folio.setting.errMaxPage' } };
+    const value = moneyValueOf(control.value);
+    if (value === null) return { required: true };
+    return Number.isInteger(value) && value >= 1 && value <= 99 ? null : { maxPage: { messageKey: 'folio.setting.errMaxPage' } };
   }
 
   /** Số lượng tối đa: 1–9.999,999, tối đa 3 chữ số lẻ. */
   private maxQuantityRule(control: AbstractControl): { [key: string]: unknown } | null {
-    const read = readMoney(control.value, control.errors);
-    if (read.kind === 'bad') return control.errors;
-    if (read.kind === 'blank') return { required: true };
-    return isPositiveWithin(read.value, 3, 9999.999) && read.value >= 1 ? null : { maxQuantity: { messageKey: 'folio.setting.errMaxQuantity' } };
+    const value = moneyValueOf(control.value);
+    if (value === null) return { required: true };
+    return isPositiveWithin(value, 3, 9999.999) && value >= 1 ? null : { maxQuantity: { messageKey: 'folio.setting.errMaxQuantity' } };
   }
 
   override saveApi = (_isEdit: boolean): any => {

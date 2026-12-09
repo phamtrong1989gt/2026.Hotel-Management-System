@@ -18,7 +18,7 @@ public partial class FolioService
     /// [Rule] K18 (R-08-04-29…43, TX-21): MỘT lệnh sửa đúng MỘT giao dịch — tra <c>RequestId</c> → kiểm đầu vào (lý do 1..500, số liệu) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> (ĐỘC QUYỀN khi giao dịch là Refund) → <c>Shift</c> chia sẻ của người sửa
     /// (giao dịch tiền mặt cũ HOẶC mới cần ca MỞ của CHÍNH người sửa) → giao dịch cũ độc quyền → <c>ExpectedUpdated</c> (lệch ⇒ <c>ERR-STATE</c>) → GATE-07 cho giao dịch cũ (đúng ngày, Folio chưa đóng sổ, không còn dòng điều chỉnh, loại được phép) → dựng giao dịch MỚI tính NHƯ THỂ giao dịch cũ đã huỷ
     /// (trần Refund theo bill, <c>PaymentRef</c>, dịch vụ còn Sử dụng, có thay đổi) → ghi đảo dấu + đổi ba cột của gốc (gốc là giao dịch thay thế chỉ đổi <c>Page</c>) → ghi giao dịch mới (<c>ReferentId</c> = cũ, <c>ReferentType</c> Replace) → nhật ký → <c>CommandRequest</c>.
-    /// Toàn bộ kiểm chạy TRƯỚC mọi lệnh ghi nên lỗi ở bất kỳ phần nào thì không đổi gì. Bỏ qua (đợt 2): EV-05 / EV-06, hoá đơn MOD-09. [Side-effect] INSERT <c>Transaction</c> × 2 (+ <c>TransactionItem</c>), UPDATE gốc, <c>adm.Log</c>, <c>CommandRequest</c>.
+    /// Toàn bộ kiểm chạy TRƯỚC mọi lệnh ghi nên lỗi ở bất kỳ phần nào thì không đổi gì. GATE-07 / GATE-09 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, R-09-06-44, 45). Bỏ qua (đợt 2): EV-05 / EV-06. [Side-effect] INSERT <c>Transaction</c> × 2 (+ <c>TransactionItem</c>), UPDATE gốc, <c>adm.Log</c>, <c>CommandRequest</c>.
     /// </remarks>
     public Task<APIResponse<FolioPostResultDTO>> ReplaceTransaction(ReplaceFolioTransactionCommand model, CancellationToken ct = default)
         => ExecuteAsync<FolioPostResultDTO>(model.RequestId, () => ValidateReplace(model), timeout => RunReplaceAsync(model, timeout, ct), ct);
@@ -29,6 +29,9 @@ public partial class FolioService
             return input;
         if (CheckReason(m.Reason, FolioRules.MsgReplaceReason, FolioRules.MsgReasonTooLong) is { } reason)
             return RejectField<FolioPostResultDTO>(nameof(m.Reason), reason);
+        // Phần tử null trong JSON ([null]) ⇒ ERR-INPUT, không để chạm NullReference ở máy chủ (lỗi 500).
+        if (m.Products is { } lines && lines.Any(x => x is null))
+            return Reject<FolioPostResultDTO>(FolioRules.CodeErrInput, FolioRules.MsgNullLine);
         if (m.Note is { } note && note.Trim().Length > FolioRules.ReasonMaxLength)
             return RejectField<FolioPostResultDTO>(nameof(m.Note), FolioRules.MsgNoteTooLong);
         if (m.PaymentRef is { } reference && reference.Trim().Length > FolioRules.PaymentRefMaxLength)
@@ -111,7 +114,7 @@ public partial class FolioService
         if (preview.Nature == 1)
         {
             // Tiền mặt cũ HOẶC mới cần ca MỞ của CHÍNH người sửa (R-08-04-38); phương thức khác gắn ca mở nếu có.
-            shift = await ResolveShiftAsync(newCash, timeout, ct);
+            shift = await ResolveShiftAsync(preview.IsCash || newCash, timeout, ct);
             if (shift.StateChanged)
                 return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback);
             if (shift.Error is { } shiftError)
@@ -134,12 +137,16 @@ public partial class FolioService
         var adjustments = related.Where(x => x.ReferentType == ReferentEdit && x.Page != FolioRules.CancelledPage).ToList();
         if (ReplaceBlock(ctx, old, date, bills, reversals, adjustments) is { } blocked)
             return StopBlocked(blocked.Code, blocked.Message, [old.Id]);
+        if ((await InvoiceLockedTransactionsAsync(FolioInvoiceLockOperation.Cancel, [old], null, ct)).FirstOrDefault() is { } oldInvoiced)   // GATE-07 phần hoá đơn MOD-09 (R-09-06-44, #35)
+            return StopBlocked(oldInvoiced.Code, oldInvoiced.Message, [old.Id]);
 
         // ── Giao dịch MỚI (CMD-02 chế độ Normal), tính như thể giao dịch cũ đã huỷ ──
         var (maxPage, maxQuantity) = await LimitsAsync(ct);
         var page = m.Page!.Value;
         if (CheckTarget(ctx, m.FolioReservationRoomId, page, maxPage) is { } targetBlock)
             return StopWith(targetBlock);
+        if (await InvoiceLockedTargetAsync(ctx.Reservation.Id, m.FolioReservationRoomId, page, ct) is { } invoiced)   // GATE-09 phần hoá đơn MOD-09 (F-09-06 R-09-06-45, #35)
+            return StopWith(invoiced);
         if (CheckUseRoom(ctx, m.UseReservationRoomId, anyStatus: false) is { } roomBlock)
             return StopWith(roomBlock);
         if (!service.Status || !type.Status)
@@ -184,6 +191,9 @@ public partial class FolioService
                     return StopAt(nameof(m.Quantity), $"Số lượng vượt giới hạn {FolioRules.Num(maxQuantity)}");
             }
 
+            // Fail-closed (review đợt 2): giao dịch cũ CÓ chiết khấu mà lệnh không gửi cả hai trường ⇒ KHÔNG mặc định 0 (sẽ lặng lẽ mất chiết khấu); hộp phải gửi đủ giá trị cuối (R-08-04-32).
+            if (m.DiscountRate is null && m.DiscountPrice is null && (old.TotalDiscount != 0 || (old.DiscountRate ?? 0) != 0 || (old.DiscountPrice ?? 0) != 0))
+                return Stop(FolioRules.CodeErrInput, FolioRules.MsgReplaceDiscountMissing);
             var discountRate = m.DiscountRate ?? 0;
             var discountPrice = m.DiscountPrice ?? 0;
             var gross = FolioMath.Round(price * quantity);
@@ -239,6 +249,7 @@ public partial class FolioService
         // ── Ghi (mọi kiểm đã xong): đảo dấu giao dịch cũ như K16, rồi giao dịch mới ──
         var reason = FolioRules.Clean(m.Reason)!;
         var oldItems = old.BillType == (byte)EBillType.BillItems ? await _items.GetAllAsync(x => x.TransactionId == old.Id, ct) : [];
+        await LockStockProductsAsync([old.Id], items?.Select(x => x.ProductId), timeout, ct);   // K59 (R-12-05-19): hợp sản phẩm giao dịch cũ + mới, MỘT lần, TRƯỚC lần ghi đầu
         var reversal = NewReversal(old, reason, date, old.Nature == 1 ? shift.ShiftId : null, hasRealCash: true);
         var counters = oldItems.Select(x => new TransactionItem
         {

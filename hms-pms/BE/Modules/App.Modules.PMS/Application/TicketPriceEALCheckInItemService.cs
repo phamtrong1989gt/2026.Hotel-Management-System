@@ -1,3 +1,4 @@
+using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Application.Events;
@@ -127,6 +128,7 @@ public partial class TicketPriceEALCheckInItemService : ITicketPriceEALCheckInIt
     /// </remarks>
     public async Task<APIResponse<TicketPriceEALCheckInItemDTO>> Create(CreateTicketPriceEALCheckInItemCommand model, CancellationToken ct = default)
     {
+        var headerGone = false;
         try
         {
             if (TicketPriceEALRules.ValidateItem(model) is { } invalid)
@@ -137,14 +139,22 @@ public partial class TicketPriceEALCheckInItemService : ITicketPriceEALCheckInIt
 
             var failure = await _transaction.ExecuteInTransactionAsync<APIResponse<TicketPriceEALCheckInItemDTO>?>(async () =>
             {
-                var header = await FindHeaderAsync(item.TicketPriceEALCheckInId, ct);
-                if (header == null)
+                if (await FindHeaderAsync(item.TicketPriceEALCheckInId, ct) == null)
                     return Fail(ResponseMessages.NotFound);
                 if (await IsHourTakenAsync(item, ct))
                     return Fail(TicketPriceEALRules.MsgDuplicateHour, nameof(model.Hour));
 
                 await _repository.AddAsync(item, ct);
                 await _repository.SaveChangesAsync(ct);
+
+                // ĐỌC LẠI tiêu đề cha SAU khi ghi mốc (như giá theo giờ — A-142, Dev chốt theo đề xuất reviewer 2026-12-03): tiêu đề bị xoá chen giữa lúc kiểm và lúc ghi ⇒ huỷ cả giao dịch (không để mốc mồ côi), báo «Dữ liệu không tồn tại».
+                var header = await FindHeaderAsync(item.TicketPriceEALCheckInId, ct);
+                if (header == null)
+                {
+                    headerGone = true;
+                    throw new InvalidOperationException("Tiêu đề cha bị xoá khi đang thêm mốc");   // rollback mốc vừa thêm
+                }
+
                 await WriteLogAsync(item, TicketPriceEALChangeLog.ItemCreated(item));
                 await PublishPriceChangedAsync(header, ct);
                 return null;
@@ -152,9 +162,20 @@ public partial class TicketPriceEALCheckInItemService : ITicketPriceEALCheckInIt
 
             return failure ?? APIResponseWith<TicketPriceEALCheckInItemDTO>.StatusOk(_mapper.Map<TicketPriceEALCheckInItemDTO>(item));
         }
+        catch (InvalidOperationException) when (headerGone)
+        {
+            _logger.LogInformation("Tiêu đề phụ phí {HeaderId} bị xoá khi đang thêm mốc — huỷ giao dịch.", model.TicketPriceEALCheckInId);
+            return Fail(ResponseMessages.NotFound);
+        }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Fail(TicketPriceEALRules.MsgDuplicateHour, nameof(model.Hour));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (thêm mốc phụ phí tranh khoá với lượt ghi mốc / xoá tiêu đề khác): SQL Server ĐÃ rollback cả giao dịch ⇒ báo «thử lại», không phải lỗi hệ thống (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+            _logger.LogInformation("Deadlock khi thêm mốc phụ phí — giao dịch đã huỷ, báo người dùng thử lại.");
+            return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TicketPriceEALCheckInItemDTO>(ex); }
     }
@@ -185,6 +206,12 @@ public partial class TicketPriceEALCheckInItemService : ITicketPriceEALCheckInIt
                 if (await IsHourTakenAsync(candidate, ct))
                     return Fail(TicketPriceEALRules.MsgDuplicateHour, nameof(model.Hour));
 
+                // [Guard] Khoá lạc quan của mốc (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): thiếu bản chụp lúc mở / giờ hoặc một trong bảy giá đã bị người khác đổi ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại mốc.
+                if (model.Expected is null)
+                    return Fail(CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+                if (!RatePriceRules.SameTier(model.Expected, item.Hour, item.PriceMonday, item.PriceTuesday, item.PriceWednesday, item.PriceThursday, item.PriceFriday, item.PriceSaturday, item.PriceSunday))
+                    return CatalogEditStamp.StateChanged<TicketPriceEALCheckInItemDTO>();
+
                 saved = item;
                 var lines = TicketPriceEALChangeLog.ItemChanged(item, model);
                 if (lines.Count == 0)
@@ -202,11 +229,19 @@ public partial class TicketPriceEALCheckInItemService : ITicketPriceEALCheckInIt
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Fail(ResponseMessages.NotFound);
+            // Giờ + bảy giá là concurrency token (cấu hình EF của bảng mốc — A-142): người khác đổi / xoá mốc giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ ERR-STATE (giao diện nạp lại; đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại»).
+            _logger.LogInformation("Mốc {ItemId} đã đổi / không còn khi lưu — trả ERR-STATE.", model.Id);
+            return CatalogEditStamp.StateChanged<TicketPriceEALCheckInItemDTO>();
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Fail(TicketPriceEALRules.MsgDuplicateHour, nameof(model.Hour));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (sửa mốc phụ phí tranh khoá với lượt ghi mốc / xoá tiêu đề khác): SQL Server ĐÃ rollback cả giao dịch ⇒ báo «thử lại», không phải lỗi hệ thống (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+            _logger.LogInformation("Deadlock khi sửa mốc phụ phí — giao dịch đã huỷ, báo người dùng thử lại.");
+            return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TicketPriceEALCheckInItemDTO>(ex); }
     }
@@ -238,13 +273,26 @@ public partial class TicketPriceEALCheckInItemService : ITicketPriceEALCheckInIt
                 await _repository.SaveChangesAsync(ct);
                 await PublishPriceChangedAsync(header, ct);
                 return null;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; trước là RepeatableRead mặc định): đếm tham chiếu + xoá giữ khoá khoảng tới khi commit
 
             return failure ?? APIResponseWith<TicketPriceEALCheckInItemDTO>.StatusOk(_mapper.Map<TicketPriceEALCheckInItemDTO>(deleted!));
         }
         catch (DbUpdateConcurrencyException)
         {
+            // DELETE chạm 0 dòng (giờ + bảy giá là concurrency token — A-142): hàng CÒN ⇒ người khác vừa sửa ⇒ ERR-STATE như nhánh Sửa; hàng MẤT ⇒ «Dữ liệu không tồn tại» (A-143 — Dev chốt theo đề xuất reviewer 2026-12-03).
+            if (await ItemStillExistsAsync(id, ct))
+            {
+                _logger.LogInformation("Mốc {ItemId} đã đổi khi xoá — trả ERR-STATE.", id);
+                return CatalogEditStamp.StateChanged<TicketPriceEALCheckInItemDTO>();
+            }
+            _logger.LogInformation("Mốc {ItemId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
             return Fail(ResponseMessages.NotFound);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (xoá mốc phụ phí tranh khoá với lượt ghi mốc / xoá tiêu đề khác): SQL Server ĐÃ rollback cả giao dịch ⇒ báo «thử lại», không phải lỗi hệ thống (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03).
+            _logger.LogInformation("Deadlock khi xoá mốc phụ phí — giao dịch đã huỷ, báo người dùng thử lại.");
+            return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TicketPriceEALCheckInItemDTO>(ex); }
     }
@@ -252,6 +300,21 @@ public partial class TicketPriceEALCheckInItemService : ITicketPriceEALCheckInIt
     // ──────────────────────────────────────────
     // ── HELPERS
     // ──────────────────────────────────────────
+
+    /// <summary>Hàm làm gì: mốc phụ phí còn trong CSDL không (đọc không theo dõi, sau lỗi đồng thời khi xoá). Tham số: <paramref name="id"/>, <paramref name="ct"/>. Trả về: true khi còn; không đọc được ⇒ coi là còn (khuôn RoomService). Tác dụng phụ: không.</summary>
+    /// <param name="id">Id mốc.</param>
+    /// <param name="ct">Huỷ yêu cầu.</param>
+    /// <returns>true khi mốc còn.</returns>
+    private async Task<bool> ItemStillExistsAsync(int id, CancellationToken ct)
+    {
+        try { return (await _repository.SearchAsync(x => x.Id == id, select: x => x.Id, cancellationToken: ct)).Count > 0; }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Không kiểm được mốc {ItemId} còn hay không sau lỗi đồng thời — coi là còn.", id);
+            return true;
+        }
+    }
 
     /// <summary>Hàm làm gì: dựng phản hồi lỗi kèm khoá trường (nếu có). Tham số: <paramref name="message"/>, <paramref name="field"/>. Trả về: phản hồi lỗi. Tác dụng phụ: không.</summary>
     /// <param name="message">Câu báo.</param>

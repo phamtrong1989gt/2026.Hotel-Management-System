@@ -134,6 +134,51 @@ public sealed class NotificationTemplateBatchTests : IDisposable
         _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE 'Xóa mẫu thông báo:%'").Should().Be(0);
     }
 
+    /// <summary>Tắt lô KHÔNG cờ (atomic, SERIALIZABLE) bị chọn làm nạn nhân deadlock (1205) ⇒ dòng mang câu «tải lại» với mã CONCURRENT_WRITE như phía quy tắc, không câu lỗi chung, không ghi (A-140).</summary>
+    [Fact]
+    public async Task TatLo_KhongCo_Deadlock_BaoTaiLai_KhongGhi()
+    {
+        var id = await _rig.CreateAsync(Rig.Dept1, "TPL_A");
+
+        var result = await _rig.Request(Rig.Dept1, new App.Tests.PMS.Modules.NotificationRule.NotificationRuleFakeDbException(1205))
+            .Service.BatchDeactivateAsync(new NotificationTemplateBatchDeactivateRequest { SelectedIds = [id] });
+
+        // Lỗi ném ở phép kiểm TRONG giao dịch (chưa gắn dòng) ⇒ lõi ghi lỗi gốc (Id 0) mang câu đã dịch, dòng của lô nhận ATOMIC_ROLLBACK.
+        result.Data!.Failed.Should().ContainSingle(f => f.Code == "CONCURRENT_WRITE")
+            .Which.Message.Should().Be("Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại");
+        result.Data.Failed.Should().Contain(f => f.Id == id && f.Code == "ATOMIC_ROLLBACK");
+        result.Data.SuccessIds.Should().BeEmpty();
+        _rig.Count("SELECT COUNT(*) FROM \"NotificationTemplate\" WHERE IsActive = 1").Should().Be(1);
+    }
+
+    /// <summary>Xoá ĐƠN (SERIALIZABLE) bị chọn làm nạn nhân deadlock (1205) lúc đếm tham chiếu ⇒ câu «tải lại», không lỗi hệ thống, mẫu còn nguyên (A-140).</summary>
+    [Fact]
+    public async Task XoaDon_Deadlock_BaoTaiLai_KhongXoa()
+    {
+        var id = await _rig.CreateAsync(Rig.Dept1, "TPL_A", isActive: false);
+
+        var result = await _rig.Request(Rig.Dept1, new App.Tests.PMS.Modules.NotificationRule.NotificationRuleFakeDbException(1205)).Service.Delete(id);
+
+        result.Status.Should().BeFalse();
+        result.Message.Should().Be("Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại");
+        _rig.Count("SELECT COUNT(*) FROM \"NotificationTemplate\"").Should().Be(1);
+    }
+
+    /// <summary>Xoá LÔ (atomic, đếm trong giao dịch) bị deadlock (1205) ⇒ câu «tải lại» mã CONCURRENT_WRITE (MapFailure), không xoá dòng nào (A-140).</summary>
+    [Fact]
+    public async Task XoaLo_Deadlock_BaoTaiLai_KhongXoa()
+    {
+        var id = await _rig.CreateAsync(Rig.Dept1, "TPL_A", isActive: false);
+
+        var result = await _rig.Request(Rig.Dept1, new App.Tests.PMS.Modules.NotificationRule.NotificationRuleFakeDbException(1205))
+            .Service.BatchDeleteAsync(new BatchActionRequest { SelectedIds = [id], ConfirmIrreversible = true });
+
+        result.Data!.Failed.Should().ContainSingle(f => f.Code == "CONCURRENT_WRITE")
+            .Which.Message.Should().Be("Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại");
+        result.Data.SuccessIds.Should().BeEmpty();
+        _rig.Count("SELECT COUNT(*) FROM \"NotificationTemplate\"").Should().Be(1);
+    }
+
     /// <summary>Tắt lô: lượt KHÔNG cờ chạy atomic (để kiểm trong giao dịch) nên lỗi ghi một dòng rollback cả lô; lượt CÓ cờ xử lý từng dòng độc lập (R-14-01-35).</summary>
     [Fact]
     public async Task TatLo_LoiLucGhiMotDong_KhongCoThiRollbackCaLo_CoCoThiTungDong()
@@ -151,6 +196,28 @@ public sealed class NotificationTemplateBatchTests : IDisposable
         perRow.Data!.Outcome.Should().Be(BatchOutcome.PartialSuccess);
         perRow.Data.SuccessIds.Should().Equal(first);
         _rig.Rows("SELECT Id, IsActive FROM \"NotificationTemplate\" ORDER BY Id").Should().Equal($"{first}|0", $"{broken}|1");
+        _rig.Rows("SELECT ObjectId FROM \"Log\" WHERE Action LIKE 'IsActive:%'").Should().Equal($"{first}");
+        // Dòng bị sửa chen (RowVersion chạm 0 hàng ⇒ DbUpdateConcurrencyException) mang câu «tải lại», không «Lỗi xử lý bản ghi» chung (A-145).
+        perRow.Data.Failed.Should().ContainSingle(f => f.Id == broken)
+            .Which.Code.Should().Be("CONCURRENT_WRITE");
+        perRow.Data.Failed.Single(f => f.Id == broken).Message.Should().Be("Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại");
+    }
+
+    /// <summary>Bật lô (từng dòng độc lập): hàng bị người khác sửa chen giữa lúc nạp và lúc ghi (UPDATE chạm 0 hàng ⇒ DbUpdateConcurrencyException) ⇒ dòng đó CONCURRENT_WRITE «tải lại», dòng khác vẫn bật, chỉ dòng đã bật có nhật ký (A-145).</summary>
+    [Fact]
+    public async Task BatLo_HangBiSuaChen_BaoTaiLai_DongKhacVanBat()
+    {
+        var first = await _rig.CreateAsync(Rig.Dept1, "TPL_OK", isActive: false);
+        var broken = await _rig.CreateAsync(Rig.Dept1, "TPL_BOOM", isActive: false);
+        _rig.Execute("CREATE TRIGGER boom BEFORE UPDATE ON \"NotificationTemplate\" WHEN OLD.Code = 'TPL_BOOM' BEGIN SELECT RAISE(IGNORE); END");
+
+        var result = await _rig.Request(Rig.Dept1).Service.BatchActivateAsync(new BatchActionRequest { SelectedIds = [first, broken] });
+
+        result.Data!.SuccessIds.Should().Equal(first);
+        var failure = result.Data.Failed.Should().ContainSingle(f => f.Id == broken).Subject;
+        failure.Code.Should().Be("CONCURRENT_WRITE");
+        failure.Message.Should().Be("Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại");
+        _rig.Rows("SELECT Id, IsActive FROM \"NotificationTemplate\" ORDER BY Id").Should().Equal($"{first}|1", $"{broken}|0");
         _rig.Rows("SELECT ObjectId FROM \"Log\" WHERE Action LIKE 'IsActive:%'").Should().Equal($"{first}");
     }
 

@@ -15,9 +15,9 @@ public partial class FloorService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng (thành công / thất bại kèm mã).</returns>
     /// <remarks>
-    /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>Validate</c> đếm <c>Room.FloorId</c> bằng MỘT truy vấn gom cho cả lô; dòng còn phòng ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên;
-    /// dòng không còn (hoặc thuộc khách sạn khác — không thấy được) ⇒ NOT_FOUND (do executor). Đếm ở bước kiểm của executor, TRƯỚC giao dịch xoá của lô — khe hở nhỏ chấp nhận (không khoá ngoại vật lý, A-60) [AI-PROPOSED].
-    /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng thì cả lô rollback; MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
+    /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>ValidateInTransaction</c> đếm <c>Room.FloorId</c> bằng MỘT truy vấn gom cho cả lô; dòng còn phòng ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên;
+    /// dòng không còn (hoặc thuộc khách sạn khác — không thấy được) ⇒ NOT_FOUND (do executor). Đếm TRONG giao dịch xoá của lô ở mức SERIALIZABLE (A-140 C3, lessons #26): bản ghi tham chiếu chen vào giữa lúc đếm và lúc xoá phải chờ tới khi lô commit.
+    /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng (kể cả bế tắc) thì cả lô rollback; MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchDeleteAsync(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -28,7 +28,8 @@ public partial class FloorService
                 Atomic = true,
                 Irreversible = true,
                 MaxSize = MaxBatchSize,
-                Validate = async (entities, ctx, c) =>
+                AtomicIsolationLevel = System.Data.IsolationLevel.Serializable,
+                ValidateInTransaction = async (entities, ctx, c) =>
                 {
                     var rooms = await _roomRepository.CountByFloorAsync(entities.Select(e => e.Id).ToList(), c);   // MỘT truy vấn gom cho cả lô
                     return entities
@@ -40,6 +41,7 @@ public partial class FloorService
                     _repository.Delete(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review N1 / N9)
                 AuditAction = "BatchDelete Floor"
             }, ct);
     }
@@ -51,7 +53,8 @@ public partial class FloorService
     /// <remarks>
     /// [Rule] Không cần xác nhận; non-atomic, idempotent (<c>IsAlreadyInTargetState</c>); <c>Validate</c> (chạy TRƯỚC bước bỏ qua dòng đã ở đúng trạng thái nên CHỈ xét dòng đang Ngừng sử dụng) đọc <c>Status</c> các khu vực của cả lô bằng MỘT truy vấn gom (không N lần);
     /// dòng có khu vực cha tìm thấy mà đang Ngừng sử dụng ⇒ PARENT_INACTIVE «Hãy dùng lại khu vực [Mã] trước», các dòng khác vẫn bật (decisions #16). Khu vực cha không còn (dữ liệu lệch) ⇒ không chặn [AI-PROPOSED].
-    /// Điền UpdatedDate / UpdatedUser từ <c>ctx.Now</c> / <c>ctx.ActorId</c> (R53.O, R-02-03-16). Tầng 3 tuỳ chỉnh vì bộ đặt sẵn đòi <c>Status</c> enum (GAP G4). [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
+    /// Mỗi dòng MỘT giao dịch SERIALIZABLE riêng (PerRow) ĐỌC LẠI Status khu vực cha ngay trước khi ghi — khu vực bị ngừng chen vào sau <c>Validate</c> vẫn bị chặn PARENT_INACTIVE (A-145).
+    /// Mốc UpdatedDate = <c>CatalogEditStamp.Next(…, ctx.Now)</c> (luôn tăng), UpdatedUser = <c>ctx.ActorId</c> (R53.O, R-02-03-16). Tầng 3 tuỳ chỉnh vì bộ đặt sẵn đòi <c>Status</c> enum (GAP G4). [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchActivateAsync(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -76,14 +79,19 @@ public partial class FloorService
                     return failures;
                 },
                 IsAlreadyInTargetState = entity => entity.Status,
-                PerRow = (entity, ctx, c) =>
+                // Lô không Atomic ⇒ lõi chạy PerRow NGOÀI giao dịch ⇒ PerRow TỰ bọc MỘT giao dịch SERIALIZABLE cho từng tầng: ĐỌC LẠI Status khu vực cha rồi ghi cùng giao dịch
+                // (A-145, khuôn ServiceService.BatchActivate — A-142). Khu vực bị ngừng chen vào giữa Validate và lúc ghi ⇒ dòng bị loại PARENT_INACTIVE như Validate; bế tắc ⇒ MapFailure ⇒ CONCURRENT_WRITE.
+                PerRow = (entity, ctx, c) => _transaction.ExecuteInTransactionAsync(async () =>
                 {
+                    if ((await ZoneInfosAsync([entity.ZoneId], c)).TryGetValue(entity.ZoneId, out var zone) && !zone.Status)
+                        throw new BatchRowException(ParentInactiveOnActivateMessage(zone.Code), "PARENT_INACTIVE");
                     entity.Status = true;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn TĂNG dù đồng hồ lệch (khoá lạc quan của Sửa — A-145)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
-                    return Task.CompletedTask;
-                },
+                    await _repository.SaveChangesAsync(c);
+                }, System.Data.IsolationLevel.Serializable, c),
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review N1 / N9)
                 AuditAction = "BatchActivate Floor"
             }, ct);
     }
@@ -95,7 +103,8 @@ public partial class FloorService
     /// <remarks>
     /// [Rule] Mỗi dòng áp ĐÚNG luật như <see cref="Edit"/>: <c>Validate</c> (chạy TRƯỚC bước bỏ qua dòng đã ở đúng trạng thái nên CHỈ xét dòng đang Sử dụng) đếm phòng ĐANG Sử dụng bằng MỘT truy vấn gom; dòng còn ⇒ CHILD_ACTIVE nêu số phòng,
     /// các dòng khác vẫn xử lý. Máy chủ KHÔNG ép cờ xác nhận — bước cảnh báo M6 (<see cref="CountReferencesBatch"/> + MỘT hộp chung) là của giao diện; từ chối ở M6 ⇒ giao diện KHÔNG gọi hàm này (R-02-03-13) [AI-PROPOSED; NEEDS CONFIRMATION: Q3].
-    /// Non-atomic, idempotent; điền UpdatedDate / UpdatedUser từ <c>ctx</c>. [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
+    /// Non-atomic, idempotent; mỗi dòng MỘT giao dịch SERIALIZABLE riêng (PerRow) ĐẾM LẠI phòng đang Sử dụng ngay trước khi ghi — phòng bật / thêm chen vào sau <c>Validate</c> vẫn bị chặn CHILD_ACTIVE (A-145);
+    /// mốc UpdatedDate = <c>CatalogEditStamp.Next(…, ctx.Now)</c>. [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -116,14 +125,20 @@ public partial class FloorService
                         .ToDictionary(e => e.Id, e => new BatchActionFailure { Id = e.Id, Message = ChildActiveMessage(ActiveOf(rooms, e.Id)), Code = "CHILD_ACTIVE" });
                 },
                 IsAlreadyInTargetState = entity => !entity.Status,
-                PerRow = (entity, ctx, c) =>
+                // Lô không Atomic ⇒ PerRow TỰ bọc MỘT giao dịch SERIALIZABLE cho từng tầng: ĐẾM LẠI phòng đang Sử dụng rồi ghi cùng giao dịch (A-145, khuôn ServiceService.BatchDeactivate — A-143).
+                // Phòng được bật / thêm chen vào giữa Validate và lúc ghi ⇒ dòng bị loại CHILD_ACTIVE như Validate; bế tắc ⇒ MapFailure ⇒ CONCURRENT_WRITE.
+                PerRow = (entity, ctx, c) => _transaction.ExecuteInTransactionAsync(async () =>
                 {
+                    var active = ActiveOf(await _roomRepository.CountByFloorAsync([entity.Id], c), entity.Id);
+                    if (active > 0)
+                        throw new BatchRowException(ChildActiveMessage(active), "CHILD_ACTIVE");
                     entity.Status = false;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn TĂNG dù đồng hồ lệch (khoá lạc quan của Sửa — A-145)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
-                    return Task.CompletedTask;
-                },
+                    await _repository.SaveChangesAsync(c);
+                }, System.Data.IsolationLevel.Serializable, c),
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review N1 / N9)
                 AuditAction = "BatchDeactivate Floor"
             }, ct);
     }

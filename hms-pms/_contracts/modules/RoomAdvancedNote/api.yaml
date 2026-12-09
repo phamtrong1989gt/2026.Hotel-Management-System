@@ -24,7 +24,7 @@ root:
     permission: Edit
     body: CreateRoomAdvancedNoteCommand       # RoomId · AdvancedNoteId (int? + [Required])
     response: RoomAdvancedNoteDTO
-    note: "Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn cùng khách sạn (nhãn khách sạn khác ⇒ 403, không ghi — A-97) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2). Ghi MỘT dòng nối; nhật ký theo phòng cùng giao dịch; KHÔNG sự kiện."
+    note: "Thứ tự kiểm: bắt buộc → phòng cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-08-7) → nhãn cùng khách sạn (nhãn khách sạn khác ⇒ 403, không ghi — A-97) → nhãn còn và đang Sử dụng ⇒ NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1) → cặp đã có ⇒ DUPLICATE «Phòng đã có ghi chú này» (R-02-08-2). Kiểm trước ngoài giao dịch (báo sớm) rồi ĐỌC LẠI phòng + nhãn (còn / Sử dụng) + trùng TRONG giao dịch SERIALIZABLE ngay trước khi ghi (decisions #7, A-140 C3) — Xoá nhãn / Xoá phòng chen vào không để lại dòng nối mồ côi; nạn nhân bế tắc 1205 ⇒ ConcurrentWrite «thử lại»; khoá chính ghép trùng khi hai request đua nhau ⇒ DUPLICATE. Ghi MỘT dòng nối; nhật ký theo phòng cùng giao dịch; KHÔNG sự kiện."
 
   - action: Delete
     method: DELETE
@@ -32,7 +32,7 @@ root:
     permission: Delete
     params: [roomId: int, advancedNoteId: int]
     response: RoomAdvancedNoteDTO
-    note: "Gỡ một nhãn (R-02-08-6): xoá thật dòng nối, không đếm tham chiếu, KHÔNG đổi bản ghi AdvancedNote; nhãn không còn gắn ⇒ «Dữ liệu không tồn tại»; phòng khách sạn khác ⇒ 403. Hộp xác nhận gỡ (M10) là bước giao diện."
+    note: "Gỡ một nhãn (R-02-08-6): xoá thật dòng nối, không đếm tham chiếu, KHÔNG đổi bản ghi AdvancedNote; nhãn không còn gắn (kể cả bị gỡ chen giữa lúc nạp và lúc xoá — DELETE 0 dòng) ⇒ «Dữ liệu không tồn tại»; phòng khách sạn khác ⇒ 403. Hộp xác nhận gỡ (M10) là bước giao diện."
 
 commandVariants:
   RoomAdvancedNoteListCommand:

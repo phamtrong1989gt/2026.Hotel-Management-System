@@ -11,6 +11,8 @@
 //     Máy chủ KHÔNG ép cờ xác nhận (decisions.md #13) — bước chỉ ở giao diện; nếu có dịch vụ mới giữa lúc đếm và lúc ghi thì máy chủ chặn USED_BY_ACTIVE_SERVICE cùng khoá `field` nên câu vẫn hiện dưới công tắc.
 //   • Lỗi trùng Mã / Tên, mã dành riêng KHO_CHINH, MAIN_WAREHOUSE_CODE_LOCKED (khoá `field` Code / Name) hiện DƯỚI ĐÚNG Ô: `g-dialog-footer` đặt `{ server }` và `ct-textbox` tự hiện — KHÔNG `<mat-error>` / `setErrors` tay trong màn.
 //   • Kiểm ô: `notBlank` (chuỗi toàn khoảng trắng ⇒ lỗi `required`); Mã KHÔNG có luật tập ký tự (model.yaml Code).
+//   • KHOÁ LẠC QUAN (A-140 C2): Sửa gửi thêm `expectedUpdatedDate` (mốc của `data.dto` lúc GỬI — `withEditStamp` dùng chung); ERR-STATE ⇒ nạp lại bản mới nhất. «Lưu» giữ hộp: footer lõi thay `data.dto` bằng bản vừa lưu ⇒ lần sau gửi mốc mới.
+//   • ĐỔI KHÁCH SẠN khi hộp đang mở (A-140 C7 / A-145, lessons #25 — khuôn floor-edit): đơn vị THẬT SỰ khác lúc mở (`!sameHotel`) ⇒ `hotelChanged`; Lưu / kiểm Xoá / Xoá bị chặn kèm câu `warehouse.hotelChanged`, kiểm lại SAU MỖI await (đếm M4, hộp M4) — KHÔNG gửi lệnh nào của khách sạn cũ.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
@@ -29,6 +31,8 @@ import {
   ActiveServiceUsage, activeServiceUsageOf, buildCreatePayload, buildEditPayload, isDeactivation, isMainWarehouseCode,
   referenceLineParams, usedByActiveServiceKey, usedByActiveServiceParams,
 } from '../warehouse-references.util';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
+import type { ContextChange } from '@core/services/role-context.service';
 
 @Component({
   selector: 'app-warehouse-edit',
@@ -79,6 +83,30 @@ export class WarehouseEditComponent
     );
   }
 
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7 / A-145, lessons #25 — khuôn floor-edit / booking-status-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / đếm / xoá nào nữa (bản ghi và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). Trả về: `{ status: false, message }`. */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('warehouse.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
   /** Id kho đang sửa (từ lệnh hoặc DTO); 0 / undefined khi đang Thêm mới. */
   private get recordId(): number {
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
@@ -96,6 +124,7 @@ export class WarehouseEditComponent
    * ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp), hoặc `null` khi người dùng Từ chối M4 — footer không toast, không đóng.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveWarehouse(isEdit);
   };
@@ -117,13 +146,16 @@ export class WarehouseEditComponent
         lineParams: (row) => referenceLineParams(row, (table) => this.referenceTableLabel(table)),
         blockedBy: activeCountOf,
       });
+      if (this.hotelChanged) return this.hotelChangedResult();                // khách sạn đổi trong lúc đếm / hỏi M4 ⇒ không gửi, không đặt lỗi số đếm của khách sạn cũ (lessons #25)
       if (gate.outcome === 'failed') return this.errorResult(gate.message);   // không đếm được ⇒ KHÔNG ghi (fail-closed), footer toast câu của BE
       if (gate.outcome === 'cancelled') {
         const usage = gate.blocked ? activeServiceUsageOf(gate.blockedRows) : null;
         return usage ? this.usedByActiveServiceResult(usage) : null;           // còn dịch vụ đang dùng ⇒ chặn dưới công tắc · Từ chối M4 ⇒ không ghi, giữ hộp
       }
     }
-    return firstValueFrom(this.service.edit(buildEditPayload(raw, this.recordId) as unknown as WarehouseCommand));
+    const res = await firstValueFrom(this.service.edit(withEditStamp(buildEditPayload(raw, this.recordId), this.data?.dto) as unknown as WarehouseCommand));   // + mốc khoá lạc quan (A-140 C2)
+    if (isStaleReply(this.responseAdapter.mutation(res)) && !this.hotelChanged) this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, WarehouseCommand);   // ERR-STATE ⇒ nạp lại bản mới nhất
+    return res;
   }
 
   /**
@@ -145,6 +177,7 @@ export class WarehouseEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'warehouse.deleteBlocked' });
   };
 

@@ -3,6 +3,7 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PTCore.Application;
 using PTCore.Common;
@@ -41,6 +42,8 @@ public partial class EInvoiceProviderService
                 return EInvoiceResponses.Reject<Result>(EInvoiceProviderRules.NotInstalled(input.ProviderCode));
             if (EInvoiceProviderRules.CheckEndpoint(input.ApiEndpoint, input.Environment) is { } endpointError)
                 return EInvoiceResponses.Reject<Result>(endpointError);
+            if (EInvoiceProviderAdapters.IsTestOnly(input.ProviderCode) && input.Environment == EInvoiceEnvironment.That)
+                return EInvoiceResponses.Reject<Result>(new EInvoiceInputError(EInvoiceRules.CodeSimulatorOnRealEnvironment, EInvoiceRules.MsgSimulatorRealEnvironment, "EnvironmentLabel"));   // #34 DEV CHỐT 2 — chỉ THÊM
             var context = new EInvoiceProviderKeyPlanContext(adapter, input.ProviderCode, ProviderChanged: false, HadUsername: false, HadSecret: false, new Dictionary<string, bool>());
             if (EInvoiceProviderKeyPlanner.Plan(context, input.ApiUsername, model.ApiSecret, model.Keys, out var plan) is { } keyError)
                 return EInvoiceResponses.Reject<Result>(keyError);
@@ -56,7 +59,13 @@ public partial class EInvoiceProviderService
             return response;
         }
         catch (EInvoiceSecretUnreadableException ex) { return SecretUnreadable(requestId, ex); }
-        catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+        catch (DbUpdateConcurrencyException)
+        {
+            // UpdatedDate là concurrency token (A-145): dòng mở bị người khác sửa / đóng chen giữa lúc nạp và lúc đóng nó ⇒ UPDATE chạm 0 dòng ⇒ giao dịch đã rollback ⇒ ERR-STATE (không ghi gì).
+            _logger.LogInformation("Dòng cấu hình đang mở đã đổi khi đóng — trả ERR-STATE, RequestId {RequestId}", requestId);
+            return await ReplayConfigAsync(requestId, ct) ?? await RejectStaleAsync(requestId, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && EInvoiceProviderRules.IsWriteConflict(ex))
         {
             return await BusyAsync(requestId, ct);
         }
@@ -87,10 +96,14 @@ public partial class EInvoiceProviderService
                 return EInvoiceResponses.Reject<Result>(EInvoiceProviderRules.Required("Đang hoạt động", nameof(model.IsActive)));
             if (model.ExpectedIsActive is null)
                 return EInvoiceResponses.Reject<Result>(EInvoiceProviderRules.Required("Trạng thái lúc mở hộp", nameof(model.ExpectedIsActive)));
+            if (model.ExpectedUpdatedDate is null)
+                return EInvoiceResponses.Reject<Result>(EInvoiceProviderRules.Required("Mốc thời gian lúc mở hộp", nameof(model.ExpectedUpdatedDate)));
 
             var response = await _transaction.ExecuteInTransactionAsync(() => UpdateAsync(requestId, model, input, ct), IsolationLevel.Serializable, ct);
+            // Mốc lệch có thể do CHÍNH lần gửi song song cùng RequestId vừa thắng (nó đổi UpdatedDate — A-140 C2). RejectStateAsync của CommandRequestGuard đã tự phát lại kết quả bên thắng
+            // khi RequestId đã có; tra ReplayConfigAsync trước chỉ là CHỐT KÉP (rẻ, không đổi kết quả), không phải đường duy nhất.
             if (response is null)
-                return await RejectStaleAsync(requestId, ct);
+                return await ReplayConfigAsync(requestId, ct) ?? await RejectEditStaleAsync(requestId, ct);
 
             if (!response.Status)
                 return await EInvoiceResponses.UnlessReplayedAsync(response, () => ReplayConfigAsync(requestId, ct));
@@ -98,7 +111,18 @@ public partial class EInvoiceProviderService
             return response;
         }
         catch (EInvoiceSecretUnreadableException ex) { return SecretUnreadable(requestId, ex); }
-        catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+        catch (DbUpdateConcurrencyException)
+        {
+            // UpdatedDate là concurrency token (A-145): người khác ghi / xoá chen giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ đã rollback. Đọc lại: còn ⇒ ERR-STATE (Field ⇒ hộp nạp lại), mất ⇒ «Dữ liệu không tồn tại».
+            _logger.LogInformation("Cấu hình {ConfigId} đã đổi / không còn khi lưu — đọc lại, RequestId {RequestId}", model.Id, requestId);
+            var replayed = await ReplayConfigAsync(requestId, ct);
+            if (replayed is not null)
+                return replayed;
+            return await _configs.AnyAsync(x => x.Id == model.Id, ct)
+                ? await RejectEditStaleAsync(requestId, ct)
+                : EInvoiceResponses.Reject<Result>(new EInvoiceInputError(EInvoiceCodes.NotFound, EInvoiceCodes.MsgNotFound));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && EInvoiceProviderRules.IsWriteConflict(ex))
         {
             return await BusyAsync(requestId, ct);
         }
@@ -145,7 +169,7 @@ public partial class EInvoiceProviderService
         if (previous is not null)
         {
             previous.EffectiveTo = input.EffectiveFrom;
-            previous.UpdatedDate = now;
+            previous.UpdatedDate = CatalogEditStamp.Next(previous.UpdatedDate, previous.CreatedDate, now);   // mốc luôn tăng, cả khi đồng hồ lùi (A-145)
             previous.UpdatedUser = userId;
             closedId = previous.Id;
             await _logService.AddLogAsync(previous.Id, EInvoiceProviderChangeLog.Closed(input.EffectiveFrom, config.Id));
@@ -165,7 +189,9 @@ public partial class EInvoiceProviderService
         var config = await EInvoiceSecretUnreadableException.GuardAsync(() => _configs.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct));
         if (config is null)
             return EInvoiceResponses.Reject<Result>(new EInvoiceInputError(EInvoiceCodes.NotFound, EInvoiceCodes.MsgNotFound));
-        if (model.ExpectedIsActive != config.IsActive || !EInvoiceProviderRules.SameMoment(config.EffectiveTo, EInvoiceProviderRules.ToVietnamSecond(model.ExpectedEffectiveTo)))
+        // ERR-STATE: dòng bị bật / tắt, đóng, hoặc người khác đã sửa bất kỳ trường nào từ lúc mở hộp (ExpectedUpdatedDate — A-140 C2: không ghi đè lặng lẽ).
+        if (model.ExpectedIsActive != config.IsActive || !EInvoiceProviderRules.SameMoment(config.EffectiveTo, EInvoiceProviderRules.ToVietnamSecond(model.ExpectedEffectiveTo))
+            || !CatalogEditStamp.Matches(config.UpdatedDate, config.CreatedDate, model.ExpectedUpdatedDate!.Value))
             return null;
 
         var usedCount = (await _invoices.CountByProviderConfigAsync([config.Id], ct)).GetValueOrDefault(config.Id);
@@ -178,6 +204,8 @@ public partial class EInvoiceProviderService
             return EInvoiceResponses.Reject<Result>(EInvoiceProviderRules.NotInstalled(input.ProviderCode));
         if (EInvoiceProviderRules.CheckEndpoint(input.ApiEndpoint, input.Environment) is { } endpointError)
             return EInvoiceResponses.Reject<Result>(endpointError);
+        if (EInvoiceProviderAdapters.IsTestOnly(input.ProviderCode) && input.Environment == EInvoiceEnvironment.That)
+            return EInvoiceResponses.Reject<Result>(new EInvoiceInputError(EInvoiceRules.CodeSimulatorOnRealEnvironment, EInvoiceRules.MsgSimulatorRealEnvironment, "EnvironmentLabel"));   // #34 DEV CHỐT 2 — chỉ THÊM
 
         var values = await EInvoiceSecretUnreadableException.GuardAsync(() => _values.GetTrackedByConfigAsync(config.Id, ct));
         var context = new EInvoiceProviderKeyPlanContext(
@@ -213,7 +241,7 @@ public partial class EInvoiceProviderService
         // Giữ ⇒ KHÔNG gán (EF không ghi lại cột khoá).
         if (plan.Secret.Action != EInvoiceSecretAction.Keep)
             config.ApiSecret = plan.Secret.NewValue;
-        config.UpdatedDate = now;
+        config.UpdatedDate = CatalogEditStamp.Next(config.UpdatedDate, config.CreatedDate);   // mốc luôn tăng (A-140 C2)
         config.UpdatedUser = userId;
 
         foreach (var change in plan.Keys.Where(x => x.Action != EInvoiceSecretAction.Keep))
@@ -310,6 +338,18 @@ public partial class EInvoiceProviderService
 
     private Task<APIResponse<Result>> RejectStaleAsync(string requestId, CancellationToken ct)
         => _guard.RejectStateAsync<Result>(requestId, EInvoiceProviderRules.ReasonStale, EInvoiceProviderRules.MsgStale, ct, result => FillItemAsync(result, ct));
+
+    /// <summary>
+    /// ERR-STATE của lệnh SỬA (A-145): như <see cref="RejectStaleAsync"/> nhưng phong bì ERR-STATE mới gắn <c>Field = </c><see cref="CatalogEditStamp.Field"/> — cùng quy ước khoá lạc quan của danh mục
+    /// (FE hộp cấu hình: <c>serverFieldControl</c> không có ô tên đó ⇒ vẫn đi nhánh ERR-STATE, hiện dải «Nạp lại»). Phát lại kết quả ĐÃ lưu (ERR-DUP / ERR-STATE cũ) giữ nguyên.
+    /// </summary>
+    private async Task<APIResponse<Result>> RejectEditStaleAsync(string requestId, CancellationToken ct)
+    {
+        var response = await RejectStaleAsync(requestId, ct);
+        if (!response.Status && response.Data?.ResultCode == CommandRequestGuard.CodeErrState)
+            response.Field = CatalogEditStamp.Field;
+        return response;
+    }
 
     // Hai lệnh đồng thời: giao dịch đã rollback ⇒ bên cùng RequestId đã thắng thì trả kết quả của nó, còn lại báo thử lại (không lưu).
     private async Task<APIResponse<Result>> BusyAsync(string requestId, CancellationToken ct)

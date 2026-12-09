@@ -34,7 +34,17 @@ test('hiển thị «8%», «3,5%», «0%»; trống ⇒ rỗng; cảnh báo 0% 
 test('thân lệnh: loại 0 (Percent0) và mức 0 gửi số 0 chứ không null; Sửa chép mức thuế của dòng đang mở', () => {
   assert.deepEqual(U.buildCreatePayload({ taxRate: 0, taxRateType: 0 }, 'a'), { taxRate: 0, taxRateType: 0, requestId: 'a' });
   assert.deepEqual(U.buildCreatePayload({ taxRate: null, taxRateType: '' }, 'a'), { taxRate: null, taxRateType: null, requestId: 'a' });
-  assert.deepEqual(U.buildEditPayload(row, { taxRate: 10, taxRateType: 4 }, 'b'), { id: 4, taxRate: 8, taxRateType: 4, requestId: 'b' });
+  assert.deepEqual(U.buildEditPayload(row, { taxRate: 10, taxRateType: 4 }, 'b'), { id: 4, taxRate: 8, taxRateType: 4, expectedUpdatedDate: '2026-11-20T09:00:00', requestId: 'b' });
+});
+
+test('thân lệnh Sửa mang expectedUpdatedDate = updatedDate (chưa sửa thì createdDate) NGUYÊN chuỗi của dòng đang mở; thiếu ⇒ null nhưng vẫn gửi trường (A-145)', () => {
+  const edited = { ...row, updatedDate: '2026-12-03T10:15:30.1234567' };
+  assert.equal(U.buildEditPayload(edited, { taxRateType: 4 }, '').expectedUpdatedDate, '2026-12-03T10:15:30.1234567', 'đã sửa ⇒ updatedDate, không làm tròn');
+  assert.equal(U.buildEditPayload(row, { taxRateType: 4 }, '').expectedUpdatedDate, '2026-11-20T09:00:00', 'chưa sửa ⇒ createdDate');
+  const none = U.buildEditPayload({ id: 4, taxRate: 8, taxRateType: 2 }, { taxRateType: 4 }, '');
+  assert.ok('expectedUpdatedDate' in none);
+  assert.equal(none.expectedUpdatedDate, null, 'không có mốc ⇒ null — máy chủ từ chối «thiếu mốc», không đoán');
+  assert.equal(JSON.parse(JSON.stringify(none)).expectedUpdatedDate, null, 'null vẫn đi qua JSON');
 });
 
 test('dấu nội dung phân biệt thêm / sửa / xoá và từng nội dung', () => {

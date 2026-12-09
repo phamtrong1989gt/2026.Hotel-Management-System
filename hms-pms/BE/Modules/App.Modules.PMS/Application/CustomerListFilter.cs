@@ -26,6 +26,8 @@ public static class CustomerListFilter
         var predicate = SearchBuilder.BuildPredicate<Customer, CustomerSearchPagedCommand>(command);
         if (!string.IsNullOrWhiteSpace(command.FullName))
             predicate = CustomerQueries.And(predicate, CustomerQueries.QuickSearch(command.FullName));
+        if (command.ExcludeReadOnly == true)
+            predicate = CustomerQueries.And(predicate, x => !x.IsAnonymized && x.MergedIntoId == null);   // R-03-07-2/4: ô tìm hồ sơ còn lại của hộp gộp
 
         (bool? Wanted, ENotificationChannel Channel)[] filters = [(command.ConsentEmail, ENotificationChannel.Email), (command.ConsentSms, ENotificationChannel.Sms)];
         foreach (var (wanted, channel) in filters)

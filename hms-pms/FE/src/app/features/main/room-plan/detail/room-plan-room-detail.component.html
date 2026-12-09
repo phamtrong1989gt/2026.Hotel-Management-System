@@ -1,0 +1,13 @@
+<!-- detail/room-plan-room-detail.component.html — M3 «Chi tiết phòng» (dialog-xl; F-05-02 M2; ui-design.md mục 11): đầu hộp (tiêu đề · pill · MỘT nút qua [actions]) · thân `app-rd-body` · chân CHỈ «Đóng».
+     KHÔNG nút Khoá / Mở khoá (R-05-02-28). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="meeting_room" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)">
+  @if (room; as r) {
+    <app-rd-head-chips title-suffix [room]="r" />
+  }
+</g-dialog-header>
+<mat-dialog-content>
+  <app-rd-body [room]="room" [state]="state" [reloading]="reloading" [errorMessage]="errorMessage" [canOpenOrder]="canOpenOrder" (retry)="reload()" (openOrder)="openOrder($event)" (copyReference)="copyReference($event)" />
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'room-plan.close' | translate }}</g-button>
+</mat-dialog-actions>

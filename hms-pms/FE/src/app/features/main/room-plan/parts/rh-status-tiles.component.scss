@@ -1,0 +1,66 @@
+// parts/rh-status-tiles.component.scss — CHỈ hình của năm ô trạng thái trên khuôn lõi `.g-card--pick` (đổi màu chọn sang tông của trạng thái). Lớp tông DÙNG CHUNG của Sơ đồ phòng; token lõi; không !important.
+@use './room-plan-tones' as rp;
+
+@include rp.tones;
+
+// Hộp hẹp (điện thoại) xếp 3 + 2 để chữ không bị ép.
+:host { display: block; container-type: inline-size; }
+
+.rh-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--g-space-2); padding: var(--g-space-1) 0; }
+
+@container (max-width: 400px) { .rh-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.rh-tile {
+  position: relative;
+  align-items: center;
+  gap: var(--g-space-1);
+  inline-size: 100%;
+  border-radius: var(--g-radius-lg);
+  box-shadow: var(--g-shadow-sm);
+  font-family: inherit;
+  color: var(--g-color-on-surface);
+  text-align: center;
+
+  &:hover:not(:disabled) { border-color: var(--rp-c); background: var(--rp-bg); }
+  &.is-selected { border-color: var(--rp-c); background: var(--rp-bg); box-shadow: 0 0 0 2px var(--rp-c); }
+  &:disabled { cursor: default; border-color: var(--g-color-outline-variant); box-shadow: none; opacity: .55; }
+  &.is-selected:disabled { border-color: var(--rp-c); box-shadow: 0 0 0 2px var(--rp-c); opacity: 1; }
+}
+
+.rh-tile__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: calc(var(--g-space-6) + var(--g-space-2));
+  block-size: calc(var(--g-space-6) + var(--g-space-2));
+  border-radius: 50%;
+  background: var(--rp-bg);
+  color: var(--rp-ic);
+}
+
+.rh-tile.is-selected .rh-tile__dot { background: var(--g-color-surface); }
+
+// Giữ chỗ hai dòng cho tên dài («Không làm phiền») ⇒ năm ô cao bằng nhau.
+.rh-tile__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.5em;
+  font-size: var(--g-text-sm);
+  font-weight: var(--g-weight-medium);
+  line-height: var(--g-leading-tight);
+}
+
+.rh-tile__now { font-size: var(--g-text-xs); line-height: var(--g-leading-tight); color: var(--g-color-on-surface-soft); }
+
+.rh-tile__tick {
+  position: absolute;
+  inset-block-start: var(--g-space-1);
+  inset-inline-end: var(--g-space-1);
+  display: inline-flex;
+  border-radius: 50%;
+  background: var(--rp-ic);
+  color: var(--g-color-surface);
+
+  .mat-icon { font-size: var(--g-text-sm); inline-size: 1em; block-size: 1em; line-height: 1; }
+}

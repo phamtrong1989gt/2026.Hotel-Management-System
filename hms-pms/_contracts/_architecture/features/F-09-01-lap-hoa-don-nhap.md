@@ -38,6 +38,8 @@ open: []
 
 # F-09-01 — Lập hoá đơn nháp
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Lập hoá đơn điện tử ở trạng thái Nháp (`Draft`) từ bill (một trang của một Folio) của một hoặc nhiều đơn hoàn tất cùng khách sạn: chọn bill, chọn người mua (điền sẵn từ thông tin khách của bill, đối tác của đơn), kiểm điều kiện lập (GATE-10) và ánh xạ mức thuế, rồi lưu nháp. Nháp CHƯA khoá bill nên sửa, kiểm tra, xem trước bằng file do nhà cung cấp dựng và xoá cứng được. Chức năng còn là bên làm chủ GATE-10, trả lời GATE-11 và nhận EV-11, EV-24, EV-30 cho các nháp.
 

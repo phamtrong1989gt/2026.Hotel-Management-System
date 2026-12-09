@@ -1,12 +1,12 @@
 // einvoice-provider.component.ts — M1 «Cấu hình hoá đơn điện tử» (screens.yaml EInvoiceProviderPage, settings-page; MOD-09 · F-09-04, module #33). Gen bởi fe-developer.
 // Dải cảnh báo → ba thẻ: (1) lưới cấu hình (phân trang 50 / 100, thứ tự cố định của máy chủ — R-09-04-40; không Xoá / Excel / hàng tìm); (2) thiết lập, MỘT nút Lưu riêng; (3) bộ chuyển đổi đã cài, chỉ đọc.
 // Quyền (R-09-04-35): Index xem · Create «Thêm cấu hình» · Edit «Sửa» · EditSetting ô + «Lưu thiết lập».
-// Thiết lập: trước khi Lưu đọc lại, ô chưa chạm lấy giá trị mới (lessons #20) — bản đọc lại KHÔNG đụng lần chờ; `requestId` theo `RequestIntent` (R-09-04-33). Đang lưu / nạp ⇒ form `inert`.
+// Thiết lập: trước khi Lưu đọc lại, ô chưa chạm lấy giá trị mới (lessons #20) — bản đọc lại KHÔNG đụng lần chờ; `requestId` theo `RequestIntent` (R-09-04-33). Đang lưu / nạp ⇒ form `inert`. Đổi khách sạn giữa vòng Lưu ⇒ dừng sau mỗi `await` + báo `hotelChanged` (A-145).
 
 import { Component, DestroyRef, HostListener, Injector, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { appSessionStorage } from '@core/storage/ns-storage';
 import { ControlOptions } from '@core/models/app.model';
 import type { ContextChange } from '@core/services/role-context.service';
@@ -16,8 +16,9 @@ import { SharedModule } from '@ui/shared.module';
 import {
   BaseMainModuleComponent, TableColumnConfig, cellDateTime, cellName, cellText, col, colAction, colStt, editRow,
 } from '@ui/base/base-main-module.component';
-import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
+import { UNSAVED_CHANGES_DIALOG_ID, confirmDiscard } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import { sameHotel } from '../../shared/catalog-edit-stamp.util';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../shared/request-intent.util';
 import {
   EINVOICE_ENVIRONMENT, EINVOICE_PROVIDER_PAGE_SIZE, EINVOICE_PROVIDER_ROLE_ACTIONS,
@@ -26,7 +27,7 @@ import {
 import { EInvoiceProviderService } from './einvoice-provider.service';
 import {
   ConfigState, EInvoiceSettingForm, buildSettingPayload, capabilityText, configState, displayMoment, isSettingChanged, mergeUntouchedSetting,
-  settingFingerprint, settingFormValues, settingRange,
+  settingFingerprint, settingFormValues, settingRange, settingSaveStop,
 } from './einvoice-provider.util';
 import { EInvoiceProviderFormComponent } from './form/einvoice-provider-form.component';
 import { EInvoiceProviderCapabilityComponent } from './capability/einvoice-provider-capability.component';
@@ -107,6 +108,10 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
   private settingUnconfirmed = false;
   private savedSetting: EInvoiceSettingForm | null = null;
   private settingIntent!: RequestIntent;
+  /** Đơn vị (khách sạn) của thiết lập đang hiện — vòng «Lưu thiết lập» chụp giá trị này lúc bấm Lưu và so lại sau mỗi `await` (lessons #25, A-145). */
+  private settingHotel: number | null = null;
+  /** Khách sạn đổi khi đang Lưu: để vòng Lưu dừng rồi mới nạp lại trang theo khách sạn mới. */
+  private contextStale = false;
 
   adapters: EInvoiceProviderAdapterDTO[] = [];
   adaptersLoading = true;
@@ -126,6 +131,7 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
   /** Lớp nền lo quyền + lưới; trang nạp thêm đầu trang, thiết lập, bộ chuyển đổi. */
   override ngOnInit() {
     super.ngOnInit();
+    this.settingHotel = this.roleContext.currentDepartment;
     this.settingIntent = this.newSettingIntent();
     this.loadOverview();
     this.loadSetting();
@@ -135,14 +141,14 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
   /** Sau mỗi lần lưới nạp xong: đổi mốc «bây giờ» để tính trạng thái hiệu lực của các dòng. */
   override afterLoadData(): void { this.now = new Date(); }
 
-  /** Đổi vai trò (khách sạn khác): nạp lại cả trang, lần chờ của thiết lập theo khách sạn mới. */
+  /**
+   * Ngữ cảnh tài khoản đổi: CHỈ phản ứng khi khách sạn THẬT SỰ đổi (A-145 — làm mới tài khoản / quyền cùng khách sạn không xoá chữ đang sửa). Đang Lưu ⇒ để vòng Lưu dừng (nó tự so khách sạn sau mỗi `await`)
+   * rồi mới nạp lại; không Lưu ⇒ nạp lại ngay cả trang, lần chờ của thiết lập theo khách sạn mới.
+   */
   protected override onContextChanged(change: ContextChange): void {
-    if (change.kind !== 'account') return;
-    this.settingIntent = this.newSettingIntent();
-    this.overview = null;
-    this.setting = null;
-    this.savedSetting = null;
-    this.reloadAll();
+    if (change.kind !== 'account' || sameHotel(this.settingHotel, this.roleContext.currentDepartment)) return;
+    if (this.settingSaving) this.contextStale = true;
+    else this.switchHotel();
   }
 
   /** Nút đầu trang: Tải lại · Lịch sử · Trợ giúp. */
@@ -252,17 +258,21 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
     });
   }
 
-  /** Lưu thiết lập: đọc lại ⇒ gộp ô chưa chạm ⇒ kiểm lại ⇒ gửi với `requestId` của ý định. Lỗi giữ nguyên giá trị đã nhập. */
+  /**
+   * Lưu thiết lập: đọc lại ⇒ gộp ô chưa chạm ⇒ kiểm lại ⇒ gửi với `requestId` của ý định. Lỗi giữ nguyên giá trị đã nhập.
+   * Chụp khách sạn của thiết lập lúc bấm Lưu; SAU MỖI `await` trang đã huỷ / khách sạn đã đổi / hộp «Bỏ thay đổi?» đang mở ⇒ dừng (khách sạn đổi thì báo `hotelChanged`) — không ghi giá trị của khách sạn A sang B (A-145, lessons #25).
+   */
   async saveSetting(): Promise<void> {
     if (!this.canSaveSetting) {
       if (this.canEditSetting) this.settingForm.markAllAsTouched();
       return;
     }
+    const hotel = this.settingHotel;   // khách sạn của những ô người dùng đang sửa — mọi bước sau phải đúng khách sạn này
     this.settingSaving = true;
     this.settingNote = null;
     const intent = this.settingIntent;
     try {
-      if (!(await this.mergeLatestSetting())) return;
+      if (!(await this.mergeLatestSetting(hotel))) return;   // gồm kiểm sau `await` (trang huỷ / khách sạn đổi / hộp «Bỏ thay đổi?» mở) — không còn `await` nào trước PUT
       const values = this.settingForm.getRawValue() as EInvoiceSettingForm;
       const attempt = intent.next(settingFingerprint(values));
       const payload = buildSettingPayload(values, attempt.requestId);
@@ -272,11 +282,13 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
       if (outcome.settled) intent.settle(attempt.requestId);
       else if (outcome.rejected) intent.reject(attempt.requestId);
       if (outcome.settled || outcome.rejected) this.settingUnconfirmed = false;
+      // PUT đã gửi đúng khách sạn `hotel`; trang huỷ / khách sạn đổi trong lúc chờ ⇒ không đổ kết quả của khách sạn cũ vào form (nạp lại ở `finally`).
+      if (this.destroyRef.destroyed || !sameHotel(hotel, this.roleContext.currentDepartment)) return;
       const result = this.responseAdapter.payload<EInvoiceSettingSaveResultDTO>(res);
       if (outcome.duplicate) {
         // Kết quả cũ là ẢNH CHỤP lúc ghi, có thể khác dữ liệu hiện tại ⇒ không báo «đã lưu»: cảnh báo và đọc lại (ô chưa chạm lấy giá trị mới, chữ đang gõ giữ nguyên).
         this.settingNote = this.t('duplicateCheck');
-        await this.mergeLatestSetting();
+        await this.mergeLatestSetting(hotel);
         return;
       }
       if (!outcome.ok) {
@@ -291,6 +303,10 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
       // lỗi mạng / HTTP: interceptor chung đã báo; giữ giá trị đã nhập và `requestId` đang chờ
     } finally {
       this.settingSaving = false;
+      if (this.contextStale && !this.destroyRef.destroyed) {
+        this.contextStale = false;
+        this.switchHotel();
+      }
     }
   }
 
@@ -313,6 +329,34 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
     if (this.destroyRef.destroyed) return;
     this.searchPage();
     this.loadOverview(true);
+  }
+
+  /** Khách sạn đã đổi: theo khách sạn mới — lần chờ mới, bỏ bản đang hiện, nạp lại cả trang. */
+  private switchHotel(): void {
+    this.settingHotel = this.roleContext.currentDepartment;
+    this.settingIntent = this.newSettingIntent();
+    this.overview = null;
+    this.setting = null;
+    this.savedSetting = null;
+    this.reloadAll();
+  }
+
+  /**
+   * Vòng «Lưu thiết lập» có phải dừng sau một `await` không (`settingSaveStop`): trang đã huỷ / hộp «Bỏ thay đổi?» đang mở ⇒ dừng im lặng; khách sạn đổi ⇒ dừng, báo `hotelChanged`
+   * và đánh dấu nạp lại khi vòng Lưu kết thúc.
+   */
+  private saveStopped(hotel: number | null): boolean {
+    const stop = settingSaveStop({
+      destroyed: this.destroyRef.destroyed,
+      shownHotel: hotel,
+      currentHotel: this.roleContext.currentDepartment,
+      asking: !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID),
+    });
+    if (stop === 'hotelChanged') {
+      this.contextStale = true;
+      this.gSnack.warn({ title: this.t('hotelChanged') });
+    }
+    return stop !== null;
   }
 
   /** Nạp lại cả ba thẻ và đầu trang. */
@@ -339,9 +383,13 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
     else this.settingForm.disable({ emitEvent: false });
   }
 
-  /** Đọc lại thiết lập và gộp vào ô chưa chạm; false = không đọc được hoặc bản gộp không còn hợp lệ (hiện lỗi dưới ô, không gửi). KHÔNG đụng lần chờ. */
-  private async mergeLatestSetting(): Promise<boolean> {
+  /**
+   * Đọc lại thiết lập và gộp vào ô chưa chạm; false = KHÔNG gửi: trang đã huỷ / khách sạn khác `hotel` (bản đọc là của khách sạn mới — không gộp) / đang hỏi «Bỏ thay đổi?»,
+   * không đọc được, hoặc bản gộp không còn hợp lệ (hiện lỗi dưới ô). KHÔNG đụng lần chờ.
+   */
+  private async mergeLatestSetting(hotel: number | null): Promise<boolean> {
     const res = await firstValueFrom(this.service.setting());
+    if (this.saveStopped(hotel)) return false;
     const outcome = this.responseAdapter.mutation(res);
     const fresh = outcome.ok ? this.responseAdapter.payload<EInvoiceSettingDTO>(res) : null;
     if (!fresh || !this.savedSetting) {
@@ -357,11 +405,11 @@ export class EInvoiceProviderComponent extends BaseMainModuleComponent<EInvoiceP
     return false;
   }
 
-  /** Hộp hỏi bỏ thay đổi chưa lưu; true khi người dùng đồng ý bỏ. */
+  /**
+   * Hộp hỏi bỏ thay đổi chưa lưu (hộp chung của lõi, mã `UNSAVED_CHANGES_DIALOG_ID` — vòng «Lưu thiết lập» nhận ra hộp đang mở và không ghi khi người dùng chưa quyết); true khi người dùng đồng ý bỏ.
+   */
   private askDiscard(): Observable<boolean> {
-    const data: ConfirmationDialogData = { title: this.t('discardTitle'), message: this.t('discardMessage'), okLabel: this.t('discardOk'), variant: 'warn' };
-    return this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-md', 'dialog-confirmation'] })
-      .afterClosed().pipe(map((ok) => !!ok));
+    return confirmDiscard(this.dialog, this.translate, { title: this.t('discardTitle'), message: this.t('discardMessage'), okLabel: this.t('discardOk') });
   }
 
   /** Dịch một khoá i18n của trang này (tự nối `modulePrefix`). */

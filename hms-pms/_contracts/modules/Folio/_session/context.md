@@ -23,14 +23,15 @@ Folio / sổ giao dịch của đơn (MOD-08, module #31): thu ngân mở Folio 
 
 | Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
 |---|---|---|
-| Spec | PRD · module · model · api · screens · flow · ui-debt (2026-11-30) | — |
-| BE | Domain 2 (FolioSetting, FolioPageInfo) · Persistence 8 (2 repository + 2 giao diện + 2 cấu hình EF + khoá hàng + ngoại lệ + FolioBillTotal) · Application ~40 (dịch vụ 11 tệp + DTO + lệnh) · Controller 1 (16 endpoint) | — |
-| FE | CHƯA (lượt 2 — chỉ khi BE xanh) | — |
-| Test | BE 77 ca Modules.Folio (quyền · DI · khoá · hợp đồng tiền mặt với ca · hàm tính tiền · hành vi ghi / điều chỉnh / giảm giá / đền bù / huỷ / cô lập khách sạn / thông tin khách / cấu hình / đọc / RequestId, kèm 42 đột biến đã chạy) | — |
+| Spec | PRD · module · model · api · screens · flow · ui-debt (2026-11-30) | api.yaml + AmountPreview, screens.yaml (5 hộp + M17 / M21), F-08-02 UI-08-02-9, decisions #50 (dev 2026-12-03); api.yaml + GetOrderSummaries + Stock, screens.yaml (M5 2xl, supportActions), F-08-01 / F-08-02, decisions #59 (dev 2026-12-09) |
+| BE | Domain 2 (FolioSetting, FolioPageInfo) · Persistence 8 (2 repository + 2 giao diện + 2 cấu hình EF + khoá hàng + ngoại lệ + FolioBillTotal) · Application ~40 (dịch vụ 11 tệp + DTO + lệnh) · Controller 1 (16 endpoint) | GET AmountPreview (FolioService.AmountPreview.cs + query + DTO; DiscountBasisAsync dùng chung), DTO thêm TotalFirstTax / TaxRate / ServiceRate (dev 2026-12-03); GET GetOrderSummaries (FolioService.OrderSummaries.cs + query + DTO) và số tồn trong GetPostContext (dev 2026-12-09) |
+| FE | CHƯA (lượt 2 — chỉ khi BE xanh) | khối tóm tắt tiền `amount-summary/` + folio.amount.util.ts ở M5 / M7 / M8 / M9 / M14; cột như bill ở M17 / M21 (dev 2026-12-03); M5 ba cột `post-service/folio-post-body` + khối tiền gọn; màn chọn đơn ô hai dòng, chip «Đi hôm nay», bấm một lần mở (dev 2026-12-09) |
+| Test | BE 77 ca Modules.Folio (quyền · DI · khoá · hợp đồng tiền mặt với ca · hàm tính tiền · hành vi ghi / điều chỉnh / giảm giá / đền bù / huỷ / cô lập khách sạn / thông tin khách / cấu hình / đọc / RequestId, kèm 42 đột biến đã chạy) | FolioAmountPreviewTests 14 ca + FolioAmountPreviewBindingTests 2 ca (đột biến 5/5) · node folio-amount.test.mjs 14 ca (đột biến 6/6) (dev 2026-12-03); FolioListSummaryTests 3 ca · node folio-util +2 ca (dev 2026-12-09) |
 
 ## Điểm nối dùng chung đã sửa
 
 - `BE/Modules/App.Modules.PMS/PmsModule.cs` (đăng ký DI: 2 repository + khoá hàng = cùng thể hiện TransactionRepository + dịch vụ) · `Persistence/IPmsDbContext.cs` (2 DbSet) · `Persistence/TransactionRepository.cs` + `ITransactionRepository.cs` (partial + hàm SumByBillAsync — chỉ THÊM, không sửa cột / EF) · `scripts/sql/README.md` (1 dòng).
+- ĐỢT 3 (A-136): KHÔNG sửa `PmsModule.cs` (sáu phụ thuộc mới của `FolioService` là tham số TUỲ CHỌN, đã có đăng ký sẵn) · `Persistence/IFolioRowLock.cs` + `TransactionRepository.Locks.cs` (+ `LockReservationRoomsSharedAsync`) · `FolioController` thành `partial` (+ `FolioController.Ops.cs`) · `scripts/sql/README.md` (1 dòng sso-116) · test `FakeFolioRowLock` (+ `RoomLocks`, `OnRoomsLock`), `FolioRig.Request` (+ 3 tham số tuỳ chọn).
 
 ## Việc còn mở
 

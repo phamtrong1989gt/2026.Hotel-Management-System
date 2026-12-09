@@ -1,4 +1,6 @@
 /*
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: Hotel → «Thiết lập» ▸ «Khách sạn và phòng». Tên vùng gốc cũ «Cấu hình khách sạn» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-22 — sso-064 (PMS): ĐĂNG KÝ CHỨC NĂNG «Khách sạn» (Hotel — MOD-02 · F-02-01, module #7; entity gốc Hotel — dữ liệu CHUNG toàn công ty, không HotelId) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (AppId của @AppCode = hms).
        Hotel — khách sạn: danh sách / tìm / đếm theo trạng thái · xem chi tiết · THÊM khách sạn (K77 — MỘT giao dịch: Hotel + 3 mức thuế phí + Kho chính + EV-18; quyền RIÊNG Create) · sửa (kể cả Ngừng sử dụng / bật lại, đổi Code) · bật / tắt kết nối kênh bán (quyền RIÊNG ChannelSync, nhạy cảm) · đếm tham chiếu DC-12 · xuất Excel     quyền Index · Detail · Edit · Export · Create · ChannelSync   (route FE hotel). KHÔNG Delete, KHÔNG Import (R-02-01-36).
    Nguồn quyền: src/Apps/PMS/_contracts/modules/Hotel/api.yaml (R67 + permission tường minh: SearchPaged · Count · CountReferences · SearchDepartments ⇒ Index · GetById · GetDefaultRateOptions ⇒ Detail · Edit ⇒ Edit · CreateHotel ⇒ Create · ChannelSync ⇒ ChannelSync · Export ⇒ Export); khớp [AuthorizePermission] của HotelController. Mã controller = «Hotel» (HashRole = MD5("hotel/<action>")).
@@ -15,7 +17,7 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Cấu hình khách sạn» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Khách sạn và phòng» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller Hotel (Id = tên controller, đúng tên lớp HotelController bỏ chữ Controller; RouterLink khớp route FE) — chưa có (AppId, Id) thì thêm.
      3. adm.RoleAction     6 hành động Index · Detail · Edit · Export · Create · ChannelSync — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
@@ -66,14 +68,16 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('CHKS', NULL, N'Cấu hình khách sạn', N'apartment', N'Vùng menu: cấu hình khách sạn (khách sạn, khu vực, tầng, loại phòng, phòng…) — MOD-02', 2, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Cấu hình khách sạn».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('KP', 'TL', N'Khách sạn và phòng', N'apartment', N'Nhóm: khách sạn, khu vực, tầng, loại phòng, phòng (MOD-02)', 1, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem) VALUES
-    (N'Hotel', 'CHKS', N'Khách sạn', N'Danh sách và thông tin chung của khách sạn: thêm khách sạn (K77), sửa, Ngừng sử dụng, bật / tắt kết nối kênh bán, xuất Excel', 1, N'hotel', N'hotel', 0);
+    (N'Hotel', 'KP', N'Khách sạn', N'Danh sách và thông tin chung của khách sạn: thêm khách sạn (K77), sửa, Ngừng sử dụng, bật / tắt kết nối kênh bán, xuất Excel', 1, N'hotel', N'hotel', 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

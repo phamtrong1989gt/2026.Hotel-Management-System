@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-23 (GEN) · `fp` = `c624babf68b92059`
-- Đã sinh: spec 5 tệp + PRD · BE (4 endpoint) · test 3 ca (RoomConnection.) — FE chưa
+- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `0b2c1ca08eeffc76`
+- Hiện trạng (2026-12-03, A-145 Lô 7): spec 5 tệp + PRD · BE 4 endpoint · test BE 11 ca (`Modules/RoomConnection`) · FE: khối «Phòng thông nhau» + hộp chọn phòng nhúng trong màn `room` (blocks/room-connection-*), node test ở `room-wiring` / `room-connection-pick` / `room-note-options`
+- A-145: Gỡ một dòng qua helper chung `removeFromBlock` (kiểm lại khối sau xác nhận, chỉ tải lại khi khối còn mở; khoá ⇒ huỷ lượt tải đang bay) — decisions #16
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Khối nhúng trong màn `room` ở lượt FE của module Room.
+- Điều phối: ghi dòng FIX A-145; quyết #10 (Detail). Chưa kiểm: hành vi trên trình duyệt.
 
 ## Không đụng
 

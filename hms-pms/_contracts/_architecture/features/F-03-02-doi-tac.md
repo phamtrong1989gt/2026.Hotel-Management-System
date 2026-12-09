@@ -18,6 +18,8 @@ open: []
 
 # F-03-02 — Đối tác
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Quản lý đối tác của MỘT khách sạn: bên đặt hoặc bên chịu trách nhiệm giá (doanh nghiệp, đại lý, OTA, hoặc một cá nhân khách quen), kèm đối tác mặc định "Khách lẻ" của khách sạn đó. Mỗi đối tác thuộc đúng một nhóm nguồn khách (F-03-01), nhóm này là chính sách giá mặc định của đơn; đối tác KHÔNG phải người ở phòng (đó là khách hàng, F-03-03). Có tra cứu doanh nghiệp theo mã số thuế để điền sẵn tên và địa chỉ. Là danh mục cấu hình (không đổi trạng thái hồ sơ, không thuộc key nào ở tệp luồng; luồng 12, §4); đối tác của hai khách sạn là hai bản ghi độc lập (D75).
 

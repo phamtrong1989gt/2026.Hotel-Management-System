@@ -52,7 +52,7 @@ root:
     permission: Edit
     body: CreateBookingStatusCommand
     response: "BookingStatusDTO"
-    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-04-5). HotelId do máy chủ gán (R-01-04-15). Ghi nhật ký cùng giao dịch (R-01-04-14). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
+    note: "Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (BR-M01-047); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-01-04-5). HotelId do máy chủ gán (R-01-04-15). Ghi nhật ký cùng giao dịch (R-01-04-14). Cũng là đường ghi MỖI DÒNG của Nhập Excel. Tranh chấp (hai lượt cùng qua bước kiểm trước, chỉ mục duy nhất chặn) ⇒ cùng câu + field Code / Name theo tên chỉ mục (A-145; Edit cũng vậy)."
 
   - action: Edit
     method: PUT
@@ -60,7 +60,11 @@ root:
     permission: Edit
     body: EditBookingStatusCommand
     response: "BookingStatusDTO"
-    note: "Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-04-6), HotelId không đổi. KHÔNG có cờ xác nhận đổi tên. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-04-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED]."
+    note: |
+      Bản ghi khách sạn khác ⇒ 403. Kiểm như Create, loại trừ chính bản ghi. Code sửa được (R-01-04-6), HotelId không đổi. KHÔNG có cờ xác nhận đổi tên. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-01-04-8) là bước của giao diện (M4) — máy chủ không ép cờ xác nhận [AI-PROPOSED].
+      Lệnh Sửa KHÔNG có mặc định cho Status (drift #1 nâng lõi 7.2.1): `[Required] bool?` — thiếu ⇒ 400 «Trạng thái không được để trống», KHÔNG lặng lẽ bật lại bản ghi đang Ngừng (mặc định true chỉ ở Create).
+      ExpectedUpdatedDate bắt buộc (A-140 C2): mốc UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại»
+      (field ExpectedUpdatedDate), KHÔNG ghi (vd Đặt Sử dụng / Ngừng sử dụng hàng loạt chạy giữa lúc mở hộp và lúc lưu ⇒ không bật lại); người khác ghi chen giữa lúc kiểm và lúc lưu (UpdatedDate là concurrency token) ⇒ cùng ERR-STATE. Không trường nào đổi ⇒ không ghi CSDL / nhật ký.
 
   - action: Delete
     method: DELETE
@@ -68,7 +72,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "BookingStatusDTO"
-    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Reservation.BookingStatusId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-04-9, R-01-04-11). Không cascade."
+    note: "Bản ghi khách sạn khác ⇒ 403. Đếm Reservation.BookingStatusId của khách sạn đang mở (DC-12); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-01-04-9, R-01-04-11). Đếm lại + xoá trong CÙNG giao dịch SERIALIZABLE (PRD 9.10, A-140 C3); người khác vừa sửa ⇒ ERR-STATE (không xoá). Không cascade."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 (đổi Status bật→tắt, R-01-04-8).
@@ -110,7 +114,8 @@ root:
     body: BatchActionRequest           # NON-generic (SelectedIds-only) ∈ PTCore.Domain.Core
     response: BatchActionResult
     note: |
-      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi — R-01-04-21). `Validate` (R53.R) đếm Reservation.BookingStatusId MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE
+      Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc (ô "Tôi hiểu…" của hộp lõi — R-01-04-21). `ValidateInTransaction` (A-140 C3, lessons #26 — TRONG giao dịch của lô, AtomicIsolationLevel = Serializable;
+      đơn chen vào sau khi lô đã nạp vẫn bị bắt; hai lô tranh chấp bế tắc ⇒ cả lô rollback, làm lại) đếm Reservation.BookingStatusId MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE
       "Không thể xoá vì đã có N bản ghi khác sử dụng" (giữ nguyên), dòng không còn / của khách sạn khác ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá. Cùng luật với Delete đơn (R57 đối xứng), đếm trong khách sạn đang mở.
       Nhật ký lô: MỘT dòng tổng kết (executor) — xem DEVIATION D2 / GAP G5.
 
@@ -158,10 +163,12 @@ root:
       các dòng trong tệp (BuildImportSpec(dryRun) → WithDuplicateCheck, R85). Status trống = true (DefaultValue "1"). Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu" (IMPORT_FILE_INVALID); lỗi dòng ⇒ IMPORT_ROW_INVALID.
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
-# Tập suy ra từ model.yaml (R56): CreateBookingStatusCommand = [Code, Name, Status]; EditBookingStatusCommand = [Id, Code, Name, Status].
-# Không có trường commandOnly nào (không luật xác nhận đổi tên) ⇒ không lệch suy diễn ⇒ không cần khối commands.
+# TRƯỜNG CỦA LỆNH — CreateBookingStatusCommand = [Code, Name, Status] suy từ model.yaml (R56). EditBookingStatusCommand LỆCH suy diễn từ A-140 C2: thêm ExpectedUpdatedDate (chỉ ở lệnh, không lưu).
 # ═════════════════════════════════════════════════════════════════════════════
+commands:
+  EditBookingStatusCommand:
+    fields: [Id, Code, Name, Status, ExpectedUpdatedDate]
+    reason: "Status · ExpectedUpdatedDate kiểu `?` + [Required] — lệnh SỬA không có mặc định (drift #1; A-140 C2): thiếu ⇒ 400. ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), KHÔNG lưu, lệch ⇒ ERR-STATE (có Đặt Sử dụng / Ngừng hàng loạt chen giữa)."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

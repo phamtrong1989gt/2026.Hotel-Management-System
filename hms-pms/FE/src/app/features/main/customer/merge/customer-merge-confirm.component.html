@@ -1,0 +1,34 @@
+<!-- customer-merge-confirm.component.html — M10 «Xác nhận gộp» (dialog-lg). Hậu quả → đối tượng → cảnh báo → lý do → footer. Nút «Xác nhận gộp» màu nguy hiểm, không nhận tiêu điểm mặc định (autoFocus: false). -->
+<g-dialog-header [data]="data" [title]="'customer.merge.confirmTitle' | translate" icon="call_merge" [close]="cancel.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <div class="g-note g-note--warn" role="alert">
+      <mat-icon>warning</mat-icon>
+      <div class="g-note__body"><span>{{ 'customer.merge.consequence' | translate: { merged: data.merged.fullName, keep: data.keep.fullName } }}</span></div>
+    </div>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">how_to_reg</mat-icon><span>{{ 'customer.merge.keepTitle' | translate }}</span></h3>
+      <ct-info layout="table" [bordered]="true" [options]="keepInfo" />
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">person_remove</mat-icon><span>{{ 'customer.merge.mergedTitle' | translate }}</span></h3>
+      <ct-info layout="table" [bordered]="true" [options]="mergedInfo" />
+    </section>
+    @if (data.warnings.length || data.truncatedSources.length) {
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">warning</mat-icon><span>{{ 'customer.merge.warningsTitle' | translate }}</span></h3>
+        @for (w of data.warnings; track $index) {
+          <p class="g-field__note"><span class="g-status g-status--warn"><mat-icon>warning</mat-icon>{{ w.code }}</span> {{ w.message }} · {{ w.source }}</p>
+        }
+        @for (source of data.truncatedSources; track source) {
+          <p class="g-field__note g-text--warning">{{ 'customer.merge.truncated' | translate: { source: source } }}</p>
+        }
+      </section>
+    }
+    <section class="g-fg">
+      <p class="g-field__note">{{ 'customer.merge.reasonShown' | translate }}: {{ data.reason }}</p>
+    </section>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="cancel()">{{ 'customer.merge.cancel' | translate }}</g-button>
+  <g-button type="filled" color="danger" shape="pill" icon="call_merge" [loading]="saving" [disabled]="saving" (click)="confirm()">{{ 'customer.merge.confirm' | translate }}</g-button>
+</mat-dialog-actions>

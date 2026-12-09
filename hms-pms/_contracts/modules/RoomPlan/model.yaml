@@ -1,0 +1,50 @@
+# MODEL — RoomPlan (Sơ đồ phòng) — MOD-05 · F-05-01 / F-05-02 / F-05-04; module #29 (A-119)
+# Module KHÔNG sở hữu bảng (prompt 29, R-05-01-15, R-05-02-11, R-05-04-22): root KỸ THUẬT = Room DÙNG CHUNG (module chủ Room #11 — model + EF + IRoomRepository ĐỦ năm thứ,
+# entity-reuse-check Bước 0 2026-12-01: 0 trùng). CHỈ ĐỌC: mọi cột immutable — RoomPlan KHÔNG ghi bảng nào; ba cột buồng phòng do F-05-03 (#30 Housekeeping) ghi;
+# tạo đơn (F-05-04, K02) ghi Reservation / ReservationRoom / ReservationRoomPrice QUA CMD-01 của MOD-06 (#28) — điểm nối hẹp IReservationByRoomCreator (decisions #3).
+# Trạng thái hiển thị (9) + trạng thái nền (5) là kết quả TÍNH khi đọc, không lưu, không mã trạng thái (A-45) — enum Domain/ERoomPlanStatus, ERoomPlanDisplayStatus.
+
+root:
+  entity: Room
+  shared: true
+  sharedOwner: Room
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                       # A-10, A-83 — repository có phạm vi; R-05-01-1, R-05-02-1, R-05-04-2
+    - { name: ZoneId, type: int, immutable: true, fk: Zone }                                    # nhóm khu (Zone.Type = Hotel ⇒ tập hiển thị — R-05-01-2)
+    - { name: FloorId, type: int, immutable: true, fk: Floor }                                  # nhóm tầng (Floor.Order — R-05-01-21)
+    - { name: RoomTypeId, type: int, immutable: true, fk: RoomType }                            # bộ lọc Loại phòng (R-05-01-27); loại phòng của phòng-đơn khi tạo (R-05-04-8)
+    - { name: Code, type: string, maxLength: 50, sqlType: "nvarchar(50)", immutable: true }     # mã phòng; Tìm phòng (R-05-01-39)
+    - { name: Order, type: int, immutable: true }                                               # thứ tự trong tầng (R-05-01-38)
+    - { name: Status, type: bool, immutable: true }                                             # Sử dụng ⇒ tập hiển thị; ngừng ⇒ nhóm «ngoài tập cho thuê» (R-05-01-37)
+    - { name: HousekeepingStatus, type: EHousekeepingStatus, immutable: true }                  # CHỈ ĐỌC (ghi là F-05-03) — R-05-01-12, R-05-02-17
+    - { name: HousekeepingNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", immutable: true }       # biểu tượng ghi chú + bảng chi tiết (R-05-02-20, 25)
+    - { name: HousekeepingUpdatedAt, type: "DateTime?", sqlType: "datetime2", immutable: true }                   # «Cập nhật lần cuối lúc …» (R-05-02-25)
+
+  enums:
+    - name: EHousekeepingStatus          # ĐÃ CÓ ở Domain/Room.cs — KHÔNG sinh lại
+      values: [Dirty, Cleaning, Clean, Inspected, DoNotDisturb]
+    - name: ERoomPlanStatus              # MỚI (Domain) — trạng thái NỀN tính khi đọc (R-05-01-5…10); không lưu (A-45)
+      values: [Vacant, Occupied, Reserved, OutOfOrder, DueOut]
+    - name: ERoomPlanDisplayStatus       # MỚI (Domain) — chín trạng thái hiển thị theo thứ tự ưu tiên (R-05-01-13, R-05-02-9)
+      values: [OutOfOrder, DueOut, Occupied, Reserved, Dirty, Cleaning, Clean, Inspected, DoNotDisturb]
+    - name: ERoomPlanOutOfSetReason      # MỚI (Domain) — lý do phòng ở nhóm «ngoài tập cho thuê còn đơn mở» (R-05-01-37, R-05-02-32)
+      values: [Inactive, NonHotelZone]
+
+  listStandard:
+    exclude: [export, import]
+    reason: "Không Xuất / Nhập Excel (A-119 mục 5); module chỉ đọc + một lệnh tạo đơn qua CMD-01 — không có danh sách CRUD"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (S1)
+    dbTable: Room
+    dbSchema: dbo
+
+# Bảng ĐỌC (lookup, external — ĐÃ CÓ model + EF + repository, dùng nguyên; KHÔNG tạo mới, KHÔNG sửa — rules.md B1–B2):
+#   Zone · Floor · RoomType · RoomBlock (VW-07: EffectiveFrom / EffectiveTo / IsOverdue tính bằng RoomBlockRules của #12) · ReservationRoom · Reservation (VW-03 / VW-04)
+#   Partner · PartnerGroup (VW-09 nhóm (a)) · RoomAdvancedNote · AdvancedNote (VW-10) · ReservationRoomCustomer (VW-21 qua IReservationService.GetRoomGuests — chỉ họ tên)
+#   Payment · BookingStatus (qua IReservationService.GetFormContext) · Hotel (CF-07, CF-10, CF-12, CF-17, CF-31) · TimeSystem (VW-01 ITimeSystemView).
+sharedTables: []

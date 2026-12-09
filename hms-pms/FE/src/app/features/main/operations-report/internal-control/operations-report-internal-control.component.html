@@ -1,0 +1,58 @@
+<!-- internal-control/operations-report-internal-control.component.html — M10 «Báo cáo kiểm soát nội bộ» (analytics-dashboard: thanh chọn báo cáo · hàng lọc sm · card 1 «Đền bù và điều chỉnh» · card 2 «Điều chỉnh kiểm kê»;
+     UI/UX HOÃN, không CSS riêng). Hai bảng g-simple-table có hàng Tổng, phân trang RIÊNG; chỉ Xuất (không In); thanh «Đi tới» HOÃN (ui-debt.md). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'policy'" [title]="'operations-report.control.title' | translate" />
+    <app-operations-report-tabs [page]="page" />
+    <app-operations-report-toolbar [host]="this">
+      <ct-date-range class="input-sm mb-0" label="operations-report.range" [ngModelFrom]="asDate(filter.fromDate)" [ngModelTo]="asDate(filter.toDate)" [maxDate]="maxDate!"
+        (ngModelChangeFrom)="setDay('fromDate', $event)" (ngModelChangeTo)="setDay('toDate', $event)" (enter)="view()" />
+      <ct-choice-group class="input-sm" size="sm" [stretch]="false" [ariaLabel]="'operations-report.control.viewMode' | translate" [dataSource]="viewModeOptions"
+        [ngModel]="filter.viewMode" (ngModelChange)="setField('viewMode', +$event)" />
+    </app-operations-report-toolbar>
+
+    <section class="g-card g-card--titled">
+      <div class="g-card__header">
+        <div class="g-stack g-stack--xs g-min-w-0">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">gavel</mat-icon><span>{{ 'operations-report.control.card' | translate }}</span></h3>
+          @if (viewed && applied) {
+            <p class="g-card__subtitle">{{ 'operations-report.rangeLine' | translate: { from: dmy(applied.fromDate), to: dmy(applied.toDate), n: result?.totalRows ?? 0 } }}</p>
+          }
+        </div>
+      </div>
+      <div class="g-card__body g-stack">
+        @if (!viewed) {
+          <g-empty-state icon="query_stats" title="operations-report.notViewed" />
+        } @else if (failed) {
+          <g-error-state [title]="failedMessage || ('operations-report.loadFailed' | translate)" [retryLabel]="'operations-report.retry' | translate" (retry)="retry()" />
+        } @else if (isProcess.listDataTable && !result) {
+          <g-skeleton [rows]="6" />
+        } @else {
+          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          <p class="g-text--xs g-text--muted g-m-0">{{ 'operations-report.control.adjustmentHint' | translate }}</p>
+          <g-simple-table [columns]="columns" [rows]="listData" [footer]="control?.total" footerLabelColumn="label" [sttOffset]="sttStart" caption="operations-report.control.card" emptyText="operations-report.empty" />
+          @for (n of notes; track $index) {
+            <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ n }}</span></p>
+          }
+        }
+        <mat-paginator class="paginator-table" [hidden]="!viewed || failed" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </div>
+    </section>
+
+    @if (viewed && !failed) {
+      <section class="g-card g-card--titled">
+        <div class="g-card__header">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">inventory</mat-icon><span>{{ 'operations-report.control.stockCard' | translate }}</span></h3>
+        </div>
+        <div class="g-card__body g-stack">
+          @if (control; as c) {
+            <g-simple-table [columns]="stockColumns" [rows]="c.stockRows" [footer]="c.stockTotal" footerLabelColumn="label" [sttOffset]="stockStt" caption="operations-report.control.stockCard" emptyText="operations-report.empty" />
+            <mat-paginator class="paginator-table" [length]="c.stockTotalRows" [pageIndex]="stockPageIndex - 1" [pageSize]="stockPageSize" [pageSizeOptions]="pageSizeOptions" (page)="onStockPage($event)" showFirstLastButtons></mat-paginator>
+          } @else {
+            <g-skeleton [rows]="4" />
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>

@@ -8,7 +8,7 @@
      Khu vực / tầng : Khối khách sạn (loại Hotel) + Tầng 1…5
      Loại phòng     : Standard đơn · Standard đôi · Deluxe · Family · Suite
      Loại dịch vụ   : 6 loại doanh thu + 4 loại thanh toán (thanh toán · đặt cọc · hoàn tiền · công nợ)
-     Dịch vụ        : 14 dịch vụ doanh thu + 9 dịch vụ thanh toán (tiền mặt gắn ca: IsCash; chuyển khoản / thẻ / QR: bắt mã tham chiếu)
+     Dịch vụ        : 14 dịch vụ doanh thu + 9 dịch vụ thanh toán (tiền mặt gắn ca: IsCash; chuyển khoản / thẻ / QR: KHÔNG bắt mã tham chiếu — dev 2026-12-09)
      Gán dịch vụ cấu hình (HotelServiceBinding): ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION
      Ca làm việc    : Ca sáng 06:00–14:00 · Ca chiều 14:00–22:00 · Ca đêm 22:00–06:00
      Nhóm đối tác   : Khách lẻ · Công ty / Doanh nghiệp · Đại lý du lịch · OTA (IsOta) + đối tác mặc định «Khách lẻ» (IsDefault)
@@ -131,13 +131,13 @@ INSERT @Sv VALUES
  (N'THUE_XE',           N'Thuê xe',                 N'TIEN_ICH',   N'Ngày',   8, 0, 1, 1, 0, 0, 0, 0, NULL),
  (N'GIAM_GIA_DON',      N'Giảm giá toàn đơn',       N'GIAM_GIA',   N'Lần',    0, 0, 0, 1, 1, 0, 0, 0, NULL),
  (N'TT_TIEN_MAT',       N'Thanh toán tiền mặt',     N'THANH_TOAN', NULL,      0, 0, 0, 0, 0, 1, 0, 0, NULL),
- (N'TT_CHUYEN_KHOAN',   N'Thanh toán chuyển khoản', N'THANH_TOAN', NULL,      0, 0, 0, 0, 0, 0, 1, 0, NULL),
- (N'TT_THE',            N'Thanh toán thẻ',          N'THANH_TOAN', NULL,      0, 0, 0, 0, 0, 0, 1, 0, NULL),
- (N'TT_QR_VI',          N'Thanh toán QR / ví điện tử', N'THANH_TOAN', NULL,   0, 0, 0, 0, 0, 0, 1, 0, NULL),
+ (N'TT_CHUYEN_KHOAN',   N'Thanh toán chuyển khoản', N'THANH_TOAN', NULL,      0, 0, 0, 0, 0, 0, 0, 0, NULL),
+ (N'TT_THE',            N'Thanh toán thẻ',          N'THANH_TOAN', NULL,      0, 0, 0, 0, 0, 0, 0, 0, NULL),
+ (N'TT_QR_VI',          N'Thanh toán QR / ví điện tử', N'THANH_TOAN', NULL,   0, 0, 0, 0, 0, 0, 0, 0, NULL),
  (N'DC_TIEN_MAT',       N'Đặt cọc tiền mặt',        N'DAT_COC',    NULL,      0, 0, 0, 0, 0, 1, 0, 0, NULL),
- (N'DC_CHUYEN_KHOAN',   N'Đặt cọc chuyển khoản',    N'DAT_COC',    NULL,      0, 0, 0, 0, 0, 0, 1, 0, NULL),
+ (N'DC_CHUYEN_KHOAN',   N'Đặt cọc chuyển khoản',    N'DAT_COC',    NULL,      0, 0, 0, 0, 0, 0, 0, 0, NULL),
  (N'HT_TIEN_MAT',       N'Hoàn tiền mặt',           N'HOAN_TIEN',  NULL,      0, 0, 0, 0, 0, 1, 0, 0, NULL),
- (N'HT_CHUYEN_KHOAN',   N'Hoàn tiền chuyển khoản',  N'HOAN_TIEN',  NULL,      0, 0, 0, 0, 0, 0, 1, 0, NULL),
+ (N'HT_CHUYEN_KHOAN',   N'Hoàn tiền chuyển khoản',  N'HOAN_TIEN',  NULL,      0, 0, 0, 0, 0, 0, 0, 0, NULL),
  (N'CN_CONG_TY',        N'Ghi nợ công ty',          N'CONG_NO',    NULL,      0, 0, 0, 0, 0, 0, 0, 0, NULL);
 INSERT dbo.Service (HotelId, ServiceTypeId, Code, Name, UnitId, Price, TaxRate, ServiceCharge, IsNET, BillType, IsAllowEditPrice, IsDiscountTrans, IsCash, RequirePaymentRef, WarehouseId, Status, CreatedDate, CreatedUser)
 SELECT h.HotelId, st.Id, v.Code, v.Name, u.Id, 0, v.Tax, v.Svc, v.IsNET, v.BillType, v.EditPrice, v.IsDiscount, v.IsCash, v.RefReq, w.Id, 1, @Now, @CreatedUser

@@ -1,0 +1,45 @@
+// parts/room-plan-hk-quick.component.scss — CHỈ (dev góp ý #15 mục 4): năm nút icon cỡ cố định; nút ĐANG HIỆN (aria-pressed) có viền + nền nhạt theo tông (không chỉ màu — còn aria + tooltip). Token lõi; không !important.
+
+@use './room-plan-tones' as rp;
+
+@include rp.tones;
+
+:host { display: inline-flex; flex: none; }
+
+.rp-hkq { display: inline-flex; align-items: center; gap: var(--g-space-1); }
+
+// Vỏ nút: nhận chuột thay cho nút `aria-disabled` ⇒ tooltip lý do hiện được.
+.rp-hkq__cell { display: inline-flex; border-radius: var(--g-radius-md); &.is-locked { cursor: not-allowed; } }
+
+.rp-hkq__short { font-size: var(--g-text-xs); line-height: 1; white-space: nowrap; }
+
+.rp-hkq__btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--g-space-1) / 2);
+  min-inline-size: var(--g-space-6);
+  block-size: var(--g-space-6);
+  padding: 0 var(--g-space-1);
+  border: 1px solid transparent;
+  border-radius: var(--g-radius-md);
+  background: transparent;
+  color: var(--g-color-on-surface-soft);
+  cursor: pointer;
+  transition: background-color var(--g-dur-fast) var(--g-ease-out);
+
+  .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; }
+
+  &:hover { background: var(--rp-bg, var(--g-color-surface-container-low)); color: var(--rp-ic, inherit); }
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 1px; }
+  &.is-pressed { border-color: var(--rp-c, var(--g-color-outline)); background: var(--rp-bg, var(--g-color-surface-container-low)); color: var(--rp-ic, inherit); }
+  &.is-locked { cursor: not-allowed; &:hover { background: transparent; } &.is-pressed:hover { background: var(--rp-bg, var(--g-color-surface-container-low)); } }
+}
+
+// CẢM ỨNG (R-07): nút đổi nhanh 44 × 44 (chuột / bút giữ 24px).
+@media (pointer: coarse) { .rp-hkq__btn { min-inline-size: 2.75rem; block-size: 2.75rem; } }
+
+.rp-spin { animation: rp-spin 1s linear infinite; }
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rp-spin { animation: none; } }

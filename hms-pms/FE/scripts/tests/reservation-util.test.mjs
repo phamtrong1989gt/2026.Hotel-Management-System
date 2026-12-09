@@ -69,7 +69,7 @@ test('Lệnh gán phòng LUÔN đủ trường: ExpectedStatus Booked, ExpectedR
 
 test('Lệnh Check-in LUÔN đủ trường kể cả bool; danh sách đồng ý khử trùng', () => {
   const p = u.buildCheckInPayload({ id: 7, roomId: 201 }, '2026-11-21', false, [5, 5, 6], 'r1');
-  assert.deepEqual(Object.keys(p).sort(), ['acknowledgedWarnings', 'consentCustomerIds', 'expectedDate', 'expectedRoomId', 'expectedStatus', 'requestId', 'reservationRoomId']);
+  assert.deepEqual(Object.keys(p).sort(), ['acknowledgedWarnings', 'actualCheckInTime', 'consentCustomerIds', 'expectedDate', 'expectedRoomId', 'expectedStatus', 'requestId', 'reservationRoomId']);
   assert.equal(p.acknowledgedWarnings, false);
   assert.deepEqual(p.consentCustomerIds, [5, 6]);
   assert.equal(p.expectedDate, '2026-11-21');

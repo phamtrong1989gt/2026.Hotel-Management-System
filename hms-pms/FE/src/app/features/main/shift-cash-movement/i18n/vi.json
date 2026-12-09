@@ -1,0 +1,129 @@
+{
+  "shift-cash-movement": {
+    "title": "Nộp két và chi tiền mặt",
+    "title-l": "nộp két và chi tiền mặt",
+    "id": "Mã khoản",
+    "shiftId": "Mã ca",
+    "type": "Loại",
+    "amount": "Số tiền",
+    "reason": "Lý do",
+    "recipient": "Người nhận",
+    "isVoided": "Trạng thái",
+    "voidReason": "Lý do huỷ",
+    "approvalStatus": "Xác nhận",
+    "createdDate": "Giờ ghi",
+    "createdUser": "Chủ ca",
+    "decidedByName": "Người quyết định",
+    "decidedAt": "Giờ quyết định",
+    "decisionNote": "Ghi chú",
+    "voidedByName": "Người huỷ",
+    "updatedDate": "Giờ huỷ",
+    "marks": "Dấu",
+    "columns": {
+      "id": "Mã khoản",
+      "shiftId": "Mã ca",
+      "type": "Loại",
+      "amount": "Số tiền",
+      "reason": "Lý do",
+      "recipient": "Người nhận",
+      "isVoided": "Trạng thái",
+      "voidReason": "Lý do huỷ",
+      "approvalStatus": "Xác nhận",
+      "createdDate": "Giờ ghi",
+      "createdUser": "Chủ ca",
+      "decidedByName": "Người quyết định",
+      "decidedAt": "Giờ quyết định",
+      "decisionNote": "Ghi chú",
+      "voidedByName": "Người huỷ",
+      "updatedDate": "Giờ huỷ",
+      "marks": "Dấu"
+    },
+    "addDrop": "Nộp két",
+    "addPayout": "Chi tiền mặt",
+    "pendingTab": "Chi chờ xác nhận ({{n}})",
+    "backToMine": "Khoản của ca",
+    "refresh": "Làm mới",
+    "view": "Xem",
+    "close": "Đóng",
+    "openShift": "Mở ca",
+    "loading": "Đang tải ca của bạn…",
+    "active": "Hiệu lực",
+    "voided": "Đã huỷ",
+    "writtenAfterFirstCount": "Ghi sau lần đếm đầu",
+    "voidedAfterFirstCount": "Huỷ sau lần đếm đầu",
+    "openedAt": "Ca của bạn mở lúc {{at}}",
+    "payoutNote": "Khoản chi chỉ để đối soát tiền mặt của ca, không thay chứng từ chi.",
+    "confirmAdd": "Xác nhận ghi",
+    "added": "Đã ghi khoản",
+    "overLimit": "Khoản chi vượt hạn mức {{limit}}, chờ người thứ hai xác nhận.",
+    "duplicateCheck": "Lệnh này đã được xử lý ở lần gửi trước, kết quả lần đó được giữ nguyên. Hãy kiểm lại danh sách trước khi ghi tiếp.",
+    "saveFailed": "Không ghi được, vui lòng thử lại.",
+    "empty": "Ca này chưa có khoản nộp két hay chi tiền mặt",
+    "emptyFiltered": "Không có khoản nào khớp bộ lọc",
+    "emptyClear": "Xóa bộ lọc",
+    "loadError": {
+      "title": "Không tải được dữ liệu",
+      "hint": "Thử lại"
+    },
+    "filter": {
+      "all": "Tất cả"
+    },
+    "typeValue": {
+      "drop": "Nộp két",
+      "payout": "Chi tiền mặt",
+      "unknown": "—"
+    },
+    "approvalValue": {
+      "pending": "Chờ xác nhận",
+      "confirmed": "Đã xác nhận",
+      "rejected": "Bị từ chối",
+      "unknown": "—"
+    },
+    "form": {
+      "amount": "Số tiền *",
+      "reason": "Lý do *",
+      "recipient": "Người nhận"
+    },
+    "err": {
+      "noShift": "Bạn chưa mở ca",
+      "pendingClose": "Ca đang chờ duyệt đóng, chưa ghi được khoản này.",
+      "amount": "Số tiền phải là số nguyên lớn hơn 0.",
+      "range": "Đến ngày phải bằng hoặc sau Từ ngày."
+    },
+    "note": {
+      "label": "Ghi chú *"
+    },
+    "void": {
+      "open": "Huỷ khoản",
+      "title": "Huỷ khoản {{id}}?",
+      "consequence": "Khoản không còn tính vào tiền mặt kỳ vọng của ca; dòng vẫn nằm trong danh sách với nhãn «Đã huỷ» và không khôi phục được. Ghi chú là lý do huỷ.",
+      "ok": "Xác nhận huỷ",
+      "done": "Đã huỷ khoản"
+    },
+    "confirm": {
+      "open": "Xác nhận",
+      "title": "Xác nhận khoản chi {{id}}?",
+      "consequence": "Khoản vẫn tính vào tiền mặt kỳ vọng của ca.",
+      "ok": "Xác nhận chi",
+      "done": "Đã xác nhận khoản chi"
+    },
+    "reject": {
+      "open": "Từ chối",
+      "title": "Từ chối khoản chi {{id}}?",
+      "consequence": "Khoản không còn tính vào tiền mặt kỳ vọng: khi đóng ca số tiền này hiện thành chênh lệch thiếu và chủ ca phải giải trình. Ghi chú là lý do từ chối.",
+      "ok": "Xác nhận từ chối",
+      "done": "Đã từ chối khoản chi"
+    },
+    "pending": {
+      "empty": "Không có khoản chi nào chờ xác nhận"
+    },
+    "detail": {
+      "title": "Khoản {{id}} · {{type}}",
+      "missing": "Dữ liệu không tồn tại",
+      "groupMovement": "Khoản",
+      "groupStatus": "Trạng thái",
+      "groupDecision": "Quyết định",
+      "groupVoid": "Huỷ"
+    }
+  }
+}

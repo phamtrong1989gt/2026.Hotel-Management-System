@@ -44,5 +44,13 @@ Ca của NGƯỜI KHÁC, `Open` (`OWN_SHIFT_BLOCKED` · `PENDING_CLOSE_BLOCKED` 
 ## SaveSetting (F-10-06) — KHÔNG TX-14
 Kiểm sáu giá trị → tra `RequestId` → so `ExpectedUpdatedDate` (lệch ⇒ `ERR-STATE`) → tạo dòng (`UpdatedDate` = `CreatedDate`) hoặc cập nhật cả sáu giá trị → y nguyên ⇒ OK không nhật ký → nhật ký một dòng mỗi trường.
 
+## K36 — nhận mốc đóng ngày (F-10-07, A-126) — HỆ THỐNG, không quyền, không nhật ký, giữ `CA.Mo` (R-10-07-1, 38)
+MOD-11 commit TX-08 (Đóng ngày / Mở lại ngày) → phát EV-10 `NightAuditClosedEvent` / EV-11 `NightAuditReopenedEvent` SAU commit (A-123) → `ShiftDayClosedHandler` / `ShiftDayReopenedHandler` → `ShiftDayCutRecorder`:
+kiểm phong bì (thiếu `NightAuditLogId` / `CutAt` ⇒ log lỗi kèm `EventId`, dừng — R-10-07-6) → khách sạn sự kiện ≠ khách sạn request ⇒ log, dừng (R-10-07-39) → giao dịch RIÊNG { đã có `EventId` hoặc (`HotelId`, `NightAuditLogId`) ⇒ bỏ qua; chưa có ⇒ INSERT đúng MỘT `ShiftDayCut` (`Action` 0/1, `BusinessDate`, `CutAt`, `CutByUserId`, `EventId`, `CreatedDate` = giờ nhận) } → vỡ chỉ mục duy nhất ⇒ coi như đã ghi; lỗi khác ⇒ log, KHÔNG ném. KHÔNG sửa `Shift` nào (R-10-07-5).
+
+## Kiểm cổng MOD-11 (F-10-07) — CHỈ ĐỌC, không khoá ghi, không sự kiện (R-10-07-11)
+- GATE-05 (Đóng ngày): NA-08 (#24) · NA-11 tiền mặt ngày D không gắn ca (Chặn) · NA-12 gắn ca sai (Cảnh báo cần lý do) / khác chủ ca (Cảnh báo) · NA-13 ca đóng trong (`DayStartAt`, `DayEndAt`] lệch số liệu (cần lý do) / thiếu giải trình / ghi sau lần đếm đầu · NA-14 ca của chính người đóng ngày quá CF-45 giờ (Cảnh báo).
+- GATE-06 (Mở lại ngày): T = `CutAt` của `ShiftDayCut` có `NightAuditLogId` lớn nhất → chưa có dòng nào ⇒ Cảnh báo `CA_CHUA_NHAN_SU_KIEN` (A-126, OQ-M10-043) · dòng mới nhất Reopen ⇒ Chặn `CA_CHUA_NHAN_SU_KIEN` · ngược lại mỗi ca `OpenedAt` > T ⇒ Chặn `CA_SAU_DONG_NGAY`. Sửa ngày hệ thống (`SetDate`, khi MOD-11 có): ca mở / đóng từ 00:00 `FromDate` ⇒ Chặn `CA_TU_NGAY_SUA`.
+
 ## Giao diện (M1…M17)
 Xem `screens.yaml`; hộp xác nhận / cờ xác nhận và `RequestId` theo ý định (`features/shared/request-intent.util.ts`); dừng sau mỗi `await` khi trang bị huỷ hoặc hộp «bỏ thay đổi» lõi đang mở (bài học #25).

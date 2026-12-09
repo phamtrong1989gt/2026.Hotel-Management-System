@@ -1,0 +1,50 @@
+<!-- process/declaration-process.component.html — M7 «Xác nhận đã khai báo» (list + ô chọn dòng + menu «Hành động (N)» của khung; ux/kinds/list.md). Hàng tab chung (UI-07-01-1).
+     #findTpl: ô mặc định <g-cell-find> theo `param` của cột — KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34); ô Trạng thái trống = «Chờ xử lý» (gợi ý dưới ô).
+     #cellTpl: Họ tên (dòng phụ số giấy tờ; đã dọn chữ mờ) · Trạng thái (pill + «Khai báo dd/MM HH:mm» + «Cần huỷ khai báo») · Lỗi (chữ đỏ thường, title = thông điệp đầy đủ). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="declaration.process.emptyFiltered" actionLabel="declaration.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="fact_check" title="declaration.process.empty" actionLabel="declaration.process.openExport" (action)="openExport()" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('fullName') {
+      <div class="g-stack">
+        <span [class.g-text--strong]="!element.isPersonalDataCleared" [class.g-text--muted]="element.isPersonalDataCleared" [attr.title]="element.fullName">{{ element.fullName || '—' }}</span>
+        <span class="g-text--xs g-text--muted">{{ element.identificationCard }}</span>
+      </div>
+    }
+    @case ('status') {
+      <div class="g-stack">
+        <g-cell [col]="col" [value]="element.status" [type]="col.cell_type" [element]="element"></g-cell>
+        @if (element.status === 3 && element.declaredAt) { <span class="g-text--xs g-text--muted">{{ 'declaration.process.declaredOn' | translate: { at: (element.declaredAt | date: 'dd/MM HH:mm') } }}</span> }
+        @if (element.isCheckinReverted) { <span class="g-text--xs g-text--warning">{{ 'declaration.needCancel' | translate }}</span> }
+      </div>
+    }
+    @case ('errorMessage') {
+      <span class="g-text--error" [attr.title]="element.errorMessage">{{ element.errorMessage || '—' }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'fact_check'" [title]="'declaration.process.title' | translate" />
+    <app-declaration-tabs page="process" />
+    <p class="g-text--xs g-text--muted g-m-0">{{ 'declaration.process.pendingHint' | translate }}</p>
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

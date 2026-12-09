@@ -44,10 +44,10 @@ public partial class TicketPriceHourSettingService
     /// </summary>
     private async Task AddMissingDayPriceAsync(TicketPriceHourSettingWarningsDTO warnings, IReadOnlyCollection<TicketPriceForHour> headers, int afterHours, CancellationToken ct)
     {
-        var missing = new List<(int RoomTypeId, int PartnerGroupId)>();
-        foreach (var pair in headers.Select(x => (x.RoomTypeId, x.PartnerGroupId)).Distinct())
-            if (!await _dayRepository.AnyAsync(x => x.RoomTypeId == pair.RoomTypeId && x.PartnerGroupId == pair.PartnerGroupId, ct))
-                missing.Add(pair);
+        var pairs = headers.Select(x => (x.RoomTypeId, x.PartnerGroupId)).Distinct().ToList();
+        // MỘT truy vấn DISTINCT cho mọi cặp (A-142 — trước là một AnyAsync mỗi cặp, N+1).
+        var priced = await _dayRepository.PricedPairsAsync(pairs.Select(x => x.RoomTypeId).ToList(), pairs.Select(x => x.PartnerGroupId).ToList(), ct);
+        var missing = pairs.Where(x => !priced.Contains(x)).ToList();
         if (missing.Count == 0)
             return;
 

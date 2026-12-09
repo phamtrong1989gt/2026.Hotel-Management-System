@@ -28,10 +28,10 @@ public sealed class EditHotelDeactivateTests : IDisposable
     public async Task KenhBanDangBat_Chan_KhongDemKhongGhi_DuoiODungTrangThai()
     {
         var id = await _rig.CreateAsync();
-        (await _rig.Service.ChannelSync(new HotelChannelSyncCommand { Id = id, ChannelSyncEnabled = true, ChannelSyncReason = "bật" })).Status.Should().BeTrue();
+        (await _rig.ChannelSyncAsync(new HotelChannelSyncCommand { Id = id, ChannelSyncEnabled = true, ChannelSyncReason = "bật" })).Status.Should().BeTrue();
         var logsBefore = _rig.LogActions().Count;
 
-        var response = await _rig.Service.Edit(Deactivate(id, confirm: true));
+        var response = await _rig.EditAsync(Deactivate(id, confirm: true));
 
         response.Status.Should().BeFalse();
         response.Message.Should().Be("Hãy tắt kết nối kênh bán trước khi ngừng sử dụng khách sạn");
@@ -48,7 +48,7 @@ public sealed class EditHotelDeactivateTests : IDisposable
         _rig.References.Result.AddRange([new HotelReferenceCount("Reservation", 12), new HotelReferenceCount("Room", 3)]);
         var logsBefore = _rig.LogActions().Count;
 
-        var rejected = await _rig.Service.Edit(Deactivate(id));
+        var rejected = await _rig.EditAsync(Deactivate(id));
 
         rejected.Status.Should().BeFalse();
         rejected.Field.Should().Be("ConfirmDeactivate");
@@ -56,7 +56,7 @@ public sealed class EditHotelDeactivateTests : IDisposable
         HotelStatus().Should().Be("1");
         _rig.LogActions().Count.Should().Be(logsBefore);
 
-        var accepted = await _rig.Service.Edit(Deactivate(id, confirm: true));
+        var accepted = await _rig.EditAsync(Deactivate(id, confirm: true));
 
         accepted.Status.Should().BeTrue(accepted.Message + _rig.Errors);
         HotelStatus().Should().Be("0");
@@ -71,7 +71,7 @@ public sealed class EditHotelDeactivateTests : IDisposable
         _rig.References.Fail = new HotelReferenceCountException(id, new InvalidOperationException("Invalid object name 'dbo.Zone'."));
         var logsBefore = _rig.LogActions().Count;
 
-        var response = await _rig.Service.Edit(Deactivate(id, confirm: true));
+        var response = await _rig.EditAsync(Deactivate(id, confirm: true));
 
         response.Status.Should().BeFalse();
         response.Message.Should().Contain("Không đếm được số bản ghi tham chiếu", "fail-closed + nêu rõ lý do (không phải câu lỗi chung)");
@@ -84,7 +84,7 @@ public sealed class EditHotelDeactivateTests : IDisposable
     {
         var id = await _rig.CreateAsync();
 
-        var response = await _rig.Service.Edit(Deactivate(id));
+        var response = await _rig.EditAsync(Deactivate(id));
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         HotelStatus().Should().Be("0");
@@ -95,11 +95,11 @@ public sealed class EditHotelDeactivateTests : IDisposable
     public async Task BatLaiKhachSanNgung_KhongDem_KhongDieuKien()
     {
         var id = await _rig.CreateAsync();
-        (await _rig.Service.Edit(Deactivate(id))).Status.Should().BeTrue();
+        (await _rig.EditAsync(Deactivate(id))).Status.Should().BeTrue();
         _rig.References.Result.Add(new HotelReferenceCount("Reservation", 5));   // có tham chiếu cũng không cản bật lại
         var calls = _rig.References.Calls;
 
-        var response = await _rig.Service.Edit(HotelServiceRig.UnchangedEdit(id));
+        var response = await _rig.EditAsync(HotelServiceRig.UnchangedEdit(id));
 
         response.Status.Should().BeTrue(response.Message + _rig.Errors);
         HotelStatus().Should().Be("1");
@@ -109,7 +109,7 @@ public sealed class EditHotelDeactivateTests : IDisposable
     [Fact]
     public async Task NgungSuDung_KhachSanKhongConLai_DuLieuKhongTonTai()
     {
-        var response = await _rig.Service.Edit(Deactivate(999));
+        var response = await _rig.EditAsync(Deactivate(999));
 
         response.Status.Should().BeFalse();
         response.Message.Should().Be("Dữ liệu không tồn tại");

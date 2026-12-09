@@ -5,8 +5,11 @@
 // Pill «Mặc định của khách sạn» sau số Mức = cell lõi `cellName(…, { suffixText })` đọc trường chuỗi `defaultLabel` mà `afterLoadData` gắn cho dòng `isHotelDefault` (prep-prompt mục 4; hàm thuần `withDefaultLabel`) — KHÔNG markup riêng, KHÔNG CSS riêng.
 // Menu "Hành động (N)": Xuất đã chọn · Đặt Sử dụng · Đặt Ngừng sử dụng · Xoá hàng loạt (đặt CUỐI). KHÔNG nút xoá ở dòng (batch_gate: bulkActions có delete ⇒ rowActions chỉ [edit]; xoá MỘT bản ghi = nút Xoá ở footer hộp Sửa T2, ẨN khi mức mặc định).
 // LỖI MÃ KHÁCH SẠN (A-83, README H1 «Việc FE»): vai trò thuộc đơn vị CHƯA gắn khách sạn ⇒ SearchPaged 400 `HOTEL_NOT_ASSIGNED` (toast câu của máy chủ + lưới hiện lỗi «Thử lại»); màn bổ sung dòng mô tả cố định ở trạng thái lỗi (`tax-and-service-charge.loadError.*`).
+// ĐỔI KHÁCH SẠN khi màn đang mở (A-140 C7 / A-145, khuôn Floor / BookingStatus): CHỈ khi khách sạn THẬT SỰ đổi (`!sameHotel`) — tăng lượt `hotelTurn`, bỏ NGAY dòng + lựa chọn + tổng số + chip của khách sạn cũ, xoá bộ lọc rồi tải lại;
+//   lệnh ghi hàng loạt còn treo của lượt cũ (đồng ý hộp xác nhận Xoá, «Thử lại» của bảng kết quả) KHÔNG gửi, báo `tax-and-service-charge.hotelChanged`. Làm mới tài khoản cùng khách sạn ⇒ không làm gì.
 
 import { Component, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { EMPTY, Observable } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng (thiếu ⇒ ngc NG8001, tsc KHÔNG bắt)
 import {
@@ -15,11 +18,14 @@ import {
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
   cellName, cellCategory, cellStatus, cellCreatedDate, cellUpdatedDate, findSelect, findBool,
 } from '@ui/base/base-main-module.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { StatusOption } from '@ui/status-chips';
 import { TAX_AND_SERVICE_CHARGE_PAGE_SIZE, TAX_AND_SERVICE_CHARGE_TYPE_ICONS, TaxAndServiceChargeDTO } from './tax-and-service-charge.model';
 import { TaxAndServiceChargeService } from './tax-and-service-charge.service';
 import { levelName, withDefaultLabel } from './tax-and-service-charge.util';
 import { TaxAndServiceChargeEditComponent } from './edit/tax-and-service-charge-edit.component';
+import { sameHotel } from '../../shared/catalog-edit-stamp.util';
 
 @Component({
   selector: 'app-tax-and-service-charge',
@@ -40,10 +46,10 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
     colSelect(),
     colStt(),
     // Loại = enum object-backed (C15 / C16): cellCategory + findSelect CÙNG key `taxServiceChargeTypes`; pill KHÔNG màu (trung tính) + icon theo giá trị.
-    col('type', { width: '160px', cell: cellCategory('taxServiceChargeTypes', { pill: true, icons: TAX_AND_SERVICE_CHARGE_TYPE_ICONS }), find: findSelect('taxServiceChargeTypes', { multi: true }) }),
+    col('type', { cell: cellCategory('taxServiceChargeTypes', { pill: true, icons: TAX_AND_SERVICE_CHARGE_TYPE_ICONS }), find: findSelect('taxServiceChargeTypes', { multi: true }) }),
     // Mức (%): số phần trăm; pill «Mặc định của khách sạn» đọc `defaultLabel` (afterLoadData). Không ô lọc (prep-prompt mục 4: lọc Loại + Trạng thái).
     col('percentage', { width: '260px', cell: cellName(undefined, { suffixText: { field: 'defaultLabel', color: 'info' } }) }),
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),   // icon ✓ / ✗ như Zone / BookingStatus
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // icon ✓ / ✗ như Zone / BookingStatus
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),
@@ -65,7 +71,54 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
    */
   constructor(injector: Injector) {
     super(injector, TaxAndServiceChargeService);
+    this.startStatusChips();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu) hàng chip trạng thái: bộ nối mới của lớp nền ⇒ mọi số đếm về dấu chờ, lượt `Count` cũ bị huỷ; số mới được đếm sau lượt tải lưới thành công kế tiếp. */
+  private startStatusChips(): void {
     this.initStatusChips({ param: 'status', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
+  }
+
+  // ── ĐỔI KHÁCH SẠN KHI MÀN ĐANG MỞ (A-140 C7 / A-145, lessons #25 — khuôn Floor / BookingStatus) ──────────────────────────────
+
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (hộp xác nhận Xoá hàng loạt, «thử lại» của lô) không được ghi tiếp. */
+  private hotelTurn = 0;
+
+  /**
+   * Ngữ cảnh đổi tại chỗ (A-83, A-97). Chỉ xử lý `account` VÀ chỉ khi khách sạn THẬT SỰ đổi (`!sameHotel` — A-145: làm mới tài khoản / quyền cùng khách sạn ⇒ không làm gì).
+   * Đổi khách sạn: tăng lượt, bỏ NGAY dòng + lựa chọn + tổng số + số đếm chip của khách sạn cũ (pill «Mặc định của khách sạn» thuộc khách sạn cũ), rồi xoá bộ lọc cũ và tải lại (`setDefaultFind` — lớp nền huỷ lượt tải đang bay).
+   * Tham số: `change` sự kiện ngữ cảnh của lõi. Tác dụng phụ: đổi trạng thái lưới, gọi SearchPaged + Count.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (sameHotel(this.loadedDepartment, department)) return;
+    this.loadedDepartment = department;
+    this.hotelTurn++;
+    this.listData = [];
+    this.selection.clear();
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
+  }
+
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `tax-and-service-charge.hotelChanged` rồi không gọi gì (nguồn rỗng —
+   * «Thử lại» / đồng ý hộp xác nhận lô gọi `runBulk` lõi ⇒ hộp đóng, không báo thì đóng IM LẶNG). Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi.
+   */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('tax-and-service-charge.hotelChanged') });
+    return EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Dựng danh mục chip TĨNH của cột bool: id SỐ 1 = Sử dụng, 0 = Không sử dụng (khớp dây `Count`), nhãn từ khoá chung `statusChips.flagOn` / `flagOff` của platform. Trả về hai mục theo thứ tự «Sử dụng» rồi «Không sử dụng». */
@@ -141,7 +194,8 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
   bulkActivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
-    this.runBulk(this.translate.instant('tax-and-service-charge.bulkActivate'), ids, (rows) => this.service.batchActivate(rows));
+    const turn = this.hotelTurn;
+    this.runBulk(this.translate.instant('tax-and-service-charge.bulkActivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchActivate(rows)));
   }
 
   /**
@@ -151,7 +205,8 @@ export class TaxAndServiceChargeComponent extends BaseMainModuleComponent<TaxAnd
   bulkDeactivate() {
     const ids = this.selectedIds();
     if (!ids.length) return;
-    this.runBulk(this.translate.instant('tax-and-service-charge.bulkDeactivate'), ids, (rows) => this.service.batchDeactivate(rows));
+    const turn = this.hotelTurn;
+    this.runBulk(this.translate.instant('tax-and-service-charge.bulkDeactivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchDeactivate(rows)));
   }
 
   /** Id các dòng đang được chọn trong trang hiện tại (chọn dòng chỉ trong trang; lớp nền tự bỏ chọn khi tải lại). Trả về: mảng Id (rỗng khi chưa chọn). */

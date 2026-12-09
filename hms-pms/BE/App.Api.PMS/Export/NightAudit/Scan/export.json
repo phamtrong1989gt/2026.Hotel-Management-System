@@ -1,0 +1,16 @@
+{
+  "SheetName": "Rà soát dữ liệu",
+  "FileName": "RaSoatDuLieu",
+  "Columns": [
+    { "PropertyName": "Date", "Header": "Ngày", "Format": "dd/MM/yyyy" },
+    { "PropertyName": "Module", "Header": "Module" },
+    { "PropertyName": "CheckCode", "Header": "Mã kiểm" },
+    { "PropertyName": "IssueCode", "Header": "Mã vướng" },
+    { "PropertyName": "Level", "Header": "Mức khi Đóng ngày" },
+    { "PropertyName": "Message", "Header": "Thông điệp" },
+    { "PropertyName": "GroupKey", "Header": "Mã đối tượng" },
+    { "PropertyName": "ActorName", "Header": "Người thực hiện" },
+    { "PropertyName": "ActedAt", "Header": "Thời điểm ghi", "Format": "dd/MM/yyyy HH:mm" },
+    { "PropertyName": "CheckTotal", "Header": "Tổng vướng của kiểm trong ngày" }
+  ]
+}

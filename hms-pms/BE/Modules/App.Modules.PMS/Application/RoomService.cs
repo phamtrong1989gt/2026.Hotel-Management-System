@@ -179,13 +179,14 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                 RoomTypeId = model.RoomTypeId.Value,
                 Code = model.Code,
                 Order = model.Order!.Value,
-                Status = model.Status,
+                Status = true,   // phòng mới LUÔN Sử dụng (R-02-05-7, decisions #29): lệnh Thêm không nhận Status
                 HousekeepingStatus = EHousekeepingStatus.Dirty,
                 CreatedDate = AppClock.Now,
                 CreatedUser = _currentUser.UserId,
             };
 
-            // Bản ghi + dòng nhật ký + sự kiện = nhiều commit → bọc MỘT giao dịch (luật L1). ĐỌC LẠI trạng thái cha TRONG giao dịch ghi (R-02-05-12, A-85).
+            // Bản ghi + dòng nhật ký + sự kiện = nhiều commit → bọc MỘT giao dịch (luật L1). ĐỌC LẠI trạng thái cha TRONG giao dịch ghi (R-02-05-12, A-85) và giao dịch SERIALIZABLE (decisions #28, lessons #26):
+            // lượt đọc giữ khoá tới khi commit — Zone / Floor / RoomType ngừng sử dụng chen vào giữa phải chờ rồi thấy phòng mới, hoặc bị chọn làm nạn nhân deadlock ⇒ ConcurrentWrite.
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<RoomDTO>?>(async () =>
             {
                 var (reError, current) = await LoadParentsAsync<RoomDTO>(data.ZoneId, data.FloorId, data.RoomTypeId, ct);
@@ -201,7 +202,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                     await _logService.AddLogAsync(data.Id, line);
                 await PublishAsync(data, RoomChangedEvent.Added, oldRoomTypeId: null, oldCode: null, ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);
 
             if (blocked != null)
                 return blocked;
@@ -211,6 +212,10 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<RoomDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomCommand.Code));
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse<RoomDTO>("thêm");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomDTO>(ex); }
     }
@@ -232,6 +237,12 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403
             if (existing == null)
                 return APIResponseWith<RoomDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2, review Room 2026-12-02): thiếu mốc / mốc lệch (người khác đã sửa, ngừng sử dụng hàng loạt sau lúc mở hộp) ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại bản ghi.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<RoomDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return CatalogEditStamp.StateChanged<RoomDTO>();
 
             if (model.Status is null)
                 return APIResponseWith<RoomDTO>.WithMessage(false, "Trạng thái không được để trống", nameof(EditRoomCommand.Status));
@@ -260,12 +271,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             if (duplicate != null)
                 return APIResponseWith<RoomDTO>.WithMessage(false, duplicate.Value.Message, duplicate.Value.Field);
 
-            if (!string.Equals(existing.Code, model.Code, StringComparison.Ordinal))
-            {
-                var references = (await _referenceCounter.CountAsync([existing.Id], ct)).Total(existing.Id);
-                if (references > 0)
-                    return APIResponseWith<RoomDTO>.WithMessage(false, CodeLockedMessage(references), nameof(EditRoomCommand.Code));
-            }
+            var codeChanged = !string.Equals(existing.Code, model.Code, StringComparison.Ordinal);   // CODE_LOCKED đếm TRONG giao dịch ghi (review Room 2026-12-02, lessons #26)
 
             var oldParents = zoneId == existing.ZoneId && floorId == existing.FloorId && !typeChanged
                 ? parents!
@@ -278,18 +284,34 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             var oldRoomTypeId = existing.RoomTypeId;
             var deactivating = wasActive && !newStatus;
             var reactivating = !wasActive && newStatus;
+            var zoneChanged = zoneId != existing.ZoneId;
+            var floorChanged = floorId != existing.FloorId;
 
+            // SERIALIZABLE (decisions #28, lessons #26): bản đọc lại Status cha + đếm CODE_LOCKED + ghi cùng MỘT giao dịch giữ khoá — Zone / Floor / RoomType ngừng sử dụng hoặc tham chiếu mới chen vào phải chờ (hoặc deadlock ⇒ ConcurrentWrite).
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<RoomDTO>?>(async () =>
             {
-                if (reactivating)
+                if (reactivating || zoneChanged || floorChanged || typeChanged)
                 {
-                    // R-02-05-12: đọc lại Status của cha TRONG giao dịch ghi; bật lại chỉ khi khu vực, tầng, loại phòng đang Sử dụng.
+                    // R-02-05-5/12: đọc lại cha TRONG giao dịch ghi — cha ĐỔI sang phải loại Hotel + đang Sử dụng; bật lại chỉ khi khu vực, tầng, loại phòng đều đang Sử dụng.
                     var (reError, current) = await LoadParentsAsync<RoomDTO>(zoneId, floorId, roomTypeId, ct);
                     if (reError != null)
                         return reError;
-                    var parentInactive = CheckParentsActive<RoomDTO>(current!, zone: true, floor: true, roomType: true, reenable: true);
-                    if (parentInactive != null)
-                        return parentInactive;
+                    var changedInactive = CheckParentsActive<RoomDTO>(current!, zone: zoneChanged, floor: floorChanged, roomType: typeChanged, reenable: false);
+                    if (changedInactive != null)
+                        return changedInactive;
+                    if (reactivating)
+                    {
+                        var parentInactive = CheckParentsActive<RoomDTO>(current!, zone: true, floor: true, roomType: true, reenable: true);
+                        if (parentInactive != null)
+                            return parentInactive;
+                    }
+                }
+
+                if (codeChanged)
+                {
+                    var references = (await _referenceCounter.CountAsync([existing.Id], ct)).Total(existing.Id);
+                    if (references > 0)
+                        return APIResponseWith<RoomDTO>.WithMessage(false, CodeLockedMessage(references), nameof(EditRoomCommand.Code));
                 }
 
                 var gateError = await CheckEditGateAsync(existing.Id, typeChanged, deactivating, model.ConfirmWarnings == true, ct);
@@ -302,7 +324,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                 existing.Code = model.Code;
                 existing.Order = model.Order!.Value;
                 existing.Status = newStatus;
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc luôn TĂNG dù đồng hồ lùi (khoá lạc quan)
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
@@ -317,7 +339,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                 else if (reactivating)
                     await PublishAsync(existing, RoomChangedEvent.Reactivated, oldRoomTypeId: null, oldCode: null, ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);
 
             if (blocked != null)
                 return blocked;
@@ -326,13 +348,24 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời — với bảng này nghĩa là «không còn».
+            // UpdatedDate là concurrency token (RoomConfiguration): UPDATE chạm 0 dòng = người khác đã sửa / ngừng sử dụng hàng loạt / xoá giữa lúc nạp và lúc lưu (A-140 C2, review Room 2026-12-02):
+            // hàng CÒN ⇒ ERR-STATE (giao diện nạp lại); hàng MẤT ⇒ «Dữ liệu không tồn tại».
+            if (await RoomStillExistsAsync(model.Id, ct))
+            {
+                _logger.LogInformation("Phòng {RoomId} đã đổi khi lưu — trả ERR-STATE.", model.Id);
+                return CatalogEditStamp.StateChanged<RoomDTO>();
+            }
+
             _logger.LogInformation("Phòng {RoomId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
             return APIResponseWith<RoomDTO>.WithMessage(false, ResponseMessages.NotFound);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<RoomDTO>.WithMessage(false, MSG_DUPLICATE, nameof(EditRoomCommand.Code));
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse<RoomDTO>("sửa");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomDTO>(ex); }
     }
@@ -374,7 +407,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                 if (wasActive)
                     await PublishAsync(entity, RoomChangedEvent.Deleted, oldRoomTypeId: null, oldCode: code, ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (lessons #26, review Room 2026-12-02): khoá khoảng của 7 phép đếm tới khi commit — tham chiếu chen vào giữa lúc đếm và lúc xoá phải chờ
 
             if (referenced > 0)
                 return APIResponseWith<RoomDTO>.WithMessage(false, InUseMessage(referenced));
@@ -383,9 +416,46 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
         }
         catch (DbUpdateConcurrencyException)
         {
+            // DELETE chạm 0 dòng: hàng đã bị xoá (⇒ «không còn» — mục tiêu đã đạt) HOẶC người khác vừa sửa nó (UpdatedDate là concurrency token ⇒ hàng còn ⇒ ERR-STATE, giao diện nạp lại rồi xoá lại).
+            if (await RoomStillExistsAsync(id, ct))
+                return CatalogEditStamp.StateChanged<RoomDTO>();
             _logger.LogInformation("Phòng {RoomId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
             return APIResponseWith<RoomDTO>.WithMessage(false, ResponseMessages.NotFound);
         }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse<RoomDTO>("xoá");
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomDTO>(ex); }
+    }
+
+    /// <summary>Hàm làm gì: có phải nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng — A-140 C3) không; huỷ yêu cầu KHÔNG tính. Trả về: true khi là deadlock.</summary>
+    /// <param name="ex">Ngoại lệ bắt được.</param>
+    /// <returns>true khi là bế tắc.</returns>
+    private static bool IsDeadlockVictim(Exception ex) => ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex);
+
+    /// <summary>Hàm làm gì: phản hồi «thử lại» cho nạn nhân deadlock — SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo <c>ConcurrentWrite</c>, không phải lỗi hệ thống. Tham số: <paramref name="action"/> — chữ thao tác cho log. Tác dụng phụ: ghi log mức Information.</summary>
+    /// <typeparam name="T">Kiểu dữ liệu của phản hồi.</typeparam>
+    /// <param name="action">Chữ thao tác (thêm / sửa / xoá).</param>
+    /// <returns>Phản hồi lỗi ConcurrentWrite.</returns>
+    private APIResponse<T> DeadlockResponse<T>(string action)
+    {
+        _logger.LogInformation("Deadlock khi {Action} phòng — giao dịch đã huỷ, báo người dùng thử lại.", action);
+        return APIResponseWith<T>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+    }
+
+    /// <summary>Hàm làm gì: phòng còn tồn tại (trong khách sạn của vai trò) không — phân biệt «người khác đã sửa» (ERR-STATE) với «đã bị xoá» (NotFound) khi lượt ghi chạm 0 dòng. Lỗi khi kiểm ⇒ coi là còn (ERR-STATE, nạp lại sẽ nói rõ). Trả về: true khi còn.</summary>
+    /// <param name="id">Id phòng.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>true khi còn.</returns>
+    private async Task<bool> RoomStillExistsAsync(int id, CancellationToken ct)
+    {
+        try { return (await _repository.SearchAsync(x => x.Id == id, select: x => x.Id, cancellationToken: ct)).Count > 0; }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Không kiểm được phòng {RoomId} còn hay không sau lỗi đồng thời — coi là còn.", id);
+            return true;
+        }
     }
 }

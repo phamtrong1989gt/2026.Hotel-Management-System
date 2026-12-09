@@ -18,7 +18,7 @@ public sealed class PartnerGroupImportScopeTests : IDisposable
         await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept1, "OTA", "Khach OTA");   // chỉ khách sạn 1 có OTA / «Khach OTA»
         await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept2, "DAI_LY", "Dai ly");
         var stopped = await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept2, "NGUNG", "Nhom ngung");
-        var deactivate = await _rig.Request(PartnerGroupServiceRig.Dept2).Service.Edit(new() { Id = stopped, Code = "NGUNG", Name = "Nhom ngung", IsOta = false, Status = false });
+        var deactivate = await _rig.Request(PartnerGroupServiceRig.Dept2).Service.Edit(new() { Id = stopped, ExpectedUpdatedDate = _rig.StampOf(stopped), Code = "NGUNG", Name = "Nhom ngung", IsOta = false, Status = false });
         deactivate.Status.Should().BeTrue("Ngừng sử dụng không bị chặn");
 
         var request = _rig.Request(PartnerGroupServiceRig.Dept2);   // vai trò của khách sạn 2

@@ -53,7 +53,8 @@ test('M1: cột theo spec; ô lọc kho khớp khoá `<cột>_find` mà lõi d�
     assert.ok(block.slice(0, 400).includes(`params['${key}']`), `ô lọc ${key} ghi đúng tham số`);
     assert.ok(listHtml.includes(`@case ('${key}')`), `ô lưới ${key} (không hậu tố)`);
   }
-  assert.match(listHtml, /col\.key === 'date_find' && rangeInvalid/);
+  // ô ngày = ô khoảng của lõi (không cho Từ > Đến); KHÔNG chữ lỗi tự vẽ dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34 chu-loi-tu-ve)
+  assert.doesNotMatch(listHtml, /rangeInvalid|g-field__note--warn/);
   assert.match(list, /col\('date', \{[^}]*find: findDateRange\(\)/);
   assert.match(list, /col\('productId', \{[^}]*find: findSelectApi\(STOCK_TRANSFER_PRODUCT_FILTER_API, \{ param: 'productId' \}\)/);
   assert.match(list, /col\('note', \{[^}]*hidden: true/);

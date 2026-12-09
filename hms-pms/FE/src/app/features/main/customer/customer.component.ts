@@ -1,5 +1,7 @@
 // customer.component.ts — M1 «Danh sách khách» (screens.yaml CustomerList, type: list; F-03-03 R-03-03-4/5/35/40…43/62…64). Màn riêng trong menu (route FE `customer` = RouterLink của adm.RoleController Customer, sso-081).
-// Đầu trang: Thêm mới · Xuất Excel · Nhập Excel · Lịch sử. Ô chọn dòng + «Xuất đã chọn». KHÔNG xoá hàng loạt, KHÔNG chip trạng thái (bảng không có Status — R-03-03-64); KHÔNG nút Ẩn danh hoá / theo lô / Sao chép / Gộp (chức năng hoãn).
+// Đầu trang: Thêm mới · Xuất Excel · Nhập Excel · Lịch sử. Ô chọn dòng + «Xuất đã chọn». KHÔNG xoá hàng loạt, KHÔNG chip trạng thái (bảng không có Status — R-03-03-64).
+// ĐỢT 2 (A-121): đầu trang thêm «Ẩn danh hoá theo lô» (Customer/Anonymize, khoá khi chỉ đọc — M8) và «Sao chép về khách sạn của tôi» (Customer/Copy — CHỈ bật khi dòng đang hiện là khách sạn KHÁC
+// và đã chọn ≥ 1 khách, R-03-08-2/3 — M12); menu ⋮ dòng thêm «Ẩn danh hoá» (M7) và «Gộp khách» (M9) — ẩn khi dòng / màn chỉ đọc (R-03-05-26, R-03-07-3).
 // Menu ⋮ dòng: Đồng ý nhận thông báo (F-03-04 M1) · Tạo đối tác từ khách này (cần CẢ Partner/Edit và Partner/Index — R-03-03-55) · Lịch sử. Xoá MỘT khách = nút Xoá ở chân hộp Sửa (UI-03-03-9).
 // Tìm ở TIÊU ĐỀ CỘT: Khách sạn (chọn một) · Họ tên (chờ 500 ms; khớp tên, email, điện thoại, số giấy tờ — gửi `fullName`) · Quốc tịch (nhiều) · Đồng ý (Email + SMS cùng ô) · cột ẩn: Giới tính, Hạng khách, Nhân viên chăm sóc.
 // HẠNG KHÁCH (danh mục theo khách sạn — A-97, R-03-03-16): ô lưới hiện `guestClassName` máy chủ trả; ô lọc nạp qua SearchGuestClasses theo khách sạn đang chọn, đổi khách sạn thì bỏ giá trị lọc cũ.
@@ -14,13 +16,13 @@ import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xu�
 import {
   BaseMainModuleComponent, TableColumnConfig,
   col, colSelect, colStt, colAction,
-  addBtn, exportBtn, importBtn, editRow, rowBtn, exportSelectedBulk,
+  addBtn, exportBtn, importBtn, editRow, rowBtn, pageBtn, exportSelectedBulk,
   cellName, cellText, cellDate, cellCategory, cellCreatedDate, cellUpdatedDate, findText, findNumber, findBool, findSelect, findSelectApi,
 } from '@ui/base/base-main-module.component';
 import { roleKeyOf } from '@ui/base/object-history';
 import type { ContextChange } from '@core/services/role-context.service';
 import {
-  CUSTOMER_CARE_STAFF_FILTER_API, CUSTOMER_CATEGORY, CUSTOMER_HOTEL_FILTER_API, CUSTOMER_HOTEL_PARAM, CUSTOMER_NAME_SEARCH_DELAY_MS, CUSTOMER_PAGE_SIZE, CustomerDTO, CustomerGuestClassOption,
+  CUSTOMER_CARE_STAFF_FILTER_API, CUSTOMER_CATEGORY, CUSTOMER_HOTEL_FILTER_API, CUSTOMER_ID_TYPE_ICONS, CUSTOMER_HOTEL_PARAM, CUSTOMER_NAME_SEARCH_DELAY_MS, CUSTOMER_PAGE_SIZE, CustomerDTO, CustomerGuestClassOption,
 } from './customer.model';
 import { CustomerService } from './customer.service';
 import {
@@ -30,6 +32,11 @@ import {
 import { CustomerEditComponent } from './edit/customer-edit.component';
 import { CustomerConsentComponent } from './consent/customer-consent.component';
 import { CustomerPartnerComponent } from './partner/customer-partner.component';
+import { canCopyFromHotel, copyAllowed, copySelection } from './customer-ops.util';
+import { CustomerAnonymizeComponent } from './anonymize/customer-anonymize.component';
+import { CustomerAnonymizeBatchComponent } from './anonymize-batch/customer-anonymize-batch.component';
+import { CustomerMergeComponent } from './merge/customer-merge.component';
+import { CustomerCopyComponent } from './copy/customer-copy.component';
 
 @Component({
   selector: 'app-customer',
@@ -53,7 +60,7 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
     col('hotelName', { width: '170px', sortable: false, cell: cellText(), find: findSelectApi(CUSTOMER_HOTEL_FILTER_API, { param: CUSTOMER_HOTEL_PARAM }) }),
     // Ô hai dòng (tên hiển thị + số giấy tờ) vẽ ở `#cellTpl`; ô lọc là ô tìm nhanh ở `#findTpl`.
     col('fullName', { width: '230px', sticky: true, cell: cellName(), find: findText() }),
-    col('identificationType', { width: '160px', sortable: false, cell: cellCategory(CUSTOMER_CATEGORY.identificationType, { pill: true }) }),
+    col('identificationType', { sortable: false, cell: cellCategory(CUSTOMER_CATEGORY.identificationType, { pill: true, icons: CUSTOMER_ID_TYPE_ICONS }) }),
     col('phone', { width: '130px', cell: cellText() }),
     col('email', { width: '190px', cell: cellText() }),
     col('nationalityId', { width: '150px', cell: cellCategory(CUSTOMER_CATEGORY.nationality), find: findSelect(CUSTOMER_CATEGORY.nationality, { multi: true }) }),
@@ -106,7 +113,7 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
   override initGetRoleKey() {
     super.initGetRoleKey();
     const declared = (this.categoryData?.roleControllers ?? []).some((m: any) => m.id === this.moduleName);
-    if (declared) for (const a of ['Index', 'Detail', 'Create', 'Edit', 'Delete', 'Export']) this.roleKey[a] ??= `__no-role-${a}__`;
+    if (declared) for (const a of ['Index', 'Detail', 'Create', 'Edit', 'Delete', 'Export', 'Anonymize', 'Merge', 'Copy']) this.roleKey[a] ??= `__no-role-${a}__`;
   }
 
   /** Dựng màn danh sách: gắn service vào lớp nền. Không gọi API ở đây — quyền chỉ biết sau `ngOnInit`. */
@@ -286,6 +293,10 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
       { ...addBtn(() => this.openEditDialogLocal(null), this.roleKey.Create), disabled, tooltip: why },
       { ...exportBtn(() => this.exportList(), this.roleKey.Export), disabled, tooltip: why },
       { ...importBtn(() => this.openImport(), this.roleKey.Edit), disabled, tooltip: why },
+      pageBtn('group_remove', this.translate.instant('customer.pageAnonymizeBatch'), () => this.openAnonymizeBatch(), { role: this.roleKey.Anonymize, color: 'danger', disabled, tooltip: why }),
+      pageBtn('content_copy', this.translate.instant('customer.pageCopy'), () => this.openCopy(), {
+        role: this.roleKey.Copy, disabled: !this.canCopy, tooltip: this.canCopy ? undefined : this.translate.instant('customer.copyHint'),
+      }),
       this.historyPageAction,
       ...this.basePageActions,
       this.baseHelpAction,
@@ -301,6 +312,12 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
       }),
       rowBtn('handshake', (el: CustomerDTO) => this.openCreatePartner(el), {
         label: this.translate.instant('customer.rowCreatePartner'), role: this.partnerEditRole, show: (el: CustomerDTO) => !this.rowLocked(el) && this.hasRole(this.partnerIndexRole),
+      }),
+      rowBtn('call_merge', (el: CustomerDTO) => this.openMerge(el), {
+        label: this.translate.instant('customer.rowMerge'), role: this.roleKey.Merge, show: (el: CustomerDTO) => !this.rowLocked(el),
+      }),
+      rowBtn('person_off', (el: CustomerDTO) => this.openAnonymize(el), {
+        label: this.translate.instant('customer.rowAnonymize'), role: this.roleKey.Anonymize, color: 'danger', show: (el: CustomerDTO) => !this.rowLocked(el),
       }),
       this.historyRowAction,
     ];
@@ -365,6 +382,62 @@ export class CustomerComponent extends BaseMainModuleComponent<CustomerDTO, Cust
   openCreatePartner(row: CustomerDTO) {
     if (this.rowLocked(row) || !this.hasRole(this.partnerEditRole) || !this.hasRole(this.partnerIndexRole)) return;
     super.openEditDialog(CustomerPartnerComponent, row, 'dialog-lg', undefined, { viewedHotelId: this.viewedHotelId, partnerEditRole: this.partnerEditRole });
+  }
+
+  // ── ĐỢT 2 (A-121): ẩn danh hoá · lô · gộp · sao chép ─────────────────────────
+
+  /** Sau khi hộp đợt 2 đóng: có ghi ⇒ tải lại lưới; «Xem ở khách sạn của tôi» ⇒ bỏ ô lọc Khách sạn rồi tìm (UI-03-08-6). */
+  private afterOpsClosed(result: unknown): void {
+    if (this.destroyed) return;
+    const r = (result ?? {}) as { reload?: unknown; viewMine?: unknown };
+    if (r.viewMine === true) {
+      this.setFindParam(CUSTOMER_HOTEL_PARAM, null);
+      this.search();
+      return;
+    }
+    if (r.reload === true) this.searchPage();
+  }
+
+  /** Mở hộp «Ẩn danh hoá khách» (M7, dialog-lg) — chỉ dòng ghi được của khách sạn của vai trò, quyền Anonymize. */
+  openAnonymize(row: CustomerDTO) {
+    if (this.rowLocked(row) || !this.hasRole(this.roleKey.Anonymize)) return;
+    super.openEditDialog(CustomerAnonymizeComponent, row, 'dialog-lg', (result) => this.afterOpsClosed(result), { currentHotelId: this.currentHotelId });
+  }
+
+  /** Mở hộp «Ẩn danh hoá theo lô» (M8, dialog-2xl) — màn ghi được, quyền Anonymize. */
+  openAnonymizeBatch() {
+    if (this.readOnly || !this.hasRole(this.roleKey.Anonymize)) return;
+    super.openEditDialog(CustomerAnonymizeBatchComponent, null, 'dialog-2xl', (result) => this.afterOpsClosed(result), { currentHotelId: this.currentHotelId });
+  }
+
+  /** Mở hộp «Gộp khách» (M9, dialog-xl) — hồ sơ A = dòng; quyền Merge (ô tìm hồ sơ còn lại cần thêm Index — màn đã có). */
+  openMerge(row: CustomerDTO) {
+    if (this.rowLocked(row) || !this.hasRole(this.roleKey.Merge)) return;
+    super.openEditDialog(CustomerMergeComponent, row, 'dialog-xl', (result) => this.afterOpsClosed(result), { currentHotelId: this.currentHotelId });
+  }
+
+  /** Khách đã chọn THUỘC khách sạn của lượt tải gần nhất (lessons #14 / #19). */
+  private get copyIds(): number[] {
+    return copySelection(this.selection.selected, this.loadedHotelId ?? null);
+  }
+
+  /** «Sao chép về khách sạn của tôi» bật được: đang xem khách sạn KHÁC (lý do chỉ đọc `otherHotel`) và đã chọn ≥ 1 khách của khách sạn đó (R-03-08-2/3). */
+  get canCopy(): boolean {
+    return copyAllowed(this.lockReason, this.copyIds.length, canCopyFromHotel(this.hotelOptions, this.loadedHotelId ?? null));
+  }
+
+  /** Mở hộp sao chép (M12, dialog-xl, disableClose) với khách đã chọn của khách sạn nguồn. */
+  openCopy() {
+    const source = this.loadedHotelId ?? null;
+    if (!this.canCopy || source === null || !this.hasRole(this.roleKey.Copy)) return;
+    const ids = new Set(this.copyIds);
+    super.openEditDialog(CustomerCopyComponent, null, 'dialog-xl', (result) => this.afterOpsClosed(result), {
+      currentHotelId: this.currentHotelId,
+      targetHotelName: hotelNameOf(this.hotelOptions, this.currentHotelId) || (this.currentHotelId !== null ? `#${this.currentHotelId}` : ''),
+      sourceHotelId: source,
+      sourceHotelName: this.viewedHotelName,
+      rows: this.selection.selected.filter((x: CustomerDTO) => ids.has(x.id)),
+    });
   }
 
   /** Xuất Excel theo bộ lọc (R-03-03-62) — chỉ khách sạn đang làm việc. */

@@ -1,0 +1,30 @@
+{
+  "SheetName": "So_dem_luu_tru",
+  "FileName": "BaoCaoSoDemLuuTru",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Loại phòng"
+    },
+    {
+      "PropertyName": "Stays",
+      "Header": "Số phòng-đơn"
+    },
+    {
+      "PropertyName": "Nights",
+      "Header": "Tổng số đêm"
+    },
+    {
+      "PropertyName": "AverageNights",
+      "Header": "Số đêm trung bình"
+    },
+    {
+      "PropertyName": "Guests",
+      "Header": "Tổng số khách"
+    },
+    {
+      "PropertyName": "AverageGuests",
+      "Header": "Số khách trung bình"
+    }
+  ]
+}

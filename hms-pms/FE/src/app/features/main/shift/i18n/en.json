@@ -181,7 +181,8 @@
     },
     "cut": {
       "at": "Closed at",
-      "by": "Closed by"
+      "by": "Closed by",
+      "unknown": "Unknown"
     },
     "movement": {
       "createdDate": "Recorded at",
@@ -297,7 +298,8 @@
       "signGiver": "Handing over",
       "signReceiver": "Taking over",
       "signManager": "Manager",
-      "editsTruncated": "Showing only the latest {{shown}} edits ({{total}} in total)"
+      "editsTruncated": "Showing only the latest {{shown}} edits ({{total}} in total)",
+      "movementsTruncated": "Showing the {{shown}} most recent movements ({{total}} in total)"
     },
     "setting": {
       "useThreshold": "Use a difference threshold",

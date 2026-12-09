@@ -1,0 +1,69 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Declaration module                            (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## StayDeclaration (root, IAggregateRoot, IHotelScoped) — model + EF + repository ĐÃ CÓ (#11, dùng nguyên — B2); #37 sở hữu: thêm truy vấn + chỉ mục EF
+## ├── StayDeclarationHistory (con 1-N, IHotelScoped, CHỈ GHI THÊM, AUD2) — TẠO MỚI
+## └── StayDeclarationExport  (lô xuất, IHotelScoped, AUD2; hồ sơ trỏ qua LastExportId) — TẠO MỚI
+## (đọc) ReservationRoom · ReservationRoomCustomer · Customer · Reservation · Room · Hotel · StayDeclarationSetting · TimeSystem (VW-01) · Nationality (lõi)
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08): dùng nguyên CommandRequestGuard
+##
+## Atomic API scopes:
+##   Refresh / làm mới trước lệnh ghi → mỗi phòng-đơn (hoặc mỗi đơn khi bấm Làm mới) MỘT giao dịch (TX-17, R-07-01-25): INSERT / UPDATE StayDeclaration + INSERT StayDeclarationHistory
+##   Export → mỗi lô: giao dịch A (INSERT StayDeclarationExport Creating + UPDATE hồ sơ → Đã xuất + lịch sử EXPORT + nhật ký) → đọc giấy tờ + ghi file NGOÀI giao dịch → giao dịch C (kết quả lô, hồ sơ lỗi → Lỗi + lịch sử) (R-07-02-6…18)
+##   Confirm / ReportError / Retry / Redeclare → làm mới phòng-đơn → MỘT giao dịch: so-sánh-rồi-ghi từng hồ sơ + lịch sử + nhật ký + CommandRequest(OK) (R-07-03-17)
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — Declaration (Khai báo lưu trú)
+## Nguồn: PRD.md v1 · F-07-01, 02, 03, 04, 06, 07 (R-07-0n-*) · prep-prompt.md (DEV CHỐT 1–7, A-120) · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #37, lượt 1: spec + be)
+
+module:
+  name: Declaration                       # = thư mục spec = controller = screens.yaml module; quyền Declaration/<Action>
+  rootEntity: StayDeclaration
+  modulePrefix: App
+  moduleName: Main                        # D1: tên LOGIC → route api/main, FE features/main/declaration; mã sinh vào {app_module} (S1)
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: StayDeclaration
+  description: "Hồ sơ khai báo lưu trú của khách đã đến (MOD-07): danh sách cần khai báo + làm mới, xuất file khai báo theo lô (không gửi cổng), xác nhận / báo lỗi / thử lại / khai báo lại, nhắc quá hạn, ba thẻ dữ liệu cá nhân chỉ đọc, danh sách khách lưu trú giao công an. KHÔNG tạo / sửa / xoá trực tiếp."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures: [refresh, export-file, state-actions, overdue, personal-data-views, guest-list]
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: ReservationRoom,         modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }          # chi-doc (VW-03): trạng thái, giờ đến / đi (R-07-01-4, 11, 12)
+  - { entity: ReservationRoomCustomer, modulePrefix: App, moduleName: Main, repo: IReservationRoomCustomerRepository }  # chi-doc (VW-21): khách trong phòng, NoIdDocument
+  - { entity: Customer,                modulePrefix: App, moduleName: Main, repo: ICustomerRepository }                 # chi-doc (VW-09 / VW-18): chỉ các cột của R-07-01-35, R-07-07-16
+  - { entity: Reservation,             modulePrefix: App, moduleName: Main, repo: IReservationRepository }              # chi-doc: BookingReference
+  - { entity: Room,                    modulePrefix: App, moduleName: Main, repo: IRoomRepository }                     # chi-doc: số phòng
+  - { entity: Hotel,                   modulePrefix: App, moduleName: Main, repo: IHotelRepository }                    # chi-doc: tên / địa chỉ / MST (F-07-07), MaxRoomsPerReservation
+  - { entity: StayDeclarationSetting,  modulePrefix: App, moduleName: Main, repo: IStayDeclarationSettingRepository }   # chi-doc (#36): hạn, giữ file, năm lưu, ngưỡng tuổi, bộ chuyển đổi
+  - { entity: CommandRequest,          modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }           # doc-ghi (DC-08)
+  - { entity: Nationality,             modulePrefix: PTCore, moduleName: Category, repo: INationalityRepository }       # chi-doc, lõi (A-58): mã, tên, IsMainCurrency (A-15)
+  - { entity: TimeSystem,              modulePrefix: App, moduleName: Main, repo: ITimeSystemView }                     # chi-doc (VW-01): ngày hệ thống
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+validation:
+  uniqueFields: []                        # khoá duy nhất (HotelId, ReservationRoomId, CustomerId) do máy chủ giữ khi làm mới — không có lệnh tạo từ người dùng
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+categoryData:
+  enums: [EStayDeclarationStatus, EStayDeclarationExportResult, EIdentificationType]
+  sqlCache: []                            # entity theo khách sạn: KHÔNG [CategorySql] (A-84 mục 4)
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): ba entity cài IHotelScoped; repository kế thừa HotelScopedRepository; HotelId = khách sạn của vai trò (A-83), KHÔNG do client gửi.
+    Truy vấn nối Reservation / Room trong repository dùng tập khác của cùng ngữ cảnh (bộ lọc khách sạn trung tâm). KHÔNG UpdateWhereAsync / ExecuteUpdate; dịch vụ KHÔNG tiêm IPmsDbContext.
+  refresh: |
+    Bước làm mới chung (DeclarationRefresher) đọc phòng-đơn → khách trong phòng → khách (chỉ cột của R-07-01-35) → quốc tịch, tính MissingCodes / ContentVersion / Status theo DeclarationRules (hàm thuần), ghi trong MỘT giao dịch RepeatableRead (khoá chia sẻ các hàng Customer đã đọc giữ tới commit — TX-17).
+    KHÔNG tin payload sự kiện (R-07-01-10). Bên nhận EV-* CHƯA nối (decisions #9).
+  idempotency: |
+    Lệnh ghi (Refresh không tính) mang RequestId ≤ 64: tra TRƯỚC khi ghi; đã OK ⇒ kết quả cũ (ERR-DUP). ResultJson chỉ chứa Id hồ sơ / lô + mã lý do, KHÔNG họ tên / số giấy tờ (DEV CHỐT 4).
+  personalData: |
+    Nhật ký lõi: mỗi hồ sơ đổi trạng thái một dòng «Trạng thái: X → Y» kèm mã hồ sơ; Ghi chú / Lý do báo lỗi ⇒ «Ghi chú: đã đổi» / «Thông điệp lỗi: đã đổi»; lý do Khai báo lại ghi nguyên văn theo SRS (R-07-03-16, 23 — ngoại lệ có chủ đích).
+    Tên file KhaiBaoLuuTru_<HotelId>_<yyyyMMdd_HHmmss>.xml; số giấy tờ chỉ ở bộ nhớ của lệnh và trong file tạm (R-07-02-7, 14).
+  plugs: |
+    F-07-06: IStayDeclarationPersonalDataHandler (ẩn danh hoá EV-24, gộp khách EV-30) — CHỈ interface (DEV CHỐT 3). NA-05 / NA-31: INightAuditCheck đăng ký vào GATE-05 (Close) mức Cảnh báo. GATE-06 / GATE-11 / VW-15: backlog.

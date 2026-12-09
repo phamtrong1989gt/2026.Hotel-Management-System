@@ -6,7 +6,7 @@ controller: Customer
 route: api/main/Customer
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE đủ chức năng 2026-12-01 (D-32, D-57 ở MODULES.md, A-67, A-121, A-129)
 phu_thuoc: [1]
 features: [F-03-03, F-03-04, F-03-05, F-03-07, F-03-08]
 tables:

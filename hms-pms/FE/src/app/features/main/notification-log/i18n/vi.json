@@ -1,0 +1,166 @@
+{
+  "notification-log": {
+    "title": "Nhật ký gửi thông báo",
+    "title-l": "Danh sách nhật ký gửi thông báo",
+    "tabs": {
+      "log": "Nhật ký gửi thông báo",
+      "schedule": "Tác vụ theo lịch",
+      "alerts": "Cảnh báo vận hành"
+    },
+    "statuses": {
+      "1": "Đã gửi",
+      "2": "Lỗi",
+      "3": "Bỏ qua",
+      "4": "Thư trả lại"
+    },
+    "channels": {
+      "0": "Email",
+      "1": "SMS",
+      "2": "Nội bộ"
+    },
+    "triggers": {
+      "EV-01": "Đặt phòng thành công",
+      "CHECKIN_REMINDER": "Nhắc trước ngày Check-in",
+      "EV-03": "Chào mừng khi Check-in",
+      "CHECKOUT_REMINDER": "Nhắc trước giờ Check-out",
+      "EV-12": "Hoá đơn điện tử đã phát hành",
+      "EV-09": "Phòng-đơn bị huỷ hoặc không đến",
+      "BIRTHDAY_GREETING": "Chúc mừng sinh nhật",
+      "EV-13": "Cảnh báo tồn kho âm",
+      "EV-23": "Cảnh báo đóng ngày lỗi",
+      "EV-20": "Đơn đã thay đổi",
+      "EV-14": "Cảnh báo ca đóng có chênh lệch",
+      "HOLD_UNTIL": "Nhắc hạn giữ phòng",
+      "EV-10": "Cảnh báo đóng ngày có cảnh báo",
+      "EV-32": "Cảnh báo đơn kênh bán hết phòng"
+    },
+    "id": "ID",
+    "createdDate": "Thời điểm",
+    "triggerName": "Loại thông báo",
+    "channel": "Kênh",
+    "status": "Trạng thái",
+    "reasonName": "Lý do",
+    "recipientAddress": "Địa chỉ nhận / mã đặt phòng",
+    "bookingReference": "Mã đặt phòng",
+    "attemptNo": "Lần gửi",
+    "templateId": "Mẫu",
+    "isManualResend": "Gửi lại bằng tay",
+    "errorMessage": "Thông điệp lỗi",
+    "providerCode": "Nhà cung cấp",
+    "providerMessageId": "Mã tin của nhà cung cấp",
+    "sentDate": "Thời điểm gửi",
+    "isAddressMasked": "Đã che địa chỉ",
+    "customerId": "Mã khách",
+    "reservationRoomId": "Phòng-đơn",
+    "eInvoiceId": "Hoá đơn",
+    "batchId": "Mã lô",
+    "sourceEventId": "Mã sự kiện",
+    "renderedSubject": "Tiêu đề",
+    "renderedBody": "Nội dung",
+    "previousLogId": "Dòng nguồn",
+    "followUpLogId": "Dòng nối tiếp",
+    "isHighAlert": "Cảnh báo cao",
+    "currentAddress": "Địa chỉ hiện tại",
+    "newEmail": "Email mới *",
+    "newPhone": "Số điện thoại mới *",
+    "newAddress": "Địa chỉ mới *",
+    "reason": "Lý do *",
+    "hotel": "Khách sạn",
+    "businessDate": "Ngày hệ thống",
+    "view": "Xem",
+    "empty": "Chưa có thông báo nào trong khoảng ngày này",
+    "emptyFiltered": "Không có dòng nhật ký khớp bộ lọc",
+    "clearFilter": "Xóa bộ lọc",
+    "loadError": "Không tải được dữ liệu",
+    "loadErrorHint": "Kiểm tra kết nối rồi thử lại",
+    "chipsLabel": "Lọc theo trạng thái",
+    "chipAria": "Trạng thái {{name}}: {{count}} dòng",
+    "err": {
+      "range": {
+        "invalid": "Ngày không hợp lệ",
+        "reversed": "Đến ngày phải không nhỏ hơn Từ ngày",
+        "tooLong": "Khoảng ngày tối đa 92 ngày"
+      },
+      "searchTooShort": "Nhập ít nhất 3 ký tự",
+      "addressRequired": "Địa chỉ mới không được để trống",
+      "emailInvalid": "Email không hợp lệ",
+      "smsInvalid": "Số điện thoại không hợp lệ",
+      "reason": {
+        "required": "Lý do không được để trống",
+        "length": "Lý do tối đa 500 ký tự",
+        "personal": "Không nhập email hoặc số điện thoại vào lý do"
+      }
+    },
+    "detailDialog": {
+      "title": "Thông báo {{name}}",
+      "hasFollowUp": "Đã có dòng nối tiếp — xem dòng nối tiếp để gửi lại.",
+      "masked": "Địa chỉ đã bị xoá nên không gửi lại được."
+    },
+    "section": {
+      "notification": "Thông báo",
+      "result": "Kết quả",
+      "recipient": "Người nhận",
+      "object": "Đối tượng",
+      "alert": "Nội dung cảnh báo"
+    },
+    "resend": "Gửi lại",
+    "resendOther": "Gửi lại tới địa chỉ khác",
+    "resendDialog": {
+      "title": "Gửi lại thông báo?",
+      "note": "Thông báo sẽ được gửi lại tới {{address}} qua {{channel}}. Một dòng mới được ghi vào nhật ký, dòng hiện tại không đổi.",
+      "ok": "Xác nhận gửi"
+    },
+    "resendOtherDialog": {
+      "title": "Gửi lại tới địa chỉ khác",
+      "note": "Gửi tới địa chỉ khác là thao tác nhạy cảm: phải nêu lý do; hệ thống không đổi dữ liệu khách hay hoá đơn và không ghi địa chỉ vào nhật ký thao tác.",
+      "ok": "Xác nhận gửi"
+    },
+    "willSendTo": "Sẽ gửi tới: {{address}}",
+    "reasonHint": "Không nhập email hoặc số điện thoại vào lý do",
+    "resendDone": "Đã gửi lại thông báo",
+    "duplicate": "Yêu cầu này đã được xử lý trước đó — không gửi thêm",
+    "failed": "Thao tác không thành công",
+    "forbidden": "Bạn không có quyền thực hiện thao tác này",
+    "lostResponse": "Không nhận được phản hồi — bấm lại để gửi tiếp (không gửi trùng)",
+    "close": "Đóng",
+    "cancel": "Hủy",
+    "yes": "Có",
+    "no": "Không",
+    "reload": "Làm mới",
+    "runNow": "Chạy ngay",
+    "runNowDialog": {
+      "title": "Chạy ngay tác vụ quét nhắc?",
+      "note": "Quét một lần bốn loại mốc của khách sạn đang mở, cùng giờ gửi đã đặt ở quy tắc. Nhắc đã gửi không gửi lại.",
+      "ok": "Xác nhận chạy"
+    },
+    "runNowDone": "Đã quét: {{candidates}} ứng viên, {{emitted}} nhắc đã phát",
+    "schedule": {
+      "title": "Tác vụ theo lịch và nhắc",
+      "band": "Ngày hệ thống {{date}} · giờ hiện tại {{now}} · chu kỳ quét {{interval}} phút",
+      "missingBusinessDay": "Khách sạn chưa có ngày hệ thống",
+      "activeRuleCount": "Quy tắc hoạt động",
+      "lastScanAt": "Lần quét gần nhất",
+      "lastCandidateCount": "Số ứng viên",
+      "lastEmittedCount": "Số nhắc đã phát",
+      "lastError": "Lỗi gần nhất",
+      "daySkipSince": "Chưa đóng ngày từ",
+      "jobNotConfigured": "Chưa cấu hình tài khoản chạy job — quét tự động, tự thử lại, che hết hạn KHÔNG chạy"
+    },
+    "markSeen": "Đánh dấu đã xem",
+    "alerts": {
+      "title": "Cảnh báo vận hành",
+      "newBadge": "{{n}} mới",
+      "empty": "Chưa có cảnh báo nào trong khoảng ngày này",
+      "emptyFiltered": "Không có cảnh báo khớp bộ lọc",
+      "renderError": "Lỗi dựng nội dung",
+      "trigger": "Loại cảnh báo",
+      "isHighAlert": "Cảnh báo cao",
+      "high": "Cao",
+      "onlyHigh": "Chỉ cảnh báo cao",
+      "filterLabel": "Lọc cảnh báo"
+    },
+    "alertDialog": {
+      "title": "Nội dung cảnh báo"
+    }
+  }
+}

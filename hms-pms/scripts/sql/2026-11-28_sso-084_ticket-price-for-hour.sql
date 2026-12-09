@@ -1,4 +1,6 @@
 /*
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: TicketPriceForHour → «Thiết lập» ▸ «Bảng giá». Tên vùng gốc cũ «Bảng giá» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-28 — sso-084 (PMS): ĐĂNG KÝ CHỨC NĂNG «Giá theo giờ» (TicketPriceForHour — MOD-04 · F-04-02, module #22) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO.
        TicketPriceForHour — tiêu đề giá giờ, mốc giờ và tham số giá giờ: xem (Index) · thêm, sửa, bật tắt, ngừng hàng loạt, lưu tham số (Edit) · xoá, xoá hàng loạt (Delete). Không Detail / Export / Import (dev chốt 2026-11-27: không Xuất / Nhập Excel).
    Nguồn quyền: _contracts/modules/TicketPriceForHour/api.yaml (mọi action đọc, kể cả GetSetting => Index · Create, Edit, BatchDeactivate, SaveSetting, mốc Create / Edit => Edit · Delete, BatchDelete, mốc Delete => Delete).
@@ -17,7 +19,7 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Bảng giá» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Bảng giá» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller TicketPriceForHour — chưa có (AppId, Id) thì thêm.
      3. adm.RoleAction     ba hành động Index / Edit / Delete — chưa có thì thêm.
      4. Kiểm lại hình dạng cuối và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
@@ -64,7 +66,9 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('BGIA', NULL, N'Bảng giá', N'payments', N'Vùng menu: bảng giá của khách sạn (giá theo ngày, giá theo giờ, phụ phí) — MOD-04', 4, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Bảng giá».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('BG', 'TL', N'Bảng giá', N'payments', N'Nhóm: giá theo ngày, giá theo giờ, phụ phí đến sớm và về muộn (MOD-04)', 3, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0, 1)
@@ -73,7 +77,7 @@ INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL DEFAULT 1);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'TicketPriceForHour', 'BGIA', N'Giá theo giờ', N'Tiêu đề giá giờ theo loại phòng và nhóm nguồn khách, mốc giờ với bảy giá theo thứ, tham số giá giờ của khách sạn; bật tắt, ngừng hàng loạt, xoá', 2, N'timer', N'ticket-price-for-hour', 0, 1);
+    (N'TicketPriceForHour', 'BG', N'Giá theo giờ', N'Tiêu đề giá giờ theo loại phòng và nhóm nguồn khách, mốc giờ với bảy giá theo thứ, tham số giá giờ của khách sạn; bật tắt, ngừng hàng loạt, xoá', 2, N'timer', N'ticket-price-for-hour', 0, 1);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

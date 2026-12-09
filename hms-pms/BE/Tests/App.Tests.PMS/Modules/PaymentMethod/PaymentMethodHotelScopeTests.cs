@@ -67,7 +67,7 @@ public sealed class PaymentMethodHotelScopeTests : IDisposable
         var sameName = await _rig.Request(Dept1).Service.Create(new CreatePaymentCommand { Code = "KHAC", Name = "Tien mat quay" });
         sameName.Status.Should().BeFalse();
         sameName.Field.Should().Be("Name");
-        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditPaymentCommand { Id = own, Code = "THE", Name = "The", Status = true });
+        var reuseOnEdit = await _rig.Request(Dept1).Service.Edit(new EditPaymentCommand { Id = own, Code = "THE", Name = "The", Status = true, ExpectedUpdatedDate = _rig.Stamp(own) });
         reuseOnEdit.Status.Should().BeTrue("Mã / Tên chỉ có ở khách sạn khác thì sửa sang được: " + reuseOnEdit.Message);
 
         _rig.Rows("SELECT HotelId, Code FROM \"Payment\" ORDER BY Id").Should().Equal("1|THE", "2|TIEN_MAT", "2|THE");
@@ -82,7 +82,7 @@ public sealed class PaymentMethodHotelScopeTests : IDisposable
         var actions = new Dictionary<string, Func<PaymentMethodRequest, Task<bool>>>
         {
             ["GetById"] = async r => (await r.Service.GetById(foreign)).Status,
-            ["Edit"] = async r => (await r.Service.Edit(new EditPaymentCommand { Id = foreign, Code = "THE", Name = "Bi doi", Status = false })).Status,
+            ["Edit"] = async r => (await r.Service.Edit(new EditPaymentCommand { Id = foreign, Code = "THE", Name = "Bi doi", Status = false, ExpectedUpdatedDate = _rig.Stamp(foreign) })).Status,
             ["Delete"] = async r => (await r.Service.Delete(foreign)).Status,
             ["CountReferences"] = async r => (await r.Service.CountReferences(foreign)).Status,
             ["CountReferencesBatch"] = async r => (await r.Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [own, foreign] })).Status,
@@ -121,7 +121,7 @@ public sealed class PaymentMethodHotelScopeTests : IDisposable
     {
         var own = await _rig.CreateAsync(Dept1, "THE", "The");
         var edit = _rig.Request(Dept1);
-        var edited = await edit.Service.Edit(new EditPaymentCommand { Id = own, Code = "THE", Name = "Doi ten", Status = true });
+        var edited = await edit.Service.Edit(new EditPaymentCommand { Id = own, Code = "THE", Name = "Doi ten", Status = true, ExpectedUpdatedDate = _rig.Stamp(own) });
         edited.Status.Should().BeTrue(edited.Message + edit.Errors);
         _rig.Rows("SELECT HotelId, Name FROM \"Payment\"").Should().Equal("1|Doi ten");
 

@@ -68,6 +68,7 @@
     "channelOff": "Off",
     "deactivatedNote": "This hotel is inactive and hidden from the hotel pickers. Turn the Status switch back on and press Save to use it again.",
     "deactivateBlockedChannel": "Turn off the sales channel connection before taking the hotel out of use",
+    "channelOnInactive": "The hotel is deactivated — the sales channel connection can only be turned off; reactivate the hotel first.",
     "timeFormat": "Time must be in HH:mm format from 00:00 to 23:59",
     "loadError": "Could not load the hotel",
     "loadErrorHint": "Check your network connection and try again.",
@@ -96,6 +97,7 @@
       "checkInUndoWithinMinutes": "Undoing a check-in is only allowed within this many minutes after the check-in was recorded. After that it is blocked. From 1 to 1440 minutes, default 15.",
       "bookingTerms": "Up to 2000 characters, line breaks included ({{n}}/2000). Blank: the booking confirmation does not print this part. A change applies only to notifications or printouts created afterwards.",
       "channel": "Takes effect as soon as you confirm, is not part of the Save button, and always asks for a reason. On: the hotel's sales channel connection screen appears and the connection starts unconfigured. Off: all syncing stops, data is kept and the channel keeps its old numbers. While it is on, the hotel cannot be deactivated.",
+      "channelInactive": "The hotel is deactivated — the sales channel connection can only be turned off. Reactivate the hotel (Status + Save) before turning the connection on.",
       "rateCreate": "The system sets 5% and 10% when the hotel is created.",
       "rateLoading": "Loading the levels in use...",
       "rateNotAssigned": "Your current unit is not assigned to any hotel, so the default levels cannot be chosen — assign this unit to a hotel and try again.",
@@ -181,9 +183,12 @@
       "open": "Open {{name}}"
     },
     "refTable": {
+      "AdvancedNote": "Advanced notes",
       "BatchOperation": "Batch operations",
+      "BookingStatus": "Booking sources",
       "CommandRequest": "Duplicate-write guards",
       "Complaint": "Complaints",
+      "ComplaintCategory": "Complaint categories",
       "Customer": "Customers",
       "CustomerChannelConsent": "Customer notification consents",
       "EInvoice": "E-invoices",
@@ -200,6 +205,7 @@
       "Floor": "Floors",
       "FolioPageInfo": "Folio page information",
       "FolioSetting": "Folio settings",
+      "GuestClass": "Guest classes",
       "HotelServiceBinding": "Configured service bindings",
       "NightAuditLog": "Night audit logs",
       "NotificationAlertSeen": "Alert seen markers",
@@ -213,6 +219,7 @@
       "PartnerGroup": "Partner groups",
       "PartnerReceipt": "Partner receipts",
       "PartnerReceiptAllocation": "Partner receipt allocations",
+      "Payment": "Payment methods",
       "Product": "Products",
       "Reservation": "Reservations",
       "ReservationRoom": "Reservation rooms",
@@ -248,6 +255,7 @@
       "TimeSystem": "System dates",
       "Transaction": "Transactions",
       "TransactionItem": "Transaction lines",
+      "Unit": "Units of measure",
       "Warehouse": "Warehouses",
       "Zone": "Zones"
     }

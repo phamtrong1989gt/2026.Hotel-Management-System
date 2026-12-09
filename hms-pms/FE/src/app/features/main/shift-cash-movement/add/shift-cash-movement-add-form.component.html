@@ -1,0 +1,42 @@
+<!-- add/shift-cash-movement-add-form.component.html — M2 «Hộp ghi khoản» (form-dialog create-only, dialog-md; ux/kinds/form-dialog). Một nhóm ô; Người nhận CHỈ ở Nộp két.
+     Đầu thân: thông điệp chặn / lỗi (giữ mọi giá trị) · dải «Ca của bạn mở lúc …» · g-note của khoản Chi. Footer: «Xác nhận ghi» + Đóng (KHÔNG «Lưu và thêm mới»). -->
+<g-dialog-header [data]="data" [title]="titleText" [icon]="isDrop ? 'savings' : 'payments'" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (state === 'loading') {
+    <g-skeleton [rows]="3" />
+  } @else if (state === 'failed') {
+    <g-error-state title="shift-cash-movement.loadError.title" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      @if (context?.hasShift) {
+        <p class="g-text--muted g-m-0">{{ openedText }}</p>
+      }
+      @if (!isDrop) {
+        <div class="g-note g-note--info" role="status">
+          <mat-icon>info</mat-icon>
+          <span class="g-note__body">{{ 'shift-cash-movement.payoutNote' | translate }}</span>
+        </div>
+      }
+      <section class="g-fg">
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" />
+        </div>
+        @if (isDrop) {
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="text" [options]="controlOptions.recipient" />
+          </div>
+        }
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Add" [saveApi]="saveApi" [saveLabel]="'shift-cash-movement.confirmAdd' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="state === 'loading'" [closeAction]="close.bind(this)" />

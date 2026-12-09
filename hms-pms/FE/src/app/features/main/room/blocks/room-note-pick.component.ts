@@ -1,6 +1,7 @@
 // room-note-pick.component.ts — M9 «Hộp chọn ghi chú nâng cao» (RoomAdvancedNote screens.yaml RoomAdvancedNoteForm, form-dialog create, dialog-sm compact; UI/UX HOÃN — bản cơ bản theo ux/kinds/form-dialog).
 // MỘT ô «Ghi chú» = `ct-select-for-api` (tìm theo mã / tên — SearchNotes; chỉ nhãn đang Sử dụng và CHƯA gắn cho phòng, R-02-08-1/3). DÙNG THẲNG ct-select-for-api (không CVA ⇒ `[errorText]` để lỗi máy chủ «Chỉ gắn được ghi chú đang sử dụng» /
-// Danh sách nhãn THEO KHÁCH SẠN (A-97): nạp bằng bộ nạp theo SỐ LƯỢT; hộp ghi đè `onContextChanged` — làm mới tài khoản / quyền thì bỏ nhãn đang chọn và nạp lại, «Tải lại tất cả» thì nạp lại.
+// Danh sách nhãn THEO KHÁCH SẠN (A-97): nạp bằng bộ nạp theo SỐ LƯỢT `createTurnLoader`; hộp ghi đè `onContextChanged` theo `pickContextEffect` (decisions #9): đổi khách sạn ⇒ KHOÁ hộp + báo `room.blocks.hotelChanged`;
+// làm mới tài khoản CÙNG khách sạn ⇒ giữ nhãn đang chọn; «Tải lại tất cả» ⇒ nạp lại.
 // «Phòng đã có ghi chú này» hiện dưới ô). Nút Lưu khoá khi chưa chọn nhãn / đang xử lý (footer). Lưu = Create của RoomAdvancedNote (quyền Edit CỦA controller con, KHÔNG quyền Room); thành công ⇒ footer toast + đóng và trả phong bì cho khối cha tải lại.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
@@ -16,7 +17,8 @@ import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-f
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { CreateRoomAdvancedNotePayload, RoomAdvancedNoteDTO, RoomAdvancedNoteOptionDTO } from './room-blocks.model';
 import { RoomAdvancedNoteService } from './room-advanced-note.service';
-import { applyRoomNoteContext, buildNotePayload, createRoomNoteLoader, idOrNull } from './room-blocks.util';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+import { buildNotePayload, createTurnLoader, idOrNull, pickContextEffect } from './room-blocks.util';
 
 @Component({
   selector: 'app-room-note-pick',
@@ -40,8 +42,14 @@ export class RoomNotePickComponent
 
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Đơn vị (khách sạn) lúc mở hộp — so với đơn vị hiện tại bằng `sameHotel` (lessons #25). */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Đã đổi khách sạn khi hộp đang mở ⇒ hộp KHOÁ (ô chọn khoá, footer chỉ còn Đóng, Lưu bị chặn) + hiện `room.blocks.hotelChanged`. */
+  hotelChanged = false;
+
   /** Bộ nạp nhãn theo SỐ LƯỢT: phản hồi muộn (của khách sạn trước) không đè danh sách mới. */
-  private readonly noteLoader = createRoomNoteLoader<RoomAdvancedNoteOptionDTO>(
+  private readonly noteLoader = createTurnLoader<RoomAdvancedNoteOptionDTO>(
     (done) => this.service.searchNotes(this.data.roomId, '').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => done(this.responseAdapter.mutation(res).ok ? ((this.responseAdapter.payload<unknown[]>(res) ?? []) as RoomAdvancedNoteOptionDTO[]) : null),
       error: () => done(null),
@@ -68,9 +76,21 @@ export class RoomNotePickComponent
     this.noteLoader.load();
   }
 
-  /** Ngữ cảnh đổi khi hộp đang mở: `account` ⇒ bỏ nhãn đang chọn + nạp lại; «Tải lại tất cả» ⇒ nạp lại (`applyRoomNoteContext`). */
+  /** Ngữ cảnh đổi khi hộp đang mở (`pickContextEffect`): đổi khách sạn ⇒ khoá hộp; làm mới tài khoản CÙNG khách sạn ⇒ giữ nhãn đang chọn, không làm gì; «Tải lại tất cả» ⇒ nạp lại danh sách (giữ lựa chọn — máy chủ kiểm lại khi Lưu). */
   protected override onContextChanged(change: ContextChange): void {
-    if (applyRoomNoteContext(change, () => this.form.get('advancedNoteId')?.setValue(null), this.noteLoader)) this.noteLoader.load();
+    const effect = pickContextEffect(change, sameHotel(this.openedDepartment, this.roleContext.currentDepartment));
+    if (effect === 'lock') this.lockForHotelChange();
+    else if (effect === 'reload' && !this.hotelChanged) { this.noteLoader.reset(); this.noteLoader.load(); }
+  }
+
+  /** Khoá hộp khi khách sạn đổi (MỘT lần): bỏ nhãn đang chọn + danh sách (vô hiệu lượt đang bay của khách sạn cũ), bật `hotelChanged` (ô chọn khoá, footer `readonly`), báo `room.blocks.hotelChanged`. */
+  private lockForHotelChange(): void {
+    if (this.hotelChanged) return;
+    this.hotelChanged = true;
+    this.form.get('advancedNoteId')?.setValue(null);
+    this.noteLoader.reset();
+    this.gSnack.warn({ title: this.translate.instant('room.blocks.hotelChanged') });
+    this.cdr.markForCheck();
   }
 
   /** Người dùng chọn / xoá nhãn ở ô chọn: ghi Id vào ô `advancedNoteId` (xoá ⇒ null) + đánh dấu đã sửa / đã chạm để hiện «bắt buộc» và lỗi máy chủ. Tham số: `value` giá trị ô chọn phát ra (Id số, '' khi xoá). */
@@ -93,6 +113,7 @@ export class RoomNotePickComponent
 
   /** Lưu CHUẨN của hộp (ghi đè saveApi của base): form hợp lệ ⇒ Create của RoomAdvancedNote với cặp (phòng đang mở, nhãn được chọn). Trả NGUYÊN phong bì cho footer (toast + đóng; lỗi mang `field` ⇒ đặt lên ô). Tác dụng phụ: POST /Create. */
   override saveApi = (_isEdit: boolean): any => {
+    if (this.hotelChanged || !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) return this.errorResult(this.translate.instant('room.blocks.hotelChanged'));   // lessons #25
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return firstValueFrom(this.service.create(buildNotePayload(this.data.roomId, this.form.get('advancedNoteId')?.value)));
   };

@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-28 (SPEC) · `fp` = `02c34f623bdc9967`
+- Lần kiểm cuối có dòng lịch sử: 2026-12-03 (FIX) · `fp` = `ee443949fd903a3e` — đã sửa SAU đó (A-145 lô 10, chưa có dòng lịch sử: điều phối ghi; `module-session-check` S5 FAIL là dự kiến).
 - Đã sinh: spec + BE + test BE + FE hai màn + test node + script SSO sso-089 (chưa chạy). Số đo ở `logs/gen-module.state.md`. Chưa xem trên trình duyệt.
+- A-145 (2026-12-03, review toàn bộ danh mục lô 10 — decisions #34–#37): Sửa ánh xạ mức thuế có khoá lạc quan (`ExpectedUpdatedDate` + concurrency token + ERR-STATE, hộp nạp lại dòng); `EInvoiceProviderConfig.UpdatedDate` concurrency token + mốc `Next` khi đóng dòng + ERR-STATE Sửa gắn field; `ConcurrentWriteConflict.IsConflict` ⇒ `EInvoiceProviderRules.IsWriteConflict` (lõi); «Lưu thiết lập» dừng khi khách sạn đổi / trang huỷ / hộp «Bỏ thay đổi?» mở (`hotelChanged`); miễn trừ UL22 hộp cấu hình ở `hms/scripts/ui-known-debt.txt`.
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 4 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Review độc lập rồi dòng `GEN` lịch sử do điều phối ghi; coder chạy sso-089, cấp quyền, dựng FE và xem hai màn.
+- Điều phối: chạy `npm run i18n:build` + `npm run check`, ghi dòng lịch sử A-145. Coder: chạy sso-089, cấp quyền, dựng FE và xem hai màn (thử: đổi khách sạn lúc đang Lưu thiết lập; hai người sửa cùng một ánh xạ mức thuế).
 
 ## Không đụng
 

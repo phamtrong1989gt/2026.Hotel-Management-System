@@ -42,8 +42,8 @@ screens:
       - { field: hotelName, cell: text, find: select-api, apiUrl: api/main/PartnerGroup/SearchHotels, filterParam: hotelId, width: 200 }
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: isOta, cell: boolIcon, find: bool, width: 130 }
-      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: isOta, cell: boolIcon, find: bool }   # độ rộng do lõi tính (UL27, A-140 C8)
+      - { field: status, cell: status, preset: active, find: bool }   # UL27
       - { field: createdDate, cell: createdDate, width: 150 }
       - { field: updatedDate, cell: updatedDate, width: 150 }
     filters: [hotelId, code, name, isOta, status]
@@ -55,6 +55,8 @@ screens:
   # Ô: Mã* · Tên* · Nhóm OTA (ô tick, mặc định không tick; chú thích dưới ô «Chỉ ảnh hưởng hoá đơn lập sau, không đổi đơn và giá đã có» — FE dựng tay) · Trạng thái (công tắc, bật sẵn). Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa).
   # 4 ô (< 5) ⇒ gate C30 KHÔNG buộc chia nhóm: MỘT khối kind:form không tiêu đề (đơn giản ⇒ KHÔNG nợ UI/UX).
   # KHÔNG ô Ghi chú (R-03-01-22). KHÔNG hộp xác nhận khi đổi cờ OTA / tắt Trạng thái (R-03-01-12, R-03-01-16).
+  # Đổi khách sạn khi hộp mở (A-145, khuôn booking-status / floor): lệnh mang hotelId = khách sạn ĐÃ BIẾT lúc mở (writeHotelIdOf — khác null) ⇒ máy chủ 403 khi lệch;
+  # hotelChanged / sameHotel (chỉ khi đơn vị ĐỔI THẬT) chặn Lưu / Xoá, kiểm lại SAU mỗi await (đếm tham chiếu, Edit) ⇒ báo «partner-group.hotelChanged», không nạp lại bản ghi.
   - name: PartnerGroupForm
     type: form-dialog
     ui: { goal: "Thêm nhóm đối tác mới hoặc sửa nhóm đang chọn.", emphasis: [code, name] }

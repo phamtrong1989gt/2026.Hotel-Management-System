@@ -89,7 +89,7 @@ public sealed class TaxAndServiceChargeWriteTests : IDisposable
         var id = await _rig.CreateLevelAsync(TaxAndServiceChargeRig.Dept1, ETaxServiceChargeType.ServiceCharge, 6m);
 
         var request = _rig.Request(TaxAndServiceChargeRig.Dept1);
-        var edited = await request.Service.Edit(TaxAndServiceChargeRig.EditLevel(id, ETaxServiceChargeType.ServiceCharge, 6.5m, status: false));
+        var edited = await request.Service.Edit(_rig.EditLevel(id, ETaxServiceChargeType.ServiceCharge, 6.5m, status: false));
 
         edited.Status.Should().BeTrue(edited.Message + " " + request.Errors);
         _rig.Rows($"SELECT HotelId, Type, CAST(Percentage AS REAL), Status, IFNULL(UpdatedUser, '') FROM \"TaxAndServiceCharge\" WHERE Id = {id}").Should().Equal(["1|1|6.5|0|7"]);
@@ -102,7 +102,7 @@ public sealed class TaxAndServiceChargeWriteTests : IDisposable
         var id = await _rig.CreateLevelAsync(TaxAndServiceChargeRig.Dept1, ETaxServiceChargeType.Tax, 5m);
         var logsBefore = _rig.LogLines(id).Count;
 
-        var same = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(id, ETaxServiceChargeType.Tax, 5.000m));
+        var same = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(id, ETaxServiceChargeType.Tax, 5.000m));
 
         same.Status.Should().BeTrue();
         _rig.LogLines(id).Count.Should().Be(logsBefore, "không trường nào đổi ⇒ không nhật ký");
@@ -116,10 +116,10 @@ public sealed class TaxAndServiceChargeWriteTests : IDisposable
         var charge6 = await _rig.CreateLevelAsync(TaxAndServiceChargeRig.Dept1, ETaxServiceChargeType.ServiceCharge, 6m);
         await _rig.CreateLevelAsync(TaxAndServiceChargeRig.Dept1, ETaxServiceChargeType.ServiceCharge, 8m);
 
-        var toBadTax = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(charge6, ETaxServiceChargeType.Tax, 6m));   // đổi Loại sang Thuế, 6% không thuộc 0/5/8/10
-        var toDuplicate = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(charge6, ETaxServiceChargeType.ServiceCharge, 8m));   // trùng ServiceCharge 8 có sẵn
-        var toFreeSlot = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(charge6, ETaxServiceChargeType.ServiceCharge, 9.25m));
-        var selfNoChange = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(tax8, ETaxServiceChargeType.Tax, 8m, status: false));   // đổi riêng Trạng thái — không tự trùng chính nó
+        var toBadTax = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(charge6, ETaxServiceChargeType.Tax, 6m));   // đổi Loại sang Thuế, 6% không thuộc 0/5/8/10
+        var toDuplicate = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(charge6, ETaxServiceChargeType.ServiceCharge, 8m));   // trùng ServiceCharge 8 có sẵn
+        var toFreeSlot = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(charge6, ETaxServiceChargeType.ServiceCharge, 9.25m));
+        var selfNoChange = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(tax8, ETaxServiceChargeType.Tax, 8m, status: false));   // đổi riêng Trạng thái — không tự trùng chính nó
 
         (toBadTax.Status, toBadTax.Message, toBadTax.Field).Should().Be((false, "Thuế suất chỉ nhận 0, 5, 8 hoặc 10", "Percentage"));
         (toDuplicate.Status, toDuplicate.Message, toDuplicate.Field).Should().Be((false, "Mức này đã tồn tại", "Percentage"));
@@ -132,9 +132,9 @@ public sealed class TaxAndServiceChargeWriteTests : IDisposable
     {
         var id = await _rig.CreateLevelAsync(TaxAndServiceChargeRig.Dept1, ETaxServiceChargeType.ServiceCharge, 3m, status: false);
 
-        var noStatus = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(new() { Id = id, Type = ETaxServiceChargeType.ServiceCharge, Percentage = 3m });
-        var noType = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(new() { Id = id, Percentage = 3m, Status = true });
-        var noPercentage = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(new() { Id = id, Type = ETaxServiceChargeType.ServiceCharge, Status = true });
+        var noStatus = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(new() { Id = id, Type = ETaxServiceChargeType.ServiceCharge, Percentage = 3m, ExpectedUpdatedDate = _rig.StampOf(id) });
+        var noType = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(new() { Id = id, Percentage = 3m, Status = true, ExpectedUpdatedDate = _rig.StampOf(id) });
+        var noPercentage = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(new() { Id = id, Type = ETaxServiceChargeType.ServiceCharge, Status = true, ExpectedUpdatedDate = _rig.StampOf(id) });
 
         (noStatus.Status, noStatus.Field).Should().Be((false, "Status"));
         (noType.Status, noType.Field).Should().Be((false, "Type"));
@@ -148,7 +148,7 @@ public sealed class TaxAndServiceChargeWriteTests : IDisposable
         var id = await _rig.CreateLevelAsync(TaxAndServiceChargeRig.Dept1, ETaxServiceChargeType.ServiceCharge, 3m);
         _rig.Execute($"DELETE FROM \"TaxAndServiceCharge\" WHERE Id = {id}");
 
-        var edited = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(TaxAndServiceChargeRig.EditLevel(id, ETaxServiceChargeType.ServiceCharge, 4m));
+        var edited = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Edit(_rig.EditLevel(id, ETaxServiceChargeType.ServiceCharge, 4m));
         var removed = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.Delete(id);
         var read = await _rig.Request(TaxAndServiceChargeRig.Dept1).Service.GetById(id);
 

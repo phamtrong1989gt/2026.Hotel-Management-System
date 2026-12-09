@@ -9,6 +9,7 @@
     "code": "Code",
     "name": "Name",
     "isOta": "OTA group",
+    "isOta-label": "OTA group",
     "status": "Status",
     "status-label": "Active",
     "createdDate": "Created date",
@@ -26,6 +27,7 @@
     },
     "readOnlyBanner": "Viewing hotel {{name}} (read only)",
     "readOnlyHint": "Viewing another hotel — read only. Choose your working hotel again to add, edit or import.",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "deleteBlocked": "Cannot delete: {{n}} other records are using it",
     "bulkActivate": "Set Active",
     "bulkDeactivate": "Set Inactive",
@@ -49,6 +51,12 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add, edit and import from Excel the partner groups (guest source groups: Walk-in, Agent, OTA…) of the working hotel. A group marked OTA makes later invoices default the buyer to the reservation's partner.\nSearch by hotel, code, name, OTA flag or status in the column headers; double-click a row to edit. Select rows on the page to export, set Active, set Inactive or bulk delete.\nChoose another hotel in the Hotel column to view its groups read-only; choose your working hotel again to add or edit.\nSetting Inactive is never blocked: the group is only hidden from pickers when creating new records. A group can be deleted only when no partner, reservation or price table uses it; otherwise set it to Inactive."
+    "helpBody": "View, search, add, edit and import from Excel the partner groups (guest source groups: Walk-in, Agent, OTA…) of the working hotel. A group marked OTA makes later invoices default the buyer to the reservation's partner.\nSearch by hotel, code, name, OTA flag or status in the column headers; double-click a row to edit. Select rows on the page to export, set Active, set Inactive or bulk delete.\nChoose another hotel in the Hotel column to view its groups read-only; choose your working hotel again to add or edit.\nSetting Inactive is never blocked: the group is only hidden from pickers when creating new records. A group can be deleted only when no partner, reservation or price table uses it; otherwise set it to Inactive.",
+    "readOnlyHints": {
+      "checkingRole": "Re-checking the hotel of your role — please wait.",
+      "notLoaded": "The list has not finished loading yet.",
+      "pendingSearch": "The Hotel filter changed but has not been applied — search to load the selected hotel.",
+      "unknownRoleHotel": "Could not determine your working hotel — reload the page."
+    }
   }
 }

@@ -5,7 +5,7 @@
      Lỗi MÁY CHỦ theo trường KHÔNG cần mat-error / `<p>` tay: BE gắn `field` ⇒ `g-dialog-footer` đặt khoá `server` lên ô và `ct-field` (chọn / số / công tắc) tự hiện dưới ô (Platform 2.33.0).
      MỨC MẶC ĐỊNH CỦA KHÁCH SẠN (R-02-13-10): ba ô khoá THẬT từ .ts, dải `g-note` nêu lý do ở ĐẦU hộp, nút «Xóa» ẨN (`[roleDelete]` rỗng ⇒ footer không vẽ), nút Lưu ẩn (`[readonly]` — chỉ còn Đóng).
      Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): hộp xác nhận chuẩn (T3, `[confirmMessage]`) rồi `[deleteApi]` — KHÔNG đếm tham chiếu (luôn 0, R-02-13-8).
-     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-02-13-6) ⇒ chỉ còn Đóng · Xóa (khi sửa, mức thường) · Lưu & đóng. -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-02-13-6 «Lưu xong đóng hộp»): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="percent" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -31,4 +31,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isHotelDefault ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [readonly]="isHotelDefault" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isHotelDefault ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [readonly]="isHotelDefault" [closeAction]="close.bind(this)" />

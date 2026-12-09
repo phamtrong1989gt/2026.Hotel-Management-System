@@ -26,6 +26,7 @@ public class RoomConnectionService : IRoomConnectionService
 
     private const string MSG_ROOM_NOT_FOUND = "Phòng không tồn tại";
     private const string MSG_DUPLICATE = "Hai phòng này đã thông nhau";
+    private const string MSG_ROOM_INACTIVE = "Chỉ chọn được phòng đang sử dụng";
 
     private readonly ILogger _logger;
     private readonly IRoomConnectionRepository _repository;
@@ -151,8 +152,9 @@ public class RoomConnectionService : IRoomConnectionService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Dòng vừa thêm (theo phía phòng đang mở); hoặc lỗi dưới ô.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: bắt buộc → nối chính nó ⇒ SELF_CONNECT (R-02-07-3) → CẢ HAI phòng cùng khách sạn (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-07-4) → phòng ĐƯỢC CHỌN đang Sử dụng ⇒ ROOM_INACTIVE (R-02-07-5)
-    /// → cặp đã có theo CẢ HAI chiều ⇒ DUPLICATE «Hai phòng này đã thông nhau» (R-02-07-1). Ghi MỘT dòng với <c>RoomId</c> nhỏ hơn đứng trước (R-02-07-1/2); khoá chính ghép chặn trùng khi hai request đua nhau.
+    /// [Rule] Thứ tự kiểm: bắt buộc → nối chính nó ⇒ SELF_CONNECT (R-02-07-3) → CẢ HAI phòng cùng khách sạn (khách sạn khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-07-4) → CẢ HAI phòng (phòng chủ và phòng được chọn) đang Sử dụng ⇒ ROOM_INACTIVE (R-02-07-5; phòng chủ chặn từ review Room 2026-12-02)
+    /// → cặp đã có theo CẢ HAI chiều ⇒ DUPLICATE «Hai phòng này đã thông nhau» (R-02-07-1). Ghi MỘT dòng với <c>RoomId</c> nhỏ hơn đứng trước (R-02-07-1/2); khoá chính ghép chặn trùng khi hai request đua nhau ⇒ DUPLICATE.
+    /// [Concurrency] Kiểm trước NGOÀI giao dịch (báo sớm) rồi ĐỌC LẠI hai phòng + trùng TRONG giao dịch SERIALIZABLE ngay trước khi ghi (decisions #13, A-140 C3) — Xoá / Ngừng phòng chen vào không để dòng nối mồ côi; nạn nhân bế tắc 1205 ⇒ ConcurrentWrite.
     /// [Side-effect] INSERT <c>dbo.RoomConnection</c> + MỘT dòng <c>adm.Log</c> theo phòng đang mở cùng giao dịch (R-02-07-10); KHÔNG phát sự kiện.
     /// </remarks>
     public async Task<APIResponse<RoomConnectionDTO>> Create(CreateRoomConnectionCommand model, CancellationToken ct = default)
@@ -168,34 +170,70 @@ public class RoomConnectionService : IRoomConnectionService
             if (roomId == otherId)
                 return APIResponseWith<RoomConnectionDTO>.WithMessage(false, "Một phòng không thể thông nhau với chính nó", nameof(CreateRoomConnectionCommand.ConnectedRoomId));
 
-            var current = await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct);   // khách sạn khác ⇒ 403
-            if (current is null)
-                return APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_ROOM_NOT_FOUND, nameof(CreateRoomConnectionCommand.RoomId));
-            var other = await _roomRepository.GetByIdAsync(otherId, cancellationToken: ct);    // khách sạn khác ⇒ 403
-            if (other is null)
-                return APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_ROOM_NOT_FOUND, nameof(CreateRoomConnectionCommand.ConnectedRoomId));
-            if (!other.Status)
-                return APIResponseWith<RoomConnectionDTO>.WithMessage(false, "Chỉ chọn được phòng đang sử dụng", nameof(CreateRoomConnectionCommand.ConnectedRoomId));
+            var (precheck, _, _) = await CheckConnectableAsync(roomId, otherId, ct);
+            if (precheck != null)
+                return precheck;
 
             var low = Math.Min(roomId, otherId);
             var high = Math.Max(roomId, otherId);
-            if (await _repository.AnyAsync(x => x.RoomId == low && x.ConnectedRoomId == high, ct))
-                return APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomConnectionCommand.ConnectedRoomId));
-
-            await _transaction.ExecuteInTransactionAsync(async () =>
+            var (blocked, current, other) = await _transaction.ExecuteInTransactionAsync(async () =>
             {
-                await _repository.AddAsync(new RoomConnection { RoomId = low, ConnectedRoomId = high }, ct);
-                await _logService.AddLogAsync("Room", current.Id, $"Thêm phòng thông nhau: {ChangeLogText.Empty} → {ChangeLogText.Quote(other.Code)}");
-                await _repository.SaveChangesAsync(ct);
-            }, cancellationToken: ct);
+                // ĐỌC LẠI trong giao dịch SERIALIZABLE (decisions #13): khoá hàng hai phòng và khoảng (low, high) tới khi commit — Xoá / Ngừng phòng chen vào phải chờ, hoặc lượt này thấy phòng đã mất / đã Ngừng.
+                var check = await CheckConnectableAsync(roomId, otherId, ct);
+                if (check.Error != null)
+                    return check;
 
-            return APIResponseWith<RoomConnectionDTO>.StatusOk(await ToDtoAsync(current.Id, other, ct));
+                var room = check.Current!;
+                await _repository.AddAsync(new RoomConnection { RoomId = low, ConnectedRoomId = high }, ct);
+                await _logService.AddLogAsync("Room", room.Id, $"Thêm phòng thông nhau: {ChangeLogText.Empty} → {ChangeLogText.Quote(check.Other!.Code)}");
+                await _repository.SaveChangesAsync(ct);
+                return check;
+            }, System.Data.IsolationLevel.Serializable, ct);
+            if (blocked != null)
+                return blocked;
+            // Dựng DTO (ba truy vấn tên khu vực / tầng / loại phòng) SAU commit — không giữ khoá khoảng SERIALIZABLE lâu hơn cần (review lại đợt 2 Lô 5, decisions #15).
+            return APIResponseWith<RoomConnectionDTO>.StatusOk(await ToDtoAsync(current!.Id, other!, ct));
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomConnectionCommand.ConnectedRoomId));
         }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá với Xoá / Ngừng phòng): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống.
+            _logger.LogInformation("Deadlock khi thêm phòng thông nhau ({RoomId}, {OtherRoomId}) — giao dịch đã huỷ, báo người dùng thử lại.", model.RoomId, model.ConnectedRoomId);
+            return APIResponseWith<RoomConnectionDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomConnectionDTO>(ex); }
+    }
+
+    /// <summary>
+    /// Hàm làm gì: kiểm một cặp phòng có thêm được không — CẢ HAI phòng còn và cùng khách sạn (khác ⇒ 403; không còn ⇒ lỗi dưới ô — R-02-07-4) → phòng CHỦ đang Sử dụng (A-141 (6), decisions #7; lỗi ô RoomId)
+    /// → phòng được chọn đang Sử dụng (R-02-07-5; lỗi ô ConnectedRoomId) → cặp chưa có theo cả hai chiều (R-02-07-1). Gọi hai lần: trước giao dịch (báo sớm) và TRONG giao dịch SERIALIZABLE (đọc lại ngay trước khi ghi — decisions #13).
+    /// Tham số: <paramref name="roomId"/> phòng đang mở; <paramref name="otherId"/> phòng được chọn; <paramref name="ct"/>. Trả về: (lỗi hoặc <c>null</c>, phòng chủ, phòng kia). Tác dụng phụ: chỉ đọc; có thể ném 403 qua phạm vi khách sạn.
+    /// </summary>
+    /// <param name="roomId">Phòng đang mở.</param>
+    /// <param name="otherId">Phòng được chọn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Lỗi (nếu có) + hai phòng đã nạp.</returns>
+    private async Task<(APIResponse<RoomConnectionDTO>? Error, Room? Current, Room? Other)> CheckConnectableAsync(int roomId, int otherId, CancellationToken ct)
+    {
+        var current = await _roomRepository.GetByIdAsync(roomId, cancellationToken: ct);   // khách sạn khác ⇒ 403
+        if (current is null)
+            return (APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_ROOM_NOT_FOUND, nameof(CreateRoomConnectionCommand.RoomId)), null, null);
+        var other = await _roomRepository.GetByIdAsync(otherId, cancellationToken: ct);    // khách sạn khác ⇒ 403
+        if (other is null)
+            return (APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_ROOM_NOT_FOUND, nameof(CreateRoomConnectionCommand.ConnectedRoomId)), current, null);
+        // Phòng CHỦ (đang mở hộp) ngừng sử dụng cũng bị chặn, cùng câu với phòng kia (R-02-07-5, A-141 (6); Room decisions #10 — review Room 2026-12-02; RoomConnection decisions #7); lỗi gắn ô RoomId.
+        if (!current.Status)
+            return (APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_ROOM_INACTIVE, nameof(CreateRoomConnectionCommand.RoomId)), current, other);
+        if (!other.Status)
+            return (APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_ROOM_INACTIVE, nameof(CreateRoomConnectionCommand.ConnectedRoomId)), current, other);
+        var low = Math.Min(roomId, otherId);
+        var high = Math.Max(roomId, otherId);
+        if (await _repository.AnyAsync(x => x.RoomId == low && x.ConnectedRoomId == high, ct))
+            return (APIResponseWith<RoomConnectionDTO>.WithMessage(false, MSG_DUPLICATE, nameof(CreateRoomConnectionCommand.ConnectedRoomId)), current, other);
+        return (null, current, other);
     }
 
     /// <summary>Gỡ MỘT cặp phòng thông nhau (xoá thật dòng nối — R-02-07-7).</summary>

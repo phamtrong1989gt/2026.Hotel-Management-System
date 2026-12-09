@@ -94,9 +94,10 @@ test('Chỉ đọc theo LƯỢT TẢI: ghi khách sạn lúc gửi, chốt khi d
   assert.match(list, /return this\.loadedHotelId !== undefined && isDefaultWarningVisible\(this\.defaultStatus, this\.viewedHotelId\);/);
 });
 
-test('Ngữ cảnh đổi: khoá trong lúc hỏi lại khách sạn của vai trò, KHÔNG suy từ loại sự kiện, chỉ tải lại lưới khi khách sạn đổi; lượt hỏi cũ bị huỷ', () => {
-  assert.match(bodyOf(list, 'protected override onContextChanged\\(\\): void \\{', '  '), /this\.checkingRoleHotel = true;\s*this\.loadHotels\(true\);/);
-  assert.ok(!/change\.kind|\bContextChange\b/.test(list));
+test('Ngữ cảnh đổi: khoá trong lúc hỏi lại khách sạn của vai trò (MỌI sự kiện), chỉ tải lại lưới khi khách sạn đổi; lượt hỏi cũ bị huỷ; đơn vị đổi ⇒ tăng lượt + bỏ chọn (A-140 C7)', () => {
+  const ctx = bodyOf(list, 'protected override onContextChanged\\(change\\?: ContextChange\\): void \\{', '  ');
+  assert.match(ctx, /this\.checkingRoleHotel = true;\s*this\.loadHotels\(true\);\s*\}$/, 'hỏi lại khách sạn của vai trò cho MỌI sự kiện (không suy từ loại sự kiện)');
+  assert.match(ctx, /if \(change\?\.kind === 'account' && department !== this\.loadedDepartment\) \{\s*this\.loadedDepartment = department;\s*this\.hotelTurn\+\+;\s*this\.selection\.clear\(\);\s*\}/);
   const load = bodyOf(list, 'private loadHotels\\(recheck = false\\): void \\{', '  ');
   assert.match(load, /this\.hotelsSub\?\.unsubscribe\(\);\s*this\.hotelsSub = this\.service\.searchHotels\(\)/);
   assert.match(load, /this\.applyRoleHotel\(currentHotelIdOf\(payload\), recheck\);/);
@@ -117,9 +118,9 @@ test('Dải thiếu đối tác mặc định: hỏi lại sau mỗi lượt t�
 
 test('Lưu hai bước: saveApi → saveWithDuplicateGate với payload đủ trường; M4 không đóng bằng Esc / nền; nút đúng theo Thêm / Sửa', () => {
   assert.match(edit, /buildWritePayload\(this\.form\.getRawValue\(\), this\.data\?\.viewedHotelId \?\? null, isEdit\)/);
-  assert.match(edit, /saveWithDuplicateGate\(\{/);
+  assert.match(edit, /saveWithDuplicateGate<unknown>\(\{/);
   assert.match(edit, /const command = \{ \.\.\.payload, confirmWarnings \};/);
-  assert.match(edit, /isEdit \? this\.service\.edit\(command\) : this\.service\.create\(command\)/);
+  assert.match(edit, /isEdit \? this\.service\.edit\(withEditStamp\(command, this\.data\?\.dto\)\) : this\.service\.create\(command\)/);   // A-140 C2: Sửa mang mốc đọc LÚC GỬI
   assert.match(edit, /this\.service\.findDuplicates\(buildDuplicateQuery\(payload\)\)/);
   assert.match(edit, /if \(outcome\.kind === 'use-existing'\) this\.close\(\);/);
   assert.match(edit, /disableClose: true/);
@@ -148,11 +149,33 @@ test('Hộp: Nhóm là ô ĐẦU TIÊN; email có validator; đối tác mặc �
 });
 
 test('Xoá hàng loạt đếm trước; đối tác không có đường tra cứu mã số thuế (R-03-02-36)', () => {
-  assert.match(list, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)/);
+  assert.match(list, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)\.pipe\(takeWhile\(\(\) => turn === this\.hotelTurn\)\)/);
   assert.match(list, /i18nPrefix: 'partner\.confirm\.deleteBulk'/);
-  assert.match(list, /proceed: \(\) => this\.bulkDelete\(\)/);
+  assert.match(list, /proceed: \(\) => \{ if \(turn === this\.hotelTurn\) this\.bulkDelete\(\); \}/);
   assert.ok(!/deleteBulk\(\(\) => this\.bulkDelete\(\)/.test(list));
   assert.ok(!/lookup|taxLookup|suffixIcon="search"/i.test(service + edit + editHtml + util), 'không nút / lời gọi tra cứu mã số thuế');
+});
+
+test('A-140 / A-141 đổi khách sạn: lô ghi đi qua sameTurn (báo partner.hotelChanged, nguồn rỗng); hộp chặn Lưu / Xoá khi hotelChanged; cột Trạng thái không đặt độ rộng tay', () => {
+  assert.match(list, /private sameTurn<R>\(turn: number, call: \(\) => Observable<R>\): Observable<R> \{\s*if \(turn === this\.hotelTurn\) return call\(\);\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('partner\.hotelChanged'\) \}\);\s*return EMPTY;\s*\}/);
+  assert.match(list, /super\.confirmBulk\(label, dialogData, \(ids, note\) => this\.sameTurn\(turn, \(\) => apiCall\(ids, note\)\)\)/);
+  assert.match(list, /\(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchActivate\(rows\)\)/);
+  assert.match(list, /\(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchDeactivate\(rows\)\)/);
+  assert.match(list, /col\('status', \{ cell: cellStatus\('active'\), find: findBool\(\) \}\)/, 'cột Trạng thái dùng độ rộng chuẩn');
+  assert.match(edit, /if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;/);
+  assert.match(bodyOf(edit, 'override saveApi = \\(isEdit: boolean\\): any => \\{', '  '), /^[^\n]*\n\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/);
+  assert.match(edit, /send: async \(confirmWarnings\) => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/, 'đổi khách sạn trong lúc hỏi M4 ⇒ không gửi lần hai');
+  assert.match(edit, /override deleteApi = \(done: \(res: any\) => void\): void => \{\s*if \(this\.hotelChanged\) \{ this\.gSnack\.warn/);
+  assert.match(bodyOf(edit, 'checkDelete = async \\(\\): Promise<DeleteGateResult> => \\{', '  '), /if \(this\.hotelChanged\) return \{ ok: false, message: this\.hotelChangedResult\(\)\.message \};/);
+  assert.match(edit, /this\.translate\.instant\('partner\.hotelChanged'\)/);
+});
+
+test('A-140 C2 khoá lạc quan: Sửa gửi mốc, ERR-STATE ⇒ nạp lại không đóng hộp; BE lệnh có [Required] ExpectedUpdatedDate + UpdatedDate là concurrency token', () => {
+  assert.match(edit, /if \(outcome\.kind === 'response'\) return isEdit && isStaleReply\(this\.responseAdapter\.mutation\(outcome\.response\)\) \? this\.reloadAfterStale\(outcome\.response\) : outcome\.response;/);
+  assert.match(bodyOf(edit, 'private async reloadAfterStale\\(res: unknown\\): Promise<null> \\{', '  '), /this\.gSnack\.warn[\s\S]*?await this\.reloadDetailAfterCreate\(\);[\s\S]*?return null;/);
+  assert.match(be('Application', 'Command', 'EditPartnerCommand.cs'), /\[Required\(ErrorMessage = CatalogEditStamp\.ExpectedRequiredMessage\)\]\s*public DateTime\? ExpectedUpdatedDate \{ get; set; \}/);
+  assert.match(be('Persistence', 'Configurations', 'PartnerConfiguration.cs'), /builder\.Property\(x => x\.UpdatedDate\)\.IsConcurrencyToken\(\);/);
+  assert.ok(!/expectedUpdatedDate/.test(bodyOf(util, 'export function buildWritePayload\\(', '')), 'buildWritePayload KHÔNG chụp mốc (hộp gắn lúc gửi)');
 });
 
 test('HỢP ĐỒNG endpoint: mọi đường dẫn service gọi riêng có ở PartnerController với đúng động từ', () => {

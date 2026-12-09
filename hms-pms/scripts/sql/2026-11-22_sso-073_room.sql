@@ -1,4 +1,9 @@
 /*
+   Sửa 2026-12-03 (A-145, dev chốt theo review toàn bộ danh mục): BỎ quyền Room/Detail thừa — không endpoint nào của RoomController dùng ([AuthorizePermission] chỉ Index · Edit · Delete · Export; danh mục không có màn xem riêng).
+       Script KHÔNG xoá dòng adm.RoleAction đã có (khuôn chỉ THÊM): gỡ Room/Detail trên CSDL SSO đã chạy bản cũ — câu lệnh ở khối «Gỡ Detail thừa» cuối tệp (KHÔNG tự chạy; điều phối chạy).
+       RoomConnection / RoomAdvancedNote vẫn khai Detail theo quyết định RoomConnection #10 / RoomAdvancedNote #8 (A-142, «GIỮ NGUYÊN») — chờ điều phối xác nhận có gỡ theo A-145 không.
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: Room → «Thiết lập» ▸ «Khách sạn và phòng» · RoomConnection → «Thiết lập» ▸ «Khách sạn và phòng» · RoomAdvancedNote → «Thiết lập» ▸ «Khách sạn và phòng». Không khai vùng gốc cũ «Cấu hình khách sạn» trong @Grp.
    2026-11-22 — sso-073 (PMS): ĐĂNG KÝ BA CHỨC NĂNG «Phòng» (Room — MOD-02 · F-02-05, module #11; THEO KHÁCH SẠN — HotelId suy từ vai trò, A-83), «Phòng thông nhau» (RoomConnection — F-02-07) và «Ghi chú nâng cao gắn phòng» (RoomAdvancedNote — F-02-08) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (adm.App.Code = @AppCode = 'hms').
        Room — phòng vật lý của MỘT khách sạn: danh sách / tìm / đếm theo trạng thái / Thứ tự điền sẵn theo tầng / nạp khu vực · tầng · loại phòng · ghi chú cho ô chọn / đếm tham chiếu (DC-12) / xem trước cổng GATE-08 · thêm · sửa (qua GATE-08) · xoá · Tạo theo dải (Xem trước + Tạo) · hàng loạt (Đổi loại phòng · Gán ghi chú · Ngừng sử dụng) · xuất / nhập Excel.
        RoomConnection — phòng thông nhau của một phòng (NẰM TRONG hộp Sửa phòng, KHÔNG màn riêng): xem · thêm · gỡ. RoomAdvancedNote — ghi chú nâng cao gắn phòng (NẰM TRONG hộp Sửa phòng, KHÔNG màn riêng): xem · gắn · gỡ.
@@ -6,8 +11,8 @@
        .../RoomConnection/api.yaml (GetByRoom · SearchRooms ⇒ Index · Create ⇒ Edit · Delete ⇒ Delete) và .../RoomAdvancedNote/api.yaml (GetByRoom · SearchNotes ⇒ Index · Create ⇒ Edit · Delete ⇒ Delete). Nhập Excel dùng quyền Edit (khung không có quyền Import riêng — như Zone). Quyền Detail được đăng ký theo bộ mặc định (Index · Detail · Edit · Delete) nhưng KHÔNG endpoint nào dùng.
        Script này KHÔNG cấp quyền cho vai trò nào: Room do Quản trị viên, RoomConnection / RoomAdvancedNote do Quản lý khách sạn (A-90 mục 1) — người quản trị cấp ở màn Vai trò của SSO.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms (adm.App.Id = 12 ở CSDL SSO dev HMS.SSO).
-   Menu: vùng gốc «Cấu hình khách sạn» (icon apartment — ĐÃ có ở sso-064 Hotel; tìm theo (AppId, cha, tên) nên chạy lặp / theo thứ tự nào cũng không tạo trùng) ▸ mục «Phòng» (route room, thứ tự 5, icon meeting_room [AI-PROPOSED]).
-       RoomConnection / RoomAdvancedNote KHÔNG có menu riêng: khuôn đăng ký BẮT BUỘC mỗi controller thuộc một nhóm nên đăng ký CHỨC NĂNG ẨN (IsShow = 0, RouterLink rỗng) dưới nhóm «Cấu hình khách sạn» — để vẫn cấp quyền được ở màn Vai trò mà không hiện thêm mục menu (GAP của khuôn: cột IsShow của controller đặt cứng 1 ⇒ script này đổi sang lấy từ khai báo).
+   Menu: vùng gốc «Thiết lập» ▸ nhóm «Khách sạn và phòng» (cấu trúc hai vùng sso-096; tìm theo (AppId, cha, tên) nên chạy lặp / theo thứ tự nào cũng không tạo trùng) ▸ mục «Phòng» (route room, thứ tự 5, icon meeting_room [AI-PROPOSED]).
+       RoomConnection / RoomAdvancedNote KHÔNG có menu riêng: khuôn đăng ký BẮT BUỘC mỗi controller thuộc một nhóm nên đăng ký CHỨC NĂNG ẨN (IsShow = 0, RouterLink rỗng) dưới nhóm «Khách sạn và phòng» — để vẫn cấp quyền được ở màn Vai trò mà không hiện thêm mục menu (GAP của khuôn: cột IsShow của controller đặt cứng 1 ⇒ script này đổi sang lấy từ khai báo).
 
    ⛔ CHỈ CHẠY TRÊN CSDL CỦA MÁY CHỦ SSO ĐÃ chạy 2026-10-28_sso-001_app-and-appid.sql (có adm.App + dòng 'sso' + cột AppId). KHÔNG chạy trên CSDL của phần mềm PMS (Operational).
       Từ SQL không biết CSDL có phải của SSO không → BẮT BUỘC đặt @ConfirmDb = đúng tên CSDL SSO, nếu không dừng 52003.
@@ -18,9 +23,9 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Cấu hình khách sạn» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Khách sạn và phòng» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController ba controller Room · RoomConnection · RoomAdvancedNote (Id = tên controller, đúng tên lớp XxxController bỏ chữ Controller; Room RouterLink room, hai controller con IsShow = 0 và RouterLink rỗng) — chưa có (AppId, Id) thì thêm.
-     3. adm.RoleAction     Room: Index · Detail · Edit · Delete · Export; RoomConnection · RoomAdvancedNote: Index · Detail · Edit · Delete — chưa có (AppId, ControllerId, ActionName) thì thêm.
+     3. adm.RoleAction     Room: Index · Edit · Delete · Export (Detail đã bỏ 2026-12-03, A-145); RoomConnection · RoomAdvancedNote: Index · Detail · Edit · Delete — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
      5. Ghi sổ adm.SchemaVersion (ngoài giao dịch, chỉ khi KHÔNG chạy thử).
 
@@ -69,16 +74,18 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('CHKS', NULL, N'Cấu hình khách sạn', N'apartment', N'Vùng menu: cấu hình khách sạn (khách sạn, khu vực, tầng, loại phòng, phòng…) — MOD-02', 2, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Cấu hình khách sạn».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('KP', 'TL', N'Khách sạn và phòng', N'apartment', N'Nhóm: khách sạn, khu vực, tầng, loại phòng, phòng (MOD-02)', 1, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'Room', 'CHKS', N'Phòng', N'Danh mục phòng của khách sạn (khu vực · tầng · loại phòng): thêm, sửa, xoá, tạo theo dải, nhập / xuất Excel, thao tác hàng loạt (đổi loại, gán ghi chú, ngừng sử dụng)', 5, N'meeting_room', N'room', 0, 1),
-    (N'RoomConnection', 'CHKS', N'Phòng thông nhau', N'Chức năng ẨN (nằm trong hộp Sửa phòng): thêm / gỡ phòng thông nhau của một phòng', 6, N'door_front', N'', 0, 0),
-    (N'RoomAdvancedNote', 'CHKS', N'Ghi chú nâng cao gắn phòng', N'Chức năng ẨN (nằm trong hộp Sửa phòng): gắn / gỡ ghi chú nâng cao của một phòng', 7, N'sticky_note_2', N'', 0, 0);
+    (N'Room', 'KP', N'Phòng', N'Danh mục phòng của khách sạn (khu vực · tầng · loại phòng): thêm, sửa, xoá, tạo theo dải, nhập / xuất Excel, thao tác hàng loạt (đổi loại, gán ghi chú, ngừng sử dụng)', 5, N'meeting_room', N'room', 0, 1),
+    (N'RoomConnection', 'KP', N'Phòng thông nhau', N'Chức năng ẨN (nằm trong hộp Sửa phòng): thêm / gỡ phòng thông nhau của một phòng', 6, N'door_front', N'', 0, 0),
+    (N'RoomAdvancedNote', 'KP', N'Ghi chú nâng cao gắn phòng', N'Chức năng ẨN (nằm trong hộp Sửa phòng): gắn / gỡ ghi chú nâng cao của một phòng', 7, N'sticky_note_2', N'', 0, 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.
@@ -90,8 +97,7 @@ DECLARE @Act TABLE (ControllerId nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL
 INSERT @Act (ControllerId, ActionName, Name, [Order], IsShow) VALUES
     -- Room
     (N'Room', N'Index', N'Danh sách', 1, 1),
-    (N'Room', N'Detail', N'Chi tiết', 2, 1),
-    (N'Room', N'Edit', N'Cập nhật', 3, 1),
+    (N'Room', N'Edit', N'Cập nhật', 3, 1),          -- thứ tự giữ như bản cũ (dòng đã có không bị ghi đè); Detail (2) đã bỏ 2026-12-03 (A-145)
     (N'Room', N'Delete', N'Xóa', 4, 1),
     (N'Room', N'Export', N'Xuất Excel', 5, 1),
     -- RoomConnection
@@ -236,3 +242,10 @@ END
      DELETE FROM adm.RoleController WHERE AppId = <AppId> AND Id IN (<danh sách controller của script này>) AND NOT EXISTS (SELECT 1 FROM adm.RoleAction a WHERE a.AppId = <AppId> AND a.ControllerId = adm.RoleController.Id);
      DELETE FROM adm.SchemaVersion  WHERE Script = N'2026-11-22_sso-073_room.sql';
    COMMIT TRAN;   -- nhóm menu giữ lại (dùng chung với các chức năng khác của phần mềm) */
+
+/* ── Gỡ Detail thừa (2026-12-03, A-145 — KHÔNG tự chạy; điều phối / dev chạy tay trên CSDL SSO đã chạy bản cũ của script này; thay <AppId> bằng adm.App.Id của @AppCode; chạy lặp an toàn) ──
+   BEGIN TRAN;
+     -- Room/Detail đã được cấp cho vai trò? Có dòng ⇒ thu quyền ở màn Vai trò trước, KHÔNG xoá thẳng:
+     SELECT d.RoleId FROM adm.RoleDetail d JOIN adm.RoleAction a ON a.Id = d.ActionId WHERE a.AppId = <AppId> AND a.ControllerId = N'Room' AND a.ActionName = N'Detail';
+     DELETE FROM adm.RoleAction WHERE AppId = <AppId> AND ControllerId = N'Room' AND ActionName = N'Detail' AND Id NOT IN (SELECT ActionId FROM adm.RoleDetail);
+   COMMIT TRAN;   -- xong: khởi động lại API SSO (nạp lại cache quyền) */

@@ -1,102 +1,320 @@
-<!-- create/reservation-create-form.component.html — M5 «Form tạo đơn» + M6 giá nhập tay (F-06-02, dialog-xl). Ba nhóm: Đối tác và người đặt · Đặt phòng · Dòng loại phòng. UI/UX HOÃN — control có sẵn, không SCSS riêng (ui-debt UI-06-02-2). -->
-<g-dialog-header [data]="data" [title]="'reservation.create.title' | translate" icon="add_business" [close]="close.bind(this)" />
+<!-- create/reservation-create-form.component.html — M5 «Tạo đơn đặt phòng» + M6 giá nhập tay (F-06-02, dialog-2xl 1200 px). BỐ CỤC THEO BẢN MẪU dev CHỐT 2026-12-09 («Tạo đơn thì oke rồi»,
+     decisions #120, ui-design.md mục v3.2): lưới hai cột `.g-sidebar` của lõi; mỗi khối là một thẻ `.g-card`, đầu khối = icon trong vòng tròn + tiêu đề (KHÔNG số thứ tự — dev chốt 2026-12-04) + phần phải.
+     CỘT TRÁI: Thời gian lưu trú · Đối tác và nguồn đặt · Chọn phòng (3 công tắc của đơn + ô phụ thuộc ở đầu khối) · Ghi chú. CỘT PHẢI: Người đặt · Đặt cọc · Tóm tắt đơn.
+     Thứ tự Tab = thứ tự DOM = thứ tự mắt đọc: cột trái từ trên xuống rồi cột phải (CREATE_FIELD_ORDER).
+     Ngày hệ thống = badge ở khe tiêu đề (dùng chung cách hiện với hộp chi tiết đơn — dev chốt 2026-12-04 #7). Lỗi KHÔNG gắn ô (máy chủ / khách sạn đổi) ở CHÂN hộp cạnh nút — không đẩy khối (#8).
+     Nghe đổi giá trị qua valueChanges ở mã (KHÔNG '(ngModelChange)' trên ct-field — review R4 A-146). Ô Nhóm đối tác / Đối tác = ct-select-for-api (ô tìm của lõi — #10).
+     Lớp / control của lõi; hình thức riêng = lớp cấp phần mềm `pms-*` ở FE/src/styles.scss (module không SCSS riêng, không style nội tuyến). -->
+<g-dialog-header [data]="data" [title]="'reservation.create.title' | translate" icon="add_business" [close]="close.bind(this)">
+  @if (systemDayBadge; as day) {
+    <span class="g-badge" title-suffix data-badge="systemDate" [matTooltip]="'reservation.create.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day } }}</span>
+  }
+</g-dialog-header>
 <mat-dialog-content>
-  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy" (keydown.enter)="onEnter($event)">
     @if (loading) {
-      <g-skeleton [rows]="8" height="28px" />
+      <!-- Khung xương HAI CỘT đúng chỗ các thẻ; hiện trễ / giữ tối thiểu qua loadGate (stable-load.util); cao bằng thân hộp thật (pms-create-body) ⇒ hộp không co giãn khi bảng về -->
+      <div class="g-sidebar pms-create-body" [class.is-invisible]="!loadGate.shown" aria-hidden="true">
+        <g-skeleton [rows]="10" height="40px" lastWidth="100%" />
+        <g-skeleton [rows]="8" height="40px" lastWidth="100%" />
+      </div>
+    } @else if (contextFailed) {
+      <g-error-state compact title="reservation.create.noContext" (retry)="loadContext()" />
     } @else {
-      @if (topNote) {
-        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
-          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
-        </div>
-      }
       @if (!context?.systemDate) {
+        <!-- Trạng thái có NGAY khi mở hộp (không xuất hiện sau khi nhập ⇒ không nhảy bố cục) -->
         <div class="g-note g-note--error" role="alert"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'reservation.create.noSystemDate' | translate }}</span></div>
       }
-      @if (context && !context.hasRoomDayBinding) {
-        <div class="g-note g-note--warn" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'reservation.create.noBinding' | translate }}</span></div>
-      }
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">person</mat-icon><span>{{ 'reservation.section.orderer' | translate }}</span></h3>
-        <div class="g-form-row g-form-row--2">
-          <ct-field type="select-api" [options]="controlOptions.partnerId" apiUrl="api/main/Reservation/SearchPartners" valueField="id" nameField="name" (ngModelChange)="onPartnerChanged()" />
-          <ct-field type="select-api" [options]="controlOptions.ordererCustomerId" apiUrl="api/main/Reservation/SearchCustomers" valueField="id" nameField="fullName" />
-        </div>
-        <div class="g-form-row g-form-row--3">
-          <ct-field [options]="controlOptions.ordererFullName" prefixIcon="person" />
-          <ct-field [options]="controlOptions.ordererPhone" prefixIcon="call" [note]="phoneWarning !== null ? ('reservation.create.phoneWarn' | translate: { n: phoneWarning }) : ''" noteMode="warn" />
-          <ct-field [options]="controlOptions.ordererEmail" prefixIcon="mail" />
-        </div>
-      </section>
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">event</mat-icon><span>{{ 'reservation.section.booking' | translate }}</span></h3>
-        <div class="g-form-row g-form-row--3">
-          <ct-field type="select" [options]="controlOptions.rentalType" [dataSource]="rentalOptions" valueField="id" nameField="name" />
-          <ct-field type="select" [options]="controlOptions.paymentId" [dataSource]="context?.payments ?? []" valueField="id" nameField="name" />
-          <ct-field type="select" [options]="controlOptions.bookingStatusId" [dataSource]="context?.bookingStatuses ?? []" valueField="id" nameField="name" />
-        </div>
-        <div class="g-form-row g-form-row--2">
-          <ct-field type="datetime" [options]="controlOptions.checkInTime" />
-          <ct-field type="datetime" [options]="controlOptions.checkOutTime" />
-        </div>
-        <div class="g-form-row g-form-row--3">
-          <ct-field type="toggle" [options]="controlOptions.isHold" />
-          <ct-field type="datetime" [options]="controlOptions.holdUntil" />
-          <ct-field type="toggle" [options]="controlOptions.autoMoveToMain" />
-        </div>
-        <div class="g-form-row g-form-row--3">
-          <ct-field type="toggle" [options]="controlOptions.isBreakfast" />
-          <ct-field type="toggle" [options]="controlOptions.isVisitors" />
-          <ct-field [options]="controlOptions.onlineCode" />
-        </div>
-        <div class="g-form-row g-form-row--2">
-          <ct-field [options]="controlOptions.bookingName" />
-          <ct-field type="textarea" [options]="controlOptions.note" [rows]="2" />
-        </div>
-      </section>
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">meeting_room</mat-icon><span>{{ 'reservation.create.lines' | translate }}</span>
-          <g-button type="text" icon="refresh" (click)="refreshStock()">{{ 'reservation.create.refreshStock' | translate }}</g-button></h3>
-        @for (line of lines; track line; let i = $index) {
-          <div class="g-fg">
-            <div class="g-form-row g-form-row--3">
-              <ct-field type="select" [options]="line.options.roomTypeId" [dataSource]="typeOptions" valueField="id" nameField="name" (ngModelChange)="onRoomTypeChanged(line)" />
-              <ct-field type="number" [options]="line.options.count" />
-              <ct-field type="number" [options]="line.options.adults" />
+
+      <div class="g-sidebar pms-create-body">
+        <!-- CỘT TRÁI -->
+        <div class="g-stack g-stack--sm pms-cards-dense">
+          <!-- THỜI GIAN LƯU TRÚ: đầu khối = tiêu đề + số đêm (thuê giờ: «Trả lúc …») cạnh tên + Theo ngày / Theo giờ bên phải.
+               Thân = MỘT hàng 4 ô, CÙNG khuôn cột `.pms-grid-quad` với hàng đối tác bên dưới (mép ô thẳng nhau): Ngày nhận · Giờ nhận · Ngày trả · Giờ trả (thuê giờ: Ngày nhận · Giờ nhận · Số giờ
+               — hai ô đầu không nhảy). Thuê NGÀY: Giờ nhận / Giờ trả MẶC ĐỊNH giờ chuẩn khách sạn, CHỌN TAY được (decisions #103); ghi chú ngắn = icon cạnh nhãn [labelTooltip] của lõi. -->
+          <section class="g-card g-fg pms-card-raised" data-section="stay">
+            <div class="g-fg__head">
+              <div class="g-cluster g-cluster--between">
+                <span class="g-cluster">
+                  <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>event</mat-icon></span><span>{{ 'reservation.create.step.stay' | translate }}</span></h3>
+                  <span class="g-badge g-badge--primary" role="status">{{ rentalType !== RENTAL.Hour ? (lengthText || '—') : hourCheckOut ? ('reservation.create.checkOutAt' | translate: { t: (hourCheckOut | date: 'HH:mm dd/MM') }) : '—' }}</span>
+                </span>
+                <ct-field data-field="rentalType" type="choice" [options]="controlOptions.rentalType" [dataSource]="rentalOptions" [icons]="rentalIcons" [hideLabel]="true" [stretch]="false" size="sm"
+                          [ariaLabel]="'reservation.form.rentalType' | translate" />
+              </div>
             </div>
-            @if (line.stock) {
-              <p class="g-text--muted">{{ 'reservation.create.stock' | translate: { n: line.stock.available, total: line.stock.totalRooms } }}</p>
-            }
-            @if (overbook(line); as over) {
-              <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'reservation.create.overbook' | translate: { n: over } }}</span></div>
-            }
-            @if (line.quoteMissing) {
-              <div class="g-note g-note--warn" role="status"><mat-icon>price_check</mat-icon><span class="g-note__body">{{ line.quoteMissing }}</span></div>
-            } @else if (total(line) !== null) {
-              <p class="g-text--muted">{{ 'reservation.create.lineTotal' | translate: { n: total(line) | number: '1.0-0' } }}</p>
-            }
-            <div class="g-form-row g-form-row--3">
-              <ct-field type="toggle" [options]="line.options.useManualPrice" />
-              <ct-field type="money" [options]="line.options.manualPrice" [maxDecimals]="0" />
-              <ct-field [options]="line.options.manualPriceReason" />
+            <div class="g-form-row g-form-row--4 pms-grid-quad">
+              <ct-field data-field="stayFrom" type="date" [options]="controlOptions.stayFrom" [minDate]="minCheckIn ?? undefined" />
+              <ct-field data-field="timeIn" type="time" [options]="controlOptions.timeIn" [labelTooltip]="stdTimeHint" />
+              @if (rentalType !== RENTAL.Hour) {
+                <ct-field data-field="stayTo" type="date" [options]="controlOptions.stayTo" [minDate]="minCheckOut ?? undefined" />
+                <ct-field data-field="timeOut" type="time" [options]="controlOptions.timeOut" [labelTooltip]="stdTimeHint" />
+              } @else {
+                <ct-field data-field="stayHours" type="number" [options]="controlOptions.stayHours" />
+              }
             </div>
-            <g-button type="text" icon="delete" (click)="removeLine(i)">{{ 'reservation.create.removeLine' | translate }}</g-button>
-          </div>
-        }
-        <g-button type="text" icon="add" (click)="addLine()">{{ 'reservation.create.addLine' | translate }}</g-button>
-        <p class="g-text--muted">{{ 'reservation.create.totalRooms' | translate: { n: sumRooms, max: context?.maxRoomsPerReservation } }}</p>
-        @if (overLimit) {
-          <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ 'reservation.create.err.limit' | translate: { max: context?.maxRoomsPerReservation } }}</span></div>
-        }
-      </section>
-      @if (errorKey; as key) {
-        <p class="g-text--muted"><mat-icon class="g-icon-baseline">info</mat-icon> {{ ('reservation.create.err.' + key) | translate }}</p>
-      }
+          </section>
+
+          <!-- ĐỐI TÁC VÀ NGUỒN ĐẶT: Nhóm đối tác chọn TRƯỚC (quyết định bảng giá), Đối tác lọc theo nhóm — khoá khi chưa có nhóm (dev chốt 2026-12-03); hai ô = ô TÌM của lõi (nhóm thứ 21+ tìm được
+               — review #10). «Mã đặt phòng trực tuyến» LUÔN hiện, đổi nhóm KHÔNG xoá (decisions #107 mục 8). Cảnh báo dài của đơn ở cuối khối này. -->
+          <section class="g-card g-fg pms-card-raised" data-section="source">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>handshake</mat-icon></span><span>{{ 'reservation.create.step.source' | translate }}</span></h3>
+            <div class="g-form-row g-form-row--4 pms-grid-quad" data-row="source">
+              <ct-select-for-api data-field="partnerGroupId" #groupPicker [dataSource]="groupApiUrl" [filteredOptions]="groupInitial$" [queryParams]="groupQuery" [selectedLabel]="groupLabel"
+                                 valueField="id" nameField="name" label="reservation.form.partnerGroupId" placeholder="base.choose" [required]="true" [labelTooltip]="'reservation.create.hint.partnerGroup' | translate"
+                                 [selectedValue]="form.get('partnerGroupId')?.value" [errorText]="groupError" (valueChange)="onGroupPicked($event, groupPicker.displayItems)" />
+              <ct-select-for-api data-field="partnerId" #partnerPicker [dataSource]="partnerApiUrl" [filteredOptions]="partnerInitial$" [queryParams]="partnerQuery" [searchBlocked]="!hasGroup" [disabled]="!hasGroup"
+                                 [selectedLabel]="partnerLabel" valueField="id" nameField="name" label="reservation.create.partner" placeholder="base.choose" [required]="true"
+                                 [selectedValue]="form.get('partnerId')?.value" [errorText]="partnerError" (valueChange)="onPartnerPicked($event, partnerPicker.displayItems)" />
+              <ct-field data-field="bookingStatusId" type="select" [options]="controlOptions.bookingStatusId" [dataSource]="context?.bookingStatuses ?? []" valueField="id" nameField="name"
+                        [labelTooltip]="'reservation.create.hint.bookingStatus' | translate" />
+              <ct-field data-field="onlineCode" [options]="controlOptions.onlineCode" prefixIcon="confirmation_number" [placeholder]="'reservation.create.hint.onlineCode' | translate"
+                        [labelTooltip]="'reservation.create.hint.onlineCodeTip' | translate" />
+            </div>
+            <!-- VÙNG CẢNH BÁO cuối khối (một box g-note--warn CHỈ cho cảnh báo dài cần mô tả: số loại thiếu giá · khoá thuê giờ · nhóm chưa có đối tác); ô thiếu / sai báo đỏ trên chính ô -->
+            @let sw = stayWarnings;
+            @if (sw.length) {
+              <div class="g-note g-note--warn" role="status" data-warn="stay"><mat-icon>warning</mat-icon>
+                <div class="g-note__body g-stack g-stack--xs">@for (m of sw; track m) { <span>{{ m }}</span> }</div></div>
+            }
+          </section>
+
+          <!-- CHỌN PHÒNG: đầu khối = tiêu đề + «Còn trống N phòng» + ⟳ (review #14: không lặp khoảng ngày / bảng giá); BA CÔNG TẮC của đơn ở đầu thân; bảng g-simple-table (tên · còn trống · giá · Số phòng · Số người) -->
+          <section class="g-card g-fg pms-card-raised" data-section="rooms">
+            <div class="g-fg__head">
+              <div class="g-cluster g-cluster--between">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>meeting_room</mat-icon></span><span>{{ 'reservation.create.step.rooms' | translate }}</span></h3>
+                <span class="g-cluster">
+                  @if (hasGroup && rows.length > 0) {
+                    <span class="g-text--sm g-text--muted">{{ 'reservation.create.stockHeadline' | translate: { n: stockTotal } }}</span>
+                  }
+                  <g-button class="pms-title-action" type="text" color="neutral" size="sm" icon="refresh" iconOnly [ariaLabel]="'reservation.create.refreshStock' | translate" [matTooltip]="'reservation.create.refreshStock' | translate" [loading]="stockLoading" (click)="refreshStock()" />
+                </span>
+              </div>
+            </div>
+            <!-- Ba công tắc ba cột bằng nhau (.g-grid-3 của lõi); ô phụ thuộc đứng NGAY DƯỚI công tắc của nó, công tắc không xê dịch. DOM = công tắc → ô của nó = thứ tự Tab. «Giữ phòng đến» CHỈ hiện khi bật
+                 Tạm giữ (#83), «Tên đặt phòng» CHỈ khi Khách đoàn (#105 S3). Cảnh báo «sau ngày nhận» = ghi chú NỔI của lõi (review #17) ⇒ chừa thêm khoảng dưới khi ô đang hiện. -->
+            <div class="g-grid-3" data-row="options" [class.g-mb-2]="holdShown">
+              <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isBreakfast" /></div>
+              <div class="g-stack g-stack--sm g-min-w-0">
+                <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isVisitors" /></div>
+                @if (bookingNameShown) {
+                  <ct-field data-field="bookingName" [options]="controlOptions.bookingName" prefixIcon="badge" [labelTooltip]="'reservation.create.hint.bookingName' | translate" />
+                }
+              </div>
+              <div class="g-stack g-stack--sm g-min-w-0">
+                <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isHold" /></div>
+                @if (holdShown) { <ct-field data-field="holdUntil" type="datetime" [options]="controlOptions.holdUntil" [labelTooltip]="'reservation.create.holdHint' | translate" [note]="holdWarnText" noteMode="float" /> }
+              </div>
+            </div>
+            @if (context && !context.hasRoomDayBinding) {
+              <div class="g-note g-note--warn" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'reservation.create.noBinding' | translate }}</span></div>
+            }
+            @if (stockFailed) {
+              <div class="g-note g-note--warn" role="status"><mat-icon>sync_problem</mat-icon><span class="g-note__body">{{ 'reservation.create.stockFailed' | translate }}</span></div>
+            }
+            @if (!hasGroup) {
+              <!-- Chưa chọn nhóm đối tác (khoá bảng giá) ⇒ ẨN bảng loại phòng, hiện hộp yêu cầu chọn (dev 2026-12-03) -->
+              <g-empty-state compact icon="request_quote" title="reservation.create.needGroup.title" description="reservation.create.needGroup.desc" actionLabel="reservation.create.needGroup.action" (action)="focusGroup()" />
+            } @else if (rows.length === 0) {
+              @if (stockLoading) {
+                <g-skeleton [class.is-invisible]="!stockGate.shown" [rows]="4" height="28px" />
+              } @else if (context?.systemDate) {
+                <g-empty-state compact icon="meeting_room" title="reservation.create.noTypes" />
+              }
+            } @else {
+              <g-simple-table [columns]="roomColumns" [rows]="rows" [trackBy]="trackRoom" class="pms-table-m3" caption="reservation.create.step.rooms" dense fixed [attr.aria-busy]="stockLoading">
+                <!-- Loại phòng MỘT dòng «tên · n người» (sức chứa chữ mờ; title = câu đầy đủ; ellipsis của lõi) -->
+                <ng-template gSimpleCell="name" let-row>
+                  <span [attr.title]="row.name + ' · ' + ('reservation.create.capacityLine' | translate: { n: row.capacity })">
+                    <span class="g-text--strong">{{ row.name }}</span><span class="g-text--sm g-text--muted">&nbsp;· {{ 'reservation.create.capacityShort' | translate: { n: row.capacity } }}</span>
+                  </span>
+                </ng-template>
+                <!-- Còn trống: «n / tổng» + thanh % (progress lõi); tồn âm ⇒ «0 / 4 · vượt 3» (tông cảnh báo), hết ⇒ «0 / 4 · hết phòng» (tông lỗi). Không icon ⚠ «vượt» (luật cũ — review #18).
+                     THÊM 2026-12-04 theo dev (#102 mục 1): tooltip nối «Trống từng đêm: 01/02: 3 · ▼02/02: 1» (▼ = đêm thắt cổ chai; lõi chưa có tooltip chữ đậm — GAP) -->
+                <ng-template gSimpleCell="available" let-row>
+                  @if (row.stock) {
+                    @let bar = availableBar(row);
+                    @let av = availableOf(row);
+                    <div class="g-progress-block">
+                      <div class="g-progress-block__head">
+                        @if (av.over > 0) {
+                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.overbookedTip' | translate: { n: av.over }) + nightlyTipOf(row)"><span class="g-text--warn">{{ 'reservation.create.availableOver' | translate: { total: av.total, over: av.over } }}</span></span>
+                        } @else if (av.none) {
+                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.noneLeft' | translate) + nightlyTipOf(row)"><span class="g-text--error">{{ 'reservation.create.availableNone' | translate: { total: av.total } }}</span></span>
+                        } @else {
+                          <span class="g-progress-block__value" [matTooltip]="('reservation.create.availableTip' | translate: { n: av.shown, total: av.total }) + nightlyTipOf(row)">{{ 'reservation.create.availableOf' | translate: { n: av.shown, total: av.total } }}</span>
+                        }
+                      </div>
+                      <mat-progress-bar class="bar-rounded" [class.progress-primary]="bar.tone === 'primary'" [class.progress-warn]="bar.tone === 'warn'" mode="determinate" [value]="bar.percent"
+                                        [attr.aria-label]="'reservation.create.availableTip' | translate: { n: av.shown, total: av.total }" />
+                    </div>
+                  } @else {
+                    <span class="g-text--muted" [matTooltip]="'reservation.create.goneType' | translate">—</span>
+                  }
+                </ng-template>
+                <!-- Giá: [dấu «giá tay» — chỗ LUÔN có (.is-invisible)] [giá bảng giá / giá tay / lỗi máy chủ của giá tay] [✎ — CHỈ khi có quyền SetManualPrice (review #1), khoá khi Số phòng 0].
+                     Bọc span THƯỜNG (inline — không .g-cluster: khoảng cách flex làm ô 9rem xuống dòng khi có ✎) -->
+                <ng-template gSimpleCell="price" let-row>
+                  <span [attr.data-row]="row.roomTypeId">
+                    @let m = manualOf(row);
+                    @if (rentalType === RENTAL.Day) {
+                      <mat-icon class="g-icon-baseline g-text--warn" [class.is-invisible]="!m" [matTooltip]="m ? ('reservation.create.manualMark' | translate: { reason: m.reason }) : ''"
+                                [attr.aria-label]="m ? ('reservation.create.manualMark' | translate: { reason: m.reason }) : null" [attr.aria-hidden]="m ? null : 'true'">price_change</mat-icon>
+                    }
+                    <!-- VALIDATE-OK: lỗi MÁY CHỦ của giá tay (Lines[i].ManualPrice*) — giá tay nhập ở hộp con, dòng bảng không có ô nhập để lõi đặt lỗi; câu ngắn trong ô bảng (không đẩy hàng form), câu đủ ở tooltip -->
+                    @if (manualError(row); as me) {
+                      <span class="g-text--sm g-text--error" role="alert" [matTooltip]="me">{{ 'reservation.create.rowErr.manualPrice' | translate }}</span>
+                    } @else if (m) {
+                      <strong>{{ money(m.price) }}</strong>
+                    } @else {
+                      @let p = price(row);
+                      @switch (p.kind) {
+                        @case ('flat') { <span>{{ money($any(p).price) }}</span> }
+                        @case ('from') { <span [matTooltip]="priceTip(row)">{{ 'reservation.create.priceFrom' | translate: { n: money($any(p).price) } }}</span> }
+                        @case ('missing') { <span class="g-text--sm g-text--warn" [matTooltip]="priceTip(row)">{{ 'reservation.create.priceNone' | translate }}</span> }
+                        @case ('hour') { <span class="g-text--muted">{{ 'reservation.create.priceHour' | translate }}</span> }
+                        @default { <span class="g-text--muted">—</span> }
+                      }
+                    }
+                    @if (rentalType === RENTAL.Day && canManualPrice) {
+                      <g-button data-field="manualPrice" type="text" color="neutral" size="sm" icon="edit" iconOnly [ariaLabel]="'reservation.create.manualFor' | translate: { name: row.name }" [disabled]="count(row) === 0"
+                                [matTooltip]="(count(row) === 0 ? 'reservation.create.manualNeedRoom' : 'reservation.create.manualOpen') | translate" (click)="openManual(row)" />
+                    }
+                  </span>
+                </ng-template>
+                <!-- Số phòng: [stepper] — lỗi ô («Chỉ còn n» / «Hết phòng» / «Chưa có giá» / lỗi máy chủ HET_PHONG) do ct-stepper của LÕI tự hiện (trong bảng: viền đỏ + tooltip —
+                     Validate = CHỈ lõi, UL34; không chữ lỗi tự vẽ, dòng không cao lên — review #8). Span THƯỜNG (inline, stepper sát trái) -->
+                <ng-template gSimpleCell="count" let-row>
+                  <span [attr.data-row]="row.roomTypeId">
+                    <ct-stepper data-field="count" size="sm" [options]="row.options.count" [min]="0" [max]="maxCount(row)" [digits]="countDigits" [ariaLabel]="('reservation.create.col.count' | translate) + ' — ' + row.name" />
+                  </span>
+                </ng-template>
+                <!-- Số người: trần ↑ = số phòng × 100 (≤ 100 MỖI PHÒNG — review #2); khoá khi Số phòng 0 (options.disabled — #4); lỗi ô do ct-stepper của LÕI tự hiện; chỗ icon LUÔN có: vượt sức chứa (cảnh báo mềm) -->
+                <ng-template gSimpleCell="guests" let-row>
+                  <span class="g-cluster g-cluster--center" [attr.data-row]="row.roomTypeId">
+                    <ct-stepper data-field="guests" size="sm" [options]="row.options.guests" [min]="0" [max]="guestsMaxOf(row)" [digits]="guestsDigits" [ariaLabel]="('reservation.create.col.guests' | translate) + ' — ' + row.name" />
+                    @let oc = overCapacity(row);
+                    <mat-icon class="g-icon-baseline g-text--warn" [class.is-invisible]="!oc" [matTooltip]="oc ? ('reservation.create.overCapacity' | translate: { cap: row.capacity }) : ''"
+                              [attr.aria-label]="oc ? ('reservation.create.overCapacity' | translate: { cap: row.capacity }) : null" [attr.aria-hidden]="oc ? null : 'true'">warning</mat-icon>
+                  </span>
+                </ng-template>
+              </g-simple-table>
+            }
+            <!-- Hộp CHỈ cho vượt trần CF-10 (mô tả dài, không thuộc một ô) — lỗi thuộc ô (Số phòng / Số người / thiếu giá) ở trên ô của dòng -->
+            @if (roomsLimitKey; as key) {
+              <div class="g-note g-note--error" role="alert" data-note="limit"><mat-icon>block</mat-icon><span class="g-note__body">{{ ('reservation.create.err.' + key) | translate: { max: context?.maxRoomsPerReservation } }}</span></div>
+            }
+          </section>
+
+          <!-- GHI CHÚ: thẻ chỉ có ô Ghi chú, không tiêu đề (bỏ «Tùy chọn thêm»). Decisions #105 S4: form TẠO không có công tắc «Tự động chuyển qua FOLIO Main» (gửi false; sửa ở hộp Chi tiết đơn). -->
+          <section class="g-card g-fg pms-card-raised" data-section="note">
+            <div class="g-form-row g-form-row--1">
+              <ct-field data-field="note" [options]="controlOptions.note" prefixIcon="notes" />
+            </div>
+          </section>
+        </div>
+
+        <!-- CỘT PHẢI: Người đặt (kể cả Thanh toán*) · Đặt cọc · Tóm tắt đơn (cuối, sát nút Đặt phòng) -->
+        <aside class="g-stack pms-cards-dense pms-cards-dense--side">
+          <!-- NGƯỜI ĐẶT: đầu khối = tiêu đề + [«Khách có hồ sơ (n)» mở bảng NỔI (g-popover lõi) | hồ sơ đang gắn + bỏ gắn] — chỗ LUÔN có ⇒ gợi ý không đẩy khối dưới (review #8) -->
+          <section class="g-card g-fg pms-card-raised" data-section="orderer">
+            <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+              <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>person</mat-icon></span><span>{{ 'reservation.create.step.orderer' | translate }}</span></h3>
+              @if (form.get('ordererCustomerId')?.value) {
+                <span class="g-cluster pms-cluster-nowrap g-min-w-0" data-slot="customer">
+                  <span class="g-status g-status--info g-min-w-0" [attr.title]="'reservation.create.linkedCustomer' | translate: { name: linkedCustomerName ?? '' }"><mat-icon aria-hidden="true">badge</mat-icon><span class="g-text--truncate">{{ 'reservation.create.linkedCustomer' | translate: { name: linkedCustomerName ?? '' } }}</span></span>
+                  <g-button type="text" color="neutral" size="sm" icon="link_off" iconOnly [ariaLabel]="'reservation.create.unlinkCustomer' | translate" [matTooltip]="'reservation.create.unlinkCustomer' | translate" (click)="unlinkCustomer()" />
+                </span>
+              } @else {
+                <g-button class="pms-title-action" data-slot="customer" type="text" size="sm" icon="person_search" [class.is-invisible]="!customerHits.length" [disabled]="!customerHits.length"
+                          [gPopover]="customerHitsPanel" [gPopoverLabel]="'reservation.create.customerHits' | translate">{{ 'reservation.create.customerHitsCount' | translate: { n: customerHits.length } }}</g-button>
+              }
+            </div>
+            <ng-template #customerHitsPanel let-popover>
+              <div class="g-stack g-stack--xs" role="group" [attr.aria-label]="'reservation.create.customerHits' | translate">
+                <span class="g-text--sm g-text--muted">{{ 'reservation.create.customerHits' | translate }}</span>
+                @for (c of customerHits; track c.id) {
+                  <g-button type="text" size="sm" icon="person" (click)="useCustomer(c); popover.close()">{{ c.fullName }}{{ c.phone ? ' · ' + c.phone : '' }}</g-button>
+                }
+              </div>
+            </ng-template>
+            <div class="g-form-row g-form-row--2">
+              <ct-field data-field="ordererFullName" class="g-col-full" [options]="controlOptions.ordererFullName" prefixIcon="person" [labelTooltip]="'reservation.create.hint.ordererName' | translate" />
+              <ct-field data-field="ordererPhone" [options]="controlOptions.ordererPhone" [labelTooltip]="'reservation.create.hint.phone' | translate" [warning]="phoneWarningText" />
+              <ct-field data-field="ordererEmail" [options]="controlOptions.ordererEmail" />
+              <!-- Thanh toán: mở hộp chọn sẵn «Tiền mặt» (mã TIEN_MAT — S1, decisions #105); danh mục không có mã đó ⇒ trống; vẫn bắt buộc, vẫn đổi được. «Tên đặt phòng»: dưới công tắc Khách đoàn ở khối Chọn phòng (decisions #120). -->
+              <ct-field data-field="paymentId" class="g-col-full" type="select" [options]="controlOptions.paymentId" [dataSource]="context?.payments ?? []" valueField="id" nameField="name" />
+            </div>
+            <!-- KHÔNG hộp cuối khối — sai ký tự / quá dài / thiếu «ĐT hoặc email» = lỗi đỏ TRÊN ô (validator); số chữ số ngoài 9–15 (R-06-02-19, cảnh báo MỀM) = [warning] của ô Điện thoại -->
+          </section>
+
+          <!-- ĐẶT CỌC (R-06-02-36…39): cột phải giữa Người đặt và Tóm tắt (Tóm tắt cao thêm khi gõ cọc ⇒ không đẩy ô đang gõ). Hai ô MỘT hàng, nhãn NGẮN ([label] của lõi);
+               Mã tham chiếu CHỈ hiện khi dịch vụ đòi mã (hàng dưới — chỉ đẩy Tóm tắt). Tiền trống ⇒ hai ô kia không bắt buộc. Lỗi đỏ trên đúng ô (depositError), không box. -->
+          <section class="g-card g-fg pms-card-raised" data-section="deposit">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>savings</mat-icon></span><span>{{ 'reservation.create.step.deposit' | translate }}</span></h3>
+            <div class="g-form-row g-form-row--2" data-row="deposit">
+              <ct-field data-field="depositAmount" type="money" [options]="controlOptions.depositAmount" [maxDecimals]="0" [label]="'reservation.create.depositAmountShort' | translate" [labelTooltip]="'reservation.create.hint.deposit' | translate" />
+              <ct-field data-field="depositServiceId" type="select" [options]="controlOptions.depositServiceId" [dataSource]="context?.depositServices ?? []" valueField="id" nameField="name" [isNumber]="true" [label]="'reservation.create.depositMethodShort' | translate" />
+              @if (depositRefShown) {
+                <ct-field data-field="depositPaymentRef" class="g-col-2" [options]="controlOptions.depositPaymentRef" prefixIcon="tag" />
+              }
+            </div>
+          </section>
+
+          <!-- TÓM TẮT ĐƠN (nền nhạt màu chính): Lưu trú · «Phòng · khách» một dòng · vạch ngăn · Tổng ước tính chữ to (ẨN khi khách sạn chưa gán Tiền phòng theo ngày — review #21; chú thích NET theo isNET) -->
+          @let s = summary;
+          <section class="g-card pms-card-raised pms-card-tint" aria-live="polite">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span><span>{{ 'reservation.create.sum.title' | translate }}</span></h3>
+            <div class="g-stack g-stack--xs g-fg-title--rule">
+              <div class="g-cluster g-cluster--between"><span class="g-text--muted">{{ 'reservation.create.sum.stay' | translate }}</span><strong>{{ summaryStay || '—' }}</strong></div>
+              <div class="g-cluster g-cluster--between"><span class="g-text--muted">{{ 'reservation.create.sum.roomsGuests' | translate }}</span><strong>{{ 'reservation.create.summary' | translate: { rooms: s.rooms, guests: s.guests } }}</strong></div>
+            </div>
+            <div class="g-cluster g-cluster--between">
+              <span class="g-stack"><span class="g-text--strong">{{ 'reservation.create.sum.total' | translate }}</span><span class="g-text--xs g-text--muted">{{ (summaryNet ? 'reservation.create.sum.net' : 'reservation.create.sum.notNet') | translate }}</span></span>
+              @if (rentalType === RENTAL.Hour) {
+                <span class="g-text--muted">{{ 'reservation.create.priceHour' | translate }}</span>
+              } @else if (totalHidden) {
+                <span class="g-text--muted" [matTooltip]="'reservation.create.noBinding' | translate">—</span>
+              } @else {
+                <strong class="g-h4 g-m-0">{{ s.total !== null ? ('reservation.create.sum.money' | translate: { n: money(s.total) }) : '—' }}</strong>
+              }
+            </div>
+            <!-- Có nhập cọc hợp lệ ⇒ «Đặt cọc» + «Còn lại» = tổng ước tính − cọc (tổng chưa tính được / thuê giờ / ẩn tổng ⇒ «—»). -->
+            @let dv = depositView;
+            @if (dv) {
+              <div class="g-cluster g-cluster--between g-text--sm" data-sum="deposit">
+                <span><span class="g-text--muted">{{ 'reservation.create.sum.deposit' | translate }}</span>&ngsp;<strong>{{ 'reservation.create.sum.money' | translate: { n: money(dv.deposit) } }}</strong></span>
+                <span><span class="g-text--muted">{{ 'reservation.create.sum.remaining' | translate }}</span>&ngsp;<strong>{{ dv.remaining !== null && rentalType !== RENTAL.Hour && !totalHidden ? ('reservation.create.sum.money' | translate: { n: money(dv.remaining) }) : '—' }}</strong></span>
+              </div>
+            }
+            @if (s.rooms === 0) {
+              @if (needRoomAlert) {
+                <!-- NOFIELD-OK: «chưa chọn phòng nào» là lỗi của CẢ bảng chọn phòng (số dòng), không thuộc một ô — hộp lỗi ở Tóm tắt sau khi bấm Lưu -->
+                <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'reservation.create.sum.needRoom' | translate }}</span></div>
+              } @else {
+                <!-- Gợi ý ngắn = MỘT dòng chữ mờ có icon (không g-note) khi chưa bấm Lưu -->
+                <p class="g-cluster g-m-0 g-text--sm g-text--muted" role="status"><mat-icon class="g-icon-baseline" aria-hidden="true">info</mat-icon><span>{{ 'reservation.create.sum.needRoom' | translate }}</span></p>
+              }
+            } @else if (rentalType === RENTAL.Day && s.total === null && !totalHidden) {
+              <div class="g-note g-note--warn" role="status"><mat-icon>price_check</mat-icon><span class="g-note__body">{{ 'reservation.create.sum.missing' | translate }}</span></div>
+            }
+          </section>
+        </aside>
+
+      </div>
     }
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
-  <g-button icon="check" [disabled]="loading || busy || errorKey !== null" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
-  <g-button icon="open_in_new" [disabled]="loading || busy || errorKey !== null" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
+  <!-- Lỗi KHÔNG gắn ô (máy chủ, mất phản hồi, khách sạn đổi) ở CHÂN hộp bên trái nút — không đẩy khối của form (review #8). Lỗi thuộc ô hiện trên ô. -->
+  @if (topNote) {
+    <div class="g-note g-flex-1" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert" data-note="footer">
+      <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+    </div>
+  }
+  <!-- Huỷ (chữ) · Đặt phòng & mở đơn (viền) · Đặt phòng (tô đặc, nút CHÍNH cuối cụm) — UI-06-02-7, R-06-02-29. Thiếu quyền Tạo đơn ⇒ khoá + chú thích (review #30) -->
+  <g-button type="text" color="neutral" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button type="outlined" icon="open_in_new" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'open'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(true)">{{ 'reservation.create.saveOpen' | translate }}</g-button>
+  <g-button icon="check" [disabled]="hotelChanged || !canCreate || loading || busy || contextFailed" [loading]="saving === 'close'" [matTooltip]="canCreate ? '' : ('reservation.create.noCreateRole' | translate)" (click)="save(false)">{{ 'reservation.create.saveClose' | translate }}</g-button>
 </mat-dialog-actions>

@@ -44,7 +44,8 @@
       "subject": "Tiêu đề không được trống, không xuống dòng, tối đa 200 ký tự",
       "body": "Nội dung không được trống và tối đa {{max}} ký tự",
       "bodyRequired": "Nội dung không được trống",
-      "detailMissing": "Chưa nạp được nội dung mẫu, hãy nạp lại trước khi lưu"
+      "detailMissing": "Chưa nạp được nội dung mẫu, hãy nạp lại trước khi lưu",
+      "hotelChanged": "Khách sạn đang làm việc đã đổi, hãy đóng hộp và mở lại để tránh ghi nhầm khách sạn"
     },
     "note": {
       "smsNoSubject": "SMS không có tiêu đề",

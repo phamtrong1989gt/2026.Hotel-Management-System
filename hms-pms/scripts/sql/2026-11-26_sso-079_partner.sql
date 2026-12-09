@@ -1,8 +1,12 @@
 /*
+   Sửa 2026-12-03 (đợt rà danh mục 2, dev chốt Q3): BỎ quyền Detail thừa — không endpoint nào của PartnerController dùng (api.yaml chỉ Index · Edit · Delete · Export). Script nay khai 4 hành động.
+       Script KHÔNG xoá dòng adm.RoleAction đã có (khuôn chỉ THÊM): gỡ Detail trên CSDL SSO đã chạy bản cũ là việc của điều phối / dev — câu lệnh ở khối «Gỡ Detail thừa» cuối tệp (KHÔNG tự chạy).
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: Partner → «Thiết lập» ▸ «Đối tác và hạng khách». Tên vùng gốc cũ «Khách hàng và đối tác» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-26 — sso-079 (PMS): ĐĂNG KÝ CHỨC NĂNG «Đối tác» (Partner — MOD-03 · F-03-02, module #19; THEO KHÁCH SẠN — HotelId suy từ vai trò, A-83) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (AppId của @AppCode = hms).
-       Partner — đối tác của khách sạn (doanh nghiệp, đại lý, OTA, khách quen; đối tác mặc định «Khách lẻ»): danh sách / tìm / đếm theo trạng thái / xem đối tác khách sạn khác (chỉ đọc) / cảnh báo trùng / đếm tham chiếu (Reservation, PartnerReceipt) · thêm · sửa · xoá thật khi không còn tham chiếu · xuất Excel · nhập Excel · thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng)     quyền Index · Detail · Edit · Delete · Export   (route FE partner)
+       Partner — đối tác của khách sạn (doanh nghiệp, đại lý, OTA, khách quen; đối tác mặc định «Khách lẻ»): danh sách / tìm / đếm theo trạng thái / xem đối tác khách sạn khác (chỉ đọc) / cảnh báo trùng / đếm tham chiếu (Reservation, PartnerReceipt) · thêm · sửa · xoá thật khi không còn tham chiếu · xuất Excel · nhập Excel · thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng)     quyền Index · Edit · Delete · Export   (route FE partner)
    Nguồn quyền: src/Apps/PMS/_contracts/modules/Partner/api.yaml (R67 + permission tường minh: SearchPaged · Count · GetById · SearchHotels · SearchGroups · GetDefaultStatus · FindDuplicates · CountReferences · CountReferencesBatch ⇒ Index · Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import ⇒ Edit · Delete · BatchDelete ⇒ Delete · Export ⇒ Export); khớp [AuthorizePermission] của PartnerController. Mã controller = «Partner» (HashRole = MD5("partner/<action>")).
-   Quyền Detail được đăng ký theo bộ mặc định của prompt 19-Partner.md (Index · Detail · Edit · Delete · Export — dev chốt 2026-11-26) nhưng KHÔNG endpoint nào dùng (danh mục không có màn xem riêng — PRD §7). Quyền Index cũng là quyền ĐỌC CHÉO khách sạn khác (R-03-02-2). Script này KHÔNG cấp quyền cho vai trò nào: cấp ở màn Vai trò của SSO (giai đoạn 1 luồng phẳng — D12). Khách sạn suy từ vai trò đang dùng ở máy chủ PMS (A-83), KHÔNG có dữ liệu theo khách sạn ở SSO.
+   Quyền Detail (bộ mặc định của prompt 19-Partner.md) ĐÃ BỎ 2026-12-03: không endpoint nào dùng (danh mục không có màn xem riêng — PRD §7). Quyền Index cũng là quyền ĐỌC CHÉO khách sạn khác (R-03-02-2). Script này KHÔNG cấp quyền cho vai trò nào: cấp ở màn Vai trò của SSO (giai đoạn 1 luồng phẳng — D12). Khách sạn suy từ vai trò đang dùng ở máy chủ PMS (A-83), KHÔNG có dữ liệu theo khách sạn ở SSO.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms.
    Menu: vùng gốc «Khách hàng và đối tác» (DÙNG CHUNG với sso-076; tìm theo (AppId, cha, tên) nên chạy trước / sau sso-076 đều không tạo trùng; vùng chưa có thì tạo với cùng icon groups, thứ tự 3) ▸ mục «Đối tác» (icon handshake [AI-PROPOSED — tên biểu tượng Material, chưa kiểm trên giao diện]; thứ tự 2 [AI-PROPOSED — sau «Nhóm đối tác» (1)]; route FE partner — khớp features/main/partner).
 
@@ -15,9 +19,9 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Khách hàng và đối tác» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Đối tác và hạng khách» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller Partner (Id = tên controller, đúng tên lớp PartnerController bỏ chữ Controller; RouterLink khớp route FE) — chưa có (AppId, Id) thì thêm.
-     3. adm.RoleAction     5 hành động Index · Detail · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
+     3. adm.RoleAction     4 hành động Index · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
      5. Ghi sổ adm.SchemaVersion (ngoài giao dịch, chỉ khi KHÔNG chạy thử).
 
@@ -66,14 +70,16 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('KHDT', NULL, N'Khách hàng và đối tác', N'groups', N'Vùng menu: khách hàng và đối tác (nhóm đối tác, đối tác, khách hàng…) — MOD-03', 3, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Khách hàng và đối tác».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('DT', 'TL', N'Đối tác và hạng khách', N'groups', N'Nhóm: hạng khách, nhóm đối tác, đối tác (MOD-01 · MOD-03)', 4, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem) VALUES
-    (N'Partner', 'KHDT', N'Đối tác', N'Đối tác của khách sạn: thêm, sửa, xoá, cảnh báo trùng, xuất / nhập Excel, thao tác hàng loạt; xem đối tác của khách sạn khác ở chế độ chỉ đọc', 2, N'handshake', N'partner', 0);
+    (N'Partner', 'DT', N'Đối tác', N'Đối tác của khách sạn: thêm, sửa, xoá, cảnh báo trùng, xuất / nhập Excel, thao tác hàng loạt; xem đối tác của khách sạn khác ở chế độ chỉ đọc', 2, N'handshake', N'partner', 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.
@@ -85,8 +91,7 @@ DECLARE @Act TABLE (ControllerId nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL
 INSERT @Act (ControllerId, ActionName, Name, [Order], IsShow) VALUES
     -- Partner
     (N'Partner', N'Index', N'Danh sách', 1, 1),
-    (N'Partner', N'Detail', N'Chi tiết', 2, 1),
-    (N'Partner', N'Edit', N'Cập nhật', 3, 1),
+    (N'Partner', N'Edit', N'Cập nhật', 3, 1),          -- thứ tự giữ như bản cũ (dòng đã có không bị ghi đè); Detail (2) đã bỏ 2026-12-03
     (N'Partner', N'Delete', N'Xóa', 4, 1),
     (N'Partner', N'Export', N'Xuất Excel', 5, 1);
 
@@ -221,3 +226,10 @@ END
      DELETE FROM adm.RoleController WHERE AppId = <AppId> AND Id IN (<danh sách controller của script này>) AND NOT EXISTS (SELECT 1 FROM adm.RoleAction a WHERE a.AppId = <AppId> AND a.ControllerId = adm.RoleController.Id);
      DELETE FROM adm.SchemaVersion  WHERE Script = N'2026-11-26_sso-079_partner.sql';
    COMMIT TRAN;   -- nhóm menu giữ lại (dùng chung với các chức năng khác của phần mềm) */
+
+/* ── Gỡ Detail thừa (2026-12-03 — KHÔNG tự chạy; điều phối / dev chạy tay trên CSDL SSO đã chạy bản cũ của script này; thay <AppId> bằng adm.App.Id của @AppCode) ──
+   BEGIN TRAN;
+     -- Detail đã được cấp cho vai trò? Có dòng ⇒ thu quyền ở màn Vai trò trước, KHÔNG xoá thẳng:
+     SELECT d.RoleId FROM adm.RoleDetail d JOIN adm.RoleAction a ON a.Id = d.ActionId WHERE a.AppId = <AppId> AND a.ControllerId = N'Partner' AND a.ActionName = N'Detail';
+     DELETE FROM adm.RoleAction WHERE AppId = <AppId> AND ControllerId = N'Partner' AND ActionName = N'Detail' AND Id NOT IN (SELECT ActionId FROM adm.RoleDetail);
+   COMMIT TRAN;   -- xong: khởi động lại API SSO (nạp lại cache quyền) */

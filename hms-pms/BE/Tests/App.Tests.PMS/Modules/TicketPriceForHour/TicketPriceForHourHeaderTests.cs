@@ -32,7 +32,7 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         _rig.Rows($"SELECT HotelId, Name, IsActive, CreatedUser, IFNULL(UpdatedUser, '') FROM \"TicketPriceForHour\" WHERE Id = {id}").Should().Equal($"1|Moi|0|{Rig.ActorId}|");
         _rig.Count($"SELECT COUNT(*) FROM \"TicketPriceForHour\" WHERE Id = {old} AND IsActive = 1").Should().Be(1, "thêm không làm cặp mất giá giờ");
         _rig.Logs(before).Select(x => x.Split('|')[2]).Should().Equal(
-            "Loại phòng: (trống) → 'Deluxe'", "Nhóm nguồn khách: (trống) → 'Khach le'", "Tên: (trống) → 'Moi'", "Hoạt động: (trống) → Ngừng");
+            "Loại phòng: (trống) → 'Deluxe'", "Nhóm đối tác: (trống) → 'Khach le'", "Tên: (trống) → 'Moi'", "Hoạt động: (trống) → Ngừng");
         var raised = request.Events.Events.Should().ContainSingle().Subject;
         (raised.HotelId, raised.PriceSet, raised.PartnerGroupId, raised.FromDate, raised.ToDate).Should().Be((1, "Hour", (int?)Rig.Walkin, null, null));
         raised.RoomTypeIds.Should().Equal(Rig.Deluxe);
@@ -46,16 +46,16 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         Messages(new CreateTicketPriceForHourCommand { Name = "   ", RoomTypeId = 1, PartnerGroupId = 1 }).Should().Equal("Bạn chưa nhập tên");
         Messages(new CreateTicketPriceForHourCommand { Name = new string('a', 201), RoomTypeId = 1, PartnerGroupId = 1 }).Should().Equal("Tên tối đa 200 ký tự");
         Messages(new CreateTicketPriceForHourCommand { Name = " " + new string('a', 200) + " ", RoomTypeId = 1, PartnerGroupId = 1 }).Should().BeEmpty("cắt khoảng trắng trước khi đếm");
-        Messages(new CreateTicketPriceForHourCommand { Name = "a" }).Should().BeEquivalentTo(["Bạn chưa chọn loại phòng", "Bạn chưa chọn nhóm nguồn khách"]);
-        Messages(new EditTicketPriceForHourCommand { Id = 1, Name = "x" }).Should().Equal("Trạng thái hoạt động không được để trống");
+        Messages(new CreateTicketPriceForHourCommand { Name = "a" }).Should().BeEquivalentTo(["Bạn chưa chọn loại phòng", "Bạn chưa chọn nhóm đối tác"]);
+        Messages(new EditTicketPriceForHourCommand { Id = 1, Name = "x" }).Should().Equal("Trạng thái hoạt động không được để trống", CatalogEditStamp.ExpectedRequiredMessage);   // A-141: lệnh Sửa bắt buộc mốc
 
         var first = await _rig.CreateHeaderAsync("Gia gio A");
         var duplicate = await _rig.Request().Service.Create(new() { Name = "Gia gio A", RoomTypeId = Rig.Suite, PartnerGroupId = Rig.Ota });
         (duplicate.Status, duplicate.Message).Should().Be((false, "Tên đã tồn tại"));
 
         var other = await _rig.CreateHeaderAsync("Gia gio B", Rig.Suite);
-        (await _rig.Request().Service.Edit(new() { Id = other, Name = "Gia gio A", IsActive = false })).Message.Should().Be("Tên đã tồn tại");
-        (await _rig.Request().Service.Edit(new() { Id = first, Name = "Gia gio A", IsActive = false })).Status.Should().BeTrue("loại trừ chính nó");
+        (await _rig.Request().Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.Stamp(other), Name = "Gia gio A", IsActive = false })).Message.Should().Be("Tên đã tồn tại");
+        (await _rig.Request().Service.Edit(new() { Id = first, ExpectedUpdatedDate = _rig.Stamp(first), Name = "Gia gio A", IsActive = false })).Status.Should().BeTrue("loại trừ chính nó");
 
         await _rig.CreateHeaderAsync("Gia gio A", Rig.OtherHotelRoomType, Rig.OtherHotelGroup, Rig.Dept2);
         _rig.Count("SELECT COUNT(*) FROM \"TicketPriceForHour\"").Should().Be(3);
@@ -74,7 +74,7 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         crossGroup.Hotel.Violation.Should().NotBeNull();
 
         (await _rig.Request().Service.Create(new() { Name = "X", RoomTypeId = 999, PartnerGroupId = Rig.Walkin })).Message.Should().Be("Loại phòng không hợp lệ");
-        (await _rig.Request().Service.Create(new() { Name = "X", RoomTypeId = Rig.Deluxe, PartnerGroupId = 999 })).Message.Should().Be("Nhóm nguồn khách không hợp lệ");
+        (await _rig.Request().Service.Create(new() { Name = "X", RoomTypeId = Rig.Deluxe, PartnerGroupId = 999 })).Message.Should().Be("Nhóm đối tác không hợp lệ");
         _rig.Count("SELECT COUNT(*) FROM \"TicketPriceForHour\"").Should().Be(0);
     }
 
@@ -84,11 +84,11 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
     {
         var id = await _rig.CreateHeaderAsync("A");
 
-        (await _rig.Request().Service.Edit(new() { Id = id, Name = "B", IsActive = false, RoomTypeId = Rig.Suite })).Message.Should().Be(TicketPriceForHourRules.MsgRoomTypeImmutable);
-        (await _rig.Request().Service.Edit(new() { Id = id, Name = "B", IsActive = false, PartnerGroupId = Rig.Ota })).Message.Should().Be(TicketPriceForHourRules.MsgPartnerGroupImmutable);
+        (await _rig.Request().Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "B", IsActive = false, RoomTypeId = Rig.Suite })).Message.Should().Be(TicketPriceForHourRules.MsgRoomTypeImmutable);
+        (await _rig.Request().Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "B", IsActive = false, PartnerGroupId = Rig.Ota })).Message.Should().Be(TicketPriceForHourRules.MsgPartnerGroupImmutable);
         _rig.Rows("SELECT RoomTypeId, PartnerGroupId, Name FROM \"TicketPriceForHour\"").Should().Equal($"{Rig.Deluxe}|{Rig.Walkin}|A");
 
-        var ok = await _rig.Request().Service.Edit(new() { Id = id, Name = "B", IsActive = false, RoomTypeId = Rig.Deluxe, PartnerGroupId = Rig.Walkin });
+        var ok = await _rig.Request().Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "B", IsActive = false, RoomTypeId = Rig.Deluxe, PartnerGroupId = Rig.Walkin });
         ok.Status.Should().BeTrue();
         _rig.Rows("SELECT RoomTypeId, PartnerGroupId, Name, UpdatedUser FROM \"TicketPriceForHour\"").Should().Equal($"{Rig.Deluxe}|{Rig.Walkin}|B|{Rig.ActorId}");
     }
@@ -102,14 +102,14 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         var otherRoom = await _rig.CreateActiveAsync("Phong khac", Rig.Suite, Rig.Walkin, 1);
         var otherGroup = await _rig.CreateActiveAsync("Nhom khac", Rig.Deluxe, Rig.Ota, 1);
 
-        var blocked = await _rig.Request().Service.Edit(new() { Id = next, Name = "Moi", IsActive = true });
+        var blocked = await _rig.Request().Service.Edit(new() { Id = next, ExpectedUpdatedDate = _rig.Stamp(next), Name = "Moi", IsActive = true });
         (blocked.Status, blocked.Message).Should().Be((false, TicketPriceForHourRules.MsgNoItems));
         _rig.Count($"SELECT COUNT(*) FROM \"TicketPriceForHour\" WHERE Id = {old} AND IsActive = 1").Should().Be(1);
 
         await _rig.CreateItemAsync(next, 2);
         var before = _rig.Logs().Count;
         var request = _rig.Request();
-        var response = await request.Service.Edit(new() { Id = next, Name = "Moi", IsActive = true });
+        var response = await request.Service.Edit(new() { Id = next, ExpectedUpdatedDate = _rig.Stamp(next), Name = "Moi", IsActive = true });
 
         response.Status.Should().BeTrue(response.Message + request.Errors);
         _rig.Rows("SELECT Id, IsActive, IFNULL(UpdatedUser, '') FROM \"TicketPriceForHour\" ORDER BY Id").Should().Equal(
@@ -118,11 +118,11 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         request.Events.Events.Should().ContainSingle();
 
         var same = _rig.Request();
-        (await same.Service.Edit(new() { Id = next, Name = "Moi", IsActive = true })).Status.Should().BeTrue();
+        (await same.Service.Edit(new() { Id = next, ExpectedUpdatedDate = _rig.Stamp(next), Name = "Moi", IsActive = true })).Status.Should().BeTrue();
         same.Events.Events.Should().BeEmpty("không đổi giá trị ⇒ không EV-22");
         _rig.Logs(before).Should().HaveCount(2, "và không dòng nhật ký nào thêm");
 
-        (await _rig.Request().Service.Edit(new() { Id = next, Name = "Moi", IsActive = false })).Status.Should().BeTrue();
+        (await _rig.Request().Service.Edit(new() { Id = next, ExpectedUpdatedDate = _rig.Stamp(next), Name = "Moi", IsActive = false })).Status.Should().BeTrue();
         _rig.Count("SELECT COUNT(*) FROM \"TicketPriceForHour\" WHERE IsActive = 1").Should().Be(2);
     }
 
@@ -141,10 +141,10 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         };
 
         var request = _rig.Request(interceptors: interceptor);
-        var response = await request.Service.Edit(new() { Id = mine, Name = "Cua toi", IsActive = true });
+        var response = await request.Service.Edit(new() { Id = mine, ExpectedUpdatedDate = _rig.Stamp(mine), Name = "Cua toi", IsActive = true });
 
         interceptor.Fired.Should().BeTrue("tình huống đua phải được dựng");
-        (response.Status, response.Message).Should().Be((false, "Tiêu đề đang bật của cặp loại phòng và nhóm nguồn khách này vừa đổi, hãy tải lại danh sách và thử lại"), request.Errors);
+        (response.Status, response.Message).Should().Be((false, "Tiêu đề đang bật của cặp loại phòng và nhóm đối tác này vừa đổi, hãy tải lại danh sách và thử lại"), request.Errors);
         _rig.Count($"SELECT COUNT(*) FROM \"TicketPriceForHour\" WHERE Id = {mine} AND IsActive = 1").Should().Be(0);
         _rig.Logs(before).Should().BeEmpty("không nhật ký đổi trường");
         request.Events.Events.Should().BeEmpty("không EV-22");
@@ -160,9 +160,9 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         var act = () => _rig.Execute($"UPDATE \"TicketPriceForHour\" SET IsActive = 1 WHERE Id = {b}");
         act.Should().Throw<DbException>().WithMessage("*UNIQUE*");
 
-        ConcurrentWriteConflict.IsConflict(new InvalidOperationException("transient", new DbUpdateException("x", new FakeSqlError(1205)))).Should().BeTrue();
-        ConcurrentWriteConflict.IsConflict(new DbUpdateException("x", new FakeSqlError(547))).Should().BeFalse();
-        ConcurrentWriteConflict.IsConflict(new InvalidOperationException("khac")).Should().BeFalse();
+        RatePriceRules.IsWriteConflict(new InvalidOperationException("transient", new DbUpdateException("x", new FakeSqlError(1205)))).Should().BeTrue();
+        RatePriceRules.IsWriteConflict(new DbUpdateException("x", new FakeSqlError(547))).Should().BeFalse();
+        RatePriceRules.IsWriteConflict(new InvalidOperationException("khac")).Should().BeFalse();
     }
 
     /// <summary>R-04-02-41: ghi lỗi (bên nhận từ chối) ⇒ rollback cả lệnh, không nhật ký.</summary>
@@ -174,7 +174,7 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         var request = _rig.Request();
         request.Events.Fail = true;
 
-        (await request.Service.Edit(new() { Id = id, Name = "B", IsActive = false })).Status.Should().BeFalse();
+        (await request.Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "B", IsActive = false })).Status.Should().BeFalse();
 
         _rig.Rows("SELECT Name, IFNULL(UpdatedUser, '') FROM \"TicketPriceForHour\"").Should().Equal("A|");
         _rig.Logs(before).Should().BeEmpty();
@@ -200,7 +200,7 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
 
         await _rig.CreateItemAsync(id, 1);
         (await _rig.Request().Service.GetById(id)).Data!.MissingToHour.Should().BeNull("mốc nhỏ nhất 1 không có khoảng trống");
-        await _rig.Request().Service.Edit(new() { Id = id, Name = "A", IsActive = false });
+        await _rig.Request().Service.Edit(new() { Id = id, ExpectedUpdatedDate = _rig.Stamp(id), Name = "A", IsActive = false });
         _rig.Execute("UPDATE \"TicketPriceForHourItem\" SET Hour = 4");
         (await _rig.Request().Service.GetById(id)).Data!.MissingToHour.Should().BeNull("tiêu đề tắt không cảnh báo");
     }
@@ -215,7 +215,7 @@ public sealed class TicketPriceForHourHeaderTests : IDisposable
         (await read.Service.GetById(a)).Data.Should().BeNull();
         read.Hotel.Violation.Should().NotBeNull();
         var edit = _rig.Request(Rig.Dept2);
-        (await edit.Service.Edit(new() { Id = a, Name = "Doi", IsActive = false })).Status.Should().BeFalse();
+        (await edit.Service.Edit(new() { Id = a, ExpectedUpdatedDate = _rig.Stamp(a), Name = "Doi", IsActive = false })).Status.Should().BeFalse();
         edit.Hotel.Violation.Should().NotBeNull();
         var remove = _rig.Request(Rig.Dept2);
         (await remove.Service.Delete(a)).Status.Should().BeFalse();

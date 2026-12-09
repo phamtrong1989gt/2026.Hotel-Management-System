@@ -16,6 +16,9 @@ export const EINVOICE_PROVIDER_PAGE_SIZE = 50;
 /** Nhãn môi trường (`EInvoiceEnvironment`). */
 export const EINVOICE_ENVIRONMENT = { Thu: 0, That: 1 } as const;
 
+/** Bộ chuyển đổi CHỈ dùng với cấu hình nhãn Thử (bộ giả lập — api.yaml SIMULATOR_REAL_ENVIRONMENT, decisions #29–#33 của EInvoiceProvider; máy chủ là chốt chặn cuối). */
+export const EINVOICE_TEST_ONLY_PROVIDERS: readonly string[] = ['SIMULATOR'];
+
 /** Tên khoá riêng bị khoá khi dòng đã dùng (R-09-04-16). */
 export const ACCOUNT_TAX_CODE_KEY = 'AccountTaxCode';
 
@@ -128,6 +131,8 @@ export interface EditEInvoiceProviderPayload extends Omit<CreateEInvoiceProvider
   effectiveTo: string | null;
   expectedIsActive: boolean;
   expectedEffectiveTo: string | null;
+  /** Mốc của dòng lúc mở hộp (`updatedDate`, chưa sửa thì `createdDate`) — NGUYÊN chuỗi máy chủ trả; lệch ⇒ ERR-STATE (A-140 C2). */
+  expectedUpdatedDate: string | null;
   confirmRemoveValues: boolean;
 }
 

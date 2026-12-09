@@ -22,7 +22,7 @@ public static class PartnerRules
     public const string EmailInvalidMessage = "Email không hợp lệ";
 
     /// <summary>Câu báo nhóm nguồn khách không tồn tại / đã Ngừng sử dụng (GROUP_INVALID — R-03-02-3) [AI-PROPOSED câu chữ].</summary>
-    public const string GroupInvalidMessage = "Nhóm nguồn khách không hợp lệ";
+    public const string GroupInvalidMessage = "Nhóm đối tác không hợp lệ";
 
     /// <summary>Câu báo khi tắt Trạng thái đối tác mặc định (DEFAULT_PROTECTED — R-03-02-24).</summary>
     public const string DefaultCannotDeactivateMessage = "Đối tác mặc định không ngừng sử dụng được";

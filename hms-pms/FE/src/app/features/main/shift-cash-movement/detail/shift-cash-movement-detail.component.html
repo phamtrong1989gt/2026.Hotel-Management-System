@@ -1,0 +1,36 @@
+<!-- detail/shift-cash-movement-detail.component.html — M5 «Xem khoản» (dialog-xl chỉ đọc ⇒ footer chỉ «Đóng»; ux/kinds/detail-dialog). Nút «Lịch sử» ở đầu hộp (dialogHeaderActions). Bốn nhóm ct-info table. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="savings" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+      @case ('error') { <g-error-state title="shift-cash-movement.loadError.title" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'shift-cash-movement.detail.missing'" /> }
+      @default {
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>savings</mat-icon><h3 class="g-h6 g-m-0">{{ 'shift-cash-movement.detail.groupMovement' | translate }}</h3></div>
+          <ct-info [options]="movementInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+        </section>
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>flag</mat-icon><h3 class="g-h6 g-m-0">{{ 'shift-cash-movement.detail.groupStatus' | translate }}</h3></div>
+          <ct-info [options]="statusInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+        </section>
+        @if (decisionInfo.length) {
+          <section class="g-fg">
+            <div class="g-fg__head"><mat-icon>gavel</mat-icon><h3 class="g-h6 g-m-0">{{ 'shift-cash-movement.detail.groupDecision' | translate }}</h3></div>
+            <ct-info [options]="decisionInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+          </section>
+        }
+        @if (voidInfo.length) {
+          <section class="g-fg">
+            <div class="g-fg__head"><mat-icon>block</mat-icon><h3 class="g-h6 g-m-0">{{ 'shift-cash-movement.detail.groupVoid' | translate }}</h3></div>
+            <ct-info [options]="voidInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+          </section>
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'shift-cash-movement.close' | translate }}</g-button>
+</mat-dialog-actions>

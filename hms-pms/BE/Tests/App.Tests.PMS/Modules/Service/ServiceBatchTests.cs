@@ -25,7 +25,7 @@ public sealed class ServiceBatchTests : IDisposable
     public void Dispose() => _rig.Dispose();
 
     [Fact]
-    public async Task DoiThueSuatHangLoat_RevenueDoi_PaymentBoQuaKemLyDo_NhatKyLoMotDong()
+    public async Task DoiThueSuatHangLoat_RevenueDoi_PaymentBoQuaKemLyDo_NhatKyMoiDongCongDongTongKet()
     {
         var a = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept1, _revenue, _unit, "A");
         var b = await _rig.CreateRevenueAsync(ServiceServiceRig.Dept1, _revenue, _unit, "B");
@@ -39,8 +39,9 @@ public sealed class ServiceBatchTests : IDisposable
         var skipped = response.Data.Failed.Should().ContainSingle().Subject;
         (skipped.Id, skipped.Code, skipped.Message).Should().Be((pay, "PAYMENT_SERVICE", "Dịch vụ thanh toán không có thuế suất / phí dịch vụ — bỏ qua"));
         _rig.Rows("SELECT Code, TaxRate, ServiceCharge, IFNULL(UpdatedUser, '') FROM \"Service\" ORDER BY Code").Should().Equal(["A|8|5|7", "B|8|5|7", "TM|0|0|"], "chỉ cột thuế suất đổi; Payment nguyên vẹn");
-        _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(1, "nhật ký lô = MỘT dòng tổng kết (không mỗi dòng một dòng)");
+        _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(3, "MỖI dịch vụ đã đổi một dòng «cũ → mới» (decisions #22, A-143) + MỘT dòng tổng kết; dòng Payment bị bỏ qua không có dòng");
         _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%BatchSetTaxRate%'").Should().Be(1);
+        _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action = 'Thuế suất: 10 → 8'").Should().Be(2);
     }
 
     [Fact]

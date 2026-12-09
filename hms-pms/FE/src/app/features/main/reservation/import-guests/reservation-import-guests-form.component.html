@@ -1,0 +1,89 @@
+<!-- import-guests/reservation-import-guests-form.component.html — ĐỢT 4 F-06-13 hộp «Nhập danh sách khách» (dialog-2xl — UI-06-13-10; dev chốt 2026-12-03 — ui-review-ve-tinh-B.md mục 5.3).
+     Đợt 3 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»): đơn + số phòng nhận khách ở dải đầu hộp + badge «Ngày HT» → dải bước «1 Chọn tệp › 2 Xem trước › 3 Kết quả» (.g-cluster + g-badge — không mat-stepper, đề xuất
+     lõi L4) → thẻ bước 1: vùng thả có viền (g-card + g-empty-state compact, đề xuất lõi L3) + cột → thẻ bước 2: lọc mức có số đếm → «Khi trùng hồ sơ*» TRÊN bảng (Đ3-A) → bảng (pill mức; ẩn mã kỹ thuật — Đ3-B)
+     → thẻ bước 3: kết quả lô → Đóng · Quay lại · Nhập N khách. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="group_add" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    <ol class="g-cluster g-m-0" [attr.aria-label]="'reservation.importGuests.steps' | translate" data-strip="steps">
+      @for (n of [1, 2, 3]; track n) {
+        <li class="g-cluster g-gap-1" [attr.aria-current]="stepNo === n ? 'step' : null">
+          <span class="g-badge" [class.g-badge--primary]="stepNo === n">{{ n }}</span>
+          <span [class.g-text--strong]="stepNo === n" [class.g-text--muted]="stepNo !== n">{{ ('reservation.importGuests.step.' + n) | translate }}</span>
+          @if (n < 3) { <mat-icon class="g-icon-baseline g-text--muted" aria-hidden="true">chevron_right</mat-icon> }
+        </li>
+      }
+    </ol>
+    <!-- #110 B2 / B3: khung xương vô hình tới khi chờ > 250 ms, chỉ khi chưa có kết quả; nạp lại ⇒ giữ bảng cũ, mờ nhẹ -->
+    @if (resultLoading && !result) {
+      <g-skeleton [class.is-invisible]="!resultGate.shown" [rows]="5" height="28px" />
+    } @else if (step === 'result') {
+      <section class="g-card pms-card-raised" data-section="result">
+        <app-reservation-batch-result [result]="result" [class.is-loading]="resultGate.shown" [attr.aria-busy]="resultLoading" class="g-stack g-stack--sm pms-table-m3" />
+      </section>
+    } @else if (step === 'upload') {
+      <section class="g-card g-fg pms-card-raised" data-section="upload">
+        <div class="g-card" data-drop="file" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+          <g-empty-state compact icon="upload_file" [title]="'reservation.importGuests.dropTitle' | translate" [description]="'reservation.importGuests.hint' | translate"
+                         [actionLabel]="'reservation.importGuests.pick' | translate" (action)="picker.click()" />
+          <input #picker type="file" accept=".csv,.xlsx" hidden (change)="onFile($event)" />
+        </div>
+        <div class="g-cluster g-cluster--between">
+          <span class="g-cluster g-gap-1"><span class="g-text--muted">{{ 'reservation.importGuests.columns' | translate }}</span>
+            <mat-icon class="g-icon-baseline g-text--muted" [matTooltip]="'reservation.importGuests.columnsTip' | translate" tabindex="0" [attr.aria-label]="'reservation.importGuests.columnsTip' | translate">info</mat-icon></span>
+          <g-button type="outlined" color="primary" shape="pill" icon="download" (click)="downloadTemplate()">{{ 'reservation.importGuests.template' | translate }}</g-button>
+        </div>
+      </section>
+    } @else if (preview; as p) {
+      <section class="g-card g-fg pms-card-raised" data-section="preview">
+        <div class="g-cluster g-cluster--between">
+          <span class="g-cluster g-gap-1"><mat-icon class="g-icon-baseline" aria-hidden="true">description</mat-icon><span class="g-text--strong">{{ fileName }}</span>
+            <input #picker2 type="file" accept=".csv,.xlsx" hidden (change)="onFile($event)" />
+            <g-button type="text" size="sm" icon="folder_open" [disabled]="busy" (click)="picker2.click()">{{ 'reservation.importGuests.pickOther' | translate }}</g-button></span>
+          <!-- Lọc mức: g-status-chips của lõi (chip có số đếm, đang chọn sáng) — I3 -->
+          <g-status-chips [chips]="levelChips" [isActive]="isLevelActive" (chipSelect)="onLevelChip($event)" />
+        </div>
+        @if (sameFileWarning) {
+          <div class="g-note g-note--warn" role="alert"><mat-icon>content_copy</mat-icon><span class="g-note__body">{{ 'reservation.importGuests.sameFileWarn' | translate: { file: fileName } }}</span></div>
+        }
+        <!-- Đ3-A: ô bắt buộc đứng TRÊN bảng (bảng tới 100 dòng — để dưới thì không thấy ở 1366×768). Ô radio của lõi chưa vẽ ⓘ chú thích ⇒ câu «Bắt buộc chọn…» là ghi chú của ô (.g-field__note — UI-10). -->
+        <div class="g-field" data-field="policy">
+          <ct-field type="radio" [options]="controlOptions.policy" [dataSource]="policyOptions" valueField="id" nameField="name" />
+          <p class="g-field__note">{{ 'reservation.importGuests.policyNote' | translate }}</p>
+        </div>
+        <!-- Bảng xem trước: g-simple-table của lõi (dense fixed); Kết quả = pill theo tông (icon + chữ); Lý do KHÔNG kèm mã kỹ thuật (Đ3-B — chỉ hiện mã khi dòng không có chữ nào); phân trang = mat-paginator của lõi (100 dòng / trang) -->
+        <g-simple-table class="pms-table-m3" [columns]="columns" [rows]="p.rows" [trackBy]="trackRow" caption="reservation.importGuests.step.2" dense fixed>
+          <ng-template gSimpleCell="level" let-row>
+            <span class="g-status g-status--sm" [ngClass]="levelTone(row.level)"><mat-icon aria-hidden="true">{{ levelIcon(row.level) }}</mat-icon>{{ (row.level === LEVEL.Block ? 'reservation.importGuests.errorLevel' : ('reservation.batch.level.' + row.level)) | translate }}</span>
+          </ng-template>
+          <ng-template gSimpleCell="message" let-row>
+            <span>{{ row.message ?? '' }}@if (fallbackCode(row); as code) { <span class="g-text--muted g-text--sm">{{ code }}</span> }</span>
+          </ng-template>
+        </g-simple-table>
+        @if (pages > 1) {
+          <mat-paginator class="paginator-table" [length]="p.filteredRows" [pageSize]="p.pageSize" [pageIndex]="p.pageIndex - 1" [hidePageSize]="true" [disabled]="busy" (page)="onPage($event)" />
+        }
+      </section>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
+  @if (step === 'result') {
+    @if (canResume) { <g-button color="accent" icon="play_arrow" [disabled]="hotelChanged || busy" (click)="resume()">{{ 'reservation.batch.resume' | translate }}</g-button> }
+    @if (canRetry) { <g-button icon="replay" [disabled]="hotelChanged || busy" (click)="retry()">{{ 'reservation.batch.retry' | translate }}</g-button> }
+  } @else if (step === 'preview') {
+    <g-button type="outlined" icon="arrow_back" [disabled]="busy" (click)="backToUpload()">{{ 'reservation.importGuests.back' | translate }}</g-button>
+    <g-button icon="done_all" [disabled]="hotelChanged || busy || (applyBlock !== null && applyBlock !== 'policy')" (click)="apply()">{{ 'reservation.importGuests.applyN' | translate: { count: counts.apply } }}</g-button>
+  } @else if (preview) {
+    <g-button type="outlined" icon="arrow_forward" [disabled]="busy" (click)="step = 'preview'">{{ 'reservation.importGuests.toPreview' | translate }}</g-button>
+  }
+</mat-dialog-actions>

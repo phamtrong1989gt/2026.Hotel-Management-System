@@ -10,7 +10,7 @@ import { AppClientSettings } from '@core/services/settings.service';
 import { AppCommonService } from '@core/services/app.common.service';
 import { BaseCrudService } from '@core/base/base-crud.service';
 import { ApiResponseData } from '@core/models/app.model';
-import { EligibleServiceOptionDTO, HotelOptionDTO, HotelServiceBindingCommand, HotelServiceBindingDTO, SaveHotelServiceBindingPayload } from './hotel-service-binding.model';
+import { DeleteHotelServiceBindingParams, EligibleServiceOptionDTO, HotelOptionDTO, HotelServiceBindingCommand, HotelServiceBindingDTO, SaveHotelServiceBindingPayload } from './hotel-service-binding.model';
 
 @Injectable()
 export class HotelServiceBindingService extends BaseCrudService<HotelServiceBindingDTO, HotelServiceBindingCommand> {
@@ -71,10 +71,9 @@ export class HotelServiceBindingService extends BaseCrudService<HotelServiceBind
 
   /**
    * Bỏ gán một mã (DELETE /DeleteBinding/{bindingCode}, quyền Delete; R-02-12-16): xoá dòng + nhật ký; dòng không còn ⇒ «Dữ liệu không tồn tại». Hộp xác nhận nêu hậu quả của mã là bước giao diện. LỆNH GHI ⇒ pipe không retry.
-   * Tham số: `bindingCode` mã cần bỏ gán; `hotelId` khách sạn đang chọn (null ⇒ khách sạn của vai trò). Trả về: phong bì có `data` là dòng đã bỏ gán.
+   * Tham số: `bindingCode` mã cần bỏ gán; `params` = `deleteParamsOf(hotelId chụp lúc bấm, dịch vụ đang thấy)` (A-142: lệch ⇒ ERR-STATE). Trả về: phong bì có `data` là dòng đã bỏ gán.
    */
-  deleteBinding(bindingCode: string, hotelId: number | null): Observable<ApiResponseData<HotelServiceBindingDTO>> {
-    const params: Record<string, unknown> = hotelId === null ? {} : { hotelId };
+  deleteBinding(bindingCode: string, params: DeleteHotelServiceBindingParams): Observable<ApiResponseData<HotelServiceBindingDTO>> {
     return this.applyMutationPipe(this.http.delete<ApiResponseData<HotelServiceBindingDTO>>(`${this.url}/DeleteBinding/${encodeURIComponent(bindingCode)}`, this.appCommon.getHeaders(params)));
   }
 }

@@ -206,6 +206,10 @@ export interface ShiftReportDTO {
   openingEdits: ShiftOpeningEditDTO[];
   /** Tổng số lần Sửa tiền đầu ca THẬT (danh sách chỉ trả tối đa 200 lần mới nhất — R88). */
   openingEditCount: number;
+  /** Tổng số khoản Nộp két THẬT (khối 5a chỉ trả tối đa 200 khoản mới nhất — R88, #27). */
+  dropCount: number;
+  /** Tổng số khoản Chi tiền mặt THẬT (khối 5b chỉ trả tối đa 200 khoản mới nhất — R88, #27). */
+  payoutCount: number;
   reversals: ShiftReversalDTO;
 }
 

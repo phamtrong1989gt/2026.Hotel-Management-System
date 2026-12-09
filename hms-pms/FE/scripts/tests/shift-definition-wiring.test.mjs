@@ -63,11 +63,11 @@ test('S1 cột: Tên + Trạng thái có ô lọc; nhãn pill NGUYÊN VĂN «Đa
   assert.match(list, /initStatusChips\(\{ param: 'isActive', boolParam: true, multi: false \}/, 'chip theo cột isActive (bool, chọn đơn)');
 });
 
-test('S1 nút: trang Thêm ca = quyền Create, Xuất = Export, Nhập = Edit (R67); dòng Sửa = Edit, Ngừng dùng = Deactivate (chỉ dòng Đang dùng), Dùng lại = Reactivate (chỉ dòng Ngừng dùng); KHÔNG Xoá / hàng loạt', () => {
+test('S1 nút: trang Thêm ca = quyền Create, Xuất = Export, Nhập = Create (A-140 — Nhập = Thêm ca; máy chủ kiểm Edit + Create); dòng Sửa = Edit, Ngừng dùng = Deactivate (chỉ dòng Đang dùng), Dùng lại = Reactivate (chỉ dòng Ngừng dùng); KHÔNG Xoá / hàng loạt', () => {
   const page = bodyOf(list, 'get pageActions\\(\\)', '  ');
   assert.match(page, /shift-definition\.add'\), \(\) => this\.openEditDialogLocal\(null\), \{ role: this\.roleKey\.Create/);
   assert.match(page, /exportBtn\(\(\) => this\.exportExcel\(\), this\.roleKey\.Export\)/);
-  assert.match(page, /importBtn\(\(\) => this\.openImportDialog\(\), this\.roleKey\.Edit\)/);
+  assert.match(page, /\{ \.\.\.importBtn\(\(\) => this\.openImportDialog\(\), this\.roleKey\.Create\), show: canImport\(\(key\) => this\.hasRole\(key\), this\.roleKey\) \}/, 'Nhập cần CẢ Edit (thuộc tính) lẫn Create (thân action) như máy chủ');
   const rows = bodyOf(list, 'get rowActions\\(\\)', '  ');
   assert.match(rows, /editRow\(\(el: ShiftDefinitionDTO\) => this\.openEditDialogLocal\(el\), this\.roleKey\.Edit\)/);
   assert.match(rows, /toggleActive\(el, false\)[\s\S]*?role: this\.roleKey\.Deactivate[\s\S]*?show: \(el: ShiftDefinitionDTO\) => canDeactivate\(el\)/);
@@ -79,6 +79,8 @@ test('S1 nút: trang Thêm ca = quyền Create, Xuất = Export, Nhập = Edit (
 test('S1 Ngừng dùng / Dùng lại: làm NGAY (không hộp xác nhận), RequestId THEO Ý ĐỊNH, mốc của DÒNG, đổi sinh MỚI chỉ qua renewRequestId, LUÔN tải lại; chặn bấm đúp', () => {
   const body = bodyOf(list, 'async toggleActive\\(', '  ');
   assert.match(body, /if \(this\.busyIds\.has\(row\.id\)\) return;/);
+  assert.match(body, /const key = toggleIntentKey\(row, activate\);/, 'khoá ý định gắn updatedDate của dòng (lessons #22)');
+  assert.match(list, /override afterLoadData\(\): void \{\s*pruneToggleIntents\(this\.intents, this\.listData\);/, 'dòng đổi mốc sau khi tải lại ⇒ bỏ ý định cũ');
   assert.match(body, /buildActivePayload\(row, intentRequestId\(this\.intents, key\)\)/);
   assert.match(body, /activate \? this\.service\.reactivateShiftDefinition\(payload\) : this\.service\.deactivateShiftDefinition\(payload\)/);
   assert.match(body, /if \(outcome\.renewRequestId\) this\.intents\.delete\(key\);/);
@@ -94,10 +96,10 @@ test('S1 HTML: hàng chip của lõi; rỗng tách đôi; KHÔNG ô tìm nhanh r
   assert.doesNotMatch(listHtml, /quick|search-box|g-search/i);
 });
 
-test('S2 chống gửi trùng: MỘT RequestId ở khởi tạo hộp; Thêm qua buildCreatePayload; Sửa qua buildEditPayload(raw, this.data.dto, this.requestId, confirmUsed); sinh MỚI chỉ qua readSaveOutcome().renewRequestId', () => {
+test('S2 chống gửi trùng: MỘT RequestId ở khởi tạo hộp; Thêm qua buildCreatePayload; Sửa qua buildEditPayload(raw, this.data.dto, this.requestId, confirmUsed); sinh MỚI chỉ qua renewRequestId của applySaveResult', () => {
   assert.equal((edit.match(/newRequestId\(\)/g) ?? []).length, 2, 'một ở khai báo, một ở nhánh renewRequestId');
   assert.match(edit, /private requestId = newRequestId\(\);/);
-  assert.match(edit, /this\.service\.createShiftDefinition\(buildCreatePayload\(this\.form\.getRawValue\(\) as ShiftFormValues, this\.requestId\)\)/);
+  assert.match(edit, /const raw = this\.form\.getRawValue\(\) as ShiftFormValues;\s*const res = await firstValueFrom\(this\.service\.createShiftDefinition\(buildCreatePayload\(raw, this\.requestId\)\)\);\s*return this\.finish\(res, raw\);/);
   assert.match(edit, /this\.service\.editShiftDefinition\(buildEditPayload\(raw, this\.data\.dto, this\.requestId, confirmUsed\)\)/);
   assert.match(edit, /if \(outcome\.renewRequestId\) this\.requestId = newRequestId\(\);/);
   assert.doesNotMatch(edit, /this\.service\.(create|edit)\(/, 'KHÔNG dùng create / edit của lớp nền (không mang RequestId / mốc)');
@@ -114,12 +116,18 @@ test('S2 ConfirmUsed: HỎI TRƯỚC khi gọi API chỉ khi needsConfirmUsed; H
   assert.match(edit, /shift-definition\.confirmUsed\.title/);
 });
 
-test('S2 lỗi: ERR-STATE ⇒ g-note + NẠP LẠI bản ghi; lỗi theo ô ⇒ trả phong bì cho footer; lỗi khác ⇒ g-note; thành công trả phong bì', () => {
-  const body = bodyOf(edit, 'private finish\\(res: unknown\\)', '  ');
-  assert.match(body, /if \(outcome\.ok\) return res;/);
-  assert.match(body, /if \(outcome\.errState\) \{[\s\S]*?this\.blockError = outcome\.message[\s\S]*?this\.initFormWithDto\(/);
+test('S2 kết quả (A-140 BLOCKER + lessons #22): finish đọc bằng applySaveResult; Sửa thành công ⇒ data.dto = ca máy chủ trả (mốc MỚI) rồi kiểm lại luật form; ERR-DUP lệch nội dung ⇒ g-note «kiểm lại» + nạp lại, KHÔNG trả phong bì thành công; ERR-STATE ⇒ g-note + nạp lại; lỗi theo ô ⇒ footer; lỗi khác ⇒ g-note', () => {
+  const body = bodyOf(edit, 'private finish\\(res: unknown, raw: ShiftFormValues\\)', '  ');
+  assert.match(body, /const step = applySaveResult\(this\.data\?\.dto, raw, res\);/);
+  assert.match(body, /if \(step\.duplicateMismatch\) \{\s*const notice = duplicateNotice\(outcome\.item, this\.isEdit\);[\s\S]*?this\.blockError = this\.translate\.instant\(notice\.key, notice\.params\);[\s\S]*?this\.reloadRecord\(\);[\s\S]*?return null;\s*\}/, 'hộp Thêm nêu RÕ ca đã tạo');
+  assert.match(body, /if \(outcome\.ok\) \{\s*if \(this\.isEdit && step\.dto\) \{\s*this\.data\.dto = step\.dto;[\s\S]*?this\.form\.updateValueAndValidity\(\);[\s\S]*?return res;\s*\}/);
+  assert.ok(body.indexOf('step.duplicateMismatch') < body.indexOf('outcome.ok'), 'ERR-DUP lệch nội dung phải chặn TRƯỚC nhánh thành công');
+  assert.doesNotMatch(body, /setTimeout/, 'không chờ footer thay dto (footer KHÔNG thay — phản hồi Edit không có id ở gốc)');
+  assert.match(body, /if \(outcome\.errState\) \{[\s\S]*?this\.blockError = outcome\.message[\s\S]*?this\.reloadRecord\(\);/);
+  assert.match(edit, /private reloadRecord\(\): void \{\s*if \(this\.hotelChanged\) return;[^\n]*\n\s*this\.initFormWithDto\(/, 'khách sạn đổi ⇒ không GetById ca của khách sạn cũ (A-145)');
   assert.match(body, /outcome\.field !== '' && this\.form\.get\(/);
   assert.match(body, /this\.blockError = outcome\.message \|\| this\.translate\.instant\('shift-definition\.saveFailed'\);/);
+  assert.match(edit, /order: \[null, \[Validators\.required, integerOrder, rangeWithMessage\(/, 'ô Thứ tự kiểm số NGUYÊN (isIntegerOrBlank)');
 });
 
 test('S2 form: ô giờ = ct-field type="time"; Giờ kết thúc KHÁC giờ bắt đầu; Thêm điền sẵn Thứ tự từ GetNextOrder; Sửa chưa đổi gì ⇒ khoá Lưu; footer quyền Create / Edit, KHÔNG Xoá, KHÔNG «Lưu và thêm mới»', () => {
@@ -130,7 +138,9 @@ test('S2 form: ô giờ = ct-field type="time"; Giờ kết thúc KHÁC giờ b�
   assert.match(edit, /this\.service\.getNextOrder\(\)/);
   assert.match(edit, /this\.isEdit && isUnchanged\(this\.data\?\.dto, \(group as FormGroup\)\.getRawValue\(\) as ShiftFormValues\)/);
   assert.match(editHtml, /\[roleEdit\]="isEdit \? data\.roleKey\.Edit : data\.roleKey\.Create"/);
-  assert.match(editHtml, /\[hideSaveNew\]="true"/);
+  // UL22 (lõi 2026-11-30): đủ nút — KHÔNG ẩn nút phụ, nhãn nút chính mặc định của lõi (bỏ saveLabel «Lưu» cũ). «Lưu và thêm mới» ⇒ bỏ câu chặn cũ + điền lại Thứ tự.
+  assert.doesNotMatch(editHtml, /hideSaveNew|saveLabel/);
+  assert.match(bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  '), /this\.blockError = '';\s*if \(!this\.isEdit\) this\.loadNextOrder\(\);/);
   assert.doesNotMatch(editHtml, /deleteApi|roleDelete|type="toggle"/, 'KHÔNG Xoá, KHÔNG công tắc Trạng thái');
 });
 

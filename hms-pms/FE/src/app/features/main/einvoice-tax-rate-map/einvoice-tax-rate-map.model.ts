@@ -4,7 +4,7 @@
 export const EINVOICE_TAX_RATE_MAP_ROLE_ACTIONS = ['Index', 'Create', 'Edit', 'Delete', 'SeedDefault'] as const;
 
 /** Mã kết quả giao diện xử lý riêng. */
-export const EINVOICE_TAX_RATE_MAP_CODES = { NotFound: 'NOT_FOUND' } as const;
+export const EINVOICE_TAX_RATE_MAP_CODES = { NotFound: 'NOT_FOUND', ErrState: 'ERR-STATE' } as const;
 
 /** Sáu giá trị của `ETaxRateType` (0 Percent0 … 5 KKKNT_KhongKeKhai) — thứ tự của ô chọn. */
 export const TAX_RATE_TYPES = [0, 1, 2, 3, 4, 5] as const;
@@ -40,6 +40,8 @@ export interface CreateEInvoiceTaxRateMapPayload {
 
 export interface EditEInvoiceTaxRateMapPayload extends CreateEInvoiceTaxRateMapPayload {
   id: number;
+  /** Mốc của dòng lúc mở hộp (`updatedDate`, chưa sửa thì `createdDate`) NGUYÊN chuỗi máy chủ trả — lệch ⇒ ERR-STATE (A-145, BE `CatalogEditStamp`). */
+  expectedUpdatedDate: string | null;
 }
 
 export interface EInvoiceTaxRateMapSaveResultDTO {

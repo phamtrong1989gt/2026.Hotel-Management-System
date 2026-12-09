@@ -1,0 +1,37 @@
+<!-- parts/folio-cancel-box.component.html — hộp «Huỷ giao dịch»: g-note cảnh báo → g-table → ct-field Lý do. Cùng thứ tự với màn thật cancel/folio-cancel-form. -->
+<g-dialog-header [data]="data" [title]="'folio.cancel.title' | translate" icon="cancel" [close]="closeFn" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off">
+    <div class="g-note g-note--warn" role="status">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      <span class="g-note__body">{{ 'folio.cancel.consequence' | translate: { n: data.rows.length, total: money(total) } }}</span>
+    </div>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'folio.cancel.listGroup' | translate }}</span></h3>
+      <table class="g-table">
+        <thead>
+          <tr>
+            <th>{{ 'folio.col.id' | translate }}</th><th>{{ 'folio.col.service' | translate }}</th><th>{{ 'folio.col.room' | translate }}</th>
+            <th>{{ 'folio.col.total' | translate }}</th><th>{{ 'folio.col.dateSystem' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of data.rows; track row.id) {
+            <tr>
+              <td>{{ row.id }}</td>
+              <td>{{ row.serviceName }}</td>
+              <td>{{ row.roomCode ?? '—' }}</td>
+              <td class="g-num" [class.g-text--success]="row.total < 0">{{ money(row.total) }}</td>
+              <td>{{ date(row.dateSystem) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">edit_note</mat-icon><span>{{ 'folio.cancel.reasonGroup' | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1"><ct-field type="textarea" [options]="options['reason']" [rows]="3" /></div>
+    </section>
+  </form>
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [saveApi]="saveApi" [saveLabel]="'folio.cancel.ok' | translate" saveIcon="cancel" [hideSaveNew]="true" [jumpToInvalid]="true" [closeAction]="closeFn" />

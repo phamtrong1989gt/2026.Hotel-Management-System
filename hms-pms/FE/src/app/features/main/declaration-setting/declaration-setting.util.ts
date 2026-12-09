@@ -127,6 +127,14 @@ export function serverMarkOf(dto: DeclarationSettingValuesDTO & { isDefault: boo
   return [dto.isDefault ? 'default' : 'row', trimmedText(dto.updatedDate), fingerprintOf(formValuesOf(dto))].join('#');
 }
 
+/**
+ * Bản đọc lại có đúng của khách sạn đang hiện không (khách sạn suy từ vai trò nên có thể đổi giữa chừng — A-145, khuôn notification-setting). Thiếu mã ở một bên ⇒ false
+ * (thà dừng còn hơn ghi sang khách sạn khác). Tham số: `shownHotelId` khách sạn của những ô người dùng đang sửa; `freshHotelId` khách sạn của bản vừa đọc lại. Không tác dụng phụ.
+ */
+export function isSameHotel(shownHotelId: number | null | undefined, freshHotelId: number | null | undefined): boolean {
+  return typeof shownHotelId === 'number' && shownHotelId > 0 && shownHotelId === freshHotelId;
+}
+
 /** Đọc lần gửi đang chờ từ chuỗi lưu ở phiên trình duyệt; vắng / hỏng / thiếu mốc ⇒ null. */
 export function parsePending(raw: string | null | undefined): PendingSave | null {
   if (!raw) return null;

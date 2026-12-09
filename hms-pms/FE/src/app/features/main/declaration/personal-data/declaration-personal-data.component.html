@@ -1,0 +1,36 @@
+<!-- personal-data/declaration-personal-data.component.html — M13 / M14 / M15 (list chỉ đọc; ux/kinds/list.md). Hàng tab chung + tab con «Dữ liệu cá nhân» (UI-07-06-1).
+     Thẻ «Hết thời hạn lưu» có g-note «không tự bị dọn» (F-07-06 M3). Thẻ Đã dọn: #findTpl ô mặc định theo `param` — KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="declaration.personal.emptyFiltered" actionLabel="declaration.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="privacy_tip" [title]="emptyKey" />
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'privacy_tip'" [title]="'declaration.personal.title' | translate" />
+    <app-declaration-tabs [page]="page" />
+    @if (view === 2) {
+      <div class="g-note g-note--info" role="note">
+        <mat-icon>info</mat-icon>
+        <div class="g-note__body"><span>{{ 'declaration.personal.expiredNote' | translate }}</span></div>
+      </div>
+    }
+    <div class="tParentLoading">
+      @if (hasFindRow) {
+        <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [headerFind]="findTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint"></g-table-template>
+      } @else {
+        <!-- FIND-NA: thẻ Chờ dọn / Hết thời hạn lưu — máy chủ chỉ lọc theo thẻ (screens.yaml filters: []) -->
+        <g-table-template [host]="this" [isShowFindRow]="false" [emptyTemplate]="emptyTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint"></g-table-template>
+      }
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

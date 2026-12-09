@@ -103,6 +103,9 @@ root:
       - { field: Code, mode: contains }
       - { field: Name, mode: contains }
       - { field: IsActive }
+    advancedExclude:   # CHECK 48 (A-140 C8): cột lưới KHÔNG mở lọc nâng cao — lý do từng cột
+      - { field: CreatedDate, reason: "Ngày tạo / Ngày sửa chỉ để xem (cột kiểm toán); SRS không có ô lọc theo ngày ở danh mục này" }
+      - { field: UpdatedDate, reason: "Như CreatedDate" }
     defaultSort:
       - { field: Code, direction: asc, order: 1 }    # R-02-16-19 (mặc định của SRS, OQ-M02-022 còn mở — dùng mặc định)
     sortableFields: [Id, Code, Name, IsActive, CreatedDate, UpdatedDate]

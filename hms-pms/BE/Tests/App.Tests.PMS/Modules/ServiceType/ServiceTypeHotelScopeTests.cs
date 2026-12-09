@@ -129,7 +129,7 @@ public sealed class ServiceTypeHotelScopeTests : IDisposable
 
     /// <summary>
     /// (b) Khách sạn A KHÔNG đọc / sửa / xoá / đếm tham chiếu được loại của khách sạn B: hàm THEO ID ghi <c>HotelAccessDeniedException</c> vào ngữ cảnh khách sạn (⇒ <c>HotelScopeViolationFilter</c> trả 403 dù dịch vụ bắt ngoại lệ), dữ liệu của B nguyên vẹn;
-    /// hàm LÔ (BatchDelete) không thấy Id của B ⇒ NOT_FOUND, không xoá; truy vấn THEO ĐIỀU KIỆN (CountReferencesBatch) chỉ lọc — không lộ, không 403.
+    /// hàm LÔ (BatchDelete) không thấy Id của B ⇒ NOT_FOUND, không xoá; CountReferencesBatch đọc THEO ID ⇒ 403 fail-closed, không trả một phần (thống nhất với RoomType #10 — A-140 C8, decisions #18).
     /// </summary>
     [Fact]
     public async Task KhachSanA_KhongDocSuaXoaDuocLoaiCuaKhachSanB_BanGhiCuaBNguyenVen()
@@ -147,7 +147,7 @@ public sealed class ServiceTypeHotelScopeTests : IDisposable
 
         using (var a = _rig.As(ServiceTypeRig.Dept1))
         {
-            var edit = await a.Service.Edit(new EditServiceTypeCommand { Id = idB, Code = "HACK", Name = "Hack", Nature = EServiceTypeNature.Revenue, RequireRoom = true, Status = true });
+            var edit = await a.EditStamped(new EditServiceTypeCommand { Id = idB, Code = "HACK", Name = "Hack", Nature = EServiceTypeNature.Revenue, RequireRoom = true, Status = true });
             edit.Status.Should().BeFalse();
             a.HotelCtx.Violation.Should().BeOfType<HotelAccessDeniedException>();
         }
@@ -173,11 +173,18 @@ public sealed class ServiceTypeHotelScopeTests : IDisposable
             batch.Data.Failed.Should().ContainSingle(f => f.Id == idB && f.Code == "NOT_FOUND", "BatchActionExecutor nạp qua context có phạm vi ⇒ không thấy bản ghi của B");
             a.HotelCtx.Violation.Should().BeNull("lô chỉ LỌC, không ghi vi phạm");
 
-            var refs = await a.Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [idB] });
-            refs.Data.Should().BeEmpty("truy vấn THEO ĐIỀU KIỆN chỉ lọc: A không thấy loại của B");
         }
 
-        _rig.Rows("SELECT Code, Name, HotelId, Status FROM ServiceType").Should().Equal("PHONG|Phong|2|1");
+        using (var a = _rig.As(ServiceTypeRig.Dept1))
+        {
+            var own = await a.CreateAsync(ServiceTypeRequest.Revenue("RIENG", "Rieng A"));
+            var refs = await a.Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [own, idB] });
+            refs.Status.Should().BeFalse("có Id của khách sạn khác ⇒ 403, không lộ số dịch vụ của B");
+            refs.Data.Should().BeNull("không trả một phần");
+            a.HotelCtx.Violation.Should().BeOfType<HotelAccessDeniedException>();
+        }
+
+        _rig.Rows("SELECT Code, Name, HotelId, Status FROM ServiceType WHERE HotelId = 2").Should().Equal("PHONG|Phong|2|1");
         _rig.Count("SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '%HACK%'").Should().Be(0);
     }
 
@@ -213,7 +220,7 @@ public sealed class ServiceTypeHotelScopeTests : IDisposable
         {
             var edit = await deactivate.UnchangedEditAsync(id1);
             edit.Status = false;
-            (await deactivate.Service.Edit(edit)).Status.Should().BeTrue("chưa có dịch vụ nào ⇒ ngừng sử dụng được");
+            (await deactivate.EditStamped(edit)).Status.Should().BeTrue("chưa có dịch vụ nào ⇒ ngừng sử dụng được");
         }
         using (var blocked = _rig.As(ServiceTypeRig.Dept1))
             (await blocked.Service.Create(ServiceTypeRequest.Revenue("PHONG", "Ten moi"))).Field.Should().Be("Code", "loại đã Ngừng sử dụng vẫn giữ Mã");
@@ -223,7 +230,7 @@ public sealed class ServiceTypeHotelScopeTests : IDisposable
         {
             var edit = await rename.UnchangedEditAsync(id1);
             edit.Name = "Phong doi ten";
-            (await rename.Service.Edit(edit)).Status.Should().BeTrue("kiểm trùng loại trừ chính bản ghi đang sửa");
+            (await rename.EditStamped(edit)).Status.Should().BeTrue("kiểm trùng loại trừ chính bản ghi đang sửa");
         }
 
         // Xoá THẬT rồi dùng lại Mã.

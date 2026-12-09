@@ -1,0 +1,132 @@
+<!-- form/stock-count-form.component.html — M3 «Hộp phiếu kiểm kê» (master-detail-dialog, dialog-3xl; ux/kinds/master-detail-dialog). Khối cha ct-info + g-note theo trạng thái; khối dòng = bảng g-table
+     có ô nhập theo dòng (GAP khung UI-12-04-2 / ui-debt UI-39-1) + phân trang máy chủ. ĐẾM MÙ: dòng `stockHidden` hiện «—». Footer chỉ ở phiếu Nháp.
+     Lỗi theo dòng = lỗi của ô Số đếm (validator `countInvalid` + khoá `server` cho lỗi máy chủ theo dòng) — ô lõi tự đỏ + hiện câu; KHÔNG hàng chữ lỗi tự vẽ (UL34). Ghi chú dòng: `maxlength` chặn gõ quá 400. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="fact_check" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="closeGuarded.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="stock-count.form.loadError" description="stock-count.form.loadErrorHint" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'stock-count.form.missing'" /> }
+      @default {
+        @if (topNote) {
+          <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+            <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+            @if (reloadable) { <g-button type="text" size="sm" icon="refresh" (click)="reload()">{{ 'stock-count.reload' | translate }}</g-button> }
+          </div>
+        }
+        <section class="g-fg">
+          <ct-info [options]="info" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+          @if (isDraft && !detail?.systemDate) {
+            <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock-count.noSystemDate' | translate }}</span></p>
+          }
+          @if (isDraft && hasStockChanged) {
+            <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'stock-count.form.changedNote' | translate: { n: detail?.stockChangedLineCount } }}</span></div>
+          }
+          @if (isDraft) {
+            <div class="g-note" role="status"><mat-icon>visibility_off</mat-icon><span class="g-note__body">{{ 'stock-count.form.blindNote' | translate }}</span></div>
+          }
+          @if (detail?.status === 1) {
+            <div class="g-note" role="status"><mat-icon>hourglass_top</mat-icon><span class="g-note__body">{{ 'stock-count.form.pendingNote' | translate }}</span></div>
+          }
+        </section>
+        <section class="g-fg">
+          <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'stock-count.form.lines' | translate }}</span></h3>
+          @if (isDraft && hasRole(data.roleKey?.Edit)) {
+            <div class="g-cluster g-gap-2">
+              <ct-select-for-api class="input-sm" [label]="'stock-count.form.productPlaceholder' | translate" [dataSource]="productApiUrl" valueField="id" nameField="displayName" placeholder="stock-count.form.productPlaceholder"
+                                 placeholderLabel="stock-count.form.productSearch" [selectedValue]="productId" (valueChange)="pickProduct($event)" />
+              <g-button size="sm" icon="add" [disabled]="busy || !productId" (click)="addProduct()">{{ 'stock-count.form.addProduct' | translate }}</g-button>
+              <g-button size="sm" type="outlined" icon="playlist_add" [disabled]="busy" (click)="addAll()">{{ 'stock-count.form.addAll' | translate }}</g-button>
+            </div>
+          }
+          @if (pageBlocked) {
+            <p class="g-note g-note--warn g-m-0" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ 'stock-count.err.pageBlocked' | translate }}</span></p>
+          }
+          @if (lines.length === 0 && !lineKey && lineResult === null) {
+            <g-empty-state icon="inventory_2" title="stock-count.form.emptyLines" />
+          } @else {
+            <form [formGroup]="linesForm" autocomplete="off">
+            <table class="g-table" role="grid">
+              <thead>
+                <tr>
+                  <th>{{ 'stock-count.line.stt' | translate }}</th>
+                  <th>
+                    {{ 'stock-count.line.product' | translate }}
+                    <ct-textbox class="input-sm" [plain]="true" [label]="'stock-count.line.product' | translate" [ngModel]="lineKey" [ngModelOptions]="{ standalone: true }" (ngModelChange)="lineKey = $event" (keyup.enter)="applyLineFilter()" />
+                  </th>
+                  <th>{{ 'stock-count.line.expectedStock' | translate }}</th>
+                  <th>{{ 'stock-count.line.counted' | translate }}</th>
+                  <th>{{ 'stock-count.line.expectedDifference' | translate }}</th>
+                  <th>{{ 'stock-count.line.differenceValue' | translate }}</th>
+                  <th>
+                    {{ 'stock-count.line.result' | translate }}
+                    <ct-select-for-storage class="input-sm mb-0" [isNumber]="true" valueField="id" nameField="name" [dataSource]="resultOptions" [ngModel]="lineResult"
+                                           [ngModelOptions]="{ standalone: true }" (ngModelChange)="lineResult = $event; applyLineFilter()" />
+                  </th>
+                  <th>{{ 'stock-count.line.note' | translate }}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of lines; track line.id; let i = $index) {
+                  <tr [class.g-row--warn]="isChanged(line)">
+                    <td>{{ (linePage - 1) * linePageSize + i + 1 }}<span class="g-text--warn" [style.visibility]="edited(line) ? 'visible' : 'hidden'" [attr.title]="'stock-count.form.unsavedRow' | translate">●</span></td>
+                    <td>
+                      <div class="g-stack">
+                        <span class="g-text--strong" [attr.title]="line.productName">{{ line.productName }} ({{ line.productCode }})</span>
+                        <span class="g-text--xs g-text--muted">{{ line.unitName }}</span>
+                        <span class="g-text--xs g-text--warn" role="status">{{ isChanged(line) && shown(line) ? ('stock-count.form.changedRow' | translate: { from: qty(line.expectedStock), to: qty(line.stockAtPosting) }) : '' }}</span>
+                      </div>
+                    </td>
+                    <td>{{ shown(line) ? qty(line.expectedStock) : '—' }}</td>
+                    <td>
+                      @if (editable(line)) {
+                        <ct-money class="input-sm" [options]="countOptions[line.id]" [maxDecimals]="3" [currency]="''" />
+                      } @else {
+                        {{ qty(line.countedQuantity) }}
+                      }
+                    </td>
+                    <td>{{ shown(line) ? qty(line.expectedDifference) : '—' }}</td>
+                    <td>
+                      {{ shown(line) ? money(line.differenceValue) : '—' }}
+                      @if (shown(line) && line.overThreshold) { <span class="g-text--warn"><mat-icon class="g-icon-baseline">priority_high</mat-icon>{{ 'stock-count.line.over' | translate }}</span> }
+                    </td>
+                    <td><span [attr.title]="line.resultMessage || null">{{ resultKey(line.result) | translate }}</span></td>
+                    <td>
+                      @if (editable(line)) {
+                        <ct-textbox class="input-sm" [plain]="true" [label]="'stock-count.line.note' | translate" [maxlength]="noteMax" [ngModel]="current(line).note" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setNote(line, $event)" />
+                      } @else {
+                        {{ line.note || '' }}
+                      }
+                    </td>
+                    <td>
+                      @if (editable(line)) {
+                        <g-button type="text" size="sm" color="neutral" icon="remove_circle_outline" [disabled]="busy" (click)="removeLine(line)">{{ 'stock-count.form.removeLine' | translate }}</g-button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            </form>
+            <mat-paginator class="paginator-table" [length]="lineTotal" [pageIndex]="linePage - 1" [pageSize]="linePageSize" [pageSizeOptions]="linePageSizes" (page)="changePage($event)" showFirstLastButtons></mat-paginator>
+          }
+        </section>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeGuarded()">{{ 'stock-count.close' | translate }}</g-button>
+  @if (isDraft) {
+    @if (hasRole(data.roleKey?.Edit)) {
+      <g-button type="outlined" icon="save" [disabled]="!canSaveDraft" (click)="saveDraft(false)">{{ 'stock-count.form.saveDraft' | translate }}</g-button>
+    }
+    @if (hasStockChanged) {
+      <g-button icon="published_with_changes" [disabled]="!canPost" (click)="confirmStock()">{{ 'stock-count.confirm.button' | translate }}</g-button>
+    } @else {
+      <g-button icon="task_alt" [disabled]="!canPost" (click)="post()">{{ 'stock-count.post.button' | translate }}</g-button>
+    }
+  }
+</mat-dialog-actions>

@@ -1,0 +1,48 @@
+{
+ "module": "48",
+ "name": "GuestReport",
+ "measuredAt": "2026-12-01T15:35:59.763Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#48 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T13:26:45.333Z",
+   "last": "2026-12-01T15:33:35.335Z",
+   "turns": 309,
+   "input": 620,
+   "cacheWrite": 1691165,
+   "cacheRead": 163283289,
+   "output": 459033
+  },
+  {
+   "label": "#48 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T14:45:23.887Z",
+   "last": "2026-12-01T15:01:55.391Z",
+   "turns": 73,
+   "input": 148,
+   "cacheWrite": 497964,
+   "cacheRead": 12072895,
+   "output": 45993
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 382,
+  "input": 768,
+  "cacheWrite": 2189129,
+  "cacheRead": 175356184,
+  "output": 505026
+ },
+ "equivInput": 22797928
+}

@@ -4,7 +4,7 @@
  */
 import { Component, Injector, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { tap } from 'rxjs';
+import { EMPTY, Observable, tap } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state
 import {
@@ -15,6 +15,7 @@ import {
 } from '@ui/base/base-main-module.component';
 import { createGuardedBulkConfirm, trackBusy } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { createBusyGuard } from '@ui/dialogs/count-confirm/count-confirm';
+import type { ContextChange } from '@core/services/role-context.service';
 import { StatusOption } from '@ui/status-chips';
 import {
   NOTIFICATION_CHANNEL_ICONS, NOTIFICATION_TEMPLATE_PAGE_SIZE, NotificationTemplateRow, NotificationTriggerCatalog,
@@ -47,10 +48,9 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
       cell: cellText(undefined, { suffixText: { field: 'triggerCodeText', color: 'muted' } }),
       find: { ...findSelect('notificationTriggerCodes', { multi: true }), param: 'triggerCode' },
     }),
-    col('channel', { width: '130px', cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
+    col('channel', { cell: cellCategory('notificationChannels', { pill: true, icons: NOTIFICATION_CHANNEL_ICONS }), find: findSelect('notificationChannels', { multi: true }) }),
     col('subject', { cell: cellText(), find: findText() }),
     col('isActive', {
-      width: '170px',
       cell: cellBoolPill('Hoạt động', 'Ngừng hoạt động', 'success', 'muted'),   // chữ trong ô vẽ nguyên văn (UI-14-01-3)
       find: { type: 'status' },   // ô lọc cờ của lõi với nhãn «Sử dụng / Không sử dụng»; tham số gửi đi như ô bool: isActive = 'true' | 'false'
     }),
@@ -62,6 +62,12 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
   private readonly destroyRef = inject(DestroyRef);
   private catalog: NotificationTriggerCatalog[] = [];
 
+  /** Đơn vị của vai trò đang dùng ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; thao tác hàng loạt bắt đầu ở lượt cũ (hộp M7, hộp Xoá, «thử lại» của lô) không được ghi tiếp (lessons #25, A-140 C7 — khuôn notification-rule). */
+  private hotelTurn = 0;
+
   /** Quyền khai ở SSO mà vai trò không giữ ⇒ đặt khoá giả để nút bị gỡ. */
   override initGetRoleKey() {
     super.initGetRoleKey();
@@ -72,8 +78,43 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
   /** Nối hàng chip trạng thái (cờ isActive) và nạp danh mục loại thông báo. */
   constructor(injector: Injector) {
     super(injector, NotificationTemplateService);
-    this.initStatusChips({ param: 'isActive', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
+    this.startStatusChips();
     this.loadCatalog();
+  }
+
+  /** Bật (hoặc dựng lại từ đầu) hàng chip trạng thái. */
+  private startStatusChips(): void {
+    this.initStatusChips({ param: 'isActive', boolParam: true, multi: false }, () => this.flagOptions(), (p) => this.service.count(p));
+  }
+
+  /**
+   * Ngữ cảnh đổi tại chỗ (A-83): chỉ `account`. Cùng đơn vị ⇒ tải lại lưới. Đổi đơn vị ⇒ khách sạn khác: tăng lượt, bỏ NGAY dòng + lựa chọn + số đếm của khách sạn cũ, xoá bộ lọc cũ và tải lại.
+   */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind !== 'account') return;
+    const department = this.roleContext.currentDepartment;
+    if (department === this.loadedDepartment) {
+      this.search();
+      return;
+    }
+    this.loadedDepartment = department;
+    this.hotelTurn++;
+    this.listData = [];
+    this.selection.clear();
+    if (this.paginator) this.paginator.length = 0;
+    this.startStatusChips();
+    this.setDefaultFind();
+  }
+
+  /** Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: đã đổi khách sạn ⇒ không gọi gì; còn đúng lượt ⇒ gọi như thường. */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    return turn === this.hotelTurn ? call() : EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. */
+  protected override confirmBulk(label: string, dialogData: any, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Nạp danh mục loại thông báo một lần để hiện tên + mã dưới cột Loại; lỗi thì ô giữ tên theo danh mục dùng chung. */
@@ -166,7 +207,8 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
     const ids = this.selectedIds();
     if (!ids.length) return;
     const label = this.translate.instant('notification-template.bulkActivate');
-    await this.activateBusy.run(() => this.runBulk(label, ids, (rows) => trackBusy(this.activateBusy, this.service.batchActivate(rows))));
+    const turn = this.hotelTurn;
+    await this.activateBusy.run(() => this.runBulk(label, ids, (rows) => trackBusy(this.activateBusy, this.sameTurn(turn, () => this.service.batchActivate(rows)))));
   }
 
   // ── TẮT hàng loạt (R-14-01-37): đếm quy tắc hoạt động TRƯỚC; danh sách khác rỗng ⇒ MỘT hộp M7, xác nhận mới gửi confirmInUse; rỗng ⇒ tắt thẳng. ──
@@ -178,13 +220,14 @@ export class NotificationTemplateComponent extends BaseMainModuleComponent<Notif
     if (!ids.length) return;
     const label = this.translate.instant('notification-template.bulkDeactivate');
     let needsConfirm = false;   // có mẫu cần cảnh báo ⇒ chỉ chạy `proceed` khi người dùng đã bấm Xác nhận
+    const turn = this.hotelTurn;   // hộp M7 đang mở mà đổi khách sạn ⇒ Xác nhận cũng KHÔNG gửi Id của khách sạn cũ (lessons #25)
     await this.deactivateGate.run({
       ids,
       countApi: (rows) => this.service.countReferencesBatch(rows).pipe(tap((res) => { needsConfirm = needsDeactivateConfirm(res); })),
       i18nPrefix: 'notification-template.confirm.deactivateBulk',
       titleParams: { n: ids.length },
       lineParams: (row) => ({ code: row.code, n: row.count }),
-      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.service.batchDeactivate(rows, needsConfirm))),
+      proceed: (track) => this.runBulk(label, ids, (rows) => track(this.sameTurn(turn, () => this.service.batchDeactivate(rows, needsConfirm)))),
     });
   }
 

@@ -135,6 +135,8 @@ export interface EditProductPricingPayload {
   price: number | null;
   importPrice: number | null;
   useWarehouse: boolean | null;
+  /** Mốc khoá lạc quan của bản ghi lúc mở hộp (A-142) — gắn bằng `withEditStamp` lúc gửi, nguyên chuỗi máy chủ trả. */
+  expectedUpdatedDate?: string | null;
 }
 
 /** Số tham chiếu theo TỪNG BẢNG của một sản phẩm (`ProductReferenceCountDTO`). */

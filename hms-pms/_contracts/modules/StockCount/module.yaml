@@ -1,0 +1,81 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — StockCount module                             (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## StockCount (root, IAggregateRoot, IHotelScoped) — phiếu kiểm kê, vòng đời SM-10; model + EF + repository ĐÃ CÓ (dùng nguyên; THÊM khoá hàng phiếu)
+## └── StockCountLine (con 1-N, IHotelScoped) — model + EF + repository ĐÃ CÓ (dùng nguyên)
+## (ghi qua #38) StockMovement — dòng Adjustment, qua IStockMovementRepository + IStockTransferRowLock (đường ghi sổ dùng chung của #38 / #40)
+## (đọc-ghi) StockSetting — CF-21 (model + repository của #38)
+## (đọc) Product · Warehouse · Unit · TimeSystem · Hotel
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08) qua CommandRequestGuard
+##
+## Atomic API scopes:
+##   Create  → [tra RequestId] → ERR-INPUT → TX { khoá S TimeSystem → ERR-DAY → kho / lý do / sản phẩm → INSERT StockCount (+ dòng) → nhật ký CreateStockCount → CommandRequest(OK) }
+##   SaveDraft · AddLine · AddAllLines · RemoveLine · RefreshStock · Delete → [tra RequestId] → TX { khoá S TimeSystem → khoá X StockCount → so ExpectedStatus + ExpectedUpdatedDate (ERR-STATE lưu) → ghi → nhật ký → CommandRequest(OK) }
+##   Post / ConfirmPost / Approve → [tra RequestId] → ERR-INPUT → TX đầu phiếu { khoá S TimeSystem → ERR-DAY → khoá X StockCount → so → kiểm → (CF-21 ⇒ Chờ duyệt, kết thúc) }
+##                                 → mỗi sản phẩm (ProductId ↑) TX-13 { khoá S TimeSystem → khoá X StockCount (so Status) → khoá X Product → đọc lại Kết quả → tồn S → ghi / Khớp / Tồn đã đổi / Bỏ qua }
+##                                 → TX trạng thái { khoá S TimeSystem → khoá X StockCount (so Status) → mọi dòng xong ⇒ Posted → nhật ký → CommandRequest(OK) }
+##   Reject → [tra RequestId] → ERR-INPUT → TX { khoá S TimeSystem → ERR-DAY → khoá X StockCount → so → người thứ hai → Rejected → nhật ký → CommandRequest(OK) }
+##   SetThreshold → [tra RequestId] → TX { đọc / tạo StockSetting → ghi CF-21 → nhật ký → CommandRequest(OK) }
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — StockCount (Kiểm kê kho: phiếu kiểm kê, ghi phiếu, duyệt phiếu, ngưỡng CF-21)
+## Nguồn: PRD.md v1 · F-12-04 · F-12-06 · prep-prompt.md (dev chốt 2026-12-01, A-132) · _plan/prompts/39-StockCount.md · conventions.md §3 (H1) · A-125 (thứ tự khoá Product) · A-131 (binder dấu phẩy)
+## Tạo bởi: pt-dev (gen-module #39, lượt 1 spec + be)
+##
+## Tên spec = thư mục = controller = `StockCount`; entity gốc `StockCount`.
+
+module:
+  name: StockCount
+  rootEntity: StockCount
+  modulePrefix: App
+  moduleName: Main                        # D1: route api/main, FE features/main; mã sinh vào {app_module}
+  dataContext: B                          # Operational — THEO KHÁCH SẠN: HotelId từ vai trò (A-83), repository có phạm vi (H1, A-84)
+  dbSchema: dbo
+  dbTable: StockCount
+  description: "Kiểm kê kho (MOD-12 phần 2): lập phiếu của MỘT kho, nhập số đếm (đếm mù), lưu nháp, ghi phiếu K61 — lệch trong ngưỡng CF-21 ghi ngay từng sản phẩm, vượt ngưỡng chuyển Chờ duyệt (F-12-04); người thứ hai duyệt K63 / từ chối K64, đặt ngưỡng CF-21 (F-12-06). Ghi kho qua đường ghi sổ của #38 (dòng Adjustment), khoá Product theo Id tăng dần (A-125). Không Excel, không hàng loạt."
+
+# ─── ROOT FEATURES ───────────────────────────────────────────────────────────
+rootFeatures:
+  - searchPaged
+  - getById
+
+# ─── RELATED TABLES (cross-module references) ────────────────────────────────
+relatedTables:
+  - { entity: StockMovement,   modulePrefix: App, moduleName: Main, repo: IStockMovementRepository }    # doc-ghi: tồn (LF-M12-02) + INSERT Adjustment (đường ghi sổ của #38)
+  - { entity: StockSetting,    modulePrefix: App, moduleName: Main, repo: IStockSettingRepository }     # doc-ghi: CF-21 (#38 sở hữu model + repository)
+  - { entity: Product,         modulePrefix: App, moduleName: Main, repo: IProductRepository }          # chi-doc + khoá hàng (TX-13)
+  - { entity: Warehouse,       modulePrefix: App, moduleName: Main, repo: IWarehouseRepository }        # chi-doc
+  - { entity: Unit,            modulePrefix: App, moduleName: Main, repo: IUnitRepository }             # chi-doc (VW-10)
+  - { entity: Hotel,           modulePrefix: App, moduleName: Main, repo: IHotelRepository }            # chi-doc: GateRunTimeoutSeconds (CF-31)
+  - { entity: TimeSystem,      modulePrefix: App, moduleName: Main, repo: ITimeSystemRepository }       # chi-doc: VW-01 qua ITimeSystemView + khoá chia sẻ (IStockTransferRowLock)
+  - { entity: CommandRequest,  modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository }   # doc-ghi: ĐÃ CÓ (#12)
+
+# ─── VALIDATION ──────────────────────────────────────────────────────────────
+# Không cột duy nhất nghiệp vụ ở phiếu; dòng duy nhất (StockCountId, ProductId) — dịch vụ kiểm trước (LINE_DUPLICATE, R-12-04-11), chỉ mục là chốt cuối.
+validation:
+  uniqueFields: []
+
+# ─── CATEGORY DATA ───────────────────────────────────────────────────────────
+# Entity theo khách sạn ⇒ KHÔNG [CategorySql] / cache danh mục (A-84 mục 4).
+categoryData:
+  enums: [EStockCountStatus, EStockCountLineResult]
+  sqlCache: []
+
+# ─── SPECIAL NOTES (cho /developer + /review) ────────────────────────────────
+notes:
+  root: |
+    StockCount + StockCountLine: model + EF + repository ĐÃ CÓ (#14 / #16 đếm tham chiếu) — dùng nguyên. THÊM: IStockCountRowLock (khoá X hàng phiếu, cài ở tệp partial StockCountRepository.Locks.cs — cùng thể hiện repository, một DbContext / giao dịch).
+  hotelScope: |
+    THEO KHÁCH SẠN (H1, A-83 / A-84): HotelId suy từ vai trò; phiếu / dòng / sản phẩm khách sạn khác ⇒ «Dữ liệu không tồn tại» (HOTEL_MISMATCH, không lộ); kho khác khách sạn ⇒ không thấy ⇒ câu theo ô; KHÔNG UpdateWhereAsync / ExecuteUpdate; KHÔNG [CategorySql].
+  locks: |
+    Thứ tự khoá (R-12-04-36, R-12-06-12, A-125): S TimeSystem → X StockCount → X Product (mỗi sản phẩm một giao dịch, ProductId tăng dần). Dùng lại IStockTransferRowLock (TimeSystem, Product) + IStockCountRowLock (StockCount); thời hạn (GateRunTimeoutSeconds ?? 60) + 5 giây ⇒ ERR-BUSY.
+  idempotency: |
+    DC-08 (R-12-04-38, R-12-06-22): CommandRequestGuard; tra TRƯỚC ExpectedDate / ExpectedStatus / khoá; lưu OK (cùng giao dịch cuối) và ERR-STATE (giao dịch riêng); ERR-INPUT / ERR-DAY / ERR-BUSY / từ chối theo ô không lưu.
+  stockWrite: |
+    DEV CHỐT 4: dòng Adjustment ghi qua đường ghi sổ dùng chung của #38 (IStockMovementRepository + IStockTransferRowLock — cùng đường K57 của #38 và TX-28 của #40); KHÔNG SQL thẳng, KHÔNG sửa / xoá dòng sổ (INV-01). IStockService của #38 không có hàm ghi Điều chỉnh công khai ⇒ GAP (backlog #38).
+  blindCount: |
+    DEV CHỐT 1: phiếu Nháp — dòng cần ghi chưa từng ghi (StockAtPosting trống) KHÔNG trả ExpectedStock / lệch dự kiến / giá trị lệch / vượt ngưỡng (StockHidden = true); M1 không trả «Số dòng lệch» của phiếu Nháp.
+  nightAudit: |
+    NA-27 KIEM_KE_TREO: ĐÃ có ở #38 (StockPendingCountNightAuditCheck → StockIntegrityCollector.PendingCountsAsync — MỘT truy vấn tập hợp, trần 200 dòng) — dùng nguyên, KHÔNG đăng ký lần hai (trùng cặp mã kiểm / MOD-12).
+  concurrency: |
+    So sánh-rồi-ghi (R-12-04-35, R-12-06-20): ExpectedStatus + ExpectedUpdatedDate (so tới mili-giây); UpdatedDate mới luôn > cũ (cắt về mili-giây, +1 ms khi đồng hồ chưa qua).

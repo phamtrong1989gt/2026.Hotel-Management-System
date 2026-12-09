@@ -156,7 +156,6 @@ public sealed class RoomImportService : CatalogImportBase<RoomImportRow>
             FloorId = command.FloorId,
             RoomTypeId = command.RoomTypeId,
             Order = order,
-            Status = true,
         }, ct));
     }
 }

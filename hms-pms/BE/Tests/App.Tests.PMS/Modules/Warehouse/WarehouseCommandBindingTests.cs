@@ -34,18 +34,23 @@ public sealed class WarehouseCommandBindingTests
     [Fact]
     public void Sua_ThieuIsActive_BiTuChoi_AnhXaGiuDungFalse_ThemMacDinhBat_KhongCoHotelId()
     {
-        var noActive = JsonConvert.DeserializeObject<EditWarehouseCommand>("""{"id":1,"code":"KHO01","name":"Kho A"}""", MvcJson)!;
+        var noActive = JsonConvert.DeserializeObject<EditWarehouseCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","code":"KHO01","name":"Kho A"}""", MvcJson)!;
         noActive.IsActive.Should().BeNull("KHÔNG lặng lẽ thành true / false");
         var activeError = Validate(noActive).Should().ContainSingle().Subject;
         activeError.MemberNames.Should().Contain(nameof(EditWarehouseCommand.IsActive));
         activeError.ErrorMessage.Should().Be("Trạng thái không được để trống");
 
-        var nullActive = JsonConvert.DeserializeObject<EditWarehouseCommand>("""{"id":1,"code":"KHO01","name":"Kho A","isActive":null}""", MvcJson)!;
+        var nullActive = JsonConvert.DeserializeObject<EditWarehouseCommand>("""{"id":1,"expectedUpdatedDate":"2026-01-01T00:00:00","code":"KHO01","name":"Kho A","isActive":null}""", MvcJson)!;
         Validate(nullActive).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditWarehouseCommand.IsActive)));
 
-        var full = JsonConvert.DeserializeObject<EditWarehouseCommand>("""{"id":5,"code":"  KHO02 ","name":" Kho B ","isActive":false}""", MvcJson)!;
+        var full = JsonConvert.DeserializeObject<EditWarehouseCommand>("""{"id":5,"expectedUpdatedDate":"2026-01-01T00:00:00","code":"  KHO02 ","name":" Kho B ","isActive":false}""", MvcJson)!;
         Validate(full).Should().BeEmpty();
         (full.Code, full.Name, full.IsActive).Should().Be(("KHO02", "Kho B", false), "Mã / Tên cắt khoảng trắng ở setter; IsActive = false giữ nguyên");
+
+        var noStamp = JsonConvert.DeserializeObject<EditWarehouseCommand>("""{"id":5,"code":"KHO02","name":"Kho B","isActive":false}""", MvcJson)!;
+        noStamp.ExpectedUpdatedDate.Should().BeNull();
+        Validate(noStamp).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditWarehouseCommand.ExpectedUpdatedDate)))
+            .Which.ErrorMessage.Should().Be(App.Modules.PMS.Application.CatalogEditStamp.ExpectedRequiredMessage, "thiếu mốc khoá lạc quan ⇒ từ chối, không ghi đè mù (A-140 C2)");
 
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
         var existing = new WarehouseEntity { Id = 5, HotelId = 2, Code = "KHO01", Name = "Kho A", IsActive = true, CreatedUser = 9 };

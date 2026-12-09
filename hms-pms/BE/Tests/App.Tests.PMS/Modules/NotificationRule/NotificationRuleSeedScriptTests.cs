@@ -100,14 +100,19 @@ public sealed partial class NotificationRuleSeedScriptTests
         code.Should().NotContain("NotificationBatchItem", "đợt 2 không đụng tới");
     }
 
-    /// <summary>Script đăng ký SSO: đúng ba hành động Index · Edit · Delete cho NotificationRule, nhóm TBAO thứ tự 8, route notification-rule, không Export / Import, không cấp quyền (không ghi RoleDetail).</summary>
+    /// <summary>
+    /// Script đăng ký SSO: đúng ba hành động Index · Edit · Delete cho NotificationRule, menu theo cấu trúc hai vùng sso-096 «Thiết lập» ▸ «Thông báo» (A-140 C1 — không khai vùng gốc cũ TBAO),
+    /// route notification-rule, không Export / Import, không cấp quyền (không ghi RoleDetail).
+    /// </summary>
     [Fact]
     public void ScriptSso_BaHanhDong_KhongCapQuyen()
     {
         var code = Comments().Replace(File.ReadAllText(Path.Combine(RepoPaths.Sql, SsoScriptName)).Replace("\r\n", "\n"), string.Empty);
 
         Regex.Matches(code, @"\(N'NotificationRule', N'(?<action>\w+)'").Select(m => m.Groups["action"].Value).Should().Equal("Index", "Edit", "Delete");
-        code.Should().Contain("('TBAO', NULL, N'Thông báo', N'notifications'").And.Contain(", 8, 0);").And.Contain("N'notification-rule'");
+        code.Should().Contain("('TL', NULL, N'Thiết lập', N'settings'").And.Contain("('TB', 'TL', N'Thông báo', N'notifications'")
+            .And.Contain("(N'NotificationRule', 'TB',").And.Contain("N'notification-rule'");
+        code.Should().NotContain("('TBAO', NULL", "không khai nhóm gốc cũ (A-140 C1)");
         code.Should().NotContain("Export").And.NotContain("Import");
         Regex.IsMatch(code, @"\b(INSERT|UPDATE|DELETE)\s+(INTO\s+)?adm\.RoleDetail\b", RegexOptions.IgnoreCase).Should().BeFalse();
         code.Should().MatchRegex(@"DECLARE @AppCode\s+nvarchar\(64\)\s+=\s+N'hms';").And.MatchRegex(@"@DryRun\s+bit\s+=\s+1");

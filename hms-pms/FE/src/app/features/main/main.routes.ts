@@ -220,6 +220,31 @@ export const MAIN_ROUTES: Routes = [
     loadComponent: () => import('./night-audit/night-audit.component').then(c => c.NightAuditComponent),
     data: { breadcrumb: '' }
   },
+  {
+    path: 'night-audit/close',   // F-11-02 M1 «Đóng ngày» — cùng controller NightAudit (quyền CloseDay), vào từ nút trang của màn Ngày hệ thống
+    loadComponent: () => import('./night-audit/close/night-audit-close.component').then(c => c.NightAuditCloseComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'night-audit/reopen',   // F-11-03 M1 «Mở lại ngày» — cùng controller NightAudit (quyền ReopenDay)
+    loadComponent: () => import('./night-audit/reopen/night-audit-reopen.component').then(c => c.NightAuditReopenComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'night-audit/log',   // F-11-04 M1 «Nhật ký đóng ngày» — cùng controller NightAudit (quyền Index / Detail)
+    loadComponent: () => import('./night-audit/log/night-audit-log.component').then(c => c.NightAuditLogComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'night-audit/set-date',   // F-11-05 M1 «Sửa ngày hệ thống» (đợt 3, A-135) — cùng controller NightAudit (quyền SetDate), vào từ nút trang của màn Ngày hệ thống
+    loadComponent: () => import('./night-audit/set-date/night-audit-set-date.component').then(c => c.NightAuditSetDateComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'night-audit/scan',   // F-11-06 M1 «Rà soát dữ liệu» (đợt 3, A-135) — cùng controller NightAudit (quyền ScanIndex / ScanRun / ScanExport)
+    loadComponent: () => import('./night-audit/scan/night-audit-scan.component').then(c => c.NightAuditScanComponent),
+    data: { breadcrumb: '' }
+  },
   // ── hết module 24 ──
 
 
@@ -248,6 +273,43 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 40 ──
 
+
+  // ── module 38 Stock (MOD-12 · F-12-01, F-12-02, F-12-03, F-12-05) ──
+  {
+    path: 'stock',   // = RouterLink của adm.RoleController Stock (script sso-106) — KHÔNG đổi; M1 «Tồn kho»
+    loadComponent: () => import('./stock/stock.component').then(c => c.StockComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'stock/movement',   // M2 «Sổ biến động» — cùng controller Stock (quyền Index / Detail / Receive), vào từ hàng tab chung; = đích FixLink `/main/stock/movement` của BE
+    loadComponent: () => import('./stock/movement/stock-movement.component').then(c => c.StockMovementComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'stock/reconciliation',   // M5 «Đối soát kho» tab «Dòng kho tự sinh» — cùng controller Stock (quyền Index / Detail)
+    loadComponent: () => import('./stock/reconciliation/stock-reconciliation.component').then(c => c.StockReconciliationComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'stock/integrity',   // M7 «Đối soát kho» tab «Kiểm toàn vẹn kho» — cùng controller Stock (quyền Index)
+    loadComponent: () => import('./stock/integrity/stock-integrity.component').then(c => c.StockIntegrityComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 38 ──
+
+  // ── module 39 StockCount (MOD-12 · F-12-04, F-12-06) ──
+  {
+    path: 'stock-count',   // = RouterLink của adm.RoleController StockCount (script sso-113) — KHÔNG đổi; M1 «Danh sách phiếu kiểm kê»; = đích lối sửa NA-27 `/main/stock-count?id=` (phiếu Nháp)
+    loadComponent: () => import('./stock-count/stock-count.component').then(c => c.StockCountComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'stock-count/approve',   // M4 «Phiếu để duyệt» — cùng controller StockCount (quyền Index / Detail / Approve / Reject); = đích lối sửa NA-27 `/main/stock-count/approve?id=`
+    loadComponent: () => import('./stock-count/review/stock-count-review.component').then(c => c.StockCountReviewComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 39 ──
+
   // ── module 26 Shift (MOD-10 · F-10-01…06, đợt 1) ──
   {
     path: 'shift',   // = RouterLink của adm.RoleController Shift (script sso-094) — KHÔNG đổi
@@ -261,6 +323,19 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 26 ──
 
+  // ── module 27 ShiftCashMovement (MOD-10 · F-10-08, A-112) ──
+  {
+    path: 'shift-cash-movement',   // = RouterLink của adm.RoleController ShiftCashMovement (script sso-100) — KHÔNG đổi; M1 tab «Khoản của ca»
+    loadComponent: () => import('./shift-cash-movement/shift-cash-movement.component').then(c => c.ShiftCashMovementComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'shift-cash-movement/pending',   // M1 tab «Chi chờ xác nhận» — cùng controller (quyền Index / Detail / Confirm / Reject), vào từ nút trang của tab 1
+    loadComponent: () => import('./shift-cash-movement/pending/shift-cash-movement-pending.component').then(c => c.ShiftCashMovementPendingComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 27 ──
+
   // ── module 28 Reservation (MOD-06 · F-06-01, 02, 03, 05, 09 — ĐỢT 1) ──
   {
     path: 'reservation',   // = RouterLink của adm.RoleController Reservation (script sso-095) — KHÔNG đổi
@@ -269,6 +344,22 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 28 ──
 
+  // ── module 29 RoomPlan (MOD-05 · F-05-01, 02, 04 — Sơ đồ phòng, A-119) ──
+  {
+    path: 'room-plan',   // = RouterLink của adm.RoleController RoomPlan (script sso-107) — KHÔNG đổi; menu «Nghiệp vụ ▸ Lễ tân ▸ Sơ đồ phòng»
+    loadComponent: () => import('./room-plan/room-plan.component').then(c => c.RoomPlanComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 29 ──
+
+  // ── module 30 Housekeeping (MOD-05 · F-05-03, A-117) ──
+  {
+    path: 'housekeeping',   // = RouterLink của adm.RoleController Housekeeping (script sso-105) — KHÔNG đổi; điểm vào M1–M4 tới khi có Lịch / Bảng phòng
+    loadComponent: () => import('./housekeeping/housekeeping.component').then(c => c.HousekeepingComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 30 ──
+
   // ── module 31 Folio (MOD-08 · F-08-01, 02, 03, 04, 10 — ĐỢT 1, A-110) ──
   {
     path: 'folio',   // = RouterLink của adm.RoleController Folio (script sso-098) — KHÔNG đổi; màn chọn đơn → M1 «Màn Folio của đơn» (hộp toàn màn hình)
@@ -276,6 +367,14 @@ export const MAIN_ROUTES: Routes = [
     data: { breadcrumb: '' }
   },
   // ── hết module 31 ──
+
+  // ── module 32 PartnerReceipt (MOD-08 · F-08-11 Thu công nợ đối tác — A-115) ──
+  {
+    path: 'partner-receipt',   // = RouterLink của adm.RoleController PartnerReceipt (script sso-103) — KHÔNG đổi; M1 «Danh sách công nợ đối tác»
+    loadComponent: () => import('./partner-receipt/partner-receipt.component').then(c => c.PartnerReceiptComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 32 ──
 
   // ── module 33 EInvoiceProvider ──
   {
@@ -316,4 +415,221 @@ export const MAIN_ROUTES: Routes = [
   },
   // ── hết module 43 ──
 
+  // ── module 37 Declaration (MOD-07 · F-07-01, 02, 03, 04, 06, 07 — A-120) ──
+  {
+    path: 'declaration',   // = RouterLink của adm.RoleController Declaration (script sso-108) — KHÔNG đổi; M1 «Danh sách khách cần khai báo»; đích FixLink NA-05 / NA-31 `/main/declaration?…`
+    loadComponent: () => import('./declaration/declaration.component').then(c => c.DeclarationComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'declaration/export',   // M4 «Xuất file khai báo» · Hồ sơ đủ điều kiện xuất — cùng controller Declaration (quyền Index / Export / Detail)
+    loadComponent: () => import('./declaration/export/declaration-export.component').then(c => c.DeclarationExportComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'declaration/export/batches',   // M4 · Lô đã xuất (tab con) — quyền Index / Export
+    loadComponent: () => import('./declaration/export/declaration-export-batches.component').then(c => c.DeclarationExportBatchesComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'declaration/process',   // M7 «Xác nhận đã khai báo» — quyền Index / Detail / Confirm / ReportError / Retry / Redeclare
+    loadComponent: () => import('./declaration/process/declaration-process.component').then(c => c.DeclarationProcessComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'declaration/overdue',   // M12 «Nhắc khai báo quá hạn» — quyền Index / Detail
+    loadComponent: () => import('./declaration/overdue/declaration-overdue.component').then(c => c.DeclarationOverdueComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'declaration/personal-data',   // M13 «Đã dọn» (F-07-06, chỉ đọc) — quyền Index
+    loadComponent: () => import('./declaration/personal-data/declaration-personal-data.component').then(c => c.DeclarationPersonalDataComponent),
+    data: { breadcrumb: '', view: 0 }
+  },
+  {
+    path: 'declaration/personal-data/pending',   // M14 «Chờ dọn khi hết thời hạn lưu» — quyền Index
+    loadComponent: () => import('./declaration/personal-data/declaration-personal-data.component').then(c => c.DeclarationPersonalDataComponent),
+    data: { breadcrumb: '', view: 1 }
+  },
+  {
+    path: 'declaration/personal-data/expired',   // M15 «Hết thời hạn lưu» — quyền Index
+    loadComponent: () => import('./declaration/personal-data/declaration-personal-data.component').then(c => c.DeclarationPersonalDataComponent),
+    data: { breadcrumb: '', view: 2 }
+  },
+  {
+    path: 'declaration/guest-list',   // M16 «Danh sách khách lưu trú giao công an» — quyền Index (Xem) / Export (Xuất Excel, In)
+    loadComponent: () => import('./declaration/guest-list/declaration-guest-list.component').then(c => c.DeclarationGuestListComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 37 ──
+
+  // ── module 41 Complaint (MOD-13 · F-13-01, 02, 03, 04 — A-116) ──
+  {
+    path: 'complaint',   // = RouterLink của adm.RoleController Complaint (script sso-104) — KHÔNG đổi; menu «Nghiệp vụ ▸ Lễ tân ▸ Khiếu nại»
+    loadComponent: () => import('./complaint/complaint.component').then(c => c.ComplaintComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 41 ──
+
+  // ── module 46 RevenueReport (MOD-15 · F-15-01, 02, 03, 04, 08, 13 — A-124; KHÔNG M8 / F-15-11) ──
+  {
+    path: 'revenue-report',   // = RouterLink của adm.RoleController RevenueReport (script sso-110) — KHÔNG đổi; menu «Nghiệp vụ ▸ Báo cáo ▸ Doanh thu»; M1 «Công suất phòng»
+    loadComponent: () => import('./revenue-report/occupancy/revenue-report-occupancy.component').then(c => c.RevenueReportOccupancyComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'revenue-report/adr',   // M3 «ADR» — cùng controller RevenueReport (quyền Index / Export / Print), vào từ thanh chọn báo cáo
+    loadComponent: () => import('./revenue-report/adr/revenue-report-adr.component').then(c => c.RevenueReportAdrComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'revenue-report/revpar',   // M4 «RevPAR» — cùng controller RevenueReport
+    loadComponent: () => import('./revenue-report/revpar/revenue-report-revpar.component').then(c => c.RevenueReportRevparComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'revenue-report/service-revenue',   // M5 «Doanh thu theo nhóm dịch vụ» (+ hộp M6, quyền Detail) — cùng controller RevenueReport
+    loadComponent: () => import('./revenue-report/service-revenue/revenue-report-service-revenue.component').then(c => c.RevenueReportServiceRevenueComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'revenue-report/night-audit',   // M7 «Báo cáo Night Audit» (bảng giao dịch quyền Detail) — cùng controller RevenueReport
+    loadComponent: () => import('./revenue-report/night-audit/revenue-report-night-audit.component').then(c => c.RevenueReportNightAuditComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'revenue-report/source',   // M9 «Doanh thu và số đêm theo nguồn khách» — cùng controller RevenueReport
+    loadComponent: () => import('./revenue-report/source/revenue-report-source.component').then(c => c.RevenueReportSourceComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 46 ──
+
+  // ── module 47 OperationsReport (MOD-15 · F-15-05, 06, 07, 09, 10, 12 — A-128) ──
+  {
+    path: 'operations-report',   // = RouterLink của adm.RoleController OperationsReport (script sso-112) — KHÔNG đổi; menu «Nghiệp vụ ▸ Báo cáo ▸ Vận hành»; M1 «Sổ công nợ đang mở» (+ hộp M2 / M3, quyền Detail)
+    loadComponent: () => import('./operations-report/ledger/operations-report-ledger.component').then(c => c.OperationsReportLedgerComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'operations-report/arrival-departure',   // M4 «Khách đến và đi» (+ hộp M5) — cùng controller OperationsReport, vào từ thanh chọn báo cáo
+    loadComponent: () => import('./operations-report/arrival/operations-report-arrival.component').then(c => c.OperationsReportArrivalComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'operations-report/daily-flash',   // M6 «Báo cáo nhanh cuối ngày» — cùng controller OperationsReport
+    loadComponent: () => import('./operations-report/daily-flash/operations-report-daily-flash.component').then(c => c.OperationsReportDailyFlashComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'operations-report/stock',   // M7 «Báo cáo tồn kho» (+ hộp M8, quyền Detail) — cùng controller OperationsReport
+    loadComponent: () => import('./operations-report/stock/operations-report-stock.component').then(c => c.OperationsReportStockComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'operations-report/dashboard',   // M9 «Dashboard» (tự nạp, không Xuất / In) — cùng controller OperationsReport
+    loadComponent: () => import('./operations-report/dashboard/operations-report-dashboard.component').then(c => c.OperationsReportDashboardComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'operations-report/internal-control',   // M10 «Báo cáo kiểm soát nội bộ» (chỉ Xuất) — cùng controller OperationsReport
+    loadComponent: () => import('./operations-report/internal-control/operations-report-internal-control.component').then(c => c.OperationsReportInternalControlComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 47 ──
+
+  // ── module 48 GuestReport (MOD-15 · F-15-14, 15, 16, 17, 18, 19 — A-133) ──
+  {
+    path: 'guest-report',   // = RouterLink của adm.RoleController GuestReport (script sso-114) — KHÔNG đổi; menu «Nghiệp vụ ▸ Báo cáo ▸ Khách»; M1 «Khách theo quốc tịch và hạng khách»
+    loadComponent: () => import('./guest-report/guests/guest-report-guests.component').then(c => c.GuestReportGuestsComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'guest-report/cancel-no-show',   // M2 «Tỷ lệ huỷ và NoShow» — cùng controller GuestReport (quyền Index / Export / Print), vào từ thanh chọn báo cáo
+    loadComponent: () => import('./guest-report/cancel/guest-report-cancel.component').then(c => c.GuestReportCancelComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'guest-report/stay-length',   // M3 «Số đêm lưu trú trung bình và số khách» — cùng controller GuestReport
+    loadComponent: () => import('./guest-report/stay/guest-report-stay.component').then(c => c.GuestReportStayComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'guest-report/service-usage',   // M4 «Danh sách dịch vụ sử dụng» — cùng controller GuestReport
+    loadComponent: () => import('./guest-report/service-usage/guest-report-service-usage.component').then(c => c.GuestReportServiceUsageComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'guest-report/payments',   // M5 «Báo cáo thanh toán của khách» — cùng controller GuestReport
+    loadComponent: () => import('./guest-report/payments/guest-report-payments.component').then(c => c.GuestReportPaymentsComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'guest-report/orders',   // M6 «Báo cáo theo đơn» (+ hộp M7, quyền Detail) — cùng controller GuestReport
+    loadComponent: () => import('./guest-report/orders/guest-report-orders.component').then(c => c.GuestReportOrdersComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 48 ──
+
+  // ── module 34 EInvoice (MOD-09 · F-09-01, 02, 03 — A-144) ──
+  {
+    path: 'e-invoice',   // = RouterLink của adm.RoleController EInvoice (script sso-118) — KHÔNG đổi; M1 «Hoá đơn nháp»
+    loadComponent: () => import('./e-invoice/e-invoice.component').then(c => c.EInvoiceComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'e-invoice/uninvoiced',   // M2 «Bill chưa lập hoá đơn» — quyền Index
+    loadComponent: () => import('./e-invoice/bills/e-invoice-uninvoiced.component').then(c => c.EInvoiceUninvoicedComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'e-invoice/bills',   // M3 «Chọn bill để lập hoá đơn» (+ hộp M4) — quyền Index / CreateDraft
+    loadComponent: () => import('./e-invoice/bills/e-invoice-bill-picker.component').then(c => c.EInvoiceBillPickerComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'e-invoice/sign',   // M6 «Chờ ký và đã ký» (+ hộp M7) — quyền Index / Sign / Issue / CancelSigned
+    loadComponent: () => import('./e-invoice/sign/e-invoice-sign.component').then(c => c.EInvoiceSignComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'e-invoice/issued',   // M8 «Đã phát hành» (+ hộp M9 / M10 / M11) — quyền Index / CreateDraft / CancelIssued / Detail
+    loadComponent: () => import('./e-invoice/issued/e-invoice-issued.component').then(c => c.EInvoiceIssuedComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 34 ──
+
+  // ── module 35 EInvoiceLog (MOD-09 · F-09-06 — A-147) ── CHỈ ĐỌC; ba tab (U21)
+  {
+    path: 'e-invoice-log',   // = RouterLink của adm.RoleController EInvoiceLog (script sso-119) — KHÔNG đổi; M1 «Hoá đơn» (+ hộp M2 / M7)
+    loadComponent: () => import('./e-invoice-log/e-invoice-log.component').then(c => c.EInvoiceLogComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'e-invoice-log/logs',   // M3 «Nhật ký nhà cung cấp» (+ hộp M4, quyền ViewPayload) — quyền LogIndex
+    loadComponent: () => import('./e-invoice-log/logs/e-invoice-log-logs.component').then(c => c.EInvoiceLogLogsComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'e-invoice-log/locks',   // M5 «Bill đã lập hoá đơn» — quyền Locks
+    loadComponent: () => import('./e-invoice-log/locks/e-invoice-log-locks.component').then(c => c.EInvoiceLogLocksComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 35 ──
+  // ── module 45 NotificationLog (MOD-14 · F-14-04, 05, 06 — A-147) ── MỘT mục menu SSO (sso-120) ⇒ ba route con = ba tab (DEV CHỐT 6, GAP G2)
+  {
+    path: 'notification-log',   // = RouterLink của adm.RoleController NotificationLog (script sso-120) — KHÔNG đổi; M1 «Nhật ký gửi thông báo» — quyền Index
+    loadComponent: () => import('./notification-log/notification-log.component').then(c => c.NotificationLogComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'notification-log/schedule',   // M5 «Tác vụ theo lịch» (+ hộp M6) — quyền Schedule / RunNow
+    loadComponent: () => import('./notification-log/schedule/notification-schedule.component').then(c => c.NotificationScheduleComponent),
+    data: { breadcrumb: '' }
+  },
+  {
+    path: 'notification-log/alerts',   // M7 «Cảnh báo vận hành» (+ hộp M8) — quyền Alerts / MarkSeen
+    loadComponent: () => import('./notification-log/alerts/notification-alerts.component').then(c => c.NotificationAlertsComponent),
+    data: { breadcrumb: '' }
+  },
+  // ── hết module 45 ──
 ];

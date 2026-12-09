@@ -22,6 +22,7 @@ screens:
   #   Ba nhóm + ô giờ `ct-time` (HH:mm) FE dựng TAY: SLS không có nhóm con trong một block form một command và chưa có `control: time` (`control: text` bên dưới là nhãn gần nhất).
   #   Nút Đặt lại (hiện khi form đã sửa) · Lưu (khoá khi không hợp lệ / đang xử lý / chưa đổi; chưa có hàng thì bật ngay — UI-07-05-8). Không có quyền Edit ⇒ ô khoá, ẩn hai nút (R-07-05-22).
   #   Rời trang khi còn sửa dở: hỏi bỏ thay đổi. Đang lưu / đang nạp lại ⇒ form khoá (`inert`) để chữ gõ không bị bản nạp về đổ đè.
+  #   Khách sạn đổi giữa chừng (A-145): CHỈ khi đơn vị thật sự đổi ⇒ tải lại (sửa dở thì hỏi bằng hộp «Bỏ thay đổi?» của lõi); Lưu dừng khi bản đọc lại có HotelId khác, khi rời trang, hoặc khi hộp «Bỏ thay đổi?» đang mở.
   # Thẻ 2 (chỉ đọc): ba ô số g-stat-tile (luôn vẽ đủ, điền khi tải xong, lỗi có «Thử lại») + dòng quốc tịch nội tệ (R-07-05-16 / 17).
   - name: DeclarationSettingPage
     type: settings-page

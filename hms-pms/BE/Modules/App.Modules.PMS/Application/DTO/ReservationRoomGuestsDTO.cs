@@ -7,5 +7,8 @@ public class ReservationRoomGuestsDTO
     public List<ReservationGuestDTO> Guests { get; set; } = [];
     public string? Hint { get; set; }
     public string? CapacityWarning { get; set; }
+
+    /// <summary>Sức chứa của loại phòng (<c>RoomType.GuestNumber</c>) — FE hộp chi tiết đọc số này thay vì bóc từ câu <see cref="CapacityWarning"/> (2026-12-03); null khi loại phòng không còn.</summary>
+    public int? Capacity { get; set; }
     public bool CanWrite { get; set; }
 }

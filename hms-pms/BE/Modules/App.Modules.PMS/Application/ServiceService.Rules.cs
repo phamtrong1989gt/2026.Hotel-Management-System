@@ -53,13 +53,13 @@ public partial class ServiceService
             target.IsCash = cash.Value;
         }
 
-        // RequirePaymentRef (R-02-10-28): đủ điều kiện khi Payment và IsCash false — thêm không gửi ⇒ true; sửa không gửi ⇒ giữ nếu trước đó cũng đủ điều kiện, ngược lại true; không đủ điều kiện ⇒ false bất kể giá trị gửi lên.
+        // RequirePaymentRef (R-02-10-28, dev 2026-12-09 «không ép mã tham chiếu»): đủ điều kiện khi Payment và IsCash false — thêm không gửi ⇒ false; sửa không gửi ⇒ giữ nếu trước đó cũng đủ điều kiện, ngược lại false; không đủ điều kiện ⇒ false bất kể giá trị gửi lên.
         if (target.IsCash)
             target.RequirePaymentRef = false;
         else
         {
             var wasEligible = before is { IsCash: false };
-            target.RequirePaymentRef = input.RequirePaymentRef ?? (wasEligible ? before!.RequirePaymentRef : true);
+            target.RequirePaymentRef = input.RequirePaymentRef ?? (wasEligible && before!.RequirePaymentRef);
         }
         return null;
     }

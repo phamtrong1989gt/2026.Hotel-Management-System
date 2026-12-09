@@ -16,6 +16,8 @@ export const LEAD_UNIT = { none: 0, day: 1, minute: 2 } as const;
 
 /** Tên trường máy chủ trả khi cần xác nhận cảnh báo (đúng chữ `nameof` của lệnh; R-14-02-9, -18). */
 export const FIELD_CONFIRM_WARNINGS = 'ConfirmWarnings';
+/** Trường máy chủ gắn vào lỗi ERR-STATE «đã bị người khác thay đổi» (CatalogEditStamp.Field) ⇒ hộp hiện dải «Nạp lại» (A-145). */
+export const FIELD_EXPECTED_UPDATED_DATE = 'ExpectedUpdatedDate';
 
 export interface MinUserRef { id: number; displayName: string; avatar?: string | null; }
 

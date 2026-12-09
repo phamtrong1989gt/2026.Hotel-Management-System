@@ -1,0 +1,54 @@
+{
+  "SheetName": "Tồn kho",
+  "FileName": "BaoCaoTonKho",
+  "Columns": [
+    {
+      "PropertyName": "ProductCode",
+      "Header": "Mã sản phẩm"
+    },
+    {
+      "PropertyName": "ProductName",
+      "Header": "Tên sản phẩm"
+    },
+    {
+      "PropertyName": "WarehouseName",
+      "Header": "Kho"
+    },
+    {
+      "PropertyName": "UnitName",
+      "Header": "Đơn vị tính"
+    },
+    {
+      "PropertyName": "Opening",
+      "Header": "Tồn đầu kỳ"
+    },
+    {
+      "PropertyName": "Import",
+      "Header": "Nhập"
+    },
+    {
+      "PropertyName": "Export",
+      "Header": "Xuất"
+    },
+    {
+      "PropertyName": "Adjustment",
+      "Header": "Điều chỉnh"
+    },
+    {
+      "PropertyName": "Closing",
+      "Header": "Tồn cuối kỳ"
+    },
+    {
+      "PropertyName": "MinimumInventory",
+      "Header": "Tồn tối thiểu"
+    },
+    {
+      "PropertyName": "MaximumInventory",
+      "Header": "Tồn tối đa"
+    },
+    {
+      "PropertyName": "LevelLabel",
+      "Header": "Cảnh báo"
+    }
+  ]
+}

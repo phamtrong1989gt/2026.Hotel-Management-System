@@ -165,7 +165,7 @@ test('Ngừng sử dụng hàng loạt (recipe B24): createGuardedBulkConfirm + 
   assert.match(list, /i18nPrefix: 'service\.confirm\.deactivateBulk'/);
   assert.match(list, /blockedBy: activeCountOf,/);
   assert.match(list, /import \{[^}]*\bactiveCountOf\b[^}]*\} from '@ui\/dialogs\/count-confirm\/count-confirm'/);
-  assert.match(list, /proceed: \(track\) => this\.runBulk\(label, ids, \(rows\) => track\(this\.service\.batchDeactivate\(rows\)\)\)/);
+  assert.match(list, /proceed: \(track\) => \{\s*if \(turn !== this\.hotelTurn\) return;[^\n]*\n\s*this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => track\(this\.service\.batchDeactivate\(rows\)\)\)\)/);
   const dto = readBe('Application', 'DTO', 'ServiceBatchReferenceCountDTO.cs');
   if (dto) assert.match(dto, /public int ActiveCount \{ get; set; \}/, 'BE đổi tên ActiveCount ⇒ blockedBy mặc định (activeCount) sẽ im lặng không còn ghi chú «sẽ bị chặn»');
 });
@@ -221,10 +221,10 @@ test('M2: Loại dịch vụ = ct-select-for-api THẲNG với [errorText] khi T
   assert.ok(select, 'thiếu ct-select-for-api của Loại dịch vụ');
   for (const binding of ['[errorText]="serviceTypeError"', '[filteredOptions]="typeOptions$"', '[required]="true"', '(valueChange)="onTypePicked($event)"']) assert.ok(select.includes(binding), `ô Loại thiếu ${binding}`);
   assert.match(editHtml, /@if \(isCreate\) \{\s*<ct-select-for-api[\s\S]*\} @else \{\s*<ct-field[^>]*controlOptions\.serviceTypeName[^>]*\[note\]="'service\.note\.typeLocked'"/);
-  for (const name of ['serviceTypeId', 'price', 'taxRate', 'serviceCharge', 'isNET']) assert.match(edit, new RegExp(`${name}: \\[\\{ value: null, disabled: editing \\}`), `${name} phải disabled NGAY khi dựng form khi Sửa (§1f)`);
+  for (const name of ['serviceTypeId', 'code', 'price', 'taxRate', 'serviceCharge', 'isNET']) assert.match(edit, new RegExp(`${name}: \\[\\{ value: null, disabled: editing \\}`), `${name} phải disabled NGAY khi dựng form khi Sửa (§1f)`);
   assert.match(edit, /serviceTypeName: \[\{ value: null, disabled: true \}\]/);
   assert.match(edit, /const payload = buildEditPayload\(raw, this\.recordId, this\.nature, this\.paymentKind\);/);
-  assert.match(edit, /firstValueFrom\(this\.service\.edit\(payload as unknown as ServiceCommand\)\)/);
+  assert.match(edit, /firstValueFrom\(this\.service\.edit\(withEditStamp\(payload, this\.data\?\.dto\) as unknown as ServiceCommand\)\)/);   // A-142: lệnh Sửa mang mốc khoá lạc quan
   assert.match(edit, /firstValueFrom\(this\.service\.create\(buildCreatePayload\(raw, this\.nature, this\.paymentKind\) as unknown as ServiceCommand\)\)/);
   const saveBody = bodyOf(edit, 'private async saveService\\(isEdit: boolean\\): Promise<any> \\{', '  ');
   assert.ok(saveBody.length > 500, 'không trích được thân saveService');
@@ -232,19 +232,31 @@ test('M2: Loại dịch vụ = ct-select-for-api THẲNG với [errorText] khi T
   assert.ok(!editHtml.includes('<mat-error') && !editHtml.includes('g-field__note--warn'), 'lỗi máy chủ theo trường tự hiện — không `<mat-error>` / `<p>` tay');
 });
 
-test('M2: «Vào tiền mặt của ca» = bool BẮT BUỘC chọn KHÔNG điền sẵn — ô khai [null], danh sách tĩnh bool THẬT, select [isNumber]="false", không toggle / ct-select-for-bool; không có luật ép false', () => {
+test('M2: «Vào tiền mặt của ca» = bool BẮT BUỘC chọn KHÔNG điền sẵn — ô khai [null], nút chọn tròn Có / Không bool THẬT (dev 2026-12-09), không toggle / ct-select-for-bool; không có luật ép false', () => {
   assert.match(edit, /isCash: \[null\]/);
   assert.ok(!/isCash: \[(false|true)/.test(edit), 'isCash KHÔNG được có giá trị đầu true / false (bẫy falsy)');
   assert.match(edit, /\{ id: true, name: this\.translate\.instant\('base\.yes'\) \},\s*\{ id: false, name: this\.translate\.instant\('base\.no'\) \}/);
-  assert.match(editHtml, /<ct-field type="select" \[options\]="controlOptions\.isCash" \[dataSource\]="yesNoOptions" \[isNumber\]="false"/);
+  assert.match(editHtml, /<ct-field type="radio" \[options\]="controlOptions\.isCash" \[dataSource\]="yesNoOptions"/);
   assert.ok(!/ct-select-for-bool/.test(editHtml));
   assert.ok(!/ct-field type="toggle"[^>]*controlOptions\.isCash/.test(editHtml));
   assert.match(edit, /this\.setRequired\('isCash', this\.showCash\);/);
   assert.match(edit, /isCash: cashRequired\(this\.nature, this\.paymentKind\) \? boolOrNull\(dto\.isCash\) : null,/, 'nạp từ DTO chỉ khi ô hiện — DTO.isCash của dịch vụ khác luôn false, không được làm ô trông như đã chọn');
 });
 
+test('Dễ nhập (dev 2026-12-09): ô hay nhập đứng đầu đúng thứ tự gõ, ô ít dùng ở «Tuỳ chọn khác», không có ô chọn mức; «Lưu và thêm mới» chọn lại Loại + Đơn vị vừa dùng; hộp Sửa và hộp Đổi giá đổ dữ liệu MỘT lần', () => {
+  const at = ['code', 'name', 'unitId', 'price', 'taxRate', 'serviceCharge', 'isNET', 'isAllowEditPrice', 'billType', 'isDiscountTrans', 'status'].map((n) => editHtml.indexOf(`controlOptions.${n}"`));
+  assert.ok(at.every((i) => i >= 0) && [...at].sort((a, b) => a - b).join() === at.join(), `thứ tự gõ: ${JSON.stringify(at)}`);
+  assert.ok(!/LevelPick|pickFromCatalog/.test(editHtml.replace(/<!--[\s\S]*?-->/g, '')), 'hộp Thêm / Sửa không còn ô chọn mức từ danh mục');
+  assert.match(edit, /this\.keptForNext = \{ typeId: numOrNull\(this\.form\.get\('serviceTypeId'\)\?\.value\), unitId: numOrNull\(this\.form\.get\('unitId'\)\?\.value\) \};\s*return this\.saveService\(isEdit\);/);
+  const reset = bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  ');
+  assert.match(reset, /this\.setValuesQuietly\(\{ serviceTypeId: typeId \}\);\s*this\.useType\(typeId\);/);
+  for (const [name, text] of [['hộp Sửa', edit], ['hộp Đổi giá', pricing]]) assert.match(text, /protected override readonly patchDtoOnce = true;/, `${name} đổ dòng lưới rồi đổ lại ⇒ ô nháy`);
+  assert.match(edit, /ServiceCommand,\s*\);[^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*if \(this\.dtoPending\) this\.shapeFromRow\(\);/, 'chờ chi tiết mà chưa dựng khối từ dòng lưới ⇒ hộp Sửa nở thêm khi dữ liệu về');
+  for (const html of [editHtml, pricingHtml]) assert.ok(!html.includes('type="choice"'), 'dev 2026-12-09: nhóm nút liền khối «không đẹp» — dùng công tắc / nút chọn tròn / ô chọn');
+});
+
 test('M2: nhóm hiện theo Bản chất bằng @if (không [hidden]); Kho xuất chỉ khi «Theo từng sản phẩm»; hai ngày chỉ khi Discount; bắt buộc có điều kiện được GỠ khi ẩn (setRequired) rồi dựng lại controlOptions', () => {
-  assert.match(editHtml, /@if \(isRevenue\) \{\s*<section class="g-fg">\s*<h3[^>]*>[^<]*<mat-icon[^>]*>payments<\/mat-icon>/);
+  assert.match(editHtml, /@if \(isRevenue\) \{\s*<div class="g-form-row g-form-row--4">\s*<ct-field type="select" \[options\]="controlOptions\.unitId"/);
   assert.match(editHtml, /@if \(isPayment\) \{\s*<section class="g-fg">/);
   assert.match(editHtml, /@if \(showWarehouse\)/);
   assert.match(editHtml, /@if \(showValidity\) \{\s*<ct-field type="date" \[options\]="controlOptions\.validFrom"/);
@@ -273,7 +285,10 @@ test('M2: các hộp xác nhận hiện LẦN LƯỢT M7 → M8 → M6 và TỪ 
 });
 
 test('M2: chân hộp — nút Xoá qua [beforeDelete]="checkDelete" (đếm tham chiếu trước), không «Lưu và thêm mới», Lưu khi form lỗi nhảy tới ô lỗi (+ beforeFocusInvalid ép vẽ lại)', () => {
-  assert.match(editHtml, /<g-dialog-footer\b[^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[hideSaveNew\]="true"[^>]*\[jumpToInvalid\]="true"/);
+  assert.match(editHtml, /<g-dialog-footer\b[^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[jumpToInvalid\]="true"/);
+  // UL22 (lõi 2026-11-30): đủ nút — KHÔNG ẩn nút phụ. «Lưu và thêm mới» ⇒ về «chưa chọn Loại»: bỏ ba cờ máy điền + áp lại luật / khoá theo Bản chất rỗng.
+  assert.doesNotMatch(editHtml, /hideSaveNew/);
+  assert.match(bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  '), /if \(!this\.isCreate\) return;\s*this\.taxAutoFilled = false;\s*this\.chargeAutoFilled = false;\s*this\.refAutoFilled = false;\s*this\.useType\(null\);/);
   assert.match(edit, /beforeFocusInvalid\(\): void \{\s*this\.cdr\.detectChanges\(\);\s*\}/);
   assert.match(edit, /refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'service\.deleteBlocked' \}\)/);
   assert.match(edit, /if \(!id\) return \{ ok: false \};/);
@@ -290,8 +305,8 @@ test('Thuế / Phí: ô tiền (ct-money) hậu tố «%», tối đa 2 chữ s�
   assert.match(edit, /serviceCharge: \[\{ value: null, disabled: editing \}, \[rangeWithMessage\(SERVICE_RATE_MIN, SERVICE_RATE_MAX, 'service\.serviceChargeRange'\)\]\]/);
   assert.match(model, /export const SERVICE_RATE_MAX = 100;/);
   assert.match(model, /export const SERVICE_RATE_MAX_DECIMALS = 2;/);
-  assert.match(edit, /this\.onLevelPicked\('taxRate', 'taxLevelPick', v\)/);
-  assert.match(edit, /if \(n !== null\) \{ this\.form\.get\(target\)\?\.setValue\(n\); this\.form\.get\(target\)\?\.markAsDirty\(\); \}/);
+  assert.match(pricing, /this\.onLevelPicked\('taxRate', 'taxLevelPick', v\)/);
+  assert.match(pricing, /if \(n !== null\) \{ this\.form\.get\(target\)\?\.setValue\(n\); this\.form\.get\(target\)\?\.markAsDirty\(\); \}/);
   assert.ok(!/taxLevelPick|serviceChargeLevelPick/.test(model.replace(/\/\/.*$/gm, '')), 'ô chọn mức không thuộc DTO / lệnh');
   assert.match(edit, /rateLevelOptions\(this\.responseAdapter\.payload<unknown>\(res\)\)/);
 });
@@ -300,7 +315,7 @@ test('Đổi giá, thuế, phí (S3): quyền ChangePricing; nút Lưu thay đ�
   assert.match(pricing, /\{ validators: \[this\.unchangedValidator\] \}/);
   assert.match(pricing, /pricingChanges\(dto, buildPricingPayload\(raw, dto\.id\)\)\.length === 0 \? \{ unchanged: true \} : null/);
   const body = bodyOf(pricing, 'private async savePricing\\(\\): Promise<any> \\{', '  ');
-  const order = ['pricingChanges(', 'needsTaxConfirm(', "confirmBox('service.confirm.pricing'", 'this.service.changePricing(payload)'].map((n) => body.indexOf(n));
+  const order = ['pricingChanges(', 'needsTaxConfirm(', "confirmBox('service.confirm.pricing'", 'this.service.changePricing(withEditStamp(payload, dto))'].map((n) => body.indexOf(n));
   assert.ok(order.every((i) => i >= 0) && [...order].sort((a, b) => a - b).join() === order.join(), `thứ tự: ${JSON.stringify(order)}`);
   assert.equal((body.match(/if \(!ok\) return null;/g) ?? []).length, 2);
   assert.match(body, /changes\.some\(\(c\) => c\.field === 'taxRate'\) && needsTaxConfirm\(payload\.taxRate, this\.taxLevelOptions\)/);
@@ -308,7 +323,7 @@ test('Đổi giá, thuế, phí (S3): quyền ChangePricing; nút Lưu thay đ�
   assert.match(pricingHtml, /\[roleEdit\]="data\.roleKey\.ChangePricing"/);
   assert.ok(!/\[deleteApi\]|\[roleDelete\]/.test(pricingHtml), 'hộp đổi giá KHÔNG có nút Xóa');
   assert.ok(!/defaultTaxRate|createDefaults|getCreateDefaults/.test(pricing), 'KHÔNG điền sẵn mức mặc định khách sạn ở hộp đổi giá (R-02-10-12)');
-  assert.match(list, /openEditDialogLocal\(data: ServiceDTO \| null\) \{\s*super\.openEditDialog\(ServiceEditComponent, data, 'dialog-xl'\);/);
+  assert.match(list, /openEditDialogLocal\(data: ServiceDTO \| null\) \{\s*super\.openEditDialog\(ServiceEditComponent, data, 'dialog-lg'\);/);
   assert.match(list, /openPricingDialogLocal\(data: ServiceDTO\) \{\s*super\.openEditDialog\(ServicePricingComponent, data, 'dialog-md'\);/);
 });
 
@@ -383,4 +398,36 @@ test('hộp Thêm / Sửa: máy điền theo loại bỏ qua ô Thuế / Phí đ
   assert.match(body, /for \(const name of kept\) delete values\[name\];\s*this\.setValuesQuietly\(values\);/);
   assert.match(body, /this\.taxAutoFilled = next\.taxAutoFilled && !kept\.includes\('taxRate'\);/);
   assert.match(body, /this\.chargeAutoFilled = next\.chargeAutoFilled && !kept\.includes\('serviceCharge'\);/);
+});
+
+test('A-142 (review danh mục đợt 2, 2026-12-03): lưới đổi khách sạn ⇒ tăng hotelTurn, bỏ dòng + lựa chọn; mọi lệnh ghi hàng loạt đi qua sameTurn (báo service.hotelChanged rồi EMPTY); hộp xác nhận lô của lớp nền cũng qua sameTurn', () => {
+  const ctx = bodyOf(list, 'protected override onContextChanged\\(change: ContextChange\\): void \\{', '  ');
+  assert.match(ctx, /if \(department !== this\.loadedDepartment\) \{\s*this\.loadedDepartment = department;\s*this\.hotelTurn\+\+;\s*this\.listData = \[\];\s*this\.selection\.clear\(\);/);
+  assert.match(list, /private sameTurn<R>\(turn: number, call: \(\) => Observable<R>\): Observable<R> \{\s*if \(turn === this\.hotelTurn\) return call\(\);\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('service\.hotelChanged'\) \}\);\s*return EMPTY;/);
+  assert.match(list, /protected override confirmBulk\([\s\S]*?\): void \{\s*const turn = this\.hotelTurn;\s*super\.confirmBulk\(label, dialogData, \(ids, note\) => this\.sameTurn\(turn, \(\) => apiCall\(ids, note\)\)\);/);
+  assert.match(list, /this\.sameTurn\(turn, \(\) => this\.service\.batchActivate\(rows\)\)/);
+  const writes = list.split('\n').filter((line) => /this\.service\.batch\w+\(/.test(line));
+  assert.ok(writes.length >= 2, 'không thấy lệnh ghi hàng loạt');
+  for (const line of writes) assert.match(line, /this\.sameTurn\(turn, \(\) => /, `lệnh ghi hàng loạt không qua sameTurn: ${line.trim()}`);
+});
+
+test('A-142: hộp Sửa + hộp Đổi giá — hotelChanged chặn Lưu / Xoá (sameHotel), lệnh ghi mang mốc withEditStamp, ERR-STATE (isStaleReply) ⇒ nạp lại bản ghi, không đóng hộp', () => {
+  for (const [name, text] of [['edit', edit], ['pricing', pricing]]) {
+    assert.match(text, /import \{ isStaleReply, sameHotel, withEditStamp \} from '\.\.\/\.\.\/\.\.\/shared\/catalog-edit-stamp\.util';/, name);
+    assert.match(text, /if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;/, name);
+    assert.match(text, /override saveApi = \([^)]*\): any => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/, name);
+    assert.match(text, /this\.translate\.instant\('service\.hotelChanged'\)/, name);
+    assert.match(text, /private async reloadAfterStale\(res: unknown\): Promise<null> \{[\s\S]*?await this\.reloadDetailAfterCreate\(\);/, name);
+  }
+  assert.match(edit, /withEditStamp\(payload, this\.data\?\.dto\)/, 'lệnh Sửa mang mốc');
+  assert.match(edit, /override deleteApi = \(done: \(res: any\) => void\): void => \{\s*if \(this\.hotelChanged\)/);
+  assert.match(edit, /checkDelete = async \(\): Promise<DeleteGateResult> => \{[\s\S]*?if \(this\.hotelChanged\) return \{ ok: false/);
+  assert.match(pricing, /withEditStamp\(payload, (this\.data\?\.)?dto\)/, 'lệnh Đổi giá (tiền) mang mốc');
+});
+
+test('A-142: Đổi thuế / phí hàng loạt qua HAI lần chờ (hộp nhập, hộp xác nhận) — đổi khách sạn ở giữa ⇒ báo service.hotelChanged rồi dừng; lệnh ghi (cả «thử lại») qua sameTurn', () => {
+  const body = bodyOf(list, 'async bulkSetRate\\(field: .taxRate. \\| .serviceCharge.\\) \\{', '  ');
+  assert.match(body, /const turn = this\.hotelTurn;/);
+  assert.match(body, /if \(turn !== this\.hotelTurn\) \{ this\.gSnack\.warn\(\{ title: this\.translate\.instant\('service\.hotelChanged'\) \}\); return; \}/);
+  assert.match(body, /this\.runBulk\(label, ids, \(r\) => this\.sameTurn\(turn, \(\) => trackBusy\(this\.rateBusy,/);
 });

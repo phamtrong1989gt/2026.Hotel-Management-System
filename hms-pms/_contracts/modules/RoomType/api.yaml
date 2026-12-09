@@ -40,7 +40,7 @@ root:
   - action: GetById
     method: GET
     route: GetById/{id}
-    permission: Index                        # R67: GetById nhận Index HOẶC Detail; theo #3 dùng Index (Detail vẫn seed nhưng không endpoint nào dùng) [AI-PROPOSED]
+    permission: Index                        # R67: GetById nhận Index HOẶC Detail; theo #3 dùng Index (Detail ĐÃ BỎ khỏi sso-067 — A-145) [AI-PROPOSED]
     params: [id: int]
     response: "RoomTypeDTO"
     note: "Nạp lại bản ghi MỚI NHẤT theo Id trước khi mở hộp sửa; không còn ⇒ \"Dữ liệu không tồn tại\"; Id của khách sạn khác ⇒ 403 HotelAccessDeniedException (R-02-04-1; A-84 §3; [điều phối 2026-11-22]; F-02-04 luồng Sửa bước 1)."
@@ -71,7 +71,7 @@ root:
     permission: Edit
     body: EditRoomTypeCommand
     response: "RoomTypeDTO"
-    note: "Thứ tự kiểm Ở TẦNG DỊCH VỤ [điều phối 2026-11-22; mã BE đã áp] — qua HTTP, [ApiController] chạy [Required] / [Range] / [MaxLength] của lệnh TRƯỚC nên lỗi định dạng / miền có thể trả 400 (ModelState) đứng trước NOT_FOUND / 403, không rò dữ liệu khách sạn khác: NOT_FOUND / 403 (hàm THEO ID có phạm vi — Id khách sạn khác ⇒ 403 HotelAccessDeniedException, A-84 §3) → Status BẮT BUỘC (lệnh Sửa không có mặc định bool) → miền GuestNumber 1–20 / Order 0–9999 (cùng bắt buộc + độ dài Code / Name) → trùng Code / Name loại trừ chính bản ghi → CHILD_ACTIVE. HotelId KHÔNG đổi (R-02-04-1). Status true→false: còn Room.Status = 1 ⇒ CHẶN CHILD_ACTIVE nêu số phòng «Loại phòng còn N phòng đang Sử dụng, không thể ngừng sử dụng» (R-02-04-11; câu chữ [AI-PROPOSED] như F-02-04) — máy chủ luôn kiểm; còn tham chiếu khác ⇒ cảnh báo M4 là bước của giao diện — máy chủ không ép cờ xác nhận [AI-PROPOSED; điều phối chốt 2026-11-22]."
+    note: "Thứ tự kiểm Ở TẦNG DỊCH VỤ [điều phối 2026-11-22; mã BE đã áp] — qua HTTP, [ApiController] chạy [Required] / [Range] / [MaxLength] của lệnh TRƯỚC nên lỗi định dạng / miền có thể trả 400 (ModelState) đứng trước NOT_FOUND / 403, không rò dữ liệu khách sạn khác: NOT_FOUND / 403 (hàm THEO ID có phạm vi — Id khách sạn khác ⇒ 403 HotelAccessDeniedException, A-84 §3) → Status BẮT BUỘC (lệnh Sửa không có mặc định bool) → miền GuestNumber 1–20 / Order 0–9999 (cùng bắt buộc + độ dài Code / Name) → trùng Code / Name loại trừ chính bản ghi → CHILD_ACTIVE. HotelId KHÔNG đổi (R-02-04-1). Status true→false: còn Room.Status = 1 ⇒ CHẶN CHILD_ACTIVE nêu số phòng «Loại phòng còn N phòng đang Sử dụng, không thể ngừng sử dụng» (R-02-04-11; câu chữ [AI-PROPOSED] như F-02-04) — máy chủ luôn kiểm; còn tham chiếu khác ⇒ cảnh báo M4 là bước của giao diện — máy chủ không ép cờ xác nhận [AI-PROPOSED; điều phối chốt 2026-11-22]. ExpectedUpdatedDate bắt buộc (A-140 C2): mốc UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; thiếu ⇒ 400 «Thiếu mốc thời gian…»; lệch theo tick ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (field ExpectedUpdatedDate), KHÔNG ghi, giao diện nạp lại; người khác ghi chen giữa lúc kiểm và lúc lưu (UpdatedDate là concurrency token) ⇒ cùng ERR-STATE. Giao dịch ghi SERIALIZABLE (A-140 C3)."
 
   - action: Delete
     method: DELETE
@@ -79,7 +79,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "RoomTypeDTO"
-    note: "Nạp bằng hàm THEO ID có phạm vi: Id khách sạn khác ⇒ 403, không còn ⇒ NOT_FOUND (A-84 §3). Đếm DC-12 trên 8 cột (R-02-04-13, R-02-04-20); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng. Không cascade."
+    note: "Nạp bằng hàm THEO ID có phạm vi: Id khách sạn khác ⇒ 403, không còn ⇒ NOT_FOUND (A-84 §3). Đếm DC-12 trên 8 cột (R-02-04-13, R-02-04-20); > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng. Không cascade. Người khác sửa / bật-tắt bản ghi giữa lúc nạp và lúc xoá (concurrency token UpdatedDate) ⇒ đọc lại: còn ⇒ ERR-STATE (Field ExpectedUpdatedDate, không xoá), mất ⇒ NOT_FOUND (A-145)."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xác nhận: M3 (xoá — đếm trước, > 0 thì chặn, không hiện xác nhận) và M4 / chặn CHILD_ACTIVE (đổi Status bật→tắt, R-02-04-11/12).
@@ -143,7 +143,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-04-11; Validate gom MỘT truy vấn đếm Room.Status = 1), dòng khác vẫn đổi. Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; điều phối chốt 2026-11-22]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này."
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng sử dụng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND; dòng còn phòng đang Sử dụng ⇒ CHILD_ACTIVE (R-02-04-11; Validate gom MỘT truy vấn đếm Room.Status = 1), dòng khác vẫn đổi. PerRow TỰ bọc MỘT giao dịch SERIALIZABLE mỗi dòng và ĐẾM LẠI phòng đang Sử dụng trước khi ghi — phòng bật / thêm chen vào sau Validate vẫn bị CHILD_ACTIVE; bế tắc ⇒ CONCURRENT_WRITE (A-145). Bước cảnh báo M6 (CountReferencesBatch + MỘT hộp chung) là của giao diện — máy chủ KHÔNG ép cờ xác nhận [AI-PROPOSED; điều phối chốt 2026-11-22]. Từ chối ở M6 ⇒ KHÔNG gọi hàm này."
 
   # ─── EXPORT (prep-prompt «XUẤT EXCEL»; v5.0.0) — block `export` ở model.yaml root.backend ───
   # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp, trong khách sạn đang mở) | SelectedIds ("Xuất đã chọn").
@@ -173,11 +173,16 @@ root:
       Lỗi cấp tệp (rỗng / sai mẫu) ⇒ "Tệp không đúng mẫu hoặc không có dữ liệu" (IMPORT_FILE_INVALID); lỗi dòng ⇒ IMPORT_ROW_INVALID.
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TRƯỜNG CỦA LỆNH (khối `commands:`) — KHÔNG khai
+# TRƯỜNG CỦA LỆNH (khối `commands:`) — CHỈ EditRoomTypeCommand lệch tập suy diễn: thêm ExpectedUpdatedDate (chỉ ở lệnh, không lưu — A-140 C2, 2026-12-01)
 # Tập suy ra từ model.yaml (R56): CreateRoomTypeCommand = [Code, Name, GuestNumber, Order, Status]; EditRoomTypeCommand = [Id, Code, Name, GuestNumber, Order, Status].
 # HotelId là serverComputed + immutable ⇒ KHÔNG có ở cả hai lệnh. Không có trường commandOnly ⇒ không lệch suy diễn ⇒ không cần khối commands.
 # GuestNumber / Order: thuộc tính lệnh int? + [Required] + [Range] để client bỏ trường bị từ chối (xem model.yaml).
 # ═════════════════════════════════════════════════════════════════════════════
+
+commands:
+  EditRoomTypeCommand:
+    fields: [Id, Code, Name, GuestNumber, Order, Status, ExpectedUpdatedDate]
+    reason: "ExpectedUpdatedDate = mốc khoá lạc quan (UpdatedDate ?? CreatedDate), DateTime? + [Required], KHÔNG lưu; lệch ⇒ ERR-STATE (A-140 C2, CatalogEditStamp)"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

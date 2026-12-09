@@ -1,0 +1,44 @@
+<!-- detail/e-invoice-log-detail.component.html — M2 (detail-dialog fullscreen, chỉ đọc, KHÔNG footer; HOÃN UI/UX — khung lõi, không CSS riêng). Đầu hộp → dải cảnh báo → g-tabs lazy bốn tab. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('failed') { <g-error-state title="e-invoice-log.loadError" (retry)="load()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" title="e-invoice-log.notFound" /> }
+      @default {
+        @if (isTest) {
+          <div class="g-note g-note--error" role="note"><mat-icon>science</mat-icon><div class="g-note__body"><span>{{ 'e-invoice-log.testEnvironment' | translate }}</span></div></div>
+        }
+        @for (n of notices; track $index) {
+          <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ n }}</span></div></div>
+        }
+        <g-tabs variant="pill" lazy preserveContent [tabs]="tabs" [selectedIndex]="tabIndex" (selectedIndexChange)="tabIndex = $event">
+          <ng-template gTab="general">
+            <div class="g-stack">
+              <ct-info [options]="general" layout="table" [bordered]="true" [columns]="2" labelWidth="170px" />
+              <ct-info [options]="buyer" layout="table" [bordered]="true" [columns]="2" labelWidth="170px" />
+            </div>
+          </ng-template>
+          <ng-template gTab="lines">
+            <div class="g-stack">
+              <g-simple-table [columns]="lineColumns" [rows]="lineRows" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense />
+              <g-simple-table [columns]="sourceColumns" [rows]="detail?.sources ?? []" caption="e-invoice-log.section.sources" emptyText="e-invoice-log.noSources" dense />
+              <g-simple-table [columns]="taxColumns" [rows]="taxRows" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
+            </div>
+          </ng-template>
+          <ng-template gTab="bills">
+            <g-simple-table [columns]="billColumns" [rows]="billRows" caption="e-invoice.section.bills" emptyText="e-invoice.noBills" dense />
+          </ng-template>
+          <ng-template gTab="timeline">
+            <div class="g-stack">
+              <g-simple-table [columns]="historyColumns" [rows]="historyRows" caption="e-invoice-log.section.history" emptyText="e-invoice-log.noHistory" dense />
+              <g-simple-table [columns]="relationColumns" [rows]="relationRows" caption="e-invoice.section.relations" emptyText="e-invoice.noRelations" dense />
+              <g-simple-table [columns]="refColumns" [rows]="detail?.providerRefs ?? []" caption="e-invoice-log.section.providerRefs" emptyText="e-invoice-log.noProviderRefs" dense />
+            </div>
+          </ng-template>
+        </g-tabs>
+      }
+    }
+  </div>
+</mat-dialog-content>

@@ -1,0 +1,20 @@
+<!-- context-strip/folio-context-strip.component.html — ghi chú trung tính: «Ghi vào …» + huy hiệu tự chuyển ghi + «Phòng phát sinh … · Đổi». Không có ô nhập ⇒ không có gì để báo lỗi.
+     Lời giải thích ở biểu tượng ⓘ nhỏ (di chuột hoặc Tab tới), KHÔNG gắn cả dải — hộp vừa mở thì con trỏ đang nằm trên dải, tooltip sẽ che ô «Dịch vụ». -->
+<div class="g-note g-note--info g-mb-3" role="status">
+  <mat-icon aria-hidden="true">edit_location_alt</mat-icon>
+  <span class="g-note__body g-cluster g-cluster--between">
+    <span class="g-cluster">
+      <span class="g-text--muted">{{ 'folio.ctx.writeTo' | translate }}</span>
+      <strong>{{ path().join(' › ') }}</strong>
+      <mat-icon class="g-icon-baseline g-text--muted" tabindex="0" aria-hidden="false" role="img" [attr.aria-label]="(autoMoved() ? 'folio.ctx.autoMovedTip' : 'folio.ctx.lockedTip') | translate" [matTooltip]="(autoMoved() ? 'folio.ctx.autoMovedTip' : 'folio.ctx.lockedTip') | translate">help_outline</mat-icon>
+      @if (autoMoved()) { <span class="g-badge">{{ 'folio.main.autoMove' | translate }}</span> }
+    </span>
+    @if (room()) {
+      <span class="g-cluster">
+        <span class="g-text--muted">{{ 'folio.useReservationRoomId' | translate }}</span>
+        <strong>{{ room() }}</strong>
+        <g-button type="text" size="sm" icon="edit" (click)="changeRoom.emit()">{{ 'folio.ctx.change' | translate }}</g-button>
+      </span>
+    }
+  </span>
+</div>

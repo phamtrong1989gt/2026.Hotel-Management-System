@@ -3,7 +3,7 @@
  * chữ ô lưới, thân lệnh gửi máy chủ (lessons #13: lệnh Sửa luôn đủ trường), gộp với bản vừa đọc lại (lessons #20), vòng lưu có hỏi cảnh báo (R-14-02-9, -18). Không Angular ⇒ `node --test`.
  * Luật thật nằm ở MÁY CHỦ (NotificationRuleRules) — đây chỉ để giao diện chọn đúng ô.
  */
-import { FIELD_CONFIRM_WARNINGS, LEAD_UNIT } from './notification-rule.model';
+import { FIELD_CONFIRM_WARNINGS, FIELD_EXPECTED_UPDATED_DATE, LEAD_UNIT } from './notification-rule.model';
 import type { NotificationRuleCatalog, NotificationRuleTemplateOption } from './notification-rule.model';
 
 /** Số hoặc null — ô chọn có thể trả chuỗi / undefined; 0 (Email, 0 ngày) là giá trị hợp lệ. */
@@ -139,6 +139,8 @@ export interface NotificationRuleFormValue {
   leadOffset?: unknown;
   sendAtTime?: unknown;
   isActive?: unknown;
+  /** Mốc của bản vừa đọc lại (NGUYÊN chuỗi máy chủ) — gửi làm ExpectedUpdatedDate (A-140 C2). */
+  expectedUpdatedDate?: unknown;
 }
 
 /** Cờ xác nhận gửi kèm — chỉ true sau khi người dùng bấm Xác nhận. */
@@ -171,6 +173,7 @@ export function buildEditPayload(raw: NotificationRuleFormValue, id: number, fla
     leadOffset: numberOrNull(raw.leadOffset),
     sendAtTime: normalizeSendAt(raw.sendAtTime),
     isActive: typeof raw.isActive === 'boolean' ? raw.isActive : null,
+    expectedUpdatedDate: typeof raw.expectedUpdatedDate === 'string' ? raw.expectedUpdatedDate : null,   // thiếu ⇒ máy chủ từ chối, không lặng lẽ bỏ khoá
     confirmWarnings: flags.warnings === true,
   };
 }
@@ -181,6 +184,14 @@ export interface FreshRule {
   leadOffset?: number | null;
   sendAtTime?: string | null;
   isActive?: boolean | null;
+  createdDate?: unknown;
+  updatedDate?: unknown;
+}
+
+/** Hàm làm gì: mốc khoá lạc quan của bản vừa đọc lại — `updatedDate`, chưa sửa lần nào thì `createdDate`; giữ NGUYÊN chuỗi máy chủ (không qua Date — mất độ chính xác dưới mili-giây). Trả về: chuỗi hoặc null. Không tác dụng phụ. */
+export function freshStamp(fresh: FreshRule): string | null {
+  const stamp = fresh.updatedDate ?? fresh.createdDate;
+  return typeof stamp === 'string' && stamp !== '' ? stamp : null;
 }
 
 /**
@@ -195,6 +206,7 @@ export function mergeWithFresh(raw: NotificationRuleFormValue, touched: Readonly
     leadOffset: pick('leadOffset', raw.leadOffset),
     sendAtTime: pick('sendAtTime', raw.sendAtTime),
     isActive: pick('isActive', raw.isActive),
+    expectedUpdatedDate: freshStamp(fresh),   // mốc của CHÍNH bản vừa đọc lại ⇒ máy chủ chặn khe giữa lúc đọc lại và lúc ghi (A-140 C2)
   };
 }
 
@@ -215,6 +227,11 @@ export function needsWarningsConfirm(reply: SaveReply, flags: ConfirmFlags): boo
   return !reply.ok && isField(reply.field, FIELD_CONFIRM_WARNINGS) && !flags.warnings;
 }
 
+/** Hàm làm gì: máy chủ báo bản đang sửa đã bị người khác đổi (ERR-STATE, `Field = ExpectedUpdatedDate`) ⇒ hộp phải hiện dải «Nạp lại», không chỉ toast (A-145, khuôn notification-template). Không tác dụng phụ. */
+export function isStaleReply(reply: SaveReply): boolean {
+  return !reply.ok && isField(reply.field, FIELD_EXPECTED_UPDATED_DATE);
+}
+
 /** Việc có tác dụng phụ mà vòng lưu cần (màn cấp: gọi API, đọc phong bì, mở hộp cảnh báo). */
 export interface SaveDeps<T> {
   send: (flags: ConfirmFlags) => Promise<T>;
@@ -224,14 +241,17 @@ export interface SaveDeps<T> {
 
 /**
  * Vòng lưu có hỏi lại (R-14-02-9, -18): gửi → máy chủ đòi cờ thì hỏi MỘT hộp (nhiều câu cùng hộp), đồng ý thì gửi lại KÈM cờ; từ chối ⇒ không ghi.
- * Trả về `response` = phong bì cuối cho footer xử lý, hoặc null khi người dùng từ chối.
+ * Trả về `response` = phong bì cuối cho footer xử lý, hoặc null khi người dùng từ chối / phải nạp lại (`stale` = câu ERR-STATE của máy chủ ⇒ dải «Nạp lại»; A-145).
  */
-export async function saveWithConfirmations<T>(deps: SaveDeps<T>): Promise<{ response: T | null }> {
+export async function saveWithConfirmations<T>(deps: SaveDeps<T>): Promise<{ response: T | null; stale?: string }> {
   const first = await deps.send({});
   const reply = deps.read(first);
+  if (isStaleReply(reply)) return { response: null, stale: reply.message ?? '' };
   if (!needsWarningsConfirm(reply, {})) return { response: first };
   if (!(await deps.ask(reply.message))) return { response: null };
-  return { response: await deps.send({ warnings: true }) };
+  const second = await deps.send({ warnings: true });
+  const secondReply = deps.read(second);
+  return isStaleReply(secondReply) ? { response: null, stale: secondReply.message ?? '' } : { response: second };
 }
 
 /** Phản hồi Bật hàng loạt (status + field) cần hỏi cảnh báo? Cùng điều kiện với `needsWarningsConfirm`. */

@@ -1,0 +1,128 @@
+# API CONTRACT — RevenueReport (Báo cáo doanh thu) — MOD-15 · F-15-01 / 02 / 03 / 04 / 08 / 13 · module #46 (A-124)
+# Nguồn: _architecture/features/F-15-01…F-15-13 (R-… — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-124)» · _session/decisions.md · công thức: PRD.md §3.
+# 14 endpoint (≤ 25 — R35): đọc ×12 (Index ×9 · Detail ×3) · Export ×1 · Print ×1. Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# KHÔNG Create / Edit / Delete / Import (module chỉ đọc — R-15-01-2). HotelId KHÔNG do client gửi (A-83). Lỗi nghiệp vụ trả trong APIResponse (Status false + Message [+ Field]):
+#   NO_SYSTEM_DATE · DATE_REQUIRED · DATE_INVALID · DATE_ORDER · DATE_AFTER_SYSTEM · RANGE_TOO_LONG · PARAM_INVALID · NOT_FOUND · NO_CLOSED_DAY · REPORT_FAILED · EXPORT_LIMIT · PRINT_LIMIT · LOG_FAILED (bộ mã chung C15).
+# A-131: danh sách mã của query GET (RoomTypeIds, ServiceTypeIds, PartnerGroupIds, PartnerIds) = chuỗi «3,1» (CommaSeparatedIntListBinder + JsonConverter); trần cứng đọc về 200.000 giao dịch / 100.000 phòng-đơn ⇒ RANGE_TOO_HEAVY.
+# Mọi báo cáo theo khoảng: phân trang ở máy chủ (PageSize ∈ {20, 50, 100}, mặc định 50; ngoài ⇒ PARAM_INVALID), hàng Tổng trên TOÀN kết quả, «Số liệu lúc» + D, 60 giây (R-15-01-27, 34, 35).
+
+baseRoute: api/main/RevenueReport
+
+root:
+  - action: GetContext
+    method: GET
+    route: GetContext
+    permission: Index
+    response: RevenueReportContextDTO
+    note: "Ngày hệ thống D (VW-01; trống ⇒ FE hiện «Khách sạn chưa có ngày hệ thống», khoá Xem — R-15-01-8), mặc định ngày (Công suất D − 6 … D — R-15-01-9; các báo cáo khác ngày đầu tháng chứa D … D — R-15-02-9), cỡ trang 20 / 50 / 100, trần 366 ngày / Xuất 50.000 / In 2.000; ô lọc: loại phòng (kể cả Ngừng sử dụng, sắp Order, Code — R-15-01-12), loại dịch vụ Nature Revenue (R-15-04-12), nhóm nguồn khách (R-15-13-13); ngày Close mới nhất (R-15-08-6); khách sạn đã gán ROOM_DAY chưa (R-15-02-28)."
+
+  - action: GetPartners
+    method: GET
+    route: GetPartners
+    permission: Index
+    query: RevenueReportPartnerQuery           # Keyword · PartnerGroupIds · PageIndex · PageSize ≤ 100
+    response: List<RevenueReportOptionDTO>
+    paged: true
+    note: "Ô lọc Đối tác của M9 (R-15-13-8, 13): đối tác của khách sạn đang chọn, kể cả Ngừng sử dụng, sắp Name; chỉ Id / Code / Name / Status / nhóm — KHÔNG liên hệ (R-15-13-26)."
+
+  - action: GetClosedDays
+    method: GET
+    route: GetClosedDays
+    permission: Index
+    query: RevenueReportPagedQuery             # PageIndex · PageSize
+    response: List<RevenueReportClosedDayDTO>
+    paged: true
+    note: "Ô Ngày kinh doanh của M7 (R-15-08-6): các ngày có ít nhất một dòng NightAuditLog Close, mới nhất trước; mỗi ngày kèm cờ «đã mở lại chưa đóng lại». Chưa có dòng Close ⇒ danh sách rỗng (FE: «Khách sạn chưa đóng ngày nào», NO_CLOSED_DAY)."
+
+  - action: GetOccupancy
+    method: GET
+    route: GetOccupancy
+    permission: Index
+    query: RevenueReportOccupancyQuery         # FromDate · ToDate · ViewMode (0 Theo ngày, 1 Theo loại phòng) · RoomTypeIds · PageIndex · PageSize
+    response: RevenueReportPageDTO<RevenueReportOccupancyRowDTO>
+    note: "F-15-01 (M1): mỗi ngày / mỗi loại phòng một dòng — Phòng khả dụng (nhóm a số chốt VW-14 / nhóm b VW-02 MỘT lần — R-15-01-14…17), Phòng bán (Day, Checkin / Checkout, date(CheckInTime) ≤ X < date(CheckOutTime) — R-15-01-18), Đã đặt chưa đến (chỉ Theo ngày — R-15-01-24), Phòng chưa bán, Công suất % = round½↑(Σ bán ÷ Σ khả dụng × 100, 1), mẫu 0 ⇒ null (R-15-01-23); nhãn Tạm tính (R-15-01-13); hàng Tổng từ tổng; phép kiểm cộng (R-15-01-35). RoomTypeIds lạ ⇒ NOT_FOUND cho cả yêu cầu."
+
+  - action: GetOccupancyDetail
+    method: GET
+    route: GetOccupancyDetail
+    permission: Detail
+    query: RevenueReportOccupancyDetailQuery   # Date · RoomTypeIds · PageIndex · PageSize
+    response: List<RevenueReportOccupancyDetailRowDTO>
+    paged: true
+    note: "M2 (R-15-01-28…31): phòng-đơn nằm trong Phòng bán của ngày X — Mã đặt phòng, Phòng, Loại phòng, Ngày nhận, Ngày trả, Trạng thái, Người đặt (OrdererFullName — KHÔNG số giấy tờ); sắp CheckInTime, Id; số dòng = Phòng bán của dòng."
+
+  - action: GetAdr
+    method: GET
+    route: GetAdr
+    permission: Index
+    query: RevenueReportRangeQuery             # FromDate · ToDate · ViewMode (0 Theo ngày, 1 Theo tháng) · PageIndex · PageSize
+    response: RevenueReportPageDTO<RevenueReportAdrRowDTO>
+    note: "F-15-02 (M3): Tiền phòng (ROOM_DAY) · Phụ phí đến sớm (EAL_IN) · Phụ phí về muộn (EAL_OUT) · Doanh thu phòng = tổng ba cột · Phòng-đêm bán · ADR = round½↑(Doanh thu phòng ÷ Phòng-đêm bán, 0) (mẫu 0 ⇒ null; âm giữ dấu — R-15-02-25, 26) · Doanh thu thuê giờ (ROOM_HOUR, không vào ADR — R-15-02-27) · Giảm giá toàn đơn (IsDiscountTrans — R-15-02-29). Chưa cấu hình ROOM_DAY ⇒ cờ RoomDayNotConfigured, Doanh thu phòng / ADR null (R-15-02-28). ReadMark + đọc lặp ngày D (R-15-02-21, 22)."
+
+  - action: GetRevpar
+    method: GET
+    route: GetRevpar
+    permission: Index
+    query: RevenueReportRangeQuery
+    response: RevenueReportPageDTO<RevenueReportRevparRowDTO>
+    note: "F-15-03 (M4): Doanh thu phòng · Phòng-đêm khả dụng (định nghĩa F-15-01) · RevPAR = round½↑(Doanh thu phòng ÷ Phòng-đêm khả dụng, 0) TRỰC TIẾP (R-15-03-23, 26) · tham chiếu Phòng-đêm bán, Công suất %, ADR (R-15-03-24) · Giảm giá toàn đơn (không trừ — R-15-03-28)."
+
+  - action: GetServiceRevenue
+    method: GET
+    route: GetServiceRevenue
+    permission: Index
+    query: RevenueReportServiceQuery           # khoảng ngày · ViewMode (0 loại dịch vụ, 1 dịch vụ) · ServiceTypeIds · DiscountFilter (0 Tất cả, 1 Chỉ khoản giảm, 2 Trừ khoản giảm) · GroupByDate · PageIndex · PageSize
+    response: RevenueReportPageDTO<RevenueReportServiceRowDTO>
+    note: "F-15-04 (M5): giao dịch Nature Revenue theo ServiceType của Service (R-15-04-25): Doanh thu thuần (TotalFirstTax) · Phí dịch vụ (TotalService) · Thuế (TotalTax) · Tổng cộng (Total) · Số lượng (dòng dịch vụ) · Tỷ trọng = round½↑(Total ÷ Σ Total × 100, 1) (R-15-04-27); sắp Tổng cộng giảm dần rồi Code (R-15-04-26); Theo dịch vụ ⇒ dòng nhóm + dòng con; Chia theo ngày (R-15-04-13). Lệch Total ≠ ba khoản ⇒ nhãn + dải ≤ 20 nhóm, KHÔNG chặn (R-15-04-21). Không lọc Page (R-15-04-22)."
+
+  - action: GetServiceRevenueDetail
+    method: GET
+    route: GetServiceRevenueDetail
+    permission: Detail
+    query: RevenueReportServiceDetailQuery     # FromDate · ToDate · ServiceTypeId | ServiceId · Date (khi chia theo ngày) · ReadMark (mốc lần Xem M5; 0 < mốc ≤ hiện tại) · PageIndex · PageSize
+    response: List<RevenueReportTransactionRowDTO>
+    paged: true
+    note: "M6 (R-15-04-29…33): giao dịch cấu thành dòng — Mã, Ngày, Giờ ghi, Mã đặt phòng, Phòng, Dịch vụ (tên đã chép), Số lượng, ba khoản, Tổng cộng, Trang, Loại giao dịch (nhãn theo Page + ReferentType — R-15-04-31), Người ghi; sắp Id tăng dần; cả hai dòng của cặp huỷ. Mã lạ ⇒ NOT_FOUND."
+
+  - action: GetNightAudit
+    method: GET
+    route: GetNightAudit
+    permission: Index
+    query: RevenueReportNightAuditQuery        # Date (ngày có dòng Close)
+    response: RevenueReportNightAuditDTO
+    note: "F-15-08 (M7): đầu báo cáo từ dòng Close Id lớn nhất (R-15-08-7, 8) · (a) công suất / doanh thu phòng / ADR / RevPAR / phòng đến / phòng đi (R-15-08-11, 12) · (b) doanh thu theo loại dịch vụ + Lệch (R-15-08-13) · (c) thanh toán + Thu công nợ đối tác (VW-20 — R-15-08-14) · (d) theo ca (R-15-08-15) · (e) biến động công nợ (R-15-08-16) · (f) cọc nhận trước, chỉ ngày Close mới nhất (VW-04 Booked + VW-22 — R-15-08-17) · (g) kết quả kiểm từ CheckSummary (R-15-08-18, 19) · (h) niêm phong + Đối chiếu (R-15-08-20, 21). Ngày không có dòng Close ⇒ PARAM_INVALID."
+
+  - action: GetNightAuditTransactions
+    method: GET
+    route: GetNightAuditTransactions
+    permission: Detail
+    query: RevenueReportNightAuditTransactionQuery   # Date · ReadMark (0 < mốc ≤ hiện tại, sai ⇒ PARAM_INVALID) · PageIndex · PageSize
+    response: List<RevenueReportTransactionRowDTO>
+    paged: true
+    note: "Bảng giao dịch của M7 (R-15-08-22…25): mọi giao dịch DateSystem = X (mọi Nature, kể cả trang 100 và đảo dấu), sắp Id, cùng ReadMark của lần Xem (≤ mốc); cột Folio, Ca, Loại dịch vụ, Ghi chú (chỉ màn)."
+
+  - action: GetRevenueBySource
+    method: GET
+    route: GetRevenueBySource
+    permission: Index
+    query: RevenueReportSourceQuery            # khoảng ngày · ViewMode (0 nhóm nguồn khách, 1 đối tác) · PartnerGroupIds · IncludeUngrouped · PartnerIds · PageIndex · PageSize
+    response: RevenueReportPageDTO<RevenueReportSourceRowDTO>
+    note: "F-15-13 (M9): Doanh thu = Σ Total Revenue theo ReservationId ⇒ (PartnerGroupId, PartnerId) của ĐƠN (R-15-13-10, 12, 20); Số đêm phòng = Σ phòng-đêm bán của phòng-đơn của đơn (R-15-13-15, 21); tỷ trọng doanh thu / số đêm (R-15-13-16); sắp Doanh thu giảm dần rồi tên, «Chưa xếp nhóm» cuối (R-15-13-17); Theo đối tác phân trang theo dòng đối tác, dòng nhóm lặp mang số của CẢ nhóm (R-15-13-18)."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: RevenueReportOutputCommand           # Report (ERevenueReportKind) + bộ lọc của lần Xem gần nhất
+    response: file
+    note: "LF-M15-02: chạy lại truy vấn (ReadMark mới), mọi dòng, trần 50.000 (F-15-08: trang tính Giao dịch) ⇒ EXPORT_LIMIT không tệp, không nhật ký; ghi adm.Log của PMS TRƯỚC (mã truy vết M15-Fnn-EXPORT + bộ lọc bằng mã + số dòng — R-15-01-39, 40; lỗi ⇒ LOG_FAILED) rồi IExportService.ExportRowsAsync (cấu hình Export/RevenueReport/<báo cáo>.json). Bảng chính của cách xem đang chọn + hàng Tổng; KHÔNG chi tiết M2 / M6 (R-15-01-42); KHÔNG cột Ghi chú (R-15-08-24)."
+
+  - action: Print
+    method: POST
+    route: Print
+    permission: Print
+    body: RevenueReportOutputCommand
+    response: RevenueReportPrintDTO
+    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 (F-15-08 không tính bảng giao dịch — R-15-08-31) ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện — R-15-01-38) + toàn bộ dòng; FE mở xem trước in."
+
+# Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (dòng báo cáo, khối Night Audit) — `// R88-OK` ở DTO.

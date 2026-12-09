@@ -1,67 +1,139 @@
-<!-- guest/reservation-guest-form.component.html — F-06-09: M22 chọn khách có sẵn · M23 thêm khách mới (+ M24 ứng viên trùng) · M25 cập nhật giờ · M27 gỡ khách. UI/UX HOÃN — control có sẵn, không SCSS riêng. -->
-<g-dialog-header [data]="data" [title]="titleText" icon="groups" [close]="close.bind(this)" />
+<!-- guest/reservation-guest-form.component.html — F-06-09 M22 thêm khách cũ · M23 thêm khách mới (+ M24 bước hồ sơ trùng) · M25 sửa giờ · M27 gỡ khách (dev chốt 2026-12-03 — ui-review-ve-tinh-B.md mục 4.3;
+     THIẾT KẾ LẠI #110 — ui-design-guest.md G-1…G-14, dev chốt 2026-12-05 theo mặc định). Đợt 3 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»): dải ngữ cảnh ở đầu hộp + badge «Ngày HT», tiêu đề chỉ còn động từ,
+     thân là các thẻ → (hồ sơ trùng: BƯỚC riêng cùng hộp) → lỗi không thuộc ô ở CUỐI thân. G-2: thân hộp NGHIỆP VỤ mang `g-errors-inline`. Hộp form «Đóng», hộp gỡ «Huỷ»; MỘT nút chính mang động từ ở cuối. Chỉ lớp / control lõi.
+     #112 (dev 2026-12-05): Giới tính = Ô CHỌN bắt buộc (thay nhóm nút ẩn nhãn — nguyên nhân «Thêm vào phòng» không lưu: ô bắt buộc không nhãn / không * / không viền đỏ). -->
+<g-dialog-header [data]="data" [title]="titleText" [icon]="mode === 'remove' ? 'person_remove' : mode === 'time' ? 'schedule' : 'person_add'" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" [perRow]="mode === 'remove' ? 2 : 0" />
+</g-dialog-header>
 <mat-dialog-content>
-  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
-    @if (topNote) {
-      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
-        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
-      </div>
+  <form [formGroup]="form" class="body-modal g-w-100 g-errors-inline" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (mode === 'remove') {
+      <!-- Hộp xác nhận tự dựng (confirm.md): hậu quả ĐẦU thân → giờ rời (đối tượng ở dải đầu hộp) -->
+      <div class="g-note" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'reservation.guest.removeNote' | translate }}</span></div>
     }
-    @if (candidates.length > 0) {
-      <section class="g-fg">
-        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">content_copy</mat-icon><span>{{ ('reservation.guest.candidates.' + outcome) | translate }}</span></h3>
-        @if (nameMismatch) { <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'reservation.guest.nameMismatch' | translate }}</span></div> }
-        @for (id of candidates; track id) {
-          <div class="g-cluster"><span>{{ 'reservation.guest.candidate' | translate: { id: id } }}</span><g-button icon="how_to_reg" (click)="useCandidate(id)">{{ 'reservation.guest.useCandidate' | translate }}</g-button></div>
-        }
-        @if (outcome === 'Duplicate') {
-          <g-button type="text" icon="person_add" [disabled]="busy" (click)="save(true)">{{ 'reservation.guest.forceCreate' | translate }}</g-button>
-        }
-      </section>
-    }
-    @switch (mode) {
-      @case ('pick') {
-        <div class="g-form-row g-form-row--1">
-          <ct-field type="select-api" [options]="controlOptions.customerId" apiUrl="api/main/Reservation/SearchCustomers" valueField="id" nameField="fullName" />
-        </div>
-      }
-      @case ('new') {
-        <section class="g-fg">
-          <div class="g-form-row g-form-row--3">
-            <ct-field [options]="controlOptions.fullName" prefixIcon="person" />
-            <ct-field type="select" [options]="controlOptions.sex" [dataSource]="sexOptions" />
-            <ct-field type="select" [options]="controlOptions.nationalityId" [dataSource]="nationalityOptions" />
-          </div>
-          <div class="g-form-row g-form-row--3">
-            <ct-field type="select" [options]="controlOptions.identificationType" [dataSource]="idTypeOptions" />
-            <ct-field [options]="controlOptions.identificationCard" />
-            <ct-field type="date" [options]="controlOptions.birthday" />
-          </div>
-          <div class="g-form-row g-form-row--3">
-            <ct-field [options]="controlOptions.phone" prefixIcon="call" />
-            <ct-field [options]="controlOptions.email" prefixIcon="mail" />
-            <ct-field [options]="controlOptions.address" />
-          </div>
-          <div class="g-form-row g-form-row--2">
-            <ct-field type="toggle" [options]="controlOptions.grantEmailConsent" />
-            <ct-field type="toggle" [options]="controlOptions.grantSmsConsent" />
+    <div class="g-stack g-stack--sm">
+      @if (step === 'duplicate') {
+        <!-- BƯỚC HỒ SƠ TRÙNG (M4): thay thân form trong CÙNG hộp — không chèn lên đầu form (G7); G-10: gợi ý «Khách có hồ sơ» vào đây với đúng hồ sơ đã chọn (outcome 'Hit') -->
+        <section class="g-card g-fg pms-card-raised" data-section="duplicate">
+          <div class="g-note g-note--warn" role="status"><mat-icon>content_copy</mat-icon><span class="g-note__body">{{ ('reservation.guest.candidates.' + outcome) | translate }}</span></div>
+          @if (nameMismatch) { <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'reservation.guest.nameMismatch' | translate }}</span></div> }
+          <div class="g-form-row g-form-row--1">
+            <ct-field data-field="candidateId" type="radio" [options]="controlOptions.candidateId" [dataSource]="candidateOptions" valueField="id" nameField="name" />
           </div>
         </section>
+      } @else {
+        @switch (mode) {
+          @case ('pick') {
+            <!-- G-1 / G-5: ô TÌM của lõi dùng THẲNG (tiền lệ ô Đối tác của Tạo đơn) — URL TUYỆT ĐỐI của service; ô đóng «Chọn khách», ô tìm nói đúng tìm theo gì; lỗi bắt buộc dưới ô -->
+            <section class="g-card g-fg pms-card-raised">
+              <div class="g-form-row g-form-row--1">
+                <ct-select-for-api data-field="customerId" [dataSource]="guestSearchUrl" valueField="id" nameField="label" label="reservation.guest.form.customerId" [required]="true"
+                                   placeholder="reservation.guest.choose" placeholderLabel="reservation.guest.hint.searchPanel"
+                                   [selectedValue]="form.get('customerId')?.value" [errorText]="customerError" (valueChange)="onCustomerPicked($event)" />
+              </div>
+            </section>
+          }
+          @case ('new') {
+            <!-- G-8: HAI nhóm — ① Khách (ô bắt buộc + giấy tờ cần cho Check-in, thứ tự như đọc CCCD / hộ chiếu) · ② Thông tin thêm (ô ít dùng). Thẻ ① giữ khoảng hàng mặc định của lõi (câu lỗi dưới ô cần chỗ); chỉ thẻ ② xếp sát. -->
+            <section class="g-card g-fg pms-card-raised" data-section="guest">
+              <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+                <span class="g-cluster">
+                  <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>badge</mat-icon></span><span>{{ 'reservation.guest.group.guest' | translate }}</span></h3>
+                  @if (data.prefill) { <span class="g-text--sm g-text--muted" data-slot="prefilled">{{ 'reservation.ctx.prefilled' | translate }}</span> }
+                </span>
+                <!-- G-10: gợi ý hồ sơ đã có — chỗ LUÔN giữ (is-invisible, không nhảy), bảng NỔI g-popover như Tạo đơn -->
+                <g-button class="pms-title-action" data-slot="hits" type="text" size="sm" icon="person_search" [class.is-invisible]="!hits.length" [disabled]="!hits.length"
+                          [gPopover]="hitsPanel" [gPopoverLabel]="'reservation.guest.hitsTitle' | translate">{{ 'reservation.guest.hits' | translate: { n: hits.length } }}</g-button>
+              </div>
+              <ng-template #hitsPanel let-popover>
+                <div class="g-stack g-stack--xs" role="group" [attr.aria-label]="'reservation.guest.hitsTitle' | translate">
+                  <span class="g-text--sm g-text--muted">{{ 'reservation.guest.hitsTitle' | translate }}</span>
+                  @for (c of hits; track c.id) {
+                    <g-button type="text" size="sm" icon="person" (click)="pickHit(c); popover.close()">{{ c.label || c.fullName }}</g-button>
+                  }
+                </div>
+              </ng-template>
+              <div class="g-form-row g-form-row--3">
+                <div class="g-col-2" data-field="fullName"><ct-field [options]="controlOptions.fullName" prefixIcon="person" /></div>
+                <!-- #112: Ô CHỌN bắt buộc cạnh Họ tên — danh mục `sexs` của lõi (mục enum { id, name }), lỗi «bắt buộc» / lỗi máy chủ dưới ô như mọi ô select -->
+                <ct-field data-field="sex" type="select" [options]="controlOptions.sex" [dataSource]="sexOptions" valueField="id" nameField="name" />
+              </div>
+              <!-- Số giấy tờ TRƯỚC Loại (dev chốt D5): Loại khoá + xoá khi Số trống (R-06-09-13); G-9: Loại tự điền khi trống -->
+              <div class="g-form-row g-form-row--3">
+                <ct-field data-field="nationalityId" type="select" [options]="controlOptions.nationalityId" [dataSource]="nationalityOptions" />
+                <ct-field data-field="identificationCard" [options]="controlOptions.identificationCard" kind="idNumber" [idType]="idDocType" />
+                <ct-field data-field="identificationType" type="select" [options]="controlOptions.identificationType" [dataSource]="idTypeOptions" />
+              </div>
+              <div class="g-form-row g-form-row--3">
+                <ct-field data-field="birthday" type="date" [options]="controlOptions.birthday" [maxDate]="today" [minDate]="minBirthday" />
+                <ct-field data-field="phone" [options]="controlOptions.phone" prefixIcon="call" />
+                <ct-field data-field="email" [options]="controlOptions.email" prefixIcon="mail" />
+              </div>
+            </section>
+            <div class="pms-cards-dense">
+              <section class="g-card g-fg pms-card-raised" data-section="more">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>tune</mat-icon></span><span>{{ 'reservation.guest.group.more' | translate }}</span></h3>
+                <div class="g-form-row g-form-row--3">
+                  <!-- #110 B2: trong lúc nạp Hạng khách, Địa chỉ giữ g-col-2 (không nhảy khi danh mục về); nạp xong mà không có hạng ⇒ trải hết hàng -->
+                  <div data-field="address" [class.g-col-2]="guestClasses.length || !guestClassesLoaded" [class.g-col-full]="guestClassesLoaded && !guestClasses.length"><ct-field [options]="controlOptions.address" /></div>
+                  @if (guestClasses.length) {
+                    <ct-field data-field="guestClassId" type="select" [options]="controlOptions.guestClassId" [dataSource]="guestClasses" valueField="id" nameField="name" [isNumber]="true" />
+                  }
+                </div>
+                <div class="g-form-row g-form-row--1">
+                  <ct-field data-field="note" type="textarea" [options]="controlOptions.note" [rows]="1" />
+                </div>
+                <div class="g-form-row g-form-row--1">
+                  <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.grantConsent" [labelTooltip]="consentTip | translate" /></div>
+                </div>
+              </section>
+            </div>
+          }
+          @case ('time') {
+            <section class="g-card g-fg pms-card-raised">
+              <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>schedule</mat-icon></span><span>{{ 'reservation.panel.stay' | translate }}</span></h3>
+              <div class="g-form-row g-form-row--4">
+                <ct-field data-field="inDate" type="date" [options]="controlOptions.inDate" [labelTooltip]="'reservation.guest.hint.inBounds' | translate" />
+                <ct-field data-field="inTime" type="time" [options]="controlOptions.inTime" />
+                <ct-field data-field="outDate" type="date" [options]="controlOptions.outDate" [labelTooltip]="'reservation.guest.hint.outBounds' | translate" />
+                <ct-field data-field="outTime" type="time" [options]="controlOptions.outTime" />
+              </div>
+            </section>
+          }
+          @default {
+            <section class="g-card g-fg pms-card-raised">
+              <!-- Câu lỗi dài (khách cuối của phòng) xuống 3 dòng: chừa chỗ để không đè viền thẻ. -->
+              <div class="g-form-row g-form-row--2" [class.g-mb-6]="form.get('outTime')!.touched && form.get('outTime')!.invalid">
+                <ct-field data-field="outDate" type="date" [options]="controlOptions.outDate" [labelTooltip]="'reservation.guest.hint.outBounds' | translate" />
+                <ct-field data-field="outTime" type="time" [options]="controlOptions.outTime" />
+              </div>
+            </section>
+          }
+        }
       }
-      @default {
-        <div class="g-form-row g-form-row--2">
-          <ct-field type="datetime" [options]="controlOptions.checkInTime" />
-          <ct-field type="datetime" [options]="controlOptions.checkOutTime" />
-        </div>
-        @if (mode === 'remove') { <p class="g-text--muted">{{ 'reservation.guest.removeNote' | translate }}</p> }
-      }
-    }
-    @if (errorKey; as key) {
-      <p class="g-text--muted"><mat-icon class="g-icon-baseline">info</mat-icon> {{ ('reservation.guest.err.' + key) | translate }}</p>
+    </div>
+    @if (serverNote) {
+      <!-- NOFIELD-OK: G-4 — lỗi máy chủ KHÔNG gắn ô (không field / field lạ) · mất phản hồi · khách sạn đổi ⇒ CUỐI thân, sát chân hộp (thấy được cả khi thân đã cuộn); lỗi có field ⇒ placeServerFieldError đúng ô -->
+      <div class="g-note" [class.g-note--warn]="serverNote.tone === 'warn'" [class.g-note--error]="serverNote.tone === 'error'" role="alert" data-slot="server-note">
+        <mat-icon>{{ serverNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ serverNote.text }}</span>
+      </div>
     }
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.cancel' | translate }}</g-button>
-  <g-button icon="check" [disabled]="busy || errorKey !== null" (click)="save()">{{ ('reservation.guest.save.' + mode) | translate }}</g-button>
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ (mode === 'remove' ? 'reservation.cancel' : 'reservation.close') | translate }}</g-button>
+  @if (step === 'duplicate') {
+    <g-button type="outlined" icon="arrow_back" [disabled]="hotelChanged || busy" (click)="backToForm()">{{ 'reservation.guest.backToForm' | translate }}</g-button>
+    @if (outcome === 'Duplicate') {
+      <g-button type="outlined" icon="person_add" [disabled]="hotelChanged || busy" (click)="forceCreate()">{{ 'reservation.guest.forceCreate' | translate }}</g-button>
+    }
+    <g-button icon="how_to_reg" [disabled]="hotelChanged || busy" (click)="useCandidate()">{{ 'reservation.guest.useCandidate' | translate }}</g-button>
+  } @else {
+    @if (mode === 'pick') {
+      <!-- G-6: tìm không thấy ⇒ «Khách mới» — đóng hộp với kết quả GUEST_OPEN_NEW, hộp đơn mở hộp Khách mới cho CÙNG phòng (khuôn CHECK_IN_OPEN_GUESTS) -->
+      <g-button type="outlined" icon="person_add" [disabled]="busy" (click)="switchToNew()">{{ 'reservation.guest.switchNew' | translate }}</g-button>
+    }
+    <g-button [color]="mode === 'remove' ? 'danger' : 'primary'" [icon]="mode === 'remove' ? 'person_remove' : 'check'" [disabled]="hotelChanged || busy" (click)="save()">{{ ('reservation.guest.save.' + mode) | translate }}</g-button>
+  }
 </mat-dialog-actions>

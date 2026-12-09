@@ -10,6 +10,7 @@ public interface IFolioBalanceView
     /// <summary>
     /// Hàm làm gì: VW-06 theo đơn — <c>Balance</c> đơn và từng Folio, đơn hoàn tất (DC-16), công nợ treo. Tham số: <paramref name="reservationId"/> — đơn; <paramref name="asOfDate"/> — chỉ áp cho <c>Balance</c> (trống hoặc sau ngày hệ thống = ngày hệ thống hiện tại, KHÔNG báo lỗi — R-08-09-7);
     /// <paramref name="ct"/> — token huỷ. Trả về: kết quả, hoặc <c>null</c> khi đơn không tồn tại / thuộc khách sạn khác. Tác dụng phụ: chỉ đọc.
+    /// (THÊM 2026-12-05 — Reservation decisions #113) kết quả mang thêm <see cref="FolioOrderBalance.RoomMoney"/>: khối tiền <see cref="FolioListMoney"/> TỪNG Folio phòng-đơn, cùng lần đọc, không trang 100, không áp <paramref name="asOfDate"/>.
     /// </summary>
     /// <param name="reservationId">Id đơn.</param>
     /// <param name="asOfDate">Chỉ tính giao dịch có <c>DateSystem</c> không sau ngày này.</param>
@@ -44,4 +45,46 @@ public interface IFolioBalanceView
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>true khi đơn hoàn tất.</returns>
     Task<bool> IsOrderCompletedAsync(int reservationId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: (THÊM 2026-12-03 cho lưới giá / sửa giá theo đêm của MOD-06 — B1 / B2, UI-06-01-14) VW-06 điểm «đêm đã có tiền phòng» cho NHIỀU phòng-đơn của MỘT đơn trong MỘT lần đọc —
+    /// CÙNG tập với <see cref="FolioRoomFacts.ChargedNights"/> của <see cref="GetRoomFactsAsync"/>: <c>ROOM_DAY</c> gốc (không dòng điều chỉnh một phần <c>ReferentType</c> 2, không dòng bổ sung <c>PostMode</c> 1),
+    /// không ở trang 100, theo phòng PHÁT SINH (<c>UseReservationRoomId</c>), ngày = <c>DateSystem</c>.
+    /// Tham số: <paramref name="reservationId"/> — đơn; <paramref name="reservationRoomIds"/> — phòng-đơn cần đọc (rỗng ⇒ từ điển rỗng); <paramref name="ct"/> — token huỷ.
+    /// Trả về: «phòng-đơn → các đêm đã có tiền phòng» (chỉ phòng-đơn có đêm). Tác dụng phụ: MỘT lần đọc chiếu cột hẹp, không khoá, không ghi.
+    /// </summary>
+    /// <param name="reservationId">Đơn.</param>
+    /// <param name="reservationRoomIds">Các phòng-đơn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Đêm đã có tiền phòng theo phòng-đơn.</returns>
+    Task<IReadOnlyDictionary<int, IReadOnlySet<DateTime>>> GetChargedNightsAsync(int reservationId, IReadOnlyCollection<int> reservationRoomIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: (THÊM 2026-12-03 cho cột «Số dư» của DANH SÁCH đơn MOD-06 — F-06-01 R-06-01-9, dev 2026-12-03) VW-06 <c>Balance</c> của NHIỀU đơn trong MỘT lần đọc — CÙNG công thức với
+    /// <see cref="FolioOrderBalance.Balance"/> của <see cref="GetOrderBalanceAsync"/> khi không có <c>asOfDate</c> (tổng <c>Total</c> MỌI giao dịch của đơn, kể cả trang 100 — R-08-09-4…8).
+    /// Tham số: <paramref name="reservationIds"/> — các đơn (một trang danh sách, ≤ 100; rỗng ⇒ từ điển rỗng); <paramref name="ct"/> — token huỷ.
+    /// Trả về: «đơn → số dư» cho MỌI mã truyền vào thuộc khách sạn đang mở (đơn chưa có giao dịch ⇒ 0; mã của khách sạn khác không có dòng giao dịch nào nên cũng 0).
+    /// Tác dụng phụ: MỘT lần đọc chiếu hai cột, không khoá, không ghi.
+    /// </summary>
+    /// <param name="reservationIds">Các đơn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số dư theo đơn.</returns>
+    Task<IReadOnlyDictionary<int, decimal>> GetOrderBalancesAsync(IReadOnlyCollection<int> reservationIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: (THÊM 2026-12-04 — decisions #94.6) Id các đơn của khách sạn đang mở có số dư Folio &gt; 0 — tổng <c>Total</c> mọi giao dịch chưa huỷ (không trang 100), gom ở CSDL bằng MỘT câu; cho chip «Còn nợ» của danh sách
+    /// (= cột «Tổng» &gt; 0). Tham số: <paramref name="ct"/> — token huỷ. Trả về: danh sách Id. Tác dụng phụ: chỉ đọc.
+    /// </summary>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Id đơn còn nợ.</returns>
+    Task<IReadOnlyList<int>> GetOwingReservationIdsAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: (THÊM 2026-12-04 — decisions #94.6) khối tiền theo bảng Transaction của NHIỀU đơn trong MỘT lần đọc (danh sách đơn): phí (Nature 0) và thu (Nature 1) chưa huỷ, giữ dấu sổ; xem <see cref="FolioListMoney"/>.
+    /// Tham số: <paramref name="reservationIds"/> — các đơn (một trang); <paramref name="ct"/> — token huỷ. Trả về: «đơn → khối tiền» cho MỌI mã truyền vào (không có ⇒ 0). Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="reservationIds">Các đơn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Khối tiền theo đơn.</returns>
+    Task<IReadOnlyDictionary<int, FolioListMoney>> GetListMoneyAsync(IReadOnlyCollection<int> reservationIds, CancellationToken ct = default);
 }

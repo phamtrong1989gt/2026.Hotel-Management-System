@@ -35,6 +35,9 @@ public partial class NotificationRuleService : INotificationRuleService
     /// <summary>Trần số dòng một lô (R-14-02-74).</summary>
     private const int MaxBatchSize = 100;
 
+    /// <summary>Trần số mẫu khớp ô lọc «Mẫu» đưa vào điều kiện IN của danh sách quy tắc (A-140) [AI-PROPOSED].</summary>
+    private const int MaxTemplateFilterMatches = 500;
+
     private static readonly HashSet<string> _sortableFields = new(StringComparer.OrdinalIgnoreCase)
     {
         "Id", "TriggerCode", "Channel", "LeadOffset", "SendAtTime", "IsActive", "CreatedDate", "UpdatedDate"
@@ -186,9 +189,10 @@ public partial class NotificationRuleService : INotificationRuleService
     /// <summary>Sửa mẫu, số nhắc, giờ gửi và trạng thái của một quy tắc.</summary>
     /// <param name="model">Dữ liệu sửa.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản đã lưu; "Dữ liệu không tồn tại"; REGISTERED_READONLY; IMMUTABLE_FIELD; lỗi dưới đúng ô; hoặc cảnh báo cần xác nhận.</returns>
+    /// <returns>Bản đã lưu; "Dữ liệu không tồn tại"; REGISTERED_READONLY; IMMUTABLE_FIELD; ERR-STATE (<c>Field = ExpectedUpdatedDate</c>); lỗi dưới đúng ô; hoặc cảnh báo cần xác nhận.</returns>
     /// <remarks>
-    /// [Rule] Toàn bộ trong MỘT giao dịch SERIALIZABLE (bản ghi đọc lại trong giao dịch; bảng không có RowVersion): không còn / khách sạn khác (403) → dòng đăng ký (R-14-02-16) → loại / kênh gửi lên khác bản lưu (-3) → số nhắc, giờ gửi theo loại ĐANG LƯU
+    /// [Rule] Toàn bộ trong MỘT giao dịch SERIALIZABLE (bản ghi đọc lại trong giao dịch; bảng không có RowVersion): không còn / khách sạn khác (403) → dòng đăng ký (R-14-02-16) → loại / kênh gửi lên khác bản lưu (-3)
+    /// → <c>ExpectedUpdatedDate</c> thiếu / lệch <c>UpdatedDate ?? CreatedDate</c> đang lưu ⇒ từ chối (A-140 C2) → số nhắc, giờ gửi theo loại ĐANG LƯU
     /// → không trường nào đổi ⇒ không ghi → mẫu đổi: phải khớp và đang hoạt động; mẫu giữ mà quy tắc để hoạt động: mẫu còn hoạt động (-5, -72) → cảnh báo chưa xác nhận (-9, -18).
     /// [Side-effect] Điền UpdatedDate / UpdatedUser + MỘT dòng <c>adm.Log</c> mỗi trường đổi cùng giao dịch (R-14-02-27, -28).
     /// </remarks>
@@ -210,6 +214,12 @@ public partial class NotificationRuleService : INotificationRuleService
                 // [Guard] Loại / kênh bất biến (R-14-02-3).
                 if (immutable != null)
                     return Fail<NotificationRuleDTO>(NotificationRuleRules.ImmutableMessage, immutable);
+
+                // [Guard] Khoá lạc quan (A-140 C2): thiếu mốc ⇒ từ chối; mốc lệch bản đang lưu (đọc trong giao dịch SERIALIZABLE) ⇒ ERR-STATE «tải lại», không ghi đè lặng lẽ.
+                if (model.ExpectedUpdatedDate is not { } expected)
+                    return Fail<NotificationRuleDTO>(CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+                if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected))
+                    return Fail<NotificationRuleDTO>(CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
                 // [Guard] IsActive bắt buộc — không ánh xạ null → false lặng lẽ.
                 if (model.IsActive is not { } newActive)
@@ -262,7 +272,7 @@ public partial class NotificationRuleService : INotificationRuleService
                 existing.LeadOffset = model.LeadOffset;
                 existing.SendAtTime = sendAt;
                 existing.IsActive = newActive;
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc luôn tăng (A-140 C2)
                 existing.UpdatedUser = _currentUser.UserId;
 
                 foreach (var line in changes)

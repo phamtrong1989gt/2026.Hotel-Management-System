@@ -107,6 +107,7 @@ public sealed class TicketPriceEarlyLateDeleteAndBatchTests : IDisposable
         _rig.Rows("SELECT Id FROM \"TicketPriceEALCheckIn\"").Should().Equal($"{raced}");
         _rig.Count($"SELECT COUNT(*) FROM \"Log\" WHERE ObjectId = '{raced}' AND Action LIKE '%→ (trống)'").Should().Be(0);
         request.Events.Events.Should().ContainSingle();
+        _rig.ExecutorErrors.Should().Be(0, "từ chối nghiệp vụ trong PerRow là BatchRowException — không LogError giả (A-145)");
     }
 
     /// <summary>R-04-03-45: ngừng hàng loạt — dòng đang bật bị tắt kèm nhật ký trường + EV-22; dòng đã tắt không đổi; dòng khách sạn khác NOT_FOUND.</summary>
@@ -159,7 +160,7 @@ public sealed class TicketPriceEarlyLateDeleteAndBatchTests : IDisposable
         (await read.Service.GetById(a)).Data.Should().BeNull();
         read.Hotel.Violation.Should().NotBeNull();
         var edit = _rig.Request(Rig.Dept2);
-        (await edit.Service.Edit(new() { Id = a, Name = "Doi", IsActive = false })).Status.Should().BeFalse();
+        (await edit.Service.Edit(new() { Id = a, ExpectedUpdatedDate = _rig.Stamp(a), Name = "Doi", IsActive = false })).Status.Should().BeFalse();
         edit.Hotel.Violation.Should().NotBeNull();
         var remove = _rig.Request(Rig.Dept2);
         (await remove.Service.Delete(a)).Status.Should().BeFalse();

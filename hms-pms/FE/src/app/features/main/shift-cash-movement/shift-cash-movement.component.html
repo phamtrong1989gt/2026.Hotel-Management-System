@@ -1,0 +1,61 @@
+<!-- shift-cash-movement.component.html — M1 tab «Khoản của ca» (list; ux/kinds/list). Mẫu theo shift / shift close-request.
+     #emptyTpl: chưa có ca ⇒ «Bạn chưa mở ca» + «Mở ca» (UI-10-08-9); có ca chưa có khoản; rỗng do lọc ⇒ «Xóa bộ lọc». #cellTpl: Loại · Số tiền · Trạng thái (Hiệu lực / Đã huỷ + dấu sau lần đếm đầu) · Xác nhận.
+     #findTpl (`[headerFind]`, khoá `<cột>_find`): Loại / Xác nhận = chọn một; Giờ ghi = khoảng ngày (khoá createdDateFrom / createdDateTo — lessons #23). KHÔNG hàng tổng (đếm mù, R-10-08-9). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="shift-cash-movement.emptyFiltered" actionLabel="shift-cash-movement.emptyClear" (action)="setDefaultFind()" />
+  } @else if (context && !context.hasShift) {
+    <g-empty-state icon="schedule" title="shift-cash-movement.err.noShift" actionLabel="shift-cash-movement.openShift" (action)="openShift()" />
+  } @else {
+    <g-empty-state icon="savings" title="shift-cash-movement.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('type') { <span class="g-text--strong">{{ typeText(element) }}</span> }
+    @case ('amount') { <span>{{ money(element.amount) }}</span> }
+    @case ('reason') { <span [title]="element.reason">{{ element.reason }}</span> }
+    @case ('isVoided') {
+      <span [class.g-text--muted]="element.isVoided">{{ (element.isVoided ? 'shift-cash-movement.voided' : 'shift-cash-movement.active') | translate }}</span>
+      @if (element.writtenAfterFirstCount) {
+        <span class="g-text--xs g-text--warn"> · {{ 'shift-cash-movement.writtenAfterFirstCount' | translate }}</span>
+      }
+      @if (element.voidedAfterFirstCount) {
+        <span class="g-text--xs g-text--warn"> · {{ 'shift-cash-movement.voidedAfterFirstCount' | translate }}</span>
+      }
+    }
+    @case ('approvalStatus') { <span>{{ approvalText(element) }}</span> }
+    @case ('recipient') { <span>{{ element.recipient || '—' }}</span> }
+    @case ('voidReason') { <span>{{ element.voidReason || '—' }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('type_find') {
+      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [dataSource]="typeOptions"
+        [ngModel]="selectFilter('type')" (ngModelChange)="setSelectFilter('type', $event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @case ('approvalStatus_find') {
+      <ct-select-for-storage class="input-sm mb-0" [isNumber]="false" valueField="id" nameField="name" [dataSource]="approvalOptions"
+        [ngModel]="selectFilter('approvalStatus')" (ngModelChange)="setSelectFilter('approvalStatus', $event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'savings'" />
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="shift-cash-movement.loadError.title" errorDescription="shift-cash-movement.loadError.hint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

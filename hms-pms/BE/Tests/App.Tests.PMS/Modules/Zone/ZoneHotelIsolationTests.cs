@@ -28,7 +28,7 @@ public sealed class ZoneHotelIsolationTests : IDisposable
         read.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("đọc theo Id khu vực khách sạn khác ⇒ 403 (HOTEL_ACCESS_DENIED)");
 
         var edit = _rig.Request(ZoneServiceRig.Dept1);
-        var edited = await edit.Service.Edit(new() { Id = zoneB, Code = "KV-B", Name = "Bi doi ten", Type = EZoneType.Kitchen, Status = false });
+        var edited = await edit.EditStamped(new() { Id = zoneB, Code = "KV-B", Name = "Bi doi ten", Type = EZoneType.Kitchen, Status = false });
         edited.Status.Should().BeFalse();
         edit.Hotel.Violation.Should().BeOfType<HotelAccessDeniedException>("sửa khu vực khách sạn khác ⇒ 403");
 

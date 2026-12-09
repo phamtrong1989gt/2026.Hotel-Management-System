@@ -25,6 +25,7 @@
     "toggleFailed": "Không đổi được trạng thái ca",
     "stateChanged": "Ca đã được người khác đổi, vui lòng tải lại rồi làm lại.",
     "saveFailed": "Không lưu được ca",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / nhập ca vào khách sạn cũ hay khách sạn mới).",
     "chipOn": "Đang dùng",
     "chipOff": "Ngừng dùng",
     "chipsLabel": "Lọc theo trạng thái",
@@ -54,6 +55,8 @@
       "cancel": "Hủy"
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Khai danh mục ca của khách sạn đang làm việc (ví dụ Sáng, Chiều, Đêm): tên, giờ bắt đầu, giờ kết thúc và thứ tự. Danh mục chỉ là nhãn và gợi ý khi Mở ca, không phải lịch phân ca. Ca không bị xóa: dùng Ngừng dùng và Dùng lại. Đổi tên hoặc giờ của ca đã được chọn ở ca làm việc sẽ đổi nhãn của các ca đó nên cần xác nhận."
+    "helpBody": "Khai danh mục ca của khách sạn đang làm việc (ví dụ Sáng, Chiều, Đêm): tên, giờ bắt đầu, giờ kết thúc và thứ tự. Danh mục chỉ là nhãn và gợi ý khi Mở ca, không phải lịch phân ca. Ca không bị xóa: dùng Ngừng dùng và Dùng lại. Đổi tên hoặc giờ của ca đã được chọn ở ca làm việc sẽ đổi nhãn của các ca đó nên cần xác nhận.",
+    "duplicateCheck": "Yêu cầu trước đã được máy chủ xử lý với dữ liệu khác bản đang nhập — hãy kiểm lại trước khi lưu tiếp.",
+    "duplicateCreated": "Yêu cầu trước đã TẠO ca «{{name}}» ({{start}} – {{end}}); nội dung đang nhập khác ca đó. Đóng hộp và kiểm lại danh sách — bấm Lưu nữa sẽ tạo thêm một ca mới."
   }
 }

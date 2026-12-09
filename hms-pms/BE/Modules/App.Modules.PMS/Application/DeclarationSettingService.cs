@@ -3,6 +3,7 @@ using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PTCore.Application;
 using PTCore.Common;
@@ -77,7 +78,7 @@ public class DeclarationSettingService : IDeclarationSettingService
                 return APIResponseWith<DeclarationSettingDTO>.WithMessage(false, MsgNotFound);
 
             var row = await _repository.FirstOrDefaultAsync(x => x.Id > 0, cancellationToken: ct);
-            return APIResponseWith<DeclarationSettingDTO>.StatusOk(ToDto(row, hotel.Name));
+            return APIResponseWith<DeclarationSettingDTO>.StatusOk(ToDto(row, hotel));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<DeclarationSettingDTO>(ex); }
     }
@@ -135,14 +136,14 @@ public class DeclarationSettingService : IDeclarationSettingService
 
             var result = await _transaction.ExecuteInTransactionAsync(async () =>
             {
-                var saved = await SaveRowAsync(values, hotel.Name, ct);
+                var saved = await SaveRowAsync(values, hotel, ct);
                 await _guard.StoreOkAsync(requestId, CommandRequestGuard.Serialize(saved), ct);
                 return saved;
             }, cancellationToken: ct);
 
             return APIResponseWith<DeclarationSettingSaveResultDTO>.StatusOk(result);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+        catch (Exception ex) when (ex is not OperationCanceledException && ((ex is DbUpdateException unique && unique.IsUniqueViolation()) || SqlConcurrencyErrors.IsDeadlock(ex)))   // helper lõi thay ConcurrentWriteConflict tự viết (A-145)
         {
             _logger.LogInformation("Xung đột khi lưu cấu hình khai báo lưu trú — huỷ giao dịch, tra lại RequestId {RequestId}", requestId);
             return await _guard.ReplayAsync<DeclarationSettingSaveResultDTO>(requestId, MsgConflict, rebuild: null, ct)
@@ -152,14 +153,14 @@ public class DeclarationSettingService : IDeclarationSettingService
     }
 
     /// <summary>
-    /// Hàm làm gì: tạo hoặc cập nhật hàng cấu hình của khách sạn và ghi nhật ký — chạy TRONG giao dịch của <see cref="Edit"/>. Tham số: <paramref name="values"/> — bảy giá trị hợp lệ; <paramref name="hotelName"/> — tên khách sạn; <paramref name="ct"/> — token huỷ.
+    /// Hàm làm gì: tạo hoặc cập nhật hàng cấu hình của khách sạn và ghi nhật ký — chạy TRONG giao dịch của <see cref="Edit"/>. Tham số: <paramref name="values"/> — bảy giá trị hợp lệ; <paramref name="hotel"/> — khách sạn của vai trò; <paramref name="ct"/> — token huỷ.
     /// Trả về: kết quả Thành công. Tác dụng phụ: thêm / sửa MỘT hàng <c>StayDeclarationSetting</c> + các dòng <c>adm.Log</c>.
     /// </summary>
     /// <param name="values">Bảy giá trị hợp lệ.</param>
-    /// <param name="hotelName">Tên khách sạn.</param>
+    /// <param name="hotel">Khách sạn của vai trò.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả Thành công.</returns>
-    private async Task<DeclarationSettingSaveResultDTO> SaveRowAsync(DeclarationSettingValues values, string hotelName, CancellationToken ct)
+    private async Task<DeclarationSettingSaveResultDTO> SaveRowAsync(DeclarationSettingValues values, Hotel hotel, CancellationToken ct)
     {
         var row = await _repository.FirstOrDefaultAsync(x => x.Id > 0, asNoTracking: false, cancellationToken: ct);
         List<string> lines;
@@ -185,7 +186,7 @@ public class DeclarationSettingService : IDeclarationSettingService
             await _logService.AddLogAsync(row.Id, line);
         await _repository.SaveChangesAsync(ct);
 
-        return new DeclarationSettingSaveResultDTO { Item = ToDto(row, hotelName), ResultCode = CommandRequestGuard.CodeOk };
+        return new DeclarationSettingSaveResultDTO { Item = ToDto(row, hotel), ResultCode = CommandRequestGuard.CodeOk };
     }
 
     /// <summary>Hàm làm gì: khách sạn của vai trò (R-07-05-2). Tham số: <paramref name="ct"/> — token huỷ. Trả về: khách sạn hoặc <c>null</c> khi không còn. Tác dụng phụ: một lần đọc; đơn vị chưa gán khách sạn ⇒ ném (fail-closed).</summary>
@@ -197,16 +198,17 @@ public class DeclarationSettingService : IDeclarationSettingService
         return await _hotels.FirstOrDefaultAsync(x => x.Id == hotelId, cancellationToken: ct);
     }
 
-    /// <summary>Hàm làm gì: dựng DTO từ hàng đã lưu, hoặc từ mặc định khi chưa có hàng (R-07-05-3). Tham số: <paramref name="row"/> — hàng (null = chưa có); <paramref name="hotelName"/> — tên khách sạn. Trả về: DTO. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: dựng DTO từ hàng đã lưu, hoặc từ mặc định khi chưa có hàng (R-07-05-3). Tham số: <paramref name="row"/> — hàng (null = chưa có); <paramref name="hotel"/> — khách sạn của vai trò (Id + tên). Trả về: DTO. Tác dụng phụ: không.</summary>
     /// <param name="row">Hàng cấu hình hoặc null.</param>
-    /// <param name="hotelName">Tên khách sạn.</param>
+    /// <param name="hotel">Khách sạn của vai trò.</param>
     /// <returns>DTO cấu hình.</returns>
-    private static DeclarationSettingDTO ToDto(StayDeclarationSetting? row, string hotelName)
+    private static DeclarationSettingDTO ToDto(StayDeclarationSetting? row, Hotel hotel)
     {
         var values = row is null ? DeclarationSettingDefaults.Values : DeclarationSettingValues.From(row);
         var dto = new DeclarationSettingDTO
         {
-            HotelName = hotelName,
+            HotelId = hotel.Id,
+            HotelName = hotel.Name,
             IsDefault = row is null,
             UpdatedDate = row?.UpdatedDate,
             UpdatedUser = row?.UpdatedUser,

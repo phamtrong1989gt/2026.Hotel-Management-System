@@ -8,6 +8,7 @@ scope:
   - _contracts/modules/HotelServiceBinding/**
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*HotelServiceBinding*
   - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/Service/HotelServiceBindingTests.cs
+  - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/Service/HotelServiceBindingStateTests.cs
   - src/Apps/PMS/FE/src/app/features/main/hotel-service-binding/**
   - src/Apps/PMS/scripts/sql/*sso-072*
   - src/Apps/PMS/FE/scripts/tests/hotel-service-binding*
@@ -17,16 +18,16 @@ scope:
 
 ## Ý nghĩa module
 
-Gán dịch vụ cấu hình: sáu mã cố định (ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION) mỗi mã trỏ tới MỘT dịch vụ Revenue của khách sạn để hệ thống tự ghi tiền. Màn riêng route `hotel-service-binding`, ô lọc Khách sạn do máy chủ trả theo quyền (A-88); `hotelId` chỉ là lựa chọn — khác tập được phép ⇒ 403. Module anh em của #15 Service (cùng lượt sinh).
+Gán dịch vụ cấu hình: sáu mã cố định (ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION) mỗi mã trỏ tới MỘT dịch vụ Revenue của khách sạn để hệ thống tự ghi tiền. Màn riêng route `hotel-service-binding`, ô lọc Khách sạn do máy chủ trả theo quyền (A-88); `hotelId` chỉ là lựa chọn — khác tập được phép ⇒ 403. Module anh em của #15 Service (cùng lượt sinh). Menu: «Thiết lập ▸ Dịch vụ và sản phẩm» (sso-096).
 
 ## Đã sinh và đã vibe
 
 | Lớp | Sinh bởi bộ sinh | Thêm bằng vibe |
 |---|---|---|
 | Spec | PRD.md + module / model / api / screens.yaml, 2026-11-22 (5 action, 1 bảng cố định 6 dòng + 1 hộp Gán / Đổi + 1 hộp xác nhận Bỏ gán) | — |
-| BE | `/developer` 2026-11-22: `HotelServiceBindingService` + `HotelServiceBindingController` (5 endpoint) + `HotelServiceBinding` / `HotelServiceBindingCodes` / EF / repository (khoá tổ hợp, `IHotelScoped`); dùng chung điểm nối với module Service | — |
-| FE | `pt-dev` PHASES fe 2026-11-22: `features/main/hotel-service-binding` (9 tệp: lưới SÁU dòng cố định + ô lọc Khách sạn · hộp Gán / Đổi (Khách sạn chọn sẵn + khoá) · xác nhận Bỏ gán · i18n vi = en 57 khoá) + route `hotel-service-binding`; 9 + 12 ca node (`hotel-service-binding.util` · `-wiring`) | — |
-| Test | `Modules/Service/HotelServiceBindingTests` (8 ca) + `ServiceControllersPermissionTests.BangQuyen_HotelServiceBinding` | — |
+| BE | `/developer` 2026-11-22: `HotelServiceBindingService` + `HotelServiceBindingController` (5 endpoint) + `HotelServiceBinding` / `HotelServiceBindingCodes` / EF / repository (khoá tổ hợp, `IHotelScoped`); dùng chung điểm nối với module Service |  2026-12-03 (A-142): `ExpectedServiceId` (Save + `DeleteHotelServiceBindingCommand`), giao dịch Serializable, deadlock ⇒ ConcurrentWrite, catch `HotelAccessDeniedException` riêng; sso-072 bỏ `Detail` |
+| FE | `pt-dev` PHASES fe 2026-11-22: `features/main/hotel-service-binding` (9 tệp: lưới SÁU dòng cố định + ô lọc Khách sạn · hộp Gán / Đổi (Khách sạn chọn sẵn + khoá) · xác nhận Bỏ gán · i18n vi = en 57 khoá) + route `hotel-service-binding`; 9 + 12 ca node (`hotel-service-binding.util` · `-wiring`) |  2026-12-03: `onContextChanged` khuôn Floor (`contextChangeAction` · `acceptHotels`), Bỏ gán chụp lượt + dịch vụ đang thấy, hộp Gán / Đổi chặn khi đổi khách sạn + ERR-STATE ⇒ đóng hộp; i18n `hotelChanged` |
+| Test | `Modules/Service/HotelServiceBindingTests` (8 ca) + `ServiceControllersPermissionTests.BangQuyen_HotelServiceBinding` |  2026-12-03: `HotelServiceBindingStateTests` (6 ca) + node `hotel-service-binding.util` (hàm thuần mới) / `-wiring` |
 
 ## Điểm nối dùng chung đã sửa
 
@@ -34,5 +35,4 @@ Xem `modules/Service/_session/context.md` (cùng lượt, cùng điểm nối: `
 
 ## Việc còn mở
 
-- Pha FE (giao riêng): `features/main/hotel-service-binding`.
 - Q-75 — một đơn vị nhiều khách sạn (quyết định kiến trúc riêng).

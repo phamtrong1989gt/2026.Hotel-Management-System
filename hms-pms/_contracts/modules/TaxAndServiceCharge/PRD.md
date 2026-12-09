@@ -155,9 +155,9 @@ Nạp lại bản ghi MỚI NHẤT trước khi mở hộp sửa; không còn �
 ---
 
 ### 5.5 Edit
-**`PUT /api/main/TaxAndServiceCharge/Edit`** · Permission: Edit · Body: `EditTaxAndServiceChargeCommand` = `Id` + `Type` + `Percentage` + `Status` (cả ba nullable + `[Required]`, KHÔNG mặc định — lessons #13).
+**`PUT /api/main/TaxAndServiceCharge/Edit`** · Permission: Edit · Body: `EditTaxAndServiceChargeCommand` = `Id` + `Type` + `Percentage` + `Status` (cả ba nullable + `[Required]`, KHÔNG mặc định — lessons #13) + `ExpectedUpdatedDate` (mốc lúc mở hộp = `UpdatedDate ?? CreatedDate`, bắt buộc; A-140 C2).
 
-**Business behavior (thứ tự kiểm [AI-PROPOSED]):** NOT_FOUND (khách sạn khác ⇒ 403) → định dạng → miền `Type` → miền `Percentage` theo `Type` → (không trường nào đổi ⇒ dừng, trả bản ghi hiện có) → (mức LÀ MẶC ĐỊNH của khách sạn mà đổi `Type` / `Percentage` hoặc `Status` true → false ⇒ DEFAULT_LEVEL_LOCKED, field = trường bị chặn) → trùng cặp LOẠI TRỪ chính bản ghi → ghi. Hai bước sau chạy TRONG giao dịch ghi.
+**Business behavior (thứ tự kiểm [AI-PROPOSED]):** NOT_FOUND (khách sạn khác ⇒ 403) → mốc `ExpectedUpdatedDate` (thiếu ⇒ từ chối; lệch, hoặc người khác ghi chen trước lần lưu ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…», `field = ExpectedUpdatedDate`, KHÔNG ghi — A-140 C2) → định dạng → miền `Type` → miền `Percentage` theo `Type` → (không trường nào đổi ⇒ dừng, trả bản ghi hiện có) → (mức LÀ MẶC ĐỊNH của khách sạn mà đổi `Type` / `Percentage` hoặc `Status` true → false ⇒ DEFAULT_LEVEL_LOCKED, field = trường bị chặn) → trùng cặp LOẠI TRỪ chính bản ghi → ghi. Hai bước sau + ghi chạy TRONG MỘT giao dịch SERIALIZABLE (A-145, dev chốt 2026-12-03 — ảnh hưởng tiền): hàng Hotel vừa đọc bị khoá tới khi commit, và Hotel Edit cũng đọc lại mức trong giao dịch SERIALIZABLE trước khi đặt mặc định ⇒ hai lượt chen nhau thì một bên chờ hoặc là nạn nhân bế tắc 1205 ⇒ «Dữ liệu vừa được người khác đổi cùng lúc…» (`ResponseMessages.ConcurrentWrite`), KHÔNG ghi.
 - Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có.
 - Ghi: điền `UpdatedDate` / `UpdatedUser`, nhật ký MỘT dòng «trường: cũ → mới» mỗi trường đổi (Loại · Mức (%) · Trạng thái) cùng giao dịch (R-02-13-14, A-67). `HotelId` KHÔNG đổi.
 - Dịch vụ đã dùng mức cũ giữ nguyên số phần trăm đã lưu (R-02-13-8).
@@ -170,20 +170,20 @@ Nạp lại bản ghi MỚI NHẤT trước khi mở hộp sửa; không còn �
 ### 5.6 Delete
 **`DELETE /api/main/TaxAndServiceCharge/Delete/{id}`** · Permission: Delete
 
-Xoá THẬT một dòng. KHÔNG đếm tham chiếu (luôn 0 — R-02-13-8). Mức LÀ MẶC ĐỊNH của khách sạn ⇒ chặn DEFAULT_LEVEL_LOCKED, không ghi (R-02-13-10). Không còn ⇒ «Dữ liệu không tồn tại»; khách sạn khác ⇒ 403. Nhật ký MỘT dòng «Xóa mức thuế phí: …» cùng giao dịch.
+Xoá THẬT một dòng. KHÔNG đếm tham chiếu (luôn 0 — R-02-13-8). Mức LÀ MẶC ĐỊNH của khách sạn ⇒ chặn DEFAULT_LEVEL_LOCKED, không ghi (R-02-13-10). Không còn ⇒ «Dữ liệu không tồn tại»; khách sạn khác ⇒ 403. Nhật ký MỘT dòng «Xóa mức thuế phí: …» cùng giao dịch. Đọc Hotel + xoá trong MỘT giao dịch SERIALIZABLE (A-140 C3); DELETE chạm 0 dòng (concurrency token) ⇒ đọc lại: còn ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…», mất ⇒ «Dữ liệu không tồn tại»; nạn nhân bế tắc 1205 ⇒ ConcurrentWrite, không xoá (A-145).
 
 ---
 
 ### 5.7 BatchDelete
 **`POST /api/main/TaxAndServiceCharge/BatchDelete`** · Permission: Delete · Body: `BatchActionRequest` (`SelectedIds` ≤ 100, `ConfirmIrreversible = true` bắt buộc).
 
-Cùng luật với 5.6 từng dòng (R57): dòng LÀ MỨC MẶC ĐỊNH ⇒ DEFAULT_LEVEL_LOCKED (giữ nguyên), dòng không còn / khách sạn khác ⇒ NOT_FOUND (executor), dòng hợp lệ vẫn xoá. MỘT lần đọc Hotel cho cả lô. Nhật ký: xem 9.9.
+Cùng luật với 5.6 từng dòng (R57): dòng LÀ MỨC MẶC ĐỊNH ⇒ DEFAULT_LEVEL_LOCKED (giữ nguyên), dòng không còn / khách sạn khác ⇒ NOT_FOUND (executor), dòng hợp lệ vẫn xoá. MỘT lần đọc Hotel cho cả lô, TRONG giao dịch xoá của lô (`ValidateInTransaction` ⇒ SERIALIZABLE — A-140 C3). Khách sạn đặt mức mặc định chen giữa KHÔNG lọt nhờ CẢ HAI phía (A-145): lô giữ khoá hàng Hotel vừa đọc tới khi commit, và Hotel Edit kiểm lại «mức còn, đang Sử dụng» TRONG giao dịch SERIALIZABLE của nó ngay trước khi ghi — chen nhau ⇒ một bên chờ hoặc là nạn nhân bế tắc. Lỗi ghi của lô qua `MapFailure = HotelCatalogWriteErrors.MapBatchFailure`: dòng bị người khác sửa giữa lúc nạp và lúc xoá ⇒ cả lô huỷ, lý do ERR-STATE «Dữ liệu đã được người khác thay đổi…»; bế tắc 1205 ⇒ CONCURRENT_WRITE «ghi cùng lúc»; làm lại. Xoá đơn (5.6): đọc Hotel + xoá trong MỘT giao dịch SERIALIZABLE. Nhật ký: xem 9.9.
 
 ### 5.8 BatchActivate
-**`POST /api/main/TaxAndServiceCharge/BatchActivate`** · Permission: Edit — `Status = true` từng dòng, bỏ qua dòng đã Sử dụng; điền `UpdatedDate` / `UpdatedUser`; không cần xác nhận.
+**`POST /api/main/TaxAndServiceCharge/BatchActivate`** · Permission: Edit — `Status = true` từng dòng, bỏ qua dòng đã Sử dụng; điền `UpdatedDate` (`CatalogEditStamp.Next(…, ctx.Now)` — LUÔN lớn hơn mốc cũ, A-145) / `UpdatedUser`; không cần xác nhận. Non-atomic: dòng bị người khác sửa chen ⇒ lỗi DÒNG ERR-STATE (`MapBatchFailure`), dòng khác vẫn bật.
 
 ### 5.9 BatchDeactivate
-**`POST /api/main/TaxAndServiceCharge/BatchDeactivate`** · Permission: Edit — `Status = false` từng dòng, bỏ qua dòng đã Ngừng; dòng LÀ MỨC MẶC ĐỊNH ⇒ DEFAULT_LEVEL_LOCKED (`Validate` gom, các dòng khác vẫn xử lý). KHÔNG hộp xác nhận theo số tham chiếu (luôn 0).
+**`POST /api/main/TaxAndServiceCharge/BatchDeactivate`** · Permission: Edit — `Status = false` từng dòng, bỏ qua dòng đã Ngừng; dòng LÀ MỨC MẶC ĐỊNH ⇒ DEFAULT_LEVEL_LOCKED (`ValidateInTransaction` gom — đọc Hotel TRONG giao dịch của lô, A-140 C3; các dòng khác vẫn xử lý). Lô ATOMIC (SERIALIZABLE — lõi chỉ cho kiểm trong giao dịch ở lô atomic): lỗi ghi ở một dòng ⇒ cả lô huỷ (người khác sửa chen ⇒ ERR-STATE; bế tắc 1205 ⇒ CONCURRENT_WRITE — `MapBatchFailure`, A-145), làm lại. Mốc mới `CatalogEditStamp.Next(…, ctx.Now)`. KHÔNG hộp xác nhận theo số tham chiếu (luôn 0).
 
 ---
 
@@ -228,7 +228,7 @@ Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M02-F13-VIEW/-ADD/-
 | Delete · BatchDelete | `[AuthorizePermission("Delete")]` |
 | Export (cả dòng đã chọn) | `[AuthorizePermission("Export")]` |
 
-Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `TaxAndServiceCharge/Index`, `/Detail`, `/Edit`, `/Delete`, `/Export` — theo bộ mặc định của prep-prompt. `Detail` được seed nhưng KHÔNG endpoint nào dùng (danh mục không có màn xem riêng) `[AI-PROPOSED]`. Script `scripts/sql/2026-11-23_sso-075_tax-and-service-charge.sql` (menu «Mức thuế phí» trong nhóm `CHKS`, route `tax-and-service-charge`).
+Quyền cần seed ở SSO (`permission_registry: sso`, `@AppCode = hms`; dev tự chạy): `TaxAndServiceCharge/Index`, `/Edit`, `/Delete`, `/Export`. `Detail` (bộ mặc định của prep-prompt) ĐÃ BỎ 2026-12-03 (A-145): không endpoint nào dùng (danh mục không có màn xem riêng); CSDL SSO đã chạy bản cũ gỡ bằng khối «A-145 — gỡ Detail thừa» cuối script (điều phối chạy). Script `scripts/sql/2026-11-23_sso-075_tax-and-service-charge.sql` (menu «Mức thuế phí» trong nhóm `CHKS`, route `tax-and-service-charge`).
 
 ## 8. State machine
 
@@ -249,7 +249,7 @@ Cho phép (dịch vụ đã dùng giữ nguyên số phần trăm đã lưu — 
 Chỉ ẩn khỏi danh sách chọn nhanh của Dịch vụ (R-02-13-8/9), vẫn hiện ở lưới; bật lại không điều kiện.
 
 ### 9.5 Khách sạn khác / đơn vị chưa gán khách sạn
-Hàm THEO ID (GetById / Edit / Delete / Export SelectedIds) gặp bản ghi khách sạn khác ⇒ 403 `HOTEL_ACCESS_DENIED`, không trả dữ liệu, không ghi; hàm theo điều kiện chỉ LỌC (không thấy). Đơn vị chưa gán khách sạn ⇒ 400 `HOTEL_NOT_ASSIGNED` (fail-closed). `HotelId` trong thân gửi lên bị bỏ.
+Hàm THEO ID (GetById / Edit / Delete / Export SelectedIds) gặp bản ghi khách sạn khác ⇒ 403 `HOTEL_ACCESS_DENIED`, không trả dữ liệu, không ghi; hàm theo điều kiện chỉ LỌC (không thấy). Đơn vị chưa gán khách sạn ⇒ 400 `HOTEL_NOT_ASSIGNED` (fail-closed). `HotelId` trong thân gửi lên bị bỏ. Giao diện (A-140 C7 / A-145): đổi khách sạn khi màn / hộp đang mở ⇒ lưới bỏ dữ liệu khách sạn cũ và tải lại, lệnh hàng loạt / Lưu / Xoá của lượt cũ KHÔNG gửi (báo «Khách sạn đang làm việc đã đổi…»); làm mới tài khoản cùng khách sạn ⇒ không làm gì.
 
 ### 9.6 Mức đang là mặc định của khách sạn
 «Mặc định» = mức `Type` Tax có `Percentage` = `Hotel.DefaultTaxRate`, hoặc mức `Type` ServiceCharge có `Percentage` = `Hotel.DefaultServiceCharge`, trong cùng khách sạn (R-02-13-10). KHÔNG xoá, KHÔNG Ngừng sử dụng, KHÔNG đổi `Type` / `Percentage`: máy chủ từ chối, không ghi, báo «Mức này đang là mức thuế mặc định của khách sạn, chọn mức mặc định khác ở tab 1 trước» (hoặc «mức phí dịch vụ mặc định»). Giao diện: ô Loại · Mức · Trạng thái khoá thật + ghi chú, nút Xoá ẩn, pill nhỏ «Mặc định của khách sạn» ở dòng (prep-prompt mục 3, 4). Hotel mặc định trống (`null`) ⇒ không có mức mặc định loại đó.
@@ -264,7 +264,7 @@ Không có khoá ngoại tới bảng này; `Service.TaxRate` / `ServiceCharge` 
 Executor lõi ghi MỘT dòng tổng kết cho cả lô (cấm `AddLogAsync` trong từng dòng); nguồn đòi từng dòng như thao tác đơn (A-67) ⇒ `[NEEDS CONFIRMATION]` decisions #8 (cùng Zone #10).
 
 ### 9.10 Sửa hoặc xoá bản ghi không còn
-«Dữ liệu không tồn tại» (NOT_FOUND). Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ lỗi đồng thời của EF ⇒ cùng câu.
+«Dữ liệu không tồn tại» (NOT_FOUND). Sửa: hàng bị đổi / xoá giữa lúc nạp và lúc lưu ⇒ concurrency token ⇒ ERR-STATE (`field = ExpectedUpdatedDate`, giao diện nạp lại — bản đã xoá thì GetById báo NOT_FOUND). Xoá: DELETE chạm 0 dòng ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ NOT_FOUND (A-145).
 
 ### 9.11 Cỡ trang mặc định 50, tối đa 100
 `PageSize` không gửi / ≤ 0 ⇒ 50; vượt 100 ⇒ cắt về 100 (R-02-13-15; `ListStandard.ClampPageSize`).

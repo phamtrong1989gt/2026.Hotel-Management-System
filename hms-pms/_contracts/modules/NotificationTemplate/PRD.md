@@ -68,7 +68,9 @@ Không (cờ `IsActive` không là vòng đời).
 
 ## 9. Edge cases
 - 9.1 Hai người cùng thêm trùng mã: chỉ mục duy nhất chặn ⇒ "Mã đã tồn tại" (R-14-01-3).
-- 9.2 Sửa mẫu đã bị xoá ⇒ "Dữ liệu không tồn tại"; đã bị sửa ⇒ CONCURRENT_EDIT (R-14-01-17).
+- 9.2 Sửa mẫu đã bị xoá ⇒ "Dữ liệu không tồn tại"; đã bị sửa ⇒ CONCURRENT_EDIT (R-14-01-17). Hàng đổi / bị xoá giữa lúc nạp và lúc lưu ⇒ đọc lại: còn ⇒ CONCURRENT_EDIT, mất ⇒ "Dữ liệu không tồn tại".
+- 9.9 Bế tắc (deadlock 1205): lượt TẮT mẫu (SERIALIZABLE) và Xoá đơn (SERIALIZABLE) bị chọn làm nạn nhân ⇒ "Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại", không ghi (Sửa: Field = RowVersion ⇒ hộp hiện dải «Nạp lại») (A-140); trong lô ⇒ dòng CONCURRENT_WRITE cùng câu.
+- 9.10 Lô Bật / Tắt không so RowVersion đã nạp, nhưng dòng bị người khác sửa / xoá chen giữa lúc bộ chạy lô nạp và lúc ghi ⇒ dòng đó CONCURRENT_WRITE "tải lại" (không "Lỗi xử lý bản ghi" chung); lượt Tắt không cờ là atomic nên cả lô rollback (A-145).
 - 9.3 Gọi thẳng API với mẫu khách sạn khác ⇒ 403; trong lô ⇒ dòng đó NOT_FOUND (R-14-01-1; khuôn dự án).
 - 9.4 Lô Tắt thiếu cờ ⇒ không ghi dòng nào, kể cả dòng không có quy tắc (R-14-01-37); phép kiểm nằm trong giao dịch ghi nên lượt không cờ là atomic (lỗi lúc ghi ⇒ rollback cả lô).
 - 9.7 Xoá lô atomic (luật khung): dòng bị chặn loại từng dòng; lỗi lúc ghi ⇒ rollback cả lô.

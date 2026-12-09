@@ -23,7 +23,8 @@ public partial class FolioService
         Func<APIResponse<TResult>?> validate,
         Func<TimeSpan, Task<FolioAttempt<TResult>>> body,
         CancellationToken ct,
-        Func<TResult, Task>? rebuild = null)
+        Func<TResult, Task>? rebuild = null,
+        Func<APIResponse<TResult>>? onUniqueViolation = null)
         where TResult : class, ICommandRequestResult, new()
     {
         var requestId = CommandRequestGuard.Normalize(rawRequestId);
@@ -69,6 +70,9 @@ public partial class FolioService
                 var replay = await _guard.ReplayAsync<TResult>(requestId, FolioRules.MsgStateFallback, rebuild, ct);
                 if (replay is not null)
                     return replay;
+                // ĐỢT 3 (R-08-06-18 lớp 3): người gọi đổi vi phạm chỉ mục duy nhất thành mã riêng KHÔNG lưu (vd. tiền phòng đã ghi ⇒ TRUNG) thay vì ERR-STATE.
+                if (onUniqueViolation is not null)
+                    return onUniqueViolation();
                 // UX_Transaction_ReferentId_CreateCancel / UX_FolioPageInfo_… / UX_FolioSetting_HotelId: bên thua cuộc đua ⇒ ERR-STATE (lưới an toàn ở CSDL — R-08-04-16).
                 return await _guard.RejectStateAsync<TResult>(requestId, FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback, ct, rebuild);
             }
@@ -79,7 +83,7 @@ public partial class FolioService
 
     /// <summary>
     /// Mở đầu thân giao dịch ghi tiền theo ĐÚNG thứ tự khoá (R-08-02-20): (1) khoá CHIA SẺ <c>TimeSystem</c> và đọc ngày DƯỚI khoá (không có dòng ⇒ <c>NO_SYSTEM_DATE</c>); (2) so <c>ExpectedDate</c> (lệch ⇒ <c>ERR-DAY</c>, KHÔNG lưu);
-    /// (3) khoá hàng đơn (<paramref name="exclusive"/> true cho Refund / Receivable / đền bù / giảm giá phần trăm — đổi số dư bill đang kiểm trần); (4) nạp đơn + phòng-đơn. Trả (ngữ cảnh, ngày hệ thống) hoặc phản hồi dừng.
+    /// (3) khoá hàng đơn (<paramref name="exclusive"/> true cho Refund / Receivable / đền bù / giảm giá phần trăm — đổi số dư bill đang kiểm trần); (3b) khoá CHIA SẺ mọi phòng-đơn của đơn (ĐỢT 3, A-136); (4) nạp đơn + phòng-đơn DƯỚI khoá. Trả (ngữ cảnh, ngày hệ thống) hoặc phản hồi dừng.
     /// </summary>
     private async Task<(FolioContext? Context, DateTime Date, APIResponse<TResult>? Stop)> BeginAsync<TResult>(int reservationId, DateTime? expectedDate, bool exclusive, TimeSpan timeout, CancellationToken ct)
         where TResult : class, ICommandRequestResult, new()
@@ -95,6 +99,9 @@ public partial class FolioService
         await _reservations.RequireSameHotelAsync(reservationId, ct);
         if (!await _rowLock.LockReservationAsync(reservationId, exclusive, timeout, ct))
             return (null, default, Reject<TResult>(FolioRules.CodeHotelMismatch, FolioRules.MsgNotFound));
+        // ĐỢT 3 (A-136 mục 4, drift review #28 / A-134): khoá CHIA SẺ phòng-đơn của đơn TRƯỚC khi đọc trạng thái và TRƯỚC mọi INSERT — cùng thứ tự Reservation → ReservationRoom của K07 / K10, nên
+        // hoàn tác Check-in / Check-out (độc quyền phòng-đơn) và lệnh ghi Folio không chen nhau; trạng thái phòng-đơn của ngữ cảnh đọc DƯỚI khoá này.
+        await _rowLock.LockReservationRoomsSharedAsync(reservationId, timeout, ct);
         var context = await LoadContextAsync(reservationId, ct);
         return context is null
             ? (null, default, Reject<TResult>(FolioRules.CodeHotelMismatch, FolioRules.MsgNotFound))

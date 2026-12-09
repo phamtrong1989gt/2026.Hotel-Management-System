@@ -1,0 +1,73 @@
+<!-- declaration.component.html — M1 «Danh sách khách cần khai báo» (list; ux/kinds/list.md). Hàng tab chung dưới đầu trang (UI-07-01-1). Dải ba thẻ quá hạn (L6: luôn đủ ô, mặc định «0», giữ số cũ khi tải,
+     lỗi giữ ô + «Thử lại» — UI-07-01-5). Hàng chip Trạng thái = <g-status-chips> của LÕI; hai nút lọc nhanh cạnh hàng chip (UI-07-01-3).
+     #findTpl (`[headerFind]`, khoá `<cột>_find`): ô mặc định <g-cell-find> với `param` của cột — KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34): ô khoảng ngày
+     của lõi không cho chọn Từ > Đến; khoảng ngược chỉ lọt qua URL ⇒ màn không gọi máy chủ.
+     #cellTpl: Họ tên (dòng phụ mã đặt phòng; đã dọn / chưa có khách chữ mờ) · Trạng thái (pill + nhãn nhỏ «Cần huỷ khai báo») · Mục còn thiếu (nhãn + lời nhắc ngày sinh). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="declaration.list.emptyFiltered" actionLabel="declaration.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="badge" title="declaration.list.empty" [actionLabel]="hasRole(roleKey['Index']) && !refreshBlock ? 'declaration.refresh.button' : ''" (action)="refresh()" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('fullName') {
+      <div class="g-stack">
+        @if (element.guestKind === 2 && !element.fullName) {
+          <span class="g-text--muted">{{ 'declaration.noGuest' | translate }}</span>
+        } @else {
+          <span [class.g-text--strong]="!element.isPersonalDataCleared" [class.g-text--muted]="element.isPersonalDataCleared" [attr.title]="element.fullName">{{ element.fullName || '—' }}</span>
+        }
+        <span class="g-text--xs g-text--muted">{{ element.bookingReference }}</span>
+      </div>
+    }
+    @case ('status') {
+      <div class="g-stack">
+        <g-cell [col]="col" [value]="element.status" [type]="col.cell_type" [element]="element"></g-cell>
+        @if (element.isCheckinReverted) { <span class="g-text--xs g-text--warning">{{ 'declaration.needCancel' | translate }}</span> }
+      </div>
+    }
+    @case ('missingLabels') {
+      <div class="g-stack">
+        <span [attr.title]="(element.missingLabels || []).join(' · ')">{{ (element.missingLabels || []).join(' · ') || '—' }}</span>
+        @if (element.birthdayHint) { <span class="g-text--xs g-text--muted">{{ element.birthdayHint }}</span> }
+      </div>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'badge'" [title]="'declaration.list.title' | translate" />
+    <app-declaration-tabs page="list" />
+    @if (hasRole(roleKey['Index'])) {
+      <div class="g-cluster g-gap-2" role="group" [attr.aria-label]="'declaration.overdueStrip' | translate" [attr.aria-busy]="countsLoading">
+        <span class="g-text--xs g-text--muted">{{ 'declaration.overdueStrip' | translate }}</span>
+        <g-button type="outlined" size="sm" [color]="(counts?.overdueVietnam ?? 0) > 0 ? 'danger' : 'neutral'" (click)="openOverdue(0)">{{ 'declaration.counts.vietnam' | translate: { n: counts?.overdueVietnam ?? 0 } }}</g-button>
+        <g-button type="outlined" size="sm" [color]="(counts?.overdueForeign ?? 0) > 0 ? 'danger' : 'neutral'" (click)="openOverdue(1)">{{ 'declaration.counts.foreign' | translate: { n: counts?.overdueForeign ?? 0 } }}</g-button>
+        <g-button type="outlined" size="sm" [color]="(counts?.overdueNoGuest ?? 0) > 0 ? 'danger' : 'neutral'" (click)="openOverdue(2)">{{ 'declaration.counts.noGuest' | translate: { n: counts?.overdueNoGuest ?? 0 } }}</g-button>
+        @if (countsError) {
+          <g-button type="text" size="sm" icon="refresh" (click)="loadCounts()">{{ 'declaration.retry' | translate }}</g-button>
+        }
+      </div>
+      <div class="g-cluster g-gap-2">
+        <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="declaration.list.chipsLabel" ariaKey="declaration.chipAria" (chipSelect)="selectStatusChip($event)" />
+        <g-button type="outlined" size="sm" icon="history_toggle_off" toggle [pressed]="quickOn('showObsolete')" [color]="quickOn('showObsolete') ? 'primary' : 'neutral'" (click)="toggleQuick('showObsolete')">{{ 'declaration.quick.showObsolete' | translate }}</g-button>
+        <g-button type="outlined" size="sm" icon="undo" toggle [pressed]="quickOn('onlyCheckinReverted')" [color]="quickOn('onlyCheckinReverted') ? 'primary' : 'neutral'" (click)="toggleQuick('onlyCheckinReverted')">{{ 'declaration.quick.onlyCheckinReverted' | translate }}</g-button>
+      </div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

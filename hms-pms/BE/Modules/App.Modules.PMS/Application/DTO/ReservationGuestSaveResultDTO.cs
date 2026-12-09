@@ -9,6 +9,9 @@ public class ReservationGuestSaveResultDTO : ICommandRequestResult
     public string? Outcome { get; set; }
     public bool NameMismatch { get; set; }
     public List<int> CandidateIds { get; set; } = [];
+
+    /// <summary>Tóm tắt ứng viên trùng (dev 2026-12-03 GAP-1, R-06-09-10 / -11): cùng thứ tự <see cref="CandidateIds"/>; Existing ⇒ đúng hồ sơ đã có. Hồ sơ khác khách sạn / không còn không có ở đây.</summary>
+    public List<ReservationGuestCandidateDTO> Candidates { get; set; } = [];
     public List<string> Messages { get; set; } = [];
     public bool IsDuplicate { get; set; }
     public string ResultCode { get; set; } = CommandRequestGuard.CodeOk;

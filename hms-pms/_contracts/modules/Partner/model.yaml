@@ -33,8 +33,10 @@ root:
     # ── Audit fields (R-03-02-29, A-59) ──
     - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
     - { name: CreatedUser, type: int,         audit: true }
-    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }   # concurrency token (PartnerConfiguration — A-140 C2, A-141); mọi lượt ghi đặt bằng CatalogEditStamp.Next (luôn tăng)
     - { name: UpdatedUser, type: "int?",      audit: true }
+    # ExpectedUpdatedDate: trường CHỈ-Ở-LỆNH của EditPartnerCommand (api.yaml commands; như ConfirmWarnings — không khai ở đây, không lưu, không vào DTO): mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp,
+    # DateTime? + [Required]; thiếu ⇒ «Thiếu mốc thời gian…»; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (field ExpectedUpdatedDate) — dev chốt 2026-12-03 (A-142).
 
   # ─── CHỈ MỤC (R82) — đã có ở DDL + PartnerConfiguration ──
   indexes:
@@ -63,7 +65,7 @@ root:
         permission: Edit
         mutation:
           - { field: Status, value: true }
-          - { field: UpdatedDate, value: now }
+          - { field: UpdatedDate, value: now }   # = CatalogEditStamp.Next(UpdatedDate, CreatedDate, ctx.Now) — mốc luôn tăng (A-141)
           - { field: UpdatedUser, value: currentUser }
         idempotentSkip: "entity => entity.Status == true"
       - name: Deactivate
@@ -73,7 +75,7 @@ root:
         permission: Edit
         mutation:
           - { field: Status, value: false }
-          - { field: UpdatedDate, value: now }
+          - { field: UpdatedDate, value: now }   # = CatalogEditStamp.Next(UpdatedDate, CreatedDate, ctx.Now) — mốc luôn tăng (A-141)
           - { field: UpdatedUser, value: currentUser }
         idempotentSkip: "entity => entity.Status == false"
 

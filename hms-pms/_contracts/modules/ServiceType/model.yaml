@@ -45,6 +45,10 @@ root:
     # Status: Sử dụng / Ngừng sử dụng — phân loại, KHÔNG vòng đời (R-02-09-15, BR-M02-009, A-60) ⇒ KHÔNG stateMachine; mặc định true CHỈ khi THÊM (lệnh Sửa: `bool?` + [Required], KHÔNG `= true` — probe edit-command-bool-default).
     - { name: Status, type: bool, default: true }
 
+    # ── Trường CHỈ-Ở-LỆNH (commandOnly) — KHÔNG map cột DB, KHÔNG lưu, KHÔNG vào DTO đọc ──
+    # ExpectedUpdatedDate: CHỈ lệnh Sửa (api.yaml commands) — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; DateTime? + [Required]; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-140 C2; PRD 9.20).
+    - { name: ExpectedUpdatedDate, type: "DateTime?", required: true, commandOnly: true }
+
     # ── Audit fields (R-02-09-20, A-59) ──
     - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
     - { name: CreatedUser, type: int,         audit: true }
@@ -124,6 +128,9 @@ root:
       - { field: Name, mode: contains }
       - { field: Nature, multiValue: true }     # enum ⇒ ô lọc select CHỌN NHIỀU mặc định (R87 / C33)
       - { field: Status }
+    advancedExclude:   # screens-check C48 (A-140 C8): cột lưới KHÔNG mở ô lọc nâng cao — kèm lý do
+      - { field: RequireRoom, reason: "UI-02-09-5 chỉ nêu tìm ở Mã / Tên / Bản chất / Trạng thái; Gắn phòng suy theo Bản chất — chỉ để xem [AI-PROPOSED] — A-140 C8" }
+      - { field: PaymentKind, reason: "UI-02-09-5 chỉ nêu tìm ở Mã / Tên / Bản chất / Trạng thái; Loại thanh toán chỉ có ở Bản chất Thanh toán — chỉ để xem [AI-PROPOSED] — A-140 C8" }
     defaultSort:
       - { field: Code, direction: asc, order: 1 }    # R-02-09-22 (mặc định của SRS, OQ-M02-022)
     sortableFields: [Code, Name, Nature, RequireRoom, PaymentKind, Status, CreatedDate, UpdatedDate]

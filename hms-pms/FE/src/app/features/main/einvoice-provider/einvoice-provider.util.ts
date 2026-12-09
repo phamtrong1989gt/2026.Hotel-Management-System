@@ -2,10 +2,11 @@
 // giữ / thay / xoá khoá (R-09-04-9), ô khoá khi dòng đã dùng (R-09-04-16), payload đủ trường (kèm mốc đối chiếu), dấu nội dung KHÔNG chứa giá trị khoá, thiết lập, bảng khả năng, trạng thái hiệu lực.
 
 import {
-  ACCOUNT_TAX_CODE_KEY, EINVOICE_SETTING_RANGES,
+  ACCOUNT_TAX_CODE_KEY, EINVOICE_ENVIRONMENT, EINVOICE_SETTING_RANGES, EINVOICE_TEST_ONLY_PROVIDERS,
   type CreateEInvoiceProviderPayload, type EInvoiceProviderAdapterDTO, type EInvoiceProviderConfigDTO, type EInvoiceProviderConfigDetailDTO, type EInvoiceProviderFormValues,
   type EInvoiceProviderKeyInput, type EInvoiceSettingValuesDTO, type EditEInvoiceProviderPayload, type EditEInvoiceSettingPayload,
 } from './einvoice-provider.model';
+import { sameHotel } from '../../shared/catalog-edit-stamp.util';
 
 /** Tiền tố control của khoá riêng trong form phẳng (để máy chủ đặt lỗi đúng ô). */
 export const KEY_CONTROL_PREFIX = 'key_';
@@ -77,12 +78,25 @@ export function adapterOf(adapters: readonly EInvoiceProviderAdapterDTO[], code:
   return adapters.find((a) => a.providerCode === text) ?? null;
 }
 
-/** Mục ô «Nhà cung cấp»: các bộ đã cài; dòng đang sửa mang mã không còn bộ thì thêm chính mã đó (R-09-04-23). */
-export function providerOptions(adapters: readonly EInvoiceProviderAdapterDTO[], currentCode?: string | null): { id: string; name: string }[] {
+/** Bộ chuyển đổi chỉ dùng với nhãn Thử (bộ giả lập SIMULATOR — so đúng chữ như máy chủ). */
+export function isTestOnlyProvider(code: unknown): boolean {
+  return EINVOICE_TEST_ONLY_PROVIDERS.includes(textOf(code));
+}
+
+/** Nhà cung cấp `code` có chọn được cùng môi trường `environment` không: bộ chỉ dùng thử + Thật ⇒ không (SIMULATOR_REAL_ENVIRONMENT — máy chủ vẫn chặn khi lưu); môi trường chưa chọn ⇒ được. */
+export function isProviderAllowed(code: unknown, environment: unknown): boolean {
+  return !(isTestOnlyProvider(code) && intOrNull(environment) === EINVOICE_ENVIRONMENT.That);
+}
+
+/**
+ * Mục ô «Nhà cung cấp»: các bộ đã cài theo thứ tự máy chủ trả (bộ giả lập đứng cuối); dòng đang sửa mang mã không còn bộ thì thêm chính mã đó (R-09-04-23).
+ * Môi trường = Thật ⇒ bỏ bộ chỉ dùng thử (kể cả khi là mã của dòng đang sửa — hộp xoá chọn khi đổi sang Thật).
+ */
+export function providerOptions(adapters: readonly EInvoiceProviderAdapterDTO[], currentCode?: string | null, environment?: unknown): { id: string; name: string }[] {
   const codes = adapters.map((a) => a.providerCode);
   const current = textOf(currentCode);
   if (current !== '' && !codes.includes(current)) codes.push(current);
-  return codes.map((c) => ({ id: c, name: c }));
+  return codes.filter((c) => isProviderAllowed(c, environment)).map((c) => ({ id: c, name: c }));
 }
 
 /** Một ô khoá riêng của hộp. */
@@ -157,7 +171,7 @@ export function buildCreatePayload(
   };
 }
 
-/** Thân lệnh Sửa: như Thêm + trạng thái, mốc đối chiếu CHÉP NGUYÊN từ bản chi tiết đang mở (`expectedIsActive`, `expectedEffectiveTo`) và cờ xác nhận xoá giá trị. */
+/** Thân lệnh Sửa: như Thêm + trạng thái, mốc đối chiếu CHÉP NGUYÊN từ bản chi tiết đang mở (`expectedIsActive`, `expectedEffectiveTo`, `expectedUpdatedDate` — A-140 C2) và cờ xác nhận xoá giá trị. */
 export function buildEditPayload(
   raw: EInvoiceProviderFormValues, fields: readonly KeyFieldState[], cleared: ReadonlySet<string>, requestId: string,
   detail: EInvoiceProviderConfigDetailDTO, confirmRemoveValues = false,
@@ -170,6 +184,7 @@ export function buildEditPayload(
     effectiveTo: momentValue(raw.effectiveTo),
     expectedIsActive: detail.isActive,
     expectedEffectiveTo: detail.effectiveTo ?? null,
+    expectedUpdatedDate: detail.updatedDate ?? detail.createdDate ?? null,   // chuỗi NGUYÊN của máy chủ, không qua Date (mất độ chính xác dưới mili-giây)
     confirmRemoveValues,
   };
 }
@@ -211,14 +226,15 @@ export function matchesItem(item: EInvoiceProviderConfigDTO | null | undefined, 
 }
 
 /**
- * Control hiện được lỗi `server` dưới ô (ô chữ và ô mật khẩu của lõi). Ô chọn, ô ngày giờ (lõi không hiện lỗi `server`) hoặc trường không có control ⇒ `null`: câu của máy chủ lên ghi chú đầu thân
+ * Control hiện lỗi `server` dưới ô: ô chữ, ô mật khẩu và ô chọn «Môi trường» (ct-select-for-storage hiện khoá `server` từ 2026-11-22 — `@core/utils/server-field-error.util`;
+ * lỗi SIMULATOR_REAL_ENVIRONMENT gắn field `EnvironmentLabel`, decisions #33). «Nhà cung cấp», ô ngày giờ hoặc trường không có control ⇒ `null`: câu của máy chủ lên ghi chú đầu thân
  * (đúng F-09-04 Giao diện M2 cho «nhà cung cấp chưa cài» và «khoảng hiệu lực trùng»).
  */
 export function serverFieldControl(field: string, fields: readonly KeyFieldState[]): string | null {
   if (!field) return null;
   if (fields.some((f) => f.keyName === field)) return keyControlName(field);
   const name = field.charAt(0).toLowerCase() + field.slice(1);
-  return ['templateNo', 'seriesSymbol', 'apiEndpoint', 'apiUsername', 'apiSecret'].includes(name) ? name : null;
+  return ['templateNo', 'seriesSymbol', 'apiEndpoint', 'apiUsername', 'apiSecret', 'environmentLabel'].includes(name) ? name : null;
 }
 
 /** Trạng thái hiệu lực của một dòng trên lưới (R-09-04-11; `isEffective` do máy chủ tính). */
@@ -314,4 +330,18 @@ export function settingRange(key: keyof typeof EINVOICE_SETTING_RANGES): { min: 
 export function displayMoment(v: unknown): string {
   const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})$/.exec(minuteOf(v));
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}` : '';
+}
+
+/** Lý do dừng vòng «Lưu thiết lập» sau một `await`: trang đã huỷ · khách sạn đã đổi · đang hỏi «Bỏ thay đổi?» (người dùng chưa quyết) — null = được đi tiếp. */
+export type SettingSaveStop = 'destroyed' | 'hotelChanged' | 'asking' | null;
+
+/**
+ * Hàm làm gì: vòng «Lưu thiết lập» còn được đi tiếp (đọc lại / gộp / gửi PUT / đổ kết quả) không, xét SAU MỖI `await` (lessons #25, A-145 — dev chốt): trang đã huỷ ⇒ dừng im lặng;
+ * khách sạn của thiết lập đang hiện (`shownHotel`, chụp lúc bấm Lưu) khác khách sạn hiện tại ⇒ dừng + báo `einvoice-provider.hotelChanged` (KHÔNG ghi giá trị của khách sạn cũ sang khách sạn mới);
+ * hộp «Bỏ thay đổi?» đang mở ⇒ dừng im lặng. Thứ tự đúng như trên. Không tác dụng phụ.
+ */
+export function settingSaveStop(state: { destroyed: boolean; shownHotel: number | null | undefined; currentHotel: number | null | undefined; asking: boolean }): SettingSaveStop {
+  if (state.destroyed) return 'destroyed';
+  if (!sameHotel(state.shownHotel, state.currentHotel)) return 'hotelChanged';
+  return state.asking ? 'asking' : null;
 }

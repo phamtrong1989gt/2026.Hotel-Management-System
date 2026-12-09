@@ -43,8 +43,11 @@ root:
     # (probe edit-command-bool-default: bỏ trường sẽ lặng lẽ BẬT LẠI tầng đang Ngừng sử dụng). Bật lại cần khu vực cha đang Sử dụng (R-02-03-11); tắt chặn khi còn phòng đang Sử dụng (R-02-03-12).
     - { name: Status, type: bool, default: true }   # R-02-03-11/12/13/15, BR-M02-009/010/012/152; DDL DF_Floor_Status
 
-    # KHÔNG có trường chỉ-ở-lệnh (commandOnly): F-02-03 không có luật xác nhận phụ phía máy chủ ⇒ lệnh Create / Edit suy hoàn toàn từ fields[] (R56):
-    # CreateFloorCommand = [ZoneId, Code, Name, Order, Status]; EditFloorCommand = [Id, Code, Name, Order, Status] (HotelId serverComputed + immutable; ZoneId immutable ⇒ KHÔNG có ở Edit).
+    # Không cờ xác nhận phụ ở máy chủ (F-02-03): CreateFloorCommand = [ZoneId, Code, Name, Order, Status]; EditFloorCommand = [Id, Code, Name, Order, Status, ExpectedUpdatedDate]
+    # (HotelId serverComputed + immutable; ZoneId immutable ⇒ KHÔNG có ở Edit). Edit thêm MỘT trường chỉ-ở-lệnh (A-140 C2):
+    # ── Trường CHỈ-Ở-LỆNH (commandOnly) — KHÔNG map cột DB, KHÔNG lưu, KHÔNG vào DTO đọc ──
+    # ExpectedUpdatedDate: CHỈ lệnh Sửa (api.yaml commands) — mốc khoá lạc quan = UpdatedDate (chưa sửa ⇒ CreatedDate) lúc mở hộp, giao diện gửi NGUYÊN chuỗi; DateTime? + [Required]; lệch theo tick / người khác ghi chen ⇒ ERR-STATE (A-140 C2; PRD 9.20).
+    - { name: ExpectedUpdatedDate, type: "DateTime?", required: true, commandOnly: true }
 
     # ── Audit fields (R-02-03-16, A-59) ──
     - { name: CreatedDate, type: DateTime,    audit: true, sqlType: "datetime2" }
@@ -122,6 +125,10 @@ root:
       - { field: Code, mode: contains }
       - { field: Name, mode: contains }
       - { field: Status }
+    advancedExclude:   # screens-check C48 (A-140 C8): cột lưới KHÔNG mở ô lọc nâng cao — kèm lý do
+      - { field: Order, reason: "UI-02-03-3: Thứ tự chỉ để sắp, không có ô tìm — A-140 C8" }
+      - { field: CreatedDate, reason: "UI-02-03-3 chỉ nêu tìm ở Khu vực / Mã / Tên / Trạng thái; cột ngày chỉ để xem — A-140 C8" }
+      - { field: UpdatedDate, reason: "UI-02-03-3 chỉ nêu tìm ở Khu vực / Mã / Tên / Trạng thái; cột ngày chỉ để xem — A-140 C8" }
     defaultSort:
       - { field: Order, direction: asc, order: 1 }    # R-02-03-18: Order tăng dần rồi Code (OQ-M02-022 mở nhưng không đổi trang_thai)
       - { field: Code, direction: asc, order: 2 }

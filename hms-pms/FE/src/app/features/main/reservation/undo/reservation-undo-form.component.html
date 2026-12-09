@@ -1,0 +1,55 @@
+<!-- undo/reservation-undo-form.component.html — ĐỢT 3 (A-127) hộp hoàn tác MỘT phòng-đơn (dialog-md). dev chốt 2026-12-03 (decisions #92, review A7); đợt 2 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ2»): dải ngữ cảnh 2×2 ở đầu hộp
+     (Phòng · Trạng thái cũ → mới / mốc + hạn hoàn tác · Ngày HT — tiêu đề dài nên «Ngày HT» là một ô, không phải badge) → hậu quả → MỘT hộp «Cần lưu ý» → Lý do* (tooltip, lỗi đỏ trên ô). Chặn ⇒ MỘT note lỗi (+ «Mở Folio» khi có quyền)
+     và chân «Đóng» · «Tải lại» (MỘT chỗ). Nút «Hoàn tác …» ĐỎ (Đ2-1, dev chốt 2026-12-09 — thay phần màu của decisions #92). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="undo" [close]="close.bind(this)">
+  <app-reservation-context-band summary-band [cells]="band" [perRow]="2" />
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    @if (loading) {
+      <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="5" height="28px" />
+    } @else if (failed) {
+      <g-error-state compact title="reservation.undo.loadError" (retry)="loadPrecheck()" />
+    } @else if (precheck) {
+      @if (precheck.blockCode) {
+        <div class="g-note g-note--error" role="alert">
+          <mat-icon>block</mat-icon>
+          <div class="g-note__body">
+            <span>{{ precheck.blockMessage }}</span>
+            @if (folioAllowed) { <div class="g-cluster g-mt-2"><g-button type="outlined" size="sm" icon="open_in_new" (click)="openFolio()">{{ 'reservation.checkOut.openFolio' | translate }}</g-button></div> }
+          </div>
+        </div>
+      } @else {
+        <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ ('reservation.undo.consequence.' + precheck.kind) | translate: { minutes: precheck.undoWithinMinutes } }}</span></div>
+        @if (precheck.warnings.length > 0) {
+          <div class="g-note g-note--warn" role="status">
+            <mat-icon>info</mat-icon>
+            <div class="g-note__body">
+              <span class="g-note__title">{{ 'reservation.dlg.attention' | translate: { n: precheck.warnings.length } }}</span>
+              <ul class="g-meta-list g-meta-list--wrap g-m-0">
+                @for (w of precheck.warnings; track w) { <li class="g-meta-list__row g-meta-list__row--warn"><mat-icon aria-hidden="true">chevron_right</mat-icon><span class="g-meta-list__value">{{ w }}</span></li> }
+              </ul>
+            </div>
+          </div>
+        }
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" [labelTooltip]="'reservation.dlg.reasonTip' | translate" />
+        </div>
+      }
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.undo.dismiss' | translate }}</g-button>
+  @if (precheck && !precheck.blockCode && permitted) {
+    <g-button shape="pill" raised icon="undo" [disabled]="hotelChanged || busy || loading || locked" (click)="confirm()" color="danger">{{ confirmText }}</g-button>
+  } @else if (reloadable || precheck?.blockCode) {
+    <!-- vướng đã biết (vd còn giao dịch / phí huỷ / phòng bị giữ) hoặc ERR-STATE / ERR-DAY: xử lý ở Folio rồi đọc lại xem trước — MỘT nút Tải lại (A7-5) -->
+    <g-button shape="pill" raised icon="refresh" [disabled]="busy || loading" (click)="loadPrecheck()">{{ 'reservation.reload' | translate }}</g-button>
+  }
+</mat-dialog-actions>

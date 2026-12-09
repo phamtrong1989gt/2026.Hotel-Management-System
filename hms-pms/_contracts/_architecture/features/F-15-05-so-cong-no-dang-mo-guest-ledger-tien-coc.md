@@ -26,6 +26,8 @@ open: []
 
 # F-15-05 — Sổ công nợ đang mở (Guest Ledger, tiền cọc nhận trước và City Ledger)
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho Lễ tân và Kế toán xem công nợ đang mở của MỘT khách sạn trên ba thẻ. **Guest Ledger** liệt kê số dư các bill của khách đang ở (mỗi bill một dòng, không gộp theo Folio) để xử lý trước Check-out. **Tiền cọc nhận trước** liệt kê tiền khách đã đặt cọc cho đơn chưa Check-in. **City Ledger** liệt kê công nợ phải thu theo đối tác do dịch vụ Receivable ghi, đã trừ phiếu thu công nợ, kèm tuổi nợ. Báo cáo chỉ đọc qua khung nhìn của module khác, không ghi dữ liệu, không ghi thu hay đảo phiếu (thuộc MOD-08) và không lưu số liệu (BR-M15-004).
 

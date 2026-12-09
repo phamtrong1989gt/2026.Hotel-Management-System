@@ -1,6 +1,7 @@
 {
   "ticket-price-for-day": {
     "title": "Giá theo ngày",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "title-l": "Giá theo ngày",
     "helpTitle": "Giá theo ngày",
     "helpBody": "Chọn khoảng ngày (tối đa 92 ngày), loại phòng và một nhóm nguồn khách rồi bấm Tìm kiếm.\nLưu tạm chỉ tính trên màn hình; Áp dụng mới ghi vào hệ thống.\nGiá mới chỉ áp cho đơn tạo sau lúc lưu; đơn đã đặt giữ giá đã chốt.\nSao chép giá chép sang nhóm hoặc khoảng ngày khác, có bước xem trước.",

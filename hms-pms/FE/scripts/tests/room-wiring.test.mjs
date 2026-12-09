@@ -58,11 +58,11 @@ test('B24 Ngừng sử dụng hàng loạt: createGuardedBulkConfirm + countRefe
   assert.match(list, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)/);
   assert.match(list, /i18nPrefix: 'room\.confirm\.deactivateBulk'/);
   assert.match(list, /summaryParams: \{ gate: gateText \}/);
-  assert.match(list, /proceed: \(track\) => this\.runBulk\(label, ids, \(rows\) => track\(this\.service\.batchDeactivate\(rows\)\)\)/);
+  assert.match(list, /proceed: \(track\) => \{\s*if \(turn !== this\.hotelTurn\) return;[\s\S]{0,200}?this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => track\(this\.service\.batchDeactivate\(rows\)\)\)\)/);
   assert.match(list, /this\.service\.checkGate\(ids, ROOM_GATE_KIND\.Deactivate\)/);
   const body = bodyOf(list, 'async bulkDeactivate\\(\\)', '  ');
   assert.ok(body.indexOf('previewGate(') > 0 && body.indexOf('previewGate(') < body.indexOf('this.deactivate.run('), 'cổng phải được xem trước TRƯỚC khi hỏi B24');
-  assert.match(body, /if \(gate === null\) return;/, 'không đọc được cổng ⇒ KHÔNG ghi (fail-closed)');
+  assert.match(body, /if \(gate === null \|\| turn !== this\.hotelTurn\) return;/, 'không đọc được cổng ⇒ KHÔNG ghi (fail-closed); đã đổi khách sạn ⇒ bỏ');
   assert.ok(!/blockedBy/.test(list), 'Room không có activeCount ⇒ không blockedBy');
 });
 
@@ -108,9 +108,10 @@ test('Ba ô lọc Khu vực / Tầng / Loại phòng: chọn MỘT qua API, đú
   assert.match(list, /col\('zoneName', \{[^}]*sortable: false[^}]*find: findSelectApi\(ROOM_ZONE_FILTER_API, \{ param: 'zoneId' \}\)/);
   assert.match(list, /col\('floorName', \{[^}]*sortable: false[^}]*find: findSelectApi\(floorFilterApi\(null\), \{ param: 'floorId' \}\)/);
   assert.match(list, /col\('roomTypeName', \{[^}]*sortable: false[^}]*find: findSelectApi\(ROOM_TYPE_FILTER_API, \{ param: 'roomTypeId' \}\)/);
-  assert.match(model, /ROOM_ZONE_FILTER_API = 'api\/main\/Room\/SearchZones'/);
+  assert.match(model, /ROOM_ALL_STATES_PARAM = 'activeOnly=false'/);   // ô lọc chọn được cả mục đã Ngừng sử dụng (review Room 2026-12-02)
+  assert.match(model, /ROOM_ZONE_FILTER_API = `api\/main\/Room\/SearchZones\?\$\{ROOM_ALL_STATES_PARAM\}`/);
   assert.match(model, /ROOM_FLOOR_FILTER_API = 'api\/main\/Room\/SearchFloors'/);
-  assert.match(model, /ROOM_TYPE_FILTER_API = 'api\/main\/Room\/SearchRoomTypes'/);
+  assert.match(model, /ROOM_TYPE_FILTER_API = `api\/main\/Room\/SearchRoomTypes\?\$\{ROOM_ALL_STATES_PARAM\}`/);
 });
 
 test('Ô lọc Tầng dựng lại theo khu vực đang lọc: search() và setDefaultFind() đều gọi syncFloorFilter; hàm đó dùng floorFilterApi + bỏ floorId cũ + updateTableColumns', () => {
@@ -149,8 +150,8 @@ test('Mở hộp: Thêm = dialog-lg (kèm prefillRoomTypeId từ bộ lọc), S�
 });
 
 test('decisions #14 hàng loạt «nhập MỘT giá trị»: màn gọi runBulk với batchChangeRoomType / batchAssignNote SAU khi hộp đóng kèm giá trị; HỘP không gọi API ghi nào', () => {
-  assert.match(bodyOf(list, '\\n  bulkChangeType\\(\\) \\{', '  '), /if \(res\?\.roomTypeId\) this\.runBulk\(label, ids, \(rows\) => this\.service\.batchChangeRoomType\(rows, res\.roomTypeId!\)\)/);
-  assert.match(bodyOf(list, '\\n  bulkAssignNote\\(\\) \\{', '  '), /if \(res\?\.advancedNoteId\) this\.runBulk\(label, ids, \(rows\) => this\.service\.batchAssignNote\(rows, res\.advancedNoteId!\)\)/);
+  assert.match(bodyOf(list, '\\n  bulkChangeType\\(\\) \\{', '  '), /if \(res\?\.roomTypeId && turn === this\.hotelTurn\) this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchChangeRoomType\(rows, res\.roomTypeId!\)\)\)/);
+  assert.match(bodyOf(list, '\\n  bulkAssignNote\\(\\) \\{', '  '), /if \(res\?\.advancedNoteId && turn === this\.hotelTurn\) this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchAssignNote\(rows, res\.advancedNoteId!\)\)\)/);
   assert.ok(!/batch(ChangeRoomType|AssignNote|Deactivate)|createRange|\.create\(|\.edit\(/.test(bulk), 'hộp M4a / M4b không được ghi gì — chỉ đóng kèm giá trị');
   assert.match(bulk, /this\.service\.checkGate\(this\.data\.roomIds, ROOM_GATE_KIND\.ChangeRoomType\)/);
   assert.match(bodyOf(bulk, 'get canConfirm\\(\\)', '  '), /this\.gateState === 'ready'[\s\S]*this\.summary\.valid \+ this\.summary\.warning > 0[\s\S]*this\.summary\.warning === 0 \|\| this\.form\.get\('ack'\)\?\.value === true/, 'khoá nút chạy khi cổng chưa đọc được / mọi phòng Chặn / chưa tích «đã đọc cảnh báo»');
@@ -163,7 +164,7 @@ test('lessons #13 / R-02-05-11: Sửa LUÔN dựng thân bằng buildEditPayload
   assert.match(edit, /firstValueFrom\(this\.service\.create\(buildCreatePayload\(this\.form\.getRawValue\(\)\)\)\)/);
   const body = bodyOf(edit, 'private async saveEdit\\(\\)', '  ');
   assert.match(body, /let confirmWarnings = false;/);
-  assert.match(body, /return firstValueFrom\(this\.service\.edit\(buildEditPayload\(raw, confirmWarnings\)\)\);/);
+  assert.match(body, /firstValueFrom\(this\.service\.edit\(withEditStamp\(buildEditPayload\(raw, confirmWarnings\), this\.data\?\.dto\)\)\)/, 'lệnh Sửa LUÔN mang expectedUpdatedDate (khoá lạc quan)');
   const iBlock = body.indexOf("mode === 'block'");
   const iAsk = body.indexOf('askStillSave(');
   const iTrue = body.indexOf('confirmWarnings = true');
@@ -216,14 +217,20 @@ test('R-02-05-13 ô Mã: Sửa KHOÁ ngay khi mở (trước initFormWithDto), m
   assert.ok(init.indexOf("this.form.get('code')?.disable({ emitEvent: false })") >= 0 && init.indexOf("this.form.get('code')?.disable") < init.indexOf('this.initFormWithDto('), 'khoá TRƯỚC khi dựng controlOptions');
   const after = bodyOf(edit, 'private afterLoaded\\(rs: unknown\\): void', '  ');
   assert.match(after, /this\.responseAdapter\.mutation\(rs\)\.ok \? this\.responseAdapter\.payload<RoomDTO \| null>\(rs\) : null/);
-  assert.match(after, /if \(count === 0\) code\?\.enable\(\{ emitEvent: false \}\);/);
+  assert.match(after, /if \(codeEditableAfterLoad\(count\)\) code\?\.enable\(\{ emitEvent: false \}\);\s*else code\?\.disable\(\{ emitEvent: false \}\);/, 'nạp lại thấy còn tham chiếu ⇒ KHOÁ lại (A-145)');
+  assert.doesNotMatch(after.replace('else code?.disable({ emitEvent: false });', ''), /else code\?\.disable/, 'đột biến bỏ nhánh khoá lại thì regex trên phải đỏ');
   assert.match(after, /this\.updateControlOptionsValueByName\('code'\)/);
   assert.ok(!/this\.data\?*\.dto\??\.referenceCount/.test(after), 'KHÔNG đọc referenceCount của dòng lưới (mặc định 0 ⇒ mở khoá nhầm)');
   assert.match(editHtml, /\[note\]="codeNote"/);
 });
 
 test('M2a Xoá: footer chuẩn + [beforeDelete]="checkDelete" (deleteGate đếm CountReferences) + confirmMessage; Thêm mới ⇒ chặn (chưa có Id); lưu xong đóng hộp, nhảy tới ô lỗi', () => {
-  assert.match(editHtml, /<g-dialog-footer [^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[saveApi\]="saveApi"[^>]*\[hideSaveNew\]="true" \[jumpToInvalid\]="true"/);
+  assert.match(editHtml, /<g-dialog-footer [^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[saveApi\]="saveApi" \[jumpToInvalid\]="true"/);
+  // UL22 (lõi 2026-11-30): đủ nút — KHÔNG ẩn nút phụ. «Lưu và thêm mới» ⇒ danh sách Tầng về rỗng (khu vực trống) + điền lại Loại phòng theo bộ lọc như lúc mở.
+  assert.doesNotMatch(editHtml, /hideSaveNew/);
+  const resetNext = bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  ');
+  assert.match(resetNext, /if \(!this\.isCreate\) return;\s*this\.zoneId\$\.next\(null\);/);
+  assert.match(resetNext, /positiveIntOrNull\(this\.data\?\.prefillRoomTypeId\)[\s\S]*list\.some\(\(t\) => t\.id === prefill\)[\s\S]*ctrl\.setValue\(prefill\)/);
   assert.match(editHtml, /\[roleDelete\]="data\.roleKey\.Delete" \[roleEdit\]="data\.roleKey\.Edit"/);
   assert.match(edit, /this\.refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'room\.deleteBlocked' \}\)/);
   assert.match(edit, /if \(!id\) return \{ ok: false \};/);
@@ -231,9 +238,22 @@ test('M2a Xoá: footer chuẩn + [beforeDelete]="checkDelete" (deleteGate đếm
   assert.match(editHtml, /<g-dialog-header [^>]*\[actions\]="dialogHeaderActions"[^>]*\[roleCheck\]="hasRole\.bind\(this\)"/);
 });
 
-test('decisions #1 / #20 hai khối con: có mặt trong hộp Sửa, KHOÁ thật khi Thêm, quyền theo controller CON (không roleKey của Room), service riêng, KHÔNG route / menu riêng', () => {
-  assert.match(editHtml, /<app-room-connection-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="isCreate"[^>]*\[canView\]="hasRole\(connectionKeys\.Index\)" \[canAdd\]="hasRole\(connectionKeys\.Edit\)" \[canRemove\]="hasRole\(connectionKeys\.Delete\)"/);
-  assert.match(editHtml, /<app-room-note-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="isCreate"[^>]*\[canView\]="hasRole\(noteKeys\.Index\)" \[canAdd\]="hasRole\(noteKeys\.Edit\)" \[canRemove\]="hasRole\(noteKeys\.Delete\)"/);
+test('decisions #1 / #20 hai khối con: có mặt trong hộp Sửa, KHOÁ thật khi Thêm VÀ khi đã đổi khách sạn (hotelChanged), quyền theo controller CON (không roleKey của Room), service riêng, KHÔNG route / menu riêng', () => {
+  // review Room 2026-12-02 mục 2: đổi khách sạn khi hộp Sửa mở ⇒ khối con cũng khoá (không Thêm / Gỡ cho phòng của khách sạn cũ).
+  assert.match(editHtml, /<app-room-connection-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="isCreate \|\| hotelChanged"[^>]*\[canView\]="hasRole\(connectionKeys\.Index\)" \[canAdd\]="hasRole\(connectionKeys\.Edit\)" \[canRemove\]="hasRole\(connectionKeys\.Delete\)"/);
+  assert.match(editHtml, /<app-room-note-block [^>]*\[roomId\]="recordId \|\| null"[^>]*\[disabled\]="isCreate \|\| hotelChanged"[^>]*\[canView\]="hasRole\(noteKeys\.Index\)" \[canAdd\]="hasRole\(noteKeys\.Edit\)" \[canRemove\]="hasRole\(noteKeys\.Delete\)"/);
+  assert.match(edit, /^\s*hotelChanged = false;$/m, 'tên thuộc tính mẫu HTML dùng phải có thật trên component');
+  // review Room 2026-12-02 (câu khoá): đã đổi khách sạn ⇒ khối con KHÔNG được nói «Lưu phòng trước…» — cha truyền lý do khoá [hotelChanged], khối hiện câu theo blockLockKey (Thêm ⇒ saveFirst).
+  assert.match(editHtml, /<app-room-connection-block [^>]*\[disabled\]="isCreate \|\| hotelChanged" \[hotelChanged\]="hotelChanged"/);
+  assert.match(editHtml, /<app-room-note-block [^>]*\[disabled\]="isCreate \|\| hotelChanged" \[hotelChanged\]="hotelChanged"/);
+  for (const [name, ts, html] of [['connection', connBlock, connBlockHtml], ['note', noteBlock, noteBlockHtml]]) {
+    assert.match(ts, /readonly hotelChanged = input\(false, \{ transform: booleanAttribute \}\);/, name + ': input hotelChanged');
+    assert.match(ts, /protected readonly lockKey = computed\(\(\) => blockLockKey\(this\.hotelChanged\(\)\)\);/, name + ': lockKey theo blockLockKey');
+    assert.match(html, /@if \(disabled\(\)\) \{\s*<p class="g-text--xs g-text--muted">\{\{ lockKey\(\) \| translate \}\}<\/p>/, name + ': câu khoá đọc lockKey()');
+    assert.ok(!html.includes('room.blocks.saveFirst'), name + ': không còn cứng câu saveFirst trong mẫu');
+    assert.match(html, /<div class="g-cluster g-cluster--between">/, name + ': giữ hàng tiêu đề .g-cluster--between');
+  }
+  for (const lang of ['vi', 'en']) assert.equal(typeof i18n(lang).room.blocks.hotelChanged, 'string', 'room.blocks.hotelChanged thiếu ở ' + lang + '.json');
   assert.match(edit, /childRoleKeys\(src, 'RoomConnection'\)[\s\S]*childRoleKeys\(src, 'RoomAdvancedNote'\)/);
   assert.ok(!/\bRoomService\b/.test(connBlock + noteBlock + connPick + notePick), 'khối con gọi service của controller CON');
   assert.match(connBlock, /providers: \[RoomConnectionService\]/);
@@ -242,12 +262,21 @@ test('decisions #1 / #20 hai khối con: có mặt trong hộp Sửa, KHOÁ th�
   assert.match(noteService, /\/api\/main\/RoomAdvancedNote/);
   assert.match(connService, /removePair\(roomId: number, otherRoomId: number\)[\s\S]*http\.delete[\s\S]*`\$\{this\.url\}\/Delete\/\$\{roomId\}\/\$\{otherRoomId\}`/);
   assert.match(noteService, /removeNote\(roomId: number, advancedNoteId: number\)[\s\S]*http\.delete[\s\S]*`\$\{this\.url\}\/Delete\/\$\{roomId\}\/\$\{advancedNoteId\}`/);
-  for (const block of [connBlock, noteBlock]) assert.match(block, /const active = this\.canView\(\) && !this\.disabled\(\) && id !== null;/, 'khối khoá / thiếu quyền ⇒ không gọi mạng');
+  for (const block of [connBlock, noteBlock]) {
+    assert.match(block, /const active = blockActive\(this\.state\(\)\);\s*untracked\(\(\) => \(active \? this\.reload\(\) : this\.clear\(\)\)\);/, 'khối khoá / thiếu quyền ⇒ không gọi mạng');
+    assert.match(block, /return \{ canView: this\.canView\(\), disabled: this\.disabled\(\), roomId: this\.roomId\(\) \};/, 'state() đọc signal HIỆN HÀNH');
+    assert.match(bodyOf(block, 'private clear\\(\\): void', '  '), /this\.loadSub\?\.unsubscribe\(\);/, 'khoá ⇒ huỷ lần tải đang bay (A-145)');
+    assert.match(bodyOf(block, '  reload\\(\\): void', '  '), /if \(id === null \|\| !blockActive\(this\.state\(\)\)\) return;/, 'reload() không gọi mạng khi khối đã khoá (A-145)');
+    assert.match(block, /afterClosed\(\)\.subscribe\(\(res\) => \{ if \(res && blockActive\(this\.state\(\)\)\) this\.reload\(\); \}\)/, 'hộp chọn đóng khi khối đã khoá ⇒ không tải lại (A-145)');
+  }
   for (const html of [connBlockHtml, noteBlockHtml]) {
     assert.match(html, /@if \(canView\(\)\)/);
     assert.match(html, /\[disabled\]="disabled\(\) \|\| busy\(\)"/, 'nút Thêm khoá thật khi đang Thêm phòng');
     assert.match(html, /@if \(canRemove\(\)\)/);
     assert.match(html, /<g-simple-table /);
+    // review Room 2026-12-02 mục 6: khối con ở NGOÀI form.body-modal ⇒ lõi không cấp nhịp; khoảng trên = lớp lõi g-mt-6 (--g-space-6, cùng nhịp nhóm ↔ nhóm trong dialog), không px / style riêng.
+    assert.match(html, /<section class="g-fg g-mt-6">/, 'khối con phải cách khối trên bằng g-mt-6');
+    assert.ok(!/style=|\d+px/.test(html), 'không style inline / px cứng');
   }
   assert.ok(!/path: '(room-connection|room-advanced-note|roomconnection|roomadvancednote)'/i.test(routes), 'hai khối con KHÔNG có route riêng');
   assert.equal((routes.match(/path: 'room',/g) ?? []).length, 1);
@@ -258,7 +287,10 @@ test('Hộp con: xác nhận gỡ (M7 / M10) bằng ConfirmationDialogComponent 
   for (const [block, remove] of [[connBlock, 'removePair'], [noteBlock, 'removeNote']]) {
     const body = bodyOf(block, 'async remove\\(row', '  ');
     assert.ok(body.indexOf('ConfirmationDialogComponent') > 0 && body.indexOf('ConfirmationDialogComponent') < body.indexOf(`this.service.${remove}(`), 'hỏi xác nhận TRƯỚC khi gỡ');
-    assert.match(body, /if \(ok !== true\) return;/);
+    // A-145: lượt Gỡ đi qua helper chung removeFromBlock (kiểm lại khối sau xác nhận, chỉ tải lại khi khối còn mở) — hành vi canh ở room-note-options.test.mjs.
+    assert.match(body, /if \(this\.busy\(\) \|\| !blockActive\(this\.state\(\)\)\) return;\s*await removeFromBlock\(\{/);
+    assert.match(body, /\{ defaultValue: false \}\)\) === true,\s*state: \(\) => this\.state\(\),/);
+    assert.match(body, /locked: \(\) => this\.snack\.warn\(\{ title: this\.translate\.instant\(this\.lockKey\(\)\) \}\)/);
   }
   assert.match(connBlock, /data: \{ roomId: id, roomCode: this\.roomCode\(\), roleKey: keys,/);
   assert.match(noteBlock, /data: \{ roomId: id, roomCode: this\.roomCode\(\), roleKey: keys,/);
@@ -327,4 +359,73 @@ test('i18n: mọi khoá `room.*` viết nguyên chữ trong mã (ts + html) đ�
       else assert.ok(typeof v === 'string' && v.length > 0, `thiếu khoá ${key} (${lang})`);
     }
   }
+});
+
+// ── review Room 2026-12-02 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('Khoá lạc quan (A-140 C2): Sửa gửi withEditStamp(…, data.dto); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi + trả null (không đóng hộp)', () => {
+  const body = bodyOf(edit, 'private async saveEdit\\(\\)', '  ');
+  assert.match(body, /isStaleReply\(this\.responseAdapter\.mutation\(res\)\) \? this\.reloadAfterStale\(res\) : res/);
+  const reload = bodyOf(edit, 'private async reloadAfterStale\\(', '  ');
+  assert.match(reload, /this\.gSnack\.warn\(/);
+  assert.match(reload, /await this\.reloadDetailAfterCreate\(\)/);
+  assert.match(reload, /return null;/);
+  assert.match(edit, /from '\.\.\/\.\.\/\.\.\/shared\/catalog-edit-stamp\.util'/);
+});
+
+test('Đổi khách sạn khi HỘP SỬA mở: hotelChanged (sameHotel) chặn Lưu / Xoá — kiểm lại SAU mỗi await (xem trước cổng, hộp «Vẫn lưu»), deleteApi, checkDelete', () => {
+  assert.match(edit, /private readonly openedDepartment = this\.roleContext\.currentDepartment;/);
+  assert.match(edit, /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;/);
+  assert.match(edit, /override saveApi = \(isEdit: boolean\): any => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/);
+  const body = bodyOf(edit, 'private async saveEdit\\(\\)', '  ');
+  const iPreview = body.indexOf('await this.previewChange(');
+  const iCheck1 = body.indexOf('if (this.hotelChanged)', iPreview);
+  const iAsk = body.indexOf('askStillSave(');
+  const iCheck2 = body.indexOf('if (this.hotelChanged)', iAsk);
+  const iEdit = body.indexOf('this.service.edit(');
+  assert.ok(iPreview > 0 && iCheck1 > iPreview && iCheck1 < iAsk, 'kiểm hotelChanged ngay sau xem trước cổng, TRƯỚC hộp hỏi');
+  assert.ok(iCheck2 > iAsk && iCheck2 < iEdit, 'kiểm lại sau hộp «Vẫn lưu», TRƯỚC khi gửi Edit');
+  assert.match(edit, /override deleteApi = \(done: \(res: any\) => void\): void => \{\s*if \(this\.hotelChanged\)/);
+  assert.match(edit, /checkDelete = async \(\): Promise<DeleteGateResult> => \{[\s\S]*?if \(this\.hotelChanged\) return \{ ok: false/);
+});
+
+test('decisions #29: hộp THÊM ẨN công tắc Trạng thái (@if (!isCreate)) và lệnh Thêm KHÔNG có status; RoomCreatePayload không khai status', () => {
+  assert.match(editHtml, /@if \(!isCreate\) \{\s*<div class="ct-toggle-field"><ct-field type="toggle" \[options\]="controlOptions\.status" \/><\/div>\s*\}/);
+  assert.doesNotMatch(util, /status: raw\['status'\] !== false/);
+  assert.match(model, /export interface RoomCreatePayload \{[^}]*\}/);
+  assert.doesNotMatch(model.match(/export interface RoomCreatePayload \{[^}]*\}/)[0], /status/);
+});
+
+test('Đổi khách sạn khi LƯỚI mở (A-140 C7, lessons #25): onContextChanged tăng hotelTurn, xoá dòng + bỏ chọn + đặt lại chip và bộ lọc (setDefaultFind); lệnh ghi hàng loạt qua sameTurn; hộp B24 / đếm kiểm lượt', () => {
+  const ctx = bodyOf(list, 'protected override onContextChanged\\(', '  ');
+  assert.match(ctx, /if \(change\.kind !== 'account'\) return;/);
+  assert.match(ctx, /this\.hotelTurn\+\+;/);
+  assert.match(ctx, /this\.listData = \[\];/);
+  assert.match(ctx, /this\.selection\.clear\(\);/);
+  assert.match(ctx, /this\.noActiveZone = null;/);
+  assert.match(ctx, /this\.startStatusChips\(\);/);
+  assert.match(ctx, /this\.setDefaultFind\(\);/);
+  assert.match(ctx, /this\.zoneCheckSub\?\.unsubscribe\(\);/);
+  assert.match(list, /private sameTurn<R>\(turn: number, call: \(\) => Observable<R>\): Observable<R> \{\s*if \(turn === this\.hotelTurn\) return call\(\);\s*this\.gSnack\.warn\(\{ title: this\.translate\.instant\('room\.hotelChanged'\) \}\);\s*return EMPTY;\s*\}/,
+    'review Room 2026-12-02 mục 3: «Thử lại» của bảng kết quả lô sau khi đổi khách sạn ⇒ BÁO room.hotelChanged trước khi trả nguồn rỗng (runBulk lõi đóng hộp — không được im lặng)');
+  assert.match(list, /this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchChangeRoomType\(rows, res\.roomTypeId!\)\)\)/);
+  assert.match(list, /this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => this\.service\.batchAssignNote\(rows, res\.advancedNoteId!\)\)\)/);
+  assert.match(list, /this\.runBulk\(label, ids, \(rows\) => this\.sameTurn\(turn, \(\) => this\.roomBlockService\.batchCreate\(rows, values\)\)\)/);
+  assert.match(list, /proceed: \(track\) => \{\s*if \(turn !== this\.hotelTurn\) return;[\s\S]{0,200}?this\.sameTurn\(turn, \(\) => track\(this\.service\.batchDeactivate\(rows\)\)\)/);
+  assert.match(list, /countApi: \(rows\) => this\.service\.countReferencesBatch\(rows\)\.pipe\(takeWhile\(\(\) => turn === this\.hotelTurn\)\)/);
+  assert.match(list, /if \(gate === null \|\| turn !== this\.hotelTurn\) return;/);
+});
+
+test('Đổi khách sạn khi hộp HÀNG LOẠT / TẠO THEO DẢI mở: roomContextEffect + hotelChanged khoá nút chạy (canConfirm / canPreview / canCreate), confirm() chặn; hộp Đổi loại cũng nạp lại Loại phòng', () => {
+  assert.match(bulk, /const effect = roomContextEffect\(change, this\.openedDepartment, this\.roleContext\.currentDepartment\);/);
+  assert.match(bulk, /if \(effect\.hotelChanged\) this\.hotelChanged = true;/);
+  assert.match(bulk, /if \(this\.isChangeType\) \{[\s\S]*?if \(effect\.clearCatalogSelection\) this\.form\.get\('roomTypeId'\)\?\.setValue\(null\);[\s\S]*?if \(effect\.reloadLookups\) this\.roomTypeOptions\$ = this\.loadRoomTypes\(\);/);
+  assert.match(bulk, /get canConfirm\(\): boolean \{\s*if \(this\.hotelChanged\) return false;/);
+  assert.match(bulk, /confirm\(\): void \{\s*if \(this\.hotelChanged\)/);
+  assert.match(bulkHtml, /@if \(hotelChanged\)/);
+  assert.match(range, /const effect = roomContextEffect\(change, this\.openedDepartment, this\.roleContext\.currentDepartment\);/);
+  assert.match(range, /return !this\.hotelChanged && this\.form\.valid && isRangePayloadValid\(this\.payload\(\)\) && !this\.busy;/);
+  assert.match(range, /return !this\.hotelChanged && this\.step === 'preview' && this\.result\?\.canCreate === true/);
+  assert.match(range, /if \(this\.hotelChanged\) return;/);
+  assert.match(rangeHtml, /@if \(hotelChanged\)/);
 });

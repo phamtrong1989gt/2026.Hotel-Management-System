@@ -71,6 +71,7 @@ relations: []
 #    = 0 ⇒ hộp xác nhận, đồng ý ⇒ Delete (R-01-02-9; F-01-02 luồng Xoá).
 # M4 Cảnh báo ngừng sử dụng khi còn tham chiếu (confirm, dialog-md, Xác nhận / Từ chối): Lưu ở M2 với Status bật→tắt ⇒ CountReferences; > 0 ⇒ hộp này
 #    "Bản ghi đang được N bản ghi khác sử dụng" + số theo từng bảng; Xác nhận ⇒ Edit; Từ chối ⇒ không ghi, giữ M2 (R-01-02-8, BR-M01-039).
+#    M3 / M4 ở FE dùng helper lõi `@ui/dialogs/count-confirm` (createCountConfirm: deleteGate · inDialog — khuôn PaymentMethod, A-145): đếm lỗi HOẶC `data` không phải mảng ⇒ KHÔNG ghi / KHÔNG xoá (fail-closed).
 # `trigger`: khung chỉ có row | page | bulk; cả hai hộp mở từ hộp sửa của MỘT dòng ⇒ `row` [AI-PROPOSED] (DEVIATION D5).
 extraScreens:
   - name: GuestClassDeleteConfirm

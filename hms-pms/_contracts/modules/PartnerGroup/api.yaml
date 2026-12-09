@@ -60,7 +60,7 @@ root:
     permission: Edit
     body: CreatePartnerGroupCommand
     response: "PartnerGroupDTO"
-    note: "`HotelId` (nếu có) khác khách sạn của vai trò ⇒ 403 (A-88). Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (R-03-01-3/4); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-03-01-8). IsOta mặc định false, Status mặc định true. HotelId = khách sạn của vai trò (KHÔNG ghi từ lệnh). Ghi nhật ký cùng giao dịch (R-03-01-19). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
+    note: "`HotelId` (nếu có) khác khách sạn của vai trò ⇒ 403 (A-88). Hộp FE gửi khách sạn ĐÃ BIẾT lúc mở (đang xem, hoặc khách sạn của vai trò — khác null, A-145) nên vai trò đổi giữa chừng ⇒ 403, không ghi sang khách sạn mới; null (Nhập Excel / gọi trực tiếp) ⇒ bỏ đối chiếu. Bỏ khoảng trắng đầu/cuối Code + Name rồi kiểm (R-03-01-3/4); trùng Code / Name TRONG khách sạn ⇒ lỗi dưới đúng ô (R-03-01-8). IsOta mặc định false, Status mặc định true. HotelId = khách sạn của vai trò (KHÔNG ghi từ lệnh). Ghi nhật ký cùng giao dịch (R-03-01-19). Cũng là đường ghi MỖI DÒNG của Nhập Excel."
 
   - action: Edit
     method: PUT
@@ -69,6 +69,7 @@ root:
     body: EditPartnerGroupCommand
     response: "PartnerGroupDTO"
     note: |
+      A-140 C2: body mang `ExpectedUpdatedDate` (mốc lúc mở hộp = UpdatedDate ?? CreatedDate, BẮT BUỘC) — kiểm ngay sau NOT_FOUND: thiếu ⇒ từ chối; lệch, hoặc người khác ghi chen trước lần lưu (UpdatedDate là concurrency token) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (field ExpectedUpdatedDate), KHÔNG ghi; giao diện nạp lại.
       Thứ tự [AI-PROPOSED]: `HotelId` lệnh ≠ khách sạn vai trò (403) → NOT_FOUND / bản ghi khách sạn khác (403) → bắt buộc IsOta / Status → định dạng → trùng loại trừ chính nó.
       Code sửa được; HotelId KHÔNG đổi (R-03-01-1); IsOta đổi mọi lúc (R-03-01-16). Tắt Status KHÔNG chặn, KHÔNG đếm (R-03-01-12). Lệnh Sửa KHÔNG có giá trị mặc định cho Status / IsOta (bool? + [Required] — lessons #13).
 
@@ -78,7 +79,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "PartnerGroupDTO"
-    note: "Đếm lại Partner / Reservation / TicketPriceForDay / ForHour / EALCheckIn .PartnerGroupId (mọi trạng thái, DC-12) trong giao dịch xoá; > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-03-01-13/14). Không cascade, không xoá mềm."
+    note: "Đếm lại Partner / Reservation / TicketPriceForDay / ForHour / EALCheckIn .PartnerGroupId (mọi trạng thái, DC-12) trong giao dịch xoá SERIALIZABLE; > 0 ⇒ chặn \"Không thể xoá vì đã có N bản ghi khác sử dụng\"; = 0 ⇒ xoá THẬT một dòng (R-03-01-13/14). Không cascade, không xoá mềm. DELETE chạm 0 dòng (UpdatedDate là concurrency token) ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ «Dữ liệu không tồn tại». Bế tắc 1205 ⇒ ResponseMessages.ConcurrentWrite (A-145)."
 
   # ─── ĐẾM THAM CHIẾU (SPECIAL) ─────────────────────────────────────────────
   # Cho giao diện biết số tham chiếu TRƯỚC khi hiện hộp xoá (G3). KHÔNG dùng cho Ngừng sử dụng (R-03-01-12).
@@ -115,7 +116,7 @@ root:
     permission: Delete
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc. `Validate` đếm 5 bảng mỗi bảng MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\", dòng không còn (hoặc khách sạn khác) ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá (R57 đối xứng Delete đơn). Nhật ký lô: MỘT dòng tổng kết (DEVIATION D2)."
+    note: "Xoá THẬT từng dòng; ConfirmIrreversible = true bắt buộc. `ValidateInTransaction` (giao dịch SERIALIZABLE của lô — A-140 C3) đếm 5 bảng mỗi bảng MỘT truy vấn gom: dòng còn tham chiếu ⇒ IN_USE \"Không thể xoá vì đã có N bản ghi khác sử dụng\", dòng không còn (hoặc khách sạn khác) ⇒ NOT_FOUND; dòng hợp lệ vẫn xoá (R57 đối xứng Delete đơn). Nhật ký lô: MỘT dòng tổng kết (DEVIATION D2). MapFailure = HotelCatalogWriteErrors.MapBatchFailure: bế tắc 1205 ⇒ CONCURRENT_WRITE; concurrency token chạm 0 dòng ⇒ ERR-STATE (A-145)."
 
   - action: BatchActivate
     method: POST
@@ -123,7 +124,7 @@ root:
     permission: Edit                   # bật/tắt = Edit như bản đơn (R67, R53.A)
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. Điền UpdatedDate / UpdatedUser từ ctx (R53.O)."
+    note: "Đặt Status = true từng dòng; dòng đã Sử dụng ⇒ bỏ qua (idempotent); dòng không còn ⇒ NOT_FOUND. UpdatedDate = CatalogEditStamp.Next(UpdatedDate, CreatedDate, ctx.Now) (luôn tăng — hộp Sửa mở trước bị ERR-STATE) / UpdatedUser từ ctx (R53.O). MapFailure = HotelCatalogWriteErrors.MapBatchFailure (ERR-STATE / CONCURRENT_WRITE — A-145)."
 
   - action: BatchDeactivate
     method: POST
@@ -131,7 +132,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "Đặt Status = false từng dòng; dòng đã Ngừng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND. KHÔNG chặn, KHÔNG đếm, KHÔNG cờ xác nhận ở máy chủ (R-03-01-12; prep-prompt mục 2)."
+    note: "Đặt Status = false từng dòng; dòng đã Ngừng ⇒ bỏ qua; dòng không còn ⇒ NOT_FOUND. KHÔNG chặn, KHÔNG đếm, KHÔNG cờ xác nhận ở máy chủ (R-03-01-12; prep-prompt mục 2). Mốc + MapFailure như BatchActivate (A-145)."
 
   # ─── EXPORT (v5.0.0) — block `export` ở model.yaml root.backend ───────────
   # 2 chế độ trong 1 endpoint: Search (xuất TOÀN BỘ kết quả khớp bộ lọc + thứ tự đang sắp, kể cả HotelId khác — chỉ đọc) | SelectedIds ("Xuất đã chọn", khách sạn của vai trò).
@@ -167,8 +168,8 @@ commands:
     fields: [HotelId, Code, Name, IsOta, Status]
     reason: "HotelId (int?) = khách sạn giao diện đang XEM, chỉ để đối chiếu với khách sạn của vai trò (khác ⇒ 403 — A-88, R-03-01-1, exceptions HOTEL_MISMATCH); KHÔNG ghi vào entity (HotelId serverComputed + immutable)"
   EditPartnerGroupCommand:
-    fields: [Id, HotelId, Code, Name, IsOta, Status]
-    reason: "như Create — HotelId chỉ đối chiếu, không đổi khách sạn của bản ghi (bất biến, R-03-01-1)"
+    fields: [Id, HotelId, Code, Name, IsOta, Status, ExpectedUpdatedDate]
+    reason: "như Create — HotelId chỉ đối chiếu, không đổi khách sạn của bản ghi (bất biến, R-03-01-1); ExpectedUpdatedDate (DateTime? + [Required], chỉ ở lệnh, không lưu) = mốc khoá lạc quan (A-140 C2)"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # DTO VARIANTS

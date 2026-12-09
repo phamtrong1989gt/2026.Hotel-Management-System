@@ -1,0 +1,99 @@
+# API CONTRACT — RoomPlan (Sơ đồ phòng) — MOD-05 · F-05-01 / F-05-02 / F-05-04 · module #29 (A-119)
+# Nguồn: _architecture/features/F-05-01-lich-phong-kieu-a.md · F-05-02-bang-phong-theo-tang-kieu-b.md · F-05-04-tao-don-keo-tha-cho-khach-vang-lai.md (R-… — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-119)» · decisions.md.
+# 10 endpoint (≤ 25 — R35): đọc ×6 (Index) · hộp tạo đơn ×4 (CreateReservation = K02, tệp luồng §3). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# KHÔNG Create / Edit / Delete / Export / Import (A-119 mục 5). Lỗi nghiệp vụ trả trong APIResponse (Status false + Message [+ Field]); lỗi của CMD-01 (MOD-06) trả NGUYÊN VĂN kèm ResultCode
+# (ERR-ROOM · ERR-LIMIT · ERR-BUSY · ERR-DUP · THIEU_MOC_GIO · PRICE_MISSING · ONLINE_CODE_DUPLICATE) — R-05-04-23, 25, 30, 32.
+# THÊM 2026-12-04 theo dev (Reservation decisions #107 mục 7): · MANUAL_PRICE_FORBIDDEN (gửi giá tay khi thiếu quyền Reservation/SetManualPrice — #106 mục 4, R-05-04-20)
+# · HET_PHONG (Tồn THẬT không đủ, field RoomIds — Reservation decisions #95) · ERR-ROOM gồm cả phòng của khách Checkin QUÁ HẠN theo giờ nghiệp vụ (#107 mục 1, R-06-03-7).
+
+baseRoute: api/main/RoomPlan
+
+root:
+  - action: GetContext
+    method: GET
+    route: GetContext
+    permission: Index
+    response: RoomPlanContextDTO
+    note: "Ngày hệ thống D (VW-01; trống ⇒ FE hiện «Khách sạn chưa có ngày hệ thống», khoá mọi nút — R-05-01-3), ngày đầu mặc định D − 5, cận D ± 366 (R-05-01-18), khoảng xem 7 / 15 / 31, cỡ trang 50 (DC-14), chu kỳ tự nạp 30 giây (R-05-01-17); loại phòng đang Sử dụng (sắp Order, Code — R-05-01-27), khu vực loại Hotel (Code), tầng của các khu đó (Order) cho bộ lọc."
+
+  - action: GetSummary
+    method: GET
+    route: GetSummary
+    permission: Index
+    query: RoomPlanFilterQuery                 # RoomTypeIds · ZoneIds · FloorIds (rỗng = tất cả) · BookingReference (2–20 ký tự)
+    response: RoomPlanSummaryDTO
+    note: "Mười hai ô đếm (Lịch dùng bảy: Trống, Đang ở, Đã đặt, Hỏng, Sắp trả, Bẩn, Tổng) trên MỌI phòng thuộc tập hiển thị sau bộ lọc khu / tầng / loại, KHÔNG phụ thuộc hộp chọn, nhóm đang mở hay Mã đặt phòng (R-05-01-25, R-05-02-17, 19); nhóm khu ▸ tầng kèm số phòng (R-05-01-38); số phòng «ngoài tập cho thuê còn đơn mở» (R-05-01-37). Số truy vấn là hằng số (phòng, khoá, phòng-đơn — không gọi từng phòng). Có BookingReference ⇒ thêm số phòng khớp mỗi nhóm hoặc TOO_MANY_BOOKINGS / NO_BOOKING_MATCH (R-05-02-29) — ô đếm không đổi. THÊM 2026-12-06 (dev chốt UI; ADD-ONLY, field cũ giữ nguyên): `DisplayTotals` = ĐÚNG chín dòng {DisplayStatus, Count} theo thứ tự 0 Hỏng · 1 Sắp trả · 2 Đang ở · 3 Đã đặt · 4 Bẩn · 5 Đang dọn · 6 Trống sạch · 7 Đã kiểm · 8 Không làm phiền (R-05-01-45, R-05-01-13): phòng Hỏng chỉ vào dòng Hỏng, bốn dòng buồng phòng chỉ gồm phòng TRỐNG (khác chip Bẩn tính chéo), tổng chín dòng = số phòng thuộc tập hiển thị sau lọc = Tổng + Hỏng (R-05-01-25, Q2); độc lập với BookingReference, hộp chọn và phần đã nạp — FE KHÔNG tự đếm lại."
+
+  - action: GetRooms
+    method: GET
+    route: GetRooms
+    permission: Index
+    query: RoomPlanRoomsQuery                  # bộ lọc của GetSummary + FloorId | OutOfSet · BaseStatuses (null = năm ô nền) · HousekeepingStatuses · UrgentOnly · FromDate + Days (chỉ Lịch) · PageIndex · PageSize ≤ 50
+    response: List<RoomPlanRoomDTO>
+    paged: true
+    note: "Phòng của MỘT tầng (mỗi lần gọi một FloorId; ĐỔI 2026-12-06 — FE gọi SONG SONG mọi tầng của bộ lọc, tối đa 4 lần cùng lúc, không có hàng đợi tuần tự ở máy chủ; R-05-01-38, R-05-02-14) hoặc nhóm ngoài tập cho thuê (OutOfSet — R-05-01-37, R-05-02-32), sắp Room.Order rồi Code, 50 phòng một trang (DC-14), «Xem thêm» = trang kế của cùng tầng. Hộp chọn áp ở máy chủ: nhóm nền lấy hợp · nhóm buồng phòng lấy hợp (rỗng = không hạn chế) · Cần dọn gấp ⇒ giao (R-05-02-18, R-05-01-26); Mã đặt phòng thu hẹp (R-05-02-29). Mỗi phòng: trạng thái nền + hiển thị (R-05-01-4…13), huy hiệu buồng phòng, Đến hôm nay, Cần dọn gấp, khoá hiệu lực (loại, lý do, Quá hạn dự kiến), Còn khách trả [ngày] (R-05-01-34), Cần xếp lại, đối tác + người đặt của phòng-đơn quyết định (R-05-02-20), tên nhãn Ghi chú nâng cao (R-05-02-23). Có FromDate + Days ⇒ thêm thanh đơn Booked / Checkin / Checkout giao khoảng xem (MỘT lần đọc cho cả trang — R-05-01-19, 20) kèm tooltip tám mục (R-05-01-30; KHÔNG số giấy tờ — R-05-01-16) và các khoảng khoá (R-05-01-6, 32)."
+
+  - action: GetCalendar
+    method: GET
+    route: GetCalendar
+    permission: Index
+    query: RoomPlanCalendarQuery               # FromDate · Days (7 | 15 | 31) · RoomTypeIds
+    response: RoomPlanCalendarDTO
+    note: "Hàng công suất «Giữ/Tổng» + phần trăm (một chữ số; Tổng 0 hoặc ngày < D ⇒ trống) từ VW-02 IReservationAvailability.GetNightlyAsync MỘT lần cho cả khoảng (R-05-01-23); khối Chưa gán phòng: mỗi loại phòng một hàng, số phòng-đơn Booked chưa có RoomId thuê ngày giữ đêm d + thuê giờ nhận ngày d (hậu tố g) (R-05-01-21, 22). Chỉ phụ thuộc Loại phòng (R-05-01-24). Khoảng khác 7 / 15 / 31 ⇒ RANGE_INVALID; ngày đầu ngoài D ± 366 ⇒ DATE_OUT_OF_RANGE (R-05-01-18)."
+
+  - action: SearchRooms
+    method: GET
+    route: SearchRooms
+    permission: Index
+    query: RoomPlanSearchRoomQuery             # Keyword (1–50) · RoomTypeIds · PageIndex · PageSize ≤ 50
+    response: List<RoomPlanRoomHitDTO>
+    paged: true
+    note: "Ô Tìm phòng (R-05-01-39, R-05-02-15): mã phòng chứa chuỗi trong tập hiển thị của CẢ khách sạn + phòng ngoài tập còn đơn mở, sắp Zone.Code, Floor.Order, Room.Order; mỗi kết quả kèm khu, tầng và số trang chứa phòng trong nhóm tầng (cỡ trang 50, chưa áp hộp chọn). Không khớp ⇒ danh sách rỗng (FE hiện «Không có phòng khớp» — NO_MATCH)."
+
+  - action: GetRoomDetail
+    method: GET
+    route: "GetRoomDetail/{id}"
+    permission: Index
+    response: RoomPlanRoomDetailDTO
+    note: "M3 bảng chi tiết phòng (R-05-02-25…28): mã, loại, khu, tầng; buồng phòng + ghi chú + «Cập nhật lần cuối lúc»; phòng-đơn quyết định trạng thái (hai dòng khi vừa Sắp trả vừa có Booked đến cùng ngày) với mã đặt phòng, đối tác, người đặt, trạng thái, RentalType, ngày đến / đi, họ tên khách CHƯA rời (VW-21 qua IReservationService.GetRoomGuests — KHÔNG số giấy tờ, R-05-02-12, 26), Cần xếp lại; khoá hiệu lực (loại, lý do, ngày bắt đầu, ngày dự kiến kết thúc chỉ OutOfOrder, Quá hạn dự kiến). Phòng không còn / ngừng sử dụng mà không còn đơn mở ⇒ «Dữ liệu không tồn tại» (NOT_FOUND); khách sạn khác ⇒ 403."
+
+  # ── F-05-04 hộp tạo đơn kéo thả (M5) — quyền K02 RoomPlan/CreateReservation (tệp luồng §3); mọi đọc phụ của hộp dùng CÙNG quyền (thao tác con của K02 — A-18) ──
+  # ĐỔI 2026-12-08 theo dev (hộp giống «Thêm mới»): FE đọc ngữ cảnh / nhóm đối tác / đối tác / hồ sơ khách / giá tham khảo bằng endpoint ĐỌC của api/main/Reservation (GetFormContext, SearchPartnerGroups,
+  # SearchPartners, SearchCustomers, GetPriceQuote — quyền Reservation/Index, R-05-04-31, 41); đặt cọc cần thêm Reservation/Create (R-05-04-38). GetCreateContext và SearchPartners của RoomPlan GIỮ LẠI nhưng
+  # FE không còn gọi [AI-PROPOSED: bỏ ở lượt dọn khi dev đồng ý].
+  - action: GetCreateContext
+    method: GET
+    route: GetCreateContext
+    permission: CreateReservation
+    response: RoomPlanCreateContextDTO
+    note: "Ngữ cảnh hộp M5 — TÁI DÙNG IReservationService.GetFormContext (ngày hệ thống, giờ chuẩn CF-07, CF-10, hình thức thanh toán đang Sử dụng, nguồn đặt phòng — R-05-04-5, 11) + đối tác mặc định «Khách lẻ» (Partner.IsDefault ∧ Sử dụng của khách sạn — R-05-04-9) + tám màu ColorVisitors (R-05-04-18)."
+
+  - action: SearchPartners
+    method: GET
+    route: SearchPartners
+    permission: CreateReservation
+    query: ReservationLookupCommand            # Key (≥ 2 ký tự mới tìm — R-05-04-9)
+    response: List<ReservationPartnerOptionDTO>
+    note: "Ô chọn đối tác của hộp M5 — TÁI DÙNG IReservationService.SearchPartners (≤ 20 dòng, chỉ đối tác của khách sạn đang chọn, nhóm nguồn khách / email / điện thoại của đối tác — VW-09 nhóm (a), R-05-04-9, 31). Key < 2 ký tự ⇒ danh sách rỗng."
+
+  - action: CheckRooms
+    method: GET
+    route: CheckRooms
+    permission: CreateReservation
+    query: RoomPlanRoomCheckQuery              # RoomIds (1–100) · CheckInTime · CheckOutTime
+    response: List<RoomPlanRoomCheckDTO>
+    note: "Kiểm từng ô / phòng TRƯỚC khi mở hộp và mỗi lần đổi giờ / RentalType (R-05-04-4, 7, 15): thuộc tập hiển thị (R-05-04-36) · ngày nhận ≥ D · không khoá hiệu lực giao khoảng (VW-07 nửa mở) · chưa bị giữ (VW-02 IReservationAvailability.FindConflictAsync, đệm CF-17) · phòng thứ CF-10 + 1 ⇒ ROOM_LIMIT. Mỗi phòng: Bookable + lý do «ngày nhận nhỏ hơn ngày hệ thống» / «phòng đang bị khoá» / «phòng đã có đơn» + mã, loại phòng, GuestNumber (Adults mặc định — R-05-04-16). Phòng khách sạn khác ⇒ 403. Chỉ đọc, KHÔNG giữ chỗ."
+
+  - action: CreateReservation
+    method: POST
+    route: CreateReservation
+    permission: CreateReservation
+    body: CreateReservationByRoomCommand       # RequestId · PartnerGroupId · PartnerId · PaymentId · BookingStatusId? · OrdererCustomerId? · Orderer* · IsVisitors · BookingName · ColorVisitors · OnlineCode · RentalType? · CheckInTime? · CheckOutTime? · RoomIds · Rooms[] { RoomId, Adults?, UseManualPrice, ManualPrice, ManualPriceReason } · Adults? · Childrens? · Babies? · IsBreakfast · IsHold · HoldUntil · DepositAmount · DepositServiceId · DepositPaymentRef · Note · UseManualPrice · ManualPrice · ManualPriceReason
+    response: ReservationSaveResultDTO
+    note: "K02 (— → RR.Booked, nhật ký Create): RoomPlan kiểm phòng thuộc tập hiển thị (R-05-04-36 ⇒ ROOM_OUT_OF_SET) + ColorVisitors thuộc tám màu (R-05-04-18) rồi GỌI CMD-01 chế độ THEO PHÒNG IReservationByRoomCreator (MOD-06 là nguồn cuối cùng — R-05-04-21, 22): MỘT Reservation + mỗi phòng MỘT ReservationRoom Booked có RoomId, BookingReference, EV-01 + EV-02, một giao dịch TX-01; một phòng bị giữ / khoá ⇒ ERR-ROOM, không tạo gì (R-05-04-23). ĐỔI 2026-12-08 theo dev: lệnh nhận thêm PartnerGroupId, OrdererCustomerId, IsVisitors, IsHold, HoldUntil, trường cọc và Rooms[] (số người / giá tay THEO PHÒNG, gắn theo RoomId; không có mục thì lấy giá trị chung; mục rỗng / trùng / ngoài RoomIds ⇒ lỗi nhập ở Rooms; lỗi theo dòng trả field Rooms[j].X với j = vị trí mục đã gửi). Vẫn KHÔNG có AutoMoveToMain / ManualPrices. Mọi trường mới đi qua đúng luật K01 (R-05-04-21). Cọc: controller đọc quyền Reservation/Create bằng PermissionFilter.Holds; thiếu mà DepositAmount khác 0 ⇒ DEPOSIT_FORBIDDEN (không field, không ghi gì — R-05-04-38). Gửi lại cùng RequestId ⇒ kết quả lần đầu (ERR-DUP — R-05-04-26). Giá tay (decisions #11 ĐỔI 2026-12-04 theo Reservation #106 mục 4): controller đọc quyền Reservation/SetManualPrice bằng PermissionFilter.Holds (KHÔNG action riêng của RoomPlan) ⇒ Service.CreateReservation(command, canSetManualPrice); thiếu quyền mà UseManualPrice = true ⇒ MANUAL_PRICE_FORBIDDEN (không field, không ghi gì, không lưu theo RequestId) — FE ẩn ô giá tay khi thiếu quyền."
+
+# Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (phòng-đơn quyết định, thanh đơn, khoảng khoá) — `// R88-OK` ở DTO.
+
+# Điểm nối KHÔNG qua HTTP (DI, A-08):
+#   - IReservationByRoomCreator (CMD-01 chế độ theo phòng, công bố bởi MOD-06; cài ở ReservationService.CreateByRoom.cs — tệp MỚI) — decisions #3.
+#   - INightAuditCheck NA-35 «KHOA_PHONG_QUA_HAN» (RoomPlanBlockOverdueNightAuditCheck — GATE-05 Close, mức Warning; R-05-02-34…38) — chạy dưới quyền Đóng ngày của MOD-11, không quyền riêng (R-05-02-41).

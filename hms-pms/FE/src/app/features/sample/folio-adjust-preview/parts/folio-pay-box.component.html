@@ -1,0 +1,9 @@
+<!-- parts/folio-pay-box.component.html — hộp Thanh toán / Đặt cọc / Hoàn tiền THẬT: g-dialog-header · mat-dialog-content (thân = app-folio-pay-body) · g-dialog-footer. Thanh dev mỏng ở chân. -->
+<g-dialog-header [data]="data" [title]="title" icon="payments" [close]="closeFn" />
+<mat-dialog-content>
+  <app-folio-pay-body [phase]="payCase.phase" [kind]="payCase.kind" [ctx]="payCase.ctx" [form]="form" [options]="options" [methods]="payCase.methods" [balance]="balance"
+                      [prefill]="prefill" [done]="done" [moreOpen]="moreOpen" (moreChange)="moreOpen = $event" (refill)="refill()" (retry)="retry()" />
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [saveApi]="saveApi" [saveLabel]="'folio.post.save' | translate" saveIcon="check" [hideSaveNew]="false" [jumpToInvalid]="true"
+                 [loading]="payCase.phase !== 'ready'" [afterResetForNext]="afterResetForNext" [closeAction]="closeFn" />
+@if (!data.fromMain) { <app-folio-sample-bar [nav]="data.nav" /> }

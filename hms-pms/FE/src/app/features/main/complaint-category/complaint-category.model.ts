@@ -36,6 +36,8 @@ export class ComplaintCategoryCommand {
   code?: string;
   name?: string;
   status: boolean;
+  /** Mốc khoá lạc quan của lệnh Sửa (A-140 C2): KHÔNG nằm trên form — `withEditStamp` (features/shared/catalog-edit-stamp.util) gắn lúc gửi từ `data.dto` (updatedDate ?? createdDate, nguyên chuỗi máy chủ). */
+  expectedUpdatedDate?: string | null;
 
   /** Dựng lệnh ghi từ bản ghi đọc: có `dto` ⇒ sao chép mọi trường của DTO vào lệnh (hộp Sửa nạp sẵn dữ liệu); không truyền ⇒ lệnh trống (Thêm mới). */
   constructor(dto?: ComplaintCategoryDTO) {

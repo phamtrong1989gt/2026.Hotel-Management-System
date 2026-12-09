@@ -1,6 +1,7 @@
 {
   "ticket-price-for-hour": {
     "title": "Hourly price",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "title-l": "Hourly price list",
     "modal-create": "Add hourly price header",
     "modal-edit": "Edit hourly price header",

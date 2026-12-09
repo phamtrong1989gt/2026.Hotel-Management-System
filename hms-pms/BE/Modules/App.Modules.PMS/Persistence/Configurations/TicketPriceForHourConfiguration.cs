@@ -18,6 +18,7 @@ public sealed class TicketPriceForHourConfiguration : IEntityTypeConfiguration<T
     public void Configure(EntityTypeBuilder<TicketPriceForHour> builder)
     {
         builder.ToTable("TicketPriceForHour", "dbo");
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();   // khoá lạc quan (A-141; A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): UPDATE / DELETE chạm 0 dòng khi người khác vừa ghi ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE
 
         builder.HasIndex(x => new { x.HotelId, x.Name }).IsUnique().HasDatabaseName("UX_TicketPriceForHour_HotelId_Name");
         builder.HasIndex(x => new { x.HotelId, x.RoomTypeId, x.PartnerGroupId }).IsUnique().HasFilter("[IsActive] = 1").HasDatabaseName("UX_TicketPriceForHour_HotelId_RoomTypeId_PartnerGroupId_Active");

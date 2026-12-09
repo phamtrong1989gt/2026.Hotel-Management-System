@@ -25,7 +25,7 @@ public partial class FolioService
     /// [Rule] K17 (R-08-05-1…26, TX-07): tra <c>RequestId</c> → kiểm đầu vào (1..200 giao dịch, kiểu, trang / Folio đích, ghi chú) → khoá <c>TimeSystem</c> chia sẻ → <c>ExpectedDate</c> → khoá <c>Reservation</c> ĐỘC QUYỀN (chặt hơn đặc tả — decisions #30) → giao dịch gốc độc quyền theo <c>Id</c> tăng dần
     /// → GATE-07 cho TỪNG giao dịch (hiệu lực, cùng bill nguồn, Folio nguồn / đích chưa đóng sổ, chưa điều chỉnh sau đóng, đủ dòng điều chỉnh đi kèm; một giao dịch vướng ⇒ từ chối CẢ lệnh) → kiểm DẤU mọi bill bị chạm (Refund không dương, đền bù không âm — theo <c>Id</c>)
     /// → đổi ĐÚNG hai cột <c>Page</c> / <c>FolioReservationRoomId</c> (mọi cột tiền, ca, ngày KHÔNG đổi, KHÔNG giao dịch mới) → kiểm tổng <c>Balance</c> của đơn trước = sau (lệch ⇒ ném để hoàn lại toàn bộ) → nhật ký → <c>CommandRequest</c>.
-    /// Bỏ qua (đợt 2): kiểm hoá đơn MOD-09 (#34), EV-07. [Side-effect] UPDATE <c>Transaction</c> (hai cột), <c>adm.Log</c>, <c>CommandRequest</c>. Giao dịch tiền mặt GIỮ NGUYÊN <c>ShiftId</c> nên số tiền mặt của ca không đổi.
+    /// GATE-07 phần hoá đơn MOD-09 qua IFolioInvoiceLockGate (#35, R-09-06-44). Bỏ qua (đợt 2): EV-07. [Side-effect] UPDATE <c>Transaction</c> (hai cột), <c>adm.Log</c>, <c>CommandRequest</c>. Giao dịch tiền mặt GIỮ NGUYÊN <c>ShiftId</c> nên số tiền mặt của ca không đổi.
     /// </remarks>
     public Task<APIResponse<FolioPostResultDTO>> MoveTransaction(MoveFolioTransactionCommand model, CancellationToken ct = default)
         => ExecuteAsync<FolioPostResultDTO>(model.RequestId, () => ValidateMove(model), timeout => RunMoveAsync(model, timeout, ct), ct);
@@ -83,9 +83,10 @@ public partial class FolioService
         var source = (Folio: roots[0].FolioReservationRoomId, Page: roots[0].Page);
 
         // R-08-05-19: trạng thái đã đổi giữa lúc mở hộp và lúc xác nhận (đã chuyển đi nơi khác) ⇒ ERR-STATE, lưu theo RequestId.
-        if (m.ExpectedFolioKey is { } expectedFolio && (expectedFolio == 0 ? null : expectedFolio) != source.Folio)
+        // So TỪNG giao dịch (không chỉ giao dịch đầu): một giao dịch đã bị chuyển đi nơi khác lúc hộp mở ⇒ ERR-STATE chứ không rơi xuống thông báo «không cùng Folio và trang» (review đợt 2).
+        if (m.ExpectedFolioKey is { } expectedFolio && roots.Any(x => (expectedFolio == 0 ? null : expectedFolio) != x.FolioReservationRoomId))
             return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback);
-        if (m.ExpectedPage is { } expectedPage && expectedPage != source.Page)
+        if (m.ExpectedPage is { } expectedPage && roots.Any(x => expectedPage != x.Page))
             return FolioAttempt<FolioPostResultDTO>.State(FolioRules.ReasonStateChanged, FolioRules.MsgStateFallback);
 
         // ── Đích ──
@@ -95,11 +96,11 @@ public partial class FolioService
         if (moveFolio)
         {
             targetFolio = m.TargetFolioKey == 0 ? null : m.TargetFolioKey;
-            if (false || (targetFolio is { } roomId && ctx.Rooms.All(x => x.Id != roomId)))
+            if (targetFolio == source.Folio || (targetFolio is { } roomId && ctx.Rooms.All(x => x.Id != roomId)))
                 return Stop(FolioRules.CodeFolioInvalid, FolioRules.MsgFolioTargetInvalid);   // trùng nguồn hoặc thuộc đơn khác (INV-16)
         }
 
-        if (targetPage < 1 || targetPage > maxPage || targetPage == FolioRules.CancelledPage)
+        if (targetPage < 1 || targetPage > maxPage || targetPage == FolioRules.CancelledPage || (!moveFolio && targetPage == source.Page))
             return Stop(FolioRules.CodePageInvalid, FolioRules.MsgPageTargetInvalid);
 
         // ── GATE-07 cho TỪNG giao dịch: một giao dịch vướng ⇒ từ chối CẢ lệnh (R-08-05-4) ──
@@ -140,6 +141,10 @@ public partial class FolioService
             Block(roots[0].Id, FolioRules.CodeFolioClosed, message);
         }
 
+        // ── GATE-07 phần hoá đơn MOD-09 (F-09-06 R-09-06-44, #35): bill nguồn hoặc bill đích nằm trong hoá đơn còn hiệu lực ⇒ Chặn; đọc DƯỚI khoá Reservation + Transaction đang giữ ──
+        foreach (var invoiced in await InvoiceLockedTransactionsAsync(moveFolio ? FolioInvoiceLockOperation.MoveFolio : FolioInvoiceLockOperation.MovePage, roots, new FolioInvoiceBill(ctx.Reservation.Id, targetFolio, targetPage), ct))
+            Block(invoiced.TransactionId ?? roots[0].Id, invoiced.Code, invoiced.Message);
+
         if (blocks.Count > 0)
             return StopBlocked(blocks[0].Code, string.Join("; ", blocks.Select(x => x.Message).Distinct()), blockedIds);
 
@@ -165,7 +170,7 @@ public partial class FolioService
             root.Page = targetPage;
             var objectId = root.Id.ToString();
             if (oldPage != targetPage)
-                lines.Add(new LogLine("Transaction", objectId, $"Pg: {oldPage} → {targetPage}" + (note is null ? string.Empty : $" · ghi chú: {ChangeLogText.Quote(note)}")));
+                lines.Add(new LogLine("Transaction", objectId, $"Page: {oldPage} → {targetPage}" + (note is null ? string.Empty : $" · ghi chú: {ChangeLogText.Quote(note)}")));
             if (oldFolio != targetFolio)
                 lines.Add(new LogLine("Transaction", objectId, $"FolioReservationRoomId: {ChangeLogTextNumber(oldFolio)} → {ChangeLogTextNumber(targetFolio)}" + (note is null ? string.Empty : $" · ghi chú: {ChangeLogText.Quote(note)}")));
         }

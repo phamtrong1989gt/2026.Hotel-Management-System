@@ -230,7 +230,8 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi dưới đúng ô.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm [AI-PROPOSED]: NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403) → Status bắt buộc → ô theo Nature (<c>ApplyNatureRules</c>) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-10-4) → TRONG giao dịch ghi (đếm lại — PRD 9.x):
+    /// [Rule] Thứ tự kiểm [AI-PROPOSED]: NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403) → mốc <c>ExpectedUpdatedDate</c> (thiếu / lệch ⇒ ERR-STATE, A-140 C2 / A-142) → Status bắt buộc → ô theo Nature (<c>ApplyNatureRules</c>) → trùng Mã / Tên LOẠI TRỪ chính bản ghi (R-02-10-4) → các khoá (đếm lại — PRD 9.x).
+    /// TOÀN BỘ (nạp bản ghi, kiểm, khoá, ghi) chạy trong MỘT giao dịch SERIALIZABLE (dev chốt Q3 theo đề xuất reviewer 2026-12-03, A-142): khoá khoảng của phép đếm giữ tới khi commit; bế tắc 1205 ⇒ <c>ConcurrentWrite</c>; concurrency token <c>UpdatedDate</c> chạm 0 dòng ⇒ ERR-STATE. Các khoá:
     /// khoá <c>IsCash</c> khi đã có tham chiếu (KEY_ATTRIBUTE_LOCKED — R-02-10-26) · khoá <c>BillType</c> (BILL_TYPE_LOCKED — R-02-10-20) · bật <c>IsDiscountTrans</c> khi đang gán cấu hình (DISCOUNT_CONFLICT — R-02-10-23) · tắt Status khi đang gán (BOUND_TO_CONFIG — R-02-10-36) · bật lại Status cần loại cha + kho xuất đang Sử dụng (R-02-10-6/31).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 «một dòng mỗi trường đổi»]. <c>HotelId</c> không bao giờ đổi. Cảnh báo ngừng sử dụng khi còn tham chiếu (R-02-10-35) là bước của giao diện — máy chủ không ép cờ xác nhận.
     /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-02-10-38) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (R-02-10-21/22, A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
@@ -239,66 +240,75 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
     {
         try
         {
-            // [Guard] NOT_FOUND / khách sạn khác TRƯỚC mọi kiểm định dạng: khách sạn khác ⇒ HotelAccessDeniedException (403), không còn ⇒ "Dữ liệu không tồn tại".
-            var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
-            if (existing == null)
-                return Fail(ResponseMessages.NotFound);
-
-            // [Guard] Status là nullable BẮT BUỘC ở lệnh sửa (không mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → false lặng lẽ (che đường gọi trực tiếp dịch vụ — API đã chặn bằng [Required]).
-            if (model.Status is null)
-                return Fail("Trạng thái không được để trống", nameof(EditServiceCommand.Status));
-            // [Guard] BillType / IsAllowEditPrice / IsDiscountTrans cũng KHÔNG mặc định ở lệnh sửa: thiếu ⇒ từ chối dưới đúng ô, không lặng lẽ TẮT cờ / đổi BillItems → Default.
-            if (model.BillType is null)
-                return Fail("Cách ghi bill không được để trống", nameof(EditServiceCommand.BillType));
-            if (model.IsAllowEditPrice is null)
-                return Fail("Cho sửa giá không được để trống", nameof(EditServiceCommand.IsAllowEditPrice));
-            if (model.IsDiscountTrans is null)
-                return Fail("Giao dịch Discount không được để trống", nameof(EditServiceCommand.IsDiscountTrans));
-
-            var type = await _serviceTypeRepository.GetByIdAsync(existing.ServiceTypeId, cancellationToken: ct);
-            if (type == null)
-                return Fail(MSG_TYPE_NOT_FOUND, nameof(CreateServiceCommand.ServiceTypeId));
-
-            // Chụp giá trị CŨ TRƯỚC khi chuẩn hoá đè lên bản ghi đang theo dõi (cần cho "cũ → mới" và cho các khoá thuộc tính).
-            var before = CloneOf(existing);
-            existing.Code = model.Code;
-            existing.Name = model.Name;
-            existing.Status = model.Status.Value;
-            var invalid = await ApplyNatureRulesAsync(existing, before, FromEdit(model, before), type, ct);
-            if (invalid != null)
-                return invalid;
-
-            var dup = await DuplicateValidator.ValidateFields<Service>(
-                _repository,
-                (x => x.Code, model.Code, "Mã dịch vụ", model.Id),
-                (x => x.Name, model.Name, "Tên dịch vụ", model.Id));
-            // [Guard] Trùng Mã / Tên với bản ghi KHÁC của khách sạn (loại trừ chính nó) → từ chối, không ghi (R-02-10-4).
-            if (dup != null)
-                return APIResponseWith<ServiceDTO>.WithMessage(dup.Status, dup.Message, dup.Field);
-
-            var changeLines = await BuildChangeLinesAsync(before, existing, type, ct);
-            // [Guard] Không trường nào đổi → không ghi CSDL / nhật ký, trả bản ghi hiện có.
-            if (changeLines.Count == 0)
-                return APIResponseWith<ServiceDTO>.StatusOk(await ToDtoAsync(existing, ct));
-
-            // Đếm lại + ghi trong MỘT giao dịch: vi phạm khoá thì trả lỗi, không ghi gì (giao dịch trống). Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
+            Service? data = null;
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<ServiceDTO>?>(async () =>
             {
+                // [Guard] NOT_FOUND / khách sạn khác TRƯỚC mọi kiểm định dạng: khách sạn khác ⇒ HotelAccessDeniedException (403), không còn ⇒ "Dữ liệu không tồn tại".
+                var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED, nạp TRONG giao dịch SERIALIZABLE (giữ khoá tới khi commit)
+                if (existing == null)
+                    return Fail(ResponseMessages.NotFound);
+
+                // [Guard] Khoá lạc quan (A-140 C2 / A-141 — dev chốt theo đề xuất reviewer 2026-12-03, A-142): thiếu mốc / mốc lệch (người khác đã sửa, bật / tắt / đổi thuế phí hàng loạt, đổi giá sau lúc mở hộp) ⇒ ERR-STATE, KHÔNG ghi — giao diện nạp lại bản ghi.
+                if (model.ExpectedUpdatedDate is null)
+                    return Fail(CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+                if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                    return CatalogEditStamp.StateChanged<ServiceDTO>();
+
+                // [Guard] Status là nullable BẮT BUỘC ở lệnh sửa (không mặc định): thiếu ⇒ từ chối, KHÔNG ánh xạ null → false lặng lẽ (che đường gọi trực tiếp dịch vụ — API đã chặn bằng [Required]).
+                if (model.Status is null)
+                    return Fail("Trạng thái không được để trống", nameof(EditServiceCommand.Status));
+                // [Guard] BillType / IsAllowEditPrice / IsDiscountTrans cũng KHÔNG mặc định ở lệnh sửa: thiếu ⇒ từ chối dưới đúng ô, không lặng lẽ TẮT cờ / đổi BillItems → Default.
+                if (model.BillType is null)
+                    return Fail("Cách ghi bill không được để trống", nameof(EditServiceCommand.BillType));
+                if (model.IsAllowEditPrice is null)
+                    return Fail("Cho sửa giá không được để trống", nameof(EditServiceCommand.IsAllowEditPrice));
+                if (model.IsDiscountTrans is null)
+                    return Fail("Giao dịch Discount không được để trống", nameof(EditServiceCommand.IsDiscountTrans));
+
+                var type = await _serviceTypeRepository.GetByIdAsync(existing.ServiceTypeId, cancellationToken: ct);
+                if (type == null)
+                    return Fail(MSG_TYPE_NOT_FOUND, nameof(CreateServiceCommand.ServiceTypeId));
+
+                // Chụp giá trị CŨ TRƯỚC khi chuẩn hoá đè lên bản ghi đang theo dõi (cần cho "cũ → mới" và cho các khoá thuộc tính).
+                var before = CloneOf(existing);
+                existing.Code = model.Code;
+                existing.Name = model.Name;
+                existing.Status = model.Status.Value;
+                var invalid = await ApplyNatureRulesAsync(existing, before, FromEdit(model, before), type, ct);
+                if (invalid != null)
+                    return invalid;
+
+                var dup = await DuplicateValidator.ValidateFields<Service>(
+                    _repository,
+                    (x => x.Code, model.Code, "Mã dịch vụ", model.Id),
+                    (x => x.Name, model.Name, "Tên dịch vụ", model.Id));
+                // [Guard] Trùng Mã / Tên với bản ghi KHÁC của khách sạn (loại trừ chính nó) → từ chối, không ghi (R-02-10-4).
+                if (dup != null)
+                    return APIResponseWith<ServiceDTO>.WithMessage(dup.Status, dup.Message, dup.Field);
+
+                var changeLines = await BuildChangeLinesAsync(before, existing, type, ct);
+                data = existing;
+                // [Guard] Không trường nào đổi → không ghi CSDL / nhật ký, trả bản ghi hiện có.
+                if (changeLines.Count == 0)
+                    return null;
+
+                // KEY_ATTRIBUTE_LOCKED / BILL_TYPE_LOCKED / DISCOUNT_CONFLICT / BOUND_TO_CONFIG / bật lại: đếm + đọc lại TRONG giao dịch SERIALIZABLE (A-142) — vi phạm thì trả lỗi, không ghi gì.
                 var guard = await CheckEditGuardsAsync(before, existing, type, ct);
                 if (guard != null) return guard;
 
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = CatalogEditStamp.Next(before.UpdatedDate, before.CreatedDate);   // mốc luôn TĂNG dù đồng hồ lùi (khoá lạc quan)
                 existing.UpdatedUser = _currentUser.UserId;
                 _repository.Update(existing);
+                // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
                 foreach (var line in changeLines)
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);
             if (blocked != null)
                 return blocked;
 
-            return APIResponseWith<ServiceDTO>.StatusOk(await ToDtoAsync(existing, ct));
+            return APIResponseWith<ServiceDTO>.StatusOk(await ToDtoAsync(data!, ct));
         }
         catch (HotelReferenceNotFoundException)
         {
@@ -306,13 +316,17 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời — với bảng này nghĩa là "không còn".
-            _logger.LogInformation("Dịch vụ {ServiceId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return Fail(ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (ServiceConfiguration): UPDATE chạm 0 dòng = người khác đã sửa / đổi giá / ghi hàng loạt / xoá giữa lúc nạp và lúc lưu (A-140 C2):
+            // hàng CÒN ⇒ ERR-STATE (giao diện nạp lại); hàng MẤT ⇒ «Dữ liệu không tồn tại».
+            return await ConcurrencyFailureAsync(model.Id, "sửa", ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Fail(MSG_DUPLICATE);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse("sửa");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ServiceDTO>(ex); }
     }
@@ -322,7 +336,7 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi dưới đúng ô.</returns>
     /// <remarks>
-    /// [Rule] Chỉ dịch vụ Revenue đã có Id (R-02-10-16) — Payment bị từ chối. Kiểm Price (số nguyên đồng 0…9,999,999,999,999), TaxRate (0…100, ≤ 2 chữ số thập phân), ServiceCharge (R-02-10-9/10/11); <c>IsNET</c> → false khi dịch vụ đang gán CANCEL_FEE / COMPENSATION ⇒ BOUND_KEEP_ISNET (R-02-10-18).
+    /// [Rule] Chỉ dịch vụ Revenue đã có Id (R-02-10-16) — Payment bị từ chối. Kiểm Price (số nguyên đồng 0…9,999,999,999,999), TaxRate (0…100, ≤ 2 chữ số thập phân), ServiceCharge (R-02-10-9/10/11); <c>IsNET</c> → false khi dịch vụ đang gán CANCEL_FEE / COMPENSATION ⇒ BOUND_KEEP_ISNET (R-02-10-18) — tắt IsNET chạy giao dịch SERIALIZABLE (đọc lại dòng gán TRONG giao dịch, A-143), đổi khác RepeatableRead.
     /// Không trường nào đổi ⇒ không ghi / không nhật ký. Hộp xác nhận «Giá, thuế, phí mới chỉ áp dụng cho giao dịch phát sinh sau khi lưu» là bước giao diện.
     /// [Side-effect] Điền UpdatedDate / UpdatedUser + MỘT dòng <c>adm.Log</c> «trường: cũ → mới» cho MỖI trường đổi (R-02-10-17, A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
@@ -333,6 +347,13 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403
             if (existing == null)
                 return Fail(ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan của Đổi giá (giá / thuế / phí là tiền — dev chốt Q1 theo đề xuất reviewer 2026-12-03, A-142): thiếu / lệch mốc ⇒ ERR-STATE, KHÔNG ghi — không đè giá / thuế người khác vừa đổi
+            // (kể cả đổi thuế / phí hàng loạt). Người khác ghi chen SAU bước này ⇒ concurrency token ⇒ ERR-STATE.
+            if (model.ExpectedUpdatedDate is null)
+                return Fail(CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return CatalogEditStamp.StateChanged<ServiceDTO>();
 
             var type = await _serviceTypeRepository.GetByIdAsync(existing.ServiceTypeId, cancellationToken: ct);
             // [Guard] Dịch vụ thanh toán không có giá niêm yết / thuế / phí (R-02-10-7/8, R-02-10-16: «chỉ thuộc loại Nature 0»).
@@ -352,19 +373,22 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
             if (existing.Price != price)
                 changeLines.Add($"Giá: {FormatNumber(existing.Price)} → {FormatNumber(price)}");
             if (existing.TaxRate != taxRate)
-                changeLines.Add($"Thuế suất: {FormatNumber(existing.TaxRate)} → {FormatNumber(taxRate)}");
+                changeLines.Add(RateChangeLine(isTax: true, existing.TaxRate, taxRate));
             if (existing.ServiceCharge != serviceCharge)
-                changeLines.Add($"Phí dịch vụ: {FormatNumber(existing.ServiceCharge)} → {FormatNumber(serviceCharge)}");
+                changeLines.Add(RateChangeLine(isTax: false, existing.ServiceCharge, serviceCharge));
             if (existing.IsNET != isNet)
                 changeLines.Add($"Giá đã gồm thuế phí: {ChangeLogText.FlagText(existing.IsNET, TextYes, TextNo)} → {ChangeLogText.FlagText(isNet, TextYes, TextNo)}");
             // [Guard] Không giá trị nào đổi → không ghi CSDL / nhật ký (R-02-10-17).
             if (changeLines.Count == 0)
                 return APIResponseWith<ServiceDTO>.StatusOk(await ToDtoAsync(existing, ct));
 
+            // Tắt IsNET (true → false) ⇒ giao dịch SERIALIZABLE: phép đọc dòng gán BOUND_KEEP_ISNET giữ khoá khoảng tới khi commit, «Gán dịch vụ cấu hình» CANCEL_FEE / COMPENSATION chen vào phải chờ (chống write-skew);
+            // các đổi giá khác giữ RepeatableRead + khoá lạc quan (dev chốt theo đề xuất reviewer 2026-12-03, A-143). Bế tắc 1205 ⇒ ConcurrentWrite (catch dưới).
+            var turningNetOff = existing.IsNET && !isNet;
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<ServiceDTO>?>(async () =>
             {
                 // [Guard] BOUND_KEEP_ISNET: đang gán CANCEL_FEE / COMPENSATION thì phải giữ IsNET bật (R-02-10-18) — đọc lại dòng gán trong giao dịch ghi.
-                if (existing.IsNET && !isNet)
+                if (turningNetOff)
                 {
                     var bound = (await _bindingRepository.GetByServiceIdsAsync([existing.Id], ct)).FirstOrDefault();
                     if (bound != null && HotelServiceBindingCodes.RequiresNet(bound.BindingCode))
@@ -375,14 +399,14 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
                 existing.TaxRate = taxRate;
                 existing.ServiceCharge = serviceCharge;
                 existing.IsNET = isNet;
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc luôn TĂNG (khoá lạc quan)
                 existing.UpdatedUser = _currentUser.UserId;
                 _repository.Update(existing);
                 foreach (var line in changeLines)
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, turningNetOff ? System.Data.IsolationLevel.Serializable : System.Data.IsolationLevel.RepeatableRead, ct);
             if (blocked != null)
                 return blocked;
 
@@ -390,8 +414,12 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
         }
         catch (DbUpdateConcurrencyException)
         {
-            _logger.LogInformation("Dịch vụ {ServiceId} không còn khi đổi giá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return Fail(ResponseMessages.NotFound);
+            // Concurrency token UpdatedDate: hàng còn ⇒ ERR-STATE (người khác vừa đổi), hàng mất ⇒ «Dữ liệu không tồn tại».
+            return await ConcurrencyFailureAsync(model.Id, "đổi giá", ct);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse("đổi giá");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ServiceDTO>(ex); }
     }
@@ -409,14 +437,15 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
     {
         try
         {
-            var entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED để xoá; khách sạn khác ⇒ 403
-            // [Guard] Không còn bản ghi để xoá → "Dữ liệu không tồn tại".
-            if (entity == null)
-                return Fail(ResponseMessages.NotFound);
-
-            // Đếm lại + xoá trong MỘT giao dịch: còn tham chiếu thì trả lỗi, không ghi gì.
+            Service? entity = null;
+            // Nạp + đếm lại + xoá trong MỘT giao dịch SERIALIZABLE: còn tham chiếu / đang gán thì trả lỗi, không ghi gì.
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<ServiceDTO>?>(async () =>
             {
+                entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED, nạp lại TRONG giao dịch (giữ khoá tới khi commit); khách sạn khác ⇒ 403
+                // [Guard] Không còn bản ghi để xoá → "Dữ liệu không tồn tại".
+                if (entity == null)
+                    return Fail(ResponseMessages.NotFound);
+
                 var counts = await CountAllReferencesAsync([id], ct);
                 // [Guard] BOUND_TO_CONFIG: đang gán cấu hình → bỏ gán trước (R-02-10-36).
                 if (counts.BindingCode(id) is { } bindingCode)
@@ -432,17 +461,20 @@ public partial class ServiceService : IServiceService, IExportRowsEnricher<Servi
                 await _logService.AddLogAsync(entity.Id, $"Xóa dịch vụ: {ChangeLogText.Quote(entity.Name)} (mã {ChangeLogText.Quote(entity.Code)})");
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-140 C3 / A-142, lessons #26): khoá khoảng của phép đếm giao dịch / phiếu thu + dòng gán cấu hình tới khi commit — tham chiếu / dòng gán chen vào phải chờ
             if (blocked != null)
                 return blocked;
 
-            return _response.StatusOk<ServiceDTO>(entity);   // Delete chỉ map — không gắn người dùng (quy ước bộ sinh M5)
+            return _response.StatusOk<ServiceDTO>(entity!);   // Delete chỉ map — không gắn người dùng (quy ước bộ sinh M5)
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ mục tiêu đã đạt: "không còn".
-            _logger.LogInformation("Dịch vụ {ServiceId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return Fail(ResponseMessages.NotFound);
+            // DELETE chạm 0 dòng: hàng đã bị xoá (⇒ «không còn» — mục tiêu đã đạt) HOẶC người khác vừa sửa nó (concurrency token ⇒ hàng còn ⇒ ERR-STATE, giao diện nạp lại rồi xoá lại).
+            return await ConcurrencyFailureAsync(id, "xoá", ct);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse("xoá");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ServiceDTO>(ex); }
     }

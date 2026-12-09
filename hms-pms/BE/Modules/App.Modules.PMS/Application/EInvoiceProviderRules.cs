@@ -1,7 +1,9 @@
 using System.Globalization;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Domain;
+using Microsoft.EntityFrameworkCore;
 using PTCore.Common;
+using PTCore.Persistence.Base;
 
 namespace App.Modules.PMS.Application;
 
@@ -208,6 +210,17 @@ public static class EInvoiceProviderRules
     /// <param name="moment">Mốc.</param>
     /// <returns>Chuỗi.</returns>
     public static string Show(DateTime moment) => moment.ToString(DateFormat, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Hàm làm gì: ngoại lệ có phải XUNG ĐỘT GHI ĐỒNG THỜI không — vi phạm chỉ mục duy nhất (lõi <c>IsUniqueViolation</c>) hoặc nạn nhân deadlock 1205 (lõi <see cref="SqlConcurrencyErrors.IsDeadlock"/>, xét cả ngoại lệ lồng).
+    /// Thay helper tự viết <c>ConcurrentWriteConflict.IsConflict</c> ở cấu hình / thiết lập HĐĐT và ánh xạ mức thuế (A-145 — dev chốt theo đề xuất review toàn bộ danh mục 2026-12-03).
+    /// <c>DbUpdateConcurrencyException</c> KHÔNG tính ở đây (nơi gọi bắt riêng và đọc lại hàng: còn ⇒ ERR-STATE, mất ⇒ «Dữ liệu không tồn tại»).
+    /// Tham số: <paramref name="exception"/> — ngoại lệ bắt được. Trả về: true khi là vi phạm duy nhất hoặc deadlock. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="exception">Ngoại lệ.</param>
+    /// <returns>Có phải xung đột ghi đồng thời không.</returns>
+    public static bool IsWriteConflict(Exception exception)
+        => (exception is DbUpdateException update && update.IsUniqueViolation()) || SqlConcurrencyErrors.IsDeadlock(exception);
 
     private static DateTime Truncate(DateTime value) => new(value.Ticks - (value.Ticks % TimeSpan.TicksPerSecond));
 

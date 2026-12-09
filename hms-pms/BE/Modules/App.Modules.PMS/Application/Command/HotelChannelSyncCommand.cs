@@ -28,4 +28,12 @@ public class HotelChannelSyncCommand
         get => _reason;
         set => _reason = value?.Trim() ?? string.Empty;
     }
+
+    /// <summary>
+    /// Mốc của khách sạn mà hộp Sửa đang hiện (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c>) lúc người dùng gạt công tắc — lệch ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…» (<c>Field = ExpectedUpdatedDate</c>),
+    /// KHÔNG ghi, giao diện nạp lại (A-142, A-143; <see cref="CatalogEditStamp"/>). Nhờ đó bản mà ChannelSync trả về chỉ khác bản hộp đang hiện ở hai cột kênh bán. Giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ;
+    /// <c>DateTime?</c> + <c>[Required]</c>: thiếu ⇒ từ chối (không bỏ qua kiểm).
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

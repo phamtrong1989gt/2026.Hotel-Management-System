@@ -93,6 +93,9 @@ root:
       - { field: Name, mode: contains }
       - { field: IsOta }
       - { field: Status }
+    advancedExclude:   # CHECK 48 (A-140 C8): cột lưới KHÔNG mở lọc nâng cao — lý do từng cột
+      - { field: CreatedDate, reason: "Ngày tạo / Ngày sửa chỉ để xem (cột kiểm toán); SRS không có ô lọc theo ngày ở danh mục này" }
+      - { field: UpdatedDate, reason: "Như CreatedDate" }
     defaultSort:
       - { field: Id, direction: desc, order: 1 }    # R-03-01-20 (OQ-M03-010) — fallback Id DESC của lõi
     sortableFields: [Id, Code, Name, IsOta, Status, CreatedDate, UpdatedDate]

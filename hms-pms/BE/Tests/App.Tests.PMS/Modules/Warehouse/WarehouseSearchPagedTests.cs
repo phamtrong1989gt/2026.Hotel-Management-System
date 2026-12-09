@@ -78,7 +78,7 @@ public sealed class WarehouseSearchPagedTests : IDisposable
         var bar = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "BAR-01", "Kho quay bar");
         await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "BAR-02", "Kho bar tang 2");
         await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "TANG-01", "Kho tang 1");
-        await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(bar, "BAR-01", "Kho quay bar", isActive: false));
+        await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(bar, "BAR-01", "Kho quay bar", isActive: false));
 
         var byCode = await _rig.Request(WarehouseServiceRig.Dept1).Service.SearchPagedAsync(new WarehouseSearchPagedCommand { Code = "BAR" });
         byCode.Data!.Select(x => x.Code).Should().Equal("BAR-01", "BAR-02");

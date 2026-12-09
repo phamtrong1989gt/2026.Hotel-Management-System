@@ -1,0 +1,125 @@
+# SCREEN SPEC — ShiftCashMovement (Nộp két và chi tiền mặt trong ca) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-10-08 mục «Giao diện» (dev duyệt 2026-11-21, A-81) · prep-prompt.md «DEV CHỐT 2026-12-01» (A-112) · R-10-08-*.
+# MÀN RIÊNG route FE `shift-cash-movement` (menu «Nghiệp vụ ▸ Thu ngân ▸ Nộp két và chi tiền mặt»). UI-10-08-1 «một trang hai tab»: khung chưa có mẫu hai lưới phân trang trong một trang
+# ⇒ HÀNG TAB thực hiện bằng hai route cùng controller (cách #26 đã làm với «Yêu cầu đóng ca»): tab 1 `shift-cash-movement` (M1 «Khoản của ca»), tab 2 `shift-cash-movement/pending` (M1 «Chi chờ xác nhận (n)»); nút trang chuyển tab.
+# KHÔNG Xuất / Nhập Excel, KHÔNG chọn nhiều dòng / hàng loạt (UI-10-08-7, DEV CHỐT 4). ĐẾM MÙ: không hàng tổng, không tiền kỳ vọng (R-10-08-9).
+module: ShiftCashMovement
+
+screenCount: 6
+
+uxBrief: "Chủ ca ghi khoản tiền mặt đưa ra khỏi két trong ca (nộp két hoặc chi tiền mặt), xem và huỷ khoản ghi nhầm của ca mình; người thứ hai xác nhận hoặc từ chối khoản chi vượt hạn mức. Không hiện tổng hay tiền kỳ vọng của ca."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1 tab 1: «Khoản của ca» (list) — khoản của ca CHƯA ĐÓNG của chính người dùng, mới nhất trước ───
+  # Nút trang: Nộp két · Chi tiền mặt (mở M2; khoá + tooltip khi chưa có ca Open / ca PendingClose) · Chi chờ xác nhận (n) (sang tab 2) · Làm mới. Rỗng chưa có ca: «Bạn chưa mở ca» + «Mở ca» (route shift).
+  - name: ShiftCashMovementList
+    type: list
+    ui: { goal: "Xem và huỷ khoản nộp két, chi tiền mặt của ca đang mở của tôi; ghi khoản mới.", emphasis: [amount, approvalStatus] }
+    filterRow: true
+    statusChips: { none: true, reason: "Hai cột trạng thái của SRS (Trạng thái; Xác nhận — UI-10-08-4) lọc bằng ô chọn ở hàng tìm; không endpoint Count theo trạng thái (DEV CHỐT 10 không thêm tính năng)" }
+    filterGaps: [{ field: Amount, reason: "SRS chỉ nêu hàng tìm Loại, Xác nhận, Giờ ghi (F-10-08 M1)" }, { field: Reason, reason: "SRS chỉ nêu hàng tìm Loại, Xác nhận, Giờ ghi (F-10-08 M1)" }]
+    uses: [GetContext, SearchPaged, GetById, Add, Void]
+    columns:
+      - { field: id, cell: text, width: 100 }
+      - { field: createdDate, cell: date, find: dateRange, width: 170 }
+      - { field: type, cell: category, key: shiftCashMovementType, find: select, filterParam: type, width: 140 }
+      - { field: amount, cell: price, width: 140 }
+      - { field: reason, cell: text, width: 260 }
+      - { field: isVoided, cell: text, width: 170 }
+      - { field: approvalStatus, cell: category, key: shiftCashApprovalStatus, find: select, filterParam: approvalStatus, width: 150 }
+      - { field: recipient, cell: text, width: 180, hidden: true }
+      - { field: voidReason, cell: text, width: 220, hidden: true }
+    filters: [type, approvalStatus, createdDate]
+    rowActions: [detail, void]
+    bulkActions: []
+
+  # ─── M1 tab 2: «Chi chờ xác nhận (n)» (list) — khoản Chi Chờ xác nhận của mọi ca chưa đóng trong khách sạn, cũ nhất trước ───
+  - name: ShiftCashMovementPendingList
+    type: list
+    ui: { goal: "Người thứ hai xác nhận hoặc từ chối khoản chi vượt hạn mức.", emphasis: [amount, createdUser] }
+    filterRow: false
+    filterGaps:
+      - { field: CreatedDate, reason: "SRS không nêu lọc cho bảng chờ xác nhận (R-10-08-25)" }
+      - { field: Type, reason: "Bảng chỉ có khoản Chi (R-10-08-25)" }
+      - { field: ApprovalStatus, reason: "Bảng chỉ có trạng thái Chờ xác nhận (R-10-08-25)" }
+    uses: [SearchPending, GetById, Confirm, Reject]
+    columns:
+      - { field: id, cell: text, width: 100 }
+      - { field: createdUser, cell: user, object: createdUserObject, width: 180 }
+      - { field: createdDate, cell: date, width: 170 }
+      - { field: amount, cell: price, width: 140 }
+      - { field: reason, cell: text, width: 300 }
+    filters: []
+    rowActions: [detail, confirm, reject]
+    bulkActions: []
+
+  # ─── M2: Hộp ghi khoản (form-dialog create-only, dialog-md; MỘT hộp hai chế độ theo nút — UI-10-08-2) ───
+  - name: ShiftCashMovementAddForm
+    type: form-dialog
+    ui: { goal: "Ghi một khoản nộp két hoặc chi tiền mặt vào ca đang mở.", emphasis: [amount] }
+    mode: create
+    dialog: { size: md, variant: primary }
+    dto: ShiftCashMovementItemDTO
+    command: AddShiftCashMovementCommand
+    uses: [GetContext, Add]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: amount, control: money }
+          - { field: reason, control: textarea, rows: 3 }
+          - { field: recipient, control: text }
+
+  # ─── M3: Hộp huỷ khoản (confirm có ghi chú bắt buộc = lý do huỷ; dialog-md) ───
+  - name: ShiftCashMovementVoidConfirm
+    type: confirm
+    ui: { goal: "Huỷ khoản ghi nhầm, bắt buộc lý do huỷ.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: VoidShiftCashMovementCommand
+    uses: [Void]
+
+  # ─── M4: Hộp xác nhận / từ chối khoản chi (confirm có ghi chú bắt buộc; dialog-md) ───
+  - name: ShiftCashMovementDecideConfirm
+    type: confirm
+    ui: { goal: "Xác nhận hoặc từ chối khoản chi vượt hạn mức, bắt buộc ghi chú.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: DecideShiftCashMovementCommand
+    uses: [Confirm, Reject]
+
+  # ─── M5: Hộp xem khoản (detail-dialog, dialog-xl, chỉ đọc, footer Đóng, nút Lịch sử) ───
+  - name: ShiftCashMovementDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một khoản: số tiền, lý do, trạng thái, quyết định, huỷ.", emphasis: [amount, approvalStatus] }
+    dialog: { size: xl, variant: primary }
+    dto: ShiftCashMovementItemDTO
+    uses: [GetById]
+    nodes:
+      - kind: detail
+        title: "Khoản"
+        nodes:
+          - { field: id }
+          - { field: type }
+          - { field: amount }
+          - { field: reason }
+          - { field: recipient }
+          - { field: createdDate }
+          - { field: createdUser }
+      - kind: detail
+        title: "Trạng thái"
+        nodes:
+          - { field: isVoided }
+          - { field: approvalStatus }
+          - { field: decidedByName }
+          - { field: decidedAt }
+          - { field: decisionNote }
+          - { field: voidReason }
+          - { field: voidedByName }
+          - { field: updatedDate }
+
+relations: []

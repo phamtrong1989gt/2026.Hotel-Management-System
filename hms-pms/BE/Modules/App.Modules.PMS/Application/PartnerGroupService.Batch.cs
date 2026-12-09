@@ -15,9 +15,10 @@ public partial class PartnerGroupService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng (thành công / thất bại kèm mã).</returns>
     /// <remarks>
-    /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>Validate</c> đếm năm bảng bằng MỘT truy vấn gom mỗi bảng cho cả lô; dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên;
-    /// dòng không còn (hoặc thuộc khách sạn khác — không thấy được) ⇒ NOT_FOUND (do executor). Đếm ở bước kiểm của executor, TRƯỚC giao dịch xoá của lô — khe hở nhỏ chấp nhận (không khoá ngoại vật lý, A-60) [AI-PROPOSED].
-    /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng thì cả lô rollback; MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
+    /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>ValidateInTransaction</c> đếm năm bảng bằng MỘT truy vấn gom mỗi bảng cho cả lô; dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên;
+    /// dòng không còn (hoặc thuộc khách sạn khác — không thấy được) ⇒ NOT_FOUND (do executor). Đếm TRONG giao dịch xoá của lô (lõi chạy SERIALIZABLE khi khai <c>ValidateInTransaction</c>) nên tham chiếu chen vào giữa lúc kiểm và lúc xoá
+    /// không làm mất nhóm (A-140 C3, lessons #26, PRD 9.7); hai lô tranh chấp có thể bế tắc ⇒ cả lô rollback, người dùng thực hiện lại.
+    /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng thì cả lô rollback (bế tắc 1205 ⇒ CONCURRENT_WRITE, token chạm 0 dòng ⇒ ERR-STATE qua <c>MapFailure</c> — A-145); MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchDeleteAsync(BatchActionRequest req, CancellationToken ct = default)
     {
@@ -28,9 +29,9 @@ public partial class PartnerGroupService
                 Atomic = true,
                 Irreversible = true,
                 MaxSize = MaxBatchSize,
-                Validate = async (entities, ctx, c) =>
+                ValidateInTransaction = async (entities, ctx, c) =>
                 {
-                    var counts = await CountReferencesAsync(entities.Select(e => e.Id).ToList(), c);   // MỘT truy vấn gom mỗi bảng cho cả lô
+                    var counts = await CountReferencesAsync(entities.Select(e => e.Id).ToList(), c);   // MỘT truy vấn gom mỗi bảng cho cả lô — cùng DbContext / giao dịch của lô
                     return entities
                         .Where(e => counts.Total(e.Id) > 0)
                         .ToDictionary(e => e.Id, e => new BatchActionFailure { Id = e.Id, Message = InUseMessage(counts.Total(e.Id)), Code = "IN_USE" });
@@ -40,6 +41,7 @@ public partial class PartnerGroupService
                     _repository.Delete(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // concurrency token chạm 0 dòng ⇒ ERR-STATE; deadlock 1205 ⇒ CONCURRENT_WRITE (A-145)
                 AuditAction = "BatchDelete PartnerGroup"
             }, ct);
     }
@@ -49,7 +51,7 @@ public partial class PartnerGroupService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng.</returns>
     /// <remarks>
-    /// [Rule] Không cần xác nhận; non-atomic, idempotent (<c>IsAlreadyInTargetState</c>); điền UpdatedDate / UpdatedUser từ <c>ctx.Now</c> / <c>ctx.ActorId</c> (R53.O, R-03-01-18). Tầng 3 tuỳ chỉnh vì bộ đặt sẵn đòi <c>Status</c> enum.
+    /// [Rule] Không cần xác nhận; non-atomic, idempotent (<c>IsAlreadyInTargetState</c>); điền UpdatedDate = <c>CatalogEditStamp.Next(…, ctx.Now)</c> (luôn tăng — A-145) / UpdatedUser = <c>ctx.ActorId</c> (R53.O, R-03-01-18). Tầng 3 tuỳ chỉnh vì bộ đặt sẵn đòi <c>Status</c> enum.
     /// [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchActivateAsync(BatchActionRequest req, CancellationToken ct = default)
@@ -65,11 +67,12 @@ public partial class PartnerGroupService
                 PerRow = (entity, ctx, c) =>
                 {
                     entity.Status = true;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng — hộp Sửa đang mở thấy lệch (khoá lạc quan, A-145)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // concurrency token chạm 0 dòng ⇒ ERR-STATE; deadlock 1205 ⇒ CONCURRENT_WRITE (A-145)
                 AuditAction = "BatchActivate PartnerGroup"
             }, ct);
     }
@@ -79,7 +82,7 @@ public partial class PartnerGroupService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng.</returns>
     /// <remarks>
-    /// [Rule] Khác Zone / Floor: SRS MOD-03 chỉ ẩn nhóm khỏi ô chọn mới nên KHÔNG có <c>Validate</c> đếm và KHÔNG cờ xác nhận ở máy chủ (prep-prompt mục 2). Non-atomic, idempotent; điền UpdatedDate / UpdatedUser từ <c>ctx</c>.
+    /// [Rule] Khác Zone / Floor: SRS MOD-03 chỉ ẩn nhóm khỏi ô chọn mới nên KHÔNG có <c>Validate</c> đếm và KHÔNG cờ xác nhận ở máy chủ (prep-prompt mục 2). Non-atomic, idempotent; điền UpdatedDate = <c>CatalogEditStamp.Next(…, ctx.Now)</c> (luôn tăng — A-145) / UpdatedUser từ <c>ctx</c>.
     /// [Side-effect] MỘT dòng <c>adm.Log</c> tổng kết do executor ghi.
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchDeactivateAsync(BatchActionRequest req, CancellationToken ct = default)
@@ -95,11 +98,12 @@ public partial class PartnerGroupService
                 PerRow = (entity, ctx, c) =>
                 {
                     entity.Status = false;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng — hộp Sửa đang mở thấy lệch (khoá lạc quan, A-145)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // concurrency token chạm 0 dòng ⇒ ERR-STATE; deadlock 1205 ⇒ CONCURRENT_WRITE (A-145)
                 AuditAction = "BatchDeactivate PartnerGroup"
             }, ct);
     }

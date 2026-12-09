@@ -1,13 +1,15 @@
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Domain;
+using Microsoft.EntityFrameworkCore;
 using PTCore.Application;
 using PTCore.Domain.Core;
+using PTCore.Persistence.Base;
 
 namespace App.Modules.PMS.Application;
 
 /// <summary>
 /// Phần HÀNG LOẠT của <see cref="NotificationTemplateService"/> (R-14-01-35 … -38): BatchActivate · BatchDeactivate · BatchDelete qua <see cref="IBatchActionExecutor"/> của lõi. Chỉ mẫu của khách sạn đang mở — dòng khách sạn khác bị bộ lọc phạm vi làm thành NOT_FOUND;
-/// KHÔNG so <c>RowVersion</c> theo lô. Bật và Tắt CÓ cờ xác nhận xử lý từng dòng độc lập; HAI đường chạy <c>Atomic</c>: Xoá lô (luật khung cho xoá có đếm tham chiếu — dòng bị chặn vẫn loại từng dòng) và Tắt lô KHÔNG cờ
+/// KHÔNG so <c>RowVersion</c> đã nạp theo lô (người dùng không gửi) nhưng cột vẫn là concurrency token: hàng bị sửa / xoá chen giữa lúc bộ chạy lô nạp và lúc ghi ⇒ dòng <c>CONCURRENT_WRITE</c> «tải lại» (<see cref="MapWriteConflict"/>, A-145). Bật và Tắt CÓ cờ xác nhận xử lý từng dòng độc lập; HAI đường chạy <c>Atomic</c>: Xoá lô (luật khung cho xoá có đếm tham chiếu — dòng bị chặn vẫn loại từng dòng) và Tắt lô KHÔNG cờ
 /// (ngoại lệ của R-14-01-37: phép kiểm cờ nằm trong giao dịch ghi) — ở hai đường này lỗi lúc GHI làm rollback cả lô. Mỗi mẫu đổi / xoá có dòng <c>adm.Log</c> riêng (<c>RowAuditAction</c>) cạnh dòng tổng kết của executor (R-14-01-29).
 /// </summary>
 public partial class NotificationTemplateService
@@ -45,6 +47,7 @@ public partial class NotificationTemplateService
                     return Task.CompletedTask;
                 },
                 RowAuditAction = (entity, ctx) => DeleteLogLine(entity),
+                MapFailure = MapWriteConflict,
                 AuditAction = "BatchDelete NotificationTemplate"
             }, ct);
 
@@ -62,7 +65,7 @@ public partial class NotificationTemplateService
     /// <remarks>
     /// [Rule] Có <c>ConfirmInUse</c>: từng dòng độc lập (R-14-01-35), không đếm. Thiếu <c>ConfirmInUse</c>: lô chạy <c>Atomic</c> để phép đếm quy tắc hoạt động nằm TRONG giao dịch ghi
     /// (<c>ValidateInTransaction</c> của lõi ⇒ SERIALIZABLE — quy tắc không chen được vào giữa lúc đếm và lúc ghi); tổng &gt; 0 ⇒ loại MỌI dòng của lượt rồi trả cảnh báo, kể cả khi gọi thẳng API (R-14-01-37).
-    /// Đánh đổi: ở lượt KHÔNG cờ, lỗi lúc ghi một dòng (người khác sửa chen, deadlock) làm cả lô rollback. Chỉ dòng ĐANG hoạt động được đếm (dòng đã ngừng bị bộ chạy lô bỏ qua trước đó);
+    /// Đánh đổi: ở lượt KHÔNG cờ, lỗi lúc ghi một dòng (người khác sửa chen, deadlock) làm cả lô rollback; deadlock được dịch thành câu «tải lại» (<c>MapFailure</c>, A-140). Chỉ dòng ĐANG hoạt động được đếm (dòng đã ngừng bị bộ chạy lô bỏ qua trước đó);
     /// dòng khách sạn khác không lọt vào phép đếm (bộ chạy lô trả NOT_FOUND).
     /// [Side-effect] Ghi cờ + dòng nhật ký mỗi mẫu đổi + dòng tổng kết của lõi (lượt bị từ chối chỉ có dòng tổng kết).
     /// </remarks>
@@ -108,6 +111,22 @@ public partial class NotificationTemplateService
                 return Task.CompletedTask;
             },
             RowAuditAction = (entity, ctx) => ActiveChangeLine(!target, target),
+            MapFailure = MapWriteConflict,
             AuditAction = $"{actionName} NotificationTemplate"
         };
+
+    /// <summary>
+    /// Hàm làm gì: dịch lỗi ghi TRANH CHẤP của lô (Tắt lô <c>Atomic</c> SERIALIZABLE, Xoá lô, Bật / Tắt từng dòng) thành câu «tải lại» mã <c>CONCURRENT_WRITE</c> thay vì «Lỗi xử lý bản ghi» chung của lõi:
+    /// nạn nhân deadlock 1205 (A-140) và <see cref="DbUpdateConcurrencyException"/> — <c>RowVersion</c> ([Timestamp]) làm câu UPDATE / DELETE chạm 0 dòng khi người khác sửa / xoá chen giữa lúc bộ chạy lô nạp và lúc ghi
+    /// (A-145; cùng câu với quy tắc thông báo). Trả về: lỗi dòng hoặc null ⇒ lõi xử lý như cũ. Tác dụng phụ: không.
+    /// </summary>
+    private static BatchRowException? MapWriteConflict(Exception exception)
+    {
+        if (SqlConcurrencyErrors.IsDeadlock(exception))
+            return new BatchRowException(NotificationTemplateRules.ConcurrentWriteMessage, NotificationTemplateRules.CodeConcurrentWrite);
+        for (var e = exception; e is not null; e = e.InnerException)
+            if (e is DbUpdateConcurrencyException)
+                return new BatchRowException(NotificationTemplateRules.ConcurrentWriteMessage, NotificationTemplateRules.CodeConcurrentWrite);
+        return null;
+    }
 }

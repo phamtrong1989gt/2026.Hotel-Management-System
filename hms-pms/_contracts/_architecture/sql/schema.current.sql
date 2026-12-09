@@ -64,8 +64,8 @@ CREATE TABLE dbo.GuestClass (
 CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Code ON dbo.GuestClass (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_GuestClass_HotelId_Name ON dbo.GuestClass (HotelId, Name);
 
--- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
--- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-046), theo thứ tự nạp; cả ba dòng Status = 1, Note trống:
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn MỚI được nạp danh mục chuẩn khi tạo (A-107): HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.GuestClasses (8 dòng — danh sách đầy đủ ở mã).
+-- Các dòng khởi tạo của SRS (D88; BR-M01-046) dưới đây là PHẦN ĐẦU của bộ chuẩn A-107, theo thứ tự nạp; cả ba dòng Status = 1, Note trống:
 --   1. Code THUONG, Name "Thường", IsHighlighted 0
 --   2. Code VIP,    Name "VIP",    IsHighlighted 1
 --   3. Code VVIP,   Name "VVIP",   IsHighlighted 1
@@ -91,8 +91,8 @@ CREATE TABLE dbo.Unit (
 CREATE UNIQUE NONCLUSTERED INDEX UX_Unit_HotelId_Code ON dbo.Unit (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_Unit_HotelId_Name ON dbo.Unit (HotelId, Name);
 
--- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
--- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-034, 06_tich-hop.md), theo thứ tự nạp; cả sáu dòng Status = 1:
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn MỚI được nạp danh mục chuẩn khi tạo (A-107): HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.Units (19 dòng — danh sách đầy đủ ở mã).
+-- Các dòng khởi tạo của SRS (D88; BR-M01-034, 06_tich-hop.md) dưới đây là PHẦN ĐẦU của bộ chuẩn A-107, theo thứ tự nạp; cả sáu dòng Status = 1:
 --   1. Code CAI,  Name "Cái"
 --   2. Code CHAI, Name "Chai"
 --   3. Code LON,  Name "Lon"
@@ -121,8 +121,8 @@ CREATE TABLE dbo.BookingStatus (
 CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_HotelId_Code ON dbo.BookingStatus (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_BookingStatus_HotelId_Name ON dbo.BookingStatus (HotelId, Name);
 
--- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
--- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-034, 06_tich-hop.md), theo thứ tự nạp; cả bốn dòng Status = 1:
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn MỚI được nạp danh mục chuẩn khi tạo (A-107): HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.BookingSources (14 dòng — danh sách đầy đủ ở mã).
+-- Các dòng khởi tạo của SRS (D88; BR-M01-034, 06_tich-hop.md) dưới đây là PHẦN ĐẦU của bộ chuẩn A-107, theo thứ tự nạp; cả bốn dòng Status = 1:
 --   1. Code TRUC_TIEP,  Name "Trực tiếp"
 --   2. Code DIEN_THOAI, Name "Điện thoại"
 --   3. Code WEBSITE,    Name "Website"
@@ -197,8 +197,8 @@ CREATE TABLE dbo.Payment (
 CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_HotelId_Code ON dbo.Payment (HotelId, Code);
 CREATE UNIQUE NONCLUSTERED INDEX UX_Payment_HotelId_Name ON dbo.Payment (HotelId, Name);
 
--- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn mới tự tạo danh mục mặc định — dev chốt LÀM SAU.
--- Giá trị mặc định GIỮ cho lượt sau (D88; BR-M01-034, 06_tich-hop.md), theo thứ tự nạp; cả ba dòng Status = 1:
+-- KHÔNG có dữ liệu khởi tạo ở tệp này: lúc cài đặt chưa có khách sạn nên không biết HotelId (dev chốt 2026-11-26). Khách sạn MỚI được nạp danh mục chuẩn khi tạo (A-107): HotelDefaultsHotelCreatedHandler + HotelStandardCatalog.PaymentMethods (8 dòng — danh sách đầy đủ ở mã).
+-- Các dòng khởi tạo của SRS (D88; BR-M01-034, 06_tich-hop.md) dưới đây là PHẦN ĐẦU của bộ chuẩn A-107, theo thứ tự nạp; cả ba dòng Status = 1:
 --   1. Code TIEN_MAT,     Name "Tiền mặt"
 --   2. Code CHUYEN_KHOAN, Name "Chuyển khoản"
 --   3. Code THE,          Name "Thẻ"
@@ -541,17 +541,17 @@ CREATE UNIQUE NONCLUSTERED INDEX UX_TaxAndServiceCharge_HotelId_Type_Percentage 
 
 -- HotelServiceBinding — Gán dịch vụ cấu hình (MOD-02, F12).
 -- Nguồn: doc/modules/MOD-02_cau-hinh-khach-san/05_du-lieu.md và 04_F12_*.md (bảng Trường dữ liệu). Quy ước chung: A-58, A-59, A-60 (decisions.md).
--- Thay bốn cột *ServiceId cũ của Hotel (CF-01). BindingCode là danh mục cố định sáu mã (EBindingCode), mã mới chỉ thêm ở cuối (CR-02, BR-M02-078, BR-M02-090). Mỗi dịch vụ gán tối đa một mã (BR-M02-147): duy nhất (HotelId, ServiceId). Có đủ bốn cột kiểm toán (OQ-M02-011, D89).
+-- Thay bốn cột *ServiceId cũ của Hotel (CF-01). BindingCode là danh mục cố định bảy mã (EBindingCode; DEPOSIT thêm cuối 2026-12-03 — scripts/sql/2026-12-03_hsb-binding-deposit.sql), mã mới chỉ thêm ở cuối (CR-02, BR-M02-078, BR-M02-090). Mỗi dịch vụ gán tối đa một mã (BR-M02-147): duy nhất (HotelId, ServiceId). Có đủ bốn cột kiểm toán (OQ-M02-011, D89).
 CREATE TABLE dbo.HotelServiceBinding (
     HotelId                       int             NOT NULL,
-    BindingCode                   varchar(20)     NOT NULL, -- ROOM_DAY, ROOM_HOUR, EAL_IN, EAL_OUT, CANCEL_FEE, COMPENSATION
-    ServiceId                     int             NOT NULL, -- dịch vụ Revenue, RequireRoom, BillType 0 (BR-M02-148); CANCEL_FEE, COMPENSATION thêm IsNET (máy chủ kiểm)
+    BindingCode                   varchar(20)     NOT NULL, -- ROOM_DAY, ROOM_HOUR, EAL_IN, EAL_OUT, CANCEL_FEE, COMPENSATION, DEPOSIT
+    ServiceId                     int             NOT NULL, -- dịch vụ Revenue, RequireRoom, BillType 0 (BR-M02-148); CANCEL_FEE, COMPENSATION thêm IsNET; DEPOSIT: dịch vụ Payment + PaymentKind Deposit (R-02-12-20) (máy chủ kiểm)
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
     UpdatedDate                   datetime2       NULL,
     UpdatedUser                   int             NULL,
     CONSTRAINT PK_HotelServiceBinding PRIMARY KEY CLUSTERED (HotelId, BindingCode),
-    CONSTRAINT CK_HotelServiceBinding_BindingCode CHECK (BindingCode IN ('ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION'))
+    CONSTRAINT CK_HotelServiceBinding_BindingCode CHECK (BindingCode IN ('ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION', 'DEPOSIT'))
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_HotelServiceBinding_HotelId_ServiceId ON dbo.HotelServiceBinding (HotelId, ServiceId);
 
@@ -1089,6 +1089,7 @@ CREATE TABLE dbo.ReservationRoomPrice (
     Status                        tinyint         NOT NULL, -- EReservationRoomStatus: đồng bộ theo phòng-đơn cha (BR-M06-064, BR-M06-080, BR-M06-092); đêm mới ghi cùng trạng thái phòng-đơn (1 Booked khi tạo)
     CreatedDate                   datetime2       NOT NULL,
     CreatedUser                   int             NOT NULL, -- 0 = Hệ thống (A-59)
+    IsManual                      bit             NOT NULL CONSTRAINT DF_ReservationRoomPrice_IsManual DEFAULT (0), -- ĐỔI 2026-12-03 theo dev (UI-06-01-14, R-06-04-17): đêm có giá NHẬP TAY (tạo đơn / thêm phòng giá tay, đêm kéo dài của phòng-đơn giá tay, sửa giá theo đêm); R-06-04-16 / -18 / -20 bỏ qua đêm này; «tra lại bảng giá» đặt 0. Thêm bằng scripts/sql/2026-12-03_reservation-room-price-is-manual.sql (dòng của phòng-đơn IsDefaultPrice = 0 được điền 1)
     CONSTRAINT PK_ReservationRoomPrice PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT CK_ReservationRoomPrice_Date CHECK ([Date] = CAST(CAST([Date] AS date) AS datetime2)),
     CONSTRAINT CK_ReservationRoomPrice_Price CHECK (Price BETWEEN 0 AND 9999999999999 AND Price = FLOOR(Price)),
@@ -2465,7 +2466,7 @@ CREATE TABLE dbo.NotificationLog (
     CONSTRAINT CK_NotificationLog_TriggerCode CHECK (TriggerCode IN (N'EV-01', N'CHECKIN_REMINDER', N'EV-03', N'CHECKOUT_REMINDER', N'EV-12', N'EV-09', N'BIRTHDAY_GREETING', N'EV-13', N'EV-23', N'EV-20', N'EV-14', N'HOLD_UNTIL', N'EV-10', N'EV-32')),
     CONSTRAINT CK_NotificationLog_Channel CHECK (Channel IS NULL OR Channel IN (0, 1, 2)),
     CONSTRAINT CK_NotificationLog_Status CHECK (Status IN (1, 2, 3, 4)),
-    CONSTRAINT CK_NotificationLog_ReasonCode CHECK (ReasonCode IS NULL OR ReasonCode IN (N'KHONG_CO_QUY_TAC', N'KHONG_CO_NHA_CUNG_CAP', N'KHONG_CO_BO_CHUYEN_DOI', N'MAU_KHONG_HOAT_DONG', N'KHONG_CO_NGUOI_NHAN', N'KHONG_CO_DIA_CHI', N'KHONG_DONG_Y', N'DA_AN_DANH', N'DA_DOI_TRANG_THAI', N'NHA_CUNG_CAP_LOI', N'KHONG_DOC_DUOC_DU_LIEU', N'THU_TRA_LAI', N'QUA_HAN', N'DON_KENH_BAN', N'DON_TAM_GIU')),
+    CONSTRAINT CK_NotificationLog_ReasonCode CHECK (ReasonCode IS NULL OR ReasonCode IN (N'KHONG_CO_QUY_TAC', N'KHONG_CO_NHA_CUNG_CAP', N'KHONG_CO_BO_CHUYEN_DOI', N'MAU_KHONG_HOAT_DONG', N'KHONG_CO_NGUOI_NHAN', N'KHONG_CO_DIA_CHI', N'KHONG_DONG_Y', N'DA_AN_DANH', N'DA_DOI_TRANG_THAI', N'NHA_CUNG_CAP_LOI', N'KHONG_DOC_DUOC_DU_LIEU', N'THU_TRA_LAI', N'QUA_HAN', N'DON_KENH_BAN', N'DON_TAM_GIU', N'KHONG_RO_KET_QUA', N'CHUA_CAU_HINH_TUYEN')),   -- hai mã cuối thêm 2026-12-03 (A-147, CR-02; script scripts/sql/2026-12-03_notification-log-reason-codes.sql)
     -- ReasonCode: Sent thì trống; Failed, Skipped, Bounced thì bắt buộc (BR-M14-054)
     CONSTRAINT CK_NotificationLog_Status_ReasonCode CHECK ((Status = 1 AND ReasonCode IS NULL) OR (Status IN (2, 3, 4) AND ReasonCode IS NOT NULL)),
     -- Channel và TemplateId: Sent, Failed, Bounced luôn có cả hai; chỉ Skipped được trống (BR-M14-052)

@@ -1,0 +1,64 @@
+<!-- review-detail/stock-count-review-detail.component.html — M5 «Màn phiếu để duyệt» (detail-dialog, dialog-fullscreen, KHÔNG footer; hành động ở đầu hộp — UI-12-06-1). Hai cột: ct-info + g-note hướng dẫn | lưới dòng chỉ đọc. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="fact_check" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="stock-count.form.loadError" description="stock-count.form.loadErrorHint" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'stock-count.form.missing'" /> }
+      @default {
+        <div class="g-grid g-grid--sidebar">
+          <section class="g-fg">
+            <ct-info [options]="info" layout="table" [bordered]="true" labelWidth="160px" />
+            @if (isPending && blockedText) {
+              <div class="g-note" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ blockedText }}</span></div>
+            }
+            @if (isPending && changedCount > 0) {
+              <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'stock-count.review.changedNote' | translate: { n: changedCount } }}</span></div>
+            }
+          </section>
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'stock-count.form.lines' | translate }}</span></h3>
+            <table class="g-table" role="grid">
+              <thead>
+                <tr>
+                  <th>{{ 'stock-count.line.stt' | translate }}</th>
+                  <th>{{ 'stock-count.line.product' | translate }}</th>
+                  <th>{{ 'stock-count.line.expectedStock' | translate }}</th>
+                  <th>{{ 'stock-count.line.currentStock' | translate }}</th>
+                  <th>{{ 'stock-count.line.counted' | translate }}</th>
+                  <th>{{ 'stock-count.line.currentDifference' | translate }}</th>
+                  <th>{{ 'stock-count.line.currentDifferenceValue' | translate }}</th>
+                  <th>{{ 'stock-count.line.result' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of lines; track line.id; let i = $index) {
+                  <tr [class.g-row--warn]="line.stockDiffers">
+                    <td>{{ (linePage - 1) * linePageSize + i + 1 }}</td>
+                    <td>
+                      <div class="g-stack">
+                        <span class="g-text--strong">{{ line.productName }} ({{ line.productCode }})</span>
+                        <span class="g-text--xs g-text--muted">{{ line.unitName }}</span>
+                      </div>
+                    </td>
+                    <td>{{ qty(line.expectedStock) }}</td>
+                    <td>
+                      {{ qty(line.currentStock) }}
+                      @if (line.stockDiffers) { <span class="g-text--warn"><mat-icon class="g-icon-baseline">warning</mat-icon>{{ 'stock-count.review.stockDiffers' | translate: { from: qty(line.expectedStock), to: qty(line.currentStock) } }}</span> }
+                    </td>
+                    <td>{{ qty(line.countedQuantity) }}</td>
+                    <td>{{ qty(line.currentDifference) }}</td>
+                    <td>{{ money(line.currentDifferenceValue) }}</td>
+                    <td><span [attr.title]="line.resultMessage || null">{{ resultKey(line.result) | translate }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <mat-paginator class="paginator-table" [length]="lineTotal" [pageIndex]="linePage - 1" [pageSize]="linePageSize" [pageSizeOptions]="linePageSizes" (page)="changePage($event)" showFirstLastButtons></mat-paginator>
+          </section>
+        </div>
+      }
+    }
+  </div>
+</mat-dialog-content>

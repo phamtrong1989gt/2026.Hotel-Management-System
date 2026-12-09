@@ -177,11 +177,11 @@ test('Payload Thêm ĐỦ trường: 0 là giá trị thật, trống ⇒ null, 
 
 test('Payload Sửa: id + mốc NGUYÊN CHUỖI (7 chữ số thập phân), không allowNotification; xoá số ⇒ xoá loại', () => {
   const stamp = '2026-11-26T10:11:12.1234567+07:00';
-  const p = u.buildWritePayload({ ...RAW, identificationCard: ' ', phone: '   ' }, { isEdit: true, viewedHotelId: 2, id: 5, updatedDate: stamp });
+  const p = u.buildWritePayload({ ...RAW, identificationCard: ' ', phone: '   ' }, { isEdit: true, viewedHotelId: 2, id: 5, stamp });
   assert.equal(p.id, 5); assert.equal(p.expectedUpdatedDate, stamp); assert.equal(p.hotelId, 2);
   assert.ok(!('allowNotification' in p));
   assert.equal(p.identificationCard, null); assert.equal(p.identificationType, null); assert.equal(p.phone, null);
-  assert.equal(u.buildWritePayload(RAW, { isEdit: true, viewedHotelId: null, id: 5, updatedDate: null }).expectedUpdatedDate, null);
+  assert.equal(u.buildWritePayload(RAW, { isEdit: true, viewedHotelId: null, id: 5, stamp: null }).expectedUpdatedDate, null);
   assert.deepEqual(u.buildDuplicateQuery(p), { id: 5, hotelId: 2, identificationCard: null, nationalityId: 3, phone: null });
 });
 

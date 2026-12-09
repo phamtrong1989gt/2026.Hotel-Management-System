@@ -23,12 +23,13 @@ screens:
   # Hành động hàng loạt: Ngừng hoạt động (BatchDeactivate, quyền Edit) · Xoá (BatchDelete, quyền Delete — cuối). KHÔNG Bật hàng loạt.
   # batch_gate: bulkActions có delete ⇒ rowActions KHÔNG delete (xoá một bản ghi = nút Xoá ở chân hộp M2 — M7).
   - name: TicketPriceForHourList
+    # Đổi khách sạn (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03; lessons #25): tăng lượt hotelTurn, bỏ dòng + lựa chọn + chip + bộ lọc của khách sạn cũ rồi tải lại; lô bắt đầu ở lượt cũ (hộp xác nhận, «Thử lại») báo ticket-price-for-hour.hotelChanged, không gửi.
     type: list
     ui: { goal: "Xem, tìm và thao tác nhiều dòng tiêu đề giá theo giờ của khách sạn đang mở.", emphasis: [isActive, name] }
     filterRow: true
     uses: [SearchPaged, Count, SearchRoomTypes, SearchPartnerGroups, GetSetting, BatchDeactivate, BatchDelete]
     columns:
-      - { field: isActive, cell: status, preset: active, find: bool, width: 130 }
+      - { field: isActive, cell: status, preset: active, find: bool }   # UL27 / L10: cột cờ KHÔNG khai độ rộng — lõi tự tính (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)
       - { field: name, cell: name, sticky: true, find: text }
       - { field: roomTypeName, cell: text, find: select-api, apiUrl: api/main/TicketPriceForHour/SearchRoomTypes, filterParam: roomTypeId, width: 200 }
       - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/TicketPriceForHour/SearchPartnerGroups, filterParam: partnerGroupId, width: 220 }
@@ -48,6 +49,7 @@ screens:
   # Lưới con «Mốc giờ»: khoá khi chưa có Id («Lưu tiêu đề trước để thêm mốc giờ»); cột Giờ, Chủ nhật … Thứ bảy (UI-04-02-9); nút Tải lại.
   # Dưới lưới: ghi chú «Giá mới chỉ áp dụng cho lần ghi tiền sau lúc lưu; giao dịch đã ghi giữ nguyên» và dải cảnh báo thiếu mốc theo isActive + itemCount / missingToHour (R-04-02-28).
   - name: TicketPriceForHourForm
+    # Khoá lạc quan A-141 (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Lưu gửi ExpectedUpdatedDate của bản LÚC MỞ (chụp trước khi đọc lại); ERR-STATE ⇒ báo câu máy chủ, giữ hộp (bản mới đã đổ vào ô chưa chạm). Đổi khách sạn khi hộp mở ⇒ hotelChanged chặn Lưu / Xoá.
     type: master-detail-dialog
     ui: { goal: "Thêm hoặc sửa một tiêu đề giá giờ và các mốc giờ của nó.", emphasis: [name] }
     mode: dual
@@ -79,6 +81,7 @@ screens:
   # Tiêu đề «Thêm mốc giờ» / «Sửa mốc giờ»; tiêu đề cha do hộp cha truyền. «Mốc giờ đã tồn tại» dưới ô Giờ.
   # Cảnh báo giá bất thường (R-04-02-18) tính ở giao diện ⇒ hộp M5 trước khi ghi; giá 0 cảnh báo mềm «Giá bằng 0» (R-04-02-17).
   - name: TicketPriceForHourItemForm
+    # Khoá lạc quan của mốc (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): Sửa gửi Expected = giờ + bảy giá lúc mở (data.dto); ERR-STATE ⇒ báo + nạp lại mốc, không đóng.
     type: form-dialog
     ui: { goal: "Nhập một mốc giờ với đủ bảy giá theo thứ trong tuần.", emphasis: [hour] }
     mode: dual
@@ -103,6 +106,7 @@ screens:
   # «Lưu tham số» khoá khi chưa đổi, chưa hợp lệ hoặc đang xử lý (R-04-02-31); ghi chú ô số giờ «Áp cho giá giờ, không áp cho phụ phí»; sau lưu có cảnh báo ⇒ M9.
   # Hộp singleton: chỉ có sửa (GetSetting rồi SaveSetting), không có thêm / xoá.
   - name: TicketPriceHourSettingForm
+    # ƯU TIÊN (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03): đổi khách sạn khi hộp mở ⇒ hotelChanged chặn Lưu + báo (trước đây ghi nhầm vào khách sạn mới); thân lưu mang hotelId + expectedUpdatedDate của bản GetSetting; ERR-STATE ⇒ báo + nạp lại.
     type: form-dialog
     ui: { goal: "Chọn cách tính mốc giờ và số giờ chuyển sang giá ngày của khách sạn.", emphasis: [hourTierMode] }
     mode: edit

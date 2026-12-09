@@ -5,6 +5,7 @@ namespace App.Modules.PMS.Application.Command;
 /// <summary>
 /// Lệnh thêm phòng (POST Create). Tập trường = cột nghiệp vụ của <c>Room</c>, bỏ khoá chính, <c>HotelId</c> (máy chủ gán từ vai trò — R-02-05-1, A-83), ba cột buồng phòng (MOD-05 sở hữu — R-02-05-7: luôn <c>Dirty</c> khi tạo) và 4 cột kiểm toán (máy chủ điền — R-02-05-44).
 /// <para>[Rule] Mã được BỎ KHOẢNG TRẮNG ĐẦU / CUỐI ngay khi gán (R-02-05-2). Ba khoá ngoại và <see cref="Order"/> khai kiểu <c>int?</c> + <c>[Required]</c> (không âm thầm 0 khi client bỏ trường — decisions Floor #17). Thứ tự điền sẵn qua <c>GetNextOrder</c> (R-02-05-8).</para>
+/// <para>[Rule] KHÔNG nhận <c>Status</c> từ client: phòng mới LUÔN Sử dụng (R-02-05-7; decisions #29 chốt 2026-12-02) — JSON có <c>status</c> thì bị bỏ qua; phòng Ngừng sử dụng chỉ có qua Sửa / hàng loạt.</para>
 /// </summary>
 public class CreateRoomCommand
 {
@@ -38,7 +39,4 @@ public class CreateRoomCommand
     [Required(ErrorMessage = "Thứ tự phải là số nguyên từ 0 đến 9999")]
     [Range(0, 9999, ErrorMessage = "Thứ tự phải là số nguyên từ 0 đến 9999")]
     public int? Order { get; set; }
-
-    /// <summary>Sử dụng / Ngừng sử dụng — mặc định bật khi THÊM (R-02-05-15).</summary>
-    public bool Status { get; set; } = true;
 }

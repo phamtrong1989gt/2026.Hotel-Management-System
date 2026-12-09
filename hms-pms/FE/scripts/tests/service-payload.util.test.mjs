@@ -63,8 +63,11 @@ test('hợp đồng không trôi: danh sách khoá của ba lệnh khớp api.ya
   const pricing = fieldsOf('ChangeServicePricingCommand');
   if (!create || !edit || !pricing) return t.skip('api.yaml không còn khối `fields:` của lệnh — cập nhật test cùng lúc');
   assert.deepEqual(create, CREATE_KEYS.filter((k) => k !== 'id'), 'CreateServiceCommand ≠ khoá của test — cập nhật service-payload.util.ts + test cùng lúc');
-  assert.deepEqual(edit, EDIT_KEYS, 'EditServiceCommand ≠ khoá của test');
-  assert.deepEqual(pricing, PRICING_KEYS, 'ChangeServicePricingCommand ≠ khoá của test');
+  // A-142: `expectedUpdatedDate` có trong lệnh Sửa / Đổi giá nhưng KHÔNG do hàm dựng thân gắn — hộp gắn LÚC GỬI bằng withEditStamp(payload, data.dto) (service-wiring test A-142).
+  for (const [name, keys] of [['EditServiceCommand', edit], ['ChangeServicePricingCommand', pricing]]) assert.ok(keys.includes('expectedUpdatedDate'), `${name} thiếu ExpectedUpdatedDate (A-142)`);
+  assert.deepEqual(edit.filter((k) => k !== 'expectedUpdatedDate'), EDIT_KEYS, 'EditServiceCommand ≠ khoá của test');
+  assert.deepEqual(pricing.filter((k) => k !== 'expectedUpdatedDate'), PRICING_KEYS, 'ChangeServicePricingCommand ≠ khoá của test');
+  assert.ok(!create.includes('expectedUpdatedDate'), 'lệnh Thêm không mang mốc');
 });
 
 // ── Thêm / Sửa: khoá, Bản chất, bool bắt buộc ───────────────────────────────────────────────────────────────────
@@ -241,7 +244,7 @@ test('Chọn loại Thanh toán: «Vào tiền mặt» về CHƯA CHỌN (null, 
 
 test('Đổi «Vào tiền mặt»: Không ⇒ mã tham chiếu hiện + tick sẵn (giữ nếu người dùng đã chọn); Có ⇒ ẩn (null); Ghi công nợ luôn hiện', () => {
   const none = { requirePaymentRef: null, refAutoFilled: false };
-  assert.deepEqual(util.applyCashChange(PAYMENT, KIND.Payment, false, none), { requirePaymentRef: true, refAutoFilled: true });
+  assert.deepEqual(util.applyCashChange(PAYMENT, KIND.Payment, false, none), { requirePaymentRef: false, refAutoFilled: true });
   assert.deepEqual(util.applyCashChange(PAYMENT, KIND.Payment, false, { requirePaymentRef: false, refAutoFilled: false }), { requirePaymentRef: false, refAutoFilled: false }, 'người dùng đã bỏ tick ⇒ GIỮ');
   assert.deepEqual(util.applyCashChange(PAYMENT, KIND.Payment, true, { requirePaymentRef: true, refAutoFilled: true }), { requirePaymentRef: null, refAutoFilled: false });
   assert.equal(util.paymentRefVisible(PAYMENT, KIND.Receivable, null), true);

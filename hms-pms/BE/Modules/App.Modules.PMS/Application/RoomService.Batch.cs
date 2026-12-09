@@ -23,6 +23,9 @@ public partial class RoomService
     /// <summary>Câu «Bỏ qua» của gán ghi chú hàng loạt (câu của BR-M02-105; gắn lẻ ở F-02-08 dùng câu «Phòng đã có ghi chú này»).</summary>
     private const string MSG_ALREADY_ATTACHED = "Đã gắn ghi chú này";
 
+    /// <summary>Mã lỗi dòng khi nhãn đã bị xoá / Ngừng sử dụng giữa lô (bản đọc lại trong giao dịch từng phòng — R-02-08-1; câu như gắn lẻ F-02-08).</summary>
+    private const string CodeNoteInactive = "NOTE_INACTIVE";
+
     /// <summary>
     /// Hàm làm gì: hàng loạt «Đổi loại phòng» — MỘT loại phòng mới cho cả lô (R-02-05-39). Tham số: <paramref name="req"/> — lô + loại phòng mới; <paramref name="ct"/> — token huỷ.
     /// Trả về: kết quả từng phòng; hoặc lỗi giá trị (thiếu / không còn / Ngừng sử dụng) TRƯỚC khi chạm dòng nào. Tác dụng phụ: ghi <c>Room.RoomTypeId</c> + EV-31 <c>DOI_LOAI_PHONG</c> từng phòng + MỘT dòng <c>adm.Log</c> tổng kết.
@@ -63,15 +66,22 @@ public partial class RoomService
                     Validate = async (entities, ctx, c) =>
                         await GateFailuresAsync(entities.Where(e => e.RoomTypeId != roomTypeId).Select(e => e.Id).ToList(), ERoomChangeKind.ChangeRoomType, c),
                     IsAlreadyInTargetState = entity => entity.RoomTypeId == roomTypeId,
-                    PerRow = async (entity, ctx, c) =>
+                    // Lô không Atomic ⇒ lõi chạy PerRow NGOÀI giao dịch ⇒ PerRow TỰ bọc MỘT giao dịch SERIALIZABLE cho từng phòng (đọc lại Status loại phòng đích + ghi + sự kiện cùng giao dịch; khuôn lô của lõi, review Room 2026-12-02,
+                    // R-02-05-12, decisions #28). Serializable chỉ cho TỪNG phòng, CHƯA cho cả lô (dev chốt); bế tắc ⇒ MapFailure ⇒ CONCURRENT_WRITE.
+                    PerRow = (entity, ctx, c) => _transaction.ExecuteInTransactionAsync(async () =>
                     {
+                        var current = (await TypeRowsAsync([roomTypeId], c)).GetValueOrDefault(roomTypeId);
+                        if (current is null || !current.Status)
+                            throw new BatchRowException($"Loại phòng {type.Code} đã ngừng sử dụng", "PARENT_INACTIVE");
                         var oldRoomTypeId = entity.RoomTypeId;
                         entity.RoomTypeId = roomTypeId;
-                        entity.UpdatedDate = ctx.Now;
+                        entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn TĂNG dù đồng hồ lệch (khoá lạc quan của Sửa)
                         entity.UpdatedUser = ctx.ActorId;
                         _repository.Update(entity);
+                        await _repository.SaveChangesAsync(c);
                         await PublishAsync(entity, RoomChangedEvent.RoomTypeChanged, oldRoomTypeId, oldCode: null, c);
-                    },
+                    }, System.Data.IsolationLevel.Serializable, c),
+                    MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review Room 2026-12-02)
                     AuditAction = $"BatchChangeRoomType Room → {type.Code}",
                 }, ct);
         }
@@ -88,6 +98,8 @@ public partial class RoomService
     /// <remarks>
     /// [Rule] Ghi chú là danh mục THEO KHÁCH SẠN (A-97): kiểm CÙNG khách sạn TRƯỚC khi chạy lô — ghi chú khách sạn khác ⇒ 403, từ chối CẢ thao tác, không ghi (R-02-05-38); không còn / Ngừng sử dụng ⇒ lỗi dưới ô (R-02-08-1). Phòng ĐÃ có ghi chú ⇒ dòng «Bỏ qua» ALREADY_ATTACHED «Đã gắn ghi chú này» (MỘT truy vấn gom cho cả lô); phòng khác được thêm MỘT dòng nối.
     /// KHÔNG qua GATE-08, KHÔNG xoá ghi chú đã gắn, KHÔNG phát EV-31. Phòng khách sạn khác ⇒ NOT_FOUND từng dòng (executor có phạm vi). Khoá idempotency ghép giá trị (lessons #12).
+    /// [Concurrency] Mỗi phòng MỘT giao dịch SERIALIZABLE (khuôn A-141 (2); review lại đợt 2 Lô 5, decisions #32): đọc lại phòng (còn ⇒ không thì NOT_FOUND) + nhãn (còn, cùng khách sạn, đang Sử dụng ⇒ không thì NOTE_INACTIVE «Chỉ gắn được ghi chú đang sử dụng»)
+    /// + cặp trùng (ALREADY_ATTACHED) ngay trước khi ghi; dòng lỗi không ghi gì, phòng khác vẫn chạy. Bế tắc 1205 ⇒ dòng CONCURRENT_WRITE qua <c>MapFailure</c>. Serializable từng phòng, CHƯA cho cả lô (như Đổi loại).
     /// </remarks>
     public async Task<APIResponse<BatchActionResult>> BatchAssignNoteAsync(RoomBatchAssignNoteRequest req, CancellationToken ct = default)
     {
@@ -121,8 +133,22 @@ public partial class RoomService
                         return entities.Where(e => attached.Contains(e.Id))
                             .ToDictionary(e => e.Id, e => new BatchActionFailure { Id = e.Id, Message = MSG_ALREADY_ATTACHED, Code = CodeAlreadyAttached });
                     },
-                    PerRow = async (entity, ctx, c) =>
-                        await _roomNoteRepository.AddAsync(new RoomAdvancedNote { RoomId = entity.Id, AdvancedNoteId = noteId }, c),
+                    // Lô không Atomic ⇒ PerRow NGOÀI giao dịch của lõi ⇒ PerRow TỰ bọc MỘT giao dịch SERIALIZABLE cho từng phòng (khuôn lô Đổi loại — A-141 (2); review lại đợt 2 Lô 5, Room decisions #32):
+                    // ĐỌC LẠI phòng (còn) + nhãn (còn, CÙNG khách sạn — repository có phạm vi, đang Sử dụng; đọc bằng phép chiếu để không dính bản đã theo dõi) + cặp trùng, rồi ghi + lưu cùng giao dịch ⇒
+                    // Xoá / Ngừng nhãn hay Xoá phòng chen vào phải chờ, hoặc dòng này thấy đã mất / đã Ngừng ⇒ dòng lỗi, KHÔNG có dòng nối mồ côi. Bế tắc ⇒ MapFailure ⇒ CONCURRENT_WRITE.
+                    PerRow = (entity, ctx, c) => _transaction.ExecuteInTransactionAsync(async () =>
+                    {
+                        if (!await _repository.AnyAsync(x => x.Id == entity.Id, c))
+                            throw new BatchRowException(ResponseMessages.NotFound, "NOT_FOUND");
+                        var current = (await _advancedNoteRepository.SearchAsync(x => x.Id == noteId, select: x => new { x.Id, x.Status }, cancellationToken: c)).FirstOrDefault();
+                        if (current is null || !current.Status)
+                            throw new BatchRowException("Chỉ gắn được ghi chú đang sử dụng", CodeNoteInactive);
+                        if (await _roomNoteRepository.AnyAsync(x => x.RoomId == entity.Id && x.AdvancedNoteId == noteId, c))
+                            throw new BatchRowException(MSG_ALREADY_ATTACHED, CodeAlreadyAttached);
+                        await _roomNoteRepository.AddAsync(new RoomAdvancedNote { RoomId = entity.Id, AdvancedNoteId = noteId }, c);
+                        await _roomNoteRepository.SaveChangesAsync(c);
+                    }, System.Data.IsolationLevel.Serializable, c),
+                    MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE (review Room 2026-12-02)
                     AuditAction = $"BatchAssignNote Room → {note.Code}",
                 }, ct);
         }
@@ -157,11 +183,12 @@ public partial class RoomService
                     PerRow = async (entity, ctx, c) =>
                     {
                         entity.Status = false;
-                        entity.UpdatedDate = ctx.Now;
+                        entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn TĂNG dù đồng hồ lệch (khoá lạc quan của Sửa)
                         entity.UpdatedUser = ctx.ActorId;
                         _repository.Update(entity);
                         await PublishAsync(entity, RoomChangedEvent.Deactivated, oldRoomTypeId: null, oldCode: null, c);
                     },
+                    MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review Room 2026-12-02)
                     AuditAction = "BatchDeactivate Room",
                 }, ct);
         }

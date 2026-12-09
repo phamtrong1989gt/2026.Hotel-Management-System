@@ -258,4 +258,24 @@ public sealed class NotificationRuleBatchTests : IDisposable
         result.Data!.Failed.Select(f => (f.Id, f.Code, f.Message)).Should().Equal((id, "CONCURRENT_WRITE", "Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại"));
         _rig.Row(id).Should().EndWith("|1|");
     }
+
+    /// <summary>
+    /// Tắt lô (từng dòng): hàng bị người khác đổi / xoá chen giữa lúc nạp lại và lúc ghi (UPDATE chạm 0 hàng ⇒ DbUpdateConcurrencyException) ⇒ dòng đó ERR-STATE «tải lại» (MapFailure dịch qua
+    /// HotelCatalogWriteErrors.MapBatchFailure), KHÔNG «Lỗi xử lý bản ghi» chung; dòng khác vẫn tắt, chỉ dòng đã tắt có nhật ký (A-145).
+    /// </summary>
+    [Fact]
+    public async Task Tat_HangBiDoiChenLucGhi_ErrState_DongKhacVanTat()
+    {
+        var (first, _) = _rig.SeedPair(1, active: true);
+        var (broken, _) = _rig.SeedPair(1, ENotificationTriggerCode.WelcomeCheckIn, active: true);
+        _rig.Base.Execute($"CREATE TRIGGER boom BEFORE UPDATE ON \"NotificationRule\" WHEN OLD.Id = {broken} BEGIN SELECT RAISE(IGNORE); END");
+
+        var result = await _rig.Request().Service.BatchDeactivateAsync(new BatchActionRequest { SelectedIds = [first, broken] });
+
+        result.Data!.SuccessIds.Should().Equal(first);
+        result.Data.Failed.Select(f => (f.Id, f.Code, f.Message)).Should().Equal((broken, "ERR-STATE", App.Modules.PMS.Application.CatalogEditStamp.StateChangedMessage));
+        _rig.Row(first).Should().EndWith("|0|" + Rig.ActorId);
+        _rig.Row(broken).Should().EndWith("|1|");
+        _rig.LogLines(broken).Should().BeEmpty();
+    }
 }

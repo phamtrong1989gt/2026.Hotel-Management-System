@@ -1,10 +1,14 @@
 /*
+   Sửa 2026-12-03 (A-145, dev chốt sau review toàn bộ danh mục): BỎ quyền Service/Detail thừa — không endpoint nào của ServiceController dùng (api.yaml chỉ Index · Edit · Delete · Export · ChangePricing). Service nay khai 5 hành động; HotelServiceBinding giữ 3 (đã bỏ Detail từ A-142).
+       Script KHÔNG xoá dòng adm.RoleAction đã có (khuôn chỉ THÊM): gỡ Detail (Service và HotelServiceBinding) trên CSDL SSO đã chạy bản cũ — khối «A-145 — gỡ Detail thừa» cuối tệp (KHÔNG tự chạy; điều phối chạy).
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: Service → «Thiết lập» ▸ «Dịch vụ và sản phẩm» · HotelServiceBinding → «Thiết lập» ▸ «Dịch vụ và sản phẩm». Tên vùng gốc cũ «Cấu hình khách sạn» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-22 — sso-072 (PMS): ĐĂNG KÝ HAI CHỨC NĂNG «Dịch vụ» (Service — MOD-02 · F-02-10, module #15) và «Gán dịch vụ cấu hình» (HotelServiceBinding — MOD-02 · F-02-12, module anh em) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (AppId của @AppCode = hms).
        Service — danh mục dịch vụ CỤ THỂ của một khách sạn (Revenue / Payment): danh sách / tìm / đếm theo trạng thái / đếm tham chiếu · thêm · sửa · ĐỔI GIÁ, THUẾ, PHÍ (quyền riêng ChangePricing, kể cả đổi thuế / phí hàng loạt) · xoá thật khi không còn tham chiếu và không đang gán cấu hình · xuất / nhập Excel · thao tác hàng loạt.
        HotelServiceBinding — gán sáu mã cấu hình (ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION) cho dịch vụ: xem bảng sáu dòng · Gán / Đổi · Bỏ gán.
    Nguồn quyền: src/Apps/PMS/_contracts/modules/Service/api.yaml (R67 + permission tường minh: SearchPaged · Count · GetById · CountReferences · CountReferencesBatch · SearchServiceTypes · SearchWarehouses · SearchTaxLevels · SearchChargeLevels · GetCreateDefaults ⇒ Index ·
      Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import ⇒ Edit · Delete · BatchDelete ⇒ Delete · Export ⇒ Export · ChangePricing · BatchSetTaxRate · BatchSetServiceCharge ⇒ ChangePricing) và .../HotelServiceBinding/api.yaml (GetBindings · SearchHotels · SearchEligibleServices ⇒ Index · SaveBinding ⇒ Edit · DeleteBinding ⇒ Delete).
-   Quyền Detail được đăng ký theo bộ mặc định của prompt 15-Service.md nhưng KHÔNG endpoint nào dùng (danh mục không có màn xem riêng, D11); khung KHÔNG có quyền Import riêng: Import / ImportTemplate dùng Edit (DEVIATION D4 như Zone). Script này KHÔNG cấp quyền cho vai trò nào.
+   HotelServiceBinding KHÔNG đăng ký Detail (2026-12-03, A-142: không endpoint / nút nào dùng — CSDL đã chạy bản cũ thì dòng RoleAction Detail còn lại, gỡ bằng khối «A-145 — gỡ Detail thừa» cuối tệp). Service: quyền Detail (bộ mặc định của prompt 15-Service.md) ĐÃ BỎ 2026-12-03 (A-145) — KHÔNG endpoint nào dùng (danh mục không có màn xem riêng, D11); khung KHÔNG có quyền Import riêng: Import / ImportTemplate dùng Edit (DEVIATION D4 như Zone). Script này KHÔNG cấp quyền cho vai trò nào.
    Quyền ChangePricing (hành động nhạy cảm, R-02-10-16) chỉ ĐĂNG KÝ ở đây; cấp cho vai trò là việc của quản trị viên ở màn Vai trò.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms (adm.App.Id = 12 ở CSDL SSO dev HMS.SSO).
    Menu: vùng gốc «Cấu hình khách sạn» (icon apartment — ĐÃ có ở sso-064; tìm theo (AppId, cha, tên) nên chạy lặp / theo thứ tự nào cũng không tạo trùng) ▸ mục «Dịch vụ» (route service, thứ tự 10, icon receipt_long [AI-PROPOSED]) và «Gán dịch vụ cấu hình» (route hotel-service-binding, thứ tự 11, icon link [AI-PROPOSED]) — hai mục menu = hai controller (Service · HotelServiceBinding) nên quyền gán cấu hình độc lập với quyền dịch vụ. Thứ tự KHÔNG trùng sso-064…071 (1 hotel · 2 zone · 3 floor · 4 room-type · 9 service-type · 16 warehouse).
@@ -18,9 +22,9 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Cấu hình khách sạn» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Dịch vụ và sản phẩm» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController hai controller Service · HotelServiceBinding (Id = tên controller, đúng tên lớp XxxController bỏ chữ Controller; RouterLink khớp route FE) — chưa có (AppId, Id) thì thêm.
-     3. adm.RoleAction     Service: Index · Detail · Edit · Delete · Export · ChangePricing; HotelServiceBinding: Index · Detail · Edit · Delete — chưa có (AppId, ControllerId, ActionName) thì thêm.
+     3. adm.RoleAction     Service: Index · Edit · Delete · Export · ChangePricing (KHÔNG Detail — A-145); HotelServiceBinding: Index · Edit · Delete (KHÔNG Detail — review đợt 2 2026-12-03, A-142, HotelServiceBinding decisions #7) — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
      5. Ghi sổ adm.SchemaVersion (ngoài giao dịch, chỉ khi KHÔNG chạy thử).
 
@@ -68,15 +72,17 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('CHKS', NULL, N'Cấu hình khách sạn', N'apartment', N'Vùng menu: cấu hình khách sạn (khách sạn, khu vực, tầng, loại phòng, phòng…) — MOD-02', 2, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Cấu hình khách sạn».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('DV', 'TL', N'Dịch vụ và sản phẩm', N'room_service', N'Nhóm: loại dịch vụ, dịch vụ, gán dịch vụ, sản phẩm, đơn vị tính, kho, mức thuế phí (MOD-01 · MOD-02)', 2, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem) VALUES
-    (N'Service', 'CHKS', N'Dịch vụ', N'Danh mục dịch vụ của khách sạn (tiền phòng, dịch vụ khách dùng, phương thức thanh toán): thêm, sửa, đổi giá thuế phí, xoá, xuất / nhập Excel, thao tác hàng loạt', 10, N'receipt_long', N'service', 0),
-    (N'HotelServiceBinding', 'CHKS', N'Gán dịch vụ cấu hình', N'Gán dịch vụ cho sáu việc hệ thống tự ghi tiền (tiền phòng ngày / giờ, phụ phí đến sớm / về muộn, phí huỷ, đền bù): gán, đổi, bỏ gán', 11, N'link', N'hotel-service-binding', 0);
+    (N'Service', 'DV', N'Dịch vụ', N'Danh mục dịch vụ của khách sạn (tiền phòng, dịch vụ khách dùng, phương thức thanh toán): thêm, sửa, đổi giá thuế phí, xoá, xuất / nhập Excel, thao tác hàng loạt', 10, N'receipt_long', N'service', 0),
+    (N'HotelServiceBinding', 'DV', N'Gán dịch vụ cấu hình', N'Gán dịch vụ cho sáu việc hệ thống tự ghi tiền (tiền phòng ngày / giờ, phụ phí đến sớm / về muộn, phí huỷ, đền bù): gán, đổi, bỏ gán', 11, N'link', N'hotel-service-binding', 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.
@@ -88,14 +94,12 @@ DECLARE @Act TABLE (ControllerId nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL
 INSERT @Act (ControllerId, ActionName, Name, [Order], IsShow) VALUES
     -- Service
     (N'Service', N'Index', N'Danh sách', 1, 1),
-    (N'Service', N'Detail', N'Chi tiết', 2, 1),
-    (N'Service', N'Edit', N'Cập nhật', 3, 1),
+    (N'Service', N'Edit', N'Cập nhật', 3, 1),          -- thứ tự giữ như bản cũ (dòng đã có không bị ghi đè); Detail (2) đã bỏ 2026-12-03 A-145
     (N'Service', N'Delete', N'Xóa', 4, 1),
     (N'Service', N'Export', N'Xuất Excel', 5, 1),
     (N'Service', N'ChangePricing', N'Đổi giá, thuế, phí', 6, 1),
     -- HotelServiceBinding
     (N'HotelServiceBinding', N'Index', N'Danh sách', 1, 1),
-    (N'HotelServiceBinding', N'Detail', N'Chi tiết', 2, 1),
     (N'HotelServiceBinding', N'Edit', N'Gán / đổi', 3, 1),
     (N'HotelServiceBinding', N'Delete', N'Bỏ gán', 4, 1);
 
@@ -230,3 +234,19 @@ END
      DELETE FROM adm.RoleController WHERE AppId = <AppId> AND Id IN (<danh sách controller của script này>) AND NOT EXISTS (SELECT 1 FROM adm.RoleAction a WHERE a.AppId = <AppId> AND a.ControllerId = adm.RoleController.Id);
      DELETE FROM adm.SchemaVersion  WHERE Script = N'2026-11-22_sso-072_service.sql';
    COMMIT TRAN;   -- nhóm menu giữ lại (dùng chung với các chức năng khác của phần mềm) */
+
+/* ── A-145 — gỡ Detail thừa (2026-12-03; KHÔNG tự chạy — điều phối / dev chạy tay trên CSDL SSO đã chạy bản cũ của script này; chạy lặp an toàn: lần hai xoá 0 dòng) ──
+   Service/Detail và HotelServiceBinding/Detail (HSB đã bỏ khỏi khai báo từ A-142).
+   Detail không endpoint / nút nào dùng ⇒ thu dòng cấp quyền Detail (không đổi quyền thật của ai) rồi xoá hành động. Sau khi chạy: khởi động lại API SSO (nạp lại cache quyền / menu).
+   SET XACT_ABORT ON;
+   BEGIN TRAN;
+     DECLARE @AppIdDetail int = (SELECT Id FROM adm.App WHERE Code = N'hms');
+     -- xem trước: vai trò đang được cấp Detail
+     SELECT d.RoleId, a.ControllerId, a.ActionName FROM adm.RoleDetail d JOIN adm.RoleAction a ON a.Id = d.ActionId
+       WHERE a.AppId = @AppIdDetail AND a.ControllerId IN (N'Service', N'HotelServiceBinding') AND a.ActionName = N'Detail';
+     DELETE d FROM adm.RoleDetail d JOIN adm.RoleAction a ON a.Id = d.ActionId
+       WHERE a.AppId = @AppIdDetail AND a.ControllerId IN (N'Service', N'HotelServiceBinding') AND a.ActionName = N'Detail';
+     DELETE FROM adm.RoleAction WHERE AppId = @AppIdDetail AND ControllerId IN (N'Service', N'HotelServiceBinding') AND ActionName = N'Detail';
+     -- kiểm: phải còn 0 dòng
+     SELECT COUNT(*) AS DetailConLai FROM adm.RoleAction WHERE AppId = @AppIdDetail AND ControllerId IN (N'Service', N'HotelServiceBinding') AND ActionName = N'Detail';
+   COMMIT TRAN; */

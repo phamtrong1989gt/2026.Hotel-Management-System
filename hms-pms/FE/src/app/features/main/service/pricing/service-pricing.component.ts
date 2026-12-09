@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -18,6 +19,7 @@ import { countConfirmDialogConfig } from '@ui/dialogs/count-confirm/count-confir
 import { SERVICE_PRICE_MAX, SERVICE_PRICE_MIN, SERVICE_RATE_MAX, SERVICE_RATE_MIN, ServiceCommand, ServiceDTO } from '../service.model';
 import { ServiceService } from '../service.service';
 import { buildPricingPayload, formatPricingValue, formatVnNumber, needsTaxConfirm, numOrNull, pricingChanges, rateLevelOptions } from '../service-payload.util';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 
 /** Mục ô «Chọn từ danh mục» (id = GIÁ TRỊ %, KHÔNG phải Id bản ghi). */
 interface LevelOption { id: number; name: string; }
@@ -44,6 +46,12 @@ export class ServicePricingComponent
 
   /** Cờ chống vòng khi MÁY đặt lại ô «Chọn từ danh mục» về trống. */
   private applyingPick = false;
+
+
+
+
+  /** Đổ dữ liệu vào form MỘT lần sau khi chi tiết về (không đổ dòng lưới trước rồi đổ lại ⇒ ô không nháy). */
+  protected override readonly patchDtoOnce = true;
 
   /** Dựng hộp: gắn service + dialogRef vào base và khai form (miền khớp model.yaml; ô bắt buộc KHÔNG điền sẵn mức mặc định). Validator cấp form `unchanged` khoá nút Lưu khi chưa đổi gì. */
   constructor(
@@ -138,9 +146,40 @@ export class ServicePricingComponent
    * hoặc `null` khi người dùng Từ chối một hộp xác nhận — footer không toast, không đóng.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.savePricing();
   };
+
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7 / A-142, lessons #25 — khuôn floor-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh Đổi giá nào nữa (bản ghi và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('service.hotelChanged'));
+  }
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-140 C2 / A-142): bản ghi đã bị người khác đổi / đổi giá / ghi hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»), NẠP LẠI bản ghi mới nhất
+   * (GetById — mốc mới vào `data.dto`, form đổ lại) và trả null (footer không toast «đã lưu», không đóng). Tham số: `res` phong bì của lệnh ghi. Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback)
+    this.cdr.markForCheck();
+    return null;
+  }
+
 
   /**
    * Ghi giá, thuế, phí: dựng thân bằng `buildPricingPayload`; không trường nào đổi ⇒ trả phong bì lỗi (không ghi). Hiện LẦN LƯỢT: M7 (CHỈ khi Thuế suất đổi VÀ chưa có trong danh mục — `needsTaxConfirm`) → M5 «cũ → mới» từng trường
@@ -163,7 +202,9 @@ export class ServicePricingComponent
     }));
     const ok = await this.confirmBox('service.confirm.pricing', { name: dto.name }, 'primary', lines);
     if (!ok) return null;   // Từ chối M5 ⇒ không ghi (R-02-10-16)
-    return firstValueFrom(this.service.changePricing(payload));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc hỏi M7 / M5 ⇒ không gửi (lessons #25)
+    const res = await firstValueFrom(this.service.changePricing(withEditStamp(payload, dto)));   // A-142: Đổi giá (tiền) mang mốc khoá lạc quan
+    return isStaleReply(this.responseAdapter.mutation(res)) ? this.reloadAfterStale(res) : res;
   }
 
   /**

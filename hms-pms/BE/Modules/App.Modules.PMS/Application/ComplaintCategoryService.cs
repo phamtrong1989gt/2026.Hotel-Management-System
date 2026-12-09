@@ -2,6 +2,7 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using System.Data;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -112,8 +113,8 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
         {
             var predicate = SearchBuilder.BuildPredicate<ComplaintCategory, ComplaintCategorySearchPagedCommand>(command);
             var data = await _repository.SearchPagedAsync(
-                command.PageIndex, NormalizePageSize(command.PageSize), predicate,
-                q => q.OrderByDynamic(ValidateSortBy(command.SortBy), command.SortType == "asc"),
+                command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
+                q => q.OrderByDynamic(ListStandard.ValidateSortBy(command.SortBy, _sortableFields), ListStandard.IsAscending(command.SortType)),
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<ComplaintCategory, ComplaintCategoryDTO>(data);
             await _userMapping.MapUserObjectsAsync<ComplaintCategoryDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu MinApplicationUserDTO (R30)
@@ -266,9 +267,10 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
     /// <summary>Sửa loại khiếu nại.</summary>
     /// <param name="model">Dữ liệu sửa (Id + các trường; Mã, Tên đã cắt khoảng trắng ở lệnh).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi trùng Mã / Tên.</returns>
+    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; ERR-STATE (<c>Field = ExpectedUpdatedDate</c>); hoặc lỗi trùng Mã / Tên.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: dữ liệu (ở lệnh) → không còn / khách sạn khác (403) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-06-5); <c>HotelId</c> không đổi (R-01-06-14). KHÔNG có luật xác nhận đổi tên; KHÔNG đòi cờ xác nhận khi Status đổi true → false — cảnh báo M4 là của giao diện (Q3 mặc định (A-81), chờ dev xác nhận).
+    /// [Rule] Thứ tự kiểm: dữ liệu (ở lệnh) → không còn / khách sạn khác (403) → mốc <c>ExpectedUpdatedDate</c> = <c>UpdatedDate ?? CreatedDate</c> theo tick, lệch ⇒ ERR-STATE không ghi (A-140 C2;
+    /// <c>UpdatedDate</c> là concurrency token nên ghi chen giữa lúc nạp và lúc lưu cũng ra ERR-STATE) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-06-5); <c>HotelId</c> không đổi (R-01-06-14). KHÔNG có luật xác nhận đổi tên; KHÔNG đòi cờ xác nhận khi Status đổi true → false — cảnh báo M4 là của giao diện (Q3 mặc định (A-81), chờ dev xác nhận).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
     /// Thiếu <c>Status</c> ở lệnh (client gọi thẳng API bỏ trường) ⇒ từ chối "Trạng thái không được để trống", KHÔNG mặc định bật lại (mặc định true chỉ ở lệnh thêm).
     /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-01-06-12) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
@@ -281,11 +283,17 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
             // đây là chốt thứ hai cho nơi gọi thẳng dịch vụ mà không qua MVC.
             if (model.Status is not bool newStatus)
                 return APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, "Trạng thái không được để trống", nameof(EditComplaintCategoryCommand.Status));
+            // [Guard] Mốc khoá lạc quan BẮT BUỘC (A-140 C2) — như Status: API đã chặn bằng [Required], guard che đường gọi thẳng dịch vụ.
+            if (model.ExpectedUpdatedDate is not { } expected)
+                return APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
 
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403 (R-01-06-14)
             // [Guard] Không còn bản ghi để sửa → "Dữ liệu không tồn tại" (PRD 9.7).
             if (existing == null)
                 return APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // [Guard] Người khác đã ghi (Sửa / bật-tắt hàng loạt) từ lúc mở hộp → ERR-STATE, không ghi (A-140 C2; so theo tick).
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected))
+                return APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
             var dup = await DuplicateValidator.ValidateFields<ComplaintCategory>(
                 _repository,
@@ -308,9 +316,10 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → bọc giao dịch; dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
             await _transaction.ExecuteInTransactionAsync(async () =>
             {
+                var stamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc mới LUÔN lớn hơn mốc cũ (khoá lạc quan, A-140 C2)
                 _mapper.Map(model, existing);
                 existing.Status = newStatus;   // Status ở lệnh là bool? (không mặc định) — gán giá trị đã kiểm, không để ánh xạ đoán
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = stamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 await BeforeEditMutateAsync(model, existing, ct);
@@ -327,9 +336,9 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn" (PRD 9.7).
-            _logger.LogInformation("Loại khiếu nại {ComplaintCategoryId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UPDATE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: hàng bị xoá (PRD 9.7) HOẶC bị người khác ghi chen (A-140 C2) — đọc lại để phân biệt.
+            _logger.LogInformation("Loại khiếu nại {ComplaintCategoryId} đã đổi / không còn khi lưu (người khác ghi chen).", model.Id);
+            return await StaleOrGoneAsync(model.Id, CatalogEditStamp.Field, ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
@@ -343,8 +352,8 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng"; loại của khách sạn khác ⇒ 403.</returns>
     /// <remarks>
-    /// [Rule] Đếm lại <c>Complaint.ComplaintCategoryId</c> của khách sạn NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN, giữ bản ghi (R-01-06-9, R-01-06-10, PRD 9.10). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-06-4).
-    /// Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, PRD 9.10].
+    /// [Rule] Đếm lại <c>Complaint.ComplaintCategoryId</c> của khách sạn NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá mức <c>Serializable</c> (khoá khoảng đọc tới khi commit — khiếu nại mới không chen được giữa lúc đếm và lúc xoá; A-140 C3, lessons #26);
+    /// &gt; 0 ⇒ CHẶN, giữ bản ghi (R-01-06-9, R-01-06-10, PRD 9.10). Hai lượt tranh chấp có thể bế tắc ⇒ lượt thua lùi cả lượt (lỗi chung), người dùng làm lại. Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-06-4).
     /// [Side-effect] Xoá dòng <c>dbo.ComplaintCategory</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<ComplaintCategoryDTO>> Delete(int id, CancellationToken ct = default)
@@ -360,7 +369,7 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
             var customError = await BeforeDeleteValidateAsync(id, entity, ct);
             if (customError != null) return customError;
 
-            // Đếm lại + xoá trong MỘT giao dịch (PRD 9.10): còn tham chiếu thì trả tổng, không ghi gì.
+            // Đếm lại + xoá trong MỘT giao dịch SERIALIZABLE (PRD 9.10, A-140 C3): còn tham chiếu thì trả tổng, không ghi gì.
             var referenced = await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 var total = (await CountReferenceItemsAsync(entity, ct)).Sum(x => x.Count);
@@ -370,7 +379,7 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
                 await _logService.AddLogAsync(entity.Id, $"Xóa loại khiếu nại: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);
 
             // [Guard] Còn khiếu nại tham chiếu → chặn xoá, giữ bản ghi (R-01-06-9); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -382,9 +391,15 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn" (PRD 9.7).
-            _logger.LogInformation("Loại khiếu nại {ComplaintCategoryId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: hàng bị xoá (PRD 9.7) hoặc bị người khác sửa chen (A-140 C2) — đọc lại để phân biệt.
+            _logger.LogInformation("Loại khiếu nại {ComplaintCategoryId} đã đổi / không còn khi xoá (người khác ghi chen).", id);
+            return await StaleOrGoneAsync(id, null, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của Xoá tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review A-140 nhóm 2 mục 5).
+            _logger.LogInformation("Deadlock khi xoá loại khiếu nại {Id} — giao dịch đã huỷ, báo người dùng thử lại.", id);
+            return APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ComplaintCategoryDTO>(ex); }
     }
@@ -398,8 +413,9 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Kết quả từng dòng (thành công / thất bại kèm mã).</returns>
     /// <remarks>
-    /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>Validate</c> đếm <c>Complaint.ComplaintCategoryId</c> bằng MỘT truy vấn gom cho cả lô; dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên;
-    /// dòng không còn hoặc của khách sạn khác (bộ lọc phạm vi của context che) ⇒ NOT_FOUND (do executor); đếm trong khách sạn (R-01-06-18/19, A-97). Đếm ở bước kiểm của executor, TRƯỚC giao dịch xoá của lô — khe hở nhỏ chấp nhận (không khoá ngoại vật lý, A-60) [AI-PROPOSED].
+    /// [Rule] Cùng luật với <see cref="Delete"/> (đối xứng — R57): <c>ValidateInTransaction</c> đếm <c>Complaint.ComplaintCategoryId</c> bằng MỘT truy vấn gom cho cả lô TRONG giao dịch xoá của lô (lõi chạy lô mức <c>Serializable</c> —
+    /// khiếu nại mới không chen được giữa lúc đếm và lúc xoá; A-140 C3, lessons #26, PRD 9.10); dòng còn tham chiếu ⇒ IN_USE "Không thể xoá vì đã có N bản ghi khác sử dụng", giữ nguyên, các dòng còn lại vẫn xoá;
+    /// dòng không còn hoặc của khách sạn khác (bộ lọc phạm vi của context che) ⇒ NOT_FOUND (do executor); đếm trong khách sạn (R-01-06-18/19, A-97). Bế tắc / lỗi lúc ghi ⇒ cả lô lùi (Atomic).
     /// [Side-effect] Atomic: lỗi bất ngờ ở một dòng thì cả lô rollback; MỘT dòng <c>adm.Log</c> tổng kết do executor ghi (Q1 mặc định (A-81), chờ dev xác nhận; <c>auditSummary: true</c>).
     /// </remarks>
     public Task<APIResponse<BatchActionResult>> BatchDeleteAsync(BatchActionRequest req, CancellationToken ct = default)
@@ -410,7 +426,7 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
                 Atomic = true,
                 Irreversible = true,
                 MaxSize = MaxBatchSize,
-                Validate = async (entities, ctx, c) =>
+                ValidateInTransaction = async (entities, ctx, c) =>
                 {
                     var counts = await CountComplaintsAsync(entities, c);   // MỘT truy vấn gom cho cả lô
                     return entities
@@ -422,6 +438,7 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
                     _repository.Delete(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review A-140 nhóm 2 mục 5 / 6; dùng chung với nhóm 3)
                 AuditAction = "BatchDelete ComplaintCategory"
             }, ct);
 
@@ -445,11 +462,12 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
                 PerRow = (entity, ctx, c) =>
                 {
                     entity.Status = true;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng dù đồng hồ lùi (review A-140 nhóm 2 mục 4)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review A-140 nhóm 2 mục 5 / 6; dùng chung với nhóm 3)
                 AuditAction = "BatchActivate ComplaintCategory"
             }, ct);
 
@@ -473,11 +491,12 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
                 PerRow = (entity, ctx, c) =>
                 {
                     entity.Status = false;
-                    entity.UpdatedDate = ctx.Now;
+                    entity.UpdatedDate = CatalogEditStamp.Next(entity.UpdatedDate, entity.CreatedDate, ctx.Now);   // mốc luôn tăng dù đồng hồ lùi (review A-140 nhóm 2 mục 4)
                     entity.UpdatedUser = ctx.ActorId;
                     _repository.Update(entity);
                     return Task.CompletedTask;
                 },
+                MapFailure = HotelCatalogWriteErrors.MapBatchFailure,   // deadlock ⇒ CONCURRENT_WRITE, concurrency token ⇒ ERR-STATE (review A-140 nhóm 2 mục 5 / 6; dùng chung với nhóm 3)
                 AuditAction = "BatchDeactivate ComplaintCategory"
             }, ct);
 
@@ -540,20 +559,24 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
     // ──────────────────────────────────────────
 
     /// <summary>
-    /// Hàm làm gì: chuẩn hoá cỡ trang theo R-01-06-15 — không gửi / ≤ 0 → 50; vượt 100 → cắt về 100. Lõi mặc định 20 / trần 1000; số lấy từ <c>model.yaml root.listStandard.pageSize</c> (default 50, max 100).
+    /// Hàm làm gì: phân biệt hai nghĩa của lỗi đồng thời (UPDATE / DELETE chạm 0 dòng vì concurrency token <c>UpdatedDate</c>): đọc lại bản ghi — còn ⇒ ERR-STATE (A-140 C2), không còn ⇒ "Dữ liệu không tồn tại" (PRD 9.7).
+    /// Trả về: phản hồi lỗi. Tác dụng phụ: MỘT lần đọc CSDL (không theo dõi); lỗi đọc ⇒ ghi log kỹ thuật, trả lỗi chung.
     /// </summary>
-    /// <param name="requested">Cỡ trang client gửi (0 = không gửi).</param>
-    /// <returns>Cỡ trang dùng thật (1…100).</returns>
-    private static int NormalizePageSize(int requested)
-        => requested <= 0 ? DefaultPageSize : Math.Min(requested, MaxPageSize);
-
-    /// <summary>
-    /// Hàm làm gì: chỉ cho sắp theo cột trong danh sách cho phép (chặn sắp theo cột lạ).
-    /// </summary>
-    /// <param name="sortBy">Cột client yêu cầu (có thể rỗng).</param>
-    /// <returns>Chính <paramref name="sortBy"/> nếu hợp lệ, ngược lại chuỗi rỗng (<c>OrderByDynamic</c> rơi về sắp mặc định).</returns>
-    private static string ValidateSortBy(string? sortBy)
-        => !string.IsNullOrWhiteSpace(sortBy) && _sortableFields.Contains(sortBy.Split(',')[0].Trim()) ? sortBy : string.Empty;
+    /// <param name="id">Id loại khiếu nại.</param>
+    /// <param name="field">Khoá trường gắn vào câu ERR-STATE (<c>ExpectedUpdatedDate</c> ở lệnh Sửa; null ở lệnh Xoá).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phản hồi lỗi.</returns>
+    private async Task<APIResponse<ComplaintCategoryDTO>> StaleOrGoneAsync(int id, string? field, CancellationToken ct)
+    {
+        try
+        {
+            var current = await _repository.GetByIdAsync(id, asNoTracking: true, cancellationToken: ct);
+            return current is null
+                ? APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, ResponseMessages.NotFound)
+                : APIResponseWith<ComplaintCategoryDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, field);
+        }
+        catch (Exception ex) { return _logger.LogErrorAndReturn<ComplaintCategoryDTO>(ex); }
+    }
 
     /// <summary>Hàm làm gì: dựng câu báo chặn xoá khi còn tham chiếu (nhãn truy vết IN_USE; R-01-06-9) — nguyên văn của hợp đồng, dùng chung cho Xoá đơn và Xoá hàng loạt.</summary>
     /// <param name="count">Số bản ghi đang tham chiếu.</param>
@@ -614,9 +637,9 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
     private static List<string> BuildCreateLogLines(ComplaintCategory data)
         =>
         [
-            $"Mã: (trống) → {Quote(data.Code)}",
-            $"Tên: (trống) → {Quote(data.Name)}",
-            $"Trạng thái: (trống) → {FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
+            $"Mã: {ChangeLogText.Empty} → {ChangeLogText.Quote(data.Code)}",
+            $"Tên: {ChangeLogText.Empty} → {ChangeLogText.Quote(data.Name)}",
+            $"Trạng thái: {ChangeLogText.Empty} → {ChangeLogText.FlagText(data.Status, "Sử dụng", "Ngừng sử dụng")}",
         ];
 
     /// <summary>
@@ -630,23 +653,11 @@ public partial class ComplaintCategoryService : IComplaintCategoryService
     {
         var lines = new List<string>();
         if (!string.Equals(before.Code, after.Code, StringComparison.Ordinal))
-            lines.Add($"Mã: {Quote(before.Code)} → {Quote(after.Code)}");
+            lines.Add($"Mã: {ChangeLogText.Quote(before.Code)} → {ChangeLogText.Quote(after.Code)}");
         if (!string.Equals(before.Name, after.Name, StringComparison.Ordinal))
-            lines.Add($"Tên: {Quote(before.Name)} → {Quote(after.Name)}");
+            lines.Add($"Tên: {ChangeLogText.Quote(before.Name)} → {ChangeLogText.Quote(after.Name)}");
         if (before.Status != newStatus)
-            lines.Add($"Trạng thái: {FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {FlagText(newStatus, "Sử dụng", "Ngừng sử dụng")}");
+            lines.Add($"Trạng thái: {ChangeLogText.FlagText(before.Status, "Sử dụng", "Ngừng sử dụng")} → {ChangeLogText.FlagText(newStatus, "Sử dụng", "Ngừng sử dụng")}");
         return lines;
     }
-
-    /// <summary>Hàm làm gì: hiện một giá trị chuỗi trong dòng nhật ký — trong dấu nháy đơn, hoặc "(trống)" khi không có.</summary>
-    /// <param name="value">Giá trị.</param>
-    /// <returns>Chuỗi hiển thị.</returns>
-    private static string Quote(string? value) => string.IsNullOrEmpty(value) ? "(trống)" : $"'{value}'";
-
-    /// <summary>Hàm làm gì: hiện một cờ bit trong dòng nhật ký bằng chữ tiếng Việt.</summary>
-    /// <param name="value">Giá trị cờ.</param>
-    /// <param name="whenTrue">Chữ khi true.</param>
-    /// <param name="whenFalse">Chữ khi false.</param>
-    /// <returns>Chữ tương ứng.</returns>
-    private static string FlagText(bool value, string whenTrue, string whenFalse) => value ? whenTrue : whenFalse;
 }

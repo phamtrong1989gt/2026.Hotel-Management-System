@@ -1,0 +1,74 @@
+<!-- parts/rsv-autoassign-box.component.html — Ghép doc-v3: dialog-parts-summary-band · card · simple-table · empty-state · note. -->
+<g-dialog-header [data]="data" [title]="title" icon="auto_awesome" [close]="closeFn">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  @if (!result && lines.length) { <app-rsv-op-band summary-band [cells]="band" /> }
+</g-dialog-header>
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (phase) {
+      @case ('loading') { <g-skeleton [rows]="6" height="32px" /> }
+      @case ('error') { <g-error-state compact title="reservation.autoAssign.loadError" (retry)="retry()" /> }
+      @default {
+        @if (result) {
+          <div class="g-stack g-stack--sm pms-table-m3">
+            <app-reservation-batch-result [result]="result" />
+          </div>
+        } @else if (!lines.length) {
+          <g-empty-state icon="meeting_room" title="reservation.autoAssign.empty" />
+        } @else {
+          <div class="g-stack g-stack--sm pms-cards-dense">
+            <section class="g-card g-fg pms-card-raised">
+              <div class="g-cluster g-cluster--between pms-cluster-nowrap">
+                <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>auto_awesome</mat-icon></span><span>{{ 'reservation.autoAssign.group' | translate }}</span>
+                  <mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" [matTooltip]="'reservation.autoAssign.note' | translate" [attr.aria-label]="'reservation.autoAssign.note' | translate">info</mat-icon></h3>
+                <span class="g-cluster pms-cluster-nowrap">
+                  <ct-checkbox [ngModel]="allChecked" (ngModelChange)="checkAll($event)" [label]="'reservation.autoAssign.checkAll' | translate" />
+                  <g-button class="pms-title-action" type="text" size="sm" icon="refresh" (click)="reSuggest()">{{ 'reservation.autoAssign.reSuggest' | translate }}</g-button>
+                </span>
+              </div>
+              <g-simple-table class="pms-table-m3" [columns]="columns" [rows]="lines" [trackBy]="trackLine" caption="reservation.autoAssign.group" dense fixed>
+                <ng-template gSimpleCell="checked" let-row>
+                  @if (row.roomId) { <ct-checkbox [ngModel]="row.checked" (ngModelChange)="toggle(row, $event)" [label]="''" [attr.aria-label]="'reservation.autoAssign.pickRow' | translate: { n: row.no }" /> }
+                </ng-template>
+                <ng-template gSimpleCell="roomCode" let-row>
+                  @if (row.options) {
+                    <ct-select-for-storage class="input-sm mb-0" [isNumber]="true" valueField="id" nameField="name" [dataSource]="row.options" [ngModel]="row.roomId" (ngModelChange)="pick(row, $event)" />
+                  } @else if (row.missing) {
+                    <span class="g-text--muted">—</span>
+                  } @else {
+                    <span class="g-cluster pms-cluster-nowrap">
+                      <span class="g-text--strong">{{ row.roomCode }}</span>
+                      <g-button class="pms-title-action" iconOnly type="text" color="neutral" size="sm" icon="edit" [ariaLabel]="'reservation.autoAssign.edit' | translate" [matTooltip]="'reservation.autoAssign.edit' | translate" (click)="edit(row)" />
+                    </span>
+                  }
+                </ng-template>
+                <ng-template gSimpleCell="note" let-row>
+                  @if (row.missing) {
+                    <span class="g-cluster pms-cluster-nowrap">
+                      <span class="g-status g-status--sm g-status--error"><mat-icon aria-hidden="true">error</mat-icon>{{ 'reservation.autoAssign.missingPill' | translate }}</span>
+                      <g-button class="pms-title-action" type="text" size="sm" icon="meeting_room">{{ 'reservation.autoAssign.manual' | translate }}</g-button>
+                    </span>
+                  } @else if (row.checked && row.roomId && duplicates.has(row.roomId)) {
+                    <span class="g-status g-status--sm g-status--warn"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'reservation.autoAssign.duplicatePill' | translate }}</span>
+                  } @else if (row.isConnected) {
+                    <span class="g-status g-status--sm g-status--info"><mat-icon aria-hidden="true">link</mat-icon>{{ 'reservation.autoAssign.connectedPill' | translate }}</span>
+                  }
+                </ng-template>
+              </g-simple-table>
+              @if (missingCount) { <span class="g-text--xs g-text--muted">{{ 'reservation.autoAssign.limitNote' | translate }}</span> }
+            </section>
+          </div>
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
+  @if (result) {
+    <g-button type="text" icon="refresh" (click)="back()">{{ 'reservation.autoAssign.reSuggest' | translate }}</g-button>
+  } @else {
+    <g-button shape="pill" raised icon="done_all" [disabled]="phase !== 'ready' || !picked.length || duplicates.size > 0" (click)="apply()">{{ applyText }}</g-button>
+  }
+</mat-dialog-actions>
+<app-rsv-sample-bar [nav]="data.nav" />

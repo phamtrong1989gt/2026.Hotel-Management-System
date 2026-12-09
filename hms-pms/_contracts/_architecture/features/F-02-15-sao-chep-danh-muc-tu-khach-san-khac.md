@@ -24,6 +24,8 @@ open: []
 
 # F-02-15 — Sao chép danh mục từ khách sạn khác
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho quản trị viên dựng nhanh danh mục bán của một khách sạn mới bằng cách sao chép từ một khách sạn đã cấu hình cùng công ty: loại dịch vụ, dịch vụ, mức thuế và phí, loại phòng, sản phẩm và liên kết với dịch vụ, gán `BindingCode`. Thay cho nhập lại từng bản ghi và giữ mã giống nhau giữa các khách sạn để báo cáo dễ so sánh (XF-01 bước 11). Là tiện ích một lần của luồng 12, không có vòng đời; kết quả là các bản ghi danh mục ở khách sạn đích.
 

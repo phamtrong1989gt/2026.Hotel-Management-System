@@ -1,0 +1,48 @@
+{
+ "module": "27",
+ "name": "ShiftCashMovement",
+ "measuredAt": "2026-12-01T10:27:57.611Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": "2026-12-01T07:45:42.121Z",
+ "agents": [
+  {
+   "label": "#27 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T07:53:06.473Z",
+   "last": "2026-12-01T10:25:03.698Z",
+   "turns": 223,
+   "input": 454,
+   "cacheWrite": 1809469,
+   "cacheRead": 90904753,
+   "output": 268530
+  },
+  {
+   "label": "#27 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T08:42:56.434Z",
+   "last": "2026-12-01T08:46:58.897Z",
+   "turns": 38,
+   "input": 76,
+   "cacheWrite": 212241,
+   "cacheRead": 4999846,
+   "output": 28816
+  }
+ ],
+ "main": {
+  "turns": 120,
+  "input": 304,
+  "cacheWrite": 281582,
+  "cacheRead": 66980169,
+  "output": 167969
+ },
+ "total": {
+  "turns": 381,
+  "input": 834,
+  "cacheWrite": 2303292,
+  "cacheRead": 162884768,
+  "output": 465315
+ },
+ "equivInput": 21495001
+}

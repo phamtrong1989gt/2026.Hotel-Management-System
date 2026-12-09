@@ -1,0 +1,379 @@
+// scan/night-audit-scan.component.ts — F-11-06 M1 «Màn Rà soát dữ liệu» (screens.yaml NightAuditScanBoard, analytics-dashboard mượn khuôn — đợt 3, A-135). Route `night-audit/scan` (cùng controller
+// NightAudit; quyền ScanIndex xem · ScanRun chạy / chạy lại ngày · ScanExport xuất — decisions #30). Mở màn ⇒ ScanInfo (khoảng mặc định, danh mục bộ lọc) + lượt gần nhất còn hạn (R-11-06 VIEW 2);
+// KHÔNG tự chạy. «Chạy rà soát» chạy ĐỒNG BỘ ở máy chủ (decisions #31): màn hiện vạch tiến trình, rời màn ⇒ huỷ yêu cầu (máy chủ dừng, không lưu). Kết quả nhóm theo module rồi ngày; ngày
+// «Chưa rà soát xong» có nút Chạy lại riêng ngày; bảng Vướng đọc bản tạm (ScanIssues) theo bộ lọc Ngày / Mức; Xuất file = đúng phần đang hiển thị. Theo khách sạn (lessons #25).
+
+import { ChangeDetectionStrategy, Component, Injector, OnDestroy, OnInit } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpResponse } from '@angular/common/http';
+import { Subscription, firstValueFrom } from 'rxjs';
+import { SharedModule } from '@ui/shared.module';
+import { GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import { BaseMainModuleComponent, TableColumnConfig, pageBtn } from '@ui/base/base-main-module.component';
+import type { SimpleTableColumn } from '@ui/simple-table/simple-table.state';
+import type { ContextChange } from '@core/services/role-context.service';
+import { downloadBlob, fileNameFromContentDisposition } from '@core/utils/download.util';
+import { NightAuditScanDayDTO, NightAuditScanInfoDTO, NightAuditScanIssueDTO, NightAuditScanIssuePageDTO, NightAuditScanResultDTO, NightAuditScanRowDTO } from '../night-audit.model';
+import { NightAuditService } from '../night-audit.service';
+import { NIGHT_AUDIT_LEVELS, NIGHT_AUDIT_PAGE_SIZE, NightAuditFixTarget, NightAuditText, NightAuditTone, dayText, failClosedRoleKeys, staleTurn } from '../night-audit.util';
+import { NightAuditIssueTableComponent } from '../parts/night-audit-issue-table.component';
+import { isoDay } from '../set-date/night-audit-set-date.util';
+import { stableDayDate } from '../../../shared/stable-day-date.util';
+import {
+  NIGHT_AUDIT_SCAN_EXPIRED, NightAuditScanFilter, NightAuditScanGroup, buildScanCommand, groupScanRows, scanCheckChoices, scanExportLocked, scanIssueQuery, scanRangeError, scanRejectCode,
+  scanStatusTone, unfinishedDays,
+} from './night-audit-scan.util';
+
+@Component({
+  selector: 'app-night-audit-scan',
+  templateUrl: './night-audit-scan.component.html',
+  imports: [SharedModule, DatePipe, GEmptyStateComponent, GErrorStateComponent, GSkeletonComponent, NightAuditIssueTableComponent],
+  providers: [NightAuditService],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: true,
+})
+export class NightAuditScanComponent extends BaseMainModuleComponent<NightAuditScanResultDTO, NightAuditService> implements OnInit, OnDestroy {
+  override moduleName = 'NightAudit';
+  override modulePrefix = 'night-audit';
+  override tableColumnSettingKey = 'NightAuditScan';
+  override isChangeUrl = false;
+  override isPathToParrams = false;
+  override isStaticData = true;
+  override columnConfigs: TableColumnConfig[] = [];
+
+  /** Đầu màn: đang đọc · sẵn sàng · lỗi tải. */
+  state: 'loading' | 'ready' | 'error' = 'loading';
+  errorMessage = '';
+  info: NightAuditScanInfoDTO | null = null;
+  /** Bộ lọc của hàng lọc (chưa chạy). */
+  filter: NightAuditScanFilter = { from: null, to: null, module: null, checkCode: null };
+  /** Đang chạy / chạy lại ngày ở máy chủ. */
+  running = false;
+  /** Đang xuất tệp. */
+  exporting = false;
+  /** Lượt đang xem đã hết hạn ở máy chủ (R-11-06-24) ⇒ bỏ kết quả, hiện «hãy chạy lại», khoá Xuất. */
+  expired = false;
+  /** Kết quả của lượt đang xem (bản tạm). */
+  result: NightAuditScanResultDTO | null = null;
+  issues: NightAuditScanIssueDTO[] = [];
+  issueTotal = 0;
+  issuesBusy = false;
+  pageIndex = 1;
+  pageSize = NIGHT_AUDIT_PAGE_SIZE;
+  /** Bộ lọc bảng Vướng (đọc bản tạm). */
+  viewDate: string | null = null;
+  viewLevel: string | null = null;
+  levelOptions: { id: string; name: string }[] = [];
+
+  readonly rowColumns: SimpleTableColumn<NightAuditScanRowDTO>[] = [
+    { key: 'date', label: 'night-audit.scan.date', width: '110px' },
+    { key: 'checkCode', label: 'night-audit.check.checkCode', width: '110px' },
+    { key: 'status', label: 'night-audit.check.status', width: '190px' },
+    { key: 'issueCount', label: 'night-audit.check.issueCount', width: '110px' },
+    { key: 'durationMs', label: 'night-audit.check.durationMs', width: '110px' },
+    { key: 'note', label: 'night-audit.scan.note' },
+  ];
+
+  readonly dayColumns: SimpleTableColumn<NightAuditScanDayDTO>[] = [
+    { key: 'date', label: 'night-audit.scan.date', width: '120px' },
+    { key: 'done', label: 'night-audit.scan.dayState', width: '200px' },
+    { key: 'issueCount', label: 'night-audit.check.issueCount', width: '110px' },
+    { key: 'durationMs', label: 'night-audit.check.durationMs', width: '110px' },
+    { key: 'action', label: 'night-audit.scan.rescanDay', hideLabel: true },
+  ];
+
+  /** Bộ đếm lượt ĐỌC (đầu màn / kết quả / trang Vướng). */
+  private seq = 0;
+  /** Bộ đếm RIÊNG của lượt CHẠY (A-138 (3)): đổi bộ lọc / trang khi đang chạy không làm phản hồi của lượt chạy bị bỏ ⇒ không kẹt «đang chạy». */
+  private runSeq = 0;
+  private destroyed = false;
+  private runSub?: Subscription;
+  private readSub?: Subscription;
+
+  /** Dựng màn: gắn service vào lớp nền (quyền, hộp thoại). */
+  constructor(injector: Injector) {
+    super(injector, NightAuditService);
+  }
+
+  /** FAIL-CLOSED quyền (RD-75) cho mọi hành động của controller NightAudit. */
+  override initGetRoleKey() {
+    super.initGetRoleKey();
+    const declared = (this.categoryData?.roleControllers ?? []).some((m: any) => m.id === this.moduleName);
+    failClosedRoleKeys(this.roleKey, declared);
+  }
+
+  /** Khởi tạo lớp nền rồi — CHỈ khi có quyền ScanIndex — đọc đầu màn (không tự chạy). */
+  override ngOnInit() {
+    super.ngOnInit();
+    this.levelOptions = [{ id: '', name: this.translate.instant('night-audit.filter.all') }, ...NIGHT_AUDIT_LEVELS.map((l) => ({ id: l, name: this.translate.instant(`night-audit.level.${l}`) }))];
+    if (this.hasRole(this.roleKey.ScanIndex)) this.loadInfo();
+  }
+
+  /** Rời màn: huỷ yêu cầu đang chạy (máy chủ nhận huỷ — dừng, không lưu) và lượt đọc đang bay. */
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.runSub?.unsubscribe();
+    this.readSub?.unsubscribe();
+  }
+
+  /** Đổi vai trò / khách sạn: huỷ lượt đang chạy, bỏ kết quả cũ, đọc lại đầu màn. */
+  protected override onContextChanged(_change: ContextChange): void {
+    this.runSub?.unsubscribe();
+    this.readSub?.unsubscribe();
+    this.running = false;
+    this.result = null;
+    this.issues = [];
+    if (this.hasRole(this.roleKey.ScanIndex)) this.loadInfo();
+  }
+
+  /** Tiêu đề «Rà soát dữ liệu · [khách sạn]». */
+  get pageTitle(): string {
+    const title = this.translate.instant('night-audit.scan.title');
+    return this.info?.hotelName ? `${title} · ${this.info.hotelName}` : title;
+  }
+
+  /** Lỗi khoảng ngày của hàng lọc (giống máy chủ). */
+  get rangeError(): NightAuditText | null {
+    return scanRangeError(this.filter.from, this.filter.to, this.info?.businessDate ?? null, this.info?.maxDays ?? 31);
+  }
+
+  /** Nút Chạy rà soát khoá: chưa có ngày hệ thống · khoảng sai · đang chạy (R-11-06-32). */
+  get runLocked(): boolean {
+    return this.running || !this.info?.hasBusinessDate || this.rangeError !== null;
+  }
+
+  /** Lựa chọn Module (Tất cả + module có kiểm rà soát được). */
+  get moduleChoices(): { id: string; name: string }[] {
+    return [{ id: '', name: this.translate.instant('night-audit.filter.all') }, ...(this.info?.modules ?? []).map((m) => ({ id: m, name: m }))];
+  }
+
+  /** Lựa chọn Mã kiểm theo module đang chọn (mã chưa hỗ trợ ghi rõ). */
+  get checkChoices(): { id: string; name: string }[] {
+    const unsupported = this.translate.instant('night-audit.scan.unsupportedShort');
+    return [{ id: '', name: this.translate.instant('night-audit.filter.all') },
+      ...scanCheckChoices(this.info, this.filter.module).map((c) => ({ id: c.checkCode, name: c.supported ? `${c.checkCode} · ${c.module}` : `${c.checkCode} · ${c.module} (${unsupported})` }))];
+  }
+
+  /** Lựa chọn Ngày của bảng Vướng (Tất cả + các ngày của lượt). */
+  get dateChoices(): { id: string; name: string }[] {
+    return [{ id: '', name: this.translate.instant('night-audit.filter.all') }, ...(this.result?.days ?? []).map((d) => ({ id: isoDay(d.date)!, name: dayText(d.date) }))];
+  }
+
+  /** Nhóm kết quả theo module rồi ngày. */
+  get groups(): NightAuditScanGroup[] { return groupScanRows(this.result?.rows); }
+
+  /** Các ngày chưa xong. */
+  get unfinished(): NightAuditScanDayDTO[] { return unfinishedDays(this.result); }
+
+  /** Nút Xuất file khoá (chưa có kết quả / đang chạy / đang xuất). */
+  get exportLocked(): boolean { return this.exporting || scanExportLocked(this.result, this.running); }
+
+  /** Pill trạng thái dòng kết quả. */
+  tone(status: string): NightAuditTone { return scanStatusTone(status); }
+
+  /** Ô ngày (ct-date nhận Date) — Date ỔN ĐỊNH theo ngày: Date mới mỗi lượt kiểm làm `[ngModel]` lặp kiểm thay đổi vô hạn (treo màn 2026-12-03). */
+  asDate(day: string | null): Date | null {
+    return stableDayDate(isoDay(day));
+  }
+
+  /** Ghi một ô của hàng lọc; đổi module ⇒ bỏ mã kiểm không thuộc module. */
+  setFilter(key: keyof NightAuditScanFilter, value: unknown): void {
+    if (key === 'from' || key === 'to') this.filter = { ...this.filter, [key]: isoDay(value) };
+    else this.filter = { ...this.filter, [key]: (value as string) || null };
+    if (key === 'module' && this.filter.checkCode && !scanCheckChoices(this.info, this.filter.module).some((c) => c.checkCode === this.filter.checkCode)) this.filter = { ...this.filter, checkCode: null };
+  }
+
+  /** Nút đầu trang: Chạy rà soát (chính) · Xuất file · Trợ giúp. */
+  get pageActions() {
+    return [
+      pageBtn('play_arrow', this.translate.instant('night-audit.scan.run'), () => this.run(), { role: this.roleKey.ScanRun, out: true, primary: true, loading: this.running, disabled: this.runLocked }),
+      pageBtn('download', this.translate.instant('night-audit.scan.export'), () => void this.exportFile(), { role: this.roleKey.ScanExport, out: true, loading: this.exporting, disabled: this.exportLocked, readSafe: true }),
+      this.baseHelpAction,
+    ];
+  }
+
+  /** Đọc đầu màn + lượt gần nhất còn hạn. */
+  loadInfo(): void {
+    const turn = ++this.seq;
+    const department = this.roleContext.currentDepartment;
+    this.state = 'loading';
+    this.readSub?.unsubscribe();
+    this.readSub = this.service.scanInfo().subscribe({
+      next: (res) => {
+        if (staleTurn(this.destroyed, turn, this.seq) || department !== this.roleContext.currentDepartment) return;
+        const outcome = this.responseAdapter.mutation(res);
+        const dto = this.responseAdapter.payload<NightAuditScanInfoDTO>(res) ?? null;
+        if (!outcome.ok || !dto) { this.errorMessage = outcome.message ?? ''; this.state = 'error'; this.cdr.markForCheck(); return; }
+        this.info = dto;
+        this.filter = { from: isoDay(dto.defaultFromDate), to: isoDay(dto.defaultToDate), module: null, checkCode: null };
+        this.state = 'ready';
+        if (dto.latestScanRunId) this.readResult(dto.latestScanRunId);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (staleTurn(this.destroyed, turn, this.seq)) return;
+        this.state = 'error';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** Đọc lại kết quả tổng của một lượt (bản tạm). */
+  private readResult(scanRunId: string): void {
+    const turn = ++this.seq;
+    const department = this.roleContext.currentDepartment;
+    this.readSub?.unsubscribe();
+    this.readSub = this.service.scanResult({ scanRunId, pageIndex: 1, pageSize: this.pageSize }).subscribe({
+      next: (res) => {
+        if (staleTurn(this.destroyed, turn, this.seq) || department !== this.roleContext.currentDepartment) return;
+        const dto = this.responseAdapter.payload<NightAuditScanResultDTO>(res) ?? null;
+        if (this.responseAdapter.mutation(res).ok && dto) this.applyResult(dto);
+        else if (scanRejectCode(res) === NIGHT_AUDIT_SCAN_EXPIRED) this.dropExpired();
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** «Chạy rà soát» (POST Scan): giữ yêu cầu tới khi máy chủ trả; rời màn ⇒ huỷ. */
+  run(): void {
+    if (this.runLocked || !this.hasRole(this.roleKey.ScanRun)) return;
+    this.startRun(this.service.scan(buildScanCommand(this.filter)));
+  }
+
+  /** «Chạy lại riêng ngày» (POST ScanDay) cho một ngày chưa xong của lượt đang xem (R-11-06-26). */
+  rescanDay(day: NightAuditScanDayDTO): void {
+    if (this.running || !this.result || !this.hasRole(this.roleKey.ScanRun)) return;
+    this.startRun(this.service.scanDay(this.result.scanRunId, isoDay(day.date)!));
+  }
+
+  /**
+   * Gửi MỘT lượt chạy (Scan / ScanDay) và giữ tới khi máy chủ trả. Bộ đếm riêng `runSeq`: lượt đọc chen giữa không làm bỏ phản hồi này; phản hồi của CHÍNH lượt chạy luôn đặt `running = false`.
+   * Thành công ⇒ thay kết quả; lượt hết hạn ⇒ bỏ kết quả («hãy chạy lại»); từ chối khác ⇒ báo câu máy chủ.
+   * @param call Observable lệnh chạy của service.
+   */
+  private startRun(call: ReturnType<NightAuditService['scan']>): void {
+    const turn = ++this.runSeq;
+    const department = this.roleContext.currentDepartment;
+    this.running = true;
+    this.runSub?.unsubscribe();
+    this.runSub = call.subscribe({
+      next: (res) => {
+        if (staleTurn(this.destroyed, turn, this.runSeq) || department !== this.roleContext.currentDepartment) return;
+        const outcome = this.responseAdapter.mutation(res);
+        const dto = this.responseAdapter.payload<NightAuditScanResultDTO>(res) ?? null;
+        this.running = false;
+        if (outcome.ok && dto) this.applyResult(dto);
+        else if (scanRejectCode(res) === NIGHT_AUDIT_SCAN_EXPIRED) this.dropExpired();
+        else this.gSnack.error({ title: outcome.message || this.translate.instant('night-audit.scan.runFailed') });
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (staleTurn(this.destroyed, turn, this.runSeq)) return;
+        this.running = false;
+        this.gSnack.error({ title: this.translate.instant('night-audit.scan.runFailed') });
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** Nhận kết quả tổng: thay toàn bộ, bỏ bộ lọc bảng Vướng, về trang 1. */
+  private applyResult(dto: NightAuditScanResultDTO): void {
+    ++this.seq;   // lượt đọc trang Vướng của kết quả CŨ còn bay ⇒ bị bỏ
+    this.readSub?.unsubscribe();
+    this.issuesBusy = false;
+    this.expired = false;
+    this.result = dto;
+    this.issues = dto.issues ?? [];
+    this.issueTotal = dto.issueTotal ?? 0;
+    this.viewDate = null;
+    this.viewLevel = null;
+    this.pageIndex = 1;
+  }
+
+  /** Lượt hết hạn ở máy chủ: bỏ kết quả + bảng, hiện «hãy chạy lại», Xuất khoá (không có lượt). */
+  private dropExpired(): void {
+    this.result = null;
+    this.issues = [];
+    this.issueTotal = 0;
+    this.issuesBusy = false;
+    this.expired = true;
+  }
+
+  /** Đổi bộ lọc bảng Vướng (Ngày / Mức) ⇒ đọc trang 1 từ bản tạm. */
+  setView(key: 'date' | 'level', value: unknown): void {
+    if (key === 'date') this.viewDate = (value as string) || null; else this.viewLevel = (value as string) || null;
+    this.pageIndex = 1;
+    this.loadIssues();
+  }
+
+  /** Đọc một trang Vướng từ bản tạm; lượt hết hạn ⇒ báo câu máy chủ. */
+  loadIssues(): void {
+    const r = this.result;
+    if (!r) return;
+    const turn = ++this.seq;
+    const department = this.roleContext.currentDepartment;
+    this.issuesBusy = true;
+    this.readSub?.unsubscribe();
+    this.readSub = this.service.scanIssues(scanIssueQuery(r, { date: this.viewDate, level: this.viewLevel }, this.pageIndex, this.pageSize)).subscribe({
+      next: (res) => {
+        if (staleTurn(this.destroyed, turn, this.seq) || department !== this.roleContext.currentDepartment) return;
+        const outcome = this.responseAdapter.mutation(res);
+        const page = this.responseAdapter.payload<NightAuditScanIssuePageDTO>(res) ?? null;
+        this.issuesBusy = false;
+        if (outcome.ok && page) { this.issues = page.items ?? []; this.issueTotal = page.total ?? 0; }
+        else if (scanRejectCode(res) === NIGHT_AUDIT_SCAN_EXPIRED) this.dropExpired();
+        else this.gSnack.error({ title: outcome.message || this.translate.instant('night-audit.scan.runFailed') });
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (staleTurn(this.destroyed, turn, this.seq)) return;
+        this.issuesBusy = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** Đổi trang / cỡ trang của bảng Vướng. */
+  onIssuePage(e: { pageIndex: number; pageSize: number }): void { this.pageIndex = e.pageIndex; this.pageSize = e.pageSize; this.loadIssues(); }
+
+  /** «Xuất file» (POST ScanExport — máy chủ ghi nhật ký TRƯỚC): đúng bộ lọc của bảng Vướng đang hiển thị (R-11-06-30). */
+  async exportFile(): Promise<void> {
+    const r = this.result;
+    if (!r || this.exportLocked || !this.hasRole(this.roleKey.ScanExport)) return;
+    const department = this.roleContext.currentDepartment;
+    this.exporting = true;
+    try {
+      const resp = await firstValueFrom(this.service.scanExport(scanIssueQuery(r, { date: this.viewDate, level: this.viewLevel })));
+      if (this.destroyed || department !== this.roleContext.currentDepartment) return;
+      const saved = await this.saveFile(resp);
+      if (saved.code === NIGHT_AUDIT_SCAN_EXPIRED) this.dropExpired();
+      else if (saved.message) this.gSnack.error({ title: saved.message });
+    } catch {
+      if (!this.destroyed) this.gSnack.error({ title: this.translate.instant('night-audit.scan.exportFailed') });
+    } finally {
+      this.exporting = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Tệp ⇒ tải về, trả câu rỗng; JSON từ chối ⇒ trả câu + mã của máy chủ. */
+  private async saveFile(resp: HttpResponse<Blob>): Promise<{ message: string; code: string | null }> {
+    const fallback = this.translate.instant('night-audit.scan.exportFailed');
+    if (!resp.body) return { message: fallback, code: null };
+    if ((resp.headers.get('content-type') ?? '').includes('json')) {
+      try {
+        const env = JSON.parse(await resp.body.text()) as { message?: string };
+        return { message: env?.message || fallback, code: scanRejectCode(env) };
+      } catch {
+        return { message: fallback, code: null };
+      }
+    }
+    downloadBlob(resp.body, fileNameFromContentDisposition(resp.headers.get('content-disposition'), 'RaSoatDuLieu.xlsx'));
+    return { message: '', code: null };
+  }
+
+  /** Mở chỗ sửa của module sở hữu dữ liệu (đích đã lọc qua `resolveFixLink`). */
+  openFix(target: NightAuditFixTarget): void {
+    void this.router.navigate(['/manage', this.roleContext.currentRoleCodePath, ...target.path], { queryParams: target.queryParams });
+  }
+}

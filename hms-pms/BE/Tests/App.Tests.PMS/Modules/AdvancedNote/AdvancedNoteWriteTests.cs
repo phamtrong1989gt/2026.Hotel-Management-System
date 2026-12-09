@@ -31,17 +31,17 @@ public sealed class AdvancedNoteWriteTests : IDisposable
         sameName.Field.Should().Be("Name");
         _rig.Count("SELECT COUNT(*) FROM \"AdvancedNote\"").Should().Be(1, "hai lượt bị từ chối ⇒ không ghi gì");
 
-        var stop = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(first, "GN01", "Phòng hướng biển", status: false));
+        var stop = await _rig.Request().Service.Edit(_rig.EditNote(first, "GN01", "Phòng hướng biển", status: false));
         stop.Status.Should().BeTrue();
         var stillHeld = await _rig.Request().Service.Create(AdvancedNoteServiceRig.NewNote("GN01", "Tên mới"));
         stillHeld.Status.Should().BeFalse("ghi chú chỉ Ngừng sử dụng vẫn giữ chỗ Mã / Tên (R-01-05-4)");
         stillHeld.Field.Should().Be("Code");
 
         var other = await _rig.CreateNoteAsync("GN02", "Cần dọn kỹ");
-        var takeCode = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(other, "gn01", "Cần dọn kỹ"));
+        var takeCode = await _rig.Request().Service.Edit(_rig.EditNote(other, "gn01", "Cần dọn kỹ"));
         takeCode.Status.Should().BeFalse("Sửa sang Mã của ghi chú khác ⇒ trùng");
         takeCode.Field.Should().Be("Code");
-        var keepSelf = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(other, "GN02", "Cần dọn kỹ hơn"));
+        var keepSelf = await _rig.Request().Service.Edit(_rig.EditNote(other, "GN02", "Cần dọn kỹ hơn"));
         keepSelf.Status.Should().BeTrue("kiểm trùng LOẠI TRỪ chính bản ghi đang sửa");
 
         var removed = await _rig.Request().Service.Delete(first);
@@ -66,16 +66,16 @@ public sealed class AdvancedNoteWriteTests : IDisposable
         var internalOnly = await _rig.CreateNoteAsync("GN04", type: EAdvancedNoteType.InternalOnly);
         _rig.Rows("SELECT Code, IFNULL(Type, 'NULL') FROM \"AdvancedNote\" ORDER BY Id").Should().Equal("GN02|NULL", "GN03|0", "GN04|1");
 
-        var badEdit = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(unclassified, "GN02", "Ghi chu GN02", type: (EAdvancedNoteType)9));
+        var badEdit = await _rig.Request().Service.Edit(_rig.EditNote(unclassified, "GN02", "Ghi chu GN02", type: (EAdvancedNoteType)9));
         badEdit.Status.Should().BeFalse();
         badEdit.Field.Should().Be("Type");
         _rig.Rows($"SELECT IFNULL(Type, 'NULL') FROM \"AdvancedNote\" WHERE Id = {unclassified}").Should().Equal("NULL");
 
-        var toInternal = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(unclassified, "GN02", "Ghi chu GN02", type: EAdvancedNoteType.InternalOnly));
+        var toInternal = await _rig.Request().Service.Edit(_rig.EditNote(unclassified, "GN02", "Ghi chu GN02", type: EAdvancedNoteType.InternalOnly));
         toInternal.Status.Should().BeTrue();
         toInternal.Data!.Type.Should().Be(EAdvancedNoteType.InternalOnly);
 
-        var clear = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(guest, "GN03", "Ghi chu GN03", type: null));
+        var clear = await _rig.Request().Service.Edit(_rig.EditNote(guest, "GN03", "Ghi chu GN03", type: null));
         clear.Status.Should().BeTrue("bỏ chọn Loại ⇒ quay về «Chưa phân loại» (NULL)");
         _rig.Rows($"SELECT IFNULL(Type, 'NULL') FROM \"AdvancedNote\" WHERE Id = {guest}").Should().Equal("NULL");
         _rig.Rows($"SELECT Type FROM \"AdvancedNote\" WHERE Id = {internalOnly}").Should().Equal("1");
@@ -91,22 +91,22 @@ public sealed class AdvancedNoteWriteTests : IDisposable
         _rig.LogActions().Should().Equal(
             "Mã: (trống) → 'GN01'", "Tên: (trống) → 'Phòng hướng biển'", "Loại: (trống) → Chưa phân loại", "Trạng thái: (trống) → Sử dụng");
 
-        var stop = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(id, "GN01", "Phòng hướng biển", status: false));
+        var stop = await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01", "Phòng hướng biển", status: false));
 
         stop.Status.Should().BeTrue("máy chủ KHÔNG ép xác nhận khi còn tham chiếu");
         _rig.Rows($"SELECT Status, UpdatedUser FROM \"AdvancedNote\" WHERE Id = {id}").Should().Equal($"0|{AdvancedNoteServiceRig.ActorId}");
         _rig.LogActions().Skip(4).Should().Equal(["Trạng thái: Sử dụng → Ngừng sử dụng"]);
 
-        var multi = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(id, "GN01-B", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
+        var multi = await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01-B", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
         multi.Status.Should().BeTrue();
         _rig.LogActions().Skip(5).Should().Equal(["Mã: 'GN01' → 'GN01-B'", "Loại: Chưa phân loại → Khách thấy được"]);
 
         var logsBefore = _rig.LogActions().Count;
-        var noChange = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(id, "GN01-B", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
+        var noChange = await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01-B", "Phòng hướng biển", EAdvancedNoteType.GuestFacing, status: false));
         noChange.Status.Should().BeTrue();
         _rig.LogActions().Count.Should().Be(logsBefore, "không trường nào đổi ⇒ không ghi nhật ký");
 
-        var gone = await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(9999, "XX", "Không còn"));
+        var gone = await _rig.Request().Service.Edit(_rig.EditNote(9999, "XX", "Không còn"));
         gone.Status.Should().BeFalse();
         gone.Message.Should().Be("Dữ liệu không tồn tại");
     }
@@ -145,10 +145,10 @@ public sealed class AdvancedNoteWriteTests : IDisposable
     public async Task Sua_GoiThangDichVu_ThieuStatus_BiTuChoiDuoiOTrangThai_HangKhongDoi()
     {
         var id = await _rig.CreateNoteAsync("GN01", "Phòng hướng biển");
-        (await _rig.Request().Service.Edit(AdvancedNoteServiceRig.EditNote(id, "GN01", "Phòng hướng biển", status: false))).Status.Should().BeTrue();
+        (await _rig.Request().Service.Edit(_rig.EditNote(id, "GN01", "Phòng hướng biển", status: false))).Status.Should().BeTrue();
         var logsBefore = _rig.LogActions().Count;
 
-        var response = await _rig.Request().Service.Edit(new EditAdvancedNoteCommand { Id = id, Code = "GN01-X", Name = "Tên mới", Type = EAdvancedNoteType.GuestFacing, Status = null });
+        var response = await _rig.Request().Service.Edit(new EditAdvancedNoteCommand { Id = id, Code = "GN01-X", Name = "Tên mới", Type = EAdvancedNoteType.GuestFacing, Status = null, ExpectedUpdatedDate = _rig.Stamp(id) });
 
         response.Status.Should().BeFalse();
         response.Field.Should().Be("Status");

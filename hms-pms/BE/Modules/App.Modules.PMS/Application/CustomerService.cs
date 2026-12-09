@@ -188,16 +188,19 @@ public partial class CustomerService : ICustomerService
                 ? APIResponseWith<CustomerDTO>.StatusOk(dto)
                 : APIResponseWith<CustomerDTO>.StatusOk(dto, ConsentFailedMessage(failed));
         }
+        // [Guard] Hai lệnh Thêm cùng giấy tờ tranh khoá khoảng của Serializable ⇒ SQL Server chọn một nạn nhân 1205 (đã rollback) ⇒ «ghi cùng lúc», không phải lỗi hệ thống (A-140 C3, A-142).
+        catch (Exception ex) when (IsDeadlockVictim(ex)) { return DeadlockResponse("thêm"); }
         catch (Exception ex) { return _logger.LogErrorAndReturn<CustomerDTO>(ex); }
     }
 
     /// <summary>Sửa hồ sơ khách.</summary>
     /// <param name="model">Dữ liệu sửa.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Hồ sơ đã lưu; «Dữ liệu không tồn tại»; hồ sơ chỉ đọc; ERR-STATE; lỗi dưới đúng ô; hoặc cảnh báo trùng mềm.</returns>
+    /// <returns>Hồ sơ đã lưu; «Dữ liệu không tồn tại»; hồ sơ chỉ đọc; ERR-STATE (<c>Field = ExpectedUpdatedDate</c>); lỗi dưới đúng ô; chặn trùng giấy tờ + quốc tịch; cảnh báo trùng mềm (<c>Field = ConfirmWarnings</c>); hoặc «ghi cùng lúc» (bế tắc).</returns>
     /// <remarks>
-    /// [Rule] Thứ tự: khách sạn của lệnh (403) → NOT_FOUND / khách sạn khác (403) → chỉ đọc (R-03-03-35) → mốc <c>ExpectedUpdatedDate</c> (R-03-03-32) → kiểm (email và «đang Sử dụng» của danh mục chỉ khi đổi; hạng khách LUÔN phải cùng khách sạn — A-97) → trùng mềm CHỈ khi giấy tờ / điện thoại đổi (R-03-03-31).
-    /// [Side-effect] Một dòng nhật ký mỗi trường đổi (R-03-03-58/61); đổi một trong năm trường định danh ⇒ <c>IdDocRevision</c> + 1 và EV-29 trong CÙNG giao dịch (R-03-03-33/34); không trường nào đổi ⇒ không ghi.
+    /// [Rule] Thứ tự: khách sạn của lệnh (403) → NOT_FOUND / khách sạn khác (403) → chỉ đọc (R-03-03-35) → mốc <c>ExpectedUpdatedDate</c> so bằng <see cref="CatalogEditStamp.Matches"/> (R-03-03-32) → kiểm (email và «đang Sử dụng» của danh mục chỉ khi đổi; hạng khách LUÔN phải cùng khách sạn — A-97)
+    /// → trong giao dịch Serializable: CHẶN trùng giấy tờ + quốc tịch như Thêm khi cặp đó đổi, loại trừ chính hồ sơ (R-03-03-26 — đổi luật, Dev chốt 2026-12-03, A-142) → trùng mềm CHỈ khi giấy tờ / điện thoại đổi (R-03-03-31) → ghi.
+    /// [Side-effect] Một dòng nhật ký mỗi trường đổi (R-03-03-58/61); đổi một trong năm trường định danh ⇒ <c>IdDocRevision</c> + 1 và EV-29 trong CÙNG giao dịch (R-03-03-33/34); mốc mới <see cref="CatalogEditStamp.Next(DateTime?, DateTime)"/>; không trường nào đổi ⇒ không ghi.
     /// </remarks>
     public async Task<APIResponse<CustomerDTO>> Edit(EditCustomerCommand model, CancellationToken ct = default)
     {
@@ -211,22 +214,17 @@ public partial class CustomerService : ICustomerService
             // [Guard] Hồ sơ đã ẩn danh hoá / đã gộp chỉ đọc.
             if (CustomerRules.IsReadOnly(existing))
                 return Invalid(CustomerRules.ReadOnlyMessage, null);
-            // [Guard] Người khác đã sửa từ lúc mở hộp → ERR-STATE, không ghi (so Ticks — không phân biệt Kind).
-            if (existing.UpdatedDate?.Ticks != model.ExpectedUpdatedDate?.Ticks)
-                return Invalid(CustomerRules.StateChangedMessage, nameof(EditCustomerCommand.ExpectedUpdatedDate));
+            // [Guard] Thiếu mốc (gọi thẳng API bỏ trường) → từ chối, không mặc định (chốt thứ hai sau [Required] của lệnh).
+            if (model.ExpectedUpdatedDate is not { } expected)
+                return Invalid(CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            // [Guard] Người khác đã sửa từ lúc mở hộp → ERR-STATE, không ghi (so Ticks của UpdatedDate ?? CreatedDate — CatalogEditStamp).
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected))
+                return Invalid(CustomerRules.StateChangedMessage, CatalogEditStamp.Field);
 
             var invalid = CustomerInputValidator.ValidateValues(model, existing.Email ?? string.Empty)
                 ?? await _validator.ValidateReferencesAsync(model, existing, requireActive: true, ct);
             if (invalid is { } bad)
                 return Invalid(bad.Message, bad.Field);
-
-            // [Guard] Trùng mềm chỉ kiểm khi số giấy tờ hoặc điện thoại đổi, loại trừ chính hồ sơ (R-03-03-31).
-            if (model.ConfirmWarnings != true && DuplicateKeysChanged(existing, model.IdentificationCard, model.Phone))
-            {
-                var similar = await CustomerQueries.FindDuplicatesAsync(_repository, model.IdentificationCard, CustomerRules.NormalizePhone(model.Phone), existing.Id, MaxDuplicates, ct);
-                if (similar.Count > 0)
-                    return Invalid(DuplicateWarningMessage(similar.Count), nameof(EditCustomerCommand.ConfirmWarnings));
-            }
 
             // Chụp thay đổi TRƯỚC khi gán lệnh đè lên entity.
             var changeLines = await BuildEditLinesAsync(existing, model, ct);
@@ -234,11 +232,25 @@ public partial class CustomerService : ICustomerService
             if (changeLines.Count == 0)
                 return APIResponseWith<CustomerDTO>.StatusOk(await ToDtoAsync(existing, crossHotelId: null, ct));
             var identityFields = CustomerChangeLog.IdentityFields(existing, model);
+            var checkBlocking = SameDocumentKeyChanged(existing, model.IdentificationCard, model.NationalityId);
+            var checkSimilar = model.ConfirmWarnings != true && DuplicateKeysChanged(existing, model.IdentificationCard, model.Phone);
 
-            await _transaction.ExecuteInTransactionAsync(async () =>
+            var refused = await _transaction.ExecuteInTransactionAsync<APIResponse<CustomerDTO>?>(async () =>
             {
+                // [Guard] Trùng cả số giấy tờ và quốc tịch với hồ sơ KHÁC: chặn cứng như Thêm, kể cả lệnh mang cờ xác nhận (R-03-03-26; đổi luật — A-142). Kiểm TRONG giao dịch Serializable để hai lệnh song song không cùng lọt.
+                if (checkBlocking && await CustomerQueries.FindSameDocumentAsync(_repository, model.IdentificationCard, model.NationalityId, ct, excludeId: existing.Id) != null)
+                    return Invalid(CustomerRules.DuplicateIdAndNationalityMessage, nameof(EditCustomerCommand.ConfirmWarnings));
+
+                // [Guard] Trùng mềm chỉ kiểm khi số giấy tờ hoặc điện thoại đổi, loại trừ chính hồ sơ (R-03-03-31).
+                if (checkSimilar)
+                {
+                    var similar = await CustomerQueries.FindDuplicatesAsync(_repository, model.IdentificationCard, CustomerRules.NormalizePhone(model.Phone), existing.Id, MaxDuplicates, ct);
+                    if (similar.Count > 0)
+                        return Invalid(DuplicateWarningMessage(similar.Count), nameof(EditCustomerCommand.ConfirmWarnings));
+                }
+
                 CustomerRegistrar.Apply(model, existing);
-                existing.UpdatedDate = NextUpdatedDate(existing.UpdatedDate);
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc luôn TĂNG dù đồng hồ lùi (khoá lạc quan)
                 existing.UpdatedUser = _currentUser.UserId;
                 if (identityFields.Count > 0)
                     existing.IdDocRevision++;
@@ -250,15 +262,17 @@ public partial class CustomerService : ICustomerService
 
                 if (identityFields.Count > 0)
                     await _events.PublishAsync(new CustomerIdentityChangedEvent(existing.Id, existing.HotelId, existing.IdDocRevision, identityFields), ct);
-            }, cancellationToken: ct);
+                return null;
+            }, IsolationLevel.Serializable, ct);
 
-            return APIResponseWith<CustomerDTO>.StatusOk(await ToDtoAsync(existing, crossHotelId: null, ct));
+            return refused ?? APIResponseWith<CustomerDTO>.StatusOk(await ToDtoAsync(existing, crossHotelId: null, ct));
         }
         catch (DbUpdateConcurrencyException)
         {
             _logger.LogInformation("Khách {CustomerId} đã đổi hoặc không còn khi lưu.", model.Id);
-            return await StaleAsync(model.Id, ct);
+            return await StaleAsync(model.Id, ct, CatalogEditStamp.Field);
         }
+        catch (Exception ex) when (IsDeadlockVictim(ex)) { return DeadlockResponse("sửa"); }
         catch (Exception ex) { return _logger.LogErrorAndReturn<CustomerDTO>(ex); }
     }
 
@@ -267,7 +281,7 @@ public partial class CustomerService : ICustomerService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Hồ sơ vừa xoá; «Dữ liệu không tồn tại»; hồ sơ chỉ đọc; «Không thể xoá vì đã có N bản ghi khác sử dụng»; hoặc ERR-STATE.</returns>
     /// <remarks>
-    /// [Rule] Chỉ <c>KH.BinhThuong</c> (R-03-03-39). Đếm trước (IN_USE); trong giao dịch Serializable: XOÁ TRƯỚC để giữ khoá độc quyền hàng khách rồi ĐẾM LẠI — có tham chiếu mới ⇒ huỷ giao dịch, ERR-STATE (R-03-03-38).
+    /// [Rule] Chỉ <c>KH.BinhThuong</c> (R-03-03-39). Đếm trước (IN_USE); trong giao dịch Serializable: XOÁ TRƯỚC để giữ khoá độc quyền hàng khách rồi ĐẾM LẠI — có tham chiếu mới ⇒ huỷ giao dịch, ERR-STATE (R-03-03-38); bế tắc 1205 ⇒ «ghi cùng lúc» (A-142).
     /// [Side-effect] Xoá <c>Customer</c> + mọi dòng đồng ý + một dòng nhật ký không chứa dữ liệu cá nhân (R-03-03-37/61).
     /// </remarks>
     public async Task<APIResponse<CustomerDTO>> Delete(int id, CancellationToken ct = default)
@@ -308,6 +322,7 @@ public partial class CustomerService : ICustomerService
             _logger.LogInformation("Khách {CustomerId} đã đổi hoặc không còn khi xoá.", id);
             return await StaleAsync(id, ct);
         }
+        catch (Exception ex) when (IsDeadlockVictim(ex)) { return DeadlockResponse("xoá"); }
         catch (Exception ex) { return _logger.LogErrorAndReturn<CustomerDTO>(ex); }
     }
 

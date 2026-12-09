@@ -12,13 +12,14 @@
 //   • Cảnh báo mềm (M4): BE trả Status = false, Field = ConfirmWarnings, Message = mỗi dòng một cảnh báo ⇒ hộp «Vẫn lưu / Quay lại sửa» ⇒ gửi lại với ConfirmWarnings = true (R-02-01-53).
 //   • Ngừng sử dụng (M5, luồng B24 «đếm trước rồi xác nhận» — helper lõi `createCountConfirm().inDialog`): kênh bán đang bật ⇒ báo lỗi dưới công tắc Trạng thái + đặt về Bật, KHÔNG gọi API (R-02-01-38); ngược lại đếm tham chiếu
 //     (CountReferences, fail-closed); tổng > 0 ⇒ hộp «Ngừng sử dụng / Huỷ», xác nhận ⇒ Edit với ConfirmDeactivate = true (R-02-01-37).
-//   • Lỗi trùng Code / Name: BE gắn `field` ⇒ footer-less flow đặt lỗi dưới đúng ô (ô chữ tự hiện; ô «Đơn vị / Mã», giờ, ngày, công tắc, ô chọn KHÔNG tự hiện khoá `server` ⇒ hộp chiếu `g-field__note--warn` dưới ô).
+//   • Lỗi trùng Code / Name: BE gắn `field` ⇒ luồng lưu (`g-dialog-footer` / `placeServerFieldError`) đặt khoá `server` lên ĐÚNG control; MỌI ô của hộp do LÕI tự hiện lỗi (ô chữ / số / giờ / ngày / công tắc / ô chọn; ô «Đơn vị / Mã»
+//     qua `ct-select-for-api [fieldControl]` — lõi 2026-12-05). Hộp KHÔNG tự tính / tự vẽ chữ lỗi (UL34). Riêng câu CHẶN ngừng sử dụng (R-02-01-38) là thông báo nghiệp vụ ⇒ `g-note` dưới công tắc.
 //   • G10: GetDefaultRateOptions trả 400 HOTEL_NOT_ASSIGNED cho vai trò thuộc đơn vị CHƯA gán khách sạn ⇒ hai ô mức mặc định vô hiệu kèm câu báo ngắn, KHÔNG toast đỏ, KHÔNG sang trang lỗi (RAW_ERROR ở service).
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatDialogRef, MatDialogState, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { FormGroup, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, firstValueFrom, map, of, tap } from 'rxjs';
@@ -28,7 +29,7 @@ import { sessionErrorCode } from '@core/services/token-refresh.service';
 import { ApiResponseData, ControlOptions } from '@core/models/app.model';
 import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
-import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
+import { GErrorStateComponent } from '@ui/states';
 import { GSectionAccordionComponent, sectionIdOfElement } from '@ui/form-sections';
 import type { GSectionDef } from '@ui/form-sections';
 import { roleKeyOf } from '@ui/base/object-history';
@@ -47,6 +48,8 @@ import {
 } from '../hotel.model';
 import { buildCreatePayload, buildEditPayload, numOrNull, parseDeactivateMessage, todayInVietnam, trimmed } from '../hotel-payload.util';
 import { HotelService } from '../hotel.service';
+import { editStamp, isStaleReply } from '../../../shared/catalog-edit-stamp.util';
+import { channelToggleLocked, runChannelToggle } from '../hotel-channel-sync.util';
 
 /** Một nút của thẻ «Thiết lập tiếp theo» (UI-02-01-18): tới MỘT màn riêng của module khác đã có route trong `main.routes.ts`. */
 export interface HotelNextLink {
@@ -80,7 +83,7 @@ const HOTEL_UNIT_FIELDS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-hotel-edit',
   templateUrl: './hotel-edit.component.html',
-  imports: [SharedModule, GSkeletonComponent, GErrorStateComponent, CtSelectForApiComponent],
+  imports: [SharedModule, GErrorStateComponent, CtSelectForApiComponent],
   providers: [HotelService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -91,10 +94,16 @@ export class HotelEditComponent
 
   override modulePrefix = 'hotel';
 
+  /**
+   * Hộp Sửa có API chi tiết (GetById) ⇒ đổ dto MỘT lần, im lặng, SAU khi chi tiết về; trong lúc chờ thân hộp VÔ HÌNH nhưng giữ chỗ (lớp `g-dialog-dto-pending` của lõi) — người dùng không thấy ô trống / ô đổi giá trị, và hộp KHÔNG dựng lại
+   * form theo kết quả API (`ux/kinds/form-dialog.md` T2 + T4; máy canh `ui-snap --probe-form` bước d, đỏ 2026-12-06: hộp mở 0 ô rồi 27 ô, cao 526 → 691px). Việc phụ thuộc dto chạy ở `onDetailLoaded` (lastCallback, ngay sau lần đổ cuối).
+   */
+  protected override readonly patchDtoOnce = true;
+
   /** Hộp đang ở chế độ THÊM (M2, không có bản ghi lúc mở) hay SỬA (M3). Chốt MỘT lần ở constructor — `data.dto` đổi sau khi lưu không làm giao diện nhấp nháy giữa hai chế độ. */
   readonly isCreate: boolean;
 
-  /** Trạng thái nạp bản ghi của M3: `loading` (g-skeleton) · `ready` · `error` (g-error-state + «Thử lại»). M2 luôn `ready`. */
+  /** Trạng thái nạp bản ghi của M3: `loading` (thân hộp vô hình giữ chỗ do `patchDtoOnce` — KHÔNG thay form bằng skeleton, T4) · `ready` · `error` (g-error-state + «Thử lại»). M2 luôn `ready`. */
   loadState: 'loading' | 'ready' | 'error' = 'ready';
 
   /** Trạng thái hai ô mức thuế phí mặc định: `idle` (M2 — mức cố định) · `loading` · `ready` · `notAssigned` (G10: đơn vị của vai trò CHƯA gán khách sạn) · `error`. */
@@ -147,7 +156,7 @@ export class HotelEditComponent
     [HOTEL_SECTION_IDS[6]]: ['defaultServiceCharge', 'defaultTaxRate'],
   };
 
-  /** Các thẻ đang MỞ (host quản qua `[(openIds)]` của `g-section-accordion`): hộp Thêm mở sẵn Thông tin · Liên hệ · Giờ chuẩn (đặt ở `ngOnInit`); hộp Sửa mở sẵn MỌI thẻ có ô (đặt khi nạp xong, `initialOpenIds`). */
+  /** Các thẻ đang MỞ (host quản qua `[(openIds)]` của `g-section-accordion`): hộp Thêm mở sẵn Thông tin · Liên hệ · Giờ chuẩn (đặt ở `ngOnInit`); hộp Sửa mở sẵn MỌI thẻ có ô (cũng đặt ở `ngOnInit`, `initialOpenIds`). */
   openIds: string[] = [];
 
   /** Accordion của thân (view query): dùng `revealSection(id)` để MỞ thẻ chứa ô lỗi trước khi nhảy tới ô (`beforeFocusInvalid`). `undefined` khi thân chưa dựng (đang nạp / lỗi nạp). */
@@ -269,10 +278,9 @@ export class HotelEditComponent
       () => { this.onDetailLoaded(); },
       HotelCommand,
     );
-    const roleChannel = this.data?.roleKey?.ChannelSync;
-    if (!this.isCreate && !this.hasRole(roleChannel)) this.channelForm.get('channelSyncEnabled')?.disable({ emitEvent: false });   // thiếu quyền ChannelSync ⇒ công tắc chỉ hiển thị
+    this.syncChannelLock(false);   // thiếu quyền ChannelSync / khách sạn Ngừng sử dụng mà kênh đang Tắt ⇒ công tắc chỉ hiển thị — khoá TRƯỚC khi dựng channelOptions (ảnh chụp `disabled`)
     this.channelOptions = this.appCommon.getAllControlOptions(this.channelForm, this.modulePrefix);
-    this.channelForm.get('channelSyncEnabled')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((next) => this.onChannelToggle(next === true));
+    this.channelForm.get('channelSyncEnabled')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((next) => { void this.onChannelToggle(next === true); });
 
     const hotelId = this.isCreate ? null : this.recordId;
     this.departmentApiUrl = this.service.departmentSearchUrl(hotelId);
@@ -285,6 +293,8 @@ export class HotelEditComponent
     this.nextLinks = this.buildNextLinks();
     if (this.isCreate) this.openIds = [this.sec.info, this.sec.contact, this.sec.hours];   // UI-02-01-14: hộp Thêm mở sẵn ba phần có ô bắt buộc / hay nhập
     this.refreshDerived();   // tiêu đề đầu hộp có ngay (M3: từ dòng lưới, thay bằng bản GetById khi nạp xong)
+    // Hộp Sửa: các thẻ mở sẵn CHỐT NGAY LÚC MỞ (T4 — chiều cao hộp không đổi theo kết quả API; mở thẻ SAU khi nạp = hoạt ảnh giãn thẻ trước mắt người dùng). Tập thẻ suy từ dòng lưới (`deactivated`, `nextLinks`), `onDetailLoaded` chỉ đổi khi bản chi tiết làm đổi tập.
+    if (!this.isCreate) this.openIds = this.initialOpenIds();
   }
 
   /** Id khách sạn đang sửa (từ lệnh hoặc DTO); 0 khi đang Thêm mới. */
@@ -293,7 +303,7 @@ export class HotelEditComponent
   }
 
   /**
-   * Ghi đè lệnh nạp chi tiết của base để THEO DÕI trạng thái nạp M3 (skeleton / lỗi): bật `loading`, gọi GetById (nạp lại bản MỚI NHẤT, F-02-01 luồng Sửa bước 1; không còn ⇒ «Dữ liệu không tồn tại»),
+   * Ghi đè lệnh nạp chi tiết của base để THEO DÕI trạng thái nạp M3 (đang nạp / lỗi — KHÔNG còn skeleton: thân hộp ẩn tới khi có dto nhờ `patchDtoOnce`): bật `loading`, gọi GetById (nạp lại bản MỚI NHẤT, F-02-01 luồng Sửa bước 1; không còn ⇒ «Dữ liệu không tồn tại»),
    * `ready` khi phong bì thành công, `error` khi phong bì lỗi hoặc lỗi HTTP (interceptor đã báo). Trả về: Observable phong bì để base đổ vào form.
    */
   override detailApi(): Observable<any> {
@@ -304,16 +314,17 @@ export class HotelEditComponent
     }));
   }
 
-  /** Việc sau khi bản ghi M3 nạp xong (hàm cuối của `initFormWithDto`): nạp thành công ⇒ đồng bộ giao diện theo DTO, chọn các thẻ MỞ SẴN (phần đầu + phần chưa đủ / lỗi, + «Thiết lập tiếp theo» khi vừa tạo) rồi nạp hai danh sách mức mặc định; nạp lỗi ⇒ không làm gì (đang hiện g-error-state). */
+  /** Việc sau khi bản ghi M3 nạp xong (hàm cuối của `initFormWithDto`): nạp thành công ⇒ đồng bộ giao diện theo DTO, chọn các thẻ MỞ SẴN (mọi thẻ có ô; «Thiết lập tiếp theo» chỉ khi vừa tạo) rồi nạp hai danh sách mức mặc định; nạp lỗi ⇒ không làm gì (đang hiện g-error-state). */
   private onDetailLoaded(): void {
     if (this.loadState !== 'ready') return;
     this.applyDto();
-    this.openIds = this.initialOpenIds();
+    const ids = this.initialOpenIds();
+    if (ids.join('|') !== this.openIds.join('|')) this.openIds = ids;   // đã mở sẵn từ `ngOnInit` (T4) — chỉ gán lại khi tập thẻ đổi, không thì không đụng accordion
     this.loadRateOptions();
   }
 
   /**
-   * «Tải lại» (M3): nạp lại bản ghi MỚI NHẤT bằng GetById rồi đổ lại form + dải tóm tắt + công tắc kênh bán (bỏ mọi sửa chưa lưu). `initial` true = «Thử lại» của màn lỗi nạp (hiện skeleton, lỗi ⇒ quay về g-error-state);
+   * «Tải lại» (M3): nạp lại bản ghi MỚI NHẤT bằng GetById rồi đổ lại form + dải tóm tắt + công tắc kênh bán (bỏ mọi sửa chưa lưu). `initial` true = «Thử lại» của màn lỗi nạp (không còn skeleton — hộp đã hiện từ lần mở đầu; lỗi ⇒ quay về g-error-state);
    * false = nạp lại khi đang xem form (lỗi ⇒ giữ nguyên form, interceptor đã toast). Tác dụng phụ: GetById + GetDefaultRateOptions.
    */
   reload(initial = false): void {
@@ -349,6 +360,7 @@ export class HotelEditComponent
     this.form.markAsUntouched();
     this.statusBlockedMsg = '';
     this.channelForm.get('channelSyncEnabled')?.setValue(this.data?.dto?.channelSyncEnabled === true, { emitEvent: false });
+    this.syncChannelLock();   // Trạng thái / kênh của bản vừa nạp / vừa lưu có thể đổi ⇒ khoá / mở công tắc lại (A-145)
     this.refreshDerived();
     this.cdr.markForCheck();
   }
@@ -547,7 +559,7 @@ export class HotelEditComponent
   }
 
   /**
-   * Bấm một nút «Thiết lập tiếp theo»: hỏi «Bỏ thay đổi chưa lưu?» nếu form đã sửa (dùng `confirmClose` — chặn luôn khi đang lưu), đồng ý ⇒ ĐÓNG hộp (hộp mở `closeOnNavigation: false` nên không tự đóng khi đổi trang) rồi điều hướng
+   * Bấm một nút «Thiết lập tiếp theo»: hỏi «Bỏ thay đổi chưa lưu?» nếu form đã sửa (dùng `confirmClose` — chỉ xét form đã sửa), đồng ý ⇒ ĐÓNG hộp (hộp mở `closeOnNavigation: false` nên không tự đóng khi đổi trang) rồi điều hướng
    * tới màn riêng theo vai trò đang dùng (`/manage/{vai trò}/{path}`). KHÔNG gọi API. Tham số: `link` nút đã bấm.
    */
   async openNext(link: HotelNextLink): Promise<void> {
@@ -643,58 +655,6 @@ export class HotelEditComponent
     return !this.isCreate && saved !== '' && this.selectedCode !== '' && this.selectedCode.toLowerCase() !== saved.toLowerCase();
   }
 
-  // ── LỖI HIỆN DƯỚI Ô KHÔNG TỰ HIỆN ─────────────────────────────────────────────────────────────────────────────────────────
-
-  /** Câu lỗi MÁY CHỦ đã đặt lên ô `name` (khoá `server` — lỗi `field` của phong bì); '' khi không có. Dùng cho ô KHÔNG tự hiện khoá `server` (đơn vị, giờ, ngày, công tắc, ô chọn). Tham số: `name` tên ô. */
-  serverError(name: string): string {
-    const v = this.form.get(name)?.errors?.['server'];
-    return typeof v === 'string' ? v : '';
-  }
-
-  /** Câu lỗi của ô «Đơn vị / Mã»: lỗi máy chủ (trùng mã · chưa có đơn vị mang mã này …) hoặc «bắt buộc» sau khi chạm; '' khi không có. */
-  get codeError(): string {
-    const server = this.serverError('code');
-    if (server) return server;
-    const c = this.form.get('code');
-    return c?.touched && c.errors?.['required'] ? this.translate.instant('validate.required') : '';
-  }
-
-  /**
-   * Câu lỗi của một ô giờ `ct-time` (không tự hiện lỗi): lỗi máy chủ; hoặc, sau khi chạm, «bắt buộc» / «Giờ phải có dạng HH:mm…»; '' khi hợp lệ. Tham số: `name` `settingCheckInTime` | `settingCheckOutTime`.
-   */
-  timeError(name: string): string {
-    const server = this.serverError(name);
-    if (server) return server;
-    const c = this.form.get(name);
-    if (!c?.touched) return '';
-    if (c.errors?.['required']) return this.translate.instant('validate.required');
-    const pattern = c.errors?.['patternMessage'] as { messageKey?: string } | undefined;
-    return pattern?.messageKey ? this.translate.instant(pattern.messageKey) : '';
-  }
-
-  /** Lỗi ô «Giờ nhận phòng chuẩn» (xem `timeError`); '' khi hợp lệ. */
-  get checkInError(): string { return this.timeError('settingCheckInTime'); }
-
-  /** Lỗi ô «Giờ trả phòng chuẩn» (xem `timeError`); '' khi hợp lệ. */
-  get checkOutError(): string { return this.timeError('settingCheckOutTime'); }
-
-  /** Câu dưới ô «Giờ nhận phòng chuẩn»: lỗi nếu có, không thì ghi chú tác động «Bắt buộc, dạng HH:mm … Chỉ áp cho phòng-đơn tạo sau …» (R-02-01-10, 11). */
-  get checkInNote(): string { return this.checkInError || this.translate.instant('hotel.note.settingCheckInTime'); }
-
-  /** Câu dưới ô «Giờ trả phòng chuẩn»: lỗi nếu có, không thì ghi chú tác động như ô giờ nhận phòng (R-02-01-10, 11). */
-  get checkOutNote(): string { return this.checkOutError || this.translate.instant('hotel.note.settingCheckOutTime'); }
-
-  /** Lỗi máy chủ đặt lên ô «Ngày hệ thống bắt đầu» (ngày thiếu / lớn hơn hôm nay + 1 / trước 2000-01-01, R-02-01-27, 28); '' khi không có. */
-  get startDateError(): string { return this.serverError('initialBusinessDate'); }
-
-  /** Câu dưới ô «Ngày hệ thống bắt đầu»: lỗi máy chủ nếu có, không thì ghi chú «Chỉ nhập khi tạo khách sạn …» kèm ngưỡng cảnh báo lùi ngày. */
-  get startDateNote(): string { return this.startDateError || this.translate.instant('hotel.note.initialBusinessDate', { n: this.backdateDays }); }
-
-  /** Câu hiện dưới công tắc Trạng thái: câu chặn Ngừng sử dụng vì kênh bán còn bật, hoặc lỗi máy chủ đặt lên ô `status`; '' khi không có. */
-  get statusError(): string {
-    return this.statusBlockedMsg || this.serverError('status');
-  }
-
   // ── HAI Ô MỨC THUẾ PHÍ MẶC ĐỊNH (G10) ─────────────────────────────────────────────────────────────────────────────────────
 
   /**
@@ -770,8 +730,12 @@ export class HotelEditComponent
    */
   override saveApi = (isEdit: boolean): any => {
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
-    return this.submit(isEdit);
+    this.saving = true;
+    return this.submit(isEdit).finally(() => { this.saving = false; });
   };
+
+  /** Đang chạy `submit` (Lưu / Lưu & đóng, gồm cả M4 / M5): công tắc kênh bán KHÔNG mở M6 trong lúc này (review nhanh A-143 — tránh «bỏ thay đổi» rồi thay đổi đó vẫn được lưu). */
+  private saving = false;
 
   /**
    * Ghi khách sạn. THÊM ⇒ CreateHotel (K77, một giao dịch). SỬA ⇒ nếu Trạng thái bật → tắt thì qua cửa M5 trước (kênh bán còn bật ⇒ chặn; ngược lại CountReferences, còn tham chiếu ⇒ hỏi); rồi Edit đầy đủ mọi trường.
@@ -805,9 +769,11 @@ export class HotelEditComponent
     let last: ApiResponseData<HotelDTO> | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       last = await firstValueFrom(isEdit
-        ? this.service.editHotel(buildEditPayload(raw, this.recordId, confirmWarnings, confirmDeactivate))
+        ? this.service.editHotel(buildEditPayload(raw, this.recordId, confirmWarnings, confirmDeactivate, editStamp(this.data?.dto)))   // mốc của bản ghi lúc mở / lần nạp gần nhất (A-142)
         : this.service.createHotel(buildCreatePayload(raw, confirmWarnings)));
       const m = this.responseAdapter.mutation(last);
+      if (isEdit && isStaleReply(m)) return this.reloadAfterStale(m.message);   // ERR-STATE: người khác đã sửa / đổi kênh bán sau lúc mở hộp ⇒ KHÔNG gửi lại, nạp bản mới nhất
+      if (m.ok && isEdit) this.syncAfterKeptOpen();
       if (m.ok || !m.field) return last;
       if (m.field === HOTEL_FIELD_CONFIRM_WARNINGS && !confirmWarnings) {
         if (!(await this.askWarnings(m.message))) return null;                // «Quay lại sửa» ⇒ giữ hộp, không toast
@@ -820,6 +786,35 @@ export class HotelEditComponent
       }
     }
     return last;
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-142, mẫu `floor-edit.component.ts → reloadAfterStale`): khách sạn đã bị người khác Sửa / đổi kết nối kênh bán sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»),
+   * NẠP LẠI bản ghi mới nhất (`reload()` — mốc mới vào `data.dto`, form đổ lại, bỏ sửa chưa lưu) và trả null (luồng lưu không toast «đã lưu», không đóng, không đặt lỗi dưới ô). Tham số: `message` câu của máy chủ. Tác dụng phụ: GET GetById.
+   */
+  private reloadAfterStale(message: string | undefined): null {
+    this.gSnack.warn({ title: message ?? '' });
+    this.reload();
+    return null;
+  }
+
+  /**
+   * «Lưu» ở chế độ Sửa GIỮ hộp mở (chân hộp đủ nút theo lõi, luật UL22): sau khi luồng lưu đổi `data.dto` sang bản vừa lưu (việc của nó, SAU khi `saveApi` trả về) ⇒ đồng bộ lại form sạch, tiêu đề, dải tóm tắt và công tắc
+   * kênh bán bằng `applyDto()` (không gọi mạng) — không thì «Bỏ thay đổi chưa lưu?» hỏi nhầm khi đóng và tiêu đề còn tên cũ. «Lưu & đóng» ⇒ hộp đang đóng ⇒ bỏ qua; bản ghi trả về không có Id ⇒ bỏ qua (giữ form đang hiện).
+   */
+  private syncAfterKeptOpen(): void {
+    setTimeout(() => {
+      if (this.dialogRef?.getState() !== MatDialogState.OPEN || !this.data?.dto?.id) return;
+      this.applyDto();
+    });
+  }
+
+  /**
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở ⇒ bỏ câu chặn cũ dưới công tắc Trạng thái (ngoài form nên `form.reset` không dọn). Các ô khác (Đơn vị / Mã, Tên, giờ, tham số) đã về đúng giá trị lúc mở.
+   */
+  afterResetForNext(): void {
+    this.statusBlockedMsg = '';
+    this.cdr.markForCheck();
   }
 
   /**
@@ -866,7 +861,7 @@ export class HotelEditComponent
     return Array.isArray(rs?.data) ? { ...rs, data: [...rs.data].sort((a, b) => (b?.count ?? 0) - (a?.count ?? 0)) } : rs;
   }
 
-  /** Nhãn hiển thị của một bảng tham chiếu: tra khoá `hotel.refTable.<tableName>` (đủ 70 bảng DC-12, chữ AI soạn — UI-02-01-24, dev duyệt); bảng mới chưa có khoá thì hiện nguyên tên bảng BE trả. Tham số: `tableName`. */
+  /** Nhãn hiển thị của một bảng tham chiếu: tra khoá `hotel.refTable.<tableName>` (đủ 75 bảng DC-12, chữ AI soạn — UI-02-01-24, dev duyệt); bảng mới chưa có khoá thì hiện nguyên tên bảng BE trả. Tham số: `tableName`. */
   private referenceTableLabel(tableName: string): string {
     const key = `hotel.refTable.${tableName}`;
     const label = this.translate.instant(key);
@@ -876,21 +871,57 @@ export class HotelEditComponent
   // ── M6: CÔNG TẮC KẾT NỐI KÊNH BÁN (ngoài form Lưu) ──────────────────────────────────────────────────────────────────────
 
   /**
-   * Người dùng gạt công tắc «Kết nối kênh bán»: TRẢ công tắc về giá trị cũ NGAY (công tắc chỉ đổi SAU khi máy chủ xác nhận — «đóng hộp thì công tắc về giá trị cũ», R-02-01-41) rồi mở M6 hỏi lý do.
+   * Người dùng gạt công tắc «Kết nối kênh bán»: TRẢ công tắc về giá trị cũ NGAY (công tắc chỉ đổi SAU khi máy chủ xác nhận — «đóng hộp thì công tắc về giá trị cũ», R-02-01-41); form có sửa chưa lưu ⇒ hỏi
+   * «Bỏ thay đổi chưa lưu?» trước (`confirmClose`) vì ChannelSync thành công sẽ ĐỔ LẠI form theo bản mới (A-143, decisions #22); đồng ý / form sạch ⇒ mở M6 hỏi lý do.
    * Tham số: `desired` giá trị người dùng muốn (true = Bật). Hộp Thêm không tới đây (công tắc khoá).
    */
-  private onChannelToggle(desired: boolean): void {
+  private async onChannelToggle(desired: boolean): Promise<void> {
     const ctrl = this.channelForm.get('channelSyncEnabled');
     if (!ctrl) return;
     const current = this.data?.dto?.channelSyncEnabled === true;
     ctrl.setValue(current, { emitEvent: false });
     this.cdr.markForCheck();
-    this.openChannelSyncConfirm(desired);
+    // Luật quyết định ở hàm THUẦN `runChannelToggle` (hotel-channel-sync.util.ts, test hành vi node): đang Lưu ⇒ bỏ qua; BẬT khi khách sạn Ngừng sử dụng ⇒ báo chặn (A-145);
+    // form bẩn ⇒ «Bỏ thay đổi chưa lưu?» (Quay lại ⇒ giữ form, không mở M6; đồng ý ⇒ đổ lại form NGAY — Hủy ở M6 cũng không còn sửa dở); rồi mở M6.
+    await runChannelToggle(
+      { desired, saving: this.saving, dirty: this.form.dirty, hotelActive: this.data?.dto?.status !== false },
+      {
+        confirmDiscard: () => this.confirmClose(),
+        discard: () => this.applyDto(),
+        warnInactive: () => this.gSnack.warn({ title: this.translate.instant('hotel.channelOnInactive') }),
+        open: (next) => this.openChannelSyncConfirm(next),
+      },
+    );
+  }
+
+  /**
+   * Khoá / mở công tắc kênh bán theo `channelToggleLocked` (hàm thuần): hộp Thêm · thiếu quyền `ChannelSync` (RD-75 — `hasRole`) · khách sạn ĐANG LƯU là Ngừng sử dụng mà kênh đang Tắt (chiều Bật bị cấm — PRD 5.6, A-145).
+   * Chỉ đổi khi trạng thái khoá thật sự đổi; `rebuildOptions` ⇒ dựng lại `channelOptions` (ảnh chụp `disabled` của ô). Tác dụng phụ: disable / enable ô công tắc (không phát valueChanges).
+   */
+  private syncChannelLock(rebuildOptions = true): void {
+    const ctrl = this.channelForm?.get('channelSyncEnabled');
+    if (!ctrl) return;
+    const locked = channelToggleLocked({
+      isCreate: this.isCreate,
+      canChannelSync: this.hasRole(this.data?.roleKey?.ChannelSync),
+      hotelActive: this.data?.dto?.status !== false,
+      channelOn: this.data?.dto?.channelSyncEnabled === true,
+    });
+    if (locked === ctrl.disabled) return;
+    if (locked) ctrl.disable({ emitEvent: false });
+    else ctrl.enable({ emitEvent: false });
+    if (rebuildOptions) this.channelOptions = this.appCommon.getAllControlOptions(this.channelForm, this.modulePrefix);
+  }
+
+  /** Khách sạn ĐANG LƯU là Ngừng sử dụng (hộp Sửa) ⇒ hiện câu «chỉ được tắt kết nối kênh bán» dưới công tắc (A-145). */
+  get channelInactive(): boolean {
+    return !this.isCreate && this.data?.dto?.status === false;
   }
 
   /**
    * M6 «Lý do kết nối kênh bán» (`confirmWithNote` của khung — hộp `BatchConfirmDialogComponent` mở trực tiếp vì `BaseDialogModuleComponent` không có `confirmWithNote`, cùng cấu hình `dialog-md`): câu hậu quả đứng đầu theo hướng bật / tắt (R-02-01-41),
-   * `facts` «Khách sạn» + «Giá trị: hiện tại → mới», lý do BẮT BUỘC ≤ 500 ký tự (nhãn «Ghi chú (bắt buộc)» và nút phụ «Hủy» do khung viết cứng — UI-02-01-10). API ChannelSync chạy NGAY TRONG hộp; thành công ⇒ cập nhật bản ghi + dải tóm tắt + công tắc.
+   * `facts` «Khách sạn» + «Giá trị: hiện tại → mới», lý do BẮT BUỘC ≤ 500 ký tự (nhãn «Ghi chú (bắt buộc)» và nút phụ «Hủy» do khung viết cứng — UI-02-01-10). API ChannelSync chạy NGAY TRONG hộp, mang mốc `editStamp(dto)` của bản hộp đang hiện
+   * (A-143): ERR-STATE (`isStaleReply`) ⇒ ĐÓNG M6 (hộp tự toast câu máy chủ) rồi `reload()` bản mới nhất, không ghi; thành công ⇒ `applyChannelResult`.
    * Tham số: `desired` giá trị mới (true = Bật).
    */
   private openChannelSyncConfirm(desired: boolean): void {
@@ -909,24 +940,28 @@ export class HotelEditComponent
       noteRequired: true,
       confirmLabel: t('hotel.confirm.channel.ok'),
       confirmColor: 'primary',
-      action: (note?: string) => this.service.channelSync({ id: dto.id, channelSyncEnabled: desired, channelSyncReason: note ?? '' }),
+      action: (note?: string) => this.service.channelSync({ id: dto.id, channelSyncEnabled: desired, channelSyncReason: note ?? '', expectedUpdatedDate: editStamp(dto) }).pipe(tap((rs) => {
+        if (!isStaleReply(this.responseAdapter.mutation(rs))) return;
+        ref.close();     // mốc lệch: người khác đã Sửa / đổi kênh bán sau lúc mở hộp ⇒ đóng M6 (hộp M6 tự toast câu máy chủ) rồi nạp lại bản mới nhất
+        this.reload();
+      })),
     };
-    this.dialog.open(BatchConfirmDialogComponent, { data, panelClass: 'dialog-md', autoFocus: false, disableClose: true })
-      .afterClosed().subscribe((res: BatchConfirmResult | undefined) => {
-        if (res?.confirmed && res.result) this.applyChannelResult(res.result);
-      });
+    const ref: MatDialogRef<BatchConfirmDialogComponent, BatchConfirmResult> = this.dialog.open(BatchConfirmDialogComponent, { data, panelClass: 'dialog-md', autoFocus: false, disableClose: true });
+    ref.afterClosed().subscribe((res: BatchConfirmResult | undefined) => {
+      if (res?.confirmed && res.result) this.applyChannelResult(res.result);
+    });
   }
 
   /**
-   * Áp kết quả ChannelSync thành công: thay `data.dto` bằng bản ghi máy chủ vừa trả NHƯNG KHÔNG đổ lại form (giữ nguyên các sửa chưa lưu của form), đặt công tắc theo giá trị mới và dựng lại dải tóm tắt.
+   * Áp kết quả ChannelSync thành công (A-143, decisions #22): thay `data.dto` bằng bản ghi máy chủ vừa trả (mốc MỚI) và ĐỔ LẠI form theo bản đó (`applyDto` — form sạch, công tắc, tiêu đề, dải tóm tắt) ⇒ form và mốc
+   * dùng cho lần Lưu sau luôn cùng một bản, không bao giờ «giá trị cũ + mốc mới» (vượt khoá lạc quan). Sửa chưa lưu đã được người dùng đồng ý bỏ ở `onChannelToggle`. Bản trả về không có Id ⇒ giữ nguyên (không đổ form).
    * Tham số: `result` phong bì ChannelSync (có `data` là HotelDTO).
    */
   private applyChannelResult(result: unknown): void {
     const dto = this.responseAdapter.payload<HotelDTO | null>(result);
-    if (dto?.id) this.data.dto = dto;
-    this.channelForm.get('channelSyncEnabled')?.setValue(this.data?.dto?.channelSyncEnabled === true, { emitEvent: false });
-    this.refreshDerived();
-    this.cdr.markForCheck();
+    if (!dto?.id) return;
+    this.data.dto = dto;
+    this.applyDto();
   }
 
   /** Số ngày lùi tối đa không bị cảnh báo mềm (chỉ để chú thích dưới ô «Ngày hệ thống bắt đầu»). */

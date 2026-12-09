@@ -1,4 +1,4 @@
-<!-- folio.component.html — màn CHỌN ĐƠN của route `folio` (list; mở M1 «Màn Folio của đơn» bằng nút «Mở Folio» / nhấp đúp). #cellTpl: trạng thái; #findTpl: ô Tìm ở cột Mã đặt phòng (khoá `keyword`). UI/UX HOÃN, KHÔNG SCSS riêng. -->
+<!-- folio.component.html — màn CHỌN ĐƠN của route `folio` (list; bấm dòng hoặc «Mở Folio» mở M1 «Màn Folio của đơn»). #cellTpl: mỗi ô MỘT dòng (dài thì cắt, rê chuột thấy đủ), chỉ lớp lõi; #findTpl: ô lọc theo cột. -->
 <ng-template #emptyTpl>
   @if (hasActiveFilter) {
     <g-empty-state icon="filter_alt_off" title="folio.emptyFiltered" actionLabel="folio.emptyClear" (action)="setDefaultFind()" />
@@ -8,7 +8,60 @@
 </ng-template>
 <ng-template #cellTpl let-col="col" let-element="element">
   @switch (col.key) {
-    @case ('status') { <span class="g-text--strong">{{ statusText(element) }}</span> }
+    @case ('roomCodes') {
+      @if (rooms(element); as r) {
+        <span class="g-flex g-gap-1 g-min-w-0" [attr.title]="roomsTitle(r)">
+          <span class="g-text--truncate g-num g-text--strong">{{ r.text }}</span>
+          @if (r.more) { <span class="g-text--muted">…&nbsp;+{{ r.more }}</span> }
+        </span>
+      } @else {
+        <span class="g-stack g-min-w-0">
+          @if (element.roomCodes) {
+            <span class="g-text--truncate g-text--muted">{{ 'folio.card.noRoom' | translate }}</span>
+          } @else if (roomsGuests(element); as rg) {
+            <span class="g-text--truncate g-text--muted">{{ 'reservation.list.roomsGuests' | translate: rg }}</span>
+          } @else {
+            <span class="g-text--muted">—</span>
+          }
+        </span>
+      }
+    }
+    @case ('bookingName') {
+      <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.bookingName">{{ element.bookingName || '—' }}</span></span>
+    }
+    @case ('ordererFullName') {
+      <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.ordererFullName">{{ element.ordererFullName }}</span></span>
+    }
+    @case ('ordererPhone') {
+      <span class="g-stack g-min-w-0"><span class="g-text--truncate" [attr.title]="element.ordererPhone">{{ element.ordererPhone || '—' }}</span></span>
+    }
+    @case ('arrival') {
+      <span [class.g-text--info]="element.isArrivalToday" [class.g-text--strong]="element.isArrivalToday"
+        [attr.title]="dateTitle(element.arrival, element.isArrivalToday, 'folio.orderList.arrivalToday')">{{ (element.arrival | date: 'dd/MM') || '—' }}</span>
+    }
+    @case ('departure') {
+      <span [class.g-text--warn]="element.isDepartureToday" [class.g-text--strong]="element.isDepartureToday"
+        [attr.title]="dateTitle(element.departure, element.isDepartureToday, 'folio.orderList.departureToday')">{{ (element.departure | date: 'dd/MM') || '—' }}</span>
+    }
+    @case ('serviceAmount') { <span class="g-num">{{ signedMoney(element.serviceAmount) }}</span> }
+    @case ('paidAmount') { <span class="g-num">{{ collected(element.paidAmount) }}</span> }
+    @case ('folioBalance') {
+      <span class="g-stack g-w-100 g-min-w-0">
+        <span class="g-text--truncate g-text--right" [attr.title]="balanceTitle(element)">
+          @if (element.hiddenOwingCount) {
+            <mat-icon class="g-cell-suffix g-text--error" role="img" [attr.aria-label]="'folio.orderList.hiddenOwing' | translate: { count: element.hiddenOwingCount, amount: money(element.hiddenOwingAmount) }"
+              [matTooltip]="'folio.orderList.hiddenOwing' | translate: { count: element.hiddenOwingCount, amount: money(element.hiddenOwingAmount) }">error</mat-icon>&ngsp;
+          }
+          @if (untouched(element)) {
+            <span class="g-text--muted">{{ 'folio.orderList.untouched' | translate }}</span>
+          } @else if (element.folioBalance !== null && element.folioBalance !== undefined) {
+            <span class="g-text--xs g-text--muted">{{ balanceWord(element) | translate }}</span>&ngsp;<span class="g-num g-text--strong" [ngClass]="balanceClass(element)">{{ balanceText(element) }}</span>
+          } @else {
+            <span class="g-text--muted">—</span>
+          }
+        </span>
+      </span>
+    }
     @default {
       <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
     }
@@ -21,12 +74,16 @@
 <div class="fix-page">
   <div class="box-sh">
     <g-header [host]="this" [icon]="'receipt_long'" />
-    <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.pickHint' | translate }}</span></div>
+    <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="folio.orderList.chipsLabel" ariaKey="folio.orderList.chipAria" (chipSelect)="selectStatusChip($event)" />
+    @if (searchSkipsChips) {
+      <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.orderList.searchAllPicked' | translate }}</span></div>
+    }
     @if (filterError) {
+      <!-- NOFIELD-OK: lỗi nạp danh sách đơn — không phải lỗi nhập của ô lọc -->
       <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ filterError | translate }}</span></div>
     }
     <div class="tParentLoading">
-      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="folio.loadError.title" errorDescription="folio.loadError.hint" (rowDblClick)="openFolio($event)"></g-table-template>
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="folio.loadError.title" errorDescription="folio.loadError.hint" (rowClick)="onRowClick($event)"></g-table-template>
       <g-table-footer [host]="this">
         <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
       </g-table-footer>

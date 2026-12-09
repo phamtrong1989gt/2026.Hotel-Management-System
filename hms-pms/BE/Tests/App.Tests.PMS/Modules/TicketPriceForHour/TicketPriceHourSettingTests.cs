@@ -67,7 +67,7 @@ public sealed class TicketPriceHourSettingTests : IDisposable
     [InlineData(0, 25, "Số giờ chuyển giá ngày phải là số nguyên từ 1 đến 24", "HourToDayAfterHours")]
     public async Task GiaTriSai_KhongGhi(int? mode, int? afterHours, string message, string field)
     {
-        var command = new SaveTicketPriceHourSettingCommand { HourTierMode = mode is { } value ? (EHourTierMode)value : null, HourToDayAfterHours = afterHours };
+        var command = new SaveTicketPriceHourSettingCommand { HourTierMode = mode is { } value ? (EHourTierMode)value : null, HourToDayAfterHours = afterHours, HotelId = 1 };
 
         var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
         System.ComponentModel.DataAnnotations.Validator.TryValidateObject(command, new(command), results, validateAllProperties: true);
@@ -94,7 +94,7 @@ public sealed class TicketPriceHourSettingTests : IDisposable
         _rig.SeedSetting(EHourTierMode.LargestNotAbove, 5);
 
         (await _rig.Request(Rig.Dept2).Settings.GetAsync()).Data!.IsDefault.Should().BeTrue();
-        (await _rig.Request(Rig.Dept2).Settings.SaveAsync(Command(EHourTierMode.SmallestNotBelow, 2))).Status.Should().BeTrue();
+        (await _rig.Request(Rig.Dept2).Settings.SaveAsync(Command(EHourTierMode.SmallestNotBelow, 2, hotelId: 2))).Status.Should().BeTrue();
 
         _rig.Rows(Columns).Should().Equal("1|1|5|0|", $"2|0|2|{Rig.ActorId}|");
     }
@@ -195,7 +195,7 @@ public sealed class TicketPriceHourSettingTests : IDisposable
     }
 
     /// <summary>Lệnh lưu tham số.</summary>
-    private static SaveTicketPriceHourSettingCommand Command(EHourTierMode mode, int? afterHours) => new() { HourTierMode = mode, HourToDayAfterHours = afterHours };
+    private SaveTicketPriceHourSettingCommand Command(EHourTierMode mode, int? afterHours, int hotelId = 1) => new() { HourTierMode = mode, HourToDayAfterHours = afterHours, HotelId = hotelId, ExpectedUpdatedDate = _rig.SettingStamp(hotelId) };   // mốc + khách sạn lúc «mở hộp» (A-142, A-143)
 
     /// <summary>Nạp một tiêu đề phụ phí kèm các mốc (loại, giờ).</summary>
     private void SeedSurcharge(int id, string name, int hotelId, int roomTypeId, int partnerGroupId, int active, params (int Type, int Hour)[] items)

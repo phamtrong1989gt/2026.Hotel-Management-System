@@ -65,6 +65,7 @@ public sealed class FolioReceiptTests : IDisposable
         var request = _rig.Request(FolioRig.Owner);
         SeedExample(page: 1);
         _rig.SeedTransaction(_rig.Reservation, _rig.Room, _rig.WaterService, 10_000m, page: 2);
+        _rig.SeedTransaction(_rig.Reservation, null, _rig.WaterService, 999m, page: 1);   // giao dịch của MAIN KHÔNG được lọt vào phiếu của Folio phòng
         var saved = await request.Service.SavePageInfo(new SaveFolioPageInfoCommand { ReservationId = _rig.Reservation, FolioReservationRoomId = _rig.Room, Page = 1, ReceiverName = "Công ty Alpha", ReceiverTaxCode = "0101234567", RequestId = "pi" });
         saved.Status.Should().BeTrue(saved.Message + request.Errors);
 

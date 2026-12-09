@@ -1,5 +1,5 @@
 <!-- discount/folio-discount-form.component.html — M9 «Hộp Giảm giá toàn đơn» (form-dialog create-only, dialog-lg, tông warn; F-08-02). UI/UX HOÃN: ct-field + g-note có sẵn, KHÔNG SCSS riêng.
-     Kiểu giảm = công tắc (Số tiền / Phần trăm; Phần trăm khoá kèm lời giải thích khi dịch vụ không IsNET). Cảnh báo MỀM số giảm vượt số khách còn nợ (không khoá). Footer: «Xác nhận ghi giảm giá» + Đóng, hideSaveNew (UL22). -->
+     Kiểu giảm = công tắc (Số tiền / Phần trăm; Phần trăm khoá kèm lời giải thích khi dịch vụ không IsNET) + MỘT ô số cùng hàng (H4). Cảnh báo MỀM số giảm vượt số khách còn nợ (không khoá). Footer: «Xác nhận ghi giảm giá» + Đóng, hideSaveNew (UL22). -->
 <g-dialog-header [data]="data" [title]="titleText" icon="percent" [close]="close.bind(this)" />
 <mat-dialog-content>
   @if (loadState === 'loading') {
@@ -9,9 +9,11 @@
   } @else {
     <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
       @if (blockedReason) {
+        <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
         <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
       }
       @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
           <span class="g-note__body">{{ topNote.text }}</span>
@@ -34,22 +36,25 @@
           <ct-field type="select" [options]="controlOptions.folioReservationRoomId" [dataSource]="folioOptions" valueField="id" nameField="name" [isNumber]="true" />
           <ct-field type="number" [options]="controlOptions.page" />
         </div>
-        <div class="g-form-row g-form-row--1">
-          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isPercent" [note]="percentLocked ? ('folio.post.discount.percentLocked' | translate) : null" /></div>
-        </div>
+        <!-- H4 (ui-design.md v2.2, 2026-12-06): công tắc kiểu giảm + MỘT ô số CÙNG HÀNG — Số tiền HOẶC Phần trăm; ô không áp dụng ẨN (control đó đã khoá + xoá giá trị ở syncKind, không gửi). -->
         <div class="g-form-row g-form-row--2">
-          <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
-          <ct-field type="money" [options]="controlOptions.percent" [maxDecimals]="3" [currency]="'%'" />
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isPercent" [note]="percentLocked ? ('folio.post.discount.percentLocked' | translate) : null" /></div>
+          @if (isPercent) {
+            <ct-field type="money" [options]="controlOptions.percent" [maxDecimals]="3" [currency]="'%'" />
+          } @else {
+            <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
+          }
         </div>
-        <p class="g-m-0" role="status">{{ 'folio.post.discount.balanceLine' | translate: { now: balanceNow | number } }}</p>
+        <p class="g-m-0" role="status">{{ 'folio.post.discount.balanceLine' | translate: { now: money(balanceNow) } }}</p>
         @if (softWarn) {
-          <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.post.discount.exceedsDebt' | translate: { balance: balanceNow | number } }}</span></div>
+          <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.post.discount.exceedsDebt' | translate: { balance: money(balanceNow) } }}</span></div>
         }
         <div class="g-form-row g-form-row--1">
           <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" />
         </div>
       </section>
+      <app-folio-amount-summary [query]="amountQuery" />
     </form>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostDiscount" [saveApi]="saveApi" [saveLabel]="'folio.post.discount.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostDiscount" [saveApi]="saveApi" [saveLabel]="'folio.post.discount.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

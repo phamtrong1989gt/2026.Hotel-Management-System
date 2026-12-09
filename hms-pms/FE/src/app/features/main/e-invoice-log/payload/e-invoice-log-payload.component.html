@@ -1,0 +1,28 @@
+<!-- payload/e-invoice-log-payload.component.html — M4 (detail-dialog dialog-xl, chỉ đọc, footer «Đóng»). g-note cảnh báo → khối Nội dung gửi → khối Nội dung nhận (hoặc MỘT khối «Tóm tắt» với Action 7 / 8). Không sao chép / tải. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="data_object" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+      @case ('failed') {
+        @if (errorText) {
+          <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><div class="g-note__body"><span>{{ errorText }}</span></div></div>
+        } @else {
+          <g-error-state title="e-invoice-log.loadError" (retry)="load()" />
+        }
+      }
+      @default {
+        <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ 'e-invoice-log.payloadDialog.warning' | translate }}</span></div></div>
+        @if (summaryOnly) {
+          <ct-textarea-info [rows]="12" [label]="'e-invoice-log.payloadDialog.summary' | translate" [value]="payload?.responsePayload ?? '—'" />
+        } @else {
+          <ct-textarea-info [rows]="12" [label]="('e-invoice-log.payloadDialog.request' | translate) + (payload?.requestTruncated ? ' · ' + ('e-invoice-log.payloadDialog.truncated' | translate: { max: maxChars }) : '')" [value]="payload?.requestPayload ?? '—'" />
+          <ct-textarea-info [rows]="12" [label]="('e-invoice-log.payloadDialog.response' | translate) + (payload?.responseTruncated ? ' · ' + ('e-invoice-log.payloadDialog.truncated' | translate: { max: maxChars }) : '')" [value]="payload?.responsePayload ?? '—'" />
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'e-invoice-log.close' | translate }}</g-button>
+</mat-dialog-actions>

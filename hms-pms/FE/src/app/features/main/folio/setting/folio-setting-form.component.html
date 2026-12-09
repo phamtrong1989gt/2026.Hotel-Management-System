@@ -9,6 +9,7 @@
   } @else {
     <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
       @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
           <span class="g-note__body">{{ topNote.text }}</span>
@@ -34,4 +35,4 @@
     </form>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [saveLabel]="'folio.setting.save' | translate" saveIcon="save" [hideSaveNew]="true" [readonly]="readOnly" [loading]="state === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Edit" [saveApi]="saveApi" [saveLabel]="'folio.setting.save' | translate" saveIcon="save" [hideSaveNew]="true" [readonly]="readOnly" [loading]="state === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

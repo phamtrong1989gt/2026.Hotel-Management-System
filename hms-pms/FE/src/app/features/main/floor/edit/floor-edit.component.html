@@ -6,7 +6,7 @@
      Lỗi TRÙNG Mã / Tên (R-02-03-6), miền Thứ tự và lỗi ô Trạng thái (PARENT_INACTIVE khi bật lại, CHILD_ACTIVE khi tắt) KHÔNG cần mat-error / `<p>` tay: BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và ct-textbox / ct-numberbox / công tắc TỰ hiện dưới ô.
      Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09). Ghi chú dưới ô Thứ tự = `<ct-field [note]>` (thay `div.g-field` + `p`; tự ẩn khi ô đang báo lỗi).
      Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn phòng ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
-     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-02-03-3 đổi theo bộ list chuẩn) ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. [jumpToInvalid]="true": bấm Lưu khi còn ô lỗi ⇒ nhảy tới ô lỗi đầu (ô Khu vực rỗng hiện «bắt buộc»).
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-02-03-3 «Lưu xong đóng hộp»): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. [jumpToInvalid]="true": bấm Lưu khi còn ô lỗi ⇒ nhảy tới ô lỗi đầu (ô Khu vực rỗng hiện «bắt buộc»).
      M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="stairs" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -33,4 +33,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

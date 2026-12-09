@@ -107,6 +107,7 @@ public sealed class TicketPriceForHourDeleteAndBatchTests : IDisposable
         _rig.Rows("SELECT Id FROM \"TicketPriceForHour\"").Should().Equal($"{raced}");
         _rig.Count($"SELECT COUNT(*) FROM \"Log\" WHERE ObjectId = '{raced}' AND Action LIKE '%→ (trống)'").Should().Be(0);
         request.Events.Events.Should().ContainSingle();
+        _rig.ExecutorErrors.Should().Be(0, "từ chối nghiệp vụ trong PerRow là BatchRowException — không LogError giả (A-145)");
     }
 
     /// <summary>R-04-02-47: dòng còn tham chiếu DC-12 ⇒ IN_USE.</summary>

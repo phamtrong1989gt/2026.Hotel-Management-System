@@ -11,4 +11,7 @@ public class FolioProductOptionDTO
 
     /// <summary>Giá niêm yết.</summary>
     public decimal Price { get; set; }
+
+    /// <summary>Tồn ở kho mà dịch vụ bán từ đó (kho của dịch vụ, trống ⇒ Kho chính) tại ngày hệ thống; trống = sản phẩm không theo dõi kho. Chỉ để xem — máy chủ không chặn bán quá tồn (R-12-05-14).</summary>
+    public decimal? Stock { get; set; }
 }

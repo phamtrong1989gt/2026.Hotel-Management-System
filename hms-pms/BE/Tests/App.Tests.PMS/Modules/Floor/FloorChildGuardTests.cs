@@ -35,7 +35,7 @@ public sealed class FloorChildGuardTests : IDisposable
         _rig.SeedRoom(1, zone, single, "301", active: true);       // «đơn»: đúng 1 phòng đang Sử dụng
 
         // CHILD_ACTIVE khi Sửa: nêu số phòng, dưới ô Trạng thái, không ghi
-        var blocked = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(single, "T04", "Tang 4", 4, status: false));
+        var blocked = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(single, "T04", "Tang 4", 4, status: false));
         blocked.Status.Should().BeFalse();
         blocked.Field.Should().Be("Status");
         blocked.Message.Should().Be("Tầng còn 1 phòng đang Sử dụng, không thể ngừng sử dụng");
@@ -65,9 +65,9 @@ public sealed class FloorChildGuardTests : IDisposable
         _rig.Rows("SELECT Code, Status FROM \"Floor\" ORDER BY Code").Should().Equal("T01|1", "T02|0", "T03|0", "T04|1");
 
         // Bật lại không điều kiện (khu vực cha đang Sử dụng); chỉ còn phòng đã ngừng ⇒ máy chủ không ép xác nhận khi ngừng
-        var reactivate = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(quiet, "T02", "Tang 2", 2, status: true));
+        var reactivate = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(quiet, "T02", "Tang 2", 2, status: true));
         reactivate.Status.Should().BeTrue("bật lại làm được ngay khi khu vực cha đang Sử dụng");
-        var stopQuiet = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(quiet, "T02", "Tang 2", 2, status: false));
+        var stopQuiet = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(quiet, "T02", "Tang 2", 2, status: false));
         stopQuiet.Status.Should().BeTrue("chỉ còn phòng đã ngừng ⇒ máy chủ không ép xác nhận (cảnh báo M4 là của giao diện)");
 
         // Hàng loạt Xoá: cùng luật — dòng còn phòng bị loại IN_USE kèm đúng tổng, dòng «trống» xoá được

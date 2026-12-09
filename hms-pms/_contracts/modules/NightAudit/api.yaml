@@ -1,5 +1,8 @@
-# API CONTRACT — NightAudit (Ngày hệ thống) — MOD-11 · F-11-01; 1 endpoint đọc; quyền R67 = Index (DEV CHỐT 4)
-# KHÔNG endpoint ghi: dòng TimeSystem do bên nhận EV-18 tạo (R-11-01-1); đổi ngày thuộc F-11-02 / 03 / 05 (HOÃN).
+# API CONTRACT — NightAudit (Ngày hệ thống · Đóng ngày) — MOD-11 · F-11-01 (đợt 1) · F-11-02 / 03 / 04 (đợt 2, A-114) · F-11-05 / 06 (đợt 3, A-135)
+# Nguồn: _architecture/features/F-11-01…06 (R-…, KHÔNG chép — trích mã) · prep-prompt.md + prep-prompt-dot2.md + prep-prompt-dot3.md · _session/decisions.md #1–38.
+# 19 endpoint: đọc ×13 (Index ×3 · Detail ×1 · CloseDay ×2 · ReopenDay ×2 · SetDate ×2 · ScanIndex ×3) · ghi / chạy ×6 (CloseDay · ReopenDay · SetDate · Scan · ScanDay · ScanExport). KHÔNG Create / Edit / Delete / Import (R-11-04-1, R-11-04-25).
+# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3: CloseDay (K23) · ReopenDay (K24) · SetDate (K25). Màn xem trước dùng CHUNG quyền của lệnh (decisions #19 [AI-PROPOSED]).
+# Rà soát (F-11-06, không key — tệp luồng §4): ScanIndex (xem kết quả) · ScanRun (chạy, chạy lại riêng ngày) · ScanExport (xuất) — tên theo F-11-06 «Phạm vi dữ liệu & quyền» [AI-PROPOSED] (decisions #30).
 baseRoute: api/main/NightAudit
 
 root:
@@ -8,12 +11,225 @@ root:
     route: CurrentDate
     permission: Index
     response: NightAuditCurrentDateDTO
-    note: "Ngày hệ thống của khách sạn của vai trò (H1 — client không gửi HotelId; R-11-01-16): Hotel.Code / Name, BusinessDate (VW-01), ClockDate = hôm nay UTC+7, LagDays = ClockDate − BusinessDate (R-11-01-14/15). Chưa có dòng ⇒ Status true, HasBusinessDate false, hai ô trống, Message «Khách sạn chưa có ngày hệ thống» (R-11-01-17). Chỉ đọc (R-11-01-24)."
+    note: "Đợt 1 (F-11-01 M1). Ngày hệ thống của khách sạn của vai trò (H1 — client không gửi HotelId; R-11-01-16): Hotel.Code / Name, BusinessDate (VW-01), ClockDate = hôm nay UTC+7, LagDays (R-11-01-14/15). Chưa có dòng ⇒ Status true, HasBusinessDate false (R-11-01-17). Chỉ đọc (R-11-01-24)."
+  - action: PreviewClose
+    method: GET
+    route: PreviewClose
+    permission: CloseDay
+    query: "NightAuditIssueQuery"
+    response: NightAuditClosePreviewDTO
+    note: "F-11-02 M1 / M2 (R-11-02-6…20): GATE-05 chế độ xem trước — KHÔNG khoá, KHÔNG ghi, KHÔNG sự kiện; mỗi cặp (mã kiểm, module) MỘT dòng Checks (kể cả Đạt, nhóm module có Chặn trước); trang đầu Issues (50 / tối đa 100) theo bộ lọc Module / Level; lưu bản tạm (IDistributedCache, trượt 60 phút, khoá theo người dùng + khách sạn + PreviewRunId). Chưa có TimeSystem ⇒ HasBusinessDate false, CanClose false, Message «Khách sạn chưa có ngày hệ thống» (R-11-02-5)."
+  - action: CloseIssues
+    method: GET
+    route: CloseIssues
+    permission: CloseDay
+    query: "NightAuditIssueQuery"
+    response: NightAuditIssuePageDTO
+    note: "Đổi trang / lọc Module / Level đọc từ bản lưu tạm của PreviewRunId (R-11-02-7, 8). Hết hạn / không thấy ⇒ tự chạy lại xem trước, Restarted = true + PreviewRunId mới (PREVIEW_EXPIRED không báo lỗi)."
+  - action: CloseDay
+    method: POST
+    route: CloseDay
+    permission: CloseDay
+    body: CloseDayCommand
+    response: NightAuditCommandResultDTO
+    note: "K23 (R-11-02-28…48, TX-08 — PRD §13.4): RequestId → tra CommandRequest (ERR-DUP / ERR-STATE cũ) → đầu vào (ERR-INPUT · NOTE_TOO_LONG · CHECK_REASON_INVALID) → khoá ĐỘC QUYỀN TimeSystem (CF-31 ⇒ ERR-BUSY + EV-23) → khoá chia sẻ Room → NO_SYSTEM_DATE / ERR-DAY → GATE-05 (dừng ở Chặn đầu ⇒ GATE_BLOCKED + xem trước không khoá) → thiếu lý do mức R ⇒ ERR-STATE (lưu) → Date + 1, NightAuditLog Close (CheckSummary, bốn số niêm phong), NightAuditAvailability, nhật ký lõi, EV-10, lưu OK. Lỗi ghi ⇒ rollback + EV-23."
+  - action: PreviewReopen
+    method: GET
+    route: PreviewReopen
+    permission: ReopenDay
+    query: "NightAuditIssueQuery"
+    response: NightAuditReopenPreviewDTO
+    note: "F-11-03 M1 (R-11-03-4…8, 11…14): GATE-06 xem trước với FromDate = ngày hệ thống; kiểm sẵn dòng mới nhất là Close + hạn CF-30 (trống = không giới hạn, 0 = không cho mở lại); ExpectedLogId = Id dòng mới nhất; Deadline / DeadlineState; BlockCount = số vướng mức Chặn (A-134: chỉ Chặn khoá nút, cảnh báo chỉ hiển thị); trang đầu Issues; bản lưu tạm như PreviewClose."
+  - action: ReopenIssues
+    method: GET
+    route: ReopenIssues
+    permission: ReopenDay
+    query: "NightAuditIssueQuery"
+    response: NightAuditIssuePageDTO
+    note: "Như CloseIssues cho GATE-06 (R-11-03-12)."
+  - action: ReopenDay
+    method: POST
+    route: ReopenDay
+    permission: ReopenDay
+    body: ReopenDayCommand
+    response: NightAuditCommandResultDTO
+    note: "K24 (R-11-03-9, 20…31, TX-08 — PRD §13.5): RequestId → tra CommandRequest → đầu vào (ERR-INPUT · EXPECTED_LOG_INVALID · REASON_REQUIRED · NOTE_TOO_LONG) → khoá ĐỘC QUYỀN TimeSystem (CF-31 ⇒ ERR-BUSY, KHÔNG EV-23) → ERR-DAY → ExpectedLogId ≠ dòng mới nhất ⇒ ERR-STATE (lưu) → GATE-06 dưới khoá (giờ đọc sau khoá) ⇒ GATE_BLOCKED → Date − 1, NightAuditLog Reopen (Date = ngày được mở lại, Note = lý do), nhật ký lõi, EV-11, lưu OK."
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "NightAuditLogSearchPagedCommand"
+    response: List<NightAuditLogDTO>
+    note: "F-11-04 M1 (R-11-04-4…21): lọc FromDate / ToDate theo Date (một đầu được; FromDate > ToDate ⇒ RANGE_INVALID «Từ ngày không được lớn hơn Đến ngày.»), ActionFilter (trống = Tất cả; ngoài 0 / 1 / 2 ⇒ FILTER_INVALID «Bộ lọc không hợp lệ.»); sắp mặc định Id giảm dần (SortBy cho phép: Id, Date, CreatedDate, Action); 50 / tối đa 100; trang vượt ⇒ rỗng + Total. HighWarningCount tính từ CheckSummary (R-11-04-14). Không khoá, không nhật ký (R-11-04-26)."
+  - action: CountByAction
+    method: GET
+    route: CountByAction
+    permission: Index
+    query: "NightAuditLogSearchPagedCommand"
+    response: NightAuditActionCountDTO
+    note: "Số đếm của hàng chip Loại (F-11-04 M1): cùng bộ lọc ngày, BỎ lọc ActionFilter."
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail
+    response: NightAuditLogDetailDTO
+    note: "F-11-04 M2 (R-11-04-11…17): một dòng nhật ký + các dòng tóm tắt kiểm đã tách (năm trường, tách tại bốn dấu ':' đầu; phần không đọc được trả nguyên văn). Khách sạn khác ⇒ 403 (H1); không có ⇒ «Dữ liệu không tồn tại». HasCheckData false ở dòng Close cũ (R-11-04-12)."
+  - action: PreviewSetDate
+    method: GET
+    route: PreviewSetDate
+    permission: SetDate
+    query: "NightAuditSetDateQuery"
+    response: NightAuditSetDatePreviewDTO
+    note: "F-11-05 M11-F05-VIEW (R-11-05-4…11, 17; decisions #19, #38): D (TimeSystem), C (giờ UTC+7), L (Date dòng Close mới nhất, R-11-05-7), MaxDate = C + 1, ExpectedLogId = Id dòng nhật ký mới nhất (trống khi chưa có). NewDate trống ⇒ chỉ phần đầu (không chạy cổng). NewDate sai một trong ba điều kiện ⇒ DateErrorCode NEW_DATE_SAME / NEW_DATE_TOO_LATE / NEW_DATE_BEFORE_CLOSE + câu R-11-05-5…7, KHÔNG chạy cổng. Hợp lệ ⇒ GATE-06 chế độ xem trước (không khoá, không ghi, không sự kiện) với Operation = SetDate, BusinessDate = FromDate = min(NewDate, D), NewDate trong ngữ cảnh (A-135); bỏ hai kiểm sẵn của Mở lại ngày; module trong danh mục GATE-06 của Sửa ngày (MOD-06/07/08/09/10/12) chưa đăng ký kiểm ⇒ CẢNH BÁO KIEM_SUA_NGAY_CHUA_DANG_KY, không chặn (A-138 (2)); MOD-07 KHAI_BAO_CO_DU_LIEU chặn (A-138 (1)); bản lưu tạm như PreviewReopen; CanSetDate = ngày hợp lệ và không vướng Chặn."
+  - action: SetDateIssues
+    method: GET
+    route: SetDateIssues
+    permission: SetDate
+    query: "NightAuditSetDateQuery"
+    response: NightAuditIssuePageDTO
+    note: "Đổi trang Vướng của lượt xem trước Sửa ngày (R-11-05-11, DC-14 50 / 100). Hết hạn ⇒ chạy lại xem trước với NewDate của truy vấn, Restarted = true."
+  - action: SetDate
+    method: POST
+    route: SetDate
+    permission: SetDate
+    body: SetDateCommand
+    response: NightAuditCommandResultDTO
+    note: "K25 SetSystemDate (R-11-05-18…27, TX-18 — PRD §14.3): RequestId (thiếu ⇒ REQUEST_ID_INVALID) → tra CommandRequest TRƯỚC mọi so sánh (OK ⇒ ERR-DUP kết quả cũ) → đầu vào (ExpectedDate ⇒ ERR-INPUT · NewDate ⇒ NEW_DATE_INVALID · Note trống ⇒ REASON_REQUIRED · > 500 ⇒ NOTE_TOO_LONG; ExpectedLogId trống HỢP LỆ) → khoá ĐỘC QUYỀN TimeSystem (CF-31 ⇒ ERR-BUSY, không lưu) → NO_SYSTEM_DATE / ERR-DAY (không lưu) → ExpectedLogId ≠ dòng mới nhất ⇒ ERR-STATE (lưu) → ba điều kiện của NewDate dưới khoá → GATE-06 (FromDate = min(N, D), dừng ở Chặn đầu ⇒ GATE_BLOCKED + xem trước không khoá) → Date = N, MỘT dòng NightAuditLog Action 2 (Date = N, PreviousDate = D, Note = lý do, tám cột kiểm trống), nhật ký lõi SetSystemDate + TimeSystem.Date D → N, lưu OK; KHÔNG NightAuditAvailability, KHÔNG EV-10 / 11 / 23 (R-11-05-24, 26). Lỗi ghi ⇒ rollback, WRITE_FAILED."
+  - action: ScanInfo
+    method: GET
+    route: ScanInfo
+    permission: ScanIndex
+    response: NightAuditScanInfoDTO
+    note: "F-11-06 M11-F06-VIEW (R-11-06-5, 7, 8): ngày hệ thống, MaxDays = min(CF-32 ?? 31, 31) (A-135 trần cứng 31), khoảng mặc định (R-11-06-5), danh mục kiểm chọn được (mã NA có cột Rà soát khác «Không», kèm Kind DAILY / CURRENT và Supported = đã có kiểm đăng ký hỗ trợ Scan), LatestScanRunId = lượt gần nhất còn hạn của chính người dùng ở khách sạn (trống nếu không). Không ghi, không nhật ký."
+  - action: Scan
+    method: POST
+    route: Scan
+    permission: ScanRun
+    body: NightAuditScanCommand
+    response: NightAuditScanResultDTO
+    note: "F-11-06 M11-F06-RUN_SCAN (R-11-06-2…29; A-135, A-131): kiểm đầu vào (SCAN_DATE_INVALID · SCAN_FROM_AFTER_TO · SCAN_TO_AFTER_SYSTEM_DATE · SCAN_RANGE_TOO_LONG · SCAN_MODULE_INVALID · SCAN_CHECK_INVALID · SCAN_NO_CHECK · SCAN_ALREADY_RUNNING · NO_SYSTEM_DATE) → nhật ký lõi (người chạy, khoảng, bộ lọc) TRƯỚC khi chạy → chạy ĐỒNG BỘ trong request (decisions #31): từng ngày tăng dần, mỗi ngày các kiểm GATE-05 hỗ trợ Scan (Kind DAILY) chạy TUẦN TỰ (decisions #20) với ScanDate = D, DayStartAt / DayEndAt / LastCloseAt theo R-11-06-14; kiểm Kind CURRENT chạy MỘT lần (ngày hệ thống); kiểm chưa đăng ký / không hỗ trợ ⇒ dòng UNSUPPORTED (không giả đạt); CF-12 / CF-31 như cổng, ngày có kiểm quá hạn ⇒ Done = false; ct huỷ ⇒ dừng, không lưu; tuổi tối đa (số ngày × CF-31 + 300 giây) ⇒ Status INTERRUPTED, ngày chưa chạy Done = false, mỗi kiểm Hiện tại một dòng NOT_SCANNED (A-138 (3)). Từ chối mang mã ở Data.ResultCode và Field (review đợt 3). Lưu bản tạm (IDistributedCache, trượt 60 phút, khoá người dùng + khách sạn + ScanRunId). KHÔNG khoá TimeSystem, KHÔNG ghi dữ liệu nghiệp vụ, KHÔNG sự kiện. Trần cứng tổng dòng chi tiết lưu tạm ⇒ SCAN_TOO_LARGE."
+  - action: ScanDay
+    method: POST
+    route: ScanDay
+    permission: ScanRun
+    body: NightAuditScanDayCommand
+    response: NightAuditScanResultDTO
+    note: "Chạy lại riêng MỘT ngày của lượt (R-11-06-26), cùng bộ lọc của lượt; thay kết quả ngày đó trong bản tạm. ScanRunId thiếu ⇒ SCAN_RUN_ID_REQUIRED; hết hạn / của người khác / khách sạn khác ⇒ SCAN_RUN_EXPIRED; ngày ngoài khoảng của lượt ⇒ SCAN_DATE_INVALID; ngày đã xong ⇒ SCAN_DAY_DONE. Đủ ngày xong ⇒ chạy các kiểm Hiện tại còn NOT_SCANNED rồi mới DONE (A-138 (3)). Nhật ký lõi như Scan. Từ chối mang mã ở Data.ResultCode và Field."
+  - action: ScanResult
+    method: GET
+    route: ScanResult
+    permission: ScanIndex
+    query: "NightAuditScanQuery"
+    response: NightAuditScanResultDTO
+    note: "Đọc lại kết quả tổng của lượt (bảng theo module rồi ngày, tổng theo mã kiểm / người) + trang đầu Vướng theo bộ lọc; đọc làm mới hạn trượt. Thiếu ScanRunId ⇒ SCAN_RUN_ID_REQUIRED; hết hạn / người khác ⇒ SCAN_RUN_EXPIRED (R-11-06-24)."
+  - action: ScanIssues
+    method: GET
+    route: ScanIssues
+    permission: ScanIndex
+    query: "NightAuditScanQuery"
+    response: NightAuditScanIssuePageDTO
+    note: "Một trang dòng vướng từ bản tạm, lọc Module / CheckCode / Date / Level (R-11-06-17, 25); PageIndex < 1 hoặc PageSize ngoài 1…100 ⇒ PAGE_INVALID; trang vượt ⇒ rỗng + Total (R-11-06-29)."
+  - action: ScanExport
+    method: POST
+    route: ScanExport
+    permission: ScanExport
+    body: NightAuditScanQuery
+    response: "file xlsx | APIResponse lỗi"
+    note: "M11-F06-EXPORT (R-11-06-30; OQ-M11-020 theo A-135): xuất ĐÚNG phần đang hiển thị từ bản tạm (≤ 200 dòng chi tiết mỗi kiểm mỗi ngày + cột tổng thật), cùng bộ lọc Module / CheckCode / Date / Level; nhật ký lõi (người xuất, lượt, khoảng ngày) TRƯỚC khi dựng tệp; IExportService.ExportRowsAsync của lõi, cột ở App.Api.PMS/Export/NightAudit/Scan/export.json. Chỉ Excel (CSV: GAP lõi — decisions #33)."
+
+commandVariants:
+  CloseDayCommand:
+    fields: [ExpectedDate, RequestId, Note, CheckReasons]
+    reason: "ExpectedDate DateTime? KHÔNG [Required] để dịch vụ trả đúng ERR-INPUT (R-11-02-30); CheckReasons = danh sách NightAuditCheckReasonItem { CheckCode, Reason } (khoá là mã kiểm NA-nn, R-11-02-28); HotelId / UserId KHÔNG có (máy chủ gán, H1)."
+  NightAuditCheckReasonItem:
+    fields: [CheckCode, Reason]
+  ReopenDayCommand:
+    fields: [ExpectedDate, ExpectedLogId, RequestId, Note]
+    reason: "ExpectedDate DateTime?, ExpectedLogId int? KHÔNG [Required] (R-11-03-23 trả câu riêng)."
+  NightAuditIssueQuery:
+    fields: [PreviewRunId, Module, Level, PageIndex, PageSize]
+    reason: "PreviewRunId trống ⇒ lượt mới (PreviewClose / PreviewReopen luôn chạy lượt mới — mở màn / Kiểm tra lại, R-11-02-7). Level ∈ BLOCK · HIGH · REASON · WARN."
+  NightAuditLogSearchPagedCommand:
+    fields: [FromDate, ToDate, ActionFilter]
+  SetDateCommand:
+    fields: [NewDate, ExpectedDate, ExpectedLogId, RequestId, Note]
+    reason: "NewDate / ExpectedDate DateTime?, ExpectedLogId int? KHÔNG [Required] (R-11-05-22 trả câu riêng; ExpectedLogId trống hợp lệ khi khách sạn chưa có dòng nhật ký — R-11-05-19)."
+  NightAuditSetDateQuery:
+    fields: [NewDate, PreviewRunId, Module, Level, PageIndex, PageSize]
+    reason: "Kế thừa NightAuditIssueQuery + NewDate (ngày mới N đang chọn; trống ⇒ chỉ phần đầu)."
+  NightAuditScanCommand:
+    fields: [FromDate, ToDate, Module, CheckCode]
+    reason: "Module = MOD-xx của danh mục NA, CheckCode = NA-nn (R-11-06-8, 29); KHÔNG có thuộc tính danh sách ⇒ không cần binder dấu phẩy (A-131(1))."
+  NightAuditScanDayCommand:
+    fields: [ScanRunId, Date]
+  NightAuditScanQuery:
+    fields: [ScanRunId, Module, CheckCode, Date, Level, PageIndex, PageSize]
+    reason: "PageIndex / PageSize int? (thiếu ⇒ 1 / 50; sai ⇒ PAGE_INVALID — R-11-06-29)."
 
 dtoVariants:
   NightAuditCurrentDateDTO:
-    purpose: "Hộp «Ngày hệ thống» (M1)"
+    purpose: "Hộp «Ngày hệ thống» (M1 đợt 1)"
     fields: [HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, ClockDate, LagDays]
   TimeSystemViewDTO:
     purpose: "VW-01 công bố cho module khác qua ITimeSystemView (không phải endpoint) — đúng hai giá trị (R-11-01-18)"
     fields: [HotelId, Date]
+  NightAuditClosePreviewDTO:
+    purpose: "Màn Đóng ngày + hộp xác nhận (F-11-02 M1 / M2)"
+    fields: [PreviewRunId, HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, ClockDate, NextDate, ReopenDayWithinHours, CheckCount, BlockCount, HighWarningCount, ReasonWarningCount, WarningCount, TotalIssueCount, DurationMs, CanClose, Message, ReasonCheckCodes, Checks, Issues, IssueTotal]
+  NightAuditReopenPreviewDTO:
+    purpose: "Màn Mở lại ngày + hộp cảnh báo trách nhiệm (F-11-03 M1 / M2)"
+    fields: [PreviewRunId, HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, ReopenDate, ExpectedLogId, LatestIsClose, ClosedAt, ReopenDayWithinHours, Deadline, DeadlineState, TotalIssueCount, BlockCount, DurationMs, CanReopen, Message, Checks, Issues, IssueTotal]
+  NightAuditCheckRowDTO:
+    purpose: "Một dòng Kết quả kiểm (R-11-02-9)"
+    fields: [CheckCode, Module, Status, IssueCount, DurationMs]
+  NightAuditIssueDTO:
+    purpose: "Một dòng Vướng (R-11-02-27)"
+    fields: [CheckCode, Module, IssueCode, Level, Message, GroupKey, ActorUser, ActorName, ActedAt, FixLink, NeedsSupport, CheckTotal, CheckDetailCount]
+  NightAuditIssuePageDTO:
+    purpose: "Một trang Vướng đọc từ bản lưu tạm"
+    fields: [PreviewRunId, Restarted, Items, Total]
+  NightAuditCommandResultDTO:
+    purpose: "Kết quả CloseDay / ReopenDay / SetDate (ICommandRequestResult)"
+    fields: [ResultCode, IsDuplicate, LogId, ActionDate, BusinessDate, MissingReasonCodes, BlockCount, Preview, ReopenPreview, SetDatePreview]
+  NightAuditLogDTO:
+    purpose: "Một dòng nhật ký đóng ngày (R-11-04-4, 11)"
+    fields: [Id, Date, Action, UserId, UserName, CreatedDate, Note, PreviousDate, HasCheckData, CheckCount, WarningCount, HighWarningCount, CheckDurationMs, SealTransactionCount, SealRevenue, SealPayment, SealCash]
+  NightAuditLogDetailDTO:
+    purpose: "Hộp xem một dòng (F-11-04 M2)"
+    fields: [Id, Date, Action, UserId, UserName, CreatedDate, Note, PreviousDate, HasCheckData, CheckCount, WarningCount, HighWarningCount, CheckDurationMs, SealTransactionCount, SealRevenue, SealPayment, SealCash, SummaryLines]
+  NightAuditSummaryLineDTO:
+    purpose: "Một phần của CheckSummary đã tách (R-11-04-15)"
+    fields: [CheckCode, Level, IssueCount, ByUser, Reason, Raw, Parsed]
+  NightAuditActionCountDTO:
+    purpose: "Số đếm chip Loại"
+    fields: [All, Close, Reopen, SetDate]
+  NightAuditSetDatePreviewDTO:
+    purpose: "Màn Sửa ngày hệ thống (F-11-05 M1) + hộp xác nhận (M2)"
+    fields: [PreviewRunId, HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, ClockDate, MaxDate, LastClosedDate, ExpectedLogId, NewDate, FromDate, DateErrorCode, DateErrorMessage, CheckCount, TotalIssueCount, BlockCount, DurationMs, CanSetDate, Message, Checks, Issues, IssueTotal]
+  NightAuditScanInfoDTO:
+    purpose: "Đầu màn Rà soát dữ liệu (F-11-06 M1)"
+    fields: [HotelId, HotelCode, HotelName, HasBusinessDate, BusinessDate, MaxDays, DefaultFromDate, DefaultToDate, Modules, Checks, LatestScanRunId]
+  NightAuditScanCheckOptionDTO:
+    purpose: "Một mã kiểm chọn được ở bộ lọc (danh mục NA, cột Rà soát khác «Không»)"
+    fields: [CheckCode, Module, Kind, Supported]
+  NightAuditScanResultDTO:
+    purpose: "Kết quả tổng của một lượt rà soát (đọc từ bản tạm)"
+    fields: [ResultCode, ScanRunId, Status, FromDate, ToDate, Module, CheckCode, StartedAt, FinishedAt, DurationMs, DayCount, DoneDayCount, TotalIssueCount, Message, Days, Rows, ByCheck, ByUser, Issues, IssueTotal]
+  NightAuditScanDayDTO:
+    purpose: "Một ngày của lượt (Done = false ⇒ «Chưa rà soát xong», nút Chạy lại riêng ngày)"
+    fields: [Date, Done, IssueCount, DurationMs]
+  NightAuditScanRowDTO:
+    purpose: "Một dòng kết quả (kiểm × ngày; Kind CURRENT / UNSUPPORTED / NOT_SCANNED: Date trống)"
+    fields: [Date, CheckCode, Module, Kind, Status, IssueCount, DetailCount, DurationMs, Note]
+  NightAuditScanCountDTO:
+    purpose: "Tổng số vướng theo mã kiểm (ByCheck) / theo người (ByUser)"
+    fields: [Key, CheckCode, Module, UserId, UserName, Count]
+  NightAuditScanIssueDTO:
+    purpose: "Một dòng vướng của lượt rà soát (NightAuditIssueDTO + Date)"
+    fields: [Date, CheckCode, Module, IssueCode, Level, Message, GroupKey, ActorUser, ActorName, ActedAt, FixLink, NeedsSupport, CheckTotal, CheckDetailCount]
+  NightAuditScanIssuePageDTO:
+    purpose: "Một trang dòng vướng của lượt"
+    fields: [ResultCode, ScanRunId, Items, Total]
+  NightAuditScanExportRowDTO:
+    purpose: "Một dòng tệp xuất (R-11-06-30)"
+    fields: [CheckCode, Module, IssueCode, Level, Date, Message, GroupKey, ActorName, ActedAt, CheckTotal]

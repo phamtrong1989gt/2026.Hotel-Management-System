@@ -1,0 +1,48 @@
+<!-- adjustment/e-invoice-adjustment.component.html — M10 «Hộp sửa nháp điều chỉnh» (master-detail-dialog dialog-2xl; HOÃN UI/UX — ui-debt.md). Khối Điều chỉnh (lý do, văn bản) · Bill điều chỉnh (tick) · Dòng chênh lệch (chỉ xem). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="tune" [close]="cancel.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (loadState === 'loading') {
+      <g-skeleton [rows]="6" height="28px" />
+    } @else if (loadState === 'failed') {
+      <g-error-state title="e-invoice.loadError" (retry)="load()" />
+    } @else {
+      @for (i of blockIssues; track $index) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><div class="g-note__body"><span>{{ i.code }}: {{ i.message }}</span></div></div>
+      }
+      @for (i of warnIssues; track $index) {
+        <div class="g-note g-note--warn" role="note"><mat-icon>warning</mat-icon><div class="g-note__body"><span>{{ i.message }}</span></div></div>
+      }
+      @if (errorText) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><div class="g-note__body"><span>{{ errorText }}</span></div></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">tune</mat-icon><span>{{ 'e-invoice.section.adjustment' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" [note]="'e-invoice.noPersonalDataHint' | translate" />
+        </div>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="text" [options]="controlOptions.agreementRef" />
+          <ct-field type="date" [options]="controlOptions.agreementDate" />
+        </div>
+      </section>
+      <section class="g-fg">
+        <g-simple-table [columns]="billColumns" [rows]="billRows" caption="e-invoice.section.adjustBills" emptyText="e-invoice.noBills" dense>
+          <ng-template gSimpleCell="select" let-row>
+            <ct-checkbox [ngModel]="isSelected(row)" [ngModelOptions]="{ standalone: true }" (ngModelChange)="toggle(row, $event)" [label]="''" />
+          </ng-template>
+        </g-simple-table>
+        <p class="g-field__note g-m-0">{{ 'e-invoice.adjustDialog.noManualLine' | translate }}</p>
+      </section>
+      <section class="g-fg">
+        <g-simple-table [columns]="lineColumns" [rows]="lineRows" caption="e-invoice.section.lines" emptyText="e-invoice.noLines" dense />
+        <g-simple-table [columns]="taxColumns" [rows]="taxRows" caption="e-invoice.section.taxSummary" emptyText="e-invoice.noLines" dense />
+        <p class="g-m-0"><strong>{{ 'e-invoice.totalAmount' | translate }}:</strong> {{ (preview?.totalAmount ?? 0) | money }} · {{ preview?.amountInWords }}</p>
+      </section>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="busy" (click)="cancel()">{{ 'e-invoice.close' | translate }}</g-button>
+  <g-button shape="pill" raised icon="save" [loading]="busy" [disabled]="!canSave" (click)="save()">{{ 'e-invoice.save' | translate }}</g-button>
+</mat-dialog-actions>

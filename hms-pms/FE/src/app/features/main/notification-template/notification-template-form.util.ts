@@ -87,6 +87,7 @@ export const ERROR_SUBJECT_KEY = 'notification-template.error.subject';
 export const ERROR_BODY_KEY = 'notification-template.error.body';
 export const ERROR_BODY_REQUIRED_KEY = 'notification-template.error.bodyRequired';
 export const ERROR_DETAIL_MISSING_KEY = 'notification-template.error.detailMissing';
+export const ERROR_HOTEL_CHANGED_KEY = 'notification-template.error.hotelChanged';
 
 /** Mẫu của ô Mã, kiểm trên chữ ĐÃ cắt khoảng trắng hai đầu (như máy chủ); chữ thường được nhận vì máy chủ đổi chữ hoa (R-14-01-2). */
 export const CODE_PATTERN = /^[A-Za-z0-9_]{1,50}$/;
@@ -114,9 +115,18 @@ export function bodyError(value: unknown, rule: NotificationChannelRule | null):
   return blank || countCharacters(value) > rule.maxBodyLength ? { bodyInvalid: { messageKey: ERROR_BODY_KEY, params: { max: rule.maxBodyLength } } } : null;
 }
 
-/** Sửa mà chưa nạp được bản đầy đủ (lưới không mang nội dung) ⇒ KHÔNG cho lưu; trả khoá câu báo, hoặc null khi được lưu. */
-export function saveBlockedKey(isEdit: boolean, detailLoaded: boolean): string | null {
+/**
+ * Chặn Lưu, theo thứ tự: khách sạn đã đổi từ lúc mở hộp (hộp Thêm sẽ tạo mẫu ở khách sạn MỚI — lessons #25, A-140 C7) → Sửa mà chưa nạp được bản đầy đủ (lưới không mang nội dung).
+ * Trả khoá câu báo, hoặc null khi được lưu. Không tác dụng phụ.
+ */
+export function saveBlockedKey(isEdit: boolean, detailLoaded: boolean, hotelChanged = false): string | null {
+  if (hotelChanged) return ERROR_HOTEL_CHANGED_KEY;
   return isEdit && !detailLoaded ? ERROR_DETAIL_MISSING_KEY : null;
+}
+
+/** Hàm làm gì: hộp đã đóng hoặc khách sạn đã đổi ⇒ KHÔNG gửi ghi / xoá (đổi khách sạn được báo trước). Trả về: lý do hoặc null. Không tác dụng phụ (khuôn notification-rule). */
+export function writeGuard(state: { closed: boolean; hotelChanged: boolean }): 'closed' | 'hotelChanged' | null {
+  return state.hotelChanged ? 'hotelChanged' : state.closed ? 'closed' : null;
 }
 
 /** Phong bì máy chủ đã đọc (phần luồng lưu cần). */

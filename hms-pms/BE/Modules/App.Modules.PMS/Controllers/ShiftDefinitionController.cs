@@ -127,21 +127,50 @@ public class ShiftDefinitionController : BaseController<ShiftDefinition, IShiftD
     /// <summary>Tải mẫu nhập Excel (bốn cột Tên · Giờ bắt đầu · Giờ kết thúc · Thứ tự).</summary>
     /// <param name="excel">Bộ dựng mẫu Excel của lõi.</param>
     /// <param name="import">Bộ nhập ca (khoá = tên controller).</param>
-    /// <returns>Tệp mẫu xlsx.</returns>
-    [AuthorizePermission("Edit")]   // R67 — Import / ImportTemplate ⇒ Edit (DEVIATION D2)
+    /// <param name="users">Nguồn quyền theo (tài khoản, vai trò, đơn vị) — kiểm THÊM quyền <c>Create</c>.</param>
+    /// <param name="audit">Nhật ký an toàn — ghi MỘT dòng khi từ chối.</param>
+    /// <returns>Tệp mẫu xlsx; thiếu quyền <c>ShiftDefinition/Create</c> ⇒ 403.</returns>
+    /// <remarks>
+    /// [Rule] Nhập Excel = THÊM ca ⇒ đòi quyền RIÊNG <c>Create</c> (A-140, dev «chốt hết theo đề xuất»). Bảng R67 của khung (probe <c>r67-permission.awk</c>) buộc thuộc tính <c>Import</c> / <c>ImportTemplate</c> = <c>Edit</c>
+    /// và gate <c>ControllerAuthCoverageTests</c> cấm hai <c>[AuthorizePermission]</c> trên một action ⇒ giữ <c>Edit</c> ở thuộc tính và kiểm THÊM <c>Create</c> trong thân bằng chốt lõi <see cref="ExportPermissionGuard.DeniedUnlessHolds"/>
+    /// (cùng nguồn quyền + cùng công thức băm với bộ lọc): người chỉ có Edit (sửa ca) KHÔNG thêm ca được bằng đường Nhập.
+    /// </remarks>
+    [AuthorizePermission("Edit")]   // R67 — Import / ImportTemplate ⇒ Edit (bảng khung); quyền Create kiểm THÊM trong thân (A-140)
     [HttpGet("ImportTemplate")]
-    public IActionResult ImportTemplate([FromServices] IExcelImportService excel, [FromKeyedServices("ShiftDefinition")] IImportService import)
-        => ImportResultHelper.Template(excel, import);
+    public IActionResult ImportTemplate([FromServices] IExcelImportService excel, [FromKeyedServices("ShiftDefinition")] IImportService import,
+        [FromServices] IAuthorizedUserResolver users, [FromServices] IAuditLogger audit)
+    {
+        if (ExportPermissionGuard.DeniedUnlessHolds(this, users, audit, RoleController, nameof(ImportTemplate), CreatePermission, ImportNeedsCreateReason) is { } denied)
+            return denied;
+        return ImportResultHelper.Template(excel, import);
+    }
 
     /// <summary>Nhập Excel: <c>dryRun = true</c> kiểm cả tệp không ghi, <c>false</c> ghi từng dòng hợp lệ qua <c>CreateShiftDefinition</c>.</summary>
     /// <param name="file">Tệp xlsx.</param>
     /// <param name="dryRun">Chạy thử hay không.</param>
     /// <param name="import">Bộ nhập ca (khoá = tên controller).</param>
+    /// <param name="users">Nguồn quyền theo (tài khoản, vai trò, đơn vị) — kiểm THÊM quyền <c>Create</c>.</param>
+    /// <param name="audit">Nhật ký an toàn — ghi MỘT dòng khi từ chối.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Kết quả nhập theo từng dòng.</returns>
-    [AuthorizePermission("Edit")]
+    /// <returns>Kết quả nhập theo từng dòng; thiếu quyền <c>ShiftDefinition/Create</c> ⇒ 403, KHÔNG đọc tệp, KHÔNG ghi.</returns>
+    /// <remarks>[Rule] Như <see cref="ImportTemplate"/>: thuộc tính <c>Edit</c> (R67) + kiểm THÊM <c>Create</c> trong thân TRƯỚC khi đọc tệp (A-140).</remarks>
+    [AuthorizePermission("Edit")]   // R67 — bảng khung; quyền Create kiểm THÊM trong thân (A-140)
     [HttpPost("Import")]
     [RequestSizeLimit(ImportResultHelper.MaxFileBytes)]
-    public async Task<APIResponse<ImportResultDTO>> Import(IFormFile? file, [FromQuery] bool dryRun, [FromKeyedServices("ShiftDefinition")] IImportService import, CancellationToken ct)
-        => await ImportResultHelper.Import(import, file, dryRun, ct);
+    public async Task<ActionResult<APIResponse<ImportResultDTO>>> Import(IFormFile? file, [FromQuery] bool dryRun, [FromKeyedServices("ShiftDefinition")] IImportService import,
+        [FromServices] IAuthorizedUserResolver users, [FromServices] IAuditLogger audit, CancellationToken ct)
+    {
+        if (ExportPermissionGuard.DeniedUnlessHolds(this, users, audit, RoleController, nameof(Import), CreatePermission, ImportNeedsCreateReason) is ActionResult denied)
+            return denied;
+        return await ImportResultHelper.Import(import, file, dryRun, ct);
+    }
+
+    /// <summary>Mã màn (adm.RoleController) của quyền kiểm thêm — trùng tên controller (script sso-077).</summary>
+    public const string RoleController = "ShiftDefinition";
+
+    /// <summary>Quyền RIÊNG mà Nhập Excel đòi thêm (Nhập = Thêm ca — A-140).</summary>
+    public const string CreatePermission = "Create";
+
+    /// <summary>Câu lý do ghi nhật ký an toàn khi từ chối Nhập.</summary>
+    private const string ImportNeedsCreateReason = "Nhập Excel danh mục ca cần thêm quyền ShiftDefinition/Create";
 }

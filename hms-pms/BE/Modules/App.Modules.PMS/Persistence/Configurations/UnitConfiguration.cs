@@ -20,6 +20,9 @@ public sealed class UnitConfiguration : IEntityTypeConfiguration<Unit>
     {
         builder.ToTable("Unit", "dbo");
 
+        // Khoá lạc quan của lệnh Sửa (A-140 C2): UPDATE / DELETE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — người khác ghi chen giữa lúc nạp và lúc lưu ⇒ chạm 0 dòng ⇒ DbUpdateConcurrencyException ⇒ ERR-STATE (dịch vụ phân biệt với «đã bị xoá»).
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
+
         builder.HasIndex(x => new { x.HotelId, x.Code }).IsUnique().HasDatabaseName("UX_Unit_HotelId_Code");
         builder.HasIndex(x => new { x.HotelId, x.Name }).IsUnique().HasDatabaseName("UX_Unit_HotelId_Name");
     }

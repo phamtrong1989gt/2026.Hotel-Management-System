@@ -1,0 +1,26 @@
+{
+  "SheetName": "Công suất theo loại phòng",
+  "FileName": "BaoCaoCongSuatPhongTheoLoai",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Loại phòng"
+    },
+    {
+      "PropertyName": "Available",
+      "Header": "Phòng-đêm khả dụng"
+    },
+    {
+      "PropertyName": "Sold",
+      "Header": "Phòng-đêm bán"
+    },
+    {
+      "PropertyName": "Unsold",
+      "Header": "Phòng-đêm chưa bán"
+    },
+    {
+      "PropertyName": "OccupancyPercent",
+      "Header": "Công suất (%)"
+    }
+  ]
+}

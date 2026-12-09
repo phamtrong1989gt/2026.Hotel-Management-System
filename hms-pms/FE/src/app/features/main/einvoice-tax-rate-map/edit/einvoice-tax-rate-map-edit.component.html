@@ -1,5 +1,5 @@
 <!-- edit/einvoice-tax-rate-map-edit.component.html — M2 «Hộp ánh xạ» (form-dialog md; F-09-05 mục Giao diện M2). Hai ô; lỗi chặn của máy chủ ở đầu thân; mức 0% có dải cảnh báo.
-     Footer: Xoá (chỉ khi sửa — hộp xác nhận của lõi) · Đóng · Lưu; không «Lưu và thêm mới». -->
+     Footer: Xoá (chỉ khi sửa — hộp xác nhận của lõi) · Đóng · Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (luật UL22, coder 2026-11-30; thay quyết định cũ «không Lưu và thêm mới»). -->
 <g-dialog-header [data]="data" [title]="headerTitle" icon="percent" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
@@ -22,4 +22,4 @@
     }
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [roleDelete]="isEdit ? data.roleKey.Delete : ''" [deleteApi]="deleteApi" [confirmMessage]="deleteMessage" [saveApi]="saveApi" [saveLabel]="'einvoice-tax-rate-map.save' | translate" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="isEdit ? data.roleKey.Edit : data.roleKey.Create" [roleDelete]="isEdit ? data.roleKey.Delete : ''" [deleteApi]="deleteApi" [confirmMessage]="deleteMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />

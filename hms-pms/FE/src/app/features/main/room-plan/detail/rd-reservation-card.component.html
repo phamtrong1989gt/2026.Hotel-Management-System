@@ -1,0 +1,33 @@
+<!-- detail/rd-reservation-card.component.html — ghép từ doc-v3: form/form-group-card (thẻ nhóm) · form/form-group-action (nút ở đầu nhóm) · ct-info/ct-info-layouts (bảng viền 2 cột — luật kinds/detail-dialog.md).
+     Thẻ + vòng icon = `pms-card-raised` / `pms-card-dot` của hộp Tạo đơn (FE/src/styles.scss). Mã đặt phòng có nút chép (detail-dialog: mã có nút chép). -->
+@let r = item();
+@let s = status();
+<section class="g-card g-fg pms-card-raised" [attr.aria-label]="r.bookingReference">
+  <div class="rdc__head">
+    <h3 class="g-h6 g-m-0 g-cluster rdc__ref"><span class="pms-card-dot" aria-hidden="true"><mat-icon>event_note</mat-icon></span><span class="rdc__code">{{ r.bookingReference }}</span></h3>
+    <g-button type="text" color="neutral" size="sm" shape="circle" iconOnly icon="content_copy" [ariaLabel]="'room-plan.detail.copyReference' | translate" [matTooltip]="'room-plan.detail.copyReference' | translate" class="pms-title-action" (click)="copyReference.emit(r.bookingReference)" />
+    <span class="g-status g-status--sm g-status--{{ s.tone }}"><mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>{{ s.key | translate }}</span>
+    <span class="g-badge">{{ (r.rentalType === 1 ? 'room-plan.rental.hour' : 'room-plan.rental.day') | translate }}</span>
+    @if (r.needsReassign) {
+      <span class="g-badge g-badge--warn"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'room-plan.needsReassign' | translate }}</span>
+    }
+    @if (canOpen()) {
+      <g-button class="rdc__open pms-title-action" type="outlined" size="sm" shape="pill" icon="open_in_new" (click)="openOrder.emit()">{{ 'room-plan.detail.openOrder' | translate }}</g-button>
+    }
+  </div>
+
+  <ct-info layout="table" bordered [columns]="2" labelWidth="96px" [options]="info()" />
+
+  <div class="rdc__guests">
+    <span class="g-text--xs g-text--muted">{{ 'room-plan.detail.guests' | translate }}@if (guests().length) { ({{ guests().length }}) }</span>
+    @if (guests().length) {
+      <ul class="rdc__people">
+        @for (g of guests(); track $index) {
+          <li class="rdc__person"><span class="rdc__avatar" aria-hidden="true">{{ g.initials }}</span><span class="rdc__name">{{ g.name }}</span></li>
+        }
+      </ul>
+    } @else {
+      <span class="g-text--sm g-text--muted g-cluster"><mat-icon class="g-icon-baseline pms-icon-inline" aria-hidden="true">person_off</mat-icon>{{ 'room-plan.detail.noGuest' | translate }}</span>
+    }
+  </div>
+</section>

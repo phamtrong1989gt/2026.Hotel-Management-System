@@ -6,7 +6,7 @@ controller: StockCount
 route: api/main/StockCount
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-12-01 (D-66 ở MODULES.md, A-132, A-139)
 phu_thuoc: [14, 16, 38]
 features: [F-12-04, F-12-06]
 tables:

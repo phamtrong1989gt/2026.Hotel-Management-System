@@ -45,7 +45,7 @@ export class ComplaintCategoryComponent extends BaseMainModuleComponent<Complain
     // dev chốt N ⇒ khai `codeLength: N` (bảng tự tính N × 9 + 20) và bỏ `width`.
     col('code', { width: '190px', sticky: true, cell: cellName(), find: findText() }),
     col('name', { cell: cellText('strong'), find: findText() }),   // emphasis [code, name] (ui.emphasis) ⇒ chữ nhấn ở cả Tên
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // UL27: độ rộng do lõi tự tính (nhãn dài nhất + tiêu đề + ô lọc)
     col('createdDate', { width: '150px', cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', cell: cellUpdatedDate() }),
     colAction(),
@@ -102,9 +102,15 @@ export class ComplaintCategoryComponent extends BaseMainModuleComponent<Complain
     this.setDefaultFind();
   }
 
-  /** Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: đã đổi khách sạn ⇒ không gọi gì (nguồn rỗng — lớp nền không báo, không tải lại); còn đúng lượt ⇒ gọi như thường. Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi. */
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `complaint-category.hotelChanged` rồi không gọi gì (nguồn rỗng).
+   * Vì sao báo (A-145, khuôn Khu vực / Tầng — review Room 2026-12-02 mục 3): «Thử lại» của bảng kết quả lô / đồng ý hộp xác nhận lô gọi `runBulk` lõi ⇒ hộp đóng; nguồn rỗng không phát gì nên trước đây đóng IM LẶNG.
+   * Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi.
+   */
   private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
-    return turn === this.hotelTurn ? call() : EMPTY;
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('complaint-category.hotelChanged') });
+    return EMPTY;
   }
 
   /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */

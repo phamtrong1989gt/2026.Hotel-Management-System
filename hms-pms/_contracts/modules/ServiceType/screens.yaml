@@ -42,10 +42,10 @@ screens:
     columns:
       - { field: code, cell: name, sticky: true, find: text }
       - { field: name, cell: text, find: text }
-      - { field: nature, cell: category, key: serviceTypeNatures, find: select, width: 150 }
-      - { field: requireRoom, cell: boolText, width: 120 }
-      - { field: paymentKind, cell: category, key: serviceTypePaymentKinds, width: 190 }
-      - { field: status, cell: status, preset: active, find: bool, width: 150 }
+      - { field: nature, cell: category, key: serviceTypeNatures, find: select }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: requireRoom, cell: boolText }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: paymentKind, cell: category, key: serviceTypePaymentKinds }   # UL27 (A-140 C8): độ rộng do lõi tính
+      - { field: status, cell: status, preset: active, find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính
     filters: [code, name, nature, status]
     rowActions: [edit]
     bulkActions: [export, custom, delete]
@@ -58,10 +58,11 @@ screens:
   #   (1) Chọn Bản chất = Thanh toán (1) ⇒ ô Loại thanh toán HIỆN (giá trị Thanh toán = 0) và ô Gắn phòng ĐIỀN SẴN Không; chọn Bản chất = Doanh thu (0) ⇒ ô Loại thanh toán ẨN + để TRỐNG, ô Gắn phòng KHÔNG điền sẵn (bắt buộc chọn).
   #       Khai `visibleWhen: "nature == 1"` ở ô Loại thanh toán (khoá `visibleWhen` có trong SLS §4 nhưng chỉ có giá trị mẫu `create`; biểu thức này là GIẢ THUYẾT) — điền sẵn có điều kiện KHÔNG có khoá (`default` chỉ tĩnh) ⇒ FE tự làm theo PRD §12.
   #   (2) Khi SỬA và loại đã có dịch vụ (CountReferences tổng > 0, gọi ngay lúc mở hộp): ba ô Bản chất · Gắn phòng · Loại thanh toán KHOÁ thật (`disabled`) kèm ghi chú dưới ô «Đã có N dịch vụ thuộc loại này nên không đổi được; muốn đổi hãy tạo loại và dịch vụ mới».
-  #       `readonlyWhenEdit` CHỈ là cờ tĩnh (luôn khoá khi sửa) ⇒ KHÔNG dùng; khoá theo số đếm do FE làm (máy chủ vẫn kiểm lại — R-02-09-13).
-  #   (3) Gắn phòng là bool BẮT BUỘC chọn, không điền sẵn: toggle luôn có giá trị, choice luôn sáng một nút ⇒ dùng `select` + key `serviceTypeRequireRooms` (Có = true / Không = false; danh sách tĩnh do FE cấp — khung không có danh mục bool).
+  #       Ba ô này KHÔNG dùng `readonlyWhenEdit` (cờ tĩnh, luôn khoá khi sửa — cờ đó chỉ dùng cho Mã); khoá theo số đếm do FE làm (máy chủ vẫn kiểm lại — R-02-09-13).
+  #   (3) Gắn phòng là bool BẮT BUỘC chọn, không điền sẵn: toggle luôn có giá trị, choice luôn sáng một nút ⇒ nút chọn tròn (dev 2026-12-09) + key `serviceTypeRequireRooms` (Có = true / Không = false; danh sách tĩnh do FE cấp — khung không có danh mục bool).
   #   (4) Tắt công tắc Trạng thái mà còn dịch vụ ĐANG Sử dụng ⇒ lỗi nêu số dịch vụ dưới công tắc (chặn trước khi hiện M4); còn tham chiếu khác (đã ngừng) ⇒ M4.
-  # Nature là enum (C15): control select + key serviceTypeNatures (không toggle / choice vì SRS đòi ô CHỌN, và choice luôn sáng một nút — mâu thuẫn «chọn trước, không mặc định»).
+  # Nature là enum (C15): nút chọn tròn + key serviceTypeNatures (không toggle / choice: choice luôn sáng một nút — mâu thuẫn «chọn trước, không mặc định»).
+  # Dev 2026-12-09 «ưu tiên dễ nhập»: Bản chất / Gắn phòng = nút chọn tròn (một lần bấm, đúng hình phác F-02-09); lý do khoá ba ô nêu MỘT lần ở dòng chú giải dưới nhóm «Bản chất» (cùng chỗ giải thích Gắn phòng). Mã chỉ nhập khi Thêm (khoá khi Sửa, khoá ở giao diện).
   - name: ServiceTypeForm
     type: form-dialog
     ui: { goal: "Thêm loại dịch vụ mới hoặc sửa loại đang chọn; chọn Bản chất trước.", emphasis: [nature, code, name] }
@@ -74,12 +75,12 @@ screens:
       - kind: form
         title: "Bản chất"
         nodes:
-          - [ { field: nature, control: select, source: categoryData, key: serviceTypeNatures }, { field: requireRoom, control: select, source: categoryData, key: serviceTypeRequireRooms } ]
+          - [ { field: nature, control: radio, source: categoryData, key: serviceTypeNatures }, { field: requireRoom, control: radio, source: categoryData, key: serviceTypeRequireRooms } ]
           - { field: paymentKind, control: select, source: categoryData, key: serviceTypePaymentKinds, visibleWhen: "nature == 1" }
       - kind: form
         title: "Thông tin"
         nodes:
-          - [ { field: code, control: text }, { field: name, control: text } ]
+          - [ { field: code, control: text, readonlyWhenEdit: true }, { field: name, control: text } ]
           - { field: status, control: toggle, default: true }
 
 relations: []

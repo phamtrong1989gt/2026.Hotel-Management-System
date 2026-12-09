@@ -23,6 +23,8 @@ import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
+import type { ContextChange } from '@core/services/role-context.service';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 import {
   ADVANCED_NOTE_CODE_PATTERN,
   AdvancedNoteCommand, AdvancedNoteDTO,
@@ -78,6 +80,30 @@ export class AdvancedNoteEditComponent
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
   }
 
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (review A-140 nhóm 2 mục 1 / 2, lessons #25 — khuôn booking-status-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi ghi chú nâng cao và mọi số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản cùng đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('advanced-note.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
   // ── LƯU (Create / Edit) + M4 ────────────────────────────────────────────────
 
   /**
@@ -85,6 +111,7 @@ export class AdvancedNoteEditComponent
    * TYPE_INVALID — mang `field` ⇒ footer đặt lỗi dưới đúng ô, không toast, giữ hộp), hoặc `null` khi người dùng Từ chối M4 — footer không toast, không đóng.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đã đổi ⇒ không gửi Thêm / Sửa (lessons #25)
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveNote(isEdit);
   };
@@ -110,7 +137,19 @@ export class AdvancedNoteEditComponent
       if (gate.outcome === 'failed') return this.errorResult(gate.message);   // không đếm được ⇒ KHÔNG ghi (fail-closed), footer toast câu của BE
       if (gate.outcome === 'cancelled') return null;                          // Từ chối M4 ⇒ không ghi, giữ hộp (R-01-05-8)
     }
-    return firstValueFrom(this.service.edit(value as AdvancedNoteCommand));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đếm / hỏi M4 ⇒ không gửi (lessons #25)
+    return this.submitEdit(value);
+  }
+
+  /**
+   * Gửi Sửa kèm mốc khoá lạc quan (A-140 C2): `expectedUpdatedDate` đọc từ `data.dto` ở LÚC GỬI — sau «Lưu» giữ hộp, footer đã thay `data.dto` bằng bản vừa lưu (phản hồi Edit có `id`) nên lần lưu sau mang mốc MỚI.
+   * Máy chủ báo ERR-STATE (`field = ExpectedUpdatedDate`: người khác đã sửa / bật-tắt hàng loạt từ lúc mở hộp) ⇒ NẠP LẠI bản mới nhất (GetById qua `ngOnInit`; bỏ giá trị đang gõ — «tải lại rồi làm lại»)
+   * và trả NGUYÊN phong bì: ô `expectedUpdatedDate` không có trên form nên footer toast câu của máy chủ, giữ hộp. Tham số: `value` thân lệnh từ form. Trả về: phong bì của Edit. Tác dụng phụ: PUT Edit; có thể GET GetById.
+   */
+  private async submitEdit(value: object): Promise<any> {
+    const res = await firstValueFrom(this.service.edit(withEditStamp(value, this.data?.dto) as any));
+    if (isStaleReply(this.responseAdapter.mutation(res))) this.ngOnInit();
+    return res;
   }
 
   // ── XOÁ (M3) ────────────────────────────────────────────────────────────────
@@ -123,6 +162,7 @@ export class AdvancedNoteEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };   // khách sạn đã đổi ⇒ không đếm, không mở hộp xoá
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'advanced-note.deleteBlocked' });
   };
 

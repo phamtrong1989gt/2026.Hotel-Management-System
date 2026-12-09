@@ -143,6 +143,8 @@ Bảng của module khác đã có ở `sql-table/` nhưng không khai ở `tabl
 | UI-06-10-5 | Kiểm điều kiện (3) giao dịch hiệu lực ở lúc gửi lệnh, báo bằng toast; không kiểm trước khi mở hộp | Kiểm trước khi mở hộp (đọc VW-06) và khoá nút kèm liên kết "Mở Folio" (F-08-01): ít vòng lặp hơn nhưng thêm một lần đọc và một đường điều hướng ngoài SRS |
 | UI-06-10-6 | Không có Xuất / Nhập Excel; không có nút `Lịch sử` ở hộp (điểm chung C3) | Thêm `Lịch sử` ở đầu hộp: nhật ký của lõi đã có ở hộp thoại đơn |
 
+> **dev 2026-12-03 (decisions #92 — thiết kế lại hộp vệ tinh nhóm A, `_contracts/modules/Reservation/ui-review-ve-tinh-A.md`):** Hộp hoàn tác `dialog-md`: khối đối tượng MỘT cột nhãn 96 px (Phòng · Lưu trú · Đơn · Trạng thái «Đang ở → Đã đặt» · Check-in lúc ‹dd/MM/yyyy HH:mm› · còn hạn tới ‹HH:mm› (n phút) · Ngày HT); ngày giờ qua formatter lõi (không ISO); nút chính «Hoàn tác Check-in» KHÔNG tô nguy hiểm; chặn ⇒ note lỗi + «Mở Folio» + MỘT nút «Tải lại» ở chân; Lý do* tooltip, lỗi đỏ trên ô. Khuôn chung nhóm A: thứ tự thân theo `confirm.md` của lõi (hậu quả → đối tượng → tiền → MỘT hộp cảnh báo gộp → ô nhập); MỘT nút chính tô đặc, bo pill, ghi đúng động từ + đối tượng; lỗi ô đỏ trên ô (nút chính chỉ khoá khi vướng không thuộc ô); không dòng lỗi xám ở đáy; ngày giờ `dd/MM/yyyy HH:mm` qua formatter lõi; không mã nội bộ phòng-đơn ở tiêu đề / bảng.
+
 ## Còn mở
 - Giao diện: dev đã duyệt theo mặc định ngày 2026-11-21 (A-81).
 - OQ-M06-079 (SRS) — `StatusChangedAt` sau hoàn tác Check-out (F-06-14) hoặc hoàn tác Huỷ hoặc NoShow (F-06-15) ghi giờ hoàn tác hay giữ giá trị cũ: ảnh hưởng thời hạn CF-48 nếu sau đó hoàn tác Check-in. Đang dùng mặc định "ghi giờ hoàn tác" (đúng nghĩa "đổi gần nhất"): thời hạn tính từ lần đổi trạng thái cuối (R-06-10-4).

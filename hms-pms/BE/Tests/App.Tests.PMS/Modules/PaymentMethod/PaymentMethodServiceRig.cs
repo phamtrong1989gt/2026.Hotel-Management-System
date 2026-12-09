@@ -5,6 +5,7 @@ using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Application.Import;
 using App.Modules.PMS.Persistence;
 using App.Tests.PMS.HotelScope;
+using App.Tests.PMS.Modules.AdvancedNote;
 using App.Tests.PMS.Modules.Hotel;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +63,22 @@ public sealed class PaymentMethodServiceRig : IDisposable
     /// <summary>Kết nối SQLite giữ mở (đóng là mất dữ liệu).</summary>
     public SqliteConnection Connection { get; }
 
+    /// <summary>Bộ ghi các lần đọc bảng tham chiếu <c>Reservation</c> của mọi request (giao dịch nào, mức cô lập nào — A-140 C3).</summary>
+    public CatalogReferenceCountRecorder References { get; } = new("Reservation");
+
+    /// <summary>Việc chạy MỘT lần ở đầu thân giao dịch kế tiếp (bên trong giao dịch, trên context của request) — giả «người khác» ghi / xoá chen, hoặc ném deadlock 1205 (khuôn FloorServiceRig của nhóm 3).</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
+    /// <summary>Hàm làm gì: mốc khoá lạc quan hiện tại của hình thức thanh toán (<c>UpdatedDate ?? CreatedDate</c>, SQL thô — như giao diện đọc từ GetById). Trả về: mốc; Id không tồn tại ⇒ một mốc bất kỳ. Tác dụng phụ: không.</summary>
+    /// <param name="id">Id bản ghi.</param>
+    /// <returns>Mốc <c>ExpectedUpdatedDate</c> cần gửi.</returns>
+    public DateTime Stamp(int id)
+    {
+        using var command = Connection.CreateCommand();
+        command.CommandText = $"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"Payment\" WHERE Id = {id}";
+        return command.ExecuteScalar() is string text ? DateTime.Parse(text, System.Globalization.CultureInfo.InvariantCulture) : new DateTime(2026, 1, 1);
+    }
+
     /// <summary>Hàm làm gì: dựng một <c>OperationalContext</c> THẬT trên cùng kết nối để đọc mô hình EF. Trả về: context (nơi gọi dispose). Tác dụng phụ: không.</summary>
     /// <returns>Context của host.</returns>
     public OperationalContext ModelContext() => new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
@@ -71,7 +88,7 @@ public sealed class PaymentMethodServiceRig : IDisposable
     /// <returns>Request giả.</returns>
     public PaymentMethodRequest Request(int departmentId)
     {
-        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
+        var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).AddInterceptors(References).Options);
         _owned.Add(db);
         var resolver = new FakeHotelResolver(new Dictionary<int, int> { [Dept1] = 1, [Dept2] = 2 });
         var hotel = new HotelContext(new FakeCurrentUserService(departmentId), new FakeAuthorizedUserResolver(), resolver, NullLogger<HotelContext>.Instance);
@@ -82,7 +99,7 @@ public sealed class PaymentMethodServiceRig : IDisposable
         var logs = new ListLogger<PaymentService>();
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
         var logService = new LogService(new LogRepository(db, _cache), user);
-        var transaction = new TransactionExecutor(db);
+        var transaction = new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(db), [], () => { var inside = InsideNextTransaction; InsideNextTransaction = null; inside?.Invoke(db); });
         var repository = new PaymentRepository(db, _cache, hotel);
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var batch = new BatchActionExecutor(

@@ -1,0 +1,63 @@
+<!-- link/complaint-link-form.component.html — M6 «Gắn đền bù đã ghi» / M13 «Gắn hoàn tiền» (form-dialog edit, dialog-xl). Lưới con chọn MỘT dòng dựng bằng bảng `g-table` (template `list-in-dialog` / `child-grid` chưa kiểm —
+     ui-debt UI-13-02-5); cột chọn kiểu radio (nút biểu tượng, không input trần). Rỗng: «Đơn chưa có giao dịch … để gắn», Xác nhận khoá; lỗi tải: «Thử lại». UI/UX HOÃN: KHÔNG SCSS riêng. -->
+<!-- FIND-NA: lưới con ít dòng trong hộp (≤ 200 ứng viên do máy chủ sắp sẵn) — F-13-02 M4 / F-13-03 M5 «không có hàng tìm ở cột» -->
+<g-dialog-header [data]="data" [title]="titleText" [icon]="kind === 'compensation' ? 'link' : 'currency_exchange'" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        @if (reloadable) { <g-button type="text" size="sm" icon="refresh" (click)="reloadParent()">{{ 'complaint.reload' | translate }}</g-button> }
+      </div>
+    }
+    @if (loadState === 'loading') {
+      <g-skeleton [rows]="5" height="28px" />
+    } @else if (loadState === 'failed') {
+      <g-error-state title="complaint.link.loadError" (retry)="load()" />
+    } @else if (candidates.length === 0) {
+      <g-empty-state icon="receipt_long" [title]="'complaint.link.' + kind + '.empty'" />
+    } @else {
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ ('complaint.link.' + kind + '.group') | translate }}</span></h3>
+        <table class="g-table" role="grid">
+          <thead>
+            <tr>
+              <th></th><th>{{ 'base.order' | translate }}</th><th>{{ 'complaint.tx.dateSystem' | translate }}</th><th>{{ 'complaint.tx.service' | translate }}</th>
+              <th>{{ 'complaint.tx.amount' | translate }}</th><th>{{ 'complaint.tx.folio' | translate }}</th>
+              @if (kind === 'compensation') { <th>{{ 'complaint.tx.room' | translate }}</th> }
+              <th>{{ (kind === 'compensation' ? 'complaint.tx.reason' : 'complaint.tx.note') | translate }}</th><th>{{ 'complaint.tx.createdUser' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of candidates; track x.id; let i = $index) {
+              <tr [class.g-row--selected]="selectedId === x.id" (click)="select(x)">
+                <td>
+                  <g-button type="text" size="sm" [icon]="selectedId === x.id ? 'radio_button_checked' : 'radio_button_unchecked'" [ariaLabel]="'complaint.link.choose' | translate" (click)="select(x)"></g-button>
+                </td>
+                <td>{{ i + 1 }}</td>
+                <td>{{ x.dateSystem | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ x.serviceName }}</td>
+                <td>{{ money(x.amount) }}</td>
+                <td>{{ folioText(x) }}</td>
+                @if (kind === 'compensation') { <td>{{ x.useRoomCode || '—' }}</td> }
+                <td>{{ x.note || '—' }}</td>
+                <td>{{ x.createdUserName || ('#' + x.createdUser) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+      @if (kind === 'compensation') {
+        <section class="g-fg">
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" [note]="'complaint.form.noIdHint' | translate" />
+          </div>
+        </section>
+      }
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
+  <g-button icon="link" [disabled]="!canSave" (click)="save()">{{ ('complaint.link.' + kind + '.submit') | translate }}</g-button>
+</mat-dialog-actions>

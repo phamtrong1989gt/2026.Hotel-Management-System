@@ -16,7 +16,7 @@ public sealed class ZoneBatchTests : IDisposable
 
     private async Task DeactivateAsync(int department, int id, string code, string name)
     {
-        var response = await _rig.Request(department).Service.Edit(new() { Id = id, Code = code, Name = name, Type = EZoneType.Hotel, Status = false });
+        var response = await _rig.Request(department).EditStamped(new() { Id = id, Code = code, Name = name, Type = EZoneType.Hotel, Status = false });
         response.Status.Should().BeTrue("khu vực chưa có tầng / phòng ⇒ ngừng sử dụng được");
     }
 

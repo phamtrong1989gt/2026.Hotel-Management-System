@@ -235,7 +235,7 @@ export function applyTypeChange(nature: unknown, paymentKind: unknown, prev: Typ
  */
 export function applyCashChange(nature: unknown, paymentKind: unknown, isCash: unknown, prev: { requirePaymentRef: boolean | null; refAutoFilled: boolean }): { requirePaymentRef: boolean | null; refAutoFilled: boolean } {
   if (!paymentRefVisible(nature, paymentKind, isCash)) return { requirePaymentRef: null, refAutoFilled: false };
-  if (prev.requirePaymentRef === null) return { requirePaymentRef: true, refAutoFilled: true };
+  if (prev.requirePaymentRef === null) return { requirePaymentRef: false, refAutoFilled: true };
   return { ...prev };
 }
 

@@ -6,7 +6,7 @@ controller: OperationsReport
 route: api/main/OperationsReport
 loai: xem
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE 2026-12-01 (D-64 ở MODULES.md, A-128, A-131)
 phu_thuoc: []
 features: [F-15-05, F-15-06, F-15-07, F-15-09, F-15-10, F-15-12]
 tables:

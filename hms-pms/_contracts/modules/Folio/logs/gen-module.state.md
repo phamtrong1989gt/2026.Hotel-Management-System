@@ -1,22 +1,13 @@
 ---
 module: Folio
 prompt: _contracts/_plan/prompts/31-Folio.md
-updated: 2026-12-01 09:00
+updated: 2026-12-06
 ---
-# gen-module state — Folio (#31) — ĐỢT 2 (A-111)
+# gen-module state — Folio (#31)
 
 | Bước | Trạng thái | Lúc | Lệnh gate → kết quả THẬT |
 |---|---|---|---|
-| 0 cổng | ✔ | 2026-12-01 | check-features --ready SẴN SÀNG (2 cảnh báo) · entity-reuse 28 đủ · 3 chưa có (cố ý) · 0 trùng |
-| 1 sql-interview | ✔ | 2026-12-01 | dev «chốt hết theo đề xuất»; prep-prompt-dot2.md đã lưu; A-111 |
-| 1b UI/UX | HOÃN | 2026-12-01 | nợ UI/UX thêm vào ui-debt.md lúc Bước 5 |
-| 2 spec | 🔄 | 2026-12-01 | pt-dev lượt 1/2 (spec,be) đang chạy |
-| 3 BE | 🔄 | 2026-12-01 | đang chạy sau spec |
-| 4 FE | ⬜ | | |
-| 4b review | ⬜ | | |
-| 4c tự rà | ⬜ | | |
-| 5 chốt | ⬜ | | |
-
-Baseline trước đợt 2: BE 2310 đạt / 1 đỏ sẵn (Product của lõi) / 2311 · FE node 1071/1071 · check:all 20/20.
-
-**Việc kế tiếp:** giao `pt-dev` (`spec,be`), nhãn `#31 - dev`.
+| vibe fe — UI v2 (ui-design.md v2.2 H1–H9 + v2.3 M1) | ✔ (agent pt-dev báo; điều phối CHƯA chụp kiểm / review) | 2026-12-06 | M1 dựng lại (`main/folio-main.component.{ts,html}`: dải 7 ô [summary-band] · khung 2 cột · hàng A / B · g-table-wrap + g-list-toolbar / dải chọn + g-simple-table · chân E) · H1 `[jumpToInvalid]="true"` mọi footer · H2 `money()` thay `| number` / `formatNumber` · H4 · H5 · H6 (`loadAdjustAfterStart` + `openWhenReady`) · H7 · H8 (hộp nhắc khi không có phòng; ô chọn GIỮ nhãn vì gate UI-12, bảng `g-table` vì CTRL-11) · H9 (`conditionTitleKey`) · i18n vi = en = 625 khoá. Từ `FE/`: `npx --no-install tsc --noEmit -p tsconfig.app.json` → exit 0 · `npx --no-install ngc --noEmit -p tsconfig.app.json` → exit 0, 0 cảnh báo · `npm run check:all` → 22/22 gate xanh (check-unit 5757 test, 5738 pass, 19 skip) · `node --test scripts/tests/folio-*.test.mjs` → 152/152 pass · `node _bmad/tests/probes/fe-layout-lint.mjs <folio>` (từ lõi) → PASS 52 tệp · `fe-status-chips-lint` → 0 lỗi · `npm run i18n:build` (bundle sinh ra, bị gitignore) · `module-session-check --module Folio` → FAIL S5 (fp 11c703d806f247da ≠ 964d8d088abec10c — sửa sau dòng history cuối, ĐÚNG dự kiến; điều phối ghi dòng history) · WARN S6, S10. KHÔNG build, KHÔNG chụp màn. Bước kế: điều phối chụp ui-snap 1366 / 1920 + review độc lập. |
+| vibe fe — vòng 2 (R2-1 … R2-6 · m1 … m4) | ✔ (agent pt-dev báo; điều phối CHƯA chụp lại) | 2026-12-06 | R2-1 cột trái 320 px + chip dư nợ `hideZero` · R2-2 ô lọc nhãn ngắn `folio.filter.roomStatus` «Trạng thái» · R2-3 bỏ `g-list-toolbar`, hàng `.fo-toolbar` tự dựng (4 ô trái 180/220/150/150 px, dấu chờ + Xoá lọc phải; CÙNG `min-height` với `.fo-selbar`) · R2-4 bill = dãy `g-button` viên (tonal / outlined, `toggle` + `[pressed]`, `data-fo="bill"`, bọc `role="group"`) · R2-5 «Người ghi» 150 px · R2-6 hộp pay-all `g-simple-table` dense không khung + chân Tổng thu / Tổng hoàn · m1 «Tiền mặt thật» + chữ phụ · m2 nhãn cột ngắn + `headerTooltip` · m3 `conditionReferenceKey` (huỷ phòng có câu riêng) · m4 `updateControlOptionsValueByName` cho dịch vụ thu / hoàn. Từ `FE/`: `npx --no-install tsc --noEmit -p tsconfig.app.json` → exit 0 · `npx --no-install ngc --noEmit -p tsconfig.app.json` → exit 0 · `node --test scripts/tests/folio-*.test.mjs` → 155/155 pass · `npm run i18n:build` → xong · `npm run check:all` → 21/22 (đỏ: check-module-parity MP-02 `features/sample` — thư mục chưa theo dõi, NGOÀI phạm vi, baseline; check-unit 5760 test, 5741 pass, 0 fail) · `fe-layout-lint.mjs <folio>` → PASS 52 tệp · `fe-status-chips-lint.mjs <folio>` → 0 lỗi. Tiếp: điều phối chụp lại 1366 / 1920. |
+| vibe fe — vòng 3 (r3-1 … r3-4) | ✔ (agent pt-dev báo; điều phối CHƯA chụp lại) | 2026-12-06 | r3-1 cột Phòng 64 px (Dịch vụ fill 132 px) · r3-2 `folio.table.footer` «Cộng {{n}} dòng» / "Total {{n}} rows" · r3-3 `conditionNoIssueKey` + khoá `folio.condition.noIssueCancel` (huỷ phòng có câu riêng) · r3-4 popover điều kiện: Folio chưa có bill ⇒ ẩn bảng, chỉ `<p class="g-text--sm g-text--muted">`. Từ `FE/`: `npm run i18n:build` → xong · `npx --no-install ngc --noEmit -p tsconfig.app.json` → exit 0 · `node --test scripts/tests/folio-*.test.mjs` → 157/157 pass · `npm run check:all` → 21/22 (đỏ: check-module-parity MP-02 `features/sample`, ngoài phạm vi, baseline) · `fe-layout-lint.mjs <folio>` → PASS 52 tệp. |
+| vibe fe — vòng 4 (review pt-rev R4-1 … R4-12) | ✔ (agent pt-dev báo; điều phối CHƯA review / chụp lại) | 2026-12-06 | R4-1 `postState` = `billWriteAction(writeState, page)` (bill Đã huỷ ⇒ khoá + `folio.lock.cancelledPage`) ở hàng B + mục ghi vào bill + hàm mở hộp · R4-2 `@Input() roomStatus` cho khối điều kiện · R4-3 cờ `pickLocked` bật NGAY khi đổi (canPick / chọn cả trang / dải chọn khoá), `resetSelection` xoá `selectionNote` cùng `selectedIds` · R4-4 `folioMoney` / `folioNumber` / `folioRate` trong `folio.util.ts` (helper lõi), bỏ mọi `Intl.NumberFormat` + `money()` chép tay + pipe `number` · R4-5 `refundState` + câu báo «Tải lại», ô ẩn giữ chỗ · R4-6 tổng âm xanh ở move / cancel · R4-7 «Folio» · R4-8 `folio.card.noRoomShort` + `folioRoomName` / `folioOptionName` · R4-9 `postPageOf` 8 chỗ · R4-10 chip / hàng tổng / dải chọn tính một lần (`syncOverviewView` / `syncSelection`) · R4-11 42 chú thích NOFIELD-OK · R4-12 dọn. Từ `FE/`: `npm run i18n:build` → xong · `tsc --noEmit` → 0 · `ngc --noEmit` → 0 · `node --test scripts/tests/folio-*.test.mjs` → 162/162 · `npm run check:all` → 22/22 (check-unit 5767, 0 fail) · `fe-layout-lint <folio>` → PASS 52 · `fe-status-chips-lint <folio>` → 1 lỗi ở `features/sample/room-plan` (ngoài phạm vi, baseline). |

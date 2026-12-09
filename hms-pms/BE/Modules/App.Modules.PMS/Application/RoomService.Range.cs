@@ -118,14 +118,31 @@ public partial class RoomService
         };
         try
         {
-            await _transaction.ExecuteInTransactionAsync(async () =>
+            // Mỗi phòng một giao dịch SERIALIZABLE và ĐỌC LẠI Status khu vực / tầng / loại phòng TRONG giao dịch (R-02-05-12, decisions #28, lessons #26; review Room 2026-12-02) — bản xem trước có thể đã cũ.
+            // Cha ngừng sử dụng chen vào giữa lô ⇒ dòng này Lỗi «cha đã ngừng sử dụng», KHÔNG ghi; các phòng đã tạo / sẽ tạo không bị hoàn lại. CHƯA bắt Serializable cho CẢ lô (dev chốt).
+            var parentBlock = await _transaction.ExecuteInTransactionAsync<string?>(async () =>
             {
+                var (reError, current) = await LoadParentsAsync<RoomDTO>(data.ZoneId, data.FloorId, data.RoomTypeId, ct);
+                if (reError != null)
+                    return reError.Message;
+                var inactive = CheckParentsActive<RoomDTO>(current!, zone: true, floor: true, roomType: true, reenable: false);
+                if (inactive != null)
+                    return inactive.Message;
+
                 await _repository.AddAsync(data, ct);
                 await _repository.SaveChangesAsync(ct);
                 foreach (var line in BuildCreateLogLines(data, parents))
                     await _logService.AddLogAsync(data.Id, line);
                 await PublishAsync(data, RoomChangedEvent.Added, oldRoomTypeId: null, oldCode: null, ct);
-            }, cancellationToken: ct);
+                return null;
+            }, System.Data.IsolationLevel.Serializable, ct);
+            if (parentBlock != null)
+            {
+                item.Result = RoomRangeItemDTO.Failed;
+                item.Reason = parentBlock;
+                return;
+            }
+
             item.Result = RoomRangeItemDTO.Created;
             item.Reason = string.Empty;
         }
@@ -137,7 +154,9 @@ public partial class RoomService
         {
             // KHÔNG tự tách / xoá thực thể lỗi ở đây: TransactionExecutor của lõi đã rollback và trả bộ theo dõi sạch (RejectPendingChanges); gọi Delete(data) còn gắn lại thực thể ở trạng thái Deleted và làm phòng KẾ TIẾP lỗi theo (đã gặp, test Tao_MotPhongVoRangBuocGiuaChung).
             item.Result = RoomRangeItemDTO.Failed;
-            item.Reason = ex is DbUpdateException dbEx && dbEx.IsUniqueViolation() ? ReasonCodeExists : "Không ghi được phòng này";
+            item.Reason = ex is DbUpdateException dbEx && dbEx.IsUniqueViolation() ? ReasonCodeExists
+                : IsDeadlockVictim(ex) ? ResponseMessages.ConcurrentWrite   // nạn nhân deadlock 1205: giao dịch phòng này đã rollback, báo «thử lại» (gửi lại cùng dải an toàn — mã đã có là Bỏ qua)
+                : "Không ghi được phòng này";
             _logger.LogWarning(ex, "Tạo theo dải: phòng {Code} ghi lỗi — các phòng khác không bị hoàn lại (R-02-05-27)", item.Code);
         }
     }

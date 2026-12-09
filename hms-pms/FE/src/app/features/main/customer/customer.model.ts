@@ -29,8 +29,11 @@ export const CUSTOMER_CATEGORY = {
 /** Giá trị enum `EIdentificationType` của BE (giá trị 0 = Căn cước công dân LÀ giá trị hợp lệ — không được coi là «chưa chọn»). */
 export const CUSTOMER_ID_TYPE = { citizenId: 0, identityCard: 1, passport: 2, drivingLicense: 3, other: 9 } as const;
 
+/** Icon của nhãn Loại giấy tờ trong lưới (UL25: mọi trạng thái hiện ICON + CHỮ); khoá = giá trị `EIdentificationType`. */
+export const CUSTOMER_ID_TYPE_ICONS: { [value: string]: string } = { 0: 'badge', 1: 'contact_page', 2: 'flight', 3: 'directions_car', 9: 'description' };
+
 /** Giá trị enum `ECustomerDuplicateType` của BE. */
-export const CUSTOMER_DUPLICATE_TYPE = { idAndNationality: 0, idOtherNationality: 1, phone: 2 } as const;
+export const CUSTOMER_DUPLICATE_TYPE = { idAndNationality: 0, idOtherNationality: 1, phone: 2, nameBirthdayNationality: 3 } as const;   // 3: chỉ Xem trước sao chép (R-03-08-10)
 
 /** Kênh của hộp Đồng ý nhận thông báo (`ENotificationChannel`: 0 Email · 1 SMS; Nội bộ không có ở hộp). */
 export const CUSTOMER_CONSENT_CHANNEL = { email: 0, sms: 1 } as const;
@@ -128,6 +131,8 @@ export interface CustomerHotelOption {
   name: string;
   displayName: string;
   isCurrent: boolean;
+  /** A-129 mục 3: được làm khách sạn NGUỒN của «Sao chép» (người dùng có vai trò ở khách sạn này). */
+  canCopyFrom: boolean;
 }
 
 /** Một khách có thể trùng (BE CustomerDuplicateDTO) cho hộp cảnh báo M3. */
@@ -209,4 +214,170 @@ export interface CustomerPartnerDuplicate {
 export interface CustomerCreatedPartner {
   id: number;
   name: string;
+}
+
+// ── ĐỢT 2 (A-121): ẩn danh hoá F-03-05 · gộp F-03-07 · sao chép F-03-08 ─────────────────────────────────────────────
+// Kiểu chép ĐÚNG tên thuộc tính của DTO / lệnh C# (camelCase) — test hợp đồng `customer-ops.test.mjs` so từng khoá.
+
+/** Lý do ẩn danh hoá / gộp: 1–500 ký tự sau khi cắt (R-03-05-3, R-03-07-6 — `CustomerErasureRules.ReasonMaxLength`). */
+export const CUSTOMER_REASON_MAX = 500;
+
+/** Trần số khách MỘT lệnh ẩn danh hoá theo lô (`CustomerErasureRules.BatchMaxCustomers`, decisions #40). */
+export const CUSTOMER_BATCH_MAX = 5000;
+
+/** Cỡ trang của bảng khách đủ điều kiện (M8 trạng thái 1) và bảng kết quả lô (M8 trạng thái 3) — UI-03-05 «phân trang 50 / 100». */
+export const CUSTOMER_BATCH_PAGE = 50;
+export const CUSTOMER_BATCH_RESULT_PAGE = 100;
+
+/** Số mã đặt phòng tối đa hiện trong hộp ẩn danh hoá (UI-03-05 M2 «tối đa 200, cuộn trong hộp»). */
+export const CUSTOMER_GATE_ROWS_MAX = 200;
+
+/** Số dòng của ô tìm hồ sơ còn lại ở hộp gộp (SearchPaged excludeReadOnly — decisions #44). */
+export const CUSTOMER_MERGE_SEARCH_SIZE = 20;
+
+/** Cột bảng vướng GATE-11 ở hộp ẩn danh hoá / gộp (UI-03-05 M2: Mức · Mã · Thông điệp · Module). */
+export const CUSTOMER_GATE_COLUMNS = [
+  { key: 'levelName', label: 'customer.ops.colLevel', width: '8rem' },
+  { key: 'code', label: 'customer.ops.colCode', width: '14rem' },
+  { key: 'message', label: 'customer.ops.colMessage' },
+  { key: 'source', label: 'customer.ops.colSource', width: '7rem' },
+];
+
+/** Mức của một vướng GATE-11 (`ECustomerGateLevel`). */
+export const CUSTOMER_GATE_LEVEL = { block: 1, warn: 2 } as const;
+
+/** Kết quả Xem trước sao chép (`ECustomerCopyOutcome`). */
+export const CUSTOMER_COPY_OUTCOME = { sourceMerged: 1, sourceAnonymized: 2, alreadyExists: 3, duplicateWarning: 4, valid: 5 } as const;
+
+/** Kết quả ghi một dòng sao chép (`ECustomerCopyResult`). */
+export const CUSTOMER_COPY_RESULT = { copied: 1, skipped: 2, error: 3 } as const;
+
+/** Kết quả một dòng lô (`EBatchItemResult`). */
+export const CUSTOMER_BATCH_RESULT = { notProcessed: 0, processed: 1, skipped: 2, error: 3 } as const;
+
+/** Một vướng của GATE-11 (BE CustomerGateIssueDTO). `source` = mã module (MOD-03 · MOD-13 …). */
+export interface CustomerGateIssue {
+  customerId: number;
+  source: string;
+  code: string;
+  message: string;
+  level: number;
+  levelName: string;
+}
+
+/** Kết quả «Kiểm tra điều kiện» (BE CustomerGateResultDTO). `truncatedSources` = module đã cắt danh sách (cờ «có thể chưa đủ»). */
+export interface CustomerGateResult {
+  operation: number;
+  issues: CustomerGateIssue[];
+  hasBlocking: boolean;
+  truncatedSources: string[];
+}
+
+/** Phản hồi ẩn danh hoá một khách (BE CustomerAnonymizeResultDTO). */
+export interface CustomerAnonymizeResult {
+  customerId: number;
+  issues: CustomerGateIssue[];
+  truncatedSources: string[];
+  isDuplicate: boolean;
+  resultCode: string;
+}
+
+/** Một khách đủ điều kiện của lô (BE CustomerAnonymizeCandidateDTO). */
+export interface CustomerAnonymizeCandidate {
+  id: number;
+  fullName: string;
+  identificationCard?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  createdDate: string;
+  warningCount: number;
+}
+
+/** Một lần quét «Lập danh sách» (BE CustomerAnonymizeCandidatePageDTO). */
+export interface CustomerAnonymizeCandidatePage {
+  snapshotMaxId: number;
+  lastId: number;
+  scannedCount: number;
+  totalCount: number;
+  isFinished: boolean;
+  rows: CustomerAnonymizeCandidate[];
+}
+
+/** Một dòng kết quả lô (BE CustomerAnonymizeBatchItemDTO) — CHỈ mã khách, không họ tên (đã ẩn danh). */
+export interface CustomerAnonymizeBatchItem {
+  batchId: number;
+  batchRequestId: string;
+  batchStatus: number;
+  itemNo: number;
+  customerId: number;
+  result: number;
+  resultName: string;
+  resultCode?: string | null;
+}
+
+/** Kết quả lệnh lô / thử lại (BE CustomerAnonymizeBatchResultDTO). */
+export interface CustomerAnonymizeBatchResult {
+  requestId: string;
+  items: CustomerAnonymizeBatchItem[];
+  processedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  /** A-129 mục 6: có lô đang được một lần chạy khác giữ — bảng là kết quả hiện có. */
+  runningElsewhere: boolean;
+  isDuplicate: boolean;
+  resultCode: string;
+}
+
+/** Phản hồi gộp (BE CustomerMergeResultDTO). */
+export interface CustomerMergeResult {
+  keepCustomerId: number;
+  mergedCustomerId: number;
+  issues: CustomerGateIssue[];
+  truncatedSources: string[];
+  isDuplicate: boolean;
+  resultCode: string;
+}
+
+/** Một dòng Xem trước sao chép (BE CustomerCopyPreviewRowDTO). */
+export interface CustomerCopyPreviewRow {
+  sourceCustomerId: number;
+  fullName: string;
+  identificationCard?: string | null;
+  nationalityName: string;
+  outcome: number;
+  outcomeName: string;
+  existingCustomerId?: number | null;
+  duplicates: CustomerDuplicate[];
+}
+
+/** Xem trước sao chép (BE CustomerCopyPreviewDTO); `limit` = CF-11 của khách sạn đích. */
+export interface CustomerCopyPreview {
+  sourceHotelId: number;
+  sourceHotelName: string;
+  targetHotelId: number;
+  targetHotelName: string;
+  limit: number;
+  rows: CustomerCopyPreviewRow[];
+}
+
+/** Một dòng kết quả sao chép (BE CustomerCopyResultRowDTO). */
+export interface CustomerCopyResultRow {
+  sourceCustomerId: number;
+  fullName: string;
+  identificationCard?: string | null;
+  result: number;
+  resultName: string;
+  code?: string | null;
+  targetCustomerId?: number | null;
+}
+
+/** Kết quả sao chép (BE CustomerCopyResultDTO). */
+export interface CustomerCopyResult {
+  sourceHotelId: number;
+  rows: CustomerCopyResultRow[];
+  copiedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  isDuplicate: boolean;
+  resultCode: string;
 }

@@ -25,6 +25,10 @@ scope:
   - src/Apps/PMS/BE/App.Api.PMS/Export/NightAudit/**
   - src/Apps/PMS/FE/src/app/features/main/night-audit/**
   - src/Apps/PMS/scripts/sql/*night-audit*
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/ReservationNewDayReopenCheck.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/FolioNewDayReopenCheck.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/ShiftOpenNightAuditCheck.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/Persistence/IPmsDbContext.cs
 ---
 
 # Context — NightAudit
@@ -52,6 +56,20 @@ Ngày hệ thống (ngày kinh doanh) của từng khách sạn (MOD-11 · F-11-
 - README module PMS + README test project — dòng mô tả.
 - `FE/src/app/features/main/main.routes.ts` — khối `module 24 NightAudit`.
 
+## Đợt 2 (A-114, 2026-12-01 — pt-dev `spec,be`)
+
+- Spec: PRD §13 · module / model / api (10 endpoint) / screens (7 màn) cập nhật tại chỗ; decisions #12–21.
+- BE: `NightAuditLog` (model · EF · repository có phạm vi · DbSet · DI) · `ITimeSystemRowLock` (`TimeSystemRepository.Locks.cs`) · cơ chế `INightAuditCheck` + `NightAuditGateRunner` + kiểm sẵn (NA-01 / 33 / 37 / 32; GATE-06 hai kiểm) · `NightAuditPreviewStore` (`IDistributedCache`, 60 phút trượt) · `NightAuditService.{Preview,Close,Reopen,Log}.cs` · EV-10 / EV-11 / EV-23 · 9 kiểm ở module chủ (`Reservation*NightAuditCheck`, `ReservationNewDayReopenCheck`, `Folio*NightAuditCheck`, `FolioNewDayReopenCheck`, `ShiftOpenNightAuditCheck`) · script `sso-102`.
+- Điểm nối dùng chung đợt 2: `PmsModule.cs` (khối MOD-11 đợt 2; `INightAuditService` đổi AddScoped → AddRoleService), `IPmsDbContext.cs` (DbSet `NightAuditLogs`), `ENightAuditAction` (+ `SetDate = 2`), `TimeSystemRepository.cs` (partial + trường khoá), `scripts/sql/README.md` (một dòng).
+- Test: `Modules/NightAudit` 78 ca (31 cũ + 47 mới).
+
+## Đợt 3 (A-135, 2026-12-01 — pt-dev `spec,be,fe`)
+
+- Spec: PRD §14 · api (19 endpoint) · screens (10 màn) · module; decisions #29–38; script `sso-115` (SetDate · ScanIndex · ScanRun · ScanExport, KHÔNG cấp quyền).
+- BE: `NightAuditService.SetDate.cs` (TX-18, GATE-06 FromDate = min(N, D)) · `NightAuditScanService` (+ `.Read.cs`, `NightAuditScanStore`, `NightAuditScanRules`, `NightAuditScanCatalog`) · `INightAuditCheck.SupportsScan` + `NightAuditCheckMode.Scan` · runner `RunChecksAsync` / `Registered` · `BlockCount` chỉ Chặn (A-134).
+- Điểm nối / tệp module khác đã THÊM: `PmsModule.cs` (2 dòng), `main.routes.ts` (2 route), `scripts/sql/README.md` (1 dòng), `AppLogObjectIdRulesTests` (Allow runId); `SupportsScan` ở Folio NA-06 (+ nhánh Scan) / 07 / 34, Shift NA-11 / 12 / 13, Stock NA-28 / 29; `ReservationNewDayReopenCheck` (PHONG_DANG_O).
+- FE: `set-date/` (trang + hộp + util) · `scan/` (trang + util) · bảng Vướng chế độ `scan` · i18n · test node `night-audit-dot3*.test.mjs`.
+
 ## Việc còn mở
 
-- Chuyển #12 / #15 sang VW-01 (A-96) · dev chạy `sso-080` + cấp quyền · thử thật SQL Server / trình duyệt · đợt 2 F-11-02…06.
+- Chuyển #12 / #15 sang VW-01 (A-96) · dev chạy `sso-080` + `sso-102` + cấp quyền · thử thật SQL Server (khoá XLOCK / HOLDLOCK) / trình duyệt · FE đợt 2 (lượt riêng) · kiểm của module chưa sinh (backlog) · đợt 3 F-11-05 / 06.

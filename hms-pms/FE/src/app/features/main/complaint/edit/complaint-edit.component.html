@@ -1,0 +1,57 @@
+<!-- edit/complaint-edit.component.html — M1 «Ghi / Sửa khiếu nại» (form-dialog DUAL, dialog-lg; F-13-01 M1). Hai nhóm có tiêu đề: Đơn đặt phòng · Nội dung khiếu nại. Lỗi chặn của máy chủ (ERR-STATE, ERR-DUP, chưa có loại
+     đang sử dụng…) hiện `g-note` tông lỗi ở đầu thân, GIỮ mọi giá trị đã nhập. Chân hộp: Đóng · Lưu (khoá khi chưa hợp lệ / đang xử lý / chưa tải xong) + biểu tượng hợp lệ; KHÔNG «Lưu và thêm mới», KHÔNG Xoá
+     (UI-13-01-3, R-13-01-22) — chân tự dựng như các hộp ghi theo RequestId của Đặt phòng. UI/UX HOÃN: control có sẵn, KHÔNG SCSS riêng. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="edit_note" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    <div class="g-cluster g-gap-2"><span class="g-badge g-badge--info"><mat-icon class="g-icon-baseline">flag</mat-icon> {{ statusLabel }}</span></div>
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        @if (reloadable) { <g-button type="text" size="sm" icon="refresh" (click)="reloadParent()">{{ 'complaint.reload' | translate }}</g-button> }
+      </div>
+    }
+    @if (loadState === 'loading') {
+      <g-skeleton [rows]="5" height="28px" />
+    } @else if (loadState === 'failed') {
+      <g-error-state title="complaint.edit.loadError" (retry)="load()" />
+    } @else {
+      @if (noActiveCategory) {
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ 'complaint.err.noActiveCategory' | translate }}</span></div>
+      }
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">hotel</mat-icon><span>{{ 'complaint.section.reservation' | translate }}</span></h3>
+        @if (!reservationLocked) {
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="text" [options]="controlOptions.reservationKeyword" [note]="'complaint.form.searchHint' | translate" />
+          </div>
+          @if (searchNote === 'none') { <p class="g-text--muted g-m-0">{{ 'complaint.err.reservationNotFound' | translate }}</p> }
+          @if (searchNote === 'more') { <p class="g-text--muted g-m-0">{{ 'complaint.form.searchMore' | translate }}</p> }
+        }
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="select" [options]="controlOptions.reservationId" [dataSource]="reservationOptions" valueField="id" nameField="name" [isNumber]="true"
+            [note]="reservationLocked ? ('complaint.form.reservationLocked' | translate) : ''" />
+          <ct-field type="select" [options]="controlOptions.reservationRoomId" [dataSource]="roomOptions" valueField="id" nameField="name" [isNumber]="true" />
+        </div>
+        @if (reservationInfo.length) {
+          <ct-info [options]="reservationInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="140px" />
+        }
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">sentiment_dissatisfied</mat-icon><span>{{ 'complaint.section.content' | translate }}</span></h3>
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="select" [options]="controlOptions.complaintCategoryId" [dataSource]="categoryOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="select" [options]="controlOptions.severity" [dataSource]="severityOptions" valueField="id" nameField="name" [isNumber]="true" />
+        </div>
+        <div class="g-form-row g-form-row--1">
+          <ct-field type="textarea" [options]="controlOptions.description" [rows]="5" [note]="('complaint.form.noIdHint' | translate) + ' · ' + descriptionLength + '/2000'" />
+        </div>
+      </section>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <mat-icon [class.g-text--success]="form.valid" [class.g-text--muted]="!form.valid" [attr.aria-label]="(form.valid ? 'complaint.form.valid' : 'complaint.form.invalid') | translate">{{ form.valid ? 'check_circle' : 'error_outline' }}</mat-icon>
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
+  <g-button icon="save" [disabled]="!canSave" (click)="save()">{{ 'complaint.save' | translate }}</g-button>
+</mat-dialog-actions>

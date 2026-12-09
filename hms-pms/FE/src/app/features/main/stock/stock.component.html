@@ -1,0 +1,79 @@
+<!-- stock.component.html — M1 «Danh sách tồn kho» (list, chỉ đọc; ux/kinds/list.md). Hàng tab chung của module Kho dưới đầu trang (UI-12-01-1 — g-header giữ nút trang: nợ UI/UX, ui-debt.md).
+     Hàng chip Tình trạng = <g-status-chips> của LÕI nối ba tên của lớp nền (statusChipList · isStatusChipActive · selectStatusChip). Cụm tham số VW-13 (Ngày tra · Kho · Xem theo từng kho) là hàng riêng
+     dưới chip (UI-12-01-7), ô cỡ sm (UL6). #findTpl (`[headerFind]`, khoá hàng lọc của lõi = `<cột>_find`): Tình trạng chọn NHIỀU từ danh mục tĩnh; cột khác vẽ <g-cell-find> mặc định.
+     #cellTpl (`[content]`, khoá cột KHÔNG hậu tố): Sản phẩm (tên đậm + dòng phụ mã) · Kho (kèm «(đã ngừng)») · Tồn (3 chữ số lẻ) · hai ngưỡng («—» khi trống); cột khác vẽ <g-cell>. -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="stock.emptyFiltered" actionLabel="stock.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="inventory" title="stock.empty" description="stock.emptyHint" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('productName') {
+      <div class="g-stack">
+        <span class="g-text--strong" [attr.title]="element.productName">{{ element.productName || '—' }}</span>
+        <span class="g-text--xs g-text--muted">{{ element.productCode }}</span>
+      </div>
+    }
+    @case ('warehouseName') {
+      <span [attr.title]="warehouseText(element)">{{ warehouseText(element) || '—' }}</span>
+    }
+    @case ('stock') {
+      <span class="g-text--strong">{{ stockText(element.stock) }}</span>
+    }
+    @case ('minimumInventory') {
+      <span [attr.title]="'stock.thresholdNote' | translate">{{ thresholdText(element.minimumInventory) }}</span>
+    }
+    @case ('maximumInventory') {
+      <span [attr.title]="'stock.thresholdNote' | translate">{{ thresholdText(element.maximumInventory) }}</span>
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('level_find') {
+      <ct-select-for-storage class="input-sm mb-0" [multiline]="true" [isNumber]="true" valueField="id" nameField="name" [dataSource]="levelOptions"
+        [ngModel]="levelValue" (ngModelChange)="setFindValue(col, $event)" (enter)="runSearch()"></ct-select-for-storage>
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'inventory'" />
+    <app-stock-tabs page="inventory" />
+    @if (contextLoaded && !systemDate) {
+      <p class="g-note g-note--warn g-m-0"><mat-icon>event_busy</mat-icon><span class="g-note__body">{{ 'stock.noSystemDate' | translate }}</span></p>
+    }
+    <!-- Hàng LUÔN vẽ ngay từ danh mục tĩnh (số là dấu chờ «–» cho tới khi CountInventory về); chỉ khi có quyền Index (CountInventory cùng quyền). -->
+    @if (hasRole(roleKey.Index)) {
+      <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="stock.chipsLabel" ariaKey="stock.chipAria" (chipSelect)="selectStatusChip($event)" />
+    }
+    <div class="g-cluster g-cluster--center">
+      <ct-date class="input-sm mb-0" label="stock.asOfDate" [ngModel]="asOfDateValue" (ngModelChange)="setAsOfDate($event)" />
+      <ct-select-for-storage class="input-sm mb-0" label="stock.warehouseFilter" placeholder="stock.allWarehouses" [multiline]="true" [isNumber]="true"
+        valueField="id" nameField="name" [dataSource]="warehouseFilterOptions" [ngModel]="warehouseValue" (ngModelChange)="setWarehouses($event)"></ct-select-for-storage>
+      <ct-slide-toggle label="stock.byWarehouse" [ngModel]="byWarehouse" (ngModelChange)="setByWarehouse($event)" />
+    </div>
+    @if (showFutureHint) {
+      <p class="g-field__note g-m-0">{{ 'stock.futureHint' | translate }}</p>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="stock.loadError.title" errorDescription="stock.loadError.hint" (rowDblClick)="openMovement($event)"></g-table-template>
+      @if (showThresholdNote) {
+        <p class="g-field__note g-m-0">{{ 'stock.thresholdNote' | translate }}</p>
+      }
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

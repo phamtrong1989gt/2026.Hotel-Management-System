@@ -20,7 +20,8 @@ public partial class PartnerService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Một trang <see cref="PartnerDTO"/> kèm tổng số dòng.</returns>
     /// <remarks>
-    /// [Rule] 50 dòng, tối đa 100 (R-03-02-31); mặc định <c>Id</c> giảm dần; KHÔNG lọc theo nhóm. Khách sạn khác ⇒ phải tồn tại + đang Sử dụng, đọc <c>GetAllFromHotelAsync</c> rồi sắp + cắt trang TRONG BỘ NHỚ (hàm lõi không phân trang) [AI-PROPOSED].
+    /// [Rule] 50 dòng, tối đa 100 (R-03-02-31); mặc định <c>Id</c> giảm dần; KHÔNG lọc theo nhóm. Khách sạn khác ⇒ phải tồn tại + đang Sử dụng, đọc <c>GetAllFromHotelAsync</c> rồi sắp + cắt trang TRONG BỘ NHỚ (hàm đọc chéo không phân trang) [AI-PROPOSED],
+    /// có TRẦN <see cref="MaxCrossHotelRows"/> như PartnerGroup (quá ⇒ lỗi rõ «hãy lọc hẹp hơn», field <c>HotelId</c>); các trang của cùng request (Xuất) dùng lại MỘT ảnh chụp (<see cref="LoadCrossHotelAsync"/>).
     /// GIỚI HẠN [chưa kiểm trên SQL Server thật]: nhánh đọc chéo lọc chuỗi trong CSDL cùng điều kiện nhưng SẮP chuỗi trong bộ nhớ nên thứ tự chữ có dấu có thể khác nhánh thường. [Side-effect] Không ghi.
     /// </remarks>
     public async Task<APIResponse<List<PartnerDTO>>> SearchPagedAsync(PartnerSearchPagedCommand command, CancellationToken ct = default)
@@ -43,7 +44,10 @@ public partial class PartnerService
             }
             else
             {
-                var rows = await _repository.GetAllFromHotelAsync(view.HotelId, predicate, ct);   // CHỈ ĐỌC
+                // ĐỌC CHÉO tường minh, CHỈ ĐỌC: sắp rồi cắt trang trong bộ nhớ; khoá phụ Id giảm dần để thứ tự tất định. Quá trần ⇒ lỗi rõ (A-140, A-131(2); như PartnerGroup).
+                var rows = await LoadCrossHotelAsync(view.HotelId, predicate, CrossHotelKey(view.HotelId, command), ct);
+                if (rows is null)
+                    return APIResponseWith<List<PartnerDTO>>.WithMessage(false, CrossHotelTooManyMessage, nameof(PartnerSearchPagedCommand.HotelId));
                 var page = Math.Max(command.PageIndex, 1);
                 var items = rows.AsQueryable().OrderByDynamic(sortBy, ascending).ThenByDescending(x => x.Id).Skip((page - 1) * size).Take(size).ToList();
                 data = APIResponseWith<List<Partner>>.WithData(items, rows.Count, size, page);
@@ -61,7 +65,7 @@ public partial class PartnerService
     /// <param name="command">Bộ lọc; cột Trạng thái và phân trang bị bỏ qua.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Ba chip.</returns>
-    /// <remarks>[Rule] Cùng hàm dựng điều kiện với SearchPaged, bỏ cột chip (Rule 16); khách sạn khác ⇒ đếm trên kết quả đọc chéo. [Side-effect] Không ghi.</remarks>
+    /// <remarks>[Rule] Cùng hàm dựng điều kiện với SearchPaged, bỏ cột chip (Rule 16); khách sạn khác ⇒ đếm trên kết quả đọc chéo, cùng trần <see cref="MaxCrossHotelRows"/>. [Side-effect] Không ghi.</remarks>
     public async Task<APIResponse<List<StatusCountDTO<EFlagStatus>>>> Count(PartnerCountCommand command, CancellationToken ct = default)
     {
         try
@@ -80,7 +84,9 @@ public partial class PartnerService
             }
             else
             {
-                var rows = await _repository.GetAllFromHotelAsync(view.HotelId, predicate, ct);
+                var rows = await LoadCrossHotelAsync(view.HotelId, predicate, CrossHotelKey(view.HotelId, command), ct);
+                if (rows is null)
+                    return APIResponseWith<List<StatusCountDTO<EFlagStatus>>>.WithMessage(false, CrossHotelTooManyMessage, nameof(PartnerCountCommand.HotelId));
                 raw = rows.GroupBy(x => x.Status).ToDictionary(g => g.Key, g => g.Count());
             }
             return APIResponseWith<List<StatusCountDTO<EFlagStatus>>>.StatusOk(StatusCountBuilder.BuildBool(raw));
@@ -169,7 +175,7 @@ public partial class PartnerService
                 return APIResponseWith<PartnerDefaultStatusDTO>.WithMessage(false, view.Error, nameof(PartnerSearchPagedCommand.HotelId));
 
             var hasDefault = view.IsCrossHotel
-                ? (await _repository.GetAllFromHotelAsync(view.HotelId, x => x.IsDefault, ct)).Count > 0
+                ? (await _repository.GetAllFromHotelAsync(view.HotelId, x => x.IsDefault, ct)).Count > 0   // tối đa MỘT dòng (UX_Partner_HotelId_IsDefault) — không cần trần
                 : await _repository.AnyAsync(x => x.IsDefault, ct);
             return APIResponseWith<PartnerDefaultStatusDTO>.StatusOk(new PartnerDefaultStatusDTO { HotelId = view.HotelId, HasDefault = hasDefault });
         }
@@ -273,4 +279,44 @@ public partial class PartnerService
 
     /// <inheritdoc />
     public Task EnsureExportHotelAsync(int? hotelId, CancellationToken ct = default) => EnsureWriteHotelAsync(hotelId, ct);
+
+    /// <summary>
+    /// Trần CỨNG số đối tác khớp bộ lọc khi ĐỌC CHÉO khách sạn khác (dev chốt 2026-12-03 — Q5 đợt rà danh mục 2, «như PartnerGroup»; A-131(2)). Hàm đọc chéo <c>GetAllFromHotelAsync</c> không phân trang ở CSDL nên nhánh đọc chéo
+    /// sắp + cắt trang trong bộ nhớ; quá trần ⇒ lỗi rõ «hãy lọc hẹp hơn» thay vì trả trang từ một tập không giới hạn. Phân trang ở CSDL cần thêm hàm vào lớp nền HotelScope (ngoài module — backlog).
+    /// </summary>
+    public const int MaxCrossHotelRows = 1000;
+
+    /// <summary>Câu báo khi đọc chéo vượt <see cref="MaxCrossHotelRows"/>.</summary>
+    private static readonly string CrossHotelTooManyMessage = $"Khách sạn đang xem có hơn {MaxCrossHotelRows} đối tác khớp bộ lọc — hãy lọc hẹp hơn theo Mã / MST, Tên, Điện thoại, Email hoặc Địa chỉ";
+
+    /// <summary>
+    /// Ảnh chụp lượt đọc chéo gần nhất TRONG request này (dịch vụ có vòng đời theo request): Xuất / các trang gọi lại <see cref="SearchPagedAsync"/> với CÙNG bộ lọc ⇒ đọc CSDL MỘT lần. Khoá = khách sạn + bộ lọc (không gồm trang / sắp xếp).
+    /// </summary>
+    private (string Key, List<Partner> Rows)? _crossHotelSnapshot;
+
+    /// <summary>Hàm làm gì: dựng khoá ảnh chụp đọc chéo từ khách sạn + các ô lọc. Tham số: khách sạn xem và lệnh lọc (Count đã đặt <c>Status = null</c>). Trả về: chuỗi khoá. Tác dụng phụ: không.</summary>
+    /// <param name="hotelId">Khách sạn đang xem.</param>
+    /// <param name="command">Lệnh lọc.</param>
+    /// <returns>Khoá.</returns>
+    private static string CrossHotelKey(int hotelId, PartnerSearchPagedCommand command)
+        => string.Join('\u001F', hotelId, command.Code, command.Name, command.TaxCode, command.Phone, command.Email, command.Address, command.Status?.ToString() ?? "-");
+
+    /// <summary>
+    /// Hàm làm gì: đọc chéo CHỈ-ĐỌC các đối tác của khách sạn <paramref name="hotelId"/> khớp <paramref name="predicate"/>, dùng lại ảnh chụp khi cùng khoá; vượt <see cref="MaxCrossHotelRows"/> ⇒ null (nơi gọi báo lỗi rõ).
+    /// Tham số: khách sạn xem, điều kiện lọc, khoá ảnh chụp, token huỷ. Trả về: danh sách (không theo dõi) hoặc null khi quá trần. Tác dụng phụ: tối đa MỘT lần đọc CSDL cho mỗi khoá trong request.
+    /// </summary>
+    /// <param name="hotelId">Khách sạn đang xem (khác khách sạn của vai trò).</param>
+    /// <param name="predicate">Điều kiện lọc của lưới.</param>
+    /// <param name="key">Khoá ảnh chụp (<see cref="CrossHotelKey"/>).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Các đối tác, hoặc null khi quá trần.</returns>
+    private async Task<List<Partner>?> LoadCrossHotelAsync(int hotelId, System.Linq.Expressions.Expression<Func<Partner, bool>> predicate, string key, CancellationToken ct)
+    {
+        if (_crossHotelSnapshot is not { } snapshot || snapshot.Key != key)
+        {
+            snapshot = (key, await _repository.GetAllFromHotelAsync(hotelId, predicate, ct));
+            _crossHotelSnapshot = snapshot;
+        }
+        return snapshot.Rows.Count > MaxCrossHotelRows ? null : snapshot.Rows;
+    }
 }

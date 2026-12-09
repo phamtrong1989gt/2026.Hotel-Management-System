@@ -1,0 +1,65 @@
+<!-- orders/guest-report-orders.component.html — M6 «Báo cáo theo đơn» (analytics-dashboard «xuất sổ»: thanh chọn báo cáo · hàng lọc sm · thẻ kết quả g-simple-table + hàng Tổng; UI/UX HOÃN, không CSS riêng).
+     Cột Tác vụ: «Chi tiết» (M7, quyền Detail) · «Mở Folio» (CHỈ khi có quyền Folio/Index). Chú thích luỹ kế dưới bảng (R-15-19-18). -->
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'receipt_long'" [title]="'guest-report.orders.title' | translate" />
+    <app-guest-report-tabs [kind]="kind" />
+    <app-guest-report-toolbar [host]="this">
+      <ct-date-range class="input-sm mb-0" label="guest-report.range" [ngModelFrom]="asDate(filter.fromDate)" [ngModelTo]="asDate(filter.toDate)" [maxDate]="maxDate!"
+        (ngModelChangeFrom)="setDay('fromDate', $event)" (ngModelChangeTo)="setDay('toDate', $event)" (enter)="view()" />
+      <ct-choice-group class="input-sm" size="sm" [stretch]="false" [ariaLabel]="'guest-report.orders.basisMode' | translate" [dataSource]="basisOptions"
+        [ngModel]="filter.basisMode" (ngModelChange)="setField('basisMode', +$event)" />
+      <ct-choice-group class="input-sm" size="sm" [stretch]="false" [ariaLabel]="'guest-report.orders.status' | translate" [dataSource]="statusOptions"
+        [ngModel]="filter.orderStatus" (ngModelChange)="setField('orderStatus', +$event)" />
+      <ct-select-for-api-multi class="input-sm mb-0" [dataSource]="partnerSearchUrl" valueField="id" nameField="name" [filteredOptions]="partnerInitial$" [selectedValue]="filter.partnerIds"
+        [selectedItems]="partnerItems" [label]="'guest-report.orders.partners' | translate" [placeholder]="'guest-report.all' | translate"
+        [placeholderLabel]="'guest-report.orders.partnerSearch' | translate" (valueChange)="selectPartners($event)"></ct-select-for-api-multi>
+      <ct-textbox class="input-sm mb-0" [label]="'guest-report.orders.roomCode' | translate" [maxlength]="50" [ngModel]="filter.roomCode" (ngModelChange)="setField('roomCode', $event ?? '')" (enter)="view()" />
+    </app-guest-report-toolbar>
+    @if (partnersFailed) {
+      <p class="g-note g-note--warn g-m-0"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'guest-report.orders.partnersFailed' | translate }}</span></p>
+    }
+
+    <section class="g-card g-card--titled">
+      <div class="g-card__header">
+        <div class="g-stack g-stack--xs g-min-w-0">
+          <h3 class="g-card__title g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'guest-report.orders.title' | translate }}</span></h3>
+          @if (viewed && applied) {
+            <p class="g-card__subtitle">{{ 'guest-report.rangeLine' | translate: { from: dmy(applied.fromDate), to: dmy(applied.toDate), n: result?.totalRows ?? 0 } }}</p>
+          }
+        </div>
+      </div>
+      <div class="g-card__body g-stack">
+        @if (!viewed) {
+          <g-empty-state icon="query_stats" title="guest-report.notViewed" />
+        } @else if (failed) {
+          <g-error-state [title]="failedMessage || ('guest-report.loadFailed' | translate)" [retryLabel]="'guest-report.retry' | translate" (retry)="retry()" />
+        } @else if (isProcess.listDataTable && !result) {
+          <g-skeleton [rows]="6" />
+        } @else {
+          @if (isProcess.listDataTable) { <mat-progress-bar mode="indeterminate" /> }
+          <g-simple-table [columns]="columns" [rows]="listData" [footer]="report?.total" footerLabelColumn="bookingReference" [sttOffset]="sttStart" caption="guest-report.orders.title" emptyText="guest-report.empty">
+            <ng-template gSimpleCell="actions" let-row>
+              @if (row.reservationId && canOpen(row)) {
+                <g-button size="sm" type="text" color="neutral" icon="list_alt" iconOnly [ariaLabel]="'guest-report.orders.openDetail' | translate: { code: row.bookingReference }"
+                  [attr.title]="'guest-report.orders.openDetail' | translate: { code: row.bookingReference }" (click)="openDetail(row)" />
+              }
+              @if (row.reservationId && folioAllowed) {
+                <g-button size="sm" type="text" color="neutral" icon="open_in_new" iconOnly [ariaLabel]="'guest-report.orders.openFolio' | translate"
+                  [attr.title]="'guest-report.orders.openFolio' | translate" (click)="openFolio(row)" />
+              }
+            </ng-template>
+          </g-simple-table>
+          @for (n of notes; track $index) {
+            <p class="g-note g-note--info g-m-0"><mat-icon>info</mat-icon><span class="g-note__body">{{ n }}</span></p>
+          }
+        }
+        <mat-paginator class="paginator-table" [hidden]="!viewed || failed" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </div>
+    </section>
+
+    @if (printData) {
+      <app-guest-report-print [data]="printData" [kind]="kind" (closed)="closePrint()" />
+    }
+  </div>
+</div>

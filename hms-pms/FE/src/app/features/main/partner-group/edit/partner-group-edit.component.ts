@@ -4,7 +4,10 @@
 //     = 0 ⇒ hộp xác nhận chuẩn «Xóa nhóm đối tác '[Mã]'?» (`[confirmMessage]`) → `deleteApi` chuẩn của base. BE Delete tự đếm lại (không tin giao diện) — R-03-01-13/14.
 //   • NGỪNG SỬ DỤNG (R-03-01-12): KHÔNG đếm, KHÔNG hộp cảnh báo, KHÔNG g-note — tắt công tắc rồi Lưu là ghi thẳng (khác Zone / Floor). Cờ Nhóm OTA đổi mọi lúc, không hộp xác nhận (R-03-01-16).
 //   • Lỗi trùng Mã / Tên hiện DƯỚI ĐÚNG Ô (R-03-01-8): BE lõi gắn khoá `field` ("Code" / "Name") vào phong bì «Mã nhóm đối tác 'X' đã tồn tại» ⇒ `g-dialog-footer` đặt `{ server }` lên ô `code` / `name` và `ct-textbox` tự hiện dưới ô.
-//   • PAYLOAD ĐỦ TRƯỜNG (lessons #13): `saveApi` dựng lệnh bằng hàm thuần `buildWritePayload` — luôn gửi `isOta` + `status` (boolean thật), `code`, `name`, `id` (khi Sửa) và `hotelId` = khách sạn màn đang XEM (đối chiếu ở máy chủ, A-88; null = không gửi).
+//   • PAYLOAD ĐỦ TRƯỜNG (lessons #13): `saveApi` dựng lệnh bằng hàm thuần `buildWritePayload` — luôn gửi `isOta` + `status` (boolean thật), `code`, `name`, `id` (khi Sửa) và `hotelId` = `writeHotelId` (khách sạn đang xem, hoặc khách sạn của vai trò đã biết lúc mở — `writeHotelIdOf`; đối chiếu ở máy chủ, A-88 / A-145).
+//   • KHOÁ LẠC QUAN (A-140 C2): Sửa gửi thêm `expectedUpdatedDate` (mốc của `data.dto` lúc GỬI — hàm dùng chung `withEditStamp`); ERR-STATE ⇒ nạp lại bản mới nhất. «Lưu» giữ hộp: footer lõi thay `data.dto` bằng bản vừa lưu ⇒ lần sau gửi mốc mới.
+//   • ĐỔI KHÁCH SẠN KHI HỘP MỞ (A-145, khuôn booking-status / floor): `hotelId` của lệnh = khách sạn đã biết LÚC MỞ (`writeHotelId`, khác null) ⇒ máy chủ 403 khi lệch; đơn vị của vai trò đổi THẬT (`!sameHotel`) ⇒ `hotelChanged`,
+//     kiểm lại SAU MỖI await (đếm tham chiếu, Edit) — không gửi Lưu / Xoá, không nạp lại bản ghi của khách sạn cũ; báo `partner-group.hotelChanged`.
 //   • Kiểm ô: `notBlank` (chuỗi toàn khoảng trắng ⇒ lỗi `required`); Mã KHÔNG có luật tập ký tự.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
@@ -17,9 +20,11 @@ import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
+import type { ContextChange } from '@core/services/role-context.service';
 import { PartnerGroupCommand, PartnerGroupDTO } from '../partner-group.model';
 import { PartnerGroupService } from '../partner-group.service';
-import { buildWritePayload } from '../partner-group.util';
+import { buildWritePayload, type PartnerGroupWritePayload } from '../partner-group.util';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 
 @Component({
   selector: 'app-partner-group-edit',
@@ -38,11 +43,11 @@ export class PartnerGroupEditComponent
   /** Bộ «đếm trước rồi xác nhận» dùng chung của lõi (recipe fe-patterns §B24): dựng ở khởi tạo trường (trong ngữ cảnh inject) để lấy MatDialog · RESPONSE_ADAPTER · GSnackbarService · TranslateService. */
   private readonly refConfirm = createCountConfirm();
 
-  /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; Nhóm OTA không tick, Trạng thái bật sẵn — PRD §12). `viewedHotelId` do màn danh sách truyền (khách sạn đang xem). */
+  /** Dựng hộp Thêm / Sửa: gắn service + dialogRef vào base và khai form (ô + validator khớp model.yaml / command BE; Nhóm OTA không tick, Trạng thái bật sẵn — PRD §12). `writeHotelId` do màn danh sách truyền (`writeHotelIdOf` — khác null khi đã biết khách sạn của vai trò). */
   constructor(
     dialogRef: MatDialogRef<PartnerGroupEditComponent>,
     @Inject(MAT_DIALOG_DATA)
-    public override data: { command: PartnerGroupCommand; dto: PartnerGroupDTO; roleKey: any; modulePrefix: string; moduleName: string; tableColumnSettingKey: string; historyObjectNames?: string[]; viewedHotelId?: number | null },
+    public override data: { command: PartnerGroupCommand; dto: PartnerGroupDTO; roleKey: any; modulePrefix: string; moduleName: string; tableColumnSettingKey: string; historyObjectNames?: string[]; writeHotelId?: number | null },
     injector: Injector,
   ) {
     super(injector, PartnerGroupService, dialogRef);   // TOKEN lớp service (base tự injector.get) — KHÔNG truyền instance
@@ -69,6 +74,30 @@ export class PartnerGroupEditComponent
     return this.data?.command?.id ?? this.data?.dto?.id ?? 0;
   }
 
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-145, A-140 C7, lessons #25 — khuôn booking-status / floor) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi và số đếm thuộc khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Ngữ cảnh đổi khi hộp đang mở (lõi gọi): làm mới tài khoản CÙNG đơn vị ⇒ bỏ qua; đơn vị khác lúc mở ⇒ bật `hotelChanged`. Tham số: `change` sự kiện ngữ cảnh. */
+  protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
+  }
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('partner-group.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (`service.delete`) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
   // ── LƯU (Create / Edit) ─────────────────────────────────────────────────────
 
   /**
@@ -76,10 +105,22 @@ export class PartnerGroupEditComponent
    * (lỗi trùng Mã / Tên mang `field` ⇒ footer đặt lỗi lên đúng ô, không toast, giữ hộp). KHÔNG đếm tham chiếu, KHÔNG hộp xác nhận kể cả khi tắt công tắc Trạng thái (R-03-01-12). Tác dụng phụ: gọi Create / Edit.
    */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
-    const payload = buildWritePayload(this.form.getRawValue(), this.data?.viewedHotelId ?? null, isEdit);
-    return firstValueFrom(isEdit ? this.service.edit(payload) : this.service.create(payload));
+    const payload = buildWritePayload(this.form.getRawValue(), this.data?.writeHotelId ?? null, isEdit);
+    return isEdit ? this.submitEdit(payload) : firstValueFrom(this.service.create(payload));
   };
+
+  /**
+   * Sửa với khoá lạc quan (A-140 C2): thân + `expectedUpdatedDate` đọc từ bản ghi HIỆN TẠI của hộp (`data.dto` — sau «Lưu» giữ hộp, footer lõi đã thay bằng bản vừa lưu ⇒ mốc MỚI).
+   * Máy chủ báo ERR-STATE (người khác đã sửa / bật-tắt hàng loạt) ⇒ nạp lại bản mới nhất (footer toast câu của máy chủ). Trả về: phong bì cho footer. Tác dụng phụ: PUT Edit; có thể GET GetById.
+   */
+  private async submitEdit(payload: PartnerGroupWritePayload): Promise<any> {
+    const res = await firstValueFrom(this.service.edit(withEditStamp(payload, this.data?.dto)));
+    if (this.hotelChanged) return res;   // khách sạn đổi trong lúc chờ Edit ⇒ KHÔNG nạp lại (GetById sẽ đọc khách sạn mới — lessons #25)
+    if (isStaleReply(this.responseAdapter.mutation(res))) this.initFormWithDto((form, data) => { }, (form, rs, data) => { }, PartnerGroupCommand);
+    return res;
+  }
 
   // ── XOÁ (G3) ────────────────────────────────────────────────────────────────
 
@@ -91,7 +132,10 @@ export class PartnerGroupEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
-    return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'partner-group.deleteBlocked' });
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
+    const gate = await this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'partner-group.deleteBlocked' });
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };   // khách sạn đổi trong lúc đếm ⇒ không mở hộp xác nhận (kiểm lại SAU await)
+    return gate;
   };
 
   /** Câu hỏi của hộp xác nhận xoá chuẩn của footer (G3): nêu Mã nhóm đang sửa + lời nhắc «chưa có đối tác, đơn hay bảng giá nào tham chiếu; xoá xong mã và tên dùng lại được». */

@@ -30,17 +30,17 @@ public sealed class ZoneDuplicateByHotelTests : IDisposable
         sameName.Status.Should().BeFalse();
         sameName.Field.Should().Be("Name");
 
-        var stop = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = first, Code = "KV01", Name = "Khu A", Type = EZoneType.Hotel, Status = false });
+        var stop = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = first, Code = "KV01", Name = "Khu A", Type = EZoneType.Hotel, Status = false });
         stop.Status.Should().BeTrue();   // chưa có tầng / phòng ⇒ ngừng sử dụng được
         var stillHeld = await _rig.Request(ZoneServiceRig.Dept1).Service.Create(ZoneServiceRig.NewZone("KV01", "Khu moi"));
         stillHeld.Status.Should().BeFalse("khu vực chỉ Ngừng sử dụng vẫn giữ chỗ Mã / Tên (R-02-02-4)");
         stillHeld.Field.Should().Be("Code");
 
         var other = await _rig.CreateZoneAsync(ZoneServiceRig.Dept1, "KV02", "Khu B");
-        var takeCode = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = other, Code = "kv01", Name = "Khu B", Type = EZoneType.Hotel, Status = true });
+        var takeCode = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = other, Code = "kv01", Name = "Khu B", Type = EZoneType.Hotel, Status = true });
         takeCode.Status.Should().BeFalse("Sửa sang Mã của khu vực khác ⇒ trùng");
         takeCode.Field.Should().Be("Code");
-        var keepSelf = await _rig.Request(ZoneServiceRig.Dept1).Service.Edit(new() { Id = other, Code = "KV02", Name = "Khu B moi", Type = EZoneType.Hotel, Status = true });
+        var keepSelf = await _rig.Request(ZoneServiceRig.Dept1).EditStamped(new() { Id = other, Code = "KV02", Name = "Khu B moi", Type = EZoneType.Hotel, Status = true });
         keepSelf.Status.Should().BeTrue("kiểm trùng LOẠI TRỪ chính bản ghi đang sửa");
 
         var removed = await _rig.Request(ZoneServiceRig.Dept1).Service.Delete(first);

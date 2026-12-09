@@ -61,6 +61,12 @@ public sealed class ProductServiceRig : IDisposable
 
     public FakeAuthorizedUserResolver Users { get; }
 
+    /// <summary>Mức cô lập mà dịch vụ xin cho từng giao dịch (theo thứ tự) — test Serializable (A-140 C3 / A-142).</summary>
+    public List<System.Data.IsolationLevel> Isolations { get; } = [];
+
+    /// <summary>Việc chạy MỘT lần ở ĐẦU thân giao dịch kế tiếp (bên TRONG giao dịch) — dựng ca «người khác ghi chen» / bế tắc giả; tự xoá sau khi chạy.</summary>
+    public Action<ProbeOperationalContext>? InsideNextTransaction { get; set; }
+
     public ProductRequest Request(int departmentId)
     {
         var db = new ProbeOperationalContext(new DbContextOptionsBuilder<OperationalContext>().UseSqlite(Connection).Options);
@@ -72,7 +78,7 @@ public sealed class ProductServiceRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new App.Tests.PMS.Modules.Zone.IsolationRecorder(new TransactionExecutor(db), Isolations, () => { var inside = InsideNextTransaction; InsideNextTransaction = null; inside?.Invoke(db); });
         var serviceLog = new ListLogger<ProductService>();
         var response = new ResponseService(mapper, new NoOpUserMappingService());
         var batch = new BatchActionExecutor(
@@ -130,7 +136,12 @@ public sealed class ProductServiceRig : IDisposable
         {
             Id = current.Id, Code = current.Code, Name = current.Name, UnitId = current.UnitId, MinimumInventory = current.MinimumInventory, MaximumInventory = current.MaximumInventory,
             ServiceIds = [.. current.ServiceIds], Status = current.Status,
+            ExpectedUpdatedDate = CatalogEditStamp.Of(current.UpdatedDate, current.CreatedDate),   // như giao diện: gửi lại mốc của bản vừa nạp (A-142)
         };
+
+    /// <summary>Lệnh ĐỔI GIÁ mang mốc của bản vừa nạp <paramref name="current"/> (như hộp Đổi giá — A-142).</summary>
+    public static EditProductPricingCommand PricingOf(App.Modules.PMS.Application.DTO.ProductDTO current, decimal price, decimal importPrice, bool useWarehouse)
+        => new() { Id = current.Id, Price = price, ImportPrice = importPrice, UseWarehouse = useWarehouse, ExpectedUpdatedDate = CatalogEditStamp.Of(current.UpdatedDate, current.CreatedDate) };
 
     public async Task<App.Modules.PMS.Application.DTO.ProductDTO> CreateAsync(int departmentId, CreateProductCommand command)
     {

@@ -4,7 +4,7 @@
      MAIN_WAREHOUSE_CODE_LOCKED và câu «Kho đang là kho xuất của dịch vụ …» (USED_BY_ACTIVE_SERVICE; nêu ≤ 10 mã dạng chữ — .ts, `usedByActiveServiceResult`).
      KHO CHÍNH (GAP G3 — `lockedWhen` chưa có trong SLS): ô Mã + công tắc khoá THẬT từ .ts (`disable()` trước khi dựng controlOptions), dải `g-note` nêu lý do ở ĐẦU hộp, nút «Xoá» ẨN (`[roleDelete]` rỗng ⇒ footer không vẽ nút).
      Nút «Xoá» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
-     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-02-16-6) ⇒ chỉ còn Đóng · Xoá (khi sửa, kho thường) · Lưu & đóng. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-02-16-6 «Lưu xong đóng hộp»): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="warehouse" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -23,4 +23,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isMain ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="isMain ? '' : data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />

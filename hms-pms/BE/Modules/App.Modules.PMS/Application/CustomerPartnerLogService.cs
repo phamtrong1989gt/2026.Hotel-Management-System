@@ -20,7 +20,7 @@ public sealed class CustomerPartnerLogService : ILogService
     /// <summary>Tên trường module Đối tác dùng ở nhật ký của lần thêm (<c>PartnerService.BuildCreateLogLines</c>).</summary>
     private static readonly HashSet<string> _fieldLabels = new(StringComparer.Ordinal)
     {
-        "Nhóm nguồn khách", "Mã", "Tên", "Mã số thuế", "Điện thoại", "Email", "Địa chỉ", "Trạng thái", "Đối tác mặc định",
+        "Nhóm đối tác", "Mã", "Tên", "Mã số thuế", "Điện thoại", "Email", "Địa chỉ", "Trạng thái", "Đối tác mặc định",
     };
 
     private readonly ILogService _inner;

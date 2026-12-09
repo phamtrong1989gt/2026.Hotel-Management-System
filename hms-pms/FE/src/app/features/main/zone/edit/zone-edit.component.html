@@ -1,10 +1,10 @@
 <!-- zone-edit.component.html — M2 «Hộp thêm / sửa khu vực» (screens.yaml ZoneForm: dialog-md, 4 ô < 5 ⇒ MỘT khối kind:form không tiêu đề, bốn hàng xếp dọc như hình phác — gate C30 không buộc chia nhóm; M2 đơn giản ⇒ KHÔNG nợ UI/UX).
      <g-dialog-header> (+ [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + MỘT <section class="g-fg"> (`.g-form-row.g-form-row--1` = 1 cột ⇒ bốn ô xếp dọc) + <g-dialog-footer>.
      Lỗi TRÙNG Mã / Tên (R-02-02-6) KHÔNG cần mat-error tay: BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và `ct-textbox` tự hiện dưới ô. Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09).
-     Ô chọn Loại + công tắc Trạng thái KHÔNG tự hiện khoá `server` (ZONE_HAS_ROOMS gắn ô Loại, CHILD_ACTIVE gắn ô Trạng thái) ⇒ chiếu `g-field__note--warn` dưới ô (cùng cách module Hotel); mỗi ô nằm trong `.g-field` để ghi chú dính liền ô.
+     Lỗi máy chủ theo trường của ô chọn Loại (ZONE_HAS_ROOMS) và công tắc Trạng thái (CHILD_ACTIVE) do control LÕI tự hiện dưới ô (khoá `server`, ui/forms 1.20.0) — KHÔNG chiếu tay (UL34); mỗi ô nằm trong `.g-field` để dải gợi ý dính liền ô.
      GAP G4 (khoá node `field` không có hint / note) ⇒ DỰNG TAY hai dải `g-note g-note--warn` (cùng cách hotel-edit «deactivatedNote»): (a) dưới ô Loại khi Loại = Khác (R-02-02-8, không chặn); (b) dưới công tắc khi tắt công tắc mà còn tầng / phòng đang Sử dụng (R-02-02-11) — KHÔNG nút chuyển màn (dev chốt 2026-11-22).
      Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): M3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
-     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-02-02-3 đổi theo bộ list chuẩn) ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-02-02-3 «Lưu xong đóng hộp»): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. M4 chạy trong `saveApi` (.ts), không có phần tử HTML riêng. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="holiday_village" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -14,9 +14,6 @@
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
         <div class="g-field">
           <ct-field type="select" [options]="controlOptions.type" [dataSource]="categoryData?.zoneTypes" />
-          @if (typeError) {
-            <p class="g-field__note g-field__note--warn">{{ typeError }}</p>
-          }
           @if (isOtherType) {
             <div class="g-note g-note--warn">
               <mat-icon>info</mat-icon>
@@ -31,12 +28,10 @@
               <mat-icon>info</mat-icon>
               <div class="g-note__body"><span>{{ 'zone.note.childActive' | translate: { floors: block.floors, rooms: block.rooms } }}</span></div>
             </div>
-          } @else if (statusError) {
-            <p class="g-field__note g-field__note--warn">{{ statusError }}</p>
           }
         </div>
       </div>
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

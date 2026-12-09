@@ -383,7 +383,7 @@ Tên quyền = `Controller/Action` ở SSO (A-09, R67); mã `M02-F09-VIEW/-ADD/-
 | Delete · BatchDelete | `[AuthorizePermission("Delete")]` |
 | Export (cả dòng đã chọn) | `[AuthorizePermission("Export")]` |
 
-Quyền cần đăng ký ở SSO (`permission_registry: sso`, `@AppCode = hms`; script do bước BE dựng, dev tự chạy): `ServiceType/Index`, `ServiceType/Detail`, `ServiceType/Edit`, `ServiceType/Delete`, `ServiceType/Export`. Khung Nhập Excel dùng `Edit` (như #3) — KHÔNG sinh quyền `Import` riêng nên KHÔNG có DEVIATION về quyền. `Detail` được đăng ký theo bộ mặc định nhưng KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11) `[AI-PROPOSED]`. Prompt module (13-ServiceType.md) ghi "KHÔNG `Export` / `Import`" — bị quyết định 2 của prep-prompt (dev, 2026-11-22) ghi đè.
+Quyền cần đăng ký ở SSO (`permission_registry: sso`, `@AppCode = hms`; script do bước BE dựng, dev tự chạy): `ServiceType/Index`, `ServiceType/Edit`, `ServiceType/Delete`, `ServiceType/Export`. Khung Nhập Excel dùng `Edit` (như #3) — KHÔNG sinh quyền `Import` riêng nên KHÔNG có DEVIATION về quyền. `ServiceType/Detail` ĐÃ BỎ 2026-12-03 (A-145, dev chốt; decisions #11 đổi): KHÔNG endpoint nào dùng (màn xem riêng không có — danh mục, D11); CSDL SSO đã chạy bản cũ gỡ bằng khối «A-145 — gỡ Detail thừa» cuối sso-068. Prompt module (13-ServiceType.md) ghi "KHÔNG `Export` / `Import`" — bị quyết định 2 của prep-prompt (dev, 2026-11-22) ghi đè.
 
 ## 8. State machine
 
@@ -456,8 +456,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.11 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
 - **Trigger:** `Service` mới trỏ tới loại ngay sau lần đếm, trước khi Lưu / Xoá / Xoá hàng loạt.
-- **Detection:** máy chủ đếm lại ngay trước khi ghi, trong cùng giao dịch.
-- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.5 / 9.8. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
+- **Detection:** máy chủ đếm lại ngay trước khi ghi, TRONG CHÍNH giao dịch ghi ở mức `Serializable` (A-140 C3, lessons #26): Xoá đơn, Sửa (kể cả Ngừng sử dụng) mở giao dịch `IsolationLevel.Serializable`; Xoá hàng loạt (Atomic) đếm trong `ValidateInTransaction` của bộ chạy lô (giao dịch lô `Serializable`) — KHÔNG đếm ở bước kiểm trước giao dịch.
+- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.5 / 9.8. Không có khoá ngoại vật lý (A-60): khoá khoảng của phép đếm giữ tới khi commit nên bản ghi tham chiếu chen vào phải CHỜ (không còn khe hở); hai giao dịch tranh chấp có thể bế tắc ⇒ một bên bị huỷ cả lượt, KHÔNG ghi gì, người dùng làm lại (sửa 2026-12-01 theo A-140 C3).
 - **Confidence:** ⚠️ Verify
 
 ### 9.12 Cỡ trang mặc định 50, tối đa 100
@@ -508,6 +508,13 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Handling:** MỌI hàm của module báo "Đơn vị hiện tại chưa được gán khách sạn" (HOTEL_NOT_ASSIGNED, 400) — fail-closed, không ghi, không trả dữ liệu; khung giao diện cần nhánh riêng cho ba mã lỗi khách sạn (README PMS — nợ FE của chủ FE).
 - **Confidence:** ✅ Cert (hành vi H1) · ⚠️ Verify (chưa kiểm với CSDL / pipeline thật)
 
+### 9.20 Sửa bản ghi người khác vừa đổi (ERR-STATE)
+- **Trigger:** hai người cùng mở hộp Sửa cùng một loại dịch vụ; người thứ nhất Lưu (hoặc Đặt Sử dụng / Ngừng sử dụng hàng loạt chạy) trước khi người thứ hai Lưu.
+- **Detection:** lệnh Sửa mang `ExpectedUpdatedDate` = mốc `UpdatedDate` (chưa sửa ⇒ `CreatedDate`) lúc mở hộp; máy chủ so theo tick với mốc đang lưu, và `UpdatedDate` là concurrency token nên người khác ghi chen giữa lúc so và lúc lưu cũng bị bắt (A-140 C2).
+- **Handling:** Reject ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (trường `ExpectedUpdatedDate`), KHÔNG ghi, KHÔNG nhật ký; giao diện báo câu đó và nạp lại bản mới nhất vào hộp. «Lưu» giữ hộp mở dùng mốc của bản vừa lưu nên lần lưu thứ hai của CHÍNH người dùng không bị chặn. Thiếu mốc ⇒ 400 «Thiếu mốc thời gian…». Bị chọn làm nạn nhân deadlock (1205) ở giao dịch SERIALIZABLE của Thêm / Sửa / Xoá ⇒ «Dữ liệu vừa được người khác đổi cùng lúc — chưa ghi gì. Hãy tải lại rồi thử lại.», không ghi; hàng loạt: dòng mang mã CONCURRENT_WRITE (deadlock) / ERR-STATE (ghi chen).
+- **Khe hàng loạt — ĐÃ ĐÓNG 2026-12-03 (A-145, dev chốt):** Đặt Ngừng sử dụng HÀNG LOẠT vẫn chạy từng dòng (không atomic) nhưng MỖI dòng một giao dịch SERIALIZABLE (PerRow) ĐẾM LẠI dịch vụ đang Sử dụng ngay trước khi ghi ⇒ dịch vụ được bật / thêm chen vào giữa bước kiểm của bộ chạy lô và lúc ghi vẫn bị chặn HAS_ACTIVE_CHILD; mốc lô (Đặt Sử dụng và Ngừng) = `CatalogEditStamp.Next(…, ctx.Now)` (luôn tăng). Xoá: người khác sửa / bật-tắt bản ghi giữa lúc nạp và lúc xoá (concurrency token) ⇒ đọc lại: còn ⇒ ERR-STATE (không xoá, giao diện nạp lại), mất ⇒ «Dữ liệu không tồn tại».
+- **Confidence:** ✅ Cert (A-140, dev «chốt hết theo đề xuất»; review N1 / N8)
+
 ## 10. Notes
 
 - **Nguồn quy tắc:** `F-02-09-loai-dich-vu.md` R-02-09-1…23 (dẫn BR-M02-xxx ở cột nguồn từng dòng §6 / §9).
@@ -520,12 +527,12 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Mã lỗi** (REQUIRED, LENGTH, DUPLICATE, PAYMENT_KIND_INVALID, HOTEL_MISMATCH, NOT_FOUND, KEY_ATTRIBUTE_LOCKED, HAS_ACTIVE_CHILD, IN_USE, IMPORT_*): tên gợi ý của F-02-09; `APIResponse.ErrorCode` là enum đóng của lõi, FE phân biệt lỗi nghiệp vụ bằng `Status` + `Message` + `Field`. Hợp đồng ghi đúng CÂU báo; tên mã giữ làm nhãn truy vết (GAP khung — cùng #3 G1).
 - **Danh sách (list):** đầu trang: `Thêm loại` (chính), `Xuất Excel`, `Nhập Excel`, `Lịch sử` (nút lõi), trợ giúp; ô chọn dòng ĐẦU TIÊN; chọn xong hiện menu `Hành động (N)` + `✕ Bỏ chọn`; hàng chip trạng thái; lưới ≤ 8 cột; tìm ở TIÊU ĐỀ CỘT, không ô tìm nhanh; rỗng chưa có dữ liệu: "Khách sạn chưa có loại dịch vụ" + nút "Thêm loại"; rỗng do lọc: câu riêng + "Xóa bộ lọc"; lỗi tải: "Thử lại" (F-02-09 M1).
 - **`listStandard`:** KHÔNG khai `exclude` (CÓ xuất + nhập — dev chốt 2026-11-22, trái UI-02-09-5 / điểm chung C3) ⇒ không cần `reason`; `pageSize: { default: 50, max: 100 }` (LS8; R-02-09-22). Nhập Excel đi qua `IServiceTypeService.Create` (dịch vụ + repository CÓ PHẠM VI trong request HTTP có ngữ cảnh khách sạn) ⇒ KHÔNG ra ngoài lớp H1 nên không có cớ `exclude: [import]`; điều kiện đó chưa kiểm với CSDL thật `[AI-PROPOSED]`.
-- **Thao tác hàng loạt:** `BatchDelete` theo `ICrudServiceSplit` của lõi (quyền Delete, bắt `ConfirmIrreversible`, kiểm tham chiếu từng dòng bằng `Validate` một truy vấn gom); `BatchActivate` / `BatchDeactivate` (quyền Edit) khai kiểu tuỳ chỉnh (tầng 3) vì bộ đặt sẵn Activate / Deactivate đòi `Status` enum byte (GAP khung — cùng #3 G2); Deactivate có `preflight: CanDeactivate` (chặn dòng còn dịch vụ đang Sử dụng). M6 là hộp `confirm` bespoke (extraScreens, STUB, `trigger: bulk`) (GAP khung — cùng #3 G3).
+- **Thao tác hàng loạt:** `BatchDelete` theo `ICrudServiceSplit` của lõi (quyền Delete, bắt `ConfirmIrreversible`, kiểm tham chiếu từng dòng bằng `Validate` một truy vấn gom); `BatchActivate` / `BatchDeactivate` (quyền Edit) khai kiểu tuỳ chỉnh (tầng 3) vì bộ đặt sẵn Activate / Deactivate đòi `Status` enum byte (GAP khung — cùng #3 G2); Deactivate có `preflight: CanDeactivate` (chặn dòng còn dịch vụ đang Sử dụng; `Validate` gom + đếm lại trong giao dịch SERIALIZABLE của từng dòng — PerRow, A-145). M6 là hộp `confirm` bespoke (extraScreens, STUB, `trigger: bulk`) (GAP khung — cùng #3 G3).
 - **Nhập Excel:** khung lõi `CatalogImportBase<CreateServiceTypeCommand>` — `Application/Import/ServiceTypeImportService.cs`, keyed `"ServiceType"`; `GetImportSpec()` sáu cột (Gắn phòng `Required`); `BuildImportSpec(dryRun)` gọi `WithDuplicateCheck` cho Code và Name (R85 / RD-76); luật chéo trường ở lệnh nên mô phỏng bắt luôn.
 - **Hàm đếm DC-12:** hiện biết đúng một tham chiếu `Service.ServiceTypeId` (R-02-09-12, F-02-09 "Tác động bảng"); danh sách chưa chốt nơi giữ (9.17, QP-5). `Service` CHƯA `IHotelScoped` (nợ H1 — chuyển khi #15 sinh); sau đó hàm đếm tự thấy khách sạn đang làm việc (`ServiceTypeId` vốn thuộc đúng một khách sạn nên kết quả không đổi).
 - **Nhật ký:** một dòng `adm.Log` cho mỗi trường đổi, dạng "trường: cũ → mới" (A-67); thêm, sửa, xoá, nhập đều ghi cùng giao dịch (R-02-09-21); thao tác hàng loạt: xem 9.16.
 - **Giờ hệ thống:** ngày kiểm toán lấy từ đồng hồ ứng dụng; dữ liệu nạp ghi `CreatedDate = giờ UTC + 7` theo tệp bảng.
-- **Quyền SSO & script SQL:** đăng ký quyền (`ServiceType/Index · Detail · Edit · Delete · Export`) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt. KHÔNG có script nạp dữ liệu khởi tạo (R-02-09-23).
+- **Quyền SSO & script SQL:** đăng ký quyền (`ServiceType/Index · Edit · Delete · Export` — Detail bỏ, A-145) là việc chạy tay của dev (script khuôn `sso-register-functions.sql`, `@AppCode = hms`); không chạy trên CSDL thật khi chưa duyệt. KHÔNG có script nạp dữ liệu khởi tạo (R-02-09-23).
 - **Mẫu Excel xuất:** `Export/ServiceType/export.json` do bộ sinh tạo; `export.xlsx` (mẫu có tiêu đề + độ rộng) là tệp dev cung cấp — thiếu thì lõi sinh trang tính trần (R47.G WARN, không chặn).
 - **Collation:** đề xuất `Vietnamese_100_CI_AS` (A-60 ◐) — CSDL thật phải không phân biệt hoa thường ⇒ `[NEEDS CONFIRMATION: dev xác nhận collation — A-60]`.
 - **UI/UX HOÃN (Bước 1b):** M2 là màn PHỨC TẠP (6 ô · 2 nhóm có tiêu đề · 2 ô phụ thuộc · 3 ô khoá khi sửa) ⇒ không `ui-design.md`; bản CƠ BẢN theo `ux/kinds` (modal) + control / style có sẵn của lõi, không CSS riêng; nợ ghi `ui-debt.md` ở Bước 5.

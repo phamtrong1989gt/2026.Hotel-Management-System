@@ -59,6 +59,7 @@
     "bulkDelete": "Xoá hàng loạt",
     "bulkDeleteTitle": "Xoá các đối tác đã chọn",
     "bulkDeleteMessage": "Xoá các đối tác đã chọn? Đối tác mặc định và đối tác còn bản ghi khác tham chiếu sẽ được giữ lại và báo lỗi ở bảng kết quả từng dòng. Hành động này không thể hoàn tác.",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ).",
     "duplicate": {
       "title": "Cảnh báo trùng đối tác",
       "summary": "Đã có {{n}} đối tác trùng tên, mã số thuế hoặc điện thoại với đối tác này",

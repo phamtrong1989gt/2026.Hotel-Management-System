@@ -46,7 +46,7 @@ public sealed class DayPriceLookupTests : IDisposable
         result.IsAccepted.Should().BeTrue();
         result.Price.Should().BeNull();
         result.Reason.Should().Be("THIEU_GIA");
-        result.Message.Should().Be("Thiếu giá ngày 16/11/2026 của loại phòng 'DLX', nhóm nguồn khách 'Khách lẻ'");
+        result.Message.Should().Be("Thiếu giá ngày 16/11/2026 của loại phòng 'DLX', nhóm đối tác 'Khách lẻ'");
     }
 
     [Theory]

@@ -106,7 +106,7 @@ notes:
     prep-prompt nêu hành vi chứ không nêu hàm]. M6 tính MỌI dòng trong danh sách vào tổng, KỂ CẢ dòng ActiveCount > 0 (nêu «sẽ bị chặn» ở chính dòng); BatchDeactivate vẫn chặn CHILD_ACTIVE ở bảng kết quả hàng loạt dù đã xác nhận [điều phối 2026-11-22; thống nhất RoomType #10 / ServiceType #13]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6.
   batch: |
     BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom đếm Floor + Room mỗi bảng MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không còn ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá).
-    BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId; BatchDeactivate thêm Validate NoActiveChildren (CHILD_ACTIVE).
+    BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, UpdatedDate = CatalogEditStamp.Next(…, ctx.Now) (mốc không lùi, A-145) / UpdatedUser = ctx.ActorId; BatchDeactivate thêm Validate NoActiveChildren (CHILD_ACTIVE) + PerRow tự bọc Serializable đếm lại tầng / phòng đang Sử dụng trước khi ghi (A-145).
     Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). Không có cache danh mục để làm mới (entity theo khách sạn — không sqlCache).
     Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; nguồn đòi từng dòng như thao tác đơn (A-67) ⇒ DEVIATION D2 ở báo cáo bàn giao [NEEDS CONFIRMATION].
   import: |

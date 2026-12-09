@@ -1,0 +1,83 @@
+<!-- customer-copy.component.html — M12 «Sao chép hồ sơ khách về khách sạn của tôi» (dialog-xl; F-03-08 M2). Ba khối hiện tuần tự trong MỘT hộp (A Xác nhận → B Xem trước → C Kết quả), footer tự dựng.
+     Bảng = g-simple-table của lõi; tối đa CF-11 ≤ 100 dòng nên không phân trang (UI-03-08-4). Số giấy tờ nguyên văn (D90). KHÔNG ô lý do (R-03-08-25). -->
+<g-dialog-header [data]="data" [title]="'customer.copy.title' | translate: { target: data.targetHotelName }" icon="content_copy" [close]="closeDialog.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @if (topError) {
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>error</mat-icon>
+        <div class="g-note__body">
+          <span>{{ topError }}</span>
+          <g-button type="text" color="primary" size="sm" icon="refresh" [disabled]="busy" (click)="step === 'preview' ? apply() : runPreview()">{{ 'customer.retry' | translate }}</g-button>
+        </div>
+      </div>
+    }
+    <p role="status">{{ 'customer.copy.scope' | translate: { source: data.sourceHotelName, target: data.targetHotelName, n: ids.length } }}@if (preview) { {{ 'customer.copy.limit' | translate: { max: preview.limit } }} }</p>
+    @switch (step) {
+      @case ('select') {
+        <g-simple-table [columns]="selectedColumns" [rows]="data.rows" caption="customer.copy.selectedCaption" dense />
+        <div class="g-note g-note--info">
+          <mat-icon>info</mat-icon>
+          <div class="g-note__body"><span>{{ 'customer.copy.fieldsNote' | translate }}</span></div>
+        </div>
+      }
+      @case ('preview') {
+        <div class="g-cluster" role="status">
+          <span class="g-status g-status--success"><mat-icon>check_circle</mat-icon>{{ 'customer.copy.countValid' | translate: { n: counts.valid } }}</span>
+          <span class="g-status g-status--warn"><mat-icon>warning</mat-icon>{{ 'customer.copy.countDuplicate' | translate: { n: counts.duplicate } }}</span>
+          <span class="g-status"><mat-icon>person_check</mat-icon>{{ 'customer.copy.countExisting' | translate: { n: counts.existing } }}</span>
+          <span class="g-status"><mat-icon>block</mat-icon>{{ 'customer.copy.countBlocked' | translate: { n: counts.blocked } }}</span>
+        </div>
+        @if (writeCount === 0) {
+          <div class="g-note g-note--warn" role="status">
+            <mat-icon>info</mat-icon>
+            <div class="g-note__body"><span>{{ 'customer.copy.nothing' | translate }}</span></div>
+          </div>
+        }
+        <g-simple-table [columns]="previewColumns" [rows]="previewRows" caption="customer.copy.previewCaption" dense>
+          <ng-template gSimpleCell="outcome" let-row>
+            <span class="g-status" [class.g-status--success]="row.outcome === outcomes.valid" [class.g-status--warn]="row.outcome === outcomes.duplicateWarning"><mat-icon>{{ outcomeIcon(row.outcome) }}</mat-icon>{{ row.outcomeName }}</span>
+          </ng-template>
+          <ng-template gSimpleCell="detail" let-row>{{ detailOf(row) }}</ng-template>
+          <ng-template gSimpleCell="choice" let-row>
+            @if (row.outcome === outcomes.duplicateWarning) {
+              <ct-choice-group [dataSource]="choiceOptions" size="sm" [hideLabel]="true" [ariaLabel]="'customer.copy.choiceAria' | translate: { name: row.fullName }"
+                               [ngModel]="choiceOf(row)" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setChoice(row, $event)" />
+            }
+          </ng-template>
+        </g-simple-table>
+        <p class="g-field__note">{{ 'customer.copy.mayDiffer' | translate }}</p>
+      }
+      @case ('result') {
+        <div class="g-cluster" role="status">
+          <span class="g-status g-status--success"><mat-icon>check_circle</mat-icon>{{ 'customer.copy.countCopied' | translate: { n: result?.copiedCount ?? 0 } }}</span>
+          <span class="g-status"><mat-icon>skip_next</mat-icon>{{ 'customer.copy.countSkipped' | translate: { n: result?.skippedCount ?? 0 } }}</span>
+          <span class="g-status g-status--error"><mat-icon>error</mat-icon>{{ 'customer.copy.countError' | translate: { n: result?.errorCount ?? 0 } }}</span>
+        </div>
+        <g-simple-table [columns]="resultColumns" [rows]="resultRows" caption="customer.copy.resultCaption" dense>
+          <ng-template gSimpleCell="result" let-row>
+            <span class="g-status" [class.g-status--success]="row.result === resultKinds.copied" [class.g-status--error]="row.result === resultKinds.error"><mat-icon>{{ resultIcon(row.result) }}</mat-icon>{{ row.resultName }}</span>
+          </ng-template>
+          <ng-template gSimpleCell="detail" let-row>{{ resultDetailOf(row) }}</ng-template>
+        </g-simple-table>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @switch (step) {
+    @case ('select') {
+      <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="busy" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+      <g-button type="filled" color="primary" shape="pill" icon="preview" [loading]="busy" [disabled]="!canPreview" (click)="runPreview()">{{ 'customer.copy.preview' | translate }}</g-button>
+    }
+    @case ('preview') {
+      <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="busy" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+      <g-button type="outlined" color="neutral" shape="pill" icon="arrow_back" [disabled]="busy" (click)="back()">{{ 'customer.ops.back' | translate }}</g-button>
+      <g-button type="filled" color="primary" shape="pill" icon="done" [loading]="busy" [disabled]="!canApply" (click)="apply()">{{ 'customer.copy.apply' | translate }}</g-button>
+    }
+    @case ('result') {
+      <g-button type="outlined" color="neutral" shape="pill" icon="visibility" (click)="viewMine()">{{ 'customer.copy.viewMine' | translate }}</g-button>
+      <g-button type="filled" color="primary" shape="pill" icon="check" (click)="closeDialog()">{{ 'customer.close' | translate }}</g-button>
+    }
+  }
+</mat-dialog-actions>

@@ -1,0 +1,12 @@
+// parts/folio-sample-bar.component.scss — thanh dev MỎNG (một hàng, cao bằng nút sm + đệm). Token lõi; không màu / cỡ cứng, không !important, không ::ng-deep.
+:host { display: block; flex: 0 0 auto; }
+.fsb {
+  display: flex;
+  align-items: center;
+  gap: var(--g-space-2);
+  flex-wrap: wrap;
+  min-block-size: calc(32px + 2 * var(--g-space-1));
+  padding: var(--g-space-1) var(--g-space-3);
+  border-block-start: 1px dashed var(--g-color-outline-variant);
+  background: var(--g-color-surface-container-low);
+}

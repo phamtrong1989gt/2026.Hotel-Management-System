@@ -1,0 +1,33 @@
+<!-- close/complaint-close-form.component.html — M11 «Đã xử lý xong» / M12 «Mở lại khiếu nại» (form-dialog edit, dialog-md; F-13-03 M3 / M4). Dòng nhắc là `g-note` riêng ở đầu thân (UI-13-03-5), ô nhiều dòng có đếm ký tự. -->
+<g-dialog-header [data]="data" [title]="titleText" [icon]="mode === 'resolve' ? 'task_alt' : 'replay'" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+        @if (reloadable) { <g-button type="text" size="sm" icon="refresh" (click)="reloadParent()">{{ 'complaint.reload' | translate }}</g-button> }
+      </div>
+    }
+    @if (anonymizedNote) {
+      <div class="g-note g-note--warn" role="status"><mat-icon>visibility_off</mat-icon><span class="g-note__body">{{ 'complaint.resolve.anonymized' | translate }}</span></div>
+    }
+    @if (noCompensationNote) {
+      <div class="g-note" role="status"><mat-icon>info</mat-icon>
+        <span class="g-note__body">{{ compensationNoteText }}</span>
+      </div>
+    }
+    @if (mode === 'reopen') {
+      <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'complaint.reopen.consequence' | translate }}</span></div>
+    }
+    <section class="g-fg">
+      <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">{{ mode === 'resolve' ? 'fact_check' : 'replay' }}</mat-icon><span>{{ ('complaint.' + mode + '.group') | translate }}</span></h3>
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="textarea" [options]="controlOptions.note" [rows]="mode === 'resolve' ? 5 : 4" [note]="('complaint.form.noIdHint' | translate) + ' · ' + length + '/' + max" />
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
+  <g-button icon="check" [disabled]="!canSave" (click)="save()">{{ 'complaint.confirm' | translate }}</g-button>
+</mat-dialog-actions>

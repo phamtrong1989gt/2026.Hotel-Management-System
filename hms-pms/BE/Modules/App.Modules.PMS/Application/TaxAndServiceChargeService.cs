@@ -1,3 +1,4 @@
+using System.Data;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
@@ -148,8 +149,8 @@ public partial class TaxAndServiceChargeService : ITaxAndServiceChargeService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Loại / Mức / trùng cặp / DEFAULT_LEVEL_LOCKED.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm (api.yaml Edit): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-13-1) → định dạng (bắt buộc Loại / Mức / Trạng thái) → miền Loại → miền Mức THEO Loại (R-02-13-3/4/11)
-    /// → mức LÀ MẶC ĐỊNH của khách sạn mà đổi Loại / Mức hoặc tắt Trạng thái ⇒ DEFAULT_LEVEL_LOCKED dưới ô bị chặn (R-02-13-10) → trùng cặp LOẠI TRỪ chính bản ghi (R-02-13-6). Bước mặc định chạy TRONG giao dịch ghi (đọc lại Hotel ngay trước khi ghi).
+    /// [Rule] Thứ tự kiểm (api.yaml Edit): NOT_FOUND (bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> ⇒ 403, R-02-13-1) → mốc <c>ExpectedUpdatedDate</c> (thiếu ⇒ từ chối; lệch ⇒ ERR-STATE, <c>Field = ExpectedUpdatedDate</c> — A-140 C2) → định dạng (bắt buộc Loại / Mức / Trạng thái) → miền Loại → miền Mức THEO Loại (R-02-13-3/4/11)
+    /// → mức LÀ MẶC ĐỊNH của khách sạn mà đổi Loại / Mức hoặc tắt Trạng thái ⇒ DEFAULT_LEVEL_LOCKED dưới ô bị chặn (R-02-13-10) → trùng cặp LOẠI TRỪ chính bản ghi (R-02-13-6). Bước mặc định + trùng cặp + ghi chạy TRONG MỘT giao dịch SERIALIZABLE (đọc lại Hotel ngay trước khi ghi — A-145); nạn nhân bế tắc 1205 ⇒ <c>ResponseMessages.ConcurrentWrite</c>, không ghi.
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có (A-67 «một dòng mỗi trường đổi»); bật lại Trạng thái của mức mặc định KHÔNG bị chặn. <c>HotelId</c> không bao giờ đổi (lệnh không mang). Dịch vụ đã dùng mức cũ giữ nguyên số phần trăm đã lưu (R-02-13-8).
     /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-02-13-13) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
@@ -161,6 +162,12 @@ public partial class TaxAndServiceChargeService : ITaxAndServiceChargeService
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED — GetByIdAsync mặc định AsNoTracking
             if (existing == null)
                 return APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2 — mức thuế phí ảnh hưởng TIỀN, CatalogEditStamp): thiếu mốc ⇒ từ chối; mốc lệch (người khác đã đổi Loại / Mức / Trạng thái từ lúc mở hộp) ⇒ ERR-STATE, không ghi — giao diện nạp lại.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
 
             // [Guard] Status / Type / Percentage là nullable BẮT BUỘC ở lệnh sửa (không mặc định — lessons #13): thiếu ⇒ từ chối, KHÔNG ánh xạ null → giá trị mặc định lặng lẽ.
             // Đường API đã bị chặn bởi [Required] ở lệnh; guard này che đường gọi trực tiếp dịch vụ (không qua MVC).
@@ -194,10 +201,11 @@ public partial class TaxAndServiceChargeService : ITaxAndServiceChargeService
                 if ((retypes || repercents) && await _repository.AnyAsync(x => x.Id != existing.Id && x.Type == type && x.Percentage == percentage, ct))
                     return DuplicateResponse();
 
+                var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);
                 existing.Type = type;
                 existing.Percentage = percentage;
                 existing.Status = status;
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = nextStamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
@@ -205,7 +213,8 @@ public partial class TaxAndServiceChargeService : ITaxAndServiceChargeService
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-145, dev chốt — ảnh hưởng TIỀN): hàng Hotel vừa đọc ở CheckEditLockAsync bị khoá tới khi commit; phía Hotel Edit đọc lại mức TRONG giao dịch SERIALIZABLE trước khi đặt mặc định
+                                                     // ⇒ hai lượt chen nhau thì một bên chờ hoặc là nạn nhân bế tắc 1205 (⇒ ConcurrentWrite), không bao giờ «mặc định của khách sạn trỏ mức vừa tắt / đổi».
 
             if (blocked != null)
                 return blocked;
@@ -214,9 +223,16 @@ public partial class TaxAndServiceChargeService : ITaxAndServiceChargeService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời — với bảng này nghĩa là "không còn".
-            _logger.LogInformation("Mức thuế phí {LevelId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (TaxAndServiceChargeConfiguration): người khác đã sửa / bật-tắt / xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ cùng ERR-STATE như lệch mốc (A-140 C2);
+            // giao diện nạp lại (đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại»).
+            _logger.LogInformation("Mức thuế phí {LevelId} đã bị đổi / xoá bởi người khác khi lưu — trả ERR-STATE.", model.Id);
+            return APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            // Nạn nhân bế tắc 1205 (giao dịch SERIALIZABLE tranh khoá với Hotel Edit / lượt Sửa khác): SQL Server ĐÃ rollback, không ghi gì ⇒ «thử lại», không phải lỗi hệ thống (A-145).
+            _logger.LogInformation("Deadlock khi sửa mức thuế phí {LevelId} — giao dịch đã huỷ, báo người dùng thử lại.", model.Id);
+            return APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
@@ -230,8 +246,8 @@ public partial class TaxAndServiceChargeService : ITaxAndServiceChargeService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc DEFAULT_LEVEL_LOCKED khi là mức mặc định của khách sạn.</returns>
     /// <remarks>
-    /// [Rule] KHÔNG đếm tham chiếu (không có khoá ngoại tới bảng này; dịch vụ lưu SỐ phần trăm). Mức LÀ MẶC ĐỊNH của khách sạn (đọc Hotel NGAY TRƯỚC khi xoá, trong cùng giao dịch) ⇒ CHẶN, giữ bản ghi (R-02-13-10).
-    /// Bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403). Không xoá mềm, không cascade.
+    /// [Rule] KHÔNG đếm tham chiếu (không có khoá ngoại tới bảng này; dịch vụ lưu SỐ phần trăm). Mức LÀ MẶC ĐỊNH của khách sạn (đọc Hotel NGAY TRƯỚC khi xoá, trong cùng giao dịch SERIALIZABLE — A-140 C3) ⇒ CHẶN, giữ bản ghi (R-02-13-10).
+    /// Bản ghi khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403). Không xoá mềm, không cascade. DELETE chạm 0 dòng ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ «Dữ liệu không tồn tại»; nạn nhân bế tắc 1205 ⇒ ConcurrentWrite (A-145).
     /// [Side-effect] Xoá dòng <c>dbo.TaxAndServiceCharge</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<TaxAndServiceChargeDTO>> Delete(int id, CancellationToken ct = default)
@@ -254,7 +270,7 @@ public partial class TaxAndServiceChargeService : ITaxAndServiceChargeService
                 await _logService.AddLogAsync(entity.Id, $"Xóa mức thuế phí: {entity.Type.ToDisplayName()} {TaxAndServiceChargeRules.FormatPercentage(entity.Percentage)}%");
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);   // SERIALIZABLE (lessons #26, A-140 C3): hàng Hotel vừa đọc bị khoá tới khi commit — đổi mức mặc định của khách sạn không chen được giữa lúc kiểm và lúc xoá
 
             if (blocked != null)
                 return blocked;
@@ -263,10 +279,23 @@ public partial class TaxAndServiceChargeService : ITaxAndServiceChargeService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời — mục tiêu đã đạt: "không còn".
-            _logger.LogInformation("Mức thuế phí {LevelId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE chạm 0 dòng: hàng đã bị xoá (mục tiêu đã đạt — «không còn») HOẶC người khác vừa sửa (UpdatedDate là concurrency token) ⇒ hàng còn ⇒ ERR-STATE, không xoá.
+            _logger.LogInformation("Mức thuế phí {LevelId} đã bị đổi / xoá bởi người khác khi xoá.", id);
+            return await _repository.AnyAsync(x => x.Id == id, CancellationToken.None)
+                ? APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage)
+                : APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, ResponseMessages.NotFound);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            // Nạn nhân bế tắc 1205 của giao dịch SERIALIZABLE (A-145): SQL Server ĐÃ rollback, bản ghi còn nguyên ⇒ «thử lại», không phải lỗi hệ thống.
+            _logger.LogInformation("Deadlock khi xoá mức thuế phí {LevelId} — giao dịch đã huỷ, báo người dùng thử lại.", id);
+            return APIResponseWith<TaxAndServiceChargeDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TaxAndServiceChargeDTO>(ex); }
     }
+
+    /// <summary>Hàm làm gì: có phải nạn nhân bế tắc 1205 không (dùng <see cref="SqlConcurrencyErrors.IsDeadlock"/> của lõi — kể cả khi bị bọc trong <c>DbUpdateException</c>); huỷ request KHÔNG tính. Tham số: <paramref name="ex"/> — ngoại lệ bắt được. Trả về: true ⇒ báo ConcurrentWrite. Tác dụng phụ: không.</summary>
+    /// <param name="ex">Ngoại lệ bắt được.</param>
+    /// <returns>Là nạn nhân bế tắc.</returns>
+    private static bool IsDeadlockVictim(Exception ex) => ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex);
 }

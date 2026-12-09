@@ -130,7 +130,8 @@ test('chặn Lưu: khách sạn đã đổi, sửa chưa nạp bản đầy đ�
 test('thân lệnh Thêm / Sửa LUÔN đủ trường (lessons #13); Email = 0 và 0 ngày giữ nguyên; isActive không phải bool ⇒ null', () => {
   const raw = { triggerCode: 2, channel: 0, templateId: 9, leadOffset: 0, sendAtTime: '09:00:00', isActive: true };
   assert.deepEqual(u.buildCreatePayload(raw), { triggerCode: 2, channel: 0, templateId: 9, leadOffset: 0, sendAtTime: '09:00', isActive: true, confirmWarnings: false });
-  assert.deepEqual(u.buildEditPayload(raw, 5, { warnings: true }), { id: 5, triggerCode: 2, channel: 0, templateId: 9, leadOffset: 0, sendAtTime: '09:00', isActive: true, confirmWarnings: true });
+  assert.deepEqual(u.buildEditPayload(raw, 5, { warnings: true }), { id: 5, triggerCode: 2, channel: 0, templateId: 9, leadOffset: 0, sendAtTime: '09:00', isActive: true, expectedUpdatedDate: null, confirmWarnings: true });
+  assert.equal(u.buildEditPayload({ ...raw, expectedUpdatedDate: '2026-12-01T10:30:00.1234567' }, 5).expectedUpdatedDate, '2026-12-01T10:30:00.1234567', 'mốc gửi NGUYÊN chuỗi (A-140 C2)');
   assert.equal(u.buildEditPayload({ ...raw, isActive: undefined }, 5).isActive, null);
   assert.equal(u.buildEditPayload({ ...raw, isActive: 'true' }, 5).isActive, null);
   assert.equal(u.buildCreatePayload({ ...raw, isActive: undefined }).isActive, false);
@@ -149,6 +150,16 @@ test('gộp với bản vừa đọc lại (lessons #20): ô chưa chạm lấy 
   const all = u.mergeWithFresh(raw, new Set(['templateId', 'leadOffset', 'sendAtTime', 'isActive']), fresh);
   assert.deepEqual([all.templateId, all.leadOffset, all.sendAtTime, all.isActive], [9, 1, '09:00', true]);
   assert.equal(u.mergeWithFresh(raw, new Set(), { templateId: 12 }).leadOffset, null, 'bản đọc thiếu trường ⇒ trống, không giữ chữ cũ');
+});
+
+test('mốc khoá lạc quan lấy từ CHÍNH bản vừa đọc lại (A-140 C2): updatedDate, chưa sửa thì createdDate; giữ nguyên chuỗi; không có ⇒ null (máy chủ từ chối)', () => {
+  const raw = { triggerCode: 2, channel: 0, templateId: 9, leadOffset: 1, sendAtTime: '09:00', isActive: true, expectedUpdatedDate: 'cũ' };
+  assert.equal(u.mergeWithFresh(raw, new Set(['isActive']), { updatedDate: '2026-12-01T10:30:00.1234567', createdDate: '2026-11-01T08:00:00' }).expectedUpdatedDate, '2026-12-01T10:30:00.1234567');
+  assert.equal(u.mergeWithFresh(raw, new Set(), { updatedDate: null, createdDate: '2026-11-01T08:00:00.5' }).expectedUpdatedDate, '2026-11-01T08:00:00.5');
+  assert.equal(u.mergeWithFresh(raw, new Set(), {}).expectedUpdatedDate, null, 'không giữ mốc cũ của form');
+  assert.equal(u.freshStamp({ updatedDate: new Date(0) }), null, 'không qua Date (mất độ chính xác)');
+  const sent = u.buildEditPayload(u.mergeWithFresh(raw, new Set(), { updatedDate: '2026-12-01T10:30:00.1234567' }), 5);
+  assert.equal(sent.expectedUpdatedDate, '2026-12-01T10:30:00.1234567');
 });
 
 async function runSave(u, replies, answer) {
@@ -196,6 +207,40 @@ test('đột biến vòng lưu: bản sao util bỏ bước hỏi / bỏ cờ th
     try {
       const no = await runSave(mutated.mod, [{ ok: false, field: 'ConfirmWarnings', message: 'A' }, { ok: true }], false);
       assert.equal(no.sent.length, 2, 'bản đột biến gửi lại dù người dùng từ chối — test gốc (sent = 1) sẽ đỏ');
+    } finally {
+      mutated.cleanup?.();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('ERR-STATE (Field = ExpectedUpdatedDate) ⇒ vòng lưu trả stale = câu máy chủ, response null (hộp hiện dải «Nạp lại», A-145) — ở lượt đầu và ở lượt gửi lại kèm cờ; lỗi khác không stale', async () => {
+  const stale = { ok: false, field: 'ExpectedUpdatedDate', message: 'Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại' };
+  const first = await runSave(u, [stale], true);
+  assert.deepEqual(first.outcome, { response: null, stale: stale.message });
+  assert.equal(first.asked.length, 0);
+  const afterConfirm = await runSave(u, [{ ok: false, field: 'ConfirmWarnings', message: 'A' }, { ...stale, field: 'expectedupdateddate' }], true);
+  assert.deepEqual(afterConfirm.outcome, { response: null, stale: stale.message });
+  const other = await runSave(u, [{ ok: false, field: 'TemplateId', message: 'x' }], true);
+  assert.equal(other.outcome.stale, undefined);
+  assert.equal(u.isStaleReply({ ok: true, field: 'ExpectedUpdatedDate' }), false);
+  assert.equal(m.FIELD_EXPECTED_UPDATED_DATE, 'ExpectedUpdatedDate');
+});
+
+test('đột biến stale: bản sao util bỏ nhận ERR-STATE thì ca stale đỏ (test không mù)', async () => {
+  const src = readFileSync(UTIL, 'utf8');
+  const find = "if (isStaleReply(reply)) return { response: null, stale: reply.message ?? '' };";
+  assert.ok(src.includes(find));
+  const dir = mkdtempSync(join(tmpdir(), 'nr-mut-stale-'));
+  try {
+    writeFileSync(join(dir, 'notification-rule.model.ts'), readFileSync(join(DIR, 'notification-rule.model.ts'), 'utf8'));
+    writeFileSync(join(dir, 'notification-rule-form.util.ts'), src.replace(find, ''));
+    const mutated = await loadTs(join(dir, 'notification-rule-form.util.ts'));
+    try {
+      const stale = { ok: false, field: 'ExpectedUpdatedDate', message: 'x' };
+      const run = await runSave(mutated.mod, [stale], true);
+      assert.equal(run.outcome.stale, undefined, 'bản đột biến không trả stale — test gốc sẽ đỏ');
     } finally {
       mutated.cleanup?.();
     }

@@ -1,0 +1,141 @@
+<!-- parts/room-plan-board.component.html — THÂN «Bảng phòng» = ROOM RACK (lượt 2 — dev góp ý #6 / #7): MỖI TẦNG MỘT DÒNG — ô nhãn tầng hẹp bên trái + ô phòng xếp tràn dòng.
+     Ô phòng = role=button + tabindex=0 (Enter mở · Space chọn nhiều phòng · B mở menu buồng phòng · nhấp đúp = buồng phòng; ui-review R-09), nền nhạt + viền trái đậm theo sắc trạng thái; trạng thái LUÔN có icon + chữ, cờ có title + aria.
+     Nạp lần đầu ⇒ khung xương đúng chỗ; tầng lỗi ⇒ một dòng lỗi + Thử lại; tầng quá 50 phòng ⇒ «Xem thêm n phòng». Chế độ gọn (M4 STUB) = bảng gọn trong dòng tầng. -->
+@if (loading) {
+  <div class="rp-rack" aria-busy="true">
+    @for (i of skeletonRows; track i) {
+      <div class="rp-rack__row">
+        <div class="rp-rack__floor"><g-skeleton [rows]="2" height="10px" gap="var(--g-space-2)" lastWidth="60%" /></div>
+        <div class="rp-rack__tiles">
+          @for (j of skeletonTiles; track j) {
+            <div class="rp-tile rp-tile--skel"><g-skeleton [rows]="3" height="10px" gap="var(--g-space-2)" lastWidth="70%" /></div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+} @else if (needFloor) {
+  <g-empty-state icon="filter_list" title="room-plan.compact.pickFloor" compact />
+} @else if (!rows.length) {
+  <g-empty-state icon="meeting_room" [title]="emptyKey" actionLabel="room-plan.clearFilter" compact (action)="clearFilters.emit()" />
+} @else {
+  <div class="rp-rack" role="region" [attr.aria-label]="'room-plan.grid.boardLabel' | translate">
+    @for (r of rows; track r.key) {
+      <div class="rp-rack__row" role="group" [attr.aria-label]="r.aria">
+        <!-- Ô nhãn tầng (dính trái khi dòng tràn nhiều hàng ô: dính TRÊN theo khung cuộn) -->
+        <div class="rp-rack__floor" [class.rp-rack__floor--out]="r.outOfSet" [title]="r.title">
+          <span class="rp-rack__name">{{ r.name }}</span>
+          @if (r.zone) { <span class="rp-rack__meta g-text--truncate">{{ r.zone }}</span> }
+          <span class="rp-rack__meta">{{ 'room-plan.grid.roomCount' | translate: { n: r.count } }}</span>
+          @if (compact && r.pickable.length) {
+            <!-- «Chọn cả tầng» (ui-review R-21): ô chọn của TẦNG thay cho tiêu đề cột «Ch…» bị cắt chữ (lõi chỉ nhận nhãn chữ ở tiêu đề). -->
+            @let pick = pickText(r);
+            <label class="rp-pickfloor g-text--xs" [title]="pick.label">
+              <input type="checkbox" [checked]="pickState(r) === 'all'" [indeterminate]="pickState(r) === 'some'" [disabled]="batchBusy"
+                     [attr.aria-label]="pick.label" (change)="toggleFloor(r, $any($event.target))" />
+              {{ pick.short }}
+            </label>
+          }
+          @if (r.bookingMatch !== null) {
+            <span class="g-badge g-badge--info">{{ 'room-plan.bookingMatch' | translate: { n: r.bookingMatch } }}</span>
+          }
+        </div>
+
+        <div class="rp-rack__tiles">
+          @if (r.group; as g) {
+            @if (g.loading && !g.rooms.length) {
+              @for (j of skeletonTiles; track j) {
+                <div class="rp-tile rp-tile--skel" aria-busy="true"><g-skeleton [rows]="3" height="10px" gap="var(--g-space-2)" lastWidth="70%" /></div>
+              }
+            } @else if (g.error && !g.rooms.length) {
+              <div class="g-cluster rp-rack__msg">
+                <span class="g-status g-status--error g-status--sm"><mat-icon aria-hidden="true">error</mat-icon>{{ 'room-plan.groupError' | translate }}</span>
+                <span class="g-text--xs g-text--muted">{{ g.error }}</span>
+                <g-button type="text" size="sm" icon="refresh" (click)="retry.emit(g.key)">{{ 'room-plan.grid.retry' | translate }}</g-button>
+              </div>
+            } @else if (!g.rooms.length) {
+              <span class="g-text--sm g-text--muted rp-rack__msg">{{ 'room-plan.noRoomMatch' | translate }}</span>
+            } @else if (compact) {
+              <!-- Chế độ gọn (dev góp ý #15 mục 4): danh sách MỘT cột — ô chọn · mã · loại · trạng thái · buồng phòng · ghi chú (cắt «…») · năm nút đổi nhanh (cùng bộ xử lý với menu ở ô phòng). -->
+              <g-simple-table class="g-flex-1 rp-compact" [columns]="r.cols" [rows]="g.rooms" [trackBy]="trackRoom" [rowTone]="compactRowTone" fixed dense ariaLabel="room-plan.grid.boardLabel">
+                <ng-template gSimpleCell="pick" [gSimpleCellRows]="g.rooms" let-room>
+                  <!-- Phòng Hỏng / ngoài tập / thiếu quyền: KHÔNG vẽ ô chọn (R-05-02-43, R-05-03-41); cột giữ nguyên bề rộng. -->
+                  @if (!compactLockText(room)) {
+                    <label class="rp-pick rp-pick--row">
+                      <input type="checkbox" [checked]="selected.has(room.id)" [disabled]="batchBusy" [attr.aria-label]="'room-plan.hk.pick' | translate: { room: room.code }"
+                             (change)="selectToggle.emit(room)" />
+                    </label>
+                  }
+                </ng-template>
+                <ng-template gSimpleCell="code" [gSimpleCellRows]="g.rooms" let-room>
+                  <g-button type="text" size="sm" [attr.data-rp-room]="room.id" [ariaLabel]="'room-plan.grid.openRoom' | translate: { room: room.code }"
+                            (click)="openRoom.emit(room)" (dblclick)="openHousekeeping.emit(room)">{{ room.code }}</g-button>
+                </ng-template>
+                <ng-template gSimpleCell="roomTypeName" [gSimpleCellRows]="g.rooms" let-room><span class="g-text--sm g-text--truncate">{{ room.roomTypeName }}</span></ng-template>
+                <ng-template gSimpleCell="displayStatus" [gSimpleCellRows]="g.rooms" let-room>
+                  @let s = compactStatus(room);
+                  <span [class]="s.pill"><mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>{{ s.text }}</span>
+                </ng-template>
+                <ng-template gSimpleCell="housekeepingStatus" [gSimpleCellRows]="g.rooms" let-room>
+                  <span class="g-text--sm">{{ compactHk(room) }}</span>
+                </ng-template>
+                <ng-template gSimpleCell="note" [gSimpleCellRows]="g.rooms" let-room>
+                  @let nt = compactNote(room);
+                  <span class="g-text--sm g-text--muted g-text--truncate rp-compact__note" [attr.title]="nt || null">{{ nt }}</span>
+                </ng-template>
+                <ng-template gSimpleCell="quick" [gSimpleCellRows]="g.rooms" let-room>
+                  @if (!isOut(room)) {
+                    <app-room-plan-hk-quick [room]="room" [allowed]="hkAllowed" [pending]="hkPendingIds.has(room.id)" (pick)="hkPick.emit({ room, value: $event })" />
+                  }
+                </ng-template>
+              </g-simple-table>
+            } @else {
+              @for (t of r.tiles; track t.room.id) {
+                <!-- Ô + hai lớp phủ anh em (nút buồng phòng góc phải trên · ô chọn nhiều góc phải dưới): KHÔNG lồng nút trong role=button (a11y). -->
+                <div class="rp-tilebox" [class.is-picked]="selected.has(t.room.id)">
+                  <div class="rp-tile" [class]="t.tone" [class.is-selected]="t.room.id === highlightRoomId" tabindex="0" role="button"
+                       [attr.data-rp-room]="t.room.id" [attr.aria-label]="t.aria" [matTooltip]="t.tip" matTooltipClass="g-tooltip--multiline" [matTooltipShowDelay]="600"
+                       (click)="openRoom.emit(t.room)" (dblclick)="openHousekeeping.emit(t.room)"
+                       (keydown)="onTileKey($event, t)">
+                    <!-- 1. Mã phòng (to) + cờ nhỏ (chừa chỗ cho nút buồng phòng ở góc) -->
+                    <div class="rp-tile__head">
+                      <span class="rp-tile__code">{{ t.room.code }}</span>
+                      <span class="rp-tile__flags">
+                        @for (f of t.flags; track f.id) {
+                          <span [class]="f.cls" role="img" [attr.aria-label]="f.text" [attr.title]="f.text"><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon></span>
+                        }
+                      </span>
+                    </div>
+                    <!-- 2. Icon + chữ trạng thái hiển thị (không chỉ màu); phòng KHÔNG trống nối thêm «· Bẩn» (buồng phòng) -->
+                    <div class="rp-tile__status"><mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><span class="g-text--truncate">{{ t.status }}@if (t.hkLabel) { · {{ t.hkLabel }} }</span></div>
+                    <!-- 3. Người đặt (· đối tác) HOẶC ghi chú — cắt «…» -->
+                    <div class="rp-tile__line g-text--truncate" [class.rp-tile__line--note]="t.lineNote" [attr.title]="t.line || null">{{ t.line }}</div>
+                    <div class="rp-tile__type g-text--truncate">{{ t.room.roomTypeName }}</div>
+                  </div>
+                  @if (!t.out) {
+                    <app-room-plan-hk-button class="rp-tilebox__hk" [room]="t.room" [allowed]="hkAllowed" [pending]="hkPendingIds.has(t.room.id)"
+                                             (pick)="hkPick.emit({ room: t.room, value: $event })" (edit)="hkEdit.emit(t.room)" />
+                  }
+                  @if (!t.lock) {
+                    <label class="rp-pick rp-tilebox__pick">
+                      <input type="checkbox" [checked]="selected.has(t.room.id)" [disabled]="batchBusy" [attr.aria-label]="'room-plan.hk.pick' | translate: { room: t.room.code }"
+                             (change)="selectToggle.emit(t.room)" />
+                    </label>
+                  }
+                </div>
+              }
+            }
+            <!-- «Xem thêm» dùng chung cho thẻ và chế độ gọn (R-05-02-31): chế độ gọn đặt thành một dòng riêng dưới bảng. -->
+            @if (g.rooms.length && g.total > g.rooms.length) {
+              <div class="rp-rack__more" [class.rp-rack__more--row]="compact">
+                <g-button type="outlined" size="sm" icon="expand_more" [loading]="g.loading" [disabled]="g.loading" (click)="loadMore.emit(g.key)">
+                  {{ g.loading ? ('room-plan.load.moreBusy' | translate) : ('room-plan.grid.more' | translate: { n: g.total - g.rooms.length }) }}
+                </g-button>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

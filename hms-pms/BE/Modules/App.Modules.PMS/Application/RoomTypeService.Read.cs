@@ -29,8 +29,8 @@ public partial class RoomTypeService
         {
             var predicate = SearchBuilder.BuildPredicate<RoomType, RoomTypeSearchPagedCommand>(command);
             var data = await _repository.SearchPagedAsync(
-                command.PageIndex, NormalizePageSize(command.PageSize), predicate,
-                q => q.OrderByDynamic(ValidateSortBy(command.SortBy), string.Equals(command.SortType, "asc", StringComparison.OrdinalIgnoreCase)),
+                command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
+                q => q.OrderByDynamic(ListStandard.ValidateSortBy(command.SortBy, _sortableFields), ListStandard.IsAscending(command.SortType)),
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<RoomType, RoomTypeDTO>(data);
             await _userMapping.MapUserObjectsAsync<RoomTypeDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu MinApplicationUserDTO (R30)

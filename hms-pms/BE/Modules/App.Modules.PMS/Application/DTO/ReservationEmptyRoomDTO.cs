@@ -11,4 +11,10 @@ public class ReservationEmptyRoomDTO
     public string? ZoneName { get; set; }
     public EHousekeepingStatus HousekeepingStatus { get; set; }
     public bool IsConnected { get; set; }
+
+    /// <summary>Loại phòng của phòng trống (dev 2026-12-03, review vệ tinh A — G3): hộp Đổi phòng hiện «Cách tính giá» CHỈ khi phòng mới khác loại phòng hiện tại (F-06-06 M2). Chỉ đọc.</summary>
+    public int RoomTypeId { get; set; }
+
+    /// <summary>Tên loại phòng của phòng trống (G3). Chỉ đọc.</summary>
+    public string? RoomTypeName { get; set; }
 }

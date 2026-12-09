@@ -110,10 +110,9 @@ export class ShiftComponent extends BaseMainModuleComponent<ShiftDTO, ShiftServi
     return column?.find?.param || this.getParamKey(column);
   }
 
-  /** Ghi giá trị ô lọc vào tham số tìm kiếm và kiểm khoảng ngày. */
+  /** Ghi giá trị một ô lọc vào `params` (khoảng ngày do ô khoảng của lõi giữ Từ ≤ Đến; `searchPage` vẫn chặn khoảng sai trước khi gọi máy chủ). */
   setFindValue(column: any, value: unknown): void {
     (this.params as any)[this.findKey(column)] = value;
-    this.rangeInvalid = dateRangeInvalid(this.params as unknown as Record<string, unknown>);
   }
 
   /** Giá trị ô lọc trạng thái suy ngược từ tham số tìm kiếm hiện có. */

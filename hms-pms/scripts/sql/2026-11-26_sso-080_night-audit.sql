@@ -1,4 +1,6 @@
 /*
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: NightAudit → «Nghiệp vụ» ▸ «Đóng ngày». Tên vùng gốc cũ «Đóng ngày» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-26 — sso-080 (PMS): ĐĂNG KÝ CHỨC NĂNG «Ngày hệ thống» (NightAudit — MOD-11 · F-11-01, module #24 ĐỢT 1) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO.
        NightAudit — xem ngày hệ thống (ngày kinh doanh) của khách sạn đang làm việc, CHỈ ĐỌC. Đóng ngày / Mở lại ngày / Nhật ký / Sửa ngày / Rà soát (F-11-02…06) HOÃN — KHÔNG đăng ký quyền của chúng ở đợt này.
    Nguồn quyền: src/Apps/PMS/_contracts/modules/NightAudit/api.yaml (CurrentDate ⇒ Index — bảng R67). Dev chốt 2026-11-26: CHỈ đăng ký MỘT hành động Index (không Detail: không endpoint nào cần;
@@ -18,7 +20,7 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Đóng ngày» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Nghiệp vụ» ▸ nhóm «Đóng ngày» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller NightAudit (Id = tên controller, đúng tên lớp NightAuditController bỏ chữ Controller; IsShow = 1, RouterLink night-audit) — chưa có (AppId, Id) thì thêm.
      3. adm.RoleAction     NightAudit: Index — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
@@ -69,14 +71,16 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('DONG', NULL, N'Đóng ngày', N'event_available', N'Vùng menu: ngày hệ thống và đóng ngày của khách sạn (xem ngày hệ thống; đóng / mở lại ngày, nhật ký, rà soát ở đợt sau) — MOD-11', 11, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Đóng ngày».
+    ('NV', NULL, N'Nghiệp vụ', N'work', N'Vùng gốc: công việc hằng ngày của khách sạn (lễ tân, thu ngân, kho hàng, khai báo lưu trú, đóng ngày)', 1, 0),
+    ('DN', 'NV', N'Đóng ngày', N'event_available', N'Nhóm: ngày hệ thống và đóng ngày của khách sạn (MOD-11)', 5, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'NightAudit', 'DONG', N'Ngày hệ thống', N'Xem ngày hệ thống (ngày kinh doanh) của khách sạn đang làm việc và mức lệch với ngày đồng hồ — chỉ đọc', 1, N'today', N'night-audit', 0, 1);
+    (N'NightAudit', 'DN', N'Ngày hệ thống', N'Xem ngày hệ thống (ngày kinh doanh) của khách sạn đang làm việc và mức lệch với ngày đồng hồ — chỉ đọc', 1, N'today', N'night-audit', 0, 1);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

@@ -1,0 +1,72 @@
+<!-- pay-all/folio-pay-all-form.component.html — M12 «Hộp Thanh toán các bill còn số dư» (form-dialog create-only, dialog-xl, tông warn; F-08-03; hành động nhạy cảm, MỘT lệnh nguyên tử). UI/UX HOÃN (ui-debt.md UI-08-03-2): g-note + g-table + ct-field có sẵn, KHÔNG SCSS riêng.
+     Đầu thân: chặn / lỗi (giữ mọi giá trị; ERR-STATE ⇒ «Tải lại bảng») → hậu quả → ô dịch vụ Payment / Refund / Mã tham chiếu → bảng chỉ đọc «Bill còn số dư» (g-simple-table, ≤ 200 dòng, «Còn [M] bill chưa hiện»; hàng tổng thu / hoàn). Footer: hideSaveNew (UL22). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (loadState === 'loading') {
+    <g-skeleton [rows]="6" />
+  } @else if (loadState === 'failed') {
+    <g-error-state title="folio.post.loadError" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+      @if (blockedReason) {
+        <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
+        <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
+      }
+      @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+          <g-button type="text" size="sm" icon="refresh" (click)="loadBills()">{{ 'folio.payAll.reload' | translate }}</g-button>
+        </div>
+      }
+      <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ 'folio.payAll.consequence' | translate }}</span></div>
+      <p class="g-text--muted g-m-0">{{ 'folio.post.reservationLine' | translate: { ref: data.bookingReference } }}</p>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ 'folio.payAll.group' | translate }}</span></h3>
+        @if (refundState === 'error' && (plan.hasRefund || billsState !== 'ready')) {
+          <!-- NOFIELD-OK: lỗi tải danh sách dịch vụ hoàn tiền (lỗi nạp, không phải lỗi nhập của ô) — kèm «Tải lại» như bảng bill (vòng 4 R4-5) -->
+          <div class="g-note g-note--error" role="alert">
+            <mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.payAll.refundLoadError' | translate }}</span>
+            <g-button type="text" size="sm" icon="refresh" (click)="loadRefundServices()">{{ 'folio.payAll.reload' | translate }}</g-button>
+          </div>
+        }
+        <!-- Ô thu / hoàn chỉ hiện khi cần; KHÔNG giữ chỗ ô ẩn (lỗ trống đầu hàng xấu hơn một lần dịch chỗ lúc bảng bill về — điều phối duyệt ảnh vòng 4) -->
+        <div class="g-form-row g-form-row--3">
+          @if (plan.hasPayment || billsState !== 'ready') {
+            <ct-field type="select" [options]="controlOptions.paymentServiceId" [dataSource]="paymentOptions" valueField="id" nameField="name" [isNumber]="true" />
+          }
+          @if (plan.hasRefund || billsState !== 'ready') {
+            <ct-field type="select" [options]="controlOptions.refundServiceId" [dataSource]="refundOptions" valueField="id" nameField="name" [isNumber]="true" />
+          }
+          <ct-field type="text" [options]="controlOptions.paymentRef" />
+        </div>
+      </section>
+      <section class="g-fg">
+        <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">list_alt</mat-icon><span>{{ 'folio.payAll.listGroup' | translate }}</span></h3>
+        @if (billsState === 'loading') {
+          <g-skeleton [rows]="4" />
+        } @else if (billsState === 'error') {
+          <!-- NOFIELD-OK: lỗi nạp bảng bill — không phải lỗi nhập -->
+          <div class="g-note g-note--error" role="alert">
+            <mat-icon>error</mat-icon><span class="g-note__body">{{ 'folio.payAll.billsLoadError' | translate }}</span>
+            <g-button type="text" size="sm" icon="refresh" (click)="loadBills()">{{ 'folio.payAll.reload' | translate }}</g-button>
+          </div>
+        } @else if (plan.rows.length === 0) {
+          <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.payAll.noBills' | translate }}</span></div>
+        } @else {
+          <!-- Vòng 2 R2-6: g-simple-table của lõi (thay bảng tự dựng lệch cột): Số dư / Số tiền canh phải, Trang canh giữa; hàng tổng = Tổng thu / Tổng hoàn -->
+          <g-simple-table [columns]="billColumns" [rows]="plan.rows" caption="folio.payAll.listGroup" dense [framed]="false" [footer]="billFooter" footerLabel="folio.payAll.footer" footerLabelColumn="kind">
+            <ng-template gSimpleCell="balance" [gSimpleCellRows]="plan.rows" let-row>
+              <span [class.g-text--error]="row.balance > 0" [class.g-text--warn]="row.balance < 0">{{ money(row.balance) }}</span>
+            </ng-template>
+          </g-simple-table>
+          @if (plan.hidden > 0) {
+            <p class="g-text--sm g-text--muted g-m-0">{{ 'folio.payAll.hidden' | translate: { m: plan.hidden } }}</p>
+          }
+        }
+      </section>
+    </form>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostPaymentAllBills" [saveApi]="saveApi" [saveLabel]="'folio.payAll.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="loadState === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

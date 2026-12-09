@@ -1,0 +1,40 @@
+# Decisions — OperationsReport
+
+Quyết định và mặc định đã chọn (kể cả mặc định AI tự chọn khi sinh / vibe) để KHÔNG hỏi lại. Trạng thái (cột cuối, bắt đầu bằng MỘT trong): `đã chốt YYYY-MM-DD` · `mặc định theo luật {R…}` (AI áp luật hiện có, không có lựa chọn thật) · `GAP khung — đã báo _pending/{slug}` (từ vựng/tài liệu không diễn đạt được, đã làm phương án gần nhất trong khung) · `chờ coder chốt — nghiệp vụ: <lý do>` (**CHỈ** quyết định đổi dữ liệu thấy được / quyền / luồng; `resume.md` chỉ đếm loại này) · `đã đổi`.
+
+## DEV CHỐT (A-128) — chép nguyên từ `prep-prompt.md` (2026-12-01), KHÔNG sửa ở đây
+
+```
+Module: OperationsReport (spec = thư mục = controller = OperationsReport; route api/main/OperationsReport; FE features/main/operations-report) — module XEM, không sở hữu bảng.
+MÀN: M1 sổ công nợ đang mở + M2 chi tiết tiền cọc + M3 chi tiết công nợ đối tác · M4 khách đến / đi + M5 phòng-đơn của đơn · M6 báo cáo nhanh cuối ngày · M7 tồn kho + M8 biến động kho · M9 Dashboard · M10 kiểm soát nội bộ.
+DEV CHỐT (A-128)
+1. Phạm vi F-15-05, 06, 07, 09, 10, 12.
+2. Khuôn #46 RevenueReport (A-124): đọc qua dịch vụ có sẵn (Folio VW-06 / 22, PartnerReceipt, Reservation, Stock #38, NightAudit), KHÔNG sửa tệp của module khác; tổng hợp ở CSDL; trần Xuất 50.000 / In 2.000 / 60 giây; định nghĩa chỉ số theo SRS.
+3. Dashboard: control có sẵn, HOÃN UI/UX.
+4. Quyền OperationsReport/Index · Export (+ riêng nếu đặc tả); script 2026-12-01_sso-112_operations-report.sql, menu «Báo cáo ▸ Vận hành», KHÔNG cấp quyền.
+5. Test số liệu trên dữ liệu gieo + đột biến công thức; hai lượt (spec,be rồi fe), một review.
+```
+
+## Mặc định của lượt sinh (pt-dev, 2026-12-01 — lượt 1/2 spec,be)
+
+| # | Quyết định / mặc định | Lý do | Phương án khác | Trạng thái |
+|---|---|---|---|---|
+| 1 | Root spec = `ReservationRoom` khai `shared: true` + `sharedOwner: Main` (dự án App.Modules.PMS; bảng của Reservation #28), mọi cột immutable; OperationsReport KHÔNG ghi bảng nào | prompt 47 «không sở hữu bảng»; gen-module Bước 0 mục 3; R-15-05-2 / R-15-06-1 / R-15-12-1; mẫu #46 (root Transaction) — chọn root khác để không chồng root của #46 | root Transaction như #46 | mặc định theo luật gen-module Bước 0 mục 3 |
+| 2 | MỘT controller `OperationsReport`, 16 endpoint: `GetContext` · `GetPartners` · `GetGuestLedger` · `GetDeposits` · `GetCityLedger` · `GetArrivalDeparture` · `GetArrivalDepartureRooms` · `GetDailyFlash` · `GetStock` · `GetDashboard` · `GetInternalControl` (Index) · `GetDepositDetail` · `GetCityLedgerDetail` · `GetStockMovements` (Detail) · `Export` · `Print` (MỘT lệnh `OperationsReportOutputCommand` có `Report`) | R35 ≤ 25 endpoint; cùng khuôn #46 decisions #2 | mỗi báo cáo ba endpoint | mặc định theo luật R35 |
+| 3 | Quyền: `Index` (xem sáu báo cáo + Dashboard + ô lọc) · `Detail` (M2, M3, M8) · `Export` · `Print` | A-128 mục 4 «Index · Export (+ riêng nếu đặc tả)»; đặc tả tách VIEW_DETAIL (F-15-05, F-15-09) và PRINT (F-15-05, 06, 07, 09); tên `Reporting/<Báo cáo><Hành động>` của tệp chức năng là [AI đề xuất], GĐ 6 chốt; cùng cách gộp với #46 decisions #3 | quyền riêng từng báo cáo (`Reporting/LedgerIndex`, `Reporting/InternalControl`, `Reporting/DashboardIndex`…) | chờ coder chốt — nghiệp vụ: gộp quyền sáu báo cáo + Dashboard vào bốn hành động (Lễ tân có `Index` sẽ xem cả Kiểm soát nội bộ F-15-12) |
+| 4 | `HotelId` KHÔNG do client gửi — khách sạn của vai trò (H1, A-83); ô Khách sạn của đặc tả = khách sạn đang chọn ở đầu trang; HOTEL_FORBIDDEN do `HotelContext` chặn | conventions §3 (A-10, A-83) thắng «client gửi HotelId» của R-15-05-6 | nhận `HotelId` ở truy vấn rồi so tập | mặc định theo luật A-83 |
+| 5 | VW-03 / VW-05 / VW-13 dạng tổng gom CHƯA được #28 / #31 / #38 công bố ⇒ đọc qua repository CÓ PHẠM VI của module chủ bằng `SearchAsync<TResult>` (lọc + chiếu cột ở CSDL), CỘNG ở `OperationsReportMath` (SQLite của test không SUM decimal — cùng cách #46); tồn tại ngày tra dùng `IStockMovementRepository.GetStockTotalsAsync` (GROUP BY có sẵn của #38) | A-128 mục 2; cấm sửa tệp của #28 / #31 / #38 | thêm hàm GROUP BY vào repository của module chủ | GAP khung — VW-03 / VW-05 / VW-13 dạng tổng gom chưa có (backlog) |
+| 6 | Guest Ledger / Tiền cọc: VW-04 (`IReservationRepository`, lọc `Status`, trang 100 đơn) → VW-22 `IFolioBalanceView.GetBillsAsync` MỘT lần mỗi lô ≤ 100 mã (lô rỗng KHÔNG gọi); VW-22 từ chối ⇒ REPORT_FAILED (không chuyển thông điệp) | R-15-05-14, R-15-05-22, R-15-05-42 | — | mặc định theo luật R-15-05-14 |
+| 7 | City Ledger: VW-20 dạng toàn khách sạn = `PartnerDebtReader.LoadAllAsync(asOf)` (lớp công khai của #32, dựng với `IFolioReceivableView` + repository phiếu thu / phân bổ như `PartnerDebtView`); `IPartnerDebtView.GetAsync` chỉ cho MỘT đối tác nên KHÔNG gọi từng đối tác (N+1) | R-15-05-27…34; DEV CHỐT 2 | gọi `IPartnerDebtView` mỗi đối tác | mặc định theo luật R-15-05-28 [AI-PROPOSED cách gọi] |
+| 8 | Tên khách (VW-09) qua `ICustomerDirectory.GetByIdsAsync` (`Reader` = Mod15, cột `FullName`), lô ≤ 100 mã; KHÔNG đọc cột liên hệ / giấy tờ | R-15-05-20, R-15-06-31 | đọc `ICustomerRepository` | mặc định theo luật R-15-05-20 |
+| 9 | So khớp «không phân biệt hoa thường và dấu» làm trong bộ nhớ (bỏ dấu FormD + `đ→d`) trên tập đã đọc; KHÔNG truyền từ khoá cho khung nhìn | R-15-05-12, R-15-06-7, R-15-09-7 | `AccentInsensitiveFilter` của lõi (chỉ cho IQueryable) | mặc định theo luật R-15-05-12 |
+| 10 | F-15-06 nhánh 1 của từ khoá (VW-04 khớp > 100 đơn) ⇒ KEYWORD_TOO_BROAD; nhánh 2 (số phòng / tên khách) lọc trên tập phòng-đơn của Ngày đã đọc | R-15-06-9 | — | mặc định theo luật R-15-06-9 |
+| 11 | Khai báo quá hạn của Dashboard (VW-15) = `IDeclarationService.GetOverdueCountsAsync` (Việt Nam / Nước ngoài / Chưa có khách; Tổng = cộng ba số) — MOD-15 KHÔNG tự tính hạn | R-15-10-13 | đọc `StayDeclaration` rồi tự tính hạn (cấm — CF-04) | mặc định theo luật R-15-10-13 |
+| 12 | Trạng thái số liệu ngày X (F-15-07, F-15-10): `Tạm tính` (X = D hoặc mới nhất Reopen) · `Đã chốt` (mới nhất Close có dòng `NightAuditAvailability`) · `Chưa có số chốt` (còn lại) — enum `EOperationsDataState` (Application, không lưu) | R-15-07-7, R-15-10-14 | — | mặc định theo luật R-15-07-7 |
+| 13 | Top 5 dịch vụ F-15-07 ẨN cột Số lượng (VW-05 dạng tổng gom không trả `TotalQuantity`) | R-15-07-19 [AI đề xuất của tệp chức năng] | tính `Quantity` từ repository | mặc định theo luật R-15-07-19 |
+| 14 | Hộp biến động kho (M8): «Giao dịch liên kết» = `TransactionItem.TransactionId` theo lô ≤ 100 `ReferenceTransactionItemId` của trang (`ITransactionItemRepository`); cột Ghi chú HIỆN ở màn, KHÔNG xuất / in | R-15-09-22, 23 | — | mặc định theo luật R-15-09-23 |
+| 15 | Người ghi / lập / duyệt (F-15-09, F-15-12) = tên người dùng lõi qua `IUserMappingService` (khuôn `CreatedUser` / `UserId` + `…Object`); người duyệt ánh xạ qua danh sách phụ (không có khuôn `ResolvedUser` ở lõi) | R-15-12-16, R-15-12-24 | — | mặc định theo luật R-15-12-24 |
+| 16 | Xuất: ghi dòng nhật ký RIÊNG của PMS (`ILogService`, mã truy vết `M15-Fnn-EXPORT`, bộ lọc bằng ngày / mã, «Tìm kiếm: có nhập», số dòng) TRƯỚC, rồi `IExportService.ExportRowsAsync`; tiêu đề khách sạn / logo / bộ lọc KHÔNG có ở khuôn cột lõi; F-15-12 hai trang tính ⇒ trang tính «Đền bù và điều chỉnh» ở tệp, phần «Điều chỉnh kiểm kê» chỉ ở màn / In không có (đặc tả không có In) | R-15-05-46, R-15-12-34; khuôn #46 decisions #10 | tự dựng xlsx (cấm — core-first) | GAP khung — ExportRowsAsync chưa có dòng tiêu đề / nhiều trang tính (backlog) |
+| 17 | In = máy chủ trả TOÀN BỘ dòng (≤ 2.000) + đầu báo cáo sau khi ghi nhật ký; FE mở bản xem trước in. F-15-10 (Dashboard) và F-15-12 KHÔNG có In; F-15-10 KHÔNG có Xuất | R-15-05-45, R-15-10-23, R-15-12-34 | — | mặc định theo luật R-15-10-23 |
+| 18 | Làm tròn «nửa lên» = `MidpointRounding.AwayFromZero` (số âm: −0,5 ⇒ −1) | R-15-07-22 không nói số âm | `ToPositiveInfinity` | mặc định theo luật R-15-07-22 [AI-PROPOSED phần số âm] |
+| 19 | Tuần F-15-12 = thứ Hai … Chủ nhật của `StockMovement.Date`; giá trị = Σ |Quantity| × `StockCountLine.UnitPrice` | R-15-12-26 (OQ-M15-023 mở) | — | mặc định theo luật R-15-12-26 |

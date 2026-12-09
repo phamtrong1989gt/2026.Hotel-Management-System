@@ -9,7 +9,7 @@ public class FolioCardDTO
     /// <summary>Mã Folio hiện ở thẻ: MAIN hoặc Id phòng-đơn.</summary>
     public string Code { get; set; } = string.Empty;
 
-    /// <summary>Mã phòng; «KXĐ» khi phòng-đơn chưa gán phòng; trống ở MAIN.</summary>
+    /// <summary>Mã phòng; trống ở MAIN và khi phòng-đơn chưa gán phòng.</summary>
     public string? RoomCode { get; set; }
 
     /// <summary>Trạng thái phòng-đơn (<c>EReservationRoomStatus</c>); trống ở MAIN.</summary>

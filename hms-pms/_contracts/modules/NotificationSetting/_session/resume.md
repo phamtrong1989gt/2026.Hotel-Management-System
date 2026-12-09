@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-29 (GEN) · `fp` = `d94ec7d1d0da84d9`
+- Lần kiểm cuối: 2026-12-02 (FIX) · `fp` = `78d357b675a292e7`
 - Đã sinh 2026-11-29 + sửa theo review (F1–F8): spec + sso-092 · BE 17 tệp mới (51 ca test) · FE 7 tệp (30 ca test node)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 4 (xem [decisions.md](decisions.md))

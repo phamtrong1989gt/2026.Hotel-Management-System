@@ -1,0 +1,74 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — Stock module                                  (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## StockMovement (root, IAggregateRoot, IHotelScoped) — chỉ ghi thêm; không con khai trong model
+## StockSetting — bảng riêng theo khách sạn (một dòng mỗi khách sạn), KHÔNG là con của StockMovement ⇒ khai ở module.yaml notes.root (repo-only)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — Stock
+## Nguồn: _architecture/sql-table/StockMovement.sql, StockSetting.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md v1 · F-12-01…03, 05
+## StockMovement ĐÃ CÓ ở mã (#14 / #40) — dùng nguyên. AUD2: chỉ CreatedDate / CreatedUser, không Status, không cột sửa.
+
+root:
+  entity: StockMovement
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                                 # R-12-03-2 — máy chủ gán (A-83)
+    - { name: ProductId, type: int, required: true }                                                      # R-12-03-3
+    - { name: WarehouseId, type: int, required: true }                                                    # R-12-03-4
+    - { name: Type, type: EStockMovementType, required: true, serverComputed: true }                      # R-12-02-4 — Nhập kho thủ công luôn 0 (R-12-05-20)
+    - { name: Quantity, type: decimal, required: true, sqlType: "decimal(10,3)" }                         # R-12-03-5
+    - { name: Date, type: DateTime, serverComputed: true, sqlType: "datetime2" }                          # R-12-03-7 — ngày hệ thống lúc ghi
+    - { name: ReferenceTransactionItemId, type: "int?", serverComputed: true }                            # R-12-05-8 — chỉ dòng tự sinh
+    - { name: TransferId, type: "int?", serverComputed: true }                                            # R-12-02-8 — chỉ dòng chuyển kho (#40)
+    - { name: Note, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }                           # R-12-03-8
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+    - { name: CreatedUser, type: int, audit: true }
+
+  enums:
+    EStockMovementType: { values: { Import: 0, Export: 1, Adjustment: 2 }, labels: { Import: "Nhập kho", Export: "Xuất kho", Adjustment: "Điều chỉnh" } }   # R-12-02-4 (đã có ở Domain)
+
+  # ─── CHỈ MỤC (R82) — đã có ở DDL / cấu hình EF ─────────────────────────────
+  indexes:
+    - { name: UX_StockMovement_Type_ReferenceTransactionItemId, pattern: filteredIndex, unique: true, columns: [Type, ReferenceTransactionItemId], filter: "ReferenceTransactionItemId IS NOT NULL" }   # R-12-05-17
+    - { name: IX_StockMovement_HotelId_WarehouseId_ProductId_Date, pattern: compositeIndex, columns: [HotelId, WarehouseId, ProductId, Date] }
+    - { name: IX_StockMovement_HotelId_ProductId_Date, pattern: compositeIndex, columns: [HotelId, ProductId, Date] }
+    - { name: IX_StockMovement_HotelId_Date, pattern: compositeIndex, columns: [HotelId, Date] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  # DEV CHỐT 3 (A-118): KHÔNG Nhập Excel; Xuất theo đặc tả ⇒ đặc tả không có Xuất (R-12-01-24, R-12-02-23, UI-12-05-7).
+  listStandard:
+    exclude: [export, import]
+    reason: "dev duyệt 2026-12-01 (A-118, DEV CHỐT 3): MOD-12 không xuất file, không in (R-12-01-24, R-12-02-23, UI-12-05-7); sổ chỉ ghi thêm"
+    pageSize: { default: 50, max: 100 }     # R-12-01-18, R-12-02-13, R-12-05-23 (DC-14)
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Sổ chỉ ghi thêm: không sửa, không xoá, không đổi trạng thái (R-12-02-1, R-12-02-2)"
+
+  # ─── SEARCH SPEC (sổ biến động — M2) ─────────────────────────────────────────
+  search:
+    filters:
+      - { field: Date, mode: range }                 # R-12-02-11
+      - { field: ProductId, multiValue: false }
+      - { field: WarehouseId, multiValue: true }
+      - { field: Type, multiValue: true }            # chip Loại (UI-12-02-3)
+      - { field: ReferenceTransactionItemId, mode: presence }   # Nguồn: Thủ công (trống) / Tự sinh (có) — R-12-02-7
+    defaultSort:
+      - { field: Date, direction: desc, order: 1 }   # R-12-02-13
+      - { field: Id, direction: desc, order: 2 }
+    sortableFields: [Id, Date, Type, Quantity, CreatedDate]   # [AI-PROPOSED] tên sản phẩm / kho tra bảng khác nên không sắp ở máy chủ
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở {app_module} = App.Modules.PMS.Domain
+    dbTable: StockMovement
+    dbSchema: dbo
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CHILDREN — không có (StockSetting là bảng riêng, xem module.yaml notes.root)
+# ═════════════════════════════════════════════════════════════════════════════

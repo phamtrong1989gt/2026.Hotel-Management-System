@@ -101,7 +101,7 @@ public sealed class CustomerWriteRulesTests : IDisposable
     public async Task Sua_MocCu_ErrState_Va_Xoa_ConThamChieu_BiChan()
     {
         var id = await _rig.CreateAsync(CustomerServiceRig.Dept1, CustomerServiceRig.NewCustomer("Goc"));
-        var edit = new EditCustomerCommand { Id = id, FullName = "Lan mot", Sex = ESex.Male, NationalityId = CustomerServiceRig.Vietnam };
+        var edit = new EditCustomerCommand { Id = id, FullName = "Lan mot", Sex = ESex.Male, NationalityId = CustomerServiceRig.Vietnam, ExpectedUpdatedDate = _rig.Stamp(id) };
         var first = await _rig.Request(CustomerServiceRig.Dept1).Service.Edit(edit);
         first.Status.Should().BeTrue(first.Message);
 

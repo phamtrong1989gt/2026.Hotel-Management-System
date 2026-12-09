@@ -73,7 +73,7 @@ public partial class EInvoiceProviderService
 
     /// <inheritdoc />
     public APIResponse<List<EInvoiceProviderAdapterDTO>> GetAdapters()
-        => APIResponseWith<List<EInvoiceProviderAdapterDTO>>.StatusOk(EInvoiceProviderAdapters.All.Select(adapter => new EInvoiceProviderAdapterDTO
+        => APIResponseWith<List<EInvoiceProviderAdapterDTO>>.StatusOk(EInvoiceProviderAdapters.Catalog.Select(adapter => new EInvoiceProviderAdapterDTO
         {
             ProviderCode = adapter.ProviderCode,
             RequiresUsername = adapter.RequiresUsername,

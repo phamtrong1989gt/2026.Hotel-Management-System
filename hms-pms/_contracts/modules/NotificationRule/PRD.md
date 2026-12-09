@@ -21,7 +21,7 @@ Thay enum loại sự kiện và hằng số mốc nhắc cũ; định nghĩa t�
 - audit: AUD4 (`CreatedDate`, `CreatedUser`, `UpdatedDate`, `UpdatedUser`; R-14-02-27).
 - scope: theo khách sạn (`IHotelScoped`; R-14-02-1).
 - naturalKey: (`HotelId`, `TriggerCode`, `Channel`) (R-14-02-2).
-- concurrency: không `RowVersion` (bảng không có cột); lượt ghi chạy giao dịch SERIALIZABLE (bài học #26).
+- concurrency: không `RowVersion` (bảng không có cột); lượt ghi chạy giao dịch SERIALIZABLE (bài học #26); lệnh Sửa có khoá lạc quan `ExpectedUpdatedDate` (mốc `UpdatedDate`, chưa sửa thì `CreatedDate`; A-140 C2); `UpdatedDate` là concurrency token của EF (A-145).
 - permission: Index · Edit · Delete (R67).
 - crud: list + create / edit / delete + batch Activate / Deactivate / Delete; delete cứng có chặn (R-14-02-12).
 - volume: nhỏ (17 quy tắc mỗi khách sạn).
@@ -78,7 +78,13 @@ Không (cờ `IsActive` không là vòng đời; F-14-02 R-14-02-30).
 - 9.4 Lô Bật thiếu cờ mà có cảnh báo ⇒ không dòng nào bật (R-14-02-74); lượt không cờ là atomic (lỗi lúc ghi ⇒ rollback cả lô).
 - 9.5 Xoá lô atomic: dòng đang hoạt động / dòng đăng ký bị loại, dòng còn lại vẫn xoá (R-14-02-74).
 - 9.6 Quy tắc mặc định đã xoá được thêm lại ở lần chạy script sau (R-14-02-24).
-- 9.7 Khách sạn mới chưa có quy tắc (R-14-02-22; EV-18 HOÃN).
+- 9.7 Khách sạn mới được nạp sẵn quy tắc chuẩn khi tạo khách sạn (A-107 — thay «EV-18 HOÃN» của R-14-02-22).
+- 9.8 Sửa quy tắc người khác vừa đổi (A-140 C2):
+  - **Trigger:** giữa lúc giao diện đọc lại quy tắc (ngay trước Lưu) và lúc máy chủ ghi, người khác Sửa / Bật / Tắt hàng loạt quy tắc đó.
+  - **Detection:** lệnh Sửa mang `ExpectedUpdatedDate` = `UpdatedDate` (chưa sửa ⇒ `CreatedDate`) của bản vừa đọc lại; máy chủ so theo tick TRONG giao dịch SERIALIZABLE; mọi lượt ghi (Sửa, Bật / Tắt hàng loạt) đặt mốc mới luôn tăng.
+  - **Handling:** Reject ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (Field = `ExpectedUpdatedDate`), KHÔNG ghi, KHÔNG nhật ký. Thiếu mốc ⇒ «Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại». Ô người dùng chưa chạm lấy giá trị mới khi đọc lại (bài học #20) — ô đã chạm thắng thay đổi của người khác ở cùng ô (ghi backlog).
+  - **Confidence:** ✅ Cert (A-140, dev «chốt hết theo đề xuất»)
+- 9.9 Ghi chen giữa lúc nạp và lúc ghi (A-145): `UpdatedDate` là concurrency token ⇒ câu UPDATE / DELETE chạm 0 hàng. Sửa / Xoá ⇒ đọc lại: còn ⇒ ERR-STATE (Field = `ExpectedUpdatedDate`, hộp hiện dải «Nạp lại» như hộp Mẫu), mất ⇒ «Dữ liệu không tồn tại»; lô Bật / Tắt ⇒ dòng ERR-STATE, dòng khác vẫn ghi (Bật không cờ là atomic ⇒ rollback cả lượt). Bế tắc (1205) ⇒ «Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại» (lô: CONCURRENT_WRITE).
 
 ## 10. Notes
 - Nhật ký: thêm / xoá một dòng; sửa một dòng mỗi trường đổi (`TemplateId`, `LeadOffset`, `SendAtTime`, `IsActive`) (R-14-02-28).

@@ -184,6 +184,7 @@ screens:
           - { field: forceReason, control: textarea, rows: 3 }
 
   # ─── M15: Báo cáo bàn giao ca (dialog-fullscreen, chỉ đọc, KHÔNG footer; nút «In báo cáo» = hộp in của trình duyệt) ───
+  # Khối 4 «Theo ngày kinh doanh» (R-10-05-20) + bảng «Mốc đóng ngày trong ca» (R-10-05-21; dữ liệu từ bên nhận EV-10 / EV-11 — F-10-07, A-126): Ngày kinh doanh / người thực hiện trống ⇒ «Không rõ» (shift.cut.unknown).
   - name: ShiftReport
     type: detail-dialog
     ui: { goal: "Đọc và in báo cáo bàn giao ca sáu khối.", emphasis: [hotelName] }

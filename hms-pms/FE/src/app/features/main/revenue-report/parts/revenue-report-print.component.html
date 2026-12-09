@@ -1,0 +1,25 @@
+<!-- parts/revenue-report-print.component.html — khối in (hiện khi bấm In; bố cục A4 HOÃN — ui-debt.md). Đầu in theo F-15-01 «Bản in»; bảng g-simple-table đủ cột + hàng Tổng; Night Audit = tám khối. -->
+<section class="g-fg" [attr.aria-label]="'revenue-report.printTitle' | translate">
+  <div class="g-cluster g-gap-2">
+    <div class="g-fg__head"><mat-icon>print</mat-icon><h3 class="g-h6 g-m-0">{{ 'revenue-report.printTitle' | translate }}</h3></div>
+    <g-button size="sm" type="text" color="neutral" icon="close" (click)="closed.emit()">{{ 'revenue-report.closePrint' | translate }}</g-button>
+  </div>
+  <div class="g-cluster g-gap-2">
+    @if (data.header.logo) { <img [src]="data.header.logo" [attr.alt]="data.header.hotelName" height="56" /> }
+    <div class="g-stack g-stack--xs">
+      @if (data.header.companyReportTitle1) { <p class="g-m-0"><strong>{{ data.header.companyReportTitle1 }}</strong></p> }
+      @if (data.header.companyReportTitle2) { <p class="g-m-0">{{ data.header.companyReportTitle2 }}</p> }
+      <p class="g-m-0"><strong>{{ data.header.hotelName }}</strong></p>
+      @if (data.header.address) { <p class="g-m-0">{{ data.header.address }}</p> }
+    </div>
+  </div>
+  <h2 class="g-h5 g-m-0">{{ data.header.reportName | uppercase }}</h2>
+  <p class="g-m-0">{{ data.header.filterText }}</p>
+  <p class="g-text--xs g-m-0">{{ 'revenue-report.printMeta' | translate: { at: (data.header.dataAt | date: 'dd/MM/yyyy HH:mm'), by: printedBy } }}</p>
+  @if (kind === K.NightAudit) {
+    @if (data.nightAudit) { <app-revenue-report-night-audit-blocks [data]="data.nightAudit" /> }
+  } @else if (page) {
+    <g-simple-table [columns]="columns" [rows]="page.rows" [footer]="page.total" footerLabelColumn="label" caption="revenue-report.printTitle" emptyText="revenue-report.empty" />
+    @for (n of notes; track n.key) { <p class="g-text--xs g-text--muted g-m-0">{{ n.key | translate: n.params }}</p> }
+  }
+</section>

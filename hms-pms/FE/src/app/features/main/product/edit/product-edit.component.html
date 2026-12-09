@@ -3,7 +3,7 @@
      Giá = `ct-field type="money"` hậu tố «đ» (2 chữ số lẻ để số lẻ hiện ra và bị validator từ chối, quá 2 chữ số thì ô tự từ chối — R-02-11-7); ngưỡng tồn = `type="money"` không hậu tố, 2 chữ số lẻ — quá 2 chữ số (gồm «80,000») bị ô từ chối kèm câu của lõi (R-02-11-8).
      Ô «Theo dõi tồn kho» = `ct-field select` + danh sách tĩnh Có / Không bool THẬT, KHÔNG chọn sẵn khi thêm (§B25 mục 6). Hộp SỬA: Giá · Giá nhập · cờ kho chỉ đọc + g-note «dùng nút ở dòng».
      Lỗi MÁY CHỦ theo trường tự hiện dưới ô (khoá `server`) — KHÔNG mat-error / `<p>` tay. Nút «Xóa» là nút CHUẨN của footer: ĐẾM tham chiếu TRƯỚC qua [beforeDelete] rồi mới hộp xác nhận chuẩn + [deleteApi].
-     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng; Lưu khoá khi form chưa hợp lệ (không [jumpToInvalid]). -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="inventory_2" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -54,10 +54,10 @@
         </div>
       }
       <div class="g-form-row g-form-row--1">
-        <ct-field type="text" [options]="controlOptions.serviceKey" prefixIcon="search" [note]="serviceSearchNote" noteMode="normal" />
+        <ct-field type="text" size="sm" [options]="controlOptions.serviceKey" prefixIcon="search" [note]="serviceSearchNote" noteMode="normal" />
         <ct-field type="multi-select" [options]="controlOptions.serviceIds" [dataSource]="serviceOptions" valueField="id" nameField="displayName" [note]="servicePending ? 'product.serviceRequired' : 'product.note.services'" [noteMode]="servicePending ? 'warn' : 'normal'" />
       </div>
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />

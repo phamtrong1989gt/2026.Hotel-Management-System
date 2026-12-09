@@ -1,0 +1,69 @@
+<!-- complaint.component.html — M15 «Danh sách khiếu nại» (list; ux/kinds/list.md; F-13-04 M1). Dải ba thẻ đếm (L6: LUÔN đủ ba ô, mặc định «0», giữ số cũ khi tải, lỗi giữ ô + «Thử lại»; bấm được — UI-13-04-2).
+     Hàng chip Trạng thái = <g-status-chips> của LÕI (chọn nhiều) + nút «Xóa bộ lọc (n)» chỉ khi đang lọc ngoài chip (UI-13-04-5). #findTpl: ô mặc định <g-cell-find> với `param` của cột
+     — KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34): ô chữ trần 100 (find.maxLength); bộ lọc sai lọt qua URL ⇒ máy chủ từ chối, câu ở vùng rỗng của lưới (showSearchRejection).
+     #cellTpl: Loại (pill xám) · Người phụ trách («Chưa phân công») · Số tiền đền bù («Đã huỷ») · Người ghi nhận. UI/UX HOÃN: control có sẵn, KHÔNG SCSS riêng. -->
+<ng-template #emptyTpl>
+  @if (filtered) {
+    <g-empty-state icon="filter_alt_off" title="complaint.emptyFiltered" actionLabel="complaint.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="sentiment_dissatisfied" title="complaint.empty" [actionLabel]="hasRole(roleKey['Create']) ? 'complaint.add' : ''" (action)="openCreate()" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('complaintCategoryId') { <span class="g-badge">{{ element.complaintCategoryName || '—' }}</span> }
+    @case ('assignedUserId') {
+      @if (element.assignedUserId) { <span>{{ element.assignedUserName || ('#' + element.assignedUserId) }}</span> } @else { <span class="g-text--muted">{{ 'complaint.unassigned' | translate }}</span> }
+    }
+    @case ('compensationAmount') {
+      @if (element.transactionId) {
+        <span>{{ money(element.compensationAmount) }}</span>
+        @if (element.compensationCancelled) { <span class="g-badge">{{ 'complaint.cancelled' | translate }}</span> }
+      } @else { <span class="g-text--muted">—</span> }
+    }
+    @case ('createdUser') { <span>{{ element.createdUserName || ('#' + element.createdUser) }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'sentiment_dissatisfied'" [title]="'complaint.title' | translate" />
+    @if (hasRole(roleKey['Index'])) {
+      <div class="g-stat-tiles" role="group" [attr.aria-label]="'complaint.tiles.label' | translate" [attr.aria-busy]="summaryLoading">
+        <div class="g-stat-tile g-stat-tile--primary" role="button" tabindex="0" (click)="applyTile('open')" (keydown.enter)="applyTile('open')">
+          <div class="g-stat-tile__value">{{ summary?.openCount ?? 0 }}</div><div class="g-stat-tile__label">{{ 'complaint.tiles.open' | translate }}</div>
+        </div>
+        <div class="g-stat-tile g-stat-tile--error" role="button" tabindex="0" (click)="applyTile('high')" (keydown.enter)="applyTile('high')">
+          <div class="g-stat-tile__value">{{ summary?.highCount ?? 0 }}</div><div class="g-stat-tile__label">{{ 'complaint.tiles.high' | translate }}</div>
+        </div>
+        <div class="g-stat-tile" role="button" tabindex="0" (click)="applyTile('mine')" (keydown.enter)="applyTile('mine')">
+          <div class="g-stat-tile__value">{{ summary?.mineCount ?? 0 }}</div><div class="g-stat-tile__label">{{ 'complaint.tiles.mine' | translate }}</div>
+        </div>
+      </div>
+      @if (summaryError) {
+        <div class="g-cluster g-gap-2">
+          <span class="g-text--xs g-text--error">{{ 'complaint.tiles.error' | translate }}</span>
+          <g-button type="text" size="sm" icon="refresh" (click)="loadSummary()">{{ 'complaint.retry' | translate }}</g-button>
+        </div>
+      }
+      <div class="g-cluster g-gap-2">
+        <g-status-chips [chips]="statusChipList" [isActive]="isStatusChipActive" groupLabelKey="complaint.chipsLabel" ariaKey="complaint.chipAria" (chipSelect)="selectStatusChip($event)" />
+        @if (filterCount > 0) {
+          <g-button type="outlined" size="sm" color="neutral" icon="filter_alt_off" (click)="setDefaultFind()">{{ 'complaint.clearFilterN' | translate: { n: filterCount } }}</g-button>
+        }
+      </div>
+    }
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="complaint.loadError" errorDescription="complaint.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

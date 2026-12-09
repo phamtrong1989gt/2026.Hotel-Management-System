@@ -1,0 +1,26 @@
+{
+  "SheetName": "Doanh thu theo nguồn khách",
+  "FileName": "BaoCaoDoanhThuNguonKhach",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Nhóm đối tác / Đối tác"
+    },
+    {
+      "PropertyName": "Revenue",
+      "Header": "Doanh thu"
+    },
+    {
+      "PropertyName": "RevenuePercent",
+      "Header": "Tỷ trọng doanh thu (%)"
+    },
+    {
+      "PropertyName": "Nights",
+      "Header": "Số đêm phòng"
+    },
+    {
+      "PropertyName": "NightsPercent",
+      "Header": "Tỷ trọng số đêm (%)"
+    }
+  ]
+}

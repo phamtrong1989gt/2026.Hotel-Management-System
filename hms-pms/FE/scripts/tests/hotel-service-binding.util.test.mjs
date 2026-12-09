@@ -29,8 +29,9 @@ before(async () => {
 
 after(() => cleanups.forEach((fn) => fn?.()));
 
-test('sáu mã cấu hình đúng thứ tự danh mục (R-02-12-19) và khớp api.yaml / PRD của hợp đồng (khi có tệp)', (t) => {
-  assert.deepEqual([...model.BINDING_CODES], ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION']);
+test('bảy mã cấu hình đúng thứ tự danh mục (R-02-12-19; DEPOSIT thêm CUỐI — R-02-12-20) và khớp api.yaml / PRD của hợp đồng (khi có tệp)', (t) => {
+  assert.deepEqual([...model.BINDING_CODES], ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION', 'DEPOSIT']);
+  assert.deepEqual([...model.BINDING_PAYMENT_CODES], ['DEPOSIT'], 'chỉ DEPOSIT dùng luật dịch vụ đặt cọc; sáu mã cũ giữ Revenue + RequireRoom');
   assert.equal(model.BINDING_REQUIRED_CODE, 'ROOM_DAY', 'ROOM_DAY là mã DUY NHẤT bắt buộc để qua kiểm tra sẵn sàng (R-02-12-11)');
   const api = join(ROOT, '..', '_contracts', 'modules', 'HotelServiceBinding', 'api.yaml');
   if (!existsSync(api)) return t.skip('repo không kèm hợp đồng');
@@ -74,14 +75,70 @@ test('hotelIdOrNull: Id số dương ⇒ số; mục «tất cả» (chuỗi r�
   for (const bad of ['', 0, -1, 'x', null, undefined]) assert.equal(util.hotelIdOrNull(bad), null);
 });
 
-test('buildSavePayload: ĐỦ ba khoá (null tường minh); hotelId chỉ là lựa chọn; serviceId trống / 0 / lạ ⇒ null (máy chủ báo REQUIRED, KHÔNG mặc định); bindingCode cắt khoảng trắng', () => {
-  const p = util.buildSavePayload(' 4', ' ROOM_DAY ', '15');
-  assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(p))).sort(), ['bindingCode', 'hotelId', 'serviceId']);
-  assert.deepEqual(p, { hotelId: 4, bindingCode: 'ROOM_DAY', serviceId: 15 });
+test('buildSavePayload: ĐỦ bốn khoá (null tường minh); hotelId chỉ là lựa chọn; serviceId trống / 0 / lạ ⇒ null (máy chủ báo REQUIRED, KHÔNG mặc định); bindingCode cắt khoảng trắng; expectedServiceId = dịch vụ đang thấy (A-142)', () => {
+  const p = util.buildSavePayload(' 4', ' ROOM_DAY ', '15', 9);
+  assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(p))).sort(), ['bindingCode', 'expectedServiceId', 'hotelId', 'serviceId']);
+  assert.deepEqual(p, { hotelId: 4, bindingCode: 'ROOM_DAY', serviceId: 15, expectedServiceId: 9 });
   const none = util.buildSavePayload(null, 'EAL_IN', '');
-  assert.deepEqual(none, { hotelId: null, bindingCode: 'EAL_IN', serviceId: null });
+  assert.deepEqual(none, { hotelId: null, bindingCode: 'EAL_IN', serviceId: null, expectedServiceId: null }, 'Gán dòng «Chưa gán» ⇒ expectedServiceId null TƯỜNG MINH (máy chủ so «đang trống»)');
   assert.equal(util.buildSavePayload(1, 'EAL_IN', 0).serviceId, null);
   assert.equal(util.buildSavePayload(1, undefined, 3).bindingCode, '');
+  assert.equal(util.buildSavePayload(1, 'EAL_IN', 3, 0).expectedServiceId, null, 'Id 0 / âm không phải dịch vụ đang gán');
+});
+
+test('expectedServiceIdOf (A-142): dòng ĐÃ gán ⇒ Id dịch vụ; dòng «Chưa gán» ⇒ null kể cả khi còn sót serviceId; dữ liệu lạ ⇒ null', () => {
+  assert.equal(util.expectedServiceIdOf({ isAssigned: true, serviceId: 12 }), 12);
+  assert.equal(util.expectedServiceIdOf({ isAssigned: false, serviceId: 12 }), null);
+  assert.equal(util.expectedServiceIdOf({ isAssigned: true, serviceId: null }), null);
+  assert.equal(util.expectedServiceIdOf({ isAssigned: true, serviceId: 'x' }), null);
+  assert.equal(util.expectedServiceIdOf(null), null);
+  assert.equal(util.expectedServiceIdOf(undefined), null);
+});
+
+test('deleteParamsOf: query Bỏ gán chỉ mang khoá CÓ giá trị (không gửi chữ «null»); hotelId + expectedServiceId số dương', () => {
+  assert.deepEqual(util.deleteParamsOf(3, 12), { hotelId: 3, expectedServiceId: 12 });
+  assert.deepEqual(util.deleteParamsOf(null, 12), { expectedServiceId: 12 }, 'hotelId null = khách sạn của vai trò (máy chủ tự suy)');
+  assert.deepEqual(util.deleteParamsOf(' 3', null), { hotelId: 3 }, 'thiếu dịch vụ đang thấy ⇒ không gửi (máy chủ từ chối — [Required])');
+  assert.deepEqual(util.deleteParamsOf(0, -1), {});
+});
+
+test('isStaleBindingReply: CHỈ phong bì lỗi gắn trường ExpectedServiceId (không phân biệt hoa / thường) là ERR-STATE; lỗi khác / thành công ⇒ false', () => {
+  assert.equal(util.STALE_BINDING_FIELD, 'ExpectedServiceId');
+  assert.equal(util.isStaleBindingReply({ ok: false, field: 'ExpectedServiceId' }), true);
+  assert.equal(util.isStaleBindingReply({ ok: false, field: 'expectedServiceId' }), true);
+  assert.equal(util.isStaleBindingReply({ ok: true, field: 'ExpectedServiceId' }), false);
+  assert.equal(util.isStaleBindingReply({ ok: false, field: 'ServiceId' }), false, 'lỗi dưới ô Dịch vụ vẫn đặt dưới ô');
+  assert.equal(util.isStaleBindingReply({ ok: false }), false);
+  assert.equal(util.isStaleBindingReply(null), false);
+});
+
+test('contextChangeAction (khuôn Floor, lessons #25): chỉ sự kiện account; cùng đơn vị ⇒ reload (giữ khách sạn đang chọn); đơn vị khác ⇒ reset (bỏ hotelId cũ — Id cũ ⇒ 403)', () => {
+  assert.equal(util.contextChangeAction('account', 21, 21), 'reload');
+  assert.equal(util.contextChangeAction('account', 21, 30), 'reset');
+  assert.equal(util.contextChangeAction('account', null, 0), 'reload', 'null và 0 cùng nghĩa «chưa có đơn vị»');
+  assert.equal(util.contextChangeAction('account', null, 30), 'reset');
+  assert.equal(util.contextChangeAction('language', 21, 30), 'ignore');
+  assert.equal(util.contextChangeAction(undefined, 21, 30), 'ignore');
+});
+
+test('dialogShouldLock (A-145, hộp Gán / Đổi): CHỈ sự kiện account mà khách sạn THẬT SỰ đổi (đơn vị khác lúc mở) và hộp chưa khoá ⇒ khoá; làm mới cùng đơn vị / sự kiện khác / đã khoá ⇒ không', () => {
+  assert.equal(util.dialogShouldLock('account', false, 21, 30), true, 'đổi khách sạn ⇒ khoá');
+  assert.equal(util.dialogShouldLock('account', false, 21, 21), false, 'làm mới tài khoản cùng đơn vị ⇒ KHÔNG khoá');
+  assert.equal(util.dialogShouldLock('account', false, null, 0), false, 'null và 0 cùng nghĩa «chưa có đơn vị» (như sameHotel)');
+  assert.equal(util.dialogShouldLock('account', false, undefined, 30), true);
+  assert.equal(util.dialogShouldLock('account', true, 21, 30), false, 'đã khoá ⇒ không báo lần hai');
+  assert.equal(util.dialogShouldLock('language', false, 21, 30), false, 'sự kiện khác ⇒ bỏ qua');
+  assert.equal(util.dialogShouldLock(undefined, false, 21, 30), false);
+});
+
+test('acceptHotels: danh sách về muộn sau khi ĐỔI khách sạn ⇒ bỏ (không chọn sẵn Id khách sạn cũ); đúng lượt ⇒ giữ lựa chọn của người dùng, chưa chọn ⇒ khách sạn của vai trò; SearchHotels lỗi (rỗng) ⇒ hotelId giữ nguyên', () => {
+  const list = [{ id: 7, code: 'B', name: 'B', displayName: 'B', isCurrent: false }, { id: 5, code: 'A', name: 'A', displayName: 'A', isCurrent: true }];
+  assert.equal(util.acceptHotels(0, 1, null, list), null, 'lượt cũ ⇒ bỏ');
+  assert.deepEqual(util.acceptHotels(1, 1, null, list), { hotels: list, hotelId: 5 });
+  assert.equal(util.acceptHotels(1, 1, 7, list).hotelId, 7, 'giữ khách sạn người dùng đã chọn');
+  assert.deepEqual(util.acceptHotels(2, 2, null, []), { hotels: [], hotelId: null }, 'SearchHotels lỗi ⇒ null = khách sạn của vai trò, KHÔNG Id cũ');
+  const accepted = util.acceptHotels(1, 1, null, list);
+  assert.notEqual(accepted.hotels, list, 'bản sao — không giữ tham chiếu mảng của lượt trước');
 });
 
 test('eligibleOptionsOf: đọc Giá · Thuế · Phí · IsNET; thiếu ⇒ 0 / false; bỏ phần tử lạ / trùng id; displayName thiếu ⇒ «Mã - Tên»', () => {
@@ -139,4 +196,9 @@ test('withBindingTexts: dòng CHƯA gán có nhãn «Chưa gán» + hậu quả;
   assert.deepEqual([rows[1].unassignedLabel, rows[1].consequence, rows[1].requiredLabel], ['Chưa gán', 'C:ROOM_HOUR', ''], 'chỉ ROOM_DAY có nhãn «Bắt buộc»');
   assert.deepEqual([rows[2].meaning, rows[2].unassignedLabel, rows[2].consequence, rows[2].requiredLabel], ['M:EAL_IN', '', '', ''], 'đã gán ⇒ không nhãn / hậu quả');
   assert.deepEqual([rows[3].meaning, rows[3].unassignedLabel, rows[3].consequence], ['', '', '']);
+});
+
+test('câu «chưa có dịch vụ phù hợp» theo mã: DEPOSIT dùng câu luật đặt cọc (R-02-12-20), sáu mã cũ giữ câu Revenue + RequireRoom', () => {
+  assert.equal(util.noEligibleKey('DEPOSIT'), 'hotel-service-binding.note.noEligibleDeposit');
+  for (const code of ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION', 'LA', null]) assert.equal(util.noEligibleKey(code), 'hotel-service-binding.note.noEligible', String(code));
 });

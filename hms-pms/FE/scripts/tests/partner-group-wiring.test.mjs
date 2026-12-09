@@ -43,12 +43,18 @@ test('Ô lọc Khách sạn: cột `hotelName` có ô lọc CHỌN MỘT qua API
   assert.match(list, /hotelIdFromFilter\(this\.params\[PARTNER_GROUP_HOTEL_PARAM\]\)/, 'khách sạn đang xem đọc từ params của lưới qua hàm thuần');
 });
 
-test('CHẾ ĐỘ CHỈ ĐỌC: `readOnly` đi qua isReadOnlyView(viewedHotelId, currentHotelId) — khách sạn của vai trò lấy từ SearchHotels (isCurrent), nạp lại khi đổi vai trò', () => {
-  assert.match(list, /get readOnly\(\): boolean \{\s*return isReadOnlyView\(this\.viewedHotelId, this\.currentHotelId\);/);
+test('CHẾ ĐỘ CHỈ ĐỌC theo LƯỢT TẢI (A-140 C7, lessons #14): `readOnly` đi qua readOnlyReasonOf(checkingRoleHotel, loadedHotelId, filterHotelId, currentHotelId); lượt tải chốt khách sạn đã hỏi; đổi vai trò ⇒ hỏi lại (khoá trong lúc hỏi) và tải lại lưới khi khách sạn đổi', () => {
+  assert.match(list, /get readOnly\(\): boolean \{\s*return this\.readOnlyReason !== null;/);
+  assert.match(list, /get readOnlyReason\(\): ReadOnlyReason \| null \{\s*return readOnlyReasonOf\(this\.checkingRoleHotel, this\.loadedHotelId, this\.filterHotelId, this\.currentHotelId\);/);
+  assert.match(list, /override searchPageApi\(\): Observable<any> \{\s*this\.requestedHotelId = this\.filterHotelId;/, 'chụp khách sạn đang hỏi ĐÚNG lúc gửi');
+  assert.match(list, /override afterLoadData\(\): void \{\s*this\.loadedHotelId = this\.requestedHotelId;/, 'chỉ lượt tải THÀNH CÔNG mới đổi khách sạn của dòng đang hiện');
+  assert.match(list, /get viewedHotelId\(\): number \| null \{\s*return this\.loadedHotelId \?\? null;/, 'khách sạn đối chiếu của lệnh ghi = khách sạn của LƯỢT TẢI, không phải ô lọc');
   assert.match(list, /currentHotelIdOf\(payload\)/);
   assert.match(list, /this\.service\.searchHotels\(\)/);
-  assert.match(list, /protected override onContextChanged\(\): void \{\s*this\.currentHotelId = null;\s*this\.loadHotels\(\);/);
-  assert.match(list, /error: \(\) => \{ this\.hotelOptions = null; this\.currentHotelId = null;/, 'lỗi SearchHotels ⇒ chưa biết khách sạn của vai trò ⇒ fail-closed (khoá khi đang xem khách sạn khác)');
+  assert.match(list, /protected override onContextChanged\(\): void \{\s*this\.checkingRoleHotel = true;\s*this\.loadHotels\(true\);/);
+  assert.match(list, /const reload = recheck && needsGridReload\(this\.knownRoleHotelId, hotelId\);/);
+  assert.match(list, /error: \(\) => \{ this\.hotelOptions = null; this\.applyRoleHotel\(null, recheck\); \}/, 'lỗi SearchHotels ⇒ chưa biết khách sạn của vai trò ⇒ fail-closed');
+  assert.ok(!/isReadOnlyView\(this\.viewedHotelId/.test(list), 'không còn suy readOnly từ ô lọc');
 });
 
 test('Chế độ chỉ đọc KHOÁ mọi nút ghi: Thêm mới + Nhập Excel `disabled`, nút Sửa ẩn, MỌI mục hàng loạt `disabled`, hộp Sửa / hàng loạt có chốt `readOnly`; Xuất Excel theo bộ lọc KHÔNG bị khoá', () => {
@@ -74,10 +80,12 @@ test('Chế độ chỉ đọc KHOÁ mọi nút ghi: Thêm mới + Nhập Excel 
   assert.match(bodyOf(list, 'async bulkDeleteChecked\\(\\) \\{', '  '), /this\.readOnly/);
 });
 
-test('Dải chỉ đọc «Đang xem khách sạn <tên> (chỉ đọc)» hiện khi readOnly; nút «Thêm nhóm đối tác» của màn rỗng không hiện khi chỉ đọc', () => {
-  assert.match(listHtml, /@if \(readOnly\) \{[\s\S]*?partner-group\.readOnlyBanner' \| translate: \{ name: viewedHotelName \}/);
+test('Dải chỉ đọc «Đang xem khách sạn <tên> (chỉ đọc)» hiện khi DÒNG ĐANG HIỆN thuộc khách sạn khác (viewingOtherHotel); nút «Thêm nhóm đối tác» của màn rỗng không hiện khi chỉ đọc', () => {
+  assert.match(listHtml, /@if \(viewingOtherHotel\) \{[\s\S]*?partner-group\.readOnlyBanner' \| translate: \{ name: viewedHotelName \}/);
+  assert.match(list, /get viewingOtherHotel\(\): boolean \{\s*return isOtherHotelOnScreen\(this\.loadedHotelId, this\.currentHotelId\);/);
   assert.match(listHtml, /\[actionLabel\]="hasRole\(roleKey\.Edit\) && !readOnly \? 'partner-group\.emptyAdd' : ''"/);
   assert.match(list, /get viewedHotelName\(\): string/);
+  assert.match(list, /this\.translate\.instant\(readOnlyHintKey\(this\.readOnlyReason\)\)/, 'tooltip nói ĐÚNG lý do khoá');
 });
 
 test('Ngừng sử dụng KHÔNG đếm tham chiếu (R-03-01-12): bulkDeactivate chỉ xác nhận thường qua bulkAction; hộp Sửa lưu thẳng, không countReferences ở saveApi; service không có hàm đếm cho ngừng sử dụng', () => {
@@ -105,14 +113,28 @@ test('Xoá ĐẾM tham chiếu trước: hộp Sửa dùng refConfirm.deleteGate
   assert.match(service, /\$\{this\.url\}\/CountReferencesBatch/);
 });
 
-test('Payload ghi ĐỦ trường (lessons #13): hộp Sửa dựng lệnh bằng buildWritePayload(form.getRawValue(), viewedHotelId, isEdit) — không gửi form thô', () => {
-  assert.match(edit, /import \{ buildWritePayload \} from '\.\.\/partner-group\.util';/);
-  assert.match(edit, /buildWritePayload\(this\.form\.getRawValue\(\), this\.data\?\.viewedHotelId \?\? null, isEdit\)/);
-  assert.match(edit, /isEdit \? this\.service\.edit\(payload\) : this\.service\.create\(payload\)/);
+test('Payload ghi ĐỦ trường (lessons #13): hộp Sửa dựng lệnh qua buildWritePayload(form.getRawValue(), viewedHotelId, isEdit) — không gửi form thô; Sửa kèm mốc khoá lạc quan (A-140 C2), nạp lại khi ERR-STATE', () => {
+  assert.match(edit, /import \{ buildWritePayload, type PartnerGroupWritePayload \} from '\.\.\/partner-group\.util';/);
+  assert.match(edit, /buildWritePayload\(this\.form\.getRawValue\(\), this\.data\?\.writeHotelId \?\? null, isEdit\)/);
+  assert.match(edit, /return isEdit \? this\.submitEdit\(payload\) : firstValueFrom\(this\.service\.create\(payload\)\);/);
+  assert.match(edit, /this\.service\.edit\(withEditStamp\(payload, this\.data\?\.dto\)\)/, 'mốc đọc từ data.dto LÚC GỬI (sau «Lưu» giữ hộp footer đã thay bản mới)');
+  assert.match(edit, /if \(isStaleReply\(this\.responseAdapter\.mutation\(res\)\)\) this\.initFormWithDto\(/, 'ERR-STATE ⇒ nạp lại bản mới nhất');
   assert.ok(!/service\.(edit|create)\((value|this\.form)/.test(edit), 'không gửi giá trị form thô');
   assert.match(edit, /isOta: \[false\]/);
   assert.match(edit, /status: \[true\]/);
-  assert.match(list, /super\.openEditDialog\(PartnerGroupEditComponent, data, 'dialog-md', undefined, \{ viewedHotelId: this\.viewedHotelId \}\)/, 'màn truyền khách sạn đang xem cho hộp');
+  assert.match(list, /super\.openEditDialog\(PartnerGroupEditComponent, data, 'dialog-md', undefined, \{ writeHotelId: writeHotelIdOf\(this\.viewedHotelId, this\.currentHotelId\) \}\)/, 'màn truyền khách sạn đối chiếu (đang xem, hoặc của vai trò đã biết — khác null, A-145) cho hộp');
+  assert.ok(!/viewedHotelId: this\.viewedHotelId \}/.test(list), 'không còn gửi null khi đang xem khách sạn của vai trò (máy chủ bỏ đối chiếu — review A-145)');
+});
+
+test('Đổi khách sạn khi hộp Thêm / Sửa đang mở (A-145, lessons #25): chỉ phản ứng khi đơn vị ĐỔI THẬT (sameHotel), chặn Lưu / Xoá, kiểm lại SAU mỗi await', () => {
+  assert.match(edit, /import \{ isStaleReply, sameHotel, withEditStamp \} from '\.\.\/\.\.\/\.\.\/shared\/catalog-edit-stamp\.util';/);
+  assert.match(edit, /private readonly openedDepartment = this\.roleContext\.currentDepartment;/, 'chụp đơn vị LÚC MỞ hộp');
+  assert.match(edit, /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;/, 'làm mới tài khoản CÙNG khách sạn không được khoá hộp');
+  assert.match(edit, /override saveApi = \(isEdit: boolean\): any => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);/, 'Lưu chặn TRƯỚC mọi lời gọi');
+  assert.match(edit, /override deleteApi = \(done: \(res: any\) => void\): void => \{\s*if \(this\.hotelChanged\) \{ this\.gSnack\.warn\(/, 'Xoá (sau hộp xác nhận) chặn khi khách sạn đã đổi');
+  assert.match(edit, /const res = await firstValueFrom\(this\.service\.edit\([^\n]*\n\s*if \(this\.hotelChanged\) return res;\s*\n\s*if \(isStaleReply/, 'sau await Edit: khách sạn đổi ⇒ không nạp lại bản ghi (GetById sẽ đọc khách sạn mới)');
+  assert.match(edit, /if \(this\.hotelChanged\) return \{ ok: false, message: this\.hotelChangedResult\(\)\.message \};\s*const gate = await this\.refConfirm\.deleteGate\([^\n]*\n\s*if \(this\.hotelChanged\) return \{ ok: false, message: this\.hotelChangedResult\(\)\.message \};\s*return gate;/, 'kiểm TRƯỚC và SAU lượt đếm tham chiếu');
+  assert.match(edit, /this\.translate\.instant\('partner-group\.hotelChanged'\)/);
 });
 
 test('Cột + chip theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Khách sạn → Mã → Tên → Nhóm OTA → Trạng thái → Ngày tạo → Ngày sửa → thao tác; chip Trạng thái bool; cỡ trang 50; KHÔNG cột Loại', () => {
@@ -148,4 +170,8 @@ test('i18n: mọi khoá `partner-group.*` mà mã dùng đều có ở vi.json; 
   for (const suffix of ['title', 'summary', 'line', 'ok', 'cancel']) assert.ok(have.has(`confirm.deleteBulk.${suffix}`), `thiếu confirm.deleteBulk.${suffix}`);
   for (const c of ['hotelName', 'code', 'name', 'isOta', 'status', 'createdDate', 'updatedDate']) assert.ok(have.has(c), `thiếu tiêu đề cột ${c}`);
   for (const k of ['readOnlyBanner', 'readOnlyHint', 'note.isOta', 'deleteBlocked', 'bulkDeactivateConfirm', 'helpBody']) assert.ok(have.has(k), `thiếu khoá ${k}`);
+});
+
+test('Lượt tải lưới bị máy chủ từ chối mà vẫn HTTP 200 (đọc chéo quá trần MaxCrossHotelRows…) ⇒ toast câu của máy chủ, không để lưới rỗng im lặng (review A-140)', () => {
+  assert.match(list, /override searchPageApi\(\): Observable<any> \{\s*this\.requestedHotelId = this\.filterHotelId;\s*return super\.searchPageApi\(\)\.pipe\(tap\(\(res\) => \{\s*const message = listFailureMessage\(this\.responseAdapter\.mutation\(res\)\);\s*if \(message\) this\.gSnack\.warn\(\{ title: message \}\);/);
 });

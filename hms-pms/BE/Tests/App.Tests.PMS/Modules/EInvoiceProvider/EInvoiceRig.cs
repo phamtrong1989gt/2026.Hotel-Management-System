@@ -55,6 +55,9 @@ public sealed class EInvoiceRig : IDisposable
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
     private readonly List<IDisposable> _owned = [];
 
+    /// <summary>Chữ của MỌI bộ ghi log kỹ thuật (ILogger) đã cấp cho các yêu cầu — để khẳng định khoá không lộ qua log kỹ thuật (A-140).</summary>
+    private readonly List<Func<IEnumerable<string>>> _loggerTexts = [];
+
     /// <summary>Hàm làm gì: đặt bộ mã hoá với khoá test, dựng CSDL và hai khách sạn.</summary>
     public EInvoiceRig()
     {
@@ -105,11 +108,14 @@ public sealed class EInvoiceRig : IDisposable
         var requests = new CommandRequestRepository(db, _cache, hotel);
         var hotels = new HotelRepository(db, _cache);
         var log = new ListLogger<EInvoiceProviderService>();
+        var taxLog = new ListLogger<EInvoiceTaxRateMapService>();
+        _loggerTexts.Add(() => log.Entries.Select(e => $"{e.Message}\n{e.Exception}"));
+        _loggerTexts.Add(() => taxLog.Entries.Select(e => $"{e.Message}\n{e.Exception}"));
         var service = new EInvoiceProviderService(
             log, new EInvoiceProviderConfigRepository(db, _cache, hotel), new EInvoiceProviderConfigValueRepository(db, _cache, hotel), new EInvoiceSettingRepository(db, _cache, hotel),
             new EInvoiceRepository(db, _cache, hotel), hotels, requests, hotel, logService, user, recording);
         var tax = new EInvoiceTaxRateMapService(
-            new ListLogger<EInvoiceTaxRateMapService>(), new EInvoiceTaxRateMapRepository(db, _cache, hotel), new TransactionRepository(db, _cache, hotel), hotels, requests, hotel, logService, user, recording);
+            taxLog, new EInvoiceTaxRateMapRepository(db, _cache, hotel), new TransactionRepository(db, _cache, hotel), hotels, requests, hotel, logService, user, recording);
         return new EInvoiceProviderRequest(db, hotel, service, tax, recording, log);
     }
 
@@ -150,7 +156,7 @@ public sealed class EInvoiceRig : IDisposable
     {
         Id = item.Id, ProviderCode = item.ProviderCode, TemplateNo = item.TemplateNo, SeriesSymbol = item.SeriesSymbol, ApiEndpoint = item.ApiEndpoint, ApiUsername = item.ApiUsername,
         ApiSecret = null, Keys = [], EnvironmentLabel = item.EnvironmentLabel ?? EInvoiceEnvironment.Thu, IsActive = item.IsActive, EffectiveFrom = item.EffectiveFrom, EffectiveTo = item.EffectiveTo,
-        ExpectedIsActive = item.IsActive, ExpectedEffectiveTo = item.EffectiveTo, RequestId = requestId,
+        ExpectedIsActive = item.IsActive, ExpectedEffectiveTo = item.EffectiveTo, ExpectedUpdatedDate = item.UpdatedDate ?? item.CreatedDate, RequestId = requestId,
     };
 
     /// <summary>Thêm cấu hình qua dịch vụ (phải thành công), trả chi tiết.</summary>
@@ -215,9 +221,11 @@ public sealed class EInvoiceRig : IDisposable
     /// <returns>Cột Action.</returns>
     public List<string> LogLines() => Base.Rows("SELECT Action FROM \"Log\" ORDER BY Id");
 
-    /// <summary>Mọi chữ có thể lộ ra ngoài CSDL nghiệp vụ: nhật ký và <c>CommandRequest</c>.</summary>
+    /// <summary>Mọi chữ có thể lộ ra ngoài CSDL nghiệp vụ: nhật ký thao tác, <c>CommandRequest</c> và log kỹ thuật (ILogger, kể cả ngoại lệ) của mọi yêu cầu đã dựng (A-140).</summary>
     /// <returns>Chuỗi ghép.</returns>
-    public string AllSideTexts() => string.Join("\n", LogLines().Concat(Base.Rows("SELECT COALESCE(ResultJson, ''), COALESCE(ReasonCode, '') FROM \"CommandRequest\"")));
+    public string AllSideTexts() => string.Join("\n", LogLines()
+        .Concat(Base.Rows("SELECT COALESCE(ResultJson, ''), COALESCE(ReasonCode, '') FROM \"CommandRequest\""))
+        .Concat(_loggerTexts.SelectMany(texts => texts())));
 
     /// <summary>Số dòng một bảng.</summary>
     /// <param name="table">Bảng.</param>

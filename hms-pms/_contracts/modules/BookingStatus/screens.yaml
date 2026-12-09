@@ -45,7 +45,7 @@ screens:
     statusChips: { field: status }
 
   # ─── M2: Hộp thoại thêm / sửa (dialog-md, dùng chung thêm + sửa) ──────────
-  # Ô: Mã* · Tên* · Trạng thái (công tắc, bật sẵn). Nút: Lưu (chính) · Đóng · Xoá (chỉ khi sửa).
+  # Ô: Mã* · Tên* · Trạng thái (công tắc, bật sẵn). Footer theo luật UL22 (A-140): Đóng · Xoá (khi sửa) · Thêm «Lưu và thêm mới» + «Lưu & đóng»; Sửa «Lưu» (giữ hộp — nhận bản vừa lưu nên mốc ExpectedUpdatedDate luôn mới) + «Lưu & đóng».
   # 3 ô (< 5) ⇒ gate C30 KHÔNG buộc chia nhóm: MỘT khối kind:form không tiêu đề, ba hàng xếp dọc như hình phác M2.
   - name: BookingStatusForm
     type: form-dialog
@@ -69,6 +69,7 @@ relations: []
 #    = 0 ⇒ hộp xác nhận, đồng ý ⇒ Delete (R-01-04-9, R-01-04-11; F-01-04 luồng Xoá).
 # M4 Cảnh báo ngừng sử dụng khi còn tham chiếu (confirm, dialog-md, Xác nhận / Từ chối): Lưu ở M2 với Status bật→tắt ⇒ CountReferences; > 0 ⇒ hộp này
 #    "Bản ghi đang được N bản ghi khác sử dụng" + số theo từng bảng; Xác nhận ⇒ Edit; Từ chối ⇒ không ghi, giữ M2 (R-01-04-8, BR-M01-039).
+#    M3 / M4 ở FE dùng helper lõi `@ui/dialogs/count-confirm` (createCountConfirm: deleteGate · inDialog — khuôn PaymentMethod, A-145): đếm lỗi HOẶC `data` không phải mảng ⇒ KHÔNG ghi / KHÔNG xoá (fail-closed).
 # M6 Xác nhận đặt Ngừng sử dụng hàng loạt (confirm, dialog-md, Xác nhận / Từ chối): chọn dòng → "Đặt Ngừng sử dụng" ⇒ CountReferencesBatch (các dòng ĐANG Sử dụng đã chọn); tổng > 0 ⇒ MỘT hộp chung nêu
 #    TỔNG số bản ghi đang tham chiếu + số của TỪNG dòng; Xác nhận ⇒ BatchDeactivate cho mọi dòng đã chọn; Từ chối ⇒ không ghi gì; tổng = 0 ⇒ KHÔNG hiện hộp, gọi thẳng BatchDeactivate
 #    (R-01-04-22, R-01-04-8; UI-01-04-4). Khung chỉ có bulk-toggle (StatusListBase: hộp ghi chú) chứ không có bước xác nhận theo số tham chiếu ⇒ hộp bespoke này là phương án gần nhất (GAP G3).

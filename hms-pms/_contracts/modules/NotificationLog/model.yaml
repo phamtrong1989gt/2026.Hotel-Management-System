@@ -1,0 +1,133 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — NotificationLog module                           (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## NotificationLog (root, IAggregateRoot, IHotelScoped) — CHỈ GHI THÊM (INV-01); model ĐÃ CÓ (cột byte / string giữ nguyên — KHÔNG sửa cột / EF)
+## ├── NotificationBatchItem (IHotelScoped)     — vùng đệm lô của F-14-02 (lượt này: chỉ dọn)
+## ├── NotificationScheduleState (IHotelScoped) — trạng thái quét
+## └── NotificationAlertSeen (IHotelScoped)     — mốc đã xem cảnh báo theo người dùng
+## Quan hệ LOGIC (không khoá ngoại vật lý, A-60).
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — NotificationLog
+## Nguồn: _architecture/sql-table/NotificationLog.sql · NotificationBatchItem.sql · NotificationScheduleState.sql · NotificationAlertSeen.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §3
+
+root:
+  entity: NotificationLog
+  implements: IAggregateRoot, IHotelScoped
+  existing: true                           # entity-reuse ĐỦ — chỉ THÊM hàm repository
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                       # R-14-04-1
+    - { name: TriggerCode, type: string, maxLength: 50, required: true, sqlType: "nvarchar(50)" }   # ENotificationTriggerCode (chuỗi mã)
+    - { name: Channel, type: "byte?", sqlType: "tinyint" }                                       # ENotificationChannel 0/1/2
+    - { name: TemplateId, type: "int?" }
+    - { name: ReservationId, type: "int?" }
+    - { name: ReservationRoomId, type: "int?" }
+    - { name: EInvoiceId, type: "int?" }
+    - { name: CustomerId, type: "int?" }                                                         # đổi khi EV-30 (R-14-04-50)
+    - { name: RecipientAddress, type: "string?", maxLength: 200, sqlType: "nvarchar(200)", personalData: true }  # *** khi che
+    - { name: IsAddressMasked, type: bool, sqlType: "bit", default: false }
+    - { name: Status, type: byte, required: true, sqlType: "tinyint", enum: ENotificationLogStatus }   # 1..4; 0 KHÔNG ghi (R-14-04-5)
+    - { name: ReasonCode, type: "string?", maxLength: 50, sqlType: "nvarchar(50)" }                # NotificationReasonCodes
+    - { name: ErrorMessage, type: "string?", maxLength: 1000, sqlType: "nvarchar(1000)" }
+    - { name: ProviderCode, type: "string?", maxLength: 50, sqlType: "nvarchar(50)" }
+    - { name: ProviderMessageId, type: "string?", maxLength: 100, sqlType: "nvarchar(100)" }
+    - { name: SentDate, type: "DateTime?", sqlType: "datetime2" }
+    - { name: RenderedSubject, type: "string?", maxLength: 200, sqlType: "nvarchar(200)" }        # chỉ Internal
+    - { name: RenderedBody, type: "string?", maxLength: 2000, sqlType: "nvarchar(2000)" }         # chỉ Internal
+    - { name: DedupKey, type: string, maxLength: 300, required: true, sqlType: "nvarchar(300)", hidden: true }   # R-14-04-9…12
+    - { name: SourceEventId, type: "string?", maxLength: 50, sqlType: "nvarchar(50)" }
+    - { name: BatchId, type: "string?", maxLength: 50, sqlType: "nvarchar(50)" }
+    - { name: AttemptNo, type: int, required: true, default: 1 }
+    - { name: PreviousLogId, type: "int?" }
+    - { name: IsManualResend, type: bool, sqlType: "bit", default: false }
+    - { name: RenderContext, type: "string?", maxLength: 2000, sqlType: "nvarchar(2000)", hidden: true }
+    - { name: IsHighAlert, type: bool, sqlType: "bit", default: false }                         # chỉ EV-10
+    - { name: CreatedDate, type: DateTime, required: true, sqlType: "datetime2" }               # KHÔNG CreatedUser (OQ-M14-011)
+
+  indexes:
+    - { name: UX_NotificationLog_DedupKey, pattern: uniqueIndex, columns: [DedupKey], unique: true }
+    - { name: IX_NotificationLog_HotelId_CreatedDate, columns: [HotelId, CreatedDate] }
+    - { name: IX_NotificationLog_HotelId_Status_CreatedDate, columns: [HotelId, Status, CreatedDate] }
+    - { name: IX_NotificationLog_HotelId_CustomerId, columns: [HotelId, CustomerId] }
+    - { name: IX_NotificationLog_HotelId_ReservationId, columns: [HotelId, ReservationId] }
+    - { name: IX_NotificationLog_TemplateId, columns: [TemplateId] }
+    - { name: IX_NotificationLog_PreviousLogId, columns: [PreviousLogId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [export, import]
+    reason: "DEV CHỐT 4 — SRS cấm Xuất / Nhập; nhật ký chứa địa chỉ khách (UI-14-04-1); nhật ký chỉ ghi thêm nên không Nhập."
+
+  # ─── BATCH ACTIONS (R53) ────────────────────────────────────────────────────
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "DEV CHỐT 4 — không chọn dòng / hàng loạt; nhật ký chỉ ghi thêm (R-14-04-4), gửi lại từng dòng (R-14-04-35)."
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (S1)
+    dbTable: NotificationLog
+    dbSchema: dbo
+
+## CHILDREN (bảng sở hữu, không phải con 1-N theo khoá — cùng module, cùng khách sạn)
+children:
+  - entity: NotificationBatchItem
+    relation: owned-buffer
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: BatchId, type: "string?", maxLength: 50, sqlType: "nvarchar(50)" }
+      - { name: RequestId, type: "string?", maxLength: 64, sqlType: "varchar(64)" }
+      - { name: TriggerCode, type: string, maxLength: 50, required: true, sqlType: "nvarchar(50)" }
+      - { name: CancelType, type: "byte?", sqlType: "tinyint" }
+      - { name: ReservationId, type: int, required: true }
+      - { name: ReservationRoomId, type: int, required: true }
+      - { name: SourceEventId, type: string, maxLength: 50, required: true, sqlType: "nvarchar(50)" }
+      - { name: ConsumedByEventId, type: "string?", maxLength: 50, sqlType: "nvarchar(50)" }
+      - { name: ConsumedDate, type: "DateTime?", sqlType: "datetime2" }
+      - { name: CreatedDate, type: DateTime, required: true, sqlType: "datetime2" }
+    indexes:
+      - { name: UX_NotificationBatchItem_SourceEventId, columns: [SourceEventId], unique: true }
+      - { name: IX_NotificationBatchItem_HotelId_BatchId, columns: [HotelId, BatchId] }
+      - { name: IX_NotificationBatchItem_HotelId_RequestId, columns: [HotelId, RequestId] }
+      - { name: IX_NotificationBatchItem_HotelId_CreatedDate, columns: [HotelId, CreatedDate] }
+      - { name: IX_NotificationBatchItem_ConsumedDate, columns: [ConsumedDate] }
+
+  - entity: NotificationScheduleState
+    relation: owned-state
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: TriggerCode, type: string, maxLength: 50, required: true, sqlType: "nvarchar(50)" }   # bốn loại mốc
+      - { name: LastScanAt, type: "DateTime?", sqlType: "datetime2" }
+      - { name: LastCandidateCount, type: "int?" }
+      - { name: LastEmittedCount, type: "int?" }
+      - { name: LastError, type: "string?", maxLength: 1000, sqlType: "nvarchar(1000)" }
+      - { name: DaySkipSince, type: "DateTime?", sqlType: "datetime2" }                             # HOLD_UNTIL luôn trống
+    indexes:
+      - { name: UX_NotificationScheduleState_HotelId_TriggerCode, columns: [HotelId, TriggerCode], unique: true }
+
+  - entity: NotificationAlertSeen
+    relation: owned-state
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: UserId, type: int, required: true, serverComputed: true }                            # người đăng nhập
+      - { name: LastSeenAt, type: DateTime, required: true, sqlType: "datetime2" }
+    indexes:
+      - { name: UX_NotificationAlertSeen_HotelId_UserId, columns: [HotelId, UserId], unique: true }
+
+## ENUM MỚI
+enums:
+  ENotificationLogStatus:
+    sqlType: tinyint
+    values: [ { value: 0, name: Pending, note: "KHÔNG BAO GIỜ ghi" }, { value: 1, name: Sent }, { value: 2, name: Failed }, { value: 3, name: Skipped }, { value: 4, name: Bounced } ]
+  NotificationReasonCodes:
+    sqlType: "nvarchar(50)"
+    note: "Chuỗi mã (enums.md ENotificationReasonCode, 15 mã) + KHONG_RO_KET_QUA, CHUA_CAU_HINH_TUYEN (DEV CHỐT 2 — cần script nới CK_NotificationLog_ReasonCode)."

@@ -74,8 +74,8 @@ root:
     body: EditNotificationRuleCommand
     response: "NotificationRuleDTO"
     note: |
-      Trong giao dịch SERIALIZABLE: NOT_FOUND (khách sạn khác ⇒ 403) → REGISTERED_READONLY → TriggerCode / Channel gửi lên KHÁC bản lưu ⇒ IMMUTABLE_FIELD → IsActive / TemplateId trống → LeadOffset / SendAtTime theo loại đang lưu → không trường nào đổi ⇒ trả bản hiện có, không ghi
-      → mẫu đổi: TEMPLATE_MISMATCH; mẫu giữ và quy tắc để hoạt động: TEMPLATE_INACTIVE (R-14-02-72) → cảnh báo chưa có ConfirmWarnings ⇒ Field = ConfirmWarnings. Nhật ký MỘT dòng mỗi trường đổi (R-14-02-28). Deadlock ⇒ báo tải lại.
+      Trong giao dịch SERIALIZABLE: NOT_FOUND (khách sạn khác ⇒ 403) → REGISTERED_READONLY → TriggerCode / Channel gửi lên KHÁC bản lưu ⇒ IMMUTABLE_FIELD → ExpectedUpdatedDate thiếu ⇒ «Thiếu mốc thời gian của bản ghi — hãy tải lại rồi làm lại»; lệch UpdatedDate ?? CreatedDate đang lưu (so theo tick) ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại», Field = ExpectedUpdatedDate (A-140 C2) → IsActive / TemplateId trống → LeadOffset / SendAtTime theo loại đang lưu → không trường nào đổi ⇒ trả bản hiện có, không ghi
+      → mẫu đổi: TEMPLATE_MISMATCH; mẫu giữ và quy tắc để hoạt động: TEMPLATE_INACTIVE (R-14-02-72) → cảnh báo chưa có ConfirmWarnings ⇒ Field = ConfirmWarnings. Nhật ký MỘT dòng mỗi trường đổi (R-14-02-28). Deadlock ⇒ báo tải lại. UpdatedDate là concurrency token: hàng đổi / bị xoá chen lúc ghi (DbUpdateConcurrencyException) ⇒ đọc lại: còn ⇒ ERR-STATE (Field = ExpectedUpdatedDate ⇒ hộp hiện dải «Nạp lại»), mất ⇒ NOT_FOUND (A-145).
 
   - action: Delete
     method: DELETE
@@ -83,7 +83,7 @@ root:
     permission: Delete
     params: [id: int]
     response: "NotificationRuleDTO"
-    note: "Trong giao dịch SERIALIZABLE: không còn ⇒ \"Dữ liệu không tồn tại\"; dòng đăng ký ⇒ REGISTERED_READONLY; IsActive true ⇒ RULE_ACTIVE \"Quy tắc đang hoạt động. Ngừng hoạt động trước khi xoá.\"; còn lại xoá thật + một dòng nhật ký (R-14-02-12)."
+    note: "Trong giao dịch SERIALIZABLE: không còn ⇒ \"Dữ liệu không tồn tại\"; dòng đăng ký ⇒ REGISTERED_READONLY; IsActive true ⇒ RULE_ACTIVE \"Quy tắc đang hoạt động. Ngừng hoạt động trước khi xoá.\"; còn lại xoá thật + một dòng nhật ký (R-14-02-12). Deadlock ⇒ \"Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại\"; hàng đổi / bị xoá chen lúc ghi (UpdatedDate là concurrency token) ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ NOT_FOUND (A-145)."
 
   - action: BatchDelete
     method: POST
@@ -107,7 +107,7 @@ root:
     permission: Edit
     body: BatchActionRequest
     response: BatchActionResult
-    note: "IsActive = false, không cảnh báo; dòng đăng ký ⇒ REGISTERED_READONLY; dòng đã tắt tính thành công, không ghi (R-14-02-74)."
+    note: "IsActive = false, không cảnh báo; dòng đăng ký ⇒ REGISTERED_READONLY; dòng đã tắt tính thành công, không ghi (R-14-02-74). Mốc mới = CatalogEditStamp.Next(…, ctx.Now) (luôn tăng). Dòng bị đổi / xoá chen lúc ghi (UpdatedDate là concurrency token) ⇒ ERR-STATE; deadlock ⇒ CONCURRENT_WRITE \"tải lại\" (MapFailure, A-145)."
 
 # ═════════════════════════════════════════════════════════════════════════════
 # TRƯỜNG CỦA LỆNH — lệch suy diễn R56
@@ -117,8 +117,8 @@ commands:
     fields: [TriggerCode, Channel, TemplateId, LeadOffset, SendAtTime, IsActive, ConfirmWarnings]
     reason: "ConfirmWarnings là cờ xác nhận cảnh báo R-14-02-9 / -18 (không phải cột); SendAtTime là chuỗi HH:mm"
   EditNotificationRuleCommand:
-    fields: [Id, TriggerCode, Channel, TemplateId, LeadOffset, SendAtTime, IsActive, ConfirmWarnings]
-    reason: "TriggerCode / Channel gửi kèm CHỈ để từ chối khi khác (IMMUTABLE_FIELD, bỏ trống được); cờ xác nhận R-14-02-9 / -18"
+    fields: [Id, TriggerCode, Channel, TemplateId, LeadOffset, SendAtTime, IsActive, ExpectedUpdatedDate, ConfirmWarnings]
+    reason: "TriggerCode / Channel gửi kèm CHỈ để từ chối khi khác (IMMUTABLE_FIELD, bỏ trống được); ExpectedUpdatedDate DateTime? + [Required] CHỈ ở lệnh Sửa — mốc của bản giao diện VỪA ĐỌC LẠI trước khi Lưu (A-140 C2, decisions #17); cờ xác nhận R-14-02-9 / -18"
 
 dtoVariants:
   NotificationRuleCatalogDTO:

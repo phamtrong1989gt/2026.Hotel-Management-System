@@ -14,7 +14,7 @@ using PTCore.Persistence.Base;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Dịch vụ nghiệp vụ của GÁN DỊCH VỤ CẤU HÌNH (MOD-02 · F-02-12) — MỖI khách sạn gán tối đa MỘT dịch vụ cho từng mã trong sáu mã cố định; MỖI dịch vụ gán tối đa một mã (R-02-12-3). Mọi thao tác trong khách sạn của vai trò nhờ repository có phạm vi (H1);
+/// Dịch vụ nghiệp vụ của GÁN DỊCH VỤ CẤU HÌNH (MOD-02 · F-02-12) — MỖI khách sạn gán tối đa MỘT dịch vụ cho từng mã trong bảy mã cố định (DEPOSIT thêm cuối 2026-12-03, luật dịch vụ riêng R-02-12-20); MỖI dịch vụ gán tối đa một mã (R-02-12-3). Mọi thao tác trong khách sạn của vai trò nhờ repository có phạm vi (H1);
 /// <c>hotelId</c> client gửi chỉ là LỰA CHỌN — máy chủ kiểm thuộc tập được phép (hiện = khách sạn của vai trò, Q-75 mở), khác ⇒ <see cref="HotelAccessDeniedException"/> ghi vào <see cref="IHotelContext.Violation"/> ⇒ 403 (A-88, A-84).
 /// Dịch vụ KHÔNG tiêm <c>IPmsDbContext</c>, KHÔNG <c>UpdateWhereAsync</c> / <c>ExecuteUpdate</c> (A-85). Khoá tổ hợp (HotelId, BindingCode) — không có Id nên nhật ký ghi Id đối tượng 0 và nêu mã gán trong chữ (R69).
 /// </summary>
@@ -26,8 +26,10 @@ public class HotelServiceBindingService : IHotelServiceBindingService
     private const string MSG_SERVICE_REQUIRED = "Dịch vụ không được để trống";
     private const string MSG_CODE_INVALID = "Mã cấu hình không hợp lệ";
     private const string MSG_NOT_ELIGIBLE = "Dịch vụ phải thuộc khách sạn này, thuộc loại dịch vụ Revenue và loại đó phải có yêu cầu gắn phòng";
+    private const string MSG_NOT_ELIGIBLE_DEPOSIT = "Dịch vụ phải thuộc khách sạn này, đang sử dụng và thuộc loại dịch vụ Payment có loại thanh toán Đặt cọc";
     private const string MSG_ISNET_REQUIRED = "Dịch vụ gán cho CANCEL_FEE hoặc COMPENSATION phải bật IsNET để số tiền nhập bằng tổng tiền";
     private const string MSG_DUPLICATE = "Dịch vụ đang được gán cho một cấu hình khác";
+    private const string MSG_HOTEL_DENIED = "Khách sạn không thuộc phạm vi được phép của vai trò";
 
     private readonly ILogger _logger;
     private readonly IHotelServiceBindingRepository _repository;
@@ -90,6 +92,11 @@ public class HotelServiceBindingService : IHotelServiceBindingService
             await ResolveHotelAsync(command.HotelId, ct);
             return APIResponseWith<List<HotelServiceBindingDTO>>.StatusOk(await BuildBoardAsync(ct));
         }
+        catch (HotelAccessDeniedException)
+        {
+            // hotelId ngoài tập được phép: vi phạm đã ghi ⇒ 403 do HotelScopeViolationFilter; KHÔNG ghi Error.
+            return APIResponseWith<List<HotelServiceBindingDTO>>.WithMessage(false, MSG_HOTEL_DENIED);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<HotelServiceBindingDTO>>(ex); }
     }
 
@@ -116,7 +123,7 @@ public class HotelServiceBindingService : IHotelServiceBindingService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Tối đa 50 dịch vụ theo Mã tăng dần.</returns>
     /// <remarks>
-    /// [Rule] Dịch vụ thoả R-02-12-4 (cùng khách sạn, loại Revenue + RequireRoom, Status true), <c>IsDiscountTrans</c> false, <c>BillType</c> 0, chưa gán cho mã KHÁC (dịch vụ đang gán cho chính mã này vẫn hiện); <c>CANCEL_FEE</c> / <c>COMPENSATION</c> chỉ hiện thêm dịch vụ IsNET true.
+    /// [Rule] Dịch vụ thoả R-02-12-4 (cùng khách sạn, loại Revenue + RequireRoom, Status true), <c>IsDiscountTrans</c> false, <c>BillType</c> 0, chưa gán cho mã KHÁC (dịch vụ đang gán cho chính mã này vẫn hiện); <c>CANCEL_FEE</c> / <c>COMPENSATION</c> chỉ hiện thêm dịch vụ IsNET true. <c>DEPOSIT</c> thay R-02-12-4 bằng R-02-12-20 (loại Payment + PaymentKind Deposit, loại đang Sử dụng).
     /// Máy chủ vẫn kiểm lại mọi điều kiện ở <see cref="SaveBinding"/> (R-02-12-9). [Side-effect] Không ghi.
     /// </remarks>
     public async Task<APIResponse<List<HotelServiceBindingServiceOptionDTO>>> SearchEligibleServices(HotelServiceBindingServiceLookupCommand command, CancellationToken ct = default)
@@ -131,7 +138,10 @@ public class HotelServiceBindingService : IHotelServiceBindingService
             var needNet = HotelServiceBindingCodes.RequiresNet(code);
             var key = (command.Key ?? string.Empty).Trim().ToLower();
 
-            var eligibleTypes = await _serviceTypeRepository.GetAllAsync(t => t.Nature == EServiceTypeNature.Revenue && t.RequireRoom, ct);
+            // R-02-12-20: DEPOSIT có luật RIÊNG (loại Payment + PaymentKind Deposit, loại đang Sử dụng); sáu mã cũ giữ R-02-12-4 (Revenue + RequireRoom).
+            var eligibleTypes = HotelServiceBindingCodes.IsPaymentCode(code)
+                ? await _serviceTypeRepository.GetAllAsync(t => t.Nature == EServiceTypeNature.Payment && t.PaymentKind == EServiceTypePaymentKind.Deposit && t.Status, ct)
+                : await _serviceTypeRepository.GetAllAsync(t => t.Nature == EServiceTypeNature.Revenue && t.RequireRoom, ct);
             var typeNames = eligibleTypes.ToDictionary(t => t.Id, t => t.Name);
             var typeIds = typeNames.Keys.ToList();
             var boundElsewhere = (await _repository.GetAllAsync(b => b.BindingCode != code, ct)).Select(b => b.ServiceId).ToList();
@@ -162,6 +172,11 @@ public class HotelServiceBindingService : IHotelServiceBindingService
                 .ToList();
             return APIResponseWith<List<HotelServiceBindingServiceOptionDTO>>.StatusOk(options);
         }
+        catch (HotelAccessDeniedException)
+        {
+            // hotelId ngoài tập được phép: vi phạm đã ghi ⇒ 403 do HotelScopeViolationFilter; KHÔNG ghi Error.
+            return APIResponseWith<List<HotelServiceBindingServiceOptionDTO>>.WithMessage(false, MSG_HOTEL_DENIED);
+        }
         catch (Exception ex) { return _logger.LogErrorAndReturn<List<HotelServiceBindingServiceOptionDTO>>(ex); }
     }
 
@@ -174,9 +189,9 @@ public class HotelServiceBindingService : IHotelServiceBindingService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Dòng sau khi lưu; hoặc lỗi dưới ô Dịch vụ.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm [AI-PROPOSED]: <c>hotelId</c> thuộc tập được phép (403) → mã thuộc sáu mã (BINDING_CODE_INVALID, R-02-12-2) → Dịch vụ bắt buộc (REQUIRED) → dịch vụ cùng khách sạn (<c>RequireSameHotelAsync</c> ⇒ khách sạn khác 403; không tồn tại ⇒ SERVICE_NOT_ELIGIBLE) →
+    /// [Rule] Thứ tự kiểm [AI-PROPOSED]: <c>hotelId</c> thuộc tập được phép (403) → mã thuộc bảy mã (BINDING_CODE_INVALID, R-02-12-2) → Dịch vụ bắt buộc (REQUIRED) → dịch vụ cùng khách sạn (<c>RequireSameHotelAsync</c> ⇒ khách sạn khác 403; không tồn tại ⇒ SERVICE_NOT_ELIGIBLE) →
     /// loại Revenue + RequireRoom + Status true (SERVICE_NOT_ELIGIBLE — R-02-12-4) → BillType 0 (SERVICE_BILL_ITEMS — R-02-12-5) → IsDiscountTrans false (SERVICE_DISCOUNT — R-02-12-6) → IsNET với CANCEL_FEE / COMPENSATION (SERVICE_ISNET_REQUIRED — R-02-12-7) →
-    /// chưa gán cho mã khác (SERVICE_ALREADY_BOUND «Dịch vụ đang được gán cho cấu hình [BindingCode]» — R-02-12-8). Chọn lại CHÍNH dịch vụ đang gán ⇒ không đổi gì, không nhật ký (F-02-12 luồng Đổi bước 2; R-02-12-8 chỉ giải phóng dịch vụ cũ khi đổi sang dịch vụ KHÁC). Điều kiện được kiểm lại TRONG giao dịch ghi.
+    /// chưa gán cho mã khác (SERVICE_ALREADY_BOUND «Dịch vụ đang được gán cho cấu hình [BindingCode]» — R-02-12-8). Chọn lại CHÍNH dịch vụ đang gán ⇒ không đổi gì, không nhật ký (F-02-12 luồng Đổi bước 2; R-02-12-8 chỉ giải phóng dịch vụ cũ khi đổi sang dịch vụ KHÁC). Điều kiện được kiểm lại TRONG giao dịch ghi SERIALIZABLE, ĐẦU TIÊN là trạng thái đang thấy: dịch vụ đang gán ≠ <c>ExpectedServiceId</c> (null = «Chưa gán») ⇒ ERR-STATE dưới khoá <c>ExpectedServiceId</c> (A-142, decisions #5); nạn nhân deadlock ⇒ <c>ConcurrentWrite</c>.
     /// [Side-effect] Thêm hoặc đổi <c>ServiceId</c> (giải phóng dịch vụ cũ trong cùng giao dịch); điền CreatedDate / CreatedUser hoặc UpdatedDate / UpdatedUser (R-02-12-17); MỘT dòng <c>adm.Log</c> (R-02-12-18), dòng nhật ký TRƯỚC lần lưu.
     /// </remarks>
     public async Task<APIResponse<HotelServiceBindingDTO>> SaveBinding(SaveHotelServiceBindingCommand command, CancellationToken ct = default)
@@ -185,7 +200,7 @@ public class HotelServiceBindingService : IHotelServiceBindingService
         {
             await ResolveHotelAsync(command.HotelId, ct);
             var code = command.BindingCode ?? string.Empty;
-            // [Guard] BindingCode ngoài sáu mã bị từ chối (R-02-12-2).
+            // [Guard] BindingCode ngoài bảy mã bị từ chối (R-02-12-2).
             if (!HotelServiceBindingCodes.IsValid(code))
                 return Fail(MSG_CODE_INVALID, nameof(SaveHotelServiceBindingCommand.BindingCode));
             // [Guard] Chưa chọn dịch vụ ⇒ REQUIRED (che đường gọi trực tiếp dịch vụ — API đã chặn bằng [Required]).
@@ -199,18 +214,30 @@ public class HotelServiceBindingService : IHotelServiceBindingService
             }
             catch (HotelReferenceNotFoundException)
             {
-                return Fail(MSG_NOT_ELIGIBLE, nameof(SaveHotelServiceBindingCommand.ServiceId));
+                return Fail(HotelServiceBindingCodes.IsPaymentCode(code) ? MSG_NOT_ELIGIBLE_DEPOSIT : MSG_NOT_ELIGIBLE, nameof(SaveHotelServiceBindingCommand.ServiceId));
             }
 
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<HotelServiceBindingDTO>?>(async () =>
             {
+                // [Guard] Trạng thái ĐANG THẤY (A-142, decisions #5): dịch vụ đang gán của dòng (null = «Chưa gán») phải khớp ExpectedServiceId — người khác vừa Gán / Đổi / Bỏ gán ⇒ ERR-STATE, KHÔNG ghi; giao diện nạp lại bảng.
+                // Đọc TRONG giao dịch SERIALIZABLE: khoá dòng / khoảng (HotelId, BindingCode) tới khi commit ⇒ hai lượt cùng mốc không cùng qua được (lượt sau chờ rồi thấy lệch, hoặc bị chọn làm nạn nhân deadlock ⇒ ConcurrentWrite).
+                var shown = await _repository.FirstOrDefaultAsync(b => b.BindingCode == code, cancellationToken: ct);
+                if (shown?.ServiceId != command.ExpectedServiceId)
+                    return Fail(CatalogEditStamp.StateChangedMessage, nameof(SaveHotelServiceBindingCommand.ExpectedServiceId));
+
                 // ĐỌC LẠI dịch vụ + loại + các dòng gán TRONG giao dịch ghi (R-02-12-9: máy chủ kiểm lại mọi điều kiện lúc lưu).
                 var service = await _serviceRepository.GetByIdAsync(serviceId, cancellationToken: ct);
                 if (service == null)
-                    return Fail(MSG_NOT_ELIGIBLE, nameof(SaveHotelServiceBindingCommand.ServiceId));
+                    return Fail(HotelServiceBindingCodes.IsPaymentCode(code) ? MSG_NOT_ELIGIBLE_DEPOSIT : MSG_NOT_ELIGIBLE, nameof(SaveHotelServiceBindingCommand.ServiceId));
                 var type = await _serviceTypeRepository.GetByIdAsync(service.ServiceTypeId, cancellationToken: ct);
+                // [Guard] R-02-12-20: DEPOSIT — loại Payment + PaymentKind Deposit + loại đang Sử dụng, dịch vụ Status true (luật RIÊNG theo mã, KHÔNG nới luật sáu mã cũ).
+                if (HotelServiceBindingCodes.IsPaymentCode(code))
+                {
+                    if (!IsDepositEligible(type, service))
+                        return Fail(MSG_NOT_ELIGIBLE_DEPOSIT, nameof(SaveHotelServiceBindingCommand.ServiceId));
+                }
                 // [Guard] R-02-12-4: loại Revenue + RequireRoom, dịch vụ Status true.
-                if (type == null || type.Nature != EServiceTypeNature.Revenue || !type.RequireRoom || !service.Status)
+                else if (type == null || type.Nature != EServiceTypeNature.Revenue || !type.RequireRoom || !service.Status)
                     return Fail(MSG_NOT_ELIGIBLE, nameof(SaveHotelServiceBindingCommand.ServiceId));
                 // [Guard] R-02-12-5: BillType 1 không gán được.
                 if (service.BillType != EBillType.Default)
@@ -222,7 +249,7 @@ public class HotelServiceBindingService : IHotelServiceBindingService
                 if (HotelServiceBindingCodes.RequiresNet(code) && !service.IsNET)
                     return Fail(MSG_ISNET_REQUIRED, nameof(SaveHotelServiceBindingCommand.ServiceId));
 
-                var bindings = await _repository.GetAllAsync(ct);   // tối đa sáu dòng của khách sạn
+                var bindings = await _repository.GetAllAsync(ct);   // tối đa bảy dòng của khách sạn
                 // [Guard] R-02-12-8: dịch vụ đã gán cho mã KHÁC bị từ chối, nêu mã đang giữ.
                 var holder = bindings.FirstOrDefault(b => b.ServiceId == serviceId && b.BindingCode != code);
                 if (holder != null)
@@ -250,12 +277,23 @@ public class HotelServiceBindingService : IHotelServiceBindingService
                 }
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);
             if (blocked != null)
                 return blocked;
 
             var board = await BuildBoardAsync(ct);
             return APIResponseWith<HotelServiceBindingDTO>.StatusOk(board.First(x => x.BindingCode == code));
+        }
+        catch (HotelAccessDeniedException)
+        {
+            // Vi phạm đã ghi vào ngữ cảnh (ResolveHotelAsync / RequireSameHotelAsync) ⇒ HotelScopeViolationFilter thay bằng 403 + sự kiện bảo mật; KHÔNG ghi Error (không phải lỗi hệ thống).
+            return Fail(MSG_HOTEL_DENIED);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (hai lượt SERIALIZABLE cùng dòng gán): SQL Server ĐÃ rollback, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (A-142).
+            _logger.LogInformation("Deadlock khi gán dịch vụ {BindingCode} — giao dịch đã huỷ, báo người dùng thử lại.", command.BindingCode);
+            return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -275,8 +313,8 @@ public class HotelServiceBindingService : IHotelServiceBindingService
     /// <param name="command">Khách sạn (lựa chọn).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Dòng vừa bỏ gán (đã trở về «Chưa gán»); "Dữ liệu không tồn tại" khi mã chưa gán / không còn.</returns>
-    /// <remarks>[Rule] Bỏ gán luôn qua hộp xác nhận nêu hậu quả của mã (giao diện — R-02-12-16); máy chủ xoá DÒNG gán, KHÔNG đụng dịch vụ. Giao dịch đã ghi giữ nguyên dịch vụ cũ (R-02-12-15). [Side-effect] Xoá dòng + MỘT dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).</remarks>
-    public async Task<APIResponse<HotelServiceBindingDTO>> DeleteBinding(string bindingCode, HotelServiceBindingBoardCommand command, CancellationToken ct = default)
+    /// <remarks>[Rule] Bỏ gán luôn qua hộp xác nhận nêu hậu quả của mã (giao diện — R-02-12-16); máy chủ xoá DÒNG gán, KHÔNG đụng dịch vụ; dịch vụ đang gán ≠ <c>ExpectedServiceId</c> ⇒ ERR-STATE (A-142, decisions #5); giao dịch SERIALIZABLE, nạn nhân deadlock ⇒ <c>ConcurrentWrite</c>. Giao dịch đã ghi giữ nguyên dịch vụ cũ (R-02-12-15). [Side-effect] Xoá dòng + MỘT dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).</remarks>
+    public async Task<APIResponse<HotelServiceBindingDTO>> DeleteBinding(string bindingCode, DeleteHotelServiceBindingCommand command, CancellationToken ct = default)
     {
         try
         {
@@ -290,12 +328,15 @@ public class HotelServiceBindingService : IHotelServiceBindingService
                 // [Guard] Dòng không còn (đã bỏ gán bởi người khác) → "Dữ liệu không tồn tại".
                 if (existing == null)
                     return Fail(ResponseMessages.NotFound);
+                // [Guard] Dịch vụ đang gán phải là dịch vụ người dùng ĐANG THẤY (A-142, decisions #5): người khác vừa Đổi ⇒ ERR-STATE, KHÔNG xoá dòng mới của họ. Thiếu ExpectedServiceId (gọi thẳng dịch vụ) cũng là lệch.
+                if (existing.ServiceId != command.ExpectedServiceId)
+                    return Fail(CatalogEditStamp.StateChangedMessage, nameof(DeleteHotelServiceBindingCommand.ExpectedServiceId));
                 var service = await _serviceRepository.GetByIdAsync(existing.ServiceId, cancellationToken: ct);
                 _repository.Delete(existing);
                 await _logService.AddLogAsync(0, $"Bỏ gán dịch vụ {bindingCode}: {ChangeLogText.Quote(service?.Code)} → {ChangeLogText.Empty}");
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE: bản đọc dòng gán giữ khoá tới khi commit (Đổi chen giữa phải chờ / deadlock ⇒ ConcurrentWrite)
             if (blocked != null)
                 return blocked;
 
@@ -306,6 +347,16 @@ public class HotelServiceBindingService : IHotelServiceBindingService
         {
             _logger.LogInformation("Dòng gán {BindingCode} không còn khi bỏ gán (đã bị bỏ gán bởi người khác) — trả 'Dữ liệu không tồn tại'.", bindingCode);
             return Fail(ResponseMessages.NotFound);
+        }
+        catch (HotelAccessDeniedException)
+        {
+            // Vi phạm đã ghi vào ngữ cảnh ⇒ 403 do HotelScopeViolationFilter; KHÔNG ghi Error.
+            return Fail(MSG_HOTEL_DENIED);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            _logger.LogInformation("Deadlock khi bỏ gán {BindingCode} — giao dịch đã huỷ, báo người dùng thử lại.", bindingCode);
+            return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<HotelServiceBindingDTO>(ex); }
     }
@@ -333,7 +384,7 @@ public class HotelServiceBindingService : IHotelServiceBindingService
         return current;
     }
 
-    /// <summary>Hàm làm gì: dựng bảng sáu dòng — dòng gán của khách sạn + dịch vụ theo lô (MỘT truy vấn). Tác dụng phụ: hai truy vấn đọc.</summary>
+    /// <summary>Hàm làm gì: dựng bảng bảy dòng — dòng gán của khách sạn + dịch vụ theo lô (MỘT truy vấn). Tác dụng phụ: hai truy vấn đọc.</summary>
     private async Task<List<HotelServiceBindingDTO>> BuildBoardAsync(CancellationToken ct)
     {
         var bindings = (await _repository.GetAllAsync(ct)).ToDictionary(b => b.BindingCode);
@@ -364,4 +415,14 @@ public class HotelServiceBindingService : IHotelServiceBindingService
         }
         return rows;
     }
+
+    /// <summary>
+    /// Hàm làm gì: dịch vụ có hợp lệ cho mã <c>DEPOSIT</c> không (R-02-12-20): loại dịch vụ <c>Nature</c> Payment, <c>PaymentKind</c> Deposit, loại đang Sử dụng; dịch vụ đang Sử dụng.
+    /// Tham số: <paramref name="type"/> loại của dịch vụ (null ⇒ không hợp lệ); <paramref name="service"/> dịch vụ. Trả về: true khi hợp lệ. Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="type">Loại dịch vụ.</param>
+    /// <param name="service">Dịch vụ.</param>
+    /// <returns>true nếu gán được cho DEPOSIT.</returns>
+    internal static bool IsDepositEligible(ServiceType? type, Service service)
+        => type is { Nature: EServiceTypeNature.Payment, PaymentKind: EServiceTypePaymentKind.Deposit, Status: true } && service.Status;
 }

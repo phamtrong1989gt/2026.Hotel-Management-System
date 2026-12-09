@@ -1,0 +1,28 @@
+<!-- export-confirm/declaration-export-confirm.component.html — M5 «Xuất file khai báo?» (confirm dialog-md; ux/kinds/confirm: g-note hậu quả → khung đối tượng → nút). Lệnh chạy đồng bộ: «Đang tạo lô…» và khoá nút. -->
+<g-dialog-header [data]="data" [title]="'declaration.exportConfirm.title' | translate" icon="file_download" [close]="cancel.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    <div class="g-note g-note--info" role="note">
+      <mat-icon>info</mat-icon>
+      <div class="g-note__body"><span>{{ consequence }}</span></div>
+    </div>
+    <div class="g-note g-note--warn" role="note">
+      <mat-icon>warning</mat-icon>
+      <div class="g-note__body"><span>{{ 'declaration.exportConfirm.formatWarn' | translate }}</span></div>
+    </div>
+    <ct-info [options]="info" layout="table" [bordered]="true" labelWidth="96px" />
+    @if (running) {
+      <p class="g-field__note" role="status">{{ 'declaration.exportConfirm.running' | translate }}</p>
+    }
+    @if (errorText) {
+      <div class="g-note g-note--error" role="alert">
+        <mat-icon>error</mat-icon>
+        <div class="g-note__body"><span>{{ errorText }}</span></div>
+      </div>
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="running" (click)="cancel()">{{ 'declaration.cancel' | translate }}</g-button>
+  <g-button shape="pill" raised color="primary" icon="file_download" [loading]="running" [disabled]="running" (click)="confirm()">{{ 'declaration.exportConfirm.ok' | translate }}</g-button>
+</mat-dialog-actions>

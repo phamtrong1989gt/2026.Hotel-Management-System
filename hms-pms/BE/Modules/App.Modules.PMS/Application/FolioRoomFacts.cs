@@ -11,5 +11,10 @@ namespace App.Modules.PMS.Application;
 /// <param name="HasHourOrSurcharge">Có giao dịch <c>ROOM_HOUR</c>, <c>EAL_IN</c> hoặc <c>EAL_OUT</c> hiệu lực.</param>
 /// <param name="HasEalOut">Có giao dịch <c>EAL_OUT</c> hiệu lực (phụ phí về muộn).</param>
 /// <param name="AllowManualHourPrice">Cờ <c>FolioSetting.AllowManualHourPrice</c> của khách sạn (chưa có dòng ⇒ false).</param>
+/// <param name="ChargedNights">CÔNG BỐ cho module khác (Reservation #28 đợt 2, decisions #35): các đêm (phần ngày <c>DateSystem</c>) ĐÃ có giao dịch GỐC <c>ROOM_DAY</c> hiệu lực theo phòng phát sinh —
+/// CÙNG tập «đã trả» mà <c>MissingNights</c> dùng (đêm miễn giá 0 / đêm đã cắt KHÔNG có giao dịch thì không nằm ở đây). Thuê giờ ⇒ rỗng. Trống (null) chỉ khi bên tạo bản ghi không điền.</param>
+/// <param name="HasRoomHour">CÔNG BỐ (Reservation #28 đợt 3, decisions #38; R-06-14-14): có giao dịch <c>ROOM_HOUR</c> hiệu lực theo phòng phát sinh (dòng nhắc tiền giờ khi hoàn tác Check-out).</param>
+/// <param name="CancelFeeTotal">CÔNG BỐ (Reservation #28 đợt 3, decisions #38; R-06-15-5): tổng <c>Total</c> các giao dịch <c>CANCEL_FEE</c> hiệu lực theo phòng phát sinh; trống khi không có (hoàn tác Huỷ / NoShow bị chặn <c>CON_PHI_HUY</c> khi có).</param>
 public sealed record FolioRoomFacts(int ReservationRoomId, bool IsClosed, bool RoomFeeEnough, IReadOnlyList<DateTime> MissingNights, int EffectiveCount, DateTime? ChargedToTime, decimal RoomHourTotal,
-    bool HasHourOrSurcharge, bool HasEalOut, bool AllowManualHourPrice);
+    bool HasHourOrSurcharge, bool HasEalOut, bool AllowManualHourPrice, IReadOnlyList<DateTime>? ChargedNights = null,
+    bool HasRoomHour = false, decimal? CancelFeeTotal = null);

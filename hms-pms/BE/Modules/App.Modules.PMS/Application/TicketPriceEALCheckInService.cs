@@ -121,7 +121,7 @@ public partial class TicketPriceEALCheckInService : ITicketPriceEALCheckInServic
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Tiêu đề vừa lưu kèm thông tin chi tiết; hoặc lỗi trùng tên / tham chiếu.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: bắt buộc chọn → trùng Tên trong khách sạn, kể cả tiêu đề đã tắt, không phân biệt hoa thường (R-04-03-6) → loại phòng rồi nhóm thuộc đúng khách sạn (R-04-03-2; của khách sạn khác ⇒ 403, không tồn tại ⇒ lỗi dưới đúng ô).
+    /// [Rule] Thứ tự kiểm: bắt buộc chọn → trùng Tên trong khách sạn, kể cả tiêu đề đã tắt, không phân biệt hoa thường (R-04-03-6) → loại phòng rồi nhóm thuộc đúng khách sạn (R-04-03-2; của khách sạn khác ⇒ 403, không tồn tại ⇒ lỗi dưới đúng ô) — đọc lại TRONG giao dịch Serializable cùng INSERT (A-145); bế tắc ⇒ ConcurrentWrite.
     /// <c>IsActive</c> luôn false (R-04-03-9) và KHÔNG tắt tiêu đề đang bật khác. <c>HotelId</c> do repository có phạm vi đặt.
     /// [Side-effect] INSERT + MỘT dòng nhật ký mỗi trường (R-04-03-41) + EV-22 (R-04-03-40) trong CÙNG giao dịch.
     /// </remarks>
@@ -140,37 +140,48 @@ public partial class TicketPriceEALCheckInService : ITicketPriceEALCheckInServic
                 return Fail(TicketPriceEALRules.MsgDuplicateName, nameof(model.Name));
 
             // [Guard] Khoá ngoại tới entity theo khách sạn phải cùng khách sạn (R-04-03-2) — khách sạn khác ⇒ 403, không tồn tại ⇒ lỗi dưới đúng ô.
-            if (!await _roomTypeRepository.ExistsInSameHotelAsync(roomTypeId, ct))
-                return Fail(TicketPriceEALRules.MsgRoomTypeInvalid, nameof(model.RoomTypeId));
-            if (!await _partnerGroupRepository.ExistsInSameHotelAsync(partnerGroupId, ct))
-                return Fail(TicketPriceEALRules.MsgPartnerGroupInvalid, nameof(model.PartnerGroupId));
-
-            var data = new TicketPriceEALCheckIn
+            // Đọc lại loại phòng / nhóm TRONG giao dịch Serializable của lệnh Thêm (A-145): không có khoá ngoại ⇒ xoá loại phòng / nhóm chen giữa kiểm và INSERT không được để lại tiêu đề mồ côi.
+            TicketPriceEALCheckIn? data = null;
+            var refused = await _transaction.ExecuteInTransactionAsync<APIResponse<TicketPriceEALCheckInDTO>?>(async () =>
             {
-                RoomTypeId = roomTypeId,
-                PartnerGroupId = partnerGroupId,
-                Name = model.Name,
-                IsActive = false,   // R-04-03-9: luôn tắt khi thêm
-                CreatedDate = AppClock.Now,
-                CreatedUser = _currentUser.UserId,
-            };
-            var (roomTypeNames, partnerGroupNames) = await LoadNamesAsync([data], ct);
+                if (!await _roomTypeRepository.ExistsInSameHotelAsync(roomTypeId, ct))
+                    return Fail(TicketPriceEALRules.MsgRoomTypeInvalid, nameof(model.RoomTypeId));
+                if (!await _partnerGroupRepository.ExistsInSameHotelAsync(partnerGroupId, ct))
+                    return Fail(TicketPriceEALRules.MsgPartnerGroupInvalid, nameof(model.PartnerGroupId));
 
-            // Khoá chỉ có sau lần lưu đầu → bản ghi + nhật ký + sự kiện = nhiều lần ghi ⇒ một giao dịch.
-            await _transaction.ExecuteInTransactionAsync(async () =>
-            {
+                data = new TicketPriceEALCheckIn
+                {
+                    RoomTypeId = roomTypeId,
+                    PartnerGroupId = partnerGroupId,
+                    Name = model.Name,
+                    IsActive = false,   // R-04-03-9: luôn tắt khi thêm
+                    CreatedDate = AppClock.Now,
+                    CreatedUser = _currentUser.UserId,
+                };
+                var (roomTypeNames, partnerGroupNames) = await LoadNamesAsync([data], ct);
+
+                // Khoá chỉ có sau lần lưu đầu → bản ghi + nhật ký + sự kiện = nhiều lần ghi ⇒ một giao dịch.
                 await _repository.AddAsync(data, ct);
                 await _repository.SaveChangesAsync(ct);
                 foreach (var line in TicketPriceEALChangeLog.HeaderCreated(data, roomTypeNames.GetValueOrDefault(data.RoomTypeId), partnerGroupNames.GetValueOrDefault(data.PartnerGroupId)))
                     await _logService.AddLogAsync(data.Id, line);
                 await PublishPriceChangedAsync(data, ct);
-            }, cancellationToken: ct);
+                return null;
+            }, IsolationLevel.Serializable, ct);
+            if (refused != null)
+                return refused;
 
-            return APIResponseWith<TicketPriceEALCheckInDTO>.StatusOk(await ToDetailDtoAsync(data, ct));
+            return APIResponseWith<TicketPriceEALCheckInDTO>.StatusOk(await ToDetailDtoAsync(data!, ct));
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Fail(TicketPriceEALRules.MsgDuplicateName, nameof(model.Name));   // hai người cùng thêm một tên: chỉ mục duy nhất chặn (tiêu đề mới luôn tắt nên không thể là chỉ mục lọc)
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 khi Thêm (Serializable đọc lại loại phòng / nhóm): SQL Server ĐÃ rollback ⇒ báo «thử lại» (A-145).
+            _logger.LogInformation("Deadlock khi thêm tiêu đề phụ phí — giao dịch đã huỷ, báo người dùng thử lại.");
+            return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TicketPriceEALCheckInDTO>(ex); }
     }
@@ -201,6 +212,12 @@ public partial class TicketPriceEALCheckInService : ITicketPriceEALCheckInServic
                 if (existing == null)
                     return Fail(ResponseMessages.NotFound);
 
+                // [Guard] Khoá lạc quan (A-141 — Dev chốt theo đề xuất reviewer 2026-12-03, A-142): thiếu mốc / mốc lệch (người khác đã sửa, bật-tắt / tắt hàng loạt sau lúc mở hộp) ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại.
+                if (model.ExpectedUpdatedDate is null)
+                    return Fail(CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+                if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                    return CatalogEditStamp.StateChanged<TicketPriceEALCheckInDTO>();
+
                 // [Guard] Loại phòng / nhóm bất biến sau lần lưu đầu (R-04-03-8).
                 if (model.RoomTypeId is { } roomTypeId && roomTypeId != existing.RoomTypeId)
                     return Fail(TicketPriceEALRules.MsgRoomTypeImmutable, nameof(model.RoomTypeId));
@@ -225,7 +242,7 @@ public partial class TicketPriceEALCheckInService : ITicketPriceEALCheckInServic
 
                 existing.Name = model.Name;
                 existing.IsActive = isActive;
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc KHÔNG lùi (A-141)
                 existing.UpdatedUser = _currentUser.UserId;
                 _repository.Update(existing);
                 foreach (var line in lines)
@@ -240,12 +257,19 @@ public partial class TicketPriceEALCheckInService : ITicketPriceEALCheckInServic
 
             return APIResponseWith<TicketPriceEALCheckInDTO>.StatusOk(await ToDetailDtoAsync(saved!, ct));
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex)
         {
-            _logger.LogInformation("Tiêu đề phụ phí {HeaderId} không còn khi lưu — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return Fail(ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (TicketPriceEALCheckInConfiguration — A-141): người khác đã sửa / tắt / xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng.
+            // Dòng chạm 0 là tiêu đề KHÁC đang bị tắt khi bật (người khác vừa đổi nó) ⇒ câu xung đột bật (R-04-03-12); là chính tiêu đề ⇒ ERR-STATE như lệch ExpectedUpdatedDate (giao diện nạp lại; đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại»).
+            if (activating && ex.Entries.Any(e => e.Entity is TicketPriceEALCheckIn other && other.Id != model.Id))
+            {
+                _logger.LogInformation("Xung đột bật tiêu đề phụ phí {HeaderId}: tiêu đề cùng bộ ba vừa bị đổi — huỷ giao dịch (R-04-03-12).", model.Id);
+                return Fail(TicketPriceEALRules.MsgActiveConflict, nameof(model.IsActive));
+            }
+            _logger.LogInformation("Tiêu đề phụ phí {HeaderId} đã đổi / không còn khi lưu — trả ERR-STATE.", model.Id);
+            return CatalogEditStamp.StateChanged<TicketPriceEALCheckInDTO>();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && activating && ConcurrentWriteConflict.IsConflict(ex))
+        catch (Exception ex) when (ex is not OperationCanceledException && activating && RatePriceRules.IsWriteConflict(ex))
         {
             // Giao dịch đã rollback toàn bộ. Vi phạm duy nhất có thể đến từ chỉ mục Tên (đổi tên + bật cùng lệnh) ⇒ kiểm lại tên trước khi kết luận là xung đột bật.
             if (await IsNameTakenAsync(model.Name, model.Id))
@@ -256,6 +280,12 @@ public partial class TicketPriceEALCheckInService : ITicketPriceEALCheckInServic
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Fail(TicketPriceEALRules.MsgDuplicateName, nameof(model.Name));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 khi KHÔNG bật (đổi tên / tắt): SQL Server ĐÃ rollback cả giao dịch ⇒ báo «thử lại», không phải lỗi hệ thống (A-142).
+            _logger.LogInformation("Deadlock khi sửa tiêu đề phụ phí {HeaderId} — giao dịch đã huỷ, báo người dùng thử lại.", model.Id);
+            return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TicketPriceEALCheckInDTO>(ex); }
     }
@@ -272,13 +302,15 @@ public partial class TicketPriceEALCheckInService : ITicketPriceEALCheckInServic
     {
         try
         {
-            var entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED để xoá; khách sạn khác ⇒ 403
-            if (entity == null)
-                return Fail(ResponseMessages.NotFound);
-
-            var (roomTypeNames, partnerGroupNames) = await LoadNamesAsync([entity], ct);
+            TicketPriceEALCheckIn? entity = null;
+            // Nạp + đếm + xoá trong CÙNG giao dịch Serializable (A-142, Room decisions #30): bản ghi nạp SAU khi khoá ⇒ concurrency token UpdatedDate không lệch vì lượt sửa chen giữa lúc nạp và lúc xoá.
             var blocked = await _transaction.ExecuteInTransactionAsync(async () =>
             {
+                entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED để xoá; khách sạn khác ⇒ 403
+                if (entity == null)
+                    return ResponseMessages.NotFound;
+
+                var (roomTypeNames, partnerGroupNames) = await LoadNamesAsync([entity], ct);
                 var block = await CheckDeleteBlockedAsync(entity.Id, ct);
                 if (block != null)
                     return block.Value.Message;
@@ -295,12 +327,18 @@ public partial class TicketPriceEALCheckInService : ITicketPriceEALCheckInServic
             if (blocked != null)
                 return Fail(blocked);
 
-            return _response.StatusOk<TicketPriceEALCheckInDTO>(entity);
+            return _response.StatusOk<TicketPriceEALCheckInDTO>(entity!);
         }
         catch (DbUpdateConcurrencyException)
         {
             _logger.LogInformation("Tiêu đề phụ phí {HeaderId} không còn khi xoá — trả 'Dữ liệu không tồn tại'.", id);
             return Fail(ResponseMessages.NotFound);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của Xoá tranh khoá khoảng với lượt thêm mốc / ghi khác — A-142): SQL Server ĐÃ rollback ⇒ báo «thử lại».
+            _logger.LogInformation("Deadlock khi xoá tiêu đề phụ phí {HeaderId} — giao dịch đã huỷ, báo người dùng thử lại.", id);
+            return Fail(ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TicketPriceEALCheckInDTO>(ex); }
     }

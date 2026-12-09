@@ -92,6 +92,9 @@ root:
       - { field: Code, mode: contains }
       - { field: Name, mode: contains }
       - { field: Status }
+    advancedExclude:
+      - { field: CreatedDate, reason: "Nguồn chỉ nêu tìm theo Mã / Tên / Trạng thái (UI-01-07-1); cột ngày chỉ để xem — A-140 C8" }
+      - { field: UpdatedDate, reason: "Nguồn chỉ nêu tìm theo Mã / Tên / Trạng thái (UI-01-07-1); cột ngày chỉ để xem — A-140 C8" }
     defaultSort:
       - { field: Id, direction: desc, order: 1 }    # R-01-07-17, BR-M01-040
     sortableFields: [Id, Code, Name, Status, CreatedDate, UpdatedDate]

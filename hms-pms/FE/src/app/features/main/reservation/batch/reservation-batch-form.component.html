@@ -1,0 +1,170 @@
+<!-- batch/reservation-batch-form.component.html — ĐỢT 4 F-06-11 hộp «Thao tác hàng loạt» (dialog-xl — dev chốt 2026-12-03 #3). dev chốt 2026-12-03 (decisions #92, review A8); đợt 2 UI (bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ2»):
+     dải bước «1 Tham số › 2 Xem trước › 3 Kết quả» + «Đã chọn N / tối đa M» ở đầu hộp + badge «Ngày HT»; bước 1 thẻ tham số / lý do TRƯỚC thẻ «Phòng đã chọn» (đoàn đông vẫn thấy ô bắt buộc; câu giới thiệu = ⓘ trên tiêu đề);
+     bước 2 pill đếm theo mức → MỘT hộp «Cần xác nhận» + ô «Tôi đã đọc» → phí chung + lý do TRÊN bảng → bảng pill; MỘT nút chính theo bước («Xem trước ›» / «Chạy n dòng» / «Xem trước lại»). Lỗi ô đỏ trên ô (không dòng xám đáy). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="checklist" [close]="close.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <div class="g-card g-card--band" summary-band>
+    <div class="g-cluster g-cluster--between">
+      <div class="g-cluster" role="list" [attr.aria-label]="'reservation.batch.stepsLabel' | translate">
+        @for (s of stepKeys; track s; let i = $index; let last = $last) {
+          <span class="g-cluster" role="listitem" [attr.aria-current]="s === step ? 'step' : null">
+            <span class="g-badge" [class.g-badge--primary]="s === step">{{ i + 1 }}</span>
+            <span class="g-text--sm" [class.g-text--strong]="s === step" [class.g-text--muted]="s !== step">{{ ('reservation.batch.stepName.' + s) | translate }}</span>
+          </span>
+          @if (!last) { <mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" aria-hidden="true">chevron_right</mat-icon> }
+        }
+      </div>
+      <span class="g-text--sm g-text--muted">{{ countLine }}</span>
+    </div>
+  </div>
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    <!-- #110 B2 / B3: khung xương CHỈ khi chưa có nội dung (vô hình tới khi chờ > 250 ms); «Tải lại» kết quả ⇒ giữ bảng cũ, mờ nhẹ -->
+    @if (loading || (resultLoading && !result)) {
+      <g-skeleton [class.is-invisible]="!loadGate.shown && !resultGate.shown" [rows]="6" height="28px" />
+    } @else if (step === 'result') {
+      <div class="g-stack g-stack--sm pms-table-m3">
+        <app-reservation-batch-result [result]="result" [class.is-loading]="resultGate.shown" [attr.aria-busy]="resultLoading" />
+        @if (retryNeedsAck) {
+          <ct-checkbox [ngModel]="retryAcknowledged" [ngModelOptions]="{ standalone: true }" (ngModelChange)="retryAcknowledged = $event" [label]="'reservation.batch.ackNew' | translate" />
+        }
+      </div>
+    } @else if (step === 'params') {
+      <div class="g-stack g-stack--sm pms-cards-dense">
+        @if (op !== OP.AddRooms) {
+          <section class="g-card g-fg pms-card-raised">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>tune</mat-icon></span><span>{{ paramsTitle }}</span></h3>
+            @if (op === OP.CheckIn) {
+              <div class="g-form-row g-form-row--4">
+                <ct-field type="time" [options]="controlOptions.actualCheckInTime" [labelTooltip]="'reservation.batch.actualInNote' | translate: { day: actualDayText }" />
+              </div>
+            } @else if (op === OP.CheckOut) {
+              <div class="g-form-row g-form-row--2">
+                <ct-field type="time" [options]="controlOptions.actualCheckOutTime" [labelTooltip]="'reservation.batch.actualNote' | translate: { day: actualDayText }" />
+                <ct-field type="textarea" [options]="controlOptions.reason" [rows]="1" [labelTooltip]="reasonTip" />
+              </div>
+            } @else if (op === OP.ChangeCheckOutDate) {
+              <div class="g-form-row g-form-row--2">
+                <ct-field type="date" [options]="controlOptions.newCheckOutDate" [minDate]="minCheckOutDate" />
+                <ct-field type="textarea" [options]="controlOptions.reason" [rows]="1" [labelTooltip]="reasonTip" />
+              </div>
+            } @else {
+              <div class="g-form-row g-form-row--1">
+                <ct-field type="textarea" [options]="controlOptions.reason" [rows]="2" [labelTooltip]="reasonTip" />
+              </div>
+            }
+          </section>
+          <section class="g-card g-fg pms-card-raised">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>meeting_room</mat-icon></span><span>{{ 'reservation.batch.selectedTitle' | translate: { n: selectedRows.length } }}</span>
+              <mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" [matTooltip]="('reservation.batch.intro.' + op) | translate" [attr.aria-label]="('reservation.batch.intro.' + op) | translate">info</mat-icon></h3>
+            <g-simple-table [columns]="selectedColumns" [rows]="selectedRows" class="pms-table-m3" caption="reservation.batch.selectedCaption" dense fixed>
+              <ng-template gSimpleCell="statusText" let-row><span class="g-status g-status--sm" [ngClass]="statusClass(row.status)"><mat-icon aria-hidden="true">{{ statusIcon(row.status) }}</mat-icon>{{ row.statusText }}</span></ng-template>
+            </g-simple-table>
+          </section>
+        } @else {
+          <section class="g-card g-fg pms-card-raised">
+            <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>library_add</mat-icon></span><span>{{ 'reservation.batch.addTitle' | translate }}</span>
+              <mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" [matTooltip]="('reservation.batch.intro.' + op) | translate" [attr.aria-label]="('reservation.batch.intro.' + op) | translate">info</mat-icon></h3>
+            <div class="g-form-row g-form-row--4">
+              <ct-field type="select" [options]="controlOptions.roomTypeId" [dataSource]="typeOptions" valueField="id" nameField="name" [isNumber]="true" />
+              <ct-field type="number" [options]="controlOptions.quantity" />
+              <ct-field type="datetime" [options]="controlOptions.checkInTime" [labelTooltip]="dayTimeHint" />   <!-- thuê ngày: mặc định giờ chuẩn, chọn tay được (decisions #103) -->
+              <ct-field type="datetime" [options]="controlOptions.checkOutTime" [labelTooltip]="dayTimeHint" />
+            </div>
+            <div class="g-form-row g-form-row--4">
+              <ct-field type="number" [options]="controlOptions.adults" />
+              <ct-field type="number" [options]="controlOptions.childrens" />
+              <ct-field type="number" [options]="controlOptions.babies" />
+              <ct-field type="toggle" [options]="controlOptions.isBreakfast" />
+            </div>
+            <div class="g-cluster g-cluster--between">
+              <span></span>
+              <g-button type="outlined" size="sm" icon="add" (click)="addLine()">{{ 'reservation.batch.addLine' | translate }}</g-button>
+            </div>
+            @if (lines.length > 0) {
+              <g-simple-table class="pms-table-m3" [columns]="lineColumns" [rows]="lineRows" caption="reservation.batch.addTitle" dense fixed>
+                <ng-template gSimpleCell="remove" let-row>
+                  <g-button iconOnly type="text" color="neutral" size="sm" icon="delete" [ariaLabel]="'reservation.batch.removeLine' | translate" (click)="removeLineOf(row)" />
+                </ng-template>
+              </g-simple-table>
+            }
+          </section>
+        }
+      </div>
+    } @else if (step === 'preview' && preview) {
+      <div class="g-stack g-stack--sm">
+        <div class="g-cluster">
+          <span class="g-status g-status--sm g-status--success"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'reservation.batch.level.0' | translate }} {{ countOf(LEVEL.Valid) }}</span>
+          <span class="g-status g-status--sm g-status--warn"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'reservation.batch.level.1' | translate }} {{ countOf(LEVEL.Warning) }}</span>
+          <span class="g-status g-status--sm g-status--error"><mat-icon aria-hidden="true">block</mat-icon>{{ 'reservation.batch.level.2' | translate }} {{ countOf(LEVEL.Block) }}</span>
+          <span class="g-status g-status--sm"><mat-icon aria-hidden="true">remove_circle_outline</mat-icon>{{ 'reservation.batch.level.3' | translate }} {{ countOf(LEVEL.Skip) }}</span>
+          @if (stale) { <span class="g-status g-status--sm g-status--warn"><mat-icon aria-hidden="true">warning</mat-icon>{{ 'reservation.batch.staleShort' | translate }}</span> }
+        </div>
+        @if (preview.warnings.length > 0) {
+          <div class="g-note g-note--warn" role="status">
+            <mat-icon>warning</mat-icon>
+            <div class="g-note__body">
+              <span class="g-note__title">{{ 'reservation.batch.needConfirm' | translate: { n: preview.warnings.length } }}: {{ preview.warnings.join(' · ') }}</span>
+              <ct-checkbox [ngModel]="acknowledged" [ngModelOptions]="{ standalone: true }" (ngModelChange)="acknowledged = $event" [label]="'reservation.batch.ack' | translate: { count: preview.warnings.length }" />
+            </div>
+          </div>
+        }
+        @if (needsReason) {
+          <!-- Phí chung và Lý do một hàng: ô bắt buộc nằm TRÊN bảng, đoàn đông vẫn thấy -->
+          <div class="g-form-row g-form-row--2">
+            @if (feeColumn) {
+              <div class="g-cluster pms-cluster-nowrap">
+                <ct-field class="g-flex-1" type="money" [options]="controlOptions.feeAll" [maxDecimals]="0" />
+                <g-button type="outlined" size="sm" icon="done_all" (click)="applyFeeAll()">{{ 'reservation.batch.feeAll' | translate }}</g-button>
+              </div>
+            } @else if (isCancelOp && !preview.hasCancelFeeBinding) {
+              <span class="g-text--sm g-text--muted">{{ 'reservation.cancelRoom.noFeeBinding' | translate }}</span>
+            } @else if (isCancelOp) {
+              <span class="g-text--sm g-text--muted">{{ 'reservation.batch.noFeeRight' | translate }}</span>
+            }
+            <ct-field type="textarea" [options]="controlOptions.reason" [rows]="1" [labelTooltip]="reasonTip" />
+          </div>
+        }
+        <div [formGroup]="feeForm">
+          <g-simple-table class="pms-table-m3" [columns]="previewColumns" [rows]="preview.rows" caption="reservation.batch.previewCaption" dense fixed>
+            <ng-template gSimpleCell="level" let-row>
+              <span class="g-status g-status--sm" [class.g-status--success]="row.level === LEVEL.Valid" [class.g-status--warn]="row.level === LEVEL.Warning" [class.g-status--error]="row.level === LEVEL.Block"><mat-icon aria-hidden="true">{{ row.level === LEVEL.Valid ? 'check_circle' : row.level === LEVEL.Warning ? 'warning' : row.level === LEVEL.Block ? 'block' : 'remove_circle_outline' }}</mat-icon>{{ ('reservation.batch.level.' + row.level) | translate }}</span>
+            </ng-template>
+            <ng-template gSimpleCell="message" let-row>
+              <!-- không hiện mã lỗi kỹ thuật cho lễ tân (dev chốt 2026-12-09); dòng chỉ có mã, không có chữ nào thì mới hiện mã để ô không trống -->
+              <span>{{ row.message ?? '' }}</span>
+              @for (w of row.warnings; track w) { <span class="g-text--muted"> {{ w }}</span> }
+              @if (fallbackCode(row); as code) { <span class="g-text--sm g-text--muted">{{ code }}</span> }
+            </ng-template>
+            <ng-template gSimpleCell="fee" let-row>
+              @if (row.level === LEVEL.Valid || row.level === LEVEL.Warning) {
+                @if (feeOptions[row.reservationRoomId ?? 0]; as options) { <ct-money class="input-sm" [options]="options" [maxDecimals]="0" [currency]="''" /> }
+              }
+            </ng-template>
+          </g-simple-table>
+        </div>
+      </div>
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (step === 'preview' && !loading) { <g-button type="text" color="neutral" shape="pill" icon="arrow_back" [disabled]="busy" (click)="back()">{{ 'reservation.batch.back' | translate }}</g-button> }
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
+  @if (step === 'result') {
+    <g-button type="text" icon="refresh" [disabled]="busy || resultLoading" (click)="refreshResult()">{{ 'reservation.dlg.refresh' | translate }}</g-button>
+    @if (canResume) { <g-button shape="pill" raised color="accent" icon="play_arrow" [disabled]="hotelChanged || busy" (click)="resume()">{{ 'reservation.batch.resume' | translate }}</g-button> }
+    @if (canRetry) { <g-button shape="pill" raised icon="replay" [disabled]="hotelChanged || busy || (retryNeedsAck && !retryAcknowledged)" (click)="retry()">{{ 'reservation.batch.retry' | translate }}</g-button> }
+  } @else if (!loading) {
+    @if (step === 'params' || stale) {
+      <g-button shape="pill" raised icon="preview" [disabled]="hotelChanged || busy || (op === OP.AddRooms && lines.length === 0)" (click)="runPreview()">{{ (step === 'params' ? 'reservation.batch.previewNext' : 'reservation.batch.previewAgain') | translate }}</g-button>
+    } @else {
+      <g-button shape="pill" raised icon="play_arrow" [disabled]="hotelChanged || runLocked" (click)="run()" [color]="runColor">{{ runText }}</g-button>
+    }
+  }
+</mat-dialog-actions>

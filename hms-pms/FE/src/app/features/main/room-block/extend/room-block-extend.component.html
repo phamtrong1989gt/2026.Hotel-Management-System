@@ -1,6 +1,7 @@
 <!-- extend/room-block-extend.component.html — M3 «Hộp gia hạn» (screens.yaml RoomBlockExtendForm: form-dialog create, dialog-md; 2 ô < 5 ⇒ MỘT khối không tiêu đề, gate C30 không buộc chia nhóm). UI/UX theo ux/kinds, KHÔNG CSS riêng.
      <g-dialog-header [title]> + MỘT <form class="body-modal"> + <g-dialog-footer> (KHÔNG nút Xoá, KHÔNG «Lưu và thêm mới»). Đầu thân: (1) `g-note` tông LỖI khi máy chủ chặn (giá trị GIỮ), (2) `g-note` cảnh báo + «Thử lại» khi chưa nạp được ngày hệ thống (nút Gia hạn khoá — fail-closed),
-     (3) khối CHỈ ĐỌC của khoá cũ (`ct-info`: Phòng · Loại · Ngày bắt đầu · Ngày cuối dự kiến hiện tại) + pill «Quá hạn dự kiến» nếu có, (4) câu gợi ý «Khoá hiện tại sẽ được đóng và một khoá mới cùng loại bắt đầu từ …». Ghi chú / lỗi dưới ô ngày = `.g-field` + `.g-field__note` (UI-10). -->
+     (3) khối CHỈ ĐỌC của khoá cũ (`ct-info`: Phòng · Loại · Ngày bắt đầu · Ngày cuối dự kiến hiện tại) + pill «Quá hạn dự kiến» nếu có, (4) câu gợi ý «Khoá hiện tại sẽ được đóng và một khoá mới cùng loại bắt đầu từ …». Lỗi của ô «Ngày cuối mới» = validator trên control, ô ngày LÕI tự hiện dưới ô — KHÔNG chữ lỗi tự vẽ (UL34);
+     dưới ô chỉ còn GHI CHÚ gợi ý `.g-field` + `.g-field__note` (UI-10). Lưu khi form lỗi ⇒ footer [jumpToInvalid] nhảy tới ô lỗi. -->
 <g-dialog-header [data]="data" [title]="titleText" icon="event_repeat" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -26,7 +27,7 @@
         <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" />
         <div class="g-field">
           <ct-field type="date" [options]="controlOptions.newPlannedEndDate" [minDate]="minDate" />
-          <p class="g-field__note" [class.g-field__note--warn]="!!newEndError">{{ newEndNote }}</p>
+          <p class="g-field__note">{{ 'room-block.note.newEndHint' | translate }}</p>
         </div>
       </div>
     </section>

@@ -1,0 +1,67 @@
+# MODEL — Housekeeping (Cập nhật trạng thái buồng phòng) — MOD-05 · F-05-03; module #30 (A-117)
+# Module KHÔNG sở hữu bảng (prompt 30, R-05-03-3): root = Room DÙNG CHUNG (module chủ Room #11 — model + EF + IRoomRepository ĐỦ năm thứ, entity-reuse-check 2026-12-01) — CHỈ ghi ba cột
+# HousekeepingStatus · HousekeepingNote · HousekeepingUpdatedAt; KHÔNG ghi UpdatedDate / UpdatedUser hay cột khác; KHÔNG sửa Room.cs / EF (decisions #2).
+# Bảng dùng chung TẠO MỚI ở lượt này (B2, trung tính cho lô của module sau): BatchOperation, BatchOperationItem — xem `sharedTables`.
+
+root:
+  entity: Room
+  shared: true
+  sharedOwner: Main             # dự án module chủ (App.Modules.PMS — moduleName Main); bảng Room do module Phòng #11 định nghĩa
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                       # A-10, A-83 — repository có phạm vi; R-05-03-2
+    - { name: ZoneId, type: int, immutable: true, fk: Zone }                                    # chỉ đọc (tên khu vực ở M1; tập hiển thị = khu vực loại Hotel — R-05-03-6)
+    - { name: FloorId, type: int, immutable: true, fk: Floor }                                  # chỉ đọc
+    - { name: RoomTypeId, type: int, immutable: true, fk: RoomType }                            # chỉ đọc
+    - { name: Code, type: string, maxLength: 50, sqlType: "nvarchar(50)", immutable: true }     # chỉ đọc — thứ tự lô theo mã tăng dần (R-05-03-17; decisions #10)
+    - { name: Status, type: bool, immutable: true }                                             # chỉ đọc — ngừng sử dụng ⇒ ROOM_INACTIVE (R-05-03-6)
+    - { name: HousekeepingStatus, type: EHousekeepingStatus, required: true }                   # R-05-03-4 / 5 — 0..4, chuyển tự do; lệnh nhận EHousekeepingStatus? + [Required] (lessons #13)
+    - { name: HousekeepingNote, type: "string?", maxLength: 500, sqlType: "nvarchar(500)" }     # R-05-03-7 — cắt đầu cuối, rỗng ⇒ NULL; đổi riêng ghi chú KHÔNG đổi HousekeepingUpdatedAt (OQ-M05-024)
+    - { name: HousekeepingUpdatedAt, type: "DateTime?", serverComputed: true, sqlType: "datetime2" }   # R-05-03-12 — giờ máy chủ UTC+7 khi trạng thái ĐỔI; EV-08 / EV-27 ghi ActualCheckOutTime
+
+  enums:
+    - name: EHousekeepingStatus          # ĐÃ CÓ ở Domain/Room.cs ([CategoryEnum]) — KHÔNG sinh lại; giá trị mới chỉ thêm ở cuối (R-05-03-34, CR-02)
+      values: [Dirty, Cleaning, Clean, Inspected, DoNotDisturb]
+
+  listStandard:
+    exclude: [export, import]
+    reason: "Không Xuất / Nhập Excel — dev duyệt 2026-12-01 (A-117 mục 5, DEV CHỐT ở _session/decisions.md); lưới phòng chỉ là điểm vào của M1–M4 (decisions #1)"
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở App.Modules.PMS.Domain (S1)
+    dbTable: Room
+    dbSchema: dbo
+
+# Bảng NỀN TẢNG dùng chung — tạo model + EF + repository + DbSet + DI theo sql-table (B2); KHÔNG controller / DTO riêng của bảng.
+sharedTables:
+  - entity: BatchOperation
+    dbTable: BatchOperation
+    implements: IAggregateRoot, IHotelScoped              # có HotelId ⇒ HotelScopedRepository (H1)
+    fields:
+      - { name: BatchId, type: int, key: true }                                                   # IDENTITY — tên cột theo DDL
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: OperationType, type: string, maxLength: 50, sqlType: "varchar(50)", required: true }   # danh sách MỞ (EP-16); Housekeeping: «HousekeepingStatus.<đích>» (decisions #3)
+      - { name: Status, type: EBatchStatus, required: true }                                      # SM-09 — CK 0..4
+      - { name: RequestId, type: "string?", maxLength: 64, sqlType: "varchar(64)" }              # UX_BatchOperation_HotelId_RequestId (lọc NOT NULL)
+      - { name: ExpectedDate, type: "DateTime?", sqlType: "date" }
+      - { name: AcknowledgedWarnings, type: "string?", sqlType: "nvarchar(max)" }
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: "datetime2" }
+      - { name: CreatedUser, type: int, audit: true }
+      - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: "datetime2" }
+      - { name: UpdatedUser, type: "int?", audit: true }
+    enums:
+      - { name: EBatchStatus, values: [AwaitingConfirm, Running, Completed, CompletedWithErrors, StoppedByDayError] }
+  - entity: BatchOperationItem
+    dbTable: BatchOperationItem
+    implements: IAggregateRoot                            # KHÔNG HotelId ⇒ phạm vi thừa hưởng từ BatchOperation (dịch vụ nạp lô qua repository có phạm vi trước — mẫu RoomConnection)
+    fields:
+      - { name: BatchId, type: int, key: true }
+      - { name: ItemNo, type: int, key: true }
+      - { name: TargetId, type: long, required: true }                                            # Housekeeping: Room.Id (R-05-03-22)
+      - { name: Result, type: EBatchItemResult, required: true }                                  # CK 0..3
+      - { name: ResultCode, type: "string?", maxLength: 50, sqlType: "varchar(50)" }              # NO_CHANGE · ROOM_INACTIVE · ERR-STATE · ERR-BUSY · ERR-DAY
+    enums:
+      - { name: EBatchItemResult, values: [NotProcessed, Processed, Skipped, Error] }

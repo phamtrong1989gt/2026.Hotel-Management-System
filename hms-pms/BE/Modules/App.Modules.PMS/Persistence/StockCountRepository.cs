@@ -11,7 +11,7 @@ namespace App.Modules.PMS.Persistence;
 /// Cài đặt <see cref="IStockCountRepository"/> trên database Operational: kế thừa <see cref="HotelScopedRepository{T, TRepo}"/> (lọc / từ chối theo khách sạn của request — H1; đăng ký bằng <c>AddRoutedRepository</c>). Chỉ có truy vấn đếm theo kho —
 /// module Kho tối thiểu (MOD-12) thêm khi sinh (không ghi đè phần đã có).
 /// </summary>
-public class StockCountRepository : HotelScopedRepository<StockCount, IStockCountRepository>, IStockCountRepository
+public partial class StockCountRepository : HotelScopedRepository<StockCount, IStockCountRepository>, IStockCountRepository
 {
     /// <summary>
     /// Hàm làm gì: khởi tạo repository trên context Operational. Tham số: <paramref name="context"/> — DbContext của vai trò; <paramref name="cache"/> — bộ nhớ đệm của lớp nền; <paramref name="hotelContext"/> — ngữ cảnh khách sạn của request.
@@ -22,6 +22,7 @@ public class StockCountRepository : HotelScopedRepository<StockCount, IStockCoun
     /// <param name="hotelContext">Ngữ cảnh khách sạn của request.</param>
     public StockCountRepository(DbContext context, IMemoryCache cache, IHotelContext hotelContext) : base(context, cache, hotelContext)
     {
+        _lockHotelContext = hotelContext;   // #39 Kiểm kê: khoá hàng phiếu (StockCountRepository.Locks.cs)
     }
 
     /// <inheritdoc />

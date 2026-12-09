@@ -13,7 +13,7 @@ namespace App.Modules.PMS.Controllers;
 
 /// <summary>
 /// Hồ sơ khách (MOD-03 · F-03-03, F-03-04) — dữ liệu cá nhân, THEO KHÁCH SẠN. Quyền theo <c>api.yaml</c>: Index = đọc (kể cả đọc chéo chỉ đọc) · Create (K68) · Edit (sửa, đồng ý, nhập) · Delete (K70) · Export (quyền riêng) ·
-/// «Tạo đối tác từ khách» dùng quyền thêm đối tác <c>Partner/Edit</c>. KHÔNG endpoint ẩn danh hoá / gộp / sao chép (hoãn), không thao tác hàng loạt ngoài Xuất đã chọn.
+/// «Tạo đối tác từ khách» dùng quyền thêm đối tác <c>Partner/Edit</c>. Đợt 2 (ẩn danh hoá / gộp / sao chép — A-121): <c>CustomerController.Erasure.cs</c>.
 /// </summary>
 [Route("api/main/[controller]")]
 [ApiController]
@@ -51,8 +51,17 @@ public partial class CustomerController : BaseController<Customer, ICustomerServ
     /// <summary>Ô lọc Khách sạn.</summary>
     [AuthorizePermission("Index")]
     [HttpGet("SearchHotels")]
-    public async Task<APIResponse<List<CustomerHotelOptionDTO>>> SearchHotels([FromQuery] string? key, CancellationToken ct)
-        => await Service.SearchHotels(key, ct);
+    public async Task<APIResponse<List<CustomerHotelOptionDTO>>> SearchHotels([FromQuery] string? key, [FromServices] ICustomerCopyService copy, CancellationToken ct)
+    {
+        var result = await Service.SearchHotels(key, ct);
+        if (result.Status && result.Data is { Count: > 0 } rows)
+        {
+            var sources = await copy.CopySourceHotelIdsAsync(ct);   // A-129 mục 3: cờ khách sạn nguồn được phép của «Sao chép»
+            foreach (var row in rows)
+                row.CanCopyFrom = sources.Contains(row.Id);
+        }
+        return result;
+    }
 
     /// <summary>Ô chọn Nhân viên chăm sóc.</summary>
     [AuthorizePermission("Index")]

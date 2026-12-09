@@ -39,7 +39,7 @@ public sealed class FloorDuplicateTests : IDisposable
         var otherZone = await _rig.Request(FloorServiceRig.Dept1).Service.Create(FloorServiceRig.NewFloor(zoneB, "T02", "Tang 1"));   // cùng Tên, KHÁC khu vực ⇒ được
         otherZone.Status.Should().BeTrue("Tên chỉ duy nhất trong cùng khu vực (R-02-03-6)");
 
-        var stop = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(first, "T01", "Tang 1", 1, status: false));
+        var stop = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(first, "T01", "Tang 1", 1, status: false));
         stop.Status.Should().BeTrue();   // chưa có phòng ⇒ ngừng sử dụng được
         var stillHeld = await _rig.Request(FloorServiceRig.Dept1).Service.Create(FloorServiceRig.NewFloor(zoneA, "T01", "Moi"));
         stillHeld.Status.Should().BeFalse("tầng chỉ Ngừng sử dụng vẫn giữ chỗ Mã (R-02-03-4)");
@@ -49,15 +49,15 @@ public sealed class FloorDuplicateTests : IDisposable
         stillHeldName.Field.Should().Be("Name");
 
         var second = await _rig.CreateFloorAsync(FloorServiceRig.Dept1, zoneA, "T03", "Tang 3", order: 3);
-        var takeCode = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(second, "t01", "Tang 3", 3, status: true));
+        var takeCode = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(second, "t01", "Tang 3", 3, status: true));
         takeCode.Status.Should().BeFalse("Sửa sang Mã của tầng khác ⇒ trùng");
         takeCode.Field.Should().Be("Code");
-        var takeName = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(second, "T03", "TANG 1", 3, status: true));
+        var takeName = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(second, "T03", "TANG 1", 3, status: true));
         takeName.Status.Should().BeFalse("Sửa sang Tên của tầng khác CÙNG khu vực ⇒ trùng");
         takeName.Field.Should().Be("Name");
-        var keepSelf = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(second, "T03", "Tang 3 moi", 3, status: true));
+        var keepSelf = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(second, "T03", "Tang 3 moi", 3, status: true));
         keepSelf.Status.Should().BeTrue("kiểm trùng LOẠI TRỪ chính bản ghi đang sửa");
-        var crossZoneName = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(otherZone.Data!.Id, "T02", "TANG 3 MOI", 1, status: true));   // «Tang 3 moi» đang có ở khu vực A, tầng T02 nằm khu vực B
+        var crossZoneName = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(otherZone.Data!.Id, "T02", "TANG 3 MOI", 1, status: true));   // «Tang 3 moi» đang có ở khu vực A, tầng T02 nằm khu vực B
         crossZoneName.Status.Should().BeTrue("Tên chỉ so trong khu vực HIỆN CỦA tầng — khu vực B chưa có «Tang 3 moi»");
 
         var removed = await _rig.Request(FloorServiceRig.Dept1).Service.Delete(first);

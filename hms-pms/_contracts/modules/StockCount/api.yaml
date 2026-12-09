@@ -1,0 +1,235 @@
+# API CONTRACT — StockCount (Kiểm kê kho) — MOD-12 · F-12-04 (Quản lý kho), F-12-06 (Quản lý), module #39
+# Nguồn: _architecture/features/F-12-04-*.md, F-12-06-*.md (R-12-04-*, R-12-06-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-12-01, A-132) · conventions §3 (H1, A-83/84) · A-125 · A-131.
+# 20 endpoint: đọc ×8 (Index ×6 · Detail ×2) · ghi ×12 (Create · Edit ×5 · Delete · Post ×2 · Approve · Reject · StockSetting/Edit). KHÔNG Export / Import / Batch (listStandard.exclude).
+# Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). Lệnh ghi: RequestId bắt buộc (≤ 64), tra TRƯỚC mọi kiểm khác (R-12-04-38, R-12-06-22); Data.ResultCode: OK · ERR-DUP · ERR-STATE · ERR-DAY · ERR-BUSY · ERR-INPUT · NO_SYSTEM_DATE · mã riêng.
+# Mọi lệnh đổi phiếu mang ExpectedStatus + ExpectedUpdatedDate (so tới mili-giây; R-12-04-35, R-12-06-20) và trả UpdatedDate mới.
+
+baseRoute: api/main/StockCount
+
+root:
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "StockCountSearchPagedCommand"
+    response: List<StockCountDTO>
+    note: "M1 — F-12-04 (R-12-04-44). Lọc Id (số phiếu) · Status (chuỗi nối phẩy, binder A-131) · WarehouseId (chuỗi nối phẩy, ≤ 100, kể cả kho đã ngừng; kho khác khách sạn ⇒ «Bộ lọc không hợp lệ.») · DateFrom / DateTo (CountDate, gồm hai đầu; Từ > Đến ⇒ «Từ ngày không được lớn hơn Đến ngày.», field DateFrom, không đọc). Sắp mặc định CreatedDate giảm dần rồi Id; cột sắp Id · CountDate · Status · CreatedDate · SubmittedDate · ResolvedDate. 50 / tối đa 100. DTO: LineCount, DiffLineCount (null cho phiếu Nháp — đếm mù DEV CHỐT 1; còn lại = dòng có số đếm và số đếm ≠ ExpectedStock — UI-12-04-7), IsOverdue (CountDate < ngày hệ thống), *UserObject."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "StockCountSearchPagedCommand"
+    response: List<StatusCountDTO<EStockCountStatus>>
+    note: "Hàng chip Trạng thái của M1: cùng bộ lọc SearchPaged trừ Status; StatusCountBuilder (Tất cả · Nháp · Chờ duyệt · Đã ghi · Từ chối)."
+
+  - action: SearchReview
+    method: GET
+    route: SearchReview
+    permission: Index
+    query: "StockCountSearchPagedCommand"
+    response: List<StockCountDTO>
+    note: "M4 — F-12-06 (R-12-06-31, 32). CHỈ phiếu đã gửi duyệt (SubmittedUser có giá trị — Chờ duyệt / Đã ghi sau duyệt / Từ chối) [AI-PROPOSED]; cùng tham số SearchPaged; sắp mặc định SubmittedDate TĂNG dần rồi Id. Chip mặc định Chờ duyệt do màn đặt (statusChips.default)."
+
+  - action: CountReview
+    method: GET
+    route: CountReview
+    permission: Index
+    query: "StockCountSearchPagedCommand"
+    response: List<StatusCountDTO<EStockCountStatus>>
+    note: "Hàng chip của M4: Chờ duyệt · Đã ghi · Từ chối (Tất cả đầu) trên tập SearchReview trừ Status."
+
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail
+    response: StockCountDetailDTO
+    note: "M3 / M5 — đầu phiếu + đếm dòng (LineCount · PendingLineCount · MissingCountLineCount · StockChangedLineCount · DoneLineCount), SystemDate, IsOverdue, CanResolve + ResolveBlockedMessage (người lập / người gửi — R-12-06-4, 6; quá ngày — R-12-06-8, 9), CurrentThreshold (CF-21 hiện tại). Không còn / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+
+  - action: GetFormContext
+    method: GET
+    route: GetFormContext
+    permission: Index
+    response: StockCountFormContextDTO
+    note: "Ngày hệ thống (VW-01; trống ⇒ «Khách sạn chưa có ngày hệ thống», khoá Lập phiếu / Ghi phiếu — R-12-04-9) + mọi kho của khách sạn (Id · Code · Name · IsActive · IsMain — dùng StockWarehouseOptionDTO của #38) + CF-21 hiện tại (Threshold, trống = không dùng ngưỡng — R-12-06-31) + UserId của người xem (khoá Duyệt / Từ chối ở giao diện — R-12-06-4)."
+
+  - action: SearchProducts
+    method: GET
+    route: SearchProducts
+    permission: Index
+    query: "StockCountProductLookupCommand"
+    response: List<StockProductOptionDTO>
+    note: "Ô chọn sản phẩm của M3: UseWarehouse true, MỌI Status (R-12-04-10), tìm Mã / Tên (Key), bỏ sản phẩm đã có trong phiếu khi có StockCountId, tối đa 20 mục sắp theo Mã [AI-PROPOSED trần]."
+
+  - action: Create
+    method: POST
+    route: Create
+    permission: Create                          # K60 CreateStockCount
+    body: CreateStockCountCommand
+    response: StockCountSaveResultDTO
+    note: "K60 (R-12-04-3, 5, 7, 8, 9, 38). Thứ tự: RequestId → tra RequestId (đã OK ⇒ phiếu đã tạo, ERR-DUP) → ExpectedDate thiếu / sai ⇒ ERR-INPUT → TX { khoá S TimeSystem (NO_SYSTEM_DATE · ERR-DAY) → WarehouseId trống ⇒ «Vui lòng chọn kho.» · khác khách sạn / ngừng ⇒ «Kho không thuộc khách sạn này hoặc đã ngừng sử dụng» → Reason (cắt) trống ⇒ «Vui lòng nhập lý do kiểm kê.», > 400 ⇒ «Lý do kiểm kê tối đa 400 ký tự.» → ProductId (tuỳ chọn, từ màn tồn kho #38): khác khách sạn ⇒ «Dữ liệu không tồn tại», không theo dõi kho ⇒ «Sản phẩm không theo dõi kho» → INSERT StockCount Draft (CountDate = ngày hệ thống) (+ một dòng: ExpectedStock = tồn tại ngày hệ thống, UnitPrice = Product.Price) → nhật ký CreateStockCount → CommandRequest OK }."
+
+  - action: SaveDraft
+    method: POST
+    route: SaveDraft
+    permission: Edit                            # thao tác con của K60 (DEV CHỐT 5)
+    body: SaveStockCountDraftCommand
+    response: StockCountSaveResultDTO
+    note: "Lưu nháp theo trang (R-12-04-18, 35). TX { khoá S TimeSystem → khoá X StockCount → so ExpectedStatus + ExpectedUpdatedDate (ERR-STATE, lưu) → phiếu phải Nháp (NOT_SUPPORTED) → Lines ≤ 100, LineId không trùng, thuộc phiếu, Kết quả Chưa ghi / Tồn đã đổi → CountedQuantity null hoặc 0…9,999,999.999 ≤ 3 số lẻ («Số đếm phải từ 0 đến 9,999,999.999», field Lines[i].CountedQuantity) → Note (cắt) ≤ 400 («Ghi chú dòng tối đa 400 ký tự.») → UPDATE dòng đổi + UpdatedDate phiếu → nhật ký một dòng mỗi trường đổi → CommandRequest OK }. Không ghi StockMovement."
+
+  - action: AddLine
+    method: POST
+    route: AddLine
+    permission: Edit
+    body: AddStockCountLineCommand
+    response: StockCountSaveResultDTO
+    note: "Thêm sản phẩm (R-12-04-10, 11, 13, 14, 36). TX { khoá S TimeSystem (NO_SYSTEM_DATE) → khoá X StockCount → so (ERR-STATE) → Nháp → ProductId trống ⇒ «Vui lòng chọn sản phẩm.»; khác khách sạn ⇒ «Dữ liệu không tồn tại»; UseWarehouse false ⇒ «Sản phẩm không theo dõi kho»; đã có ⇒ «Sản phẩm đã có trong phiếu» → INSERT dòng (ExpectedStock = tồn của kho của phiếu tại ngày hệ thống, UnitPrice = Price) → nhật ký → OK }. KHÔNG lấy khoá Product (chỉ đọc tồn). Kết quả KHÔNG mang tồn (đếm mù)."
+
+  - action: AddAllLines
+    method: POST
+    route: AddAllLines
+    permission: Edit
+    body: StockCountStateCommand
+    response: StockCountSaveResultDTO
+    note: "Thêm mọi sản phẩm theo dõi kho chưa có dòng (R-12-04-12): như AddLine nhưng tồn của mọi sản phẩm đọc bằng MỘT câu GROUP BY (GetStockTotalsAsync, kho của phiếu, ngày hệ thống); AddedCount trong kết quả."
+
+  - action: RemoveLine
+    method: POST
+    route: RemoveLine
+    permission: Edit
+    body: RemoveStockCountLineCommand
+    response: StockCountSaveResultDTO
+    note: "Bỏ dòng (R-12-04-17, 19). TX { khoá → so → Nháp → dòng thuộc phiếu, Kết quả Chưa ghi / Tồn đã đổi (khác ⇒ NOT_SUPPORTED) → DELETE dòng → còn ≥ 1 dòng và mọi dòng Đã ghi / Khớp / Bỏ qua ⇒ Posted (nhật ký PostStockCount) → OK }."
+
+  - action: RefreshStock
+    method: POST
+    route: RefreshStock
+    permission: Edit
+    body: StockCountStateCommand
+    response: StockCountSaveResultDTO
+    note: "Lấy lại tồn (R-12-04-13, 14): ExpectedStock + UnitPrice của MỌI dòng cần ghi (Chưa ghi / Tồn đã đổi) tính lại tại ngày hệ thống bằng MỘT câu GROUP BY; không đổi CountDate, số đếm, Kết quả. Kết quả không mang tồn (đếm mù)."
+
+  - action: Delete
+    method: POST
+    route: Delete
+    permission: Delete                          # K62 DeleteStockCount
+    body: StockCountStateCommand
+    response: StockCountSaveResultDTO
+    note: "K62 (R-12-04-39). TX { khoá → so (ERR-STATE) → Nháp, không dòng Đã ghi / Khớp / Bỏ qua (DELETE_NOT_ALLOWED) → DELETE mọi dòng + phiếu (xoá THẬT — DEV CHỐT 5) → nhật ký DeleteStockCount (số dòng mất) → OK }. POST có thân lệnh (cần ExpectedStatus / ExpectedUpdatedDate / RequestId)."
+
+  - action: Post
+    method: POST
+    route: Post
+    permission: Post                            # K61 PostStockCount
+    body: PostStockCountCommand
+    response: StockCountSaveResultDTO
+    note: "K61 (R-12-04-20…33, 37, 38). Lệnh KHÔNG mang số đếm, KHÔNG mang ExpectedStock (Lines phải rỗng). Thứ tự: RequestId → tra → ERR-INPUT → TX đầu phiếu { S TimeSystem (NO_SYSTEM_DATE · ERR-DAY) → X StockCount → so (ERR-STATE) → Nháp → có dòng (EMPTY) → mọi dòng cần ghi có số đếm hợp lệ (COUNT_REQUIRED · COUNT_INVALID, Lines kèm LineId) → CF-21 từng dòng (StockSetting.CountApprovalThreshold, R-12-04-22): có dòng vượt ⇒ CountDate < ngày ⇒ SUBMIT_AFTER_DAY (không ghi gì) | ngược lại PendingApproval + SubmittedUser / SubmittedDate / ThresholdAtSubmit, nhật ký PostStockCount, OK, KẾT THÚC } → mỗi sản phẩm (ProductId ↑) một TX-13 (xem module.yaml) → TX trạng thái (mọi dòng xong ⇒ Posted; nhật ký PostStockCount; OK). ERR-DAY / ERR-BUSY giữa chừng ⇒ dừng, dòng chưa chạy giữ Kết quả. A-139 (2): giao dịch từng dòng so ẢNH CHỤP (CountedQuantity, ExpectedStock, UnitPrice) của giao dịch đầu phiếu — khác ⇒ KHÔNG ghi dòng đó, giữ trạng thái, Lines[i].NeedsReview + NeedsReviewCount. A-139 (3): dòng còn Chưa ghi (thiếu số đếm / lệch vượt giới hạn) KHÔNG lưu StockAtPosting. Kết quả: Status, UpdatedDate, MovedToPending, đếm Posted / Matched / StockChanged / Skipped / NotPosted, Lines (kết quả từng dòng)."
+
+  - action: ConfirmPost
+    method: POST
+    route: ConfirmPost
+    permission: Post                            # «Xác nhận tồn mới và ghi lại» — quyền của Ghi phiếu (F-12-04 Phạm vi)
+    body: PostStockCountCommand
+    response: StockCountSaveResultDTO
+    note: "Thao tác con của K61 (R-12-04-34). Như Post, nhưng Lines (≥ 1) mang ExpectedStock = tồn lúc ghi đã hiện của từng dòng Tồn đã đổi; TX đầu phiếu đặt StockCountLine.ExpectedStock + chép lại UnitPrice cho các dòng đó TRƯỚC khi xét CF-21; A-139 (1): CHỈ nhận dòng Result = Tồn đã đổi và ExpectedStock = StockAtPosting đã hiện — dòng khác (kể cả dòng Chưa ghi, dòng đã xong) hoặc tồn sai dạng (> 3 số lẻ, vượt decimal(15,3)) ⇒ ERR-INPUT, không đổi / không lộ gì; LineId không thuộc phiếu ⇒ ERR-INPUT. Bị chặn (SUBMIT_AFTER_DAY / số đếm sai) ⇒ không lưu ExpectedStock."
+
+  - action: Approve
+    method: POST
+    route: Approve
+    permission: Approve                         # K63 ApproveStockCount
+    body: ApproveStockCountCommand
+    response: StockCountSaveResultDTO
+    note: "K63 (R-12-06-3, 4, 7, 8, 11…16, 19…23). TX đầu phiếu { S TimeSystem (NO_SYSTEM_DATE · ERR-DAY) → X StockCount → so (ERR-STATE) → PendingApproval → người thứ hai (APPROVER_IS_CREATOR «Người duyệt phải khác người lập phiếu.» · APPROVER_IS_SUBMITTER «Người duyệt phải khác người gửi phiếu.») → CountDate ≥ ngày (APPROVE_AFTER_DAY) → Note 1…500 («Vui lòng nhập ghi chú.» · «Ghi chú tối đa 500 ký tự.») } → mỗi sản phẩm TX-13 so với ExpectedStock của lệnh (Lines — tồn hiện tại đã hiện) hoặc đã lưu; Duyệt KHÔNG đổi ExpectedStock / UnitPrice; CreatedUser của dòng kho = người duyệt → TX trạng thái: mọi dòng xong ⇒ Posted + ResolvedUser / ResolvedDate / ResolveNote; còn dòng ⇒ giữ Chờ duyệt; nhật ký ApproveStockCount; OK."
+
+  - action: Reject
+    method: POST
+    route: Reject
+    permission: Reject                          # K64 RejectStockCount
+    body: RejectStockCountCommand
+    response: StockCountSaveResultDTO
+    note: "K64 (R-12-06-3, 4, 17…21). Một TX { S TimeSystem (ERR-DAY) → X StockCount → so (ERR-STATE) → PendingApproval → người thứ hai → Note 1…500 («Vui lòng nhập lý do từ chối.» · «Ghi chú tối đa 500 ký tự.») → Rejected + Resolved* → nhật ký RejectStockCount → OK }. Không ghi StockMovement; phiếu qua ngày vẫn Từ chối được."
+
+  - action: SetThreshold
+    method: POST
+    route: SetThreshold
+    permission: Edit                            # [AI-PROPOSED] r84 đọc theo controller của spec; quyền THẬT là StockSetting/Edit (DEV CHỐT 6) — controller gắn [AuthorizePermission("Edit", "StockSetting")]; script sso-113 đăng ký cả hai cặp
+    permissionController: StockSetting
+    body: SetStockCountThresholdCommand
+    response: StockCountSettingResultDTO
+    note: "Đặt CF-21 (R-12-06-26…30). UseThreshold bắt buộc (bool? + [Required], lessons #13); bật ⇒ Threshold số nguyên ≥ 0 («Ngưỡng duyệt phải là số nguyên từ 0 trở lên.»), ≤ 13 chữ số («Ngưỡng duyệt tối đa 13 chữ số.»); tắt ⇒ lưu trống. TX { đọc dòng StockSetting của khách sạn (chưa có ⇒ tạo) → ghi → nhật ký «CountApprovalThreshold: cũ → mới» → OK }. Phiếu đã gửi không đổi (ThresholdAtSubmit). Kết quả: Threshold, Reminder (câu nhắc người thứ hai khi ngưỡng khác trống — R-12-06-29)."
+
+children:
+  StockCountLine:
+    parent: StockCount
+    controller: StockCount
+    endpoints:
+      - action: SearchPaged
+        method: GET
+        route: SearchLines
+        permission: Detail
+        query: "StockCountLineSearchCommand"
+        response: "List<StockCountLineDTO>"
+        note: "Lưới dòng của M3 / M5 (R-12-04-44, R-12-06-10; R88). Bắt buộc StockCountId; Key (Mã / Tên sản phẩm) · Result (chuỗi nối phẩy, binder A-131); Id tăng dần; 50 / tối đa 100. Phiếu khách sạn khác / không còn ⇒ «Dữ liệu không tồn tại». Phiếu Nháp: dòng Result = Chưa ghi ⇒ ExpectedStock / ExpectedDifference / DifferenceValue / OverThreshold = null, StockHidden = true (DEV CHỐT 1; A-139 (3) ẩn theo Kết quả). Phiếu Chờ duyệt: CurrentStock (tồn hiện tại tại ngày hệ thống, MỘT câu GROUP BY) + CurrentDifference + CurrentDifferenceValue + StockDiffers cho dòng cần ghi (R-12-06-10). Giá trị lệch = |lệch| × UnitPrice làm tròn nửa lên về đồng."
+
+commandVariants:
+  StockCountSearchPagedCommand:
+    purpose: "Tham số M1 / M4: Id · Status (nối phẩy) · WarehouseId (nối phẩy) · DateFrom · DateTo + PageIndex · PageSize · SortBy · SortType"
+    fields: [Id, Status, WarehouseId, DateFrom, DateTo]
+  StockCountLineSearchCommand:
+    purpose: "Tham số lưới dòng: StockCountId (bắt buộc) · Key · Result (nối phẩy) + phân trang"
+    fields: [StockCountId, Key, Result]
+  StockCountProductLookupCommand:
+    purpose: "Ô chọn sản phẩm: Key (tuỳ chọn) · StockCountId (tuỳ chọn — bỏ sản phẩm đã có dòng)"
+    fields: [Key, StockCountId]
+
+commands:
+  CreateStockCountCommand:
+    fields: [WarehouseId, Reason, ProductId, ExpectedDate, RequestId]
+    reason: "WarehouseId / ProductId kiểu ? KHÔNG [Required] để dịch vụ kiểm ĐÚNG thứ tự và câu của R-12-04-3, 5; Reason ≤ 400 kiểm ở dịch vụ sau khi cắt; ExpectedDate chuỗi yyyy-MM-dd (ERR-INPUT); KHÔNG HotelId / Status / CountDate (máy chủ gán)."
+  StockCountStateCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, RequestId]
+    reason: "Lệnh so sánh-rồi-ghi dùng chung (AddAllLines · RefreshStock · Delete): ExpectedStatus enum? + [Required] (lessons #13); ExpectedUpdatedDate null hợp lệ (phiếu chưa sửa lần nào)."
+  SaveStockCountDraftCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, Lines, RequestId]
+    reason: "Lines = [{ LineId, CountedQuantity, Note }] ≤ 100 (một trang); CountedQuantity null = xoá số đếm; LineId trùng ⇒ từ chối (lessons #29)."
+  AddStockCountLineCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, ProductId, RequestId]
+    reason: "ProductId kiểu ? để báo «Vui lòng chọn sản phẩm.»."
+  RemoveStockCountLineCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, LineId, RequestId]
+    reason: "LineId bắt buộc."
+  PostStockCountCommand:
+    fields: [Id, ExpectedDate, ExpectedStatus, ExpectedUpdatedDate, Lines, RequestId]
+    reason: "Lines = [{ LineId, ExpectedStock }] — RỖNG cho Post (R-12-04-21 lệnh không mang ExpectedStock), ≥ 1 cho ConfirmPost (R-12-04-34)."
+  ApproveStockCountCommand:
+    fields: [Id, ExpectedDate, ExpectedStatus, ExpectedUpdatedDate, Note, Lines, RequestId]
+    reason: "Note = ghi chú duyệt 1…500; Lines = ExpectedStock của dòng đã hiện (R-12-06-11), không lưu."
+  RejectStockCountCommand:
+    fields: [Id, ExpectedDate, ExpectedStatus, ExpectedUpdatedDate, Note, RequestId]
+    reason: "Note = lý do từ chối 1…500 (R-12-06-17)."
+  SetStockCountThresholdCommand:
+    fields: [UseThreshold, Threshold, RequestId]
+    reason: "UseThreshold bool? + [Required] (lessons #13); Threshold decimal? chỉ đọc khi bật."
+
+dtoVariants:
+  StockCountDTO:
+    purpose: "Một dòng M1 / M4"
+    fields: [Id, CountDate, WarehouseId, WarehouseName, WarehouseActive, Status, Reason, LineCount, DiffLineCount, IsOverdue, ThresholdAtSubmit, CreatedDate, CreatedUser, CreatedUserObject, SubmittedUser, SubmittedUserObject, SubmittedDate, ResolvedUser, ResolvedUserObject, ResolvedDate, ResolveNote, UpdatedDate, UpdatedUser]
+  StockCountDetailDTO:
+    purpose: "Đầu phiếu M3 / M5: StockCountDTO + đếm dòng + ngày hệ thống + quyền quyết định của người xem"
+    fields: [PendingLineCount, MissingCountLineCount, StockChangedLineCount, DoneLineCount, SystemDate, CanResolve, ResolveBlockedMessage, CurrentThreshold]
+  StockCountLineDTO:
+    purpose: "Một dòng lưới M3 / M5"
+    fields: [Id, StockCountId, ProductId, ProductCode, ProductName, UnitName, ExpectedStock, CountedQuantity, UnitPrice, Result, StockAtPosting, Difference, StockMovementId, ResultMessage, Note, StockHidden, ExpectedDifference, DifferenceValue, OverThreshold, CurrentStock, CurrentDifference, CurrentDifferenceValue, StockDiffers, UpdatedDate]
+  StockCountFormContextDTO:
+    purpose: "Ngữ cảnh: SystemDate · Warehouses · Threshold · UserId"
+    fields: [SystemDate, Warehouses, Threshold, UserId]
+  StockCountSaveResultDTO:
+    purpose: "Kết quả mọi lệnh ghi phiếu (ICommandRequestResult)"
+    fields: [Id, Status, UpdatedDate, IsDuplicate, ResultCode, SystemDate, MovedToPending, AddedCount, PostedCount, MatchedCount, StockChangedCount, SkippedCount, NotPostedCount, NeedsReviewCount, Lines]
+  StockCountLineResultDTO:
+    purpose: "Kết quả / lỗi của một dòng trong lệnh ghi"
+    fields: [LineId, ProductId, ProductName, Result, StockAtPosting, Difference, StockMovementId, NeedsReview, Message]
+  StockCountSettingResultDTO:
+    purpose: "Kết quả đặt CF-21 (ICommandRequestResult)"
+    fields: [Threshold, Reminder, IsDuplicate, ResultCode]

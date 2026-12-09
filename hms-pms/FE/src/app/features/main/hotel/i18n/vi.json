@@ -68,6 +68,7 @@
     "channelOff": "Tắt",
     "deactivatedNote": "Khách sạn đã ngừng sử dụng và đang ẩn khỏi danh sách chọn khách sạn. Bật lại công tắc Trạng thái rồi bấm Lưu để dùng lại.",
     "deactivateBlockedChannel": "Hãy tắt kết nối kênh bán trước khi ngừng sử dụng khách sạn",
+    "channelOnInactive": "Khách sạn đang Ngừng sử dụng — chỉ được tắt kết nối kênh bán, hãy bật lại khách sạn trước.",
     "timeFormat": "Giờ phải có dạng HH:mm từ 00:00 đến 23:59",
     "loadError": "Không nạp được khách sạn",
     "loadErrorHint": "Kiểm tra kết nối mạng rồi thử lại.",
@@ -96,6 +97,7 @@
       "checkInUndoWithinMinutes": "Hoàn tác Check-in chỉ được trong số phút này kể từ lúc ghi Check-in. Quá hạn thì chặn. Từ 1 đến 1440 phút, mặc định 15.",
       "bookingTerms": "Tối đa 2000 ký tự, tính cả xuống dòng ({{n}}/2000). Trống: xác nhận đặt phòng không in phần này. Đổi giá trị chỉ áp cho thông báo hoặc bản in tạo sau.",
       "channel": "Đổi ngay khi xác nhận, không nằm trong nút Lưu; luôn hỏi lý do. Bật: màn hình kết nối kênh bán của khách sạn sẽ hiện và kết nối ở trạng thái chưa cấu hình. Tắt: mọi việc đồng bộ dừng, dữ liệu giữ nguyên và kênh giữ số cũ. Đang bật thì không ngừng sử dụng được khách sạn.",
+      "channelInactive": "Khách sạn đang Ngừng sử dụng — chỉ được tắt kết nối kênh bán. Bật lại khách sạn (Trạng thái + Lưu) trước khi bật kết nối.",
       "rateCreate": "Hệ thống đặt 5% và 10% khi tạo khách sạn.",
       "rateLoading": "Đang nạp các mức đang Sử dụng...",
       "rateNotAssigned": "Đơn vị hiện tại chưa được gán vào khách sạn nào nên chưa chọn được mức mặc định — hãy gán đơn vị này vào một khách sạn rồi thử lại.",
@@ -181,9 +183,12 @@
       "open": "Mở màn {{name}}"
     },
     "refTable": {
+      "AdvancedNote": "Ghi chú nâng cao",
       "BatchOperation": "Lô thao tác hàng loạt",
+      "BookingStatus": "Nguồn đặt phòng",
       "CommandRequest": "Khoá chống lặp của lệnh ghi",
       "Complaint": "Khiếu nại",
+      "ComplaintCategory": "Loại khiếu nại",
       "Customer": "Khách hàng",
       "CustomerChannelConsent": "Đồng ý nhận thông báo của khách",
       "EInvoice": "Hoá đơn điện tử",
@@ -200,6 +205,7 @@
       "Floor": "Tầng",
       "FolioPageInfo": "Thông tin trang Folio",
       "FolioSetting": "Cấu hình Folio",
+      "GuestClass": "Hạng khách",
       "HotelServiceBinding": "Gán dịch vụ cấu hình",
       "NightAuditLog": "Nhật ký đóng ngày",
       "NotificationAlertSeen": "Mốc đã xem cảnh báo",
@@ -213,6 +219,7 @@
       "PartnerGroup": "Nhóm đối tác",
       "PartnerReceipt": "Phiếu thu công nợ đối tác",
       "PartnerReceiptAllocation": "Phân bổ phiếu thu công nợ",
+      "Payment": "Hình thức thanh toán",
       "Product": "Sản phẩm",
       "Reservation": "Đơn đặt phòng",
       "ReservationRoom": "Phòng trong đơn",
@@ -248,6 +255,7 @@
       "TimeSystem": "Ngày hệ thống",
       "Transaction": "Giao dịch",
       "TransactionItem": "Dòng chi tiết giao dịch",
+      "Unit": "Đơn vị tính",
       "Warehouse": "Kho",
       "Zone": "Khu vực"
     }

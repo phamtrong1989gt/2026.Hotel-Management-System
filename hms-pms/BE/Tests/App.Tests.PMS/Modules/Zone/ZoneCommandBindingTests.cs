@@ -35,22 +35,22 @@ public sealed class ZoneCommandBindingTests
     [Fact]
     public void Sua_ThieuStatusHoacType_BiTuChoi_AnhXaGiuDungStatusVaType_ThemMacDinhKhacVaBat()
     {
-        var noStatus = JsonConvert.DeserializeObject<EditZoneCommand>("""{"id":1,"code":"KV01","name":"Khu A","type":0}""", MvcJson)!;
+        var noStatus = JsonConvert.DeserializeObject<EditZoneCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"KV01","name":"Khu A","type":0}""", MvcJson)!;
         noStatus.Status.Should().BeNull("KHÔNG lặng lẽ thành true / false");
         var statusError = Validate(noStatus).Should().ContainSingle().Subject;
         statusError.MemberNames.Should().Contain(nameof(EditZoneCommand.Status));
         statusError.ErrorMessage.Should().Be("Trạng thái không được để trống");
 
-        var nullStatus = JsonConvert.DeserializeObject<EditZoneCommand>("""{"id":1,"code":"KV01","name":"Khu A","type":0,"status":null}""", MvcJson)!;
+        var nullStatus = JsonConvert.DeserializeObject<EditZoneCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"KV01","name":"Khu A","type":0,"status":null}""", MvcJson)!;
         Validate(nullStatus).Should().ContainSingle(e => e.MemberNames.Contains(nameof(EditZoneCommand.Status)));
 
-        var noType = JsonConvert.DeserializeObject<EditZoneCommand>("""{"id":1,"code":"KV01","name":"Khu A","status":true}""", MvcJson)!;
+        var noType = JsonConvert.DeserializeObject<EditZoneCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"KV01","name":"Khu A","status":true}""", MvcJson)!;
         noType.Type.Should().BeNull("KHÔNG lặng lẽ thành Hotel (= 0, mặc định của enum)");
         var typeError = Validate(noType).Should().ContainSingle().Subject;
         typeError.MemberNames.Should().Contain(nameof(EditZoneCommand.Type));
         typeError.ErrorMessage.Should().Be("Loại khu vực không được để trống");
 
-        var full = JsonConvert.DeserializeObject<EditZoneCommand>("""{"id":5,"code":"  KV02 ","name":" Khu B ","type":1,"status":false}""", MvcJson)!;
+        var full = JsonConvert.DeserializeObject<EditZoneCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":5,"code":"  KV02 ","name":" Khu B ","type":1,"status":false}""", MvcJson)!;
         Validate(full).Should().BeEmpty();
         (full.Code, full.Name, full.Type, full.Status).Should().Be(("KV02", "Khu B", EZoneType.Kitchen, false), "Mã / Tên cắt khoảng trắng ở setter; Status = false giữ nguyên");
 
@@ -63,5 +63,20 @@ public sealed class ZoneCommandBindingTests
         var create = JsonConvert.DeserializeObject<CreateZoneCommand>("""{"code":"KV03","name":"Khu C"}""", MvcJson)!;
         Validate(create).Should().BeEmpty();
         (create.Type, create.Status).Should().Be((EZoneType.Other, true), "mặc định Khác + bật CHỈ ở lệnh THÊM");
+    }
+
+    /// <summary>(A-140 C2) Lệnh Sửa thiếu <c>expectedUpdatedDate</c> ⇒ MVC từ chối dưới khoá <c>ExpectedUpdatedDate</c> (không mặc định); có mốc 7 chữ số lẻ ⇒ giải mã ĐÚNG tick (giao diện gửi lại NGUYÊN chuỗi — so bằng Ticks).</summary>
+    [Fact]
+    public void Sua_ThieuMocExpectedUpdatedDate_BiTuChoi_CoMocGiuDungTick()
+    {
+        var noStamp = JsonConvert.DeserializeObject<EditZoneCommand>("""{"id":1,"code":"KV01","name":"Khu A","type":0,"status":true}""", MvcJson)!;
+        noStamp.ExpectedUpdatedDate.Should().BeNull();
+        var error = Validate(noStamp).Should().ContainSingle().Subject;
+        error.MemberNames.Should().Equal(nameof(EditZoneCommand.ExpectedUpdatedDate));
+        error.ErrorMessage.Should().Be(CatalogEditStamp.ExpectedRequiredMessage);
+
+        var stamped = JsonConvert.DeserializeObject<EditZoneCommand>("""{"expectedUpdatedDate":"2026-01-02T03:04:05.1234567","id":1,"code":"KV01","name":"Khu A","type":0,"status":true}""", MvcJson)!;
+        Validate(stamped).Should().BeEmpty();
+        stamped.ExpectedUpdatedDate!.Value.Ticks.Should().Be(new DateTime(2026, 1, 2, 3, 4, 5).AddTicks(1234567).Ticks);
     }
 }

@@ -60,7 +60,7 @@ public class HourPriceLookup : IHourPriceLookup
 
         // [Guard] Thiếu / sai đầu vào, mã gói giá hoặc loại phụ phí khác trống ⇒ từ chối lời gọi (R-04-02-39).
         if (request.RoomTypeId is not { } roomTypeId || request.PartnerGroupId is not { } partnerGroupId || request.Minutes is not { } minutes || request.Date is not { } date)
-            return Invalid("Thiếu loại phòng, nhóm nguồn khách, số phút hoặc ngày tra giá giờ");
+            return Invalid("Thiếu loại phòng, nhóm đối tác, số phút hoặc ngày tra giá giờ");
         if (minutes < 0)
             return Invalid("Số phút không được âm");
         if (request.RatePlanId is not null)
@@ -78,7 +78,7 @@ public class HourPriceLookup : IHourPriceLookup
         var group = (await _partnerGroupRepository.SearchTopAsync(1, x => x.Id == partnerGroupId, q => q.OrderBy(x => x.Id),
             x => new PartnerGroup { Id = x.Id, HotelId = x.HotelId, Name = x.Name, Status = x.Status }, ct)).FirstOrDefault();   // chỉ bốn cột được phép đọc (R-04-02-3)
         if (roomType is null || group is null)
-            return new HourPriceResult { Reason = HourPriceResult.ReferenceInvalid, Message = "Loại phòng hoặc nhóm nguồn khách không thuộc khách sạn" };
+            return new HourPriceResult { Reason = HourPriceResult.ReferenceInvalid, Message = "Loại phòng hoặc nhóm đối tác không thuộc khách sạn" };
 
         var hotel = await _hotelRepository.GetSingleAsync(true, x => x.Id == hotelId, ct);
         if (hotel is null)
@@ -89,7 +89,7 @@ public class HourPriceLookup : IHourPriceLookup
         var missing = new HourPriceResult
         {
             Reason = HourPriceResult.MissingTier,
-            Message = $"Thiếu mốc giá giờ của loại phòng '{roomType.Name}', nhóm nguồn khách '{group.Name}' cho số giờ tính {charged}",
+            Message = $"Thiếu mốc giá giờ của loại phòng '{roomType.Name}', nhóm đối tác '{group.Name}' cho số giờ tính {charged}",
             ChargedHours = charged,
         };
 

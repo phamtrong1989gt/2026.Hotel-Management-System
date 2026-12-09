@@ -1,0 +1,24 @@
+<!-- reconciliation-detail/stock-reconciliation-detail.component.html — M6 «Chi tiết dòng kho» (dialog-xl chỉ đọc ⇒ chân hộp chỉ «Đóng»; ux/kinds/detail-dialog). Hai nhóm ct-info table, mỗi nhóm icon + tiêu đề (UL24). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="sync_alt" [actions]="headerActions" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="6" height="28px" /> }
+      @case ('error') { <g-error-state title="stock.detail.loadError" description="stock.detail.loadErrorHint" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'stock.detail.missing'" /> }
+      @default {
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>inventory_2</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.reconciliationDetail.groupLine' | translate }}</h3></div>
+          <ct-info [options]="lineInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="160px" />
+        </section>
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>receipt_long</mat-icon><h3 class="g-h6 g-m-0">{{ 'stock.reconciliationDetail.groupSource' | translate }}</h3></div>
+          <ct-info [options]="sourceInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="200px" />
+        </section>
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'stock.close' | translate }}</g-button>
+</mat-dialog-actions>

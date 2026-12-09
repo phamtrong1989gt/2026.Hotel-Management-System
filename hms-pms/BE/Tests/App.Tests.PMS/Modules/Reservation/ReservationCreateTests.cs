@@ -13,14 +13,15 @@ public sealed class ReservationCreateTests : IDisposable
     public async Task TaoDon_GhiDonPhongDonVaGiaTungDem_PhatEv01TrongGiaoDich()
     {
         var r = _rig.Request();
-        var result = await r.Service.CreateReservation(_rig.Create(rooms: 2, nights: 2));
+        var result = await r.Service.CreateReservation(_rig.Create(rooms: 2, nights: 2), true);
 
         result.Status.Should().BeTrue(r.Errors + result.Message);
         result.Data.BookingReference.Should().Be("BK-2026-00001");
         _rig.Reservations().Should().Be(1);
         _rig.ReservationRooms().Should().Be(2);
         _rig.Prices().Should().Be(4, "hai phòng-đơn × hai đêm");
-        r.DayPrices.Calls.Should().Be(2, "VW-08 MỘT lần mỗi (loại phòng, nhóm, đêm) — dùng chung cho mọi phòng cùng loại (R-06-02-9)");
+        r.DayPrices.Calls.Should().Be(1, "VW-08 MỘT lần đọc theo KHOẢNG mỗi (loại phòng, nhóm) — dùng chung cho mọi phòng cùng loại (R-06-02-9; không N+1 theo đêm — review #28 đợt 2)");
+        r.DayPrices.RangeCalls.Should().Be(1);
         _rig.Base.Count("SELECT COUNT(*) FROM \"ReservationRoom\" WHERE RoomId IS NULL AND Status = 1").Should().Be(2);
         r.Journal[0].Should().StartWith("date:").And.EndWith("tx=True", "khoá chia sẻ TimeSystem lấy TRƯỚC TIÊN và trong giao dịch");
         r.Events.Published.Should().ContainSingle(x => x.Event is ReservationCreatedEvent).Which.InTransaction.Should().BeTrue();
@@ -32,8 +33,8 @@ public sealed class ReservationCreateTests : IDisposable
     public async Task GuiLaiCungRequestId_TraDonCu_KhongTaoDonThuHai()
     {
         var r = _rig.Request();
-        var first = await r.Service.CreateReservation(_rig.Create());
-        var again = await _rig.Request().Service.CreateReservation(_rig.Create());
+        var first = await r.Service.CreateReservation(_rig.Create(), true);
+        var again = await _rig.Request().Service.CreateReservation(_rig.Create(), true);
 
         again.Status.Should().BeTrue();
         again.Data.IsDuplicate.Should().BeTrue();
@@ -47,7 +48,7 @@ public sealed class ReservationCreateTests : IDisposable
     {
         var r = _rig.Request();
         r.DayPrices.Missing.Add(ReservationRig.Today.AddDays(1));
-        var result = await r.Service.CreateReservation(_rig.Create(nights: 2));
+        var result = await r.Service.CreateReservation(_rig.Create(nights: 2), true);
 
         result.Status.Should().BeFalse();
         result.Data.ResultCode.Should().Be("THIEU_GIA");
@@ -66,13 +67,13 @@ public sealed class ReservationCreateTests : IDisposable
         var withoutReason = _rig.Create();
         withoutReason.Lines![0].UseManualPrice = true;
         withoutReason.Lines[0].ManualPrice = 700_000;
-        (await r.Service.CreateReservation(withoutReason)).Message.Should().Be(ReservationRules.MsgManualReason);
+        (await r.Service.CreateReservation(withoutReason, true)).Message.Should().Be(ReservationRules.MsgManualReason);
 
         var ok = _rig.Create(requestId: "req-2");
         ok.Lines![0].UseManualPrice = true;
         ok.Lines[0].ManualPrice = 700_000;
         ok.Lines[0].ManualPriceReason = "Khách quen";
-        (await _rig.Request().Service.CreateReservation(ok)).Status.Should().BeTrue();
+        (await _rig.Request().Service.CreateReservation(ok, true)).Status.Should().BeTrue();
         _rig.Base.Count("SELECT COUNT(*) FROM \"ReservationRoomPrice\" WHERE IsNET = 1").Should().Be(2, "giá nhập tay luôn IsNET true (R-06-02-13)");
         _rig.Base.Count("SELECT COUNT(*) FROM \"ReservationRoom\" WHERE IsDefaultPrice = 0").Should().Be(1);
     }
@@ -83,7 +84,7 @@ public sealed class ReservationCreateTests : IDisposable
         var r = _rig.Request();
         var command = _rig.Create();
         command.OrdererPhone = "  ";
-        var result = await r.Service.CreateReservation(command);
+        var result = await r.Service.CreateReservation(command, true);
 
         result.Status.Should().BeFalse();
         result.Data.ResultCode.Should().Be("ORDERER_CONTACT_REQUIRED");
@@ -98,7 +99,7 @@ public sealed class ReservationCreateTests : IDisposable
         var r = _rig.Request();
         var command = _rig.Create();
         command.PartnerId = _rig.OtherPartner;
-        var result = await r.Service.CreateReservation(command);
+        var result = await r.Service.CreateReservation(command, true);
 
         result.Status.Should().BeFalse();
         _rig.Reservations().Should().Be(0);
@@ -110,12 +111,13 @@ public sealed class ReservationCreateTests : IDisposable
     {
         var r = _rig.Request();
         _rig.Base.Execute("UPDATE \"Hotel\" SET MaxRoomsPerReservation = 3 WHERE Id = 1");
-        var result = await r.Service.CreateReservation(_rig.Create(rooms: 4));
+        var result = await r.Service.CreateReservation(_rig.Create(rooms: 4), true);
 
         result.Status.Should().BeFalse();
         result.Data.ResultCode.Should().Be("ERR-LIMIT");
         _rig.Reservations().Should().Be(0);
-        (await _rig.Request().Service.CreateReservation(_rig.Create(rooms: 3, requestId: "req-3"))).Status.Should().BeTrue("đúng bằng CF-10 thì tạo được");
+        _rig.Base.SeedRoom(1, _rig.Zone, _rig.Floor, _rig.Type, "103");   // (decisions #95) loại cần đủ 3 phòng trống THẬT
+        (await _rig.Request().Service.CreateReservation(_rig.Create(rooms: 3, requestId: "req-3"), true)).Status.Should().BeTrue("đúng bằng CF-10 thì tạo được");
     }
 
     [Fact]
@@ -124,11 +126,11 @@ public sealed class ReservationCreateTests : IDisposable
         var r = _rig.Request();
         var early = _rig.Create();
         early.CheckInTime = ReservationRig.Today.AddDays(-1).AddHours(14);
-        (await r.Service.CreateReservation(early)).Message.Should().Contain("Ngày nhận không được nhỏ hơn ngày hệ thống");
+        (await r.Service.CreateReservation(early, true)).Message.Should().Contain("Ngày nhận không được nhỏ hơn ngày hệ thống");
 
         var same = _rig.Create(requestId: "req-2");
         same.CheckOutTime = same.CheckInTime;
-        (await _rig.Request().Service.CreateReservation(same)).Message.Should().Be(ReservationRules.MsgCheckOutDay);
+        (await _rig.Request().Service.CreateReservation(same, true)).Message.Should().Be(ReservationRules.MsgCheckOutDay);
     }
 
     [Fact]
@@ -136,7 +138,7 @@ public sealed class ReservationCreateTests : IDisposable
     {
         var r = _rig.Request();
         r.Locks.TimeoutOnSystemDate = true;
-        var result = await r.Service.CreateReservation(_rig.Create());
+        var result = await r.Service.CreateReservation(_rig.Create(), true);
 
         result.Status.Should().BeFalse();
         result.Data.ResultCode.Should().Be("ERR-BUSY");
@@ -150,10 +152,10 @@ public sealed class ReservationCreateTests : IDisposable
         var r = _rig.Request();
         var first = _rig.Create();
         first.OnlineCode = "OTA-1";
-        (await r.Service.CreateReservation(first)).Status.Should().BeTrue();
+        (await r.Service.CreateReservation(first, true)).Status.Should().BeTrue();
         var second = _rig.Create(requestId: "req-2");
         second.OnlineCode = "OTA-1";
-        var result = await _rig.Request().Service.CreateReservation(second);
+        var result = await _rig.Request().Service.CreateReservation(second, true);
 
         result.Status.Should().BeFalse();
         result.Message.Should().Contain("BK-2026-00001");
@@ -167,7 +169,7 @@ public sealed class ReservationCreateTests : IDisposable
         var command = _rig.Create();
         command.IsHold = false;
         command.HoldUntil = ReservationRig.Today.AddDays(1);
-        (await r.Service.CreateReservation(command)).Status.Should().BeTrue();
+        (await r.Service.CreateReservation(command, true)).Status.Should().BeTrue();
         _rig.Base.Count("SELECT COUNT(*) FROM \"Reservation\" WHERE HoldUntil IS NOT NULL").Should().Be(0, "máy chủ đặt HoldUntil về trống khi IsHold false (R-06-02-24)");
     }
 

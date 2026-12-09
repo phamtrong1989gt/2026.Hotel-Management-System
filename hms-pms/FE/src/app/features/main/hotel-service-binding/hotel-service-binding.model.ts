@@ -3,8 +3,11 @@
 // (thân GỬI của SaveBinding, dựng bằng hàm thuần ở hotel-service-binding.util.ts) · HotelOptionDTO (SearchHotels — ô lọc / ô Khách sạn) · EligibleServiceOptionDTO (SearchEligibleServices — ô Dịch vụ + khối xem trước Giá · Thuế · Phí · IsNET).
 // Tệp THUẦN (không import Angular) — nạp được vào `node --test` (scripts/tests/hotel-service-binding.util.test.mjs).
 
-/** SÁU mã cấu hình CỐ ĐỊNH, đúng thứ tự dòng của bảng (R-02-12-2, R-02-12-19): mã mới chỉ thêm ở CUỐI, không đổi tên, không bỏ mã cũ. */
-export const BINDING_CODES = ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION'] as const;
+/** BẢY mã cấu hình CỐ ĐỊNH, đúng thứ tự dòng của bảng (R-02-12-2, R-02-12-19): mã mới chỉ thêm ở CUỐI, không đổi tên, không bỏ mã cũ. DEPOSIT thêm 2026-12-03 (dev — dịch vụ chọn sẵn «Phương thức cọc» của form Tạo đơn; luật dịch vụ riêng R-02-12-20). */
+export const BINDING_CODES = ['ROOM_DAY', 'ROOM_HOUR', 'EAL_IN', 'EAL_OUT', 'CANCEL_FEE', 'COMPENSATION', 'DEPOSIT'] as const;
+
+/** Mã dùng luật dịch vụ của dịch vụ THANH TOÁN (loại Payment + PaymentKind Deposit — R-02-12-20) thay cho Revenue + RequireRoom (R-02-12-4). */
+export const BINDING_PAYMENT_CODES: readonly BindingCode[] = ['DEPOSIT'];
 export type BindingCode = (typeof BINDING_CODES)[number];
 
 /** Mã DUY NHẤT mà kiểm tra sẵn sàng của khách sạn đòi phải có dịch vụ gán (R-02-12-11; F-02-14) — dòng chưa gán mã này hiện thêm nhãn «Bắt buộc để qua kiểm tra sẵn sàng». */
@@ -78,4 +81,12 @@ export interface SaveHotelServiceBindingPayload {
   hotelId: number | null;
   bindingCode: string;
   serviceId: number | null;
+  /** Dịch vụ ĐANG THẤY ở dòng lúc mở hộp (null = «Chưa gán») — máy chủ so với dịch vụ đang gán, lệch ⇒ ERR-STATE (A-142, decisions #5). */
+  expectedServiceId: number | null;
 }
+
+/** Tham số query của DeleteBinding: khách sạn (lựa chọn, A-88) + dịch vụ ĐANG THẤY ở dòng (bắt buộc; lệch ⇒ ERR-STATE — A-142). Khoá trống bị bỏ khỏi query. */
+export type DeleteHotelServiceBindingParams = {
+  hotelId?: number;
+  expectedServiceId?: number;
+};

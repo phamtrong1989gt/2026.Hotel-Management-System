@@ -1,0 +1,68 @@
+{
+  "SheetName": "Khách đến và đi",
+  "FileName": "KhachDenVaDi",
+  "Columns": [
+    {
+      "PropertyName": "BookingReference",
+      "Header": "Mã đặt phòng"
+    },
+    {
+      "PropertyName": "OrdererFullName",
+      "Header": "Người đặt"
+    },
+    {
+      "PropertyName": "PartnerName",
+      "Header": "Đối tác"
+    },
+    {
+      "PropertyName": "RoomCode",
+      "Header": "Phòng"
+    },
+    {
+      "PropertyName": "RoomTypeName",
+      "Header": "Loại phòng"
+    },
+    {
+      "PropertyName": "CheckInTime",
+      "Header": "Ngày nhận",
+      "Format": "dd/MM/yyyy HH:mm"
+    },
+    {
+      "PropertyName": "CheckOutTime",
+      "Header": "Ngày trả",
+      "Format": "dd/MM/yyyy HH:mm"
+    },
+    {
+      "PropertyName": "Nights",
+      "Header": "Số đêm"
+    },
+    {
+      "PropertyName": "StatusLabel",
+      "Header": "Trạng thái"
+    },
+    {
+      "PropertyName": "Guests",
+      "Header": "Khách"
+    },
+    {
+      "PropertyName": "GuestCount",
+      "Header": "Số khách"
+    },
+    {
+      "PropertyName": "ExpectedGuests",
+      "Header": "Dự kiến"
+    },
+    {
+      "PropertyName": "Housekeeping",
+      "Header": "Buồng phòng"
+    },
+    {
+      "PropertyName": "FolioBalance",
+      "Header": "Số dư Folio"
+    },
+    {
+      "PropertyName": "NonZeroBills",
+      "Header": "Bill khác 0"
+    }
+  ]
+}

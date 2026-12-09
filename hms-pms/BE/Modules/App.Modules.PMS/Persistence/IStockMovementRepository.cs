@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using App.Modules.PMS.Domain;
 using PTCore.Persistence.Base;
 using PTCore.Persistence.Sources;
@@ -41,4 +42,25 @@ public interface IStockMovementRepository : IEntityBaseRepository<StockMovement>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Tồn theo kho.</returns>
     Task<Dictionary<int, decimal>> GetStockByWarehouseAsync(int productId, IReadOnlyCollection<int> warehouseIds, DateTime asOf, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: tổng tồn (VW-13 — F-12-01 R-12-01-3 / 11 / 16) của MỌI sản phẩm CÓ dòng, theo sản phẩm (cộng các kho) hoặc theo cặp (kho, sản phẩm), bằng MỘT câu GROUP BY, CHỈ trong khách sạn của request (module #38).
+    /// Tham số: <paramref name="warehouseIds"/> — các kho (rỗng / null = mọi kho); <paramref name="asOf"/> — ngày tra (null = mọi dòng, khi khách sạn chưa có ngày hệ thống — R-12-01-9); <paramref name="byWarehouse"/> — tách theo kho; <paramref name="ct"/> — token huỷ.
+    /// Trả về: danh sách <see cref="StockTotalRow"/> chỉ gồm khoá CÓ dòng (<c>WarehouseId</c> null khi cộng các kho). Tác dụng phụ: một lần đọc CSDL, không ghi, không khoá; ngữ cảnh khách sạn rỗng ⇒ <c>HotelContextRequiredException</c>.
+    /// </summary>
+    /// <param name="warehouseIds">Các kho cần cộng (rỗng = mọi kho).</param>
+    /// <param name="asOf">Ngày tra (null = mọi dòng).</param>
+    /// <param name="byWarehouse">Tách theo kho.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Tổng tồn theo khoá.</returns>
+    Task<List<StockTotalRow>> GetStockTotalsAsync(IReadOnlyCollection<int>? warehouseIds, DateTime? asOf, bool byWarehouse, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm dòng sổ theo Loại bằng MỘT câu GROUP BY (hàng chip Loại của sổ biến động — UI-12-02-3), CHỈ trong khách sạn của request.
+    /// Tham số: <paramref name="predicate"/> — bộ lọc sổ (không gồm Loại); <paramref name="ct"/> — token huỷ. Trả về: «Loại → số dòng» chỉ gồm Loại CÓ dòng. Tác dụng phụ: một lần đọc, không ghi.
+    /// </summary>
+    /// <param name="predicate">Bộ lọc sổ.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số dòng theo Loại.</returns>
+    Task<Dictionary<EStockMovementType, int>> CountByTypeAsync(Expression<Func<StockMovement, bool>> predicate, CancellationToken ct = default);
 }

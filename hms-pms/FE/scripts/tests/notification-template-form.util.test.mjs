@@ -119,6 +119,18 @@ test('Sửa mà chưa nạp được bản đầy đủ thì không cho lưu (l�
   assert.equal(u.saveBlockedKey(true, false), 'notification-template.error.detailMissing');
   assert.equal(u.saveBlockedKey(true, true), null);
   assert.equal(u.saveBlockedKey(false, false), null);
+  // A-140 C7: khách sạn đổi khi hộp mở ⇒ chặn cả Thêm (sẽ tạo ở khách sạn mới) lẫn Sửa, báo trước «chưa nạp bản đầy đủ».
+  assert.equal(u.saveBlockedKey(false, false, true), 'notification-template.error.hotelChanged');
+  assert.equal(u.saveBlockedKey(true, true, true), 'notification-template.error.hotelChanged');
+  assert.equal(u.saveBlockedKey(true, false, true), 'notification-template.error.hotelChanged');
+  assert.equal(u.saveBlockedKey(false, true, false), null);
+});
+
+test('hộp đã đóng hoặc khách sạn đã đổi ⇒ không gửi ghi / xoá; đổi khách sạn được báo trước (A-140 C7, lessons #25)', () => {
+  assert.equal(u.writeGuard({ closed: false, hotelChanged: false }), null);
+  assert.equal(u.writeGuard({ closed: true, hotelChanged: false }), 'closed');
+  assert.equal(u.writeGuard({ closed: false, hotelChanged: true }), 'hotelChanged');
+  assert.equal(u.writeGuard({ closed: true, hotelChanged: true }), 'hotelChanged');
 });
 
 /** Chạy vòng lưu với chuỗi phản hồi giả; trả kết quả + các bộ cờ đã gửi + các hộp đã hỏi. */

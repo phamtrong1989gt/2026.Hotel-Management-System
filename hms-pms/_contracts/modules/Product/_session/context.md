@@ -40,7 +40,7 @@ Hàng hoá bán kèm của MỘT khách sạn (vd bia, nước ngọt trong Mini
 - `Persistence/{IStockMovementRepository,StockMovementRepository,IStockTransferRepository,StockTransferRepository,ITransactionItemRepository,TransactionItemRepository}.cs` — CHỈ THÊM `CountByProductAsync`
 - `BE/Tests/App.Tests.PMS/HotelScope/HotelScopeArchitectureTests.cs` — gỡ mục `Product` khỏi danh sách nợ `OutstandingReadOnlyModels`
 - `FE/src/app/features/main/main.routes.ts` — khối «module 16 Product»
-- `scripts/sql/2026-11-26_sso-078_product.sql` — đăng ký SSO (menu «Cấu hình khách sạn» ▸ «Sản phẩm»); dev tự chạy
+- `scripts/sql/2026-11-26_sso-078_product.sql` — đăng ký SSO (menu «Thiết lập» ▸ «Dịch vụ và sản phẩm» ▸ «Sản phẩm»; quyền Index · Edit · Delete · Export · EditPricing — Detail bỏ 2026-12-03 A-145); dev tự chạy
 
 ## Việc còn mở
 

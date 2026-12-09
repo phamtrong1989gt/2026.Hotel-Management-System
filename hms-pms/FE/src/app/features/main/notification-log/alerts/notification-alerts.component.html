@@ -1,0 +1,56 @@
+<!-- alerts/notification-alerts.component.html — M7 «Cảnh báo vận hành» (list chỉ đọc): hàng tab (huy hiệu «N mới») → dải g-note «chưa đóng ngày» → lưới. #findTpl: Thời điểm = ct-date-range (fromDate / toDate) —
+     KHÔNG chữ lỗi dưới ô lọc (kinds/list.md «Lỗi của ô lọc», UL34; khoảng sai do máy chủ kiểm — R-14-06-19); #cellTpl: Tiêu đề — dòng lỗi dựng nội dung ⇒ nhãn «Lỗi dựng nội dung» (R-14-06-15). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="notification-log.alerts.emptyFiltered" actionLabel="notification-log.clearFilter" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="notifications_none" title="notification-log.alerts.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('renderedSubject') {
+      @if (element.isRenderError) {
+        <span class="g-status"><mat-icon>error</mat-icon>{{ 'notification-log.alerts.renderError' | translate }}</span>
+      } @else {
+        <span>{{ element.renderedSubject }}</span>
+      }
+    }
+    @case ('isHighAlert') {
+      @if (element.isHighAlert) { <span class="g-status g-text--error"><mat-icon>priority_high</mat-icon>{{ 'notification-log.alerts.high' | translate }}</span> }
+    }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  @switch (col.key) {
+    @case ('createdDate_find') {
+      <ct-date-range class="input-sm mb-0" [ngModelFrom]="params['fromDate'] ?? null" [ngModelTo]="params['toDate'] ?? null"
+        (ngModelChangeFrom)="setDate('fromDate', $event)" (ngModelChangeTo)="setDate('toDate', $event)" (enter)="runSearch()" />
+    }
+    @default {
+      <g-cell-find [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="setFindValue(col, $event)" [search]="runSearch"
+        [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'notifications_active'" [title]="('notification-log.alerts.title' | translate) + (badge ? ' · ' + ('notification-log.alerts.newBadge' | translate: { n: badge }) : '')" />
+    <app-notification-log-tabs page="alerts" [roles]="tabRoles" [alertCount]="summary?.newAlertCount ?? 0" />
+    @if (summary?.dayNotClosedBanner) {
+      <div class="g-note g-note--warn" role="note"><mat-icon>event_busy</mat-icon><div class="g-note__body"><span>{{ summary?.dayNotClosedBanner }}</span></div></div>
+    }
+    <div class="g-cluster" role="group" [attr.aria-label]="'notification-log.alerts.filterLabel' | translate">
+      <g-button size="sm" shape="pill" [color]="onlyHigh ? 'primary' : 'neutral'" [raised]="onlyHigh" icon="priority_high" [attr.aria-pressed]="onlyHigh" (click)="toggleOnlyHigh()">{{ 'notification-log.alerts.onlyHigh' | translate }}</g-button>
+    </div>
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="notification-log.loadError" errorDescription="notification-log.loadErrorHint" (rowDblClick)="openDetail($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

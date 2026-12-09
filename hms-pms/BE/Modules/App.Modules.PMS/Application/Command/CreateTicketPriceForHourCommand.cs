@@ -13,8 +13,8 @@ public class CreateTicketPriceForHourCommand
     public int? RoomTypeId { get; set; }
 
     /// <summary>Nhóm nguồn khách của khách sạn đang mở (R-04-02-2/7).</summary>
-    [Required(ErrorMessage = "Bạn chưa chọn nhóm nguồn khách")]
-    [Range(1, int.MaxValue, ErrorMessage = "Nhóm nguồn khách không hợp lệ")]
+    [Required(ErrorMessage = "Bạn chưa chọn nhóm đối tác")]
+    [Range(1, int.MaxValue, ErrorMessage = "Nhóm đối tác không hợp lệ")]
     public int? PartnerGroupId { get; set; }
 
     /// <summary>Tên tiêu đề — cắt khoảng trắng đầu / cuối trước khi kiểm (R-04-02-5).</summary>

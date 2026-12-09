@@ -100,17 +100,20 @@ export function totalRooms(lines: { count: unknown }[]): number {
   return lines.reduce((sum, l) => sum + (Number.isInteger(Number(l.count)) && Number(l.count) > 0 ? Number(l.count) : 0), 0);
 }
 
-/** Dựng lệnh tạo đơn: LUÔN đủ trường kể cả bool (lessons #13); khi không tạm giữ thì HoldUntil trống; KHÔNG hotelId. */
+/** Dựng lệnh tạo đơn: LUÔN đủ trường kể cả bool (lessons #13); khi không tạm giữ thì HoldUntil trống; `partnerGroupId` = nguồn khách đã chọn (trống ⇒ máy chủ lấy nhóm của đối tác); KHÔNG hotelId. */
 export function buildCreatePayload(
   v: Record<string, unknown>, lines: CreateReservationLinePayload[], requestId: string,
 ): CreateReservationPayload {
   const isHold = v['isHold'] === true;
+  const deposit = numOrNull(v['depositAmount']);
+  const hasDeposit = deposit !== null && deposit > 0;   // R-06-02-36: không nhập tiền ⇒ phương thức / mã tham chiếu bỏ qua
   return {
-    partnerId: numOrNull(v['partnerId']), partnerGroupId: null, paymentId: numOrNull(v['paymentId']), bookingStatusId: numOrNull(v['bookingStatusId']), ordererCustomerId: numOrNull(v['ordererCustomerId']),
+    partnerId: numOrNull(v['partnerId']), partnerGroupId: numOrNull(v['partnerGroupId']), paymentId: numOrNull(v['paymentId']), bookingStatusId: numOrNull(v['bookingStatusId']), ordererCustomerId: numOrNull(v['ordererCustomerId']),
     ordererFullName: cleaned(v['ordererFullName']), ordererPhone: cleaned(v['ordererPhone']), ordererEmail: cleaned(v['ordererEmail']), isVisitors: v['isVisitors'] === true,
     bookingName: cleaned(v['bookingName']), colorVisitors: cleaned(v['colorVisitors']), onlineCode: cleaned(v['onlineCode']), rentalType: numOrNull(v['rentalType']),
     checkInTime: (v['checkInTime'] as string) || null, checkOutTime: (v['checkOutTime'] as string) || null, autoMoveToMain: v['autoMoveToMain'] === true, isHold,
     holdUntil: isHold ? ((v['holdUntil'] as string) || null) : null, isBreakfast: v['isBreakfast'] === true, note: cleaned(v['note']), lines, requestId,
+    depositAmount: hasDeposit ? deposit : null, depositServiceId: hasDeposit ? numOrNull(v['depositServiceId']) : null, depositPaymentRef: hasDeposit ? cleaned(v['depositPaymentRef']) : null,
   };
 }
 
@@ -176,7 +179,8 @@ export function buildAddNewGuest(roomId: number, v: Record<string, unknown>, exp
     reservationRoomId: roomId, forceCreate, grantEmailConsent: v['grantEmailConsent'] === true, grantSmsConsent: v['grantSmsConsent'] === true, checkInTime: (v['checkInTime'] as string) || null,
     expectedStatus, requestId, fullName: cleaned(v['fullName']) ?? '', sex: numOrNull(v['sex']), nationalityId: numOrNull(v['nationalityId']), identificationCard: card,
     identificationType: card === null ? null : numOrNull(v['identificationType']), phone: cleaned(v['phone']), email: cleaned(v['email']), address: cleaned(v['address']),
-    birthday: (v['birthday'] as string) || null, guestClassId: null, note: null,
+    // Hạng khách + Ghi chú (dev chốt 2026-12-03 Q8 — đặc tả M3; trước đây luôn null)
+    birthday: (v['birthday'] as string) || null, guestClassId: numOrNull(v['guestClassId']), note: cleaned(v['note']),
   };
 }
 
@@ -200,10 +204,11 @@ export function buildToggleNoId(lineId: number, value: boolean, reason: string |
   return { reservationRoomCustomerId: lineId, noIdDocument: value === true, reason: cleaned(reason ?? ''), expectedStatus, requestId };
 }
 
-/** Lệnh xuất danh sách phòng-đơn: cùng bộ lọc đang chọn + lý do cắt (≤ 500). */
+/** Lệnh xuất danh sách phòng-đơn: cùng bộ lọc đang chọn (hộp Chi tiết: `roomListFilter` — CÙNG tham số trang lưới, #116 W1) + lý do cắt (≤ 500). */
 export function buildExport(reservationId: number, filter: Partial<ExportRoomsPayload>, reason: string | null): ExportRoomsPayload {
   return {
     reservationId, status: filter.status ?? null, roomTypeId: filter.roomTypeId ?? null, floorId: filter.floorId ?? null, keyword: cleaned(filter.keyword ?? ''),
+    roomCode: cleaned(filter.roomCode ?? ''), guestName: cleaned(filter.guestName ?? ''),
     unassigned: filter.unassigned ?? null, noGuest: filter.noGuest ?? null, blockedRoom: filter.blockedRoom ?? null, reason: cleaned(reason ?? '')?.slice(0, 500) ?? null,
   };
 }

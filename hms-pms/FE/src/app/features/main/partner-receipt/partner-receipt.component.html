@@ -1,0 +1,41 @@
+<!-- partner-receipt.component.html — M1 «Danh sách công nợ đối tác» (list; ux/kinds/list). Mẫu theo shift-cash-movement.
+     #emptyTpl: chưa có dữ liệu ⇒ «Chưa có đối tác nào còn công nợ»; rỗng do lọc ⇒ câu riêng + «Xóa bộ lọc»; lỗi tải ⇒ «Thử lại» (errorTitle của g-table-template).
+     #cellTpl: Trạng thái (pill có viền) · các cột tiền. #findTpl: ô tìm ở tiêu đề cột Mã / Tên (khoá `code` / `name` — lessons #23). -->
+<ng-template #emptyTpl>
+  @if (hasActiveFilter) {
+    <g-empty-state icon="filter_alt_off" title="partner-receipt.emptyFiltered" actionLabel="partner-receipt.emptyClear" (action)="setDefaultFind()" />
+  } @else {
+    <g-empty-state icon="handshake" title="partner-receipt.empty" />
+  }
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('status') {
+      <span class="g-badge" [class.g-badge--success]="element.status" [class.g-badge--muted]="!element.status">{{ (element.status ? 'partner-receipt.statusValue.active' : 'partner-receipt.statusValue.inactive') | translate }}</span>
+    }
+    @case ('debt') { <span class="g-text--strong">{{ money(element.debt) }}</span> }
+    @case ('unallocated') { <span>{{ money(element.unallocated) }}</span> }
+    @case ('age0To30') { <span>{{ money(element.age0To30) }}</span> }
+    @case ('age31To60') { <span>{{ money(element.age31To60) }}</span> }
+    @case ('age61To90') { <span>{{ money(element.age61To90) }}</span> }
+    @case ('ageOver90') { <span>{{ money(element.ageOver90) }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element" (quickFilter)="quickFilterByCol(col, $event)"></g-cell>
+    }
+  }
+</ng-template>
+<ng-template #findTpl let-col="col">
+  <g-cell-find class="input-sm" [col]="col" [type]="col.find_type" [value]="params[findKey(col)]" (valueChange)="params[findKey(col)] = $event" [search]="runSearch"
+    [params]="params" [paramKey]="findKey(col)"></g-cell-find>
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'handshake'" />
+    <div class="tParentLoading">
+      <g-table-template [host]="this" [emptyTemplate]="emptyTpl" [content]="cellTpl" [headerFind]="findTpl" errorTitle="partner-receipt.loadError.title" errorDescription="partner-receipt.loadError.hint" (rowDblClick)="openDebt($event)"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

@@ -15,6 +15,24 @@ namespace App.Modules.PMS.Application;
 /// </summary>
 public partial class NotificationTemplateService
 {
+    /// <summary>Cột lưới đọc từ SQL — KHÔNG có <c>BodyTemplate</c> (cột nội dung dài; A-140): một trang tới 100 dòng không kéo cả nội dung về máy chủ ứng dụng.</summary>
+    private static readonly System.Linq.Expressions.Expression<Func<NotificationTemplate, NotificationTemplate>> ListColumns = x => new NotificationTemplate
+    {
+        Id = x.Id,
+        HotelId = x.HotelId,
+        Code = x.Code,
+        Name = x.Name,
+        TriggerCode = x.TriggerCode,
+        Channel = x.Channel,
+        Subject = x.Subject,
+        IsActive = x.IsActive,
+        RowVersion = x.RowVersion,
+        CreatedDate = x.CreatedDate,
+        CreatedUser = x.CreatedUser,
+        UpdatedDate = x.UpdatedDate,
+        UpdatedUser = x.UpdatedUser,
+    };
+
     /// <summary>Tìm kiếm phân trang mẫu thông báo.</summary>
     /// <param name="command">Bộ lọc + phân trang + sắp xếp.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
@@ -31,10 +49,11 @@ public partial class NotificationTemplateService
             var data = await _repository.SearchPagedAsync(
                 command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
                 q => sortBy.Length == 0 ? q.ApplyDefaultSort() : q.OrderByDynamic(sortBy, ascending).ThenByDescending(x => x.Id),
+                ListColumns,
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<NotificationTemplate, NotificationTemplateDTO>(data);
             await _userMapping.MapUserObjectsAsync<NotificationTemplateDTO, MinApplicationUserDTO>(result.Data);
-            // Lưới không hiện nội dung: bỏ khỏi phản hồi danh sách; nơi cần nội dung nạp lại bằng GetById.
+            // Lưới không hiện nội dung: SQL không đọc cột BodyTemplate (chiếu cột — A-140); phản hồi để trống, nơi cần nội dung nạp lại bằng GetById.
             result.Data?.ForEach(item => item.BodyTemplate = null);
             return result;
         }

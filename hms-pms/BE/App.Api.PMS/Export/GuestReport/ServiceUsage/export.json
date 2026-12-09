@@ -1,0 +1,87 @@
+{
+  "SheetName": "Dich_vu_su_dung",
+  "FileName": "BaoCaoDichVuSuDung",
+  "Columns": [
+    {
+      "PropertyName": "DateSystem",
+      "Header": "Ngày"
+    },
+    {
+      "PropertyName": "BookingReference",
+      "Header": "Mã đơn"
+    },
+    {
+      "PropertyName": "RoomCode",
+      "Header": "Số phòng"
+    },
+    {
+      "PropertyName": "GuestName",
+      "Header": "Khách"
+    },
+    {
+      "PropertyName": "ServiceCode",
+      "Header": "Mã dịch vụ"
+    },
+    {
+      "PropertyName": "ServiceName",
+      "Header": "Dịch vụ"
+    },
+    {
+      "PropertyName": "ServiceTypeName",
+      "Header": "Nhóm dịch vụ"
+    },
+    {
+      "PropertyName": "Quantity",
+      "Header": "Số lượng"
+    },
+    {
+      "PropertyName": "Price",
+      "Header": "Đơn giá"
+    },
+    {
+      "PropertyName": "ItemTotal",
+      "Header": "Thành tiền (sản phẩm)"
+    },
+    {
+      "PropertyName": "Discount",
+      "Header": "Chiết khấu"
+    },
+    {
+      "PropertyName": "NetAmount",
+      "Header": "Doanh thu thuần"
+    },
+    {
+      "PropertyName": "ServiceCharge",
+      "Header": "Phí dịch vụ"
+    },
+    {
+      "PropertyName": "Tax",
+      "Header": "Thuế"
+    },
+    {
+      "PropertyName": "Total",
+      "Header": "Tổng cộng"
+    },
+    {
+      "PropertyName": "IsNet",
+      "Header": "Giá đã gồm thuế phí",
+      "Format": "#bool(Có,Không)"
+    },
+    {
+      "PropertyName": "Mismatch",
+      "Header": "Lệch (đồng)"
+    },
+    {
+      "PropertyName": "TransactionKind",
+      "Header": "Loại giao dịch"
+    },
+    {
+      "PropertyName": "CreatedUserName",
+      "Header": "Người ghi"
+    },
+    {
+      "PropertyName": "Count",
+      "Header": "Số giao dịch"
+    }
+  ]
+}

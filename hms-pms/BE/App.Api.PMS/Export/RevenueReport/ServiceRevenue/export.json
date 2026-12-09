@@ -1,0 +1,43 @@
+{
+  "SheetName": "Doanh thu theo nhóm dịch vụ",
+  "FileName": "BaoCaoDoanhThuNhomDichVu",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Loại dịch vụ / Dịch vụ"
+    },
+    {
+      "PropertyName": "Date",
+      "Header": "Ngày",
+      "Format": "dd/MM/yyyy"
+    },
+    {
+      "PropertyName": "Quantity",
+      "Header": "Số lượng"
+    },
+    {
+      "PropertyName": "NetAmount",
+      "Header": "Doanh thu thuần"
+    },
+    {
+      "PropertyName": "ServiceCharge",
+      "Header": "Phí dịch vụ"
+    },
+    {
+      "PropertyName": "Tax",
+      "Header": "Thuế"
+    },
+    {
+      "PropertyName": "Total",
+      "Header": "Tổng cộng"
+    },
+    {
+      "PropertyName": "SharePercent",
+      "Header": "Tỷ trọng (%)"
+    },
+    {
+      "PropertyName": "Mismatch",
+      "Header": "Lệch (đồng)"
+    }
+  ]
+}

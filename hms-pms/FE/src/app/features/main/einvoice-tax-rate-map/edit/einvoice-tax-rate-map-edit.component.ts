@@ -13,12 +13,13 @@ import { SharedModule } from '@ui/shared.module';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
 import { RequestIntent, pendingKey, readCommandOutcome } from '../../../shared/request-intent.util';
 import {
-  CreateEInvoiceTaxRateMapPayload, EINVOICE_TAX_RATE_MAP_CODES, EInvoiceTaxRateMapDTO, EditEInvoiceTaxRateMapPayload, TAX_RATE_TYPES,
+  CreateEInvoiceTaxRateMapPayload, EINVOICE_TAX_RATE_MAP_CODES, EInvoiceTaxRateMapDTO, EInvoiceTaxRateMapSaveResultDTO, EditEInvoiceTaxRateMapPayload, TAX_RATE_TYPES,
 } from '../einvoice-tax-rate-map.model';
 import { EInvoiceTaxRateMapService } from '../einvoice-tax-rate-map.service';
 import {
   buildCreatePayload, buildEditPayload, deleteFingerprint, formatRate, isTaxRateInvalid, isZeroRate, saveFingerprint,
 } from '../einvoice-tax-rate-map.util';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 
 /** Dữ liệu mở hộp: `dto` + `command` = dòng đang sửa; `presetRate` = mức điền sẵn từ khung «chưa ánh xạ»; `onRecorded` = nạp lại màn. */
 export interface EInvoiceTaxRateMapEditData {
@@ -100,9 +101,12 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
   /** Ghi nhớ hộp đã đóng. */
   ngOnDestroy(): void { this.destroyed = true; }
 
-  /** Đổi vai trò (khách sạn khác): đóng hộp, không cho ghi nhầm. */
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Đổi khách sạn khi hộp đang mở ⇒ dừng và đóng (lessons #14, #25). Mở khoá màn / đồng bộ lại quyền ở CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
   protected override onContextChanged(change: ContextChange): void {
-    if (change.kind === 'account') this.close();
+    if (change.kind === 'account' && !sameHotel(this.openedHotel, this.roleContext.currentDepartment)) this.close();
   }
 
   /** Lưu chuẩn của hộp cho `g-dialog-footer`. */
@@ -146,7 +150,7 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
     this.topNote = null;
     try {
       const raw = this.form.getRawValue();
-      const row = this.data.dto;
+      const row = this.data.dto;   // bản HIỆN TẠI của hộp (đổi sau «Lưu» giữ hộp / sau nạp lại do ERR-STATE) — mốc đọc ở lúc gửi
       const draft: CreateEInvoiceTaxRateMapPayload | EditEInvoiceTaxRateMapPayload = row ? buildEditPayload(row, raw, '') : buildCreatePayload(raw, '');
       const attempt = this.saveIntent.next(saveFingerprint(draft));
       const payload = { ...draft, requestId: attempt.requestId };
@@ -165,7 +169,14 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
         this.topNote = { tone: 'warn', text: this.t('duplicateCheck') };
         return null;
       }
-      if (outcome.ok) return saved;
+      const result = this.responseAdapter.payload<EInvoiceTaxRateMapSaveResultDTO>(res);
+      // Footer lõi thay `data.dto` bằng payload CÓ `id` khi «Lưu» giữ hộp ⇒ trả BẢN GHI (`item`, có mốc mới) chứ không phải phong bì kết quả — lần lưu sau đọc đúng mốc (A-145).
+      if (outcome.ok) return result?.item ? { ...saved, data: result.item } : saved;
+      if (outcome.code === EINVOICE_TAX_RATE_MAP_CODES.ErrState && row) {
+        // Khoá lạc quan (A-145): người khác đã đổi dòng sau lúc mở hộp ⇒ nạp lại dòng mới nhất vào hộp (mốc + loại hiện tại) và màn; người dùng chọn lại rồi Lưu.
+        await this.reloadRow(row.id, outcome.message || this.t('saveFailed'));
+        return null;
+      }
       // ô số và ô chọn của lõi không hiện lỗi máy chủ dưới ô ⇒ mọi câu chặn nằm ở đầu thân, giữ giá trị đã nhập
       if (outcome.code === EINVOICE_TAX_RATE_MAP_CODES.NotFound) this.data.onRecorded?.();
       this.topNote = { tone: 'error', text: outcome.message || this.t('saveFailed') };
@@ -173,6 +184,28 @@ export class EInvoiceTaxRateMapEditComponent extends BaseDialogModuleComponent<E
     } finally {
       this.saving = false;
       this.cdr.markForCheck();
+    }
+  }
+
+  /**
+   * Sau ERR-STATE của Sửa (A-145): đọc lại dòng (`GetById`) ⇒ thay `data.dto` (mốc mới) + đặt ô Loại về giá trị đang lưu, báo câu máy chủ ở đầu thân; nạp lại màn.
+   * Hộp đã đóng ⇒ thôi. Dòng không còn / lỗi đọc ⇒ câu lỗi, giữ hộp (Xoá / Lưu sau đó báo «không tồn tại»).
+   */
+  private async reloadRow(id: number, message: string): Promise<void> {
+    this.data.onRecorded?.();
+    try {
+      const res = await firstValueFrom(this.service.getById(id));
+      if (this.destroyed) return;
+      const fresh = this.responseAdapter.mutation(res).ok ? this.responseAdapter.payload<EInvoiceTaxRateMapDTO>(res) : null;
+      if (fresh?.id === id) {
+        this.data.dto = fresh;
+        this.form.patchValue({ taxRateType: fresh.taxRateType });
+        this.topNote = { tone: 'warn', text: message };
+        return;
+      }
+      this.topNote = { tone: 'error', text: this.responseAdapter.mutation(res).message || message };
+    } catch {
+      if (!this.destroyed) this.topNote = { tone: 'error', text: message };
     }
   }
 

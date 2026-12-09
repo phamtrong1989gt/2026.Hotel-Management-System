@@ -1,0 +1,23 @@
+<!-- set-date/night-audit-set-date-confirm.component.html — F-11-05 M2 (dialog-md, variant warn). Thân: câu hỏi xác nhận (g-note warn) → đối tượng (ct-info bảng) → ô Lý do bắt buộc + bộ đếm; chân: «Hủy» + «Xác nhận sửa ngày». -->
+<g-dialog-header [data]="data" [title]="titleText" icon="edit_calendar" [close]="cancel" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+        <span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ questionText }}</span></div>
+    <ct-info [options]="facts" layout="table" [bordered]="true" labelWidth="200px" />
+    <section class="g-fg">
+      <div class="g-form-row g-form-row--1">
+        <ct-field type="textarea" class="g-col-full" [options]="controlOptions.note" [rows]="3" [note]="counter" />
+      </div>
+    </section>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="cancel()">{{ 'night-audit.confirm.cancel' | translate }}</g-button>
+  <g-button shape="pill" raised color="primary" icon="edit_calendar" [disabled]="!canConfirm" [loading]="saving" (click)="confirm()">{{ 'night-audit.setDateConfirm.ok' | translate }}</g-button>
+</mat-dialog-actions>

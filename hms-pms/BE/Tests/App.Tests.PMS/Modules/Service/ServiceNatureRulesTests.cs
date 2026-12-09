@@ -135,12 +135,12 @@ public sealed class ServiceNatureRulesTests : IDisposable
 
         (await _rig.Request(ServiceServiceRig.Dept1).Service.Create(ServiceServiceRig.NewPayment(receivable, "C", isCash: null))).Status.Should().BeTrue("Receivable không có ô tiền mặt");
         (await _rig.Request(ServiceServiceRig.Dept1).Service.Create(ServiceServiceRig.NewPayment(paymentType, "D", isCash: false))).Status.Should().BeTrue();
-        var noRef = ServiceServiceRig.NewPayment(paymentType, "E", isCash: false);
-        noRef.RequirePaymentRef = false;
-        (await _rig.Request(ServiceServiceRig.Dept1).Service.Create(noRef)).Status.Should().BeTrue();
+        var withRef = ServiceServiceRig.NewPayment(paymentType, "E", isCash: false);
+        withRef.RequirePaymentRef = true;
+        (await _rig.Request(ServiceServiceRig.Dept1).Service.Create(withRef)).Status.Should().BeTrue();
 
         _rig.Rows("SELECT Code, IsCash, RequirePaymentRef FROM \"Service\" ORDER BY Code")
-            .Should().Equal("C|0|1", "D|0|1", "E|0|0");   // không tiền mặt: không gửi ⇒ tick sẵn true (R-02-10-28); bỏ tick được
+            .Should().Equal("C|0|0", "D|0|0", "E|0|1");   // không tiền mặt: không gửi ⇒ KHÔNG bắt mã (R-02-10-28, dev 2026-12-09); bật được
     }
 
     [Fact]

@@ -58,8 +58,20 @@ public partial class FolioService
             }
 
             dto.OrderBalance = (await _balanceView.GetOrderBalanceAsync(ctx.Reservation.Id, null, ct))?.Balance ?? 0;
-            var bills = await _balanceView.GetBillsAsync(new FolioBillQuery([ctx.Reservation.Id], null, 1, FolioRules.MaxPageSize), ct);
-            dto.Bills = bills.Items.Where(x => x.FolioReservationRoomId == room.Id).Select(x => new FolioBillDTO
+            // Đọc HẾT các trang bill của đơn: lọc theo Folio SAU khi đọc nên một trang đầu có thể không chứa bill của phòng này; trần MaxCheckoutBillPages trang, còn dư ⇒ MoreBillCount (không cắt lặng lẽ).
+            var allBills = new List<FolioBillBalance>();
+            var billTotal = 0;
+            for (var index = 1; index <= FolioRules.MaxCheckoutBillPages; index++)
+            {
+                var billPage = await _balanceView.GetBillsAsync(new FolioBillQuery([ctx.Reservation.Id], null, index, FolioRules.MaxPageSize), ct);
+                allBills.AddRange(billPage.Items);
+                billTotal = billPage.Total;
+                if (!billPage.IsAccepted || billPage.Items.Count == 0 || allBills.Count >= billTotal)
+                    break;
+            }
+
+            dto.MoreBillCount = Math.Max(billTotal - allBills.Count, 0);
+            dto.Bills = allBills.Where(x => x.FolioReservationRoomId == room.Id).Select(x => new FolioBillDTO
             {
                 FolioReservationRoomId = x.FolioReservationRoomId, FolioName = FolioRules.FolioName(x.FolioReservationRoomId), Page = x.Page, RevenueTotal = x.RevenueTotal,
                 PaymentTotal = x.PaymentTotal, Balance = x.Balance, Count = x.Count, HasDeposit = x.HasDeposit,

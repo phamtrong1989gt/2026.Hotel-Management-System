@@ -1,6 +1,6 @@
 namespace App.Modules.PMS.Application.DTO;
 
-/// <summary>Một dòng của bảng sáu mã cấu hình (R-02-12-19): mã + dịch vụ đã gán (nếu có) kèm giá / thuế / phí để xem trước (R-02-12-13). Dòng chưa gán: <see cref="ServiceId"/> null, <see cref="IsAssigned"/> false.</summary>
+/// <summary>Một dòng của bảng bảy mã cấu hình (R-02-12-19): mã + dịch vụ đã gán (nếu có) kèm giá / thuế / phí để xem trước (R-02-12-13). Dòng chưa gán: <see cref="ServiceId"/> null, <see cref="IsAssigned"/> false.</summary>
 public class HotelServiceBindingDTO
 {
     /// <summary>Mã cấu hình (ROOM_DAY · ROOM_HOUR · EAL_IN · EAL_OUT · CANCEL_FEE · COMPENSATION).</summary>

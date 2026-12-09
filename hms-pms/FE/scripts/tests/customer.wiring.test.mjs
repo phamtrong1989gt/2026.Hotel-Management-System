@@ -1,6 +1,6 @@
 // =============================================================================
 // customer.wiring.test.mjs — canh phần KHÔNG chạy được trong node thuần của module Khách hàng: (1) NỐI DÂY giữa component / mẫu HTML và hàm thuần; (2) DEV CHỐT 2026-11-26 (không xoá hàng loạt,
-// không chip, không nút Ẩn danh hoá / Sao chép / Gộp); (3) dữ liệu cá nhân không lên URL / console / storage; (4) quyền fail-closed + không gọi API khi thiếu Index; (5) HỢP ĐỒNG với BE
+// không chip; Ẩn danh hoá / Sao chép / Gộp có từ đợt 2 A-121 — canh ở customer-ops.test.mjs); (3) dữ liệu cá nhân không lên URL / console / storage; (4) quyền fail-closed + không gọi API khi thiếu Index; (5) HỢP ĐỒNG với BE
 // (endpoint + động từ ↔ CustomerController; khoá payload ↔ lệnh C#; tham số lọc ↔ lệnh tìm; khoá danh mục ↔ lõi); (6) route và i18n.
 // Giới hạn nói thẳng: kiểm CHUỖI mã nguồn, KHÔNG dựng component / hộp / gọi BE; hình dạng trên trình duyệt: CHƯA kiểm.
 // Đột biến thử trên BẢN SAO (không sửa mã thật): đặt `CUSTOMER_WIRING_DIR` (thư mục module) và `CUSTOMER_WIRING_ROUTES` (main.routes.ts) trỏ tới bản sao đã bị phá.
@@ -73,13 +73,15 @@ test('Cột theo screens.yaml: thứ tự, cột ẩn, ô lọc; cỡ trang 50; 
   assert.match(model, /CUSTOMER_PAGE_SIZE = 50;/);
 });
 
-test('DEV CHỐT: chỉ «Xuất đã chọn» ở hàng loạt; không xoá hàng loạt / chip / Ẩn danh hoá / Sao chép / Gộp', () => {
+test('DEV CHỐT: chỉ «Xuất đã chọn» ở hàng loạt; không xoá hàng loạt / chip; Ẩn danh hoá / Sao chép / Gộp CHỈ qua hộp đợt 2 (A-121 — customer-ops.test.mjs)', () => {
   const bulk = bodyOf(list, 'get bulkActions\\(\\)');
   assert.match(bulk, /return \[\{ \.\.\.exportSelectedBulk\(\(\) => this\.exportChecked\(\), this\.roleKey\.Export\), disabled: this\.readOnly \}\];/);
   for (const text of [list, listHtml, edit, editHtml, service]) {
     assert.doesNotMatch(text, /deleteBulk|bulkDelete|batchDelete|initStatusChips|g-status-chips|deleteRow/i);
-    assert.doesNotMatch(text, /anonymize\(|merge\(|copyToMyHotel|\/Anonymize|\/Merge|\/Copy/i);
   }
+  // Đợt 1 (hộp khách, service đợt 1) KHÔNG gọi endpoint đợt 2; màn danh sách chỉ MỞ HỘP (không gọi API ghi đợt 2 trực tiếp).
+  for (const text of [listHtml, edit, editHtml, service]) assert.doesNotMatch(text, /\/Anonymize|\/Merge|\/Copy|\/PreviewCopy|\/CheckMerge|\/CheckAnonymize/i);
+  assert.doesNotMatch(list, /this\.service\.(anonymize|merge|copy|previewCopy|checkMerge|checkAnonymize|anonymizeBatch)\(/);
 });
 
 test('Lesson #1: hàng lọc của lõi dựng khoá `<cột>_find` và `#findTpl` so ĐÚNG khoá đó; ô lưới so khoá không hậu tố; template được gắn', () => {
@@ -160,7 +162,7 @@ test('Dữ liệu cá nhân: không đưa tham số lên / đọc từ URL; khô
 test('Quyền fail-closed theo mẫu Zone + KHÔNG tự gọi API khi thiếu Index', () => {
   const keys = bodyOf(list, 'override initGetRoleKey\\(\\)');
   assert.match(keys, /super\.initGetRoleKey\(\);/);
-  assert.match(keys, /\['Index', 'Detail', 'Create', 'Edit', 'Delete', 'Export'\]\) this\.roleKey\[a\] \?\?= `__no-role-\$\{a\}__`/);
+  assert.match(keys, /\['Index', 'Detail', 'Create', 'Edit', 'Delete', 'Export', 'Anonymize', 'Merge', 'Copy'\]\) this\.roleKey\[a\] \?\?= `__no-role-\$\{a\}__`/);   // + quyền đợt 2 (sso-109)
   assert.match(bodyOf(list, 'override initCheckParrams\\(\\)'), /return this\.hasRole\(this\.roleKey\.Index\);/);
   assert.match(bodyOf(list, 'override searchPageApi\\(\\)'), /if \(!this\.hasRole\(this\.roleKey\.Index\)\) return EMPTY;/);
   assert.match(bodyOf(list, 'private loadHotels\\(\\)'), /^\n[^\n]*\n\s*if \(!this\.hasRole\(this\.roleKey\.Index\)\) return;\n\s*this\.service\.searchHotels\(\)/);
@@ -220,7 +222,8 @@ test('Hộp khách: nạp theo khách sạn của bản ghi, khoá khi không n�
   assert.match(editHtml, /<g-dialog-footer [^>]*\[readonly\]="isViewOnly"/);
   assert.match(editHtml, /\[roleDelete\]="isViewOnly \? '' : data\.roleKey\.Delete"/);
   assert.match(editHtml, /\[roleEdit\]="isEditing \? data\.roleKey\.Edit : data\.roleKey\.Create"/);
-  assert.match(editHtml, /\[hideSaveNew\]="true"/);
+  // UL22 (lõi 2026-11-30): chân hộp đủ nút — KHÔNG ẩn nút phụ, nhãn nút chính mặc định của lõi (Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng»).
+  assert.doesNotMatch(editHtml, /hideSaveNew|saveLabel/);
   assert.match(editHtml, /\[beforeDelete\]="checkDelete" \[confirmMessage\]="deleteConfirmMessage" \[saveApi\]="saveApi"/);
   assert.match(bodyOf(edit, 'checkDelete = async'), /deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'customer\.deleteBlocked' \}\)/);
 });
@@ -229,7 +232,10 @@ test('Hộp khách: 13 ô bốn nhóm; ô tick chỉ khi Thêm; ô Loại nối 
   const fields = ['fullName', 'sex', 'nationalityId', 'birthday', 'identificationType', 'identificationCard', 'phone', 'email', 'address', 'guestClassId', 'careStaffId', 'note'];
   for (const f of [...fields, 'allowNotification']) assert.equal([...editHtml.matchAll(new RegExp(`controlOptions\\.${f}"`, 'g'))].length, 1, f);
   assert.equal([...editHtml.matchAll(/<section class="g-fg">/g)].length, 4);
-  assert.match(editHtml, /@if \(!isEditing\) \{\s*<ct-field class="g-col-full" type="checkbox" \[options\]="controlOptions\.allowNotification"/);
+  // UL23: đúng / sai trong form nhập ⇒ công tắc; ghi chú cùng .g-field; nhãn công tắc khoá {prefix}.{field}-label ở vi + en.
+  assert.match(editHtml, /@if \(!isEditing\) \{\s*<div class="g-field g-col-full">\s*<div class="ct-toggle-field"><ct-field type="toggle" \[options\]="controlOptions\.allowNotification" \/><\/div>\s*<p class="g-field__note">\{\{ 'customer\.allowNotificationHint' \| translate \}\}<\/p>/);
+  assert.doesNotMatch(editHtml, /type="checkbox"/);
+  for (const lang of ['vi', 'en']) assert.ok(JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8')).customer['allowNotification-label'], `thiếu customer.allowNotification-label (${lang})`);
   assert.match(edit, /allowNotification: \[false\]/);
   assert.match(edit, /get\('identificationCard'\)!\.valueChanges\.pipe\([^\n]*\)\.subscribe\(\(\) => this\.syncIdType\(\)\)/);
   const sync = bodyOf(edit, 'private syncIdType\\(\\)');
@@ -249,19 +255,33 @@ test('Hộp khách: 13 ô bốn nhóm; ô tick chỉ khi Thêm; ô Loại nối 
 
 test('Hộp khách: Lưu qua cổng cảnh báo trùng; «Dùng hồ sơ này» đóng hộp; lỗi đồng ý ⇒ hộp chỉ nút Đóng', () => {
   const save = bodyOf(edit, 'private async saveCustomer\\(isEdit: boolean\\)');
-  assert.match(save, /buildWritePayload\(this\.form\.getRawValue\(\), \{\s*isEdit, viewedHotelId: this\.data\.viewedHotelId \?\? null, currentHotelId: this\.data\.currentHotelId \?\? null, id: this\.data\.dto\?\.id, updatedDate: this\.data\.dto\?\.updatedDate,/);
+  assert.match(save, /buildWritePayload\(this\.form\.getRawValue\(\), \{\s*isEdit, viewedHotelId: this\.data\.viewedHotelId \?\? null, currentHotelId: this\.data\.currentHotelId \?\? null, id: this\.data\.dto\?\.id, stamp: editStamp\(this\.data\.dto\),/);
   assert.match(bodyOf(list, 'openEditDialogLocal\\(data: CustomerDTO \\| null\\)'), /viewedHotelId: this\.viewedHotelId,\s*currentHotelId: this\.currentHotelId,/);
-  assert.match(save, /const command = \{ \.\.\.payload, confirmWarnings \};\s*return firstValueFrom\(isEdit \? this\.service\.edit\(command\) : this\.service\.create\(command\)\);/);
+  assert.match(save, /if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);[^\n]*\n\s*const command = \{ \.\.\.payload, confirmWarnings \};\s*return firstValueFrom\(isEdit \? this\.service\.edit\(command\) : this\.service\.create\(command\)\);/);
   assert.match(save, /findDuplicates\(buildDuplicateQuery\(payload\)\)/);
   assert.match(save, /this\.close\(\{ useExisting: existingSearchKey\(outcome\.row\) \}\)/);
-  assert.match(save, /return isEdit \? outcome\.response : this\.reportConsentFailure\(outcome\.response\);/);
+  assert.match(save, /if \(isEdit && isStaleReply\(this\.responseAdapter\.mutation\(outcome\.response\)\)\) return this\.reloadAfterStale\(outcome\.response\);\s*return isEdit \? outcome\.response : this\.reportConsentFailure\(outcome\.response\);/);
   assert.match(bodyOf(edit, 'private reportConsentFailure\\(response: any\\)'), /hasFailedConsent\([\s\S]*message: mutation\.message,[\s\S]*hideCancel: true/);
-  assert.match(bodyOf(edit, 'private async askDuplicate\\('), /disableClose: true[\s\S]*!isEdit && hasBlockingRow\(rows\)/);
-  assert.match(edit, /override saveApi = \(isEdit: boolean\): any => \{\s*if \(!this\.form\?\.valid \|\| this\.isViewOnly\) return this\.errorResult/);
+  assert.match(bodyOf(edit, 'private async askDuplicate\\('), /disableClose: true[\s\S]*duplicateChoiceOf<CustomerDuplicate>\(await firstValueFrom\(ref\.afterClosed\(\)\), hasBlockingRow\(rows\)\)/, 'A-142: dòng chặn cả khi Sửa');
+  assert.match(edit, /override saveApi = \(isEdit: boolean\): any => \{\s*if \(this\.hotelChanged\) return this\.hotelChangedResult\(\);\s*if \(!this\.form\?\.valid \|\| this\.isViewOnly\) return this\.errorResult/);
 });
 
-test('M3: dòng chặn ẩn «Vẫn tạo mới» và hiện câu chặn; mỗi dòng có «Dùng hồ sơ này»', () => {
-  assert.match(dup, /readonly blocked = !this\.data\.isEdit && hasBlockingRow\(this\.data\.rows\);/);
+test('Hộp khách: đổi khách sạn khi đang mở ⇒ hotelChanged chặn Lưu / Xoá / Đồng ý; mốc editStamp; ERR-STATE nạp lại (A-142, lessons #25)', () => {
+  assert.match(edit, /import \{ editStamp, isStaleReply, sameHotel \} from '\.\.\/\.\.\/\.\.\/shared\/catalog-edit-stamp\.util';/);
+  assert.match(edit, /private readonly openedDepartment = this\.roleContext\.currentDepartment;/);
+  assert.match(bodyOf(edit, 'protected override onContextChanged\\(change: ContextChange\\)'), /if \(change\.kind === 'account' && !sameHotel\(this\.openedDepartment, this\.roleContext\.currentDepartment\)\) this\.hotelChanged = true;/);
+  assert.match(bodyOf(edit, 'private hotelChangedResult\\(\\)'), /this\.errorResult\(this\.translate\.instant\('customer\.hotelChanged'\)\)/);
+  assert.match(bodyOf(edit, 'checkDelete = async'), /if \(this\.hotelChanged\) return \{ ok: false, message: this\.hotelChangedResult\(\)\.message \};\s*return this\.refConfirm\.deleteGate/);
+  const del = bodyOf(edit, 'override deleteApi = ');
+  assert.match(del, /if \(this\.hotelChanged \|\| id === null\) \{[\s\S]*done\(null\);\s*return;\s*\}\s*this\.service\.delete\(id\)\.subscribe\(\{ next: done, error: \(\) => done\(null\) \}\);/);
+  assert.match(bodyOf(edit, 'openConsent\\(\\): void'), /if \(this\.hotelChanged\) \{ this\.gSnack\.warn\(\{ title: this\.hotelChangedResult\(\)\.message \}\); return; \}/);
+  assert.match(bodyOf(edit, 'private async reloadAfterStale\\(res: unknown\\)'), /this\.gSnack\.warn[\s\S]*await this\.reloadDetailAfterCreate\(\);[\s\S]*return null;/);
+  for (const lang of ['vi', 'en']) assert.ok(i18n(lang).customer.hotelChanged, 'thiếu customer.hotelChanged (' + lang + ')');
+});
+
+test('M3: dòng chặn ẩn «Vẫn tạo mới» / «Vẫn lưu» (A-142: Sửa cũng chặn) và hiện câu chặn; mỗi dòng có «Dùng hồ sơ này»', () => {
+  assert.match(dup, /readonly blocked = hasBlockingRow\(this\.data\.rows\);/);
+  assert.match(dupHtml, /@if \(!blocked\) \{\s*<g-button [^>]*\(click\)="confirm\(\)">\{\{ 'customer\.duplicate\.saveAnyway'/, 'Sửa: dòng chặn ẩn «Vẫn lưu»');
   assert.match(dup, /if \(this\.blocked\) return;\s*this\.dialogRef\.close\(\{ action: 'confirm' \}\);/);
   assert.match(dupHtml, /blocked \? 'customer\.duplicate\.blocking' : 'customer\.duplicate\.summary'/);
   assert.match(dupHtml, /@if \(!blocked\) \{\s*<g-button [^>]*\(click\)="confirm\(\)">\{\{ 'customer\.duplicate\.createAnyway'/);
@@ -341,7 +361,7 @@ test('HỢP ĐỒNG: khoá danh mục theo cách lõi đặt tên enum; giá tr�
   const values = (text, name) => Object.fromEntries([...new RegExp(`enum ${name}[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(text)[1].matchAll(/(\w+) = (\d+),/g)].map((m) => [m[1], Number(m[2])]));
   assert.deepEqual(values(domain, 'EIdentificationType'), { CitizenId: 0, IdentityCard: 1, Passport: 2, DrivingLicense: 3, Other: 9 });
   assert.match(model, /citizenId: 0, identityCard: 1, passport: 2, drivingLicense: 3, other: 9/);
-  assert.deepEqual(values(be('Application', 'DTO', 'ECustomerDuplicateType.cs'), 'ECustomerDuplicateType'), { IdAndNationality: 0, IdOtherNationality: 1, Phone: 2 });
+  assert.deepEqual(values(be('Application', 'DTO', 'ECustomerDuplicateType.cs'), 'ECustomerDuplicateType'), { IdAndNationality: 0, IdOtherNationality: 1, Phone: 2, NameBirthdayNationality: 3 });   // 3 = chỉ Xem trước sao chép (F-03-08 R-03-08-10, đợt 2 A-121)
   const channels = values(be('Domain', 'ENotificationChannel.cs'), 'ENotificationChannel');
   assert.deepEqual([channels.Email, channels.Sms], [0, 1]);
 });

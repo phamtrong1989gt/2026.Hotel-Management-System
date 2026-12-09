@@ -2,12 +2,13 @@
 // Ngày cuối khoá dự kiến MỚI* (LỚN HƠN ngày cuối hiện tại và KHÔNG trước ngày hệ thống — R-02-06-18; không đạt ⇒ khoá nút Gia hạn). Đầu thân có dải CHỈ ĐỌC của khoá cũ (Phòng · Loại · Ngày bắt đầu · Ngày cuối dự kiến hiện tại + «Quá hạn dự kiến» nếu có)
 // và câu «Khoá hiện tại sẽ được đóng và một khoá mới cùng loại bắt đầu từ [ngày]; phòng không có khoảng hở nhận khách». Mở từ nút dòng «Gia hạn» CHỈ ở khoá OutOfOrder chưa đóng (R-02-06-17) — khoá khác máy chủ từ chối ERR-STATE.
 // RequestId MỚI cho MỖI lần mở hộp, giữ khi bấm lại, sinh MỚI sau Thành công / ERR-STATE (R-02-06-10, decisions #23). `ERR-DUP` = thành công (decisions #13). Lỗi chặn hiện `g-note` tông lỗi ĐẦU thân, GIỮ giá trị; thành công có cảnh báo ⇒ hộp đóng kèm phong bì
-// để danh sách mở M5. Ngày hệ thống từ GetSystemDate (KHÔNG đồng hồ máy); chưa có ⇒ khoá nút (fail-closed). UI/UX theo ux/kinds, KHÔNG CSS riêng.
+// để danh sách mở M5. Ngày hệ thống từ GetSystemDate (KHÔNG đồng hồ máy); chưa có ⇒ lỗi `noSystemDate` trên ô ngày (fail-closed). UI/UX theo ux/kinds, KHÔNG CSS riêng.
+// Lỗi của ô «Ngày cuối mới» = validator trên control (`extendFieldRule` — CÙNG luật `validateExtendForm`), ô ngày LÕI tự hiện dưới ô — KHÔNG chữ lỗi tự vẽ (UL34); Lưu khi form lỗi ⇒ footer [jumpToInvalid] nhảy tới ô lỗi.
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { Component, OnInit, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { AbstractControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { notBlank } from '@core/utils/field-validators.util';
 import { SharedModule } from '@ui/shared.module';
@@ -15,7 +16,7 @@ import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';
 import { RoomBlockFormData, ROOM_BLOCK_REASON_MAX, ROOM_BLOCK_TYPE } from '../room-block.model';
 import { RoomBlockService } from '../room-block.service';
 import {
-  buildExtendPayload, closeDateOf, extendMinDate, formatDmy, newRequestId, readSaveOutcome, validateExtendForm, type ExtendFormValues,
+  buildExtendPayload, closeDateOf, extendFieldRule, extendMinDate, formatDmy, newRequestId, readSaveOutcome, type ExtendFormValues,
 } from '../room-block.util';
 import { RoomBlockDialogBase } from '../dialogs/room-block-dialog.base';
 
@@ -46,8 +47,8 @@ export class RoomBlockExtendComponent extends RoomBlockDialogBase implements OnI
     super(injector, dialogRef);
     this.form = this.fb.group({
       reason: [data?.dto?.reason ?? null, [Validators.required, notBlank, Validators.maxLength(ROOM_BLOCK_REASON_MAX)]],
-      newPlannedEndDate: [null, [Validators.required]],
-    }, { validators: [(group: AbstractControl) => this.groupError(group)] });   // FORM-REQ-NA: luật SO NGÀY (ngày mới lớn hơn ngày cuối hiện tại, không trước ngày hệ thống) chỉ khoá nút Lưu; hai ô bắt buộc tự có Validators.required trên FormControl
+      newPlannedEndDate: [null, [Validators.required, extendFieldRule(() => this.data?.dto?.plannedEndDate, () => this.systemDate)]],   // R-02-06-18 · luật đứng SAU required (câu riêng đè `required: true`)
+    });
   }
 
   /**
@@ -57,13 +58,8 @@ export class RoomBlockExtendComponent extends RoomBlockDialogBase implements OnI
   ngOnInit() {
     this.controlOptions = this.appCommon.getAllControlOptions(this.form, this.modulePrefix);
     this.facts = this.buildFacts();
+    this.revalidate('newPlannedEndDate');   // lúc dựng ô chưa gắn nhóm ⇒ luật chưa chạy; kiểm lại để có câu riêng
     this.loadSystemDate();
-  }
-
-  /** Luật cấp FORM (R-02-06-17…18): gom lỗi của `validateExtendForm` (Lý do · ngày mới lớn hơn ngày cuối hiện tại, không trước ngày hệ thống); chưa có ngày hệ thống ⇒ lỗi ⇒ Gia hạn khoá. Trả về: `{ block }` hoặc null. */
-  private groupError(group: AbstractControl): ValidationErrors | null {
-    const errors = validateExtendForm((group as FormGroup).getRawValue() as ExtendFormValues, this.data?.dto?.plannedEndDate, this.systemDate);
-    return Object.keys(errors).length ? { block: errors } : null;
   }
 
   /** Ngày nhỏ nhất chọn được ở ô «Ngày cuối mới»: ngày lớn hơn trong (ngày hệ thống, ngày liền sau ngày cuối hiện tại) — R-02-06-18. Trả về: `yyyy-MM-dd` hoặc null. */
@@ -71,10 +67,10 @@ export class RoomBlockExtendComponent extends RoomBlockDialogBase implements OnI
     return extendMinDate(this.data?.dto?.plannedEndDate, this.systemDate);
   }
 
-  /** Sau khi có ngày hệ thống: dựng lại câu «khoá mới bắt đầu từ [ngày]», kiểm lại form (ngày mới có thể đã chọn trước khi ngày hệ thống về). Tham số: `date` ngày hệ thống. */
+  /** Sau khi có ngày hệ thống: dựng lại câu «khoá mới bắt đầu từ [ngày]», kiểm lại ô «Ngày cuối mới» (ngày mới có thể đã chọn trước khi ngày hệ thống về). Tham số: `date` ngày hệ thống. */
   protected override onSystemDate(date: string): void {
     void date;
-    this.form.updateValueAndValidity();
+    this.revalidate('newPlannedEndDate');
   }
 
   /** Bốn dòng chỉ đọc của khoá cũ: Phòng · Loại · Ngày bắt đầu · Ngày cuối dự kiến hiện tại (nhãn là khoá i18n — ct-info tự dịch; giá trị đã dựng sẵn). Trả về: mảng dòng. */
@@ -104,18 +100,6 @@ export class RoomBlockExtendComponent extends RoomBlockDialogBase implements OnI
   get hintText(): string {
     const from = closeDateOf(this.data?.dto?.startDate, this.systemDate);
     return from ? this.translate.instant('room-block.extendHint', { date: formatDmy(from) }) : '';
-  }
-
-  /** Câu lỗi dưới ô «Ngày cuối mới»: bắt buộc (chỉ sau khi chạm ô) · không lớn hơn ngày cuối hiện tại · trước ngày hệ thống · chưa có ngày hệ thống; '' khi hợp lệ. */
-  get newEndError(): string {
-    const key = validateExtendForm(this.form.getRawValue() as ExtendFormValues, this.data?.dto?.plannedEndDate, this.systemDate).newPlannedEndDate;
-    if (key === 'newEndRequired' && !this.form.get('newPlannedEndDate')?.touched) return '';
-    return this.errorText(key);
-  }
-
-  /** Ghi chú dưới ô «Ngày cuối mới»: lỗi nếu có, không thì «Phải sau ngày cuối hiện tại và không trước ngày hệ thống». */
-  get newEndNote(): string {
-    return this.newEndError || this.translate.instant('room-block.note.newEndHint');
   }
 
   /**

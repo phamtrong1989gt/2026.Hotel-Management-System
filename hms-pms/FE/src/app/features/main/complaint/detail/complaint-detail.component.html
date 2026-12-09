@@ -1,0 +1,74 @@
+<!-- detail/complaint-detail.component.html — M9 «Chi tiết khiếu nại» (detail-dialog, dialog-xl, CHỈ ĐỌC, footer chỉ «Đóng»; F-13-03 M1). Nút bước kế tiếp ở `g-dialog-header [actions]` (UI-13-03-2);
+     thân = ct-info table bordered hai cột chia nhóm (Khiếu nại · Đơn đặt phòng · Xử lý) + khối Đền bù bằng tiền + khối Hoàn tiền sau Check-out có nút TRONG khối (UI-13-02-2, UI-13-03-6) + dòng g-audit-line.
+     UI/UX HOÃN (DEV CHỐT 9): control có sẵn, KHÔNG SCSS riêng — nợ ở `_contracts/modules/Complaint/ui-debt.md`. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="sentiment_dissatisfied" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="complaint.detail.loadError" (retry)="reload()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" [title]="errorMessage || 'complaint.detail.missing'" /> }
+      @default {
+        @if (complaint; as d) {
+          <div class="g-cluster g-gap-2">
+            @if (pillOf('status'); as p) { <span [class]="'g-badge ' + p.cls"><mat-icon class="g-icon-baseline">{{ p.icon }}</mat-icon> {{ p.text }}</span> }
+            @if (pillOf('severity'); as p) { <span [class]="'g-badge ' + p.cls"><mat-icon class="g-icon-baseline">{{ p.icon }}</mat-icon> {{ p.text }}</span> }
+          </div>
+          @if (topNote) {
+            <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+              <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+            </div>
+          }
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">sentiment_dissatisfied</mat-icon><span>{{ 'complaint.section.complaint' | translate }}</span></h3>
+            <ct-info [options]="complaintInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+          </section>
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">hotel</mat-icon><span>{{ 'complaint.section.reservation' | translate }}</span></h3>
+            <ct-info [options]="reservationInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+          </section>
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">support_agent</mat-icon><span>{{ 'complaint.section.handling' | translate }}</span></h3>
+            <ct-info [options]="handlingInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+          </section>
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">volunteer_activism</mat-icon><span>{{ 'complaint.section.compensation' | translate }}</span>
+              @if (canCompensate) {
+                @if (compensation.post) {
+                  <g-button type="text" size="sm" icon="add_card" [disabled]="!!compensation.postBlock" (click)="openCompensate()">{{ 'complaint.act.compensate' | translate }}</g-button>
+                }
+                @if (compensation.link) { <g-button type="text" size="sm" icon="link" (click)="openLink('compensation')">{{ 'complaint.act.linkCompensation' | translate }}</g-button> }
+                @if (compensation.unlink) { <g-button type="text" size="sm" icon="link_off" (click)="unlink('compensation')">{{ 'complaint.act.unlinkCompensation' | translate }}</g-button> }
+              }
+            </h3>
+            @if (canCompensate && compensation.postBlock) {
+              <p class="g-text--muted g-m-0"><mat-icon class="g-icon-baseline">info</mat-icon> {{ ('complaint.postBlock.' + compensation.postBlock) | translate }}</p>
+            }
+            @if (compensationInfo.length) {
+              <ct-info [options]="compensationInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+            } @else {
+              <p class="g-text--muted g-m-0">{{ 'complaint.noCompensation' | translate }}</p>
+            }
+          </section>
+          <section class="g-fg">
+            <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">currency_exchange</mat-icon><span>{{ 'complaint.section.refund' | translate }}</span>
+              @if (canCompensate) {
+                @if (refund.link) { <g-button type="text" size="sm" icon="link" (click)="openLink('refund')">{{ 'complaint.act.linkRefund' | translate }}</g-button> }
+                @if (refund.unlink) { <g-button type="text" size="sm" icon="link_off" (click)="unlink('refund')">{{ 'complaint.act.unlinkRefund' | translate }}</g-button> }
+              }
+            </h3>
+            @if (refundInfo.length) {
+              <ct-info [options]="refundInfo" layout="table" [bordered]="true" [columns]="2" labelWidth="150px" />
+            } @else {
+              <p class="g-text--muted g-m-0">{{ 'complaint.noRefund' | translate }}</p>
+            }
+          </section>
+          <p class="g-audit-line g-text--xs g-text--muted g-m-0">{{ auditLine }}</p>
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'complaint.close' | translate }}</g-button>
+</mat-dialog-actions>

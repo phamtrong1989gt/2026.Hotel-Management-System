@@ -1,0 +1,6 @@
+// parts/room-plan-hk-dialog.component.scss — CHỈ dòng lý do chỉ xem ở dải + khung ghi chú của người khác trong hộp báo (khung thân giữ cỡ nằm ở `rh-body`). Token lõi; không !important.
+
+.rp-hkd__lock { display: flex; align-items: center; gap: var(--g-space-1); }
+
+// Ghi chú người khác vừa lưu: trần ~4 dòng, giữ xuống dòng.
+.rp-hkd__theirs { --g-frame-h: calc(var(--g-space-6) * 4); white-space: pre-line; overflow-wrap: anywhere; }

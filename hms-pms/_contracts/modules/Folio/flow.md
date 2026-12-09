@@ -28,6 +28,7 @@ Bỏ qua ở đợt 1 (fail-closed với tiền / ca / ngày): kiểm hoá đơn
 Kiểm đầu vào (giá, chiết khấu, lý do giá) → TX-05 { khoá → dịch vụ Revenue, Sử dụng, không mã gán đặc biệt / giảm giá (`SERVICE_ROUTE`) → Folio chưa đóng sổ, trang 1..CF-08 → phòng phát sinh (`RequireRoom`) → số lượng ≤ CF-43 (hoặc dòng sản phẩm) → `FolioMath.Compute` → INSERT `Transaction` (ShiftId trống, PaymentRef trống, PostMode 0) + `TransactionItem` → nhật ký `PostService` → `CommandRequest` }.
 
 ## AdjustPartial (K13)
+(dev 2026-12-08: giao diện không còn gọi lệnh này; lệnh còn ở máy chủ, chờ dọn.)
 TX-05 { khoá → khoá giao dịch gốc → mọi gốc hợp lệ (Revenue dương, không điều chỉnh / giảm giá / đền bù / phí huỷ) cùng MỘT bill → số lượng còn lại DƯỚI khoá → `quantity` · `products` · `percent` · `amount` (phân bổ phần dư lớn nhất có chặn trần) → INSERT dòng điều chỉnh (`Quantity` ÂM, `ReferentId` = gốc, `ReferentType` Edit) → nhật ký → `CommandRequest` }. Gốc KHÔNG đổi.
 
 ## PostCompensation / PostDiscount (K13)
@@ -45,3 +46,37 @@ Kiểm 1..200 giao dịch + lý do → TX-07 { khoá → GATE-07 từng giao d�
 
 ## SaveSetting (F-08-10)
 Không TX-05 (không khoá TimeSystem), khoá ĐỘC QUYỀN dòng FolioSetting: so `ExpectedUpdatedDate` → giảm `MaxPage` dưới trang đang dùng ⇒ `MAX_PAGE_IN_USE` → INSERT / UPDATE `FolioSetting` → nhật ký «trường: cũ → mới».
+
+## ĐỢT 2 (A-111) — ghi tiền thêm: MoveTransaction · PostPaymentOnBehalf · PostPaymentAllBills · ReplaceTransaction; đọc: ReceiptView · ReceiptPrint · CheckoutCondition
+
+## MoveTransaction (K17)
+Kiểm 1..200 giao dịch, kiểu, ghi chú → TX-07 { khoá TimeSystem S → Reservation **X** → giao dịch gốc X (Id tăng dần) → GATE-07 từng giao dịch (hiệu lực, cùng bill nguồn, Folio nguồn / đích chưa đóng sổ, chưa điều chỉnh sau đóng, đủ dòng điều chỉnh đi kèm) → kiểm DẤU mọi bill bị chạm (Refund không dương, đền bù không âm theo Id) → đổi ĐÚNG hai cột Page / FolioReservationRoomId (ShiftId, tiền, ngày KHÔNG đổi) → tổng Balance đơn trước = sau (lệch ⇒ FolioAbortException hoàn lại) → nhật ký → CommandRequest }. Một giao dịch vướng ⇒ từ chối CẢ lệnh, BlockedIds. EV-07 không phát.
+
+## PostPaymentOnBehalf (K15, PAY_ON_BEHALF)
+Dùng chung lõi PostPayment (RunPaymentCoreAsync, Kind 0, khoá Reservation X từ đầu): lý do 1..500 → Note + nhật ký; số dư bill đọc DƯỚI khoá phải > 0 (BILL_NO_DEBT) và số tiền ≤ số dư (ONBEHALF_CAP); IsCash ⇒ ca mở của CHÍNH người ghi.
+
+## PostPaymentAllBills (K15, PAY_ALL_BILLS)
+Kiểm danh sách (1..200, MỖI bill MỘT cặp, số dư kỳ vọng ≠ 0, dịch vụ đúng loại) → TX-05 { khoá Reservation X → Folio mở + trang hợp lệ cho MỌI bill → PaymentRef → ca (IsCash) → số dư thật = kỳ vọng (lệch ⇒ ERR-STATE) → mỗi bill MỘT dòng Total = −số dư → kiểm lại mọi bill = 0 (lệch ⇒ hoàn lại) → nhật ký → CommandRequest }.
+
+## ReplaceTransaction (K18)
+Kiểm đầu vào → TX-21 { khoá TimeSystem S → Reservation (X khi Refund) → Shift S (tiền mặt cũ HOẶC mới) → giao dịch cũ X → ExpectedUpdated → ReplaceBlock → dựng giao dịch MỚI (trần Refund như thể cũ đã huỷ, PaymentRef, dịch vụ còn dùng, NO_CHANGE) → ghi đảo dấu + đổi ba cột gốc → ghi mới (ReferentId cũ, ReferentType Replace) → nhật ký hai giao dịch → CommandRequest }. Mọi kiểm chạy TRƯỚC mọi lệnh ghi.
+
+## ReceiptView / ReceiptPrint / CheckoutCondition (chỉ đọc; ReceiptPrint ghi MỘT dòng adm.Log)
+ReceiptView: giao dịch hiệu lực (Page ≠ 100), nhóm theo loại dịch vụ, số cuối theo D89. ReceiptPrint: kiểm Folio / trang rồi MỘT dòng nhật ký không dữ liệu cá nhân. CheckoutCondition: IFolioCheckoutGate (GATE-03 / GATE-04) ở chế độ xem trước. IFolioBalanceView (VW-06, VW-22, DC-16) và IFolioCheckoutGate được công bố trong tiến trình cho Reservation #28 đợt 3.
+
+## ĐỢT 3 (A-136) — K14 `PostRoomCharge` · M7 (K13 theo lô) · K19 `AdjustTransaction` · khoá phòng-đơn
+
+Máy trạng thái giao dịch KHÔNG đổi: mọi dòng mới đi `(—) → GD.DaGhi`. Dòng của K19 mang `PostMode` 1 ở sổ quỹ chung, KHÔNG huỷ / chuyển / điều chỉnh một phần được (R-08-08-22); sửa = một lần K19 bù.
+Lô (`BatchOperation`, SM-09): `Running` → `Completed` · `CompletedWithErrors` · `StoppedByDayError`; Thử lại / Tiếp tục đưa CHÍNH lô về `Running` (DC-13).
+
+**Khoá phòng-đơn (drift #28 đợt 3, A-134 / A-136 mục 4)** — thêm bước (3b) vào khung chung: sau khoá `Reservation`, khoá CHIA SẺ mọi `ReservationRoom` của đơn (một câu theo `IX_ReservationRoom_ReservationId`), RỒI mới nạp trạng thái phòng-đơn và INSERT. Thứ tự đầy đủ: TimeSystem(S) → Reservation(S/X) → ReservationRoom(S) → Shift(S) → Transaction(X, Id tăng dần) → Product (K59). Hoàn tác Check-in K10 / Check-out K07 lấy Reservation(X) → ReservationRoom(X) cùng chiều ⇒ không khoá vòng; giao dịch Folio và hoàn tác loại trừ nhau.
+
+## PostRoomCharge (K14, F-08-06)
+Xem trước (`RoomChargePreview`, chỉ đọc): biến thể → dịch vụ gán (thiếu ⇒ «Khách sạn chưa cấu hình dịch vụ [loại]») → phòng-đơn Checkin phù hợp (R-08-06-5…8) → lọc Tầng / Đơn (khớp đúng) / Loại thuê → báo giá từng dòng (giá đêm · VW-08 giờ · VW-08 phụ phí; cắt giây; MinutesBlock) → mã dòng TRUNG / THIEU_GIA / THIEU_MOC_GIO / CHUA_CO_GIO_RA → đếm chip, trang 50 (≤ 100), tập chọn «theo bộ lọc» + tổng tạm tính.
+Commit: hình dạng (mã lô ≤ 48 không «#», ExpectedDate, trang, ghi chú, dòng không lặp, ≤ 1000; phạm vi đơn ≤ CF-10 ⇒ ERR-LIMIT) → phòng-đơn cùng khách sạn (khác ⇒ HOTEL_MISMATCH trước khi tạo lô) → sắp theo mã phòng-đơn → lô CF-10 dòng («RequestId#k») → MỖI dòng TX-05 riêng với khoá con «mã-lượt#k.n»: { khung chung (3b) → Checkin DƯỚI khoá → báo giá lại → TRUNG (dưới khoá; vi phạm `UX_Transaction_UseReservationRoomId_DateSystem_BindingCode` ⇒ TRUNG) → CHUA_CO_GIO_RA → lệch số tiền / cơ sở giá ⇒ CAN_XAC_NHAN_LAI → Folio DC-17 + trang → INSERT (Quantity 1, ShiftId trống, PostMode 0, ChargedToTime cho ROOM_HOUR / EAL_OUT) → nhật ký `PostRoomCharge` → CommandRequest OK của khoá con }. ERR-DAY ⇒ dừng lô; ERR-BUSY ⇒ dòng Lỗi, không dừng.
+
+## PostServiceByRoom (M7, K13 theo lô)
+Xem trước: từng dòng (phòng thuộc khách sạn → phòng-đơn Checkin (trong đơn khi có phạm vi) → dịch vụ doanh thu đang dùng, không mã gán đặc biệt → sản phẩm đã liên kết (BillType 1) → số lượng → trang) ⇒ Hợp lệ / Chặn kèm mã, số tiền giá niêm yết. Ghi: còn dòng Chặn ⇒ ROWS_BLOCKED (không tạo lô); đủ ⇒ lô `GHI_DICH_VU_THEO_SO_PHONG`, mỗi dòng gọi ĐÚNG `PostService` (K13) với khoá con, phòng-đơn phải còn Checkin DƯỚI khoá.
+
+## Adjust (K19 `AdjustTransaction`, F-08-08)
+Xem trước: điều kiện mở (phòng-đơn nhóm Cuối HOẶC thanh toán của ngày đã đóng) → bill mặc định (trang nhỏ nhất của MAIN số dư 0, không chứa cọc) → dòng đã tính + S theo bill + gợi ý dòng cân. Ghi: RequestId → hình dạng (lý do 1..500, mỗi gốc MỘT dòng, dòng cân dương) → TX-05 { TimeSystem(S) → ExpectedDate → Reservation(X) → ReservationRoom(S) → điều kiện mở → CF-10 (tính cả dòng cân) → Shift(S) khi có dòng tiền mặt → giao dịch gốc(X, Id tăng dần) → kế hoạch DƯỚI khoá: (a) gốc hợp lệ + Folio đóng sổ hoặc ngày đã đóng + số lượng / số tiền / % ≤ phần còn lại; (b) dịch vụ cho phép (cấm COMPENSATION / giảm giá / ROOM_HOUR / EAL_*); (c) thanh toán ngày đã đóng, chưa có đối ứng (có ⇒ ERR-STATE lưu), Receivable chưa phân bổ (#32), cờ tiền mặt thật → dòng cân đúng loại / mã tham chiếu / đối tác → bill trống trước, về ĐÚNG 0 sau → Product (K59) → INSERT mọi dòng (PostMode 1, MAIN, ngày hiện tại) → nhật ký `AdjustTransaction` (mỗi dòng + một dòng của lần điều chỉnh) → CommandRequest }. Một bill khác 0 ⇒ không ghi gì.

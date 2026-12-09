@@ -51,7 +51,7 @@ public partial class TicketPriceForHourService
         foreach (var sibling in siblings)
         {
             sibling.IsActive = false;
-            sibling.UpdatedDate = AppClock.Now;
+            sibling.UpdatedDate = CatalogEditStamp.Next(sibling.UpdatedDate, sibling.CreatedDate);   // mốc KHÔNG lùi (A-141); UpdatedDate là concurrency token ⇒ người khác vừa đổi tiêu đề này ⇒ DbUpdateConcurrencyException ⇒ câu xung đột bật
             sibling.UpdatedUser = _currentUser.UserId;
             _repository.Update(sibling);
             await _logService.AddLogAsync(sibling.Id, RatePriceChangeLog.ActiveChange(true, false));

@@ -1,0 +1,85 @@
+// folio-post-body.component.scss — khung BA CỘT của hộp Thêm dịch vụ (lõi chưa có lớp «ba cột chọn dần, mỗi cột tự cuộn»). Token lõi, không màu / cỡ cứng, không !important, không ::ng-deep.
+// Hai cột chọn: nền nhạt, không viền, dòng chọn tô màu. Cột nhập: thẻ trắng nổi nhẹ để mắt dừng ở đó. Bo vừa phải như tab của lõi.
+.fpc__cols {
+  display: grid;
+  grid-template-columns: 12rem 17rem minmax(0, 1fr);
+  gap: var(--g-space-3);
+  block-size: clamp(22rem, calc(100vh - var(--fpc-offset, 16.5rem)), 38rem);
+}
+.fpc__types, .fpc__services, .fpc__entry { box-sizing: border-box; display: flex; flex-direction: column; min-block-size: 0; min-inline-size: 0; overflow: hidden; border-radius: var(--g-radius-lg); }
+.fpc__types, .fpc__services { background: var(--g-color-surface-container); }
+.fpc__entry { background: var(--g-color-surface); border: 1px solid var(--g-color-outline-variant); box-shadow: var(--g-shadow-md); }
+.fpc__scroll { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-block-size: 0; overflow-y: auto; padding: 0 var(--g-space-2) var(--g-space-2); scrollbar-width: thin; }
+.fpc__head { margin: 0; padding: var(--g-space-4) var(--g-space-4) var(--g-space-3); font-size: var(--g-text-xs); font-weight: var(--g-weight-medium); letter-spacing: 0.04em; text-transform: uppercase; color: var(--g-color-on-surface-muted); }
+
+.fpc__type, .fpc__svc {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--g-space-2);
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  margin: 0;
+  padding: var(--g-space-2) var(--g-space-3);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--g-radius-md);
+  cursor: pointer;
+  transition: background var(--g-dur-fast) var(--g-ease-out);
+}
+.fpc__typename { flex: 1 1 auto; min-inline-size: 0; }
+.fpc__svc { justify-content: space-between; }
+.fpc__svcname { display: flex; flex-direction: column; min-inline-size: 0; }
+.fpc__svcprice { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; }
+// Chấm đứng trước loại của dịch vụ đang nhập, kể cả khi đang xem loại khác.
+.fpc__typename.is-current::before { content: ''; display: inline-block; inline-size: 0.4rem; block-size: 0.4rem; margin-inline-end: var(--g-space-2); border-radius: 50%; background: var(--g-color-primary); vertical-align: middle; }
+.fpc__left { padding: 0 var(--g-space-2); border-radius: var(--g-radius-lg); border: 1px solid currentcolor; color: var(--g-color-warn); }
+.fpc__type:hover:not(.is-on), .fpc__svc:hover:not(.is-on) { background: color-mix(in srgb, var(--g-color-primary) 6%, transparent); }
+.fpc__type.is-on, .fpc__svc.is-on { background: var(--g-color-primary-container); color: var(--g-color-primary); font-weight: var(--g-weight-medium); }
+.fpc__type:focus-visible, .fpc__svc:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: -2px; }
+
+.fpc__search { display: flex; align-items: center; gap: var(--g-space-2); margin: var(--g-space-2); padding: var(--g-space-2) var(--g-space-3); background: var(--g-color-surface); border: 1px solid transparent; border-radius: var(--g-radius-md); color: var(--g-color-on-surface-muted); box-shadow: var(--g-shadow-sm); }
+.fpc__search:focus-within { border-color: var(--g-color-primary); }
+.fpc__search input { flex: 1 1 auto; min-inline-size: 0; padding: 0; font: inherit; color: var(--g-color-on-surface); background: transparent; border: 0; outline: 0; }
+.fpc__missing, .fpc__none { margin: 0; padding: var(--g-space-1) var(--g-space-3); }
+
+// Cột nhập: ô (trên, tự cuộn) + dải tiền ghim đáy.
+.fpc__inputs { display: flex; flex: 1 1 auto; flex-direction: column; min-block-size: 0; overflow-y: auto; padding: var(--g-space-3) var(--g-space-5); scrollbar-width: thin; }
+// Dịch vụ theo sản phẩm: chỉ danh sách món cuộn; tên, phòng, ô tìm, giảm giá đứng yên.
+.fpc__form { flex: 1 1 auto; gap: var(--g-space-4); min-block-size: 0; }
+.fpc__pbar { display: flex; flex: 0 0 auto; align-items: center; gap: var(--g-space-3); }
+.fpc__search--line { flex: 1 1 auto; margin: 0; border-color: var(--g-color-outline-variant); box-shadow: none; }
+.fpc__plist { flex: 1 1 0; min-block-size: 7rem; overflow-y: auto; scrollbar-width: thin; }
+// Ca theo sản phẩm siết khoảng trống để danh sách món được cao nhất (1280×720 thấy trọn ba hàng).
+.fpc__inputs.is-products { padding-block: var(--g-space-2); }
+.fpc__inputs.is-products .fpc__title, .fpc__inputs.is-products .fpc__form { gap: var(--g-space-3); }
+.fpc__inputs.is-products .fpc__title { margin-block-end: var(--g-space-3); }
+.fpc__inputs.is-products + .fpc__tx { margin-block: var(--g-space-2); }
+.fpc__done { display: flex; align-items: flex-start; gap: var(--g-space-2); margin: 0 0 var(--g-space-3); }
+.fpc__title { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--g-space-4); margin-block-end: var(--g-space-4); }
+.fpc__heading { min-inline-size: 0; }
+.fpc__room { flex: 0 0 13rem; }
+.fpc__name { margin: 0; font-size: var(--g-text-xl); font-weight: var(--g-weight-medium); }
+.fpc__tx { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--g-space-4); margin: var(--g-space-3); padding: var(--g-space-3) var(--g-space-4); border-radius: var(--g-radius-lg); background: var(--g-surface-primary-subtle); }
+.fpc__calc { display: flex; flex-direction: column; gap: var(--g-space-1); min-inline-size: 0; }
+.fpc__sum { display: flex; flex-wrap: wrap; column-gap: var(--g-space-2); }
+.fpc__total { display: flex; flex: 0 0 auto; align-items: baseline; gap: var(--g-space-3); }
+.fpc__big { font-size: var(--g-text-2xl); font-weight: var(--g-weight-medium); color: var(--g-color-primary); }
+
+// Sản phẩm: mỗi món một dòng — tên · tồn · giá · «− n +».
+.fpc__products { display: flex; flex-direction: column; margin: 0; padding: 0 var(--g-space-2) 0 0; list-style: none; }
+.fpc__product { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 6rem auto; align-items: center; column-gap: var(--g-space-4); min-block-size: 2.5rem; border-block-end: 1px solid var(--g-color-outline-variant); }
+.fpc__product.is-picked .fpc__pname { color: var(--g-color-primary); font-weight: var(--g-weight-medium); }
+.fpc__pstock, .fpc__pprice { text-align: end; }
+
+@media (max-width: 900px) {
+  .fpc__cols { grid-template-columns: minmax(0, 1fr); block-size: auto; }
+  .fpc__types .fpc__scroll { flex-direction: row; flex-wrap: wrap; }
+  .fpc__type { inline-size: auto; }
+  .fpc__services .fpc__scroll { max-block-size: 14rem; }
+  .fpc__product { grid-template-columns: minmax(0, 1fr) auto; }
+}

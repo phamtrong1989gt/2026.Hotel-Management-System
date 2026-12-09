@@ -173,6 +173,7 @@ public sealed class NotificationRuleRig : IDisposable
             LeadOffset = current.LeadOffset,
             SendAtTime = current.SendAtTime,
             IsActive = current.IsActive,
+            ExpectedUpdatedDate = current.UpdatedDate ?? current.CreatedDate,   // mốc lúc đọc (A-140 C2)
         };
     }
 

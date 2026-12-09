@@ -8,11 +8,10 @@
     "no": "No",
     "refresh": "Refresh",
     "empty": "No reservations yet",
-    "emptyFiltered": "No reservation matches the filter",
-    "emptyClear": "Clear filter",
-    "pickHint": "Pick a reservation and press «Open Folio» (or double-click) to see balances and post transactions.",
+    "emptyFiltered": "No reservation matches the filters",
+    "emptyClear": "Clear filters",
     "loadError": {
-      "title": "Could not load the reservations",
+      "title": "Could not load reservations",
       "hint": "Try again in a few minutes."
     },
     "loadContextFailed": "Could not reload the dialog data, close the dialog and open it again.",
@@ -23,22 +22,43 @@
     "postedAgain": "The transaction was already posted by the previous attempt. Bill balance: {{balance}}",
     "bookingReference": "Booking reference",
     "bookingName": "Booking name",
-    "ordererFullName": "Orderer",
+    "ordererFullName": "Booked by",
     "partnerName": "Partner",
     "status": "Status",
     "createdUser": "Created by",
-    "createdDate": "Created on",
+    "createdDate": "Created",
     "serviceId": "Service",
     "useReservationRoomId": "Room of the charge",
     "folioReservationRoomId": "Target Folio",
     "page": "Page",
     "quantity": "Quantity",
     "price": "Price",
-    "priceReason": "Reason for price change",
     "discountRate": "Discount %",
     "discountPrice": "Discount amount",
     "note": "Note",
     "amount": "Amount",
+    "amountBox": {
+      "title": "Amount of the transaction to post",
+      "caption": "Amount summary of the transaction to post (like a bill line)",
+      "rowTitle": "Line {{n}} amount · {{service}}",
+      "col": {
+        "serviceRate": "Rate",
+        "serviceMoney": "Charge",
+        "taxRate": "Tax rate",
+        "taxMoney": "Tax",
+        "firstTax": "Pre-tax",
+        "rate": "Rate",
+        "money": "Amount"
+      },
+      "status": {
+        "pick": "Pick a service and enter quantity / amount to see pre-tax, tax and total",
+        "wait": "Calculating…",
+        "failed": "Could not calculate the amount — try again later",
+        "message": "{{message}}",
+        "net": "Price includes tax and service charge (NET): split back into pre-tax, service charge and tax",
+        "gross": "Price excludes tax and service charge: service charge and tax are added"
+      }
+    },
     "paymentRef": "Reference code",
     "isPercent": "Discount by percentage",
     "percent": "Discount percentage",
@@ -61,40 +81,37 @@
     "dateTo": "To date",
     "main": {
       "title": "Folio · {{ref}} · {{name}}",
-      "orderer": "Orderer",
       "autoMove": "Auto-moves postings to the shared ledger",
       "delay": "The system date {{date}} is {{days}} days behind today.",
-      "byType": "Totals by service type",
-      "folioList": "Folio list",
       "folio": "Folio {{code}}",
       "closed": "Closed",
       "noFolio": "No Folio matches the filter",
       "pages": "Bills (pages) of the Folio",
-      "laterNote": "Posting by room number, system room charge, cancel and re-post, moving page / Folio, paying for a departed guest, printing and post-checkout adjustment come in a later phase.",
       "loadError": "Could not load the Folio screen",
       "missing": "Data does not exist",
       "txError": "Could not load transactions",
-      "txEmpty": "This Folio has no transactions",
-      "selected": "{{n}} selected / max {{max}}"
-    },
-    "tile": {
-      "balance": "Total balance",
-      "paid": "Total paid (partner debt: {{debt}})",
-      "service": "Total services used",
-      "room": "Total room charge",
-      "cancelFee": "Total cancellation fee",
-      "compensation": "Total compensation",
-      "discount": "Total order discount (selected bill)"
+      "selected": "{{n}} selected / max {{max}}",
+      "sysDate": "System date {{date}}",
+      "sysDelay": "· {{days}} days behind",
+      "closedRead": "Closed — read only",
+      "writeBar": "Post transactions",
+      "txLoading": "Loading transactions",
+      "txEmptyBill": "This bill has no transactions yet",
+      "txEmptyFiltered": "No transactions match the filter",
+      "billDiscount": "Order discount on this bill: {{v}}",
+      "txFilter": "Filter transactions",
+      "adjMore": "+{{n}} adjustment rows",
+      "adjLess": "Collapse adjustment rows",
+      "tabsAria": "Choose a folio of the booking",
+      "filterBtn": "Filter"
     },
     "filter": {
       "all": "All",
-      "search": "Search",
-      "apply": "Filter",
       "clear": "Clear filter",
-      "count": "{{n}} Folio"
+      "roomStatus": "Status"
     },
     "statusName": {
-      "noShow": "No show",
+      "noShow": "No-show",
       "booked": "Booked",
       "cancel": "Cancelled",
       "checkin": "Checked in",
@@ -102,11 +119,11 @@
       "unknown": "Unknown"
     },
     "pageTab": {
-      "tab": "PAGE {{page}} (BAL {{balance}})",
-      "notCreated": "NOT CREATED",
-      "cancelled": "CANCELLED",
-      "hasInfo": "Has guest information",
-      "info": "Guest information"
+      "tab": "Page {{page}} · {{balance}}",
+      "cancelled": "Cancelled",
+      "new": "New page",
+      "infoBtn": "Guest info",
+      "infoCancelled": "A cancelled bill has no guest info"
     },
     "btn": {
       "addService": "Add service",
@@ -115,14 +132,24 @@
       "payment": "Payment",
       "deposit": "Deposit",
       "refund": "Refund",
-      "receivable": "Partner debt"
+      "receivable": "Partner receivable",
+      "onBehalf": "Pay for departed guest",
+      "payAll": "Pay all bills with a balance",
+      "receipt": "Print receipt",
+      "byRoom": "Post by room number",
+      "roomCharge": "System room charges",
+      "adjustAfter": "Adjust after check-out",
+      "morePay": "More payments",
+      "moreWrite": "More postings"
     },
     "menu": {
-      "detail": "View details",
       "adjust": "Partial adjustment",
       "cancel": "Cancel transactions",
       "clearInfo": "Clear the order's guest information",
-      "setting": "Folio settings"
+      "setting": "Folio settings",
+      "replace": "Cancel and re-post",
+      "movePage": "Move page",
+      "moveFolio": "Move to folio"
     },
     "lock": {
       "noRole": "You are not granted this action",
@@ -131,7 +158,11 @@
       "noSelection": "You have not selected any transaction",
       "tooMany": "One command takes at most {{max}} transactions",
       "notAdjustable": "Only uncancelled revenue transactions can be adjusted",
-      "oneRow": "Select exactly one transaction"
+      "oneRow": "Select exactly one transaction",
+      "noInfo": "No bill of the order has guest information",
+      "sameBill": "Selected transactions must belong to one bill (same Folio and page)",
+      "orphan": "An adjustment line must move with its original transaction: select the original too",
+      "cancelledPage": "A cancelled bill is view-only"
     },
     "col": {
       "id": "Id",
@@ -145,20 +176,28 @@
       "totalService": "Fee",
       "total": "Total",
       "dateSystem": "System date",
-      "createdUser": "Created by",
+      "createdUser": "Posted by",
       "note": "Note",
       "page": "Page",
       "cash": "Cash",
-      "count": "Lines",
       "select": "Select transaction {{id}}",
       "selectAll": "Select the whole page",
-      "totalFirstTax": "Before tax and fee"
+      "totalFirstTax": "Before tax and fee",
+      "taxFeeTip": "Fee {{fee}} · Tax {{tax}}",
+      "pick": "Select",
+      "dateShort": "Sys. date",
+      "unitPrice": "Unit price",
+      "discount": "Discount",
+      "taxFee": "Tax & fee"
     },
     "row": {
       "detail": "Details",
       "open": "Open Folio",
       "adjust": "Adjustment",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "detailOf": "View details of transaction {{id}}",
+      "replaces": "Replaces {{id}}",
+      "replacedBy": "Replaced by {{id}}"
     },
     "product": {
       "name": "Product",
@@ -178,13 +217,63 @@
       "createdDate": "Posted at",
       "referentType": "Link type",
       "postMode": "Post mode",
-      "hasRealCash": "Real cash paid or received",
+      "hasRealCash": "Real cash",
       "paymentRef": "Reference code",
       "related": "Linked transactions",
       "openRelated": "Open transaction {{id}}",
       "openReplaced": "Open replacing transaction {{id}}",
       "items": "Products",
-      "warehouse": "Warehouse"
+      "warehouse": "Warehouse",
+      "postModeName": {
+        "normal": "Normal",
+        "adjust": "Adjustment"
+      },
+      "hasRealCashHint": "Real cash was paid or received",
+      "calc": {
+        "title": "How it is calculated",
+        "caption": "How the transaction amount is calculated",
+        "col": {
+          "item": "Item",
+          "how": "Explanation",
+          "amount": "Amount"
+        },
+        "gross": "Gross amount",
+        "discount": "Discount",
+        "basis": "Base for fee and tax",
+        "basisNet": "Base (price includes fee and tax)",
+        "service": "Service fee",
+        "tax": "Tax",
+        "serviceIn": "Of which: service fee",
+        "taxIn": "Of which: tax",
+        "total": "Total",
+        "adjusted": "Further reduced (adjustment)",
+        "remaining": "Remaining",
+        "how": {
+          "gross": "{{qty}} × {{price}}",
+          "discountPercent": "{{rate}} of the gross amount",
+          "discountAmount": "By amount {{value}}",
+          "basis": "Gross amount − discount",
+          "basisNoDiscount": "Equals the gross amount",
+          "service": "{{rate}} of the base",
+          "tax": "{{rate}} of (base + fee)",
+          "serviceIn": "{{rate}}, included in the base",
+          "taxIn": "{{rate}}, included in the base",
+          "total": "Base + fee + tax",
+          "totalNet": "Equals the base (price includes fee and tax)",
+          "adjusted": "Sum of the adjustment lines of this transaction",
+          "remaining": "Total − further reduced"
+        }
+      },
+      "discountRate": "Discount %",
+      "discountPrice": "Discount amount",
+      "isNet": "Price includes tax and fee",
+      "adjustedTotal": "Adjusted so far",
+      "finalTotal": "Final amount",
+      "pendingHint": "New, awaiting developer approval: shown only when the transaction has adjustment rows.",
+      "pageBadge": "Page {{page}}",
+      "titleIn": "Transaction {{id}} in {{path}}",
+      "titleBare": "Transaction {{id}}",
+      "backTo": "Back to transaction {{id}}"
     },
     "pageInfo": {
       "title": "Guest information · Folio {{folio}} · Page {{page}}",
@@ -206,6 +295,38 @@
       "reason": "Reason",
       "confirm": "Confirm",
       "done": "Guest information of {{n}} bills removed"
+    },
+    "postCols": {
+      "stock": "In stock {{n}}",
+      "overStock": "over stock",
+      "types": "Service type",
+      "services": "Services",
+      "recent": "Recent",
+      "search": "Find a service or product",
+      "noMatch": "No matching service",
+      "byProduct": "By item",
+      "pickService": "Pick a service in the middle column",
+      "serviceRequired": "Pick a service",
+      "current": "Entering",
+      "net": "tax incl.",
+      "notNet": "excl. tax",
+      "pendingItems": "{{n}} item(s) not posted",
+      "recentNone": "Nothing posted yet",
+      "discountOver": "Discount is larger than the amount",
+      "done": "Posted {{what}} · {{total}}. Bill balance: {{balance}}",
+      "confirmRoom": "Charged room: {{room}}",
+      "confirmDiscount": "Discount: {{cut}}",
+      "confirmTotal": "Total {{total}} → {{target}}, page {{page}}",
+      "confirmPending": "Not posted this time: {{list}}.",
+      "discardTitle": "Discard this entry?",
+      "itemCount": "{{n}} item(s)",
+      "searchProduct": "Search {{n}} products",
+      "picked": "Selected {{n}}",
+      "noProduct": "No matching item",
+      "searchProductLabel": "Find a product",
+      "confirmTarget": "Posting to {{target}}, page {{page}}",
+      "pendingDraft": "Not saved yet",
+      "discardOthers": "The charge was saved. Not saved yet: {{list}}."
     },
     "post": {
       "create": "Create",
@@ -263,7 +384,26 @@
         "confirmTitle": "Post the discount?",
         "confirmMessage": "Do you want to post the discount?",
         "ok": "Confirm discount"
-      }
+      },
+      "recent": {
+        "label": "Recent",
+        "aria": "Recently used services"
+      },
+      "more": {
+        "title": "More: discount · note",
+        "hint": "Rarely used"
+      },
+      "saveNew": "Save and add new",
+      "products": {
+        "hint": "Tap + to add",
+        "picked": "{{count}} products selected",
+        "more": "Add one",
+        "less": "Remove one",
+        "notLinked": "No product is linked to this service yet, the transaction cannot be posted",
+        "max": "At most {{max}} per item"
+      },
+      "confirmLine": "{{service}} · {{total}} · to {{target}}, page {{page}}",
+      "targetLine": "to {{target}}, page {{page}}"
     },
     "adjust": {
       "title": "Partial adjustment",
@@ -281,7 +421,191 @@
       },
       "reload": "Reload",
       "productsLoadError": "Could not load the products of the source transaction.",
-      "remainingNote": "Original quantity; the server checks what is left when posting (more than left is rejected)."
+      "remainingNote": "The remaining quantity already deducts earlier adjustments; returning more than the remainder is rejected.",
+      "remainingQuantity": "Remaining quantity that can be adjusted: {{n}}",
+      "remaining": "Remaining quantity",
+      "colRemainingQty": "Qty left",
+      "colRemainingTotal": "Total left"
+    },
+    "adjustPreview": {
+      "caption": "Reduction shared across each transaction",
+      "foot": "Total",
+      "loadError": "Could not work out the share of each transaction.",
+      "col": {
+        "own": "Own discount",
+        "remain": "Remaining",
+        "share": "Reduction",
+        "final": "Final"
+      },
+      "tip": {
+        "own": "The transaction's own discount setting: a percentage or an amount for the whole line",
+        "remain": "Amount still left on the transaction, after earlier adjustments",
+        "share": "Reduction shared to this transaction in proportion to its remaining amount; rounding remainders go to the largest fractions, so the parts always add up to the reduction",
+        "final": "Final amount of the transaction = Remaining − Reduction"
+      },
+      "sum": {
+        "lead": "Reduction:",
+        "percent": "({{rate}} × {{base}})",
+        "amount": "(amount entered)",
+        "idlePercent": "Enter a percentage to see the share of each transaction. Total remaining: {{sum}}",
+        "idleAmount": "Enter an amount to see the share of each transaction. Total remaining: {{sum}}"
+      },
+      "sample": {
+        "title": "Sample · Folio: Folio screen, partial adjustment and transaction detail",
+        "reset": "Reset case",
+        "note": "UI-only sample: fake data, no server, nothing is saved. Six views: booking list, Folio screen (right column at the exact 1366 width), Add service box (dialog-xl 960 px), Payment box (dialog-lg 720 px), Partial adjust box (dialog-lg), Transaction detail box (dialog-xl). Try: the list search, picking a service / editing the price, the payment amount, the adjust % or amount; on the Folio screen tick a row and press the arrow button.",
+        "folioNote": "The Folio screen view draws the RIGHT column of the Folio screen (row A bills · B posting · C filters or selection bar · D table · E footer) at the real 989 px width of 1366; the 7-cell band and the 320 px left column stay as in v2.3, so they are not redrawn.",
+        "viewLabel": "Choose a box",
+        "stateLabel": "Choose a fake-data case",
+        "keep": "The Quantity and Products modes keep the current layout (source transactions table and input); the sample does not redraw them.",
+        "view": {
+          "folio": "Folio screen",
+          "detail": "Transaction detail box",
+          "list": "Booking list",
+          "post": "Add service box",
+          "pay": "Payment box"
+        },
+        "state": {
+          "folio": {
+            "empty": "Empty bill (P.203)",
+            "loading": "Loading",
+            "error": "Load error",
+            "long": "Long room names",
+            "default": "Default · P.103 page 1",
+            "main": "Master folio (MAIN)",
+            "cancelled": "Cancelled bill (write buttons locked)",
+            "selection": "3 rows selected",
+            "switched": "Switched to P.105 (write target changes)",
+            "many": "Many folios (16)",
+            "deep": "Deep nesting (3 pages + VOID)",
+            "auto-move": "Auto move to main"
+          },
+          "detail": {
+            "pct": "Percent discount",
+            "amount": "Discount by amount",
+            "net": "Price includes fee and tax",
+            "payment": "Payment",
+            "cancelled": "Cancelled · replaced",
+            "none": "Product-based service",
+            "loading": "Loading",
+            "error": "Load error"
+          },
+          "list": {
+            "default": "Default · all orders",
+            "search": "Searched",
+            "empty": "Empty by filter",
+            "loading": "Reloading",
+            "error": "Load error",
+            "long": "Many orders · long names"
+          },
+          "post": {
+            "room": "Room Folio",
+            "main-one": "MAIN · one room",
+            "main-many": "MAIN · many rooms",
+            "whole": "Whole booking",
+            "recent": "Recent services",
+            "error": "Load error",
+            "loading": "Loading",
+            "minibar": "Product-based service",
+            "no-product": "Per product · none linked"
+          },
+          "pay": {
+            "owe": "Owing · prefilled",
+            "credit": "Credit · refund",
+            "deposit": "Deposit · empty",
+            "one-method": "One method",
+            "error": "Load error"
+          }
+        },
+        "hint": {
+          "folio": {
+            "empty": "The bill has no transactions: empty state with an Add service button (as in v2.3).",
+            "loading": "The table is reloading: old rows kept, dimmed, a small spinner in the filter row, tick boxes locked (as in v2.3).",
+            "error": "Transactions could not be loaded: error box with Retry (as in v2.3).",
+            "long": "Very long room names / several linked rooms / folio without a room / closed folio: the tab label is cut with «…» (hover for the full text); status and balance chips stay inside the column.",
+            "default": "Booking BK-2026-00018, folio P.103 page 1: the vertical tab «P.103 · Folio 10», joined with the panel, is the selected folio = the posting target; click another tab and the panel, the path «P.103 › Folio 10 › Page 1» and the posting target follow. «Add service» / «Payment» open the real dialogs over the screen (read-only «Post to» strip with the same path); the eye opens the Detail dialog; tick rows for «Partial adjustment». The «Separate cards» frame (dev bar) is the card list of the real screen, for comparison.",
+            "main": "Master folio: the bill only holds the deposit.",
+            "cancelled": "Cancelled bill (page 100): rows muted and not selectable; write buttons locked with a reason.",
+            "selection": "3 rows ticked: the selection bar replaces the filter row: Move page · Move folio · Cancel and repost · Cancel. A folio has no adjustments: cancel and post again.",
+            "switched": "Tab P.105 (folio 11) clicked: tab lit, path «P.105 › Folio 11 › Page 1», bills and table follow; «Add service» now posts to P.105.",
+            "many": "16 folios: the tab column scrolls inside its frame, 10 folios per page under the column, the «Search folio, room» box, room-status filter and balance chips really filter (fake data); when a filter removes the selected folio from the page, the first folio of the page is selected. Balances from P.106 on are made-up numbers (no transaction rows).",
+            "deep": "Deeply nested data: folio P.103 has 3 pages + VOID, Page 2 is open. The path «P.103 › Folio 10 › Page 2» is the panel title; the page row is a tab joined with the table.",
+            "auto-move": "Auto move is on: standing on room 103, new charges and payments go to the main ledger, the source room stays 103."
+          },
+          "detail": {
+            "pct": "Transaction with its own 20% discount: the money column reads top to bottom, the last line is the total.",
+            "amount": "Fixed 50,000 discount on the whole line; the note shows under Links.",
+            "net": "Price already includes tax and fees: stated next to the Price × Qty line.",
+            "payment": "Payment transaction: same layout.",
+            "cancelled": "Cancelled because it was posted wrongly: a notice on top and a button to open the re-posted transaction.",
+            "none": "Service billed per product: the product table comes first, the money column does not repeat price × quantity.",
+            "loading": "Dialog loading: skeleton in the body.",
+            "error": "Load failed: error box with Retry."
+          },
+          "list": {
+            "default": "No chip lit = all orders. Two lines per cell; ONE click on a row opens the Folio; “Folio settings” sits in the ⋮ menu. The “Departing today” chip is a proposal; the red “Folio still owing” line is a proposal that needs more data from the server.",
+            "search": "Typed “hoang long” (no accents): matches code, order name, booker, phone, company. While searching, chips do not apply.",
+            "empty": "“In house” + “Owing” are on and nothing matches: empty-by-filter message + “Clear filters”.",
+            "loading": "Reloading: old rows stay, the table is not blanked.",
+            "error": "The list could not load: error + Retry; the chip row stays.",
+            "long": "10 orders a page, very long names, many rooms, 126 in total: names are cut with “…”, order codes are not."
+          },
+          "post": {
+            "room": "Three columns: pick a type, pick a service, enter the amount. Price and quantity are prefilled.",
+            "main-one": "MAIN Folio, only one room in house: “Room incurred” at the top right of column 3 is preselected with it.",
+            "main-many": "MAIN Folio, several rooms, the service requires a room: “Room incurred” is required and left for the user to pick.",
+            "whole": "The service does not require a room (airport transfer): room incurred = whole order, nothing forced.",
+            "recent": "Recently used services (session only): a Recent tab sits first in the type column.",
+            "error": "Box data could not be loaded: error box + Retry.",
+            "loading": "Loading box data: skeleton.",
+            "minibar": "Service billed “per product”: product search (accents optional, Enter = add one of the first match), a “Picked” button, only the product list scrolls.",
+            "no-product": "Service set to billed per product with no product linked: say so, nothing can be posted."
+          },
+          "pay": {
+            "owe": "Owes 1,782,000: amount PREFILLED with the debt, method = Cash (last used); the \"Zero balance\" button shows only after you change the amount.",
+            "credit": "Guest has 300,000 credit: Refund box, amount prefilled with the credit.",
+            "deposit": "Deposit: amount left EMPTY, method = last used.",
+            "one-method": "Only one method configured: field hidden, shown as text.",
+            "error": "Box data could not be loaded: error box + Retry."
+          }
+        },
+        "bar": {
+          "label": "Sample",
+          "view": "Screen",
+          "state": "Case",
+          "reset": "Reset case",
+          "notes": "Case notes",
+          "note": "Fake data, front-end only. The screen / dialog above redraws the real one; boxes not drawn (Receivable, Pay all bills…) stay locked.",
+          "layout": "Folio frame",
+          "pages": "Page row"
+        },
+        "condition": "The real \"check-out / cancel conditions\" block (content not drawn in the sample).",
+        "notDrawn": "This box is not part of the sample (unchanged from the real screen)",
+        "layout": {
+          "tabs": "Joined vertical tabs",
+          "cards": "Separate cards (current)"
+        },
+        "pages": {
+          "auto": "Only when needed",
+          "always": "Always shown"
+        }
+      },
+      "title": "Preview of the adjustment rows to be posted"
+    },
+    "txTable": {
+      "col": {
+        "final": "Final"
+      },
+      "tip": {
+        "date": "System date; the line below is who posted it",
+        "discount": "Discount amount of the transaction; the small line is its discount setting: a percentage or an amount for the whole line",
+        "final": "Final = Total + the adjustment lines shared to this transaction; «—» when the transaction was not adjusted"
+      },
+      "cfg": {
+        "amount": "amount"
+      },
+      "netIn": "included",
+      "chainOf": "See how {{service}} is calculated"
     },
     "cancel": {
       "title": "Cancel transactions?",
@@ -291,7 +615,8 @@
       "reasonGroup": "Reason",
       "realCash": "Real cash paid or received",
       "realCashHint": "Cash line of a closed shift: choose «No» if no cash really changes hands.",
-      "ok": "Confirm"
+      "ok": "Confirm",
+      "blockedIds": "Blocking transactions (cannot be cancelled): {{ids}}. Blocking rows are marked red; nothing was written."
     },
     "setting": {
       "title": "Folio settings · {{hotel}}",
@@ -310,10 +635,10 @@
       "reload": "Reload"
     },
     "err": {
-      "keywordLong": "The keyword is at most 100 characters",
+      "keywordLong": "Keyword is at most 100 characters",
       "range": {
-        "incomplete": "Enter both from date and to date",
-        "reversed": "To date must not be earlier than from date"
+        "incomplete": "Enter both from-date and to-date",
+        "reversed": "To-date must not be before from-date"
       },
       "page": "The page must be from {{min}} to {{max}}",
       "quantity": "Quantity must be above 0, at most 3 decimals and within the limit",
@@ -328,16 +653,487 @@
       "products": {
         "none": "At least one product with quantity above 0 is required",
         "scale": "Quantity has at most 3 decimals",
-        "max": "Quantity exceeds the hotel limit"
+        "max": "Quantity exceeds the hotel limit",
+        "remaining": "Returned quantity exceeds the remaining quantity of the product"
+      },
+      "movePage": {
+        "required": "Choose the target page",
+        "range": "Target page must be from 1 to the maximum page count and not the CANCELLED page",
+        "same": "Target page must differ from the source page"
+      },
+      "onBehalf": {
+        "noDebt": "This bill has no amount owed",
+        "capBalance": "Amount exceeds the {{balance}} owed on the bill"
       }
     },
-    "showZero-label": "Balance = 0",
-    "showNegative-label": "Balance < 0",
-    "showPositive-label": "Balance > 0",
     "allowManualHourPrice-label": "Allow manual hourly price when the hour tier is missing",
     "isPercent-label": "Discount by percentage",
     "code": {
+      "ADJUSTMENT_PAIR": "An adjustment line must move TOGETHER with its original transaction. The transaction grid is paged, so the adjustment lines of a selected transaction may sit on another page: select the original and all its adjustment lines (filter the grid by the original to see them) and move again. Blocking rows are highlighted.",
       "AMOUNT_ZERO": "The adjustment quantity is too small: the adjusted amount rounds to 0, so it cannot be posted. Increase the quantity or adjust by amount."
+    },
+    "folioKey": "Folio",
+    "targetPage": "Move to page",
+    "targetFolioKey": "Move to Folio",
+    "paymentServiceId": "Collection service (bills owing)",
+    "refundServiceId": "Refund service (bills in credit)",
+    "move": {
+      "title": {
+        "page": "Move page",
+        "folio": "Move Folio"
+      },
+      "confirmTitle": {
+        "page": "Move to another page?",
+        "folio": "Move to another Folio?"
+      },
+      "confirmMessage": "Move {{n}} transactions, total {{total}}. Transaction amounts do not change.",
+      "ok": "Confirm",
+      "count": "Transactions selected",
+      "countAttached": "{{n}}, plus {{k}} adjustment lines",
+      "from": "From Folio, page",
+      "fromValue": "{{folio}}, page {{page}}",
+      "total": "Total moved",
+      "sourceGroup": "Source",
+      "targetGroup": "Target",
+      "folioLabel": "Folio {{code}} - {{room}}",
+      "consequence": "Transaction amounts do not change; the source bill balance goes down and the target bill balance goes up by exactly the moved total; guest information does not follow the transactions.",
+      "tooMany": "One move command takes at most {{max}} transactions, you selected {{n}} (including attached adjustment lines).",
+      "blockedIds": "Blocking transactions (cannot be moved): {{ids}}. Blocking rows are marked red; nothing was written.",
+      "done": "Moved {{n}} transactions.",
+      "doneAgain": "The move of {{n}} transactions was already processed by the earlier send."
+    },
+    "onBehalf": {
+      "title": "Pay for departed guest",
+      "group": "Payment on behalf",
+      "warning": "You are posting a real payment for a departed guest with staff money. Pick a cash method only if you put the cash into the drawer of the open shift.",
+      "noDebt": "The order has no bill with an amount owed (open Folios only).",
+      "confirmTitle": "Pay for the departed guest?",
+      "confirmMessage": "Post a real payment of {{amount}} ({{service}}) for the departed guest. This cannot be undone, only reversed by an opposite-sign transaction.",
+      "ok": "Confirm"
+    },
+    "payAll": {
+      "title": "Pay all bills with a balance",
+      "group": "Payment services",
+      "consequence": "Each bill with a balance gets one transaction taking it to 0; if one bill is blocked, no bill is written.",
+      "listGroup": "Bills with a balance",
+      "noBills": "The order has no bill with a non-zero balance (open Folios only).",
+      "billsLoadError": "Could not load the bills with a balance.",
+      "reload": "Reload table",
+      "hidden": "{{m}} more bills are not shown; pay them after this run.",
+      "confirmTitle": "Pay all bills with a balance?",
+      "confirmMessage": "Post transactions taking {{n}} bills to 0: collect {{collect}}, refund {{refund}}. If one bill is blocked, no bill is written.",
+      "ok": "Confirm",
+      "done": "Paid {{n}} bills.",
+      "doneAgain": "The payment of {{n}} bills was already processed by the earlier send.",
+      "col": {
+        "folio": "Folio",
+        "balance": "Balance",
+        "kind": "Transaction to post",
+        "amount": "Amount"
+      },
+      "kind": {
+        "payment": "Collect",
+        "refund": "Refund"
+      },
+      "footer": "Total collect / refund",
+      "footerCount": "{{n}} bills",
+      "refundLoadError": "Could not load the refund services"
+    },
+    "receipt": {
+      "title": "Folio payment receipt",
+      "loadError": "Could not load the Folio list",
+      "bodyError": "Could not load the receipt",
+      "chooseFolio": "Please choose a Folio",
+      "empty": "This Folio has no transactions",
+      "busy": "Working",
+      "print": "Print receipt",
+      "info": "Guest information",
+      "infoTip": "Choose a Folio and one specific page to open the guest information of the bill",
+      "allPages": "All pages",
+      "pageN": "Page {{page}}",
+      "printLogFailed": "Could not record the print, please try again.",
+      "printBlocked": "The browser blocked the print dialog; allow it and press Print receipt again.",
+      "preview": "Receipt preview",
+      "hotel": "Hotel",
+      "booking": "Booking",
+      "orderer": "Booked by",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "page": "Page",
+      "printedAt": "Printed at",
+      "groupTotal": "Group total",
+      "serviceTotal": "Total services",
+      "paidTotal": "Paid",
+      "receivableTotal": "Partner receivable",
+      "balance": "Balance",
+      "totalsGroup": "Grand total"
+    },
+    "condition": {
+      "title": "Check-out conditions",
+      "titleCancel": "Cancellation conditions",
+      "pill": {
+        "ok": "Ready",
+        "block": "Blocked",
+        "warn": "Warnings only"
+      },
+      "reload": "Check again",
+      "moreBills": "{{count}} more bills are not shown (the order has too many bills)",
+      "loadError": "Could not load the check-out conditions",
+      "reference": "The result is a reference only; Check-out checks everything again.",
+      "refreshing": "Checking again…",
+      "orderBalance": "Order balance",
+      "roomFee": "Room charge",
+      "enough": "Enough",
+      "missing": "Missing",
+      "missingNights": "missing nights {{nights}}",
+      "folio": "Folio",
+      "billsTitle": "Bill balances of Folio {{folio}}",
+      "balance": "Balance",
+      "hintCol": "Hint",
+      "owed": "Owing",
+      "surplus": "In credit",
+      "hint": {
+        "owed": "Post a payment or move a partner receivable into this page",
+        "surplus": "Refund into this page"
+      },
+      "noBills": "The Folio has no bill",
+      "issuesTitle": "Blockers",
+      "noIssue": "No blockers: Check-out is possible right now",
+      "level": {
+        "block": "Block",
+        "warn": "Warning"
+      },
+      "referenceCancel": "The result is a reference only; cancellation checks everything again.",
+      "noIssueCancel": "No blockers: the room can be cancelled right now"
+    },
+    "replace": {
+      "title": "Cancel and re-post transaction {{id}}",
+      "headLine": "Folio {{folio}} · Page {{page}} · {{service}} · System date {{date}}",
+      "inactive": "no longer in use",
+      "inactiveNote": "The service of the old transaction is no longer in use: choose another service before saving.",
+      "changed": "Changed",
+      "old": "Was: {{value}}",
+      "restore": "Restore",
+      "restoreProducts": "Restore old products",
+      "changesGroup": "Changes",
+      "noChange": "No changes yet",
+      "group": {
+        "tx": "Transaction",
+        "money": "Amount",
+        "reason": "Reason"
+      },
+      "kindFixed": "The transaction kind cannot change; to change it, cancel the transaction and post a new one.",
+      "ok": "Cancel and re-post",
+      "confirmTitle": "Transaction {{id}} will be cancelled; a new transaction will be posted",
+      "confirmMessage": "The old transaction is cancelled (opposite-sign entry); the new one is posted on the current system date. Changes:",
+      "confirmOk": "Confirm cancel and re-post",
+      "done": "Corrected: transaction {{old}} cancelled; new transaction {{new}}.",
+      "doneAgain": "Transaction {{old}} was already corrected by the earlier send; new transaction {{new}}.",
+      "loadFailed": "Could not load the transaction to correct.",
+      "notAllowedTitle": "Transaction {{id}} cannot be corrected",
+      "notAllowedFallback": "This transaction cannot be cancelled and re-posted.",
+      "chg": {
+        "service": "Service: {{from}} to {{to}}",
+        "room": "Room: {{from}} to {{to}}",
+        "bill": "Bill: {{from}} page {{fromPage}} to {{to}} page {{toPage}}",
+        "quantity": "Quantity: {{from}} to {{to}} ({{delta}})",
+        "price": "Price: {{from}} to {{to}}",
+        "discount": "Discount: {{rate}}% / {{price}}",
+        "products": "Products: changed",
+        "amount": "Amount: {{from}} to {{to}} ({{delta}})",
+        "paymentRef": "Payment reference: changed",
+        "note": "Note: changed",
+        "balance": "Bill balance ({{folio}}, page {{page}}): {{from}} to {{to}}"
+      },
+      "warn": "Transaction {{id}} will be cancelled and replaced by what you enter below."
+    },
+    "rowCode": {
+      "HOP_LE": "Valid",
+      "TRUNG": "System charge already posted",
+      "THIEU_GIA": "Missing price",
+      "THIEU_MOC_GIO": "Missing hour tier",
+      "CHUA_CO_GIO_RA": "View only, posted at check-out",
+      "PHONG_KHONG_CON_CHECKIN": "No longer checked in",
+      "CAN_XAC_NHAN_LAI": "Needs reconfirmation",
+      "ERR-DAY": "Not processed (system date changed)",
+      "ERR-BUSY": "Day close in progress",
+      "ERR-STATE": "State changed",
+      "ERR-INPUT": "Invalid input",
+      "ERR-ROW": "Unexpected error",
+      "ERR-DUP": "Processed by an earlier send",
+      "FOLIO_CLOSED": "Folio closed",
+      "NOT_CANDIDATE": "No longer matches this charge type",
+      "NOT_CONFIGURED": "Service not configured",
+      "SERVICE_ROUTE": "Service cannot be posted here",
+      "NO_PRODUCT_LINKED": "Service has no linked product",
+      "PRODUCT_INVALID": "Invalid product",
+      "QTY_INVALID": "Invalid quantity",
+      "PAGE_INVALID": "Invalid page",
+      "HOTEL_MISMATCH": "Data not found",
+      "SERVICE_INACTIVE": "Service unavailable",
+      "ROOM_STATE": "Room status does not allow posting",
+      "TOTAL_LIMIT": "Amount exceeds limit",
+      "CA_CHUA_MO": "You have no open shift",
+      "OK": "Posted"
+    },
+    "roomCharge": {
+      "title": "Room charges",
+      "loadError": "Could not load room charges",
+      "band": "System date {{date}} · Service: {{service}} · Booking {{ref}}",
+      "scope": {
+        "order": "This booking",
+        "hotel": "Whole hotel"
+      },
+      "chip": {
+        "all": "All",
+        "valid": "Valid",
+        "error": "Error",
+        "duplicate": "Duplicate"
+      },
+      "bookingFilter": "Booking reference",
+      "search": "Search",
+      "selectAll": "Select all {{n}} matching rows",
+      "clear": "Clear selection",
+      "empty": "No room stay needs charging",
+      "col": {
+        "room": "Room",
+        "booking": "Booking",
+        "folio": "Folio",
+        "inOut": "IN – OUT",
+        "price": "Price",
+        "total": "Total",
+        "status": "Status",
+        "roomOrder": "Room stay"
+      },
+      "pickAria": "Select room {{room}}",
+      "taxTitle": "Tax {{tax}} · Fee {{fee}}",
+      "valid": "Valid",
+      "prev": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {{page}}/{{pages}} · {{total}} rows",
+      "picked": "{{n}} rows selected · estimated total {{total}} · {{batches}} batches",
+      "overLimit": "One booking allows at most {{max}} rows per batch — deselect rows or choose «Whole hotel»",
+      "create": "Create transactions",
+      "confirmTitle": "Create room charges",
+      "confirmMessage": "{{n}} rows selected, estimated total {{total}}; create them? (system date {{date}}, {{batches}} batches)",
+      "confirmRetry": "Run the {{n}} unposted rows of the batch again with system date {{date}}?",
+      "nothingPicked": "Select at least one valid row",
+      "dayStopped": "The system date changed and the batch stopped; press «Continue» to confirm the new date",
+      "reconfirm": "Reconfirm {{n}} rows",
+      "backToPreview": "Back to preview",
+      "variant": {
+        "ROOM_DAY": "Per night",
+        "ROOM_HOUR": "Per hour",
+        "EAL_IN": "Early check-in fee",
+        "EAL_OUT": "Late check-out fee"
+      },
+      "rates": "Tax rate {{tax}}% · Service charge {{fee}}%"
+    },
+    "batch": {
+      "summary": "Posted {{processed}} · Skipped {{skipped}} · Errors {{errors}} · Not processed {{pending}}",
+      "duplicate": "This batch already ran on an earlier send — this is the stored result",
+      "col": {
+        "result": "Result",
+        "message": "Code and message"
+      },
+      "result": {
+        "0": "Not processed",
+        "1": "Posted",
+        "2": "Skipped",
+        "3": "Error"
+      },
+      "retry": "Retry {{n}} failed rows",
+      "continue": "Confirm new date and continue ({{n}} rows)"
+    },
+    "byRoom": {
+      "title": "Post service by room number",
+      "step": {
+        "input": "1 Enter",
+        "preview": "2 Preview",
+        "result": "3 Result"
+      },
+      "noRoom": "The booking has no checked-in room",
+      "col": {
+        "room": "Room",
+        "service": "Service",
+        "product": "Product",
+        "quantity": "Quantity",
+        "page": "Page",
+        "check": "Check"
+      },
+      "valid": "Valid · {{total}}",
+      "removeRow": "Remove row",
+      "addRow": "Add row",
+      "preview": "Preview",
+      "previewSummary": "{{n}} rows · Valid {{valid}} · Blocked {{blocked}} · total {{total}}",
+      "restart": "New batch",
+      "confirm": "Confirm and post",
+      "confirmTitle": "Post service by room number",
+      "confirmMessage": "Post {{n}} rows, total {{total}}; create them?",
+      "previewFirst": "Press «Preview» and fix every blocked row before posting"
+    },
+    "adjustAfter": {
+      "title": "Adjust after check-out or day close",
+      "loadError": "Could not load the adjustment screen",
+      "notEligibleTitle": "Cannot open",
+      "consequence": "Old transactions are not edited: every line is posted NEW to the main folio with the current system date and every touched bill must end at 0; it cannot be cancelled afterwards.",
+      "band": "Booking {{ref}} · Booking balance {{balance}} · System date {{date}}",
+      "linesGroup": "Adjustment lines",
+      "col": {
+        "kind": "Type",
+        "source": "Source transaction / service",
+        "input": "Input",
+        "total": "Amount",
+        "before": "Balance before",
+        "balancing": "Balancing",
+        "after": "Balance after"
+      },
+      "kind": {
+        "edit": "Adjustment",
+        "add": "Additional",
+        "reverse": "Payment reversal"
+      },
+      "mode": {
+        "amount": "Amount",
+        "percent": "Percent",
+        "quantity": "Quantity"
+      },
+      "realCash": "Real cash paid or received",
+      "removeLine": "Remove line",
+      "addLine": "Add additional line",
+      "recompute": "Recalculate",
+      "billsGroup": "Touched bills and balancing lines",
+      "balanceKind": {
+        "0": "Payment",
+        "2": "Refund",
+        "3": "Partner receivable"
+      },
+      "method": "Method",
+      "recomputeFirst": "Press «Recalculate» after each change; posting is enabled only when every touched bill ends at 0 and a reason is entered",
+      "ok": "Confirm adjustment",
+      "confirmTitle": "Confirm adjustment",
+      "confirmMessage": "Post {{n}} new lines to the main folio (bills {{bills}}); this cannot be cancelled. Continue?",
+      "done": "Posted {{n}} adjustment transactions"
+    },
+    "band": {
+      "aria": "Order money summary",
+      "orderer": "Booker",
+      "ordererSub": "{{n}} folios · {{k}} owing",
+      "room": "Room charges",
+      "service": "Services",
+      "byType": "By service type",
+      "cancelFee": "Cancellation fees",
+      "compensation": "Compensation",
+      "paid": "Paid",
+      "paidSub": "Partner receivable: {{debt}}",
+      "balance": "Order balance",
+      "state": {
+        "due": "Guest owes",
+        "credit": "Guest in credit — refund due",
+        "even": "Settled"
+      }
+    },
+    "byType": {
+      "count": "Txns",
+      "total": "Total",
+      "empty": "No service transactions yet"
+    },
+    "list": {
+      "aria": "Order folios",
+      "title": "Order folios ({{n}})",
+      "chipGroup": "Filter by balance",
+      "chip": {
+        "all": "All",
+        "due": "Owing",
+        "credit": "In credit",
+        "even": "Settled"
+      },
+      "pinned": "viewing"
+    },
+    "card": {
+      "main": "Main ledger",
+      "room": "Rm {{room}}",
+      "noRoom": "No room assigned",
+      "noRoomShort": "Unassigned"
+    },
+    "statusShort": {
+      "noShow": "No-show",
+      "booked": "Booked",
+      "cancel": "Cancelled",
+      "checkin": "In house",
+      "checkout": "Checked out",
+      "unknown": "Unknown"
+    },
+    "sel": {
+      "aria": "Actions on selected transactions",
+      "count": "{{n}} transactions selected",
+      "clear": "Clear selection"
+    },
+    "table": {
+      "caption": "Transactions of the selected bill",
+      "footer": "Total {{n}} rows"
+    },
+    "ctx": {
+      "writeTo": "Post to",
+      "writingTo": "Posting to",
+      "page": "Bill {{n}}",
+      "change": "Change",
+      "wholeOrder": "Whole booking",
+      "autoPicked": "auto: the booking has one occupied room",
+      "lockedTip": "The target is the Folio and bill selected on the Folio screen. To post elsewhere: close this box and pick another Folio / bill.",
+      "autoMovedTip": "This booking auto-posts to the main cash book, so this entry goes there instead of the selected folio.",
+      "hotel": "Hotel",
+      "stay": "Check-in → out",
+      "partner": "Partner"
+    },
+    "pay": {
+      "creditLine": "Bill credit {{now}} · After refund {{after}}",
+      "method": "Method",
+      "more": {
+        "title": "More: reference · note",
+        "note": "More: note"
+      },
+      "noCredit": "The guest has no credit on this page, nothing to refund",
+      "balanceWords": "Bill balance: {{now}} · After posting: {{after}}",
+      "done": "Posted {{kind}} {{amount}}. Bill balance: {{balance}}. Enter the amount for the next one."
+    },
+    "orderList": {
+      "chip": {
+        "inhouse": "In house",
+        "owing": "Owing",
+        "departure": "Departing today"
+      },
+      "chipsLabel": "Quick booking filter",
+      "chipAria": "{{label}}: {{count}} bookings",
+      "col": {
+        "rooms": "Rooms",
+        "code": "Booking",
+        "phone": "Phone",
+        "due": "Amount due",
+        "arrival": "Arrival",
+        "departure": "Departure",
+        "service": "Charges",
+        "paid": "Paid"
+      },
+      "tip": {
+        "balance": "Sum of the booking Folio balances: positive = guest owes, negative = credit"
+      },
+      "untouched": "No charges yet",
+      "hiddenOwing": "{{count}} folio(s) owe {{amount}}",
+      "searchAllPicked": "Searching all bookings — selected chips are ignored for now.",
+      "find": {
+        "room": "Room",
+        "bookingName": "Booking name",
+        "orderer": "Name",
+        "phone": "Phone",
+        "code": "Code"
+      },
+      "unassignedMore": "{{count}} room(s) not assigned",
+      "arrivalToday": "A room arrives today",
+      "departureToday": "A room departs today"
+    },
+    "path": {
+      "aria": "Path: room, folio, page"
     }
   }
 }

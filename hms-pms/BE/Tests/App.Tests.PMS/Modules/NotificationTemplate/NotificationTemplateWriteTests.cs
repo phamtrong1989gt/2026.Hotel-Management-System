@@ -225,6 +225,43 @@ public sealed class NotificationTemplateWriteTests : IDisposable
         one.Data!.BodyTemplate.Should().Be("Kính gửi {{GuestName}}");
     }
 
+    /// <summary>Danh sách CHIẾU CỘT ở SQL: câu đọc trang không chọn cột BodyTemplate (A-140); các cột lưới vẫn đủ (Mã, Tên, Tiêu đề, cờ, mốc).</summary>
+    [Fact]
+    public async Task DanhSach_SqlKhongDocCotNoiDung()
+    {
+        await _rig.CreateAsync(Rig.Dept1, "TPL_A");
+        _rig.Spy.Commands.Clear();
+
+        var list = await _rig.Request(Rig.Dept1).Service.SearchPagedAsync(new NotificationTemplateSearchPagedCommand());
+
+        list.Status.Should().BeTrue(list.Message);
+        var item = list.Data!.Single();
+        (item.Code, item.Name, item.IsActive).Should().Be(("TPL_A", "Mẫu TPL_A", true));
+        item.CreatedDate.Should().NotBe(default);
+        item.RowVersion.Should().NotBeEmpty();
+        var pageReads = _rig.Spy.Commands.Select(c => c.Sql).Where(sql => sql.Contains("FROM \"NotificationTemplate\"", StringComparison.Ordinal) && !sql.Contains("COUNT(", StringComparison.OrdinalIgnoreCase)).ToList();
+        pageReads.Should().NotBeEmpty("phép kiểm phải thấy câu đọc trang");
+        pageReads.Should().OnlyContain(sql => !sql.Contains("BodyTemplate", StringComparison.Ordinal), "lưới không đọc nội dung mẫu");
+    }
+
+    /// <summary>Lượt TẮT mẫu (SERIALIZABLE) bị chọn làm nạn nhân deadlock ⇒ câu «tải lại» dưới ô RowVersion (hộp hiện «Nạp lại»), không lỗi hệ thống, không ghi (A-140).</summary>
+    [Fact]
+    public async Task Sua_TatMau_Deadlock_BaoTaiLai_KhongGhi()
+    {
+        var id = await _rig.CreateAsync(Rig.Dept1, "TPL_A");
+        var edit = await _rig.EditOfAsync(Rig.Dept1, id);
+        edit.IsActive = false;
+        var logsBefore = _rig.Count("SELECT COUNT(*) FROM \"Log\"");
+
+        var refused = await _rig.Request(Rig.Dept1, new App.Tests.PMS.Modules.NotificationRule.NotificationRuleFakeDbException(1205)).Service.Edit(edit);
+
+        refused.Status.Should().BeFalse();
+        refused.Message.Should().Be("Dữ liệu vừa thay đổi, vui lòng tải lại rồi thử lại");
+        refused.Field.Should().Be("RowVersion");
+        _rig.Rows($"SELECT IsActive FROM \"NotificationTemplate\" WHERE Id = {id}").Should().Equal("1");
+        _rig.Count("SELECT COUNT(*) FROM \"Log\"").Should().Be(logsBefore);
+    }
+
     /// <summary>Xoá đơn: đang hoạt động ⇒ chặn; còn tham chiếu ⇒ chặn kèm tổng; sạch ⇒ xoá thật.</summary>
     [Fact]
     public async Task Xoa_ChanHoatDongVaThamChieu()

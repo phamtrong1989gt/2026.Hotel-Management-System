@@ -16,5 +16,8 @@ public sealed class EInvoiceTaxRateMapConfiguration : IEntityTypeConfiguration<E
         builder.ToTable("EInvoiceTaxRateMap", "dbo");
 
         builder.HasIndex(x => new { x.HotelId, x.TaxRate }).IsUnique().HasDatabaseName("UX_EInvoiceTaxRateMap_HotelId_TaxRate");
+
+        // Khoá lạc quan của lệnh Sửa (A-145 — dev chốt, CatalogEditStamp): UPDATE / DELETE ... WHERE UpdatedDate = <mốc đã nạp> (null ⇒ IS NULL) — ghi chen ⇒ DbUpdateConcurrencyException ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ NOT_FOUND.
+        builder.Property(x => x.UpdatedDate).IsConcurrencyToken();
     }
 }

@@ -6,4 +6,4 @@ Sổ lệch **code ↔ spec** (và FE / tài liệu / test chưa đồng bộ). 
 
 | # | Ngày | Mô tả (đã làm gì ở code) | Thiếu | Hạn | Trạng thái |
 |---|---|---|---|---|---|
-| 1 | 2026-11-22 | UI/UX đợt C: M2 / M3 chuyển dialog-xl + footer chuẩn, M3 bỏ multi-tab-dialog (một thân, không tab), dải tóm tắt bỏ kênh bán — screens.yaml / PRD §Màn hình còn ghi dialog-fullscreen KHÔNG footer | screens | 2026-11-25 | OPEN |
+| 1 | 2026-11-22 | UI/UX đợt C: M2 / M3 chuyển dialog-xl + footer chuẩn, M3 bỏ multi-tab-dialog (một thân, không tab), dải tóm tắt bỏ kênh bán — screens.yaml / PRD §Màn hình còn ghi dialog-fullscreen KHÔNG footer | screens | 2026-11-25 | DONE |

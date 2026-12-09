@@ -34,6 +34,13 @@ public class ReservationRoomPrice : IAggregateRoot, IHotelScoped
     /// <summary>Giá đã gồm thuế phí; trống = theo dịch vụ phòng-ngày (CR-14).</summary>
     public bool? IsNET { get; set; }
 
+    /// <summary>
+    /// Đêm có giá NHẬP TAY (ĐỔI 2026-12-03 theo dev — UI-06-01-14, R-06-04-17): true khi giá của đêm do người dùng nhập (tạo đơn / thêm phòng có giá tay, đêm kéo dài hoặc đêm bù lúc Check-in của
+    /// phòng-đơn giá tay, sửa giá theo đêm); đổi nhóm nguồn khách / đối tác / loại phòng (R-06-04-16, -18, -20) BỎ QUA đêm này. «Tra lại bảng giá» đặt về false.
+    /// Cột <c>bit NOT NULL DEFAULT 0</c> (script <c>2026-12-03_reservation-room-price-is-manual.sql</c>).
+    /// </summary>
+    public bool IsManual { get; set; }
+
     /// <summary>Trạng thái đồng bộ theo phòng-đơn cha (BR-M06-064).</summary>
     public EReservationRoomStatus Status { get; set; }
 

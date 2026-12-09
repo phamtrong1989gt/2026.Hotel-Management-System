@@ -1,0 +1,47 @@
+// parts/room-plan-hk-button.component.scss — CHỈ (dev góp ý #15): nút icon cỡ cố định (không đổi cỡ khi ghi / khoá — #16), màu icon theo tông buồng phòng, vòng focus của lõi. Token lõi; không !important.
+
+@use './room-plan-tones' as rp;
+
+@include rp.tones;
+
+:host { display: inline-flex; flex: none; }
+
+// Vỏ nút: nhận chuột thay cho nút `aria-disabled` (lõi tắt pointer-events của nút đó) ⇒ tooltip lý do hiện được.
+.rp-hk-wrap { display: inline-flex; border-radius: var(--g-radius-md); &.is-locked { cursor: not-allowed; } &.is-pending { cursor: progress; } }
+
+.rp-hk {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--g-space-6);
+  block-size: var(--g-space-6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--g-radius-md);
+  background: transparent;
+  color: var(--rp-ic, var(--g-color-on-surface-soft));   // sắc icon ≥ 3:1 trên nền ô (R-16)
+  cursor: pointer;
+  transition: background-color var(--g-dur-fast) var(--g-ease-out);
+
+  .mat-icon { font-size: var(--g-text-base); inline-size: 1em; block-size: 1em; line-height: 1; }
+
+  &:hover { background: var(--rp-bg, var(--g-color-surface-container-low)); }
+  &:focus-visible { outline: 2px solid var(--g-color-primary); outline-offset: 1px; }
+  // Khoá: giữ icon nhưng mờ + con trỏ cấm; vẫn đọc được lý do ở tooltip / aria.
+  // (`.rp-hk.is-*` mạnh hơn `[aria-disabled]` của lõi ⇒ giữ đúng một lớp mờ, không nhân đôi.)
+  &.is-locked { cursor: not-allowed; &:hover { background: transparent; } }   // KHÔNG mờ chồng lên icon (đã ≈ 3:1 — R-18); phân biệt bằng icon khoá + con trỏ + tooltip + một dòng note ở đầu khung
+  &.is-pending { opacity: 1; cursor: progress; }
+}
+
+// CẢM ỨNG (R-07): nút buồng phòng 44 × 44 (chuột / bút giữ 24px).
+@media (pointer: coarse) { .rp-hk { inline-size: 2.75rem; block-size: 2.75rem; } }
+
+// Icon xoay khi đang ghi; tắt xoay khi người dùng giảm chuyển động.
+.rp-spin { animation: rp-spin 1s linear infinite; }
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rp-spin { animation: none; } }
+
+// Menu (panel nằm ngoài host ⇒ chọn bằng lớp của panel).
+.rp-hk-menu__icon { color: var(--rp-ic); }
+.rp-hk-menu__now { display: inline-flex; align-items: center; gap: var(--g-space-1); margin-inline-start: auto; font-size: var(--g-text-xs); color: var(--g-color-on-surface-muted); }

@@ -18,14 +18,17 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-30 (VIBE) · `fp` = `50b1262410796a19`
+- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `abcd40a7505e267e`
 - Đã sinh: BE 60 tệp mới (50 mã + 10 test, kể cả script SSO 064) · FE 9 tệp + 1 test node (16 ca) · test `Modules/Hotel` 77 ca (tổng `App.Tests.PMS` 549/549)
-- Drift OPEN: 1
-- Quyết định chờ coder chốt: 6 (xem [decisions.md](decisions.md))
+- Sửa 2026-12-03 (review đợt 2, A-142; history đã ghi): khoá lạc quan Sửa / ChannelSync (decisions #18), Ngừng KHÔNG Serializable + deadlock ⇒ ConcurrentWrite (#17), ListStandard (#19), CF-27 bắt buộc (#20), nhãn 75 bảng (#21); test `HotelStampAndIsolationTests` (6 ca)
+- Sửa 2026-12-03 (rereview đợt 2, A-143 — điều phối ghi history): ChannelSync mang mốc + FE đổ lại form sau ChannelSync (#22), M2 «Lưu và thêm mới» không mở M3 — chấp nhận (#23), CF-27 FE thiếu ⇒ null (#24), UL14 nợ / UL27 bỏ width (#25)
+- Sửa 2026-12-03 (A-145 — review toàn bộ danh mục, chuỗi 5 cùng TaxAndServiceCharge; CHƯA có dòng history — điều phối ghi sau review ⇒ `module-session-check` S5 báo fp đổi là đúng): Sửa đổi mức mặc định kiểm lại trong giao dịch SERIALIZABLE (#27), ChannelSync chỉ TẮT khi khách sạn Ngừng (BE + FE khoá chiều Bật), hàm thuần `runChannelToggle` + test hành vi node
+- Drift OPEN: 0
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- **Phần 1 ĐÃ ĐÓNG + CHẠY THẬT OK (2026-11-22, D-20 / D-21):** SSO + PMS đã nạp dữ liệu nền, dev đăng nhập `admin` và thêm khách sạn đầu tiên (K77) thành công; việc kế: PHẦN 2 (F-02-14, F-02-15, tab 2–7 do các module sau thêm), nợ UI/UX trả sau (`ui-debt.md`), dev xác nhận A-86 / G10 / QP-5 / collation A-60.
+- **Phần 1 ĐÃ ĐÓNG + CHẠY THẬT OK (2026-11-22, D-20 / D-21):** SSO + PMS đã nạp dữ liệu nền, dev đăng nhập `admin` và thêm khách sạn đầu tiên (K77) thành công; việc kế: PHẦN 2 (F-02-14, F-02-15, tab 2–7 do các module sau thêm), nợ UI/UX trả sau (`ui-debt.md`), dev xác nhận A-86 / collation A-60 (G10 = decisions #9, QP-5 = decisions #8 đã chốt 2026-12-03). Chưa thử khoá lạc quan trên SQL Server thật / trình duyệt.
 
 ## Không đụng
 

@@ -1,0 +1,86 @@
+<!-- parts/folio-detail-box.component.html — hộp «Chi tiết giao dịch» vẽ lại 2026-12-08 (dev: «Chi tiết dịch vụ chưa được UI UX lắm»). Theo SRS F-08-01 M2 (tiêu đề + nhãn trang · Phát sinh · Tiền · Liên kết · sản phẩm · chỉ nút «Đóng»),
+     đổi cách trình bày: cột trái «Tiền» đọc như phiếu tính từ trên xuống, dòng cuối là Tổng → cột phải «Phát sinh» + «Liên kết». Thanh dev mỏng ở chân. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="receipt_long" [close]="closeFn">
+  <!-- SRS F-08-01 M2: nhãn trang ở đầu hộp (HỦY nếu trang 100); pill Nature / PaymentKind chưa vẽ — thiếu bảng nhãn [NEEDS CONFIRMATION] -->
+  @if (tx) {
+    <span class="g-badge" [class.g-badge--warn]="tx.page === cancelledPage" title-suffix>{{ (tx.page === cancelledPage ? 'folio.pageTab.cancelled' : 'folio.detail.pageBadge') | translate: { page: tx.page } }}</span>
+  }
+</g-dialog-header>
+<mat-dialog-content>
+  <div class="body-modal g-w-100 fdb">
+    @switch (loadState) {
+      @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+      @case ('error') { <g-error-state title="folio.detail.loadError" (retry)="retry()" /> }
+      @case ('missing') { <g-empty-state icon="search_off" title="folio.detail.missing" /> }
+      @default {
+        @if (tx) {
+          @if (backId !== null) {
+            <div class="g-cluster" data-fo="detail-back">
+              <g-button type="text" color="neutral" size="sm" icon="chevron_left" (click)="back()">{{ 'folio.detail.backTo' | translate: { id: '#' + backId } }}</g-button>
+            </div>
+          }
+          @if (tx.isCancelled) {
+            <div class="g-note g-note--warn" role="status"><mat-icon>cancel</mat-icon><span class="g-note__body">{{ 'folio.detail.cancelledNote' | translate }}</span></div>
+          }
+
+          @if (tx.billType === 1) {
+            <!-- Giao dịch của dịch vụ cấu hình «Theo từng sản phẩm»: sản phẩm là nội dung chính, đứng đầu -->
+            <section class="fdb-card" data-fo="detail-items">
+              <h3 class="g-h6 g-m-0 g-cluster fv-gh"><mat-icon class="g-icon-baseline">inventory_2</mat-icon><span>{{ 'folio.detail.items' | translate }}</span></h3>
+              <g-simple-table [columns]="itemColumns" [rows]="tx.items" caption="folio.detail.items" dense />
+            </section>
+          }
+
+          <div class="fdb-cols" data-fo="detail-cols">
+            <section class="fdb-card">
+              <h3 class="g-h6 g-m-0 g-cluster fv-gh"><mat-icon class="g-icon-baseline">payments</mat-icon><span>{{ 'folio.detail.groupMoney' | translate }}</span></h3>
+              <dl class="fdb-receipt">
+                @for (line of lines; track $index) {
+                  <div class="fdb-line" [class.fdb-line--final]="line.kind === 'final'">
+                    <dt>
+                      <span>{{ line.label }}</span> 
+                      @if (line.hint) { <span class="fdb-label">{{ line.hint }}</span> }
+                    </dt>
+                    <dd class="g-num">
+                      {{ line.value }}
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
+
+            <div class="fdb-side">
+              <section class="fdb-card">
+                <h3 class="g-h6 g-m-0 g-cluster fv-gh"><mat-icon class="g-icon-baseline">event</mat-icon><span>{{ 'folio.detail.groupOrigin' | translate }}</span></h3>
+                <dl class="fdb-facts">
+                  @for (f of origin; track f.label) { <div [class.fdb-facts__wide]="f.wide"><dt class="fdb-label">{{ f.label }}</dt><dd>{{ f.value }}</dd></div> }
+                </dl>
+              </section>
+              <section class="fdb-card">
+                <h3 class="g-h6 g-m-0 g-cluster fv-gh"><mat-icon class="g-icon-baseline">link</mat-icon><span>{{ 'folio.detail.groupLink' | translate }}</span></h3>
+                <dl class="fdb-facts">
+                  @for (f of links; track f.label) { <div [class.fdb-facts__wide]="f.wide"><dt class="fdb-label">{{ f.label }}</dt><dd [attr.title]="f.hint ?? null">{{ f.value }}</dd></div> }
+                </dl>
+                @if (otherIds.length || tx.replacedById) {
+                  <div class="g-cluster">
+                    @for (id of otherIds; track id) {
+                      <g-button type="text" size="sm" icon="open_in_new" (click)="openOther(id)">{{ 'folio.detail.openRelated' | translate: { id: id } }}</g-button>
+                    }
+                    @if (tx.replacedById) {
+                      <g-button type="text" size="sm" icon="open_in_new" (click)="openOther(tx.replacedById)">{{ 'folio.detail.openReplaced' | translate: { id: tx.replacedById } }}</g-button>
+                    }
+                  </div>
+                }
+              </section>
+            </div>
+          </div>
+
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeFn()">{{ 'folio.close' | translate }}</g-button>
+</mat-dialog-actions>
+@if (!data.fromMain) { <app-folio-sample-bar [nav]="data.nav" /> }

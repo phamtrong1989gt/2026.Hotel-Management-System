@@ -37,7 +37,7 @@ screens:
       - { field: name, cell: text, find: text }
       - { field: phone, cell: text, find: text, width: 130 }
       - { field: email, cell: text, find: text, width: 190 }
-      - { field: status, cell: status, preset: active, find: bool, width: 140 }
+      - { field: status, cell: status, preset: active, find: bool }   # UL27 (A-140 C8): độ rộng do lõi tính — bỏ 150px đặt tay (2026-12-03)
       - { field: address, cell: text, find: text, hidden: true }
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
@@ -53,6 +53,8 @@ screens:
   # Email cũ sai dạng (dto.emailInvalid) «Email cũ sai dạng, hãy sửa hoặc xoá». Đối tác mặc định (dto.isDefault): khoá Trạng thái + g-note «Đối tác mặc định không ngừng sử dụng được»; ẩn nút Xoá; bỏ cảnh báo thiếu MST / Địa chỉ.
   # Ô Nhóm nguồn khách rỗng danh sách: «Khách sạn chưa có nhóm nguồn khách; hãy tạo nhóm trước». Khi sửa hiện tên nhóm đang gắn (partnerGroupName) kể cả đã Ngừng.
   # Lưu ⇒ Create / Edit trước (confirmWarnings = false); phản hồi field = ConfirmWarnings ⇒ mới gọi FindDuplicates ⇒ M4; đồng ý ⇒ gửi lại confirmWarnings = true (F-03-02 luồng Thêm bước 3–4: lỗi cứng hiện trước hộp cảnh báo). Danh sách trùng rỗng ⇒ hiện câu của máy chủ, không ghi.
+  # Khoá lạc quan (A-140 C2, A-141): Sửa gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp mở (hotelChanged — lessons #25) ⇒ chặn Lưu / Xoá kèm «partner.hotelChanged».
+  # Lưới: lô ghi bắt đầu ở lượt khách sạn cũ (hotelTurn / sameTurn) ⇒ không gửi, báo «partner.hotelChanged».
   - name: PartnerForm
     type: form-dialog
     ui: { goal: "Thêm đối tác mới hoặc sửa đối tác đang chọn, cảnh báo trùng trước khi ghi.", emphasis: [partnerGroupId, code, name] }

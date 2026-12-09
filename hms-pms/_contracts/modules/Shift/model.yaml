@@ -5,7 +5,7 @@
 ##   ├─ ShiftOpeningEdit   (con, chỉ ghi thêm)      — lịch sử Sửa tiền đầu ca (R-10-01-27)
 ##   ├─ ShiftCloseRequest  (con, một Pending mỗi ca) — yêu cầu đóng ca chờ duyệt (R-10-02-27)
 ##   ├─ ShiftSetting       (liên kết, một dòng mỗi khách sạn) — sáu tham số kiểm soát ca (F-10-06)
-##   └─ ShiftDayCut        (con, chỉ ghi thêm)      — ĐỢT 1 CHỈ model + EF + repository (F-10-07 hoãn)
+##   └─ ShiftDayCut        (con, chỉ ghi thêm)      — ghi bởi bên nhận EV-10 / EV-11 (F-10-07, A-126)
 ## (đọc ngoài) ShiftCashMovement (#27 sở hữu; ở #26 chỉ model + repository, chỉ đọc) · Transaction · ShiftDefinition · TimeSystem · Hotel · CommandRequest
 ## ═══════════════════════════════════════════════════════════════════════════
 
@@ -149,7 +149,7 @@ children:
 
   - entity: ShiftDayCut
     implements: IAggregateRoot, IHotelScoped
-    relation: "ĐỢT 1 (A-104): CHỈ model + EF + repository — F-10-07 hoãn; báo cáo bàn giao chỉ đọc (R-10-05-21)"
+    relation: "CHỈ ghi thêm (R-10-07-5): INSERT bởi ShiftDayCutRecorder khi nhận EV-10 / EV-11 (F-10-07, A-126) — không UPDATE / DELETE; báo cáo bàn giao (R-10-05-21) và kiểm GATE-06 (R-10-07-33) chỉ đọc"
     fields:
       - { name: Id, type: int, key: true }
       - { name: HotelId, type: int, immutable: true }

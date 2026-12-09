@@ -10,10 +10,12 @@
 // Chỉ đọc: KHOÁ Thêm mới · Sửa · hàng loạt · Nhập Excel · XUẤT Excel (R-03-02-33 — KHÁC PartnerGroup), tooltip nút đầu trang nói đúng lý do; dải «Đang xem khách sạn <tên> (chỉ đọc)» CHỈ khi dòng đang hiện là của khách sạn khác.
 // DẢI «chưa có đối tác mặc định» (R-03-02-27): hỏi GetDefaultStatus sau mỗi lượt tải lưới; hiện cả khi chỉ đọc nhưng khi đó không kèm liên kết tạo.
 // KHÔNG tra cứu mã số thuế (R-03-02-36).
+// ĐỔI KHÁCH SẠN khi màn đang mở (A-140 C7, lessons #25 — khuôn floor): đơn vị của vai trò đổi ⇒ tăng lượt `hotelTurn` + bỏ chọn; lệnh ghi hàng loạt còn treo của lượt cũ (`sameTurn`) không gửi mà báo `partner.hotelChanged`.
 
 import { Component, Injector, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subscription } from 'rxjs';
+import { EMPTY, Observable, Subscription, takeWhile } from 'rxjs';
+import type { ContextChange } from '@core/services/role-context.service';
 import { SharedModule } from '@ui/shared.module';
 import { GEmptyStateComponent } from '@ui/states';   // SharedModule KHÔNG xuất g-empty-state — import riêng
 import {
@@ -22,6 +24,7 @@ import {
   addBtn, exportBtn, importBtn, editRow, bulkBtn, deleteBulk, exportSelectedBulk,
   cellName, cellText, cellStatus, cellCreatedDate, cellUpdatedDate, findText, findBool, findSelectApi,
 } from '@ui/base/base-main-module.component';
+import type { BatchConfirmData } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import { createGuardedBulkConfirm } from '@ui/dialogs/count-confirm/count-confirm.factory';
 import { StatusOption } from '@ui/status-chips';
 import { PARTNER_HOTEL_FILTER_API, PARTNER_HOTEL_PARAM, PARTNER_PAGE_SIZE, PartnerDTO } from './partner.model';
@@ -57,7 +60,7 @@ export class PartnerComponent extends BaseMainModuleComponent<PartnerDTO, Partne
     col('name', { cell: cellText('strong', { suffixText: { field: 'defaultTag', color: 'muted' } }), find: findText() }),
     col('phone', { width: '130px', cell: cellText(), find: findText() }),
     col('email', { width: '190px', cell: cellText(), find: findText() }),
-    col('status', { width: '150px', cell: cellStatus('active'), find: findBool() }),
+    col('status', { cell: cellStatus('active'), find: findBool() }),   // độ rộng chuẩn của cột trạng thái (lõi) — không đặt tay
     col('address', { hidden: true, cell: cellText(), find: findText() }),
     col('createdDate', { width: '150px', hidden: true, cell: cellCreatedDate() }),
     col('updatedDate', { width: '150px', hidden: true, cell: cellUpdatedDate() }),
@@ -141,13 +144,41 @@ export class PartnerComponent extends BaseMainModuleComponent<PartnerDTO, Partne
     this.cdr.markForCheck();
   }
 
+  /** Đơn vị của vai trò ứng với dữ liệu đang hiện — máy chủ suy khách sạn từ đơn vị này (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private loadedDepartment = this.roleContext.currentDepartment;
+
+  /** Số thứ tự lượt khách sạn: tăng mỗi lần đổi khách sạn; việc bắt đầu ở lượt cũ (đếm tham chiếu, hộp xác nhận, «thử lại» của lô) không được ghi / mở tiếp (A-140 C7, lessons #25). */
+  private hotelTurn = 0;
+
   /**
    * Ngữ cảnh đổi: lõi phát cả khi làm mới danh mục (`catalog`) lẫn MỌI lần làm mới tài khoản (`account`, không chỉ đổi vai trò) ⇒ không suy từ loại sự kiện mà hỏi lại khách sạn của vai trò
-   * (chỉ đọc trong lúc hỏi); chỉ khi khách sạn đó đổi mới tải lại lưới (`applyRoleHotel`).
+   * (chỉ đọc trong lúc hỏi); chỉ khi khách sạn đó đổi mới tải lại lưới (`applyRoleHotel`). Đơn vị đổi (`account`) ⇒ tăng `hotelTurn` + bỏ chọn NGAY (Id của khách sạn cũ không được gửi đi).
    */
-  protected override onContextChanged(): void {
+  protected override onContextChanged(change?: ContextChange): void {
+    const department = this.roleContext.currentDepartment;
+    if (change?.kind === 'account' && department !== this.loadedDepartment) {
+      this.loadedDepartment = department;
+      this.hotelTurn++;
+      this.selection.clear();
+    }
     this.checkingRoleHotel = true;
     this.loadHotels(true);
+  }
+
+  /**
+   * Lời gọi ghi của một thao tác hàng loạt bắt đầu ở lượt `turn`: còn đúng lượt ⇒ gọi như thường; đã đổi khách sạn ⇒ BÁO `partner.hotelChanged` rồi không gọi gì (nguồn rỗng — hộp lô đóng không im lặng).
+   * Tham số: `turn` lượt lúc bắt đầu; `call` tạo lời gọi ghi.
+   */
+  private sameTurn<R>(turn: number, call: () => Observable<R>): Observable<R> {
+    if (turn === this.hotelTurn) return call();
+    this.gSnack.warn({ title: this.translate.instant('partner.hotelChanged') });
+    return EMPTY;
+  }
+
+  /** Mọi hộp xác nhận hàng loạt của lớp nền (ở màn này: Xoá hàng loạt): đồng ý hoặc «thử lại» sau khi đã đổi khách sạn thì KHÔNG gửi Id của khách sạn cũ. Tham số như lớp nền. */
+  protected override confirmBulk(label: string, dialogData: BatchConfirmData, apiCall: (ids: any[], note?: string) => Observable<any>): void {
+    const turn = this.hotelTurn;
+    super.confirmBulk(label, dialogData, (ids, note) => this.sameTurn(turn, () => apiCall(ids, note)));
   }
 
   /** Lượt gọi lưới của lớp nền: nhớ khách sạn đang hỏi (đúng lúc gửi) để chốt khi dữ liệu về. */
@@ -291,16 +322,18 @@ export class PartnerComponent extends BaseMainModuleComponent<PartnerDTO, Partne
   bulkActivate() {
     const ids = this.selectedIds();
     if (!ids.length || this.readOnly) return;
-    this.runBulk(this.translate.instant('partner.bulkActivate'), ids, (rows) => this.service.batchActivate(rows));
+    const turn = this.hotelTurn;
+    this.runBulk(this.translate.instant('partner.bulkActivate'), ids, (rows) => this.sameTurn(turn, () => this.service.batchActivate(rows)));
   }
 
   /** Đặt Ngừng sử dụng hàng loạt: xác nhận thường (`bulkAction`) rồi BatchDeactivate; không đếm tham chiếu (thao tác đơn không đòi). */
   bulkDeactivate() {
     if (!this.selectedIds().length || this.readOnly) return;
+    const turn = this.hotelTurn;
     this.bulkAction(
       this.translate.instant('partner.bulkDeactivate'),
       (n) => this.translate.instant('partner.bulkDeactivateConfirm', { n }),
-      (rows) => this.service.batchDeactivate(rows),
+      (rows) => this.sameTurn(turn, () => this.service.batchDeactivate(rows)),
     );
   }
 
@@ -311,12 +344,13 @@ export class PartnerComponent extends BaseMainModuleComponent<PartnerDTO, Partne
   async bulkDeleteChecked() {
     const ids = this.selectedIds();
     if (!ids.length || this.readOnly) return;
+    const turn = this.hotelTurn;
     await this.deleteGuard.run({
       ids,
-      countApi: (rows) => this.service.countReferencesBatch(rows),
+      countApi: (rows) => this.service.countReferencesBatch(rows).pipe(takeWhile(() => turn === this.hotelTurn)),
       i18nPrefix: 'partner.confirm.deleteBulk',
       lineParams: (row) => bulkLineParams(row),
-      proceed: () => this.bulkDelete(),
+      proceed: () => { if (turn === this.hotelTurn) this.bulkDelete(); },   // đổi khách sạn trong lúc đếm / hộp cảnh báo mở ⇒ không mở hộp xoá (confirmBulk còn chặn lần nữa)
     });
   }
 

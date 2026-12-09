@@ -1,0 +1,105 @@
+<!-- receipt/folio-receipt-dialog.component.html — M20 «Hộp Phiếu thanh toán Folio» (detail-dialog, dialog-xl, CHỈ ĐỌC; F-08-07). UI/UX HOÃN (ui-debt.md UI-08-07-1): g-card + g-table + ct-field có sẵn, KHÔNG SCSS riêng.
+     Đầu hộp: «Thông tin khách» + «In phiếu». Thân: lỗi ghi nhận in (đầu thân) → hàng chọn (Folio · Trang) → khung xem trước (tiêu đề, «không có giá trị hoá đơn», đầu phiếu, từng trang bill, tổng cộng). Footer chỉ «Đóng». -->
+<g-dialog-header [data]="data" [title]="titleText" icon="print" [close]="close.bind(this)" [actions]="headerActions" [roleCheck]="hasRole.bind(this)" />
+<mat-dialog-content>
+  <div class="body-modal g-w-100">
+    @if (printNote) {
+      <!-- NOFIELD-OK: phiếu không in được — hộp xem, không có ô nhập -->
+      <div class="g-note g-note--error" role="alert"><mat-icon>print_disabled</mat-icon><span class="g-note__body">{{ printNote }}</span></div>
+    }
+    @if (listState === 'loading') {
+      <g-skeleton [rows]="3" />
+    } @else if (listState === 'error') {
+      <g-error-state title="folio.receipt.loadError" (retry)="loadFolios()" />
+    } @else {
+      <form [formGroup]="form" autocomplete="off">
+        <div class="g-form-row g-form-row--2">
+          <ct-field type="select" [options]="controlOptions.folioKey" [dataSource]="folioOptions" valueField="id" nameField="name" [isNumber]="true" />
+          <ct-field type="select" [options]="controlOptions.page" [dataSource]="pageOptions" valueField="id" nameField="name" [isNumber]="true" />
+        </div>
+      </form>
+      @switch (bodyState) {
+        @case ('idle') { <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ 'folio.receipt.chooseFolio' | translate }}</span></div> }
+        @case ('loading') { <g-skeleton [rows]="8" height="28px" /> }
+        @case ('error') { <g-error-state title="folio.receipt.bodyError" (retry)="loadBody()" /> }
+        @default {
+          @if (body) {
+            <article class="g-card" [attr.aria-label]="'folio.receipt.preview' | translate">
+              <h2 class="g-h5 g-m-0">{{ body.title }}</h2>
+              <p class="g-text--muted g-m-0">{{ body.disclaimer }}</p>
+              <p class="g-m-0 g-cluster">
+                <span>{{ 'folio.receipt.hotel' | translate }}: <span class="g-text--strong">{{ body.hotelName }}</span></span>
+                <span>{{ 'folio.receipt.booking' | translate }}: <span class="g-text--strong">{{ body.bookingReference }}</span></span>
+                <span>{{ 'folio.receipt.orderer' | translate }}: <span class="g-text--strong">{{ body.ordererFullName }}</span></span>
+              </p>
+              <p class="g-m-0 g-cluster">
+                <span>{{ body.folioLabel }}</span>
+                <span>{{ 'folio.receipt.checkIn' | translate }}: {{ (body.checkInTime | date: 'dd/MM/yyyy HH:mm') ?? '—' }}</span>
+                <span>{{ 'folio.receipt.checkOut' | translate }}: {{ (body.checkOutTime | date: 'dd/MM/yyyy HH:mm') ?? '—' }}</span>
+                <span>{{ 'folio.receipt.page' | translate }}: {{ body.page ?? ('folio.receipt.allPages' | translate) }}</span>
+                <span>{{ 'folio.receipt.printedAt' | translate }}: {{ body.printedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              </p>
+              @if (body.isEmpty) {
+                <div class="g-note g-note--info" role="status"><mat-icon>info</mat-icon><span class="g-note__body">{{ body.emptyMessage || ('folio.receipt.empty' | translate) }}</span></div>
+              }
+              @for (section of body.sections; track section.page) {
+                <section class="g-fg">
+                  <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">receipt_long</mat-icon><span>{{ 'folio.receipt.pageN' | translate: { page: section.page } }}</span></h3>
+                  @if (infoLines(section).length > 0) {
+                    <div class="g-note g-note--info" role="status">
+                      <mat-icon>person</mat-icon>
+                      <span class="g-note__body">
+                        @for (line of infoLines(section); track line.key) { <span class="g-cluster"><span class="g-text--muted">{{ ('folio.' + line.key) | translate }}:</span> {{ line.value }}</span> }
+                      </span>
+                    </div>
+                  }
+                  @for (group of section.groups; track group.serviceTypeName) {
+                    <p class="g-text--strong g-m-0">{{ group.serviceTypeName }}</p>
+                    <table class="g-table" role="grid">
+                      <thead>
+                        <tr>
+                          <th>{{ 'folio.col.dateSystem' | translate }}</th><th>{{ 'folio.col.service' | translate }}</th><th>{{ 'folio.col.quantity' | translate }}</th><th>{{ 'folio.col.price' | translate }}</th>
+                          <th>{{ 'folio.col.totalDiscount' | translate }}</th><th>{{ 'folio.col.totalService' | translate }}</th><th>{{ 'folio.col.totalTax' | translate }}</th><th>{{ 'folio.col.total' | translate }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (line of group.lines; track line.id) {
+                          <tr>
+                            <td>{{ line.dateSystem | date: 'dd/MM/yyyy' }}</td><td>{{ line.serviceName }}</td><td>{{ line.quantity }}</td><td>{{ money(line.price) }}</td>
+                            <td>{{ money(line.totalDiscount) }}</td><td>{{ money(line.totalService) }}</td><td>{{ money(line.totalTax) }}</td><td [class.g-text--error]="line.total < 0">{{ money(line.total) }}</td>
+                          </tr>
+                          @for (item of line.items; track $index) {
+                            <tr class="g-text--muted"><td></td><td>— {{ item.productName }}</td><td>{{ item.quantity }}</td><td>{{ money(item.price) }}</td><td colspan="3"></td><td>{{ money(item.total) }}</td></tr>
+                          }
+                        }
+                      </tbody>
+                      <tfoot><tr><td colspan="7" class="g-text--strong">{{ 'folio.receipt.groupTotal' | translate }}</td><td class="g-text--strong">{{ money(group.total) }}</td></tr></tfoot>
+                    </table>
+                  }
+                  @if (body.sections.length > 1) {
+                    <p class="g-m-0 g-cluster">
+                      <span>{{ 'folio.receipt.serviceTotal' | translate }}: {{ money(section.serviceTotal) }}</span>
+                      <span>{{ 'folio.receipt.paidTotal' | translate }}: {{ money(section.paidTotal) }}</span>
+                      <span>{{ 'folio.receipt.receivableTotal' | translate }}: {{ money(section.receivableTotal) }}</span>
+                      <span class="g-text--strong">{{ 'folio.receipt.balance' | translate }}: {{ money(section.balance) }}</span>
+                    </p>
+                  }
+                </section>
+              }
+              <section class="g-fg">
+                <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">summarize</mat-icon><span>{{ 'folio.receipt.totalsGroup' | translate }}</span></h3>
+                <p class="g-m-0">{{ 'folio.receipt.serviceTotal' | translate }}: <span class="g-text--strong">{{ money(body.serviceTotal) }}</span></p>
+                <p class="g-m-0">{{ 'folio.receipt.paidTotal' | translate }}: <span class="g-text--strong">{{ money(body.paidTotal) }}</span></p>
+                <p class="g-m-0">{{ 'folio.receipt.receivableTotal' | translate }}: <span class="g-text--strong">{{ money(body.receivableTotal) }}</span></p>
+                <p class="g-m-0">{{ 'folio.receipt.balance' | translate }}: <span class="g-text--strong">{{ money(body.balance) }}</span></p>
+              </section>
+            </article>
+          }
+        }
+      }
+    }
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'folio.close' | translate }}</g-button>
+</mat-dialog-actions>

@@ -1,0 +1,34 @@
+<!-- parts/rh-body.component.html — một khối xếp dọc (2 ô nhập < 5, không chia nhóm): trạng thái trước, ghi chú sau (thứ tự Tab). -->
+<div class="g-field">
+  <p class="g-field__note"><strong>{{ 'room-plan.hk.dialog.status' | translate }}</strong></p>
+  <app-rh-status-tiles [value]="status()" [current]="storedStatus()" [disabled]="statusDisabled()" (pick)="statusPick.emit($event)" />
+  <p class="g-field__note rh-body__line">
+    @if (hasDetail() && updatedAt(); as at) { {{ 'room-plan.hk.dialog.lastUpdated' | translate: { at: (at | date: 'dd/MM/yyyy HH:mm') } }} } @else { &nbsp; }
+  </p>
+</div>
+<div class="rh-body__detail">
+  <div class="rh-body__fields" [class.is-covered]="!!loadError()">
+    <div class="g-field rh-body__note">
+      <ct-field type="textarea" [options]="noteOptions()" [rows]="3" />
+      <p class="g-field__note">{{ noteCount() }}/{{ noteMax() }} · {{ 'room-plan.hk.dialog.noteKeep' | translate }}</p>
+      @if (skeleton()) {
+        <g-skeleton class="rh-body__skel" [rows]="3" height="10px" gap="var(--g-space-2)" lastWidth="55%" />
+      }
+    </div>
+    <div class="g-field">
+      <p class="g-field__note g-cluster g-cluster--between"><strong>{{ 'room-plan.hk.dialog.advancedNotes' | translate }}</strong><span>{{ 'room-plan.hk.dialog.advancedHint' | translate }}</span></p>
+      <div class="rh-body__adv g-scroll" [attr.tabindex]="advancedNotes().length > 3 ? 0 : null">
+        @if (hasDetail()) {
+          @for (name of advancedNotes(); track $index) {
+            <span class="g-badge g-badge--info">{{ name }}</span>
+          } @empty {
+            <span class="g-field__note">{{ 'room-plan.hk.dialog.noAdvancedNotes' | translate }}</span>
+          }
+        }
+      </div>
+    </div>
+  </div>
+  @if (loadError(); as text) {
+    <g-error-state class="rh-body__cover" [compact]="true" icon="cloud_off" [title]="text" [retryLabel]="'room-plan.load.retry' | translate" (retry)="retry.emit()" />
+  }
+</div>

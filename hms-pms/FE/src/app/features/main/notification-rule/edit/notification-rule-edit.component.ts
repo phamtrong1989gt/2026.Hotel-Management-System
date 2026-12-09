@@ -47,6 +47,8 @@ export class NotificationRuleEditComponent
   timing: TimingRule = timingRule([], null);
   /** Đã nạp được bản đầy đủ (GetById) khi sửa. */
   detailLoaded = false;
+  /** Câu ERR-STATE của máy chủ khi bản đang sửa đã bị người khác đổi; rỗng = không (dải «Nạp lại», A-145 — khuôn notification-template). */
+  staleMessage = '';
   /** Đã nạp xong danh sách mẫu của (loại, kênh) hiện tại. */
   templatesLoaded = false;
 
@@ -118,12 +120,6 @@ export class NotificationRuleEditComponent
   get noTemplate(): boolean {
     const raw = this.form?.getRawValue();
     return !!raw && noTemplateAvailable(raw.triggerCode, raw.channel, this.templateList, this.templatesLoaded);
-  }
-
-  /** Lỗi máy chủ của ô chọn (ô chọn của khung không tự hiện khoá `server`). */
-  serverError(name: string): string {
-    const value = this.form?.get(name)?.errors?.['server'];
-    return typeof value === 'string' ? value : '';
   }
 
   /** Nạp danh mục loại / kênh / luật số nhắc của máy chủ (GET Catalog) rồi dựng lại các ô phụ thuộc. */
@@ -262,7 +258,12 @@ export class NotificationRuleEditComponent
       read: (response) => (response ? this.responseAdapter.mutation(response) : { ok: true }),
       ask: (message) => this.askWarnings(message),
     });
-    return this.closed || this.hotelChanged ? null : outcome.response;
+    if (this.closed || this.hotelChanged) return null;
+    if (outcome.stale !== undefined) {
+      this.staleMessage = outcome.stale;
+      this.cdr.markForCheck();
+    }
+    return outcome.response;
   }
 
   /** M6 «Xác nhận cảnh báo» (nút Xác nhận / Từ chối). `message` = các câu của máy chủ, mỗi câu một dòng. */
@@ -273,10 +274,11 @@ export class NotificationRuleEditComponent
     return (await firstValueFrom(ref.afterClosed(), { defaultValue: false })) === true;
   }
 
-  /** «Nạp lại» (lần nạp đầu lỗi): bỏ chữ đang gõ, lấy bản mới nhất. */
+  /** «Nạp lại» (bị báo ERR-STATE, hoặc lần nạp đầu lỗi): bỏ chữ đang gõ, lấy bản mới nhất kèm mốc mới. */
   async reload(): Promise<void> {
     this.form.markAsPristine();
-    await this.reloadDetailAfterCreate();
+    const outcome = await this.reloadDetailAfterCreate();
+    if (outcome === 'loaded') this.staleMessage = '';
     this.cdr.markForCheck();
   }
 

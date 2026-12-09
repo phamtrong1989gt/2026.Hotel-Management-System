@@ -74,6 +74,19 @@ public sealed class FolioReadTests : IDisposable
     }
 
     [Fact]
+    public async Task GetFolio_PhongChuaGanSo_MaPhongDeTrong_TimDuocBangChuChuaGan_KhongLayMain()
+    {
+        var request = _rig.Request(FolioRig.Owner);
+
+        var all = await request.Service.GetFolio(new FolioOverviewQuery { ReservationId = _rig.Reservation });
+        var found = await request.Service.GetFolio(new FolioOverviewQuery { ReservationId = _rig.Reservation, Search = "chưa gán" });
+
+        all.Status.Should().BeTrue(all.Message + request.Errors);
+        all.Data.Folios.Single(x => x.FolioKey == _rig.Room).RoomCode.Should().BeNull("giao diện tự đặt chữ «Chưa gán phòng»");
+        found.Data.Folios.Should().ContainSingle("MAIN không phải phòng chưa gán").Which.FolioKey.Should().Be(_rig.Room);
+    }
+
+    [Fact]
     public async Task SourceShiftClosed_ChiTrueChoTienMatThuocCaDaChot_KhongLoSoCuaCa()
     {
         var shiftA = await _rig.Shift.OpenAsync(FolioRig.Owner, 1_000_000m);

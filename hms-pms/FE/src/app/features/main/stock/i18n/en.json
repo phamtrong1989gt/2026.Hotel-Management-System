@@ -1,0 +1,184 @@
+{
+  "stock": {
+    "title": "Stock on hand",
+    "title-l": "Stock on hand",
+    "modal-create": "Receive stock",
+    "tabs": {
+      "inventory": "Stock on hand",
+      "movement": "Stock ledger",
+      "reconciliation": "Stock reconciliation",
+      "autoLines": "Automatic stock lines",
+      "integrity": "Stock integrity checks"
+    },
+    "productName": "Product",
+    "warehouseName": "Warehouse",
+    "unitName": "Unit",
+    "stock": "Stock on date",
+    "minimumInventory": "Minimum",
+    "maximumInventory": "Maximum",
+    "level": "Status",
+    "date": "Date",
+    "type": "Type",
+    "quantity": "Quantity",
+    "stockChange": "Stock change",
+    "isAuto": "Source",
+    "transferId": "Transfer slip",
+    "note": "Note",
+    "createdUser": "Created by",
+    "createdDate": "Created at",
+    "sourceKind": "Line source",
+    "transactionId": "Transaction",
+    "referenceTransactionItemId": "Transaction item",
+    "transactionDate": "Transaction business date",
+    "serviceName": "Service",
+    "itemQuantity": "Item quantity",
+    "page": "Page",
+    "stoppedSuffix": "(inactive)",
+    "noSystemDate": "The hotel has no system date yet",
+    "chipsLabel": "Filter by status",
+    "chipAria": "{{name}}: {{count}} products",
+    "asOfDate": "As of date",
+    "warehouseFilter": "Warehouse",
+    "allWarehouses": "All warehouses",
+    "byWarehouse": "Show per warehouse",
+    "futureHint": "No movements after the business date yet; the stock shown is the current stock.",
+    "thresholdNote": "Thresholds belong to the product.",
+    "empty": "The hotel has no stock-tracked products yet.",
+    "emptyHint": "Turn on stock tracking for products in the Product catalog (the hotel settings must allow stock management).",
+    "emptyFiltered": "No products match the filter.",
+    "emptyClear": "Clear filters",
+    "loadError": {
+      "title": "Could not load stock on hand",
+      "hint": "If the message says the current role has no hotel, pick a role that belongs to a hotel and retry."
+    },
+    "viewMovement": "View movements",
+    "receive": "Receive stock",
+    "transfer": "Transfer stock",
+    "count": "Stock count",
+    "view": "View",
+    "viewStock": "View stock",
+    "viewTransaction": "View transaction",
+    "noTransaction": "The source transaction of this stock line was not found",
+    "openFix": "Open fix location",
+    "refresh": "Refresh",
+    "close": "Close",
+    "retry": "Retry",
+    "useNewDate": "Use new date",
+    "systemUser": "System",
+    "unknownUser": "Unknown",
+    "cancelledPage": "Cancelled",
+    "levels": {
+      "0": "Not tracked",
+      "1": "Negative stock",
+      "2": "Below minimum",
+      "3": "Above maximum",
+      "4": "Normal"
+    },
+    "types": {
+      "0": "Stock in",
+      "1": "Stock out",
+      "2": "Adjustment"
+    },
+    "sources": {
+      "0": "Manual",
+      "1": "Automatic"
+    },
+    "sourceKinds": {
+      "0": "Sale",
+      "1": "Partial return",
+      "2": "Sale cancelled",
+      "3": "Return cancelled"
+    },
+    "issueLevels": {
+      "0": "Block",
+      "1": "High warning",
+      "2": "Warning with reason",
+      "3": "Warning"
+    },
+    "movement": {
+      "title": "Stock ledger",
+      "chipsLabel": "Filter by type",
+      "empty": "No stock movements yet.",
+      "emptyFiltered": "No movements match the filter.",
+      "loadError": "Could not load the stock ledger"
+    },
+    "movementDetail": {
+      "title": "{{type}} · {{product}} · {{date}}",
+      "groupMovement": "Movement",
+      "groupSource": "Source",
+      "groupRecord": "Record"
+    },
+    "reconciliation": {
+      "title": "Stock reconciliation",
+      "empty": "No automatic stock lines yet.",
+      "emptyFiltered": "No automatic stock lines match the filter.",
+      "loadError": "Could not load automatic stock lines"
+    },
+    "reconciliationDetail": {
+      "title": "Stock line {{id}} · {{product}}",
+      "groupLine": "Stock line",
+      "groupSource": "Source transaction"
+    },
+    "integrity": {
+      "title": "Stock reconciliation",
+      "checkDate": "Check date",
+      "currentStateNote": "This check uses the current state.",
+      "checkCode": "Check",
+      "issueCode": "Issue code",
+      "level": "Day close level",
+      "message": "Message",
+      "date": "Date",
+      "productName": "Product",
+      "userId": "Performed by",
+      "objectId": "Object",
+      "actedAt": "Recorded at",
+      "groupIssue": "Issue",
+      "detailTitle": "{{check}} · {{issue}}",
+      "empty": "No issues on {{date}}.",
+      "emptyFiltered": "No issues match the filter.",
+      "loadError": "Could not run the stock integrity checks"
+    },
+    "detail": {
+      "missing": "Record not found",
+      "loadError": "Could not load the stock line",
+      "loadErrorHint": "Check the connection and retry."
+    },
+    "form": {
+      "productId": "Product *",
+      "warehouseId": "Warehouse *",
+      "quantity": "Quantity *",
+      "expectedDate": "Date",
+      "note": "Note"
+    },
+    "productPlaceholder": "Select a product",
+    "productSearch": "Type a product code or name",
+    "sectionWhere": "Receive into",
+    "sectionHowMuch": "Quantity received",
+    "stockCurrent": "Current stock in {{warehouse}}",
+    "stockAfter": "Stock after receiving",
+    "stillNegative": "This warehouse is still negative after receiving.",
+    "openingHint": "The product has no stock movements yet; this receipt is the opening stock.",
+    "stockFailed": "Could not read the stock",
+    "contextFailed": "Could not load the system date and warehouses",
+    "saveFailed": "Could not receive stock, please try again",
+    "success": "Received {{quantity}} {{unit}} {{product}} into {{warehouse}}",
+    "saved": "Stock received",
+    "duplicate": {
+      "same": "This receipt was already recorded by a previous submission: {{quantity}} {{unit}} {{product}} into {{warehouse}} on {{date}}. Nothing more was recorded.",
+      "check": "A previous submission was recorded: {{quantity}} {{unit}} {{product}} into {{warehouse}} on {{date}}. The current entry was NOT recorded; check the stock and press «Receive stock» if you still need to receive.",
+      "unknown": "A previous submission was recorded. The current entry was NOT recorded; check the stock ledger before receiving again."
+    },
+    "err": {
+      "productRequired": "Please select a product.",
+      "warehouseRequired": "Please select a warehouse.",
+      "quantityPositive": "Quantity received must be greater than 0",
+      "quantityTooLarge": "Quantity received is at most 9,999,999.999",
+      "quantityScale": "Quantity received allows at most 3 decimal places",
+      "noteTooLong": "The note is at most 500 characters.",
+      "range": "The start date cannot be after the end date."
+    },
+    "helpBody": "Stock shows the stock of each product (all warehouses or per warehouse, on any date) with its status against thresholds, the stock ledger, receiving goods into a warehouse, and reconciliation of the stock lines written automatically when products are sold plus the stock integrity checks of the day close. The ledger is append-only: no edit, no delete.",
+    "warehouseId": "Warehouse",
+    "expectedDate": "Date"
+  }
+}

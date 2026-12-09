@@ -1,0 +1,407 @@
+// housekeeping-batch.component.ts — M3 «Hộp đặt trạng thái cho nhiều phòng» (screens.yaml HousekeepingBatchDialog: dialog-xl, HAI trạng thái trong một hộp — UI-05-03-4) + M4 «Xác nhận tiếp tục lô» (HousekeepingResumeConfirm, confirm dialog-md).
+// F-05-03 R-05-03-15…21: Chọn (trạng thái đích*, «Đã chọn N phòng; hệ thống tự chia lô tối đa CF-10 phòng», ghi chú không đổi) → Xác nhận = MỘT RequestId cho mỗi NỘI DUNG gửi (bấm lại đúng nội dung giữ mã — `RequestIntent`, lessons #22),
+// ExpectedDate = ngày hệ thống D (GetContext), giá trị mong đợi từng phòng = giá trị ĐANG HIỆN. Kết quả: dải tóm tắt bốn kết quả, bảng gộp mọi lô (g-simple-table của lõi, phân trang 100 — UI-05-03-8),
+// «Thử lại [n] dòng lỗi» · «Tiếp tục» (lô Dừng do ERR-DAY ⇒ M4 nêu ngày cũ / mới + số dòng) · «Sao chép danh sách lỗi» · Đóng (lô đang chạy vẫn chạy — UI-05-03-9).
+// Mất phản hồi / 5xx ⇒ nói «chưa nhận được kết quả» (Thử lại / Tiếp tục đọc lại bảng); máy chủ TỪ CHỐI (4xx) ⇒ nói lý do; phòng đã đổi tiếp sau lô, hoặc lần Thử lại / Tiếp tục trước đã chạy mà còn dòng lỗi ⇒ chỉ BÁO, không tự gửi lại (R-05-03-20).
+// Cần đọc lại bảng thì báo NGAY (lượt đọc có thể chậm / treo), đọc xong báo LẠI vì thông báo chung của lượt đọc hỏng có thể đã đè — trừ khi đã có lệnh lô mới; nút còn khoá trong lúc đọc.
+// Đóng hộp lúc đang gửi mà lệnh hỏng vẫn phải báo (cùng khách sạn): lõi không toast thay (RAW_ERROR) và hộp đã hứa «lô vẫn đang chạy».
+// KHÔNG dùng confirmBulk / BulkResultDialog của khung (chỉ Thành công / Lỗi — F-05-03 UI-05-03-4). Lô chạy ĐỒNG BỘ trong một yêu cầu (decisions #6) ⇒ «đang xử lý» thay thanh X/Y.
+
+import { Component, OnInit, OnDestroy, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
+import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Validators } from '@angular/forms';
+import { Observable, firstValueFrom } from 'rxjs';
+import type { SimpleTableColumn } from '@ui/simple-table';
+import { SharedModule } from '@ui/shared.module';
+import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
+import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
+import { RequestIntent } from '../../../shared/request-intent.util';
+import type { ContextChange } from '@core/services/role-context.service';
+import {
+  BATCH_ERROR, BATCH_NOT_PROCESSED, BATCH_PROCESSED, BATCH_STOPPED_BY_DAY, HK_STATUS_ICONS, HOUSEKEEPING_RESULT_PAGE,
+  HousekeepingBatchDialogData, HousekeepingBatchItemDTO, HousekeepingBatchResultDTO, HousekeepingContextDTO, HousekeepingRoomDTO, HousekeepingUpdateCommand,
+} from '../housekeeping.model';
+import { HousekeepingService } from '../housekeeping.service';
+import {
+  BatchOutcomeKind, batchFingerprint, buildBatchItems, canResume, canRetry, changedSince, dayStoppedRows, errorListText, errorRows, pageOf, readBatchOutcome,
+  rowCommands, settlesIntent, showDate, toDateOnly,
+} from '../housekeeping.util';
+import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
+
+/** Kho giữ lần chờ KHÔNG lưu qua tải lại trang (lệnh lô tự phục hồi bằng GetBatch / gửi lại cùng mã trong phiên). */
+const NO_STORAGE = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
+
+/** Khoá câu báo riêng của «Thử lại» / «Tiếp tục»: mất phản hồi · lần trước đã chạy mà còn dòng lỗi. */
+const RETRY_TEXT = { noResult: 'housekeeping.batch.retryNoResult', ranBefore: 'housekeeping.batch.retryRanBefore' };
+const RESUME_TEXT = { noResult: 'housekeeping.batch.resumeNoResult', ranBefore: 'housekeeping.batch.resumeRanBefore' };
+
+/** Kết cục mà bảng đang hiện có thể đã cũ ⇒ đọc lại (GetBatch); lỗi chung cũng vậy vì không biết đã ghi tới đâu. */
+const REREAD_KINDS: readonly BatchOutcomeKind[] = ['dayChanged', 'stateInvalid', 'running', 'incomplete', 'error'];
+
+/** Số lệnh lô đã gửi trong phiên, tính MỌI hộp: câu báo lại muộn của lệnh cũ không được đè lên kết quả của lệnh mới. */
+let commandsSent = 0;
+
+/** Cột bảng kết quả (UI-05-03-8): STT dòng · Lô · Phòng · Kết quả · Lý do hoặc mã · Trạng thái hiện tại. */
+const RESULT_COLUMNS: readonly SimpleTableColumn<HousekeepingBatchItemDTO>[] = [
+  { key: 'itemNo', label: 'housekeeping.batch.colItemNo', type: 'number', width: '5rem' },
+  { key: 'batchNo', label: 'housekeeping.batch.colBatch', type: 'number', width: '4rem' },
+  { key: 'roomCode', label: 'housekeeping.batch.colRoom', mono: true, width: '8rem' },
+  { key: 'result', label: 'housekeeping.batch.colResult', width: '9rem' },
+  { key: 'resultCode', label: 'housekeeping.batch.colReason' },
+  { key: 'currentStatus', label: 'housekeeping.batch.colCurrent', width: '12rem' },
+];
+
+@Component({
+  selector: 'app-housekeeping-batch',
+  templateUrl: './housekeeping-batch.component.html',
+  imports: [SharedModule],
+  providers: [HousekeepingService],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: true,
+})
+export class HousekeepingBatchComponent
+  extends BaseDialogModuleComponent<HousekeepingRoomDTO, HousekeepingUpdateCommand, HousekeepingService>
+  implements OnInit, OnDestroy {
+  override modulePrefix = 'housekeeping';
+
+  readonly columns = RESULT_COLUMNS;
+  readonly statusIcons = HK_STATUS_ICONS;
+  readonly resultKeys = { NotProcessed: BATCH_NOT_PROCESSED, Processed: BATCH_PROCESSED, Error: BATCH_ERROR };
+
+  /** Trạng thái hộp: Chọn → Kết quả. */
+  step: 'choose' | 'result' = 'choose';
+
+  /** Ngữ cảnh (ngày hệ thống D, CF-10). */
+  context: HousekeepingContextDTO | null = null;
+
+  /** Bảng kết quả gộp hiện tại. */
+  result: HousekeepingBatchResultDTO | null = null;
+
+  /** Mã ý định GỐC của lô (để Thử lại / Tiếp tục / GetBatch). */
+  rootRequestId = '';
+
+  /** Đang gửi một lệnh (khoá nút). */
+  running = false;
+
+  /** Trang của bảng kết quả (0-based). */
+  page = 0;
+
+  /** Các dòng của bảng đang hiện mà phòng đã đổi sang trạng thái khác sau khi lô xử lý (`changedSince`). */
+  changed: ReadonlySet<HousekeepingBatchItemDTO> = new Set<HousekeepingBatchItemDTO>();
+
+  /**
+   * Ý định THEO NỘI DUNG gửi (Xác nhận: đích · ngày · phòng + giá trị mong đợi; Thử lại / Tiếp tục: lô gốc · ngày · dòng + giá trị đang hiện). Bấm lại đúng nội dung thì giữ MỘT mã (lessons #22), nội dung khác là mã khác:
+   * máy chủ không so nội dung của một mã đã dùng, nên mã còn chờ mà mang sang nội dung khác sẽ nhận lại kết quả CŨ và không ghi gì (R-05-03-20).
+   */
+  private readonly intents = new Map<string, RequestIntent>();
+
+  /** Hộp đã đóng (dừng xử lý kết quả về muộn — lessons #25). */
+  private closed = false;
+
+  /** Dựng hộp lô: TOKEN lớp service cho lớp nền; form một ô Trạng thái đích (bắt buộc). Tham số: dialogRef, dữ liệu mở hộp (các phòng đã chọn + quyền), injector. */
+  constructor(
+    dialogRef: MatDialogRef<HousekeepingBatchComponent>,
+    @Inject(MAT_DIALOG_DATA) public override data: { dto: HousekeepingBatchDialogData; roleKey: any; modulePrefix: string; moduleName: string; command: null },
+    injector: Injector,
+  ) {
+    super(injector, HousekeepingService, dialogRef);
+    this.form = this.fb.group({ targetStatus: [null, [Validators.required]] });   // R-05-03-16 — MỘT trạng thái đích
+  }
+
+  /** Mở hộp: dựng `controlOptions`, đọc ngày hệ thống + CF-10 (GetContext). */
+  ngOnInit(): void {
+    this.initFormWithDto();
+    void this.loadContext();
+  }
+
+  /** Đóng hộp: dừng xử lý kết quả về muộn. */
+  ngOnDestroy(): void {
+    this.closed = true;
+  }
+
+  /** Số phòng đã chọn (sau khi bỏ trùng). */
+  get roomCount(): number {
+    return buildBatchItems(this.data?.dto?.rooms ?? []).length;
+  }
+
+  /** Nút Xác nhận dùng được: có trạng thái đích, có phòng, biết ngày hệ thống, không đang gửi. */
+  get canConfirm(): boolean {
+    return this.form.valid && this.roomCount > 0 && !!toDateOnly(this.context?.systemDate) && !this.running;
+  }
+
+  /** Hiện nút «Thử lại [n] dòng lỗi» (có dòng Lỗi, không lô dừng, không đang gửi — R-05-03-19). */
+  get showRetry(): boolean { return canRetry(this.result) && !this.running; }
+
+  /** Hiện nút «Tiếp tục» (có lô Dừng do ERR-DAY, không đang gửi — R-05-03-21). */
+  get showResume(): boolean { return canResume(this.result) && !this.running; }
+
+  /** Số dòng Lỗi của bảng kết quả. */
+  get errorCount(): number { return errorRows(this.result).length; }
+
+  /** Các dòng của trang đang xem (100 dòng mỗi trang — UI-05-03-8). */
+  get pageRows(): HousekeepingBatchItemDTO[] { return pageOf(this.result?.items ?? [], this.page); }
+
+  /** Số trang của bảng kết quả (tối thiểu 1). */
+  get pageCount(): number { return Math.max(1, Math.ceil((this.result?.items?.length ?? 0) / HOUSEKEEPING_RESULT_PAGE)); }
+
+  /** Khoá i18n nhãn kết quả của một dòng. */
+  resultLabel(result: number): string { return `housekeeping.batch.result.${result}`; }
+
+  /** Nhãn lý do / mã (mã lạ ⇒ để nguyên). */
+  codeLabel(code: string | null | undefined): string {
+    if (!code) return '';
+    const key = `housekeeping.resultCode.${code}`;
+    const text = this.translate.instant(key);
+    return text && text !== key ? text : code;
+  }
+
+  /** Nhãn trạng thái buồng phòng (categoryData `housekeepingStatuses`). */
+  statusLabel(id: number | null | undefined): string {
+    if (id === null || id === undefined) return '';
+    const list = (this.categoryData?.['housekeepingStatuses'] ?? []) as { id: number; name: string }[];
+    return list.find((x) => x.id === id)?.name ?? String(id);
+  }
+
+  /** Lật trang bảng kết quả. */
+  turnPage(delta: number): void {
+    this.page = Math.min(this.pageCount - 1, Math.max(0, this.page + delta));
+  }
+
+  /** Đọc ngày hệ thống + CF-10 (mở hộp; trước M4 đọc lại để nêu ngày MỚI). */
+  private async loadContext(): Promise<HousekeepingContextDTO | null> {
+    const res = await firstValueFrom(this.service.getContext());
+    if (this.closed) return null;
+    this.context = this.responseAdapter.payload<HousekeepingContextDTO>(res) ?? null;
+    this.cdr.markForCheck();
+    return this.context;
+  }
+
+  /**
+   * Xác nhận (K65 lô): mã theo NỘI DUNG gửi, ExpectedDate = D, danh sách phòng + giá trị mong đợi đang hiện. Kết quả ⇒ trạng thái «Kết quả». Lỗi chung / bận ⇒ toast, giữ ở «Chọn».
+   * Mất phản hồi ⇒ giữ ở «Chọn», báo chưa nhận được kết quả (máy chủ có thể đã ghi). Tác dụng phụ: POST /BatchUpdate.
+   */
+  async confirm(): Promise<void> {
+    if (!this.canConfirm) return;
+    const items = buildBatchItems(this.data?.dto?.rooms ?? []);
+    const target = this.form.get('targetStatus')?.value as number;
+    const expectedDate = toDateOnly(this.context?.systemDate);
+    const { intent, requestId } = this.attemptFor(batchFingerprint(target, expectedDate, items));
+    this.running = true;
+    const run = ++commandsSent;
+    try {
+      const res = await this.answerOf(this.service.batchUpdate({ requestId, targetStatus: target, expectedDate, items }));
+      if (this.closed) {
+        this.reportAfterClose(res, 'housekeeping.batch.noResultClosed');
+        return;
+      }
+      if (res === null) {
+        this.gSnack.error({ title: this.translate.instant('housekeeping.batch.noResult') });
+        return;
+      }
+      await this.applyResult(res, this.closeIntent(intent, requestId, res), requestId, run);
+    } finally {
+      this.running = false;
+      if (!this.closed) this.cdr.markForCheck();
+    }
+  }
+
+  /**
+   * «Thử lại [n] dòng lỗi» (R-05-03-19): giá trị mong đợi = cột «Trạng thái hiện tại» đang hiện; mã theo nội dung đó. Mất phản hồi ⇒ báo chưa nhận được kết quả + đọc lại bảng. Tác dụng phụ: POST /BatchRetry.
+   */
+  async retry(): Promise<void> {
+    if (!this.showRetry) return;
+    this.running = true;
+    try {
+      const items = rowCommands(errorRows(this.result));
+      const { intent, requestId } = this.attemptFor(this.rowsFingerprint('retry', null, items));
+      const run = ++commandsSent;
+      const res = await this.answerOf(this.service.batchRetry({ requestId, batchRequestId: this.rootRequestId, items }));
+      await this.applyFollowUp(res, intent, requestId, run, RETRY_TEXT);
+    } finally {
+      this.running = false;
+      if (!this.closed) this.cdr.markForCheck();
+    }
+  }
+
+  /**
+   * «Tiếp tục» (R-05-03-21): đọc lại ngày hệ thống MỚI (không đọc được ⇒ báo chưa gửi gì), hộp M4 nêu ngày cũ → mới + số dòng «Chưa xử lý (ERR-DAY)» + nhắc dòng đã có kết quả không chạy lại; xác nhận ⇒ POST /BatchResume với ngày MỚI.
+   * Ngày lại đổi trước khi máy chủ nhận ⇒ máy chủ từ chối ERR-DAY ⇒ toast + nạp lại bảng. Mất phản hồi ⇒ báo chưa nhận được kết quả + đọc lại bảng.
+   */
+  async resume(): Promise<void> {
+    if (!this.showResume) return;
+    const context = await this.loadContext().catch(() => null);
+    const newDate = toDateOnly(context?.systemDate);
+    if (this.closed) return;
+    if (!newDate) {
+      this.gSnack.warn({ title: this.translate.instant('housekeeping.batch.resumeNotSent') });
+      return;
+    }
+    const rows = dayStoppedRows(this.result);
+    const oldDate = this.result?.batches?.find((b) => b.status === BATCH_STOPPED_BY_DAY)?.expectedDate;
+    const confirmData: ConfirmationDialogData = {
+      title: this.translate.instant('housekeeping.resume.title', { n: rows.length }),
+      message: this.translate.instant('housekeeping.resume.message', { from: showDate(oldDate), to: showDate(newDate), n: rows.length }),
+      variant: 'primary',
+      icon: 'play_arrow',
+      okLabel: this.translate.instant('housekeeping.resume.ok'),
+      cancelLabel: this.translate.instant('housekeeping.resume.cancel'),
+      focusOk: true,
+    };
+    const ok = await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, { data: confirmData, disableClose: true, autoFocus: false, panelClass: 'dialog-md' }).afterClosed());
+    if (!ok || this.closed) return;
+    this.running = true;
+    try {
+      const items = rowCommands(rows);
+      const { intent, requestId } = this.attemptFor(this.rowsFingerprint('resume', newDate, items));
+      const run = ++commandsSent;
+      const res = await this.answerOf(this.service.batchResume({ requestId, batchRequestId: this.rootRequestId, expectedDate: newDate, items }));
+      await this.applyFollowUp(res, intent, requestId, run, RESUME_TEXT);
+    } finally {
+      this.running = false;
+      if (!this.closed) this.cdr.markForCheck();
+    }
+  }
+
+  /** «Sao chép danh sách lỗi»: mỗi dòng Lỗi / Chưa xử lý «Lô · STT · Phòng · mã». */
+  async copyErrors(): Promise<void> {
+    await this.copyWithToast(errorListText(this.result, (c) => this.codeLabel(c)), this.translate.instant('housekeeping.batch.copied'));
+  }
+
+  /** Đóng hộp; lô đang chạy thì vẫn chạy tiếp ở máy chủ (UI-05-03-9). */
+  closeDialog(): void {
+    if (this.running) this.gSnack.warn({ title: this.translate.instant('housekeeping.batch.stillRunning') });
+    this.close(this.result ? { reload: true } : null);
+  }
+
+  /** Ý định + mã cho lần gửi một NỘI DUNG (xem `intents`). Tác dụng phụ: ghi lần chờ TRƯỚC khi gọi API. */
+  private attemptFor(content: string): { intent: RequestIntent; requestId: string } {
+    const intent = this.intents.get(content) ?? new RequestIntent(NO_STORAGE, null);
+    this.intents.set(content, intent);
+    return { intent, requestId: intent.next(content).requestId };
+  }
+
+  /** Phản hồi của một lời gọi; mất phản hồi / 5xx ⇒ null (KHÔNG biết máy chủ đã ghi tới đâu — mã còn chờ). Từ chối 4xx của lệnh lô đã thành phong bì ở service. */
+  private async answerOf(command$: Observable<unknown>): Promise<unknown> {
+    try {
+      return await firstValueFrom(command$);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Phản hồi của Thử lại / Tiếp tục: mất phản hồi ⇒ báo + đọc lại bảng (`sayAndReload`); có phản hồi ⇒ khép mã và áp. `run` = số thứ tự lệnh. */
+  private async applyFollowUp(res: unknown, intent: RequestIntent, requestId: string, run: number, text: typeof RETRY_TEXT): Promise<void> {
+    if (this.closed) {
+      this.reportAfterClose(res, text.noResult);
+      return;
+    }
+    if (res === null) {
+      await this.sayAndReload(run, () => this.gSnack.error({ title: this.translate.instant(text.noResult) }));
+      return;
+    }
+    await this.applyResult(res, this.closeIntent(intent, requestId, res), this.rootRequestId, run, text.ranBefore);
+  }
+
+  /** Hộp đã đóng lúc lệnh còn gửi: chỉ nói khi lệnh HỎNG (mất phản hồi · máy chủ từ chối); đã đổi khách sạn thì im. Tác dụng phụ: thông báo. */
+  private reportAfterClose(res: unknown, noResultKey: string): void {
+    if (this.movedHotel()) return;
+    const refused = res as { status?: unknown; message?: string } | null;
+    if (!refused) this.gSnack.error({ title: this.translate.instant(noResultKey) });
+    else if (refused.status === false) this.gSnack.error({ title: refused.message || this.translate.instant('housekeeping.batch.failed') });
+  }
+
+  /** Báo NGAY, đọc lại bảng, rồi báo LẠI — trừ khi đã đổi khách sạn hoặc đã có lệnh lô mới. Chưa có bảng để đọc ⇒ chỉ báo một lần. */
+  private async sayAndReload(run: number, say: () => void): Promise<void> {
+    say();
+    if (!this.rootRequestId) return;
+    await this.reloadResult();
+    if (run === commandsSent && !this.movedHotel()) say();
+  }
+
+  /** Hiện một bảng kết quả và tính các dòng đã đổi sau đó. */
+  private show(table: HousekeepingBatchResultDTO): void {
+    this.result = table;
+    this.changed = new Set(changedSince(table));
+  }
+
+  /**
+   * Áp phản hồi lệnh lô: có bảng ⇒ hiện «Kết quả» (giữ trang trong giới hạn); Thử lại / Tiếp tục bị phát lại mà còn dòng lỗi ⇒ cảnh báo lần trước đã chạy; phòng trong bảng đã đổi tiếp ⇒ cảnh báo thay câu thành công (KHÔNG tự gửi lại);
+   * ERR-DAY khi Tiếp tục / BATCH_STATE_INVALID / lỗi chung ⇒ báo + đọc lại bảng (`sayAndReload`); bận ⇒ toast, giữ nguyên.
+   * Tham số: phong bì; loại kết cục; mã ý định gốc; số thứ tự lệnh; khoá câu «lần trước đã chạy» (chỉ Thử lại / Tiếp tục).
+   */
+  private async applyResult(res: unknown, kind: BatchOutcomeKind, root: string, run: number, ranBeforeKey?: string): Promise<void> {
+    const payload = this.responseAdapter.payload<HousekeepingBatchResultDTO>(res);
+    const message = (res as any)?.message as string | undefined;
+    if (payload && (payload.items?.length ?? 0) > 0) {
+      this.show(payload);
+      this.rootRequestId = payload.requestId || root;
+      this.step = 'result';
+      this.page = Math.min(this.page, this.pageCount - 1);
+    }
+    const say = (): void => this.sayOutcome(kind, message, ranBeforeKey);
+    if (REREAD_KINDS.includes(kind)) await this.sayAndReload(run, say);
+    else say();
+  }
+
+  /** Câu báo của một kết cục. Tác dụng phụ: thông báo. */
+  private sayOutcome(kind: BatchOutcomeKind, message: string | undefined, ranBeforeKey: string | undefined): void {
+    switch (kind) {
+      case 'ok':
+      case 'duplicate':
+        // Mã đã khép (closeIntent) nên bấm lần nữa là lệnh mới, chạy thật.
+        if (kind === 'duplicate' && ranBeforeKey && this.errorCount) this.gSnack.warn({ title: this.translate.instant(ranBeforeKey, { n: this.errorCount }) });
+        else if (this.changed.size) this.gSnack.warn({ title: this.translate.instant('housekeeping.batch.changedSince', { n: this.changed.size }) });
+        else this.gSnack.success({ title: this.translate.instant(kind === 'ok' ? 'housekeeping.batch.done' : 'housekeeping.batch.duplicate') });
+        break;
+      case 'stoppedByDay': this.gSnack.warn({ title: message || this.translate.instant('housekeeping.resultCode.ERR-DAY') }); break;
+      case 'dayChanged':
+      case 'stateInvalid':
+      case 'running':
+      case 'incomplete':
+        this.gSnack.warn({ title: message || this.translate.instant('housekeeping.batch.failed') });
+        break;
+      default:
+        this.gSnack.error({ title: message || this.translate.instant('housekeeping.batch.failed') });
+        break;
+    }
+  }
+
+  /** Dấu nội dung của lệnh Thử lại / Tiếp tục (lô gốc + ngày + dòng / mong đợi) cho RequestIntent — không chứa bí mật. */
+  private rowsFingerprint(kind: string, date: string | null, items: readonly { batchId: number; itemNo: number; expectedHousekeepingStatus: number | null }[]): string {
+    return `${kind}|${this.rootRequestId}|${date ?? ''}|${items.map((x) => `${x.batchId}.${x.itemNo}:${x.expectedHousekeepingStatus}`).join(',')}`;
+  }
+
+  /** Khép / trả ý định theo kết quả: đã nhận bảng (OK / ERR-DUP / dừng vì đổi ngày) hoặc mã đã dùng cho việc khác ⇒ khép (lần sau mã mới); từ chối RÕ ⇒ trả lần gửi; mất phản hồi không đi qua đây ⇒ giữ mã. Trả về: loại kết cục. */
+  private closeIntent(intent: RequestIntent, requestId: string, res: unknown): BatchOutcomeKind {
+    const kind = readBatchOutcome(res);
+    if (settlesIntent(kind) || kind === 'conflict') intent.settle(requestId);
+    else if ((res as any)?.status === false) intent.reject(requestId);
+    return kind;
+  }
+
+  /** Khách sạn lúc mở hộp. */
+  private readonly openedHotel = this.roleContext.currentDepartment;
+
+  /** Khách sạn đang chọn đã khác lúc mở hộp (câu về lô của khách sạn cũ không hiện nữa). */
+  private movedHotel(): boolean {
+    return !sameHotel(this.openedHotel, this.roleContext.currentDepartment);
+  }
+
+  /** Đổi khách sạn khi hộp đang mở ⇒ dừng và đóng (lessons #14, #25). Mở khoá màn / đồng bộ lại quyền ở CÙNG khách sạn thì GIỮ hộp — không làm mất phần đang nhập. */
+  protected override onContextChanged(change: ContextChange): void {
+    super.onContextChanged(change);
+    if (change.kind !== 'account' || this.closed || sameHotel(this.openedHotel, this.roleContext.currentDepartment)) return;
+    this.closed = true;
+    this.close(null);
+  }
+
+  /** Nạp lại bảng kết quả (GET /GetBatch) theo mã ý định gốc; đọc không được ⇒ giữ bảng đang hiện. */
+  private async reloadResult(): Promise<void> {
+    if (!this.rootRequestId) return;
+    const res = await this.answerOf(this.service.getBatch(this.rootRequestId));
+    if (this.closed) return;
+    const payload = this.responseAdapter.payload<HousekeepingBatchResultDTO>(res);
+    if (payload) this.show(payload);
+    this.cdr.markForCheck();
+  }
+}

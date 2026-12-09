@@ -224,7 +224,8 @@ public static class NotificationRuleRules
     {
         ArgumentNullException.ThrowIfNull(writes);
         var warnings = new List<string>();
-        if (writes.Any(w => (w.IsActive || w.LeadChanged) && LeadRule(w.Trigger).Unit == ENotificationLeadUnit.Minute && w.LeadOffset is { } lead && lead < scanMinutes * 2L))
+        // Cùng MỘT hàm điều kiện với tham số gửi thông báo (#44, R-14-03-25) — không chép lại phép so (A-140).
+        if (writes.Any(w => (w.IsActive || w.LeadChanged) && LeadRule(w.Trigger).Unit == ENotificationLeadUnit.Minute && w.LeadOffset is { } lead && NotificationSettingRules.IsScanTooSlow(scanMinutes, lead)))
             warnings.Add(ScanWarning(scanMinutes));
         if (!hotelHasContact && writes.Any(w => w.IsActive && NotificationTriggerCatalog.Find(w.Trigger)?.Group == ENotificationTriggerGroup.ReminderMarketing))
             warnings.Add(MissingContactWarning);

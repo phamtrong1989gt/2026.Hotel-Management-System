@@ -3,6 +3,7 @@ using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
+using Microsoft.EntityFrameworkCore;
 
 namespace App.Tests.PMS.Modules.EInvoiceProvider;
 
@@ -304,6 +305,48 @@ public sealed class EInvoiceProviderEditTests : IDisposable
         (await _rig.DetailAsync(item.Id)).IsActive.Should().BeFalse();
     }
 
+    /// <summary>A-140 C2: người khác sửa trường KHÁC (Mẫu số) mà trạng thái / hiệu lực đến giữ nguyên ⇒ lượt sửa cũ vẫn bị ERR-STATE theo ExpectedUpdatedDate, không ghi đè lặng lẽ; thiếu mốc ⇒ từ chối.</summary>
+    [Fact]
+    public async Task NguoiKhacSuaTruongKhac_ErrState_TheoExpectedUpdatedDate_KhongGhiDe()
+    {
+        var item = await _rig.AddAsync(EInvoiceRig.Create("r1"));
+        var stale = EInvoiceRig.EditOf(item, "stale");
+        stale.SeriesSymbol = "C26TBB";
+        var other = EInvoiceRig.EditOf(item, "r2");
+        other.TemplateNo = "2";
+        (await _rig.Request().Service.Edit(other)).Status.Should().BeTrue();
+
+        var response = await _rig.Request().Service.Edit(stale);
+
+        response.Status.Should().BeFalse();
+        response.Data.ResultCode.Should().Be("ERR-STATE");
+        response.Field.Should().Be(CatalogEditStamp.Field, "ERR-STATE mới của lệnh Sửa gắn khoá mốc (A-145)");
+        var now = await _rig.DetailAsync(item.Id);
+        (now.TemplateNo, now.SeriesSymbol).Should().Be(("2", item.SeriesSymbol), "bản của người khác giữ nguyên");
+
+        var missing = EInvoiceRig.EditOf(now, "r3");
+        missing.ExpectedUpdatedDate = null;
+        var refused = await _rig.Request().Service.Edit(missing);
+        refused.Status.Should().BeFalse();
+        refused.Field.Should().Be("ExpectedUpdatedDate");
+
+        var fresh = EInvoiceRig.EditOf(now, "r4");
+        fresh.SeriesSymbol = "C26TBB";
+        (await _rig.Request().Service.Edit(fresh)).Status.Should().BeTrue("đọc lại thì lưu được");
+    }
+
+    /// <summary>Phép quét «không lộ khoá» thật sự thấy log kỹ thuật (ILogger) của dịch vụ — khoá lọt vào ILogger sẽ bị bắt (A-140).</summary>
+    [Fact]
+    public void QuetKhongLoKhoa_GomCaLogKyThuat()
+    {
+        var request = _rig.Request();
+        _rig.AllSideTexts().Should().NotContain("SECRET-probe");
+
+        Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(request.Log, "probe {Value}", "SECRET-probe");
+
+        _rig.AllSideTexts().Should().Contain("SECRET-probe");
+    }
+
     [Fact]
     public async Task SuaThanhCong_GuiLai_ErrDup_KhongGhiThem()
     {
@@ -317,6 +360,50 @@ public sealed class EInvoiceProviderEditTests : IDisposable
 
         again.Data.ResultCode.Should().Be("ERR-DUP");
         _rig.LogLines().Should().HaveCount(lines);
+    }
+
+    /// <summary>
+    /// A-145: UpdatedDate là concurrency token của dòng cấu hình — người khác ghi CHEN giữa lúc dịch vụ nạp dòng và lúc lưu (context giữ bản mốc cũ) ⇒ UPDATE chạm 0 dòng ⇒ đọc lại: còn ⇒ ERR-STATE kèm
+    /// Field ExpectedUpdatedDate (không phải lỗi hệ thống), bản người khác giữ nguyên, không nhật ký. Bỏ <c>IsConcurrencyToken</c> ⇒ UPDATE theo Id ghi đè ⇒ đỏ.
+    /// </summary>
+    [Fact]
+    public async Task Sua_GhiChenGiuaNapVaLuu_ConcurrencyToken_ErrState()
+    {
+        var item = await _rig.AddAsync(EInvoiceRig.Create("r1"));
+        var command = EInvoiceRig.EditOf(item, "mine");
+        command.TemplateNo = "9";
+        var request = _rig.Request();
+        await request.Db.Set<EInvoiceProviderConfig>().FirstAsync(x => x.Id == item.Id);   // context đã theo dõi bản mốc cũ
+        _rig.Base.Execute($"UPDATE \"EInvoiceProviderConfig\" SET TemplateNo = '2', UpdatedDate = '2030-01-01 00:00:00' WHERE Id = {item.Id}");
+        var lines = _rig.LogLines().Count;
+
+        var response = await request.Service.Edit(command);
+
+        (response.Status, response.Data.ResultCode, response.Field).Should().Be((false, "ERR-STATE", CatalogEditStamp.Field), string.Join("\n", request.Log.Entries.Select(e => e.Message)));
+        (await _rig.DetailAsync(item.Id)).TemplateNo.Should().Be("2", "bản của người khác giữ nguyên");
+        _rig.LogLines().Should().HaveCount(lines);
+    }
+
+    /// <summary>
+    /// A-145: Thêm dòng mới đóng dòng đang mở — dòng mở bị người khác ghi chen giữa lúc nạp và lúc đóng ⇒ UPDATE chạm 0 dòng ⇒ cả giao dịch rollback (không thêm dòng mới), ERR-STATE.
+    /// Mốc của dòng bị đóng đi qua <c>CatalogEditStamp.Next</c>: mốc đang lưu ở «tương lai» (đồng hồ lùi) thì mốc mới vẫn LỚN hơn.
+    /// </summary>
+    [Fact]
+    public async Task Them_DongDongMo_GhiChen_ErrState_MocDongLuonTang()
+    {
+        var first = await _rig.AddAsync(EInvoiceRig.Create("r1"));
+        var request = _rig.Request();
+        await request.Db.Set<EInvoiceProviderConfig>().FirstAsync(x => x.Id == first.Id);
+        _rig.Base.Execute($"UPDATE \"EInvoiceProviderConfig\" SET UpdatedDate = '2030-01-01 00:00:00' WHERE Id = {first.Id}");
+
+        var raced = await request.Service.CreateEInvoiceProvider(EInvoiceRig.Create("r2", new DateTime(2026, 3, 1), first.Id));
+
+        (raced.Status, raced.Data.ResultCode).Should().Be((false, "ERR-STATE"));
+        _rig.Rows("EInvoiceProviderConfig").Should().Be(1, "giao dịch rollback — không thêm dòng mới");
+
+        _rig.Base.Execute($"UPDATE \"EInvoiceProviderConfig\" SET UpdatedDate = '2099-01-01 00:00:00' WHERE Id = {first.Id}");
+        (await _rig.Request().Service.CreateEInvoiceProvider(EInvoiceRig.Create("r3", new DateTime(2026, 3, 1), first.Id))).Status.Should().BeTrue();
+        (await _rig.DetailAsync(first.Id)).UpdatedDate.Should().BeAfter(new DateTime(2099, 1, 1), "mốc đóng = Next(mốc cũ, now) — không lùi");
     }
 
     [Fact]

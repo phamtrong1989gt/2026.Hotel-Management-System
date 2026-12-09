@@ -1,4 +1,6 @@
 /*
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: StockTransfer → «Nghiệp vụ» ▸ «Kho hàng». Tên vùng gốc cũ «Kho hàng» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-28 — sso-088 (PMS): ĐĂNG KÝ CHỨC NĂNG «Chuyển kho» (StockTransfer — MOD-12 · F-12-07, module #40; phiếu THEO KHÁCH SẠN — HotelId suy từ vai trò, A-83) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO.
        StockTransfer — danh sách phiếu chuyển kho (chỉ đọc), xem một phiếu kèm hai dòng sổ kho, lệnh chuyển kho (K58). KHÔNG sửa, KHÔNG xoá, KHÔNG hàng loạt, KHÔNG Xuất / Nhập Excel (A-100, DEV CHỐT 1).
    Nguồn quyền: src/Apps/PMS/_contracts/modules/StockTransfer/api.yaml (SearchPaged · SearchProducts · SearchFilterProducts · GetFormContext · GetStock ⇒ Index · GetById · GetMovements ⇒ Detail · CreateStockTransfer ⇒ Create). CHỈ đăng ký BA hành động đang dùng (DEV CHỐT 2, A-100).
@@ -15,7 +17,7 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Kho hàng» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Nghiệp vụ» ▸ nhóm «Kho hàng» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller StockTransfer (Id = tên controller, đúng tên lớp StockTransferController bỏ chữ Controller; RouterLink stock-transfer) — chưa có (AppId, Id) thì thêm.
      3. adm.RoleAction     StockTransfer: Index · Detail · Create — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
@@ -66,7 +68,9 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('KHOH', NULL, N'Kho hàng', N'inventory', N'Vùng menu: kho hàng của khách sạn (chuyển kho; tồn, nhập, kiểm kê làm ở đợt sau) — MOD-12', 5, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Kho hàng».
+    ('NV', NULL, N'Nghiệp vụ', N'work', N'Vùng gốc: công việc hằng ngày của khách sạn (lễ tân, thu ngân, kho hàng, khai báo lưu trú, đóng ngày)', 1, 0),
+    ('KH', 'NV', N'Kho hàng', N'inventory', N'Nhóm: kho hàng — tồn kho, sổ biến động, nhập kho, chuyển kho, kiểm kê (MOD-12)', 3, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0, 1)
@@ -75,7 +79,7 @@ INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL, IsShow bit NOT NULL DEFAULT 1);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem, IsShow) VALUES
-    (N'StockTransfer', 'KHOH', N'Chuyển kho', N'Chuyển hàng của một sản phẩm từ kho này sang kho khác của khách sạn: danh sách phiếu, xem hai dòng sổ kho, chuyển kho', 1, N'swap_horiz', N'stock-transfer', 0, 1);
+    (N'StockTransfer', 'KH', N'Chuyển kho', N'Chuyển hàng của một sản phẩm từ kho này sang kho khác của khách sạn: danh sách phiếu, xem hai dòng sổ kho, chuyển kho', 1, N'swap_horiz', N'stock-transfer', 0, 1);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.

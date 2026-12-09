@@ -18,6 +18,7 @@ feDomain:
 screens:
   # M1: hàng lọc (có nút Tìm kiếm — UI-04-01-3) → khối «Giá mới» (chỉ sau Tìm kiếm) → lưới chỉ đọc. Ô đổi: viền + biểu tượng, tooltip «Giá hiện có → giá mới»; ô bất thường thêm biểu tượng cảnh báo; T7 / CN nền khác; ô chưa có giá «—» (R-04-01-9, 11, 16, 21).
   # Bị từ chối vì loại phòng đã ngừng (R-04-01-51): thông báo nhanh câu của máy chủ, xoá lưới + Lưu tạm, nạp lại ô chọn, bỏ loại đã ngừng khỏi ô Loại phòng.
+  # Lõi báo `account` (A-145): cùng khách sạn ⇒ giữ lưới / Lưu tạm / giá đã gõ, chỉ nạp lại ô chọn; khách sạn THẬT SỰ đổi (isHotelSwitch) ⇒ hotelTurn++ và bỏ hết của khách sạn cũ; đổi trong lúc hộp M3 / M4 mở ⇒ không gửi, toast ticket-price-for-day.hotelChanged (confirmOutcome).
   # Khác bản duyệt, dev chấp nhận 2026-11-28 (bảng lõi): cột loại phòng không dính trái, tiêu đề ngày một dòng, nền T7 / CN chỉ phủ nội dung ô.
   - name: TicketPriceForDayBoard
     type: analytics-dashboard
@@ -50,6 +51,7 @@ screens:
     dto: DayPriceCopyPreviewDTO
     command: CopyDayPriceCommand
     uses: [CopyPreview, CopyApply]
+    # Đổi khách sạn khi hộp mở (sameHotel) ⇒ hotelChanged: bỏ bảng xem trước, khoá Áp dụng sao chép, chặn Xem trước / Áp dụng kèm câu ticket-price-for-day.hotelChanged (A-142 — Dev chốt theo đề xuất reviewer 2026-12-03)
     nodes:
       - kind: form
         title: "Nguồn"

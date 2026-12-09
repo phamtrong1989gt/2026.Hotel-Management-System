@@ -428,6 +428,8 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 - **Trigger:** hai quản trị viên thao tác cùng bản ghi; bản ghi đã bị xoá; dòng đã chọn ở trang bị xoá trước khi bấm hàng loạt.
 - **Detection:** nạp theo Id không thấy (bản ghi của khách sạn khác KHÔNG thuộc ca này: hàm đơn trả 403, hàng loạt trả NOT_FOUND — §5).
 - **Handling:** Reject với message "Dữ liệu không tồn tại"; ở thao tác hàng loạt ghi NOT_FOUND vào kết quả dòng đó, các dòng khác vẫn xử lý (R-01-06-18).
+- **Xoá đơn gặp ghi chen (review A-140 nhóm 2, điều phối chốt):** bản ghi bị SỬA chen giữa lúc nạp và lúc xoá ⇒ KHÔNG xoá, ERR-STATE "Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại"; bị XOÁ chen ⇒ "Dữ liệu không tồn tại"; nạn nhân bế tắc 1205 ⇒ "Dữ liệu vừa được người khác đổi cùng lúc — chưa ghi gì. Hãy tải lại rồi thử lại." (lô: dòng CONCURRENT_WRITE / ERR-STATE; bật / tắt hàng loạt gặp ghi chen ⇒ dòng ERR-STATE, mốc UpdatedDate luôn tăng).
+- **Biến thể «bản ghi CÒN nhưng đã bị người khác ghi» (A-140 C2):** lệnh Sửa mang `ExpectedUpdatedDate` = `UpdatedDate ?? CreatedDate` lúc mở hộp (bắt buộc); lệch theo tick (người khác Sửa / bật-tắt hàng loạt) ⇒ từ chối "Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại" (`Field = ExpectedUpdatedDate`, ERR-STATE), không ghi, không nhật ký; giao diện nạp lại bản ghi. Ghi chen giữa lúc nạp và lúc lưu: `UpdatedDate` là concurrency token ⇒ cùng ERR-STATE (hàng đã xoá ⇒ "Dữ liệu không tồn tại") (R-01-06-12).
 - **Confidence:** ✅ Cert
 
 ### 9.8 Không có dữ liệu khởi tạo
@@ -444,9 +446,9 @@ _(không có)_ — `Status` là bit phân loại Sử dụng / Ngừng sử dụ
 
 ### 9.10 Có tham chiếu mới giữa lúc đếm và lúc ghi / xoá
 - **Trigger:** `Complaint` mới trỏ tới loại khiếu nại ngay sau lần đếm, trước khi Xoá / Xoá hàng loạt.
-- **Detection:** máy chủ đếm lại ngay trước khi xoá, trong cùng giao dịch.
-- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.6. Khoảng hở còn lại (không có khoá ngoại vật lý — A-60) chấp nhận như mọi danh mục của PMS `[AI-PROPOSED]`.
-- **Confidence:** ⚠️ Verify
+- **Detection:** máy chủ đếm lại ngay trước khi xoá, TRONG giao dịch xoá mức `Serializable` (khoá khoảng đọc giữ tới khi commit) — Xoá đơn: đếm + xoá cùng một giao dịch; Xoá hàng loạt: phép đếm gom cả lô chạy trong giao dịch của lô (`ValidateInTransaction` của bộ chạy lô, chỉ lô Atomic) (A-140 C3, lessons #26).
+- **Handling:** nếu lúc đếm lại đã > 0 ⇒ chặn như 9.6 (lô: dòng đó IN_USE, các dòng khác vẫn xoá). `Complaint` mới không chen được giữa lúc đếm và lúc xoá (không cần khoá ngoại vật lý — A-60). Hai lượt tranh chấp có thể bế tắc ⇒ lượt thua LÙI CẢ LƯỢT (xoá đơn: lỗi chung; lô: cả lô rollback), không ghi dòng nào — người dùng thực hiện lại.
+- **Confidence:** ✅ Cert (dev «chốt hết theo đề xuất» — A-140)
 
 ### 9.11 Đếm tham chiếu khi bảng Complaint chưa có trong CSDL
 - **Trigger:** triển khai MOD-01 trước khi bảng `Complaint` (MOD-13) được tạo.

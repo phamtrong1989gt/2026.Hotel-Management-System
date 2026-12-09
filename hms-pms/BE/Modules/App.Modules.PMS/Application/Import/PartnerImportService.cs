@@ -151,8 +151,8 @@ public sealed class PartnerImportService : CatalogImportBase<CreatePartnerComman
         _groups ??= await _groupRepository.GetAllAsync(ct);
         var group = _groups.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
         if (group == null)
-            return (null, $"Mã nhóm nguồn khách '{code}' không tồn tại trong khách sạn");
-        return group.Status ? (group.Id, null) : (null, $"Nhóm nguồn khách '{code}' đã ngừng sử dụng");
+            return (null, $"Mã nhóm đối tác '{code}' không tồn tại trong khách sạn");
+        return group.Status ? (group.Id, null) : (null, $"Nhóm đối tác '{code}' đã ngừng sử dụng");
     }
 
     /// <summary>Hàm làm gì: chụp MỘT lần các giá trị dùng để so của đối tác đang có (của khách sạn vai trò, kể cả Ngừng sử dụng) — TRƯỚC dòng ghi đầu tiên.</summary>

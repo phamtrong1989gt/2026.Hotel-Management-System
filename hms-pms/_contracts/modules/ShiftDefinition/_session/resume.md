@@ -18,14 +18,15 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-23 (GEN) · `fp` = `4dc100803f23d4a0`
-- Đã sinh (gen-module #25, 2026-11-23, pt-dev): spec (PRD + 4 yaml) · BE (model + EF + repository `ShiftDefinition` / `Shift`, lớp dùng chung `CommandRequestGuard`, `ShiftDefinitionService` 4 tệp, import, controller 11 endpoint, `export.json`) · script SSO `sso-077` · FE `features/main/shift-definition` (+ route, i18n vi / en, 2 test node) · test BE `Modules/ShiftDefinition/` (số ca: xem dòng GEN của `history.md`)
+- Lần kiểm cuối: 2026-12-03 (FIX) · `fp` = `2d56cadf0b18f51c`
+- Đã sinh (gen-module #25, 2026-11-23) · sửa A-140 (2026-12-02: mốc giữ hộp mở, ERR-DUP, Nhập đòi Edit + Create) · sửa A-145 (2026-12-03, CHƯA ghi history — điều phối ghi): FE đổi khách sạn (lưới `hotelTurn`, hộp Nhập `guardImportCall`, hộp Thêm / Sửa `hotelChanged`), BE deadlock 1205 ⇒ `ConcurrentWrite`, mốc qua `CatalogEditStamp`, PRD §5 / §7 + decisions #9 / #25.
+- Test: BE `Modules/ShiftDefinition/` (+ `ShiftDefinitionDeadlockAndStampTests`), FE node `shift-definition-wiring` · `shift-definition.util` · `shift-definition-context` (đột biến 6/6 đỏ).
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: chạy lại gate (dotnet test · tsc · ngc · node test · layout-lint) → `pt-rev` review BE + FE → ghi dòng GEN (`module-session-tool row`); dev chạy `sso-077` trên CSDL SSO, tạo bảng `ShiftDefinition` + `Shift`, cấp quyền; việc `/vibe` sau: chuyển RoomBlock #12 sang `CommandRequestGuard`.
+- Điều phối: ghi dòng history FIX A-145 (`module-session-tool row`), chạy `npm run check` + i18n:build một lần cuối, review độc lập; dev chạy `sso-077` (không đổi quyền ở đợt này) và kiểm trên trình duyệt: đổi khách sạn khi hộp Nhập / Thêm / Sửa đang mở.
 
 ## Không đụng
 

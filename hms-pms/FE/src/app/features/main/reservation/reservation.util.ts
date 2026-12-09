@@ -56,11 +56,11 @@ export function buildAssignPayload(room: Pick<ReservationRoomDTO, 'id' | 'roomId
 
 /** Lệnh Check-in: LUÔN gửi đủ trường (kể cả bool acknowledgedWarnings và danh sách đồng ý), không bỏ trường nào (lessons #13). */
 export function buildCheckInPayload(
-  room: Pick<ReservationRoomDTO, 'id' | 'roomId'>, systemDate: string, acknowledgedWarnings: boolean, consentCustomerIds: number[], requestId: string,
+  room: Pick<ReservationRoomDTO, 'id' | 'roomId'>, systemDate: string, acknowledgedWarnings: boolean, consentCustomerIds: number[], requestId: string, actualCheckInTime: string | null = null,
 ): CheckInPayload {
   return {
     reservationRoomId: room.id, expectedStatus: RESERVATION_STATUS.Booked, expectedRoomId: room.roomId ?? null, expectedDate: systemDate,
-    acknowledgedWarnings, consentCustomerIds: [...new Set(consentCustomerIds)], requestId,
+    acknowledgedWarnings, consentCustomerIds: [...new Set(consentCustomerIds)], actualCheckInTime, requestId,   // giờ nhận thực tế người dùng xác nhận (decisions #101)
   };
 }
 

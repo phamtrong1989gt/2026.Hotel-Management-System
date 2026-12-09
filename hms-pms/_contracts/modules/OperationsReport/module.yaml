@@ -1,0 +1,60 @@
+## ENTITY TREE — OperationsReport module (MOD-15 · F-15-05 / 06 / 07 / 09 / 10 / 12, module #47, A-128)
+## ReservationRoom (root KỸ THUẬT dùng chung, chủ = Reservation #28) — CHỈ ĐỌC; module KHÔNG sở hữu bảng, KHÔNG ghi bảng nghiệp vụ nào
+## (đọc) Reservation (VW-04) · ReservationRoomCustomer (VW-21) · Customer (VW-09 qua ICustomerDirectory) · Partner · PartnerGroup (VW-09) · Transaction (VW-05; VW-06 / VW-22 qua IFolioBalanceView)
+##       PartnerReceipt · PartnerReceiptAllocation (VW-20 qua PartnerDebtReader) · NightAuditLog · NightAuditAvailability (VW-14) · Room · RoomType · RoomBlock (VW-02) · Service · ServiceType · HotelServiceBinding
+##       Product · Unit · Warehouse · StockMovement (VW-13) · TransactionItem · StockCount · StockCountLine · StayDeclaration (VW-15 qua IDeclarationService) · Hotel · TimeSystem (VW-01)
+## Nguồn: PRD.md · F-15-05 (R-15-05-1…50) · F-15-06 (R-15-06-1…34) · F-15-07 (R-15-07-1…31) · F-15-09 (R-15-09-1…32) · F-15-10 (R-15-10-1…23) · F-15-12 (R-15-12-1…38) · prep-prompt «DEV CHỐT (A-128)» · _session/decisions.md
+
+module:
+  name: OperationsReport
+  modulePrefix: App
+  moduleName: Main
+  dataContext: B
+  dbSchema: dbo
+  dbTable: ReservationRoom
+  description: "Báo cáo vận hành (MOD-15): sổ công nợ đang mở — Guest Ledger / Tiền cọc nhận trước / City Ledger + hai hộp chi tiết (M1–M3 — F-15-05), khách đến và đi + phòng-đơn của đơn (M4, M5 — F-15-06), báo cáo nhanh cuối ngày (M6 — F-15-07), tồn kho + biến động kho (M7, M8 — F-15-09), Dashboard của quản lý (M9 — F-15-10), kiểm soát nội bộ (M10 — F-15-12). Xem / Xuất Excel / In; module KHÔNG sở hữu bảng: chỉ đọc."
+
+rootFeatures: []
+
+relatedTables:
+  - { entity: ReservationRoom,          modulePrefix: App, moduleName: Main, repo: IReservationRoomRepository }          # root dùng chung — chỉ đọc (VW-03)
+  - { entity: Reservation,              modulePrefix: App, moduleName: Main, repo: IReservationRepository }              # VW-04
+  - { entity: ReservationRoomCustomer,  modulePrefix: App, moduleName: Main, repo: IReservationRoomCustomerRepository }  # VW-21
+  - { entity: Transaction,              modulePrefix: App, moduleName: Main, repo: ITransactionRepository }              # VW-05 (F-15-07, 10, 12)
+  - { entity: TransactionItem,          modulePrefix: App, moduleName: Main, repo: ITransactionItemRepository }          # VW-05 điểm (d) — hộp M8
+  - { entity: NightAuditLog,            modulePrefix: App, moduleName: Main, repo: INightAuditLogRepository }            # VW-14
+  - { entity: NightAuditAvailability,   modulePrefix: App, moduleName: Main, repo: INightAuditAvailabilityRepository }   # VW-14 — lọc theo mã dòng Close ĐÃ lọc khách sạn
+  - { entity: RoomType,                 modulePrefix: App, moduleName: Main, repo: IRoomTypeRepository }
+  - { entity: Room,                     modulePrefix: App, moduleName: Main, repo: IRoomRepository }
+  - { entity: Service,                  modulePrefix: App, moduleName: Main, repo: IServiceRepository }
+  - { entity: HotelServiceBinding,      modulePrefix: App, moduleName: Main, repo: IHotelServiceBindingRepository }
+  - { entity: Partner,                  modulePrefix: App, moduleName: Main, repo: IPartnerRepository }
+  - { entity: PartnerGroup,             modulePrefix: App, moduleName: Main, repo: IPartnerGroupRepository }
+  - { entity: PartnerReceipt,           modulePrefix: App, moduleName: Main, repo: IPartnerReceiptRepository }           # VW-20
+  - { entity: PartnerReceiptAllocation, modulePrefix: App, moduleName: Main, repo: IPartnerReceiptAllocationRepository } # VW-20
+  - { entity: Product,                  modulePrefix: App, moduleName: Main, repo: IProductRepository }
+  - { entity: Unit,                     modulePrefix: App, moduleName: Main, repo: IUnitRepository }                     # VW-10
+  - { entity: Warehouse,                modulePrefix: App, moduleName: Main, repo: IWarehouseRepository }
+  - { entity: StockMovement,            modulePrefix: App, moduleName: Main, repo: IStockMovementRepository }            # VW-13
+  - { entity: StockCount,               modulePrefix: App, moduleName: Main, repo: IStockCountRepository }
+  - { entity: StockCountLine,           modulePrefix: App, moduleName: Main, repo: IStockCountLineRepository }
+  - { entity: Hotel,                    modulePrefix: App, moduleName: Main, repo: IHotelRepository }
+
+categoryData:
+  enums: []        # EOperationsReportKind / EOperationsDataState không [CategoryEnum]: FE gắn nhãn bằng i18n
+  sqlCache: []
+
+notes:
+  hotelScope: |
+    Mọi đọc qua repository CÓ PHẠM VI (H1, A-84) hoặc khung nhìn của module chủ: truy vấn theo điều kiện ⇒ lọc. Mã trong yêu cầu (loại phòng, kho, đối tác, đơn, sản phẩm) kiểm bằng ĐỌC THEO ĐIỀU KIỆN
+    rồi so số lượng ⇒ thiếu = «Không tìm thấy dữ liệu.» cho CẢ yêu cầu (R-15-05-6, R-15-06-3, R-15-09-3). NightAuditAvailability không có HotelId: chỉ đọc theo mã dòng Close lấy từ
+    INightAuditLogRepository có phạm vi. KHÔNG tiêm IPmsDbContext, KHÔNG UpdateWhereAsync / ExecuteUpdate (module không ghi).
+  views: |
+    VW-01 ITimeSystemView · VW-02 IReservationAvailability.GetNightlyAsync · VW-06 / VW-22 IFolioBalanceView (GetOrderBalanceAsync / GetBillsAsync — lô ≤ 100 mã) · VW-09 ICustomerDirectory (Mod15, FullName) ·
+    VW-20 PartnerDebtReader.LoadAllAsync (City Ledger cả khách sạn) · VW-13 IStockMovementRepository.GetStockTotalsAsync (tồn tại ngày tra) · VW-15 IDeclarationService.GetOverdueCountsAsync.
+    VW-03 / VW-05 / VW-13 dạng tổng gom CHƯA công bố ⇒ đọc qua repository có phạm vi bằng SearchAsync<TResult> (lọc + chiếu ở CSDL), cộng ở OperationsReportMath (decisions #5, GAPS).
+  log: |
+    Xem / Xem chi tiết / Dashboard KHÔNG ghi. Xuất / In ghi MỘT dòng adm.Log (ILogService, đối tượng OperationsReport, mã truy vết M15-Fnn-EXPORT|PRINT + bộ lọc bằng mã + «Tìm kiếm: có nhập» + số dòng)
+    TRƯỚC khi dựng tệp / trả bản in; lỗi ⇒ LOG_FAILED (R-15-05-46, 47, R-15-12-35).
+  limits: |
+    Trần Xuất 50.000 dòng · In 2.000 dòng · 60 giây mỗi lần chạy (OQ-M15-021, A-128 mục 2) — hằng số ở OperationsReportRules.

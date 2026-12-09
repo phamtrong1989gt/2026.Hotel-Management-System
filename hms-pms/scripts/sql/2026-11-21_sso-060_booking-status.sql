@@ -1,8 +1,11 @@
 /*
-   2026-11-21 — sso-060 (PMS): ĐĂNG KÝ CHỨC NĂNG «Nguồn đặt phòng» (BookingStatus — MOD-01 · F-01-04, danh mục dùng chung) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (AppId của @AppCode = hms).
-       BookingStatus — nguồn đặt phòng (Trực tiếp, Điện thoại, Website, OTA…): danh sách / tìm / đếm theo trạng thái / đếm tham chiếu · thêm · sửa · xoá thật khi không còn đơn đặt phòng tham chiếu · xuất Excel · nhập Excel · thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng)     quyền Index · Detail · Edit · Delete · Export   (route FE booking-status)
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: BookingStatus → «Thiết lập» ▸ «Danh mục chung». Tên vùng gốc cũ «Danh mục dùng chung» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
+   2026-11-21 — sso-060 (PMS): ĐĂNG KÝ CHỨC NĂNG «Nguồn đặt phòng» (BookingStatus — MOD-01 · F-01-04, danh mục THEO KHÁCH SẠN — A-97) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (AppId của @AppCode = hms).
+       BookingStatus — nguồn đặt phòng (Trực tiếp, Điện thoại, Website, OTA…): danh sách / tìm / đếm theo trạng thái / đếm tham chiếu · thêm · sửa · xoá thật khi không còn đơn đặt phòng tham chiếu · xuất Excel · nhập Excel · thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng)     quyền Index · Edit · Delete · Export   (route FE booking-status)
    Nguồn quyền: src/Apps/PMS/_contracts/modules/BookingStatus/api.yaml (R67 + permission tường minh: SearchPaged · Count · GetById · CountReferences · CountReferencesBatch ⇒ Index · Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import ⇒ Edit · Delete · BatchDelete ⇒ Delete · Export ⇒ Export); khớp [AuthorizePermission] của BookingStatusController.
-   Quyền Detail được đăng ký theo bộ mặc định của prompt 03-BookingStatus.md (Index · Detail · Edit · Delete · Export) nhưng KHÔNG endpoint nào dùng (danh mục không có màn xem riêng — PRD §7). Script này KHÔNG cấp quyền cho vai trò nào.
+   Quyền Detail ĐÃ BỎ (2026-12-01, A-140 C1): KHÔNG endpoint nào dùng (_contracts/modules/BookingStatus/api.yaml và [AuthorizePermission] của BookingStatusController chỉ có Index · Edit · Delete · Export; danh mục không có màn xem riêng — PRD §7).
+       CSDL đã chạy bản cũ của script này VẪN còn hành động BookingStatus/Detail (và dòng cấp quyền nếu sso-065 cấp mọi hành động cho vai trò quản trị) — bỏ khỏi script chỉ ảnh hưởng CÀI MỚI; script KHÔNG xoá hành động khỏi CSDL (điều phối quyết riêng). Thứ tự các hành động còn lại giữ như cũ (khớp dòng đã có trên CSDL). Script này KHÔNG cấp quyền cho vai trò nào.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms (adm.App.Id = 12 ở CSDL SSO dev HMS.SSO).
    Menu: vùng gốc «Danh mục dùng chung» (icon category — ĐÃ có ở sso-058 / sso-059; tìm theo (AppId, cha, tên) nên chạy lặp / theo thứ tự nào cũng không tạo trùng) ▸ mục «Nguồn đặt phòng» (icon book_online [AI-PROPOSED] — tên biểu tượng Material, chưa kiểm trên giao diện; thứ tự 3 [AI-PROPOSED — theo sau Hạng khách (1) và Đơn vị tính (2); spec không khai thứ tự menu]; route FE booking-status).
 
@@ -15,9 +18,9 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Danh mục dùng chung» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Danh mục chung» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller BookingStatus (Id = tên controller, đúng tên lớp BookingStatusController bỏ chữ Controller; RouterLink khớp route FE) — chưa có (AppId, Id) thì thêm.
-     3. adm.RoleAction     5 hành động Index · Detail · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
+     3. adm.RoleAction     4 hành động Index · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
      5. Ghi sổ adm.SchemaVersion (ngoài giao dịch, chỉ khi KHÔNG chạy thử).
 
@@ -66,14 +69,16 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('DMDC', NULL, N'Danh mục dùng chung', N'category', N'Vùng menu: danh mục dùng chung của hệ thống (hạng khách, đơn vị tính, nguồn đặt phòng…)', 1, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Danh mục dùng chung».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('DM', 'TL', N'Danh mục chung', N'category', N'Nhóm: danh mục theo khách sạn — nguồn đặt phòng, hình thức thanh toán, ghi chú nâng cao, loại khiếu nại (MOD-01, A-97)', 5, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem) VALUES
-    (N'BookingStatus', 'DMDC', N'Nguồn đặt phòng', N'Danh mục dùng chung nguồn đặt phòng (Trực tiếp, Điện thoại, Website, OTA…): thêm, sửa, xoá, xuất / nhập Excel, thao tác hàng loạt', 3, N'book_online', N'booking-status', 0);
+    (N'BookingStatus', 'DM', N'Nguồn đặt phòng', N'Danh mục theo khách sạn nguồn đặt phòng (Trực tiếp, Điện thoại, Website, OTA…): thêm, sửa, xoá, xuất / nhập Excel, thao tác hàng loạt', 3, N'book_online', N'booking-status', 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.
@@ -85,7 +90,6 @@ DECLARE @Act TABLE (ControllerId nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL
 INSERT @Act (ControllerId, ActionName, Name, [Order], IsShow) VALUES
     -- BookingStatus
     (N'BookingStatus', N'Index', N'Danh sách', 1, 1),
-    (N'BookingStatus', N'Detail', N'Chi tiết', 2, 1),
     (N'BookingStatus', N'Edit', N'Cập nhật', 3, 1),
     (N'BookingStatus', N'Delete', N'Xóa', 4, 1),
     (N'BookingStatus', N'Export', N'Xuất Excel', 5, 1);

@@ -187,9 +187,15 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<ProductDTO>?>(async () =>
             {
                 // [Guard] NOT_FOUND / khách sạn khác TRƯỚC mọi kiểm định dạng: khách sạn khác ⇒ HotelAccessDeniedException (403), không còn ⇒ "Dữ liệu không tồn tại".
-                var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED
+                var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED, nạp TRONG giao dịch SERIALIZABLE (giữ khoá tới khi commit)
                 if (existing == null)
                     return Fail(ResponseMessages.NotFound);
+
+                // [Guard] Khoá lạc quan (A-140 C2 / A-141 — dev chốt theo đề xuất reviewer 2026-12-03, A-142): thiếu mốc / mốc lệch (người khác đã sửa, bật / tắt hàng loạt, đổi giá sau lúc mở hộp) ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại bản ghi.
+                if (model.ExpectedUpdatedDate is null)
+                    return Fail(CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+                if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                    return CatalogEditStamp.StateChanged<ProductDTO>();
 
                 // [Guard] Status là nullable BẮT BUỘC ở lệnh sửa: thiếu ⇒ từ chối, KHÔNG ánh xạ null → false lặng lẽ (che đường gọi trực tiếp dịch vụ — API đã chặn bằng [Required]).
                 if (model.Status is null)
@@ -252,7 +258,7 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
                     existing.MinimumInventory = model.MinimumInventory;
                     existing.MaximumInventory = model.MaximumInventory;
                     existing.Status = model.Status.Value;
-                    existing.UpdatedDate = AppClock.Now;
+                    existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc luôn TĂNG dù đồng hồ lùi (khoá lạc quan)
                     existing.UpdatedUser = _currentUser.UserId;
                     // Bản ghi đang được theo dõi ⇒ chỉ cột đổi mới ghi: Price / ImportPrice / UseWarehouse không bị ghi đè (R-02-11-16).
                     foreach (var link in removed)
@@ -267,7 +273,7 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-140 C3 / A-142, lessons #26): khoá khoảng của phép đếm UNIT_LOCKED + bản đọc lại dịch vụ liên kết tới khi commit — tham chiếu / dịch vụ đổi chen vào phải chờ (hoặc bế tắc ⇒ ConcurrentWrite)
             if (blocked != null)
                 return blocked;
 
@@ -275,13 +281,17 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng — với bảng này nghĩa là "không còn".
-            _logger.LogInformation("Sản phẩm {ProductId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return Fail(ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (ProductConfiguration): UPDATE chạm 0 dòng = người khác đã sửa / đổi giá / bật-tắt hàng loạt / xoá giữa lúc nạp và lúc lưu (A-140 C2):
+            // hàng CÒN ⇒ ERR-STATE (giao diện nạp lại); hàng MẤT ⇒ «Dữ liệu không tồn tại».
+            return await ConcurrencyFailureAsync(model.Id, "sửa", ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Fail(MSG_DUPLICATE);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse("sửa");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ProductDTO>(ex); }
     }
@@ -295,9 +305,15 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
             var needsOpeningStock = false;
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<ProductDTO>?>(async () =>
             {
-                var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED; khách sạn khác ⇒ 403
+                var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);   // TRACKED, nạp TRONG giao dịch; khách sạn khác ⇒ 403
                 if (existing == null)
                     return Fail(ResponseMessages.NotFound);
+
+                // [Guard] Khoá lạc quan của Đổi giá (giá / cờ kho là tiền — dev chốt Q1 theo đề xuất reviewer 2026-12-03, A-142): thiếu / lệch mốc ⇒ ERR-STATE, KHÔNG ghi — không đè giá người khác vừa đổi.
+                if (model.ExpectedUpdatedDate is null)
+                    return Fail(CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+                if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                    return CatalogEditStamp.StateChanged<ProductDTO>();
 
                 // [Guard] Ba ô bắt buộc + miền giá (R-02-11-7 / 9) — che cả đường gọi trực tiếp dịch vụ.
                 var invalid = CheckPrices(model.Price, model.ImportPrice) ?? CheckUseWarehouse(model.UseWarehouse);
@@ -317,7 +333,7 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
                 existing.Price = price;
                 existing.ImportPrice = importPrice;
                 existing.UseWarehouse = useWarehouse;
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc luôn TĂNG (khoá lạc quan)
                 existing.UpdatedUser = _currentUser.UserId;
                 if (await EnsureMainWarehouseAsync(useWarehouse, ct))
                     changeLines.Add(MainWarehouseLogLine);   // R-02-11-11
@@ -336,12 +352,16 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
         }
         catch (DbUpdateConcurrencyException)
         {
-            _logger.LogInformation("Sản phẩm {ProductId} không còn khi đổi giá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return Fail(ResponseMessages.NotFound);
+            // Concurrency token UpdatedDate: hàng còn ⇒ ERR-STATE (người khác vừa đổi), hàng mất ⇒ «Dữ liệu không tồn tại».
+            return await ConcurrencyFailureAsync(model.Id, "đổi giá", ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return Fail(MSG_DUPLICATE);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse("đổi giá");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ProductDTO>(ex); }
     }
@@ -351,14 +371,15 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
     {
         try
         {
-            var entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED để xoá; khách sạn khác ⇒ 403
-            // [Guard] Không còn bản ghi để xoá → "Dữ liệu không tồn tại".
-            if (entity == null)
-                return Fail(ResponseMessages.NotFound);
-
-            // Đếm lại + xoá trong MỘT giao dịch: còn tham chiếu thì trả lỗi, không ghi gì.
+            Product? entity = null;
+            // Nạp + đếm lại + xoá trong MỘT giao dịch SERIALIZABLE: còn tham chiếu thì trả lỗi, không ghi gì.
             var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<ProductDTO>?>(async () =>
             {
+                entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // TRACKED, nạp lại TRONG giao dịch (giữ khoá tới khi commit); khách sạn khác ⇒ 403
+                // [Guard] Không còn bản ghi để xoá → "Dữ liệu không tồn tại".
+                if (entity == null)
+                    return Fail(ResponseMessages.NotFound);
+
                 var total = (await CountAllReferencesAsync([id], ct)).Total(id);
                 // [Guard] IN_USE: còn tham chiếu → chặn xoá, giữ bản ghi; người dùng chỉ Ngừng sử dụng được (R-02-11-19).
                 if (total > 0)
@@ -370,17 +391,20 @@ public partial class ProductService : IProductService, IExportRowsEnricher<Produ
                 await _logService.AddLogAsync(entity.Id, $"Xóa sản phẩm: {ChangeLogText.Quote(entity.Name)} (mã {ChangeLogText.Quote(entity.Code)})");
                 await _repository.SaveChangesAsync(ct);
                 return null;
-            }, cancellationToken: ct);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-140 C3 / A-142, lessons #26): khoá khoảng của 4 phép đếm tham chiếu tới khi commit — tham chiếu chen vào giữa lúc đếm và lúc xoá phải chờ
             if (blocked != null)
                 return blocked;
 
-            return _response.StatusOk<ProductDTO>(entity);   // Delete chỉ map — không gắn người dùng
+            return _response.StatusOk<ProductDTO>(entity!);   // Delete chỉ map — không gắn người dùng
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ mục tiêu đã đạt: "không còn".
-            _logger.LogInformation("Sản phẩm {ProductId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return Fail(ResponseMessages.NotFound);
+            // DELETE chạm 0 dòng: hàng đã bị xoá (⇒ «không còn» — mục tiêu đã đạt) HOẶC người khác vừa sửa nó (concurrency token ⇒ hàng còn ⇒ ERR-STATE, giao diện nạp lại rồi xoá lại).
+            return await ConcurrencyFailureAsync(id, "xoá", ct);
+        }
+        catch (Exception ex) when (IsDeadlockVictim(ex))
+        {
+            return DeadlockResponse("xoá");
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<ProductDTO>(ex); }
     }

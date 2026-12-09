@@ -27,17 +27,23 @@ public partial class ReservationService
         return !Writable(room.Status) || room.Status != expected ? (null, State<TResult>()) : (room, null);
     }
 
-    /// <summary>Cận giờ vào / rời của khách (R-06-09-17); trả đúng MỘT câu hoặc null.</summary>
-    private static string? CheckGuestTimes(ReservationRoom room, DateTime checkIn, DateTime? checkOut, DateTime now)
+    /// <summary>
+    /// Mốc mặc định không sớm hơn <paramref name="floor"/> ([AI-PROPOSED] #102 mục 5): ngày hệ thống trễ ngày đồng hồ nhiều ngày thì «ngày hệ thống + giờ hiện tại» có thể rơi TRƯỚC giờ vào / giờ nhận
+    /// đã ghi trong cùng ngày hệ thống ⇒ lấy chính giờ đó (không ghi giờ rời trước giờ vào).
+    /// </summary>
+    private static DateTime NotBefore(DateTime stamp, DateTime? floor) => floor is { } f && stamp < f ? f : stamp;
+
+    /// <summary>Cận giờ vào / rời của khách (R-06-09-17); trả đúng MỘT câu hoặc null. <paramref name="businessNow"/> = giờ NGHIỆP VỤ (<see cref="ReservationActualTimeRules.BusinessNow"/> — #102), không phải giờ đồng hồ.</summary>
+    private static string? CheckGuestTimes(ReservationRoom room, DateTime checkIn, DateTime? checkOut, DateTime businessNow)
     {
         var inRoom = room.Status == EReservationRoomStatus.Checkin;
-        if (inRoom ? checkIn > now : checkIn > room.CheckOutTime)
+        if (inRoom ? checkIn > businessNow : checkIn > room.CheckOutTime)
             return inRoom ? ReservationRules.MsgTimeInAfterNow : ReservationRules.MsgTimeInAfterPlanned;
         if (checkIn < (inRoom ? (room.ActualCheckInTime ?? room.CheckInTime).Date : room.CheckInTime.Date))
             return ReservationRules.MsgTimeInBeforeArrival;
         if (checkOut is not { } leave)
             return null;
-        if (inRoom ? leave > now : leave > room.CheckOutTime)
+        if (inRoom ? leave > businessNow : leave > room.CheckOutTime)
             return inRoom ? ReservationRules.MsgTimeOutAfterNow : ReservationRules.MsgTimeOutAfterPlanned;
         return leave < checkIn ? ReservationRules.MsgTimeOutBeforeIn : null;
     }
@@ -80,9 +86,11 @@ public partial class ReservationService
         if (await _guests.AnyAsync(x => x.ReservationRoomId == room.Id && x.CustomerId == customerId && x.CheckOutTime == null, ct))
             return Stop<ReservationGuestSaveResultDTO>("ALREADY_IN_ROOM", ReservationRules.MsgAlreadyInRoom);
 
-        var now = AppClock.Now;
-        var checkIn = checkInTime ?? (room.Status == EReservationRoomStatus.Checkin ? now : room.CheckInTime);
-        if (CheckGuestTimes(room, checkIn, null, now) is { } timeError)
+        var now = AppClock.Now;   // giờ THẬT — chỉ CreatedDate (lessons #34)
+        // ĐỔI 2026-12-04 theo dev (#102 mục 5): giờ vào mặc định của khách gán vào phòng-đơn ĐANG Ở = NGÀY HỆ THỐNG + giờ hiện tại; cận trên so theo giờ nghiệp vụ.
+        var (stamp, businessNow) = await BusinessClockAsync(ct);
+        var checkIn = checkInTime ?? (room.Status == EReservationRoomStatus.Checkin ? stamp : room.CheckInTime);
+        if (CheckGuestTimes(room, checkIn, null, businessNow) is { } timeError)
             return StopAt<ReservationGuestSaveResultDTO>(nameof(AddGuestCommand.CheckInTime), timeError);
 
         var line = new ReservationRoomCustomer { ReservationRoomId = room.Id, CustomerId = customerId, CheckInTime = checkIn, CheckOutTime = null, NoIdDocument = false, CreatedDate = now, CreatedUser = _currentUser.UserId };
@@ -117,8 +125,11 @@ public partial class ReservationService
             if (!Writable(room.Status) || room.Status != model.ExpectedStatus)
                 return CommandRequestGuard.ErrState<ReservationGuestSaveResultDTO>(ReservationRules.MsgStateChanged);
 
+            // #112 (2026-12-05): Mode = Apply BẮT BUỘC — CMD-04 để trống Mode chạy chế độ Check (chỉ dự kiến, KHÔNG ghi) ⇒ trước đây trả Created mà CustomerId trống,
+            // hộp «Khách mới» báo xong nhưng không có hồ sơ / không gán (lỗi dev báo «Khách mới không lưu»).
             var created = await _customerCommands.FindOrCreateAsync(new FindOrCreateCustomerCommand
             {
+                Mode = ECustomerCommandMode.Apply,
                 HotelId = room.HotelId, RequestId = $"{requestId[..Math.Min(requestId.Length, 60)]}|c", ForceCreate = model.ForceCreate,
                 FullName = model.FullName, Sex = model.Sex, NationalityId = model.NationalityId, IdentificationCard = model.IdentificationCard, IdentificationType = model.IdentificationType,
                 Phone = model.Phone, Email = model.Email, Address = model.Address, Birthday = model.Birthday, GuestClassId = model.GuestClassId, Note = model.Note,
@@ -127,10 +138,16 @@ public partial class ReservationService
                 return APIResponseWith<ReservationGuestSaveResultDTO>.WithMessage(false, created.Message, created.Field);   // lỗi của CMD-04: hiện nguyên văn, không gán
 
             var outcome = created.Data;
+            // #112: «Created» mà không có mã hồ sơ ⇒ KHÔNG coi là xong (trước đây trả StatusOk ⇒ giao diện đóng hộp, không gán gì) — báo lỗi, không ghi
+            // #116 N1 (review lần 6): mọi kết quả NGOÀI Created / Existing / Duplicate (gồm None — chế độ Check / giá trị lạ) ⇒ cùng lỗi «chưa tạo được», không gán, không trả «xong» rỗng
+            if (outcome.Outcome is not (ECustomerCommandOutcome.Created or ECustomerCommandOutcome.Existing or ECustomerCommandOutcome.Duplicate)
+                || (outcome.Outcome == ECustomerCommandOutcome.Created && outcome.CustomerId is null))
+                return APIResponseWith<ReservationGuestSaveResultDTO>.WithMessage(false, ReservationRules.MsgGuestNotCreated);
             if (outcome.Outcome != ECustomerCommandOutcome.Created || outcome.CustomerId is not { } customerId)
                 return APIResponseWith<ReservationGuestSaveResultDTO>.StatusOk(new ReservationGuestSaveResultDTO
                 {
                     ReservationRoomId = room.Id, CustomerId = outcome.CustomerId, Outcome = outcome.Outcome.ToString(), NameMismatch = outcome.NameMismatch, CandidateIds = outcome.CandidateIds,
+                    Candidates = await CandidateSummariesAsync(room.HotelId, outcome.Outcome == ECustomerCommandOutcome.Existing && outcome.CustomerId is { } existing ? [existing] : outcome.CandidateIds, ct),
                 });
 
             var response = await RunWriteAsync<ReservationGuestSaveResultDTO>(requestId,
@@ -182,17 +199,17 @@ public partial class ReservationService
     /// <inheritdoc />
     public Task<APIResponse<ReservationGuestSaveResultDTO>> UpdateGuestTime(UpdateGuestTimeCommand model, CancellationToken ct = default)
         => RunWriteAsync<ReservationGuestSaveResultDTO>(model.RequestId, (requestId, timeout) => EditGuestAsync(requestId, model.ReservationRoomCustomerId, model.ExpectedStatus, timeout, ct,
-            (line, _) => (model.CheckInTime ?? line.CheckInTime, model.CheckOutTime), nameof(UpdateGuestTime)), null, ct);
+            (line, _, _) => (model.CheckInTime ?? line.CheckInTime, model.CheckOutTime), nameof(UpdateGuestTime)), null, ct);
 
     /// <inheritdoc />
     public Task<APIResponse<ReservationGuestSaveResultDTO>> RemoveGuest(RemoveGuestCommand model, CancellationToken ct = default)
         => RunWriteAsync<ReservationGuestSaveResultDTO>(model.RequestId, (requestId, timeout) => EditGuestAsync(requestId, model.ReservationRoomCustomerId, model.ExpectedStatus, timeout, ct,
-            (line, room) => (line.CheckInTime, model.CheckOutTime ?? (room.Status == EReservationRoomStatus.Booked && AppClock.Now < room.CheckInTime.Date ? line.CheckInTime : AppClock.Now)), nameof(RemoveGuest)), null, ct);
+            (line, room, stamp) => (line.CheckInTime, model.CheckOutTime ?? (room.Status == EReservationRoomStatus.Booked && stamp < room.CheckInTime.Date ? line.CheckInTime : NotBefore(stamp, line.CheckInTime))), nameof(RemoveGuest)), null, ct);   // giờ rời mặc định = ngày hệ thống + giờ hiện tại (#102), không trước giờ vào
 
     /// <summary>Thân TX-10 chung của sửa giờ và gỡ khách: dòng đã có giờ rời không gỡ lần hai; cận giờ; khách cuối của phòng-đơn Checkin; ghi nhật ký «cũ → mới» (cột không phải dữ liệu cá nhân) và EV-19 loại vào / rời.</summary>
     private async Task<Attempt<ReservationGuestSaveResultDTO>> EditGuestAsync(
         string requestId, int lineId, EReservationRoomStatus? expected, TimeSpan timeout, CancellationToken ct,
-        Func<ReservationRoomCustomer, ReservationRoom, (DateTime In, DateTime? Out)> times, string action)
+        Func<ReservationRoomCustomer, ReservationRoom, DateTime, (DateTime In, DateTime? Out)> times, string action)
     {
         var existing = await _guests.FirstOrDefaultAsync(x => x.Id == lineId, cancellationToken: ct);
         if (existing is null)
@@ -202,10 +219,11 @@ public partial class ReservationService
             return stop;
         var room = found!;
         var line = (await _guests.FirstOrDefaultAsync(x => x.Id == lineId, false, ct))!;
-        var (newIn, newOut) = times(line, room);
+        var (stamp, businessNow) = await BusinessClockAsync(ct);   // ĐỔI 2026-12-04 theo dev (#102 mục 5): mặc định + cận trên theo NGÀY HỆ THỐNG
+        var (newIn, newOut) = times(line, room, stamp);
         if (line.CheckOutTime is not null)
             return Stop<ReservationGuestSaveResultDTO>("ALREADY_REMOVED", ReservationRules.MsgAlreadyRemoved);
-        if (CheckGuestTimes(room, newIn, newOut, AppClock.Now) is { } timeError)
+        if (CheckGuestTimes(room, newIn, newOut, businessNow) is { } timeError)
             return Stop<ReservationGuestSaveResultDTO>("TIME_OUT_OF_RANGE", timeError);
         if (newOut is not null && await LastGuestMessageAsync(room, line, ct) is { } last)
             return Stop<ReservationGuestSaveResultDTO>(ReservationRules.CodeLastGuest, last);
@@ -268,7 +286,7 @@ public partial class ReservationService
             var reason = string.IsNullOrWhiteSpace(model.Reason) ? string.Empty : $", lý do {ChangeLogText.Quote(model.Reason.Trim(), 500)}";
             await LogAsync(room.ReservationId, $"ToggleNoIdDocument: khách mã {line.CustomerId}, phòng-đơn {room.Id}: NoIdDocument: {old} → {wanted}{reason}");
             if (room.Status == EReservationRoomStatus.Checkin)
-                await _events.PublishAsync(new ReservationGuestChangedEvent(room.HotelId, room.Id, line.CustomerId, ReservationRules.KindNoId, AppClock.Now, wanted), ct);
+                await _events.PublishAsync(new ReservationGuestChangedEvent(room.HotelId, room.Id, line.CustomerId, ReservationRules.KindNoId, AppClock.Now, wanted), ct);   // [giờ-thật] mốc của THAO TÁC bật / tắt «không giấy tờ» (nhật ký), không phải giờ lưu trú
         }
 
         var result = Saved(room, line);

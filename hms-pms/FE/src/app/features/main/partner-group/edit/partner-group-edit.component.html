@@ -1,10 +1,10 @@
 <!-- partner-group-edit.component.html — G2 «Hộp thêm / sửa nhóm đối tác» (screens.yaml PartnerGroupForm: dialog-md, 4 ô < 5 ⇒ MỘT khối kind:form không tiêu đề, bốn hàng xếp dọc như hình phác — gate C30 không buộc chia nhóm; đơn giản ⇒ KHÔNG nợ UI/UX).
      <g-dialog-header> (+ [actions]=dialogHeaderActions → nút «Lịch sử» khi Sửa) + MỘT <form class="body-modal"> + MỘT <section class="g-fg"> (`.g-form-row.g-form-row--1` = 1 cột ⇒ bốn ô xếp dọc) + <g-dialog-footer>.
      Lỗi TRÙNG Mã / Tên (R-03-01-8) KHÔNG cần mat-error tay: BE gắn `field`, `g-dialog-footer` đặt khoá `server` lên ô và `ct-textbox` tự hiện dưới ô. Mã / Tên giữ ct-textbox (ct-field không có ng-content — CTRL-09).
-     Ô tick «Nhóm OTA» + chú thích dưới ô «Chỉ ảnh hưởng hoá đơn lập sau, không đổi đơn và giá đã có» (R-03-01-16; GAP G4 khoá node `field` không có hint / note ⇒ dựng tay `g-field__note`).
+     Công tắc «Nhóm OTA» (đúng / sai ⇒ công tắc, luật UL23; nhãn khoá isOta-label) + chú thích dưới ô «Chỉ ảnh hưởng hoá đơn lập sau, không đổi đơn và giá đã có» (R-03-01-16; GAP G4 khoá node `field` không có hint / note ⇒ dựng tay `g-field__note`).
      KHÔNG g-note / lỗi riêng cho công tắc Trạng thái: Ngừng sử dụng không bị chặn (R-03-01-12).
      Nút «Xóa» là nút CHUẨN của footer (chỉ khi sửa bản ghi đã có): G3 ĐẾM tham chiếu TRƯỚC qua [beforeDelete]="checkDelete" (còn tham chiếu ⇒ chặn + toast, KHÔNG hỏi xác nhận) rồi mới hộp xác nhận chuẩn + [deleteApi].
-     [hideSaveNew]="true": «Lưu xong đóng hộp thoại và nạp lại danh sách» (UI-03-01-4) ⇒ chỉ còn Đóng · Xóa (khi sửa) · Lưu & đóng. -->
+     Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30; thay quyết định cũ UI-03-01-4 «Lưu xong đóng hộp»): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="diversity_3" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -13,7 +13,7 @@
         <ct-textbox [options]="controlOptions.code" prefixIcon="tag" />
         <ct-textbox [options]="controlOptions.name" prefixIcon="label" />
         <div class="g-field">
-          <ct-field type="checkbox" [options]="controlOptions.isOta" />
+          <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.isOta" /></div>
           <p class="g-field__note">{{ 'partner-group.note.isOta' | translate }}</p>
         </div>
         <div class="ct-toggle-field"><ct-field type="toggle" [options]="controlOptions.status" /></div>
@@ -21,4 +21,4 @@
     </section>
   </form>
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [hideSaveNew]="true" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleDelete]="data.roleKey.Delete" [roleEdit]="data.roleKey.Edit" [deleteApi]="deleteApi" [beforeDelete]="checkDelete" [confirmMessage]="deleteConfirmMessage" [saveApi]="saveApi" [closeAction]="close.bind(this)" />

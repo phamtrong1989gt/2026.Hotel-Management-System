@@ -44,7 +44,7 @@
     "note": {
       "guestNumber": "A whole number from 1 to 20.",
       "order": "A whole number from 0 to 9999. When adding, the next number is filled in for you and you can change it.",
-      "childActive": "This room type still has {{n}} rooms in use, so it cannot be set to Not in use yet. Set those rooms to Not in use first, then come back and turn this switch off. To save your other changes now, turn the switch back on."
+      "childActive": "This room type still has {{n}} room(s) in use, so it cannot be set to Not in use yet. Set those rooms to Not in use first, then come back and turn this switch off. To save your other changes now, turn the switch back on."
     },
     "confirm": {
       "delete": {
@@ -67,6 +67,7 @@
       }
     },
     "helpTitle": "What is this screen for?",
-    "helpBody": "View, search, add, edit and import from Excel the room types (categories such as Standard, Deluxe…) of the hotel you are working in. Room types are the basis for price setup and for guests choosing a category when booking.\nSearch by code, name, capacity or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nA room type that still has rooms in use cannot be set to Not in use; if only other references remain (rooms already not in use, reservations, price lists…), a confirmation is required before saving.\nOnly a room type that no room, reservation or price list refers to can be deleted; otherwise set it to Not in use."
+    "helpBody": "View, search, add, edit and import from Excel the room types (categories such as Standard, Deluxe…) of the hotel you are working in. Room types are the basis for price setup and for guests choosing a category when booking.\nSearch by code, name, capacity or status right in the column headers; double-click a row to edit it. Select rows on the page to export, set In use, set Not in use or delete them in bulk.\nA room type that still has rooms in use cannot be set to Not in use; if only other references remain (rooms already not in use, reservations, price lists…), a confirmation is required before saving.\nOnly a room type that no room, reservation or price list refers to can be deleted; otherwise set it to Not in use.",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted)."
   }
 }

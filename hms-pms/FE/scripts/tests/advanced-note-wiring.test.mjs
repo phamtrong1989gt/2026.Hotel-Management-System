@@ -72,7 +72,8 @@ test('Cột M1 theo screens.yaml: ô chọn dòng ĐẦU TIÊN → STT → Mã �
   const order = ['colSelect()', 'colStt()', "col('code'", "col('name'", "col('type'", "col('status'", "col('createdDate'", "col('updatedDate'", 'colAction()'].map(at);
   assert.ok(order.every((i) => i >= 0), `thiếu cột: ${JSON.stringify(order)}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'thứ tự cột sai');
-  assert.match(list, /col\('type', \{[^}]*cell: cellCategory\('advancedNoteTypes', \{ pill: true \}\)[^}]*find: findSelect\('advancedNoteTypes', \{ multi: true \}\)/, 'pill xám trung tính như Zone / ServiceType (list.md L68), không colors / icons');
+  assert.match(list, /col\('type', \{[^}]*cell: cellCategory\('advancedNoteTypes', \{ pill: true, icons: ADVANCED_NOTE_TYPE_ICONS \}\)[^}]*find: findSelect\('advancedNoteTypes', \{ multi: true \}\)/, 'pill xám trung tính (không colors) nhưng MỌI giá trị có icon + chữ (UL25)');
+  assert.match(model, /ADVANCED_NOTE_TYPE_ICONS[^=]*=\s*\{\s*0:\s*'[a-z_]+',\s*1:\s*'[a-z_]+'\s*\}/, 'UL25: đủ icon cho CẢ HAI giá trị enum (0 Khách thấy được · 1 Chỉ nhân viên thấy)');
   assert.match(list, /col\('status', \{[^}]*cellStatus\('active'\)[^}]*findBool\(\)/);
 });
 
@@ -135,8 +136,8 @@ test('Danh mục THEO KHÁCH SẠN: FE không gửi HotelId (model / service / h
   for (const ep of ['/Count', '/CountReferences/', '/CountReferencesBatch', "'/BatchActivate'", "'/BatchDeactivate'"]) assert.ok(service.includes(ep), `service thiếu ${ep}`);
 });
 
-test('Làm mới tài khoản / quyền (`account`) ⇒ tải lại TRANG đang xem bằng searchPage() (A-83, A-97); đổi danh mục không tải lại; lõi vẫn gọi onContextChanged của màn', () => {
-  assert.match(list, /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(change\.kind === 'account'\) this\.searchPage\(\);\s*\}/);
+test('Làm mới tài khoản / quyền (`account`) cùng đơn vị ⇒ tải lại TRANG đang xem bằng searchPage(); đổi đơn vị (khách sạn) đi nhánh dọn lưới (HÀNH VI: advanced-note-context.test.mjs — A-140 C7); lõi vẫn gọi onContextChanged của màn', () => {
+  assert.match(list, /protected override onContextChanged\(change: ContextChange\): void \{\s*if \(change\.kind !== 'account'\) return;[\s\S]{0,200}?this\.searchPage\(\);[\s\S]{0,300}?this\.hotelTurn\+\+;/);
   assert.match(list, /import type \{ ContextChange \} from '@core\/services\/role-context\.service';/);
   const kit = resolve(ROOT, JSON.parse(readFileSync(join(ROOT, 'fe-app.json'), 'utf8')).kit);
   assert.match(readFileSync(join(kit, 'platform', 'ui', 'base', 'base-main-module.component.ts'), 'utf8'), /this\.onContextChanged\(change\);/, 'lõi đổi tên móc ngữ cảnh ⇒ màn không còn tải lại');

@@ -1,0 +1,23 @@
+{
+  "SheetName": "Khach_theo_quoc_tich",
+  "FileName": "BaoCaoKhachTheoQuocTich",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Quốc tịch"
+    },
+    {
+      "PropertyName": "IsDomestic",
+      "Header": "Trong nước",
+      "Format": "#bool(Có,Không)"
+    },
+    {
+      "PropertyName": "Guests",
+      "Header": "Số khách"
+    },
+    {
+      "PropertyName": "SharePercent",
+      "Header": "Tỷ trọng (%)"
+    }
+  ]
+}

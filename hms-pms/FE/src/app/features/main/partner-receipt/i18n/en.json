@@ -1,0 +1,166 @@
+{
+  "partner-receipt": {
+    "title": "Partner receivables",
+    "title-l": "partner receivables",
+    "code": "Code",
+    "name": "Partner name",
+    "status": "Status",
+    "debt": "Outstanding debt",
+    "unallocated": "Unallocated balance",
+    "age0To30": "0–30 days",
+    "age31To60": "31–60 days",
+    "age61To90": "61–90 days",
+    "ageOver90": "Over 90 days",
+    "systemDate": "System date",
+    "columns": {
+      "code": "Code",
+      "name": "Partner name",
+      "status": "Status",
+      "debt": "Outstanding debt",
+      "unallocated": "Unallocated balance",
+      "age0To30": "0–30 days",
+      "age31To60": "31–60 days",
+      "age61To90": "61–90 days",
+      "ageOver90": "Over 90 days",
+      "id": "Receipt no.",
+      "kind": "Type",
+      "receiptStatus": "Status",
+      "dateSystem": "Date",
+      "bookingReference": "Booking",
+      "ageDays": "Age",
+      "amount": "Amount",
+      "reversedAmount": "Reversed",
+      "allocatedAmount": "Allocated",
+      "outstanding": "Outstanding",
+      "allocation": "Allocation",
+      "serviceName": "Service",
+      "paymentRef": "Payment reference",
+      "createdUser": "Recorded by",
+      "createdDate": "Recorded at",
+      "partner": "Partner",
+      "note": "Note",
+      "reason": "Reversal reason"
+    },
+    "statusValue": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "kindValue": {
+      "receipt": "Receipt",
+      "reversal": "Reversal",
+      "unknown": "—"
+    },
+    "receiptStatus": {
+      "recorded": "Recorded",
+      "reversed": "Reversed"
+    },
+    "ageValue": "{{n}} days",
+    "refresh": "Reload",
+    "view": "View",
+    "close": "Close",
+    "receive": "Collect debt",
+    "empty": "No partner has outstanding debt",
+    "emptyFiltered": "No partner matches the filter",
+    "emptyClear": "Clear filter",
+    "loadError": {
+      "title": "Could not load data",
+      "hint": "Check the connection and press Retry"
+    },
+    "lock": {
+      "default": "The default walk-in partner has no debt to collect",
+      "noDebt": "The partner has no debt to collect"
+    },
+    "tab": {
+      "receivables": "Receivable transactions",
+      "receipts": "Receipts"
+    },
+    "chip": {
+      "label": "Filter receivable transactions",
+      "outstanding": "Outstanding",
+      "all": "All"
+    },
+    "receivable": {
+      "empty": "No outstanding receivable transaction"
+    },
+    "receipt": {
+      "empty": "No receipt yet"
+    },
+    "debtBox": {
+      "title": "Partner debt · {{code}} {{name}}",
+      "kpi": "Debt and ageing",
+      "unallocatedLine": "Unallocated balance: {{amount}}",
+      "missing": "Data does not exist"
+    },
+    "form": {
+      "serviceId": "Service",
+      "amount": "Amount",
+      "paymentRef": "Payment reference",
+      "paymentRefRequired": "Payment reference *",
+      "note": "Note"
+    },
+    "create": {
+      "title": "Debt receipt · {{code}} {{name}}",
+      "groupInfo": "Receipt information",
+      "groupAllocation": "Allocation to receivable transactions",
+      "auto": "Auto allocate",
+      "summary": "Allocated {{a}} / Receipt amount {{b}} · Unallocated {{c}}",
+      "capped": "Showing the {{shown}} oldest outstanding items ({{total}} in total)",
+      "ok": "Confirm",
+      "done": "Collected {{amount}} from {{name}}"
+    },
+    "confirm": {
+      "title": "Collect debt from {{name}}?",
+      "message": "Receipts are append-only and cannot be edited or deleted; reverse a wrong receipt instead. Service: {{service}} · Reference: {{ref}} · Amount: {{amount}} · Allocated to {{count}} transactions, total {{allocated}} · Unallocated: {{left}} · Debt after collection: {{after}}",
+      "ok": "Confirm"
+    },
+    "dupRef": {
+      "title": "Payment reference already used",
+      "ok": "Record anyway"
+    },
+    "reverse": {
+      "open": "Reverse",
+      "title": "Reverse receipt?",
+      "consequence": "Debt of {{name}} increases by {{amount}}; the outstanding amount of {{n}} allocated transactions is restored; the original receipt and allocations are kept; a reversal cannot be reversed.",
+      "reason": "Reason",
+      "ok": "Confirm",
+      "done": "Receipt reversed"
+    },
+    "detail": {
+      "title": "Receipt {{id}}",
+      "groupReceipt": "Receipt information",
+      "groupAllocation": "Allocations",
+      "noAllocation": "The receipt has no allocation",
+      "allocated": "Total allocated",
+      "unallocated": "Unallocated amount of the receipt",
+      "reversedBy": "Reversed by receipt {{id}} on {{date}}",
+      "reversalOf": "Reversal of receipt {{id}}",
+      "missing": "Data does not exist"
+    },
+    "page": {
+      "prev": "Previous",
+      "next": "Next",
+      "of": "Page {{page}} / {{pages}}"
+    },
+    "err": {
+      "amount": "Amount must be a whole number from 1 to 9,999,999,999,999",
+      "amountZero": "Amount cannot be 0",
+      "overDebt": "Amount exceeds the outstanding debt {{debt}}",
+      "allocation": "Allocation must be from 0 to the outstanding amount {{max}}",
+      "tooMany": "A receipt has at most 200 allocation lines, split it into several receipts",
+      "noService": "The hotel has no non-cash payment service configured"
+    },
+    "duplicateCheck": "The server reports this command was already recorded; check the receipt list before continuing.",
+    "saveFailed": "Could not save, please try again",
+    "alloc": {
+      "label": "Allocation of the transaction",
+      "serviceId": "Service",
+      "amount": "Amount",
+      "paymentRef": "Payment reference",
+      "note": "Note"
+    },
+    "reason": "Reason",
+    "serviceId": "Service",
+    "paymentRef": "Payment reference",
+    "note": "Note"
+  }
+}

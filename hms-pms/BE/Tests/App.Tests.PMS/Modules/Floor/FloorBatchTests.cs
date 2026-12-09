@@ -62,8 +62,8 @@ public sealed class FloorBatchTests : IDisposable
         var active = await _rig.CreateFloorAsync(FloorServiceRig.Dept1, zone, "BB", "Tang B", order: 2);
         var otherStopped = await _rig.CreateFloorAsync(FloorServiceRig.Dept2, zoneOther, "BC", "Tang C", order: 1);
         var otherActive = await _rig.CreateFloorAsync(FloorServiceRig.Dept2, zoneOther, "BD", "Tang D", order: 2);
-        (await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(stopped, "BA", "Tang A", 1, status: false))).Status.Should().BeTrue("tầng chưa có phòng ⇒ ngừng sử dụng được");
-        (await _rig.Request(FloorServiceRig.Dept2).Service.Edit(FloorServiceRig.Edit(otherStopped, "BC", "Tang C", 1, status: false))).Status.Should().BeTrue();
+        (await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(stopped, "BA", "Tang A", 1, status: false))).Status.Should().BeTrue("tầng chưa có phòng ⇒ ngừng sử dụng được");
+        (await _rig.Request(FloorServiceRig.Dept2).EditStamped(FloorServiceRig.Edit(otherStopped, "BC", "Tang C", 1, status: false))).Status.Should().BeTrue();
         var otherBefore = _rig.Rows($"SELECT Id, Status, UpdatedDate, UpdatedUser FROM \"Floor\" WHERE Id IN ({otherStopped}, {otherActive}) ORDER BY Id");
 
         var activate = await _rig.Request(FloorServiceRig.Dept1).Service.BatchActivateAsync(new BatchActionRequest { SelectedIds = [stopped, active, otherStopped, 9999] });

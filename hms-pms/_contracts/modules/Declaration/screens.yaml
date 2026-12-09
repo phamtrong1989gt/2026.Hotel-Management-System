@@ -1,0 +1,286 @@
+# SCREEN SPEC — Declaration (Khai báo lưu trú) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-07-01…04, 06, 07 mục «Giao diện» (dev duyệt 2026-11-21, A-81) · prompt 37 bảng Màn hình (M1–M16) · prep-prompt.md DEV CHỐT 1–7 (A-120) · R-07-0n-*.
+# MỘT route FE `declaration` (menu «Nghiệp vụ ▸ Khai báo lưu trú»), các màn danh sách là TAB của trang (UI-07-01-1). FE ở LƯỢT 2 (DEV CHỐT 7); UI/UX màn phức tạp HOÃN — ghi nợ ui-debt.md.
+# KHÔNG Nhập Excel, KHÔNG xoá (R-07-01-49). Chọn nhiều dòng chỉ cho Xuất / Xác nhận / Báo lỗi / Thử lại / Khai báo lại (lệnh riêng, kết quả từng dòng).
+module: Declaration
+
+screenCount: 16
+
+uxBrief: "Lễ tân theo dõi khách đã đến cần khai báo lưu trú, xuất file khai báo để tự nộp lên cổng công an, rồi xác nhận đã khai báo hoặc ghi lỗi; xem hồ sơ quá hạn và in danh sách khách lưu trú khi cơ quan công an yêu cầu."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Danh sách khách cần khai báo (tab 1) — dải thẻ đếm quá hạn + chip trạng thái + nút Làm mới dữ liệu (khoá khi khoảng > 31 ngày / trống / đang chạy) ───
+  - name: DeclarationList
+    type: list
+    ui: { goal: "Xem khách đã đến cần khai báo, trạng thái và mục còn thiếu; làm mới dữ liệu; mở chi tiết; chuyển sang xuất file.", emphasis: [status, missingLabels] }
+    filterRow: true
+    statusChips: { field: status }
+    uses: [SearchPaged, Count, GetOverdueCounts, GetFilterDefaults, Refresh, GetById]
+    columns:
+      - { field: fullName, cell: name, find: text, filterParam: keyword, width: 200 }
+      - { field: nationalityName, cell: text, width: 130 }
+      - { field: guestKind, cell: category, key: declarationGuestKind, find: select, filterParam: guestKind, width: 120 }
+      - { field: identificationTypeName, cell: text, width: 160 }
+      - { field: identificationCard, cell: text, width: 150 }
+      - { field: arrivedAt, cell: dateTime, find: dateRange, width: 150 }
+      - { field: departedOn, cell: date, width: 110 }
+      - { field: roomCode, cell: text, width: 90 }
+      - { field: bookingReference, cell: text, width: 140 }
+      - { field: status, cell: category, key: stayDeclarationStatus, find: select, filterParam: status, width: 130 }
+      - { field: missingLabels, cell: text, width: 200 }
+      - { field: deadline, cell: dateTime, width: 150 }
+      - { field: lastExportedAt, cell: dateTime, width: 150, hidden: true }
+      - { field: note, cell: text, width: 200, hidden: true }
+    filters: [arrivedAt, keyword, guestKind, status, showObsolete, onlyCheckinReverted]
+    rowActions: [detail]
+    bulkActions: []
+
+  # ─── M2: Chi tiết hồ sơ (detail-dialog, dialog-xl, chỉ đọc) — lịch sử qua SearchHistory (lưới con phân trang, R88) ───
+  - name: DeclarationDetail
+    type: detail-dialog
+    ui: { goal: "Đọc đủ một hồ sơ khai báo, lịch sử đổi trạng thái và lô xuất gần nhất.", emphasis: [status, missingLabels] }
+    dialog: { size: xl, variant: primary }
+    dto: DeclarationDetailDTO
+    uses: [GetById, StayDeclarationHistory.SearchPaged]
+    nodes:
+      - kind: detail
+        title: "Khách"
+        nodes:
+          - { field: fullName }
+          - { field: nationalityName }
+          - { field: identificationTypeName }
+          - { field: identificationCard }
+          - { field: birthdayHint }
+      - kind: detail
+        title: "Lưu trú"
+        nodes:
+          - { field: bookingReference }
+          - { field: roomCode }
+          - { field: arrivedAt }
+          - { field: departedOn }
+      - kind: detail
+        title: "Khai báo"
+        nodes:
+          - { field: status }
+          - { field: missingLabels }
+          - { field: deadline }
+          - { field: declaredAt }
+          - { field: errorMessage }
+          - { field: note }
+          - { field: lastExport }
+      - kind: child-grid
+        title: "Lịch sử trạng thái"
+        entity: StayDeclarationHistory
+        columns:
+          - { field: createdDate, cell: dateTime, width: 150 }
+          - { field: fromStatus, cell: category, key: stayDeclarationStatus, width: 130 }
+          - { field: toStatus, cell: category, key: stayDeclarationStatus, width: 130 }
+          - { field: triggerName, cell: text, width: 180 }
+          - { field: createdUser, cell: text, width: 150 }
+        rowActions: []
+
+  # ─── M3: Kết quả làm mới (confirm thông báo, dialog-md) — bốn số: mới · cập nhật · hết hiệu lực · phòng-đơn lỗi ───
+  - name: DeclarationRefreshResult
+    type: confirm
+    ui: { goal: "Báo kết quả làm mới dữ liệu khai báo.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: DeclarationRefreshCommand
+    uses: [Refresh]
+
+  # ─── M4: Xuất file khai báo (tab 2) — lưới hồ sơ đủ điều kiện (chọn ≤ 500 / tất cả theo bộ lọc) + lưới «Lô đã xuất» (Tải file) ───
+  - name: DeclarationExportList
+    type: list
+    ui: { goal: "Chọn hồ sơ sẵn sàng để xuất file khai báo; tải file của các lô đã xuất.", emphasis: [arrivedAt] }
+    filterRow: true
+    uses: [SearchExportable, SearchExports, Export, DownloadExport, GetFilterDefaults]
+    columns:
+      - { field: fullName, cell: name, find: text, filterParam: keyword, width: 200 }
+      - { field: nationalityName, cell: text, width: 130 }
+      - { field: guestKind, cell: category, key: declarationGuestKind, find: select, filterParam: guestKind, width: 120 }
+      - { field: identificationTypeName, cell: text, width: 160 }
+      - { field: arrivedAt, cell: dateTime, find: dateRange, width: 150 }
+      - { field: roomCode, cell: text, width: 90 }
+      - { field: status, cell: category, key: stayDeclarationStatus, width: 120 }
+      - { field: lastExportedAt, cell: dateTime, width: 150 }
+    filters: [arrivedAt, keyword, guestKind]
+    rowActions: []
+    bulkActions: [export]
+
+  # ─── M5: Hộp xác nhận xuất (confirm, dialog-md) — số hồ sơ, số lô, «File tự xoá sau tối đa [N] giờ»; RequestId sinh khi mở hộp ───
+  - name: DeclarationExportConfirm
+    type: confirm
+    ui: { goal: "Xác nhận xuất file khai báo cho các hồ sơ đã chọn.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: DeclarationExportCommand
+    uses: [Export]
+
+  # ─── M6: Kết quả xuất (detail-dialog, dialog-lg) — bảng lô + hồ sơ bị loại + nút Mở xác nhận đã khai báo ───
+  - name: DeclarationExportResult
+    type: detail-dialog
+    ui: { goal: "Xem kết quả từng lô xuất, tải file, xem hồ sơ bị loại.", emphasis: [] }
+    dialog: { size: lg, variant: primary }
+    dto: DeclarationExportResultDTO
+    uses: [Export, DownloadExport]
+    nodes:
+      - kind: readonly-table
+        title: "Lô đã tạo"
+        field: batches
+      - kind: readonly-table
+        title: "Hồ sơ bị loại"
+        field: excluded
+
+  # ─── M7: Xác nhận đã khai báo (tab 3) — chọn dòng ⇒ Xác nhận / Báo lỗi / Khai báo lại; Thử lại trên dòng Lỗi ───
+  - name: DeclarationProcessList
+    type: list
+    ui: { goal: "Xử lý hồ sơ đã xuất: xác nhận đã khai báo, báo lỗi, thử lại, khai báo lại.", emphasis: [status] }
+    filterRow: true
+    statusChips: { none: true, reason: "Bộ lọc Trạng thái mặc định «Chờ xử lý» (Đã xuất + Lỗi) là ô cột, không chip (R-07-03-6)" }
+    uses: [SearchProcessing, Confirm, ReportError, Retry, Redeclare, GetById]
+    columns:
+      - { field: fullName, cell: name, find: text, filterParam: keyword, width: 200 }
+      - { field: identificationCard, cell: text, width: 150 }
+      - { field: arrivedAt, cell: dateTime, find: dateRange, width: 150 }
+      - { field: roomCode, cell: text, width: 90 }
+      - { field: status, cell: category, key: stayDeclarationStatus, find: select, filterParam: status, width: 130 }
+      - { field: lastExportId, cell: text, find: text, filterParam: exportId, width: 110 }
+      - { field: deadline, cell: dateTime, width: 150 }
+      - { field: declaredAt, cell: dateTime, width: 150 }
+      - { field: errorMessage, cell: text, width: 200 }
+      - { field: note, cell: text, width: 200 }
+    filters: [arrivedAt, keyword, status, exportId]
+    rowActions: [detail, retry]
+    bulkActions: [confirm, reportError, redeclare]
+
+  # ─── M8: Hộp xác nhận đã khai báo (confirm, dialog-md) — Ghi chú ≤ 500, cảnh báo chuỗi số giấy tờ + ô tick «Đây không phải số giấy tờ» ───
+  - name: DeclarationConfirmDialog
+    type: confirm
+    ui: { goal: "Xác nhận các hồ sơ đã được nộp lên cổng.", emphasis: [] }
+    dialog: { size: md, variant: primary }
+    command: DeclarationProcessCommand
+    uses: [Confirm]
+
+  # ─── M9: Hộp báo lỗi (confirm, dialog-md) — Lý do bắt buộc 1…500 ───
+  - name: DeclarationReportErrorDialog
+    type: confirm
+    ui: { goal: "Ghi lý do cổng từ chối cho các hồ sơ đã xuất.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: DeclarationProcessCommand
+    uses: [ReportError]
+
+  # ─── M10: Hộp khai báo lại (confirm, dialog-md) — Lý do bắt buộc 1…500 (chỉ vào nhật ký) ───
+  - name: DeclarationRedeclareDialog
+    type: confirm
+    ui: { goal: "Đưa hồ sơ đã khai báo về Sẵn sàng để khai báo lại, có lý do.", emphasis: [] }
+    dialog: { size: md, variant: warn }
+    command: DeclarationProcessCommand
+    uses: [Redeclare]
+
+  # ─── M11: Kết quả từng dòng (detail-dialog, dialog-lg) — mã hồ sơ, họ tên (từ lưới), kết quả, lý do loại ───
+  - name: DeclarationProcessResult
+    type: detail-dialog
+    ui: { goal: "Xem dòng nào đã xử lý, dòng nào bị loại và vì sao.", emphasis: [] }
+    dialog: { size: lg, variant: primary }
+    dto: DeclarationProcessResultDTO
+    uses: [Confirm, ReportError, Retry, Redeclare]
+    nodes:
+      - kind: readonly-table
+        title: "Kết quả"
+        field: rows
+
+  # ─── M12: Nhắc khai báo quá hạn (tab 4) — bốn thẻ + thẻ «Phòng đang ở chưa có hồ sơ» (nút Mở Làm mới dữ liệu) ───
+  - name: DeclarationOverdueList
+    type: list
+    ui: { goal: "Xem hồ sơ quá hạn hoặc sắp đến hạn khai báo và bổ sung dữ liệu kịp thời.", emphasis: [deadline, minutesOverdue] }
+    filterRow: true
+    uses: [SearchOverdue, GetOverdueCounts, GetById]
+    columns:
+      - { field: fullName, cell: name, find: text, filterParam: keyword, width: 200 }
+      - { field: guestKind, cell: category, key: declarationGuestKind, find: select, filterParam: guestKind, width: 120 }
+      - { field: arrivedAt, cell: dateTime, find: dateRange, width: 150 }
+      - { field: roomCode, cell: text, width: 90 }
+      - { field: bookingReference, cell: text, width: 140 }
+      - { field: status, cell: category, key: stayDeclarationStatus, width: 130 }
+      - { field: missingLabels, cell: text, width: 200 }
+      - { field: deadline, cell: dateTime, width: 150 }
+      - { field: minutesOverdue, cell: text, width: 160 }
+    filters: [deadlineState, arrivedAt, keyword, guestKind]
+    rowActions: [detail]
+    bulkActions: []
+
+  # ─── M13 / M14 / M15: ba thẻ dữ liệu cá nhân (tab 5, chỉ đọc, không họ tên / số giấy tờ) ───
+  - name: DeclarationClearedList
+    type: list
+    ui: { goal: "Xem hồ sơ đã dọn dữ liệu cá nhân.", emphasis: [personalDataClearedAt] }
+    filterRow: true
+    uses: [SearchPersonalData]
+    columns:
+      - { field: id, cell: text, width: 100 }
+      - { field: customerId, cell: text, find: number, filterParam: customerId, width: 110 }
+      - { field: bookingReference, cell: text, width: 140 }
+      - { field: arrivedAt, cell: dateTime, width: 150 }
+      - { field: personalDataClearedAt, cell: dateTime, find: dateRange, width: 150 }
+    filters: [customerId, personalDataClearedAt]
+    rowActions: []
+    bulkActions: []
+
+  - name: DeclarationPendingErasureList
+    type: list
+    ui: { goal: "Xem hồ sơ đã khai báo chờ dọn khi hết thời hạn lưu.", emphasis: [retentionDueDate] }
+    filterRow: true
+    uses: [SearchPersonalData]
+    columns:
+      - { field: id, cell: text, width: 100 }
+      - { field: customerId, cell: text, width: 110 }
+      - { field: arrivedAt, cell: dateTime, width: 150 }
+      - { field: erasureRequestedAt, cell: dateTime, width: 150 }
+      - { field: retentionDueDate, cell: date, width: 130 }
+    filters: []
+    rowActions: []
+    bulkActions: []
+
+  - name: DeclarationRetentionExpiredList
+    type: list
+    ui: { goal: "Xem hồ sơ đã hết thời hạn lưu mà chưa dọn để xử lý ẩn danh hoá ở module Khách.", emphasis: [yearsStored] }
+    filterRow: true
+    uses: [SearchPersonalData]
+    columns:
+      - { field: id, cell: text, width: 100 }
+      - { field: customerId, cell: text, width: 110 }
+      - { field: arrivedAt, cell: dateTime, width: 150 }
+      - { field: retentionDueDate, cell: date, width: 130 }
+      - { field: yearsStored, cell: text, width: 110 }
+    filters: []
+    rowActions: []
+    bulkActions: []
+
+  # ─── M16: Danh sách khách lưu trú giao công an (trang) — Xem · Xuất Excel · In; STT liên tục; dòng Tổng số khách ───
+  - name: DeclarationGuestList
+    type: list
+    ui: { goal: "Lập danh sách khách lưu trú theo ngày hoặc khoảng ngày để giao cơ quan công an; xuất Excel hoặc in.", emphasis: [fullName, identificationText] }
+    filterRow: false
+    uses: [SearchGuestList, ExportGuestList, PrintGuestList, GetFilterDefaults]
+    columns:
+      - { field: sequence, cell: text, width: 60 }
+      - { field: roomCode, cell: text, width: 90 }
+      - { field: fullName, cell: name, width: 200 }
+      - { field: sex, cell: text, width: 80 }
+      - { field: birthday, cell: date, width: 110 }
+      - { field: address, cell: text, width: 220 }
+      - { field: nationalityName, cell: text, width: 130 }
+      - { field: identificationText, cell: text, width: 220 }
+      - { field: arrivalDate, cell: date, width: 110 }
+      - { field: departureDate, cell: date, width: 130 }
+      - { field: declarationStatusText, cell: text, width: 160 }
+    filters: [fromDate, toDate, nationalityKind, declarationState, roomCode]
+    rowActions: []
+    bulkActions: []
+
+relations:
+  - { type: one-to-many, parent: StayDeclaration, child: StayDeclarationHistory, key: stayDeclarationId, uses: [StayDeclarationHistory.SearchPaged] }

@@ -1,0 +1,18 @@
+{
+  "SheetName": "Báo cáo nhanh cuối ngày",
+  "FileName": "BaoCaoNhanhCuoiNgay",
+  "Columns": [
+    {
+      "PropertyName": "Block",
+      "Header": "Khối"
+    },
+    {
+      "PropertyName": "Label",
+      "Header": "Chỉ tiêu"
+    },
+    {
+      "PropertyName": "Value",
+      "Header": "Giá trị"
+    }
+  ]
+}

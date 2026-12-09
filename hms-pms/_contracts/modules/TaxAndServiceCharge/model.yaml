@@ -109,6 +109,10 @@ root:
     filters:
       - { field: Type, multiValue: true }
       - { field: Status }
+    advancedExclude:   # CHECK 48 (A-140 C8): cột lưới KHÔNG mở lọc nâng cao — lý do từng cột
+      - { field: Percentage, reason: "Mức (%) là số; bảng chỉ lọc Loại + Trạng thái (R-02-13-15, R-02-13-5) — danh mục vài chục dòng, sắp theo Mức đủ dùng" }
+      - { field: CreatedDate, reason: "Ngày tạo / Ngày sửa chỉ để xem (cột kiểm toán); SRS không có ô lọc theo ngày ở danh mục này" }
+      - { field: UpdatedDate, reason: "Như CreatedDate" }
     defaultSort:
       - { field: Type, direction: asc, order: 1 }          # R-02-13-15 (AI đề xuất; entity [SearchDefaultSort] order 1)
       - { field: Percentage, direction: asc, order: 2 }    # R-02-13-15

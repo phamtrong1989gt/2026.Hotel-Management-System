@@ -1,0 +1,47 @@
+{
+  "SheetName": "Tiền cọc nhận trước",
+  "FileName": "SoCongNo_TienCoc",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": ""
+    },
+    {
+      "PropertyName": "BookingReference",
+      "Header": "Mã đặt phòng"
+    },
+    {
+      "PropertyName": "OrdererFullName",
+      "Header": "Người đặt"
+    },
+    {
+      "PropertyName": "PartnerName",
+      "Header": "Đối tác"
+    },
+    {
+      "PropertyName": "EarliestCheckIn",
+      "Header": "Ngày nhận sớm nhất",
+      "Format": "dd/MM/yyyy"
+    },
+    {
+      "PropertyName": "RoomCount",
+      "Header": "Số phòng-đơn"
+    },
+    {
+      "PropertyName": "DepositBillCount",
+      "Header": "Số bill có cọc"
+    },
+    {
+      "PropertyName": "Deposit",
+      "Header": "Tiền cọc nhận trước"
+    },
+    {
+      "PropertyName": "UnpaidDebit",
+      "Header": "Dư nợ chưa nhận phòng"
+    },
+    {
+      "PropertyName": "ReservationCount",
+      "Header": "Số đơn"
+    }
+  ]
+}

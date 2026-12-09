@@ -19,6 +19,8 @@ open: [Q-05]
 
 # F-03-08 — Sao chép hồ sơ khách từ khách sạn khác
 
+> **Thuật ngữ:** «nhóm nguồn khách» (`PartnerGroup`) giữ trong đặc tả — **hiển thị: Nhóm đối tác** (dev chốt 2026-12-03, Q1 — `modules/Reservation/_session/decisions.md` #93; câu báo lỗi / nhật ký / tiêu đề cột xuất của BE đã đổi chữ, tên mã / mã lỗi / tên cột giữ nguyên).
+
 ## Mục tiêu
 Cho lễ tân đưa thông tin nhận dạng và liên hệ của khách đã có ở một khách sạn khác sang khách sạn mình đang làm việc, để khỏi nhập lại khi khách quen đến khách sạn khác. Bản sao là hồ sơ khách MỚI, độc lập với bản gốc: không liên kết, không tự đồng bộ; sửa, đổi số giấy tờ hoặc ẩn danh hoá một bên không ảnh hưởng bên kia (D75, D77). Chức năng chỉ sao hồ sơ `Customer`; không sao đồng ý nhận thông báo, đối tác hay nhóm nguồn khách.
 

@@ -30,8 +30,8 @@ public sealed class RoomDuplicateAndParentTests : IDisposable
         }
 
         (await _rig.Request(RoomServiceRig.Dept2).Service.Create(RoomServiceRig.NewRoom(zoneB, floorB, typeB, "AB1"))).Status.Should().BeTrue("hai khách sạn dùng chung mã");
-        (await _rig.Request(RoomServiceRig.Dept1).Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "AB1", 5, true))).Status.Should().BeTrue("sửa giữ nguyên Mã: loại trừ chính bản ghi");
-        (await _rig.Request(RoomServiceRig.Dept1).Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "OLD", 5, true))).Field.Should().Be("Code", "đổi sang Mã của phòng khác (kể cả đã ngừng) bị từ chối");
+        (await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "AB1", 5, true))).Status.Should().BeTrue("sửa giữ nguyên Mã: loại trừ chính bản ghi");
+        (await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "OLD", 5, true))).Field.Should().Be("Code", "đổi sang Mã của phòng khác (kể cả đã ngừng) bị từ chối");
 
         (await _rig.Request(RoomServiceRig.Dept1).Service.Delete(room)).Status.Should().BeTrue();
         (await _rig.Request(RoomServiceRig.Dept1).Service.Create(RoomServiceRig.NewRoom(zoneA, floorA, typeA, "AB1"))).Status.Should().BeTrue("mã của phòng đã xoá thật được dùng lại (R-02-05-4)");
@@ -76,13 +76,13 @@ public sealed class RoomDuplicateAndParentTests : IDisposable
         var room = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "101");
         var gate = ScriptedRoomChangeGate.Always(ERoomGateVerdict.Blocked, "không được gọi");
 
-        var keepOldFloor = await _rig.Request(RoomServiceRig.Dept1, gate).Service.Edit(RoomServiceRig.Edit(room, zone2, floorA, typeA, "101", 1, true));
+        var keepOldFloor = await _rig.Request(RoomServiceRig.Dept1, gate).EditStamped(RoomServiceRig.Edit(room, zone2, floorA, typeA, "101", 1, true));
         keepOldFloor.Status.Should().BeFalse();
         keepOldFloor.Field.Should().Be("FloorId", "đổi Khu vực thì Tầng phải chọn lại (R-02-05-5)");
         _rig.Rows($"SELECT ZoneId, FloorId FROM \"Room\" WHERE Id = {room}").Should().Equal([$"{zoneA}|{floorA}"]);
 
         var moved = _rig.Request(RoomServiceRig.Dept1, gate);
-        (await moved.Service.Edit(RoomServiceRig.Edit(room, zone2, floor2, typeA, "101", 1, true))).Status.Should().BeTrue();
+        (await moved.EditStamped(RoomServiceRig.Edit(room, zone2, floor2, typeA, "101", 1, true))).Status.Should().BeTrue();
         _rig.Rows($"SELECT ZoneId, FloorId, IFNULL(UpdatedUser, '') FROM \"Room\" WHERE Id = {room}").Should().Equal([$"{zone2}|{floor2}|{RoomServiceRig.ActorId}"]);
         gate.Calls.Should().BeEmpty("đổi khu vực / tầng KHÔNG đi qua GATE-08 (R-02-05-9)");
         moved.Events.Events.Should().BeEmpty("đổi khu vực / tầng KHÔNG phát EV-31 (R-02-05-18)");
@@ -96,14 +96,14 @@ public sealed class RoomDuplicateAndParentTests : IDisposable
         _rig.Execute($"UPDATE \"Zone\" SET Status = 0 WHERE Id = {zoneA}");
         var gate = ScriptedRoomChangeGate.Always(ERoomGateVerdict.Blocked, "không được gọi");
 
-        var refused = await _rig.Request(RoomServiceRig.Dept1, gate).Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101", 1, true));
+        var refused = await _rig.Request(RoomServiceRig.Dept1, gate).EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101", 1, true));
         refused.Status.Should().BeFalse();
         refused.Field.Should().Be("Status");
         refused.Message.Should().Be("Hãy dùng lại khu vực KVA trước");
 
         _rig.Execute($"UPDATE \"Zone\" SET Status = 1 WHERE Id = {zoneA}");
         var ok = _rig.Request(RoomServiceRig.Dept1, gate);
-        (await ok.Service.Edit(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101", 1, true))).Status.Should().BeTrue();
+        (await ok.EditStamped(RoomServiceRig.Edit(room, zoneA, floorA, typeA, "101", 1, true))).Status.Should().BeTrue();
         _rig.Count($"SELECT Status FROM \"Room\" WHERE Id = {room}").Should().Be(1);
         ok.Events.Events.Select(e => e.ChangeType).Should().Equal("SU_DUNG_LAI");
         gate.Calls.Should().BeEmpty("bật lại KHÔNG qua GATE-08 (R-02-05-12)");

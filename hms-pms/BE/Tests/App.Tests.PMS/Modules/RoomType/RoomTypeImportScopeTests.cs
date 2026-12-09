@@ -22,7 +22,7 @@ public sealed class RoomTypeImportScopeTests : IDisposable
         await _rig.CreateRoomTypeAsync(RoomTypeServiceRig.Dept1, "STD", "Standard");   // chỉ khách sạn 1 có STD / «Standard»
         await _rig.CreateRoomTypeAsync(RoomTypeServiceRig.Dept2, "DLX", "Deluxe");
         var stopped = await _rig.CreateRoomTypeAsync(RoomTypeServiceRig.Dept2, "OLD", "Old type");
-        var deactivate = await _rig.Request(RoomTypeServiceRig.Dept2).Service.Edit(new() { Id = stopped, Code = "OLD", Name = "Old type", GuestNumber = 2, Order = 1, Status = false });
+        var deactivate = await _rig.Request(RoomTypeServiceRig.Dept2).EditStamped(new() { Id = stopped, Code = "OLD", Name = "Old type", GuestNumber = 2, Order = 1, Status = false });
         deactivate.Status.Should().BeTrue("loại phòng chưa có phòng ⇒ ngừng sử dụng được");
 
         // ── Lượt «Kiểm tra» (dryRun) ──

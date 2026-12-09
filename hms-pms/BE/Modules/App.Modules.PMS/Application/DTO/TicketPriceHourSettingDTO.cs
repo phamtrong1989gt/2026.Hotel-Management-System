@@ -16,4 +16,13 @@ public class TicketPriceHourSettingDTO
 
     /// <summary>Cảnh báo mềm sau khi lưu (R-04-02-33); chỉ có ở phản hồi của lệnh lưu.</summary>
     public TicketPriceHourSettingWarningsDTO? Warnings { get; set; }
+
+    /// <summary>Khách sạn của tham số (khách sạn đang làm việc khi chưa có dòng) — hộp gửi lại khi lưu để máy chủ từ chối nếu khách sạn đã đổi (A-142).</summary>
+    public int? HotelId { get; set; }
+
+    /// <summary>Lúc tạo dòng tham số; trống khi chưa có dòng. Cùng <see cref="UpdatedDate"/> làm mốc khoá lạc quan (A-142).</summary>
+    public DateTime? CreatedDate { get; set; }
+
+    /// <summary>Lần sửa cuối của dòng tham số; trống khi chưa sửa / chưa có dòng.</summary>
+    public DateTime? UpdatedDate { get; set; }
 }

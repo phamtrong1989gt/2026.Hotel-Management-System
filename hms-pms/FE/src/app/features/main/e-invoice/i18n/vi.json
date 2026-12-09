@@ -1,0 +1,306 @@
+{
+  "e-invoice": {
+    "title": "Hoá đơn điện tử",
+    "helpTitle": "Hoá đơn điện tử",
+    "helpBody": "Lập hoá đơn NHÁP từ bill của đơn hoàn tất (tab Lập hoá đơn hoặc Bill chưa lập hoá đơn); kiểm tra, xem trước, sửa hoặc xoá nháp.\nKý để khoá bill và chụp cấu hình nhà cung cấp; phát hành gửi hoá đơn tới nhà cung cấp — chưa rõ kết quả thì Đối soát trước khi Thử lại.\nHoá đơn đã phát hành: lập nháp điều chỉnh / thay thế (khi nhà cung cấp hỗ trợ) hoặc huỷ.",
+    "tabs": {
+      "drafts": "Hoá đơn nháp",
+      "uninvoiced": "Bill chưa lập hoá đơn",
+      "create": "Lập hoá đơn",
+      "sign": "Ký và phát hành",
+      "issued": "Đã phát hành"
+    },
+    "statuses": {
+      "0": "Nháp",
+      "1": "Đã ký",
+      "2": "Đã phát hành",
+      "3": "Đã huỷ",
+      "4": "Đã điều chỉnh",
+      "5": "Đã thay thế"
+    },
+    "environments": {
+      "0": "Thử",
+      "1": "Thật"
+    },
+    "invoiceTypes": {
+      "0": "Hoá đơn GTGT",
+      "1": "Hoá đơn bán hàng"
+    },
+    "paymentMethods": {
+      "0": "Tiền mặt",
+      "1": "Chuyển khoản"
+    },
+    "buyerSources": {
+      "0": "Nhập tay",
+      "1": "Đối tác",
+      "2": "Khách"
+    },
+    "idTypes": {
+      "1": "Căn cước",
+      "2": "Hộ chiếu"
+    },
+    "taxRateTypes": {
+      "0": "Thuế suất 0%",
+      "1": "Thuế suất 5%",
+      "2": "Thuế suất 8%",
+      "3": "Thuế suất 10%",
+      "4": "Không chịu thuế",
+      "5": "Không kê khai, không nộp thuế"
+    },
+    "displayNumber": "Số hoá đơn / nháp",
+    "invoiceDate": "Ngày lập nháp",
+    "buyerName": "Người mua",
+    "orderCount": "Số đơn",
+    "billCount": "Số bill",
+    "lineCount": "Số dòng",
+    "totalAmount": "Tổng tiền",
+    "invoiceType": "Loại hoá đơn",
+    "relationText": "Quan hệ",
+    "needsRecheck": "Cần kiểm lại",
+    "createdUserName": "Người tạo",
+    "status": "Trạng thái",
+    "completedDate": "Ngày hoàn tất đơn",
+    "legalInvoiceDate": "Ngày lập pháp lý",
+    "issueAttemptCount": "Số lần thử",
+    "issueUnknownResult": "Chưa rõ kết quả",
+    "lastError": "Lỗi gần nhất",
+    "providerEnvironment": "Môi trường",
+    "createdDate": "Ngày tạo",
+    "invoiceNumber": "Số hoá đơn",
+    "seriesSymbol": "Ký hiệu",
+    "lookupCode": "Mã tra cứu",
+    "bookingReference": "Mã đặt phòng",
+    "partnerName": "Đối tác",
+    "folioName": "Folio",
+    "page": "Trang",
+    "revenueTotal": "Tổng doanh thu",
+    "inDraftText": "Có trong nháp",
+    "revenueCount": "Số giao dịch doanh thu",
+    "hasGuestInfo": "Có thông tin khách",
+    "revenuePageCount": "Số trang có doanh thu",
+    "eligibilityText": "Điều kiện",
+    "buyerSourceType": "Nguồn người mua",
+    "buyerKeyword": "Tìm người mua",
+    "buyerSourceId": "Đối tác / khách",
+    "buyerTaxCode": "Mã số thuế",
+    "buyerAddress": "Địa chỉ",
+    "buyerIdCard": "Số giấy tờ",
+    "buyerIdType": "Loại giấy tờ",
+    "buyerBudgetUnitCode": "Mã đơn vị quan hệ ngân sách",
+    "buyerEmail": "Email",
+    "hasTaxAuthorityCode": "Có mã của cơ quan thuế",
+    "paymentMethod": "Hình thức thanh toán",
+    "linesMerged": "Gộp dòng",
+    "editLineNo": "Dòng",
+    "editDescription": "Mô tả",
+    "editItemCode": "Mã hàng",
+    "editUnit": "Đơn vị tính",
+    "bookingRefSearch": "Thêm bill theo mã đặt phòng",
+    "reason": "Lý do",
+    "agreementRef": "Số văn bản thoả thuận",
+    "agreementDate": "Ngày văn bản",
+    "lineNo": "Dòng",
+    "description": "Mô tả",
+    "itemCode": "Mã hàng",
+    "unit": "Đơn vị tính",
+    "quantity": "Số lượng",
+    "unitPrice": "Đơn giá",
+    "amountBeforeTax": "Thành tiền trước thuế",
+    "taxRateType": "Loại thuế suất",
+    "taxAmount": "Tiền thuế",
+    "actions": "Tác vụ",
+    "select": "Chọn",
+    "hasAdjustmentTransaction": "Có giao dịch điều chỉnh",
+    "relationType": "Loại",
+    "signedAt": "Ngày ký",
+    "relationReason": "Lý do",
+    "isLocked": "Đang khoá",
+    "providerCode": "Nhà cung cấp",
+    "sellerName": "Người bán",
+    "taxAuthorityCode": "Mã cơ quan thuế",
+    "amountInWords": "Bằng chữ",
+    "cancelReason": "Lý do huỷ",
+    "createAction": "Lập hoá đơn",
+    "edit": "Sửa nháp",
+    "validate": "Kiểm tra",
+    "preview": "Xem trước hoá đơn",
+    "viewDetail": "Xem chi tiết",
+    "deleteDraft": "Xoá nháp",
+    "deleteDraftN": "Xoá nháp ({{n}})",
+    "signAction": "Ký hoá đơn",
+    "signIssue": "Ký và phát hành",
+    "issue": "Phát hành",
+    "retry": "Thử lại phát hành",
+    "reconcile": "Đối soát",
+    "cancelSigned": "Huỷ hoá đơn đã ký",
+    "cancelIssued": "Huỷ hoá đơn",
+    "adjust": "Điều chỉnh",
+    "replace": "Thay thế",
+    "relationChain": "Chuỗi quan hệ",
+    "signN": "Ký ({{n}})",
+    "moveToCreate": "Chuyển sang Lập hoá đơn ({{n}})",
+    "createDraftN": "Tạo hoá đơn nháp ({{n}})",
+    "selectAllEligible": "Chọn tất cả bill đủ điều kiện",
+    "showIneligible": "Hiện bill không đủ điều kiện",
+    "emptyFiltered": "Không có dòng khớp bộ lọc",
+    "clearFilter": "Xoá bộ lọc",
+    "loadError": "Không tải được dữ liệu",
+    "loadErrorHint": "Kiểm tra kết nối rồi thử lại",
+    "needsRecheckLabel": "Cần kiểm lại",
+    "lateLabel": "Lập chậm",
+    "chipsLabel": "Trạng thái",
+    "chipAria": "Lọc theo trạng thái",
+    "bookingRefsHint": "Nhiều mã cách nhau dấu phẩy, tối đa {{max}} mã",
+    "validateBlock": "Còn {{n}} vướng chặn: {{first}}",
+    "validateWarn": "Có {{n}} cảnh báo: {{first}}",
+    "validateOk": "Không còn vướng",
+    "validateWarnOnly": "Không có vướng chặn, còn cảnh báo",
+    "previewFailed": "Chưa lấy được file hoá đơn từ nhà cung cấp, hãy thử lại sau",
+    "deleteConfirm": "Xoá hoá đơn nháp số {{no}}?",
+    "deleteConfirmN": "Xoá {{n}} hoá đơn nháp đã chọn?",
+    "deleteMax": "Mỗi lần xoá tối đa {{max}} nháp",
+    "deleted": "Đã xoá hoá đơn nháp",
+    "lostResponse": "Mất phản hồi từ máy chủ — bấm lại để gửi tiếp (không ghi hai lần)",
+    "forbidden": "Bạn không có quyền thực hiện thao tác này",
+    "duplicate": "Lệnh này đã được xử lý ở lần gửi trước, kết quả lần đó được giữ nguyên.",
+    "failed": "Thao tác không thành công",
+    "reconciled": "Đã đối soát với nhà cung cấp",
+    "signConfirmN": "Ký {{n}} hoá đơn nháp đã chọn? Sau khi ký không sửa được nội dung, bill bị khoá.",
+    "signResult": "Đã ký {{done}}, chưa ký {{failed}}: {{first}}",
+    "signedN": "Đã ký {{n}} hoá đơn",
+    "noEligibleSelected": "Chưa chọn bill đủ điều kiện",
+    "noEligible": "Không có bill đủ điều kiện",
+    "buyerSearchHint": "Gõ tên / mã số thuế rồi bấm kính lúp",
+    "buyerNotFound": "Không tìm thấy người mua",
+    "taxCodeWarn": "Mã số thuế không đủ 10 hoặc 13 chữ số, hãy kiểm tra",
+    "loadIdCard": "Lấy số giấy tờ của khách",
+    "noLines": "Chưa có dòng",
+    "noBills": "Chưa có bill",
+    "noRelations": "Không có hoá đơn quan hệ",
+    "saveDraft": "Lưu nháp",
+    "save": "Lưu",
+    "close": "Đóng",
+    "cancel": "Huỷ",
+    "reload": "Nạp lại",
+    "draftCreated": "Đã lập {{n}} hoá đơn nháp",
+    "saved": "Đã lưu",
+    "linesRebuilt": "Đã đổi bill / gộp dòng: dòng được dựng lại, sửa tay mô tả / mã hàng / đơn vị tính bị bỏ",
+    "applyLine": "Áp dụng cho dòng",
+    "removeBill": "Bỏ bill",
+    "addBill": "Thêm bill",
+    "lineEditRequired": "Mô tả và đơn vị tính không được để trống",
+    "lastBill": "Nháp phải còn ít nhất một bill — dùng Xoá nháp",
+    "testEnvironment": "Cấu hình nhà cung cấp đang ở chế độ Thử: hoá đơn phát hành lúc này đi vào môi trường thử của nhà cung cấp, không phải hoá đơn thật",
+    "unknownResultHint": "Lần trước chưa biết kết quả hoặc nhà cung cấp không có tra cứu: hãy kiểm tra trên cổng nhà cung cấp trước khi thử lại",
+    "manualReconcile": "Tôi đã kiểm tra trên cổng của nhà cung cấp rằng hoá đơn chưa được phát hành",
+    "manual": {
+      "reconcile": "Tôi đã kiểm tra trên cổng của nhà cung cấp rằng hoá đơn chưa được phát hành",
+      "cancel": "Tôi đã huỷ hoá đơn này trên cổng của nhà cung cấp và đã kiểm tra trạng thái trên cổng"
+    },
+    "agreementHint": "Hoá đơn đã gửi người mua: nên có văn bản thoả thuận hoặc thông báo sai sót",
+    "noPersonalDataHint": "Không nhập dữ liệu cá nhân (số giấy tờ, điện thoại…) vào lý do",
+    "err": {
+      "reason": {
+        "required": "Lý do không được để trống",
+        "length": "Lý do từ 5 đến 500 ký tự"
+      }
+    },
+    "yes": "Có",
+    "no": "Không",
+    "done": {
+      "sign": "Đã ký hoá đơn",
+      "signIssue": "Đã ký và phát hành hoá đơn",
+      "issue": "Đã phát hành hoá đơn",
+      "cancelSigned": "Đã huỷ hoá đơn đã ký",
+      "cancelIssued": "Đã huỷ hoá đơn",
+      "adjust": "Đã lập nháp điều chỉnh",
+      "replace": "Đã lập nháp thay thế"
+    },
+    "section": {
+      "buyer": "Người mua",
+      "invoice": "Hoá đơn",
+      "lines": "Dòng hoá đơn",
+      "taxSummary": "Tổng hợp thuế",
+      "bills": "Bill",
+      "candidates": "Bill có thể thêm",
+      "adjustment": "Điều chỉnh",
+      "adjustBills": "Bill điều chỉnh",
+      "relations": "Chuỗi quan hệ"
+    },
+    "drafts": {
+      "empty": "Chưa có hoá đơn nháp"
+    },
+    "uninvoiced": {
+      "title": "Bill chưa lập hoá đơn",
+      "empty": "Không có bill chưa lập hoá đơn trong khoảng ngày"
+    },
+    "create": {
+      "title": "Chọn bill để lập hoá đơn",
+      "empty": "Không có bill khớp bộ lọc"
+    },
+    "sign": {
+      "title": "Hoá đơn chờ ký và đã ký",
+      "empty": "Không có hoá đơn chờ ký"
+    },
+    "issued": {
+      "title": "Hoá đơn đã phát hành",
+      "empty": "Không có hoá đơn đã phát hành"
+    },
+    "createDialog": {
+      "title": "Lập hoá đơn nháp từ {{n}} bill",
+      "overLimit": "Hoá đơn có {{lines}} dòng của {{orders}} đơn, vượt trần của một hoá đơn.",
+      "merge": "Bật gộp dòng",
+      "split": "Tách thành {{groups}} hoá đơn nháp"
+    },
+    "editDialog": {
+      "title": "Sửa hoá đơn nháp {{no}}",
+      "titleReplacement": "Sửa nháp thay thế {{no}}"
+    },
+    "adjustDialog": {
+      "title": "Sửa nháp điều chỉnh {{no}}",
+      "noManualLine": "Không có dòng nhập tay: chênh lệch lấy từ giao dịch của bill điều chỉnh"
+    },
+    "detailDialog": {
+      "title": "Hoá đơn {{no}}"
+    },
+    "signDialog": {
+      "sign": {
+        "title": "Ký hoá đơn",
+        "note": "Ký hoá đơn nháp số {{no}} cho {{buyer}}, tổng {{total}}? Sau khi ký không sửa được nội dung, bill bị khoá.",
+        "ok": "Xác nhận ký"
+      },
+      "signIssue": {
+        "title": "Ký và phát hành",
+        "note": "Ký hoá đơn nháp số {{no}} cho {{buyer}}, tổng {{total}}? Sau khi ký, hoá đơn được gửi ngay tới nhà cung cấp {{provider}}.",
+        "ok": "Ký và phát hành"
+      },
+      "issue": {
+        "title": "Phát hành hoá đơn",
+        "note": "Phát hành hoá đơn {{no}} cho {{buyer}}, tổng {{total}} qua nhà cung cấp {{provider}}?",
+        "ok": "Phát hành"
+      }
+    },
+    "reasonDialog": {
+      "cancelSigned": {
+        "title": "Huỷ hoá đơn đã ký {{no}}",
+        "note": "Huỷ hoá đơn đã ký: bill được mở khoá. Nếu nhà cung cấp đã phát hành hoá đơn này thì phải dùng Huỷ hoá đơn đã phát hành.",
+        "ok": "Huỷ hoá đơn"
+      },
+      "cancelIssued": {
+        "title": "Huỷ hoá đơn {{no}}",
+        "note": "Huỷ hoá đơn đã phát hành: bill được mở khoá và lập lại được hoá đơn mới.",
+        "ok": "Xác nhận huỷ"
+      },
+      "adjust": {
+        "title": "Điều chỉnh hoá đơn {{no}}",
+        "note": "Lập nháp điều chỉnh: chọn bill điều chỉnh ở bước sau; hoá đơn gốc giữ khoá bill.",
+        "ok": "Tạo nháp điều chỉnh"
+      },
+      "replace": {
+        "title": "Thay thế hoá đơn {{no}}",
+        "note": "Lập nháp thay thế với mọi bill của hoá đơn gốc (số tiền đọc lại hiện hành).",
+        "ok": "Tạo nháp thay thế"
+      }
+    }
+  }
+}

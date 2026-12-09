@@ -23,7 +23,7 @@
     "requiredForReadiness": "Bắt buộc để qua kiểm tra sẵn sàng",
     "unassignDone": "Đã bỏ gán",
     "empty": "Chưa có dữ liệu cấu hình",
-    "emptyHint": "Bảng cấu hình luôn có sáu mã; hãy tải lại màn hình.",
+    "emptyHint": "Bảng cấu hình luôn có bảy mã; hãy tải lại màn hình.",
     "loadError": {
       "title": "Không tải được bảng gán dịch vụ cấu hình",
       "hint": "Nếu thông báo cho biết vai trò hiện tại chưa gắn khách sạn, hãy chọn vai trò thuộc một khách sạn rồi thử lại."
@@ -55,6 +55,10 @@
       "COMPENSATION": {
         "meaning": "Đền bù",
         "consequence": "Không ghi được đền bù (nút Ghi đền bù ở Folio và từ khiếu nại). Dịch vụ này chỉ dùng ở chế độ Normal."
+      },
+      "DEPOSIT": {
+        "meaning": "Đặt cọc",
+        "consequence": "Form Tạo đơn không chọn sẵn phương thức cọc; người dùng tự chọn trong danh sách dịch vụ đặt cọc."
       }
     },
     "dialog": {
@@ -64,7 +68,8 @@
     "note": {
       "hotelLocked": "Khách sạn lấy theo ô lọc ở đầu màn và không đổi được trong hộp này.",
       "noEligible": "Chưa có dịch vụ phù hợp cho cấu hình này. Dịch vụ phải là dịch vụ doanh thu thuộc loại có yêu cầu gắn phòng, đang Sử dụng, ghi bill một dòng, không phải Giao dịch Discount và chưa gán cho mã khác; với Phí huỷ và Đền bù cần bật «Giá đã gồm thuế phí».",
-      "pricingReadonly": "Muốn đổi giá, thuế, phí, dùng nút Đổi giá, thuế, phí ở màn Dịch vụ."
+      "pricingReadonly": "Muốn đổi giá, thuế, phí, dùng nút Đổi giá, thuế, phí ở màn Dịch vụ.",
+      "noEligibleDeposit": "Chưa có dịch vụ phù hợp cho cấu hình này. Dịch vụ phải thuộc loại dịch vụ Payment có loại thanh toán Đặt cọc, loại và dịch vụ đang Sử dụng, ghi bill một dòng, không phải Giao dịch Discount và chưa gán cho mã khác."
     },
     "preview": {
       "price": "Giá niêm yết",
@@ -82,6 +87,7 @@
       }
     },
     "helpTitle": "Màn này dùng để làm gì?",
-    "helpBody": "Chọn dịch vụ đại diện cho sáu việc hệ thống tự ghi tiền: tiền phòng theo ngày, tiền phòng theo giờ, phụ phí đến sớm, phụ phí về muộn, phí huỷ và đền bù. Làm một lần khi dựng khách sạn rồi hiếm khi sửa.\nChọn khách sạn ở ô lọc đầu màn (hiện chỉ có khách sạn của vai trò). Bấm Gán trên dòng chưa gán, Đổi hoặc Bỏ gán trên dòng đã gán. Tiền phòng theo ngày là mã duy nhất bắt buộc để khách sạn qua kiểm tra sẵn sàng; mã nào chưa gán chỉ chặn đúng việc dùng mã đó.\nĐổi hoặc bỏ gán chỉ có hiệu lực cho giao dịch phát sinh sau; giao dịch đã ghi giữ nguyên dịch vụ cũ. Dịch vụ đang gán thì không ngừng sử dụng hay xóa được ở màn Dịch vụ."
+    "helpBody": "Chọn dịch vụ đại diện cho bảy mã: sáu việc hệ thống tự ghi tiền (tiền phòng theo ngày, tiền phòng theo giờ, phụ phí đến sớm, phụ phí về muộn, phí huỷ và đền bù) và phương thức đặt cọc. DEPOSIT là phương thức đặt cọc chọn sẵn ở form Tạo đơn, không phải việc hệ thống tự ghi tiền. Làm một lần khi dựng khách sạn rồi hiếm khi sửa.\nChọn khách sạn ở ô lọc đầu màn (hiện chỉ có khách sạn của vai trò). Bấm Gán trên dòng chưa gán, Đổi hoặc Bỏ gán trên dòng đã gán. Tiền phòng theo ngày là mã duy nhất bắt buộc để khách sạn qua kiểm tra sẵn sàng; mã nào chưa gán chỉ chặn đúng việc dùng mã đó.\nĐổi hoặc bỏ gán chỉ có hiệu lực cho giao dịch phát sinh sau; giao dịch đã ghi giữ nguyên dịch vụ cũ. Dịch vụ đang gán thì không ngừng sử dụng hay xóa được ở màn Dịch vụ.",
+    "hotelChanged": "Khách sạn đang làm việc đã đổi — đóng hộp này rồi mở lại từ danh sách (không lưu / xoá bản ghi của khách sạn cũ)."
   }
 }

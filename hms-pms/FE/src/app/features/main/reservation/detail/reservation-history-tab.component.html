@@ -1,0 +1,64 @@
+<!-- detail/reservation-history-tab.component.html — tab «Lịch sử» (ui-design-detail.md 2.6; v2 V2-15…18 — dev chốt 2026-12-04, decisions #108, UI-06-01-19 BẢNG):
+     hàng lọc .g-cluster (nút phân đoạn loại KHÔNG số · ô Phòng cỡ sm · «Nhật ký đầy đủ» phải hàng) → dòng giải thích khi vai trò không xem được nhật ký đơn / giá (V2-18)
+     → BẢNG g-simple-table dense «Thời điểm · Phòng · Việc · Người làm» (mới nhất trên cùng; mục lô kèm pill trạng thái lô — dev chốt 2026-12-09 Đ2-2: nhật ký lô nằm trong tab này) → Tải thêm. -->
+<div class="g-stack">
+  <div class="g-cluster rv-hfilter" role="toolbar" [attr.aria-label]="'reservation.history.toolbar' | translate">
+    @if (kindOptions.length) {
+      <ct-choice-group size="sm" [stretch]="false" [hideLabel]="true" [ariaLabel]="'reservation.history.kindAria' | translate" [dataSource]="kindOptions"
+        [ngModel]="kind ?? 'all'" (ngModelChange)="selectKind($event)" [disabled]="frozen" />
+    }
+    <ct-select-for-storage plain class="input-sm mb-0 rv-hroom" [dataSource]="roomChoices" [ngModel]="roomId ?? 0" (ngModelChange)="setRoom($event)"
+      [label]="'reservation.history.room' | translate" />
+    <span class="rv-hspacer"></span>
+    @if (fullLogAllowed && !frozen) {
+      <g-button type="text" size="sm" icon="open_in_new" [matTooltip]="'reservation.history.fullLogTip' | translate" (click)="openFullLog.emit()">{{ 'reservation.history.fullLog' | translate }}</g-button>
+    }
+  </div>
+  @if (hiddenByRole) {
+    <!-- V2-18 (UI-06-01-20 GIỮ #90): máy chủ không trả LOG / PRICE vì vai trò thiếu quyền Nhật ký hành động ⇒ MỘT dòng chữ muted (không g-note to);
+         nit #109: cách bộ lọc / bảng bằng lớp khoảng cách của lõi (g-mt-2 / g-mb-2 = --g-space-2), không px tự chế -->
+    <span class="g-text--xs g-text--muted g-mt-2 g-mb-2">{{ 'reservation.history.hiddenByRole' | translate }}</span>
+  }
+  @switch (loadGate.pending ? 'loading' : loadState) {
+    @case ('loading') { <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="4" height="40px" /> }
+    @case ('error') { <g-error-state title="reservation.history.loadError" (retry)="load(false)" /> }
+    @default {
+      @if (items.length === 0) {
+        <g-empty-state icon="history" title="reservation.history.empty" [compact]="true" />
+      } @else {
+        <div class="g-table-wrap rv-hwrap">
+          <g-simple-table class="pms-table-m3 pms-table-m3--rows" [columns]="columns" [rows]="items" caption="reservation.history.caption" dense [framed]="false" [trackBy]="trackItem">
+            <ng-template gSimpleCell="what" let-item>
+              <div class="rv-hwhat">
+                <span class="g-cluster rv-hwhat__title">
+                  <mat-icon class="g-icon-baseline" [ngClass]="toneOf(item.kind)" aria-hidden="true">{{ iconOf(item.kind) }}</mat-icon>
+                  <span class="g-text--strong">{{ titleOf(item) }}</span>
+                  <span class="g-sr-only">{{ ('reservation.history.kind.' + item.kind) | translate }}</span>
+                  @if (batchBadge(item); as pill) { <span class="g-status g-status--sm" [class.g-status--success]="pill.tone === 'success'" [class.g-status--warn]="pill.tone === 'warn'"><mat-icon aria-hidden="true">{{ pill.icon }}</mat-icon>{{ ('reservation.batch.status.' + pill.key) | translate }}</span> }
+                </span>
+                @if (batchLine(item); as line) {
+                  <span class="g-text--xs">{{ line }}</span>
+                } @else if (item.changes.length) {
+                  @for (c of item.changes; track c.field) {
+                    <span class="g-text--xs"><span class="g-text--muted">{{ c.label }}:</span> <span class="g-text--muted">{{ c.oldValue || '—' }}</span> → <span class="g-text--strong">{{ c.newValue || '—' }}</span></span>
+                  }
+                } @else if (item.detail) {
+                  <span class="g-text-block g-text--xs">{{ item.detail }}</span>
+                }
+                @if (item.reason) { <span class="g-text--xs g-text--muted">{{ 'reservation.history.reason' | translate: { reason: item.reason } }}</span> }
+              </div>
+            </ng-template>
+            <ng-template gSimpleCell="act" let-item>
+              @if (batchOp(item) !== null) {
+                <g-button type="outlined" size="sm" icon="open_in_new" (click)="openBatchOf(item)">{{ 'reservation.history.openBatch' | translate }}</g-button>
+              }
+            </ng-template>
+          </g-simple-table>
+        </div>
+        @if (hasMore) {
+          <g-button type="text" size="sm" icon="expand_more" [disabled]="loadingMore || frozen" (click)="load(true)">{{ 'reservation.history.more' | translate }}</g-button>
+        }
+      }
+    }
+  }
+</div>

@@ -48,19 +48,19 @@ public sealed class FloorFieldRangeTests : IDisposable
     {
         var zone = _rig.SeedZone(1, "KV-A", "Khu A");
         var floor = await _rig.CreateFloorAsync(FloorServiceRig.Dept1, zone, "T01", "Tang 1", order: 4);
-        (await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(floor, "T01", "Tang 1", 4, status: false))).Status.Should().BeTrue();   // ngừng sử dụng (chưa có phòng)
+        (await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01", "Tang 1", 4, status: false))).Status.Should().BeTrue();   // ngừng sử dụng (chưa có phòng)
 
-        var outOfRange = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(floor, "T01", "Tang 1", 10000, status: false));
+        var outOfRange = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, "T01", "Tang 1", 10000, status: false));
         (outOfRange.Status, outOfRange.Field, outOfRange.Message).Should().Be((false, "Order", "Thứ tự phải là số nguyên từ 0 đến 9999"));
-        var noOrder = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(new() { Id = floor, Code = "T01", Name = "Tang 1", Order = null, Status = false });
+        var noOrder = await _rig.Request(FloorServiceRig.Dept1).EditStamped(new() { Id = floor, Code = "T01", Name = "Tang 1", Order = null, Status = false });
         (noOrder.Status, noOrder.Field).Should().Be((false, "Order"));
-        var noStatus = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(new() { Id = floor, Code = "T01", Name = "Tang 1", Order = 4, Status = null });
+        var noStatus = await _rig.Request(FloorServiceRig.Dept1).EditStamped(new() { Id = floor, Code = "T01", Name = "Tang 1", Order = 4, Status = null });
         (noStatus.Status, noStatus.Field, noStatus.Message).Should().Be((false, "Status", "Trạng thái không được để trống"));
-        var noCode = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(floor, " ", "Tang 1", 4, status: false));
+        var noCode = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(floor, " ", "Tang 1", 4, status: false));
         (noCode.Status, noCode.Field).Should().Be((false, "Code"));
         _rig.Rows($"SELECT Code, \"Order\", Status FROM \"Floor\" WHERE Id = {floor}").Should().Equal(["T01|4|0"], "bị từ chối ⇒ không đổi, tầng vẫn Ngừng sử dụng");
 
-        var gone = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(9999, "T01", "Tang 1", 4, status: true));
+        var gone = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(9999, "T01", "Tang 1", 4, status: true));
         (gone.Status, gone.Message).Should().Be((false, "Dữ liệu không tồn tại"));
         var goneDelete = await _rig.Request(FloorServiceRig.Dept1).Service.Delete(9999);
         (goneDelete.Status, goneDelete.Message).Should().Be((false, "Dữ liệu không tồn tại"));

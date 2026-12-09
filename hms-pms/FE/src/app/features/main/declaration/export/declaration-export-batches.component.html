@@ -1,0 +1,27 @@
+<!-- export/declaration-export-batches.component.html — M4 · lưới «Lô đã xuất» (list chỉ đọc; ux/kinds/list.md). Hàng tab chung + tab con «Lô đã xuất» (UI-07-02-1).
+     #cellTpl: Người xuất (mã tài khoản) · File (còn đến / đã xoá / hết hạn). -->
+<ng-template #emptyTpl>
+  <g-empty-state icon="inventory_2" title="declaration.batch.empty" />
+</ng-template>
+<ng-template #cellTpl let-col="col" let-element="element">
+  @switch (col.key) {
+    @case ('createdUser') { <span>{{ userText(element.createdUser) }}</span> }
+    @case ('fileState') { <span [attr.title]="element.fileName">{{ fileText(element) }}</span> }
+    @default {
+      <g-cell [col]="col" [value]="element[col.field ?? col.key]" [type]="col.cell_type" [element]="element"></g-cell>
+    }
+  }
+</ng-template>
+<div class="fix-page">
+  <div class="box-sh">
+    <g-header [host]="this" [icon]="'file_download'" [title]="'declaration.export.title' | translate" />
+    <app-declaration-tabs page="exportBatches" />
+    <div class="tParentLoading">
+      <!-- FIND-NA: máy chủ không lọc lô (SearchExports chỉ phân trang, mới nhất trước — R-07-02-28) -->
+      <g-table-template [host]="this" [isShowFindRow]="false" [emptyTemplate]="emptyTpl" [content]="cellTpl" errorTitle="declaration.loadError" errorDescription="declaration.loadErrorHint"></g-table-template>
+      <g-table-footer [host]="this">
+        <mat-paginator footer-paginator class="paginator-table" (page)="handlePage($event)" [pageSizeOptions]="pageSizeOptions" showFirstLastButtons></mat-paginator>
+      </g-table-footer>
+    </div>
+  </div>
+</div>

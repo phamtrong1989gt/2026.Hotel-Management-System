@@ -18,14 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-22 (GEN) · `fp` = `3744b1452d487806`
-- Đã sinh (bước spec, 2026-11-22): PRD.md + module / model / api / screens.yaml (11 action · 2 màn + 3 hộp xác nhận bespoke) · BE chưa · FE chưa
+- Đã sinh đủ: spec (2026-11-22) · BE `WarehouseService` (.cs / .Read / .Batch / .Helpers) + controller 11 endpoint + 4 bảng chi-doc để đếm · FE `features/main/warehouse` (lưới + hộp Thêm / Sửa + M3 / M4 / M6) · test BE `Modules/Warehouse/` + FE `scripts/tests/warehouse-*`.
+- Đã qua: A-140 (mốc ExpectedUpdatedDate, xoá Serializable, xoá lô ValidateInTransaction) và A-145 (2026-12-03, decisions #29): Sửa tắt kho Serializable + bế tắc ⇒ ConcurrentWrite; lô Ngừng đếm lại trong PerRow Serializable; 3 lô MapFailure + Next(ctx.Now); FE đổi khách sạn (lưới + hộp); bỏ quyền Detail.
+- Lần kiểm cuối có history: 2026-12-02 (FIX) — dòng history của A-145 do điều phối ghi.
 - Drift OPEN: 1
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Điều phối: ghi dòng SPEC (`module-session-tool row`) → bước BE `/developer` (WarehouseService + controller 11 endpoint + 4 bảng chi-doc để đếm + hai hàm đọc `IServiceRepository` + script `sso-071`) → gate máy → review BE → `/fe-developer` (route `warehouse`).
+- Điều phối: chạy khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-22_sso-071_warehouse.sql` trên SSO dev; ghi history A-145; `npm run check` + `i18n:build` một lần cuối.
+- Còn chưa kiểm: bế tắc / Serializable thật trên SQL Server (SQLite luôn Serializable — test đọc mức cô lập đã xin); giao diện đổi khách sạn bằng mắt.
 
 ## Không đụng
 

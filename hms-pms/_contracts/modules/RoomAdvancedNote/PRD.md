@@ -35,10 +35,11 @@ status: reviewed
 - Nhãn Ngừng sử dụng / không còn ⇒ `NOTE_INACTIVE` «Chỉ gắn được ghi chú đang sử dụng» (R-02-08-1). Gắn trùng ⇒ `DUPLICATE` «Phòng đã có ghi chú này» (R-02-08-2).
 - Phòng HOẶC nhãn của khách sạn khác ⇒ 403, không ghi (R-02-08-1, R-02-08-7; A-97); phòng không tồn tại ⇒ lỗi dưới ô. Dòng nối cũ trỏ nhãn của khách sạn khác (dữ liệu chưa chuyển theo A-97) không hiện ở lưới; gỡ theo Id vẫn được `[AI-PROPOSED]`. Gỡ nhãn không còn gắn ⇒ «Dữ liệu không tồn tại»; gỡ KHÔNG đổi bản ghi `AdvancedNote` (R-02-08-6).
 - MOD-02 KHÔNG suy diễn / ẩn nhãn theo `Type` (R-02-08-5). Xoá thật phòng ở Room xoá luôn các dòng nối của phòng.
+- Đồng thời (decisions #7, A-140 C3, review danh mục đợt 2 Lô 5): Gắn kiểm trước ngoài giao dịch rồi ĐỌC LẠI phòng + nhãn (còn / Sử dụng) + trùng TRONG giao dịch SERIALIZABLE ngay trước khi ghi — Xoá nhãn (Serializable) / Xoá phòng chen vào phải chờ hoặc làm lượt Gắn thấy phòng / nhãn đã mất, không để dòng nối mồ côi; nạn nhân bế tắc 1205 ⇒ `ConcurrentWrite` «thử lại»; khoá chính ghép trùng khi hai request đua nhau ⇒ `DUPLICATE`; Gỡ gặp 0 dòng (bị gỡ chen) ⇒ «Dữ liệu không tồn tại».
 - Nhật ký ghi theo PHÒNG (đối tượng `Room`) (R-02-08-9). KHÔNG sự kiện.
 
 ## 7. Permission matrix
-`RoomAdvancedNote/Index · Detail · Edit · Delete` (mỗi action ĐÚNG MỘT quyền; `Detail` đăng ký nhưng không endpoint dùng). KHÔNG menu riêng — chức năng ẨN (IsShow = 0) ở script `2026-11-22_sso-073_room.sql`. Nút Gắn / Gỡ trong hộp Sửa phòng hiện theo quyền Edit / Delete của controller này.
+`RoomAdvancedNote/Index · Detail · Edit · Delete` (mỗi action ĐÚNG MỘT quyền; `Detail` đăng ký nhưng không endpoint dùng). KHÔNG menu riêng — chức năng ẨN (IsShow = 0) dưới «Thiết lập ▸ Khách sạn và phòng» ở script `2026-11-22_sso-073_room.sql`. Nút Gắn / Gỡ trong hộp Sửa phòng hiện theo quyền Edit / Delete của controller này.
 
 ## 12. Screen inventory
 | Màn | Loại | uses |

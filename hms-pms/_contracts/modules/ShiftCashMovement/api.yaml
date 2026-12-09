@@ -1,0 +1,90 @@
+# API CONTRACT — ShiftCashMovement (Nộp két và chi tiền mặt trong ca) — MOD-10 · F-10-08, module #27
+# Nguồn: _architecture/features/F-10-08 (R-10-08-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-12-01, A-112) · conventions §3 (H1, A-83/84).
+# 8 endpoint: đọc ×4 (Index ×3 · Detail ×1) · ghi ×4. KHÔNG Export / Import / Delete / Edit / Batch (DEV CHỐT 4 / 5).
+# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền RIÊNG theo tệp luồng §3 (DEV CHỐT 3 / 5): Add (K32) · Void (K33) · Confirm (K34) · Reject (K35).
+# ĐẾM MÙ (R-10-08-9, A-108): KHÔNG response nào mang TotalDrop / TotalPayout / ExpectedCash; chỉ từng khoản.
+
+baseRoute: api/main/ShiftCashMovement
+
+root:
+  - action: GetContext
+    method: GET
+    route: GetContext
+    permission: Index
+    response: ShiftCashMovementContextDTO
+    note: "M1 / M2. Ca chưa đóng của CHÍNH người dùng (HasShift, ShiftId, ShiftStatus, OpenedAt, FirstCountedAt) + PendingCount = số khoản Chi Chờ xác nhận chưa huỷ của mọi ca chưa đóng trong khách sạn (nhãn tab «Chi chờ xác nhận (n)»). Không số tiền nào (đếm mù)."
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "ShiftCashMovementSearchPagedCommand"
+    response: List<ShiftCashMovementItemDTO>
+    note: "M1 tab «Khoản của ca» (R-10-08-24 / 26 / 27): khoản của ca CHƯA ĐÓNG của chính người dùng (chưa có ca ⇒ danh sách rỗng). Lọc Type, ApprovalStatus (0 / 1 / 2), CreatedDateFrom / CreatedDateTo (ngày, gồm hai đầu); CreatedDateTo < CreatedDateFrom ⇒ «Đến ngày phải bằng hoặc sau Từ ngày.» (field CreatedDateTo). Sắp mặc định CreatedDate giảm dần rồi Id giảm dần; 50 / tối đa 100. Dấu «Ghi / Huỷ sau lần đếm đầu» tính theo Shift.FirstCountedAt. KHÔNG hàng tổng."
+  - action: SearchPending
+    method: GET
+    route: SearchPending
+    permission: Index
+    query: "ShiftCashMovementPendingSearchPagedCommand"
+    response: List<ShiftCashMovementItemDTO>
+    note: "M1 tab «Chi chờ xác nhận» (R-10-08-25 / 26): khoản Chi chưa huỷ, ApprovalStatus = 0 của MỌI ca chưa đóng trong khách sạn; sắp CreatedDate tăng dần rồi Id; 50 / tối đa 100. IsMine = (CreatedUser = người xem) ⇒ khoá Xác nhận / Từ chối (R-10-08-15)."
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail
+    response: ShiftCashMovementItemDTO
+    note: "M5 xem một khoản (chỉ đọc). Khách sạn khác ⇒ 403 (GetByIdAsync, A-84); không còn ⇒ «Dữ liệu không tồn tại». Kèm tên người quyết định / người huỷ và dấu sau lần đếm đầu. KHÔNG nhật ký."
+
+  - action: Add
+    method: POST
+    route: Add
+    permission: Add
+    body: AddShiftCashMovementCommand
+    response: ShiftCashMovementSaveResultDTO
+    note: "K32 AddCashMovement (R-10-08-2…11, 20, 22, 23, 30). RequestId → tra → kiểm đầu vào TRƯỚC khoá (TYPE_INVALID · Amount field AMOUNT_INVALID · Reason field · Recipient field RECIPIENT_INVALID — kể cả gửi kèm khoản Chi) → TX-14: khoá chia sẻ TimeSystem → ca chưa đóng của tôi (không có ⇒ CA_CHUA_MO; PendingClose ⇒ CA_CHO_DUYET; hai mã KHÔNG lưu) → khoá độc quyền Shift → ca không còn Open ⇒ ERR-STATE (lưu) → CF-19: Chi > hạn mức ⇒ ApprovalStatus 0 + Message «Khoản chi vượt hạn mức [hạn mức], chờ người thứ hai xác nhận.»; còn lại trống → INSERT (Recipient trống ⇒ NULL) → nhật ký AddCashMovement → CommandRequest OK. ERR-BUSY không lưu. Không tạo Transaction."
+  - action: Void
+    method: POST
+    route: Void
+    permission: Void
+    body: VoidShiftCashMovementCommand
+    response: ShiftCashMovementSaveResultDTO
+    note: "K33 VoidCashMovement (R-10-08-12…14, 31, 32). VoidReason 1–500 sau khi cắt (field VoidReason, VOID_REASON_REQUIRED). TX-14: khoá chia sẻ TimeSystem → RequireSameHotelAsync(MovementId) (khách sạn khác ⇒ 403 / HOTEL_MISMATCH; không còn ⇒ NOT_FOUND) → khoá độc quyền Shift của khoản → không phải chủ ca ⇒ NOT_SHIFT_OWNER (không lưu); ca PendingClose ⇒ CA_CHO_DUYET khi đọc trước khoá, ca đổi / Closed lúc khoá, khoản đã huỷ hoặc Bị từ chối ⇒ ERR-STATE (lưu). Đặt IsVoided, VoidReason, UpdatedDate, UpdatedUser; KHÔNG xoá dòng; nhật ký IsVoided + VoidReason."
+  - action: Confirm
+    method: POST
+    route: Confirm
+    permission: Confirm
+    body: DecideShiftCashMovementCommand
+    response: ShiftCashMovementSaveResultDTO
+    note: "K34 ConfirmCashMovement (R-10-08-15…17, 19, 31). DecisionNote 1–500 (field DecisionNote, DECISION_NOTE_REQUIRED). TX-14 như Void; người thực hiện = CreatedUser ⇒ SAME_USER «Người xác nhận phải khác người chi.» (không lưu); khoản không phải Chi / không Pending / đã huỷ / ca không Open ⇒ ERR-STATE (lưu). ApprovalStatus 1, DecidedByUserId, DecidedAt, DecisionNote; nhật ký ApprovalStatus / DecidedByUserId / DecisionNote. Khoản VẪN tính vào tiền kỳ vọng."
+  - action: Reject
+    method: POST
+    route: Reject
+    permission: Reject
+    body: DecideShiftCashMovementCommand
+    response: ShiftCashMovementSaveResultDTO
+    note: "K35 RejectCashMovement (R-10-08-15…18): như Confirm; ApprovalStatus 2 (trạng thái cuối, không huỷ được). Khoản KHÔNG còn tính vào TotalPayout / ExpectedCash (DEV CHỐT 2)."
+
+commandVariants:
+  AddShiftCashMovementCommand:
+    fields: [Type, Amount, Reason, Recipient, RequestId]
+    reason: "Type là EShiftCashMovementType? + [Required] (bài học #13); Amount decimal? KHÔNG [Required] để dịch vụ trả đúng câu R-10-08-4 theo ô. HotelId / ShiftId / ApprovalStatus KHÔNG có (máy chủ gán)."
+  VoidShiftCashMovementCommand:
+    fields: [MovementId, VoidReason, RequestId]
+  DecideShiftCashMovementCommand:
+    fields: [MovementId, DecisionNote, RequestId]
+    reason: "DÙNG CHUNG Confirm / Reject — hướng do endpoint quyết."
+  ShiftCashMovementSearchPagedCommand:
+    fields: [Type, ApprovalStatus, CreatedDateFrom, CreatedDateTo]
+  ShiftCashMovementPendingSearchPagedCommand:
+    fields: []
+    reason: "Chỉ phân trang (PageIndex / PageSize của BaseSearchPagedCommand); không lọc (R-10-08-25)."
+
+dtoVariants:
+  ShiftCashMovementContextDTO:
+    purpose: "Ngữ cảnh M1 / M2 (đếm mù: không số tiền)"
+    fields: [HasShift, ShiftId, ShiftStatus, OpenedAt, FirstCountedAt, PendingCount]
+  ShiftCashMovementItemDTO:
+    purpose: "Một khoản (M1 hai bảng, M5)"
+    fields: [Id, ShiftId, Type, Amount, Reason, Recipient, IsVoided, VoidReason, ApprovalStatus, DecidedByUserId, DecidedByName, DecidedAt, DecisionNote, CreatedDate, CreatedUser, CreatedUserObject, UpdatedDate, UpdatedUser, VoidedByName, WrittenAfterFirstCount, VoidedAfterFirstCount, IsMine, ShiftStatus]
+  ShiftCashMovementSaveResultDTO:
+    purpose: "Kết quả lệnh ghi: ResultCode (OK · ERR-DUP · ERR-STATE · mã từ chối) · IsDuplicate · MovementId · ShiftId · ApprovalStatus · IsVoided · PayoutApprovalLimit (chỉ khi Chờ xác nhận) · OverLimit"
+    fields: [IsDuplicate, ResultCode, MovementId, ShiftId, ApprovalStatus, IsVoided, OverLimit, PayoutApprovalLimit]

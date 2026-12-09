@@ -1,0 +1,21 @@
+<!-- threshold/stock-count-threshold.component.html — M6 «Hộp đặt ngưỡng» (form-dialog, dialog-md; ux/kinds/form-dialog). Công tắc + ô số nguyên đồng; ghi chú dưới ô (R-12-06-27). -->
+<g-dialog-header [data]="data" [title]="'stock-count.threshold.title' | translate" icon="tune" [close]="close.bind(this)" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="toggle" [options]="controlOptions.useThreshold" />
+    </div>
+    <div class="g-form-row g-form-row--1">
+      <ct-field type="money" [options]="controlOptions.threshold" [maxDecimals]="0" [note]="'stock-count.threshold.note' | translate" />
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'stock-count.close' | translate }}</g-button>
+  <g-button icon="save" [disabled]="!canSave" (click)="save()">{{ 'stock-count.threshold.ok' | translate }}</g-button>
+</mat-dialog-actions>

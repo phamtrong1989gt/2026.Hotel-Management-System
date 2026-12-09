@@ -1,0 +1,34 @@
+<!-- parts/folio-context-strip.component.html — dải ngữ cảnh chỉ đọc của hộp ghi. Ghép từ doc-v3: ct-misc/g-note (dải ghi chú) · badge (huy hiệu) · button (nút chữ «Đổi»). Không có ô nhập ⇒ không có gì để lỗi. -->
+@if (compact()) {
+  <span class="g-badge g-badge--info fcs__chip" role="status" [matTooltip]="'folio.ctx.lockedTip' | translate">
+    <mat-icon aria-hidden="true">edit_location_alt</mat-icon>
+    <span>{{ 'folio.ctx.writingTo' | translate }}: <strong>{{ path().join(' › ') }}</strong></span>
+  </span>
+} @else {
+  <div class="g-note g-note--info fcs" role="status" [matTooltip]="'folio.ctx.lockedTip' | translate">
+    <mat-icon aria-hidden="true">edit_location_alt</mat-icon>
+    <span class="g-note__body fcs__body">
+      <span class="fcs__head">
+        <span class="fcs__group">
+          <span class="g-text--muted">{{ 'folio.ctx.writeTo' | translate }}</span>
+          @for (seg of path(); track $index; let last = $last) {
+            <strong>{{ seg }}</strong>
+            @if (!last) { <span class="g-text--muted" aria-hidden="true">›</span> }
+          }
+          @if (ctx().autoMoved) { <span class="g-badge">{{ 'folio.main.autoMove' | translate }}</span> }
+        </span>
+        @if (showRoom()) {
+          <span class="fcs__group">
+            <span class="g-text--muted">{{ 'folio.useReservationRoomId' | translate }}</span>
+            <strong>{{ roomKey() ? (roomKey() | translate) : ctx().roomName }}</strong>
+            @if (ctx().roomMode === 'auto') { <span class="g-text--xs g-text--muted">({{ 'folio.ctx.autoPicked' | translate }})</span> }
+            <g-button type="text" size="sm" icon="edit" (click)="changeRoom.emit()">{{ 'folio.ctx.change' | translate }}</g-button>
+          </span>
+        }
+      </span>
+      @if (infoOptions().length) {
+        <ct-info class="fcs__info" [options]="infoOptions()" layout="stacked" [columns]="3" dense />
+      }
+    </span>
+  </div>
+}

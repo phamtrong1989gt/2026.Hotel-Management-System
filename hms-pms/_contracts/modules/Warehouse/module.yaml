@@ -25,7 +25,7 @@
 ## PHẠM VI LƯỢT NÀY: F-02-16 trọn (M1–M4 + M6 hàng loạt) ở MÀN RIÊNG. BỎ: Xuất / Nhập Excel + M5 (dev chốt). HOÃN: hộp «Danh mục kho» nhúng tab 7 của hộp khách sạn (phần 2 của Hotel #7).
 
 module:
-  name: Warehouse                        # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền Warehouse/Index|Detail|Edit|Delete (KHÔNG Export)
+  name: Warehouse                        # = tên thư mục spec = tên controller = screens.yaml module (C34); quyền Warehouse/Index|Edit|Delete (KHÔNG Export, KHÔNG Detail — A-145)
   modulePrefix: App
   moduleName: Main                        # D1 (2026-11-01): tên LOGIC → route api/main, FE features/main; mã sinh vào {app_module} (S1)
   dataContext: B                          # Operational — kho THEO KHÁCH SẠN (HotelId — R-02-16-1, A-10)
@@ -157,5 +157,5 @@ notes:
     Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-02-16-18, A-67), DepartmentId = khách sạn. CreatedUser = 0 chỉ cho dữ liệu nạp bằng script (A-59); Kho chính do ứng dụng tạo ghi người đang đăng nhập (R-02-16-17).
   permission: |
     Quyền theo Controller/Action ở SSO (A-09): Warehouse/Index (SearchPaged · Count · GetById · CountReferences · CountReferencesBatch) · Warehouse/Edit (Create · Edit · BatchActivate · BatchDeactivate) · Warehouse/Delete (Delete · BatchDelete)
-    · Warehouse/Detail (bộ seed mặc định, KHÔNG endpoint nào dùng — màn xem riêng không có: danh mục, D11). KHÔNG Warehouse/Export. Script đăng ký SSO `scripts/sql/2026-11-22_sso-071_warehouse.sql` (`@AppCode = hms`; nhóm menu CHKS «Cấu hình khách sạn» đã có)
+    · KHÔNG Warehouse/Detail (bộ seed mặc định cũ — không endpoint nào dùng; đã bỏ khỏi script 2026-12-03, A-145). KHÔNG Warehouse/Export. Script đăng ký SSO `scripts/sql/2026-11-22_sso-071_warehouse.sql` (`@AppCode = hms`; nhóm menu CHKS «Cấu hình khách sạn» đã có)
     do bước BE dựng, dev tự chạy; script chỉ INSERT hành động, KHÔNG cấp cho vai trò (D12: luồng phẳng). Nhóm menu / icon / thứ tự do script quyết theo mẫu các module cùng nhóm (điều phối chốt, ghi decisions.md).

@@ -121,7 +121,8 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
     /// <remarks>
     /// [Rule] Thứ tự: khách sạn của lệnh (403, R-03-02-1) → bắt buộc / độ dài (R-03-02-4/6/11) → email (R-03-02-12) → nhóm cùng khách sạn đang Sử dụng (R-03-02-3; nhóm khách sạn khác ⇒ 403) → trùng Mã trong khách sạn, không phân biệt hoa thường, kể cả Ngừng (R-03-02-5)
     /// → đối tác mặc định: Mã KHACH_LE ở khách sạn chưa có mặc định ⇒ <c>IsDefault</c> true, bắt buộc Sử dụng (R-03-02-22/24) → trùng mềm Tên / MST / Điện thoại khi chưa xác nhận ⇒ không ghi (R-03-02-8/9).
-    /// [Side-effect] Ghi <c>dbo.Partner</c> + một dòng <c>adm.Log</c> mỗi trường có giá trị trong CÙNG giao dịch (R-03-02-30); <c>HotelId</c> do repository gán.
+    /// Nhóm được ĐỌC LẠI trong giao dịch ghi SERIALIZABLE (còn, cùng khách sạn, đang Sử dụng — A-145): nhóm bị Ngừng / xoá chen giữa lúc kiểm và lúc ghi ⇒ cùng câu lỗi nhóm, không ghi; bế tắc 1205 ⇒ <see cref="ResponseMessages.ConcurrentWrite"/>.
+    /// [Side-effect] Ghi <c>dbo.Partner</c> + một dòng <c>adm.Log</c> mỗi trường có giá trị trong CÙNG giao dịch SERIALIZABLE (R-03-02-30); <c>HotelId</c> do repository gán.
     /// </remarks>
     public async Task<APIResponse<PartnerDTO>> Create(CreatePartnerCommand model, CancellationToken ct = default)
     {
@@ -168,20 +169,34 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
             data.CreatedDate = AppClock.Now;
             data.CreatedUser = _currentUser.UserId;
 
-            // Khoá chỉ có SAU lần lưu đầu → bản ghi + các dòng nhật ký = nhiều commit → bọc giao dịch (luật L1).
-            await _transaction.ExecuteInTransactionAsync(async () =>
+            // Khoá chỉ có SAU lần lưu đầu → bản ghi + các dòng nhật ký = nhiều commit → bọc giao dịch (luật L1). SERIALIZABLE + đọc lại nhóm TRONG giao dịch (A-145):
+            // nhóm bị Ngừng / xoá giữa lúc kiểm ở trên và lúc ghi ⇒ từ chối, không tạo đối tác trỏ nhóm Ngừng / mồ côi (không khoá ngoại — A-60); khoá đọc của dòng nhóm giữ tới commit.
+            var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<PartnerDTO>?>(async () =>
             {
+                var current = await ReloadWritableGroupAsync(model.PartnerGroupId, requireActive: true, ct);
+                if (current == null)
+                    return APIResponseWith<PartnerDTO>.WithMessage(false, PartnerRules.GroupInvalidMessage, nameof(CreatePartnerCommand.PartnerGroupId));
+
                 await _repository.AddAsync(data, ct);
                 await _repository.SaveChangesAsync(ct);
-                foreach (var line in BuildCreateLogLines(data, group.Name))
+                foreach (var line in BuildCreateLogLines(data, current.Name))
                     await _logService.AddLogAsync(data.Id, line);
-            }, cancellationToken: ct);
+                return null;
+            }, System.Data.IsolationLevel.Serializable, ct);
+            if (blocked != null)
+                return blocked;
 
             return APIResponseWith<PartnerDTO>.StatusOk(await ToDtoAsync(data, ct));
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<PartnerDTO>.WithMessage(false, MSG_UNIQUE_RACE, nameof(CreatePartnerCommand.Code));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của Thêm tranh khoá với Xoá / Ngừng nhóm — A-145): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại».
+            _logger.LogInformation("Deadlock khi thêm đối tác — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<PartnerDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<PartnerDTO>(ex); }
     }
@@ -191,9 +206,11 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi đã lưu; «Dữ liệu không tồn tại»; lỗi dưới đúng ô; hoặc cảnh báo trùng mềm (<c>Field = ConfirmWarnings</c>).</returns>
     /// <remarks>
-    /// [Rule] Thứ tự (api.yaml Edit): khách sạn của lệnh (403) → NOT_FOUND / bản ghi khách sạn khác (403) → Trạng thái bắt buộc → đối tác mặc định không tắt (R-03-02-24) → bắt buộc / độ dài → email CHỈ khi đổi (R-03-02-12) → nhóm cùng khách sạn, đổi nhóm thì nhóm mới phải Sử dụng (R-03-02-3;
+    /// [Rule] Thứ tự (api.yaml Edit): khách sạn của lệnh (403) → NOT_FOUND / bản ghi khách sạn khác (403) → mốc <c>ExpectedUpdatedDate</c> (thiếu / lệch ⇒ ERR-STATE, A-140 C2 / A-141) → Trạng thái bắt buộc → đối tác mặc định không tắt (R-03-02-24) → bắt buộc / độ dài → email CHỈ khi đổi (R-03-02-12) → nhóm cùng khách sạn, đổi nhóm thì nhóm mới phải Sử dụng (R-03-02-3;
     /// giữ nguyên nhóm đang gắn thì không đòi [AI-PROPOSED]) → trùng Mã loại trừ chính nó → trùng mềm CHỈ khi Tên / MST / Điện thoại đổi (R-03-02-10). Không đổi <c>HotelId</c> / <c>IsDefault</c>; đổi nhóm KHÔNG đụng đơn đã có (R-03-02-17). Không trường nào đổi ⇒ không ghi.
-    /// [Side-effect] Điền UpdatedDate / UpdatedUser + một dòng <c>adm.Log</c> «trường: cũ → mới» mỗi trường đổi, cùng giao dịch.
+    /// Khoá lạc quan: <c>UpdatedDate</c> là concurrency token (<c>PartnerConfiguration</c>) — người khác sửa / bật-tắt hàng loạt chen giữa lúc nạp và lúc lưu ⇒ ERR-STATE, không ghi (không bật lại im lặng đối tác vừa bị Ngừng).
+    /// Nhóm được ĐỌC LẠI trong giao dịch ghi SERIALIZABLE (còn, cùng khách sạn; đổi nhóm thì đang Sử dụng — A-145); bế tắc 1205 ⇒ <see cref="ResponseMessages.ConcurrentWrite"/>.
+    /// [Side-effect] Điền UpdatedDate (<see cref="CatalogEditStamp.Next(DateTime?, DateTime)"/> — luôn tăng) / UpdatedUser + một dòng <c>adm.Log</c> «trường: cũ → mới» mỗi trường đổi, cùng giao dịch SERIALIZABLE.
     /// </remarks>
     public async Task<APIResponse<PartnerDTO>> Edit(EditPartnerCommand model, CancellationToken ct = default)
     {
@@ -206,6 +223,12 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
             var existing = await _repository.GetByIdAsync(model.Id, asNoTracking: false, cancellationToken: ct);
             if (existing == null)
                 return APIResponseWith<PartnerDTO>.WithMessage(false, ResponseMessages.NotFound);
+
+            // [Guard] Khoá lạc quan (A-140 C2, A-141): thiếu mốc / mốc lệch (người khác đã sửa, bật / tắt hàng loạt sau lúc mở hộp) ⇒ ERR-STATE dưới khoá ExpectedUpdatedDate, KHÔNG ghi — giao diện nạp lại bản ghi.
+            if (model.ExpectedUpdatedDate is null)
+                return APIResponseWith<PartnerDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, model.ExpectedUpdatedDate.Value))
+                return CatalogEditStamp.StateChanged<PartnerDTO>();
 
             // [Guard] Status bắt buộc (không mặc định — lessons #13).
             if (model.Status is not { } status)
@@ -248,29 +271,44 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
             if (changeLines.Count == 0)
                 return APIResponseWith<PartnerDTO>.StatusOk(await ToDtoAsync(existing, ct));
 
-            await _transaction.ExecuteInTransactionAsync(async () =>
+            // SERIALIZABLE + đọc lại nhóm TRONG giao dịch ghi (A-145): nhóm bị xoá / (khi đổi nhóm) bị Ngừng giữa lúc kiểm ở trên và lúc ghi ⇒ từ chối, không ghi.
+            var blocked = await _transaction.ExecuteInTransactionAsync<APIResponse<PartnerDTO>?>(async () =>
             {
+                if (await ReloadWritableGroupAsync(model.PartnerGroupId, requireActive: groupChanged, ct) == null)
+                    return APIResponseWith<PartnerDTO>.WithMessage(false, PartnerRules.GroupInvalidMessage, nameof(EditPartnerCommand.PartnerGroupId));
+
+                var nextStamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc mới LUÔN lớn hơn mốc cũ (khoá lạc quan)
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = nextStamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 _repository.Update(existing);
                 foreach (var line in changeLines)
                     await _logService.AddLogAsync(existing.Id, line);
                 await _repository.SaveChangesAsync(ct);
-            }, cancellationToken: ct);
+                return null;
+            }, System.Data.IsolationLevel.Serializable, ct);
+            if (blocked != null)
+                return blocked;
 
             return APIResponseWith<PartnerDTO>.StatusOk(await ToDtoAsync(existing, ct));
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ «Dữ liệu không tồn tại» (PRD 9.8).
-            _logger.LogInformation("Đối tác {PartnerId} không còn khi lưu (đã bị xoá bởi người khác).", model.Id);
-            return APIResponseWith<PartnerDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UpdatedDate là concurrency token (PartnerConfiguration): người khác đã sửa / bật-tắt / xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ cùng ERR-STATE như lệch ExpectedUpdatedDate (A-140 C2);
+            // giao diện nạp lại (đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại» — PRD 9.8).
+            _logger.LogInformation("Đối tác {PartnerId} đã đổi / không còn khi lưu — trả ERR-STATE.", model.Id);
+            return CatalogEditStamp.StateChanged<PartnerDTO>();
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             return APIResponseWith<PartnerDTO>.WithMessage(false, PartnerRules.DuplicateCodeMessage, nameof(EditPartnerCommand.Code));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của Sửa — A-145): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (A-140 C3).
+            _logger.LogInformation("Deadlock khi sửa đối tác — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<PartnerDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<PartnerDTO>(ex); }
     }
@@ -278,44 +316,54 @@ public partial class PartnerService : IPartnerService, IExportRowsEnricher<Partn
     /// <summary>Xoá THẬT một đối tác không phải mặc định và không còn được tham chiếu.</summary>
     /// <param name="id">Id đối tác.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi vừa xoá; «Dữ liệu không tồn tại»; đối tác mặc định; hoặc «Không thể xoá vì đã có N bản ghi khác sử dụng».</returns>
+    /// <returns>Bản ghi vừa xoá; «Dữ liệu không tồn tại»; đối tác mặc định; «Không thể xoá vì đã có N bản ghi khác sử dụng»; hoặc CONCURRENT_WRITE khi bị chọn làm nạn nhân bế tắc.</returns>
     /// <remarks>
-    /// [Rule] Đối tác mặc định không xoá được (R-03-02-24). Đếm lại <c>Reservation</c> + <c>PartnerReceipt</c> (DC-12) trong CÙNG giao dịch xoá; tổng &gt; 0 ⇒ chặn (R-03-02-20; PartnerReceipt thêm theo DDL [AI-PROPOSED]). Hộp xác nhận ở giao diện (R-03-02-21).
+    /// [Rule] Đối tác mặc định không xoá được (R-03-02-24). Nạp bản ghi + đếm lại <c>Reservation</c> + <c>PartnerReceipt</c> (DC-12) + xoá trong MỘT giao dịch SERIALIZABLE (A-140 C3, A-141; PRD §9.7 — bỏ «khe chấp nhận»):
+    /// khoá khoảng của phép đọc / đếm giữ tới khi commit ⇒ bản ghi tham chiếu chen vào giữa lúc đếm và lúc xoá phải chờ; bản ghi nạp SAU khi mở giao dịch nên lượt Sửa / bật-tắt chen vào cũng phải chờ.
+    /// Tổng &gt; 0 ⇒ chặn (R-03-02-20; PartnerReceipt theo DDL — decisions #5). Bế tắc 1205 ⇒ <see cref="ResponseMessages.ConcurrentWrite"/> (giao dịch đã rollback). Hộp xác nhận ở giao diện (R-03-02-21).
     /// [Side-effect] Xoá một dòng <c>dbo.Partner</c> + một dòng <c>adm.Log</c> cùng giao dịch.
     /// </remarks>
     public async Task<APIResponse<PartnerDTO>> Delete(int id, CancellationToken ct = default)
     {
         try
         {
-            var entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // khách sạn khác ⇒ 403
-            // [Guard] Không còn bản ghi → «Dữ liệu không tồn tại».
-            if (entity == null)
-                return APIResponseWith<PartnerDTO>.WithMessage(false, ResponseMessages.NotFound);
-            // [Guard] Đối tác mặc định «Khách lẻ» được bảo vệ (R-03-02-24).
-            if (entity.IsDefault)
-                return APIResponseWith<PartnerDTO>.WithMessage(false, PartnerRules.DefaultCannotDeleteMessage);
-
-            var referenced = await _transaction.ExecuteInTransactionAsync(async () =>
+            var outcome = await _transaction.ExecuteInTransactionAsync<(Partner? Deleted, APIResponse<PartnerDTO>? Blocked)>(async () =>
             {
+                var entity = await _repository.GetByIdAsync(id, asNoTracking: false, cancellationToken: ct);   // nạp TRONG giao dịch (khoá đọc giữ tới commit); khách sạn khác ⇒ 403
+                // [Guard] Không còn bản ghi → «Dữ liệu không tồn tại».
+                if (entity == null)
+                    return (null, APIResponseWith<PartnerDTO>.WithMessage(false, ResponseMessages.NotFound));
+                // [Guard] Đối tác mặc định «Khách lẻ» được bảo vệ (R-03-02-24).
+                if (entity.IsDefault)
+                    return (null, APIResponseWith<PartnerDTO>.WithMessage(false, PartnerRules.DefaultCannotDeleteMessage));
+
+                // [Guard] Còn đơn / phiếu thu tham chiếu → giữ bản ghi (R-03-02-20); giao dịch không ghi gì.
                 var total = (await CountReferencesAsync([id], ct)).Total(id);
-                if (total > 0) return total;
+                if (total > 0)
+                    return (null, APIResponseWith<PartnerDTO>.WithMessage(false, PartnerRules.InUseMessage(total)));
 
                 _repository.Delete(entity);
                 await _logService.AddLogAsync(entity.Id, $"Xóa đối tác: {ChangeLogText.Quote(entity.Name)} (mã {ChangeLogText.Quote(entity.Code)})");
                 await _repository.SaveChangesAsync(ct);
-                return 0;
-            }, cancellationToken: ct);
+                return (entity, null);
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (A-140 C3, lessons #26)
 
-            // [Guard] Còn đơn / phiếu thu tham chiếu → giữ bản ghi (R-03-02-20).
-            if (referenced > 0)
-                return APIResponseWith<PartnerDTO>.WithMessage(false, PartnerRules.InUseMessage(referenced));
+            if (outcome.Blocked != null)
+                return outcome.Blocked;
 
-            return _response.StatusOk<PartnerDTO>(entity);
+            return _response.StatusOk<PartnerDTO>(outcome.Deleted!);
         }
         catch (DbUpdateConcurrencyException)
         {
+            // DELETE ... WHERE UpdatedDate = mốc đã nạp chạm 0 dòng (hàng đã bị xoá bởi người khác) — mục tiêu «không còn» đã đạt.
             _logger.LogInformation("Đối tác {PartnerId} không còn khi xoá (đã bị xoá bởi người khác).", id);
             return APIResponseWith<PartnerDTO>.WithMessage(false, ResponseMessages.NotFound);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại».
+            _logger.LogInformation("Deadlock khi xoá đối tác — giao dịch đã huỷ, báo người dùng thử lại.");
+            return APIResponseWith<PartnerDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<PartnerDTO>(ex); }
     }

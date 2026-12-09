@@ -1,7 +1,8 @@
 <!-- form/room-block-form.component.html — M2 «Hộp khoá phòng» (screens.yaml RoomBlockForm: form-dialog create, dialog-md; 4 ô < 5 ⇒ MỘT khối không tiêu đề, gate C30 không buộc chia nhóm). UI/UX theo ux/kinds, KHÔNG CSS riêng.
      <g-dialog-header [title]> + MỘT <form class="body-modal"> + <g-dialog-footer> (KHÔNG nút Xoá, KHÔNG «Lưu và thêm mới»). Đầu thân, theo thứ tự: (1) `g-note` tông LỖI khi máy chủ chặn (thông điệp GATE-08 / ERR-STATE nguyên văn; giá trị đã nhập được GIỮ),
      (2) `g-note` cảnh báo + «Thử lại» khi chưa nạp được ngày hệ thống (nút Khoá phòng khoá — fail-closed), (3) dải chỉ đọc «Phòng [Mã] · [Loại phòng] · Ngày hệ thống [dd/MM/yyyy]». Hai ô ngày cùng MỘT hàng; ô «Ngày cuối khoá dự kiến» khoá `disabled` thật khi OutOfService
-     (xem RoomBlockDialogBase.syncPlannedEnd). Ghi chú / lỗi dưới ô ngày = `.g-field` + `.g-field__note` (UI-10). -->
+     (xem RoomBlockDialogBase.syncPlannedEnd). Lỗi của ô ngày (bắt buộc · trước ngày hệ thống · trước ngày bắt đầu · chưa có ngày hệ thống) = validator trên control, ô ngày LÕI tự hiện dưới ô — KHÔNG chữ lỗi tự vẽ (UL34);
+     dưới ô ngày cuối chỉ còn GHI CHÚ gợi ý `.g-field` + `.g-field__note` (UI-10). Lưu khi form lỗi ⇒ footer [jumpToInvalid] nhảy tới ô lỗi đầu. -->
 <g-dialog-header [data]="data" [title]="titleText" icon="lock" [close]="close.bind(this)" />
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100">
@@ -22,13 +23,10 @@
         <ct-field type="textarea" [options]="controlOptions.reason" [rows]="3" />
       </div>
       <div class="g-form-row">
-        <div class="g-field">
-          <ct-field type="date" [options]="controlOptions.startDate" [minDate]="minDate" />
-          @if (startDateError) { <p class="g-field__note g-field__note--warn">{{ startDateError }}</p> }
-        </div>
+        <ct-field type="date" [options]="controlOptions.startDate" [minDate]="minDate" />
         <div class="g-field">
           <ct-field type="date" [options]="controlOptions.plannedEndDate" [minDate]="minDate" />
-          <p class="g-field__note" [class.g-field__note--warn]="!!plannedEndError">{{ plannedEndNote }}</p>
+          <p class="g-field__note">{{ plannedEndNote }}</p>
         </div>
       </div>
     </section>

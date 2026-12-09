@@ -6,6 +6,7 @@ using App.Modules.PMS.Application.HotelScope;
 using App.Modules.PMS.Application.Import;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using App.Tests.PMS.Modules.CatalogStamp;
 using App.Tests.PMS.HotelScope;
 using App.Tests.PMS.Modules.Hotel;
 using Microsoft.Data.Sqlite;
@@ -92,7 +93,7 @@ public sealed class TaxAndServiceChargeRig : IDisposable
         var user = new FakeCurrentUserService(departmentId) { UserId = ActorId };
         var logService = new LogService(new LogRepository(db, _cache), user);
         var mapper = PTCoreMapping.CreateMapper(new PmsMappingProfile());
-        var transaction = new TransactionExecutor(db);
+        var transaction = new CatalogTransactionProbe(new TransactionExecutor(db));   // bộ chạy THẬT + ghi mức cô lập + chỗ «người khác ghi chen» (A-140 C3)
         var levels = new TaxAndServiceChargeRepository(db, _cache, hotel);
         var serviceLog = new ListLogger<TaxAndServiceChargeService>();
         var response = new ResponseService(mapper, new NoOpUserMappingService());
@@ -104,7 +105,7 @@ public sealed class TaxAndServiceChargeRig : IDisposable
             serviceLog, levels, new HotelRepository(db, _cache), hotel, logService,
             response, user, mapper, transaction, batch, new NoOpUserMappingService());
         var import = new TaxAndServiceChargeImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, levels, NullLogger<TaxAndServiceChargeImportService>.Instance);
-        return new TaxAndServiceChargeRequest(db, hotel, service, import, serviceLog, levels, response, logService);
+        return new TaxAndServiceChargeRequest(db, hotel, service, import, serviceLog, levels, response, logService) { Transactions = transaction };
     }
 
     /// <summary>Lệnh Thêm hợp lệ (Sử dụng).</summary>
@@ -114,13 +115,13 @@ public sealed class TaxAndServiceChargeRig : IDisposable
     /// <returns>Lệnh thêm.</returns>
     public static CreateTaxAndServiceChargeCommand NewLevel(ETaxServiceChargeType type, decimal percentage, bool status = true) => new() { Type = type, Percentage = percentage, Status = status };
 
-    /// <summary>Lệnh Sửa đủ trường.</summary>
+    /// <summary>Lệnh Sửa đủ trường — mang mốc HIỆN TẠI của mức (<see cref="StampOf"/>, A-140 C2) như giao diện vừa mở hộp.</summary>
     /// <param name="id">Id mức.</param>
     /// <param name="type">Loại.</param>
     /// <param name="percentage">Mức (%).</param>
     /// <param name="status">Trạng thái.</param>
     /// <returns>Lệnh sửa.</returns>
-    public static EditTaxAndServiceChargeCommand EditLevel(int id, ETaxServiceChargeType type, decimal percentage, bool status = true) => new() { Id = id, Type = type, Percentage = percentage, Status = status };
+    public EditTaxAndServiceChargeCommand EditLevel(int id, ETaxServiceChargeType type, decimal percentage, bool status = true) => new() { Id = id, Type = type, Percentage = percentage, Status = status, ExpectedUpdatedDate = StampOf(id) };
 
     /// <summary>Thêm mức bằng dịch vụ của khách sạn của <paramref name="departmentId"/>; khẳng định thành công.</summary>
     /// <param name="departmentId">Đơn vị của vai trò.</param>
@@ -216,6 +217,17 @@ public sealed class TaxAndServiceChargeRig : IDisposable
         while (reader.Read())
             rows.Add(string.Join("|", Enumerable.Range(0, reader.FieldCount).Select(i => Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture))));
         return rows;
+    }
+
+    /// <summary>Mốc HIỆN TẠI của một mức (<c>UpdatedDate</c>, chưa sửa thì <c>CreatedDate</c> — <c>CatalogEditStamp.Of</c>) đọc thẳng bằng SQL — đóng vai giao diện gửi lại mốc nhận từ GetById (A-140 C2); không còn dòng ⇒ null.</summary>
+    /// <param name="id">Id mức.</param>
+    /// <returns>Mốc hoặc null.</returns>
+    public DateTime? StampOf(int id)
+    {
+        using var command = Connection.CreateCommand();
+        command.CommandText = $"SELECT COALESCE(UpdatedDate, CreatedDate) FROM \"TaxAndServiceCharge\" WHERE Id = {id}";
+        var value = command.ExecuteScalar();
+        return value is null or DBNull ? null : DateTime.Parse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)!, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>Đếm số dòng của một câu SQL thô <c>SELECT COUNT(*) …</c>.</summary>

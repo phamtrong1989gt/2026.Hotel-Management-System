@@ -1,0 +1,64 @@
+## ════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — PartnerReceipt module                         (v3.0.0 pattern)
+## ════════════════════════════════════════════════════════════════════════
+## PartnerReceipt (root, IAggregateRoot, IHotelScoped) — phiếu thu (Kind 0) / phiếu đảo (Kind 1); model + EF + repository ĐÃ CÓ — dùng lại, chỉ thêm hàm khoá
+## └── PartnerReceiptAllocation (child, IHotelScoped) — dòng phân bổ phiếu thu → giao dịch Receivable; TẠO MỚI (model + EF + repository + DbSet + DI)
+## (đọc qua Folio) Transaction Receivable — IFolioReceivableView (điểm nối hẹp, tệp mới ở Folio)
+## (đọc) Partner · Reservation (qua Folio view) · Service · ServiceType · TimeSystem · Hotel (CF-31)
+## (ghi — nền tảng) CommandRequest — chống gửi trùng (DC-08) qua lớp dùng chung CommandRequestGuard
+##
+## Atomic API scopes (TX-19: chia sẻ TimeSystem → độc quyền Partner → độc quyền Receivable theo Id tăng; ReadCommitted):
+##   Create  → [tra RequestId] → kiểm đầu vào → TX-19 { ngày hệ thống / ExpectedDate → RequireSameHotel(đối tác) → dịch vụ → mã tham chiếu → trần (đọc) → khoá Partner → khoá Receivable → trần (tính lại) → INSERT PartnerReceipt + PartnerReceiptAllocation → nhật ký CreatePartnerReceipt → CommandRequest }
+##   Reverse → [tra RequestId] → kiểm lý do → TX-19 { ngày hệ thống / ExpectedDate → RequireSameHotel(phiếu) → khoá Partner → chưa đảo / không phải phiếu đảo → INSERT phiếu Kind 1 → nhật ký ReversePartnerReceipt → CommandRequest }
+##   ERR-STATE lưu CommandRequest ở giao dịch RIÊNG; ERR-BUSY / ERR-DAY / ERR-INPUT và mọi từ chối khác không lưu.
+## ════════════════════════════════════════════════════════════════════════
+
+## Module Spec — PartnerReceipt (Thu công nợ đối tác)
+## Nguồn: PRD.md v1 · F-08-11 (R-08-11-1 … R-08-11-53) · prep-prompt.md (DEV CHỐT 2026-12-01, A-115) · _plan/prompts/32-PartnerReceipt.md · conventions.md §3 (H1, A-83, A-84)
+## Tạo bởi: pt-dev (gen-module #32, pha spec + be + fe)
+##
+## Tên module = tên entity gốc = tên thư mục spec = tên controller = `PartnerReceipt` ⇒ KHÔNG khai `rootEntity`.
+
+module:
+  name: PartnerReceipt
+  modulePrefix: App
+  moduleName: Main                        # D1: route api/main, FE features/main
+  dataContext: B                          # Operational — THEO KHÁCH SẠN
+  dbSchema: dbo
+  dbTable: PartnerReceipt
+  description: "Thu công nợ đối tác (MOD-08 · F-08-11; K20 CreatePartnerReceipt · K21 ReversePartnerReceipt): xem công nợ còn lại, tuổi nợ, Receivable còn nợ và phiếu thu của từng đối tác; lập phiếu thu không gắn đơn phân bổ vào Receivable cũ nhất; đảo phiếu. Chỉ ghi thêm; không tiền mặt, không ca."
+
+rootFeatures:
+  - searchPaged
+  - getById
+
+relatedTables:
+  - { entity: Transaction,    modulePrefix: App, moduleName: Main, repo: IFolioReceivableView }      # chi-doc QUA Folio (DEV CHỐT 4) + khoá độc quyền Receivable
+  - { entity: Reservation,    modulePrefix: App, moduleName: Main, repo: IFolioReceivableView }      # chi-doc: PartnerId, BookingReference (qua Folio view)
+  - { entity: Partner,        modulePrefix: App, moduleName: Main, repo: IPartnerRepository }        # chi-doc + khoá độc quyền TX-19
+  - { entity: Service,        modulePrefix: App, moduleName: Main, repo: IServiceRepository }        # chi-doc: dịch vụ Payment không tiền mặt
+  - { entity: ServiceType,    modulePrefix: App, moduleName: Main, repo: IServiceTypeRepository }    # chi-doc: Nature, PaymentKind
+  - { entity: TimeSystem,     modulePrefix: App, moduleName: Main, repo: ITimeSystemView }           # chi-doc VW-01 + khoá chia sẻ (IPartnerReceiptRowLock)
+  - { entity: Hotel,          modulePrefix: App, moduleName: Main, repo: IHotelRepository }          # chi-doc: GateRunTimeoutSeconds (CF-31)
+  - { entity: CommandRequest, modulePrefix: App, moduleName: Main, repo: ICommandRequestRepository } # doc-ghi: ĐÃ CÓ (#12)
+
+validation:
+  uniqueFields: []     # phiếu không có khoá tự nhiên; UX_PartnerReceipt_ReversesReceiptId là chốt CSDL của «đảo tối đa một lần»
+
+categoryData:
+  enums: [EPartnerReceiptKind]
+  sqlCache: []
+
+notes:
+  root: |
+    PartnerReceipt là root; PartnerReceiptAllocation là bảng con (R33: 2 entity). Model + EF + repository của PartnerReceipt đã có (Service #15 / Partner #19 đếm tham chiếu) — dùng nguyên, chỉ THÊM partial khoá.
+  hotelScope: |
+    THEO KHÁCH SẠN (H1): HotelId repository đóng dấu (A-83). Lệnh theo Id ⇒ RequireSameHotelAsync (đối tác, phiếu, dịch vụ); GetById ⇒ GetByIdAsync (403). KHÔNG UpdateWhereAsync / ExecuteUpdate (bảng chỉ INSERT).
+  locks: |
+    TX-19: IPartnerReceiptRowLock (LockSystemDateAsync chia sẻ TimeSystem, LockPartnerAsync độc quyền Partner) rồi IFolioReceivableView.LockReceivablesAsync (độc quyền Transaction theo Id tăng — IFolioRowLock của Folio). Hết hạn chờ (CF-31 + 5 giây) ⇒ FolioLockTimeoutException ⇒ ERR-BUSY (không lưu RequestId).
+  folioJoint: |
+    Điểm nối hẹp DUY NHẤT ở Folio: tệp MỚI Application/IFolioReceivableView.cs + FolioReceivableView.cs + FolioReceivableRow.cs (không sửa tệp Folio có sẵn) + 1 dòng DI ở PmsModule.cs.
+  idempotency: |
+    DC-08: RequestId do FE sinh MỘT lần theo ý định (features/shared/request-intent.util.ts, bài học #22). Chỉ OK và ERR-STATE lưu theo RequestId.
+  noCash: |
+    Phiếu không là Transaction, không gắn ca; dịch vụ IsCash ⇒ CASH_NOT_SUPPORTED (R-08-11-17). Tiền kỳ vọng của ca KHÔNG đổi.

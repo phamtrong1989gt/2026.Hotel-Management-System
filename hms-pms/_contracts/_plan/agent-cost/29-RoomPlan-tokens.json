@@ -1,0 +1,60 @@
+{
+ "module": "29",
+ "name": "RoomPlan",
+ "measuredAt": "2026-12-01T13:34:16.429Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#29 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T08:56:45.248Z",
+   "last": "2026-12-01T11:51:59.350Z",
+   "turns": 281,
+   "input": 562,
+   "cacheWrite": 588657,
+   "cacheRead": 115056345,
+   "output": 287610
+  },
+  {
+   "label": "#29 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T11:52:19.524Z",
+   "last": "2026-12-01T13:30:03.736Z",
+   "turns": 255,
+   "input": 522,
+   "cacheWrite": 1781957,
+   "cacheRead": 87666375,
+   "output": 241826
+  },
+  {
+   "label": "#29 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T12:55:48.120Z",
+   "last": "2026-12-01T13:09:48.282Z",
+   "turns": 63,
+   "input": 126,
+   "cacheWrite": 216136,
+   "cacheRead": 9103577,
+   "output": 41190
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 599,
+  "input": 1210,
+  "cacheWrite": 2586750,
+  "cacheRead": 211826297,
+  "output": 570626
+ },
+ "equivInput": 27270407
+}

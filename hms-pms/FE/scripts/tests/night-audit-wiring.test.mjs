@@ -5,12 +5,12 @@
 //   Chạy: `npm run check:unit` hoặc `node --test scripts/tests/night-audit-wiring.test.mjs`.
 // =============================================================================
 
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { APP } from './_ts-loader.mjs';
+import { APP, loadTs } from './_ts-loader.mjs';
 
 const DIR = process.env.NIGHT_AUDIT_DIR || join(APP, 'features', 'main', 'night-audit');
 const ROUTES_FILE = process.env.NIGHT_AUDIT_ROUTES || join(APP, 'features', 'main', 'main.routes.ts');
@@ -27,6 +27,9 @@ const routes = code(readFileSync(ROUTES_FILE, 'utf8'));
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 const moduleCode = walk(DIR).filter((f) => /\.(ts|html)$/.test(f)).map((f) => code(readFileSync(f, 'utf8'))).join('\n');
+const { mod: utilMod, cleanup } = await loadTs(join(DIR, 'night-audit.util.ts'));
+after(cleanup);
+globalThis.failClosedRoleKeys = utilMod.failClosedRoleKeys;   // thân initGetRoleKey gọi hàm thuần thật của module
 const flat = (lang) => JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8'))['night-audit'];
 
 /**
@@ -41,15 +44,15 @@ function method(text, signature) {
   return new Function(`${js}\nreturn run;`)();
 }
 
-test('quyền fail-closed (RD-75): controller đã khai mà thiếu RoleAction Index ⇒ khoá giả; có quyền thì giữ nguyên; chưa khai controller thì không đụng', () => {
+test('quyền fail-closed (RD-75): controller đã khai mà thiếu RoleAction ⇒ khoá giả cho Index · Detail · CloseDay · ReopenDay; có quyền thì giữ nguyên; chưa khai controller thì không đụng', () => {
   const guard = method(page, 'override initGetRoleKey\\(\\)');
   const run = (roleControllers, roleKey) => {
     const self = { moduleName: 'NightAudit', categoryData: { roleControllers }, roleKey: {}, __super() { this.roleKey = { ...roleKey }; } };
     guard.call(self);
     return self.roleKey;
   };
-  assert.deepEqual(run([{ id: 'NightAudit' }], {}), { Index: '__no-role-Index__' });
-  assert.deepEqual(run([{ id: 'NightAudit' }], { Index: 'hash-index' }), { Index: 'hash-index' });
+  assert.deepEqual(run([{ id: 'NightAudit' }], {}), { Index: '__no-role-Index__', Detail: '__no-role-Detail__', CloseDay: '__no-role-CloseDay__', ReopenDay: '__no-role-ReopenDay__', SetDate: '__no-role-SetDate__', ScanIndex: '__no-role-ScanIndex__', ScanRun: '__no-role-ScanRun__', ScanExport: '__no-role-ScanExport__' });
+  assert.equal(run([{ id: 'NightAudit' }], { Index: 'hash-index' }).Index, 'hash-index');
   assert.deepEqual(run([{ id: 'Zone' }], {}), {});
 });
 
@@ -82,10 +85,11 @@ test('route `night-audit` nạp đúng trang; trang tự mở hộp M1 `dialog-m
   assert.match(pageHtml, /\[actionLabel\]="hasRole\(roleKey\.Index\) \? 'night-audit\.open' : ''" \(action\)="openDate\(\)"/);
 });
 
-test('service CHỈ đọc GET /api/main/NightAudit/CurrentDate qua pipe đọc; không lệnh ghi nào; không gửi HotelId', () => {
+test('service đọc GET /api/main/NightAudit/CurrentDate qua pipe đọc; lệnh ghi CHỈ là CloseDay / ReopenDay (đợt 2); không gửi HotelId', () => {
   assert.match(service, /serverAPI \+ '\/api\/main\/NightAudit'/);
   assert.match(service, /applyDefaultPipe\(this\.http\.get<.+>\(this\.url \+ '\/CurrentDate'\)\)/);
-  assert.doesNotMatch(service, /http\.(post|put|delete|patch)|applyMutationPipe|hotelId/);
+  assert.deepEqual([...service.matchAll(/http\.(post|put|delete|patch)<.+?>\(this\.url \+ '\/(\w+)'/g)].map((m) => `${m[1]} ${m[2]}`), ['post CloseDay', 'post ReopenDay', 'post SetDate', 'post Scan', 'post ScanDay']);
+  assert.doesNotMatch(service, /hotelId/i);
 });
 
 test('hộp M1: đủ bốn trạng thái thân, nối đúng hàm thuần, nút Tải lại ở đầu, chân hộp chỉ Đóng, KHÔNG nút Lịch sử / Đóng ngày', () => {
@@ -102,7 +106,9 @@ test('hộp M1: đủ bốn trạng thái thân, nối đúng hàm thuần, nút
   assert.match(dialogHtml, /<g-empty-state icon="event_busy" title="night-audit\.noDate"/);
   assert.match(dialogHtml, /@if \(warning\) \{\s*<div class="g-note g-note--warn">/);
   assert.equal((dialogHtml.match(/<mat-dialog-actions[\s\S]*?<\/mat-dialog-actions>/)?.[0].match(/<g-button/g) ?? []).length, 1);
-  assert.doesNotMatch(moduleCode, /openHistory|historyPageAction|CloseDay|ReopenDay|SetDate|new Date\(/);
+  assert.doesNotMatch(dialog + dialogHtml, /openHistory|historyPageAction|CloseDay|ReopenDay|SetDate|closeDay|reopen/, 'hộp M1 chỉ đọc: không nút Lịch sử / Đóng ngày (UI-11-01-5)');
+  // Đợt 3: ô chọn ngày cần Date ⇒ DUY NHẤT hàm dayAsDate (set-date util, dựng theo ngày lịch địa phương) được dựng Date; nơi khác vẫn cấm.
+  assert.doesNotMatch(moduleCode.replace(/export function dayAsDate\([\s\S]*?\n\}/, ''), /openHistory|historyPageAction|new Date\(/);
 });
 
 test('i18n: vi và en cùng bộ khoá; mọi khoá `night-audit.*` mã dùng đều có; nhãn đúng chữ của F-11-01', () => {

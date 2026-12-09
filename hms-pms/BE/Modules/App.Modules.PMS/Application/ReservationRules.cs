@@ -23,9 +23,29 @@ public static class ReservationRules
     public const string CodeErrBusy = "ERR-BUSY";
     public const string CodeErrRoom = "ERR-ROOM";
     public const string CodeErrLimit = "ERR-LIMIT";
+
+    /// <summary>
+    /// Số phòng yêu cầu của một loại vượt Tồn THẬT ở một đêm (ĐỔI 2026-12-04 theo dev «phòng nào không đủ thì KHÔNG THỂ tạo đơn được», decisions #95): chặn Tạo đơn (theo loại / theo phòng), Thêm phòng,
+    /// đổi ngày làm dài thêm / gia hạn, đổi loại phòng, hoàn tác Huỷ / NoShow. Thay cảnh báo «Vượt [N] phòng trống» và <c>ERR-LIMIT</c> theo CF-16 (<c>Hotel.OverbookingLimit</c> KHÔNG còn nới).
+    /// </summary>
+    public const string CodeNoRooms = "HET_PHONG";
+    /// <summary>Xung đột trạng thái KHÔNG lưu theo RequestId (vd ca vừa đóng giữa lúc ghi cọc — R-06-02-38): giao diện sinh mã mới.</summary>
+    public const string CodeErrState = "ERR-STATE";
+    public const string CodeNotFound = "NOT_FOUND";
     public const string CodeNoSystemDate = "NO_SYSTEM_DATE";
     public const string CodeMissingPrice = "THIEU_GIA";
     public const string CodeMissingTier = "THIEU_MOC_GIO";
+    /// <summary>
+    /// Lệnh mang giá nhập tay (<c>UseManualPrice</c> — một giá hoặc lưới giá theo đêm) mà người gọi KHÔNG giữ quyền <c>Reservation/SetManualPrice</c> (dev chốt 2026-12-04, review Tạo đơn #1 —
+    /// M06-F02-SET_MANUAL_PRICE, R-06-02-12; sso-122): từ chối TRƯỚC mọi khoá / lần ghi (Tạo đơn K01, Thêm phòng K03). Không lưu theo RequestId.
+    /// </summary>
+    public const string CodeManualPriceForbidden = "MANUAL_PRICE_FORBIDDEN";
+
+    /// <summary>
+    /// Lưới giá nhập tay theo đêm (<c>Lines[i].ManualPrices</c>) có HAI mục cùng một đêm (SỬA 2026-12-04 theo review độc lập — decisions #106 mục 7; trước đây ném «lỗi hệ thống» ở bước dựng giá):
+    /// từ chối ở kiểm đầu vào TRƯỚC khoá, gắn ô <c>Lines[i].ManualPrice</c>; không ghi, không lưu theo RequestId, không log Error.
+    /// </summary>
+    public const string CodeManualPriceDuplicateNight = "GIA_TAY_TRUNG_DEM";
     public const string CodeHoldBlocked = "DON_TAM_GIU";
     public const string CodeNoRoomBinding = "THIEU_GAN_TIEN_PHONG";
     public const string CodeNoGuest = "THIEU_KHACH";
@@ -34,6 +54,8 @@ public static class ReservationRules
     public const string CodeRoomUnusable = "ROOM_UNUSABLE";
     public const string CodeDateMismatch = "CHECKIN_DATE_MISMATCH";
     public const string CodeLastGuest = "LAST_GUEST";
+    /// <summary>Tạo đơn: đối tác không thuộc nhóm đối tác gửi lên (dev chốt 2026-12-03, thay R-06-02-5).</summary>
+    public const string CodePartnerNotInGroup = "PARTNER_NOT_IN_GROUP";
     public const string ReasonStateChanged = "STATE_CHANGED";
 
     public const string DocEnough = "Enough";
@@ -57,7 +79,15 @@ public static class ReservationRules
     public const string MsgNoSystemDate = "Khách sạn chưa có ngày hệ thống";
     public const string MsgBusy = "Hệ thống đang đóng ngày, thử lại sau ít phút.";
     public const string MsgStateChanged = "Trạng thái đã thay đổi so với lúc bạn mở. Tải lại rồi làm lại.";
-    public const string MsgHotelMismatch = "Đối tác, nhóm nguồn khách hoặc khách không thuộc khách sạn này";
+    public const string MsgHotelMismatch = "Đối tác, nhóm đối tác hoặc khách không thuộc khách sạn này";
+    /// <summary>Tham chiếu (đối tác, nhóm, phòng, loại phòng, khách…) thuộc khách sạn KHÁC — câu chung của <c>HOTEL_MISMATCH</c> khi lớp phạm vi chặn (A-146).</summary>
+    public const string MsgReferenceOtherHotel = "Dữ liệu được chọn không thuộc khách sạn đang làm việc. Tải lại rồi chọn lại.";
+    public const string MsgPartnerGroupInactive = "Nhóm đối tác đã ngừng sử dụng";
+    public const string MsgPartnerInactive = "Đối tác đã ngừng sử dụng";
+    public const string MsgPartnerGone ="Đối tác không còn tồn tại. Chọn đối tác khác.";
+    public const string MsgPartnerGroupGone = "Nhóm đối tác không còn tồn tại. Chọn nhóm khác.";
+    /// <summary>Đối tác gửi lên không thuộc nhóm đối tác đã chọn (dev chốt 2026-12-03 — nhóm chọn trước, đối tác lọc theo nhóm; thay R-06-02-5). Lỗi dưới ô Đối tác.</summary>
+    public const string MsgPartnerNotInGroup = "Đối tác không thuộc nhóm đối tác đã chọn. Chọn lại đối tác.";
     public const string MsgRoomOtherHotel = "Phòng không thuộc khách sạn này";
     public const string MsgOrdererNameRequired = "Họ tên người đặt không được để trống";
     public const string MsgOrdererContact = "Hãy nhập điện thoại hoặc email của người đặt";
@@ -77,6 +107,14 @@ public static class ReservationRules
     public const string MsgManualReason = "Lý do không được để trống";
     public const string MsgManualPrice = "Giá nhập tay từ 0 đến 9.999.999.999.999 đồng";
     public const string MsgManualNotForHour = "Giá nhập tay chỉ áp cho thuê theo ngày";
+
+    /// <summary>Câu lỗi lưới giá tay có hai giá cho cùng một đêm (decisions #106 mục 7).</summary>
+    /// <param name="night">Đêm bị trùng.</param>
+    /// <returns>Câu lỗi gắn ô giá tay của dòng.</returns>
+    public static string MsgManualPriceDuplicateNight(DateTime night) => $"Đêm {ShowDate(night)} có hơn một giá nhập tay, mỗi đêm chỉ nhập một giá";
+    public const string MsgManualPriceForbidden = "Bạn không có quyền nhập giá tay. Bỏ giá tay để dùng giá bảng giá, hoặc nhờ người có quyền «Nhập giá tay».";
+    public const string MsgDepositAmount = "Số tiền cọc phải là số nguyên đồng lớn hơn 0, tối đa 9.999.999.999.999";
+    public const string MsgDepositServiceRequired = "Chọn phương thức cọc";
     public const string MsgHoldPast = "Hạn giữ phòng không được nhỏ hơn thời điểm hiện tại";
     public const string MsgOnlineCodeTooLong = "Mã đặt phòng trực tuyến tối đa 100 ký tự";
     public const string MsgRoomInactive = "Phòng {0} đã ngừng sử dụng";
@@ -96,6 +134,8 @@ public static class ReservationRules
     public const string MsgCustomerOtherHotel = "Khách không thuộc khách sạn này";
     public const string MsgCustomerAnonymized = "Hồ sơ khách đã ẩn danh hoá, chọn khách khác";
     public const string MsgAlreadyInRoom = "Khách đang ở phòng-đơn này";
+    /// <summary>#112: CMD-04 trả «Created» mà không có mã hồ sơ — không gán, báo thử lại (không im lặng coi là xong).</summary>
+    public const string MsgGuestNotCreated = "Chưa tạo được hồ sơ khách nên chưa thêm vào phòng. Bấm lại để thử.";
     public const string MsgAlreadyRemoved = "Khách đã được gỡ khỏi phòng";
     public const string MsgNoIdNotAllowed = "Khách đã có số giấy tờ và loại giấy tờ nên không cần tick Không có giấy tờ";
     public const string MsgGuestWriteDenied = "Phòng-đơn đã đóng, chỉ xem danh sách khách";
@@ -111,6 +151,54 @@ public static class ReservationRules
 
     /// <summary>Số đêm của khoảng [from, to) (thuê giờ cùng ngày = 0) vượt trần 366 đêm (A-109).</summary>
     public static bool StayTooLong(DateTime from, DateTime to) => (to.Date - from.Date).TotalDays > MaxStayNights;
+
+    /// <summary>Giờ nhận chuẩn mặc định khi khách sạn chưa cấu hình / cấu hình hỏng (CF-07 — cùng mặc định FE <c>defaultStay</c>).</summary>
+    public static readonly TimeOnly DefaultStdCheckIn = new(14, 0);
+
+    /// <summary>Giờ trả chuẩn mặc định khi khách sạn chưa cấu hình / cấu hình hỏng (CF-07).</summary>
+    public static readonly TimeOnly DefaultStdCheckOut = new(12, 0);
+
+    /// <summary>
+    /// Hàm làm gì: giờ nhận / trả CHUẨN của khách sạn (CF-07 <c>Hotel.SettingCheckInTime</c> / <c>SettingCheckOutTime</c>, «HH:mm»); trống / sai ⇒ 14:00 / 12:00.
+    /// Tham số: hai chuỗi cấu hình. Trả về: (giờ nhận, giờ trả). Tác dụng phụ: không.
+    /// </summary>
+    public static (TimeOnly In, TimeOnly Out) StandardTimes(string? settingIn, string? settingOut)
+        => (TimeOnly.TryParse(settingIn, CultureInfo.InvariantCulture, out var stdIn) ? stdIn : DefaultStdCheckIn,
+            TimeOnly.TryParse(settingOut, CultureInfo.InvariantCulture, out var stdOut) ? stdOut : DefaultStdCheckOut);
+
+    /// <summary>
+    /// Hàm làm gì: mốc nhận / trả của phòng-đơn THUÊ NGÀY lúc đặt (ĐỔI 2026-12-04 theo dev, decisions #103 — THAY #98 «không cho nhập giờ»: «cho phép chọn giờ thủ công, chỉ là để
+    /// MẶC ĐỊNH được lấy từ cấu hình»): DÙNG giờ client gửi; CHỈ khi thiếu giờ (phần giờ = 00:00 — client cũ / chỉ gửi ngày [AI-PROPOSED]) mới lấy giờ CHUẨN CF-07. Thuê GIỜ ⇒ giữ nguyên.
+    /// Tham số: kiểu thuê; mốc client gửi; giờ chuẩn. Trả về: mốc dùng để kiểm và ghi. Tác dụng phụ: không.
+    /// </summary>
+    public static DateTime StayStamp(ERentalType rental, DateTime sent, TimeOnly standard)
+        => rental == ERentalType.Day && sent.TimeOfDay == TimeSpan.Zero ? sent.Date + standard.ToTimeSpan() : sent;
+
+    /// <summary>
+    /// Hàm làm gì: mốc nhận / trả khi SỬA phòng-đơn (EditRoom — ĐỔI 2026-12-04 theo dev, decisions #103 thay #98): thuê NGÀY ⇒ DÙNG giờ client gửi; thiếu giờ (00:00) ⇒ ngày giữ nguyên thì
+    /// giữ mốc đang lưu, đổi ngày thì ngày mới + giờ CHUẨN. Thuê GIỜ ⇒ giữ mốc client gửi. Tham số: kiểu thuê; mốc gửi; mốc đang lưu; giờ chuẩn.
+    /// Trả về: mốc dùng để kiểm và ghi. Tác dụng phụ: không.
+    /// </summary>
+    public static DateTime EditStamp(ERentalType rental, DateTime sent, DateTime stored, TimeOnly standard)
+        => rental != ERentalType.Day || sent.TimeOfDay != TimeSpan.Zero ? sent : sent.Date == stored.Date ? stored : sent.Date + standard.ToTimeSpan();
+
+    /// <summary>
+    /// Hàm làm gì: tên trường lỗi của MỘT dòng loại phòng trong lệnh tạo đơn — «Lines[i].&lt;Thuộc tính&gt;» (review Tạo đơn #5 / #6: giao diện gắn lỗi vào đúng ô của dòng i).
+    /// Tham số: chỉ số dòng (0-based) của <c>CreateReservationCommand.Lines</c>; tên thuộc tính của <c>CreateReservationRoomLine</c>. Trả về: chuỗi trường. Tác dụng phụ: không.
+    /// </summary>
+    public static string LineField(int index, string property) => $"Lines[{index}].{property}";
+
+    /// <summary>
+    /// Hàm làm gì: tách «Lines[i].&lt;Thuộc tính&gt;» lấy tên thuộc tính (đường theo phòng của Sơ đồ phòng dùng lệnh PHẲNG — mọi dòng cùng giá trị). Tham số: trường lỗi máy chủ.
+    /// Trả về: tên thuộc tính, hoặc null khi trường không theo dạng đó. Tác dụng phụ: không.
+    /// </summary>
+    public static string? LineProperty(string? field)
+    {
+        if (field is null || !field.StartsWith("Lines[", StringComparison.Ordinal))
+            return null;
+        var dot = field.IndexOf("].", StringComparison.Ordinal);
+        return dot < 0 ? null : field[(dot + 2)..];
+    }
 
     /// <summary>Cỡ trang chỉ nhận 20, 50, 100 (R-06-01-3); 0 / không gửi = mặc định 50. Trả câu lỗi hoặc null.</summary>
     public static string? CheckPageSize(int pageSize) => pageSize is 0 or 20 or 50 or 100 ? null : MsgPageSize;
@@ -172,11 +260,18 @@ public static class ReservationRules
         return stripped.Length > 0 && stripped.All(char.IsAsciiDigit) ? null : MsgPhoneInvalid;
     }
 
-    /// <summary>Số chữ số sau chuẩn hoá của một điện thoại hợp lệ (cảnh báo mềm ngoài 9…15).</summary>
+    /// <summary>
+    /// Số chữ số sau chuẩn hoá của một điện thoại hợp lệ (cảnh báo mềm ngoài 9…15) — CÙNG quy tắc với <see cref="CheckPhone"/>: '+' đầu bỏ dấu cộng; '00' đầu bỏ hai số 0 (mã quốc tế);
+    /// '0' đầu đổi thành mã 84 (số trong nước: thêm một chữ số); còn lại giữ nguyên (A-146, review R1 minor).
+    /// </summary>
     public static int NormalizedDigits(string phone)
     {
-        var stripped = new string(phone.Where(char.IsAsciiDigit).ToArray());
-        return phone.TrimStart().StartsWith('+') || !stripped.StartsWith('0') ? stripped.Length : stripped.Length;
+        var digits = new string(phone.Where(char.IsAsciiDigit).ToArray());
+        if (phone.TrimStart().StartsWith('+'))
+            return digits.Length;
+        if (digits.StartsWith("00", StringComparison.Ordinal))
+            return digits.Length - 2;
+        return digits.StartsWith('0') ? digits.Length + 1 : digits.Length;
     }
 
     /// <summary>Email: đúng một @, hai phía không trống, phía sau có dấu chấm không ở đầu / cuối, không khoảng trắng, ≤ 100.</summary>
@@ -235,4 +330,15 @@ public static class ReservationRules
 
     /// <summary>Ngày hiển thị dd/MM/yyyy trong câu thông báo.</summary>
     public static string ShowDate(DateTime day) => day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Hàm làm gì: câu <see cref="CodeNoRooms"/> theo dev 2026-12-04 — «Loại [tên] chỉ còn n phòng trống từ dd/MM đến dd/MM» (n âm do dữ liệu đã đặt vượt từ trước ⇒ 0);
+    /// khoảng gói trong MỘT ngày (thuê giờ cùng ngày) ⇒ «… ngày dd/MM» [AI-PROPOSED: tránh «từ 05/12 đến 05/12»]. Tham số: tên loại, số trống nhỏ nhất của khoảng, ngày nhận, ngày trả. Tác dụng phụ: không.
+    /// </summary>
+    public static string MsgNoRooms(string? typeName, int available, DateTime from, DateTime to)
+    {
+        static string Short(DateTime day) => day.ToString("dd/MM", CultureInfo.InvariantCulture);
+        var span = from.Date == to.Date ? $"ngày {Short(from)}" : $"từ {Short(from)} đến {Short(to)}";
+        return $"Loại {typeName} chỉ còn {Math.Max(0, available)} phòng trống {span}";
+    }
 }

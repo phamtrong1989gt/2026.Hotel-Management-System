@@ -1,0 +1,163 @@
+# SCREEN SPEC — EInvoiceLog (Tra cứu hoá đơn và nhật ký nhà cung cấp) — format SLS 3.1.0 (cây `nodes`)
+# NGUỒN: F-09-06 mục «Giao diện» (dev duyệt 2026-11-21, A-81; UI-09-06-1…14 theo «Đề xuất mặc định») · prompt 35 bảng Màn hình · prep-prompt.md DEV CHỐT 1–9 (A-147) · R-09-06-*.
+# MỘT route FE `e-invoice-log` (menu «Tra cứu hoá đơn điện tử», cạnh «Hoá đơn điện tử» của #34); M1 / M3 / M5 là TAB của trang (U21). FE ở LƯỢT 2 (DEV CHỐT 7).
+# CHỈ ĐỌC: KHÔNG Xuất / Nhập / chọn dòng / hàng loạt (R-09-06-2, DEV CHỐT 4). M6 «Xem hoá đơn đã phát hành» HOÃN (DEV CHỐT 1). M2 HOÃN UI/UX (DEV CHỐT 6) — ux/kinds + control có sẵn, ghi nợ ui-debt.md.
+module: EInvoiceLog
+
+screenCount: 6
+
+uxBrief: "Kế toán tra cứu mọi hoá đơn điện tử của khách sạn theo trạng thái và người mua, xem chi tiết chỉ đọc và chuỗi quan hệ, xem nhật ký gọi nhà cung cấp (nội dung gửi / nhận cần quyền riêng) và tra bill nào đang nằm trong hoá đơn còn hiệu lực."
+
+feDomain:
+  parent: features
+  feModule: main
+  beModule: main
+  apiPrefix: /api/main
+  endpointMode: raw
+
+screens:
+  # ─── M1: Tab Hoá đơn — chip trạng thái + số đếm (Count), thẻ «Quá thời hạn lưu (N)», nút «Kiểm Đóng ngày» mở M7; 8 cột mặc định ───
+  - name: EInvoiceLogInvoiceList
+    type: list
+    ui: { goal: "Tìm hoá đơn theo trạng thái, số, người mua, mã đặt phòng, ngày; lọc quá hạn lưu / kiểm Đóng ngày; mở chi tiết.", emphasis: [displayNumber, status, totalAmount] }
+    filterRow: true
+    statusChips: { field: status }
+    uses: [SearchPaged, Count, GetContext, GetById]
+    columns:
+      - { field: displayNumber, cell: text, find: text, filterParam: invoiceNumber, width: 130 }
+      - { field: status, cell: category, key: eInvoiceStatuses, find: select, filterParam: status, width: 130 }
+      - { field: invoiceDate, cell: date, find: daterange, width: 120 }
+      - { field: legalInvoiceDate, cell: date, width: 120 }
+      - { field: buyerName, cell: name, find: text, filterParam: buyer, width: 220 }
+      - { field: orderCount, cell: text, width: 80 }
+      - { field: billCount, cell: text, width: 80 }
+      - { field: totalAmount, cell: money, width: 140 }
+      - { field: templateNo, cell: text, width: 100, hidden: true }
+      - { field: seriesSymbol, cell: text, width: 100, hidden: true }
+      - { field: relationText, cell: text, width: 180, hidden: true }
+      - { field: cancelledByName, cell: text, width: 150, hidden: true }
+      - { field: providerEnvironment, cell: category, key: invoiceEnvironments, find: select, filterParam: providerEnvironment, width: 110, hidden: true }
+    filters: [status, invoiceNumber, buyer, bookingReference, invoiceDate, invoiceType, cancelledBy, providerEnvironment, retentionExpired, nightCheckFilter]
+    rowActions: [view]
+    bulkActions: []
+
+  # ─── M2: Hộp chi tiết hoá đơn (detail-dialog, fullscreen, CHỈ ĐỌC, KHÔNG footer; 4 tab) — HOÃN UI/UX ───
+  - name: EInvoiceLogInvoiceDetail
+    type: detail-dialog
+    ui: { goal: "Đọc toàn bộ hoá đơn (chung, dòng, thuế, bill, mã nhà cung cấp, lịch sử, quan hệ); ⋮ mở nhật ký nhà cung cấp.", emphasis: [status, totalAmount] }
+    dialog: { size: fullscreen, variant: primary }
+    footer: none
+    dto: EInvoiceLogDetailDTO
+    uses: [GetById, LogSearchPaged]
+    nodes:
+      - kind: detail
+        title: "Thông tin chung"
+        nodes:
+          - { field: displayNumber }
+          - { field: status }
+          - { field: invoiceType }
+          - { field: templateNo }
+          - { field: seriesSymbol }
+          - { field: invoiceDate }
+          - { field: legalInvoiceDate }
+          - { field: providerCode }
+          - { field: providerEnvironment }
+          - { field: paymentMethod }
+          - { field: sellerName }
+          - { field: totalAmount }
+          - { field: amountInWords }
+          - { field: buyerName }
+          - { field: buyerTaxCode }
+          - { field: buyerIdCard }
+          - { field: lookupCode }
+          - { field: taxAuthorityCode }
+      - kind: readonly-table
+        title: "Dòng hàng và thuế"
+        field: items
+      - kind: readonly-table
+        title: "Bill và đơn"
+        field: bills
+      - kind: readonly-table
+        title: "Lịch sử và quan hệ"
+        field: history
+
+  # ─── M3: Tab Nhật ký nhà cung cấp — Kết quả Tất cả · Thành công · Lỗi = ô lọc bool của cột (chip cần GET Count riêng của màn — GAP khung, xem decisions); «Xem nội dung» chỉ khi có quyền ViewPayload và dòng có payload ───
+  - name: EInvoiceLogProviderLogList
+    type: list
+    ui: { goal: "Xem các lần gọi nhà cung cấp (mới nhất trước), lọc theo hoá đơn / hành động / kết quả / ngày; xem nội dung khi có quyền.", emphasis: [action, isSuccess] }
+    filterRow: true
+    uses: [LogSearchPaged, ViewPayload, GetById]
+    columns:
+      - { field: createdDate, cell: date, find: daterange, width: 150 }
+      - { field: invoiceDisplayNumber, cell: text, find: text, filterParam: invoiceNumber, width: 140 }
+      - { field: action, cell: category, key: eInvoiceProviderLogActions, find: select, filterParam: action, width: 160 }
+      - { field: attemptNo, cell: text, width: 80 }
+      - { field: isSuccess, cell: boolPill, find: bool, filterParam: isSuccess, width: 110 }
+      - { field: createdUserName, cell: text, width: 160 }
+    filters: [eInvoiceId, invoiceNumber, action, isSuccess, createdDate]
+    rowActions: [viewPayload]
+    bulkActions: []
+
+  # ─── M4: Hộp nội dung gửi và nhận (detail-dialog, dialog-xl, footer Đóng; g-note cảnh báo; cắt 20000 ký tự; KHÔNG sao chép / tải) ───
+  - name: EInvoiceLogPayloadView
+    type: detail-dialog
+    ui: { goal: "Đọc nguyên văn nội dung gửi và nhận của một lần gọi (đã cắt 20000 ký tự đầu); cảnh báo nội dung có thể chứa khoá, token, số giấy tờ.", emphasis: [requestPayload, responsePayload] }
+    dialog: { size: xl, variant: primary }
+    dto: EInvoiceProviderPayloadDTO
+    uses: [ViewPayload]
+    nodes:
+      - kind: detail
+        title: "Lần gọi"
+        nodes:
+          - { field: action }
+          - { field: createdDate }
+          - { field: isSuccess }
+      - kind: detail
+        title: "Nội dung gửi"
+        nodes:
+          - { field: requestPayload }
+          - { field: requestTruncated }
+      - kind: detail
+        title: "Nội dung nhận"
+        nodes:
+          - { field: responsePayload }
+          - { field: responseTruncated }
+
+  # ─── M5: Tab Bill đã lập hoá đơn — hai ô tra cứu (Mã đặt phòng / Mã giao dịch) + nút Tra cứu; lưới trống tới khi tra ───
+  - name: EInvoiceLogLockList
+    type: list
+    ui: { goal: "Tra một đơn hoặc một giao dịch để biết bill nào đang nằm trong hoá đơn còn hiệu lực (bị khoá) và hoá đơn nào giữ khoá.", emphasis: [lockText] }
+    filterRow: false
+    uses: [SearchLocks, GetById]
+    columns:
+      - { field: bookingReference, cell: text, width: 140 }
+      - { field: folioName, cell: text, width: 140 }
+      - { field: page, cell: text, width: 70 }
+      - { field: invoiceDisplayNumber, cell: text, width: 140 }
+      - { field: invoiceStatus, cell: category, key: eInvoiceStatuses, width: 130 }
+      - { field: lockedAt, cell: date, width: 150 }
+      - { field: lockText, cell: text, width: 260 }
+    filters: [bookingReference, transactionId]
+    rowActions: [viewInvoice]
+    bulkActions: []
+
+  # ─── M7: Hộp lọc Kiểm Đóng ngày (hộp tự dựng, dialog-md; Đặt lại · Huỷ · Áp dụng theo khuôn filter-popup — filter-popup chỉ một từ khoá nên không dùng) ───
+  - name: EInvoiceLogNightCheckFilter
+    type: form-dialog
+    mode: create-only
+    ui: { goal: "Chọn kiểu kiểm Đóng ngày, ngày D và hai mốc ký rồi áp vào danh sách hoá đơn (R-09-06-10).", emphasis: [nightCheckFilter] }
+    dialog: { size: md, variant: primary }
+    dto: EInvoiceLogContextDTO
+    command: EInvoiceLogSearchPagedCommand
+    uses: [GetContext]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: nightCheckFilter, control: select, key: eInvoiceNightCheckFilters }
+          - { field: nightCheckDate, control: date }
+          - { field: signedFrom, control: datetime }
+          - { field: signedTo, control: datetime }
+
+supportActions:
+  - { action: Count, purpose: "Chip trạng thái M1 (R-09-06-41)" }
+  - { action: GetContext, purpose: "Ngày D, RetentionYears, số quá hạn lưu (R-09-06-9, 10)" }

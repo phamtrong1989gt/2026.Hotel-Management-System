@@ -30,8 +30,8 @@ public partial class ZoneService
         {
             var predicate = SearchBuilder.BuildPredicate<Zone, ZoneSearchPagedCommand>(command);
             var data = await _repository.SearchPagedAsync(
-                command.PageIndex, NormalizePageSize(command.PageSize), predicate,
-                q => q.OrderByDynamic(ValidateSortBy(command.SortBy), string.Equals(command.SortType, "asc", StringComparison.OrdinalIgnoreCase)),
+                command.PageIndex, ListStandard.ClampPageSize(command.PageSize, DefaultPageSize, MaxPageSize), predicate,
+                q => q.OrderByDynamic(ListStandard.ValidateSortBy(command.SortBy, _sortableFields), ListStandard.IsAscending(command.SortType)),
                 cancellationToken: ct);
             var result = await _response.WithSearchPaged<Zone, ZoneDTO>(data);
             await _userMapping.MapUserObjectsAsync<ZoneDTO, MinApplicationUserDTO>(result.Data);   // WithSearchPaged không gắn kiểu MinApplicationUserDTO (R30)

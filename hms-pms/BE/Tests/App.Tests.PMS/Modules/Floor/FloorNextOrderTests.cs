@@ -33,7 +33,7 @@ public sealed class FloorNextOrderTests : IDisposable
         var five = await _rig.CreateFloorAsync(FloorServiceRig.Dept1, zoneA, "Z5", "Thu tu 5", order: 5);
         (await NextAsync(FloorServiceRig.Dept1, zoneA)).Should().Be(6);
 
-        var stop = await _rig.Request(FloorServiceRig.Dept1).Service.Edit(FloorServiceRig.Edit(five, "Z5", "Thu tu 5", 5, status: false));
+        var stop = await _rig.Request(FloorServiceRig.Dept1).EditStamped(FloorServiceRig.Edit(five, "Z5", "Thu tu 5", 5, status: false));
         stop.Status.Should().BeTrue();
         (await NextAsync(FloorServiceRig.Dept1, zoneA)).Should().Be(6, "tính cả tầng Ngừng sử dụng");
 

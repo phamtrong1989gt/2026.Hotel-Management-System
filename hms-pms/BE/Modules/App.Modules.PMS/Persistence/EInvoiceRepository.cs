@@ -1,14 +1,15 @@
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence.HotelScope;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using PTCore.Persistence.Base;
 
 namespace App.Modules.PMS.Persistence;
 
-/// <summary>Cài đặt <see cref="IEInvoiceRepository"/> (H1). Chỉ đọc chiếu.</summary>
-public class EInvoiceRepository : HotelScopedRepository<EInvoice, IEInvoiceRepository>, IEInvoiceRepository
+/// <summary>Cài đặt <see cref="IEInvoiceRepository"/> (H1). #33 chỉ đọc chiếu; #34 (module hoá đơn) thêm đếm theo trạng thái và khoá hàng TX-15 (<c>EInvoiceRepository.Locks.cs</c>).</summary>
+public partial class EInvoiceRepository : HotelScopedRepository<EInvoice, IEInvoiceRepository>, IEInvoiceRepository
 {
     /// <summary>Hàm làm gì: dựng repository. Tham số: ngữ cảnh dữ liệu theo vai trò, cache, ngữ cảnh khách sạn. Trả về: không.</summary>
     /// <param name="context">DbContext của database Operational.</param>
@@ -38,5 +39,13 @@ public class EInvoiceRepository : HotelScopedRepository<EInvoice, IEInvoiceRepos
         var total = await query.CountAsync(ct);
         var ids = total == 0 ? new List<int>() : await query.OrderBy(x => x.Id).Select(x => x.Id).Take(take).ToListAsync(ct);
         return new EInvoiceUnissuedSummary(total, ids);
+    }
+
+    /// <inheritdoc />
+    public async Task<Dictionary<EInvoiceStatus, int>> CountByStatusAsync(Expression<Func<EInvoice, bool>> predicate, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        var query = await ScopedQueryAsync(ct);
+        return await query.AsNoTracking().Where(predicate).CountByKeyAsync(x => x.Status, ct);
     }
 }

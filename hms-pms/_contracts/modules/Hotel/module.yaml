@@ -95,7 +95,7 @@ notes:
     Lõi chỉ nhận MỘT bản cài IDepartmentUsageChecker (Persistence/PmsDepartmentUsage.cs) để DepartmentService chặn xoá đơn vị còn được dùng: khi sinh module này PHẢI thêm Hotel.DepartmentMappingId vào đó (GetUsedDepartmentIdsAsync / GetUsageAsync)
     — hiện luôn trả rỗng (chưa bảng nào tham chiếu đơn vị) [AI-PROPOSED: phát hiện khi đọc README / mã; không có trong F-02-01].
   referenceCount: |
-    DC-12 (R-02-01-37): đếm theo HotelId = Id khách sạn trên MỌI bảng sql-table/ mang cột HotelId (trừ Hotel) — 70 bảng (đếm ngày 2026-11-22: tệp có `HotelId int`). Danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 (MODULES.md) ghi `sql-table/_config.json`
+    DC-12 (R-02-01-37): đếm theo HotelId = Id khách sạn trên MỌI bảng sql-table/ mang cột HotelId (trừ Hotel) — 75 bảng (đếm lại 2026-12-03; lần đầu 70 bảng ngày 2026-11-22: tệp có `HotelId int`; danh sách chuẩn = `HotelReferenceTables.cs`). Danh sách tham chiếu logic chưa chốt nơi giữ — QP-5 (MODULES.md) ghi `sql-table/_config.json`
     nhưng tệp đó CHƯA có khoá nào cho danh sách ⇒ [NEEDS CONFIRMATION: QP-5] — tạm suy từ DDL lúc sinh mã. Đếm bằng truy vấn (không model module khác), một COUNT mỗi bảng, bỏ bảng 0; MOD-02 không tự viết câu đếm cho bảng module khác ngoài phép đếm số lượng này.
     ⚠️ GAP G4: bộ lọc phạm vi của H1 chỉ cho thấy khách sạn của ngữ cảnh, README cấm IgnoreQueryFilters / Database() / ExecuteSql ngoài lớp nền ⇒ bộ đọc đếm ở Persistence dùng kết nối RIÊNG (cùng cách IHotelResolver), CHỈ trả số đếm theo bảng — dev chọn phương án này (vòng hai); danh sách bảng tạm suy từ DDL, QP-5 chờ dev.
   softWarnings: |

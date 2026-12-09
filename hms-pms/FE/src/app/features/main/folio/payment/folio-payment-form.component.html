@@ -1,5 +1,6 @@
-<!-- payment/folio-payment-form.component.html — M10 «Hộp thanh toán» (form-dialog create-only, dialog-lg; F-08-03 K15; bốn loại theo nút). UI/UX HOÃN (ui-debt.md UI-08-03-1): ct-field + g-note có sẵn, KHÔNG SCSS riêng.
-     Đầu thân: chặn / lỗi (giữ mọi giá trị) · «Đơn tự chuyển ghi sang sổ quỹ chung» · đối tác mặc định (công nợ). Ô: Phương thức · Folio đích · Trang · Số tiền (+ «Tính số dư về 0») · Mã tham chiếu · Ghi chú. Dải số dư hiện tại / sau khi ghi.
+<!-- payment/folio-payment-form.component.html — M10 «Hộp thanh toán» (form-dialog create-only, dialog-lg; F-08-03 K15; bốn loại theo nút). KHÔNG SCSS riêng (lớp lõi).
+     [dev 2026-12-08, bản mẫu folio-adjust-preview] Đầu thân: chặn / lỗi (giữ mọi giá trị) → dải «Ghi vào …» (đích chỉ đọc, R-08-02-9) → Phương thức (một phương thức ⇒ chữ) · Số tiền → dải số dư BẰNG CHỮ + «Tính số dư về 0»
+     → Mã tham chiếu (ra ngoài khi phương thức bắt buộc) → khối thu gọn. Dải số dư chỉ là TRẠNG THÁI; vượt trần hoàn tiền / công nợ là lỗi CỦA ô Số tiền (validator `cap` — lõi hiện dưới ô, UL34).
      Footer: LƯU & ĐÓNG · LƯU & THÊM MỚI (UL22: có «Lưu & thêm mới» hợp lệ). -->
 <g-dialog-header [data]="data" [title]="titleText" icon="payments" [close]="close.bind(this)" />
 <mat-dialog-content>
@@ -10,44 +11,64 @@
   } @else {
     <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
       @if (blockedReason) {
+        <!-- NOFIELD-OK: mã chặn của máy chủ khi mở / ghi — điều kiện cả hộp, không gắn ô nào -->
         <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedReason }}</span></div>
       }
       @if (partnerBlocked) {
+        <!-- NOFIELD-OK: đơn chỉ có đối tác mặc định — điều kiện của cả hộp, không gắn ô nào -->
         <div class="g-note g-note--error" role="alert"><mat-icon>handshake</mat-icon><span class="g-note__body">{{ 'folio.post.payment.partnerDefault' | translate }}</span></div>
       }
       @if (topNote) {
+        <!-- NOFIELD-OK: kết cục lệnh ghi / lỗi máy chủ không có field — ô có field thì lõi tự đặt lên ô -->
         <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
           <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
           <span class="g-note__body">{{ topNote.text }}</span>
         </div>
       }
-      @if (lastResult) {
-        <div class="g-note g-note--info" role="status"><mat-icon>check_circle</mat-icon><span class="g-note__body">{{ 'folio.post.lastResult' | translate: { balance: lastResult.billBalance | number } }}</span></div>
+      @if (done) {
+        <div class="g-note g-note--info" role="status"><mat-icon>check_circle</mat-icon><span class="g-note__body">{{ 'folio.pay.done' | translate: { kind: titleText, amount: money(done.amount), balance: words(done.balance) } }}</span></div>
       }
       <p class="g-text--muted g-m-0">{{ 'folio.post.reservationLine' | translate: { ref: data.bookingReference } }}</p>
+      <app-folio-context-strip [path]="targetPath" [autoMoved]="autoMoved" />
       <section class="g-fg">
         <h3 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline">account_balance_wallet</mat-icon><span>{{ 'folio.post.payment.group' | translate }}</span></h3>
-        <div class="g-form-row g-form-row--3">
-          <ct-field type="select" [options]="controlOptions.serviceId" [dataSource]="serviceOptions" valueField="id" nameField="name" [isNumber]="true" />
-          <ct-field type="select" [options]="controlOptions.folioReservationRoomId" [dataSource]="folioOptions" valueField="id" nameField="name" [isNumber]="true" />
-          <ct-field type="number" [options]="controlOptions.page" />
+        @if (oneMethod) {
+          <p class="g-text--sm g-m-0 g-cluster"><span class="g-text--muted">{{ 'folio.pay.method' | translate }}:</span><strong>{{ oneMethod.name }}</strong></p>
+        }
+        <div class="g-form-row" [class.g-form-row--1]="oneMethod" [class.g-form-row--2]="!oneMethod">
+          @if (!oneMethod) {
+            <ct-field type="select" [options]="controlOptions.serviceId" [dataSource]="serviceOptions" valueField="id" nameField="name" [isNumber]="true" />
+          }
+          <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
         </div>
-        <div class="g-form-row g-form-row--2">
-          <div class="g-cluster">
-            <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
-            <g-button type="text" size="sm" icon="exposure_zero" [disabled]="!zeroAvailable" [matTooltip]="'folio.post.payment.zeroTip' | translate" (click)="zeroBalance()">{{ 'folio.post.payment.zero' | translate }}</g-button>
+        <div class="g-note g-justify-between g-items-center">
+          <span class="g-note__body" role="status">{{ 'folio.pay.balanceWords' | translate: { now: words(balanceNow), after: words(balanceAfter) } }}</span>
+          <g-button type="text" size="sm" icon="exposure_zero" [disabled]="!zeroAvailable" [matTooltip]="'folio.post.payment.zeroTip' | translate" (click)="zeroBalance()">{{ 'folio.post.payment.zero' | translate }}</g-button>
+        </div>
+        @if (refRequired) {
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="text" [options]="controlOptions.paymentRef" />
           </div>
-          <ct-field type="text" [options]="controlOptions.paymentRef" />
-        </div>
-        <p class="g-m-0" [class.g-text--error]="capIssue" role="status">
-          {{ 'folio.post.payment.balanceLine' | translate: { now: balanceNow | number, after: (balanceAfter === null ? '—' : (balanceAfter | number)) } }}
-          @if (capIssue) { <span> — {{ capIssue | translate: { balance: balanceNow | number } }}</span> }
-        </p>
-        <div class="g-form-row g-form-row--1">
-          <ct-field type="textarea" [options]="controlOptions.note" [rows]="2" />
-        </div>
+        }
+        <mat-accordion class="accordion-flat accordion-sm">
+          <mat-expansion-panel [expanded]="moreExpanded" (opened)="moreOpened = true" (closed)="moreOpened = false">
+            <mat-expansion-panel-header>
+              <mat-panel-title><mat-icon aria-hidden="true">tune</mat-icon>{{ (refRequired ? 'folio.pay.more.note' : 'folio.pay.more.title') | translate }}</mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="g-form g-pt-2">
+              @if (!refRequired) {
+                <div class="g-form-row g-form-row--1">
+                  <ct-field type="text" [options]="controlOptions.paymentRef" />
+                </div>
+              }
+              <div class="g-form-row g-form-row--1">
+                <ct-field type="textarea" [options]="controlOptions.note" [rows]="2" />
+              </div>
+            </div>
+          </mat-expansion-panel>
+        </mat-accordion>
       </section>
     </form>
   }
 </mat-dialog-content>
-<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostPayment" [saveApi]="saveApi" [saveLabel]="'folio.post.save' | translate" saveIcon="check" [afterResetForNext]="afterResetForNext" [loading]="loadState === 'loading'" [closeAction]="close.bind(this)" />
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.PostPayment" [saveApi]="saveApi" [saveLabel]="'folio.post.save' | translate" saveIcon="check" [afterResetForNext]="afterResetForNext" [loading]="loadState === 'loading' || (reloading && loadState !== 'failed')" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

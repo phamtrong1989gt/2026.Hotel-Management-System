@@ -2,6 +2,7 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Domain;
 using App.Modules.PMS.Persistence;
+using System.Data;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -158,9 +159,10 @@ public partial class AdvancedNoteService : IAdvancedNoteService
     /// <summary>Sửa ghi chú nâng cao.</summary>
     /// <param name="model">Dữ liệu sửa (Id + các trường; Mã, Tên đã cắt khoảng trắng ở lệnh).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; hoặc lỗi Loại / trùng Mã / Tên; bản ghi khách sạn khác ⇒ 403.</returns>
+    /// <returns>Bản ghi đã lưu; "Dữ liệu không tồn tại"; ERR-STATE (<c>Field = ExpectedUpdatedDate</c>); hoặc lỗi Loại / trùng Mã / Tên; bản ghi khách sạn khác ⇒ 403.</returns>
     /// <remarks>
-    /// [Rule] Thứ tự kiểm: NOT_FOUND / khách sạn khác (403) → định dạng (Trạng thái bắt buộc) → miền Loại (R-01-05-10) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-05-5); <c>HotelId</c> không đổi (R-01-05-17). KHÔNG có luật xác nhận đổi tên; KHÔNG đòi cờ xác nhận khi Status đổi true → false
+    /// [Rule] Lệnh Sửa là GHI ĐÈ ĐẦY ĐỦ (PUT): <c>Type</c> trống = đặt lại «Chưa phân loại» (api.yaml Edit). Thứ tự kiểm: NOT_FOUND / khách sạn khác (403) → định dạng (Trạng thái, mốc <c>ExpectedUpdatedDate</c> bắt buộc) →
+    /// mốc = <c>UpdatedDate ?? CreatedDate</c> theo tick, lệch ⇒ ERR-STATE không ghi (A-140 C2; <c>UpdatedDate</c> là concurrency token nên ghi chen giữa lúc nạp và lúc lưu cũng ra ERR-STATE) → miền Loại (R-01-05-10) → trùng Mã / Tên TRONG khách sạn, LOẠI TRỪ chính bản ghi (R-01-05-5); <c>HotelId</c> không đổi (R-01-05-17). KHÔNG có luật xác nhận đổi tên; KHÔNG đòi cờ xác nhận khi Status đổi true → false
     /// (kể cả khi còn <c>RoomAdvancedNote</c> tham chiếu) — cảnh báo M4 là của giao diện (decisions #11, R-01-05-8).
     /// Không trường nào đổi ⇒ không ghi CSDL / nhật ký, trả bản ghi hiện có [AI-PROPOSED: A-67 "một dòng mỗi trường đổi"].
     /// [Side-effect] Điền UpdatedDate / UpdatedUser (R-01-05-15) + MỘT dòng <c>adm.Log</c> "trường: cũ → mới" cho mỗi trường đổi (A-67) cùng giao dịch, dòng nhật ký TRƯỚC lần lưu.
@@ -178,6 +180,12 @@ public partial class AdvancedNoteService : IAdvancedNoteService
             // Đường API đã bị chặn bởi [Required] ở lệnh; guard này che đường gọi trực tiếp dịch vụ (không qua MVC).
             if (model.Status is null)
                 return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, "Trạng thái không được để trống", nameof(EditAdvancedNoteCommand.Status));
+            // [Guard] Mốc khoá lạc quan BẮT BUỘC (A-140 C2) — như Status: API đã chặn bằng [Required], guard che đường gọi thẳng dịch vụ.
+            if (model.ExpectedUpdatedDate is not { } expected)
+                return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, CatalogEditStamp.ExpectedRequiredMessage, CatalogEditStamp.Field);
+            // [Guard] Người khác đã ghi (Sửa / bật-tắt hàng loạt) từ lúc mở hộp → ERR-STATE, không ghi (A-140 C2; so theo tick).
+            if (!CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected))
+                return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, CatalogEditStamp.StateChangedMessage, CatalogEditStamp.Field);
             // [Guard] Loại ngoài miền {trống, 0, 1} → từ chối dưới ô Loại (R-01-05-10).
             if (model.Type is { } type && !Enum.IsDefined(type))
                 return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, MSG_TYPE_INVALID, nameof(EditAdvancedNoteCommand.Type));
@@ -203,8 +211,9 @@ public partial class AdvancedNoteService : IAdvancedNoteService
             // Nhiều dòng nhật ký, mỗi AddLogAsync tự lưu → bọc giao dịch; dòng nhật ký đứng TRƯỚC SaveChanges cuối (luật L1).
             await _transaction.ExecuteInTransactionAsync(async () =>
             {
+                var stamp = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc mới LUÔN lớn hơn mốc cũ (khoá lạc quan, A-140 C2)
                 _mapper.Map(model, existing);
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = stamp;
                 existing.UpdatedUser = _currentUser.UserId;
 
                 await BeforeEditMutateAsync(model, existing, ct);
@@ -221,9 +230,9 @@ public partial class AdvancedNoteService : IAdvancedNoteService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá giữa lúc nạp và lúc lưu ⇒ UPDATE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — với bảng này nghĩa là "không còn" (PRD 9.8).
-            _logger.LogInformation("Ghi chú nâng cao {AdvancedNoteId} không còn khi lưu (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", model.Id);
-            return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // UPDATE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: hàng bị xoá (PRD 9.8) HOẶC bị người khác ghi chen (A-140 C2) — đọc lại để phân biệt.
+            _logger.LogInformation("Ghi chú nâng cao {AdvancedNoteId} đã đổi / không còn khi lưu (người khác ghi chen).", model.Id);
+            return await StaleOrGoneAsync(model.Id, CatalogEditStamp.Field, ct);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
@@ -237,8 +246,8 @@ public partial class AdvancedNoteService : IAdvancedNoteService
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng"; ghi chú của khách sạn khác ⇒ 403.</returns>
     /// <remarks>
-    /// [Rule] Đếm lại <c>RoomAdvancedNote.AdvancedNoteId</c> của ghi chú (đã xác nhận thuộc khách sạn đang mở — R-01-05-9/11) NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá; &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE — R-01-05-9, R-01-05-11, PRD 9.7 / 9.11). Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-05-4).
-    /// Khe hở còn lại (không khoá ngoại vật lý — A-60) chấp nhận [AI-PROPOSED, PRD 9.11].
+    /// [Rule] Đếm lại <c>RoomAdvancedNote.AdvancedNoteId</c> của ghi chú (đã xác nhận thuộc khách sạn đang mở — R-01-05-9/11) NGAY TRƯỚC khi xoá, trong cùng giao dịch xoá mức <c>Serializable</c> (khoá khoảng đọc tới khi commit — phòng mới gắn nhãn không chen được giữa lúc đếm và lúc xoá; A-140 C3, lessons #26);
+    /// &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE — R-01-05-9, R-01-05-11, PRD 9.7 / 9.11). Hai lượt tranh chấp có thể bế tắc ⇒ lượt thua lùi cả lượt (lỗi chung), người dùng làm lại. Không xoá mềm, không cascade; Mã / Tên được dùng lại sau khi xoá thật (R-01-05-4).
     /// [Side-effect] Xoá dòng <c>dbo.AdvancedNote</c> + một dòng <c>adm.Log</c> cùng giao dịch (dòng nhật ký TRƯỚC lần lưu).
     /// </remarks>
     public async Task<APIResponse<AdvancedNoteDTO>> Delete(int id, CancellationToken ct = default)
@@ -254,7 +263,7 @@ public partial class AdvancedNoteService : IAdvancedNoteService
             var customError = await BeforeDeleteValidateAsync(id, entity, ct);
             if (customError != null) return customError;
 
-            // Đếm lại + xoá trong MỘT giao dịch (PRD 9.11): còn tham chiếu thì trả tổng, không ghi gì.
+            // Đếm lại + xoá trong MỘT giao dịch SERIALIZABLE (PRD 9.11, A-140 C3): còn tham chiếu thì trả tổng, không ghi gì.
             var referenced = await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 var total = (await CountReferenceItemsAsync(id, ct)).Sum(x => x.Count);
@@ -264,7 +273,7 @@ public partial class AdvancedNoteService : IAdvancedNoteService
                 await _logService.AddLogAsync(entity.Id, $"Xóa ghi chú nâng cao: '{entity.Name}' (mã '{entity.Code}')");
                 await _repository.SaveChangesAsync(ct);
                 return 0;
-            }, cancellationToken: ct);
+            }, IsolationLevel.Serializable, ct);
 
             // [Guard] Còn RoomAdvancedNote tham chiếu → chặn xoá, giữ bản ghi (R-01-05-9); giao dịch trên đã không ghi gì.
             if (referenced > 0)
@@ -276,9 +285,15 @@ public partial class AdvancedNoteService : IAdvancedNoteService
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Hàng bị xoá bởi người khác giữa lúc nạp và lúc xoá ⇒ DELETE chạm 0 dòng ⇒ EF ném lỗi đồng thời (kể cả không có [Timestamp]) — mục tiêu đã đạt: "không còn" (PRD 9.8).
-            _logger.LogInformation("Ghi chú nâng cao {AdvancedNoteId} không còn khi xoá (đã bị xoá bởi người khác) — trả 'Dữ liệu không tồn tại'.", id);
-            return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, ResponseMessages.NotFound);
+            // DELETE ... WHERE UpdatedDate = <mốc đã nạp> chạm 0 dòng: hàng bị xoá (PRD 9.8) hoặc bị người khác sửa chen (A-140 C2) — đọc lại để phân biệt.
+            _logger.LogInformation("Ghi chú nâng cao {AdvancedNoteId} đã đổi / không còn khi xoá (người khác ghi chen).", id);
+            return await StaleOrGoneAsync(id, null, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && SqlConcurrencyErrors.IsDeadlock(ex))
+        {
+            // Nạn nhân deadlock 1205 (giao dịch SERIALIZABLE của Xoá tranh khoá khoảng với lượt ghi khác — A-140 C3): SQL Server ĐÃ rollback cả giao dịch, không ghi gì ⇒ báo «thử lại», không phải lỗi hệ thống (review A-140 nhóm 2 mục 5).
+            _logger.LogInformation("Deadlock khi xoá ghi chú nâng cao {Id} — giao dịch đã huỷ, báo người dùng thử lại.", id);
+            return APIResponseWith<AdvancedNoteDTO>.WithMessage(false, ResponseMessages.ConcurrentWrite);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<AdvancedNoteDTO>(ex); }
     }

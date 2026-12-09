@@ -32,12 +32,12 @@ status: reviewed
 | Delete | Delete | R-02-07-7, 10 |
 
 ## 6. Validation / 9. Edge cases
-- Nối phòng với chính nó ⇒ `SELF_CONNECT` «Một phòng không thể thông nhau với chính nó» (R-02-07-3). Cặp đã có (kể cả thứ tự ngược) ⇒ `DUPLICATE` «Hai phòng này đã thông nhau» (R-02-07-1). Phòng được chọn Ngừng sử dụng ⇒ `ROOM_INACTIVE` «Chỉ chọn được phòng đang sử dụng» (R-02-07-5).
-- Phòng khác khách sạn ⇒ 403; không tồn tại ⇒ lỗi dưới ô (R-02-07-4). Xoá cặp không còn ⇒ «Dữ liệu không tồn tại». Xoá thật phòng ở Room xoá luôn các dòng nối của phòng (cả hai chiều) — không đếm vào DC-12.
+- Nối phòng với chính nó ⇒ `SELF_CONNECT` «Một phòng không thể thông nhau với chính nó» (R-02-07-3). Cặp đã có (kể cả thứ tự ngược) ⇒ `DUPLICATE` «Hai phòng này đã thông nhau» (R-02-07-1). Phòng được chọn Ngừng sử dụng ⇒ `ROOM_INACTIVE` «Chỉ chọn được phòng đang sử dụng» (R-02-07-5). Phòng CHỦ (phòng đang mở hộp) Ngừng sử dụng cũng bị máy chủ chặn, cùng câu, lỗi gắn ô `RoomId` (A-141 (6), decisions #7); nút «Thêm phòng thông nhau» KHÔNG khoá ở FE (decisions #8).
+- Phòng khác khách sạn ⇒ 403; không tồn tại ⇒ lỗi dưới ô (R-02-07-4). Xoá cặp không còn (kể cả bị gỡ chen giữa lúc nạp và lúc xoá — DELETE 0 dòng) ⇒ «Dữ liệu không tồn tại». Hai request thêm cùng cặp đua nhau ⇒ khoá chính ghép chặn ⇒ `DUPLICATE`. Đồng thời (decisions #13, A-140 C3): Thêm kiểm trước ngoài giao dịch rồi ĐỌC LẠI hai phòng + trùng TRONG giao dịch SERIALIZABLE ngay trước khi ghi — Xoá / Ngừng phòng chen vào phải chờ hoặc làm lượt Thêm thấy phòng đã mất / đã Ngừng, không để dòng nối mồ côi; nạn nhân bế tắc 1205 ⇒ `ConcurrentWrite` «thử lại». Xoá thật phòng ở Room xoá luôn các dòng nối của phòng (cả hai chiều) — không đếm vào DC-12.
 - Nhật ký ghi theo PHÒNG ĐANG MỞ (đối tượng `Room`) — bảng nối không có `Id` riêng (R-02-07-10). KHÔNG sự kiện.
 
 ## 7. Permission matrix
-`RoomConnection/Index · Detail · Edit · Delete` (mỗi action ĐÚNG MỘT quyền; `Detail` đăng ký nhưng không endpoint dùng). KHÔNG menu riêng — script `2026-11-22_sso-073_room.sql` đăng ký chức năng ẨN (IsShow = 0) dưới «Cấu hình khách sạn». Nút Thêm / Gỡ trong hộp Sửa phòng hiện theo quyền Edit / Delete của controller này.
+`RoomConnection/Index · Detail · Edit · Delete` (mỗi action ĐÚNG MỘT quyền; `Detail` đăng ký nhưng không endpoint dùng). KHÔNG menu riêng — script `2026-11-22_sso-073_room.sql` đăng ký chức năng ẨN (IsShow = 0) dưới «Thiết lập ▸ Khách sạn và phòng» (cấu trúc hai vùng sso-096, A-140 C1). Nút Thêm / Gỡ trong hộp Sửa phòng hiện theo quyền Edit / Delete của controller này.
 
 ## 12. Screen inventory
 | Màn | Loại | uses |

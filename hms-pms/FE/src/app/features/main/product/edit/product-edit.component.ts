@@ -26,6 +26,7 @@ import { createCountConfirm } from '@ui/dialogs/count-confirm/count-confirm.fact
 import { DeleteGateResult } from '@ui/dialogs/dialog-footer/dialog-footer.component';
 import type { ContextChange } from '@core/services/role-context.service';
 import { UnitOption, createUnitOptionsLoader, reloadsUnitOptions, unitInOptions, unitOptionsOf } from '../../../shared/unit-options.util';
+import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
 import {
   PRODUCT_CODE_MAX_LENGTH, PRODUCT_NAME_MAX_LENGTH, PRODUCT_SERVICE_SEARCH_DEBOUNCE_MS, ProductCommand, ProductDTO, ProductReferenceCountDTO, ProductServiceOptionDTO,
 } from '../product.model';
@@ -156,8 +157,31 @@ export class ProductEditComponent
     if (!this.isCreate) this.loadReferenceLock();
   }
 
-  /** Ngữ cảnh đổi khi hộp đang mở: `account` hoặc «Tải lại tất cả» ⇒ nạp lại đơn vị tính (không nằm trong categoryData nên lớp nền không tự thay); máy chủ kiểm lại khi lưu. */
+  // ── ĐỔI KHÁCH SẠN KHI HỘP ĐANG MỞ (A-140 C7 / A-142, lessons #25 — khuôn floor-edit) ──────────────
+
+  /** Đơn vị của vai trò LÚC MỞ hộp — máy chủ suy khách sạn từ đơn vị (A-83), nên đơn vị đổi = khách sạn đổi. */
+  private readonly openedDepartment = this.roleContext.currentDepartment;
+
+  /** Khách sạn đã đổi sau khi mở hộp ⇒ KHÔNG gửi lệnh ghi / xoá nào nữa (bản ghi, đơn vị, dịch vụ đều của khách sạn cũ); người dùng đóng hộp rồi mở lại từ danh sách. */
+  hotelChanged = false;
+
+  /** Phong bì lỗi «khách sạn đã đổi» cho footer (toast, giữ hộp, không ghi). */
+  private hotelChangedResult(): { status: boolean; message: string } {
+    return this.errorResult(this.translate.instant('product.hotelChanged'));
+  }
+
+  /** Xoá CHUẨN (gọi Delete của dịch vụ HTTP) nhưng chặn khi khách sạn đã đổi trong lúc hộp xác nhận xoá đang mở — báo câu, nhả nút, không gửi. Tham số: `done` báo footer kết quả. */
+  override deleteApi = (done: (res: any) => void): void => {
+    if (this.hotelChanged) { this.gSnack.warn({ title: this.hotelChangedResult().message }); done(null); return; }
+    this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
+  };
+
+  /**
+   * Ngữ cảnh đổi khi hộp đang mở: đơn vị khác lúc mở ⇒ bật `hotelChanged` (chặn Lưu / Xoá); `account` hoặc «Tải lại tất cả» ⇒ nạp lại đơn vị tính
+   * (không nằm trong categoryData nên lớp nền không tự thay); máy chủ kiểm lại khi lưu.
+   */
   protected override onContextChanged(change: ContextChange): void {
+    if (change.kind === 'account' && !sameHotel(this.openedDepartment, this.roleContext.currentDepartment)) this.hotelChanged = true;
     if (!reloadsUnitOptions(change)) return;
     this.unitLoader.reset();
     this.unitLoader.load();
@@ -165,6 +189,15 @@ export class ProductEditComponent
 
   /** Hook của lớp nền (gọi SAU mỗi lần đổ dữ liệu vào form: lúc mở bằng dòng lưới rồi lúc GetById về): dựng lại lựa chọn dịch vụ theo liên kết ĐÃ LƯU và kiểm lại Tồn tối đa. */
   afterSetFormFromDto(): void {
+    this.refreshServiceOptions();
+    this.form.get('maximumInventory')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (Dịch vụ liên kết rỗng) nhưng danh sách lựa chọn dịch vụ còn gộp mục vừa chọn của lượt trước ⇒ dựng lại lựa chọn theo form mới
+   * và kiểm lại Tồn tối đa (đúng như lúc nạp bản ghi).
+   */
+  afterResetForNext(): void {
     this.refreshServiceOptions();
     this.form.get('maximumInventory')?.updateValueAndValidity({ emitEvent: false });
   }
@@ -265,6 +298,7 @@ export class ProductEditComponent
 
   /** Lưu CHUẨN của hộp (ghi đè saveApi của base): form hợp lệ ⇒ `saveProduct`. Trả Promise phong bì để footer toast + đóng, hoặc `null` khi người dùng Từ chối hộp cảnh báo (không toast, giữ hộp). */
   override saveApi = (isEdit: boolean): any => {
+    if (this.hotelChanged) return this.hotelChangedResult();
     if (!this.form?.valid) return this.errorResult(this.translate.instant('validate.format'));
     return this.saveProduct(isEdit);
   };
@@ -287,13 +321,26 @@ export class ProductEditComponent
       if (gate.outcome === 'failed') return this.errorResult(gate.message);
       if (gate.outcome === 'cancelled') return null;
     }
-    const res = await firstValueFrom(this.service.edit(payload as unknown as ProductCommand));
+    if (this.hotelChanged) return this.hotelChangedResult();   // khách sạn đổi trong lúc đếm / hỏi cảnh báo ⇒ không gửi (lessons #25)
+    const res = await firstValueFrom(this.service.edit(withEditStamp(payload, this.data?.dto) as unknown as ProductCommand));   // A-142: lệnh Sửa mang mốc khoá lạc quan
     const mutation = this.responseAdapter.mutation(res);
+    if (isStaleReply(mutation)) return this.reloadAfterStale(res);
     if (isUnitRejection(mutation)) {
       this.loadReferenceLock(true);   // ô sắp khoá lại nên câu của máy chủ phải đi bằng toast (không gắn `field`)
       return this.errorResult(mutation.message ?? '');
     }
     return res;
+  }
+
+  /**
+   * ERR-STATE của khoá lạc quan (A-140 C2 / A-142): bản ghi đã bị người khác đổi / đổi giá / bật-tắt hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»), NẠP LẠI bản ghi mới nhất
+   * (GetById — mốc mới vào `data.dto`, form đổ lại) và trả null (footer không toast «đã lưu», không đóng). Tham số: `res` phong bì của Edit. Tác dụng phụ: GET GetById.
+   */
+  private async reloadAfterStale(res: unknown): Promise<null> {
+    this.gSnack.warn({ title: this.responseAdapter.mutation(res).message ?? '' });
+    await this.reloadDetailAfterCreate();   // «nạp lại chi tiết đúng như hộp Sửa» của lõi (detailApi + lastCallback)
+    this.cdr.markForCheck();
+    return null;
   }
 
   // ── XOÁ ─────────────────────────────────────────────────────────────────────
@@ -302,6 +349,7 @@ export class ProductEditComponent
   checkDelete = async (): Promise<DeleteGateResult> => {
     const id = this.recordId;
     if (!id) return { ok: false };
+    if (this.hotelChanged) return { ok: false, message: this.hotelChangedResult().message };
     return this.refConfirm.deleteGate({ countApi: () => this.service.countReferences(id), blockedKey: 'product.deleteBlocked' });
   };
 

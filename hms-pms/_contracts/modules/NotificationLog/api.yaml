@@ -1,0 +1,128 @@
+# API CONTRACT — NotificationLog — MOD-14 · F-14-04 / F-14-05 / F-14-06; bộ sinh #45 (prep-prompt DEV CHỐT 1–10, A-147)
+# Nguồn: _architecture/features/F-14-0{4,5,6}-*.md (R-14-0x-*, KHÔNG chép lại — trích mã) · conventions §3 (H1, A-83/84) · be-core-api.md.
+# 12 endpoint (≤ 25 — R35). KHÔNG Create / Edit / Delete (R-14-04-4, R-14-06-21) · KHÔNG Export / Import / Batch (DEV CHỐT 4).
+# KHÔNG tham số HotelId — máy chủ suy từ vai trò (A-83). Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso; DEV CHỐT 3).
+
+baseRoute: api/main/NotificationLog
+
+root:
+  # ── M1 Nhật ký gửi thông báo (F-14-04) ──
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: NotificationLogSearchPagedCommand
+    response: "List<NotificationLogDTO>"
+    note: "R-14-04-51, 52: FromDate / ToDate bắt buộc (≤ 92 ngày, ToDate tới 23:59:59), lọc TriggerCode · Channel · Status · ReasonCode, SearchText ≥ 3 ký tự (địa chỉ chứa chuỗi — chuỗi toàn số chuẩn hoá như SMS — hoặc bằng BookingReference). Trang mặc định 50, > 100 bị từ chối. Mặc định CreatedDate giảm dần. KHÔNG trả DedupKey / RenderContext."
+
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: NotificationLogCountCommand
+    response: "List<StatusCountDTO<ENotificationLogStatus>>"
+    note: "Chip trạng thái: Tất cả + Sent / Failed / Skipped / Bounced trên CÙNG bộ lọc trừ Status (UI-14-04-3)."
+
+  - action: Catalog
+    method: GET
+    route: Catalog
+    permission: Index
+    response: "NotificationLogCatalogDTO"
+    note: "Danh mục ô lọc: mã lý do (chuỗi + tên). Loại / kênh / trạng thái FE lấy từ enum."
+
+  - action: GetById
+    method: GET
+    route: "GetById/{id}"
+    permission: Detail
+    response: "NotificationLogDetailDTO"
+    note: "R-14-04-53: mọi cột trừ DedupKey / RenderContext; dòng đã che hiện *** và hằng văn bản; CanResend / CanResendOther + lý do khoá (R-14-04-35, 36); FollowUpLogId. Khách sạn khác / không có ⇒ «Dữ liệu không tồn tại»."
+
+  # ── M3 / M4 Gửi lại (K74) ──
+  - action: Resend
+    method: POST
+    route: Resend
+    permission: Resend
+    body: NotificationResendCommand
+    response: "NotificationResendResultDTO"
+    note: |
+      K74 ResendNotification. RequestId (CommandRequest, lessons #22): phát lại ⇒ ERR-DUP. Thứ tự: dòng nguồn (NOT_FOUND) → điều kiện R-14-04-35 (RESEND_NOT_ALLOWED) → khoá dòng nguồn (chờ 0 ⇒ BUSY_OR_FOLLOWED) → đã có dòng nối tiếp (BUSY_OR_FOLLOWED)
+      → kiểm lại R-14-04-38 (TEMPLATE_INACTIVE / ANONYMIZED / STATE_CHANGED / EXPIRED / NO_CONSENT; KHÔNG ghi) → dựng + giao lõi NGOÀI giao dịch → route_not_configured ⇒ NO_PROVIDER, KHÔNG ghi
+      → MỘT giao dịch: dòng mới (R-14-04-39) + adm.Log «ResendNotification» (R-14-04-41, không địa chỉ) + CommandRequest OK. Lõi lỗi ⇒ dòng Failed IsManualResend, ResultCode OK, Message «Nhà cung cấp báo lỗi, dòng mới đã ghi vào nhật ký».
+
+  - action: ResendOther
+    method: POST
+    route: ResendOther
+    permission: Resend
+    body: NotificationResendOtherCommand
+    response: "NotificationResendResultDTO"
+    note: "Như Resend + điều kiện R-14-04-36; NewAddress bắt buộc ≤ 200, đúng dạng kênh (R-14-04-37, ADDRESS_INVALID); Reason 1…500 ký tự, không email / 9 chữ số liên tiếp (R-14-04-42, REASON_HAS_PERSONAL_DATA), CHỈ vào adm.Log."
+
+  # ── M5 / M6 Tác vụ theo lịch (F-14-05) ──
+  - action: GetSchedule
+    method: GET
+    route: GetSchedule
+    permission: Schedule
+    response: "NotificationScheduleDTO"
+    note: "R-14-05-1, 20: ngày hệ thống (null ⇒ «Khách sạn chưa có ngày hệ thống», CanRunNow false), giờ hiện tại UTC+7, bốn dòng loại mốc (LastScanAt, số ứng viên, số EV-17, LastError, DaySkipSince, ActiveRuleCount tính ra)."
+
+  - action: RunNow
+    method: POST
+    route: RunNow
+    permission: RunNow
+    response: "NotificationRunNowResultDTO"
+    note: "R-14-05-24: quét MỘT lần khách sạn đang mở, bốn loại mốc, cùng cổng giờ; chưa có ngày hệ thống ⇒ NO_SYSTEM_DATE, không quét. Trả số ứng viên + số EV-17 (xử lý trong tiến trình). Bấm lại không gửi trùng (DedupKey). Không adm.Log (R-14-05-30)."
+
+  # ── M7 / M8 Cảnh báo vận hành (F-14-06) ──
+  - action: SearchAlerts
+    method: GET
+    route: SearchAlerts
+    permission: Alerts
+    query: NotificationAlertSearchPagedCommand
+    response: "List<NotificationAlertDTO>"
+    note: "R-14-06-18…20: Internal Sent + Failed KHONG_DOC_DUOC_DU_LIEU; khoảng ngày như M1; TriggerCode ∈ sáu loại (TYPE_INVALID); OnlyHighAlert. Mới nhất trước."
+
+  - action: GetAlert
+    method: GET
+    route: "GetAlert/{id}"
+    permission: Alerts
+    response: "NotificationAlertDTO"
+    note: "M8: đủ tiêu đề + nội dung; không phải dòng cảnh báo / khách sạn khác ⇒ «Dữ liệu không tồn tại»."
+
+  - action: AlertSummary
+    method: GET
+    route: AlertSummary
+    permission: Alerts
+    response: "NotificationAlertSummaryDTO"
+    note: "R-14-06-24, 27: NewAlertCount (sau LastSeenAt của người dùng; chưa có mốc ⇒ 7 ngày gần nhất) + dải «chưa đóng ngày» (DaySkipSince cách hiện tại ≥ 2 × ScanIntervalMinutes)."
+
+  - action: MarkSeen
+    method: POST
+    route: MarkSeen
+    permission: MarkSeen
+    response: "NotificationAlertSummaryDTO"
+    note: "R-14-06-25, 26: đặt LastSeenAt = bây giờ cho (khách sạn, người dùng) — tạo dòng nếu chưa có; không adm.Log; không có cảnh báo mới vẫn đặt (NOTHING_TO_MARK chỉ là khoá nút)."
+
+# ═════════════════════════════════════════════════════════════════════════════
+commands:
+  NotificationLogSearchPagedCommand:
+    fields: [FromDate, ToDate, TriggerCode, Channel, Status, ReasonCode, SearchText, PageIndex, PageSize, SortBy, SortType]
+    reason: "FromDate / ToDate là `string?` dạng yyyy-MM-dd để máy chủ trả đúng «Ngày không hợp lệ» (R-14-04-52) [AI-PROPOSED]; SortBy chỉ CreatedDate / SentDate / Status (ListStandard.ValidateSortBy)."
+  NotificationLogCountCommand:
+    fields: [FromDate, ToDate, TriggerCode, Channel, ReasonCode, SearchText]
+  NotificationResendCommand:
+    fields: [RequestId, LogId]
+  NotificationResendOtherCommand:
+    fields: [RequestId, LogId, NewAddress, Reason]
+  NotificationAlertSearchPagedCommand:
+    fields: [FromDate, ToDate, TriggerCode, OnlyHighAlert, PageIndex, PageSize]
+
+dtoVariants:
+  NotificationLogDTO: { purpose: "Dòng lưới M1", fields: [Id, CreatedDate, TriggerCode, TriggerName, Channel, Status, ReasonCode, ReasonName, RecipientAddress, IsAddressMasked, BookingReference, ReservationId, AttemptNo, IsManualResend, SentDate] }
+  NotificationLogDetailDTO: { purpose: "Hộp M2", fields: ["(NotificationLogDTO)", TemplateId, ReservationRoomId, EInvoiceId, CustomerId, ErrorMessage, ProviderCode, ProviderMessageId, RenderedSubject, RenderedBody, SourceEventId, BatchId, PreviousLogId, FollowUpLogId, IsHighAlert, CanResend, CanResendOther, ResendBlockedReason] }
+  NotificationResendResultDTO: { purpose: "Kết quả K74 (ICommandRequestResult)", fields: [ResultCode, IsDuplicate, NewLogId, NewStatus, Message] }
+  NotificationLogCatalogDTO: { purpose: "Mã lý do cho ô lọc", fields: [ReasonCodes] }
+  NotificationScheduleDTO: { purpose: "M5", fields: [HotelId, HotelName, BusinessDate, ClockNow, ScanIntervalMinutes, CanRunNow, Message, Rows] }
+  NotificationScheduleRowDTO: { purpose: "Một loại mốc", fields: [TriggerCode, TriggerName, ActiveRuleCount, LastScanAt, LastCandidateCount, LastEmittedCount, LastError, DaySkipSince] }
+  NotificationRunNowResultDTO: { purpose: "M6", fields: [CandidateCount, EmittedCount, Errors] }
+  NotificationAlertDTO: { purpose: "Dòng M7 / hộp M8", fields: [Id, CreatedDate, TriggerCode, TriggerName, Status, ReasonCode, IsHighAlert, RenderedSubject, RenderedBody, IsRenderError] }
+  NotificationAlertSummaryDTO: { purpose: "Huy hiệu + dải", fields: [NewAlertCount, LastSeenAt, DayNotClosedBanner] }

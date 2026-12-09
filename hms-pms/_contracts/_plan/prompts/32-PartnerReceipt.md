@@ -6,7 +6,7 @@ controller: PartnerReceipt
 route: api/main/PartnerReceipt
 loai: nghiep-vu
 luong: chot
-trang_thai: chua-sinh
+trang_thai: da-sinh   # đã sinh BE + FE đủ chức năng 2026-12-01 (D-58 ở MODULES.md, A-115)
 phu_thuoc: [19, 15, 31]
 features: [F-08-11]
 tables:

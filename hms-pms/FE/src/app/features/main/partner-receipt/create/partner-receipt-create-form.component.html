@@ -1,0 +1,81 @@
+<!-- create/partner-receipt-create-form.component.html — M3 «Hộp Phiếu thu công nợ» (form-dialog create, dialog-2xl; ux/kinds/form-dialog). Đầu thân: thông điệp lỗi máy chủ (ERR-STATE / ERR-DAY / ERR-BUSY — g-note, giữ mọi giá trị) ·
+     dải ct-info chỉ đọc · khối «Thông tin phiếu» (lưới 2 cột) · khối «Phân bổ vào giao dịch công nợ» (Tự phân bổ + tóm tắt + bảng ô tiền, 50 dòng mỗi trang). Footer: Đóng · Xác nhận thực hiện (khoá theo R-08-11-41).
+     Lỗi của ô (Dịch vụ · Số tiền · Mã tham chiếu · từng ô phân bổ) hiện dưới ô do lõi; quá 200 dòng = lỗi cả phiếu ⇒ hộp g-note--error (UL30 / UL34). Bấm nút khi form còn lỗi ⇒ lõi nhảy tới ô lỗi đầu ([jumpToInvalid]). -->
+<g-dialog-header [data]="data" [title]="titleText" icon="add_card" [close]="close.bind(this)" />
+<mat-dialog-content>
+  @if (state === 'loading') {
+    <g-skeleton [rows]="6" />
+  } @else if (state === 'failed') {
+    <g-error-state title="partner-receipt.loadError.title" (retry)="load()" />
+  } @else {
+    <div class="body-modal g-w-100 g-stack" [attr.inert]="saving || noService ? '' : null" [attr.aria-busy]="saving">
+      @if (topNote) {
+        <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+          <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+          <span class="g-note__body">{{ topNote.text }}</span>
+        </div>
+      }
+      <ct-info [options]="infoStrip" layout="inline" [columns]="3" />
+
+      <form [formGroup]="form" autocomplete="off">
+        <section class="g-fg">
+          <div class="g-fg__head"><mat-icon>receipt</mat-icon><h3 class="g-h6 g-m-0">{{ 'partner-receipt.create.groupInfo' | translate }}</h3></div>
+          <div class="g-form-row g-form-row--2">
+            <ct-field type="select" [options]="controlOptions.serviceId" [dataSource]="services" valueField="id" nameField="name" [isNumber]="true" />
+            <ct-field type="money" [options]="controlOptions.amount" [maxDecimals]="0" />
+          </div>
+          <div class="g-form-row g-form-row--2">
+            <ct-field type="text" [options]="controlOptions.paymentRef" />
+          </div>
+          <div class="g-form-row g-form-row--1">
+            <ct-field type="textarea" class="g-col-full" [options]="controlOptions.note" [rows]="3" />
+          </div>
+        </section>
+      </form>
+
+      <section class="g-fg" [formGroup]="allocForm">
+        <div class="g-fg__head"><mat-icon>call_split</mat-icon><h3 class="g-h6 g-m-0">{{ 'partner-receipt.create.groupAllocation' | translate }}</h3></div>
+        <div class="g-cluster g-cluster--between">
+          <g-button type="tonal" size="sm" icon="auto_fix_high" [disabled]="lines.length === 0" (click)="autoAllocate()">{{ 'partner-receipt.create.auto' | translate }}</g-button>
+          <span [class.g-text--error]="summary.over" role="status">{{ 'partner-receipt.create.summary' | translate: { a: money(summary.total), b: money(form.get('amount')?.value), c: money(summary.left) } }}</span>
+        </div>
+        <!-- NOFIELD-OK: quá 200 dòng phân bổ là luật SỐ DÒNG của cả phiếu (R-08-11-27, lỗi nhóm `allocation` của form), không thuộc ô nào -->
+        @if (summary.tooMany) {
+          <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body">{{ 'partner-receipt.err.tooMany' | translate }}</span></div>
+        }
+        @if (context && context.receivableTotal > lines.length) {
+          <p class="g-text--muted g-text--sm g-m-0">{{ 'partner-receipt.create.capped' | translate: { shown: lines.length, total: context.receivableTotal } }}</p>
+        }
+        @if (lines.length === 0) {
+          <p class="g-text--muted g-m-0">{{ 'partner-receipt.receivable.empty' | translate }}</p>
+        } @else {
+          <table class="g-table" role="grid">
+            <thead>
+              <tr>
+                <th>{{ 'base.order' | translate }}</th><th>{{ 'partner-receipt.columns.bookingReference' | translate }}</th><th>{{ 'partner-receipt.columns.dateSystem' | translate }}</th>
+                <th>{{ 'partner-receipt.columns.ageDays' | translate }}</th><th>{{ 'partner-receipt.columns.outstanding' | translate }}</th><th>{{ 'partner-receipt.columns.allocation' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of pagedLines; track r.transactionId; let i = $index) {
+                <tr>
+                  <td>{{ (allocPage - 1) * pageSize + i + 1 }}</td><td class="g-text--strong">{{ r.bookingReference }}</td><td>{{ date(r.dateSystem) }}</td>
+                  <td>{{ 'partner-receipt.ageValue' | translate: { n: r.ageDays } }}</td><td>{{ money(r.outstanding) }}</td>
+                  <td><ct-field type="money" size="sm" [options]="allocOptions[key(r.transactionId)]" [maxDecimals]="0" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (allocPages > 1) {
+            <div class="g-cluster">
+              <g-button type="text" size="sm" icon="chevron_left" [disabled]="allocPage <= 1" (click)="setAllocPage(allocPage - 1)">{{ 'partner-receipt.page.prev' | translate }}</g-button>
+              <span>{{ 'partner-receipt.page.of' | translate: { page: allocPage, pages: allocPages } }}</span>
+              <g-button type="text" size="sm" icon="chevron_right" [disabled]="allocPage >= allocPages" (click)="setAllocPage(allocPage + 1)">{{ 'partner-receipt.page.next' | translate }}</g-button>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  }
+</mat-dialog-content>
+<g-dialog-footer [form]="form" [data]="data" [roleEdit]="data.roleKey.Create" [saveApi]="saveApi" [saveLabel]="'partner-receipt.create.ok' | translate" saveIcon="check" [hideSaveNew]="true" [loading]="state === 'loading'" [jumpToInvalid]="true" [closeAction]="close.bind(this)" />

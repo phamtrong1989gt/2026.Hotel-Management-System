@@ -1,0 +1,108 @@
+# API CONTRACT — GuestReport (Báo cáo khách) — MOD-15 · F-15-14 / 15 / 16 / 17 / 18 / 19 · module #48 (A-133)
+# Nguồn: _architecture/features/F-15-14…F-15-19 (R-… — trích mã, KHÔNG chép) · prep-prompt «DEV CHỐT (A-133)» · _session/decisions.md · công thức: PRD.md §3.
+# 12 endpoint (≤ 25 — R35): đọc ×10 (Index ×9 · Detail ×1) · Export ×1 · Print ×1. Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso).
+# KHÔNG Create / Edit / Delete / Import (module chỉ đọc — R-15-14-1). HotelId KHÔNG do client gửi (A-83). Lỗi nghiệp vụ trả trong APIResponse (Status false + Message [+ Field]):
+#   NO_SYSTEM_DATE · DATE_REQUIRED · DATE_ORDER · DATE_AFTER_SYSTEM · RANGE_TOO_LONG · PARAM_INVALID · NOT_FOUND · KIND_REQUIRED · SHIFT_INVALID · ROOM_NOT_FOUND · REPORT_FAILED · RANGE_TOO_HEAVY · EXPORT_LIMIT · PRINT_LIMIT · LOG_FAILED (bộ mã chung C15 + riêng).
+# A-131: danh sách mã của query GET / body (RoomTypeIds, ServiceTypeIds, ServiceIds, CreatedUserIds, PaymentKinds, PartnerIds, ReservationIds) = chuỗi «3,1» (CommaSeparatedIntListBinder + CommaSeparatedListJsonConverter).
+# Mọi báo cáo: phân trang ở máy chủ (PageSize ∈ {20, 50, 100}, mặc định 50; ngoài ⇒ PARAM_INVALID), hàng Tổng trên TOÀN kết quả, «Số liệu lúc» + D, 60 giây; trần quét cứng ⇒ RANGE_TOO_HEAVY.
+
+baseRoute: api/main/GuestReport
+
+root:
+  - action: GetContext
+    method: GET
+    route: GetContext
+    permission: Index
+    response: GuestReportContextDTO
+    note: "Ngày hệ thống D (VW-01; trống ⇒ FE «Khách sạn chưa có ngày hệ thống», khoá Xem — R-15-14-5), mặc định ngày đầu tháng chứa D … D (R-15-14-6), cỡ trang, trần 366 / 50.000 / 2.000; ô lọc (kể cả Ngừng sử dụng kèm Status): loại phòng (R-15-15-29), loại dịch vụ + dịch vụ Nature Revenue (R-15-17-8), dịch vụ Nature Payment (R-15-18-8); khách sạn đã gán CANCEL_FEE chưa (R-15-15-20)."
+
+  - action: GetPartners
+    method: GET
+    route: GetPartners
+    permission: Index
+    query: GuestReportPartnerQuery             # Keyword | Key (bí danh của ct-select-for-api) · PageIndex · PageSize ≤ 100
+    response: List<GuestReportOptionDTO>
+    paged: true
+    note: "Ô lọc Đối tác của M6 TÌM QUA MÁY CHỦ (R-15-19-8; bài học review #47): đối tác của khách sạn đang chọn (VW-09 nhóm a), kể cả Ngừng sử dụng, sắp Name; chỉ Id / Code / Name / Status / nhóm — KHÔNG liên hệ."
+
+  - action: GetGuestsByNationality
+    method: GET
+    route: GetGuestsByNationality
+    permission: Index
+    query: GuestReportRangeQuery               # FromDate · ToDate · ViewMode (0 Theo quốc tịch, 1 Theo hạng khách) · PageIndex · PageSize
+    response: GuestReportGuestPageDTO
+    note: "F-15-14 (M1): khách KHÁC NHAU lưu trú trong kỳ (RR Checkin / Checkout giao kỳ, cả thuê giờ; dòng khách theo giờ vào / rời riêng — R-15-14-10…12, 24, 25) · VW-09 chỉ NationalityId / GuestClassId / IsAnonymized (DEV CHỐT 4) · khối tổng hợp Trong nước (IsMainCurrency) / Nước ngoài / Đã ẩn danh hoá / Tổng / Phòng-đơn chưa gán khách (R-15-14-21) · Tỷ trọng round½↑ 1 chữ số (R-15-14-22) · sắp R-15-14-20 · kiểm Σ dòng = Tổng (R-15-14-23)."
+
+  - action: GetCancelNoShow
+    method: GET
+    route: GetCancelNoShow
+    permission: Index
+    query: GuestReportCancelQuery              # khoảng ngày · ViewMode (0 loại phòng, 1 nhóm nguồn khách) · BasisMode (0 Ngày nhận, 1 Ngày đặt) · RoomTypeIds · PageIndex · PageSize
+    response: GuestReportCancelPageDTO
+    note: "F-15-15 (M2): Đã đặt / Huỷ / Không đến (đơn vị phòng-đơn, Status 0…4; tạm giữ = Booked — R-15-15-10…13) · ba tỷ lệ round½↑ 1 chữ số, tổng ÷ tổng (R-15-15-17) · Phí huỷ ghi trong kỳ theo NGÀY GHI SỔ (CANCEL_FEE, ReadMark + đọc lặp D — R-15-15-18, 23, 25), chưa gán CANCEL_FEE ⇒ «-» + cảnh báo (R-15-15-20) · dòng chỉ có phí vẫn hiện (R-15-15-19) · RoomTypeIds lạ ⇒ NOT_FOUND."
+
+  - action: GetStayLength
+    method: GET
+    route: GetStayLength
+    permission: Index
+    query: GuestReportStayQuery                # khoảng ngày · RoomTypeIds · PageIndex · PageSize
+    response: GuestReportStayPageDTO
+    note: "F-15-16 (M3): RR Checkout thuê ngày có ngày trả trong kỳ (R-15-16-8) · Số đêm = date(out) − date(in) ≥ 0, 0 đêm vẫn trong mẫu (R-15-16-12) · GuestCount = khách chưa gỡ (R-15-16-14) · hai trung bình round½↑ 2 chữ số, tổng ÷ tổng (R-15-16-16, 17) · «Phòng-đơn thuê giờ không tính: N» (CountAsync — R-15-16-19)."
+
+  - action: GetServiceUsage
+    method: GET
+    route: GetServiceUsage
+    permission: Index
+    query: GuestReportServiceUsageQuery        # khoảng ngày · ServiceTypeIds · ServiceIds · CreatedUserIds (≤ 100) · Keyword (mã đơn / số phòng, ≤ 50) · IncludeCancelled · ReadMark (lật trang) · PageIndex · PageSize
+    response: GuestReportServiceUsagePageDTO
+    note: "F-15-17 (M4): giao dịch Nature Revenue (hộp huỷ tắt ⇒ Page ≠ 100 — R-15-17-12…14), một dòng một giao dịch + dòng con sản phẩm (R-15-17-26), sắp DateSystem, Id; trang đọc ở CSDL (SearchPagedAsync); hàng Tổng + số dòng + dòng lệch gom ở CSDL (CountAsync / SumAsync) ở lần gọi đầu (không ReadMark) — R-15-17-24, 28, 30, 31; lệch ⇒ nhãn + dải ≤ 20, KHÔNG chặn (R-15-17-20); Ghi chú chỉ ở màn (OQ-M15-043)."
+
+  - action: GetGuestPayments
+    method: GET
+    route: GetGuestPayments
+    permission: Index
+    query: GuestReportPaymentQuery             # khoảng ngày · ServiceIds · PaymentKinds (0…3, ≥ 1 giá trị) · ShiftId (> 0) · UnassignedShiftOnly · Keyword · IncludeCancelled · ReadMark · PageIndex · PageSize
+    response: GuestReportPaymentPageDTO
+    note: "F-15-18 (M5): giao dịch Nature Payment (R-15-18-14, 15) · Số tiền = −Total (OQ-M15-052) · bảng theo hình thức (Thanh toán / Đặt cọc / Hoàn tiền / Ghi công nợ, Thực thu — R-15-18-23…25) · bảng tiền mặt theo ca (IsCash, KHÔNG lọc trang, «Sửa sổ không có tiền thật» — R-15-18-26…28) · kiểm chéo R-15-18-29 · ReadMark + đọc lặp D (R-15-18-34). KHÔNG ô Người ghi (DEV CHỐT 5)."
+
+  - action: GetOrders
+    method: GET
+    route: GetOrders
+    permission: Index
+    query: GuestReportOrderQuery               # khoảng ngày · BasisMode (0 Ngày trả, 1 Ngày nhận, 2 Ngày ghi giao dịch) · OrderStatus (0 Tất cả, 1 Đang ở, 2 Đã trả phòng) · PartnerIds · RoomCode · PageIndex · PageSize
+    response: GuestReportOrderPageDTO
+    note: "F-15-19 (M6) lần gọi ĐẦU: thu tập đơn theo cách tính (R-15-19-10…13), sắp (R-15-19-14), trả DANH SÁCH mã đơn đã sắp (OrderIds) + trang đầu + hàng Tổng của MỌI đơn (lô ≤ 100, cùng ReadMark — R-15-19-29, 31, 32) · cột tiền cả đời đơn (R-15-19-19…21) · kiểm Balance VW-22, lệch ⇒ chạy lại MỘT lần (R-15-19-22) · công nợ đối tác còn lại VW-20 (R-15-19-23) · THÊM cột Trạng thái đơn (DEV CHỐT 5). RoomCode không khớp ⇒ ROOM_NOT_FOUND."
+
+  - action: GetOrderRows
+    method: GET
+    route: GetOrderRows
+    permission: Index
+    query: GuestReportOrderRowsQuery           # ReservationIds (1…100, mã của trang cần xem) · ReadMark (bắt buộc, 0 ≤ mốc ≤ hiện tại)
+    response: List<GuestReportOrderRowDTO>
+    note: "F-15-19 lật trang (R-15-19-29): chỉ tính tiền các đơn được gửi, giữ thứ tự gửi; lệch Balance ⇒ REPORT_FAILED (KHÔNG chạy lại với mốc mới — Xem lại); mã đơn không thuộc khách sạn ⇒ NOT_FOUND cho cả yêu cầu (R-15-19-4 b)."
+
+  - action: GetOrderDetail
+    method: GET
+    route: GetOrderDetail
+    permission: Detail
+    query: GuestReportOrderDetailQuery         # ReservationId · ReadMark (tuỳ chọn) · PageIndex · PageSize
+    response: GuestReportOrderDetailDTO
+    note: "M7 (R-15-19-26, 27, 30, 36): MỌI giao dịch của đơn (không lọc trang), sắp DateSystem, Id, PHÂN TRANG Ở CSDL; tổng theo nhóm (Tiền phòng / Dịch vụ khác / Giảm giá / Thanh toán / Đặt cọc / Hoàn tiền / Ghi công nợ) trên TOÀN bộ giao dịch của đơn; Số tiền giữ dấu lưu. Đơn của khách sạn khác ⇒ NOT_FOUND."
+
+  - action: Export
+    method: POST
+    route: Export
+    permission: Export
+    body: GuestReportOutputCommand             # Report (EGuestReportKind, bắt buộc) + bộ lọc của lần Xem gần nhất
+    response: file
+    note: "LF-M15-02: chạy lại truy vấn (ReadMark mới), mọi dòng, trần 50.000 (F-15-17 tính cả dòng con) ⇒ EXPORT_LIMIT không tệp, không nhật ký; ghi adm.Log TRƯỚC (M15-Fnn-EXPORT + bộ lọc bằng mã + số dòng; lỗi ⇒ LOG_FAILED) rồi IExportService.ExportRowsAsync (Export/GuestReport/<báo cáo>/export.json). KHÔNG cột Ghi chú (OQ-M15-043), KHÔNG hộp chi tiết."
+
+  - action: Print
+    method: POST
+    route: Print
+    permission: Print
+    body: GuestReportOutputCommand
+    response: GuestReportPrintDTO
+    note: "LF-M15-02: chạy lại, mọi dòng, trần 2.000 ⇒ PRINT_LIMIT; ghi adm.Log TRƯỚC (M15-Fnn-PRINT); trả đầu báo cáo (CompanyReportTitle1 / 2, Name, Address, Logo, tên báo cáo, bộ lọc, «Số liệu lúc», người thực hiện) + toàn bộ dòng; KHÔNG Ghi chú; FE mở xem trước in."
+
+# Không có API con: module không sở hữu bảng (R88 — không quan hệ one-to-many). Danh sách trong DTO là danh sách TÍNH TOÁN (dòng báo cáo, bảng tổng) — `// R88-OK` ở DTO.

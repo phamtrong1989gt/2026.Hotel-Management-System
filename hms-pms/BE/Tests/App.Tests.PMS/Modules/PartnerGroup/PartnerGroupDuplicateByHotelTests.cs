@@ -28,20 +28,20 @@ public sealed class PartnerGroupDuplicateByHotelTests : IDisposable
         sameName.Status.Should().BeFalse();
         sameName.Field.Should().Be("Name");
 
-        var stop = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = first, Code = "OTA", Name = "Khach OTA", IsOta = true, Status = false });
+        var stop = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = first, ExpectedUpdatedDate = _rig.StampOf(first), Code = "OTA", Name = "Khach OTA", IsOta = true, Status = false });
         stop.Status.Should().BeTrue("Ngừng sử dụng KHÔNG bị chặn (R-03-01-12)");
         var stillHeld = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Create(PartnerGroupServiceRig.NewGroup("OTA", "Ten moi"));
         stillHeld.Status.Should().BeFalse("nhóm chỉ Ngừng sử dụng vẫn giữ chỗ Mã / Tên (R-03-01-5, R-03-01-7)");
         stillHeld.Field.Should().Be("Code");
 
         var other = await _rig.CreateGroupAsync(PartnerGroupServiceRig.Dept1, "KHACH_LE", "Khach le");
-        var takeCode = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, Code = "ota", Name = "Khach le", IsOta = false, Status = true });
+        var takeCode = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.StampOf(other), Code = "ota", Name = "Khach le", IsOta = false, Status = true });
         takeCode.Status.Should().BeFalse();
         takeCode.Field.Should().Be("Code");
-        var takeName = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, Code = "KHACH_LE", Name = "khach ota", IsOta = false, Status = true });
+        var takeName = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.StampOf(other), Code = "KHACH_LE", Name = "khach ota", IsOta = false, Status = true });
         takeName.Status.Should().BeFalse();
         takeName.Field.Should().Be("Name");
-        var self = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, Code = "khach_le", Name = "Khach le", IsOta = true, Status = true });   // đổi hoa thường Mã của CHÍNH NÓ + bật OTA ⇒ không tự trùng
+        var self = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Edit(new() { Id = other, ExpectedUpdatedDate = _rig.StampOf(other), Code = "khach_le", Name = "Khach le", IsOta = true, Status = true });   // đổi hoa thường Mã của CHÍNH NÓ + bật OTA ⇒ không tự trùng
         self.Status.Should().BeTrue(self.Message + " " + _rig.Request(PartnerGroupServiceRig.Dept1).Errors);
 
         var removed = await _rig.Request(PartnerGroupServiceRig.Dept1).Service.Delete(first);

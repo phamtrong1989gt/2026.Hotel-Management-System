@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using App.Modules.PMS.Application;
 using App.Modules.PMS.Application.Command;
+using App.Modules.PMS.Controllers;
 using App.Modules.PMS.Domain;
 using Newtonsoft.Json;
 using PTCore.AspNetCore.ModelBinders;
@@ -34,7 +36,7 @@ public sealed class ServiceCommandBindingTests
         properties.Should().NotContain(["Price", "TaxRate", "ServiceCharge", "IsNET", "ServiceTypeId", "HotelId"],
             "giá / thuế / phí / IsNET chỉ đổi qua ChangePricing (R-02-10-15), loại dịch vụ bất biến (R-02-10-5), HotelId do máy chủ gán (R-02-10-1)");
         typeof(CreateServiceCommand).GetProperties().Select(p => p.Name).Should().NotContain("HotelId").And.Contain(["ServiceTypeId", "Price", "TaxRate", "ServiceCharge", "IsNET"]);
-        typeof(ChangeServicePricingCommand).GetProperties().Select(p => p.Name).Should().BeEquivalentTo("Id", "Price", "TaxRate", "ServiceCharge", "IsNET");
+        typeof(ChangeServicePricingCommand).GetProperties().Select(p => p.Name).Should().BeEquivalentTo("Id", "ExpectedUpdatedDate", "Price", "TaxRate", "ServiceCharge", "IsNET");
     }
 
     [Fact]
@@ -51,9 +53,10 @@ public sealed class ServiceCommandBindingTests
             [nameof(EditServiceCommand.BillType)] = "Cách ghi bill không được để trống",
             [nameof(EditServiceCommand.IsAllowEditPrice)] = "Cho sửa giá không được để trống",
             [nameof(EditServiceCommand.IsDiscountTrans)] = "Giao dịch Discount không được để trống",
+            [nameof(EditServiceCommand.ExpectedUpdatedDate)] = CatalogEditStamp.ExpectedRequiredMessage,
         }, "bỏ trường ⇒ từ chối dưới đúng ô, không TẮT cờ / đổi BillItems → Default ngầm");
 
-        var full = JsonConvert.DeserializeObject<EditServiceCommand>("""{"id":5,"code":"  TP ","name":" Tien phong ","status":false,"billType":1,"isAllowEditPrice":false,"isDiscountTrans":false,"isCash":false}""", MvcJson)!;
+        var full = JsonConvert.DeserializeObject<EditServiceCommand>("""{"id":5,"code":"  TP ","name":" Tien phong ","status":false,"billType":1,"isAllowEditPrice":false,"isDiscountTrans":false,"isCash":false,"expectedUpdatedDate":"2026-12-03T10:00:00.1234567"}""", MvcJson)!;
         Validate(full).Should().BeEmpty();
         (full.Code, full.Name, full.Status, full.IsCash, full.BillType, full.IsAllowEditPrice).Should().Be(("TP", "Tien phong", false, (bool?)false, (EBillType?)EBillType.BillItems, (bool?)false), "cắt khoảng trắng ở setter; false giữ nguyên");
     }
@@ -73,7 +76,7 @@ public sealed class ServiceCommandBindingTests
     {
         var empty = JsonConvert.DeserializeObject<ChangeServicePricingCommand>("""{"id":3}""", MvcJson)!;
 
-        Validate(empty).SelectMany(e => e.MemberNames).Should().BeEquivalentTo(nameof(ChangeServicePricingCommand.Price), nameof(ChangeServicePricingCommand.TaxRate), nameof(ChangeServicePricingCommand.ServiceCharge), nameof(ChangeServicePricingCommand.IsNET));
+        Validate(empty).SelectMany(e => e.MemberNames).Should().BeEquivalentTo(nameof(ChangeServicePricingCommand.Price), nameof(ChangeServicePricingCommand.TaxRate), nameof(ChangeServicePricingCommand.ServiceCharge), nameof(ChangeServicePricingCommand.IsNET), nameof(ChangeServicePricingCommand.ExpectedUpdatedDate));
     }
 
     [Fact]
@@ -85,5 +88,21 @@ public sealed class ServiceCommandBindingTests
             .Should().ContainSingle().Which.BinderType.Should().Be(typeof(CommaSeparatedIntListBinder));
         var parsed = JsonConvert.DeserializeObject<ServiceSearchPagedCommand>("""{"unitIds":"3,5"}""", MvcJson)!;
         parsed.UnitIds.Should().Equal(3, 5);
+    }
+
+    /// <summary>(A-131 / A-140 C4, review 2026-12-03) Ô lọc Đơn vị qua đường bind THẬT của <see cref="ServiceController.SearchPaged"/>: «?unitIds=1,2» và khoá lặp đều thành [1, 2]; vắng khoá ⇒ [] — bỏ binder ⇒ ModelState lỗi ⇒ đỏ.</summary>
+    /// <param name="query">Chuỗi truy vấn giao diện gửi.</param>
+    [Theory]
+    [InlineData("?unitIds=1,2&pageIndex=1&pageSize=20")]
+    [InlineData("?unitIds=1&unitIds=2&pageIndex=1&pageSize=20")]
+    public async Task LocDonVi_BindThatQuaController_NhanDauPhayVaKhoaLap(string query)
+    {
+        var (model, state) = await App.Tests.PMS.Modules.Zone.QueryBinding.BindAsync<ServiceController, ServiceSearchPagedCommand>(nameof(ServiceController.SearchPaged), query);
+        state.IsValid.Should().BeTrue("«1,2» là danh sách — binder mặc định đọc thành một giá trị sai ⇒ 400");
+        model!.UnitIds.Should().Equal(1, 2);
+
+        var (absent, state2) = await App.Tests.PMS.Modules.Zone.QueryBinding.BindAsync<ServiceController, ServiceSearchPagedCommand>(nameof(ServiceController.SearchPaged), "?pageIndex=1");
+        state2.IsValid.Should().BeTrue();
+        absent!.UnitIds.Should().BeEmpty();
     }
 }

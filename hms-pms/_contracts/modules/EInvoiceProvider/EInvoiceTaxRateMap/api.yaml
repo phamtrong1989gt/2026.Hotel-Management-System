@@ -34,7 +34,7 @@ root:
     permission: Edit
     body: EditEInvoiceTaxRateMapCommand
     response: "EInvoiceTaxRateMapSaveResultDTO"
-    note: "Chỉ đổi TaxRateType (R-09-05-13): TaxRate gửi lên khác giá trị lưu ⇒ TAX_RATE_IMMUTABLE. Cặp sai ⇒ PAIR_MISMATCH. Dòng đã bị xoá ⇒ NOT_FOUND. Không đổi gì ⇒ trả OK, không ghi [AI-PROPOSED]. Nhật ký «Loại thuế suất: cũ → mới»."
+    note: "Chỉ đổi TaxRateType (R-09-05-13). Thứ tự: RequestId → tra → REQUIRED (loại; thiếu ExpectedUpdatedDate ⇒ REQUIRED «Thiếu mốc thời gian của bản ghi…», field ExpectedUpdatedDate) → TRONG giao dịch: 403 / NOT_FOUND → mốc lệch ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi — hãy tải lại rồi làm lại» (field ExpectedUpdatedDate, LƯU theo RequestId; A-145 — dev chốt khoá lạc quan) → TaxRate gửi lên khác giá trị lưu ⇒ TAX_RATE_IMMUTABLE → cặp sai ⇒ PAIR_MISMATCH. Không đổi gì ⇒ trả OK, không ghi [AI-PROPOSED]. Ghi: UpdatedDate = CatalogEditStamp.Next (luôn tăng). UpdatedDate là concurrency token: ghi chen giữa nạp và lưu ⇒ đọc lại: còn ⇒ ERR-STATE, mất ⇒ NOT_FOUND. Nhật ký «Loại thuế suất: cũ → mới»."
 
   - action: Delete
     method: DELETE
@@ -43,7 +43,7 @@ root:
     params: [id: int]
     query: "requestId"
     response: "EInvoiceTaxRateMapSaveResultDTO"
-    note: "Xoá cứng (R-09-05-14): RequestId (query) → tra → nạp dòng (403 / NOT_FOUND) → MỘT giao dịch nhật ký + DELETE + CommandRequest(OK)."
+    note: "Xoá cứng (R-09-05-14): RequestId (query) → tra → nạp dòng (403 / NOT_FOUND) → MỘT giao dịch nhật ký + DELETE + CommandRequest(OK). DELETE mang concurrency token UpdatedDate: người khác sửa / xoá chen giữa nạp và xoá ⇒ đọc lại: còn ⇒ ERR-STATE (không xoá bản vừa đổi), mất ⇒ NOT_FOUND (A-145)."
 
   - action: SeedDefault
     method: POST
@@ -58,8 +58,8 @@ commands:
     fields: [TaxRate, TaxRateType, RequestId]
     reason: "TaxRate decimal? và TaxRateType ETaxRateType? + [Required] (không âm thầm 0 / Percent0)"
   EditEInvoiceTaxRateMapCommand:
-    fields: [Id, TaxRate, TaxRateType, RequestId]
-    reason: "TaxRate tuỳ chọn, chỉ để phát hiện đổi mức (bị từ chối — R-09-05-13)"
+    fields: [Id, TaxRate, TaxRateType, ExpectedUpdatedDate, RequestId]
+    reason: "TaxRate tuỳ chọn, chỉ để phát hiện đổi mức (bị từ chối — R-09-05-13). ExpectedUpdatedDate [Required] DateTime? = mốc của dòng lúc mở hộp (UpdatedDate, chưa sửa thì CreatedDate) — khoá lạc quan, A-145 (dev chốt), CatalogEditStamp"
   SeedDefaultEInvoiceTaxRateMapCommand:
     fields: [RequestId]
     reason: "Không tham số khác"
@@ -75,5 +75,5 @@ dtoVariants:
     purpose: "Toàn bộ màn"
     fields: [HotelName, Items, Unmapped, CanSeedDefault]
   EInvoiceTaxRateMapSaveResultDTO:
-    purpose: "Kết quả ghi. ResultCode: OK · ERR-DUP · ERR-BUSY · REQUIRED · TAX_RATE_INVALID · TAX_RATE_TYPE_INVALID · DUPLICATE_TAX_RATE · PAIR_MISMATCH · TAX_RATE_IMMUTABLE · NOT_FOUND"
+    purpose: "Kết quả ghi. ResultCode: OK · ERR-DUP · ERR-STATE (Sửa / Xoá — mốc lệch, A-145) · ERR-BUSY · REQUIRED · TAX_RATE_INVALID · TAX_RATE_TYPE_INVALID · DUPLICATE_TAX_RATE · PAIR_MISMATCH · TAX_RATE_IMMUTABLE · NOT_FOUND"
     fields: [Id, Item, AddedRates, SkippedRates, Notice, IsDuplicate, ResultCode]

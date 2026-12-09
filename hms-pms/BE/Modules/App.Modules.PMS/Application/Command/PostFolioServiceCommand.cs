@@ -32,9 +32,6 @@ public class PostFolioServiceCommand
     /// <summary>Giá nhập tay (chỉ khi <c>IsAllowEditPrice</c>; trống = giá niêm yết) — R-08-02-10.</summary>
     public decimal? Price { get; set; }
 
-    /// <summary>Lý do khi giá khác giá niêm yết (1..500).</summary>
-    public string? PriceReason { get; set; }
-
     /// <summary>Chiết khấu theo phần trăm 0..100 (không nhập đồng thời với <see cref="DiscountPrice"/>) — R-08-02-11.</summary>
     public decimal? DiscountRate { get; set; }
 

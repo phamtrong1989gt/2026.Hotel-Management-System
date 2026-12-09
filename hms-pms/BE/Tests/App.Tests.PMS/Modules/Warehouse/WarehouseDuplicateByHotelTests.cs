@@ -29,20 +29,20 @@ public sealed class WarehouseDuplicateByHotelTests : IDisposable
         sameName.Field.Should().Be("Name");
         sameName.Message.Should().Be("Tên kho 'KHO a' đã tồn tại");
 
-        var stop = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(first, "KHO01", "Kho A", isActive: false));
+        var stop = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(first, "KHO01", "Kho A", isActive: false));
         stop.Status.Should().BeTrue("chưa có dịch vụ / giao dịch tham chiếu ⇒ ngừng sử dụng được");
         var stillHeld = await _rig.Request(WarehouseServiceRig.Dept1).Service.Create(WarehouseServiceRig.NewWarehouse("KHO01", "Kho moi"));
         stillHeld.Status.Should().BeFalse("kho chỉ Ngừng sử dụng vẫn giữ chỗ Mã / Tên (R-02-16-3)");
         stillHeld.Field.Should().Be("Code");
 
         var other = await _rig.CreateWarehouseAsync(WarehouseServiceRig.Dept1, "KHO02", "Kho B");
-        var takeCode = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(other, "kho01", "Kho B"));
+        var takeCode = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(other, "kho01", "Kho B"));
         takeCode.Status.Should().BeFalse("Sửa sang Mã của kho khác ⇒ trùng");
         takeCode.Field.Should().Be("Code");
-        var takeName = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(other, "KHO02", "kho a"));
+        var takeName = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(other, "KHO02", "kho a"));
         takeName.Status.Should().BeFalse("Sửa sang Tên của kho khác ⇒ trùng");
         takeName.Field.Should().Be("Name");
-        var keepSelf = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(WarehouseServiceRig.EditOf(other, "KHO02", "Kho B moi"));
+        var keepSelf = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(_rig.EditOf(other, "KHO02", "Kho B moi"));
         keepSelf.Status.Should().BeTrue("kiểm trùng LOẠI TRỪ chính bản ghi đang sửa");
 
         var removed = await _rig.Request(WarehouseServiceRig.Dept1).Service.Delete(first);
@@ -73,7 +73,7 @@ public sealed class WarehouseDuplicateByHotelTests : IDisposable
 
         var missing = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(new() { Id = 9999, Code = "", Name = "", IsActive = null });
         missing.Message.Should().Be(PTCore.Domain.Core.ResponseMessages.NotFound, "NOT_FOUND đứng TRƯỚC kiểm định dạng (PRD §5.5 bước 1)");
-        var noActive = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(new() { Id = edge.Data.Id, Code = edge.Data.Code, Name = edge.Data.Name, IsActive = null });
+        var noActive = await _rig.Request(WarehouseServiceRig.Dept1).Service.Edit(new() { Id = edge.Data.Id, Code = edge.Data.Code, Name = edge.Data.Name, IsActive = null, ExpectedUpdatedDate = _rig.StampOf(edge.Data.Id) });
         (noActive.Field, noActive.Message).Should().Be(("IsActive", "Trạng thái không được để trống"), "đường gọi thẳng dịch vụ (không qua [Required] của MVC) cũng bị chặn");
     }
 }

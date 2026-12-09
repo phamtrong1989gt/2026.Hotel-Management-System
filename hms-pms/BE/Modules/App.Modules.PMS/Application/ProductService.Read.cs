@@ -131,9 +131,13 @@ public partial class ProductService
     /// <remarks>[Rule] Danh mục theo khách sạn (A-97): đọc theo yêu cầu qua repository CÓ PHẠM VI, KHÔNG cache dùng chung (A-84 mục 4). Đơn vị chưa gán khách sạn ⇒ bị chặn. [Side-effect] Không ghi.</remarks>
     public async Task<APIResponse<List<MinUnitDTO>>> SearchUnits(CancellationToken ct = default)
     {
+        // Trần của ô chọn (A-140 «SearchUnits có trần»): đơn vị của MỘT khách sạn — 1000 là giới hạn an toàn bộ nhớ, không phải luật nghiệp vụ [AI-PROPOSED].
+        const int maxUnits = 1000;
         try
         {
-            var units = await _unitRepository.GetAllAsync(ct);
+            // Chỉ chiếu 4 cột của MinUnitDTO; CSDL sắp theo Id để Take lặp lại được, thứ tự Tên tiếng Việt vẫn sắp trong bộ nhớ như cũ.
+            var units = await _unitRepository.SearchTopAsync(maxUnits, orderBy: q => q.OrderBy(x => x.Id),
+                select: x => new Unit { Id = x.Id, Code = x.Code, Name = x.Name, Status = x.Status }, cancellationToken: ct);
             var ordered = units.OrderBy(x => x.Name, _unitNameOrder).ThenBy(x => x.Id).ToList();
             return APIResponseWith<List<MinUnitDTO>>.StatusOk(_mapper.Map<List<MinUnitDTO>>(ordered));
         }

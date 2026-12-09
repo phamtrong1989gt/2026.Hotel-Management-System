@@ -181,7 +181,8 @@
     },
     "cut": {
       "at": "Đóng lúc",
-      "by": "Người đóng ngày"
+      "by": "Người đóng ngày",
+      "unknown": "Không rõ"
     },
     "movement": {
       "createdDate": "Giờ ghi",
@@ -297,7 +298,8 @@
       "signGiver": "Người giao ca",
       "signReceiver": "Người nhận ca",
       "signManager": "Quản lý",
-      "editsTruncated": "Chỉ hiện {{shown}} lần sửa gần nhất (tổng {{total}} lần)"
+      "editsTruncated": "Chỉ hiện {{shown}} lần sửa gần nhất (tổng {{total}} lần)",
+      "movementsTruncated": "Chỉ hiện {{shown}} khoản gần nhất (tổng {{total}} khoản)"
     },
     "setting": {
       "useThreshold": "Dùng ngưỡng chênh lệch",

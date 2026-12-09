@@ -1,8 +1,12 @@
 /*
+   Sửa 2026-12-03 (A-145, review toàn bộ danh mục — dev chốt): BỎ quyền Detail thừa — không endpoint nào của PaymentMethodController dùng (api.yaml chỉ Index · Edit · Delete · Export; sso-058…060 đã bỏ từ A-140). Script nay khai 4 hành động.
+       Script KHÔNG xoá dòng adm.RoleAction đã có (khuôn chỉ THÊM): gỡ Detail trên CSDL SSO đã chạy bản cũ là việc của điều phối / dev — câu lệnh ở khối «Gỡ Detail thừa» cuối tệp (KHÔNG tự chạy; chạy lặp an toàn).
+   Sửa 2026-12-01 (A-140 C1): khai nhóm theo cấu trúc hai vùng sso-096 — chạy lặp sau sso-096 không tạo nhóm gốc thừa.
+       Menu nay: PaymentMethod → «Thiết lập» ▸ «Danh mục chung». Tên vùng gốc cũ «Danh mục dùng chung» ở mục «Menu» bên dưới là lịch sử, KHÔNG còn khai trong @Grp.
    2026-11-21 — sso-063 (PMS): ĐĂNG KÝ CHỨC NĂNG «Hình thức thanh toán» (PaymentMethod — MOD-01 · F-01-07, danh mục dùng chung; entity gốc Payment, D-02) của phần mềm PMS (Property Management System) vào danh mục của MÁY CHỦ SSO, ĐÚNG phần mềm (AppId của @AppCode = hms).
        PaymentMethod — hình thức thanh toán (Tiền mặt, Chuyển khoản, Thẻ…; nhãn tham khảo): danh sách / tìm / đếm theo trạng thái / đếm tham chiếu · thêm · sửa · xoá thật khi không còn đơn đặt phòng tham chiếu · xuất Excel · nhập Excel · thao tác hàng loạt (xoá · đặt Sử dụng · đặt Ngừng sử dụng)     quyền Index · Detail · Edit · Delete · Export   (route FE payment-method)
    Nguồn quyền: src/Apps/PMS/_contracts/modules/PaymentMethod/api.yaml (R67 + permission tường minh: SearchPaged · Count · GetById · CountReferences · CountReferencesBatch ⇒ Index · Create · Edit · BatchActivate · BatchDeactivate · ImportTemplate · Import ⇒ Edit · Delete · BatchDelete ⇒ Delete · Export ⇒ Export); khớp [AuthorizePermission] của PaymentMethodController. Mã controller = TÊN CONTROLLER «PaymentMethod» (HashRole = MD5("paymentmethod/<action>")), KHÔNG theo entity «Payment».
-   Quyền Detail được đăng ký theo bộ mặc định của prompt 06-PaymentMethod.md (Index · Detail · Edit · Delete · Export) nhưng KHÔNG endpoint nào dùng (danh mục không có màn xem riêng — PRD §7). Script này KHÔNG cấp quyền cho vai trò nào.
+   Quyền Detail (bộ mặc định của prompt 06-PaymentMethod.md) ĐÃ BỎ 2026-12-03 (A-145): KHÔNG endpoint nào dùng (danh mục không có màn xem riêng — PRD §7). Script này KHÔNG cấp quyền cho vai trò nào.
    Khuôn: _bmad/custom/templates/sql/sso-register-functions.sql; app.yaml của PMS: permission_registry = sso, sso_code = hms (adm.App.Id = 12 ở CSDL SSO dev HMS.SSO).
    Menu: vùng gốc «Danh mục dùng chung» (icon category — ĐÃ có ở sso-058 / sso-059; tìm theo (AppId, cha, tên) nên chạy lặp / theo thứ tự nào cũng không tạo trùng) ▸ mục «Hình thức thanh toán» (icon payments [AI-PROPOSED] — tên biểu tượng Material, chưa kiểm trên giao diện; thứ tự 6 [AI-PROPOSED — theo số chức năng F-01-0N → N-1, như Hạng khách (1) · Đơn vị tính (2) · Nguồn đặt phòng (3); spec không khai thứ tự menu]; route FE payment-method).
 
@@ -15,9 +19,9 @@
 
    LÀM GÌ (đúng thứ tự):
      0. Kiểm: bảng mã · đúng CSDL SSO (có adm.App / AppId / dòng 'sso') · @ConfirmDb · @AppCode · công thức băm · HashRole lệch / trùng · mã controller trùng nhóm Core — sai thì dừng, CHƯA đổi gì.
-     1. adm.RoleGroup      vùng menu gốc «Danh mục dùng chung» — tìm theo (AppId, cha, tên); chưa có thì tạo.
+     1. adm.RoleGroup      vùng gốc «Thiết lập» ▸ nhóm «Danh mục chung» (cấu trúc hai vùng sso-096) — tìm theo (AppId, cha, tên); chưa có thì tạo.
      2. adm.RoleController controller PaymentMethod (Id = tên controller, đúng tên lớp PaymentMethodController bỏ chữ Controller; RouterLink khớp route FE) — chưa có (AppId, Id) thì thêm.
-     3. adm.RoleAction     5 hành động Index · Detail · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
+     3. adm.RoleAction     4 hành động Index · Edit · Delete · Export — chưa có (AppId, ControllerId, ActionName) thì thêm.
      4. Kiểm lại hình dạng cuối (mọi hành động khai có mặt, băm đúng) và CHỨNG MINH không cấp quyền: số dòng adm.RoleDetail trước = sau.
      5. Ghi sổ adm.SchemaVersion (ngoài giao dịch, chỉ khi KHÔNG chạy thử).
 
@@ -66,14 +70,16 @@ IF @AppId = 1 OR @AppType = 1
 DECLARE @Grp TABLE (GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, ParentKey varchar(30) COLLATE DATABASE_DEFAULT NULL, Name nvarchar(400) COLLATE DATABASE_DEFAULT NOT NULL,
                     Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, IsSystem bit NOT NULL, Id int NULL);
 INSERT @Grp (GKey, ParentKey, Name, Icon, Description, [Order], IsSystem) VALUES
-    ('DMDC', NULL, N'Danh mục dùng chung', N'category', N'Vùng menu: danh mục dùng chung của hệ thống (hạng khách, đơn vị tính, nguồn đặt phòng…)', 1, 0);
+    -- A-140 C1: cấu trúc hai vùng của sso-096 / _contracts/_plan/menu.md — tên vùng / nhóm KHỚP CHÍNH XÁC sso-096, tìm theo AppId + cha + tên — KHÔNG khai nhóm gốc cũ «Danh mục dùng chung».
+    ('TL', NULL, N'Thiết lập', N'settings', N'Vùng gốc: thiết lập của khách sạn (khách sạn và phòng, dịch vụ và sản phẩm, bảng giá, đối tác và hạng khách, danh mục chung, quy định vận hành, thông báo, hoá đơn điện tử)', 2, 0),
+    ('DM', 'TL', N'Danh mục chung', N'category', N'Nhóm: danh mục theo khách sạn — nguồn đặt phòng, hình thức thanh toán, ghi chú nâng cao, loại khiếu nại (MOD-01, A-97)', 5, 0);
 
 -- Controller (mục menu): Id = RoleController.Id = tên controller; RouterLink = route FE (rỗng nếu không có trang web).
 --   Hàng:  (N'Controller', 'KEYNHOM', N'Tên menu', N'Mô tả', thứ tự, N'icon', N'route-fe', 0)
 DECLARE @Ctl TABLE (Id nvarchar(450) COLLATE DATABASE_DEFAULT NOT NULL PRIMARY KEY, GKey varchar(30) COLLATE DATABASE_DEFAULT NOT NULL, Name nvarchar(200) COLLATE DATABASE_DEFAULT NOT NULL,
                     Description nvarchar(1000) COLLATE DATABASE_DEFAULT NOT NULL, [Order] int NOT NULL, Icon nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, RouterLink nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL, IsSystem bit NOT NULL);
 INSERT @Ctl (Id, GKey, Name, Description, [Order], Icon, RouterLink, IsSystem) VALUES
-    (N'PaymentMethod', 'DMDC', N'Hình thức thanh toán', N'Danh mục dùng chung hình thức thanh toán (Tiền mặt, Chuyển khoản, Thẻ…): thêm, sửa, xoá, xuất / nhập Excel, thao tác hàng loạt', 6, N'payments', N'payment-method', 0);
+    (N'PaymentMethod', 'DM', N'Hình thức thanh toán', N'Danh mục dùng chung hình thức thanh toán (Tiền mặt, Chuyển khoản, Thẻ…): thêm, sửa, xoá, xuất / nhập Excel, thao tác hàng loạt', 6, N'payments', N'payment-method', 0);
 
 -- Hành động: (ControllerId, ActionName, Tên hiển thị, Thứ tự, IsShow). HashRole là cột TÍNH: MD5 của chữ thường "controller/action", băm ASCII (varchar, KHÔNG nvarchar/UTF-16) = UtilityFunction.Md5Hash của mã.
 -- MỘT nơi duy nhất tính băm: bước kiểm mẫu, kiểm trùng, thêm dòng và kiểm lại cuối đều dùng cột này.
@@ -85,8 +91,7 @@ DECLARE @Act TABLE (ControllerId nvarchar(100) COLLATE DATABASE_DEFAULT NOT NULL
 INSERT @Act (ControllerId, ActionName, Name, [Order], IsShow) VALUES
     -- PaymentMethod
     (N'PaymentMethod', N'Index', N'Danh sách', 1, 1),
-    (N'PaymentMethod', N'Detail', N'Chi tiết', 2, 1),
-    (N'PaymentMethod', N'Edit', N'Cập nhật', 3, 1),
+    (N'PaymentMethod', N'Edit', N'Cập nhật', 3, 1),          -- thứ tự giữ như bản cũ (dòng đã có không bị ghi đè); Detail (2) đã bỏ 2026-12-03 (A-145)
     (N'PaymentMethod', N'Delete', N'Xóa', 4, 1),
     (N'PaymentMethod', N'Export', N'Xuất Excel', 5, 1);
 
@@ -221,3 +226,10 @@ END
      DELETE FROM adm.RoleController WHERE AppId = <AppId> AND Id IN (<danh sách controller của script này>) AND NOT EXISTS (SELECT 1 FROM adm.RoleAction a WHERE a.AppId = <AppId> AND a.ControllerId = adm.RoleController.Id);
      DELETE FROM adm.SchemaVersion  WHERE Script = N'2026-11-21_sso-063_payment-method.sql';
    COMMIT TRAN;   -- nhóm menu giữ lại (dùng chung với các chức năng khác của phần mềm) */
+
+/* ── Gỡ Detail thừa (2026-12-03, A-145 — KHÔNG tự chạy; điều phối / dev chạy tay trên CSDL SSO đã chạy bản cũ của script này; thay <AppId> bằng adm.App.Id của @AppCode; chạy lặp an toàn) ──
+   BEGIN TRAN;
+     -- Detail đã được cấp cho vai trò (vd sso-065 cấp mọi hành động cho vai trò quản trị)? Có dòng ⇒ thu quyền ở màn Vai trò trước (hoặc dev duyệt xoá dòng cấp quyền thừa), KHÔNG xoá thẳng:
+     SELECT d.RoleId FROM adm.RoleDetail d JOIN adm.RoleAction a ON a.Id = d.ActionId WHERE a.AppId = <AppId> AND a.ControllerId = N'PaymentMethod' AND a.ActionName = N'Detail';
+     DELETE FROM adm.RoleAction WHERE AppId = <AppId> AND ControllerId = N'PaymentMethod' AND ActionName = N'Detail' AND Id NOT IN (SELECT ActionId FROM adm.RoleDetail);
+   COMMIT TRAN;   -- xong: khởi động lại API SSO (nạp lại cache quyền) */

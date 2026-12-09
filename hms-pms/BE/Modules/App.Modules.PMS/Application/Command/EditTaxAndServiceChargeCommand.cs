@@ -24,4 +24,11 @@ public class EditTaxAndServiceChargeCommand
     /// <summary>Trạng thái — bắt buộc, KHÔNG mặc định; mức mặc định của khách sạn ⇒ không tắt (R-02-13-10).</summary>
     [Required(ErrorMessage = "Trạng thái không được để trống")]
     public bool? Status { get; set; }
+
+    /// <summary>
+    /// Mốc <c>UpdatedDate</c> của mức lúc người dùng mở hộp Sửa (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c> — <see cref="CatalogEditStamp"/>; giao diện gửi lại NGUYÊN chuỗi nhận từ GetById; <c>DateTime?</c> + <c>[Required]</c>: thiếu ⇒ từ chối) — lệch mốc hiện tại ⇒ ERR-STATE, không ghi
+    /// (A-140 C2: mức thuế phí ảnh hưởng TIỀN — người khác đã đổi Loại / Mức / Trạng thái thì không được ghi đè bằng bản cũ).
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

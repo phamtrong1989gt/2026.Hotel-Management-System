@@ -2,7 +2,9 @@ using App.Modules.PMS.Application.Command;
 using App.Modules.PMS.Application.DTO;
 using App.Modules.PMS.Application.Events;
 using App.Modules.PMS.Domain;
+using App.Modules.PMS.Domain.HotelScope;
 using App.Modules.PMS.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PTCore.Application;
 using PTCore.Common;
@@ -33,6 +35,7 @@ public partial class TicketPriceHourSettingService : ITicketPriceHourSettingServ
     private readonly ILogService _logService;
     private readonly ICurrentUserService _currentUser;
     private readonly ITransactionExecutor _transaction;
+    private readonly IHotelContext _hotelContext;
 
     /// <summary>
     /// Hàm làm gì: khởi tạo dịch vụ với log kỹ thuật, repository tham số, các repository chỉ đọc để tính cảnh báo (tiêu đề / mốc giá giờ, tiêu đề / mốc phụ phí, giá ngày, loại phòng, nhóm), cổng sự kiện, nhật ký, người dùng, giao dịch.
@@ -64,7 +67,8 @@ public partial class TicketPriceHourSettingService : ITicketPriceHourSettingServ
         IEventPublisher events,
         ILogService logService,
         ICurrentUserService currentUser,
-        ITransactionExecutor transaction)
+        ITransactionExecutor transaction,
+        IHotelContext hotelContext)
     {
         _logger = logger;
         _repository = repository;
@@ -79,6 +83,7 @@ public partial class TicketPriceHourSettingService : ITicketPriceHourSettingServ
         _logService = logService;
         _currentUser = currentUser;
         _transaction = transaction;
+        _hotelContext = hotelContext;
     }
 
     /// <inheritdoc />
@@ -88,7 +93,9 @@ public partial class TicketPriceHourSettingService : ITicketPriceHourSettingServ
         try
         {
             var setting = await _repository.FirstOrDefaultAsync(x => x.Id > 0, cancellationToken: ct);
-            return APIResponseWith<TicketPriceHourSettingDTO>.StatusOk(ToDto(setting));
+            var dto = ToDto(setting);
+            dto.HotelId = setting?.HotelId ?? await _hotelContext.GetHotelIdAsync(ct);   // khách sạn của hộp LÚC MỞ — giao diện gửi lại khi lưu (A-142)
+            return APIResponseWith<TicketPriceHourSettingDTO>.StatusOk(dto);
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<TicketPriceHourSettingDTO>(ex); }
     }
@@ -110,10 +117,26 @@ public partial class TicketPriceHourSettingService : ITicketPriceHourSettingServ
             if (afterHours is < TicketPriceForHourRules.MinToDayAfterHours or > TicketPriceForHourRules.MaxToDayAfterHours)
                 return Fail(TicketPriceForHourRules.MsgToDayHoursInvalid, nameof(command.HourToDayAfterHours));
 
+            // [Guard] Khách sạn của hộp BẮT BUỘC (A-143): thiếu (đường gọi trực tiếp dịch vụ / bản giao diện cũ trong bộ nhớ đệm) ⇒ TỪ CHỐI. Không còn nhánh «bỏ qua chốt»: hộp mở lúc khách sạn A CHƯA có dòng (mốc trống) sẽ INSERT nhầm sang khách sạn B.
+            if (command.HotelId is not { } openedHotel)
+                return Fail(TicketPriceForHourRules.MsgSettingHotelMissing, nameof(command.HotelId));
+            // [Guard] Khách sạn của hộp ≠ khách sạn đang làm việc (người dùng đổi vai trò / khách sạn khi hộp đang mở) ⇒ TỪ CHỐI, không ghi tham số của khách sạn khác (A-142(4) — Dev chốt; chốt thứ hai ở máy chủ sau chặn hotelChanged ở giao diện).
+            // HotelId chỉ để ĐỐI CHIẾU; phạm vi ghi vẫn là khách sạn đang làm việc (A-83).
+            if (openedHotel != await _hotelContext.RequireHotelIdAsync(ct))
+                return Fail(TicketPriceForHourRules.MsgSettingHotelChanged, nameof(command.HotelId));
+
             TicketPriceHourSetting? saved = null;
+            var stale = false;
             await _transaction.ExecuteInTransactionAsync(async () =>
             {
                 var existing = await _repository.FirstOrDefaultAsync(x => x.Id > 0, asNoTracking: false, cancellationToken: ct);
+                // [Guard] Khoá lạc quan (A-142): đã có dòng mà hộp mở lúc CHƯA có (mốc trống) hoặc mốc lệch (người khác vừa lưu) ⇒ ERR-STATE, KHÔNG ghi đè (thay «người ghi sau thắng»).
+                // Chưa có dòng ⇒ thêm mới; hai người cùng thêm lần đầu ⇒ chỉ mục duy nhất HotelId chặn người sau (câu R-04-02-34).
+                if (existing != null && (command.ExpectedUpdatedDate is not { } expected || !CatalogEditStamp.Matches(existing.UpdatedDate, existing.CreatedDate, expected)))
+                {
+                    stale = true;
+                    return;
+                }
                 if (existing == null)
                 {
                     saved = new TicketPriceHourSetting { HourTierMode = mode, HourToDayAfterHours = afterHours, CreatedDate = AppClock.Now, CreatedUser = _currentUser.UserId };
@@ -131,7 +154,7 @@ public partial class TicketPriceHourSettingService : ITicketPriceHourSettingServ
 
                 existing.HourTierMode = mode;
                 existing.HourToDayAfterHours = afterHours;
-                existing.UpdatedDate = AppClock.Now;
+                existing.UpdatedDate = CatalogEditStamp.Next(existing.UpdatedDate, existing.CreatedDate);   // mốc KHÔNG lùi (A-141)
                 existing.UpdatedUser = _currentUser.UserId;
                 _repository.Update(existing);
                 await WriteLogAsync(lines);
@@ -139,11 +162,20 @@ public partial class TicketPriceHourSettingService : ITicketPriceHourSettingServ
                 await PublishPriceChangedAsync(existing.HotelId, ct);
             }, cancellationToken: ct);
 
+            if (stale)
+                return APIResponseWith<TicketPriceHourSettingDTO>.WithMessage(false, TicketPriceForHourRules.MsgSettingConflict, CatalogEditStamp.Field);
+
             var dto = ToDto(saved);
             dto.Warnings = await TryBuildWarningsAsync(saved!, ct);
             return APIResponseWith<TicketPriceHourSettingDTO>.StatusOk(dto);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && ConcurrentWriteConflict.IsConflict(ex))
+        catch (DbUpdateConcurrencyException)
+        {
+            // UpdatedDate là concurrency token (TicketPriceHourSettingConfiguration — A-142): người khác lưu giữa lúc nạp và lúc ghi ⇒ ERR-STATE, giao diện nạp lại.
+            _logger.LogInformation("Tham số giá giờ đổi khi đang lưu — trả ERR-STATE.");
+            return APIResponseWith<TicketPriceHourSettingDTO>.WithMessage(false, TicketPriceForHourRules.MsgSettingConflict, CatalogEditStamp.Field);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && RatePriceRules.IsWriteConflict(ex))
         {
             _logger.LogInformation("Xung đột khi lưu tham số giá giờ — huỷ giao dịch.");
             return Fail(TicketPriceForHourRules.MsgSettingConflict);
@@ -159,6 +191,9 @@ public partial class TicketPriceHourSettingService : ITicketPriceHourSettingServ
         HourTierMode = setting?.HourTierMode ?? EHourTierMode.SmallestNotBelow,
         HourToDayAfterHours = setting?.HourToDayAfterHours,
         IsDefault = setting is null,
+        HotelId = setting?.HotelId,
+        CreatedDate = setting?.CreatedDate,
+        UpdatedDate = setting?.UpdatedDate,
     };
 
     /// <summary>Hàm làm gì: dựng phản hồi lỗi kèm khoá trường (nếu có). Tham số: <paramref name="message"/>, <paramref name="field"/>. Trả về: phản hồi lỗi. Tác dụng phụ: không.</summary>

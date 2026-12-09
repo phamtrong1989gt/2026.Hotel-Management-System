@@ -1,0 +1,18 @@
+<!-- room/reservation-shorten-dialog.component.html — popup rút ngày trả (dialog-md; khuôn hộp xác nhận TỰ DỰNG của confirm.md: đối tượng ở dải đầu hộp → hậu quả → Lý do* → Huỷ · Rút ngày trả).
+     Đợt 3 UI (ui-design «v3-Đ3»): bảng ba dòng ⇒ dải ô ở đầu hộp như các hộp vận hành phòng. -->
+<g-dialog-header [data]="data" [title]="'reservation.shorten.titleShort' | translate" icon="event_busy" [close]="cancel.bind(this)">
+  @if (systemDay; as d) { <span class="g-badge" title-suffix [matTooltip]="'reservation.dlg.sysDateTip' | translate">{{ 'reservation.sysDate' | translate: { day: d } }}</span> }
+  <app-reservation-context-band summary-band [cells]="band" />
+</g-dialog-header>
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off">
+    <div class="g-note g-note--warn" role="status"><mat-icon>warning</mat-icon><span class="g-note__body">{{ data.consequence }}</span></div>
+    <div class="g-form-row g-form-row--1">
+      <ct-field data-field="reason" type="textarea" [options]="controlOptions.reason" [label]="'reservation.reasonBlock.label'" [rows]="3" [labelTooltip]="'reservation.reasonBlock.tip' | translate" />
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <g-button type="text" color="neutral" shape="pill" icon="close" (click)="cancel()">{{ 'reservation.cancel' | translate }}</g-button>
+  <g-button color="danger" icon="event_busy" (click)="accept()">{{ 'reservation.shorten.ok' | translate }}</g-button>
+</mat-dialog-actions>

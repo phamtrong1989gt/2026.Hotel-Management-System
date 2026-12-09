@@ -1,0 +1,43 @@
+{
+  "SheetName": "RevPAR",
+  "FileName": "BaoCaoRevPAR",
+  "Columns": [
+    {
+      "PropertyName": "Label",
+      "Header": "Kỳ"
+    },
+    {
+      "PropertyName": "RoomRevenue",
+      "Header": "Doanh thu phòng"
+    },
+    {
+      "PropertyName": "AvailableNights",
+      "Header": "Phòng-đêm khả dụng"
+    },
+    {
+      "PropertyName": "Revpar",
+      "Header": "RevPAR"
+    },
+    {
+      "PropertyName": "SoldNights",
+      "Header": "Phòng-đêm bán"
+    },
+    {
+      "PropertyName": "OccupancyPercent",
+      "Header": "Công suất (%)"
+    },
+    {
+      "PropertyName": "Adr",
+      "Header": "ADR"
+    },
+    {
+      "PropertyName": "Discount",
+      "Header": "Giảm giá toàn đơn"
+    },
+    {
+      "PropertyName": "Provisional",
+      "Header": "Số liệu",
+      "Format": "#bool(Tạm tính,)"
+    }
+  ]
+}

@@ -4,7 +4,8 @@
 # KHÔNG tham số HotelId ở bất kỳ action nào — máy chủ suy từ vai trò (A-83). KHÔNG ERR-BUSY / ERR-DAY / khoá TimeSystem (R-10-09-20).
 # Mỗi action ĐÚNG MỘT quyền (R67 / R73; permission_registry: sso). QUYỀN RIÊNG theo prep-prompt: action tên chuẩn `Create` / `Deactivate` bị bảng R67 ép về `Edit` ⇒ đặt tên action
 # `CreateShiftDefinition` / `DeactivateShiftDefinition` / `ReactivateShiftDefinition` + `permission:` KHAI TƯỜNG MINH (cùng khuôn `CreateRoomBlock` #12 · `Hotel/CreateHotel`; GAP khung — dev chấp nhận).
-# `Import` / `ImportTemplate` bị bảng R67 buộc về `Edit` (DEVIATION D2). `Edit` giữ tên chuẩn (permission Edit).
+# `Import` / `ImportTemplate` bị bảng R67 buộc về `Edit` ở thuộc tính (DEVIATION D2); A-140 (dev «chốt hết theo đề xuất»): thân action kiểm THÊM quyền `Create` (Nhập = Thêm ca) bằng chốt lõi `ExportPermissionGuard.DeniedUnlessHolds` — thiếu ⇒ 403. `Edit` giữ tên chuẩn (permission Edit).
+# A-145: bốn lệnh ghi (CreateShiftDefinition · Edit · DeactivateShiftDefinition · ReactivateShiftDefinition) — nạn nhân deadlock 1205 ⇒ Status false, Message = ResponseMessages.ConcurrentWrite («… chưa ghi gì. Hãy tải lại rồi thử lại.»), KHÔNG lưu theo RequestId; mốc UpdatedDate qua CatalogEditStamp.Matches / Next.
 
 baseRoute: api/main/ShiftDefinition
 
@@ -91,13 +92,13 @@ root:
   - action: ImportTemplate
     method: GET
     route: ImportTemplate
-    permission: Edit                   # R67 — Import / ImportTemplate ⇒ Edit (DEVIATION D2)
+    permission: Edit                   # R67 — Import / ImportTemplate ⇒ Edit ở thuộc tính; A-140: thân action kiểm THÊM quyền Create (Nhập = Thêm ca) bằng ExportPermissionGuard.DeniedUnlessHolds — thiếu ⇒ 403
     response: file/xlsx                # mẫu bốn cột Tên · Giờ bắt đầu · Giờ kết thúc · Thứ tự, sinh từ ImportSpec
 
   - action: Import
     method: POST
     route: Import
-    permission: Edit
+    permission: Edit                   # + quyền Create kiểm THÊM trong thân action (A-140 — Nhập = Thêm ca); thiếu ⇒ 403, không đọc tệp
     body: "multipart file (IFormFile? file) + query dryRun: bool"
     response: ImportResultDTO
     note: |

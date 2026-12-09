@@ -1,0 +1,67 @@
+<!-- close/night-audit-close-confirm.component.html — F-11-02 M2 (dialog-xl, hộp tự dựng). Thân: hậu quả → đối tượng → «Cảnh báo sẽ được ghi lại» → nhóm «Lý do bắt buộc» → nhóm «Ghi chú»; chân: «Hủy» + «Xác nhận đóng ngày» (nút chính, KHÔNG tô đỏ — UI-11-02-5).
+     Bị chặn / lỗi tải: chỉ còn nút «Đóng» đưa về M1 đã làm mới. Đang gửi: form `inert`, nút quay vòng, «Hủy» khoá. -->
+<g-dialog-header [data]="data" [title]="titleText" icon="event_available" [close]="cancel" />
+<mat-dialog-content>
+  <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="saving ? '' : null" [attr.aria-busy]="saving">
+    @if (topNote) {
+      <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
+        <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon>
+        <span class="g-note__body">{{ topNote.text }}</span>
+      </div>
+    }
+    @switch (state) {
+      @case ('loading') {
+        <p class="g-text--sm g-text--muted g-m-0" role="status">{{ 'night-audit.closeDay.running' | translate }}</p>
+        <g-skeleton [rows]="6" height="28px" />
+      }
+      @case ('error') { <g-error-state title="night-audit.closeDay.loadError" [description]="errorMessage || 'night-audit.loadErrorHint'" (retry)="load()" /> }
+      @default {
+        @if (blocked) {
+          <div class="g-note g-note--error" role="alert"><mat-icon>block</mat-icon><span class="g-note__body">{{ blockedText }}</span></div>
+        } @else if (preview) {
+          <div class="g-note g-note--warn" role="status">
+            <mat-icon>warning</mat-icon>
+            <div class="g-note__body">
+              <span>{{ 'night-audit.confirm.consequence' | translate: { date: titleDate, next: nextDate } }}</span>
+              @if (preview.reopenDayWithinHours === 0) { <div>{{ 'night-audit.confirm.noReopen' | translate }}</div> }
+            </div>
+          </div>
+          <ct-info [options]="facts" layout="table" [bordered]="true" labelWidth="240px" />
+          <section class="g-fg">
+            <div class="g-fg__head"><mat-icon>warning</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.confirm.sectionWarnings' | translate }}</h3></div>
+            <g-simple-table [columns]="warningColumns" [rows]="warnings" caption="night-audit.confirm.sectionWarnings" emptyText="night-audit.confirm.noWarning" dense>
+              <ng-template gSimpleCell="level" let-row>
+                @let t = tone(row.level);
+                <span class="g-status g-status--{{ t.tone }}"><mat-icon>{{ t.icon }}</mat-icon>{{ t.key | translate }}</span>
+              </ng-template>
+            </g-simple-table>
+          </section>
+          @if (slots.length) {
+            <section class="g-fg">
+              <div class="g-fg__head"><mat-icon>edit_note</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.confirm.sectionReasons' | translate }}</h3></div>
+              <div class="g-form-row g-form-row--1">
+                @for (slot of slots; track slot.control) {
+                  <ct-field type="textarea" class="g-col-full" [options]="controlOptions[slot.control]" [rows]="2" [note]="counter(slot.control)" />
+                }
+              </div>
+            </section>
+          }
+          <section class="g-fg">
+            <div class="g-fg__head"><mat-icon>notes</mat-icon><h3 class="g-h6 g-m-0">{{ 'night-audit.confirm.sectionNote' | translate }}</h3></div>
+            <div class="g-form-row g-form-row--1">
+              <ct-field type="textarea" class="g-col-full" [options]="controlOptions.note" [rows]="2" [note]="counter('note')" />
+            </div>
+          </section>
+        }
+      }
+    }
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (blocked || state === 'error') {
+    <g-button type="text" color="neutral" shape="pill" icon="close" (click)="closeAndRefresh()">{{ 'night-audit.close' | translate }}</g-button>
+  } @else {
+    <g-button type="text" color="neutral" shape="pill" icon="close" [disabled]="saving" (click)="cancel()">{{ 'night-audit.confirm.cancel' | translate }}</g-button>
+    <g-button shape="pill" raised color="primary" icon="event_available" [disabled]="!canConfirm" [loading]="saving" (click)="confirm()">{{ 'night-audit.confirm.ok' | translate }}</g-button>
+  }
+</mat-dialog-actions>

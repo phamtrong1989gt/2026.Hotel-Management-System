@@ -28,4 +28,77 @@ public interface IStayDeclarationRepository : IEntityBaseRepository<StayDeclarat
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Số khách theo quốc tịch.</returns>
     Task<List<StayGuestNationalityCount>> CountCurrentGuestsByNationalityAsync(CancellationToken ct = default);
+
+    // ── Module sở hữu #37 (Declaration) ──
+
+    /// <summary>
+    /// Hàm làm gì: lọc + sắp + phân trang hồ sơ khai báo của khách sạn của request (luôn loại hồ sơ có <c>ErasureRequestedAt</c> — R-07-01-36). Tham số: <paramref name="filter"/> — điều kiện; <paramref name="pageIndex"/> — trang từ 1; <paramref name="pageSize"/> — cỡ trang đã kẹp; <paramref name="ct"/> — token huỷ.
+    /// Trả về: các hồ sơ của trang + tổng số khớp. Tác dụng phụ: hai lần đọc, không ghi.
+    /// </summary>
+    /// <param name="filter">Điều kiện lọc.</param>
+    /// <param name="pageIndex">Trang (từ 1).</param>
+    /// <param name="pageSize">Cỡ trang.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Trang hồ sơ và tổng số.</returns>
+    Task<(List<StayDeclaration> Items, int Total)> SearchFilteredAsync(StayDeclarationFilter filter, int pageIndex, int pageSize, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: như <see cref="SearchFilteredAsync"/> nhưng trả MỌI hồ sơ khớp (không phân trang, không theo dõi) — cho tập chốt của Xuất theo bộ lọc và tính hạn trong bộ nhớ (F-07-04).
+    /// Tham số: điều kiện; token huỷ. Trả về: danh sách đã sắp. Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="filter">Điều kiện lọc.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Mọi hồ sơ khớp.</returns>
+    Task<List<StayDeclaration>> ListFilteredAsync(StayDeclarationFilter filter, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: đếm hồ sơ khớp theo từng trạng thái (hàng chip). Tham số: điều kiện (người gọi bỏ điều kiện trạng thái); token huỷ.
+    /// Trả về: từ điển «trạng thái → số» chỉ gồm trạng thái có hồ sơ. Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="filter">Điều kiện lọc.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số hồ sơ theo trạng thái.</returns>
+    Task<Dictionary<EStayDeclarationStatus, int>> CountByStatusAsync(StayDeclarationFilter filter, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: phòng-đơn cần làm mới cho nút Làm mới dữ liệu (R-07-01-37): phòng-đơn Checkin / Checkout giao khoảng + phòng-đơn có hồ sơ còn hiệu lực đến trong khoảng.
+    /// Tham số: <paramref name="from"/> — đầu khoảng (0 giờ); <paramref name="toExclusive"/> — ngày sau ngày cuối; <paramref name="ct"/> — token huỷ. Trả về: phòng-đơn kèm đơn. Tác dụng phụ: hai lần đọc.
+    /// </summary>
+    /// <param name="from">Đầu khoảng.</param>
+    /// <param name="toExclusive">Cuối khoảng (không tính).</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phòng-đơn cần làm mới.</returns>
+    Task<List<StayRoomToRefresh>> FindRoomsToRefreshAsync(DateTime from, DateTime toExclusive, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: phòng-đơn đang Checkin từ trước <paramref name="checkedInBefore"/> mà chưa có hồ sơ còn hiệu lực (thẻ «Phòng đang ở chưa có hồ sơ», NA-31 — R-07-04-18).
+    /// Tham số: mốc giờ (giờ truy vấn trừ 15 phút); token huỷ. Trả về: phòng-đơn kèm đơn và giờ Check-in. Tác dụng phụ: một lần đọc.
+    /// </summary>
+    /// <param name="checkedInBefore">Mốc giờ Check-in muộn nhất được xét.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Phòng-đơn thiếu hồ sơ.</returns>
+    Task<List<StayRoomWithoutDeclaration>> FindCheckedInRoomsWithoutDeclarationAsync(DateTime checkedInBefore, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: lọc + tính hạn TẠI CSDL + lọc tình trạng hạn + sắp hạn tăng dần (chưa xác định ở cuối) + phân trang (F-07-04 R-07-04-9…14; A-130 mục 5).
+    /// Tham số: điều kiện lọc; tham số hạn; tình trạng (0 Quá hạn · 1 Còn hạn · 2 Chưa xác định · khác = Tất cả); trang; cỡ trang; token huỷ. Trả về: trang + tổng. Tác dụng phụ: hai lần đọc.
+    /// </summary>
+    /// <param name="filter">Điều kiện lọc.</param>
+    /// <param name="deadline">Tham số hạn.</param>
+    /// <param name="state">Tình trạng hạn.</param>
+    /// <param name="pageIndex">Trang (từ 1).</param>
+    /// <param name="pageSize">Cỡ trang.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Trang và tổng số.</returns>
+    Task<(List<StayDeclarationDeadlineRow> Items, int Total)> SearchByDeadlineAsync(StayDeclarationFilter filter, DeclarationDeadlineQuery deadline, byte state, int pageIndex, int pageSize, CancellationToken ct = default);
+
+    /// <summary>
+    /// Hàm làm gì: bốn số đếm quá hạn / chưa xác định tính TẠI CSDL (R-07-04-15, NA-05 R-07-04-21) — không nạp hồ sơ. Tham số: điều kiện lọc (tập nhắc); tham số hạn; token huỷ.
+    /// Trả về: số đếm. Tác dụng phụ: bốn câu COUNT.
+    /// </summary>
+    /// <param name="filter">Điều kiện lọc.</param>
+    /// <param name="deadline">Tham số hạn.</param>
+    /// <param name="ct">Mã thông báo huỷ.</param>
+    /// <returns>Số đếm.</returns>
+    Task<StayDeclarationOverdueCounts> CountOverdueAsync(StayDeclarationFilter filter, DeclarationDeadlineQuery deadline, CancellationToken ct = default);
 }

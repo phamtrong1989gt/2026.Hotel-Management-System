@@ -18,15 +18,16 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-11-27 (VIBE) · `fp` = `7fa08b07127a689a`
-- Đã sinh (2026-11-21): spec 6 tệp (PRD v1 + 4 yaml + prep-prompt) · BE 21 tệp (+6 điểm nối chung) · FE 8 tệp (+ route) · script SSO `sso-062` · test 1 lớp (bảng quyền R67) trong 115 test xanh; `review` (BE) 0 chặn, `fe-review` PASS-WITH-WARN 0 chặn; test hành vi chưa sinh (D-32); FE chưa ai xem trong trình duyệt
+- Lần ghi history cuối: 2026-12-02 (FIX) · `fp` = `0b290e28e7d41d52`. Lượt A-145 (2026-12-03, dưới đây) **CHƯA ghi history** (điều phối ghi sau gate cuối) ⇒ `module-session-check` S5 FAIL là dự kiến
+- Hiện trạng: danh mục THEO KHÁCH SẠN (A-97, dữ liệu HMS.OPER đã chuyển 2026-11-27) theo chuẩn danh mục A-140 (mốc + concurrency token, Xoá / lô Xoá Serializable, MapFailure, Next(…, ctx.Now), hộp chặn đổi khách sạn); module dùng #41 Khiếu nại ĐÃ sinh (VW-10 = `Complaint/CategoryOptions`)
+- A-145: lệnh hàng loạt sau đổi khách sạn báo `complaint-category.hotelChanged` (test node `complaint-category-context` 13 ca, đột biến bỏ báo ⇒ đỏ); `sso-062` bỏ Detail; #21 đóng (decisions #22)
 - Drift OPEN: 0
-- Quyết định chờ coder chốt: 1 (xem [decisions.md](decisions.md))
-- A-97 (2026-11-27, `/vibe`): ĐÃ chuyển sang THEO KHÁCH SẠN (spec PRD v2 + BE + FE + test). Gate lọc (module + Architecture + HotelScope) 522/522 (Release); module 15 ca BE (6 cũ + 9 phạm vi); FE test node 12/12, `tsc` / `ngc` 0 lỗi; `screens-check` PASS
+- Quyết định chờ coder chốt: 0 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- Review độc lập lượt A-97 rồi ghi dòng lịch sử; dev chạy script chuyển dữ liệu chung (chưa viết) trước khi dùng trên CSDL cũ; chạy tay `scripts/sql/2026-11-21_sso-062_complaint-category.sql` (`@ConfirmDb`, `@DryRun` 1 → 0), tạo bảng `dbo.ComplaintCategory` (DDL mới) + `dbo.Complaint`, tự build FE và xem M1–M4 / M6 / Xuất / Nhập + đổi vai trò khi đang mở màn — xem `backlog.md`.
+- Điều phối: gỡ `ComplaintCategory/Detail` trên CSDL SSO dev bằng khối «Gỡ Detail thừa» cuối `scripts/sql/2026-11-21_sso-062_complaint-category.sql`, khởi động lại API SSO; `npm run i18n:build` / `npm run check` một lần cuối; ghi history.
+- Còn mở (framework, điều phối ghi phiếu lõi): hộp Nhập Excel không theo dõi đổi khách sạn (lõi `writeStamp` chỉ theo scopeView). Dev: tự build FE và xem M1–M4 / M6 / Xuất / Nhập. Backlog: [backlog.md](backlog.md).
 
 ## Không đụng
 

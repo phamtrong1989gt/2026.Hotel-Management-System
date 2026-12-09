@@ -67,4 +67,11 @@ public class EditServiceCommand
     /// <summary>Sử dụng (true) / Ngừng sử dụng (false) — BẮT BUỘC (không mặc định).</summary>
     [Required(ErrorMessage = "Trạng thái không được để trống")]
     public bool? Status { get; set; }
+
+    /// <summary>
+    /// Mốc của dịch vụ lúc người dùng mở hộp (<c>UpdatedDate</c>, chưa sửa lần nào thì <c>CreatedDate</c>) — lệch lúc lưu ⇒ ERR-STATE «Dữ liệu đã được người khác thay đổi…» (<c>Field = ExpectedUpdatedDate</c>), KHÔNG ghi (A-140 C2 / A-141; dev chốt theo đề xuất reviewer 2026-12-03, A-142).
+    /// Giao diện gửi lại NGUYÊN chuỗi nhận từ máy chủ; <c>DateTime?</c> + <c>[Required]</c>: thiếu ⇒ từ chối (lessons #13, không mặc định).
+    /// </summary>
+    [Required(ErrorMessage = CatalogEditStamp.ExpectedRequiredMessage)]
+    public DateTime? ExpectedUpdatedDate { get; set; }
 }

@@ -7,17 +7,19 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@ui/shared.module';
 import { rangeWithMessage } from '@core/utils/field-validators.util';
 import { GErrorStateComponent, GSkeletonComponent } from '@ui/states';
-import { FolioServiceOptionDTO } from '../folio.model';
+import { FolioAmountQuery, FolioServiceOptionDTO } from '../folio.model';
+import { amountQueryFromDiscount } from '../folio.amount.util';
+import { FolioAmountSummaryComponent } from '../amount-summary/folio-amount-summary.component';
 import { FolioService } from '../folio.service';
 import { FolioWriteBase, FolioWriteData } from '../folio.write-base';
-import { billBalance, buildDiscountPayload, cleanText, discountExceedsDebt, discountReasonMax, isPositiveWithin, isWholeMoney, numOrNull, percentAllowed, readMoney, roomIdOf } from '../folio.util';
+import { billBalance, buildDiscountPayload, cleanText, discountExceedsDebt, discountReasonMax, folioOptionName, folioRoomName, moneyValueOf, isPositiveWithin, isWholeMoney, numOrNull, percentAllowed, postPageOf, readMoney, roomIdOf } from '../folio.util';
 
 export interface FolioDiscountData extends FolioWriteData {}
 
 @Component({
   selector: 'app-folio-discount-form',
   templateUrl: './folio-discount-form.component.html',
-  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent],
+  imports: [SharedModule, GErrorStateComponent, GSkeletonComponent, FolioAmountSummaryComponent],
   providers: [FolioService],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
@@ -59,6 +61,9 @@ export class FolioDiscountFormComponent extends FolioWriteBase implements OnInit
   /** Dựng tiêu đề hộp từ khoá dịch của chức năng. */
   get titleText(): string { return this.translate.instant('folio.post.discount.title'); }
 
+  /** Khối tóm tắt tiền (dev 2026-12-03): Số tiền ⇒ khoản giảm SL −1; Phần trăm ⇒ máy chủ đọc cơ sở của bill — tham số từ ĐÚNG thân lệnh ghi. */
+  get amountQuery(): FolioAmountQuery | null { return amountQueryFromDiscount(buildDiscountPayload(this.form.getRawValue(), this.reservationId, this.expectedDate, '')); }
+
   /** Dịch vụ giảm giá đang chọn. */
   get selected(): FolioServiceOptionDTO | null { return this.context?.services.find((s) => s.id === numOrNull(this.form?.get('serviceId')?.value)) ?? null; }
 
@@ -86,10 +91,10 @@ export class FolioDiscountFormComponent extends FolioWriteBase implements OnInit
   load(): void {
     this.loadContext('discount', null, (ctx) => {
       this.serviceOptions = ctx.services.map((s) => ({ id: s.id, name: `${s.serviceTypeName} › ${s.name}` }));
-      this.useRoomOptions = ctx.rooms.filter((r) => r.folioKey !== 0).map((r) => ({ id: r.folioKey, name: `${r.code} · ${r.roomCode ?? 'KXĐ'}` }));
-      this.folioOptions = ctx.rooms.map((r) => ({ id: r.folioKey, name: r.folioKey === 0 ? 'MAIN' : `${r.code} · ${r.roomCode ?? 'KXĐ'}` }));
+      this.useRoomOptions = ctx.rooms.filter((r) => r.folioKey !== 0).map((r) => ({ id: r.folioKey, name: folioRoomName(r, this.translate.instant('folio.card.noRoom')) }));
+      this.folioOptions = ctx.rooms.map((r) => ({ id: r.folioKey, name: folioOptionName(r, this.translate.instant('folio.card.noRoom')) }));
       if (this.form.get('page')!.value === null) {
-        this.form.patchValue({ page: this.data.page && this.data.page !== 100 ? this.data.page : 1, folioReservationRoomId: this.data.folioKey ?? 0 }, { emitEvent: false });
+        this.form.patchValue({ page: postPageOf(this.data.page), folioReservationRoomId: this.data.folioKey ?? 0 }, { emitEvent: false });
       }
       this.revalidate();
       this.cdr.markForCheck();
@@ -118,22 +123,20 @@ export class FolioDiscountFormComponent extends FolioWriteBase implements OnInit
     for (const name of ['useReservationRoomId', 'page', 'amount', 'percent', 'reason']) this.form.get(name)!.updateValueAndValidity({ emitEvent: false });
   }
 
-  /** Kiểm ô số tiền (số nguyên đồng dương); giữ lỗi `moneyInput` của ô tiền (lessons #18). */
+  /** Kiểm ô số tiền (số nguyên đồng dương). */
   private amountRule(control: AbstractControl): { [key: string]: unknown } | null {
     if (control.disabled || this.isPercent) return null;
-    const read = readMoney(control.value, control.errors);
-    if (read.kind === 'bad') return control.errors;   // chuỗi bị từ chối: giữ lỗi `moneyInput`, KHÔNG coi là ô trống (lessons #18)
-    if (read.kind === 'blank') return { required: true };
-    return isWholeMoney(read.value) && read.value > 0 ? null : { amount: { messageKey: 'folio.err.amount' } };
+    const value = moneyValueOf(control.value);
+    if (value === null) return { required: true };
+    return isWholeMoney(value) && value > 0 ? null : { amount: { messageKey: 'folio.err.amount' } };
   }
 
-  /** Kiểm ô phần trăm (lớn hơn 0, không quá 100, tối đa 3 chữ số lẻ); giữ lỗi `moneyInput` của ô tiền (lessons #18). */
+  /** Kiểm ô phần trăm (lớn hơn 0, không quá 100, tối đa 3 chữ số lẻ). */
   private percentRule(control: AbstractControl): { [key: string]: unknown } | null {
     if (control.disabled || !this.isPercent) return null;
-    const read = readMoney(control.value, control.errors);
-    if (read.kind === 'bad') return control.errors;
-    if (read.kind === 'blank') return { required: true };
-    return isPositiveWithin(read.value, 3, 100) ? null : { percent: { messageKey: 'folio.err.percent' } };
+    const value = moneyValueOf(control.value);
+    if (value === null) return { required: true };
+    return isPositiveWithin(value, 3, 100) ? null : { percent: { messageKey: 'folio.err.percent' } };
   }
 
   /** Kiểm ô lý do: bắt buộc, độ dài tối đa theo kiểu giảm. */

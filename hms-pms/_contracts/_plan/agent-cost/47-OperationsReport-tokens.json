@@ -1,0 +1,60 @@
+{
+ "module": "47",
+ "name": "OperationsReport",
+ "measuredAt": "2026-12-01T14:00:02.687Z",
+ "session": "d80a1b14-edc5-48e4-8001-0c2c7975ac2b",
+ "since": null,
+ "agents": [
+  {
+   "label": "#47 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T11:40:23.440Z",
+   "last": "2026-12-01T12:31:08.872Z",
+   "turns": 200,
+   "input": 410,
+   "cacheWrite": 1141760,
+   "cacheRead": 70055477,
+   "output": 278968
+  },
+  {
+   "label": "#47 - dev",
+   "type": "pt-dev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T12:31:21.497Z",
+   "last": "2026-12-01T13:46:51.842Z",
+   "turns": 224,
+   "input": 452,
+   "cacheWrite": 974312,
+   "cacheRead": 77476108,
+   "output": 269890
+  },
+  {
+   "label": "#47 - rev",
+   "type": "pt-rev",
+   "model": "claude-sonnet-5-5",
+   "first": "2026-12-01T13:09:11.994Z",
+   "last": "2026-12-01T13:25:57.641Z",
+   "turns": 83,
+   "input": 166,
+   "cacheWrite": 220611,
+   "cacheRead": 11865450,
+   "output": 40660
+  }
+ ],
+ "main": {
+  "turns": 0,
+  "input": 0,
+  "cacheWrite": 0,
+  "cacheRead": 0,
+  "output": 0
+ },
+ "total": {
+  "turns": 507,
+  "input": 1028,
+  "cacheWrite": 2336683,
+  "cacheRead": 159397035,
+  "output": 589518
+ },
+ "equivInput": 21809175
+}

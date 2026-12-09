@@ -22,10 +22,11 @@
       "title": "Could not load the warehouse list",
       "hint": "If the message says the current role is not assigned to a hotel, choose a role that belongs to a hotel and try again."
     },
-    "deleteBlocked": "Cannot delete: {{n}} other records use it",
+    "deleteBlocked": "Cannot delete: {{n}} other records are using it",
     "bulkActivate": "Set In use",
     "bulkDeactivate": "Set Not in use",
     "bulkDelete": "Delete in bulk",
+    "hotelChanged": "The working hotel has changed — close this dialog and reopen it from the list (records of the previous hotel are not saved or deleted).",
     "bulkDeleteTitle": "Delete the selected warehouses",
     "bulkDeleteMessage": "Delete the selected warehouses? The main warehouse and warehouses still referenced by services, transactions, stock movements, stock counts or transfers are kept and reported in the per-row result table. This action cannot be undone.",
     "refTable": {

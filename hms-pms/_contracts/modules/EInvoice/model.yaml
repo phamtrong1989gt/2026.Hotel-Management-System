@@ -1,0 +1,275 @@
+## ═══════════════════════════════════════════════════════════════════════════
+## ENTITY TREE — EInvoice module                                 (v3.0.0 pattern)
+## ═══════════════════════════════════════════════════════════════════════════
+## EInvoice (root, IAggregateRoot, IHotelScoped) — model + EF + repository ĐÃ CÓ (#33) — KHÔNG đổi cột / DDL / cấu hình EF (EXTRA của lượt; cột enum giữ kiểu byte như mã)
+## ├── EInvoiceItem        (con 1-N)               — TẠO MỚI
+## ├── EInvoiceItemSource  (nguồn của dòng gộp)    — TẠO MỚI
+## ├── EInvoiceReservation (bill của hoá đơn)      — TẠO MỚI
+## ├── EInvoiceTaxSummary  (tổng hợp thuế)         — TẠO MỚI
+## ├── EInvoiceProviderLog (dùng chung, ghi thêm)  — TẠO MỚI (B2: model + EF + repository)
+## └── EInvoiceProviderRef (dùng chung, ghi thêm)  — TẠO MỚI (B2: model + EF + repository)
+## ═══════════════════════════════════════════════════════════════════════════
+
+## Model Spec — EInvoice
+## Nguồn: _architecture/sql-table/EInvoice*.sql (kiểu cột CHÉP NGUYÊN VĂN) · PRD.md §2 / §4 · F-09-01…03
+## Không có Status bit: vòng đời = Status (tinyint SM-02). Mọi cột do MÁY CHỦ ghi qua lệnh nghiệp vụ (serverComputed / commandOnly) — không có Create / Edit chuẩn.
+
+root:
+  entity: EInvoice
+  implements: IAggregateRoot, IHotelScoped
+  fields:
+    - { name: Id, type: int, key: true }
+    - { name: HotelId, type: int, serverComputed: true, immutable: true }                                     # R-09-01-2
+    - { name: InvoiceType, type: byte, sqlType: tinyint, enum: EInvoiceType, commandOnly: true }               # R-09-01-29 (mã giữ byte — EXTRA)
+    - { name: HasTaxAuthorityCode, type: bool, commandOnly: true, default: true }
+    - { name: InvoiceDate, type: DateTime, sqlType: datetime2, serverComputed: true }                          # ngày hệ thống lúc tạo (R-09-01-33)
+    - { name: LegalInvoiceDate, type: "DateOnly?", sqlType: date, serverComputed: true }                       # R-09-02-7
+    - { name: Status, type: EInvoiceStatus, sqlType: tinyint, serverComputed: true, stateMachine: true }       # SM-02
+    - { name: TemplateNo, type: "string?", maxLength: 20, sqlType: "nvarchar(20)", serverComputed: true }
+    - { name: SeriesSymbol, type: "string?", maxLength: 20, sqlType: "nvarchar(20)", serverComputed: true }
+    - { name: ProviderCode, type: "string?", maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }
+    - { name: ProviderConfigId, type: "int?", serverComputed: true }
+    - { name: ProviderEnvironment, type: "EInvoiceEnvironment?", sqlType: tinyint, serverComputed: true }
+    - { name: SellerName, type: "string?", maxLength: 200, sqlType: "nvarchar(200)", serverComputed: true }
+    - { name: SellerTaxCode, type: "string?", maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }
+    - { name: SellerAddress, type: "string?", maxLength: 1000, sqlType: "nvarchar(1000)", serverComputed: true }
+    - { name: BuyerName, type: string, maxLength: 200, sqlType: "nvarchar(200)", commandOnly: true, pii: true }       # R-09-01-25
+    - { name: BuyerTaxCode, type: "string?", maxLength: 20, sqlType: "nvarchar(20)", commandOnly: true, pii: true }
+    - { name: BuyerAddress, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", commandOnly: true, pii: true }
+    - { name: BuyerIdCard, type: "string?", maxLength: 20, sqlType: "nvarchar(20)", commandOnly: true, pii: true }    # nguyên văn (D90)
+    - { name: BuyerIdType, type: "byte?", sqlType: tinyint, enum: EInvoiceBuyerIdType, commandOnly: true }
+    - { name: BuyerBudgetUnitCode, type: "string?", maxLength: 7, sqlType: "nvarchar(7)", commandOnly: true }
+    - { name: BuyerEmail, type: "string?", maxLength: 100, sqlType: "nvarchar(100)", commandOnly: true, pii: true }
+    - { name: BuyerSourceType, type: byte, sqlType: tinyint, enum: EInvoiceBuyerSourceType, commandOnly: true }
+    - { name: BuyerSourceId, type: "int?", commandOnly: true }
+    - { name: BuyerPersonalDataCleared, type: bool, serverComputed: true, default: false }                     # EV-24 (R-09-01-42)
+    - { name: NeedsRecheck, type: bool, serverComputed: true, default: false }                                 # EV-11 (R-09-01-41)
+    - { name: PaymentMethod, type: byte, sqlType: tinyint, enum: EPaymentMethodType, commandOnly: true }
+    - { name: LinesMerged, type: bool, commandOnly: true, default: false }
+    - { name: TotalAmountBeforeTax, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+    - { name: TotalTaxAmount, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+    - { name: TotalAmount, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+    - { name: AmountInWords, type: string, maxLength: 500, sqlType: "nvarchar(500)", serverComputed: true }  # R-09-01-18
+    - { name: RelatedInvoiceId, type: "int?", serverComputed: true, immutable: true }                         # R-09-03-14
+    - { name: RelationType, type: "byte?", sqlType: tinyint, enum: EInvoiceRelationType, serverComputed: true }
+    - { name: RelationReason, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", commandOnly: true }
+    - { name: RelationAgreementRef, type: "string?", maxLength: 100, sqlType: "nvarchar(100)", commandOnly: true }
+    - { name: RelationAgreementDate, type: "DateOnly?", sqlType: date, commandOnly: true }
+    - { name: SignedAt, type: "DateTime?", sqlType: datetime2, serverComputed: true }
+    - { name: SignedBy, type: "int?", serverComputed: true }
+    - { name: InvoiceNumber, type: "string?", maxLength: 20, sqlType: "nvarchar(20)", serverComputed: true }
+    - { name: LookupCode, type: "string?", maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }
+    - { name: TaxAuthorityCode, type: "string?", maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }
+    - { name: ProviderInvoiceId, type: "string?", maxLength: 100, sqlType: "nvarchar(100)", serverComputed: true }
+    - { name: IssueRequestId, type: "string?", maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }
+    - { name: IssueAttemptCount, type: int, serverComputed: true, default: 0 }
+    - { name: IssueStartedAt, type: "DateTime?", sqlType: datetime2, serverComputed: true }
+    - { name: IssueUnknownResult, type: bool, serverComputed: true, default: false }
+    - { name: IssuedAt, type: "DateTime?", sqlType: datetime2, serverComputed: true }
+    - { name: IssuedBy, type: "int?", serverComputed: true }
+    - { name: CancelledAt, type: "DateTime?", sqlType: datetime2, serverComputed: true }
+    - { name: CancelledBy, type: "int?", serverComputed: true }
+    - { name: CancelReason, type: "string?", maxLength: 500, sqlType: "nvarchar(500)", commandOnly: true }
+    - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+    - { name: CreatedUser, type: int, audit: true }
+    - { name: UpdatedDate, type: "DateTime?", audit: true, sqlType: datetime2 }
+    - { name: UpdatedUser, type: "int?", audit: true }
+
+  stateMachine:
+    field: Status
+    note: "SM-02 (flow.md): K37 — → Draft · K38 Draft → (xoá cứng) · K39 Draft → Signed · K40 Signed → Issued (+ gốc Issued/Adjusted → Adjusted, Issued → Replaced) · K41 Signed → Cancelled · K42 Issued → Cancelled. Không quay lui."
+
+  indexes:   # theo DDL; EF hiện chỉ khai 2 chỉ mục đọc của #33 — phần còn lại ở CSDL (KHÔNG sửa cấu hình EF lượt này — backlog)
+    - { name: UX_EInvoice_HotelId_TemplateNo_SeriesSymbol_InvoiceNumber, pattern: uniqueIndex, columns: [HotelId, TemplateNo, SeriesSymbol, InvoiceNumber], unique: true, filter: "InvoiceNumber IS NOT NULL" }
+    - { name: UX_EInvoice_HotelId_IssueRequestId, pattern: uniqueIndex, columns: [HotelId, IssueRequestId], unique: true, filter: "IssueRequestId IS NOT NULL" }
+    - { name: UX_EInvoice_RelatedInvoiceId_Open, pattern: uniqueIndex, columns: [RelatedInvoiceId], unique: true, filter: "RelatedInvoiceId IS NOT NULL AND Status <= 1" }
+    - { name: IX_EInvoice_HotelId_Status_SignedAt, pattern: compositeIndex, columns: [HotelId, Status, SignedAt] }
+    - { name: IX_EInvoice_ProviderConfigId, pattern: compositeIndex, columns: [ProviderConfigId] }
+
+  # ─── DANH SÁCH CHUẨN (R83) ──────────────────────────────────────────────────
+  listStandard:
+    exclude: [import]
+    reason: "DEV CHỐT 6: hoá đơn sinh từ bill — KHÔNG Nhập Excel; Xuất Excel CÓ ở danh sách hoá đơn; chọn dòng + hàng loạt chỉ cho Xoá nháp / Ký nhiều (lệnh riêng mỗi hoá đơn)."
+    pageSize: { default: 20, max: 50 }   # DC-14 (R-09-01-55, R-09-02-39, R-09-03-19: 10 / 20 / 50)
+
+  export:
+    enabled: true
+    sheetName: "Danh sách hoá đơn điện tử"
+    fileName: "DanhSachHoaDonDienTu"
+    columns:
+      - { property: Sequence, header: "STT" }
+      - { property: DisplayNumber, header: "Số hoá đơn / số nháp" }
+      - { property: Status, header: "Trạng thái" }
+      - { property: InvoiceType, header: "Loại hoá đơn" }
+      - { property: BuyerName, header: "Người mua" }
+      - { property: BuyerTaxCode, header: "Mã số thuế người mua" }
+      - { property: OrderCount, header: "Số đơn" }
+      - { property: BillCount, header: "Số bill" }
+      - { property: LineCount, header: "Số dòng" }
+      - { property: TotalAmount, header: "Tổng tiền" }
+      - { property: InvoiceDate, header: "Ngày lập nháp", format: "dd/MM/yyyy" }
+      - { property: LegalInvoiceDate, header: "Ngày lập pháp lý", format: "dd/MM/yyyy" }
+      - { property: RelationText, header: "Quan hệ" }
+      - { property: CreatedDate, header: "Ngày tạo", format: "dd/MM/yyyy HH:mm" }
+      - { property: CreatedUserName, header: "Người tạo" }
+
+  detailExport: { enabled: false, reason: "Chi tiết hoá đơn không có xuất riêng (F-09-01…03 không nêu)." }
+
+  batchActions:
+    enabled: false
+    presets: []
+    reason: "Không bật / tắt hàng loạt. Xoá nháp nhiều dòng = DeleteDraft nhận danh sách Id (một giao dịch, chỉ Draft); Ký nhiều = giao diện gọi Sign từng hoá đơn (mỗi hộp xác nhận một RequestId — R-09-02-5)."
+
+  search:
+    filters:
+      - { field: Status, multiValue: true }                 # chip trạng thái (M1 Draft · M6 Draft+Signed · M8 Issued/Cancelled/Adjusted/Replaced)
+      - { field: Keyword, mode: text, maxLength: 200 }      # BuyerName hoặc BuyerTaxCode (R-09-01-55)
+      - { field: BookingReference, mode: text, maxLength: 50 }
+      - { field: InvoiceNumber, mode: text, maxLength: 20 }
+      - { field: InvoiceDate, mode: range }
+      - { field: LegalInvoiceDate, mode: range }
+      - { field: CreatedDate, mode: range }
+      - { field: NeedsRecheck, multiValue: false }
+      - { field: CompletedDate, mode: range }                # bill (EInvoiceBillSearchCommand: CompletedFrom / CompletedTo — R-09-01-6, 56)
+      - { field: PartnerId, multiValue: false }             # bill
+      - { field: BookingReferences, mode: text, maxLength: 1000 }   # bill: ≤ 50 mã, cách bằng dấu phẩy / xuống dòng (R-09-01-6)
+      - { field: ShowIneligible, multiValue: false }        # bill (M3)
+    advancedFields: [TotalAmount]
+    advancedExclude:
+      - { field: BuyerIdCard, reason: "Dữ liệu cá nhân (D90) — không mở lọc." }
+      - { field: BuyerEmail, reason: "Dữ liệu cá nhân — không mở lọc." }
+      - { field: InvoiceType, reason: "Trường lệnh (commandOnly) — hai giá trị, không cần lọc nâng cao." }
+      - { field: IssueAttemptCount, reason: "Số đếm kỹ thuật của lần phát hành — không lọc (R-09-02-39 chỉ lọc Trạng thái, Người mua, ngày tạo)." }
+      - { field: IssueUnknownResult, reason: "Cờ kỹ thuật — R-09-02-39 không nêu lọc." }
+      - { field: ProviderEnvironment, reason: "Nhãn môi trường — R-09-02-39 / R-09-03-19 không nêu lọc." }
+      - { field: SeriesSymbol, reason: "R-09-03-19 không nêu lọc; một ký hiệu mỗi cấu hình." }
+      - { field: LookupCode, reason: "Mã tra cứu của nhà cung cấp — R-09-03-19 không nêu lọc." }
+    defaultSort:
+      - { field: CreatedDate, direction: desc, order: 1 }   # M1 (R-09-01-55); M6 tăng dần (R-09-02-39), M8 theo LegalInvoiceDate giảm (R-09-03-19) — máy chủ chọn theo View
+      - { field: Id, direction: desc, order: 2 }
+    sortableFields: [CreatedDate, InvoiceDate, LegalInvoiceDate, TotalAmount, InvoiceNumber, Id]
+
+  backend:
+    modulePrefix: App
+    moduleName: Main
+    namespace: "App.Modules.Main.Domain"   # nhãn LOGIC; mã thật ở {app_module} = App.Modules.PMS.Domain
+    dbTable: EInvoice
+    dbSchema: dbo
+
+children:
+  EInvoiceItem:
+    relation: one-to-many
+    parentKey: EInvoiceId
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: EInvoiceId, type: int, serverComputed: true, immutable: true }
+      - { name: LineNo, type: int, serverComputed: true }                                                     # R-09-01-11
+      - { name: Description, type: string, maxLength: 500, sqlType: "nvarchar(500)", commandOnly: true }
+      - { name: ItemCode, type: "string?", maxLength: 50, sqlType: "nvarchar(50)", commandOnly: true }         # R-09-01-31
+      - { name: Unit, type: string, maxLength: 50, sqlType: "nvarchar(50)", commandOnly: true }
+      - { name: Quantity, type: decimal, sqlType: "decimal(10,3)", serverComputed: true }
+      - { name: UnitPrice, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+      - { name: AmountBeforeTax, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }              # R-09-01-13
+      - { name: TaxRateType, type: ETaxRateType, sqlType: tinyint, serverComputed: true }                     # R-09-01-16
+      - { name: TaxAmount, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+      - { name: TransactionId, type: "int?", serverComputed: true }
+      - { name: TransactionItemId, type: "int?", serverComputed: true }                                       # luôn trống GĐ1
+      - { name: IsDiscountLine, type: bool, serverComputed: true, default: false }                            # R-09-01-15
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+      - { name: CreatedUser, type: int, audit: true }
+    indexes:
+      - { name: UX_EInvoiceItem_EInvoiceId_LineNo, pattern: uniqueIndex, columns: [EInvoiceId, LineNo], unique: true }
+      - { name: IX_EInvoiceItem_TransactionId, pattern: compositeIndex, columns: [TransactionId] }
+
+  EInvoiceItemSource:
+    relation: one-to-many
+    parentKey: EInvoiceItemId
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: EInvoiceId, type: int, serverComputed: true, immutable: true }
+      - { name: EInvoiceItemId, type: int, serverComputed: true, immutable: true }
+      - { name: TransactionId, type: int, serverComputed: true }
+      - { name: Quantity, type: decimal, sqlType: "decimal(10,3)", serverComputed: true }
+      - { name: AmountBeforeTax, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+      - { name: TaxAmount, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+      - { name: CreatedUser, type: int, audit: true }
+    indexes:
+      - { name: UX_EInvoiceItemSource_EInvoiceItemId_TransactionId, pattern: uniqueIndex, columns: [EInvoiceItemId, TransactionId], unique: true }
+      - { name: IX_EInvoiceItemSource_EInvoiceId, pattern: compositeIndex, columns: [EInvoiceId] }
+      - { name: IX_EInvoiceItemSource_TransactionId, pattern: compositeIndex, columns: [TransactionId] }
+
+  EInvoiceReservation:
+    relation: one-to-many
+    parentKey: EInvoiceId
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: EInvoiceId, type: int, serverComputed: true, immutable: true }
+      - { name: ReservationId, type: int, serverComputed: true }
+      - { name: FolioReservationRoomId, type: "int?", serverComputed: true }                                  # trống = sổ quỹ chung
+      - { name: Page, type: int, serverComputed: true }                                                       # 1…99
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: IsLocked, type: bool, serverComputed: true, default: false }                                  # INV-13
+      - { name: LockedAt, type: "DateTime?", sqlType: datetime2, serverComputed: true }
+    indexes:
+      - { name: UX_EInvoiceReservation_EInvoiceId_ReservationId_FolioReservationRoomId_Page, pattern: uniqueIndex, columns: [EInvoiceId, ReservationId, FolioReservationRoomId, Page], unique: true }
+      - { name: UX_EInvoiceReservation_ReservationId_FolioReservationRoomId_Page_Locked, pattern: uniqueIndex, columns: [ReservationId, FolioReservationRoomId, Page], unique: true, filter: "IsLocked = 1" }
+      - { name: IX_EInvoiceReservation_ReservationId_FolioReservationRoomId_Page, pattern: compositeIndex, columns: [ReservationId, FolioReservationRoomId, Page] }
+
+  EInvoiceTaxSummary:
+    relation: one-to-many
+    parentKey: EInvoiceId
+    implements: IAggregateRoot, IHotelScoped
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: EInvoiceId, type: int, serverComputed: true, immutable: true }
+      - { name: TaxRateType, type: ETaxRateType, sqlType: tinyint, serverComputed: true }
+      - { name: TotalAmountBeforeTax, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+      - { name: TotalTaxAmount, type: decimal, sqlType: "decimal(15,2)", serverComputed: true }
+    indexes:
+      - { name: UX_EInvoiceTaxSummary_EInvoiceId_TaxRateType, pattern: uniqueIndex, columns: [EInvoiceId, TaxRateType], unique: true }
+
+  EInvoiceProviderLog:
+    relation: one-to-many
+    parentKey: EInvoiceId
+    implements: IAggregateRoot, IHotelScoped
+    appendOnly: true                       # R-09-02-33 — không sửa, không xoá
+    shared: true                           # B2: dùng chung với #35 EInvoiceLog — KHÔNG controller / dịch vụ / DTO riêng
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: EInvoiceId, type: int, serverComputed: true, immutable: true }
+      - { name: Action, type: EInvoiceProviderLogAction, sqlType: tinyint, serverComputed: true }
+      - { name: RequestId, type: "string?", maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }
+      - { name: AttemptNo, type: "int?", serverComputed: true }
+      - { name: RequestPayload, type: "string?", sqlType: "nvarchar(max)", serverComputed: true }             # nguyên văn (D90); trống ở Action 7, 8
+      - { name: ResponsePayload, type: "string?", sqlType: "nvarchar(max)", serverComputed: true }
+      - { name: IsSuccess, type: bool, serverComputed: true }
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+      - { name: CreatedUser, type: int, audit: true }
+    indexes:
+      - { name: IX_EInvoiceProviderLog_EInvoiceId_CreatedDate, pattern: compositeIndex, columns: [EInvoiceId, CreatedDate] }
+      - { name: IX_EInvoiceProviderLog_HotelId_CreatedDate, pattern: compositeIndex, columns: [HotelId, CreatedDate] }
+
+  EInvoiceProviderRef:
+    relation: one-to-many
+    parentKey: EInvoiceId
+    implements: IAggregateRoot, IHotelScoped
+    appendOnly: true                       # R-09-02-32 — ghi một lần, không sửa, không xoá
+    shared: true
+    fields:
+      - { name: Id, type: int, key: true }
+      - { name: HotelId, type: int, serverComputed: true, immutable: true }
+      - { name: EInvoiceId, type: int, serverComputed: true, immutable: true }
+      - { name: RefKey, type: string, maxLength: 50, sqlType: "nvarchar(50)", serverComputed: true }
+      - { name: RefValue, type: string, maxLength: 500, sqlType: "nvarchar(500)", serverComputed: true }
+      - { name: CreatedDate, type: DateTime, audit: true, sqlType: datetime2 }
+      - { name: CreatedUser, type: int, audit: true }
+    indexes:
+      - { name: UX_EInvoiceProviderRef_EInvoiceId_RefKey, pattern: uniqueIndex, columns: [EInvoiceId, RefKey], unique: true }

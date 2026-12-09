@@ -95,7 +95,7 @@ notes:
     CountReferencesBatch (POST, thân BatchActionRequest — chỉ SelectedIds) trả [{ Id, Code, Name, Count }] cho các dòng ĐANG Sử dụng có số đếm > 0 — nuôi hộp M6 (R-01-04-22); nạp dòng theo Id (có dòng khách sạn khác ⇒ 403) rồi MỘT truy vấn gom đếm trong khách sạn đang mở [AI-PROPOSED:
     prep-prompt nêu hành vi chứ không nêu hàm]. Danh sách rỗng ⇒ giao diện gọi thẳng BatchDeactivate, không hiện M6.
   batch: |
-    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", Validate gom đếm Reservation của khách sạn MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không còn / của khách sạn khác ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá) — R-01-04-21.
+    BatchDelete (quyền Delete, ConfirmIrreversible bắt buộc — ô "Tôi hiểu…", ValidateInTransaction (trong giao dịch SERIALIZABLE của lô — A-140 C3) gom đếm Reservation của khách sạn MỘT truy vấn: dòng còn tham chiếu ⇒ IN_USE, dòng không còn / của khách sạn khác ⇒ NOT_FOUND, dòng hợp lệ vẫn xoá) — R-01-04-21.
     BatchActivate / BatchDeactivate (quyền Edit, như bản đơn): đặt Status = true / false từng dòng, bỏ qua dòng đã ở đúng trạng thái, điền UpdatedDate / UpdatedUser từ ctx.Now / ctx.ActorId — R-01-04-22.
     Máy chủ KHÔNG ép xác nhận ở BatchDeactivate (M6 là bước giao diện) [AI-PROPOSED]. maxBatchSize 100 = cỡ trang tối đa (chỉ chọn trong trang hiện tại). Không có cache danh mục để làm mới (A-97).
     Nhật ký lô: executor ghi MỘT dòng tổng kết cho cả lô; nguồn (R-01-04-20) đòi từng dòng như thao tác đơn ⇒ DEVIATION D2 / GAP G5 ở báo cáo bàn giao [NEEDS CONFIRMATION].
@@ -114,7 +114,7 @@ notes:
     MinBookingStatusDTO: Id, Code, Name, Status — kể cả Ngừng sử dụng, bên dùng tự ẩn khỏi ô chọn mới, R-01-04-7) [AI-PROPOSED]. CHƯA làm: chưa module nào dùng; MinBookingStatusDTO giữ lại cho việc đó
     [NEEDS CONFIRMATION: VW-10 là interface DI riêng khi MOD-06 / MOD-15 sinh].
   seed: |
-    KHÔNG có dữ liệu khởi tạo lúc cài đặt và KHÔNG ghi SeedLedger (R-01-04-12, R-01-04-17; A-97): khách sạn mới có danh mục trống; "khách sạn mới tự tạo danh mục mặc định" TRUC_TIEP "Trực tiếp" / DIEN_THOAI "Điện thoại" / WEBSITE "Website" / OTA "OTA" — LÀM SAU.
+    KHÔNG có dữ liệu khởi tạo lúc CÀI ĐẶT và KHÔNG ghi SeedLedger (R-01-04-12, R-01-04-17; A-97). Khách sạn MỚI được nạp bộ chuẩn khi tạo khách sạn (A-107, đổi 2026-12-03 A-145): HotelDefaultsHotelCreatedHandler nạp HotelStandardCatalog.BookingSources (14 dòng) trong CÙNG giao dịch tạo khách sạn — đường ghi hẹp AddForNewHotelAsync, không nhật ký riêng; dòng chuẩn là bản ghi thường.
     KHÔNG có endpoint seed trong module. Chuyển dữ liệu đang có sang từng khách sạn: script chung của đợt A-97 (ngoài lượt này).
   audit: |
     Nhật ký adm.Log một dòng mỗi trường đổi, cùng giao dịch với bản ghi (R-01-04-14, A-67).

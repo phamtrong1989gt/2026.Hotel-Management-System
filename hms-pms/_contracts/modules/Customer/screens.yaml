@@ -1,6 +1,10 @@
 # SCREEN SPEC — Customer (Khách hàng) — format SLS 3.1.0 (cây `nodes`)
 # NGUỒN: PRD.md §12 ([dev duyệt 2026-11-21] mục Giao diện F-03-03 M1–M6 + F-03-04 M1; sửa theo R-03-03-62…64 dev chốt 2026-11-26) · prep-prompt.md.
-# KHÔNG dựng nút Ẩn danh hoá / theo lô, Sao chép về khách sạn của tôi, Gộp khách (chức năng hoãn — DEV CHỐT 1). Nợ UI/UX: M2 (DEV CHỐT 6).
+# Đợt 1 KHÔNG dựng nút Ẩn danh hoá / theo lô, Sao chép, Gộp (DEV CHỐT 1). Nợ UI/UX: M2 (DEV CHỐT 6).
+# ĐỢT 2 (A-121, lượt BE 2026-12-01): thêm hộp M7–M12 dưới đây ở dạng STUB (endpoint đã có); FE dựng ở lượt pt-dev thứ hai theo mục Giao diện của F-03-05 / F-03-07 / F-03-08.
+# A-145: hộp M7 / M8 / M9-M10 / M12 chỉ ĐÓNG khi lõi báo `account` mà khách sạn THẬT SỰ đổi (closesOnHotelChange — đơn vị lúc mở ≠ đơn vị hiện tại); làm mới tài khoản / quyền cùng khách sạn giữ hộp và lý do đã gõ.
+#   Hộp mở từ menu ⋮ / thanh công cụ của M1; khoá theo isReadOnly; «Sao chép về khách sạn của tôi» bật CẢ KHI chỉ đọc (R-03-08-3) và chỉ khi đang xem khách sạn KHÁC; Gộp / Ẩn danh khoá khi đang xem khách sạn khác (R-03-07-3, R-03-05-26).
+#   M5 «Chọn khách sạn» của F-03-05 KHÔNG dựng: khách sạn = khách sạn của vai trò (A-83) [AI-PROPOSED — decisions #36].
 
 module: Customer
 
@@ -46,6 +50,8 @@ screens:
       - { field: createdDate, cell: createdDate, hidden: true, width: 150 }
       - { field: updatedDate, cell: updatedDate, hidden: true, width: 150 }
     filters: [hotelId, fullName, nationalityId, consentEmail, consentSms, sex, guestClassId, careStaffId]
+    filterGaps:
+      - { field: ExcludeReadOnly, reason: "Không là ô lọc của M1 — chỉ ô tìm hồ sơ còn lại của hộp Gộp khách (M9) gửi excludeReadOnly=true (R-03-07-2/4)" }
     rowActions: [edit]
     bulkActions: [export]
 
@@ -53,9 +59,12 @@ screens:
   # Lưu ⇒ CreateCustomer / Edit (confirmWarnings = false); field = ConfirmWarnings ⇒ FindDuplicates ⇒ M3; đồng ý ⇒ gửi lại confirmWarnings = true.
   # Loại giấy tờ khoá khi số trống; xoá hết số ⇒ tự xoá loại (R-03-03-22/23). Email cũ sai dạng (dto.emailInvalid) cảnh báo (R-03-03-15).
   # Cảnh báo mềm FE tính: mẫu số giấy tờ theo loại (R-03-03-21), số chữ số điện thoại 8–15 (R-03-03-11), gợi ý đầu số (R-03-03-13).
-  # Sửa: gửi expectedUpdatedDate = dto.updatedDate NGUYÊN CHUỖI (không đổi sang Date — mốc tới 7 chữ số thập phân).
+  # Sửa: gửi expectedUpdatedDate = editStamp(dto) (updatedDate, chưa sửa lần nào thì createdDate) NGUYÊN CHUỖI, đọc lúc gửi (features/shared/catalog-edit-stamp.util — A-142);
+  #   ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản mới nhất, giữ hộp. Đổi khách sạn khi hộp đang mở (lessons #25) ⇒ hotelChanged: chặn Lưu / Xoá / mở Đồng ý, báo customer.hotelChanged.
+  #   Lưới không có lệnh ghi trực tiếp (không hàng loạt ghi — DEV CHỐT 4) ⇒ không cần hotelTurn / sameTurn ở lưới.
   # Ô tick allowNotification chỉ khi thêm; phản hồi consentFailedChannels ⇒ hộp thông báo câu message (UI-03-03-7).
   # Nút Xoá chỉ khi sửa, không chỉ đọc: CountReferences > 0 ⇒ toast, = 0 ⇒ M4 (R-03-03-36/39). Chỉ đọc: khoá mọi ô, chỉ nút Đóng.
+  # Chân hộp (dev 2026-12-06, máy canh `ui-snap --probe-form` bước c′; Customer decisions #60): hai nút Lưu KHÔNG khoá theo form lỗi — `g-dialog-footer [jumpToInvalid]="true"`: bấm Lưu khi còn ô sai ⇒ lõi đánh dấu mọi ô (ô đỏ) + nhảy con trỏ tới ô lỗi đầu, KHÔNG gọi API.
   - name: CustomerForm
     type: form-dialog
     ui: { goal: "Thêm khách mới hoặc sửa / xem hồ sơ khách, cảnh báo trùng trước khi ghi.", emphasis: [fullName, sex, nationalityId] }
@@ -96,7 +105,7 @@ relations: []
 
 # ─── extraScreens — hộp bespoke (STUB, FE dựng theo fe-patterns) ─────────────
 # M3 Cảnh báo trùng (dialog-lg): bảng Họ tên · Số giấy tờ · Quốc tịch · Điện thoại · Ngày tạo · Tiêu chí; mỗi dòng «Dùng hồ sơ này» (đóng M3 + M2, lọc danh sách — UI-03-03-6);
-#    thêm: «Vẫn tạo mới» (ẨN khi có isBlocking) / «Quay lại form»; sửa: «Vẫn lưu» / «Quay lại».
+#    thêm: «Vẫn tạo mới» (ẨN khi có isBlocking) / «Quay lại form»; sửa: «Vẫn lưu» (ẨN khi có isBlocking — đổi luật A-142) / «Quay lại».
 # M4 Xác nhận xoá (dialog-sm): «Xoá khách [Họ tên]?» + «Hồ sơ và các dòng đồng ý nhận thông báo của khách sẽ bị xoá vĩnh viễn, không hoàn tác».
 # M5 Tạo đối tác từ khách (dialog-lg, 7 ô; cảnh báo mềm dưới ô MST / Địa chỉ như form đối tác — R-03-02-13, không chặn Lưu): Nhóm nguồn khách (api/main/Partner/SearchGroups, không điền sẵn) · Mã «KH{id}» · Tên · Điện thoại điền sẵn · MST · Email · Địa chỉ;
 #    field = ConfirmWarnings ⇒ api/main/Partner/FindDuplicates ⇒ bảng «Dùng hồ sơ này» / «Vẫn tạo mới»; thành công «Đã tạo đối tác [Name]» + «Mở Đối tác».
@@ -151,6 +160,71 @@ extraScreens:
         nodes:
           - { field: emailAllowed, control: toggle }
           - { field: smsAllowed, control: toggle }
+    stub: true
+
+  # ─── ĐỢT 2 (A-121) ───
+  # M7 Hộp ẩn danh hoá (dialog-lg, F-03-05 M2): đối tượng (họ tên + số giấy tờ nguyên văn) · ô Lý do (1–500) · «Kiểm tra điều kiện» (CheckAnonymize) · «Tiếp tục» ⇒ xác nhận «Ẩn danh hoá không hoàn tác»
+  #    + cảnh báo + dòng «Mô tả của các khiếu nại chưa đóng… sẽ bị ẩn danh» khi có KHIEU_NAI_CHUA_DONG (R-03-05-9) + hai cờ cắt riêng · RequestId giữ khi bấm lại (lessons #22).
+  - name: CustomerAnonymizeForm
+    type: form-dialog
+    dialog: { size: lg, variant: danger }
+    trigger: row
+    dto: CustomerGateResultDTO
+    command: AnonymizeCustomerCommand
+    endpoint: { get: CheckAnonymize, save: Anonymize }
+    nodes:
+      - kind: form
+        title: "Lý do ẩn danh hoá"
+        nodes:
+          - { field: reason, control: textarea }
+    stub: true
+  # M8 Hộp ẩn danh hoá theo lô (dialog-2xl, F-03-05 M3): «Tạo trước ngày» · «Lập danh sách» (gọi lặp PreviewAnonymizeBatch tới isFinished; «Đã quét a trên b khách, c khách đủ điều kiện») ·
+  #    chọn từng khách / chọn tất cả (chỉ khi quét xong) · Lý do · xác nhận (số khách, số lô) ⇒ AnonymizeBatch ⇒ bảng kết quả + «Thử lại dòng lỗi» (RetryAnonymizeBatch).
+  - name: CustomerAnonymizeBatchForm
+    type: form-dialog
+    dialog: { size: 2xl, variant: danger }
+    trigger: toolbar
+    dto: CustomerAnonymizeCandidatePageDTO
+    command: AnonymizeBatchCommand
+    endpoint: { get: PreviewAnonymizeBatch, save: AnonymizeBatch, retry: RetryAnonymizeBatch }
+    nodes:
+      - kind: form
+        title: "Lập danh sách"
+        nodes:
+          - { field: createdBefore, control: date }
+          - { field: reason, control: textarea }
+    stub: true
+  # M9 + M10 Hộp gộp khách (dialog-xl, footer) + xác nhận (dialog-lg): hồ sơ của dòng + ô tìm hồ sơ còn lại (SearchPaged excludeReadOnly=true) · CHỌN hồ sơ giữ (không tự chọn) · Lý do ·
+  #    «Kiểm tra điều kiện» (CheckMerge) · xác nhận nêu «Gộp khách không hoàn tác», họ tên / số giấy tờ / quốc tịch / điện thoại hai hồ sơ + cảnh báo ⇒ Merge (expectedKeepUpdatedDate / expectedMergedUpdatedDate NGUYÊN CHUỖI).
+  - name: CustomerMergeForm
+    type: form-dialog
+    dialog: { size: xl, variant: danger }
+    trigger: row
+    dto: CustomerGateResultDTO
+    command: MergeCustomerCommand
+    endpoint: { get: CheckMerge, save: Merge }
+    nodes:
+      - kind: form
+        title: "Gộp khách"
+        nodes:
+          - { field: mergedCustomerId, control: select-api, apiUrl: api/main/Customer/SearchPaged }
+          - { field: keepCustomerId, control: choice }
+          - { field: reason, control: textarea }
+    stub: true
+  # M12 Hộp sao chép (dialog-xl, footer tự dựng, disableClose; F-03-08 M2): khách sạn nguồn / đích / số đã chọn · «Xem trước» (PreviewCopy) · Bỏ qua / Vẫn tạo từng dòng Cảnh báo trùng ·
+  #    «Áp dụng» (Copy) ⇒ bảng kết quả Đã sao / Bỏ qua / Lỗi. Không ô lý do (R-03-08-25).
+  - name: CustomerCopyForm
+    type: form-dialog
+    dialog: { size: xl, variant: primary }
+    trigger: toolbar
+    dto: CustomerCopyPreviewDTO
+    command: CopyCustomersCommand
+    endpoint: { get: PreviewCopy, save: Copy }
+    nodes:
+      - kind: form
+        title: "Sao chép về khách sạn của tôi"
+        nodes:
+          - { field: forceCreateIds, control: checkbox }
     stub: true
 
 supportActions: []

@@ -1,0 +1,228 @@
+# API CONTRACT — Complaint (Khiếu nại và đền bù) — MOD-13 · F-13-01…04, module #41
+# Nguồn: _architecture/features/F-13-0n (R-13-0n-*, KHÔNG chép lại — trích mã) · prep-prompt.md (DEV CHỐT 2026-12-01, A-116) · conventions §3 (H1, A-83/84).
+# 22 endpoint: đọc ×11 (Index ×7 · Detail ×1 · Compensate ×3) · ghi ×11. KHÔNG Export / Import / Delete / Batch (DEV CHỐT 5).
+# Ghi khiếu nại: action tên riêng CreateComplaint + permission Create (R67 «Quyền RIÊNG cho thao tác có tên chuẩn», dev chốt 2026-11-22).
+# QUYỀN (R67 / R73; permission_registry: sso): đọc ⇒ Index · Detail; ghi ⇒ quyền theo tệp luồng §3 (DEV CHỐT 7): Create (K51) · Start (K52, kèm Assign) · Resolve (K53) · Reopen (K54) · Compensate (K55, kèm gắn / gỡ gắn đền bù và hoàn tiền) · Edit (sửa — R67).
+# MỌI lệnh ghi mang RequestId (DC-08); deadlock SQL Server 1205 ⇒ ERR-BUSY không lưu (decisions #25); lệnh đổi khiếu nại mang ExpectedStatus + ExpectedUpdatedDate (UpdatedDate, hoặc CreatedDate khi chưa sửa lần nào) và — khi đụng cột giao dịch — ExpectedTransactionId / ExpectedRefundTransactionId.
+
+baseRoute: api/main/Complaint
+
+root:
+  # ── ĐỌC ──
+  - action: SearchPaged
+    method: GET
+    route: SearchPaged
+    permission: Index
+    query: "ComplaintSearchPagedCommand"
+    response: List<ComplaintItemDTO>
+    note: "M15 (R-13-04-2…15, 20, 21): lọc Status (nhiều giá trị; «Chưa xử lý xong» = 0 + 2), Severity, ComplaintCategoryId, AssignedUserId (0 = Chưa phân công), CreatedDateFrom / CreatedDateTo (ngày UTC+7 của CreatedDate, gồm hai đầu; Đến < Từ ⇒ «Đến ngày phải không nhỏ hơn Từ ngày» ô CreatedDateTo), Compensation (0 Không · 1 Có · 2 Đã huỷ; 1 / 2 đếm trước — > 1.000 ⇒ «Có hơn 1.000 khiếu nại có đền bù, hãy chọn khoảng ngày hẹp hơn hoặc thêm bộ lọc»), Keyword ≤ 100 (mô tả · mã khiếu nại nếu toàn số · từ 2 ký tự: mã đặt phòng / tên đặt phòng / họ tên người đặt / số phòng lúc ghi). Mặc định CreatedDate giảm dần rồi Id giảm dần; 20 / tối đa 50. Trang đọc theo LÔ (đơn, phòng-đơn, phòng, loại, giao dịch, người dùng — mỗi nguồn một lần). KHÔNG nhật ký."
+  - action: Count
+    method: GET
+    route: Count
+    permission: Index
+    query: "ComplaintSearchPagedCommand"
+    response: List<StatusCountDTO<EComplaintStatus>>
+    note: "Hàng chip trạng thái (StatusCountBuilder của lõi): «Tất cả» + Mới ghi nhận · Đang xử lý · Đã xử lý xong, theo MỌI bộ lọc đang bật TRỪ Status."
+  - action: Summary
+    method: GET
+    route: Summary
+    permission: Index
+    response: ComplaintSummaryDTO
+    note: "Ba thẻ đếm (R-13-04-16) KHÔNG theo bộ lọc: OpenCount (nhóm Chưa xử lý xong), HighCount (trong đó mức Cao), MineCount (nhóm Chưa xử lý xong giao cho người đăng nhập)."
+  - action: GetById
+    method: GET
+    route: GetById/{id}
+    permission: Detail
+    response: ComplaintDetailDTO
+    note: "M9 (R-13-03-5; R-13-02-30; R-13-03-24): nạp lại theo Id (khách sạn khác ⇒ 403; không còn ⇒ «Dữ liệu không tồn tại»); đơn (VW-04), phòng-đơn (VW-03), số phòng lúc ghi / hiện tại (VW-07), tên loại theo Id kể cả Ngừng sử dụng (VW-10), khối Đền bù + Hoàn tiền (VW-05 theo hai mã, cờ Đã huỷ), tên người ghi / phụ trách / sửa; cờ phục vụ nút và dòng nhắc: HasActiveCompensation, HasActiveRefund, CompensationConfigured, HasOpenRoom, ReservationStateUnknown, IsAnonymized (R-13-03-12 / 13), UnlinkedCompensationCount (R-13-03-10). KHÔNG nhật ký."
+  - action: SearchReservations
+    method: GET
+    route: SearchReservations
+    permission: Index
+    query: "ComplaintReservationSearchCommand"
+    response: ComplaintReservationSearchDTO
+    note: "M1 ô tìm đơn (R-13-01-5 / 6): Keyword ≥ 2 ký tự (ngắn hơn ⇒ danh sách rỗng); mã đặt phòng chứa chuỗi · tên đặt phòng hoặc họ tên người đặt chứa chuỗi · số phòng của phòng-đơn chứa chuỗi (mỗi nguồn tối đa 100); hợp, bỏ trùng, chỉ khách sạn đang mở, sắp BookingReference giảm dần, tối đa 20 (HasMore = hợp > 20 hoặc một nguồn đầy 100). Chỉ đọc."
+  - action: GetReservation
+    method: GET
+    route: GetReservation/{id}
+    permission: Index
+    response: ComplaintReservationDTO
+    note: "M1 sau khi chọn đơn: mã đặt phòng, trạng thái, người đặt, tên đặt phòng, phòng-đơn của đơn (số phòng, trạng thái). Đơn khách sạn khác / không còn ⇒ «Không tìm thấy đơn trong khách sạn này»."
+  - action: CategoryOptions
+    method: GET
+    route: CategoryOptions
+    permission: Index
+    response: List<ComplaintCategoryOptionDTO>
+    note: "VW-10 (R-13-01-7 / 8, R-13-04-5): loại đang Sử dụng của khách sạn CỘNG loại đã Ngừng mà khiếu nại của khách sạn đang tham chiếu (kèm Status để hộp ghi chỉ lấy loại đang Sử dụng). Không cache dùng chung (A-84 mục 4)."
+  - action: SearchAssignees
+    method: GET
+    route: SearchAssignees
+    permission: Index
+    query: "key"
+    response: List<ComplaintUserOptionDTO>
+    note: "M10 + lọc Người phụ trách (R-13-03-6, R-13-04-6, DEV CHỐT 6): người dùng CHƯA KHOÁ của lõi khớp tên (tối đa 20), luồng phẳng giai đoạn 1 (A-57) — chưa lọc theo khách sạn (lõi chưa có API theo đơn vị, CO-4)."
+  - action: GetCompensationContext
+    method: GET
+    route: GetCompensationContext/{id}
+    permission: Compensate
+    response: ComplaintCompensationContextDTO
+    note: "M4 mở hộp (R-13-02-3…10, 13, 15): mốc so-sánh-rồi-ghi (Status, UpdatedDate, TransactionId), dịch vụ gán COMPENSATION (tên, giá mặc định > 0), ngày hệ thống (VW-01 — ngày mong đợi), AutoMoveToMain, phòng-đơn của đơn (mọi trạng thái), bill dương / mọi bill của đơn (VW-22 qua IFolioBalanceView), mặc định Phòng liên quan / Folio / Trang, BlockCode + BlockMessage khi không ghi được (đã đóng, đã có đền bù hiệu lực, chưa cấu hình dịch vụ, đơn không còn phòng Giữ chỗ / Đang ở, trạng thái chưa khai nhóm)."
+  - action: CompensationCandidates
+    method: GET
+    route: CompensationCandidates/{id}
+    permission: Compensate
+    response: List<ComplaintTransactionDTO>
+    note: "M6 (R-13-02-22 / 23): giao dịch của đơn có BindingCode COMPENSATION, Total âm, chưa huỷ, chưa là TransactionId của khiếu nại nào; DateSystem giảm dần; tối đa 200."
+  - action: RefundCandidates
+    method: GET
+    route: RefundCandidates/{id}
+    permission: Compensate
+    response: List<ComplaintTransactionDTO>
+    note: "M13 (R-13-03-22…24): giao dịch Payment PaymentKind Refund (2), Total dương, PostMode Adjustment (1), chưa huỷ, chưa là RefundTransactionId của khiếu nại nào; DateSystem giảm dần; tối đa 200."
+
+  # ── GHI ──
+  - action: CreateComplaint
+    method: POST
+    route: CreateComplaint
+    permission: Create
+    body: CreateComplaintCommand
+    response: ComplaintSaveResultDTO
+    note: "K51 CreateComplaint (R-13-01-1…16, 20, 23, 26, 27). RequestId → tra → kiểm đầu vào TRƯỚC giao dịch (ReservationId · ComplaintCategoryId · Severity [Required, 0–2 ⇒ SEVERITY_INVALID] · Description 1–2000 sau cắt ⇒ ô Description) → giao dịch: đơn cùng khách sạn (khác / không còn ⇒ HOTEL_MISMATCH «Không tìm thấy đơn trong khách sạn này») → chưa có loại đang Sử dụng ⇒ NO_ACTIVE_CATEGORY → loại đang Sử dụng (đọc lại DƯỚI khoá chia sẻ HOLDLOCK giữ tới commit — IComplaintRowLock.LockCategoryAsync, A-145; không còn / khách sạn khác / Ngừng ⇒ ô ComplaintCategoryId CATEGORY_INACTIVE; bế tắc 1205 ⇒ ERR-BUSY, decisions #25) → phòng-đơn thuộc đơn ⇒ ô ReservationRoomId RESERVATION_ROOM_MISMATCH → trùng loại chưa xử lý xong và ConfirmDuplicate ≠ true ⇒ COMPLAINT_DUPLICATE (DuplicateComplaintId = mã nhỏ nhất; KHÔNG lưu RequestId) → INSERT (Status 0, RoomId từ phòng-đơn, DateSystem VW-01 hoặc trống) → nhật ký CreateComplaint (không chép mô tả) → CommandRequest OK. KHÔNG phát EV-15 (hoãn, A-55)."
+  - action: Edit
+    method: POST
+    route: Edit
+    permission: Edit
+    body: EditComplaintCommand
+    response: ComplaintSaveResultDTO
+    note: "Sửa (R-13-01-7…13, 17…19, 26, 27). Khoá Complaint → so Status + UpdatedDate (lệch ⇒ ERR-STATE, lưu) → Resolved ⇒ ERR-STATE → loại ĐỔI phải đang Sử dụng (đọc lại DƯỚI khoá chia sẻ giữ tới commit, SAU khoá Complaint — A-145) → đổi đơn khi TransactionId / RefundTransactionId có giá trị ⇒ COMPLAINT_LINKED; đơn mới cùng khách sạn → phòng-đơn (decisions #20) → RoomId điền lại khi ReservationRoomId đổi → UPDATE + nhật ký «trường: cũ → mới» (Description: đã đổi)."
+  - action: Assign
+    method: POST
+    route: Assign
+    permission: Start
+    body: AssignComplaintCommand
+    response: ComplaintSaveResultDTO
+    note: "Phân công (thao tác con K52; R-13-03-6 / 7 / 16): Open / InProgress (Resolved ⇒ ERR-STATE); AssignedUserId trống chỉ khi Open (InProgress ⇒ ASSIGNEE_REQUIRED); người dùng không có / đã khoá ⇒ ASSIGNEE_INVALID «Người phụ trách không hợp lệ». Status KHÔNG đổi; nhật ký «AssignedUserId: cũ → mới»; không thông báo."
+  - action: Start
+    method: POST
+    route: Start
+    permission: Start
+    body: ComplaintStateCommand
+    response: ComplaintSaveResultDTO
+    note: "K52 StartComplaint (R-13-03-8): Status còn Open (khác ⇒ ERR-STATE) và AssignedUserId có giá trị (không ⇒ NOT_ASSIGNED «Chưa có người phụ trách, hãy phân công trước», không lưu) → Status 2 → nhật ký StartComplaint + «Status: 0 → 2»."
+  - action: Resolve
+    method: POST
+    route: Resolve
+    permission: Resolve
+    body: ResolveComplaintCommand
+    response: ComplaintSaveResultDTO
+    note: "K53 ResolveComplaint (R-13-03-9…13, 20): ResolvedNote 1–2000 sau cắt (ô ResolvedNote) TRƯỚC giao dịch → Open / InProgress (khác ⇒ ERR-STATE) → đọc LẠI dấu ẩn danh (họ tên người đặt hoặc Description = «ĐÃ ẨN DANH») ⇒ ghi đè Description + ResolvedNote bằng hằng → Status 1, ResolvedNote, ResolvedDate (giờ UTC+7) → nhật ký ResolveComplaint + «Status» + «ResolvedNote: đã đổi» (+ «Description: đã đổi» khi che). Không chặn vì thiếu đền bù (D43)."
+  - action: Reopen
+    method: POST
+    route: Reopen
+    permission: Reopen
+    body: ReopenComplaintCommand
+    response: ComplaintSaveResultDTO
+    note: "K54 ReopenComplaint (R-13-03-14, 20, 21): Reason 1–500 sau cắt (ô Reason) → Status Resolved (khác ⇒ ERR-STATE) → Status 0, xoá ResolvedNote / ResolvedDate, giữ AssignedUserId / TransactionId / RefundTransactionId → nhật ký ReopenComplaint + lý do + «ResolvedNote: đã xoá», «ResolvedDate: đã xoá» (không chép nội dung cũ)."
+  - action: Compensate
+    method: POST
+    route: Compensate
+    permission: Compensate
+    body: CompensateComplaintCommand
+    response: ComplaintSaveResultDTO
+    note: "K55 CompensateComplaint (R-13-02-3…19, 32…34). Kiểm hình dạng TRƯỚC giao dịch: ExpectedDate (thiếu ⇒ ERR-INPUT của Folio) · Amount > 0 nguyên đồng (ô Amount) · Reason 1–500 (ô Reason) · UseReservationRoomId · Page. Giao dịch: RequireSameHotel → so Status / UpdatedDate / TransactionId (lệch ⇒ ERR-STATE) → Resolved ⇒ COMPLAINT_CLOSED → đền bù hiệu lực ⇒ COMPENSATION_EXISTS → phòng-đơn chưa khai nhóm ⇒ RESERVATION_STATE_UNKNOWN → phòng liên quan / Folio không thuộc đơn (kể cả khách sạn khác) ⇒ ô UseReservationRoomId / FolioReservationRoomId RESERVATION_ROOM_MISMATCH (chưa gọi Folio) → IFolioCompensationPoster (khoá chia sẻ TimeSystem → ERR-DAY / ERR-BUSY; khoá độc quyền Reservation; chưa gán dịch vụ ⇒ BINDING_MISSING «Khách sạn chưa cấu hình dịch vụ đền bù»; không còn phòng Giữ chỗ / Đang ở ⇒ ERR-STATE RESERVATION_ENDED; Folio đóng sổ / trang sai ⇒ vướng nguyên văn; vượt số khách còn nợ ⇒ COMPENSATION_CAP; INSERT Transaction + nhật ký PostService của Folio) → khoá Complaint → so lại (lệch ⇒ ERR-STATE, hoàn lại cả dòng sổ cái) → TransactionId = mã mới → nhật ký CompensateComplaint + «TransactionId: cũ → mới» → CommandRequest OK. Kết quả kèm TransactionId + BillBalance."
+  - action: LinkCompensation
+    method: POST
+    route: LinkCompensation
+    permission: Compensate
+    body: LinkComplaintTransactionCommand
+    response: ComplaintSaveResultDTO
+    note: "Gắn đền bù đã ghi (R-13-02-22…25): Reason tuỳ chọn ≤ 500 (ô Reason) → khoá Complaint → so Status / UpdatedDate / TransactionId (ERR-STATE) → Resolved ⇒ COMPLAINT_CLOSED → đền bù hiệu lực ⇒ COMPENSATION_EXISTS → giao dịch (VW-05) cùng khách sạn + đúng đơn + COMPENSATION + Total âm + chưa huỷ (không ⇒ TRANSACTION_NOT_ELIGIBLE «Giao dịch không đủ điều kiện để gắn vào khiếu nại này») → chưa gắn khiếu nại khác (không ⇒ TRANSACTION_ALREADY_LINKED; UX_Complaint_TransactionId là chốt cuối) → TransactionId → nhật ký «TransactionId: cũ → mới» + lý do. KHÔNG CMD-02, KHÔNG ngày hệ thống."
+  - action: UnlinkCompensation
+    method: POST
+    route: UnlinkCompensation
+    permission: Compensate
+    body: UnlinkComplaintTransactionCommand
+    response: ComplaintSaveResultDTO
+    note: "Gỡ gắn đền bù (R-13-02-26 / 27): Reason 1–500 bắt buộc (ô Reason) → khoá → so Status / UpdatedDate / TransactionId (ERR-STATE) → Resolved ⇒ COMPLAINT_CLOSED → TransactionId trống ⇒ NOT_LINKED «Khiếu nại này chưa gắn đền bù» → TransactionId = NULL → nhật ký + lý do. Giao dịch vẫn còn ở Folio."
+  - action: LinkRefund
+    method: POST
+    route: LinkRefund
+    permission: Compensate
+    body: LinkComplaintTransactionCommand
+    response: ComplaintSaveResultDTO
+    note: "Gắn hoàn tiền (R-13-03-22…25): như LinkCompensation trên RefundTransactionId; năm điều kiện — cùng khách sạn + đúng đơn · PaymentKind Refund + Total dương · PostMode Adjustment · chưa huỷ · chưa gắn khiếu nại khác (REFUND_EXISTS «Khiếu nại này đã có giao dịch hoàn tiền» khi đã có hoàn tiền hiệu lực)."
+  - action: UnlinkRefund
+    method: POST
+    route: UnlinkRefund
+    permission: Compensate
+    body: UnlinkComplaintTransactionCommand
+    response: ComplaintSaveResultDTO
+    note: "Gỡ gắn hoàn tiền (R-13-03-26 / 27): như UnlinkCompensation trên RefundTransactionId («Khiếu nại này chưa gắn hoàn tiền»)."
+
+commandVariants:
+  ComplaintSearchPagedCommand:
+    fields: [Status, Severity, ComplaintCategoryId, AssignedUserId, CreatedDateFrom, CreatedDateTo, Compensation, Keyword]
+    reason: "Status List<EComplaintStatus> (chip chọn nhiều; CommaSeparatedEnumListBinder + CommaSeparatedListJsonConverter của lõi — nhận «0,2» và lặp khoá); AssignedUserId 0 = Chưa phân công; Compensation EComplaintCompensationFilter?; Keyword ≤ 100."
+  ComplaintReservationSearchCommand:
+    fields: [Keyword]
+  CreateComplaintCommand:
+    fields: [ReservationId, ReservationRoomId, ComplaintCategoryId, Severity, Description, ConfirmDuplicate, RequestId]
+    reason: "Severity EComplaintSeverity? + [Required] (bài học #13); ConfirmDuplicate chỉ là đầu vào, không lưu (R-13-01-15). HotelId / Status / RoomId / DateSystem do máy chủ gán."
+  EditComplaintCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, ReservationId, ReservationRoomId, ComplaintCategoryId, Severity, Description, RequestId]
+    reason: "Gửi ĐỦ trường sửa được (bài học #13 / #20); Status / AssignedUserId / cột giao dịch KHÔNG sửa ở đây (R-13-01-17)."
+  AssignComplaintCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, AssignedUserId, RequestId]
+  ComplaintStateCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, RequestId]
+    reason: "Start (không hộp — mỗi lần bấm một RequestId, R-13-03-8)."
+  ResolveComplaintCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, ResolvedNote, RequestId]
+  ReopenComplaintCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, Reason, RequestId]
+  CompensateComplaintCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, ExpectedTransactionId, UseReservationRoomId, FolioReservationRoomId, Page, Amount, Reason, ExpectedDate, RequestId]
+    reason: "FolioReservationRoomId trống = sổ quỹ chung; Price = Amount, Quantity −1 do máy chủ gán (R-13-02-7 / 11)."
+  LinkComplaintTransactionCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, ExpectedTransactionId, TransactionId, Reason, RequestId]
+    reason: "DÙNG CHUNG LinkCompensation / LinkRefund — ExpectedTransactionId là giá trị ĐANG thấy của cột đích (TransactionId hoặc RefundTransactionId); Reason tuỳ chọn ≤ 500."
+  UnlinkComplaintTransactionCommand:
+    fields: [Id, ExpectedStatus, ExpectedUpdatedDate, ExpectedTransactionId, Reason, RequestId]
+    reason: "DÙNG CHUNG UnlinkCompensation / UnlinkRefund — Reason 1–500 bắt buộc."
+
+dtoVariants:
+  ComplaintItemDTO:
+    purpose: "Một dòng M15"
+    fields: [Id, CreatedDate, ReservationId, BookingReference, ReservationStatus, RoomId, RoomCode, ReservationRoomId, CurrentRoomCode, ComplaintCategoryId, ComplaintCategoryName, Severity, Status, AssignedUserId, AssignedUserName, TransactionId, CompensationAmount, CompensationCancelled, CreatedUser, CreatedUserName]
+  ComplaintSummaryDTO:
+    purpose: "Ba thẻ đếm"
+    fields: [OpenCount, HighCount, MineCount]
+  ComplaintDetailDTO:
+    purpose: "M9 chi tiết (đủ cột Complaint + dữ liệu đọc qua khung nhìn)"
+    fields: [Id, HotelId, ReservationId, ReservationRoomId, RoomId, ComplaintCategoryId, Severity, Description, Status, AssignedUserId, ResolvedNote, ResolvedDate, TransactionId, RefundTransactionId, DateSystem, CreatedDate, CreatedUser, UpdatedDate, UpdatedUser, ExpectedUpdatedDate, BookingReference, BookingName, OrdererFullName, ReservationStatus, RoomCode, CurrentRoomCode, Rooms, ComplaintCategoryName, ComplaintCategoryActive, AssignedUserName, CreatedUserName, UpdatedUserName, Compensation, Refund, HasActiveCompensation, HasActiveRefund, CompensationConfigured, HasOpenRoom, ReservationStateUnknown, IsAnonymized, UnlinkedCompensationCount]
+  ComplaintRoomDTO:
+    purpose: "Một phòng-đơn của đơn (số phòng, trạng thái)"
+    fields: [ReservationRoomId, RoomId, RoomCode, Status]
+  ComplaintTransactionDTO:
+    purpose: "Một giao dịch đền bù / hoàn tiền (VW-05)"
+    fields: [Id, ServiceName, Amount, FolioReservationRoomId, Page, UseReservationRoomId, UseRoomCode, DateSystem, Note, CreatedUser, CreatedUserName, IsCancelled]
+  ComplaintReservationSearchDTO:
+    purpose: "Kết quả ô tìm đơn"
+    fields: [Items, HasMore]
+  ComplaintReservationOptionDTO:
+    fields: [Id, BookingReference, BookingName, OrdererFullName, Status]
+  ComplaintReservationDTO:
+    purpose: "Đơn đã chọn + phòng-đơn"
+    fields: [Id, BookingReference, BookingName, OrdererFullName, Status, Rooms]
+  ComplaintCategoryOptionDTO:
+    fields: [Id, Code, Name, Status]
+  ComplaintUserOptionDTO:
+    fields: [Id, DisplayName]
+  ComplaintCompensationContextDTO:
+    purpose: "Mở hộp ghi đền bù"
+    fields: [ComplaintId, Status, ExpectedUpdatedDate, TransactionId, ServiceConfigured, ServiceName, DefaultPrice, SystemDate, AutoMoveToMain, Rooms, Bills, DefaultUseReservationRoomId, DefaultFolioReservationRoomId, DefaultPage, BlockCode, BlockMessage]
+  ComplaintBillDTO:
+    fields: [FolioReservationRoomId, Page, Balance]
+  ComplaintSaveResultDTO:
+    purpose: "Kết quả lệnh ghi: ResultCode (OK · ERR-DUP · ERR-STATE · mã từ chối · COMPLAINT_DUPLICATE) · IsDuplicate · ComplaintId · Status · UpdatedDate · TransactionId · RefundTransactionId · BillBalance (Compensate) · DuplicateComplaintId (cảnh báo trùng)"
+    fields: [IsDuplicate, ResultCode, ComplaintId, Status, UpdatedDate, TransactionId, RefundTransactionId, BillBalance, DuplicateComplaintId]
