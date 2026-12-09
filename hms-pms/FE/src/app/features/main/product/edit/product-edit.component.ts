@@ -244,9 +244,19 @@ export class ProductEditComponent
     return this.unitLoadFailed || this.unitLock === 'unknown' ? 'warn' : 'float';
   }
 
-  /** Ô «Dịch vụ liên kết» chưa chọn mục nào trong khi có dịch vụ để chọn (R-02-11-12 / 21: «Chọn ít nhất một dịch vụ cho sản phẩm»). */
+  /**
+   * Hộp SỬA một sản phẩm ĐÃ mất hết dịch vụ liên kết (R-02-11-21) mà người dùng chưa chọn lại ⇒ dòng nhắc vì sao Lưu bị từ chối («Chọn ít nhất một dịch vụ cho sản phẩm»).
+   * Hộp THÊM KHÔNG nhắc sẵn (dev 2026-12-09): ô trống hiện lỗi của lõi sau khi chạm / bấm Lưu như mọi ô bắt buộc khác — không tự viết luồng lỗi riêng.
+   */
   get servicePending(): boolean {
-    return this.picker.loaded && !this.noServiceAvailable && serviceIdsOf(this.form?.get('serviceIds')?.value).length === 0;
+    return !this.isCreate && this.servicesLostOnOpen
+      && this.picker.loaded && !this.noServiceAvailable && serviceIdsOf(this.form?.get('serviceIds')?.value).length === 0;
+  }
+
+  /** Bản ghi đang sửa (đọc `data.dto` HIỆN HÀNH: lúc mở, hoặc bản nạp lại gần nhất sau ERR-STATE) KHÔNG còn dòng liên kết nào — cờ `hasNoService` của máy chủ, hoặc danh sách `services` rỗng (cùng định nghĩa ở ProductService.Helpers). */
+  private get servicesLostOnOpen(): boolean {
+    const dto = this.data?.dto;
+    return dto?.hasNoService === true || (Array.isArray(dto?.services) && dto.services.length === 0);
   }
 
   /** Khách sạn KHÔNG có dịch vụ nào chọn được ⇒ hiện dải hướng dẫn, Lưu khoá (UI-02-11-2). */

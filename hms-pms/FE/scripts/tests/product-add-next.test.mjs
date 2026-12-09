@@ -5,6 +5,7 @@
 //       `required` của lõi (câu `product.useWarehouseRequired`) chặn Lưu, KHÔNG gọi Create. Hộp Đổi giá: công tắc phát bool ⇒ lệnh EditPricing mang bool THẬT.
 //   (3) Ô Mã khoá khi Sửa và VẪN khoá sau khi đếm tham chiếu (0 hoặc > 0); lệnh Sửa vẫn mang Mã, KHÔNG mang Giá / Giá nhập / cờ kho.
 //   (4) `unitNoteMode`: câu khoá ngắn chạy `float`; hai câu LỖI dài (không tải được đơn vị · không đếm được tham chiếu) chạy `warn` để không bị cắt một dòng.
+//   (5) `servicePending` (dòng nhắc cam dưới ô Dịch vụ, dev 2026-12-09 «sửa đi»): hộp Thêm KHÔNG nhắc sẵn (chỉ lỗi `required` của lõi); hộp Sửa chỉ nhắc khi sản phẩm vốn đã mất hết dịch vụ (R-02-11-21).
 // Cách chạy: mã THẬT của hai lớp hộp + form THẬT của @angular/forms + hàm thuần + validator thật của lõi; chỉ giả lớp nền hộp / service / DI (scripts/tests/_catalog-dialog-harness.mjs). Giới hạn nói thẳng: KHÔNG dựng giao diện —
 //   nhóm radio thật (`ct-radio-group`) và nút «Lưu và thêm mới» của lõi không chạy ở đây: giá trị ô được đặt như nhóm radio phát (Id của mục), bước reset mô phỏng đúng dialog-save-flow.ts:443-462 (`resetForNext` của harness).
 // Đột biến thử trên BẢN SAO (không sửa mã thật): đặt `PRODUCT_WIRING_DIR` trỏ tới `<bản sao>/features/main/product` (kèm `<bản sao>/features/shared`).
@@ -15,7 +16,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { APP } from './_ts-loader.mjs';
-import { loadDialogs, ok, resetForNext, rx } from './_catalog-dialog-harness.mjs';
+import { fail, loadDialogs, ok, resetForNext, rx } from './_catalog-dialog-harness.mjs';
 
 const DIR = process.env.PRODUCT_WIRING_DIR || join(APP, 'features', 'main', 'product');
 
@@ -42,13 +43,13 @@ after(() => cleanup?.());
 const UNITS = [{ id: 3, code: 'LON', name: 'Lon', status: true }, { id: 4, code: 'CHAI', name: 'Chai', status: true }];
 const SERVICES = [{ id: 7, code: 'DV7', name: 'Nước', displayName: 'DV7 - Nước', billType: 1, status: true }, { id: 9, code: 'DV9', name: 'Bia', displayName: 'DV9 - Bia', billType: 1, status: true }];
 
-/** Service giả: danh sách đơn vị / dịch vụ, đếm tham chiếu, và ghi lại thân Create / Edit / EditPricing. */
-function makeService({ refs = [] } = {}) {
+/** Service giả: danh sách đơn vị / dịch vụ, đếm tham chiếu, và ghi lại thân Create / Edit / EditPricing. `services` = danh mục dịch vụ chọn được ([] = khách sạn chưa có dịch vụ nào); `searchFails` = lượt tìm dịch vụ báo lỗi. */
+function makeService({ refs = [], services = SERVICES, searchFails = false } = {}) {
   const log = [];
   return {
     log,
     searchUnits: () => rx.of(ok(UNITS)),
-    searchServices: (key) => { log.push(['searchServices', key]); return rx.of(ok(SERVICES)); },
+    searchServices: (key) => { log.push(['searchServices', key]); return rx.of(searchFails ? fail('lỗi tải dịch vụ') : ok(services)); },
     countReferences: (id) => { log.push(['countReferences', id]); return rx.of(ok(refs)); },
     create: (payload) => { log.push(['create', payload]); return rx.of(ok({ id: 55 })); },
     edit: (payload) => { log.push(['edit', payload]); return rx.of(ok({ id: payload.id })); },
@@ -193,13 +194,14 @@ test('hộp Đổi giá: công tắc cờ kho phát bool ⇒ EditPricing mang bo
   assert.notStrictEqual(text.service.log.find(([k]) => k === 'editPricing')?.[1].useWarehouse, 'true', 'chuỗi không được lọt thành giá trị gửi');
 });
 
-function openEdit(refs) {
-  const service = makeService({ refs });
+/** Mở hộp SỬA sản phẩm id 9; `dtoExtra` ghi đè trường của DTO (vd `{ services: [], hasNoService: true }` = sản phẩm đã mất hết dịch vụ), `serviceIds` = ô Dịch vụ lúc mở, `serviceOpts` = tuỳ chọn của service giả (danh mục rỗng / lượt tìm lỗi). */
+function openEdit(refs, dtoExtra = {}, serviceIds = [7], serviceOpts = {}) {
+  const service = makeService({ refs, ...serviceOpts });
   reset(service);
-  const dto = { id: 9, code: 'SP09', name: 'Nước', unitId: 3, price: 25000, importPrice: 18000, useWarehouse: true, status: true, minimumInventory: null, maximumInventory: null, services: [{ id: 7, code: 'DV7', name: 'Nước', displayName: 'DV7 - Nước', billType: 1, status: true }], createdDate: '2026-11-01T08:00:00.1234567', updatedDate: null };
+  const dto = { id: 9, code: 'SP09', name: 'Nước', unitId: 3, price: 25000, importPrice: 18000, useWarehouse: true, status: true, minimumInventory: null, maximumInventory: null, services: [{ id: 7, code: 'DV7', name: 'Nước', displayName: 'DV7 - Nước', billType: 1, status: true }], createdDate: '2026-11-01T08:00:00.1234567', updatedDate: null, ...dtoExtra };
   const dialog = new Edit({}, { command: { id: 9 }, dto, roleKey: {} }, {});
   dialog.ngOnInit();
-  dialog.form.patchValue({ id: 9, code: 'SP09', name: 'Nước', unitId: 3, status: true, serviceIds: [7] });
+  dialog.form.patchValue({ id: 9, code: 'SP09', name: 'Nước', unitId: 3, status: true, serviceIds });
   return { dialog, service };
 }
 
@@ -234,4 +236,49 @@ test('unitNoteMode: câu khoá NGẮN ⇒ float (một dòng, không nhảy cao)
   dialog.unitLock = 'none';
   assert.equal(dialog.unitNote, '', 'mở ⇒ không ghi chú ⇒ không nhảy bố cục');
   assert.equal(dialog.unitNoteMode, 'float');
+});
+
+test('dòng nhắc cam «Chọn ít nhất một dịch vụ» (servicePending): hộp THÊM KHÔNG nhắc sẵn — ô trống chỉ hiện lỗi required của lõi; hộp SỬA chỉ nhắc khi sản phẩm vốn đã mất hết dịch vụ (R-02-11-21)', () => {
+  // Hộp Thêm: danh sách dịch vụ đã nạp, ô Dịch vụ trống ⇒ KHÔNG nhắc sẵn (như các ô bắt buộc khác); lỗi required của lõi vẫn chặn Lưu.
+  const { dialog: create } = openCreate();
+  assert.equal(create.picker.loaded, true, 'danh sách dịch vụ đã nạp (không thì test này không chứng minh gì)');
+  assert.equal(create.noServiceAvailable, false);
+  assert.deepEqual(create.form.get('serviceIds').value, []);
+  assert.equal(create.servicePending, false, 'hộp Thêm mở ra KHÔNG hiện dòng nhắc cam');
+  assert.ok(create.form.get('serviceIds').errors?.required, 'ô trống vẫn là lỗi required của lõi (hiện đỏ sau khi chạm / bấm Lưu)');
+
+  // Hộp Sửa sản phẩm ĐÃ mất hết dịch vụ: nhắc cho tới khi chọn lại; bỏ chọn lần nữa thì nhắc lại.
+  const lost = openEdit([], { services: [], hasNoService: true }, []).dialog;
+  assert.equal(lost.picker.loaded, true);
+  assert.equal(lost.servicePending, true, 'sản phẩm đã mất hết dịch vụ ⇒ nhắc vì sao Lưu bị từ chối');
+  lost.form.get('serviceIds').setValue([7]);
+  assert.equal(lost.servicePending, false, 'chọn lại một dịch vụ ⇒ hết nhắc');
+  lost.form.get('serviceIds').setValue([]);
+  assert.equal(lost.servicePending, true, 'bỏ chọn hết lần nữa ⇒ nhắc lại');
+
+  // Cờ máy chủ `hasNoService` đủ để nhận ra, kể cả khi DTO không mang danh sách services.
+  const flagOnly = openEdit([], { services: undefined, hasNoService: true }, []).dialog;
+  assert.equal(flagOnly.servicePending, true);
+
+  // Chỉ danh sách `services` rỗng (máy chủ không gửi cờ `hasNoService`) cũng đủ nhận ra.
+  const listOnly = openEdit([], { services: [], hasNoService: undefined }, []).dialog;
+  assert.equal(listOnly.servicePending, true, 'nhận ra bằng danh sách services rỗng, không cần cờ');
+
+  // Khách sạn CHƯA có dịch vụ nào chọn được: đã có dải hướng dẫn riêng (UI-02-11-2) ⇒ KHÔNG nhắc cam chồng lên.
+  const emptyCatalog = openEdit([], { services: [], hasNoService: true }, [], { services: [] }).dialog;
+  assert.equal(emptyCatalog.picker.loaded, true, 'lượt tìm đã trả (rỗng)');
+  assert.equal(emptyCatalog.noServiceAvailable, true);
+  assert.equal(emptyCatalog.servicePending, false, 'danh mục rỗng ⇒ dải hướng dẫn lo, không nhắc cam');
+
+  // Lượt tìm dịch vụ báo lỗi (chưa nạp được danh mục): chưa biết có dịch vụ để chọn hay không ⇒ KHÔNG nhắc cam.
+  const notLoaded = openEdit([], { services: [], hasNoService: true }, [], { searchFails: true }).dialog;
+  assert.equal(notLoaded.picker.loaded, false, 'chưa có lượt tìm nào trả kết quả');
+  assert.equal(notLoaded.servicePending, false, 'chưa nạp được danh mục ⇒ không nhắc cam');
+
+  // Hộp Sửa sản phẩm CÒN dịch vụ: người dùng tự bỏ chọn hết ⇒ KHÔNG nhắc sẵn (lỗi required của lõi lo).
+  const linked = openEdit([], {}, [7]).dialog;
+  assert.equal(linked.servicePending, false);
+  linked.form.get('serviceIds').setValue([]);
+  assert.equal(linked.servicePending, false, 'sản phẩm vốn còn dịch vụ: tự bỏ chọn ⇒ không nhắc cam');
+  assert.ok(linked.form.get('serviceIds').errors?.required);
 });

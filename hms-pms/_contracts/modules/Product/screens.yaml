@@ -58,6 +58,7 @@ screens:
   # Theo dõi tồn kho: nút chọn tròn Có / Không (radio, KHÔNG nhóm nút liền khối) KHÔNG chọn sẵn khi thêm (R-02-11-9) — `key: flagYesNo` là tên giữ chỗ, FE dựng hai lựa chọn tay (recipe B25); chưa chọn mà bấm Lưu ⇒ câu «Chọn Có hoặc Không cho ô Theo dõi tồn kho».
   # «Lưu và thêm mới» nhớ Đơn vị tính + Dịch vụ liên kết của lần vừa Lưu (nhập tiếp sản phẩm cùng nhóm); Mã · Tên · Giá · Giá nhập · cờ kho để trống.
   # Chưa có dịch vụ BillType 1 đang Sử dụng ⇒ dải hướng dẫn + Lưu không thành công (UI-02-11-2); Lưu bấm được khi còn ô trống (jumpToInvalid: hiện lỗi mọi ô, con trỏ nhảy tới ô lỗi đầu).
+  # Dòng nhắc cam dưới ô Dịch vụ liên kết (noteMode warn) CHỈ ở hộp Sửa khi sản phẩm đã mất hết dịch vụ (R-02-11-21); hộp Thêm không nhắc sẵn — ô trống hiện lỗi required của lõi như các ô khác (decisions #31).
   # Khoá lạc quan (A-140 C2 / A-141 / A-142): Lưu gửi expectedUpdatedDate (withEditStamp, đọc data.dto LÚC GỬI); ERR-STATE (isStaleReply) ⇒ toast + nạp lại bản ghi, không đóng hộp. Đổi khách sạn khi hộp đang mở ⇒ hotelChanged: chặn Lưu / Xoá, báo product.hotelChanged.
   - name: ProductForm
     type: form-dialog
