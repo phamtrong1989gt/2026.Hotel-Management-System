@@ -162,6 +162,18 @@ test('optionsOf: giữ phần tử có id nguyên dương, tự dựng nhãn «M
   assert.deepEqual(out.map((x) => [x.id, x.displayName]), [[3, 'A - Khu A'], [4, 'B - Khu B'], [5, 'E - Khu E']]);
 });
 
+test('pickedLabelOf (nhãn mục chọn bằng tìm kiếm cho «Lưu và thêm mới»): tìm theo Id (số / chuỗi số) trong danh sách ĐANG HIỆN; displayName → fullName → name như ô chọn của lõi; không thấy / lạ ⇒ null', () => {
+  const shown = [{ id: 31, displayName: 'KV31 - Khu 31', name: 'Khu 31' }, { id: '32', name: 'Khu 32' }, { id: 33, fullName: 'Khu 33 đầy đủ', name: 'Khu 33' }, { id: 34, displayName: '  ', name: '  ' }, null, 'x'];
+  assert.equal(util.pickedLabelOf(shown, 31), 'KV31 - Khu 31');
+  assert.equal(util.pickedLabelOf(shown, '31'), 'KV31 - Khu 31', 'Id dạng chuỗi số vẫn khớp');
+  assert.equal(util.pickedLabelOf(shown, 32), 'Khu 32', 'thiếu displayName ⇒ name');
+  assert.equal(util.pickedLabelOf(shown, 33), 'Khu 33 đầy đủ', 'thiếu displayName ⇒ fullName (trước name)');
+  assert.equal(util.pickedLabelOf(shown, 34), null, 'mục không có chữ ⇒ null (không dựng nhãn rỗng)');
+  assert.equal(util.pickedLabelOf(shown, 99), null, 'Id không có trong danh sách ⇒ null');
+  for (const bad of [null, undefined, '', 0, -3, 1.5, 'abc']) assert.equal(util.pickedLabelOf(shown, bad), null, `Id lạ ${String(bad)}`);
+  for (const items of [null, undefined, 'x', {}, 7]) assert.equal(util.pickedLabelOf(items, 31), null, 'danh sách không phải mảng ⇒ null');
+});
+
 // ─── (3) cổng GATE-08 ─────────────────────────────────────────────────────────
 
 test('gateKindsOf: đổi loại ⇒ ChangeRoomType; tắt ⇒ Deactivate; cả hai ⇒ cả hai theo thứ tự; bật lại / không đổi ⇒ rỗng (bật lại KHÔNG qua cổng — R-02-05-12)', () => {

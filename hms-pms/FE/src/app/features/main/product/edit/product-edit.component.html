@@ -2,7 +2,7 @@
      Ô HAY NHẬP đứng đầu, đúng thứ tự gõ: Mã · Tên · Đơn vị tính · Giá bán · Giá nhập · Theo dõi tồn kho. Ô ít dùng (Tồn tối thiểu / tối đa · Trạng thái) gom xuống «Tuỳ chọn khác».
      Nhóm `section.g-fg`: 1 «Thông tin chính» (Mã · Tên · Đơn vị · Giá · Giá nhập · cờ kho) · 2 «Dịch vụ bán» (ô «Tìm dịch vụ» gọi máy chủ theo từ khoá + Dịch vụ liên kết nhiều lựa chọn) · 3 «Tuỳ chọn khác».
      Giá = `ct-field type="money"` hậu tố «đ» (2 chữ số lẻ để số lẻ hiện ra và bị validator từ chối, quá 2 chữ số thì ô tự từ chối — R-02-11-7); ngưỡng tồn = `type="money"` không hậu tố, 2 chữ số lẻ — quá 2 chữ số (gồm «80,000») bị ô từ chối kèm câu của lõi (R-02-11-8).
-     Ô «Theo dõi tồn kho» = `ct-field radio` Có / Không (bool THẬT), KHÔNG chọn sẵn khi thêm (§B25 mục 6; dev: không dùng nhóm nút liền khối) + MỘT dòng giải thích cố định (nhóm radio chỉ vẽ ghi chú lỗi). Hộp SỬA: Mã khoá (R-02-11-29) · Giá · Giá nhập · cờ kho chỉ đọc + g-note «dùng nút ở dòng».
+     Ô «Theo dõi tồn kho» = `ct-field radio` Có / Không (bool THẬT), KHÔNG chọn sẵn khi thêm (§B25 mục 6; dev: không dùng nhóm nút liền khối) + MỘT dòng giải thích cố định bằng `[note]` của ct-field (lõi tự ẩn dòng này khi nhóm radio đang hiện lỗi, nên câu nhắc «bắt buộc» không chồng lên). Hộp SỬA: Mã khoá (R-02-11-29) · Giá · Giá nhập · cờ kho chỉ đọc + g-note «dùng nút ở dòng».
      Lỗi MÁY CHỦ theo trường tự hiện dưới ô (khoá `server`) — KHÔNG mat-error / `<p>` tay. Nút «Xóa» là nút CHUẨN của footer: ĐẾM tham chiếu TRƯỚC qua [beforeDelete] rồi mới hộp xác nhận chuẩn + [deleteApi].
      Chân hộp ĐỦ NÚT theo lõi (luật UL22, coder 2026-11-30): Sửa «Lưu» + «Lưu & đóng», Thêm «Lưu và thêm mới» + «Lưu & đóng» (+ Xóa khi sửa); KHÔNG ẩn nút phụ. [jumpToInvalid]="true" (dev 2026-12-09, như Dịch vụ): Lưu KHÔNG khoá theo lỗi — bấm Lưu khi còn ô trống ⇒ lõi hiện lỗi mọi ô và đưa con trỏ tới ô lỗi đầu (cờ kho chưa chọn ⇒ câu nhắc của nhóm radio). -->
 <g-dialog-header [data]="data" [actions]="dialogHeaderActions" [roleCheck]="hasRole.bind(this)" icon="inventory_2" [close]="close.bind(this)" />
@@ -13,13 +13,10 @@
       <div class="g-form-row g-form-row--3">
         <ct-textbox [options]="controlOptions.code" [prefixIcon]="isCreate ? 'tag' : 'lock'" />
         <ct-textbox class="g-col-2" [options]="controlOptions.name" prefixIcon="label" />
-        <ct-field type="select" [options]="controlOptions.unitId" [dataSource]="unitOptions" [note]="unitNote" noteMode="float" />
+        <ct-field type="select" [options]="controlOptions.unitId" [dataSource]="unitOptions" [note]="unitNote" [noteMode]="unitNoteMode" />
         <ct-field type="money" [options]="controlOptions.price" [maxDecimals]="2" prefixIcon="payments" />
         <ct-field type="money" [options]="controlOptions.importPrice" [maxDecimals]="2" prefixIcon="shopping_cart" />
-        <div class="g-field g-col-full">
-          <ct-field type="radio" [options]="controlOptions.useWarehouse" [dataSource]="yesNoOptions" />
-          <p class="g-field__note">{{ 'product.note.useWarehouse' | translate }}</p>
-        </div>
+        <ct-field type="radio" class="g-col-full" [options]="controlOptions.useWarehouse" [dataSource]="yesNoOptions" [note]="'product.note.useWarehouse'" />
       </div>
       @if (!isCreate) {
         <div class="g-note">

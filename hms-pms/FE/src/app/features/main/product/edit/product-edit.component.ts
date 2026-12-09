@@ -236,6 +236,14 @@ export class ProductEditComponent
     return this.unitLock === 'unknown' ? this.translate.instant('product.note.unitUnknown') : '';
   }
 
+  /**
+   * Cách vẽ `unitNote`: câu KHOÁ ngắn («Đã có N bản ghi …») chạy `float` (MỘT dòng nổi trong khoảng hở giữa hai hàng — hộp Sửa không đổi chiều cao sau khi mở); hai câu LỖI dài (không tải được đơn vị · không đếm được tham chiếu)
+   * chạy `warn` (xuống dòng tự nhiên, không bị cắt) — chúng chỉ xuất hiện khi có lỗi nên không làm hộp nhảy lúc mở.
+   */
+  get unitNoteMode(): 'float' | 'warn' {
+    return this.unitLoadFailed || this.unitLock === 'unknown' ? 'warn' : 'float';
+  }
+
   /** Ô «Dịch vụ liên kết» chưa chọn mục nào trong khi có dịch vụ để chọn (R-02-11-12 / 21: «Chọn ít nhất một dịch vụ cho sản phẩm»). */
   get servicePending(): boolean {
     return this.picker.loaded && !this.noServiceAvailable && serviceIdsOf(this.form?.get('serviceIds')?.value).length === 0;

@@ -9,12 +9,12 @@
 //   • M5 «VẪN LƯU» (R-02-05-10/11/15; decisions #13): SỬA mà đổi Loại phòng / tắt Trạng thái ⇒ CheckGate (mỗi loại thay đổi một lần) + CountReferences (khi tắt) dựng MỘT hộp TRƯỚC khi ghi: có phòng Chặn ⇒ hộp chỉ «Đóng», KHÔNG ghi; có Cảnh báo
 //     hoặc còn tham chiếu khi tắt ⇒ «Vẫn lưu» / «Huỷ» — «Vẫn lưu» gửi `confirmWarnings = true`; ngược lại ghi thẳng (`confirmWarnings = false` TƯỜNG MINH — lessons #13). Máy chủ ép lại ở lệnh Sửa; cảnh báo đếm tham chiếu DC-12 là bước giao diện.
 //   • XOÁ (M2a, R-02-05-14): nút «Xóa» CHUẨN của `g-dialog-footer` + móc lõi `[beforeDelete]` (`refConfirm.deleteGate` đếm CountReferences > 0 ⇒ toast «Không thể xóa vì đã có N bản ghi khác sử dụng», KHÔNG hộp xác nhận) → hộp xác nhận chuẩn → `deleteApi`.
-//   • HAI KHỐI CON (Phòng thông nhau / Ghi chú nâng cao): `app-room-connection-block` + `app-room-note-block`, quyền theo controller CỦA CHÚNG (childRoleKeys), khoá thật khi THÊM; mỗi thao tác lưu riêng (không nằm trong nút Lưu).
+//   • HAI KHỐI CON (Phòng thông nhau / Ghi chú nâng cao): `app-room-connection-block` + `app-room-note-block`, quyền theo controller CỦA CHÚNG (childRoleKeys); CHỈ vẽ khi SỬA (hộp THÊM không vẽ khối nào — một dòng gợi ý); mỗi thao tác lưu riêng (không nằm trong nút Lưu).
 //   • KHOÁ LẠC QUAN (A-140 C2, review Room 2026-12-02): lệnh Sửa gửi `expectedUpdatedDate` (`withEditStamp`, đọc ở LÚC GỬI từ `data.dto`); ERR-STATE ⇒ toast câu máy chủ + NẠP LẠI bản ghi (`isStaleReply`), không đóng hộp.
 //   • ĐỔI KHÁCH SẠN khi hộp đang mở (lessons #25): `hotelChanged` (`onContextChanged` + `sameHotel`) chặn Lưu / Xoá — kiểm lại SAU mỗi `await` (đếm / cổng / hộp xác nhận).
 //   • THÊM: công tắc Trạng thái ẨN và lệnh KHÔNG gửi `status` — phòng mới luôn Sử dụng (decisions #29, R-02-05-7).
 //   • SỬA — NẠP KHÔNG NHÁY (dev 2026-12-06, `ui-snap --probe-form` bước d; `form-dialog.md` T2): `patchDtoOnce` + `detailApi()` chờ chi tiết CÙNG ba danh sách ban đầu (`detailWithOptions`, `room-edit-open.util.ts`) rồi mới đổ dto một lần;
-//     thân hộp vô hình giữ chỗ trong lúc chờ. Nhãn ô chọn lấy từ MỘT nguồn (mục của danh sách «Mã - Tên»); `selectedLabel` (tên dòng lưới) chỉ là dự phòng cho mục đã lưu mà danh sách không có — decisions #35.
+//     thân hộp vô hình giữ chỗ trong lúc chờ. Nhãn ô chọn lấy từ MỘT nguồn (mục của danh sách «Mã - Tên»); `selectedLabel` (tên dòng lưới) chỉ là dự phòng cho mục đã lưu mà danh sách không có — decisions #35; hộp THÊM dùng CHÍNH ô này cho nhãn lúc người dùng chọn (mục chọn bằng tìm kiếm ngoài 20 mục đầu, nhớ lại sau «Lưu và thêm mới»).
 // ⚠️ ngOnInit KHÔNG `override` (base dialog không khai ngOnInit — noImplicitOverride).
 
 import { AsyncPipe } from '@angular/common';
@@ -22,7 +22,7 @@ import { Component, OnInit, Inject, Injector, DestroyRef, inject, ChangeDetectio
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Validators } from '@angular/forms';
-import { BehaviorSubject, Observable, Subject, catchError, distinctUntilChanged, firstValueFrom, forkJoin, map, of, shareReplay, switchMap, take } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, catchError, distinctUntilChanged, firstValueFrom, map, of, shareReplay, switchMap, take } from 'rxjs';
 import { notBlank, patternWithMessage, rangeWithMessage } from '@core/utils/field-validators.util';
 import type { ContextChange } from '@core/services/role-context.service';
 import { serverErrorText } from '@core/utils/server-field-error.util';
@@ -39,10 +39,9 @@ import {
 } from '../room.model';
 import { RoomService } from '../room.service';
 import { isStaleReply, sameHotel, withEditStamp } from '../../../shared/catalog-edit-stamp.util';
-import { loadAll } from '../../../shared/stable-load.util';
 import {
   buildCreatePayload, buildEditPayload, canApplyNextOrder, childRoleKeys, floorAfterZoneChange, gateItemsOf, gateKindsOf, gateLines, isDeactivating, mergeGateItems, nextOrderOf,
-  optionsOf, positiveIntOrNull, referenceRowsOf, referenceTotal, saveConfirmMode, summarizeGate, type ChildRoleKeys,
+  optionsOf, pickedLabelOf, positiveIntOrNull, referenceRowsOf, referenceTotal, saveConfirmMode, summarizeGate, type ChildRoleKeys, type PickedField,
 } from '../room.util';
 import { RoomConnectionBlockComponent } from '../blocks/room-connection-block.component';
 import { RoomNoteBlockComponent } from '../blocks/room-note-block.component';
@@ -177,7 +176,7 @@ export class RoomEditComponent
     this.service.delete(this.recordId).subscribe({ next: done, error: () => done(null) });
   };
 
-  /** Hộp đang THÊM MỚI (không có bản ghi): điền sẵn Thứ tự theo tầng, hiện gợi ý thiếu khu vực / loại phòng, khoá hai khối con. Hộp Sửa: nạp bản ghi, ô Mã khoá theo tham chiếu. */
+  /** Hộp đang THÊM MỚI (không có bản ghi): điền sẵn Thứ tự theo tầng, hiện gợi ý thiếu khu vực / loại phòng, KHÔNG vẽ hai khối con (một dòng gợi ý). Hộp Sửa: nạp bản ghi; ô Mã LUÔN khoá (R-02-05-13, kể cả phòng chưa có tham chiếu). */
   get isCreate(): boolean {
     return !this.data?.dto;
   }
@@ -248,8 +247,14 @@ export class RoomEditComponent
     }
   }
 
-  /** Khu vực · Tầng · Loại phòng của lần Lưu thêm mới vừa rồi, để chọn lại khi «Lưu và thêm mới» (nhập tiếp nhiều phòng cùng tầng, cùng loại). */
+  /**
+   * Khu vực · Tầng · Loại phòng của lần Lưu thêm mới vừa rồi, để chọn lại khi «Lưu và thêm mới» (nhập tiếp nhiều phòng cùng tầng, cùng loại). Nhớ THEO ID, không đối chiếu danh sách ban đầu: máy chủ chỉ trả tối đa 20 mục mỗi danh sách
+   * (`MaxOptions`), mục chọn bằng tìm kiếm có thể nằm ngoài — lọc qua danh sách ban đầu sẽ làm rơi nó (kéo theo Tầng + Thứ tự). Máy chủ vẫn kiểm lại khi Lưu.
+   */
   private keptForNext: { zoneId: number | null; floorId: number | null; roomTypeId: number | null } = { zoneId: null, floorId: null, roomTypeId: null };
+
+  /** Nhãn «Mã - Tên» của mục người dùng CHỌN ở mỗi ô, kèm Id (xem `rememberLabel`). Không xoá khi form về giá trị lúc mở: nhãn chỉ được dùng khi Id còn đúng giá trị đang chọn (`selectLabel`) — nên mục được chọn lại sau «Lưu và thêm mới» có nhãn ngay. */
+  private picked: Partial<Record<PickedField, { id: number; label: string }>> = {};
 
   /** Đặt giá trị một ô khi MÁY điền (không phải người dùng): không phát sự kiện, không đánh dấu `dirty` / `touched`. */
   private setQuietly(name: string, value: unknown): void {
@@ -257,25 +262,28 @@ export class RoomEditComponent
   }
 
   /**
-   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (ba khoá ngoại + Thứ tự TRỐNG) rồi CHỌN LẠI Khu vực · Tầng · Loại phòng vừa dùng (`keptForNext`; chỉ giữ mục còn nằm trong danh sách đang hiện — ô chọn mới có nhãn)
-   * và tính lại Thứ tự = số kế tiếp của tầng (GetNextOrder). Tầng không giữ được khi Khu vực không giữ được. Không giữ được Loại phòng ⇒ điền theo bộ lọc của lưới như lúc mở. Giá trị chọn lại KHÔNG đánh dấu `dirty` ⇒ đóng hộp ngay không bị hỏi bỏ thay đổi.
+   * Móc của lõi sau «Lưu và thêm mới» (chỉ Thêm): form về giá trị lúc mở (ba khoá ngoại + Thứ tự TRỐNG) rồi CHỌN LẠI Khu vực · Tầng · Loại phòng vừa dùng (`keptForNext`, THEO ID — không lọc qua danh sách ban đầu; nhãn lấy từ `picked` qua `[selectedLabel]`)
+   * và tính lại Thứ tự = số kế tiếp của tầng (GetNextOrder). Tầng chỉ giữ khi Khu vực được giữ. Không có Loại phòng để giữ ⇒ điền theo bộ lọc của lưới như lúc mở. Giá trị chọn lại KHÔNG đánh dấu `dirty` ⇒ đóng hộp ngay không bị hỏi bỏ thay đổi.
    * Tác dụng phụ: phát `zoneId$` (Khu vực không giữ được ⇒ null, ô Tầng nạp lại rỗng); GET /GetNextOrder khi giữ được Tầng.
    */
   afterResetForNext(): void {
     if (!this.isCreate) return;
     const { zoneId, floorId, roomTypeId } = this.keptForNext;
     const prefill = positiveIntOrNull(this.data?.prefillRoomTypeId);
-    forkJoin({ zones: this.zoneOptions$.pipe(take(1)), floors: this.floorOptions$.pipe(take(1)), types: this.roomTypeOptions$.pipe(take(1)) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ zones, floors, types }) => {
-      const zoneKept = zoneId !== null && zones.some((z) => z.id === zoneId) ? zoneId : null;
-      const floorKept = zoneKept !== null && floorId !== null && floors.some((f) => f.id === floorId) ? floorId : null;
-      const typeKept = [roomTypeId, prefill].find((id): id is number => id !== null && types.some((t) => t.id === id)) ?? null;
-      this.setQuietly('zoneId', zoneKept);
-      this.setQuietly('floorId', floorKept);
-      this.setQuietly('roomTypeId', typeKept);
-      this.zoneId$.next(zoneKept);
-      if (floorKept !== null) this.nextOrderRequest$.next(floorKept);
-      this.cdr.markForCheck();
-    });
+    const zoneKept = zoneId;
+    const floorKept = zoneKept !== null ? floorId : null;
+    const typeKept = roomTypeId;
+    this.setQuietly('zoneId', zoneKept);
+    this.setQuietly('floorId', floorKept);
+    this.setQuietly('roomTypeId', typeKept);
+    this.zoneId$.next(zoneKept);
+    if (floorKept !== null) this.nextOrderRequest$.next(floorKept);
+    if (typeKept === null && prefill !== null) {
+      this.roomTypeOptions$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((types) => {
+        if (types.some((t) => t.id === prefill) && !this.form.get('roomTypeId')?.value) { this.setQuietly('roomTypeId', prefill); this.cdr.markForCheck(); }
+      });
+    }
+    this.cdr.markForCheck();
   }
 
   /**
@@ -299,9 +307,9 @@ export class RoomEditComponent
 
   /**
    * Người dùng chọn / xoá Khu vực: ghi Id vào ô `zoneId` + đánh dấu đã sửa / đã chạm; ĐỔI sang khu vực khác ⇒ XOÁ lựa chọn Tầng (`floorAfterZoneChange`, decisions #11 / #18 — tầng cũ thuộc khu vực cũ) và nạp lại danh sách tầng theo khu vực mới.
-   * Tham số: `value` giá trị ô chọn phát ra (Id số, '' khi xoá). Tác dụng phụ: GET /SearchFloors (qua `zoneId$`).
+   * Tham số: `value` giá trị ô chọn phát ra (Id số, '' khi xoá); `shown` danh sách đang hiện của ô chọn (để nhớ nhãn mục vừa chọn — xem `rememberLabel`). Tác dụng phụ: GET /SearchFloors (qua `zoneId$`).
    */
-  onZonePicked(value: unknown): void {
+  onZonePicked(value: unknown, shown?: unknown): void {
     const zone = this.form.get('zoneId');
     const floor = this.form.get('floorId');
     if (!zone || !floor) return;
@@ -311,30 +319,44 @@ export class RoomEditComponent
     zone.markAsDirty();
     zone.markAsTouched();
     if (keptFloor !== positiveIntOrNull(floor.value)) { floor.setValue(keptFloor); floor.markAsDirty(); }
+    this.rememberLabel('zoneId', next, shown);
     this.zoneId$.next(next);
     this.cdr.markForCheck();
   }
 
-  /** Người dùng chọn / xoá Tầng: ghi Id vào ô `floorId`; chọn được tầng ở hộp THÊM ⇒ yêu cầu GetNextOrder để tính lại Thứ tự theo tầng mới (`applyNextOrder`). Tham số: `value` giá trị ô chọn phát ra. */
-  onFloorPicked(value: unknown): void {
+  /** Người dùng chọn / xoá Tầng: ghi Id vào ô `floorId`; chọn được tầng ở hộp THÊM ⇒ yêu cầu GetNextOrder để tính lại Thứ tự theo tầng mới (`applyNextOrder`). Tham số: `value` giá trị ô chọn phát ra; `shown` danh sách đang hiện của ô chọn (nhớ nhãn). */
+  onFloorPicked(value: unknown, shown?: unknown): void {
     const floor = this.form.get('floorId');
     if (!floor) return;
     const id = positiveIntOrNull(value);
     floor.setValue(id);
     floor.markAsDirty();
     floor.markAsTouched();
+    this.rememberLabel('floorId', id, shown);
     this.cdr.markForCheck();
     if (this.isCreate && id !== null) this.nextOrderRequest$.next(id);
   }
 
-  /** Người dùng chọn / xoá Loại phòng: ghi Id vào ô `roomTypeId` + đánh dấu đã sửa / đã chạm. Tham số: `value` giá trị ô chọn phát ra. */
-  onRoomTypePicked(value: unknown): void {
+  /** Người dùng chọn / xoá Loại phòng: ghi Id vào ô `roomTypeId` + đánh dấu đã sửa / đã chạm. Tham số: `value` giá trị ô chọn phát ra; `shown` danh sách đang hiện của ô chọn (nhớ nhãn). */
+  onRoomTypePicked(value: unknown, shown?: unknown): void {
     const ctrl = this.form.get('roomTypeId');
     if (!ctrl) return;
-    ctrl.setValue(positiveIntOrNull(value));
+    const id = positiveIntOrNull(value);
+    ctrl.setValue(id);
     ctrl.markAsDirty();
     ctrl.markAsTouched();
+    this.rememberLabel('roomTypeId', id, shown);
     this.cdr.markForCheck();
+  }
+
+  /**
+   * Nhớ nhãn «Mã - Tên» của mục vừa chọn (lấy từ danh sách đang hiện của ô chọn lúc chọn — `ct-select-for-api` đã gộp mục chọn vào đó) để `selectedLabel` có chữ khi mục KHÔNG nằm trong danh sách ban đầu
+   * (chọn bằng tìm kiếm, ngoài 20 mục đầu) — nhất là sau «Lưu và thêm mới», lúc ô được chọn lại bằng mã. Chọn mục không có nhãn / xoá lựa chọn ⇒ bỏ nhãn cũ của ô. Tham số: `field` ô; `id` Id vừa chọn; `shown` danh sách đang hiện.
+   */
+  private rememberLabel(field: PickedField, id: number | null, shown: unknown): void {
+    const label = id === null ? null : pickedLabelOf(shown, id);
+    if (id !== null && label !== null) this.picked[field] = { id, label };
+    else delete this.picked[field];
   }
 
   /** Câu lỗi dưới một ô chọn (`ct-select-for-api` KHÔNG phải CVA ⇒ phải truyền `[errorText]`): lỗi MÁY CHỦ đã đặt lên ô (khoá `server`) hoặc «bắt buộc» sau khi chạm ô; '' khi hợp lệ. Tham số: `name` tên ô trong form. */
@@ -354,20 +376,26 @@ export class RoomEditComponent
   /** Câu lỗi dưới ô Loại phòng (lỗi máy chủ hoặc «bắt buộc»); '' khi hợp lệ. */
   get roomTypeError(): string { return this.selectError('roomTypeId'); }
 
-  /** Tên hiển thị của giá trị ĐÃ LƯU (cho ô chọn hiện đúng tên trước khi danh sách nạp xong): chỉ khi ô vẫn giữ giá trị đã lưu; người dùng đổi sang giá trị khác ⇒ null (danh sách tự có mục mới). Tham số: `field` tên ô; `name` tên đã lưu. */
-  private savedLabel(field: 'zoneId' | 'floorId' | 'roomTypeId', name: string | undefined): string | null {
+  /**
+   * Nhãn DỰ PHÒNG của ô chọn (`[selectedLabel]` — chỉ dùng khi danh sách của ô không có mục đang chọn). Hộp SỬA: tên ĐÃ LƯU của dòng, chỉ khi ô vẫn giữ giá trị đã lưu (đổi sang giá trị khác ⇒ null, danh sách tự có mục mới).
+   * Hộp THÊM: nhãn lúc người dùng chọn (`picked`), chỉ khi Id còn đúng giá trị đang chọn — kể cả giá trị được chọn lại sau «Lưu và thêm mới». Tham số: `field` tên ô; `name` tên đã lưu (hộp Sửa).
+   */
+  private selectLabel(field: PickedField, name: string | undefined): string | null {
+    const current = positiveIntOrNull(this.form.get(field)?.value);
     const dto = this.data?.dto;
-    return dto && name && positiveIntOrNull(this.form.get(field)?.value) === dto[field] ? name : null;
+    if (dto) return name && current === dto[field] ? name : null;
+    const picked = this.picked[field];
+    return picked && picked.id === current ? picked.label : null;
   }
 
   /** Tên Khu vực đã lưu cho ô chọn hiện đúng tên trước khi danh sách nạp xong (null khi người dùng đã đổi khu vực). */
-  get zoneLabel(): string | null { return this.savedLabel('zoneId', this.data?.dto?.zoneName); }
+  get zoneLabel(): string | null { return this.selectLabel('zoneId', this.data?.dto?.zoneName); }
 
   /** Tên Tầng đã lưu cho ô chọn (null khi người dùng đã đổi tầng / khu vực). */
-  get floorLabel(): string | null { return this.savedLabel('floorId', this.data?.dto?.floorName); }
+  get floorLabel(): string | null { return this.selectLabel('floorId', this.data?.dto?.floorName); }
 
   /** Tên Loại phòng đã lưu cho ô chọn (null khi người dùng đã đổi loại phòng). */
-  get roomTypeLabel(): string | null { return this.savedLabel('roomTypeId', this.data?.dto?.roomTypeName); }
+  get roomTypeLabel(): string | null { return this.selectLabel('roomTypeId', this.data?.dto?.roomTypeName); }
 
   /** Hộp THÊM mà khách sạn CHƯA có khu vực / loại phòng đang Sử dụng (danh sách ban đầu rỗng SAU KHI nạp xong) ⇒ cờ để hiện gợi ý «hãy tạo … trước» (R-02-05-6). null = chưa biết (không nháy gợi ý khi đang nạp). */
   zonesEmpty: boolean | null = null;
@@ -425,7 +453,7 @@ export class RoomEditComponent
   }
 
   /**
-   * ERR-STATE của khoá lạc quan (A-140 C2): phòng đã bị người khác sửa / ngừng sử dụng hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»), NẠP LẠI bản ghi mới nhất (GetById — mốc mới, ô Mã theo tham chiếu mới)
+   * ERR-STATE của khoá lạc quan (A-140 C2): phòng đã bị người khác sửa / ngừng sử dụng hàng loạt / xoá sau lúc mở hộp ⇒ toast câu của máy chủ («… hãy tải lại rồi làm lại»), NẠP LẠI bản ghi mới nhất (GetById — mốc mới; ô Mã vẫn khoá)
    * và trả null (footer không toast «đã lưu», không đóng, không đặt lỗi dưới ô). Phòng đã bị xoá ⇒ GetById báo «Dữ liệu không tồn tại». Tham số: `res` phong bì của Edit. Tác dụng phụ: GET GetById.
    */
   private async reloadAfterStale(res: unknown): Promise<null> {

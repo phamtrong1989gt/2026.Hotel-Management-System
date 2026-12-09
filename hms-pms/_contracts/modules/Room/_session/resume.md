@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `b3b4e588bf669ba4`
+- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `3d3deda9647d79df`
 - Hiện trạng (2026-12-03, A-145 Lô 7): spec 5 tệp + PRD · BE 22 endpoint (6 tệp RoomService) · test BE 51 ca (`Modules/Room`) · FE màn `room` (27 tệp: M1 · M2 + 2 khối con · M3 · hộp hàng loạt · i18n vi/en) + node test `room-wiring` 29 ca · `room.util` 28 ca · `room-note-options` 12 ca · `room-connection-pick` 3 ca
 - A-145 đã sửa: bỏ `Room/Detail` khỏi sso-073 (+ khối «Gỡ Detail thừa» chưa chạy trên CSDL SSO); test nhật ký so `Action` + `ObjectId`; ô Mã khoá lại khi nạp lại thấy `referenceCount` > 0; hai khối con kiểm lại sau `await` (decisions #34)
 - Drift OPEN: 0

@@ -177,7 +177,10 @@ test('Hộp Sửa: Giá / Giá nhập / cờ kho khoá khi sửa, cờ kho KHÔN
   assert.match(edit, /serviceIds: \[\[\], \[Validators\.required, this\.serviceAvailableValidator\]\]/);
   assert.match(edit, /maximumInventory: \[null, \[inventoryValidator\('maximumInventory'\), maxNotBelowMinValidator\]\]/);
   // Dev 2026-12-09 (đợt «dễ nhập»): cờ kho = nút chọn tròn Có / Không (không nhóm nút liền khối), KHÔNG chọn sẵn; câu nhắc bắt buộc do `requiredWithMessage`; MỘT dòng giải thích cố định dưới ô.
-  assert.match(editHtml, /<ct-field type="radio" \[options\]="controlOptions\.useWarehouse" \[dataSource\]="yesNoOptions" \/>\s*<p class="g-field__note">\{\{ 'product\.note\.useWarehouse' \| translate \}\}<\/p>/);
+  // Ghi chú cố định = `[note]` của chính ct-field (lõi tự ẩn khi nhóm radio đang hiện lỗi) — KHÔNG còn khối `div.g-field` + `<p class="g-field__note">` làm tay (dev 2026-12-09, review độc lập).
+  assert.match(editHtml, /<ct-field type="radio" class="g-col-full" \[options\]="controlOptions\.useWarehouse" \[dataSource\]="yesNoOptions" \[note\]="'product\.note\.useWarehouse'" \/>/);
+  assert.doesNotMatch(editHtml, /g-field__note/, 'không còn ghi chú làm tay');
+  assert.doesNotMatch(editHtml, /<div class="g-field[^"]*">\s*<ct-field type="radio"/, 'không bọc radio bằng div.g-field tay');
   assert.match(edit, /useWarehouse: \[\{ value: null, disabled: editing \}, \[Validators\.required, requiredWithMessage\('product\.useWarehouseRequired'\)\]\]/);
   assert.doesNotMatch(edit, /useWarehousePending/);
   assert.doesNotMatch(editHtml, /ct-field type="choice"/);
@@ -196,8 +199,11 @@ test('Bố cục «dễ nhập» (dev 2026-12-09): ô hay gõ đứng đầu đ�
   assert.ok(at('controlOptions.price') < at('sectionServices') && at('controlOptions.useWarehouse') < at('sectionServices'), 'Giá · Giá nhập · cờ kho thuộc nhóm Thông tin chính');
   assert.match(editHtml, /<ct-textbox \[options\]="controlOptions\.code" \[prefixIcon\]="isCreate \? 'tag' : 'lock'" \/>/);
   assert.match(edit, /if \(!this\.isCreate\) this\.form\.get\('code'\)\?\.disable\(\{ emitEvent: false \}\);/);
-  // Ghi chú ô Đơn vị khi bị khoá chạy kiểu `float` (một dòng, không đẩy cao hàng) — hộp Sửa không đổi chiều cao sau khi mở.
-  assert.match(editHtml, /controlOptions\.unitId" \[dataSource\]="unitOptions" \[note\]="unitNote" noteMode="float"/);
+  // Ghi chú ô Đơn vị: câu KHOÁ ngắn chạy `float` (một dòng, không đẩy cao hàng — hộp Sửa không đổi chiều cao sau khi mở); hai câu LỖI dài chạy `warn` (không bị cắt) — chọn theo `unitNoteMode`
+  // (HÀNH VI của getter: product-add-next.test.mjs).
+  assert.match(editHtml, /controlOptions\.unitId" \[dataSource\]="unitOptions" \[note\]="unitNote" \[noteMode\]="unitNoteMode"/);
+  assert.doesNotMatch(editHtml, /noteMode="float"/, 'không còn ép float cho cả hai câu lỗi dài');
+  assert.match(bodyOf(edit, 'get unitNoteMode\\(\\)', '  '), /return this\.unitLoadFailed \|\| this\.unitLock === 'unknown' \? 'warn' : 'float';/);
   // «Lưu và thêm mới»: nhớ ĐÚNG hai thứ (Đơn vị · Dịch vụ liên kết) ở lần Lưu hợp lệ; Mã · Tên · Giá · Giá nhập · cờ kho để trống (cờ kho bắt buộc chọn, KHÔNG điền sẵn).
   assert.match(bodyOf(edit, 'override saveApi = \\(', '  '), /if \(!this\.form\?\.valid\) return this\.errorResult\([^\n]*\n\s*this\.keptForNext = \{ unitId: numOrNull\(this\.form\.get\('unitId'\)\?\.value\), serviceIds: serviceIdsOf\(this\.form\.get\('serviceIds'\)\?\.value\) \};/);
   const next = bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  ');

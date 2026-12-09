@@ -211,7 +211,7 @@ export class RoomRangeComponent
     return span ? this.translate.instant('room.range.span', { first: span.first, last: span.last, n: span.count }) : '';
   }
 
-  /** Nút «Xem trước» mở khi form hợp lệ, thân lệnh trong miền (`isRangePayloadValid`) và không đang gọi máy chủ. Máy chủ kiểm lại. */
+  /** Điều kiện để «Xem trước» ĐI TIẾP: form hợp lệ, thân lệnh trong miền (`isRangePayloadValid`), không đổi khách sạn, không đang gọi máy chủ. KHÔNG dùng để khoá nút (chuẩn lõi — nút chỉ khoá khi `hotelChanged`); chưa đủ ⇒ `preview()` hiện mọi lỗi + nhảy tới ô lỗi đầu. Máy chủ kiểm lại. */
   get canPreview(): boolean {
     return !this.hotelChanged && this.form.valid && isRangePayloadValid(this.payload()) && !this.busy;
   }

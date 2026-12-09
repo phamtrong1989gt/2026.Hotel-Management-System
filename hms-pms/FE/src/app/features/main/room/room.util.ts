@@ -145,6 +145,23 @@ export function optionsOf<T extends { id: number; code: string; name: string; di
   return out;
 }
 
+/** Ba ô chọn của hộp Phòng mà «Lưu và thêm mới» nhớ lại (Khu vực · Tầng · Loại phòng). */
+export type PickedField = 'zoneId' | 'floorId' | 'roomTypeId';
+
+/**
+ * Nhãn «Mã - Tên» của mục có Id `value` trong `items` — danh sách ĐANG HIỆN của ô chọn lúc người dùng chọn (kết quả tìm gần nhất, đã gồm mục vừa chọn). Cùng luật chọn chữ với ô chọn của lõi (`displayName` → `fullName` → `name`).
+ * Dùng để nhớ nhãn mục chọn bằng tìm kiếm (có thể nằm ngoài 20 mục đầu của danh sách ban đầu) rồi đưa vào `[selectedLabel]` khi hộp chọn lại nó sau «Lưu và thêm mới». Tham số: `items` danh sách đang hiện; `value` Id đã chọn.
+ * Trả về: nhãn, hoặc null khi không thấy mục / mục không có chữ.
+ */
+export function pickedLabelOf(items: unknown, value: unknown): string | null {
+  const id = positiveIntOrNull(value);
+  if (id === null || !Array.isArray(items)) return null;
+  const hit = items.find((x) => x !== null && typeof x === 'object' && positiveIntOrNull((x as { id?: unknown }).id) === id) as { displayName?: unknown; fullName?: unknown; name?: unknown } | undefined;
+  if (!hit) return null;
+  const label = [hit.displayName, hit.fullName, hit.name].find((t): t is string => typeof t === 'string' && t.trim() !== '');
+  return label ?? null;
+}
+
 /** Lần Lưu này có phải ĐANG tắt Trạng thái không (bật → tắt): giá trị đã LƯU là bật (đúng `true`) VÀ giá trị mới là tắt (đúng `false`); giá trị lạ ⇒ false. Tham số: `saved` Trạng thái đã lưu; `next` Trạng thái trong form. */
 export function isDeactivating(saved: unknown, next: unknown): boolean {
   return saved === true && next === false;
@@ -270,7 +287,7 @@ function intInRange(v: number | null, min: number, max: number): boolean {
   return v !== null && Number.isInteger(v) && v >= min && v <= max;
 }
 
-/** Thân lệnh Tạo theo dải có HỢP LỆ không (mở khoá nút «Xem trước»; R-02-05-21/22): ba khoá ngoại có, tiền tố ≤ 40, Số bắt đầu ≥ 0, Số lượng 1–1000, Bước nhảy ≥ 1, Số chữ số 1–20. Máy chủ kiểm lại. Tham số: `p`. Trả về: true khi hợp lệ. */
+/** Thân lệnh Tạo theo dải có HỢP LỆ không (điều kiện cho «Xem trước» đi tiếp — nút KHÔNG khoá theo lỗi, chuẩn lõi; R-02-05-21/22):ba khoá ngoại có, tiền tố ≤ 40, Số bắt đầu ≥ 0, Số lượng 1–1000, Bước nhảy ≥ 1, Số chữ số 1–20. Máy chủ kiểm lại. Tham số: `p`. Trả về: true khi hợp lệ. */
 export function isRangePayloadValid(p: RoomRangePayload): boolean {
   const L = ROOM_RANGE_LIMITS;
   return p.zoneId !== null && p.floorId !== null && p.roomTypeId !== null

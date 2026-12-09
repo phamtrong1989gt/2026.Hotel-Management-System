@@ -198,7 +198,7 @@ test('decisions #11 / #18: ba ô chọn dùng ct-select-for-api + [errorText]; T
   assert.equal((editHtml.match(/<ct-select-for-api/g) ?? []).length, 3);
   assert.match(editHtml, /\[dataSource\]="floorApiUrl"/);
   assert.ok(!/dependsOn|type="select-api"/.test(editHtml + rangeHtml), 'ct-field select-api không nối errorText; dependsOn chỉ cho select / multi-select');
-  const zone = bodyOf(edit, 'onZonePicked\\(value: unknown\\): void', '  ');
+  const zone = bodyOf(edit, 'onZonePicked\\(value: unknown, shown\\?: unknown\\): void', '  ');
   assert.match(zone, /floorAfterZoneChange\(zone\.value, next, floor\.value\)/);
   assert.match(zone, /this\.zoneId\$\.next\(next\)/);
   assert.match(service, /floorSearchUrl\(zoneId: number \| null\): string \{\s*return zoneId \? `\$\{this\.url\}\/SearchFloors\?zoneId=\$\{zoneId\}`/);
@@ -225,17 +225,25 @@ test('R-02-05-13 ô Mã (dev 2026-12-09): Sửa KHOÁ ngay khi mở (trước in
 
 test('M2a Xoá: footer chuẩn + [beforeDelete]="checkDelete" (deleteGate đếm CountReferences) + confirmMessage; Thêm mới ⇒ chặn (chưa có Id); lưu xong đóng hộp, nhảy tới ô lỗi', () => {
   assert.match(editHtml, /<g-dialog-footer [^>]*\[beforeDelete\]="checkDelete"[^>]*\[confirmMessage\]="deleteConfirmMessage"[^>]*\[saveApi\]="saveApi" \[jumpToInvalid\]="true"/);
-  // UL22 (lõi 2026-11-30): đủ nút — KHÔNG ẩn nút phụ. «Lưu và thêm mới» (dev 2026-12-09, đợt «dễ nhập») ⇒ chọn lại Khu vực · Tầng · Loại phòng vừa dùng (chỉ giữ mục còn trong danh sách đang hiện),
-  // Tầng không giữ được khi Khu vực không giữ được; không giữ được Loại phòng ⇒ điền theo bộ lọc của lưới như lúc mở; giữ được Tầng ⇒ tính lại Thứ tự kế tiếp (GetNextOrder).
+  // UL22 (lõi 2026-11-30): đủ nút — KHÔNG ẩn nút phụ. «Lưu và thêm mới» (dev 2026-12-09, đợt «dễ nhập») ⇒ chọn lại Khu vực · Tầng · Loại phòng vừa dùng THEO ID (KHÔNG lọc qua danh sách ban đầu — máy chủ chỉ trả 20 mục mỗi danh sách,
+  // mục chọn bằng tìm kiếm nằm ngoài; review độc lập 2026-12-09), nhãn qua `[selectedLabel]`; Tầng chỉ giữ khi Khu vực được giữ; không có Loại phòng để giữ ⇒ điền theo bộ lọc của lưới như lúc mở; giữ được Tầng ⇒ tính lại Thứ tự (GetNextOrder).
+  // HÀNH VI (không chỉ chuỗi): room-add-next.test.mjs.
   assert.doesNotMatch(editHtml, /hideSaveNew/);
   const resetNext = bodyOf(edit, 'afterResetForNext\\(\\): void \\{', '  ');
   assert.match(resetNext, /if \(!this\.isCreate\) return;\s*const \{ zoneId, floorId, roomTypeId \} = this\.keptForNext;/);
-  assert.match(resetNext, /const zoneKept = zoneId !== null && zones\.some\(\(z\) => z\.id === zoneId\) \? zoneId : null;/);
-  assert.match(resetNext, /const floorKept = zoneKept !== null && floorId !== null && floors\.some\(\(f\) => f\.id === floorId\) \? floorId : null;/);
-  assert.match(resetNext, /\[roomTypeId, prefill\]\.find\(\(id\): id is number => id !== null && types\.some\(\(t\) => t\.id === id\)\) \?\? null/);
+  assert.match(resetNext, /const zoneKept = zoneId;/);
+  assert.match(resetNext, /const floorKept = zoneKept !== null \? floorId : null;/);
+  assert.match(resetNext, /const typeKept = roomTypeId;/);
+  assert.doesNotMatch(resetNext, /zones\.some|floors\.some|forkJoin|floorOptions\$|zoneOptions\$/,'không còn lọc qua danh sách ban đầu (tối đa 20 mục) — mục chọn bằng tìm kiếm không được rơi');
+  assert.match(resetNext, /if \(typeKept === null && prefill !== null\) \{\s*this\.roomTypeOptions\$\.pipe\(take\(1\)/, 'không có Loại phòng để giữ ⇒ bộ lọc của lưới');
   for (const f of ['zoneId', 'floorId', 'roomTypeId']) assert.match(resetNext, new RegExp(`this\\.setQuietly\\('${f}', \\w+\\)`), `${f} chọn lại không đánh dấu dirty`);
   assert.match(resetNext, /this\.zoneId\$\.next\(zoneKept\);\s*if \(floorKept !== null\) this\.nextOrderRequest\$\.next\(floorKept\);/);
   assert.doesNotMatch(resetNext, /'order'/, 'Thứ tự KHÔNG chép lại — máy tính số kế tiếp của tầng');
+  // Nhãn của mục chọn bằng tìm kiếm: ba ô khai `#…Sel` và truyền `displayItems` cho hàm chọn; `[selectedLabel]` vẫn là MỘT cơ chế dự phòng (không dựng cơ chế thứ hai).
+  for (const [ref, handler] of [['zoneSel', 'onZonePicked'], ['floorSel', 'onFloorPicked'], ['roomTypeSel', 'onRoomTypePicked']]) {
+    assert.ok(editHtml.includes(`#${ref} `) && editHtml.includes(`(valueChange)="${handler}($event, ${ref}.displayItems)"`), `${handler} nhận danh sách đang hiện của ô`);
+  }
+  assert.doesNotMatch(edit, /import \{ loadAll \}/, 'import `loadAll` thừa (chỉ room-edit-open.util.ts dùng)');
   assert.match(bodyOf(edit, 'private setQuietly\\(', '  '), /setValue\(value, \{ emitEvent: false \}\)/);
   assert.match(editHtml, /\[roleDelete\]="data\.roleKey\.Delete" \[roleEdit\]="data\.roleKey\.Edit"/);
   assert.match(edit, /this\.refConfirm\.deleteGate\(\{ countApi: \(\) => this\.service\.countReferences\(id\), blockedKey: 'room\.deleteBlocked' \}\)/);
