@@ -19,18 +19,16 @@
 ## Trạng thái hiện tại
 
 - Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `04596a720f720161`
-- Đã sinh: spec 6 tệp · BE 37 tệp mới (+3 dòng DI PmsModule; 2026-12-06 thêm `GetSummary.DisplayTotals`) · sso-107 · test BE RoomPlan 68 ca · FE `features/main/room-plan` đã chốt UI + chuyển sang màn thật (test FE 140 ca; history dòng VIBE 2026-12-06)
+- Đã sinh: spec 6 tệp · BE 37 tệp mới (+3 dòng DI PmsModule; 2026-12-06 thêm `GetSummary.DisplayTotals`) · sso-107 · test BE RoomPlan 68 ca · FE `features/main/room-plan` đã chốt UI + chuyển sang màn thật (test FE room-plan 431 ca (2026-12-09); history dòng VIBE 2026-12-06)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
 - VIBE 2026-12-04 (spec + FE, chưa ghi history — điều phối ghi): decisions #11 ĐỔI = đã chốt — giá tay M5 cần `Reservation/SetManualPrice` (máy chủ chặn MANUAL_PRICE_FORBIDDEN; FE ẩn ô khi thiếu quyền, lỗi về ⇒ câu i18n dưới công tắc); test room-plan util + wiring 25 ca.
 
 ## Việc kế tiếp
 
-- **2026-12-09: quét giờ + hộp «Tạo đơn» theo bố cục «Thêm mới» XONG (decisions #27, #28; history có đủ); chưa commit.** DEV thử trên trình duyệt thật: kéo giờ, hộp Tạo đơn vừa khung 1366×768, đóng hộp chưa sửa không hỏi «bỏ thay đổi».
-- **2026-12-09: hộp «Chi tiết phòng» theo bản mẫu dev duyệt XONG (decisions #29, ui-design mục 11; spec + FE; rà độc lập, sửa 8/9 điểm nhỏ; history đã ghi, S4 thiếu «review» vì BE không đổi); chưa commit.**
-- **2026-12-09: hộp «Cập nhật buồng phòng» theo bản mẫu dev duyệt + sửa hai lỗi lưu XONG (decisions #30, #31 sau rà độc lập, ui-design mục 12; FE + spec; history CHỜ điều phối ghi); chưa commit.**
-- **2026-12-09: hộp «Kết quả đặt buồng phòng hàng loạt» theo bản mẫu dev duyệt + sửa lỗi hộp cũ XONG (decisions #32, ui-design mục 13; FE + spec; bản mẫu đã xoá; rà độc lập: 2 blocker + 2 major + 6 minor đã sửa (decisions #33), chờ rà lại; history CHỜ điều phối ghi); chưa commit.**
-- Kế tiếp: dev xem hộp Chi tiết phòng, hộp buồng phòng (hai lối mở) và hộp kết quả lô trên trình duyệt thật. Còn mở: bỏ hai endpoint `GetCreateContext` / `SearchPartners` không còn gọi; «Theo giờ» chưa khoá khi khách sạn chưa gán dịch vụ giờ.
+- **2026-12-09: quét giờ + bốn hộp con theo bản mẫu dev duyệt XONG, ĐÃ COMMIT `be7ae23` (đã lên origin):** hộp «Tạo đơn» (decisions #27, #28), «Chi tiết phòng» (#29, ui-design mục 11), «Cập nhật buồng phòng» (#30, #31, mục 12), «Kết quả đặt buồng phòng hàng loạt» (#32–#34, mục 13; bản mẫu đã xoá). Rà độc lập nhiều lượt, đã sửa hết blocker / major; history đã ghi đủ (S4 thiếu «review» vì BE không đổi).
+- **2026-12-09 (vòng 2): rà theo yêu cầu + ca biên rồi sửa 6 lỗi nhỏ phía giao diện, ĐÃ COMMIT `c88284e` (chưa push)** — decisions #35, A-162: ghi chú ≤ 500 đếm sau cắt đầu cuối; khung theo giờ lấy ngày hệ thống của hộp; Lưu khi giờ còn 00:00 kiểm lại phòng trên đúng khung đã đổi (nhịp gộp 400 ms bỏ khi đã có lượt kiểm trực tiếp; không kiểm sau khi lệnh tạo đã phát). Rà lại: PASS-WITH-WARN (0 blocker, 0 major, 3 minor → backlog). CHƯA xem trên trình duyệt thật.
+- Kế tiếp: dev xem hộp Tạo đơn (Lưu khi giờ 00:00, dán ghi chú dài), Chi tiết phòng, hộp buồng phòng (hai lối mở) và hộp kết quả lô trên trình duyệt thật. Còn mở: bỏ hai endpoint `GetCreateContext` / `SearchPartners` không còn gọi; «Theo giờ» chưa khoá khi khách sạn chưa gán dịch vụ giờ.
 - DEV: xem lại popover lọc trạng thái Lịch (backlog).
 - Nợ UI mở: UI-05-01-D1 (Shift+mũi tên), UI-05-01-D2 (tách tệp lớn) — xem `backlog.md`; kiểm thật các ca chưa có dữ liệu dev (phòng Hỏng, ERR-DAY, > 50 phòng…).
 - #14 (Reservation #115) và #13 (Reservation #110): hộp Tạo đơn M5 đã đủ trong history cũ; decisions #4 chờ coder chốt (Reservation backlog #95 nói đã lỗi thời).

@@ -19,15 +19,15 @@
 ## Trạng thái hiện tại
 
 - Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `b90a387fbd6e00a5`
-- Đã sinh: spec 6 tệp · BE 42 tệp (+ 2 tệp nối) · FE 11 tệp (+ route) · test BE 12 tệp · test FE 3 tệp (28 ca) · SQL sso-105
+- Đã sinh: spec 6 tệp · BE 42 tệp (+ 2 tệp nối) · FE 11 tệp (+ route) · test BE 12 tệp · test FE housekeeping-* 86 ca (2026-12-09) · SQL sso-105
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 3 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
-- (FIX 2026-12-09, decisions #18) Hộp lô: mã yêu cầu theo nội dung, mất phản hồi, phòng đã đổi sau lô — chờ rà độc lập rồi điều phối ghi dòng history; CHƯA xem trên trình duyệt thật.
-- (FIX 2026-12-09, decisions #19; RoomPlan #34) Đã sửa 7 điểm của bản rà độc lập ở hộp lô và cùng luật cho Sơ đồ phòng; chờ điều phối ghi history; CHƯA xem trên trình duyệt thật.
-- (FIX 2026-12-09, decisions #20) Hộp sửa một phòng: không đè ghi chú, nút «Lưu» giữ hộp đúng — chờ rà độc lập rồi điều phối ghi history; CHƯA xem trên trình duyệt thật.
+- (FIX 2026-12-09, decisions #18–#20) Hộp lô (mã yêu cầu theo nội dung, mất phản hồi, phòng đã đổi sau lô, thông báo lỗi) và hộp sửa một phòng (không đè ghi chú, «Lưu» giữ hộp đúng): rà độc lập hai lượt, đã sửa; ĐÃ COMMIT `be7ae23` (đã lên origin).
+- (FIX 2026-12-09 vòng 2, decisions #21, A-162) Rà theo yêu cầu + ca biên rồi sửa 3 lỗi: bấm đúp «Tiếp tục» một hộp xác nhận; chưa có ngày hệ thống thì «Xác nhận» khoá kèm lý do; nút MỚI «Tải lại kết quả» (chỉ đọc) khi lô lớn còn «Đang chạy» (backlog #14). Rà lại: PASS-WITH-WARN (0 blocker, 0 major, 5 minor → backlog). ĐÃ COMMIT `c88284e` (chưa push). CHƯA xem trên trình duyệt thật, chưa thử cổng 504 thật.
+- CẦN DEV QUYẾT (backlog 2026-12-09 «rà độc lập vòng 2»): phạm vi «Lịch sử» của lô (`BatchOperation`); máy chủ có từ chối cùng mã khác nội dung (`REQUEST_ID_CONFLICT`); `ExpectedDate` lúc mở hay lúc xác nhận; có cần nút gỡ lô kẹt «Đang chạy» ở bước Kết quả.
 - (RoomPlan 2026-12-06) Sơ đồ phòng đã gọi API Housekeeping ở màn thật; chỉ cần nhớ báo RoomPlan khi đổi QuickUpdate / BatchUpdate / BatchRetry / BatchResume.
 - Review độc lập (`pt-rev`) rồi điều phối ghi dòng GEN; nối bên nhận EV-27 khi #28 phát (backlog).
 
