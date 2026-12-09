@@ -21,6 +21,7 @@ import { RESERVATION_STATUS, ReservationRoomDTO, ReservationRoomSaveResultDTO } 
 import { RESERVATION_REASON_MAX, ReservationBillDTO, ReservationCheckOutPrecheckDTO } from '../reservation.edit.model';
 import { buildCheckOut, dayOf, needsEarlyReason, nonZeroBills, stampChanged } from '../reservation.edit.util';
 import { toStamp } from '../reservation.form.util';
+import { withDisabled } from '../reservation.create.util';
 import { ReservationService } from '../reservation.service';
 import { takeReady } from '../../../shared/stable-load.util';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';
@@ -251,6 +252,11 @@ export class ReservationCheckOutFormComponent extends ReservationWriteBase imple
     if (!p.canSameDayCheckout || !this.canShorten) sameDay.disable({ emitEvent: false }); else sameDay.enable({ emitEvent: false });
     const early = this.form.get('earlyReason')!;
     if (this.canShorten) early.enable({ emitEvent: false }); else early.disable({ emitEvent: false });   // thiếu quyền ⇒ ô khoá + câu trong hộp rời sớm (A5)
+    // Ô của lõi mở / khoá control theo `options.disabled` lúc được DỰNG (ô vẽ SAU lượt nạp này) ⇒ ghi khoá cả vào options, không thì ba dòng trên bị mở lại (ô khoá vẫn gõ được; máy chủ mới từ chối).
+    for (const [name, locked] of [['actualCheckOutTime', !!p.actualTimeLocked], ['sameDayCheckout', !p.canSameDayCheckout || !this.canShorten], ['earlyReason', !this.canShorten]] as const) {
+      const options = this.controlOptions?.[name];
+      if (options) this.controlOptions[name] = withDisabled(options, locked);
+    }
   }
 
   /** Validator ô Giờ trả thực tế: thiếu / sau hiện tại / trước giờ nhận thực tế ⇒ lỗi mang câu đỏ trên ô (R-06-07-7 giữ giới hạn — decisions #101). */

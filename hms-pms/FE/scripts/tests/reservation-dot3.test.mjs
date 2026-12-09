@@ -27,6 +27,7 @@ const BOXES = {
   import: ['import-guests', 'reservation-import-guests-form'],
   result: ['batch', 'reservation-batch-result'],
   detail: ['detail', 'reservation-detail'],
+  checkout: ['check-out', 'reservation-check-out-form'],
 };
 const html = (key) => code(raw(BOXES[key][0], `${BOXES[key][1]}.component.html`));
 const ts = (key) => code(raw(BOXES[key][0], `${BOXES[key][1]}.component.ts`));
@@ -377,6 +378,29 @@ test('Sửa đơn chỉ xem: khoá ghi vào options của MỌI ô (lõi mở l�
   assert.deepEqual(run({ readOnly: true, isHold: true }), all(() => true));
   assert.deepEqual(run({ readOnly: false, isHold: true }), all(() => false));
   assert.deepEqual(run({ readOnly: false, isHold: false }), all((n) => n === 'holdUntil'));
+});
+
+test('Check-out: khoá giờ trả thực tế / «ra trong ngày» / lý do rời sớm ghi cả vào options (lõi mở lại control theo options lúc dựng ô)', () => {
+  const names = ['actualCheckOutTime', 'sameDayCheckout', 'earlyReason'];
+  const run = (precheck, canShorten) => {
+    const controls = {};
+    const control = (name) => (controls[name] ??= { value: null, disabled: false, setValue(v) { this.value = v; }, enable() { this.disabled = false; }, disable() { this.disabled = true; } });
+    const x = box('checkout', ['private fill('], {
+      nonZeroBills: (list) => list ?? [], toStamp: () => '2026-12-05T12:00', timeOfStamp: () => '12:00', withDisabled: real.withDisabled,
+    }, {
+      bills: [], defaultActual: null, actualEdited: false, canShorten, form: { get: control },
+      controlOptions: Object.fromEntries(names.map((n) => [n, { key: n, disabled: false }])),
+    });
+    x.fill({ bills: [], defaultCheckOutTime: '2026-12-05T12:00', canSameDayCheckout: true, actualTimeLocked: false, ...precheck });
+    return { options: Object.fromEntries(names.map((n) => [n, x.controlOptions[n].disabled])), controls: Object.fromEntries(names.map((n) => [n, control(n).disabled])) };
+  };
+  const open = run({}, true);
+  assert.deepEqual(open.options, { actualCheckOutTime: false, sameDayCheckout: false, earlyReason: false });
+  assert.deepEqual(run({ actualTimeLocked: true }, true).options, { actualCheckOutTime: true, sameDayCheckout: false, earlyReason: false }, 'đã có tiền giờ / phụ phí ⇒ chỉ khoá giờ trả');
+  assert.deepEqual(run({}, false).options, { actualCheckOutTime: false, sameDayCheckout: true, earlyReason: true }, 'thiếu quyền rút ngày trả ⇒ khoá công tắc và lý do');
+  assert.deepEqual(run({ canSameDayCheckout: false }, true).options, { actualCheckOutTime: false, sameDayCheckout: true, earlyReason: false }, 'không có «ra trong ngày» ⇒ công tắc khoá');
+  const locked = run({ actualTimeLocked: true }, false);
+  assert.deepEqual(locked.controls, { actualCheckOutTime: true, sameDayCheckout: true, earlyReason: true }, 'control vẫn khoá như trước');
 });
 
 test('Hộp khách và Nhập khách — ngOnInit() dựng dải', () => {

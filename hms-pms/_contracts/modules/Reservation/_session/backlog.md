@@ -250,4 +250,4 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] UI-06-13-5 / -8 / -9 chưa làm (dev chốt không làm ở đợt này).
 - [ ] Lõi (đã đi vòng): `ct-field type="radio"` chưa vẽ ⓘ chú thích và dấu *; câu lỗi dài của `g-errors-inline` không đẩy hàng dưới.
 - [x] Sửa đơn chỉ xem vẫn gõ được ô chữ / ghi chú / công tắc / ngày giờ — XONG 2026-12-09: khoá ghi cả vào `options.disabled` của ô (`withDisabled`) trong `load()` của hộp Sửa đơn; có test. Chưa xem trên màn thật (dữ liệu dev không có đơn chỉ xem).
-- [ ] CÙNG NGUYÊN NHÂN ở hộp Check-out (`fill()` gọi `disable()` trước khi ô được dựng): «Giờ trả thực tế» (đã có tiền giờ / phụ phí), «Rời sớm» và «Lý do» (thiếu quyền rút ngày trả) vẫn gõ được; máy chủ chặn (`ACTUAL_TIME_INVALID`) nên chỉ là giao diện cho gõ rồi bị từ chối. Sửa bằng `withDisabled` như Sửa đơn — chờ dev bảo.
+- [x] Hộp Check-out: «Giờ trả thực tế» (đã có tiền giờ / phụ phí), «Ra trong ngày» và «Lý do rời sớm» (thiếu quyền rút ngày trả) bị lõi mở lại khi dựng ô — XONG 2026-12-09: `fill()` ghi khoá cả vào `options.disabled` (`withDisabled`); có test. Chưa xem trên màn thật (dữ liệu dev chưa có phòng đang ở để mở Check-out).
