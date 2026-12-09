@@ -17,19 +17,23 @@ Máy chủ KHÔNG so ghi chú (chỉ so trạng thái khi lệnh đổi trạng 
 ## K65 — Lô (BatchUpdate / BatchRetry / BatchResume) — SM-09
 ```
 BatchUpdate(RequestId, Target, ExpectedDate, Items)
+  RequestId đã dùng cho NỘI DUNG khác ─▶ REQUEST_ID_CONFLICT, không ghi gì (kiểm TRƯỚC khi phát lại): lô đã lưu dưới mã (kể cả «mã#k») có đích khác, hoặc tập phòng khác (không theo thứ tự, gộp mọi lô con), hoặc mã của lô module khác. KHÔNG so ExpectedDate / giá trị mong đợi từng phòng (Tiếp tục đổi ngày của lô; phát lại hợp lệ mang ngày mới)
   CommandRequest(RequestId) = OK ─▶ ERR-DUP: trả bảng gộp hiện có
   phòng ngoài khách sạn ─▶ 403 (không tạo lô)
   sắp theo Code (Ordinal) → chia lô CF-10 → lô k mang RequestId (k=1) | RequestId#k (k>1); lô đã có ⇒ dùng lại (gửi lại)
   mỗi lô Running: mỗi dòng NotProcessed chưa có mã (theo ItemNo, nhóm CF-11):
      ngày hệ thống != ExpectedDate ─▶ dòng này + mọi dòng chưa chạy của lô này và các lô sau: NotProcessed «ERR-DAY»; các lô đó StoppedByDayError
      TX-12: inactive ⇒ Skipped ROOM_INACTIVE · đã ở đích ⇒ Skipped NO_CHANGE · đang lưu != Expected ⇒ Error ERR-STATE · bận ⇒ Error ERR-BUSY · còn lại ⇒ Processed (+ EV-16 mang BatchId)
-  lô kết thúc: có Error ⇒ CompletedWithErrors, không ⇒ Completed  → EV-26 + nhật ký tóm tắt (đối tượng BatchOperation)
+  lô kết thúc: có Error ⇒ CompletedWithErrors, không ⇒ Completed  → EV-26 + nhật ký tóm tắt (đối tượng «Housekeeping», Id «BatchOperation:{Id lô}» — nằm trong «Lịch sử» của màn, UI-05-03-9)
   mọi lô đã ở trạng thái cuối khác StoppedByDayError ⇒ lưu CommandRequest OK (RequestId)
 BatchRetry: lô Completed* có dòng Error → dòng Error chạy lại (Running), giữ ExpectedDate của lô
+  RequestId của lệnh đã có kết quả lưu thuộc ý định gốc KHÁC ─▶ REQUEST_ID_CONFLICT (cũng áp cho BatchResume)
+  lô «Đang chạy» KẸT (nhịp gần nhất của MỌI lô con cũ hơn 2 × (CF-31 + 5 s) — xét theo cả ý định, không theo từng lô con): gỡ TRƯỚC khi kiểm BATCH_RUNNING — dòng «Chưa xử lý» chưa có mã ⇒ Error ERR-ROW (riêng dòng của phòng KHÔNG CÒN — Xoá phòng xoá thật khi chưa có tham chiếu, dòng lô không tính vào đếm — hoặc ngoài tập hiển thị ⇒ Skipped NOT_FOUND như lúc chạy dòng, vì giao diện không có «trạng thái hiện tại» của phòng đó để gửi và Lỗi sẽ kẹt ITEMS_INCOMPLETE mãi), lô khép (EV-26 + nhật ký tóm tắt), rồi chạy dòng lệnh gửi lên; dòng ĐÃ có kết quả không chạy lại (lessons #26). Còn nhịp mới ⇒ BATCH_RUNNING, không đổi gì
+  «Gỡ lô kẹt và chạy tiếp» (FE) = BatchRetry với mã gốc, gửi dòng Lỗi + dòng chưa chạy của lô Đang chạy (đủ giá trị đang hiện, tránh ITEMS_INCOMPLETE); chỉ mời sau «Tải lại kết quả» mà bảng vẫn Đang chạy
 BatchResume: lô StoppedByDayError → ngày hệ thống == ExpectedDate của lệnh (ngày mới) → ExpectedDate := ngày mới, Running, chạy dòng «ERR-DAY»
 ```
 Trạng thái đích của lô = hậu tố của `OperationType` «HousekeepingStatus.<đích>» (decisions #3).
-Máy chủ KHÔNG so nội dung của một `RequestId` đã dùng ⇒ giao diện sinh mã theo NỘI DUNG gửi; mất phản hồi giữ mã, bảng phát lại có phòng đã đổi tiếp chỉ BÁO (R-05-03-20, decisions #18).
+Máy chủ so nội dung của `RequestId` đã dùng chỉ ở mức ĐÍCH + TẬP PHÒNG (xem trên); giao diện vẫn sinh mã theo NỘI DUNG gửi (đích · ngày · giá trị mong đợi); mất phản hồi giữ mã, bảng phát lại có phòng đã đổi tiếp chỉ BÁO (R-05-03-20, decisions #18). REQUEST_ID_CONFLICT ở giao diện = lỗi RÕ (không ghi gì): báo lý do, đóng ý định (lần «Xác nhận» sau là mã mới), không toast xanh, không «chưa rõ kết quả», không gửi lại cùng mã.
 Lệnh lô lấy lỗi HTTP nguyên: 4xx (trừ 408) là từ chối rõ, hiện lý do; mất mạng / 408 / 5xx là chưa rõ kết quả. Thử lại / Tiếp tục bị phát lại mà còn dòng Lỗi ⇒ báo lần trước đã chạy (decisions #19).
 
 ## K66 — Tự đặt Dirty (EV-08 / EV-04: trong giao dịch của bên phát, KHÔNG khoá thêm · EV-10: sau commit TX-08 — A-123, mỗi phòng một TX-12 riêng + khoá Room + đọc lại dưới khoá)

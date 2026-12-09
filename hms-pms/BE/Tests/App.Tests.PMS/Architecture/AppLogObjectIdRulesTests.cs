@@ -32,6 +32,8 @@ public sealed class AppLogObjectIdRulesTests : LogObjectIdRulesBase
             "Ghi nhận lần IN Phiếu thanh toán (R-08-07-14, A-111): ObjectType / ObjectId = chức năng Folio của ĐƠN đã kiểm thuộc khách sạn đang mở; KHÔNG có bản ghi riêng (lệnh nhẹ, không ghi sổ cái); không dữ liệu cá nhân (R-08-07-15).",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/NightAuditScanService.cs", "runId")] =
             "Rà soát dữ liệu (F-11-06 R-11-06-3, 30; A-135): chạy / chạy lại ngày / xuất KHÔNG có bản ghi nghiệp vụ (chỉ đọc, kết quả ở bộ nhớ đệm) — tên đối tượng = controller NightAudit, Id = ScanRunId (mã chuỗi do máy chủ sinh) để nối các dòng nhật ký của cùng một lượt.",
+        [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/HousekeepingService.Batch.cs", "HousekeepingRules.BatchLogId(id)")] =
+            "Dòng tóm tắt LÔ buồng phòng (R-05-03-35, UI-05-03-9) ghi dưới đối tượng Housekeeping — cùng phạm vi nút «Lịch sử» của màn — với Id CHỮ «BatchOperation:{Id lô}» (Id lô nạp qua repository có phạm vi khách sạn); KHÔNG dùng Id số để lịch sử MỘT phòng (Housekeeping + Id phòng) không lẫn dòng của lô.",
         [(RepoPaths.ModulesArea + "/App.Modules.PMS/Application/TicketPriceForDayService.Helpers.cs", "objectId")] =
             "Ghi gộp nhật ký đổi giá ngày (R-04-01-46): objectId = Id của CHÍNH ô giá đã đổi (change.Cell.Id đổi sang chuỗi); tên đối tượng để trống ⇒ lõi lấy theo controller TicketPriceForDay đang chạy.",
     };

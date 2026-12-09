@@ -12,8 +12,15 @@ public static class HousekeepingRules
     /// <summary>Tên đối tượng nhật ký của dòng đổi giá trị theo PHÒNG (R-05-03-35: ObjectType = chức năng, ObjectId = phòng).</summary>
     public const string LogObject = "Housekeeping";
 
-    /// <summary>Tên đối tượng nhật ký của dòng tóm tắt LÔ (R-05-03-35: lô ghi thêm MỘT dòng tóm tắt).</summary>
-    public const string BatchLogObject = "BatchOperation";
+    /// <summary>
+    /// Hàm làm gì: Id nhật ký của dòng tóm tắt LÔ (R-05-03-35: lô ghi thêm MỘT dòng tóm tắt). Dòng này ghi dưới CÙNG đối tượng <see cref="LogObject"/> với dòng theo phòng — nút «Lịch sử» của màn Buồng phòng lọc đúng theo tên đối tượng đó
+    /// (<c>historyObjectNames = [moduleName]</c>) nên lời hứa «xem kết quả ở Lịch sử» (UI-05-03-9) mới đúng; đối tượng «BatchOperation» là của MỌI module dùng bảng lô (vd Xoá dữ liệu khách) nên KHÔNG đưa vào phạm vi Lịch sử của màn.
+    /// Id KHÔNG phải số: số lô trùng Id phòng thì lịch sử MỘT phòng (đối tượng Housekeeping + Id phòng) sẽ lẫn dòng tóm tắt của lô khác.
+    /// Tham số: Id lô. Trả về: «BatchOperation:{Id lô}» (≤ 64 ký tự). Tác dụng phụ: không.
+    /// </summary>
+    /// <param name="batchId">Id lô.</param>
+    /// <returns>Id nhật ký.</returns>
+    public static string BatchLogId(int batchId) => "BatchOperation:" + batchId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Hành động nhật ký của K65 (tệp luồng §3).</summary>
     public const string ActionUpdate = "UpdateHousekeeping";
@@ -66,7 +73,7 @@ public static class HousekeepingRules
     /// <summary>Lô đang được chạy ở một yêu cầu khác (gửi lại / thử lại song song) [AI-PROPOSED tên mã].</summary>
     public const string CodeBatchRunning = "BATCH_RUNNING";
 
-    /// <summary>RequestId đã dùng cho lô của MODULE KHÁC (bảng lô dùng chung) [AI-PROPOSED tên mã].</summary>
+    /// <summary>RequestId đã dùng cho lô của MODULE KHÁC (bảng lô dùng chung), hoặc cho NỘI DUNG khác lô buồng phòng đã lưu (đích / tập phòng khác) — máy chủ không ghi gì [AI-PROPOSED tên mã].</summary>
     public const string CodeRequestIdConflict = "REQUEST_ID_CONFLICT";
 
     /// <summary>Thử lại / Tiếp tục thiếu giá trị đang hiện của dòng [AI-PROPOSED tên mã].</summary>
@@ -79,7 +86,7 @@ public static class HousekeepingRules
     public const string MsgBatchRunning = "Lô đang được xử lý ở một yêu cầu khác. Hãy chờ ít phút rồi tải lại kết quả.";
 
     /// <summary>Câu RequestId đã dùng cho thao tác khác [AI-PROPOSED].</summary>
-    public const string MsgRequestIdConflict = "Mã yêu cầu đã được dùng cho một thao tác hàng loạt khác. Hãy đóng hộp rồi mở lại.";
+    public const string MsgRequestIdConflict = "Mã yêu cầu này đã dùng cho nội dung khác nên chưa ghi gì. Hãy đóng hộp rồi thử lại.";
 
     /// <summary>Câu thiếu giá trị đang hiện của dòng [AI-PROPOSED].</summary>
     public const string MsgItemsIncomplete = "Thiếu trạng thái đang hiện của một số dòng. Hãy tải lại kết quả lô rồi thử lại.";

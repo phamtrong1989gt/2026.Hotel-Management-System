@@ -131,6 +131,41 @@ public sealed class HousekeepingRig : IDisposable
     /// <returns>Số dòng.</returns>
     public long Logs(string like) => Base.Count($"SELECT COUNT(*) FROM \"Log\" WHERE Action LIKE '{like}'");
 
+    /// <summary>
+    /// Hàm làm gì: gieo thẳng một lô của khách sạn 1 (giả lập lô do tiến trình đã chết / còn sống để lại). Tham số: mã chống lặp; loại thao tác; trạng thái lô (1 = Đang chạy); ngày tạo (chữ SQLite); nhịp cuối (chữ SQLite, null = chưa có); ngày mong đợi.
+    /// Trả về: Id lô.
+    /// </summary>
+    /// <param name="requestId">Mã chống lặp.</param>
+    /// <param name="operationType">Loại thao tác.</param>
+    /// <param name="status">Trạng thái lô.</param>
+    /// <param name="createdDate">Ngày tạo.</param>
+    /// <param name="updatedDate">Nhịp cuối.</param>
+    /// <param name="expectedDate">Ngày mong đợi (mặc định ngày hệ thống).</param>
+    /// <returns>Id lô.</returns>
+    public int SeedBatch(string requestId, string operationType, byte status, string createdDate, string? updatedDate = null, DateTime? expectedDate = null)
+        => Base.SeedRaw("BatchOperation", ("HotelId", 1), ("OperationType", operationType), ("Status", status), ("RequestId", requestId),
+            ("ExpectedDate", Text(expectedDate ?? Today)), ("CreatedDate", createdDate), ("CreatedUser", 0), ("UpdatedDate", updatedDate));
+
+    /// <summary>Hàm làm gì: gieo thẳng một dòng của lô. Tham số: lô, số thứ tự, phòng, kết quả (0 = Chưa xử lý, 1 = Đã xử lý), mã kết quả.</summary>
+    /// <param name="batchId">Lô.</param>
+    /// <param name="itemNo">Số thứ tự.</param>
+    /// <param name="roomId">Phòng.</param>
+    /// <param name="result">Kết quả.</param>
+    /// <param name="code">Mã kết quả.</param>
+    public void SeedBatchItem(int batchId, int itemNo, int roomId, byte result = 0, string? code = null)
+        => Base.SeedRaw("BatchOperationItem", ("BatchId", batchId), ("ItemNo", itemNo), ("TargetId", roomId), ("Result", result), ("ResultCode", code));
+
+    /// <summary>Hàm làm gì: ảnh chụp toàn bộ lô + dòng + mã yêu cầu đã lưu + dòng nhật ký (để so «không đổi gì» trước / sau một lệnh bị từ chối). Trả về: các dòng chữ.</summary>
+    /// <returns>Ảnh chụp.</returns>
+    public List<string> BatchSnapshot()
+    {
+        var rows = Base.Rows("SELECT 'B', BatchId, OperationType, Status, ExpectedDate, IFNULL(UpdatedDate, '') FROM \"BatchOperation\" ORDER BY BatchId");
+        rows.AddRange(Base.Rows("SELECT 'I', BatchId, ItemNo, TargetId, Result, IFNULL(ResultCode, '') FROM \"BatchOperationItem\" ORDER BY BatchId, ItemNo"));
+        rows.AddRange(Base.Rows("SELECT 'C', RequestId, ResultCode FROM \"CommandRequest\" ORDER BY RequestId"));
+        rows.AddRange(Base.Rows("SELECT 'L', Object, ObjectId, Action FROM \"Log\" ORDER BY Id"));
+        return rows;
+    }
+
     /// <summary>Hàm làm gì: ngày dạng chữ SQLite. Tham số: ngày. Trả về: «yyyy-MM-dd 00:00:00».</summary>
     /// <param name="date">Ngày.</param>
     /// <returns>Chữ ngày.</returns>

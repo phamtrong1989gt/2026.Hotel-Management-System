@@ -1,11 +1,13 @@
 // =============================================================================
 // _hk-batch-harness.mjs — nạp LỚP THẬT của hộp đặt buồng phòng hàng loạt (màn Buồng phòng) vào `node --test` với Angular giả và một MÁY CHỦ GIẢ làm như `HousekeepingService.Batch`:
-//   · TRA `requestId` trước khi ghi: mã đã Thành công ⇒ PHÁT LẠI bảng cũ (ERR-DUP), không ghi gì; mã đã có lô (dừng) ⇒ dùng lại lô cũ, KHÔNG so nội dung;
+//   · TRA `requestId` trước khi ghi: mã đã Thành công ⇒ PHÁT LẠI bảng cũ (ERR-DUP), không ghi gì; mã đã có lô (dừng) ⇒ dùng lại lô cũ. Như BE sau «làm 4 điểm backlog» 2026-12-09: cùng mã mà ĐÍCH hoặc TẬP PHÒNG khác lô đã lưu (lệnh Lô), hoặc mã Thử lại / Tiếp tục
+//     đã lưu cho lô gốc KHÁC ⇒ REQUEST_ID_CONFLICT, không ghi gì (KHÔNG so ngày và giá trị mong đợi — Tiếp tục đổi ngày của lô);
 //   · mỗi dòng so `expectedHousekeepingStatus` như R-05-03-17; ngày lệch ⇒ «Chưa xử lý (ERR-DAY)»; cột «hiện tại» của bảng đọc trạng thái ĐANG LƯU lúc đọc;
 //   · `lose` (CHỈ lệnh ghi; đọc lại bảng hỏng riêng bằng `failGetBatch`) = 'after' (máy chủ làm xong, mất phản hồi) · 'before' (lệnh không tới máy chủ); `pauseAfter` = lô còn chạy sau n dòng (lệnh khác nhận BATCH_RUNNING) tới khi gọi `finishRun()`.
 //   Thao tác đi qua MẪU THẬT của hộp: `press(khoá)` tìm nút được vẽ và bắn đúng sự kiện (click) khai trong tệp .html.
 //   Hộp chạy trên LỚP SERVICE THẬT; HTTP giả chỉ mô phỏng MỘT phần interceptor của lõi: không RAW_ERROR ⇒ lỗi thành chuỗi + toast chung cho các mã trong `TOASTED`; có ⇒ nguyên lỗi kèm status.
 //   KHÔNG mô phỏng: 500 ⇒ trang /error (nhánh 500 của lõi không xét RAW_ERROR), nhánh 401 / 403 phiên · quyền, và `retry(1)` của `applyDefaultPipe` thật (`FakeCrudService` chỉ chuyển lỗi tiếp) — lượt đọc hỏng ở đây chỉ được gọi MỘT lần.
+//   `stale` = tiến trình chạy lô đã CHẾT: Thử lại / Tiếp tục gỡ lô «Đang chạy» như `RecoverStaleAsync` (dòng chưa chạy ⇒ Lỗi ERR-ROW) rồi chạy tiếp; không đặt `stale` mà lô còn `running` ⇒ BATCH_RUNNING (còn chạy THẬT, không đụng gì).
 //   Hộp M4 giả đếm số lần mở (`dialog.opened`) và giữ mở tới `dialog.close(true | false)` khi `dialog.hold`; `holdContext` giữ lượt đọc ngày hệ thống; `systemDate: null` = khách sạn chưa có ngày; `rejectGetBatch` = máy chủ từ chối lượt đọc lại bảng.
 //   Tên tệp bắt đầu bằng `_` nên `node --test` không coi là tệp test. `HOUSEKEEPING_FE_DIR` = thư mục module khác (thử đột biến trên bản sao).
 // =============================================================================
@@ -175,6 +177,7 @@ function fakeServer(roomIds) {
     batches: new Map(),   // mã ý định gốc → lô
     lose: null,           // 'after' | 'before'
     stopAfter: null,      // lô dừng vì đổi ngày sau n dòng
+    stale: false,         // tiến trình chạy lô đã chết (lô còn «Đang chạy» mà không ai chạy tiếp): Thử lại / Tiếp tục gỡ được
     pauseAfter: null,     // lô còn chạy sau n dòng
     busyRows: new Set(),  // phòng đang bị khoá ⇒ dòng Lỗi ERR-BUSY
     failContext: false,
@@ -255,7 +258,13 @@ function fakeServer(roomIds) {
     server.paused = () => finish(first);
   };
 
-  const replay = (requestId) => (server.saved.has(requestId) ? table(server.batches.get(server.saved.get(requestId)), 'ERR-DUP', { isDuplicate: true }) : null);
+  const conflict = () => refusal('REQUEST_ID_CONFLICT', 'Mã yêu cầu này đã dùng cho nội dung khác nên chưa ghi gì. Hãy đóng hộp rồi thử lại.');
+  /** Phát lại mã đã lưu; mã đã lưu cho ý định gốc KHÁC `root` ⇒ xung đột (mã dùng cho việc khác). */
+  const replay = (requestId, root) => {
+    if (!server.saved.has(requestId)) return null;
+    return server.saved.get(requestId) === root ? table(server.batches.get(root), 'ERR-DUP', { isDuplicate: true }) : conflict();
+  };
+  const sameRooms = (a, b) => a.length === new Set(b).size && a.every((x) => b.includes(x));
 
   /** Một lời gọi ghi: mất trước khi tới máy chủ / máy chủ làm rồi mất phản hồi / trả bình thường. */
   const call = (work) => {
@@ -276,9 +285,15 @@ function fakeServer(roomIds) {
   };
 
   const follow = (b, resume) => call(() => {
-    const old = replay(b.requestId);
+    const old = replay(b.requestId, b.batchRequestId);
     if (old) return old;
     const batch = server.batches.get(b.batchRequestId);
+    if (batch.running && server.stale) {   // lô kẹt: gỡ như RecoverStaleAsync — dòng chưa chạy ⇒ Lỗi ERR-ROW, dòng đã có kết quả giữ nguyên
+      for (const row of batch.rows) if (row.result === 0 && row.resultCode === null) { row.result = 3; row.resultCode = 'ERR-ROW'; }
+      batch.running = false;
+      server.paused = null;
+      server.stale = false;
+    }
     if (batch.running) return refusal('BATCH_RUNNING', 'Lô đang chạy ở yêu cầu khác');
     const rows = batch.rows.filter((r) => (resume ? r.result === 0 && r.resultCode === 'ERR-DAY' : r.result === 3));
     if (resume ? !batch.stopped : batch.stopped || !rows.length) return refusal('BATCH_STATE_INVALID', 'Lô không ở trạng thái cho phép');
@@ -301,7 +316,9 @@ function fakeServer(roomIds) {
     batchUpdate(b) {
       server.log.batch.push({ ...b, items: b.items.map((x) => ({ ...x })) });
       return call(() => {
-        const old = replay(b.requestId);
+        const stored = server.batches.get(b.requestId);
+        if (stored && (stored.target !== b.targetStatus || !sameRooms(stored.rows.map((r) => r.roomId), b.items.map((x) => x.roomId)))) return conflict();   // TRƯỚC phát lại
+        const old = replay(b.requestId, b.requestId);
         if (old) return old;
         let batch = server.batches.get(b.requestId);
         if (batch?.running) return refusal('BATCH_RUNNING', 'Lô đang chạy ở yêu cầu khác', batch);

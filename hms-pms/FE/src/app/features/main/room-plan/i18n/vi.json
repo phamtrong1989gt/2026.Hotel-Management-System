@@ -326,6 +326,7 @@
       },
       "batchFailed": "Không gửi được lô cập nhật buồng phòng",
       "batchNoResult": "Chưa nhận được kết quả của lô — có thể một số phòng đã đổi. Kiểm sơ đồ rồi gửi lại nếu cần.",
+      "requestIdConflict": "Mã yêu cầu này đã dùng cho nội dung khác nên chưa ghi gì. Hãy bấm lại để gửi với mã mới.",
       "quickLabel": "Đổi nhanh buồng phòng của phòng {{room}}",
       "quickAria": "Phòng {{room}}: đặt {{status}}",
       "pick": "Chọn phòng {{room}}",

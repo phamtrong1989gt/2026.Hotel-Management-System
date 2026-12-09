@@ -18,6 +18,8 @@ namespace App.Modules.PMS.Application;
 /// Thử lại chỉ dòng Lỗi trong CHÍNH lô; Tiếp tục chỉ dòng «Chưa xử lý (ERR-DAY)» với ngày mới. <c>CommandRequest</c> chỉ lưu OK (lỗi theo dòng nằm ở <c>BatchOperationItem</c>).
 /// <para>Sửa sau review #30: bảng lô DÙNG CHUNG ⇒ chỉ nhận lô có <c>OperationType</c> của Buồng phòng; khi lô đã bắt đầu chạy thì KHÔNG theo token của yêu cầu (đóng hộp / rớt mạng không bỏ dở lô) và lô LUÔN được khép
 /// (không kẹt «Đang chạy»); mỗi dòng ghi NHỊP vào lô, lô «Đang chạy» quá 2 × (CF-31 + 5 giây) không nhịp là lô kẹt ⇒ Thử lại / Tiếp tục gỡ được (điều phối chốt Q2); lô đang chạy ở yêu cầu khác ⇒ BATCH_RUNNING.</para>
+/// <para>Vòng sửa 2026-12-09 (dev «làm 4 điểm backlog»): mã yêu cầu đã dùng cho NỘI DUNG khác lô đã lưu (đích hoặc tập phòng khác — KHÔNG so ngày và giá trị mong đợi từng phòng, vì «Tiếp tục» đổi ngày của lô và phát lại hợp lệ có thể mang ngày khác) ⇒ REQUEST_ID_CONFLICT trước mọi ghi;
+/// lô «kẹt» xét theo NHỊP GẦN NHẤT CỦA CẢ Ý ĐỊNH (lô con chưa bắt đầu chạy mang nhịp cũ của lúc tạo nhưng lô trước nó vừa khép ⇒ tiến trình còn sống); dòng tóm tắt lô ghi dưới đối tượng «Housekeeping» (Id «BatchOperation:{Id lô}») để hiện ở nút «Lịch sử» của màn.</para>
 /// GAP (decisions #3 / #4 / #6): trạng thái đích đọc từ <c>OperationType</c>; giá trị mong đợi của dòng đến từ lệnh; lô chạy đồng bộ trong yêu cầu.
 /// </summary>
 public partial class HousekeepingService
@@ -27,7 +29,8 @@ public partial class HousekeepingService
     /// Trả về: bảng kết quả gộp (OK; ERR-DUP khi gửi lại sau khi đã xong; Status true kèm <c>ResultCode = ERR-DAY</c> khi lô dừng do đổi ngày; BATCH_RUNNING khi lô đang chạy ở yêu cầu khác) hoặc lỗi hình dạng.
     /// Tác dụng phụ: tạo lô + dòng, chạy từng dòng, nhật ký, EV-16, EV-26.
     /// </summary>
-    /// <remarks>[Rule] Phòng khách sạn khác ⇒ 403 TRƯỚC khi tạo lô (R-05-03-2). Trần 1000 phòng ở máy chủ. Gửi lại cùng RequestId khi chưa xong ⇒ dùng lại lô đã tạo, chỉ chạy dòng chưa có kết quả (R-05-03-20).</remarks>
+    /// <remarks>[Rule] Phòng khách sạn khác ⇒ 403 TRƯỚC khi tạo lô (R-05-03-2). Trần 1000 phòng ở máy chủ. Gửi lại cùng RequestId khi chưa xong ⇒ dùng lại lô đã tạo, chỉ chạy dòng chưa có kết quả (R-05-03-20).
+    /// Cùng RequestId mà đích hoặc tập phòng KHÁC lô đã lưu (kể cả lô đã xong) ⇒ REQUEST_ID_CONFLICT, không ghi gì, lô cũ nguyên vẹn; so tập phòng không theo thứ tự và gộp mọi lô con CF-10; KHÔNG so ngày / giá trị mong đợi.</remarks>
     /// <param name="command">Lệnh lô.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bảng kết quả.</returns>
@@ -54,9 +57,12 @@ public partial class HousekeepingService
             if (rows.Any(x => x.RoomId is not > 0 || !HousekeepingRules.IsValidStatus(x.ExpectedHousekeepingStatus)))
                 return APIResponseWith<HousekeepingBatchResultDTO>.WithMessage(false, HousekeepingRules.MsgStatusInvalid, nameof(HousekeepingBatchCommand.Items));
 
+            var roomIds = rows.Select(x => x.RoomId!.Value).ToHashSet();
+            if (await UsedForOtherContentAsync(requestId, command.TargetStatus!.Value, roomIds, ct))
+                return BatchReject(HousekeepingRules.CodeRequestIdConflict, HousekeepingRules.MsgRequestIdConflict, requestId);   // TRƯỚC phát lại: nội dung khác ⇒ không được nhận bảng cũ như thể đã xong
             var replay = await Guard().ReplayAsync<HousekeepingBatchResultDTO>(requestId, HousekeepingRules.MsgErrState, r => RefillAsync(r, requestId, ct), ct);
             if (replay is not null)
-                return replay;
+                return Replayed(replay, requestId, requestId);
 
             // Mong đợi theo phòng (trùng phòng ⇒ giữ lần đầu); phòng khách sạn khác ⇒ 403 ở GetByIdsAsync (không tạo lô).
             var expected = new Dictionary<int, EHousekeepingStatus>();
@@ -81,7 +87,7 @@ public partial class HousekeepingService
 
             var batches = ensured.Batches;
             var items = await _batchItems.GetByBatchIdsAsync(batches.Select(x => x.Id).ToList(), tracking: true, ct);
-            if (ensured.Reused && batches.Any(x => x.Status == EBatchStatus.Running && !HousekeepingRules.IsStaleRunning(x.Status, LastBeat(x), AppClock.Now, timeout)))
+            if (ensured.Reused && batches.Any(x => x.Status == EBatchStatus.Running) && !IsIntentStale(batches, AppClock.Now, timeout))
                 return await RunningResultAsync(requestId, ct);   // gửi lại khi lần trước còn đang chạy ⇒ KHÔNG chạy song song cùng dòng
 
             await RunAsync(batches, items, target, item => expected.TryGetValue((int)item.TargetId, out var value) ? value : null, hotel);
@@ -108,7 +114,7 @@ public partial class HousekeepingService
                 return badId;
             var replay = await Guard().ReplayAsync<HousekeepingBatchResultDTO>(requestId, HousekeepingRules.MsgErrState, r => RefillAsync(r, root, ct), ct);
             if (replay is not null)
-                return replay;
+                return Replayed(replay, requestId, root);
 
             var batches = await OwnBatchesAsync(root, ct);
             if (batches.Count == 0)
@@ -163,7 +169,7 @@ public partial class HousekeepingService
                 return APIResponseWith<HousekeepingBatchResultDTO>.WithMessage(false, HousekeepingRules.MsgExpectedDateRequired, nameof(HousekeepingBatchResumeCommand.ExpectedDate));
             var replay = await Guard().ReplayAsync<HousekeepingBatchResultDTO>(requestId, HousekeepingRules.MsgErrState, r => RefillAsync(r, root, ct), ct);
             if (replay is not null)
-                return replay;
+                return Replayed(replay, requestId, root);
 
             var batches = await OwnBatchesAsync(root, ct);
             if (batches.Count == 0)
@@ -214,6 +220,42 @@ public partial class HousekeepingService
     /// <summary>Nhịp gần nhất của lô: <c>UpdatedDate</c>, trống ⇒ <c>CreatedDate</c>.</summary>
     private static DateTime LastBeat(BatchOperation batch) => batch.UpdatedDate ?? batch.CreatedDate;
 
+    /// <summary>
+    /// Hàm làm gì: ý định có lô «Đang chạy» đã KẸT không — nhịp gần nhất của MỌI lô con (lô đã khép ghi nhịp lúc khép) cũ hơn 2 × (CF-31 + 5 giây) (<see cref="HousekeepingRules.IsStaleRunning"/>).
+    /// Xét theo CẢ Ý ĐỊNH, không theo từng lô: lô con chưa bắt đầu chạy chỉ có nhịp cũ của lúc tạo, trong khi tiến trình đang chạy lô trước nó vẫn còn sống — gỡ nó là đụng vào lô đang chạy thật.
+    /// Tham số: các lô của ý định; giờ hiện tại; thời hạn khoá. Trả về: kẹt hay không (không có lô Đang chạy ⇒ false). Tác dụng phụ: không.
+    /// </summary>
+    private static bool IsIntentStale(List<BatchOperation> batches, DateTime now, TimeSpan timeout)
+        => batches.Any(x => x.Status == EBatchStatus.Running) && HousekeepingRules.IsStaleRunning(EBatchStatus.Running, batches.Max(LastBeat), now, timeout);
+
+    /// <summary>
+    /// Hàm làm gì: mã <paramref name="requestId"/> của lệnh lô MỚI đã dùng cho NỘI DUNG khác chưa — lô đã lưu dưới mã này (kể cả lô con «mã#k») có đích khác, hoặc hợp các phòng của mọi lô con khác tập phòng của lệnh (không theo thứ tự),
+    /// hoặc mã đã dùng cho lô của module khác (bảng dùng chung). Chỉ so thứ lô lưu được: KHÔNG so ngày (Tiếp tục đổi ngày của lô; phát lại hợp lệ có thể mang ngày khác) và giá trị mong đợi từng phòng (không lưu). Chỉ đọc.
+    /// Tham số: mã gốc; đích của lệnh; các Id phòng của lệnh; token huỷ. Trả về: true = xung đột (không ghi gì). Tác dụng phụ: một hoặc hai lần đọc có phạm vi.
+    /// </summary>
+    private async Task<bool> UsedForOtherContentAsync(string requestId, EHousekeepingStatus target, IReadOnlyCollection<int> roomIds, CancellationToken ct)
+    {
+        var stored = await _batches.GetByRootRequestIdAsync(requestId, tracking: false, ct);
+        if (stored.Any(x => x.RequestId == requestId && !HousekeepingRules.IsHousekeepingOperation(x.OperationType)))
+            return true;
+        var own = stored.Where(x => HousekeepingRules.IsHousekeepingOperation(x.OperationType)).ToList();
+        if (own.Count == 0)
+            return false;
+        if (own.Any(x => !HousekeepingRules.TryParseTarget(x.OperationType, out var value) || value != target))
+            return true;
+        var items = await _batchItems.GetByBatchIdsAsync(own.Select(x => x.Id).ToList(), tracking: false, ct);
+        return !items.Select(x => (int)x.TargetId).ToHashSet().SetEquals(roomIds);
+    }
+
+    /// <summary>
+    /// Hàm làm gì: phát lại của một lệnh lô — kết quả đã lưu theo <paramref name="requestId"/> thuộc ý định gốc KHÁC <paramref name="root"/> (mã lệnh đã dùng cho lô khác) ⇒ REQUEST_ID_CONFLICT, không trả bảng của lô khác như thể lệnh này đã xong.
+    /// Tham số: phản hồi phát lại; mã của lệnh; mã ý định gốc của lệnh. Trả về: phản hồi phát lại hoặc từ chối. Tác dụng phụ: không.
+    /// </summary>
+    private static APIResponse<HousekeepingBatchResultDTO> Replayed(APIResponse<HousekeepingBatchResultDTO> replay, string requestId, string root)
+        => replay.Data is { RequestId.Length: > 0 } stored && !string.Equals(stored.RequestId, root, StringComparison.Ordinal)
+            ? BatchReject(HousekeepingRules.CodeRequestIdConflict, HousekeepingRules.MsgRequestIdConflict, requestId)
+            : replay;
+
     /// <summary>Ghi nhịp «còn sống» vào lô (lưu cùng lần lưu kế tiếp).</summary>
     private void Beat(BatchOperation batch)
     {
@@ -231,19 +273,33 @@ public partial class HousekeepingService
     }
 
     /// <summary>
-    /// Hàm làm gì: gỡ lô KẸT «Đang chạy» (yêu cầu chạy nó đã chết — <see cref="HousekeepingRules.IsStaleRunning"/>): dòng chưa chạy ⇒ Lỗi ERR-ROW (Thử lại được), lô khép theo kết quả các dòng.
+    /// Hàm làm gì: gỡ lô KẸT «Đang chạy» (yêu cầu chạy nó đã chết — <see cref="HousekeepingRules.IsStaleRunning"/>): dòng chưa chạy ⇒ Lỗi ERR-ROW (Thử lại được), trừ dòng của phòng không còn / ngoài tập hiển thị (Xoá phòng xoá thật khi chưa có tham chiếu, dòng lô không tính vào đếm) ⇒ Bỏ qua NOT_FOUND như lúc chạy dòng — giao diện không có giá trị đang hiện của phòng đó nên Lỗi sẽ kẹt ITEMS_INCOMPLETE mãi; lô khép theo kết quả các dòng.
+    /// Kẹt xét theo CẢ Ý ĐỊNH (<see cref="IsIntentStale"/>), tính MỘT lần trước vòng lặp (khép lô đầu ghi nhịp mới, không được làm các lô sau trông như còn sống); còn lô chạy thật ⇒ không đụng gì. Dòng đã có kết quả không bao giờ bị sửa.
     /// Tham số: các lô + dòng (đang theo dõi); thời hạn khoá. Tác dụng phụ: sửa + lưu dòng / lô, nhật ký tóm tắt, EV-26.
     /// </summary>
     private async Task RecoverStaleAsync(List<BatchOperation> batches, List<BatchOperationItem> items, TimeSpan timeout)
     {
-        var now = AppClock.Now;
-        foreach (var batch in batches.Where(x => HousekeepingRules.IsStaleRunning(x.Status, LastBeat(x), now, timeout)).ToList())
+        if (!IsIntentStale(batches, AppClock.Now, timeout))
+            return;
+        var running = batches.Where(x => x.Status == EBatchStatus.Running).ToList();
+        var runningIds = running.Select(x => x.Id).ToHashSet();
+        var pending = items.Where(x => runningIds.Contains(x.BatchId) && x.Result == EBatchItemResult.NotProcessed && x.ResultCode is null).ToList();
+        var rooms = new Dictionary<int, Room>();
+        var zones = new HashSet<int>();
+        if (pending.Count > 0)
+        {
+            var none = CancellationToken.None;
+            rooms = (await _rooms.GetByIdsAsync(pending.Select(x => (int)x.TargetId).Distinct().ToList(), none)).ToDictionary(x => x.Id);
+            zones = (await HotelZoneIdsAsync(none)).ToHashSet();
+        }
+        foreach (var batch in running)
         {
             var own = items.Where(x => x.BatchId == batch.Id).ToList();
-            foreach (var item in own.Where(x => x.Result == EBatchItemResult.NotProcessed && x.ResultCode is null))
+            foreach (var item in pending.Where(x => x.BatchId == batch.Id))
             {
-                item.Result = EBatchItemResult.Error;
-                item.ResultCode = HousekeepingRules.CodeRowFailed;
+                var gone = !rooms.TryGetValue((int)item.TargetId, out var room) || (room.Status && !zones.Contains(room.ZoneId));   // như RunRowAsync cho phòng mất / phòng đang dùng ngoài khu vực; phòng NGỪNG DÙNG ngoài khu vực vẫn ERR-ROW rồi «Thử lại» mới thành Bỏ qua (chấp nhận)
+                item.Result = gone ? EBatchItemResult.Skipped : EBatchItemResult.Error;
+                item.ResultCode = gone ? HousekeepingRules.CodeNotFound : HousekeepingRules.CodeRowFailed;
                 _batchItems.Update(item);
             }
             _logger.LogWarning("Lô buồng phòng {BatchId} kẹt ở trạng thái đang chạy — gỡ để thử lại", batch.Id);
@@ -452,7 +508,7 @@ public partial class HousekeepingService
         batch.Status = status;
         batch.UpdatedDate = now;
         batch.UpdatedUser = _currentUser.UserId;
-        await _logService.AddLogAsync("BatchOperation", id,
+        await _logService.AddLogAsync("Housekeeping", HousekeepingRules.BatchLogId(id),
             $"{HousekeepingRules.ActionUpdate}: lô {batch.RequestId} ({batch.OperationType}): {status.ToDisplayName()} — Đã xử lý {processed} · Bỏ qua {skipped} · Lỗi {errors} · Chưa xử lý {waiting}");
         _batches.Update(batch);
         await _batches.SaveChangesAsync(none);

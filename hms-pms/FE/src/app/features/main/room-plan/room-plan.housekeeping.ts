@@ -16,7 +16,7 @@ import { changesOf, rowOfUpdate, rowsOfBatch, stoppedDateOf, targetOfBatch, undo
 import type { RoomPlanPickedHk } from './room-plan-data.util';
 import { isoDate } from './room-plan.util';
 import { openRoomPlanHkDialog } from './room-plan.hk-open';
-import { askBatchConfirm, hasBatchRows, intentFor, openRoomPlanHkResult, settleBatch } from './room-plan.hk-result';
+import { askBatchConfirm, batchRefusalMessage, hasBatchRows, intentFor, openRoomPlanHkResult, settleBatch } from './room-plan.hk-result';
 import { RoomPlanLoader } from './room-plan.loader';
 import { RoomPlanPicker } from './room-plan.picker';
 import { RoomPlanStore } from './room-plan.store';
@@ -222,14 +222,17 @@ export class RoomPlanHousekeeping {
       if (st.batch === mark) { st.batch = null; h.notify(); }
       return true;
     };
-    /** Cả lô chưa chạy: giữ lựa chọn để bấm lại. Lưới đổi trong lúc lô chạy (khi đó không được đụng lựa chọn) ⇒ khớp lại để lần gửi sau chỉ gồm phòng đang hiển thị. */
-    const failed = (message: string): void => {
+    /**
+     * Cả lô chưa chạy: giữ lựa chọn để bấm lại. Lưới đổi trong lúc lô chạy (khi đó không được đụng lựa chọn) ⇒ khớp lại để lần gửi sau chỉ gồm phòng đang hiển thị.
+     * `reread` false khi máy chủ đã nói RÕ chưa ghi gì (REQUEST_ID_CONFLICT) ⇒ chỉ báo, không đọc lại lưới.
+     */
+    const failed = (message: string, reread = true): void => {
       st.batch = null;
       if (st.loadedSig === shownSig) this.picker.reconcile(false); else this.picker.dropRooms();
       // Báo NGAY (lượt đọc có thể chậm / treo); không chắc máy chủ chưa ghi gì ⇒ đọc lại lưới, về thì báo LẠI vì thông báo chung của lượt đọc hỏng có thể đã đè.
       const say = (): void => { if (sameOwner(owner, ownerOf(h.roleContext))) h.gSnack.error({ title: message }); };
       say();
-      this.rereadGrid(say);
+      if (reread) this.rereadGrid(say);
       h.notify();
     };
     this.lots++;
@@ -237,11 +240,13 @@ export class RoomPlanHousekeeping {
     h.notify();
     this.batchSubs.add(h.housekeeping.batchUpdate({ requestId: attempt.requestId, targetStatus: value, expectedDate, items }).subscribe({
       next: (res) => {
-        const kind = settleBatch(intent, attempt.requestId, res);
-        if (kind === 'conflict') intent.settle(attempt.requestId);   // mã đã dùng cho lô module khác ⇒ lần sau sinh mã MỚI
+        const kind = settleBatch(intent, attempt.requestId, res);   // khép mã khi đã nhận bảng HOẶC mã đã dùng cho nội dung khác (REQUEST_ID_CONFLICT) ⇒ lần bấm sau là mã MỚI
         if (dropped()) return;
         const result = h.adapter.payload<HousekeepingBatchResultDTO>(res);
-        if (!hasBatchRows(kind) || !result) { failed(h.adapter.mutation(res).message || this.t('room-plan.hk.batchFailed')); return; }
+        if (!hasBatchRows(kind) || !result) {
+          failed(batchRefusalMessage(kind, h.adapter.mutation(res).message ?? '', (key) => this.t(key)) || this.t('room-plan.hk.batchFailed'), kind !== 'conflict');
+          return;
+        }
         const target = targetOfBatch(result, value);
         const rows = withCodes(rowsOfBatch(result, target, (id) => before.get(id)?.housekeepingStatus), (id) => before.get(id)?.code);
         this.apply(rows);

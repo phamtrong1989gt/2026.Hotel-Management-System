@@ -82,6 +82,23 @@ test('M3 / M4: mã theo nội dung cho Xác nhận / Thử lại / Tiếp tục,
   assert.doesNotMatch(batchHtml, /<table\b/, 'không <table> tay (CTRL-11)');
 });
 
+test('«Lịch sử» của màn lọc đúng đối tượng Housekeeping, nơi máy chủ ghi dòng tóm tắt lô (UI-05-03-9, R-05-03-35)', () => {
+  // Máy chủ ghi dòng tóm tắt lô dưới đối tượng «Housekeeping» (HousekeepingBatchTests / HousekeepingBatchConflictTests kiểm bằng LogObjectScope).
+  assert.match(list, /override moduleName = 'Housekeeping';/);
+  assert.doesNotMatch(list, /historyObjectNames/, 'không ghi đè phạm vi Lịch sử — mặc định = [moduleName]');
+  assert.doesNotMatch(batch, /BatchOperation/, 'hộp lô không lọc theo đối tượng dùng chung BatchOperation');
+});
+
+test('M3: «Gỡ lô kẹt và chạy tiếp» chỉ hiện sau khi tải lại vẫn Đang chạy, gửi Thử lại bằng mã gốc, chống bấm đúp; «Ngày hệ thống» ở bước chọn', () => {
+  // Hành vi (hiện / ẩn, mã mới, dòng gửi) canh bằng thao tác thật ở housekeeping-batch.test.mjs.
+  assert.match(batch, /get showUnstick\(\)[\s\S]*?this\.stillRunningAfterReload && hasRunningBatch\(this\.result\)/);
+  assert.match(batch, /this\.sendRetry\(UNSTICK_TEXT, retryRows\(this\.result\)\)/);
+  assert.match(batch, /private async sendRetry\([\s\S]*?this\.running = true;[\s\S]*?batchRetry\(\{ requestId, batchRequestId: this\.rootRequestId, items \}\)/, 'đặt running TRƯỚC khi gọi (chống bấm đúp) và Retry theo mã gốc');
+  assert.match(batchHtml, /@if \(showUnstick\)[\s\S]*?\(click\)="unstick\(\)"/);
+  assert.match(batchHtml, /'housekeeping\.batch\.systemDate' \| translate: \{ date: systemDateText \}/);
+  assert.match(batch, /case 'conflict':[\s\S]*?housekeeping\.batch\.requestIdConflict/, 'REQUEST_ID_CONFLICT báo lỗi, không báo xanh, không «chưa rõ kết quả»');
+});
+
 test('route housekeeping trỏ đúng component', () => {
   assert.match(routes, /path: 'housekeeping',\s*loadComponent: \(\) => import\('\.\/housekeeping\/housekeeping\.component'\)\.then\(c => c\.HousekeepingComponent\)/);
 });

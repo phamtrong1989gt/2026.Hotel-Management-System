@@ -66,6 +66,11 @@ screens:
   # GET GetBatch theo mã gốc, không lệnh ghi, không đổi mã yêu cầu) hiện khi bảng còn lô «Đang chạy» (cổng trả 504 khi lô lớn chạy quá lâu), ẩn khi hết «Đang chạy»; trong lúc đọc nút khoá, «Thử lại» / «Tiếp tục» ẩn (và «Tải lại» ẩn
   # lúc «Tiếp tục» đang chạy); đọc xong: hết chạy ⇒ báo theo bảng vừa đọc (xong · «đã đổi sau đó» · lô Dừng do ERR-DAY ⇒ cảnh báo ERR-DAY + «Tiếp tục», không toast xanh), còn chạy ⇒ «housekeeping.batch.reloadStillRunning»; đọc lỗi ⇒ giữ bảng cũ +
   # «housekeeping.batch.reloadFailed» (máy chủ từ chối thì nêu lý do). «Thử lại» vẫn hiện khi bảng có lô Đang chạy kèm dòng Lỗi lúc không đọc (đường gỡ lô kẹt, decisions #14).
+  # Ba mục MỚI (vòng 2 độc lập, 2026-12-09; chưa có mã UI ở F-05-03 — chờ điều phối ghi): (3) bước «Chọn»: dòng chữ nhỏ «Ngày hệ thống: dd/MM/yyyy» («housekeeping.batch.systemDate», role=status, dưới ghi chú «Ghi chú không đổi»; chỉ hiện khi đã có ngày) —
+  # ExpectedDate của lệnh = chính ngày này, đọc lúc MỞ hộp (không đọc lại lúc bấm; đổi ngày giữa chừng ⇒ máy chủ chặn ERR-DAY, lô dừng, «Tiếp tục»); (4) bước «Kết quả»: lô kẹt «Đang chạy» (tiến trình chạy đã chết, không có dòng Lỗi): SAU «Tải lại kết quả»
+  # mà bảng VẪN Đang chạy ⇒ dải g-note--warn «housekeeping.batch.unstickHint» + nút «Gỡ lô kẹt và chạy tiếp» («housekeeping.batch.unstick», outlined, restart_alt) THAY «Thử lại» (cùng việc, gửi cả dòng Lỗi lẫn dòng chưa chạy); bấm = BatchRetry theo mã gốc,
+  # khoá ngay (một lệnh); máy chủ nói còn chạy THẬT (BATCH_RUNNING) ⇒ «housekeeping.batch.unstickStillRunning», nút ẩn tới lần «Tải lại» sau; không hiện ở bước «Chọn», khi lô đã xong, hay khi chưa «Tải lại»; (5) REQUEST_ID_CONFLICT ⇒ toast lỗi
+  # «housekeeping.batch.requestIdConflict» (không xanh, không «chưa rõ kết quả»), ý định đóng ⇒ «Xác nhận» lần sau là mã mới.
   - name: HousekeepingBatchDialog
     type: form-dialog
     ui: { goal: "Đặt một trạng thái buồng phòng cho nhiều phòng đã chọn và xem kết quả từng phòng.", emphasis: [targetStatus] }

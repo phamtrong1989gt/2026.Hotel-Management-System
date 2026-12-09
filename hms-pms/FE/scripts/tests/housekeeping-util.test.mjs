@@ -129,6 +129,27 @@ test('Thử lại chỉ dòng Lỗi và không khi còn lô dừng; Tiếp tục
   assert.equal(util.canResume({ batches: [{ status: 2 }], items: [] }), false);
 });
 
+test('lô kẹt «Đang chạy»: dòng chưa chạy (chưa có mã) của CHÍNH lô Đang chạy đi kèm dòng Lỗi; dòng đã có mã, dòng của lô khác, lô không Đang chạy thì không', () => {
+  const result = {
+    batches: [{ batchNo: 1, batchId: 11, status: 3 }, { batchNo: 2, batchId: 12, status: 1 }, { batchNo: 3, batchId: 13, status: 4 }],
+    items: [
+      item(1, 1, 3, 'ERR-STATE', 2),      // lô 1: dòng Lỗi
+      item(1, 2, 1),                      // lô 1 xong: không phải dòng kẹt
+      item(2, 3, 0, null, 0),             // lô 2 Đang chạy, chưa chạy ⇒ kẹt
+      item(2, 4, 0, null, 3),             // lô 2 Đang chạy, chưa chạy ⇒ kẹt
+      item(2, 5, 1),                      // lô 2: đã có kết quả ⇒ KHÔNG chạy lại (lessons #26)
+      item(2, 6, 0, 'ERR-DAY', 0),        // lô 2: đã có mã ⇒ không
+      item(3, 7, 0, null, 0),             // lô 3 dừng do đổi ngày (không Đang chạy) ⇒ việc của «Tiếp tục»
+    ],
+  };
+  assert.deepEqual(util.stuckRows(result).map((x) => x.itemNo), [3, 4]);
+  assert.deepEqual(util.retryRows(result).map((x) => x.itemNo), [1, 3, 4], 'Lỗi trước, rồi dòng kẹt');
+  assert.deepEqual(util.rowCommands(util.stuckRows(result)).map((x) => x.expectedHousekeepingStatus), [0, 3], 'mong đợi = giá trị đang hiện');
+  assert.deepEqual(util.stuckRows({ batches: [{ batchNo: 1, batchId: 11, status: 2 }], items: [item(1, 1, 0)] }), [], 'không lô Đang chạy ⇒ không có dòng kẹt');
+  assert.deepEqual(util.stuckRows(null), []);
+  assert.deepEqual(util.retryRows(undefined), []);
+});
+
 test('trang 100 dòng, ngày chỉ-NGÀY không lệch múi giờ, chữ sao chép danh sách lỗi', () => {
   const rows = Array.from({ length: 250 }, (_, i) => i);
   assert.equal(util.pageOf(rows, 0).length, 100);

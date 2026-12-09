@@ -2,6 +2,7 @@
 // LỆNH GHI KHÔNG SỐNG THEO HỘP (R-05-03-19, UI-05-03-21): đóng hộp lúc đang gửi thì lệnh vẫn chạy, sơ đồ vẫn nhận kết quả, RequestId vẫn khép (lessons #22), người dùng được báo.
 // Khách sạn / tài khoản đã khác lúc gửi lô ⇒ phản hồi chỉ khép mã, không đụng màn, không mở hộp (lessons #25, A-145).
 // Lệnh gửi lại bị phát lại (ERR-DUP) mà còn phòng lỗi ⇒ chỉ BÁO lần trước đã chạy (mã đã khép, bấm nữa là lệnh mới); không tự gửi.
+// Máy chủ báo mã đã dùng cho nội dung khác (REQUEST_ID_CONFLICT, không ghi gì) ⇒ báo lỗi RÕ (không xanh, không «chưa rõ kết quả»), mã khép, lần bấm sau dùng mã MỚI (`settleBatch`, cùng luật hộp lô màn Buồng phòng).
 
 import { BatchConfirmDialogComponent } from '@ui/dialogs/batch-confirm/batch-confirm.component';
 import type { BatchConfirmData, BatchConfirmResult } from '@ui/dialogs/batch-confirm/batch-confirm.component';
@@ -59,7 +60,7 @@ const REREAD_KINDS: readonly BatchOutcomeKind[] = ['stateInvalid', 'running', 'i
 
 /**
  * Hàm làm gì: ý định THEO NỘI DUNG — gửi lại đúng nội dung cũ thì giữ mã (lessons #22); nội dung khác là ý định khác, mã khác.
- * Máy chủ không so nội dung của một mã đã dùng (phát lại / dùng lại lô CŨ), nên mã còn chờ không được mang sang nội dung khác.
+ * Máy chủ chỉ so ĐÍCH + TẬP PHÒNG của mã đã dùng (REQUEST_ID_CONFLICT) và KHÔNG so ngày / giá trị mong đợi, nên mã còn chờ không được mang sang nội dung khác.
  * @param held các ý định đang giữ; @param content dấu nội dung. @returns ý định của nội dung đó. Tác dụng phụ: có thể thêm vào `held`.
  */
 export function intentFor(held: Map<string, RequestIntent>, content: string): RequestIntent {
@@ -70,10 +71,14 @@ export function intentFor(held: Map<string, RequestIntent>, content: string): Re
   return intent;
 }
 
-/** Khép / trả ý định theo phản hồi: đã NHẬN bảng kết quả (kể cả lô dừng vì đổi ngày — phần còn lại đi bằng «Tiếp tục») ⇒ khép; máy chủ từ chối ⇒ trả lần gửi; mất phản hồi ⇒ giữ mã. */
+/**
+ * Khép / trả ý định theo phản hồi (CHUNG cho lô đầu, «Thử lại», «Tiếp tục»): đã NHẬN bảng kết quả (kể cả lô dừng vì đổi ngày — phần còn lại đi bằng «Tiếp tục») hoặc máy chủ báo mã đã dùng cho nội dung khác ⇒ khép (lần gửi sau là MÃ MỚI — lessons #22);
+ * máy chủ từ chối kiểu khác ⇒ trả lần gửi (mã giữ nguyên, chưa ghi gì dưới mã đó); mất phản hồi ⇒ giữ mã.
+ * @param intent ý định của nội dung; @param requestId mã vừa gửi; @param res phong bì. @returns loại kết cục. Tác dụng phụ: khép / trả lần chờ của `intent`.
+ */
 export function settleBatch(intent: RequestIntent, requestId: string, res: unknown): BatchOutcomeKind {
   const kind = readBatchOutcome(res);
-  if (hasBatchRows(kind)) intent.settle(requestId);
+  if (closesIntent(kind)) intent.settle(requestId);
   else if ((res as { status?: unknown } | null)?.status === false) intent.reject(requestId);
   return kind;
 }
@@ -81,6 +86,25 @@ export function settleBatch(intent: RequestIntent, requestId: string, res: unkno
 /** Kết cục có bảng kết quả để vẽ không (xong · trả kết quả cũ · dừng vì đổi ngày). */
 export function hasBatchRows(kind: BatchOutcomeKind): boolean {
   return kind === 'ok' || kind === 'duplicate' || kind === 'stoppedByDay';
+}
+
+/**
+ * Kết cục có KHÉP ý định không: đã nhận bảng, hoặc REQUEST_ID_CONFLICT (máy chủ không ghi gì nhưng mã đã gắn với nội dung khác ⇒ trả lần gửi rồi bấm lại sẽ gửi LẠI đúng mã đó và bị từ chối mãi).
+ * @param kind loại kết cục. @returns khép hay không.
+ */
+export function closesIntent(kind: BatchOutcomeKind): boolean {
+  return hasBatchRows(kind) || kind === 'conflict';
+}
+
+/** Khoá câu báo «mã yêu cầu đã dùng cho nội dung khác» của sơ đồ (không bảo «đóng hộp»: đóng hộp kết quả là mất nút «Thử lại» / «Tiếp tục»). */
+export const HK_CONFLICT_KEY = 'room-plan.hk.requestIdConflict';
+
+/**
+ * Câu báo của một lệnh lô bị máy chủ từ chối (không có bảng): mã đã dùng cho nội dung khác ⇒ câu riêng của sơ đồ (lỗi RÕ, chưa ghi gì — không phải «chưa nhận được kết quả»); còn lại giữ câu của máy chủ.
+ * @param kind loại kết cục; @param serverMessage câu máy chủ ('' khi không có); @param translate dịch theo khoá. @returns câu để báo ('' ⇒ nơi gọi dùng câu chung).
+ */
+export function batchRefusalMessage(kind: BatchOutcomeKind, serverMessage: string, translate: (key: string) => string): string {
+  return kind === 'conflict' ? translate(HK_CONFLICT_KEY) : serverMessage;
 }
 
 /**
@@ -167,7 +191,8 @@ export function openRoomPlanHkResult(ports: RoomPlanHkResultPorts, run: RoomPlan
         const result = h.adapter.payload<HousekeepingBatchResultDTO>(res);
         replayed = kind === 'duplicate';
         if (hasBatchRows(kind) && result) return of(accept(result, ids));
-        return failed(h.adapter.mutation(res).message ?? '', REREAD_KINDS.includes(kind), action);
+        // 'conflict' không có trong REREAD_KINDS: máy chủ không ghi gì ⇒ không đọc lại bảng; mã đã khép (settleBatch) nên bấm lại là mã MỚI.
+        return failed(batchRefusalMessage(kind, h.adapter.mutation(res).message ?? '', t), REREAD_KINDS.includes(kind), action);
       }),
       finalize(unlock),
     ).subscribe({

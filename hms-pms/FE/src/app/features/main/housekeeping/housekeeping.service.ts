@@ -76,7 +76,7 @@ export class HousekeepingService extends BaseCrudService<HousekeepingRoomDTO, Ho
     return this.applyMutationPipe(this.http.post<ApiResponseData<HousekeepingUpdateResultDTO>>(this.url + '/QuickUpdate', body));
   }
 
-  /** K65 M3 — đặt trạng thái cho nhiều phòng (POST /BatchUpdate, quyền Update). MỘT RequestId cho mỗi NỘI DUNG gửi (bấm lại đúng nội dung giữ mã; nội dung khác mã khác — máy chủ không so nội dung của mã đã dùng, R-05-03-20). */
+  /** K65 M3 — đặt trạng thái cho nhiều phòng (POST /BatchUpdate, quyền Update). MỘT RequestId cho mỗi NỘI DUNG gửi (bấm lại đúng nội dung giữ mã; nội dung khác mã khác — máy chủ chỉ so đích + tập phòng của mã đã dùng (khác ⇒ REQUEST_ID_CONFLICT), không so ngày / giá trị mong đợi, R-05-03-20). */
   batchUpdate(body: HousekeepingBatchCommand): Observable<ApiResponseData<HousekeepingBatchResultDTO>> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<HousekeepingBatchResultDTO>>(this.url + '/BatchUpdate', body, this.rawError()))
       .pipe(catchError((error: unknown) => this.refusedBatch(error)));

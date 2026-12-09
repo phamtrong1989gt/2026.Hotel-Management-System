@@ -18,7 +18,7 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `04596a720f720161`
+- Lần kiểm cuối: 2026-12-09 (FIX) · `fp` = `99cc9fa321c69443`
 - Đã sinh: spec 6 tệp · BE 37 tệp mới (+3 dòng DI PmsModule; 2026-12-06 thêm `GetSummary.DisplayTotals`) · sso-107 · test BE RoomPlan 68 ca · FE `features/main/room-plan` đã chốt UI + chuyển sang màn thật (test FE room-plan 431 ca (2026-12-09); history dòng VIBE 2026-12-06)
 - Drift OPEN: 0
 - Quyết định chờ coder chốt: 2 (xem [decisions.md](decisions.md))
@@ -27,7 +27,8 @@
 ## Việc kế tiếp
 
 - **2026-12-09: quét giờ + bốn hộp con theo bản mẫu dev duyệt XONG, ĐÃ COMMIT `be7ae23` (đã lên origin):** hộp «Tạo đơn» (decisions #27, #28), «Chi tiết phòng» (#29, ui-design mục 11), «Cập nhật buồng phòng» (#30, #31, mục 12), «Kết quả đặt buồng phòng hàng loạt» (#32–#34, mục 13; bản mẫu đã xoá). Rà độc lập nhiều lượt, đã sửa hết blocker / major; history đã ghi đủ (S4 thiếu «review» vì BE không đổi).
-- **2026-12-09 (vòng 2): rà theo yêu cầu + ca biên rồi sửa 6 lỗi nhỏ phía giao diện, ĐÃ COMMIT `c88284e` (chưa push)** — decisions #35, A-162: ghi chú ≤ 500 đếm sau cắt đầu cuối; khung theo giờ lấy ngày hệ thống của hộp; Lưu khi giờ còn 00:00 kiểm lại phòng trên đúng khung đã đổi (nhịp gộp 400 ms bỏ khi đã có lượt kiểm trực tiếp; không kiểm sau khi lệnh tạo đã phát). Rà lại: PASS-WITH-WARN (0 blocker, 0 major, 3 minor → backlog). CHƯA xem trên trình duyệt thật.
+- **2026-12-09 (vòng 2): rà theo yêu cầu + ca biên rồi sửa 6 lỗi nhỏ phía giao diện, ĐÃ COMMIT `c88284e` (đã lên origin)** — decisions #35, A-162: ghi chú ≤ 500 đếm sau cắt đầu cuối; khung theo giờ lấy ngày hệ thống của hộp; Lưu khi giờ còn 00:00 kiểm lại phòng trên đúng khung đã đổi (nhịp gộp 400 ms bỏ khi đã có lượt kiểm trực tiếp; không kiểm sau khi lệnh tạo đã phát). Rà lại: PASS-WITH-WARN (0 blocker, 0 major, 3 minor → backlog). CHƯA xem trên trình duyệt thật.
+- **2026-12-09 (vòng 3, decisions #36; cùng đợt Housekeeping #23): hộp kết quả lô ở sơ đồ đón `REQUEST_ID_CONFLICT` ở cả ba đường (lô đầu / Thử lại / Tiếp tục): câu riêng, không toast xanh, không gửi lại cùng mã, khép mã, không đọc lại lưới. XONG, CHƯA commit.** Rà độc lập: PASS-WITH-WARN (0 blocker, 0 major; còn: `hasBatchRows` lặp `settlesIntent`, ghi backlog). CHƯA xem trình duyệt thật.
 - Kế tiếp: dev xem hộp Tạo đơn (Lưu khi giờ 00:00, dán ghi chú dài), Chi tiết phòng, hộp buồng phòng (hai lối mở) và hộp kết quả lô trên trình duyệt thật. Còn mở: bỏ hai endpoint `GetCreateContext` / `SearchPartners` không còn gọi; «Theo giờ» chưa khoá khi khách sạn chưa gán dịch vụ giờ.
 - DEV: xem lại popover lọc trạng thái Lịch (backlog).
 - Nợ UI mở: UI-05-01-D1 (Shift+mũi tên), UI-05-01-D2 (tách tệp lớn) — xem `backlog.md`; kiểm thật các ca chưa có dữ liệu dev (phòng Hỏng, ERR-DAY, > 50 phòng…).

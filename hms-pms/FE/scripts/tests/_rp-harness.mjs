@@ -159,13 +159,17 @@ function fakeServer(opts) {
     waiting: [],
     lose: false,
     refuse: null,
+    // REQUEST_ID_CONFLICT (HousekeepingService.BatchUpdate / BatchRetry / BatchResume): `conflictNext` = 'batch' | 'retry' | 'resume' ⇒ lệnh KẾ TIẾP loại đó bị từ chối, máy chủ không ghi gì và mã đó từ đây gắn với nội dung khác
+    // (`poisoned`): gửi LẠI đúng mã ấy thì lần nào cũng bị từ chối; chỉ mã MỚI mới chạy. `log.conflict` = số lần từ chối.
+    conflictNext: null,
+    poisoned: new Set(),
     batches: new Map(),
     saved: new Map(),
     holdContext: null,
     failGetBatch: false,
     planContext: null,
     release() { const run = server.waiting.shift(); if (!run) throw new Error('không có lệnh nào đang chờ'); run(); },
-    log: { getRooms: [], quick: [], update: [], batch: [], retry: [], resume: [], getBatch: [], context: 0, planContext: 0, detail: 0 },
+    log: { getRooms: [], quick: [], update: [], batch: [], retry: [], resume: [], getBatch: [], conflict: 0, context: 0, planContext: 0, detail: 0 },
     byId: (id) => server.rooms.find((r) => r.id === id),
     matches(r, q) {
       return (!q.roomTypeIds?.length || q.roomTypeIds.includes(r.roomTypeId)) && (!q.floorIds?.length || q.floorIds.includes(r.floorId));
@@ -250,9 +254,21 @@ function fakeServer(opts) {
   const lost = () => new Error('Http failure response: 0 Unknown Error');
   /** Từ chối theo mã của máy chủ. */
   const refusal = (code, message) => ({ status: false, message, data: { resultCode: code } });
+  /** Mã yêu cầu đã dùng cho nội dung khác ⇒ từ chối REQUEST_ID_CONFLICT (câu của máy chủ nói «đóng hộp»); không phải lệnh loại `kind` đang chờ thì null. */
+  const conflictOf = (b, kind) => {
+    if (!server.poisoned.has(b.requestId)) {
+      if (server.conflictNext !== kind) return null;
+      server.conflictNext = null;
+      server.poisoned.add(b.requestId);
+    }
+    server.log.conflict++;
+    return refusal('REQUEST_ID_CONFLICT', 'Mã yêu cầu này đã dùng cho nội dung khác nên chưa ghi gì. Hãy đóng hộp rồi thử lại.');
+  };
   /** Thử lại / Tiếp tục: mã đã lưu ⇒ phát lại bảng của lô ĐÃ LƯU (ERR-DUP); lô sai trạng thái / thiếu dòng / ngày lại đổi ⇒ từ chối theo mã; `refuse` ⇒ từ chối kèm câu; `holdFollow` ⇒ chờ `release()`; `lose` ⇒ máy chủ GHI nhưng mất phản hồi. */
   const followUp = (b, pick, resume) => new rxjs.Observable((subscriber) => {
     const answerRun = () => {
+      const conflict = conflictOf(b, resume ? 'resume' : 'retry');
+      if (conflict) return conflict;
       if (server.refuse) return refusal(server.refuse.code, server.refuse.message);
       if (server.saved.has(b.requestId)) return table(server.batches.get(server.saved.get(b.requestId)), 'ERR-DUP', { isDuplicate: true });
       const batch = server.batches.get(b.batchRequestId);
@@ -295,9 +311,11 @@ function fakeServer(opts) {
       const res = envelope({ systemDate: server.systemDate, batchSize: 20, chunkSize: 50 });
       return server.holdContext ? server.holdContext.pipe(rxjs.map(() => res)) : rxjs.of(res);
     },
-    // Như HousekeepingService.BatchUpdate: mã ĐÃ LƯU ⇒ phát lại (ERR-DUP); mã đã có lô (dừng) ⇒ DÙNG LẠI lô cũ, không chạy gì, KHÔNG so nội dung; ngày lệch ⇒ mọi dòng ERR-DAY.
+    // Như HousekeepingService.BatchUpdate: mã ĐÃ LƯU ⇒ phát lại (ERR-DUP); mã đã có lô (dừng) ⇒ DÙNG LẠI lô cũ, không chạy gì, KHÔNG so nội dung (từ chối REQUEST_ID_CONFLICT chỉ được mô phỏng bằng `conflictNext` / `poisoned`); ngày lệch ⇒ mọi dòng ERR-DAY.
     batchUpdate(b) {
       server.log.batch.push({ ...b, items: b.items.map((x) => ({ ...x })) });
+      const conflict = conflictOf(b, 'batch');
+      if (conflict) return rxjs.of(conflict);
       if (server.holdBatch) return server.holdBatch;   // lô đang chạy: ca test tự cho lỗi / kết quả
       const reply = (res) => (server.lose ? rxjs.throwError(lost) : rxjs.of(res));
       if (server.saved.has(b.requestId)) return reply(table(server.batches.get(server.saved.get(b.requestId)), 'ERR-DUP', { isDuplicate: true }));

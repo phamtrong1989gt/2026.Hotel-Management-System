@@ -54,7 +54,7 @@ public sealed class HousekeepingBatchTests : IDisposable
         _rig.Base.Rows("SELECT RequestId, OperationType, Status FROM \"BatchOperation\" ORDER BY BatchId").Should().Equal("rq-1|HousekeepingStatus.2|3", "rq-1#2|HousekeepingStatus.2|2");
         req.Events.StatusChanges.Should().ContainSingle().Which.BatchId.Should().Be(res.Data.Batches[1].BatchId, "EV-16 mang BatchId (R-05-03-11)");
         req.Events.BatchFinishes.Should().HaveCount(2, "mỗi lô sang trạng thái cuối phát MỘT EV-26 (R-05-03-19)");
-        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Object = 'BatchOperation'").Should().Be(2, "mỗi lô một dòng tóm tắt (R-05-03-35)");
+        _rig.Base.Count("SELECT COUNT(*) FROM \"Log\" WHERE Object = 'Housekeeping' AND ObjectId LIKE 'BatchOperation:%'").Should().Be(2, "mỗi lô một dòng tóm tắt (R-05-03-35) dưới đối tượng của màn Buồng phòng để «Lịch sử» thấy (UI-05-03-9)");
     }
 
     [Fact]

@@ -41,4 +41,4 @@ notes:
     Nhận: EV-08 ReservationRoomCheckedOutEvent · EV-04 ReservationRoomMovedEvent (IEventHandler H3, ĐỒNG BỘ trong giao dịch bên phát) · EV-10 NightAuditClosedEvent (A-123: phát SAU commit TX-08, lỗi bên nhận không rollback; mỗi phòng một giao dịch TX-12 riêng + khoá Room + đọc lại dưới khoá). EV-27 ReservationRoomCheckOutUndoneEvent (K67 — HousekeepingCheckOutUndoneHandler, ĐỒNG BỘ trong giao dịch hoàn tác Check-out; A-146, decisions #17).
     Phát: EV-16 HousekeepingStatusChangedEvent · EV-26 HousekeepingBatchFinishedEvent (H3; outbox chờ A-55).
   log: |
-    adm.Log: dòng đổi giá trị theo PHÒNG (đối tượng «Room», Id phòng) — R-05-03-35…37; dòng tóm tắt lô theo LÔ (đối tượng «BatchOperation», Id lô).
+    adm.Log: dòng đổi giá trị theo PHÒNG (đối tượng «Housekeeping», Id phòng) — R-05-03-35…37; dòng tóm tắt lô theo LÔ (đối tượng «Housekeeping», Id «BatchOperation:{Id lô}» — cùng đối tượng với «Lịch sử» của màn nên toast «Xem kết quả ở Lịch sử» (UI-05-03-9) đúng; Id không phải số nên không lẫn vào lịch sử một phòng; KHÔNG ghi dưới đối tượng «BatchOperation» vì module khác cũng ghi — vòng 2026-12-09).

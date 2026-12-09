@@ -11,6 +11,10 @@
             <p class="g-field__note">{{ 'housekeeping.batch.selected' | translate: { n: roomCount, size: context?.batchSize ?? '–' } }}</p>
             <ct-field type="select" [options]="controlOptions.targetStatus" [dataSource]="categoryData?.housekeepingStatuses" />
             <p class="g-field__note">{{ 'housekeeping.batch.noteKept' | translate }}</p>
+            @if (systemDateText) {
+              <!-- Ngày hệ thống D đã đọc lúc MỞ hộp = ExpectedDate của lệnh (R-05-03-16): người dùng xác nhận đúng ngày đang thấy; đóng ngày giữa chừng ⇒ máy chủ chặn ERR-DAY rồi «Tiếp tục». -->
+              <p class="g-field__note" role="status">{{ 'housekeeping.batch.systemDate' | translate: { date: systemDateText } }}</p>
+            }
             @if (noSystemDate) {
               <!-- Câu CHẶN HÀNH ĐỘNG biết trước (form-dialog.md «KHÔNG phải lỗi ô»): không có giá trị nào để sửa trong hộp, không vào control.errors — `g-note--plain g-note--warn` + role=status -->
               <div class="g-note g-note--plain g-note--warn" role="status"><mat-icon aria-hidden="true">event_busy</mat-icon><div class="g-note__body"><span>{{ 'housekeeping.batch.noSystemDate' | translate }}</span></div></div>
@@ -30,6 +34,10 @@
         </div>
         @if (changed.size) {
           <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">sync_problem</mat-icon><span class="g-note__body">{{ 'housekeeping.batch.changedSince' | translate: { n: changed.size } }}</span></div>
+        }
+        @if (showUnstick) {
+          <!-- Chỉ sau «Tải lại kết quả» mà lô VẪN «Đang chạy» (không mời ngay lần đầu): người dùng biết đây là việc gỡ lô kẹt, không phải lô đang chạy thật. -->
+          <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">hourglass_top</mat-icon><span class="g-note__body">{{ 'housekeeping.batch.unstickHint' | translate }}</span></div>
         }
         <g-simple-table [columns]="columns" [rows]="pageRows" caption="housekeeping.batch.tableCaption" emptyText="housekeeping.batch.tableEmpty">
           <ng-template gSimpleCell="result" let-row>
@@ -76,6 +84,9 @@
       }
       @if (showRetry) {
         <g-button type="outlined" color="neutral" shape="pill" icon="replay" [loading]="running" (click)="retry()">{{ 'housekeeping.batch.retry' | translate: { n: errorCount } }}</g-button>
+      }
+      @if (showUnstick) {
+        <g-button type="outlined" color="neutral" shape="pill" icon="restart_alt" [loading]="running" (click)="unstick()">{{ 'housekeeping.batch.unstick' | translate }}</g-button>
       }
       <g-button shape="pill" raised color="primary" icon="check" (click)="closeDialog()">{{ 'housekeeping.batch.close' | translate }}</g-button>
     }

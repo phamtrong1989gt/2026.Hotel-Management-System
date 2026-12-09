@@ -1004,3 +1004,162 @@ test('HKR-P6c đã đóng hộp, máy chủ từ chối KHÔNG cần đọc bả
   assert.equal(w.snacks.at(-1).title, 'Hệ thống đang đóng ngày.');
   w.dispose();
 });
+
+// ── Mã yêu cầu đã dùng cho nội dung khác (REQUEST_ID_CONFLICT; R-05-03-20; Housekeeping decisions #19 — cùng luật hộp lô màn Buồng phòng) ──
+// Máy chủ giả (`conflictNext` / `poisoned`): lệnh bị từ chối rồi mã đó gắn với nội dung khác — gửi LẠI đúng mã thì lần nào cũng bị từ chối, chỉ mã MỚI mới chạy ⇒ «mã mới» được chứng minh bằng việc phòng ĐỔI THẬT.
+
+const CONFLICT = 'room-plan.hk.requestIdConflict';
+const CONFLICT_REPLY = { status: false, message: 'Mã yêu cầu này đã dùng cho nội dung khác nên chưa ghi gì. Hãy đóng hộp rồi thử lại.', data: { resultCode: 'REQUEST_ID_CONFLICT' } };
+const lastSnack = (w) => [w.snacks.at(-1).kind, w.snacks.at(-1).title];
+/** Mọi thông báo từ `from` mà KHÔNG được có: xanh · «chưa nhận được kết quả» · câu chung «không gửi được». */
+const wrongSnacks = (w, from) => w.snacks.slice(from).filter((s) => s.kind === 'success' || /batchNoResult|batchFailed|retryFailed|resumeFailed/.test(s.title));
+
+test('HKR-C1 lô ĐẦU bị REQUEST_ID_CONFLICT: lỗi rõ (không xanh, không «chưa nhận được kết quả»), thanh lô không kẹt, bấm lại là mã MỚI và chạy thật', () => {
+  const w = floor(101, 103);
+  w.server.conflictNext = 'batch';
+  const reads = w.server.log.getRooms.length;
+  runBatch(w, [101, 103]);
+  assert.deepEqual(lastSnack(w), ['error', CONFLICT]);
+  assert.deepEqual(wrongSnacks(w, 0), []);
+  assert.equal(w.st.batch, null, 'thanh lô không kẹt');
+  assert.equal(resultRefs(w).length, 0, 'chưa có bảng kết quả để mở');
+  assert.deepEqual(w.st.pickedRooms().map((r) => r.id), [101, 103], 'giữ lựa chọn để bấm lại');
+  assert.deepEqual(statusOf(w, 101, 103), [DIRTY, DIRTY]);
+  assert.equal(w.server.log.getRooms.length, reads, 'máy chủ nói RÕ chưa ghi gì ⇒ không đọc lại lưới');
+  confirmAgain(w);
+  const [first, second] = codesSent(w);
+  assert.equal(codesSent(w).length, 2);
+  assert.notEqual(second, first, 'mã đã khép ⇒ lần bấm sau là mã MỚI');
+  assert.deepEqual(statusOf(w, 101, 103), [CLEAN, CLEAN], 'mã mới ⇒ phòng được ghi thật');
+  assert.equal(w.server.log.conflict, 1);
+  assert.equal(resultRefs(w).length, 1);
+  assert.equal(wrongSnacks(w, 0).length, 0);
+  w.dispose();
+});
+
+test('HKR-C1b lô ĐẦU bị REQUEST_ID_CONFLICT về SAU khi đổi khách sạn / tài khoản: không báo, không đụng màn; mã vẫn khép', () => {
+  for (const [move, back] of [
+    [(r) => { r.currentDepartment = 8; }, (r) => { r.currentDepartment = 7; }],
+    [(r) => { r.accountInfo = { id: 2 }; }, (r) => { r.accountInfo = { id: 1 }; }],
+  ]) {
+    const w = floor(101);
+    w.server.holdBatch = new rxjs.Subject();
+    runBatch(w, [101]);
+    const seen = w.snacks.length;
+    move(w.host.roleContext);
+    w.server.holdBatch.next(CONFLICT_REPLY);
+    assert.deepEqual([w.snacks.length, w.st.batch, resultRefs(w).length], [seen, null, 0], 'chủ cũ: không báo, không mở hộp');
+    back(w.host.roleContext);
+    w.server.holdBatch = null;
+    confirmAgain(w);
+    const [first, second] = codesSent(w);
+    assert.notEqual(second, first, 'mã đã khép dù phản hồi không còn chỗ để vẽ');
+    assert.deepEqual(statusOf(w, 101), [CLEAN]);
+    w.dispose();
+  }
+});
+
+test('HKR-C2 «Thử lại» bị REQUEST_ID_CONFLICT: lỗi rõ, bảng giữ nguyên, không đọc lại bảng, nút bấm lại được và gửi mã MỚI', () => {
+  const { w, box } = conflict();
+  w.server.conflictNext = 'retry';
+  const seen = w.snacks.length;
+  press(w, box, R('retry'));
+  assert.deepEqual(lastSnack(w), ['error', CONFLICT]);
+  assert.deepEqual(wrongSnacks(w, seen), []);
+  assert.equal(w.server.log.getBatch.length, 0, 'máy chủ chưa ghi gì ⇒ không đọc lại bảng');
+  assert.deepEqual([box.comp.busy, w.st.resending], ['', null], 'hộp không kẹt «đang gửi», thanh đáy mở khoá');
+  assert.deepEqual(boxRows(box), [['101', 'done'], ['103', 'error']]);
+  assert.equal(w.st.roomById(103).housekeepingStatus, INSPECTED);
+  const afterConflict = w.snacks.length;
+  press(w, box, R('retry'));
+  assert.equal(w.server.log.retry.length, 2);
+  assert.notEqual(w.server.log.retry[1].requestId, w.server.log.retry[0].requestId, 'mã đã khép ⇒ lần bấm sau là mã MỚI');
+  assert.equal(w.st.roomById(103).housekeepingStatus, CLEAN, 'mã mới ⇒ phòng được ghi thật');
+  assert.deepEqual(boxRows(box), [['101', 'done'], ['103', 'done']]);
+  assert.deepEqual(w.snacks.slice(afterConflict).filter((s) => s.kind === 'error'), []);
+  w.dispose();
+});
+
+test('HKR-C3 «Tiếp tục» bị REQUEST_ID_CONFLICT: lỗi rõ, bảng giữ nguyên, không đọc lại bảng, bấm lại gửi mã MỚI', () => {
+  const { w, box } = stopped();
+  w.server.conflictNext = 'resume';
+  const seen = w.snacks.length;
+  press(w, box, R('resume'));
+  answerConfirm(w);
+  assert.deepEqual(lastSnack(w), ['error', CONFLICT]);
+  assert.deepEqual(wrongSnacks(w, seen), []);
+  assert.equal(w.server.log.getBatch.length, 0, 'máy chủ chưa ghi gì ⇒ không đọc lại bảng');
+  assert.deepEqual([box.comp.busy, box.comp.asking, w.st.resending], ['', false, null], 'hộp không kẹt, thanh đáy mở khoá');
+  assert.deepEqual(boxRows(box), [['101', 'done'], ['102', 'pending'], ['103', 'pending']]);
+  assert.deepEqual([102, 103].map((id) => w.st.roomById(id).housekeepingStatus), [DIRTY, DIRTY]);
+  const afterConflict = w.snacks.length;
+  press(w, box, R('resume'));
+  answerConfirm(w);
+  assert.equal(w.server.log.resume.length, 2);
+  assert.notEqual(w.server.log.resume[1].requestId, w.server.log.resume[0].requestId, 'mã đã khép ⇒ lần bấm sau là mã MỚI');
+  assert.deepEqual([102, 103].map((id) => w.st.roomById(id).housekeepingStatus), [CLEAN, CLEAN], 'mã mới ⇒ phòng được ghi thật');
+  assert.deepEqual(w.snacks.slice(afterConflict).filter((s) => s.kind === 'error'), [], 'lần gửi với mã mới không báo lỗi');
+  w.dispose();
+});
+
+/** Đã đóng hộp rồi «Thử lại» bị REQUEST_ID_CONFLICT, lượt đọc lại lưới còn treo. */
+const closedRetryConflict = () => {
+  const { w, box } = conflict();
+  w.server.holdFollow = true;
+  press(w, box, R('retry'));
+  closeByHeader(w, box);
+  const down = netDownOnReload(w);
+  const from = w.snacks.length;
+  w.server.conflictNext = 'retry';
+  w.server.release();
+  return { w, down, from };
+};
+
+test('HKR-C4 đã đóng hộp, «Thử lại» bị REQUEST_ID_CONFLICT: câu lỗi rõ hiện NGAY; lượt đọc lại lưới hỏng đè câu chung thì báo LẠI (không «chưa rõ kết quả»)', () => {
+  const { w, down, from } = closedRetryConflict();
+  assert.deepEqual(titlesSince(w, from), [CONFLICT], 'báo ngay khi lệnh về, không chờ lượt đọc');
+  assert.equal(w.snacks.at(-1).kind, 'error');
+  assert.equal(w.st.resending, null, 'thanh đáy mở khoá');
+  down();
+  assert.deepEqual(lastSnack(w), ['error', CONFLICT], 'câu chung của lượt đọc hỏng không được là câu cuối');
+  assert.deepEqual(wrongSnacks(w, from), []);
+  w.dispose();
+});
+
+test('HKR-C5 đã đóng hộp, «Thử lại» bị REQUEST_ID_CONFLICT rồi đổi khách sạn / tài khoản trong lúc đọc lại: không báo lại câu của chủ cũ', () => {
+  for (const move of [(r) => { r.currentDepartment = 8; }, (r) => { r.accountInfo = { id: 2 }; }]) {
+    const { w, down } = closedRetryConflict();
+    const from = w.snacks.length;
+    move(w.host.roleContext);
+    down();
+    assert.deepEqual(titlesSince(w, from).filter((t) => t !== 'core.toast.0'), []);
+    w.dispose();
+  }
+});
+
+test('HKR-C6 settleBatch: REQUEST_ID_CONFLICT khép mã (lần sau mã mới); từ chối khác chưa ghi gì thì giữ mã', () => {
+  const { RequestIntent } = rp('../../shared/request-intent.util');
+  const { settleBatch, closesIntent, batchRefusalMessage } = rp('room-plan.hk-result');
+  const refused = (resultCode) => ({ status: false, message: 'x', data: { resultCode } });
+  const attemptsAfter = (res) => {
+    const intent = new RequestIntent({ getItem: () => null, setItem: () => undefined, removeItem: () => undefined }, null);
+    const first = intent.next('c').requestId;
+    const kind = settleBatch(intent, first, res);
+    return { kind, same: intent.next('c').requestId === first };
+  };
+  assert.deepEqual(attemptsAfter(refused('REQUEST_ID_CONFLICT')), { kind: 'conflict', same: false });
+  assert.deepEqual(attemptsAfter(refused('ERR-BUSY')), { kind: 'busy', same: true }, 'bận: chưa ghi gì dưới mã đó, giữ mã');
+  assert.deepEqual(attemptsAfter({ status: true, data: { resultCode: 'OK' } }), { kind: 'ok', same: false });
+  assert.deepEqual(['ok', 'duplicate', 'stoppedByDay', 'conflict'].map(closesIntent), [true, true, true, true]);
+  assert.deepEqual(['dayChanged', 'stateInvalid', 'running', 'incomplete', 'busy', 'error'].map(closesIntent), [false, false, false, false, false, false]);
+  assert.equal(batchRefusalMessage('conflict', 'câu máy chủ', (key) => `t:${key}`), `t:${CONFLICT}`);
+  assert.equal(batchRefusalMessage('busy', 'câu máy chủ', (key) => `t:${key}`), 'câu máy chủ');
+});
+
+test('HKR-C7 câu báo của sơ đồ có ở vi + en và không bảo «đóng hộp» (đóng hộp kết quả là mất nút Thử lại / Tiếp tục)', () => {
+  for (const lang of ['vi', 'en']) {
+    const text = JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8'))['room-plan'].hk.requestIdConflict;
+    assert.equal(typeof text, 'string', lang);
+    assert.doesNotMatch(text, /đóng hộp|close (the )?(box|dialog)/i, lang);
+  }
+});

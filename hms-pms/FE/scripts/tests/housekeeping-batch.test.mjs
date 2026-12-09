@@ -5,6 +5,8 @@
 //   (3) bảng phát lại mà phòng đã đổi tiếp: chỉ BÁO, không tự gửi lại;
 //   (4) lần «Thử lại» / «Tiếp tục» trước đã chạy mà còn dòng lỗi: nói rõ, không báo xanh; (5) máy chủ TỪ CHỐI (4xx) thì nói lý do, mất mạng / 5xx mới là chưa rõ kết quả; (6) câu của hộp hiện NGAY, hiện lại sau lượt đọc lại (trừ khi đã có lệnh lô mới), nút còn khoá trong lúc đọc; (7) đóng hộp lúc đang gửi mà lệnh hỏng vẫn phải nghe được.
 //   (8) bấm đúp «Tiếp tục»: một hộp M4, một lệnh, huỷ M4 bấm lại được, sau M4 kiểm lại bảng (HKB-22…22d); (9) khách sạn chưa có ngày hệ thống: «Xác nhận» khoá + câu lý do (HKB-23); (10) lô còn «Đang chạy»: nút «Tải lại kết quả» chỉ đọc, hỏng thì giữ bảng cũ, chặn bấm đôi (HKB-24, 25).
+//   (11) «làm 4 điểm backlog» 2026-12-09: máy chủ báo mã đã dùng cho NỘI DUNG khác (REQUEST_ID_CONFLICT) ⇒ nói lý do, không gửi lại cùng mã, mã sau là mã mới (HKB-29); hộp HIỆN ngày hệ thống lúc mở và gửi đúng ngày đó (HKB-30);
+//       lô kẹt «Đang chạy»: «Gỡ lô kẹt và chạy tiếp» chỉ hiện sau «Tải lại kết quả» mà vẫn Đang chạy, một lệnh Thử lại của chính lô, lô còn chạy thật ⇒ nói còn chạy thật (HKB-28…28d).
 //   Đột biến thử trên BẢN SAO: đặt `HOUSEKEEPING_FE_DIR` (thư mục module). Chạy: `npm run check:unit` hoặc `node --test scripts/tests/housekeeping-batch.test.mjs`.
 // =============================================================================
 
@@ -468,6 +470,7 @@ test('HKB-21 403 theo phạm vi khách sạn không kèm thân: nói câu lõi �
 // ── Ba lỗi nhỏ của hộp (rà độc lập 2026-12-09): bấm đúp «Tiếp tục» · chưa có ngày hệ thống · lô còn chạy không có nút đọc lại ──
 
 const RELOAD = B('reload');
+const UNSTICK = B('unstick');
 
 test('HKB-22 bấm đúp «Tiếp tục» (lúc còn đọc ngày hệ thống): nút khoá ngay, đúng MỘT hộp M4, đúng MỘT lệnh BatchResume, không toast thừa', async () => {
   const w = await dayStopped();
@@ -706,7 +709,8 @@ test('HKB-27 nút chéo: trong lúc «Tải lại» đang đọc, «Thử lại�
   assert.equal(a.server.log.retry.length, 0, 'không có lệnh Thử lại xen vào lượt đọc');
   a.server.releaseGetBatch();
   await reading;
-  assert.ok(a.button(RETRY), 'đọc xong: «Thử lại» hiện lại');
+  assert.equal(a.button(RETRY), undefined, 'đọc xong mà lô VẪN Đang chạy: «Gỡ lô kẹt và chạy tiếp» thay «Thử lại» (làm luôn việc đó, HKB-28d)');
+  assert.ok(a.button(UNSTICK) && !a.inert(a.button(UNSTICK)), 'đọc xong: hiện «Gỡ lô kẹt và chạy tiếp»');
 
   const b = await dayStoppedAndRunning();
   assert.ok(b.button(RESUME) && !b.inert(b.button(RESUME)) && b.button(RELOAD), 'không đọc: «Tiếp tục» hiện cùng «Tải lại»');
@@ -734,4 +738,150 @@ test('HKB-27b trong lúc «Tiếp tục» đang chạy (đọc ngày · M4 mở)
   w.dialog.close(false);
   await resuming;
   assert.ok(w.button(RELOAD) && !w.inert(w.button(RELOAD)), 'huỷ M4: «Tải lại» hiện lại');
+});
+
+// ── «Làm 4 điểm backlog» (2026-12-09) ─────────────────────────────────────────
+
+test('HKB-28 lô kẹt «Đang chạy»: «Gỡ lô kẹt và chạy tiếp» chỉ hiện SAU «Tải lại kết quả» mà vẫn Đang chạy; bấm gửi MỘT lệnh Thử lại của chính lô (mã gốc; chỉ dòng chưa chạy kèm giá trị đang hiện, KHÔNG dòng đã xong)', async () => {
+  const w = await runningResult();
+  const root = w.comp.rootRequestId;
+  assert.equal(w.button(UNSTICK), undefined, 'chưa tải lại: chưa mời gỡ (lần đầu có thể là lô đang chạy thật)');
+  assert.equal(w.button(RETRY), undefined, 'bảng không có dòng Lỗi');
+  await w.press(RELOAD);                         // máy chủ vẫn Đang chạy
+  assert.ok(w.button(UNSTICK) && !w.inert(w.button(UNSTICK)), 'tải lại mà vẫn Đang chạy ⇒ hiện nút gỡ');
+  assert.ok(w.words().includes(B('unstickHint')), 'có câu hướng dẫn');
+  w.server.stale = true;                         // tiến trình chạy lô đã chết
+  await w.press(UNSTICK);
+  assert.equal(w.server.log.retry.length, 1, 'đúng MỘT lệnh Thử lại');
+  const sent = w.server.log.retry[0];
+  assert.equal(sent.batchRequestId, root, 'mã gốc của lô, không đổi');
+  assert.deepEqual(sent.items.map((x) => [x.itemNo, x.expectedHousekeepingStatus]), [[2, DIRTY]], 'chỉ dòng chưa chạy (kèm giá trị đang hiện); dòng 1 đã xong không gửi');
+  assert.deepEqual(w.server.status(101, 103), [CLEAN, CLEAN]);
+  assert.deepEqual([w.comp.result.processedCount, w.comp.result.notProcessedCount, w.comp.result.errorCount], [2, 0, 0]);
+  assert.deepEqual([w.button(UNSTICK), w.button(RELOAD), w.comp.rootRequestId], [undefined, undefined, root], 'xong: nút ẩn, mã gốc không đổi');
+  assert.deepEqual(w.snacks.at(-1), { kind: 'success', title: B('done') });
+  assert.deepEqual(w.rejections, []);
+});
+
+test('HKB-28b lô còn chạy THẬT: «Gỡ lô kẹt» nhận BATCH_RUNNING — nói còn chạy thật, không đổi gì (lô vẫn chạy tiếp được), nút gỡ ẩn tới lần «Tải lại» sau', async () => {
+  const w = await runningResult();
+  await w.press(RELOAD);
+  w.snacks.length = 0;
+  await w.press(UNSTICK);                        // máy chủ không `stale`: lô còn chạy thật
+  assert.equal(w.server.log.retry.length, 1);
+  assert.deepEqual(titles(w), [B('unstickStillRunning'), B('unstickStillRunning')], 'báo ngay, đọc lại bảng rồi báo lại (cùng luật các lệnh lô)');
+  assert.deepEqual(w.server.status(101, 103), [CLEAN, DIRTY], 'không đổi gì');
+  assert.equal(w.server.batches.get(w.comp.rootRequestId).running, true, 'lô vẫn đang chạy ở máy chủ');
+  assert.equal(w.button(UNSTICK), undefined, 'chưa tải lại lần nữa: không mời gỡ tiếp');
+  assert.ok(w.button(RELOAD));
+  w.server.finishRun();                          // lô thật sự chạy nốt
+  await w.press(RELOAD);
+  assert.deepEqual([w.comp.result.notProcessedCount, w.button(UNSTICK), w.button(RELOAD)], [0, undefined, undefined]);
+  assert.deepEqual(w.server.status(101, 103), [CLEAN, CLEAN]);
+});
+
+test('HKB-28c bấm đúp «Gỡ lô kẹt và chạy tiếp»: nút khoá ngay, đúng MỘT lệnh', async () => {
+  const w = await runningResult();
+  await w.press(RELOAD);
+  w.server.stale = true;
+  w.server.holdWrite = true;
+  const first = w.button(UNSTICK);
+  const one = fire(first, 'click');
+  assert.equal(w.button(UNSTICK), undefined, 'sau nhấp đầu nút không còn bấm được');
+  const stale = fire(first, 'click');            // nhấp lọt vào trước khi giao diện vẽ lại: việc gác nằm ở hàm
+  await settle();
+  try {
+    // Đếm lệnh ĐANG Ở TRÊN ĐƯỜNG truyền TRƯỚC khi nhả: thiếu việc gác thì có hai lệnh và chờ cả hai sẽ treo bộ test (đột biến phải đỏ sạch, không treo).
+    assert.equal(w.server.heldWrites.length, 1, 'đúng MỘT lệnh trên đường truyền');
+  } finally {
+    while (w.server.heldWrites.length) w.server.releaseWrite();
+  }
+  await Promise.all([one, stale]);
+  await settle();
+  assert.equal(w.server.log.retry.length, 1, 'đúng một lệnh');
+  assert.deepEqual([w.comp.running, w.rejections], [false, []]);
+});
+
+test('HKB-28d «Gỡ lô kẹt» ẩn ở bước Chọn / lô đã xong / khi chưa tải lại; khi đã mời thì thay «Thử lại» (làm luôn việc đó, gửi cả dòng Lỗi lẫn dòng chưa chạy); lô hết Đang chạy thì «Thử lại» hiện lại', async () => {
+  const choose = await openBatch();
+  assert.equal(choose.button(UNSTICK), undefined, 'bước Chọn');
+  choose.choose(CLEAN);
+  await choose.press(CONFIRM);
+  assert.equal(choose.button(UNSTICK), undefined, 'lô đã xong');
+
+  const w = await errorsAndRunning();
+  assert.ok(w.button(RETRY) && !w.button(UNSTICK), 'chưa tải lại: chỉ «Thử lại» (đường gỡ cũ, decisions #21)');
+  await w.press(RELOAD);                         // twin vẫn Đang chạy
+  assert.ok(w.button(UNSTICK) && !w.button(RETRY), 'tải lại mà vẫn Đang chạy: nút gỡ thay «Thử lại»');
+  const kept = w.comp.result;
+  w.server.twin = { status: 2 };                 // lô 2 xong ở máy chủ
+  await w.press(RELOAD);
+  assert.deepEqual([w.button(UNSTICK), !!w.button(RETRY)], [undefined, true], 'hết Đang chạy: nút gỡ ẩn, «Thử lại» hiện lại');
+  assert.notEqual(w.comp.result, kept);
+
+  const v = await errorsAndRunning();            // bảng nhiều lô: lô 1 có dòng Lỗi, lô 2 «Đang chạy» với một dòng chưa chạy
+  await v.press(RELOAD);
+  await v.press(UNSTICK);
+  assert.deepEqual(v.server.log.retry[0].items.map((x) => x.batchId).sort((x, y) => x - y), [1, 101], 'gửi cả dòng Lỗi (lô 1) lẫn dòng chưa chạy (lô 2) — máy chủ gỡ lô sẽ đòi giá trị đang hiện của cả hai');
+  assert.deepEqual(codes(v.server.log.retry).length, 1);
+});
+
+test('HKB-29 máy chủ báo mã đã dùng cho NỘI DUNG khác (REQUEST_ID_CONFLICT): nói lý do (không «chưa rõ kết quả», không toast xanh, không đọc lại bảng), không gửi lại cùng mã; lần Xác nhận sau là mã MỚI và ghi được', async () => {
+  const w = await openBatch();
+  w.choose(CLEAN);
+  w.server.lose = 'before';
+  await w.press(CONFIRM);                        // lệnh không tới máy chủ: mã còn chờ, FE giữ nó cho cùng nội dung
+  w.server.lose = null;
+  const [x] = codes(w.server.log.batch);
+  // Ở máy chủ mã x đã thuộc về một lô KHÁC (đích khác) — như mã bị dùng lại cho việc khác.
+  w.server.batches.set(x, { root: x, batchId: 99, target: INSPECTED, expectedDate: w.server.systemDate, stopped: false, running: false, rows: [{ roomId: 101, itemNo: 1, result: 1, resultCode: null }] });
+  w.snacks.length = 0;
+  await w.press(CONFIRM);
+  assert.deepEqual(codes(w.server.log.batch), [x, x], 'cùng nội dung ⇒ FE giữ mã đang chờ (lessons #22); máy chủ so thấy nội dung khác');
+  assert.deepEqual(w.snacks, [{ kind: 'error', title: B('requestIdConflict') }], 'một câu lý do, không câu «chưa nhận được kết quả»');
+  assert.deepEqual([w.comp.step, w.server.log.getBatch.length, w.rejections], ['choose', 0, []], 'giữ bước Chọn, không đọc lại bảng');
+  assert.deepEqual(w.server.status(101, 103), [DIRTY, DIRTY], 'máy chủ không ghi gì');
+  await w.press(CONFIRM);                        // mã đã khép ⇒ lần này là mã MỚI
+  const [, , next] = codes(w.server.log.batch);
+  assert.notEqual(next, x);
+  assert.deepEqual(w.server.status(101, 103), [CLEAN, CLEAN]);
+  assert.deepEqual(w.snacks.at(-1), { kind: 'success', title: B('done') });
+  for (const lang of ['vi', 'en']) assert.ok(JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8')).housekeeping.batch.requestIdConflict, lang);
+});
+
+test('HKB-29b mã Thử lại đã lưu cho lô gốc KHÁC ⇒ conflict cho «Thử lại»: nói lý do, mã sau là mã mới', async () => {
+  const w = await twoErrors();
+  const [x] = codes(w.server.log.retry);
+  assert.equal(x, undefined);
+  w.server.lose = 'before';
+  await w.press(RETRY);                          // mã Thử lại còn chờ
+  w.server.lose = null;
+  const [held] = codes(w.server.log.retry);
+  w.server.saved.set(held, 'lo-khac');           // ở máy chủ mã đó đã lưu cho lô gốc khác
+  w.snacks.length = 0;
+  await w.press(RETRY);
+  assert.deepEqual(codes(w.server.log.retry), [held, held]);
+  assert.deepEqual(w.snacks, [{ kind: 'error', title: B('requestIdConflict') }]);
+  assert.deepEqual(w.server.status(101, 103), [DIRTY, DIRTY], 'dòng lỗi không chạy');
+  await w.press(RETRY);
+  assert.notEqual(codes(w.server.log.retry)[2], held, 'mã sau là mã mới');
+  assert.deepEqual(w.server.status(101, 103), [CLEAN, CLEAN]);
+});
+
+test('HKB-30 ExpectedDate = ngày hệ thống lúc MỞ hộp: bước Chọn HIỆN «Ngày hệ thống», lệnh gửi đúng ngày đó; đóng ngày giữa chừng ⇒ máy chủ chặn ERR-DAY (lô dừng, «Tiếp tục»), không ghi theo ngày mới', async () => {
+  const w = await openBatch();
+  assert.ok(w.words().includes(B('systemDate')), 'hộp phải có dòng «Ngày hệ thống» ở bước Chọn');   // bộ vẽ giả bỏ tham số của pipe translate, nên ngày đọc ở getter
+  assert.equal(w.comp.systemDateText, '10/03/2026', 'dd/MM/yyyy, đúng ngày máy chủ trả lúc mở');
+  w.server.systemDate = '2026-03-11';            // đóng ngày sau khi hộp mở
+  w.choose(CLEAN);
+  await w.press(CONFIRM);
+  assert.equal(w.server.log.batch[0].expectedDate, '2026-03-10', 'gửi đúng ngày đang hiện trên hộp');
+  assert.deepEqual(w.server.status(101, 103), [DIRTY, DIRTY], 'ngày đã đổi ⇒ máy chủ chặn ERR-DAY, không ghi');
+  assert.equal(w.comp.result.batches[0].status, 4);
+  assert.ok(w.button(RESUME), '«Tiếp tục» với ngày mới');
+  await w.press(RESUME);
+  assert.deepEqual(w.server.status(101, 103), [CLEAN, CLEAN]);
+  const none = await openBatch([101, 103], { systemDate: null });
+  assert.deepEqual([none.words().includes(B('systemDate')), none.comp.systemDateText], [false, ''], 'chưa có ngày hệ thống: không có dòng ngày (đã có câu «chưa có ngày hệ thống»)');
+  for (const lang of ['vi', 'en']) assert.ok(JSON.parse(readFileSync(join(DIR, 'i18n', `${lang}.json`), 'utf8')).housekeeping.batch.systemDate, lang);
 });

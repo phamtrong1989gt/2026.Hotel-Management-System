@@ -140,7 +140,7 @@ export function showDate(value: unknown): string {
 /**
  * Hàm làm gì: đọc kết quả lệnh lô: Status true + ERR-DUP ⇒ «đã xử lý trước đó» (THÀNH CÔNG, không báo lỗi — lessons #22); Status true + ERR-DAY ⇒ lô dừng do đổi ngày (hiện Tiếp tục);
  * Status false + ERR-DAY ⇒ ngày lại đổi khi Tiếp tục; BATCH_STATE_INVALID / BATCH_RUNNING (lô đang chạy ở yêu cầu khác) / ITEMS_INCOMPLETE ⇒ nạp lại bảng;
- * REQUEST_ID_CONFLICT (mã đã dùng cho lô module khác) ⇒ lỗi, mở lại hộp; ERR-BUSY ⇒ thử lại sau. Tham số: phong bì. Trả về: loại kết cục.
+ * REQUEST_ID_CONFLICT (mã đã dùng cho lô module khác, hoặc cho NỘI DUNG khác lô buồng phòng đã lưu — máy chủ không ghi gì) ⇒ lỗi RÕ, không phải «chưa rõ kết quả», khép mã (lần sau mã mới); ERR-BUSY ⇒ thử lại sau. Tham số: phong bì. Trả về: loại kết cục.
  */
 export function readBatchOutcome(res: unknown): BatchOutcomeKind {
   const { ok, data } = envelope(res);
@@ -197,6 +197,20 @@ export function canResume(result: HousekeepingBatchResultDTO | null | undefined)
 /** Hàm làm gì: bảng còn lô «Đang chạy» (SM-09) — bảng chỉ là ảnh chụp giữa chừng, hộp hiện «Tải lại kết quả». Tham số: bảng. Trả về: có hay không. */
 export function hasRunningBatch(result: HousekeepingBatchResultDTO | null | undefined): boolean {
   return (result?.batches ?? []).some((b) => b.status === BATCH_RUNNING);
+}
+
+/**
+ * Hàm làm gì: các dòng «Chưa xử lý» CHƯA có mã của lô còn «Đang chạy» — việc tiến trình chạy lô chưa kịp làm. Nếu tiến trình đã chết (lô kẹt), máy chủ gỡ lô: các dòng này thành Lỗi ERR-ROW rồi chạy lại cùng lệnh Thử lại;
+ * thiếu giá trị đang hiện của chúng thì máy chủ từ chối ITEMS_INCOMPLETE sau khi đã gỡ. Dòng đã có kết quả (Đã xử lý · Bỏ qua · Lỗi) và dòng «Chưa xử lý (ERR-DAY)» KHÔNG thuộc nhóm này (lessons #26). Tham số: bảng. Trả về: dòng.
+ */
+export function stuckRows(result: HousekeepingBatchResultDTO | null | undefined): HousekeepingBatchItemDTO[] {
+  const running = new Set((result?.batches ?? []).filter((b) => b.status === BATCH_RUNNING).map((b) => b.batchId));
+  return (result?.items ?? []).filter((x) => running.has(x.batchId) && x.result === BATCH_NOT_PROCESSED && !x.resultCode);
+}
+
+/** Hàm làm gì: các dòng gửi kèm «Thử lại» / «Gỡ lô kẹt và chạy tiếp» — dòng Lỗi + dòng chưa chạy của lô Đang chạy (xem `stuckRows`). Tham số: bảng. Trả về: dòng. */
+export function retryRows(result: HousekeepingBatchResultDTO | null | undefined): HousekeepingBatchItemDTO[] {
+  return [...errorRows(result), ...stuckRows(result)];
 }
 
 /**

@@ -326,6 +326,7 @@
       },
       "batchFailed": "Could not send the housekeeping batch",
       "batchNoResult": "No result received for the batch — some rooms may have changed. Check the plan and send again if needed.",
+      "requestIdConflict": "This request code was already used for different content, so nothing was saved. Press again to send with a new code.",
       "quickLabel": "Quick housekeeping change for room {{room}}",
       "quickAria": "Room {{room}}: set {{status}}",
       "pick": "Select room {{room}}",
