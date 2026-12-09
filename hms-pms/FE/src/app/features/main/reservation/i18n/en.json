@@ -483,14 +483,9 @@
       },
       "err": {
         "customer": "Choose a guest",
-        "fullName": "Enter the full name",
-        "sex": "Choose the sex",
-        "nationality": "Choose the nationality",
         "idType": "Choose the document type",
         "phone": "The phone format is invalid",
         "email": "The email format is invalid",
-        "checkIn": "Enter the time in",
-        "checkOut": "Enter the time out",
         "lastGuest": "This is the last guest in the room. Add another guest before removing, or check the room out.",
         "time": {
           "inAfterNow": "Time in must not be after now",
@@ -1409,6 +1404,7 @@
       "moved": "Room changed {{n}} times · last {{at}} {{from}} → {{to}}",
       "movedShort": "{{n}} room moves",
       "movesFailed": "Couldn't load the room-move history",
+      "guestsFailed": "Could not load the guest list",
       "viewHistory": "see History",
       "guests": "Guests ({{n}})",
       "noGuest": "No guest in the room yet.",

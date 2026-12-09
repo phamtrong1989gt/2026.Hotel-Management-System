@@ -265,6 +265,12 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
   private cancelOpening: (() => void) | null = null;
   /** Khách của phòng-đơn đang chọn: khung xương bảng điều khiển có trễ (bấm dòng khác mà API nhanh ⇒ không chớp). */
   readonly guestsGate = new LoadGate(() => this.cdr.markForCheck());
+  /** Cổng chống nháy RIÊNG của lượt nạp LẠI khách (khi đã có danh sách — giữ danh sách, mờ nhẹ); `guestsGate` chỉ là khung xương của lượt đầu (Nạp mượt #110). */
+  readonly guestsReloadGate = new LoadGate(() => this.cdr.markForCheck());
+  /** Nạp khách của phòng đang chọn LỖI (mạng / phản hồi không ok / không có dữ liệu): chưa có danh sách ⇒ khối lỗi gọn + «Thử lại»; đã có danh sách (nạp lại) ⇒ giữ danh sách + dải báo + «Thử lại». */
+  guestsFailed = false;
+  /** Danh sách khách của phòng đang chọn đã CŨ sau lệnh ghi (`changed` / bật «không giấy tờ») ⇒ `select` nạp lại GIỮ danh sách cũ thay vì xoá về khung xương. */
+  private guestsStale = false;
   /**
    * #113 mục 12 (nạp mượt — memory dev «form gọi API không nháy»): lưới đang nạp lại (tìm / chip / đổi trang / sau thao tác ghi) ⇒ GIỮ lưới cũ; quá 250 ms mới mờ nhẹ (`is-loading` lõi —
    * không bấm được) + dấu chờ nhỏ ở hàng công cụ; SearchRooms + GetPriceGrid về CÙNG lượt (`loadAll`) ⇒ thay MỘT lần, không xoá trắng, không đổi chiều cao.
@@ -419,6 +425,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     this.batchModelSub.unsubscribe();
     this.unbindGrid();
     this.guestsGate.dispose();
+    this.guestsReloadGate.dispose();
     this.cancelOpening?.();
   }
 
@@ -687,22 +694,91 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     this.selected = room;
     this.planCache = null;
     this.refreshGrid();
-    if (!room) { this.guests = null; this.moves = null; this.cdr.markForCheck(); return; }
-    if (same) { this.cdr.markForCheck(); return; }
+    if (!room) { this.guests = null; this.moves = null; this.guestsFailed = false; this.guestsStale = false; this.guestsReloadGate.stop(); this.cdr.markForCheck(); return; }
+    if (same && !this.guestsStale) { this.cdr.markForCheck(); return; }
+    if (same) {   // sau lệnh ghi (`changed` / bật «không giấy tờ»): danh sách khách của CHÍNH phòng này đã cũ ⇒ GIỮ nó (mờ nhẹ), nạp lại trong nền — khung xương chỉ ở lượt đầu của phòng (Nạp mượt #110)
+      this.reloadGuests(room);
+      this.loadMoves(room);
+      return;
+    }
+    this.guestsFailed = false;
+    this.guestsStale = false;
+    this.guestsReloadGate.stop();   // đổi sang phòng khác: lượt nạp lại của phòng cũ (nếu có) bị bỏ ⇒ không để cổng mờ chạy mãi
     this.guests = null;
     this.moves = null;
     this.guestsGate.start();
+    this.fetchFirstGuests(room);
+    this.loadMoves(room);
+  }
+
+  /**
+   * Lượt đầu nạp khách của phòng-đơn (chưa có danh sách của phòng này): khung xương qua `guestsGate` (bật ở nơi gọi). Lỗi (`error:`, phản hồi không ok, không có dữ liệu) ⇒ bỏ khung xương và
+   * hiện khối lỗi gọn + «Thử lại» (`guestsFailed` — khối lỗi sẵn có của lõi, không tự viết luồng lỗi). Kết quả của phòng đã bị bỏ chọn / hộp đã đóng ⇒ bỏ.
+   */
+  private fetchFirstGuests(room: ReservationRoomDTO): void {
     const turn = this.roleContext.currentDepartment;
     this.subscriptions.push(this.service.roomGuests(room.id).subscribe({
       next: (res) => {
         if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false) || this.selected?.id !== room.id) return;
         this.guestsGate.stop();
-        this.guests = this.responseAdapter.payload<ReservationRoomGuestsDTO>(res);
+        const list = this.guestsOf(res);
+        if (list) this.guests = list; else this.guestsFailed = true;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false) || this.selected?.id !== room.id) return;
+        this.guestsGate.stop();
+        this.guestsFailed = true;
         this.cdr.markForCheck();
       },
     }));
-    this.loadMoves(room);
   }
+
+  /**
+   * Nạp LẠI khách của phòng đang chọn khi đã có danh sách (sau lệnh ghi / «Thử lại» của dải báo): GIỮ danh sách cũ, mờ nhẹ khi chờ quá 250 ms qua cổng RIÊNG `guestsReloadGate` (`guestsView`);
+   * lỗi ⇒ GIỮ danh sách + dải báo kèm «Thử lại» — không xoá thẻ khách vì một lần nạp lại lỗi. Kết quả của phòng đã bị bỏ chọn / hộp đã đóng ⇒ bỏ (cổng đã tắt ở `select`).
+   */
+  private reloadGuests(room: ReservationRoomDTO): void {
+    this.guestsFailed = false;
+    this.guestsStale = false;
+    this.guestsReloadGate.start();
+    const turn = this.roleContext.currentDepartment;
+    this.subscriptions.push(this.service.roomGuests(room.id).subscribe({
+      next: (res) => {
+        if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false) || this.selected?.id !== room.id) return;
+        this.guestsReloadGate.stop();
+        const list = this.guestsOf(res);
+        if (list) this.guests = list; else this.guestsFailed = true;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, false) || this.selected?.id !== room.id) return;
+        this.guestsReloadGate.stop();
+        this.guestsFailed = true;
+        this.cdr.markForCheck();
+      },
+    }));
+  }
+
+  /** «Thử lại» của khối lỗi / dải báo khách: nạp lại ĐÚNG phòng đang chọn — đã có danh sách ⇒ giữ (nạp lại), chưa có ⇒ khung xương lượt đầu. */
+  retryGuests(): void {
+    const room = this.selected;
+    if (!room) return;
+    if (this.guests?.reservationRoomId === room.id) { this.reloadGuests(room); this.cdr.markForCheck(); return; }
+    this.guestsFailed = false;
+    this.guestsGate.start();
+    this.fetchFirstGuests(room);
+    this.cdr.markForCheck();
+  }
+
+  /** Danh sách khách trong phản hồi GetRoomGuests; phản hồi không ok / không có dữ liệu ⇒ null (lỗi nạp). */
+  private guestsOf(res: unknown): ReservationRoomGuestsDTO | null {
+    if (!this.responseAdapter.mutation(res as never).ok) return null;
+    return this.responseAdapter.payload<ReservationRoomGuestsDTO>(res as never) ?? null;
+  }
+
+  /** Cách vẽ thẻ khách khi nạp lại (reloadView — CÙNG hàm của #110): có danh sách + đang nạp lại quá 250 ms ⇒ `dim` (lớp lõi `is-loading`); không bao giờ khung xương khi nạp lại. */
+  get guestsView(): ReloadView { return reloadView(this.guestsReloadGate.pending, this.guestsReloadGate.shown, this.guests !== null); }
 
   /** Tóm tắt đổi phòng của phòng-đơn đang chọn (F-06-06 M4 — chi tiết ở tab Lịch sử); lỗi tải ⇒ Thử lại. */
   loadMoves(room: ReservationRoomDTO | null): void {
@@ -1712,7 +1788,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
       if (mustStop(this.destroyed, turn, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return;
       const kind = outcomeKind(sent.outcome.ok, sent.outcome.code, sent.outcome.field);
       if (kind !== 'ok' && kind !== 'dup') this.gSnack.warn({ title: sent.outcome.message || this.translate.instant('reservation.guest.failed'), duration: 6000 });
-      this.guests = null;
+      this.guestsStale = true;   // danh sách khách đã cũ: nạp lại GIỮ thẻ khách (mờ nhẹ), không về khung xương
       this.select(room);
     } catch {
       // mất phản hồi: giữ mã chờ, bấm lại dùng đúng mã — báo rõ, không im lặng
@@ -1800,7 +1876,7 @@ export class ReservationDetailComponent extends BaseDialogModuleComponent<Reserv
     this.data.onChanged?.();
     this.clearBatch();
     this.knownRooms = new Map<number, ReservationRoomDTO>();
-    this.guests = null;
+    this.guestsStale = true;   // danh sách khách đã cũ: `select` sau lượt nạp lại nạp khách GIỮ danh sách cũ (mờ nhẹ), không về khung xương
     this.logVersion++;
     this.reload('write');
   }

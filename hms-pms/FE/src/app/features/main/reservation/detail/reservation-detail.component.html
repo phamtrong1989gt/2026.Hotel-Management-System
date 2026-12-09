@@ -431,7 +431,7 @@
                       <!-- #121: «Nhận» / «Trả» đủ năm (giờ thực in đậm + dòng phụ) · người · Folio phòng (liên kết Mở Folio khi có quyền) -->
                       <ct-info [options]="stayInfo" layout="inline" labelWidth="56px" dense />
                     </div>
-                    <div class="rv-sec">
+                    <div class="rv-sec" [class.is-loading]="guestsView.dim" [attr.aria-busy]="guestsReloadGate.pending">
                       <div class="rv-guests-head">
                         <h4 class="g-h6 g-m-0 g-cluster"><mat-icon class="g-icon-baseline pms-icon-inline g-text--muted" aria-hidden="true">groups</mat-icon><span>{{ 'reservation.panel.guests' | translate: { n: guests?.guests?.length ?? room.guestCount } }}</span></h4>
                         @if (guestWriteAllowed(room)) {
@@ -444,7 +444,16 @@
                           </span>
                         }
                       </div>
+                      @if (guestsFailed && guests !== null) {
+                        <!-- Nạp LẠI khách lỗi: GIỮ danh sách cũ, chỉ hiện dải báo kèm «Thử lại» (Nạp mượt #110) -->
+                        <!-- NOFIELD-OK: lỗi nạp danh sách khách của phòng (không gắn ô nhập) — dải báo của lõi + «Thử lại» -->
+                        <div class="g-note g-note--error" role="alert"><mat-icon>error</mat-icon><span class="g-note__body g-text--sm">{{ 'reservation.panel.guestsFailed' | translate }}</span><g-button type="text" size="sm" icon="refresh" (click)="retryGuests()">{{ 'reservation.retry' | translate }}</g-button></div>
+                      }
                       @if (guests === null || guestsGate.pending) {
+                        @if (guestsFailed && !guestsGate.pending) {
+                          <!-- Nạp khách lỗi (lượt đầu của phòng): khối lỗi gọn của lõi thay khung xương; «Thử lại» gọi lại ĐÚNG phòng đang chọn -->
+                          <g-error-state compact title="reservation.panel.guestsFailed" retryLabel="reservation.retry" (retry)="retryGuests()" />
+                        } @else {
                         <!-- #121: đang nạp khách của phòng vừa chọn — thẻ khung xương đúng số khách của phòng (không vẽ khách của phòng cũ); 0 khách ⇒ giữ chỗ bằng câu «chưa có khách» -->
                         @if (room.guestCount === 0) {
                           <ul class="g-meta-list g-meta-list--wrap g-m-0"><li class="g-meta-list__row g-meta-list__row--warn"><mat-icon aria-hidden="true">person_off</mat-icon><span class="g-meta-list__value g-text--xs">{{ noGuestText(room) }}</span></li></ul>
@@ -455,6 +464,7 @@
                               <g-skeleton class="g-flex-1" [rows]="3" height="12px" />
                             </div>
                           }
+                        }
                         }
                       } @else {
                         @if (guests.guests.length === 0) {

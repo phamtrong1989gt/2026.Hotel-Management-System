@@ -130,7 +130,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 
 - [x] XONG 2026-12-06 (điều phối: API bản #112 đã chạy; lưu thật MỘT lần — Customer 3, ReservationRoomCustomer 2, phòng-đơn 12; tìm lại «khach thu» ra hồ sơ; ảnh rà lần 6 thấy «Khách thử 112» trong phòng) — **Khởi động lại API PMS** (BE `AddNewGuest` gọi CMD-04 `Mode = Apply`) rồi xác minh lưu thật MỘT lần (khách thử «Khách thử 112», Nam, Việt Nam, 0900000112 — phòng-đơn 12 của BK-2026-00005) + «Khách cũ» phòng khác gõ «khach thu» ⇒ ra hồ sơ (cần cả B-7 #110 đã chạy) — ĐIỀU PHỐI (script `repro-112.mjs save` / `search`)
 - [ ] Form Khách hàng (`customer/edit`) vẫn dùng nhóm nút Giới tính ẩn nhãn (`type="choice"`, `hideLabel`) — cùng rủi ro «bấm lưu không thấy ô sai» của #112; hỏi dev có đổi sang ô chọn như hộp Khách không — module Customer
-- [ ] Khoá i18n `reservation.guest.err.{fullName, sex, nationality}` không còn nơi dùng (lỗi bắt buộc do lõi vẽ) — dọn khi i18n không còn agent khác sửa song song — FE
+- [x] XONG 2026-12-09 (#128 — xoá cùng 5 khoá ở dòng #117b bên dưới) — Khoá i18n `reservation.guest.err.{fullName, sex, nationality}` không còn nơi dùng (lỗi bắt buộc do lõi vẽ) — dọn khi i18n không còn agent khác sửa song song — FE
 
 ## Đợt #113 (2026-12-05 — lưới «Phòng & giá»: ô tìm luôn hiện + ba cột tiền + nạp mượt; decisions #113) — việc còn lại
 
@@ -179,7 +179,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] XONG 2026-12-06 (#117 — +2 ca `Xuat117_ApChipChuaXepPhong_Unassigned…` / `Xuat117_ApChipChuaCoKhach_NoGuest…`; đột biến BẢN SAO BE 4/4 đỏ) — N3 — `ReservationRoomFilter114Tests.cs:142` (`Xuat116_…`) thiếu ca xuất cho chip `Unassigned` và `NoGuest` (FE gửi cả hai) — TEST
 - [ ] N4 — `ReservationOverdueBusinessTimeTests.cs:288-365` test lệnh UndoCheckOut (D3) chỉ đo phần KIỂM; tuỳ chọn khẳng định thêm `CodeErrRoom` ở phần ghi — TEST
 - [ ] N5 — `reservation-assign-form.component.ts:190` `markAllAsTouched` mà không nhảy ô (ngoài phạm vi đợt) — FE
-- [ ] [DEV CHỐT 2026-12-06 — GIỮ, dọn cùng đợt hộp Khách; decisions #117b] (#117) 5 khoá i18n `reservation.guest.err.{fullName,sex,nationality,checkIn,checkOut}` không còn tham chiếu trong mã (ngoài phạm vi N2 — thuộc hộp Khách; `guest.err.sex` còn ở `ui-design-guest.md` G-3 đã lỗi thời từ #112): dọn cùng đợt hộp Khách — FE
+- [x] XONG 2026-12-09 (#128 — 5 khoá xoá ở vi + en (JSON lồng, dò đúng đường dẫn); 0 tham chiếu ở ts / html / test, kể cả họ dựng động `guest.err.time.*` (GIỮ — còn dùng); `npm run i18n:build` đã chạy; dòng G-3 của `ui-design-guest.md` đã sửa theo #112) — [DEV CHỐT 2026-12-06 — GIỮ, dọn cùng đợt hộp Khách; decisions #117b] (#117) 5 khoá i18n `reservation.guest.err.{fullName,sex,nationality,checkIn,checkOut}` không còn tham chiếu trong mã (ngoài phạm vi N2 — thuộc hộp Khách; `guest.err.sex` còn ở `ui-design-guest.md` G-3 đã lỗi thời từ #112): dọn cùng đợt hộp Khách — FE
 - [ ] (#117) quét khoá i18n mồ côi toàn module cần công cụ hiểu khoá dựng từ `modulePrefix` (nhãn `reservation.form.*`, `<hộp>.form.*`): quét tĩnh thô ra 467 ứng viên, đa phần là dương tính giả — chỉ dọn họ khoá của phiếu #117; đề nghị lõi / điều phối có công cụ chuẩn trước khi dọn tiếp — FE
 
 ## Review lần 8 (pt-rev độc lập 2026-12-06 — đợt #117: PASS-WITH-WARN, 0 blocker) — đợt sửa tiếp XONG 2026-12-06 (#117 sửa sau rà lần 8: W1, W2 + 4 nit)
@@ -221,7 +221,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Tạo đơn: khách sạn có HƠN 5 loại phòng thì hộp vẫn nở một lần khi bảng tồn về (`.pms-create-body` đủ cho 5 loại).
 - [ ] Lưới «Phòng & giá» ở 1366, xem tất cả đêm: chưa cuộn chỉ một cột đêm thấy trọn (như bản mẫu).
 - [ ] Lưới ở 1920, xem tất cả đêm của đơn 4 đêm: bảng rộng hơn khung 10px ⇒ có thanh cuộn ngang ngắn.
-- [ ] Nạp khách của phòng đang chọn (`roomGuests`) không có xử lý lỗi (có từ trước #121): lỗi thì thẻ khung xương đứng mãi. Cần câu lỗi + «Thử lại».
+- [x] XONG 2026-12-09 (#128 — `error:` và đáp ứng không ok / không có dữ liệu đều hạ khung xương; lần nạp đầu ⇒ `g-error-state` gọn + «Thử lại»; đã có danh sách cũ ⇒ giữ danh sách + dải lỗi `g-note--error` + «Thử lại»; chọn phòng khác giữa chừng bỏ kết quả cũ; test `reservation-guests-load-128.test.mjs` 14 test + 22 đột biến đỏ; khoá i18n mới 1: `reservation.panel.guestsFailed`) — Nạp khách của phòng đang chọn (`roomGuests`) không có xử lý lỗi (có từ trước #121): lỗi thì thẻ khung xương đứng mãi. Cần câu lỗi + «Thử lại».
 - [x] (#121b: canh giữa cột + cắt vùng chạm vô hình theo chiều ngang; ảnh 121-ra-sua2 sạch) `ui-snap` báo tiêu đề cột «Chọn» bị cắt.
 - [ ] CHƯA KIỂM trên màn thật: khung xương thẻ khách lúc đang nạp, liên kết «Đã đổi phòng n lần» (không có dữ liệu), giờ nhận / trả THỰC (đơn chưa Check-in), chế độ Sửa giá (tài khoản chụp không hiện nút), trạng thái đã đổi khách sạn, bản tiếng Anh, bàn phím thật.
 - [x] (#121c, dev chốt; ảnh 121c-tat-ca-dem) Chế độ xem tất cả đêm: ô giá bảng bình thường để trắng, chỉ cột hôm nay và ngày ngoài lưu trú xám.
@@ -237,16 +237,16 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] CHƯA xem trên màn thật: Check-out, Đổi phòng, Hoàn tác Check-in / Check-out (chưa có phòng-đơn Đang ở); bước Xem trước lô; Không đến một phòng; lô Không đến / Đổi ngày trả / Thêm nhiều phòng; trạng thái bị chặn và lỗi tải.
 - [ ] Hộp Check-in có 2 cảnh báo ở 1366×768: phải cuộn mới thấy cuối bảng khách + câu hệ quả (ô bắt buộc và nút chính vẫn thấy).
 - [ ] Ô ngày giờ ở «Thêm nhiều phòng» hiện cả giây (thấy trên bản mẫu).
-- [ ] `screens.yaml` còn khai `ReservationBatchLogTab` dạng lưới trong khi nhật ký lô nằm trong tab Lịch sử — dọn ở lượt đồng bộ spec.
+- [x] XONG 2026-12-09 (#128 — bỏ khối khỏi screens.yaml (screenCount 23 → 22); mã thật: `service.batchLog` không có nơi gọi, nhật ký lô nằm ở tab Lịch sử (GetHistory kinds=BATCH), `BatchLog` chỉ là quyền của nút «Xem kết quả lô» ⇒ khai trong `uses` của ReservationDialog; screens-check PASS, dòng WARN 17 → 10 (7 dòng filterGaps của BatchLogTab hết), 3 WARN cấp kiểm tra giữ nguyên) — `screens.yaml` còn khai `ReservationBatchLogTab` dạng lưới trong khi nhật ký lô nằm trong tab Lịch sử — dọn ở lượt đồng bộ spec.
 - [x] Đợt 3 thiết kế lại (khách trong phòng, sửa đơn, thêm / sửa phòng, đổi đối tác / loại phòng, nhập khách): dev chốt 2026-12-09, ĐÃ GHÉP (decisions #124).
 - [x] Lỗi sẵn ở màn thật «Sửa giờ khách»: «Trả dự kiến» hiện thô `yyyy-MM-dd HH:mm` — đã sửa ở #124 (cả «Vào thực»).
-- [ ] `screens.yaml` khai cột điện thoại ở danh sách khách mà thẻ khách (#121) không hiện — dọn ở lượt đồng bộ spec.
+- [x] XONG 2026-12-09 (#128 — bỏ cột `phone` của ReservationGuestList + chú thích thẻ khách thật (#121)) — `screens.yaml` khai cột điện thoại ở danh sách khách mà thẻ khách (#121) không hiện — dọn ở lượt đồng bộ spec.
 
 ## Đợt #124 (2026-12-09 — ghép đợt 3: khách trong phòng, sửa đơn; decisions #124; ảnh `.local/ui-snap/123-*`) — việc còn lại
 
 - [ ] CHƯA xem trên màn thật: Gỡ khách (công cụ chụp không bấm mục «Xóa khỏi phòng»); popup Rút ngày trả; Nhập khách bước Xem trước / Kết quả; ca đang ở / vào thực, tạm giữ, chỉ xem, hồ sơ đã gắn, khách đoàn, thuê giờ, đang nạp / nạp lỗi, bị chặn.
-- [ ] `FE/src/styles.scss`: lớp `.pms-pair-chip` không còn nơi dùng sau đợt này — xoá ở lượt dọn tệp dùng chung.
-- [ ] `screens.yaml`: cây `nodes` của hộp Sửa đơn / Thêm / Sửa phòng chưa theo thứ tự khối mới (đợt này chỉ sửa chú thích) — dọn ở lượt đồng bộ spec.
+- [x] XONG 2026-12-09 (#128 — grep toàn `FE/src` (html + ts + scss) 0 nơi dùng; xoá lớp + hai dòng chú thích riêng của nó; chỉ còn một phép thử âm trong `reservation-wiring.test.mjs` (khẳng định KHÔNG dùng)) — `FE/src/styles.scss`: lớp `.pms-pair-chip` không còn nơi dùng sau đợt này — xoá ở lượt dọn tệp dùng chung.
+- [x] XONG 2026-12-09 (#128 — sắp lại theo khối màn thật: Sửa đơn = Đối tác và nguồn đặt › Tùy chọn thêm › Ghi chú › Người đặt; Thêm phòng = Thời gian lưu trú › Chọn phòng › Khách; Sửa phòng = Thời gian lưu trú › Khách (+ khối Ảnh hưởng chỉ đọc ở chú thích); công tắc khai `toggle` như màn thật) — `screens.yaml`: cây `nodes` của hộp Sửa đơn / Thêm / Sửa phòng chưa theo thứ tự khối mới (đợt này chỉ sửa chú thích) — dọn ở lượt đồng bộ spec.
 - [ ] UI-06-13-5 / -8 / -9 chưa làm (dev chốt không làm ở đợt này).
 - [ ] Lõi (đã đi vòng): `ct-field type="radio"` chưa vẽ ⓘ chú thích và dấu *; câu lỗi dài của `g-errors-inline` không đẩy hàng dưới.
 - [x] Sửa đơn chỉ xem vẫn gõ được ô chữ / ghi chú / công tắc / ngày giờ — XONG 2026-12-09: khoá ghi cả vào `options.disabled` của ô (`withDisabled`) trong `load()` của hộp Sửa đơn; có test. Chưa xem trên màn thật (dữ liệu dev không có đơn chỉ xem).
@@ -268,3 +268,5 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Hộp Sửa phòng: `loadPosted()` (đêm đã ghi tiền / giá đang lưu) khi LỖI đặt `postedNights` / `nightPrices` về null — nạp lại lỗi làm mất dòng đó của khối «Thay đổi khi lưu». Giữ như cũ vì số cũ có thể sai (đêm vừa được ghi tiền); dev quyết có giữ số cũ khi nạp lại lỗi không.
 - [ ] Hai hộp: lúc nạp lại, thân mờ (`is-loading`) và khối «Ảnh hưởng / Thay đổi khi lưu» đang tính cũng tự mờ ⇒ chồng hai lớp mờ (≈ 0,36) trong ~300 ms — chưa xem trên trình duyệt thật; nếu dev thấy tối thì bỏ mờ lớp ngoài khi khối trong đang mờ.
 - [ ] Chưa kiểm trên trình duyệt thật (ui-snap chỉ chụp tĩnh, không bấm nút ghi / công tắc): cảm giác không chớp khi «Tải lại» / «Lưu và thêm mới», giữ con trỏ và cuộn khi nạp lại, ô Nhóm khoá khi thiếu quyền `ChangePriceGroup`.
+- [ ] (#128) Chưa thấy trên trình duyệt thật: nhánh LỖI nạp khách của phòng (máy chủ dev không lỗi) — mới tái hiện bằng test với dịch vụ giả trả lỗi / không ok; ui-snap 129 chỉ thấy lần nạp THÀNH CÔNG (thẻ khách hiện đủ, không khung xương đứng). Dev thử ngắt API khi mở hộp đơn để xem khối «Không tải được danh sách khách» + «Thử lại».
+- [ ] (#128) `ui-design-detail.md` (mục B của N2, dòng «Giữ 5 khoá ngoài phạm vi phiếu») còn là câu LỊCH SỬ về 5 khoá `guest.err.*` nay đã xoá — giữ làm vết; sửa nếu dev muốn tài liệu không nhắc khoá đã mất.

@@ -483,14 +483,9 @@
       },
       "err": {
         "customer": "Chọn một khách",
-        "fullName": "Nhập họ tên",
-        "sex": "Chọn giới tính",
-        "nationality": "Chọn quốc tịch",
         "idType": "Hãy chọn loại giấy tờ",
         "phone": "Điện thoại không đúng định dạng",
         "email": "Email không đúng định dạng",
-        "checkIn": "Nhập giờ vào",
-        "checkOut": "Nhập giờ rời",
         "lastGuest": "Đây là khách cuối cùng trong phòng. Hãy thêm khách khác trước khi gỡ, hoặc Check-out phòng.",
         "time": {
           "inAfterNow": "Giờ vào không được sau giờ hiện tại",
@@ -1409,6 +1404,7 @@
       "moved": "Đã đổi phòng {{n}} lần · gần nhất {{at}} {{from}} → {{to}}",
       "movedShort": "Đổi phòng {{n}} lần",
       "movesFailed": "Không tải được lịch sử đổi phòng",
+      "guestsFailed": "Không tải được danh sách khách",
       "viewHistory": "xem Lịch sử",
       "guests": "Khách ({{n}})",
       "noGuest": "Chưa có khách trong phòng.",

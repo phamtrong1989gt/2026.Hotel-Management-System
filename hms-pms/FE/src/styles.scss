@@ -79,10 +79,6 @@
 // thêm cỡ nút gọn cho khe tiêu đề (phiếu yêu-cầu-lõi 2026-12-03 mục 8); lõi có thì xoá lớp này.
 .pms-title-action { margin-block: calc(var(--g-space-1) * -1); }
 
-// Chip giữa hai cặp ngày + giờ (.g-pair — hộp Khách, hộp phòng-đơn; hộp Tạo đơn đã chuyển huy hiệu lên đầu khối ở #120): «1 đêm →» / «12 đêm →» đổi số chữ số làm cột giữa `auto` co giãn ⇒ hai ô hai bên nhảy
-// (dev 2026-12-03 dòng 21: đổi trạng thái không đổi kích thước). Bề rộng TỐI THIỂU cố định + chữ giữa. TẠM ở app — đề nghị lõi (phiếu yêu-cầu-lõi 2026-12-03 mục 12).
-.pms-pair-chip { min-inline-size: calc(var(--g-space-8) * 2.5); justify-content: center; }
-
 // Icon đứng cùng dòng chữ ở màn dày dữ liệu (ô bảng, chú giải, tiêu đề nhóm nhỏ): cỡ gốc 24px lấn chữ 12–14px (dev 2026-12-08 «icon phô quá»).
 .mat-icon.pms-icon-inline { font-size: var(--g-space-4); width: var(--g-space-4); height: var(--g-space-4); line-height: var(--g-space-4); }
 
