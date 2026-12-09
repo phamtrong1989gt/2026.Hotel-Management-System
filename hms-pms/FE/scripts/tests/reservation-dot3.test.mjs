@@ -44,7 +44,7 @@ before(async () => {
   const band = await loadTs(join(DIR, 'reservation.band.util.ts'));
   b = band.mod;
   cleanups.push(band.cleanup);
-  const files = ['reservation.dialog.util.ts', 'reservation.detail.util.ts', 'reservation.batch.model.ts', 'reservation.edit.util.ts', 'reservation.satellite.util.ts'];
+  const files = ['reservation.dialog.util.ts', 'reservation.detail.util.ts', 'reservation.batch.model.ts', 'reservation.edit.util.ts', 'reservation.satellite.util.ts', 'reservation.create.util.ts'];
   const loaded = await Promise.all(files.map((name) => loadTs(join(DIR, name))));
   loaded.forEach((x) => cleanups.push(x.cleanup));
   real = Object.assign({}, ...loaded.map((x) => x.mod));
@@ -361,6 +361,22 @@ test('Sửa đơn — load(): đổ Nhóm đối tác / Đối tác vào form kh
   const source = section(html('edit'), 'source');
   assert.match(source, /<ct-field data-field="partnerGroupId" [^>]*\[dataSource\]="partnerGroupChoices"/);
   assert.match(source, /<ct-field data-field="partnerId" [^>]*\[dataSource\]="partnerChoices"/);
+});
+
+test('Sửa đơn chỉ xem: khoá ghi vào options của MỌI ô (lõi mở lại control theo options lúc dựng ô); sửa được thì mở, trừ «Giữ phòng đến» khi không tạm giữ', () => {
+  const fields = listConst('edit', 'EDIT_FIELDS');
+  const all = (value) => Object.fromEntries(fields.map((n) => [n, value(n)]));
+  const run = (flags) => {
+    const dto = { status: 4, rentalType: 0, arrival: 'A', departure: 'Z', ...flags };
+    const x = box('edit', ['load(', 'private buildBand('], {
+      ...deps(), takeReady, ReservationEditFormComponent: { source: () => null }, withCurrentChoice: (list) => list ?? [], mergeReloaded: (_c, fresh) => fresh, EDIT_FIELDS: fields, withDisabled: real.withDisabled,
+    }, { ...loaded({ payload: [{ data: dto }, { data: {} }] }), dto: null, valuesOf: () => ({}), form: fakeForm(), partnerForm: { setValue() {} }, controlOptions: all((n) => ({ key: n, disabled: false })) });
+    x.load();
+    return all((n) => x.controlOptions[n].disabled);
+  };
+  assert.deepEqual(run({ readOnly: true, isHold: true }), all(() => true));
+  assert.deepEqual(run({ readOnly: false, isHold: true }), all(() => false));
+  assert.deepEqual(run({ readOnly: false, isHold: false }), all((n) => n === 'holdUntil'));
 });
 
 test('Hộp khách và Nhập khách — ngOnInit() dựng dải', () => {

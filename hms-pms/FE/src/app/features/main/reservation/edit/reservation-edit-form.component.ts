@@ -19,7 +19,7 @@ import { RESERVATION_NOTE_MAX } from '../reservation.edit.model';
 import { buildConfirmHold, buildUpdate, canConfirmHold, clean, mergeReloaded } from '../reservation.edit.util';
 import { stampToDate, toStamp } from '../reservation.form.util';
 import { businessNow } from '../reservation.dialog.util';
-import { CreateCustomerOption, customerFill, customerKey } from '../reservation.create.util';
+import { CreateCustomerOption, customerFill, customerKey, withDisabled } from '../reservation.create.util';
 import { contactCleared, contactFieldError, legacyColorText, phoneOnly } from '../reservation.satellite.util';
 import { ReservationService } from '../reservation.service';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';
@@ -208,6 +208,11 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
           if (first || !dirty.has('ordererCustomerId')) this.linkedCustomerName = dto.ordererCustomerId ? dto.ordererFullName : null;
           if (dto.isHold) this.form.get('holdUntil')!.enable({ emitEvent: false }); else this.form.get('holdUntil')!.disable({ emitEvent: false });
           if (dto.readOnly) this.form.disable({ emitEvent: false });
+          // Ô của lõi mở / khoá control theo `options.disabled` lúc được DỰNG ⇒ phải ghi khoá cả vào options, không thì hai dòng trên bị mở lại (đơn chỉ xem vẫn gõ được).
+          for (const name of EDIT_FIELDS) {
+            const options = this.controlOptions?.[name];
+            if (options) this.controlOptions[name] = withDisabled(options, !!dto.readOnly || (name === 'holdUntil' && !dto.isHold));
+          }
           // Mở hộp KHÔNG có lỗi đỏ (dev 2026-12-03, P5): kiểm lại theo bản đọc mới rồi bỏ cờ đã chạm.
           for (const name of EDIT_FIELDS) this.form.get(name)!.updateValueAndValidity({ emitEvent: false });
           if (first) this.form.markAsUntouched();
