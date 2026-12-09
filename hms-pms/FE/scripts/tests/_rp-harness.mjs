@@ -62,7 +62,14 @@ const STUBS = {
   },
   '@angular/cdk/layout': { BreakpointObserver: token('BreakpointObserver') },
   '@core/utils/clipboard.util': { copyText: async (text) => { clipboard.texts.push(text); return clipboard.ok; } },
-  '@angular/forms': { Validators: { required: 'required', maxLength: (max) => ({ max }) }, FormBuilder: token('FormBuilder') },
+  // Validators giữ ĐÚNG nghĩa của Angular (không dựng FormControl): `required` = null / '' là lỗi; `maxLength` đọc `value.length` (chuỗi HOẶC {length} — cách `readValidatorLimits` của lõi dò giới hạn).
+  '@angular/forms': {
+    Validators: {
+      required: (c) => (c.value === null || c.value === undefined || c.value === '' ? { required: true } : null),
+      maxLength: (max) => (c) => (typeof c.value?.length === 'number' && c.value.length > max ? { maxlength: { requiredLength: max, actualLength: c.value.length } } : null),
+    },
+    FormBuilder: token('FormBuilder'),
+  },
   '@angular/material/dialog': dialogMod,
   '@ngx-translate/core': translateMod,
   '@ui/feedback/g-snackbar/g-snackbar.service': snackMod,
@@ -424,18 +431,29 @@ function fakeFormBuilder() {
         const boxed = initial !== null && typeof initial === 'object';
         controls[name] = {
           value: boxed ? initial.value : initial, disabled: boxed ? !!initial.disabled : false, validator,
+          // Như AbstractControl: ô tắt không có lỗi; `errors` = kết quả của validator (hàm) trên giá trị hiện có.
+          get errors() { return this.disabled || typeof this.validator !== 'function' ? null : this.validator(this); },
           enable() { this.disabled = false; }, disable() { this.disabled = true; }, setValue(x) { this.value = x; },
         };
       }
       return {
         controls,
         get: (name) => controls[name],
-        get invalid() { return Object.values(controls).some((c) => !c.disabled && c.validator?.max !== undefined && String(c.value ?? '').length > c.validator.max); },
+        get invalid() { return Object.values(controls).some((c) => c.errors !== null); },
         patchValue(v) { for (const [k, x] of Object.entries(v)) controls[k].value = x; },
         markAllAsTouched: () => undefined,
       };
     },
   };
+}
+
+/**
+ * Giới hạn ô mà lõi đọc từ validator để đặt thuộc tính `maxlength` NATIVE của ô nhập: chạy validator trên giá trị `{ length: MAX_SAFE_INTEGER }` rồi lấy `maxlength.requiredLength`
+ * (cùng cách `AppCommonService.readValidatorLimits` — core `platform/core/services/app.common.service.ts`; `ct-textarea` đặt `[attr.maxlength]="options.maxLength"` ⇒ trình duyệt CẮT chuỗi dán).
+ */
+function limitsOf(control) {
+  const run = (value) => { try { return control?.validator?.({ value }) ?? {}; } catch { return {}; } };
+  return { maxLength: run({ length: Number.MAX_SAFE_INTEGER }).maxlength?.requiredLength };
 }
 
 /**
@@ -456,7 +474,7 @@ export function mountHkDialog(env, ref) {
   di.set(roleMod.RoleContextService, env.roleContext);
   di.set(routerMod.Router, {});
   di.set(historyMod.OBJECT_HISTORY_OPENER, env.historyOpener ?? null);
-  const comp = new RoomPlanHkDialogComponent(ref.data, fakeFormBuilder(), { getControlOptionsByName: () => ({}) });
+  const comp = new RoomPlanHkDialogComponent(ref.data, fakeFormBuilder(), { getControlOptionsByName: (form, name) => ({ ...limitsOf(form.get(name)) }) });
   comp.ngOnInit();
   return {
     comp, closed, discard,

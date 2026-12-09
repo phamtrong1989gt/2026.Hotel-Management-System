@@ -418,7 +418,9 @@ test('RP-03 (Validate = CHỈ lõi): hộp buồng phòng — Lưu KHÔNG khoá 
   assert.match(dlg, /get saveDisabled\(\): boolean \{\s*return this\.loading \|\| !this\.loaded \|\| this\.saving \|\| !this\.lock\.ok;\s*\}/, 'nút khoá chỉ khi đang nạp / chưa đọc được chi tiết (RP2-01) / lưu / không sửa được');
   assert.doesNotMatch(dlg, /get saveDisabled[^}]*(dirty|noteCount|noteMax|invalid)/, 'không khoá theo lỗi hoặc «chưa đổi»');
   assert.doesNotMatch(dlgHtml, /g-field__note--warn/, 'không câu cảnh báo vẽ tay cạnh Validators.maxLength');
-  assert.match(dlg, /Validators\.maxLength\(HOUSEKEEPING_NOTE_MAX\)/, 'luật ≤ 500 nằm ở ô (validator)');
+  assert.match(dlg, /housekeepingNote: \[\{ value: '', disabled: true \}, noteLengthValidator\]/, 'luật ≤ 500 nằm ở ô (validator; tên khác `noteMax` = số 500 của mẫu)');
+  assert.match(dlg, /return noteTooLong\(control\.value\) \? \{ maxlength:/, 'đếm SAU khi cắt đầu cuối (R-05-03-7) bằng hàm của Buồng phòng — hành vi ở RPHK-31…33');
+  assert.doesNotMatch(dlg, /Validators\.maxLength/, 'Validators.maxLength đếm chuỗi thô + đặt maxlength native ⇒ sai R-05-03-7');
   assert.match(dlg, /if \(this\.form\.invalid\) \{ void this\.revealErrors\(\); return; \}/);
   assert.match(dlg, /this\.form\.markAllAsTouched\(\);[\s\S]{0,80}await focusFirstInvalid\(this\.host\.nativeElement\)/);
   assert.match(dlg, /focusFirstInvalid \} from '@ui\/dialogs\/dialog-save-flow\/focus-first-invalid'/);

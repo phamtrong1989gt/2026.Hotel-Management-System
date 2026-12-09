@@ -61,6 +61,11 @@ screens:
   # Mã yêu cầu theo NỘI DUNG gửi (R-05-03-20, decisions #18). Mất phản hồi: thông báo «Chưa nhận được kết quả … có thể một số phòng đã đổi» (Xác nhận giữ ở «Chọn»; Thử lại / Tiếp tục đọc lại bảng — thêm GetBatch);
   # «Tiếp tục» không đọc được ngày ⇒ «chưa gửi gì». Dòng Đã xử lý / «Không có thay đổi» mà phòng đã đổi tiếp: kết quả «Đã đổi sau đó» + «Trạng thái hiện tại» + dải cảnh báo, KHÔNG tự gửi lại.
   # Máy chủ từ chối 4xx ⇒ hiện lý do; «Thử lại» / «Tiếp tục» bị phát lại mà còn dòng Lỗi ⇒ cảnh báo lần trước đã chạy; báo ngay + báo lại sau khi đọc lại bảng, nút còn khoá; đóng hộp lúc đang gửi mà lệnh hỏng vẫn báo (decisions #19).
+  # Hai mục MỚI (FIX 2026-12-09 sau rà độc lập; chưa có mã UI ở F-05-03 — chờ điều phối ghi): (1) bước «Chọn»: khách sạn chưa có ngày hệ thống (GetContext trả SystemDate trống) ⇒ «Xác nhận» khoá + câu chặn hành động
+  # «housekeeping.batch.noSystemDate» (g-note--plain g-note--warn, role=status; không phải lỗi ô, không vào control.errors; chưa đọc xong ngữ cảnh thì chưa nói); (2) bước «Kết quả»: nút «Tải lại kết quả» («housekeeping.batch.reload», CHỈ ĐỌC —
+  # GET GetBatch theo mã gốc, không lệnh ghi, không đổi mã yêu cầu) hiện khi bảng còn lô «Đang chạy» (cổng trả 504 khi lô lớn chạy quá lâu), ẩn khi hết «Đang chạy»; trong lúc đọc nút khoá, «Thử lại» / «Tiếp tục» ẩn (và «Tải lại» ẩn
+  # lúc «Tiếp tục» đang chạy); đọc xong: hết chạy ⇒ báo theo bảng vừa đọc (xong · «đã đổi sau đó» · lô Dừng do ERR-DAY ⇒ cảnh báo ERR-DAY + «Tiếp tục», không toast xanh), còn chạy ⇒ «housekeeping.batch.reloadStillRunning»; đọc lỗi ⇒ giữ bảng cũ +
+  # «housekeeping.batch.reloadFailed» (máy chủ từ chối thì nêu lý do). «Thử lại» vẫn hiện khi bảng có lô Đang chạy kèm dòng Lỗi lúc không đọc (đường gỡ lô kẹt, decisions #14).
   - name: HousekeepingBatchDialog
     type: form-dialog
     ui: { goal: "Đặt một trạng thái buồng phòng cho nhiều phòng đã chọn và xem kết quả từng phòng.", emphasis: [targetStatus] }

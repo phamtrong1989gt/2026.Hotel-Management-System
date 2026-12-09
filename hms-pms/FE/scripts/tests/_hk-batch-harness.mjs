@@ -4,7 +4,9 @@
 //   · mỗi dòng so `expectedHousekeepingStatus` như R-05-03-17; ngày lệch ⇒ «Chưa xử lý (ERR-DAY)»; cột «hiện tại» của bảng đọc trạng thái ĐANG LƯU lúc đọc;
 //   · `lose` (CHỈ lệnh ghi; đọc lại bảng hỏng riêng bằng `failGetBatch`) = 'after' (máy chủ làm xong, mất phản hồi) · 'before' (lệnh không tới máy chủ); `pauseAfter` = lô còn chạy sau n dòng (lệnh khác nhận BATCH_RUNNING) tới khi gọi `finishRun()`.
 //   Thao tác đi qua MẪU THẬT của hộp: `press(khoá)` tìm nút được vẽ và bắn đúng sự kiện (click) khai trong tệp .html.
-//   Hộp chạy trên LỚP SERVICE THẬT; HTTP giả làm như chuỗi interceptor của lõi (không RAW_ERROR ⇒ lỗi thành chuỗi + toast chung; có ⇒ nguyên lỗi kèm status).
+//   Hộp chạy trên LỚP SERVICE THẬT; HTTP giả chỉ mô phỏng MỘT phần interceptor của lõi: không RAW_ERROR ⇒ lỗi thành chuỗi + toast chung cho các mã trong `TOASTED`; có ⇒ nguyên lỗi kèm status.
+//   KHÔNG mô phỏng: 500 ⇒ trang /error (nhánh 500 của lõi không xét RAW_ERROR), nhánh 401 / 403 phiên · quyền, và `retry(1)` của `applyDefaultPipe` thật (`FakeCrudService` chỉ chuyển lỗi tiếp) — lượt đọc hỏng ở đây chỉ được gọi MỘT lần.
+//   Hộp M4 giả đếm số lần mở (`dialog.opened`) và giữ mở tới `dialog.close(true | false)` khi `dialog.hold`; `holdContext` giữ lượt đọc ngày hệ thống; `systemDate: null` = khách sạn chưa có ngày; `rejectGetBatch` = máy chủ từ chối lượt đọc lại bảng.
 //   Tên tệp bắt đầu bằng `_` nên `node --test` không coi là tệp test. `HOUSEKEEPING_FE_DIR` = thư mục module khác (thử đột biến trên bản sao).
 // =============================================================================
 
@@ -14,6 +16,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { APP, ROOT } from './_ts-loader.mjs';
 import { fire, renderSource } from './_rp-harness.mjs';
+
+export { fire };
 
 const REAL_DIR = join(APP, 'features', 'main', 'housekeeping');
 export const DIR = process.env.HOUSEKEEPING_FE_DIR || REAL_DIR;
@@ -174,9 +178,14 @@ function fakeServer(roomIds) {
     pauseAfter: null,     // lô còn chạy sau n dòng
     busyRows: new Set(),  // phòng đang bị khoá ⇒ dòng Lỗi ERR-BUSY
     failContext: false,
+    holdContext: false,   // giữ lượt đọc ngữ cảnh (ngày hệ thống) tới khi gọi `releaseContext()`
+    heldContext: [],
+    releaseContext() { const run = server.heldContext.shift(); if (!run) throw new Error('không có lượt đọc ngữ cảnh nào đang chờ'); run(); },
     failGetBatch: false,
+    rejectGetBatch: null, // lỗi HTTP máy chủ TỪ CHỐI lượt đọc lại bảng: { status, error }
     reject: null,         // lỗi HTTP máy chủ trả cho lệnh GHI trước khi chạy: { status, error }
     answer: null,         // phong bì máy chủ trả cho lệnh ghi thay vì chạy
+    twin: null,           // `{ status }`: bảng có THÊM lô 2 (một dòng «Chưa xử lý») ở trạng thái `status` (1 = Đang chạy) — bảng nhiều lô để thử nút «Thử lại» / «Tiếp tục» / «Tải lại» cùng lúc
     beforeGetBatch: null, // việc xảy ra (một lần) ngay trước lượt đọc lại bảng — người khác đổi phòng
     holdGetBatch: false,  // giữ lượt đọc lại bảng tới khi gọi `releaseGetBatch()`
     held: [],
@@ -206,15 +215,21 @@ function fakeServer(roomIds) {
     status: true,
     data: {
       requestId: batch.root, resultCode, ...extra,
-      batches: [{ batchNo: 1, batchId: batch.batchId, status: batch.running ? 1 : batch.stopped ? 4 : 2, expectedDate: batch.expectedDate, targetStatus: batch.target }],
-      items: batch.rows.map((r) => ({
-        batchNo: 1, batchId: batch.batchId, itemNo: r.itemNo, roomId: r.roomId, roomCode: String(r.roomId), result: r.result, resultCode: r.resultCode,
-        currentStatus: server.rooms.get(r.roomId).housekeepingStatus,
-      })),
+      batches: [
+        { batchNo: 1, batchId: batch.batchId, status: batch.running ? 1 : batch.stopped ? 4 : 2, expectedDate: batch.expectedDate, targetStatus: batch.target },
+        ...(server.twin ? [{ batchNo: 2, batchId: batch.batchId + 100, status: server.twin.status, expectedDate: batch.expectedDate, targetStatus: batch.target }] : []),
+      ],
+      items: [
+        ...batch.rows.map((r) => ({
+          batchNo: 1, batchId: batch.batchId, itemNo: r.itemNo, roomId: r.roomId, roomCode: String(r.roomId), result: r.result, resultCode: r.resultCode,
+          currentStatus: server.rooms.get(r.roomId).housekeepingStatus,
+        })),
+        ...(server.twin ? [{ batchNo: 2, batchId: batch.batchId + 100, itemNo: 1, roomId: 900, roomCode: '900', result: 0, resultCode: null, currentStatus: DIRTY }] : []),
+      ],
       processedCount: batch.rows.filter((r) => r.result === 1).length,
       skippedCount: batch.rows.filter((r) => r.result === 2).length,
       errorCount: batch.rows.filter((r) => r.result === 3).length,
-      notProcessedCount: batch.rows.filter((r) => r.result === 0).length,
+      notProcessedCount: batch.rows.filter((r) => r.result === 0).length + (server.twin ? 1 : 0),
     },
   });
   const refusal = (code, message, batch) => ({ status: false, message, data: { ...(batch ? table(batch).data : {}), resultCode: code } });
@@ -276,7 +291,13 @@ function fakeServer(roomIds) {
   });
 
   server.api = {
-    getContext: () => rxjs.defer(() => (server.failContext ? rxjs.throwError(lost) : rxjs.of({ status: true, data: { systemDate: server.systemDate, batchSize: 20, chunkSize: 50 } }))),
+    getContext: () => rxjs.defer(() => {
+      const read = () => (server.failContext ? rxjs.throwError(lost) : rxjs.of({ status: true, data: { systemDate: server.systemDate, batchSize: 20, chunkSize: 50 } }));
+      if (!server.holdContext) return read();
+      const go = new rxjs.Subject();
+      server.heldContext.push(() => { go.next(); go.complete(); });
+      return go.pipe(rxjs.switchMap(read));
+    }),
     batchUpdate(b) {
       server.log.batch.push({ ...b, items: b.items.map((x) => ({ ...x })) });
       return call(() => {
@@ -311,6 +332,7 @@ function fakeServer(roomIds) {
         const change = server.beforeGetBatch;
         server.beforeGetBatch = null;
         change?.();
+        if (server.rejectGetBatch) return rxjs.throwError(() => server.rejectGetBatch);
         return server.failGetBatch ? rxjs.throwError(lost) : rxjs.of(table(server.batches.get(requestId), 'OK'));
       };
       if (!server.holdGetBatch) return read();
@@ -331,8 +353,10 @@ export const settle = () => new Promise((done) => setImmediate(done));
  * Mở hộp lô THẬT cho các phòng đang hiện của máy chủ giả.
  * @returns { comp, server, snacks, closed, rejections, view, button, press, choose, cell }
  */
-export async function openBatch(roomIds = [101, 103]) {
+export async function openBatch(roomIds = [101, 103], { systemDate, holdContext = false } = {}) {
   const server = fakeServer(roomIds);
+  if (systemDate !== undefined) server.systemDate = systemDate;   // null = khách sạn chưa có ngày hệ thống
+  server.holdContext = holdContext;
   const snacks = [];
   const closed = [];
   const rejections = [];
@@ -343,7 +367,16 @@ export async function openBatch(roomIds = [101, 103]) {
     translate,
     gSnack: { success: snack('success'), info: snack('info'), warn: snack('warn'), error: snack('error') },
     roleContext: { currentDepartment: 7 },
-    dialog: { answer: true, open: () => ({ afterClosed: () => rxjs.of(env.dialog.answer) }) },
+    // Hộp M4: `opened` đếm số hộp đã mở; `hold` giữ hộp mở tới khi người dùng chọn bằng `close(true | false)` (mặc định: tự trả `answer` ngay).
+    dialog: {
+      answer: true, hold: false, opened: 0, pending: [],
+      open: () => {
+        env.dialog.opened++;
+        const held = env.dialog.hold;
+        return { afterClosed: () => (held ? new rxjs.Observable((sub) => { env.dialog.pending.push((value) => { sub.next(value); sub.complete(); }); }) : rxjs.of(env.dialog.answer)) };
+      },
+      close: (value) => { const done = env.dialog.pending.shift(); if (!done) throw new Error('không có hộp M4 nào đang mở'); done(value); },
+    },
   };
   const { HousekeepingBatchComponent } = load(join(DIR, 'batch', 'housekeeping-batch.component.ts'));
   const rooms = [...server.rooms.values()].map((r) => ({ roomId: r.id, code: r.code, housekeepingStatus: r.housekeepingStatus }));
@@ -356,11 +389,13 @@ export async function openBatch(roomIds = [101, 103]) {
   const source = readFileSync(file, 'utf8').replace(/<ng-template gSimpleCell="(\w+)" let-row>/g, '<ng-template gSimpleCell="$1" [gSimpleCellRows]="pageRows" let-row>');
   const view = () => renderSource(source, file, comp);
   const button = (key) => view().find((e) => e.name === 'g-button' && e.text.includes(key));
-  /** Bấm một nút ĐANG VẼ (và không khoá). Lệnh để lỗi lọt ra ngoài ⇒ gom ở `rejections`. */
+  /** Nút `g-button` không tương tác được khi khoá HOẶC đang quay (`loading`) — như lõi. */
+  const inert = (element) => !!(element?.inputs?.disabled || element?.inputs?.loading);
+  /** Bấm một nút ĐANG VẼ (và không khoá, không đang quay). Lệnh để lỗi lọt ra ngoài ⇒ gom ở `rejections`. */
   const press = async (key) => {
     const element = button(key);
     assert.ok(element, `không thấy nút ${key}`);
-    assert.ok(!element.inputs.disabled, `nút ${key} đang khoá`);
+    assert.ok(!inert(element), `nút ${key} đang khoá`);
     try { await fire(element, 'click'); } catch (error) { rejections.push(error); }
     await settle();
   };
@@ -368,5 +403,5 @@ export async function openBatch(roomIds = [101, 103]) {
   const choose = (status) => comp.form.get('targetStatus').setValue(status);
   /** Mọi chữ được vẽ trong hộp. */
   const words = () => view().flatMap((e) => e.text);
-  return { comp, server, snacks, closed, rejections, view, button, press, choose, words, dialog: env.dialog, roleContext: env.roleContext };
+  return { comp, server, snacks, closed, rejections, view, button, press, inert, choose, words, dialog: env.dialog, roleContext: env.roleContext };
 }

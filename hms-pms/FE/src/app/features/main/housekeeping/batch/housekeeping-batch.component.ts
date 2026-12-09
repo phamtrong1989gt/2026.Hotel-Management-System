@@ -6,6 +6,8 @@
 // Cần đọc lại bảng thì báo NGAY (lượt đọc có thể chậm / treo), đọc xong báo LẠI vì thông báo chung của lượt đọc hỏng có thể đã đè — trừ khi đã có lệnh lô mới; nút còn khoá trong lúc đọc.
 // Đóng hộp lúc đang gửi mà lệnh hỏng vẫn phải báo (cùng khách sạn): lõi không toast thay (RAW_ERROR) và hộp đã hứa «lô vẫn đang chạy».
 // KHÔNG dùng confirmBulk / BulkResultDialog của khung (chỉ Thành công / Lỗi — F-05-03 UI-05-03-4). Lô chạy ĐỒNG BỘ trong một yêu cầu (decisions #6) ⇒ «đang xử lý» thay thanh X/Y.
+// Ba điểm sau rà độc lập 2026-12-09 (nút «Tải lại kết quả» và câu «chưa có ngày hệ thống» là mục MỚI, chưa có mã UI ở F-05-03 — chờ đồng bộ spec; đã ghi ở screens.yaml): «Tiếp tục» có cờ `resuming` bật đồng bộ (bấm đúp không chồng hai hộp M4 / hai lệnh; sau M4 kiểm lại bảng); khách sạn chưa có ngày hệ thống ⇒ «Xác nhận» khoá + câu lý do trong hộp;
+// lô còn «Đang chạy» (cổng 504 khi máy chủ còn chạy, bảng giữa chừng) ⇒ nút «Tải lại kết quả» CHỈ ĐỌC (GetBatch theo mã gốc, RAW_ERROR), lỗi thì giữ bảng cũ và báo.
 
 import { Component, OnInit, OnDestroy, Inject, Injector, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -23,7 +25,7 @@ import {
 } from '../housekeeping.model';
 import { HousekeepingService } from '../housekeeping.service';
 import {
-  BatchOutcomeKind, batchFingerprint, buildBatchItems, canResume, canRetry, changedSince, dayStoppedRows, errorListText, errorRows, pageOf, readBatchOutcome,
+  BatchOutcomeKind, batchFingerprint, buildBatchItems, canResume, canRetry, changedSince, dayStoppedRows, errorListText, errorRows, hasRunningBatch, pageOf, readBatchOutcome,
   rowCommands, settlesIntent, showDate, toDateOnly,
 } from '../housekeeping.util';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
@@ -83,6 +85,15 @@ export class HousekeepingBatchComponent
   /** Đang gửi một lệnh (khoá nút). */
   running = false;
 
+  /**
+   * «Tiếp tục» đã được bấm và chưa xong (đọc ngày mới → hộp M4 → lệnh): bật ĐỒNG BỘ ngay đầu `resume()` — `running` chỉ bật sau khi người dùng xác nhận ở M4,
+   * nên bấm đúp trong khoảng đọc ngày / M4 mở sẽ chồng hai hộp M4 và gửi hai lệnh (R-05-03-21).
+   */
+  resuming = false;
+
+  /** Đang đọc lại bảng kết quả bằng nút «Tải lại kết quả» (khoá nút, chặn bấm đôi; không xen «Thử lại» / «Tiếp tục»). */
+  reloading = false;
+
   /** Trang của bảng kết quả (0-based). */
   page = 0;
 
@@ -124,16 +135,22 @@ export class HousekeepingBatchComponent
     return buildBatchItems(this.data?.dto?.rooms ?? []).length;
   }
 
+  /** Ngữ cảnh đã đọc mà khách sạn CHƯA có ngày hệ thống (R-05-03-16: ExpectedDate = ngày hệ thống) ⇒ «Xác nhận» khoá và hộp nói lý do. Chưa đọc xong ngữ cảnh thì chưa nói. */
+  get noSystemDate(): boolean { return this.context !== null && !toDateOnly(this.context.systemDate); }
+
   /** Nút Xác nhận dùng được: có trạng thái đích, có phòng, biết ngày hệ thống, không đang gửi. */
   get canConfirm(): boolean {
     return this.form.valid && this.roomCount > 0 && !!toDateOnly(this.context?.systemDate) && !this.running;
   }
 
   /** Hiện nút «Thử lại [n] dòng lỗi» (có dòng Lỗi, không lô dừng, không đang gửi — R-05-03-19). */
-  get showRetry(): boolean { return canRetry(this.result) && !this.running; }
+  get showRetry(): boolean { return canRetry(this.result) && !this.running && !this.reloading; }
 
   /** Hiện nút «Tiếp tục» (có lô Dừng do ERR-DAY, không đang gửi — R-05-03-21). */
-  get showResume(): boolean { return canResume(this.result) && !this.running; }
+  get showResume(): boolean { return canResume(this.result) && !this.running && !this.reloading; }
+
+  /** Hiện nút «Tải lại kết quả»: bảng đang hiện còn lô «Đang chạy» (lô chạy lâu, cổng trả 504 khi máy chủ còn chạy — bảng chỉ là ảnh chụp giữa chừng); không xen vào lúc đang gửi lệnh. */
+  get showReload(): boolean { return hasRunningBatch(this.result) && !this.running && !this.resuming; }
 
   /** Số dòng Lỗi của bảng kết quả. */
   get errorCount(): number { return errorRows(this.result).length; }
@@ -226,38 +243,75 @@ export class HousekeepingBatchComponent
   /**
    * «Tiếp tục» (R-05-03-21): đọc lại ngày hệ thống MỚI (không đọc được ⇒ báo chưa gửi gì), hộp M4 nêu ngày cũ → mới + số dòng «Chưa xử lý (ERR-DAY)» + nhắc dòng đã có kết quả không chạy lại; xác nhận ⇒ POST /BatchResume với ngày MỚI.
    * Ngày lại đổi trước khi máy chủ nhận ⇒ máy chủ từ chối ERR-DAY ⇒ toast + nạp lại bảng. Mất phản hồi ⇒ báo chưa nhận được kết quả + đọc lại bảng.
+   * Cờ `resuming` bật ĐỒNG BỘ trước mọi `await` và hạ ở `finally` (huỷ M4 · không gửi · lệnh xong): bấm đúp không mở hai hộp M4, không gửi hai lệnh, và lệnh thứ hai không hạ `running` của lệnh thứ nhất.
+   * Sau khi M4 đóng, đọc LẠI bảng đang hiện (không còn lô dừng vì đổi ngày ⇒ không gửi) và gửi theo các dòng của bảng lúc đó, không theo bản chụp trước M4.
    */
   async resume(): Promise<void> {
-    if (!this.showResume) return;
-    const context = await this.loadContext().catch(() => null);
-    const newDate = toDateOnly(context?.systemDate);
-    if (this.closed) return;
-    if (!newDate) {
-      this.gSnack.warn({ title: this.translate.instant('housekeeping.batch.resumeNotSent') });
-      return;
-    }
-    const rows = dayStoppedRows(this.result);
-    const oldDate = this.result?.batches?.find((b) => b.status === BATCH_STOPPED_BY_DAY)?.expectedDate;
-    const confirmData: ConfirmationDialogData = {
-      title: this.translate.instant('housekeeping.resume.title', { n: rows.length }),
-      message: this.translate.instant('housekeeping.resume.message', { from: showDate(oldDate), to: showDate(newDate), n: rows.length }),
-      variant: 'primary',
-      icon: 'play_arrow',
-      okLabel: this.translate.instant('housekeeping.resume.ok'),
-      cancelLabel: this.translate.instant('housekeeping.resume.cancel'),
-      focusOk: true,
-    };
-    const ok = await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, { data: confirmData, disableClose: true, autoFocus: false, panelClass: 'dialog-md' }).afterClosed());
-    if (!ok || this.closed) return;
-    this.running = true;
+    if (!this.showResume || this.resuming) return;
+    this.resuming = true;
     try {
-      const items = rowCommands(rows);
-      const { intent, requestId } = this.attemptFor(this.rowsFingerprint('resume', newDate, items));
-      const run = ++commandsSent;
-      const res = await this.answerOf(this.service.batchResume({ requestId, batchRequestId: this.rootRequestId, expectedDate: newDate, items }));
-      await this.applyFollowUp(res, intent, requestId, run, RESUME_TEXT);
+      const context = await this.loadContext().catch(() => null);
+      const newDate = toDateOnly(context?.systemDate);
+      if (this.closed) return;
+      if (!newDate) {
+        this.gSnack.warn({ title: this.translate.instant('housekeeping.batch.resumeNotSent') });
+        return;
+      }
+      const shown = dayStoppedRows(this.result);
+      const oldDate = this.result?.batches?.find((b) => b.status === BATCH_STOPPED_BY_DAY)?.expectedDate;
+      const confirmData: ConfirmationDialogData = {
+        title: this.translate.instant('housekeeping.resume.title', { n: shown.length }),
+        message: this.translate.instant('housekeeping.resume.message', { from: showDate(oldDate), to: showDate(newDate), n: shown.length }),
+        variant: 'primary',
+        icon: 'play_arrow',
+        okLabel: this.translate.instant('housekeeping.resume.ok'),
+        cancelLabel: this.translate.instant('housekeeping.resume.cancel'),
+        focusOk: true,
+      };
+      const ok = await firstValueFrom(this.dialog.open(ConfirmationDialogComponent, { data: confirmData, disableClose: true, autoFocus: false, panelClass: 'dialog-md' }).afterClosed());
+      if (!ok || this.closed) return;
+      if (!canResume(this.result)) return;   // bảng đã đổi trong lúc M4 mở (không còn lô dừng vì đổi ngày): không gửi theo bản chụp cũ
+      const rows = dayStoppedRows(this.result);
+      this.running = true;
+      try {
+        const items = rowCommands(rows);
+        const { intent, requestId } = this.attemptFor(this.rowsFingerprint('resume', newDate, items));
+        const run = ++commandsSent;
+        const res = await this.answerOf(this.service.batchResume({ requestId, batchRequestId: this.rootRequestId, expectedDate: newDate, items }));
+        await this.applyFollowUp(res, intent, requestId, run, RESUME_TEXT);
+      } finally {
+        this.running = false;
+        if (!this.closed) this.cdr.markForCheck();
+      }
     } finally {
-      this.running = false;
+      this.resuming = false;
+      if (!this.closed) this.cdr.markForCheck();
+    }
+  }
+
+  /**
+   * «Tải lại kết quả» (mục MỚI, chưa có mã UI ở F-05-03 — đã ghi ở screens.yaml, chờ đồng bộ spec; lô lớn chạy quá lâu: cổng trả 504 khi máy chủ còn chạy, bảng hiện giữa chừng với phần lớn dòng «Chưa xử lý»): CHỈ ĐỌC (GET /GetBatch theo mã gốc) — không lệnh ghi, không đổi mã yêu cầu.
+   * Đọc được ⇒ bảng theo máy chủ; hết «Đang chạy» thì nút ẩn và báo theo bảng VỪA ĐỌC (xong · cảnh báo «đã đổi sau đó» · lô dừng vì đổi ngày ⇒ cảnh báo ERR-DAY, hiện «Tiếp tục», không toast xanh), còn chạy thì nói «vẫn đang chạy». Không đọc được ⇒ GIỮ bảng cũ và báo (mất mạng / 5xx ⇒ chưa tải lại được; máy chủ từ chối ⇒ nêu lý do; lỗi nguyên RAW_ERROR như ba lệnh lô).
+   * Cờ `reloading` bật đồng bộ ngay đầu hàm: bấm đúp chỉ ra MỘT lượt đọc. Tác dụng phụ: GET /GetBatch.
+   */
+  async reload(): Promise<void> {
+    if (!this.showReload || this.reloading || !this.rootRequestId) return;
+    this.reloading = true;
+    try {
+      const res = await this.answerOf(this.service.reloadBatch(this.rootRequestId));
+      if (this.closed) return;
+      const payload = (res as { status?: unknown } | null)?.status === true ? this.responseAdapter.payload<HousekeepingBatchResultDTO>(res) : null;
+      if (!payload) {
+        const refused = (res as { message?: string } | null)?.message;
+        this.gSnack.error({ title: refused || this.translate.instant('housekeeping.batch.reloadFailed') });
+        return;
+      }
+      this.show(payload);
+      this.page = Math.min(this.page, this.pageCount - 1);
+      if (hasRunningBatch(payload)) this.gSnack.info({ title: this.translate.instant('housekeeping.batch.reloadStillRunning') });
+      else this.sayOutcome(canResume(payload) ? 'stoppedByDay' : 'ok', undefined, undefined);   // lô vừa dừng vì đổi ngày thì KHÔNG báo xanh «đã chạy xong» (R-05-03-20, -21; decisions #19)
+    } finally {
+      this.reloading = false;
       if (!this.closed) this.cdr.markForCheck();
     }
   }

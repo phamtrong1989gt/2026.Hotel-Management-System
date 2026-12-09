@@ -9,7 +9,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDes
 import { AbstractControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, Subject, Subscription, firstValueFrom, forkJoin, of } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
@@ -125,6 +125,8 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
   hotelChanged = false;
   /** Khách sạn đổi khi lệnh đặt phòng ĐANG GỬI ⇒ đơn (và cọc) có thể đã được tạo ở khách sạn cũ — chân hộp phải nói rõ. */
   private sentThenSwitched = false;
+  /** Lệnh đặt phòng đã được phát đi và chưa có phản hồi (khác `busy`: `busy` còn bao cả bước kiểm phòng lại TRƯỚC khi gửi — lúc đó chưa gửi gì). */
+  private sending = false;
   /** Nạp ngữ cảnh lỗi (câu máy chủ, '' khi lỗi mạng; null = không lỗi) ⇒ khung lỗi + «Thử lại». */
   contextError: string | null = null;
   /** CheckRooms lỗi (không phải «phòng không đặt được») ⇒ khung lỗi + «Thử lại» ở khối Phòng. */
@@ -233,7 +235,9 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
     const who = (): void => { const v = this.form.getRawValue(); this.customerSearch$.next(customerKey(v.ordererFullName, v.ordererPhone, v.ordererCustomerId)); };
     for (const name of ['ordererFullName', 'ordererPhone', 'ordererCustomerId']) on(name, who);
 
-    this.subs.add(this.stayEdited$.pipe(debounceTime(400)).subscribe(() => this.recheck()));
+    // Nhịp gộp lượt gõ: CHỈ kiểm khi khung còn «chưa kiểm» (`stayPending`). Một lượt kiểm trực tiếp (`save()`, «Thử lại», bỏ phòng…) đã tắt cờ này ⇒ nhịp đến sau KHÔNG chạy thêm lượt thừa
+    // (lượt thừa thay lượt của `save()` ⇒ Lưu thoát im lặng; hoặc chạy sau lệnh Create và thấy phòng bị chính đơn đó chiếm ⇒ khoá nút «gửi lại»).
+    this.subs.add(this.stayEdited$.pipe(debounceTime(400), filter(() => this.stayPending)).subscribe(() => this.recheck()));
     this.subs.add(this.price$.pipe(tap(() => { this.pricing = true; this.cdr.markForCheck(); }), switchMap(() => this.fetchPrices())).subscribe((quotes) => this.applyPrices(quotes)));
     this.subs.add(this.customerSearch$.pipe(
       debounceTime(350),
@@ -258,7 +262,7 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
   protected override onContextChanged(change: ContextChange): void {
     if (dialogContextReaction(change, this.openedDepartment, this.roleContext.currentDepartment) !== 'lock') return;
     this.hotelChanged = true;
-    if (this.busy) this.sentThenSwitched = true;
+    if (this.sending) this.sentThenSwitched = true;
     this.cdr.markForCheck();
   }
 
@@ -350,7 +354,7 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
     const [stdIn, stdOut] = [this.context?.checkInTimeStandard, this.context?.checkOutTimeStandard];
     const swiped = picked && stayFits(picked, rentalType) ? storedStay(picked, rentalType, stdIn, stdOut) : null;
     this.stayNote = swiped?.changed ? this.translate.instant('room-plan.create.stdTime') : '';
-    const stay = swiped ?? stayOf([this.data.firstDay, this.data.lastDay], { start: 0, end: 1 }, rentalType, this.data.systemDate, stdIn, stdOut, new Date());
+    const stay = swiped ?? stayOf([this.data.firstDay, this.data.lastDay], { start: 0, end: 1 }, rentalType, this.systemDate, stdIn, stdOut, new Date());   // ngày hệ thống của HỘP (VW-01), không phải của trang — R-05-04-3
     if (stay) this.form.patchValue(stayParts(stay), { emitEvent: false });
     for (const name of ['stayTo', 'timeOut', 'stayHours']) this.revalidate(name);   // luật ô phụ thuộc kiểu thuê
     this.refreshCheckOutMin();
@@ -384,9 +388,17 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
     this.cdr.markForCheck();
   }
 
-  /** Thuê Theo ngày mà ô giờ là 00:00: máy chủ coi là chưa nhập giờ và lưu giờ chuẩn ⇒ đổi NGAY trên ô khi rời ô (như lúc điền sẵn) kèm câu báo. */
+  /** Thuê Theo ngày mà ô giờ là 00:00: máy chủ coi là chưa nhập giờ và lưu giờ chuẩn ⇒ đổi NGAY trên ô khi rời ô (như lúc điền sẵn) kèm câu báo. Đổi giờ = đổi khung ⇒ khoá ghi tới khi kiểm phòng lại (`standardize`). */
   applyStandardTimes(): void {
-    if (this.isHour) return;
+    this.standardize();
+  }
+
+  /**
+   * Đổi 00:00 sang giờ chuẩn nếu đang thuê Theo ngày. Trả `true` khi THẬT SỰ đổi ô giờ: khung đã khác khung của lần kiểm phòng gần nhất ⇒ bật `stayPending` (khoá ghi như mọi lần sửa khung)
+   * và hẹn kiểm lại; `save()` dùng kết quả này để kiểm NGAY trên khung mới trước khi gửi (R-05-04-5 / R-05-04-23).
+   */
+  private standardize(): boolean {
+    if (this.isHour) return false;
     const standard = standardTimes(this.context?.checkInTimeStandard, this.context?.checkOutTimeStandard);
     let changed = false;
     for (const name of ['timeIn', 'timeOut'] as const) {
@@ -395,11 +407,13 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
       control.setValue(standard[name], { emitEvent: false });
       changed = true;
     }
-    if (!changed) return;
+    if (!changed) return false;
     this.stdNoteSlot = true;
     this.stayNote = this.translate.instant('room-plan.create.stdTime');
+    this.stayPending = true;
     this.stayEdited$.next();
     this.cdr.markForCheck();
+    return true;
   }
 
   /** Đặt ngày trả sớm nhất mà lịch cho chọn (sau ngày nhận một đêm). */
@@ -560,41 +574,55 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
 
   /** Kiểm sơ bộ từng phòng (GET CheckRooms — chỉ đọc, KHÔNG giữ chỗ): phòng không đạt ⇒ câu nguyên văn dưới dòng, khoá lưu; Số người trống ⇒ sức chứa của loại (R-05-04-16). */
   recheck(): void {
+    void this.runCheck();
+  }
+
+  /**
+   * Kiểm phòng trên khung ở HIỆN CÓ (thân của `recheck`). Trả `true` khi kết quả CỦA LƯỢT NÀY đã được áp vào hộp (đạt, không đạt hay lỗi — xem `checkErrors` / `checkFailure`);
+   * `false` khi lượt không chạy hoặc kết quả bị bỏ (khung chưa đủ, hộp đóng, lượt mới hơn thay, khách sạn đổi). `save()` đợi kết quả này khi vừa đổi giờ chuẩn.
+   */
+  private runCheck(): Promise<boolean> {
+    if (this.sending) return Promise.resolve(false);   // lệnh đã phát: kiểm lúc này sẽ thấy phòng bị CHÍNH đơn đó chiếm (khoá nút «gửi lại» khi mất phản hồi)
     this.stayPending = false;
     const { checkIn, checkOut } = this.stay();
-    if (this.hotelChanged || !this.context || !checkIn || !checkOut || checkOut <= checkIn || !this.rows.length) return;
+    if (this.hotelChanged || !this.context || !checkIn || !checkOut || checkOut <= checkIn || !this.rows.length) return Promise.resolve(false);
     const seq = ++this.checkSeq;
     const dept = this.roleContext.currentDepartment;
     this.checking = true;
-    this.subs.add(this.service.checkRooms({ roomIds: this.roomIds, checkInTime: checkIn, checkOutTime: checkOut }).subscribe({
-      next: (res) => {
-        if (this.destroyed || seq !== this.checkSeq) return;
-        this.checking = false;
-        if (mustStop(false, dept, this.roleContext.currentDepartment, false)) { this.cdr.markForCheck(); return; }
-        const outcome = this.responseAdapter.mutation(res);
-        if (!outcome.ok) {
-          this.applyChecks([]);
-          this.checkFailure = outcome.message || '';
-          this.checkErrors = [outcome.message || this.translate.instant('room-plan.create.checkFailed')];
+    return new Promise<boolean>((resolve) => {
+      this.subs.add(this.service.checkRooms({ roomIds: this.roomIds, checkInTime: checkIn, checkOutTime: checkOut }).subscribe({
+        next: (res) => {
+          if (this.destroyed || seq !== this.checkSeq) { resolve(false); return; }
+          this.checking = false;
+          if (mustStop(false, dept, this.roleContext.currentDepartment, false)) { this.cdr.markForCheck(); resolve(false); return; }
+          const outcome = this.responseAdapter.mutation(res);
+          if (!outcome.ok) {
+            this.applyChecks([]);
+            this.checkFailure = outcome.message || '';
+            this.checkErrors = [outcome.message || this.translate.instant('room-plan.create.checkFailed')];
+            this.cdr.markForCheck();
+            resolve(true);
+            return;
+          }
+          this.checkFailure = null;
+          const list = this.responseAdapter.payload<RoomPlanRoomCheckDTO[]>(res) ?? [];
+          this.applyChecks(list);
+          this.checkErrors = splitChecks(list).rejected;
+          if (needsCalendarReload(list)) this.data.onRoomConflict();   // chỉ ROOM_LIMIT ⇒ Lịch không đổi, không nạp lại
+          this.price$.next();
           this.cdr.markForCheck();
-          return;
-        }
-        this.checkFailure = null;
-        const list = this.responseAdapter.payload<RoomPlanRoomCheckDTO[]>(res) ?? [];
-        this.applyChecks(list);
-        this.checkErrors = splitChecks(list).rejected;
-        if (needsCalendarReload(list)) this.data.onRoomConflict();   // chỉ ROOM_LIMIT ⇒ Lịch không đổi, không nạp lại
-        this.price$.next();
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        if (seq !== this.checkSeq) return;
-        this.checking = false;
-        this.checkFailure = '';
-        this.checkErrors = [this.translate.instant('room-plan.create.checkFailed')];
-        this.cdr.markForCheck();
-      },
-    }));
+          resolve(true);
+        },
+        error: () => {
+          if (seq !== this.checkSeq) { resolve(false); return; }
+          this.checking = false;
+          this.checkFailure = '';
+          this.checkErrors = [this.translate.instant('room-plan.create.checkFailed')];
+          this.cdr.markForCheck();
+          resolve(true);
+        },
+      }));
+    });
   }
 
   /** Gắn kết quả CheckRooms vào đúng dòng phòng (loại, sức chứa, câu không đặt được; điền Số người còn trống). */
@@ -809,10 +837,13 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
     };
   }
 
-  /** «Đặt phòng» (open = false) hoặc «Đặt phòng và mở đơn» (open = true): gửi K02 theo ý định; thành công ⇒ đóng hộp, Lịch nạp lại; lỗi ⇒ giữ hộp + dữ liệu, câu nguyên văn. */
+  /**
+   * «Đặt phòng» (open = false) hoặc «Đặt phòng và mở đơn» (open = true): gửi K02 theo ý định; thành công ⇒ đóng hộp, Lịch nạp lại; lỗi ⇒ giữ hộp + dữ liệu, câu nguyên văn.
+   * Giờ 00:00 đổi sang giờ chuẩn NGAY lúc bấm ⇒ khung đã khác lần kiểm gần nhất: kiểm phòng lại trên khung mới và chỉ gửi khi đạt (`checkFrameBeforeSend`). `busy` đặt đồng bộ TRƯỚC mọi `await` (bấm đúp không gửi hai lần).
+   */
   async save(open: boolean): Promise<void> {
     if (this.blockKey !== null || this.busy || !this.hasRole(this.data.roleKey?.CreateReservation)) return;
-    this.applyStandardTimes();
+    const moved = this.standardize();
     const forms = [this.form, ...this.rows.map((r) => r.form)];
     if (forms.some((f) => f.invalid)) { await revealInvalidFields(forms, this.host, this.cdr, this.destroyed); return; }   // lõi hiện MỌI lỗi trên ô + nhảy tới ô lỗi ĐẦU
     this.busy = true;
@@ -821,9 +852,12 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
     this.rows = this.rows.map((r) => ({ ...r, manualError: null }));
     const dept = this.roleContext.currentDepartment;
     try {
+      if (moved && !(await this.checkFrameBeforeSend(dept))) return;
       const draft = buildCreateCommand(this.draft(), '');
       const attempt = this.intent.next(fingerprintOf(draft));
+      this.sending = true;
       const res = await firstValueFrom(this.service.createReservation({ ...draft, requestId: attempt.requestId }));
+      this.sending = false;
       const outcome = readCommandOutcome(res);
       if (outcome.settled) this.intent.settle(attempt.requestId);
       else if (outcome.rejected) this.intent.reject(attempt.requestId);
@@ -864,10 +898,22 @@ export class RoomPlanCreateComponent extends BaseDialogModuleComponent<RoomPlanR
       // mất phản hồi / lỗi mạng: giữ giá trị + mã chờ (bấm lại dùng đúng mã — lessons #22)
       if (!this.destroyed) this.topNote = { tone: 'warn', text: this.translate.instant('room-plan.create.lost') };
     } finally {
+      this.sending = false;
       this.busy = false;
       this.saving = null;
       if (!this.destroyed) this.cdr.markForCheck();
     }
+  }
+
+  /**
+   * Giờ vừa đổi sang giờ chuẩn lúc bấm Lưu ⇒ kết quả CheckRooms đang hiện là của khung CŨ (R-05-04-5 / R-05-04-23): kiểm lại trên ĐÚNG khung sẽ lưu rồi mới gửi. Trả `true` = đạt, gửi tiếp được.
+   * Không đạt / lỗi kiểm ⇒ không gửi: hộp giữ mở, lỗi nằm ở dòng phòng + khung «Thử lại» của khối Phòng (`runCheck` đã áp). Hộp đóng / khách sạn đổi / hộp «bỏ thay đổi» mở ⇒ không gửi (lessons #25).
+   * @param dept khách sạn lúc bấm Lưu.
+   */
+  private async checkFrameBeforeSend(dept: number): Promise<boolean> {
+    const applied = await this.runCheck();
+    if (mustStop(this.destroyed, dept, this.roleContext.currentDepartment, !!this.dialog.getDialogById(UNSAVED_CHANGES_DIALOG_ID))) return false;
+    return applied && !this.stayPending && this.checkErrors.length === 0 && this.checkFailure === null;
   }
 
   /** Ô đang có trên màn (lỗi máy chủ chỉ đặt được lên ô nhìn thấy). */

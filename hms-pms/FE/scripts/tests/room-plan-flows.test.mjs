@@ -1045,7 +1045,7 @@ test('RP7-03 hộp tạo đơn: lỗi «Rooms[j].ManualPriceReason» lên đúng
   const box = {
     blockKey: null, busy: false, saving: null, topNote: null, destroyed: false, isHour: false,
     data: { roleKey: { CreateReservation: 'x' }, onRoomConflict() {}, onCreated() {} },
-    hasRole: () => true, form: { invalid: false }, applyStandardTimes: () => undefined,
+    hasRole: () => true, form: { invalid: false }, standardize: () => false,   // giờ không đổi ⇒ không có vòng kiểm lại trước khi gửi (hành vi thật: room-plan-create.test.mjs RPC-41…46)
     rows: [createRow(9, 2), createRow(3, 1)],
     roleContext: { currentDepartment: 1 }, dialog: { getDialogById: () => undefined }, cdr: { markForCheck() {} },
     intent: { next: () => ({ requestId: 'r' }), settle() {}, reject() {} },
@@ -1711,5 +1711,49 @@ test('RPHK-30 chưa sửa ghi chú mà chuyển chỉ xem ngay trước khi ghi 
   d.comp.save();
   assert.deepEqual([d.note(), d.comp.advancedNotes, d.status()], [NEW_NOTE, ['Giường phụ'], DIRTY]);
   assert.deepEqual([d.comp.blockError, d.comp.dirty, w.server.log.update.length], [null, false, 0]);
+  w.dispose();
+});
+
+// ── Ghi chú ≤ 500 ký tự SAU khi cắt đầu cuối (R-05-03-7; rà độc lập 2026-12-09) ───────────────────
+
+const NOTE_500 = 'x'.repeat(500);
+const NOTE_501 = 'x'.repeat(501);
+
+test('RPHK-31 ghi chú đúng 500 ký tự + dấu cách / xuống dòng ở đầu cuối ⇒ ô KHÔNG đỏ, bộ đếm 500, Lưu gửi ĐÚNG chữ đã cắt (R-05-03-7)', () => {
+  for (const padded of [`${NOTE_500} `, `${NOTE_500}\n`, `  ${NOTE_500}\n\n`]) {
+    const w = dialogWorld();
+    const d = openHkDialog(w, 101);
+    d.set({ housekeepingNote: padded });
+    assert.equal(d.comp.form.get('housekeepingNote').errors, null, 'ô ghi chú không được đỏ');
+    assert.equal(d.comp.noteCount, 500);
+    d.comp.save();
+    assert.equal(d.comp.form.invalid, false);
+    assert.equal(w.server.log.update.length, 1, 'Lưu không được bị chặn');
+    assert.equal(w.server.log.update[0].housekeepingNote, NOTE_500, 'lệnh mang chữ đã cắt đầu cuối');
+    assert.equal(w.server.notes.get(101), NOTE_500);
+    assert.equal(d.closed.length, 1, 'ghi xong thì đóng hộp');
+    w.dispose();
+  }
+});
+
+test('RPHK-32 ghi chú 501 ký tự SAU khi cắt ⇒ lỗi `maxlength` trên CHÍNH ô (500 / 501), Lưu không gửi gì, nút không khoá', () => {
+  for (const text of [NOTE_501, `${NOTE_501} `, ` \n${NOTE_501}\n`]) {
+    const w = dialogWorld();
+    const d = openHkDialog(w, 101);
+    d.set({ housekeepingNote: text });
+    const error = d.comp.form.get('housekeepingNote').errors?.maxlength;
+    assert.deepEqual([error?.requiredLength, error?.actualLength, d.comp.noteCount], [500, 501, 501]);
+    assert.equal(d.comp.saveDisabled, false, 'Lưu không khoá theo lỗi — bấm thì lõi hiện lỗi dưới ô');
+    d.comp.save();
+    assert.deepEqual([w.server.log.update.length, d.closed.length, d.comp.form.invalid], [0, 0, true]);
+    assert.equal(w.server.notes.get(101), OLD_NOTE, 'ghi chú đang lưu không bị đụng');
+    w.dispose();
+  }
+});
+
+test('RPHK-33 ô ghi chú KHÔNG mang `maxlength` native: trình duyệt sẽ cắt IM LẶNG chữ dán dài quá 500 ký tự dù thừa chỉ là khoảng trắng đầu cuối; luật chỉ ở validator (sau khi cắt)', () => {
+  const w = dialogWorld();
+  const d = openHkDialog(w, 101);
+  assert.equal(d.comp.noteOptions.maxLength, undefined);
   w.dispose();
 });

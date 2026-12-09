@@ -57,6 +57,15 @@ export class HousekeepingService extends BaseCrudService<HousekeepingRoomDTO, Ho
     return this.applyDefaultPipe(this.http.get<ApiResponseData<HousekeepingBatchResultDTO>>(this.url + '/GetBatch', this.appCommon.getHeaders({ requestId })));
   }
 
+  /**
+   * Đọc lại bảng kết quả khi người dùng bấm «Tải lại kết quả» của hộp lô (GET /GetBatch, quyền Index): lỗi HTTP NGUYÊN (RAW_ERROR) như ba lệnh lô — RAW_ERROR chỉ tắt toast chung của lõi cho 0 / 400 / 404 / 413 / 429 / 503 và trả nguyên lỗi cho người gọi;
+   * nhánh 500 của error.interceptor KHÔNG xét RAW_ERROR (vẫn chuyển sang trang /error — việc của lõi, không đổi ở đây); máy chủ TỪ CHỐI rõ (4xx trừ 408) ⇒ phong bì `status: false` kèm lý do, mất mạng / 5xx ⇒ ném lỗi (chưa đọc được). `getBatch` giữ nguyên cho Sơ đồ phòng.
+   */
+  reloadBatch(requestId: string): Observable<ApiResponseData<HousekeepingBatchResultDTO>> {
+    return this.applyDefaultPipe(this.http.get<ApiResponseData<HousekeepingBatchResultDTO>>(this.url + '/GetBatch', { ...this.appCommon.getHeaders({ requestId }), ...this.rawError() }))
+      .pipe(catchError((error: unknown) => this.refusedBatch(error)));
+  }
+
   /** K65 M1 — cập nhật trạng thái + ghi chú của một phòng (POST /Update, quyền Update). Thân luôn đủ trường (`buildUpdatePayload`). */
   update(body: HousekeepingUpdateCommand): Observable<ApiResponseData<HousekeepingUpdateResultDTO>> {
     return this.applyMutationPipe(this.http.post<ApiResponseData<HousekeepingUpdateResultDTO>>(this.url + '/Update', body));

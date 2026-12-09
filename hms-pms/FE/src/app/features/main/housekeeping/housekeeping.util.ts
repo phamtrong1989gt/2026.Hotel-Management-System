@@ -2,7 +2,7 @@
 // đọc kết quả Update / QuickUpdate / lô theo mã của máy chủ, dựng danh sách phòng của lô (giá trị mong đợi = giá trị ĐANG HIỆN — R-05-03-16), dòng Thử lại / Tiếp tục, tổng theo kết quả, chữ «Sao chép danh sách lỗi».
 // Nguồn luật: F-05-03 R-05-03-7…21 (đọc ở `_contracts/_architecture/features/`), decisions #4 / #5 của module.
 import {
-  BATCH_ERROR, BATCH_NOT_PROCESSED, BATCH_PROCESSED, BATCH_SKIPPED, BATCH_STOPPED_BY_DAY, HK_CODE, HOUSEKEEPING_NOTE_MAX, HOUSEKEEPING_RESULT_PAGE,
+  BATCH_ERROR, BATCH_NOT_PROCESSED, BATCH_PROCESSED, BATCH_RUNNING, BATCH_SKIPPED, BATCH_STOPPED_BY_DAY, HK_CODE, HOUSEKEEPING_NOTE_MAX, HOUSEKEEPING_RESULT_PAGE,
   HousekeepingBatchItemCommand, HousekeepingBatchItemDTO, HousekeepingBatchResultDTO, HousekeepingBatchRowCommand,
   HousekeepingQuickUpdateCommand, HousekeepingSelectionDTO, HousekeepingUpdateCommand,
 } from './housekeeping.model';
@@ -192,6 +192,11 @@ export function canRetry(result: HousekeepingBatchResultDTO | null | undefined):
 /** Hàm làm gì: hiện nút «Tiếp tục» — có lô Dừng do ERR-DAY (R-05-03-21). Tham số: bảng. Trả về: có hay không. */
 export function canResume(result: HousekeepingBatchResultDTO | null | undefined): boolean {
   return (result?.batches ?? []).some((b) => b.status === BATCH_STOPPED_BY_DAY) && dayStoppedRows(result).length > 0;
+}
+
+/** Hàm làm gì: bảng còn lô «Đang chạy» (SM-09) — bảng chỉ là ảnh chụp giữa chừng, hộp hiện «Tải lại kết quả». Tham số: bảng. Trả về: có hay không. */
+export function hasRunningBatch(result: HousekeepingBatchResultDTO | null | undefined): boolean {
+  return (result?.batches ?? []).some((b) => b.status === BATCH_RUNNING);
 }
 
 /**

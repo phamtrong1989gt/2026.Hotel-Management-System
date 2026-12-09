@@ -11,6 +11,10 @@
             <p class="g-field__note">{{ 'housekeeping.batch.selected' | translate: { n: roomCount, size: context?.batchSize ?? '–' } }}</p>
             <ct-field type="select" [options]="controlOptions.targetStatus" [dataSource]="categoryData?.housekeepingStatuses" />
             <p class="g-field__note">{{ 'housekeeping.batch.noteKept' | translate }}</p>
+            @if (noSystemDate) {
+              <!-- Câu CHẶN HÀNH ĐỘNG biết trước (form-dialog.md «KHÔNG phải lỗi ô»): không có giá trị nào để sửa trong hộp, không vào control.errors — `g-note--plain g-note--warn` + role=status -->
+              <div class="g-note g-note--plain g-note--warn" role="status"><mat-icon aria-hidden="true">event_busy</mat-icon><div class="g-note__body"><span>{{ 'housekeeping.batch.noSystemDate' | translate }}</span></div></div>
+            }
             @if (running) {
               <p class="g-field__note" role="status">{{ 'housekeeping.batch.running' | translate }}</p>
             }
@@ -64,8 +68,11 @@
     }
     @case ('result') {
       <g-button type="text" color="neutral" shape="pill" icon="content_copy" [disabled]="!errorCount && !showResume" (click)="copyErrors()">{{ 'housekeeping.batch.copyErrors' | translate }}</g-button>
+      @if (showReload) {
+        <g-button type="outlined" color="neutral" shape="pill" icon="refresh" [loading]="reloading" (click)="reload()">{{ 'housekeeping.batch.reload' | translate }}</g-button>
+      }
       @if (showResume) {
-        <g-button type="outlined" color="neutral" shape="pill" icon="play_arrow" [loading]="running" (click)="resume()">{{ 'housekeeping.batch.resume' | translate }}</g-button>
+        <g-button type="outlined" color="neutral" shape="pill" icon="play_arrow" [loading]="resuming" (click)="resume()">{{ 'housekeeping.batch.resume' | translate }}</g-button>
       }
       @if (showRetry) {
         <g-button type="outlined" color="neutral" shape="pill" icon="replay" [loading]="running" (click)="retry()">{{ 'housekeeping.batch.retry' | translate: { n: errorCount } }}</g-button>

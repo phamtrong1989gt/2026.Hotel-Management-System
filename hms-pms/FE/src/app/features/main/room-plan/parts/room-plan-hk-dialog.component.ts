@@ -10,7 +10,7 @@
 
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, Inject, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -27,6 +27,7 @@ import { RoleContextService } from '@core/services/role-context.service';
 import type { ControlOptions } from '@core/models/app.model';
 import { sameHotel } from '../../../shared/catalog-edit-stamp.util';
 import { HOUSEKEEPING_NOTE_MAX } from '../../housekeeping/housekeeping.model';
+import { noteLength, noteTooLong } from '../../housekeeping/housekeeping.util';
 import { RdHeadChipsComponent } from '../detail/rd-head-chips.component';
 import { mergeHkDetail, type HkEditability, type HkRowResult, type RoomPlanHkDetail, type RoomPlanHkGone, type RoomPlanHkRoom } from './room-plan-hk.util';
 import { RhBodyComponent } from './rh-body.component';
@@ -49,6 +50,15 @@ export interface RoomPlanHkSaveReply { row: HkRowResult | null; message: string;
 
 /** Kết quả trả khi đóng sau khi lưu xong. */
 export interface RoomPlanHkDialogResult { row: HkRowResult; from: number; noteChanged: boolean; }
+
+/**
+ * Luật ghi chú ≤ 500 ký tự SAU khi cắt khoảng trắng / xuống dòng đầu cuối (R-05-03-7; máy chủ cắt rồi mới đếm): lỗi `maxlength` gắn CHÍNH ô, đếm bằng `noteLength` của Buồng phòng.
+ * KHÔNG dùng `Validators.maxLength`: nó đếm chuỗi thô ⇒ 500 chữ + một dấu cách cuối bị đỏ dù máy chủ nhận, và lõi còn đặt `maxlength` native cắt IM LẶNG chữ dán dài hơn 500 thô.
+ * Chạy trên giá trị `{ length }` (lõi dò giới hạn ô) ⇒ không phải chuỗi ⇒ không có `maxlength` native.
+ */
+function noteLengthValidator(control: AbstractControl): ValidationErrors | null {
+  return noteTooLong(control.value) ? { maxlength: { requiredLength: HOUSEKEEPING_NOTE_MAX, actualLength: noteLength(control.value) } } : null;
+}
 
 /** Lỗi máy chủ không thuộc ô nào. `theirNote` = ghi chú người khác vừa lưu (rỗng = họ đã xoá); không có = ghi chú không đổi. */
 interface BlockError { kind: 'errState' | 'statusMoved' | 'errBusy' | 'inactive' | 'notFound' | 'failed' | 'loadFailed' | 'noteConflict'; text: string; theirNote?: string; }
@@ -115,7 +125,7 @@ export class RoomPlanHkDialogComponent implements OnInit {
     this.lock = data.lockOf(data.room);
     this.form = fb.group({
       housekeepingStatus: [data.room.housekeepingStatus, Validators.required],
-      housekeepingNote: [{ value: '', disabled: true }, Validators.maxLength(HOUSEKEEPING_NOTE_MAX)],
+      housekeepingNote: [{ value: '', disabled: true }, noteLengthValidator],   // R-05-03-7: ≤ 500 SAU khi cắt đầu cuối — cùng hàm với hộp của màn Buồng phòng
     });
     this.noteOptions = appCommon.getControlOptionsByName(this.form, 'housekeepingNote')!;
     this.noteOptions.label = 'room-plan.hk.dialog.note';
@@ -154,7 +164,7 @@ export class RoomPlanHkDialogComponent implements OnInit {
 
   /** Số ký tự ghi chú đang nhập (sau khi cắt đầu cuối — R-05-03-7). */
   get noteCount(): number {
-    return String(this.form.get('housekeepingNote')?.value ?? '').trim().length;
+    return noteLength(this.form.get('housekeepingNote')?.value);
   }
 
   /** Có thay đổi so với giá trị đã nạp (Lưu khi chưa đổi gì ⇒ không gọi máy chủ, đóng hộp kèm câu «Không có thay đổi»). */

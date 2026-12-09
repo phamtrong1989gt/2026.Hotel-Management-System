@@ -119,7 +119,9 @@ export function openCreate(setup = () => undefined) {
     checkAnswer: null,
     contextAnswer: null,
     nightPrice: 500000,
-    log: { create: [], check: 0 },
+    // `check` = số lần gọi CheckRooms; `checks` = từng truy vấn; `calls` = thứ tự CheckRooms / Create ([loại, nội dung]) để thử «kiểm trên đúng khung TRƯỚC khi gửi».
+    log: { create: [], check: 0, checks: [], calls: [] },
+    conflictWhen: null,   // (truy vấn, id phòng) => true ⇒ phòng đó KHÔNG đặt được ở khung này (đổi theo khung giờ)
     created: [],
     conflicts: 0,
     snacks: [],
@@ -144,12 +146,15 @@ export function openCreate(setup = () => undefined) {
   w.planService = {
     checkRooms: (q) => {
       w.log.check += 1;
+      w.log.checks.push({ ...q });
+      w.log.calls.push(['check', { ...q }]);
       if (w.fail.check) return rxjs.throwError(() => new Error('net'));
       if (w.checkAnswer) return w.checkAnswer;
-      return ok(q.roomIds.map((id) => ({ roomId: id, code: id === 9 ? '201' : '202', guestNumber: 2, bookable: !w.taken.has(id), message: `Phòng ${id} đã có đơn`, reasonCode: 'ERR-ROOM', roomTypeId: 5, roomTypeName: 'Deluxe' })));
+      return ok(q.roomIds.map((id) => ({ roomId: id, code: id === 9 ? '201' : '202', guestNumber: 2, bookable: !w.taken.has(id) && !w.conflictWhen?.(q, id), message: `Phòng ${id} đã có đơn`, reasonCode: 'ERR-ROOM', roomTypeId: 5, roomTypeName: 'Deluxe' })));
     },
     createReservation: (body) => {
       w.log.create.push(body);
+      w.log.calls.push(['create', body]);
       return w.createAnswer ? w.createAnswer(body) : ok({ reservationId: 77, bookingReference: 'BK-1', resultCode: 'OK', warnings: [] });
     },
   };
@@ -159,6 +164,8 @@ export function openCreate(setup = () => undefined) {
     onCreated: (...args) => w.created.push(args),
     onRoomConflict: () => { w.conflicts += 1; },
   };
+  w.data = data;      // ca test chỉnh được dữ liệu mở hộp (ngữ cảnh của TRANG) và ngữ cảnh của HỘP trước khi hộp dựng
+  w.context = context;
   setup(w);
   const closed = [];
   const { RoomPlanCreateComponent } = load(join(DIR, 'create', 'room-plan-create.component.ts'));
@@ -166,6 +173,15 @@ export function openCreate(setup = () => undefined) {
   const comp = new RoomPlanCreateComponent({ close: (r) => closed.push(r ?? null) }, data, injector);
   comp.ngOnInit();
   return { comp, w, closed };
+}
+
+/**
+ * Các lần chờ (`RequestIntent`) đang giữ trong kho trình duyệt giả của hộp ĐANG MỞ trong `w` (khoá theo tài khoản + khách sạn của ca test): rỗng = chưa có mã nào đang chờ kết quả.
+ * Dùng để khẳng định «mã yêu cầu chỉ sinh khi THẬT SỰ gửi» (lessons #22) bằng SỐ LƯỢNG, không bằng /\S/.
+ */
+export function pendingOf(w) {
+  const raw = storage.get(`room-plan:pending:${w.roleContext.accountInfo.id}:${w.roleContext.currentDepartment}:create`);
+  return raw ? JSON.parse(raw) : [];
 }
 
 /** Gõ người đặt như lễ tân (ô thành đã sửa) — đủ để lệnh hợp lệ. */
