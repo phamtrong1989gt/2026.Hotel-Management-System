@@ -164,7 +164,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] XONG 2026-12-06 (#116 N3: screens.yaml gọn theo v2.17) — N3 — `screens.yaml:73`, `:79`, `:83` còn câu cũ: ô tìm «Tìm phòng / khách» + `[stickyEnd]=4`; «> 100 ⇒ reservation.err.keywordLong»; «1366 thấy 3 đêm» (#114b: 2) — gọn theo v2.17 — SPEC
 - [x] XONG 2026-12-06 (#116 N4: `.rv-cell--stack` căn giữa dọc, ảnh 1366 cùng đường chân chữ; chữ «Số phòng» sát phễu = control lõi ⇒ đề nghị phiếu lõi (xem mục dưới)) — N4 — Ảnh 1920 cột «Tổng» (chữ đậm) thấp hơn số các cột đêm ~3 px; chữ «Số phòng» của ô lọc sát phễu (vẫn đọc được) — FE (soi mắt, có thể từ #108)
 - [ ] N5 — Test nối dây FE (reservation-grid-113 / 114 / 114b, guest-112) chủ yếu regex mã nguồn — trùng «N-còn» — TEST
-- [ ] (đề nghị phiếu LÕI — chưa tạo, chờ dev xác nhận) `g-simple-table` `column.find` ô chữ: chữ gợi ý «Số phòng» sát icon phễu ở cột 132 px — tăng đệm phải của ô chữ khi có icon hậu tố; phần mềm KHÔNG vá (#116 N4b) — LÕI
+- [x] (PHIẾU LÕI ĐÃ TẠO 2026-12-09: `_bmad/_pending/2026-12-09_PMS_o-loc-chu-trong-cot-bang-chu-goi-y-sat-icon-phieu`, dev xác nhận; chờ dev chạy `/pending`) `g-simple-table` `column.find` ô chữ: chữ gợi ý «Số phòng» sát icon phễu ở cột 132 px — tăng đệm phải của ô chữ khi có icon hậu tố; phần mềm KHÔNG vá (#116 N4b) — LÕI
 - [ ] (#115) Check-out / Đổi phòng / Hoàn tác chưa thăm dò `--probe-form` được: dữ liệu dev không có phòng-đơn Checkin / Checkout / Cancel (5 đơn đều «Đã đặt») — cần dev nạp / tạo một phòng đang ở rồi chạy lại `ui-snap … --click … --probe-form` (nhãn nút: «Check-out», «Đổi phòng», «Hoàn tác …») — DỮ LIỆU / TEST
 - [ ] N6 — A7 tìm khách không dấu mới kiểm `ToQueryString`, chưa thử trên collation SQL Server thật — trùng mục A7 đợt #110 — TEST
 
@@ -208,7 +208,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Khung mặc định không còn sắp theo «Ngày đặt», không lọc VÀ «đến hôm nay + còn nợ» (chip nối HOẶC) — muốn dùng thì bật lại cột «Ngày đặt» / «Hôm nay».
 - [ ] Bật lại cột «Tổng tiền đã thu» thì cột hiện số ÂM (giữ dấu sổ, như Excel) còn dòng phụ «Đã thu» số dương — chờ dev nếu muốn đổi.
 - [ ] CHƯA KIỂM: bản tiếng Anh; pill khác «Đã đặt» ở màn thật; trang đủ 50 dòng; bấm thử «Bộ lọc nâng cao» và ô lọc ngày dạng gọn.
-- [ ] Ô lọc ngày dạng gọn của lõi cắt dấu chữ «Tất cả» (phiếu lõi — chưa viết).
+- [x] Ô lọc ngày dạng gọn của lõi cắt dấu chữ «Tất cả» — PHIẾU LÕI ĐÃ TẠO 2026-12-09: `_bmad/_pending/2026-12-09_PMS_g-find-date-range-cat-dau-chu-tat-ca` (chờ dev chạy `/pending`).
 
 ## Đợt #120 (2026-12-09 — ghép hộp Tạo đơn theo bản mẫu; decisions #120) — việc còn lại
 - [x] Bản mẫu Tạo đơn (`features/sample/reservation/parts/rsv-create-box.*` + đường `?view=create`) — XONG: cả thư mục bản mẫu (Tạo đơn, Chi tiết đơn, 9 màn đợt 2, đợt 3) đã xoá 2026-12-09 (decisions #127, dev «xoá sample reservation đi»).
@@ -230,7 +230,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Thẻ khung xương khách đếm theo `guestCount`, không trừ khách đã rời.
 - [ ] Tick «Không có giấy tờ» rồi đổi phòng đang chọn ngay thì lựa chọn nhảy về phòng cũ (có từ trước #121).
 - [ ] Test còn để lọt 4 đột biến: `cdr.detectChanges` ở `togglePage`; giờ thực in đậm ở mục Lưu trú; thuê giờ hiện «n đêm»; «Dự kiến còn thu» luôn đậm.
-- [ ] Lõi: `ct-checkbox` không chuyển `aria-label` xuống ô input (phiếu lõi — chưa viết).
+- [x] Lõi: `ct-checkbox` không chuyển `aria-label` xuống ô input — PHIẾU LÕI ĐÃ TẠO 2026-12-09: `_bmad/_pending/2026-12-09_PMS_ct-checkbox-khong-nhan-aria-label-cho-o-input` (chờ dev chạy `/pending`; sau khi lõi có `ariaLabel`, PMS đổi 4 chỗ vòng `g-sr-only` / `[attr.aria-label]` trên host).
 
 ## Đợt #122 (2026-12-09 — ghép 9 màn vận hành phòng theo bản mẫu; decisions #122) — việc còn lại
 
@@ -248,7 +248,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] XONG 2026-12-09 (#128 — grep toàn `FE/src` (html + ts + scss) 0 nơi dùng; xoá lớp + hai dòng chú thích riêng của nó; chỉ còn một phép thử âm trong `reservation-wiring.test.mjs` (khẳng định KHÔNG dùng)) — `FE/src/styles.scss`: lớp `.pms-pair-chip` không còn nơi dùng sau đợt này — xoá ở lượt dọn tệp dùng chung.
 - [x] XONG 2026-12-09 (#128 — sắp lại theo khối màn thật: Sửa đơn = Đối tác và nguồn đặt › Tùy chọn thêm › Ghi chú › Người đặt; Thêm phòng = Thời gian lưu trú › Chọn phòng › Khách; Sửa phòng = Thời gian lưu trú › Khách (+ khối Ảnh hưởng chỉ đọc ở chú thích); công tắc khai `toggle` như màn thật) — `screens.yaml`: cây `nodes` của hộp Sửa đơn / Thêm / Sửa phòng chưa theo thứ tự khối mới (đợt này chỉ sửa chú thích) — dọn ở lượt đồng bộ spec.
 - [ ] UI-06-13-5 / -8 / -9 chưa làm (dev chốt không làm ở đợt này).
-- [ ] Lõi (đã đi vòng): `ct-field type="radio"` chưa vẽ ⓘ chú thích và dấu *; câu lỗi dài của `g-errors-inline` không đẩy hàng dưới.
+- [ ] Lõi (đã đi vòng): `ct-field type="radio"` chưa vẽ ⓘ chú thích và dấu * — PHIẾU LÕI ĐÃ TẠO 2026-12-09: `_bmad/_pending/2026-12-09_PMS_ct-field-radio-chua-ve-chu-thich-va-dau-bat-buoc` (chờ dev chạy `/pending`). CÒN MỞ, CHƯA có phiếu (dev chưa chọn): câu lỗi dài của `g-errors-inline` không đẩy hàng dưới.
 - [x] Sửa đơn chỉ xem vẫn gõ được ô chữ / ghi chú / công tắc / ngày giờ — XONG 2026-12-09: khoá ghi cả vào `options.disabled` của ô (`withDisabled`) trong `load()` của hộp Sửa đơn; có test. Chưa xem trên màn thật (dữ liệu dev không có đơn chỉ xem).
 - [x] Hộp Check-out: «Giờ trả thực tế» (đã có tiền giờ / phụ phí), «Ra trong ngày» và «Lý do rời sớm» (thiếu quyền rút ngày trả) bị lõi mở lại khi dựng ô — XONG 2026-12-09: `fill()` ghi khoá cả vào `options.disabled` (`withDisabled`); có test. Chưa xem trên màn thật (dữ liệu dev chưa có phòng đang ở để mở Check-out).
 
