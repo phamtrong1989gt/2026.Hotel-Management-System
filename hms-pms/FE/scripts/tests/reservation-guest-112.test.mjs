@@ -115,7 +115,9 @@ test('Giới tính = Ô CHỌN bắt buộc cạnh Họ tên (cùng hàng); bỏ
   assert.match(ts, /get sexOptions\(\): any\[\] \{ return this\.categoryData\?\.\['sexs'\] \?\? \[\]; \}/, 'danh mục `sexs` của lõi (khuôn customer.model.ts CUSTOMER_CATEGORY.sex)');
   // bắt buộc đặt trong constructor TRƯỚC initFormWithDto / getAllControlOptions ⇒ controlOptions.sex.required = true ⇒ dấu * + không có mục rỗng + lỗi dưới ô
   const ctor = ts.indexOf('for (const name of GUEST_REQUIRED[data.mode]) this.form.get(name)!.setValidators(Validators.required);');
-  assert.ok(ctor > 0 && ctor < ts.indexOf('this.initFormWithDto();') && ctor < ts.indexOf("getAllControlOptions(this.form, 'reservation.guest.form')"), 'bắt buộc đặt trước khi dựng controlOptions');
+  assert.ok(ctor > 0 && ctor < ts.indexOf("getAllControlOptions(this.form, 'reservation.guest.form')"), 'bắt buộc đặt trước khi dựng controlOptions');
+  assert.equal(ts.match(/getAllControlOptions\(/g).length, 1, 'MỘT lần dựng controlOptions (không gọi initFormWithDto — hộp không có data.dto, nó chỉ dựng bộ options thứ hai rồi bị ghi đè)');
+  assert.doesNotMatch(ts, /this\.initFormWithDto\(/);
   assert.ok(util.GUEST_REQUIRED.new.includes('sex'));
   // #114: không còn getter errorKey — ô của chế độ chỉ để quyết có gửi (modeInvalid); ô lỗi đầu do focusFirstInvalid của lõi tìm theo DOM
   assert.match(ts, /private modeInvalid\(\): boolean \{\s*return firstInvalidField\(GUEST_MODE_FIELDS\[this\.mode\], \(name\) => this\.form\.get\(name\)\) !== null;/);

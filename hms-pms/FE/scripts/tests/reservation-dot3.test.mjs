@@ -9,30 +9,10 @@
 
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import typescript from 'typescript';
-import { loadTs, APP } from './_ts-loader.mjs';
+import { loadTs } from './_ts-loader.mjs';
+import { DIR, box, code, html, listConst, member, order, raw, section, t, ts } from './_box-harness.mjs';
 
-const DIR = process.env.RESERVATION_FE_DIR || join(APP, 'features', 'main', 'reservation');
-const raw = (...p) => readFileSync(join(DIR, ...p), 'utf8');
-const code = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '');
-
-const BOXES = {
-  guest: ['guest', 'reservation-guest-form'],
-  edit: ['edit', 'reservation-edit-form'],
-  room: ['room', 'reservation-room-form'],
-  shorten: ['room', 'reservation-shorten-dialog'],
-  sensitive: ['sensitive', 'reservation-sensitive-form'],
-  import: ['import-guests', 'reservation-import-guests-form'],
-  result: ['batch', 'reservation-batch-result'],
-  detail: ['detail', 'reservation-detail'],
-  checkout: ['check-out', 'reservation-check-out-form'],
-};
-const html = (key) => code(raw(BOXES[key][0], `${BOXES[key][1]}.component.html`));
-const ts = (key) => code(raw(BOXES[key][0], `${BOXES[key][1]}.component.ts`));
-
-const t = (k, p) => (p ? `${k}:${JSON.stringify(p)}` : k);
 const f = { day: (v) => `D(${v})`, stamp: (v) => `S(${v})`, time: (v) => `T(${v})` };
 const L = (key) => `reservation.${key}`;
 const labels = (cells) => cells.map((c) => c.label);
@@ -45,58 +25,17 @@ before(async () => {
   const band = await loadTs(join(DIR, 'reservation.band.util.ts'));
   b = band.mod;
   cleanups.push(band.cleanup);
-  const files = ['reservation.dialog.util.ts', 'reservation.detail.util.ts', 'reservation.batch.model.ts', 'reservation.edit.util.ts', 'reservation.satellite.util.ts', 'reservation.create.util.ts'];
+  const files = ['reservation.dialog.util.ts', 'reservation.detail.util.ts', 'reservation.batch.model.ts', 'reservation.edit.util.ts', 'reservation.satellite.util.ts', 'reservation.create.util.ts', 'reservation.ui.util.ts'];
   const loaded = await Promise.all(files.map((name) => loadTs(join(DIR, name))));
   loaded.forEach((x) => cleanups.push(x.cleanup));
   real = Object.assign({}, ...loaded.map((x) => x.mod));
 });
 after(() => cleanups.forEach((c) => c?.()));
 
-/** Nguyên văn một thành viên của lớp component: từ dòng khai báo (thụt 2) tới ngoặc nhọn đóng của THÂN (bỏ qua ngoặc trong chữ ký). */
-function member(source, head) {
-  const at = source.indexOf(`\n  ${head}`);
-  assert.ok(at >= 0, `không thấy thành viên «${head}»`);
-  let paren = 0;
-  let depth = 0;
-  let body = false;
-  for (let i = at; i < source.length; i++) {
-    const c = source[i];
-    if (c === '(') paren++;
-    else if (c === ')') paren--;
-    else if (c === '{') { if (paren === 0) body = true; depth++; } else if (c === '}' && --depth === 0 && body && paren === 0) return source.slice(at, i + 1);
-  }
-  throw new Error(`không khớp ngoặc của «${head}»`);
-}
-
-/** Lớp CHỈ gồm các thành viên đã nêu của component THẬT, chạy với `this` giả (không Angular). */
-function box(key, heads, deps, state) {
-  const source = ts(key);
-  const js = typescript.transpileModule(`class Box {\n${heads.map((h) => member(source, h)).join('\n')}\n}`, { compilerOptions: { target: typescript.ScriptTarget.ES2022 } }).outputText;
-  const Box = new Function(...Object.keys(deps), `${js}\nreturn Box;`)(...Object.values(deps));
-  return Object.assign(new Box(), { translate: { instant: t }, band: [], ...state });
-}
-
 const deps = (more = {}) => ({
   bandCell: b.bandCell, bandSub: b.bandSub, roomBandCell: b.roomBandCell, stayBandCell: b.stayBandCell,
   BAND_FORMAT: f, RENTAL: { Day: 0, Hour: 1 }, systemDayText: real.systemDayText, ...more,
 });
-
-/** Mỗi dấu mốc phải CÓ và đứng đúng thứ tự trong mẫu. */
-function order(source, marks, where) {
-  let last = -1;
-  for (const mark of marks) {
-    const at = source.indexOf(mark, last + 1);
-    assert.ok(at > last, `${where}: «${mark}» không có hoặc sai thứ tự`);
-    last = at;
-  }
-}
-
-/** Đoạn mẫu của một khối `<section|aside ... data-section="x">` tới thẻ đóng của nó. */
-function section(source, name, tag = 'section') {
-  const at = source.indexOf(`data-section="${name}"`);
-  assert.ok(at >= 0, `không thấy khối ${name}`);
-  return source.slice(at, source.indexOf(`</${tag}>`, at));
-}
 
 const ROOM = { roomCode: '103', roomTypeName: 'Deluxe', status: 3, rentalType: 0, checkInTime: '2026-12-01T14:00:00', checkOutTime: '2026-12-05T12:00:00', actualCheckInTime: '2026-12-01T15:10:00', nights: 4 };
 
@@ -106,13 +45,6 @@ function fakeForm(values = {}) {
   const get = (name) => (controls[name] ??= { value: values[name] ?? null, dirty: false, enable() {}, disable() {}, updateValueAndValidity() {}, markAsTouched() {} });
   return { get, getRawValue: () => ({ ...values }), patchValue: (v) => Object.assign(values, v), disable() {}, markAsUntouched() {} };
 }
-
-/** Mảng hằng khai ngoài lớp (`const X = [...]`) của component thật. */
-const listConst = (key, name) => {
-  const found = new RegExp(`const ${name} = (\\[[^\\]]*\\])`).exec(ts(key));
-  assert.ok(found, `không thấy mảng ${name}`);
-  return new Function(`return ${found[1]};`)();
-};
 
 /** Phụ thuộc và `this` giả của một lượt NẠP: `takeReady` trả ngay bộ phản hồi `data.payload`. */
 const takeReady = (data) => ({ subscribe: ({ next }) => next(data.payload) });
@@ -335,7 +267,7 @@ test('Đang nạp / nạp lỗi ⇒ khối lỗi có «Thử lại» và nút ch
   const buttons = (view) => [...view.matchAll(/<g-button\b[^>]*\(click\)="save\([^>]*>/g)].map((m) => m[0]);
   for (const [key, count] of [['edit', 2], ['room', 2], ['sensitive', 1]]) {
     const view = html(key);
-    assert.match(view, /@else if \(loadState === 'failed'\) \{\s*<g-error-state [^>]*\(retry\)="load\(\)"/, key);
+    assert.match(view, /@else if \(loadState === 'failed'\) \{\s*(?:@if \(!hotelChanged\) \{ )?<g-error-state [^>]*\(retry\)="load\(\)"/, key);
     const found = buttons(view);
     assert.equal(found.length, count, `${key}: số nút ghi`);
     for (const button of found) assert.match(button, /\[disabled\]="[^"]*loadState !== 'ready'[^"]*"/, `${key}: nút ghi phải khoá theo loadState`);
@@ -346,39 +278,8 @@ test('Đang nạp / nạp lỗi ⇒ khối lỗi có «Thử lại» và nút ch
 
 // ───────────────────────── Đường NẠP thật: dải, ô khoá, danh sách ─────────────────────────
 
-test('Sửa đơn — load(): đổ Nhóm đối tác / Đối tác vào form khoá + hai danh sách đúng ô, dựng dải', () => {
-  const dto = { status: 1, rentalType: 0, arrival: 'A', departure: 'Z', partnerGroupId: 7, partnerGroupName: 'Nhóm A', partnerId: 9, partnerName: 'Công ty A', ordererCustomerId: 3, ordererFullName: 'Người đặt' };
-  const x = box('edit', ['load(', 'private buildBand('], {
-    ...deps(), takeReady, ReservationEditFormComponent: { source: () => null }, withCurrentChoice: (list) => list ?? [], mergeReloaded: (_c, fresh) => fresh, EDIT_FIELDS: listConst('edit', 'EDIT_FIELDS'),
-  }, { ...loaded({ payload: [{ data: dto }, { data: {} }] }), dto: null, valuesOf: () => ({}), form: fakeForm(), partnerForm: { value: null, setValue(v) { this.value = v; } } });
-  x.load();
-  assert.equal(x.loadState, 'ready');
-  assert.deepEqual(x.partnerForm.value, { partnerGroupId: 7, partnerId: 9 });
-  assert.deepEqual(x.partnerGroupChoices, [{ id: 7, name: 'Nhóm A' }]);
-  assert.deepEqual(x.partnerChoices, [{ id: 9, name: 'Công ty A' }]);
-  assert.deepEqual(labels(x.band), [L('status'), L('rentalType'), L('ctx.stay')]);
-  assert.equal(x.band[2].value, 'D(A) → D(Z)');
-  assert.equal(x.linkedCustomerName, 'Người đặt');
-  const source = section(html('edit'), 'source');
-  assert.match(source, /<ct-field data-field="partnerGroupId" [^>]*\[dataSource\]="partnerGroupChoices"/);
-  assert.match(source, /<ct-field data-field="partnerId" [^>]*\[dataSource\]="partnerChoices"/);
-});
-
-test('Sửa đơn chỉ xem: khoá ghi vào options của MỌI ô (lõi mở lại control theo options lúc dựng ô); sửa được thì mở, trừ «Giữ phòng đến» khi không tạm giữ', () => {
-  const fields = listConst('edit', 'EDIT_FIELDS');
-  const all = (value) => Object.fromEntries(fields.map((n) => [n, value(n)]));
-  const run = (flags) => {
-    const dto = { status: 4, rentalType: 0, arrival: 'A', departure: 'Z', ...flags };
-    const x = box('edit', ['load(', 'private buildBand('], {
-      ...deps(), takeReady, ReservationEditFormComponent: { source: () => null }, withCurrentChoice: (list) => list ?? [], mergeReloaded: (_c, fresh) => fresh, EDIT_FIELDS: fields, withDisabled: real.withDisabled,
-    }, { ...loaded({ payload: [{ data: dto }, { data: {} }] }), dto: null, valuesOf: () => ({}), form: fakeForm(), partnerForm: { setValue() {} }, controlOptions: all((n) => ({ key: n, disabled: false })) });
-    x.load();
-    return all((n) => x.controlOptions[n].disabled);
-  };
-  assert.deepEqual(run({ readOnly: true, isHold: true }), all(() => true));
-  assert.deepEqual(run({ readOnly: false, isHold: true }), all(() => false));
-  assert.deepEqual(run({ readOnly: false, isHold: false }), all((n) => n === 'holdUntil'));
-});
+// Hai ca «Sửa đơn — load()» (Nhóm đối tác / Đối tác, khoá ô chỉ xem ⇄ sửa được) đã chuyển sang reservation-edit-guest-125.test.mjs: ở đó dùng FormGroup THẬT của @angular/forms
+// (form giả có enable() / disable() rỗng không bắt được lỗi bỏ form.disable()).
 
 test('Check-out: khoá giờ trả thực tế / «ra trong ngày» / lý do rời sớm ghi cả vào options (lõi mở lại control theo options lúc dựng ô)', () => {
   const names = ['actualCheckOutTime', 'sameDayCheckout', 'earlyReason'];
@@ -419,9 +320,9 @@ test('Thêm / sửa phòng — ngOnInit() giữ chỗ dải bằng «—», load
     { initFormWithDto() {}, controlOptions: {}, quote$: quiet, subscriptions: [], form: fakeForm(), load() {}, mode: 'add', reservation: null, room: null, data: {} });
   first.ngOnInit();
   assert.deepEqual(first.band.map((c) => c.value), ['—', '—', '—']);
-  const x = box('room', ['load(', 'private buildBand('], { ...deps(), takeReady, ReservationRoomFormComponent: { source: () => null } }, {
+  const x = box('room', ['load(', 'private buildBand(', 'private settle(', 'private failLoad('], { ...deps(), takeReady, ReservationRoomFormComponent: { source: () => null } }, {
     ...loaded({ room: { id: 5 }, payload: [{ data: { partnerGroupName: 'Khách lẻ' } }, { data: {} }, { data: { ...ROOM, id: 5 } }, null] }),
-    mode: 'edit', form: fakeForm(), fill() {}, loadPosted() {}, quote$: quiet,
+    mode: 'edit', form: fakeForm(), fill() {}, loadPosted() {}, quote$: quiet, reservation: null, room: null, topNote: null, reloading: false, destroyed: false, reloadGate: { start() {}, stop() {} },
   });
   x.load();
   assert.equal(x.loadState, 'ready');
@@ -434,8 +335,9 @@ test('Đổi nhạy cảm — ngOnInit() giữ chỗ dải, load() dựng lại 
     { initFormWithDto() {}, controlOptions: {}, mode: 'partner', priceModes: [{}, {}], form: fakeForm(), preview$: quiet, subscriptions: [], load() {}, reservation: null, data: {} });
   first.ngOnInit();
   assert.deepEqual(first.band.map((c) => c.value), ['—', '—']);
-  const x = box('sensitive', ['load(', 'private buildBand('], { ...deps(), takeReady, ReservationSensitiveFormComponent: { source: () => null } }, {
-    ...loaded({ payload: [{ data: { partnerName: 'Công ty A', bookingReference: 'BK-1' } }, { data: {} }, null, null] }), mode: 'partner', applyOptions() {}, preview$: quiet,
+  const x = box('sensitive', ['load(', 'private buildBand(', 'private settle(', 'private failLoad('], { ...deps(), takeReady, ReservationSensitiveFormComponent: { source: () => null } }, {
+    ...loaded({ payload: [{ data: { partnerName: 'Công ty A', bookingReference: 'BK-1' } }, { data: {} }, null, null] }), mode: 'partner', applyOptions() {}, applyLocks() {}, preview$: quiet,
+    reservation: null, room: null, topNote: null, reloading: false, destroyed: false, reloadGate: { start() {}, stop() {} },
   });
   x.load();
   assert.deepEqual([x.band[0].value, x.band[1].sub], ['Công ty A', 'BK-1']);

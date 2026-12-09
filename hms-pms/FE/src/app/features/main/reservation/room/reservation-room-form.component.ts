@@ -5,6 +5,8 @@
 // Nạp MỚI đơn / phòng-đơn + ngữ cảnh (ngày hệ thống làm ExpectedDate) TRƯỚC (lessons #27). Gửi ĐỦ trường (lessons #13); RequestId theo ý định (lessons #22); Tồn / giá chỉ tham khảo — máy chủ tính lại dưới khoá.
 // ĐỢT 3 UI (decisions #124 — bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»; thay `.g-pair` và dải chữ ở trên): dải ô đầu hộp + badge «Ngày HT»; các nhóm thành thẻ; «n đêm» là huy hiệu ở đầu thẻ lưu trú;
 // popup rút ngày trả dùng cùng kiểu dải.
+// NẠP MƯỢT #125 (dev 2026-12-09 «sửa luôn hai hộp đó»; khuôn Sửa đơn): nạp LẠI («Lưu và thêm mới» / Xếp phòng đóng / «Tải lại») GIỮ thân + ô đang sống (khung xương chỉ ở lượt đầu; mờ nhẹ theo `reloadView`;
+// nút ghi khoá bằng `reloading`); mỗi lượt xoá dải báo cũ; nạp lại lỗi không xoá thân; Tồn không đổi ⇒ giữ mảng nguồn cũ (`keepList`).
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
@@ -22,7 +24,7 @@ import { defaultStay } from '../reservation.util';
 import { stampToDate, toStamp } from '../reservation.form.util';
 import {
   ManualPriceResult, RENTAL, addDays, applyManualResult, availablePercent, availableTone, beforeSystemDate, checkOutNotAfter, composeStay, dateKey, defaultStayParts, pushCheckOut, timeKey, validHours,
-  roomServerField, editDayTime, standardTimes, stayTimeLocks, withDisabled,
+  roomServerField, editDayTime, standardTimes, stayTimeLocks,
 } from '../reservation.create.util';
 import {
   bookedCheckInPast, checkinCheckOutTooEarly, overRoomCapacity, postedRemoved, shortDays, shortenFloor, stayNightDiff, stayNights,
@@ -36,7 +38,7 @@ import { type BandCell, bandCell, roomBandCell } from '../reservation.band.util'
 import { systemDayText } from '../reservation.detail.util';
 import { ReservationShortenData, ReservationShortenDialogComponent } from './reservation-shorten-dialog.component';
 import { RoomNightPrice, RoomStayEstimate, missingPriceControl, roomStayEstimate } from './reservation-room-price.util';
-import { ReservationUnsubscribe, ReloadView, reloadView, watchControls } from '../reservation.ui.util';
+import { ReservationUnsubscribe, ReloadView, keepList, reloadView, watchControls, withDisabled } from '../reservation.ui.util';
 import { formatDateTime } from '@core/utils/date.util';
 import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 
@@ -72,6 +74,10 @@ export class ReservationRoomFormComponent extends ReservationWriteBase implement
   /** Đặt trạng thái nạp: đi qua LoadGate (stable-load.util) — khung xương chỉ hiện khi chờ quá ~250 ms, tránh chớp khi mở hộp. Tham số: trạng thái mới. Trả về: không. */
   set loadState(value: 'loading' | 'ready' | 'failed') { this.loadStateValue = value; this.loadGate.set(value === 'loading'); }
   private loadStateValue: 'loading' | 'ready' | 'failed' = 'loading';
+  /** Đang NẠP LẠI (đã có bản đọc — «Lưu và thêm mới» / Xếp phòng đóng / «Tải lại»): thân + ô đang sống đứng yên, nút ghi khoá (Nạp mượt #110; khuôn Sửa đơn). Lượt nạp ĐẦU dùng `loadState`. */
+  reloading = false;
+  /** Cổng chống nháy RIÊNG của lượt nạp lại — không đụng `loadGate` của lượt đầu nên khung xương không quay lại. */
+  readonly reloadGate = new LoadGate(() => this.cdr.markForCheck());
   reservation: ReservationDetailDTO | null = null;
   room: ReservationRoomDTO | null = null;
   context: ReservationFormContextDTO | null = null;
@@ -147,10 +153,14 @@ export class ReservationRoomFormComponent extends ReservationWriteBase implement
     this.load();
   }
 
-  /** Huỷ theo dõi ô / lượt tra giá. */
+  /** Huỷ theo dõi ô / lượt tra giá / cổng nạp lại. */
   ngOnDestroy(): void {
     for (const s of this.subscriptions) s.unsubscribe();
+    this.reloadGate.dispose();
   }
+
+  /** Cách vẽ thân khi nạp lại: giữ nội dung cũ, quá 250 ms mới mờ nhẹ (`is-loading` của lõi) — hàm chung `reloadView` của #110 B3 / B4. */
+  get bodyView(): ReloadView { return reloadView(this.reloadGate.pending, this.reloadGate.shown, true); }
 
   /** Chế độ hộp: thêm phòng-đơn (K03) hoặc sửa phòng-đơn có sẵn. */
   get mode(): ReservationRoomMode { return this.data.mode; }
@@ -322,25 +332,37 @@ export class ReservationRoomFormComponent extends ReservationWriteBase implement
     }));
   }
 
-  /** Nạp đơn MỚI (dấu UpdatedDate cho lệnh thêm phòng) + ngữ cảnh + (sửa) phòng-đơn mới nhất theo Id. Lần đầu dùng kết quả nạp trước. */
+  /**
+   * Nạp đơn MỚI (dấu UpdatedDate cho lệnh thêm phòng) + ngữ cảnh + (sửa) phòng-đơn mới nhất theo Id. Lần đầu dùng kết quả nạp trước.
+   * Lần ĐẦU (chưa có bản đọc): khung xương thay thân. Lần SAU («Lưu và thêm mới» / Xếp phòng đóng / «Tải lại»): GIỮ thân + ô đang sống, mờ nhẹ khi chờ lâu, khoá nút ghi bằng `reloading` (Nạp mượt #110).
+   * Mỗi lượt xoá dải báo cũ; bản đọc chỉ được gán khi cả lượt hợp lệ (lượt lỗi không để lại bản đọc nửa vời làm lượt sau tưởng là «nạp lại»).
+   */
   load(): void {
     if (this.hotelChanged) return;   // chốt 1 A-146: khách sạn đã đổi sau khi mở hộp ⇒ không nạp dữ liệu khách sạn mới vào hộp cũ
-    this.loadState = 'loading';
+    this.topNote = null;             // dải của lần Lưu / nạp trước hết hiệu lực khi nạp lại; lượt này lỗi thì đặt lại
     this.reloadable = false;
+    if (this.reservation === null) {
+      this.loadState = 'loading';
+    } else {
+      this.reloading = true;
+      this.reloadGate.start();
+    }
     const turn = this.roleContext.currentDepartment;
     const read = (res: unknown): ReservationFormContextDTO | null => this.responseAdapter.payload<ReservationFormContextDTO>(res as never);
     takeReady(this.data, () => ReservationRoomFormComponent.source(this.service, this.data, this.form.get('stayFrom')!.value === null ? read : undefined)).subscribe({
       next: ([detailRes, contextRes, roomRes, stock]) => {
-        if (this.readStopped(turn)) return;
-        this.reservation = this.responseAdapter.payload<ReservationDetailDTO>(detailRes);
-        this.context = this.responseAdapter.payload<ReservationFormContextDTO>(contextRes);
+        if (this.settle(turn)) return;
+        const reservation = this.responseAdapter.payload<ReservationDetailDTO>(detailRes);
+        const context = this.responseAdapter.payload<ReservationFormContextDTO>(contextRes);
         const room = this.mode === 'edit' ? this.responseAdapter.payload<ReservationRoomDTO>(roomRes) : null;
-        this.room = room && room.id === this.data.room?.id ? room : null;
-        this.band = this.buildBand();
-        if (!this.reservation || !this.context || (this.mode === 'edit' && !this.room)) {
-          this.loadState = 'failed';
-          this.topNote = { tone: 'error', text: this.responseAdapter.mutation(detailRes).message || this.translate.instant('reservation.roomForm.loadError') };
+        const matched = room && room.id === this.data.room?.id ? room : null;
+        if (!reservation || !context || (this.mode === 'edit' && !matched)) {
+          this.failLoad(this.responseAdapter.mutation(detailRes).message || this.translate.instant('reservation.roomForm.loadError'));
         } else {
+          this.reservation = reservation;
+          this.context = context;
+          this.room = matched;
+          this.band = this.buildBand();
           this.fill(stock ?? null);
           this.loadState = 'ready';
           if (this.mode === 'edit') this.loadPosted();
@@ -349,8 +371,33 @@ export class ReservationRoomFormComponent extends ReservationWriteBase implement
 
         this.cdr.markForCheck();
       },
-      error: () => { this.loadState = 'failed'; this.cdr.markForCheck(); },
+      error: () => {
+        if (this.settle(turn)) return;
+        this.failLoad(this.translate.instant('reservation.roomForm.loadError'), true);
+        this.cdr.markForCheck();
+      },
     });
+  }
+
+  /** Hết một lượt nạp: tắt cờ nạp lại + cổng chống nháy (hộp đã đóng thì không chạm cổng). Trả về true khi kết quả phải BỎ (hộp đóng / khách sạn đổi — `readStopped`). */
+  private settle(turn: unknown): boolean {
+    this.reloading = false;
+    if (!this.destroyed) this.reloadGate.stop();
+    return this.readStopped(turn);
+  }
+
+  /**
+   * Nạp lỗi. Chưa có bản đọc ⇒ khối lỗi «Thử lại» thay thân (kèm dải báo với câu máy chủ, trừ lỗi mạng `bare`). Đã có bản đọc (nạp lại) ⇒ GIỮ thân + ô đã nhập, chỉ hiện dải báo kèm «Tải lại»
+   * — không xoá thân vì một lần nạp lại lỗi.
+   */
+  private failLoad(text: string, bare = false): void {
+    if (this.reservation === null) {
+      this.loadState = 'failed';
+      if (!bare) this.topNote = { tone: 'error', text };
+      return;
+    }
+    this.topNote = { tone: 'error', text };
+    this.reloadable = true;
   }
 
   /** Điền form: thêm ⇒ khung ngày mặc định của ngày hệ thống + bữa sáng theo đơn; sửa ⇒ giá trị phòng-đơn vừa đọc — lần đầu đổ hết, Tải lại chỉ đè ô CHƯA sửa. */
@@ -493,8 +540,9 @@ export class ReservationRoomFormComponent extends ReservationWriteBase implement
 
   /** Đổ Tồn vào ô Loại phòng (chưa chọn ⇒ chọn sẵn loại CÒN phòng đầu tiên — đặc tả M1). */
   private applyStock(res: unknown): void {
-    this.stocks = this.responseAdapter.payload<ReservationAvailabilityDTO[]>(res as never) ?? [];
-    this.typeOptions = this.stocks.map((s) => ({ id: s.roomTypeId, name: s.roomTypeName ?? String(s.roomTypeId) }));
+    // Nạp lại / đổi ngày mà Tồn không đổi ⇒ giữ CHÍNH mảng cũ (ô Loại phòng không nhận nguồn mới ⇒ không chớp — Nạp mượt #110).
+    this.stocks = keepList(this.stocks, this.responseAdapter.payload<ReservationAvailabilityDTO[]>(res as never) ?? []);
+    this.typeOptions = keepList(this.typeOptions, this.stocks.map((s) => ({ id: s.roomTypeId, name: s.roomTypeName ?? String(s.roomTypeId) })));
     if (this.form.get('roomTypeId')!.value === null && this.stocks.length > 0) {
       const first = this.stocks.find((s) => s.available > 0) ?? this.stocks[0];
       this.form.patchValue({ roomTypeId: first.roomTypeId }, { emitEvent: false });
@@ -577,7 +625,7 @@ export class ReservationRoomFormComponent extends ReservationWriteBase implement
   async save(more = false): Promise<void> {
     const reservation = this.reservation;
     const systemDay = dayOf(this.context?.systemDate);
-    if (!reservation || this.busy || this.hotelChanged) return;
+    if (!reservation || this.busy || this.reloading || this.hotelChanged) return;   // đang nạp lại ⇒ bản đọc cũ có thể không còn đúng (khoá cả nút và hàm — lessons #27)
     if (this.loadState !== 'ready' || !systemDay) return;   // chưa nạp xong / chưa có ngày hệ thống ⇒ khoá
     if (this.form.invalid) { await this.revealFieldErrors(); return; }
     const v = { ...this.form.getRawValue() };

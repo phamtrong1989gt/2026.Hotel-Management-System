@@ -8,6 +8,7 @@
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
     @if (topNote) {
+      <!-- NOFIELD-OK: lỗi nạp / lỗi máy chủ KHÔNG gắn ô (ERR-STATE, mất phản hồi, khách sạn đổi, nạp lại lỗi) của cả hộp — lỗi có field thì lõi tự đặt lên ô -->
       <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
         <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
         @if (reloadable) { <g-button type="text" icon="refresh" (click)="load()">{{ 'reservation.reload' | translate }}</g-button> }
@@ -19,9 +20,11 @@
         <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="5" height="40px" />
       </div>
     } @else if (loadState === 'failed') {
-      <g-error-state title="reservation.edit.loadError" (retry)="load()" />
+      <!-- Khách sạn đã đổi ⇒ load() thoát sớm (không nạp dữ liệu khách sạn mới vào hộp cũ) nên KHÔNG vẽ «Thử lại» vô tác dụng; dải báo ở trên đã nói lý do. -->
+      @if (!hotelChanged) { <g-error-state title="reservation.edit.loadError" (retry)="load()" /> }
     } @else {
-      <div class="g-sidebar">
+      <!-- Nạp LẠI (sau Lưu không đóng / Xác nhận / «Tải lại»): GIỮ thân + ô đang sống, quá 250 ms mới mờ nhẹ (is-loading của lõi) — không quay lại khung xương (Nạp mượt #110). -->
+      <div class="g-sidebar" [class.is-loading]="bodyView.dim" [attr.aria-busy]="reloading">
         <div class="g-stack pms-cards-dense--side">
           <!-- ĐỐI TÁC VÀ NGUỒN ĐẶT (như hộp Tạo đơn). Nhóm đối tác / Đối tác CHỈ ĐỌC (đổi ở «Đổi đối tác…») — form riêng đã khoá, không nằm trong lệnh sửa đơn. -->
           <section class="g-card g-fg pms-card-raised" data-section="source">
@@ -54,7 +57,7 @@
                 <div class="ct-toggle-field"><span class="form-slide-toggle"><span class="g-status g-status--warn"><mat-icon aria-hidden="true">pause_circle</mat-icon>{{ 'reservation.edit.holding' | translate }}</span></span></div>
                 <ct-field data-field="holdUntil" type="datetime" [options]="controlOptions.holdUntil" />
                 @if (holdConfirmAllowed) {
-                  <div class="ct-toggle-field"><span class="form-slide-toggle"><g-button type="outlined" size="sm" icon="event_available" [disabled]="hotelChanged || busy" (click)="confirmHold()">{{ 'reservation.edit.holdConfirm' | translate }}</g-button></span></div>
+                  <div class="ct-toggle-field"><span class="form-slide-toggle"><g-button type="outlined" size="sm" icon="event_available" [disabled]="hotelChanged || busy || reloading" (click)="confirmHold()">{{ 'reservation.edit.holdConfirm' | translate }}</g-button></span></div>
                 }
               </div>
             }
@@ -114,7 +117,7 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
   @if (!dto?.readOnly) {
-    <g-button type="outlined" icon="save" [disabled]="hotelChanged || busy || loadState !== 'ready'" (click)="save(false)">{{ 'reservation.edit.save' | translate }}</g-button>
-    <g-button icon="check" [disabled]="hotelChanged || busy || loadState !== 'ready'" (click)="save(true)">{{ 'reservation.edit.saveClose' | translate }}</g-button>
+    <g-button type="outlined" icon="save" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready'" (click)="save(false)">{{ 'reservation.edit.save' | translate }}</g-button>
+    <g-button icon="check" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready'" (click)="save(true)">{{ 'reservation.edit.saveClose' | translate }}</g-button>
   }
 </mat-dialog-actions>

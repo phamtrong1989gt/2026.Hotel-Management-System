@@ -217,15 +217,14 @@ test('1–3: hộp khách — không errorKey / attempted / revealError / focusF
 
 test('1–3: hộp khách — nút chính còn lỗi ⇒ markAllAsTouched + focusFirstInvalid của LÕI; lỗi ô Khách theo touched; lỗi máy chủ có field ⇒ cùng đường; g-errors-inline', () => {
   const g = code(raw(DIR, 'guest', 'reservation-guest-form.component.ts'));
-  assert.match(g, /import \{ focusFirstInvalid \} from '@ui\/dialogs\/dialog-save-flow\/focus-first-invalid';/);
-  const reveal = body(g, 'private async revealErrors(): Promise<void> {', '\n  }');
-  assert.ok(reveal.indexOf('this.form.markAllAsTouched();') > 0 && reveal.indexOf('this.form.markAllAsTouched();') < reveal.indexOf('this.cdr.detectChanges();')
-    && reveal.indexOf('this.cdr.detectChanges();') < reveal.indexOf('await focusFirstInvalid(this.host.nativeElement);'), 'chạm mọi ô ⇒ vẽ lỗi ⇒ lõi tìm ô lỗi đầu theo DOM');
+  // Đợt sửa sau rà #125: không còn bản sao tay — hộp khách kế thừa lớp nền ghi; bộ lõi (markAllAsTouched ⇒ detectChanges ⇒ focusFirstInvalid) ở MỘT hàm chung `revealInvalidFields` (canh ở reservation-validate-115 #2)
+  assert.match(g, /export class ReservationGuestFormComponent extends ReservationWriteBase /);
+  assert.doesNotMatch(g, /focusFirstInvalid|markAllAsTouched|revealErrors\(|private async askConfirm/, 'không còn bản sao reveal / hộp xác nhận của lớp nền');
   const save = body(g, 'async save(force = false): Promise<void> {', 'this.busy = true;');
-  assert.match(save, /if \(!force && this\.modeInvalid\(\)\) \{ await this\.revealErrors\(\); return; \}/);
+  assert.match(save, /if \(!force && this\.modeInvalid\(\)\) \{ await this\.revealFieldErrors\(\); return; \}/);
   assert.match(g, /if \(!c \|\| c\.valid \|\| !c\.touched\) return null;/, 'lỗi ô Khách (ct-select-for-api) theo touched');
-  assert.match(g, /placeServerFieldError\(this\.form, sent\.outcome\.field, message\)\) \{\s*this\.busy = false;\s*await this\.revealErrors\(\);/);
-  assert.match(g, /if \(!customerId\) \{ await this\.revealErrors\(\); return; \}/, 'bước hồ sơ trùng: lỗi dưới ô hồ sơ (validator required)');
+  assert.match(g, /placeServerFieldError\(this\.form, sent\.outcome\.field, message\)\) \{\s*this\.busy = false;\s*await this\.revealFieldErrors\(\);/);
+  assert.match(g, /if \(!customerId\) \{ await this\.revealFieldErrors\(\); return; \}/, 'bước hồ sơ trùng: lỗi dưới ô hồ sơ (validator required)');
   assert.match(g, /this\.form\.get\('candidateId'\)!\.setValidators\(Validators\.required\);/);
   assert.match(raw(DIR, 'guest', 'reservation-guest-form.component.html'), /class="body-modal g-w-100 g-errors-inline"/);
 });

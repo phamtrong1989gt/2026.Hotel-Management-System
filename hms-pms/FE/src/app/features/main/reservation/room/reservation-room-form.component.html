@@ -8,6 +8,7 @@
 <mat-dialog-content>
   <form [formGroup]="form" class="body-modal g-w-100" autocomplete="off" [attr.inert]="busy ? '' : null" [attr.aria-busy]="busy">
     @if (topNote) {
+      <!-- NOFIELD-OK: lỗi nạp / lỗi máy chủ KHÔNG gắn ô (ERR-STATE, mất phản hồi, khách sạn đổi, nạp lại lỗi) của cả hộp — lỗi có field thì lõi tự đặt lên ô -->
       <div class="g-note" [class.g-note--warn]="topNote.tone === 'warn'" [class.g-note--error]="topNote.tone === 'error'" role="alert">
         <mat-icon>{{ topNote.tone === 'warn' ? 'warning' : 'error' }}</mat-icon><span class="g-note__body">{{ topNote.text }}</span>
         @if (reloadable) { <g-button type="text" icon="refresh" (click)="load()">{{ 'reservation.reload' | translate }}</g-button> }
@@ -22,9 +23,9 @@
     @if (loadState === 'loading' || loadGate.pending) {
       <g-skeleton [class.is-invisible]="!loadGate.shown" [rows]="7" height="40px" lastWidth="100%" />
     } @else if (loadState === 'failed') {
-      <g-error-state title="reservation.roomForm.loadError" (retry)="load()" />
+      @if (!hotelChanged) { <g-error-state title="reservation.roomForm.loadError" (retry)="load()" /> }
     } @else {
-      <div class="g-stack g-stack--sm pms-cards-dense">
+      <div class="g-stack g-stack--sm pms-cards-dense" [class.is-loading]="bodyView.dim" [attr.aria-busy]="reloading">
         <section class="g-card g-fg pms-card-raised" data-section="stay">
           <span class="g-cluster">
             <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>event</mat-icon></span><span>{{ 'reservation.create.step.stay' | translate }}</span></h3>
@@ -131,7 +132,7 @@
 <mat-dialog-actions align="end">
   <g-button type="text" color="neutral" shape="pill" icon="close" (click)="close()">{{ 'reservation.close' | translate }}</g-button>
   @if (mode === 'add') {
-    <g-button type="outlined" icon="playlist_add" [disabled]="hotelChanged || busy || loadState !== 'ready' || quoteGate.pending" (click)="save(true)">{{ 'reservation.roomForm.saveMore' | translate }}</g-button>
+    <g-button type="outlined" icon="playlist_add" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready' || quoteGate.pending" (click)="save(true)">{{ 'reservation.roomForm.saveMore' | translate }}</g-button>
   }
-  <g-button icon="check" [disabled]="hotelChanged || busy || loadState !== 'ready' || quoteGate.pending" (click)="save(false)">{{ (mode === 'add' ? 'reservation.roomForm.saveClose' : 'reservation.roomForm.save') | translate }}</g-button>
+  <g-button icon="check" [disabled]="hotelChanged || busy || reloading || loadState !== 'ready' || quoteGate.pending" (click)="save(false)">{{ (mode === 'add' ? 'reservation.roomForm.saveClose' : 'reservation.roomForm.save') | translate }}</g-button>
 </mat-dialog-actions>

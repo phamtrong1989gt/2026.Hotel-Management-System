@@ -21,7 +21,7 @@ import { RESERVATION_STATUS, ReservationRoomDTO, ReservationRoomSaveResultDTO } 
 import { RESERVATION_REASON_MAX, ReservationBillDTO, ReservationCheckOutPrecheckDTO } from '../reservation.edit.model';
 import { buildCheckOut, dayOf, needsEarlyReason, nonZeroBills, stampChanged } from '../reservation.edit.util';
 import { toStamp } from '../reservation.form.util';
-import { withDisabled } from '../reservation.create.util';
+import { withDisabled } from '../reservation.ui.util';
 import { ReservationService } from '../reservation.service';
 import { takeReady } from '../../../shared/stable-load.util';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';

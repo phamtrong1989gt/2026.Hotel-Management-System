@@ -5,6 +5,8 @@
 // kèm ExpectedStatus + ExpectedUpdatedDate NGUYÊN VĂN (R-06-04-7). ERR-STATE ⇒ Tải lại: ô đã sửa giữ, ô chưa chạm lấy bản đọc lại (lessons #20). RequestId theo ý định (lessons #22).
 // ĐỢT 3 UI (decisions #124 — bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»; thay bố cục khối 1 / 2 / 3 ở trên): dải ô đầu hộp (Trạng thái · Hình thức thuê · Lưu trú · Giữ phòng đến khi quá hạn)
 // + badge «Ngày HT»; thẻ «Đối tác và nguồn đặt» có Nhóm đối tác / Đối tác KHOÁ (Đ3-1 — form riêng, không gửi đi); «Tên đặt phòng» dưới công tắc «Khách đoàn» (Đ3-2).
+// SỬA SAU RÀ ĐỘC LẬP #125: nạp LẠI (sau Lưu không đóng / Xác nhận đặt phòng / «Tải lại») GIỮ thân + ô đang sống (khung xương chỉ ở lượt đầu; mờ nhẹ theo `reloadView`; nút ghi khoá bằng `reloading`);
+// mỗi lượt nạp xoá dải báo cũ; khoá ô theo bản đọc CẢ HAI chiều (chỉ xem ⇄ sửa được) ở control VÀ options (`withDisabled` của reservation.ui.util.ts); lỗi nạp lại không xoá thân.
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
@@ -19,15 +21,15 @@ import { RESERVATION_NOTE_MAX } from '../reservation.edit.model';
 import { buildConfirmHold, buildUpdate, canConfirmHold, clean, mergeReloaded } from '../reservation.edit.util';
 import { stampToDate, toStamp } from '../reservation.form.util';
 import { businessNow } from '../reservation.dialog.util';
-import { CreateCustomerOption, customerFill, customerKey, withDisabled } from '../reservation.create.util';
+import { CreateCustomerOption, customerFill, customerKey } from '../reservation.create.util';
 import { contactCleared, contactFieldError, legacyColorText, phoneOnly } from '../reservation.satellite.util';
 import { ReservationService } from '../reservation.service';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';
-import { ReservationChoice, ReservationUnsubscribe, watchControls, withCurrentChoice } from '../reservation.ui.util';
+import { ReloadView, ReservationChoice, ReservationUnsubscribe, reloadView, watchControls, withCurrentChoice, withDisabled } from '../reservation.ui.util';
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
 import { type BandCell, bandCell } from '../reservation.band.util';
 import { systemDayText } from '../reservation.detail.util';
-import { takeReady } from '../../../shared/stable-load.util';
+import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 
 export interface ReservationEditData extends ReservationWriteData {
   id: number;
@@ -50,6 +52,10 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
   /** Đặt trạng thái nạp: đi qua LoadGate (stable-load.util) — khung xương chỉ hiện khi chờ quá ~250 ms, tránh chớp khi mở hộp. Tham số: trạng thái mới. Trả về: không. */
   set loadState(value: 'loading' | 'ready' | 'failed') { this.loadStateValue = value; this.loadGate.set(value === 'loading'); }
   private loadStateValue: 'loading' | 'ready' | 'failed' = 'loading';
+  /** Nạp LẠI khi đã có bản đọc (sau Lưu không đóng / Xác nhận đặt phòng / «Tải lại»): thân GIỮ nguyên (ô, con trỏ, vị trí cuộn), chỉ mờ nhẹ khi chờ quá 250 ms; nút ghi khoá theo cờ này. Lượt nạp ĐẦU dùng `loadState` + khung xương. */
+  reloading = false;
+  /** Cổng chống nháy RIÊNG của lượt nạp lại (cùng khuôn #110 B3 / B4) — không đụng `loadGate` của lượt đầu nên khung xương không quay lại. */
+  readonly reloadGate = new LoadGate(() => this.cdr.markForCheck());
   dto: ReservationDetailDTO | null = null;
   context: ReservationFormContextDTO | null = null;
   /** Nguồn ô Hình thức thanh toán / Nguồn đặt phòng: danh sách đang Sử dụng + (nếu đã Ngừng) mục HIỆN TẠI của đơn «(Ngừng)» bị khoá — ô không trống (review R4 A-146). */
@@ -130,7 +136,11 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
   /** Huỷ các lượt theo dõi ô / tìm hồ sơ. */
   ngOnDestroy(): void {
     for (const s of this.subscriptions) s.unsubscribe();
+    this.reloadGate.dispose();
   }
+
+  /** Cách vẽ thân khi nạp lại: giữ nội dung cũ, quá 250 ms mới mờ nhẹ (`is-loading` của lõi) — hàm chung `reloadView` của #110 B3 / B4. */
+  get bodyView(): ReloadView { return reloadView(this.reloadGate.pending, this.reloadGate.shown, true); }
 
   /** Tiêu đề hộp kèm mã đặt phòng. */
   get titleText(): string { return this.translate.instant('reservation.edit.title', { ref: this.dto?.bookingReference ?? '' }); }
@@ -177,23 +187,32 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
     return forkJoin([service.detail(data.id), service.formContext()]);
   }
 
-  /** Nạp đơn MỚI NHẤT + ngữ cảnh; lần đầu điền form, lần sau (Tải lại) chỉ đè ô chưa sửa (lessons #20). Lần đầu dùng kết quả nạp trước (`takeReady`). */
+  /**
+   * Nạp đơn MỚI NHẤT + ngữ cảnh; lần đầu điền form, lần sau (Tải lại) chỉ đè ô chưa sửa (lessons #20). Lần đầu dùng kết quả nạp trước (`takeReady`).
+   * Lần ĐẦU (chưa có bản đọc): khung xương thay thân. Lần SAU: GIỮ thân + ô đang sống, mờ nhẹ khi chờ lâu, khoá nút ghi bằng `reloading` (Nạp mượt #110). Mỗi lượt xoá dải báo cũ.
+   */
   load(): void {
     if (this.hotelChanged) return;   // chốt 1 A-146: khách sạn đã đổi sau khi mở hộp ⇒ không nạp dữ liệu khách sạn mới vào hộp cũ
-    this.loadState = 'loading';
+    this.topNote = null;             // dải của lần Lưu / nạp trước (ERR-STATE, «Thử lại» lỗi) hết hiệu lực khi nạp lại; lượt này lỗi thì đặt lại
     this.reloadable = false;
+    if (this.dto === null) {
+      this.loadState = 'loading';
+    } else {
+      this.reloading = true;
+      this.reloadGate.start();
+    }
     const turn = this.roleContext.currentDepartment;
     takeReady(this.data, () => ReservationEditFormComponent.source(this.service, this.data)).subscribe({
       next: ([detailRes, contextRes]) => {
-        if (this.readStopped(turn)) return;
+        if (this.settle(turn)) return;
         const outcome = this.responseAdapter.mutation(detailRes);
         const dto = outcome.ok ? this.responseAdapter.payload<ReservationDetailDTO>(detailRes) : null;
-        this.context = this.responseAdapter.payload<ReservationFormContextDTO>(contextRes);
-        if (!dto || !this.context) {
-          this.loadState = 'failed';
-          this.topNote = { tone: 'error', text: outcome.message || this.translate.instant('reservation.edit.loadError') };
+        const context = this.responseAdapter.payload<ReservationFormContextDTO>(contextRes);
+        if (!dto || !context) {
+          this.failLoad(outcome.message || this.translate.instant('reservation.edit.loadError'));
         } else {
           const first = this.dto === null;
+          this.context = context;
           this.dto = dto;
           const stopped = this.translate.instant('reservation.stoppedSuffix');
           this.paymentChoices = withCurrentChoice(this.context.payments, dto.paymentId, dto.paymentName, stopped);
@@ -206,9 +225,10 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
           const dirty = new Set(first ? [] : EDIT_FIELDS.filter((n) => this.form.get(n)!.dirty));
           this.form.patchValue(mergeReloaded(this.form.getRawValue(), fresh, dirty), { emitEvent: false });
           if (first || !dirty.has('ordererCustomerId')) this.linkedCustomerName = dto.ordererCustomerId ? dto.ordererFullName : null;
-          if (dto.isHold) this.form.get('holdUntil')!.enable({ emitEvent: false }); else this.form.get('holdUntil')!.disable({ emitEvent: false });
-          if (dto.readOnly) this.form.disable({ emitEvent: false });
-          // Ô của lõi mở / khoá control theo `options.disabled` lúc được DỰNG ⇒ phải ghi khoá cả vào options, không thì hai dòng trên bị mở lại (đơn chỉ xem vẫn gõ được).
+          // Khoá theo bản đọc, CẢ HAI chiều (đơn chỉ xem ⇄ sửa được lúc «Tải lại»): control (g-color-swatches nhận FormControl nên chỉ khoá nhờ đây) rồi «Giữ phòng đến» theo IsHold — THỨ TỰ này, vì enable() mở cả ô đó.
+          if (dto.readOnly) this.form.disable({ emitEvent: false }); else this.form.enable({ emitEvent: false });
+          if (!dto.readOnly && !dto.isHold) this.form.get('holdUntil')!.disable({ emitEvent: false });
+          // Ô của lõi mở / khoá control theo `options.disabled` lúc được DỰNG và khi options ĐỔI THAM CHIẾU ⇒ ghi khoá cả vào options (`withDisabled`: đổi trạng thái ⇒ đối tượng MỚI, giữ nguyên ⇒ cùng đối tượng).
           for (const name of EDIT_FIELDS) {
             const options = this.controlOptions?.[name];
             if (options) this.controlOptions[name] = withDisabled(options, !!dto.readOnly || (name === 'holdUntil' && !dto.isHold));
@@ -221,8 +241,33 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
 
         this.cdr.markForCheck();
       },
-      error: () => { this.loadState = 'failed'; this.cdr.markForCheck(); },
+      error: () => {
+        if (this.settle(turn)) return;
+        this.failLoad(this.translate.instant('reservation.edit.loadError'), true);
+        this.cdr.markForCheck();
+      },
     });
+  }
+
+  /** Hết một lượt nạp: tắt cờ nạp lại + cổng chống nháy (hộp đã đóng thì không chạm cổng). Trả về true khi kết quả phải BỎ (hộp đóng / khách sạn đổi — `readStopped`). */
+  private settle(turn: unknown): boolean {
+    this.reloading = false;
+    if (!this.destroyed) this.reloadGate.stop();
+    return this.readStopped(turn);
+  }
+
+  /**
+   * Nạp lỗi. Chưa có bản đọc ⇒ khối lỗi «Thử lại» thay thân (kèm dải báo với câu máy chủ, trừ lỗi mạng `bare`). Đã có bản đọc (nạp lại) ⇒ GIỮ thân + ô đã sửa, chỉ hiện dải báo kèm «Tải lại»
+   * — không xoá thân vì một lần nạp lại lỗi.
+   */
+  private failLoad(text: string, bare = false): void {
+    if (this.dto === null) {
+      this.loadState = 'failed';
+      if (!bare) this.topNote = { tone: 'error', text };
+      return;
+    }
+    this.topNote = { tone: 'error', text };
+    this.reloadable = true;
   }
 
   /** Lỗi ô Điện thoại: định dạng CHỈ khi đổi (R-06-04-6 — E1); bản đọc có liên hệ mà sửa trống cả hai ⇒ «Hãy nhập điện thoại hoặc email». */
@@ -280,7 +325,7 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
   async save(closeAfter: boolean): Promise<void> {
     const dto = this.dto;
     if (!dto || this.busy || this.hotelChanged || !this.hasRole(this.data.roleKey.Edit)) return;
-    if (this.loadState !== 'ready' || dto.readOnly) return;   // chưa nạp xong / đơn chỉ xem (lessons #27)
+    if (this.loadState !== 'ready' || this.reloading || dto.readOnly) return;   // chưa nạp xong / đang nạp lại / đơn chỉ xem (lessons #27)
     if (this.form.invalid) { await this.revealFieldErrors(); return; }
     const turn = this.turn;
     if (this.onlineCodeChanged && !(await this.askConfirm({
@@ -303,7 +348,7 @@ export class ReservationEditFormComponent extends ReservationWriteBase implement
   /** «Xác nhận đặt phòng» (hộp xác nhận ngắn, không lý do — M6): đơn hết tạm giữ. */
   async confirmHold(): Promise<void> {
     const dto = this.dto;
-    if (!dto || !this.holdConfirmAllowed || this.busy || this.loadState !== 'ready') return;
+    if (!dto || !this.holdConfirmAllowed || this.busy || this.reloading || this.loadState !== 'ready') return;
     const turn = this.turn;
     const ok = await this.askConfirm({
       title: this.translate.instant('reservation.edit.holdTitle', { ref: dto.bookingReference }), message: this.translate.instant('reservation.edit.holdMessage'),

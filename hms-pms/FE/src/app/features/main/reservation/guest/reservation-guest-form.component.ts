@@ -16,21 +16,20 @@
 // Giữ nút tự dựng (không g-dialog-footer): «Huỷ» + nút đỏ của hộp gỡ, bước hồ sơ trùng ba nút, luồng kết quả Existing / Duplicate / newGuestLanded giữ hộp — DialogSaveFlow sẽ toast + đóng.
 // ĐỢT 3 UI (decisions #124 — bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»; thay phần tiêu đề / dải ở trên): tiêu đề chỉ còn động từ; phòng / khách / mốc giờ ở dải ô đầu hộp + badge «Ngày HT»;
 // «Điền sẵn từ người đặt» đứng cạnh tiêu đề thẻ «Khách».
-import { ChangeDetectionStrategy, Component, ElementRef, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
+// SỬA SAU RÀ ĐỘC LẬP #125: hộp kế thừa ReservationWriteBase — dùng chung `revealFieldErrors` (bộ lõi) / `askConfirm` / `destroyed` / `openedDepartment` thay bản sao tay; `controlOptions` dựng MỘT lần;
+// Loại giấy tờ mở / khoá bằng `onCardChanged` ghi cả vào options (`withDisabled`) để ô dựng lại (về từ bước hồ sơ trùng) không bị khoá nhầm.
+import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
-import { Subject, firstValueFrom, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { SharedModule } from '@ui/shared.module';
 import { CtSelectForApiComponent } from '@ui/forms/ct-select-for-api/ct-select-for-api.component';
 import { placeServerFieldError } from '@core/utils/server-field-error.util';
-import { focusFirstInvalid } from '@ui/dialogs/dialog-save-flow/focus-first-invalid';
-import { BaseDialogModuleComponent } from '@ui/base/base-dialog-module.component';
-import { ConfirmationDialogComponent, ConfirmationDialogData } from '@ui/dialogs/confirmation/confirmation.component';
 import { UNSAVED_CHANGES_DIALOG_ID } from '@ui/dialogs/unsaved-changes/unsaved-changes.guard';
 import type { ContextChange } from '@core/services/role-context.service';
 import type { RequestIntent } from '../../../shared/request-intent.util';
-import { ReservationDTO, ReservationGuestDTO, ReservationRoomDTO } from '../reservation.model';
+import { ReservationGuestDTO, ReservationRoomDTO } from '../reservation.model';
 import { ReservationGuestCandidateDTO, ReservationGuestCustomerOption, ReservationGuestSaveResultDTO } from '../reservation.command.model';
 import { ReservationService } from '../reservation.service';
 import { dupAccepted, fingerprintOf, mustStop, outcomeKind } from '../reservation.util';
@@ -39,7 +38,8 @@ import { businessNow, businessStamp } from '../reservation.dialog.util';
 import { dateKey, timeKey } from '../reservation.create.util';
 import { autoIdType, birthdayOutOfRange, defaultNationalityId, guestHitKey, idDocTypeOf, removeDefaultOut } from '../reservation.satellite.util';
 import { newReservationIntent, sendWithIntent } from '../reservation.intent';
-import { ReservationUnsubscribe, dialogContextReaction, watchControls } from '../reservation.ui.util';
+import { ReservationUnsubscribe, dialogContextReaction, watchControls, withDisabled } from '../reservation.ui.util';
+import { ReservationWriteBase } from '../reservation.write-base';
 import { BAND_FORMAT, ReservationContextBandComponent } from '../context-band/reservation-context-band.component';
 import { type BandCell, bandCell, roomBandCell } from '../reservation.band.util';
 import { systemDayText } from '../reservation.detail.util';
@@ -72,11 +72,9 @@ export interface ReservationGuestData {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
-export class ReservationGuestFormComponent extends BaseDialogModuleComponent<ReservationDTO, unknown, ReservationService> implements OnInit, OnDestroy {
-  override moduleName = 'Reservation';
-  override modulePrefix = 'reservation';
-
-  busy = false;
+export class ReservationGuestFormComponent extends ReservationWriteBase implements OnInit, OnDestroy {
+  // Lớp nền chung của các hộp ghi Đặt phòng cho: `busy`, `hotelChanged`, `destroyed`, `openedDepartment` (đơn vị LÚC MỞ — A-83), `revealFieldErrors` (bộ lõi: hiện lỗi + con trỏ ô lỗi đầu) và `askConfirm` (hộp xác nhận ngắn).
+  // Hộp này giữ luồng gửi / kết quả RIÊNG (hồ sơ trùng, newGuestLanded) và dải lỗi cuối thân `serverNote` thay cho `topNote` của lớp nền.
   /** Dải ngữ cảnh ở đầu hộp (đợt 3): dựng một lần lúc mở — mọi giá trị lấy từ phòng-đơn / khách hộp đơn truyền xuống. */
   band: BandCell[] = [];
   /** G-4: lỗi KHÔNG gắn ô (không field / mất phản hồi / khách sạn đổi) — hiện ở CUỐI thân, sát chân hộp. */
@@ -95,27 +93,20 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
   guestClasses: { id: number; name: string }[] = [];
   /** #110 B2: Hạng khách đã nạp xong (được / lỗi) — trong lúc nạp Địa chỉ GIỮ bề rộng g-col-2 (chỗ của Hạng khách để trống) ⇒ ô không nhảy khi danh mục về. */
   guestClassesLoaded = false;
-  /** Khách sạn đã đổi sau khi mở hộp ⇒ giữ hộp + giá trị đã nhập, khoá nút ghi (chốt 1 A-146). */
-  hotelChanged = false;
   /** Cận ô Ngày sinh (G3): không sau hôm nay, không trước 01/01/1900. */
   readonly today = new Date();
   readonly minBirthday = new Date(1900, 0, 1);
   private readonly intent: RequestIntent;
   private readonly forceIntent: RequestIntent;
-  private destroyed = false;
-  private asking = false;
   private readonly subscriptions: ReservationUnsubscribe[] = [];
-  /** Đơn vị của vai trò LÚC MỞ hộp (A-83). */
-  private readonly openedDepartment = this.roleContext.currentDepartment;
 
   /** Dựng form theo `mode` (cặp ngày + giờ; giờ rời mặc định R-06-09-18) và bộ giữ mã lệnh (mỗi việc một ý định; «vẫn tạo mới» một ý định riêng). */
   constructor(
     dialogRef: MatDialogRef<ReservationGuestFormComponent>,
     @Inject(MAT_DIALOG_DATA) public override data: ReservationGuestData,
     injector: Injector,
-    private readonly host: ElementRef<HTMLElement>,
   ) {
-    super(injector, ReservationService, dialogRef);
+    super(injector, dialogRef);
     const scope = `${data.mode}:${data.guest?.id ?? data.room.id}`;
     this.intent = newReservationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `guest-${scope}`);
     this.forceIntent = newReservationIntent(this.roleContext.accountInfo?.id, this.roleContext.currentDepartment, `guest-force-${scope}`);
@@ -145,8 +136,8 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
 
   /** Khởi tạo: nhãn ô, Quốc tịch mặc định Việt Nam (Q9), khoá / xoá Loại giấy tờ theo Số (R-06-09-13), kiểm chéo giờ; thêm mới ⇒ nạp Hạng khách. */
   ngOnInit(): void {
-    this.initFormWithDto();
-    // Nhãn ô = 'reservation.guest.form.<ô>' (toggle: hậu tố -label) — dựng lại bằng tiền tố riêng của hộp thay vòng gán tay (UI-11 — decisions #106 mục 6; cùng kết quả)
+    // Nhãn ô = 'reservation.guest.form.<ô>' (toggle: hậu tố -label) — dựng bằng tiền tố riêng của hộp thay vòng gán tay (UI-11 — decisions #106 mục 6). MỘT lần dựng: hộp không có `data.dto`
+    // nên `initFormWithDto()` chỉ dựng lại chính bộ này với tiền tố mặc định (rồi bị ghi đè) — không gọi.
     this.controlOptions = this.appCommon.getAllControlOptions(this.form, 'reservation.guest.form');
     this.band = this.buildBand();
 
@@ -179,9 +170,8 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
     this.form.markAsUntouched();   // G6: mở hộp KHÔNG có lỗi đỏ; #114: KHÔNG tự đặt con trỏ vào ô nào (hộp mở với autoFocus: false)
   }
 
-  /** Đánh dấu hộp đã huỷ (lessons #25) + huỷ theo dõi ô. */
+  /** Huỷ theo dõi ô (cờ `destroyed` do lớp nền đặt khi hộp huỷ — lessons #25). */
   ngOnDestroy(): void {
-    this.destroyed = true;
     for (const s of this.subscriptions) s.unsubscribe();
     this.hitKey$.complete();
   }
@@ -309,6 +299,9 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
       }
     }
     type.updateValueAndValidity({ emitEvent: false });
+    // Ô Loại giấy tờ của lõi mở / khoá control theo `options.disabled` lúc DỰNG ô (vd quay lại từ bước hồ sơ trùng) ⇒ ghi trạng thái khoá mới vào options (đổi ⇒ options MỚI; giữ ⇒ cùng đối tượng).
+    const options = this.controlOptions?.['identificationType'];
+    if (options) this.controlOptions['identificationType'] = withDisabled(options, type.disabled);
     this.cdr.markForCheck();
   }
 
@@ -354,17 +347,6 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
     return why !== null;
   }
 
-  /**
-   * #114 — bộ của LÕI (doc-v3 form-standard-validation): hiện MỌI lỗi dưới ô (`markAllAsTouched`) rồi con trỏ tới ô lỗi ĐẦU theo DOM (`focusFirstInvalid`).
-   * `detectChanges` trước: ô Khách (ct-select-for-api, không CVA) chỉ mang `ng-invalid` khi `errorText` đã vẽ; thân form hết `inert` (busy) trước khi đặt con trỏ.
-   */
-  private async revealErrors(): Promise<void> {
-    if (this.destroyed) return;
-    this.form.markAllAsTouched();
-    this.cdr.detectChanges();
-    await focusFirstInvalid(this.host.nativeElement);
-  }
-
   /** «Quay lại sửa» từ bước hồ sơ trùng (giữ mọi ô đã nhập). */
   backToForm(): void {
     this.step = 'form';
@@ -386,23 +368,11 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
     await this.save(true);
   }
 
-  /** Hộp xác nhận ngắn của lõi; bấm hai lần không mở hai hộp. */
-  private async askConfirm(data: ConfirmationDialogData): Promise<boolean> {
-    if (this.asking) return false;
-    this.asking = true;
-    try {
-      const ref = this.dialog.open(ConfirmationDialogComponent, { data, disableClose: true, autoFocus: false, panelClass: ['dialog-sm', 'dialog-confirmation'] });
-      return !!(await firstValueFrom(ref.afterClosed()));
-    } finally {
-      this.asking = false;
-    }
-  }
-
   /** Gửi lệnh của hộp theo `mode`; còn lỗi ⇒ lỗi dưới ô; lỗi máy chủ giữ hộp và giá trị (CMD-04 báo lỗi thì hiện nguyên văn, không gán khách). */
   async save(force = false): Promise<void> {
     if (this.blocked()) return;
     if (this.step === 'duplicate' && !force) { await this.useCandidate(); return; }
-    if (!force && this.modeInvalid()) { await this.revealErrors(); return; }
+    if (!force && this.modeInvalid()) { await this.revealFieldErrors(); return; }
     this.busy = true;
     this.serverNote = null;
     const turn = this.roleContext.currentDepartment;
@@ -463,7 +433,7 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
       // G-4 (B-5): lỗi CMD-04 / lệnh có `field` ⇒ ĐÚNG ô (lõi placeServerFieldError — như Tạo đơn) + con trỏ vào ô (focusFirstInvalid — #114); field lạ / không field ⇒ dải cuối thân
       if (kind === 'field' && placeServerFieldError(this.form, sent.outcome.field, message)) {
         this.busy = false;
-        await this.revealErrors();
+        await this.revealFieldErrors();
         return;
       }
       this.serverNote = { tone: kind === 'state' || kind === 'busy' ? 'warn' : 'error', text: message };
@@ -481,7 +451,7 @@ export class ReservationGuestFormComponent extends BaseDialogModuleComponent<Res
   async useCandidate(): Promise<void> {
     const customerId = Number(this.form.get('candidateId')?.value);
     if (this.blocked()) return;
-    if (!customerId) { await this.revealErrors(); return; }   // #114: lỗi «bắt buộc» dưới ô hồ sơ (validator) + con trỏ — lõi
+    if (!customerId) { await this.revealFieldErrors(); return; }   // #114: lỗi «bắt buộc» dưới ô hồ sơ (validator) + con trỏ — lõi
     this.busy = true;
     const turn = this.roleContext.currentDepartment;
     try {

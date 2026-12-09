@@ -251,3 +251,20 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Lõi (đã đi vòng): `ct-field type="radio"` chưa vẽ ⓘ chú thích và dấu *; câu lỗi dài của `g-errors-inline` không đẩy hàng dưới.
 - [x] Sửa đơn chỉ xem vẫn gõ được ô chữ / ghi chú / công tắc / ngày giờ — XONG 2026-12-09: khoá ghi cả vào `options.disabled` của ô (`withDisabled`) trong `load()` của hộp Sửa đơn; có test. Chưa xem trên màn thật (dữ liệu dev không có đơn chỉ xem).
 - [x] Hộp Check-out: «Giờ trả thực tế» (đã có tiền giờ / phụ phí), «Ra trong ngày» và «Lý do rời sớm» (thiếu quyền rút ngày trả) bị lõi mở lại khi dựng ô — XONG 2026-12-09: `fill()` ghi khoá cả vào `options.disabled` (`withDisabled`); có test. Chưa xem trên màn thật (dữ liệu dev chưa có phòng đang ở để mở Check-out).
+
+## Đợt #125 (2026-12-09 — sửa sau rà độc lập lần 2: hộp Sửa đơn / Khách trong phòng; decisions #125; ảnh `.local/ui-snap/126-*`; nối tiếp #126: Thêm / sửa phòng + Đổi nhạy cảm, ảnh `127-*`) — việc còn lại
+
+- [x] Sửa đơn: mỗi `load()` đặt khung xương thay cả thân (mất con trỏ + cuộn, hộp co rồi nở) — XONG: chỉ lượt đầu (chưa có bản đọc) dùng khung xương; nạp lại giữ thân, mờ theo `reloadView`, nút khoá bằng `reloading`. Test `reservation-edit-guest-125` (A1).
+- [x] Sửa đơn: `load()` không xoá `topNote` («Thử lại» thành công mà dải đỏ còn; «Tải lại» xong câu ERR-STATE còn) — XONG (A2).
+- [x] Sửa đơn: test chỉ chứng minh nửa options (form giả enable / disable rỗng) — XONG: FormGroup THẬT, 14 ô theo hai chiều + tham chiếu options; đột biến bỏ `form.disable` / enable `holdUntil` / sửa options tại chỗ / bỏ vòng `withDisabled` đều đỏ (A3).
+- [x] Sửa đơn: `readOnly ? disable : enable` rồi áp lại luật `holdUntil` theo IsHold (đơn chỉ xem → sửa được lúc «Tải lại» vẫn khoá select / màu) — XONG (a).
+- [x] Sửa đơn: nhánh lỗi `load()` không kiểm `readStopped`; «Thử lại» vô tác dụng sau khi khách sạn đổi — XONG: lỗi kiểm cùng `settle(turn)`; không vẽ «Thử lại» khi `hotelChanged` (b).
+- [x] Sửa đơn: dải `topNote` thiếu chú thích NOFIELD-OK — XONG (c).
+- [x] Hộp Khách: bản sao `revealErrors` / `askConfirm` của lớp nền — XONG: kế thừa `ReservationWriteBase` (d).
+- [x] Hộp Khách: Loại giấy tờ tạo `disabled: true` nên options cũ; `onCardChanged` mở control mà không làm mới options; `ngOnInit` dựng `controlOptions` hai lần — XONG (e).
+- [x] Hộp Khách: test hành vi (không regex) cho pickHit · switchToNew · onCardChanged · backToForm · forceCreate · timeIssue · các nhánh kết quả của save() / useCandidate() — XONG (f).
+- [x] `withDisabled` dời sang `reservation.ui.util.ts` — XONG (g); `reservation.create.util.ts` còn một dòng xuất lại CHỈ cho bản mẫu `features/sample/reservation` (không thuộc phạm vi sửa) — bỏ dòng đó khi pt-ui đổi nhập khẩu của bản mẫu.
+- [x] Hộp Thêm / sửa phòng (`reservation-room-form`) và Đổi đối tác / loại phòng (`reservation-sensitive-form`) còn khuôn «mỗi load() thay cả thân bằng khung xương» — XONG (decisions #126, dev «sửa luôn hai hộp đó đi»): khung xương chỉ lượt đầu; nạp lại giữ thân + ô đang sống; khoá theo quyền / chặn hai chiều qua `applyLocks()`; Tồn / nguồn ô giữ mảng khi không đổi. Test `reservation-room-sensitive-reload-125.test.mjs`; ảnh `.local/ui-snap/127-*`.
+- [ ] Hộp Sửa phòng: `loadPosted()` (đêm đã ghi tiền / giá đang lưu) khi LỖI đặt `postedNights` / `nightPrices` về null — nạp lại lỗi làm mất dòng đó của khối «Thay đổi khi lưu». Giữ như cũ vì số cũ có thể sai (đêm vừa được ghi tiền); dev quyết có giữ số cũ khi nạp lại lỗi không.
+- [ ] Hai hộp: lúc nạp lại, thân mờ (`is-loading`) và khối «Ảnh hưởng / Thay đổi khi lưu» đang tính cũng tự mờ ⇒ chồng hai lớp mờ (≈ 0,36) trong ~300 ms — chưa xem trên trình duyệt thật; nếu dev thấy tối thì bỏ mờ lớp ngoài khi khối trong đang mờ.
+- [ ] Chưa kiểm trên trình duyệt thật (ui-snap chỉ chụp tĩnh, không bấm nút ghi / công tắc): cảm giác không chớp khi «Tải lại» / «Lưu và thêm mới», giữ con trỏ và cuộn khi nạp lại, ô Nhóm khoá khi thiếu quyền `ChangePriceGroup`.

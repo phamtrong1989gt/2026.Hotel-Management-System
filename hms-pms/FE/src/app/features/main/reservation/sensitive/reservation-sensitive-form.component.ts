@@ -7,6 +7,8 @@
 // Trước đó: Đổi đối tác MÔ PHỎNG Tạo đơn (#84): Nhóm đối tác (chỉ để LỌC) → Đối tác lọc theo nhóm. Một tên «Nhóm đối tác» (Q1). Nạp đơn / phòng-đơn MỚI + ngày hệ thống (ExpectedDate) trước (lessons #27).
 // ĐỢT 3 UI (decisions #124 — bản mẫu dev chốt 2026-12-09, ui-design «v3-Đ3»; thay «khung đối tượng» ở trên): dải ô ở đầu hộp + badge «Ngày HT»; tiêu đề chỉ còn động từ (đổi đối tác / loại phòng);
 // ô đích → Ảnh hưởng → Lý do trong MỘT thẻ; câu «ước tính» thành ⓘ cạnh tiêu đề khối.
+// NẠP MƯỢT #125 (dev 2026-12-09 «sửa luôn hai hộp đó»; khuôn Sửa đơn): «Tải lại» GIỮ thân + ô đang sống (khung xương chỉ ở lượt đầu; mờ nhẹ theo `reloadView`; nút ghi khoá bằng `reloading`); việc đặt lại ô
+// (nhóm về nhóm hiện tại, bỏ đối tác đã chọn) chỉ ở lượt đầu; khoá theo quyền / điều kiện chặn CẢ HAI chiều ở control VÀ options (`withDisabled`); nạp lại lỗi không xoá thân.
 import { ChangeDetectionStrategy, Component, Inject, Injector, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, Subject, forkJoin, of } from 'rxjs';
@@ -30,7 +32,7 @@ import { systemDayText } from '../reservation.detail.util';
 import { ReservationService } from '../reservation.service';
 import { ReservationWriteBase, ReservationWriteData } from '../reservation.write-base';
 import {
-  ReservationChoice, ReservationPartnerGroupOption, ReservationPartnerOption, ReservationUnsubscribe, ReloadView, activeOnlyUrl, partnerChoices, partnerGroupChoices, reloadView, watchControls,
+  ReservationChoice, ReservationPartnerGroupOption, ReservationPartnerOption, ReservationUnsubscribe, ReloadView, activeOnlyUrl, keepList, partnerChoices, partnerGroupChoices, reloadView, watchControls, withDisabled,
 } from '../reservation.ui.util';
 import { LoadGate, takeReady } from '../../../shared/stable-load.util';
 
@@ -62,6 +64,10 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
   /** Đặt trạng thái nạp: đi qua LoadGate (stable-load.util) — khung xương chỉ hiện khi chờ quá ~250 ms, tránh chớp khi mở hộp. Tham số: trạng thái mới. Trả về: không. */
   set loadState(value: 'loading' | 'ready' | 'failed') { this.loadStateValue = value; this.loadGate.set(value === 'loading'); }
   private loadStateValue: 'loading' | 'ready' | 'failed' = 'loading';
+  /** Đang NẠP LẠI (đã có bản đọc — «Tải lại» / sau lỗi ghi `state`): thân + ô đang sống đứng yên, nút ghi khoá (Nạp mượt #110; khuôn Sửa đơn). Lượt nạp ĐẦU dùng `loadState`. */
+  reloading = false;
+  /** Cổng chống nháy RIÊNG của lượt nạp lại — không đụng `loadGate` của lượt đầu nên khung xương không quay lại. */
+  readonly reloadGate = new LoadGate(() => this.cdr.markForCheck());
   reservation: ReservationDetailDTO | null = null;
   room: ReservationRoomDTO | null = null;
   context: ReservationFormContextDTO | null = null;
@@ -139,15 +145,46 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
       this.stockIssue = this.mode === 'roomType' && p?.stockError ? { target: this.form.get('target')?.value, message: p.stockError } : null;
       this.form.get('target')?.updateValueAndValidity({ emitEvent: false });
       if (this.stockIssue) this.form.get('target')?.markAsTouched();
-      if (p?.blockCode) this.form.disable({ emitEvent: false });
+      this.applyLocks();
       this.cdr.markForCheck();
     }));
     this.load();
   }
 
-  /** Huỷ theo dõi ô / lượt xem trước. */
+  /** Huỷ theo dõi ô / lượt xem trước / cổng nạp lại. */
   ngOnDestroy(): void {
     for (const s of this.subscriptions) s.unsubscribe();
+    this.reloadGate.dispose();
+  }
+
+  /** Cách vẽ thân khi nạp lại: giữ nội dung cũ, quá 250 ms mới mờ nhẹ (`is-loading` của lõi) — hàm chung `reloadView` của #110 B3 / B4. */
+  get bodyView(): ReloadView { return reloadView(this.reloadGate.pending, this.reloadGate.shown, true); }
+
+  /** Đang khoá cả hộp vì điều kiện chặn của máy chủ (để mở lại đúng chiều khi lượt xem trước sau không còn chặn). */
+  private blockLocked = false;
+
+  /**
+   * Khoá ô theo quyền và điều kiện chặn, CẢ HAI chiều, ở control VÀ ở options (ct-* của lõi mở / khoá control theo `options.disabled` lúc dựng ô và khi options đổi tham chiếu ⇒ `disable()` gọi tay
+   * một mình bị lõi mở lại — `withDisabled`: đổi trạng thái ⇒ đối tượng MỚI, giữ nguyên ⇒ cùng đối tượng, ô đang gõ không bị dựng lại). Chặn (`preview.blockCode`) ⇒ khoá cả bốn ô; thiếu quyền
+   * ChangePriceGroup ở «Đổi đối tác» ⇒ chỉ ô Nhóm đối tác khoá ở nhóm hiện tại. Gọi sau mỗi lượt nạp và mỗi lượt xem trước.
+   */
+  private applyLocks(): void {
+    const blocked = !!this.preview?.blockCode;
+    const groupLocked = this.mode === 'partner' && !this.canChangeGroup;
+    if (blocked) {
+      this.form.disable({ emitEvent: false });
+    } else if (this.blockLocked) {
+      this.form.enable({ emitEvent: false });
+      if (this.mode === 'partner' && !this.partnerQuery) this.form.get('target')?.disable({ emitEvent: false });   // ô Đối tác khoá tới khi có nhóm (`[disabled]` của ô)
+    }
+    this.blockLocked = blocked;
+    if (!blocked && this.mode === 'partner') {
+      if (!this.canChangeGroup) this.form.get('partnerGroupId')?.disable({ emitEvent: false });   // thiếu quyền đổi nhóm ⇒ ô Nhóm khoá ở nhóm hiện tại (dev 2026-12-04)
+    }
+    for (const name of ['partnerGroupId', 'target', 'priceMode', 'reason']) {
+      const options = this.controlOptions?.[name];
+      if (options) this.controlOptions[name] = withDisabled(options, blocked || (name === 'partnerGroupId' && groupLocked));
+    }
   }
 
   /** Thao tác nhạy cảm của hộp. */
@@ -279,34 +316,73 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
     }));
   }
 
-  /** Nạp đơn MỚI + ngữ cảnh + (đổi loại phòng) phòng-đơn mới nhất theo Id + nguồn ô đích; rồi xem trước (điều kiện chặn khi mở). */
+  /**
+   * Nạp đơn MỚI + ngữ cảnh + (đổi loại phòng) phòng-đơn mới nhất theo Id + nguồn ô đích; rồi xem trước (điều kiện chặn khi mở).
+   * Lần ĐẦU (chưa có bản đọc): khung xương thay thân. Lần SAU («Tải lại»): GIỮ thân + ô đang sống (ô đích, cách tính giá, lý do), mờ nhẹ khi chờ lâu, khoá nút ghi bằng `reloading` (Nạp mượt #110).
+   * Mỗi lượt xoá dải báo cũ; bản đọc chỉ được gán khi cả lượt hợp lệ (lượt lỗi không để lại bản đọc nửa vời làm lượt sau tưởng là «nạp lại»).
+   */
   load(): void {
     if (this.hotelChanged) return;   // chốt 1 A-146
-    this.loadState = 'loading';
+    this.topNote = null;             // dải của lần Lưu / nạp trước hết hiệu lực khi nạp lại; lượt này lỗi thì đặt lại
     this.reloadable = false;
+    const first = this.reservation === null;
+    if (first) {
+      this.loadState = 'loading';
+    } else {
+      this.reloading = true;
+      this.reloadGate.start();
+    }
     const turn = this.roleContext.currentDepartment;
     const readRoom = (res: unknown): ReservationRoomDTO | null => this.responseAdapter.payload<ReservationRoomDTO>(res as never);
     takeReady(this.data, () => ReservationSensitiveFormComponent.source(this.service, this.data, readRoom)).subscribe({
       next: ([detailRes, contextRes, roomRes, optionsRes]) => {
-        if (this.readStopped(turn)) return;
-        this.reservation = this.responseAdapter.payload<ReservationDetailDTO>(detailRes as never);
-        this.context = this.responseAdapter.payload<ReservationFormContextDTO>(contextRes as never);
+        if (this.settle(turn)) return;
+        const reservation = this.responseAdapter.payload<ReservationDetailDTO>(detailRes as never);
+        const context = this.responseAdapter.payload<ReservationFormContextDTO>(contextRes as never);
         const room = this.mode === 'roomType' ? readRoom(roomRes) : null;
-        this.room = room && room.id === this.data.room?.id ? room : null;
-        this.band = this.buildBand();
-        if (!this.reservation || !this.context || (this.mode === 'roomType' && !this.room)) {
-          this.loadState = 'failed';
-          this.topNote = { tone: 'error', text: this.responseAdapter.mutation(detailRes as never).message || this.translate.instant('reservation.sensitive.loadError') };
+        const matched = room && room.id === this.data.room?.id ? room : null;
+        if (!reservation || !context || (this.mode === 'roomType' && !matched)) {
+          this.failLoad(this.responseAdapter.mutation(detailRes as never).message || this.translate.instant('reservation.sensitive.loadError'));
           this.cdr.markForCheck();
           return;
         }
 
-        this.applyOptions(optionsRes);
+        this.reservation = reservation;
+        this.context = context;
+        this.room = matched;
+        this.band = this.buildBand();
+        this.applyOptions(optionsRes, first);
+        this.applyLocks();
         this.previewLoading = true;
         this.preview$.next();
       },
-      error: () => { this.loadState = 'failed'; this.cdr.markForCheck(); },
+      error: () => {
+        if (this.settle(turn)) return;
+        this.failLoad(this.translate.instant('reservation.sensitive.loadError'), true);
+        this.cdr.markForCheck();
+      },
     });
+  }
+
+  /** Hết một lượt nạp: tắt cờ nạp lại + cổng chống nháy (hộp đã đóng thì không chạm cổng). Trả về true khi kết quả phải BỎ (hộp đóng / khách sạn đổi — `readStopped`). */
+  private settle(turn: unknown): boolean {
+    this.reloading = false;
+    if (!this.destroyed) this.reloadGate.stop();
+    return this.readStopped(turn);
+  }
+
+  /**
+   * Nạp lỗi. Chưa có bản đọc ⇒ khối lỗi «Thử lại» thay thân (kèm dải báo với câu máy chủ, trừ lỗi mạng `bare`). Đã có bản đọc (nạp lại) ⇒ GIỮ thân + ô đã nhập, chỉ hiện dải báo kèm «Tải lại»
+   * — không xoá thân vì một lần nạp lại lỗi.
+   */
+  private failLoad(text: string, bare = false): void {
+    if (this.reservation === null) {
+      this.loadState = 'failed';
+      if (!bare) this.topNote = { tone: 'error', text };
+      return;
+    }
+    this.topNote = { tone: 'error', text };
+    this.reloadable = true;
   }
 
   /** Đổi ô LỌC nhóm (đổi đối tác): tìm lại đối tác trong nhóm; đối tác đã chọn không thuộc nhóm ⇒ bỏ chọn (như Tạo đơn #84). */
@@ -327,8 +403,9 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
   }
 
   /** Nguồn ô đích (đã nạp cùng lượt): nhóm đối tác đang Sử dụng (mục hiện tại khoá) · loại phòng đang Sử dụng (tên — tồn ở khối Ảnh hưởng, S8); đổi đối tác: ô lọc nhóm mặc định nhóm hiện tại. */
-  private applyOptions(optionsRes: unknown): void {
+  private applyOptions(optionsRes: unknown, first: boolean): void {
     const rows = this.responseAdapter.payload<any[]>(optionsRes as never) ?? [];
+    const before = { stocks: this.stocks, options: this.options, groups: this.groupOptions };   // nạp lại mà nội dung không đổi ⇒ giữ CHÍNH mảng cũ (ô chọn không nhận nguồn mới ⇒ không chớp)
     if (this.mode === 'roomType') {
       this.stocks = rows as ReservationAvailabilityDTO[];
       this.options = this.stocks.map((s) => ({ id: s.roomTypeId, name: s.roomTypeName ?? String(s.roomTypeId), current: s.roomTypeId === this.room?.roomTypeId }));
@@ -336,16 +413,26 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
       this.groupOptions = partnerGroupChoices(rows as ReservationPartnerGroupOption[]);
       this.options = this.groupOptions.map((g) => ({ ...g, current: g.id === this.reservation?.partnerGroupId }));
       if (this.mode === 'partner') {
-        // Nhóm hiện tại đã Ngừng ⇒ thêm mục «(Ngừng)» để ô không trống (A-146); thiếu quyền đổi nhóm ⇒ ô khoá ở nhóm hiện tại (dev 2026-12-04).
+        // Nhóm hiện tại đã Ngừng ⇒ thêm mục «(Ngừng)» để ô không trống (A-146); thiếu quyền đổi nhóm ⇒ ô khoá ở nhóm hiện tại (dev 2026-12-04) — khoá ở `applyLocks`.
         const current = this.reservation?.partnerGroupId ?? null;
         if (current && !this.groupOptions.some((g) => g.id === current)) this.groupOptions = [...this.groupOptions, { id: current, name: `${this.reservation?.partnerGroupName ?? '#' + current} ${this.translate.instant('reservation.stoppedSuffix')}`.trim(), stopped: true }];
-        this.form.get('partnerGroupId')?.setValue(current, { emitEvent: false });
-        if (!this.canChangeGroup) this.form.get('partnerGroupId')?.disable({ emitEvent: false });
-        this.onGroupFilter(current);
+        // Việc ĐẶT LẠI ô (nhóm về nhóm hiện tại, bỏ đối tác đã chọn — onGroupFilter) chỉ ở lượt ĐẦU. Nạp lại GIỮ ô người dùng đã chọn (Nạp mượt #110): nhóm người dùng đã đổi ⇒ giữ; nhóm
+        // chưa đổi mà bản đọc mới có nhóm hiện tại KHÁC (đơn vừa bị người khác sửa) ⇒ theo bản đọc mới (bộ lọc đổi ⇒ onGroupFilter bỏ đối tác không còn thuộc nhóm); nhóm không đổi ⇒ không đụng.
+        const group = this.form.get('partnerGroupId');
+        if (first) {
+          group?.setValue(current, { emitEvent: false });
+          this.onGroupFilter(current);
+        } else if (group && !group.dirty && intOrNull(group.value) !== current) {
+          group.setValue(current, { emitEvent: false });
+          this.onGroupFilter(current);
+        }
       }
     }
 
-    this.form.markAsUntouched();   // mở hộp KHÔNG có lỗi đỏ (P5)
+    this.stocks = keepList(before.stocks, this.stocks);
+    this.options = keepList(before.options, this.options);
+    this.groupOptions = keepList(before.groups, this.groupOptions);
+    if (first) this.form.markAsUntouched();   // mở hộp KHÔNG có lỗi đỏ (P5); nạp lại giữ cờ đã chạm của ô người dùng đang nhập
     this.loadState = 'ready';
     this.cdr.markForCheck();
   }
@@ -384,7 +471,7 @@ export class ReservationSensitiveFormComponent extends ReservationWriteBase impl
   async save(): Promise<void> {
     const reservation = this.reservation;
     const systemDay = dayOf(this.context?.systemDate);
-    if (!reservation || this.busy || this.hotelChanged || !this.permitted) return;
+    if (!reservation || this.busy || this.reloading || this.hotelChanged || !this.permitted) return;   // đang nạp lại ⇒ bản đọc cũ có thể không còn đúng (khoá cả nút và hàm — lessons #27)
     if (this.blockKey !== null) return;
     this.form.get('target')?.updateValueAndValidity({ emitEvent: false });   // xem trước vừa về (ngoài nhóm) ⇒ kiểm lại ô Đối tác lúc bấm
     if (this.form.invalid) { await this.revealFieldErrors(); return; }

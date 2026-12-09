@@ -202,7 +202,7 @@ test('Chốt 1 (A-146): hộp đang mở KHÔNG đóng khi đổi ngữ cảnh �
     assert.ok(body, `${f}: onContextChanged(change: ContextChange)`);
     assert.match(body, /if \(dialogContextReaction\(change, this\.openedDepartment, this\.roleContext\.currentDepartment\) !== 'lock'\) return;\s*this\.hotelChanged = true;/, `${f}: chỉ khoá khi dialogContextReaction = lock`);
     assert.ok(!/close\(/.test(body), `${f}: KHÔNG đóng hộp khi đổi ngữ cảnh (mất dữ liệu đang nhập / bỏ M3)`);
-    assert.match(ts, /private readonly openedDepartment = this\.roleContext\.currentDepartment;|protected readonly openedDepartment = this\.roleContext\.currentDepartment;/, `${f}: chụp đơn vị LÚC MỞ`);
+    assert.match(ts, /private readonly openedDepartment = this\.roleContext\.currentDepartment;|protected readonly openedDepartment = this\.roleContext\.currentDepartment;|extends ReservationWriteBase /, `${f}: chụp đơn vị LÚC MỞ (hoặc kế thừa của lớp nền — hộp khách)`);
   }
   for (const f of files().filter((x) => x.endsWith('.ts'))) {
     const ts = code(readFileSync(f, 'utf8'));

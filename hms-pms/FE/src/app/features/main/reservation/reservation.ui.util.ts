@@ -191,6 +191,25 @@ export function rememberApplied(store: Map<number, Set<string>>, reservationId: 
   store.set(reservationId, set);
 }
 
+// ───────────────────────────── Khoá ô qua options ─────────────────────────────
+
+/**
+ * Options của ô với cờ `disabled` mới: cùng giá trị ⇒ trả CHÍNH đối tượng cũ (ct-* lõi không chạy lại, ô đang gõ không bị dựng lại); khác ⇒ đối tượng MỚI (ngOnChanges của ct-* khoá / mở control).
+ * ct-* lõi đặt lại trạng thái control theo `options.disabled` lúc dựng ô và khi options đổi tham chiếu ⇒ `control.disable()` gọi tay một mình bị lõi bật lại. Thuần.
+ */
+export function withDisabled<T extends { disabled?: boolean } | null | undefined>(options: T, disabled: boolean): T {
+  if (!options || !!options.disabled === disabled) return options;
+  return { ...options, disabled } as T;
+}
+
+/**
+ * Danh sách nguồn của ô chọn sau khi NẠP LẠI (Nạp mượt #110): cùng nội dung ⇒ trả CHÍNH mảng cũ (ct-field không nhận nguồn mới ⇒ ô đang chọn không bị dựng lại / chớp), khác ⇒ mảng mới.
+ * So theo giá trị (JSON). Thuần.
+ */
+export function keepList<T>(current: readonly T[], next: readonly T[]): T[] {
+  return JSON.stringify(current) === JSON.stringify(next) ? (current as T[]) : (next as T[]);
+}
+
 // ───────────────────────────── Nghe đổi giá trị ô ─────────────────────────────
 
 /** Một nguồn giá trị (FormControl) tối thiểu. */
