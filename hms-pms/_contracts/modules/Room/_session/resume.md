@@ -27,7 +27,7 @@
 ## Việc kế tiếp
 
 - Điều phối: ghi dòng FIX A-145 (`module-session-tool row`); chạy khối «Gỡ Detail thừa» của sso-073 trên SSO dev (thu quyền ở màn Vai trò trước nếu đã cấp); xác nhận RoomConnection #10 / RoomAdvancedNote #8 (còn giữ Detail).
-- (VIBE 2026-12-10, decisions #39, A-164; dev «làm hướng A cho phiếu Room đi» + «Cả hai») XONG, CHƯA commit: bộ đếm tham chiếu đếm thêm `BatchOperationItem` (chỉ lô Buồng phòng, tiền tố là tham số) ⇒ phòng có dòng lô không xoá thật được; `GetById` không còn đếm / bỏ `RoomDTO.ReferenceCount`; script chỉ mục `IX_BatchOperationItem_TargetId` đã viết, CHỜ dev chạy TRƯỚC khi triển khai API mới (sao lưu → DryRun → thật → DryRun lần 2). Rà độc lập 2 vòng: PASS-WITH-WARN, 0 chặn / 0 lớn; toàn bộ test BE 4430/0 và FE 3045/0 trên bản sao. CHƯA chạy SQL Server thật, CHƯA xem trình duyệt.
+- (VIBE 2026-12-10, decisions #39, A-164; dev «làm hướng A cho phiếu Room đi» + «Cả hai») XONG, đã commit `e2a029a` (đã lên origin): bộ đếm tham chiếu đếm thêm `BatchOperationItem` (chỉ lô Buồng phòng, tiền tố là tham số) ⇒ phòng có dòng lô không xoá thật được; `GetById` không còn đếm / bỏ `RoomDTO.ReferenceCount`; script chỉ mục `IX_BatchOperationItem_TargetId` ĐÃ chạy trên `HMS.OPER` dev 2026-12-10; CSDL khác chạy TRƯỚC khi triển khai API mới (sao lưu → DryRun → thật → DryRun lần 2). Rà độc lập 2 vòng: PASS-WITH-WARN, 0 chặn / 0 lớn; toàn bộ test BE 4430/0 và FE 3045/0 trên bản sao. Phép đếm mới CHƯA thử trên SQL Server thật, CHƯA xem trình duyệt.
 - Chưa kiểm: bế tắc / Serializable thật trên SQL Server, giao diện trên trình duyệt; UI/UX M2 / M3 (nợ `ui-debt.md`).
 
 ## Không đụng
