@@ -116,7 +116,7 @@ test('Sáu thẻ đúng thứ tự trong hai cột; huy hiệu đêm / «Trả l
   const source = sectionOf(view, 'source');
   assert.match(source, /<mat-icon>handshake<\/mat-icon><\/span><span>\{\{ 'reservation\.create\.step\.source' \| translate \}\}<\/span><\/h3>/);
   assert.ok(source.indexOf('data-warn="stay"') > source.indexOf('data-field="onlineCode"'), 'cảnh báo của đơn ở cuối thẻ Đối tác và nguồn đặt');
-  assert.match(source, /<div class="g-form-row g-form-row--4 pms-grid-quad" data-row="source">/, 'cùng khuôn cột với hàng ngày giờ');
+  assert.match(source, /<div class="g-form-row g-form-row--2" data-row="source">/, 'hàng đối tác HAI ô một hàng (dev 2026-12-10): tên đơn vị đủ rộng để đọc');
   assert.match(stay, /<div class="g-form-row g-form-row--4 pms-grid-quad">/);
 
   assert.match(sectionOf(view, 'rooms'), /<g-simple-table [^>]*class="pms-table-m3"[^>]*>/);

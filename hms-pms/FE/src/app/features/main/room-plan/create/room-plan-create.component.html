@@ -39,7 +39,8 @@
 
         <section class="g-card g-fg pms-card-raised" data-section="source">
           <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>handshake</mat-icon></span><span>{{ 'reservation.create.step.source' | translate }}</span></h3>
-          <div class="g-form-row g-form-row--4 pms-grid-quad">
+          <!-- HAI ô một hàng (dev 2026-12-10): tên đối tác / nguồn đặt dài — cùng khuôn với hộp Tạo đơn của màn Đặt phòng. -->
+          <div class="g-form-row g-form-row--2" data-row="source">
             <ct-select-for-api data-field="partnerGroupId" #groupPicker [dataSource]="groupApiUrl" [filteredOptions]="groupInitial$" [queryParams]="groupQuery" [selectedLabel]="groupLabel"
                                valueField="id" nameField="name" label="reservation.form.partnerGroupId" placeholder="base.choose" [required]="true" [labelTooltip]="'reservation.create.hint.partnerGroup' | translate"
                                [selectedValue]="form.get('partnerGroupId')?.value" [errorText]="groupError" (valueChange)="onGroupPicked($event, groupPicker.displayItems)" />

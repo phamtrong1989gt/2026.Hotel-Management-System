@@ -141,13 +141,13 @@
 // Hàng đầu thẻ không xuống dòng: chữ dài bên phải (tên hồ sơ đang gắn) cắt «…» thay vì đẩy tiêu đề.
 .pms-cluster-nowrap { flex-wrap: nowrap; }
 
-// MỘT khuôn 4 cột dùng chung cho nhiều hàng .g-form-row--4 xếp chồng (mép ô thẳng nhau): cột 1 rộng hơn cho tên nhóm đối tác, cột 3–4 đủ cho nhãn dài kèm icon (?).
+// Khuôn 4 cột của hàng ngày giờ trong hộp Tạo đơn (.g-form-row--4): cột 3–4 đủ cho nhãn dài kèm icon (?). Hàng đối tác đã chuyển 2 ô một hàng (dev 2026-12-10).
 // Chỉ từ 961px — dưới mốc đó lưới lõi tự về một cột.
 @media (min-width: 961px) {
   .pms-grid-quad { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.02fr); }
 }
 
 // Hộp Tạo đơn: khung xương và thân hộp thật cùng chiều cao tối thiểu (bố cục chốt lúc mở — form-dialog.md T4): bảng loại phòng chỉ có số dòng sau khi tồn về.
-// 39.25rem = cột trái với 5 loại phòng; nhiều loại hơn thì thân hộp cao thêm một lần.
+// 43rem = cột trái với 5 loại phòng (hàng đối tác HAI dòng ô từ 2026-12-10, thêm ≈ 3.75rem); nhiều loại hơn thì thân hộp cao thêm một lần.
 // Màn thấp: không đòi cao hơn phần thân hộp còn chỗ (đỉnh hộp + đầu / chân hộp ≈ 202px) ⇒ ít loại phòng không phải cuộn qua khoảng trắng.
-.pms-create-body { min-block-size: min(39.25rem, calc(100vh - var(--g-dialog-top, 8vh) - 202px)); }
+.pms-create-body { min-block-size: min(43rem, calc(100vh - var(--g-dialog-top, 8vh) - 202px)); }

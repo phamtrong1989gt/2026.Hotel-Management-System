@@ -1,6 +1,7 @@
 <!-- room-plan.component.html — «Sơ đồ phòng» (ui-design.md 2.1; UI đã chốt 2026-12-06): g-header → .tParentLoading { hàng A · hàng B · (dải kết quả tìm) · (Lịch) dải chọn · thân }.
-     Thân = parts/ (chỉ @Input / @Output); trạng thái ở `st` (RoomPlanStore), nạp ở `loader`, chọn ở `picker`, buồng phòng ở `hk`. Mở ở BẢNG PHÒNG; Lịch qua nút chuyển hoặc `?view=calendar`. -->
-<div class="fix-page" [class.fix-page--fill]="st.isCalendar && !!st.systemDate">
+     Thân = parts/ (chỉ @Input / @Output); trạng thái ở `st` (RoomPlanStore), nạp ở `loader`, chọn ở `picker`, buồng phòng ở `hk`. Mở ở BẢNG PHÒNG; Lịch qua nút chuyển hoặc `?view=calendar`.
+     CUỘN (dev 2026-12-10): `fix-page--fill` bật cho CẢ HAI chế độ xem ⇒ trang đứng yên; Lịch tự cuộn 2 chiều, Bảng phòng cuộn dọc trong khung (vùng cuộn ở `app-room-plan-board`). -->
+<div class="fix-page" [class.fix-page--fill]="!!st.systemDate">
   <div class="box-sh">
     <g-header [host]="this" icon="grid_view" [title]="pageTitle">
       <!-- «Cập nhật lúc HH:mm:ss» (kể cả làm mới ngầm 30 giây) ↔ lỗi «Không làm mới được — Thử lại» (còn dữ liệu cũ): CÙNG MỘT ô cố định bề rộng nên đổi chữ không đẩy nút bên cạnh. -->
@@ -26,7 +27,7 @@
       } @else if (!st.systemDate) {
         <div class="g-note g-note--warn" role="status"><mat-icon aria-hidden="true">event_busy</mat-icon><span class="g-note__body">{{ 'room-plan.noSystemDate' | translate }}</span></div>
       } @else {
-        <div class="tParentLoading rp-frame" [formGroup]="filterForm">
+        <div class="tParentLoading rp-frame" [class.rp-frame--board]="!st.isCalendar" [formGroup]="filterForm">
           <div class="g-table-progress-slot">
             @if (refreshing) { <mat-progress-bar mode="indeterminate" class="g-table-progress" /> }
           </div>

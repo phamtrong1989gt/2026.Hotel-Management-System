@@ -379,7 +379,7 @@ test('Form tạo đơn: KHÔNG (ngModelChange) trên control không có [ngModel
   assert.match(tableHtml, /@if \(rentalType === RENTAL\.Day && canManualPrice\) \{\s*<g-button data-field="manualPrice" type="text" color="neutral" size="sm" icon="edit" iconOnly [^>]*\[disabled\]="count\(row\) === 0"[^>]*\(click\)="openManual\(row\)"/, '✎ CHỈ khi có quyền SetManualPrice (review #1), khoá khi số phòng 0, mở hộp giá tay');
   assert.match(ts, /get canManualPrice\(\): boolean \{ return this\.hasRole\(this\.data\.roleKey\?\.SetManualPrice\); \}/);
   assert.ok(!/@if \(count\(row\) > 0 && rentalType === RENTAL\.Day\)/.test(tableHtml), 'không ẩn / hiện ✎ theo số phòng');
-  assert.equal((tableHtml.match(/pms-grid-quad/g) ?? []).length, 2, 'hàng ngày giờ và hàng đối tác CÙNG một khuôn cột (mép ô thẳng nhau — #120)');
+  assert.equal((tableHtml.match(/pms-grid-quad/g) ?? []).length, 1, 'khuôn 4 cột chỉ còn ở hàng ngày giờ — hàng đối tác 2 ô một hàng (dev 2026-12-10: tên đơn vị phải đọc được)');
   assert.ok(tableHtml.indexOf('data-warn="stay"') > tableHtml.indexOf('data-field="onlineCode"'), 'vùng cảnh báo ở CUỐI khối 1 (không đẩy ô của khối)');
   // Dòng 22: cột Còn trống = «n phòng» + thanh % (progress lõi).
   assert.match(tableHtml, /<ng-template gSimpleCell="available" let-row>[\s\S]*?<div class="g-progress-block">[\s\S]*?<mat-progress-bar class="bar-rounded" \[class\.progress-primary\]="bar\.tone === 'primary'" \[class\.progress-warn\]="bar\.tone === 'warn'" mode="determinate" \[value\]="bar\.percent"/, 'thanh % còn trống: rãnh hiện (lớp màu lõi tô track), độ dày mặc định — không giống gạch chân link');

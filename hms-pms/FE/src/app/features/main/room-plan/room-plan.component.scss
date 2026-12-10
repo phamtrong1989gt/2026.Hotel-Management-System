@@ -1,5 +1,5 @@
-// room-plan.component.scss — CHỈ (ui-design.md mục 3; UI đã chốt 2026-12-06): bề rộng ô lọc (biến `--rp-w-*`, U11 — `ct-field` nhận `class`), chuỗi flex để THÂN Lịch lấp phần còn lại của khung nhìn
-// (`.fix-page--fill` của lõi chỉ nối tới `.tParentLoading` qua `:has(.scroll-table.is-fill)` — màn này không dùng g-table-template), hai luật UL7 / UL8 của hàng công cụ,
+// room-plan.component.scss — CHỈ (ui-design.md mục 3; UI đã chốt 2026-12-06): bề rộng ô lọc (biến `--rp-w-*`, U11 — `ct-field` nhận `class`), chuỗi flex để THÂN (Lịch VÀ Bảng phòng — dev 2026-12-10) lấp phần còn lại của khung nhìn
+// (`.fix-page--fill` của lõi chỉ nối tới `.tParentLoading` qua `:has(.scroll-table.is-fill)` — màn này không dùng g-table-template; trang đứng yên, chỉ thân cuộn), hai luật UL7 / UL8 của hàng công cụ,
 // dải chọn cao cố định một dòng; cỡ ô phòng của Bảng phòng (lượt 2 — `--rp-w-tile` / `--rp-h-tile`, thân đọc qua kế thừa biến); lớp tông cho chú giải (popover vẽ từ mẫu
 // của trang). Token lõi; không màu / cỡ chữ cứng; không !important.
 
@@ -29,9 +29,14 @@
 .rp-w-booking { inline-size: var(--rp-w-booking); }
 .rp-w-search { inline-size: var(--rp-w-search); }
 
-// Lấp khung nhìn (chỉ có tác dụng trong `.fix-page--fill` — Lịch): trang → khung viền → thân → bảng (bảng tự cuộn 2 chiều).
+// Lấp khung nhìn (chỉ có tác dụng trong `.fix-page--fill` — bật cho CẢ HAI chế độ xem khi đã có ngày hệ thống): trang → khung viền → thân → Lịch: bảng tự cuộn 2 chiều · Bảng phòng: vùng cuộn DỌC ở host của parts/room-plan-board (hàng đầu trang + hàng lọc đứng yên).
 .rp-page { flex: 1 1 auto; min-block-size: 0; }
 .rp-frame { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; container: rp-frame / inline-size; }   // container query của thân (Bảng: thu / phóng ô theo bề rộng khung — R-04 / R-17)
+// SÀN của khung Bảng phòng (ƯỚC LƯỢNG, chưa đo trên màn thật): ≈ 3 hàng công cụ (hàng B gãy dòng ở 1366) + ≥ 2 hàng ô phòng; đặt ở KHUNG (không ở host của bảng: host có sàn riêng vẫn bị `.rp-frame` cắt đáy).
+// Màn quá thấp / phóng to: KHÔNG có cuộn trang (lõi `.box-sh` overflow ẩn + `.fix-page--fill` cao cố định) ⇒ phần khung tràn xuống bị CẮT; nên `.rp-page` — CHỈ khi có khung Bảng phòng — cuộn DỌC làm dự phòng ở ca suy biến này.
+// Vùng cuộn chính vẫn là host của parts/room-plan-board (bình thường khung vừa trong `.rp-page` ⇒ không có thanh cuộn ở đây). Lịch không đổi.
+.rp-frame--board { min-block-size: 20rem; }
+.rp-page:has(> .rp-frame--board) { overflow-x: hidden; overflow-y: auto; }
 .rp-body { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
 // NẠP LẠI (dev góp ý #16b): giữ nội dung cũ, mờ nhẹ (token lõi --g-dur-fast = 120 ms; không đổi bố cục — chỉ opacity); thanh tiến trình mảnh nằm trong chỗ chừa sẵn `.g-table-progress-slot` của lõi.
 .rp-body { transition: opacity var(--g-dur-fast) var(--g-ease-out); }

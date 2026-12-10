@@ -162,5 +162,5 @@ test('A1 (ảnh «d. Nháy khi mở»): khung xương cả hộp và thân hộp
   const bodies = [...view.matchAll(/<div class="g-sidebar([^"]*)"/g)].map((m) => m[1].trim());
   assert.deepEqual(bodies, ['pms-create-body', 'pms-create-body'], 'cả hai lưới hai cột (khung xương + thật)');
   const styles = readFileSync(join(APP, '..', 'styles.scss'), 'utf8');
-  assert.match(styles, /^\.pms-create-body \{ min-block-size: min\(39\.25rem, calc\(100vh - var\(--g-dialog-top, 8vh\) - 202px\)\); \}/m, 'màn thấp: kẹp theo chỗ còn lại của thân hộp');
+  assert.match(styles, /^\.pms-create-body \{ min-block-size: min\(43rem, calc\(100vh - var\(--g-dialog-top, 8vh\) - 202px\)\); \}/m, 'màn thấp: kẹp theo chỗ còn lại của thân hộp');
 });

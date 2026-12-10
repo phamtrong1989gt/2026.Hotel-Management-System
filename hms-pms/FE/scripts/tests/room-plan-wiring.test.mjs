@@ -501,3 +501,63 @@ test('RP-02: Lịch — `pointerover` gắn NGOÀI vùng Angular (rê chuột kh
   assert.match(cal, /was\.days\.every\(\(day, k\) => day === extent\.days\[k\]\)\) return false;/, 'cùng đoạn xem trước ⇒ không dựng lại');
   for (const ev of ['pointerdown', 'click', 'focusin', 'keydown']) assert.ok(cal.includes(`@HostListener('${ev}'`), `${ev} vẫn là HostListener (mỗi lần bấm / phím là một thao tác thật)`);
 });
+
+// Thân MỘT luật CSS không lồng (`sel { … }`, đã bỏ chú thích) + kiểm đủ các khai báo cần có.
+const needCss = (css, sel, ...decls) => {
+  const body = new RegExp(`${sel.replace(/[.[\]()]/g, '\\$&')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+  for (const d of decls) assert.ok(body.includes(d), `${sel} thiếu «${d}»`);
+  return body;
+};
+const scrollDecls = (css) => css.match(/overflow(-[xy])?:\s*(auto|scroll)/g) ?? [];
+
+test('UI-23 (ui-design 0b #23): tab Bảng phòng CUỘN trong khung ở cả HAI chế độ (thẻ ô phòng · Chế độ gọn) — trang đứng yên, chỉ danh sách tầng cuộn', () => {
+  const pageScss = read('room-plan.component.scss');
+  const boardScss = read('parts', 'room-plan-board.component.scss');
+  const boardHtml = read('parts', 'room-plan-board.component.html');
+  // (i) lớp lấp khung nhìn của lõi KHÔNG còn phụ thuộc chế độ xem — chỉ còn điều kiện «đã có ngày hệ thống» (trước: chỉ Lịch ⇒ Bảng phòng làm cả trang cuộn)
+  const fill = /\[class\.fix-page--fill\]="([^"]*)"/.exec(pageHtml)?.[1] ?? '';
+  assert.ok(fill && !/isCalendar/.test(fill), 'fix-page--fill bật cho cả hai chế độ xem (không riêng Lịch)');
+  assert.match(fill, /!!st\.systemDate/, 'giữ điều kiện đã có ngày hệ thống (lỗi / chưa có ngày hệ thống: trang tự cao)');
+  // chuỗi vỏ trang → khung viền → thân: mỗi mắt xích lấp + co được (min-block-size: 0); khung + thân là cột flex để con lấp tiếp
+  needCss(pageScss, '.rp-page', 'flex: 1 1 auto;', 'min-block-size: 0;');
+  for (const sel of ['.rp-frame', '.rp-body']) needCss(pageScss, sel, 'flex: 1 1 auto;', 'min-block-size: 0;', 'display: flex;', 'flex-direction: column;');
+  // (ii) host của Bảng phòng = MỘT vùng cuộn dọc (thẻ ô phòng lẫn bảng gọn) trong cột flex; ngang bị cắt như trước, thanh cuộn hiện / mất không đổi bề rộng
+  const host = needCss(boardScss, ':host', 'display: block;', 'flex: 1 1 auto;', 'min-block-size: 0;', 'overflow-x: hidden;', 'overflow-y: auto;', 'scrollbar-gutter: stable;');
+  assert.doesNotMatch(host, /display: (contents|none)/, 'host là hộp thật (display: contents làm mất vùng cuộn)');
+  // KHÔNG có vùng cuộn nào khác (cuộn lồng): board chỉ host; trang chỉ `.rp-page` dự phòng (`.rp-frame` / `.rp-rack__row` / bảng gọn không tự cuộn)
+  assert.deepEqual(scrollDecls(boardScss), ['overflow-y: auto'], 'board: một vùng cuộn duy nhất');
+  assert.deepEqual(scrollDecls(pageScss), ['overflow-y: auto'], 'trang: chỉ `.rp-page` dự phòng cuộn');
+  assert.doesNotMatch(boardHtml, /fillHeight|stickyLive|stickyHeader|stickyFooter|stickyStart|stickyEnd/, 'g-simple-table của tầng không có khung cuộn riêng');
+  assert.doesNotMatch(boardScss, /max-(block-size|height)\s*:/, 'tầng / bảng gọn không đặt trần chiều cao riêng');
+  // sàn khung Bảng phòng (đặt ở KHUNG) + cuộn DỌC dự phòng của `.rp-page` (lõi `.box-sh` overflow ẩn ⇒ không có cuộn trang, phần tràn bị cắt)
+  assert.match(pageHtml, /\[class\.rp-frame--board\]="!st\.isCalendar"/, 'khung mang lớp riêng khi xem Bảng phòng');
+  const floor = Number(/\.rp-frame--board \{[^}]*min-block-size: ([\d.]+)rem;/.exec(pageScss)?.[1]);
+  assert.ok(floor > 0 && floor <= 24, `sàn khung ${floor}rem phải trong (0; 24] — sàn lớn hơn khung ⇒ cắt mất vùng cuộn`);
+  needCss(pageScss, '.rp-page:has(> .rp-frame--board)', 'overflow-y: auto;');
+  // thanh chọn nhiều phòng (`.rp-bulk`, fixed) phủ đáy vùng cuộn ⇒ host mang `has-bulk` khi có phòng chọn + đệm đáy bằng token lõi (không px cứng)
+  assert.match(read('parts', 'room-plan-board.component.ts'), /host: \{ '\[class\.has-bulk\]': 'selected\.size > 0' \}/, 'host gắn has-bulk theo selected');
+  needCss(boardScss, ':host(.has-bulk)', 'padding-block-end: calc(var(--g-space-9) + var(--g-space-2));');
+  assert.doesNotMatch(pageScss + boardScss, /!important/, 'không !important');
+});
+
+test('UI-24 (ui-design 0b #24): Chế độ gọn — MỌI tầng cùng MỘT bộ cột cố định ⇒ các tầng thẳng cột (không ẩn «Ghi chú» theo tầng)', () => {
+  const ts = read('parts', 'room-plan-board.component.ts');
+  const html = read('parts', 'room-plan-board.component.html');
+  // (i) compactOf không lọc / bỏ cột nào: cols của mọi tầng là CHÍNH compactColumns
+  const of = /private compactOf\([^)]*\)[^{]*\{([\s\S]*?)\n  \}/.exec(ts)?.[1] ?? '';
+  assert.match(of, /cols: this\.compactColumns[,\s]/, 'mọi tầng dùng cùng compactColumns');
+  assert.doesNotMatch(of, /\.filter\(\(c\)|hasNote|key !== 'note'/, 'không còn nhánh bỏ cột «Ghi chú» theo tầng (ui-review R-21 cũ)');
+  assert.match(html, /\[columns\]="r\.cols"/, 'bảng của tầng nhận cols của dòng');
+  assert.match(html, /<g-simple-table [^>]*\sfixed\s/, 'bảng gọn `fixed` THUẦN (không `[fixed]`): cột theo độ rộng khai sẵn, không theo nội dung từng tầng');
+  assert.match(html, /<g-simple-table [^>]*class="[^"]*\brp-compact\b/, 'g-simple-table mang `rp-compact` (mốc của luật căn lề ô «Phòng»)');
+  // (ii) mọi cột khai sẵn độ rộng tuyệt đối (rem) — TRỪ «Ghi chú» (cột cuối nhận phần còn lại; mọi tầng cùng bộ cột ⇒ cùng bề rộng); không `fill` (sàn của nó nâng bề rộng tối thiểu của bảng)
+  const decl = ts.slice(ts.indexOf('readonly compactColumns'), ts.indexOf('];', ts.indexOf('readonly compactColumns')));
+  const cols = [...decl.matchAll(/\{ key: '(\w+)'[^}]*\}/g)].map((m) => ({ key: m[1], rem: Number(/width: '([0-9.]+)rem'/.exec(m[0])?.[1] ?? 0), fill: /fill: true/.test(m[0]) }));
+  assert.deepEqual(cols.map((c) => c.key), ['pick', 'code', 'roomTypeName', 'displayStatus', 'housekeepingStatus', 'note', 'quick'], 'bộ cột + thứ tự không đổi');
+  assert.deepEqual(cols.filter((c) => !c.rem).map((c) => c.key), ['note'], 'chỉ «Ghi chú» không khai độ rộng (rem)');
+  assert.equal(cols.filter((c) => c.fill).length, 0, 'không dùng fill');
+  // (iii) tổng khai sẵn ≤ 53rem (giữ chỗ cho «Ghi chú» ở 1366): do test «bảng gọn khai tổng rộng» phía trên phủ, không lặp lại.
+  // (iv) chữ mã phòng thẳng với tiêu đề: nút chữ sm đệm 12px + viền 1px ⇒ kéo lề trái bằng đúng đệm + viền, đúng ở mọi tầng
+  assert.match(html, /gSimpleCell="code"[\s\S]*?<g-button type="text" size="sm" \[attr\.data-rp-room\]/, 'nút mã phòng mang data-rp-room (mốc của luật căn lề)');
+  needCss(read('parts', 'room-plan-board.component.scss'), '.rp-compact g-button[data-rp-room]', 'margin-inline-start: calc(-1 * var(--g-space-3) - 1px);');
+});

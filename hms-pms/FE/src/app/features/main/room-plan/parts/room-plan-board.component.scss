@@ -9,6 +9,14 @@
 :host {
   --rp-w-rack-label: 6.5rem;  // ô nhãn tầng: «Tầng 1» / «Khối A» / «6 phòng»; «Ngoài tập cho thuê» gãy 2 dòng
   display: block;
+  // VÙNG CUỘN của tab Bảng phòng (dev 2026-12-10 — «phải dùng scroll, cả 2 chế độ»): MỘT vùng cho cả thẻ ô phòng lẫn Chế độ gọn; cha `.rp-body` là cột flex có chiều cao xác định
+  // (`.fix-page--fill` của trang) ⇒ co / giãn theo phần còn lại, chỉ cuộn DỌC (ngang vẫn bị khung cắt như trước, không sinh thanh cuộn ngang). `scrollbar-gutter`: thanh cuộn hiện / mất khi nạp thêm
+  // không làm bề rộng đổi ⇒ ô phòng không xếp lại dòng. Bảng gọn của từng tầng KHÔNG `fillHeight` ⇒ không có khung cuộn lồng.
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: var(--g-space-1) var(--g-space-3);  // thân trong khung viền .tParentLoading: ô không dính mép khung
 }
 
@@ -220,3 +228,9 @@
 
 /* Ghi chú của bảng gọn: span mặc định inline ⇒ `g-text--truncate` (cắt «…») không có tác dụng; block + trần theo ô để chữ KHÔNG tràn đè ô «Đổi nhanh» khi cột hẹp (1366). */
 .rp-compact__note { display: block; min-inline-size: 0; }
+/* Ô «Phòng» của bảng gọn: nút chữ (sm) có đệm ngang 12px (`--g-space-3`) + viền 1px trong suốt (`.g-btn` của lõi) ⇒ chữ mã phòng thụt 13px so với chữ tiêu đề cột «Phòng» (đúng ở MỌI tầng, không do bề rộng cột).
+   Kéo lề trái đúng bằng đệm + viền của nút để chữ thẳng với tiêu đề; lõi có `.g-cell-btn` (nút chữ trần trong ô) nhưng đổi sang nó làm đổi chiều cao hàng / DOM — để dành. */
+.rp-compact g-button[data-rp-room] { margin-inline-start: calc(-1 * var(--g-space-3) - 1px); }
+
+// Có phòng được chọn (host `.has-bulk`): thanh `.rp-bulk` của trang (fixed, góc phải dưới, cao ≈ 48px, cách đáy màn 16px) phủ đáy vùng cuộn ⇒ chừa đệm đáy để hàng cuối (ô chọn / «Đổi nhanh») cuộn lên trên thanh.
+:host(.has-bulk) { padding-block-end: calc(var(--g-space-9) + var(--g-space-2)); }

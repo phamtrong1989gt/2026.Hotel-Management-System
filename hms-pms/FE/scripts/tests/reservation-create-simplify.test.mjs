@@ -69,7 +69,7 @@ test('S2 → ĐỔI 2026-12-04 theo dev (#107 mục 8): Mã đặt phòng trực
   const ts = code(raw(DIR, 'create', 'reservation-create-form.component.ts'));
   const html = code(raw(DIR, 'create', 'reservation-create-form.component.html'));
   // #120 (2026-12-09, bản mẫu dev chốt): hàng «source» = MỘT hàng bốn ô của thẻ «Đối tác và nguồn đặt»
-  assert.match(html, /<div class="g-form-row g-form-row--4 pms-grid-quad" data-row="source">\s*<ct-select-for-api data-field="partnerGroupId"[^>]*\/>\s*<ct-select-for-api data-field="partnerId"[^>]*\/>\s*<ct-field data-field="bookingStatusId"[^>]*\/>\s*<ct-field data-field="onlineCode"[^>]*\/>\s*<\/div>/, 'Mã OTA luôn hiện, cùng hàng Nguồn đặt phòng');
+  assert.match(html, /<div class="g-form-row g-form-row--2" data-row="source">\s*<ct-select-for-api data-field="partnerGroupId"[^>]*\/>\s*<ct-select-for-api data-field="partnerId"[^>]*\/>\s*<ct-field data-field="bookingStatusId"[^>]*\/>\s*<ct-field data-field="onlineCode"[^>]*\/>\s*<\/div>/, 'Mã OTA luôn hiện, cùng hàng Nguồn đặt phòng');
   assert.equal((html.match(/data-field="onlineCode"/g) ?? []).length, 1, 'Mã OTA xuất hiện MỘT lần');
   assert.ok(!/onlineCodeShown|groupIsOta|otaGroupOf|isOta/.test(html + ts), 'không còn điều kiện ẩn theo nhóm OTA');
   // đổi nhóm: chỉ xử lý ô Đối tác — không đồng bộ ô ẩn, không đụng onlineCode

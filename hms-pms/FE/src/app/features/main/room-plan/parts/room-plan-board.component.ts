@@ -72,7 +72,7 @@ interface RackRow {
   pickable: RoomPlanRoomDTO[];
   /** Số phòng của tầng CHƯA nạp (còn «Xem thêm»). */
   unloaded: number;
-  /** Cột của bảng gọn của tầng (bỏ cột Ghi chú khi cả tầng không có ghi chú — R-21). */
+  /** Cột của bảng gọn của tầng: MỌI tầng cùng một bộ `compactColumns`, không ẩn cột nào kể cả «Ghi chú» (ui-design 0b #24). */
   cols: SimpleTableColumn<RoomPlanRoomDTO>[];
 }
 
@@ -83,6 +83,7 @@ interface RackRow {
   imports: [SharedModule, GEmptyStateComponent, GSkeletonComponent, RoomPlanHkButtonComponent, RoomPlanHkQuickComponent],
   templateUrl: './room-plan-board.component.html',
   styleUrl: './room-plan-board.component.scss',
+  host: { '[class.has-bulk]': 'selected.size > 0' },   // có phòng được chọn ⇒ thanh `.rp-bulk` (fixed, trang cha) phủ đáy vùng cuộn: scss chừa đệm đáy
 })
 export class RoomPlanBoardComponent implements OnChanges {
   /** Khu ▸ tầng của tóm tắt (MỌI tầng hiện liền — lượt 2). */
@@ -140,8 +141,11 @@ export class RoomPlanBoardComponent implements OnChanges {
   readonly skeletonRows = Array.from({ length: SKELETON_ROWS }, (_, i) => i);
   readonly skeletonTiles = Array.from({ length: SKELETON_TILES }, (_, i) => i);
   /**
-   * Cột của bảng gọn. Tổng chiều rộng KHAI SẴN = 52rem ⇒ ở 1366 (khung nội dung ~938px) cột «Ghi chú» — cột duy nhất không khai độ rộng — còn ≥ ~100px (trước là 58,5rem ⇒ 2px,
-   * tiêu đề biến mất, chữ ghi chú tràn đè lên «Đổi nhanh»; ui-snap màn thật 2026-12-06).
+   * Cột của bảng gọn — MỘT bộ cột CỐ ĐỊNH cho MỌI tầng (dev 2026-12-10, ui-design 0b #24: «cố định các cột dễ biết size»; trước đây tầng không có ghi chú bị bỏ cột «Ghi chú» ⇒ bảng `fixed`
+   * chia lại bề rộng ⇒ các tầng lệch cột). Tổng chiều rộng KHAI SẴN = 52rem (832px); cột «Ghi chú» — cột duy nhất không khai độ rộng — nhận phần còn lại. Bề rộng bảng của tầng = khung − 2 × đệm host (24px) − thanh cuộn dọc
+   * của vùng cuộn (8px, `_base.scss` `::-webkit-scrollbar`) − nhãn tầng (104px; 88px khi khung ≤ 64rem) − khoảng cách (8px): ở màn 1366 ≈ 930px (ui-snap 2026-12-06 đo 938px trước khi có thanh cuộn) ⇒ «Ghi chú» ≈ 98px (6,1rem);
+   * ở 1280 ≈ 28px; từ ≈ 1252 trở xuống = 0 ⇒ bảng 832px rộng hơn khung ⇒ cuộn NGANG trong `.g-table-wrap` của từng tầng (giới hạn của bộ cột cố định, ước tính từ mã, chưa đo). Trước là 58,5rem ⇒ 2px, tiêu đề biến mất,
+   * chữ ghi chú tràn đè lên «Đổi nhanh». KHÔNG dùng `fill`: sàn của cột ghi chú sẽ nâng bề rộng tối thiểu của bảng.
    */
   readonly compactColumns: SimpleTableColumn<RoomPlanRoomDTO>[] = [
     { key: 'pick', label: 'room-plan.hk.compact.pick', width: '3.5rem' },
@@ -216,14 +220,14 @@ export class RoomPlanBoardComponent implements OnChanges {
   }
 
   /**
-   * Hàm làm gì: phần riêng của chế độ gọn cho MỘT tầng — phòng chọn được + cột (bỏ «Ghi chú» khi cả tầng không có ghi chú; ui-review R-21).
+   * Hàm làm gì: phần riêng của chế độ gọn cho MỘT tầng — phòng chọn được + cột. MỌI tầng cùng MỘT bộ cột (`compactColumns`, không lọc bỏ cột nào, kể cả «Ghi chú» khi cả tầng không có ghi chú)
+   * để các tầng thẳng cột với nhau (dev 2026-12-10, ui-design 0b #24; thay cách ẩn cột của ui-review R-21).
    * @param group nhóm tầng. @returns `{ pickable, cols }`. Tác dụng phụ: không.
    */
   private compactOf(group: RoomPlanGroupView | null): Pick<RackRow, 'pickable' | 'cols' | 'unloaded'> {
     const rooms = group?.rooms ?? [];
-    const hasNote = rooms.some((r) => !!noteTip(r, this.t));
     return {
-      pickable: rooms.filter((r) => canEditHousekeeping(r, this.hkAllowed).ok), cols: hasNote ? this.compactColumns : this.compactColumns.filter((c) => c.key !== 'note'),
+      pickable: rooms.filter((r) => canEditHousekeeping(r, this.hkAllowed).ok), cols: this.compactColumns,
       unloaded: Math.max(0, (group?.total ?? 0) - rooms.length),
     };
   }
