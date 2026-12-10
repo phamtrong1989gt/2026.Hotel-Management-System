@@ -1,11 +1,11 @@
 // =============================================================================
-// reservation-grid-113.test.mjs — LƯỚI «Phòng & giá» của hộp chi tiết đơn, đợt #113 (dev CHỐT 2026-12-05 — Reservation decisions #113; ui-design-detail.md «v2.15»):
-//   (1) HÀNH VI hàm thuần của `reservation.detail.util.ts`: nhóm dính PHẢI Tổng → Tiền DV → Đã TT → Số dư Folio (GRID_END_COLS), khối trái 5 cột, số đêm thấy được
-//       (visibleNights — 1366 / 1920), ô «Tiền DV» / «Đã TT» (roomMoneyColumns: chữ, tông, số 0 mờ, không số ⇒ «—», tooltip x / y), một lần chốt ô tìm (keywordStep:
-//       1 ký tự chờ — không gọi API, > 100 ký tự báo lỗi, không đổi ⇒ không gọi lại).
-//   (2) NỐI DÂY (đọc chuỗi mã nguồn — không TestBed): thứ tự cột + [stickyStart]=5 [stickyEnd]=4, tiêu đề ngắn + headerTooltip, hàng «Tổng theo đêm» ô tiền TRỐNG,
-//       ô tiền chỉ đọc (không bấm, không nhánh Sửa giá), ô tìm của lõi luôn hiện (không nút / ô nổi), onSearch chỉ gọi API khi `search`, nạp lại mượt (LoadGate + is-loading),
-//       DTO FE ⇔ BE (FolioCharges / FolioPaid / FolioRoomPosted), i18n vi / en.
+// reservation-grid-113.test.mjs — LƯỚI «Phòng & giá» của hộp chi tiết đơn, đợt #113 (dev CHỐT 2026-12-05 — Reservation decisions #113; ui-design-detail.md «v2.15»); SIẾT 2026-12-09 (decisions #129):
+//   (1) HÀNH VI hàm thuần của `reservation.detail.util.ts`: nhóm dính PHẢI Tổng → Tiền DV → Đã TT → Số dư Folio (GRID_END_COLS), khối trái 5 cột, số đêm thấy được (visibleNights — 1366 / 1920),
+//       ô «Tiền DV» / «Đã TT» (roomMoneyColumns: chữ, tông, số 0 mờ, không số ⇒ «—», tooltip x / y).
+//   (2) HÀNH VI của THÀNH VIÊN component chạy bằng mã THẬT (`_grid-box.mjs` → `_box-harness.mjs`, `this` giả): buildGridColumns (thứ tự + bề rộng + nhãn + tooltip cột), refreshGrid (hàng «Tổng theo đêm» chỉ có
+//       «Tổng» + đêm đang vẽ; hàng đệm), FILLER_ROW rỗng, rowView (nguồn ô tiền: lưới trước / phòng-đơn sau), money(), onRowClick, gridView (mờ khi nạp lại), LoadGate nối markForCheck, ngOnDestroy gỡ cổng,
+//       loadRooms (start / stop cổng, cùng tham số, bỏ kết quả cũ).
+//   (3) NỐI DÂY còn lại — chỉ chỗ regex là công cụ đúng (thuộc tính MẪU HTML của thẻ bảng lõi; mã đã gỡ; hình DTO FE ⇔ BE; i18n).
 //   Đột biến trên BẢN SAO: đặt `RESERVATION_FE_DIR` (thư mục module bản sao; giữ `../../shared` cạnh nó). Chạy: `node --test scripts/tests/reservation-grid-113.test.mjs`.
 // =============================================================================
 
@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
+import { constLiteral, detailBox, gridFixture, gridMods, lineBox, loadLoadGate } from './_grid-box.mjs';
 
 const DIR = process.env.RESERVATION_FE_DIR || join(APP, 'features', 'main', 'reservation');
 const BE = join(ROOT, '..', 'BE', 'Modules', 'App.Modules.PMS', 'Application', 'DTO');
@@ -26,11 +27,15 @@ const ts = () => code(raw(DIR, 'detail', 'reservation-detail.component.ts'));
 const fmt = { money: (v) => (v === null || v === undefined ? '—' : `M(${v})`), t: (key, params) => (params ? `${key}${JSON.stringify(params)}` : key) };
 
 let u;
+let mods;
+let loadGate;
 const cleanups = [];
 before(async () => {
   const loaded = await loadTs(join(DIR, 'reservation.detail.util.ts'));
   u = loaded.mod;
   cleanups.push(loaded.cleanup);
+  mods = await gridMods(cleanups);
+  loadGate = await loadLoadGate(cleanups);
 });
 after(() => cleanups.forEach((c) => c?.()));
 
@@ -95,59 +100,218 @@ test('A1 → #114: ô tìm chung BỎ (lọc trong cột) ⇒ keywordStep không
   assert.equal(typeof u.gridFindStep, 'function');
 });
 
-// ───────────── (2) NỐI DÂY ─────────────
+// ───────────── (2) CỘT / Ô / TỔNG / NẠP LẠI CỦA LƯỚI — HÀNH VI (mã thật của component qua `_grid-box.mjs`) ─────────────
 
-test('B4: cột theo thứ tự sel · room · status · type · guests · times (#121) · đêm · total · service · paid · folio; [stickyStart]="5" [stickyEnd]="4"; tiêu đề ngắn + headerTooltip', () => {
-  const t = ts();
-  const cols = t.slice(t.indexOf('this.gridColumns = arrangeGridEnd(['), t.indexOf('], this.gridStickyEnd);', t.indexOf('this.gridColumns = arrangeGridEnd([')));   // #114: literal giữ thứ tự khung RỘNG, arrangeGridEnd đảo khi hẹp
-  assert.deepEqual([...cols.matchAll(/\{ key: '(\w+)'/g)].map((m) => m[1]), ['sel', 'room', 'status', 'type', 'guests', 'times', 'total', 'service', 'paid', 'folio']);
-  assert.ok(cols.indexOf('...this.shownCols.map') > cols.indexOf("key: 'times'") && cols.indexOf('...this.shownCols.map') < cols.indexOf("key: 'total'"), 'đêm nằm giữa hai nhóm');
-  assert.match(cols, /\{ key: 'total', label: 'reservation\.grid\.total', type: 'number', decimals: 0, width: `\$\{GRID_TOTAL_WIDTH\}px`, headerTooltip: 'reservation\.grid\.totalTip', value: \(row\) => row\.total \}/);
-  assert.match(cols, /\{ key: 'service', label: 'reservation\.grid\.colService', width: `\$\{GRID_END_COLS\[1\]\.width\}px`, align: 'end', headerTooltip: 'reservation\.grid\.colServiceTip' \}/);
-  assert.match(cols, /\{ key: 'paid', label: 'reservation\.grid\.colPaid', width: `\$\{GRID_END_COLS\[2\]\.width\}px`, align: 'end', headerTooltip: 'reservation\.grid\.colPaidTip' \}/);
-  assert.match(cols, /\{ key: 'folio', label: 'reservation\.grid\.colFolio', width: `\$\{GRID_END_COLS\[3\]\.width\}px`, align: 'end', headerTooltip: 'reservation\.grid\.colFolioTip' \}/);
-  const h = html();
-  assert.match(h, /<g-simple-table #rvGrid [^>]*\[stickyStart\]="5" \[stickyEnd\]="gridStickyEnd" stickyHeader stickyFooter/, '#114: 4 khi khung rộng, 1 («Tổng») khi hẹp');
-  assert.ok(h.indexOf('gSimpleCell="total"') < h.indexOf('gSimpleCell="service"') && h.indexOf('gSimpleCell="service"') < h.indexOf('gSimpleCell="paid"') && h.indexOf('gSimpleCell="paid"') < h.indexOf('gSimpleCell="folio"'));
+const TYPE_FIND = { type: 'select', marker: 'typeFind' };
+const colsOf = (over = {}) => {
+  const x = detailBox(mods, ['private buildGridColumns('], { grid: gridFixture(), systemDate: null, allNights: true, editing: false, gridStickyEnd: 4, nightWidth: 110, typeFind: TYPE_FIND, refreshed: 0, refreshGrid() { x.refreshed++; }, ...over });
+  x.buildGridColumns();
+  return x;
+};
+const NIGHTS = ['n:2026-12-01', 'n:2026-12-02', 'n:2026-12-03'];
+
+test('B4 (hành vi): buildGridColumns — sel · room · status · type · guests · times (#121) · các đêm · total · service · paid · folio; đêm NẰM GIỮA hai nhóm; bề rộng / nhãn / tooltip đúng từng cột', () => {
+  const x = colsOf();
+  assert.deepEqual(x.gridColumns.map((c) => c.key), ['sel', 'room', 'status', 'type', 'guests', 'times', ...NIGHTS, 'total', 'service', 'paid', 'folio'], 'khối trái → «Nhận / Trả» → đêm → nhóm phải (dính)');
+  const col = (k) => x.gridColumns.find((c) => c.key === k);
+  const { value, ...total } = col('total');
+  assert.deepEqual(total, { key: 'total', label: 'reservation.grid.total', type: 'number', decimals: 0, width: `${u.GRID_TOTAL_WIDTH}px`, headerTooltip: 'reservation.grid.totalTip' }, '«Tổng» số, 130 px, có tooltip giải nghĩa');
+  assert.equal(value({ total: 321 }), 321, 'ô «Tổng» đọc row.total');
+  for (const [i, key, name] of [[1, 'service', 'colService'], [2, 'paid', 'colPaid'], [3, 'folio', 'colFolio']]) {
+    assert.deepEqual(col(key), { key, label: `reservation.grid.${name}`, width: `${u.GRID_END_COLS[i].width}px`, align: 'end', headerTooltip: `reservation.grid.${name}Tip` }, `${key}: tiêu đề ngắn + headerTooltip, căn phải, bề rộng GRID_END_COLS[${i}]`);
+  }
+  assert.equal(x.refreshed, 1, 'dựng cột xong thì dựng lại dòng (refreshGrid) đúng một lần');
 });
 
-test('B3 · B5 · B6: ô Tiền DV / Đã TT chỉ đọc (không bấm, không nhánh Sửa giá), tooltip CHỈ ở Tiền DV; hàng «Tổng theo đêm» ô tiền TRỐNG; hàng đệm vẽ rỗng', () => {
+test('B4 (hành vi): đang Sửa giá ⇒ ẩn cột «Nhận / Trả» (#121c); khung hẹp (dính 1) ⇒ ba cột tiền TRƯỚC, «Tổng» CUỐI (#114)', () => {
+  assert.ok(!colsOf({ editing: true }).gridColumns.some((c) => c.key === 'times'), 'đang Sửa giá: nhường chỗ cho các đêm');
+  const narrow = colsOf({ gridStickyEnd: 1 }).gridColumns.map((c) => c.key);
+  assert.deepEqual(narrow.slice(-4), ['service', 'paid', 'folio', 'total'], 'khung hẹp: Tổng dính mép phải');
+  assert.deepEqual(narrow.slice(0, 6), ['sel', 'room', 'status', 'type', 'guests', 'times'], 'khối trái giữ nguyên');
+  const today = colsOf({ allNights: false }).gridColumns.map((c) => c.key);
+  assert.deepEqual(today.filter((k) => k.startsWith('n:')), ['n:2026-12-02'], 'mặc định (#118): MỘT cột đêm — đêm của NGÀY HỆ THỐNG; «Xem tất cả lược đồ giá» mới hiện mọi đêm');
+  assert.equal(today.indexOf('n:2026-12-02'), 6, 'cột đêm đứng ngay sau «Nhận / Trả», trước nhóm tiền');
+});
+
+test('B4 · #113 mẫu (nối dây — thuộc tính thẻ bảng của lõi, regex là công cụ đúng): [stickyStart]="5" · [stickyEnd]="gridStickyEnd" · stickyHeader · stickyFooter; ô tiền theo thứ tự total → service → paid → folio', () => {
+  const h = html();
+  const tag = h.match(/<g-simple-table #rvGrid[^>]*>/)?.[0] ?? '';
+  assert.ok(tag, 'không thấy <g-simple-table #rvGrid>');
+  assert.equal((tag.match(/\[stickyStart\]="5"/g) ?? []).length, 1, '5 cột dính TRÁI (khối trái)');
+  assert.equal((tag.match(/\[stickyEnd\]="gridStickyEnd"/g) ?? []).length, 1, '#114: dính phải theo khung (4 khi rộng, 1 khi hẹp)');
+  assert.ok(/\sstickyHeader(?=[\s/>])/.test(tag) && /\sstickyFooter(?=[\s/>])/.test(tag), 'tiêu đề + hàng tổng dính');
+  const at = (k) => h.indexOf(`<ng-template gSimpleCell="${k}"`);
+  assert.ok(at('total') > 0 && at('total') < at('service') && at('service') < at('paid') && at('paid') < at('folio'), 'ô tiền vẽ theo thứ tự cột');
+});
+
+test('B3 · B5 · B6 mẫu (nối dây): ô Tiền DV / Đã TT chỉ đọc (không bấm, không nhánh Sửa giá), tooltip CHỈ ở Tiền DV; hàng đệm không vẽ', () => {
   const h = html();
   const tpl = (k) => h.slice(h.indexOf(`<ng-template gSimpleCell="${k}"`), h.indexOf('</ng-template>', h.indexOf(`<ng-template gSimpleCell="${k}"`)));
   assert.match(tpl('service'), /@if \(!row\.filler\) \{ <span class="g-num" \[ngClass\]="row\.serviceClass" \[matTooltip\]="row\.serviceTip">\{\{ row\.serviceText \}\}<\/span> \}/);
   assert.match(tpl('paid'), /@if \(!row\.filler\) \{ <span class="g-num" \[ngClass\]="row\.paidClass">\{\{ row\.paidText \}\}<\/span> \}/);
   for (const k of ['service', 'paid', 'folio']) assert.ok(!/\(click\)|\(keydown|<button|<a |editing|ct-money|routerLink/.test(tpl(k)), `${k}: chỉ đọc — bấm số không làm gì, Sửa giá không đổi ô`);
   assert.ok(!/matTooltip/.test(tpl('paid')), 'Đã TT không tooltip');
-  const t = ts();
-  assert.match(t, /const footer: Record<string, number \| null> = \{ total: foot\.total \};\s*for \(const n of this\.shownCols\) footer\[n\.key\] = foot\.byDay\[n\.day\] \?\? 0;/, 'hàng tổng không có khoá service / paid / folio ⇒ ô trống (lõi)');
-  assert.ok(!/footer\[\s*'(service|paid|folio)'\s*\]|footer\.(service|paid|folio)/.test(t));
-  assert.match(t, /serviceText: '', serviceClass: '', serviceTip: '', paidText: '', paidClass: '',/, 'hàng đệm (FILLER_ROW) rỗng');
-  assert.match(t, /const money = roomMoneyColumns\(row, room, \{ money: \(v\) => this\.money\(v\), t: \(key, params\) => this\.translate\.instant\(key, params\) \}\);/, 'MỘT hàm thuần, nguồn lưới trước / phòng-đơn sau');
-  assert.match(t, /serviceText: money\.service\.text, serviceClass: money\.service\.cls, serviceTip: money\.service\.tip, paidText: money\.paid\.text, paidClass: money\.paid\.cls,/);
-  assert.match(t, /money\(value: number \| null \| undefined\): string \{ return value === null \|\| value === undefined \? '—' :/, 'null ⇒ «—»');
-  assert.match(t, /onRowClick\(row: PriceRowView\): void \{\s*if \(this\.editing \|\| row\.filler \|\| this\.roomsLoading\) return;/, 'Sửa giá: bấm dòng không làm gì');
 });
 
-test('A1 → #114 → #114b: hàng công cụ chỉ có ô «Tìm tên khách» của LÕI (không ô tìm chung); không nút «Tìm» / ô nổi / ô tự dựng; không onSearch / keyword', () => {
+test('B3 · B6 (hành vi): refreshGrid — hàng «Tổng theo đêm» CHỈ có «Tổng» + đêm đang vẽ, KHÔNG service / paid / folio (ô trống); hàng đệm cuối bảng; lưới rỗng ⇒ không hàng tổng', () => {
+  const FILLER = { filler: true, id: -1 };
+  const make = (grid, shownCols) => detailBox(mods, ['refreshGrid('], {
+    grid, systemDate: null, rooms: [], knownRooms: new Map(), drafts: new Map(), shownCols, allNights: false, rowViews: [], gridRows: [], gridFooter: undefined, legend: [], headerCache: 'cũ', stayInfo: null,
+    rowView: (row) => ({ id: row.reservationRoomId }), buildStayInfo: () => ['stay'],
+  }, { FILLER_ROW: FILLER });
+  const x = make(gridFixture(), [{ key: 'n:2026-12-02', day: '2026-12-02' }]);
+  x.refreshGrid();
+  assert.deepEqual(Object.keys(x.gridFooter).sort(), ['n:2026-12-02', 'total'], 'khoá hàng tổng = total + đêm đang vẽ — không khoá của cột tiền (lõi vẽ ô trống)');
+  assert.equal(x.gridFooter['n:2026-12-02'], 160, 'tổng đêm 02/12 = 110 (dòng 1) + 50 (dòng thuê giờ)');
+  assert.equal(x.gridFooter.total, 380, 'tổng chung của trang = 330 + 50');
+  assert.equal(x.gridRows.at(-1), FILLER, 'hàng đệm đứng CUỐI thân bảng');
+  assert.deepEqual(x.gridRows.slice(0, -1).map((r) => r.id), [1, 2]);
+  assert.equal(x.headerCache, null, 'dựng lại dòng ⇒ bỏ bộ nhớ đệm tiêu đề');
+  const both = make(gridFixture(), [{ key: 'n:2026-12-01', day: '2026-12-01' }, { key: 'n:2026-12-02', day: '2026-12-02' }]);
+  both.refreshGrid();
+  assert.deepEqual(Object.keys(both.gridFooter).sort(), ['n:2026-12-01', 'n:2026-12-02', 'total'], 'chế độ xem nhiều đêm: mỗi đêm một ô tổng');
+  const empty = make({ ...gridFixture(), rows: [] }, [{ key: 'n:2026-12-02', day: '2026-12-02' }]);
+  empty.refreshGrid();
+  assert.equal(empty.gridFooter, null, 'trang không dòng ⇒ không hàng tổng');
+  assert.deepEqual(empty.gridRows, [], 'trang không dòng ⇒ không hàng đệm');
+});
+
+test('B6 (hành vi): hàng đệm FILLER_ROW (hằng thật của component) — vẽ RỖNG ở mọi ô, không phải dòng phòng', () => {
+  const f = constLiteral('FILLER_ROW');
+  assert.equal(f.filler, true);
+  assert.equal(f.id, -1, 'không trùng id phòng-đơn thật');
+  for (const k of ['serviceText', 'serviceClass', 'serviceTip', 'paidText', 'paidClass', 'folioText', 'folioClass', 'label', 'statusText', 'typeName', 'subText', 'guestsText']) assert.equal(f[k], '', `FILLER_ROW.${k} rỗng`);
+  assert.deepEqual([f.timeIn.text, f.timeOut.text], ['', ''], 'ô «Nhận / Trả» rỗng');
+  assert.deepEqual(f.cells, {}, 'không ô giá');
+});
+
+/** `rowView` THẬT (+ timeCell / roomTexts / money) với dịch giả ghi khoá. */
+const rowBox = (over = {}) => detailBox(mods, ['private rowView(', 'private timeCell(', 'private roomTexts(', 'money('], {
+  drafts: new Map(), editing: false, picked: new Set(), selected: null, roomCodeText: (c) => `#${c}`, statusText: (s) => `ST${s}`, statusTone: () => 'tone', statusIcon: () => 'icon', ...over,
+});
+const gridRow = (over = {}) => ({ ...gridFixture().rows[0], ...over });
+
+test('B3 (hành vi): rowView — «Tiền DV» / «Đã TT» lấy nguồn dòng LƯỚI trước, dòng phòng-đơn SAU; số 0 / không số mờ; tooltip chỉ Tiền DV; money(null) = «—»', () => {
+  const x = rowBox();
+  const v = x.rowView(gridRow({ folioCharges: 650_000, folioPaid: 360_000, folioRoomPosted: 550_000 }), null, '2026-12-02');
+  assert.deepEqual([v.serviceText, v.serviceClass, v.paidText, v.paidClass], ['M(650000)', '', 'M(360000)', '']);
+  assert.equal(v.serviceTip, 'reservation.grid.serviceTip:{"room":"M(550000)","other":"M(100000)"}', 'tooltip = tiền phòng đã ghi + phần dịch vụ');
+  const fromRoom = x.rowView(gridRow(), { id: 1, folioCharges: 900, folioPaid: 800, folioRoomPosted: 700, checkInTime: '2026-12-01T14:00:00', checkOutTime: '2026-12-04T12:00:00' }, '2026-12-02');
+  assert.deepEqual([fromRoom.serviceText, fromRoom.paidText], ['M(900)', 'M(800)'], 'lưới chưa có ⇒ dòng phòng-đơn');
+  const gridWins = x.rowView(gridRow({ folioCharges: 0, folioPaid: 0 }), { id: 1, folioCharges: 900, folioPaid: 800, checkInTime: '2026-12-01T14:00:00', checkOutTime: '2026-12-04T12:00:00' }, '2026-12-02');
+  assert.deepEqual([gridWins.serviceText, gridWins.serviceClass, gridWins.paidText], ['M(0)', 'g-text--muted', 'M(0)'], '0 của lưới vẫn thắng, số 0 mờ');
+  const mixed = x.rowView(gridRow({ folioCharges: 100, folioPaid: 0 }), null, '2026-12-02');
+  assert.deepEqual([mixed.serviceClass, mixed.paidClass], ['', 'g-text--muted'], 'tông TÁCH theo từng ô: Tiền DV có số ⇒ thường, Đã TT = 0 ⇒ mờ (không dùng chung một tông)');
+  const none = x.rowView(gridRow(), null, '2026-12-02');
+  assert.deepEqual([none.serviceText, none.serviceClass, none.serviceTip, none.paidText, none.paidClass], ['—', 'g-text--muted', '', '—', 'g-text--muted'], 'không số ⇒ «—» mờ, không tooltip');
+  assert.equal(x.money(null), '—');
+  assert.equal(x.money(undefined), '—');
+  assert.equal(x.money(5), 'M(5)');
+  assert.equal(x.money(0), 'M(0)', '0 là SỐ ⇒ vẫn hiện số, không «—»');
+});
+
+test('B5 (hành vi): onRowClick — chỉ chọn phòng-đơn khi đang xem, dòng thật, lưới không đang nạp lại, và phòng KHÁC phòng đang chọn', () => {
+  const make = (over = {}) => {
+    const picked = [];
+    const x = detailBox(mods, ['onRowClick('], { editing: false, roomsLoading: false, selected: null, knownRooms: new Map([[9, { id: 9, from: 'known' }]]), select: (r) => picked.push(r.id), ...over });
+    return { x, picked };
+  };
+  const row = (over = {}) => ({ id: 5, filler: false, room: { id: 5 }, ...over });
+  let m = make(); m.x.onRowClick(row()); assert.deepEqual(m.picked, [5], 'xem: bấm dòng ⇒ chọn');
+  m = make({ editing: true }); m.x.onRowClick(row()); assert.deepEqual(m.picked, [], 'đang Sửa giá: bấm dòng không chọn');
+  m = make(); m.x.onRowClick(row({ filler: true })); assert.deepEqual(m.picked, [], 'hàng đệm không bấm được');
+  m = make({ roomsLoading: true }); m.x.onRowClick(row()); assert.deepEqual(m.picked, [], 'lưới cũ đang chờ thay ⇒ không chọn');
+  m = make({ selected: { id: 5 } }); m.x.onRowClick(row()); assert.deepEqual(m.picked, [], 'đã chọn rồi ⇒ không chọn lại');
+  m = make(); m.x.onRowClick(row({ id: 9, room: null })); assert.deepEqual(m.picked, [9], 'dòng chưa có phòng-đơn trong trang ⇒ lấy từ phòng-đơn đã biết');
+});
+
+test('A1 → #114 → #114b mẫu (nối dây): hàng công cụ chỉ có ô «Tìm tên khách» của LÕI; không nút «Tìm» / ô nổi / ô tự dựng; mã cũ (onSearch / keyword) đã gỡ', () => {
   const h = html();
   const bar = h.slice(h.indexOf('<g-list-toolbar'), h.indexOf('</g-list-toolbar>'));
   assert.match(bar, /\[searchLabel\]="roomToolbar\.search \? 'reservation\.grid\.searchGuest' : undefined"/, '#114b: ô tìm của hàng công cụ = tên khách');
   assert.ok(!/'reservation\.grid\.search'|searchHint"/.test(bar), '#114: không còn ô tìm CHUNG (Phòng / Loại phòng lọc trong cột)');
   assert.ok(!/gPopover|rvSearchPop|searchButtonText|icon="search"/.test(h), 'không nút «Tìm», không ô nổi');
   assert.ok(!/<ct-textbox/.test(bar), 'không ô tự dựng');
+  assert.ok(!/findError|g-text--error/.test(bar), 'hàng công cụ không còn chữ lỗi tự vẽ của ô lọc (2026-12-05, UL34 — Validate = CHỈ lõi)');
   const t = ts();
-  assert.ok(!/searchButtonText|\bsearch\(\): void|onSearch\(|\bkeywordError\b|\bthis\.keyword\b/.test(t), '#114: bỏ onSearch / keyword / keywordError');
-  // 2026-12-05 (UL34 — Validate = CHỈ lõi): chữ ở ô lọc / hàng công cụ không phải lỗi form ⇒ BỎ câu «quá 100 ký tự» (ô lọc quá dài ⇒ không lọc, giữ bộ lọc đang áp)
-  assert.ok(!/findError|g-text--error/.test(bar), 'hàng công cụ không còn chữ lỗi tự vẽ của ô lọc');
+  assert.ok(!/searchButtonText|\bsearch\(\): void|onSearch\(|\bkeywordError\b|\bthis\.keyword\b/.test(t), '#114: bỏ onSearch / keyword / keywordError (dùng khi gọi)');
+  assert.ok(!/^ {2}(?:private |readonly )?(?:keyword|keywordError|searchButtonText)\b/m.test(t), '#114: bỏ cả khai báo thành viên keyword / keywordError / searchButtonText');
 });
 
-test('D12: nạp lại lưới MƯỢT — LoadGate riêng của lưới, giữ lưới cũ (mờ is-loading của lõi + dấu chờ nhỏ khi quá 250 ms), không xoá trắng', () => {
-  const t = ts();
-  assert.match(t, /readonly gridGate = new LoadGate\(\(\) => this\.cdr\.markForCheck\(\)\);/);
-  assert.match(t, /get gridView\(\): ReloadView \{ return reloadView\(this\.gridGate\.pending, this\.gridGate\.shown, !!this\.grid\); \}/);
-  assert.match(t, /this\.gridGate\.dispose\(\);/);
-  const load = t.slice(t.indexOf('private loadRooms('), t.indexOf('get gridView()'));
-  assert.ok(load.indexOf('this.gridGate.start();') >= 0 && load.indexOf('this.gridGate.stop();') > load.indexOf('this.gridGate.start();'), 'loadRooms: start ⇒ stop');
+test('D12 (hành vi): gridView — đã có lưới + đang nạp quá 250 ms ⇒ mờ (dim) + dấu chờ nhỏ (mark), KHÔNG khung xương; chưa quá ngưỡng / không nạp ⇒ không đổi gì; lượt ĐẦU chưa có lưới ⇒ khung xương, không mờ', () => {
+  const view = (pending, shown, grid) => {
+    const v = detailBox(mods, ['get gridView('], { gridGate: { pending, shown }, grid }).gridView;
+    return { skeleton: v.skeleton, dim: v.dim, mark: v.mark };
+  };
+  assert.deepEqual(view(true, true, { rows: [] }), { skeleton: false, dim: true, mark: true }, 'có lưới cũ + chờ lâu ⇒ GIỮ lưới, mờ + dấu chờ (không xoá trắng)');
+  assert.deepEqual(view(true, false, { rows: [] }), { skeleton: false, dim: false, mark: false }, 'chờ chưa tới 250 ms ⇒ chưa đổi gì (không nháy)');
+  assert.deepEqual(view(false, false, { rows: [] }), { skeleton: false, dim: false, mark: false }, 'không nạp ⇒ bình thường');
+  assert.deepEqual(view(true, true, null), { skeleton: true, dim: false, mark: true }, 'lượt ĐẦU chưa có lưới ⇒ khung xương, KHÔNG «mờ lưới cũ»');
+  assert.deepEqual(view(false, false, null), { skeleton: false, dim: false, mark: false });
+});
+
+test('D12 (hành vi): LoadGate của lưới nối `markForCheck` (đổi do hẹn giờ vẫn vẽ lại) và ngOnDestroy gỡ mọi cổng / đăng ký', async () => {
+  const marks = [];
+  const gate = lineBox('readonly gridGate', { LoadGate: loadGate }, { cdr: { markForCheck: () => marks.push(1) } }).gridGate;
+  gate.start();
+  assert.equal(gate.pending, true);
+  await new Promise((resolve) => setTimeout(resolve, 330));
+  assert.equal(gate.shown, true, 'quá 250 ms ⇒ khung xương / dấu chờ hiện');
+  assert.ok(marks.length >= 1, 'đổi do hẹn giờ ⇒ cdr.markForCheck (không có thì lưới đứng yên, không vẽ dấu chờ)');
+  gate.dispose();
+
+  const log = [];
+  const spy = (name) => ({ dispose: () => log.push(name), unsubscribe: () => log.push(name) });
+  const x = detailBox(mods, ['ngOnDestroy('], {
+    destroyed: false, subscriptions: [spy('sub')], priceSubs: spy('priceSubs'), loadGate: spy('loadGate'), gridGate: spy('gridGate'), batchModelSub: spy('batchModelSub'),
+    unbindGrid: () => log.push('unbindGrid'), guestsGate: spy('guestsGate'), guestsReloadGate: spy('guestsReloadGate'), cancelOpening: () => log.push('cancelOpening'),
+  });
+  x.ngOnDestroy();
+  assert.equal(x.destroyed, true);
+  for (const name of ['sub', 'priceSubs', 'loadGate', 'gridGate', 'batchModelSub', 'unbindGrid', 'guestsGate', 'guestsReloadGate', 'cancelOpening']) assert.ok(log.includes(name), `ngOnDestroy phải gỡ ${name}`);
+});
+
+/** `loadRooms` THẬT: `loadAll` giả giữ hàm nhận kết quả để test cho phản hồi theo ý. */
+function loadBox(over = {}) {
+  const calls = { start: 0, stop: 0, applied: [], priced: [], searched: [] };
+  const waiting = [];
+  const gate = { pending: false, start() { calls.start++; this.pending = true; }, stop() { calls.stop++; this.pending = false; } };
+  const x = detailBox(mods, ['private loadRooms(', 'private roomsParams('], {
+    subscriptions: [], destroyed: false, hotelChanged: false, roomsFailed: true, roomsLoading: false, gridGate: gate, data: { id: 77 }, roomsPageSize: 25, roomFilter: 'all', appliedFind: mods.NO_GRID_FIND,
+    roleContext: { currentDepartment: 1 }, cdr: { markForCheck() { calls.marked = true; } }, applyRoomsPage: (...a) => calls.applied.push(a),
+    service: { rooms: (p) => { calls.searched.push(p); return 'rooms$'; }, priceGrid: (p) => { calls.priced.push(p); return 'grid$'; } }, ...over,
+  }, { loadAll: () => ({ subscribe: (cb) => { waiting.push(cb); return { unsubscribe() {} }; } }) });
+  return { x, calls, answer: (r) => waiting.at(-1)(r) };
+}
+
+test('D12 (hành vi): loadRooms — start cổng TRƯỚC khi chờ, stop khi về (cả khi hộp đóng / khách sạn đổi); cùng tham số cho SearchRooms và GetPriceGrid; kết quả chỉ áp khi còn hợp lệ', () => {
+  const m = loadBox();
+  m.x.loadRooms(1, 2, 'filter');
+  assert.equal(m.calls.start, 1, 'bắt đầu nạp ⇒ cổng start (giữ lưới cũ, mờ nhẹ — không xoá trắng)');
+  assert.equal(m.calls.stop, 0, 'chưa về thì chưa stop');
+  assert.equal(m.x.roomsLoading, true);
+  assert.equal(m.x.roomsFailed, false, 'lượt mới xoá cờ lỗi cũ');
+  assert.deepEqual(m.calls.searched[0], m.calls.priced[0], 'R-06-01-13: SearchRooms và GetPriceGrid CÙNG tham số');
+  assert.deepEqual(m.calls.searched[0], { reservationId: 77, pageIndex: 2, pageSize: 25 }, 'tham số trang (chip Tất cả + chưa lọc cột ⇒ không tham số lọc)');
+  m.answer({ rooms: 'R', grid: 'G' });
+  assert.equal(m.calls.stop, 1, 'về ⇒ cổng stop');
+  assert.deepEqual(m.calls.applied, [[2, 'R', 'G', true]], 'áp ĐÚNG trang + tự cuộn tới hôm nay khi đổi lọc');
+  assert.equal(m.calls.marked, true);
+  for (const [name, over] of [['khách sạn đổi', { hotelChanged: true }], ['hộp đã đóng', { destroyed: true }]]) {
+    const n = loadBox(over);
+    n.x.loadRooms(1, 1, 'reload');
+    n.answer({ rooms: 'R', grid: 'G' });
+    assert.equal(n.calls.stop, 1, `${name}: vẫn tắt cổng (không kẹt mờ)`);
+    assert.deepEqual(n.calls.applied, [], `${name}: không áp kết quả`);
+  }
+  const stale = loadBox({ roleContext: { currentDepartment: 1 } });
+  stale.x.loadRooms(1, 1, 'reload');
+  stale.x.roleContext.currentDepartment = 2;
+  stale.answer({ rooms: 'R', grid: 'G' });
+  assert.deepEqual(stale.calls.applied, [], 'đổi khách sạn giữa chừng ⇒ bỏ kết quả của khách sạn cũ');
+});
+
+test('D12 mẫu (nối dây — lớp của lõi, regex là công cụ đúng): thẻ bảng mờ theo gridView.dim; dấu chờ nhỏ theo gridView.mark; vùng bảng aria-busy', () => {
   const h = html();
   assert.match(h, /<g-simple-table #rvGrid [^>]*\[class\.is-loading\]="gridView\.dim"/);
   assert.match(h, /@if \(gridView\.mark\) \{ <mat-spinner class="spinner-xs" \[attr\.aria-label\]="'reservation\.grid\.loading' \| translate" \/> \}/);

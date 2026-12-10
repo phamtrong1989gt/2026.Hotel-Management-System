@@ -163,7 +163,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [x] XONG 2026-12-06 (#116 N2: khoá i18n `reservation.label.roomTypeRef`) — N2 — `reservation.detail.util.ts:979` `roomTypeFindItems` tên dự phòng `#${roomTypeId}` (chuỗi cứng) ⇒ khoá i18n — FE
 - [x] XONG 2026-12-06 (#116 N3: screens.yaml gọn theo v2.17) — N3 — `screens.yaml:73`, `:79`, `:83` còn câu cũ: ô tìm «Tìm phòng / khách» + `[stickyEnd]=4`; «> 100 ⇒ reservation.err.keywordLong»; «1366 thấy 3 đêm» (#114b: 2) — gọn theo v2.17 — SPEC
 - [x] XONG 2026-12-06 (#116 N4: `.rv-cell--stack` căn giữa dọc, ảnh 1366 cùng đường chân chữ; chữ «Số phòng» sát phễu = control lõi ⇒ đề nghị phiếu lõi (xem mục dưới)) — N4 — Ảnh 1920 cột «Tổng» (chữ đậm) thấp hơn số các cột đêm ~3 px; chữ «Số phòng» của ô lọc sát phễu (vẫn đọc được) — FE (soi mắt, có thể từ #108)
-- [ ] N5 — Test nối dây FE (reservation-grid-113 / 114 / 114b, guest-112) chủ yếu regex mã nguồn — trùng «N-còn» — TEST
+- [x] XONG 2026-12-09 (#129 — regex `assert.match` / `doesNotMatch` 71 → 29: 42 chuyển thành test HÀNH VI chạy mã thật (`_grid-box.mjs`), 29 giữ vì là nối dây mẫu / hình DTO FE ⇔ BE / dòng đã gỡ; đột biến bản sao 113 40/40 · 114 42/42 · 114b 48/48 · 112 47/47 đỏ) — N5 — Test nối dây FE (reservation-grid-113 / 114 / 114b, guest-112) chủ yếu regex mã nguồn — TEST
 - [x] (PHIẾU LÕI ĐÃ TẠO 2026-12-09: `_bmad/_pending/2026-12-09_PMS_o-loc-chu-trong-cot-bang-chu-goi-y-sat-icon-phieu`, dev xác nhận; chờ dev chạy `/pending`) `g-simple-table` `column.find` ô chữ: chữ gợi ý «Số phòng» sát icon phễu ở cột 132 px — tăng đệm phải của ô chữ khi có icon hậu tố; phần mềm KHÔNG vá (#116 N4b) — LÕI
 - [ ] (#115) Check-out / Đổi phòng / Hoàn tác chưa thăm dò `--probe-form` được: dữ liệu dev không có phòng-đơn Checkin / Checkout / Cancel (5 đơn đều «Đã đặt») — cần dev nạp / tạo một phòng đang ở rồi chạy lại `ui-snap … --click … --probe-form` (nhãn nút: «Check-out», «Đổi phòng», «Hoàn tác …») — DỮ LIỆU / TEST
 - [ ] N6 — A7 tìm khách không dấu mới kiểm `ToQueryString`, chưa thử trên collation SQL Server thật — trùng mục A7 đợt #110 — TEST
@@ -229,7 +229,7 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Tạo đơn: chưa gõ được cho tới khi tồn + giá về (~1,5 giây); đổi khách sạn rồi «Thử lại» có thể ra bảng rỗng — chưa tái hiện.
 - [ ] Thẻ khung xương khách đếm theo `guestCount`, không trừ khách đã rời.
 - [ ] Tick «Không có giấy tờ» rồi đổi phòng đang chọn ngay thì lựa chọn nhảy về phòng cũ (có từ trước #121).
-- [ ] Test còn để lọt 4 đột biến: `cdr.detectChanges` ở `togglePage`; giờ thực in đậm ở mục Lưu trú; thuê giờ hiện «n đêm»; «Dự kiến còn thu» luôn đậm.
+- [x] XONG 2026-12-09 (#129 — `reservation-detail-mutation-129.test.mjs` 8 test, 24 đột biến bản sao đều đỏ; B1 là hợp đồng «đúng MỘT detectChanges» chứ không phải «không có»; B4 lớp đậm chỉ ở mẫu HTML ⇒ regex chặt có lý do) — Test còn để lọt 4 đột biến: `cdr.detectChanges` ở `togglePage`; giờ thực in đậm ở mục Lưu trú; thuê giờ hiện «n đêm»; «Dự kiến còn thu» luôn đậm.
 - [x] Lõi: `ct-checkbox` không chuyển `aria-label` xuống ô input — PHIẾU LÕI ĐÃ TẠO 2026-12-09: `_bmad/_pending/2026-12-09_PMS_ct-checkbox-khong-nhan-aria-label-cho-o-input` (chờ dev chạy `/pending`; sau khi lõi có `ariaLabel`, PMS đổi 4 chỗ vòng `g-sr-only` / `[attr.aria-label]` trên host).
 
 ## Đợt #122 (2026-12-09 — ghép 9 màn vận hành phòng theo bản mẫu; decisions #122) — việc còn lại

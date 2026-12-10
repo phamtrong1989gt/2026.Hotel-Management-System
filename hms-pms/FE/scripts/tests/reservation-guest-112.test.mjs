@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP, ROOT, loadTs } from './_ts-loader.mjs';
+import { guestBox, guestMods, guestSaveBox } from './_grid-box.mjs';
 
 const DIR = process.env.RESERVATION_FE_DIR || join(APP, 'features', 'main', 'reservation');
 const BE = join(ROOT, '..', 'BE', 'Modules', 'App.Modules.PMS', 'Application', 'Command', 'CustomerInputCommand.cs');
@@ -26,6 +27,7 @@ const i18n = (lang) => JSON.parse(raw(DIR, 'i18n', `${lang}.json`));
 const pick = (obj, key) => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), obj);
 
 let util;
+let gm;
 let forms;
 const cleanups = [];
 before(async () => {
@@ -34,6 +36,7 @@ before(async () => {
   cleanups.push(r.cleanup);
   await import('@angular/compiler');   // FormGroup THẬT (gói Angular biên dịch một phần cần JIT khi chạy ngoài ứng dụng — khuôn reservation-ui.test.mjs)
   forms = await import('@angular/forms');
+  gm = await guestMods(cleanups);   // hàm thuần dùng chung của hộp khách — save() / useCandidate() / blocked() / modeInvalid() THẬT chạy trên đó (`_grid-box.mjs`)
 });
 after(() => { for (const c of cleanups) c(); });
 
@@ -71,28 +74,67 @@ test('ô lỗi đầu bỏ qua ô KHOÁ và ô không có trong form; chỉ ô �
   assert.equal(util.firstInvalidField(['khongCo', 'sex'], (n) => form.get(n)), null);
 });
 
-test('nút ghi KHÔNG thoát im lặng: guestSaveBlock — thiếu quyền ⇒ «right» (hộp báo), khách sạn đổi / đang gửi ⇒ nút đã khoá', () => {
+/** Kết quả máy chủ «thành công» (đã giải mã); `data` = phần `payload` của ReservationGuestSaveResultDTO. */
+const okReply = (data, outcome = {}) => ({ outcome: { ok: true, code: '', field: '', message: '', ...outcome }, res: { data }, attempt: {} });
+/** Hộp khách giả chạy save() / useCandidate() / blocked() / modeInvalid() THẬT; `methods` = lệnh ReservationService mà lần gửi gọi (addGuest / addNewGuest / updateGuestTime / removeGuest). */
+function rig(over = {}) {
+  const methods = [];
+  const reply = over.reply ?? okReply({});
+  const r = guestSaveBox(forms, gm, { ...over, deps: { sendWithIntent: async (_intent, _fingerprint, call) => { methods.push(call('req-1')); return reply; }, ...over.deps } });
+  return { ...r, methods };
+}
+/** Đáp ứng thật khi tái hiện trên CSDL dev: «Created» mà KHÔNG có dòng khách (trường null bị máy chủ bỏ khỏi JSON). */
+const REAL_CREATED = { reservationRoomId: 12, outcome: 'Created', nameMismatch: false, candidateIds: [], candidates: [], messages: [], isDuplicate: false, resultCode: 'OK' };
+const SEX = { values: { sex: 0 } };
+const LANDED = okReply({ customerId: 900, reservationRoomCustomerId: 31 });
+const withCandidate = (over, value = 900) => { const r = rig({ ...SEX, step: 'duplicate', ...over }); r.form.addControl('candidateId', new forms.FormControl(value)); return r; };
+
+test('nút ghi KHÔNG thoát im lặng (hành vi): guestSaveBlock + blocked() THẬT — thiếu quyền ⇒ dải báo «noRight» và KHÔNG gửi; khách sạn đổi / đang gửi ⇒ dừng; save() và useCandidate() đều đi qua blocked()', async () => {
   assert.equal(util.guestSaveBlock({ hotelChanged: false, busy: false, allowed: true }), null);
   assert.equal(util.guestSaveBlock({ hotelChanged: false, busy: false, allowed: false }), 'right');
   assert.equal(util.guestSaveBlock({ hotelChanged: true, busy: false, allowed: false }), 'hotel');
   assert.equal(util.guestSaveBlock({ hotelChanged: false, busy: true, allowed: true }), 'busy');
-  const ts = code(raw(DIR, 'guest', 'reservation-guest-form.component.ts'));
-  assert.match(ts, /private blocked\(\): boolean \{\s*const why = guestSaveBlock\(\{ hotelChanged: this\.hotelChanged, busy: this\.busy, allowed: this\.hasRole\(this\.data\.roleKey\?\.ManageGuest\) \}\);\s*if \(why === 'right'\) \{\s*this\.serverNote = \{ tone: 'error', text: this\.translate\.instant\('reservation\.guest\.noRight'\) \};/);
-  assert.equal((ts.match(/if \(this\.blocked\(\)\) return;/g) ?? []).length, 2, 'save() và useCandidate() cùng đi qua blocked()');
-  assert.ok(!/!this\.hasRole\(this\.data\.roleKey\.ManageGuest\)\) return;/.test(ts), 'không còn nhánh thiếu quyền thoát im lặng');
+  const free = rig({ ...SEX, reply: LANDED });
+  await free.x.save();
+  assert.deepEqual([free.methods, free.calls.closed, free.x.serverNote], [['addNewGuest'], [true], null], 'có quyền, hộp rảnh, form hợp lệ ⇒ gửi lệnh «Thêm khách mới» (đối chứng của các ca chặn bên dưới)');
+  const right = rig({ ...SEX, allowed: false });
+  await right.x.save();
+  assert.deepEqual([right.methods, right.x.serverNote, right.calls.reveals, right.calls.marks], [[], { tone: 'error', text: 'reservation.guest.noRight' }, 0, 1], 'thiếu quyền ManageGuest ⇒ dải lỗi ở cuối thân, KHÔNG gửi, không lộ lỗi ô; vẽ lại một lần');
+  for (const [name, over] of [['khách sạn đã đổi', { hotelChanged: true }], ['đang gửi lệnh trước', { state: { busy: true } }]]) {
+    const m = rig({ ...SEX, ...over });
+    await m.x.save();
+    assert.deepEqual([m.methods, m.calls.closed, m.x.serverNote], [[], [], null], `${name}: dừng (nút đã khoá + dải báo riêng), KHÔNG gửi lần hai`);
+  }
+  const candRight = withCandidate({ allowed: false });
+  await candRight.x.useCandidate();
+  assert.deepEqual([candRight.methods, candRight.x.serverNote], [[], { tone: 'error', text: 'reservation.guest.noRight' }], 'useCandidate() cũng đi qua blocked(): thiếu quyền ⇒ báo, KHÔNG gán hồ sơ');
+  for (const [name, over] of [['khách sạn đã đổi', { hotelChanged: true }], ['đang gửi', { state: { busy: true } }]]) {
+    const m = withCandidate(over);
+    await m.x.useCandidate();
+    assert.deepEqual([m.methods, m.x.serverNote], [[], null], `useCandidate: ${name} ⇒ dừng, không gán`);
+  }
 });
 
-test('NGUYÊN NHÂN GỐC 2 (hành vi): máy chủ trả «Created» KHÔNG có dòng khách ⇒ hộp KHÔNG đóng như đã lưu, giữ giá trị + báo «chưa ghi»', () => {
-  // đáp ứng thật (đã giải mã) lấy được khi tái hiện trên CSDL dev — trường null bị máy chủ bỏ khỏi JSON
-  const real = { reservationRoomId: 12, outcome: 'Created', nameMismatch: false, candidateIds: [], candidates: [], messages: [], isDuplicate: false, resultCode: 'OK' };
-  assert.equal(util.newGuestLanded(real), false);
-  assert.equal(util.newGuestLanded({ ...real, reservationRoomCustomerId: 0 }), false);
+test('NGUYÊN NHÂN GỐC 2 (hành vi): máy chủ trả «Created» KHÔNG có dòng khách ⇒ hộp KHÔNG đóng như đã lưu, giữ giá trị + báo «chưa ghi»; hồ sơ trùng được xét TRƯỚC; chỉ chế độ «new» bị kiểm', async () => {
+  assert.equal(util.newGuestLanded(REAL_CREATED), false);
+  assert.equal(util.newGuestLanded({ ...REAL_CREATED, reservationRoomCustomerId: 0 }), false);
   assert.equal(util.newGuestLanded(null), false);
-  assert.equal(util.newGuestLanded({ ...real, customerId: 900, reservationRoomCustomerId: 31 }), true);
-  const ts = code(raw(DIR, 'guest', 'reservation-guest-form.component.ts'));
-  const guard = ts.indexOf("if (this.mode === 'new' && !newGuestLanded(result)) {");
-  assert.ok(guard > ts.indexOf("result?.outcome === 'Existing' || result?.outcome === 'Duplicate'") && guard < ts.indexOf('this.close(true);', guard), 'kiểm SAU nhánh hồ sơ trùng, TRƯỚC khi đóng hộp');
-  assert.match(ts.slice(guard, guard + 400), /this\.serverNote = \{ tone: 'error', text: this\.translate\.instant\('reservation\.guest\.failed'\) \};\s*return;/);
+  assert.equal(util.newGuestLanded({ ...REAL_CREATED, customerId: 900, reservationRoomCustomerId: 31 }), true);
+  const lost = rig({ ...SEX, reply: okReply(REAL_CREATED) });
+  await lost.x.save();
+  assert.deepEqual([lost.methods, lost.calls.closed, lost.calls.changed, lost.x.serverNote, lost.x.busy, lost.x.step, lost.x.form.getRawValue().fullName],
+    [['addNewGuest'], [], 0, { tone: 'error', text: 'reservation.guest.failed' }, false, 'form', 'fdfsdf'], 'đúng đáp ứng thật ⇒ KHÔNG đóng, KHÔNG onChanged, báo chưa ghi, giữ giá trị đã nhập, mở nút ghi lại');
+  const landed = rig({ ...SEX, reply: okReply({ ...REAL_CREATED, customerId: 900, reservationRoomCustomerId: 31 }) });
+  await landed.x.save();
+  assert.deepEqual([landed.calls.closed, landed.calls.changed, landed.x.serverNote], [[true], 1, null], 'có dòng khách ⇒ đóng hộp báo «đã đổi» cho màn chi tiết');
+  const existing = rig({ ...SEX, reply: okReply({ ...REAL_CREATED, outcome: 'Existing', customerId: 900, candidateIds: [] }) });
+  existing.form.addControl('candidateId', new forms.FormControl(null));
+  await existing.x.save();
+  assert.deepEqual([existing.x.step, existing.x.outcome, existing.x.candidates.map((c) => c.id), existing.form.get('candidateId').value, existing.calls.closed, existing.x.serverNote],
+    ['duplicate', 'Existing', [900], 900, [], null], 'hồ sơ có sẵn (không có dòng khách) ⇒ sang bước hồ sơ trùng, KHÔNG bị báo «chưa ghi» — nhánh này kiểm TRƯỚC');
+  const remove = rig({ ...SEX, data: { mode: 'remove', guest: { id: 7 } }, reply: okReply({}) });
+  await remove.x.save();
+  assert.deepEqual([remove.methods, remove.calls.closed, remove.x.serverNote], [['removeGuest'], [true], null], 'chế độ KHÁC «new» không cần «dòng khách mới» ⇒ vẫn đóng khi thành công');
 });
 
 test('NGUYÊN NHÂN GỐC 2 (BE nối dây): AddNewGuest gọi CMD-04 chế độ Apply; «Created» không mã ⇒ lỗi (test hành vi: ReservationGuest112Tests.cs)', (t) => {
@@ -104,7 +146,37 @@ test('NGUYÊN NHÂN GỐC 2 (BE nối dây): AddNewGuest gọi CMD-04 chế đ�
   assert.match(cs, /if \(outcome\.Outcome is not \(ECustomerCommandOutcome\.Created or ECustomerCommandOutcome\.Existing or ECustomerCommandOutcome\.Duplicate\)\s*\|\|\s*\(outcome\.Outcome == ECustomerCommandOutcome\.Created && outcome\.CustomerId is null\)\)\s*return APIResponseWith<ReservationGuestSaveResultDTO>\.WithMessage\(false, ReservationRules\.MsgGuestNotCreated\);/);
 });
 
-test('Giới tính = Ô CHỌN bắt buộc cạnh Họ tên (cùng hàng); bỏ nhóm nút ẩn nhãn + dòng cảnh báo tay', () => {
+test('Giới tính trống chặn gửi (hành vi): modeInvalid() thật — «new» thiếu Giới tính ⇒ KHÔNG gửi, lộ lỗi ô; chọn Nam (id 0) ⇒ gửi; ô của chế độ KHÁC không chặn; «ép tạo» (force) bỏ qua kiểm ô', async () => {
+  const blockedNew = rig();
+  await blockedNew.x.save();
+  assert.deepEqual([blockedNew.methods, blockedNew.calls.reveals, blockedNew.calls.busyAtReveal, blockedNew.x.busy, blockedNew.x.serverNote], [[], 1, [false], false, null],
+    'form «new» INVALID chỉ vì sex = null ⇒ không gửi; lộ lỗi dưới ô khi hộp chưa bận (con trỏ vào ô); không dải báo mơ hồ');
+  const male = rig({ ...SEX, reply: LANDED });
+  await male.x.save();
+  assert.deepEqual([male.methods, male.calls.reveals], [['addNewGuest'], 0], 'Nam = id 0 là giá trị hợp lệ ⇒ gửi');
+  const time = rig({ data: { mode: 'time', guest: { id: 7 } } });
+  await time.x.save();
+  assert.deepEqual([time.methods, time.calls.reveals], [['updateGuestTime'], 0], 'chế độ «time»: ô của chế độ «new» (Giới tính trống) KHÔNG chặn — chỉ ô trong GUEST_MODE_FIELDS[mode]');
+  const forced = rig({ step: 'duplicate', values: {} });
+  await forced.x.save(true);
+  assert.deepEqual([forced.methods, forced.calls.reveals], [['addNewGuest'], 0], 'save(true) («Vẫn tạo hồ sơ mới») gửi KHÔNG kiểm ô và KHÔNG rơi vào nhánh «Dùng hồ sơ này»');
+  const dup = withCandidate({}, 900);
+  await dup.x.save();
+  assert.deepEqual([dup.methods, dup.calls.closed], [['addGuest'], [true]], 'bước hồ sơ trùng + save() ⇒ đi đường «Dùng hồ sơ này» (gán khách có sẵn), không tạo hồ sơ mới');
+  const none = withCandidate({}, null);
+  await none.x.useCandidate();
+  assert.deepEqual([none.methods, none.calls.reveals], [[], 1], 'chưa chọn hồ sơ ⇒ lộ lỗi «bắt buộc» dưới ô hồ sơ, không gán');
+});
+
+test('Giới tính = Ô CHỌN: sexOptions lấy danh mục `sexs` của lõi (trống khi chưa nạp)', () => {
+  const sex = (categoryData) => guestBox(gm, ['get sexOptions('], { categoryData }).sexOptions;
+  const items = [{ id: 0, name: 'Nam' }, { id: 1, name: 'Nữ' }];
+  assert.deepEqual(sex({ sexs: items, nations: [{ id: 9 }] }), items, 'danh mục `sexs` của lõi (khuôn customer.model.ts CUSTOMER_CATEGORY.sex), không lấy danh mục khác');
+  assert.deepEqual(sex({}), [], 'chưa có `sexs` ⇒ mảng rỗng (ô chọn không vỡ)');
+  assert.deepEqual(sex(null), [], 'chưa nạp danh mục ⇒ mảng rỗng');
+});
+
+test('Giới tính = Ô CHỌN bắt buộc cạnh Họ tên (nối dây MẪU — thuộc tính của ct-field lõi; regex là công cụ đúng): cùng hàng, có nhãn, bỏ nhóm nút ẩn nhãn + dòng cảnh báo tay; bắt buộc đặt TRƯỚC getAllControlOptions', () => {
   const html = code(raw(DIR, 'guest', 'reservation-guest-form.component.html'));
   const ts = code(raw(DIR, 'guest', 'reservation-guest-form.component.ts'));
   assert.match(html, /<div class="g-form-row g-form-row--3">\s*<div class="g-col-2" data-field="fullName"><ct-field \[options\]="controlOptions\.fullName" prefixIcon="person" \/><\/div>\s*<ct-field data-field="sex" type="select" \[options\]="controlOptions\.sex" \[dataSource\]="sexOptions" valueField="id" nameField="name" \/>\s*<\/div>/,
@@ -112,15 +184,12 @@ test('Giới tính = Ô CHỌN bắt buộc cạnh Họ tên (cùng hàng); bỏ
   const sexTag = html.match(/<ct-field data-field="sex"[^>]*\/>/)?.[0] ?? '';
   assert.ok(!/hideLabel|ariaLabel|\[label\]/.test(sexTag), 'ô có nhãn «Giới tính» + dấu * của lõi (không ẩn nhãn)');
   assert.ok(!/sexError|g-field__note--warn|type="choice"|sexAria/.test(html + ts), 'không còn nhóm nút / dòng cảnh báo tay / nhãn ẩn');
-  assert.match(ts, /get sexOptions\(\): any\[\] \{ return this\.categoryData\?\.\['sexs'\] \?\? \[\]; \}/, 'danh mục `sexs` của lõi (khuôn customer.model.ts CUSTOMER_CATEGORY.sex)');
   // bắt buộc đặt trong constructor TRƯỚC initFormWithDto / getAllControlOptions ⇒ controlOptions.sex.required = true ⇒ dấu * + không có mục rỗng + lỗi dưới ô
   const ctor = ts.indexOf('for (const name of GUEST_REQUIRED[data.mode]) this.form.get(name)!.setValidators(Validators.required);');
   assert.ok(ctor > 0 && ctor < ts.indexOf("getAllControlOptions(this.form, 'reservation.guest.form')"), 'bắt buộc đặt trước khi dựng controlOptions');
   assert.equal(ts.match(/getAllControlOptions\(/g).length, 1, 'MỘT lần dựng controlOptions (không gọi initFormWithDto — hộp không có data.dto, nó chỉ dựng bộ options thứ hai rồi bị ghi đè)');
   assert.doesNotMatch(ts, /this\.initFormWithDto\(/);
   assert.ok(util.GUEST_REQUIRED.new.includes('sex'));
-  // #114: không còn getter errorKey — ô của chế độ chỉ để quyết có gửi (modeInvalid); ô lỗi đầu do focusFirstInvalid của lõi tìm theo DOM
-  assert.match(ts, /private modeInvalid\(\): boolean \{\s*return firstInvalidField\(GUEST_MODE_FIELDS\[this\.mode\], \(name\) => this\.form\.get\(name\)\) !== null;/);
 });
 
 test('mọi ô của MODE_FIELDS đều có chỗ vẽ trong mẫu (ô chặn gửi luôn THẤY được — focusFirstInvalid #114 tìm theo DOM); ô bắt buộc của «new» vẽ bằng ct-field của lõi', () => {
