@@ -1,4 +1,5 @@
-<!-- detail/rd-reservation-card.component.html — ghép từ doc-v3: form/form-group-card (thẻ nhóm) · form/form-group-action (nút ở đầu nhóm) · ct-info/ct-info-layouts (bảng viền 2 cột — luật kinds/detail-dialog.md).
+<!-- detail/rd-reservation-card.component.html — ghép từ doc-v3: form/form-group-card (thẻ nhóm) · form/form-group-action (nút ở đầu nhóm) · ct-info/ct-info-layouts (inline 2 cột — luật kinds/detail-dialog.md «ct-info trong hộp chỉ đọc»: thẻ thông tin ngắn nằm TRONG thẻ nhóm ⇒ inline, KHÔNG bảng viền lồng khung; ui-design.md 0b #22).
+     Nhãn dài nhất «Nhận phòng:» ≈ 76px < 88px mặc định của lõi ⇒ không khai labelWidth; hai cột cùng nhãn rộng 88px nên giá trị thẳng cột.
      Thẻ + vòng icon = `pms-card-raised` / `pms-card-dot` của hộp Tạo đơn (FE/src/styles.scss). Mã đặt phòng có nút chép (detail-dialog: mã có nút chép). -->
 @let r = item();
 @let s = status();
@@ -16,7 +17,7 @@
     }
   </div>
 
-  <ct-info layout="table" bordered [columns]="2" labelWidth="96px" [options]="info()" />
+  <ct-info layout="inline" [columns]="2" [options]="info()" />
 
   <div class="rdc__guests">
     <span class="g-text--xs g-text--muted">{{ 'room-plan.detail.guests' | translate }}@if (guests().length) { ({{ guests().length }}) }</span>

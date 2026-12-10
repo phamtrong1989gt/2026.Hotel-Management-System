@@ -11,6 +11,7 @@ scope:
   - src/Apps/PMS/BE/App.Api.PMS/Export/RoomPlan/**
   - src/Apps/PMS/FE/src/app/features/main/room-plan/**
   - src/Apps/PMS/FE/scripts/tests/room-plan-*
+  - src/Apps/PMS/FE/scripts/tests/_rp-*
   - src/Apps/PMS/scripts/sql/*room-plan*
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/*ReservationByRoom*
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/Application/ReservationService.CreateByRoom.cs

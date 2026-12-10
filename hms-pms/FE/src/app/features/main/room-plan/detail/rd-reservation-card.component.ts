@@ -1,5 +1,5 @@
 // detail/rd-reservation-card.component.ts — THẺ MỘT PHÒNG-ĐƠN của hộp «Chi tiết phòng» (R-05-02-25c, 26, 27): đầu thẻ = mã đặt phòng + trạng thái + hình thức thuê + «Cần xếp lại» + «Mở đơn»;
-// thân = Nhận / Trả phòng, Người đặt, Đối tác (ct-info xếp chồng 2 cột) và họ tên khách đang ở (KHÔNG số giấy tờ — R-05-02-12). Chỉ Input / Output.
+// thân = Nhận / Trả phòng, Người đặt, Đối tác (ct-info inline 2 cột, không viền) và họ tên khách đang ở (KHÔNG số giấy tờ — R-05-02-12). Chỉ Input / Output.
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { SharedModule } from '@ui/shared.module';
 import type { CtInfoOption } from '@ui/forms/ct-info/ct-info.model';

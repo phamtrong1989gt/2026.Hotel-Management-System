@@ -1,4 +1,4 @@
-<!-- detail/rd-body.component.html — ghép từ doc-v3: layout/layout-split (.g-sidebar) · form/form-group-card · cards/cards-note (ngoài tập) · states/states-lifecycle (khung xương / lỗi / rỗng) · ct-info/ct-info-layouts (bảng viền).
+<!-- detail/rd-body.component.html — ghép từ doc-v3: layout/layout-split (.g-sidebar) · form/form-group-card · cards/cards-note (ngoài tập) · states/states-lifecycle (khung xương / lỗi / rỗng) · ct-info/ct-info-layouts (inline: thẻ thông tin ngắn nằm TRONG thẻ nhóm — luật kinds/detail-dialog.md; KHÔNG bảng viền lồng khung, ui-design.md 0b #22).
      Thứ tự Tab = thứ tự đọc: cột trái (Mở đơn từng phòng-đơn) → cột phải. Khối «không có đơn» CHỈ hiện khi cột trái sẽ trống (không đơn, không khoá, phòng trong tập) — ui-design.md mục 11. -->
 <div class="rd" [class.rd--busy]="reloading()" [attr.aria-busy]="state() === 'loading' || reloading()">
   <div class="rd__progress">
@@ -40,7 +40,8 @@
                 <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot rd__dot-lock" aria-hidden="true"><mat-icon>block</mat-icon></span><span>{{ 'room-plan.detail.block' | translate }}</span></h3>
                 @if (lock.overdue) { <span class="g-badge g-badge--error"><mat-icon aria-hidden="true">event_busy</mat-icon>{{ 'room-plan.blockOverdue' | translate }}</span> }
               </div>
-              <ct-info layout="table" bordered [columns]="2" labelWidth="152px" [options]="lock.info" />
+              <!-- inline 2 cột; labelWidth = nhãn dài nhất «Ngày dự kiến kết thúc:» (đo Chrome 129,5px ở tiếng Việt, 104,6px ở tiếng Anh; + vài px) để hai cột thẳng giá trị. Nhỏ hơn nhãn thật ⇒ giá trị ô đó lệch cột (test canh sàn 132px). -->
+              <ct-info layout="inline" [columns]="2" labelWidth="136px" [options]="lock.info" />
             </section>
           }
 
@@ -58,9 +59,11 @@
         <aside class="rd__col">
           <section class="g-card g-fg pms-card-raised rd__side">
             <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>place</mat-icon></span><span>{{ 'room-plan.detail.location' | translate }}</span></h3>
-            <ct-info layout="table" bordered labelWidth="96px" [options]="location()" />
+            <ct-info layout="inline" [options]="location()" />
           </section>
 
+          <!-- Buồng phòng: GIỮ dựng tay (không ct-info). ct-info không giữ xuống dòng của ghi chú nhiều dòng (`.detail-value__text` không có white-space: pre-line; class của màn không lọt vào mẫu của lõi)
+               và không vẽ nhãn ghi chú nâng cao thành huy hiệu XUỐNG DÒNG (`cellTagChips` cắt «…»); đổi sang ct-info là mất hai hành vi đã chốt (ui-design.md 11.3 «ghi chú giữ xuống dòng» · 11.4 «nhãn ghi chú nâng cao dài xuống dòng»; ui-design.md 0b #22). -->
           <section class="g-card g-fg pms-card-raised rd__side">
             <h3 class="g-h6 g-m-0 g-cluster"><span class="pms-card-dot" aria-hidden="true"><mat-icon>cleaning_services</mat-icon></span><span>{{ 'room-plan.detail.housekeeping' | translate }}</span></h3>
             <div class="g-stack g-stack--xs">

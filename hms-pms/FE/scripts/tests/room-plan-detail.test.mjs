@@ -324,6 +324,29 @@ test('RPD-26 pill đầu hộp đúng SẮC và chữ của chín trạng thái 
   });
 });
 
+test('RPD-34 ct-info trong thẻ nhóm (ui-design.md 0b #22): thẻ đơn · khoá phòng · vị trí ĐỀU inline, KHÔNG bordered / table — vẽ thật ở hai phòng-đơn + khoá', () => {
+  const two = [line(), line({ reservationRoomId: 12, reservationId: 92, bookingReference: 'BK-2', status: 1, rentalType: 1 })];
+  const v = openDetail(detail({ status: 3, displayStatus: 0, reservations: two, block: blocked(0) })).view();
+  const infos = [...v.nodes.filter((e) => e.name === 'ct-info'), ...v.cards.map((c) => c.infoElement)];
+  assert.equal(infos.length, 4, 'khoá phòng · vị trí · hai thẻ đơn');
+  for (const el of infos) {
+    assert.equal(el.attrs.layout, 'inline');
+    assert.ok(!('bordered' in el.attrs) && el.inputs.bordered === undefined, 'không bảng viền lồng trong thẻ nhóm');
+    assert.ok(!('dense' in el.attrs) && el.inputs.dense === undefined);
+  }
+  const lock = v.nodes.find((e) => e.name === 'ct-info' && (e.inputs.options ?? []).some((o) => o.label === 'room-plan.detail.blockType'));
+  const place = v.nodes.find((e) => e.name === 'ct-info' && (e.inputs.options ?? []).some((o) => o.label === 'room-plan.zoneName'));
+  assert.deepEqual([lock.inputs.columns, place.inputs.columns, ...v.cards.map((c) => c.infoElement.inputs.columns)], [2, undefined, 2, 2], 'khoá + hai thẻ đơn hai cột, vị trí một cột');
+  assert.match(lock.attrs.labelWidth, /^\d+px$/, 'khoá phòng: labelWidth theo nhãn dài nhất để hai cột thẳng giá trị');
+  // Sàn = nhãn dài nhất «Ngày dự kiến kết thúc:» đo Chrome 129,5px (tiếng Việt) + vài px; nhỏ hơn ⇒ giá trị lệch cột (rà độc lập 2026-12-10).
+  assert.ok(parseInt(lock.attrs.labelWidth, 10) >= 132, `labelWidth khoá phòng ${lock.attrs.labelWidth} nhỏ hơn nhãn dài nhất (≥ 132px)`);
+  assert.deepEqual(v.cards[0].info.map((o) => o.label), ['room-plan.bar.checkInTime', 'room-plan.bar.checkOutTime', 'room-plan.bar.ordererFullName', 'room-plan.bar.partnerName'], 'thứ tự đọc Nhận → Trả → Người đặt → Đối tác (hàng 1: Nhận | Trả, hàng 2: Người đặt | Đối tác)');
+  assert.deepEqual(place.inputs.options.map((o) => o.label), ['room-plan.zoneName', 'room-plan.floorName', 'room-plan.roomTypeName']);
+  // Thẻ Buồng phòng GIỮ dựng tay (ghi chú nhiều dòng + nhãn xuống dòng): pill g-status và ghi chú vẫn là chữ trong mẫu, không nằm trong ct-info.
+  assert.ok(v.text.includes('Thay ga') && v.text.includes('VIP') && v.text.includes('room-plan.housekeeping.dirty'));
+  assert.equal(v.nodes.filter((e) => e.name === 'ct-info').length, 2, 'ngoài khoá + vị trí, thân hộp không còn ct-info nào (Buồng phòng không dùng)');
+});
+
 test('RPD-21 không khối nào của hộp đọc số giấy tờ (R-05-02-12)', () => {
   const files = ['room-plan-room-detail.component.ts', 'rd-body.component.ts', 'rd-body.component.html', 'rd-reservation-card.component.ts', 'rd-reservation-card.component.html'];
   assert.doesNotMatch(files.map((f) => readFileSync(join(DIR, 'detail', f), 'utf8')).join('\n'), /identityNumber|passport|idCard|citizenId/i);

@@ -315,6 +315,23 @@ test('M3 + mở hộp có sẵn: GetRoomDetail, KHÔNG nút Khoá / Mở khoá; 
   assert.match(links, /roleKeyOf\(roleContext, controller, action\) \?\? `__no-role-\$\{controller\}-\$\{action\}__`/, 'quyền module khác fail-closed');
 });
 
+test('M3 ct-info trong thẻ nhóm: BA thẻ (đơn · khoá phòng · vị trí) đều layout="inline", KHÔNG bordered / table / stacked / dense — cấm khung lồng khung (ui-design.md 0b #22; kinds/detail-dialog.md)', () => {
+  const tags = [...detailParts.matchAll(/<ct-info\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(tags.length, 3, 'hộp M3 có đúng ba ct-info: thẻ đơn (dùng cho mỗi phòng-đơn) · khoá phòng · vị trí');
+  for (const tag of tags) {
+    assert.match(tag, /\blayout="inline"/, `ct-info trong thẻ nhóm phải inline: ${tag}`);
+    assert.doesNotMatch(tag, /\bbordered\b|\[bordered\]|layout="(?:table|stacked)"|\bdense\b|\[dense\]/, `không bảng viền / stacked / dense trong thẻ nhóm: ${tag}`);
+  }
+  assert.match(read('detail', 'rd-reservation-card.component.html'), /<ct-info layout="inline" \[columns\]="2" \[options\]="info\(\)" \/>/, 'thẻ đơn: Nhận | Trả / Người đặt | Đối tác — hai cột');
+  assert.match(read('detail', 'rd-body.component.html'), /<ct-info layout="inline" \[columns\]="2" labelWidth="\d+px" \[options\]="lock\.info" \/>/, 'khoá phòng: hai cột, labelWidth theo nhãn dài nhất');
+  const lockWidth = Number(/<ct-info layout="inline" \[columns\]="2" labelWidth="(\d+)px" \[options\]="lock\.info"/.exec(read('detail', 'rd-body.component.html'))?.[1]);
+  assert.ok(lockWidth >= 132, `labelWidth khoá phòng ${lockWidth}px nhỏ hơn nhãn dài nhất «Ngày dự kiến kết thúc:» (đo Chrome 129,5px) ⇒ giá trị lệch cột`);
+  assert.match(read('detail', 'rd-body.component.html'), /<ct-info layout="inline" \[options\]="location\(\)" \/>/, 'vị trí: một cột');
+  // Thẻ Buồng phòng GIỮ dựng tay: ct-info không giữ xuống dòng (pre-line) của ghi chú nhiều dòng và không vẽ huy hiệu xuống dòng — hai hành vi dev đã chốt.
+  assert.match(read('detail', 'rd-body.component.scss'), /\.rd__note \{[^}]*white-space: pre-line;/);
+  assert.match(detailParts, /class="g-status g-status--\{\{ hk\.tone \}\}"/, 'trạng thái buồng phòng vẫn là pill g-status');
+});
+
 test('Cỡ hộp mở từ Sơ đồ phòng CÙNG màn Đặt phòng (Reservation #109 W4 / N2): Chi tiết đơn `dialog-fullscreen` (hub v2 cần chiều cao đầy hộp), Tạo đơn `dialog-2xl` (#108)', () => {
   const open = links.match(/export function openReservation\([\s\S]*?\n\}/)?.[0] ?? '';
   const create = links.match(/export function openReservationCreate\([\s\S]*?\n\}/)?.[0] ?? '';

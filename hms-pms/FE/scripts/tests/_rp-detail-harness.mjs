@@ -169,8 +169,9 @@ function renderDialog(comp) {
     const inner = renderTemplate('detail/rd-reservation-card.component.html', part);
     const openButton = inner.find((e) => e.name === 'g-button' && e.cls.includes('rdc__open'));
     const copyButton = inner.find((e) => e.name === 'g-button' && e.attrs.icon === 'content_copy');
+    const infoElement = inner.find((e) => e.name === 'ct-info');
     return {
-      part, element, text: inner.flatMap((e) => e.text), info: inner.find((e) => e.name === 'ct-info').inputs.options,
+      part, element, text: inner.flatMap((e) => e.text), info: infoElement.inputs.options, infoElement,
       copy: () => run(copyButton.outputs.click, copyButton.scope),
       canOpen: !!openButton, open: () => run(openButton.outputs.click, openButton.scope),
     };
