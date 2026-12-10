@@ -318,6 +318,7 @@ Khoá i18n mới (chỉ thêm): `reservation.checkIn.consequenceShort`, `reserva
 | V3-13 | «chốt theo mặc định, ghép thực tế đi» — Đ2-1 nút Hoàn tác ĐỎ; Đ2-2 nhật ký lô giữ trong tab Lịch sử | dev 2026-12-09 | Đạt: ĐÃ ÁP (decisions #122). Chưa xem trên màn thật: Check-out, Đổi phòng, Hoàn tác Check-in / Check-out, bước Xem trước lô |
 | V3-14 | «làm bản mẫu đợt 3 đi» | dev 2026-12-09 | Đạt: bản mẫu đã vẽ (mục v3-Đ3) và dev đã chốt (V3-15) |
 | V3-15 | «chốt theo mặc định, ghép thực tế đi» — đợt 3: Đ3-1, Đ3-2 = có; Đ3-A trên bảng; Đ3-B ẩn mã; Đ3-D không làm | dev 2026-12-09 | Đạt: ĐÃ ÁP (decisions #124), kèm sửa lỗi «Trả dự kiến» in chuỗi thô. Phần chưa xem trên dữ liệu thật: Đ3.5 |
+| V3-16 | Hộp Tạo đơn, hàng Đối tác: «input bé quá, tên đơn vị khó đọc» ⇒ HAI ô một hàng thay vì bốn | dev 2026-12-10 (phiên Sơ đồ phòng) | Đạt: ĐÃ ÁP ở màn thật (`be45654`, decisions #132); bản mẫu không còn |
 
 Phát hiện của điều phối trên màn thật 1366 (không phải dòng của dev):
 

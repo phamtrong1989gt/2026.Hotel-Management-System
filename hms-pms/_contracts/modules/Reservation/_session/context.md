@@ -90,3 +90,9 @@ scope:
 - Test: `ReservationNoOverbookTests` (MỚI) + sửa `ReservationUndoTests`, `ReservationReviewFixTests`, `ReservationCreateTests`, `ReservationEditTests` theo luật mới; rig: `FakeReservationRowLock.OnAvailability`, `ReservationRig.Request(join:)` (đua lấy phòng cuối trên cùng giao dịch).
 - Spec: F-06-02 R-06-02-8 / -15 / -32 / UI-06-02-5 · F-06-04 R-06-04-12 / -15 / -20 · F-06-03 R-06-03-13 · F-06-15 R-06-15-8 · F-06-11 bảng lỗi · F-02-01 R-02-01-15 (CF-16 không dùng) · api.yaml · flow.md. screens.yaml / ui-design.md (trần CF-16, chip «Vượt») để lượt FE.
 - #95.1 (dev 2026-12-04, cùng ngày): THUÊ GIỜ không chiếm Tồn — VW-02 (`ReservationAvailability`) bỏ phòng-đơn `RentalType` Hour khỏi HeldRooms; `StockNights` (Stock.cs) rỗng cho thuê giờ ⇒ không HET_PHONG; trùng phòng thật (INV-15 / Check-in) giữ nguyên. Ảnh hưởng ngoài module qua VW-02: RoomPlan % chiếm dụng (sửa 1 kỳ vọng `RoomPlanReadTests`), OperationsReport «phòng trống ngày mai».
+
+## Danh sách đơn — đợt #129…#131 (2026-12-09 / 10, đã commit + push)
+
+- #129: siết test lỏng — 42 khẳng định regex thành test chạy mã thật (`FE/scripts/tests/_grid-box.mjs`).
+- #130: dòng phụ cột «Lưu trú» hiện mã phòng + «N chưa xếp» (`roomCodes` cắt 10, `unassignedRoomCount`, `ReservationListRooms`); chip 6 «Chưa xếp hôm nay» (Booked + chưa gán + nhận trong ngày hệ thống, một vị từ cho lọc và đếm); số dư âm hiện «Dư x» (chỉ danh sách).
+- #131: sắp theo cột «Lưu trú» = giờ nhận sớm nhất của mọi phòng-đơn (`sortBy=Arrival`, `ReservationRepository.OrderByArrival`); chỉ mục `IX_ReservationRoom_ReservationId_HotelId_CheckInTime` (script 2026-12-10, đã chạy ở HMS.OPER dev).
