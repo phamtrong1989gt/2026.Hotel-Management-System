@@ -1,5 +1,5 @@
 ---
-description: "Core-upgrade: từ phía lõi, nâng phần mềm lên bản lõi đang đứng theo một luồng: tương thích (build / test), CSDL (đọc + chạy script khi được lệnh), tự thêm khoá .env thiếu, kết luận, phiếu cho phần việc máy không làm được, ghim bản. Không sửa mã phần mềm."
+description: "Core-upgrade: nâng phần mềm lên bản lõi đang đứng, chia hai vai: phiên LÕI lo lõi + CSDL máy chủ SSO; phiên PHẦN MỀM lo mã, .env, CSDL, test, ghim của chính nó."
 argument-hint: "(bỏ trống = cả luồng, chỉ đọc) [<Mã>…] [--du-an=<mã>] [--len=7.3] [--va] [--them=\"<đường dẫn>\"] [chay-sql] [ghim]"
 ---
 
