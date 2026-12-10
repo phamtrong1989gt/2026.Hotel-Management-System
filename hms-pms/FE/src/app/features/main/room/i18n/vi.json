@@ -70,7 +70,8 @@
       "StayDeclaration": "Khai báo lưu trú",
       "RoomBlock": "Khoá phòng",
       "Transaction": "Giao dịch",
-      "Complaint": "Khiếu nại"
+      "Complaint": "Khiếu nại",
+      "BatchOperationItem": "Dòng lô cập nhật buồng phòng"
     },
     "note": {
       "orderCreate": "Số nguyên từ 0 đến 9999. Được điền sẵn số tiếp theo của tầng đã chọn, bạn có thể sửa.",

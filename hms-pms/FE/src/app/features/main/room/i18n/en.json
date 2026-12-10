@@ -70,7 +70,8 @@
       "StayDeclaration": "Stay declarations",
       "RoomBlock": "Room blocks",
       "Transaction": "Transactions",
-      "Complaint": "Complaints"
+      "Complaint": "Complaints",
+      "BatchOperationItem": "Housekeeping batch rows"
     },
     "note": {
       "orderCreate": "A whole number from 0 to 9999. Pre-filled with the next number of the selected floor; you can change it.",

@@ -4,7 +4,7 @@ using PTCore.Modules.Identity.Application.DTO;
 namespace App.Modules.PMS.Application.DTO;
 
 /// <summary>
-/// Dòng phòng cho lưới và hộp Sửa (F-02-05). Tên khu vực / tầng / loại phòng do dịch vụ gắn THEO LÔ (không N+1); <see cref="ReferenceCount"/> chỉ điền ở <c>GetById</c> (khoá ô Mã khi &gt; 0 — R-02-05-13).
+/// Dòng phòng cho lưới và hộp Sửa (F-02-05). Tên khu vực / tầng / loại phòng do dịch vụ gắn THEO LÔ (không N+1).
 /// Ba cột buồng phòng chỉ HIỆN (MOD-05 sở hữu — R-02-05-7).
 /// </summary>
 public class RoomDTO
@@ -47,9 +47,6 @@ public class RoomDTO
 
     /// <summary>Sử dụng (true) / Ngừng sử dụng (false).</summary>
     public bool Status { get; set; }
-
-    /// <summary>Tổng số dòng tham chiếu phòng (DC-12) — CHỈ điền ở <c>GetById</c>; &gt; 0 ⇒ khoá ô Mã «Không thể đổi vì đã có N bản ghi khác sử dụng».</summary>
-    public int ReferenceCount { get; set; }
 
     /// <summary>Ngày tạo.</summary>
     public DateTime CreatedDate { get; set; }

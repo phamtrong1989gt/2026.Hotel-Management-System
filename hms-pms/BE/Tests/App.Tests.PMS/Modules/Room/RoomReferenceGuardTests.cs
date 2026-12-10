@@ -5,7 +5,7 @@ namespace App.Tests.PMS.Modules.Room;
 
 /// <summary>
 /// (d) ĐẾM THAM CHIẾU DC-12 của Phòng (R-02-05-13/14/15): xoá thật CHỈ khi không bảng nào tham chiếu (một dòng lịch sử đổi phòng ở CẢ HAI cột chỉ tính MỘT; hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG tính và bị xoá CÙNG phòng);
-/// ô Mã khoá khi đếm &gt; 0; <c>CountReferences</c> / <c>CountReferencesBatch</c> trả đúng số theo bảng và chỉ phòng ĐANG Sử dụng.
+/// ô Mã LUÔN khoá khi Sửa (R-02-05-13); <c>GetById</c> KHÔNG đếm tham chiếu; <c>CountReferences</c> / <c>CountReferencesBatch</c> trả đúng số theo bảng và chỉ phòng ĐANG Sử dụng.
 /// </summary>
 public sealed class RoomReferenceGuardTests : IDisposable
 {
@@ -49,15 +49,21 @@ public sealed class RoomReferenceGuardTests : IDisposable
     }
 
     [Fact]
-    public async Task Sua_DoiMa_LuonKhoa_KeCaKhiThamChieuBang0_GetByIdVanTraSoThamChieu()
+    public async Task Sua_DoiMa_LuonKhoa_KeCaKhiThamChieuBang0_GetByIdKhongDemThamChieu()
     {
         var (zoneA, floorA, typeA) = _rig.SeedBasics(1, "A");
         var used = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "101");
         var free = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "102");
         _rig.SeedBlock(1, used);
 
-        (await _rig.Request(RoomServiceRig.Dept1).Service.GetById(used)).Data!.ReferenceCount.Should().Be(1, "FE khoá ô Mã khi > 0");
-        (await _rig.Request(RoomServiceRig.Dept1).Service.GetById(free)).Data!.ReferenceCount.Should().Be(0);
+        // GetById nạp lại bản ghi mới nhất để mở hộp Sửa và KHÔNG đếm tham chiếu (ô Mã luôn khoá; bỏ phép đếm thừa — dev 2026-12-09): bộ đếm không được gọi lần nào.
+        var read = _rig.Request(RoomServiceRig.Dept1);
+        (await read.Service.GetById(used)).Data!.Code.Should().Be("101");
+        (await read.Service.GetById(free)).Data!.Code.Should().Be("102");
+        read.ReferenceCounter.Calls.Should().Be(0, "GetById KHÔNG đếm tham chiếu DC-12");
+        var counted = _rig.Request(RoomServiceRig.Dept1);
+        (await counted.Service.CountReferences(used)).Data!.Select(x => x.Count).Should().Equal(1);
+        counted.ReferenceCounter.Calls.Should().Be(1, "đối chứng: CountReferences vẫn đếm (cùng bộ đếm bọc ⇒ Calls tăng) — phép thử trên không vô nghĩa");
 
         var locked = await _rig.Request(RoomServiceRig.Dept1).EditStamped(RoomServiceRig.Edit(used, zoneA, floorA, typeA, "101X", 1, true));
         locked.Status.Should().BeFalse();
@@ -69,18 +75,18 @@ public sealed class RoomReferenceGuardTests : IDisposable
         _rig.Rows($"SELECT Code FROM \"Room\" WHERE Id IN ({used}, {free}) ORDER BY Id").Should().Equal("101", "102");
     }
 
-    /// <summary>Bảy bảng tham chiếu DC-12 theo ĐÚNG thứ tự của <c>RoomReferenceCounts</c> (R-02-05-14).</summary>
-    private static readonly string[] SevenTables = ["ReservationRoom", "ReservationRoomPrice", "RoomMoveHistory", "StayDeclaration", "RoomBlock", "Transaction", "Complaint"];
+    /// <summary>Tám bảng tham chiếu DC-12 theo ĐÚNG thứ tự của <c>RoomReferenceCounts</c> (R-02-05-14); bảng thứ tám <c>BatchOperationItem</c> chỉ tính dòng của lô Buồng phòng.</summary>
+    private static readonly string[] EightTables = ["ReservationRoom", "ReservationRoomPrice", "RoomMoveHistory", "StayDeclaration", "RoomBlock", "Transaction", "Complaint", "BatchOperationItem"];
 
     [Fact]
-    public async Task DC12_DuBayBang_MoiBangMotDongDuocDemRieng_XoaChanIN_USE_OMaKhoaCODE_LOCKED_VaGomDu7DongMotPhong()
+    public async Task DC12_DuTamBang_MoiBangMotDongDuocDemRieng_XoaChanIN_USE_OMaKhoaCODE_LOCKED_VaGomDu8DongMotPhong()
     {
         var (zoneA, floorA, typeA) = _rig.SeedBasics(1, "A");
         var other = _rig.SeedRoom(1, zoneA, floorA, typeA, "ZZ");
 
         // (1) MỖI bảng một phòng riêng, đúng MỘT dòng tham chiếu ⇒ chỉ bảng đó được đếm (bắt nối dây nhầm bảng ở bộ đếm).
         var n = 0;
-        foreach (var table in SevenTables)
+        foreach (var table in EightTables)
         {
             var room = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "T" + n++);
             _rig.SeedReference(table, 1, room, other);
@@ -96,16 +102,15 @@ public sealed class RoomReferenceGuardTests : IDisposable
             (locked.Status, locked.Field, locked.Message).Should().Be((false, "Code", "Mã không đổi được sau khi tạo"), $"{table} > 0 ⇒ Mã vẫn khoá (CODE_IMMUTABLE)");
         }
 
-        // (2) MỘT phòng có đủ bảy dòng ⇒ bảy mục đúng thứ tự, mỗi mục 1; tổng 7 ở xoá, GetById, hộp B24.
+        // (2) MỘT phòng có đủ tám dòng ⇒ tám mục đúng thứ tự, mỗi mục 1; tổng 8 ở xoá và hộp B24.
         var all = await _rig.CreateRoomAsync(RoomServiceRig.Dept1, zoneA, floorA, typeA, "ALL");
-        foreach (var table in SevenTables)
+        foreach (var table in EightTables)
             _rig.SeedReference(table, 1, all, other);
 
         (await _rig.Request(RoomServiceRig.Dept1).Service.CountReferences(all)).Data!.Select(x => (x.TableName, x.Count))
-            .Should().Equal(SevenTables.Select(t => (t, 1)), "đủ bảy bảng, mỗi bảng một dòng");
-        (await _rig.Request(RoomServiceRig.Dept1).Service.Delete(all)).Message.Should().Be("Không thể xoá vì đã có 7 bản ghi khác sử dụng");
-        (await _rig.Request(RoomServiceRig.Dept1).Service.GetById(all)).Data!.ReferenceCount.Should().Be(7);
-        (await _rig.Request(RoomServiceRig.Dept1).Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [all] })).Data!.Single().Count.Should().Be(7);
+            .Should().Equal(EightTables.Select(t => (t, 1)), "đủ tám bảng, mỗi bảng một dòng");
+        (await _rig.Request(RoomServiceRig.Dept1).Service.Delete(all)).Message.Should().Be("Không thể xoá vì đã có 8 bản ghi khác sử dụng");
+        (await _rig.Request(RoomServiceRig.Dept1).Service.CountReferencesBatch(new BatchActionRequest { SelectedIds = [all] })).Data!.Single().Count.Should().Be(8);
     }
 
     [Fact]

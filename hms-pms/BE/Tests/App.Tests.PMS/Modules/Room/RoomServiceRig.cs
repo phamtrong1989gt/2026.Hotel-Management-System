@@ -119,9 +119,10 @@ public sealed class RoomServiceRig : IDisposable
         var notes = new AdvancedNoteRepository(db, _cache, hotel);
         var roomNotes = new HookedRoomAdvancedNoteRepository(db, _cache, () => { var hook = OnNextNoteAdd; OnNextNoteAdd = null; hook?.Invoke(db); });
         var connections = new RoomConnectionRepository(db, _cache);
-        var counter = new RoomReferenceCounter(
+        var counter = new CountingRoomReferenceCounter(new RoomReferenceCounter(
             new ReservationRoomRepository(db, _cache, hotel), new ReservationRoomPriceRepository(db, _cache, hotel), new RoomMoveHistoryRepository(db, _cache, hotel),
-            new StayDeclarationRepository(db, _cache, hotel), new RoomBlockRepository(db, _cache, hotel), new TransactionRepository(db, _cache, hotel), new ComplaintRepository(db, _cache, hotel));
+            new StayDeclarationRepository(db, _cache, hotel), new RoomBlockRepository(db, _cache, hotel), new TransactionRepository(db, _cache, hotel), new ComplaintRepository(db, _cache, hotel),
+            new BatchOperationItemRepository(db, _cache)));   // bọc để test đếm số lần gọi (GetById KHÔNG được đếm)
         var events = new RecordingEventPublisher(() => { var hook = OnNextPublish; OnNextPublish = null; hook?.Invoke(db); });
         var usedGate = gate ?? new AllowAllRoomChangeGate(NullLogger<AllowAllRoomChangeGate>.Instance);
         var service = new RoomService(
@@ -130,7 +131,7 @@ public sealed class RoomServiceRig : IDisposable
         var connectionService = new RoomConnectionService(NullLogger<RoomConnectionService>.Instance, connections, rooms, zones, floors, types, logService, transaction);
         var noteService = new RoomAdvancedNoteService(NullLogger<RoomAdvancedNoteService>.Instance, roomNotes, rooms, notes, logService, transaction);
         var import = new RoomImportService(new ExcelImportService(NullLogger<ExcelImportService>.Instance), service, rooms, zones, floors, types, NullLogger<RoomImportService>.Instance);
-        return new RoomRequest(db, hotel, service, connectionService, noteService, import, events, serviceLog);
+        return new RoomRequest(db, hotel, service, connectionService, noteService, import, events, serviceLog, counter);
     }
 
     /// <summary>Repository nối phòng — ghi chú có móc test: chạy <c>before</c> trước mỗi lần thêm (ghi chen / ném bế tắc giả).</summary>
@@ -317,8 +318,28 @@ public sealed class RoomServiceRig : IDisposable
         return (int)Count("SELECT last_insert_rowid()");
     }
 
+    /// <summary>Hàm làm gì: thêm MỘT lô thao tác (bảng nền tảng <c>BatchOperation</c>) với loại bất kỳ — chỉ các cột bắt buộc, không mã chống lặp. Tham số: khách sạn + loại thao tác. Trả về: Id lô. Tác dụng phụ: ghi một dòng.</summary>
+    /// <param name="hotelId">Khách sạn của lô.</param>
+    /// <param name="operationType">Loại thao tác (vd <c>HousekeepingRules.OperationTypeFor</c>, <c>FolioRules.OperationRoomCharge</c>).</param>
+    /// <returns>Id lô.</returns>
+    public int SeedBatch(int hotelId, string operationType)
+        => SeedRaw("BatchOperation", ("HotelId", hotelId), ("OperationType", operationType), ("Status", 2), ("CreatedDate", "2026-01-01 00:00:00"), ("CreatedUser", 0));
+
+    /// <summary>Hàm làm gì: thêm MỘT dòng của lô (<c>BatchOperationItem</c>; khoá <c>(BatchId, ItemNo)</c>). Tham số: lô, số dòng, đối tượng (<c>TargetId</c> — nghĩa tuỳ loại lô). Trả về: không. Tác dụng phụ: ghi một dòng.</summary>
+    /// <param name="batchId">Lô.</param>
+    /// <param name="itemNo">Số thứ tự dòng.</param>
+    /// <param name="targetId">Đối tượng của dòng.</param>
+    public void SeedBatchItem(int batchId, int itemNo, long targetId)
+        => SeedRaw("BatchOperationItem", ("BatchId", batchId), ("ItemNo", itemNo), ("TargetId", targetId), ("Result", 1));
+
+    /// <summary>Hàm làm gì: thêm MỘT lô Buồng phòng mới (loại «HousekeepingStatus.2») có đúng MỘT dòng <c>TargetId</c> = <paramref name="roomId"/> (bảng tham chiếu DC-12 thứ tám — R-02-05-14). Tham số: khách sạn + phòng. Tác dụng phụ: ghi hai dòng.</summary>
+    /// <param name="hotelId">Khách sạn.</param>
+    /// <param name="roomId">Phòng.</param>
+    public void SeedHousekeepingBatchRow(int hotelId, int roomId)
+        => SeedBatchItem(SeedBatch(hotelId, App.Modules.PMS.Application.HousekeepingRules.OperationTypeFor(App.Modules.PMS.Domain.EHousekeepingStatus.Clean)), 1, roomId);
+
     /// <summary>
-    /// Hàm làm gì: gieo ĐÚNG MỘT dòng tham chiếu <paramref name="roomId"/> ở bảng DC-12 <paramref name="table"/> (R-02-05-14): ReservationRoom · ReservationRoomPrice · RoomMoveHistory (phòng cũ = <paramref name="roomId"/>, phòng mới = <paramref name="otherRoomId"/>) · StayDeclaration · RoomBlock · Transaction · Complaint.
+    /// Hàm làm gì: gieo ĐÚNG MỘT dòng tham chiếu <paramref name="roomId"/> ở bảng DC-12 <paramref name="table"/> (R-02-05-14): ReservationRoom · ReservationRoomPrice · RoomMoveHistory (phòng cũ = <paramref name="roomId"/>, phòng mới = <paramref name="otherRoomId"/>) · StayDeclaration · RoomBlock · Transaction · Complaint · BatchOperationItem (dòng của một lô Buồng phòng).
     /// </summary>
     /// <param name="table">Tên bảng tham chiếu.</param>
     /// <param name="hotelId">Khách sạn.</param>
@@ -328,6 +349,7 @@ public sealed class RoomServiceRig : IDisposable
     {
         if (table == "RoomMoveHistory") SeedMove(hotelId, roomId, otherRoomId);
         else if (table == "RoomBlock") SeedBlock(hotelId, roomId);
+        else if (table == "BatchOperationItem") SeedHousekeepingBatchRow(hotelId, roomId);
         else SeedRaw(table, ("HotelId", hotelId), ("RoomId", roomId));
     }
 

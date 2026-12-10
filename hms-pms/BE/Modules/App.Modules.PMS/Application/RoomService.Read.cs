@@ -71,7 +71,7 @@ public partial class RoomService
     }
 
     /// <summary>
-    /// Hàm làm gì: nạp phòng mới nhất theo Id trước khi mở hộp Sửa, kèm <c>ReferenceCount</c> (DC-12) để khoá ô Mã. Tham số: <paramref name="id"/> — Id phòng; <paramref name="ct"/> — token huỷ.
+    /// Hàm làm gì: nạp phòng mới nhất theo Id trước khi mở hộp Sửa; KHÔNG đếm tham chiếu DC-12 (ô Mã luôn khoá khi Sửa — R-02-05-13; đếm chỉ ở <c>CountReferences</c> / <c>CountReferencesBatch</c> / <c>Delete</c>). Tham số: <paramref name="id"/> — Id phòng; <paramref name="ct"/> — token huỷ.
     /// Trả về: DTO, hoặc «Dữ liệu không tồn tại». Tác dụng phụ: chỉ đọc. Phòng khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403).
     /// </summary>
     /// <param name="id">Id phòng.</param>
@@ -84,7 +84,7 @@ public partial class RoomService
             var entity = await _repository.GetByIdAsync(id, cancellationToken: ct);
             if (entity == null)
                 return APIResponseWith<RoomDTO>.WithMessage(false, ResponseMessages.NotFound);
-            return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(entity, parents: null, withReferences: true, ct));
+            return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(entity, parents: null, ct));
         }
         catch (Exception ex) { return _logger.LogErrorAndReturn<RoomDTO>(ex); }
     }

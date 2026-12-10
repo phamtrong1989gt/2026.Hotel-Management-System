@@ -2,7 +2,7 @@ using App.Modules.PMS.Persistence;
 
 namespace App.Modules.PMS.Application;
 
-/// <summary>Cài đặt <see cref="IRoomReferenceCounter"/>: gọi <c>CountByRoomAsync</c> của bảy repository (mỗi bảng một câu GROUP BY — R-02-05-14, DC-12). Hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG đếm.</summary>
+/// <summary>Cài đặt <see cref="IRoomReferenceCounter"/>: gọi <c>CountByRoomAsync</c> của tám repository (mỗi bảng một câu GROUP BY — R-02-05-14, DC-12). Hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG đếm.</summary>
 public sealed class RoomReferenceCounter : IRoomReferenceCounter
 {
     private readonly IReservationRoomRepository _reservationRooms;
@@ -12,8 +12,9 @@ public sealed class RoomReferenceCounter : IRoomReferenceCounter
     private readonly IRoomBlockRepository _blocks;
     private readonly ITransactionRepository _transactions;
     private readonly IComplaintRepository _complaints;
+    private readonly IBatchOperationItemRepository _batchItems;
 
-    /// <summary>Hàm làm gì: khởi tạo bộ đếm với bảy repository tham chiếu phòng. Trả về: không. Tác dụng phụ: không.</summary>
+    /// <summary>Hàm làm gì: khởi tạo bộ đếm với tám repository tham chiếu phòng. Trả về: không. Tác dụng phụ: không.</summary>
     /// <param name="reservationRooms">Phòng-đơn.</param>
     /// <param name="prices">Dòng giá theo phòng.</param>
     /// <param name="moves">Lịch sử đổi phòng.</param>
@@ -21,6 +22,7 @@ public sealed class RoomReferenceCounter : IRoomReferenceCounter
     /// <param name="blocks">Khoá phòng.</param>
     /// <param name="transactions">Giao dịch.</param>
     /// <param name="complaints">Khiếu nại.</param>
+    /// <param name="batchItems">Dòng lô (chỉ lô Buồng phòng được đếm — bộ đếm truyền <see cref="HousekeepingRules.OperationTypePrefix"/> cho repository để lọc loại lô).</param>
     public RoomReferenceCounter(
         IReservationRoomRepository reservationRooms,
         IReservationRoomPriceRepository prices,
@@ -28,7 +30,8 @@ public sealed class RoomReferenceCounter : IRoomReferenceCounter
         IStayDeclarationRepository declarations,
         IRoomBlockRepository blocks,
         ITransactionRepository transactions,
-        IComplaintRepository complaints)
+        IComplaintRepository complaints,
+        IBatchOperationItemRepository batchItems)
     {
         _reservationRooms = reservationRooms;
         _prices = prices;
@@ -37,10 +40,11 @@ public sealed class RoomReferenceCounter : IRoomReferenceCounter
         _blocks = blocks;
         _transactions = transactions;
         _complaints = complaints;
+        _batchItems = batchItems;
     }
 
     /// <inheritdoc />
-    /// <remarks>[Rule] Tập rỗng ⇒ kết quả rỗng, không đọc CSDL. Thứ tự bảng cố định theo <see cref="RoomReferenceCounts"/> (phòng-đơn trước, khiếu nại sau cùng).</remarks>
+    /// <remarks>[Rule] Tập rỗng ⇒ kết quả rỗng, không đọc CSDL. Thứ tự bảng cố định theo <see cref="RoomReferenceCounts"/> (phòng-đơn trước, dòng lô cập nhật buồng phòng sau cùng — bảng nền tảng, chỉ tính dòng của lô Buồng phòng).</remarks>
     public async Task<RoomReferenceCounts> CountAsync(IReadOnlyCollection<int> roomIds, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(roomIds);
@@ -57,6 +61,7 @@ public sealed class RoomReferenceCounter : IRoomReferenceCounter
             (RoomReferenceCounts.TableRoomBlock, await _blocks.CountByRoomAsync(ids, ct)),
             (RoomReferenceCounts.TableTransaction, await _transactions.CountByRoomAsync(ids, ct)),
             (RoomReferenceCounts.TableComplaint, await _complaints.CountByRoomAsync(ids, ct)),
+            (RoomReferenceCounts.TableBatchOperationItem, await _batchItems.CountByRoomAsync(ids, HousekeepingRules.OperationTypePrefix, ct)),
         ]);
     }
 }

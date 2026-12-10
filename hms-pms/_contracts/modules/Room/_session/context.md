@@ -27,6 +27,9 @@ scope:
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/IReservationRoomPrice*.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/StayDeclaration*.cs
   - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/IStayDeclaration*.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/BatchOperationItemRepository.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/IBatchOperationItemRepository.cs
+  - src/Apps/PMS/BE/Modules/App.Modules.PMS/**/BatchOperationItemConfiguration.cs
   - src/Apps/PMS/BE/Tests/App.Tests.PMS/Modules/Room/**
   - src/Apps/PMS/BE/App.Api.PMS/Export/Room/**
   - src/Apps/PMS/FE/src/app/features/main/room/**

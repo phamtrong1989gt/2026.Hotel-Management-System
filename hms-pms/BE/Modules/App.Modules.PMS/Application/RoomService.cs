@@ -207,7 +207,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             if (blocked != null)
                 return blocked;
 
-            return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(data, parents, withReferences: false, ct));
+            return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(data, parents, ct));
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
@@ -281,7 +281,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                 : await LoadParentNamesAsync(existing.ZoneId, existing.FloorId, existing.RoomTypeId, ct);
             var changeLines = BuildChangeLines(existing, model, oldParents, parents!);
             if (changeLines.Count == 0)
-                return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(existing, parents, withReferences: false, ct));
+                return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(existing, parents, ct));
 
             var wasActive = existing.Status;
             var oldRoomTypeId = existing.RoomTypeId;
@@ -340,7 +340,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
             if (blocked != null)
                 return blocked;
 
-            return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(existing, parents, withReferences: false, ct));
+            return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(existing, parents, ct));
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -371,7 +371,7 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>Bản ghi vừa xoá; "Dữ liệu không tồn tại"; hoặc "Không thể xoá vì đã có N bản ghi khác sử dụng".</returns>
     /// <remarks>
-    /// [Rule] Đếm lại bảy bảng tham chiếu (phòng-đơn, dòng giá, lịch sử đổi phòng ở CẢ HAI cột, khai báo lưu trú, khoá phòng, giao dịch, khiếu nại — R-02-05-14) NGAY TRƯỚC khi xoá, trong cùng giao dịch; tổng &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE).
+    /// [Rule] Đếm lại tám bảng tham chiếu (phòng-đơn, dòng giá, lịch sử đổi phòng ở CẢ HAI cột, khai báo lưu trú, khoá phòng, giao dịch, khiếu nại, dòng lô cập nhật buồng phòng — R-02-05-14) NGAY TRƯỚC khi xoá, trong cùng giao dịch; tổng &gt; 0 ⇒ CHẶN, giữ bản ghi (IN_USE).
     /// Hai bảng nối RoomConnection (cả hai chiều) / RoomAdvancedNote KHÔNG tính vào đếm và bị xoá CÙNG phòng. Phòng khách sạn khác ⇒ <c>HotelAccessDeniedException</c> (403). Không xoá mềm; Mã được dùng lại sau khi xoá thật (R-02-05-4).
     /// [Side-effect] Xoá dòng <c>dbo.Room</c> + các dòng nối + MỘT dòng <c>adm.Log</c> cùng giao dịch; EV-31 <c>XOA_PHONG</c> CHỈ khi phòng đang Sử dụng (phòng đã Ngừng sử dụng đã phát <c>NGUNG_SU_DUNG</c> — R-02-05-18).
     /// </remarks>
@@ -403,12 +403,12 @@ public partial class RoomService : IRoomService, IExportRowsEnricher<RoomDTO>
                 if (wasActive)
                     await PublishAsync(entity, RoomChangedEvent.Deleted, oldRoomTypeId: null, oldCode: code, ct);
                 return 0;
-            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (lessons #26, review Room 2026-12-02): khoá khoảng của 7 phép đếm tới khi commit — tham chiếu chen vào giữa lúc đếm và lúc xoá phải chờ
+            }, System.Data.IsolationLevel.Serializable, ct);   // SERIALIZABLE (lessons #26, review Room 2026-12-02): khoá khoảng của 8 phép đếm tới khi commit — tham chiếu chen vào giữa lúc đếm và lúc xoá phải chờ; phép đếm BatchOperationItem chỉ khoá khoảng HẸP khi đã có chỉ mục IX_BatchOperationItem_TargetId (chưa có ⇒ quét + khoá cả bảng lô, chặn ghi lô mọi loại) — chạy script 2026-12-09 TRƯỚC khi triển khai
 
             if (referenced > 0)
                 return APIResponseWith<RoomDTO>.WithMessage(false, InUseMessage(referenced));
 
-            return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(entity, parents: null, withReferences: false, ct));
+            return APIResponseWith<RoomDTO>.StatusOk(await ToDtoAsync(entity, parents: null, ct));
         }
         catch (DbUpdateConcurrencyException)
         {

@@ -141,7 +141,8 @@ public sealed class RoomBlockReadTests : IDisposable
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var counter = new RoomReferenceCounter(
             new ReservationRoomRepository(request.Db, cache, request.Hotel), new ReservationRoomPriceRepository(request.Db, cache, request.Hotel), new RoomMoveHistoryRepository(request.Db, cache, request.Hotel),
-            new StayDeclarationRepository(request.Db, cache, request.Hotel), new RoomBlockRepository(request.Db, cache, request.Hotel), new TransactionRepository(request.Db, cache, request.Hotel), new ComplaintRepository(request.Db, cache, request.Hotel));
+            new StayDeclarationRepository(request.Db, cache, request.Hotel), new RoomBlockRepository(request.Db, cache, request.Hotel), new TransactionRepository(request.Db, cache, request.Hotel), new ComplaintRepository(request.Db, cache, request.Hotel),
+            new BatchOperationItemRepository(request.Db, cache));
         var counts = await counter.CountAsync([room]);
 
         counts.Total(room).Should().Be(1, "DC-12 (R-02-05-14): khoá phòng vẫn là một bảng tham chiếu của Room");

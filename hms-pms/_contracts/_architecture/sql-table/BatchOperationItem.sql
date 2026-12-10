@@ -10,3 +10,4 @@ CREATE TABLE dbo.BatchOperationItem (
     CONSTRAINT PK_BatchOperationItem PRIMARY KEY CLUSTERED (BatchId, ItemNo),
     CONSTRAINT CK_BatchOperationItem_Result CHECK (Result BETWEEN 0 AND 3)
 );
+CREATE NONCLUSTERED INDEX IX_BatchOperationItem_TargetId ON dbo.BatchOperationItem (TargetId); -- đếm tham chiếu phòng (MOD-02 F-02-05, DC-12, R-02-05-14): dòng của lô Buồng phòng có TargetId = Id phòng; khoá chính (BatchId, ItemNo) tự thành con trỏ dòng ⇒ không cần INCLUDE; KHÔNG lọc theo loại lô (TargetId đa nghĩa, loại lô lọc ở truy vấn). Script scripts/sql/2026-12-09_batch-operation-item-chi-muc-target-id.sql

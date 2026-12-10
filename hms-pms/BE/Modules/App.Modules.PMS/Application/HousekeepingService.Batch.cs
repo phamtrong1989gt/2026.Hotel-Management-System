@@ -273,7 +273,7 @@ public partial class HousekeepingService
     }
 
     /// <summary>
-    /// Hàm làm gì: gỡ lô KẸT «Đang chạy» (yêu cầu chạy nó đã chết — <see cref="HousekeepingRules.IsStaleRunning"/>): dòng chưa chạy ⇒ Lỗi ERR-ROW (Thử lại được), trừ dòng của phòng không còn / ngoài tập hiển thị (Xoá phòng xoá thật khi chưa có tham chiếu, dòng lô không tính vào đếm) ⇒ Bỏ qua NOT_FOUND như lúc chạy dòng — giao diện không có giá trị đang hiện của phòng đó nên Lỗi sẽ kẹt ITEMS_INCOMPLETE mãi; lô khép theo kết quả các dòng.
+    /// Hàm làm gì: gỡ lô KẸT «Đang chạy» (yêu cầu chạy nó đã chết — <see cref="HousekeepingRules.IsStaleRunning"/>): dòng chưa chạy ⇒ Lỗi ERR-ROW (Thử lại được), trừ dòng của phòng không còn / ngoài tập hiển thị (dòng lô Buồng phòng nay được đếm ⇒ phòng có dòng lô không xoá thật được; NOT_FOUND chỉ còn từ dữ liệu cũ đã lỡ xoá / phòng ngoài tập hiển thị / chạy đua tạo lô với xoá) ⇒ Bỏ qua NOT_FOUND như lúc chạy dòng — giao diện không có giá trị đang hiện của phòng đó nên Lỗi sẽ kẹt ITEMS_INCOMPLETE mãi; lô khép theo kết quả các dòng.
     /// Kẹt xét theo CẢ Ý ĐỊNH (<see cref="IsIntentStale"/>), tính MỘT lần trước vòng lặp (khép lô đầu ghi nhịp mới, không được làm các lô sau trông như còn sống); còn lô chạy thật ⇒ không đụng gì. Dòng đã có kết quả không bao giờ bị sửa.
     /// Tham số: các lô + dòng (đang theo dõi); thời hạn khoá. Tác dụng phụ: sửa + lưu dòng / lô, nhật ký tóm tắt, EV-26.
     /// </summary>

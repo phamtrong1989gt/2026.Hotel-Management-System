@@ -218,6 +218,7 @@ test('R-02-05-13 ô Mã (dev 2026-12-09): Sửa KHOÁ ngay khi mở (trước in
   const after = bodyOf(edit, 'private afterLoaded\\(\\): void', '  ');
   assert.doesNotMatch(after, /code\?\.enable|codeEditableAfterLoad|referenceCount/, 'KHÔNG mở khoá ô Mã sau khi nạp');
   assert.doesNotMatch(edit, /codeEditableAfterLoad|codeNote|room\.codeLocked|referenceCount: number/, 'đã bỏ luật «mở khoá khi đếm = 0» và ghi chú đếm');
+  assert.doesNotMatch(model, /referenceCount/, 'GetById không còn đếm tham chiếu (dev 2026-12-09) ⇒ RoomDTO / model FE không còn trường referenceCount; số tham chiếu chỉ lấy qua CountReferences / CountReferencesBatch');
   assert.match(editHtml, /\[prefixIcon\]="isCreate \? 'tag' : 'lock'"/);
   assert.doesNotMatch(editHtml, /\[note\]="codeNote"/);
   assert.match(edit, /const raw = this\.form\.getRawValue\(\);[\s\S]{0,1500}buildEditPayload\(raw, confirmWarnings\)/, 'ô Mã bị disable không nằm trong form.value ⇒ lệnh Sửa phải dựng từ getRawValue()');

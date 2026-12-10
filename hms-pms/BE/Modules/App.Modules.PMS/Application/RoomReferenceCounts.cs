@@ -3,7 +3,7 @@ using App.Modules.PMS.Application.DTO;
 namespace App.Modules.PMS.Application;
 
 /// <summary>
-/// Kết quả đếm tham chiếu DC-12 của một tập phòng (R-02-05-14): với mỗi bảng (ReservationRoom · ReservationRoomPrice · RoomMoveHistory · StayDeclaration · RoomBlock · Transaction · Complaint) là từ điển «RoomId → số dòng».
+/// Kết quả đếm tham chiếu DC-12 của một tập phòng (R-02-05-14): với mỗi bảng (ReservationRoom · ReservationRoomPrice · RoomMoveHistory · StayDeclaration · RoomBlock · Transaction · Complaint · BatchOperationItem) là từ điển «RoomId → số dòng».
 /// Hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG tính (bị xoá cùng phòng — R-02-05-14).
 /// </summary>
 public sealed class RoomReferenceCounts
@@ -28,6 +28,9 @@ public sealed class RoomReferenceCounts
 
     /// <summary>Tên bảng — khiếu nại (<c>Complaint.RoomId</c>).</summary>
     public const string TableComplaint = "Complaint";
+
+    /// <summary>Tên bảng — dòng lô cập nhật buồng phòng (<c>BatchOperationItem.TargetId</c> của lô có <c>OperationType</c> bắt đầu «HousekeepingStatus.» — R-02-05-14).</summary>
+    public const string TableBatchOperationItem = "BatchOperationItem";
 
     private readonly List<(string Table, Dictionary<int, int> Counts)> _tables;
 

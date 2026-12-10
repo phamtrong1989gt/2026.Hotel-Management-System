@@ -70,8 +70,6 @@ export class RoomDTO {
   housekeepingUpdatedAt?: Date | null;
   order: number;
   status: boolean;
-  /** Tổng số bản ghi tham chiếu DC-12 (chỉ GetById điền): > 0 ⇒ khoá ô Mã (R-02-05-13). */
-  referenceCount: number;
   createdDate: Date;
   createdUser: number;
   createdUserObject?: MinUserRef | null;

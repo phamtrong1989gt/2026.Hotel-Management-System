@@ -251,14 +251,13 @@ public partial class RoomService
         => _events.PublishAsync(new RoomChangedEvent(room.HotelId, room.Id, room.RoomTypeId, oldRoomTypeId, changeType, oldCode, BatchId: null), ct);
 
     /// <summary>
-    /// Hàm làm gì: ánh xạ phòng sang <see cref="RoomDTO"/>, gắn tên khu vực / tầng / loại phòng (đã biết thì truyền vào, chưa thì tra), số tham chiếu DC-12 (khi <paramref name="withReferences"/>) và người tạo / sửa qua <see cref="IUserMappingService"/>.
+    /// Hàm làm gì: ánh xạ phòng sang <see cref="RoomDTO"/>, gắn tên khu vực / tầng / loại phòng (đã biết thì truyền vào, chưa thì tra) và người tạo / sửa qua <see cref="IUserMappingService"/>.
     /// </summary>
     /// <param name="entity">Phòng nguồn.</param>
     /// <param name="parents">Bộ ba cha đã biết, hoặc <c>null</c> để tra.</param>
-    /// <param name="withReferences">Có điền <c>ReferenceCount</c> không (chỉ GetById).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
     /// <returns>DTO đã gắn tên và người tạo / sửa.</returns>
-    private async Task<RoomDTO> ToDtoAsync(Room entity, RoomParents? parents, bool withReferences, CancellationToken ct)
+    private async Task<RoomDTO> ToDtoAsync(Room entity, RoomParents? parents, CancellationToken ct)
     {
         var dto = _mapper.Map<RoomDTO>(entity);
         var p = parents is { } known && known.Zone.Id == entity.ZoneId && known.Floor.Id == entity.FloorId && known.RoomType.Id == entity.RoomTypeId
@@ -267,8 +266,6 @@ public partial class RoomService
         dto.ZoneName = p.Zone.Name;
         dto.FloorName = p.Floor.Name;
         dto.RoomTypeName = p.RoomType.Name;
-        if (withReferences)
-            dto.ReferenceCount = (await _referenceCounter.CountAsync([entity.Id], ct)).Total(entity.Id);
         await _userMapping.MapUserObjectAsync<RoomDTO, MinApplicationUserDTO>(dto);
         return dto;
     }

@@ -28,7 +28,7 @@ root:
     permission: Index
     params: [id: int]
     response: RoomDTO
-    note: "Nạp lại bản ghi MỚI NHẤT trước khi mở hộp Sửa; kèm ReferenceCount (tổng tham chiếu DC-12; còn dùng cho xoá / ngừng sử dụng — KHÔNG còn quyết định khoá ô Mã: từ 2026-12-09 ô Mã LUÔN khoá khi Sửa, R-02-05-13). Không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403."
+    note: "Nạp lại bản ghi MỚI NHẤT trước khi mở hộp Sửa; KHÔNG đếm tham chiếu DC-12 (RoomDTO không có ReferenceCount — bỏ phép đếm thừa, dev 2026-12-09: ô Mã LUÔN khoá khi Sửa, R-02-05-13; số tham chiếu chỉ lấy qua CountReferences / CountReferencesBatch / Delete). Không còn ⇒ \"Dữ liệu không tồn tại\"; khách sạn khác ⇒ 403."
 
   - action: GetNextOrder
     method: GET
@@ -77,7 +77,7 @@ root:
     permission: Index
     params: [id: int]
     response: List<RoomReferenceCountDTO>
-    note: "Đếm tham chiếu DC-12 của MỘT phòng ở bảy bảng (ReservationRoom · ReservationRoomPrice · RoomMoveHistory (From + To, một hàng một lần) · StayDeclaration · RoomBlock · Transaction · Complaint) — chỉ bảng có số > 0 (R-02-05-14). Hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG tính. Phạm vi TRƯỚC, đếm SAU: khách sạn khác ⇒ 403."
+    note: "Đếm tham chiếu DC-12 của MỘT phòng ở tám bảng (ReservationRoom · ReservationRoomPrice · RoomMoveHistory (From + To, một hàng một lần) · StayDeclaration · RoomBlock · Transaction · Complaint · BatchOperationItem (CHỈ dòng của lô Buồng phòng — OperationType bắt đầu «HousekeepingStatus.», TargetId = Id phòng)) — chỉ bảng có số > 0, theo thứ tự cố định đó (R-02-05-14). Hai bảng nối RoomConnection / RoomAdvancedNote KHÔNG tính. Phạm vi TRƯỚC, đếm SAU: khách sạn khác ⇒ 403."
 
   - action: CountReferencesBatch
     method: POST
@@ -124,7 +124,7 @@ root:
     permission: Delete
     params: [id: int]
     response: RoomDTO
-    note: "Đếm lại DC-12 (7 bảng) + xoá trong MỘT giao dịch SERIALIZABLE (lessons #26; bế tắc 1205 ⇒ ConcurrentWrite); bản ghi vừa bị sửa chen giữa lúc nạp và lúc xoá ⇒ ERR-STATE (Field = ExpectedUpdatedDate; hàng còn), đã bị xoá ⇒ «Dữ liệu không tồn tại». > 0 ⇒ IN_USE «Không thể xoá vì đã có N bản ghi khác sử dụng». = 0 ⇒ xoá thật phòng CÙNG các dòng RoomConnection (cả hai chiều) và RoomAdvancedNote (R-02-05-14); EV-31 XOA_PHONG chỉ khi phòng đang Sử dụng (R-02-05-16/18)."
+    note: "Đếm lại DC-12 (8 bảng) + xoá trong MỘT giao dịch SERIALIZABLE (lessons #26; bế tắc 1205 ⇒ ConcurrentWrite); bản ghi vừa bị sửa chen giữa lúc nạp và lúc xoá ⇒ ERR-STATE (Field = ExpectedUpdatedDate; hàng còn), đã bị xoá ⇒ «Dữ liệu không tồn tại». > 0 ⇒ IN_USE «Không thể xoá vì đã có N bản ghi khác sử dụng». = 0 ⇒ xoá thật phòng CÙNG các dòng RoomConnection (cả hai chiều) và RoomAdvancedNote (R-02-05-14); EV-31 XOA_PHONG chỉ khi phòng đang Sử dụng (R-02-05-16/18)."
 
   - action: PreviewRange
     method: POST

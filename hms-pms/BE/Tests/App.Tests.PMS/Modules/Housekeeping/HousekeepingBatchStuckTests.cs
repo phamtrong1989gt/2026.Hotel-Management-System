@@ -269,7 +269,7 @@ public sealed class HousekeepingBatchStuckTests : IDisposable
     [Fact]
     public async Task LoKet_DongChuaChayCuaPhongDaBiXoaCung_GoThanhBoQuaNotFound_KhongKetItemsIncompleteMai()
     {
-        // Phòng chưa có tham chiếu nào trong bảy bảng của Room thì Xoá phòng xoá thật (BatchOperationItem không tính vào đếm) — dòng chưa chạy của phòng đó
+        // Dòng lô Buồng phòng nay được đếm ⇒ phòng có dòng lô không xoá thật được; NOT_FOUND chỉ còn từ dữ liệu cũ đã lỡ xoá (ca này dựng lại bằng DELETE SQL thô) / phòng ngoài tập hiển thị / chạy đua tạo lô với xoá — dòng chưa chạy của phòng đó
         // không còn «giá trị đang hiện» để gửi; nếu gỡ kẹt ghi Lỗi ERR-ROW thì Thử lại sẽ bị ITEMS_INCOMPLETE mãi. Gỡ kẹt phải ghi Bỏ qua NOT_FOUND (như lúc chạy dòng).
         var a = _rig.SeedRoom(1, "A", "101");
         var b = _rig.SeedSibling(1, a, "102");

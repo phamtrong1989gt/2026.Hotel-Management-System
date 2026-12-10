@@ -387,7 +387,7 @@ test('i18n: vi và en cùng bộ khoá lá; hộp B24 đủ năm khoá, summary 
     assert.ok(r.confirm.save.refLine.includes('{{table}}') && r.confirm.save.refLine.includes('{{n}}'));
     assert.ok(r.orderRange.includes('{{min}}') && r.orderRange.includes('{{max}}'));
     assert.ok(r.chipAria.includes('{{label}}') && r.chipAria.includes('{{count}}'));
-    for (const t of ['ReservationRoom', 'ReservationRoomPrice', 'RoomMoveHistory', 'StayDeclaration', 'RoomBlock', 'Transaction', 'Complaint']) assert.ok(r.refTable[t], `thiếu refTable.${t}`);
+    for (const t of ['ReservationRoom', 'ReservationRoomPrice', 'RoomMoveHistory', 'StayDeclaration', 'RoomBlock', 'Transaction', 'Complaint', 'BatchOperationItem']) assert.ok(r.refTable[t], `thiếu refTable.${t}`);
     for (const k of ['VALID', 'SKIPPED', 'BLOCKED', 'CREATED', 'FAILED']) assert.ok(r.range.result[k], `thiếu range.result.${k}`);
   }
   for (const key of ['zoneId', 'zoneName', 'floorId', 'floorName', 'roomTypeId', 'roomTypeName', 'code', 'order', 'status', 'status-label', 'createdDate', 'updatedDate', 'housekeepingStatus', 'prefix', 'startNumber', 'count', 'step', 'digits', 'ack',
