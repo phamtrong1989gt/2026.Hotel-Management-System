@@ -32,10 +32,10 @@ public class ReservationController : BaseController<Reservation, IReservationSer
     public async Task<APIResponse<List<ReservationDTO>>> SearchPaged([FromQuery] ReservationSearchPagedCommand model, CancellationToken ct)
         => await Service.SearchPagedAsync(model, ct);
 
-    /// <summary>Hàng chip LỐI TẮT của danh sách đơn (decisions #94.2): số đơn theo Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ với CÙNG bộ lọc của SearchPaged — quyền như SearchPaged.</summary>
+    /// <summary>Hàng chip LỐI TẮT của danh sách đơn (decisions #94.2): số đơn theo Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ · Chưa xếp hôm nay với CÙNG bộ lọc của SearchPaged — quyền như SearchPaged.</summary>
     /// <param name="model">Lệnh tìm (cùng khoá với SearchPaged; <c>Shortcut</c> / trang / sắp bị bỏ qua).</param>
     /// <param name="ct">Mã thông báo huỷ.</param>
-    /// <returns>Chip «Tất cả» rồi năm lối tắt.</returns>
+    /// <returns>Chip «Tất cả» rồi sáu lối tắt.</returns>
     [AuthorizePermission("Index")]
     [HttpGet("Count")]
     public async Task<APIResponse<List<StatusCountDTO<EReservationShortcut>>>> Count([FromQuery] ReservationSearchPagedCommand model, CancellationToken ct)

@@ -66,7 +66,7 @@ public partial class ReservationService
 
     /// <inheritdoc />
     /// <remarks>[Rule] Hàng chip LỐI TẮT (decisions #94.2 — thay hàng chip Trạng thái; trạng thái lọc ở cột): CÙNG kiểm đầu vào và CÙNG bộ lọc của <see cref="SearchPagedAsync"/> (kể cả trạng thái của cột và tra cứu
-    /// nâng cao) TRỪ lối tắt; «Tất cả» = tổng tập lọc, rồi Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ (một đơn có thể ở nhiều lối tắt). Ngày hệ thống của khách sạn (VW-01); chưa có ⇒ ngày đồng hồ.
+    /// nâng cao) TRỪ lối tắt; «Tất cả» = tổng tập lọc, rồi Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ · Chưa xếp hôm nay (một đơn có thể ở nhiều lối tắt). Ngày hệ thống của khách sạn (VW-01); chưa có ⇒ ngày đồng hồ.
     /// [Side-effect] Chỉ đọc: VW-01 + VW-06 (đơn còn nợ) + hai câu của repository.</remarks>
     public async Task<APIResponse<List<StatusCountDTO<EReservationShortcut>>>> CountAsync(ReservationSearchPagedCommand command, CancellationToken ct = default)
     {
@@ -87,9 +87,9 @@ public partial class ReservationService
     /// <summary>Id các đơn «Còn nợ» = cột «Tổng» &gt; 0 = số dư Folio theo bảng Transaction &gt; 0 (decisions #94.6 — VW-06 GetOwingReservationIdsAsync, MỘT câu gom).</summary>
     private async Task<IReadOnlyCollection<int>> OwingIdsAsync(CancellationToken ct) => await _folioBalance.GetOwingReservationIdsAsync(ct);
 
-    /// <summary>Thứ tự chip lối tắt: Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ.</summary>
+    /// <summary>Thứ tự chip lối tắt: Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ · Chưa xếp hôm nay (decisions #130 — thêm ở CUỐI).</summary>
     private static readonly EReservationShortcut[] ShortcutOrder =
-        [EReservationShortcut.ArrivalToday, EReservationShortcut.DepartureToday, EReservationShortcut.InHouse, EReservationShortcut.OverdueHold, EReservationShortcut.Owing];
+        [EReservationShortcut.ArrivalToday, EReservationShortcut.DepartureToday, EReservationShortcut.InHouse, EReservationShortcut.OverdueHold, EReservationShortcut.Owing, EReservationShortcut.Unassigned];
 
     /// <summary>
     /// Hàm làm gì: kiểm ô lọc của danh sách đơn (R-06-01-5, -7) — từ khoá ≥ 2 ký tự sau khi cắt (≤ 100), hai khoảng ngày đủ hai đầu, không đảo, ≤ 366 ngày. Dùng CHUNG cho trang và hàng chip để hai lời gọi từ chối giống nhau.
@@ -525,6 +525,8 @@ public partial class ReservationService
             {
                 var fact = facts.GetValueOrDefault(row.Id);
                 (row.BookingStatusName, row.RoomCount, row.GuestCount, row.FolioBalance) = (fact.BookingStatusName, fact.RoomCount, fact.GuestCount, fact.FolioBalance);
+                row.RoomCodes = [.. fact.RoomCodes ?? []];   // decisions #130: dòng phụ «Phòng · Khách» của cột Lưu trú
+                row.UnassignedRoomCount = fact.UnassignedRoomCount;
                 (row.IsArrivalToday, row.IsDepartureToday) = (fact.ArrivalToday, fact.DepartureToday);
                 // Khối tiền theo bảng Transaction (decisions #94.6) — MÁY CHỦ tính, FE không cộng trừ; cột tiền phòng dự kiến đã bỏ theo dev 2026-12-04.
                 (row.ServiceAmount, row.RoomPostedAmount) = (fact.Money.Charges, fact.Money.RoomPosted);
@@ -539,13 +541,13 @@ public partial class ReservationService
     }
 
     /// <summary>Cột thêm của MỘT dòng danh sách đơn (dev 2026-12-03).</summary>
-    private readonly record struct ReservationListFact(string? BookingStatusName, int RoomCount, int GuestCount, decimal FolioBalance, bool ArrivalToday, bool DepartureToday, FolioListMoney Money);
+    private readonly record struct ReservationListFact(string? BookingStatusName, int RoomCount, int GuestCount, decimal FolioBalance, bool ArrivalToday, bool DepartureToday, FolioListMoney Money, IReadOnlyList<string> RoomCodes, int UnassignedRoomCount);
 
     /// <summary>
     /// Hàm làm gì: tính cột thêm của danh sách đơn cho CẢ TRANG (dev 2026-12-03 / 04, R-06-01-9) — Nguồn đặt phòng, số phòng-đơn còn hiệu lực + khách dự kiến, dấu Đến / Đi hôm nay (ngày hệ thống), số dư Folio (VW-06)
     /// và khối tiền theo bảng Transaction (VW-06 GetListMoneyAsync — decisions #94.6; cột tiền phòng dự kiến đã bỏ theo dev 2026-12-04).
     /// Tham số: <paramref name="items"/> — trang đơn; <paramref name="roomRows"/> — MỌI phòng-đơn của trang (đã đọc một lần); <paramref name="ct"/> — token huỷ.
-    /// Trả về: «Id đơn → cột thêm». Tác dụng phụ: số lần đọc theo lô CỐ ĐỊNH (nguồn đặt phòng, VW-06 hai lần, VW-01) — không phụ thuộc số dòng (không N+1).
+    /// Trả về: «Id đơn → cột thêm». Tác dụng phụ: số lần đọc theo lô CỐ ĐỊNH (nguồn đặt phòng, mã phòng đã gán của cả trang, VW-06 hai lần, VW-01) — không phụ thuộc số dòng (không N+1).
     /// </summary>
     private async Task<Dictionary<int, ReservationListFact>> ListFactsAsync(IReadOnlyCollection<Reservation> items, IReadOnlyCollection<ReservationRoom> roomRows, CancellationToken ct)
     {
@@ -554,24 +556,27 @@ public partial class ReservationService
         var statusIds = items.Where(x => x.BookingStatusId is not null).Select(x => x.BookingStatusId!.Value).Distinct().ToList();
         var sources = statusIds.Count == 0 ? [] : (await _bookingStatuses.GetAllAsync(x => statusIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Name);
 
-        static bool Live(ReservationRoom room) => room.Status is EReservationRoomStatus.Booked or EReservationRoomStatus.Checkin or EReservationRoomStatus.Checkout;
         var balances = await _folioBalance.GetOrderBalancesAsync([.. items.Select(x => x.Id)], ct);
         var money = await _folioBalance.GetListMoneyAsync([.. items.Select(x => x.Id)], ct);
         var day = (await _timeSystem.GetAsync(ct))?.Date.Date ?? AppClock.Now.Date;   // dấu «Đến / Đi hôm nay» theo NGÀY HỆ THỐNG (decisions #94.2 mục C); [giờ-thật] chỉ khi chưa có ngày hệ thống
 
         var byOrder = roomRows.GroupBy(x => x.ReservationId).ToDictionary(g => g.Key, g => g.ToList());
+        // Mã phòng đã gán (decisions #130): MỘT lần đọc bảng Room cho cả trang — số phòng khác nhau ≤ số phòng của khách sạn, không theo số dòng (không N+1).
+        var assignedIds = byOrder.Values.SelectMany(ReservationListRooms.Counted).Where(r => r.RoomId is not null).Select(r => r.RoomId!.Value).Distinct().ToList();
+        var codeOf = assignedIds.Count == 0 ? [] : (await _rooms.GetAllAsync(x => assignedIds.Contains(x.Id), ct)).ToDictionary(x => x.Id, x => x.Code);
         return items.ToDictionary(x => x.Id, x =>
         {
             var rooms = byOrder.GetValueOrDefault(x.Id) ?? [];
-            var live = rooms.Where(Live).ToList();
-            var counted = live.Count > 0 ? live : rooms;   // đơn đã Huỷ / NoShow hết ⇒ vẫn hiện quy mô đơn đã đặt [AI-PROPOSED decisions #94]
+            var counted = ReservationListRooms.Counted(rooms);   // đơn đã Huỷ / NoShow hết ⇒ vẫn hiện quy mô đơn đã đặt [AI-PROPOSED decisions #94]
+            var (roomCodes, unassigned) = ReservationListRooms.Summarize(rooms, codeOf);
             return new ReservationListFact(
                 x.BookingStatusId is { } sourceId ? sources.GetValueOrDefault(sourceId) : null,
                 counted.Count, counted.Sum(r => r.Adults + r.Childrens),
                 balances.GetValueOrDefault(x.Id),
                 rooms.Any(r => r.Status == EReservationRoomStatus.Booked && r.CheckInTime.Date == day),
                 rooms.Any(r => r.Status == EReservationRoomStatus.Checkin && r.CheckOutTime.Date == day),
-                money.GetValueOrDefault(x.Id) ?? new FolioListMoney(0, 0, 0, 0, 0));
+                money.GetValueOrDefault(x.Id) ?? new FolioListMoney(0, 0, 0, 0, 0),
+                roomCodes, unassigned);
         });
     }
 }

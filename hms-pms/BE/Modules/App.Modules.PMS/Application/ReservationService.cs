@@ -23,7 +23,7 @@ namespace App.Modules.PMS.Application;
 public partial class ReservationService : IReservationService
 {
     private const int MaxLookupItems = 20;
-    private static readonly string[] _sortableFields = ["Id", "CreatedDate", "UpdatedDate", "BookingReference"];
+    private static readonly string[] _sortableFields = ["Id", "CreatedDate", "UpdatedDate", "BookingReference", "Arrival"];   // Arrival = cột TÍNH (ReservationRepository.OrderByArrival)
 
     private readonly ILogger _logger;
     private readonly IReservationRepository _reservations;

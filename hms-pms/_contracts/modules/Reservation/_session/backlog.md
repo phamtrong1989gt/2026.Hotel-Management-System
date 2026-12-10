@@ -270,3 +270,12 @@ Việc vibe sắp làm và **đề xuất cho lõi** (không tự vá lõi — g
 - [ ] Chưa kiểm trên trình duyệt thật (ui-snap chỉ chụp tĩnh, không bấm nút ghi / công tắc): cảm giác không chớp khi «Tải lại» / «Lưu và thêm mới», giữ con trỏ và cuộn khi nạp lại, ô Nhóm khoá khi thiếu quyền `ChangePriceGroup`.
 - [ ] (#128) Chưa thấy trên trình duyệt thật: nhánh LỖI nạp khách của phòng (máy chủ dev không lỗi) — mới tái hiện bằng test với dịch vụ giả trả lỗi / không ok; ui-snap 129 chỉ thấy lần nạp THÀNH CÔNG (thẻ khách hiện đủ, không khung xương đứng). Dev thử ngắt API khi mở hộp đơn để xem khối «Không tải được danh sách khách» + «Thử lại».
 - [ ] (#128) `ui-design-detail.md` (mục B của N2, dòng «Giữ 5 khoá ngoài phạm vi phiếu») còn là câu LỊCH SỬ về 5 khoá `guest.err.*` nay đã xoá — giữ làm vết; sửa nếu dev muốn tài liệu không nhắc khoá đã mất.
+
+## Đợt #130 (2026-12-10 — danh sách đơn: 4 chỉnh nhỏ; decisions #130) — việc còn lại
+
+- [x] (#131) Mục 3 sắp xếp theo cột «Lưu trú»: ĐÃ LÀM theo phương án chỉ mục (decisions #131). Còn: xuất lại baseline / schema.current.sql theo quy trình dự án; môi trường khác chạy script `2026-12-10_reservation-room-chi-muc-sap-ngay-den.sql`; chưa đo thời gian sắp trên dữ liệu lớn.
+- [ ] **Khởi động lại API PMS (5701)** (việc của dev) để thấy `roomCodes` / `unassignedRoomCount` và chip «Chưa xếp hôm nay» trên màn thật; ảnh ui-snap chụp lúc API CŨ chỉ thấy dòng cũ «N phòng · M khách» và hàng chip 5 lối tắt. Sau khi khởi động lại: chụp lại 1366 + 1920 danh sách (`.local/ui-snap/130-danh-sach-4-chinh`) để xem dòng «N chưa xếp · P101, P102 +1 · 12 khách» cắt «…» ở 168 px.
+- [ ] Dev xem ảnh 1366 sau khi có dữ liệu thật: nếu cắt «…» quá sớm thì nới cột «Lưu trú» (kèm khai `WIDTH-OK` đúng luật gate, không làm cột «Số dư Folio» bị cắt) — hiện CHƯA nới.
+- [ ] `FE/scripts/tests/folio-money-path.test.mjs` (module Folio, không sửa ở đây) còn nói «Count trả năm lối tắt»; nay Count trả sáu — test vẫn xanh vì `pickerCounts` lọc theo danh sách id của màn chọn đơn. Báo phiên Folio sửa câu mô tả khi tiện.
+- [ ] Hai phòng-đơn của MỘT đơn cùng gán một phòng thật (khác kỳ) hiện mã hai lần ở dòng phụ (không khử trùng để «+N» khớp `roomCount`) — hiếm; dev quyết có khử trùng không.
+- [ ] (rà #130) `ReservationListRooms.NaturalKey` trùng bản `private` ở `DeclarationService.GuestList.cs` (module Declaration — không sửa ở đợt này): cho Declaration gọi hàm public rồi bỏ bản riêng, để hai màn không sắp mã phòng khác nhau.

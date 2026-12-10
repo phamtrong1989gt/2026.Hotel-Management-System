@@ -88,11 +88,11 @@ public sealed class ReservationListTests : IDisposable
 
         chips.Status.Should().BeTrue(r.Errors + chips.Message);
         chips.Data.Select(x => ((int?)x.Status, x.Count)).Should().Equal(
-            new (int?, int)[] { (null, 6), (1, 1), (2, 1), (3, 2), (4, 1), (5, 1) },
-            "«Tất cả» = 6 đơn của khách sạn; Đến 1 · Đi 1 · Đang ở 2 (đơn đi hôm nay cũng đang ở) · Tạm giữ quá hạn 1 · Còn nợ 1; lối tắt đang bật KHÔNG thu hẹp số");
+            new (int?, int)[] { (null, 6), (1, 1), (2, 1), (3, 2), (4, 1), (5, 1), (6, 1) },
+            "«Tất cả» = 6 đơn của khách sạn; Đến 1 · Đi 1 · Đang ở 2 (đơn đi hôm nay cũng đang ở) · Tạm giữ quá hạn 1 · Còn nợ 1 · Chưa xếp hôm nay 1 (đơn đến hôm nay, chưa gán phòng); lối tắt đang bật KHÔNG thu hẹp số");
 
         var onlyCheckin = await r.Service.CountAsync(new ReservationSearchPagedCommand { Status = [EReservationRoomStatus.Checkin] });
-        onlyCheckin.Data.Select(x => x.Count).Should().Equal(new[] { 2, 0, 1, 2, 0, 0 }, "lọc Trạng thái ở cột (bộ tìm lõi) áp vào số lối tắt");
+        onlyCheckin.Data.Select(x => x.Count).Should().Equal(new[] { 2, 0, 1, 2, 0, 0, 0 }, "lọc Trạng thái ở cột (bộ tìm lõi) áp vào số lối tắt");
     }
 
     [Fact]

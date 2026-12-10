@@ -26,9 +26,9 @@ screens:
     ui: { goal: "Tìm và mở đơn đặt phòng của khách sạn đang mở.", emphasis: [bookingReference, status] }
     filterRow: true
     # ĐỔI 2026-12-03 theo dev (decisions #94 / #94.1 / #94.2 — bộ cột chốt): CHUẨN DANH SÁCH CỦA LÕI — ô lọc ở cột + «Tra cứu nâng cao» (BE SearchBuilder trả searchFilter) + tiêu chí riêng ngăn
-    # «Bộ lọc» (keyword · roomCode · guestName · departureFrom/To — trải bảng con, lõi chưa mô tả được: GAP); hàng chip của lõi = LỐI TẮT (shortcut 1…5, GET Count theo ngày hệ thống);
+    # «Bộ lọc» (keyword · roomCode · guestName · departureFrom/To — trải bảng con, lõi chưa mô tả được: GAP); hàng chip của lõi = LỐI TẮT (shortcut 1…6, GET Count theo ngày hệ thống; 6 «Chưa xếp hôm nay» thêm 2026-12-10, decisions #130);
     # Ngày đặt / ngày trả lọc ở tra cứu nâng cao / ngăn «Bộ lọc» vì lõi chưa có ô lọc khoảng ngày dạng gọn (GAP — phiếu đề nghị); tác vụ dòng MỘT nút theo tình huống + ⋮; Xuất Excel theo bộ lọc.
-    statusChips: { none: true, reason: "Hàng chip của lõi dùng cho LỐI TẮT nghiệp vụ (tham số shortcut — Đến / Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ, GET Count); Trạng thái lọc bằng ô chọn ở cột (decisions #94.2). Khoá statusChips chưa mô tả được chip không phải cột (GAP)" }
+    statusChips: { none: true, reason: "Hàng chip của lõi dùng cho LỐI TẮT nghiệp vụ (tham số shortcut — Đến / Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ · Chưa xếp hôm nay, GET Count); Trạng thái lọc bằng ô chọn ở cột (decisions #94.2). Khoá statusChips chưa mô tả được chip không phải cột (GAP)" }
     uses: [SearchPaged, Count, Export, SearchPartners, SearchPartnerGroups, GetFormContext, GetOverdueHoldCount]   # GetOverdueHoldCount: giữ cho bên gọi cũ — lưới dùng lối tắt «Tạm giữ quá hạn» của Count
     columns:
       # BỘ CỘT GỌN (dev chốt 2026-12-08, decisions #119): 6 cột hiện vừa khổ 1366; thông tin phụ thành dòng nhỏ trong ô; cột đã gộp ẨN mặc định, GIỮ ô lọc, bật lại ở «Cấu hình cột».
@@ -36,8 +36,8 @@ screens:
       - { field: status, cell: pill, key: EReservationRoomStatus, find: select, filterParam: status, multi: true, sortable: false, width: 116 }   # chọn NHIỀU; dòng phụ Đến / Đi hôm nay
       - { field: ordererFullName, cell: text, find: text, width: 168 }   # icon khách đoàn; dòng phụ điện thoại · Tên đặt phòng; ô lọc khớp tên HOẶC SĐT
       - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, multi: true, width: 150 }   # dòng phụ nhóm đối tác khi khác tên
-      - { field: arrival, cell: text, find: dateRange, width: 168 }   # «Lưu trú» (Nhận → Trả · đêm; dòng phụ Phòng · Khách); ô lọc ngày dạng gọn
-      - { field: totalAmount, cell: price, align: right, width: 216 }   # «Số dư Folio»; dòng phụ «DV x · Đã thu y» (Đã thu hiện số dương)
+      - { field: arrival, cell: text, find: dateRange, width: 168 }   # «Lưu trú» (Nhận → Trả · đêm; dòng phụ MỘT dòng «N chưa xếp» (cảnh báo, đứng đầu) · «P101, P102 +N» · «12 khách» — #130, rộng 168 giữ; đơn Huỷ / Không đến hoặc API cũ giữ «N phòng · M khách»); ô lọc ngày dạng gọn; sắp được theo ngày nhận sớm nhất (sortBy=arrival — decisions #131)
+      - { field: totalAmount, cell: price, align: right, width: 216 }   # «Số dư Folio»; âm (khách trả dư) viết «Dư x» (#130, xanh + tooltip «Khách đang dư»); dòng phụ «DV x · Đã thu y» (Đã thu hiện số dương)
       - { field: createdDate, cell: createdDate, width: 105, hidden: true }
       - { field: isVisitors, cell: text, find: bool, align: center, width: 108, hidden: true }
       - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, filterParam: partnerGroupId, multi: true, width: 130, hidden: true }

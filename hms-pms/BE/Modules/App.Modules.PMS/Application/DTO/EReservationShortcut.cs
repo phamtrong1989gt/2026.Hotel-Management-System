@@ -20,4 +20,7 @@ public enum EReservationShortcut
 
     /// <summary>Còn nợ: «Còn lại» của danh sách &gt; 0 (tiền phòng dự kiến + dịch vụ − đã thu − công nợ đối tác — decisions #94.5; CÙNG định nghĩa cột).</summary>
     Owing = 5,
+
+    /// <summary>Chưa xếp hôm nay (dev chốt 2026-12-10, decisions #130): có phòng-đơn Booked CHƯA gán phòng (<c>RoomId</c> null) nhận trong NGÀY HỆ THỐNG — cùng ngày với <see cref="ArrivalToday"/>; MỘT vị từ cho cả lọc và đếm.</summary>
+    Unassigned = 6,
 }

@@ -1599,6 +1599,9 @@
       "stayDay": "{{from}} → {{to}} · {{n}} đêm",
       "stayHour": "{{from}} · {{n}} giờ",
       "roomsGuests": "{{rooms}} phòng · {{guests}} khách",
+      "guestsOnly": "{{guests}} khách",
+      "unassignedRooms": "{{n}} chưa xếp",
+      "creditText": "Dư {{v}}",
       "hourlyTip": "Có phòng thuê theo giờ — tiền giờ chưa tính vào Tiền phòng",
       "balanceOwing": "Khách còn nợ",
       "balanceCredit": "Khách đang dư (đã cọc / trả trước)",
@@ -1609,7 +1612,8 @@
         "departureToday": "Đi hôm nay",
         "inHouse": "Đang ở",
         "overdueHold": "Tạm giữ quá hạn",
-        "owing": "Còn nợ"
+        "owing": "Còn nợ",
+        "unassigned": "Chưa xếp hôm nay"
       },
       "primary": {
         "checkIn": "Check-in",

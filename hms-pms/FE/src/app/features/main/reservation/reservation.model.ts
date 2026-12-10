@@ -33,6 +33,11 @@ export interface ReservationDTO {
    * khách dự kiến (NL + TE) · tiền phòng dự kiến (= RoomPlanned của GetMoneySummary) · có phòng theo giờ · số dư Folio (VW-06, > 0 còn phải thu). Tuỳ chọn: bản API cũ chưa trả.
    */
   bookingStatusName?: string | null; roomCount?: number | null; guestCount?: number | null; folioBalance?: number | null;
+  /**
+   * decisions #130 (dev 2026-12-10, dòng phụ «Phòng · Khách» của cột Lưu trú): mã phòng thật của các phòng-đơn ĐÃ gán, cùng phạm vi `roomCount`, sắp tự nhiên, máy chủ cắt tối đa 10 mã ·
+   * số phòng-đơn còn hiệu lực CHƯA gán phòng. Tuỳ chọn: bản API cũ chưa trả ⇒ cột giữ dòng «N phòng · M khách».
+   */
+  roomCodes?: string[] | null; unassignedRoomCount?: number | null;
   /** decisions #94.2: dấu «Đến hôm nay» / «Đi hôm nay» theo ngày hệ thống (nút chính Check-in); tên trạng thái SRS (tệp xuất). */
   isArrivalToday?: boolean | null; isDepartureToday?: boolean | null; statusName?: string | null;
   /** decisions #94.6 — khối tiền theo bảng Transaction do MÁY CHỦ tính (giữ dấu sổ): Tổng tiền dịch vụ (gồm tiền phòng đã ghi) · Tổng tiền đã thu (cọc · công nợ đối tác) · Tổng = DV + Đã thu. */

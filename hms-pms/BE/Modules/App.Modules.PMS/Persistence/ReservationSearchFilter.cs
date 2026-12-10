@@ -57,7 +57,7 @@ public sealed class ReservationSearchFilter
     /// <summary>Ô lọc cột «Hôm nay»: 1 Đến hôm nay · 2 Đi hôm nay (VÀ với mọi điều kiện khác); null = không lọc.</summary>
     public int? TodayKind { get; set; }
 
-    /// <summary>Ngày hệ thống của khách sạn (phần ngày) cho lối tắt Đến / Đi hôm nay.</summary>
+    /// <summary>Ngày hệ thống của khách sạn (phần ngày) cho lối tắt Đến / Đi hôm nay và Chưa xếp hôm nay.</summary>
     public DateTime SystemDate { get; set; }
 
     /// <summary>Giờ hiện tại (UTC+7) cho lối tắt Tạm giữ quá hạn.</summary>

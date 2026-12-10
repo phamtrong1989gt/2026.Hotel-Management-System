@@ -1,7 +1,7 @@
 // reservation.component.ts — M1 «Danh sách đơn đặt phòng» (list; F-06-01 R-06-01-3…10; dev chốt 2026-12-03 — decisions #94 / #94.1 / #94.2). Route `reservation`.
 // CHUẨN DANH SÁCH CỦA LÕI: ô lọc ở cột (Mã · Trạng thái · Người đặt · Đối tác · Lưu trú = khoảng ngày nhận; cột ẩn giữ ô lọc riêng — #119) + «Tra cứu nâng cao» của hàng công cụ lõi (máy chủ trả danh sách trường lọc —
 // BE dùng SearchBuilder) + tiêu chí riêng trong ngăn «Bộ lọc» (từ khoá mọi trường, số phòng, khách đang ở, khoảng ngày trả — lõi chưa mô tả được trường của bảng con) + hàng chip LỐI TẮT có số
-// (Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ — GET Count, theo ngày hệ thống). Nút chính của dòng theo tình huống (Check-in / Thu tiền / Xem), bấm dòng mở hộp chi tiết, xuất Excel theo bộ lọc.
+// (Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ · Chưa xếp hôm nay — GET Count, theo ngày hệ thống). Nút chính của dòng theo tình huống (Check-in / Thu tiền / Xem), bấm dòng mở hộp chi tiết, xuất Excel theo bộ lọc.
 import { ChangeDetectionStrategy, Component, Injector, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SharedModule } from '@ui/shared.module';
@@ -14,7 +14,7 @@ import { RESERVATION_PAGE_SIZE, RESERVATION_ROLE_ACTIONS, ReservationDTO } from 
 import { ReservationService } from './reservation.service';
 import { gridContextAction, listQuery } from './reservation.ui.util';
 import {
-  RESERVATION_SHORTCUTS, RESERVATION_STATUS_PILL, balanceView, bookingNameLine, collectedText, ordererLine, signedMoneyText, totalView, countQuery, keywordState, moneyText, partnerGroupLine, roomsGuestsParams, rowPrimary, shortcutOptions, statusOptions, stayParams,
+  RESERVATION_SHORTCUTS, RESERVATION_STATUS_PILL, balanceView, bookingNameLine, collectedText, listTotalView, ordererLine, signedMoneyText, countQuery,keywordState, moneyText, partnerGroupLine, roomsLine, rowPrimary, shortcutOptions, statusOptions, stayParams,
 } from './reservation.list.util';
 import { ReservationDetailComponent } from './detail/reservation-detail.component';
 import { ReservationCreateFormComponent } from './create/reservation-create-form.component';
@@ -58,8 +58,8 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
     // Người đặt: dòng phụ = điện thoại (+ Tên đặt phòng khi khác tên); ô lọc khớp CẢ tên lẫn SĐT (BE — decisions #94.4).
     col('ordererFullName', { width: '168px', sortable: false, cell: cellText(), find: findText() }),
     col('partnerName', { width: '150px', sortable: false, cell: cellText(), find: { ...findSelectApi('api/main/Reservation/SearchPartners', { value: 'id', label: 'name', param: 'partnerId', multi: true }) } }),
-    // Lưu trú = Nhận → Trả · số đêm (thuê giờ: giờ nhận · số giờ); dòng phụ Phòng · Khách. Ô lọc khoảng ngày NHẬN dạng gọn.
-    col('arrival', { label: 'reservation.list.colStay', width: '168px', sortable: false, cell: cellText(), find: findDateRange({ compact: true }) }),
+    // Lưu trú = Nhận → Trả · số đêm (thuê giờ: giờ nhận · số giờ); dòng phụ Phòng · Khách. Ô lọc khoảng ngày NHẬN dạng gọn. Sắp được theo ngày NHẬN (decisions #131).
+    col('arrival', { label: 'reservation.list.colStay', width: '168px', cell: cellText(), find: findDateRange({ compact: true }) }),
     // «Số dư Folio» (MÁY CHỦ tính từ bảng Transaction — decisions #94.6); dòng phụ «DV x · Đã thu y».
     col('totalAmount', { label: 'reservation.grid.colFolio', width: '216px', sortable: false, align: 'right', cell: cellText() }),
     // ── Cột đã gộp (ẩn mặc định) ──
@@ -98,11 +98,13 @@ export class ReservationComponent extends BaseMainModuleComponent<ReservationDTO
   // Hàm thuần dùng ở mẫu (reservation.list.util.ts).
   readonly bookingNameLine = bookingNameLine;
   readonly partnerGroupLine = partnerGroupLine;
-  readonly roomsGuestsParams = roomsGuestsParams;
   readonly stayParams = stayParams;
   readonly moneyText = moneyText;
   readonly balanceView = balanceView;
-  readonly totalView = totalView;
+  /** Cột «Số dư Folio» của danh sách: số âm viết «Dư x» (decisions #130). */
+  readonly listTotalView = (value: number | null | undefined) => listTotalView(value, (key, params) => this.translate.instant(key, params));
+  /** Dòng phụ «Phòng · Khách» của cột Lưu trú: mã phòng · «N chưa xếp» · số khách (decisions #130). */
+  readonly roomsLineOf = (row: ReservationDTO) => roomsLine(row, (key, params) => this.translate.instant(key, params));
   readonly signedMoneyText = signedMoneyText;
   readonly collectedText = collectedText;
   readonly ordererLine = ordererLine;

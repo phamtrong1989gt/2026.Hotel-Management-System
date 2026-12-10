@@ -1,6 +1,6 @@
 // =============================================================================
 // reservation-list.test.mjs — canh trang DANH SÁCH đơn đặt phòng (F-06-01 M1; dev chốt 2026-12-03 — decisions #94 / #94.1 / #94.2):
-//   (1) HÀM THUẦN `reservation.list.util.ts`: pill trạng thái đủ 5 giá trị (MỘT bảng với hộp chi tiết) · lối tắt 5 mã khớp BE · số dư màu (>0 warn «Khách còn nợ» · <0 success «−» «Khách đang dư» · 0 muted) ·
+//   (1) HÀM THUẦN `reservation.list.util.ts`: pill trạng thái đủ 5 giá trị (MỘT bảng với hộp chi tiết) · lối tắt 6 mã khớp BE (đợt #130 thêm «Chưa xếp hôm nay»; dòng phụ phòng, «Dư» ở số dư: xem reservation-list-130.test.mjs) · số dư màu (>0 warn «Khách còn nợ» · <0 success «−» «Khách đang dư» · 0 muted) ·
 //       «Lưu trú» (đêm / giờ) · cột gộp chỉ hiện dòng phụ khi KHÁC tên · tiền theo bộ định dạng LÕI · nút chính của dòng theo tình huống · tham số Count chuẩn hoá như lượt tìm.
 //   (2) NỐI DÂY: CHUẨN DANH SÁCH CỦA LÕI — ô lọc ở cột (Mã · Trạng thái · Người đặt · Điện thoại · Đoàn · Đối tác · Lưu trú), «Tra cứu nâng cao» (BE SearchBuilder + nhãn trường không cột),
 //       tiêu chí riêng ngăn «Bộ lọc», hàng chip LỐI TẮT (initStatusChips param shortcut), KHÔNG ô tìm tự dựng; bộ cột GỌN (decisions #119): dòng phụ trong ô, cột đã gộp ẩn, bảng vừa khổ 1366 (độ rộng THẬT tính bằng hàm lõi); Xuất Excel theo bộ lọc;
@@ -69,11 +69,11 @@ test('Pill trạng thái map ĐỦ 5 giá trị (icon + chữ + tông); hộp ch
   assert.match(detail, /statusIcon\(status: number\): string \{ return statusIconName\(status\) \|\| 'help'; \}/);
 });
 
-test('Lối tắt: 5 mã khớp EReservationShortcut của BE, nhãn vi / en; nút chính của dòng theo tình huống', () => {
-  assert.deepEqual(u.RESERVATION_SHORTCUTS.map((s) => s.id), [1, 2, 3, 4, 5]);
+test('Lối tắt: 6 mã khớp EReservationShortcut của BE (đợt #130 thêm «Chưa xếp hôm nay» = 6 ở CUỐI), nhãn vi / en; nút chính của dòng theo tình huống', () => {
+  assert.deepEqual(u.RESERVATION_SHORTCUTS.map((s) => s.id), [1, 2, 3, 4, 5, 6]);
   const be = raw(BE, 'Application', 'DTO', 'EReservationShortcut.cs');
-  for (const [name, id] of [['ArrivalToday', 1], ['DepartureToday', 2], ['InHouse', 3], ['OverdueHold', 4], ['Owing', 5]]) assert.match(be, new RegExp(`${name} = ${id},`));
-  assert.deepEqual(u.shortcutOptions(tVi).map((o) => o.name), ['Đến hôm nay', 'Đi hôm nay', 'Đang ở', 'Tạm giữ quá hạn', 'Còn nợ']);
+  for (const [name, id] of [['ArrivalToday', 1], ['DepartureToday', 2], ['InHouse', 3], ['OverdueHold', 4], ['Owing', 5], ['Unassigned', 6]]) assert.match(be, new RegExp(`${name} = ${id},`));
+  assert.deepEqual(u.shortcutOptions(tVi).map((o) => o.name), ['Đến hôm nay', 'Đi hôm nay', 'Đang ở', 'Tạm giữ quá hạn', 'Còn nợ', 'Chưa xếp hôm nay']);
   for (const s of u.RESERVATION_SHORTCUTS) assert.ok(lookup(en, `reservation.list.shortcut.${s.key}`)?.trim(), `en shortcut.${s.key}`);
   assert.equal(u.rowPrimary({ isArrivalToday: true, folioBalance: 500 }, { checkIn: true, folio: true }), 'checkIn', 'đến hôm nay ⇒ Check-in trước');
   assert.equal(u.rowPrimary({ isArrivalToday: true, folioBalance: 500 }, { checkIn: false, folio: true }), 'collect', 'không quyền Check-in ⇒ còn nợ thì Thu tiền');
@@ -92,7 +92,7 @@ test('Khối tiền theo Transaction: Tổng tiền dịch vụ (tooltip tiền 
   const h = html();
   assert.match(h, /@case \('serviceAmount'\) \{[\s\S]*?'reservation\.list\.serviceTip' \| translate: \{ room: signedMoneyText\(element\.roomPostedAmount\) \}[\s\S]*?\{\{ signedMoneyText\(element\.serviceAmount\) \}\}/);
   assert.match(h, /@case \('paidAmount'\) \{[\s\S]*?'reservation\.list\.paidTip' \| translate: \{ deposit: signedMoneyText\(element\.depositAmount \?\? 0\), receivable: signedMoneyText\(element\.receivableAmount \?\? 0\) \}[\s\S]*?\{\{ signedMoneyText\(element\.paidAmount\) \}\}/);
-  assert.match(h, /@case \('totalAmount'\) \{\s*@let total = totalView\(element\.totalAmount\);\s*<span class="g-stack">\s*<span class="g-num g-text--strong" \[ngClass\]="total\.cls" \[matTooltip\]="total\.tipKey \? \(total\.tipKey \| translate\) : ''">\{\{ total\.text \}\}<\/span>/);
+  assert.match(h, /@case \('totalAmount'\) \{\s*@let total = listTotalView\(element\.totalAmount\);\s*<span class="g-stack">\s*<span class="g-num g-text--strong" \[ngClass\]="total\.cls" \[matTooltip\]="total\.tipKey \? \(total\.tipKey \| translate\) : ''">\{\{ total\.text \}\}<\/span>/);
   assert.doesNotMatch(h, /element\.(serviceAmount|paidAmount|totalAmount) *[+-]/, 'FE không tự cộng trừ tiền');
   assert.doesNotMatch(h, /roomAmount|remainingAmount/, 'tiền phòng dự kiến / Còn lại đã bỏ');
   assert.match(code(raw(DIR, 'detail', 'reservation-detail.component.ts')), /get balanceShown\(\) \{ return totalView\(this\.moneyFailed \? null : this\.moneySummary\?\.balance \?\? 0\); \}/, 'dải đầu hộp chi tiết = cột Tổng');

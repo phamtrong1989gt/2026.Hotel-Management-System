@@ -44,9 +44,12 @@ export function statusOptions(t: (key: string) => string): { id: number; name: s
 
 // ───────────────────────────── Lối tắt nghiệp vụ (hàng chip của lõi — decisions #94.2) ─────────────────────────────
 
-/** Lối tắt (khớp `EReservationShortcut` của BE — so SỐ): Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ. */
+/**
+ * Lối tắt (khớp `EReservationShortcut` của BE — so SỐ): Đến hôm nay · Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ · Chưa xếp hôm nay (6 — decisions #130: Booked + chưa gán phòng + nhận trong ngày hệ thống;
+ * thêm ở CUỐI hàng chip).
+ */
 export const RESERVATION_SHORTCUTS: readonly { id: number; key: string }[] = [
-  { id: 1, key: 'arrivalToday' }, { id: 2, key: 'departureToday' }, { id: 3, key: 'inHouse' }, { id: 4, key: 'overdueHold' }, { id: 5, key: 'owing' },
+  { id: 1, key: 'arrivalToday' }, { id: 2, key: 'departureToday' }, { id: 3, key: 'inHouse' }, { id: 4, key: 'overdueHold' }, { id: 5, key: 'owing' }, { id: 6, key: 'unassigned' },
 ];
 
 /** Danh mục cho hàng chip lối tắt (`initStatusChips` → `StatusOption[]`), nhãn `reservation.list.shortcut.<khoá>`. Tham số: `t` hàm dịch. Tác dụng phụ: không. */
@@ -96,6 +99,51 @@ export function partnerGroupLine(row: Pick<ReservationDTO, 'partnerName' | 'part
 /** Tham số dịch của ô «Phòng · Khách» (`reservation.list.roomsGuests`); API cũ chưa trả số ⇒ null (ô hiện «—»). */
 export function roomsGuestsParams(row: Pick<ReservationDTO, 'roomCount' | 'guestCount'>): { rooms: number; guests: number } | null {
   return typeof row.roomCount === 'number' ? { rooms: row.roomCount, guests: row.guestCount ?? 0 } : null;
+}
+
+/** Hàm dịch có tham số (`translate.instant` của ứng dụng; test truyền hàm giả) — util thuần không import Angular. */
+export type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
+
+/** Số mã phòng hiện ở dòng phụ của cột Lưu trú; phần đã xếp còn lại thành «+N». */
+export const ROOMS_LINE_SHOWN = 2;
+
+/** Dòng phụ «Phòng · Khách» của cột Lưu trú: phần đầu (cảnh báo), phần còn lại, tooltip đủ. */
+export interface RoomsLineView {
+  /** «N chưa xếp» (tông cảnh báo) — đứng ĐẦU dòng nên khi hẹp bị cắt SAU CÙNG; null khi không có phòng chưa xếp. */
+  lead: string | null;
+  /** Phần còn lại: «P101, P102 +1 · 12 khách» (hoặc «N phòng · M khách» ở dòng cũ). */
+  rest: string;
+  /** Tooltip (thuộc tính title của phần tử bị cắt «…»): chưa xếp · mọi mã máy chủ trả (cắt thì «…») · khách. */
+  title: string;
+}
+
+/**
+ * Dòng phụ «Phòng · Khách» của cột Lưu trú (dev chốt 2026-12-10 — decisions #130): `P101, P102 +1 · 12 khách`. Hiện tối đa {@link ROOMS_LINE_SHOWN} mã đầu của `roomCodes`; «+N» = `roomCount − unassignedRoomCount − số mã hiện`
+ * (số phòng ĐÃ xếp còn lại); có phòng chưa xếp ⇒ «N chưa xếp» đứng ĐẦU (ưu tiên khi hẹp: chưa xếp → mã phòng → số khách; cả dòng cắt «…» ở cuối và có title). Giữ dòng cũ «N phòng · M khách» khi bản API cũ chưa trả
+ * `roomCodes`, khi đơn không còn phòng-đơn hiệu lực (Huỷ / Không đến — mọi phòng-đơn đã bị đếm lại) hoặc khi không có mã lẫn phòng chưa xếp. Thiếu `roomCount` ⇒ null (không dòng phụ). Tác dụng phụ: không.
+ */
+export function roomsLine(row: Pick<ReservationDTO, 'status' | 'roomCount' | 'guestCount' | 'roomCodes' | 'unassignedRoomCount'>, t: TranslateFn): RoomsLineView | null {
+  const legacy = roomsGuestsParams(row);
+  if (!legacy) return null;
+  const codes = Array.isArray(row.roomCodes) ? row.roomCodes : null;
+  const unassigned = Math.max(0, row.unassignedRoomCount ?? 0);
+  const live = row.status !== RESERVATION_STATUS.Cancel && row.status !== RESERVATION_STATUS.NoShow;
+  if (!codes || !live || (codes.length === 0 && unassigned === 0)) {
+    const text = t('reservation.list.roomsGuests', legacy);
+    return { lead: null, rest: text, title: text };
+  }
+  const shown = codes.slice(0, ROOMS_LINE_SHOWN);
+  const assigned = Math.max(0, legacy.rooms - unassigned);
+  const more = Math.max(0, assigned - shown.length);
+  const guests = t('reservation.list.guestsOnly', { guests: legacy.guests });
+  const codesText = shown.length ? shown.join(', ') + (more > 0 ? ` +${more}` : '') : '';
+  const lead = unassigned > 0 ? t('reservation.list.unassignedRooms', { n: unassigned }) : null;
+  const allCodes = codes.length ? codes.join(', ') + (codes.length < assigned ? ' …' : '') : '';
+  return {
+    lead,
+    rest: [codesText, guests].filter((x) => x).join(' · '),
+    title: [lead, allCodes, guests].filter((x) => x).join(' · '),
+  };
 }
 
 /** Đọc chuỗi ngày giờ của API (giờ địa phương, không «Z») thành Date; sai ⇒ null. */
@@ -156,6 +204,17 @@ export function collectedText(value: number | null | undefined): string {
 /** Cột «Tổng» của khối tiền (decisions #94.6 — số MÁY CHỦ tính: Tổng tiền dịch vụ + Tổng tiền đã thu = số dư Folio): CÙNG màu / dấu trừ với {@link balanceView}, tooltip dương «Khách còn phải trả»; dải đầu hộp chi tiết dùng CÙNG hàm. */
 export function totalView(value: number | null | undefined): BalanceView {
   return balanceView(value, 'reservation.list.remainingOwe');
+}
+
+/**
+ * Cột «Số dư Folio» CHỈ của DANH SÁCH đơn (dev chốt 2026-12-10 — decisions #130): như {@link totalView} nhưng số ÂM (khách trả dư) viết «Dư 950.000» (khoá `reservation.list.creditText`) thay cho «−950.000»;
+ * giữ tông success + tooltip «Khách đang dư». Số dương (còn thu) và 0 giữ nguyên. KHÔNG đổi {@link totalView} / {@link balanceView} — dải đầu hộp chi tiết và màn khác vẫn dùng dấu «−».
+ * Tham số: `value` số dư; `t` hàm dịch. Tác dụng phụ: không.
+ */
+export function listTotalView(value: number | null | undefined, t: TranslateFn): BalanceView {
+  const view = totalView(value);
+  if (typeof value === 'number' && Number.isFinite(value) && value < 0) return { ...view, text: t('reservation.list.creditText', { v: moneyText(-value) }) };
+  return view;
 }
 
 /** Dòng phụ của cột «Người đặt» (decisions #94.4): điện thoại (cột riêng đã gộp vào đây) · Tên đặt phòng khi khác tên; không có gì ⇒ null. */

@@ -396,7 +396,7 @@ Tự kiểm các dòng yêu cầu còn sống (số dòng theo `ui-design.md` 9.
 
 | Khối | Vị trí | Nội dung | Thấy không cuộn 1366×768? | Ca vẽ trong mẫu | Ví dụ doc-v3 |
 |---|---|---|---|---|---|
-| M1 chip lối tắt | trên lưới | 5 lối tắt + Tất cả, có số | Có | loading, loc-rong | `chips/status-chips-multi` |
+| M1 chip lối tắt | trên lưới | 6 lối tắt + Tất cả (thêm «Chưa xếp hôm nay» 2026-12-10, #130), có số | Có | loading, loc-rong | `chips/status-chips-multi` |
 | M1 lưới | thân | 7 cột dữ liệu gọn | Có (cuộn dọc) | empty, loc-rong, loading, error, locked, long, nhieu, cot-day-du | `table/table-core-host`, `table/table-find-cells` |
 | M2 đầu hộp | hàng 1 | tiêu đề, badge, nút cấp đơn | Có | locked | `dialog-parts/dialog-parts-title-suffix`, `toolbar/g-header-actions` |
 | M2 dải | dưới đầu hộp | 8 ô | Có | loading, debt, an-danh, loi-tien | `dialog-parts/dialog-parts-summary-band` |
@@ -418,7 +418,7 @@ Kết luận: **KHỚP** (bản mẫu = màn thật) · **CÓ DUYỆT** (lệch 
 | Phần tử | SRS (M06-F01) | Bản mẫu | Màn thật | Kết luận |
 |---|---|---|---|---|
 | Thêm mới, menu ⋮ đầu trang (Xuất, Tải lại, Xoá lọc, Cấu hình cột) | Nút Thêm mới | như thật (mục menu không chạy); thiếu quyền ghi ẩn Thêm / Xuất | — | KHỚP (Xuất danh sách: CÓ DUYỆT UI-06-01-6) |
-| Hàng chip lối tắt | Ô Trạng thái; tạm giữ quá hạn (BR-M06-229) | 5 lối tắt; Trạng thái lọc ở cột | như mẫu | CÓ DUYỆT (#94.2, UI-06-01-3/-7) |
+| Hàng chip lối tắt | Ô Trạng thái; tạm giữ quá hạn (BR-M06-229) | 6 lối tắt (thêm «Chưa xếp hôm nay», #130); Trạng thái lọc ở cột | như mẫu | CÓ DUYỆT (#94.2, UI-06-01-3/-7) |
 | Ô tìm · ngăn bộ lọc riêng (từ khoá, số phòng, tên khách, ngày trả) · hộp lỗi lọc | Ô Tìm kiếm | ô lọc ở cột + nút «Bộ lọc nâng cao» (không dựng ngăn) | đủ | CÓ DUYỆT (UI-06-01-2); ngăn và hộp lỗi: KHÔNG VẼ |
 | Lọc ngày nhận | khoảng ngày (BR-M06-202) | ô khoảng ngày dạng GỌN ở cột Lưu trú (156 px) | ô đầy đủ 200 px | THEO V3-3 |
 | Mã đặt phòng + icon tạm giữ | BR-M06-015 | thêm dòng «Đặt dd/MM HH:mm» | chỉ mã | THEO V3-3 |
@@ -1095,3 +1095,14 @@ Test: `FE/scripts/tests/reservation-smooth-load-110.test.mjs` (hành vi `reloadV
 | «Chốt theo đề xuất» (2026-12-09, sau khi ghép) | — (sửa thẳng màn thật, #121c) | xem tất cả đêm: ô giá bảng để trắng (xám = hôm nay hoặc ngoài lưu trú); đang Sửa giá thì ẩn cột «Nhận / Trả» |
 
 Khi áp (#121) thấy trên ảnh màn thật (cùng như bản mẫu): ở 1366 xem «tất cả đêm», lúc chưa cuộn chỉ MỘT cột đêm thấy trọn (cuộn qua cột «Nhận / Trả» thì được hai) — khác vế «≥ 2 đêm» của #114; ngưỡng ghim 4 cột cuối đổi từ 1154 thành 1270 px khung lưới.
+
+### v3.11 — danh sách đơn: 4 chỉnh nhỏ (dev chốt 2026-12-10, decisions #130)
+
+Chỉ màn M1 «Danh sách đơn đặt phòng» (khổ 1366 đang vừa sát: KHÔNG thêm cột, KHÔNG đổi sang thẻ, cột «Lưu trú» giữ 168 px). Chỉ lớp lõi `g-*`; module Reservation cấm SCSS riêng. Xong cả bốn mục (mục 3 làm sau cùng ngày, khi dev đồng ý thêm chỉ mục — decisions #131).
+
+| # | Chỉnh | Làm gì | Ghi chú |
+|---|---|---|---|
+| 1 | Số phòng cụ thể ở dòng phụ cột «Lưu trú» | MỘT dòng: `P101, P102 +1 · 12 khách` — hiện tối đa 2 mã đầu; «+N» = `roomCount − unassignedRoomCount − số mã hiện`; có phòng chưa xếp ⇒ **«N chưa xếp»** tông cảnh báo `g-text--warn` đứng ĐẦU dòng (thứ tự ưu tiên khi hẹp: chưa xếp → mã phòng → số khách — dòng cắt «…» ở cuối nên chưa xếp bị cắt sau cùng); phần cắt đọc đủ ở `title` (mọi mã máy chủ trả, cắt thì «…»). Đơn Huỷ / Không đến (không còn phòng-đơn hiệu lực) và bản API cũ giữ «N phòng · M khách» | BE thêm `roomCodes` (cắt 10, tự nhiên) + `unassignedRoomCount` ở `ReservationDTO`, đọc theo lô — api.yaml SearchPaged |
+| 2 | Chip lối tắt mới «Chưa xếp hôm nay» | Chip thứ 6, đứng CUỐI hàng (vi «Chưa xếp hôm nay», en «Unassigned today»). **Định nghĩa: đơn có phòng-đơn Booked, CHƯA gán phòng (RoomId null), nhận trong NGÀY HỆ THỐNG của khách sạn** (cùng cách tính ngày với «Đến hôm nay»). Chọn nhiều chip vẫn = HOẶC | `EReservationShortcut.Unassigned = 6`; MỘT vị từ cho lọc và đếm |
+| 3 | Sắp xếp được theo cột «Lưu trú» | Bấm tiêu đề cột sắp theo ngày nhận sớm nhất của đơn (đúng ngày đang hiện trên dòng), tăng / giảm, trùng thì theo Id. Không bấm thì thứ tự như cũ | `sortBy=Arrival`; chỉ mục `IX_ReservationRoom_ReservationId_HotelId_CheckInTime` (script 2026-12-10, decisions #131) |
+| 4 | Số dư Folio ÂM | «**Dư** 950.000» thay cho «−950.000» (giữ xanh `g-text--success` + tooltip «Khách đang dư»); số dương (còn thu) và 0 giữ nguyên | CHỈ cột trong danh sách (`listTotalView`); `totalView` / `balanceView` dùng chung (dải đầu hộp chi tiết…) KHÔNG đổi; Xuất Excel không đổi |

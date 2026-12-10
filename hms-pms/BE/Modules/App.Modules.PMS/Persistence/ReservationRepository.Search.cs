@@ -27,9 +27,25 @@ public partial class ReservationRepository
         // InHouseFirst: nhóm theo Reservation.Status (đúng nhãn hiện trên dòng — R-06-01-4) NGAY trong câu truy vấn để phân trang đúng.
         var ordered = filter.InHouseFirst
             ? query.OrderBy(x => x.Status == EReservationRoomStatus.Checkin ? 0 : x.Status == EReservationRoomStatus.Booked ? 1 : 2).ThenByDescending(x => x.Id)
-            : query.OrderByDynamic(filter.SortBy, filter.Ascending).ThenBy(x => x.Id);   // khoá phụ Id: trang ổn định khi cột sắp trùng giá trị (A-146, review R1 minor)
+            : IsArrivalSort(filter.SortBy)
+                ? OrderByArrival(query, filter.Ascending)
+                : query.OrderByDynamic(filter.SortBy, filter.Ascending).ThenBy(x => x.Id);   // khoá phụ Id: trang ổn định khi cột sắp trùng giá trị (A-146, review R1 minor)
         var items = await ordered.Skip((Math.Max(filter.Page, 1) - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync(ct);
         return (items, total);
+    }
+
+    /// <summary>Cột «Lưu trú» (khoá <c>Arrival</c>) không phải cột của <c>Reservation</c> nên không đi qua <c>OrderByDynamic</c>; so khoá ĐẦU, không phân biệt hoa thường (khuôn <c>ListStandard.ValidateSortBy</c>).</summary>
+    private static bool IsArrivalSort(string sortBy) => string.Equals(sortBy.Split(',')[0].Trim(), "Arrival", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Sắp theo ngày đến (decisions #131): giờ nhận SỚM NHẤT của MỌI phòng-đơn — đúng giá trị <c>ReservationDTO.Arrival</c> đang hiện trên dòng; khoá phụ <c>Id</c> cho trang ổn định.
+    /// Đơn không có phòng-đơn nào đứng đầu khi tăng, cuối khi giảm. Chỉ mục phục vụ: <c>IX_ReservationRoom_ReservationId_HotelId_CheckInTime</c>.
+    /// </summary>
+    private IOrderedQueryable<Reservation> OrderByArrival(IQueryable<Reservation> query, bool ascending)
+    {
+        var rooms = Other<ReservationRoom>();
+        Expression<Func<Reservation, DateTime?>> arrival = x => rooms.Where(r => r.ReservationId == x.Id).Min(r => (DateTime?)r.CheckInTime);
+        return (ascending ? query.OrderBy(arrival) : query.OrderByDescending(arrival)).ThenBy(x => x.Id);
     }
 
     /// <inheritdoc />
@@ -111,7 +127,7 @@ public partial class ReservationRepository
 
     /// <inheritdoc />
     /// <remarks>
-    /// [Rule] decisions #94.2: số đơn của từng lối tắt TRONG tập đã lọc (lối tắt đang bật bị bỏ — số mỗi chip không phụ thuộc chip đang chọn) — MỘT câu đếm tổng + MỘT câu đọc cờ (năm cờ tính ở CSDL,
+    /// [Rule] decisions #94.2 / #130: số đơn của từng lối tắt TRONG tập đã lọc (lối tắt đang bật bị bỏ — số mỗi chip không phụ thuộc chip đang chọn) — MỘT câu đếm tổng + MỘT câu đọc cờ (sáu cờ tính ở CSDL,
     /// chỉ trả các đơn rơi vào ít nhất một lối tắt) rồi cộng ở bộ nhớ; số không tăng theo số đơn. Lối tắt trùng nhau (vd đang ở và còn nợ) đếm ở cả hai.
     /// </remarks>
     public async Task<(int Total, Dictionary<int, int> Counts)> CountShortcutsAsync(ReservationSearchFilter filter, CancellationToken ct = default)
@@ -128,6 +144,7 @@ public partial class ReservationRepository
         var dayEnd = day.AddDays(1);
         var now = filter.Now;
         var owing = filter.OwingIds.ToList();
+        var unassigned = UnassignedTodayRooms(day, dayEnd);   // decisions #130 — CÙNG định nghĩa với ShortcutPredicate (lọc danh sách)
         var total = await query.CountAsync(ct);
         var flags = await query
             .Select(x => new
@@ -137,17 +154,26 @@ public partial class ReservationRepository
                 InHouse = rooms.Any(r => r.ReservationId == x.Id && r.Status == EReservationRoomStatus.Checkin),
                 Hold = x.IsHold && x.HoldUntil != null && x.HoldUntil <= now && rooms.Any(r => r.ReservationId == x.Id && r.Status == EReservationRoomStatus.Booked),
                 Owing = owing.Contains(x.Id),
+                Unassigned = unassigned.Any(r => r.ReservationId == x.Id),
             })
-            .Where(f => f.Arrival || f.Departure || f.InHouse || f.Hold || f.Owing)
+            .Where(f => f.Arrival || f.Departure || f.InHouse || f.Hold || f.Owing || f.Unassigned)
             .ToListAsync(ct);
         var counts = new Dictionary<int, int>
         {
             [1] = flags.Count(f => f.Arrival), [2] = flags.Count(f => f.Departure), [3] = flags.Count(f => f.InHouse), [4] = flags.Count(f => f.Hold), [5] = flags.Count(f => f.Owing),
+            [6] = flags.Count(f => f.Unassigned),
         };
         return (total, counts);
     }
 
-    /// <summary>Điều kiện HOẶC của các lối tắt đang bật (1 Đến hôm nay · 2 Đi hôm nay · 3 Đang ở · 4 Tạm giữ quá hạn · 5 Còn nợ — khớp <c>EReservationShortcut</c>); mã lạ bị bỏ.</summary>
+    /// <summary>
+    /// MỘT định nghĩa của lối tắt 6 «Chưa xếp hôm nay» (decisions #130): phòng-đơn Booked, CHƯA gán phòng (<c>RoomId</c> null), giờ nhận nằm trong NGÀY HỆ THỐNG [<paramref name="day"/>, <paramref name="dayEnd"/>) —
+    /// cùng cách tính ngày với «Đến hôm nay». Dùng CHUNG cho lọc danh sách (<see cref="ShortcutPredicate"/>) và số đếm (<see cref="CountShortcutsAsync"/>) để hai đường không thể lệch nhau.
+    /// </summary>
+    private IQueryable<ReservationRoom> UnassignedTodayRooms(DateTime day, DateTime dayEnd)
+        => Other<ReservationRoom>().Where(r => r.Status == EReservationRoomStatus.Booked && r.RoomId == null && r.CheckInTime >= day && r.CheckInTime < dayEnd);
+
+    /// <summary>Điều kiện HOẶC của các lối tắt đang bật (1 Đến hôm nay · 2 Đi hôm nay · 3 Đang ở · 4 Tạm giữ quá hạn · 5 Còn nợ · 6 Chưa xếp hôm nay — khớp <c>EReservationShortcut</c>); mã lạ bị bỏ.</summary>
     private Expression<Func<Reservation, bool>> ShortcutPredicate(IReadOnlyCollection<int> shortcuts, DateTime systemDate, DateTime now, IReadOnlyCollection<int> owingIds)
     {
         var rooms = Other<ReservationRoom>();
@@ -161,6 +187,12 @@ public partial class ReservationRepository
         if (shortcuts.Contains(3)) Add(x => rooms.Any(r => r.ReservationId == x.Id && r.Status == EReservationRoomStatus.Checkin));
         if (shortcuts.Contains(4)) Add(x => x.IsHold && x.HoldUntil != null && x.HoldUntil <= now && rooms.Any(r => r.ReservationId == x.Id && r.Status == EReservationRoomStatus.Booked));
         if (shortcuts.Contains(5)) Add(x => owing.Contains(x.Id));
+        if (shortcuts.Contains(6))
+        {
+            var unassigned = UnassignedTodayRooms(day, dayEnd);
+            Add(x => unassigned.Any(r => r.ReservationId == x.Id));
+        }
+
         return predicate ?? (x => true);
     }
 

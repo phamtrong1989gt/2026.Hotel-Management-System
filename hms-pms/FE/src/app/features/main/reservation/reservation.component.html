@@ -73,7 +73,12 @@
       <!-- Lưu trú: Nhận → Trả · số đêm (thuê giờ: giờ nhận · số giờ); dòng phụ Phòng · Khách -->
       <span class="g-stack g-min-w-0">
         @if (stayParams(element); as stay) { <span>{{ stay.key | translate: stay.params }}</span> } @else { <span class="g-text--muted">—</span> }
-        @if (roomsGuestsParams(element); as rg) { <span class="g-text--xs g-text--muted">{{ 'reservation.list.roomsGuests' | translate: rg }}</span> }
+        <!-- Dòng phụ MỘT dòng (decisions #130): «N chưa xếp» (cảnh báo, đứng ĐẦU nên cắt «…» sau cùng) · mã phòng · khách; phần bị cắt đọc đủ ở title -->
+        @if (roomsLineOf(element); as line) {
+          <span class="g-text--xs g-text--muted g-text--truncate" [attr.title]="line.title">
+            @if (line.lead) { <span class="g-text--warn">{{ line.lead }}</span><span aria-hidden="true"> · </span> }{{ line.rest }}
+          </span>
+        }
       </span>
     }
     @case ('isArrivalToday') {
@@ -89,8 +94,8 @@
       <span class="g-num" [matTooltip]="'reservation.list.paidTip' | translate: { deposit: signedMoneyText(element.depositAmount ?? 0), receivable: signedMoneyText(element.receivableAmount ?? 0) }">{{ signedMoneyText(element.paidAmount) }}</span>
     }
     @case ('totalAmount') {
-      <!-- Số dư Folio + dòng phụ «DV x · Đã thu y» (#119); tooltip tách tiền như hai cột ẩn; Đã thu / cọc / công nợ hiện số dương -->
-      @let total = totalView(element.totalAmount);
+      <!-- Số dư Folio + dòng phụ «DV x · Đã thu y» (#119); tooltip tách tiền như hai cột ẩn; Đã thu / cọc / công nợ hiện số dương; khách trả dư (số âm) viết «Dư x» (#130) -->
+      @let total = listTotalView(element.totalAmount);
       <span class="g-stack">
         <span class="g-num g-text--strong" [ngClass]="total.cls" [matTooltip]="total.tipKey ? (total.tipKey | translate) : ''">{{ total.text }}</span>
         <!-- Hai cụm không gãy giữa số; hẹp thì xuống dòng GIỮA hai cụm (&ngsp; giữ khoảng trắng) -->

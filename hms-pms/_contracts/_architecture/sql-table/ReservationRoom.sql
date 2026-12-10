@@ -47,6 +47,7 @@ CREATE TABLE dbo.ReservationRoom (
 );
 CREATE UNIQUE NONCLUSTERED INDEX UX_ReservationRoom_RoomId_Checkin ON dbo.ReservationRoom (RoomId) WHERE Status = 3 AND RoomId IS NOT NULL; -- chốt cuối INV-15 / BR-M06-163, BR-M06-164: một phòng tối đa một phòng-đơn Checkin; người ghi sau nhận ERR-ROOM; áp cho mọi bản ghi hiệu lực, dọn dữ liệu trùng (NA-25) trước khi bật
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_ReservationId ON dbo.ReservationRoom (ReservationId); -- ◐ nạp các phòng-đơn của một đơn, tính lại Status của đơn (BR-M06-004, BR-M06-008)
+CREATE NONCLUSTERED INDEX IX_ReservationRoom_ReservationId_HotelId_CheckInTime ON dbo.ReservationRoom (ReservationId, HotelId, CheckInTime); -- ◐ sắp danh sách đơn theo ngày đến = giờ nhận sớm nhất của đơn (F-06-01; scripts/sql/2026-12-10_reservation-room-chi-muc-sap-ngay-den.sql)
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_RoomTypeId ON dbo.ReservationRoom (RoomTypeId); -- ◐ đếm tham chiếu loại phòng (MOD-02, DC-12) và tồn theo loại phòng (VW-02, BR-M06-038)
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_RoomId ON dbo.ReservationRoom (RoomId); -- ◐ đếm tham chiếu phòng (MOD-02, DC-12)
 CREATE NONCLUSTERED INDEX IX_ReservationRoom_HotelId_RoomId_Status_CheckInTime_CheckOutTime ON dbo.ReservationRoom (HotelId, RoomId, Status, CheckInTime, CheckOutTime); -- ◐ phòng-đơn giữ phòng theo khoảng ngày (VW-02, VW-03; INV-15 kiểm khoảng chiếm)

@@ -71,9 +71,9 @@ public interface IReservationRepository : IEntityBaseRepository<Reservation>, IR
     Task<Dictionary<EReservationRoomStatus, int>> CountByStatusAsync(ReservationSearchFilter filter, CancellationToken ct = default);
 
     /// <summary>
-    /// Hàm làm gì: đếm đơn theo từng LỐI TẮT nghiệp vụ (1 Đến hôm nay · 2 Đi hôm nay · 3 Đang ở · 4 Tạm giữ quá hạn · 5 Còn nợ — decisions #94.2) trong tập của <paramref name="filter"/> (bỏ lối tắt đang bật).
+    /// Hàm làm gì: đếm đơn theo từng LỐI TẮT nghiệp vụ (1 Đến hôm nay · 2 Đi hôm nay · 3 Đang ở · 4 Tạm giữ quá hạn · 5 Còn nợ · 6 Chưa xếp hôm nay — decisions #94.2 / #130) trong tập của <paramref name="filter"/> (bỏ lối tắt đang bật).
     /// Tham số: <paramref name="filter"/> — bộ lọc đã kiểm, có ngày hệ thống / giờ hiện tại / đơn còn nợ; <paramref name="ct"/> — token huỷ.
-    /// Trả về: tổng số đơn của tập + «mã lối tắt → số đơn» (đủ 5 mã). Tác dụng phụ: hai lần đọc, không ghi.
+    /// Trả về: tổng số đơn của tập + «mã lối tắt → số đơn» (đủ 6 mã). Tác dụng phụ: hai lần đọc, không ghi.
     /// </summary>
     /// <param name="filter">Bộ lọc.</param>
     /// <param name="ct">Mã thông báo huỷ.</param>

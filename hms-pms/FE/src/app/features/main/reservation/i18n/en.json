@@ -1599,6 +1599,9 @@
       "stayDay": "{{from}} → {{to}} · {{n}} nights",
       "stayHour": "{{from}} · {{n}} h",
       "roomsGuests": "{{rooms}} rooms · {{guests}} guests",
+      "guestsOnly": "{{guests}} guests",
+      "unassignedRooms": "{{n}} unassigned",
+      "creditText": "Credit {{v}}",
       "hourlyTip": "Has hourly rooms — hourly charges are not included in Room charge",
       "balanceOwing": "Guest owes",
       "balanceCredit": "Guest in credit (deposit / prepaid)",
@@ -1609,7 +1612,8 @@
         "departureToday": "Departing today",
         "inHouse": "In house",
         "overdueHold": "Overdue hold",
-        "owing": "Owing"
+        "owing": "Owing",
+        "unassigned": "Unassigned today"
       },
       "primary": {
         "checkIn": "Check-in",

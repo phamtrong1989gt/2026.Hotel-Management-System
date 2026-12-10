@@ -43,6 +43,16 @@ public class ReservationDTO
     /// <summary>Tổng khách DỰ KIẾN (người lớn + trẻ em) của các phòng-đơn được đếm ở <see cref="RoomCount"/>.</summary>
     public int GuestCount { get; set; }
 
+    /// <summary>
+    /// Mã phòng thật của các phòng-đơn ĐÃ gán phòng, CÙNG phạm vi với <see cref="RoomCount"/> (Huỷ / NoShow hết ⇒ mọi phòng-đơn), sắp theo mã tự nhiên rồi Id phòng-đơn, CẮT tối đa
+    /// <see cref="ReservationListRooms.MaxCodes"/> mã (dev chốt 2026-12-10, decisions #130 — đơn đoàn hàng trăm phòng không phình dữ liệu). Chỉ SearchPaged điền (danh sách rỗng khi chưa phòng nào có mã);
+    /// GetById để null; bản API cũ không có trường này.
+    /// </summary>
+    public List<string>? RoomCodes { get; set; }
+
+    /// <summary>Số phòng-đơn CÒN HIỆU LỰC (Booked / Checkin / Checkout) CHƯA gán phòng; đơn không còn phòng-đơn hiệu lực nào ⇒ 0 (dòng «N chưa xếp» ở cột Lưu trú — decisions #130).</summary>
+    public int UnassignedRoomCount { get; set; }
+
     /// <summary>Tổng tiền dịch vụ = Σ Total mọi giao dịch PHÍ (Nature 0) chưa huỷ — gồm tiền phòng đã ghi, dịch vụ, phí huỷ, phụ thu, giảm giá / điều chỉnh (decisions #94.6, VW-06 GetListMoneyAsync).</summary>
     public decimal ServiceAmount { get; set; }
 
