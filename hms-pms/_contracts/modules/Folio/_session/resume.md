@@ -18,13 +18,20 @@
 
 ## Trạng thái hiện tại
 
-- Lần kiểm cuối: 2026-12-09 (VIBE) · `fp` = `f16c708f84644406`
+- Lần kiểm cuối: 2026-12-12 (FIX) · `fp` = `8389191ca066e379`
 - Đã sinh (2026-11-30, gen-module #31, lượt 1/2): spec 7 tệp + `_session` · BE (16 endpoint, 77 ca test) · script SSO sso-098 · FE CHƯA.
-- Drift OPEN: 1
-- Quyết định chờ coder chốt: 4 (xem [decisions.md](decisions.md))
+- Drift OPEN: 0
+- Quyết định chờ coder chốt: 5 (xem [decisions.md](decisions.md))
 
 ## Việc kế tiếp
 
+- 2026-12-12: sửa theo soát độc lập (decisions #79, #80): huỷ / điều chỉnh một phần khi đơn có đền bù ⇒ khoá Reservation độc quyền; Chia chuẩn hoá trùng đích theo phòng thực tế; «Cancelled» ở câu loại trừ hàng loạt Reservation; api.yaml thêm `RoomDue` + `COMPENSATION_OVER`. API đang chạy cần khởi động lại để nạp; chưa review độc lập, chưa commit.
+- 2026-12-11: «Chia cho các phòng» (#71) xong máy chủ + màn thật + đặc tả, đã bấm thử tới hộp hỏi lại (CHƯA bấm ghi thật); API đang chạy cần khởi động lại; chưa review độc lập, chưa commit.
+- 2026-12-11: số tổng hợp chỉ còn Tiền DV · Tiền thanh toán (#69), đã bấm thử trên trình duyệt; chia theo loại ở BÁO CÁO dev để sau.
+- 2026-12-11: ĐÃ BỎ «Huỷ và ghi lại» (#68) ở máy chủ, màn thật, bản mẫu, đặc tả; API đang chạy cần khởi động lại; chưa review độc lập, chưa commit.
+- 2026-12-11: khuôn hộp ghi đợt 1 ĐÃ ÁP màn thật (#66) và khoá giá món (#67); đã bấm thử trên trình duyệt (ảnh `.local/ui-ops/folio-that/`), chờ dev xem; API đang chạy cần khởi động lại để nạp #67; chưa commit.
+- (2026-12-10, từ Reservation #130) API Count của đơn có thêm lối tắt 6 — xem [backlog.md](backlog.md) mục cuối.
+- 2026-12-10: bản mẫu v2.8 đã áp vào màn thật (#62), chờ dev xem trên trình duyệt; bản mẫu `folio-adjust-preview` giữ tới khi dev «chốt UI»; Minibar ở CSDL dev chưa gắn sản phẩm; chờ dev: đề xuất phiếu lõi và #63.
 - 2026-12-09: danh sách Folio v2.7 đã áp màn thật (#61). API PMS đã khởi động lại 2026-12-09 10:59, lọc «Tên đặt phòng» đã kiểm trên màn (kể cả gõ không dấu). CHƯA thấy trên màn (dữ liệu dev chưa có): thứ tự đơn đang ở đứng đầu, «… +n» của đơn vừa có phòng đã gán vừa có phòng chưa gán — mới kiểm bằng bài kiểm tự động.
 - 2026-12-09: hộp Thêm dịch vụ ba cột + danh sách Folio đã áp vào màn thật (#59), đã sửa theo soát độc lập (#60) — chờ dev xem. Bản mẫu `folio-adjust-preview` GIỮ LẠI (dev 2026-12-09: «chưa cần xóa bản mẫu đi vội đâu») — chỉ xoá khi dev bảo; dọn «Điều chỉnh một phần» (`backlog.md`).
 - Hai mẫu lỗi của #60 đã sửa xong ở module khác (2026-12-09). Chờ dev: các điểm giữ nguyên.

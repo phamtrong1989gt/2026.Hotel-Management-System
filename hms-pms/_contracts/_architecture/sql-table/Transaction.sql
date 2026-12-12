@@ -1,4 +1,4 @@
--- Transaction — Sổ giao dịch (sổ cái tiền) của đơn đặt phòng: doanh thu, tiền phòng, phí huỷ, đền bù, giảm giá toàn đơn, thanh toán, đặt cọc, hoàn tiền, công nợ đối tác (MOD-08, F01–F09). SỔ CÁI CHỈ GHI THÊM (INV-01, BR-M08-002): không xoá; mọi cột bất biến trừ bốn cột Page, FolioReservationRoomId, ReferentId, ReferentType (chỉ đổi qua huỷ / chuyển trang / chuyển Folio, XF-08).
+-- Transaction — Sổ giao dịch (sổ cái tiền) của đơn đặt phòng: doanh thu, tiền phòng, phí huỷ, đền bù, giảm giá toàn đơn, thanh toán, đặt cọc, hoàn tiền, công nợ đối tác (MOD-08, F01–F09). SỔ CÁI CHỈ GHI THÊM (INV-01, BR-M08-002): không xoá; mọi cột bất biến trừ bốn cột Page, FolioReservationRoomId, ReferentId, ReferentType (chỉ đổi qua huỷ / chuyển trang / chuyển Folio, XF-08). Riêng giao dịch thanh toán (Nature 1) còn đổi UseReservationRoomId, RoomId khi chuyển Folio (F-08-05 R-08-05-37).
 -- Nguồn: doc/modules/MOD-08_giao-dich-folio/05_du-lieu.md (bảng cột của Transaction) và 04_F01..F09_*.md (bảng Trường dữ liệu); hợp đồng 03 DC-04, DC-05, DC-09, DC-11, DC-15, INV-25, INV-28, mục 2.3. Quy ước chung: A-10, A-59, A-60, A-62, A-64 (decisions.md).
 -- Biến thể AUD2 (BR-M08-111): chỉ CreatedDate, CreatedUser; KHÔNG có UpdatedDate, UpdatedUser, Status (sổ chỉ ghi thêm). Tên bảng trùng từ khoá T-SQL TRANSACTION nên viết dbo.[Transaction] (mọi chỗ gọi bảng này phải đặt trong ngoặc vuông).
 -- Dấu lưu theo DC-09 (người dùng nhập số dương, hệ thống gán dấu): Revenue Total >= 0; Payment, Deposit, Receivable Total < 0; Refund Total > 0; dòng đảo dấu (CreateCancel) và dòng điều chỉnh (Edit) mang dấu ngược gốc; Quantity âm chỉ ở điều chỉnh, đền bù (COMPENSATION), giảm giá toàn đơn. Cặp giao dịch gốc + đảo dấu ở trang 100 cộng ra 0. Ràng buộc dấu cần đọc hàng khác (cặp huỷ, gốc) nên KHÔNG đặt ở DB — NA-16, NA-17 của Đóng ngày kiểm. Số dư (Balance) luôn tính ra, không lưu cột (INV-02).
@@ -57,13 +57,13 @@ CREATE TABLE dbo.[Transaction] (
     CONSTRAINT CK_Transaction_Rates CHECK (TaxRate >= 0 AND ServiceRate >= 0 AND (DiscountRate IS NULL OR DiscountRate BETWEEN 0 AND 100) AND (DiscountPrice IS NULL OR DiscountPrice >= 0)),
     CONSTRAINT CK_Transaction_WholeVnd CHECK (Price = FLOOR(Price) AND TotalDiscount = FLOOR(TotalDiscount) AND TotalFirstTax = FLOOR(TotalFirstTax) AND TotalService = FLOOR(TotalService) AND TotalTax = FLOOR(TotalTax) AND Total = FLOOR(Total) AND (DiscountPrice IS NULL OR DiscountPrice = FLOOR(DiscountPrice))),
     CONSTRAINT CK_Transaction_Total CHECK (Total = TotalFirstTax + TotalService + TotalTax),
-    CONSTRAINT CK_Transaction_ReferentType CHECK (ReferentType IS NULL OR ReferentType IN (0, 1, 2, 3)),
+    CONSTRAINT CK_Transaction_ReferentType CHECK (ReferentType IS NULL OR ReferentType IN (0, 1, 2, 3, 4)),
     CONSTRAINT CK_Transaction_Referent CHECK (ReferentType IS NULL OR ReferentId IS NOT NULL),
     CONSTRAINT CK_Transaction_DateSystem CHECK (DateSystem = CAST(CAST(DateSystem AS date) AS datetime2)),
     CONSTRAINT CK_Transaction_ShiftId CHECK (Nature = 1 OR ShiftId IS NULL),
     CONSTRAINT CK_Transaction_CashShift CHECK (IsCash = 0 OR ShiftId IS NOT NULL),
     CONSTRAINT CK_Transaction_PaymentRef CHECK (PaymentRef IS NULL OR (Nature = 1 AND LEN(PaymentRef) > 0 AND PaymentRef = LTRIM(RTRIM(PaymentRef)))),
-    CONSTRAINT CK_Transaction_PostMode CHECK (PostMode IS NULL OR PostMode IN (0, 1)),
+    CONSTRAINT CK_Transaction_PostMode CHECK (PostMode IS NULL OR PostMode IN (0, 1, 2)),
     CONSTRAINT CK_Transaction_HasRealCash CHECK (HasRealCash = 1 OR (IsCash = 1 AND ReferentType IN (0, 1, 2))), -- dòng đối ứng (Edit) bị huỷ cùng ngày đổi thành Cancel (BR-M08-061) nên gồm cả 0
     CONSTRAINT CK_Transaction_ChargedToTime CHECK (ChargedToTime IS NULL OR BindingCode IN ('ROOM_HOUR', 'EAL_OUT'))
 );

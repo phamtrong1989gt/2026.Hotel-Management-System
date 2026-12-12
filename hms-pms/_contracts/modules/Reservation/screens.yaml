@@ -4,7 +4,7 @@
 # Lượt FE (lượt 2) đọc tệp này + ui-debt.md; spec khung `master-detail-dialog` fullscreen chưa có mẫu biên dịch sống ⇒ dựng bằng g-form-sections + bảng con (ghi nợ UI-06-01-1).
 module: Reservation
 
-screenCount: 22
+screenCount: 23
 
 uxBrief: "Lễ tân xem danh sách đơn của khách sạn đang mở, mở hộp đơn xem phòng-đơn / giá / khách, tạo đơn mới theo loại phòng, xếp phòng, Check-in và quản lý khách trong phòng."
 
@@ -31,26 +31,29 @@ screens:
     statusChips: { none: true, reason: "Hàng chip của lõi dùng cho LỐI TẮT nghiệp vụ (tham số shortcut — Đến / Đi hôm nay · Đang ở · Tạm giữ quá hạn · Còn nợ · Chưa xếp hôm nay, GET Count); Trạng thái lọc bằng ô chọn ở cột (decisions #94.2). Khoá statusChips chưa mô tả được chip không phải cột (GAP)" }
     uses: [SearchPaged, Count, Export, SearchPartners, SearchPartnerGroups, GetFormContext, GetOverdueHoldCount]   # GetOverdueHoldCount: giữ cho bên gọi cũ — lưới dùng lối tắt «Tạm giữ quá hạn» của Count
     columns:
-      # BỘ CỘT GỌN (dev chốt 2026-12-08, decisions #119): 6 cột hiện vừa khổ 1366; thông tin phụ thành dòng nhỏ trong ô; cột đã gộp ẨN mặc định, GIỮ ô lọc, bật lại ở «Cấu hình cột».
-      - { field: bookingReference, cell: text, find: text, width: 148 }   # dòng phụ «Đặt dd/MM HH:mm»; icon tạm giữ
-      - { field: status, cell: pill, key: EReservationRoomStatus, find: select, filterParam: status, multi: true, sortable: false, width: 116 }   # chọn NHIỀU; dòng phụ Đến / Đi hôm nay
-      - { field: ordererFullName, cell: text, find: text, width: 168 }   # icon khách đoàn; dòng phụ điện thoại · Tên đặt phòng; ô lọc khớp tên HOẶC SĐT
-      - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, multi: true, width: 150 }   # dòng phụ nhóm đối tác khi khác tên
-      - { field: arrival, cell: text, find: dateRange, width: 168 }   # «Lưu trú» (Nhận → Trả · đêm; dòng phụ MỘT dòng «N chưa xếp» (cảnh báo, đứng đầu) · «P101, P102 +N» · «12 khách» — #130, rộng 168 giữ; đơn Huỷ / Không đến hoặc API cũ giữ «N phòng · M khách»); ô lọc ngày dạng gọn; sắp được theo ngày nhận sớm nhất (sortBy=arrival — decisions #131)
-      - { field: totalAmount, cell: price, align: right, width: 216 }   # «Số dư Folio»; âm (khách trả dư) viết «Dư x» (#130, xanh + tooltip «Khách đang dư»); dòng phụ «DV x · Đã thu y» (Đã thu hiện số dương)
-      - { field: createdDate, cell: createdDate, width: 105, hidden: true }
-      - { field: isVisitors, cell: text, find: bool, align: center, width: 108, hidden: true }
-      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, filterParam: partnerGroupId, multi: true, width: 130, hidden: true }
-      - { field: isArrivalToday, cell: text, find: select, key: ETodayKind, filterParam: todayKind, width: 118, hidden: true }   # «Hôm nay» 1 Đến · 2 Đi — lối chính là chip lối tắt
-      - { field: serviceAmount, cell: price, align: right, width: 110, hidden: true }   # Tổng tiền dịch vụ — Σ Transaction Nature 0 (decisions #94.6)
-      - { field: paidAmount, cell: price, align: right, width: 110, hidden: true }   # Tổng tiền đã thu — Σ Nature 1, giữ dấu
-      - { field: ordererPhone, cell: text, find: text, width: 115, hidden: true }
+      # MỘT ĐƠN MỘT DÒNG (dev chốt 2026-12-10, decisions #134 — thay bộ cột gọn #119): không ô hai dòng; GHIM TRÁI STT · bookingReference · ordererFullName, GHIM PHẢI totalAmount · tác vụ; cột giữa cuộn ngang
+      # (kể cả ở 1920 — chấp nhận). Cột ít dùng ẩn mặc định, GIỮ ô lọc. Ngày hệ thống KHÔNG hiện ở màn này — nằm trên thanh trên cùng của khung trang (dev 2026-12-11).
+      - { field: bookingReference, cell: text, find: text, width: 148, sticky: true }   # icon tạm giữ cạnh mã
+      - { field: ordererFullName, cell: text, find: text, width: 208, sortable: false, sticky: true }   # tên · Tên đặt phòng khi khác tên; ô lọc khớp tên HOẶC SĐT (loại khách ở cột sau)
+      - { field: isVisitors, cell: text, key: EGuestType, find: select, filterParam: isVisitors, width: 148 }   # «Loại khách»: icon trong vòng tròn + «Khách đoàn» / «Khách lẻ» (dev 2026-12-11)
+      - { field: status, cell: pill, key: EReservationRoomStatus, find: select, filterParam: status, multi: true, sortable: false }   # chọn NHIỀU; độ rộng lõi tự tính
+      - { field: arrival, cell: text, find: dateRange, width: 248 }   # «Lưu trú» (Nhận → Trả đủ năm · đêm — decisions #135); ô lọc ngày dạng gọn; sắp theo ngày nhận sớm nhất (sortBy=arrival — decisions #131)
+      - { field: isArrivalToday, cell: pill, key: ETodayKind, find: select, filterParam: todayKind, sortable: false }   # «Hôm nay» cột riêng, nhãn như Trạng thái (#135): Đến · Đi · Đến, đi hôm nay; không ⇒ «—»
+      - { field: roomCodes, cell: text, find: text, filterParam: roomCode, width: 200, sortable: false }   # «Phòng»: «N chưa xếp» (cảnh báo, đứng đầu) · «P101, P102 +N»; đơn Huỷ / Không đến hoặc API cũ «N phòng»
+      - { field: guestCount, cell: text, align: center, width: 80, sortable: false }   # «Khách»
+      - { field: ordererPhone, cell: text, find: text, width: 124, sortable: false }
+      - { field: partnerName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartners, filterParam: partnerId, multi: true, width: 168 }
+      - { field: partnerGroupName, cell: text, find: select-api, apiUrl: api/main/Reservation/SearchPartnerGroups, filterParam: partnerGroupId, multi: true, width: 152 }
+      - { field: serviceAmount, cell: price, align: right, width: 120 }   # Tổng tiền dịch vụ — Σ Transaction Nature 0 (decisions #94.6)
+      - { field: paidAmount, cell: price, align: right, width: 120 }   # Tổng tiền đã thu — Σ Nature 1, hiện số DƯƠNG (tệp Excel giữ dấu sổ)
+      - { field: createdDate, cell: createdDate, width: 112 }   # «Ngày đặt» dd/MM HH:mm
       - { field: bookingStatusName, cell: text, width: 130, hidden: true }
       - { field: rentalType, cell: text, width: 110, hidden: true }
       - { field: createdUser, cell: user, object: createdUserObject, width: 140, hidden: true }
       - { field: note, cell: text, width: 220, hidden: true }
       - { field: updatedDate, cell: date, width: 110, hidden: true }
-    filters: [bookingReference, status, ordererFullName, isVisitors, partnerGroupId, partnerId, arrival, todayKind]
+      - { field: totalAmount, cell: price, align: right, width: 132, stickyEnd: true }   # «Số dư Folio»; âm (khách trả dư) viết «Dư x» (#130, xanh + tooltip «Khách đang dư»)
+    filters: [bookingReference, status, arrival, todayKind, ordererFullName, roomCodes, ordererPhone, isVisitors, partnerGroupId, partnerId]   # ô lọc Đối tác / Nhóm đối tác ép cỡ sm ở app (lõi chưa có chế độ lọc cho ô chọn qua API)
     rowActions: [detail]
     bulkActions: []
 
@@ -59,29 +62,31 @@ screens:
   # đối tác · nhóm giá / người đặt / lưu trú / tiền của đơn — GetMoneySummary, quyền Detail UI-06-01-13) + BỐN TAB theo thứ tự UI-06-01-11 (block có title = một tab):
   # (1) Phòng & giá — lưới phòng-đơn × đêm GetPriceGrid (UI-06-01-12; thay bảng phòng 10 cột) + bảng điều khiển phòng-đơn đang chọn (GetRoom / GetRoomGuests / thao tác phòng theo trạng thái)
   #     + chế độ «Sửa giá» theo đêm (PreviewRoomPrices → hộp «Lưu giá theo đêm» dialog-md có lý do → EditRoomPrices; quyền EditRoomPrice — UI-06-01-14, R-06-04-17 ĐỔI); phân trang máy chủ 20/50/100 NGOÀI lưới
-  #     (g-table-footer, khoá khi đang sửa giá). (2) Thanh toán — CHỈ XEM SearchPayments (chip loại có số + bảng — v2 #108). (3) Thông tin đơn — BA cột thẻ (#121, thay bảng 2 cột #109). (4) Lịch sử — BẢNG GetHistory
-  #     (LOG / PRICE / MOVE / BATCH — v2 #108; «Tải thêm» theo nextCursor; nút «Nhật ký đầy đủ» mở hộp nhật ký lõi). Lô / Xuất / hộp con GIỮ như cũ (A-146: lô xét mọi phòng-đơn đã chọn ở các trang đã mở; đổi khách sạn khi hộp mở ⇒ GIỮ hộp, chỉ xem).
+  #     (g-table-footer, khoá khi đang sửa giá). (2) Giao dịch — CHỈ XEM GetTransactions (bảng nhóm Folio → Trang — dev 2026-12-11). (3) Thông tin đơn — BA cột thẻ (#121, thay bảng 2 cột #109). (4) Lịch sử — BẢNG GetHistory
+  #     (LOG / MONEY / PRICE / MOVE / BATCH — v2 #108, MONEY #157; «Tải thêm» theo nextCursor; nút «Nhật ký đầy đủ» mở hộp nhật ký lõi). Lô / Xuất / hộp con GIỮ như cũ (A-146: lô xét mọi phòng-đơn đã chọn ở các trang đã mở; đổi khách sạn khi hộp mở ⇒ GIỮ hộp, chỉ xem).
   - name: ReservationDialog
     type: detail-dialog
-    ui: { goal: "Hub nghiệp vụ của một đơn: chọn phòng-đơn trong lưới giá rồi làm thao tác kế tiếp; đọc tiền / thanh toán; sửa giá theo đêm; tra lịch sử.", emphasis: [bookingReference, status] }
+    ui: { goal: "Hub nghiệp vụ của một đơn: chọn phòng-đơn trong lưới giá rồi làm thao tác kế tiếp; đọc tiền / giao dịch; sửa giá theo đêm; tra lịch sử.", emphasis: [bookingReference, status] }
     dialog: { size: fullscreen, variant: primary }
     dto: ReservationDetailDTO
-    uses: [GetById, GetRoomCounts, GetPriceGrid, GetMoneySummary, SearchPayments, GetHistory, PreviewRoomPrices, EditRoomPrices, SearchRooms, GetRoom, GetRoomGuests, GetRoomPrices, GetHighlightedGuests, ExportRooms, BatchLog]   # SearchRooms / GetRoomPrices: hộp con + lô (giữ hợp đồng cũ)
+    uses: [GetById, GetRoomCounts, GetPriceGrid, GetMoneySummary, GetTransactions, GetHistory, PreviewRoomPrices, EditRoomPrices, SearchRooms, GetRoom, GetRoomGuests, GetRoomPrices, GetHighlightedGuests, ExportRooms, BatchLog]   # SearchRooms / GetRoomPrices: hộp con + lô (giữ hợp đồng cũ)
     # v2 — DEV CHỐT 2026-12-04 (decisions #108; ui-design-detail.md «v2» V2-1…18 + UI-06-01-16…20 theo mặc định). Không đổi API / DTO.
     nodes:
-      - kind: detail   # DẢI ĐẦU ĐƠN ở khe [summary-band] của g-dialog-header, lớp g-card g-card--band — #111 (dev CHỐT 2026-12-05, thay V2-1 7 ô tỉ lệ khác nhau): 8 ô RỘNG BẰNG NHAU (lưới 8 × 1fr; < 1600 px gồm 1366 ⇒ 2 hàng × 4: hàng 1 đơn, hàng 2 tiền), vạch ngăn đều, lề trong như nhau; mỗi ô subgrid 3 hàng [nhãn muted / giá trị đậm / dòng phụ] THẲNG giữa các ô; chữ dài «…» + title, không xuống dòng. Ô: (1) Trạng thái — pill + «Lập dd/MM/yyyy HH:mm» (createdDate; đếm phòng-đơn theo trạng thái khi ≥ 2 trạng thái ở tooltip pill) · (2) Đối tác — tên + CHỈ nhóm đối tác (bỏ «nguồn …»; nhóm trùng tên ⇒ không dòng phụ) · (3) Người đặt (+ CHỈ SĐT; ẩn danh ⇒ «Đã ẩn danh», không SĐT — #109 W2) · (4) Lưu trú — «dd/MM → dd/MM/yyyy» (thuê giờ «dd/MM HH:mm → HH:mm»), phụ «n đêm · n phòng · n khách»; thứ + NL/TE/EB ở tooltip · (5) Tiền phòng (phụ «đã ghi Folio x» khi > 0) · (6) Tổng tiền dịch vụ — Σ phí đã ghi Folio = balance + paidNet của GetMoneySummary (CÙNG số cột ServiceAmount của danh sách, decisions #94.6; GetById không điền ServiceAmount — không đổi BE), phụ «gồm tiền phòng đã ghi x» khi ≠ 0 · (7) Đã thu (phụ «gồm cọc y» khi > 0) · (8) Số dư Folio (MỘT ⓘ; màu R-08-01-6; phụ «Dự kiến còn thu x» = expectedToCollect khi còn đêm chưa ghi — UI-06-01-16; #121: dòng này IN ĐẬM, đứng riêng dưới số dư). Số tiền căn trái như nhãn. Tiền: vẽ «0» rồi điền, mờ + aria-busy khi nạp lại; lỗi ⇒ «—» (STAT-NA) + ⟳
-        nodes: [ { field: bookingReference }, { field: status }, { field: createdDate }, { field: partnerName }, { field: partnerGroupName }, { field: ordererFullName }, { field: ordererPhone }, { field: rentalType }, { field: roomPlanned }, { field: serviceAmount }, { field: paidNet }, { field: balance } ]   # bookingReference = tiêu đề g-dialog-header «Đơn BK-…» (không phải ô dải); serviceAmount = balance + paidNet (GetMoneySummary — #111 ô 6)
-      - kind: readonly-table   # TAB 1 «Phòng & giá» — .g-table-wrap > g-list-toolbar (không [host]; chip CÓ SỐ, ẩn chip 0 trừ «Tất cả» + chip đang chọn — UI-06-01-17, lọc ở màn; đơn ≤ 1 phòng-đơn ⇒ không chip / ô tìm; #113 mục 1 (dev CHỐT 2026-12-05): BỎ nút «Tìm» + ô nổi — ô tìm của LÕI luôn hiện mép phải; theo v2.17 (#114b) = «Tìm tên khách» (searchPlaceholder «Họ tên khách đang ở…» · searchMaxlength 100 · searchDebounce 400; Enter / ✕ / ngừng gõ mới chốt; 1 ký tự chờ — không gọi API, không báo đỏ; đổi từ khoá ⇒ trang 1), Sửa giá + dấu chờ nạp lại ở toolbar-actions — V2-5/6) + g-simple-table [framed]=false [stickyStart]=5 [stickyEnd]=1|4 THEO KHUNG (v2.16 mục 6 / v2.17: ≥ 1154 px ⇒ 4, hẹp hơn ⇒ 1) stickyHeader stickyFooter [cellSpan] (thuê giờ trải các cột đêm — V2-8); «Loại phòng» nhận phần dư, «Tổng» 130 px sát đêm cuối (UI-06-01-18, V2-7); #113 mục 3–4 (dev CHỐT): nhóm dính PHẢI Tổng 130 → «Tiền DV» 96 (folioCharges; tooltip «Tiền phòng đã ghi x · Dịch vụ, phụ thu y», x = folioRoomPosted, y = DV − x) → «Đã TT» 96 (folioPaid, số dương) → «Số dư Folio» 112; tiêu đề ngắn + headerTooltip; số 0 / không số ⇒ chữ mờ («—» khi null); nạp lại giữ lưới cũ (LoadGate — mờ is-loading + dấu chờ nhỏ khi > 250 ms); lọc TRONG CỘT chờ lõi (backlog #113). #111 mục 9 (VỊ TRÍ đã đổi ở #113): cột «Số dư Folio» (112 px, căn phải) — số dư Folio của phòng-đơn (folioBalance của lưới giá, thiếu ⇒ của phòng-đơn; CÙNG số dòng «Folio» bảng điều khiển), tông chữ theo balanceTone: > 0 warn · < 0 info · 0 muted, null ⇒ «—»; hàng «Tổng theo đêm» ô trống (cả Tiền DV / Đã TT); bấm số không mở gì; chế độ Sửa giá vẫn hiện, chỉ đọc; đêm hôm nay headerClass + headerTooltip; chân «Phòng: n ⓘ», chú giải chỉ mục có trên trang, phân trang chỉ khi > 20 (V2-9). Bảng điều khiển phải (#121, thay 3 dòng V2-10): xem khối «ĐỔI 2026-12-09 (#121)» bên dưới
+      - kind: detail   # DẢI ĐẦU ĐƠN ở khe [summary-band] của g-dialog-header, lớp g-card g-card--band — v3.12 (dev CHỐT 2026-12-11, decisions #142; thay 8 ô bằng nhau của #111): BA khối «Khách · Lưu trú · Tiền». Khách: người đặt (ẩn danh ⇒ «Đã ẩn danh», không SĐT) + pill trạng thái (tooltip đếm phòng-đơn) · SĐT + đối tác · nhóm (cắt «…», tooltip đủ) · «Người đặt · Lập dd/MM/yyyy HH:mm». Lưu trú: «dd/MM → dd/MM/yyyy» (thuê giờ kèm giờ) · «thứ → thứ» · «n đêm · n phòng · n khách» (NL / TE / EB ở tooltip). Tiền: Tổng tiền dịch vụ (GỒM tiền phòng — dev 2026-12-11, decisions #146: không ô «Tiền phòng», không dòng phụ tách tiền phòng) · Đã thu · Số dư Folio nổi theo tông (rộng theo nội dung — dòng «Dự kiến còn thu» không bị cắt); vẽ «0» rồi điền, mờ + aria-busy khi nạp lại; lỗi ⇒ «—» (STAT-NA) + ⟳
+        nodes: [ { field: bookingReference }, { field: status }, { field: createdDate }, { field: partnerName }, { field: partnerGroupName }, { field: ordererFullName }, { field: ordererPhone }, { field: rentalType }, { field: serviceAmount }, { field: paidNet }, { field: balance } ]   # bookingReference = tiêu đề g-dialog-header «Đơn BK-…» (không phải ô dải); serviceAmount = balance + paidNet (GetMoneySummary — #111 ô 6)
+      - kind: readonly-table   # TAB 1 «Phòng & giá» — .g-table-wrap > g-list-toolbar (không [host]; chip CÓ SỐ, ẩn chip 0 trừ «Tất cả» + chip đang chọn — UI-06-01-17, lọc ở màn; đơn ≤ 1 phòng-đơn ⇒ không chip / ô tìm; #113 mục 1 (dev CHỐT 2026-12-05): BỎ nút «Tìm» + ô nổi — ô tìm của LÕI luôn hiện mép phải; theo v2.17 (#114b) = «Tìm tên khách» (searchPlaceholder «Họ tên khách đang ở…» · searchMaxlength 100 · searchDebounce 400; Enter / ✕ / ngừng gõ mới chốt; 1 ký tự chờ — không gọi API, không báo đỏ; đổi từ khoá ⇒ trang 1), Sửa giá + dấu chờ nạp lại ở toolbar-actions — V2-5/6) + g-simple-table [framed]=false [stickyStart]=6 (#149: gồm «Nhận / Trả» ⇒ vạch mép nằm trước các cột giá; Sửa giá ẩn cột này ⇒ 5) [stickyEnd]=1|3 THEO KHUNG (#145: ≥ 1180 px ⇒ 3, hẹp hơn ⇒ 1) stickyHeader stickyFooter [cellSpan] (thuê giờ trải các cột đêm — V2-8); «Loại phòng» nhận phần dư (UI-06-01-18, V2-7); #113 mục 3–4 → #145 (dev «bỏ cái tổng đi»): nhóm dính PHẢI «Tiền DV» 96 (folioCharges — mọi khoản phòng-đơn phát sinh, GỒM tiền phòng, MỘT số, không tooltip ô) → «Tiền thanh toán» 136 (folioPaid, số dương) → «Còn thiếu» 112, KHÔNG cột «Tổng»; #147: cả hai CHỈ tính giao dịch ĐÍNH phòng (UseReservationRoomId), dù Folio nào chịu ghi; tiêu đề ngắn + headerTooltip; số 0 / không số ⇒ chữ mờ («—» khi null); nạp lại giữ lưới cũ (LoadGate — mờ is-loading + dấu chờ nhỏ khi > 250 ms); lọc TRONG CỘT chờ lõi (backlog #113). #111 mục 9 (VỊ TRÍ đã đổi ở #113): cột «Còn thiếu» (112 px, căn phải) — #147: = «Tiền DV» − «Tiền thanh toán» của phòng-đơn (dương: còn thiếu, âm: thu thừa; KHÁC số dư Folio thật ở dòng «Folio» bảng điều khiển), tông chữ theo balanceTone: > 0 warn · < 0 info · 0 muted, null ⇒ «—»; hàng «Tổng theo đêm» ô trống (cả Tiền DV / Tiền thanh toán); bấm số không mở gì; chế độ Sửa giá vẫn hiện, chỉ đọc; đêm hôm nay headerClass + headerTooltip; chân «Phòng: n ⓘ», chú giải chỉ mục có trên trang, phân trang chỉ khi > 20 (V2-9). Bảng điều khiển phải (#121, thay 3 dòng V2-10): xem khối «ĐỔI 2026-12-09 (#121)» bên dưới
         title: "Phòng & giá"
-        columns: [ { field: roomCode }, { field: rowTotal }, { field: folioCharges }, { field: folioPaid }, { field: folioBalance } ]   # #113: nhóm dính phải Tổng → Tiền DV → Đã TT → Số dư Folio (#111 mục 9) — các cột thuộc tính khác vẽ bằng template (vòng 6)
+        columns: [ { field: roomCode }, { field: folioCharges }, { field: folioPaid }, { field: folioBalance } ]   # #145: nhóm dính phải Tiền DV → Tiền thanh toán → Còn thiếu (#150, tên cũ «Số dư Folio»: DV − đã trả theo phòng) — các cột thuộc tính khác vẽ bằng template (vòng 6)
+        # #151 (dev CHỐT 2026-12-11): đơn từ 2 LOẠI PHÒNG trở lên ⇒ lưới NHÓM theo loại phòng: dòng nhóm «<loại> · n phòng» (ô chọn cả nhóm, KHÔNG tiền / tổng), phòng thụt vào;
+        #   cột «Loại phòng» (và ô lọc của nó) gộp vào cột «Phòng» ([stickyStart] bớt 1). Đơn một loại phòng ⇒ như cũ. Số phòng ở dòng nhóm đếm theo trang đang xem.
         # ĐỔI 2026-12-05 theo dev (#114 mục 6–7 — ui-design-detail.md «v2.16 — #114»; THAY ô tìm chung #113 mục 1 ghi ở dòng kind trên):
         #   • LỌC TRONG CỘT của LÕI (g-simple-table column.find + [(findValue)] + (findChange), findDebounce 400, emptyText «Không có phòng-đơn khớp bộ lọc»): cột Phòng ô chữ «Số phòng»
         #     (param roomCode) · cột Khách ô chữ «Tên khách» (param guestName — khách ĐANG Ở) · cột Loại phòng ô chọn «Mọi loại phòng» (param roomTypeId — danh mục = loại CÓ trong đơn, từ các
         #     phòng-đơn hộp đã nạp) · Trạng thái GIỮ chip. Luật ô chữ = máy chủ (CheckKeyword: < 2 ký tự = không lọc — không gọi API, không đỏ; quá 100 ký tự ⇒ máy chủ từ chối đúng trường (MsgSearchLong — #114 mục 7)).
         #     Đổi ô lọc ⇒ TRANG 1, nạp lại MƯỢT (gridGate giữ lưới cũ — #113 D12); SearchRooms + GetPriceGrid CÙNG tham số; đang lọc cột mà 0 dòng ⇒ bảng VẪN vẽ (giữ hàng lọc) + nút
         #     «Xoá bộ lọc» ở hàng công cụ. Hàng công cụ KHÔNG còn ô tìm (searchLabel / searchPlaceholder bỏ; i18n grid.search / grid.searchHint gỡ).
-        #   • [stickyEnd] THEO KHUNG: khung còn ≥ 2 đêm TRỌN khi dính cả 4 cột tiền (≥ 1106 px) ⇒ 4 (như #113); hẹp hơn (1366 — khung ~926–950) ⇒ 1: CHỈ «Tổng» dính, ba cột tiền đi TRƯỚC «Tổng»
-        #     và cuộn cùng đêm (thứ tự hẹp Tiền DV → Đã TT → Số dư Folio → Tổng [AI-PROPOSED]); đo trong fitGrid (CÙNG ResizeObserver của lưới); 1366 thấy 2 đêm trọn (#114b; #113: 0).
+        #   • [stickyEnd] THEO KHUNG (#145): khung còn ≥ 2 đêm TRỌN khi dính cả ba cột tiền (≥ 1180 px) ⇒ 3; hẹp hơn (1366 — khung ~926–950) ⇒ 1: CHỈ «Còn thiếu» dính,
+        #     hai cột kia cuộn cùng đêm; đo trong fitGrid (CÙNG ResizeObserver của lưới); 1366 thấy 2 đêm trọn sau khi cuộn qua «Nhận / Trả».
         #   • VÌ SAO chỉ ghi chú (không khai `find` ở columns): screen-layout-standard §3 — readonly-table «KHÔNG find» (vocab đóng, cấm bịa khoá) ⇒ ô lọc cột của lưới này = GAP báo điều phối
         #     (như `matrix:` #110 C4). Khớp mã: roomCode → find text param roomCode · type → find select param roomTypeId (#114b: guests KHÔNG find).
         # ĐỔI 2026-12-06 theo dev (#114b — ui-design-detail.md «v2.17 — #114b»; decisions #114b):
@@ -90,7 +95,7 @@ screens:
         #     searchPlaceholder reservation.grid.searchGuestHint · searchMaxlength 100 · searchDebounce 400; param guestName — khách ĐANG Ở; 1 ký tự chờ; đổi ⇒ TRANG 1, gridGate giữ lưới cũ;
         #     hiện cùng điều kiện chip — đơn > 1 phòng-đơn hoặc đang lọc; «Xoá bộ lọc» xoá cả ô này).
         #   • Ô lọc Loại phòng KHÔNG placeholder riêng ⇒ chữ chuẩn «Tất cả» của lõi («Mọi loại phòng» bị cắt ở 1366); danh mục = MỌI loại của đơn từ GetRoomCounts.roomTypes (máy chủ cũ ⇒ phòng-đơn đã nạp).
-        #   • Khung hẹp (chỉ «Tổng» dính): thứ tự Tiền DV → Đã TT → Số dư Folio → Tổng — dev CHỐT (hết [AI-PROPOSED] của #114).
+        #   • #145: không còn cột «Tổng» ⇒ thứ tự luôn Tiền DV → Tiền thanh toán → Còn thiếu, khung hẹp không đổi chỗ cột.
         # ĐỔI 2026-12-06 (#116 — ui-design-detail.md «v2.18 — #116»; decisions #116; review lần 6 W1 / N2 / N4):
         #   • «Xuất Excel» (R-06-01-19) theo BỘ LỌC ĐANG ÁP của lưới: chip trạng thái + ô lọc cột Phòng / Loại phòng + «Tìm tên khách» (FE `roomListFilter` — CÙNG hàm dựng tham số với trang lưới;
         #     payload ExportRoomsPayload + roomCode / guestName); câu «Xuất {{n}} dòng» và khoá nút theo `roomsTotal` (số dòng ĐÃ lọc = số dòng của tệp).
@@ -104,20 +109,27 @@ screens:
         #   • Hình thức: tab liền khung (pms-tabs-joined) · bảng pms-table-m3 · icon trong chữ pms-icon-inline · bảng phòng thẻ nổi pms-card-raised.
         #   • Chip lọc phòng: Tất cả · Chưa xếp · Chưa có khách · rồi trạng thái (Đã đặt · Đang ở · Đã trả · Huỷ · Không đến).
         #   • Ô «chọn tất cả» ba trạng thái ở tiêu đề cột tick (aria reservation.batch.pickAll): phạm vi = phòng thao tác lô được của TRANG đang xem; trần CF-10 + câu sẵn có; bỏ chọn chỉ bỏ trang này; không phòng chọn được ⇒ ẩn.
-        #   • Cột MỚI «Nhận / Trả» (116 px, sau «Khách», NGOÀI khối dính trái): hai dòng dd/MM/yy HH:mm — giờ thực (SearchRooms actualCheckInTime / actualCheckOutTime) in đậm, chưa có thì giờ dự kiến chữ mờ (thiếu phòng-đơn ⇒ checkInTime / checkOutTime của dòng lưới); tooltip đủ năm; chú giải chân lưới.
-        #   • Ngưỡng dính cả 4 cột tiền = 1270 px (trước 1154); khung hẹp chỉ «Tổng»: phần lẻ dồn cho «Loại phòng» ⇒ cột «Hôm nay» + «Tổng» thấy trọn, không cột tiền nào bị che dở (1366); «tất cả đêm» ở 1366 thấy 1 đêm trọn khi chưa cuộn, 2 sau khi cuộn qua «Nhận / Trả».
+        #   • Cột MỚI «Nhận / Trả» (116 px, sau «Khách»; #149: DÍNH cùng khối trái — trước đó cuộn cùng đêm): hai dòng dd/MM/yy HH:mm — giờ thực (SearchRooms actualCheckInTime / actualCheckOutTime) in đậm, chưa có thì giờ dự kiến chữ mờ (thiếu phòng-đơn ⇒ checkInTime / checkOutTime của dòng lưới); tooltip đủ năm; chú giải chân lưới.
+        #   • Ngưỡng dính cả ba cột tiền = 1180 px (#145; trước 1270); khung hẹp chỉ «Còn thiếu»: phần lẻ dồn cho «Loại phòng» ⇒ cột «Hôm nay» thấy trọn, không cột tiền nào bị che dở (1366); «tất cả đêm» ở 1366 thấy 1 đêm trọn khi chưa cuộn, 2 sau khi cuộn qua «Nhận / Trả».
         #   • Cột đêm «Hôm nay» nền TRUNG TÍNH (chỉ dòng đang chọn mang tông primary; Sửa giá giữ tông của ô); phòng đang chọn = nhãn nền đậm + «›»; ô màu chú giải chỉ khi có cột đêm khác hôm nay; cột «Khách» chỉ có icon khi CHƯA có khách.
         #   • Bảng phòng: đầu = icon trong vòng tròn · mã phòng lớn + loại / tầng · trạng thái; «Lưu trú · n đêm|n giờ» với nút chữ «Đã đổi phòng n lần» (lỗi tải: «Thử lại») trên CÙNG hàng tiêu đề; hai dòng «Nhận» / «Trả» dd/MM/yyyy HH:mm + «Thực tế · dự kiến …» | «Dự kiến»; người; Folio.
         #     Khách: mỗi người một thẻ; đang nạp khách của phòng vừa chọn ⇒ thẻ khung xương đúng guestCount (0 ⇒ câu «chưa có khách»), không vẽ khách phòng cũ; cảnh báo sức chứa + câu gợi ý máy chủ DƯỚI các thẻ; giờ vào / ra có năm.
         stickyFirstColumn: true
         # CỘT ĐÊM sinh lúc chạy (#109 W3 — khớp mã): nguồn footerByDate, khoá / nhãn = date, ô = cells[] khớp date (FE dựng map theo date), số tiền; tông theo isPosted (success) / isManual (primary) /
-        # lockReason quá khứ (muted). KHÔNG trần số cột, KHÔNG nút «Tuần trước / Tuần sau»: lưới CUỘN NGANG (khối 5 cột thuộc tính dính trái + nhóm 4 cột Tổng · Tiền DV · Đã TT · Số dư Folio dính phải — #113; tự cuộn tới đêm hôm nay
+        # lockReason quá khứ (muted). KHÔNG trần số cột, KHÔNG nút «Tuần trước / Tuần sau»: lưới CUỘN NGANG (khối 5 cột thuộc tính dính trái + nhóm 3 cột Tiền DV · Tiền thanh toán · Còn thiếu dính phải — #113, #145; tự cuộn tới đêm hôm nay
         # khi mở hộp / đổi trang / đổi lọc — #109 mục 6); số đêm tối đa = ReservationRules.MaxStayNights (366).
+        # ĐỔI 2026-12-11 (decisions #144 — dev «thử dàn 1 hàng»): cột «Nhận / Trả» là MỘT dòng «dd/MM → dd/MM» (nhận và trả cùng ngày ⇒ «HH:mm → HH:mm»), ngày giờ đủ ở chú thích; mục Lưu trú bên phải đặt «Nhận → Trả» CẠNH NHAU, chữ «dự kiến» nằm ở nhãn.
+        # ĐỔI 2026-12-11 (v3.12, decisions #142 — dev CHỐT, THAY phần tương ứng ở trên):
+        #   • Trái = MỘT thẻ (lưới + chân trang), phải = thẻ phòng; HAI thẻ cùng mép trên và dưới.
+        #   • Số phòng = nhãn có icon cửa (chưa xếp: tông warn «Chưa xếp»), phòng đang chọn thêm viền, bỏ «›»; «Nhận / Trả» có icon; đơn MỘT phòng-đơn không hàng lọc trong cột.
+        #   • Đơn nhiều trang: nhãn dòng tổng «Tổng theo đêm (trang này)». Chú giải chân lưới là nhãn (đơn vị giá giải nghĩa ở tooltip).
+        #   • Bảng phòng: «Lưu trú» = trục Nhận → Trả · dòng người · dòng «Folio phòng» + nút «Mở Folio» (có quyền); thẻ khách có nhãn đủ / thiếu giấy tờ.
+        #   • Đầu hộp: «Check-in toàn đơn» (còn phòng Booked) · «Check-out toàn đơn» (còn phòng In-house), đủ quyền lô, đang Sửa giá thì khoá ⇒ ReservationAllRoomsDialog.
         # VÌ SAO KHÔNG khai khoá `matrix:` (#110 C4 — sau review lần 5): nguồn `_bmad/custom/screen-layout-standard.md` §3.6 (gate C46) — `maxColumns` 1..100 BẮT BUỘC và «MÀN phải áp
         # trần», trái chốt dev #109 mục 6 «bỏ trần số cột, lưới cuộn ngang»; khung chưa có cách khai ma trận cuộn ngang không trần ⇒ khai cột cố định ở đây, cột đêm do màn sinh (GAP báo điều phối).
-      - kind: readonly-table   # TAB 2 «Thanh toán» — CHỈ XEM (R-06-01-27). v2 (V2-11…13): bỏ 5 thẻ số; .g-table-wrap > g-list-toolbar chip loại CÓ SỐ (totalsByKind[].count, ẩn chip 0) + nút bật / tắt «Hiện giao dịch đã huỷ» (g-button toggle, mặc định bật) + bảng [framed]=false, hàng tổng theo chip; MỘT dòng «Chỉ xem…» dưới bảng; 0 giao dịch (kể cả huỷ) ⇒ CHỈ g-empty-state + «Mở Folio» (có quyền); dòng đã huỷ chữ muted, số gạch, không vào tổng. #121: bảng pms-table-m3 pms-table-m3--rows, «Ghi lúc» 160px, Mã tham chiếu không chữ mono
-        title: "Thanh toán"
-        columns: [ { field: dateSystem }, { field: createdDate }, { field: kind }, { field: serviceName }, { field: folioLabel }, { field: paymentRef }, { field: amount }, { field: createdUser }, { field: note } ]
+      - kind: readonly-table   # TAB 2 «Giao dịch» — CHỈ XEM (R-06-01-27; dev chốt 2026-12-11, thay tab «Thanh toán»): MỌI giao dịch của đơn trong MỘT bảng nhóm Folio → Trang (Trang chỉ hiện khi Folio có từ 2 trang) · .g-table-wrap > g-list-toolbar: chip loại CÓ SỐ (Tất cả · Dịch vụ · Thanh toán) + ô Folio + ô Phòng (phòng được ĐÍNH khoản tiền, có «Chưa gắn phòng») + «Hiện đã huỷ» (mặc định tắt) + «Thu gọn / Mở tất cả» (quá 40 giao dịch ⇒ mở ở dạng thu gọn) · dòng Folio: tên «P.301 · Folio 12» (bấm ⇒ Folio ở ĐÚNG Folio đó, quyền Folio/Index) + trạng thái + «Tiền DV · Tiền thanh toán» + Còn thiếu / Thừa / Đã cân (số của cả Folio, không đổi theo bộ lọc loại) · hàng tổng dính đáy (Σ Giảm giá · Thuế & phí · Tổng; đang lọc phòng ⇒ «Tiền DV · Tiền thanh toán · còn thiếu» CỦA PHÒNG) · dòng thanh toán để trống SL / Đơn giá / Giảm giá / Thuế & phí; khoản Đặt cọc / Hoàn tiền / Công nợ đối tác có nhãn cạnh tên; Ghi chú kèm «Mã TC …» · 0 giao dịch ⇒ CHỈ g-empty-state + «Mở Folio» (có quyền) · không ô tích, không nút ghi · bảng pms-table-m3 pms-table-bordered
+        title: "Giao dịch"
+        columns: [ { field: dateSystem }, { field: serviceName }, { field: useReservationRoomId }, { field: quantity }, { field: price }, { field: discount }, { field: taxFee }, { field: total }, { field: createdUser }, { field: note } ]
       - kind: detail   # TAB 3 «Thông tin đơn» — ĐỔI 2026-12-09 (#121, thay MỘT ct-info bảng 2 cột của #109): BA cột thẻ .g-card (g-grid-3), thẻ cuối mỗi cột giãn cho đáy thẳng: cột 1 «Thời gian lưu trú» + «Ghi chú» · cột 2 «Đối tác và nguồn đặt» + «Đơn đặt phòng» · cột 3 «Người đặt» + «Theo dõi»; mỗi thẻ một ct-info inline (Ghi chú = đoạn chữ giữ xuống dòng). Nội dung / điều kiện như #109: bookingName + colorVisitors khi Khách đoàn (#105 S3; màu = mã màu) · holdUntil khi Tạm giữ (#106; isHoldOverdue ⇒ «· Quá hạn» tông warn) · autoMoveToMain khi bật (nhãn «Ghi tiền mặc định vào sổ quỹ chung» — R-08-02-9). Trạng thái = pill sẵn có; roomCount / guestCount = GetRoomCounts. Người đặt ẩn danh ⇒ MỘT dòng «Đã ẩn danh», không SĐT / email, ẩn Tên đặt phòng (#110 C2). Người tạo / sửa = displayName, thiếu ⇒ «Người dùng #id»; chưa sửa ⇒ «—». Không nút riêng (Sửa = «Sửa đơn» đầu hộp; Đổi đối tác = menu ⋮ — #100).
         title: "Thông tin đơn"
         nodes:
@@ -127,7 +139,7 @@ screens:
           - [ { field: bookingReference }, { field: status }, { field: isVisitors }, { field: bookingName }, { field: colorVisitors }, { field: autoMoveToMain } ]   # cột 2 · thẻ «Đơn đặt phòng»
           - [ { field: ordererFullName }, { field: ordererPhone }, { field: ordererEmail } ]   # cột 3 · thẻ «Người đặt»
           - [ { field: createdDate }, { field: createdUser }, { field: updatedDate }, { field: updatedUser } ]   # cột 3 · thẻ «Theo dõi»
-      - kind: readonly-table   # TAB 4 «Lịch sử» (V2-15…18; UI-06-01-19 BẢNG) — hàng lọc .g-cluster: ct-choice-group sm (loại theo allowedKinds, KHÔNG số; ≤ 1 loại ⇒ không vẽ) · ô «Mọi phòng / P.xxx» (sm, --rv-w-room) lọc reservationRoomId · «Nhật ký đầy đủ» phải hàng; dòng muted khi vai trò không xem được LOG / PRICE (UI-06-01-20 GIỮ #90); g-simple-table dense «Thời điểm · Phòng · Việc · Người làm» mới nhất trên cùng; mục BATCH «<loại lô> (hàng loạt)» / «n phòng · xong x · lỗi y» từ i18n reservation.batch.op.* (V2-17); Tải thêm. #121: bảng pms-table-m3 pms-table-m3--rows, «Thời điểm» 160px
+      - kind: readonly-table   # TAB 4 «Lịch sử» (V2-15…18; UI-06-01-19 BẢNG) — hàng lọc .g-cluster: ct-choice-group sm (loại theo allowedKinds, KHÔNG số; ≤ 1 loại ⇒ không vẽ) · ô «Mọi phòng / P.xxx» (sm, --rv-w-room) lọc reservationRoomId · «Nhật ký đầy đủ» phải hàng; dòng muted khi vai trò không xem được LOG / PRICE (UI-06-01-20 GIỮ #90; MONEY «Tiền» thì chỉ cần quyền xem đơn, #157); g-simple-table dense «Thời điểm · Phòng · Việc · Người làm» mới nhất trên cùng; mục BATCH «<loại lô> (hàng loạt)» / «n phòng · xong x · lỗi y» từ i18n reservation.batch.op.* (V2-17); Tải thêm. #121: bảng pms-table-m3 pms-table-m3--rows, «Thời điểm» 160px
         title: "Lịch sử"
         columns: [ { field: at }, { field: roomLabel }, { field: title }, { field: kind }, { field: detail }, { field: reason }, { field: createdUser } ]
 
@@ -254,13 +266,13 @@ screens:
     dialog: { size: lg, variant: primary }
     dto: ReservationGuestDTO
     command: AddNewGuestCommand
-    uses: [AddNewGuest, AddGuest]
+    uses: [AddNewGuest, AddGuest, SearchGuestCustomersByBody]
     # dev 2026-12-03 nhóm B (decisions #93): ba nhóm; Số giấy tờ TRƯỚC Loại (D5 — Loại khoá + xoá khi Số trống); Hạng khách + Ghi chú (Q8); Quốc tịch mặc định Việt Nam (Q9); MỘT công tắc đồng ý Email + SMS (Q5);
     # trùng hồ sơ (Existing / Duplicate) = BƯỚC riêng cùng hộp với tóm tắt ứng viên (candidates[] — GAP-1): «Quay lại sửa» · [Duplicate] «Vẫn tạo hồ sơ mới» · «Dùng hồ sơ này».
     # ĐỔI 2026-12-05 theo dev (#110 — ui-design-guest.md G-2/G-3/G-4/G-8…G-13, UI-06-09-11…13): tiêu đề «Thêm khách mới — phòng ‹mã›»; HAI nhóm (thay ba nhóm #93) — ① «Khách»: ô bắt buộc +
     # giấy tờ cần cho Check-in theo thứ tự đọc CCCD / hộ chiếu; ② «Thông tin thêm»: Địa chỉ · Hạng khách · Ghi chú · công tắc đồng ý. Số giấy tờ = ct-field kind=idNumber; Loại giấy tờ TỰ ĐIỀN khi
     # còn trống (Việt Nam + 12 số ⇒ CCCD, + 9 số ⇒ CMND, quốc tịch khác ⇒ Hộ chiếu; người dùng đã chọn ⇒ không đè) [UI-06-09-12]; nút chữ «Khách có hồ sơ (n)» đầu nhóm ① (chỗ luôn giữ,
-    # g-popover ≤ 3 hồ sơ từ SearchGuestCustomers — khoá: số giấy tờ ≥ 4 · SĐT ≥ 4 số · họ tên ≥ 2 ký tự) ⇒ chọn = sang BƯỚC hồ sơ trùng (outcome 'Hit'); điền sẵn người đặt CHỈ khi CẢ ĐƠN chưa có
+    # g-popover ≤ 3 hồ sơ từ SearchGuestCustomersByBody (POST, decisions #133 — số giấy tờ không lên URL) — khoá: số giấy tờ ≥ 4 · SĐT ≥ 4 số · họ tên ≥ 2 ký tự) ⇒ chọn = sang BƯỚC hồ sơ trùng (outcome 'Hit'); điền sẵn người đặt CHỈ khi CẢ ĐƠN chưa có
     # khách (R-06-09-14, UI-06-09-13) + dải báo «Điền sẵn từ người đặt»; câu lỗi dưới ô, lỗi máy chủ như PickForm.
     # ĐỔI 2026-12-05 theo dev (#112 — ui-design-guest.md mục 13): Giới tính = Ô CHỌN bắt buộc (danh mục `sexs` của lõi, có nhãn + *, lỗi dưới ô như mọi ô select) cạnh Họ tên
     # (thay nhóm nút ẩn nhãn + dòng g-field__note--warn của G-3; phiếu lõi L-1 không còn cần cho hộp này). Máy chủ trả «Created» không có dòng khách ⇒ hộp KHÔNG đóng, báo chưa ghi.
@@ -500,6 +512,19 @@ screens:
     uses: [BatchPreview, BatchRun, BatchRetry, BatchResume, GetBatch, GetAvailability]
     # v3-Đ2 (2026-12-09): đầu hộp = dải bước + dòng đếm; bước tham số: thẻ tham số TRƯỚC, bảng phòng-đơn đã chọn (nhãn trạng thái màu) SAU. Nút Chạy: lô Huỷ đỏ · lô Không đến accent · còn lại primary.
     # ĐỔI 2026-12-04 theo dev (decisions #101): Check-in lô có «Giờ nhận thực tế chung» (ActualCheckInTime); Check-out lô ô giờ mặc định giờ hiện tại.
+
+  # ─── «Check-in toàn đơn» / «Check-out toàn đơn» (dev CHỐT 2026-12-11, ui-design v3.12, decisions #140..#142): MỘT bảng mọi phòng-đơn được xét (Check-in: Booked · Check-out: In-house + Booked).
+  # Chip «Tất cả · … được · từng nhóm lý do» (kèm số) → bảng «tick · Phòng · Kết quả / lý do · Xử lý»: phòng làm được tick sẵn; phòng chưa được khoá ô tick, ghi nhóm lý do (theo mã chặn của BatchPreview) + câu máy chủ + nút gỡ
+  # (thêm khách · giấy tờ · xếp / xếp lại phòng · mở Folio · sửa ngày · sửa đơn — theo quyền, đóng cửa sổ rồi mở đúng thao tác) → giờ thực tế chung (+ lý do khi trả sớm) → «đã đọc cảnh báo». Chỉ chạy phòng đang tick.
+  # Đơn nhiều phòng: CHỈ bảng cuộn. Xem trước lại khi đổi giờ (khoá nút chạy tới khi có bản mới). Chạy xong = bảng kết quả lô dùng chung với ReservationBatchDialog. Không thêm endpoint.
+  # Sau review (#143): (a) Check-out mà Folio chung còn số dư (FOLIO_CHUNG_CHUA_TAT_TOAN) và còn phòng khác làm được ⇒ dòng đó vẫn tick được nhưng KHÔNG tự tick; tick hết ⇒ khoá nút chạy + một ghi chú cảnh báo
+  # nói vì sao. (b) Giờ chung trống / sai hoặc bản xem trước cũ ⇒ khoá nút chạy; máy chủ từ chối giờ ở lượt đầu ⇒ chỉ còn ô giờ kèm câu lỗi để sửa. (c) Bị từ chối khi chạy ⇒ nạp lại, giữ giờ đã nhập và giữ bảng.
+  # (d) Có câu cảnh báo MỚI trên phòng đang tick ⇒ phải đánh dấu «đã đọc» lại.
+  - name: ReservationAllRoomsDialog
+    type: confirm
+    ui: { goal: "Check-in / Check-out mọi phòng làm được của một đơn trong một lần; thấy ngay phòng nào chưa được và vì sao.", emphasis: [] }
+    dialog: { size: xl, variant: primary }   # xl (dev 2026-12-11 «sửa đi»): ở lg câu lý do xuống nhiều dòng, dòng thứ ba bị cắt chân; mỗi cảnh báo một dòng
+    uses: [SearchRooms, BatchPreview, BatchRun, BatchRetry, BatchResume, GetBatch]
 
   # ─── F-06-11 M4: nhật ký thao tác hàng loạt — KHÔNG có lưới riêng (dev 2026-12-09, v3-Đ2 Đ2-2; dọn khai 2026-12-09 — decisions #128). Màn thật: lô nằm trong tab «Lịch sử» của hộp đơn
   # (ReservationDialog, GetHistory kinds=BATCH, mục lô kèm nhãn trạng thái); bấm «Xem kết quả lô» (cần quyền BatchLog) mở bảng kết quả (GetBatch) trong ReservationBatchDialog ở bước Kết quả.

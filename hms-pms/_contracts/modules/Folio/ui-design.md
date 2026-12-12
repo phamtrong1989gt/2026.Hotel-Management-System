@@ -43,6 +43,37 @@
 | 37 | 2026-12-09 | Màn THẬT (lỗi, không phải bản mẫu): ghi giao dịch trong hộp Folio xong thì danh sách nạp lại đúng trang đang xem (số dư không còn cũ). |
 | 38 | 2026-12-09 | «Mini bar làm dạng list 1 item / 1 row, number có input ở đơn đặt phòng rồi mà sao dùng cái khác»: mỗi món một dòng (tên · tồn · giá · số lượng); ô số lượng là `ct-stepper` của lõi như đơn đặt phòng (thay cụm nút tự ghép; thay bảng hai cột ở dòng 28 / 31). Áp màn thật lưu ý: `ct-stepper` chỉ nhận số NGUYÊN, hộp thật và máy chủ đang cho số lượng sản phẩm 3 số lẻ. CHỜ DEV DUYỆT. |
 | 39 | 2026-12-09 | «áp vào màn thật đi»: **CHỐT UI** hộp Thêm dịch vụ (dòng 27–34, 36, 38) và danh sách (dòng 35) ⇒ áp MÀN THẬT kèm máy chủ (số tồn · mã phòng · Folio còn nợ); số lượng món chỉ số nguyên (decisions #59). Bản mẫu chưa xoá | đã áp màn thật 2026-12-09, chờ dev xem |
+| 40 | 2026-12-10 | Nhận xét BỐ CỤC màn thật (nguyên văn): «+Trang mới là 1 cái tab có nội dung là + sẽ nhìn UI đẹp hơn» — dev nói thêm trước đó: «Thêm trang mới nó là 1 tab giả mới chờ sẵn mục đích để gần với style nó là 1 tab khác». ⇒ v2.8 (A): «+ Trang mới» thôi là chữ lơ lửng ngoài dải tab; thành MỘT tab giả chờ sẵn chỉ chứa dấu «+», cùng khuôn với các tab Trang (viền nét đứt, nhạt) | `[dev duyệt 2026-12-10]` «áp vào thật đi» — đã áp màn thật (xem «Vòng duyệt màn thật — v2.8») |
+| 41 | 2026-12-10 | Nhận xét BỐ CỤC màn thật (nguyên văn): «+ Thêm dịch vụ => Phân chia ra nhiều button mỗi button là 1 loại dịch vụ khi đó vào modal ta chỉ chọn dịch vụ thôi». ⇒ v2.8 (B + C): bỏ MỘT nút «Thêm dịch vụ», thay bằng MỘT nút rời cho MỖI loại dịch vụ; bấm nút loại X mở hộp ĐÃ CHỌN SẴN loại X, bỏ cột «Loại dịch vụ» ⇒ hộp còn hai cột (dịch vụ → phần nhập) | `[dev duyệt 2026-12-10]` «áp vào thật đi» — đã áp màn thật (xem «Vòng duyệt màn thật — v2.8») |
+| 42 | 2026-12-10 | Dev xem ảnh bản mẫu v2.8, nhận xét chung «hiển thị khá oke» (KHÔNG phải duyệt chốt), rồi giao thêm (điều phối chuyển lời dev — chưa có câu nguyên văn ngoài các trích dẫn): loại chỉ có MỘT dịch vụ ghi được ⇒ hộp mở từ nút loại TỰ CHỌN SẴN dịch vụ đó và BỎ cột dịch vụ; bấm nút loại là thấy ngay phần nhập (dịch vụ «Theo sản phẩm» thì thấy ngay danh sách sản phẩm với bộ «− n +»). Lý do (lời điều phối chuyển): bấm nút «Minibar và đồ uống» mà còn phải bấm thêm dòng «Minibar» là một cú bấm thừa — «vào modal ta chỉ chọn dịch vụ thôi». Loại ≥ 2 dịch vụ giữ hai cột. «Lưu và thêm mới» ở lại đúng dịch vụ + loại. Dữ liệu dev thật: «Minibar và đồ uống» và «Phụ phí và đền bù» mỗi loại 1 dịch vụ | `[dev duyệt 2026-12-10]` «áp vào thật đi» — đã áp màn thật (xem «Vòng duyệt màn thật — v2.8») |
+| 43 | 2026-12-10 | Cùng lượt (lời điều phối chuyển): ẨN ô tìm của cột dịch vụ khi loại có ÍT dịch vụ; chỉ giữ ô tìm SẢN PHẨM trong khối nhập (danh sách dài, ví dụ 24 món); loại nhiều dịch vụ vẫn có ô tìm ở cột dịch vụ. Ngưỡng «ít» do pt-ui đề xuất = ≤ 6 (hằng `SERVICE_SEARCH_HIDDEN_UP_TO`, v2.8.7) | `[dev duyệt 2026-12-10]` «áp vào thật đi» — đã áp màn thật (xem «Vòng duyệt màn thật — v2.8») |
+| 44 | 2026-12-10 | Dev nói khi xem ảnh hộp «Tiện ích và vận chuyển» (ô tìm cột trái bị cắt «Tìm trong Tiện ích và vận chuyể…», cột dịch vụ chỉ ≈ 272 px), nguyên văn: «Form trái hơi ngắn». pt-ui hiểu là cột dịch vụ bên TRÁI quá HẸP (chiều ngang) — vì ảnh dev nhìn là chữ bị cắt ở bề ngang; nếu dev muốn nói CHIỀU CAO thì điều phối hỏi lại (v2.8.7 mục D13) ⇒ ô tìm đổi chữ ngắn «Tìm dịch vụ, sản phẩm» (tên loại đã ở tiêu đề hộp), cột dịch vụ nới 272 → 320 px (đo, không đoán) | `[dev duyệt 2026-12-10]` «áp vào thật đi» — đã áp màn thật (xem «Vòng duyệt màn thật — v2.8») |
+| 45 | 2026-12-10 | Dev nhận xét ô nhập hộp Thêm dịch vụ (nguyên văn): «inpu ko nên 1 row 2 chia đều, 1 row 3 chia đều theo tôi nếu row 1 nó 50 50 thì các row sau thì nó phải là 50 25 25 hoặc 25 25 25 25 cuối rỗng». ⇒ v2.8.8-A: MỌI hàng ô của khối nhập là `g-form-row--4` (một lưới 4 phần): Giá · Số lượng = 2+2; Chiết khấu % · Chiết khấu tiền · Ghi chú = 1+1+2; đầu khối Tên dịch vụ · Phòng phát sinh = 2+2 (mép trái ô Phòng = mép trái Số lượng); theo sản phẩm Ô tìm · «Đã chọn n» = 3+1. Quét các hộp khác chỉ LIỆT KÊ (D14) | `[dev duyệt 2026-12-10]` «áp vào thật đi» — đã áp màn thật (xem «Vòng duyệt màn thật — v2.8») |
+| 46 | 2026-12-10 | Dev nhận xét (nguyên văn): «tab đã hủy style lại icon, với Folio nào có tab đã hủy thì tab nó cao hơn các folio khác ko có hủy». ⇒ v2.8.8-C: hộp icon trong tab Trang = cỡ glyph 16 px (không cao hơn dòng chữ) nên dải tab cao 38 px dù có hay không có tab «Đã huỷ» (trước: 42 / 38); tab «Đã huỷ» là tab phụ: icon `block` 16 px + chữ nhạt khi chưa chọn, chọn rồi vẫn đọc rõ. Lỗi này CÓ ở màn thật hôm nay | `[dev duyệt 2026-12-10]` «áp vào thật đi» — đã áp màn thật (xem «Vòng duyệt màn thật — v2.8») |
+| 47 | 2026-12-10 | Dev nhận xét kèm ảnh hai nút «Thu chi khác ▾» và «Ghi khác ▾» (nguyên văn): «icon lệch ko vào giữa». ⇒ v2.8.8-D: mũi tên cuối nút menu có hộp = cỡ glyph theo `--_icon` của nút (16 px nút `sm`, 18 px nút `md`), tâm glyph trùng tâm chữ, khe chữ – mũi tên ngang khe chữ – icon đầu; đo hộp và ẢNH phóng ×4. Lỗi này CÓ ở màn thật hôm nay (hai nút) | `[dev duyệt 2026-12-10]` «áp vào thật đi» — đã áp màn thật (xem «Vòng duyệt màn thật — v2.8») |
+| 48 | 2026-12-10 | Dev gạch đỏ nhãn «Thêm dịch vụ» đứng trước dãy nút loại trên màn thật, nguyên văn: «bỏ text này đi» ⇒ bỏ cả nhãn (chữ + icon `room_service`) ở màn thật và bản mẫu; tên nhóm vẫn còn cho trình đọc màn hình (`role="group"` + `aria-label`). Thay phần «nhãn Thêm dịch vụ ở hàng 1» của v2.8 và D1 | đã áp màn thật và bản mẫu 2026-12-10 |
+| 49 | 2026-12-10 | Dev gửi ảnh hộp «Thêm dịch vụ · Ăn uống», nguyên văn: «Form bên trái rất xấu và thiếu search». ⇒ (a) cột dịch vụ LUÔN có ô tìm, dù loại ít dịch vụ — thay dòng 43 và bỏ ngưỡng ≤ 6; (b) cột thành thẻ trắng viền cùng kiểu cột nhập (bỏ nền xám), danh sách là `mat-action-list` của lõi (`list-hoverable list-divided`, mục đang chọn `.is-active`): dòng 1 tên, dòng 2 giá · gồm / chưa gồm thuế phí | đã áp màn thật và bản mẫu 2026-12-10, chờ dev xem |
+| 50 | 2026-12-10 | Nói tiếp khi xem hộp: «Phụ thu và đền bù là 1 loại dụ bên trong có các danh sách dịch vụ» (hiểu: loại này gồm nhiều dịch vụ, hộp phải cho thấy danh sách). ⇒ loại chỉ còn MỘT dịch vụ ghi được vẫn có cột danh sách + ô tìm (dịch vụ chọn sẵn), mọi nút loại mở cùng một cỡ `dialog-xl`; bỏ ca «hộp một cột» của v2.8. **Còn chờ dev:** CSDL dev có 5 dịch vụ ở loại này, 4 cái không hiện ở hộp vì R-08-02-5 bắt ghi qua luồng riêng (Đền bù cho khách → «Ghi đền bù» · Phí huỷ phòng → Huỷ / NoShow · Phụ phí nhận sớm, trả muộn → tính tiền phòng) | phần cột danh sách đã áp 2026-12-10; 4 dịch vụ đặc biệt chờ dev quyết |
+| 51 | 2026-12-10 | Dev gửi ảnh hộp thêm dịch vụ, gạch đỏ hàng «tên dịch vụ ǀ Phòng phát sinh», nguyên văn: «Form còn rất rộng sao phải di dít nút nhìn khó hiểu lắm». ⇒ tên dịch vụ thành tiêu đề riêng có đường kẻ (bỏ chữ «Đang ghi»); Phòng phát sinh xuống hàng riêng; dịch vụ thường mỗi hàng tối đa hai ô, ghi chú cả hàng hai dòng. Dịch vụ theo sản phẩm giữ hàng 3+1 và 1+1+2 để danh sách món còn chỗ. Thay phần «tên ǀ phòng = 2+2» của dòng 45 | đã áp màn thật và bản mẫu 2026-12-10, chờ dev xem |
+| 52 | 2026-12-10 | Nguyên văn: «form thì có chọn trang form thì ko ko đồng nhất gì cả». Hiện trạng: Thêm dịch vụ và Thanh toán chỉ hiện «Ghi vào …»; Giảm giá toàn đơn, Ghi đền bù, Thanh toán thay khách bỏ đi, Huỷ và ghi lại cho chọn Folio + Trang | chờ dev quyết hướng thống nhất |
+| 53 | 2026-12-10 | Nguyên văn: «xong thì review độc lập lại tất cả các form con của FOLIO tôi thấy đa số chưa ổn» | báo cáo ở `.local/ui-ops/folio-review/REVIEW.md` (tác nhân độc lập, chỉ đọc) |
+| 54 | 2026-12-10 | Dev trả lời hai câu hỏi của dòng 52 và 50, nguyên văn: «1a, 2b». **1a:** mọi hộp ghi chỉ hiện «Ghi vào …» theo Folio / Trang đang đứng (bỏ ô «Folio đích» + «Trang»); riêng Đền bù và Thu thay, nếu chỗ đang đứng không còn nợ mà bill khác còn thì tự chọn bill còn nợ, hiện chữ kèm nút «Đổi». **2b:** dịch vụ không ghi tay được của loại «Phụ phí và đền bù» vẫn hiện trong danh sách, mờ, kèm nơi ghi; bấm vào mở đúng hộp. ⇒ vẽ khuôn hộp ghi đợt 1 ở bản mẫu, CHƯA sửa màn thật. Chưa trả lời (bản mẫu vẽ theo đề xuất để dev xem): đổi tên «Giảm giá toàn đơn» → «Giảm giá»; Thanh toán chọn sẵn tiền mặt | ĐÃ ÁP màn thật 2026-12-11 (#66): sáu hộp đợt 1 + «ghi ở chỗ khác» (máy chủ trả kèm); chờ dev xem |
+| 55 | 2026-12-10 | Nguyên văn: «Chiết khấu theo tối để dạng thu lại và có lựa chọn là chiết khâu theo % hay số tiền, nó là chuẩn chung» (hiểu «theo tối» = «theo tôi»). ⇒ CHUẨN CHUNG mọi hộp có chiết khấu: thu gọn thành nút «Thêm chiết khấu»; mở ra một hàng «Theo % · Số tiền» + MỘT ô, «✕» bỏ và thu lại; giao dịch cũ đã có chiết khấu thì mở sẵn. Hộp «Giảm giá» (số giảm là ô chính, không thu) dùng cùng lựa chọn «Theo % · Số tiền» thay công tắc. Dịch vụ theo sản phẩm: «Ghi chú» lên cạnh «Phòng phát sinh» để không cuộn (chỉnh dòng 51). Tiền phòng / ghi theo số phòng / điều chỉnh sau CO áp khi làm tới | ĐÃ ÁP màn thật 2026-12-11 (#66) ở Thêm dịch vụ, Giảm giá, Huỷ và ghi lại; chờ dev xem |
+| 56 | 2026-12-10 | Dev xem ảnh hộp Minibar, nguyên văn: «Mỗi cái phần hiển thị items product cho dịch vụ tôi chỉ thấy 1 điều là đang khá thiếu diện tích hiển thị cho danh sách sản phẩm, và chưa có cái mở rộng chiết khấu» (hiểu: kể cả chưa mở chiết khấu đã chật). ⇒ dịch vụ theo sản phẩm: «Phòng phát sinh · Ghi chú · Chiết khấu» chuyển sang đáy cột dịch vụ; cột phải chỉ còn ô tìm, danh sách sản phẩm và dải tiền (bỏ tiêu đề dịch vụ — tên đã có ở mục đang chọn). Thay phần «theo sản phẩm» của dòng 51 và 55 | ĐÃ ÁP màn thật 2026-12-11 (#66); đo ở 1366 × 768: thấy trọn 6 – 7 dòng, mở chiết khấu còn 5 – 6; chờ dev xem |
+| 57 | 2026-12-10 | Dev, nguyên văn: «input searh dịch vụ và tìm trong sản phẩm đã dùng input sm chưa» ⇒ hai ô tìm của hộp Thêm dịch vụ = `ct-textbox` của lõi cỡ `sm` (32px). Lỗi chi tiết, sửa thẳng cả màn thật | đã làm 2026-12-10 ở màn thật và bản mẫu |
+| 58 | 2026-12-10 | Dev, nguyên văn: «chiết khấu cũng có thể đóng ko chiết nữa thì phải th vào chứu» (đóng được và thu vào khi không chiết nữa) ⇒ MỘT nút ở MỘT chỗ: «Thêm chiết khấu» ⇄ «Bỏ chiết khấu» (bỏ = xoá số, thu lại); bỏ nút ✕ nhỏ cạnh ô nhập. Thay phần «✕» của dòng 55, cùng là chuẩn chung | ĐÃ ÁP màn thật 2026-12-11 (#66); chờ dev xem |
+| 59 | 2026-12-11 | Dev vẽ mũi tên trên ảnh: kéo ô chiết khấu từ cột dịch vụ sang ngay trên dải tiền, nguyên văn: «cho qua đay nhưng cho form dài hơn» ⇒ chiết khấu ghim ngay trên dải tiền (một hàng: nút · «Theo % · Số tiền» · ô), cùng chỗ ở mọi loại dịch vụ; phòng · ghi chú vẫn ở cột dịch vụ; hộp neo cách đỉnh 2vh thay vì 8vh (biến `--g-dialog-top` của lõi) để thân cao thêm | ĐÃ ÁP màn thật 2026-12-11 (#66); chờ dev xem |
+| 60 | 2026-12-11 | Dev, nguyên văn: «table slim đi để có head, còn có đơn vị là gì nữa chứ» ⇒ danh sách sản phẩm = bảng gọn `g-simple-table` của lõi, có đầu cột đứng yên: Sản phẩm · ĐVT · Tồn · Đơn giá · Số lượng | ĐÃ ÁP màn thật 2026-12-11 (#66), máy chủ trả `UnitName`; ô giá sửa được còn nhãn nổi «Giá» nên dòng cao 49 px (thường 35 px); chờ dev xem |
+| 61 | 2026-12-11 | Dev, nguyên văn: «oke đồng ý cách đặt triế khâu như thế, cái phòng phải sinh ghi chú cho top bên phải nhé» ⇒ theo sản phẩm: «Phòng phát sinh · Ghi chú» (2+2) lên đầu cột phải, cột dịch vụ chỉ còn ô tìm và danh sách. Thay phần «phòng · ghi chú ở cột dịch vụ» của dòng 56 và 59 | ĐÃ ÁP màn thật 2026-12-11 (#66); chờ dev xem |
+| 62 | 2026-12-11 | Dev khoanh thẻ cột phải, nguyên văn: «box này paddign chưa dc đẹp mắt» ⇒ đệm 16px đều bốn phía (cả hai cột, ô đầu thẳng hàng nhau), dải tiền thẳng mép với các ô, các khối cách nhau 12px, bỏ khoảng thừa dưới hàng «Phòng phát sinh» | ĐÃ ÁP màn thật 2026-12-11 (#66); chờ dev xem |
+| 63 | 2026-12-11 | Dev xem ảnh ca được sửa giá, nguyên văn: «Thường sản phẩm trong đơn items là giá ko đổi», rồi «làm đi» ⇒ bán theo sản phẩm thì giá món luôn là giá sản phẩm, chỉ hiện bằng chữ ở hộp Thêm dịch vụ và «Huỷ và ghi lại», kể cả khi dịch vụ bật «Cho sửa giá»; máy chủ bỏ qua giá món gửi lên. |
+| 64 | 2026-12-11 | Dev nguyên văn: «Hủy và ghi lại giao dịch => bỏ nhé tính năng đó ko cân thiết có thể khó khó dùng cho người sử dụng bình thường» ⇒ gỡ hộp «Huỷ và ghi lại» (M14) và mục trên dải chọn; dải chọn còn Chuyển trang · Chuyển Folio · Huỷ giao dịch. Ghi sai thì huỷ giao dịch rồi ghi mới. Giao dịch đã thay trước đây vẫn hiện «Đã thay bởi». | ĐÃ ÁP màn thật, máy chủ, bản mẫu 2026-12-11 (#68) |
+| 65 | 2026-12-11 | Dev nguyên văn: «Mục đích tôi nhắc bạn là hiểu là Tiền DV, Tiền thanh toán, chứ ko chia Tiền Phòng Tiền dv tiền thanh toán», rồi «làm đi đối với con số tổng hợp thì thế còn việc báo cáo chia thì sau» ⇒ đầu Folio bỏ ô Tiền phòng, Phí huỷ phòng, Đền bù; còn Người đặt · Tiền dịch vụ (gồm tất cả) · Đã thanh toán · Dư nợ. Đầu đơn đặt phòng bỏ ô Tiền phòng. | ĐÃ ÁP màn thật + bản mẫu 2026-12-11 (#69) |
+| 66 | 2026-12-11 | Dev nguyên văn: «Có chức năng chia nhỏ tiền thanh toán chưa … mà đã chót đặt cọc 1 số tiền lớn», «Ngày dịch vụ và ngày thanh toán ko thể sửa nhưng mà trang, Thanh toán cho phòng nào thì có thể thay đổi», rồi «sửa về logic và 1 chút giao diện liên quan đi nhé» ⇒ nút «Chia cho các phòng» ở thanh chọn (đúng một phiếu thu / đặt cọc); hộp: phiếu đang chia → bảng `g-simple-table` (Phòng / Folio · Còn nợ · ô Chia vào, điền sẵn) → chân «Ở lại [bill cũ]» → hỏi lại một lần. Phiếu gốc ở trang Đã huỷ ghi «Đã tách» (F-08-05 R-08-05-27…36). |
+| 67 | 2026-12-11 | Dev nguyên văn: «item trong list dùng slim table có border» ⇒ mọi danh sách dòng trong hộp (Chuyển trang / Folio, Huỷ, Điều chỉnh, Điều chỉnh sau Check-out, Điều kiện trả phòng, Chi tiết giao dịch, Phiếu thanh toán, Tính tiền phòng, Ghi theo số phòng; Khiếu nại: Gắn đền bù / hoàn tiền) dùng bảng gọn có viền của lõi `g-simple-table dense`, bỏ bảng viết tay lớp `g-table` (không có kiểu). Ô chọn dòng ở hộp tiền phòng và ô «tiền mặt thật» ở hộp Huỷ đổi từ công tắc sang ô tick (công tắc tràn khỏi dòng gọn). | ĐÃ ÁP màn thật 2026-12-11 |
+| 68 | 2026-12-11 | Dev nguyên văn: «Theo tôi tiền phòng hệ thống nên để lên trên nó bản chất là dịch vụ tiền phòng post tự động khi đó tiền phòng kia ko cần nữa», «Hãng dưới chủ yếu là Tiền thanh toán, hàng trên là tiền dịch vụ post vào» ⇒ hàng trên = Tiền DV («Tiền phòng ▾» · nút loại · «Ghi khác ▾»), hàng dưới = Tiền thanh toán (decisions #74) | đã làm ở màn thật |
+| 69 | 2026-12-11 | Dev nguyên văn: «Thêm giao dịch theo ngày đêm chỉ có tác dụng trong đơn thôi ko dc chọn toàn khách sạn» ⇒ hộp tính tiền phòng bỏ phạm vi toàn khách sạn, ô lọc mã đơn, cột Đơn (decisions #73) | đã làm ở màn thật |
+| 70 | 2026-12-11 | Dev trả lời «làm đi» cho đề xuất thêm nút ở Đóng ngày ⇒ màn Đóng ngày có nút «Tính tiền phòng toàn khách sạn» + nút trên dòng thiếu tiền phòng, mở cùng hộp ở phạm vi khách sạn (decisions #75) | đã làm ở màn thật |
 
 ## v2 — THIẾT KẾ LẠI 2026-12-06 (điều phối tự thiết kế theo yêu cầu dev; thay §2.1 bản 2026-12-01 chưa từng áp)
 
@@ -1111,6 +1142,7 @@ T1  Folio        TAB DỌC liền khối với panel          «P.103 · Folio 1
 | M1 nhãn bill | SRS «TRANG n (DN …)», «HỦY», «CHƯA TẠO» viết hoa | câu thường «Trang n · …», «Huỷ», «Chưa tạo» | ux-global §3 cấm VIẾT HOA toàn bộ trong chuỗi i18n | ux-global §3 · I18N-TITLE |
 | M1 khối M24 | (chưa có luật) | lượt này giữ chỗ; đề xuất cho UI-08-09-1: một dòng tóm tắt «Trả phòng: không vướng / vướng {n}» + `gPopover` mở đủ khối — tránh đẩy bảng xuống ở laptop 768 px | ngoài phạm vi lượt này | detail-dialog «Vị trí box» |
 | M5 / M10 cỡ hộp | Bất biến 6 + E1 mở rộng: màn PHỨC TẠP ⇒ EDIT FULL MODAL `dialog-fullscreen` | giữ `dialog-xl` (M5) / `dialog-lg` (M10) + `g-dialog-footer` | hộp ghi nhanh mở CHỒNG lên M1 toàn màn hình; 10 / 6 ô; dev đã duyệt tiền lệ `hotel/edit` `xl` + footer (E1); UI-08-02-10 | E1 · E3 · «Footer theo cỡ hộp» |
+| Hộp ghi đợt 1 (bản mẫu vòng 6): cỡ `dialog-lg` / `dialog-xl` + `g-dialog-footer` | Bất biến 6 + E1 mở rộng: màn PHỨC TẠP thì `dialog-fullscreen` | giữ `lg` / `xl` có footer, kể cả «Huỷ và ghi lại» hai cột `xl` (UI-08-04-3 ghi `2xl`) | hộp ghi nhanh mở chồng lên Màn Folio toàn màn hình, ít ô, không cuộn ở 768 px. **Trạng thái: chờ dev** | E1 · UI-08-04-3 |
 | M5 / M10 dải tóm tắt | E4 dành cho EDIT FULL MODAL | dùng `g-card--band` ở hộp `xl` / `lg` | tiền lệ `hotel/edit` (`xl` + footer, dev 2026-11-22) | E4 |
 | List chọn đơn — ô tìm | L4: tìm Ở TIÊU ĐỀ CỘT, CẤM ô «Tìm» từ khoá riêng ngoài lưới | Dev (vòng 4) đề nghị «MỘT ô tìm nổi bật ngay đầu». **Đề xuất của tôi: GIỮ L4** — MỘT ô tìm ở tiêu đề cột «Mã đặt phòng» (đã có ở màn thật), gõ mã · tên · số phòng · người đặt; KHÔNG ô riêng. **Trạng thái: chờ dev duyệt** — nếu dev vẫn muốn ô riêng thì phải duyệt lệch L4 (đến lúc đó màn thật xây theo L4) | ô riêng ngoài lưới làm hai chỗ tìm, lệch hàng lọc / chip của lõi (L9); vẫn đạt «tìm một dòng ≤ 2 thao tác» (gõ + Enter mở luôn khi còn một đơn) | L4 · L9 · «Tự soi» của list.md |
 | M1 cột Folio + hàng «Trang» dạng tab liền khối | control lõi `g-tabs` (`vertical` / `folder`); không dựng tay thứ lõi đã có | bản mẫu dựng danh sách `role="tablist"` + `button role="tab"` (cột Folio ≈ 25 dòng scss, hàng Trang ≈ 10 dòng; chỉ token `--g-*`) | dev (hình phác + «Làm rõ viền lên, border right bỏ»): tab chọn viền primary 2 px trên · trái · dưới, HỞ về phía panel, tab thường nền trũng + viền mảnh; `g-tabs vertical` vẽ vạch nhấn 3 px bên phải + kẻ dọc bằng quy tắc ép buộc nên không tắt được từ ngoài (v2.6.12 GAP 1–2). Điều phối cho dựng tay + ghi GAP; khi lõi có kiểu «folder dọc» thì đổi về `g-tabs` | **dev duyệt 2026-12-08** (yêu cầu kiểu tab, chốt bản mẫu `layout=tabs`, «áp bản mẫu vào màn thật» / «Làm đi») — ux-global (control đã có) · v2.6.12 |
@@ -1127,6 +1159,9 @@ T1  Folio        TAB DỌC liền khối với panel          «P.103 · Folio 1
 |---|---|---|---|---|
 | `g-table-template` chọn dòng có điều kiện + trần (`colSelect({ selectable: (row) => boolean, max: n, maxMessage })`) | Bảng giao dịch M1 dạng child-grid (UI-08-01-4) | `colSelect()` (`ui/base/table-builders.ts:59`) không khoá ô chọn theo dòng và không có trần — Folio cần khoá dòng trang 100 / dòng `canSelect=false` và trần 200 | giữ `table.g-table` tay + `ct-checkbox` (mã hiện có) | Reservation (chọn phòng-đơn), Shift, các lệnh hàng loạt có trần |
 | Bảng dòng nhập trong form (`g-line-editor`: cột chỉ đọc + cột nhập `ct-money` / `ct-numberbox`, lỗi theo dòng, hàng tổng, `caption`) | Bảng sản phẩm M5 (`BillType` 1); sau này M6 / M14 | `g-simple-table` cấm sửa tại chỗ; `g-table-template` là lưới danh sách | `table.g-table` + `ct-money class="input-sm"` `[ngModel]` từng ô (mã hiện có) | Stock #38, POS, Reservation dịch vụ kèm |
+| Lớp `.g-col-3` (span 3 của `g-form-row--4`, ≤ 960 px cả hàng) — **vòng 3, dòng 45** | Hàng «ô tìm món (3/4) + Đã chọn n (1/4)» của khối nhập hộp Thêm dịch vụ | lõi có `g-col-2` và `g-col-full` nhưng không có span 3 | `.fpc__span-3` cục bộ (tạm, ghi chú «CHỜ LÕI») trong scss của khối nhập | mọi form dùng lưới 4 phần (Reservation, Customer…) |
+| `g-button` thêm icon CUỐI (`iconEnd`) hoặc `menu` (mũi tên menu theo `--_icon`) — **vòng 3, dòng 47** | Nút «Thu chi khác ▾», «Ghi khác ▾», «Khác (n) ▾», «Thêm dịch vụ ▾» | `g-button` chỉ nhận MỘT icon (`icon` + `iconPosition`); màn tự đặt `mat-icon` cuối ⇒ hộp 24 × 24 lệch tâm chữ | `.fo-menuic` cục bộ lấy `--_icon` của nút | mọi nút mở menu của PMS |
+| Sửa `.icon-sm` thắng `.mat-icon` của Material (hoặc thêm `g-icon-sm`) — **vòng 3, dòng 46 · GIẢ THUYẾT** | Mọi `mat-icon.icon-sm` (hộp 24 × 24 thay vì 18 × 18, làm hàng chứa nó cao thêm 4 px) | `.icon-sm` nằm trong `@layer base`, `.mat-icon` của Material không layer nên thắng (đã đo hộp 24 × 24 ở 7 nơi trong màn Folio; CHƯA thử dời luật) | `.fo-t2ic`, `.fo-menuic` cục bộ cho hai chỗ đã gặp | mọi module dùng `icon-sm` |
 
 ### 5b. ĐỀ XUẤT NÂNG LÊN LÕI (KHÔNG chặn màn này; điều phối ghi `_pending`, lõi quyết)
 | Tên đề xuất | Vì sao hay (người dùng được gì) | Mẫu ở phần mềm cùng loại | Phương án vòng hôm nay (control có sẵn) | Module dùng lại được |
@@ -1229,3 +1264,484 @@ Yêu cầu dev: còn nhiều bề ngang mà mỗi ô hai dòng; phải tìm đư
 Khi áp màn thật: thêm tham số `BookingName` cho tìm đơn; đang gõ ô CHỮ nào cũng bỏ chip như `keyword` (`pickerQuery`), ô chọn / ngày thì lọc cùng chip. Không ghim cột: hai cột ghim sát nhau của bảng lõi hở khe làm chữ phía dưới lọt ra.
 
 Vòng duyệt màn thật (2026-12-09): `BookingName` và thứ tự đang-ở-trước (`InHouseFirst`) đã thêm ở máy chủ. Khác bản mẫu đúng ba điểm: chưa đọc được phần Folio thì ô Phòng ghi «n phòng · m khách»; «… +n» tính cả phòng chưa gán số; đơn có nhiều phòng mà chưa gán cái nào ghi «n phòng chưa gán» (một phòng ⇒ «Chưa gán phòng»). Đo ở 1920 (đo lại sau khi thêm chữ mới, 2026-12-09): cột Phòng nới 120 → 132 px để «n phòng chưa gán» vừa một chữ số, cột đối tác bớt 152 → 146 px để bù; 14 cột vừa khít, không cuộn ngang; mỗi dòng 39 px; ô Phòng và ô «n phòng · m khách» đều có chú giải rê chuột, từ 10 phòng chưa gán trở lên chữ bị cắt «…» nhưng rê chuột thấy đủ; không ô nào khác cắt chữ ngoài tên đối tác dài.
+
+### v2.8 — Tab giả «+» · nút theo LOẠI dịch vụ · hộp Thêm dịch vụ hai cột / MỘT cột (dev 2026-12-10, dòng 40 – 47) — ĐÃ áp màn thật 2026-12-10 («áp vào thật đi»)
+
+**Trạng thái: `[dev duyệt 2026-12-10]`** («áp vào thật đi» — bản mẫu v2.8, gồm vòng 3 ở v2.8.8). Đã áp vào màn thật (`features/main/folio`), `screens.yaml` và F-08-01 · F-08-02; kết quả ở mục «Vòng duyệt màn thật — v2.8» cuối tệp. Bản mẫu giữ nguyên tới khi dev «chốt UI». Vòng 1 (dòng 40 · 41: tab giả, nút theo loại, hộp hai cột) số bề ngang là ước tính; vòng 2 (dòng 42 – 44) ĐO THẬT bằng `getBoundingClientRect` trên bản mẫu đang chạy (1366 × 768, Edge / Chrome không giao diện qua DevTools Protocol, chỉ đọc) — bảng ở v2.8.7. Vòng 3 (dòng 45 – 47: lưới 4 phần của khối nhập, dải tab Trang cao đều + tab «Đã huỷ» nhạt, mũi tên cuối nút menu thẳng tâm) cũng ĐO bằng `getBoundingClientRect` — mục v2.8.8; sơ đồ khối nhập có tỉ lệ từng hàng ở v2.8.8-A.
+
+#### v2.8.1 Xem ở đâu (`/manage/<vai trò>/sample/folio-adjust-preview`, chỉ môi trường dev)
+
+| Muốn xem | Địa chỉ (sau dấu `?`) | Thấy gì |
+|---|---|---|
+| Màn Folio mặc định | `view=folio` | Tab giả «+» sau tab Trang cuối; hàng «Thêm dịch vụ» có 4 nút loại ĐÚNG như CSDL dev: Ăn uống (3 dịch vụ) · Tiện ích và vận chuyển (4) · **Minibar và đồ uống (1)** · **Phụ phí và đền bù (1)** |
+| Hộp HAI cột, loại ≤ 6 dịch vụ (không ô tìm dịch vụ) | `view=folio` bấm «+ Ăn uống» hoặc «+ Tiện ích và vận chuyển» · hoặc `view=post&state=room` | Hộp `dialog-xl`, cột «DỊCH VỤ» (không ô tìm) → phần nhập; tiêu đề «Thêm dịch vụ · Ăn uống» |
+| Hộp HAI cột, Minibar 2 dịch vụ (ca hai cột cũ) | `view=post&state=minibar` (hoặc `view=folio&types=many` rồi nút «Minibar và đồ uống») | 2 dịch vụ ⇒ vẫn hai cột; dịch vụ «Theo sản phẩm» có ô tìm sản phẩm + «Đã chọn n» |
+| Hộp HAI cột, loại NHIỀU dịch vụ (> 6) có ô tìm | `view=post&state=many-services` | «Spa & giải trí» 7 dịch vụ ⇒ cột dịch vụ CÓ ô «Tìm dịch vụ, sản phẩm» |
+| Hộp MỘT cột, một dịch vụ theo sản phẩm | `view=post&state=one-product` (hoặc `view=folio` bấm «+ Minibar và đồ uống») | `dialog-lg`, dịch vụ «Minibar» đã chọn sẵn, thấy ngay ô tìm sản phẩm + 24 món có «− n +» |
+| Hộp MỘT cột, một dịch vụ giá × số lượng | `view=post&state=one-simple` (hoặc `view=folio` bấm «+ Phụ phí và đền bù») | `dialog-lg`, «Phụ thu giường phụ» đã chọn sẵn, thấy ngay Giá · Số lượng · giảm giá · ghi chú; thân ôm vừa nội dung |
+| Hộp một cột, dịch vụ chưa gắn sản phẩm | `view=post&state=no-product` | Ghi chú `link_off` «chưa gắn sản phẩm», không ghi được (đúng dữ liệu dev hiện nay) |
+| Các ca còn lại của hộp | `view=post&state=main-one · main-many · whole · long-type · error · loading` | như v2.8 vòng 1 (`long-type` = loại tên rất dài, 2 dịch vụ) |
+| Kịch bản «Nhiều loại» | `view=folio&types=many` (hoặc nút «Loại dịch vụ: …» trên thanh mẫu) | 9 loại ⇒ 4 nút + «Khác (5) ▾»; trong bộ này Minibar và Phụ phí có 2 dịch vụ (ca hai cột) |
+| Bill đã huỷ · rỗng · thiếu quyền · nạp / lỗi nạp loại | `view=folio&state=cancelled · empty · no-post-role · types-loading · types-error` | như vòng 1 |
+| Hộp ba cột còn lại | `view=folio` → chọn dòng → «Huỷ và ghi lại» | Hộp `dialog-2xl` ba cột (D8), có ô tìm xuyên mọi loại |
+
+#### v2.8.2 Sơ đồ khối (1366 × 768, thứ tự đọc = thứ tự Tab)
+
+Màn Folio (`dialog-fullscreen`, không footer — UL10):
+
+```
+┌ Đầu hộp: Folio · BK-… · Người đặt … (đầu hộp như màn thật)                           [×] ┐
+│ Dải tổng (6 ô, ô «Dư nợ» tô nhạt)                                                         │
+│ ┌ T1 cột Folio 328 px ──┐ ┌ Panel phải ───────────────────────────────────────────────┐ │
+│ │ Tìm · lọc · chip      │ │ P.103 › Folio 10 › Trang 1            [Tổng loại] [Khách]  │ │
+│ │ ▌P.103 · Folio 10     │ │ ┌T2┐┌──────┐┌──────┐ ┌───┐   ← hàng tab: tab thật + MỘT     │ │
+│ │  P.105 · …            │ │ │Tr1││ Tr 2 ││ HỦY  │ │ + │     tab giả «+» (nét đứt, nhạt)  │ │
+│ │  …                    │ │ ├───┴┴──────┴┴──────┴─┴───┴──────────────────────────────┐ │ │
+│ │  phân trang 10        │ │ │ Hàng 1  Thêm dịch vụ  [+ Ăn uống][+ Tiện ích…][+ Minibar │ │ │
+│ │                       │ │ │                       và đồ uống][+ Phụ phí và đền bù]    │ │ │
+│ │                       │ │ │                       (≤5 nút; hơn ⇒ 4 nút + Khác (n) ▾) │ │ │
+│ │                       │ │ │ Hàng 2  [Thanh toán][Đặt cọc][Thu chi khác ▾]│[Ghi khác ▾]│ │ │
+│ │                       │ │ │         [Lọc]                                             │ │ │
+│ │                       │ │ │ Hàng lọc / dải chọn dòng (cùng chỗ, cùng cao)            │ │ │
+│ │                       │ │ │ Bảng giao dịch … (cuộn trong khung)                       │ │ │
+│ │                       │ │ │ Chân: Đã chọn n · phân trang 50                           │ │ │
+│ └───────────────────────┘ │ └───────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Hộp «Thêm dịch vụ» CA HAI CỘT — loại có 2…n dịch vụ (`dialog-xl` 960 px; `g-dialog-footer` giữ nguyên):
+
+```
+┌ Thêm dịch vụ · X                      Ghi vào P.103 › Folio 10 › Trang 1          [×] ┐
+│ ┌ Cột dịch vụ 320 px ───────┐ ┌ Cột nhập 588 px — thẻ trắng nổi ─────────────────────┐ │
+│ │ ≤ 6 dịch vụ: tiêu đề      │ │ Tên dịch vụ (2/4)  ·  Phòng phát sinh (2/4)          │ │
+│ │   «DỊCH VỤ» (KHÔNG ô tìm) │ │ Giá 2 · SL 2  │  CK % 1 · CK tiền 1 · Ghi chú 2  (/4)  │ │
+│ │ > 6 dịch vụ: ô «Tìm dịch  │ │ (theo sản phẩm: ô tìm món + «Đã chọn n» + danh sách  │ │
+│ │   vụ, sản phẩm»           │ │  món, mỗi món «tên · tồn · giá · − n +»)             │ │
+│ │ ▸ Dịch vụ 1  giá  thuế    │ │ ─────────────────────────────────────────────────── │ │
+│ │ ▸ Dịch vụ 2 (đang chọn)   │ │ Dải tiền ghim đáy: Trước thuế … phí … thuế … │ TỔNG  │ │
+│ │ …  (chỉ loại X, cuộn)     │ │                                                      │ │
+│ └───────────────────────────┘ └──────────────────────────────────────────────────────┘ │
+│ [Đóng]                                         [Lưu và thêm mới]  [Lưu & đóng]        │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Hộp «Thêm dịch vụ» CA MỘT CỘT — loại chỉ có 1 dịch vụ (`dialog-lg` 720 px; dịch vụ đã chọn sẵn, KHÔNG có cột dịch vụ):
+
+```
+┌ Thêm dịch vụ · Minibar và đồ uống     Ghi vào P.103 › Folio 10 › Trang 1          [×] ┐
+│ ┌ Cột nhập 680 px (cột duy nhất) — thẻ trắng nổi ──────────────────────────────────┐ │
+│ │ Minibar (2/4)                                      [Phòng phát sinh* P.103 ▾] (2/4)│ │
+│ │ Đang ghi · Đã gồm thuế phí                                                        │ │
+│ │ [🔍 Tìm trong 24 sản phẩm (3/4)                    ] [Đã chọn 0] (1/4)             │ │
+│ │ Bia lon 330ml …… Tồn 24   100.000   [− 0 +]   (danh sách món cuộn)                │ │
+│ │ [Chiết khấu % (1/4)] [Chiết khấu tiền (1/4)] [Ghi chú (2/4)]      (luôn hiện)     │ │
+│ │ Dải tiền ghim đáy: Trước thuế … + Phí … + Thuế …                  Tổng  —        │ │
+│ └───────────────────────────────────────────────────────────────────────────────────┘ │
+│ [Đóng]                                         [Lưu và thêm mới]  [Lưu & đóng]        │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+(dịch vụ giá × số lượng: thay khối món bằng hàng «Giá · Số lượng»; thân ôm vừa nội dung, không kéo cao)
+```
+
+#### v2.8.3 Thiết kế SRS ↔ Bản mẫu ↔ Màn thật (chỉ phần ĐỔI ở v2.8)
+
+| Phần tử | SRS (nguồn) | Bản mẫu v2.8 | Màn thật hiện tại | Kết luận |
+|---|---|---|---|---|
+| Tab «Trang mới» | F-08-01 R-08-01-8 · mục Cột phải: hàng chip Trang có «CHƯA TẠO»; SRS không nói hình dạng nút «+ Trang mới» | Tab giả: `button.fo-t2tab.fo-t2tab--new` chỉ có icon `add`, nét đứt + nhạt, `aria-label` + `matTooltip` «Trang mới», đứng NGOÀI `role=tablist` nhưng liền hàng sau tab cuối; tab thật «Trang mới» (khi đã có sẵn trong danh sách) vẫn là tab thường | `g-button type="text"` «+ Trang mới» nằm cạnh hàng tab (`folio-main.component.html:174`) | SRS-im-lặng · LỆCH-do-dev-yêu-cầu (dòng 40), chờ duyệt |
+| Nút «Thêm dịch vụ» | F-08-01 UI-08-01-5 «MỘT nút chính duy nhất `Thêm dịch vụ`»; F-08-01 M1 trạng thái rỗng «kèm nút `Thêm dịch vụ`» | MỘT `g-button` tonal `sm` + icon `add` cho MỖI loại (tên loại = nhãn), tối đa 5 trực tiếp, nhiều hơn ⇒ 4 + «Khác (n) ▾»; khung rỗng giữ MỘT nút «Thêm dịch vụ ▾» (menu các loại) | một `g-button` «Thêm dịch vụ» (`folio-main.component.html:182`, rỗng: `:285`) | LỆCH-do-dev-yêu-cầu (dòng 41), chờ duyệt; khi áp phải cập nhật UI-08-01-5 |
+| Hộp Thêm dịch vụ — loại NHIỀU dịch vụ | F-08-02 UI-08-02-1 «`dialog-2xl` ba cột (loại → dịch vụ → nhập)» · UI-08-02-2 · R-08-02-4 «chia nhóm theo loại dịch vụ» | Mở từ nút loại: `dialog-xl` HAI cột (dịch vụ của loại + nhập); tên loại ở tiêu đề «Thêm dịch vụ · X»; bỏ «Gần đây» | `dialog-2xl` ba cột (`folio-main.component.ts:1143`) | LỆCH-do-dev-yêu-cầu (dòng 41), chờ duyệt; R-08-02-4 vẫn đúng (nhóm theo loại = mỗi nút một loại) |
+| **A.** Hộp Thêm dịch vụ — loại MỘT dịch vụ | F-08-02 luồng bước 2 «Chọn dịch vụ (theo nhóm loại dịch vụ, có ô tìm)»; UI-08-02-2 «chọn dịch vụ bằng danh sách theo loại + ô tìm» | Dịch vụ duy nhất TỰ CHỌN SẴN (ô `serviceId` điền sẵn), BỎ cột dịch vụ ⇒ hộp MỘT cột `dialog-lg`; «Lưu và thêm mới» ở lại đúng dịch vụ + loại; không bỏ khối tiền ghim đáy, «Phòng phát sinh», giảm giá, ghi chú | chưa có (hộp ba cột, luôn phải bấm chọn dịch vụ) | LỆCH-do-dev-yêu-cầu (dòng 42), chờ duyệt; luật ghi (R-08-02-7 phòng bắt buộc, R-08-02-10 sửa giá, R-08-02-14 sản phẩm) KHÔNG đổi |
+| **B.** Ô tìm của cột dịch vụ | F-08-02 R-08-02-4 «có ô tìm theo tên»; UI-08-02-2 | Loại ≤ 6 dịch vụ (`SERVICE_SEARCH_HIDDEN_UP_TO = 6`) ⇒ KHÔNG có ô tìm, cột có tiêu đề «DỊCH VỤ»; > 6 ⇒ có ô tìm; ô tìm SẢN PHẨM ở khối nhập giữ nguyên (không theo ngưỡng); hộp ba cột («Huỷ và ghi lại») luôn có ô tìm xuyên mọi loại | ô tìm luôn hiện | LỆCH-do-dev-yêu-cầu (dòng 43), chờ duyệt; ngưỡng 6 do pt-ui đề xuất (D10) |
+| **C.** Bề rộng cột dịch vụ + chữ gợi ô tìm | SRS-im-lặng (UI-08-02-1 chỉ nói ba cột) | Cột dịch vụ `20rem` = 320 px (trước 272 px); gợi ô tìm «Tìm dịch vụ, sản phẩm» (bỏ tên loại vì đã ở tiêu đề); một biến `--fpc-svc-w` dùng chung hộp hai và ba cột | cột `17rem` + gợi «Tìm trong {loại}» (bản mẫu vòng 1) · hộp thật 3 cột `17rem` | SRS-im-lặng · đổi theo yêu cầu dev (dòng 44) |
+| «Huỷ và ghi lại» | F-08-02 (hộp thay thế, R-08-0x huỷ + ghi lại) | Vẫn hộp ba cột `dialog-2xl` (dịch vụ thay thế có thể thuộc loại khác) | như bản mẫu | KHỚP, không đổi (D8) |
+| Quyền ghi dịch vụ | F-08-02 `PostService` · mục thiếu quyền ẨN (ux-global) | Thiếu quyền ⇒ hàng nút loại ẨN (không khoá); bill huỷ / Folio đóng sổ ⇒ KHOÁ + lý do tooltip như nút cũ | như bản mẫu cho một nút | KHỚP |
+| Nguồn danh sách loại | F-08-02 `GetPostContext` | Bản mẫu: dữ liệu giả `serviceTypesOf(…)` | `loadFilterContext()` đã gọi `postContext(reservationId,'service')`, trả `services[]` kèm `serviceTypeId/serviceTypeName` ⇒ nhóm theo loại, đếm số dịch vụ mỗi loại ngay trên FE | Không cần API / BE mới (D7) |
+
+#### v2.8.4 Tự kiểm: TẤT CẢ dòng yêu cầu 1–47 (v2.8 phải thoả mọi dòng còn hiệu lực)
+
+| Dòng | Kết quả | Ghi chú |
+|---|---|---|
+| 1 | giữ | v2 chung, không đổi |
+| 2 · 3 | đã thay bởi 14 | không còn điều chỉnh / chuỗi số cuối; v2.8 không đụng |
+| 4 | THOẢ, tốt hơn | nơi ghi vẫn = Folio + trang đang xem; bấm nút loại chọn sẵn loại, loại một dịch vụ chọn sẵn luôn dịch vụ ⇒ ít ô / ít cú bấm phải chọn nhất |
+| 5 · 6 | THOẢ | khối mới cùng kiến trúc màn thật; bản mẫu đã đồng bộ lại với màn thật (cột Folio 328 px, tab bo 4 px, tab thường không nền); bảng SRS ↔ mẫu ↔ thật ở v2.8.3 |
+| 7 | THOẢ | chỉ token lõi (`--g-space-*`, `--g-color-*`), không `!important`, không `::ng-deep` mới; biến `--fpc-svc-w` có `var(…, 20rem)` mặc định |
+| 8 | giữ | tab dọc Folio không đổi |
+| 9 | THOẢ | tab giả cùng ngôn ngữ tầng T2; tên loại ở tiêu đề hộp + đường dẫn «Ghi vào …» ⇒ biết đang ghi vào đâu |
+| 10 · 11 | đã thay bởi 21 | tab giả theo luật viền hàng 21 |
+| 12 | THOẢ | nút loại `tonal` (màu chính, không phải màu ngữ nghĩa); tab giả trung tính; không thêm chip màu |
+| 13 | giữ | hộp Chi tiết không đổi |
+| 14 | giữ | không có nút điều chỉnh; «Huỷ và ghi lại» vẫn có (hộp ba cột) |
+| 15 | giữ | `BillType` vẫn quyết định bảng món; loại một dịch vụ theo sản phẩm thấy ngay bảng món |
+| 16 | THOẢ | (2)(10) «Lưu và thêm mới» giữ dịch vụ + phòng, ở lại ĐÚNG loại — bấm thử trên bản mẫu cả hộp một cột giá × số lượng («Đã ghi Phụ thu giường phụ × 1 · 231.000») lẫn một cột theo sản phẩm («Đã ghi Minibar: 2 × Bia lon 330ml · 200.000»), tiêu đề + dịch vụ giữ nguyên, không hiện cột dịch vụ; (3) phòng phát sinh theo Folio; (4)(13) màn ≤ 1180 hoặc cao ≤ 760: hàng nút ghi tự xuống dòng (`g-cluster` flex-wrap); hộp vừa 1280 × 720 (đáy hộp 668 px) |
+| 17 · 18 | giữ | đã áp màn thật; ca `auto-move` vẫn có |
+| 19 | đã thay bởi 21 | |
+| 20 | giữ | không thêm câu hướng dẫn thường trực |
+| 21 | THOẢ | tab giả: viền `outline-variant` 1 px, bo như tab Trang; chỉ khác nét đứt + nhạt |
+| 22 | THOẢ (thiết kế; chưa đo lại chiều cao hàng nút ở vòng 2) | «+» nằm cạnh tab, hàng Trang luôn hiện; chống nhảy: hàng nút ghi luôn 2 hàng, nạp loại dùng khung xương cùng chiều cao 30 px, loại không đổi theo Folio; vòng 3: dải tab Trang đo 38 px đều có / không có tab «Đã huỷ» (trước 42 / 38) — dòng 46, v2.8.8-C |
+| 23 | THOẢ (ước tính) | tab giả ≈ 40 px thay cụm chữ «+ Trang mới» ≈ 110 px ⇒ hàng tab hẹp hơn, bảng không tràn thêm (số tab giả chưa đo riêng) |
+| 24 | giữ | «Chưa gán phòng» không đổi |
+| 25 | giữ | thân hộp dùng lại, `.g-form` bọc như cũ |
+| 26 | THOẢ | nút loại có icon `add`; «Khác (n) ▾» icon `more_horiz`; nút «Thêm dịch vụ ▾» ở khung rỗng icon `add`; «Tải lại» icon `refresh`; vòng 3: mũi tên cuối nút menu 16 × 16 (nút `md` 18 × 18) thẳng tâm chữ — dòng 47, v2.8.8-D |
+| 27 | THAY MỘT PHẦN | ba cột chỉ còn ở «Huỷ và ghi lại»; mở từ nút loại: hai cột (nhiều dịch vụ) hoặc MỘT cột (một dịch vụ); «Gần đây» không còn ở hộp khoá loại (D3) |
+| 28 | giữ | không có khối «Cả đơn» |
+| 29 | giữ | các khối rời; ĐO thực tế khe giữa hai khối = 12 px (`--g-space-3`); «16 px» ở dòng 29 là số cũ của lúc vẽ, không đổi ở v2.8 |
+| 30 · 31 | giữ | dải tiền thấp; tiêu đề hộp nay thêm tên loại; ô phòng phát sinh góc phải cột nhập, luôn hiện ở cả hộp một cột |
+| 32 | giữ | «Tồn n» ở danh sách món |
+| 33 | giữ | danh sách Folio, không đụng |
+| 34 | giữ | đổi dịch vụ TRONG loại nhiều dịch vụ vẫn giữ phần nhập riêng; đóng hộp khi đã nhập thì hỏi; hộp một cột chỉ có một dịch vụ nên không có chuyện lây số liệu |
+| 35 | giữ | trang danh sách không đụng |
+| 36 | THOẢ, đổi hệ quả | ô tìm món (khối nhập) giữ nguyên ở cả hộp một cột; ô tìm dịch vụ chỉ còn khi loại > 6 dịch vụ và chỉ tìm TRONG loại («Tìm dịch vụ, sản phẩm» khớp tên dịch vụ lẫn tên sản phẩm của loại đó) — muốn món ở loại khác phải đóng hộp, bấm nút loại khác (D4) |
+| 37 | giữ | lỗi màn thật, không liên quan |
+| 38 | giữ | `ct-stepper` mỗi món một dòng; ở hộp một cột có thêm chỗ (cột tên 276 px) |
+| 39 | THAY MỘT PHẦN | phần «chốt UI hộp Thêm dịch vụ ba cột» bị thay bởi dòng 41 – 44 cho lối mở từ nút loại; chờ dev duyệt |
+| 40 | THOẢ | tab giả «+» (A của vòng 1) |
+| 41 | THOẢ | nút theo loại (B) + hộp hai cột (C) của vòng 1; vòng 2 chỉ thêm ca một cột và bỏ ô tìm khi ít dịch vụ |
+| 42 | THOẢ | loại một dịch vụ ⇒ hộp MỘT cột, dịch vụ chọn sẵn, cột dịch vụ BỎ; loại ≥ 2 dịch vụ giữ hai cột; «Lưu và thêm mới» ở lại đúng dịch vụ + loại (bấm thử); cỡ `dialog-lg` đo ở v2.8.7; không bỏ khối tiền ghim đáy / phòng phát sinh / giảm giá / ghi chú; có ca bán theo sản phẩm lẫn giá × số lượng |
+| 43 | THOẢ, chờ dev chốt ngưỡng | loại ≤ 6 dịch vụ ⇒ không ô tìm dịch vụ; > 6 ⇒ có (ca `many-services`); ô tìm sản phẩm giữ nguyên |
+| 44 | THOẢ theo cách hiểu «ngang» (chờ dev xác nhận) | ô tìm không còn bị cắt chữ; cột dịch vụ 272 → 320 px (đo); nếu «ngắn» là chiều CAO thì D13 |
+| 45 | THOẢ | khối nhập hộp Thêm dịch vụ (MỘT cột, HAI cột, ba cột «Huỷ và ghi lại») đều `g-form-row--4`: 2+2 · 2+2 · 3+1 · 1+1+2, ĐO 0 px lệch so với bốn đường chia ở 1366 × 768 và 1280 × 720 (bảng v2.8.8-A); mép trái ô Phòng = Số lượng = Ghi chú. Hộp khác: chỉ liệt kê (D14), chưa sửa; `g-col-3` thiếu ở lõi ⇒ lớp tạm `.fpc__span-3` (D15) |
+| 46 | THOẢ | dải tab Trang 38 px đều (đo 4 ca, lệch 0; trước 4 px); tab «Đã huỷ» icon `block` 16 px + chữ nhạt chưa chọn, primary khi chọn (ảnh x3); chưa sửa màn thật (lỗi có hôm nay) |
+| 47 | THOẢ | bốn mũi tên cuối nút menu: hộp 16 × 16 (nút `md` 18 × 18), cy mũi tên − cy nút = 0,0; ảnh phóng ×4 xem: glyph ngang tâm chữ; chưa sửa màn thật (lỗi có hôm nay ở 2 nút) |
+
+#### v2.8.5 Điểm cần dev quyết (mỗi điểm đã vẽ SẴN mặc định trên bản mẫu)
+
+| # | Câu hỏi | Mặc định đã vẽ | Cách đổi nếu không đồng ý |
+|---|---|---|---|
+| D1 | Bề ngang 1366: nút loại + nút thu chi có vừa MỘT hàng không? | KHÔNG (ước ≈ 1160 px so với ≈ 946 px chỗ trống) ⇒ HAI hàng cố định: hàng 1 «Thêm dịch vụ» + nút loại, hàng 2 Thanh toán · Đặt cọc · Thu chi khác · Ghi khác · Lọc. Ước 4 loại ≈ 707 px, 5 loại ≈ 830 px, vẫn một hàng (số ước tính vòng 1) | gộp một hàng chỉ khi ≤ 2 loại; hoặc đưa «Thanh toán» lên đầu hàng 1 |
+| D2 | Nhiều loại / tên loại dài? | ≤ 5 loại: tất cả nút trực tiếp; ≥ 6: 4 nút + «Khác (n) ▾» (menu, mỗi mục có icon + `title`). Loại không có dịch vụ nào thì KHÔNG có nút. Ca tên rất dài ở NÚT TRỰC TIẾP chưa vẽ (ca «Nhiều loại» đặt tên dài vào menu); nút dài tự xuống dòng nhờ `g-cluster` | dev cho ngưỡng khác (ví dụ 4 hoặc 6); hoặc yêu cầu cắt «…» tên dài trên nút (cần quy ước lõi, hiện chưa có) |
+| D3 | «Gần đây» còn không? | BỎ ở hộp khoá loại (không còn cột loại để đặt). Hộp «Huỷ và ghi lại» (ba cột) giữ như cũ | thêm hàng «Gần đây» ngay trên danh sách dịch vụ của loại — cần dev xác nhận có cần |
+| D4 | Ô tìm trong hộp khoá loại? | Tìm CHỈ trong loại đã chọn, và chỉ có khi loại > 6 dịch vụ (D10); gợi «Tìm dịch vụ, sản phẩm» | cho tìm mọi loại (nhưng loại đã bỏ khỏi tiêu đề thì dễ nhầm) |
+| D5 | Khung rỗng của bill? | MỘT nút «Thêm dịch vụ ▾» (outlined) mở menu các loại — đúng SRS «rỗng kèm nút Thêm dịch vụ», không chép dãy nút | hiện luôn dãy nút loại ở khung rỗng |
+| D6 | Bill huỷ / đóng sổ / thiếu quyền? | Bill huỷ · Folio đóng sổ ⇒ KHOÁ cả hàng + lý do tooltip (như nút cũ). Thiếu quyền `PostService` ⇒ ẨN hàng nút loại (mục thiếu quyền ẩn, không khoá). Loại + MAIN nhiều phòng: ô «Phòng phát sinh» ở cột nhập như cũ (ca `main-one` · `main-many` · `whole`) | không |
+| D7 | Danh sách loại lấy từ đâu? | Từ `postContext(..., 'service')` mà màn thật đã gọi để nạp ô lọc «Dịch vụ» (nhóm theo `serviceTypeId` / `serviceTypeName`); nạp riêng ⇒ có khung xương và «Tải lại» (ca `types-loading` · `types-error`), cả màn không chờ | không cần API mới |
+| D8 | «Huỷ và ghi lại» dùng hộp nào? | Vẫn hộp ba cột (dịch vụ thay thế có thể thuộc loại khác) | khoá theo loại của giao dịch gốc (hộp hai cột) nếu dev chốt chỉ được thay trong cùng loại |
+| D9 | Kiểu nút loại: `tonal` hay tô đặc? | `tonal` (SRS «MỘT nút tô đặc duy nhất»; nhiều nút tô đặc lấn át) trên nền hàng 2 `outlined` | một nút tô đặc cho loại hay dùng nhất — đòi dữ liệu «hay dùng», chưa có |
+| D10 | Ngưỡng ẨN ô tìm dịch vụ (dòng 43)? | `SERVICE_SEARCH_HIDDEN_UP_TO = 6`: loại ≤ 6 dịch vụ KHÔNG ô tìm, > 6 có. Lý do (đo ở 1280 × 720, vùng danh sách 360 px khi chưa có ô tìm, mỗi dịch vụ cao 56 px + khe 2 px): 6 dịch vụ = 346 px nhìn trọn không cuộn; 7 dịch vụ = 404 px phải cuộn ⇒ lúc đó cần ô tìm | dev nêu số khác (một hằng ở `parts/folio-write.model.ts`, màn thật đặt cùng hằng); hoặc luôn hiện ô tìm khi loại có ≥ 2 dịch vụ |
+| D11 | Cỡ hộp MỘT cột (dòng 42)? | `dialog-lg` 720 px: cột nhập 680 px (rộng hơn 588 px của hộp hai cột), cột tên sản phẩm 276 px, ba ô giảm giá / ghi chú 205 px; `dialog-md` 480 px KHÔNG đủ (tính từ số đo hộp `lg`: cột nhập ≈ 440 px, cột tên sản phẩm ≈ 36 px sau khi trừ «tồn · giá · − n +») — lõi chỉ có sm 360 · md 480 · lg 720 · xl 960 · 2xl 1200 | không có cỡ giữa 480 và 720 nếu không thêm lớp cỡ mới ở lõi (phiếu lõi) |
+| D12 | Bề rộng cột dịch vụ (dòng 44)? | `20rem` = 320 px (đo 5 mức, v2.8.7): chữ gợi không cắt từ 17rem; tên dịch vụ dài nhất của mẫu («Spa — massage đá nóng 90 phút») chỉ còn 1 tên xuống 2 dòng; cột nhập còn 588 px, cột tên sản phẩm 184 px so với tên mẫu dài nhất 135 px | `21rem` (336 px) để mọi tên mẫu một dòng nhưng cột nhập còn 572 px (tên sản phẩm 168 px); hoặc giữ `17rem` (chỉ đổi chữ gợi) |
+| D13 | «Form trái hơi ngắn» là NGANG hay CAO? | pt-ui hiểu là NGANG vì ảnh dev nhìn là chữ ô tìm bị cắt «…» và cột chỉ ≈ 272 px; «ngắn» của ô / cột thường nói về bề ngang. Nếu dev muốn nói CHIỀU CAO (cột trái chỉ 3 – 4 dòng, phần nền xám bên dưới trống): đề xuất thay thế — cột dịch vụ ôm vừa danh sách, hoặc hàng «Gần đây» lấp chỗ trống | điều phối hỏi lại dev; sửa nhỏ ở bản mẫu |
+| D14 | Hộp nào khác cũng đổi sang lưới 4 phần (dòng 45)? | CHỈ LIỆT KÊ ở v2.8.8-B: 4 hộp VI PHẠM (Thêm dịch vụ màn thật, Chiết khấu toàn đơn, Thanh toán thay khách bỏ đi, Huỷ và ghi lại — mỗi hộp có 3 đều rồi 2 đều), 5 hộp lệch nhẹ, 2 khối chỉ đọc; chưa hộp nào ngoài Thêm dịch vụ (bản mẫu) bị sửa | dev chọn hộp nào áp; đề xuất 4 hộp VI PHẠM cùng một lượt, hộp lệch nhẹ để sau |
+| D15 | Lõi chưa có lớp span 3 | `.fpc__span-3` TẠM ở scss bản mẫu (ghi chú «TẠM, CHỜ LÕI»), xin lõi `.g-col-3` (v2.8.8-F) | dev / điều phối quyết có tạo phiếu lõi; nếu không thì giữ lớp cục bộ ở màn thật |
+| D16 | Tab «Đã huỷ»: icon và độ nhạt (dòng 46) | giữ icon `block` 16 px; chữ + icon `--g-color-outline` khi chưa chọn, primary khi chọn; lý do: `cancel` giống nút đóng tab, `do_not_disturb_on` đọc như «xoá bớt» | đổi icon, hoặc bỏ độ nhạt (cùng màu các tab Trang) nếu dev muốn tab huỷ ngang hàng |
+| D17 | Khe chữ – mũi tên của nút menu (dòng 47) | hộp mũi tên theo `--_icon`, lề 0: khe nhìn thấy ≈ 4 px (dấu v tự chừa 4 px mỗi bên) | thêm `margin-inline-start: var(--g-space-1)` nếu dev thấy sát (≈ 8 px nhìn thấy) |
+
+#### v2.8.6 Việc áp màn thật (CHỈ sau khi dev duyệt bản mẫu; do `/vibe`, không phải pt-ui)
+
+| Việc | Tệp |
+|---|---|
+| Tab giả «+»: thay `data-fo="bill-new"` bằng nút tab giả trong hàng T2; thêm `.fo-t2tab--new` vào scss | `features/main/folio/main/folio-main.component.{html,scss}` (dòng 174) |
+| Hàng nút theo loại: nhóm `ctx.services[]` theo `serviceTypeId`, `typeButtons` / `typeMore`, `openPostService(typeId?)` truyền `typeId` qua `writeData()`; khung rỗng đổi sang menu | `folio-main.component.{html,ts}` (dòng 182 · 285 · 1141) |
+| Hộp khoá loại: `FolioPostBodyComponent` nhận `lockedType`, ẩn cột loại, tìm trong loại; tiêu đề «Thêm dịch vụ · X» | `features/main/folio/post-service/folio-post-body.component.{ts,html,scss}`, `folio-post-service-form.component.{ts,html}`, `folio.write-base.ts` (thêm `typeId?` vào `FolioWriteData`) |
+| **(vòng 2) Tự chọn dịch vụ khi loại chỉ có 1 dịch vụ:** hộp (form cha) đặt sẵn `serviceId` = dịch vụ duy nhất của loại khi `ctx.services.filter(serviceTypeId === typeId).length === 1`; thân tính `single` = đã khoá loại && đúng 1 dịch vụ ⇒ bỏ cột dịch vụ, thêm lớp `fpc__cols--single`; dịch vụ giá × số lượng thêm `fpc__cols--fit` (thân ôm nội dung) | cùng ba tệp trên |
+| **(vòng 2) Cỡ hộp theo số dịch vụ:** nơi mở quyết cỡ — 1 dịch vụ ⇒ `dialog-lg`, nhiều ⇒ `dialog-xl`, «Huỷ và ghi lại» ⇒ `dialog-2xl` (hộp ba cột) | `folio-main.component.ts` `openPostService` (dòng 1143 hiện `dialog-2xl`) |
+| **(vòng 2) Ẩn ô tìm dịch vụ theo ngưỡng:** hằng `SERVICE_SEARCH_HIDDEN_UP_TO = 6` (số dev chốt ở D10); khi ẩn, cột có tiêu đề «DỊCH VỤ» (`folio.postCols.services`); hộp ba cột luôn có ô tìm | `folio-post-body.component.{ts,html}` + một hằng ở `folio.util.ts` hoặc đầu thân |
+| **(vòng 2) Bề rộng cột trái:** `.fpc__cols` / `--locked` dùng `var(--fpc-svc-w, 20rem)` (số dev chốt ở D12) thay `17rem`; gợi ô tìm dùng `folio.postCols.search` («Tìm dịch vụ, sản phẩm»), khoá `folio.postCols.searchType` không còn dùng | `folio-post-body.component.{scss,ts}` |
+| **(vòng 2) Chữ ô trống của hộp hai cột:** hộp khoá loại dùng `folio.postCols.pickServiceLeft` («Chọn một dịch vụ ở danh sách bên trái»); hộp ba cột giữ `pickService` («… ở cột giữa») | `folio-post-body.component.html` |
+| **(vòng 2) Dữ liệu dev:** dịch vụ Minibar ở CSDL dev đang «Chưa gắn sản phẩm» ⇒ khi áp, bấm «Minibar và đồ uống» sẽ thấy ghi chú `link_off` (`folio.post.products.notLinked`) và không ghi được cho tới khi dev gắn sản phẩm cho dịch vụ (cấu hình dữ liệu, KHÔNG phải lỗi mã) | — |
+| Khoá i18n đã THÊM (không đổi / xoá khoá cũ): `folio.main.typesLoading` · `typesError` · `typesRetry`, `folio.btn.addServiceType` · `moreTypes`, `folio.post.service.titleType`, `folio.postCols.searchType` (vòng 1, nay không dùng), **`folio.postCols.pickServiceLeft` (vòng 2)** | `features/main/folio/i18n/{vi,en}.json` (đã có; vi / en cùng 926 khoá) |
+| Tệp thử nối dây cần cập nhật khi áp | `FE/scripts/tests/folio-wiring.test.mjs` (thêm kiểm: nút theo loại, tab giả không `role=tab`, hộp khoá loại, loại một dịch vụ tự chọn + không cột dịch vụ, ngưỡng ô tìm) |
+| `screens.yaml` + SRS cùng đồng bộ | `_contracts/modules/Folio/screens.yaml` — `FolioPostServiceForm.dialog.size` `2xl` ⇒ `xl` (nhiều dịch vụ) / `lg` (một dịch vụ) khi mở theo loại + chú thích `# dev 2026-12-10`; F-08-01 UI-08-01-5 · F-08-02 UI-08-02-1 / UI-08-02-2 / R-08-02-4 qua `spec-update` (mỗi dòng ghi `[dev …]` chỉ SAU khi dev duyệt) |
+| **(vòng 3) Lưới 4 phần khối nhập (dòng 45):** hàng Giá · Số lượng (dòng 110) → `g-form-row--4` + `g-col-2` ×2; hàng Chiết khấu % · tiền · Ghi chú (dòng 116) → `g-form-row--4`, Ghi chú `g-col-2`; đầu khối tên dịch vụ `g-col-2` + ô Phòng phát sinh `g-col-2` (bỏ bề rộng cố định của ô phòng); hàng theo sản phẩm: ô tìm span 3 (`.fpc__span-3` tạm nếu lõi chưa có `g-col-3`, D15) + nút «Đã chọn n» `g-button fullWidth`; mẫu: `features/sample/folio-adjust-preview/parts/folio-post-body.component.{html,scss}` | `features/main/folio/post-service/folio-post-body.component.{html,scss}` |
+| **(vòng 3) Dải tab Trang cao đều + tab «Đã huỷ» (dòng 46) — LỖI CÓ Ở MÀN THẬT HÔM NAY, sửa độc lập được khi dev gật:** thêm luật `.fo-t2tab > .fo-t2ic.mat-icon { font-size: var(--g-text-lg); inline-size: 1em; block-size: 1em; line-height: 1 }`, đổi `.fo-t2row { align-items: stretch }`, thêm `.fo-t2tab--cancelled:not(.is-sel) { color: var(--g-color-outline) }`; HTML dòng 169: `class="icon-sm"` → `class="fo-t2ic"` và tab huỷ thêm `[class.fo-t2tab--cancelled]="tab.kind === 'cancelled'"` | `features/main/folio/main/folio-main.component.{ts (styles nội tuyến ≈ dòng 113 – 143),html (dòng 169)}` |
+| **(vòng 3) Mũi tên cuối nút menu (dòng 47) — LỖI CÓ Ở MÀN THẬT HÔM NAY, sửa độc lập được khi dev gật:** đúng HAI chỗ — dòng 190 (`morePay`) và 213 (`moreWrite`): `class="icon-sm g-ml-1"` → `class="fo-menuic"`; thêm vào `styles`: `.fo-menuic.mat-icon { font-size: var(--_icon, 16px); inline-size: var(--_icon, 16px); block-size: var(--_icon, 16px); line-height: var(--_icon, 16px); margin-inline-start: 0; vertical-align: middle }` (biến `--_icon` do `g-button` đặt theo cỡ nút). Khi lõi có `iconEnd` / `menu` cho `g-button` (v2.8.8-F) thì bỏ lớp này | `features/main/folio/main/folio-main.component.{html,ts}` |
+| **(vòng 3) Tệp thử nối dây khi áp:** thêm kiểm «không còn `icon-sm` trong `g-button` / tab Trang», «khối nhập không còn `g-form-row--2` / `--3`» | `FE/scripts/tests/folio-wiring.test.mjs` |
+| Bản mẫu | giữ nguyên tới khi dev xem màn thật; xoá khi dev chốt |
+
+#### v2.8.7 Số đo bản mẫu (vòng 2, `getBoundingClientRect`, bản mẫu đang chạy; ảnh ở `.local/ui-ops/folio-v28-mot-dv/`, không vào git)
+
+Đo cách: Edge / Chrome không giao diện nối DevTools Protocol (cùng bộ nối của `scripts/ui-ops`), mở bản mẫu qua `/manage/QUAN_TRI-2038/sample/folio-adjust-preview`, bấm nút loại ở `view=folio`, đọc `getBoundingClientRect` của hộp và các cột; chỉ đọc, không bấm nút ghi, bản mẫu không có API. Mọi số là px.
+
+| Hộp (mở từ Màn Folio, không thanh dev) | Khung nhìn | Hộp (rộng × cao) | Cột dịch vụ | Cột nhập | Cột tên sản phẩm | Ba ô giảm giá / ghi chú (mỗi ô) |
+|---|---|---|---|---|---|---|
+| Hai cột — Tiện ích và vận chuyển (4 dịch vụ) | 1366 × 768 | 960 × 658 (đáy 719) | **320** (trước 272) | **588** (trước 636) | — | — |
+| Hai cột — Minibar 2 dịch vụ (ca `minibar`, có thanh dev) | 1366 × 768 | 960 × 659 | 320 | 588 | 184 (trước 232) — tên sản phẩm mẫu dài nhất 135, không cắt | 174 (trước 190) |
+| Một cột — Minibar và đồ uống (theo sản phẩm) | 1366 × 768 | 720 × 658 (đáy 719) | không có | **680** | 276 — không cắt | 205 |
+| Một cột — Phụ phí và đền bù (giá × số lượng, thân ôm nội dung) | 1366 × 768 | 720 × 428 | không có | 680 | — | 205 (Giá · Số lượng 313 mỗi ô) |
+| Một cột — Minibar và đồ uống | 1280 × 720 | 720 × 610 (đáy 668) | không có | 680 | 276 | — |
+| Hai cột — Tiện ích và vận chuyển | 1280 × 720 | 960 × 610 (đáy 668) | 320 | 588 | — | — |
+| Một cột — Minibar và đồ uống | 1920 × 1080 | 720 × 762 | không có | 680 | 276 | — |
+
+Chọn bề rộng cột dịch vụ (ca `many-services`, 7 dịch vụ, 1366): đặt biến `--fpc-svc-w` ngay trên trang rồi đo —
+
+| `--fpc-svc-w` | Cột dịch vụ | Cột nhập | Tên dịch vụ xuống 2 dòng (trong 7) | Cột tên sản phẩm (Minibar) | Mỗi ô giảm giá |
+|---|---|---|---|---|---|
+| 17rem (cũ) | 272 | 636 | 2 | 232 | 190 |
+| 19rem | 304 | 604 | 1 | 200 | 179 |
+| **20rem (chọn)** | **320** | **588** | **1** | **184** | **174** |
+| 21rem | 336 | 572 | 0 | 168 | 169 |
+| 22rem | 352 | 556 | 0 | 152 | 163 |
+
+Ô tìm dịch vụ (loại > 6 dịch vụ): chữ gợi «Tìm dịch vụ, sản phẩm» rộng 140 px, ô nhập 246 px ở 20rem (198 px ở 17rem) ⇒ không cắt. Ảnh dev khoanh chữ cũ «Tìm trong Tiện ích và vận chuyể…» cắt ở ô 198 px; nguyên nhân là tên loại trong chữ gợi, nên bỏ tên loại là cách đơn giản nhất — nới cột chỉ thêm cảm giác thoáng (D12).
+
+Hộp ba cột («Huỷ và ghi lại», `dialog-2xl` 1200): cột loại 192 + cột dịch vụ 320 + khe 24 ⇒ cột nhập 624 px (tính, chưa chụp lại; trước 672 px) — hộp ba cột dùng cùng biến nên cùng đổi.
+
+**CẦN CONTROL MỚI (v2.8 vòng 1 – 2): không** (vòng 3 có ba mục nhẹ — v2.8.8-F). Mọi khối dựng bằng `g-button` (tonal / outlined / text, `sm`), `g-cluster`, `g-skeleton`, `g-empty-state`, `mat-menu.g-action-menu`, `matTooltip`, `ct-stepper`, `g-dialog-header/footer` có sẵn. Cắt chữ «…» cho nhãn nút quá dài là việc lõi chưa có ⇒ ghi ở D2, KHÔNG tự dựng. Cỡ hộp một cột nằm giữa `dialog-md` 480 và `dialog-lg` 720 không có trong lõi ⇒ D11 (dùng `dialog-lg`).
+
+**Kiểm bản mẫu (2026-12-10, vòng 2):** `ngc --noEmit` — 0 lỗi ở `features/sample/folio-adjust-preview` và `features/main/folio` (còn lỗi ở các thư mục mẫu khác `features/sample/e-invoice-*` do lượt việc song song, không thuộc phạm vi này); `fe-layout-lint` trên `folio-adjust-preview` — PASS (35 tệp), trên cả `features/sample` còn 2 lỗi UL23 / UL34 ở `e-invoice-adjustment-edit` (không phải của Folio); `check:i18n` mã 0 sau `node scripts/i18n-build.mjs` (bundle `assets/i18n-platform` là tệp sinh, nằm trong `.gitignore`); `check:module-parity`, `check:ui-rules` mã 0; `folio-wiring` 35/35, `folio-dot2-wiring` 18/18, `folio-dot3-wiring` 8/8, `folio-util` 54/54 qua. Khoá i18n `adjustPreview.sample.state.post.recent` / `hint.post.recent` còn nhưng không còn ca tương ứng (luật «chỉ thêm khoá», dọn khi xoá bản mẫu).
+
+#### v2.8.8 Vòng 3 (dev 2026-12-10, dòng 45 – 47) — lưới 4 phần của khối nhập · dải tab Trang cao đều + tab «Đã huỷ» nhạt · mũi tên cuối nút menu thẳng tâm — ĐÃ áp màn thật 2026-12-10
+
+**Trạng thái: `[dev duyệt 2026-12-10]`**, đã áp màn thật. Mọi số bên dưới ĐO bằng `getBoundingClientRect` trên bản mẫu đang chạy (Edge / Chrome không giao diện qua DevTools Protocol, chỉ đọc), ảnh phóng ở `.local/ui-ops/folio-v28-luoi4/` và `.local/ui-ops/folio-icon-lech/` (không vào git). Ba việc cùng chạm `features/sample/folio-adjust-preview/parts/` và KHÔNG chạm màn thật, `screens.yaml`, SRS, lõi.
+
+##### v2.8.8-A Lưới 4 phần của khối nhập hộp Thêm dịch vụ (dòng 45)
+
+**Nguyên tắc dev chốt (dòng 45):** các hàng ô nhập của MỘT khối phải nằm trên CÙNG MỘT lưới. Hàng 1 chia 50 / 50 thì hàng sau chỉ được 50 · 25 · 25 hoặc 25 · 25 · 25 · 25 (ô cuối có thể trống) — không có «hàng 2 ô chia đều rồi hàng 3 ô chia đều». Cách làm: MỌI hàng ô của khối nhập là `.g-form-row--4` của lõi (4 cột bằng nhau, khe cột 12 px, khe hàng 24 px); ô nào rộng 2 phần thì `.g-col-2` (lớp lõi, đã có). Các hàng cùng nằm trong một khối nên cùng bề rộng và cùng khe cột ⇒ bốn đường chia TRÙNG nhau ở mọi hàng, không cần một thùng lưới chung.
+
+```
+ Khối nhập — mọi hàng dùng CÙNG bốn đường chia (1 phần = 150,5 px ở hộp MỘT cột 720; 127,5 px ở hộp HAI cột 960; khe 12 px)
+ ┌────────────────┬────────────────┬────────────────┬────────────────┐
+ │ 1/4            │ 1/4            │ 1/4            │ 1/4            │
+ ├────────────────┼────────────────┼────────────────┼────────────────┤
+ │ Tên dịch vụ  (2/4)              │ Phòng phát sinh* ▾  (2/4)       │   ← đầu khối
+ │ Giá*  (2/4)                     │ Số lượng*  (2/4)                │   ← dịch vụ giá × số lượng
+ │ Ô tìm: Tìm trong n sản phẩm  (3/4)                │ Đã chọn n (1/4)│   ← dịch vụ THEO SẢN PHẨM (thay hàng Giá · Số lượng)
+ │ CK %  (1/4)    │ CK tiền  (1/4) │ Ghi chú  (2/4)                  │   ← giảm giá · ghi chú (luôn hiện)
+ │ Lý do*  (4/4) — chỉ ở «Huỷ và ghi lại»                            │   ← 100 % luôn khớp lưới
+ └────────────────┴────────────────┴────────────────┴────────────────┘
+ Mép trái ô «Phòng phát sinh» = mép trái «Số lượng» = mép trái «Ghi chú» = đường 50 %; mép trái «Chiết khấu tiền» = đường 25 %; mép trái «Đã chọn n» = đường 75 %.
+```
+
+| Hàng | Ô (số phần / 4) | Lớp dùng | Ghi chú |
+|---|---|---|---|
+| Đầu khối | Tên dịch vụ (2) · Phòng phát sinh (2) | `g-form-row--4` + `g-col-2` ×2 | trước: tên dịch vụ `flex: 1` và ô Phòng rộng cố định 13rem ⇒ mép trái ô Phòng không trùng mép «Số lượng» |
+| Giá · Số lượng | Giá (2) · Số lượng (2) | `g-form-row--4` + `g-col-2` ×2 | trước: `g-form-row--2` |
+| Theo sản phẩm | Ô tìm món (3) · «Đã chọn n» (1) | `g-form-row--4`, ô tìm `.fpc__span-3` (**TẠM**), nút `g-button fullWidth` | lõi chưa có `g-col-3` — v2.8.8-F |
+| Giảm giá · ghi chú | Chiết khấu % (1) · Chiết khấu tiền (1) · Ghi chú (2) | `g-form-row--4` + `g-col-2` cho Ghi chú | trước: `g-form-row--3` (ba ô bằng nhau) |
+| Lý do («Huỷ và ghi lại») | một ô cả hàng (4) | `g-form-row--1` (giữ) | 100 % tương thích mọi lưới |
+
+Ở khung nhìn ≤ 960 px lõi đưa `g-col-2` về cả hàng; `.fpc__span-3` được viết theo cùng quy tắc (`@media (max-width: 960px)` cả hàng) để hai lớp ứng xử như nhau.
+
+**Số đo (0 px lệch).** Mép trái – phải của MỌI ô ở mọi hàng so với bốn đường chia tính từ khối nhập: lệch 0 px ở cả các ca dưới đây. Ca: hộp MỘT cột (`one-simple`, `one-product`), hộp HAI cột (`many-services` sau khi chọn dịch vụ đầu, `minibar`), thêm MAIN nhiều phòng, cả đơn và hộp ba cột «Huỷ và ghi lại» (đo ở lượt trước, cũng 0 px). Chiều cao hộp không đổi so với trước lưới (một cột giá × số lượng 427,6 px không kể thanh dev; một cột theo sản phẩm 658 px; hai cột 658 px ở 1366 × 768; số 476,6 px trong bảng đo là CÓ thanh dev 49 px).
+
+Hộp MỘT cột (`dialog-lg` 720; khối nhập trong [364–1002] ở 1366 × 768 và [321–959] ở 1280 × 720; đường trái 364 / 526,5 / 689 / 851,5 và 321 / 483,5 / 646 / 808,5; đường phải 514,5 / 677 / 839,5 / 1002 và 471,5 / 634 / 796,5 / 959):
+
+| Hàng | Ô [trái – phải] ở 1366 × 768 | Ô [trái – phải] ở 1280 × 720 |
+|---|---|---|
+| Đầu khối | Tên dịch vụ [364–677] · Phòng phát sinh [689–1002] | [321–634] · [646–959] |
+| Giá · Số lượng | Giá [364–677] · Số lượng [689–1002] | [321–634] · [646–959] |
+| Theo sản phẩm | Ô tìm [364–839,5] · Đã chọn [851,5–1002] | [321–796,5] · [808,5–959] |
+| Giảm giá · ghi chú | CK % [364–514,5] · CK tiền [526,5–677] · Ghi chú [689–1002] | [321–471,5] · [483,5–634] · [646–959] |
+
+Hộp HAI cột (`dialog-xl` 960; cột nhập trong [576–1122] ở 1366 × 768 và [533–1079] ở 1280 × 720; đường trái 576 / 715,5 / 855 / 994,5 và 533 / 672,5 / 812 / 951,5; đường phải 703,5 / 843 / 982,5 / 1122 và 660,5 / 800 / 939,5 / 1079):
+
+| Hàng | Ô [trái – phải] ở 1366 × 768 | Ô [trái – phải] ở 1280 × 720 |
+|---|---|---|
+| Đầu khối | Tên dịch vụ [576–843] · Phòng phát sinh [855–1122] | [533–800] · [812–1079] |
+| Giá · Số lượng | Giá [576–843] · Số lượng [855–1122] | [533–800] · [812–1079] |
+| Theo sản phẩm | Ô tìm [576–982,5] · Đã chọn [994,5–1122] | [533–939,5] · [951,5–1079] |
+| Giảm giá · ghi chú | CK % [576–703,5] · CK tiền [715,5–843] · Ghi chú [855–1122] | [533–660,5] · [672,5–800] · [812–1079] |
+
+Một lệch nhỏ CHƯA sửa: ở hộp hai cột, mép phải của DANH SÁCH món (≈ 1104) ngắn hơn mép phải các ô (1122) 18 px vì danh sách có cột cuộn và đệm riêng; đó là danh sách chứ không phải ô nhập, báo để dev biết.
+
+**Sửa kèm (lỗi dữ liệu mẫu, không phải thiết kế):** hộp ba cột «Huỷ và ghi lại» ở lượt trước hiện TRÙNG tên loại («Minibar và đồ uống», «Phụ phí và đền bù» mỗi tên hai lần: id 4 / 8 của bộ nhiều loại và id 13 / 14 của bộ ít loại). Hàm `servicesFor(set)` ở `folio-write.sample-data.ts` loại bộ trùng theo `?types=`; đã mở lại hộp ở cả `few` và `many`, mỗi tên loại một lần.
+
+##### v2.8.8-B Quét các hộp còn lại — CHỈ LIỆT KÊ, KHÔNG SỬA (điểm cần dev quyết D14)
+
+Quét `parts/*.html` của bản mẫu và `features/main/folio/*/*.html` của màn thật, từng hàng `g-form-row--N` trong cùng hộp. «Vi phạm» = trong MỘT hộp có hai hàng chia đều khác nhau (2 đều và 3 đều); «lệch nhẹ» = chỉ có hàng 3 đều đơn lẻ hoặc ô chiếm 1/3 (không khớp lưới 4 phần dùng ở hộp Thêm dịch vụ); «chỉ đọc» = không phải ô nhập.
+
+| Hộp (tệp) | Hiện nay (hàng → cách chia) | Đánh giá | Lưới 4 phần đề xuất |
+|---|---|---|---|
+| Thêm dịch vụ — màn thật (`post-service/folio-post-body.component.html` 110 · 116) | Giá · Số lượng 2 đều → Chiết khấu % · tiền · Ghi chú 3 đều | **VI PHẠM** (đúng chỗ dev chỉ) | 2+2 → 1+1+2 (đã vẽ ở bản mẫu; áp ở v2.8.6) |
+| Chiết khấu toàn đơn (`discount/…form.component.html` 28 – 52) | Dịch vụ 1 → Phòng phát sinh · Folio nhận · Trang 3 đều → công tắc «Theo %» · Giá trị 2 đều → Lý do 1 | **VI PHẠM** (3 đều rồi 2 đều) | Dịch vụ 4 → Phòng (2) · Folio (1) · Trang (1) → Công tắc (2) · Giá trị (2) → Lý do 4 |
+| Thanh toán thay khách bỏ đi (`on-behalf/…`) | Dịch vụ · Folio · Trang 3 đều → Số tiền · Mã tham chiếu 2 đều → Lý do 1 | **VI PHẠM** | Dịch vụ (2) · Folio (1) · Trang (1) → Số tiền (2) · Mã tham chiếu (2) → Lý do 4 |
+| Huỷ và ghi lại — màn thật (`replace/…`) | Dịch vụ 1 → Phòng · Folio · Trang 3 đều → (thu chi) Số tiền · Mã tham chiếu 2 đều hoặc (doanh thu) Số lượng · Giá 2 đều → Chiết khấu % · tiền 2 đều → Ghi chú 1 → Lý do 1 | **VI PHẠM** (3 đều rồi 2 đều, hai lần) | Dịch vụ 4 → Phòng (2) · Folio (1) · Trang (1) → Số lượng (2) · Giá (2) → Chiết khấu % (1) · tiền (1) · Ghi chú (2) → Lý do 4 (bản mẫu hộp ba cột đã theo lưới này ở khối nhập) |
+| Đền bù (`compensation/…`) | Phòng phát sinh · Folio nhận · Trang 3 đều → Số tiền 1 → Lý do 1 | lệch nhẹ (3 đều đơn lẻ) | Phòng (2) · Folio (1) · Trang (1) → Số tiền (2) · trống (2) → Lý do 4 |
+| Thu / hoàn / ghi nợ hàng loạt (`pay-all/…`) | Phương thức thu · Phương thức hoàn · Mã tham chiếu 3 đều (ô ẩn không giữ chỗ) | lệch nhẹ; **chưa đo** bề rộng 1/4 trong hộp của nó | Thu (1) · Hoàn (1) · Mã tham chiếu (2) — cần đo tên phương thức dài trong 1/4 trước khi chốt |
+| Điều chỉnh sau (`adjust-after/…` 102 – 105) | `g-form-row--3` chứa Trang (1/3) rồi Lý do `g-col-full` | lệch nhẹ (ô 1/3) | `g-form-row--4`: Trang (1) · trống (3) → Lý do 4 |
+| Ghi phí theo phòng hàng loạt (`room-charge/…` 78 – 81) | `g-form-row--3`: Trang (1/3) rồi Ghi chú `g-col-full` | lệch nhẹ (ô 1/3) | `g-form-row--4`: Trang (1) → Ghi chú 4 |
+| Ghi theo phòng (`service-by-room/…` 30) | `g-form-row--3` chỉ một ô Trang | lệch nhẹ | `g-form-row--4`: Trang (1) |
+| Thanh toán · Đặt cọc · Hoàn tiền (bản mẫu `folio-pay-body.component.html` 16 – 37; màn thật `payment/…` 38 – 66) | Phương thức · Số tiền 2 đều (hoặc Số tiền 1) → Mã tham chiếu 1 → Ghi chú 1 | TUÂN THỦ (2 đều = 2+2; 1 = 4) | giữ |
+| Dải ngữ cảnh chỉ đọc của hộp Thanh toán (bản mẫu `folio-context-strip.component.html` 30: `ct-info` `columns=3`) | 3 cột đều, nằm TRÊN hàng nhập 2 đều | chỉ đọc, lệch nhẹ | `[columns]="4"` (lõi nhận 1 – 4 cột) để cột chữ trùng đường chia 4 phần |
+| Thông tin khách (`page-info/…`) | Tên · Mã số thuế 2 đều → Địa chỉ 1 → Điện thoại · Email 2 đều → Ghi chú 1 | TUÂN THỦ (2+2 và 4) | giữ |
+| Huỷ giao dịch (bản mẫu `folio-cancel-box…` 33; màn thật `cancel/…`) | chỉ Lý do 1 | TUÂN THỦ | giữ |
+| Điều chỉnh một phần (`adjust/…`) | mọi hàng 1 ô cả hàng (Chế độ · Số lượng · % / số tiền · Lý do) | TUÂN THỦ | giữ (hộp này không còn nút mở theo dòng 14) |
+| Biên lai (`receipt/…` 16) | Folio · Trang 2 đều | TUÂN THỦ | giữ |
+| Chuyển trang / Chuyển Folio (`move/…`), Cài đặt Folio (`setting/…`) | mọi hàng 1 ô cả hàng | TUÂN THỦ | giữ |
+| Chi tiết giao dịch (bản mẫu `folio-detail-box.component.scss` 8 · 18) | hai thẻ 1,1fr / 1fr (≈ 52 / 48) → bảng «sự kiện» 3 đều (2 đều ≤ 720 px) | chỉ đọc, lệch nhẹ | hai thẻ 2+2 (`1fr / 1fr`), bảng sự kiện 2 đều — để dev quyết, mức thấp |
+
+Tổng: 4 hộp VI PHẠM (màn thật: Thêm dịch vụ, Chiết khấu toàn đơn, Thanh toán thay khách bỏ đi, Huỷ và ghi lại), 5 hộp lệch nhẹ, 2 khối chỉ đọc lệch nhẹ, còn lại tuân thủ. Mức ưu tiên đề xuất: sửa 4 hộp VI PHẠM cùng một lượt «lưới 4 phần» khi dev gật (đều là đổi lớp `g-form-row--N` + `g-col-2`, không đổi nghiệp vụ); hộp lệch nhẹ làm sau hoặc thôi. Không hộp nào trong danh sách này đã được sửa ở bản mẫu hay màn thật (trừ hộp Thêm dịch vụ ở bản mẫu).
+
+##### v2.8.8-C Dải tab «Trang» cao đều + tab «Đã huỷ» nhạt (dòng 46)
+
+**Nguyên nhân (đo, không đoán).** Mọi `mat-icon.icon-sm` trong màn có HỘP 24 × 24 (font 18 px, `line-height` 18 px), không phải 18 × 18 như tên lớp: lớp `.icon-sm` của lõi (`platform/theme/styles/_base.scss`) nằm trong `@layer base`, còn luật `.mat-icon` của Material không nằm trong layer nào nên thắng bất kể độ ưu tiên (đọc `FE/src/styles.scss`: `@layer material, libs, base;` và `@import "platform/theme/styles/base"` trong `@layer base`; đo `getComputedStyle` ra 24 × 24). Trong tab «Đã huỷ» hộp 24 px cao hơn dòng chữ 20 px ⇒ nội dung tab 24 thay vì 20, và `.fo-t2 { align-items: stretch }` kéo MỌI tab lên cùng chiều cao ⇒ Folio CÓ tab «Đã huỷ» có dải tab cao 42 px, Folio KHÔNG có cao 38 px ⇒ đổi Folio thì dải nhảy 4 px (đúng điều dev đòi ở dòng 22: «1 trang giao diện cũng giống nhiều trang để tránh nhảy form»; dòng 22 đã đo hàng tab trùng nhau giữa các Folio nhưng CHƯA có ca Folio có / không có tab huỷ). Tab giả «+» cũng chỉ có icon 24 px ⇒ cao 41 px.
+
+**Sửa ở bản mẫu** (`parts/folio-main-screen.component.{html,scss}`): hộp icon trong tab = cỡ glyph, KHÔNG cao hơn dòng chữ (lớp cục bộ `.fo-t2ic`: `font-size: var(--g-text-lg)` = 16 px, `inline-size / block-size: 1em`, `line-height: 1`); hàng `.fo-t2row` đổi `align-items: flex-end` → `stretch` để tab giả «+» luôn cao bằng dải chữ dù nội dung của nó cao hay thấp. Tab «Đã huỷ» thêm lớp `.fo-t2tab--cancelled` (theo `x.kind === 'cancelled'`): khi CHƯA chọn, chữ + icon màu `--g-color-outline` (117, 118, 132; tương phản ≈ 4,6 : 1 so với nền bề mặt, đạt AA), rê chuột thì lên `--g-color-on-surface-muted`; khi ĐANG chọn, ăn màu primary của tab đang chọn ⇒ đọc rõ. Vì sao không dùng `on-surface-muted`: đo trong hộp, `--g-color-on-surface-muted` = (69, 70, 82) đúng bằng màu chữ tab thường kế thừa ⇒ không nhạt hơn được.
+
+**Icon:** GIỮ `block` (vòng tròn gạch chéo = «đã vô hiệu / huỷ»), cỡ 16 px, nhạt. Không đổi sang `cancel` (dấu × trong vòng tròn trông như nút ĐÓNG tab ⇒ gợi một thao tác không có) hay `do_not_disturb_on` (dấu trừ trong vòng tròn đọc như «xoá bớt»). Ảnh phóng ×3: `.local/ui-ops/folio-icon-lech/tab-trang-x3-default.png` (tab huỷ chưa chọn) và `tab-trang-x3-cancelled.png` (đang chọn).
+
+**Số đo dải tab (`.fo-t2`; có tab «Đã huỷ» so với gỡ tab đó khỏi DOM, cùng Folio, đọc không ghi):**
+
+| Khung nhìn · ca | TRƯỚC: có huỷ / không huỷ / lệch | SAU: có huỷ / không huỷ / lệch |
+|---|---|---|
+| 1366 × 768 · `view=folio` (Folio 10, đang ở Trang 1) | 42 / 38 / **4 px** | 38 / 38 / **0** |
+| 1366 × 768 · `view=folio&state=cancelled` (đang chọn tab huỷ) | 42 / 38 / **4 px** | 38 / 38 / **0** |
+| 1280 × 720 · `view=folio` | 42 / 38 / **4 px** | 38 / 38 / **0** |
+| 1280 × 720 · `view=folio&state=cancelled` | 42 / 38 / **4 px** | 38 / 38 / **0** |
+
+Sau sửa: hộp icon trong tab 16 × 16 (trước 24 × 24); tab đang chọn cao 38, các tab còn lại 37 + 1 px lề dưới = 38; tab giả «+» 37 + 1 = 38 (trước 41 + 1). Hàng `.fo-t2row` cao 38 ở cả bốn ca. Cả năm Folio của bản mẫu (Sổ quỹ chung · P.103 · P.105 · P.203 · P.302, kể cả «Trang mới» + «Đã huỷ» chỉ hai tab) đều 38 px.
+
+Bản mẫu luôn có tab «Đã huỷ» ở mọi Folio vì `buildTabs` (`folio.util.ts`) đẩy tab huỷ mỗi khi DTO có trang 100 (F-08-01 R-08-01-8: «trang 100 ghi "HỦY"»), và dữ liệu mẫu luôn có trang 100 ⇒ bản mẫu tự nó KHÔNG cho thấy hai kiểu cao khác nhau; số «không huỷ» đo bằng cách gỡ tab khỏi DOM như điều phối đã làm. **Lỗi này CÓ ở màn thật hôm nay**: `features/main/folio/main/folio-main.component.ts` (`styles` nội tuyến, dòng ≈ 113 – 143) có đúng các luật `.fo-t2row` / `.fo-t2 { align-items: stretch }` / `.fo-t2tab`, và `folio-main.component.html` dòng 169 dùng `<mat-icon class="icon-sm">block</mat-icon>`; sửa độc lập được khi dev gật (v2.8.6).
+
+**Quét các chỗ khác có `mat-icon` cạnh chữ mà hộp 24 px làm hàng cao lên (LIỆT KÊ; ngoài tab Trang thì KHÔNG sửa):**
+
+| Nơi | Hộp thật | Có làm hàng cao không đều giữa các ca? |
+|---|---|---|
+| Tab dọc Folio `.fo-tab__l1` (bản mẫu `folio-main-screen.component.html` 106; màn thật 109) — `account_balance_wallet` · `bed` | 24 × 24, dòng chữ 20 | KHÔNG: thẻ Folio nào cũng có icon nên cùng cao 24; chỉ cao hơn cần thiết 4 px |
+| Nhãn «Thêm dịch vụ» `.fo-wlabel` (bản mẫu 230) — `room_service` | 24 × 24, dòng chữ 20 | KHÔNG: hàng có nút 30 px nên nhãn 24 px không quyết chiều cao |
+| Ô tìm sản phẩm `.fpc__search` (bản mẫu `folio-post-body.component.html`) — `search` | 24 × 24 trong ô cao 42 | KHÔNG: ô cao cố định |
+| Dải tổng `.fo-bi__ic` (màn thật 26 – 65, 7 icon) | 24 × 24 trong vòng tròn cỡ cố định | KHÔNG |
+| Màn thật `post-service/folio-post-body.component.html` 10 (`history`) · 58 | 24 × 24 | chưa xét kỹ — ghi để áp cùng lượt nếu dev muốn |
+| `features/sample/e-invoice-common/parts/e-invoice-lines-table.component.html` 36 (module khác) | `icon-sm` trong ô bảng | ngoài phạm vi, chỉ ghi |
+| **Tab Trang «Đã huỷ» + tab giả «+»** | 24 × 24 | **CÓ — đã sửa ở bản mẫu (mục này)** |
+
+##### v2.8.8-D Mũi tên cuối của nút menu thẳng tâm (dòng 47)
+
+**Nguyên nhân (đo trên màn thật bởi điều phối, đo lại trên bản mẫu).** `g-button` chỉ nhận MỘT icon (`icon` + `iconPosition`), nên màn tự đặt `<mat-icon class="icon-sm g-ml-1">expand_more</mat-icon>` sau nhãn. Hộp icon đó 24 × 24 với glyph 18 px, `line-height` 18 px nằm sát đỉnh hộp ⇒ tâm HỘP trùng tâm nút (cy 312) nhưng GLYPH cao hơn tâm chữ ≈ 3 px (đúng như ảnh phóng ×4 dev gửi), cộng đệm 3 px mỗi bên của glyph 18 trong hộp 24 ⇒ khe chữ – mũi tên to hơn khe chữ – icon đầu. Khuôn của lõi (`g-button.component.scss`): `.g-btn__icon { font-size / width / height / line-height: var(--_icon) }` (nút `sm` = 16 px, `md` = 18 px) — «line-height = cỡ icon, thiếu thì glyph lệch xuống».
+
+**Sửa ở bản mẫu** (bốn chỗ trong `parts/folio-main-screen.component.html`: «Khác (n) ▾», «Thu chi khác ▾», «Ghi khác ▾», «Thêm dịch vụ ▾» ở bill rỗng): đổi `class="icon-sm g-ml-1"` thành lớp cục bộ `.fo-menuic` (scss của bản mẫu): `font-size / inline-size / block-size / line-height: var(--_icon, 16px)` — lấy lại ĐÚNG biến `--_icon` của nút (biến CSS kế thừa qua DOM kể cả nội dung chiếu) nên nút `sm` ra 16 px, nút `md` ra 18 px, không số cứng riêng; `margin-inline-start: 0` (dấu v của glyph đã chừa 4 px mỗi bên trong hộp 16 px, icon đầu chỉ chừa ≈ 1,3 px ⇒ khe NHÌN THẤY chữ – mũi tên ≈ 4 px, ngang khe chữ – icon đầu); `vertical-align: middle`.
+
+| Nút (1366 × 768) | TRƯỚC: hộp mũi tên | SAU: hộp mũi tên | cy mũi tên − cy nút | Khe chữ → mũi tên (hộp) | Khe icon đầu → chữ |
+|---|---|---|---|---|---|
+| «Thu chi khác ▾» (`sm`) | 24 × 24, font 18, line-height 18 | **16 × 16**, font 16, line-height 16 | **0,0** (312 − 312) | 0 (nhìn thấy ≈ 4 px) | 4 |
+| «Ghi khác ▾» (`sm`) | 24 × 24 | **16 × 16** | **0,0** | 0 | 4 |
+| «Khác (5) ▾» (`sm`, `?types=many`) | 24 × 24 | **16 × 16** | **0,0** (274 − 274) | 0 | 4 |
+| «Thêm dịch vụ ▾» (`md`, `?state=empty`) | 24 × 24 | **18 × 18** (= icon đầu) | **0,0** (511 − 511) | 0 | 8 |
+
+Số đo hộp không đủ (lần trước hộp «đúng tâm» mà glyph vẫn lệch) nên đã chụp phóng ×4 và XEM ảnh: `.local/ui-ops/folio-icon-lech/zoom-hai-nut-x4-truoc.png` (trước, hộp 24), `zoom-hai-nut-x4-sau2.png` (hai nút sau sửa), `zoom-khac-n-x4-sau2.png` («Khác (5)»), `zoom-khac-n-x4-empty.png` (nút `md`). Kết quả nhìn: **glyph ngang tâm chữ — có** (dấu v nằm giữa chiều cao chữ ở cả bốn nút; khe chữ – mũi tên ≈ khe chữ – icon đầu).
+
+**Quét toàn FE:** mẫu `<g-button …>nhãn<mat-icon` và `icon-sm g-ml-1` chỉ có ở Folio: 2 chỗ màn thật (`folio-main.component.html` dòng 190 morePay, 213 moreWrite) + 4 chỗ bản mẫu. Không module nào khác đặt `mat-icon` cuối trong `g-button`; không có biến thể khác để liệt kê (`icon-sm` ở module khác chỉ có `e-invoice-lines-table` bản mẫu — icon trong ô bảng, không trong nút).
+
+##### v2.8.8-E Thiết kế SRS ↔ Bản mẫu ↔ Màn thật (phần ĐỔI ở vòng 3)
+
+| Phần tử | SRS (nguồn) | Bản mẫu vòng 3 | Màn thật hiện tại | Kết luận |
+|---|---|---|---|---|
+| Chia cột các ô nhập của hộp Thêm dịch vụ | SRS-im-lặng (F-08-02 UI-08-02-1 chỉ nói số cột của hộp, không nói chia ô trong khối nhập) | MỌI hàng `g-form-row--4` (+ `g-col-2`, ô tìm `.fpc__span-3` tạm): 2+2 · 2+2 · 3+1 · 1+1+2; một đường chia chung | `post-service/folio-post-body.component.html` 110 (`g-form-row--2`) và 116 (`--3`): hai kiểu chia trong cùng khối | LỆCH (dev dòng 45); bản mẫu đúng ý dev, màn thật chờ áp (v2.8.6) |
+| Hộp «Huỷ và ghi lại» (ba cột) | F-08-02 (huỷ + ghi lại) | khối nhập dùng cùng lưới 4 phần | `replace/…` 50 – 107: 3 đều rồi 2 đều | LỆCH — thuộc D14 |
+| Dải tab Trang: chiều cao | F-08-01 R-08-01-8 (thẻ Trang, trang 100 «HỦY»); SRS không nói chiều cao | cao 38 px cả khi có / không tab «Đã huỷ» (đo 4 ca); hộp icon trong tab 16 × 16; hàng `stretch` | cùng luật CSS nhưng icon `icon-sm` hộp 24 ⇒ 42 px khi có tab huỷ, 38 khi không (lỗi hôm nay) | LỆCH — sửa được độc lập (v2.8.6) |
+| Tab «Đã huỷ» | F-08-01 R-08-01-8 («trang 100 ghi "HỦY" và tự bằng 0») | `.fo-t2tab--cancelled`: chữ + icon `block` 16 px nhạt (`--g-color-outline`), chọn rồi thì primary | icon `block` hộp 24, chữ cùng màu các tab Trang | LỆCH (dev dòng 46) |
+| Mũi tên cuối nút menu | SRS-im-lặng (UI-08-01-5 chỉ nói nút) | `.fo-menuic` theo `--_icon` của nút; hộp 16 / 18 = cỡ glyph | `folio-main.component.html` 190 · 213: `icon-sm g-ml-1` (hộp 24) | LỆCH (dev dòng 47); chờ áp |
+
+##### v2.8.8-F CẦN CONTROL MỚI / phiếu lõi (đề xuất, nhẹ — điều phối quyết có ghi `_pending` hay không)
+
+| Tên đề xuất | Dùng cho | Phương án vòng đang dùng |
+|---|---|---|
+| Lớp `.g-col-3` (span 3 của `g-form-row--4`; ≤ 960 px cả hàng, như `g-col-2`) | Hàng «ô tìm món (3) + Đã chọn n (1)» của khối nhập | `.fpc__span-3 { grid-column: span 3 }` + `@media (max-width: 960px)` trong `folio-post-body.component.scss` (có ghi chú «TẠM, CHỜ LÕI»); khi lõi có lớp thì đổi tên lớp trong HTML và xoá luật tạm |
+| `g-button` thêm đầu vào icon CUỐI (`iconEnd`) hoặc `menu` (mũi tên menu sau nhãn, tự theo `--_icon`, khe bằng khe icon đầu) | Mọi nút mở menu («Thu chi khác ▾») | `.fo-menuic` cục bộ ở bản mẫu; màn khỏi tự đặt `mat-icon` cuối, hết lệch tâm |
+| Sửa `.icon-sm` của lõi cho thắng `.mat-icon` của Material (viết như `.g-icon-md.g-icon-md.mat-icon`, ngoài `@layer base`) hoặc thêm `g-icon-sm` | Mọi `mat-icon.icon-sm` trong ứng dụng (hộp 24 × 24 thay vì 18 × 18) | `.fo-t2ic` / `.fo-menuic` cục bộ cho hai chỗ đã gặp; nguyên nhân nêu ở v2.8.8-C là **giả thuyết** (đã đo hộp 24 × 24, đọc thứ tự layer ở `styles.scss`, CHƯA thử dời luật để xác nhận) |
+
+##### v2.8.8-G Kiểm vòng 3
+
+`ngc --noEmit` — 0 lỗi ngoài `features/sample/e-invoice-*` (thư mục mẫu của lượt việc song song, không thuộc phạm vi này); `fe-layout-lint` trên `features/sample/folio-adjust-preview` — PASS (35 tệp); `node scripts/i18n-build.mjs` rồi `check:i18n` mã 0 (không thêm khoá mới ở vòng 3: tab huỷ dùng `folio.pageTab.cancelled` có sẵn); `check:ui-rules` mã 0; `check:module-parity` mã 0; `folio-wiring` 35/35, `folio-dot2` 35/35, `folio-dot2-wiring` 18/18, `folio-dot3` 15/15, `folio-dot3-wiring` 8/8, `folio-util` 54/54, `folio-amount` 14/14, `folio-money-path` 13/13. Tự kiểm dòng 1 – 47 ở bảng v2.8.4 (dòng 45 – 47 THOẢ). Việc áp màn thật: các dòng «(vòng 3)» ở v2.8.6.
+
+### Vòng duyệt màn thật — v2.8: tab giả «+», nút theo loại, hộp Thêm dịch vụ hai cột / một cột (2026-12-10, «áp vào thật đi»)
+
+Áp bằng `/vibe`: sửa TẠI CHỖ màn thật (hai bên cùng kiến trúc nên không `git mv` thư mục `parts/`); bản mẫu giữ nguyên tới khi dev «chốt UI». Mặc định ở v2.8.5 được áp như đã vẽ; D15 (phiếu lõi) còn chờ dev. Không đổi BE, SQL, hợp đồng API; loại dịch vụ lấy từ `GetPostContext` mục đích dịch vụ mà màn đã nạp.
+
+| Điểm | Ở màn thật | Khác bản mẫu và lý do |
+|---|---|---|
+| «Trang mới» | tab mờ chỉ có «+» cuối dải, ngoài `tablist`, nhãn + chú giải «Trang mới», bấm như cũ | giữ `data-fo="bill-new"` |
+| Nút theo loại | hàng 1 mỗi loại một nút tonal (không nhãn đứng trước, dòng 48), hơn 5 loại thì 4 + «Khác (n)»; thiếu `PostService` thì ẩn; bill không ghi được thì khoá + lý do; bill rỗng một nút menu | — |
+| Hộp theo loại | tiêu đề «Thêm dịch vụ · Loại»; hai cột `dialog-xl`; loại một dịch vụ thì tự chọn, một cột `dialog-lg`; ô tìm ẩn khi không quá 6 dịch vụ | bề rộng cột dịch vụ viết thẳng `20rem` |
+| Lưới 4 phần | Thêm dịch vụ, Chiết khấu toàn đơn, Thanh toán thay khách, Huỷ và ghi lại; `.fo-pc__span-3` TẠM, CHỜ LÕI | «Huỷ và ghi lại» ở màn thật là hộp MỘT cột riêng, không phải ba cột như bản mẫu: giữ cấu trúc, chỉ đổi lưới; dịch vụ không doanh thu có hàng Folio 2 + Trang 2 |
+| Tab «Đã huỷ» | icon `block` 16 px, mờ khi chưa chọn, dải tab cao đều | bộ chọn `.fo-t2tab > .fo-t2ic` (test kiểu của Folio cấm `.mat-icon`) |
+| Mũi tên nút menu | `.fo-menuic` (16 px) và `.fo-menuic--md` (18 px) | dùng `--g-text-lg` / `--g-text-xl` thay `var(--_icon)` (test kiểu cấm biến ngoài `--g-`) |
+
+Kiểm bằng lệnh (kiểu, lint, test nối dây). Chưa xem trên trình duyệt ở lượt áp này: ảnh và bấm thử màn thật do điều phối làm sau. Dữ liệu dev: dịch vụ Minibar chưa gắn sản phẩm nên hộp một cột hiện ghi chú «chưa gắn sản phẩm» — cấu hình dữ liệu, không phải lỗi mã.
+
+## Vòng 6 — Khuôn hộp ghi đợt 1 (2026-12-10, dòng 52 – 54; ĐÃ ÁP màn thật 2026-12-11, decisions #66 — «oke sửa vào module thật chưa»)
+
+**Cách xem:** `/manage/QUAN_TRI-2038/sample/folio-adjust-preview?view=<hộp>&state=<ca>`, hoặc mở từ nút và menu của «Màn Folio» trong bản mẫu (đúng điều kiện thật, không có thanh dev trong hộp). Ảnh mọi ca ở 1366 × 768: `.local/ui-ops/folio-khung-dot1/` (`<hộp>-<ca>.jpg`; mở từ Màn Folio: `main-*.jpg`; bấm thử: `try-*.jpg`, `misc-*.jpg`); bản 1920 × 1080 của 39 ca ở thư mục con `1920/` (không cuộn, trừ danh sách 24 món).
+
+| Hộp | `?view=` | Các ca `?state=` | Cỡ | Nút chính |
+|---|---|---|---|---|
+| Thanh toán · Đặt cọc · Hoàn tiền · Công nợ | `pay` | owe, typed, credit, deposit, one-method, receivable, receivable-blocked, error | `dialog-lg` | «Lưu và thêm mới» + «Ghi thanh toán / đặt cọc / hoàn tiền / công nợ» |
+| Ghi đền bù cho khách | `compensation` | default, typed, auto-bill, blocked, error | `dialog-lg` | «Ghi đền bù» |
+| Giảm giá | `discount` | default, typed, many-services, blocked | `dialog-lg` | «Ghi giảm giá» |
+| Thanh toán thay khách bỏ đi | `onbehalf` | default, typed, auto-bill, blocked | `dialog-lg` | «Ghi thanh toán thay» |
+| Huỷ và ghi lại | `replace` | default, typed, products, payment, blocked | `dialog-xl` | «Huỷ và ghi lại» |
+| Thêm dịch vụ (thêm 2b) | `post` | room, minibar, one-product, one-simple, typed, many-services, no-product, main-one, main-many, whole, long-type, error, loading | `dialog-xl` | «Lưu và thêm mới» + «Ghi dịch vụ» |
+
+### 6.1 Khuôn chung (một part `parts/folio-write-shell.component.*` + lớp gốc `parts/folio-write-box.base.ts`)
+
+```
+┌ [icon] Tên hộp   Đơn BK-… · Ghi vào P.103 › Folio 10 › Trang 1                       × ┐
+│ [dải «Chỗ đang xem không còn nợ…»  Đổi bill ▾]     chỉ Đền bù, Thu thay khi tự chọn    │
+│ [cảnh báo của riêng hộp]                           chỉ Thu thay                         │
+│ ô hay nhập (lưới 4 phần: 2 + 2)                                                         │
+│ Lý do / Ghi chú                                                                         │
+│ ▸ Tuỳ chọn khác (ô hiếm gõ)                                                             │
+│ [ Trước thuế · Phí phục vụ · Thuế                       (Giao dịch cũ)  Tổng  X ]       │
+│ [ Số dư bill: Còn nợ A · Sau khi ghi: Còn nợ B              (Tính số dư về 0) ]         │
+├ × Đóng                                              [Lưu và thêm mới] [✓ tên việc] ─────┘
+```
+
+| Phần | Luật của khuôn | Nguồn |
+|---|---|---|
+| Đầu hộp | `g-dialog-header` + ô `title-suffix`: mã đơn và nơi ghi, tên Folio đúng như màn chính («Sổ quỹ chung»); huy hiệu tự chuyển ghi kèm giải thích. Thân KHÔNG còn dòng «Đơn», dải xanh «Ghi vào», tiêu đề nhóm trùng | dòng 31, 52, 54 (1a); `dialog-parts/dialog-parts-title-suffix` |
+| Bị chặn | MỘT câu (`g-note g-note--warn`) + «Đóng»; không hiện ô | dòng 54; `cards/cards-note` |
+| Đang nạp · lỗi tải | `g-skeleton`; `g-error-state` + «Thử lại»; chân chỉ «Đóng» | `states/states-lifecycle` |
+| Thứ tự ô (= Tab) | ô hay nhập, rồi lý do / ghi chú, rồi «Tuỳ chọn khác» (accordion lõi) | `ct-field/ct-field-layout-row`, `expansion/expansion-size-sm` |
+| Khối tiền | thay bảng 9 cột bằng một khối thấp; giảm giá nói trước khi có; Huỷ và ghi lại đặt «Giao dịch cũ» cạnh «Tổng mới» | `cards/cards-flat`, `ct-money/ct-money-form-mode` |
+| Dải số dư | MỘT dải cho mọi hộp: «Số dư bill · Sau khi ghi»; nút «Tính số dư về 0» nằm trong dải; sau «Lưu và thêm mới» câu «Đã ghi …» đứng thay trong chính dải (không thêm hàng nên hộp không cuộn), gõ tiếp thì dải trở lại số dư | UI-08-02-10 |
+| Chân hộp | Đóng · [Lưu và thêm mới] · nút gọi đúng tên việc (có icon) | dòng 26; `dialog-parts/dialog-parts-create` |
+| Xác nhận | một mẫu: tiêu đề «‹việc›?», câu «việc · (phòng) · số tiền · ghi vào Folio, Trang», nút «Quay lại» + tên việc | R-08-02 (xác nhận trước khi ghi) |
+| Đóng khi đã gõ | «×» và «Đóng» đều hỏi «Bỏ giao dịch đang nhập?»; chưa gõ thì đóng thẳng. Esc không đóng hộp (như màn thật, hộp ghi `disableClose`) | đã bấm thử |
+| Lỗi nhập | trên chính ô (chế độ mặc định của lõi), bấm nút chính khi thiếu thì nhảy tới ô sai đầu tiên | `form/form-standard-validation`, kinds/form-dialog.md |
+
+### 6.2 Ô của từng hộp (thứ tự Tab)
+
+| Hộp | Hàng ô | Ghi chú |
+|---|---|---|
+| Thanh toán / Đặt cọc / Hoàn tiền / Công nợ | Phương thức (2) · Số tiền (2) → Tuỳ chọn khác: Mã tham chiếu, Ghi chú | Số tiền điền sẵn = số dư đúng bill (dòng 16). Chỉ một phương thức thì hiện chữ, không bắt chọn. Công nợ mà đơn chỉ có «Khách lẻ»: một câu + «Đóng» |
+| Ghi đền bù | Số tiền đền bù (2) · Phòng phát sinh (2) → Lý do | Số tiền không vượt số khách nợ của bill |
+| Giảm giá | Số tiền hoặc % (2) · công tắc «Giảm theo phần trăm» (2) → Dịch vụ (2) · Phòng phát sinh (2) → Lý do → cảnh báo mềm khi giảm vượt nợ | Đơn có một dịch vụ giảm thì chọn sẵn. `[AI-PROPOSED]` đổi tên «Giảm giá toàn đơn» → «Giảm giá» vì ghi vào bill đang đứng — CHỜ DEV |
+| Thanh toán thay khách bỏ đi | cảnh báo → Phương thức (2) · Số tiền (2) → Lý do → Tuỳ chọn khác: Mã tham chiếu | `[AI-PROPOSED]` số tiền điền sẵn = số còn nợ của bill |
+| Huỷ và ghi lại | Trái: Dịch vụ · Phòng / Giá · Số lượng (cùng thứ tự hộp Thêm dịch vụ; hoặc danh sách món «− n +») / CK % · CK tiền / Ghi chú; phiếu thu: Phương thức · Số tiền / Mã tham chiếu / Ghi chú. Phải: Lý do (luôn hiện) → «Thay đổi» (chỉ khi có, mỗi dòng có nút hoàn lại) → khối tiền cũ và mới | Không đổi Folio / Trang trong hộp này (1a); đổi nơi dùng «Chuyển trang», «Chuyển Folio» |
+| Thêm dịch vụ | như v2.8 (dòng 45, 49 – 51) + đầu hộp chung + dải số dư; «Phòng phát sinh» có dấu * khi bắt buộc; bỏ dòng «gồm thuế phí» lặp dưới tên dịch vụ ở phần nhập | R-08-02-5 |
+
+**Đền bù và Thu thay tự chọn bill (1a):** chỗ đang đứng còn nợ thì ghi vào đó; không còn mà bill khác còn thì chọn bill còn nợ, đầu hộp đổi theo, dải xanh có «Đổi bill» (chỉ khi có hơn một bill nợ); cả đơn không bill nào nợ thì một câu + «Đóng».
+
+### 6.3 «Ghi ở chỗ khác» của loại «Phụ phí và đền bù» (2b, dòng 50 và 54)
+
+Dưới các dịch vụ ghi được, cùng danh sách, chữ mờ (`lists/lists-action`):
+
+| Dịch vụ | Dòng phụ | Bấm |
+|---|---|---|
+| Đền bù cho khách | «Mở hộp Ghi đền bù» | đã gõ thì hỏi «Bỏ giao dịch đang nhập?», rồi mở hộp Ghi đền bù |
+| Phụ phí nhận phòng sớm · trả phòng muộn | «Ghi ở Tiền phòng hệ thống» | mở hộp tiền phòng. Bản mẫu CHƯA vẽ hộp này, chỉ báo «chưa vẽ» |
+| Phí huỷ phòng | «Ghi khi Huỷ đơn / NoShow» | không bấm được (không bịa chức năng) |
+
+### 6.4 Đo cuộn ở 1366 × 768
+
+- Mở từ nút, menu của Màn Folio (đúng như dùng thật): KHÔNG hộp nào phải cuộn; riêng danh sách 24 món của dịch vụ theo sản phẩm cuộn trong khung của nó.
+- Mở bằng đường dẫn `?view=` (hộp cõng thêm thanh dev 49 px): mọi ca không cuộn, trừ `post:minibar` / `one-product` (danh sách món), `post:many-services` (danh sách dịch vụ dài) và `post:long-type` (tên loại quá dài làm đầu hộp xuống 2 dòng, thân lố 4 px).
+
+### 6.5 Khác đặc tả và màn thật (đặc tả đã cập nhật 2026-12-11; hai điểm W5 áp theo bản vẽ)
+
+| Mã | Nguồn | Khác | Mặc định đã vẽ |
+|---|---|---|---|
+| W1 | R-08-02-9; UI-08 Đền bù, Giảm giá, Thu thay | đặc tả cho đổi Folio / Trang trong hộp | bỏ hai ô (dev «1a») |
+| W2 | UI-08-04-3 | Huỷ và ghi lại là `dialog-2xl` hai cột | `dialog-xl` hai cột, vừa 768 px |
+| W3 | UI-08-04-4 | tô màu từng ô đã đổi + «Đã đổi» + «Cũ: …» | một khối «Thay đổi» liệt kê «cũ sang mới», nút hoàn lại từng dòng |
+| W4 | hộp thật | bảng tiền 9 cột | khối tiền gọn |
+| W5 | hộp thật | «Giảm giá toàn đơn»; Thanh toán không chọn sẵn phương thức | «Giảm giá»; chọn sẵn tiền mặt — **hai điểm CHỜ DEV** |
+| W6 | R-08-02-5; máy chủ `FolioService.Read` | máy chủ lọc bỏ dịch vụ đặc biệt khỏi danh sách | **cần sửa BE khi áp thật:** trả cả dịch vụ không ghi tay kèm mã nơi ghi |
+
+**Đã áp màn thật 2026-12-11:** (1) – (4) xong, khung chung ở `features/main/folio/write-frame/`. **Khác bản mẫu / khác màn cũ (cố ý):** bỏ dòng thuế · phí của dịch vụ ở hộp «Giảm giá»; «Huỷ và ghi lại» bỏ dòng tóm tắt đầu hộp và nhãn «Đã đổi / Cũ» từng ô (thay bằng khối «Thay đổi»); giữ ô giá sửa được trong bảng sản phẩm (bản mẫu không vẽ).
+
+**Đề xuất cho lõi (không chặn):** thân accordion chứa ô nhập cần đệm trên chuẩn để nhãn nổi không dính đầu khối (nay dùng `g-pt-2`, lint báo cảnh báo UL21 ở 2 tệp mẫu, giống hộp thanh toán thật).
+
+### 6.6 Soát yêu cầu tích luỹ
+
+| Dòng | Kết quả ở đợt này |
+|---|---|
+| 1, 5 – 13, 19 – 24, 33, 35, 37, 39 – 44, 46 – 48 | không chạm (Màn Folio, danh sách, hộp chi tiết giữ nguyên) |
+| 2, 3, 14 | đạt: không có hộp, ô hay dòng «điều chỉnh»; sai thì «Huỷ và ghi lại» |
+| 4, 52, 54 (1a) | đạt: mọi hộp ghi chỉ hiện «Ghi vào …», không còn ô chọn Folio / Trang |
+| 15, 32, 34, 36, 38 | đạt: hộp Thêm dịch vụ giữ cách ghi theo cấu hình, tồn, ô tìm món, `ct-stepper` |
+| 16, 17, 18 | đạt: số tiền điền sẵn đúng bill; huy hiệu tự chuyển ghi ở đầu hộp |
+| 25, 26 | đạt: không ô «lý do sửa giá»; nút có icon |
+| 27 – 31, 45, 49, 51 | đạt: bố cục hộp Thêm dịch vụ giữ nguyên, lưới 4 phần, ô tìm luôn có |
+| 50, 54 (2b) | đạt ở bản mẫu (6.3); thật cần BE (W6) |
+| 53 | đã xử lý ở các hộp của đợt này (một đầu hộp, khối tiền gọn, tên «Phương thức» và «Sổ quỹ chung», dấu *, hỏi khi đóng dở, Công nợ một câu); CHƯA làm: Huỷ giao dịch, Chi tiết, Thanh toán các bill, Ghi theo số phòng, Tiền phòng, Điều chỉnh sau Check-out, Chuyển trang / Folio, Phiếu thanh toán |

@@ -305,7 +305,7 @@ Khoá i18n mới (chỉ thêm): `reservation.checkIn.consequenceShort`, `reserva
 |---|---|---|---|
 | V3-1 | «Về giao diện theo tôi sẽ thiết kế lại dựa trên cái đang có nhé hãy thực hiện» | dev 2026-12-08, vòng 1 | Đạt: vẽ trên khung đang chạy |
 | V3-2 | «Thiết kế lại toàn bộ reservation dựa trên bộ khung thật đang chạy» | dev 2026-12-08, vòng 1 | Đợt 1: 3 màn khung (đã chốt và áp); đợt 2: 9 màn vận hành phòng đã chốt và áp 2026-12-09 (mục v3-Đ2); đợt 3 (khách trong phòng, sửa đơn) đã chốt và áp 2026-12-09 (mục v3-Đ3, decisions #124) |
-| V3-3 | Danh sách: bộ cột gọn là MẶC ĐỊNH; cột tiền «Số dư Folio»; dòng phụ «DV x · Đã thu y» (y DƯƠNG như dải đầu hộp và cột «Đã TT»); tooltip tách tiền như màn thật; cột bị gộp ẩn, bật lại được ở «Cấu hình cột»; icon đoàn không méo; 1366 không cuộn ngang; ô lọc không cắt chữ | dev chốt 2026-12-08, vòng 2, mục 1 | Đạt (ảnh). So bộ cột đủ: `?state=cot-day-du` |
+| V3-3 | Danh sách: bộ cột gọn là MẶC ĐỊNH; cột tiền «Số dư Folio»; dòng phụ «DV x · Đã thu y» (y DƯƠNG như dải đầu hộp và cột «Đã TT»); tooltip tách tiền như màn thật; cột bị gộp ẩn, bật lại được ở «Cấu hình cột»; icon đoàn không méo; 1366 không cuộn ngang; ô lọc không cắt chữ | dev chốt 2026-12-08, vòng 2, mục 1 | THAY bởi V3-17 (2026-12-10): bỏ «dòng phụ», «cột bị gộp», «1366 không cuộn ngang» |
 | V3-4 | Dải đầu Chi tiết quay về 8 ô NHƯ MÀN THẬT; «Dự kiến còn thu» ở dòng riêng dưới Số dư Folio, in đậm | vòng 2, mục 2 | Đạt (ảnh) |
 | V3-5 | Chip lọc phòng: Tất cả · Chưa xếp · Chưa có khách · rồi trạng thái; đoàn 34 phòng ở 1366 không giấu hai chip đó | vòng 2, mục 3 | Đạt (ảnh `group`) |
 | V3-6 | Bảng phòng: giữ thẻ khách, rộng như màn thật (không che dở cột tiền); đủ cảnh báo sức chứa, lý do thiếu giấy tờ, giờ khách ra, «xem Lịch sử», câu gợi ý; đại diện theo `representativeGuestName` | vòng 2, mục 4 | Đạt (ảnh `khach-canh-bao`, `khach-da-ra`); cách tránh che dở cột là `[AI-PROPOSED]` (Q6) |
@@ -319,6 +319,20 @@ Khoá i18n mới (chỉ thêm): `reservation.checkIn.consequenceShort`, `reserva
 | V3-14 | «làm bản mẫu đợt 3 đi» | dev 2026-12-09 | Đạt: bản mẫu đã vẽ (mục v3-Đ3) và dev đã chốt (V3-15) |
 | V3-15 | «chốt theo mặc định, ghép thực tế đi» — đợt 3: Đ3-1, Đ3-2 = có; Đ3-A trên bảng; Đ3-B ẩn mã; Đ3-D không làm | dev 2026-12-09 | Đạt: ĐÃ ÁP (decisions #124), kèm sửa lỗi «Trả dự kiến» in chuỗi thô. Phần chưa xem trên dữ liệu thật: Đ3.5 |
 | V3-16 | Hộp Tạo đơn, hàng Đối tác: «input bé quá, tên đơn vị khó đọc» ⇒ HAI ô một hàng thay vì bốn | dev 2026-12-10 (phiên Sơ đồ phòng) | Đạt: ĐÃ ÁP ở màn thật (`be45654`, decisions #132); bản mẫu không còn |
+| V3-17 | Danh sách đơn: «Làm dạng danh sách 1 row thôi ko làm dạng 2 dòng, có thể cố định 1 số cột hay dùng nhất … xem scroll ngang» | dev 2026-12-10, màn thật | Đạt: ĐÃ ÁP (#134) — ghim STT · Mã · Người đặt bên trái, Số dư Folio · nút bên phải |
+| V3-18 | Khách đoàn có icon mà khách đơn không có «cảm nó ko hài hoà» | dev 2026-12-10, màn thật | Đạt: đơn nào cũng có icon (một người xám = khách lẻ, nhóm người xanh = đoàn), tên thẳng cột |
+| V3-19 | Hiện «Ngày hệ thống» trên danh sách vì «Đến hôm nay» không theo đồng hồ máy | điều phối đề xuất, dev chốt 2026-12-10 «làm đi» | Đạt: nhãn «Ngày HT» ở hàng tiêu đề (đặt ở hàng chip thì chip «Chưa xếp hôm nay» rơi vào «+1» ở 1366) |
+| V3-20 | «ô phòng có search» | dev 2026-12-10, màn thật | Đạt: cột «Phòng» có ô tìm «Số phòng» (cùng tham số `roomCode` với «Bộ lọc», MỘT thẻ điều kiện); cần ≥ 2 ký tự |
+| V3-21 | «Cột đối tác search theo cột … size ko phải sm và định dạng ko giống combobox lắm» | dev 2026-12-10, màn thật | Đạt: ô lọc Đối tác / Nhóm đối tác cao 32 px, nền trắng như ô lọc khác (giữ mũi tên ▼ — ô chọn qua API của lõi chưa có chế độ lọc) |
+| V3-22 | «cột Lưu trữ nên có thêm năm» (Lưu trú) | dev 2026-12-10, màn thật | Đạt: «01/12/2026 → 05/12/2026 · 4 đêm», cột 248 px |
+| V3-23 | «Đến hôm nay nên 1 cột riêng» · «Đến hôm nay nên để dạng label như trạng thái» | dev 2026-12-10, màn thật | Đạt: cột «Hôm nay» sau «Lưu trú», nhãn pill như «Trạng thái» (Đến · Đi · Đến, đi); không ⇒ «—» |
+| V3-24 | «Trạng thái đơn toàn đơn và từ phòng theo tôi nên để tiếng Anh theo chuẩn quốc tế» | dev 2026-12-11 | Đạt: Booked · In-house · Checked out · Cancelled · No-show (decisions #136) |
+| V3-25 | «Ngày HT … cho lên top head thêm 1 loại time nên ko phải hiện ở list nữa» (THAY V3-19) | dev 2026-12-11 | Đạt: «Ngày HT: T3 01/12/2026» trên thanh trên cùng, mọi màn; danh sách bỏ nhãn (ảnh `.local/ui-snap/res-136/`; chấp nhận: lưới chính cuộn ngang ở 1920 như V3-17) |
+| V3-26 | Icon khách lẻ / đoàn chưa hài hoà với tên ⇒ icon trong vòng tròn · «cho vào cột riêng tìm kiếm đâu là đoàn đâu là khách lẻ» (THAY V3-18) | dev 2026-12-11, màn thật | Đạt: cột «Loại khách» sau «Người đặt», ô lọc Khách đoàn / Khách lẻ (ảnh `.local/ui-snap/res-138/`, `res-138d/` lọc khách lẻ; chấp nhận: lưới chính cuộn ngang như V3-17) |
+
+> **Vòng duyệt màn thật — danh sách đơn, 2026-12-10 (#134):** ảnh `.local/ui-snap/res-134b/` (1366, 1920) · `res-134-wide/` (2560, đủ mọi cột). V3-17 · V3-18 · V3-19 đạt. chấp nhận: lưới chính cuộn ngang ở 1920 — dev yêu cầu (V3-17). Còn lại: vạch hở 1 px ở mép trái cột nút tác vụ khi có hai cột ghim phải (lưới của lõi) — backlog.
+>
+> **Vòng 2 cùng ngày (#135):** ảnh `res-135/` (2560 — ô lọc đối tác) · `res-135c/` (1366, 1920 — năm + nhãn «Hôm nay») · `res-135d/` (lọc theo số phòng). V3-20 … V3-23 đạt. chấp nhận: lưới chính cuộn ngang ở 1920 (như trên).
 
 Phát hiện của điều phối trên màn thật 1366 (không phải dòng của dev):
 
@@ -1107,3 +1121,17 @@ Chỉ màn M1 «Danh sách đơn đặt phòng» (khổ 1366 đang vừa sát: K
 | 2 | Chip lối tắt mới «Chưa xếp hôm nay» | Chip thứ 6, đứng CUỐI hàng (vi «Chưa xếp hôm nay», en «Unassigned today»). **Định nghĩa: đơn có phòng-đơn Booked, CHƯA gán phòng (RoomId null), nhận trong NGÀY HỆ THỐNG của khách sạn** (cùng cách tính ngày với «Đến hôm nay»). Chọn nhiều chip vẫn = HOẶC | `EReservationShortcut.Unassigned = 6`; MỘT vị từ cho lọc và đếm |
 | 3 | Sắp xếp được theo cột «Lưu trú» | Bấm tiêu đề cột sắp theo ngày nhận sớm nhất của đơn (đúng ngày đang hiện trên dòng), tăng / giảm, trùng thì theo Id. Không bấm thì thứ tự như cũ | `sortBy=Arrival`; chỉ mục `IX_ReservationRoom_ReservationId_HotelId_CheckInTime` (script 2026-12-10, decisions #131) |
 | 4 | Số dư Folio ÂM | «**Dư** 950.000» thay cho «−950.000» (giữ xanh `g-text--success` + tooltip «Khách đang dư»); số dương (còn thu) và 0 giữ nguyên | CHỈ cột trong danh sách (`listTotalView`); `totalView` / `balanceView` dùng chung (dải đầu hộp chi tiết…) KHÔNG đổi; Xuất Excel không đổi |
+
+### v3.12 Chi tiết đơn — gọn lại + Check-in / Check-out toàn đơn (DEV CHỐT 2026-12-11; ghép từ bản mẫu `features/sample/reservation-detail`, decisions #139..#141)
+
+#### Yêu cầu UI của dev (tích luỹ) — tự kiểm trên màn thật
+
+| # | Ý của dev | Làm |
+|---|---|---|
+| 1 | «vào trang chi tiết cảm giác nó có gì đó item thô» | dải đầu 3 khối (Khách · Lưu trú · Tiền) thay 8 ô số; ô số phòng thành nhãn có icon; giờ nhận / trả có icon; chú giải dạng nhãn |
+| 2 | «bỏ cái gạch này đi» | chân bảng phòng không kẻ vạch trên (`pms-footer-plain`) |
+| 3 | «khoanh bên phải trình bày khác đi cho gọn lại» | bảng phải: trục thời gian Nhận → Trả, dòng thông tin ngắn, thẻ khách có avatar + nhãn giấy tờ |
+| 4 | «Có nút check in toàn đơn, check out toàn đơn rồi show ra vì sao ko … dạng modal» | hai nút ở đầu hộp; MỘT hộp, một bảng |
+| 5 | «chú ý có thể có đơn nhiều phòng đó chú ý khóa scroll size ko là tràn» | chỉ bảng cuộn; đầu hộp, chip, ô chung và nút đứng yên |
+| 6 | «phải nêu rõ lý do vì sao ko check in hoặc check out được, phòng nào hợp lệ thì tự checkbox, khi xử lý chỉ xử lý phòng nào check được» | phòng làm được tick sẵn; phòng chưa được khoá ô chọn + tên lý do + câu máy chủ + nút gỡ; chỉ gửi phòng đang tick |
+| 7 | «bên trái list và bên phải thông tin nhớ co giãn bằng nhau mới đẹp» | trái và phải là HAI thẻ cùng mép trên và mép dưới; bảng + chân trang nằm trong thẻ trái |

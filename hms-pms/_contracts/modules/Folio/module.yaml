@@ -91,9 +91,8 @@ notes:
     KHÔNG Xuất / Nhập Excel (DEV CHỐT 7). KHÔNG Delete (sổ cái chỉ ghi thêm).
 
 ## ═══ ĐỢT 2 (A-111) — bổ sung vào cây ở trên ═══
-##   MoveTransaction   → TX-07 { khoá TimeSystem S → Reservation X (luôn — decisions #30) → giao dịch gốc X theo Id tăng dần → GATE-07 từng giao dịch → kiểm dấu bill bị chạm → UPDATE đúng hai cột Page / FolioReservationRoomId → kiểm tổng Balance trước = sau → nhật ký → CommandRequest }
+##   MoveTransaction   → TX-07 { khoá TimeSystem S → Reservation X (luôn — decisions #30) → giao dịch gốc X theo Id tăng dần → GATE-07 từng giao dịch → kiểm dấu bill bị chạm → UPDATE Page / FolioReservationRoomId (giao dịch thanh toán đổi thêm UseReservationRoomId / RoomId) → kiểm tổng Balance trước = sau → nhật ký → CommandRequest }
 ##   PostPaymentOnBehalf / PostPaymentAllBills → TX-05 { … khoá Reservation X ngay từ đầu → khoá Shift S (tiền mặt) → số dư DƯỚI khoá → INSERT Transaction (1 dòng / mỗi bill) }
-##   ReplaceTransaction → TX-21 { … Reservation (X khi Refund) → Shift S → giao dịch cũ X → ExpectedUpdated → INSERT đảo dấu + UPDATE ba cột gốc + INSERT giao dịch mới (ReferentType Replace) }
 ##   Dịch vụ TRONG TIẾN TRÌNH (đăng ký AddScoped, chỉ đọc): IFolioBalanceView (FolioBalanceView) · IFolioCheckoutGate (FolioCheckoutGate)
 ## Entity: KHÔNG tạo mới; BatchOperation / BatchOperationItem / PartnerReceiptAllocation vẫn KHÔNG tạo. Đọc thêm: ReservationRoomPrice (giá chốt từng đêm cho đủ tiền phòng), HotelServiceBinding (EAL_OUT), FolioSetting.AllowManualHourPrice.
 ## Bỏ qua đợt 2 (ghi chú): GATE-05, 06, 10, 12 + NA (#24 đợt 2, #29, #34) · EV-07 · kiểm hoá đơn MOD-09 (BILL_TRONG_HOA_DON) · nhóm cột thông tin khách của VW-22 cho MOD-09 (R-08-09-24).

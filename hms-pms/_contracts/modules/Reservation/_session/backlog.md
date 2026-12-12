@@ -6,10 +6,11 @@ Chỉ chứa việc CÒN MỞ (dọn 2026-12-10, đối chiếu với mã). Vi�
 
 ## Đáng làm trước
 
-- [ ] **B01** Số giấy tờ đi trên URL: gợi ý hộp «Khách mới» (`guestHitKey`) và ô «Khách cũ» gọi `GET Reservation/SearchGuestCustomers?key=<số giấy tờ>`. Nhật ký ứng dụng chỉ ghi Path, nhưng log IIS / proxy ghi cả query. Đổi sang POST (ô chọn lõi đang gọi GET ⇒ có thể cần phiếu lõi). (decisions #72) · SPEC · BE / FE / LÕI
-- [ ] **B02** Hộp Check-out chưa mở hộp «Tính tiền phòng» của Folio (ROOM_HOUR / EAL_OUT, truyền giờ rời thực); hiện chỉ mở từ màn Folio (`folio-main.component.ts:1148`). (review #31 đợt 3) · VIBE · FE
+- [ ] **B01** Số giấy tờ trên URL — CÒN ô «Khách cũ» (`GET SearchGuestCustomers?key=`), chờ lõi cho `ct-select-for-api` gửi POST (phiếu an ninh 2026-12-10); lõi xong thì bật POST ở ô này rồi bỏ đường GET. Gợi ý «Khách mới» ĐÃ sang POST (decisions #133). `SearchCustomers` (SĐT / họ tên người đặt) còn GET. · CHỜ LÕI · FE
+- [ ] **B02** Hộp Check-out chưa mở hộp «Tính tiền phòng» của Folio (ROOM_HOUR / EAL_OUT, truyền giờ rời thực); hiện chỉ mở từ màn Folio (`folio-main.component.ts:1148`). (review #31 đợt 3) · VIBE · FE Ghi 2026-12-12: B89 đã đóng bằng ô «Giờ ra» của hộp tính tiền phòng (Folio #77); còn lối vào có giờ ra TỪ hộp Check-out.
 - [ ] **B03** EV-24 ẩn danh người đặt chưa che `BookingName` của đơn đoàn (`ReservationCustomerErasureHandler`) ⇒ đơn đã ẩn danh còn tên. (review lần 5) · FIX · BE
 - [ ] **B04** Form Khách sạn vẫn mời nhập «Giới hạn đặt vượt tồn», chú thích nói lớn hơn 0 thì đặt vượt được — máy chủ KHÔNG còn nới (decisions #95). Sửa chú thích hoặc ẩn ô. (module Hotel) · FIX · FE
+- [ ] **B83** Lưới của lõi: hai cột ghim phải (Số dư Folio + nút tác vụ) hở một vạch ~1 px, thấy mẩu chữ của cột đang cuộn bên dưới (ảnh `res-134b`, #134). Chưa tìm nguyên nhân trong lõi. · LÕI · FE
 
 ## Chưa xem trên màn thật / chưa kiểm
 
@@ -56,6 +57,8 @@ Chỉ chứa việc CÒN MỞ (dọn 2026-12-10, đối chiếu với mã). Vi�
 - [ ] **B50** Phiếu đã tạo, chờ dev chạy `/pending` (`_pending/2026-12-09_PMS_*`): `ct-checkbox` nhận aria-label (xong thì đổi 4 chỗ đang đi vòng) · `ct-field radio` chú thích + dấu * · `g-find-date-range` cắt dấu «Tất cả» · chữ gợi ý ô lọc sát icon phễu. · LÕI
 - [ ] **B51** Chưa có phiếu (chưa kiểm lõi mới đã có chưa): tooltip rê chuột nhận TemplateRef · thanh cuộn ngang phủ cho bảng · `ct-select-for-storage plain` bỏ placeholder khi giá trị 0 · chip không số · câu dài của `g-errors-inline` không đẩy hàng dưới. · LÕI
 - [ ] **B52** Chưa có phiếu (ô chọn / nhóm nút): `ct-choice-group` vẽ lỗi bắt buộc · `searchPlaceholder` cho `select-api` · `(searchChange)` + «＋ Tạo mới» · `[autoOpen]`; `readonly-table` cấm `find` (GAP screens.yaml). (#110, #114) · LÕI
+- [ ] **B86** Cửa sổ «Check-out toàn đơn» chưa soi trên màn thật: dữ liệu dev không có đơn In-house; phần chặn Folio ở Xem trước cần API chạy bản mới. (#143) · TEST
+- [ ] **B84** Chưa có phiếu (chờ dev gật): `ct-select-for-api` / `-multi` của lõi không có chế độ ô lọc ⇒ ở hàng lọc bảng vẽ cỡ ô form, mũi tên ▼ thay phễu. App đang đỡ bằng `.g-fields-sm` + `.pms-find-sm` (chỉ danh sách đơn; danh sách Folio, Phòng, Tầng… còn lệch). Lõi sửa xong thì xoá `.pms-find-sm`. (#135) · LÕI
 
 ## Kỹ thuật nhỏ (perf, test, nit)
 

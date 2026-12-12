@@ -30,8 +30,8 @@
 | `EStayDeclarationExportResult` | `EStayDeclarationExportResult` | `StayDeclarationExport.Result` | 4 | — (chưa có mã) |
 | `EStayDeclarationErrorCode` | `EStayDeclarationErrorCode` | `StayDeclaration.ErrorCode` | 3 (cột cho phép trống) | — (chưa có mã) |
 | `EStayDeclarationTrigger` | `EStayDeclarationTrigger` | `StayDeclarationHistory.Trigger` | 19 | — (chưa có mã) |
-| `EReferentType` | `EReferentType` | `Transaction.ReferentType` | 4 (cột cho phép trống) | — (chưa có mã) |
-| `EPostMode` | `EPostMode` | `Transaction.PostMode` | 2 (cột cho phép trống) | — (chưa có mã) |
+| `EReferentType` | `EReferentType` | `Transaction.ReferentType` | 5 (cột cho phép trống) | — (chưa có mã) |
+| `EPostMode` | `EPostMode` | `Transaction.PostMode` | 3 (cột cho phép trống) | — (chưa có mã) |
 | `EPartnerReceiptKind` | `EPartnerReceiptKind` | `PartnerReceipt.Kind` | 2 | — (chưa có mã) |
 | `EShiftStatus` | `EShiftStatus` | `Shift.Status` | 3 | — (chưa có mã) |
 | `EShiftCloseKind` | `EShiftCloseKind` | `Shift.CloseKind` | 2 (cột cho phép trống) | — (chưa có mã) |
@@ -366,6 +366,7 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | 1 | `CreateCancel` | Giao dịch đảo dấu do huỷ sinh ra: `ReferentId` trỏ giao dịch gốc, `Page` 100; mỗi gốc tối đa một dòng (INV-25) |
 | 2 | `Edit` | Dòng điều chỉnh một phần, dòng điều chỉnh của Điều chỉnh sau Check-out hoặc dòng đối ứng của Đảo dấu thanh toán: `ReferentId` trỏ giao dịch gốc |
 | 3 | `Replace` | Giao dịch mới của Huỷ và ghi lại (M08-F04-REPLACE): `ReferentId` trỏ giao dịch cũ; giao dịch cũ đã huỷ cùng giữ giá trị này khi tự nó là giao dịch Replace |
+| 4 | `Split` | «Chia cho các phòng»: phiếu bị chia và dòng đảo của nó, cùng `Page` 100, `ReferentId` trỏ nhau; hai dòng tổng bằng 0 và KHÔNG vào thu / chi. Các phần mới mang 3 `Replace`, `ReferentId` trỏ phiếu bị chia |
 
 ### `EPostMode` — chế độ ghi của dòng giao dịch (MOD-08, BR-M08-137; hợp đồng 0.4.2, CR-14; `tinyint`, cột cho phép trống, mặc định 0)
 
@@ -374,6 +375,7 @@ rồi một mục chi tiết dưới đây (giá trị — tên — nghĩa).
 | (trống) | — | Đọc là `Normal` (bản ghi trước hợp đồng 0.4.2) |
 | 0 | `Normal` | Dòng ghi bình thường: mọi dòng của M08-F02, M08-F03, M08-F06, phí huỷ phòng, đền bù và giao dịch mới của Huỷ và ghi lại |
 | 1 | `Adjustment` | Dòng của Điều chỉnh sau Check-out hoặc sau đóng ngày (M08-F08): dòng điều chỉnh, dòng bổ sung, dòng đối ứng đảo dấu Payment, dòng cân |
+| 2 | `Split` | Dòng do lệnh «Chia cho các phòng» sinh ra (dòng đảo và các phần); niêm phong ngày không đếm các dòng này |
 
 ### `EPartnerReceiptKind` — loại phiếu thu công nợ đối tác (MOD-08, BR-M08-128; `tinyint`, mặc định 0) ◐ tên giá trị trong mã do AI đặt, SRS chỉ ghi "0 là phiếu thu, 1 là phiếu đảo"
 

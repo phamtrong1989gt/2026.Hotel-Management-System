@@ -24,6 +24,17 @@ root:
     - name: EHousekeepingStatus          # ĐÃ CÓ ở Domain/Room.cs ([CategoryEnum]) — KHÔNG sinh lại; giá trị mới chỉ thêm ở cuối (R-05-03-34, CR-02)
       values: [Dirty, Cleaning, Clean, Inspected, DoNotDisturb]
 
+  # Ô lọc ở cột + «Bộ lọc nâng cao» của lưới phòng (decisions #25) — khớp HousekeepingSearchPagedCommand
+  search:
+    filters:
+      - { field: Code, mode: contains }
+      - { field: ZoneId, multiValue: false }            # chọn một — danh sách chọn SearchZones
+      - { field: FloorId, multiValue: false }           # chọn một — SearchFloors, thu hẹp theo ZoneId
+      - { field: RoomTypeId, multiValue: false }        # chọn một — SearchRoomTypes
+      - { field: HousekeepingStatus, multiValue: true }
+      - { field: HousekeepingNote, mode: contains }
+      - { field: HousekeepingUpdatedAt, range: true }   # → From / To
+
   listStandard:
     exclude: [export, import]
     reason: "Không Xuất / Nhập Excel — dev duyệt 2026-12-01 (A-117 mục 5, DEV CHỐT ở _session/decisions.md); lưới phòng chỉ là điểm vào của M1–M4 (decisions #1)"

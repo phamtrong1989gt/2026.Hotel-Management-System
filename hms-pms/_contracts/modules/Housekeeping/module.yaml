@@ -11,7 +11,7 @@ module:
   dataContext: B
   dbSchema: dbo
   dbTable: Room
-  description: "Cập nhật trạng thái buồng phòng (F-05-03): một phòng (M1), đổi nhanh ở chế độ gọn (M2), đặt trạng thái cho nhiều phòng theo lô có kết quả từng dòng, thử lại, tiếp tục (M3, M4) — K65; tự đặt Dirty khi Check-out / Đổi phòng / đóng ngày (K66); trả trạng thái khi hoàn tác Check-out (K67 — chỗ cắm). Module KHÔNG sở hữu bảng: ghi ba cột buồng phòng của Room."
+  description: "Cập nhật trạng thái buồng phòng (F-05-03): một phòng (M1), đổi nhanh (M2 — chỉ còn gọi từ sơ đồ phòng), đặt trạng thái cho nhiều phòng theo lô có kết quả từng dòng, thử lại, tiếp tục (M3, M4) — K65; tự đặt Dirty khi Check-out / Đổi phòng / đóng ngày (K66); trả trạng thái khi hoàn tác Check-out (K67 — chỗ cắm). Module KHÔNG sở hữu bảng: ghi ba cột buồng phòng của Room."
 
 rootFeatures: []
 

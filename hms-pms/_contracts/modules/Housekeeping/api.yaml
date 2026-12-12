@@ -13,7 +13,7 @@ root:
     permission: Index
     query: HousekeepingSearchPagedCommand
     response: List<HousekeepingRoomDTO>
-    note: "Lưới phòng của khách sạn đang mở (tập hiển thị: Status = Sử dụng ∧ khu vực loại Hotel — R-05-03-6). Lọc: Code (chứa) · ZoneId · FloorId · RoomTypeId · HousekeepingStatus (nhiều giá trị). Sắp mặc định Code; cỡ trang ListStandard (50 / 100). Tên khu vực / tầng / loại phòng gắn theo lô (không N+1)."
+    note: "Lưới phòng của khách sạn đang mở (tập hiển thị: Status = Sử dụng ∧ khu vực loại Hotel — R-05-03-6). Lọc: Code (chứa) · ZoneId · FloorId · RoomTypeId · HousekeepingStatus (nhiều giá trị) · HousekeepingNote (chứa) · HousekeepingUpdatedAtFrom / To. Tra cứu nâng cao của lõi (Filter / FilterMeta) trên đúng bảy trường đó, không nới được tập hiển thị (decisions #25). Sắp mặc định Code; cỡ trang ListStandard (50 / 100). Tên khu vực / tầng / loại phòng gắn theo lô (không N+1)."
 
   - action: Count
     method: GET
@@ -43,7 +43,31 @@ root:
     permission: Index
     query: HousekeepingSearchPagedCommand
     response: HousekeepingSelectAllDTO
-    note: "«Chọn tất cả theo bộ lọc» (R-05-03-16): Id · Mã · trạng thái ĐANG LƯU của phòng khớp bộ lọc (tập hiển thị), CSDL chiếu + sắp + cắt 1000 (decisions #11) kèm cờ Truncated — làm ExpectedHousekeepingStatus cho phòng chưa nạp."
+    note: "«Chọn tất cả theo bộ lọc» (R-05-03-16): Id · Mã · trạng thái ĐANG LƯU của phòng khớp bộ lọc (tập hiển thị), CSDL chiếu + sắp + cắt 1000 (decisions #11) kèm cờ Truncated — làm ExpectedHousekeepingStatus cho phòng chưa nạp. Màn Buồng phòng KHÔNG còn gọi (decisions #25)."
+
+  - action: SearchZones
+    method: GET
+    route: SearchZones
+    permission: Index
+    query: HousekeepingLookupCommand
+    response: List<HousekeepingOptionDTO>
+    note: "Ô lọc cột Khu vực: Id + DisplayName của khu vực loại Hotel thuộc khách sạn đang mở; Key, tối đa 200; màn nạp một lần khi mở (decisions #25). DisplayName của cả ba danh sách chỉ là TÊN, trùng tên mới kèm « · mã» (tầng: « · khu vực»)."
+
+  - action: SearchFloors
+    method: GET
+    route: SearchFloors
+    permission: Index
+    query: HousekeepingLookupCommand
+    response: List<HousekeepingOptionDTO>
+    note: "Ô lọc cột Tầng: tầng của khu vực loại Hotel (kèm ZoneId), thu hẹp theo ZoneId; tối đa 200."
+
+  - action: SearchRoomTypes
+    method: GET
+    route: SearchRoomTypes
+    permission: Index
+    query: HousekeepingLookupCommand
+    response: List<HousekeepingOptionDTO>
+    note: "Ô lọc cột Loại phòng: loại phòng của khách sạn đang mở; tối đa 200."
 
   - action: GetBatch
     method: GET

@@ -1,10 +1,15 @@
 # SCREEN SPEC — Folio (Folio / sổ giao dịch của đơn) — format SLS 3.1.0 (cây `nodes`) — ĐỢT 1 (A-110) + ĐỢT 2 (A-111)
 # NGUỒN: mục «Giao diện» của F-08-01 (M1–M4), F-08-02 (M1–M2, M4–M5), F-08-03 (M1), F-08-04 (M1), F-08-10 (M1) [dev duyệt 2026-11-21, A-81] · prep-prompt.md (DEV CHỐT 10: màn phức tạp ⇒ HOÃN UI/UX, ux/kinds + control có sẵn, không CSS riêng).
 # KHÔNG có route riêng: M1 «Màn Folio của đơn» là HỘP TOÀN MÀN HÌNH mở từ tab Giao dịch của hộp đơn (Reservation) / danh sách đơn / sơ đồ phòng (R-08-01 «Tiền điều kiện»); mục menu SSO «Folio» (route FE `folio`) mở màn chọn đơn rồi M1. Các hộp M2–M6, M8–M10, M13, M25 mở từ M1.
-# ĐỢT 2 dựng thêm M11, M12, M14, M15, M16, M20, M24 (7 màn). KHÔNG dựng M7 (ghi theo số phòng), M17–M19, M21–M23 (đợt 3); nút / lối vào của chúng KHÔNG hiện (hoặc khoá kèm chú thích «làm ở đợt sau»).
+# ĐỢT 2 dựng thêm M11, M12, M15, M16, M20, M24 (6 màn; M14 «Huỷ và ghi lại» ĐÃ BỎ — dev 2026-12-11: sửa sai = Huỷ giao dịch rồi ghi mới). KHÔNG dựng M7 (ghi theo số phòng), M17–M19, M21–M23 (đợt 3); nút / lối vào của chúng KHÔNG hiện (hoặc khoá kèm chú thích «làm ở đợt sau»).
 # ĐỢT 3 (A-136) dựng thêm M7, M17 (+M19 cùng hộp), M18, M21, M22, M23 (6 màn): ghi dịch vụ theo số phòng, tính tiền phòng hàng loạt, điều chỉnh sau Check-out. Nút mở: «Ghi dịch vụ theo số phòng» + menu TIỀN PHÒNG HỆ THỐNG (4 biến thể) + «ĐIỀU CHỈNH SAU CHECK-OUT» ở M1.
 # Nút ghi khoá khi Folio đã đóng sổ (R-08-01-18); máy chủ vẫn kiểm lại. UI/UX các màn phức tạp (M1, M5, M10 …) HOÃN (ui-debt.md). Luật bố cục lõi 7.2: UL22 `hideSaveNew` ở footer hộp (chỉ M5 có «LƯU & THÊM MỚI»); UL24 tiêu đề nhóm có icon.
 # [dev 2026-12-08] ÁP BẢN MẪU ĐÃ CHỐT (decisions #55): M1 thẻ Folio thành tab dọc liền khối, thẻ đang xem không khớp lọc được ghim, đường dẫn Folio › Trang, hàng Trang luôn hiện kể cả một bill (dev đổi cùng ngày, để bố cục không nhảy), «Hoàn tiền» khoá khi bill không thừa; M5 + M10 bỏ ô Folio đích / Trang (dải «Ghi vào» chỉ đọc; control form và payload giữ nguyên); M2 bố cục phiếu tính; M6 gỡ lối vào;
+# [dev 2026-12-11, khuôn hộp ghi đợt 1, decisions #66] Năm hộp M5 · M8 · M9 · M10 · M11: «Ghi vào …» cạnh tiêu đề; một dải «Số dư bill · Sau khi ghi» (câu «Đã ghi …» đứng trong dải); chiết khấu chuẩn chung ở M5 · M9
+#   («Thêm / Bỏ chiết khấu», «Theo % · Số tiền», một ô — `discountKind` chỉ của giao diện, lệnh vẫn nhận discountRate HOẶC discountPrice; M9 chọn kiểu bằng radio trên isPercent). M8 · M11: control folioReservationRoomId + page KHÔNG còn là ô trên màn,
+#   bill còn nợ được chọn sẵn kèm nút «Đổi». M9 đổi tên «Giảm giá». M10 chọn sẵn tiền mặt. M11 điền sẵn số nợ. M5 theo sản phẩm: bảng `g-simple-table` (Sản phẩm · ĐVT · Tồn · Đơn giá · Số lượng), dịch vụ ghi ở chỗ khác hiện mờ.
+# [dev 2026-12-10, bản mẫu v2.8 «áp vào thật đi», #62] M1: «Trang mới» thành TAB GIẢ «+» liền sau dải tab Trang (nét đứt, nhạt, ngoài role=tablist); thanh ghi MỘT nút cho MỖI loại dịch vụ ghi được (≤ 5 trực tiếp, hơn ⇒ 4 + «Khác (n) ▾»; thiếu quyền PostService ẨN, bill huỷ khoá; bill rỗng ⇒ MỘT nút menu loại), loại lấy từ GetPostContext «service» sẵn có; tab «Đã huỷ» icon `block` 16 px + chữ nhạt, dải tab cao đều;
+# M5 mở từ nút loại: tiêu đề «Thêm dịch vụ · <Loại>», bỏ cột loại (bỏ «Gần đây»); hai cột (dialog xl), cột danh sách dịch vụ LUÔN có kèm ô tìm; loại MỘT dịch vụ ⇒ vẫn hai cột, dịch vụ đó chọn sẵn; khối nhập M5 / M9 / M11 theo lưới 4 phần.
 # danh sách đơn (route `folio`, không khai ở `screens:` bên dưới) — [dev 2026-12-09, bản mẫu v2.7 — thay bố cục cột của #55] mỗi ô MỘT dòng, vẽ theo câu hỏi của thu ngân: Phòng (mã rút gọn «… +n») · Tên đặt phòng · Người đặt · Điện thoại · Mã đơn · Trạng thái · Còn phải thu (icon đỏ khi có Folio còn nợ bị số dư cả đơn che — GetOrderSummaries) · Ngày nhận · Ngày trả · Tiền dịch vụ · Đã thu · Đối tác; ẩn mặc định Người tạo / Ngày tạo. Cột nào máy chủ lọc được thì có ô lọc (ô «Người đặt» = `keyword` tìm chung); đơn đang ở đứng đầu (`inHouseFirst`); chip «Đang ở» · «Đi hôm nay» · «Còn nợ» (`shortcut` 3 / 2 / 5; mở màn không chip nào sáng = lấy tất cả đơn; đang tìm CHỮ thì không áp chip); bấm MỘT lần mở M1; «Cấu hình Folio» trong menu ⋮.
 module: Folio
 
@@ -21,7 +26,7 @@ feDomain:
 
 screens:
   # ─── M1: Màn Folio của đơn (detail-dialog fullscreen; khung 1·2 = danh sách thẻ Folio + bảng giao dịch) ───
-  # Đầu hộp: mã đặt phòng, tên đặt phòng, người đặt; sáu ô tổng hợp; dải ngày hệ thống trễ (≥ 2 ngày); ô Tìm + lọc Trạng thái + ba công tắc dư nợ; thẻ Folio (10 mỗi trang); thẻ Trang (CHƯA TẠO / TRANG n / HỦY); bảng giao dịch nhóm theo loại dịch vụ (50 mỗi trang).
+  # Đầu hộp: mã đặt phòng, tên đặt phòng, người đặt; bốn ô tổng hợp (Người đặt · Tiền dịch vụ · Đã thanh toán · Dư nợ — dev 2026-12-11: tiền phòng là tiền dịch vụ, không tách ô); dải ngày hệ thống trễ (≥ 2 ngày); ô Tìm + lọc Trạng thái + ba công tắc dư nợ; thẻ Folio (10 mỗi trang); thẻ Trang (CHƯA TẠO / TRANG n / HỦY); bảng giao dịch nhóm theo loại dịch vụ (50 mỗi trang).
   # Tự làm mới: danh sách Folio 20 giây, tổng hợp 5 giây (đơn ≥ 20 phòng-đơn: 60 / 30 giây); dừng khi đóng. Menu Hành động: Xem chi tiết (M2) · Thông tin khách (M3) · Xoá thông tin khách của đơn (M4) · Huỷ giao dịch (M13). Điều chỉnh một phần (M6): dev 2026-12-08 gỡ lối vào.
   - name: FolioMain
     type: detail-dialog
@@ -37,10 +42,7 @@ screens:
           - { field: ordererFullName }
           - { field: totalBalance }
           - { field: totalPaid }
-          - { field: totalRoom }
-          - { field: totalCancelFee }
-          - { field: totalCompensation }
-          - { field: totalService }
+          - { field: totalService }   # ô «Tiền dịch vụ» = totalRoom + totalCancelFee + totalCompensation + totalService (orderCharges)
           - { field: partnerDebt }
           - { field: delayDays }
 
@@ -98,16 +100,17 @@ screens:
     command: ClearFolioPageInfoCommand
     uses: [ClearPageInfo]
 
-  # ─── M5: Hộp Thêm giao dịch dịch vụ (form-dialog 2xl; kể cả bán theo sản phẩm) — LƯU & ĐÓNG · LƯU & THÊM MỚI; xác nhận «Bạn có muốn tạo không?» ───
+  # ─── M5: Hộp Thêm giao dịch dịch vụ (form-dialog xl / lg; kể cả bán theo sản phẩm) — LƯU & ĐÓNG · LƯU & THÊM MỚI; xác nhận «Bạn có muốn tạo không?» ───
   - name: FolioPostServiceForm
     type: form-dialog
     ui: { goal: "Ghi một dịch vụ hoặc bán sản phẩm vào bill của Folio đang chọn.", emphasis: [serviceId, quantity] }
     mode: create
-    dialog: { size: 2xl, variant: primary }
+    # dev 2026-12-10: cỡ xl khi mở từ nút một loại (hai cột, kể cả loại chỉ một dịch vụ — dịch vụ đó chọn sẵn); không khoá loại (không có lối vào trên M1) ⇒ 2xl ba cột như trước.
+    dialog: { size: xl, variant: primary }
     dto: FolioPostContextDTO
     command: PostFolioServiceCommand
-    # [dev 2026-12-09, thiết kế thay bố cục cũ] Thân BA CỘT (`app-folio-post-body`): loại dịch vụ (+ «Gần đây») → danh sách dịch vụ có ô tìm (khớp cả tên sản phẩm) → phần nhập + khối tiền gọn của máy chủ ghim đáy. «Ghi vào …» chỉ đọc cạnh tiêu đề; ô Phòng phát sinh, giảm giá, ghi chú LUÔN hiện.
-    # Dịch vụ theo sản phẩm (BillType): mỗi món một dòng (tên · tồn kho nếu theo dõi · giá · bộ «− n +» của lõi, SỐ NGUYÊN), ô tìm món (Enter = thêm một) + nút «Đã chọn n». Mỗi dịch vụ giữ phần nhập riêng; còn phần chưa ghi mà đóng thì hỏi.
+    # [dev 2026-12-09, thiết kế thay bố cục cũ; dev 2026-12-10 v2.8] Thân `app-folio-post-body`: hộp mở từ NÚT LOẠI ở M1 ⇒ loại đã chốt ở tiêu đề «Thêm dịch vụ · <Loại>» ⇒ danh sách dịch vụ của loại → phần nhập + khối tiền gọn của máy chủ ghim đáy (loại MỘT dịch vụ vẫn hiện danh sách, dịch vụ đó chọn sẵn). Ô tìm dịch vụ (khớp cả tên sản phẩm) LUÔN có; danh sách là `mat-action-list` của lõi, dòng 1 tên, dòng 2 giá · thuế phí; ô tìm sản phẩm giữ. «Ghi vào …» chỉ đọc cạnh tiêu đề; ô Phòng phát sinh, giảm giá, ghi chú LUÔN hiện; ô nhập theo lưới 4 phần.
+    # Dịch vụ theo sản phẩm (BillType): mỗi món một dòng (tên · tồn kho nếu theo dõi · giá chỉ hiện, không sửa · bộ «− n +» của lõi, SỐ NGUYÊN), ô tìm món (Enter = thêm một) + nút «Đã chọn n». Mỗi dịch vụ giữ phần nhập riêng; còn phần chưa ghi mà đóng thì hỏi.
     # dev 2026-12-03 (UI-08-02-9): KHỐI TÓM TẮT TIỀN dùng chung `app-folio-amount-summary` (bảng một dòng như bill: Giá · SL · CK · Trước thuế phí · Phí [tỷ lệ · tiền] · Thuế [thuế suất · tiền] · Tổng đậm; chỗ cố định «—») — số từ GET AmountPreview (FolioMath.Compute ở máy chủ)
     uses: [GetPostContext, PostService, AmountPreview]
     nodes:
@@ -115,7 +118,7 @@ screens:
         nodes:
           - { field: serviceId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
           - { field: useReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
-          # dev 2026-12-08: folioReservationRoomId + page KHÔNG còn là ô trên màn (đích = Folio + trang đang xem / tự chuyển ghi, chỉ đọc); control form và payload giữ nguyên. dev 2026-12-09: `serviceId` chọn bằng danh sách ở cột 2, không phải ô chọn; ô phòng luôn hiện.
+          # dev 2026-12-08: folioReservationRoomId + page KHÔNG còn là ô trên màn (đích = Folio + trang đang xem / tự chuyển ghi, chỉ đọc); control form và payload giữ nguyên. dev 2026-12-09: `serviceId` chọn bằng danh sách ở cột dịch vụ, không phải ô chọn; ô phòng luôn hiện. dev 2026-12-10: loại một dịch vụ thì `serviceId` tự chọn sẵn (không có cột dịch vụ).
           - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
           - { field: page, control: number }
           - { field: quantity, control: number }
@@ -201,6 +204,7 @@ screens:
           - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
           - { field: page, control: number }
           - { field: amount, control: number }
+          - { field: payFor, control: select, key: payForRooms }   # [2026-12-11] «Trả cho phòng» (R-08-03-41): các phòng còn thiếu · từng phòng · không gắn phòng
           - { field: paymentRef, control: text }
           - { field: note, control: textarea, rows: 2 }
 
@@ -234,7 +238,7 @@ screens:
           - { field: maxQuantity, control: number }
           - { field: allowManualHourPrice, control: toggle }
 
-  # ═════════ ĐỢT 2 (A-111) — mục «Giao diện» đã duyệt của F-08-03 (M11, M12), F-08-04 (M14), F-08-05 (M15, M16), F-08-07 (M20), F-08-09 (M24); UI/UX HOÃN (ui-debt.md) ═════════
+  # ═════════ ĐỢT 2 (A-111) — mục «Giao diện» đã duyệt của F-08-03 (M11, M12), F-08-05 (M15, M16), F-08-07 (M20), F-08-09 (M24); UI/UX HOÃN (ui-debt.md) ═════════
 
   # ─── M11: Hộp Thanh toán thay khách bỏ đi (form-dialog lg) — như THANH TOÁN (PaymentKind 0) nhưng MỘT ô Lý do bắt buộc thay ô Ghi chú; chỉ bill còn số dư DƯƠNG; không «LƯU & THÊM MỚI»; hành động nhạy cảm ───
   - name: FolioPaymentOnBehalfForm
@@ -252,6 +256,7 @@ screens:
           - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
           - { field: page, control: number }
           - { field: amount, control: number }
+          - { field: payFor, control: select, key: payForRooms }   # [2026-12-11] «Trả cho phòng» (R-08-03-41)
           - { field: paymentRef, control: text }
           - { field: reason, control: textarea, rows: 2 }
 
@@ -270,32 +275,6 @@ screens:
           - { field: paymentServiceId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
           - { field: refundServiceId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
           - { field: paymentRef, control: text }
-
-  # ─── M14: Hộp Huỷ và ghi lại (form-dialog xl) — mở với MỌI ô là giá trị cũ (kể cả discountRate / discountPrice lấy từ GetTransaction — KHÔNG khoá chiết khấu; hộp GỬI ĐỦ cả hai, thiếu ⇒ BE ERR-INPUT); ô đổi hiện «Đã đổi» / «Cũ: …» / Khôi phục; khung Thay đổi tức thời; lý do bắt buộc; không mở khi không đủ điều kiện (ReplaceBlockCode / Message của GetTransaction); hộp xác nhận «Sẽ huỷ giao dịch [mã cũ]; sẽ ghi giao dịch mới» ───
-  - name: FolioReplaceForm
-    type: form-dialog
-    ui: { goal: "Sửa một giao dịch ghi sai cùng ngày bằng cách huỷ và ghi lại.", emphasis: [reason] }
-    mode: create
-    dialog: { size: xl, variant: warn }
-    dto: FolioTransactionDetailDTO
-    command: ReplaceFolioTransactionCommand
-    # dev 2026-12-03 (UI-08-02-9): KHỐI TÓM TẮT TIỀN dùng chung `app-folio-amount-summary` (bảng một dòng như bill: Giá · SL · CK · Trước thuế phí · Phí [tỷ lệ · tiền] · Thuế [thuế suất · tiền] · Tổng đậm; chỗ cố định «—») (chỉ giao dịch doanh thu; kèm TransactionId ⇒ snapshot thuế phí R-08-04-33) — số từ GET AmountPreview (FolioMath.Compute ở máy chủ)
-    uses: [GetTransaction, GetPostContext, ReplaceTransaction, AmountPreview]
-    nodes:
-      - kind: form
-        nodes:
-          - { field: serviceId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
-          - { field: useReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
-          - { field: folioReservationRoomId, control: select-api, apiUrl: api/main/Folio/GetPostContext }
-          - { field: page, control: number }
-          - { field: quantity, control: number }
-          - { field: price, control: number }
-          - { field: discountRate, control: number }
-          - { field: discountPrice, control: number }
-          - { field: amount, control: number }
-          - { field: paymentRef, control: text }
-          - { field: note, control: textarea, rows: 2 }
-          - { field: reason, control: textarea, rows: 2 }
 
   # ─── M15: Hộp Chuyển trang (form-dialog lg) — hiện số giao dịch chọn (gốc kèm «kèm [k] dòng điều chỉnh»), Folio / phòng / trang nguồn; chọn trang đích; ghi chú tuỳ chọn; XÁC NHẬN THỰC HIỆN; ExpectedDate + RequestId ───
   - name: FolioMovePageForm
@@ -327,6 +306,20 @@ screens:
           - { field: targetFolioKey, control: select-api, apiUrl: api/main/Folio/GetFolio }
           - { field: targetPage, control: number }
           - { field: note, control: textarea, rows: 2 }
+
+  # ─── Hộp Chia cho các phòng (form-dialog lg) — phiếu đang chia → bảng g-simple-table (Phòng / Folio · Còn nợ · ô Chia vào, điền sẵn) → chân «Ở lại [bill cũ]»; hỏi lại một lần rồi gửi (dev 2026-12-11) ───
+  - name: FolioSplitForm
+    type: form-dialog
+    ui: { goal: "Cắt một khoản thu / đặt cọc lớn gán cho từng phòng để phí và tiền cân nhau.", emphasis: [amount] }
+    mode: create
+    dialog: { size: lg, variant: primary }
+    dto: FolioPostResultDTO
+    command: SplitFolioPaymentCommand
+    uses: [GetPostContext, SplitPayment]
+    nodes:
+      - kind: form
+        nodes:
+          - { field: amount, control: number }
 
   # ─── M20: Hộp Phiếu thanh toán Folio (detail-dialog xl) — chọn Folio (tìm theo số Folio / mã phòng) rồi Trang («Tất cả trang» mặc định); xem trước; IN PHIẾU = ghi nhận lần in (ReceiptPrint) rồi mở hộp in của trình duyệt; phiếu KHÔNG phải hoá đơn; nút «In phiếu» chỉ hiện khi có CẢ Folio/Index lẫn Folio/ReceiptView (ReceiptView kèm FolioPageInfo — xem decisions #35) ───
   - name: FolioReceiptDialog
@@ -380,7 +373,7 @@ screens:
         nodes:
           - { field: page, control: number }
 
-  # ─── M17 / M19: Hộp Tính tiền phòng (form-dialog 2xl, hai trạng thái «Xem trước › Kết quả»; tiêu đề theo biến thể R-08-06-21) — dải Ngày hệ thống · Dịch vụ gán · (từ hộp Check-out) Giờ ra tính tiền; chip phạm vi Đơn này / Toàn khách sạn;
+  # ─── M17 / M19: Hộp Tính tiền phòng (form-dialog 2xl, hai trạng thái «Xem trước › Kết quả»; tiêu đề theo biến thể R-08-06-21) — dải Ngày hệ thống · Dịch vụ gán · (từ hộp Check-out) Giờ ra tính tiền; phạm vi theo nơi mở: Folio = đơn đang mở, Đóng ngày = cả khách sạn kèm cột Đơn, hộp không cho đổi (dev 2026-12-11, #73 #75);
   #     chip Tất cả · Hợp lệ · Lỗi · Trùng (đếm từ máy chủ); lưới chọn dòng phân trang máy chủ 50 (dòng chỉ xem / lỗi / trùng không chọn được); «Chọn tất cả N dòng khớp bộ lọc» (SelectAll); Trang + Ghi chú dùng chung; «Tạo giao dịch» mở M18;
   #     Kết quả: Đã ghi · Bỏ qua do trùng · Cần xác nhận lại · Lỗi · Chưa xử lý; «Thử lại N dòng lỗi» / «Tiếp tục» (RetryOfRequestId + RequestId mới) · «Xác nhận lại N dòng» = lô MỚI ───
   - name: FolioRoomChargeDialog
@@ -395,6 +388,7 @@ screens:
     nodes:
       - kind: form
         nodes:
+          - { field: checkoutTime, control: datetime }   # [2026-12-11] «Giờ ra» của một phòng thuê giờ / phí về muộn (R-08-06-10)
           - { field: page, control: number }
           - { field: note, control: textarea, rows: 2 }
 

@@ -8,7 +8,7 @@
 | UI-08-02-1 | M5 Thêm giao dịch dịch vụ (xl) | Danh sách dịch vụ theo nhóm loại, bảng sản phẩm cho dịch vụ `BillType` 1, các ô tổng tính lại tức thời, LƯU & THÊM MỚI | Hộp lớn nhiều khối · **`trang_thai: da-tra`** (2026-12-09, hộp ba cột theo bản mẫu dev chốt — decisions #59) |
 | UI-08-03-1 | M10 Hộp thanh toán (lg) | Bốn loại theo nút, nút «Tính số dư về 0», hiện số dư hiện tại và sau khi ghi, cảnh báo mềm trùng mã tham chiếu | Hộp phức tạp · **`trang_thai: dang-lam`** (2026-12-01, `ui-design.md` §2.3, chờ dev duyệt Q-64) |
 | UI-08-04-1 | M13 Huỷ giao dịch (lg) | Danh sách giao dịch + tổng giá trị huỷ + ô «Có trả hoặc nhận tiền mặt thật» theo từng giao dịch thuộc ca đã chốt | — |
-| UI-08-01-2 | Khoá nút theo trạng thái Folio | Nút ghi khoá khi Folio đóng sổ; ghi chú «làm ở đợt sau» cho M7, M11, M12, M14 | Máy chủ vẫn kiểm lại mọi điều kiện · **`trang_thai: dang-lam`** (2026-12-01, `ui-design.md` §2.1 #16–#19, chờ dev duyệt Q-64) |
+| UI-08-01-2 | Khoá nút theo trạng thái Folio | Nút ghi khoá khi Folio đóng sổ; ghi chú «làm ở đợt sau» cho M7, M11, M12 | Máy chủ vẫn kiểm lại mọi điều kiện · **`trang_thai: dang-lam`** (2026-12-01, `ui-design.md` §2.1 #16–#19, chờ dev duyệt Q-64) |
 
 ## ĐỢT 2 (A-111, DEV CHỐT 10) — HOÃN UI/UX, bản cơ bản bằng `ux/kinds` + control có sẵn, không CSS riêng; luật bố cục lõi 7.2 (UL22 / UL24 / UL10)
 
@@ -18,7 +18,6 @@
 | UI-08-07-1 | M20 Phiếu thanh toán (xl) | Bố cục, khổ A4, logo của mẫu in (OQ-M08-015); ô Folio có tìm; IN PHIẾU = ghi nhận rồi mở hộp in trình duyệt | In bằng hộp in của trình duyệt (A-111 mục 4) |
 | UI-08-09-1 | M24 Điều kiện trả phòng | Khối nằm ngay thẻ Folio của phòng-đơn Booked / Checkin, nút tải lại, gợi ý «ghi thanh toán / hoàn tiền vào đúng bill» | Chỉ tham khảo; không thay hộp Check-out của Đặt phòng |
 | UI-08-03-2 | M11 / M12 Thanh toán thay khách bỏ đi · các bill còn số dư | M12: bảng ≤ 200 bill kèm chọn dịch vụ Payment / Refund, «Còn [M] bill chưa hiện»; liên kết từ hộp THANH TOÁN | Hộp phức tạp |
-| UI-08-04-2 | M14 Huỷ và ghi lại (xl) | Mọi ô là giá trị cũ, nhãn «Đã đổi» / «Cũ: …» / Khôi phục, khung Thay đổi tức thời, hộp xác nhận | Điều kiện mở hộp đọc từ `GetTransaction.ReplaceBlockCode` |
 
 ## Vòng sửa sau review đợt 2
 

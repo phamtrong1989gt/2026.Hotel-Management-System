@@ -6,4 +6,4 @@ Sổ lệch **code ↔ spec** (và FE / tài liệu / test chưa đồng bộ). 
 
 | # | Ngày | Mô tả (đã làm gì ở code) | Thiếu | Hạn | Trạng thái |
 |---|---|---|---|---|---|
-| 1 | 2026-12-01 | M17 ROOM_HOUR / EAL_OUT chưa bao giờ ghi được từ giao diện: FE luôn gửi CheckoutTime trống; lối vào có giờ ra (R-08-06-9a, từ hộp Check-out của MOD-06) chưa có — chờ #28 mở M17 kèm giờ rời thực (review đợt 3 · major 3) | fe | 2026-12-04 | OPEN |
+| 1 | 2026-12-01 | M17 ROOM_HOUR / EAL_OUT chưa bao giờ ghi được từ giao diện: FE luôn gửi CheckoutTime trống; lối vào có giờ ra (R-08-06-9a, từ hộp Check-out của MOD-06) chưa có — chờ #28 mở M17 kèm giờ rời thực (review đợt 3 · major 3) | fe | 2026-12-04 | DONE |

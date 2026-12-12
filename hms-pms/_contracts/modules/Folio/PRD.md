@@ -18,7 +18,7 @@ Thu ngân (hoặc lễ tân — luồng phẳng) mở Folio của một đơn đ
 | F-08-01 | Folio và sổ giao dịch của đơn (xem · chi tiết · thông tin khách của bill · xoá thông tin khách) | `Folio/Index` · `Detail` · `SavePageInfo` · `ClearPageInfo` | CÓ (M1–M4) |
 | F-08-02 | Ghi dịch vụ và bán sản phẩm · điều chỉnh một phần · đền bù · giảm giá toàn đơn | K13 `Folio/PostService` · `AdjustPartial` · `PostCompensation` · `PostDiscount` | CÓ (M5, M6, M8, M9); M7 (ghi theo số phòng) KHÔNG |
 | F-08-03 | Thanh toán, đặt cọc, hoàn tiền, công nợ đối tác | K15 `Folio/PostPayment` | CÓ (M10); M11, M12 KHÔNG |
-| F-08-04 | Huỷ giao dịch | K16 `Folio/CancelTransaction` | CÓ (M13); «Huỷ và ghi lại» K18 / M14 KHÔNG |
+| F-08-04 | Huỷ giao dịch | K16 `Folio/CancelTransaction` | CÓ (M13); «Huỷ và ghi lại» K18 / M14 KHÔNG — ĐÃ BỎ HẲN 2026-12-11 |
 | F-08-10 | Số trang Folio tối đa | `Folio/Edit` (R67) | CÓ (M25) |
 | F-08-05 · 06 · 07 · 08 · 09 · 11 | Chuyển trang / Folio · tính tiền phòng hàng loạt · phiếu thanh toán · điều chỉnh sau Check-out · số dư và kiểm điều kiện · phiếu thu công nợ | — | KHÔNG (đợt 2–3; F-08-11 thuộc #32) |
 
@@ -44,11 +44,11 @@ M1 màn Folio của đơn (hộp toàn màn hình) · M2 chi tiết giao dịch 
 
 Mở rộng CÙNG module Folio (cùng controller, cùng spec, cùng thư mục FE) — KHÔNG đổi cột / EF, KHÔNG module mới:
 - **F-08-05** Chuyển trang và chuyển Folio (K17 `MoveTransaction`, M15 / M16); **F-08-07** Phiếu thanh toán Folio (M20; `ReceiptView` / `ReceiptPrint`); **F-08-09** (một phần) số dư và kiểm điều kiện: dịch vụ trong tiến trình `IFolioBalanceView` (VW-06, VW-22, DC-16) và `IFolioCheckoutGate` (GATE-03, GATE-04), khối M24 (`CheckoutCondition`);
-- **F-08-03** M11 Thanh toán thay khách bỏ đi (`PostPaymentOnBehalf`), M12 Thanh toán các bill còn số dư (`PostPaymentAllBills`); **F-08-04** M14 Huỷ và ghi lại (K18 `ReplaceTransaction`);
+- **F-08-03** M11 Thanh toán thay khách bỏ đi (`PostPaymentOnBehalf`), M12 Thanh toán các bill còn số dư (`PostPaymentAllBills`); **F-08-04** ~~M14 Huỷ và ghi lại (K18 `ReplaceTransaction`)~~ (đã bỏ 2026-12-11);
 - Dọn nợ đợt 1: số lượng CÒN LẠI (theo giao dịch / sản phẩm), `BillsWithInfoCount`, `BlockedIds` (G4), lọc `SearchBills`.
 
 KHÔNG làm (ở đợt 2): GATE-05, 06, 10, 12 và kiểm NA (kể cả NA-34); EV-07 và mọi sự kiện; F-08-06, F-08-08, M7, M17–M19, M21–M23 (đợt 3).
-Quyền mới: `MoveTransaction` · `ReceiptView` · `ReceiptPrint` · `CheckoutCondition` · `PostPaymentOnBehalf` · `PostPaymentAllBills` · `ReplaceTransaction` (script `2026-12-01_sso-099_folio-dot-2.sql`; nhạy cảm khai `default: deny`).
+Quyền mới (`ReplaceTransaction` không còn dùng từ 2026-12-11): `MoveTransaction` · `ReceiptView` · `ReceiptPrint` · `CheckoutCondition` · `PostPaymentOnBehalf` · `PostPaymentAllBills` · `ReplaceTransaction` (script `2026-12-01_sso-099_folio-dot-2.sql`; nhạy cảm khai `default: deny`).
 
 ## 7. ĐỢT 3 (A-136, dev chốt 2026-12-01)
 

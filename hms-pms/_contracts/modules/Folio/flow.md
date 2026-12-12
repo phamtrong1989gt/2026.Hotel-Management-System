@@ -1,7 +1,7 @@
 # Flow — Folio (K13 `PostService` · K15 `PostPayment` · K16 `CancelTransaction`; F-08-01, 02, 03, 04, 10 — ĐỢT 1, A-110)
 
 Nguồn: F-08-01…04 «Luồng chính» + R-08-02-18…20, R-08-03-21…23, R-08-04-23 / 24 + `16_NEW_BusinessFlow.md` K13, K15, K16, §3. Trạng thái giao dịch (`GD.*`): `GD.DaGhi` (hiệu lực) · `GD.DaHuy` (gốc và giao dịch đảo dấu đều ở trang 100; KHÔNG có key đi ra) — suy từ `Page` / `ReferentType`, KHÔNG lưu cột trạng thái.
-K18 `ReplaceTransaction` (Huỷ và ghi lại) KHÔNG làm ở đợt 1. F-08-10 (cấu hình) không thuộc key nào (R-08-10-1).
+K18 `ReplaceTransaction` (Huỷ và ghi lại) ĐÃ BỎ (dev 2026-12-11: sửa sai = huỷ giao dịch rồi ghi mới). F-08-10 (cấu hình) không thuộc key nào (R-08-10-1).
 
 ## Máy trạng thái
 
@@ -47,19 +47,19 @@ Kiểm 1..200 giao dịch + lý do → TX-07 { khoá → GATE-07 từng giao d�
 ## SaveSetting (F-08-10)
 Không TX-05 (không khoá TimeSystem), khoá ĐỘC QUYỀN dòng FolioSetting: so `ExpectedUpdatedDate` → giảm `MaxPage` dưới trang đang dùng ⇒ `MAX_PAGE_IN_USE` → INSERT / UPDATE `FolioSetting` → nhật ký «trường: cũ → mới».
 
-## ĐỢT 2 (A-111) — ghi tiền thêm: MoveTransaction · PostPaymentOnBehalf · PostPaymentAllBills · ReplaceTransaction; đọc: ReceiptView · ReceiptPrint · CheckoutCondition
+## ĐỢT 2 (A-111) — ghi tiền thêm: MoveTransaction · PostPaymentOnBehalf · PostPaymentAllBills; đọc: ReceiptView · ReceiptPrint · CheckoutCondition
 
 ## MoveTransaction (K17)
-Kiểm 1..200 giao dịch, kiểu, ghi chú → TX-07 { khoá TimeSystem S → Reservation **X** → giao dịch gốc X (Id tăng dần) → GATE-07 từng giao dịch (hiệu lực, cùng bill nguồn, Folio nguồn / đích chưa đóng sổ, chưa điều chỉnh sau đóng, đủ dòng điều chỉnh đi kèm) → kiểm DẤU mọi bill bị chạm (Refund không dương, đền bù không âm theo Id) → đổi ĐÚNG hai cột Page / FolioReservationRoomId (ShiftId, tiền, ngày KHÔNG đổi) → tổng Balance đơn trước = sau (lệch ⇒ FolioAbortException hoàn lại) → nhật ký → CommandRequest }. Một giao dịch vướng ⇒ từ chối CẢ lệnh, BlockedIds. EV-07 không phát.
+Kiểm 1..200 giao dịch, kiểu, ghi chú → TX-07 { khoá TimeSystem S → Reservation **X** → giao dịch gốc X (Id tăng dần) → GATE-07 từng giao dịch (hiệu lực, cùng bill nguồn, Folio nguồn / đích chưa đóng sổ, chưa điều chỉnh sau đóng, đủ dòng điều chỉnh đi kèm) → kiểm DẤU mọi bill bị chạm (Refund không dương, đền bù không âm theo Id) → đổi Page / FolioReservationRoomId; chuyển Folio thì giao dịch thanh toán đổi thêm phòng được tính tiền (UseReservationRoomId, RoomId = phòng đích; sổ quỹ chung = trống) (ShiftId, tiền, ngày KHÔNG đổi) → tổng Balance đơn trước = sau (lệch ⇒ FolioAbortException hoàn lại) → nhật ký → CommandRequest }. Một giao dịch vướng ⇒ từ chối CẢ lệnh, BlockedIds. EV-07 không phát.
+
+## SplitPayment (K17, «Chia cho các phòng»)
+`(gốc GD.DaGhi) → GD.DaHuy + một dòng đảo (Page 100, ReferentType Split)` và `(—) → GD.DaGhi` cho từng phần. Kiểm 1..50 phần (dương, tròn đồng, mỗi bill một) → TX-07 { khoá TimeSystem S → Reservation **X** → giao dịch gốc X → phiếu thu / cọc còn hiệu lực, chưa điều chỉnh → tổng phần ≤ phiếu → Folio nguồn / đích chưa đóng sổ, trang hợp lệ, hoá đơn → kiểm DẤU bill theo Id sau khi ghi → ghi dòng đảo + các phần (và phần ở lại), gốc sang trang 100 → tổng Balance đơn không đổi → nhật ký `SplitPayment` → CommandRequest }. Không đòi ca mở, không đổi ngày / ca. Báo cáo thu chi bỏ cặp Split; niêm phong ngày bỏ dòng PostMode Split.
 
 ## PostPaymentOnBehalf (K15, PAY_ON_BEHALF)
 Dùng chung lõi PostPayment (RunPaymentCoreAsync, Kind 0, khoá Reservation X từ đầu): lý do 1..500 → Note + nhật ký; số dư bill đọc DƯỚI khoá phải > 0 (BILL_NO_DEBT) và số tiền ≤ số dư (ONBEHALF_CAP); IsCash ⇒ ca mở của CHÍNH người ghi.
 
 ## PostPaymentAllBills (K15, PAY_ALL_BILLS)
 Kiểm danh sách (1..200, MỖI bill MỘT cặp, số dư kỳ vọng ≠ 0, dịch vụ đúng loại) → TX-05 { khoá Reservation X → Folio mở + trang hợp lệ cho MỌI bill → PaymentRef → ca (IsCash) → số dư thật = kỳ vọng (lệch ⇒ ERR-STATE) → mỗi bill MỘT dòng Total = −số dư → kiểm lại mọi bill = 0 (lệch ⇒ hoàn lại) → nhật ký → CommandRequest }.
-
-## ReplaceTransaction (K18)
-Kiểm đầu vào → TX-21 { khoá TimeSystem S → Reservation (X khi Refund) → Shift S (tiền mặt cũ HOẶC mới) → giao dịch cũ X → ExpectedUpdated → ReplaceBlock → dựng giao dịch MỚI (trần Refund như thể cũ đã huỷ, PaymentRef, dịch vụ còn dùng, NO_CHANGE) → ghi đảo dấu + đổi ba cột gốc → ghi mới (ReferentId cũ, ReferentType Replace) → nhật ký hai giao dịch → CommandRequest }. Mọi kiểm chạy TRƯỚC mọi lệnh ghi.
 
 ## ReceiptView / ReceiptPrint / CheckoutCondition (chỉ đọc; ReceiptPrint ghi MỘT dòng adm.Log)
 ReceiptView: giao dịch hiệu lực (Page ≠ 100), nhóm theo loại dịch vụ, số cuối theo D89. ReceiptPrint: kiểm Folio / trang rồi MỘT dòng nhật ký không dữ liệu cá nhân. CheckoutCondition: IFolioCheckoutGate (GATE-03 / GATE-04) ở chế độ xem trước. IFolioBalanceView (VW-06, VW-22, DC-16) và IFolioCheckoutGate được công bố trong tiến trình cho Reservation #28 đợt 3.
